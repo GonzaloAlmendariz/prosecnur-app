@@ -107,6 +107,25 @@ export function MiniaturaDeTipo({ tipo }: { tipo: TipoBloque }) {
           </svg>
         </span>
       );
+    case "mapa_cobertura":
+    case "mapa_resultado":
+      // Tres áreas vecinas con tonos de la rampa del mapa; en cobertura, burbujas sobre su centro.
+      return (
+        <span className="tablero-mini is-dona">
+          <svg viewBox="0 0 60 30" aria-hidden="true" focusable="false" style={{ width: 60, height: 30 }}>
+            <path d="M4 6 L24 3 L28 16 L10 22 Z" style={{ fill: tipo === "mapa_resultado" ? TONOS_SECUENCIA[2] : "var(--pulso-surface-2)", stroke: "var(--pulso-border-strong)" }} />
+            <path d="M24 3 L50 7 L44 20 L28 16 Z" style={{ fill: tipo === "mapa_resultado" ? TONOS_SECUENCIA[4] : "var(--pulso-surface-2)", stroke: "var(--pulso-border-strong)" }} />
+            <path d="M10 22 L28 16 L44 20 L36 28 L14 28 Z" style={{ fill: tipo === "mapa_resultado" ? TONOS_SECUENCIA[1] : "var(--pulso-surface-2)", stroke: "var(--pulso-border-strong)" }} />
+            {tipo === "mapa_cobertura" ? (
+              <>
+                <circle cx="16" cy="12" r="4" style={{ fill: TONOS_SECUENCIA[4] }} />
+                <circle cx="37" cy="11" r="5.5" style={{ fill: TONOS_SECUENCIA[4] }} />
+                <circle cx="26" cy="23" r="3" style={{ fill: TONOS_SECUENCIA[4] }} />
+              </>
+            ) : null}
+          </svg>
+        </span>
+      );
     case "lineas":
       return (
         <span className="tablero-mini is-dona">

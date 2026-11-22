@@ -123,7 +123,8 @@ export function useDetalleDelBloque(bloque: Bloque, contexto: ContextoDeBloque, 
           e.preventDefault();
           if (m.categoria && alResaltar) alResaltar(m.categoria);
           // El mismo camino que el clic: el lector lo escucha en la celda del bloque.
-          (e.currentTarget as HTMLElement).click();
+          // Un evento de clic y no `click()`: las áreas de un mapa son SVG, que no tiene ese método.
+          e.currentTarget.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
         },
         "aria-describedby": lector && activa?.clave === claveDe(m.celda, m.resultado) ? id : undefined,
       };

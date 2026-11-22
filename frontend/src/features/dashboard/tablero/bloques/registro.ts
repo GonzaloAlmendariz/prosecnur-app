@@ -3,7 +3,7 @@
  *
  * E1 dibuja Cifra y Barras (barras, múltiple y ranking); E2 suma Escala, Fila
  * de cifras, Dona y Tabla; E4, Cruce, Mapa de calor, Radar, Líneas, Dispersión,
- * Hallazgo, Texto, Ficha técnica, Filtro e Imagen. Un tipo sin componente
+ * Hallazgo, Texto, Ficha técnica, Filtro e Imagen; E6, los mapas y las áreas ordenadas. Un tipo sin componente
  * todavía se dibuja con su marco y un estado vacío que lo dice
  * (`BloqueSinVista`), para que la página conserve su geometría (C2) en el editor
  * y en el visor.
@@ -24,6 +24,8 @@ import { FichaTecnica } from "./FichaTecnica";
 import { Hallazgo } from "./Hallazgo";
 import { Imagen } from "./Imagen";
 import { Lineas } from "./Lineas";
+import { AreasOrdenadas } from "./AreasOrdenadas";
+import { Mapa } from "./Mapa";
 import { MapaCalor } from "./MapaCalor";
 import { Radar } from "./Radar";
 import { Texto } from "./Texto";
@@ -51,6 +53,9 @@ export const COMPONENTES: Partial<Record<TipoBloque, ComponentType<BloqueProps>>
   ficha_tecnica: FichaTecnica,
   corte: CorteBloque,
   imagen: Imagen,
+  mapa_cobertura: Mapa,
+  mapa_resultado: Mapa,
+  areas: AreasOrdenadas,
 };
 
 /** Componente del tipo; los que aún no tienen vista se dibujan con su marco y un aviso. */

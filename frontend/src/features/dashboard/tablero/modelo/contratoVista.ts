@@ -14,6 +14,7 @@
  * propio `ReactNode` y aquí solo se declara lo que reciben.
  */
 
+import type { GeoDelTablero } from "./geo";
 import type { Bloque, Filtro, MinimoCasos, Pagina, Resultado, ResultadosPorBloque, Tablero } from "./tipos";
 
 /** Hasta dos filtros activos del lector, con variables distintas (ADR 0151 §7). */
@@ -87,6 +88,11 @@ export type ContextoDeBloque = {
    * suyo. Sin él, el bloque no ofrece la imagen.
    */
   entregarImagen?: (png: Blob, nombre: string) => void;
+  /**
+   * Geometría del territorio (contrato E6, 12.2): de `GET /geo` en la app y de `recursos/geo.json` en el
+   * visor. `undefined`: quien monta la vista todavía no la pide; `null`: no hay geometría.
+   */
+  geo?: GeoDelTablero | null;
 };
 
 export type BloqueProps = {
@@ -128,11 +134,13 @@ export type PaginaRenderProps = {
   imagenes?: Readonly<Record<string, string>>;
   /** Entrega el PNG de un bloque desde sus acciones (E5). Sin él, los bloques no ofrecen la imagen. */
   entregarImagen?: (png: Blob, nombre: string) => void;
+  /** Geometría del territorio para los mapas (E6). */
+  geo?: GeoDelTablero | null;
 };
 
 /** El contexto de un bloque a partir de las props de su página. */
 export function contextoDeBloque(
-  p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido" | "categorias" | "imagenes" | "entregarImagen"> & { pagina?: Pagina },
+  p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido" | "categorias" | "imagenes" | "entregarImagen" | "geo"> & { pagina?: Pagina },
 ): ContextoDeBloque {
   return {
     rotulos: p.tablero.rotulos,
@@ -149,6 +157,7 @@ export function contextoDeBloque(
     cruzarDos: p.tablero.cortes.cruzar_dos,
     mostrarCasos: p.tablero.mostrar_casos === true,
     ...(p.entregarImagen ? { entregarImagen: p.entregarImagen } : {}),
+    ...(p.geo !== undefined ? { geo: p.geo } : {}),
   };
 }
 

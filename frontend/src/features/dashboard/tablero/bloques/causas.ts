@@ -151,6 +151,17 @@ export function notaDeAviso(a: Aviso): string | null {
       return typeof a.base === "number" ? `Base pequeña (${formatoCasos(a.base)}): leer con cuidado.` : "Base pequeña: leer con cuidado.";
     case "sin_casos":
       return "Sin casos con este filtro.";
+    // Mapas (contrato E6, 12.3). Los mensajes del motor nombran variables internas: se redactan desde el código.
+    case "mapa_un_filtro":
+      return "El mapa responde a un solo filtro: aplica el primero elegido y no los demás.";
+    case "filtro_territorial_marcado":
+      return "El mapa muestra todas las áreas y marca la del filtro.";
+    case "mapa_sin_cifra":
+      return "Falta elegir la opción que colorea el mapa.";
+    case "categorias_sin_area":
+    case "areas_sin_poligono":
+      // La lista de categorías fuera del mapa, con su causa, la escribe el propio bloque.
+      return null;
     default:
       return null;
   }

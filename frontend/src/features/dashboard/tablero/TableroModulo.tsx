@@ -27,6 +27,7 @@ import { pestanaDatos, SeccionDatos } from "./datos/SeccionDatos";
 import { contenidoQueSeReemplaza } from "./editor/contenidoDelTablero";
 import { Empezar, type EleccionDeEmpezar } from "./editor/Empezar";
 import { imagenesDelTablero, type ClavePlantilla } from "../../../api/dashboardTablero";
+import { descargarLocal } from "../../../components/entregables/entregaArchivo";
 import { EditorDiseno } from "./editor/EditorDiseno";
 import { titularTablero } from "./editor/accionesDelEditor";
 import { categoriasDeLaFuente } from "./estado/categoriasDeLaFuente";
@@ -40,6 +41,7 @@ import { FichaDelResaltado } from "./lector/publicado/FichaDelResaltado";
 import { useInteraccionesEnLaApp } from "./lector/useInteraccionesEnLaApp";
 import { CabeceraDelLector, textoDeCasos, VistaPrevia } from "./lector/VistaPrevia";
 import type { Filtro, Tablero } from "./modelo/tipos";
+import { rotuloCorto } from "./modelo/rotulos";
 import { resolverPagina } from "./navegacion/pestanasTablero";
 import { useAlcanceTablero } from "./navegacion/useAlcanceTablero";
 import { useAnchoDelTablero } from "./navegacion/useAnchoDelTablero";
@@ -47,6 +49,7 @@ import { PaginaRender } from "./vista/PaginaRender";
 import "../../../app/tokens-datos.css";
 import "./bloques/bloques.css";
 import "./lector/publicado/lector.css";
+import "./lector/publicado/tema.css";
 import "./tablero.css";
 
 const SIN_FILTRO: readonly Filtro[] = [];
@@ -133,8 +136,12 @@ export default function TableroModulo() {
     [vistaPrevia, documento, alcance.filtro],
   );
   const rotulos = documento?.rotulos;
+  // El nombre corto de la pregunta (el rótulo del documento o el corto del enunciado), como en la barra de filtros.
   const rotulo = useCallback(
-    (v: string) => rotulos?.[v] ?? fuente?.variables.find((x) => x.variable === v)?.etiqueta ?? v,
+    (v: string) => {
+      const enunciado = fuente?.variables.find((x) => x.variable === v)?.etiqueta;
+      return rotulos?.[v] ?? (enunciado ? rotuloCorto(enunciado) : v);
+    },
     [rotulos, fuente],
   );
   const categoria = useCallback((v: string, codigo: string) => categorias?.[v]?.[codigo] ?? null, [categorias]);
@@ -339,6 +346,7 @@ export default function TableroModulo() {
               alCambiarFiltro={alcance.ponerFiltro}
               categorias={categorias}
               imagenes={imagenes}
+              entregarImagen={descargarLocal}
             />
           </div>
         ) : null}

@@ -10,6 +10,8 @@ import {
   apiTableroPlantilla,
   apiTableroPlantillas,
   apiTableroResolver,
+  apiTableroGeo,
+  ErrorDeTerritorio,
   documentoParaR,
   imagenesDelTablero,
   normalizarListaDePlantillas,
@@ -134,6 +136,42 @@ describe("apiTableroGuardar", () => {
     expect(esErrorAlGuardar(e)).toBe(true);
     expect(esErrorAlGuardar(new TypeError("Failed to fetch"))).toBe(false);
     expect(fetchMock).not.toHaveBeenCalled();
+  });
+});
+
+describe("apiTableroGeo", () => {
+  it("pide el mapa en el nivel pedido y normaliza áreas y emparejamiento", async () => {
+    responde({
+      ok: true, nivel: ["distrito"], procedencia: { fuente: "IMP", licencia: "Sin licencia anotada", archivo: "x" }, vista: [-77.2, -12.3, -76.8, -11.9],
+      areas: [
+        { ubigeo: "150103", nombre: "ATE", estudio: true, codigo: "ate", contorno: "limite", centro: [-76.9, -12.03], anillos: [[-76.95, -12.01, -76.94, -12.02, -76.93, -12.0]] },
+        { ubigeo: "150101", nombre: "LIMA", estudio: false, codigo: null, contorno: "limite", centro: [-77.0, -12.05], anillos: [] },
+        { nombre: "SIN UBIGEO" },
+      ],
+      territorio: { variable: "M5_district", nivel: "distrito", emparejadas: [{ codigo: "ate", etiqueta: "Ate", ubigeo: "150103" }], sin_area: [{ codigo: "x", etiqueta: null, ubigeo: null, motivo: "sin_ubigeo" }] },
+      avisos: [{ codigo: "categorias_sin_area", mensaje: "Una categoría no tiene área." }],
+    });
+    const g = await apiTableroGeo("distrito");
+    expect(pedido().url).toBe("/api/dashboard/tablero/geo?nivel=distrito");
+    expect(g.nivel).toBe("distrito");
+    expect(g.areas.map((a) => [a.ubigeo, a.estudio, a.codigo])).toEqual([["150103", true, "ate"], ["150101", false, null]]);
+    expect(g.territorio?.sin_area).toEqual([{ codigo: "x", etiqueta: null, ubigeo: null, motivo: "sin_ubigeo" }]);
+    expect(g.avisos).toHaveLength(1);
+  });
+
+  it("un 409 sin territorio llega como ErrorDeTerritorio con su motivo", async () => {
+    responde({ error: { code: "E_TABLERO_TERRITORIO", message: "El tablero no declara su pregunta territorial.", details: { motivo: "sin_territorio" } } }, 409);
+    const e = await apiTableroGeo().catch((x: unknown) => x);
+    expect(pedido().url).toBe("/api/dashboard/tablero/geo");
+    expect(e).toBeInstanceOf(ErrorDeTerritorio);
+    expect((e as ErrorDeTerritorio).motivo).toBe("sin_territorio");
+  });
+
+  it("otro error sigue como ApiError", async () => {
+    responde({ error: { code: "E_TABLERO_SIN_BASE", message: "Sin base" } }, 409);
+    const e = await apiTableroGeo().catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ApiError);
+    expect(e).not.toBeInstanceOf(ErrorDeTerritorio);
   });
 });
 

@@ -90,7 +90,6 @@ export function CabeceraDelLector({ tablero, fuente, casosConFiltro = null, acci
 export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado }: VistaPreviaProps) {
   return (
     <div className="tablero-lector-filtros">
-      {resaltado}
       {tablero.cortes.variables.length ? (
         <BarraFiltros
           filtros={filtrosDeLaBarra(tablero, fuente)}
@@ -99,9 +98,13 @@ export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado }: Vi
           alCambiar={onFiltro}
           minimo={tablero.minimo_casos.suprimir}
           proteccion={tablero.proteccion}
+          resaltado={resaltado}
         />
       ) : (
-        <p className="tablero-filtros-sin">El tablero no declara filtros.</p>
+        <>
+          {resaltado}
+          <p className="tablero-filtros-sin">El tablero no declara filtros.</p>
+        </>
       )}
     </div>
   );

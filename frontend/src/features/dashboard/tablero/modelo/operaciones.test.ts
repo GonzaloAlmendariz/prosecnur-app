@@ -14,6 +14,8 @@ import {
   conExtremos,
   declararFiltro,
   mostrarCasos,
+  declararTerritorio,
+  emparejarArea,
   duplicarBloques,
   excluirPregunta,
   extremosDeEscala,
@@ -468,5 +470,24 @@ describe("mostrar el número de casos", () => {
     expect(normalizarTablero(con).mostrar_casos).toBe(true);
     expect(mostrarCasos(con, true)).toBe(con);
     expect(mostrarCasos(con, false).mostrar_casos).toBe(false);
+  });
+});
+
+describe("territorio", () => {
+  it("declarar pregunta y nivel; cambiar cualquiera borra las áreas; null lo quita", () => {
+    let t = declararTerritorio(tableroVacio(), "dist", "distrito");
+    expect(t.territorio).toEqual({ variable: "dist", nivel: "distrito", ambitos: [] });
+    t = emparejarArea(t, "ate", "150103");
+    expect(declararTerritorio(t, "dist", "distrito")).toBe(t);
+    expect(declararTerritorio(t, "dist", "provincia").territorio?.ambitos).toEqual([]);
+    expect(declararTerritorio(t, null, "distrito").territorio).toBeNull();
+  });
+
+  it("un área no la comparten dos categorías y null deja la categoría sin área", () => {
+    let t = emparejarArea(declararTerritorio(tableroVacio(), "dist", "distrito"), "ate", "150103");
+    t = emparejarArea(t, "sjl", "150103");
+    expect(t.territorio?.ambitos).toEqual([{ codigo: "sjl", ubigeo: "150103" }]);
+    expect(normalizarTablero(t).territorio?.ambitos).toEqual([{ codigo: "sjl", ubigeo: "150103" }]);
+    expect(emparejarArea(t, "sjl", null).territorio?.ambitos).toEqual([]);
   });
 });

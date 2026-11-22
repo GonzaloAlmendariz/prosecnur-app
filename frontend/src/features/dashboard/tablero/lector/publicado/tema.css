@@ -1,0 +1,27 @@
+/* Tema oscuro del tablero (etapa E5). Se activa con `data-tb-tema="oscuro"` en el
+ * contenedor que monta la superficie: la Vista previa, el lienzo y el visor. Cambia los
+ * colores de la casa dentro de él y los bloques los heredan por sus variables `--tb-*`,
+ * que se calculan a partir de estos. Sin colores propios: el fondo sale del azul de datos
+ * más oscuro y el texto del más claro (`tokens-datos.css`). */
+
+[data-tb-tema="oscuro"] {
+  --pulso-bg: color-mix(in srgb, var(--pulso-data-seq-5), black 45%);
+  --pulso-surface: color-mix(in srgb, var(--pulso-data-seq-5), black 25%);
+  --pulso-surface-2: color-mix(in srgb, var(--pulso-data-seq-5), black 12%);
+  --pulso-surface-3: var(--pulso-data-seq-5);
+  --pulso-surface-raised: var(--pulso-surface-2);
+  --pulso-border: color-mix(in srgb, var(--pulso-data-seq-0) 16%, transparent);
+  --pulso-border-strong: color-mix(in srgb, var(--pulso-data-seq-0) 30%, transparent);
+  --pulso-text: var(--pulso-data-seq-0);
+  --pulso-text-soft: color-mix(in srgb, var(--pulso-data-seq-0) 78%, transparent);
+  --pulso-text-muted: color-mix(in srgb, var(--pulso-data-seq-0) 64%, transparent);
+  --pulso-text-faint: color-mix(in srgb, var(--pulso-data-seq-0) 46%, transparent);
+  --pulso-primary: var(--pulso-data-seq-2);
+  --pulso-primary-soft: color-mix(in srgb, var(--pulso-data-seq-2) 18%, transparent);
+  --pulso-primary-border: color-mix(in srgb, var(--pulso-data-seq-2) 45%, transparent);
+  --pulso-primary-focus: var(--pulso-data-seq-1);
+  --pulso-data-seq-4: var(--pulso-data-seq-2);
+  color: var(--pulso-text);
+  background: var(--pulso-bg);
+  color-scheme: dark;
+}

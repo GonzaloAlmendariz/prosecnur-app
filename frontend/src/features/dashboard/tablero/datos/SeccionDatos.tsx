@@ -20,6 +20,7 @@ import { PestanaAgrupaciones } from "./PestanaAgrupaciones";
 import { PestanaFiltros } from "./PestanaFiltros";
 import { PestanaMinimo } from "./PestanaMinimo";
 import { PestanaPreguntas } from "./PestanaPreguntas";
+import { PestanaTerritorio } from "./PestanaTerritorio";
 import "./datos.css";
 
 /** Las pestañas salen del manifiesto de navegación (`TABLERO_PESTANAS_DATOS`): un solo catálogo. */
@@ -73,6 +74,7 @@ export function SeccionDatos({ tablero, fuente, cargandoFuente, errorDeFuente, p
   else if (pestana === "filtros") cuerpo = <PestanaFiltros tablero={tablero} fuente={fuente} />;
   else if (pestana === "agrupaciones") cuerpo = <PestanaAgrupaciones tablero={tablero} fuente={fuente} onIrAPreguntas={() => onPestana("preguntas")} />;
   else if (pestana === "minimo") cuerpo = <PestanaMinimo tablero={tablero} fuente={fuente} />;
+  else if (pestana === "territorio") cuerpo = <PestanaTerritorio tablero={tablero} fuente={fuente} />;
   else cuerpo = <PestanaPreguntas tablero={tablero} fuente={fuente} />;
   return (
     <div className="tablero-datos">

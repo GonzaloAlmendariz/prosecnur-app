@@ -78,6 +78,10 @@ import {
   type EscalaDeResultado,
   type EstadoCelda,
   type FichaDelEstudio,
+  type AreaDelResultado,
+  type CifraDelMapa,
+  type EstadoDelArea,
+  type TerritorioDelResultado,
   type EstadoDelPaquete,
   type Filtro,
   type FormaDeCorte,
@@ -1230,7 +1234,47 @@ export function normalizarResultado(x: unknown): Resultado | null {
     total: esNulo(o.total) ? null : normalizarResultado(o.total),
     codigos: listaDeTextos(o.codigos),
     ...(esFicha ? { ficha: normFicha(o.ficha) } : {}),
+    ...(esNulo(o.territorio) ? {} : { territorio: normTerritorioDelResultado(o.territorio) }),
   };
+}
+
+/** `territorio` del resultado de un mapa (contrato E6, 12.3). Un área sin código o sin ubigeo no se dibuja. */
+function normTerritorioDelResultado(x: unknown): TerritorioDelResultado {
+  const o = objeto(x, "territorio", forma);
+  const nivel = deCatalogo(NIVELES_TERRITORIO, o.nivel) ?? forma("El mapa no dice su nivel.", "territorio.nivel");
+  const c = esNulo(o.cifra) ? null : objeto(o.cifra, "cifra", forma);
+  const tipo = c ? textoONulo(c.tipo) : null;
+  const codigo = c ? textoONulo(c.codigo) : null;
+  const cifra: CifraDelMapa =
+    tipo === "cobertura" ? { tipo: "cobertura" } : tipo === "promedio" ? { tipo: "promedio", codigo: "promedio" } : tipo === "codigo" && codigo ? { tipo: "codigo", codigo } : null;
+  const areas = lista(o.areas, "areas", forma).flatMap((a): AreaDelResultado[] => {
+    const ao = objeto(a, "area", forma);
+    const cod = textoONulo(ao.codigo);
+    const ubigeo = textoONulo(ao.ubigeo);
+    if (!cod || !ubigeo) return [];
+    const crudo = textoONulo(ao.estado);
+    const estado: EstadoDelArea = crudo === null ? null : crudo === "sin_casos" ? "sin_casos" : (deCatalogo(ESTADOS_CELDA, crudo) ?? "error");
+    const centro = Array.isArray(ao.centro) ? ao.centro.filter((n): n is number => typeof n === "number" && Number.isFinite(n)) : [];
+    return [
+      {
+        codigo: cod,
+        etiqueta: textoONulo(ao.etiqueta),
+        ubigeo,
+        valor: estado === "publicable" ? numeroONulo(ao.valor) : null,
+        n: numeroONulo(ao.n),
+        base: numeroONulo(ao.base),
+        estado,
+        base_pequena: logico(ao.base_pequena),
+        centro: centro.length === 2 ? [centro[0], centro[1]] : null,
+      },
+    ];
+  });
+  const sin_area = lista(o.sin_area, "sin_area", forma).flatMap((a) => {
+    const ao = objeto(a, "sin_area", forma);
+    const cod = textoONulo(ao.codigo);
+    return cod ? [{ codigo: cod, etiqueta: textoONulo(ao.etiqueta), ubigeo: textoONulo(ao.ubigeo), motivo: textoODefecto(ao.motivo, "otro") }] : [];
+  });
+  return { variable: textoODefecto(o.variable), nivel, cifra, areas, sin_area };
 }
 
 const ESTADOS_PONDERACION = ["aplicada", "no_aplicada", "sin_config"] as const;

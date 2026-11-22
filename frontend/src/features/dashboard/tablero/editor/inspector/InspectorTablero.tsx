@@ -11,6 +11,7 @@ import { formatoCasos } from "../../modelo/formato";
 import type { FuenteDelTablero, Pagina, Tablero } from "../../modelo/tipos";
 import { cruzarDosFiltros, subtitularTablero, titularTablero } from "./accionesInspector";
 import { CampoDeTexto } from "./CampoDeTexto";
+import { Temas } from "../Temas";
 import { InspectorPagina } from "./InspectorPagina";
 import { SeccionDelInspector } from "./SeccionDelInspector";
 import { rotulosSinRepetir } from "../../modelo/rotulos";
@@ -73,6 +74,7 @@ export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroPr
             onCheckedChange={cruzarDosFiltros}
           />
         </SeccionDelInspector>
+        <Temas tablero={tablero} fuente={fuente} />
       </div>
     </>
   );

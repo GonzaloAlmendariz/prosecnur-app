@@ -18,6 +18,7 @@ import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
 import { Filter } from "../../../../../vendor/lucide-react";
 import { useTableroStore } from "../../estado/useTableroStore";
 import { ayudaDelValor, CAMPOS_DEL_DETALLE, CON_DETALLE, conDetalle, contenidoDelDetalle, DetallePuntero, leerDetalle } from "../../lector/publicado/DetallePuntero";
+import { conPermiso, leerPermisos, PERMISOS_DEL_LECTOR } from "../../lector/publicado/permisosDelLector";
 import { conModoDeClic, destinosPosibles, MODOS_DE_CLIC, modoDeClic, type ModoDeClic } from "../../lector/publicado/Resaltado";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
 import type { CargaDeBloque } from "../../modelo/contratoVista";
@@ -133,10 +134,41 @@ function DetalleDelPuntero({ bloque, tablero, carga }: InteraccionProps) {
   );
 }
 
+/** Qué puede hacer el lector con el bloque: si responde a los filtros y sus permisos (`permisosDelLector.ts`). */
+function Lector({ bloque }: InteraccionProps) {
+  const consulta = bloque.consulta;
+  const permisos = leerPermisos(bloque.interaccion);
+  const apagados = PERMISOS_DEL_LECTOR.filter(([k]) => !permisos[k]).length + (consulta && !consulta.cortes ? 1 : 0);
+  return (
+    <SeccionDelInspector titulo="Lector" resumen={apagados ? `${apagados} ${apagados === 1 ? "opción apagada" : "opciones apagadas"}` : "Todo activo"}>
+      {consulta ? (
+        <PulsoSwitch
+          size="sm"
+          label="Responde a los filtros"
+          description="Sin esto, el bloque muestra siempre el total del estudio."
+          checked={consulta.cortes}
+          onCheckedChange={(on) => parcharBloque(bloque.id, { consulta: { ...consulta, cortes: on } })}
+        />
+      ) : null}
+      {PERMISOS_DEL_LECTOR.map(([k, nombre, ayuda]) => (
+        <PulsoSwitch
+          key={k}
+          size="sm"
+          label={nombre}
+          description={ayuda}
+          checked={permisos[k]}
+          onCheckedChange={(on) => parcharBloque(bloque.id, { interaccion: conPermiso(bloque.interaccion, k, on) })}
+        />
+      ))}
+    </SeccionDelInspector>
+  );
+}
+
 export function Interaccion(props: InteraccionProps) {
-  if (!props.bloque.consulta) return null;
+  if (!props.bloque.consulta) return <Lector {...props} />;
   return (
     <>
+      <Lector {...props} />
       <ClicSobreLosDemas {...props} />
       <DetalleDelPuntero {...props} />
     </>

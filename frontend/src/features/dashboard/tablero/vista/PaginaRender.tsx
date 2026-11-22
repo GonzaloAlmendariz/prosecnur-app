@@ -53,8 +53,9 @@ export function PaginaRender(props: PaginaRenderProps) {
         categorias: props.categorias,
         imagenes: props.imagenes,
         entregarImagen: props.entregarImagen,
+        geo: props.geo,
       }),
-    [props.tablero, props.filtro, modo, movimientoReducido, pagina, props.categorias, props.imagenes, props.entregarImagen],
+    [props.tablero, props.filtro, modo, movimientoReducido, pagina, props.categorias, props.imagenes, props.entregarImagen, props.geo],
   );
   const bloques = useMemo(() => ordenDeLectura(reflujo(pagina.bloques, columnas, altoMinimo)), [pagina.bloques, columnas]);
   // Cambio de página (diseño, sección 6): la rejilla entra con un fundido de 12 px en el sentido de la navegación,

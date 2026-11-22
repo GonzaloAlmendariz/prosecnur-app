@@ -10,6 +10,7 @@
 //   POST /api/dashboard/tablero/plantilla        {clave}: el documento armado, sin guardarlo (etapa E1)
 //   GET  /api/dashboard/tablero/plantillas       plantillas que aplican, con páginas y bloques (etapa E4)
 //   GET  /api/dashboard/tablero/imagen/<id>      bytes de un logo del tablero; acepta ?sid= para <img src>
+//   GET  /api/dashboard/tablero/geo?nivel=       áreas del mapa y emparejamiento del territorio (etapa E6)
 //
 // No se reexporta desde el barrel `client.ts`. Los normalizadores viven en
 // `features/dashboard/tablero/modelo/normalizar.ts` porque el visor publicado no
@@ -34,6 +35,8 @@ import type {
   ResumenDelPaquete,
   Tablero,
 } from "../features/dashboard/tablero/modelo/tipos";
+import { normalizarGeo, type GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
+import type { NivelTerritorio } from "../features/dashboard/tablero/modelo/tipos";
 
 const RUTA = "/api/dashboard/tablero";
 
@@ -322,4 +325,52 @@ export function urlImagenTablero(id: string): string {
 /** Dirección de cada logo del documento por su id, para el bloque Imagen. */
 export function imagenesDelTablero(logos: readonly { id: string }[]): Record<string, string> {
   return Object.fromEntries(logos.map((l) => [l.id, urlImagenTablero(l.id)]));
+}
+
+export const E_TABLERO_TERRITORIO = "E_TABLERO_TERRITORIO";
+
+/**
+ * El motor no puede armar el mapa (contrato E6, 12.1): `motivo` es `sin_territorio`,
+ * `variable`, `codigo`, `ubigeo`, `sin_cartografia` o `nivel`, y `detalles` trae lo
+ * que nombra (códigos o ubigeos). Sigue siendo un `ApiError` con su código.
+ */
+export class ErrorDeTerritorio extends ApiError {
+  readonly motivo: string;
+  readonly detalles: Record<string, unknown>;
+  constructor(mensaje: string, motivo: string, detalles: Record<string, unknown>) {
+    super(E_TABLERO_TERRITORIO, mensaje);
+    this.name = "ErrorDeTerritorio";
+    this.motivo = motivo;
+    this.detalles = detalles;
+  }
+}
+
+async function errorDeTerritorioDe(res: Response): Promise<ErrorDeTerritorio | null> {
+  if (res.ok) return null;
+  const raw = await res.clone().text().catch(() => "");
+  let body: unknown = null;
+  try {
+    body = raw ? JSON.parse(raw) : null;
+  } catch {
+    body = null;
+  }
+  const error = esObjeto(body) && esObjeto(body.error) ? body.error : null;
+  if (!error || error.code !== E_TABLERO_TERRITORIO) return null;
+  // La sesión se atiende como en cualquier otra ruta; aquí solo interesa el detalle.
+  await handle<unknown>(res.clone()).catch(() => undefined);
+  const detalles = esObjeto(error.details) ? error.details : {};
+  return new ErrorDeTerritorio(texto(error.message) || "El tablero no puede armar el mapa.", texto(detalles.motivo) || "otro", detalles);
+}
+
+/**
+ * Áreas del mapa y emparejamiento de la pregunta territorial con el catálogo del INEI.
+ * Sin `nivel` usa el declarado. Lectura pura. Si el motor no puede armar el mapa lanza
+ * `ErrorDeTerritorio`.
+ */
+export async function apiTableroGeo(nivel?: NivelTerritorio): Promise<GeoDelTablero> {
+  const qs = nivel ? `?nivel=${encodeURIComponent(nivel)}` : "";
+  const res = await apiFetch(`${RUTA}/geo${qs}`, { headers: headers() });
+  const territorio = await errorDeTerritorioDe(res);
+  if (territorio) throw territorio;
+  return normalizarGeo(await handle<unknown>(res));
 }

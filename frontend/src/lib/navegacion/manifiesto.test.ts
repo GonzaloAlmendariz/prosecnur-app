@@ -185,8 +185,9 @@ describe("manifiesto de navegación", () => {
     expect(nodoPorClave("procesamiento/graficos/reglas")).not.toBeNull();
     expect(nodoPorClave("procesamiento/graficos/vista-general")).toBeNull();
     // Etapa E3 del tablero nuevo (2026-11-21): Datos declara sus cuatro pestañas. 4 → 8.
-    expect(dashboard).toHaveLength(8);
-    for (const p of ["preguntas", "filtros", "agrupaciones", "minimo"]) {
+    // Etapa E6 (2026-11-22): suma Territorio. 8 → 9.
+    expect(dashboard).toHaveLength(9);
+    for (const p of ["preguntas", "filtros", "agrupaciones", "minimo", "territorio"]) {
       expect(nodoPorClave(`dashboard/datos/${p}`)?.direccion).toMatchObject({ seccion: "datos", pestana: p });
     }
   });

@@ -76,7 +76,7 @@ const interruptor = (nombre: string) =>
 describe("sección Datos", () => {
   it("cuatro pestañas reales, con su panel", () => {
     act(() => root.render(<Seccion pestana="preguntas" />));
-    expect([...host.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Preguntas", "Filtros", "Agrupaciones", "Cifras y bases"]);
+    expect([...host.querySelectorAll('[role="tab"]')].map((t) => t.textContent)).toEqual(["Preguntas", "Filtros", "Agrupaciones", "Cifras y bases", "Territorio"]);
     expect(host.querySelector('[role="tabpanel"]')?.getAttribute("aria-labelledby")).toBe("tablero-datos-preguntas");
   });
 

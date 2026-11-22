@@ -26,6 +26,9 @@ import { tituloDelBloque } from "../bloques/BloqueMarco";
 import { componenteDe } from "../bloques/registro";
 import { useSeleccionStore } from "../estado/useSeleccionStore";
 import { useTableroStore } from "../estado/useTableroStore";
+import { atributosDeTema } from "../lector/publicado/temaDelTablero";
+import { usePestanaDelInspector } from "./inspector/usePestanaDelInspector";
+import { FichasDeClic } from "./FichasDeClic";
 import { contextoDeBloque, type CargaDeBloque, type EtiquetasDeCategorias } from "../modelo/contratoVista";
 import { fijarPosiciones } from "../modelo/operaciones";
 import { filasOcupadas, ordenDeLectura } from "../modelo/rejilla";
@@ -255,6 +258,10 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, movimien
     () => seleccion.map((id) => pagina.bloques.find((b) => b.id === id)).filter((b): b is Bloque => b !== undefined),
     [seleccion, pagina.bloques],
   );
+  // Con la pestaña Interacción abierta y un solo bloque con datos elegido, cada otro bloque muestra sus fichas de clic.
+  const pestanaDelInspector = usePestanaDelInspector((s) => s.pestana);
+  const declarando =
+    pestanaDelInspector === "interaccion" && seleccionados.length === 1 && seleccionados[0].consulta && activo === null ? seleccionados[0] : null;
   const filas = filasOcupadas(visibles);
   const anuncios = useMemo(
     () => anunciosDelArrastre((id) => {
@@ -305,7 +312,7 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, movimien
         alAlinear={(a) => alinearSeleccion(pagina.id, a)}
         alMenu={(lugar) => setMenu({ lugar })}
       />
-      <div ref={area} className="tablero-lienzo-area" {...marcoSel.propsDelArea}>
+      <div ref={area} className="tablero-lienzo-area" {...atributosDeTema(tablero.tema)} {...marcoSel.propsDelArea}>
         <DndContext
           sensors={arrastre.sensores}
           accessibility={anuncios}
@@ -357,6 +364,7 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, movimien
                   />
                 );
               })}
+              {declarando ? <FichasDeClic origen={declarando} pagina={pagina} tablero={tablero} titulo={tituloDe} /> : null}
               {pagina.bloques.length === 0 ? (
                 // C3: la página sin bloques tiene su vacío dentro del lienzo, con la acción que lo llena.
                 <div className="tablero-lienzo-vacio">

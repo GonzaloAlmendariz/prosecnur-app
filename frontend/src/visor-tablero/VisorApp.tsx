@@ -17,7 +17,8 @@ import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos"
 import { BarraFiltros, type FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
 import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashboard/tablero/vista/PaginaRender";
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
-import { abrirPaquete, filtrosDeLaBarra, lectorDelPaquete, origenDelPaquete, type PaqueteAbierto } from "./origenPaquete";
+import { abrirPaquete, filtrosDeLaBarra, geoDelPaquete, lectorDelPaquete, origenDelPaquete, type LectorDeArchivos, type PaqueteAbierto } from "./origenPaquete";
+import type { GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import { tituloDelBloque } from "../features/dashboard/tablero/bloques/BloqueMarco";
 import { enunciadoGuardado } from "../features/dashboard/tablero/bloques/partes";
 import { esEnunciado, rotuloCorto } from "../features/dashboard/tablero/modelo/rotulos";
@@ -86,14 +87,17 @@ function useColumnas(): [RefObject<HTMLDivElement>, ColumnasDeRejilla] {
   return [ref, columnas];
 }
 
-type Apertura = { estado: "abriendo" } | { estado: "error"; mensaje: string } | { estado: "listo"; paquete: PaqueteAbierto; origen: OrigenDeResultados };
+type Apertura =
+  | { estado: "abriendo" }
+  | { estado: "error"; mensaje: string }
+  | { estado: "listo"; paquete: PaqueteAbierto; origen: OrigenDeResultados; leer: LectorDeArchivos };
 
 export function VisorApp({ base = document.baseURI }: { base?: string }) {
   const [apertura, setApertura] = useState<Apertura>({ estado: "abriendo" });
   useEffect(() => {
     const leer = lectorDelPaquete(base);
     abrirPaquete(leer)
-      .then((paquete) => setApertura({ estado: "listo", paquete, origen: origenDelPaquete(leer, paquete.tablero) }))
+      .then((paquete) => setApertura({ estado: "listo", paquete, origen: origenDelPaquete(leer, paquete.tablero), leer }))
       .catch((e: unknown) => setApertura({ estado: "error", mensaje: e instanceof Error ? e.message : "No se pudo abrir el tablero." }));
   }, [base]);
   if (apertura.estado === "abriendo") return <p className="visor-aviso" aria-busy="true">Abriendo el tablero</p>;
@@ -104,7 +108,7 @@ export function VisorApp({ base = document.baseURI }: { base?: string }) {
       </p>
     );
   }
-  return <Lector paquete={apertura.paquete} origen={apertura.origen} />;
+  return <Lector paquete={apertura.paquete} origen={apertura.origen} leer={apertura.leer} />;
 }
 
 /**
@@ -123,7 +127,10 @@ export function rotuloEnElVisor(rotulos: Readonly<Record<string, string>>, barra
   return "Pregunta";
 }
 
-function Lector({ paquete, origen }: { paquete: PaqueteAbierto; origen: OrigenDeResultados }) {
+/** ¿La página tiene un bloque de mapa? Solo entonces se leen los contornos del paquete. */
+const conMapa = (p: Pagina | undefined) => !!p?.bloques.some((b) => b.tipo === "mapa_cobertura" || b.tipo === "mapa_resultado");
+
+function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: OrigenDeResultados; leer: LectorDeArchivos }) {
   const { tablero } = paquete;
   const inicial = useMemo(() => leerDireccion(window.location.search), []);
   const pagina: Pagina | undefined = tablero.paginas.find((p) => p.id === inicial.pagina) ?? tablero.paginas[0];
@@ -138,6 +145,17 @@ function Lector({ paquete, origen }: { paquete: PaqueteAbierto; origen: OrigenDe
   const [contenedor, columnas] = useColumnas();
   const paginaRef = useRef<HTMLElement>(null);
   const reducido = useMovimientoReducido();
+  // Contornos del mapa: `undefined` mientras se leen, `null` si el paquete no los trae.
+  const [geo, setGeo] = useState<GeoDelTablero | null | undefined>(undefined);
+  const leerGeo = conMapa(pagina) && tablero.territorio !== null;
+  useEffect(() => {
+    if (!leerGeo) return undefined;
+    const control = new AbortController();
+    geoDelPaquete(leer, control.signal).then((g) => {
+      if (!control.signal.aborted) setGeo(g);
+    });
+    return () => control.abort();
+  }, [leer, leerGeo]);
 
   useEffect(() => {
     if (!pagina) return;
@@ -273,6 +291,7 @@ function Lector({ paquete, origen }: { paquete: PaqueteAbierto; origen: OrigenDe
           alCambiarFiltro={setFiltro}
           categorias={categorias}
           entregarImagen={entregarPngDelVisor}
+          geo={leerGeo ? geo : null}
         />
       </main>
     </div>

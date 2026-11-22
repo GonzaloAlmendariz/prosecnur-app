@@ -20,6 +20,7 @@
  * No importa `src/api`, `src/lib` ni `src/components` (contrato `visorSinApp`).
  */
 
+import { normalizarGeo, type GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import type { CategoriaDeFiltro, FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
 import type { FiltroActivo, OrigenDeResultados } from "../features/dashboard/tablero/modelo/contratoVista";
 import { corteDelBloque } from "../features/dashboard/tablero/modelo/corteDeBloque";
@@ -126,6 +127,21 @@ export function lectorDelPaquete(base: string, ventana: Window & ConDatos = wind
     if (desdeDisco) return porScript(ruta, senal);
     return porFetch(ruta, senal);
   };
+}
+
+// --- Geometría del territorio -------------------------------------------------------------
+
+/**
+ * Contornos del mapa (`recursos/geo.json`, contrato E6, 12.4): el paquete los escribe si el tablero declara su
+ * pregunta territorial y tiene un bloque de mapa. Sin el archivo (un paquete anterior o sin mapas) da `null`, y
+ * el mapa lo dice en su marco; nunca se dibuja un mapa sin contornos.
+ */
+export async function geoDelPaquete(leer: LectorDeArchivos, senal?: AbortSignal): Promise<GeoDelTablero | null> {
+  try {
+    return normalizarGeo(await leer("recursos/geo.json", senal));
+  } catch {
+    return null;
+  }
 }
 
 // --- Paquete abierto -------------------------------------------------------------------

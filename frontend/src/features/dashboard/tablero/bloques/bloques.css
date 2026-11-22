@@ -70,7 +70,7 @@
 .tb-bloque-acciones .tb-lector-boton { min-height: 28px; width: 28px; padding: 0; justify-content: center; border-color: transparent; background: transparent; color: var(--tb-texto-tenue); }
 .tb-bloque-acciones .tb-lector-boton:hover:not(:disabled) { background: var(--tb-hover); color: var(--tb-texto); }
 /* Una marca enfocable con el teclado (barra, opción de la leyenda o vértice): el anillo de foco de la superficie. */
-.tb-pagina [data-marca="si"][tabindex]:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
+.tb-pagina [data-marca="si"][tabindex]:not(path, circle):focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .tb-bloque-cab { flex: none; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; padding: 13px 16px 4px; min-width: 0; }
 .tb-bloque-tits { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
 .tb-bloque-titulo {
@@ -643,6 +643,55 @@ polyline.tb-radar-serie { fill: none; }
 .tb-tramos-tacto > span { flex: 0 0 auto; }
 .tb-agrupada-relleno { border-radius: 4px; background: var(--tb-tono); }
 .tb-cifra-mini-relleno { border-radius: 2px; }
+
+/* ------------------------------------------------------------------ mapa y áreas ordenadas (E6) */
+/* Lienzo de razón 4:3 (el de la proyección). Las áreas del estudio llevan el tono de su cifra; las de contexto, tenues. */
+.tb-mapa { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.tb-mapa-lienzo { position: relative; width: 100%; aspect-ratio: 4 / 3; max-height: 100%; overflow: hidden; border-radius: 8px; touch-action: none; }
+.tb-mapa-lienzo.is-acercado { cursor: grab; }
+.tb-mapa-lienzo:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
+.tb-mapa-lienzo > svg { display: block; width: 100%; height: 100%; }
+.tb-mapa-zoom { transform-origin: 0 0; transition: transform var(--motion-dur-base) var(--motion-ease-out); }
+.tb-mapa-contexto { fill: var(--tb-hover); stroke: var(--tb-superficie); stroke-width: 0.8; }
+.tb-mapa-area { fill: color-mix(in srgb, var(--pulso-data-seq-4) var(--tb-calor, 0%), var(--tb-superficie)); stroke: var(--tb-superficie); stroke-width: 1.2; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-mapa-area.is-bajo-burbuja { fill: var(--tb-hover); stroke: var(--tb-borde-fuerte); stroke-width: 0.8; }
+.tb-mapa-area.is-sin-casos { fill: var(--tb-superficie); stroke: var(--tb-borde-fuerte); stroke-dasharray: 3 3; }
+.tb-mapa-area.is-sin-dato { fill: var(--tb-sin-cifra); stroke: var(--tb-borde-fuerte); }
+.tb-mapa-area.is-base-pequena { stroke: var(--tb-texto-tenue); stroke-dasharray: 4 2; }
+.tb-mapa-area.is-marcada, .tb-mapa-area.is-resaltada { stroke: var(--tb-texto); stroke-width: 2.4; stroke-dasharray: none; }
+/* El foco de un área es su contorno: el anillo rectangular del navegador taparía las vecinas. */
+.tb-mapa-area:focus, .tb-mapa-burbuja:focus { outline: none; }
+.tb-mapa-area:focus-visible, .tb-mapa-burbuja:focus-visible { stroke: var(--tb-acento); stroke-width: 3; }
+.tb-mapa-burbuja { fill: color-mix(in srgb, var(--pulso-data-seq-4) var(--tb-calor, 72%), var(--tb-superficie)); fill-opacity: 0.88; stroke: var(--tb-superficie); stroke-width: 1.2; transform-box: fill-box; transform-origin: center; transition: transform var(--motion-dur-slow) var(--motion-ease-out); }
+.tb-mapa-burbuja.is-resaltada { stroke: var(--tb-texto); stroke-width: 2.4; }
+/* Rótulos en HTML sobre el dibujo: siguen la letra por rol y no hace falta texto de SVG. */
+.tb-mapa-rotulos { position: absolute; inset: 0; pointer-events: none; }
+.tb-mapa-rot { position: absolute; display: flex; flex-direction: column; align-items: center; max-width: 30%; transform: translate(-50%, -50%); font-size: var(--pulso-type-caption-size); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); text-shadow: 0 0 3px var(--tb-superficie), 0 0 3px var(--tb-superficie); }
+.tb-mapa-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
+.tb-mapa-rot > small { font-size: var(--pulso-type-micro-size); font-variant-numeric: tabular-nums; }
+.tb-mapa-numero { position: absolute; display: grid; place-items: center; width: 18px; height: 18px; transform: translate(-50%, -50%); border: 1px solid var(--tb-texto); border-radius: 50%; background: var(--tb-superficie); font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto); font-variant-numeric: tabular-nums; }
+.tb-mapa-numeros { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
+.tb-mapa-numeros > li { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.tb-mapa-numeros > li > b { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--tb-texto); color: var(--tb-superficie); font-size: var(--pulso-type-micro-size); }
+.tb-mapa-numeros > li > span:last-child { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
+.tb-mapa-escala { position: absolute; left: 12px; bottom: 10px; display: flex; flex-direction: column; gap: 3px; width: 100%; pointer-events: none; font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
+.tb-mapa-escala > i { display: block; height: 3px; border-radius: 2px; background: var(--tb-texto-suave); }
+.tb-mapa-controles { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.tb-mapa-controles .tb-lector-boton { min-height: 28px; min-width: 28px; padding: 0 6px; justify-content: center; }
+/* Control de la medida (prototipo tb-seg-ctl): dos opciones en una cápsula. */
+.tb-mapa-medida { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border: 1px solid var(--tb-borde); border-radius: 8px; background: var(--tb-hover); max-width: 100%; }
+.tb-mapa-medida > button { min-height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--tb-texto-suave); font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-mapa-medida > button.is-activo { border-color: var(--tb-borde-fuerte); background: var(--tb-superficie); color: var(--tb-texto); }
+.tb-mapa-medida > button:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
+.tb-mapa-leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
+.tb-mapa-leyenda > li { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.tb-mapa-leyenda > li > i { flex: none; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--tb-borde-fuerte); }
+.tb-mapa-leyenda > li > i.is-sin-casos { background: var(--tb-superficie); border-style: dashed; }
+.tb-mapa-leyenda > li > i.is-sin-dato { background: var(--tb-sin-cifra); }
+.tb-mapa-leyenda > li > i.tb-mapa-ley-pleno { background: var(--pulso-data-seq-4); border-color: transparent; }
+.tb-mapa-leyenda > li > i.is-contexto { background: var(--tb-hover); border-color: var(--tb-borde); }
+.tb-mapa-leyenda > li > i.tb-mapa-rampa { width: 64px; height: 10px; border: 0; background: linear-gradient(to right, color-mix(in srgb, var(--pulso-data-seq-4) 18%, var(--tb-superficie)), var(--pulso-data-seq-4)); }
+.tb-mapa-leyenda > li.tb-mapa-ley-burbujas > i { width: 14px; height: 14px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--pulso-data-seq-4) 72%, var(--tb-superficie)); }
 
 /* ------------------------------------------------------------------ ficha técnica */
 .tb-ficha-tecnica { margin: 0; flex: 1; display: flex; flex-direction: column; min-width: 0; }

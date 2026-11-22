@@ -1,0 +1,170 @@
+/**
+ * Colores por lista de opciones (plan, etapa E5; prototipo `20-v12-colores`). Cada
+ * lista de opciones del cuestionario (`list_name`) tiene su paleta en el documento
+ * (capa `paletas`: lista, código y color), y la usan todos los bloques que muestran
+ * una pregunta de esa lista.
+ *
+ * El documento guarda `#RRGGBB` (lo exige el modelo en R), pero la pantalla solo
+ * ofrece los colores de datos de la casa (`app/tokens-datos.css`): la secuencia de
+ * datos para cantidades, la divergente del NSE para escalas con centro y la
+ * categórica de Paul Tol para opciones sin orden. Un color guardado que no es de ese
+ * catálogo se ignora y vale el de partida. El catálogo copia los valores de la hoja,
+ * y `paletas.test.ts` falla si se separan.
+ *
+ * Puro: sin React ni la app; el visor lo usa igual.
+ */
+
+import type { FuenteDelTablero, OpcionDeVariable, Tablero } from "./tipos";
+
+export type ColorDeDatos = { token: string; hex: string; nombre: string };
+
+/** Secuencia de datos, de claro a oscuro (`--pulso-data-seq-*`). */
+export const SECUENCIA: readonly ColorDeDatos[] = [
+  { token: "--pulso-data-seq-0", hex: "#dbe8ff", nombre: "Azul 1" },
+  { token: "--pulso-data-seq-1", hex: "#aac4fb", nombre: "Azul 2" },
+  { token: "--pulso-data-seq-2", hex: "#7aa2f8", nombre: "Azul 3" },
+  { token: "--pulso-data-seq-3", hex: "#4f7ce7", nombre: "Azul 4" },
+  { token: "--pulso-data-seq-4", hex: "#2457d6", nombre: "Azul 5" },
+  { token: "--pulso-data-seq-5", hex: "#002457", nombre: "Azul 6" },
+];
+
+/** Divergente con centro tintado: ocres hacia el extremo bajo, azules hacia el alto (`--pulso-nse-*`). */
+export const DIVERGENTE: readonly ColorDeDatos[] = [
+  { token: "--pulso-nse-5", hex: "#97621f", nombre: "Ocre oscuro" },
+  { token: "--pulso-nse-4", hex: "#cf9445", nombre: "Ocre" },
+  { token: "--pulso-nse-3", hex: "#c4bfb5", nombre: "Gris cálido" },
+  { token: "--pulso-nse-2", hex: "#86a2cb", nombre: "Azul claro" },
+  { token: "--pulso-nse-1", hex: "#3d5f96", nombre: "Azul medio" },
+];
+
+/** Categórica apta para daltonismo (Paul Tol, `--pulso-mapa-tono-*`). */
+export const CATEGORICA: readonly ColorDeDatos[] = [
+  { token: "--pulso-mapa-tono-0", hex: "#44aa99", nombre: "Verde azulado" },
+  { token: "--pulso-mapa-tono-1", hex: "#aa4499", nombre: "Morado" },
+  { token: "--pulso-mapa-tono-2", hex: "#332288", nombre: "Índigo" },
+  { token: "--pulso-mapa-tono-3", hex: "#117733", nombre: "Verde" },
+  { token: "--pulso-mapa-tono-4", hex: "#999933", nombre: "Oliva" },
+  { token: "--pulso-mapa-tono-5", hex: "#882255", nombre: "Vino" },
+  { token: "--pulso-mapa-tono-6", hex: "#88ccee", nombre: "Celeste" },
+  { token: "--pulso-mapa-tono-7", hex: "#ddcc77", nombre: "Arena" },
+];
+
+export type TipoDePaleta = "secuencial" | "divergente" | "categorica";
+
+export const PALETAS: Readonly<Record<TipoDePaleta, { nombre: string; colores: readonly ColorDeDatos[] }>> = {
+  secuencial: { nombre: "Secuencial", colores: SECUENCIA },
+  divergente: { nombre: "Divergente", colores: DIVERGENTE },
+  categorica: { nombre: "Categórica", colores: CATEGORICA },
+};
+
+const CATALOGO = new Map<string, ColorDeDatos>([...SECUENCIA, ...DIVERGENTE, ...CATEGORICA].map((c) => [c.hex, c]));
+
+/** El color del catálogo para un hex guardado (sin distinguir mayúsculas), o `null`. */
+export function colorDelCatalogo(hex: string | undefined): ColorDeDatos | null {
+  return hex ? CATALOGO.get(hex.toLowerCase()) ?? null : null;
+}
+
+/** `k` colores de una paleta, repartidos de punta a punta (la categórica se repite en orden). */
+export function muestrasDePaleta(tipo: TipoDePaleta, k: number, invertida = false): ColorDeDatos[] {
+  const base = PALETAS[tipo].colores;
+  if (k <= 0) return [];
+  let salida: ColorDeDatos[];
+  if (tipo === "categorica") salida = Array.from({ length: k }, (_, i) => base[i % base.length]);
+  else if (k === 1) salida = [base[base.length - 2]];
+  else {
+    // En la secuencial se salta el escalón más claro: sobre el fondo no se distingue.
+    const desde = tipo === "secuencial" ? 1 : 0;
+    const tramo = base.length - 1 - desde;
+    salida = Array.from({ length: k }, (_, i) => base[desde + Math.round((i * tramo) / (k - 1))]);
+  }
+  return invertida ? salida.reverse() : salida;
+}
+
+/** Paleta de partida de una lista: divergente si es una escala confirmada, categórica si no. */
+export function tipoDePartida(esEscala: boolean): TipoDePaleta {
+  return esEscala ? "divergente" : "categorica";
+}
+
+/**
+ * Color de cada opción de una lista, por código: el guardado si es del catálogo, y si
+ * no el de la paleta de partida en la posición de la opción.
+ */
+export function coloresDeLista(
+  paletas: Tablero["paletas"],
+  lista: string,
+  opciones: readonly Pick<OpcionDeVariable, "codigo">[],
+  esEscala: boolean,
+): Record<string, ColorDeDatos> {
+  const partida = muestrasDePaleta(tipoDePartida(esEscala), opciones.length);
+  const guardados = paletas[lista] ?? {};
+  return Object.fromEntries(opciones.map((o, i) => [o.codigo, colorDelCatalogo(guardados[o.codigo]) ?? partida[i]]));
+}
+
+/** ¿La lista tiene colores propios guardados? */
+export function tieneColoresPropios(paletas: Tablero["paletas"], lista: string): boolean {
+  return Object.values(paletas[lista] ?? {}).some((hex) => colorDelCatalogo(hex) !== null);
+}
+
+/** `paletas` con el color de una opción cambiado. Un color fuera del catálogo no se guarda. */
+export function conColorDeOpcion(paletas: Tablero["paletas"], lista: string, codigo: string, hex: string): Tablero["paletas"] {
+  const color = colorDelCatalogo(hex);
+  if (!color) return paletas;
+  return { ...paletas, [lista]: { ...(paletas[lista] ?? {}), [codigo]: color.hex } };
+}
+
+/** `paletas` con una paleta entera aplicada a la lista, en el orden de sus opciones. */
+export function conPaletaDeLista(
+  paletas: Tablero["paletas"],
+  lista: string,
+  opciones: readonly Pick<OpcionDeVariable, "codigo">[],
+  tipo: TipoDePaleta,
+  invertida = false,
+): Tablero["paletas"] {
+  const muestras = muestrasDePaleta(tipo, opciones.length, invertida);
+  return { ...paletas, [lista]: Object.fromEntries(opciones.map((o, i) => [o.codigo, muestras[i].hex])) };
+}
+
+/** `paletas` con la lista invertida: cada opción toma el color de su opuesta. */
+export function conListaInvertida(
+  paletas: Tablero["paletas"],
+  lista: string,
+  opciones: readonly Pick<OpcionDeVariable, "codigo">[],
+  esEscala: boolean,
+): Tablero["paletas"] {
+  const actuales = coloresDeLista(paletas, lista, opciones, esEscala);
+  const k = opciones.length;
+  return { ...paletas, [lista]: Object.fromEntries(opciones.map((o, i) => [o.codigo, actuales[opciones[k - 1 - i].codigo].hex])) };
+}
+
+/** `paletas` sin colores propios para la lista: vuelve a la paleta de partida. */
+export function sinColoresDeLista(paletas: Tablero["paletas"], lista: string): Tablero["paletas"] {
+  if (!(lista in paletas)) return paletas;
+  const resto = { ...paletas };
+  delete resto[lista];
+  return resto;
+}
+
+/** Una lista de opciones del cuestionario con las preguntas que la usan. */
+export type ListaDeOpciones = {
+  lista: string;
+  opciones: OpcionDeVariable[];
+  /** Enunciados de las preguntas que usan la lista, en el orden del cuestionario. */
+  preguntas: string[];
+  /** El analista la confirmó como escala en Datos. */
+  escala: boolean;
+};
+
+/**
+ * Las listas de opciones de la fuente, en el orden en que aparecen. Solo las que tienen
+ * dos o más opciones: con una sola no hay nada que distinguir por color.
+ */
+export function listasDeLaFuente(fuente: FuenteDelTablero, escalas: Tablero["escalas"]): ListaDeOpciones[] {
+  const porLista = new Map<string, ListaDeOpciones>();
+  for (const v of fuente.variables) {
+    if (!v.lista || v.opciones.length < 2) continue;
+    const ya = porLista.get(v.lista);
+    if (ya) ya.preguntas.push(v.etiqueta);
+    else porLista.set(v.lista, { lista: v.lista, opciones: v.opciones, preguntas: [v.etiqueta], escala: escalas.confirmadas.includes(v.lista) });
+  }
+  return [...porLista.values()];
+}

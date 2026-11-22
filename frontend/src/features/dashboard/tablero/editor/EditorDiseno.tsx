@@ -1,5 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
+import { atributosDeTema } from "../lector/publicado/temaDelTablero";
+import { ColoresPorLista } from "./colores/ColoresPorLista";
 import { BotonCerrar } from "../../../../components/BotonCerrar";
 
 import { useSeleccionStore } from "../estado/useSeleccionStore";
@@ -99,7 +101,8 @@ export function EditorDiseno(props: EditorDisenoProps) {
   } as const;
 
   return (
-    <div className="tablero-diseno" data-vista={vistaPrevia ? "previa" : "edicion"}>
+    <div className="tablero-diseno" data-vista={vistaPrevia ? "previa" : "edicion"} {...(vistaPrevia ? atributosDeTema(tablero.tema) : {})}>
+      <ColoresPorLista tablero={tablero} fuente={fuente} />
       {props.cabecera}
       <PestanasDePagina tablero={tablero} pagina={pagina} fuente={fuente} editable={!vistaPrevia} onPagina={onPagina} />
       {retirada ? (

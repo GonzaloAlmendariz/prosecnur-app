@@ -139,3 +139,13 @@ function resultadoNormal(codigo: string, etiqueta: string) {
     codigos: [],
   };
 }
+
+describe("contornos del mapa en el paquete (E6)", () => {
+  it("lee recursos/geo.json si está y da null si el paquete no lo trae", async () => {
+    const { geoDelPaquete, ArchivoAusente: Ausente } = await import("./origenPaquete");
+    const geo = { nivel: "distrito", vista: [-77.2, -12.2, -76.8, -11.9], areas: [{ ubigeo: "150103", nombre: "ATE", estudio: true, codigo: "ate", contorno: "limite", centro: [-76.9, -12], anillos: [[-77, -12, -76.9, -12, -76.9, -12.1]] }], avisos: [] };
+    const conGeo = await geoDelPaquete(async (ruta) => (ruta === "recursos/geo.json" ? geo : null));
+    expect(conGeo?.areas[0].codigo).toBe("ate");
+    expect(await geoDelPaquete(async (ruta) => Promise.reject(new Ausente(ruta)))).toBeNull();
+  });
+});

@@ -24,6 +24,7 @@ import {
   type Consulta,
   type Filtro,
   type FormaDeCorte,
+  type NivelTerritorio,
   type OpcionDeVariable,
   type Pagina,
   type Posicion,
@@ -723,4 +724,29 @@ export function decidirEscala(t: Tablero, lista: string, decision: DecisionDeEsc
   }
   if (igual && agrupaciones === t.agrupaciones) return t;
   return { ...t, escalas: { confirmadas, descartadas }, agrupaciones };
+}
+
+/**
+ * Declara la pregunta territorial y su nivel (contrato E6, 12.1). Cambiar de pregunta o
+ * de nivel borra las áreas emparejadas: un código de distrito no sirve para una
+ * provincia ni para otra pregunta. `null` quita el territorio.
+ */
+export function declararTerritorio(t: Tablero, variable: string | null, nivel: NivelTerritorio): Tablero {
+  if (variable === null) return t.territorio === null ? t : { ...t, territorio: null };
+  const actual = t.territorio;
+  if (actual && actual.variable === variable && actual.nivel === nivel) return t;
+  return { ...t, territorio: { variable, nivel, ambitos: [] } };
+}
+
+/**
+ * Empareja una categoría de la pregunta territorial con su área por código (ubigeo).
+ * `null` la deja sin área. Si el ubigeo ya era de otra categoría, esa queda sin área:
+ * dos categorías no comparten área.
+ */
+export function emparejarArea(t: Tablero, codigo: string, ubigeo: string | null): Tablero {
+  const terr = t.territorio;
+  if (!terr) return t;
+  const otros = terr.ambitos.filter((a) => a.codigo !== codigo && a.ubigeo !== ubigeo);
+  const ambitos = ubigeo === null ? otros : [...otros, { codigo, ubigeo }];
+  return { ...t, territorio: { ...terr, ambitos } };
 }

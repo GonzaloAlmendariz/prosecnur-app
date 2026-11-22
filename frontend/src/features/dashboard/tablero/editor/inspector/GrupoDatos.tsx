@@ -26,6 +26,7 @@ import { consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque } from "./m
 import { Estantes } from "./Estantes";
 import { SeccionDelInspector } from "./SeccionDelInspector";
 import { TipoDeGrafico } from "./TipoDeGrafico";
+import { ES_MAPA, MedidaDelMapa } from "./MedidaDelMapa";
 
 export type GrupoDatosProps = {
   bloque: Bloque;
@@ -204,7 +205,7 @@ function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatos
  * (por su id, la suma la hace R) o el promedio de la escala (E3).
  */
 /** Bloques que comparan una misma cifra entre preguntas o categorías: la cifra hay que elegirla. */
-export const DE_COMPARACION = new Set(["radar", "mapa_calor", "lineas", "dispersion"]);
+export const DE_COMPARACION = new Set(["radar", "mapa_calor", "lineas", "dispersion", "mapa_resultado"]);
 
 function OpcionDeLaCifra({ bloque, fuente, tablero }: Pick<GrupoDatosProps, "bloque" | "fuente" | "tablero">) {
   const c = bloque.consulta;
@@ -225,7 +226,7 @@ function OpcionDeLaCifra({ bloque, fuente, tablero }: Pick<GrupoDatosProps, "blo
   };
   return (
     <PulsoField
-      label={comparacion ? "Cifra que se compara" : "Cifra"}
+      label={bloque.tipo === "mapa_resultado" ? "Opción que colorea el mapa" : comparacion ? "Cifra que se compara" : "Cifra"}
       hint={actual === PROMEDIO ? "Promedio de los códigos numéricos de la escala." : actual === undefined ? undefined : "El porcentaje de esta opción o agrupación."}
     >
       <PulsoSelect
@@ -275,11 +276,14 @@ export function GrupoDatos(props: GrupoDatosProps) {
           alCompletar: (t, sumar) => completarTipo(bloque, t, perfil?.tipo ?? null, sumar, enunciadosDe(fuente, [...vars, ...sumar]), TOPE_DE_PREGUNTAS),
         }}
       />
+      {ES_MAPA.has(bloque.tipo) ? <MedidaDelMapa bloque={bloque} tablero={tablero} /> : null}
+      {bloque.tipo === "mapa_cobertura" ? null : (
       <SeccionDelInspector titulo={bloque.tipo === "fila_cifras" ? "Cifras" : "Preguntas"} resumen={resumenPreguntas}>
         {bloque.tipo === "fila_cifras" ? <CifrasDeLaFila {...props} /> : esDeVarias(bloque) ? <PreguntasVarias {...props} /> : <PreguntaUnica {...props} />}
         {bloque.tipo === "cifra" || bloque.tipo === "hallazgo" || DE_COMPARACION.has(bloque.tipo) ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} /> : null}
         {bloque.tipo === "hallazgo" ? <FraseDelHallazgo bloque={bloque} /> : null}
       </SeccionDelInspector>
+      )}
       <Estantes bloque={bloque} tablero={tablero} fuente={fuente} contexto={contexto} />
       {bloque.consulta ? (
         <SeccionDelInspector titulo="Lector" resumen={bloque.consulta.cortes ? "Responde a los filtros" : "Total del estudio"}>

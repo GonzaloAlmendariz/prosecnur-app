@@ -1,0 +1,119 @@
+/**
+ * Áreas ordenadas: las áreas del territorio de mayor a menor cifra, como un
+ * ranking (prototipo aprobado, `bloques.js`, `areasOrdenadas`).
+ *
+ * Lee `territorio.areas` del resultado si viene (un bloque de mapa); si no, la
+ * frecuencia de la pregunta territorial del estudio, una fila por categoría.
+ * Pasar el puntero o enfocar una fila resalta su área en los mapas de la página
+ * y al revés (el resaltado es por la categoría de la pregunta territorial). Un
+ * área sin casos o sin dato va al final con su causa. Las filas cambian de
+ * puesto con `useReordenFilas` y su barra con `RellenoAnimado`.
+ *
+ * No calcula nada. Sin store.
+ */
+
+import { useRef } from "react";
+import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
+import { codigoElegido } from "../modelo/corteDeBloque";
+import { NOMBRE_DEL_NIVEL } from "../modelo/geo";
+import type { Resultado, TerritorioDelResultado } from "../modelo/tipos";
+import { RellenoAnimado } from "./animacion/RellenoAnimado";
+import { useReordenFilas } from "./animacion/useReordenFilas";
+import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { atenuada, resaltada, useDetalleDelBloque } from "./detalleDelBloque";
+import { EstadoVacio } from "./estados";
+import { celdaDelArea, enCasos, nombreDelArea, notaDeBasePequena, ordenarAreas, textoDelArea, valorDelArea } from "./territorio";
+
+/**
+ * El territorio que ordena el bloque: el del resultado de un mapa o, sin él, la frecuencia de la pregunta
+ * territorial (cada celda es una categoría con su proporción, publicada por R).
+ */
+export function territorioDeAreas(r: Resultado, contexto: Pick<ContextoDeBloque, "territorio">): TerritorioDelResultado | null {
+  if (r.territorio) return r.territorio;
+  const t = contexto.territorio;
+  if (!t || r.variables[0] !== t.variable || r.cruce !== null) return null;
+  return {
+    variable: t.variable,
+    nivel: t.nivel,
+    cifra: { tipo: "cobertura" },
+    areas: r.celdas.flatMap((c) =>
+      c.codigo === null
+        ? []
+        : [
+            {
+              codigo: c.codigo,
+              etiqueta: c.etiqueta || null,
+              ubigeo: t.ambitos.find((a) => a.codigo === c.codigo)?.ubigeo ?? c.codigo,
+              valor: c.valor,
+              n: c.n,
+              base: r.base,
+              estado: c.estado,
+              base_pequena: false,
+              centro: null,
+            },
+          ],
+    ),
+    sin_area: [],
+  };
+}
+
+export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
+  const r = carga.estado === "listo" ? carga.resultado : null;
+  const t = r ? territorioDeAreas(r, contexto) : null;
+  const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
+  const filas = t ? ordenarAreas(t.areas, "cifra", t) : [];
+  const nodos = useRef(new Map<string, HTMLElement>());
+  useReordenFilas(nodos, filas.map((a) => a.codigo), contexto.movimientoReducido);
+  const maximo = t ? Math.max(0, ...filas.map((a) => valorDelArea(a, "cifra", t) ?? 0)) : 0;
+  const nombre = t ? NOMBRE_DEL_NIVEL[t.nivel].toLowerCase() : "área";
+  const pie = t
+    ? [enCasos("cifra", t) ? `Casos por ${nombre}` : t.cifra?.tipo === "cobertura" ? `Porcentaje de la muestra por ${nombre}` : `Sobre la base de cada ${nombre}`, notaDeBasePequena(t.areas.filter((a) => a.base !== r?.base), contexto.minimo.insuficiente)]
+        .filter(Boolean)
+        .join(". ")
+    : null;
+  return (
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos} flotante={detalle}>
+      {segunCarga(
+        carga,
+        (res) => {
+          if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
+          if (!t) return <EstadoVacio titulo="Sin territorio" detalle="El estudio no declara su pregunta territorial en Datos." />;
+          // Con el filtro del lector sobre la pregunta territorial, su área queda marcada y las demás atenuadas.
+          const elegido = codigoElegido(contexto.filtro, t.variable);
+          return (
+            <ol className="tb-barras is-ranking tb-areas" data-filas={filas.length} data-qa-geometry-group={`areas-${bloque.id}`} data-qa-geometry-contract="intrinsic">
+              {filas.map((a, i) => {
+                const v = valorDelArea(a, "cifra", t);
+                const { celda, resultado } = celdaDelArea(a, "cifra", t, res);
+                const clases = ["tb-barra"];
+                if (v === null) clases.push("is-sin-cifra");
+                if (elegido !== null) clases.push(a.codigo === elegido ? "is-fijado" : "is-atenuado");
+                else if (resaltada(resaltado, t.variable, a.codigo)) clases.push("is-resaltado");
+                else if (atenuada(resaltado, t.variable, a.codigo)) clases.push("is-atenuado");
+                return (
+                  <li
+                    key={a.codigo}
+                    ref={(el) => {
+                      if (el) nodos.current.set(a.codigo, el);
+                      else nodos.current.delete(a.codigo);
+                    }}
+                    className={clases.join(" ")}
+                    {...marca({ celda, resultado, categoria: alResaltar ? { variable: t.variable, codigo: a.codigo } : null })}
+                  >
+                    <span className="tb-rank">{v === null ? "" : i + 1}</span>
+                    <span className="tb-barra-rot">{nombreDelArea(a)}</span>
+                    <span className={`tb-barra-pista${v === null ? " con-causa" : ""}`}>
+                      {v === null ? <span className="tb-barra-causa">{textoDelArea(a, "cifra", t, contexto.minimo)}</span> : <RellenoAnimado proporcion={maximo > 0 ? v / maximo : 0} />}
+                    </span>
+                    <span className="tb-barra-valor">{v === null ? "" : textoDelArea(a, "cifra", t, contexto.minimo)}</span>
+                  </li>
+                );
+              })}
+            </ol>
+          );
+        },
+        bloque,
+      )}
+    </BloqueMarco>
+  );
+}

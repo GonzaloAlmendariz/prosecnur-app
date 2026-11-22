@@ -427,3 +427,58 @@ input.tablero-datos-rotulo.is-sugerido {
 .tablero-datos-escala {
   margin-top: var(--pulso-space-1);
 }
+
+/* Datos > Territorio (E6): la pregunta y el nivel en una fila; cada opción con su código de área y su estado. */
+.tablero-datos-territorio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+}
+
+.tablero-territorio-eleccion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-territorio-eleccion > :first-child {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.tablero-territorio-areas {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-territorio-area {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) 120px minmax(200px, 1.4fr);
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-height: 44px;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-territorio-opcion {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.tablero-territorio-estado {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-territorio-estado[data-tono="bien"] {
+  color: var(--pulso-success-fg);
+}
+
+.tablero-territorio-estado[data-tono="falta"] {
+  color: var(--pulso-warn-fg);
+}

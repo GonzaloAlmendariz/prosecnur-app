@@ -34,12 +34,16 @@ export type PerfilDePregunta = {
   preguntas: number;
   /** La pregunta es la variable territorial declarada del estudio. */
   esTerritorial: boolean;
+  /** El estudio declara su pregunta territorial (Datos > Territorio): sin ella no hay mapas. Ausente se lee como sí. */
+  conTerritorio?: boolean;
 };
 
 const SUMAN_MAS = "Las opciones suman más de 100 %";
 const SOLO_ESCALA_RADAR = "El radar compara preguntas de escala";
 const SOLO_ESCALA_CALOR = "El mapa de calor compara preguntas de escala";
 const NO_TERRITORIO = "La pregunta no es de territorio";
+const SIN_TERRITORIO = "El estudio no declara su pregunta territorial";
+const RESULTADO_POR_AREA = "Es la pregunta territorial: su mapa es el de cobertura";
 const VARIAS_ESCALA = "Compara varias preguntas de la misma escala";
 const UNA_PREGUNTA = "Muestra una sola pregunta";
 const NUMERICA = "La pregunta es numérica: se resume con su promedio";
@@ -59,7 +63,11 @@ const apagado = (tipo: TipoBloque, causa: string): TipoCompatible => ({ tipo, ca
  * disponible es el recomendado.
  */
 export function tiposParaPregunta(p: PerfilDePregunta): TipoCompatible[] {
-  const territorio = p.esTerritorial ? disponible("mapa_cobertura") : apagado("mapa_cobertura", NO_TERRITORIO);
+  const sinTerritorio = p.conTerritorio === false;
+  const territorio = sinTerritorio ? apagado("mapa_cobertura", SIN_TERRITORIO) : p.esTerritorial ? disponible("mapa_cobertura") : apagado("mapa_cobertura", NO_TERRITORIO);
+  const areas = sinTerritorio ? apagado("areas", SIN_TERRITORIO) : p.esTerritorial ? disponible("areas") : apagado("areas", NO_TERRITORIO);
+  // El resultado de una pregunta de una opción por área: cualquier pregunta que no sea la territorial.
+  const resultado = sinTerritorio ? apagado("mapa_resultado", SIN_TERRITORIO) : p.esTerritorial ? apagado("mapa_resultado", RESULTADO_POR_AREA) : disponible("mapa_resultado");
   if (p.preguntas > 1) {
     const deEscala = p.tipo === "escala";
     return [
@@ -86,6 +94,8 @@ export function tiposParaPregunta(p: PerfilDePregunta): TipoCompatible[] {
         disponible("hallazgo"),
         disponible("tabla"),
         territorio,
+        areas,
+        resultado,
         apagado("radar", SOLO_ESCALA_RADAR),
         apagado("mapa_calor", SOLO_ESCALA_CALOR),
       ];
@@ -98,6 +108,7 @@ export function tiposParaPregunta(p: PerfilDePregunta): TipoCompatible[] {
         disponible("cifra"),
         disponible("hallazgo"),
         disponible("tabla"),
+        resultado,
         porCompletar("radar", RADAR_TRES, 2),
         porCompletar("mapa_calor", CALOR_DOS, 1),
         porCompletar("dispersion", DISPERSION_DOS, 1),
@@ -136,7 +147,7 @@ export function medidaPara(tipo: TipoBloque, pregunta: TipoPregunta): Medida {
 
 /** Perfil de una pregunta de la fuente, para un bloque de una sola pregunta. */
 export function perfilDe(v: Pick<VariableDeFuente, "variable" | "tipo">, territorial: string | null, preguntas = 1): PerfilDePregunta {
-  return { tipo: v.tipo, preguntas, esTerritorial: territorial !== null && v.variable === territorial };
+  return { tipo: v.tipo, preguntas, esTerritorial: territorial !== null && v.variable === territorial, conTerritorio: territorial !== null };
 }
 
 /**
@@ -166,7 +177,7 @@ export function bloqueDePregunta(
 }
 
 /** Tipos que llevan una sola pregunta: al cambiar a uno de ellos se conserva la primera. */
-const DE_UNA_PREGUNTA: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["barras", "multiple", "ranking", "dona", "cifra", "hallazgo", "cruce"]);
+const DE_UNA_PREGUNTA: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["barras", "multiple", "ranking", "dona", "cifra", "hallazgo", "cruce", "mapa_cobertura", "mapa_resultado", "areas"]);
 
 /**
  * El bloque con otro tipo, sin perder lo elegido: pregunta, segmento, filtro

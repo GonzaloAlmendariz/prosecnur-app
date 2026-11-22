@@ -5,6 +5,7 @@ import {
   Layers,
   LayoutDashboard,
   ListChecks,
+  MapPin,
   ShieldCheck,
   type LucideIcon,
 } from "../../../vendor/lucide-react";
@@ -67,7 +68,7 @@ export const DEFAULT_DASHBOARD_PESTANA_ID = DASHBOARD_PESTANAS[0].id;
  */
 export const SECCION_DASHBOARD_ANTERIOR = "dashboard";
 
-export type TableroDatosPestanaId = "preguntas" | "filtros" | "agrupaciones" | "minimo";
+export type TableroDatosPestanaId = "preguntas" | "filtros" | "agrupaciones" | "minimo" | "territorio";
 
 export type PestanaDatosTablero<Key extends TableroDatosPestanaId = TableroDatosPestanaId> = {
   readonly id: Key;
@@ -92,6 +93,7 @@ export const TABLERO_PESTANAS_DATOS = [
   pestanaDatos("filtros", "Filtros", Filter),
   pestanaDatos("agrupaciones", "Agrupaciones", Layers),
   pestanaDatos("minimo", "Cifras y bases", ShieldCheck),
+  pestanaDatos("territorio", "Territorio", MapPin),
 ] as const;
 
 export const SECCIONES_TABLERO = ["datos", "diseno", "recorridos", "publicacion"] as const;

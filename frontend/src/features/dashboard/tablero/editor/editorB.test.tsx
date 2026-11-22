@@ -393,7 +393,13 @@ describe("piezas puras", () => {
 
   it("la galería no ofrece tipos sin vista y apaga los que no sirven con su causa", () => {
     const o = opcionesDeGaleria({ tipo: "multiple", preguntas: 1, esTerritorial: false });
-    expect(o.map((x) => x.tipo)).not.toContain("mapa_cobertura");
+    // E6: el mapa tiene vista; en una múltiple sale apagado con su causa.
+    expect(o.find((x) => x.tipo === "mapa_cobertura")?.causa).toBe("La pregunta no es de territorio");
+    // Sin la pregunta territorial declarada, ningún mapa se ofrece y dice por qué.
+    const sin = opcionesDeGaleria({ tipo: "unica", preguntas: 1, esTerritorial: false, conTerritorio: false });
+    for (const t of ["mapa_cobertura", "mapa_resultado", "areas"]) expect(sin.find((x) => x.tipo === t)?.causa).toBe("El estudio no declara su pregunta territorial");
+    const con = opcionesDeGaleria({ tipo: "unica", preguntas: 1, esTerritorial: false, conTerritorio: true });
+    expect(con.find((x) => x.tipo === "mapa_resultado")?.causa).toBeNull();
     expect(o.find((x) => x.tipo === "dona")?.causa).toBe("Las opciones suman más de 100 %");
   });
 

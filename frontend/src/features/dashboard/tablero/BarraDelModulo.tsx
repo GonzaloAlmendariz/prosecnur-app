@@ -118,11 +118,12 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
               variant="ghost"
               size="sm"
               className="tablero-barra-biblioteca"
+              aria-label="Biblioteca"
               aria-pressed={props.bibliotecaAbierta}
               onClick={props.onBiblioteca}
             >
               <PanelLeft size={15} aria-hidden="true" />
-              Biblioteca
+              <span className="tablero-barra-biblioteca-rotulo">Biblioteca</span>
             </PulsoButton>
           ) : null}
           <PulsoSwitch

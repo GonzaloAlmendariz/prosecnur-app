@@ -10,7 +10,7 @@ const fuente = porNombre([v("E2", "unica"), v("A1", "escala"), v("D1", "multiple
 
 describe("modelo del inspector", () => {
   it("el perfil sale de la primera pregunta y del número de preguntas", () => {
-    expect(perfilDelBloque(bloqueDePrueba("escala", { variables: ["A1", "A1"] }), fuente, null)).toEqual({ tipo: "escala", preguntas: 2, esTerritorial: false });
+    expect(perfilDelBloque(bloqueDePrueba("escala", { variables: ["A1", "A1"] }), fuente, null)).toEqual({ tipo: "escala", preguntas: 2, esTerritorial: false, conTerritorio: false });
     expect(perfilDelBloque(bloqueDePrueba("barras", { variables: ["E2"] }), fuente, { variable: "E2", nivel: "distrito", ambitos: [] })?.esTerritorial).toBe(true);
     expect(perfilDelBloque(bloqueDePrueba("barras", { variables: [] }), fuente, null)).toBeNull();
     expect(perfilDelBloque(bloqueDePrueba("barras", { variables: ["desconocida"] }), fuente, null)).toBeNull();

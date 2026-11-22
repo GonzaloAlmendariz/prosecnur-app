@@ -417,6 +417,39 @@ export type Resultado = {
   codigos: string[];
   /** Solo en la Ficha técnica (`medida: "ficha"`, E4): el estudio completo, sin filtros. */
   ficha?: FichaDelEstudio;
+  /** Solo en los bloques de mapa (`mapa_cobertura`, `mapa_resultado`, contrato E6, 12.3): la cifra de cada área. */
+  territorio?: TerritorioDelResultado;
+};
+
+/** Qué cifra ubica un mapa en cada área (contrato E6, 12.3). `null`: el mapa de resultado no tiene la opción elegida. */
+export type CifraDelMapa = { tipo: "cobertura" } | { tipo: "codigo"; codigo: string } | { tipo: "promedio"; codigo: "promedio" } | null;
+
+/** Estado de un área: el de su celda, `sin_casos` con base 0, o `null` si el mapa no tiene cifra elegida. */
+export type EstadoDelArea = EstadoCelda | "sin_casos" | null;
+
+/** Una categoría territorial con su área, su cifra y su base, tal como la publica R. */
+export type AreaDelResultado = {
+  codigo: string;
+  etiqueta: string | null;
+  ubigeo: string;
+  /** Proporción (cobertura y resultado) o promedio; `null` si la celda no se publica. */
+  valor: number | null;
+  /** Casos de la celda, solo con `mostrar_casos` (o en modo estricto). */
+  n: number | null;
+  /** Cobertura: la base de la tabla. Resultado: los casos del área con respuesta. */
+  base: number | null;
+  estado: EstadoDelArea;
+  /** Modo aviso: base mayor que 0 y menor que el umbral del aviso. */
+  base_pequena: boolean;
+  centro: [number, number] | null;
+};
+
+export type TerritorioDelResultado = {
+  variable: string;
+  nivel: NivelTerritorio;
+  cifra: CifraDelMapa;
+  areas: AreaDelResultado[];
+  sin_area: { codigo: string; etiqueta: string | null; ubigeo: string | null; motivo: string }[];
 };
 
 /** Estado de la ponderación de Analítica, como datos (contrato E4, 10.1). Cada campo `null` si no aplica. */

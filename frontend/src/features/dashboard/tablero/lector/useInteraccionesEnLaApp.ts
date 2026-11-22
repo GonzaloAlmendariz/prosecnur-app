@@ -20,6 +20,7 @@ import type { FiltroActivo, Resaltado } from "../modelo/contratoVista";
 import type { Filtro, Pagina, Tablero } from "../modelo/tipos";
 import { accionDelClic, alternarFijado, fijadoTrasFiltrar, filtrosDeLaPagina, resaltadosDeLaPagina, textoDelResaltado, type FiltrosDeLaPagina } from "./publicado/Resaltado";
 import { useClicDelLector } from "./publicado/useClicDelLector";
+import { leerPermisos } from "./publicado/permisosDelLector";
 
 export type InteraccionesEnLaApp = {
   /** Contenedor de la página: el clic en una categoría se escucha aquí. */
@@ -65,7 +66,7 @@ export function useInteraccionesEnLaApp(o: {
   const alClic = useCallback(
     (origen: string, cat: NonNullable<Resaltado>, conModificador: boolean) => {
       const bloque = pagina?.bloques.find((b) => b.id === origen);
-      if (!bloque || !pagina) return;
+      if (!bloque || !pagina || !leerPermisos(bloque.interaccion).resaltar) return;
       const accion = accionDelClic(bloque, pagina, conModificador);
       const r = alternarFijado(useLectorStore.getState().fijado, cat, origen, accion, filtro);
       fijar(r.fijado);
