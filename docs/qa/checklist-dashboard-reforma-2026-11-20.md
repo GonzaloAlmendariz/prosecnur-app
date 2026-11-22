@@ -462,6 +462,16 @@ Estado de la sexta QA según esta: W1, W2, W3, W5, W6, W7, W8, W9, W12, W13, W15
 | L4 | Rejilla de 12 columnas y no lienzo libre | El tablero publicado tiene que reacomodarse en tableta y teléfono | Diseño, sección 2 |
 | L5 | El código nuevo vive dentro del módulo (`features/dashboard/tablero/`, `dashboard_tablero_*.R`) | Un solo dueño de módulo y un retiro limpio del código viejo | ADR 0151, sección 8 |
 
+Decisiones tomadas el 2026-11-22 sin consulta (Gonzalo pidió seguir sin preguntas); todas reversibles:
+
+| Qué | Qué se decidió | Qué revisar |
+|---|---|---|
+| Universo de la ficha cuando nadie lo escribió | Como última fuente se usa la población del marco de Hojas de ruta, marcada como deducida y rotulada "Población del marco" | En `acnur_acg` ese número es 9,031,584: la población de todo el marco (50 distritos), no la de los 6 distritos del estudio ni la de un universo con filtro de edad. Si no debe publicarse, se quita esa fuente |
+| Opciones no sustantivas fuera de una escala | Se marcan "No sabe", "No recuerda", "Prefiere no responder" y lo que Analítica declare; "Otro" y "Ninguna de las anteriores" no se marcan, porque tienen contenido | En una escala la regla anterior no cambia |
+| Fechas de campo con barras (SurveyMonkey) | Se leen con un solo orden para toda la columna; si día/mes y mes/día valen los dos, no se publica y se dice | En `acrconta` salió del 25 de mayo al 21 de julio de 2026, leído como mes/día/año |
+| Barras sobre 100 en la lista de áreas de un mapa | Igual que en las barras, cuando la cifra es un porcentaje | Un mapa de cobertura con 15 % a 17 % por distrito muestra barras cortas |
+| Tabla de la ficha con varias bases | Se declaró como tabla permitida de la superficie publicada | `superficiePublicada.ts` |
+
 ## Decisiones de Gonzalo (2026-11-20, ronda de preguntas)
 
 | # | Tema | Decisión |
