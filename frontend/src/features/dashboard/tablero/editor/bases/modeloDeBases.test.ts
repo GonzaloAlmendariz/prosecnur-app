@@ -227,7 +227,7 @@ describe("aviso al cambiar la base de una página con gráficos", () => {
 
 describe("colores de un gráfico que compara bases", () => {
   it("cada base lleva el tono de su posición, distinto del de las opciones, y los seis tonos son distintos", () => {
-    expect(TONOS_DE_BASES.slice(0, 4)).toEqual(["var(--pulso-mapa-viv-6)", "var(--pulso-mapa-tono-0)", "var(--pulso-mapa-tono-7)", "var(--pulso-sig-trama)"]);
+    expect(TONOS_DE_BASES.slice(0, 4)).toEqual(["var(--pulso-std-publico-1)", "var(--pulso-std-publico-2)", "var(--pulso-std-publico-3)", "var(--pulso-sig-trama)"]);
     expect(new Set(TONOS_DE_BASES).size).toBe(TONOS_DE_BASES.length);
     expect(TONOS_DE_BASES[1]).not.toBe(TONOS_CATEGORICOS[1]);
     const hoja = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../app/tokens-datos.css"), "utf8");

@@ -95,3 +95,24 @@
   --pulso-sig-fragil: #3a6591;
   --pulso-sig-trama: #8e9dbd;
 }
+
+/* Estándar de color de los informes (`api/inst/estandar/estandar_pulso.json`, `ppt.paletas`): los mismos valores
+ * que usa el motor de Gráficos, para que un dato lleve el mismo color en el tablero y en la lámina. Escala de lo
+ * negativo (naranja, nunca rojo) a lo positivo (verde), centro neutro, "Sin información", lista de dos opciones,
+ * rampa de azules de las listas sin orden y los públicos que no tenían token en esta hoja. `paletas.test.ts`
+ * (Dashboard) falla si estos valores se separan del estándar. */
+:root {
+  --pulso-std-escala-1: #f4b183;
+  --pulso-std-escala-2: #ffd965;
+  --pulso-std-escala-3: #add493;
+  --pulso-std-escala-4: #70ad47;
+  --pulso-std-neutro: #d9d9d9;
+  --pulso-std-sin-informacion: #bfbfbf;
+  --pulso-std-celeste: #9dc3e6;
+  --pulso-std-azul-2: #4f7faf;
+  --pulso-std-azul-4: #b9c5dc;
+  --pulso-std-residual: #8a93a8;
+  --pulso-std-publico-1: #0b4f8c;
+  --pulso-std-publico-2: #2a9d8f;
+  --pulso-std-publico-3: #e9c46a;
+}

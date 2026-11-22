@@ -19,8 +19,8 @@
  *   azules de la marca;
  * - opción no sustantiva ("No sabe", "Sin información"): gris, fuera de la rampa.
  *
- * La hoja de tokens no tiene los hex exactos del estándar de Gráficos: cada punto usa
- * el token más cercano de `tokens-datos.css` (la equivalencia va junto a cada color).
+ * Los valores son los del estándar, que `tokens-datos.css` publica como `--pulso-std-*`.
+ * Una escala de siete puntos suma en cada extremo un tono más oscuro de la misma hoja.
  *
  * Puro: sin React ni la app; el visor lo usa igual.
  */
@@ -61,34 +61,34 @@ export const CATEGORICA: readonly ColorDeDatos[] = [
 ];
 
 /** Centro de una escala con número impar de puntos: gris claro (Gráficos: `likert_neutro`, #D9D9D9). */
-export const CENTRO: ColorDeDatos = { token: "--pulso-nse-0", hex: "#e1e4ea", nombre: "Gris claro" };
+export const CENTRO: ColorDeDatos = { token: "--pulso-std-neutro", hex: "#d9d9d9", nombre: "Gris claro" };
 
 /**
  * Gris de las opciones que quedan fuera de una escala ("No sabe", "No responde"; contrato E3, 14.1): no ocupan
  * un punto de la rampa, así que no llevan un color de ella. Gráficos: el gris de "Sin información" (#BFBFBF).
  */
-export const RESIDUAL: ColorDeDatos = { token: "--pulso-nse-3", hex: "#c4bfb5", nombre: "Gris cálido" };
+export const RESIDUAL: ColorDeDatos = { token: "--pulso-std-sin-informacion", hex: "#bfbfbf", nombre: "Gris" };
 
 /**
  * Escala de partida, de lo negativo a lo positivo (Gráficos: `likert`, #F4B183, #FFD965, #ADD493 y #70AD47).
  * El lado negativo, del extremo al centro; el positivo, del centro al extremo.
  */
 export const ESCALA_NEGATIVA: readonly ColorDeDatos[] = [
-  { token: "--pulso-nse-5", hex: "#97621f", nombre: "Ocre oscuro" },
   { token: "--pulso-nse-4", hex: "#cf9445", nombre: "Ocre" },
-  { token: "--pulso-mapa-tono-7", hex: "#ddcc77", nombre: "Arena" },
+  { token: "--pulso-std-escala-1", hex: "#f4b183", nombre: "Naranja" },
+  { token: "--pulso-std-escala-2", hex: "#ffd965", nombre: "Amarillo" },
 ];
 export const ESCALA_POSITIVA: readonly ColorDeDatos[] = [
-  { token: "--pulso-mapa-tono-4", hex: "#999933", nombre: "Oliva" },
-  { token: "--pulso-mapa-tono-0", hex: "#44aa99", nombre: "Verde azulado" },
-  { token: "--pulso-mapa-tono-3", hex: "#117733", nombre: "Verde" },
+  { token: "--pulso-std-escala-3", hex: "#add493", nombre: "Verde claro" },
+  { token: "--pulso-std-escala-4", hex: "#70ad47", nombre: "Verde" },
+  { token: "--pulso-mapa-tono-3", hex: "#117733", nombre: "Verde oscuro" },
 ];
 export const ESCALA: readonly ColorDeDatos[] = [...ESCALA_NEGATIVA, CENTRO, ...ESCALA_POSITIVA];
 
 /** Lista de dos opciones (Gráficos: `dicotomica`, #081F5C y #9DC3E6). */
 export const DICOTOMICA: readonly ColorDeDatos[] = [
   { token: "--pulso-sig-capsula-texto", hex: "#081f5c", nombre: "Azul marino" },
-  { token: "--pulso-mapa-viv-2", hex: "#94afe3", nombre: "Celeste" },
+  { token: "--pulso-std-celeste", hex: "#9dc3e6", nombre: "Celeste" },
 ];
 
 /**
@@ -98,10 +98,10 @@ export const DICOTOMICA: readonly ColorDeDatos[] = [
  */
 export const AZULES: readonly ColorDeDatos[] = [
   DICOTOMICA[0],
-  { token: "--pulso-mapa-viv-4", hex: "#5476bd", nombre: "Azul" },
+  { token: "--pulso-std-azul-2", hex: "#4f7faf", nombre: "Azul" },
   { token: "--pulso-sig-trama", hex: "#8e9dbd", nombre: "Azul grisáceo" },
-  { token: "--pulso-mapa-zona", hex: "#b9c2cf", nombre: "Gris azulado" },
-  { token: "--pulso-mapa-reemplazo-borde", hex: "#6b7686", nombre: "Gris pizarra" },
+  { token: "--pulso-std-azul-4", hex: "#b9c5dc", nombre: "Gris azulado" },
+  { token: "--pulso-std-residual", hex: "#8a93a8", nombre: "Gris pizarra" },
   { token: "--pulso-mapa-viv-6", hex: "#253f7a", nombre: "Azul profundo" },
   DICOTOMICA[1],
   { token: "--pulso-mapa-viv-1", hex: "#b7c9ec", nombre: "Celeste claro" },
@@ -153,11 +153,11 @@ export function muestrasDePaleta(tipo: TipoDePaleta, k: number, invertida = fals
  */
 function rampaDeEscala(k: number): ColorDeDatos[] {
   const m = Math.floor(k / 2);
-  const [oscuro, ocre, arena] = ESCALA_NEGATIVA;
-  const [oliva, verdeAzulado, verde] = ESCALA_POSITIVA;
+  const [ocre, naranja, amarillo] = ESCALA_NEGATIVA;
+  const [verdeClaro, verde, verdeOscuro] = ESCALA_POSITIVA;
   const repetir = (c: ColorDeDatos, n: number) => Array.from({ length: Math.max(0, n) }, () => c);
-  const negativo = m <= 0 ? [] : m === 1 ? [ocre] : m === 2 ? [ocre, arena] : [...repetir(oscuro, m - 2), ocre, arena];
-  const positivo = m <= 0 ? [] : m === 1 ? [verdeAzulado] : m === 2 ? [verdeAzulado, verde] : [oliva, verdeAzulado, ...repetir(verde, m - 2)];
+  const negativo = m <= 0 ? [] : m === 1 ? [naranja] : m === 2 ? [naranja, amarillo] : [...repetir(ocre, m - 2), naranja, amarillo];
+  const positivo = m <= 0 ? [] : m === 1 ? [verde] : m === 2 ? [verdeClaro, verde] : [verdeClaro, verde, ...repetir(verdeOscuro, m - 2)];
   return k % 2 === 1 ? [...negativo, CENTRO, ...positivo] : [...negativo, ...positivo];
 }
 

@@ -140,32 +140,32 @@ export const TONOS_SECUENCIA = [
 
 /**
  * Tonos de las opciones y las series sin lista de opciones (dona, segmentos de un cruce, líneas): la rampa de azules
- * de la marca, la misma de partida de una lista sin orden (`modelo/paletas.ts`, `AZULES`), que sigue la paleta
- * categórica de Gráficos con los tokens más cercanos de `tokens-datos.css`.
+ * de la marca, la misma de partida de una lista sin orden (`modelo/paletas.ts`, `AZULES`), con los valores de la
+ * paleta categórica de Gráficos (`--pulso-std-*` en `tokens-datos.css`).
  */
 export const TONOS_CATEGORICOS = [
   "var(--pulso-sig-capsula-texto)",
-  "var(--pulso-mapa-viv-4)",
+  "var(--pulso-std-azul-2)",
   "var(--pulso-sig-trama)",
-  "var(--pulso-mapa-zona)",
-  "var(--pulso-mapa-reemplazo-borde)",
+  "var(--pulso-std-azul-4)",
+  "var(--pulso-std-residual)",
   "var(--pulso-mapa-viv-6)",
-  "var(--pulso-mapa-viv-2)",
+  "var(--pulso-std-celeste)",
   "var(--pulso-mapa-viv-1)",
 ] as const;
 
 /**
  * Tonos de las bases de un gráfico que compara bases: cada público con su color, como la paleta de actores de
  * Gráficos (`estandar_pulso.json`, `ppt.paletas.actores`: #0B4F8C, #2A9D8F, #E9C46A, #8E9DBD, #081F5C y #9DC3E6),
- * con el token más cercano de `tokens-datos.css`. Se asignan por posición de la base en el gráfico.
+ * con sus mismos valores (`--pulso-std-*` en `tokens-datos.css`). Se asignan por posición de la base en el gráfico.
  */
 export const TONOS_DE_BASES = [
-  "var(--pulso-mapa-viv-6)",
-  "var(--pulso-mapa-tono-0)",
-  "var(--pulso-mapa-tono-7)",
+  "var(--pulso-std-publico-1)",
+  "var(--pulso-std-publico-2)",
+  "var(--pulso-std-publico-3)",
   "var(--pulso-sig-trama)",
   "var(--pulso-sig-capsula-texto)",
-  "var(--pulso-mapa-viv-2)",
+  "var(--pulso-std-celeste)",
 ] as const;
 
 /** Segmento con que un gráfico que compara bases nombra el eje de las bases (`CompararBases.tsx`). */

@@ -34,21 +34,34 @@ describe("colores por lista", () => {
     }
   });
 
+  it("la paleta de partida usa los mismos valores que el estándar de Gráficos", () => {
+    const ESTANDAR = path.resolve(path.dirname(HOJA), "../../../api/inst/estandar/estandar_pulso.json");
+    const paletas = (JSON.parse(readFileSync(ESTANDAR, "utf8")) as { ppt: { paletas: Record<string, { colores: string[] }> } }).ppt.paletas;
+    const hex = (cs: readonly { hex: string }[]) => cs.map((c) => c.hex.toUpperCase());
+    expect(hex(muestrasDePaleta("escala", 5))).toEqual(paletas.likert_neutro.colores);
+    expect(hex(muestrasDePaleta("escala", 4))).toEqual(paletas.likert.colores.slice(0, 4));
+    expect(RESIDUAL.hex.toUpperCase()).toBe(paletas.likert.colores[4]);
+    expect(hex(muestrasDePaleta("azules", 2))).toEqual(paletas.dicotomica.colores);
+    expect(hex(muestrasDePaleta("azules", 5))).toEqual(paletas.categorica.colores);
+    const css = readFileSync(HOJA, "utf8").toUpperCase();
+    paletas.actores.colores.forEach((color) => expect(css, color).toContain(color));
+  });
+
   // La paleta de partida sigue el criterio de Gráficos (estandar_pulso.json, ppt.paletas): si cambia, cambia aquí.
-  it("la paleta de partida de una escala va de ocre a verde, con el centro en gris si los puntos son impares", () => {
+  it("la paleta de partida de una escala va de naranja a verde, con el centro en gris si los puntos son impares", () => {
     const tokens = (k: number) => Object.values(coloresDeLista({}, "acuerdo", opciones.slice(0, k), true)).map((c) => c.token);
-    expect(tokens(5)).toEqual(["--pulso-nse-4", "--pulso-mapa-tono-7", "--pulso-nse-0", "--pulso-mapa-tono-0", "--pulso-mapa-tono-3"]);
-    expect(tokens(4)).toEqual(["--pulso-nse-4", "--pulso-mapa-tono-7", "--pulso-mapa-tono-0", "--pulso-mapa-tono-3"]);
-    expect(tokens(3)).toEqual(["--pulso-nse-4", "--pulso-nse-0", "--pulso-mapa-tono-0"]);
+    expect(tokens(5)).toEqual(["--pulso-std-escala-1", "--pulso-std-escala-2", "--pulso-std-neutro", "--pulso-std-escala-3", "--pulso-std-escala-4"]);
+    expect(tokens(4)).toEqual(["--pulso-std-escala-1", "--pulso-std-escala-2", "--pulso-std-escala-3", "--pulso-std-escala-4"]);
+    expect(tokens(3)).toEqual(["--pulso-std-escala-1", "--pulso-std-neutro", "--pulso-std-escala-4"]);
     expect(muestrasDePaleta("escala", 7).map((c) => c.token)).toEqual([
-      "--pulso-nse-5", "--pulso-nse-4", "--pulso-mapa-tono-7", "--pulso-nse-0", "--pulso-mapa-tono-4", "--pulso-mapa-tono-0", "--pulso-mapa-tono-3",
+      "--pulso-nse-4", "--pulso-std-escala-1", "--pulso-std-escala-2", "--pulso-std-neutro", "--pulso-std-escala-3", "--pulso-std-escala-4", "--pulso-mapa-tono-3",
     ]);
   });
 
   it("la paleta de partida de una lista sin orden es azul marino y celeste con dos opciones y la rampa de azules con más", () => {
     const tokens = (k: number) => Object.values(coloresDeLista({}, "sexo", opciones.slice(0, k), false)).map((c) => c.token);
-    expect(tokens(2)).toEqual(["--pulso-sig-capsula-texto", "--pulso-mapa-viv-2"]);
-    expect(tokens(5)).toEqual(["--pulso-sig-capsula-texto", "--pulso-mapa-viv-4", "--pulso-sig-trama", "--pulso-mapa-zona", "--pulso-mapa-reemplazo-borde"]);
+    expect(tokens(2)).toEqual(["--pulso-sig-capsula-texto", "--pulso-std-celeste"]);
+    expect(tokens(5)).toEqual(["--pulso-sig-capsula-texto", "--pulso-std-azul-2", "--pulso-sig-trama", "--pulso-std-azul-4", "--pulso-std-residual"]);
     expect(new Set(muestrasDePaleta("azules", 8).map((c) => c.hex)).size, "ocho opciones, ocho tonos").toBe(8);
   });
 
@@ -59,12 +72,12 @@ describe("colores por lista", () => {
     expect(Object.values(coloresDeLista({}, "siete", k(7), true))[3]).toEqual(CENTRO);
   });
 
-  it("una opción no sustantiva de una escala va en gris cálido y no ocupa un punto de la rampa", () => {
+  it("una opción no sustantiva de una escala va en gris y no ocupa un punto de la rampa", () => {
     const conNs = [...opciones.slice(0, 4), { codigo: "99", no_sustantiva: true }];
     const c = coloresDeLista({}, "acuerdo", conNs, true);
     expect(c["99"]).toEqual(RESIDUAL);
-    expect(RESIDUAL.token).toBe("--pulso-nse-3");
-    expect(["1", "2", "3", "4"].map((k) => c[k].token)).toEqual(["--pulso-nse-4", "--pulso-mapa-tono-7", "--pulso-mapa-tono-0", "--pulso-mapa-tono-3"]);
+    expect(RESIDUAL.token).toBe("--pulso-std-sin-informacion");
+    expect(["1", "2", "3", "4"].map((k) => c[k].token)).toEqual(["--pulso-std-escala-1", "--pulso-std-escala-2", "--pulso-std-escala-3", "--pulso-std-escala-4"]);
   });
 
   it("solo se guardan colores del catálogo; un color guardado que no es del catálogo vale el de partida", () => {
