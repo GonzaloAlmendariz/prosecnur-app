@@ -33,4 +33,20 @@ describe("causa en llano de un error del motor", () => {
     }
     expect(causaEnLlano(new Error("red caída"), rotulo).mensaje).toBe("Esta cifra no se pudo calcular.");
   });
+
+  it("errores de bases: cada base se nombra con su rótulo, nunca con su nombre interno", () => {
+    const deBase = (code: string, motivo: string | null, detalles: Record<string, unknown>) => Object.assign(error(code, "mensaje del motor con 'docentes_2026'"), { motivo, detalles });
+    const base = (b: string) => ({ docentes_2026: "Docentes", estudiantes: "Estudiantes" })[b] ?? b;
+    expect(causaEnLlano(deBase("E_TABLERO_BASE", "no_existe", { bases: ["docentes_2026"] }), rotulo, base).mensaje).toBe("La base Docentes ya no está en el estudio.");
+    const cruce = causaEnLlano(deBase("E_TABLERO_BASE", "cruce_fuera_de_la_activa", { base_datos: "docentes_2026", activa: "estudiantes" }), rotulo, base);
+    expect(cruce.mensaje).toBe("Los cruces se calculan solo en la base activa de Analítica (Estudiantes). Para cruzar una cifra de Docentes, activa esa base en Analítica.");
+    expect(cruce.enlace).toEqual({ texto: "Ir a Analítica", href: "/analitica" });
+    expect(causaEnLlano(deBase("E_TABLERO_BASE_SIN_FIJAR", null, { bases: ["docentes_2026", "estudiantes"] }), rotulo, base).mensaje).toBe("El estudio tiene varias bases y el tablero todavía no fija la suya.");
+    expect(causaEnLlano(deBase("E_TABLERO_COMPARAR_BASES", "listas_distintas", {}), rotulo, base).mensaje).toBe("Las preguntas comparadas no tienen las mismas opciones en todas las bases.");
+    expect(causaEnLlano(deBase("E_TABLERO_COMPARAR_BASES", "sin_lista", { base_datos: "docentes_2026" }), rotulo, base).mensaje).toBe("La pregunta comparada no tiene lista de opciones en la base Docentes.");
+    // Sin el detalle (un error que perdió sus `details`), la causa sigue en llano y sin nombres.
+    expect(causaEnLlano(error("E_TABLERO_BASE", "La base 'docentes_2026' no existe."), rotulo, base).mensaje).toBe("La base de esta cifra ya no está en el estudio.");
+    // Sin rótulo conocido, el nombre interno se escribe en formato de título, no tal cual.
+    expect(causaEnLlano(deBase("E_TABLERO_BASE", "no_existe", { bases: ["docentes_2026"] }), rotulo).mensaje).toBe("La base Docentes 2026 ya no está en el estudio.");
+  });
 });

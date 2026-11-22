@@ -15,6 +15,7 @@
  * Archivo puro: sin React, sin `src/lib`, `src/api` ni `src/components`.
  */
 
+import { capasDe, conCapa } from "./bases";
 import { CATALOGO, tamanoPermitido } from "./catalogo";
 import { acomodar, filasOcupadas, ordenDeLectura } from "./rejilla";
 import {
@@ -22,6 +23,7 @@ import {
   type Agrupacion,
   type Bloque,
   type Consulta,
+  type Escalas,
   type Filtro,
   type FormaDeCorte,
   type NivelTerritorio,
@@ -454,7 +456,7 @@ export function nombreDePaginaNueva(t: Pick<Tablero, "paginas">): string {
 /** Página vacía al final del tablero. */
 export function agregarPagina(t: Tablero, nombre?: string, azar: Azar = Math.random): { documento: Tablero; id: string } {
   const id = idNuevo("p", idsDelTablero(t), azar);
-  const pagina: Pagina = { id, nombre: nombreLimpio(nombre ?? "") || nombreDePaginaNueva(t), icono: "", filtro: null, bloques: [] };
+  const pagina: Pagina = { id, nombre: nombreLimpio(nombre ?? "") || nombreDePaginaNueva(t), icono: "", base_datos: null, filtro: null, bloques: [] };
   return { documento: { ...t, paginas: [...t.paginas, pagina] }, id };
 }
 
@@ -539,30 +541,40 @@ export const ID_OTROS = "_otros";
 const limpiar = (texto: string, largo: number) => texto.replace(/\s+/g, " ").trim().slice(0, largo);
 
 /** Saca una pregunta del tablero (o la devuelve). Una pregunta excluida no se ofrece en la biblioteca. */
-export function excluirPregunta(t: Tablero, variable: string, excluida: boolean): Tablero {
-  const ya = t.excluidas.includes(variable);
+export function excluirPregunta(t: Tablero, base: string, variable: string, excluida: boolean): Tablero {
+  const actuales = capasDe(t, base).excluidas;
+  const ya = actuales.includes(variable);
   if (ya === excluida) return t;
-  return { ...t, excluidas: excluida ? [...t.excluidas, variable] : t.excluidas.filter((v) => v !== variable) };
+  return conCapa(t, base, "excluidas", excluida ? [...actuales, variable] : actuales.filter((v) => v !== variable));
 }
 
 /** Rótulo corto de una pregunta en el tablero. Vacío lo quita: el tablero usa el enunciado. */
-export function rotularPregunta(t: Tablero, variable: string, texto: string): Tablero {
+export function rotularPregunta(t: Tablero, base: string, variable: string, texto: string): Tablero {
   const limpio = limpiar(texto, LARGO_ROTULO);
-  if ((t.rotulos[variable] ?? "") === limpio) return t;
-  const rotulos = { ...t.rotulos };
+  const actuales = capasDe(t, base).rotulos;
+  if ((actuales[variable] ?? "") === limpio) return t;
+  const rotulos = { ...actuales };
   if (limpio) rotulos[variable] = limpio;
   else delete rotulos[variable];
-  return { ...t, rotulos };
+  return conCapa(t, base, "rotulos", rotulos);
 }
 
 /** Declara una pregunta como filtro del lector, al final de la barra, o deja de serlo (con su forma). */
-export function declararFiltro(t: Tablero, variable: string, declarado: boolean): Tablero {
+export function declararFiltro(t: Tablero, variable: string, declarado: boolean, origen: string | null = null): Tablero {
   const ya = t.cortes.variables.includes(variable);
   if (ya === declarado) return t;
-  if (declarado) return { ...t, cortes: { ...t.cortes, variables: [...t.cortes.variables, variable] } };
+  // `origen`: la base de la que es el filtro cuando no es la predeterminada del tablero (contrato E3, 15.1).
+  const conOrigen = (cortes: Tablero["cortes"], base: string | null): Tablero["cortes"] => {
+    const resto = { ...(cortes.origen ?? {}) };
+    if (base) resto[variable] = base;
+    else delete resto[variable];
+    const { origen: _previo, ...sinOrigen } = cortes;
+    return Object.keys(resto).length ? { ...sinOrigen, origen: resto } : sinOrigen;
+  };
+  if (declarado) return { ...t, cortes: conOrigen({ ...t.cortes, variables: [...t.cortes.variables, variable] }, origen) };
   const formas = { ...t.cortes.formas };
   delete formas[variable];
-  return { ...t, cortes: { ...t.cortes, variables: t.cortes.variables.filter((v) => v !== variable), formas } };
+  return { ...t, cortes: conOrigen({ ...t.cortes, variables: t.cortes.variables.filter((v) => v !== variable), formas }, null) };
 }
 
 /**
@@ -625,16 +637,17 @@ export function problemasDeAgrupaciones(grupos: readonly Agrupacion[], opciones:
  * Pone las agrupaciones de una pregunta. Una lista vacía las quita. Si hay problemas
  * (`problemasDeAgrupaciones`) no cambia nada: la pantalla los muestra antes.
  */
-export function ponerAgrupaciones(t: Tablero, variable: string, grupos: readonly Agrupacion[], opciones: readonly OpcionDeVariable[]): Tablero {
+export function ponerAgrupaciones(t: Tablero, base: string, variable: string, grupos: readonly Agrupacion[], opciones: readonly OpcionDeVariable[]): Tablero {
   if (problemasDeAgrupaciones(grupos, opciones).length) return t;
-  const agrupaciones = { ...t.agrupaciones };
+  const actuales = capasDe(t, base).agrupaciones;
+  const agrupaciones = { ...actuales };
   if (grupos.length) {
     agrupaciones[variable] = grupos.map((g) => ({ id: g.id, etiqueta: limpiar(g.etiqueta, LARGO_ETIQUETA_GRUPO), codigos: [...g.codigos] }));
   } else {
     delete agrupaciones[variable];
   }
-  if (JSON.stringify(agrupaciones[variable] ?? null) === JSON.stringify(t.agrupaciones[variable] ?? null)) return t;
-  return { ...t, agrupaciones };
+  if (JSON.stringify(agrupaciones[variable] ?? null) === JSON.stringify(actuales[variable] ?? null)) return t;
+  return conCapa(t, base, "agrupaciones", agrupaciones);
 }
 
 /** Largo hasta el que el nombre de un extremo junta las etiquetas ("De acuerdo o totalmente de acuerdo"). */
@@ -696,8 +709,8 @@ export function conExtremos(actuales: readonly Agrupacion[], extremos: { favorab
 export type DecisionDeEscala = "confirmada" | "descartada" | "pendiente";
 
 /** Listas de opciones que el analista confirmó como escala. */
-export function listasDeEscala(t: Pick<Tablero, "escalas">): Set<string> {
-  return new Set(t.escalas.confirmadas);
+export function listasDeEscala(escalas: Pick<Escalas, "confirmadas">): Set<string> {
+  return new Set(escalas.confirmadas);
 }
 
 /**
@@ -705,13 +718,14 @@ export function listasDeEscala(t: Pick<Tablero, "escalas">): Set<string> {
  * preguntas que la comparten. Si deja de estar confirmada, los extremos favorable y
  * desfavorable de esas preguntas se quitan: el motor los rechaza fuera de una escala.
  */
-export function decidirEscala(t: Tablero, lista: string, decision: DecisionDeEscala, variablesDeLaLista: readonly string[] = []): Tablero {
-  const confirmadas = t.escalas.confirmadas.filter((x) => x !== lista);
-  const descartadas = t.escalas.descartadas.filter((x) => x !== lista);
+export function decidirEscala(t: Tablero, base: string, lista: string, decision: DecisionDeEscala, variablesDeLaLista: readonly string[] = []): Tablero {
+  const capas = capasDe(t, base);
+  const confirmadas = capas.escalas.confirmadas.filter((x) => x !== lista);
+  const descartadas = capas.escalas.descartadas.filter((x) => x !== lista);
   if (decision === "confirmada") confirmadas.push(lista);
   if (decision === "descartada") descartadas.push(lista);
-  const igual = confirmadas.join("\u0001") === t.escalas.confirmadas.join("\u0001") && descartadas.join("\u0001") === t.escalas.descartadas.join("\u0001");
-  let agrupaciones = t.agrupaciones;
+  const igual = confirmadas.join("\u0001") === capas.escalas.confirmadas.join("\u0001") && descartadas.join("\u0001") === capas.escalas.descartadas.join("\u0001");
+  let agrupaciones = capas.agrupaciones;
   if (decision !== "confirmada") {
     for (const v of variablesDeLaLista) {
       const grupos = agrupaciones[v];
@@ -722,8 +736,8 @@ export function decidirEscala(t: Tablero, lista: string, decision: DecisionDeEsc
       else delete agrupaciones[v];
     }
   }
-  if (igual && agrupaciones === t.agrupaciones) return t;
-  return { ...t, escalas: { confirmadas, descartadas }, agrupaciones };
+  if (igual && agrupaciones === capas.agrupaciones) return t;
+  return conCapa(conCapa(t, base, "escalas", { confirmadas, descartadas }), base, "agrupaciones", agrupaciones);
 }
 
 /**
@@ -731,11 +745,11 @@ export function decidirEscala(t: Tablero, lista: string, decision: DecisionDeEsc
  * de nivel borra las áreas emparejadas: un código de distrito no sirve para una
  * provincia ni para otra pregunta. `null` quita el territorio.
  */
-export function declararTerritorio(t: Tablero, variable: string | null, nivel: NivelTerritorio): Tablero {
-  if (variable === null) return t.territorio === null ? t : { ...t, territorio: null };
-  const actual = t.territorio;
+export function declararTerritorio(t: Tablero, base: string, variable: string | null, nivel: NivelTerritorio): Tablero {
+  const actual = capasDe(t, base).territorio;
+  if (variable === null) return actual === null ? t : conCapa(t, base, "territorio", null);
   if (actual && actual.variable === variable && actual.nivel === nivel) return t;
-  return { ...t, territorio: { variable, nivel, ambitos: [] } };
+  return conCapa(t, base, "territorio", { variable, nivel, ambitos: [] });
 }
 
 /**
@@ -743,10 +757,10 @@ export function declararTerritorio(t: Tablero, variable: string | null, nivel: N
  * `null` la deja sin área. Si el ubigeo ya era de otra categoría, esa queda sin área:
  * dos categorías no comparten área.
  */
-export function emparejarArea(t: Tablero, codigo: string, ubigeo: string | null): Tablero {
-  const terr = t.territorio;
+export function emparejarArea(t: Tablero, base: string, codigo: string, ubigeo: string | null): Tablero {
+  const terr = capasDe(t, base).territorio;
   if (!terr) return t;
   const otros = terr.ambitos.filter((a) => a.codigo !== codigo && a.ubigeo !== ubigeo);
   const ambitos = ubigeo === null ? otros : [...otros, { codigo, ubigeo }];
-  return { ...t, territorio: { ...terr, ambitos } };
+  return conCapa(t, base, "territorio", { ...terr, ambitos });
 }

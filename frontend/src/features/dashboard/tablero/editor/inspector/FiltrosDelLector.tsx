@@ -16,6 +16,8 @@ import { conNivel } from "../../../../../lib/navegacion/direccion";
 import { useSeccion } from "../../../../../lib/navegacion/useDireccion";
 import { ChevronRight, Filter } from "../../../../../vendor/lucide-react";
 import { hrefDeSeccion } from "../../navegacion/hrefDeSeccion";
+import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
+import { rotuloPropioDelFiltro } from "../../modelo/bases";
 import { rotulosSinRepetir } from "../../modelo/rotulos";
 import type { FuenteDelTablero, Tablero } from "../../modelo/tipos";
 import { cruzarDosFiltros } from "./accionesInspector";
@@ -34,8 +36,9 @@ export type FiltrosDelLectorProps = { tablero: Tablero; fuente: FuenteDelTablero
 
 function Contenido({ tablero, fuente, href, alIr }: FiltrosDelLectorProps & { href: string | null; alIr?: () => void }) {
   const filtros = tablero.cortes.variables;
+  const activa = useTableroStore(baseActivaDe);
   const enunciado = (v: string) => fuente?.variables.find((x) => x.variable === v)?.etiqueta ?? v;
-  const rotulos = rotulosSinRepetir(filtros.map((v) => ({ clave: v, propio: tablero.rotulos[v] ?? null, enunciado: enunciado(v) })));
+  const rotulos = rotulosSinRepetir(filtros.map((v) => ({ clave: v, propio: rotuloPropioDelFiltro(tablero, v, activa), enunciado: enunciado(v) })));
   return (
     <SeccionDelInspector icono={Filter} titulo="Filtros del lector" resumen={`${filtros.length} ${filtros.length === 1 ? "filtro" : "filtros"}`}>
       {filtros.length ? (

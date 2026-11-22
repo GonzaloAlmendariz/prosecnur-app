@@ -33,8 +33,8 @@ function conPosicion(b: Bloque, col: number, fila: number, ancho: number, alto: 
 const casos = conPosicion(bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" }, "casos"), 0, 0, 3, 3);
 const sexo = conPosicion(bloqueDePrueba("barras", { variables: ["E2_sex"] }, { titulo: "Sexo" }, "sexo"), 3, 0, 9, 4);
 const nota = conPosicion({ ...bloqueDePrueba("texto", {}, {}, "nota"), consulta: null }, 0, 4, 12, 2);
-const pagina: Pagina = { id: "p1", nombre: "Panorama", icono: "", filtro: null, bloques: [sexo, casos, nota] };
-const tablero: Tablero = { ...tableroVacio(), rotulos: { E2_sex: "Sexo" }, cortes: { variables: ["E2_sex"], cruzar_dos: false, formas: {} }, paginas: [pagina] };
+const pagina: Pagina = { id: "p1", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [sexo, casos, nota] };
+const tablero: Tablero = { ...tableroVacio(), rotulos: { default: { E2_sex: "Sexo" } }, cortes: { variables: ["E2_sex"], cruzar_dos: false, formas: {} }, paginas: [pagina] };
 
 const rCasos = resultadoDePrueba("conteo", 1283, [["casos", "Casos", 1283, 1283, "publicable", null]]);
 const rSexo = resultadoDePrueba("frecuencia", 1283, [

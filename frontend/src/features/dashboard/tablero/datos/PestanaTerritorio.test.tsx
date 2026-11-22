@@ -20,7 +20,7 @@ const distrito: VariableDeFuente = {
   lista: "d", ordinal: null, contexto: null, bateria: 1,
   opciones: [{ codigo: "ate", etiqueta: "Ate" }, { codigo: "sjl", etiqueta: "San Juan de Lurigancho" }],
 };
-const fuente: FuenteDelTablero = { base: "b", bases: ["b"], casos: { cuentan: 10, con_peso: 10 }, ponderado: false, avisos: [], variables: [distrito] };
+const fuente: FuenteDelTablero = { base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 10, con_peso: 10 }, ponderado: false, avisos: [], variables: [distrito] };
 
 let host: HTMLDivElement;
 let root: Root;
@@ -52,7 +52,7 @@ describe("Datos > Territorio", () => {
   });
 
   it("muestra qué opción tiene área y cuál no, con su causa, y guarda un código completo", async () => {
-    poner({ ...tableroVacio(), revision: 1, territorio: { variable: "dist", nivel: "distrito", ambitos: [{ codigo: "ate", ubigeo: "150103" }] } });
+    poner({ ...tableroVacio(), revision: 1, territorio: { default: { variable: "dist", nivel: "distrito", ambitos: [{ codigo: "ate", ubigeo: "150103" }] } } });
     geo.mockResolvedValue({
       nivel: "distrito", procedencia: { fuente: "IMP", licencia: "Sin licencia anotada" }, vista: null, avisos: [],
       areas: [{ ubigeo: "150103", nombre: "ATE", estudio: true, codigo: "ate", contorno: "limite", centro: null, anillos: [] }, { ubigeo: "150132", nombre: "SAN JUAN DE LURIGANCHO", estudio: false, codigo: null, contorno: "limite", centro: null, anillos: [] }],
@@ -71,9 +71,9 @@ describe("Datos > Territorio", () => {
     });
     escribir("1501");
     expect(host.textContent).toContain("El código tiene 6 dígitos en distrito");
-    expect(useTableroStore.getState().documento?.territorio?.ambitos).toHaveLength(1);
+    expect(useTableroStore.getState().documento?.territorio.default?.ambitos).toHaveLength(1);
     escribir("150132");
-    expect(useTableroStore.getState().documento?.territorio?.ambitos).toEqual([{ codigo: "ate", ubigeo: "150103" }, { codigo: "sjl", ubigeo: "150132" }]);
+    expect(useTableroStore.getState().documento?.territorio.default?.ambitos).toEqual([{ codigo: "ate", ubigeo: "150103" }, { codigo: "sjl", ubigeo: "150132" }]);
   });
 
   it("dice por qué el motor no puede armar el mapa", () => {

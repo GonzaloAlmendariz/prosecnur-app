@@ -9,6 +9,7 @@
 
 import { extremosDeEscala } from "../modelo/operaciones";
 import type { Agrupacion, Celda, CategoriaDeCorte, Consulta, FuenteDelTablero, MinimoCasos, Proteccion, Resultado, Tablero, VariableDeFuente } from "../modelo/tipos";
+import type { CapasDeBase } from "../modelo/bases";
 
 export const NOMBRE_TIPO: Record<VariableDeFuente["tipo"], string> = {
   unica: "Una opción",
@@ -22,7 +23,7 @@ export type GrupoDePreguntas = { id: string; seccion: string; preguntas: Variabl
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
 /** Preguntas por sección del cuestionario, en el orden de la fuente, filtradas por la búsqueda. */
-export function preguntasPorSeccion(fuente: FuenteDelTablero, tablero: Pick<Tablero, "rotulos">, busqueda: string): GrupoDePreguntas[] {
+export function preguntasPorSeccion(fuente: FuenteDelTablero, tablero: Pick<CapasDeBase, "rotulos">, busqueda: string): GrupoDePreguntas[] {
   const q = sinTildes(busqueda.trim());
   const grupos = new Map<string, GrupoDePreguntas>();
   for (const v of fuente.variables) {
@@ -68,7 +69,7 @@ export function avisoDeCategoriasChicas(cuantas: number, proteccion: Proteccion,
 }
 
 /** Nombre de una pregunta para el analista: el rótulo del tablero o el enunciado. */
-export function nombreDe(v: VariableDeFuente, tablero: Pick<Tablero, "rotulos">): string {
+export function nombreDe(v: VariableDeFuente, tablero: Pick<CapasDeBase, "rotulos">): string {
   return tablero.rotulos[v.variable] ?? v.etiqueta ?? v.variable;
 }
 
@@ -102,7 +103,7 @@ export function preguntasDeLaLista(fuente: FuenteDelTablero, lista: string): str
  * confirmó en Datos (decisión del dueño: la app propone, el analista confirma) y que
  * tienen de 3 a 7 puntos sustantivos seguidos, con los extremos que salen de sus códigos.
  */
-export function escalasConExtremos(fuente: FuenteDelTablero, tablero: Pick<Tablero, "escalas">): EscalaConExtremos[] {
+export function escalasConExtremos(fuente: FuenteDelTablero, tablero: Pick<CapasDeBase, "escalas">): EscalaConExtremos[] {
   const confirmadas = new Set(tablero.escalas.confirmadas);
   const porLista = new Map<string, EscalaConExtremos>();
   for (const v of fuente.variables) {
@@ -119,7 +120,7 @@ export function escalasConExtremos(fuente: FuenteDelTablero, tablero: Pick<Table
 
 /** Consulta de la distribución de una pregunta en todo el estudio, sin filtros. */
 export function consultaDeFrecuencia(variable: string): Consulta {
-  return { medida: "frecuencia", variables: [variable], cruce: null, cortes: false, filtro: null, items: [], comparar_total: false };
+  return { medida: "frecuencia", variables: [variable], cruce: null, cortes: false, filtro: null, items: [], comparar_total: false, base_datos: null };
 }
 
 /** Opciones que el tablero publicado oculta en todo el estudio por tener de 1 a 4 casos. */
@@ -165,7 +166,7 @@ export function opcionesConPocosCasos(r: Resultado | null | undefined, proteccio
  */
 export function ejemploDeBasePequena(
   fuente: FuenteDelTablero,
-  tablero: Pick<Tablero, "rotulos" | "cortes">,
+  tablero: Pick<CapasDeBase, "rotulos"> & Pick<Tablero, "cortes">,
   umbral: number,
 ): EjemploDelMinimo | null {
   const orden = [
@@ -188,7 +189,7 @@ export type EjemploDelMinimo = { pregunta: string; categoria: string; casos: num
  */
 export function ejemplosDelMinimo(
   fuente: FuenteDelTablero,
-  tablero: Pick<Tablero, "rotulos" | "cortes">,
+  tablero: Pick<CapasDeBase, "rotulos"> & Pick<Tablero, "cortes">,
   minimo: MinimoCasos,
 ): { chica: EjemploDelMinimo | null; media: EjemploDelMinimo | null; grande: EjemploDelMinimo | null } {
   const orden = [

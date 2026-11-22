@@ -11,12 +11,13 @@
  * Sin store: lo comparten la app y el visor publicado.
  */
 
-import type { ComponentType } from "react";
+import { createElement, type ComponentType } from "react";
 import type { BloqueProps } from "../modelo/contratoVista";
 import type { TipoBloque } from "../modelo/tipos";
 import { Barras } from "./Barras";
 import { BloqueSinVista } from "./BloqueMarco";
 import { Cifra } from "./Cifra";
+import { comparaBases, CompararBases } from "./CompararBases";
 import { CorteBloque } from "./CorteBloque";
 import { Cruce } from "./Cruce";
 import { Dispersion } from "./Dispersion";
@@ -58,9 +59,27 @@ export const COMPONENTES: Partial<Record<TipoBloque, ComponentType<BloqueProps>>
   areas: AreasOrdenadas,
 };
 
+/**
+ * El componente del tipo que, si el bloque compara bases (contrato E3, 15.5), dibuja una serie por base. Uno por
+ * tipo, siempre el mismo: React no desmonta el bloque al volver a pintar.
+ */
+const CON_BASES = new Map<TipoBloque, ComponentType<BloqueProps>>();
+
+function conBases(tipo: TipoBloque, Propio: ComponentType<BloqueProps>): ComponentType<BloqueProps> {
+  let envuelto = CON_BASES.get(tipo);
+  if (!envuelto) {
+    const Envuelto = (props: BloqueProps) => (comparaBases(props.bloque) ? createElement(CompararBases, props) : createElement(Propio, props));
+    Envuelto.displayName = `ConBases(${tipo})`;
+    envuelto = Envuelto;
+    CON_BASES.set(tipo, envuelto);
+  }
+  return envuelto;
+}
+
 /** Componente del tipo; los que aún no tienen vista se dibujan con su marco y un aviso. */
 export function componenteDe(tipo: TipoBloque): ComponentType<BloqueProps> {
-  return COMPONENTES[tipo] ?? BloqueSinVista;
+  const propio = COMPONENTES[tipo];
+  return propio ? conBases(tipo, propio) : BloqueSinVista;
 }
 
 /** ¿El tipo ya tiene vista propia? */

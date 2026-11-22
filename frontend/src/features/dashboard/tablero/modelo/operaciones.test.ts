@@ -49,6 +49,7 @@ const consulta = (variable: string): Consulta => ({
   filtro: null,
   items: [],
   comparar_total: false,
+  base_datos: null,
 });
 
 const bloque = (id: string, posicion: Posicion, tipo: TipoBloque = "barras"): Bloque => ({
@@ -61,7 +62,7 @@ const bloque = (id: string, posicion: Posicion, tipo: TipoBloque = "barras"): Bl
   animacion: {},
 });
 
-const pagina = (id: string, bloques: Bloque[]): Pagina => ({ id, nombre: id.toUpperCase(), icono: "", filtro: null, bloques });
+const pagina = (id: string, bloques: Bloque[]): Pagina => ({ id, nombre: id.toUpperCase(), icono: "", base_datos: null, filtro: null, bloques });
 
 /**
  * Página p1, 12 columnas:
@@ -383,6 +384,9 @@ function pasoVacio(id: string): Tablero["recorridos"][number]["pasos"][number] {
   };
 }
 
+/** Base en la que escriben las pruebas de capas: las capas del documento van por base. */
+const B = "docentes";
+
 describe("datos del tablero (sección Datos)", () => {
   const opcionesEscala = [
     { codigo: "1", etiqueta: "Totalmente en desacuerdo" },
@@ -395,16 +399,19 @@ describe("datos del tablero (sección Datos)", () => {
   ];
 
   it("excluir e incluir una pregunta; repetir no cambia el documento", () => {
-    const t = excluirPregunta(tablero(), "v_a", true);
-    expect(t.excluidas).toEqual(["v_a"]);
-    expect(excluirPregunta(t, "v_a", true)).toBe(t);
-    expect(excluirPregunta(t, "v_a", false).excluidas).toEqual([]);
+    const t = excluirPregunta(tablero(), B, "v_a", true);
+    expect(t.excluidas).toEqual({ [B]: ["v_a"] });
+    expect(excluirPregunta(t, B, "v_a", true)).toBe(t);
+    // Sin excluidas, la base no deja su capa vacía en el documento.
+    expect(excluirPregunta(t, B, "v_a", false).excluidas).toEqual({});
+    // Excluir en otra base no toca la primera: un mismo nombre es otra pregunta en otra base.
+    expect(excluirPregunta(t, "estudiantes", "v_a", true).excluidas).toEqual({ [B]: ["v_a"], estudiantes: ["v_a"] });
   });
 
   it("el rótulo vacío se quita y el tablero vuelve al enunciado", () => {
-    const t = rotularPregunta(tablero(), "sexo", "  Sexo  ");
-    expect(t.rotulos).toEqual({ sexo: "Sexo" });
-    expect(rotularPregunta(t, "sexo", " ").rotulos).toEqual({});
+    const t = rotularPregunta(tablero(), B, "sexo", "  Sexo  ");
+    expect(t.rotulos).toEqual({ [B]: { sexo: "Sexo" } });
+    expect(rotularPregunta(t, B, "sexo", " ").rotulos).toEqual({});
   });
 
   it("declarar, ordenar y dar forma a los filtros; al quitarlo se va su forma", () => {
@@ -445,18 +452,18 @@ describe("datos del tablero (sección Datos)", () => {
     expect(problemas.some((p) => p.includes("código 77"))).toBe(true);
     expect(problemas.some((p) => p.includes("está en Otros y en No responde"))).toBe(true);
     const t0 = tablero();
-    expect(ponerAgrupaciones(t0, "A7", [otros, mala], opcionesEscala)).toBe(t0);
+    expect(ponerAgrupaciones(t0, B, "A7", [otros, mala], opcionesEscala)).toBe(t0);
   });
 
   it("poner extremos conserva Otros; quitarlos deja solo Otros; una lista vacía borra la pregunta", () => {
     const otros = { id: ID_OTROS, etiqueta: "Otros", codigos: ["98", "99"] };
     const con = conExtremos([otros], extremosDeEscala(opcionesEscala), true);
-    let t = ponerAgrupaciones(tablero(), "A7", con, opcionesEscala);
-    expect(t.agrupaciones.A7.map((g) => g.id)).toEqual([ID_OTROS, "desfavorable", "favorable"]);
+    let t = ponerAgrupaciones(tablero(), B, "A7", con, opcionesEscala);
+    expect(t.agrupaciones[B].A7.map((g) => g.id)).toEqual([ID_OTROS, "desfavorable", "favorable"]);
     valeParaR(t);
-    t = ponerAgrupaciones(t, "A7", conExtremos(t.agrupaciones.A7, null, false), opcionesEscala);
-    expect(t.agrupaciones.A7.map((g) => g.id)).toEqual([ID_OTROS]);
-    expect(ponerAgrupaciones(t, "A7", [], opcionesEscala).agrupaciones).toEqual({});
+    t = ponerAgrupaciones(t, B, "A7", conExtremos(t.agrupaciones[B].A7, null, false), opcionesEscala);
+    expect(t.agrupaciones[B].A7.map((g) => g.id)).toEqual([ID_OTROS]);
+    expect(ponerAgrupaciones(t, B, "A7", [], opcionesEscala).agrupaciones).toEqual({});
   });
 });
 
@@ -475,19 +482,19 @@ describe("mostrar el número de casos", () => {
 
 describe("territorio", () => {
   it("declarar pregunta y nivel; cambiar cualquiera borra las áreas; null lo quita", () => {
-    let t = declararTerritorio(tableroVacio(), "dist", "distrito");
-    expect(t.territorio).toEqual({ variable: "dist", nivel: "distrito", ambitos: [] });
-    t = emparejarArea(t, "ate", "150103");
-    expect(declararTerritorio(t, "dist", "distrito")).toBe(t);
-    expect(declararTerritorio(t, "dist", "provincia").territorio?.ambitos).toEqual([]);
-    expect(declararTerritorio(t, null, "distrito").territorio).toBeNull();
+    let t = declararTerritorio(tableroVacio(), B, "dist", "distrito");
+    expect(t.territorio).toEqual({ [B]: { variable: "dist", nivel: "distrito", ambitos: [] } });
+    t = emparejarArea(t, B, "ate", "150103");
+    expect(declararTerritorio(t, B, "dist", "distrito")).toBe(t);
+    expect(declararTerritorio(t, B, "dist", "provincia").territorio[B]?.ambitos).toEqual([]);
+    expect(declararTerritorio(t, B, null, "distrito").territorio).toEqual({});
   });
 
   it("un área no la comparten dos categorías y null deja la categoría sin área", () => {
-    let t = emparejarArea(declararTerritorio(tableroVacio(), "dist", "distrito"), "ate", "150103");
-    t = emparejarArea(t, "sjl", "150103");
-    expect(t.territorio?.ambitos).toEqual([{ codigo: "sjl", ubigeo: "150103" }]);
-    expect(normalizarTablero(t).territorio?.ambitos).toEqual([{ codigo: "sjl", ubigeo: "150103" }]);
-    expect(emparejarArea(t, "sjl", null).territorio?.ambitos).toEqual([]);
+    let t = emparejarArea(declararTerritorio(tableroVacio(), B, "dist", "distrito"), B, "ate", "150103");
+    t = emparejarArea(t, B, "sjl", "150103");
+    expect(t.territorio[B]?.ambitos).toEqual([{ codigo: "sjl", ubigeo: "150103" }]);
+    expect(normalizarTablero(t).territorio[B]?.ambitos).toEqual([{ codigo: "sjl", ubigeo: "150103" }]);
+    expect(emparejarArea(t, B, "sjl", null).territorio[B]?.ambitos).toEqual([]);
   });
 });

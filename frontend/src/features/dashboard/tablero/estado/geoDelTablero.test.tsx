@@ -7,7 +7,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { GeoDelTablero } from "../modelo/geo";
-import type { Pagina, Tablero } from "../modelo/tipos";
+import type { Pagina, Territorio } from "../modelo/tipos";
 
 const geo = vi.fn<(nivel?: string) => Promise<GeoDelTablero>>();
 vi.mock("../../../../api/dashboardTablero", async (original) => ({
@@ -19,12 +19,12 @@ const { ErrorDeTerritorio } = await import("../../../../api/dashboardTablero");
 const { olvidarGeo, pedirGeo, useGeoDelTablero } = await import("./geoDelTablero");
 
 const contornos: GeoDelTablero = { nivel: "distrito", procedencia: null, vista: [-77.2, -12.2, -76.8, -11.9], areas: [], territorio: null, avisos: [] };
-const territorio: NonNullable<Tablero["territorio"]> = { variable: "M5_district", nivel: "distrito", ambitos: [{ codigo: "ate", ubigeo: "150103" }] };
+const territorio: Territorio = { variable: "M5_district", nivel: "distrito", ambitos: [{ codigo: "ate", ubigeo: "150103" }] };
 const bloque = (tipo: Pagina["bloques"][number]["tipo"]) => ({
   id: `b-${tipo}`, tipo, posicion: { col: 0, fila: 0, ancho: 6, alto: 6 }, consulta: null, aspecto: {}, interaccion: {}, animacion: {},
 });
-const conMapa: Pagina = { id: "p1", nombre: "Territorio", icono: "", filtro: null, bloques: [bloque("mapa_cobertura")] };
-const sinMapa: Pagina = { id: "p2", nombre: "Resumen", icono: "", filtro: null, bloques: [bloque("barras")] };
+const conMapa: Pagina = { id: "p1", nombre: "Territorio", icono: "", base_datos: null, filtro: null, bloques: [bloque("mapa_cobertura")] };
+const sinMapa: Pagina = { id: "p2", nombre: "Resumen", icono: "", base_datos: null, filtro: null, bloques: [bloque("barras")] };
 
 let host: HTMLDivElement;
 let root: Root;
@@ -42,11 +42,11 @@ afterEach(() => {
 });
 
 let visto: ReturnType<typeof useGeoDelTablero> | null = null;
-function Sonda({ t, p }: { t: Tablero["territorio"] | null; p: Pagina }) {
+function Sonda({ t, p }: { t: Territorio | null; p: Pagina }) {
   visto = useGeoDelTablero(t, p);
   return null;
 }
-const montar = async (t: Tablero["territorio"] | null, p: Pagina) => {
+const montar = async (t: Territorio | null, p: Pagina) => {
   await act(async () => {
     root.render(<Sonda t={t} p={p} />);
   });

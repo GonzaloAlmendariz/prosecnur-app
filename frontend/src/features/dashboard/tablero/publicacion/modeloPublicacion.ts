@@ -183,6 +183,10 @@ export function causaDelFallo(codigo: string | null, causaDelMotor: string, resu
           : "El tablero tendría más combinaciones de filtros que el máximo. Quita la combinación de dos filtros o declara menos filtros en Datos.",
         conRecorridos: false,
       };
+    case "E_TABLERO_BASE_SIN_FIJAR":
+      return { causa: "El estudio tiene varias bases y el tablero no fija la suya: publicado, sus cifras dependerían de la base activa en Analítica. Fija la base con el aviso de arriba y vuelve a publicar.", conRecorridos: false };
+    case "E_TABLERO_BASE":
+      return { causa: "El tablero usa una base que ya no está en el estudio. Cambia la base de esas páginas o gráficos en Diseño y vuelve a publicar.", conRecorridos: false };
     case "E_TABLERO_PAQUETE_PII":
       return { causa: "Un texto del tablero parece un dato personal (un correo, un teléfono o un documento de identidad). Revisa los títulos, rótulos y notas antes de publicar.", conRecorridos: false };
     case "E_TABLERO_PAQUETE_VACIO":
@@ -199,6 +203,9 @@ export function causaDelFallo(codigo: string | null, causaDelMotor: string, resu
 /** ¿El resumen previo ya dice que el armado va a fallar? Devuelve el código del fallo previsto. */
 export function falloPrevisto(resumen: ResumenDelPaquete): string | null {
   if (!resumen.paginas) return "E_TABLERO_PAQUETE_VACIO";
+  // Varias bases (contrato E3, 15.7): sin base fijada o con una base que ya no está, el armado falla.
+  if (resumen.bases?.sin_fijar) return "E_TABLERO_BASE_SIN_FIJAR";
+  if (resumen.bases?.faltantes.length) return "E_TABLERO_BASE";
   if (resumen.pasa_tope) return "E_TABLERO_PAQUETE_TOPE";
   if (resumen.recorridos.total > 0) return "E_TABLERO_RECORRIDO";
   return null;

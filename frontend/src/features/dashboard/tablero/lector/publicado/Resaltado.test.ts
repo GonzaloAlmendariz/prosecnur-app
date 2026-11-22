@@ -21,7 +21,7 @@ const barras = (id: string, variable: string, interaccion: Bloque["interaccion"]
 const texto: Bloque = { ...bloqueDePrueba("texto", {}, {}, "t"), consulta: null };
 
 function pagina(...bloques: Bloque[]): Pagina {
-  return { id: "p", nombre: "P", icono: "", filtro: null, bloques };
+  return { id: "p", nombre: "P", icono: "", base_datos: null, filtro: null, bloques };
 }
 
 const distrito = { variable: "m5_district", codigo: "4" };

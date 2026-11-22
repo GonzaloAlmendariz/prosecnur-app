@@ -62,7 +62,7 @@ const v = (variable: string, etiqueta: string, tipo: VariableDeFuente["tipo"], r
 });
 const fuente: FuenteDelTablero = {
   base: "Base limpia",
-  bases: ["Base limpia"],
+  bases: ["Base limpia"], bases_estudio: [], por_base: {},
   casos: { cuentan: 1283, con_peso: 1283 },
   ponderado: false,
   avisos: [],
@@ -79,7 +79,7 @@ function documento(): Tablero {
     ...tableroVacio(),
     identidad: { titulo: "Encuesta territorial", subtitulo: "", logos: [] },
     cortes: { variables: ["E2_sex"], cruzar_dos: false, formas: {} },
-    paginas: [{ id: "p1", nombre: "Panorama", icono: "", filtro: null, bloques: [sexo] }],
+    paginas: [{ id: "p1", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [sexo] }],
   };
 }
 function preparar() {
@@ -190,10 +190,10 @@ describe("Inspector", () => {
     expect(casillas.map((c) => c.querySelector(".tablero-rol-nombre")?.textContent)).toEqual(["Pregunta", "Comparar por", "Filtro"]);
     expect(casillas[0].querySelector(".tablero-rol-valor")?.getAttribute("title"), "el enunciado completo va en title").toBe("¿Cuál es su sexo?");
     expect(casillas[0].querySelector("button")?.textContent).toBe("Cambiar");
-    // Un rol que no aplica al tipo sale apagado, con su causa y sin botón.
-    expect(casillas[1].dataset.estado).toBe("apagada");
-    expect(casillas[1].textContent).toContain("Solo el tipo Cruce compara por otra pregunta.");
-    expect(casillas[1].querySelector("button")).toBeNull();
+    // Comparar por se ofrece también fuera del Cruce: elegir la pregunta convierte el gráfico en Cruce.
+    expect(casillas[1].dataset.estado).toBe("vacia");
+    expect(casillas[1].querySelector(".tablero-rol-valor")?.textContent).toBe("Sin elegir");
+    expect(casillas[1].querySelector("button")?.textContent).toBe("Elegir");
     expect(casillas[2].querySelector(".tablero-rol-valor")?.textContent).toBe("Sin filtro");
     expect(casillas[2].querySelector("button")?.textContent).toBe("Elegir");
     expect([...host.querySelectorAll(".tablero-insp-sec-tit")].map((t) => t.textContent)).toEqual(["Tipo de gráfico"]);
@@ -322,7 +322,7 @@ describe("inspector de E3: formato, color por valor, estantes y lo que el motor 
   const conAgrupaciones = () => {
     preparar();
     const doc = documento();
-    doc.agrupaciones = { E2_sex: [{ id: "una", etiqueta: "Una de las dos", codigos: ["1", "2"] }] };
+    doc.agrupaciones = { default: { E2_sex: [{ id: "una", etiqueta: "Una de las dos", codigos: ["1", "2"] }] } };
     doc.paginas[0].bloques.push({ ...bloqueDePrueba("cifra", { variables: ["E2_sex"] }, { titulo: "Sexo" }, "b_cifra"), posicion: { col: 6, fila: 0, ancho: 3, alto: 3 } });
     useTableroStore.setState({ documento: doc });
   };
@@ -391,7 +391,7 @@ describe("cierre de E3: la fuente decide la escala y el promedio", () => {
   it("una pregunta con lista ordinal llega como escala y la biblioteca crea una Escala", async () => {
     const { normalizarFuente } = await import("../modelo/normalizar");
     const f = normalizarFuente({
-      base: "b", bases: ["b"], casos: { cuentan: 10, con_peso: 10 }, ponderado: false, avisos: [],
+      base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 10, con_peso: 10 }, ponderado: false, avisos: [],
       variables: [{ variable: "A7", etiqueta: "Confía", tipo: "unica", ordinal: true, admite_promedio: true, opciones: [], categorias: [], sirve_como_corte: false, bateria: 1 }],
     });
     expect(f.variables[0]).toMatchObject({ tipo: "escala", admite_promedio: true });

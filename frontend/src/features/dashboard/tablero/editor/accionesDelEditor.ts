@@ -7,7 +7,8 @@
 
 import { toast } from "../../../../components/toasterStore";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
-import { useTableroStore } from "../estado/useTableroStore";
+import { baseActivaDe, useTableroStore } from "../estado/useTableroStore";
+import { cambiarBaseDePagina } from "../modelo/bases";
 import { useSeleccionStore } from "../estado/useSeleccionStore";
 import {
   alinearBloques,
@@ -104,6 +105,15 @@ export function titularTablero(titulo: string): void {
 export function titularPagina(paginaId: string, nombre: string): void {
   const doc = documento();
   if (doc) editar(renombrarPagina(doc, paginaId, nombre));
+}
+
+/** Cambia la base de la página: sus gráficos la heredan (contrato E3, sección 15). */
+export function basarPagina(paginaId: string, base: string): void {
+  const estado = useTableroStore.getState();
+  const doc = estado.documento;
+  if (!doc) return;
+  void estado.asegurarBases([base]);
+  editar(cambiarBaseDePagina(doc, paginaId, base, baseActivaDe(estado)));
 }
 
 /** Página nueva al final; devuelve su id para abrirla. */

@@ -20,6 +20,9 @@ import { rotuloCorto } from "../modelo/rotulos";
 import { NOMBRE_TIPO, preguntasDeLaLista, preguntasPorSeccion, propuestasDeEscala } from "./modeloDatos";
 import { TiraDeRespuestas } from "./TiraDeRespuestas";
 import { useFrecuencias } from "./useFrecuencias";
+import { useCapasVigentes } from "../estado/baseVigente";
+import { useBasesDelEstudio } from "../estado/useBases";
+import { baseDelFiltro } from "../modelo/bases";
 
 /** Una fila es el encabezado de una sección (con su cuenta) o una pregunta. */
 type Fila =
@@ -27,7 +30,7 @@ type Fila =
   | { tipo: "pregunta"; v: VariableDeFuente; seccion: string };
 
 /** Rótulo que se escribe y se aplica al salir del campo o con Enter (un paso de deshacer, no uno por tecla). */
-function CampoDeRotulo({ v, valor }: { v: VariableDeFuente; valor: string }) {
+function CampoDeRotulo({ base, v, valor }: { base: string; v: VariableDeFuente; valor: string }) {
   // Sin rótulo guardado, el campo parte del rótulo corto que propone la app ("Sexo"). Se aplica al editarlo o al
   // confirmarlo con Enter; mientras tanto se ve atenuado y el lector sigue viendo el enunciado.
   const sugerido = valor ? "" : rotuloCorto(v.etiqueta);
@@ -41,7 +44,7 @@ function CampoDeRotulo({ v, valor }: { v: VariableDeFuente; valor: string }) {
   const esSugerencia = !valor && texto === sugerido && sugerido !== "";
   const aplicar = (confirmar = false) => {
     if (esSugerencia && !confirmar) return;
-    if (texto.trim() !== valor) editarDocumento((d) => rotularPregunta(d, v.variable, texto));
+    if (texto.trim() !== valor) editarDocumento((d) => rotularPregunta(d, base, v.variable, texto));
   };
   return (
     <PulsoInput
@@ -68,8 +71,10 @@ function CampoDeRotulo({ v, valor }: { v: VariableDeFuente; valor: string }) {
 }
 
 export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
+  const capas = useCapasVigentes(tablero);
+  const { varias, predeterminada } = useBasesDelEstudio();
   const [busqueda, setBusqueda] = useState("");
-  const grupos = useMemo(() => preguntasPorSeccion(fuente, tablero, busqueda), [fuente, tablero, busqueda]);
+  const grupos = useMemo(() => preguntasPorSeccion(fuente, capas, busqueda), [fuente, capas, busqueda]);
   const filas: Fila[] = useMemo(
     () =>
       grupos.flatMap((g): Fila[] => [
@@ -77,20 +82,20 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
           tipo: "seccion",
           id: g.id,
           seccion: g.seccion,
-          incluidas: g.preguntas.filter((v) => !tablero.excluidas.includes(v.variable)).length,
+          incluidas: g.preguntas.filter((v) => !capas.excluidas.includes(v.variable)).length,
           total: g.preguntas.length,
         },
         ...g.preguntas.map((v): Fila => ({ tipo: "pregunta", v, seccion: g.seccion })),
       ]),
-    [grupos, tablero.excluidas],
+    [grupos, capas.excluidas],
   );
-  const incluidas = fuente.variables.filter((v) => !tablero.excluidas.includes(v.variable)).length;
+  const incluidas = fuente.variables.filter((v) => !capas.excluidas.includes(v.variable)).length;
   // Distribución de cada pregunta de una opción en todo el estudio, tal como la publica R (un solo pedido).
   const conLista = useMemo(() => fuente.variables.filter((v) => (v.tipo === "unica" || v.tipo === "escala") && v.opciones.length > 0).map((v) => v.variable), [fuente]);
-  const frecuencias = useFrecuencias(conLista);
+  const frecuencias = useFrecuencias(conLista, varias ? capas.base_datos : null);
   // La app propone escalas por lista de opciones; el analista las confirma aquí (decisión del dueño).
   const propuestas = useMemo(() => propuestasDeEscala(fuente), [fuente]);
-  const esEscala = (v: VariableDeFuente) => !!v.lista && tablero.escalas.confirmadas.includes(v.lista);
+  const esEscala = (v: VariableDeFuente) => !!v.lista && capas.escalas.confirmadas.includes(v.lista);
   const tipoMostrado = (v: VariableDeFuente) => (esEscala(v) ? "Escala" : v.tipo === "escala" ? NOMBRE_TIPO.unica : NOMBRE_TIPO[v.tipo]);
 
   const columnas: PulsoTableColumna<Fila>[] = [
@@ -101,8 +106,8 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
       celda: (f) => f.tipo === "seccion" ? null : (
         <PulsoSwitch
           ariaLabel={`Incluir en el tablero: ${f.v.etiqueta}`}
-          checked={!tablero.excluidas.includes(f.v.variable)}
-          onCheckedChange={(si) => editarDocumento((d) => excluirPregunta(d, f.v.variable, !si))}
+          checked={!capas.excluidas.includes(f.v.variable)}
+          onCheckedChange={(si) => editarDocumento((d) => excluirPregunta(d, capas.base_datos, f.v.variable, !si))}
         />
       ),
     },
@@ -121,7 +126,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
           <span className="tablero-datos-enunciado">{f.v.etiqueta}</span>
           <span className="tablero-datos-marcas">
             <span className="tablero-datos-tipo">{tipoMostrado(f.v)}</span>
-            {tablero.cortes.variables.includes(f.v.variable) ? (
+            {tablero.cortes.variables.includes(f.v.variable) && baseDelFiltro(tablero, f.v.variable, predeterminada) === capas.base_datos ? (
               <span className="tablero-datos-filtro">
                 <Filter size={12} aria-hidden="true" />
                 Filtro
@@ -141,7 +146,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
               checked={esEscala(f.v)}
               onCheckedChange={(si) => {
                 const lista = f.v.lista;
-                if (lista) editarDocumento((d) => decidirEscala(d, lista, si ? "confirmada" : "descartada", preguntasDeLaLista(fuente, lista)));
+                if (lista) editarDocumento((d) => decidirEscala(d, capas.base_datos, lista, si ? "confirmada" : "descartada", preguntasDeLaLista(fuente, lista)));
               }}
             />
           ) : null}
@@ -165,7 +170,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
       id: "rotulo",
       encabezado: "Rótulo en el tablero",
       ancho: 250,
-      celda: (f) => (f.tipo === "seccion" ? null : <CampoDeRotulo v={f.v} valor={tablero.rotulos[f.v.variable] ?? ""} />),
+      celda: (f) => (f.tipo === "seccion" ? null : <CampoDeRotulo base={capas.base_datos} v={f.v} valor={capas.rotulos[f.v.variable] ?? ""} />),
     },
   ];
 

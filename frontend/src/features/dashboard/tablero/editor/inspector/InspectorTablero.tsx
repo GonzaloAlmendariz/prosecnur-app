@@ -6,6 +6,7 @@
  */
 
 import { Database, LayoutDashboard } from "../../../../../vendor/lucide-react";
+import { useBasesDelEstudio } from "../../estado/useBases";
 import { formatoCasos } from "../../modelo/formato";
 import type { FuenteDelTablero, Pagina, Tablero } from "../../modelo/tipos";
 import { subtitularTablero, titularTablero } from "./accionesInspector";
@@ -20,6 +21,8 @@ export type InspectorTableroProps = { tablero: Tablero; pagina: Pagina | null; f
 export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroProps) {
   const nb = tablero.paginas.reduce((s, p) => s + p.bloques.length, 0);
   const np = tablero.paginas.length;
+  // Con varias bases, la de la página se dice con su rótulo; el nombre interno no se muestra.
+  const bases = useBasesDelEstudio();
   return (
     <>
       <header className="tablero-insp-cab">
@@ -38,7 +41,7 @@ export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroPr
           {fuente ? (
             <p className="tablero-insp-estudio">
               <Database size={14} aria-hidden="true" />
-              <b>{fuente.base}</b>
+              <b>{bases.varias ? bases.rotulo(fuente.base) : fuente.base}</b>
               <small>{`${formatoCasos(fuente.casos.cuentan)}${fuente.ponderado ? ", con peso" : ""}`}</small>
             </p>
           ) : null}

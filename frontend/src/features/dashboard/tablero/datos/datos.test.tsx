@@ -40,8 +40,9 @@ const v = (variable: string, extra: Partial<VariableDeFuente>): VariableDeFuente
   variable, etiqueta: variable, tipo: "unica", opciones: [], sirve_como_corte: false, categorias: [], seccion: null,
   seccion_raiz: null, lista: null, ordinal: null, contexto: null, bateria: 1, ...extra,
 });
+// La base del estudio de prueba es "b": las capas del documento (rótulos, excluidas, agrupaciones, escalas) van bajo ella.
 const fuente: FuenteDelTablero = {
-  base: "b", bases: ["b"], casos: { cuentan: 1283, con_peso: 1283 }, ponderado: false, avisos: [],
+  base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 1283, con_peso: 1283 }, ponderado: false, avisos: [],
   variables: [
     v("E2_sex", { etiqueta: "¿Cuál es su sexo?", sirve_como_corte: true, opciones: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "2", etiqueta: "Mujer" }, { codigo: "3", etiqueta: "Otros" }], categorias: [{ codigo: "1", etiqueta: "Hombre", n: 640, menos_del_minimo: false }, { codigo: "2", etiqueta: "Mujer", n: 641, menos_del_minimo: false }, { codigo: "3", etiqueta: "Otros", n: 2, menos_del_minimo: true }] }),
     v("M4", { etiqueta: "Situación laboral", opciones: [{ codigo: "1", etiqueta: "Formal" }, { codigo: "2", etiqueta: "Informal" }, { codigo: "98", etiqueta: "No sabe" }, { codigo: "99", etiqueta: "No responde" }] }),
@@ -90,13 +91,13 @@ describe("sección Datos", () => {
     act(() => campo.dispatchEvent(new FocusEvent("blur", { bubbles: true })));
     expect(useTableroStore.getState().documento?.rotulos).toEqual({});
     act(() => campo.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));
-    expect(useTableroStore.getState().documento?.rotulos.E2_sex).toBe(campo.value);
+    expect(useTableroStore.getState().documento?.rotulos.b?.E2_sex).toBe(campo.value);
   });
 
   it("sacar una pregunta del tablero la pasa a excluidas y deja un paso de deshacer", () => {
     act(() => root.render(<Seccion pestana="preguntas" />));
     act(() => interruptor("Situación laboral")?.click());
-    expect(useTableroStore.getState().documento?.excluidas).toEqual(["M4"]);
+    expect(useTableroStore.getState().documento?.excluidas).toEqual({ b: ["M4"] });
     expect(useTableroStore.getState().historial.atras).toHaveLength(1);
   });
 
@@ -107,11 +108,11 @@ describe("sección Datos", () => {
       act(() => { objetivo.dispatchEvent(new KeyboardEvent("keydown", { key: "z", metaKey: true, ctrlKey: true, bubbles: true, ...extra })); });
     const campo = host.querySelector<HTMLInputElement>('input[type="search"]')!;
     tecla({}, campo);
-    expect(useTableroStore.getState().documento?.excluidas).toEqual(["M4"]);
+    expect(useTableroStore.getState().documento?.excluidas).toEqual({ b: ["M4"] });
     tecla({});
-    expect(useTableroStore.getState().documento?.excluidas).toEqual([]);
+    expect(useTableroStore.getState().documento?.excluidas).toEqual({});
     tecla({ shiftKey: true });
-    expect(useTableroStore.getState().documento?.excluidas).toEqual(["M4"]);
+    expect(useTableroStore.getState().documento?.excluidas).toEqual({ b: ["M4"] });
   });
 
   it("declarar un filtro lo agrega a la barra; la categoría chica se puede elegir y lleva la nota de base pequeña", () => {
@@ -138,7 +139,7 @@ describe("sección Datos", () => {
     expect(host.textContent).not.toContain("De acuerdo o totalmente de acuerdo");
     expect(host.textContent).toContain("Ir a Preguntas");
     act(() => interruptor("Situación laboral")?.click());
-    expect(useTableroStore.getState().documento?.agrupaciones.M4).toEqual([{ id: "_otros", etiqueta: "Otros", codigos: ["98", "99"] }]);
+    expect(useTableroStore.getState().documento?.agrupaciones.b?.M4).toEqual([{ id: "_otros", etiqueta: "Otros", codigos: ["98", "99"] }]);
   });
 
   it("el analista confirma la escala en Preguntas: vale para la lista entera y habilita los extremos", async () => {
@@ -147,7 +148,7 @@ describe("sección Datos", () => {
     expect(escalas).toHaveLength(2);
     expect(host.textContent).toContain("Se aplica a las 2 preguntas con estas opciones");
     act(() => escalas[0].querySelector<HTMLButtonElement>('[role="switch"]')?.click());
-    expect(useTableroStore.getState().documento?.escalas).toEqual({ confirmadas: ["acuerdo"], descartadas: [] });
+    expect(useTableroStore.getState().documento?.escalas).toEqual({ b: { confirmadas: ["acuerdo"], descartadas: [] } });
     await act(async () => root.render(<Seccion pestana="agrupaciones" />));
     expect(host.textContent).toContain("De acuerdo o totalmente de acuerdo");
     expect(host.textContent).toContain("en 2 preguntas");

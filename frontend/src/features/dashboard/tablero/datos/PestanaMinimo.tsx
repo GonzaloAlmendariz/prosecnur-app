@@ -24,6 +24,7 @@ import { usePublicacionStore } from "../publicacion/usePublicacionStore";
 import { useTableroStore } from "../estado/useTableroStore";
 import { editarDocumento } from "./editarDocumento";
 import { ejemploDeBasePequena, ejemplosDelMinimo, type EjemploDelMinimo } from "./modeloDatos";
+import { useCapasVigentes } from "../estado/baseVigente";
 
 type Regla = { id: string; rango: string; publicado: string; ejemplo: EjemploDelMinimo | null; tono: "chica" | "media" | "grande" };
 
@@ -36,8 +37,9 @@ const sinPunto = (t: string) => t.replace(/[.:]\s*$/, "");
 
 /** Regla de partida: el número de casos a elección del analista y el aviso de base pequeña. */
 function CifrasConAviso({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
+  const capas = useCapasVigentes(tablero);
   const umbral = tablero.minimo_casos.insuficiente;
-  const ejemplo = ejemploDeBasePequena(fuente, tablero, umbral);
+  const ejemplo = ejemploDeBasePequena(fuente, { rotulos: capas.rotulos, cortes: tablero.cortes }, umbral);
   return (
     <div className="tablero-datos-minimo" data-qa-geometry-group="tablero/datos/cifras" data-qa-geometry-contract="intrinsic">
       <Panel className="tablero-datos-panel" title={<span className="tablero-datos-titulo"><Hash size={16} aria-hidden="true" />Número de casos</span>}>
@@ -91,8 +93,9 @@ function EfectoDelResumen() {
 
 /** Modo estricto (no se ofrece en la interfaz): la tabla de reglas de la supresión. */
 function CifrasEstrictas({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
+  const capas = useCapasVigentes(tablero);
   const { suprimir, insuficiente } = tablero.minimo_casos;
-  const ej = ejemplosDelMinimo(fuente, tablero, tablero.minimo_casos);
+  const ej = ejemplosDelMinimo(fuente, { rotulos: capas.rotulos, cortes: tablero.cortes }, tablero.minimo_casos);
   const reglas: Regla[] = [
     { id: "chica", rango: `Menos de ${suprimir}`, publicado: "Sin cifra", ejemplo: ej.chica, tono: "chica" },
     { id: "media", rango: `De ${suprimir} a ${insuficiente - 1}`, publicado: "Se muestran los casos, sin porcentaje", ejemplo: ej.media, tono: "media" },

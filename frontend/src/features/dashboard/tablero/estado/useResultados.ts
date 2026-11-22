@@ -17,12 +17,23 @@
  * volver no vuelve a pedir nada, y guardar invalida lo de la revisión vieja porque
  * la clave cambia. La parte que decide (qué pedir y por dónde) es pura y la prueba
  * `useResultados.test.ts`.
+ *
+ * Lo que la revisión no ve: la base activa o la configuración de Analítica cambian
+ * sin tocar el documento, y la misma revisión pasa a dar otras cifras. El motor no
+ * manda la firma de la base en sus respuestas, así que la caché se vacía con los
+ * avisos que la app ya emite (`EVENTOS_QUE_OLVIDAN_RESULTADOS`) y lo que llega de
+ * un pedido anterior al aviso se descarta.
+ *
+ * Varias bases (contrato E3, sección 15): un bloque va por su id solo si su consulta
+ * y su base son las guardadas; si no, va como consulta suelta con su base escrita,
+ * porque el motor no conoce la página de una consulta suelta.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { apiTableroResolver, type PedidoResolver } from "../../../../api/dashboardTablero";
 import type { CargaDeBloque, FiltroActivo } from "../modelo/contratoVista";
+import { baseDeBloque, baseDePagina, basesComparadas } from "../modelo/bases";
 import { claveDeCorte, corteDelBloque } from "../modelo/corteDeBloque";
 import type { Consulta, Filtro, Pagina, RespuestaResolver, Resultado, Tablero, Territorio } from "../modelo/tipos";
 import { causaEnLlano, type CausaDeError } from "./causaDeError";
@@ -38,7 +49,12 @@ export type PedidoDePagina = {
    * aparece cuando hay alguna.
    */
   fichas?: string[];
+  /** Base de la página, para la ficha sin guardar (contrato E3, 15.4). Solo con `opciones.documento`. */
+  base?: string;
 };
+
+/** Con qué documento y qué base activa se decide la base de cada bloque. Sin ellos, todo es de una sola base. */
+export type BasesDelPedido = { documento?: Tablero | null; activa?: string | null };
 
 const esFicha = (b: { tipo: string; consulta: Consulta | null }) => b.tipo === "ficha_tecnica" && b.consulta === null;
 
@@ -46,25 +62,33 @@ function mismaConsulta(a: Consulta, b: Consulta | null | undefined): boolean {
   return b !== null && b !== undefined && JSON.stringify(a) === JSON.stringify(b);
 }
 
-export function pedidoDePagina(pagina: Pagina, guardado: Tablero | null): PedidoDePagina {
+export function pedidoDePagina(pagina: Pagina, guardado: Tablero | null, bases: BasesDelPedido = {}): PedidoDePagina {
+  const { documento = null, activa = null } = bases;
   const guardados = new Map<string, Consulta | null>();
+  const basesGuardadas = new Map<string, string | null>();
   const fichasGuardadas = new Set<string>();
   for (const p of guardado?.paginas ?? []) {
     for (const b of p.bloques) {
       guardados.set(b.id, b.consulta);
+      if (guardado && documento) basesGuardadas.set(b.id, baseDeBloque(guardado, p, b, activa) ?? baseDePagina(guardado, p, activa));
       if (esFicha(b)) fichasGuardadas.add(b.id);
     }
   }
-  const salida: PedidoDePagina = { bloques: [], consultas: {} };
+  const basePagina = documento ? baseDePagina(documento, pagina, activa) : null;
+  const salida: PedidoDePagina = { bloques: [], consultas: {}, ...(basePagina ? { base: basePagina } : {}) };
   for (const b of pagina.bloques) {
+    // La base con que se ve el bloque ahora; si la guardada es otra, lo guardado ya no sirve.
+    const base = documento ? baseDeBloque(documento, pagina, b, activa) ?? basePagina : null;
+    const mismaBase = !documento || basesGuardadas.get(b.id) === base;
     if (esFicha(b)) {
-      if (fichasGuardadas.has(b.id)) salida.bloques.push(b.id);
+      if (fichasGuardadas.has(b.id) && mismaBase) salida.bloques.push(b.id);
       else salida.fichas = [...(salida.fichas ?? []), b.id];
       continue;
     }
     if (!b.consulta) continue;
-    if (mismaConsulta(b.consulta, guardados.get(b.id))) salida.bloques.push(b.id);
-    else salida.consultas[b.id] = b.consulta;
+    if (mismaConsulta(b.consulta, guardados.get(b.id)) && mismaBase) salida.bloques.push(b.id);
+    // Una consulta suelta no tiene página en el motor: lleva escrita la base que hereda.
+    else salida.consultas[b.id] = base && !b.consulta.base_datos && !basesComparadas(b).length ? { ...b.consulta, base_datos: base } : b.consulta;
   }
   return salida;
 }
@@ -94,9 +118,14 @@ export function cortesDePagina(
 export function claveDeResultado(bloque: string, pedido: PedidoDePagina, revision: number, corte: readonly Filtro[]): string {
   const deCorte = claveDeCorte(corte);
   // La ficha sin guardar describe el estudio entero: no depende del bloque, de la revisión ni del filtro.
-  if (pedido.fichas?.includes(bloque)) return "f|ficha";
+  if (pedido.fichas?.includes(bloque)) return claveDeFicha(pedido);
   if (pedido.bloques.includes(bloque)) return `b|${revision}|${bloque}|${deCorte}`;
   return `c|${bloque}|${JSON.stringify(pedido.consultas[bloque] ?? null)}|${deCorte}`;
+}
+
+/** La ficha sin guardar es del estudio en la base de su página. */
+function claveDeFicha(pedido: PedidoDePagina): string {
+  return pedido.base ? `f|ficha|${pedido.base}` : "f|ficha";
 }
 
 /**
@@ -131,7 +160,7 @@ export function loQueFalta(
     ...(g.bloques.length ? { bloques: g.bloques } : {}),
     ...(Object.keys(g.consultas).length ? { consultas: g.consultas } : {}),
     ...(g.corte.length ? { corte: g.corte } : {}),
-  })).concat(fichas ? [{ ficha: true }] : []);
+  })).concat(fichas ? [{ ficha: true, ...(pedido.base ? { base_datos: pedido.base } : {}) }] : []);
 }
 
 /** Resultados de la respuesta de R por id de bloque, vengan por `bloques` o por `consultas`. */
@@ -150,9 +179,33 @@ function guardarEnCache(clave: string, resultado: Resultado | null): void {
   }
 }
 
-/** Otro proyecto: lo resuelto antes no vale. */
+/**
+ * Avisos de la app tras los que una cifra ya resuelta puede ser otra: cambió la base activa, la base o la
+ * configuración de Analítica, o lo codificado. La revisión del tablero no cambia con ninguno.
+ */
+export const EVENTOS_QUE_OLVIDAN_RESULTADOS = ["pulso:active-base-changed", "pulso:analitica-source-changed", "pulso:codif-source-changed"] as const;
+
+/** Sube cada vez que se vacía la caché: lo pedido antes no se guarda y las vistas vuelven a pedir. */
+let epoca = 0;
+const atentos = new Set<() => void>();
+const suscribir = (alCambiar: () => void) => {
+  atentos.add(alCambiar);
+  return () => {
+    atentos.delete(alCambiar);
+  };
+};
+const leerEpoca = () => epoca;
+
+/** La época de la caché, para quien guarda respuestas fuera del hook (pruebas). */
+export function epocaDeResultados(): number {
+  return epoca;
+}
+
+/** Otro proyecto, otra base activa u otra configuración de Analítica: lo resuelto antes no vale. */
 export function olvidarResultados(): void {
   CACHE.clear();
+  epoca += 1;
+  for (const avisar of [...atentos]) avisar();
 }
 
 
@@ -168,6 +221,7 @@ export type ResultadosDePagina = {
 };
 
 const SIN_FILTRO_POR_BLOQUE: Readonly<Record<string, FiltroActivo>> = {};
+const SIN_BASES: BasesDelPedido = {};
 
 /** Cifras de los bloques de la página, pedidas a R. */
 export function useResultados(
@@ -180,11 +234,16 @@ export function useResultados(
   rotulo: (variable: string) => string = (v) => v,
   /** Filtro propio de los bloques que un clic filtra (E5). Memorizado por quien llama. */
   filtroPorBloque: Readonly<Record<string, FiltroActivo>> = SIN_FILTRO_POR_BLOQUE,
+  /** El documento que se edita y la base activa: con ellos cada bloque se pide en su base (sección 15). */
+  bases: BasesDelPedido = SIN_BASES,
 ): ResultadosDePagina {
   const rotuloRef = useRef(rotulo);
   rotuloRef.current = rotulo;
   const revision = guardado?.revision ?? 0;
-  const pedido = useMemo(() => (pagina ? pedidoDePagina(pagina, guardado) : null), [pagina, guardado]);
+  const { documento, activa } = bases;
+  const pedido = useMemo(() => (pagina ? pedidoDePagina(pagina, guardado, { documento, activa }) : null), [pagina, guardado, documento, activa]);
+  // Vaciar la caché (otra base activa, otra configuración de Analítica) vuelve a pedir.
+  const vigencia = useSyncExternalStore(suscribir, leerEpoca, leerEpoca);
   const cortes = useMemo(
     () => (pagina ? cortesDePagina(pagina, filtro, territorio, filtroPorBloque) : {}),
     [pagina, filtro, territorio, filtroPorBloque],
@@ -201,12 +260,15 @@ export function useResultados(
     setErrores({});
     if (!pedidos.length) return;
     let vigente = true;
+    // Lo que llegue después de vaciar la caché es de la base o la configuración anterior: no se guarda.
+    const alPedir = epoca;
     for (const falta of pedidos) {
       if (falta.ficha) {
         // La Ficha técnica sin guardar: R manda solo el objeto `ficha`, que vale para todas las de la página.
         resolver(falta)
           .then((r) => {
-            guardarEnCache("f|ficha", r.ficha ?? null);
+            if (alPedir !== epoca) return;
+            guardarEnCache(claveDeFicha(pedido), r.ficha ?? null);
             if (vigente) setVersion((v) => v + 1);
           })
           .catch((error: unknown) => {
@@ -219,6 +281,7 @@ export function useResultados(
       // Un E_TABLERO_CORTE no rompe la página: el bloque que pasa el tope va sin el segundo filtro (resolverConTope).
       resolverConTope(resolver, falta, (v) => rotuloRef.current(v))
         .then(({ resultados, errores: fallidos }) => {
+          if (alPedir !== epoca) return;
           for (const [id, resultado] of Object.entries(resultados)) {
             guardarEnCache(claveDeResultado(id, pedido, revision, cortes[id] ?? []), resultado);
           }
@@ -239,7 +302,7 @@ export function useResultados(
     return () => {
       vigente = false;
     };
-  }, [pedido, revision, cortes, resolver]);
+  }, [pedido, revision, cortes, resolver, vigencia]);
 
   return useMemo(() => {
     const salida: Record<string, CargaDeBloque> = {};
@@ -260,5 +323,5 @@ export function useResultados(
     }
     anteriores.current = salida;
     return { cargas: salida, calculando };
-  }, [pedido, pagina, revision, cortes, errores, version]);
+  }, [pedido, pagina, revision, cortes, errores, version, vigencia]);
 }

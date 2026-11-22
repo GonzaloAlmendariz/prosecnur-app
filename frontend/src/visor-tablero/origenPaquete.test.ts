@@ -4,7 +4,7 @@ import type { Bloque, CategoriasDeFiltro, Pagina, Tablero } from "../features/da
 import { rotuloDelFiltro } from "../features/dashboard/tablero/vista/BarraFiltros";
 import { ArchivoAusente, desdeSegmento, filtroDeRuta, filtrosDeLaBarra, origenDelPaquete, rutaDeEstado, segmento, type LectorDeArchivos } from "./origenPaquete";
 
-const consulta = (variables: string[], cortes = true) => ({ medida: "frecuencia" as const, variables, cruce: null, cortes, filtro: null, items: [], comparar_total: false });
+const consulta = (variables: string[], cortes = true) => ({ medida: "frecuencia" as const, variables, cruce: null, cortes, filtro: null, items: [], comparar_total: false, base_datos: null });
 const bloque = (id: string, variables: string[], cortes = true): Bloque => ({
   id,
   tipo: "barras",
@@ -14,8 +14,8 @@ const bloque = (id: string, variables: string[], cortes = true): Bloque => ({
   interaccion: {},
   animacion: {},
 });
-const pagina: Pagina = { id: "p1", nombre: "Panorama", icono: "", filtro: null, bloques: [bloque("edu", ["M3_edu"]), bloque("emp", ["M4"], false), bloque("sexo", ["E2_sex"])] };
-const tablero: Tablero = { ...tableroVacio(), rotulos: { E2_sex: "Sexo" }, cortes: { variables: ["E2_sex", "M3_edu"], cruzar_dos: true, formas: { E2_sex: "segmentado" } }, paginas: [pagina] };
+const pagina: Pagina = { id: "p1", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [bloque("edu", ["M3_edu"]), bloque("emp", ["M4"], false), bloque("sexo", ["E2_sex"])] };
+const tablero: Tablero = { ...tableroVacio(), rotulos: { default: { E2_sex: "Sexo" } }, cortes: { variables: ["E2_sex", "M3_edu"], cruzar_dos: true, formas: { E2_sex: "segmentado" } }, paginas: [pagina] };
 
 const resultado = (codigo: string, etiqueta: string, corte: { variable: string; codigo: string }[] = []) => ({
   medida: "frecuencia",
@@ -100,6 +100,7 @@ describe("origen del paquete", () => {
       resumen: { paginas: 1, bloques: 3, filtros: { variables: ["E2_sex", "M3_edu"], cruzar_dos: true }, estados: 3, completos: 3, base_insuficiente: 0, sin_publicar: 0, categorias: [] as CategoriasDeFiltro[] },
       carpetas: [],
       recursos: [],
+      listas: [],
       archivos: ["tablero.json", "datos/p1/todos.json", "datos/p1/E2_sex=1.json", "datos/p1/E2_sex=2.json", "datos/p1/M3_edu=1.json", "datos/p1/E2_sex=1+M3_edu=1.json"].map((ruta) => ({ ruta, clase: "datos", bytes: 1 })),
       peso_total_bytes: 1,
     };
@@ -177,6 +178,7 @@ describe("recursos del paquete en el visor (E8)", () => {
         { id: "8f0c", archivo: "recursos/8f0c.png", tipo: "png", ext: "png", ancho: 120, alto: 40 },
         { id: "geo", archivo: "recursos/geo.json", tipo: "geo", ext: "json", ancho: null, alto: null },
       ],
+      listas: [],
       archivos: [], peso_total_bytes: 0,
     };
     expect(imagenesDelPaquete(indice)).toEqual({ "8f0c": "recursos/8f0c.png" });

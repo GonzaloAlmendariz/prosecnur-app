@@ -31,20 +31,28 @@ import { totalDePreguntas } from "./modeloBiblioteca";
 import type { ZonaDelEditorProps } from "../EditorDiseno";
 import "../controles/controles.css";
 import "./biblioteca.css";
+import { useCapasVigentes } from "../../estado/baseVigente";
+import { Database } from "../../../../../vendor/lucide-react";
+import { useBasesDelEstudio } from "../../estado/useBases";
+import { basarPagina } from "../accionesDelEditor";
+import { SelectorDeBase } from "../bases/SelectorDeBase";
+import "../bases/bases.css";
 
 export type PestanaDeBiblioteca = "preguntas" | "bloques";
 
 export type BibliotecaProps = ZonaDelEditorProps;
 
 export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, fuente }: BibliotecaProps) {
+  const capas = useCapasVigentes(documento);
   const pagina = paginaAbierta.id;
+  const bases = useBasesDelEstudio();
   const cargaDeFuente = useTableroStore((s) => s.cargaDeFuente);
   const errorDeFuente = useTableroStore((s) => s.errorDeFuente);
   const [pestana, setPestana] = useState<PestanaDeBiblioteca>("preguntas");
   const [busqueda, setBusqueda] = useState("");
   const id = useId();
-  const conTerritorio = documento.territorio !== null;
-  const nPreguntas = fuente ? totalDePreguntas(fuente.variables, documento.excluidas) : 0;
+  const conTerritorio = capas.territorio !== null;
+  const nPreguntas = fuente ? totalDePreguntas(fuente.variables, capas.excluidas) : 0;
   const nBloques = tiposDisponibles(conTerritorio).filter(tieneVista).length;
   const pestanas: { clave: PestanaDeBiblioteca; nombre: string; n: number | null }[] = [
     { clave: "preguntas", nombre: "Preguntas", n: fuente ? nPreguntas : null },
@@ -73,6 +81,15 @@ export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, 
             </button>
           ))}
         </GlidingTabList>
+        {bases.varias ? (
+          <div className="tablero-bib-base">
+            <span>
+              <Database size={14} aria-hidden="true" />
+              Base
+            </span>
+            <SelectorDeBase etiqueta="Base de la página" valor={capas.base_datos} alElegir={(base) => basarPagina(pagina, base)} />
+          </div>
+        ) : null}
         <label className="tablero-bib-buscar">
           <Search size={15} aria-hidden="true" />
           <PulsoInput

@@ -35,7 +35,8 @@ export function opcionConColor(
   if (!variable || codigo === null || codigo === undefined) return null;
   const l = contexto.listas?.[variable];
   if (!l || !l.opciones.includes(codigo)) return null;
-  const color = coloresDeLista(contexto.paletas, l.lista, l.opciones.map((c) => ({ codigo: c })), l.escala)[codigo];
+  const fuera = l.noSustantivas ?? [];
+  const color = coloresDeLista(contexto.paletas, l.lista, l.opciones.map((c) => ({ codigo: c, no_sustantiva: fuera.includes(c) })), l.escala)[codigo];
   return color ? { tono: `var(${color.token})`, claro: luminancia(color.hex) > 0.25 } : null;
 }
 

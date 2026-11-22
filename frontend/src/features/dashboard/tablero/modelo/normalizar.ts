@@ -118,7 +118,21 @@ import {
   type VariableDeFuente,
   type Vista,
   type Escalas,
+  type BaseComparada,
+  type BaseDelEstudio,
+  type BasesDelPaquete,
+  type BasesDelTablero,
+  type EquivalenciasDePregunta,
+  type ErrorDeBloque,
+  type FuenteDeBase,
+  type ListaDePublicados,
+  type ListaDelIndice,
+  type OrigenDelRotuloDeBase,
+  type PaletasDeBase,
+  type PorBase,
+  type TableroLeido,
 } from "./tipos";
+import { BASE_SIN_ESTUDIO } from "./bases";
 
 // --- Error ---------------------------------------------------------------------
 
@@ -379,16 +393,19 @@ const CLAVES_TABLERO = [
   "vistas",
   "recorridos",
   "escalas",
+  "bases",
 ] as const;
+const CLAVES_BASES = ["predeterminada", "rotulos"] as const;
+const CLAVES_BASE_COMPARADA = ["base_datos", "variable"] as const;
 const CLAVES_ESCALAS = ["confirmadas", "descartadas"] as const;
 const CLAVES_IDENTIDAD = ["titulo", "subtitulo", "logos"] as const;
 const CLAVES_LOGO = ["id", "alt"] as const;
-const CLAVES_CORTES = ["variables", "cruzar_dos", "formas"] as const;
+const CLAVES_CORTES = ["variables", "cruzar_dos", "formas", "origen"] as const;
 const CLAVES_MINIMO = ["suprimir", "insuficiente"] as const;
-const CLAVES_PAGINA = ["id", "nombre", "icono", "filtro", "bloques"] as const;
+const CLAVES_PAGINA = ["id", "nombre", "icono", "filtro", "bloques", "base_datos"] as const;
 const CLAVES_BLOQUE = ["id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion"] as const;
 const CLAVES_POSICION = ["col", "fila", "ancho", "alto"] as const;
-const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total"] as const;
+const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total", "base_datos", "comparar_bases"] as const;
 const CLAVES_ITEM = ["id", "medida", "variables", "codigo"] as const;
 const CLAVES_AGRUPACION = ["id", "etiqueta", "codigos"] as const;
 const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos"] as const;
@@ -451,6 +468,8 @@ export const CLAVES_DEL_MODELO = {
   anotacion: CLAVES_ANOTACION,
   paso: CLAVES_PASO,
   escalas: CLAVES_ESCALAS,
+  bases: CLAVES_BASES,
+  baseComparada: CLAVES_BASE_COMPARADA,
 } as const satisfies Record<string, readonly string[]>;
 
 export const MINIMO_DEFECTO: MinimoCasos = { suprimir: 5, insuficiente: 30 };
@@ -562,7 +581,7 @@ function normTema(x: unknown): Record<string, ValorDeTema> {
 }
 
 /** `.tablero_norm_paletas`: `{lista: {codigo: "#RRGGBB"}}`. */
-function normPaletas(x: unknown): Record<string, Record<string, string>> {
+function normPaletas(x: unknown): PaletasDeBase {
   const o = objeto(x, "paletas");
   const out: Record<string, Record<string, string>> = {};
   for (const [listaDeOpciones, colores] of Object.entries(o)) {
@@ -602,8 +621,145 @@ function normCortes(x: unknown): Cortes {
     }
     formas[variable] = opcionRequerida(FORMAS_DE_CORTE, f, "cortes.formas");
   }
-  return { variables, cruzar_dos: cruzar === true, formas };
+  // `.tablero_norm_origen`: de qué base es cada filtro declarado. Sin entradas no se escribe.
+  const origen: Record<string, string> = {};
+  for (const [variable, base] of Object.entries(objeto(o.origen, "cortes.origen"))) {
+    if (!variables.includes(variable)) {
+      return invalido(`'cortes.origen' dice la base de '${variable}', que no es un filtro declarado.`, "cortes.origen");
+    }
+    origen[variable] = nombreDeBase(base, "cortes.origen", false) as string;
+  }
+  return { variables, cruzar_dos: cruzar === true, formas, ...(Object.keys(origen).length ? { origen } : {}) };
 }
+
+// --- Documento: bases y capas por base (`api/R/dashboard_tablero_bases.R`) ------------
+
+/** `.tablero_base_nombre`: texto no vacío de hasta 200 caracteres, sin "$". `null` es heredar. */
+function nombreDeBase(x: unknown, campo: string, nulo = true): string | null {
+  const v = desenvolver(x);
+  if (esNulo(v) && nulo) return null;
+  if (typeof v !== "string" || v.trim() === "" || v.length > 200 || v.includes("$")) {
+    return invalido(`'${campo}' debe ser el nombre de una base del estudio.`, campo);
+  }
+  return v.trim();
+}
+
+/** `.tablero_norm_bases`. */
+function normBases(x: unknown): BasesDelTablero {
+  if (esNulo(x)) return { predeterminada: null, rotulos: {} };
+  if (!esObjeto(x)) return invalido("'bases' debe ser un objeto con la base predeterminada y los rótulos.", "bases");
+  rechazarAjenas(x, CLAVES_BASES, "Las bases del tablero");
+  const rotulos: Record<string, string> = {};
+  for (const [base, rotulo] of Object.entries(objeto(x.rotulos, "bases.rotulos"))) {
+    nombreDeBase(base, "bases.rotulos", false);
+    rotulos[base] = textoRequerido(rotulo, "bases.rotulos", 80);
+  }
+  return { predeterminada: nombreDeBase(x.predeterminada, "bases.predeterminada"), rotulos };
+}
+
+type NombreDeCapa = "paletas" | "rotulos" | "excluidas" | "agrupaciones" | "escalas" | "territorio";
+type FormaDeCapa = "plana" | "por_base" | "vacia";
+
+const conClaves = (v: unknown): v is Crudo => esObjeto(v) && Object.keys(v).length > 0;
+
+/**
+ * `.tablero_capa_forma`: una capa viene plana (la forma anterior a las varias bases) o por base. Se
+ * reconoce por el tipo de sus valores, nunca por el nombre de la clave. Una capa que mezcla las dos falla.
+ */
+function formaDeCapa(capa: NombreDeCapa, x: unknown): FormaDeCapa {
+  if (esNulo(x)) return "vacia";
+  if (capa === "excluidas") return typeof x === "string" || Array.isArray(x) ? "plana" : "por_base";
+  if (!esObjeto(x)) return "plana"; // la forma la rechaza el normalizador de la capa
+  if (capa === "escalas") {
+    const plana = Object.keys(x).every((k) => (CLAVES_ESCALAS as readonly string[]).includes(k)) && !Object.values(x).some(conClaves);
+    return plana ? "plana" : "por_base";
+  }
+  if (capa === "territorio") return typeof desenvolver(x.variable) === "string" ? "plana" : "por_base";
+  const formas = new Set<string>();
+  for (const v of Object.values(x)) {
+    if (esNulo(v)) continue;
+    if (capa === "rotulos") formas.add(typeof desenvolver(v) === "string" || !esObjeto(v) ? "plana" : "por_base");
+    else if (capa === "agrupaciones") formas.add(Array.isArray(v) ? "plana" : "por_base");
+    else {
+      const dentro = esObjeto(v) ? Object.values(v) : [];
+      const tipos = new Set(dentro.map((w) => (esObjeto(w) ? "por_base" : "plana")));
+      if (tipos.size > 1) formas.add("mixta");
+      else for (const t of tipos) formas.add(t);
+    }
+  }
+  if (!formas.size) return "vacia";
+  if (formas.size > 1 || formas.has("mixta")) {
+    return invalido(`La capa '${capa}' mezcla valores de una sola base con valores por base.`, capa);
+  }
+  return formas.has("plana") ? "plana" : "por_base";
+}
+
+/**
+ * `.tablero_norm_capa`: la capa en su forma por base. Plana, se valida como siempre y va bajo la base de
+ * migración; por base, cada base con su capa validada. Una base con la capa vacía no se guarda.
+ */
+function normCapa<T>(capa: NombreDeCapa, x: unknown, migrar: string, norm: (v: unknown) => T, vacia: (v: T) => boolean): PorBase<T> {
+  const f = formaDeCapa(capa, x);
+  if (f === "vacia") return {};
+  if (f === "plana") {
+    const v = norm(x);
+    return vacia(v) ? {} : { [migrar]: v };
+  }
+  const out: PorBase<T> = {};
+  for (const [base, crudo] of Object.entries(x as Crudo)) {
+    nombreDeBase(base, capa, false);
+    const v = norm(esNulo(crudo) ? null : crudo);
+    if (!vacia(v)) out[base] = v;
+  }
+  return out;
+}
+
+const sinClaves = (v: Record<string, unknown>) => !Object.keys(v).length;
+
+/** `.tablero_norm_comparar_bases`: la misma pregunta en varias bases. Sin bases comparadas no se escribe. */
+function normCompararBases(x: unknown, consulta: Omit<Consulta, "comparar_bases">): BaseComparada[] {
+  const mal = (mensaje: string, campo = "comparar_bases"): never => {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", mensaje, campo);
+  };
+  if (esNulo(x)) return [];
+  if (!Array.isArray(x)) return mal("'comparar_bases' debe ser una lista.");
+  const out = x.map((p): BaseComparada => {
+    if (!conClaves(p)) return mal("Cada base comparada debe ser un objeto con su base y su pregunta.");
+    rechazarAjenas(p, CLAVES_BASE_COMPARADA, "Una base comparada", "E_TABLERO_CONSULTA");
+    const variable = nombreDeVariable(p.variable);
+    if (variable === null) return mal("Cada base comparada necesita su pregunta.");
+    return { base_datos: nombreDeBase(p.base_datos, "comparar_bases.base_datos", false) as string, variable };
+  });
+  const bases = out.map((p) => p.base_datos);
+  if (repetidos(bases).length) return mal("Una base aparece dos veces entre las comparadas.");
+  if (out.length < 2 || out.length > MAX_BASES_COMPARADAS) {
+    return mal(`Un bloque compara de 2 a ${MAX_BASES_COMPARADAS} bases y este trae ${out.length}.`);
+  }
+  if (!(MEDIDAS_QUE_COMPARAN_BASES as readonly string[]).includes(consulta.medida)) {
+    throw new ErrorDeTablero(
+      "E_TABLERO_MEDIDA",
+      `Comparar bases se calcula con ${MEDIDAS_QUE_COMPARAN_BASES.join(", ")}; la medida '${consulta.medida}' no.`,
+      "medida",
+    );
+  }
+  const ajeno = (
+    [
+      ["variables", consulta.variables.length > 0],
+      ["items", consulta.items.length > 0],
+      ["cruce", consulta.cruce !== null],
+      ["filtro", consulta.filtro !== null],
+      ["base_datos", consulta.base_datos !== null],
+    ] as const
+  ).find(([, hay]) => hay);
+  if (ajeno) {
+    return mal(`Un bloque que compara bases toma la base y la pregunta de cada parte: la consulta no lleva '${ajeno[0]}'.`, ajeno[0]);
+  }
+  return out;
+}
+
+/** `TABLERO_MAX_PARTES` y `TABLERO_COMPARAR_MEDIDAS` de R. */
+export const MAX_BASES_COMPARADAS = 12;
+export const MEDIDAS_QUE_COMPARAN_BASES = ["frecuencia", "multiple", "promedio", "media"] as const;
 
 function normMinimo(x: unknown): MinimoCasos {
   const o = objeto(x, "minimo_casos");
@@ -626,6 +782,7 @@ function normMinimo(x: unknown): MinimoCasos {
 
 /** `.tablero_norm_agrupaciones`. */
 function normAgrupaciones(x: unknown): Record<string, Agrupacion[]> {
+  if (esNulo(x)) return {};
   const o = objeto(x, "agrupaciones");
   const out: Record<string, Agrupacion[]> = {};
   for (const [variable, grupos] of Object.entries(o)) {
@@ -746,7 +903,7 @@ export function normalizarConsulta(x: unknown, bloque = ""): Consulta | null {
     items.map((it) => it.id),
     "ítems del bloque",
   );
-  return {
+  const consulta: Consulta = {
     medida,
     variables: nombresDeVariable(x.variables, "variables"),
     cruce,
@@ -754,7 +911,10 @@ export function normalizarConsulta(x: unknown, bloque = ""): Consulta | null {
     filtro: filtroONulo(x.filtro, "consulta.filtro"),
     items,
     comparar_total: comparar === true,
+    base_datos: nombreDeBase(x.base_datos, "consulta.base_datos"),
   };
+  const comparadas = normCompararBases(x.comparar_bases, consulta);
+  return comparadas.length ? { ...consulta, comparar_bases: comparadas } : consulta;
 }
 
 function normPosicion(x: unknown, bloque: string): Posicion {
@@ -822,6 +982,7 @@ function normPagina(x: unknown): Pagina {
     id: pid,
     nombre: textoLibre(x.nombre, 120),
     icono: textoLibre(x.icono, 60),
+    base_datos: nombreDeBase(x.base_datos, "base_datos"),
     filtro: filtroONulo(x.filtro, "filtro"),
     bloques,
   };
@@ -1033,7 +1194,7 @@ function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes):
  * `undefined` es el tablero vacío en la revisión 0. Un documento sin `schema`
  * se lee como `tablero/v1`; uno con otro schema falla. Idempotente.
  */
-export function normalizarTablero(x: unknown): Tablero {
+export function normalizarTablero(x: unknown, baseActiva: string | null = null): Tablero {
   if (x === undefined || x === null) return tableroVacio();
   if (!esObjeto(x)) return invalido("El tablero debe ser un objeto.");
   const schema = desenvolver(x.schema) ?? TABLERO_SCHEMA;
@@ -1052,25 +1213,44 @@ export function normalizarTablero(x: unknown): Tablero {
   );
   const cortes = normCortes(x.cortes);
   const revisionCruda = numeroONulo(x.revision);
+  const bases = normBases(x.bases);
+  // Una capa plana (la forma anterior a las varias bases) va bajo la predeterminada o, sin ella, bajo la activa.
+  const migrar = bases.predeterminada ?? baseActiva ?? BASE_SIN_ESTUDIO;
   return {
     schema: TABLERO_SCHEMA,
     // `calc_int(x$revision, 0L, min = 0L)`: una revisión inválida se lee como 0.
     revision: revisionCruda !== null && Number.isInteger(revisionCruda) && revisionCruda >= 0 ? revisionCruda : 0,
     identidad: normIdentidad(x.identidad),
+    bases,
     tema: normTema(x.tema),
-    paletas: normPaletas(x.paletas),
-    rotulos: normRotulos(x.rotulos),
-    excluidas: nombresDeVariable(x.excluidas, "excluidas"),
+    paletas: normCapa("paletas", x.paletas, migrar, normPaletas, sinClaves),
+    rotulos: normCapa("rotulos", x.rotulos, migrar, normRotulos, sinClaves),
+    excluidas: normCapa("excluidas", x.excluidas, migrar, (v) => nombresDeVariable(v, "excluidas"), (v) => !v.length),
     cortes,
     minimo_casos: normMinimo(x.minimo_casos),
     proteccion: normProteccion(x.proteccion),
     mostrar_casos: logicoDocumento(x.mostrar_casos, "mostrar_casos", false),
-    agrupaciones: normAgrupaciones(x.agrupaciones),
-    territorio: normTerritorio(x.territorio),
+    agrupaciones: normCapa("agrupaciones", x.agrupaciones, migrar, normAgrupaciones, sinClaves),
+    territorio: normCapa<Territorio | null>("territorio", x.territorio, migrar, normTerritorio, (v) => v === null) as PorBase<Territorio>,
     paginas,
     vistas: normVistas(x.vistas, paginas, cortes),
     recorridos: normRecorridos(x.recorridos, paginas, cortes),
-    escalas: normEscalas(x.escalas),
+    escalas: normCapa("escalas", x.escalas, migrar, normEscalas, (v) => !v.confirmadas.length && !v.descartadas.length),
+  };
+}
+
+/**
+ * Respuesta de `GET /api/dashboard/tablero` (contrato E3, 15.2): el documento y el estado de su base. Un
+ * motor anterior a las varias bases no manda esos campos: se leen sin base fijada y sin faltantes.
+ */
+export function normalizarTableroLeido(body: unknown): TableroLeido {
+  const o = esObjeto(body) ? body : {};
+  const activa = textoONulo(o.base_predeterminada);
+  return {
+    documento: normalizarTablero(o.documento, activa),
+    base_predeterminada: activa,
+    base_sin_fijar: logico(o.base_sin_fijar),
+    bases_faltantes: esNulo(o.bases_faltantes) ? [] : listaDeTextos(o.bases_faltantes),
   };
 }
 
@@ -1111,20 +1291,21 @@ export function tableroVacio(): Tablero {
     schema: TABLERO_SCHEMA,
     revision: 0,
     identidad: { titulo: "", subtitulo: "", logos: [] },
+    bases: { predeterminada: null, rotulos: {} },
     tema: {},
     paletas: {},
     rotulos: {},
-    excluidas: [],
+    excluidas: {},
     cortes: { variables: [], cruzar_dos: false, formas: {} },
     minimo_casos: { ...MINIMO_DEFECTO },
     proteccion: "aviso",
     mostrar_casos: false,
     agrupaciones: {},
-    territorio: null,
+    territorio: {},
     paginas: [],
     vistas: [],
     recorridos: [],
-    escalas: { confirmadas: [], descartadas: [] },
+    escalas: {},
   };
 }
 
@@ -1142,6 +1323,9 @@ function normAviso(x: unknown): Aviso {
     ...(o.filtro !== undefined ? { filtro: filtroDeAviso(o.filtro) } : {}),
     ...(o.base !== undefined ? { base: numeroONulo(o.base) } : {}),
     ...(o.umbral !== undefined ? { umbral: numeroONulo(o.umbral) } : {}),
+    ...(o.campo !== undefined ? { campo: textoONulo(o.campo) } : {}),
+    ...(o.base_datos !== undefined ? { base_datos: textoONulo(o.base_datos) } : {}),
+    ...(o.rotulo_base !== undefined ? { rotulo_base: textoONulo(o.rotulo_base) } : {}),
   };
 }
 
@@ -1217,7 +1401,25 @@ export function normalizarResultado(x: unknown): Resultado | null {
   const partes = lista(o.partes, "partes", forma).flatMap((p): ParteDeResultado[] => {
     const po = objeto(p, "parte", forma);
     const resultado = normalizarResultado(po.resultado);
-    return resultado === null ? [] : [{ clave: textoODefecto(po.clave), resultado }];
+    if (resultado === null) return [];
+    const base = textoONulo(po.base_datos);
+    const rotulo = textoONulo(po.rotulo_base);
+    const variable = textoONulo(po.variable);
+    return [
+      {
+        clave: textoODefecto(po.clave),
+        resultado,
+        ...(base !== null ? { base_datos: base } : {}),
+        ...(rotulo !== null ? { rotulo_base: rotulo } : {}),
+        ...(variable !== null ? { variable } : {}),
+      },
+    ];
+  });
+  const comparadas = lista(o.comparar_bases, "comparar_bases", forma).flatMap((c): BaseComparada[] => {
+    const co = objeto(c, "comparar_bases", forma);
+    const base = textoONulo(co.base_datos);
+    const variable = textoONulo(co.variable);
+    return base === null || variable === null ? [] : [{ base_datos: base, variable }];
   });
   return {
     medida,
@@ -1236,6 +1438,7 @@ export function normalizarResultado(x: unknown): Resultado | null {
     grupos: lista(o.grupos, "grupos", forma).map((c) => normCelda(c, avisos)),
     total: esNulo(o.total) ? null : normalizarResultado(o.total),
     codigos: listaDeTextos(o.codigos),
+    ...(comparadas.length ? { comparar_bases: comparadas } : {}),
     ...(esFicha ? { ficha: normFicha(o.ficha) } : {}),
     ...(esNulo(o.territorio) ? {} : { territorio: normTerritorioDelResultado(o.territorio) }),
   };
@@ -1308,6 +1511,9 @@ function normFicha(x: unknown): FichaDelEstudio {
       insuficiente: numeroONulo(minimo?.insuficiente) ?? MINIMO_DEFECTO.insuficiente,
     },
     faltan: listaDeTextos(o.faltan),
+    ...(o.base_datos !== undefined ? { base_datos: textoONulo(o.base_datos) } : {}),
+    ...(o.rotulo_base !== undefined ? { rotulo_base: textoONulo(o.rotulo_base) } : {}),
+    ...(esNulo(o.bases) ? {} : { bases: lista(o.bases, "bases", forma).map(normFicha) }),
   };
 }
 
@@ -1336,6 +1542,20 @@ export function normalizarRespuestaResolver(x: unknown): RespuestaResolver {
       orden_filas: "consulta", proporciones_suman_uno: null, base: f.casos ?? null, avisos: [], celdas: [], ficha: f,
     });
   }
+  // Con `errores_por_bloque` (15.4): la causa de cada bloque que no se pudo calcular.
+  if (!esNulo(o.errores)) {
+    const errores: Record<string, ErrorDeBloque> = {};
+    for (const [k, v] of Object.entries(objeto(o.errores, "errores", forma))) {
+      const eo = objeto(v, "error", forma);
+      errores[k] = {
+        codigo: textoODefecto(eo.codigo, "E_INTERNAL"),
+        mensaje: textoODefecto(eo.mensaje),
+        status: numeroONulo(eo.status),
+        details: esObjeto(eo.details) ? eo.details : {},
+      };
+    }
+    salida.errores = errores;
+  }
   return salida;
 }
 
@@ -1357,6 +1577,57 @@ function normCategoria(x: unknown): CategoriaDeCorte {
  */
 export function normalizarFuente(x: unknown): FuenteDelTablero {
   const o = objeto(x, "fuente", forma);
+  const { variables, avisos } = variablesDeFuente(o);
+  const casos = objeto(o.casos, "casos", forma);
+  const porBase: Record<string, FuenteDeBase> = {};
+  for (const [base, crudo] of Object.entries(objeto(o.por_base, "por_base", forma))) {
+    const bo = objeto(crudo, "por_base", forma);
+    const propias = variablesDeFuente(bo);
+    const c = objeto(bo.casos, "casos", forma);
+    porBase[base] = {
+      ...rotuloDeBaseDelMotor(bo, base),
+      // Un motor que no dice si la base se pudo preparar la da por preparada: sus variables lo prueban.
+      preparada: logico(bo.preparada, true),
+      configurada: logico(bo.configurada, true),
+      motivo: textoONulo(bo.motivo),
+      mensaje: textoONulo(bo.mensaje),
+      casos: { cuentan: numero(c.cuentan), con_peso: numero(c.con_peso) },
+      ponderado: logico(bo.ponderado),
+      variables: propias.variables,
+      avisos: propias.avisos,
+    };
+  }
+  return {
+    base: textoODefecto(o.base),
+    bases: listaDeTextos(o.bases),
+    casos: { cuentan: numero(casos.cuentan), con_peso: numero(casos.con_peso) },
+    ponderado: logico(o.ponderado),
+    variables,
+    avisos,
+    ...(o.base_predeterminada !== undefined ? { base_predeterminada: textoONulo(o.base_predeterminada) } : {}),
+    ...(o.base_sin_fijar !== undefined ? { base_sin_fijar: logico(o.base_sin_fijar) } : {}),
+    bases_estudio: lista(o.bases_estudio, "bases_estudio", forma).flatMap((b): BaseDelEstudio[] => {
+      const bo = objeto(b, "bases_estudio", forma);
+      const base = textoONulo(bo.base_datos);
+      return base === null ? [] : [{ base_datos: base, ...rotuloDeBaseDelMotor(bo, base) }];
+    }),
+    por_base: porBase,
+  };
+}
+
+const ORIGENES_DE_ROTULO = ["tablero", "graficos", "carga", "nombre"] as const satisfies readonly OrigenDelRotuloDeBase[];
+
+function rotuloDeBaseDelMotor(o: Crudo, base: string): Omit<BaseDelEstudio, "base_datos"> {
+  return {
+    rotulo: textoODefecto(o.rotulo).trim() || base,
+    rotulo_origen: deCatalogo(ORIGENES_DE_ROTULO, o.rotulo_origen),
+    madre: textoONulo(o.madre),
+    grano: deCatalogo(["persona", "instancia"] as const, o.grano),
+  };
+}
+
+/** Variables y avisos de una fuente (la de arriba de `/fuente` o la de una base de `por_base`). */
+function variablesDeFuente(o: Crudo): { variables: VariableDeFuente[]; avisos: Aviso[] } {
   const avisos = lista(o.avisos, "avisos", forma).map(normAviso);
   const ignoradas: string[] = [];
   const variables = lista(o.variables, "variables", forma).flatMap((v): VariableDeFuente[] => {
@@ -1383,7 +1654,14 @@ export function normalizarFuente(x: unknown): FuenteDelTablero {
         opciones: lista(vo.opciones, "opciones", forma).flatMap((op) => {
           const oo = objeto(op, "opcion", forma);
           const codigo = textoONulo(oo.codigo);
-          return codigo === null ? [] : [{ codigo, etiqueta: textoODefecto(oo.etiqueta, codigo) }];
+          if (codigo === null) return [];
+          return [
+            {
+              codigo,
+              etiqueta: textoODefecto(oo.etiqueta, codigo),
+              ...(oo.no_sustantiva !== undefined ? { no_sustantiva: logicoONulo(oo.no_sustantiva) } : {}),
+            },
+          ];
         }),
         sirve_como_corte: logico(vo.sirve_como_corte),
         categorias: lista(vo.categorias, "categorias", forma).map(normCategoria),
@@ -1408,14 +1686,72 @@ export function normalizarFuente(x: unknown): FuenteDelTablero {
       casos: null,
     });
   }
-  const casos = objeto(o.casos, "casos", forma);
+  return { variables, avisos };
+}
+
+/** Respuesta de `GET /api/dashboard/tablero/equivalencias` (15.5): la misma pregunta en otras bases. */
+export function normalizarEquivalencias(x: unknown): EquivalenciasDePregunta {
+  const o = objeto(x, "equivalencias", forma);
   return {
-    base: textoODefecto(o.base),
-    bases: listaDeTextos(o.bases),
-    casos: { cuentan: numero(casos.cuentan), con_peso: numero(casos.con_peso) },
-    ponderado: logico(o.ponderado),
-    variables,
-    avisos,
+    base_datos: textoODefecto(o.base_datos),
+    variable: textoODefecto(o.variable),
+    rotulo_base: textoODefecto(o.rotulo_base),
+    sugerencias: lista(o.sugerencias, "sugerencias", forma).map((s) => {
+      const so = objeto(s, "sugerencia", forma);
+      return {
+        fila: numeroONulo(so.fila),
+        etiqueta: textoONulo(so.etiqueta),
+        bases: lista(so.bases, "bases", forma).flatMap((b) => {
+          const bo = objeto(b, "base", forma);
+          const base = textoONulo(bo.base_datos);
+          const variable = textoONulo(bo.variable);
+          if (base === null || variable === null) return [];
+          return [{ base_datos: base, variable, rotulo_base: textoODefecto(bo.rotulo_base).trim() || base, mismas_opciones: logico(bo.mismas_opciones), motivo: textoONulo(bo.motivo) }];
+        }),
+      };
+    }),
+  };
+}
+
+/** Respuesta de `GET /api/dashboard/tablero/publicados` (14.4): los paquetes armados en la sesión. */
+export function normalizarPublicados(x: unknown): ListaDePublicados {
+  const o = objeto(x, "publicados", forma);
+  return {
+    alcance: textoODefecto(o.alcance, "sesion"),
+    publicados: lista(o.publicados, "publicados", forma).flatMap((p) => {
+      const po = objeto(p, "publicado", forma);
+      const fileId = textoONulo(po.file_id);
+      if (fileId === null) return [];
+      return [
+        {
+          file_id: fileId,
+          archivo: textoODefecto(po.archivo),
+          fecha: textoODefecto(po.fecha),
+          peso_bytes: numeroONulo(po.peso_bytes),
+          disponible: logico(po.disponible),
+          paginas: numeroONulo(po.paginas),
+          bloques: numeroONulo(po.bloques),
+          combinaciones: numeroONulo(po.combinaciones),
+          guardado_en: textoONulo(po.guardado_en),
+        },
+      ];
+    }),
+    avisos: lista(o.avisos, "avisos", forma).flatMap((a) => {
+      const ao = objeto(a, "aviso", forma);
+      const mensaje = textoODefecto(ao.mensaje).trim();
+      return mensaje ? [{ codigo: textoODefecto(ao.codigo, "aviso"), mensaje, file_id: textoONulo(ao.file_id), archivo: textoONulo(ao.archivo) }] : [];
+    }),
+  };
+}
+
+function basesDelResumen(x: unknown): BasesDelPaquete | null {
+  if (esNulo(x)) return null;
+  const o = objeto(x, "bases", forma);
+  return {
+    usadas: listaDeTextos(o.usadas),
+    sin_fijar: logico(o.sin_fijar),
+    faltantes: listaDeTextos(o.faltantes),
+    predeterminada: textoONulo(o.predeterminada),
   };
 }
 
@@ -1476,6 +1812,7 @@ export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
       const bloque = textoONulo(oo.bloque);
       return pagina === null || bloque === null ? [] : [{ pagina, bloque, corte: corteLeido(oo.corte) }];
     }),
+    bases: basesDelResumen(o.bases),
   };
 }
 
@@ -1490,7 +1827,17 @@ function recursoDelIndice(x: unknown): RecursoDelPaquete[] {
   const id = textoONulo(x.id);
   const archivo = textoONulo(x.archivo);
   if (id === null || archivo === null) return [];
-  return [{ id, archivo, tipo: textoONulo(x.tipo), ext: textoONulo(x.ext), ancho: numeroONulo(x.ancho), alto: numeroONulo(x.alto) }];
+  return [
+    {
+      id,
+      archivo,
+      tipo: textoONulo(x.tipo),
+      ext: textoONulo(x.ext),
+      ancho: numeroONulo(x.ancho),
+      alto: numeroONulo(x.alto),
+      ...(x.base_datos !== undefined ? { base_datos: textoONulo(x.base_datos) } : {}),
+    },
+  ];
 }
 
 /** Respuesta de `POST /api/dashboard/tablero/paquete`. */
@@ -1529,11 +1876,31 @@ export function normalizarIndiceDelPaquete(x: unknown): IndiceDelPaquete {
           const codigo = textoONulo(ko.codigo);
           return codigo === null ? [] : [{ codigo, etiqueta: textoONulo(ko.etiqueta) }];
         });
-        return [{ variable, etiqueta: textoONulo(co.etiqueta), categorias: cats }];
+        return [{ variable, etiqueta: textoONulo(co.etiqueta), categorias: cats, ...(co.base_datos !== undefined ? { base_datos: textoONulo(co.base_datos) } : {}) }];
       }),
     },
     carpetas: listaDeTextos(o.carpetas),
     recursos: lista(o.recursos, "recursos", forma).flatMap(recursoDelIndice),
+    listas: lista(o.listas, "listas", forma).flatMap((l): ListaDelIndice[] => {
+      const lo = objeto(l, "lista", forma);
+      const variable = textoONulo(lo.variable);
+      const nombre = textoONulo(lo.lista);
+      if (variable === null || nombre === null) return [];
+      return [
+        {
+          variable,
+          lista: nombre,
+          escala: logico(lo.escala),
+          confirmada: logico(lo.confirmada),
+          base_datos: textoONulo(lo.base_datos),
+          opciones: lista(lo.opciones, "opciones", forma).flatMap((op) => {
+            const oo = objeto(op, "opcion", forma);
+            const codigo = textoONulo(oo.codigo);
+            return codigo === null ? [] : [{ codigo, etiqueta: textoODefecto(oo.etiqueta, codigo), no_sustantiva: logicoONulo(oo.no_sustantiva) }];
+          }),
+        },
+      ];
+    }),
     archivos: lista(o.archivos, "archivos", forma).map((a): ArchivoDelPaquete => {
       const ao = objeto(a, "archivo", forma);
       return { ruta: textoODefecto(ao.ruta), clase: textoODefecto(ao.clase), bytes: numero(ao.bytes) };

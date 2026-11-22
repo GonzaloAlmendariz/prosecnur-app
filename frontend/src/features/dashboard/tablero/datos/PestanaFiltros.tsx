@@ -23,13 +23,17 @@ import { FORMAS_DE_CORTE, type FormaDeCorte, type FuenteDelTablero, type Tablero
 import { BarraFiltros, formaDe } from "../vista/BarraFiltros";
 import { editarDocumento } from "./editarDocumento";
 import { avisoDeCategoriasChicas, categoriaElegible, categoriasChicas, filtrosCandidatos, nombreDe } from "./modeloDatos";
+import { useCapasVigentes } from "../estado/baseVigente";
+import { useBasesDelEstudio } from "../estado/useBases";
+import { baseDelFiltro } from "../modelo/bases";
 
 const NOMBRE_FORMA: Record<FormaDeCorte, string> = { fichas: "Fichas", segmentado: "Segmentado", desplegable: "Desplegable" };
 
 function FiltroDeclarado({ v, tablero, fuente, posicion, total }: { v: VariableDeFuente; tablero: Tablero; fuente: FuenteDelTablero; posicion: number; total: number }) {
-  const nombre = nombreDe(v, tablero);
+  const capas = useCapasVigentes(tablero);
+  const nombre = nombreDe(v, capas);
   // Sin forma declarada se muestra la que usará el lector (la de partida según cuántas categorías tiene).
-  const deBarra = filtrosDeLaBarra(tablero, fuente).find((f) => f.variable === v.variable);
+  const deBarra = filtrosDeLaBarra(tablero, fuente, capas.base_datos).find((f) => f.variable === v.variable);
   const forma = deBarra ? formaDe(deBarra) : "fichas";
   const elegible = (c: VariableDeFuente["categorias"][number]) => categoriaElegible(c, tablero.proteccion);
   const mayor = Math.max(0, ...v.categorias.filter(elegible).map((c) => c.n));
@@ -75,15 +79,21 @@ function FiltroDeclarado({ v, tablero, fuente, posicion, total }: { v: VariableD
 }
 
 export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
+  const capas = useCapasVigentes(tablero);
+  const bases = useBasesDelEstudio();
+  const base = capas.base_datos;
+  // Los filtros de esta base: un filtro es de la base donde se declaró (contrato E3, 15.1).
+  const deEstaBase = (variable: string) => baseDelFiltro(tablero, variable, bases.predeterminada) === base;
   const [activo, setActivo] = useState<FiltroActivo>([]);
   // Un filtro sirve si el lector puede elegir al menos dos categorías con casos; los declarados se listan siempre.
   const candidatos = filtrosCandidatos(fuente).filter(
-    (v) => tablero.cortes.variables.includes(v.variable) || v.categorias.filter((c) => c.n > 0 && categoriaElegible(c, tablero.proteccion)).length >= 2,
+    (v) => (tablero.cortes.variables.includes(v.variable) && deEstaBase(v.variable)) || v.categorias.filter((c) => c.n > 0 && categoriaElegible(c, tablero.proteccion)).length >= 2,
   );
   const declarados = tablero.cortes.variables
+    .filter(deEstaBase)
     .map((id) => fuente.variables.find((v) => v.variable === id))
     .filter((v): v is VariableDeFuente => v !== undefined);
-  const chicas = declarados.flatMap((v) => categoriasChicas(v).map((c) => `${c.etiqueta ?? c.codigo} (${nombreDe(v, tablero)})`));
+  const chicas = declarados.flatMap((v) => categoriasChicas(v).map((c) => `${c.etiqueta ?? c.codigo} (${nombreDe(v, capas)})`));
   const aviso = avisoDeCategoriasChicas(chicas.length, tablero.proteccion, tablero.minimo_casos);
 
   return (
@@ -94,7 +104,7 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
       >
         <div className="tablero-datos-barra">
           {declarados.length ? (
-            <BarraFiltros filtros={filtrosDeLaBarra(tablero, fuente)} activo={activo} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setActivo} minimo={tablero.minimo_casos.suprimir} proteccion={tablero.proteccion} />
+            <BarraFiltros filtros={filtrosDeLaBarra(tablero, fuente, bases.predeterminada)} activo={activo} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setActivo} minimo={tablero.minimo_casos.suprimir} proteccion={tablero.proteccion} />
           ) : (
             <p className="tablero-datos-nota">El tablero no declara filtros: el lector ve todo el estudio.</p>
           )}
@@ -109,13 +119,16 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
             <ul className="tablero-datos-lista" data-qa-geometry-group="tablero/datos/candidatos" data-qa-geometry-contract="intrinsic">
               {candidatos.map((v) => {
                 const conCasos = v.categorias.filter((c) => c.n > 0 && categoriaElegible(c, tablero.proteccion)).length;
+                // El mismo nombre ya es un filtro de otra base: el tablero lo declara una sola vez.
+                const deOtra = tablero.cortes.variables.includes(v.variable) && !deEstaBase(v.variable);
                 return (
                   <li key={v.variable}>
                     <PulsoSwitch
-                      label={nombreDe(v, tablero)}
-                      description={formatoConteoDe(conCasos, "categoría con casos", "categorías con casos")}
-                      checked={tablero.cortes.variables.includes(v.variable)}
-                      onCheckedChange={(si) => editarDocumento((d) => declararFiltro(d, v.variable, si))}
+                      label={nombreDe(v, capas)}
+                      description={deOtra ? `Ya es un filtro de la base ${bases.rotulo(baseDelFiltro(tablero, v.variable, bases.predeterminada))}` : formatoConteoDe(conCasos, "categoría con casos", "categorías con casos")}
+                      checked={tablero.cortes.variables.includes(v.variable) && !deOtra}
+                      disabled={deOtra}
+                      onCheckedChange={(si) => editarDocumento((d) => declararFiltro(d, v.variable, si, base === bases.predeterminada ? null : base))}
                     />
                   </li>
                 );

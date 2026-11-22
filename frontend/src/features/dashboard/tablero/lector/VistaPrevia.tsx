@@ -4,6 +4,7 @@ import { Users } from "../../../../vendor/lucide-react";
 import type { FiltroActivo } from "../modelo/contratoVista";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { BarraFiltros, type FiltroDeLaBarra } from "../vista/BarraFiltros";
+import { baseDeLaFuente, baseDelFiltro, fuenteDeBase, rotuloPropioDelFiltro } from "../modelo/bases";
 
 export type VistaPreviaProps = {
   tablero: Tablero;
@@ -21,12 +22,15 @@ export type VistaPreviaProps = {
  * las categorías chicas) y la Vista previa muestra lo mismo. Cuántos se combinan
  * lo decide `BarraFiltros` con `cruzar_dos`.
  */
-export function filtrosDeLaBarra(tablero: Tablero, fuente: FuenteDelTablero | null): FiltroDeLaBarra[] {
+export function filtrosDeLaBarra(tablero: Tablero, fuente: FuenteDelTablero | null, activa: string | null = null): FiltroDeLaBarra[] {
+  // Cada filtro se busca en la fuente de su base: un mismo nombre es otra pregunta en otra base.
+  const predeterminada = activa ?? (fuente ? baseDeLaFuente(fuente) : null);
   return tablero.cortes.variables.map((variable) => {
-    const deFuente = fuente?.variables.find((v) => v.variable === variable);
+    const deSuBase = fuenteDeBase(fuente, baseDelFiltro(tablero, variable, predeterminada)) ?? fuente;
+    const deFuente = deSuBase?.variables.find((v) => v.variable === variable);
     return {
       variable,
-      rotulo: tablero.rotulos[variable] ?? deFuente?.etiqueta ?? variable,
+      rotulo: rotuloPropioDelFiltro(tablero, variable, activa) ?? deFuente?.etiqueta ?? variable,
       forma: tablero.cortes.formas[variable],
       // Con la regla de partida toda categoría se puede elegir (sus cifras llevan la nota de base pequeña); en modo
       // estricto, una con menos casos que el mínimo no (sin mostrar su número de casos).
@@ -47,16 +51,19 @@ export type CabeceraDelLectorProps = Pick<VistaPreviaProps, "tablero" | "fuente"
   casosConFiltro?: number | null;
   /** Vistas, Imagen de la página y Pantalla completa, a la derecha del título. */
   acciones?: ReactNode;
+  /** Rótulo de la base de la página, en un estudio con varias: los casos son los de esa base. */
+  base?: string | null;
 };
 
 /** "1,283 casos en el estudio": el contador no cambia con el filtro y lo dice (QA E1, hallazgo 7). */
-export function textoCasosDelEstudio(cuentan: number): string {
-  return `${formatoConteoDe(cuentan, "caso")} en el estudio`;
+export function textoCasosDelEstudio(cuentan: number, base: string | null = null): string {
+  // Con varias bases, los casos son los de la base de la página y lo dicen.
+  return base ? `${formatoConteoDe(cuentan, "caso")} en la base ${base}` : `${formatoConteoDe(cuentan, "caso")} en el estudio`;
 }
 
 /** Una sola línea, sin hueco antes de la coma: "1,283 casos en el estudio, 597 casos con el filtro". */
-export function textoDeCasos(cuentan: number, conFiltro: number | null): string {
-  return conFiltro === null ? textoCasosDelEstudio(cuentan) : `${textoCasosDelEstudio(cuentan)}, ${textoCasosDelFiltro(conFiltro)}`;
+export function textoDeCasos(cuentan: number, conFiltro: number | null, base: string | null = null): string {
+  return conFiltro === null ? textoCasosDelEstudio(cuentan, base) : `${textoCasosDelEstudio(cuentan, base)}, ${textoCasosDelFiltro(conFiltro)}`;
 }
 
 /** "640 con el filtro": solo cuando la página trae los casos del filtro. */
@@ -69,7 +76,7 @@ export function textoCasosDelFiltro(n: number): string {
  * declarado) y los casos del estudio, rotulados como tales porque no cambian con el filtro; con un filtro
  * activo, los casos del filtro si la página ya los trae. La base de cada cifra la dice su bloque.
  */
-export function CabeceraDelLector({ tablero, fuente, casosConFiltro = null, acciones }: CabeceraDelLectorProps) {
+export function CabeceraDelLector({ tablero, fuente, casosConFiltro = null, acciones, base = null }: CabeceraDelLectorProps) {
   const titulo = tablero.identidad.titulo.trim();
   return (
     <header className="tablero-lector-cabecera">
@@ -78,7 +85,7 @@ export function CabeceraDelLector({ tablero, fuente, casosConFiltro = null, acci
         {fuente ? (
           <span className="tablero-lector-casos">
             <Users size={14} aria-hidden="true" />
-            <span>{textoDeCasos(fuente.casos.cuentan, casosConFiltro)}</span>
+            <span>{textoDeCasos(fuente.casos.cuentan, casosConFiltro, base)}</span>
           </span>
         ) : null}
       </div>

@@ -14,8 +14,9 @@
  * propio `ReactNode` y aquí solo se declara lo que reciben.
  */
 
+import { baseDeLectura, basesComparadas, capasDe, rotuloDeBase, rotuloPropioDelFiltro } from "./bases";
 import type { GeoDelTablero } from "./geo";
-import type { Bloque, Filtro, MinimoCasos, Pagina, Resultado, ResultadosPorBloque, Tablero } from "./tipos";
+import type { Bloque, Filtro, MinimoCasos, Pagina, PaletasDeBase, Resultado, ResultadosPorBloque, Tablero, Territorio } from "./tipos";
 
 /** Hasta dos filtros activos del lector, con variables distintas (ADR 0151 §7). */
 export type FiltroActivo = readonly Filtro[];
@@ -60,8 +61,18 @@ export type EtiquetasDeCategorias = Readonly<Record<string, Readonly<Record<stri
 
 /** Lo que un bloque necesita del documento, sin recibir el documento entero. */
 export type ContextoDeBloque = {
-  rotulos: Tablero["rotulos"];
-  paletas: Tablero["paletas"];
+  /** Rótulos y colores de la base del bloque (las capas del documento van por base; contrato E3, 15.1). */
+  rotulos: Readonly<Record<string, string>>;
+  paletas: PaletasDeBase;
+  /**
+   * La base del bloque y su rótulo visible, solo en un estudio con varias bases. Sin él (una sola base) ningún
+   * bloque nombra su base.
+   */
+  base?: { base_datos: string; rotulo: string };
+  /** Rótulo visible de cada base, para las series de un bloque que compara bases. */
+  rotulosDeBases?: Readonly<Record<string, string>>;
+  /** Rótulo de cada filtro del lector, de la base de la que es el filtro (puede no ser la del bloque). */
+  rotulosDeFiltros?: Readonly<Record<string, string>>;
   tema: Tablero["tema"];
   minimo: MinimoCasos;
   filtro: FiltroActivo;
@@ -74,7 +85,7 @@ export type ContextoDeBloque = {
    * Opcionales para no romper a quien ya arma el contexto a mano.
    */
   filtroDePagina?: Filtro | null;
-  territorio?: Tablero["territorio"];
+  territorio?: Territorio | null;
   /** Rótulos de las categorías de los filtros (E3, carril B). Sin ellos, las notas no nombran la categoría. */
   categorias?: EtiquetasDeCategorias;
   /** Dirección de cada imagen por su id (logos de la identidad), resuelta por quien monta la vista (E4). */
@@ -103,7 +114,13 @@ export type ContextoDeBloque = {
 };
 
 /** La lista de opciones de una pregunta: su nombre, si el analista la confirmó como escala y sus códigos en orden. */
-export type ListaDePregunta = { lista: string; escala: boolean; opciones: readonly string[] };
+export type ListaDePregunta = {
+  lista: string;
+  escala: boolean;
+  opciones: readonly string[];
+  /** Opciones que quedan fuera de la escala ("No sabe", "No responde"; contrato E3, 14.1): van en un color neutro. */
+  noSustantivas?: readonly string[];
+};
 
 /** Lista de opciones por pregunta (`variable`). */
 export type ListasDePreguntas = Readonly<Record<string, ListaDePregunta>>;
@@ -153,30 +170,91 @@ export type PaginaRenderProps = {
   errorDeGeo?: string;
   /** Lista de opciones de cada pregunta, para los colores por lista. */
   listas?: ListasDePreguntas;
+  /** Varias bases (contrato E3, sección 15): lo que cada base trae aparte. Sin ello, todo es de una sola base. */
+  bases?: BasesDeLaVista;
 };
 
-/** El contexto de un bloque a partir de las props de su página. */
-export function contextoDeBloque(
-  p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido" | "categorias" | "imagenes" | "entregarImagen" | "geo" | "errorDeGeo" | "listas"> & { pagina?: Pagina },
-): ContextoDeBloque {
+/**
+ * Lo que la vista necesita saber de las bases del estudio. Lo arma quien monta la vista: la app con la fuente
+ * de cada base, el visor con el índice del paquete.
+ */
+export type BasesDeLaVista = {
+  /** La base con que calcula el tablero cuando el documento no fija la suya (la activa que dice el motor). */
+  activa?: string | null;
+  /** El estudio tiene más de una base: solo entonces un bloque nombra la suya. */
+  varias: boolean;
+  /** Rótulo visible de cada base cuando el documento no le puso uno. */
+  rotulos?: Readonly<Record<string, string>>;
+  /** Lista de opciones de cada pregunta, por base (un mismo nombre es otra pregunta en otra base). */
+  listas?: Readonly<Record<string, ListasDePreguntas>>;
+  /** Nombre con que la barra muestra cada filtro que el tablero no rotuló (el corto de su enunciado). */
+  filtros?: Readonly<Record<string, string>>;
+  /** Contornos del territorio de cada base con mapas. */
+  geo?: Readonly<Record<string, GeoDelTablero | null | undefined>>;
+};
+
+type PropsDeContexto = Pick<
+  PaginaRenderProps,
+  "tablero" | "filtro" | "modo" | "movimientoReducido" | "categorias" | "imagenes" | "entregarImagen" | "geo" | "errorDeGeo" | "listas" | "bases"
+> & { pagina?: Pagina; bloque?: Bloque };
+
+/**
+ * El contexto de un bloque a partir de las props de su página. Con `bloque`, el de su base (la de su consulta o
+ * la de su página); sin él, el de la base de la página.
+ */
+export function contextoDeBloque(p: PropsDeContexto): ContextoDeBloque {
+  const activa = p.bases?.activa ?? null;
+  const base = baseDeLectura(p.tablero, p.pagina, p.bloque ?? { consulta: null }, activa);
+  const capas = capasDe(p.tablero, base);
+  const rotulos = p.bases?.rotulos;
+  const listas = p.bases?.listas?.[base] ?? p.listas;
+  const geoDeBase = p.bases?.geo && base in p.bases.geo ? p.bases.geo[base] : p.geo;
+  const deFiltros: Record<string, string> = {};
+  for (const v of p.tablero.cortes.variables) {
+    const propio = rotuloPropioDelFiltro(p.tablero, v, activa) ?? p.bases?.filtros?.[v];
+    if (propio) deFiltros[v] = propio;
+  }
+  const nombradas = p.bloque ? basesComparadas(p.bloque).map((c) => c.base_datos) : [];
   return {
-    rotulos: p.tablero.rotulos,
-    paletas: p.tablero.paletas,
+    rotulos: capas.rotulos,
+    paletas: capas.paletas,
+    ...(p.bases?.varias ? { base: { base_datos: base, rotulo: rotuloDeBase(p.tablero, base, rotulos) } } : {}),
+    ...(nombradas.length ? { rotulosDeBases: Object.fromEntries(nombradas.map((b) => [b, rotuloDeBase(p.tablero, b, rotulos)])) } : {}),
+    ...(Object.keys(deFiltros).length ? { rotulosDeFiltros: deFiltros } : {}),
     tema: p.tablero.tema,
     minimo: p.tablero.minimo_casos,
     filtro: p.filtro,
     modo: p.modo,
     movimientoReducido: p.movimientoReducido,
     filtroDePagina: p.pagina?.filtro ?? null,
-    territorio: p.tablero.territorio,
+    territorio: capas.territorio,
     ...(p.categorias ? { categorias: p.categorias } : {}),
     ...(p.imagenes ? { imagenes: p.imagenes } : {}),
     cruzarDos: p.tablero.cortes.cruzar_dos,
     mostrarCasos: p.tablero.mostrar_casos === true,
     ...(p.entregarImagen ? { entregarImagen: p.entregarImagen } : {}),
-    ...(p.geo !== undefined ? { geo: p.geo } : {}),
+    ...(geoDeBase !== undefined ? { geo: geoDeBase } : {}),
     ...(p.errorDeGeo ? { errorDeGeo: p.errorDeGeo } : {}),
-    ...(p.listas ? { listas: p.listas } : {}),
+    ...(listas ? { listas } : {}),
+  };
+}
+
+/**
+ * El contexto de cada bloque de una página, por su base: los bloques de la misma base comparten el objeto, así
+ * que un bloque no vuelve a dibujarse porque otro cambie de base.
+ */
+export function contextosDePagina(p: Omit<PropsDeContexto, "bloque">): (bloque: Bloque) => ContextoDeBloque {
+  const memo = new Map<string, ContextoDeBloque>();
+  const activa = p.bases?.activa ?? null;
+  return (bloque) => {
+    const comparadas = basesComparadas(bloque);
+    const clave = comparadas.length ? `c|${comparadas.map((c) => c.base_datos).join("|")}` : `b|${baseDeLectura(p.tablero, p.pagina, bloque, activa)}`;
+    let c = memo.get(clave);
+    if (!c) {
+      c = contextoDeBloque({ ...p, bloque });
+      memo.set(clave, c);
+    }
+    return c;
   };
 }
 

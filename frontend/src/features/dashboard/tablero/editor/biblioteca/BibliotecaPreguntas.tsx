@@ -14,6 +14,7 @@ import { Filter, Plus, SearchX } from "../../../../../vendor/lucide-react";
 import type { Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { IconoDeTipo } from "../controles/IconoDeTipo";
 import { gruposDePreguntas, rotuloEnBiblioteca } from "./modeloBiblioteca";
+import { useCapasVigentes } from "../../estado/baseVigente";
 
 export type BibliotecaPreguntasProps = {
   tablero: Tablero;
@@ -25,7 +26,8 @@ export type BibliotecaPreguntasProps = {
 };
 
 export function BibliotecaPreguntas({ tablero, variables, busqueda, alAnadir, alBorrarBusqueda, alBuscarEnBloques }: BibliotecaPreguntasProps) {
-  const grupos = gruposDePreguntas(variables, tablero, busqueda);
+  const capas = useCapasVigentes(tablero);
+  const grupos = gruposDePreguntas(variables, capas, busqueda);
   if (!grupos.length) {
     return (
       <EstadoVacio
@@ -53,7 +55,7 @@ export function BibliotecaPreguntas({ tablero, variables, busqueda, alAnadir, al
           </h4>
           <ul className="tablero-bib-lista" data-qa-geometry-group={`tablero/biblioteca/${g.id || "sin"}`} data-qa-geometry-contract="intrinsic">
             {g.preguntas.map((v) => {
-              const rotulo = rotuloEnBiblioteca(v, tablero.rotulos);
+              const rotulo = rotuloEnBiblioteca(v, capas.rotulos);
               const filtro = tablero.cortes.variables.includes(v.variable);
               return (
                 <TarjetaAccionable key={v.variable} as="li" variante="fila" className="tablero-bib-pregunta" data-qa-geometry-member>

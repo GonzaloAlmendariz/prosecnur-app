@@ -14,6 +14,7 @@ import type { Bloque, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { rotuloEnBiblioteca } from "../biblioteca/modeloBiblioteca";
 import { conAspecto, parcharBloque, ponerAspecto } from "./accionesInspector";
 import { SeccionDelInspector } from "./SeccionDelInspector";
+import { useCapasVigentes } from "../../estado/baseVigente";
 
 /** Campo de varias líneas que escribe al salir, como `CampoDeTexto`. */
 function CampoLargo({ rotulo, valor, ayuda, alCambiar }: { rotulo: string; valor: string; ayuda?: string; alCambiar: (t: string) => void }) {
@@ -38,6 +39,7 @@ export function FraseDelHallazgo({ bloque }: { bloque: Bloque }) {
 }
 
 export function DatosSinCifras({ bloque, tablero, fuente }: { bloque: Bloque; tablero: Tablero; fuente: ReadonlyMap<string, VariableDeFuente> }) {
+  const capas = useCapasVigentes(tablero);
   if (bloque.tipo === "texto") {
     return (
       <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/datos" data-qa-geometry-contract="intrinsic">
@@ -50,7 +52,7 @@ export function DatosSinCifras({ bloque, tablero, fuente }: { bloque: Bloque; ta
   if (bloque.tipo === "corte") {
     const opciones = tablero.cortes.variables.map((v) => {
       const f = fuente.get(v);
-      return { value: v, label: f ? rotuloEnBiblioteca(f, tablero.rotulos) : (tablero.rotulos[v] ?? v) };
+      return { value: v, label: f ? rotuloEnBiblioteca(f, capas.rotulos) : (capas.rotulos[v] ?? v) };
     });
     return (
       <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/datos" data-qa-geometry-contract="intrinsic">

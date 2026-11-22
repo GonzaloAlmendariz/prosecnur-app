@@ -12,6 +12,12 @@
 //   GET  /api/dashboard/tablero/imagen/<id>      bytes de un logo del tablero; acepta ?sid= para <img src>
 //   GET  /api/dashboard/tablero/geo?nivel=       áreas del mapa y emparejamiento del territorio (etapa E6)
 //   GET  /api/dashboard/tablero/recorridos/revision  avisos de cada paso de los recorridos contra la base (etapa E7)
+//   GET  /api/dashboard/tablero/equivalencias?base_datos=&variable=  la misma pregunta en otras bases (sección 15.5)
+//   GET  /api/dashboard/tablero/publicados       paquetes armados en la sesión (sección 14.4)
+//
+// Varias bases (contrato E3, sección 15): `GET /tablero` dice además la base con que calcula el documento,
+// `/fuente` acepta `?bases=` y `/geo` `?base_datos=`. Los errores `E_TABLERO_BASE*` traen su motivo en
+// `details`, que `handle()` descarta: aquí se leen y se lanzan como `ErrorDeBase`.
 //
 // No se reexporta desde el barrel `client.ts`. Los normalizadores viven en
 // `features/dashboard/tablero/modelo/normalizar.ts` porque el visor publicado no
@@ -21,16 +27,22 @@
 import { ApiError, apiFetch, apiPath, getSession, handle, headers } from "./core";
 import {
   ErrorDeTablero,
+  normalizarEquivalencias,
   normalizarFuente,
   normalizarPaqueteLanzado,
+  normalizarPublicados,
+  normalizarTableroLeido,
   normalizarRespuestaResolver,
   normalizarResumenDelPaquete,
   normalizarTablero,
 } from "../features/dashboard/tablero/modelo/normalizar";
 import type {
   Consulta,
+  EquivalenciasDePregunta,
   Filtro,
   FuenteDelTablero,
+  ListaDePublicados,
+  TableroLeido,
   PaqueteLanzado,
   RespuestaResolver,
   ResumenDelPaquete,
@@ -116,12 +128,70 @@ async function conflictoDe(res: Response): Promise<ConflictoDeRevision | null> {
 }
 
 function documentoDe(body: unknown): Tablero {
-  return normalizarTablero(esObjeto(body) ? body.documento : undefined);
+  return normalizarTableroLeido(body).documento;
+}
+
+export const E_TABLERO_BASE = "E_TABLERO_BASE";
+export const E_TABLERO_BASE_SIN_FIJAR = "E_TABLERO_BASE_SIN_FIJAR";
+export const E_TABLERO_COMPARAR_BASES = "E_TABLERO_COMPARAR_BASES";
+const CODIGOS_DE_BASE: readonly string[] = [E_TABLERO_BASE, E_TABLERO_BASE_SIN_FIJAR, E_TABLERO_COMPARAR_BASES];
+
+/**
+ * Un error del motor sobre las bases del tablero (contrato E3, 15.4, 15.5 y 15.7). `motivo` es `no_existe`,
+ * `cruce_fuera_de_la_activa`, `listas_distintas` o `sin_lista`; `detalles` trae las bases que nombra. Sigue
+ * siendo un `ApiError` con su código; quien lo muestra lo dice en llano (`causaDeError.ts`).
+ */
+export class ErrorDeBase extends ApiError {
+  readonly motivo: string | null;
+  readonly detalles: Record<string, unknown>;
+  constructor(codigo: string, mensaje: string, motivo: string | null, detalles: Record<string, unknown>) {
+    super(codigo, mensaje);
+    this.name = "ErrorDeBase";
+    this.motivo = motivo;
+    this.detalles = detalles;
+  }
+}
+
+/** Arma el `ErrorDeBase` de un cuerpo de error `{error: {code, message, details}}`, o `null` si no es de bases. */
+export function errorDeBaseDe(body: unknown): ErrorDeBase | null {
+  const error = esObjeto(body) && esObjeto(body.error) ? body.error : null;
+  const codigo = error ? texto(error.code) : "";
+  if (!error || !CODIGOS_DE_BASE.includes(codigo)) return null;
+  const detalles = esObjeto(error.details) ? error.details : {};
+  return new ErrorDeBase(codigo, texto(error.message), texto(detalles.motivo) || null, detalles);
+}
+
+/** Como `handle()`, pero un error de bases conserva su motivo. */
+async function manejar(res: Response): Promise<unknown> {
+  if (!res.ok) {
+    const raw = await res.clone().text().catch(() => "");
+    let body: unknown = null;
+    try {
+      body = raw ? JSON.parse(raw) : null;
+    } catch {
+      body = null;
+    }
+    const deBase = errorDeBaseDe(body);
+    if (deBase) {
+      // La sesión se atiende como en cualquier otra ruta; aquí solo interesa el detalle.
+      await handle<unknown>(res.clone()).catch(() => undefined);
+      throw deBase;
+    }
+  }
+  return handle<unknown>(res);
 }
 
 /** Documento del tablero con su revisión. No escribe ni marca el proyecto. */
 export async function apiTableroLeer(): Promise<Tablero> {
-  return documentoDe(await handle<unknown>(await apiFetch(RUTA, { headers: headers() })));
+  return (await apiTableroLeerConBase()).documento;
+}
+
+/**
+ * El documento y el estado de su base (15.2): la base con que calcula, si el estudio tiene varias y el
+ * tablero no fijó la suya, y las bases que nombra y el estudio ya no tiene.
+ */
+export async function apiTableroLeerConBase(): Promise<TableroLeido> {
+  return normalizarTableroLeido(await handle<unknown>(await apiFetch(RUTA, { headers: headers() })));
 }
 
 /**
@@ -165,6 +235,10 @@ export type PedidoResolver = {
   corte?: readonly Filtro[];
   /** La Ficha técnica de un bloque sin guardar (contrato E4, 10.1): la respuesta trae `ficha`. */
   ficha?: boolean;
+  /** Base de la ficha sin guardar (15.4); sin ella, la predeterminada. */
+  base_datos?: string | null;
+  /** Un bloque que falla no rompe el pedido: la respuesta trae su causa en `errores` (15.4). */
+  errores_por_bloque?: boolean;
 };
 
 /**
@@ -177,8 +251,10 @@ export async function apiTableroResolver(pedido: PedidoResolver = {}): Promise<R
   if (pedido.consultas !== undefined && Object.keys(pedido.consultas).length) cuerpo.consultas = pedido.consultas;
   if (pedido.corte !== undefined && pedido.corte.length) cuerpo.corte = [...pedido.corte];
   if (pedido.ficha) cuerpo.ficha = true;
+  if (pedido.base_datos) cuerpo.base_datos = pedido.base_datos;
+  if (pedido.errores_por_bloque) cuerpo.errores_por_bloque = true;
   return normalizarRespuestaResolver(
-    await handle<unknown>(
+    await manejar(
       await apiFetch(`${RUTA}/resolver`, {
         method: "POST",
         headers: headers({ "Content-Type": "application/json" }),
@@ -297,9 +373,28 @@ export async function apiTableroPlantilla(clave: string): Promise<PlantillaArmad
 
 export const E_TABLERO_SIN_BASE = "E_TABLERO_SIN_BASE";
 
-/** Base que usa el tablero y variables que ofrece, con sus categorías de filtro. */
-export async function apiTableroFuente(): Promise<FuenteDelTablero> {
-  return normalizarFuente(await handle<unknown>(await apiFetch(`${RUTA}/fuente`, { headers: headers() })));
+/**
+ * Base que usa el tablero y variables que ofrece, con sus categorías de filtro. Con `bases`, `por_base`
+ * trae la fuente de cada una de esas; sin pedirlas, las que usa el documento más la predeterminada (15.3).
+ */
+export async function apiTableroFuente(bases?: readonly string[]): Promise<FuenteDelTablero> {
+  const qs = bases?.length ? `?bases=${bases.map(encodeURIComponent).join(",")}` : "";
+  return normalizarFuente(await manejar(await apiFetch(`${RUTA}/fuente${qs}`, { headers: headers() })));
+}
+
+/**
+ * La misma pregunta en las otras bases del estudio, según las filas confirmadas de la matriz de
+ * equivalencias (15.5). Solo sugiere: el documento guarda lo que el analista elige. Lectura pura.
+ */
+export async function apiTableroEquivalencias(variable: string, baseDatos?: string | null): Promise<EquivalenciasDePregunta> {
+  const qs = new URLSearchParams({ variable });
+  if (baseDatos) qs.set("base_datos", baseDatos);
+  return normalizarEquivalencias(await manejar(await apiFetch(`${RUTA}/equivalencias?${qs.toString()}`, { headers: headers() })));
+}
+
+/** Paquetes armados en esta sesión, del más reciente al más antiguo (14.4). Lectura pura. */
+export async function apiTableroPublicados(): Promise<ListaDePublicados> {
+  return normalizarPublicados(await handle<unknown>(await apiFetch(`${RUTA}/publicados`, { headers: headers() })));
 }
 
 /**
@@ -315,14 +410,14 @@ export async function apiTableroRecorridosRevision(): Promise<RevisionDeRecorrid
 /** Lo que tendría el paquete (estados, peso y tiempo estimados), sin armarlo. */
 export async function apiTableroPaqueteResumen(): Promise<ResumenDelPaquete> {
   return normalizarResumenDelPaquete(
-    await handle<unknown>(await apiFetch(`${RUTA}/paquete/resumen`, { headers: headers() })),
+    await manejar(await apiFetch(`${RUTA}/paquete/resumen`, { headers: headers() })),
   );
 }
 
 /** Lanza el armado del paquete. El progreso y el resultado se leen con `apiJobStatus(job_id)`. */
 export async function apiTableroPaqueteLanzar(): Promise<PaqueteLanzado> {
   return normalizarPaqueteLanzado(
-    await handle<unknown>(await apiFetch(`${RUTA}/paquete`, { method: "POST", headers: headers() })),
+    await manejar(await apiFetch(`${RUTA}/paquete`, { method: "POST", headers: headers() })),
   );
 }
 
@@ -382,8 +477,12 @@ async function errorDeTerritorioDe(res: Response): Promise<ErrorDeTerritorio | n
  * Sin `nivel` usa el declarado. Lectura pura. Si el motor no puede armar el mapa lanza
  * `ErrorDeTerritorio`.
  */
-export async function apiTableroGeo(nivel?: NivelTerritorio): Promise<GeoDelTablero> {
-  const qs = nivel ? `?nivel=${encodeURIComponent(nivel)}` : "";
+export async function apiTableroGeo(nivel?: NivelTerritorio, baseDatos?: string | null): Promise<GeoDelTablero> {
+  const params = new URLSearchParams();
+  if (nivel) params.set("nivel", nivel);
+  // El territorio es por base (15.6): sin `base_datos` el motor usa la predeterminada.
+  if (baseDatos) params.set("base_datos", baseDatos);
+  const qs = params.toString() ? `?${params.toString()}` : "";
   const res = await apiFetch(`${RUTA}/geo${qs}`, { headers: headers() });
   const territorio = await errorDeTerritorioDe(res);
   if (territorio) throw territorio;

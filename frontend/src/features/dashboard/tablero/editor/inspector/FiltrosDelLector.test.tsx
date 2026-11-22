@@ -26,7 +26,7 @@ const v = (variable: string, etiqueta: string, n: number): VariableDeFuente => (
   seccion: null, seccion_raiz: null, lista: null, ordinal: null, contexto: null, bateria: 1,
 });
 const fuente: FuenteDelTablero = {
-  base: "b", bases: ["b"], casos: { cuentan: 10, con_peso: 10 }, ponderado: false, avisos: [],
+  base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 10, con_peso: 10 }, ponderado: false, avisos: [],
   variables: [v("dist", "¿En qué distrito vive actualmente?", 6), v("sexo", "¿Cuál es su sexo?", 1)],
 };
 const tablero = (variables: string[]): Tablero => ({ ...tableroVacio(), cortes: { variables, cruzar_dos: false, formas: {} } });

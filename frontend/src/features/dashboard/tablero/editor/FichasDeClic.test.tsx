@@ -12,7 +12,7 @@ const enLugar = (b: Bloque, col: number): Bloque => ({ ...b, posicion: { col, fi
 const origen = enLugar(bloqueDePrueba("barras", { variables: ["sexo"] }, { titulo: "Sexo" }, "o"), 0);
 const otro = enLugar(bloqueDePrueba("barras", { variables: ["edu"] }, { titulo: "Educación" }, "d"), 4);
 const texto = enLugar({ ...bloqueDePrueba("texto", {}, {}, "t"), consulta: null }, 8);
-const pagina: Pagina = { id: "p1", nombre: "P", icono: "", filtro: null, bloques: [origen, otro, texto] };
+const pagina: Pagina = { id: "p1", nombre: "P", icono: "", base_datos: null, filtro: null, bloques: [origen, otro, texto] };
 
 function pintar(tablero: Tablero) {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;

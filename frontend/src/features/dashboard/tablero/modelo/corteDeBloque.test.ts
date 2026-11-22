@@ -3,7 +3,7 @@ import { claveDeCorte, codigoElegido, corteDelBloque, fijosDe, notaDeFiltros, re
 import type { Bloque, Consulta, Filtro, TipoBloque } from "./tipos";
 
 function consulta(c: Partial<Consulta> = {}): Consulta {
-  return { medida: "frecuencia", variables: ["P1"], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, ...c };
+  return { medida: "frecuencia", variables: ["P1"], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null, ...c };
 }
 function bloque(tipo: TipoBloque, c: Partial<Consulta> | null = {}): Bloque {
   return {
@@ -38,9 +38,9 @@ describe("qué filtro pide cada bloque", () => {
     const c = corteDelBloque(b, null, [sexo]);
     expect(c.aplica).toEqual([]);
     expect(c.ignorados).toEqual([{ ...sexo, causa: "no_responde" }]);
-    expect(notaDeFiltros(c, rotulo)).toBe("No responde al filtro Sexo: muestra el total del estudio");
+    expect(notaDeFiltros(c, rotulo)).toBe("No responde al filtro Sexo");
     expect(notaDeFiltros(corteDelBloque(b, null, [sexo, edu]), rotulo)).toBe(
-      "No responde a los filtros Sexo y Nivel educativo: muestra el total del estudio",
+      "No responde a los filtros Sexo y Nivel educativo",
     );
   });
 
@@ -61,7 +61,7 @@ describe("qué filtro pide cada bloque", () => {
     // El del lector sobre la misma variable que el fijo de la página no cuenta dos veces; Sexo queda fuera por el tope.
     expect(c.ignorados).toEqual([{ ...sexo, causa: "tope" }]);
     expect(notaDeFiltros(c, rotulo)).toBe(
-      "Con el filtro fijo del bloque: Ciclo. Con el filtro fijo de la página: Nivel educativo. No responde al filtro Sexo: una cifra admite hasta dos filtros",
+      "Filtro fijo: Ciclo. Filtro fijo: Nivel educativo. No responde al filtro Sexo: admite hasta dos preguntas",
     );
   });
 
@@ -75,7 +75,7 @@ describe("qué filtro pide cada bloque", () => {
     const c = corteDelBloque(b, null, [sexo, edu]);
     expect(c.aplica).toEqual([sexo]);
     expect(c.ignorados).toEqual([{ ...edu, causa: "tope" }]);
-    expect(notaDeFiltros(c, rotulo)).toBe("No responde al filtro Nivel educativo: con su segmento serían tres variables, que no se calculan");
+    expect(notaDeFiltros(c, rotulo)).toBe("No responde al filtro Nivel educativo: admite hasta dos preguntas");
     // El filtro sobre el segmento no parte el cruce.
     expect(corteDelBloque(b, null, [{ variable: "edad", codigo: "1" }]).propios).toHaveLength(1);
   });
@@ -107,18 +107,18 @@ describe("qué filtro pide cada bloque", () => {
 
 describe("la nota de filtros nunca muestra el nombre interno (QA E3)", () => {
   it("sin rótulo del documento no nombra la pregunta", () => {
-    const b = { id: "b", tipo: "barras" as const, posicion: { col: 0, fila: 0, ancho: 4, alto: 4 }, consulta: { medida: "frecuencia" as const, variables: ["A7"], cruce: null, cortes: true, filtro: { variable: "E2_sex", codigo: "2" }, items: [], comparar_total: false }, aspecto: {}, interaccion: {}, animacion: {} };
+    const b = { id: "b", tipo: "barras" as const, posicion: { col: 0, fila: 0, ancho: 4, alto: 4 }, consulta: { medida: "frecuencia" as const, variables: ["A7"], cruce: null, cortes: true, filtro: { variable: "E2_sex", codigo: "2" }, items: [], comparar_total: false, base_datos: null }, aspecto: {}, interaccion: {}, animacion: {} };
     const nota = notaDeFiltros(corteDelBloque(b, null, []), () => null);
-    expect(nota).toBe("Con el filtro fijo del bloque");
+    expect(nota).toBe("Filtro fijo del bloque");
     expect(nota).not.toContain("E2_sex");
   });
 });
 
 describe("la nota del filtro fijo nombra pregunta y categoría (QA E3, G3)", () => {
   it("rótulo corto y categoría, sin signos encadenados", () => {
-    const b = { id: "b", tipo: "barras" as const, posicion: { col: 0, fila: 0, ancho: 4, alto: 4 }, consulta: { medida: "frecuencia" as const, variables: ["A7"], cruce: null, cortes: true, filtro: { variable: "E2_sex", codigo: "1" }, items: [], comparar_total: false }, aspecto: {}, interaccion: {}, animacion: {} };
+    const b = { id: "b", tipo: "barras" as const, posicion: { col: 0, fila: 0, ancho: 4, alto: 4 }, consulta: { medida: "frecuencia" as const, variables: ["A7"], cruce: null, cortes: true, filtro: { variable: "E2_sex", codigo: "1" }, items: [], comparar_total: false, base_datos: null }, aspecto: {}, interaccion: {}, animacion: {} };
     const nota = notaDeFiltros(corteDelBloque(b, null, []), () => "Sexo", (_v, c) => (c === "1" ? "Hombre" : null));
-    expect(nota).toBe("Con el filtro fijo del bloque: Sexo, Hombre");
+    expect(nota).toBe("Filtro fijo: Sexo, Hombre");
     expect(nota).not.toMatch(/[?¿]/);
   });
 });

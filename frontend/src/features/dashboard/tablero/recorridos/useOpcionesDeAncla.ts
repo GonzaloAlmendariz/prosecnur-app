@@ -11,6 +11,7 @@ import type { Paso } from "../modelo/tipos";
 import { opcionesDeAncla, type OpcionDeAncla } from "../vista/anclas";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { useCargasDeLamina } from "./useCargasDeLamina";
+import { rotulosDelBloque } from "../modelo/bases";
 
 export function useOpcionesDeAncla(paso: Paso): { a: OpcionDeAncla[]; b: OpcionDeAncla[] } {
   const c = useContextoDeRecorridos();
@@ -21,8 +22,9 @@ export function useOpcionesDeAncla(paso: Paso): { a: OpcionDeAncla[]; b: OpcionD
     const de = (x: PiezaDeLamina | null): OpcionDeAncla[] => {
       if (!x) return [];
       const carga = cargaDeLaPieza(cargas[x.clave] ?? { estado: "cargando" }, x);
-      const vista = conEnunciados(x.vista, c.tablero.rotulos, c.enunciados);
-      return opcionesDeAncla(vista, carga.estado === "listo" ? carga.resultado : null, c.tablero.rotulos);
+      const rotulos = rotulosDelBloque(c.tablero, x.pagina, x.original);
+      const vista = conEnunciados(x.vista, rotulos, c.enunciados);
+      return opcionesDeAncla(vista, carga.estado === "listo" ? carga.resultado : null, rotulos);
     };
     const a = de(piezas.a);
     return { a, b: piezas.b ? de(piezas.b) : a };

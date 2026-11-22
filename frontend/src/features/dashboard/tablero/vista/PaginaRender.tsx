@@ -24,7 +24,7 @@ import { componenteDe } from "../bloques/registro";
 import { EstadoVacio } from "../bloques/estados";
 import { CATALOGO } from "../modelo/catalogo";
 import {
-  contextoDeBloque,
+  contextosDePagina,
   type CargaDeBloque,
   type FiltroActivo,
   type OrigenDeResultados,
@@ -42,9 +42,9 @@ const altoMinimo = (b: Bloque) => CATALOGO[b.tipo].minAlto;
 
 export function PaginaRender(props: PaginaRenderProps) {
   const { pagina, cargas, columnas, modo, movimientoReducido, resaltado, alResaltar, bloqueEnFoco } = props;
-  const contexto = useMemo(
+  const contextoDe = useMemo(
     () =>
-      contextoDeBloque({
+      contextosDePagina({
         tablero: props.tablero,
         filtro: props.filtro,
         modo,
@@ -56,8 +56,9 @@ export function PaginaRender(props: PaginaRenderProps) {
         geo: props.geo,
         errorDeGeo: props.errorDeGeo,
         listas: props.listas,
+        bases: props.bases,
       }),
-    [props.tablero, props.filtro, modo, movimientoReducido, pagina, props.categorias, props.imagenes, props.entregarImagen, props.geo, props.errorDeGeo, props.listas],
+    [props.tablero, props.filtro, modo, movimientoReducido, pagina, props.categorias, props.imagenes, props.entregarImagen, props.geo, props.errorDeGeo, props.listas, props.bases],
   );
   const bloques = useMemo(() => ordenDeLectura(reflujo(pagina.bloques, columnas, altoMinimo)), [pagina.bloques, columnas]);
   // Cambio de página (diseño, sección 6): la rejilla entra con un fundido de 12 px en el sentido de la navegación,
@@ -107,7 +108,7 @@ export function PaginaRender(props: PaginaRenderProps) {
                 <Componente
                   bloque={b}
                   carga={cargas[b.id] ?? CARGANDO}
-                  contexto={contexto}
+                  contexto={contextoDe(b)}
                   resaltado={props.resaltados ? props.resaltados[b.id] ?? null : resaltado}
                   alResaltar={alResaltar}
                   alCambiarFiltro={props.alCambiarFiltro}

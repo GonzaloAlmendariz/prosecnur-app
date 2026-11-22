@@ -4,7 +4,7 @@ import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { filtrosDeLaBarra } from "./VistaPrevia";
 
 const fuente: FuenteDelTablero = {
-  base: "b", bases: ["b"], casos: { cuentan: 1283, con_peso: 1283 }, ponderado: false, avisos: [],
+  base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 1283, con_peso: 1283 }, ponderado: false, avisos: [],
   variables: [{
     variable: "sexo", etiqueta: "Sexo", tipo: "unica", opciones: [], sirve_como_corte: true, seccion: null, seccion_raiz: null,
     lista: null, ordinal: null, contexto: null, bateria: 1,

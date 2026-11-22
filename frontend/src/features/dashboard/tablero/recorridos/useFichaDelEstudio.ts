@@ -13,8 +13,9 @@ import { filasDeLaFicha } from "../bloques/FichaTecnica";
 import { causaEnLlano } from "../estado/causaDeError";
 import type { CargaDeBloque } from "../modelo/contratoVista";
 import { formatoEntero } from "../modelo/formato";
-import type { FuenteDelTablero, Resultado, Tablero } from "../modelo/tipos";
+import type { FuenteDelTablero, Resultado, Tablero, Territorio } from "../modelo/tipos";
 import type { DatosDelEstudio } from "../vista/Lamina";
+import { capasPredeterminadas } from "../modelo/bases";
 
 let pedido: Promise<Resultado | null> | null = null;
 
@@ -30,7 +31,7 @@ const NIVELES: Record<string, [string, string]> = {
 };
 
 /** "6 distritos": las áreas del territorio declarado en el documento. */
-export function ambitoDelTerritorio(territorio: Tablero["territorio"]): string | null {
+export function ambitoDelTerritorio(territorio: Territorio | null): string | null {
   if (!territorio || !territorio.ambitos.length) return null;
   const [uno, varios] = NIVELES[territorio.nivel] ?? ["área", "áreas"];
   const n = territorio.ambitos.length;
@@ -55,7 +56,7 @@ export function useFichaDelEstudio(tablero: Tablero | null, fuente: FuenteDelTab
       vigente = false;
     };
   }, []);
-  const territorio = tablero?.territorio ?? null;
+  const territorio = tablero ? capasPredeterminadas(tablero).territorio : null;
   const estudio = useMemo((): DatosDelEstudio => {
     const ficha = carga.estado === "listo" ? carga.resultado?.ficha ?? null : null;
     const periodo = ficha ? filasDeLaFicha(ficha).find(([k]) => k === "Trabajo de campo")?.[1] ?? null : null;

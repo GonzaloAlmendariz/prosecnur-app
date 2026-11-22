@@ -27,6 +27,7 @@ import type { Bloque, Pagina, Tablero, VariableDeFuente } from "../../modelo/tip
 import { Segmentado } from "../controles/Segmentado";
 import { parcharBloque } from "./accionesInspector";
 import { SeccionDelInspector } from "./SeccionDelInspector";
+import { useCapasVigentes } from "../../estado/baseVigente";
 
 export type InteraccionProps = {
   bloque: Bloque;
@@ -45,13 +46,14 @@ function declarar(variable: string) {
 }
 
 function ClicSobreLosDemas({ bloque, tablero, fuente }: InteraccionProps) {
+  const capas = useCapasVigentes(tablero);
   const pagina = paginaDe(tablero, bloque);
   const otros = pagina ? destinosPosibles(bloque, pagina) : [];
   const variable = bloque.consulta?.variables[0] ?? null;
   const esFiltro = variable !== null && tablero.cortes.variables.includes(variable);
   const puedeSerFiltro = variable !== null && fuente.get(variable)?.sirve_como_corte === true;
   const enunciado = variable ? fuente.get(variable)?.etiqueta : undefined;
-  const nombre = (variable && tablero.rotulos[variable]) || (enunciado ? rotuloCorto(enunciado) : "") || "la pregunta";
+  const nombre = (variable && capas.rotulos[variable]) || (enunciado ? rotuloCorto(enunciado) : "") || "la pregunta";
   const filtran = otros.filter((b) => modoDeClic(bloque, b.id) === "filtra").length;
   const resumen = filtran ? `Filtra ${filtran} ${filtran === 1 ? "bloque" : "bloques"}` : "Resalta";
   const elegir = (destino: string, modo: ModoDeClic) => parcharBloque(bloque.id, { interaccion: conModoDeClic(bloque.interaccion, destino, modo) });
@@ -60,7 +62,7 @@ function ClicSobreLosDemas({ bloque, tablero, fuente }: InteraccionProps) {
       {otros.length ? (
         <ul className="tablero-insp-int-lista" data-qa-geometry-group="tablero/inspector/interaccion" data-qa-geometry-contract="equal">
           {otros.map((b) => {
-            const titulo = tituloDelBloque(b, tablero.rotulos);
+            const titulo = tituloDelBloque(b, capas.rotulos);
             return (
               <li key={b.id} className="tablero-insp-int-fila">
                 <span className="tablero-insp-int-nombre" title={titulo}>

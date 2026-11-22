@@ -138,7 +138,7 @@ describe("Barras", () => {
     const r = resultadoDePrueba("frecuencia", 1283, [["1", "Primaria", 0.045, 58, "publicable"]]);
     pintar(edu, { estado: "listo", resultado: r }, [{ variable: "E2_sex", codigo: "1" }]);
     expect(host.querySelector(".tb-bloque-corte")?.textContent).toBe("Total del estudio");
-    expect(host.querySelector(".tb-bloque-pie")?.textContent).toBe("Base: 1,283 casos. No responde al filtro Sexo: muestra el total del estudio.");
+    expect(host.querySelector(".tb-bloque-pie")?.textContent).toBe("Base: 1,283 casos. No responde al filtro Sexo.");
   });
 
   it("un filtro sobre la variable del bloque marca su categoría y atenúa las demás", () => {

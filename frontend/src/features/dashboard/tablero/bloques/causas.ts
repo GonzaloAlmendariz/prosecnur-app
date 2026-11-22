@@ -125,37 +125,69 @@ export function textoDeBase(r: Resultado | null): string {
 // Los mensajes de R nombran variables por su nombre interno: aquí se escriben
 // desde `codigo`, sin nombres internos y sin vocabulario del motor.
 
-/** Nota al pie que corresponde a un aviso, o `null` si el aviso no se dice en el pie. */
-export function notaDeAviso(a: Aviso): string | null {
+/** Nombres con que una nota al pie dice de qué pregunta y de qué base habla. Sin ellos, la nota no los nombra. */
+export type NombresParaNotas = {
+  /** Rótulo corto de una pregunta, o `null` si el bloque no lo tiene (el nombre interno nunca se muestra). */
+  variable?: (variable: string) => string | null;
+  /** Rótulo de la base del bloque, en un estudio con varias bases. */
+  base?: string | null;
+};
+
+const enLista = (xs: readonly string[]) => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`);
+
+/** Aviso que arma el bloque que compara bases: en qué bases sí se aplicó el filtro del lector (`etiquetas`). */
+export const AVISO_FILTRO_SOLO_APLICA = "filtro_solo_aplica";
+
+/**
+ * Un filtro que no existe en la base del bloque (contrato E3, 15.4): la cifra se calculó sin él. Una frase, con
+ * el rótulo de la pregunta y de la base si se conocen; la mecánica no se explica.
+ */
+export function notaDeFiltroQueNoAplica(a: Aviso, nombres: NombresParaNotas = {}): string {
+  const pregunta = a.filtro ? nombres.variable?.(a.filtro.variable) ?? null : null;
+  const sujeto = pregunta ? `El filtro de ${pregunta}` : "El filtro";
+  const destino = nombres.base?.trim() || null;
+  return destino ? `${sujeto} no aplica a ${destino}.` : `${sujeto} no aplica a esta base.`;
+}
+
+/**
+ * Nota al pie que corresponde a un aviso, o `null` si el aviso no se dice en el pie. Regla de todas las notas:
+ * la forma más corta que siga siendo exacta, sin explicar la mecánica ni repetir lo que el bloque ya muestra.
+ */
+export function notaDeAviso(a: Aviso, nombres: NombresParaNotas = {}): string | null {
   switch (a.codigo) {
+    case "filtro_no_aplica":
+      return notaDeFiltroQueNoAplica(a, nombres);
+    case AVISO_FILTRO_SOLO_APLICA:
+      return a.etiquetas.length ? `El filtro solo aplica a ${enLista(a.etiquetas)}.` : "El filtro no aplica a estas bases.";
     case "filtro_fijo_prevalece":
-      return "Esta cifra tiene un filtro fijo y no responde al filtro del lector sobre la misma pregunta.";
+      return "Su filtro fijo prevalece sobre el del lector.";
     case "agrupaciones_no_calculadas":
-      return "Las opciones agrupadas no se calculan en una pregunta de varias opciones ni en un cruce: se muestran por separado.";
+      return "Las opciones agrupadas se muestran por separado.";
     case "grupo_protege_opcion":
       // También cubre la decisión D del contrato: un grupo cuya suma solo admite un reparto de sus opciones ocultas.
-      return "Una agrupación no se muestra porque permitiría deducir una opción sin cifra.";
+      return "Una agrupación se oculta para no revelar una opción sin cifra.";
     case "promedio_sin_no_numericos":
-      return "Las opciones sin código numérico no entran al promedio.";
+      return "El promedio excluye las opciones sin código numérico.";
     case "sin_segundo_filtro": {
       // Lo escribe la app (`estado/resolverConTope.ts`) con el rótulo del filtro en `etiquetas`.
       const rotulo = a.etiquetas[0]?.trim();
-      return rotulo
-        ? `Esta cifra no aplica el filtro de ${rotulo}: con él sumaría más de dos preguntas entre filtros y cruce.`
-        : "Esta cifra no aplica uno de los filtros: con él sumaría más de dos preguntas entre filtros y cruce.";
+      return rotulo ? `No aplica el filtro de ${rotulo}: admite hasta dos preguntas.` : "No aplica uno de los filtros: admite hasta dos preguntas.";
     }
     case "fila_sin_comparacion":
-      return "Las opciones sin código propio no se comparan con el total del estudio.";
-    // Sección 11 (modo aviso, por defecto): nada se oculta; una base chica se avisa con su base.
+      return "Las opciones sin código propio no se comparan con el total.";
+    // Sección 11 (modo aviso, por defecto): nada se oculta; una base chica se avisa.
     case "base_pequena":
-      return typeof a.base === "number" ? `Base pequeña (${formatoCasos(a.base)}): leer con cuidado.` : "Base pequeña: leer con cuidado.";
+      // La base ya va en "Base: N casos": aquí no se repite (contrato E3, 14.5). En un bloque que compara
+      // bases, `etiquetas` nombra las bases con pocos casos.
+      if (a.etiquetas.length) return `Base pequeña en ${enLista(a.etiquetas)}.`;
+      return typeof a.umbral === "number" ? `Base pequeña (menos de ${a.umbral}).` : "Base pequeña.";
     case "sin_casos":
       return "Sin casos con este filtro.";
     // Mapas (contrato E6, 12.3). Los mensajes del motor nombran variables internas: se redactan desde el código.
     case "mapa_un_filtro":
-      return "El mapa responde a un solo filtro: aplica el primero elegido y no los demás.";
+      return "El mapa aplica solo el primer filtro.";
     case "filtro_territorial_marcado":
-      return "El mapa muestra todas las áreas y marca la del filtro.";
+      return "El mapa marca el área del filtro.";
     case "mapa_sin_cifra":
       return "Falta elegir la opción que colorea el mapa.";
     case "categorias_sin_area":
@@ -167,9 +199,31 @@ export function notaDeAviso(a: Aviso): string | null {
   }
 }
 
-/** Notas al pie de los avisos de un resultado, sin repetir. */
-export function notasDeAvisos(avisos: readonly Aviso[]): string[] {
-  return [...new Set(avisos.map(notaDeAviso).filter((x): x is string => x !== null))];
+/**
+ * Notas al pie de los avisos de un resultado. Un aviso del mismo tipo se dice una sola vez: nunca una frase
+ * por base, por pregunta o por opción.
+ */
+export function notasDeAvisos(avisos: readonly Aviso[], nombres: NombresParaNotas = {}): string[] {
+  const porTipo = new Map<string, string>();
+  for (const a of avisos) {
+    if (porTipo.has(a.codigo)) continue;
+    const nota = notaDeAviso(a, nombres);
+    if (nota !== null) porTipo.set(a.codigo, nota);
+  }
+  return [...new Set(porTipo.values())];
+}
+
+/**
+ * La base y los avisos del pie, sin decir dos veces lo mismo: con una sola base ("Base: 22 casos") y el aviso de
+ * base pequeña, las dos cosas son una mención, "Base pequeña: 22 casos". Si el pie da un rango de bases o no dice
+ * la base, el aviso queda como nota corta.
+ */
+export function baseYAvisos(pie: string | null | undefined, avisos: readonly Aviso[], nombres: NombresParaNotas = {}): string[] {
+  const base = pie?.trim() ?? "";
+  const pequena = avisos.some((a) => a.codigo === "base_pequena" && !a.etiquetas.length);
+  const unaSola = /^Base: [\d.,\u00a0\u202f ]+casos?\b/.test(base);
+  if (!(pequena && unaSola)) return [base, ...notasDeAvisos(avisos, nombres)].filter(Boolean);
+  return [base.replace(/^Base: /, "Base pequeña: "), ...notasDeAvisos(avisos.filter((a) => a.codigo !== "base_pequena"), nombres)];
 }
 
 /** Causa de un promedio que no se publica para no despejar una opción oculta. */

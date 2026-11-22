@@ -6,8 +6,8 @@ import type { Pagina, Vista } from "../../modelo/tipos";
 import { describirVista, nombreLibre, nombreSugerido, vistaNueva, VistasGuardadas, type VistasGuardadasProps } from "./VistasGuardadas";
 
 const paginas: Pagina[] = [
-  { id: "p1", nombre: "Panorama", icono: "", filtro: null, bloques: [] },
-  { id: "p2", nombre: "Actitudes", icono: "", filtro: null, bloques: [] },
+  { id: "p1", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [] },
+  { id: "p2", nombre: "Actitudes", icono: "", base_datos: null, filtro: null, bloques: [] },
 ];
 const vistas: Vista[] = [{ id: "v1", nombre: "Mujeres", pagina: "p1", filtro: [{ variable: "E2_sex", codigo: "2" }] }];
 const enPalabras = (f: { variable: string; codigo: string }) => (f.variable === "E2_sex" ? "Sexo: Mujer" : `${f.variable}: ${f.codigo}`);

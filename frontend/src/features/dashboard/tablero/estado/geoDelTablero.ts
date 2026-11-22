@@ -13,21 +13,22 @@
 import { useEffect, useRef, useState } from "react";
 import { apiTableroGeo, ErrorDeTerritorio } from "../../../../api/dashboardTablero";
 import type { GeoDelTablero } from "../modelo/geo";
-import type { Pagina, Tablero } from "../modelo/tipos";
+import type { Pagina, Tablero, Territorio } from "../modelo/tipos";
 
 const leidos = new Map<string, Promise<GeoDelTablero>>();
 
 /** Clave de un territorio guardado: cambia si cambia la pregunta, el nivel o alguna área. */
-export function claveDelTerritorio(territorio: NonNullable<Tablero["territorio"]>): string {
+export function claveDelTerritorio(territorio: Territorio): string {
   return JSON.stringify(territorio);
 }
 
 /** Contornos del territorio guardado. Dos pedidos con el mismo territorio comparten la lectura. */
-export function pedirGeo(territorio: NonNullable<Tablero["territorio"]>): Promise<GeoDelTablero> {
-  const clave = claveDelTerritorio(territorio);
+export function pedirGeo(territorio: Territorio, base: string | null = null): Promise<GeoDelTablero> {
+  // El territorio es por base (contrato E3, 15.6): dos bases con el mismo territorio se leen aparte.
+  const clave = `${base ?? ""}|${claveDelTerritorio(territorio)}`;
   const ya = leidos.get(clave);
   if (ya) return ya;
-  const p = apiTableroGeo(territorio.nivel);
+  const p = apiTableroGeo(territorio.nivel, base);
   leidos.set(clave, p);
   p.catch(() => {
     if (leidos.get(clave) === p) leidos.delete(clave);
@@ -72,9 +73,9 @@ type Estado = { clave: string; geo: GeoDelTablero } | { clave: string; error: st
  * Contornos para la página que se dibuja: se piden con el territorio guardado (el que lee el motor) y solo si
  * la página tiene un mapa.
  */
-export function useGeoDelTablero(territorio: Tablero["territorio"] | null | undefined, pagina: Pagina | null | undefined): GeoDeLaVista {
+export function useGeoDelTablero(territorio: Territorio | null | undefined, pagina: Pagina | null | undefined, base: string | null = null): GeoDeLaVista {
   const conMapa = paginaConMapa(pagina);
-  const clave = conMapa && territorio ? claveDelTerritorio(territorio) : null;
+  const clave = conMapa && territorio ? `${base ?? ""}|${claveDelTerritorio(territorio)}` : null;
   const [estado, setEstado] = useState<Estado>(null);
   // `clave` resume el territorio: otro objeto con el mismo contenido no vuelve a pedir.
   const territorioVigente = useRef(territorio);
@@ -83,7 +84,7 @@ export function useGeoDelTablero(territorio: Tablero["territorio"] | null | unde
     const t = territorioVigente.current;
     if (clave === null || !t) return undefined;
     let vigente = true;
-    pedirGeo(t).then(
+    pedirGeo(t, base).then(
       (geo) => {
         if (vigente) setEstado({ clave, geo });
       },
@@ -94,7 +95,7 @@ export function useGeoDelTablero(territorio: Tablero["territorio"] | null | unde
     return () => {
       vigente = false;
     };
-  }, [clave]);
+  }, [clave, base]);
   if (clave === null) return { geo: null };
   if (!estado || estado.clave !== clave) return { geo: undefined };
   return "geo" in estado ? { geo: estado.geo } : { geo: null, errorDeGeo: estado.error };

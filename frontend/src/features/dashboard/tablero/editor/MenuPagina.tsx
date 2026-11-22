@@ -4,8 +4,9 @@
  * de la página) y borrar. La última página no se borra.
  */
 
-import { Copy, Filter, Pencil, Trash2 } from "../../../../vendor/lucide-react";
+import { Copy, Database, Filter, Pencil, Trash2 } from "../../../../vendor/lucide-react";
 import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
+import { rotuloPropioDelFiltro } from "../modelo/bases";
 import { MenuFlotante, type GrupoDeMenu } from "./MenuFlotante";
 
 export type MenuPaginaProps = {
@@ -17,15 +18,19 @@ export type MenuPaginaProps = {
   alRenombrar: () => void;
   alDuplicar: (opciones?: { nombre: string; filtro: { variable: string; codigo: string } }) => void;
   alBorrar: () => void;
+  /** Bases del estudio, solo si tiene varias: el menú ofrece cambiar la de la página. */
+  bases?: readonly { base_datos: string; rotulo: string }[];
+  baseActual?: string;
+  alBasar?: (base: string) => void;
 };
 
 /** Categorías de cada filtro declarado, con el rótulo del documento o de la fuente. */
-function gruposDeCategorias(tablero: Tablero, pagina: Pagina, fuente: FuenteDelTablero | null, alDuplicar: MenuPaginaProps["alDuplicar"]): GrupoDeMenu[] {
+function gruposDeCategorias(tablero: Tablero, pagina: Pagina, fuente: FuenteDelTablero | null, alDuplicar: MenuPaginaProps["alDuplicar"], activa: string | null = null): GrupoDeMenu[] {
   return tablero.cortes.variables.flatMap((variable) => {
     const deFuente = fuente?.variables.find((v) => v.variable === variable);
     const categorias = deFuente?.categorias ?? [];
     if (!categorias.length) return [];
-    const rotulo = tablero.rotulos[variable] ?? deFuente?.etiqueta ?? variable;
+    const rotulo = rotuloPropioDelFiltro(tablero, variable, activa) ?? deFuente?.etiqueta ?? variable;
     return [{
       id: variable,
       rotulo,
@@ -41,7 +46,7 @@ function gruposDeCategorias(tablero: Tablero, pagina: Pagina, fuente: FuenteDelT
   });
 }
 
-export function MenuPagina({ lugar, tablero, pagina, fuente, alCerrar, alRenombrar, alDuplicar, alBorrar }: MenuPaginaProps) {
+export function MenuPagina({ lugar, tablero, pagina, fuente, alCerrar, alRenombrar, alDuplicar, alBorrar, bases = [], baseActual, alBasar }: MenuPaginaProps) {
   const categorias = gruposDeCategorias(tablero, pagina, fuente, alDuplicar);
   const grupos: GrupoDeMenu[] = [
     {
@@ -51,6 +56,17 @@ export function MenuPagina({ lugar, tablero, pagina, fuente, alCerrar, alRenombr
         { id: "duplicar", texto: "Duplicar", icono: Copy, alElegir: () => alDuplicar() },
         ...(categorias.length
           ? [{ id: "categoria", texto: "Duplicar con otra categoría", icono: Filter, submenu: { titulo: "Duplicar con otra categoría", grupos: categorias } }]
+          : []),
+        ...(bases.length > 1 && alBasar
+          ? [{
+              id: "base",
+              texto: "Base de la página",
+              icono: Database,
+              submenu: {
+                titulo: "Base de la página",
+                grupos: [{ id: "bases", opciones: bases.map((b) => ({ id: b.base_datos, texto: b.base_datos === baseActual ? `${b.rotulo} (actual)` : b.rotulo, deshabilitada: b.base_datos === baseActual, alElegir: () => alBasar(b.base_datos) })) }],
+              },
+            }]
           : []),
       ],
     },

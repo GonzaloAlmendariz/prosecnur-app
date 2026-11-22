@@ -10,7 +10,7 @@ import type { Pagina, Tablero } from "../modelo/tipos";
 import { PaginaRender } from "./PaginaRender";
 
 const bloques = (pre: string) => Array.from({ length: 5 }, (_, i) => ({ ...bloqueDePrueba("texto", {}, {}, `${pre}${i}`), posicion: { col: 0, fila: i * 3, ancho: 4, alto: 3 } }));
-const paginas: Pagina[] = ["p1", "p2", "p3"].map((id) => ({ id, nombre: id, icono: "", filtro: null, bloques: bloques(id) }));
+const paginas: Pagina[] = ["p1", "p2", "p3"].map((id) => ({ id, nombre: id, icono: "", base_datos: null, filtro: null, bloques: bloques(id) }));
 const tablero: Tablero = { ...tableroVacio(), paginas };
 
 let host: HTMLDivElement;

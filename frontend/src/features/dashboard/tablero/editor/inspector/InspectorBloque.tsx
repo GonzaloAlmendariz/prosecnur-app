@@ -19,6 +19,7 @@ import { Animacion } from "./Animacion";
 import { GrupoDatos } from "./GrupoDatos";
 import { Interaccion } from "./Interaccion";
 import { usePestanaDelInspector, type PestanaDelInspector } from "./usePestanaDelInspector";
+import { useCapasVigentes } from "../../estado/baseVigente";
 
 type Grupo = PestanaDelInspector;
 const GRUPOS: { clave: Grupo; nombre: string }[] = [
@@ -37,11 +38,12 @@ export type InspectorBloqueProps = {
 
 export function InspectorBloque(props: InspectorBloqueProps) {
   const { bloque, tablero } = props;
+  const capas = useCapasVigentes(tablero);
   const grupo = usePestanaDelInspector((s) => s.pestana);
   const setGrupo = usePestanaDelInspector((s) => s.abrir);
   const id = useId();
   const c = CATALOGO[bloque.tipo];
-  const titulo = tituloDelBloque(bloque, tablero.rotulos);
+  const titulo = tituloDelBloque(bloque, capas.rotulos);
   return (
     <>
       <header className="tablero-insp-cab">

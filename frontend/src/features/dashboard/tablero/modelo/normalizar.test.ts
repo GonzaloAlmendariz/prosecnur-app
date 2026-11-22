@@ -13,8 +13,14 @@ import {
   normalizarResultado,
   normalizarResumenDelPaquete,
   normalizarTablero,
+  normalizarTableroLeido,
+  normalizarEquivalencias,
+  normalizarPublicados,
   tableroVacio,
+  MAX_BASES_COMPARADAS,
+  MEDIDAS_QUE_COMPARAN_BASES,
 } from "./normalizar";
+import { BASE_SIN_ESTUDIO, CAPAS_POR_BASE } from "./bases";
 import {
   ESTILOS_RECORRIDO,
   FORMAS_DE_CORTE,
@@ -36,6 +42,9 @@ const FIXTURE_R = path.join(RAIZ, "api/tests/testthat/fixtures/tablero/documento
 const FIXTURE_R_GET = path.join(RAIZ, "api/tests/testthat/fixtures/tablero/documento-v1-completo.get.json");
 const MODELO_R = path.join(RAIZ, "api/R/dashboard_tablero_modelo.R");
 const CAPAS_R = path.join(RAIZ, "api/R/dashboard_tablero_modelo_capas.R");
+/** Varias bases (contrato E3, sección 15): bases, capas por base y bloques que comparan bases. */
+const BASES_R = path.join(RAIZ, "api/R/dashboard_tablero_bases.R");
+const COMPARAR_R = path.join(RAIZ, "api/R/dashboard_tablero_comparar_bases.R");
 const CONTENEDORES_LIBRES = new Set(["aspecto", "interaccion", "animacion"]);
 
 /** Lo que hace el serializador de la API (`serializer_unboxed_json(na = "null")`): cada null sale como {}. */
@@ -80,26 +89,30 @@ const COMPLETO: Tablero = {
     subtitulo: "Resultados generales",
     logos: [{ id: "logo1", alt: "Logo del cliente" }],
   },
+  bases: { predeterminada: "egresados", rotulos: { egresados: "Egresados", docentes: "Docentes" } },
   tema: { modo: "claro", densidad: "comoda", radio: 12, paleta: "pulso", tipografia: "sistema", fondo: null },
-  paletas: { acuerdo: { "1": "#b42318", "5": "#1a7f37" } },
-  rotulos: { p1: "Satisfacción general", sexo: "Sexo" },
-  excluidas: ["p99"],
-  cortes: { variables: ["sexo", "facultad"], cruzar_dos: true, formas: { sexo: "segmentado", facultad: "desplegable" } },
+  paletas: { egresados: { acuerdo: { "1": "#b42318", "5": "#1a7f37" } } },
+  rotulos: { egresados: { p1: "Satisfacción general", sexo: "Sexo" }, docentes: { p1: "Satisfacción con la gestión" } },
+  excluidas: { egresados: ["p99"] },
+  cortes: { variables: ["sexo", "facultad"], cruzar_dos: true, formas: { sexo: "segmentado", facultad: "desplegable" }, origen: { facultad: "docentes" } },
   minimo_casos: { suprimir: 5, insuficiente: 30 },
   proteccion: "aviso",
   mostrar_casos: true,
   agrupaciones: {
-    p1: [
-      { id: "favorable", etiqueta: "De acuerdo", codigos: ["4", "5"] },
-      { id: "_otros", etiqueta: "Otros", codigos: ["98"] },
-    ],
+    egresados: {
+      p1: [
+        { id: "favorable", etiqueta: "De acuerdo", codigos: ["4", "5"] },
+        { id: "_otros", etiqueta: "Otros", codigos: ["98"] },
+      ],
+    },
   },
-  territorio: { variable: "departamento", nivel: "departamento", ambitos: [{ codigo: "LIM", ubigeo: "15" }, { codigo: "ARE", ubigeo: "04" }] },
+  territorio: { egresados: { variable: "departamento", nivel: "departamento", ambitos: [{ codigo: "LIM", ubigeo: "15" }, { codigo: "ARE", ubigeo: "04" }] } },
   paginas: [
     {
       id: "p_panorama",
       nombre: "Panorama",
       icono: "layout-template",
+      base_datos: null,
       filtro: null,
       bloques: [
         {
@@ -117,6 +130,7 @@ const COMPLETO: Tablero = {
               { id: "c2", medida: "frecuencia", variables: ["p1"], codigo: "5" },
             ],
             comparar_total: false,
+            base_datos: null,
           },
           aspecto: { titulo: "Cifras clave", formato: { decimales: 1, condicional: null } },
           interaccion: {},
@@ -134,6 +148,7 @@ const COMPLETO: Tablero = {
             filtro: { variable: "sexo", codigo: "2" },
             items: [],
             comparar_total: true,
+            base_datos: null,
           },
           aspecto: { orden: "formulario" },
           interaccion: { filtra: true },
@@ -151,6 +166,7 @@ const COMPLETO: Tablero = {
             filtro: null,
             items: [],
             comparar_total: false,
+            base_datos: null,
           },
           aspecto: {},
           interaccion: {},
@@ -171,8 +187,29 @@ const COMPLETO: Tablero = {
       id: "p_mujeres",
       nombre: "Mujeres",
       icono: "users",
+      base_datos: "docentes",
       filtro: { variable: "sexo", codigo: "2" },
-      bloques: [],
+      bloques: [
+        {
+          id: "b_dos_bases",
+          tipo: "barras",
+          posicion: { col: 0, fila: 0, ancho: 12, alto: 4 },
+          consulta: {
+            medida: "frecuencia",
+            variables: [],
+            cruce: null,
+            cortes: true,
+            filtro: null,
+            items: [],
+            comparar_total: false,
+            base_datos: null,
+            comparar_bases: [{ base_datos: "egresados", variable: "p1" }, { base_datos: "docentes", variable: "p1" }],
+          },
+          aspecto: {},
+          interaccion: {},
+          animacion: {},
+        },
+      ],
     },
   ],
   vistas: [{ id: "v1", nombre: "Mujeres de Ingeniería", pagina: "p_panorama", filtro: [{ variable: "sexo", codigo: "2" }, { variable: "facultad", codigo: "ING" }] }],
@@ -201,7 +238,7 @@ const COMPLETO: Tablero = {
       ],
     },
   ],
-  escalas: { confirmadas: ["acuerdo"], descartadas: ["motivos"] },
+  escalas: { egresados: { confirmadas: ["acuerdo"], descartadas: ["motivos"] } },
 };
 
 function falla(x: unknown, code: string): ErrorDeTablero {
@@ -229,7 +266,7 @@ function conEscalas(x: unknown): unknown {
   const o = x as Record<string, unknown>;
   return {
     ...o,
-    escalas: o.escalas ?? { confirmadas: [], descartadas: [] },
+    escalas: o.escalas ?? {},
     proteccion: o.proteccion ?? "aviso",
     mostrar_casos: o.mostrar_casos ?? false,
   };
@@ -300,7 +337,9 @@ describe("normalizarTablero: lee la forma en que Plumber serializa", () => {
     expect(d.revision).toBe(3);
     expect(d.identidad.titulo).toBe("Título");
     expect(d.tema).toEqual({});
-    expect(d.territorio).toBeNull();
+    expect(d.territorio).toEqual({});
+    expect(d.bases).toEqual({ predeterminada: null, rotulos: {} });
+    expect(d.paginas[0].base_datos).toBeNull();
     expect(d.paginas[0].filtro).toBeNull();
     expect(d.paginas[0].bloques[0].consulta).toBeNull();
     expect(d.paginas[0].bloques[0].aspecto).toEqual({});
@@ -312,6 +351,7 @@ describe("normalizarTablero: lee la forma en que Plumber serializa", () => {
       filtro: null,
       items: [],
       comparar_total: false,
+      base_datos: null,
     });
   });
 
@@ -422,10 +462,10 @@ describe("normalizarTablero: lo que el modelo no conoce falla", () => {
 
   it("agrupaciones con un código en dos grupos o sin códigos", () => {
     const dos = copia(COMPLETO);
-    dos.agrupaciones.p1[1].codigos = ["5"];
+    dos.agrupaciones.egresados.p1[1].codigos = ["5"];
     falla(dos, "E_TABLERO_INVALIDO");
     const vacia = copia(COMPLETO);
-    vacia.agrupaciones.p1[0].codigos = [];
+    vacia.agrupaciones.egresados.p1[0].codigos = [];
     falla(vacia, "E_TABLERO_INVALIDO");
   });
 
@@ -449,13 +489,13 @@ describe("normalizarTablero: lo que el modelo no conoce falla", () => {
 
   it("colores, agrupaciones reservadas y ubigeos se validan como en R", () => {
     const color = copia(COMPLETO);
-    color.paletas.acuerdo["1"] = "rojo";
+    color.paletas.egresados.acuerdo["1"] = "rojo";
     falla(color, "E_TABLERO_INVALIDO");
     const reservada = copia(COMPLETO);
-    reservada.agrupaciones.p1[0].id = "_favorable";
+    reservada.agrupaciones.egresados.p1[0].id = "_favorable";
     falla(reservada, "E_TABLERO_INVALIDO");
     const ubigeo = copia(COMPLETO);
-    if (ubigeo.territorio) ubigeo.territorio.ambitos[0].ubigeo = "150101";
+    ubigeo.territorio.egresados.ambitos[0].ubigeo = "150101";
     falla(ubigeo, "E_TABLERO_INVALIDO");
     const logo = copia(COMPLETO) as unknown as { identidad: { logos: Record<string, unknown>[] } };
     logo.identidad.logos[0].archivo = "logo.png";
@@ -475,7 +515,7 @@ describe("normalizarTablero: lo que el modelo no conoce falla", () => {
 
 describe("normalizarTablero: catálogos y claves iguales a los de R, en los dos sentidos", () => {
   const modelo = readFileSync(MODELO_R, "utf8");
-  const capas = readFileSync(CAPAS_R, "utf8");
+  const capas = `${readFileSync(CAPAS_R, "utf8")}\n${readFileSync(BASES_R, "utf8")}\n${readFileSync(COMPARAR_R, "utf8")}`;
   const textos = (cuerpo: string): string[] => [...cuerpo.matchAll(/"([^"]+)"/g)].map((x) => x[1]);
   /** `NOMBRE <- c(...)` en cualquiera de los dos archivos. */
   const vector = (nombre: string): string[] => {
@@ -541,12 +581,22 @@ describe("normalizarTablero: catálogos y claves iguales a los de R, en los dos 
     igual(CLAVES_DEL_MODELO.escalas, exigidas("Las escalas"));
     igual(CLAVES_DEL_MODELO.recorrido, exigidas("Un recorrido"));
     igual(CLAVES_DEL_MODELO.patron, nombres("TABLERO_PATRON_DEFECTO"));
+    igual(CLAVES_DEL_MODELO.bases, exigidas("Las bases del tablero"));
+    igual(CLAVES_DEL_MODELO.baseComparada, exigidas("Una base comparada"));
+  });
+
+  it("varias bases: capas por base, medidas que comparan bases y su tope, iguales a los de R", () => {
+    igual(CAPAS_POR_BASE, vector("TABLERO_CAPAS_POR_BASE"));
+    igual(MEDIDAS_QUE_COMPARAN_BASES, vector("TABLERO_COMPARAR_MEDIDAS"));
+    expect(BASE_SIN_ESTUDIO).toBe(capas.match(/\nTABLERO_BASE_SIN_ESTUDIO <- "([^"]+)"/)?.[1]);
+    const tope = readFileSync(path.join(RAIZ, "api/R/dashboard_tablero_resolver_partes.R"), "utf8").match(/\nTABLERO_MAX_PARTES <- (\d+)L/)?.[1];
+    expect(MAX_BASES_COMPARADAS).toBe(Number(tope));
   });
 
   it("ninguna lista de claves de TypeScript queda sin su par en R", () => {
     expect(Object.keys(CLAVES_DEL_MODELO).sort()).toEqual(
       ["agrupacion", "ambito", "anotacion", "bloque", "consulta", "cortes", "documento", "filtro", "identidad", "item",
-        "logo", "minimo", "pagina", "paso", "patron", "posicion", "recorrido", "territorio", "vista", "escalas"].sort(),
+        "logo", "minimo", "pagina", "paso", "patron", "posicion", "recorrido", "territorio", "vista", "escalas", "bases", "baseComparada"].sort(),
     );
   });
 });
@@ -685,7 +735,7 @@ describe("normalizarFuente", () => {
     const f = normalizarFuente({
       ok: true,
       base: "principal",
-      bases: ["principal"],
+      bases: ["principal"], bases_estudio: [], por_base: {},
       casos: { cuentan: 420, con_peso: 418 },
       ponderado: false,
       variables: [
@@ -774,6 +824,214 @@ describe("paquete", () => {
     const estado = normalizarEstadoDelPaquete({ pagina: "p1", corte: [], resultados: [{ bloque: "b1", resultado: RESULTADO_R }, { bloque: "b2", resultado: {} }] });
     expect(estado.resultados.b1?.base).toBe(412);
     expect(estado.resultados.b2).toBeNull();
+  });
+});
+
+describe("varias bases (contrato E3, sección 15)", () => {
+  /** Documento de antes de las varias bases: capas planas. */
+  const PLANO = {
+    paletas: { acuerdo: { "1": "#b42318" } },
+    rotulos: { p1: "Satisfacción" },
+    excluidas: ["p99"],
+    agrupaciones: { p1: [{ id: "favorable", etiqueta: "De acuerdo", codigos: ["4", "5"] }] },
+    escalas: { confirmadas: ["acuerdo"], descartadas: [] },
+    territorio: { variable: "dist", nivel: "distrito", ambitos: [{ codigo: "ate", ubigeo: "150103" }] },
+  };
+
+  it("una capa plana se lee bajo la predeterminada; sin ella, bajo la base activa; sin ninguna, bajo 'default'", () => {
+    const conPredeterminada = normalizarTablero({ ...PLANO, bases: { predeterminada: "docentes" } }, "estudiantes");
+    expect(Object.keys(conPredeterminada.rotulos)).toEqual(["docentes"]);
+    const conActiva = normalizarTablero(PLANO, "estudiantes");
+    for (const capa of CAPAS_POR_BASE) expect(Object.keys(conActiva[capa]), capa).toEqual(["estudiantes"]);
+    expect(conActiva.rotulos.estudiantes).toEqual({ p1: "Satisfacción" });
+    expect(conActiva.excluidas.estudiantes).toEqual(["p99"]);
+    expect(conActiva.escalas.estudiantes).toEqual({ confirmadas: ["acuerdo"], descartadas: [] });
+    expect(conActiva.territorio.estudiantes.variable).toBe("dist");
+    expect(Object.keys(normalizarTablero(PLANO).rotulos)).toEqual([BASE_SIN_ESTUDIO]);
+    // Idempotente: lo que sale ya es por base y vuelve igual.
+    expect(normalizarTablero(conActiva, "otra")).toEqual(conActiva);
+  });
+
+  it("el fixture plano de R (documento-v1-plano.json) se lee completo bajo la base activa", () => {
+    const ruta = path.join(RAIZ, "api/tests/testthat/fixtures/tablero/documento-v1-plano.json");
+    if (!existsSync(ruta)) return;
+    const t = normalizarTablero(JSON.parse(readFileSync(ruta, "utf8")), "principal");
+    const usadas = new Set(CAPAS_POR_BASE.flatMap((c) => Object.keys(t[c])));
+    expect([...usadas].filter((b) => b !== "principal" && b !== (t.bases.predeterminada ?? "principal"))).toEqual([]);
+  });
+
+  it("una base con la capa vacía no se guarda y una capa que mezcla las dos formas falla", () => {
+    const t = normalizarTablero({ rotulos: { docentes: {}, estudiantes: { p1: "Uno" } }, escalas: { docentes: { confirmadas: [], descartadas: [] } }, territorio: { docentes: null } });
+    expect(t.rotulos).toEqual({ estudiantes: { p1: "Uno" } });
+    expect(t.escalas).toEqual({});
+    expect(t.territorio).toEqual({});
+    falla({ rotulos: { p1: "Plano", docentes: { p1: "Por base" } } }, "E_TABLERO_INVALIDO");
+  });
+
+  it("bases: rótulo vacío, nombre con $ o campo desconocido fallan; el origen de un filtro pide que esté declarado", () => {
+    expect(normalizarTablero({ bases: { predeterminada: " docentes ", rotulos: { docentes: " Docentes " } } }).bases).toEqual({ predeterminada: "docentes", rotulos: { docentes: "Docentes" } });
+    falla({ bases: { rotulos: { docentes: " " } } }, "E_TABLERO_INVALIDO");
+    falla({ bases: { predeterminada: "doc$entes" } }, "E_TABLERO_INVALIDO");
+    expect(falla({ bases: { activa: "docentes" } }, "E_TABLERO_INVALIDO").campo).toBe("activa");
+    falla({ cortes: { variables: ["sexo"], origen: { edad: "docentes" } } }, "E_TABLERO_INVALIDO");
+    // Sin entradas, `origen` no se escribe.
+    expect("origen" in normalizarTablero({ cortes: { variables: ["sexo"], origen: {} } }).cortes).toBe(false);
+  });
+
+  it("comparar bases: de 2 a 12, sin repetir, con medida que lo admite y sin pregunta, cruce, filtro ni base propios", () => {
+    const base = { medida: "frecuencia", variables: [], comparar_bases: [{ base_datos: "a", variable: "p1" }, { base_datos: "b", variable: "p9" }] };
+    const lee = (c: unknown) => normalizarTablero({ paginas: [{ id: "p1", bloques: [{ id: "b1", tipo: "barras", posicion: { col: 0, fila: 0, ancho: 4, alto: 2 }, consulta: c }] }] });
+    expect(lee(base).paginas[0].bloques[0].consulta?.comparar_bases).toEqual(base.comparar_bases);
+    // Sin bases comparadas la clave no se escribe.
+    expect("comparar_bases" in (lee({ medida: "frecuencia", variables: ["p1"], comparar_bases: [] }).paginas[0].bloques[0].consulta ?? {})).toBe(false);
+    const rechaza = (c: unknown, code: string) => {
+      try {
+        lee(c);
+      } catch (e) {
+        expect((e as ErrorDeTablero).code).toBe(code);
+        return;
+      }
+      throw new Error(`se esperaba ${code}`);
+    };
+    rechaza({ ...base, comparar_bases: [base.comparar_bases[0]] }, "E_TABLERO_CONSULTA");
+    rechaza({ ...base, comparar_bases: [base.comparar_bases[0], { base_datos: "a", variable: "p2" }] }, "E_TABLERO_CONSULTA");
+    rechaza({ ...base, comparar_bases: Array.from({ length: MAX_BASES_COMPARADAS + 1 }, (_, i) => ({ base_datos: `b${i}`, variable: "p1" })) }, "E_TABLERO_CONSULTA");
+    rechaza({ ...base, medida: "cruce" }, "E_TABLERO_MEDIDA");
+    rechaza({ ...base, variables: ["p1"] }, "E_TABLERO_CONSULTA");
+    rechaza({ ...base, base_datos: "a" }, "E_TABLERO_CONSULTA");
+    rechaza({ ...base, filtro: { variable: "sexo", codigo: "1" } }, "E_TABLERO_CONSULTA");
+    rechaza({ ...base, comparar_bases: [{ base_datos: "a", variable: "p1", peso: 1 }, base.comparar_bases[1]] }, "E_TABLERO_CONSULTA");
+  });
+
+  it("GET /tablero: el documento con la base con que calcula, si falta fijarla y las bases que ya no están", () => {
+    const leido = normalizarTableroLeido({ ok: true, documento: PLANO, base_predeterminada: "estudiantes", base_sin_fijar: true, bases_faltantes: ["egresados"] });
+    expect(leido.base_predeterminada).toBe("estudiantes");
+    expect(leido.base_sin_fijar).toBe(true);
+    expect(leido.bases_faltantes).toEqual(["egresados"]);
+    // Las capas planas del documento caen bajo la base que dice el motor.
+    expect(Object.keys(leido.documento.rotulos)).toEqual(["estudiantes"]);
+    // Un motor anterior a las varias bases no manda esos campos.
+    expect(normalizarTableroLeido({ ok: true, documento: {} })).toMatchObject({ base_predeterminada: null, base_sin_fijar: false, bases_faltantes: [] });
+    expect(normalizarTableroLeido({ ok: true, documento: {}, bases_faltantes: {} }).bases_faltantes).toEqual([]);
+  });
+
+  it.runIf(existsSync(FIXTURE_R_GET))("el golden del GET se lee entero con normalizarTableroLeido", () => {
+    const respuesta: unknown = JSON.parse(readFileSync(FIXTURE_R_GET, "utf8"));
+    const canonico: unknown = JSON.parse(readFileSync(FIXTURE_R, "utf8"));
+    expect(normalizarTableroLeido(respuesta).documento).toEqual(conEscalas(canonico));
+  });
+
+  it("fuente: bases del estudio, fuente por base y opción no sustantiva", () => {
+    const variable = { variable: "p1", etiqueta: "Satisfacción", tipo: "unica", lista: "acuerdo", sirve_como_corte: false, categorias: [], opciones: [{ codigo: "1", etiqueta: "Nada", no_sustantiva: false }, { codigo: "98", etiqueta: "No sabe", no_sustantiva: true }, { codigo: "3", etiqueta: "Otro", no_sustantiva: null }, { codigo: "4", etiqueta: "Mucho" }] };
+    const f = normalizarFuente({
+      ok: true, base: "estudiantes", bases: ["estudiantes", "docentes"], casos: { cuentan: 400, con_peso: 400 }, ponderado: false, variables: [variable], avisos: [],
+      base_predeterminada: "estudiantes", base_sin_fijar: false,
+      bases_estudio: [{ base_datos: "docentes", rotulo: "Docentes", rotulo_origen: "nombre", madre: null, grano: "persona" }, { base_datos: "visitas", rotulo: "Visitas", rotulo_origen: "carga", madre: "docentes", grano: "instancia" }],
+      por_base: {
+        docentes: { rotulo: "Docentes", rotulo_origen: "nombre", madre: null, grano: "persona", preparada: true, configurada: false, motivo: null, casos: { cuentan: 120, con_peso: 118 }, ponderado: true, variables: [{ ...variable, variable: "p15_1" }], avisos: [{ codigo: "base_sin_configuracion", mensaje: "Sin configuración propia.", base_datos: "docentes", rotulo_base: "Docentes" }] },
+        egresados: { rotulo: "Egresados", preparada: false, motivo: "no_preparada", mensaje: "La base no está preparada.", casos: { cuentan: 0, con_peso: 0 }, variables: [], avisos: [] },
+      },
+    });
+    expect(f.variables[0].opciones.map((o) => o.no_sustantiva)).toEqual([false, true, null, undefined]);
+    expect(f.base_predeterminada).toBe("estudiantes");
+    expect(f.bases_estudio).toEqual([
+      { base_datos: "docentes", rotulo: "Docentes", rotulo_origen: "nombre", madre: null, grano: "persona" },
+      { base_datos: "visitas", rotulo: "Visitas", rotulo_origen: "carga", madre: "docentes", grano: "instancia" },
+    ]);
+    expect(f.por_base.docentes).toMatchObject({ rotulo: "Docentes", preparada: true, configurada: false, casos: { cuentan: 120, con_peso: 118 }, ponderado: true });
+    expect(f.por_base.docentes.variables.map((v) => v.variable)).toEqual(["p15_1"]);
+    expect(f.por_base.docentes.avisos[0]).toMatchObject({ codigo: "base_sin_configuracion", base_datos: "docentes", rotulo_base: "Docentes" });
+    expect(f.por_base.egresados).toMatchObject({ preparada: false, motivo: "no_preparada", mensaje: "La base no está preparada.", variables: [] });
+    // Una fuente anterior a las varias bases: sin bases del estudio ni fuente por base.
+    const vieja = normalizarFuente({ base: "b", bases: ["b"], casos: {}, variables: [], avisos: [] });
+    expect(vieja.bases_estudio).toEqual([]);
+    expect(vieja.por_base).toEqual({});
+    expect("base_predeterminada" in vieja).toBe(false);
+  });
+
+  it("resultado que compara bases: una parte por base con su rótulo y su pregunta, y el aviso del filtro que no aplica", () => {
+    const parte = { ...RESULTADO_R, avisos: [{ codigo: "filtro_no_aplica", mensaje: "El filtro de 'sexo' es de la base Estudiantes.", filtro: { variable: "sexo", codigo: "2" }, campo: "lector", base_datos: "estudiantes", rotulo_base: "Estudiantes" }] };
+    const r = normalizarResultado({
+      medida: "frecuencia", variables: [], cruce: null, corte: [], ponderado: false, escala: "proporcion", orden_filas: "consulta", proporciones_suman_uno: null, base: null, avisos: [], celdas: [],
+      comparar_bases: [{ base_datos: "docentes", variable: "p15_1" }, { base_datos: "estudiantes", variable: "p13_1" }],
+      partes: [{ clave: "docentes", base_datos: "docentes", rotulo_base: "Docentes", variable: "p15_1", resultado: parte }, { clave: "estudiantes", base_datos: "estudiantes", rotulo_base: "Estudiantes", variable: "p13_1", resultado: RESULTADO_R }],
+    });
+    expect(r?.comparar_bases).toEqual([{ base_datos: "docentes", variable: "p15_1" }, { base_datos: "estudiantes", variable: "p13_1" }]);
+    expect(r?.partes.map((p) => [p.clave, p.rotulo_base, p.variable])).toEqual([["docentes", "Docentes", "p15_1"], ["estudiantes", "Estudiantes", "p13_1"]]);
+    expect(r?.partes[0].resultado.avisos[0]).toMatchObject({ codigo: "filtro_no_aplica", campo: "lector", base_datos: "estudiantes", rotulo_base: "Estudiantes", filtro: { variable: "sexo", codigo: "2" } });
+    // Un resultado de una sola base no trae la clave.
+    expect("comparar_bases" in (normalizarResultado(RESULTADO_R) ?? {})).toBe(false);
+  });
+
+  it("resolver con errores por bloque: el bloque que falla llega sin resultado y con su causa", () => {
+    const r = normalizarRespuestaResolver({
+      revision: 2, resultados: { b1: RESULTADO_R, b2: null }, consultas: {},
+      errores: { b2: { codigo: "E_TABLERO_BASE", mensaje: "La base ya no existe.", status: 409, details: { motivo: "no_existe", bases: ["egresados"] } } },
+    });
+    expect(r.resultados.b2).toBeNull();
+    expect(r.errores).toEqual({ b2: { codigo: "E_TABLERO_BASE", mensaje: "La base ya no existe.", status: 409, details: { motivo: "no_existe", bases: ["egresados"] } } });
+    expect(normalizarRespuestaResolver({ revision: 2, resultados: {}, consultas: {}, errores: [] }).errores).toBeUndefined();
+  });
+
+  it("ficha técnica por base: su base, su rótulo y, si se pide, una ficha por cada base", () => {
+    const ficha = { casos: 120, base: "docentes", base_datos: "docentes", rotulo_base: "Docentes", ponderado: false, ponderacion: {}, tipo: null, campo: null, universo: null, minimo_casos: {}, faltan: [] };
+    const r = normalizarResultado({ ...RESULTADO_R, medida: "ficha", escala: "ficha", ficha: { ...ficha, bases: [ficha, { ...ficha, base: "estudiantes", base_datos: "estudiantes", rotulo_base: "Estudiantes", casos: 400 }] } });
+    expect(r?.ficha).toMatchObject({ base_datos: "docentes", rotulo_base: "Docentes" });
+    expect(r?.ficha?.bases?.map((b) => [b.rotulo_base, b.casos])).toEqual([["Docentes", 120], ["Estudiantes", 400]]);
+  });
+
+  it("equivalencias: la misma pregunta en otras bases, con el motivo cuando no se puede comparar", () => {
+    const e = normalizarEquivalencias({
+      ok: true, base_datos: "docentes", variable: "p15_1", rotulo_base: "Docentes",
+      sugerencias: [{ fila: 12, etiqueta: null, bases: [
+        { base_datos: "estudiantes", variable: "p13_1", rotulo_base: "Estudiantes", mismas_opciones: true, motivo: null },
+        { base_datos: "egresados", variable: "p9", rotulo_base: "Egresados", mismas_opciones: false, motivo: "listas_distintas" },
+        { base_datos: "admin" },
+      ] }],
+    });
+    expect(e.sugerencias[0].bases).toEqual([
+      { base_datos: "estudiantes", variable: "p13_1", rotulo_base: "Estudiantes", mismas_opciones: true, motivo: null },
+      { base_datos: "egresados", variable: "p9", rotulo_base: "Egresados", mismas_opciones: false, motivo: "listas_distintas" },
+    ]);
+    expect(normalizarEquivalencias({ ok: true, sugerencias: [] }).sugerencias).toEqual([]);
+  });
+
+  it("publicados: lo armado en la sesión, con el que ya no tiene archivo", () => {
+    const p = normalizarPublicados({
+      ok: true, alcance: "sesion",
+      publicados: [
+        { file_id: "8f0c", archivo: "Estudio_Paquete.zip", fecha: "2026-11-22T12:31:05Z", peso_bytes: 151234, disponible: true, paginas: 1, bloques: 2, combinaciones: 28, guardado_en: "/ruta/Estudio_Paquete.zip" },
+        { file_id: "77aa", archivo: "Viejo.zip", fecha: "2026-11-21T10:00:00Z", peso_bytes: null, disponible: false, paginas: null, bloques: null, combinaciones: null, guardado_en: null },
+        { archivo: "sin id" },
+      ],
+      avisos: [{ codigo: "paquete_sin_archivo", file_id: "77aa", archivo: "Viejo.zip", mensaje: "El archivo ya no está." }],
+    });
+    expect(p.publicados.map((x) => [x.file_id, x.disponible, x.combinaciones])).toEqual([["8f0c", true, 28], ["77aa", false, null]]);
+    expect(p.avisos).toEqual([{ codigo: "paquete_sin_archivo", mensaje: "El archivo ya no está.", file_id: "77aa", archivo: "Viejo.zip" }]);
+    expect(normalizarPublicados({ ok: true, publicados: [] })).toEqual({ alcance: "sesion", publicados: [], avisos: [] });
+  });
+
+  it("paquete: bases del resumen previo, listas del índice y la base de cada recurso de contornos", () => {
+    const r = normalizarResumenDelPaquete({ paginas: 1, bloques: 1, filtros: {}, bases: { usadas: ["docentes", "estudiantes"], sin_fijar: true, faltantes: ["egresados"], predeterminada: null } });
+    expect(r.bases).toEqual({ usadas: ["docentes", "estudiantes"], sin_fijar: true, faltantes: ["egresados"], predeterminada: null });
+    expect(normalizarResumenDelPaquete({ paginas: 1, bloques: 1, filtros: {} }).bases).toBeNull();
+    const indice = normalizarIndiceDelPaquete({
+      schema: "paquete/v1", resumen: { categorias: [{ variable: "sexo", base_datos: "b1", categorias: [] }] }, archivos: [],
+      recursos: [{ id: "geo", archivo: "recursos/geo.json", tipo: "geo", ext: "json", base_datos: "b1" }, { id: "geo_b2", archivo: "recursos/geo_b2.json", tipo: "geo", ext: "json", base_datos: "b2" }],
+      listas: [
+        { variable: "M4", lista: "empleo", escala: true, confirmada: false, base_datos: "b1", opciones: [{ codigo: "1", etiqueta: "Trabaja", no_sustantiva: false }, { codigo: "98", etiqueta: "No sabe", no_sustantiva: true }] },
+        { variable: "E2_sex", lista: "sex", escala: false, confirmada: false, opciones: [{ codigo: "1", etiqueta: "Hombre", no_sustantiva: null }] },
+        { lista: "sin variable" },
+      ],
+    });
+    expect(indice.listas).toEqual([
+      { variable: "M4", lista: "empleo", escala: true, confirmada: false, base_datos: "b1", opciones: [{ codigo: "1", etiqueta: "Trabaja", no_sustantiva: false }, { codigo: "98", etiqueta: "No sabe", no_sustantiva: true }] },
+      { variable: "E2_sex", lista: "sex", escala: false, confirmada: false, base_datos: null, opciones: [{ codigo: "1", etiqueta: "Hombre", no_sustantiva: null }] },
+    ]);
+    expect(indice.recursos.map((x) => x.base_datos)).toEqual(["b1", "b2"]);
+    expect(indice.resumen.categorias[0].base_datos).toBe("b1");
+    // Un paquete anterior no trae listas.
+    expect(normalizarIndiceDelPaquete({ schema: "paquete/v1", resumen: {}, archivos: [] }).listas).toEqual([]);
   });
 });
 

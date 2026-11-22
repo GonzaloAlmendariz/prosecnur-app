@@ -5,6 +5,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { resultadoDePrueba } from "../bloques/pruebaDeBloques";
+import { basePredeterminada } from "../modelo/bases";
 import type { CargaDeBloque } from "../modelo/contratoVista";
 import { formatoPorcentaje } from "../modelo/formato";
 import type { PiezaDeLamina } from "../modelo/maquetas";
@@ -60,7 +61,7 @@ afterEach(() => {
 const pintar = (paso: Paso, estilo?: EstiloRecorrido, modo: ModoDeLamina = "presentar", cargas = CARGAS) =>
   act(() =>
     root.render(
-      <Lamina tablero={{ ...t, rotulos: { ...t.rotulos, E2_sex: "Sexo" } }} recorrido={recorrido} paso={paso} indice={pasos.indexOf(paso)} cargas={cargas} estudio={ESTUDIO} modo={modo} estilo={estilo} movimientoReducido categorias={categorias} />,
+      <Lamina tablero={{ ...t, rotulos: { [basePredeterminada(t)]: { E2_sex: "Sexo" } } }} recorrido={recorrido} paso={paso} indice={pasos.indexOf(paso)} cargas={cargas} estudio={ESTUDIO} modo={modo} estilo={estilo} movimientoReducido categorias={categorias} />,
     ),
   );
 const lam = () => host.querySelector<HTMLElement>(".tb-lam")!;

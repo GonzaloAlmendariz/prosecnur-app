@@ -85,7 +85,7 @@ describe("mapa de resultado en el modo de partida", () => {
     expect(area("San Juan")?.classList.contains("is-sin-casos")).toBe(true);
     expect(area("San Juan")?.getAttribute("aria-label")).toBe("San Juan de Lurigancho: Sin casos");
     expect(area("San Martín")?.classList.contains("is-base-pequena")).toBe(true);
-    expect(pie()).toContain("Base pequeña en San Martín de Porres (menos de 30 casos): leer con cuidado");
+    expect(pie()).toContain("Base pequeña en San Martín de Porres (menos de 30)");
     expect(pie()).toContain("Mensajes negativos, sobre la base de cada distrito");
     expect(texto()).not.toContain("Sin cifra");
     // Leyenda graduada: del menor al mayor publicados, y los estados que el mapa tiene.
@@ -151,8 +151,8 @@ describe("mapa de resultado en el modo de partida", () => {
     );
     pintar(Mapa, bMapa, r);
     expect(area("Ate")?.classList.contains("is-marcada")).toBe(true);
-    expect(pie()).toContain("El mapa muestra todas las áreas y marca la del filtro.");
-    expect(pie()).toContain("El mapa responde a un solo filtro: aplica el primero elegido y no los demás.");
+    expect(pie()).toContain("El mapa marca el área del filtro.");
+    expect(pie()).toContain("El mapa aplica solo el primer filtro.");
   });
 
   it("burbujas: una por área con cifra, del tamaño de su valor, con transform", () => {

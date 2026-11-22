@@ -14,6 +14,7 @@ import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista
 import { cargaDeLaPieza, dosCifras, type PiezaDeLamina, type PiezasDeLamina } from "../../modelo/maquetas";
 import { esEnunciado } from "../../modelo/rotulos";
 import type { Filtro, Paso, Recorrido, Tablero } from "../../modelo/tipos";
+import { rotulosDelBloque } from "../../modelo/bases";
 
 /** Dónde se dibuja la lámina: miniatura (tira, galería), escenario del editor o presentación. */
 export type ModoDeLamina = "mini" | "escenario" | "presentar";
@@ -73,7 +74,7 @@ export function cejaDe(p: MaquetaProps): string {
  */
 export function preguntaDe(pieza: PiezaDeLamina | null, tablero: Tablero, enunciados?: Readonly<Record<string, string>>): string | null {
   if (!pieza) return null;
-  const { titulo, completo } = tituloCompletoDelBloque(pieza.original, tablero.rotulos);
+  const { titulo, completo } = tituloCompletoDelBloque(pieza.original, rotulosDelBloque(tablero, pieza.pagina, pieza.original));
   if (completo) return completo;
   if (esEnunciado(titulo)) return titulo;
   const items = pieza.vista.consulta?.items ?? [];

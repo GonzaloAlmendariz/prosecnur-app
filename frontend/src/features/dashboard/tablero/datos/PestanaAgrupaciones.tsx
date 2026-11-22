@@ -28,6 +28,9 @@ import type { Agrupacion, FuenteDelTablero, Tablero, VariableDeFuente } from "..
 import { editarDocumento } from "./editarDocumento";
 import { escalasConExtremos, nombreDe, opcionesConPocosCasos, type EscalaConExtremos } from "./modeloDatos";
 import { useFrecuencias } from "./useFrecuencias";
+import { useCapasVigentes } from "../estado/baseVigente";
+import { useBasesDelEstudio } from "../estado/useBases";
+import { capasDe } from "../modelo/bases";
 
 /** "A" y "B"; "A", "B" y "C". */
 const comillas = (xs: readonly string[]) => {
@@ -40,41 +43,43 @@ function etiquetasDe(v: VariableDeFuente, codigos: readonly string[]): string[] 
 }
 
 /** Aplica un juego de agrupaciones a una pregunta si no tiene problemas; si los tiene, los devuelve. */
-function aplicar(v: VariableDeFuente, grupos: Agrupacion[]): string[] {
+function aplicar(base: string, v: VariableDeFuente, grupos: Agrupacion[]): string[] {
   const problemas = problemasDeAgrupaciones(grupos, v.opciones);
-  if (!problemas.length) editarDocumento((d) => ponerAgrupaciones(d, v.variable, grupos, v.opciones));
+  if (!problemas.length) editarDocumento((d) => ponerAgrupaciones(d, base, v.variable, grupos, v.opciones));
   return problemas;
 }
 
 function FilaOtros({ v, tablero, ocultas }: { v: VariableDeFuente; tablero: Tablero; ocultas: string[] }) {
-  const actuales = tablero.agrupaciones[v.variable] ?? [];
+  const capas = useCapasVigentes(tablero);
+  const actuales = capas.agrupaciones[v.variable] ?? [];
   const otros = actuales.find((g) => g.id === ID_OTROS) ?? null;
   const propuesta: Agrupacion = { id: ID_OTROS, etiqueta: "Otros", codigos: ocultas };
   const problemas = otros ? [] : problemasDeAgrupaciones([...actuales, propuesta], v.opciones);
   return (
     <li className="tablero-datos-agrupacion">
       <PulsoSwitch
-        label={nombreDe(v, tablero)}
+        label={nombreDe(v, capas)}
         description={problemas.length ? problemas[0] : `Une ${comillas(etiquetasDe(v, otros?.codigos ?? ocultas))} en "Otros"`}
         checked={otros !== null}
         disabled={!otros && problemas.length > 0}
-        onCheckedChange={(si) => aplicar(v, si ? [...actuales, propuesta] : actuales.filter((g) => g.id !== ID_OTROS))}
+        onCheckedChange={(si) => aplicar(capas.base_datos, v, si ? [...actuales, propuesta] : actuales.filter((g) => g.id !== ID_OTROS))}
       />
     </li>
   );
 }
 
 function FilaExtremos({ escala, tablero }: { escala: EscalaConExtremos; tablero: Tablero }) {
+  const capas = useCapasVigentes(tablero);
   const { favorable, desfavorable } = escala.extremos;
   const ejemplo = escala.preguntas[0];
-  const conTodas = escala.preguntas.every((v) => (tablero.agrupaciones[v.variable] ?? []).some((g) => g.id === "favorable"));
-  const choques = escala.preguntas.flatMap((v) => problemasDeAgrupaciones(conExtremos(tablero.agrupaciones[v.variable] ?? [], escala.extremos, true), v.opciones));
+  const conTodas = escala.preguntas.every((v) => (capas.agrupaciones[v.variable] ?? []).some((g) => g.id === "favorable"));
+  const choques = escala.preguntas.flatMap((v) => problemasDeAgrupaciones(conExtremos(capas.agrupaciones[v.variable] ?? [], escala.extremos, true), v.opciones));
   const alternar = (poner: boolean) => {
     editarDocumento((d) => {
       let t = d;
       for (const v of escala.preguntas) {
-        const grupos = conExtremos(t.agrupaciones[v.variable] ?? [], escala.extremos, poner);
-        t = ponerAgrupaciones(t, v.variable, grupos, v.opciones);
+        const grupos = conExtremos(capasDe(t, capas.base_datos).agrupaciones[v.variable] ?? [], escala.extremos, poner);
+        t = ponerAgrupaciones(t, capas.base_datos, v.variable, grupos, v.opciones);
       }
       return t;
     });
@@ -99,7 +104,7 @@ function FilaExtremos({ escala, tablero }: { escala: EscalaConExtremos; tablero:
       {!conTodas && choques.length ? <p className="tablero-datos-causa">{choques[0]}</p> : null}
       <ul
         className="tablero-datos-opciones"
-        aria-label={`Opciones de ${nombreDe(ejemplo, tablero)}`}
+        aria-label={`Opciones de ${nombreDe(ejemplo, capas)}`}
         data-qa-geometry-group={`tablero/datos/opciones/${escala.clave}`}
         data-qa-geometry-contract="intrinsic"
       >
@@ -117,12 +122,13 @@ function FilaExtremos({ escala, tablero }: { escala: EscalaConExtremos; tablero:
 }
 
 function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: VariableDeFuente[] }) {
+  const capas = useCapasVigentes(tablero);
   const [variable, setVariable] = useState<string | undefined>(preguntas[0]?.variable);
   const [nombre, setNombre] = useState("");
   const [elegidas, setElegidas] = useState<string[]>([]);
   const [problemas, setProblemas] = useState<string[]>([]);
   const v = preguntas.find((p) => p.variable === variable) ?? null;
-  const actuales = v ? tablero.agrupaciones[v.variable] ?? [] : [];
+  const actuales = v ? capas.agrupaciones[v.variable] ?? [] : [];
   const ocupadas = new Map(actuales.flatMap((g) => g.codigos.map((c) => [c, g.etiqueta] as const)));
   const crear = () => {
     if (!v) return;
@@ -130,7 +136,7 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
     let n = 1;
     while (usados.has(`union-${n}`)) n += 1;
     const nuevos = [...actuales, { id: `union-${n}`, etiqueta: nombre, codigos: elegidas }];
-    const p = aplicar(v, nuevos);
+    const p = aplicar(capas.base_datos, v, nuevos);
     setProblemas(p);
     if (!p.length) {
       setNombre("");
@@ -148,7 +154,7 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
           setElegidas([]);
           setProblemas([]);
         }}
-        options={preguntas.map((p) => ({ value: p.variable, label: nombreDe(p, tablero) }))}
+        options={preguntas.map((p) => ({ value: p.variable, label: nombreDe(p, capas) }))}
       />
       {v ? (
         <>
@@ -160,7 +166,7 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
                     <strong>{g.etiqueta}</strong>
                     <small>{comillas(etiquetasDe(v, g.codigos))}</small>
                   </span>
-                  <PulsoButton variant="icon" size="sm" aria-label={`Quitar ${g.etiqueta}`} ayuda="Quitar" onClick={() => aplicar(v, actuales.filter((x) => x.id !== g.id))}>
+                  <PulsoButton variant="icon" size="sm" aria-label={`Quitar ${g.etiqueta}`} ayuda="Quitar" onClick={() => aplicar(capas.base_datos, v, actuales.filter((x) => x.id !== g.id))}>
                     <Trash2 size={14} aria-hidden="true" />
                   </PulsoButton>
                 </li>
@@ -200,19 +206,21 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
 }
 
 export function PestanaAgrupaciones({ tablero, fuente, onIrAPreguntas }: { tablero: Tablero; fuente: FuenteDelTablero; onIrAPreguntas: () => void }) {
-  const confirmadas = new Set(tablero.escalas.confirmadas);
+  const capas = useCapasVigentes(tablero);
+  const { varias } = useBasesDelEstudio();
+  const confirmadas = new Set(capas.escalas.confirmadas);
   const deUnaOpcion = useMemo(
-    () => fuente.variables.filter((v) => (v.tipo === "unica" || v.tipo === "escala") && v.opciones.length > 0 && !tablero.excluidas.includes(v.variable)),
-    [fuente, tablero.excluidas],
+    () => fuente.variables.filter((v) => (v.tipo === "unica" || v.tipo === "escala") && v.opciones.length > 0 && !capas.excluidas.includes(v.variable)),
+    [fuente, capas.excluidas],
   );
   const variables = useMemo(() => deUnaOpcion.map((v) => v.variable), [deUnaOpcion]);
-  const frecuencias = useFrecuencias(variables);
-  const escalas = useMemo(() => escalasConExtremos(fuente, tablero).filter((e) => e.preguntas.some((v) => !tablero.excluidas.includes(v.variable))), [fuente, tablero]);
+  const frecuencias = useFrecuencias(variables, varias ? capas.base_datos : null);
+  const escalas = useMemo(() => escalasConExtremos(fuente, capas).filter((e) => e.preguntas.some((v) => !capas.excluidas.includes(v.variable))), [fuente, capas]);
   // En una escala no se juntan puntos de la escala en "Otros": sus agrupaciones son los extremos.
   const conOcultas = frecuencias.estado === "listo"
-    ? deUnaOpcion.filter((v) => !(v.lista && confirmadas.has(v.lista))).map((v) => ({ v, ocultas: opcionesConPocosCasos(frecuencias.resultados[v.variable], tablero.proteccion, tablero.minimo_casos.insuficiente) })).filter((x) => x.ocultas.length > 0 || (tablero.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS))
+    ? deUnaOpcion.filter((v) => !(v.lista && confirmadas.has(v.lista))).map((v) => ({ v, ocultas: opcionesConPocosCasos(frecuencias.resultados[v.variable], tablero.proteccion, tablero.minimo_casos.insuficiente) })).filter((x) => x.ocultas.length > 0 || (capas.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS))
     : [];
-  const unidas = conOcultas.filter((x) => (tablero.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS)).length;
+  const unidas = conOcultas.filter((x) => (capas.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS)).length;
 
   return (
     <div className="tablero-datos-agrupaciones">

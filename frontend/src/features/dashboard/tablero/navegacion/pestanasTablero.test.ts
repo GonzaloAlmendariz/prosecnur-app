@@ -6,7 +6,7 @@ import { agregarPagina } from "../modelo/operaciones";
 import type { Pagina } from "../modelo/tipos";
 import { resolverPagina } from "./pestanasTablero";
 
-const pagina = (id: string): Pagina => ({ id, nombre: id, icono: "", filtro: null, bloques: [] });
+const pagina = (id: string): Pagina => ({ id, nombre: id, icono: "", base_datos: null, filtro: null, bloques: [] });
 const tablero = { ...tableroVacio(), paginas: [pagina("p1"), pagina("p2")] };
 
 describe("resolverPagina", () => {

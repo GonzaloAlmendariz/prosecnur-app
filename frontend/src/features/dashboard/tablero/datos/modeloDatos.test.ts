@@ -23,7 +23,7 @@ const variable = (v: Partial<VariableDeFuente> & { variable: string }): Variable
 });
 
 const fuente: FuenteDelTablero = {
-  base: "b", bases: ["b"], casos: { cuentan: 1283, con_peso: 1283 }, ponderado: false, avisos: [],
+  base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 1283, con_peso: 1283 }, ponderado: false, avisos: [],
   variables: [
     variable({
       variable: "sexo", etiqueta: "¿Cuál es su sexo?", sirve_como_corte: true, seccion_raiz: { id: "g1", etiqueta: "Datos Generales" },
@@ -94,13 +94,13 @@ describe("lecturas de la sección Datos", () => {
 
   it("una pregunta con una sola categoría con casos no sirve de ejemplo", () => {
     const consentimiento = variable({ variable: "C0", etiqueta: "¿Acepta?", sirve_como_corte: true, categorias: [{ codigo: "1", etiqueta: "Sí", n: 1283, menos_del_minimo: false }] });
-    const t = { ...tableroVacio() };
+    const t = { rotulos: {}, cortes: tableroVacio().cortes };
     const e = ejemplosDelMinimo({ ...fuente, variables: [consentimiento] }, t, { suprimir: 5, insuficiente: 30 });
     expect(e.grande).toBeNull();
   });
 
   it("los ejemplos del mínimo salen de categorías reales de los filtros", () => {
-    const t = { ...tableroVacio(), cortes: { variables: ["sexo"], cruzar_dos: false, formas: {} } };
+    const t = { rotulos: {}, cortes: { variables: ["sexo"], cruzar_dos: false, formas: {} } };
     const e = ejemplosDelMinimo(fuente, t, { suprimir: 5, insuficiente: 30 });
     expect(e.chica).toEqual({ pregunta: "¿Cuál es su sexo?", categoria: "Otros", casos: null });
     expect(e.media).toEqual({ pregunta: "Nivel educativo", categoria: "Primaria o menos", casos: 22 });
@@ -140,7 +140,7 @@ describe("lecturas de la sección Datos", () => {
   });
 
   it("el ejemplo de base pequeña sale de una categoría real de un filtro", () => {
-    const t = { ...tableroVacio(), cortes: { variables: ["edu"], cruzar_dos: false, formas: {} } };
+    const t = { rotulos: {}, cortes: { variables: ["edu"], cruzar_dos: false, formas: {} } };
     expect(ejemploDeBasePequena(fuente, t, 30)).toEqual({ pregunta: "Nivel educativo", categoria: "Primaria o menos", casos: 22 });
     expect(ejemploDeBasePequena(fuente, t, 2)).toBeNull();
   });

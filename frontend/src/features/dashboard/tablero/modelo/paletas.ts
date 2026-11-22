@@ -14,7 +14,7 @@
  * Puro: sin React ni la app; el visor lo usa igual.
  */
 
-import type { FuenteDelTablero, OpcionDeVariable, Tablero } from "./tipos";
+import type { Escalas, FuenteDelTablero, OpcionDeVariable, PaletasDeBase } from "./tipos";
 
 export type ColorDeDatos = { token: string; hex: string; nombre: string };
 
@@ -49,6 +49,12 @@ export const CATEGORICA: readonly ColorDeDatos[] = [
   { token: "--pulso-mapa-tono-7", hex: "#ddcc77", nombre: "Arena" },
 ];
 
+/**
+ * Gris neutro (`--pulso-nse-0`) de las opciones que quedan fuera de una escala ("No sabe", "No responde";
+ * contrato E3, 14.1): no ocupan un punto de la rampa, así que no llevan un color de ella.
+ */
+export const RESIDUAL: ColorDeDatos = { token: "--pulso-nse-0", hex: "#e1e4ea", nombre: "Gris neutro" };
+
 export type TipoDePaleta = "secuencial" | "divergente" | "categorica";
 
 export const PALETAS: Readonly<Record<TipoDePaleta, { nombre: string; colores: readonly ColorDeDatos[] }>> = {
@@ -57,7 +63,7 @@ export const PALETAS: Readonly<Record<TipoDePaleta, { nombre: string; colores: r
   categorica: { nombre: "Categórica", colores: CATEGORICA },
 };
 
-const CATALOGO = new Map<string, ColorDeDatos>([...SECUENCIA, ...DIVERGENTE, ...CATEGORICA].map((c) => [c.hex, c]));
+const CATALOGO = new Map<string, ColorDeDatos>([...SECUENCIA, ...DIVERGENTE, ...CATEGORICA, RESIDUAL].map((c) => [c.hex, c]));
 
 /** El color del catálogo para un hex guardado (sin distinguir mayúsculas), o `null`. */
 export function colorDelCatalogo(hex: string | undefined): ColorDeDatos | null {
@@ -85,28 +91,35 @@ export function tipoDePartida(esEscala: boolean): TipoDePaleta {
   return esEscala ? "divergente" : "categorica";
 }
 
+/** Una opción de la lista para pintarla: su código y, si el motor lo dice, si queda fuera de la escala. */
+export type OpcionParaColor = Pick<OpcionDeVariable, "codigo" | "no_sustantiva">;
+
 /**
  * Color de cada opción de una lista, por código: el guardado si es del catálogo, y si
- * no el de la paleta de partida en la posición de la opción.
+ * no el de la paleta de partida en la posición de la opción. En una escala, una opción
+ * que queda fuera ("No sabe") no ocupa un punto de la rampa: va en gris neutro, y la
+ * rampa se reparte entre las demás.
  */
 export function coloresDeLista(
-  paletas: Tablero["paletas"],
+  paletas: PaletasDeBase,
   lista: string,
-  opciones: readonly Pick<OpcionDeVariable, "codigo">[],
+  opciones: readonly OpcionParaColor[],
   esEscala: boolean,
 ): Record<string, ColorDeDatos> {
-  const partida = muestrasDePaleta(tipoDePartida(esEscala), opciones.length);
+  const enRampa = opciones.filter((o) => !(esEscala && o.no_sustantiva === true));
+  const partida = muestrasDePaleta(tipoDePartida(esEscala), enRampa.length);
+  const deRampa = new Map(enRampa.map((o, i) => [o.codigo, partida[i]]));
   const guardados = paletas[lista] ?? {};
-  return Object.fromEntries(opciones.map((o, i) => [o.codigo, colorDelCatalogo(guardados[o.codigo]) ?? partida[i]]));
+  return Object.fromEntries(opciones.map((o) => [o.codigo, colorDelCatalogo(guardados[o.codigo]) ?? deRampa.get(o.codigo) ?? RESIDUAL]));
 }
 
 /** ¿La lista tiene colores propios guardados? */
-export function tieneColoresPropios(paletas: Tablero["paletas"], lista: string): boolean {
+export function tieneColoresPropios(paletas: PaletasDeBase, lista: string): boolean {
   return Object.values(paletas[lista] ?? {}).some((hex) => colorDelCatalogo(hex) !== null);
 }
 
 /** `paletas` con el color de una opción cambiado. Un color fuera del catálogo no se guarda. */
-export function conColorDeOpcion(paletas: Tablero["paletas"], lista: string, codigo: string, hex: string): Tablero["paletas"] {
+export function conColorDeOpcion(paletas: PaletasDeBase, lista: string, codigo: string, hex: string): PaletasDeBase {
   const color = colorDelCatalogo(hex);
   if (!color) return paletas;
   return { ...paletas, [lista]: { ...(paletas[lista] ?? {}), [codigo]: color.hex } };
@@ -114,30 +127,30 @@ export function conColorDeOpcion(paletas: Tablero["paletas"], lista: string, cod
 
 /** `paletas` con una paleta entera aplicada a la lista, en el orden de sus opciones. */
 export function conPaletaDeLista(
-  paletas: Tablero["paletas"],
+  paletas: PaletasDeBase,
   lista: string,
-  opciones: readonly Pick<OpcionDeVariable, "codigo">[],
+  opciones: readonly OpcionParaColor[],
   tipo: TipoDePaleta,
   invertida = false,
-): Tablero["paletas"] {
+): PaletasDeBase {
   const muestras = muestrasDePaleta(tipo, opciones.length, invertida);
   return { ...paletas, [lista]: Object.fromEntries(opciones.map((o, i) => [o.codigo, muestras[i].hex])) };
 }
 
 /** `paletas` con la lista invertida: cada opción toma el color de su opuesta. */
 export function conListaInvertida(
-  paletas: Tablero["paletas"],
+  paletas: PaletasDeBase,
   lista: string,
-  opciones: readonly Pick<OpcionDeVariable, "codigo">[],
+  opciones: readonly OpcionParaColor[],
   esEscala: boolean,
-): Tablero["paletas"] {
+): PaletasDeBase {
   const actuales = coloresDeLista(paletas, lista, opciones, esEscala);
   const k = opciones.length;
   return { ...paletas, [lista]: Object.fromEntries(opciones.map((o, i) => [o.codigo, actuales[opciones[k - 1 - i].codigo].hex])) };
 }
 
 /** `paletas` sin colores propios para la lista: vuelve a la paleta de partida. */
-export function sinColoresDeLista(paletas: Tablero["paletas"], lista: string): Tablero["paletas"] {
+export function sinColoresDeLista(paletas: PaletasDeBase, lista: string): PaletasDeBase {
   if (!(lista in paletas)) return paletas;
   const resto = { ...paletas };
   delete resto[lista];
@@ -162,7 +175,7 @@ export type ListaDeOpciones = {
  * Las listas de opciones de la fuente, en el orden en que aparecen. Solo las que tienen
  * dos o más opciones: con una sola no hay nada que distinguir por color.
  */
-export function listasDeLaFuente(fuente: FuenteDelTablero, escalas: Tablero["escalas"]): ListaDeOpciones[] {
+export function listasDeLaFuente(fuente: Pick<FuenteDelTablero, "variables">, escalas: Escalas): ListaDeOpciones[] {
   const porLista = new Map<string, ListaDeOpciones>();
   for (const v of fuente.variables) {
     if (!v.lista || v.opciones.length < 2) continue;
@@ -182,15 +195,17 @@ export function listasDeLaFuente(fuente: FuenteDelTablero, escalas: Tablero["esc
  * misma opción toma el mismo color en todas las preguntas que comparten la lista.
  */
 export function listasDePreguntas(
-  fuente: FuenteDelTablero | null,
-  escalas: Tablero["escalas"],
-): Record<string, { lista: string; escala: boolean; opciones: string[] }> {
+  fuente: Pick<FuenteDelTablero, "variables"> | null,
+  escalas: Escalas,
+): Record<string, { lista: string; escala: boolean; opciones: string[]; noSustantivas?: string[] }> {
   if (!fuente) return {};
   const porLista = new Map(listasDeLaFuente(fuente, escalas).map((l) => [l.lista, l]));
-  const out: Record<string, { lista: string; escala: boolean; opciones: string[] }> = {};
+  const out: Record<string, { lista: string; escala: boolean; opciones: string[]; noSustantivas?: string[] }> = {};
   for (const v of fuente.variables) {
     const l = v.lista ? porLista.get(v.lista) : undefined;
-    if (l) out[v.variable] = { lista: l.lista, escala: l.escala, opciones: l.opciones.map((o) => o.codigo) };
+    if (!l) continue;
+    const fuera = l.opciones.filter((o) => o.no_sustantiva === true).map((o) => o.codigo);
+    out[v.variable] = { lista: l.lista, escala: l.escala, opciones: l.opciones.map((o) => o.codigo), ...(fuera.length ? { noSustantivas: fuera } : {}) };
   }
   return out;
 }

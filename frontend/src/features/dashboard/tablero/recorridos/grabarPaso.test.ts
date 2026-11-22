@@ -35,7 +35,7 @@ describe("Grabar paso", () => {
   });
 
   it("una página sin bloques que calcen deja un separador con su nombre", () => {
-    const vacia: Pagina = { id: "p_x", nombre: "Notas", icono: "", filtro: null, bloques: [] };
+    const vacia: Pagina = { id: "p_x", nombre: "Notas", icono: "", base_datos: null, filtro: null, bloques: [] };
     const [p] = pasosGrabados({ ...t, paginas: [...t.paginas, vacia] }, vacia, [], null, datos);
     expect(p).toMatchObject({ maqueta: "separador", titular: "Notas" });
   });

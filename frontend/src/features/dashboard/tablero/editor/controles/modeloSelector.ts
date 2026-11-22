@@ -8,7 +8,7 @@
 
 import { NOMBRE_DE_PREGUNTA } from "../../modelo/catalogo";
 import { rotulosSinRepetir } from "../../modelo/rotulos";
-import type { Tablero, TipoPregunta, VariableDeFuente } from "../../modelo/tipos";
+import type { Tablero, TipoPregunta, VariableDeFuente, RotulosDeBase } from "../../modelo/tipos";
 import { normalizarBusqueda, SIN_SECCION } from "../biblioteca/modeloBiblioteca";
 
 export type OpcionDePregunta = {
@@ -22,6 +22,8 @@ export type OpcionDePregunta = {
   seccion?: string;
   /** Causa por la que no se puede elegir; con causa, la opción sale apagada. */
   causa?: string | null;
+  /** Dato de la opción bajo su rótulo (los casos de una base). No la apaga. */
+  detalle?: string | null;
 };
 
 /** A partir de cuántas opciones el desplegable ofrece buscador. */
@@ -30,7 +32,7 @@ export const OPCIONES_CON_BUSCADOR = 8;
 /** Opciones de un conjunto de preguntas, en su orden, con rótulos cortos que no se repiten entre sí. */
 export function opcionesDePreguntas(
   variables: readonly VariableDeFuente[],
-  rotulos: Tablero["rotulos"],
+  rotulos: RotulosDeBase,
   causaDe?: (variable: string) => string | null,
 ): OpcionDePregunta[] {
   const cortos = rotulosSinRepetir(variables.map((v) => ({ clave: v.variable, propio: rotulos[v.variable] ?? null, enunciado: v.etiqueta })));

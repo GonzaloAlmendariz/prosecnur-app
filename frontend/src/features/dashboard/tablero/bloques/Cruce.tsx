@@ -178,10 +178,11 @@ function equivalente(r: Resultado, contexto: ContextoDeBloque) {
   return { columnas: ["Opción", ...segmentos.map((s) => `${s.etiqueta} (${s.base !== null ? formatoCasos(s.base) : "sin base"})`)], filas };
 }
 
-export function Cruce({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
+/** `pie`: la base al pie cuando no es una sola (un bloque que compara bases dice los casos de cada una). */
+export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: piePropio }: BloqueProps & { pie?: string | null }) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const modo = modoDeCruce(bloque);
-  const pie = r ? textoDeBase(r) : null;
+  const pie = piePropio !== undefined ? piePropio : r ? textoDeBase(r) : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia: Interaccion = { variable: bloque.consulta?.variables[0] ?? null, segmento: bloque.consulta?.cruce ?? null, resaltado, puedeResaltar: !!alResaltar, marca };
   return (

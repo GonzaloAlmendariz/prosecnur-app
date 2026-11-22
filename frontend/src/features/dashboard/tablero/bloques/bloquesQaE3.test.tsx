@@ -102,7 +102,7 @@ describe("G3: notas al pie con rótulo corto y categoría, sin signos encadenado
   it("el filtro fijo del bloque se nombra 'Sexo, Hombre'", () => {
     const b = bloqueDePrueba("barras", { variables: ["A7"], filtro: { variable: "E2_sex", codigo: "1" } }, { enunciados: { E2_sex: "¿Cuál es su sexo?" } });
     pintar(Barras, b, res({ variables: ["A7"], corte: [{ variable: "E2_sex", codigo: "1" }], base: 642, celdas: [celda("1", "Sí", 0.5, 321, "publicable", 642), celda("2", "No", 0.5, 321, "publicable", 642)] }));
-    expect(pie()).toContain("Con el filtro fijo del bloque: Sexo, Hombre.");
+    expect(pie()).toContain("Filtro fijo: Sexo, Hombre.");
     expect(pie()).not.toMatch(/\?[.:]/);
   });
 
@@ -140,11 +140,11 @@ describe("G8: el total del estudio declara su base", () => {
     total: { medida: "frecuencia", variables: ["E2_sex"], cruce: null, corte: [], ponderado: false, escala: "proporcion", orden_filas: "cuestionario", proporciones_suman_uno: true, base: 1283, avisos: [], celdas: [] },
   });
   it("en la Cifra", () => {
-    pintar(Cifra, bloqueDePrueba("cifra", { variables: ["E2_sex"], comparar_total: true }, { titulo: "Sexo", codigo: "1" }), r);
+    pintar(Cifra, bloqueDePrueba("cifra", { variables: ["E2_sex"], comparar_total: true, base_datos: null }, { titulo: "Sexo", codigo: "1" }), r);
     expect(texto()).toContain(`Total del estudio: 49.9${E}% (1,283 casos)`);
   });
   it("en la nota de la marca de las Barras", () => {
-    pintar(Barras, bloqueDePrueba("barras", { variables: ["E2_sex"], comparar_total: true }), r);
+    pintar(Barras, bloqueDePrueba("barras", { variables: ["E2_sex"], comparar_total: true, base_datos: null }), r);
     expect(pie()).toContain("La marca en cada barra es el total del estudio (1,283 casos); la diferencia, en puntos.");
   });
 });

@@ -15,7 +15,7 @@
  */
 
 import { CATALOGO, FAMILIAS, NOMBRE_DE_PREGUNTA, tiposDisponibles, type EntradaDeCatalogo, type Familia } from "../../modelo/catalogo";
-import type { Tablero, TipoBloque, VariableDeFuente } from "../../modelo/tipos";
+import type { Tablero, TipoBloque, VariableDeFuente, RotulosDeBase } from "../../modelo/tipos";
 
 export const SIN_SECCION = "Sin sección";
 
@@ -30,19 +30,19 @@ export type GrupoDePreguntas = { id: string; seccion: string; preguntas: Variabl
  * enunciado completo. El recorte por palabras puede dejar el sujeto sin
  * predicado ("Vio los mensajes"); aquí la pregunta se elige leyéndola.
  */
-export function rotuloEnBiblioteca(v: VariableDeFuente, rotulos: Tablero["rotulos"]): string {
+export function rotuloEnBiblioteca(v: VariableDeFuente, rotulos: RotulosDeBase): string {
   return rotulos[v.variable] ?? (v.etiqueta.trim() || v.variable);
 }
 
-export function gruposDePreguntas(variables: readonly VariableDeFuente[], tablero: Pick<Tablero, "excluidas" | "rotulos">, busqueda: string): GrupoDePreguntas[] {
+export function gruposDePreguntas(variables: readonly VariableDeFuente[], capas: { excluidas: readonly string[]; rotulos: RotulosDeBase }, busqueda: string): GrupoDePreguntas[] {
   const b = normalizarBusqueda(busqueda);
   const grupos = new Map<string, GrupoDePreguntas>();
   for (const v of variables) {
-    if (tablero.excluidas.includes(v.variable)) continue;
+    if (capas.excluidas.includes(v.variable)) continue;
     const seccion = v.seccion_raiz?.etiqueta?.trim() || SIN_SECCION;
     const id = v.seccion_raiz?.id ?? "";
     if (b) {
-      const pajar = normalizarBusqueda(`${v.etiqueta} ${rotuloEnBiblioteca(v, tablero.rotulos)} ${seccion} ${NOMBRE_DE_PREGUNTA[v.tipo]}`);
+      const pajar = normalizarBusqueda(`${v.etiqueta} ${rotuloEnBiblioteca(v, capas.rotulos)} ${seccion} ${NOMBRE_DE_PREGUNTA[v.tipo]}`);
       if (!pajar.includes(b)) continue;
     }
     const g = grupos.get(id) ?? { id, seccion, preguntas: [] };

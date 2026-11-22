@@ -20,6 +20,7 @@ import { useArmadoDelPaquete } from "./useArmadoDelPaquete";
 import { usePublicacionStore } from "./usePublicacionStore";
 import "../datos/datos.css";
 import "./publicacion.css";
+import { capasPredeterminadas, rotuloPropioDelFiltro } from "../modelo/bases";
 
 export type PestanaPublicacion = TableroPublicacionPestanaId;
 
@@ -60,9 +61,9 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
   const rotulo = useCallback(
     (v: string) => {
       const enunciado = fuente?.variables.find((x) => x.variable === v)?.etiqueta;
-      return tablero.rotulos[v] ?? (enunciado ? rotuloCorto(enunciado) : v);
+      return rotuloPropioDelFiltro(tablero, v) ?? capasPredeterminadas(tablero).rotulos[v] ?? (enunciado ? rotuloCorto(enunciado) : v);
     },
-    [tablero.rotulos, fuente],
+    [tablero, fuente],
   );
   const laminas = useMemo(() => (resumen ? laminasConAvisos(resumen.recorridos.cuerpo, tablero, rotulo) : []), [resumen, tablero, rotulo]);
 

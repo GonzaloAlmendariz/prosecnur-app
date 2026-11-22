@@ -6,6 +6,7 @@
  * consola. Puro salvo ese aviso: lo prueba `causaDeError.test.ts`.
  */
 
+import { rotuloDeNombre } from "../modelo/bases";
 import type { EnlaceDeCausa } from "../modelo/contratoVista";
 
 export type CausaDeError = { mensaje: string; enlace?: EnlaceDeCausa };
@@ -24,8 +25,58 @@ function citados(mensaje: string): string[] {
   return [...mensaje.matchAll(/'([^']+)'/g)].map((m) => m[1]);
 }
 
-export function causaEnLlano(error: unknown, rotulo: (variable: string) => string): CausaDeError {
+const A_ANALITICA: EnlaceDeCausa = { texto: "Ir a Analítica", href: "/analitica" };
+
+/** `motivo` y `details` de un error de bases (`ErrorDeBase` de la API, o el de un bloque en `errores`). */
+function detalleDe(error: unknown): { motivo: string | null; detalles: Record<string, unknown> } {
+  const e = typeof error === "object" && error !== null ? (error as { motivo?: unknown; detalles?: unknown }) : {};
+  const detalles = typeof e.detalles === "object" && e.detalles !== null ? (e.detalles as Record<string, unknown>) : {};
+  const motivo = typeof e.motivo === "string" ? e.motivo : typeof detalles.motivo === "string" ? detalles.motivo : null;
+  return { motivo, detalles };
+}
+
+const texto = (x: unknown): string | null => (typeof x === "string" && x.trim() ? x : Array.isArray(x) && typeof x[0] === "string" ? x[0] : null);
+
+/**
+ * Causa de un error sobre las bases del tablero (contrato E3, 15.4, 15.5 y 15.7). Cada base se nombra con su
+ * rótulo (`base`); el nombre interno nunca llega a la pantalla.
+ */
+function causaDeBase(codigo: string, error: unknown, base: (nombre: string) => string): CausaDeError | null {
+  const { motivo, detalles } = detalleDe(error);
+  const nombrar = (x: unknown) => {
+    const n = texto(x);
+    return n ? base(n) : null;
+  };
+  if (codigo === "E_TABLERO_BASE_SIN_FIJAR") return { mensaje: "El estudio tiene varias bases y el tablero todavía no fija la suya." };
+  if (codigo === "E_TABLERO_COMPARAR_BASES") {
+    if (motivo === "sin_lista") {
+      const cual = nombrar(detalles.base_datos);
+      return { mensaje: cual ? `La pregunta comparada no tiene lista de opciones en la base ${cual}.` : "Una de las preguntas comparadas no tiene lista de opciones." };
+    }
+    return { mensaje: "Las preguntas comparadas no tienen las mismas opciones en todas las bases." };
+  }
+  if (codigo !== "E_TABLERO_BASE") return null;
+  if (motivo === "cruce_fuera_de_la_activa") {
+    const activa = nombrar(detalles.activa);
+    const propia = nombrar(detalles.base_datos);
+    return {
+      mensaje: activa && propia
+        ? `Los cruces se calculan solo en la base activa de Analítica (${activa}). Para cruzar una cifra de ${propia}, activa esa base en Analítica.`
+        : "Los cruces se calculan solo en la base activa de Analítica.",
+      enlace: A_ANALITICA,
+    };
+  }
+  const cual = nombrar(detalles.bases) ?? nombrar(detalles.base_datos);
+  return { mensaje: cual ? `La base ${cual} ya no está en el estudio.` : "La base de esta cifra ya no está en el estudio." };
+}
+
+export function causaEnLlano(error: unknown, rotulo: (variable: string) => string, base: (nombre: string) => string = rotuloDeNombre): CausaDeError {
   const codigo = codigoDe(error);
+  const deBase = codigo ? causaDeBase(codigo, error, base) : null;
+  if (deBase) {
+    if (typeof console !== "undefined") console.warn("[tablero] el motor no calculó un bloque:", error instanceof Error ? error.message : codigo);
+    return deBase;
+  }
   const mensaje = error instanceof Error ? error.message : String(error ?? "");
   const texto = mensaje.toLowerCase();
   if (typeof console !== "undefined") console.warn("[tablero] el motor no calculó un bloque:", mensaje);
@@ -46,6 +97,7 @@ export function causaEnLlano(error: unknown, rotulo: (variable: string) => strin
   if (codigo === "E_TABLERO_MEDIDA" && /promedio|escala/.test(texto)) {
     return { mensaje: "El promedio solo se calcula en una pregunta confirmada como escala en Datos.", enlace: A_PREGUNTAS };
   }
+  if (codigo === "E_TABLERO_VARIABLE") return { mensaje: "La pregunta de este gráfico no está en su base. Elige otra pregunta o cambia la base." };
   if (codigo === "E_TABLERO_SIN_BASE") return { mensaje: "El estudio todavía no tiene base preparada." };
   return { mensaje: CAUSA_GENERAL };
 }

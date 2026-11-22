@@ -14,10 +14,14 @@ import { useRef, useState, type KeyboardEvent as EventoDeTeclado, type MouseEven
 
 import { GlidingTabList } from "../../../../components/GlidingTabList";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { MoreHorizontal, Plus } from "../../../../vendor/lucide-react";
+import { Database, MoreHorizontal, Plus } from "../../../../vendor/lucide-react";
+import { useBasesDelEstudio } from "../estado/useBases";
+import { baseDePagina } from "../modelo/bases";
+import { PastillaDeBase } from "./bases/PastillaDeBase";
+import { SelectorDeBase } from "./bases/SelectorDeBase";
 import { LARGO_NOMBRE_PAGINA } from "../modelo/operaciones";
 import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
-import { copiarPagina, paginaNueva, quitarPagina, titularPagina } from "./accionesDelEditor";
+import { basarPagina, copiarPagina, paginaNueva, quitarPagina, titularPagina } from "./accionesDelEditor";
 import { MenuPagina } from "./MenuPagina";
 import { TextoEnSitio } from "./TextoEnSitio";
 
@@ -38,6 +42,8 @@ export function PestanasDePagina({ tablero, pagina, fuente, editable, onPagina }
   const [menu, setMenu] = useState<{ id: string; lugar: { x: number; y: number } | DOMRect } | null>(null);
   const opciones = useRef<HTMLButtonElement | null>(null);
   const variasPaginas = tablero.paginas.length > 1;
+  const bases = useBasesDelEstudio();
+  const basePagina = baseDePagina(tablero, pagina, bases.predeterminada);
   const paginaDelMenu = menu ? tablero.paginas.find((p) => p.id === menu.id) ?? null : null;
 
   const abrirMenu = (id: string, lugar: { x: number; y: number } | DOMRect) => {
@@ -90,6 +96,7 @@ export function PestanasDePagina({ tablero, pagina, fuente, editable, onPagina }
         <span className="tablero-pestana-cuenta" aria-label={`${p.bloques.length} ${p.bloques.length === 1 ? "bloque" : "bloques"}`}>
           {p.bloques.length}
         </span>
+        {bases.varias ? <PastillaDeBase rotulo={bases.rotulo(baseDePagina(tablero, p, bases.predeterminada))} tono={p.id === pagina.id ? "acento" : "neutro"} /> : null}
       </>
     );
 
@@ -133,6 +140,13 @@ export function PestanasDePagina({ tablero, pagina, fuente, editable, onPagina }
           {contenido(pagina)}
         </h2>
       )}
+      {editable && bases.varias ? (
+        <div className="tablero-paginas-base">
+          <Database size={14} aria-hidden="true" />
+          <span>Base</span>
+          <SelectorDeBase etiqueta="Base de la página" valor={basePagina} alElegir={(base) => basarPagina(pagina.id, base)} />
+        </div>
+      ) : null}
       {editable ? (
         <div className="tablero-paginas-acciones">
           <PulsoButton
@@ -170,6 +184,9 @@ export function PestanasDePagina({ tablero, pagina, fuente, editable, onPagina }
             setMenu(null);
             if (devolver) enfocarPestana(paginaDelMenu.id);
           }}
+          bases={bases.varias ? bases.lista.filter((b) => !b.faltante).map((b) => ({ base_datos: b.base_datos, rotulo: b.rotulo })) : []}
+          baseActual={baseDePagina(tablero, paginaDelMenu, bases.predeterminada)}
+          alBasar={(base) => basarPagina(paginaDelMenu.id, base)}
           alRenombrar={() => {
             if (paginaDelMenu.id !== pagina.id) onPagina(paginaDelMenu.id);
             setRenombrando(paginaDelMenu.id);

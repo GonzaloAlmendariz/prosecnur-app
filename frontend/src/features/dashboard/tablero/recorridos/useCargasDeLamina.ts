@@ -12,6 +12,7 @@ import type { CargaDeBloque } from "../modelo/contratoVista";
 import { piezasDeLamina, type PiezaDeLamina } from "../modelo/maquetas";
 import type { Filtro, Pagina, Paso, Tablero } from "../modelo/tipos";
 import { useResultados } from "../estado/useResultados";
+import { territorioDePagina } from "../modelo/bases";
 
 const SIN_FILTRO: Filtro[] = [];
 
@@ -42,9 +43,8 @@ export function useCargasDeLamina(
   const piezas = useMemo(() => piezasDeLamina(tablero, paso), [tablero, paso]);
   const a = usePaginaDe(piezas.a);
   const b = usePaginaDe(piezas.b);
-  const territorio = tablero.territorio;
-  const ra = useResultados(a.pagina, guardado, a.filtro, territorio, undefined, rotulo);
-  const rb = useResultados(b.pagina, guardado, b.filtro, territorio, undefined, rotulo);
+  const ra = useResultados(a.pagina, guardado, a.filtro, territorioDePagina(tablero, a.pagina), undefined, rotulo);
+  const rb = useResultados(b.pagina, guardado, b.filtro, territorioDePagina(tablero, b.pagina), undefined, rotulo);
   return useMemo(() => {
     const cargas: Record<string, CargaDeBloque> = {};
     if (piezas.a) cargas.a = ra.cargas[piezas.a.original.id] ?? { estado: "cargando" };

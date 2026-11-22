@@ -6,23 +6,28 @@
  */
 
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
-import { useTableroStore } from "../../estado/useTableroStore";
+import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
 import { bloqueDePregunta } from "../../modelo/compatibles";
 import { agregarBloque, bloqueNuevo } from "../../modelo/operaciones";
 import { NOMBRE_DEL_NIVEL } from "../../modelo/geo";
-import type { Bloque, Tablero, TipoBloque, VariableDeFuente } from "../../modelo/tipos";
+import { territorioDePagina } from "../../modelo/bases";
+import type { Bloque, Tablero, Territorio, TipoBloque, VariableDeFuente } from "../../modelo/tipos";
 
 /** El bloque que crea una pregunta, con id nuevo y su título (puro, para probarlo sin store). */
-export function bloqueParaPregunta(doc: Tablero, v: VariableDeFuente): Bloque {
-  const { tipo, consulta, titulo } = bloqueDePregunta(v, doc.territorio?.variable ?? null);
+export function bloqueParaPregunta(doc: Tablero, v: VariableDeFuente, territorio: Territorio | null = null): Bloque {
+  const { tipo, consulta, titulo } = bloqueDePregunta(v, territorio?.variable ?? null);
   const b = bloqueNuevo(doc, tipo, consulta);
   return { ...b, aspecto: { titulo } };
 }
 
-function agregar(paginaId: string, crear: (doc: Tablero) => Bloque): string | null {
-  const doc = useTableroStore.getState().documento;
+function agregar(paginaId: string, crear: (doc: Tablero, territorio: Territorio | null) => Bloque): string | null {
+  const estado = useTableroStore.getState();
+  const doc = estado.documento;
+  const baseActiva = baseActivaDe(estado);
   if (!doc) return null;
-  const bloque = crear(doc);
+  // El territorio es el de la base de la página donde cae el bloque.
+  const pagina = doc.paginas.find((p) => p.id === paginaId) ?? null;
+  const bloque = crear(doc, territorioDePagina(doc, pagina, baseActiva));
   useTableroStore.getState().editar(agregarBloque(doc, paginaId, bloque));
   useSeleccionStore.getState().seleccionar(bloque.id);
   return bloque.id;
@@ -30,7 +35,7 @@ function agregar(paginaId: string, crear: (doc: Tablero) => Bloque): string | nu
 
 /** Añade la pregunta como bloque al final de la página. Devuelve el id del bloque nuevo. */
 export function anadirPregunta(paginaId: string, v: VariableDeFuente): string | null {
-  return agregar(paginaId, (doc) => bloqueParaPregunta(doc, v));
+  return agregar(paginaId, (doc, territorio) => bloqueParaPregunta(doc, v, territorio));
 }
 
 /**
@@ -38,10 +43,9 @@ export function anadirPregunta(paginaId: string, v: VariableDeFuente): string | 
  * declarada: nacen con ella y se ven en cuanto se añaden. El mapa de resultado nace sin pregunta, que se elige
  * en el inspector. Sin territorio declarado, todos nacen vacíos y dicen por qué.
  */
-export function bloqueDeTipo(doc: Tablero, tipo: TipoBloque): Bloque {
-  const terr = doc.territorio;
+export function bloqueDeTipo(doc: Tablero, tipo: TipoBloque, terr: Territorio | null = null): Bloque {
   if (terr && (tipo === "mapa_cobertura" || tipo === "areas")) {
-    const b = bloqueNuevo(doc, tipo, { medida: "frecuencia", variables: [terr.variable], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false });
+    const b = bloqueNuevo(doc, tipo, { medida: "frecuencia", variables: [terr.variable], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null });
     // Título de partida con el nivel del mapa (prototipo): sin él, el bloque mostraría el nombre interno de la pregunta.
     const nivel = NOMBRE_DEL_NIVEL[terr.nivel];
     return { ...b, aspecto: { titulo: tipo === "mapa_cobertura" ? `Casos por ${nivel.toLowerCase()}` : `${nivel} por número de casos` } };
@@ -51,7 +55,7 @@ export function bloqueDeTipo(doc: Tablero, tipo: TipoBloque): Bloque {
 
 /** Añade un bloque vacío del tipo; la pregunta se elige después en el inspector. */
 export function anadirBloque(paginaId: string, tipo: TipoBloque): string | null {
-  return agregar(paginaId, (doc) => bloqueDeTipo(doc, tipo));
+  return agregar(paginaId, (doc, territorio) => bloqueDeTipo(doc, tipo, territorio));
 }
 
 /** Marca del buscador de la biblioteca, para llevarle el foco desde el vacío del lienzo. */

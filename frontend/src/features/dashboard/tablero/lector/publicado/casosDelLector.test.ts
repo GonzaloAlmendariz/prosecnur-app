@@ -7,7 +7,7 @@ import { casosDelFiltro } from "./casosDelLector";
 const mujer = [{ variable: "E2_sex", codigo: "2" }];
 const casos = bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" }, "casos");
 const sexo = bloqueDePrueba("barras", { variables: ["E2_sex"] }, {}, "sexo");
-const pagina: Pagina = { id: "p1", nombre: "Panorama", icono: "", filtro: null, bloques: [casos, sexo] };
+const pagina: Pagina = { id: "p1", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [casos, sexo] };
 const conteo = (n: number, corte = mujer): CargaDeBloque => ({
   estado: "listo",
   resultado: resultadoDePrueba("conteo", n, [["casos", "Casos", n, n, "publicable", null]], corte),

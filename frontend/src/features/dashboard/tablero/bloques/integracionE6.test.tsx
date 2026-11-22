@@ -14,7 +14,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { contextoDeBloque, type BloqueProps, type CargaDeBloque, type ContextoDeBloque, type ListasDePreguntas } from "../modelo/contratoVista";
 import { normalizarResultado } from "../modelo/normalizar";
-import type { Bloque, Resultado, Tablero } from "../modelo/tipos";
+import type { Bloque, PaletasDeBase, Resultado } from "../modelo/tipos";
 import { normalizarTablero } from "../modelo/normalizar";
 import { Barras } from "./Barras";
 import { Cruce } from "./Cruce";
@@ -51,7 +51,7 @@ const listas: ListasDePreguntas = {
   M3_edu: { lista: "nivel", escala: false, opciones: ["1", "2"] },
 };
 // Arena (tono 7) para "En desacuerdo", que de partida sería índigo (tono 2).
-const elegidos: Tablero["paletas"] = { acuerdo: { "3": "#ddcc77" } };
+const elegidos: PaletasDeBase = { acuerdo: { "3": "#ddcc77" } };
 const ctx = (extra: Partial<ContextoDeBloque> = {}): ContextoDeBloque => ({ ...contextoDePrueba(), listas, ...extra });
 
 const frecuencia = resultadoDePrueba("frecuencia", 400, [

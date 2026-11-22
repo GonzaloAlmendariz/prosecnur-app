@@ -125,7 +125,32 @@ export type Cortes = {
   cruzar_dos: boolean;
   /** Forma de cada filtro (ampliación). Una variable sin forma usa la de partida del visor. */
   formas: Record<string, FormaDeCorte>;
+  /**
+   * De qué base es cada filtro, `{variable: base_datos}` (contrato E3, 15.1). Solo aparece si tiene
+   * entradas; un filtro sin entrada es de la base predeterminada.
+   */
+  origen?: Record<string, string>;
 };
+
+/**
+ * Bases del tablero (contrato E3, 15.1). Una base se identifica por su nombre interno, el de Analítica;
+ * lo que lee el lector es su rótulo.
+ */
+export type BasesDelTablero = {
+  /** Base que heredan las páginas. `null`: sin fijar, el motor calcula con la base activa de Analítica. */
+  predeterminada: string | null;
+  /** Rótulo visible de cada base, propio del tablero. */
+  rotulos: Record<string, string>;
+};
+
+/** La misma pregunta en otra base: una parte de un bloque que compara bases (15.5). */
+export type BaseComparada = {
+  base_datos: string;
+  variable: string;
+};
+
+/** Una capa del documento que va por base: `{base_datos: <la capa>}`. Una base con la capa vacía no aparece. */
+export type PorBase<T> = Record<string, T>;
 
 /**
  * Regla de las cifras (contrato E3, sección 11). `aviso`, la de partida: no se oculta
@@ -187,6 +212,10 @@ export type Consulta = {
   items: ItemDeCifra[];
   /** R escribe `valor_total` y `diferencia` en cada celda (ampliación, fila 17). */
   comparar_total: boolean;
+  /** Base del bloque; `null` hereda la de su página (15.1). */
+  base_datos: string | null;
+  /** La misma pregunta en varias bases, de 2 a 12 (15.5). Solo aparece si el bloque compara. */
+  comparar_bases?: BaseComparada[];
 };
 
 export type Bloque = {
@@ -205,6 +234,8 @@ export type Pagina = {
   id: string;
   nombre: string;
   icono: string;
+  /** Base de la página; `null` hereda la predeterminada del tablero (15.1). */
+  base_datos: string | null;
   /** Filtro fijo de la página (ampliación, fila 6). */
   filtro: Filtro | null;
   bloques: Bloque[];
@@ -323,21 +354,23 @@ export type Tablero = {
   schema: typeof TABLERO_SCHEMA;
   revision: number;
   identidad: Identidad;
+  bases: BasesDelTablero;
   tema: Record<string, ValorDeTema>;
-  /** Colores por lista de opciones: lista, código y color (ampliación, fila 20). */
-  paletas: Record<string, Record<string, string>>;
-  /** Rótulo corto de cada variable (ampliación, fila 4). */
-  rotulos: Record<string, string>;
-  /** Variables que el tablero no ofrece (ampliación, fila 4). */
-  excluidas: string[];
+  /** Colores por lista de opciones: lista, código y color (ampliación, fila 20). Por base. */
+  paletas: PorBase<PaletasDeBase>;
+  /** Rótulo corto de cada variable (ampliación, fila 4). Por base. */
+  rotulos: PorBase<Record<string, string>>;
+  /** Variables que el tablero no ofrece (ampliación, fila 4). Por base. */
+  excluidas: PorBase<string[]>;
   cortes: Cortes;
   minimo_casos: MinimoCasos;
   /** Regla de las cifras; ausente o `null` en el documento se lee `aviso` (sección 11 del contrato E3). */
   proteccion: Proteccion;
   /** Si cada opción muestra además sus casos (también en el tablero publicado). De partida, `false`. */
   mostrar_casos: boolean;
-  agrupaciones: Record<string, Agrupacion[]>;
-  territorio: Territorio | null;
+  agrupaciones: PorBase<Record<string, Agrupacion[]>>;
+  /** Variable territorial de cada base. Una base sin territorio no aparece. */
+  territorio: PorBase<Territorio>;
   paginas: Pagina[];
   vistas: Vista[];
   recorridos: Recorrido[];
@@ -345,8 +378,14 @@ export type Tablero = {
    * Escalas que el analista confirmó o descartó en Datos, por nombre de la lista de opciones (contrato E3,
    * sección 8). La app solo propone (`escala_detectada`); solo las confirmadas admiten promedio y extremos.
    */
-  escalas: Escalas;
+  escalas: PorBase<Escalas>;
 };
+
+/** Rótulo corto de cada pregunta de una base. */
+export type RotulosDeBase = Readonly<Record<string, string>>;
+
+/** Colores de una base: lista de opciones, código y color. */
+export type PaletasDeBase = Record<string, Record<string, string>>;
 
 /** Listas de opciones confirmadas o descartadas como escala. Una lista que no está en ninguna queda por decidir. */
 export type Escalas = {
@@ -368,6 +407,11 @@ export type Aviso = {
   base?: number | null;
   /** `base_pequena` (sección 11): el umbral con que se comparó la base. */
   umbral?: number | null;
+  /** `filtro_no_aplica` (15.4): `lector` o `pagina`, según de dónde venía el filtro que no se aplicó. */
+  campo?: string | null;
+  /** Base que nombra el aviso (en `filtro_no_aplica`, la del filtro) y su rótulo visible. */
+  base_datos?: string | null;
+  rotulo_base?: string | null;
 };
 
 export type Celda = {
@@ -415,6 +459,8 @@ export type Resultado = {
   total: Resultado | null;
   /** En un promedio, los códigos que entraron (E3). Vacío en las demás medidas. */
   codigos: string[];
+  /** Solo en un bloque que compara bases (15.5): la pregunta de cada base. Cada una va en `partes`. */
+  comparar_bases?: BaseComparada[];
   /** Solo en la Ficha técnica (`medida: "ficha"`, E4): el estudio completo, sin filtros. */
   ficha?: FichaDelEstudio;
   /** Solo en los bloques de mapa (`mapa_cobertura`, `mapa_resultado`, contrato E6, 12.3): la cifra de cada área. */
@@ -470,6 +516,11 @@ export type FichaDelEstudio = {
   casos: number | null;
   /** Nombre interno de la base activa: no se muestra. */
   base: string;
+  /** Base de la ficha (15.6) y su rótulo visible. Ausentes en un motor anterior a las varias bases. */
+  base_datos?: string | null;
+  rotulo_base?: string | null;
+  /** Con `aspecto.todas_las_bases`: una ficha por base que usa el tablero, la predeterminada primero. */
+  bases?: FichaDelEstudio[];
   ponderado: boolean;
   ponderacion: PonderacionDeLaFicha;
   /** Tipo declarado en la Ficha del estudio: territorial, aulas, telefonico o acreditacion. */
@@ -483,6 +534,18 @@ export type FichaDelEstudio = {
 export type ParteDeResultado = {
   clave: string;
   resultado: Resultado;
+  /** En un bloque que compara bases (15.5): la base de la parte, su rótulo visible y su pregunta. */
+  base_datos?: string;
+  rotulo_base?: string;
+  variable?: string;
+};
+
+/** Un bloque que no se pudo calcular en un pedido con `errores_por_bloque` (15.4). */
+export type ErrorDeBloque = {
+  codigo: string;
+  mensaje: string;
+  status: number | null;
+  details: Record<string, unknown>;
 };
 
 /** Resultados por id de bloque; `null` en un bloque sin consulta. */
@@ -495,6 +558,8 @@ export type RespuestaResolver = {
   consultas: Record<string, Resultado>;
   /** Con `ficha: true` en el pedido (contrato E4, 10.1): la Ficha técnica como resultado `medida: "ficha"`. */
   ficha?: Resultado | null;
+  /** Con `errores_por_bloque` (15.4): la causa de cada bloque que falló; su resultado llega `null`. */
+  errores?: Record<string, ErrorDeBloque>;
 };
 
 // --- Fuente --------------------------------------------------------------------------
@@ -502,6 +567,11 @@ export type RespuestaResolver = {
 export type OpcionDeVariable = {
   codigo: string;
   etiqueta: string;
+  /**
+   * La opción queda fuera de la escala ("No sabe", "No responde"; contrato E3, 14.1). `null`: la lista
+   * no se pinta como escala. Ausente en una fuente anterior.
+   */
+  no_sustantiva?: boolean | null;
 };
 
 export type CategoriaDeCorte = {
@@ -547,6 +617,106 @@ export type FuenteDelTablero = {
   ponderado: boolean;
   variables: VariableDeFuente[];
   avisos: Aviso[];
+  /** La base predeterminada del tablero o, sin fijar, la activa (15.3). Ausente en un motor anterior. */
+  base_predeterminada?: string | null;
+  /** El estudio tiene más de una base y el tablero no fija la suya. */
+  base_sin_fijar?: boolean;
+  /** Todas las bases del estudio, sin prepararlas. Vacío en un motor anterior a las varias bases. */
+  bases_estudio: BaseDelEstudio[];
+  /** La fuente de cada base pedida, calculada con su configuración de Analítica. */
+  por_base: Record<string, FuenteDeBase>;
+};
+
+export type OrigenDelRotuloDeBase = "tablero" | "graficos" | "carga" | "nombre";
+
+/** Una base del estudio (15.3). `grano`: `instancia` en una hija de repeats, `persona` en las demás. */
+export type BaseDelEstudio = {
+  base_datos: string;
+  rotulo: string;
+  rotulo_origen: OrigenDelRotuloDeBase | null;
+  madre: string | null;
+  grano: "persona" | "instancia" | null;
+};
+
+/** La fuente de una base (`por_base` de `GET /fuente`). */
+export type FuenteDeBase = Omit<BaseDelEstudio, "base_datos"> & {
+  /** `false`: la base no se puede preparar; `motivo` dice por qué y `variables` llega vacío. */
+  preparada: boolean;
+  /** `false`: la base no tiene configuración propia de Analítica y se lee con la de partida. */
+  configurada: boolean;
+  motivo: string | null;
+  mensaje: string | null;
+  casos: { cuentan: number; con_peso: number };
+  ponderado: boolean;
+  variables: VariableDeFuente[];
+  avisos: Aviso[];
+};
+
+/** Respuesta de `GET /api/dashboard/tablero` (15.2): el documento y el estado de su base. */
+export type TableroLeido = {
+  documento: Tablero;
+  /** La base del documento o, sin fijar, la activa. `null` en un motor anterior a las varias bases. */
+  base_predeterminada: string | null;
+  base_sin_fijar: boolean;
+  /** Bases que el documento nombra y el estudio ya no tiene. */
+  bases_faltantes: string[];
+};
+
+/** Una pregunta equivalente en otra base (`GET /equivalencias`, 15.5). */
+export type EquivalenteEnBase = {
+  base_datos: string;
+  variable: string;
+  rotulo_base: string;
+  mismas_opciones: boolean;
+  /** `listas_distintas`, `sin_lista`, `variable_no_esta`, `base_no_preparada`, o `null` si se puede comparar. */
+  motivo: string | null;
+};
+
+export type EquivalenciasDePregunta = {
+  base_datos: string;
+  variable: string;
+  rotulo_base: string;
+  sugerencias: { fila: number | null; etiqueta: string | null; bases: EquivalenteEnBase[] }[];
+};
+
+/** Un paquete armado en esta sesión (`GET /publicados`, 14.4). */
+export type PaquetePublicado = {
+  file_id: string;
+  archivo: string;
+  fecha: string;
+  peso_bytes: number | null;
+  /** `false`: el zip ya no está o su índice no se lee; los conteos llegan `null`. */
+  disponible: boolean;
+  paginas: number | null;
+  bloques: number | null;
+  combinaciones: number | null;
+  /** La copia junto al proyecto, o `null` si el proyecto no está guardado. */
+  guardado_en: string | null;
+};
+
+export type ListaDePublicados = {
+  alcance: string;
+  publicados: PaquetePublicado[];
+  avisos: { codigo: string; mensaje: string; file_id: string | null; archivo: string | null }[];
+};
+
+/** Bases del resumen previo del paquete (15.7): con `sin_fijar` o `faltantes` el armado fallaría. */
+export type BasesDelPaquete = {
+  usadas: string[];
+  sin_fijar: boolean;
+  faltantes: string[];
+  predeterminada: string | null;
+};
+
+/** La lista de opciones de una pregunta que usa el tablero (`indice.listas`, 14.2). */
+export type ListaDelIndice = {
+  variable: string;
+  lista: string;
+  escala: boolean;
+  confirmada: boolean;
+  /** Código de la base en el paquete (`b1`, `b2`); `null` en un paquete anterior a las varias bases. */
+  base_datos: string | null;
+  opciones: { codigo: string; etiqueta: string; no_sustantiva: boolean | null }[];
 };
 
 // --- Paquete -------------------------------------------------------------------------
@@ -608,6 +778,8 @@ export type ResumenDelPaquete = {
    */
   recorridos: { total: number; cuerpo: unknown };
   omitidos: OmitidoDelPaquete[];
+  /** `null` en un motor anterior a las varias bases. */
+  bases: BasesDelPaquete | null;
 };
 
 /** Respuesta de `POST /api/dashboard/tablero/paquete`. El progreso se lee en `/api/jobs/<job_id>`. */
@@ -634,10 +806,14 @@ export type RecursoDelPaquete = {
   ext: string | null;
   ancho: number | null;
   alto: number | null;
+  /** En un recurso de contornos (`geo`, `geo_<código>`): el código de su base (15.7). */
+  base_datos?: string | null;
 };
 
 export type CategoriasDeFiltro = {
   variable: string;
+  /** Código de la base de origen del filtro en el paquete (15.7). */
+  base_datos?: string | null;
   /** Enunciado de la pregunta del filtro; `null` si el instrumento no lo trae. */
   etiqueta: string | null;
   categorias: { codigo: string; etiqueta: string | null }[];
@@ -661,6 +837,8 @@ export type IndiceDelPaquete = {
   };
   carpetas: string[];
   recursos: RecursoDelPaquete[];
+  /** Lista de opciones de cada pregunta que usa el tablero (14.2). Vacío en un paquete anterior. */
+  listas: ListaDelIndice[];
   archivos: ArchivoDelPaquete[];
   peso_total_bytes: number;
 };

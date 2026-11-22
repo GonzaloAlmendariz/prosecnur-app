@@ -6,7 +6,7 @@
  */
 
 import { DE_VARIAS_PREGUNTAS, medidaPara, perfilDe, type PerfilDePregunta } from "../../modelo/compatibles";
-import type { Bloque, Consulta, ItemDeCifra, Tablero, VariableDeFuente } from "../../modelo/tipos";
+import type { Bloque, Consulta, ItemDeCifra, Tablero, VariableDeFuente, Escalas, Territorio } from "../../modelo/tipos";
 
 export function porNombre(variables: readonly VariableDeFuente[]): Map<string, VariableDeFuente> {
   return new Map(variables.map((v) => [v.variable, v]));
@@ -17,13 +17,13 @@ export function porNombre(variables: readonly VariableDeFuente[]): Map<string, V
  * (como las muestra Datos > Preguntas). El motor las describe como de una opción; sin esto la galería nunca
  * ofrecía Radar, Mapa de calor, Líneas ni Dispersión, ni el inspector sumaba preguntas de la misma escala.
  */
-export function conEscalasConfirmadas(variables: readonly VariableDeFuente[], escalas: Tablero["escalas"]): VariableDeFuente[] {
+export function conEscalasConfirmadas(variables: readonly VariableDeFuente[], escalas: Escalas): VariableDeFuente[] {
   const confirmadas = new Set(escalas.confirmadas);
   return variables.map((v) => (v.tipo === "unica" && v.lista && confirmadas.has(v.lista) ? { ...v, tipo: "escala" } : v));
 }
 
 /** Perfil del bloque para la galería: el tipo de su primera pregunta y cuántas lleva. `null` sin pregunta conocida. */
-export function perfilDelBloque(b: Bloque, fuente: ReadonlyMap<string, VariableDeFuente>, territorio: Tablero["territorio"]): PerfilDePregunta | null {
+export function perfilDelBloque(b: Bloque, fuente: ReadonlyMap<string, VariableDeFuente>, territorio: Territorio | null): PerfilDePregunta | null {
   const vars = b.consulta?.variables ?? [];
   const primera = vars.length ? fuente.get(vars[0]) : undefined;
   if (!primera || b.tipo === "fila_cifras") return null;
@@ -32,7 +32,7 @@ export function perfilDelBloque(b: Bloque, fuente: ReadonlyMap<string, VariableD
 
 /** Consulta de partida de un bloque que todavía no tiene pregunta, con la primera que se elige. */
 export function consultaConPregunta(b: Bloque, v: VariableDeFuente): Consulta {
-  const base: Consulta = b.consulta ?? { medida: "frecuencia", variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false };
+  const base: Consulta = b.consulta ?? { medida: "frecuencia", variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null };
   return { ...base, medida: medidaPara(b.tipo, v.tipo), variables: [v.variable], cruce: null };
 }
 
@@ -55,6 +55,46 @@ export function itemNuevo(items: readonly ItemDeCifra[], v: VariableDeFuente | n
   if (!v) return { id, medida: "conteo", variables: [], codigo: null };
   if (v.tipo === "numerica") return { id, medida: "media", variables: [v.variable], codigo: null };
   return { id, medida: v.tipo === "multiple" ? "multiple" : "frecuencia", variables: [v.variable], codigo: v.opciones[0]?.codigo ?? null };
+}
+
+// --- Comparar por: convierte el gráfico en Cruce y lo devuelve a su tipo ------------
+
+/** Tipos de una sola pregunta que pasan a Cruce al elegir "Comparar por". */
+export const TIPOS_QUE_PASAN_A_CRUCE: readonly Bloque["tipo"][] = ["barras", "ranking", "dona", "tabla", "escala"];
+/** Clave del aspecto donde el Cruce recuerda de qué tipo venía, para volver al quitar la comparación. */
+export const TIPO_ANTES_DEL_CRUCE = "tipo_previo";
+
+/**
+ * Causa por la que el bloque no compara por otra pregunta, o `null` si puede: un Cruce, o un gráfico de una
+ * sola pregunta de una opción o de escala, que al elegir la pregunta pasa a Cruce.
+ */
+export function causaSinCompararPor(b: Bloque, tipoDeLaPregunta: VariableDeFuente["tipo"] | null): string | null {
+  if (b.consulta?.comparar_bases?.length) return "El gráfico ya compara entre bases.";
+  if (b.tipo === "fila_cifras") return "No aplica a una fila de cifras.";
+  if (b.tipo === "cruce") return null;
+  if (!TIPOS_QUE_PASAN_A_CRUCE.includes(b.tipo) || (b.consulta?.variables.length ?? 0) !== 1) return "Este tipo de gráfico no compara por otra pregunta.";
+  if (tipoDeLaPregunta !== "unica" && tipoDeLaPregunta !== "escala") return "Solo se compara una pregunta de una opción o de escala.";
+  return null;
+}
+
+/**
+ * El bloque comparando por `segmento`: si no era un Cruce pasa a serlo y recuerda su tipo; conserva la
+ * pregunta, el filtro y el título. Solo el tipo y la consulta: quien llama acomoda la rejilla.
+ */
+export function bloqueQueComparaPor(b: Bloque, segmento: string): Pick<Bloque, "tipo" | "consulta" | "aspecto"> {
+  if (!b.consulta) return { tipo: b.tipo, consulta: b.consulta, aspecto: b.aspecto };
+  if (b.tipo === "cruce") return { tipo: "cruce", consulta: { ...b.consulta, cruce: segmento }, aspecto: b.aspecto };
+  return { tipo: "cruce", consulta: { ...b.consulta, medida: "cruce", cruce: segmento }, aspecto: { ...b.aspecto, [TIPO_ANTES_DEL_CRUCE]: b.tipo } };
+}
+
+/** El Cruce sin comparación: vuelve al tipo del que venía (o queda en Cruce, sin segmento, si nació así). */
+export function bloqueSinCompararPor(b: Bloque): Pick<Bloque, "tipo" | "consulta" | "aspecto"> {
+  if (!b.consulta) return { tipo: b.tipo, consulta: b.consulta, aspecto: b.aspecto };
+  const previo = b.aspecto[TIPO_ANTES_DEL_CRUCE];
+  const tipo = typeof previo === "string" && (TIPOS_QUE_PASAN_A_CRUCE as readonly string[]).includes(previo) ? (previo as Bloque["tipo"]) : null;
+  if (!tipo) return { tipo: b.tipo, consulta: { ...b.consulta, cruce: null }, aspecto: b.aspecto };
+  const { [TIPO_ANTES_DEL_CRUCE]: _previo, ...aspecto } = b.aspecto;
+  return { tipo, consulta: { ...b.consulta, medida: "frecuencia", cruce: null }, aspecto };
 }
 
 // --- Estantes: filtro fijo y segmento del bloque (etapa E3) ------------------------

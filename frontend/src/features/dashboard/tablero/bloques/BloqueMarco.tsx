@@ -14,8 +14,8 @@ import { CATALOGO } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
 import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
 import { esEnunciado, rotuloCorto, tituloDePregunta } from "../modelo/rotulos";
-import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero } from "../modelo/tipos";
-import { notasDeAvisos } from "./causas";
+import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero, RotulosDeBase } from "../modelo/tipos";
+import { baseYAvisos } from "./causas";
 import { enunciadoGuardado } from "./partes";
 import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoVacio } from "./estados";
 import { BotonImagen } from "../lector/publicado/BotonImagen";
@@ -46,7 +46,7 @@ export function enteroDelAspecto(aspecto: ObjetoLibre, clave: string, partida: n
  * Nunca el nombre del tipo de bloque cuando el bloque tiene pregunta.
  * `completo` es el enunciado cuando el título es otro texto (el rótulo).
  */
-export function tituloCompletoDelBloque(bloque: Bloque, rotulos: Tablero["rotulos"]): { titulo: string; completo: string | null } {
+export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase): { titulo: string; completo: string | null } {
   const propio = textoDelAspecto(bloque.aspecto, "titulo");
   const variables = bloque.consulta?.variables ?? [];
   const variable = variables.length === 1 ? variables[0] : null;
@@ -59,7 +59,7 @@ export function tituloCompletoDelBloque(bloque: Bloque, rotulos: Tablero["rotulo
   return { titulo: CATALOGO[bloque.tipo].nombre, completo: null };
 }
 
-export function tituloDelBloque(bloque: Bloque, rotulos: Tablero["rotulos"]): string {
+export function tituloDelBloque(bloque: Bloque, rotulos: RotulosDeBase): string {
   return tituloCompletoDelBloque(bloque, rotulos).titulo;
 }
 
@@ -186,7 +186,8 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
     (v) => rotuloCortoDe(bloque, contexto, v),
     (v, c) => etiquetaDeCategoria(contexto, v, c),
   );
-  const textoPie = unirNotas([pie, nota, ...notasDeAvisos(avisos ?? [])]);
+  const [base, ...deAvisos] = baseYAvisos(pie, avisos ?? [], { variable: (v) => contexto.rotulosDeFiltros?.[v] ?? rotuloCortoDe(bloque, contexto, v), base: contexto.base?.rotulo });
+  const textoPie = unirNotas(pie ? [base, nota, ...deAvisos] : [nota, base, ...deAvisos]);
   const sinCabecera = tituloOpcional && !textoDelAspecto(bloque.aspecto, "titulo") && !ficha && !aviso;
   const conAcciones = contexto.modo === "lector" && CATALOGO[bloque.tipo].conConsulta && !sinCabecera;
   return (
@@ -217,7 +218,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
       {flotante}
       {textoPie ? (
         <footer className="tb-bloque-pie">
-          <span className="tb-bloque-base">{textoPie}</span>
+          <span className="tb-bloque-base" title={textoPie}>{textoPie}</span>
         </footer>
       ) : null}
     </article>

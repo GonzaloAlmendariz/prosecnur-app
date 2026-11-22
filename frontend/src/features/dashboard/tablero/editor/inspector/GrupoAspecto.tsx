@@ -13,8 +13,10 @@ import { Formato } from "./Formato";
 import { FormatoCondicional } from "./FormatoCondicional";
 import { SeccionDelInspector } from "./SeccionDelInspector";
 import { Type } from "../../../../../vendor/lucide-react";
+import { useCapasVigentes } from "../../estado/baseVigente";
 
 export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tablero }) {
+  const capas = useCapasVigentes(tablero);
   const sinTitulo = { ...bloque, aspecto: { ...bloque.aspecto, titulo: null } };
   return (
     <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/formato" data-qa-geometry-contract="intrinsic">
@@ -22,7 +24,7 @@ export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tab
         <CampoDeTexto
           rotulo="Título"
           valor={textoDelAspecto(bloque.aspecto, "titulo") ?? ""}
-          partida={tituloDelBloque(sinTitulo, tablero.rotulos)}
+          partida={tituloDelBloque(sinTitulo, capas.rotulos)}
           alCambiar={(t) => ponerAspecto(bloque, "titulo", t)}
         />
         <CampoDeTexto rotulo="Subtítulo" valor={textoDelAspecto(bloque.aspecto, "subtitulo") ?? ""} alCambiar={(t) => ponerAspecto(bloque, "subtitulo", t)} />

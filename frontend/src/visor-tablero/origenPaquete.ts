@@ -22,7 +22,8 @@
 
 import { normalizarGeo, type GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import type { CategoriaDeFiltro, FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
-import type { FiltroActivo, OrigenDeResultados } from "../features/dashboard/tablero/modelo/contratoVista";
+import { baseDeLectura, basePredeterminada, capasDe, rotuloPropioDelFiltro } from "../features/dashboard/tablero/modelo/bases";
+import type { BasesDeLaVista, FiltroActivo, ListaDePregunta, ListasDePreguntas, OrigenDeResultados } from "../features/dashboard/tablero/modelo/contratoVista";
 import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
 import { corteDelBloque } from "../features/dashboard/tablero/modelo/corteDeBloque";
 import { normalizarEstadoDelPaquete, normalizarIndiceDelPaquete, normalizarTablero } from "../features/dashboard/tablero/modelo/normalizar";
@@ -148,8 +149,47 @@ export async function geoDelPaquete(leer: LectorDeArchivos, senal?: AbortSignal,
 }
 
 /** Ruta de los contornos según el índice (`recursos`, `tipo: "geo"`); sin índice o sin la entrada, la de siempre. */
-export function rutaDeGeo(indice: IndiceDelPaquete | null): string {
-  return indice?.recursos.find((r) => r.tipo === "geo" || r.id === "geo")?.archivo ?? RUTA_GEO;
+export function rutaDeGeo(indice: IndiceDelPaquete | null, base: string | null = null): string {
+  const deGeo = (indice?.recursos ?? []).filter((r) => r.tipo === "geo" || r.id === "geo" || r.id.startsWith("geo_"));
+  // Con varias bases cada una trae sus contornos (`geo`, `geo_<código>`; contrato E3, 15.7): se elige por la base.
+  const deLaBase = base ? deGeo.find((r) => r.base_datos === base) : undefined;
+  return (deLaBase ?? deGeo.find((r) => r.id === "geo") ?? deGeo[0])?.archivo ?? RUTA_GEO;
+}
+
+/**
+ * Lista de opciones de cada pregunta que usa el tablero, por base (`indice.listas`, contrato E3, 14.2 y 15.7):
+ * con ella cada opción toma el color de su lista y las opciones que quedan fuera de la escala ("No sabe") van
+ * en un color neutro. Un paquete anterior no la trae y el visor pinta con los colores de partida de cada bloque.
+ */
+export function listasDelPaquete(paquete: PaqueteAbierto): Record<string, ListasDePreguntas> {
+  const { tablero, indice } = paquete;
+  const predeterminada = basePredeterminada(tablero);
+  const out: Record<string, Record<string, ListaDePregunta>> = {};
+  for (const l of indice?.listas ?? []) {
+    const base = l.base_datos ?? predeterminada;
+    const fuera = l.opciones.filter((o) => o.no_sustantiva === true).map((o) => o.codigo);
+    (out[base] ??= {})[l.variable] = {
+      lista: l.lista,
+      escala: l.escala,
+      opciones: l.opciones.map((o) => o.codigo),
+      ...(fuera.length ? { noSustantivas: fuera } : {}),
+    };
+  }
+  return out;
+}
+
+/**
+ * Lo que la vista necesita de las bases del paquete: la predeterminada, si el tablero usa más de una (solo
+ * entonces un bloque nombra la suya) y las listas de opciones por base. El nombre de una base en el paquete es un
+ * código (`b1`, `b2`); lo que se lee es su rótulo, que viaja en `bases.rotulos`.
+ */
+export function basesDelPaquete(paquete: PaqueteAbierto): BasesDeLaVista {
+  const { tablero } = paquete;
+  return {
+    activa: basePredeterminada(tablero),
+    varias: Object.keys(tablero.bases.rotulos).length > 1,
+    listas: listasDelPaquete(paquete),
+  };
 }
 
 /**
@@ -214,7 +254,7 @@ export function origenDelPaquete(leer: LectorDeArchivos, tablero: Tablero): Orig
           out[b.id] = b.tipo === "ficha_tecnica" ? ((await estado(rutaDeEstado(pagina.id, [], tablero.cortes.variables), senal))[b.id] ?? null) : null;
           return;
         }
-        const corte = corteDelBloque(b, pagina, filtro, tablero.territorio).aplica;
+        const corte = corteDelBloque(b, pagina, filtro, capasDe(tablero, baseDeLectura(tablero, pagina, b)).territorio).aplica;
         const resultados = await estado(rutaDeEstado(pagina.id, corte, tablero.cortes.variables), senal);
         out[b.id] = resultados[b.id] ?? null;
       });
@@ -270,7 +310,7 @@ export function filtrosDeLaBarra(paquete: PaqueteAbierto, sinFiltro: ResultadosP
     const enunciado = etiquetasDeFiltro.get(variable) ?? enunciados.get(variable);
     return {
       variable,
-      rotulo: tablero.rotulos[variable] ?? enunciado ?? variable,
+      rotulo: rotuloPropioDelFiltro(tablero, variable) ?? enunciado ?? variable,
       ...(enunciado ? { enunciado } : {}),
       forma: tablero.cortes.formas[variable],
       categorias,

@@ -12,14 +12,14 @@
 import { PulsoField } from "../../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { Filter, Split } from "../../../../../vendor/lucide-react";
-import { medidaPara } from "../../modelo/compatibles";
 import type { ContextoDeBloque } from "../../modelo/contratoVista";
-import type { Bloque, Tablero, VariableDeFuente } from "../../modelo/tipos";
+import type { Bloque, RotulosDeBase, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { opcionesDePreguntas, type OpcionDePregunta } from "../controles/modeloSelector";
 import { SelectorDePregunta } from "../controles/SelectorDePregunta";
-import { parcharBloque } from "./accionesInspector";
+import { parcharBloque, reemplazarBloque } from "./accionesInspector";
 import { Casilla } from "./Casilla";
-import { filtroFijoPosible, preguntasConCategorias, segmentoPosible } from "./modeloInspector";
+import { bloqueQueComparaPor, bloqueSinCompararPor, causaSinCompararPor, filtroFijoPosible, preguntasConCategorias, segmentoPosible } from "./modeloInspector";
+import { useCapasVigentes } from "../../estado/baseVigente";
 
 const SIN = "__sin";
 
@@ -31,8 +31,8 @@ export type EstantesProps = {
 };
 
 /** Las preguntas que no se pueden elegir salen apagadas, con su causa debajo. */
-function opciones(vs: readonly VariableDeFuente[], tablero: Tablero, posible: (v: string) => { ok: boolean; causa: string | null }): OpcionDePregunta[] {
-  return opcionesDePreguntas(vs, tablero.rotulos, (v) => {
+function opciones(vs: readonly VariableDeFuente[], rotulos: RotulosDeBase, posible: (v: string) => { ok: boolean; causa: string | null }): OpcionDePregunta[] {
+  return opcionesDePreguntas(vs, rotulos, (v) => {
     const p = posible(v);
     return p.ok ? null : (p.causa ?? "No se puede elegir en este bloque.");
   });
@@ -40,18 +40,15 @@ function opciones(vs: readonly VariableDeFuente[], tablero: Tablero, posible: (v
 
 const OPCION_SIN_FILTRO: OpcionDePregunta = { valor: SIN, rotulo: "Sin filtro" };
 
-/** Causa por la que el bloque no compara por otra pregunta, o `null` si puede. */
-export function causaSinComparar(bloque: Bloque): string | null {
-  if (bloque.tipo === "fila_cifras") return "No aplica a una fila de cifras.";
-  return medidaPara(bloque.tipo, "unica") === "cruce" ? null : "Solo el tipo Cruce compara por otra pregunta.";
-}
+const OPCION_SIN_COMPARAR: OpcionDePregunta = { valor: SIN, rotulo: "Sin comparar" };
 
 export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
+  const capas = useCapasVigentes(tablero);
   const c = bloque.consulta;
   const pagina = contexto.filtroDePagina ?? null;
-  const candidatas = preguntasConCategorias([...fuente.values()]).filter((v) => !tablero.excluidas.includes(v.variable));
-  const deSegmento = c ? opciones(candidatas, tablero, (v) => segmentoPosible(bloque, pagina, v)) : [];
-  const deFiltro = c ? opciones(candidatas, tablero, (v) => filtroFijoPosible(bloque, pagina, v)) : [];
+  const candidatas = preguntasConCategorias([...fuente.values()]).filter((v) => !capas.excluidas.includes(v.variable));
+  const deSegmento = c ? opciones(candidatas, capas.rotulos, (v) => segmentoPosible(bloque, pagina, v)) : [];
+  const deFiltro = c ? opciones(candidatas, capas.rotulos, (v) => filtroFijoPosible(bloque, pagina, v)) : [];
   const filtro = c?.filtro ?? null;
   const variableDelFiltro = filtro ? fuente.get(filtro.variable) : undefined;
   const segmento = c?.cruce ? deSegmento.find((o) => o.valor === c.cruce) : undefined;
@@ -66,14 +63,16 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
         valor={segmento?.rotulo ?? null}
         titulo={segmento?.enunciado}
         vacio="Sin elegir"
-        causa={c ? causaSinComparar(bloque) : "El bloque no tiene pregunta."}
+        causa={c ? causaSinCompararPor(bloque, c.variables[0] ? (fuente.get(c.variables[0])?.tipo ?? null) : null) : "El bloque no tiene pregunta."}
         accion={c ? (
           <SelectorDePregunta
             boton={segmento ? "Cambiar" : "Elegir"}
             ariaLabel="Comparar por"
             valor={c.cruce ?? undefined}
-            opciones={deSegmento}
-            alElegir={(v) => parcharBloque(bloque.id, { consulta: { ...c, cruce: v } })}
+            opciones={c.cruce ? [OPCION_SIN_COMPARAR, ...deSegmento] : deSegmento}
+            // Elegir la pregunta convierte el gráfico en Cruce (conserva pregunta, filtro y título); quitarla lo
+            // devuelve al tipo que tenía.
+            alElegir={(v) => reemplazarBloque(bloque, v === SIN ? bloqueSinCompararPor(bloque) : bloqueQueComparaPor(bloque, v))}
           />
         ) : null}
       />
@@ -83,7 +82,7 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
         valor={filtro ? `${delFiltro?.rotulo ?? filtro.variable}: ${categoria}` : null}
         titulo={delFiltro?.enunciado}
         vacio="Sin filtro"
-        causa={sinConsulta ? (bloque.tipo === "fila_cifras" ? "No aplica a una fila de cifras." : "El bloque no tiene pregunta.") : null}
+        causa={sinConsulta ? (bloque.tipo === "fila_cifras" ? "No aplica a una fila de cifras." : "El bloque no tiene pregunta.") : c.comparar_bases?.length ? "No aplica a un gráfico que compara entre bases." : null}
         accion={c ? (
           <SelectorDePregunta
             boton={filtro ? "Cambiar" : "Elegir"}

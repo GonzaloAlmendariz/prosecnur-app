@@ -13,7 +13,7 @@ const v = (variable: string, lista: string, etiquetas: string[]): VariableDeFuen
   sirve_como_corte: false, categorias: [], seccion: null, seccion_raiz: null, lista, ordinal: null, contexto: null, bateria: 1,
 });
 const fuente: FuenteDelTablero = {
-  base: "b", bases: ["b"], casos: { cuentan: 10, con_peso: 10 }, ponderado: false, avisos: [],
+  base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 10, con_peso: 10 }, ponderado: false, avisos: [],
   variables: [v("S", "sexo", ["Hombre", "Mujer"]), v("A", "acuerdo", ["Nada", "Poco", "Algo", "Mucho"])],
 };
 
@@ -39,7 +39,7 @@ describe("colores por lista", () => {
     const arena = document.querySelector<HTMLButtonElement>("button[aria-label='Arena']");
     expect(arena, "el selector de color de la opción").not.toBeNull();
     act(() => arena?.click());
-    expect(useTableroStore.getState().documento?.paletas).toEqual({ sexo: { "1": "#ddcc77" } });
+    expect(useTableroStore.getState().documento?.paletas).toEqual({ default: { sexo: { "1": "#ddcc77" } } });
     pintar();
     expect(document.querySelector("button[aria-label^='Color de Hombre']")?.getAttribute("aria-label")).toBe("Color de Hombre: Arena");
     expect(document.querySelectorAll(".tablero-colores-previa > i"), "la vista previa lleva un tramo por opción").toHaveLength(2);

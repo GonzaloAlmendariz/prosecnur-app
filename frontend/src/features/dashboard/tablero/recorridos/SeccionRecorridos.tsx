@@ -34,7 +34,6 @@ import { categoriasDeLaFuente } from "../estado/categoriasDeLaFuente";
 import { useGeoDelTablero } from "../estado/geoDelTablero";
 import { laminaElegida, recorridoElegido, useRecorridosStore } from "../estado/useRecorridosStore";
 import { useTableroStore } from "../estado/useTableroStore";
-import { listasDePreguntas } from "../modelo/paletas";
 import { rotuloCorto } from "../modelo/rotulos";
 import type { Maqueta, Pagina } from "../modelo/tipos";
 import { useAnchoDelTablero } from "../navegacion/useAnchoDelTablero";
@@ -53,6 +52,8 @@ import { RecorridosListos } from "./RecorridosListos";
 import { olvidarFicha, useFichaDelEstudio } from "./useFichaDelEstudio";
 import { useRevisionDeRecorridos } from "./useRevisionDeRecorridos";
 import "./recorridos.css";
+import { useBasesDeLaVista } from "../estado/useBases";
+import { capasPredeterminadas } from "../modelo/bases";
 
 const ES_MAPA = new Set(["mapa_cobertura", "mapa_resultado", "areas"]);
 
@@ -78,7 +79,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   const categorias = useMemo(() => categoriasDeLaFuente(fuente), [fuente]);
   const datos = useMemo(() => datosDeLaFuente(fuente), [fuente]);
   const enunciados = useMemo(() => Object.fromEntries((fuente?.variables ?? []).map((v) => [v.variable, v.etiqueta])), [fuente]);
-  const rotulos = documento?.rotulos;
+  const bases = useBasesDeLaVista(documento);
+  const rotulos = useMemo(() => (documento ? capasPredeterminadas(documento, bases.activa).rotulos : undefined), [documento, bases.activa]);
   const rotulo = useCallback(
     (v: string) => {
       const enunciado = fuente?.variables.find((x) => x.variable === v)?.etiqueta;
@@ -86,8 +88,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     },
     [rotulos, fuente],
   );
-  const escalas = documento?.escalas;
-  const listas = useMemo(() => (escalas ? listasDePreguntas(fuente, escalas) : undefined), [fuente, escalas]);
+  const listas = bases.listas?.[bases.activa ?? ""];
   const logos = documento?.identidad.logos;
   const imagenes = useMemo(() => imagenesDelTablero(logos ?? []), [logos]);
   const { ficha, estudio } = useFichaDelEstudio(documento, fuente);
@@ -96,9 +97,9 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   const paginas = documento?.paginas;
   const paginaDeMapas = useMemo((): Pagina | null => {
     const mapas = (paginas ?? []).flatMap((p) => p.bloques.filter((b) => ES_MAPA.has(b.tipo)));
-    return mapas.length ? { id: "mapas-del-tablero", nombre: "", icono: "", filtro: null, bloques: mapas } : null;
+    return mapas.length ? { id: "mapas-del-tablero", nombre: "", icono: "", base_datos: null, filtro: null, bloques: mapas } : null;
   }, [paginas]);
-  const { geo, errorDeGeo } = useGeoDelTablero(guardado?.territorio ?? null, paginaDeMapas);
+  const { geo, errorDeGeo } = useGeoDelTablero(guardado ? capasPredeterminadas(guardado, bases.activa).territorio : null, paginaDeMapas, bases.activa);
 
   const enNuevo = pestana === PESTANA_RECORRIDO_NUEVO;
   const { recorrido, retirado } = documento ? recorridoElegido(documento, enNuevo ? null : pestana) : { recorrido: null, retirado: false };

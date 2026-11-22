@@ -42,7 +42,7 @@ export function bloqueQueSeGraba(pagina: Pagina, foco: string | null): Bloque | 
  * `insertarLamina` les da uno libre. `idNuevo` nombra la segunda mitad de una escala partida.
  */
 export function pasosGrabados(
-  t: Pick<Tablero, "paginas" | "cortes" | "identidad" | "rotulos">,
+  t: Tablero,
   pagina: Pagina,
   filtro: readonly Filtro[],
   foco: string | null,

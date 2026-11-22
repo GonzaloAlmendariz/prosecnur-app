@@ -19,7 +19,7 @@ import { PulsoButton } from "../../../components/PulsoButton";
 import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States";
 import { esSeccionTablero, type SeccionTableroId } from "../../../lib/navegacion/catalogos/dashboard";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
-import { LayoutTemplate, RotateCcw } from "../../../vendor/lucide-react";
+import { LayoutTemplate, Pin, RotateCcw } from "../../../vendor/lucide-react";
 import { barraDelModulo } from "./BarraDelModulo";
 import { pestanaDatos, SeccionDatos } from "./datos/SeccionDatos";
 import { imagenesDelTablero } from "../../../api/dashboardTablero";
@@ -28,10 +28,11 @@ import { EditorDiseno } from "./editor/EditorDiseno";
 import { titularTablero } from "./editor/accionesDelEditor";
 import { categoriasDeLaFuente } from "./estado/categoriasDeLaFuente";
 import { olvidarGeo, useGeoDelTablero } from "./estado/geoDelTablero";
-import { listasDePreguntas } from "./modelo/paletas";
+import { baseDePagina, capasDe, rotuloPropioDelFiltro } from "./modelo/bases";
+import { useBasesDeLaVista, useBasesDelEstudio, useFuenteDeBase } from "./estado/useBases";
 import { useLectorStore } from "./estado/useLectorStore";
 import { useSeleccionStore } from "./estado/useSeleccionStore";
-import { olvidarResultados, useResultados } from "./estado/useResultados";
+import { EVENTOS_QUE_OLVIDAN_RESULTADOS, olvidarResultados, useResultados } from "./estado/useResultados";
 import { useTableroStore } from "./estado/useTableroStore";
 import { AccionesEnLaApp } from "./lector/AccionesEnLaApp";
 import { casosDelFiltro } from "./lector/publicado/casosDelLector";
@@ -122,9 +123,18 @@ export default function TableroModulo() {
       olvidarGeo();
       leer();
     };
+    // La base activa o la configuración de Analítica cambiaron sin tocar el documento: las cifras resueltas y
+    // la lista de preguntas son de antes. Se vacían y se vuelve a leer la fuente.
+    const alCambiarLaBase = () => {
+      olvidarResultados();
+      olvidarGeo();
+      void useTableroStore.getState().refrescarBase();
+    };
     window.addEventListener("pulso:session-changed", alCambiarDeSesion);
+    for (const evento of EVENTOS_QUE_OLVIDAN_RESULTADOS) window.addEventListener(evento, alCambiarLaBase);
     return () => {
       window.removeEventListener("pulso:session-changed", alCambiarDeSesion);
+      for (const evento of EVENTOS_QUE_OLVIDAN_RESULTADOS) window.removeEventListener(evento, alCambiarLaBase);
       // Lo pendiente se escribe al salir del módulo, sin esperar la pausa.
       void useTableroStore.getState().guardarAhora();
     };
@@ -139,14 +149,22 @@ export default function TableroModulo() {
     () => (vistaPrevia ? filtroAdmitido(documento, alcance.filtro) : SIN_FILTRO),
     [vistaPrevia, documento, alcance.filtro],
   );
-  const rotulos = documento?.rotulos;
+  // Varias bases (contrato E3, sección 15): la página trabaja en su base; sus rótulos, su territorio, sus
+  // preguntas y sus listas de opciones son los de esa base.
+  const basesDeLaVista = useBasesDeLaVista(documento);
+  const basePagina = documento ? baseDePagina(documento, pagina, basesDeLaVista.activa) : (basesDeLaVista.activa ?? "");
+  const fuenteDePagina = useFuenteDeBase(basePagina);
+  const capasDePagina = useMemo(() => (documento ? capasDe(documento, basePagina) : null), [documento, basePagina]);
+  const capasGuardadas = useMemo(() => (guardado ? capasDe(guardado, basePagina) : null), [guardado, basePagina]);
+  const rotulos = capasDePagina?.rotulos;
   // El nombre corto de la pregunta (el rótulo del documento o el corto del enunciado), como en la barra de filtros.
   const rotulo = useCallback(
     (v: string) => {
-      const enunciado = fuente?.variables.find((x) => x.variable === v)?.etiqueta;
-      return rotulos?.[v] ?? (enunciado ? rotuloCorto(enunciado) : v);
+      const enunciado = (fuenteDePagina ?? fuente)?.variables.find((x) => x.variable === v)?.etiqueta;
+      const propio = (documento ? rotuloPropioDelFiltro(documento, v, basesDeLaVista.activa) : null) ?? rotulos?.[v];
+      return propio ?? (enunciado ? rotuloCorto(enunciado) : v);
     },
-    [rotulos, fuente],
+    [rotulos, fuente, fuenteDePagina, documento, basesDeLaVista.activa],
   );
   const categoria = useCallback((v: string, codigo: string) => categorias?.[v]?.[codigo] ?? null, [categorias]);
   // Resaltado cruzado y clic que filtra a otros bloques (E5): solo en la Vista previa.
@@ -159,21 +177,23 @@ export default function TableroModulo() {
     rotulo,
     categoria,
   });
+  const basesDelEstudio = useBasesDelEstudio();
+  const basesDelPedido = useMemo(() => ({ documento, activa: basesDeLaVista.activa }), [documento, basesDeLaVista.activa]);
   const { cargas, calculando } = useResultados(
     seccion === "diseno" ? pagina : null,
     guardado,
     filtro,
-    documento?.territorio ?? null,
+    capasDePagina?.territorio ?? null,
     undefined,
     rotulo,
     interacciones.filtros.porBloque,
+    basesDelPedido,
   );
   const { columnas, movimientoReducido } = useAnchoDelTablero();
   // Contornos de los mapas, con el territorio guardado (el que lee el motor), solo si la página tiene un mapa.
-  const { geo, errorDeGeo } = useGeoDelTablero(guardado?.territorio ?? null, seccion === "diseno" ? pagina : null);
+  const { geo, errorDeGeo } = useGeoDelTablero(capasGuardadas?.territorio ?? null, seccion === "diseno" ? pagina : null, basePagina || null);
   // Lista de opciones de cada pregunta: con ella cada opción toma el color de su lista en todos los bloques.
-  const escalas = documento?.escalas;
-  const listas = useMemo(() => (escalas ? listasDePreguntas(fuente, escalas) : undefined), [fuente, escalas]);
+  const listas = basesDeLaVista.listas?.[basePagina];
 
   // La última página de Diseño: volver desde otra sección la abre (SeccionesDelTablero).
   useEffect(() => {
@@ -239,6 +259,20 @@ export default function TableroModulo() {
     <Alert kind="error">
       <strong>No se pudieron aplicar los cambios.</strong> {errorDeGuardado}
     </Alert>
+  ) : basesDelEstudio.sinFijar ? (
+    // Varias bases y ninguna fijada: el tablero calcula con la que esté activa en Analítica y no se puede publicar.
+    <Alert
+      kind="warn"
+      acciones={(
+        <PulsoButton variant="secondary" size="sm" onClick={() => useTableroStore.getState().fijarBase(basesDelEstudio.predeterminada)}>
+          <Pin size={14} aria-hidden="true" />
+          {`Fijar la base ${basesDelEstudio.rotulo(basesDelEstudio.predeterminada)}`}
+        </PulsoButton>
+      )}
+    >
+      <strong>Falta fijar la base del tablero.</strong>
+      {` El estudio tiene ${basesDelEstudio.lista.length} bases y el tablero calcula con la que esté activa en Analítica (${basesDelEstudio.rotulo(basesDelEstudio.predeterminada)}): si cambia, cambian sus cifras.`}
+    </Alert>
   ) : seccion === "diseno" && sinBase ? (
     // Sin base analítica no hay preguntas que añadir: el aviso dice la causa y lleva a prepararla.
     <Alert
@@ -259,6 +293,8 @@ export default function TableroModulo() {
         errorDeFuente={errorDeFuente}
         pestana={pestanaDatos(pestana)}
         onPestana={(id) => irA("pestana", id, { replace: true })}
+        base={foco}
+        onBase={(b) => alcance.ponerFoco(b)}
       />
     );
   } else if (seccion === "recorridos" && carga === "listo" && documento) {
@@ -298,7 +334,8 @@ export default function TableroModulo() {
       <EditorDiseno
         tablero={documento}
         pagina={pagina}
-        fuente={fuente}
+        fuente={fuenteDePagina}
+        bases={basesDeLaVista}
         retirada={retirada}
         onPagina={(id) => irA("pestana", id)}
         cargas={cargas}
@@ -312,7 +349,8 @@ export default function TableroModulo() {
         cabecera={vistaPrevia ? (
           <CabeceraDelLector
             tablero={documento}
-            fuente={fuente}
+            fuente={fuenteDePagina ?? fuente}
+            base={basesDelEstudio.varias ? basesDelEstudio.rotulo(basePagina) : null}
             casosConFiltro={casosDelFiltro(pagina, cargas, filtro)}
             acciones={(
               <AccionesEnLaApp
@@ -321,7 +359,7 @@ export default function TableroModulo() {
                 filtro={filtro}
                 rotulo={rotulo}
                 categoria={categoria}
-                casos={fuente ? textoDeCasos(fuente.casos.cuentan, casosDelFiltro(pagina, cargas, filtro)) : null}
+                casos={(fuenteDePagina ?? fuente) ? textoDeCasos((fuenteDePagina ?? fuente)!.casos.cuentan, casosDelFiltro(pagina, cargas, filtro), basesDelEstudio.varias ? basesDelEstudio.rotulo(basePagina) : null) : null}
               />
             )}
           />
@@ -363,6 +401,7 @@ export default function TableroModulo() {
               geo={geo}
               errorDeGeo={errorDeGeo}
               listas={listas}
+              bases={basesDeLaVista}
             />
           </div>
         ) : null}

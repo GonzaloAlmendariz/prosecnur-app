@@ -65,7 +65,7 @@ const conTotal = resultado({
 
 describe("Barras con agrupaciones, total y formato", () => {
   it("los extremos van debajo como filas de resumen, sin quitar las opciones", () => {
-    pintar(Barras, bloqueDePrueba("barras", { variables: ["A7_trust"], comparar_total: true }), conTotal);
+    pintar(Barras, bloqueDePrueba("barras", { variables: ["A7_trust"], comparar_total: true, base_datos: null }), conTotal);
     const rotulos = [...host.querySelectorAll(".tb-barra-rot")].map((x) => x.textContent);
     expect(rotulos).toEqual(["Totalmente en desacuerdo", "En desacuerdo", "Ni de acuerdo ni en desacuerdo", "De acuerdo", "Totalmente de acuerdo", "De acuerdo", "En desacuerdo"]);
     expect(host.querySelectorAll(".tb-barra.is-grupo")).toHaveLength(2);
@@ -73,7 +73,7 @@ describe("Barras con agrupaciones, total y formato", () => {
   });
 
   it("con filtro: la marca del total donde R lo publica y la diferencia que R escribió; donde no, lo dice", () => {
-    pintar(Barras, bloqueDePrueba("barras", { variables: ["A7_trust"], comparar_total: true }), conTotal);
+    pintar(Barras, bloqueDePrueba("barras", { variables: ["A7_trust"], comparar_total: true, base_datos: null }), conTotal);
     const filas = [...host.querySelectorAll(".tb-barra")];
     expect(filas[0].querySelector(".tb-marca-total")).not.toBeNull();
     expect(filas[0].querySelector(".tb-barra-dif")?.textContent).toBe("+6.9 puntos");
@@ -86,7 +86,7 @@ describe("Barras con agrupaciones, total y formato", () => {
 
   it("sin filtro no hay marca del total aunque se haya pedido", () => {
     const sinFiltro = { ...conTotal, corte: [] };
-    pintar(Barras, bloqueDePrueba("barras", { variables: ["A7_trust"], comparar_total: true }), sinFiltro);
+    pintar(Barras, bloqueDePrueba("barras", { variables: ["A7_trust"], comparar_total: true, base_datos: null }), sinFiltro);
     expect(host.querySelector(".tb-marca-total")).toBeNull();
     expect(texto()).not.toContain("total del estudio");
   });
@@ -150,7 +150,7 @@ describe("Cifra con promedio, agrupación y comparación", () => {
   });
 
   it("la cifra de una agrupación (por su id) con la diferencia frente al total y el total con su base", () => {
-    pintar(Cifra, bloqueDePrueba("cifra", { variables: ["A7_trust"], comparar_total: true }, { titulo: "Confía", codigo: "favorable" }), conTotal);
+    pintar(Cifra, bloqueDePrueba("cifra", { variables: ["A7_trust"], comparar_total: true, base_datos: null }, { titulo: "Confía", codigo: "favorable" }), conTotal);
     expect(host.querySelector(".tb-cifra-num")?.textContent).toBe(`17.3${E}%`);
     expect(host.querySelector(".tb-cifra-dif")?.textContent).toBe("−1.0 punto frente al total");
     expect(texto()).toContain("Base: 81 casos");
@@ -158,7 +158,7 @@ describe("Cifra con promedio, agrupación y comparación", () => {
   });
 
   it("si R no trae la diferencia, no se escribe y se dice por qué", () => {
-    pintar(Cifra, bloqueDePrueba("cifra", { variables: ["A7_trust"], comparar_total: true }, { titulo: "Confía", codigo: "3" }), conTotal);
+    pintar(Cifra, bloqueDePrueba("cifra", { variables: ["A7_trust"], comparar_total: true, base_datos: null }, { titulo: "Confía", codigo: "3" }), conTotal);
     expect(host.querySelector(".tb-cifra-dif")).toBeNull();
     expect(texto()).toContain("Sin comparación: el total del estudio no se publica");
   });
@@ -184,7 +184,7 @@ describe("avisos del motor redactados desde su código", () => {
       celdas: [celda("1", "Sí", 0.6, 385, "publicable", 641), celda("2", "No", 0.4, 256, "publicable", 641)],
     });
     pintar(Tabla, bloqueDePrueba("tabla", { variables: ["A7_trust"] }), r);
-    expect(texto()).toContain("Esta cifra tiene un filtro fijo y no responde al filtro del lector sobre la misma pregunta.");
+    expect(texto()).toContain("Su filtro fijo prevalece sobre el del lector.");
   });
 
   it("una fila de cifras con un promedio ya lo dibuja", () => {
@@ -221,7 +221,7 @@ describe("cierre de E3: avisos nuevos en todos los bloques y nota sin su propio 
       codigos: medida === "promedio" ? ["1", "5"] : [],
       celdas: medida === "promedio" ? [celda("promedio", "Promedio", 3.1, 1283, "publicable", 1283)] : [celda("1", "Sí", 0.6, 770, "publicable", 1283), celda("2", "No", 0.4, 513, "publicable", 1283)],
     });
-  const frase = "Esta cifra no aplica el filtro de Nivel educativo: con él sumaría más de dos preguntas entre filtros y cruce.";
+  const frase = "No aplica el filtro de Nivel educativo: admite hasta dos preguntas.";
 
   it("el aviso sin_segundo_filtro se dice al pie de Barras, Cifra, Dona, Escala y Tabla", async () => {
     const { Dona } = await import("./Dona");
@@ -247,7 +247,7 @@ describe("cierre de E3: avisos nuevos en todos los bloques y nota sin su propio 
 
   it("fila_sin_comparacion se redacta en llano", () => {
     expect(notasDeAvisos([{ codigo: "fila_sin_comparacion", mensaje: "x", etiquetas: [], codigos: [], casos: 2 }])).toEqual([
-      "Las opciones sin código propio no se comparan con el total del estudio.",
+      "Las opciones sin código propio no se comparan con el total.",
     ]);
   });
 

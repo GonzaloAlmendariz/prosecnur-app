@@ -19,7 +19,8 @@ import { rotuloDeItem } from "../bloques/FilaCifras";
 import { bloquesParaFuente, buscarBloque, encaja, MAQUETAS_DE_LAMINA, type BloqueDelTablero, type FuenteDeMaqueta } from "../modelo/maquetas";
 import { pasoNuevo } from "../modelo/operacionesDeRecorridos";
 import { esEnunciado, rotuloCorto } from "../modelo/rotulos";
-import type { Bloque, Filtro, FuenteDelTablero, Maqueta, Paso, Recorrido, Tablero, TipoBloque } from "../modelo/tipos";
+import type { Bloque, Filtro, FuenteDelTablero, Maqueta, Paso, Recorrido, Tablero, TipoBloque, RotulosDeBase } from "../modelo/tipos";
+import { rotulosDelBloque, territorioDePagina } from "../modelo/bases";
 
 /** Lo que el editor sabe de la base para proponer: las categorías de cada filtro, por código. */
 export type DatosParaProponer = {
@@ -114,7 +115,7 @@ export function completarPaso(t: Pick<Tablero, "paginas" | "cortes">, paso: Paso
  * en un bloque de varias preguntas, el nombre de su página. Un titular no copia la consigna
  * entera del cuestionario.
  */
-export function tituloCortoDelBloque(x: BloqueDelTablero, rotulos: Tablero["rotulos"]): string {
+export function tituloCortoDelBloque(x: BloqueDelTablero, rotulos: RotulosDeBase): string {
   const { titulo } = tituloCompletoDelBloque(x.bloque, rotulos);
   if (!esEnunciado(titulo)) return titulo;
   const variables = x.bloque.consulta?.variables ?? [];
@@ -123,9 +124,10 @@ export function tituloCortoDelBloque(x: BloqueDelTablero, rotulos: Tablero["rotu
 }
 
 /** Titular que se propone para la lámina; el analista lo edita. */
-export function titularDePartida(t: Pick<Tablero, "paginas" | "identidad" | "rotulos">, paso: Paso, datos: DatosParaProponer): string {
+export function titularDePartida(t: Tablero, paso: Paso, datos: DatosParaProponer): string {
   const x = buscarBloque(t, paso.foco);
-  const titulo = x ? tituloCortoDelBloque(x, t.rotulos) : "";
+  const rotulos = x ? rotulosDelBloque(t, x.pagina, x.bloque) : {};
+  const titulo = x ? tituloCortoDelBloque(x, rotulos) : "";
   const cats = paso.filtro.map((f) => categoriaDe(datos, f));
   switch (paso.maqueta) {
     case "portada":
@@ -144,7 +146,7 @@ export function titularDePartida(t: Pick<Tablero, "paginas" | "identidad" | "rot
     case "cifra": {
       // La cifra de una fila de cifras se titula con su propio rótulo, no con el de la fila.
       const item = x?.bloque.tipo === "fila_cifras" ? x.bloque.consulta?.items.find((it) => it.id === paso.item) : undefined;
-      const base = x && item ? rotuloDeItem(x.bloque, item, null, t.rotulos) : titulo;
+      const base = x && item ? rotuloDeItem(x.bloque, item, null, rotulos) : titulo;
       return x ? `${base}${cats.length ? `: ${cats.join(" y ")}` : ""}` : "";
     }
     case "comparacion": {
@@ -180,7 +182,7 @@ export function textoDePartida(recorrido: Pick<Recorrido, "nombre" | "pasos">, d
 
 /** Una lámina nueva de la maqueta, completa y con su titular de partida. */
 export function laminaDePartida(
-  t: Pick<Tablero, "paginas" | "cortes" | "identidad" | "rotulos">,
+  t: Tablero,
   maqueta: Maqueta,
   datos: DatosParaProponer,
   base: Partial<Omit<Paso, "id" | "maqueta">> = {},
@@ -297,10 +299,12 @@ export function recorridosListos(t: Tablero, datos: DatosParaProponer): Recorrid
   // Territorio: cada mapa del tablero, el mapa de calor por área y una escala comparada entre dos áreas.
   {
     const mapas = todos.filter((x) => esMapa(x.bloque));
-    if (mapas.length && t.territorio) {
+    // El territorio del primer mapa: el de la base de su página.
+    const territorio = mapas.length ? territorioDePagina(t, mapas[0].pagina) : null;
+    if (mapas.length && territorio) {
       const pasos: Paso[] = [lamina("portada", null)];
       for (const x of mapas) pasos.push(lamina("mapa", x));
-      const variable = t.territorio.variable;
+      const variable = territorio.variable;
       const calor = primero((b) => b.tipo === "mapa_calor" && b.consulta?.cruce === variable);
       if (calor) pasos.push(lamina("grafico", calor));
       const escala = primero((b) => b.tipo === "escala");

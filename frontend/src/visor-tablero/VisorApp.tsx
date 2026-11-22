@@ -14,6 +14,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ColumnasDeRejilla, FiltroActivo, OrigenDeResultados, Resaltado } from "../features/dashboard/tablero/modelo/contratoVista";
+import { baseDePagina, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import { BarraFiltros, type FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
@@ -21,6 +22,7 @@ import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashbo
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
 import {
   abrirPaquete,
+  basesDelPaquete,
   filtrosDeLaBarra,
   geoDelPaquete,
   imagenesDelPaquete,
@@ -162,8 +164,12 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const reducido = useMovimientoReducido();
   // Contornos del mapa: `undefined` mientras se leen, `null` si el paquete no los trae.
   const [geo, setGeo] = useState<GeoDelTablero | null | undefined>(undefined);
-  const leerGeo = paginaConTerritorio(pagina) && tablero.territorio !== null;
-  const rutaGeo = rutaDeGeo(paquete.indice);
+  // La página lee las capas de su base (contrato E3, sección 15): su territorio, sus rótulos y sus listas.
+  const bases = useMemo(() => basesDelPaquete(paquete), [paquete]);
+  const basePagina = baseDePagina(tablero, pagina, bases.activa);
+  const capas = useMemo(() => capasDe(tablero, basePagina), [tablero, basePagina]);
+  const leerGeo = paginaConTerritorio(pagina) && capas.territorio !== null;
+  const rutaGeo = rutaDeGeo(paquete.indice, basePagina);
   useEffect(() => {
     if (!leerGeo) return undefined;
     const control = new AbortController();
@@ -212,9 +218,9 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
     setFijado((f) => fijadoTrasFiltrar(f, filtro));
   }, [filtro]);
 
-  const paginaVacia: Pagina = useMemo(() => ({ id: "", nombre: "", icono: "", filtro: null, bloques: [] }), []);
+  const paginaVacia: Pagina = useMemo(() => ({ id: "", nombre: "", icono: "", base_datos: null, filtro: null, bloques: [] }), []);
   const categorias = useMemo(() => etiquetasDeCategorias(barra), [barra]);
-  const rotulo = useCallback((variable: string) => rotuloEnElVisor(tablero.rotulos, barra, pagina, variable), [tablero.rotulos, barra, pagina]);
+  const rotulo = useCallback((variable: string) => rotuloEnElVisor(capas.rotulos, barra, pagina, variable), [capas.rotulos, barra, pagina]);
   const categoria = useCallback((variable: string, codigo: string) => categorias[variable]?.[codigo] ?? null, [categorias]);
   const enPalabras = useCallback((f: Filtro) => [rotulo(f.variable), categoria(f.variable, f.codigo)].filter(Boolean).join(", "), [rotulo, categoria]);
 
@@ -233,8 +239,8 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   useClicDelLector(paginaRef, puntero, alClic);
 
   const filtros = useMemo(
-    () => (pagina ? filtrosDeLaPagina(pagina, filtro, fijado, declarados, (b) => tituloDelBloque(b, tablero.rotulos), rotulo) : { porBloque: {}, notas: {} }),
-    [pagina, filtro, fijado, declarados, tablero.rotulos, rotulo],
+    () => (pagina ? filtrosDeLaPagina(pagina, filtro, fijado, declarados, (b) => tituloDelBloque(b, rotulosDelBloque(tablero, pagina, b, bases.activa)), rotulo) : { porBloque: {}, notas: {} }),
+    [pagina, filtro, fijado, declarados, tablero, bases.activa, rotulo],
   );
   const resaltados = useMemo(() => (pagina ? resaltadosDeLaPagina(pagina, fijado, puntero) : {}), [pagina, fijado, puntero]);
 
@@ -335,6 +341,8 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           entregarImagen={entregarPngDelVisor}
           imagenes={imagenes}
           geo={leerGeo ? geo : null}
+          listas={bases.listas?.[basePagina]}
+          bases={bases}
         />
       </main>
     </div>

@@ -22,6 +22,12 @@ import { PestanaMinimo } from "./PestanaMinimo";
 import { PestanaPreguntas } from "./PestanaPreguntas";
 import { PestanaTerritorio } from "./PestanaTerritorio";
 import "./datos.css";
+import { normalizarToken } from "../../../../lib/navegacion/direccion";
+import { Database } from "../../../../vendor/lucide-react";
+import { SelectorDeBase } from "../editor/bases/SelectorDeBase";
+import { ProveedorDeBase } from "../estado/baseVigente";
+import { useBasesDelEstudio, useFuenteDeBase } from "../estado/useBases";
+import "../editor/bases/bases.css";
 
 /** Las pestañas salen del manifiesto de navegación (`TABLERO_PESTANAS_DATOS`): un solo catálogo. */
 export type PestanaDatos = TableroDatosPestanaId;
@@ -37,6 +43,9 @@ export type SeccionDatosProps = {
   errorDeFuente: string | null;
   pestana: PestanaDatos;
   onPestana: (id: PestanaDatos) => void;
+  /** Base que se configura (`foco` de la dirección), en un estudio con varias; sin ella, la del tablero. */
+  base?: string | null;
+  onBase?: (base: string) => void;
 };
 
 const ID_PANEL = "tablero-datos-panel";
@@ -66,10 +75,19 @@ function useDeshacerConTeclado(): void {
   }, []);
 }
 
-export function SeccionDatos({ tablero, fuente, cargandoFuente, errorDeFuente, pestana, onPestana }: SeccionDatosProps) {
+export function SeccionDatos({ tablero, fuente: fuenteDelTablero, cargandoFuente, errorDeFuente, pestana, onPestana, base: pedida, onBase }: SeccionDatosProps) {
   useDeshacerConTeclado();
+  // Rótulos, agrupaciones, escalas y territorio son por base: con varias bases, Datos trabaja en la elegida.
+  const bases = useBasesDelEstudio();
+  const elegida = bases.lista.find((b) => !b.faltante && (b.base_datos === pedida || normalizarToken(b.base_datos) === normalizarToken(pedida ?? "")))?.base_datos;
+  const base = bases.varias ? (elegida ?? bases.predeterminada) : bases.predeterminada;
+  const deLaBase = useFuenteDeBase(base);
+  const fuente = bases.varias ? deLaBase : fuenteDelTablero;
+  const sinPreparar = bases.varias && fuenteDelTablero?.por_base[base]?.preparada === false;
   let cuerpo;
   if (cargandoFuente) cuerpo = <LoadingBlock label="Leyendo las preguntas del estudio" />;
+  else if (sinPreparar) cuerpo = <ErrorBlock label={`La base ${bases.rotulo(base)} no está preparada`} causa={fuenteDelTablero?.por_base[base]?.mensaje ?? "Prepárala en Analítica para usar sus preguntas en el tablero."} />;
+  else if (!fuente && bases.varias && fuenteDelTablero) cuerpo = <LoadingBlock label={`Leyendo las preguntas de ${bases.rotulo(base)}`} />;
   else if (!fuente) cuerpo = <ErrorBlock label="No se pudieron leer las preguntas del estudio" causa={errorDeFuente ?? "El estudio no tiene base preparada."} />;
   else if (pestana === "filtros") cuerpo = <PestanaFiltros tablero={tablero} fuente={fuente} />;
   else if (pestana === "agrupaciones") cuerpo = <PestanaAgrupaciones tablero={tablero} fuente={fuente} onIrAPreguntas={() => onPestana("preguntas")} />;
@@ -77,6 +95,7 @@ export function SeccionDatos({ tablero, fuente, cargandoFuente, errorDeFuente, p
   else if (pestana === "territorio") cuerpo = <PestanaTerritorio tablero={tablero} fuente={fuente} />;
   else cuerpo = <PestanaPreguntas tablero={tablero} fuente={fuente} />;
   return (
+    <ProveedorDeBase base={base}>
     <div className="tablero-datos">
       <div className="tablero-paginas tablero-datos-pestanas">
         <GlidingTabList className="tablero-pestanas" role="tablist" aria-label="Datos del tablero" activeKey={pestana} onRovingKeyChange={(k) => onPestana(pestanaDatos(k))}>
@@ -97,10 +116,18 @@ export function SeccionDatos({ tablero, fuente, cargandoFuente, errorDeFuente, p
             </button>
           ))}
         </GlidingTabList>
+        {bases.varias ? (
+          <div className="tablero-paginas-base">
+            <Database size={14} aria-hidden="true" />
+            <span>Base</span>
+            <SelectorDeBase etiqueta="Base que se configura" valor={base} alElegir={(b) => onBase?.(b)} />
+          </div>
+        ) : null}
       </div>
       <div id={ID_PANEL} role="tabpanel" aria-labelledby={`tablero-datos-${pestana}`} className="tablero-datos-cuerpo">
         {cuerpo}
       </div>
     </div>
+    </ProveedorDeBase>
   );
 }

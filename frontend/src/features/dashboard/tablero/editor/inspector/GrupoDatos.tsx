@@ -30,6 +30,8 @@ import { Casilla } from "./Casilla";
 import { Estantes } from "./Estantes";
 import { TipoDeGrafico } from "./TipoDeGrafico";
 import { ES_MAPA, MedidaDelMapa } from "./MedidaDelMapa";
+import { useCapasVigentes } from "../../estado/baseVigente";
+import { CasillaDeBase } from "../bases/CasillaDeBase";
 
 export type GrupoDatosProps = {
   bloque: Bloque;
@@ -77,15 +79,30 @@ function ExtrasDeLaPregunta({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "
 }
 
 function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloque" | "tablero" | "fuente">) {
+  const capas = useCapasVigentes(tablero);
   const acepta = CATALOGO[bloque.tipo].acepta;
   // Los mapas no aceptan un tipo de pregunta sino un papel: el de cobertura y las áreas, la pregunta territorial;
   // el de resultado, cualquier otra de una opción o de escala (`compatibles.ts`).
-  const territorial = tablero.territorio?.variable ?? null;
+  const territorial = capas.territorio?.variable ?? null;
   const sirve = (v: VariableDeFuente) => (CATALOGO[bloque.tipo].territorio ? admite(perfilDe(v, territorial), bloque.tipo) : acepta.includes(v.tipo));
-  const candidatas = [...fuente.values()].filter((v) => sirve(v) && !tablero.excluidas.includes(v.variable));
-  const actual = bloque.consulta?.variables[0];
+  const candidatas = [...fuente.values()].filter((v) => sirve(v) && !capas.excluidas.includes(v.variable));
+  // Un bloque que compara bases lleva su pregunta en cada parte: aquí se dice la de la base del panel y se
+  // cambia en la casilla Base, base por base.
+  const partes = bloque.consulta?.comparar_bases ?? [];
+  const actual = partes.length ? (partes.find((p) => p.base_datos === capas.base_datos) ?? partes[0]).variable : bloque.consulta?.variables[0];
   const elegida = actual ? fuente.get(actual) : undefined;
-  const opciones = opcionesDePreguntas(candidatas, tablero.rotulos);
+  const opciones = opcionesDePreguntas(candidatas, capas.rotulos);
+  if (partes.length) {
+    return (
+      <Casilla
+        icono={MessageCircleQuestion}
+        nombre="Pregunta"
+        valor={elegida ? rotuloEnBiblioteca(elegida, capas.rotulos) : "La misma pregunta en cada base"}
+        titulo={elegida?.etiqueta}
+        vacio="Sin elegir"
+      />
+    );
+  }
   // Solo estos tipos llevan algo más bajo la pregunta; sin ellos la casilla no reserva espacio.
   const conExtras = elegida !== undefined && (bloque.tipo === "cifra" || bloque.tipo === "hallazgo" || DE_COMPARACION.has(bloque.tipo));
   const extras = conExtras ? <ExtrasDeLaPregunta bloque={bloque} tablero={tablero} fuente={fuente} /> : null;
@@ -93,7 +110,7 @@ function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloqu
     <Casilla
       icono={MessageCircleQuestion}
       nombre="Pregunta"
-      valor={elegida ? (opciones.find((o) => o.valor === actual)?.rotulo ?? rotuloEnBiblioteca(elegida, tablero.rotulos)) : null}
+      valor={elegida ? (opciones.find((o) => o.valor === actual)?.rotulo ?? rotuloEnBiblioteca(elegida, capas.rotulos)) : null}
       titulo={elegida?.etiqueta}
       vacio={candidatas.length ? "Sin elegir" : "El estudio no tiene preguntas que este bloque sepa mostrar."}
       accion={(
@@ -117,9 +134,10 @@ function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloqu
 }
 
 function PreguntasVarias({ bloque, tablero, fuente, contexto }: Pick<GrupoDatosProps, "bloque" | "tablero" | "fuente" | "contexto">) {
+  const capas = useCapasVigentes(tablero);
   const vars = bloque.consulta?.variables ?? [];
   const primera = vars.length ? (fuente.get(vars[0]) ?? null) : null;
-  const candidatas = preguntasQueSeSuman(primera, [...fuente.values()], vars, tablero.excluidas);
+  const candidatas = preguntasQueSeSuman(primera, [...fuente.values()], vars, capas.excluidas);
   const lleno = vars.length >= TOPE_DE_PREGUNTAS;
   const quitar = (nombre: string) => {
     if (!bloque.consulta) return;
@@ -136,7 +154,7 @@ function PreguntasVarias({ bloque, tablero, fuente, contexto }: Pick<GrupoDatosP
           boton="Añadir"
           ariaLabel="Añadir pregunta"
           valor={undefined}
-          opciones={opcionesDePreguntas(candidatas, tablero.rotulos)}
+          opciones={opcionesDePreguntas(candidatas, capas.rotulos)}
           disabled={lleno || !candidatas.length}
           vacio="No quedan preguntas con las mismas opciones"
           alElegir={(nombre) => {
@@ -170,12 +188,13 @@ function PreguntasVarias({ bloque, tablero, fuente, contexto }: Pick<GrupoDatosP
 }
 
 function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatosProps) {
+  const capas = useCapasVigentes(tablero);
   const items = bloque.consulta?.items ?? [];
   const lleno = items.length >= TOPE_DE_CIFRAS;
   const r = carga.estado === "listo" ? carga.resultado : null;
-  const candidatas = [...fuente.values()].filter((v) => !tablero.excluidas.includes(v.variable));
+  const candidatas = [...fuente.values()].filter((v) => !capas.excluidas.includes(v.variable));
   const escribir = (siguientes: ItemDeCifra[], aspecto = bloque.aspecto) => {
-    const consulta = bloque.consulta ?? { medida: "conteo" as const, variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false };
+    const consulta = bloque.consulta ?? { medida: "conteo" as const, variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null };
     parcharBloque(bloque.id, { consulta: { ...consulta, medida: "conteo", variables: [], items: siguientes }, aspecto });
   };
   return (
@@ -190,7 +209,7 @@ function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatos
           ariaLabel="Añadir cifra"
           valor={undefined}
           disabled={lleno}
-          opciones={[OPCION_CASOS, ...opcionesDePreguntas(candidatas, tablero.rotulos)]}
+          opciones={[OPCION_CASOS, ...opcionesDePreguntas(candidatas, capas.rotulos)]}
           alElegir={(nombre) => {
             const v = nombre === CASOS ? null : (fuente.get(nombre) ?? null);
             escribir([...items, itemNuevo(items, v)], v ? enunciadosCon(bloque, v) : bloque.aspecto);
@@ -218,7 +237,7 @@ function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatos
                     placeholder="Elegir una opción"
                     options={[
                       // Una múltiple no suma agrupaciones (contrato E3, D4) ni tiene promedio.
-                      ...(v.tipo === "multiple" ? [] : (tablero.agrupaciones[v.variable] ?? []).map((g) => ({ value: g.id, label: g.etiqueta }))),
+                      ...(v.tipo === "multiple" ? [] : (capas.agrupaciones[v.variable] ?? []).map((g) => ({ value: g.id, label: g.etiqueta }))),
                       ...v.opciones.map((o) => ({ value: o.codigo, label: o.etiqueta || o.codigo })),
                       ...(admitePromedio(v) ? [{ value: PROMEDIO, label: "Promedio" }] : []),
                     ]}
@@ -253,11 +272,12 @@ function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatos
 export const DE_COMPARACION = new Set(["radar", "mapa_calor", "lineas", "dispersion", "mapa_resultado"]);
 
 function OpcionDeLaCifra({ bloque, fuente, tablero }: Pick<GrupoDatosProps, "bloque" | "fuente" | "tablero">) {
+  const capas = useCapasVigentes(tablero);
   const c = bloque.consulta;
   const v = c?.variables[0] ? fuente.get(c.variables[0]) : undefined;
   if (!c || !v || !v.opciones.length || c.medida === "media" || c.medida === "conteo") return null;
   const comparacion = DE_COMPARACION.has(bloque.tipo);
-  const grupos = tablero.agrupaciones[v.variable] ?? [];
+  const grupos = capas.agrupaciones[v.variable] ?? [];
   // En un bloque de varias preguntas, el promedio solo si todas lo admiten.
   const conPromedio = c.variables.every((x) => {
     const f = fuente.get(x);
@@ -291,15 +311,18 @@ function OpcionDeLaCifra({ bloque, fuente, tablero }: Pick<GrupoDatosProps, "blo
 }
 
 export function GrupoDatos(props: GrupoDatosProps) {
+  const capas = useCapasVigentes(props.tablero);
   const { bloque, tablero, fuente, contexto } = props;
-  const perfil = perfilDelBloque(bloque, fuente, tablero.territorio);
+  const perfil = perfilDelBloque(bloque, fuente, capas.territorio);
   const c = CATALOGO[bloque.tipo];
   const vars = bloque.consulta?.variables ?? [];
   if (!c.conConsulta) return <DatosSinCifras bloque={bloque} tablero={tablero} fuente={fuente} />;
-  const candidatas = preguntasQueSeSuman(vars.length ? (fuente.get(vars[0]) ?? null) : null, [...fuente.values()], vars, tablero.excluidas).filter(
+  const candidatas = preguntasQueSeSuman(vars.length ? (fuente.get(vars[0]) ?? null) : null, [...fuente.values()], vars, capas.excluidas).filter(
     (v) => !!vars.length && v.tipo === fuente.get(vars[0])?.tipo,
   );
   const deVarias = esDeVarias(bloque);
+  // La página del bloque: su base es la que hereda el gráfico (contrato E3, sección 15).
+  const pagina = tablero.paginas.find((p) => p.bloques.some((b) => b.id === bloque.id)) ?? null;
   return (
     <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/datos" data-qa-geometry-contract="intrinsic">
       <div className="tablero-roles" role="group" aria-label="Roles del gráfico" data-qa-geometry-group="tablero/inspector/roles" data-qa-geometry-contract="intrinsic">
@@ -313,6 +336,7 @@ export function GrupoDatos(props: GrupoDatosProps) {
           <PreguntaUnica {...props} />
         )}
         <Estantes bloque={bloque} tablero={tablero} fuente={fuente} contexto={contexto} />
+        {pagina ? <CasillaDeBase bloque={bloque} tablero={tablero} pagina={pagina} /> : null}
       </div>
       <TipoDeGrafico
         bloque={bloque}
@@ -320,7 +344,7 @@ export function GrupoDatos(props: GrupoDatosProps) {
         alElegir={(t) => cambiarTipoDelBloque(bloque, t, perfil?.tipo ?? null, enunciadosDe(fuente, vars))}
         completar={{
           candidatas,
-          rotulo: (v) => rotuloEnBiblioteca(v, tablero.rotulos),
+          rotulo: (v) => rotuloEnBiblioteca(v, capas.rotulos),
           yaTiene: vars.length,
           tope: TOPE_DE_PREGUNTAS,
           alCompletar: (t, sumar) => completarTipo(bloque, t, perfil?.tipo ?? null, sumar, enunciadosDe(fuente, [...vars, ...sumar]), TOPE_DE_PREGUNTAS),

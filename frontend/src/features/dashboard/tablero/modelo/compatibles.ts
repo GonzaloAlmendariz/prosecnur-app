@@ -171,6 +171,7 @@ export function bloqueDePregunta(
       filtro: null,
       items: [],
       comparar_total: false,
+      base_datos: null,
     },
     titulo: v.etiqueta.trim() || v.variable,
   };

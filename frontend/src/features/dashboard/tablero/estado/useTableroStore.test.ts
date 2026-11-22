@@ -5,7 +5,7 @@ import type { Pagina, Tablero } from "../modelo/tipos";
 import { PAUSA_DE_GUARDADO_MS } from "./guardadoPorLotes";
 import { crearTableroStore } from "./useTableroStore";
 
-const pagina: Pagina = { id: "p_panorama", nombre: "Panorama", icono: "", filtro: null, bloques: [] };
+const pagina: Pagina = { id: "p_panorama", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [] };
 
 /** R de mentira, con su revisión vigente y un documento guardado. */
 function backend(inicial: Tablero = tableroVacio()) {
@@ -18,7 +18,7 @@ function backend(inicial: Tablero = tableroVacio()) {
       doc = { ...d, revision: doc.revision + 1 };
       return doc;
     }),
-    fuente: vi.fn(async () => ({ base: "principal", bases: ["principal"], casos: { cuentan: 10, con_peso: 10 }, ponderado: false, variables: [], avisos: [] })),
+    fuente: vi.fn(async () => ({ base: "principal", bases: ["principal"], bases_estudio: [], por_base: {}, casos: { cuentan: 10, con_peso: 10 }, ponderado: false, variables: [], avisos: [] })),
     porFuera: (d: Tablero) => { doc = { ...d, revision: doc.revision + 1 }; },
     vigente: () => doc,
   };
@@ -72,7 +72,7 @@ describe("useTableroStore", () => {
     await store.getState().cargar();
     const primera = store.getState().crearPrimeraPagina();
     expect(primera).not.toBeNull();
-    expect(store.getState().documento?.paginas).toEqual([{ id: primera, nombre: "Página 1", icono: "", filtro: null, bloques: [] }]);
+    expect(store.getState().documento?.paginas).toEqual([{ id: primera, nombre: "Página 1", icono: "", base_datos: null, filtro: null, bloques: [] }]);
     expect(store.getState().historial.atras, "crear la primera página no se deshace").toHaveLength(0);
     await vi.advanceTimersByTimeAsync(PAUSA_DE_GUARDADO_MS);
     expect(r.guardar).toHaveBeenCalledTimes(1);

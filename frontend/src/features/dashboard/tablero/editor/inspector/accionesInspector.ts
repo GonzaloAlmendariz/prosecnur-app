@@ -61,6 +61,14 @@ export function cambiarTipoDelBloque(b: Bloque, tipo: TipoBloque, pregunta: Tipo
   if (doc && b.tipo !== tipo) editar(documentoConTipo(doc, b, tipo, pregunta, enunciados));
 }
 
+/** Cambia tipo, consulta y aspecto de un bloque en un solo paso de deshacer, y acomoda la página al tipo nuevo. */
+export function reemplazarBloque(b: Bloque, siguiente: Pick<Bloque, "tipo" | "consulta" | "aspecto">) {
+  const doc = documento();
+  if (!doc) return;
+  const conDatos = actualizarBloque(doc, b.id, { consulta: siguiente.consulta, aspecto: siguiente.aspecto });
+  editar(siguiente.tipo === b.tipo ? conDatos : cambiarTipo(conDatos, b.id, siguiente.tipo));
+}
+
 export function titularTablero(titulo: string) {
   const doc = documento();
   if (doc) editar(renombrarTablero(doc, titulo));

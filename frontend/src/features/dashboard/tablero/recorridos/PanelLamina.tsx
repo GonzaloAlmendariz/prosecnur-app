@@ -29,6 +29,7 @@ import { tituloCortoDelBloque } from "./laminasDePartida";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { GrupoAnotaciones } from "./GrupoAnotaciones";
 import { useOpcionesDeAncla } from "./useOpcionesDeAncla";
+import { rotulosDelBloque } from "../modelo/bases";
 
 const NINGUNO = "__ninguno";
 
@@ -72,8 +73,8 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
   const opcionesDeBloque = entrada.fuente
     ? bloquesParaFuente(t, entrada.fuente).map((x): PulsoSelectOption => ({
         value: x.bloque.id,
-        label: `${tituloCortoDelBloque(x, t.rotulos)} (${x.pagina.nombre})`,
-        textValue: tituloCortoDelBloque(x, t.rotulos),
+        label: `${tituloCortoDelBloque(x, rotulosDelBloque(t, x.pagina, x.bloque))} (${x.pagina.nombre})`,
+        textValue: tituloCortoDelBloque(x, rotulosDelBloque(t, x.pagina, x.bloque)),
       }))
     : [];
   const actual = buscarBloque(t, paso.foco);
@@ -165,7 +166,7 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
                 <PulsoSelect
                   size="sm"
                   value={paso.item ?? undefined}
-                  options={items.map((it) => ({ value: it.id, label: rotuloDeItem(actual.bloque, it, null, t.rotulos) }))}
+                  options={items.map((it) => ({ value: it.id, label: rotuloDeItem(actual.bloque, it, null, rotulosDelBloque(t, actual.pagina, actual.bloque)) }))}
                   onValueChange={(item) => editar({ item })}
                 />
               </PulsoField>

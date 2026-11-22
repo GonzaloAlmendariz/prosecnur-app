@@ -17,10 +17,11 @@ import { create, type StoreApi, type UseBoundStore } from "zustand";
 import {
   apiTableroFuente,
   apiTableroGuardar,
-  apiTableroLeer,
+  apiTableroLeerConBase,
 } from "../../../../api/dashboardTablero";
+import { baseDeLaFuente, fijarBase as conBaseFijada } from "../modelo/bases";
 import { agregarPagina } from "../modelo/operaciones";
-import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
+import type { FuenteDelTablero, Tablero, TableroLeido } from "../modelo/tipos";
 import { crearGuardadoPorLotes, type GuardadoPorLotes } from "./guardadoPorLotes";
 import { deshacer as pasoAtras, historialVacio, registrar, rehacer as pasoAdelante, type Historial } from "./historial";
 
@@ -47,7 +48,25 @@ export type TableroState = {
   sinBase: boolean;
   /** Pasos de deshacer y rehacer del documento abierto. Se vacía al cargar otro. */
   historial: Historial<Tablero>;
+  /**
+   * Base con que el motor calcula el documento (contrato E3, 15.2): la que fija el documento o, sin fijar, la
+   * activa de Analítica. `null` con un motor anterior a las varias bases.
+   */
+  baseActiva: string | null;
+  /** El estudio tiene más de una base y el documento leído no fijaba la suya. */
+  baseSinFijar: boolean;
+  /** Bases que el documento nombra y el estudio ya no tiene. */
+  basesFaltantes: string[];
   cargarFuente: () => Promise<void>;
+  /** Pide la fuente de las bases que todavía no llegaron (`?bases=`) y la suma a `fuente.por_base`. */
+  asegurarBases: (bases: readonly string[]) => Promise<void>;
+  /** Fija la base predeterminada del tablero y la guarda. */
+  fijarBase: (base: string) => void;
+  /**
+   * La base activa o la configuración de Analítica cambiaron fuera del tablero: vuelve a leer la fuente y con
+   * qué base calcula el documento, sin tocar lo que se está editando.
+   */
+  refrescarBase: () => Promise<void>;
   cargar: () => Promise<void>;
   /**
    * Reemplaza el documento y programa su guardado. Deja un paso de deshacer salvo con
@@ -73,9 +92,10 @@ export type TableroState = {
 };
 
 export type DependenciasDelTablero = {
-  leer: () => Promise<Tablero>;
+  /** El documento solo o con el estado de su base (`apiTableroLeerConBase`). */
+  leer: () => Promise<Tablero | TableroLeido>;
   guardar: (documento: Tablero, expectedRevision: number) => Promise<Tablero>;
-  fuente: () => Promise<FuenteDelTablero>;
+  fuente: (bases?: readonly string[]) => Promise<FuenteDelTablero>;
   pausaMs?: number;
 };
 
@@ -96,7 +116,20 @@ const INICIAL = {
   errorDeFuente: null,
   sinBase: false,
   historial: historialVacio<Tablero>(),
+  baseActiva: null as string | null,
+  baseSinFijar: false,
+  basesFaltantes: [] as string[],
 };
+
+/**
+ * La base con que calcula el tablero cuando el documento no fija la suya: la que dijo `GET /tablero` o, con
+ * un motor que no la dice, la de la fuente. Una sola regla para todas las pantallas.
+ */
+export function baseActivaDe(s: Pick<TableroState, "baseActiva" | "fuente">): string | null {
+  return s.baseActiva ?? (s.fuente ? baseDeLaFuente(s.fuente) : null);
+}
+
+const esLeido = (x: Tablero | TableroLeido): x is TableroLeido => "documento" in x;
 
 const esSinBase = (error: unknown) =>
   typeof error === "object" && error !== null && (error as { code?: unknown }).code === "E_TABLERO_SIN_BASE";
@@ -105,6 +138,8 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
   return create<TableroState>((set, get) => {
     // Un guardado por documento cargado: se rearma al cargar y al volver a cargar.
     let guardado: GuardadoPorLotes | null = null;
+    // Bases cuya fuente ya se pidió y no llegó todavía.
+    const pidiendo = new Set<string>();
 
     const armarGuardado = (revision: number): GuardadoPorLotes => {
       guardado?.detener();
@@ -132,9 +167,20 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
     const leer = async () => {
       set({ carga: "cargando", errorDeCarga: null });
       try {
-        const documento = await deps.leer();
+        const leido = await deps.leer();
+        const documento = esLeido(leido) ? leido.documento : leido;
         armarGuardado(documento.revision);
-        set({ carga: "listo", documento, guardado: documento, estadoDeGuardado: "guardado", errorDeGuardado: null, historial: historialVacio() });
+        set({
+          carga: "listo",
+          documento,
+          guardado: documento,
+          estadoDeGuardado: "guardado",
+          errorDeGuardado: null,
+          historial: historialVacio(),
+          baseActiva: esLeido(leido) ? leido.base_predeterminada : null,
+          baseSinFijar: esLeido(leido) && leido.base_sin_fijar,
+          basesFaltantes: esLeido(leido) ? leido.bases_faltantes : [],
+        });
       } catch (error) {
         set({ carga: "error", errorDeCarga: causa(error, "No se pudo leer el tablero.") });
       }
@@ -161,6 +207,42 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
         } catch (error) {
           set({ cargaDeFuente: "error", errorDeFuente: causa(error, "No se pudo leer la base del tablero."), sinBase: esSinBase(error) });
         }
+      },
+      async asegurarBases(bases) {
+        const { fuente } = get();
+        if (!fuente) return;
+        const faltan = bases.filter((b) => b && !(b in fuente.por_base) && !pidiendo.has(b));
+        if (!faltan.length) return;
+        for (const b of faltan) pidiendo.add(b);
+        try {
+          const otra = await deps.fuente(faltan);
+          const vigente = get().fuente;
+          // Otro proyecto o una fuente nueva: lo pedido ya no vale.
+          if (vigente === fuente) set({ fuente: { ...fuente, por_base: { ...fuente.por_base, ...otra.por_base } } });
+          else if (vigente) set({ fuente: { ...vigente, por_base: { ...otra.por_base, ...vigente.por_base } } });
+        } catch (error) {
+          // La base queda sin fuente: quien la muestra dice que no se pudo leer y deja reintentar.
+          if (typeof console !== "undefined") console.warn("[tablero] no se pudo leer la fuente de una base:", error);
+        } finally {
+          for (const b of faltan) pidiendo.delete(b);
+        }
+      },
+      async refrescarBase() {
+        pidiendo.clear();
+        const fuente = get().cargarFuente();
+        try {
+          const leido = await deps.leer();
+          if (esLeido(leido)) set({ baseActiva: leido.base_predeterminada, baseSinFijar: leido.base_sin_fijar, basesFaltantes: leido.bases_faltantes });
+        } catch {
+          // La lectura del documento falló: la fuente nueva basta para no mostrar cifras de la base anterior.
+        }
+        await fuente;
+      },
+      fijarBase(base) {
+        const { documento } = get();
+        if (!documento) return;
+        get().editar(conBaseFijada(documento, base));
+        set({ baseActiva: base, baseSinFijar: false });
       },
       editar(siguiente, opciones) {
         const { documento, estadoDeGuardado, historial } = get();
@@ -211,7 +293,7 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
 }
 
 export const useTableroStore = crearTableroStore({
-  leer: apiTableroLeer,
+  leer: apiTableroLeerConBase,
   guardar: apiTableroGuardar,
   fuente: apiTableroFuente,
 });

@@ -21,15 +21,17 @@ import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { Segmentado } from "./controles/Segmentado";
 import { SeccionDelInspector } from "./inspector/SeccionDelInspector";
 import type { CSSProperties } from "react";
+import { useCapasVigentes } from "../estado/baseVigente";
 
 const muestra = (token: string): CSSProperties => ({ "--tb-color": `var(${token})` }) as CSSProperties;
 
 /** Entrada a Colores por lista: abre el panel direccionable `?panel=paletas`. */
 function FilaDeColores({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero | null }) {
+  const capas = useCapasVigentes(tablero);
   const panel = usePanelDireccionable(PANEL_PALETAS);
-  const listas = fuente ? listasDeLaFuente(fuente, tablero.escalas) : [];
+  const listas = fuente ? listasDeLaFuente(fuente, capas.escalas) : [];
   const primera = listas[0];
-  const colores = primera ? coloresDeLista(tablero.paletas, primera.lista, primera.opciones, primera.escala) : null;
+  const colores = primera ? coloresDeLista(capas.paletas, primera.lista, primera.opciones, primera.escala) : null;
   return (
     <TarjetaAccionable as="div" variante="fila" className="tablero-insp-enlace">
       <Palette size={14} aria-hidden="true" />

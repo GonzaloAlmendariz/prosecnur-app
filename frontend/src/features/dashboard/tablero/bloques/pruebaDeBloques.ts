@@ -21,7 +21,7 @@ export function bloqueDePrueba(
     id,
     tipo,
     posicion: { col: 0, fila: 0, ancho: 4, alto: 4 },
-    consulta: { medida: "frecuencia", variables: ["P1"], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, ...consulta },
+    consulta: { medida: "frecuencia", variables: ["P1"], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null, ...consulta },
     aspecto,
     interaccion: {},
     animacion: {},

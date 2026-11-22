@@ -66,7 +66,7 @@ describe("cambiar de tipo sin perder lo elegido", () => {
     id: "b1",
     tipo: "escala",
     posicion: { col: 0, fila: 0, ancho: 8, alto: 6 },
-    consulta: { medida: "frecuencia", variables: ["A1", "A2", "A3"], cruce: null, cortes: false, filtro: { variable: "E2_sex", codigo: "2" }, items: [], comparar_total: true },
+    consulta: { medida: "frecuencia", variables: ["A1", "A2", "A3"], cruce: null, cortes: false, filtro: { variable: "E2_sex", codigo: "2" }, items: [], comparar_total: true, base_datos: null },
     aspecto: { titulo: "Actitudes", formato: { decimales: 0 } },
     interaccion: { modo: "resalta" },
     animacion: {},
@@ -75,7 +75,7 @@ describe("cambiar de tipo sin perder lo elegido", () => {
   it("a barras conserva la primera pregunta, el filtro fijo, la respuesta a los filtros, el título y el formato", () => {
     const b = adaptarAlTipo(escala, "barras", "escala");
     expect(b.tipo).toBe("barras");
-    expect(b.consulta).toMatchObject({ medida: "frecuencia", variables: ["A1"], cortes: false, filtro: { variable: "E2_sex", codigo: "2" }, comparar_total: true });
+    expect(b.consulta).toMatchObject({ medida: "frecuencia", variables: ["A1"], cortes: false, filtro: { variable: "E2_sex", codigo: "2" }, comparar_total: true, base_datos: null });
     expect(b.aspecto).toEqual(escala.aspecto);
     expect(b.interaccion).toEqual(escala.interaccion);
     expect(b.posicion).toEqual(escala.posicion);

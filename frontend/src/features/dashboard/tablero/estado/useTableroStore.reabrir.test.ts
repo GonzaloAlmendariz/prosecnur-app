@@ -66,13 +66,14 @@ describe("guardar y reabrir el tablero", () => {
           id: "panorama",
           nombre: "Panorama",
           icono: "",
+          base_datos: null,
           filtro: null,
           bloques: [
             {
               id: "casos",
               tipo: "cifra",
               posicion: { col: 0, fila: 0, ancho: 3, alto: 2 },
-              consulta: { medida: "conteo", variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false },
+              consulta: { medida: "conteo", variables: [], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null },
               aspecto: { titulo: "Casos", formato: { decimales: 0, condicional: null } },
               interaccion: {},
               animacion: {},

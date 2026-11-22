@@ -57,7 +57,7 @@ describe("colores por lista", () => {
       variable, etiqueta: `Pregunta ${variable}`, tipo: "unica" as const, opciones: Array.from({ length: n }, (_, i) => ({ codigo: String(i + 1), etiqueta: `O${i + 1}` })),
       sirve_como_corte: false, categorias: [], seccion: null, seccion_raiz: null, lista, ordinal: null, contexto: null, bateria: 1,
     });
-    const fuente = { base: "b", bases: ["b"], casos: { cuentan: 1, con_peso: 1 }, ponderado: false, avisos: [], variables: [v("A1", "acuerdo", 5), v("A2", "acuerdo", 5), v("S", "sexo", 3), v("U", "unica", 1), v("N", null, 0)] };
+    const fuente = { base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 1, con_peso: 1 }, ponderado: false, avisos: [], variables: [v("A1", "acuerdo", 5), v("A2", "acuerdo", 5), v("S", "sexo", 3), v("U", "unica", 1), v("N", null, 0)] };
     expect(listasDeLaFuente(fuente, { confirmadas: ["acuerdo"], descartadas: [] }).map((l) => [l.lista, l.preguntas.length, l.escala])).toEqual([["acuerdo", 2, true], ["sexo", 1, false]]);
   });
 
@@ -66,7 +66,7 @@ describe("colores por lista", () => {
       variable, etiqueta: variable, tipo: "unica" as const, opciones: [1, 2, 3].map((i) => ({ codigo: String(i), etiqueta: `O${i}` })),
       sirve_como_corte: false, categorias: [], seccion: null, seccion_raiz: null, lista, ordinal: null, contexto: null, bateria: 1, escala_detectada: detectada,
     });
-    const fuente = { base: "b", bases: ["b"], casos: { cuentan: 1, con_peso: 1 }, ponderado: false, avisos: [], variables: [v("A1", "likert", true), v("S", "sexo", false)] };
+    const fuente = { base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 1, con_peso: 1 }, ponderado: false, avisos: [], variables: [v("A1", "likert", true), v("S", "sexo", false)] };
     expect(listasDeLaFuente(fuente, { confirmadas: [], descartadas: [] }).map((l) => l.escala)).toEqual([true, false]);
     expect(listasDeLaFuente(fuente, { confirmadas: [], descartadas: ["likert"] }).map((l) => l.escala)).toEqual([false, false]);
     expect(listasDePreguntas(fuente, { confirmadas: [], descartadas: [] }).A1).toEqual({ lista: "likert", escala: true, opciones: ["1", "2", "3"] });

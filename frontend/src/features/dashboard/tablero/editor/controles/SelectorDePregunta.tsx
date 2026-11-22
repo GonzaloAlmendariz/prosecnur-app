@@ -288,7 +288,11 @@ export function SelectorDePregunta({ valor, opciones, alElegir, placeholder = "E
                       {f.opcion.tipo ? <IconoDeTipo tipo={f.opcion.tipo} /> : null}
                       <span className="tablero-selpreg-textos">
                         <span className="tablero-selpreg-rotulo">{f.opcion.enunciado ?? f.opcion.rotulo}</span>
-                        {f.opcion.causa ? <span className="tablero-selpreg-causa">{f.opcion.causa}</span> : null}
+                        {f.opcion.causa ? (
+                          <span className="tablero-selpreg-causa">{f.opcion.causa}</span>
+                        ) : f.opcion.detalle ? (
+                          <span className="tablero-selpreg-causa">{f.opcion.detalle}</span>
+                        ) : null}
                       </span>
                       <Check className="tablero-selpreg-marca" size={14} aria-hidden="true" />
                     </li>

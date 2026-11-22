@@ -24,6 +24,8 @@ import { declararTerritorio, emparejarArea } from "../modelo/operaciones";
 import { NIVELES_TERRITORIO, type FuenteDelTablero, type NivelTerritorio, type Tablero, type VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
 import { nombreDe } from "./modeloDatos";
+import { useCapasVigentes } from "../estado/baseVigente";
+import { capasDe } from "../modelo/bases";
 
 type CargaDelMapa =
   | { estado: "sin" }
@@ -40,8 +42,8 @@ function avisosAparte(geo: GeoDelTablero): GeoDelTablero["avisos"] {
 }
 
 /** Opciones de una pregunta de una sola opción que pueden ser territoriales. */
-function candidatas(fuente: FuenteDelTablero, tablero: Tablero): VariableDeFuente[] {
-  return fuente.variables.filter((v) => v.tipo === "unica" && v.opciones.length >= 2 && !tablero.excluidas.includes(v.variable));
+function candidatas(fuente: FuenteDelTablero, excluidas: readonly string[]): VariableDeFuente[] {
+  return fuente.variables.filter((v) => v.tipo === "unica" && v.opciones.length >= 2 && !excluidas.includes(v.variable));
 }
 
 function textoDeEstado(
@@ -67,16 +69,18 @@ function textoDeEstado(
 }
 
 export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
+  const capas = useCapasVigentes(tablero);
   const guardado = useTableroStore((s) => s.guardado);
-  const terr = tablero.territorio;
-  const preguntas = useMemo(() => candidatas(fuente, tablero), [fuente, tablero]);
+  const terr = capas.territorio;
+  const preguntas = useMemo(() => candidatas(fuente, capas.excluidas), [fuente, capas.excluidas]);
   const pregunta = terr ? fuente.variables.find((v) => v.variable === terr.variable) ?? null : null;
   const [borradores, setBorradores] = useState<Record<string, string>>({});
   const [carga, setCarga] = useState<CargaDelMapa>({ estado: "sin" });
 
   // El mapa se pide al motor con lo guardado: cuando cambia el territorio guardado, se vuelve a pedir.
-  const territorioGuardado = guardado?.territorio ?? null;
-  const claveGuardada = territorioGuardado ? JSON.stringify(territorioGuardado) : null;
+  const base = capas.base_datos;
+  const territorioGuardado = guardado ? capasDe(guardado, base).territorio : null;
+  const claveGuardada = territorioGuardado ? `${base}|${JSON.stringify(territorioGuardado)}` : null;
   useEffect(() => {
     if (claveGuardada === null || !territorioGuardado) {
       setCarga({ estado: "sin" });
@@ -84,7 +88,7 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
     }
     let vigente = true;
     setCarga({ estado: "cargando" });
-    pedirGeo(territorioGuardado).then(
+    pedirGeo(territorioGuardado, base).then(
       (geo) => { if (vigente) setCarga({ estado: "listo", geo }); },
       (e: unknown) => { if (vigente) setCarga({ estado: "error", mensaje: causaDelMapa(e) }); },
     );
@@ -98,8 +102,8 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
   const escribir = (codigo: string, valor: string) => {
     const limpio = valor.replace(/\s+/g, "");
     setBorradores((b) => ({ ...b, [codigo]: limpio }));
-    if (limpio === "") editarDocumento((d) => emparejarArea(d, codigo, null));
-    else if (ubigeoValido(limpio, nivel)) editarDocumento((d) => emparejarArea(d, codigo, limpio));
+    if (limpio === "") editarDocumento((d) => emparejarArea(d, base, codigo, null));
+    else if (ubigeoValido(limpio, nivel)) editarDocumento((d) => emparejarArea(d, base, codigo, limpio));
   };
 
   return (
@@ -110,22 +114,22 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
             ariaLabel="Pregunta territorial"
             value={terr?.variable}
             placeholder="Elige la pregunta"
-            onValueChange={(v) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, v, d.territorio?.nivel ?? "distrito")); }}
-            options={preguntas.map((v) => ({ value: v.variable, label: nombreDe(v, tablero) }))}
+            onValueChange={(v) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, v, capasDe(d, base).territorio?.nivel ?? "distrito")); }}
+            options={preguntas.map((v) => ({ value: v.variable, label: nombreDe(v, capas) }))}
           />
           <GlidingRadioGroup
             value={nivel}
             options={NIVELES_TERRITORIO}
             getOptionValue={(n) => n}
             getOptionProps={() => ({ disabled: !terr })}
-            onValueChange={(n) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, d.territorio?.variable ?? null, n)); }}
+            onValueChange={(n) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, capasDe(d, base).territorio?.variable ?? null, n)); }}
             className="tablero-insp-segmentado"
             aria-label="Nivel del mapa"
           >
             {(n) => <span>{NOMBRE_DEL_NIVEL[n]}</span>}
           </GlidingRadioGroup>
           {terr ? (
-            <PulsoButton variant="secondary" size="sm" onClick={() => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, null, "distrito")); }}>
+            <PulsoButton variant="secondary" size="sm" onClick={() => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, null, "distrito")); }}>
               <X size={14} aria-hidden="true" />
               Quitar la pregunta territorial
             </PulsoButton>

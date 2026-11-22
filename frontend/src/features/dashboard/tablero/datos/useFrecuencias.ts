@@ -15,7 +15,8 @@ export type Frecuencias =
   | { estado: "listo"; resultados: Record<string, Resultado | null> }
   | { estado: "error"; mensaje: string };
 
-export function useFrecuencias(variables: readonly string[]): Frecuencias {
+/** `base`: la base de las preguntas en un estudio con varias (contrato E3, 15.4); sin ella, la del tablero. */
+export function useFrecuencias(variables: readonly string[], base: string | null = null): Frecuencias {
   const clave = useMemo(() => [...variables].sort().join("|"), [variables]);
   const [estado, setEstado] = useState<Frecuencias>({ estado: "cargando" });
   useEffect(() => {
@@ -26,7 +27,7 @@ export function useFrecuencias(variables: readonly string[]): Frecuencias {
     }
     let vigente = true;
     setEstado({ estado: "cargando" });
-    apiTableroResolver({ consultas: Object.fromEntries(lista.map((v) => [v, consultaDeFrecuencia(v)])) })
+    apiTableroResolver({ consultas: Object.fromEntries(lista.map((v) => [v, base ? { ...consultaDeFrecuencia(v), base_datos: base } : consultaDeFrecuencia(v)])) })
       .then((r) => {
         if (vigente) setEstado({ estado: "listo", resultados: { ...r.consultas } });
       })
@@ -36,6 +37,6 @@ export function useFrecuencias(variables: readonly string[]): Frecuencias {
     return () => {
       vigente = false;
     };
-  }, [clave]);
+  }, [clave, base]);
   return estado;
 }

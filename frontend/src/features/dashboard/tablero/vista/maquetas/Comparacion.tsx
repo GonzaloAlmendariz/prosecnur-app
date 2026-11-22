@@ -8,10 +8,11 @@ import { tituloDelBloque } from "../../bloques/BloqueMarco";
 import type { PiezaDeLamina } from "../../modelo/maquetas";
 import { Apoyo, Cabecera, Pie, Ranura, type MaquetaProps } from "./comun";
 import { division } from "./Grafico";
+import { rotulosDelBloque } from "../../modelo/bases";
 
 function rotuloDelLado(p: MaquetaProps, pieza: PiezaDeLamina | null): string {
   if (!pieza) return "";
-  if (p.paso.comparar === "graficos") return tituloDelBloque(pieza.original, p.tablero.rotulos);
+  if (p.paso.comparar === "graficos") return tituloDelBloque(pieza.original, rotulosDelBloque(p.tablero, pieza.pagina, pieza.original));
   return pieza.filtro.length ? pieza.filtro.map(p.rotuloDeFiltro).join(" y ") : "Total del estudio";
 }
 

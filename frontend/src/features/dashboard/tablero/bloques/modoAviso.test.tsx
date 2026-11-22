@@ -54,12 +54,14 @@ const conAviso = (base: number, celdas: [string, string, number][], avisos: unkn
 const pequena = conAviso(22, [["1", "Sí", 0.6364], ["2", "No", 0.3636]], [{ codigo: "base_pequena", mensaje: "...", base: 22, umbral: 30 }]);
 
 describe("avisos de la sección 11", () => {
-  it("base pequeña: porcentajes dibujados y el aviso al pie con su base", () => {
+  it("base pequeña: porcentajes dibujados y el aviso al pie con su umbral, sin repetir la base", () => {
     pintar(Barras, bloqueDePrueba("barras", {}, { titulo: "Confía" }), pequena);
     expect(host.querySelectorAll(".tb-barra")).toHaveLength(2);
     expect(texto()).toContain(`63.6${E}%`);
-    expect(pie()).toContain("Base: 22 casos");
-    expect(pie()).toContain("Base pequeña (22 casos): leer con cuidado.");
+    // La base se dice una sola vez; el aviso da el umbral (contrato E3, 14.5).
+    expect(pie()).toContain("Base pequeña: 22 casos.");
+    expect(pie()).not.toContain("Base: 22 casos");
+    expect(pie()).not.toContain("leer con cuidado");
     expect(texto()).not.toContain("se muestran conteos");
   });
 
@@ -67,7 +69,7 @@ describe("avisos de la sección 11", () => {
     const parte = (clave: string, base: number) => ({ clave, resultado: { ...JSON.parse(JSON.stringify({ medida: "frecuencia", variables: [clave], cruce: null, corte: [], ponderado: false, escala: "proporcion", orden_filas: "cuestionario", proporciones_suman_uno: true, base, celdas: [{ codigo: "1", etiqueta: "Sí", segmento_codigo: null, segmento_etiqueta: null, valor: 0.5, n: null, denominador: null, estado: "publicable" }] })), avisos: base < 30 ? [{ codigo: "base_pequena", mensaje: "...", base, umbral: 30 }] : [] } });
     const r = normalizarResultado({ medida: "frecuencia", variables: ["A1", "A2"], cruce: null, corte: [], ponderado: false, escala: "proporcion", orden_filas: "consulta", proporciones_suman_uno: null, base: null, avisos: [], celdas: [], partes: [parte("A1", 14), parte("A2", 300)] });
     pintar(Escala, bloqueDePrueba("escala", { variables: ["A1", "A2"] }, { titulo: "Acuerdo" }), r);
-    expect(pie()).toContain("Base pequeña (14 casos): leer con cuidado.");
+    expect(pie()).toContain("Base pequeña (menos de 30).");
   });
 
   it("sin casos: el cuerpo dice la causa y el pie el aviso, sin una base en cero", () => {
@@ -141,7 +143,7 @@ describe("categorías sin casos con el filtro (Sexo = Otro, 2 casos)", () => {
     const filas = [...host.querySelectorAll(".tb-cruce-fila")];
     expect(filas[1].querySelector(".tb-escala-pista.is-vacia")?.textContent).toBe("Sin casos");
     expect(texto()).not.toContain("Sin cifra");
-    expect(pie()).toContain("Base pequeña (2 casos): leer con cuidado.");
+    expect(pie()).toContain("Base pequeña: 2 casos.");
   });
 
   it("el mapa de calor deja la celda en blanco y lo explica sin hablar de cifras ocultas", () => {

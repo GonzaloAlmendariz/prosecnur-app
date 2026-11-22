@@ -39,17 +39,17 @@ const tablero: Tablero = {
   ...tableroVacio(),
   identidad: { ...tableroVacio().identidad, titulo: "Encuesta" },
   cortes: { variables: ["sexo"], cruzar_dos: false, formas: {} },
-  rotulos: { sexo: "Sexo" },
+  rotulos: { default: { sexo: "Sexo" } },
   paginas: [
-    { id: "p1", nombre: "Panorama", icono: "", filtro: null, bloques: [] },
-    { id: "p2", nombre: "Sobre el estudio", icono: "", filtro: null, bloques: [] },
+    { id: "p1", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [] },
+    { id: "p2", nombre: "Sobre el estudio", icono: "", base_datos: null, filtro: null, bloques: [] },
   ],
   // Solo cuentan el nombre del recorrido y el orden de sus láminas.
   recorridos: [{ id: "r1", nombre: "Resultados", pasos: [{ id: "s1" }] } as unknown as Recorrido],
 };
 
 const montar = (r = resumen(), onIrA = vi.fn(), onPublicar = vi.fn()) => {
-  const rotulo = (v: string) => tablero.rotulos[v] ?? v;
+  const rotulo = (v: string) => tablero.rotulos.default?.[v] ?? v;
   act(() => {
     raiz.render(
       <PestanaPaquete tablero={tablero} fuente={null} resumen={r} rotulo={rotulo} laminas={laminasConAvisos(r.recorridos.cuerpo, tablero, rotulo)} ocupado={false} onPublicar={onPublicar} onIrA={onIrA} />,

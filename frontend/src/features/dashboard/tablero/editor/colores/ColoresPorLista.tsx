@@ -33,9 +33,11 @@ import {
   type ListaDeOpciones,
   type TipoDePaleta,
 } from "../../modelo/paletas";
-import type { FuenteDelTablero, Tablero } from "../../modelo/tipos";
+import { capasDe, conCapa } from "../../modelo/bases";
+import type { FuenteDelTablero, PaletasDeBase, Tablero } from "../../modelo/tipos";
 import "../controles/controles.css";
 import "./colores.css";
+import { useCapasVigentes } from "../../estado/baseVigente";
 
 const TIPOS: readonly TipoDePaleta[] = ["secuencial", "divergente", "categorica"];
 
@@ -72,11 +74,12 @@ function VistaPrevia({ tokens }: { tokens: readonly string[] }) {
 export type ColoresPorListaProps = { tablero: Tablero; fuente: FuenteDelTablero | null };
 
 export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
-  const listas = fuente ? listasDeLaFuente(fuente, tablero.escalas) : [];
+  const capas = useCapasVigentes(tablero);
+  const listas = fuente ? listasDeLaFuente(fuente, capas.escalas) : [];
   const [elegida, setElegida] = useState<string | null>(null);
   const lista = listas.find((l) => l.lista === elegida) ?? listas[0] ?? null;
-  const colores = lista ? coloresDeLista(tablero.paletas, lista.lista, lista.opciones, lista.escala) : {};
-  const editar = (cambiar: (p: Tablero["paletas"]) => Tablero["paletas"]) => editarDocumento((d) => ({ ...d, paletas: cambiar(d.paletas) }));
+  const colores = lista ? coloresDeLista(capas.paletas, lista.lista, lista.opciones, lista.escala) : {};
+  const editar = (cambiar: (p: PaletasDeBase) => PaletasDeBase) => editarDocumento((d) => conCapa(d, capas.base_datos, "paletas", cambiar(capasDe(d, capas.base_datos).paletas)));
 
   return (
     <Dialog panel={PANEL_PALETAS} size="lg" alto="fijo" title="Colores por lista" icon={<Palette size={18} aria-hidden="true" />}>
@@ -88,7 +91,7 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
             <h3 className="tablero-colores-rotulo">{`${listas.length} ${listas.length === 1 ? "lista" : "listas"}`}</h3>
             <ul className="tablero-colores-listas">
               {listas.map((l) => {
-                const c = coloresDeLista(tablero.paletas, l.lista, l.opciones, l.escala);
+                const c = coloresDeLista(capas.paletas, l.lista, l.opciones, l.escala);
                 const activa = l.lista === lista.lista;
                 return (
                   <TarjetaAccionable key={l.lista} as="li" variante="fila" seleccionada={activa} className="tablero-colores-lista">
@@ -119,7 +122,7 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
                 <PulsoButton
                   variant="secondary"
                   size="sm"
-                  disabled={!tieneColoresPropios(tablero.paletas, lista.lista)}
+                  disabled={!tieneColoresPropios(capas.paletas, lista.lista)}
                   onClick={() => editar((p) => sinColoresDeLista(p, lista.lista))}
                 >
                   <RotateCcw size={14} aria-hidden="true" />

@@ -5,7 +5,9 @@ import { ColoresPorLista } from "./colores/ColoresPorLista";
 import { BotonCerrar } from "../../../../components/BotonCerrar";
 
 import { useSeleccionStore } from "../estado/useSeleccionStore";
-import type { CargaDeBloque, EtiquetasDeCategorias, ListasDePreguntas } from "../modelo/contratoVista";
+import { ProveedorDeBase } from "../estado/baseVigente";
+import { baseDePagina } from "../modelo/bases";
+import type { BasesDeLaVista, CargaDeBloque, EtiquetasDeCategorias, ListasDePreguntas } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
 import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
 import Biblioteca from "./biblioteca/Biblioteca";
@@ -43,6 +45,8 @@ export type EditorDisenoProps = {
   errorDeGeo?: string;
   /** Lista de opciones de cada pregunta, para los colores por lista. */
   listas?: ListasDePreguntas;
+  /** Bases del estudio (contrato E3, sección 15): con ellas cada bloque lee las capas de su base. */
+  bases?: BasesDeLaVista;
   movimientoReducido: boolean;
   /** Vista previa: la página como la ve el lector (`children`), sin lienzo ni zonas de edición. */
   vistaPrevia: boolean;
@@ -106,7 +110,10 @@ export function EditorDiseno(props: EditorDisenoProps) {
     "aria-labelledby": variasPaginas ? idDePestana(pagina.id) : undefined,
   } as const;
 
+  // La base de la página: la biblioteca, el lienzo y el inspector leen de ella rótulos, colores y territorio.
+  const base = baseDePagina(tablero, pagina, props.bases?.activa);
   return (
+    <ProveedorDeBase base={base}>
     <div className="tablero-diseno" data-vista={vistaPrevia ? "previa" : "edicion"} {...(vistaPrevia ? atributosDeTema(tablero.tema) : {})}>
       <ColoresPorLista tablero={tablero} fuente={fuente} />
       {props.cabecera}
@@ -152,14 +159,16 @@ export function EditorDiseno(props: EditorDisenoProps) {
               geo={props.geo}
               errorDeGeo={props.errorDeGeo}
               listas={props.listas}
+              bases={props.bases}
               movimientoReducido={props.movimientoReducido}
             />
           </div>
           <aside className="tablero-zona tablero-zona-inspector" aria-label="Inspector">
-            <Inspector tablero={tablero} pagina={pagina} fuente={fuente} cargas={props.cargas} />
+            <Inspector tablero={tablero} pagina={pagina} fuente={fuente} cargas={props.cargas} bases={props.bases} />
           </aside>
         </div>
       )}
     </div>
+    </ProveedorDeBase>
   );
 }

@@ -16,7 +16,7 @@ function backend(inicial: Tablero) {
       return doc;
     }),
     plantilla: vi.fn(async () => ({ documento: doc, avisos: [] })),
-    fuente: vi.fn(async () => ({ base: "b", bases: ["b"], casos: { cuentan: 1, con_peso: 1 }, ponderado: false, variables: [], avisos: [] })),
+    fuente: vi.fn(async () => ({ base: "b", bases: ["b"], bases_estudio: [], por_base: {}, casos: { cuentan: 1, con_peso: 1 }, ponderado: false, variables: [], avisos: [] })),
   };
 }
 

@@ -164,19 +164,18 @@ export function notaDeFiltros(
   for (const f of corte.fijos) {
     const nombre = rotulo(f.variable);
     const cat = categoria(f.variable, f.codigo);
-    const donde = f.nivel === "pagina" ? "de la página" : "del bloque";
-    // "Con el filtro fijo del bloque: Sexo, Hombre". Sin nombre, la categoría sola; sin ninguno, nada más.
+    // "Filtro fijo: Sexo, Hombre". Sin nombre, la categoría sola; sin ninguno, de dónde viene.
     const que = nombre && cat ? `${nombre}, ${cat}` : (nombre ?? cat);
-    partes.push(que ? `Con el filtro fijo ${donde}: ${que}` : `Con el filtro fijo ${donde}`);
+    partes.push(que ? `Filtro fijo: ${que}` : `Filtro fijo ${f.nivel === "pagina" ? "de la página" : "del bloque"}`);
   }
   const noResponde = corte.ignorados.filter((f) => f.causa === "no_responde");
   const tope = corte.ignorados.filter((f) => f.causa === "tope");
   if (noResponde.length) {
-    partes.push(`No responde ${listaDeFiltros(noResponde.map((f) => rotulo(f.variable)))}: muestra el total del estudio`);
+    // "Total del estudio" ya lo dice la ficha del bloque junto a su título.
+    partes.push(`No responde ${listaDeFiltros(noResponde.map((f) => rotulo(f.variable)))}`);
   }
   if (tope.length) {
-    const motivo = corte.conSegmento ? "con su segmento serían tres variables, que no se calculan" : "una cifra admite hasta dos filtros";
-    partes.push(`No responde ${listaDeFiltros(tope.map((f) => rotulo(f.variable)))}: ${motivo}`);
+    partes.push(`No responde ${listaDeFiltros(tope.map((f) => rotulo(f.variable)))}: admite hasta dos preguntas`);
   }
   return partes.length ? partes.join(". ") : null;
 }

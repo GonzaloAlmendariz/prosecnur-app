@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
 import type { VariableDeFuente } from "../../modelo/tipos";
 import { tiposParaPregunta } from "../../modelo/compatibles";
-import { conEscalasConfirmadas, consultaConPregunta, idDeItem, itemNuevo, perfilDelBloque, porNombre } from "./modeloInspector";
+import { bloqueQueComparaPor, bloqueSinCompararPor, causaSinCompararPor, conEscalasConfirmadas, consultaConPregunta, idDeItem, itemNuevo, perfilDelBloque, porNombre, TIPO_ANTES_DEL_CRUCE } from "./modeloInspector";
 
 const v = (variable: string, tipo: VariableDeFuente["tipo"], opciones: string[] = ["1", "2"]): VariableDeFuente => ({
   variable, etiqueta: variable, tipo, opciones: opciones.map((codigo) => ({ codigo, etiqueta: codigo })), sirve_como_corte: false, categorias: [], seccion: null, seccion_raiz: null, lista: null, ordinal: null, contexto: null, bateria: 1,
@@ -55,5 +55,39 @@ describe("estantes: filtro fijo y segmento con el tope de dos", async () => {
     expect(filtroFijoPosible(cruce, null, "M5")).toEqual({ ok: true, causa: null });
     expect(filtroFijoPosible(cruce, { variable: "E2" }, "M5")).toEqual({ ok: false, causa: CAUSA_TOPE_FILTROS });
     expect(segmentoPosible(cruce, { variable: "M5" }, "E1")).toEqual({ ok: false, causa: CAUSA_TOPE_FILTROS });
+  });
+});
+
+describe("Comparar por convierte el gráfico en Cruce y quitarlo lo devuelve a su tipo", () => {
+  const dona = bloqueDePrueba("dona", { variables: ["E2"], filtro: { variable: "zona", codigo: "1" } }, { titulo: "Sexo" });
+
+  it("se ofrece en un gráfico de una pregunta de una opción o de escala, y en el Cruce", () => {
+    expect(causaSinCompararPor(dona, "unica")).toBeNull();
+    expect(causaSinCompararPor(bloqueDePrueba("cruce", { medida: "cruce" }), "unica")).toBeNull();
+    expect(causaSinCompararPor(dona, "multiple")).toBe("Solo se compara una pregunta de una opción o de escala.");
+    expect(causaSinCompararPor(bloqueDePrueba("radar", { variables: ["A1", "A2"] }), "escala")).toBe("Este tipo de gráfico no compara por otra pregunta.");
+    expect(causaSinCompararPor(bloqueDePrueba("fila_cifras"), null)).toBe("No aplica a una fila de cifras.");
+  });
+
+  it("al elegir la pregunta pasa a Cruce y conserva pregunta, filtro y título; recuerda de qué tipo venía", () => {
+    const cruce = bloqueQueComparaPor(dona, "edad_grupo");
+    expect(cruce.tipo).toBe("cruce");
+    expect(cruce.consulta).toMatchObject({ medida: "cruce", variables: ["E2"], cruce: "edad_grupo", filtro: { variable: "zona", codigo: "1" } });
+    expect(cruce.aspecto).toEqual({ titulo: "Sexo", [TIPO_ANTES_DEL_CRUCE]: "dona" });
+  });
+
+  it("al quitarla vuelve a su tipo con la misma pregunta, el mismo filtro y el mismo título", () => {
+    const cruce = { ...dona, ...bloqueQueComparaPor(dona, "edad_grupo") };
+    const vuelta = bloqueSinCompararPor(cruce);
+    expect(vuelta.tipo).toBe("dona");
+    expect(vuelta.consulta).toEqual(dona.consulta);
+    expect(vuelta.aspecto).toEqual({ titulo: "Sexo" });
+  });
+
+  it("un Cruce que nació Cruce se queda en Cruce, sin segmento; cambiar de segmento no pierde el tipo recordado", () => {
+    const nato = bloqueDePrueba("cruce", { medida: "cruce", variables: ["E2"], cruce: "zona" });
+    expect(bloqueSinCompararPor(nato)).toMatchObject({ tipo: "cruce", consulta: { cruce: null, medida: "cruce" } });
+    const cruce = { ...dona, ...bloqueQueComparaPor(dona, "edad_grupo") };
+    expect(bloqueQueComparaPor(cruce, "zona").aspecto[TIPO_ANTES_DEL_CRUCE]).toBe("dona");
   });
 });

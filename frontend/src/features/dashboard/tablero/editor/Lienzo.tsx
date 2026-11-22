@@ -29,7 +29,7 @@ import { useTableroStore } from "../estado/useTableroStore";
 import { atributosDeTema } from "../lector/publicado/temaDelTablero";
 import { usePestanaDelInspector } from "./inspector/usePestanaDelInspector";
 import { FichasDeClic } from "./FichasDeClic";
-import { contextoDeBloque, type CargaDeBloque, type EtiquetasDeCategorias, type ListasDePreguntas } from "../modelo/contratoVista";
+import { contextosDePagina, type BasesDeLaVista, type CargaDeBloque, type EtiquetasDeCategorias, type ListasDePreguntas } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
 import { fijarPosiciones } from "../modelo/operaciones";
 import { filasOcupadas, ordenDeLectura } from "../modelo/rejilla";
@@ -78,10 +78,11 @@ export type LienzoProps = {
   errorDeGeo?: string;
   /** Lista de opciones de cada pregunta, para los colores por lista. */
   listas?: ListasDePreguntas;
+  bases?: BasesDeLaVista;
   movimientoReducido: boolean;
 };
 
-export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido }: LienzoProps) {
+export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, errorDeGeo, listas, bases, movimientoReducido }: LienzoProps) {
   const seleccion = useSeleccionStore((s) => s.ids);
   const rejilla = useRef<HTMLDivElement | null>(null);
   /** Lienzo entero (barra y área): ahí valen Supr, flechas y Cmd o Ctrl D. */
@@ -117,11 +118,11 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
   );
   const leerRects = useCallback(() => [...nodos.current].map(([id, el]) => ({ id, rect: rectDeNodo(el) })), []);
 
-  const contexto = useMemo(
-    () => contextoDeBloque({ tablero, filtro: SIN_FILTRO, modo: "editor", movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas }),
-    [tablero, movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas],
+  const contextoDe = useMemo(
+    () => contextosDePagina({ tablero, filtro: SIN_FILTRO, modo: "editor", movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas, bases }),
+    [tablero, movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas, bases],
   );
-  const tituloDe = useCallback((b: Bloque) => tituloDelBloque(b, tablero.rotulos), [tablero.rotulos]);
+  const tituloDe = useCallback((b: Bloque) => tituloDelBloque(b, contextoDe(b).rotulos), [contextoDe]);
 
   // Lo seleccionado que ya no está en la página (borrado, deshecho, otra página) sale de la selección.
   useEffect(() => {
@@ -348,7 +349,7 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
                     key={id}
                     bloque={b}
                     carga={cargas[id] ?? CARGANDO}
-                    contexto={contexto}
+                    contexto={contextoDe(b)}
                     titulo={tituloDe(b)}
                     seleccionado={seleccion.includes(id)}
                     conAsas={seleccion.length === 1 && seleccion[0] === id && !arrastre.arrastre}
@@ -414,7 +415,7 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
           <DragOverlay dropAnimation={movimientoReducido ? null : undefined} zIndex={1600} modifiers={modificadores}>
             {tomado && Fantasma ? (
               <div className="tb-pagina tablero-fantasma" aria-hidden="true">
-                <Fantasma bloque={tomado} carga={cargas[tomado.id] ?? CARGANDO} contexto={contexto} resaltado={null} />
+                <Fantasma bloque={tomado} carga={cargas[tomado.id] ?? CARGANDO} contexto={contextoDe(tomado)} resaltado={null} />
                 {arrastre.arrastre && arrastre.arrastre.ids.length > 1 ? (
                   <span className="tablero-fantasma-grupo">{`${arrastre.arrastre.ids.length} bloques`}</span>
                 ) : null}

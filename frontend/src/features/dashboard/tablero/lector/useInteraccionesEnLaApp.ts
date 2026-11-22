@@ -21,6 +21,7 @@ import type { Filtro, Pagina, Tablero } from "../modelo/tipos";
 import { accionDelClic, alternarFijado, fijadoTrasFiltrar, filtrosDeLaPagina, resaltadosDeLaPagina, textoDelResaltado, type FiltrosDeLaPagina } from "./publicado/Resaltado";
 import { useClicDelLector } from "./publicado/useClicDelLector";
 import { leerPermisos } from "./publicado/permisosDelLector";
+import { rotulosDelBloque } from "../modelo/bases";
 
 export type InteraccionesEnLaApp = {
   /** Contenedor de la página: el clic en una categoría se escucha aquí. */
@@ -78,7 +79,7 @@ export function useInteraccionesEnLaApp(o: {
 
   const filtros = useMemo(() => {
     if (!activo || !pagina || !tablero) return SIN_FILTROS;
-    return filtrosDeLaPagina(pagina, filtro, fijado, tablero.cortes.variables, (b) => tituloDelBloque(b, tablero.rotulos), rotulo);
+    return filtrosDeLaPagina(pagina, filtro, fijado, tablero.cortes.variables, (b) => tituloDelBloque(b, rotulosDelBloque(tablero, pagina, b)), rotulo);
   }, [activo, pagina, tablero, filtro, fijado, rotulo]);
 
   const resaltados = useMemo(() => (pagina ? resaltadosDeLaPagina(pagina, fijado, puntero) : {}), [pagina, fijado, puntero]);

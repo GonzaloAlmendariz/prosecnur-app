@@ -28,6 +28,9 @@ import { Anotaciones } from "./Anotaciones";
 import type { DatosDelEstudio, MaquetaProps, ModoDeLamina } from "./maquetas/comun";
 import { MAQUETAS } from "./maquetas/registro";
 import "./laminas.css";
+import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
+
+const SIN_ROTULOS: Readonly<Record<string, string>> = {};
 
 export type { DatosDelEstudio, ModoDeLamina } from "./maquetas/comun";
 
@@ -74,10 +77,10 @@ export function partesDeLaLamina(marco: Element): number[] {
 }
 
 /** "Sexo: Mujer", o la categoría sola si el documento no rotula la pregunta (nunca el nombre interno). */
-export function rotuloDeFiltroDe(tablero: Pick<Tablero, "rotulos">, categorias: EtiquetasDeCategorias | undefined) {
+export function rotuloDeFiltroDe(tablero: Tablero, categorias: EtiquetasDeCategorias | undefined) {
   return (f: Filtro): string => {
     const cat = categorias?.[f.variable]?.[f.codigo] ?? f.codigo;
-    const nombre = tablero.rotulos[f.variable];
+    const nombre = rotuloPropioDelFiltro(tablero, f.variable);
     return nombre ? `${nombre}: ${cat}` : cat;
   };
 }
@@ -151,7 +154,7 @@ export function Lamina(props: LaminaProps) {
   // Una pregunta sin rótulo se nombra con el corto de su enunciado, nunca con su nombre interno.
   const piezas = useMemo((): PiezasDeLamina => {
     const crudas = piezasDeLamina(tablero, paso);
-    const nombrar = (x: PiezaDeLamina | null) => (x ? { ...x, vista: conEnunciados(x.vista, tablero.rotulos, enunciados) } : null);
+    const nombrar = (x: PiezaDeLamina | null) => (x ? { ...x, vista: conEnunciados(x.vista, rotulosDelBloque(tablero, x.pagina, x.original), enunciados) } : null);
     return { ...crudas, a: nombrar(crudas.a), b: nombrar(crudas.b), corta: nombrar(crudas.corta) };
   }, [tablero, paso, enunciados]);
   const rotuloDeFiltro = useMemo(() => rotuloDeFiltroDe(tablero, props.categorias), [tablero, props.categorias]);
@@ -242,7 +245,7 @@ export function Lamina(props: LaminaProps) {
               paso={paso}
               piezas={piezas}
               cargas={cargas}
-              rotulos={tablero.rotulos}
+              rotulos={piezas.a ? rotulosDelBloque(tablero, piezas.a.pagina, piezas.a.original) : SIN_ROTULOS}
               minimo={tablero.minimo_casos}
               modo={modo}
               lamina={lamina}

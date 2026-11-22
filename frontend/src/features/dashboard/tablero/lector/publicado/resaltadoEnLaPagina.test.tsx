@@ -61,7 +61,7 @@ const resaltadasEn = (id: string) => [...host.querySelectorAll(`.tb-celda[data-b
 
 describe("resaltado cruzado en la página", () => {
   it("resalta la categoría en el otro bloque y no cambia sus cifras", () => {
-    pintar({ id: "p1", nombre: "Panorama", icono: "", filtro: null, bloques: [origen, otro] });
+    pintar({ id: "p1", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [origen, otro] });
     expect(resaltadasEn("origen")).toBe(1);
     expect(resaltadasEn("otro")).toBe(1);
     expect(host.textContent).toMatch(/Mujer50\.0\s%/);
@@ -69,7 +69,7 @@ describe("resaltado cruzado en la página", () => {
 
   it("un destino declarado No afecta no resalta", () => {
     const callado = { ...origen, interaccion: conModoDeClic(origen.interaccion, "otro", "ignora") };
-    pintar({ id: "p1", nombre: "Panorama", icono: "", filtro: null, bloques: [callado, otro] });
+    pintar({ id: "p1", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [callado, otro] });
     expect(resaltadasEn("origen")).toBe(1);
     expect(resaltadasEn("otro")).toBe(0);
   });
