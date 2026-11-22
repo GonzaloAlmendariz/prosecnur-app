@@ -70,7 +70,7 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
           ) : (
             <div className="tb-hallazgo">
               {cifra}
-              {frase.despues ? <p>{frase.despues}</p> : null}
+              {frase.despues ? <p title={frase.despues}>{frase.despues}</p> : null}
             </div>
           );
         },

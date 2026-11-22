@@ -9,7 +9,7 @@
  * Sin store: recibe todo por props (`modelo/contratoVista.ts`).
  */
 
-import { useId, type ReactNode } from "react";
+import { useId, type CSSProperties, type ReactNode } from "react";
 import { CATALOGO } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";
 import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
@@ -18,6 +18,7 @@ import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero, RotulosDeBase } fr
 import { avisosParaElModo, baseYAvisos } from "./causas";
 import { enunciadoGuardado } from "./partes";
 import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
+import { CuerpoDelBloque } from "./CuerpoDelBloque";
 import { BotonImagen } from "../lector/publicado/BotonImagen";
 import { pieDeLaImagen } from "../lector/publicado/ExportarImagen";
 import { BotonPantallaCompleta } from "../lector/publicado/PantallaCompleta";
@@ -131,6 +132,12 @@ export type BloqueMarcoProps = {
   children: ReactNode;
 };
 
+/** Alto en píxeles de las filas que el bloque declara (`--tb-fila` de 36 px y separación de 12). */
+export function altoDeclarado(bloque: Pick<Bloque, "posicion">): number {
+  const filas = Math.max(1, Math.round(bloque.posicion.alto));
+  return filas * 36 + (filas - 1) * 12;
+}
+
 /** La celda del bloque en la página: lo que va a la imagen y a pantalla completa. */
 const celdaDelBloque = (boton: HTMLElement) => boton.closest<HTMLElement>(".tb-celda");
 
@@ -194,6 +201,8 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
     <article
       className={`tb-bloque${sinCabecera ? " sin-cabecera" : ""}`}
       data-tipo={bloque.tipo}
+      // El alto que el analista declaró, en píxeles de la rejilla: la hoja reparte con él el aire del contenido.
+      style={{ "--tb-alto-px": `${altoDeclarado(bloque)}px` } as CSSProperties}
       aria-labelledby={sinCabecera ? undefined : idTitulo}
       aria-label={sinCabecera ? CATALOGO[bloque.tipo].nombre : undefined}
     >
@@ -214,7 +223,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
         ) : null}
       </header>
       )}
-      <div className="tb-bloque-cuerpo">{children}</div>
+      <CuerpoDelBloque tipo={bloque.tipo} modo={contexto.modo} titulo={titulo}>{children}</CuerpoDelBloque>
       {flotante}
       {textoPie ? (
         <footer className="tb-bloque-pie">

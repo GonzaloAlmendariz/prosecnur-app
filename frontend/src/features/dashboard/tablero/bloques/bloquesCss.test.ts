@@ -3,8 +3,9 @@
  * el QA visual de la etapa E1 encontró rotas.
  *
  * - Hallazgo 3 (C2): las filas de un bloque de barras se estiraban para
- *   igualar el alto del vecino de fila. El bloque puede igualar su marco, pero
- *   las filas quedan compactas y arriba.
+ *   igualar el alto del vecino de fila. Las filas no se reparten el alto: su
+ *   ritmo crece hasta un tope y el conjunto queda centrado en el cuerpo
+ *   (matriz de robustez, `robustezCss.test.ts`).
  * - Hallazgo 4: el título del bloque es el enunciado completo, recortado a
  *   dos líneas por CSS.
  * - Hallazgo 9: la barra de filtros queda fija arriba en todos los anchos.
@@ -28,12 +29,17 @@ function regla(selector: string): string {
 }
 
 describe("hoja de los bloques", () => {
-  it("las filas de barras no se reparten el alto del bloque", () => {
+  it("las filas de barras no se reparten el alto del bloque: crecen hasta un tope y el conjunto queda centrado", () => {
     const r = regla(".tb-barras");
-    expect(r).toMatch(/align-content:\s*start/);
-    expect(r).not.toMatch(/align-content:\s*(stretch|space-)/);
-    expect(r).not.toMatch(/max-height/);
+    // Cada fila mide lo suyo: ninguna se estira (el runner lo mide como `capacity-drift`).
     expect(r).toMatch(/grid-auto-rows:\s*min-content/);
+    expect(r).not.toMatch(/align-content:\s*stretch/);
+    expect(r).not.toMatch(/grid-auto-rows:\s*(1fr|minmax)/);
+    // Lo que crece es el aire entre filas, y solo hasta que la lista mide su tope por fila: nunca se reparte todo el
+    // alto, y la lista nunca mide menos que sus filas.
+    expect(hoja).toMatch(
+      /\n\.tb-barras \{\s*flex:\s*100 1 auto;\s*max-height:\s*calc\(var\(--tb-filas, 6\) \* var\(--tb-ritmo-tope\)\);\s*min-height:\s*min-content;\s*align-content:\s*space-evenly;/,
+    );
   });
 
   it("no parte palabras con guion en bloques estrechos (QA E2, m7)", () => {

@@ -45,11 +45,14 @@
 .tb-rejilla {
   display: grid;
   grid-template-columns: repeat(var(--tb-columnas, 12), minmax(0, 1fr));
+  /* El alto que el analista declara es un mínimo: la fila crece si el contenido de un bloque lo pide, así que el
+     contenido habitual nunca se recorta. Un bloque más alto que su contenido (por su vecino o por decisión del
+     analista) lo centra y le da aire; solo pasado un tope duro el cuerpo se desplaza (`.tb-bloque-cuerpo`). */
   grid-auto-rows: minmax(var(--tb-fila), auto);
   gap: var(--tb-separacion);
 }
-.tb-rejilla.is-vacia { display: flex; min-height: 240px; border: 1px dashed var(--tb-borde-fuerte); border-radius: var(--tb-radio); }
-.tb-celda { display: flex; min-width: 0; }
+.tb-rejilla.is-vacia { display: flex; align-items: center; justify-content: center; min-height: 240px; border: 1px dashed var(--tb-borde-fuerte); border-radius: var(--tb-radio); }
+.tb-celda { display: flex; min-width: 0; min-height: 0; }
 .tb-celda > .tb-bloque { flex: 1 1 auto; }
 .tb-celda.is-foco > .tb-bloque { border-color: var(--tb-acento); }
 
@@ -64,6 +67,8 @@
   border-radius: var(--tb-radio);
   box-shadow: var(--tb-sombra);
   color: var(--tb-texto);
+  min-height: 0;
+  overflow: clip;
 }
 /* El bloque es el marco del detalle del puntero, que flota junto a la marca sin salir de él (E5). */
 .tb-bloque { position: relative; }
@@ -106,13 +111,54 @@
 }
 .tb-bloque-corte { border-radius: var(--pulso-radius-chip); background: var(--tb-acento-suave); color: var(--tb-acento); font-weight: var(--pulso-weight-bold); }
 .tb-aviso-conteos { background: var(--tb-sin-cifra); color: var(--tb-texto-suave); }
-.tb-bloque-cuerpo { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 6px 16px 8px; min-width: 0; }
+.tb-bloque-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 6px 16px 8px;
+  min-width: 0;
+  /* Tope duro: el cuerpo crece con su contenido hasta el mayor entre el alto que el analista declaró y 14 filas de
+     la rejilla (`--tb-tope-cuerpo`); solo pasado ese tope se desplaza, con el título y el pie fijos. */
+  overflow-x: hidden;
+  overflow-y: auto;
+  max-height: var(--tb-tope-cuerpo, none);
+}
+.tb-bloque-cuerpo:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
+/* En el lienzo nada se desplaza: el cuerpo no es una caja de desplazamiento y aporta siempre todo su alto a la fila. */
+.tablero-celda-contenido .tb-bloque-cuerpo { overflow: visible; min-height: auto; flex-shrink: 0; }
+/* 660 px son 14 filas de la rejilla; 96 px, lo que ocupan el título y el pie. El tope es de la página que se lee
+   (Vista previa y tablero publicado). En el lienzo el contenido es inerte y no podría recorrerse: ahí el bloque crece
+   entero. Una lámina tampoco lleva tope: baja su escala. */
+.tb-celda .tb-bloque { --tb-tope-cuerpo: calc(max(660px, var(--tb-alto-px, 0px)) - 96px); }
+/* Cuando el cuerpo se desplaza, se nota: la barra de desplazamiento queda a la vista y el borde inferior se desvanece
+   mientras queda contenido debajo (`data-fin` lo quita al llegar al final). Nunca una fila partida en seco. */
+.tb-bloque-cuerpo[data-desplaza="si"]::-webkit-scrollbar { width: 8px; }
+.tb-bloque-cuerpo[data-desplaza="si"]::-webkit-scrollbar-thumb { border-radius: 4px; background: var(--tb-texto-tenue); }
+.tb-bloque-cuerpo[data-desplaza="si"]::-webkit-scrollbar-track { background: transparent; }
+.tb-bloque-cuerpo[data-desplaza="si"]:not([data-fin="si"]) { mask-image: linear-gradient(to bottom, black calc(100% - 36px), transparent); }
+/* El pie queda abajo aunque el cuerpo tope antes que la celda. */
+.tb-bloque-pie { margin-top: auto; }
+/* El contenido va centrado en el alto del cuerpo: dos separadores, uno arriba y otro abajo, se reparten lo que
+   sobra y ceden primero. Un dibujo que quiere el alto que sobre (dona, radar, líneas, mapa) crece con él y nunca mide
+   menos que su contenido. Una tabla y un texto se leen desde arriba: no llevan separadores. */
+.tb-bloque-cuerpo::before,
+.tb-bloque-cuerpo::after { content: ""; flex: 1 1 0; min-height: 0; }
+.tb-bloque:is([data-tipo="tabla"], [data-tipo="texto"]) > .tb-bloque-cuerpo::before,
+.tb-bloque:is([data-tipo="tabla"], [data-tipo="texto"]) > .tb-bloque-cuerpo::after { content: none; }
+/* Celda demasiado chica para dibujar el gráfico de su tipo: el bloque lo dice en lugar de dibujarlo ilegible. */
+/* Celda demasiado angosta para dibujar el gráfico de su tipo: el bloque lo dice en lugar de dibujarlo ilegible. */
+.tb-bloque-cuerpo > .tb-bloque-chico { display: none; }
+@container tbcuerpo (max-width: 117px) {
+  .tb-bloque:is([data-tipo="dona"], [data-tipo="radar"], [data-tipo="lineas"], [data-tipo="dispersion"], [data-tipo="mapa_cobertura"], [data-tipo="mapa_resultado"], [data-tipo="mapa_calor"]) > .tb-bloque-cuerpo > :not(.tb-bloque-chico) { display: none; }
+  .tb-bloque:is([data-tipo="dona"], [data-tipo="radar"], [data-tipo="lineas"], [data-tipo="dispersion"], [data-tipo="mapa_cobertura"], [data-tipo="mapa_resultado"], [data-tipo="mapa_calor"]) > .tb-bloque-cuerpo > .tb-bloque-chico { display: flex; }
+}
 .tb-bloque-pie { flex: none; padding: 0 16px 11px; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
 /* El pie ocupa dos líneas como máximo: lo que no cabe queda en el título del puntero. */
 .tb-bloque-base { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 
 /* ------------------------------------------------------------------ estados del cuerpo */
-.tb-estado { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; min-width: 0; }
+.tb-estado { flex: none; display: flex; flex-direction: column; justify-content: center; align-items: flex-start; gap: 4px; min-width: 0; }
 .tb-estado-vacio,
 .tb-estado-error { align-items: center; text-align: center; }
 .tb-estado-titulo { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
@@ -128,7 +174,7 @@
 .tb-leyenda-estados { flex: none; margin: 10px 0 0; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-tenue); }
 
 /* ------------------------------------------------------------------ cifra destacada */
-.tb-cifra { flex: 1 1 auto; display: flex; flex-direction: column; justify-content: flex-start; padding-top: 6px; align-items: flex-start; gap: 2px; min-width: 0; }
+.tb-cifra { flex: none; display: flex; flex-direction: column; justify-content: flex-start; align-items: flex-start; gap: 2px; min-width: 0; }
 .tb-cifra-num {
   font-size: var(--pulso-type-display-size);
   font-weight: var(--pulso-weight-heavy);
@@ -142,7 +188,9 @@
 .tb-cifra-num.is-sin { display: flex; align-items: center; height: 1.1em; }
 .tb-cifra-mini { position: relative; display: block; width: min(160px, 100%); height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--tb-pista); overflow: hidden; }
 .tb-cifra-mini > i { display: block; height: 100%; border-radius: 2px; background: var(--tb-barra); transform-origin: left center; }
-.tb-cifra-rot { margin-top: 2px; font-size: var(--pulso-type-body-size); line-height: 1.3; color: var(--tb-texto); }
+/* Con alto declarado de sobra, la cifra crece con su celda hasta el doble de su tamaño de partida. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-num { font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 110px) * 0.2), 20cqw), calc(var(--pulso-type-display-size) * 2)); }
+.tb-cifra-rot { margin-top: 2px; font-size: var(--pulso-type-body-size); line-height: 1.3; color: var(--tb-texto); overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .tb-cifra-base,
 .tb-cifra-causa { font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-tenue); }
 .tb-cifra[data-estado="sin"] .tb-cifra-base { color: var(--tb-texto-suave); font-weight: var(--pulso-weight-semibold); }
@@ -152,17 +200,29 @@
   list-style: none;
   margin: 0;
   padding: 0;
-  flex: 1 1 auto;
   display: grid;
-  grid-template-columns: minmax(0, 1.3fr) minmax(40px, 1fr) minmax(48px, auto);
-  /* C2 sin estirar el contenido: el bloque puede igualar el alto de su vecino de fila, pero las filas no se
-     reparten ese alto. Quedan compactas y arriba; el resto del marco es capacidad del cuerpo (C3). */
+  /* El rótulo ocupa lo que mide, hasta el 42 % del ancho: con rótulos cortos la barra no empieza a media caja. */
+  grid-template-columns: fit-content(42%) minmax(40px, 1fr) minmax(48px, auto);
+  /* Ritmo vertical: cada fila mide lo suyo (C2: una fila no se estira) y, si al cuerpo le sobra alto, lo que crece
+     es el aire entre filas, hasta que la lista mide `--tb-ritmo-tope` por fila; pasado ese tope el conjunto queda
+     centrado en el cuerpo. Si las filas no caben, la lista conserva su alto y el cuerpo se desplaza. Fuera de una
+     celda con medida (teléfono, lámina) las filas van juntas. */
   grid-auto-rows: min-content;
-  align-content: start;
-  column-gap: 10px;
+  align-content: center;
+  --tb-ritmo-tope: 40px;
+  column-gap: 12px;
   row-gap: 4px;
 }
-.tb-barras.is-ranking { grid-template-columns: 20px minmax(0, 1.3fr) minmax(40px, 1fr) minmax(48px, auto); }
+/* La lista toma primero el alto que le sobre al cuerpo (por su vecino o porque el analista hizo el bloque más alto),
+   hasta su tope por fila, y reparte dentro ese aire; pasado el tope, los separadores del cuerpo la centran. Nunca
+   mide menos que sus filas: si no caben, la celda crece. */
+.tb-barras {
+  flex: 100 1 auto;
+  max-height: calc(var(--tb-filas, 6) * var(--tb-ritmo-tope));
+  min-height: min-content;
+  align-content: space-evenly;
+}
+.tb-barras.is-ranking { grid-template-columns: 20px fit-content(42%) minmax(40px, 1fr) minmax(48px, auto); }
 .tb-barra {
   grid-column: 1 / -1;
   display: grid;
@@ -179,7 +239,8 @@
 .tb-barra.is-fijado { background: var(--tb-acento-suave); }
 .tb-barra.is-fijado .tb-barra-rot,
 .tb-barra.is-resaltado .tb-barra-rot { font-weight: var(--pulso-weight-bold); }
-.tb-barra-rot { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; hyphens: manual; }
+/* Rótulo largo: dos líneas con corte por palabra; entero en `title`. */
+.tb-barra-rot { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; hyphens: manual; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .tb-barra.is-sin-cifra .tb-barra-rot { color: var(--tb-texto-suave); }
 .tb-barra-pista { position: relative; display: block; height: 10px; border-radius: 5px; background: var(--tb-pista); min-width: 0; }
 .tb-barra-relleno { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; background: var(--tb-barra); transform-origin: left center; }
@@ -204,37 +265,38 @@
 }
 /* Bloque angosto: rótulo y cifra arriba, la pista debajo en todo el ancho. */
 @container tbcuerpo (max-width: 380px) {
-  .tb-barras { grid-template-columns: minmax(0, 1fr) auto; row-gap: 6px; }
+  .tb-barras { grid-template-columns: minmax(0, 1fr) auto; row-gap: 8px; --tb-ritmo-tope: 56px; }
+  .tb-barra { align-content: center; }
   .tb-barras.is-ranking { grid-template-columns: 20px minmax(0, 1fr) auto; }
   .tb-barra { grid-template-rows: auto auto; row-gap: 3px; }
   .tb-barra-pista { grid-column: 1 / -1; grid-row: 2; }
   .tb-barras.is-ranking .tb-barra-pista { grid-column: 2 / -1; }
 }
 .tb-bloque-cuerpo { container: tbcuerpo / inline-size; }
-
 /* ------------------------------------------------------------------ fila de cifras */
 /* Cifras pares: el mismo ancho y el mismo alto (C2), separadas por una línea fina; el vacío queda en cada celda. */
-.tb-cifras { flex: 1 1 auto; display: grid; grid-template-columns: repeat(var(--tb-n, 3), minmax(0, 1fr)); align-items: stretch; min-width: 0; }
-.tb-cifras > .tb-cifra { padding: 4px 18px 0; border-left: 1px solid var(--tb-borde); }
-.tb-cifras > .tb-cifra:first-child { padding-left: 0; border-left: 0; }
+/* Las columnas que quepan, todas del mismo ancho: seis cifras en una fila ancha, tres y tres o dos por fila en una
+   angosta. El filete es una sombra a la izquierda de cada cifra; la primera de cada fila la pierde en el recorte. */
+.tb-cifras { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr)); align-items: stretch; gap: 16px 0; min-width: 0; margin-left: -16px; overflow: clip; }
+.tb-cifras > .tb-cifra { padding: 2px 16px; box-shadow: -1px 0 0 var(--tb-borde); }
 .tb-cifras .tb-cifra-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tb-cifra-nota { margin-top: 2px; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-suave); }
-@container tbcuerpo (max-width: 520px) {
-  .tb-cifras { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 14px; }
-  .tb-cifras > .tb-cifra:nth-child(odd) { padding-left: 0; border-left: 0; }
-}
 
 /* ------------------------------------------------------------------ escala */
-.tb-escala-ley { list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
+.tb-escala-ley { flex: none; list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .tb-escala-ley[hidden] { display: none; }
-.tb-escala-ley > li { display: inline-flex; align-items: center; gap: 6px; font-size: var(--pulso-type-caption-size); line-height: 1.3; color: var(--tb-texto-suave); }
+/* Al desplazar las filas, la leyenda de colores sigue a la vista. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo[data-desplaza="si"] > .tb-escala-ley { position: sticky; top: -6px; z-index: 1; margin-bottom: 6px; padding: 6px 0 4px; background: var(--tb-superficie); }
+/* Cada entrada de la leyenda va en una línea; un nombre largo se recorta con puntos y queda entero en `title`. */
+.tb-escala-ley > li { display: block; flex: 0 1 auto; min-width: 0; max-width: min(100%, 36ch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-caption-size); line-height: 1.3; color: var(--tb-texto-suave); }
 .tb-escala-ley > li > i,
 .tb-dona-ley > li > i,
 .tb-escala-conteo > i { flex: none; display: block; width: 10px; height: 10px; border-radius: 3px; background: var(--tb-tono, var(--tb-barra)); }
-.tb-escala { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 0.9fr) minmax(0, 2fr); grid-auto-rows: min-content; align-content: start; column-gap: 12px; row-gap: 10px; }
+.tb-escala-ley > li > i { display: inline-block; margin-right: 6px; vertical-align: -1px; }
+.tb-escala { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(38%) minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; column-gap: 14px; row-gap: 10px; }
 .tb-escala-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 24px; }
 .tb-escala-fila.sin-rot > .tb-escala-pista { grid-column: 1 / -1; }
-.tb-escala-rot { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.tb-escala-rot { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .tb-escala-rot > .tb-escala-nota { display: block; }
 .tb-escala-nota { font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
 .tb-escala-pista { display: flex; min-width: 0; min-height: 22px; border-radius: 5px; overflow: hidden; }
@@ -258,23 +320,28 @@
 .tb-seg + .tb-seg { box-shadow: inset 1px 0 0 var(--tb-superficie); }
 .tb-escala-conteo { display: inline-flex; align-items: center; gap: 5px; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); font-variant-numeric: tabular-nums; color: var(--tb-texto-suave); }
 @container tbcuerpo (max-width: 420px) {
+  /* Bloque angosto: dos entradas de leyenda por línea, para que una leyenda de nombres largos no se coma el cuerpo. */
+  .tb-escala-ley > li { max-width: calc(50% - 7px); }
   .tb-escala { grid-template-columns: minmax(0, 1fr); row-gap: 12px; }
   .tb-escala-fila { grid-template-columns: minmax(0, 1fr); row-gap: 4px; }
 }
 
 /* ------------------------------------------------------------------ dona */
-.tb-dona { flex: 1 1 auto; display: grid; grid-template-columns: minmax(120px, 0.9fr) minmax(0, 1.1fr); align-items: center; align-content: start; gap: 8px 18px; min-width: 0; }
+/* El dibujo es un cuadrado que cabe en el ancho de su columna y en el alto que el analista declaró (de 120 a 320 px)
+   y queda centrado, con su leyenda centrada al lado. */
+.tb-dona { flex: 1 0 auto; min-height: 0; display: grid; grid-template-columns: minmax(96px, 320px) minmax(0, 440px); justify-content: center; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 8px 24px; min-width: 0; }
 .tb-dona.is-conteo { grid-template-columns: minmax(0, 1fr); }
 .tb-dona > .tb-leyenda-estados { grid-column: 1 / -1; }
-.tb-dona-dibujo { position: relative; width: 100%; max-width: 200px; aspect-ratio: 1; justify-self: center; }
+.tb-dona-marco { justify-self: center; width: 100%; max-width: clamp(120px, calc(var(--tb-alto-px, 276px) - 120px), 320px); max-height: 100%; min-height: 0; aspect-ratio: 1; display: grid; place-items: center; container: tbdona / size; }
+.tb-dona-dibujo { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; }
 .tb-dona-dibujo > svg { display: block; width: 100%; height: 100%; }
 .tb-dona-pista { stroke: var(--tb-pista); }
 .tb-dona-arco { stroke: var(--tb-tono); transition: opacity var(--motion-dur-press) var(--motion-ease-out); }
 .tb-dona-arco.is-atenuado { opacity: 0.35; }
 .tb-dona-centro { position: absolute; inset: 24%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; text-align: center; pointer-events: none; }
-.tb-dona-centro > b { font-size: var(--pulso-type-title-size); font-weight: var(--pulso-weight-heavy); font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--tb-texto); white-space: nowrap; }
+.tb-dona-centro > b { font-size: clamp(var(--pulso-type-caption-size), 13cqmin, var(--pulso-type-title-size)); font-weight: var(--pulso-weight-heavy); font-variant-numeric: tabular-nums; line-height: 1.1; color: var(--tb-texto); white-space: nowrap; }
 .tb-dona-centro > small { max-width: 100%; font-size: var(--pulso-type-caption-size); line-height: 1.2; color: var(--tb-texto-suave); overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
-.tb-dona-ley { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.tb-dona-ley { list-style: none; margin: 0; padding: 0 2px 0 0; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tb-dona-ley > li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: var(--pulso-type-body-size); line-height: 1.25; }
 .tb-dona-ley > li.is-sin-cifra > i { background: var(--tb-sin-cifra); }
 .tb-dona-ley > li.is-atenuado { opacity: 0.45; }
@@ -285,21 +352,28 @@
 .tb-tramos-tacto > span.is-atenuado { background: color-mix(in srgb, var(--tb-superficie) 60%, transparent); }
 .tb-tramos-tacto > span { transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-agrupada-fila { transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
-.tb-dona-ley-rot { min-width: 0; color: var(--tb-texto); overflow-wrap: break-word; }
+.tb-dona-ley-rot { min-width: 0; color: var(--tb-texto); overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .tb-dona-ley b { font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tb-texto); }
 .tb-dona-ley b.is-conteo { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
+/* Dibujo chico: en el centro cabe la cifra, no el nombre de la opción (está en la leyenda). */
+@container tbdona (max-width: 132px) or (max-height: 132px) { .tb-dona-centro > small { display: none; } }
+/* Bloque angosto: el dibujo arriba y la leyenda debajo. */
 @container tbcuerpo (max-width: 340px) {
-  .tb-dona { grid-template-columns: minmax(0, 1fr); }
-}
+  .tb-dona { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+  }
 
 /* ------------------------------------------------------------------ tabla */
 /* Tabla más ancha que su bloque: se desplaza dentro y una sombra en el borde dice que continúa (QA E3, G4c).
    Sombras de desplazamiento con fondos "local" y "scroll": la sombra del lado que continúa solo se ve mientras queda
    tabla por ese lado, sin JavaScript. */
 .tb-tabla-marco {
-  flex: 1 1 auto;
+  flex: none;
   min-width: 0;
+  /* A lo ancho la tabla se desplaza en su propia caja; a lo alto va entera y, pasado el tope, se desplaza el cuerpo. */
   overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tb-borde-fuerte) transparent;
   background:
     linear-gradient(to right, var(--tb-superficie) 30%, transparent) left center / 28px 100% no-repeat local,
     linear-gradient(to left, var(--tb-superficie) 30%, transparent) right center / 28px 100% no-repeat local,
@@ -312,7 +386,9 @@
 .tb-tabla td { padding: 6px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--tb-borde); }
 .tb-tabla thead th { min-width: 5.5em; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); border-bottom-color: var(--tb-borde-fuerte); white-space: normal; overflow-wrap: normal; hyphens: manual; vertical-align: bottom; }
 .tb-tabla thead th.is-num { white-space: normal; }
-.tb-tabla tbody th { min-width: 12em; font-weight: var(--pulso-weight-medium); }
+.tb-tabla tbody th { min-width: min(12em, 46cqw); font-weight: var(--pulso-weight-medium); overflow-wrap: break-word; }
+/* Rótulo de fila largo: tres líneas con corte por palabra; entero en `title`. */
+.tb-tabla-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .tb-tabla-muestra { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--tb-tono); vertical-align: -1px; }
 .tb-tabla .is-num { text-align: right; white-space: nowrap; }
 .tb-tabla tr.is-sin-cifra td,
@@ -324,15 +400,20 @@
 
 /* ------------------------------------------------------------------ bloques de E4 */
 .tb-bloque.sin-cabecera .tb-bloque-cuerpo { padding-top: 14px; }
-
 /* Cruce: filas por segmento (apiladas) o grupos por opción (agrupadas). */
-.tb-cruce { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); grid-auto-rows: min-content; align-content: start; column-gap: 12px; row-gap: 8px; }
+.tb-cruce { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; column-gap: 14px; row-gap: 8px; }
 .tb-cruce-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 24px; }
 .tb-cruce-rot { min-width: 0; display: flex; flex-direction: column; gap: 1px; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; }
+.tb-cruce-nombre { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .tb-cruce-rot small { font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
-.tb-agrupadas { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
-.tb-agrupada { display: grid; grid-template-columns: minmax(0, 0.8fr) minmax(0, 2fr); gap: 4px 12px; align-items: start; }
-.tb-agrupada-rot { font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; }
+/* Agrupadas: todas las opciones comparten las dos columnas, así las barras de todos los grupos empiezan en la misma línea. */
+.tb-agrupadas { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr); gap: 12px 14px; }
+.tb-agrupada { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; row-gap: 4px; align-items: center; }
+.tb-agrupada-rot { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+@container tbcuerpo (max-width: 420px) {
+  .tb-cruce, .tb-agrupadas { grid-template-columns: minmax(0, 1fr); }
+  .tb-cruce-fila { row-gap: 4px; }
+}
 .tb-agrupada-barras { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
 .tb-agrupada-fila { display: grid; grid-template-columns: minmax(0, 1fr) minmax(56px, auto); align-items: center; gap: 8px; }
 .tb-agrupada-pista { position: relative; display: block; height: 8px; border-radius: 4px; background: var(--tb-pista); overflow: hidden; }
@@ -342,19 +423,29 @@
 /* Mapa de calor: cuadrícula de CSS; el color sale de la secuencia de datos mezclada con la superficie. */
 /* Las columnas no bajan del ancho de su palabra más larga: "Secundaria" no se parte en "Secundar" e "ia". Si no
  * caben, la rejilla se desplaza dentro de su propia caja. */
-.tb-calor { display: grid; grid-template-columns: minmax(80px, 1.2fr) repeat(var(--tb-cols, 3), minmax(min-content, 1fr)); gap: 3px; align-content: start; min-width: 0; overflow-x: auto; }
+.tb-calor { flex: none; display: grid; grid-template-columns: fit-content(38%) repeat(var(--tb-cols, 3), minmax(min-content, 1fr)); gap: 3px; align-content: start; min-width: 0; overflow-x: auto; scrollbar-width: thin; scrollbar-color: var(--tb-borde-fuerte) transparent; }
 .tb-calor-fila { display: contents; }
 .tb-calor-esquina { min-height: 1px; }
 .tb-calor-col { align-self: end; padding: 0 2px 4px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); overflow-wrap: normal; hyphens: manual; }
-.tb-calor-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; align-self: center; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); }
+.tb-calor-rot { min-width: 72px; padding-right: 8px; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; align-self: center; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); }
 .tb-calor-celda { display: grid; place-items: center; min-height: 34px; border-radius: 6px; background: color-mix(in srgb, var(--tb-calor-tono, var(--pulso-data-seq-4)) var(--tb-calor, 0%), var(--tb-superficie)); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
 .tb-calor-celda.is-oscura { color: var(--tb-superficie); }
 .tb-calor-celda.is-vacia { background: var(--tb-sin-cifra); color: var(--tb-texto-tenue); font-weight: var(--pulso-weight-medium); }
 .tb-calor-celda.is-vacia small { font-size: var(--pulso-type-caption-size); }
 
 /* Radar: dibujo cuadrado con los nombres de los ejes en HTML y la lista de valores al lado. */
-.tb-radar { display: grid; grid-template-columns: minmax(200px, 1.2fr) minmax(0, 1fr); gap: 12px 24px; align-items: center; min-width: 0; }
-.tb-radar-dibujo { --tb-radar-holgura: 80px; position: relative; width: calc(100% - 2 * var(--tb-radar-holgura)); max-width: 420px; aspect-ratio: 1; justify-self: center; margin: 12px var(--tb-radar-holgura); }
+/* El dibujo es un cuadrado que cabe en el ancho de su columna y en el alto que el analista declaró, con una holgura
+   alrededor para los nombres de los ejes; la lista de valores va a su lado. */
+.tb-radar { flex: 1 0 auto; min-height: 0; display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px 24px; align-items: center; min-width: 0; }
+.tb-radar-marco { --tb-radar-holgura: 84px; --tb-radar-aire: 26px; justify-self: center; width: 100%; max-width: clamp(260px, calc((var(--tb-alto-px, 276px) - 110px) * 1.25), 560px); max-height: 100%; min-height: 0; aspect-ratio: 1.25; display: grid; place-items: center; container-type: size; }
+.tb-radar-dibujo { position: relative; width: min(100cqw - 2 * var(--tb-radar-holgura), 100cqh - 2 * var(--tb-radar-aire)); aspect-ratio: 1; }
+/* Con muchos ejes, o en un dibujo chico, cada eje lleva su número y el nombre queda en la lista. */
+.tb-radar[data-ejes="numerados"] .tb-radar-marco { --tb-radar-holgura: 22px; --tb-radar-aire: 22px; aspect-ratio: 1; }
+.tb-radar[data-ejes="numerados"] .tb-radar-rot > span { display: none; }
+.tb-radar[data-ejes="numerados"] .tb-radar-rot::before,
+.tb-radar[data-ejes="numerados"] .tb-radar-valores > li::before { content: attr(data-n); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); font-variant-numeric: tabular-nums; }
+.tb-radar[data-ejes="numerados"] .tb-radar-valores > li { grid-template-columns: 1.6em minmax(0, 1fr) auto; }
+.tb-radar[data-ejes="numerados"] .tb-radar-valores > li > small { grid-column: 3; }
 .tb-radar-dibujo > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .tb-radar-anillo { fill: none; stroke: var(--tb-borde); stroke-width: 0.3; }
 .tb-radar-eje { stroke: var(--tb-borde); stroke-width: 0.3; }
@@ -362,33 +453,53 @@
 polyline.tb-radar-serie { fill: none; }
 .tb-radar-serie.is-total { fill: none; stroke: var(--tb-texto-suave); stroke-dasharray: 1.6 1.2; }
 .tb-radar-punto { fill: var(--tb-barra); }
-.tb-radar-rot { position: absolute; width: max-content; max-width: 30%; min-width: min-content; overflow-wrap: normal; word-break: normal; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; color: var(--tb-texto-suave); transform: translate(-50%, -50%); text-align: center; }
+.tb-radar-rot { position: absolute; width: max-content; max-width: 30%; max-height: 2.4em; overflow: hidden; min-width: min-content; overflow-wrap: normal; word-break: normal; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; color: var(--tb-texto-suave); transform: translate(-50%, -50%); text-align: center; }
 .tb-radar-rot[data-alinear="izquierda"] { transform: translate(0, -50%); text-align: left; }
 .tb-radar-rot[data-alinear="derecha"] { transform: translate(-100%, -50%); text-align: right; }
 .tb-radar-valores { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
-.tb-radar-valores > li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 6px 0; border-bottom: 1px solid var(--tb-borde); font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
+.tb-radar-valores > li > span { min-width: 0; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.tb-radar-valores > li { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 8px; padding: 6px 0; border-bottom: 1px solid var(--tb-borde); font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
 .tb-radar-valores > li > b { text-align: right; font-variant-numeric: tabular-nums; }
 .tb-radar-valores > li > small { grid-column: 2; text-align: right; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); }
 .tb-radar-valores > li.is-sin-cifra > b { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); color: var(--tb-texto-tenue); }
-.tb-escala-ley > li.tb-radar-ley-total > i { height: 0; background: none; border-top: 2px dashed var(--tb-texto-suave); }
-@container tbcuerpo (max-width: 560px) { .tb-radar { grid-template-columns: minmax(0, 1fr); } }
+.tb-escala-ley > li.tb-radar-ley-total > i { height: 0; background: none; border-top: 2px dashed var(--tb-texto-suave); vertical-align: middle; }
+/* Bloque angosto: el dibujo arriba, con los ejes numerados, y la lista debajo. */
+@container tbcuerpo (max-width: 560px) {
+  .tb-radar { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto; }
+  .tb-radar .tb-radar-marco { --tb-radar-holgura: 22px; --tb-radar-aire: 22px; aspect-ratio: 1; }
+  .tb-radar .tb-radar-rot > span { display: none; }
+  .tb-radar .tb-radar-rot::before,
+  .tb-radar .tb-radar-valores > li::before { content: attr(data-n); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); font-variant-numeric: tabular-nums; }
+  .tb-radar .tb-radar-valores > li { grid-template-columns: 1.6em minmax(0, 1fr) auto; }
+  .tb-radar .tb-radar-valores > li > small { grid-column: 3; }
+}
 
 /* Líneas y dispersión: área de dibujo con guías HTML, líneas SVG sin texto y puntos HTML. */
-.tb-lineas, .tb-dispersion { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+/* El dibujo toma el alto que el cuerpo le deja, entre 110 y 440 px; con más alto, el conjunto queda centrado. */
+.tb-lineas, .tb-dispersion { flex: 1 0 auto; min-height: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 6px; min-width: 0; }
 /* Los puntos son capas del ancho del dibujo desplazadas con translate: sin recorte, la última empujaba el
  * bloque a desbordar en horizontal. `clip` no crea un dueño de scroll y el margen deja ver la cifra final. */
-.tb-lineas-plot, .tb-dispersion-plot { position: relative; height: 200px; margin: 8px 8px 0 28px; overflow: clip; overflow-clip-margin: 20px; }
+.tb-lineas-plot, .tb-dispersion-plot { position: relative; flex: 1 1 200px; min-height: 110px; max-height: 440px; margin: 16px 12px 0 32px; overflow: clip; overflow-clip-margin: 30px; }
 .tb-lineas-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .tb-lineas-guia { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--tb-borde); }
 .tb-lineas-guia > small { position: absolute; right: calc(100% + 6px); top: -0.7em; white-space: nowrap; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
 .tb-linea { fill: none; stroke: var(--tb-tono); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .tb-lineas-punto { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border: 2px solid var(--tb-tono); border-radius: 50%; background: var(--tb-superficie); box-sizing: border-box; }
 .tb-lineas-punto > b { position: absolute; left: 12px; top: -0.55em; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-tono); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tb-lineas-x { display: grid; grid-template-columns: repeat(var(--tb-n, 3), minmax(0, 1fr)); margin: 0 8px 0 28px; }
-.tb-lineas-x > span { padding: 0 2px; text-align: center; font-size: var(--pulso-type-caption-size); line-height: 1.2; color: var(--tb-texto-suave); overflow-wrap: break-word; }
+.tb-lineas-x { display: grid; grid-template-columns: repeat(var(--tb-n, 3), minmax(0, 1fr)); margin: 0 12px 0 32px; }
+/* Nombres del eje: dos líneas con corte por palabra. Con muchas categorías se nombra una de cada tantas, en una
+   línea que puede pasar de su columna, para que ningún nombre se parta a media palabra. */
+.tb-lineas-x { flex: none; }
+.tb-lineas-x > span { min-width: 0; padding: 0 2px; text-align: center; font-size: var(--pulso-type-caption-size); line-height: 1.2; color: var(--tb-texto-suave); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.tb-lineas-x[data-paso]:not([data-paso="1"]) > span { visibility: hidden; display: block; white-space: nowrap; text-overflow: ellipsis; justify-self: center; box-sizing: border-box; }
+.tb-lineas-x[data-paso="2"] > span:nth-child(2n + 1) { visibility: visible; width: max-content; max-width: 190%; }
+.tb-lineas-x[data-paso="3"] > span:nth-child(3n + 1) { visibility: visible; width: max-content; max-width: 280%; }
+.tb-lineas-x[data-paso="5"] > span:nth-child(5n + 1) { visibility: visible; width: max-content; max-width: 460%; }
 .tb-escala-ley > li.is-fuera { color: var(--tb-texto-tenue); }
 .tb-escala-ley > li.is-fuera > i { background: var(--tb-sin-cifra); }
-.tb-dispersion-plot { border-left: 1px solid var(--tb-borde-fuerte); border-bottom: 1px solid var(--tb-borde-fuerte); margin-bottom: 22px; }
+.tb-dispersion-plot { border-left: 1px solid var(--tb-borde-fuerte); border-bottom: 1px solid var(--tb-borde-fuerte); margin-bottom: 22px; container: tbplano / size; }
+/* Plano chico: los nombres de los puntos se pisarían; quedan en el detalle de cada punto. */
+@container tbplano (max-width: 380px) or (max-height: 170px) { .tb-dispersion-punto > small { display: none; } }
 .tb-dispersion-guia-x { position: absolute; top: 0; bottom: 0; width: 0; border-left: 1px solid var(--tb-borde); }
 .tb-dispersion-guia-x > small { position: absolute; top: calc(100% + 4px); transform: translateX(-50%); white-space: nowrap; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
 .tb-dispersion-total { position: absolute; border-color: var(--tb-texto-suave); border-style: dashed; border-width: 0; }
@@ -400,12 +511,14 @@ polyline.tb-radar-serie { fill: none; }
 .tb-dispersion-punto { position: absolute; display: flex; align-items: center; gap: 6px; transform: translate(-5px, -50%); }
 .tb-dispersion-punto[data-lado="izquierda"] { flex-direction: row-reverse; transform: translate(calc(-100% + 5px), -50%); }
 .tb-dispersion-punto > i { display: block; width: 10px; height: 10px; border-radius: 50%; background: var(--tb-barra); }
-.tb-dispersion-punto > small { font-size: var(--pulso-type-caption-size); color: var(--tb-texto); white-space: nowrap; }
-.tb-dispersion-eje-y, .tb-dispersion-eje-x { margin: 0; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
+.tb-dispersion-punto > small { max-width: 16ch; overflow: hidden; text-overflow: ellipsis; font-size: var(--pulso-type-caption-size); color: var(--tb-texto); white-space: nowrap; }
+/* Con muchos puntos los nombres se pisarían: se dejan en el detalle de cada punto. */
+.tb-dispersion-plot[data-denso="si"] .tb-dispersion-punto > small { display: none; }
+.tb-dispersion-eje-y, .tb-dispersion-eje-x { flex: none; margin: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
 .tb-dispersion-eje-x { text-align: right; }
 
 /* Hallazgo: la cifra en grande y la frase. */
-.tb-hallazgo { margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: var(--pulso-type-subtitle-size); line-height: 1.4; color: var(--tb-texto); }
+.tb-hallazgo { flex: none; margin: 0; display: flex; flex-direction: column; gap: 8px; min-width: 0; font-size: var(--pulso-type-subtitle-size); line-height: 1.4; color: var(--tb-texto); }
 .tb-hallazgo > p { margin: 0; max-width: 52ch; }
 .tb-hallazgo-cifra { font-size: var(--pulso-type-display-size); font-weight: var(--pulso-weight-heavy); line-height: 1.05; letter-spacing: -0.02em; color: var(--tb-acento); font-variant-numeric: tabular-nums; }
 /* Frase con la cifra dentro (prototipo v14, lector): frase en tamaño de cifra destacada y la cifra en grande, sin pasar de 42 caracteres por línea. */
@@ -414,12 +527,14 @@ polyline.tb-radar-serie { fill: none; }
 .tb-hallazgo-cifra.is-conteo { color: var(--tb-texto); }
 
 /* Texto, filtro e imagen. */
-.tb-texto { display: flex; flex-direction: column; gap: 8px; font-size: var(--pulso-type-body-size); line-height: 1.5; color: var(--tb-texto); }
+.tb-texto { flex: none; display: flex; flex-direction: column; gap: 8px; font-size: var(--pulso-type-body-size); line-height: 1.5; color: var(--tb-texto); }
 .tb-texto > p { margin: 0; max-width: 70ch; }
 .tb-corte-bloque { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
 .tb-corte-bloque .tb-ficha:disabled { cursor: default; opacity: 1; }
-.tb-imagen { flex: 1 1 auto; display: grid; place-items: center; min-height: 0; }
-.tb-imagen > img { display: block; max-width: 100%; max-height: 100%; object-fit: contain; }
+.tb-imagen { flex: 1 1 100%; display: grid; place-items: center; min-height: 0; }
+.tb-imagen > img { display: block; min-width: 0; min-height: 0; max-width: 100%; max-height: 100%; object-fit: contain; }
+/* En una celda la imagen cabe en el alto declarado: una imagen grande no hace crecer la fila. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-imagen > img { max-height: max(60px, calc(var(--tb-alto-px, 132px) - 30px)); }
 
 /* ------------------------------------------------------------------ marcas y formato (E3) */
 /* Color por valor: tres tramos con tokens de estado; el documento solo guarda los umbrales. */
@@ -448,7 +563,7 @@ polyline.tb-radar-serie { fill: none; }
 .tb-cifra-dif { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); font-variant-numeric: tabular-nums; }
 .tb-escala-cab-total { display: flex; justify-content: flex-end; margin: -4px 0 4px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
 .tb-escala-cab-total > span { max-width: 9em; text-align: right; }
-.tb-escala.con-total { grid-template-columns: minmax(0, 0.9fr) minmax(0, 2fr) minmax(48px, auto); }
+.tb-escala.con-total { grid-template-columns: fit-content(38%) minmax(0, 1fr) minmax(48px, auto); }
 .tb-escala.con-total .tb-escala-fila.sin-rot > .tb-escala-pista { grid-column: 1 / 3; }
 .tb-escala-total { text-align: right; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); white-space: nowrap; }
 .tb-escala-total.is-conteo, .tb-escala-total.is-sin { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); font-size: var(--pulso-type-caption-size); }
@@ -660,10 +775,17 @@ polyline.tb-radar-serie { fill: none; }
 /* Lienzo de razón 4:3 (el de la proyección). Las áreas del estudio llevan el tono de su cifra; las de contexto, tenues. */
 /* El mapa cabe en el cuerpo del bloque: si el bloque es bajo, el marco cede alto y el lienzo se achica con su
    proporción, así la lista de áreas numeradas nunca se monta sobre la nota al pie. */
-.tb-mapa { flex: 0 1 auto; display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 0; }
-.tb-mapa-marco { flex: 0 1 auto; display: grid; place-items: center; width: 100%; min-height: 0; aspect-ratio: 4 / 3; container-type: size; }
+.tb-mapa { flex: 1 0 auto; display: flex; flex-direction: column; justify-content: safe center; gap: 8px; min-width: 0; min-height: 130px; }
+/* El mapa mide lo que deja el alto declarado o, si el bloque es angosto, lo que pide su proporción de 4 a 3 (el
+   75 % del ancho del cuerpo), con un mínimo de 130 px. Es un alto explícito: un contenedor de medida no aporta alto
+   propio y la fila no crecería con él. La lista numerada va debajo, entera. */
+.tb-mapa-marco { flex: none; display: grid; place-items: center; width: 100%; height: max(130px, min(calc(var(--tb-alto-px, 468px) - 150px), 75cqw)); container: tbmapa / size; }
+/* Mapa chico: los botones de acercar, la escala y los números taparían las áreas. Quedan el color de cada área, su
+   detalle al pasar el puntero, la lista ordenada y la pantalla completa. */
+@container tbmapa (max-width: 259px) or (max-height: 179px) { .tb-mapa-lienzo :is(.tb-mapa-controles, .tb-mapa-escala, .tb-mapa-numero) { display: none; } }
 .tb-mapa-lienzo { position: relative; width: min(100cqw, 100cqh * 4 / 3); aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; touch-action: none; }
 .tb-mapa-numeros { flex: none; }
+.tb-mapa-medida, .tb-mapa-leyenda { flex: none; }
 .tb-mapa-lienzo.is-acercado { cursor: grab; }
 .tb-mapa-lienzo:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .tb-mapa-lienzo > svg { display: block; width: 100%; height: 100%; }
@@ -684,11 +806,14 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-rotulos { position: absolute; inset: 0; pointer-events: none; }
 /* `max-content`: cerca del borde derecho el ancho disponible se acorta y el rótulo partía su última palabra. */
 .tb-mapa-rot { position: absolute; display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 30%; min-width: min-content; overflow-wrap: normal; word-break: normal; transform: translate(-50%, -50%); font-size: var(--pulso-type-caption-size); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); text-shadow: 0 0 3px var(--tb-superficie), 0 0 3px var(--tb-superficie); }
-.tb-mapa-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
+.tb-mapa-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .tb-mapa-rot > small { font-size: var(--pulso-type-micro-size); font-variant-numeric: tabular-nums; }
 .tb-mapa-numero { position: absolute; display: grid; place-items: center; width: 18px; height: 18px; transform: translate(-50%, -50%); border: 1px solid var(--tb-texto); border-radius: 50%; background: var(--tb-superficie); font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto); font-variant-numeric: tabular-nums; }
 .tb-mapa-numeros { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
-.tb-mapa-numeros > li { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
+.tb-mapa-numeros > li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-variant-numeric: tabular-nums; }
+.tb-mapa-numeros > li > b { flex: none; }
+.tb-mapa-numeros > li > span { flex: none; white-space: nowrap; }
+.tb-mapa-numeros > li > span:first-of-type { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tb-mapa-numeros > li > b { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--tb-texto); color: var(--tb-superficie); font-size: var(--pulso-type-micro-size); }
 .tb-mapa-numeros > li > span + span { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
 .tb-mapa-escala { position: absolute; left: 12px; bottom: 10px; display: flex; flex-direction: column; gap: 3px; width: 100%; pointer-events: none; font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
@@ -711,7 +836,7 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-leyenda > li.tb-mapa-ley-burbujas > i { width: 14px; height: 14px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--pulso-data-seq-4) 72%, var(--tb-superficie)); }
 
 /* ------------------------------------------------------------------ ficha técnica */
-.tb-ficha-tecnica { margin: 0; flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.tb-ficha-tecnica { margin: 0; flex: none; display: flex; flex-direction: column; min-width: 0; }
 .tb-ficha-tecnica > div { display: grid; grid-template-columns: minmax(0, 42%) minmax(0, 1fr); gap: 10px; padding: 7px 0; border-bottom: 1px solid var(--tb-borde); font-size: var(--pulso-type-caption-size); line-height: 1.4; }
 .tb-ficha-tecnica > div:last-child { border-bottom: 0; }
 .tb-ficha-tecnica dt { color: var(--tb-texto-suave); }
@@ -731,7 +856,7 @@ table.tb-ficha-tecnica thead :is(th, td) { border-bottom-color: var(--tb-borde-f
 table.tb-ficha-tecnica tbody th { width: 34%; font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); }
 table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); font-variant-numeric: tabular-nums; }
 /* Bloque angosto: el dato encima de su valor, para que los nombres largos no se partan a mitad de palabra. */
-@container tbcuerpo (max-width: 260px) {
+@container tbcuerpo (max-width: 300px) {
   .tb-ficha-tecnica > div { grid-template-columns: minmax(0, 1fr); gap: 2px; }
   /* Varias bases: el dato ocupa su propia línea y debajo va un valor por base, en columnas iguales. */
   table.tb-ficha-tecnica, table.tb-ficha-tecnica > :is(thead, tbody) { display: block; }

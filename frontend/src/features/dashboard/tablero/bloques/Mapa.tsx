@@ -360,7 +360,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
           {numerados.map((o) => (
             <li key={o.x.ubigeo}>
               <b>{o.numero}</b>
-              <span>{nombreDelArea(o.x)}</span>
+              <span title={nombreDelArea(o.x)}>{nombreDelArea(o.x)}</span>
               {sinCifra ? null : <span>{cifraDe(o.x)}</span>}
             </li>
           ))}

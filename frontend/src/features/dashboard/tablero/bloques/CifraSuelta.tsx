@@ -81,7 +81,7 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
         </span>
       ) : null}
       {rotulo ? (
-        <span className="tb-cifra-rot" title={enFila ? rotulo : undefined}>
+        <span className="tb-cifra-rot" title={rotulo}>
           {rotulo}
         </span>
       ) : null}

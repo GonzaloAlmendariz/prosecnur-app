@@ -62,8 +62,10 @@ function TablaDeUnaPregunta({ r, decimales, contexto, variable }: { r: Resultado
               className={[c.estado === "publicable" ? "" : "is-sin-cifra", esGrupo(c) && c.codigo !== ID_OTROS ? "is-grupo" : ""].filter(Boolean).join(" ") || undefined}
             >
               <th scope="row">
-                <Muestra contexto={contexto} variable={variable} codigo={c.codigo} />
-                {c.etiqueta || "Sin rótulo"}
+                <span className="tb-tabla-rot" title={c.etiqueta || undefined}>
+                  <Muestra contexto={contexto} variable={variable} codigo={c.codigo} />
+                  {c.etiqueta || "Sin rótulo"}
+                </span>
               </th>
               {conCasos ? <td className="is-num">{c.n !== null ? formatoEntero(c.n) : ""}</td> : null}
               <td className="is-num">{porcentajeDeCelda(c, r, decimales, contexto)}</td>
@@ -113,7 +115,9 @@ function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque
             const sin = situacionDelResultado(r) === "sin_cifra";
             return (
               <tr key={p.clave}>
-                <th scope="row">{nombreDePregunta(bloque, p.clave, contexto.rotulos)}</th>
+                <th scope="row">
+                  <span className="tb-tabla-rot" title={nombreDePregunta(bloque, p.clave, contexto.rotulos)}>{nombreDePregunta(bloque, p.clave, contexto.rotulos)}</span>
+                </th>
                 <td className="is-num">{r.base !== null ? formatoEntero(r.base) : ""}</td>
                 {sin ? (
                   <td className="is-causa" colSpan={columnas.length}>

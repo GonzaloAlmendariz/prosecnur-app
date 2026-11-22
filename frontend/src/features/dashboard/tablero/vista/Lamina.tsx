@@ -105,6 +105,39 @@ function useEscala(marco: RefObject<HTMLDivElement | null>) {
 }
 
 const MIN_ZOOM = 0.7;
+
+/** Filas de un bloque que una lámina puede dejar fuera cuando no caben ni con la escala mínima. */
+const FILAS_DE_BLOQUE = ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li, .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr";
+/** Cajas que recortan sus propias filas dentro del cuerpo. */
+const CAJAS_DE_FILAS = ".tb-dona-ley, .tb-radar-valores, .tb-mapa-numeros, .tb-tabla-marco";
+/** Alto que se reserva al pie del cuerpo para decir cuántas filas quedaron fuera. */
+const RESERVA_DE_LA_NOTA = 22;
+
+/**
+ * Una lámina no se desplaza: las filas que no caben enteras se ocultan (`data-fuera`) y el cuerpo dice cuántas
+ * son (`data-quedan`, que la hoja escribe como "y 13 más"). Lo que no es una fila y no cabe se desvanece al pie
+ * (`data-recorta`). Mide por layout; si todo cabe no deja marca.
+ */
+export function marcarLoQueNoCabe(cuerpo: HTMLElement): void {
+  cuerpo.removeAttribute("data-quedan");
+  cuerpo.removeAttribute("data-recorta");
+  const filas = [...cuerpo.querySelectorAll<HTMLElement>(FILAS_DE_BLOQUE)];
+  for (const f of filas) f.removeAttribute("data-fuera");
+  if (cuerpo.scrollHeight <= cuerpo.clientHeight + 2 && ![...cuerpo.querySelectorAll<HTMLElement>(CAJAS_DE_FILAS)].some((c) => c.scrollHeight > c.clientHeight + 2)) return;
+  const fondo = cuerpo.getBoundingClientRect().bottom - RESERVA_DE_LA_NOTA;
+  let fuera = 0;
+  for (const f of filas) {
+    const caja = f.closest<HTMLElement>(CAJAS_DE_FILAS);
+    const limite = caja ? Math.min(caja.getBoundingClientRect().bottom, fondo) : fondo;
+    if (f.getBoundingClientRect().bottom > limite + 1) {
+      f.dataset.fuera = "si";
+      fuera += 1;
+    }
+  }
+  if (fuera) cuerpo.dataset.quedan = String(fuera);
+  // Sin filas que contar (un texto largo, un dibujo): lo que no cabe se desvanece al pie en lugar de cortarse en seco.
+  else if (cuerpo.scrollHeight > cuerpo.clientHeight + 2) cuerpo.dataset.recorta = "si";
+}
 const MIN_CIFRA = 40;
 
 /**
@@ -126,6 +159,7 @@ export function ajustarLamina(raiz: HTMLElement): void {
       z = Math.max(MIN_ZOOM, z - 0.05);
       b.style.setProperty("--lam-zoom", String(z));
     }
+    if (cuerpo) marcarLoQueNoCabe(cuerpo);
   });
   raiz.querySelectorAll<HTMLElement>(".tb-lam-slot.is-cifra .tb-cifra-num, .tb-lam-slot.is-tres .tb-cifra-num, .tb-lam-portada-cifra b").forEach((n) => {
     n.style.removeProperty("font-size");

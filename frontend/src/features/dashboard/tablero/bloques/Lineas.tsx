@@ -61,6 +61,41 @@ export function ladosDeCifrasFinales(finales: readonly { clave: string; y: numbe
   return out;
 }
 
+/**
+ * Cada cuántas categorías se nombra una en el eje: todas hasta 8; con más, una de cada dos, tres o cinco, para
+ * que ningún nombre se parta a media palabra. Las demás quedan en el detalle de cada punto.
+ */
+export function pasoDeNombres(n: number): 1 | 2 | 3 | 5 {
+  return n <= 8 ? 1 : n <= 14 ? 2 : n <= 20 ? 3 : 5;
+}
+
+/**
+ * Las cifras finales que se rotulan sin pisarse. Las líneas que terminan juntas (menos de `cerca` puntos del alto
+ * del dibujo entre una y la siguiente) forman un grupo: de un par aislado se rotulan las dos, una arriba y otra
+ * abajo (`ladosDeCifrasFinales`); de un grupo mayor, o de un par con otra cifra cerca, la de arriba y, si el grupo
+ * es alto, la de abajo. Las demás quedan en el detalle de su punto. Geometría del dibujo, no se publica.
+ */
+export function cifrasFinalesVisibles(finales: readonly { clave: string; y: number }[], cerca = 12): Set<string> {
+  const orden = [...finales].sort((a, b) => a.y - b.y);
+  const grupos: { clave: string; y: number }[][] = [];
+  for (const f of orden) {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo && f.y - ultimo[ultimo.length - 1].y < cerca) ultimo.push(f);
+    else grupos.push([f]);
+  }
+  const out = new Set<string>();
+  grupos.forEach((g, k) => {
+    const primero = g[0];
+    const final = g[g.length - 1];
+    const antes = k > 0 ? primero.y - grupos[k - 1][grupos[k - 1].length - 1].y : Infinity;
+    const despues = k < grupos.length - 1 ? grupos[k + 1][0].y - final.y : Infinity;
+    out.add(primero.clave);
+    if (g.length === 2 && antes >= 2 * cerca && despues >= 2 * cerca) out.add(final.clave);
+    else if (g.length > 2 && final.y - primero.y >= 1.5 * cerca && despues >= 1.5 * cerca) out.add(final.clave);
+  });
+  return out;
+}
+
 const tono = (i: number) => ({ "--tb-tono": TONOS_CATEGORICOS[tonoCategorico(i)] }) as CSSProperties;
 
 function textoCorto(v: number, escala: EscalaDelIndicador) {
@@ -100,13 +135,13 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
   const tonoSerie = (i: number) => (deLista ? ({ "--tb-tono": deLista } as CSSProperties) : tono(i));
   const fuera = series.filter((s) => !s.celdas.some(dibujable));
   const huecos = dibujadas.some((s) => s.celdas.some((c) => !dibujable(c)));
-  const lados = ladosDeCifrasFinales(
-    dibujadas.flatMap((s) => {
-      const j = s.celdas.map((c) => dibujable(c)).lastIndexOf(true);
-      const c = s.celdas[j];
-      return dibujable(c) && j === n - 1 ? [{ clave: s.clave, y: Y(c.valor) }] : [];
-    }),
-  );
+  const finales = dibujadas.flatMap((s) => {
+    const j = s.celdas.map((c) => dibujable(c)).lastIndexOf(true);
+    const c = s.celdas[j];
+    return dibujable(c) && j === n - 1 ? [{ clave: s.clave, y: Y(c.valor) }] : [];
+  });
+  const conCifraFinal = cifrasFinalesVisibles(finales);
+  const lados = ladosDeCifrasFinales(finales.filter((f) => conCifraFinal.has(f.clave)), 12);
   const tramos = (celdas: (typeof series)[number]["celdas"]) => {
     const out: string[][] = [];
     let t: string[] = [];
@@ -140,7 +175,7 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
     <>
       <ul className="tb-escala-ley" aria-hidden="true">
         {dibujadas.map((s) => (
-          <li key={s.clave} style={tonoSerie(s.i)}>
+          <li key={s.clave} style={tonoSerie(s.i)} title={s.nombre}>
             <i />
             {s.nombre}
           </li>
@@ -194,14 +229,14 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
                       false,
                     )}
                   >
-                    {j === ultimo ? <b data-lado={lado}>{textoCorto(c.valor, escala)}</b> : null}
+                    {j === ultimo && (j !== n - 1 || conCifraFinal.has(s.clave)) ? <b data-lado={lado}>{textoCorto(c.valor, escala)}</b> : null}
                   </span>
                 </span>
               ) : null,
             );
           })}
         </div>
-        <div className="tb-lineas-x" style={{ "--tb-n": n } as CSSProperties}>
+        <div className="tb-lineas-x" data-paso={pasoDeNombres(n)} style={{ "--tb-n": n } as CSSProperties}>
           {columnas.map((s) => (
             <span key={s.codigo} title={s.etiqueta}>
               {s.etiqueta}

@@ -41,6 +41,8 @@ import { colorDeLaCifra } from "./colorDeOpcion";
 
 export const MINIMO_DE_EJES = 3;
 const RADIO = 38;
+/** Hasta cuántos ejes llevan su nombre en el dibujo; con más, cada eje lleva su número y el nombre va en la lista. */
+const EJES_CON_NOMBRE = 8;
 
 /** Ángulo del eje i de n, empezando arriba. */
 const angulo = (i: number, n: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
@@ -123,7 +125,9 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
           </li>
         </ul>
       ) : null}
-      <div className="tb-radar" style={deLista ? ({ "--tb-barra": deLista } as CSSProperties) : undefined} data-qa-geometry-group="radar" data-qa-geometry-contract="intrinsic">
+      <div className="tb-radar" data-ejes={n > EJES_CON_NOMBRE ? "numerados" : "nombrados"} style={deLista ? ({ "--tb-barra": deLista } as CSSProperties) : undefined} data-qa-geometry-group="radar" data-qa-geometry-contract="intrinsic">
+        {/* El marco cede ancho y alto; el dibujo conserva su proporción dentro (bloques.css). */}
+        <div className="tb-radar-marco">
         <div
           className="tb-radar-dibujo"
           data-qa-geometry-group="radar-rotulos"
@@ -172,14 +176,16 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
                 key={i}
                 className="tb-radar-rot"
                 data-qa-geometry-member=""
+                data-n={i + 1}
                 data-alinear={alinear}
                 style={{ left: `${p.x}%`, top: `${p.y}%`, maxWidth: alinear === "centro" ? "60%" : `calc(${(alinear === "derecha" ? p.x : 100 - p.x).toFixed(1)}% + var(--tb-radar-holgura))` } as CSSProperties}
                 title={completo}
               >
-                {nm}
+                <span>{nm}</span>
               </span>
             );
           })}
+        </div>
         </div>
         <ol className="tb-radar-valores" aria-label={nombre || "Valores"}>
           {partes.map((p, i) => {
@@ -188,10 +194,11 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
             return (
               <li
                 key={p.clave}
+                data-n={i + 1}
                 className={dibujable(c) ? undefined : "is-sin-cifra"}
                 {...(c ? marca({ celda: { ...c, etiqueta: nombres[i] }, resultado: p.resultado, categoria: null }) : {})}
               >
-                <span>{nombres[i]}</span>
+                <span title={nombres[i]}>{nombres[i]}</span>
                 <b>{textoDeValor(c, escala, contexto.minimo, p.resultado)}</b>
                 {dibujable(t) ? <small>{`Total ${escala.tipo === "promedio" ? formatoDecimal(t.valor, 2) : formatoPorcentaje(t.valor, 0)}`}</small> : null}
               </li>

@@ -11,9 +11,10 @@
  *
  * Rejilla CSS de 12, 6 o 1 columnas. Cada bloque ocupa las filas de su
  * posición como mínimo y crece si su contenido lo pide, junto con los de su
- * fila (C2: los pares de fila comparten alto). Sin scroll interno (No Scroll
- * Jail): la página es tan alta como sus bloques y el dueño del scroll es quien
- * la monta.
+ * fila (C2: los pares de fila comparten alto): el contenido habitual nunca se
+ * recorta. Un bloque más alto que su contenido lo centra y le da aire, y solo
+ * pasado un tope duro su cuerpo se desplaza con el título y el pie fijos
+ * (`bloques/bloques.css`). El dueño del scroll de la página es quien la monta.
  *
  * Sin store.
  */

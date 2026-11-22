@@ -1,0 +1,73 @@
+/* Hoja del arnés de robustez (solo desarrollo): acomoda las celdas de la matriz. No toca los bloques. */
+
+html,
+body {
+  margin: 0;
+  background: var(--pulso-bg);
+  color: var(--pulso-text);
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: var(--pulso-type-body-size);
+  -webkit-font-smoothing: antialiased;
+}
+
+.arnes {
+  min-height: 100vh;
+  padding: 16px 20px 40px;
+  box-sizing: border-box;
+}
+
+.arnes-caso > h2 {
+  margin: 0 0 10px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  color: var(--pulso-text-soft);
+}
+
+.arnes-caso + .arnes-caso {
+  margin-top: 32px;
+}
+
+.arnes-escenas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 20px 24px;
+}
+
+.arnes-escena {
+  margin: 0;
+  min-width: 0;
+}
+
+.arnes-escena > figcaption {
+  margin-bottom: 6px;
+  font-size: var(--pulso-type-micro-size);
+  color: var(--pulso-text-muted);
+  white-space: nowrap;
+}
+
+/* La escena muestra solo las columnas de su celda; la página de dentro mide el ancho real. */
+.arnes-recorte {
+  position: relative;
+}
+
+/* El tamaño declarado de la celda, para ver a simple vista cuándo el bloque lo rebasa. */
+.arnes-declarado {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  box-sizing: border-box;
+  border: 1px dashed var(--pulso-danger-solid);
+  border-radius: 12px;
+  pointer-events: none;
+  opacity: 0.55;
+}
+
+.arnes-lam {
+  position: relative;
+  display: block;
+  background: var(--lam-fondo);
+  color: var(--lam-tinta);
+  outline: 1px dashed var(--pulso-border-strong);
+}

@@ -57,7 +57,7 @@ const tonoSegmento = (contexto: ContextoDeBloque, segmento: string | null, codig
 function RotuloDeSegmento({ s }: { s: Segmento }) {
   return (
     <span className="tb-cruce-rot">
-      {s.etiqueta}
+      <span className="tb-cruce-nombre" title={s.etiqueta || undefined}>{s.etiqueta}</span>
       {s.base !== null ? <small>{formatoCasos(s.base)}</small> : null}
     </span>
   );
@@ -79,7 +79,7 @@ function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBl
   const opciones = opcionesDe(r);
   const k = opciones.length;
   return (
-    <ol className="tb-cruce" data-qa-geometry-group="cruce-segmentos" data-qa-geometry-contract="intrinsic">
+    <ol className="tb-cruce" style={{ "--tb-filas": segmentosDe(r).length } as CSSProperties} data-qa-geometry-group="cruce-segmentos" data-qa-geometry-contract="intrinsic">
       {segmentosDe(r).map((s) => {
         const celdas = celdasDelSegmento(r, s.codigo);
         const sit = situacionDelSegmento(celdas);
@@ -131,7 +131,7 @@ function Agrupadas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeB
     <ol className="tb-agrupadas" data-qa-geometry-group="cruce-opciones" data-qa-geometry-contract="intrinsic">
       {opcionesDe(r).map((o) => (
         <li key={`${o.codigo ?? "x"}-${o.etiqueta}`} className="tb-agrupada">
-          <span className="tb-agrupada-rot">{o.etiqueta}</span>
+          <span className="tb-agrupada-rot" title={o.etiqueta || undefined}>{o.etiqueta}</span>
           <span className="tb-agrupada-barras" aria-hidden="true">
             {segmentos.map((s, j) => {
               const c = r.celdas.find((x) => x.codigo === o.codigo && x.segmento_codigo === s.codigo);
@@ -205,7 +205,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
               {modo === "apiladas" ? (
                 <ul className="tb-escala-ley" aria-hidden="true">
                   {opciones.map((o, i) => (
-                    <li key={`${o.codigo ?? "x"}-${i}`} style={tonoOpcion(contexto, ia.variable, o.codigo, i, opciones.length).estilo}>
+                    <li key={`${o.codigo ?? "x"}-${i}`} style={tonoOpcion(contexto, ia.variable, o.codigo, i, opciones.length).estilo} title={o.etiqueta || undefined}>
                       <i />
                       {o.etiqueta}
                     </li>
@@ -214,7 +214,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
               ) : (
                 <ul className="tb-escala-ley" aria-hidden="true">
                   {segmentosDe(res).map((s, j) => (
-                    <li key={s.codigo} style={tonoSegmento(contexto, ia.segmento, s.codigo, j)}>
+                    <li key={s.codigo} style={tonoSegmento(contexto, ia.segmento, s.codigo, j)} title={s.etiqueta || undefined}>
                       <i />
                       {s.etiqueta}
                     </li>

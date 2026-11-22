@@ -190,7 +190,7 @@ export function ubicarRotulos(
       out.set(a.clave, { numero: null, x: (elegido.x0 + elegido.x1) / 2, y: (elegido.y0 + elegido.y1) / 2 });
     }
   }
-  // Los números van en el centro de su área; si ahí tapan un rótulo u otro número, al primer lugar libre de al
+  // Los números van en el centro de su área; si ahí tapan un rótulo, otro número o un control, al primer lugar libre de al
   // lado (abajo, arriba, derecha, izquierda y en diagonal), sin salir del lienzo.
   const puestos: CajaDelLienzo[] = [];
   const paso = 2 * radio + hueco;
@@ -198,8 +198,11 @@ export function ubicarRotulos(
   for (const a of anclas) {
     if (conRotulo.has(a.clave)) continue;
     const libre = (c: CajaDelLienzo) => contiene(lienzo, c) && !escritos.some((e) => cruzan(c, e)) && !puestos.some((e) => cruzan(c, e));
+    // Un número tampoco tapa un control del mapa ni la barra de escala, mientras quede otro lugar libre al lado.
+    const sinControl = (c: CajaDelLienzo) => libre(c) && !reservadas.some((r) => cruzan(c, r));
     const caja = (x: number, y: number) => ({ x0: x - radio, y0: y - radio, x1: x + radio, y1: y + radio });
-    const lugar = desplazamientos.map(([dx, dy]) => caja(a.centro.x + dx * paso, a.centro.y + dy * paso)).find(libre) ?? caja(a.centro.x, a.centro.y);
+    const lugares = desplazamientos.map(([dx, dy]) => caja(a.centro.x + dx * paso, a.centro.y + dy * paso));
+    const lugar = lugares.find(sinControl) ?? lugares.find(libre) ?? caja(a.centro.x, a.centro.y);
     puestos.push(lugar);
     out.set(a.clave, { numero: a.numero, x: (lugar.x0 + lugar.x1) / 2, y: (lugar.y0 + lugar.y1) / 2 });
   }

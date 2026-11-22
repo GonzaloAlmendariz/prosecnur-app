@@ -12,7 +12,7 @@
  * No calcula nada. Sin store.
  */
 
-import { useRef } from "react";
+import { useRef, type CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { codigoElegido } from "../modelo/corteDeBloque";
 import { NOMBRE_DEL_NIVEL } from "../modelo/geo";
@@ -82,7 +82,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
           // Con el filtro del lector sobre la pregunta territorial, su área queda marcada y las demás atenuadas.
           const elegido = codigoElegido(contexto.filtro, t.variable);
           return (
-            <ol className="tb-barras is-ranking tb-areas" data-filas={filas.length} data-qa-geometry-group={`areas-${bloque.id}`} data-qa-geometry-contract="intrinsic">
+            <ol className="tb-barras is-ranking tb-areas" data-filas={filas.length} style={{ "--tb-filas": filas.length } as CSSProperties} data-qa-geometry-group={`areas-${bloque.id}`} data-qa-geometry-contract="intrinsic">
               {filas.map((a, i) => {
                 const v = valorDelArea(a, "cifra", t);
                 const { celda, resultado } = celdaDelArea(a, "cifra", t, res);
@@ -102,7 +102,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
                     {...marca({ celda, resultado, categoria: alResaltar ? { variable: t.variable, codigo: a.codigo } : null })}
                   >
                     <span className="tb-rank">{v === null ? "" : i + 1}</span>
-                    <span className="tb-barra-rot">{nombreDelArea(a)}</span>
+                    <span className="tb-barra-rot" title={nombreDelArea(a)}>{nombreDelArea(a)}</span>
                     <span className={`tb-barra-pista${v === null ? " con-causa" : ""}`}>
                       {v === null ? <span className="tb-barra-causa">{textoDelArea(a, "cifra", t, contexto.minimo)}</span> : <RellenoAnimado proporcion={maximo > 0 ? v / maximo : 0} />}
                     </span>

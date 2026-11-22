@@ -34,8 +34,6 @@ import "./biblioteca.css";
 import { useCapasVigentes } from "../../estado/baseVigente";
 import { Database } from "../../../../../vendor/lucide-react";
 import { useBasesDelEstudio } from "../../estado/useBases";
-import { basarPagina } from "../accionesDelEditor";
-import { SelectorDeBase } from "../bases/SelectorDeBase";
 import "../bases/bases.css";
 
 export type PestanaDeBiblioteca = "preguntas" | "bloques";
@@ -87,7 +85,10 @@ export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, 
               <Database size={14} aria-hidden="true" />
               Base
             </span>
-            <SelectorDeBase etiqueta="Base de la página" valor={capas.base_datos} alElegir={(base) => basarPagina(pagina, base)} />
+            {/* La base se cambia en un solo lugar, junto a las pestañas de página; aquí se dice de cuál son las preguntas. */}
+            <strong className="tablero-bib-base-nombre" title={bases.rotulo(capas.base_datos)}>
+              {bases.rotulo(capas.base_datos)}
+            </strong>
           </div>
         ) : null}
         <label className="tablero-bib-buscar">

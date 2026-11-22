@@ -198,7 +198,7 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
     <>
       <ul className="tb-escala-ley" aria-label="Opciones" hidden={otraLista}>
         {opciones.map((o, i) => (
-          <li key={`${o.codigo ?? "x"}-${i}`} style={tonoDe(contexto, primeraConCeldas, o.codigo, i, opciones.length).estilo}>
+          <li key={`${o.codigo ?? "x"}-${i}`} style={tonoDe(contexto, primeraConCeldas, o.codigo, i, opciones.length).estilo} title={o.etiqueta || undefined}>
             <i aria-hidden="true" />
             {o.etiqueta}
           </li>
@@ -209,7 +209,7 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
           <span>{extremo.etiqueta}</span>
         </p>
       ) : null}
-      <ol className={`tb-escala${extremo ? " con-total" : ""}`} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="intrinsic">
+      <ol className={`tb-escala${extremo ? " con-total" : ""}`} style={{ "--tb-filas": partes.length } as CSSProperties} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="intrinsic">
         {partes.map((p) => (
           <FilaDeEscala
             key={p.clave}

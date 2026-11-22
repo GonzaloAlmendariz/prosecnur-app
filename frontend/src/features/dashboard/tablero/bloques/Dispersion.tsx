@@ -23,6 +23,8 @@ import { comparaConTotal } from "./marcas/MarcaTotal";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { TablaEquivalente } from "./Tabla";
 
+/** Hasta cuántos puntos llevan su nombre al lado; con más, los nombres se pisan y quedan en el detalle de cada punto. */
+const PUNTOS_CON_NOMBRE = 12;
 const texto = (v: number, e: EscalaDelIndicador) => (e.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v, 0));
 const corto = (v: number, e: EscalaDelIndicador) => (e.tipo === "promedio" ? formatoDecimal(v, 1) : formatoDecimal(v * 100, 0));
 
@@ -65,7 +67,7 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
   const unidad = escala.tipo === "promedio" ? "" : ", %";
   return (
     <>
-      <p className="tb-dispersion-eje-y">{`${ny}${unidad}`}</p>
+      <p className="tb-dispersion-eje-y" title={ny}>{`${ny}${unidad}`}</p>
       <div
         className="tb-dispersion"
         role="img"
@@ -75,7 +77,7 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
           dentro.map((d) => [d.etiqueta, `${texto(d.x, escala)} y ${texto(d.y, escala)}`] as const),
         )}
       >
-        <div className="tb-dispersion-plot">
+        <div className="tb-dispersion-plot" data-denso={dentro.length > PUNTOS_CON_NOMBRE ? "si" : undefined}>
           {ejeY.marcas.map((m) => (
             <span key={`y${m}`} className="tb-lineas-guia" style={{ top: `${Y(m).toFixed(2)}%` }}>
               <small>{corto(m, escala)}</small>
@@ -105,7 +107,7 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
             </span>
           ))}
         </div>
-        <p className="tb-dispersion-eje-x">{`${nx}${unidad}`}</p>
+        <p className="tb-dispersion-eje-x" title={nx}>{`${nx}${unidad}`}</p>
       </div>
       <TablaEquivalente
         titulo={nombreDelIndicador([px.resultado, py.resultado], que)}

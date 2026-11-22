@@ -126,7 +126,7 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
       {...(marca ? marca({ celda, resultado: r, categoria }) : {})}
     >
       {puesto !== null ? <span className="tb-rank">{puesto}</span> : null}
-      <span className="tb-barra-rot">{celda.etiqueta || "Sin rótulo"}</span>
+      <span className="tb-barra-rot" title={celda.etiqueta || undefined}>{celda.etiqueta || "Sin rótulo"}</span>
       <span className={`tb-barra-pista${conteo ? " is-conteo" : ""}${vacia ? " con-causa" : ""}`}>
         {vacia ? (
           <span className="tb-barra-causa">{causaCortaDeFila(celda, r, contexto.minimo)}</span>
@@ -186,6 +186,7 @@ function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Blo
     <ol
       className={`tb-barras${ranking ? " is-ranking" : ""}${comun.situacion === "conteos" ? " is-conteo" : ""}`}
       data-filas={filas.length}
+      style={{ "--tb-filas": filas.length + resumen.length } as CSSProperties}
       data-qa-geometry-group={`barras-${bloque.id}`}
       data-qa-geometry-contract="intrinsic"
     >

@@ -77,6 +77,8 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         return (
           <div className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}`}>
             {situacion === "publicable" ? (
+              // El marco cede ancho y alto; el dibujo conserva su proporción dentro (bloques.css).
+              <div className="tb-dona-marco">
               <div className="tb-dona-dibujo">
                 <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
                   <circle className="tb-dona-pista" cx="50" cy="50" r={RADIO} fill="none" strokeWidth={GROSOR} />
@@ -100,9 +102,10 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                 {centro ? (
                   <span className="tb-dona-centro">
                     <b>{formatoPorcentaje(centro.celda.valor, decimales)}</b>
-                    <small>{centro.celda.etiqueta}</small>
+                    <small title={centro.celda.etiqueta || undefined}>{centro.celda.etiqueta}</small>
                   </span>
                 ) : null}
+              </div>
               </div>
             ) : null}
             <ul className="tb-dona-ley" aria-label="Opciones">
@@ -125,7 +128,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                     {...marca({ celda: c, resultado: res, categoria: categoriaDe(c) })}
                   >
                     <i aria-hidden="true" />
-                    <span className="tb-dona-ley-rot">{c.etiqueta || "Sin rótulo"}</span>
+                    <span className="tb-dona-ley-rot" title={c.etiqueta || undefined}>{c.etiqueta || "Sin rótulo"}</span>
                     <b className={situacion === "conteos" || vacia ? "is-conteo" : undefined}>{valor}</b>
                   </li>
                 );

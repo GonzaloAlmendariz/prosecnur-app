@@ -89,7 +89,8 @@
   margin-left: 0;
 }
 
-/* Base de la biblioteca: una línea sobre el buscador, con el cambio de base a la vista. */
+/* Base de la biblioteca: una línea sobre el buscador que dice de qué base son las preguntas. La base se cambia junto
+   a las pestañas de página. */
 .tablero-bib-base {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -104,6 +105,15 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
+}
+
+.tablero-bib-base-nombre {
+  min-width: 0;
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 /* Bases que compara un bloque: una fila por base, con su pregunta y la acción de quitarla. */
