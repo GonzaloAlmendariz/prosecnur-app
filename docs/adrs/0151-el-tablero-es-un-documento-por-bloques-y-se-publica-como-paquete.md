@@ -303,6 +303,38 @@ práctica de los tableros de encuestas por muestra.
   de comparación (P15), el tope de dos preguntas por cifra y las agrupaciones sin solape.
 - Consecuencia aceptada: con los casos activados, un tablero publicado muestra conteos chicos. Lo decide el analista.
 
+## Enmienda del 2026-11-22: varias bases, sin plantillas y dirección visual (P21 a P23)
+
+Decisiones de Gonzalo del 2026-11-22.
+
+**Varias bases en un tablero (P22).**
+
+- El documento gana `bases {predeterminada, rotulos}`. La página lleva `base_datos` y sus consultas la heredan; una
+  consulta puede fijar la suya. En los resultados, `base` sigue siendo el número de casos del denominador y la base
+  de datos se llama `base_datos`.
+- Las capas del analista (`rotulos`, `agrupaciones`, `escalas`, `excluidas`, `paletas`, `territorio`) se guardan por
+  base. Un documento anterior se migra al leerlo.
+- Una consulta puede comparar la misma pregunta entre bases con `comparar_bases [{base_datos, variable}]`; el
+  resultado trae una parte por base. La equivalencia de preguntas entre bases se consulta en `GET /equivalencias`.
+- Un filtro cuya pregunta no existe en la base de una consulta no la afecta, y el resultado lleva el aviso
+  `filtro_no_aplica`. `cortes.origen` dice de qué base sale cada corte.
+- Con más de una base no se resuelve una consulta sin base fijada (`E_TABLERO_BASE_SIN_FIJAR`). Los demás errores son
+  `E_TABLERO_BASE` y `E_TABLERO_COMPARAR_BASES`.
+- En el paquete las bases viajan como `b1…bn` con su rótulo; el nombre interno no sale del proyecto.
+- Renombrar o quitar una base en la sesión actualiza el documento.
+- Límite vigente: cruce, promedio por segmento y mapa solo se resuelven en la base activa; fuera de ella el motor
+  responde `E_TABLERO_BASE` con el motivo `cruce_fuera_de_la_activa`. Levantarlo exige cambiar la preparación de
+  cruces de Analítica y queda como decisión abierta.
+
+**Sin plantillas (P21).** No hay plantillas ni pantalla Empezar. Un tablero nuevo abre en el lienzo vacío con la
+biblioteca a la vista. Las plantillas del motor (`dashboard_tablero_plantillas.R`) no se ofrecen en la interfaz.
+
+**Dirección visual del editor (P23).** Datos a la izquierda, lienzo al centro y el papel de cada pregunta a la vista
+en casillas (Pregunta, Comparar por, Filtro y, con varias bases, Base), sin estantes ni píldoras. Superficies planas,
+jerarquía por tipografía e íconos del shim de lucide. Los controles comunes viven en `tablero/editor/controles/` y
+las tres secciones restantes (Datos, Recorridos, Publicación) usan los mismos. La paleta de partida del tablero sigue
+la del módulo Gráficos, para que un mismo dato lleve los mismos colores en el tablero y en el PPT.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
