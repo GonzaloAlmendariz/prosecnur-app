@@ -36,4 +36,11 @@ export const PANEL_FUENTE: PanelDeclarado = {
   clase: "inspector",
 };
 
-export const PANELES_DASHBOARD = [PANEL_PERSONALIZAR, PANEL_PALETAS, PANEL_PUBLICAR, PANEL_FUENTE] as const satisfies readonly PanelDeclarado[];
+/** Tablero nuevo › Vista previa: las vistas guardadas del lector (ADR 0151, etapa E5). `?panel=vistas`. */
+export const PANEL_VISTAS_TABLERO: PanelDeclarado = {
+  id: "vistas",
+  label: "Vistas guardadas del tablero",
+  clase: "popover",
+};
+
+export const PANELES_DASHBOARD = [PANEL_PERSONALIZAR, PANEL_PALETAS, PANEL_PUBLICAR, PANEL_FUENTE, PANEL_VISTAS_TABLERO] as const satisfies readonly PanelDeclarado[];
