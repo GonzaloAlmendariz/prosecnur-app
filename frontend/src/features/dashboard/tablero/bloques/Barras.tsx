@@ -45,6 +45,8 @@ import { atenuada, resaltada, useDetalleDelBloque, type MarcaDelDetalle, type Pr
 import { LineaReferencia } from "./marcas/LineaReferencia";
 import { conRespuestas, porcentajeDeCelda } from "./valorDeCelda";
 import { comparaConTotal, MarcaTotal } from "./marcas/MarcaTotal";
+import { colorDeOpcion, conColoresElegidos } from "./colorDeOpcion";
+import type { CSSProperties } from "react";
 
 const sinCifra = (c: Celda) => c.estado === "suprimida" || c.estado === "error";
 
@@ -112,9 +114,12 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
   const tono = !vacia && !conteo ? tonoCondicional(celda.valor, formato.condicional) : null;
   const conMarca = comparar && !vacia && !conteo && celda.valor_total !== null;
   const dif = conMarca && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, "proporcion", formato.decimales) : "";
+  // Con colores elegidos para la lista, cada barra lleva el de su opción; el color por valor sigue mandando.
+  const deLista = !vacia && conColoresElegidos(contexto, variable) ? colorDeOpcion(contexto, variable, celda.codigo) : null;
   return (
     <li
       ref={registrar}
+      style={deLista ? ({ "--tb-barra": deLista } as CSSProperties) : undefined}
       className={clases.join(" ")}
       {...(marca ? marca({ celda, resultado: r, categoria }) : {})}
     >

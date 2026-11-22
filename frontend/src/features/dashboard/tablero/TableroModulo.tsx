@@ -31,6 +31,8 @@ import { descargarLocal } from "../../../components/entregables/entregaArchivo";
 import { EditorDiseno } from "./editor/EditorDiseno";
 import { titularTablero } from "./editor/accionesDelEditor";
 import { categoriasDeLaFuente } from "./estado/categoriasDeLaFuente";
+import { olvidarGeo, useGeoDelTablero } from "./estado/geoDelTablero";
+import { listasDePreguntas } from "./modelo/paletas";
 import { useLectorStore } from "./estado/useLectorStore";
 import { useSeleccionStore } from "./estado/useSeleccionStore";
 import { olvidarResultados, useResultados } from "./estado/useResultados";
@@ -116,6 +118,7 @@ export default function TableroModulo() {
       useLectorStore.getState().reiniciar();
       useSeleccionStore.getState().reiniciar();
       olvidarResultados();
+      olvidarGeo();
       leer();
     };
     window.addEventListener("pulso:session-changed", alCambiarDeSesion);
@@ -165,6 +168,11 @@ export default function TableroModulo() {
     interacciones.filtros.porBloque,
   );
   const { columnas, movimientoReducido } = useAnchoDelTablero();
+  // Contornos de los mapas, con el territorio guardado (el que lee el motor), solo si la página tiene un mapa.
+  const { geo, errorDeGeo } = useGeoDelTablero(guardado?.territorio ?? null, seccion === "diseno" ? pagina : null);
+  // Lista de opciones de cada pregunta: con ella cada opción toma el color de su lista en todos los bloques.
+  const escalas = documento?.escalas;
+  const listas = useMemo(() => (escalas ? listasDePreguntas(fuente, escalas) : undefined), [fuente, escalas]);
 
   // La última página de Diseño: volver desde otra sección la abre (SeccionesDelTablero).
   useEffect(() => {
@@ -221,7 +229,7 @@ export default function TableroModulo() {
       creando === null &&
       (seccion === "datos"
         ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial"
-        : seccion !== "diseno" || (enEmpezar ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" : !calculando)));
+        : seccion !== "diseno" || (enEmpezar ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" : !calculando && geo !== undefined && (!vistaPrevia || (cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial")))));
 
   const notices = estadoDeGuardado === "conflicto" ? (
     <Alert
@@ -294,6 +302,9 @@ export default function TableroModulo() {
         cargas={cargas}
         categorias={categorias}
         imagenes={imagenes}
+        geo={geo}
+        errorDeGeo={errorDeGeo}
+        listas={listas}
         movimientoReducido={movimientoReducido}
         vistaPrevia={vistaPrevia}
         cabecera={vistaPrevia ? (
@@ -347,6 +358,9 @@ export default function TableroModulo() {
               categorias={categorias}
               imagenes={imagenes}
               entregarImagen={descargarLocal}
+              geo={geo}
+              errorDeGeo={errorDeGeo}
+              listas={listas}
             />
           </div>
         ) : null}

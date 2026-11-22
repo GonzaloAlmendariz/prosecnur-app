@@ -1325,6 +1325,19 @@
   }
 }
 
+/* Mientras se declara la interacción, los demás bloques se atenúan y sus fichas quedan al frente
+ * (prototipo `22-v18-maq-hab-interaccion-declarar`): la ficha no compite con el título que tapa. */
+.tablero-lienzo-rejilla.is-declarando > .tablero-celda:not(.is-seleccionada) .tablero-celda-contenido {
+  opacity: 0.4;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-fichas-clic-opcion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+}
+
 /* Las fichas de clic no se parten en dos líneas en un bloque angosto: salen del ancho del bloque. */
 .tablero-fichas-clic-grupo {
   flex-wrap: nowrap;

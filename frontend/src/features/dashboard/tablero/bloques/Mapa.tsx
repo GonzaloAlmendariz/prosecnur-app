@@ -47,9 +47,10 @@ import {
   type Zoom,
 } from "../modelo/proyeccion";
 import type { Bloque, Resultado, TerritorioDelResultado } from "../modelo/tipos";
-import { BloqueMarco, rotuloCortoDe, segunCarga, textoDelAspecto } from "./BloqueMarco";
+import { BloqueMarco, corteDesdeContexto, rotuloCortoDe, segunCarga, textoDelAspecto } from "./BloqueMarco";
+import { esEnunciado, rotuloCorto } from "../modelo/rotulos";
 import { useDetalleDelBloque, resaltada, type PropsDeMarca, type MarcaDelDetalle } from "./detalleDelBloque";
-import { EstadoVacio, LeyendaDeEstados } from "./estados";
+import { EstadoError, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { TablaEquivalente } from "./Tabla";
 import {
   celdaDelArea,
@@ -57,7 +58,10 @@ import {
   enCasos,
   nombreDelArea,
   notaDeBasePequena,
+  alturasDeLosNumeros,
+  cajaDeRotulo,
   ordenarAreas,
+  rotulosSinPisarse,
   textoDelArea,
   valorDelArea,
   type MedidaDelMapa,
@@ -95,14 +99,27 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
   const [zoom, setZoom] = useState<Zoom>(ZOOM_INICIAL);
   const marco = useRef<HTMLDivElement>(null);
   const arrastre = useRef<{ x: number; y: number } | null>(null);
+  const [anchoEnPantalla, setAnchoEnPantalla] = useState(0);
   const burbujas = esDeBurbujas(bloque);
   const p = useMemo(() => proyectar(geo.vista ?? cajaDeAnillos(geo.areas.flatMap((a) => a.anillos)) ?? [-1, -1, 1, 1]), [geo]);
   const porUbigeo = useMemo(() => new Map(t.areas.map((a) => [a.ubigeo, a])), [t.areas]);
-  const marcados = new Set(codigosMarcados(r));
+  const marcados = new Set(codigosMarcados(r, corteDesdeContexto(bloque, contexto).propios));
   const valores = t.areas.map((a) => valorDelArea(a, medida, t)).filter((v): v is number => v !== null);
   const min = valores.length ? Math.min(...valores) : 0;
   const max = valores.length ? Math.max(...valores) : 0;
   const caminos = useMemo(() => new Map(geo.areas.map((a) => [a.ubigeo, caminoDeAnillos(a.anillos, p)])), [geo.areas, p]);
+
+  // Ancho del mapa en pantalla: decide cuánto lienzo ocupa cada rótulo.
+  useEffect(() => {
+    const el = marco.current;
+    if (!el) return undefined;
+    const medir = () => setAnchoEnPantalla(el.clientWidth);
+    medir();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
 
   // La rueda acerca y aleja sin desplazar la página: un escucha propio, no pasivo.
   useEffect(() => {
@@ -196,20 +213,41 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
   };
 
   // Rótulos: de mayor a menor cifra; el que pisa a uno ya puesto va como su número del orden, con la lista
-  // debajo del mapa (prototipo, "Números del mapa"). Medidas en unidades del lienzo.
+  // debajo del mapa (prototipo, "Números del mapa"). Las cajas se miden con el ancho del mapa en pantalla: en un
+  // bloque angosto el mismo rótulo ocupa más lienzo y antes pisa al vecino.
   const orden = ordenarAreas(t.areas, medida, t);
-  const puestos: { x0: number; y0: number; x1: number; y1: number }[] = [];
-  const rotulos = orden.flatMap((x) => {
+  const visibles = orden.flatMap((x, i) => {
     const a = geo.areas.find((g) => g.ubigeo === x.ubigeo);
     const c = x.centro ?? a?.centro;
     if (!a || !c || !porUbigeo.has(x.ubigeo)) return [];
-    const q = conZoom(zoom, p.x(c[0]), p.y(c[1]));
-    if (q.x < 0 || q.x > W || q.y < 0 || q.y > H) return [];
-    const ancho = Math.max(nombreDelArea(x).length, textoDelArea(x, medida, t, contexto.minimo).length) * 5.6 + 8;
-    const caja = { x0: q.x - ancho / 2, y0: q.y - 14, x1: q.x + ancho / 2, y1: q.y + 14 };
-    const pisa = puestos.some((b) => caja.x0 < b.x1 && caja.x1 > b.x0 && caja.y0 < b.y1 && caja.y1 > b.y0);
-    if (!pisa) puestos.push(caja);
-    return [{ x, q, numero: pisa ? orden.indexOf(x) + 1 : null }];
+    const centro = conZoom(zoom, p.x(c[0]), p.y(c[1]));
+    if (centro.x < 0 || centro.x > W || centro.y < 0 || centro.y > H) return [];
+    // Con burbujas el rótulo va sobre la burbuja, no encima de ella (prototipo, `-mapa-burbujas`); si no cabe
+    // arriba, debajo.
+    const v = burbujas ? valorDelArea(x, medida, t) : null;
+    if (v === null) return [{ x, q: centro, centro, numero: i + 1 }];
+    const radio = radioDeBurbuja(v, maxBurbuja) * zoom.k;
+    const medio = cajaDeRotulo(nombreDelArea(x), textoDelArea(x, medida, t, contexto.minimo), anchoEnPantalla, W).alto / 2;
+    const arriba = centro.y - radio - medio - 2;
+    return [{ x, q: { x: centro.x, y: arriba - medio >= 0 ? arriba : centro.y + radio + medio + 2 }, centro, numero: i + 1 }];
+  });
+  const numeros = rotulosSinPisarse(
+    visibles.map((o) => ({ clave: o.x.ubigeo, numero: o.numero, x: o.q.x, y: o.q.y, nombre: nombreDelArea(o.x), texto: textoDelArea(o.x, medida, t, contexto.minimo) })),
+    anchoEnPantalla,
+    W,
+  );
+  // El número de un rótulo que no cabe va en el centro de su área (o de su burbuja), no donde iría el rótulo; si
+  // ahí tapa un rótulo escrito, baja hasta debajo de él.
+  const alturas = alturasDeLosNumeros(
+    visibles.map((o) => ({ clave: o.x.ubigeo, numero: o.numero, x: o.q.x, y: o.q.y, nombre: nombreDelArea(o.x), texto: textoDelArea(o.x, medida, t, contexto.minimo) })),
+    numeros,
+    new Map(visibles.map((o) => [o.x.ubigeo, o.centro])),
+    anchoEnPantalla,
+    W,
+  );
+  const rotulos = visibles.map((o) => {
+    const numero = numeros.get(o.x.ubigeo) ?? null;
+    return { x: o.x, q: numero === null ? o.q : { x: o.centro.x, y: alturas.get(o.x.ubigeo) ?? o.centro.y }, numero };
   });
   const numerados = rotulos.filter((o) => o.numero !== null);
   return (
@@ -269,7 +307,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
             ) : null}
           </g>
         </svg>
-        <div className="tb-mapa-rotulos" aria-hidden="true">
+        <div className="tb-mapa-rotulos" aria-hidden="true" data-qa-geometry-group="mapa-rotulos" data-qa-geometry-contract="intrinsic">
           {rotulos.map((o) =>
             o.numero === null ? (
               <span key={o.x.ubigeo} className="tb-mapa-rot" style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
@@ -277,7 +315,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
                 <small>{textoDelArea(o.x, medida, t, contexto.minimo)}</small>
               </span>
             ) : (
-              <span key={o.x.ubigeo} className="tb-mapa-numero" style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
+              <span key={o.x.ubigeo} className="tb-mapa-numero" data-qa-geometry-capacity="owned" style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
                 {o.numero}
               </span>
             ),
@@ -385,7 +423,11 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const vigente: MedidaDelMapa = deResultado ? medida : "cifra";
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const nombre = t ? NOMBRE_DEL_NIVEL[t.nivel].toLowerCase() : "área";
-  const pregunta = bloque.consulta?.variables[0] ? (rotuloCortoDe(bloque, contexto, bloque.consulta.variables[0]) ?? "Resultado") : "Resultado";
+  // Nombre corto de la pregunta: el rótulo del documento, el recorte del enunciado guardado o, si el título del
+  // bloque es el enunciado (lo pone el inspector al elegir la pregunta), su recorte.
+  const titulo = textoDelAspecto(bloque.aspecto, "titulo");
+  const deTitulo = titulo && esEnunciado(titulo) ? rotuloCorto(titulo) || null : null;
+  const pregunta = bloque.consulta?.variables[0] ? (rotuloCortoDe(bloque, contexto, bloque.consulta.variables[0]) ?? deTitulo ?? "Resultado") : "Resultado";
   const pie = t
     ? [
         vigente === "casos" || t.cifra?.tipo === "cobertura"
@@ -408,6 +450,7 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         (res) => {
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
           if (!t) return <EstadoVacio titulo="Sin territorio" detalle="El estudio no declara su pregunta territorial en Datos." />;
+          if (contexto.errorDeGeo) return <EstadoError titulo="No se pudo dibujar el mapa" mensaje={contexto.errorDeGeo} />;
           if (contexto.geo === null) return <EstadoVacio titulo="Sin contornos" detalle="Los contornos de las áreas no llegaron a la vista." />;
           if (contexto.geo === undefined) return <EstadoVacio titulo="Cargando el mapa" detalle="Los contornos de las áreas todavía no llegan." />;
           return (

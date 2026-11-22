@@ -87,6 +87,87 @@ export function notaDeBasePequena(areas: readonly AreaDelResultado[], umbral: nu
 }
 
 /** Áreas del filtro sobre la propia pregunta territorial (aviso `filtro_territorial_marcado`). */
-export function codigosMarcados(r: Resultado): string[] {
-  return r.avisos.filter((a) => a.codigo === "filtro_territorial_marcado").flatMap((a) => a.codigos);
+export function codigosMarcados(r: Resultado, propios: readonly { variable: string; codigo: string }[] = []): string[] {
+  // El aviso del motor marca el área cuando el filtro territorial le llega. La vista no se lo manda (un mapa
+  // muestra siempre todas las áreas: `corteDeBloque.ts`), así que también marca el filtro del lector sobre la
+  // pregunta territorial que el bloque tiene como propio.
+  const delMotor = r.avisos.filter((a) => a.codigo === "filtro_territorial_marcado").flatMap((a) => a.codigos);
+  const delLector = r.territorio ? propios.filter((f) => f.variable === r.territorio?.variable).map((f) => f.codigo) : [];
+  return [...new Set([...delMotor, ...delLector])];
+}
+
+/** Un rótulo candidato del mapa: su centro en unidades del lienzo y sus dos líneas de texto. */
+export type RotuloCandidato = { clave: string; numero: number; x: number; y: number; nombre: string; texto: string };
+
+/**
+ * Caja de un rótulo del mapa en unidades del lienzo (`anchoDelLienzo` de ancho). El rótulo es HTML
+ * de tamaño fijo en píxeles sobre un dibujo que se escala: en un bloque angosto ocupa más lienzo.
+ * Medidas de la hoja (`.tb-mapa-rot`): nombre en letra de pie (11.5 px, unos 6.3 px por carácter),
+ * cifra en letra mínima (10 px, unos 5.5 px), alto de línea 1.2 y ancho máximo del 30 % del mapa,
+ * con el nombre en varias líneas si no cabe. `anchoEnPantalla` es el ancho del mapa dibujado, en px.
+ */
+export function cajaDeRotulo(nombre: string, texto: string, anchoEnPantalla: number, anchoDelLienzo: number): { ancho: number; alto: number } {
+  const px = anchoEnPantalla > 0 ? anchoEnPantalla : anchoDelLienzo;
+  const escala = anchoDelLienzo / px;
+  const tope = 0.3 * px;
+  const anchoNombre = nombre.length * 6.3;
+  const anchoTexto = texto.length * 5.5;
+  const lineas = Math.max(1, Math.ceil(anchoNombre / tope));
+  const ancho = Math.min(Math.max(anchoNombre, anchoTexto), tope) + 6;
+  const alto = lineas * 13.8 + (texto ? 12 : 0) + 4;
+  return { ancho: ancho * escala, alto: alto * escala };
+}
+
+/**
+ * Qué rótulos se escriben y cuáles van como su número del orden (prototipo, "Números del mapa"):
+ * en el orden recibido (de mayor a menor cifra), el que pisaría a uno ya escrito va numerado.
+ * Devuelve, por clave, `null` si se escribe o su `numero` (su puesto en el orden de las áreas).
+ */
+export function rotulosSinPisarse(
+  candidatos: readonly RotuloCandidato[],
+  anchoEnPantalla: number,
+  anchoDelLienzo: number,
+): Map<string, number | null> {
+  const puestos: { x0: number; y0: number; x1: number; y1: number }[] = [];
+  const out = new Map<string, number | null>();
+  candidatos.forEach((c) => {
+    const { ancho, alto } = cajaDeRotulo(c.nombre, c.texto, anchoEnPantalla, anchoDelLienzo);
+    const caja = { x0: c.x - ancho / 2, y0: c.y - alto / 2, x1: c.x + ancho / 2, y1: c.y + alto / 2 };
+    const pisa = puestos.some((b) => caja.x0 < b.x1 && caja.x1 > b.x0 && caja.y0 < b.y1 && caja.y1 > b.y0);
+    if (!pisa) puestos.push(caja);
+    out.set(c.clave, pisa ? c.numero : null);
+  });
+  return out;
+}
+
+/**
+ * Altura de cada número del mapa para que no tape un rótulo escrito: el número (un círculo de 18 px) va en el
+ * centro de su área y, si cae sobre un rótulo, baja hasta debajo de él. Devuelve la `y` de cada número, por clave.
+ */
+export function alturasDeLosNumeros(
+  candidatos: readonly RotuloCandidato[],
+  numeros: ReadonlyMap<string, number | null>,
+  centros: ReadonlyMap<string, { x: number; y: number }>,
+  anchoEnPantalla: number,
+  anchoDelLienzo: number,
+): Map<string, number> {
+  const px = anchoEnPantalla > 0 ? anchoEnPantalla : anchoDelLienzo;
+  const r = (11 * anchoDelLienzo) / px;
+  const escritos = candidatos
+    .filter((c) => numeros.get(c.clave) === null)
+    .map((c) => {
+      const { ancho, alto } = cajaDeRotulo(c.nombre, c.texto, anchoEnPantalla, anchoDelLienzo);
+      return { x0: c.x - ancho / 2, x1: c.x + ancho / 2, y0: c.y - alto / 2, y1: c.y + alto / 2 };
+    });
+  const out = new Map<string, number>();
+  for (const c of candidatos) {
+    if (numeros.get(c.clave) === null) continue;
+    const centro = centros.get(c.clave) ?? { x: c.x, y: c.y };
+    let y = centro.y;
+    for (const b of escritos) {
+      if (centro.x + r > b.x0 && centro.x - r < b.x1 && y + r > b.y0 && y - r < b.y1) y = b.y1 + r;
+    }
+    out.set(c.clave, y);
+  }
+  return out;
 }

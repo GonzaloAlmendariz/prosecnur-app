@@ -21,6 +21,7 @@ import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoVacio } from "./esta
 import { BotonImagen } from "../lector/publicado/BotonImagen";
 import { pieDeLaImagen } from "../lector/publicado/ExportarImagen";
 import { BotonPantallaCompleta } from "../lector/publicado/PantallaCompleta";
+import { leerPermisos } from "../lector/publicado/permisosDelLector";
 
 // --- Lecturas del aspecto ---------------------------------------------------------
 
@@ -147,9 +148,14 @@ function filtrosEnPalabras(bloque: Bloque, contexto: ContextoDeBloque, corte: Co
   };
 }
 
-/** Imagen y pantalla completa del bloque, solo en el lector y en bloques con cifras. Fuera de la imagen exportada. */
+/**
+ * Imagen y pantalla completa del bloque, solo en el lector y en bloques con cifras, y solo las que el analista
+ * deja al lector (grupo Lector del inspector, `permisosDelLector.ts`). Fuera de la imagen exportada.
+ */
 function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: Bloque; contexto: ContextoDeBloque; corte: CorteDelBloque; titulo: string; pie: string }) {
-  const entregar = contexto.entregarImagen;
+  const permisos = leerPermisos(bloque.interaccion);
+  const entregar = permisos.imagen ? contexto.entregarImagen : undefined;
+  if (!entregar && !permisos.pantalla) return null;
   return (
     <div className="tb-bloque-acciones" data-exportar="no">
       {entregar ? (
@@ -163,7 +169,7 @@ function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: B
           }}
         />
       ) : null}
-      <BotonPantallaCompleta objetivo={celdaDelBloque} />
+      {permisos.pantalla ? <BotonPantallaCompleta objetivo={celdaDelBloque} /> : null}
     </div>
   );
 }

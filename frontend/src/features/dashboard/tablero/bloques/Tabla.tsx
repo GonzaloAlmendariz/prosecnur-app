@@ -23,6 +23,14 @@ import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { porcentajeDeCelda as porcentajePublicado } from "./valorDeCelda";
+import { colorDeOpcion, conColoresElegidos } from "./colorDeOpcion";
+import type { CSSProperties } from "react";
+
+/** Muestra del color de la opción, cuando el analista eligió colores para su lista: la tabla sirve de leyenda. */
+function Muestra({ contexto, variable, codigo }: { contexto: ContextoDeBloque; variable: string | null; codigo: string | null }) {
+  const color = conColoresElegidos(contexto, variable) ? colorDeOpcion(contexto, variable, codigo) : null;
+  return color ? <i className="tb-tabla-muestra" style={{ "--tb-tono": color } as CSSProperties} aria-hidden="true" /> : null;
+}
 
 /** Texto de la columna de porcentaje para una celda. */
 export function porcentajeDeCelda(c: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque): string {
@@ -32,7 +40,7 @@ export function porcentajeDeCelda(c: Celda | undefined, r: Resultado, decimales:
   return causaCortaDeFila(c, r, contexto.minimo);
 }
 
-function TablaDeUnaPregunta({ r, decimales, contexto }: { r: Resultado; decimales: number; contexto: ContextoDeBloque }) {
+function TablaDeUnaPregunta({ r, decimales, contexto, variable }: { r: Resultado; decimales: number; contexto: ContextoDeBloque; variable: string | null }) {
   const multiple = r.medida === "multiple";
   // La columna de casos solo existe si R los manda (`mostrar_casos` o conteos de modo estricto; sección 11).
   const filas = [...filasConGrupos(r).opciones, ...filasConGrupos(r).resumen];
@@ -53,7 +61,10 @@ function TablaDeUnaPregunta({ r, decimales, contexto }: { r: Resultado; decimale
               key={`${c.codigo ?? "x"}-${i}`}
               className={[c.estado === "publicable" ? "" : "is-sin-cifra", esGrupo(c) && c.codigo !== ID_OTROS ? "is-grupo" : ""].filter(Boolean).join(" ") || undefined}
             >
-              <th scope="row">{c.etiqueta || "Sin rótulo"}</th>
+              <th scope="row">
+                <Muestra contexto={contexto} variable={variable} codigo={c.codigo} />
+                {c.etiqueta || "Sin rótulo"}
+              </th>
               {conCasos ? <td className="is-num">{c.n !== null ? formatoEntero(c.n) : ""}</td> : null}
               <td className="is-num">{porcentajeDeCelda(c, r, decimales, contexto)}</td>
             </tr>
@@ -90,6 +101,7 @@ function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque
             <th scope="col" className="is-num">Base</th>
             {columnas.map((c, i) => (
               <th key={`${c.codigo ?? "x"}-${i}`} scope="col" className="is-num">
+                <Muestra contexto={contexto} variable={partes[0]?.clave ?? null} codigo={c.codigo} />
                 {c.etiqueta}
               </th>
             ))}
@@ -161,7 +173,7 @@ export function Tabla({ bloque, carga, contexto }: BloqueProps) {
         if (situacionDelResultado(una) === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(una)} causa={causaDelResultado(una, contexto.minimo)} />;
         return (
           <>
-            <TablaDeUnaPregunta r={una} decimales={decimales} contexto={contexto} />
+            <TablaDeUnaPregunta r={una} decimales={decimales} contexto={contexto} variable={lectura.partes[0].clave || null} />
             <LeyendaDeEstados texto={leyenda || null} />
           </>
         );
@@ -177,8 +189,11 @@ export function Tabla({ bloque, carga, contexto }: BloqueProps) {
  * escribir `<table>` (`superficiePublicada.ts`).
  */
 export function TablaEquivalente({ titulo, columnas, filas }: { titulo: string; columnas: readonly string[]; filas: readonly (readonly string[])[] }) {
+  // La tabla va dentro de una caja de 1 px que la recorta: una tabla no se encoge a su ancho declarado y,
+  // oculta pero ancha, hacía que su bloque desbordara en horizontal.
   return (
-    <table className="tb-solo-lector">
+    <div className="tb-solo-lector">
+    <table>
       <caption>{titulo}</caption>
       <thead>
         <tr>
@@ -205,5 +220,6 @@ export function TablaEquivalente({ titulo, columnas, filas }: { titulo: string; 
         ))}
       </tbody>
     </table>
+    </div>
   );
 }

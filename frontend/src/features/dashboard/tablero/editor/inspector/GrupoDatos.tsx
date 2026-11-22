@@ -16,7 +16,7 @@ import { X } from "../../../../../vendor/lucide-react";
 import { nombreDePregunta } from "../../bloques/partes";
 import { rotuloDeItem } from "../../bloques/FilaCifras";
 import { CATALOGO } from "../../modelo/catalogo";
-import { admitePromedio, medidaPara, preguntasQueSeSuman, TOPE_DE_CIFRAS, TOPE_DE_PREGUNTAS } from "../../modelo/compatibles";
+import { admite, admitePromedio, medidaPara, perfilDe, preguntasQueSeSuman, TOPE_DE_CIFRAS, TOPE_DE_PREGUNTAS } from "../../modelo/compatibles";
 import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, ItemDeCifra, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { rotuloEnBiblioteca } from "../biblioteca/modeloBiblioteca";
@@ -67,7 +67,11 @@ function enunciadosCon(b: Bloque, v: VariableDeFuente) {
 
 function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloque" | "tablero" | "fuente">) {
   const acepta = CATALOGO[bloque.tipo].acepta;
-  const candidatas = [...fuente.values()].filter((v) => acepta.includes(v.tipo) && !tablero.excluidas.includes(v.variable));
+  // Los mapas no aceptan un tipo de pregunta sino un papel: el de cobertura y las áreas, la pregunta territorial;
+  // el de resultado, cualquier otra de una opción o de escala (`compatibles.ts`).
+  const territorial = tablero.territorio?.variable ?? null;
+  const sirve = (v: VariableDeFuente) => (CATALOGO[bloque.tipo].territorio ? admite(perfilDe(v, territorial), bloque.tipo) : acepta.includes(v.tipo));
+  const candidatas = [...fuente.values()].filter((v) => sirve(v) && !tablero.excluidas.includes(v.variable));
   const actual = bloque.consulta?.variables[0];
   return (
     <PulsoField label="Pregunta" hint={candidatas.length ? undefined : "El estudio no tiene preguntas que este bloque sepa mostrar."}>

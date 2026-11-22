@@ -88,6 +88,9 @@ export function CabeceraDelLector({ tablero, fuente, casosConFiltro = null, acci
 }
 
 export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado }: VistaPreviaProps) {
+  // Sin la fuente todavía, la barra no tiene los rótulos ni las categorías: mostraría el nombre interno de cada
+  // filtro con solo "Todos". Espera a la fuente (la vista no se declara lista mientras tanto).
+  if (!fuente && tablero.cortes.variables.length) return <div className="tablero-lector-filtros" aria-busy="true">{resaltado}</div>;
   return (
     <div className="tablero-lector-filtros">
       {tablero.cortes.variables.length ? (

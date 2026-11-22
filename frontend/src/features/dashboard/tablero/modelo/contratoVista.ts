@@ -93,7 +93,20 @@ export type ContextoDeBloque = {
    * visor. `undefined`: quien monta la vista todavía no la pide; `null`: no hay geometría.
    */
   geo?: GeoDelTablero | null;
+  /** Por qué no llegaron los contornos (en la app, la causa en llano de `GET /geo`). Con él, `geo` no se espera. */
+  errorDeGeo?: string;
+  /**
+   * Lista de opciones de cada pregunta (colores por lista, E5): en la app sale de la fuente; el paquete
+   * publicado todavía no la trae y el visor pinta con los colores de partida de cada bloque.
+   */
+  listas?: ListasDePreguntas;
 };
+
+/** La lista de opciones de una pregunta: su nombre, si el analista la confirmó como escala y sus códigos en orden. */
+export type ListaDePregunta = { lista: string; escala: boolean; opciones: readonly string[] };
+
+/** Lista de opciones por pregunta (`variable`). */
+export type ListasDePreguntas = Readonly<Record<string, ListaDePregunta>>;
 
 export type BloqueProps = {
   bloque: Bloque;
@@ -136,11 +149,15 @@ export type PaginaRenderProps = {
   entregarImagen?: (png: Blob, nombre: string) => void;
   /** Geometría del territorio para los mapas (E6). */
   geo?: GeoDelTablero | null;
+  /** Causa en llano de que los contornos no llegaran. */
+  errorDeGeo?: string;
+  /** Lista de opciones de cada pregunta, para los colores por lista. */
+  listas?: ListasDePreguntas;
 };
 
 /** El contexto de un bloque a partir de las props de su página. */
 export function contextoDeBloque(
-  p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido" | "categorias" | "imagenes" | "entregarImagen" | "geo"> & { pagina?: Pagina },
+  p: Pick<PaginaRenderProps, "tablero" | "filtro" | "modo" | "movimientoReducido" | "categorias" | "imagenes" | "entregarImagen" | "geo" | "errorDeGeo" | "listas"> & { pagina?: Pagina },
 ): ContextoDeBloque {
   return {
     rotulos: p.tablero.rotulos,
@@ -158,6 +175,8 @@ export function contextoDeBloque(
     mostrarCasos: p.tablero.mostrar_casos === true,
     ...(p.entregarImagen ? { entregarImagen: p.entregarImagen } : {}),
     ...(p.geo !== undefined ? { geo: p.geo } : {}),
+    ...(p.errorDeGeo ? { errorDeGeo: p.errorDeGeo } : {}),
+    ...(p.listas ? { listas: p.listas } : {}),
   };
 }
 

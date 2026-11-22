@@ -5,7 +5,8 @@ import { ColoresPorLista } from "./colores/ColoresPorLista";
 import { BotonCerrar } from "../../../../components/BotonCerrar";
 
 import { useSeleccionStore } from "../estado/useSeleccionStore";
-import type { CargaDeBloque, EtiquetasDeCategorias } from "../modelo/contratoVista";
+import type { CargaDeBloque, EtiquetasDeCategorias, ListasDePreguntas } from "../modelo/contratoVista";
+import type { GeoDelTablero } from "../modelo/geo";
 import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
 import Biblioteca from "./biblioteca/Biblioteca";
 import Inspector from "./inspector/Inspector";
@@ -37,6 +38,11 @@ export type EditorDisenoProps = {
   categorias?: EtiquetasDeCategorias;
   /** Dirección de cada logo por su id, para el bloque Imagen. */
   imagenes?: Readonly<Record<string, string>>;
+  /** Contornos de los mapas de la página (`undefined` mientras se leen) y la causa si no llegaron. */
+  geo?: GeoDelTablero | null;
+  errorDeGeo?: string;
+  /** Lista de opciones de cada pregunta, para los colores por lista. */
+  listas?: ListasDePreguntas;
   movimientoReducido: boolean;
   /** Vista previa: la página como la ve el lector (`children`), sin lienzo ni zonas de edición. */
   vistaPrevia: boolean;
@@ -137,7 +143,17 @@ export function EditorDiseno(props: EditorDisenoProps) {
             </aside>
           ) : null}
           <div {...panel} className="tablero-zona tablero-zona-lienzo">
-            <Lienzo tablero={tablero} pagina={pagina} cargas={props.cargas} categorias={props.categorias} imagenes={props.imagenes} movimientoReducido={props.movimientoReducido} />
+            <Lienzo
+              tablero={tablero}
+              pagina={pagina}
+              cargas={props.cargas}
+              categorias={props.categorias}
+              imagenes={props.imagenes}
+              geo={props.geo}
+              errorDeGeo={props.errorDeGeo}
+              listas={props.listas}
+              movimientoReducido={props.movimientoReducido}
+            />
           </div>
           <aside className="tablero-zona tablero-zona-inspector" aria-label="Inspector">
             <Inspector tablero={tablero} pagina={pagina} fuente={fuente} cargas={props.cargas} />

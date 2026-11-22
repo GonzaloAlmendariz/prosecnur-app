@@ -150,7 +150,11 @@ export type ListaDeOpciones = {
   opciones: OpcionDeVariable[];
   /** Enunciados de las preguntas que usan la lista, en el orden del cuestionario. */
   preguntas: string[];
-  /** El analista la confirmó como escala en Datos. */
+  /**
+   * Se pinta como escala (paleta divergente de partida): el analista la confirmó en Datos o, sin decisión suya,
+   * la app la detecta como ordenada. Una lista descartada nunca. Solo decide el color de partida; el promedio
+   * y los extremos siguen pidiendo la confirmación.
+   */
   escala: boolean;
 };
 
@@ -164,7 +168,29 @@ export function listasDeLaFuente(fuente: FuenteDelTablero, escalas: Tablero["esc
     if (!v.lista || v.opciones.length < 2) continue;
     const ya = porLista.get(v.lista);
     if (ya) ya.preguntas.push(v.etiqueta);
-    else porLista.set(v.lista, { lista: v.lista, opciones: v.opciones, preguntas: [v.etiqueta], escala: escalas.confirmadas.includes(v.lista) });
+    else {
+      const escala = escalas.confirmadas.includes(v.lista) || (v.escala_detectada === true && !escalas.descartadas.includes(v.lista));
+      porLista.set(v.lista, { lista: v.lista, opciones: v.opciones, preguntas: [v.etiqueta], escala });
+    }
   }
   return [...porLista.values()];
+}
+
+/**
+ * Lista de opciones de cada pregunta de la fuente, para que los bloques pinten cada opción con el color de su
+ * lista. Las opciones son las de la lista (las de su primera pregunta, como en `listasDeLaFuente`): así la
+ * misma opción toma el mismo color en todas las preguntas que comparten la lista.
+ */
+export function listasDePreguntas(
+  fuente: FuenteDelTablero | null,
+  escalas: Tablero["escalas"],
+): Record<string, { lista: string; escala: boolean; opciones: string[] }> {
+  if (!fuente) return {};
+  const porLista = new Map(listasDeLaFuente(fuente, escalas).map((l) => [l.lista, l]));
+  const out: Record<string, { lista: string; escala: boolean; opciones: string[] }> = {};
+  for (const v of fuente.variables) {
+    const l = v.lista ? porLista.get(v.lista) : undefined;
+    if (l) out[v.variable] = { lista: l.lista, escala: l.escala, opciones: l.opciones.map((o) => o.codigo) };
+  }
+  return out;
 }

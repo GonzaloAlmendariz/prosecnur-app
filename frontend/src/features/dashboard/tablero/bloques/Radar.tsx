@@ -37,6 +37,7 @@ import {
 import { comparaConTotal } from "./marcas/MarcaTotal";
 import { rotulosSinRepetir } from "../modelo/rotulos";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
+import { colorDeLaCifra } from "./colorDeOpcion";
 
 export const MINIMO_DE_EJES = 3;
 const RADIO = 38;
@@ -106,6 +107,8 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
   };
   const huecos = valores.some((v) => v === null);
   const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
+  // Con colores elegidos para la lista, el contorno lleva el color de la opción que se compara.
+  const deLista = colorDeLaCifra(contexto, partes[0]?.clave, que?.tipo === "codigo" ? que.codigo : null);
   return (
     <>
       {conTotal ? (
@@ -120,9 +123,11 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
           </li>
         </ul>
       ) : null}
-      <div className="tb-radar" data-qa-geometry-group="radar" data-qa-geometry-contract="intrinsic">
+      <div className="tb-radar" style={deLista ? ({ "--tb-barra": deLista } as CSSProperties) : undefined} data-qa-geometry-group="radar" data-qa-geometry-contract="intrinsic">
         <div
           className="tb-radar-dibujo"
+          data-qa-geometry-group="radar-rotulos"
+          data-qa-geometry-contract="intrinsic"
           role="img"
           aria-label={nombreAccesibleDelGrafico("Radar", nombre, partes.map((p, i) => [nombres[i], textoDeValor(celdas[i], escala, contexto.minimo, p.resultado)] as const))}
         >
@@ -166,6 +171,7 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
               <span
                 key={i}
                 className="tb-radar-rot"
+                data-qa-geometry-member=""
                 data-alinear={alinear}
                 style={{ left: `${p.x}%`, top: `${p.y}%`, maxWidth: alinear === "centro" ? "60%" : `calc(${(alinear === "derecha" ? p.x : 100 - p.x).toFixed(1)}% + var(--tb-radar-holgura))` } as CSSProperties}
                 title={completo}

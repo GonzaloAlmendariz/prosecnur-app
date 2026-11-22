@@ -27,6 +27,7 @@ import { celdaDelIndicador, dibujable, escalaDelIndicador, leyendaDeHuecos, nomb
 import { columnasDelCalor } from "./MapaCalor";
 import { TONOS_CATEGORICOS, baseDePartes, nombreDePregunta, partesDe, tonoCategorico } from "./partes";
 import { TablaEquivalente } from "./Tabla";
+import { colorDeLaCifra } from "./colorDeOpcion";
 
 /** Marcas del eje vertical: pasos de 10 o 20 puntos que encierran los valores (en un promedio, pasos de 0.5 o 1). */
 export function marcasDelEje(valores: readonly number[], escala: EscalaDelIndicador): { lo: number; hi: number; marcas: number[] } {
@@ -93,6 +94,10 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
   const X = (j: number) => ((j + 0.5) / Math.max(1, n)) * 100;
   const Y = (v: number) => 100 - ((v - eje.lo) / Math.max(1e-6, eje.hi - eje.lo)) * 100;
   const dibujadas = series.filter((s) => s.celdas.some(dibujable));
+  // Una sola línea muestra una opción de su pregunta: con colores elegidos para la lista, lleva el de esa opción.
+  // Con varias, cada línea es una pregunta y se distinguen con la paleta categórica.
+  const deLista = series.length === 1 ? colorDeLaCifra(contexto, series[0].clave, que?.tipo === "codigo" ? que.codigo : null) : null;
+  const tonoSerie = (i: number) => (deLista ? ({ "--tb-tono": deLista } as CSSProperties) : tono(i));
   const fuera = series.filter((s) => !s.celdas.some(dibujable));
   const huecos = dibujadas.some((s) => s.celdas.some((c) => !dibujable(c)));
   const lados = ladosDeCifrasFinales(
@@ -135,7 +140,7 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
     <>
       <ul className="tb-escala-ley" aria-hidden="true">
         {dibujadas.map((s) => (
-          <li key={s.clave} style={tono(s.i)}>
+          <li key={s.clave} style={tonoSerie(s.i)}>
             <i />
             {s.nombre}
           </li>
@@ -156,7 +161,7 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
           eq.filas.map((f) => [f[0], columnas.map((s, j) => `${s.etiqueta} ${f[j + 1]}`).join(", ")] as const),
         )}
       >
-        <div className="tb-lineas-plot">
+        <div className="tb-lineas-plot" data-qa-geometry-group="lineas-puntos" data-qa-geometry-contract="intrinsic">
           {eje.marcas.map((m) => (
             <span key={m} className="tb-lineas-guia" style={{ top: `${Y(m).toFixed(2)}%` }}>
               <small>{textoCorto(m, escala)}</small>
@@ -166,7 +171,7 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
             {dibujadas.flatMap((s) =>
               tramos(s.celdas).map((t, k) => (
                 // La clave lleva los puntos: con otro filtro la línea se vuelve a montar y aparece por opacidad mientras los puntos se desplazan.
-                <polyline key={`${s.clave}-${k}-${t.join(" ")}`} className="tb-linea tb-aparece" style={tono(s.i)} points={t.join(" ")} vectorEffect="non-scaling-stroke" />
+                <polyline key={`${s.clave}-${k}-${t.join(" ")}`} className="tb-linea tb-aparece" style={tonoSerie(s.i)} points={t.join(" ")} vectorEffect="non-scaling-stroke" />
               )),
             )}
           </svg>
@@ -175,8 +180,10 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
             const lado = lados.get(s.clave);
             return s.celdas.map((c, j) =>
               dibujable(c) ? (
-                <span key={`${s.clave}-${j}`} className="tb-mueve" style={{ ...tono(s.i), transform: `translate(${X(j).toFixed(2)}%, ${Y(c.valor).toFixed(2)}%)` }}>
+                <span key={`${s.clave}-${j}`} className="tb-mueve" style={{ ...tonoSerie(s.i), transform: `translate(${X(j).toFixed(2)}%, ${Y(c.valor).toFixed(2)}%)` }}>
                   <span
+                    data-qa-geometry-member=""
+                    data-qa-geometry-capacity="owned"
                     className={`tb-lineas-punto${atenuada(resaltado, segmento, columnas[j].codigo) ? " is-atenuado" : ""}`}
                     {...marca(
                       {

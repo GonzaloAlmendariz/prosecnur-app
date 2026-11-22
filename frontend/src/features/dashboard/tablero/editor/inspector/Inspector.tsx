@@ -26,7 +26,7 @@ import { contextoDeBloque, etiquetasDeCategorias, type CargaDeBloque } from "../
 import { borrarSeleccion, duplicarSeleccion } from "../accionesDelEditor";
 import { InspectorBloque } from "./InspectorBloque";
 import { InspectorTablero } from "./InspectorTablero";
-import { porNombre } from "./modeloInspector";
+import { conEscalasConfirmadas, porNombre } from "./modeloInspector";
 import type { ZonaDelEditorProps } from "../EditorDiseno";
 import "./inspector.css";
 
@@ -40,7 +40,8 @@ const SIN_CARGAS: Readonly<Record<string, CargaDeBloque>> = {};
 
 export default function Inspector({ tablero: documento, pagina: paginaAbierta, fuente, cargas = SIN_CARGAS }: InspectorProps) {
   const ids = useSeleccionStore((s) => s.ids);
-  const variables = useMemo(() => porNombre(fuente?.variables ?? []), [fuente]);
+  const escalas = documento.escalas;
+  const variables = useMemo(() => porNombre(conEscalasConfirmadas(fuente?.variables ?? [], escalas)), [fuente, escalas]);
   // La página vigente del documento (la de las props puede ser de un render anterior).
   const pagina = documento.paginas.find((p) => p.id === paginaAbierta.id) ?? null;
   const seleccion = pagina ? pagina.bloques.filter((b) => ids.includes(b.id)) : [];

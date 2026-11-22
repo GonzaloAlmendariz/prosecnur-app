@@ -97,7 +97,7 @@ describe("mapa de resultado en el modo de partida", () => {
     // Cada área del estudio lleva su rótulo o, si choca con otro, su número.
     expect(host.querySelectorAll(".tb-mapa-rot, .tb-mapa-numero")).toHaveLength(3);
     // Equivalente completo: las áreas de mayor a menor, la sin casos al final.
-    const filas = [...host.querySelectorAll("table.tb-solo-lector tbody tr")].map((tr) => tr.textContent);
+    const filas = [...host.querySelectorAll(".tb-solo-lector table tbody tr")].map((tr) => tr.textContent);
     expect(filas).toEqual([`San Martín de Porres61.7${E}%`, `Ate (Vitarte)52.4${E}%`, "San Juan de LuriganchoSin casos"]);
   });
 

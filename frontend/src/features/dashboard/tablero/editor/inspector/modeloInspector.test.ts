@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
 import type { VariableDeFuente } from "../../modelo/tipos";
-import { consultaConPregunta, idDeItem, itemNuevo, perfilDelBloque, porNombre } from "./modeloInspector";
+import { tiposParaPregunta } from "../../modelo/compatibles";
+import { conEscalasConfirmadas, consultaConPregunta, idDeItem, itemNuevo, perfilDelBloque, porNombre } from "./modeloInspector";
 
 const v = (variable: string, tipo: VariableDeFuente["tipo"], opciones: string[] = ["1", "2"]): VariableDeFuente => ({
   variable, etiqueta: variable, tipo, opciones: opciones.map((codigo) => ({ codigo, etiqueta: codigo })), sirve_como_corte: false, categorias: [], seccion: null, seccion_raiz: null, lista: null, ordinal: null, contexto: null, bateria: 1,
@@ -14,6 +15,18 @@ describe("modelo del inspector", () => {
     expect(perfilDelBloque(bloqueDePrueba("barras", { variables: ["E2"] }), fuente, { variable: "E2", nivel: "distrito", ambitos: [] })?.esTerritorial).toBe(true);
     expect(perfilDelBloque(bloqueDePrueba("barras", { variables: [] }), fuente, null)).toBeNull();
     expect(perfilDelBloque(bloqueDePrueba("barras", { variables: ["desconocida"] }), fuente, null)).toBeNull();
+  });
+
+  it("una pregunta de una opción con su lista confirmada como escala se ofrece como escala en la galería", () => {
+    const likert = { ...v("p22_1", "unica", ["1", "2", "3", "4"]), lista: "lst_p22" };
+    const sexo = { ...v("p5", "unica"), lista: "lst_p5" };
+    const sinConfirmar = porNombre(conEscalasConfirmadas([likert, sexo], { confirmadas: [], descartadas: [] }));
+    const radar = (f: Map<string, VariableDeFuente>) => tiposParaPregunta(perfilDelBloque(bloqueDePrueba("escala", { variables: ["p22_1"] }), f, null)!).find((x) => x.tipo === "radar");
+    expect(radar(sinConfirmar)?.completar).toBeUndefined();
+    const confirmada = porNombre(conEscalasConfirmadas([likert, sexo], { confirmadas: ["lst_p22"], descartadas: [] }));
+    expect(confirmada.get("p22_1")?.tipo).toBe("escala");
+    expect(confirmada.get("p5")?.tipo).toBe("unica");
+    expect(radar(confirmada)?.completar).toBe(2);
   });
 
   it("un bloque sin pregunta toma la consulta de la que se elige", () => {

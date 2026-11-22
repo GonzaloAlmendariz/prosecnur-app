@@ -455,6 +455,11 @@ input.tablero-datos-rotulo.is-sugerido {
   list-style: none;
 }
 
+/* La procedencia de la cartografía va separada de la última área, no pegada a su línea. */
+.tablero-territorio-areas ~ .tablero-datos-nota {
+  margin-top: var(--pulso-space-3);
+}
+
 .tablero-territorio-area {
   display: grid;
   grid-template-columns: minmax(160px, 1fr) 120px minmax(200px, 1.4fr);

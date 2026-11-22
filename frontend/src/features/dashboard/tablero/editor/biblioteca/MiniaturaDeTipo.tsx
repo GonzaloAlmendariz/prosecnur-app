@@ -35,6 +35,8 @@ export function MiniaturaDeTipo({ tipo }: { tipo: TipoBloque }) {
     case "multiple":
       return <span className="tablero-mini is-barras">{largos(tipo === "barras" ? [86, 58, 34, 18] : [92, 70, 44, 30, 16])}</span>;
     case "ranking":
+    case "areas":
+      // Las áreas ordenadas se ven como un ranking de áreas, de mayor a menor.
       return (
         <span className="tablero-mini is-ranking">
           {[90, 64, 42, 26].map((l, k) => (

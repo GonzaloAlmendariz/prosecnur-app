@@ -14,6 +14,10 @@ import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { conModoDeClic, destinosPosibles, MODOS_DE_CLIC, modoDeClic } from "../lector/publicado/Resaltado";
 import type { Bloque, Pagina, Tablero } from "../modelo/tipos";
 import { parcharBloque } from "./inspector/accionesInspector";
+import { Ban, Filter, Sparkles } from "../../../../vendor/lucide-react";
+
+/** Ícono de cada modo, como en el prototipo: resaltar, filtrar y no afectar. */
+const ICONO = { resalta: Sparkles, filtra: Filter, ignora: Ban } as const;
 
 export type FichasDeClicProps = {
   origen: Bloque;
@@ -47,7 +51,15 @@ export function FichasDeClic({ origen, pagina, tablero, titulo }: FichasDeClicPr
               className="tablero-fichas-clic-grupo"
               aria-label={`Clic en ${titulo(origen)} sobre ${titulo(b)}`}
             >
-              {(o) => <span>{o[1]}</span>}
+              {(o) => {
+                const Icono = ICONO[o[0]];
+                return (
+                  <span className="tablero-fichas-clic-opcion">
+                    <Icono size={13} aria-hidden="true" />
+                    {o[1]}
+                  </span>
+                );
+              }}
             </GlidingRadioGroup>
           </div>
         );

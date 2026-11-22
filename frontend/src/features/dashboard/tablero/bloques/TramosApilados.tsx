@@ -47,6 +47,14 @@ const desplazar = (x: number) => ({ transform: `translateX(${((x - 0.5) * 100).t
 export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly Tramo[]; etiqueta?: string; grupoQa: string }) {
   const lim = acumulados(tramos);
   const n = tramos.length;
+  // Claves únicas aunque dos tramos repitan su opción (un resultado de cruce leído como reparto, en la galería):
+  // la segunda aparición lleva su posición.
+  const vistas = new Set<string>();
+  const claves = tramos.map((t, k) => {
+    const c = vistas.has(t.clave) ? `${t.clave}~${k}` : t.clave;
+    vistas.add(c);
+    return c;
+  });
   return (
     <span
       className="tb-escala-pista is-apilada tb-tramos"
@@ -55,14 +63,16 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
       data-qa-geometry-contract="intrinsic"
     >
       {tramos.map((t, k) => (
-        <span key={`capa-${t.clave}`} className="tb-tramo-capa" style={{ ...t.estilo, zIndex: n - k }} aria-hidden="true">
+        // Miembros del grupo de geometría: las capas (una por opción). El filo, la cifra y las zonas de puntero son
+        // capas de dibujo sin contenido propio y no cuentan como miembros.
+        <span key={`capa-${claves[k]}`} className="tb-tramo-capa" style={{ ...t.estilo, zIndex: n - k }} aria-hidden="true" data-qa-geometry-member="">
           <RellenoAnimado proporcion={lim[k].hasta} className="tb-tramo-relleno" />
         </span>
       ))}
       {tramos.map((t, k) =>
         k > 0 ? (
           <span
-            key={`filo-${t.clave}`}
+            key={`filo-${claves[k]}`}
             className="tb-tramo-filo"
             data-visible={lim[k].hasta - lim[k].desde > 0 && lim[k].desde > 0 ? "si" : "no"}
             style={{ transform: `translateX(${(lim[k].desde * 100).toFixed(3)}%)` }}
@@ -72,7 +82,7 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
       )}
       {tramos.map((t, k) => (
         <span
-          key={`cifra-${t.clave}`}
+          key={`cifra-${claves[k]}`}
           className={`tb-tramo-cifra${t.claro ? " is-claro" : ""}`}
           data-visible={t.cifra ? "si" : "no"}
           style={{ ...t.estilo, ...desplazar((lim[k].desde + lim[k].hasta) / 2) }}
@@ -85,7 +95,7 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
         {tramos.map((t, k) =>
           lim[k].hasta > lim[k].desde ? (
             <span
-              key={`tacto-${t.clave}`}
+              key={`tacto-${claves[k]}`}
               className={t.atenuado ? "is-atenuado" : undefined}
               title={t.marca ? undefined : (t.titulo ?? undefined)}
               style={{ flexBasis: `${((lim[k].hasta - lim[k].desde) * 100).toFixed(3)}%` }}

@@ -37,6 +37,7 @@ import {
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { TablaEquivalente } from "./Tabla";
 import { formatoEntero } from "../modelo/formato";
+import { colorDeLaCifra, opcionConColor } from "./colorDeOpcion";
 
 export function textoDelIndicador(c: Celda & { valor: number }, escala: EscalaDelIndicador): string {
   return escala.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoDecimal(c.valor * 100, 0);
@@ -83,10 +84,16 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
     columnas: ["Pregunta", ...columnas.map((s) => s.etiqueta)],
     filas: filas.map((f) => [f.nombre, ...f.celdas.map(({ c, r }) => textoAccesible(c, escala, contexto.minimo, r))]),
   };
+  // Con colores elegidos para la lista, la intensidad va hacia el color de la opción que se compara.
+  const variable = partes[0]?.clave ?? null;
+  const codigo = que?.tipo === "codigo" ? que.codigo : null;
+  const deLista = colorDeLaCifra(contexto, variable, codigo);
+  const claroDeLista = deLista ? (opcionConColor(contexto, variable, codigo)?.claro ?? false) : false;
   return (
     <>
-      <div className="tb-calor" style={{ "--tb-cols": columnas.length } as CSSProperties} aria-hidden="true" data-qa-geometry-group="calor-filas" data-qa-geometry-contract="intrinsic">
-        <span className="tb-calor-esquina" />
+      <div className="tb-calor" style={{ "--tb-cols": columnas.length, ...(deLista ? { "--tb-calor-tono": deLista } : {}) } as CSSProperties} aria-hidden="true" data-qa-geometry-group="calor-filas" data-qa-geometry-contract="intrinsic">
+        {/* La esquina de la rejilla está vacía a propósito: es suyo ese vacío. */}
+        <span className="tb-calor-esquina" data-qa-geometry-capacity="owned" />
         {columnas.map((s) => (
           <span key={s.codigo} className={`tb-calor-col${atenuada(resaltado, segmento, s.codigo) ? " is-atenuado" : ""}`} title={s.etiqueta}>
             {s.etiqueta}
@@ -111,7 +118,7 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
                 // La clave lleva el valor: con otro filtro la celda se vuelve a montar y su color nuevo aparece por opacidad.
                 <span
                   key={`${s.codigo}-${pct}`}
-                  className={`tb-calor-celda tb-aparece${pct > 55 ? " is-oscura" : ""}${atenuada(resaltado, segmento, s.codigo) ? " is-atenuado" : ""}`}
+                  className={`tb-calor-celda tb-aparece${pct > 55 && !claroDeLista ? " is-oscura" : ""}${atenuada(resaltado, segmento, s.codigo) ? " is-atenuado" : ""}`}
                   style={{ "--tb-calor": `${pct}%` } as CSSProperties}
                   title={lector ? undefined : `${f.nombre}, ${s.etiqueta}: ${textoAccesible(c, escala, contexto.minimo, r)}`}
                   {...marca(

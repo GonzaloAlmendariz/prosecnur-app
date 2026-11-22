@@ -83,8 +83,8 @@ describe("Cruce", () => {
     expect(texto()).toContain("Sin cifra: respuestas con menos de 5 casos o que permitirían deducir una que los tiene.");
     expect(pie()).toContain("Base: 1,283 casos");
     // Tabla equivalente para el lector de pantalla, con la base de cada segmento.
-    expect(host.querySelector("table.tb-solo-lector caption")?.textContent).toBe("Cifras del cruce");
-    expect(host.querySelector("table.tb-solo-lector")?.textContent).toContain(`43.1${E}%`);
+    expect(host.querySelector(".tb-solo-lector table caption")?.textContent).toBe("Cifras del cruce");
+    expect(host.querySelector(".tb-solo-lector table")?.textContent).toContain(`43.1${E}%`);
   });
 
   it("agrupadas: una barra por segmento dentro de cada opción", () => {
@@ -125,7 +125,7 @@ describe("Mapa de calor", () => {
     expect(texto()).toContain("Celdas en blanco: menos de 5 casos, base de 5 a 29 casos");
     expect(pie()).toContain("Sí, en porcentaje");
     expect(host.querySelector(".tb-calor")?.getAttribute("aria-hidden")).toBe("true");
-    expect(host.querySelector("table.tb-solo-lector")).not.toBeNull();
+    expect(host.querySelector(".tb-solo-lector table")).not.toBeNull();
   });
 
   it("sin cifra elegida dice que falta elegirla", () => {

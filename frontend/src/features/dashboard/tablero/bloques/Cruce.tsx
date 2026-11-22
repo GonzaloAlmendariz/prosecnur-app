@@ -26,6 +26,7 @@ import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionD
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { celdasDelSegmento, opcionesDe, segmentosDe, situacionDelSegmento, type Segmento } from "./indicador";
 import { TONOS_CATEGORICOS, TONOS_SECUENCIA, tonoCategorico, tonoOrdinal } from "./partes";
+import { colorDeOpcion, opcionConColor } from "./colorDeOpcion";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import { TramosApilados } from "./TramosApilados";
 import { TablaEquivalente } from "./Tabla";
@@ -38,8 +39,17 @@ export function modoDeCruce(bloque: Bloque): ModoDeCruce {
   return bloque.aspecto.modo_cruce === "agrupadas" ? "agrupadas" : "apiladas";
 }
 
-const tonoOpcion = (i: number, k: number): CSSProperties => ({ "--tb-tono": TONOS_SECUENCIA[tonoOrdinal(i, k)] }) as CSSProperties;
-const tonoSegmento = (j: number): CSSProperties => ({ "--tb-tono": TONOS_CATEGORICOS[tonoCategorico(j)] }) as CSSProperties;
+/**
+ * Tono de una opción de la pregunta (o de una categoría del segmento): el de su lista (colores por lista, E5) o,
+ * sin ella, la secuencia de datos por posición (opciones) y la categórica (segmentos).
+ */
+function tonoOpcion(contexto: ContextoDeBloque, variable: string | null, codigo: string | null, i: number, k: number): { estilo: CSSProperties; claro: boolean } {
+  const propio = opcionConColor(contexto, variable, codigo);
+  if (propio) return { estilo: { "--tb-tono": propio.tono } as CSSProperties, claro: propio.claro };
+  return { estilo: { "--tb-tono": TONOS_SECUENCIA[tonoOrdinal(i, k)] } as CSSProperties, claro: tonoOrdinal(i, k) <= 2 };
+}
+const tonoSegmento = (contexto: ContextoDeBloque, segmento: string | null, codigo: string, j: number): CSSProperties =>
+  ({ "--tb-tono": colorDeOpcion(contexto, segmento, codigo) ?? TONOS_CATEGORICOS[tonoCategorico(j)] }) as CSSProperties;
 
 function RotuloDeSegmento({ s }: { s: Segmento }) {
   return (
@@ -80,7 +90,7 @@ function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBl
             ) : sit === "conteos" ? (
               <span className="tb-escala-pista is-conteo" data-qa-geometry-group="cruce-conteos" data-qa-geometry-contract="intrinsic">
                 {celdas.map((c, i) => (
-                  <span key={`${c.codigo ?? "x"}-${i}`} className="tb-escala-conteo" style={tonoOpcion(i, k)} title={c.etiqueta}>
+                  <span key={`${c.codigo ?? "x"}-${i}`} className="tb-escala-conteo" style={tonoOpcion(contexto, ia.variable, c.codigo, i, k).estilo} title={c.etiqueta}>
                     <i aria-hidden="true" />
                     {c.estado === "base_insuficiente" ? formatoEntero(c.n) : causaCortaDeFila(c, r, contexto.minimo)}
                     <span className="tb-solo-lector">{` ${c.etiqueta}`}</span>
@@ -96,8 +106,8 @@ function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBl
                     clave: c.codigo ?? `x${i}`,
                     proporcion: v,
                     cifra: v * 100 >= ANCHO_CON_CIFRA ? formatoDecimal(v * 100, 0) : null,
-                    claro: tonoOrdinal(i, k) <= 2,
-                    estilo: tonoOpcion(i, k),
+                    claro: tonoOpcion(contexto, ia.variable, c.codigo, i, k).claro,
+                    estilo: tonoOpcion(contexto, ia.variable, c.codigo, i, k).estilo,
                     titulo: v > 0 && c.valor !== null ? `${s.etiqueta}, ${c.etiqueta}: ${formatoPorcentaje(c.valor)}` : null,
                     marca: ia.marca({ celda: { ...c, etiqueta: `${s.etiqueta}, ${c.etiqueta}` }, resultado: r, categoria: categoriaDe(ia, c.codigo) }, false),
                     atenuado: atenuada(ia.resaltado, ia.variable, c.codigo),
@@ -127,7 +137,7 @@ function Agrupadas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeB
                 <span
                   key={s.codigo}
                   className={`tb-agrupada-fila${atenuada(ia.resaltado, ia.segmento, s.codigo) || atenuada(ia.resaltado, ia.variable, o.codigo) ? " is-atenuado" : ""}`}
-                  style={tonoSegmento(j)}
+                  style={tonoSegmento(contexto, ia.segmento, s.codigo, j)}
                   {...(c ? ia.marca({ celda: { ...c, etiqueta: `${o.etiqueta}, ${s.etiqueta}` }, resultado: r, categoria: categoriaDe(ia, o.codigo) }, false) : {})}
                 >
                   <span className="tb-agrupada-pista">
@@ -191,7 +201,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar }: Bloque
               {modo === "apiladas" ? (
                 <ul className="tb-escala-ley" aria-hidden="true">
                   {opciones.map((o, i) => (
-                    <li key={`${o.codigo ?? "x"}-${i}`} style={tonoOpcion(i, opciones.length)}>
+                    <li key={`${o.codigo ?? "x"}-${i}`} style={tonoOpcion(contexto, ia.variable, o.codigo, i, opciones.length).estilo}>
                       <i />
                       {o.etiqueta}
                     </li>
@@ -200,7 +210,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar }: Bloque
               ) : (
                 <ul className="tb-escala-ley" aria-hidden="true">
                   {segmentosDe(res).map((s, j) => (
-                    <li key={s.codigo} style={tonoSegmento(j)}>
+                    <li key={s.codigo} style={tonoSegmento(contexto, ia.segmento, s.codigo, j)}>
                       <i />
                       {s.etiqueta}
                     </li>

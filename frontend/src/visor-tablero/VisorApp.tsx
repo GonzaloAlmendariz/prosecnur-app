@@ -38,6 +38,8 @@ import {
 import { useClicDelLector } from "../features/dashboard/tablero/lector/publicado/useClicDelLector";
 import { nombreSugerido, VistasGuardadas } from "../features/dashboard/tablero/lector/publicado/VistasGuardadas";
 import { copiarEnElVisor, entregarPngDelVisor } from "./entregaDelVisor";
+import { leerPermisos } from "../features/dashboard/tablero/lector/publicado/permisosDelLector";
+import { atributosDeTema } from "../features/dashboard/tablero/lector/publicado/temaDelTablero";
 
 /** Página y filtro de la dirección del visor. */
 export function leerDireccion(busqueda: string): { pagina: string | null; filtro: Filtro[] } {
@@ -175,6 +177,13 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
     if (pagina) window.history.replaceState(null, "", escribirDireccion(pagina.id, filtro));
   }, [pagina, filtro]);
 
+  // El tema también va en el cuerpo de la página: con el tablero más corto que la ventana, el resto no queda claro.
+  const modoDelTema = atributosDeTema(tablero.tema)["data-tb-tema"];
+  useEffect(() => {
+    document.body.setAttribute("data-tb-tema", modoDelTema);
+    return () => document.body.removeAttribute("data-tb-tema");
+  }, [modoDelTema]);
+
   // Un filtro por la pregunta resaltada suelta el resaltado (las mismas reglas que la app).
   useEffect(() => {
     setFijado((f) => fijadoTrasFiltrar(f, filtro));
@@ -190,7 +199,8 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const alClic = useCallback(
     (origenId: string, cat: NonNullable<Resaltado>, conModificador: boolean) => {
       const bloque = pagina?.bloques.find((b) => b.id === origenId);
-      if (!bloque || !pagina) return;
+      // Sin el permiso de resaltar (grupo Lector del inspector), el clic en el bloque no fija nada.
+      if (!bloque || !pagina || !leerPermisos(bloque.interaccion).resaltar) return;
       const r = alternarFijado(fijado, cat, origenId, accionDelClic(bloque, pagina, conModificador), filtro);
       setFijado(r.fijado);
       if (r.filtro !== filtro) setFiltro(r.filtro);
@@ -228,7 +238,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   ) : null;
   const titulo = tablero.identidad.titulo.trim();
   return (
-    <div className="tb-tablero visor" ref={contenedor} data-visor-estado={paginaLista(pagina, cargas) ? "listo" : "cargando"}>
+    <div className="tb-tablero visor" ref={contenedor} {...atributosDeTema(tablero.tema)} data-visor-estado={paginaLista(pagina, cargas) ? "listo" : "cargando"}>
       <header className="visor-cabecera">
         <div className="visor-cabecera-textos">
           <h1>{titulo || pagina.nombre}</h1>

@@ -36,11 +36,14 @@ import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
 import { porcentajeDeCelda } from "./valorDeCelda";
 import { TONOS_CATEGORICOS, tonoCategorico } from "./partes";
+import { colorDeOpcion } from "./colorDeOpcion";
 
 const RADIO = 40;
 const GROSOR = 16;
 
-const tono = (i: number) => ({ "--tb-tono": TONOS_CATEGORICOS[tonoCategorico(i)] }) as CSSProperties;
+/** Color de una opción: el de su lista si la pregunta la trae; si no, el categórico de su posición. */
+const tono = (contexto: BloqueProps["contexto"], variable: string | null, c: Celda, i: number) =>
+  ({ "--tb-tono": colorDeOpcion(contexto, variable, c.codigo) ?? TONOS_CATEGORICOS[tonoCategorico(i)] }) as CSSProperties;
 
 /** Arcos del anillo: inicio y largo en porcentaje del contorno, solo de las opciones con cifra mayor que cero. */
 export function arcosDeLaDona(r: Resultado): { celda: Celda; i: number; desde: number; largo: number }[] {
@@ -81,7 +84,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                     <circle
                       key={`${a.celda.codigo ?? "x"}-${a.i}`}
                       className={`tb-dona-arco${enFoco && enFoco !== a ? " is-atenuado" : ""}`}
-                      style={tono(a.i)}
+                      style={tono(contexto, variable, a.celda, a.i)}
                       cx="50"
                       cy="50"
                       r={RADIO}
@@ -118,7 +121,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                         .filter(Boolean)
                         .join(" ") || undefined
                     }
-                    style={tono(i)}
+                    style={tono(contexto, variable, c, i)}
                     {...marca({ celda: c, resultado: res, categoria: categoriaDe(c) })}
                   >
                     <i aria-hidden="true" />

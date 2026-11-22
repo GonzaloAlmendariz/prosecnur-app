@@ -309,6 +309,7 @@
 .tb-tabla thead th { min-width: 5.5em; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); border-bottom-color: var(--tb-borde-fuerte); white-space: normal; overflow-wrap: normal; hyphens: manual; vertical-align: bottom; }
 .tb-tabla thead th.is-num { white-space: normal; }
 .tb-tabla tbody th { min-width: 12em; font-weight: var(--pulso-weight-medium); }
+.tb-tabla-muestra { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--tb-tono); vertical-align: -1px; }
 .tb-tabla .is-num { text-align: right; white-space: nowrap; }
 .tb-tabla tr.is-sin-cifra td,
 .tb-tabla td.is-causa { color: var(--tb-texto-tenue); font-size: var(--pulso-type-caption-size); }
@@ -335,12 +336,14 @@
 .tb-agrupada-fila > small { text-align: right; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); font-variant-numeric: tabular-nums; white-space: nowrap; }
 
 /* Mapa de calor: cuadrícula de CSS; el color sale de la secuencia de datos mezclada con la superficie. */
-.tb-calor { display: grid; grid-template-columns: minmax(96px, 1.2fr) repeat(var(--tb-cols, 3), minmax(36px, 1fr)); gap: 3px; align-content: start; min-width: 0; overflow-x: auto; }
+/* Las columnas no bajan del ancho de su palabra más larga: "Secundaria" no se parte en "Secundar" e "ia". Si no
+ * caben, la rejilla se desplaza dentro de su propia caja. */
+.tb-calor { display: grid; grid-template-columns: minmax(80px, 1.2fr) repeat(var(--tb-cols, 3), minmax(min-content, 1fr)); gap: 3px; align-content: start; min-width: 0; overflow-x: auto; }
 .tb-calor-fila { display: contents; }
 .tb-calor-esquina { min-height: 1px; }
-.tb-calor-col { align-self: end; padding: 0 2px 4px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); overflow-wrap: break-word; hyphens: manual; }
+.tb-calor-col { align-self: end; padding: 0 2px 4px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); overflow-wrap: normal; hyphens: manual; }
 .tb-calor-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; align-self: center; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); }
-.tb-calor-celda { display: grid; place-items: center; min-height: 34px; border-radius: 6px; background: color-mix(in srgb, var(--pulso-data-seq-4) var(--tb-calor, 0%), var(--tb-superficie)); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
+.tb-calor-celda { display: grid; place-items: center; min-height: 34px; border-radius: 6px; background: color-mix(in srgb, var(--tb-calor-tono, var(--pulso-data-seq-4)) var(--tb-calor, 0%), var(--tb-superficie)); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
 .tb-calor-celda.is-oscura { color: var(--tb-superficie); }
 .tb-calor-celda.is-vacia { background: var(--tb-sin-cifra); color: var(--tb-texto-tenue); font-weight: var(--pulso-weight-medium); }
 .tb-calor-celda.is-vacia small { font-size: var(--pulso-type-caption-size); }
@@ -368,7 +371,9 @@ polyline.tb-radar-serie { fill: none; }
 
 /* Líneas y dispersión: área de dibujo con guías HTML, líneas SVG sin texto y puntos HTML. */
 .tb-lineas, .tb-dispersion { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.tb-lineas-plot, .tb-dispersion-plot { position: relative; height: 200px; margin: 8px 8px 0 28px; }
+/* Los puntos son capas del ancho del dibujo desplazadas con translate: sin recorte, la última empujaba el
+ * bloque a desbordar en horizontal. `clip` no crea un dueño de scroll y el margen deja ver la cifra final. */
+.tb-lineas-plot, .tb-dispersion-plot { position: relative; height: 200px; margin: 8px 8px 0 28px; overflow: clip; overflow-clip-margin: 20px; }
 .tb-lineas-plot > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .tb-lineas-guia { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--tb-borde); }
 .tb-lineas-guia > small { position: absolute; right: calc(100% + 6px); top: -0.7em; white-space: nowrap; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
@@ -636,8 +641,10 @@ polyline.tb-radar-serie { fill: none; }
 .tb-tramo-relleno { border-radius: 0; background: var(--tb-tono); }
 .tb-tramo-filo, .tb-tramo-cifra { position: absolute; inset: 0; z-index: 60; pointer-events: none; transition: transform calc(var(--motion-dur-base) + 80ms) var(--motion-ease-out), opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-tramo-filo::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--tb-superficie); }
-.tb-tramo-cifra { display: grid; place-items: center; color: var(--tb-superficie); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.tb-tramo-cifra.is-claro { color: var(--tb-texto); }
+/* La tinta va sobre un color de datos, no sobre el fondo: no cambia con el tema (en el oscuro, la superficie y el
+ * texto se invierten y la cifra desaparecía sobre su tramo). Tinta clara sobre los tonos oscuros, oscura sobre los claros. */
+.tb-tramo-cifra { display: grid; place-items: center; color: var(--pulso-data-seq-0); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-tramo-cifra.is-claro { color: var(--pulso-data-seq-5); }
 .tb-tramo-filo[data-visible="no"], .tb-tramo-cifra[data-visible="no"] { opacity: 0; }
 .tb-tramos-tacto { position: absolute; inset: 0; z-index: 61; display: flex; }
 .tb-tramos-tacto > span { flex: 0 0 auto; }

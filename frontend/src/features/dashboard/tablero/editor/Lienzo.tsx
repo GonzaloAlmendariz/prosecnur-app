@@ -29,7 +29,8 @@ import { useTableroStore } from "../estado/useTableroStore";
 import { atributosDeTema } from "../lector/publicado/temaDelTablero";
 import { usePestanaDelInspector } from "./inspector/usePestanaDelInspector";
 import { FichasDeClic } from "./FichasDeClic";
-import { contextoDeBloque, type CargaDeBloque, type EtiquetasDeCategorias } from "../modelo/contratoVista";
+import { contextoDeBloque, type CargaDeBloque, type EtiquetasDeCategorias, type ListasDePreguntas } from "../modelo/contratoVista";
+import type { GeoDelTablero } from "../modelo/geo";
 import { fijarPosiciones } from "../modelo/operaciones";
 import { filasOcupadas, ordenDeLectura } from "../modelo/rejilla";
 import type { Bloque, Pagina, Tablero } from "../modelo/tipos";
@@ -71,10 +72,15 @@ export type LienzoProps = {
   categorias?: EtiquetasDeCategorias;
   /** Dirección de cada logo por su id, para el bloque Imagen. */
   imagenes?: Readonly<Record<string, string>>;
+  /** Contornos de los mapas (`undefined` mientras se leen) y la causa si no llegaron. */
+  geo?: GeoDelTablero | null;
+  errorDeGeo?: string;
+  /** Lista de opciones de cada pregunta, para los colores por lista. */
+  listas?: ListasDePreguntas;
   movimientoReducido: boolean;
 };
 
-export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, movimientoReducido }: LienzoProps) {
+export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido }: LienzoProps) {
   const seleccion = useSeleccionStore((s) => s.ids);
   const rejilla = useRef<HTMLDivElement | null>(null);
   /** Lienzo entero (barra y área): ahí valen Supr, flechas y Cmd o Ctrl D. */
@@ -111,8 +117,8 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, movimien
   const leerRects = useCallback(() => [...nodos.current].map(([id, el]) => ({ id, rect: rectDeNodo(el) })), []);
 
   const contexto = useMemo(
-    () => contextoDeBloque({ tablero, filtro: SIN_FILTRO, modo: "editor", movimientoReducido, pagina, categorias, imagenes }),
-    [tablero, movimientoReducido, pagina, categorias, imagenes],
+    () => contextoDeBloque({ tablero, filtro: SIN_FILTRO, modo: "editor", movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas }),
+    [tablero, movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas],
   );
   const tituloDe = useCallback((b: Bloque) => tituloDelBloque(b, tablero.rotulos), [tablero.rotulos]);
 
@@ -322,7 +328,7 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, movimien
           <div className="tb-pagina" data-modo="editor" data-movimiento={movimientoReducido ? "reducido" : undefined}>
             <div
               ref={rejilla}
-              className={`tablero-lienzo-rejilla${activo ? " is-arrastrando" : ""}`}
+              className={`tablero-lienzo-rejilla${activo ? " is-arrastrando" : ""}${declarando ? " is-declarando" : ""}`}
               style={{
                 "--tablero-col": `${Math.max(0, pasos.col - pasos.separacion)}px`,
                 "--tablero-paso": `${pasos.col}px`,

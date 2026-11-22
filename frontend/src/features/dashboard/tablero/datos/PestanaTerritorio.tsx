@@ -16,8 +16,8 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { EmptyState, LoadingBlock } from "../../../../components/States";
-import { apiTableroGeo, ErrorDeTerritorio } from "../../../../api/dashboardTablero";
 import { Map as IconoMapa, MapPin, X } from "../../../../vendor/lucide-react";
+import { causaDelMapa, pedirGeo } from "../estado/geoDelTablero";
 import { useTableroStore } from "../estado/useTableroStore";
 import { causaSinArea, DIGITOS_DEL_NIVEL, NOMBRE_DEL_NIVEL, ubigeoValido, type GeoDelTablero } from "../modelo/geo";
 import { declararTerritorio, emparejarArea } from "../modelo/operaciones";
@@ -31,19 +31,7 @@ type CargaDelMapa =
   | { estado: "listo"; geo: GeoDelTablero }
   | { estado: "error"; mensaje: string };
 
-/** Lo que dice la pantalla cuando el motor no puede armar el mapa, por su motivo. */
-export function causaDelMapa(e: unknown): string {
-  if (e instanceof ErrorDeTerritorio) {
-    const lista = (k: string) => (Array.isArray(e.detalles[k]) ? (e.detalles[k] as unknown[]).map(String).join(", ") : "");
-    if (e.motivo === "variable") return "La pregunta territorial no está en la base del estudio.";
-    if (e.motivo === "codigo") return `Hay áreas para opciones que la pregunta no tiene: ${lista("codigos")}.`;
-    if (e.motivo === "ubigeo") return `Estos códigos no están en el catálogo del INEI para el nivel elegido: ${lista("ubigeos")}.`;
-    if (e.motivo === "sin_cartografia") return "Ninguna opción tiene contorno en la cartografía disponible para este nivel.";
-    if (e.motivo === "nivel") return "El nivel pedido no existe o es más fino que el declarado.";
-    return e.message;
-  }
-  return e instanceof Error && e.message ? e.message : "No se pudo leer el mapa.";
-}
+export { causaDelMapa };
 
 /** Avisos del mapa que la lista de áreas no dice ya fila por fila. */
 const AVISOS_EN_LAS_FILAS = new Set(["categorias_sin_area", "areas_sin_poligono"]);
@@ -87,15 +75,16 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
   const [carga, setCarga] = useState<CargaDelMapa>({ estado: "sin" });
 
   // El mapa se pide al motor con lo guardado: cuando cambia el territorio guardado, se vuelve a pedir.
-  const claveGuardada = guardado?.territorio ? JSON.stringify(guardado.territorio) : null;
+  const territorioGuardado = guardado?.territorio ?? null;
+  const claveGuardada = territorioGuardado ? JSON.stringify(territorioGuardado) : null;
   useEffect(() => {
-    if (claveGuardada === null) {
+    if (claveGuardada === null || !territorioGuardado) {
       setCarga({ estado: "sin" });
       return;
     }
     let vigente = true;
     setCarga({ estado: "cargando" });
-    apiTableroGeo().then(
+    pedirGeo(territorioGuardado).then(
       (geo) => { if (vigente) setCarga({ estado: "listo", geo }); },
       (e: unknown) => { if (vigente) setCarga({ estado: "error", mensaje: causaDelMapa(e) }); },
     );

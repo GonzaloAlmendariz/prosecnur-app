@@ -43,7 +43,12 @@ function CifrasConAviso({ tablero, fuente }: { tablero: Tablero; fuente: FuenteD
           onCheckedChange={(si) => editarDocumento((d) => mostrarCasos(d, si))}
         />
       </Panel>
-      <Panel className="tablero-datos-panel" title={<span className="tablero-datos-titulo"><Users size={16} aria-hidden="true" />Base pequeña</span>}>
+      <Panel
+        className="tablero-datos-panel"
+        title={<span className="tablero-datos-titulo"><Users size={16} aria-hidden="true" />Base pequeña</span>}
+        data-qa-geometry-group="tablero/datos/base-pequena"
+        data-qa-geometry-contract="intrinsic"
+      >
         <p className="tablero-datos-parrafo">{`Un grupo con menos de ${umbral} casos se muestra con la nota de base pequeña.`}</p>
         <p className="tablero-datos-parrafo">
           {ejemplo

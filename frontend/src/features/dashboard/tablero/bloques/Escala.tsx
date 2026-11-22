@@ -25,6 +25,7 @@ import { causaCortaDeFila, causaDelResultado, situacionDelResultado, tituloSinCi
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { ID_OTROS } from "./grupos";
 import { TramosApilados } from "./TramosApilados";
+import { opcionConColor } from "./colorDeOpcion";
 import { notaSinSuFiltro, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
 
 /** Ancho mínimo, en porcentaje, para escribir la cifra dentro del tramo. */
@@ -41,6 +42,12 @@ function estiloDeTono(i: number, k: number): CSSProperties {
 }
 
 const claro = (i: number, k: number) => tonoOrdinal(i, k) <= 2;
+
+/** Tono de la opción: el de su lista (colores por lista) o, sin ella, el escalón de la secuencia por su posición. */
+function tonoDe(contexto: ContextoDeBloque, variable: string, codigo: string | null, i: number, k: number): { estilo: CSSProperties; claro: boolean } {
+  const propio = opcionConColor(contexto, variable, codigo);
+  return propio ? { estilo: { "--tb-tono": propio.tono } as CSSProperties, claro: propio.claro } : { estilo: estiloDeTono(i, k), claro: claro(i, k) };
+}
 
 type FilaProps = {
   nombre: string | null;
@@ -80,7 +87,7 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, blo
       return (
         <span className="tb-escala-pista is-conteo" data-qa-geometry-group="escala-conteos" data-qa-geometry-contract="intrinsic">
           {r.celdas.map((c, i) => (
-            <span key={`${c.codigo ?? "x"}-${i}`} className="tb-escala-conteo" style={estiloDeTono(i, opciones)} title={c.etiqueta}>
+            <span key={`${c.codigo ?? "x"}-${i}`} className="tb-escala-conteo" style={tonoDe(contexto, clave, c.codigo, i, opciones).estilo} title={c.etiqueta}>
               <i aria-hidden="true" />
               {c.estado === "base_insuficiente" ? formatoEntero(c.n) : causaCortaDeFila(c, r, contexto.minimo)}
               <span className="tb-solo-lector">{` ${c.etiqueta}`}</span>
@@ -100,8 +107,8 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, blo
               clave: c.codigo ?? `x${i}`,
               proporcion: v,
               cifra: v * 100 >= ANCHO_CON_CIFRA ? formatoDecimal(v * 100, 0) : null,
-              claro: claro(i, opciones),
-              estilo: estiloDeTono(i, opciones),
+              claro: tonoDe(contexto, clave, c.codigo, i, opciones).claro,
+              estilo: tonoDe(contexto, clave, c.codigo, i, opciones).estilo,
               titulo: v > 0 && c.valor !== null ? `${c.etiqueta}: ${formatoPorcentaje(c.valor)}` : null,
               // Cada fila es una pregunta: la categoría resaltada es la opción de esta pregunta (por su nombre).
               marca: marca({ celda: c, resultado: r, categoria: puedeResaltar && c.codigo !== null ? { variable: clave, codigo: c.codigo } : null }, false),
@@ -177,6 +184,8 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
   // Preguntas con listas distintas: una leyenda común mentiría; cada tramo dice su opción al pasar el puntero.
   const otraLista = conOtraLista(r);
   const opciones = opcionesDeLaEscala(partes);
+  // La leyenda es la de la primera pregunta con celdas (`opcionesDeLaEscala`): sus colores, los de su lista.
+  const primeraConCeldas = partes.find((p) => p.resultado.celdas.length)?.clave ?? partes[0]?.clave ?? "";
   const sola = partes.length === 1;
   const { leyenda: leyendaDeHuecos } = resumen(partes, contexto);
   const leyenda = [otraLista ? "Las preguntas no comparten opciones: cada fila usa las suyas." : null, leyendaDeHuecos]
@@ -188,7 +197,7 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
     <>
       <ul className="tb-escala-ley" aria-label="Opciones" hidden={otraLista}>
         {opciones.map((o, i) => (
-          <li key={`${o.codigo ?? "x"}-${i}`} style={estiloDeTono(i, opciones.length)}>
+          <li key={`${o.codigo ?? "x"}-${i}`} style={tonoDe(contexto, primeraConCeldas, o.codigo, i, opciones.length).estilo}>
             <i aria-hidden="true" />
             {o.etiqueta}
           </li>
