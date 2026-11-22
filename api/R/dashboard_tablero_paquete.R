@@ -8,6 +8,8 @@
 #   tablero.json                   el documento normalizado, con su schema, sin la nota
 #                                  del expositor ni las preguntas excluidas
 #   datos/<pagina>/todos.json      bloques que el visor lee sin filtro (y la ficha técnica)
+#   ficha.json                     la ficha técnica del estudio, si un recorrido tiene una
+#                                  lámina de cierre o de metodología (dashboard_tablero_paquete_estudio.R)
 #   datos/<pagina>/<var>=<cod>.json, <var1>=<cod1>+<var2>=<cod2>.json
 #                                  un archivo por corte EFECTIVO que el visor pide
 #                                  (`.tablero_paquete_plan`): los filtros fijos del bloque
@@ -89,7 +91,10 @@ TABLERO_PAQUETE_CLAVES <- c(
   # lista de opciones de cada pregunta del tablero, en indice.json (`.tablero_paquete_listas`)
   "listas", "lista", "confirmada", "opciones", "no_sustantiva",
   # varias bases (dashboard_tablero_bases.R, dashboard_tablero_comparar_bases.R): la base viaja como código
-  "bases", "predeterminada", "base_datos", "rotulo_base", "comparar_bases", "origen"
+  "bases", "predeterminada", "base_datos", "rotulo_base", "comparar_bases", "origen",
+  # casos del estudio por base en indice.resumen (dashboard_tablero_paquete_estudio.R; la
+  # ficha del estudio, ficha.json, usa las claves de la ficha técnica)
+  "casos_por_base"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,
@@ -921,6 +926,11 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     recursos[[length(recursos) + 1L]] <- list(id = g$id, archivo = g$archivo, tipo = "geo", ext = "json",
                                               ancho = NA_integer_, alto = NA_integer_, base_datos = g$base_datos)
   }
+  # Ficha técnica del estudio para las láminas de cierre y metodología, y casos del
+  # estudio por base (dashboard_tablero_paquete_estudio.R).
+  ficha <- .tablero_paquete_ficha_estudio(ctx, codigos)
+  if (!is.null(ficha)) escribir(list(resultado = ficha), TABLERO_PAQUETE_FICHA_ARCHIVO, "ficha")
+  casos <- .tablero_paquete_casos_estudio(ctx, codigos)
   visor <- .tablero_paquete_visor_origen()
   if (!is.null(visor)) {
     for (f in visor$archivos) {
@@ -940,6 +950,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       filtros = .tablero_paquete_documento_codificado(list(cortes = documento$cortes), codigos, rotulos_base)$cortes,
       categorias = .tablero_paquete_rotulos_filtros_bases(ctx, categorias, codigos),
       estados = length(estados),
+      casos = casos$casos,
+      casos_por_base = casos$casos_por_base,
       recorridos = length(documento$recorridos),
       completos = sum(clases == "completo"),
       base_insuficiente = sum(clases == "base_insuficiente"),
@@ -947,6 +959,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     ),
     carpetas = list("recursos"),
     recursos = recursos,
+    ficha = if (is.null(ficha)) NA_character_ else TABLERO_PAQUETE_FICHA_ARCHIVO,
     listas = .tablero_paquete_listas_bases(ctx, codigos),
     archivos = archivos,
     # Sin contar indice.json ni indice.js, que no pueden declarar su propio tamaño.

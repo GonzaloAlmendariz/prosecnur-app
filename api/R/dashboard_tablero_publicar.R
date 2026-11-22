@@ -101,6 +101,7 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
               archivos_de_datos = 0L, archivos_js = 0L, peso_estimado_bytes = 0L, segundos_estimados = 0,
               viaja = list(paginas = paginas, bloques = bloques, recorridos = length(documento$recorridos),
                            pasos = pasos, imagenes = imagenes, geo = FALSE,
+                           ficha = .tablero_paquete_ficha_pedida(documento),   # dashboard_tablero_paquete_estudio.R
                            visor = !is.null(.tablero_paquete_visor_origen())),
               efecto = NULL, recorridos = list(total = 0L, recorridos = list()), omitidos = list())
   if (!paginas) return(out)
@@ -123,8 +124,8 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   plan <- .tablero_paquete_plan(documento, categorias, activa)
   archivos <- length(.tablero_paquete_plan_rutas(plan))
   out$archivos_de_datos <- as.integer(archivos)
-  # Cada JSON que lee el visor (tablero, datos y geo) va también como .js.
-  out$archivos_js <- as.integer(archivos + 1L + as.integer(out$viaja$geo))
+  # Cada JSON que lee el visor (tablero, datos, geo y ficha del estudio) va también como .js.
+  out$archivos_js <- as.integer(archivos + 1L + as.integer(out$viaja$geo) + as.integer(out$viaja$ficha))
   out$peso_estimado_bytes <- as.integer(round(2 * archivos * TABLERO_PUBLICAR_BYTES_POR_ARCHIVO))
   out$segundos_estimados <- round(TABLERO_PUBLICAR_SEG_BASE + archivos * TABLERO_PUBLICAR_SEG_POR_ARCHIVO, 1)
   # El efecto se cuenta en la base predeterminada, con los filtros que se le aplican.
