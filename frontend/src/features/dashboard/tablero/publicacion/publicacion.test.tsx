@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 /**
  * Publicación montada con un resumen previo en memoria: lo que muestra antes de publicar, el destino previsto sin
- * botón, el bloqueo por recorridos con su lista y el enlace, y Publicados vacío con su salida.
+ * botón, el bloqueo por recorridos con su lista y el enlace, el vacío de un tablero sin bloques, la revisión antes
+ * de publicar y Publicados vacío con su salida. "Publicar" vive en la barra del módulo (`BotonPublicar`).
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -10,6 +11,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { normalizarResumenDelPaquete, tableroVacio } from "../modelo/normalizar";
 import type { Recorrido, Tablero } from "../modelo/tipos";
 import { laminasConAvisos } from "./AvisosDeRecorridos";
+import { BotonPublicar } from "./BotonPublicar";
+import { Revision } from "./DialogoPublicar";
+import { usePublicacionStore } from "./usePublicacionStore";
 import { PestanaPaquete } from "./PestanaPaquete";
 import { PestanaPublicados } from "./PestanaPublicados";
 
@@ -23,6 +27,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => raiz.unmount());
   nodo.remove();
+  usePublicacionStore.getState().reiniciar();
 });
 
 const resumen = (extra: Record<string, unknown> = {}) =>
@@ -48,21 +53,26 @@ const tablero: Tablero = {
   recorridos: [{ id: "r1", nombre: "Resultados", pasos: [{ id: "s1" }] } as unknown as Recorrido],
 };
 
-const montar = (r = resumen(), onIrA = vi.fn(), onPublicar = vi.fn()) => {
+/** Monta la pestaña y, como la barra del módulo, el botón Publicar que lee el mismo resumen del store. */
+const montar = (r = resumen(), onIrA = vi.fn()) => {
   const rotulo = (v: string) => tablero.rotulos.default?.[v] ?? v;
   act(() => {
+    usePublicacionStore.setState({ resumen: r, cargaDelResumen: "listo" });
     raiz.render(
-      <PestanaPaquete tablero={tablero} fuente={null} resumen={r} rotulo={rotulo} laminas={laminasConAvisos(r.recorridos.cuerpo, tablero, rotulo)} ocupado={false} onPublicar={onPublicar} onIrA={onIrA} />,
+      <>
+        <BotonPublicar />
+        <PestanaPaquete tablero={tablero} fuente={null} resumen={r} rotulo={rotulo} laminas={laminasConAvisos(r.recorridos.cuerpo, tablero, rotulo)} onIrA={onIrA} />
+      </>,
     );
   });
-  return { onIrA, onPublicar };
+  return { onIrA };
 };
 
 const boton = (texto: string) => [...nodo.querySelectorAll("button")].find((b) => b.textContent?.trim() === texto) as HTMLButtonElement | undefined;
 
 describe("Publicación > Paquete", () => {
   it("muestra el contenido, el efecto en el estudio y el destino previsto sin botón", () => {
-    const { onPublicar } = montar();
+    montar();
     const texto = nodo.textContent ?? "";
     expect(texto).toContain("Contenido");
     expect(texto).toContain("Panorama");
@@ -71,10 +81,44 @@ describe("Publicación > Paquete", () => {
     expect(texto).toContain("1 de 3 combinaciones de filtros tiene base pequeña");
     expect(texto).toContain("Enlace público");
     expect(texto).toContain("Requiere una cuenta de publicación");
-    // El enlace público no tiene botón: el único de Destino es Publicar.
+    // El enlace público no tiene botón: la única acción es Publicar, que abre la revisión.
     expect(boton("Enlace público")).toBeUndefined();
+    expect(nodo.querySelectorAll("button").length).toBe(1);
     act(() => boton("Publicar")?.click());
-    expect(onPublicar).toHaveBeenCalledTimes(1);
+    expect(usePublicacionStore.getState().dialogo).toBe("revision");
+  });
+
+  it("combinaciones de filtros dice la misma cifra en Contenido, en el alcance y en el efecto", () => {
+    // estados = 4 cuenta la vista sin filtro; las combinaciones con filtro son 3 en toda la pestaña.
+    montar();
+    const texto = nodo.textContent ?? "";
+    expect(texto).toContain("Combinaciones de filtros3");
+    expect(texto).toContain("Porcentajes del estudio completo y de 3 combinaciones de filtros");
+    expect(texto).not.toMatch(/\b4 combinaciones/);
+  });
+
+  it("no anuncia el visor entre lo que viaja: es un asunto de la instalación, no del tablero", () => {
+    montar(resumen({ viaja: { paginas: 2, bloques: 11, recorridos: 0, pasos: 0, imagenes: 1, geo: true, visor: false } }));
+    expect(nodo.textContent).not.toMatch(/visor|compilado/i);
+  });
+
+  it("sin filtros, el efecto en el estudio lo dice en una línea y no publica ceros", () => {
+    montar(resumen({ filtros: { variables: [], cruzar_dos: false }, estados: 1, efecto: { modo: "aviso", grupos: 0, umbral: 30, base_pequena: 0, sin_casos: 0 } }));
+    const texto = nodo.textContent ?? "";
+    expect(texto).toContain("El tablero no declara filtros: cada cifra es del estudio completo.");
+    expect(texto).not.toMatch(/Con base pequeña|Sin casos|No muestran cifras/);
+    expect(texto).toContain("Porcentajes del estudio completo, con la base de cada cifra");
+  });
+
+  it("un tablero sin bloques muestra su vacío, sin buenas noticias sobre cero, y no deja publicar", () => {
+    const vacio = resumen({ paginas: 1, bloques: 0, estados: 1, peso_estimado_bytes: 0, efecto: null, filtros: { variables: [], cruzar_dos: false } });
+    const { onIrA } = montar(vacio);
+    const texto = nodo.textContent ?? "";
+    expect(texto).toContain("Tablero sin bloques");
+    expect(texto).not.toMatch(/Se publica|0 combinaciones|0 kB|El tablero no tiene páginas|Contenido/);
+    expect(boton("Publicar")?.disabled).toBe(true);
+    act(() => boton("Ir a Diseño")?.click());
+    expect(onIrA).toHaveBeenCalledWith("diseno");
   });
 
   it("un recorrido con láminas rotas bloquea Publicar, las lista y lleva a Recorridos", () => {
@@ -90,7 +134,23 @@ describe("Publicación > Paquete", () => {
   it("sobre el tope dice cuántas combinaciones serían y no deja publicar", () => {
     montar(resumen({ estados: 1240, pasa_tope: true }));
     expect(boton("Publicar")?.disabled).toBe(true);
-    expect(nodo.textContent).toContain("El tablero tendría 1,240 combinaciones de filtros y el máximo es 1,000.");
+    expect(nodo.textContent).toContain("El tablero tendría 1,239 combinaciones de filtros y el máximo es 999.");
+  });
+});
+
+describe("Revisión antes de publicar", () => {
+  it("dice el destino elegido y la misma cifra de combinaciones que la pestaña", () => {
+    act(() => raiz.render(<Revision resumen={resumen()} />));
+    const texto = nodo.textContent ?? "";
+    expect(texto).toContain("Destino");
+    expect(texto).toContain("Carpeta o zip, junto al proyecto");
+    expect(texto).toContain("3Combinaciones de filtros");
+    expect(texto).not.toMatch(/visor/i);
+  });
+
+  it("sin el visor en la instalación, lo dice aquí y en llano", () => {
+    act(() => raiz.render(<Revision resumen={resumen({ viaja: { paginas: 2, bloques: 11, recorridos: 0, pasos: 0, imagenes: 1, geo: true, visor: false } })} />));
+    expect(nodo.textContent).toContain("El zip llevará los datos del tablero, sin la página que los abre: esta instalación no la incluye.");
   });
 });
 

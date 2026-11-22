@@ -6,7 +6,7 @@
 
 import type { BloqueProps } from "../modelo/contratoVista";
 import { BloqueMarco, textoDelAspecto } from "./BloqueMarco";
-import { EstadoVacio } from "./estados";
+import { EstadoPorCompletar } from "./estados";
 
 export function parrafos(texto: string | null): string[] {
   return (texto ?? "")
@@ -26,7 +26,7 @@ export function Texto({ bloque, contexto }: BloqueProps) {
           ))}
         </div>
       ) : (
-        <EstadoVacio titulo="Sin texto" detalle="Escribe el texto en el panel." />
+        <EstadoPorCompletar titulo="Sin texto" instruccion="Escribe el texto en el panel." modo={contexto.modo} />
       )}
     </BloqueMarco>
   );

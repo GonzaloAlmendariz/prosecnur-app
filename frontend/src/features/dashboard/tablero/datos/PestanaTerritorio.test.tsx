@@ -49,6 +49,9 @@ describe("Datos > Territorio", () => {
     await pintar();
     expect(host.textContent).toContain("Sin pregunta territorial");
     expect(geo).not.toHaveBeenCalled();
+    // El nivel del mapa no se ofrece apagado: aparece cuando hay pregunta. El vacío es una línea, no un bloque alto.
+    expect(host.querySelector('[aria-label="Nivel del mapa"]')).toBeNull();
+    expect(host.querySelector(".pulso-empty-state")).toBeNull();
   });
 
   it("muestra qué opción tiene área y cuál no, con su causa, y guarda un código completo", async () => {

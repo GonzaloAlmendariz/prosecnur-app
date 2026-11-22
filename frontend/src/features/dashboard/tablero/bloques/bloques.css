@@ -22,7 +22,9 @@
   --tb-sombra: var(--pulso-shadow-low);
   --tb-acento: var(--pulso-data-seq-4);
   --tb-acento-suave: color-mix(in srgb, var(--pulso-data-seq-4) 12%, transparent);
-  --tb-barra: var(--pulso-data-seq-4);
+  /* Barras, puntos y series de un solo tono: el azul marino con que parte la paleta (el primero de AZULES en
+     modelo/paletas.ts). El tema oscuro pone su propia partida (tema.css). */
+  --tb-barra: var(--tb-barra-de-partida, var(--pulso-sig-capsula-texto));
   --tb-sin-cifra: color-mix(in srgb, var(--pulso-text) 5%, var(--pulso-surface));
   --tb-radio: 12px;
   --tb-fila: 36px;

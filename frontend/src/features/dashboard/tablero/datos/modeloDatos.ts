@@ -118,6 +118,11 @@ export function escalasConExtremos(fuente: FuenteDelTablero, tablero: Pick<Capas
   return [...porLista.values()];
 }
 
+/** Códigos de las opciones no sustantivas de una pregunta, según la fuente. */
+export function codigosNoSustantivos(v: Pick<VariableDeFuente, "opciones">): ReadonlySet<string> {
+  return new Set(v.opciones.filter((o) => o.no_sustantiva === true).map((o) => o.codigo));
+}
+
 /** Consulta de la distribución de una pregunta en todo el estudio, sin filtros. */
 export function consultaDeFrecuencia(variable: string): Consulta {
   return { medida: "frecuencia", variables: [variable], cruce: null, cortes: false, filtro: null, items: [], comparar_total: false, base_datos: null };
@@ -145,13 +150,17 @@ export function casosDeOpcion(c: Celda, base: number | null): number | null {
  * regla de partida, las que tienen de 1 a `umbral - 1` casos (menos de 30 respuestas con
  * los umbrales de partida), solo si son dos o más y quedan al menos otras dos fuera del
  * grupo; en modo estricto, las que el tablero oculta.
+ *
+ * Una opción no sustantiva ("No sabe", "Sin información"; `no_sustantiva` de la fuente) nunca entra en la unión:
+ * sumarla a opciones con contenido daría una fila que mezcla respuestas con falta de respuesta.
  */
-export function opcionesConPocosCasos(r: Resultado | null | undefined, proteccion: Proteccion, umbral: number): string[] {
+export function opcionesConPocosCasos(r: Resultado | null | undefined, proteccion: Proteccion, umbral: number, noSustantivas: ReadonlySet<string> = new Set()): string[] {
   if (!r) return [];
-  if (proteccion === "estricta") return opcionesOcultas(r);
+  if (proteccion === "estricta") return opcionesOcultas(r).filter((c) => !noSustantivas.has(c));
   const opciones = r.celdas.filter((c) => c.estado === "publicable" && c.codigo !== null && !c.segmento_codigo);
   const chicas = opciones
     .filter((c) => {
+      if (noSustantivas.has(c.codigo as string)) return false;
       const casos = casosDeOpcion(c, r.base);
       return casos !== null && casos > 0 && casos < umbral;
     })

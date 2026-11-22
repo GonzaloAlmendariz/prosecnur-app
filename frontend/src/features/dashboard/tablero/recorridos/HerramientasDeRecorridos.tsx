@@ -22,6 +22,7 @@ export function HerramientasDeRecorridos() {
     <>
       <BotonPresentar />
       <PulsoSwitch
+        size="sm"
         className="tablero-barra-vista-previa"
         label="Vista previa"
         checked={vistaPrevia && conLaminas}

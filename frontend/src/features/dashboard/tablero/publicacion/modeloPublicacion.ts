@@ -116,6 +116,25 @@ export function plural(n: number, singular: string, varios = `${singular}s`): st
   return formatoConteoDe(n, singular, varios);
 }
 
+// --- Combinaciones de filtros --------------------------------------------------------
+
+/**
+ * Combinaciones de filtros del tablero: cada categoría de un filtro y, si se combinan dos, cada par. Es la única
+ * cifra que la pantalla llama así (Contenido, la revisión antes de publicar, el alcance y "Efecto en el estudio").
+ * El motor cuenta además la vista sin filtro (`estados`, un archivo más), que aquí no es una combinación.
+ */
+export function combinacionesDeFiltros(resumen: Pick<ResumenDelPaquete, "estados" | "efecto">): number {
+  return resumen.efecto ? resumen.efecto.grupos : Math.max(0, resumen.estados - 1);
+}
+
+/** El máximo de combinaciones de filtros: el tope del motor sin la vista sin filtro. */
+const maximoDeCombinaciones = (resumen: Pick<ResumenDelPaquete, "tope">) => Math.max(0, resumen.tope - 1);
+
+/** ¿El tablero no tiene nada que publicar? Sin páginas, o con páginas y ningún bloque. */
+export function tableroSinContenido(resumen: Pick<ResumenDelPaquete, "paginas" | "bloques">): boolean {
+  return !resumen.paginas || !resumen.bloques;
+}
+
 // --- Efecto en el estudio ------------------------------------------------------------
 
 export type CifraDelEfecto = { id: string; valor: number; rotulo: string; nota: string | null; tono: "aviso" | null };
@@ -179,7 +198,7 @@ export function causaDelFallo(codigo: string | null, causaDelMotor: string, resu
     case "E_TABLERO_PAQUETE_TOPE":
       return {
         causa: resumen && resumen.estados
-          ? `El tablero tendría ${formatoConteo(resumen.estados)} combinaciones de filtros y el máximo es ${formatoConteo(resumen.tope)}. ${resumen.filtros.cruzar_dos ? "Quita la combinación de dos filtros o declara menos filtros en Datos." : "Declara menos filtros o filtros con menos categorías en Datos."}`
+          ? `El tablero tendría ${formatoConteo(Math.max(0, resumen.estados - 1))} combinaciones de filtros y el máximo es ${formatoConteo(maximoDeCombinaciones(resumen))}. ${resumen.filtros.cruzar_dos ? "Quita la combinación de dos filtros o declara menos filtros en Datos." : "Declara menos filtros o filtros con menos categorías en Datos."}`
           : "El tablero tendría más combinaciones de filtros que el máximo. Quita la combinación de dos filtros o declara menos filtros en Datos.",
         conRecorridos: false,
       };
@@ -190,7 +209,12 @@ export function causaDelFallo(codigo: string | null, causaDelMotor: string, resu
     case "E_TABLERO_PAQUETE_PII":
       return { causa: "Un texto del tablero parece un dato personal (un correo, un teléfono o un documento de identidad). Revisa los títulos, rótulos y notas antes de publicar.", conRecorridos: false };
     case "E_TABLERO_PAQUETE_VACIO":
-      return { causa: "El tablero no tiene páginas: no hay nada que publicar. Arma al menos una página en Diseño.", conRecorridos: false };
+      return {
+        causa: resumen && resumen.paginas > 0
+          ? "El tablero no tiene bloques: no hay nada que publicar. Añade al menos un bloque en Diseño."
+          : "El tablero no tiene páginas: no hay nada que publicar. Arma al menos una página en Diseño.",
+        conRecorridos: false,
+      };
     case "E_TABLERO_IMAGEN_NO_EXISTE":
       return { causa: "Una imagen del tablero ya no está en el proyecto. Vuelve a subirla o quítala del tablero.", conRecorridos: false };
     case "E_TABLERO_TERRITORIO":
@@ -202,11 +226,29 @@ export function causaDelFallo(codigo: string | null, causaDelMotor: string, resu
 
 /** ¿El resumen previo ya dice que el armado va a fallar? Devuelve el código del fallo previsto. */
 export function falloPrevisto(resumen: ResumenDelPaquete): string | null {
-  if (!resumen.paginas) return "E_TABLERO_PAQUETE_VACIO";
+  if (tableroSinContenido(resumen)) return "E_TABLERO_PAQUETE_VACIO";
   // Varias bases (contrato E3, 15.7): sin base fijada o con una base que ya no está, el armado falla.
   if (resumen.bases?.sin_fijar) return "E_TABLERO_BASE_SIN_FIJAR";
   if (resumen.bases?.faltantes.length) return "E_TABLERO_BASE";
   if (resumen.pasa_tope) return "E_TABLERO_PAQUETE_TOPE";
   if (resumen.recorridos.total > 0) return "E_TABLERO_RECORRIDO";
   return null;
+}
+
+/** Causa de una línea de por qué no se puede publicar, para el botón apagado de la barra. */
+export function causaCortaDelFallo(codigo: string, resumen: ResumenDelPaquete): string {
+  switch (codigo) {
+    case "E_TABLERO_PAQUETE_VACIO":
+      return resumen.paginas > 0 ? "El tablero no tiene bloques" : "El tablero no tiene páginas";
+    case "E_TABLERO_BASE_SIN_FIJAR":
+      return "Falta fijar la base del tablero";
+    case "E_TABLERO_BASE":
+      return "El tablero usa una base que ya no está en el estudio";
+    case "E_TABLERO_PAQUETE_TOPE":
+      return "El tablero supera el máximo de combinaciones de filtros";
+    case "E_TABLERO_RECORRIDO":
+      return "Un recorrido tiene láminas por corregir";
+    default:
+      return "El tablero no se puede publicar todavía";
+  }
 }

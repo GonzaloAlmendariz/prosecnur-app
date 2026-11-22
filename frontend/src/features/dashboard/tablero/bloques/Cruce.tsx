@@ -23,7 +23,7 @@ import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "
 import type { Bloque, Resultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "./causas";
-import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
+import { EstadoPorCompletar, EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { celdasDelSegmento, opcionesDe, segmentosDe, situacionDelSegmento, type Segmento } from "./indicador";
 import { EJE_DE_BASES, TONOS_CATEGORICOS, TONOS_DE_BASES, TONOS_SECUENCIA, tonoCategorico, tonoOrdinal } from "./partes";
 import { colorDeOpcion, opcionConColor } from "./colorDeOpcion";
@@ -194,7 +194,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
         carga,
         (res) => {
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (!bloque.consulta?.cruce) return <EstadoVacio titulo="Sin segmento" detalle="Elige en el panel la pregunta que parte las respuestas." />;
+          if (!bloque.consulta?.cruce) return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta que parte las respuestas." modo={contexto.modo} />;
           if (situacionDelResultado(res) === "sin_cifra" && res.base === null) {
             return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
           }
@@ -228,6 +228,7 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
           );
         },
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

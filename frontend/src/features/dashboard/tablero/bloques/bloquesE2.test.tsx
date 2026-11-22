@@ -8,7 +8,7 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import type { BloqueProps, CargaDeBloque } from "../modelo/contratoVista";
+import type { BloqueProps, CargaDeBloque, ModoDeVista } from "../modelo/contratoVista";
 import { ESPACIO_PORCENTAJE as E } from "../modelo/formato";
 import { normalizarResultado } from "../modelo/normalizar";
 import type { Bloque, Resultado } from "../modelo/tipos";
@@ -32,8 +32,8 @@ afterEach(() => {
   host.remove();
 });
 
-function pintar(C: (p: BloqueProps) => JSX.Element, bloque: Bloque, carga: CargaDeBloque, rotulos: Record<string, string> = {}, filtro = contextoDePrueba().filtro) {
-  act(() => root.render(<C bloque={bloque} carga={carga} contexto={contextoDePrueba(filtro, rotulos)} resaltado={null} />));
+function pintar(C: (p: BloqueProps) => JSX.Element, bloque: Bloque, carga: CargaDeBloque, rotulos: Record<string, string> = {}, filtro = contextoDePrueba().filtro, modo: ModoDeVista = "lector") {
+  act(() => root.render(<C bloque={bloque} carga={carga} contexto={{ ...contextoDePrueba(filtro, rotulos), modo }} resaltado={null} />));
 }
 const texto = () => host.textContent ?? "";
 const listo = (resultado: Resultado | null): CargaDeBloque => ({ estado: "listo", resultado });
@@ -265,7 +265,7 @@ describe("Tabla", () => {
 describe("bloques sin pregunta (QA E2, m2 y m3)", () => {
   it("una fila de cifras vacía dice qué hacer en su propio bloque y no se queda en la espera", () => {
     const vacia = { ...bloqueDePrueba("fila_cifras", { medida: "conteo", variables: [], items: [] }), consulta: null };
-    pintar(FilaCifras, vacia, { estado: "cargando" });
+    pintar(FilaCifras, vacia, { estado: "cargando" }, {}, [], "editor");
     expect(texto()).toContain("Añade de dos a seis cifras desde el panel.");
     expect(host.querySelector("[aria-busy='true']")).toBeNull();
   });
@@ -276,8 +276,8 @@ describe("bloques sin pregunta (QA E2, m2 y m3)", () => {
     expect(host.querySelector("h3")?.textContent).toBe("Cifras clave");
   });
 
-  it("una dona sin pregunta dice dónde se elige", () => {
-    pintar(Dona, { ...donaB, consulta: null }, { estado: "cargando" });
+  it("una dona sin pregunta dice dónde se elige, en el editor", () => {
+    pintar(Dona, { ...donaB, consulta: null }, { estado: "cargando" }, {}, [], "editor");
     expect(texto()).toContain("Elige la pregunta en el panel.");
   });
 });

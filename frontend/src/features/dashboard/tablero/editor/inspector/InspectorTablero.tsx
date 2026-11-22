@@ -36,7 +36,8 @@ export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroPr
       </header>
       <div className="tablero-insp-cuerpo" data-qa-geometry-group="tablero/inspector/tablero" data-qa-geometry-contract="intrinsic">
         <SeccionDelInspector icono={LayoutDashboard} titulo="Tablero">
-          <CampoDeTexto rotulo="Título" valor={tablero.identidad.titulo} alCambiar={titularTablero} />
+          {/* Sin título, la barra y la cabecera del inspector dicen "Tablero sin título": el campo lo muestra de partida. */}
+          <CampoDeTexto rotulo="Título" valor={tablero.identidad.titulo} partida="Tablero sin título" alCambiar={titularTablero} />
           <CampoDeTexto rotulo="Subtítulo" valor={tablero.identidad.subtitulo} alCambiar={subtitularTablero} />
           {fuente ? (
             <p className="tablero-insp-estudio">

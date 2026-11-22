@@ -7,6 +7,10 @@
  *
  * Van en una capa aparte de la celda, en su misma área de la rejilla: la celda del
  * editor ya es un botón y no puede contener otros controles.
+ *
+ * Cada ficha va montada sobre el borde superior de su bloque, a la derecha, y es compacta: la opción elegida
+ * lleva su nombre y las otras dos quedan en su ícono (con nombre accesible y ayuda). Así no tapa el título ni
+ * las cifras del bloque, y cabe en un bloque angosto.
  */
 
 import type { CSSProperties, PointerEvent } from "react";
@@ -36,6 +40,7 @@ export function FichasDeClic({ origen, pagina, tablero, titulo }: FichasDeClicPr
     <>
       {destinosPosibles(origen, pagina).map((b) => {
         const p = b.posicion;
+        const elegido = modoDeClic(origen, b.id);
         return (
           <div
             key={b.id}
@@ -44,10 +49,10 @@ export function FichasDeClic({ origen, pagina, tablero, titulo }: FichasDeClicPr
             onPointerDown={sinArrastre}
           >
             <GlidingRadioGroup
-              value={modoDeClic(origen, b.id)}
+              value={elegido}
               options={MODOS_DE_CLIC}
               getOptionValue={(o) => o[0]}
-              getOptionProps={(o) => ({ disabled: o[0] === "filtra" && !esFiltro })}
+              getOptionProps={(o) => ({ disabled: o[0] === "filtra" && !esFiltro, title: o[0] === "filtra" && !esFiltro ? "Filtra: la pregunta del bloque elegido no es un filtro del tablero" : o[1] })}
               onValueChange={(m) => parcharBloque(origen.id, { interaccion: conModoDeClic(origen.interaccion, b.id, m) })}
               className="tablero-seg is-compacto tablero-fichas-clic-grupo"
               aria-label={`Clic en ${titulo(origen)} sobre ${titulo(b)}`}
@@ -55,9 +60,9 @@ export function FichasDeClic({ origen, pagina, tablero, titulo }: FichasDeClicPr
               {(o) => {
                 const Icono = ICONO[o[0]];
                 return (
-                  <span className="tablero-fichas-clic-opcion">
+                  <span className={`tablero-fichas-clic-opcion${o[0] === elegido ? " is-elegida" : ""}`}>
                     <Icono size={13} aria-hidden="true" />
-                    {o[1]}
+                    <span className="tablero-fichas-clic-texto">{o[1]}</span>
                   </span>
                 );
               }}

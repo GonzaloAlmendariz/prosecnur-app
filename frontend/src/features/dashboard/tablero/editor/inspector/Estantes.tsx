@@ -77,14 +77,15 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
         nombre="Comparar por"
         valor={segmento?.rotulo ?? null}
         titulo={segmento?.enunciado}
-        vacio="Sin elegir"
+        vacio="Sin comparar"
         causa={c ? causaSinCompararPor(bloque, c.variables[0] ? (fuente.get(c.variables[0])?.tipo ?? null) : null) : "El bloque no tiene pregunta."}
         accion={c ? (
           <SelectorDePregunta
             boton={segmento ? "Cambiar" : "Elegir"}
             ariaLabel="Comparar por"
-            valor={c.cruce ?? undefined}
-            opciones={c.cruce ? [OPCION_SIN_COMPARAR, ...deSegmento] : deSegmento}
+            valor={c.cruce ?? SIN}
+            // "Sin comparar" va siempre primera, como "Sin filtro" en la casilla de al lado.
+            opciones={[OPCION_SIN_COMPARAR, ...deSegmento]}
             // Elegir la pregunta convierte el gráfico en Cruce (conserva pregunta, filtro y título); quitarla lo
             // devuelve al tipo que tenía.
             alElegir={compararPor}

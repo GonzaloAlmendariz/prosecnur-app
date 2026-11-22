@@ -21,6 +21,8 @@
   --pulso-primary-border: color-mix(in srgb, var(--pulso-data-seq-2) 45%, transparent);
   --pulso-primary-focus: var(--pulso-data-seq-1);
   --pulso-data-seq-4: var(--pulso-data-seq-2);
+  /* El azul marino de las barras no se vería sobre este fondo. */
+  --tb-barra-de-partida: var(--pulso-data-seq-2);
   color: var(--pulso-text);
   background: var(--pulso-bg);
   color-scheme: dark;

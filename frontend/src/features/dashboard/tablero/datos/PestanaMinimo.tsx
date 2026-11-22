@@ -44,6 +44,7 @@ function CifrasConAviso({ tablero, fuente }: { tablero: Tablero; fuente: FuenteD
     <>
       <SeccionDeHoja titulo="Número de casos" icono={Hash}>
         <PulsoSwitch
+          size="sm"
           label="Mostrar el número de casos de cada opción"
           description="También en el tablero publicado."
           checked={tablero.mostrar_casos}

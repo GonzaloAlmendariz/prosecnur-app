@@ -12,7 +12,7 @@
 
 import type { BloqueProps } from "../modelo/contratoVista";
 import { BloqueMarco, textoDelAspecto } from "./BloqueMarco";
-import { EstadoVacio } from "./estados";
+import { EstadoPorCompletar, EstadoVacio } from "./estados";
 
 export function Imagen({ bloque, contexto }: BloqueProps) {
   const id = textoDelAspecto(bloque.aspecto, "imagen");
@@ -21,7 +21,7 @@ export function Imagen({ bloque, contexto }: BloqueProps) {
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} tituloOpcional>
       {!id ? (
-        <EstadoVacio titulo="Sin imagen" detalle="Elige en el panel uno de los logos del tablero." />
+        <EstadoPorCompletar titulo="Sin imagen" instruccion="Elige en el panel uno de los logos del tablero." modo={contexto.modo} />
       ) : !src ? (
         <EstadoVacio titulo="Imagen sin cargar" detalle="El logo elegido todavía no llega a la vista." />
       ) : (

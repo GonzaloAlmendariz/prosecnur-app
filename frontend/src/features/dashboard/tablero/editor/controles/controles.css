@@ -363,8 +363,8 @@
   align-items: center;
   gap: var(--pulso-space-3);
   min-width: 0;
-  min-height: 40px;
-  padding-block: var(--pulso-space-2);
+  /* El alto lo da el contenido (un interruptor chico y su rótulo): sin alto mínimo que deje aire sin dueño. */
+  padding-block: calc(var(--pulso-space-2) + 2px);
 }
 
 .tablero-hoja-renglon + .tablero-hoja-renglon {

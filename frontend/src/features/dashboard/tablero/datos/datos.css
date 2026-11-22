@@ -115,12 +115,24 @@ input.tablero-datos-buscador {
   border-top: 1px solid var(--pulso-border);
 }
 
+/* El nombre a la izquierda y la forma con las flechas siempre arriba a la derecha: un nombre largo parte en su
+   columna y no empuja los controles a otra línea. */
 .tablero-datos-filtro-cab {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--pulso-space-2);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+/* Con las dos columnas de la hoja angostas, los controles van bajo el nombre en todos los filtros. */
+@media (min-width: 1101px) and (max-width: 1279px) {
+  .tablero-datos-filtro-cab {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tablero-datos-filtro-acciones {
+    justify-self: start;
+  }
 }
 
 .tablero-datos-filtro-nombre strong {
@@ -152,7 +164,6 @@ input.tablero-datos-buscador {
 .tablero-datos-categorias {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
-  /* Cada categoría mide lo que su nombre pide: una de dos líneas no estira a sus vecinas (C3). */
   align-items: start;
   gap: var(--pulso-space-1) var(--pulso-space-4);
   margin-top: var(--pulso-space-2);
@@ -160,7 +171,9 @@ input.tablero-datos-buscador {
 
 .tablero-datos-categoria {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(48px, 30%) auto;
+  /* El nombre se lleva el ancho que sobra y va en una línea: todos los renglones miden lo mismo y los filetes
+     quedan a la misma altura. Uno que no cabe se corta con puntos y va entero en `title`. */
+  grid-template-columns: minmax(0, 1fr) minmax(40px, 22%) auto;
   align-items: center;
   gap: var(--pulso-space-2);
   padding: var(--pulso-space-1) 0;
@@ -271,6 +284,12 @@ input.tablero-datos-buscador {
   .tablero-datos-uniones {
     grid-template-columns: minmax(0, 1fr);
   }
+
+  /* En una columna la unión nueva va debajo, no en una segunda columna implícita. */
+  .tablero-datos-uniones > .tablero-datos-nueva {
+    grid-column: 1;
+    grid-row: auto;
+  }
 }
 
 .tablero-datos-grupo {
@@ -296,6 +315,21 @@ input.tablero-datos-buscador {
 
 .tablero-datos-nueva > .tablero-datos-lista {
   width: 100%;
+}
+
+/* Opciones de la unión: fichas de selección del kit en renglones que parten solos. */
+.tablero-datos-union {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-datos-union > li {
+  min-width: 0;
+  max-width: 100%;
 }
 
 .tablero-datos-rango {
@@ -454,6 +488,10 @@ input.tablero-datos-rotulo.is-sugerido {
   min-width: 0;
 }
 
+.tablero-territorio-eleccion + .tablero-hoja-vacio {
+  margin-top: var(--pulso-space-3);
+}
+
 .tablero-territorio-areas {
   display: flex;
   flex-direction: column;
@@ -493,4 +531,11 @@ input.tablero-datos-rotulo.is-sugerido {
 
 .tablero-territorio-estado[data-tono="falta"] {
   color: var(--pulso-warn-fg);
+}
+
+.tablero-datos-categoria-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }

@@ -45,7 +45,6 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
   const resumen = usePublicacionStore((s) => s.resumen);
   const error = usePublicacionStore((s) => s.errorDelResumen);
   const publicados = usePublicacionStore((s) => s.publicados);
-  const dialogo = usePublicacionStore((s) => s.dialogo);
   const { publicar, generacion } = useArmadoDelPaquete(tablero.identidad.titulo.trim());
 
   useEffect(() => {
@@ -86,8 +85,6 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
         resumen={resumen}
         rotulo={rotulo}
         laminas={laminas}
-        ocupado={carga === "cargando" || dialogo === "armando"}
-        onPublicar={() => usePublicacionStore.getState().abrirRevision()}
         onIrA={onIrA}
       />
     );

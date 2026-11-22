@@ -21,7 +21,7 @@ import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import { useReordenFilas } from "./animacion/useReordenFilas";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { atenuada, resaltada, useDetalleDelBloque } from "./detalleDelBloque";
-import { EstadoVacio } from "./estados";
+import { EstadoPorCompletar, EstadoVacio } from "./estados";
 import { celdaDelArea, enCasos, nombreDelArea, notaDeBasePequena, ordenarAreas, textoDelArea, valorDelArea } from "./territorio";
 
 /**
@@ -77,7 +77,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
         carga,
         (res) => {
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (!t) return <EstadoVacio titulo="Sin territorio" detalle="El estudio no declara su pregunta territorial en Datos." />;
+          if (!t) return <EstadoPorCompletar titulo="Sin territorio" instruccion="El estudio no declara su pregunta territorial en Datos." modo={contexto.modo} />;
           // Con el filtro del lector sobre la pregunta territorial, su área queda marcada y las demás atenuadas.
           const elegido = codigoElegido(contexto.filtro, t.variable);
           return (
@@ -113,6 +113,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
           );
         },
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

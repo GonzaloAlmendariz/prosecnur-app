@@ -107,6 +107,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
       ancho: 96,
       celda: (f) => f.tipo === "seccion" ? null : (
         <PulsoSwitch
+          size="sm"
           ariaLabel={`Incluir en el tablero: ${f.v.etiqueta}`}
           checked={!capas.excluidas.includes(f.v.variable)}
           onCheckedChange={(si) => editarDocumento((d) => excluirPregunta(d, capas.base_datos, f.v.variable, !si))}

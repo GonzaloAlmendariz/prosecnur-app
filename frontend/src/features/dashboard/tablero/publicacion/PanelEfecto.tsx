@@ -15,7 +15,10 @@ import "./publicacion.css";
 
 export function PanelEfecto({ efecto, cargando = false, error = null }: { efecto: EfectoEnElEstudio | null; cargando?: boolean; error?: string | null }) {
   let contenido;
-  if (efecto) {
+  if (efecto && efecto.grupos === 0) {
+    // Sin filtros no hay combinaciones que contar: se dice en una línea, sin tarjetas en cero.
+    contenido = <p className="tablero-hoja-vacio">{lineaDelEfecto(efecto)}</p>;
+  } else if (efecto) {
     contenido = (
       <>
         <CifrasEnTarjeta

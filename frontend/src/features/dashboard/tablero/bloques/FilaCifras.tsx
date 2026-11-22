@@ -19,7 +19,7 @@ import { BloqueMarco, etiquetaDeCategoria, rotuloCortoDe, segunCarga } from "./B
 import { celdaPorCodigo, decimalesDeLaCifra, rotuloDePromedio } from "./Cifra";
 import { CifraSuelta } from "./CifraSuelta";
 import { comparaConTotal } from "./marcas/MarcaTotal";
-import { EstadoVacio, GuionSinCifra } from "./estados";
+import { EstadoPorCompletar, EstadoVacio, GuionSinCifra } from "./estados";
 import { nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem } from "./partes";
 import { formatoCasos } from "../modelo/formato";
 
@@ -92,7 +92,7 @@ export function FilaCifras({ bloque, carga, contexto }: BloqueProps) {
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} avisos={avisosDePartes(carga)}>
       {segunCarga(carga, (r) => {
-        if (!items.length) return <EstadoVacio titulo="Sin cifras" detalle="Añade de dos a seis cifras desde el panel." />;
+        if (!items.length) return <EstadoPorCompletar titulo="Sin cifras" instruccion="Añade de dos a seis cifras desde el panel." modo={contexto.modo} />;
         if (!r) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene cifras elegidas." />;
         const lectura = partesDe(bloque, r);
         if (lectura.estado === "sin_partes") {
@@ -107,7 +107,7 @@ export function FilaCifras({ bloque, carga, contexto }: BloqueProps) {
             ))}
           </div>
         );
-      }, bloque)}
+      }, bloque, contexto.modo)}
     </BloqueMarco>
   );
 }

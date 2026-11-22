@@ -177,7 +177,7 @@ export function Tabla({ bloque, carga, contexto }: BloqueProps) {
             <LeyendaDeEstados texto={leyenda || null} />
           </>
         );
-      }, bloque)}
+      }, bloque, contexto.modo)}
     </BloqueMarco>
   );
 }

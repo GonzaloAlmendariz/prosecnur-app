@@ -78,9 +78,9 @@ export function PatronDeLamina({ recorrido }: { recorrido: Recorrido }) {
             <Segmentado valor={pt.logo} opciones={LOGO} alCambiar={(logo) => cambiar({ logo })} etiqueta="Lugar del logo" />
           </PulsoField>
           <div className="tablero-rec-patron-switches" data-qa-geometry-group="tablero/recorridos/patron-interruptores" data-qa-geometry-contract="intrinsic">
-            <PulsoSwitch label="Nombre del estudio en el pie" checked={pt.estudio} onCheckedChange={(estudio) => cambiar({ estudio })} />
-            <PulsoSwitch label="Fecha en el pie" checked={pt.fecha} onCheckedChange={(fecha) => cambiar({ fecha })} />
-            <PulsoSwitch label="Numeración" checked={pt.numero} onCheckedChange={(numero) => cambiar({ numero })} />
+            <PulsoSwitch size="sm" label="Nombre del estudio en el pie" checked={pt.estudio} onCheckedChange={(estudio) => cambiar({ estudio })} />
+            <PulsoSwitch size="sm" label="Fecha en el pie" checked={pt.fecha} onCheckedChange={(fecha) => cambiar({ fecha })} />
+            <PulsoSwitch size="sm" label="Numeración" checked={pt.numero} onCheckedChange={(numero) => cambiar({ numero })} />
           </div>
           <PulsoField label="Márgenes" group>
             <Segmentado valor={pt.margen} opciones={MARGEN} alCambiar={(margen) => cambiar({ margen })} etiqueta="Márgenes de la lámina" />

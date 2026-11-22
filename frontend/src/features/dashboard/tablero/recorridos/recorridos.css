@@ -413,6 +413,8 @@
   padding: 0;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  /* Cuando las tarjetas parten en dos renglones, todas conservan el mismo alto (C2). */
+  grid-auto-rows: 1fr;
   gap: var(--pulso-space-4);
 }
 
@@ -528,8 +530,15 @@
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  /* Rejilla regular a todo el ancho del diálogo: tres maquetas por renglón en todos los grupos. */
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: var(--pulso-space-3);
+}
+
+@media (max-width: 720px) {
+  .tablero-rec-galeria-grupo ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
 }
 
 .tablero-rec-galeria-item {
@@ -546,7 +555,10 @@
   background: var(--pulso-surface-3);
 }
 
-.tablero-rec-galeria-mini .tb-lam-marco {
+/* El esquema de la maqueta, en la proporción de la lámina. */
+.tablero-rec-miniatura {
+  aspect-ratio: 96 / 54;
+  overflow: hidden;
   border-radius: 4px;
   box-shadow: 0 0 0 1px var(--pulso-border);
 }
@@ -559,6 +571,20 @@
   color: var(--pulso-text);
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-bold);
+}
+
+/* El nombre de la maqueta es texto de la tarjeta: sin la caja, la sombra ni el alto del botón de la app (el
+   área de clic es la tarjeta entera). */
+.tablero-rec-galeria-pie .pulso-tarjeta-accionable__principal,
+.tablero-rec-galeria-pie .pulso-tarjeta-accionable__principal[aria-pressed="true"] {
+  min-height: 0;
+  padding: 0;
+  justify-content: flex-start;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  white-space: normal;
+  text-align: left;
 }
 
 .tablero-rec-galeria-pie small {

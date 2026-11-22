@@ -50,7 +50,7 @@ import type { AreaDelResultado, Bloque, Resultado, TerritorioDelResultado } from
 import { BloqueMarco, corteDesdeContexto, rotuloCortoDe, segunCarga, textoDelAspecto } from "./BloqueMarco";
 import { esEnunciado, rotuloCorto } from "../modelo/rotulos";
 import { useDetalleDelBloque, resaltada, type PropsDeMarca, type MarcaDelDetalle } from "./detalleDelBloque";
-import { EstadoError, EstadoVacio, LeyendaDeEstados } from "./estados";
+import { EstadoError, EstadoPorCompletar, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { TablaEquivalente } from "./Tabla";
 import {
   celdaDelArea,
@@ -465,7 +465,7 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         carga,
         (res) => {
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (!t) return <EstadoVacio titulo="Sin territorio" detalle="El estudio no declara su pregunta territorial en Datos." />;
+          if (!t) return <EstadoPorCompletar titulo="Sin territorio" instruccion="El estudio no declara su pregunta territorial en Datos." modo={contexto.modo} />;
           if (contexto.errorDeGeo) return <EstadoError titulo="No se pudo dibujar el mapa" mensaje={contexto.errorDeGeo} />;
           if (contexto.geo === null) return <EstadoVacio titulo="Sin contornos" detalle="Los contornos de las áreas no llegaron a la vista." />;
           if (contexto.geo === undefined) return <EstadoVacio titulo="Cargando el mapa" detalle="Los contornos de las áreas todavía no llegan." />;
@@ -502,11 +502,13 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                 columnas={["Área", vigente === "casos" ? "Casos" : "Cifra"]}
                 filas={ordenadas.map((a) => [nombreDelArea(a), textoDelArea(a, vigente, t, contexto.minimo)])}
               />
-              <LeyendaDeEstados texto={t.cifra === null && vigente === "cifra" ? "Elige en el panel la opción que colorea el mapa." : null} />
+              {/* Dónde se elige la opción solo se dice en el editor: al lector le basta "Sin cifra elegida" de la leyenda. */}
+              <LeyendaDeEstados texto={contexto.modo === "editor" && t.cifra === null && vigente === "cifra" ? "Elige en el panel la opción que colorea el mapa." : null} />
             </>
           );
         },
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

@@ -4,6 +4,9 @@
  * filtros del lector y lo que se publica y lo que no. El destino es la carpeta o el zip; el enlace público queda
  * previsto y sin botón hasta que el estudio tenga cuenta de publicación (decisión pendiente del dueño).
  *
+ * "Publicar" no está aquí: es la acción de la sección y vive en la barra del módulo (`BotonPublicar`), a la vista
+ * en cualquier alto de ventana. Un tablero sin páginas o sin bloques muestra su vacío propio, sin cifras en cero.
+ *
  * La vista previa en marcos de dispositivo del prototipo no está: necesita dibujar cada página en miniatura.
  */
 
@@ -12,11 +15,12 @@ import { CifrasEnTarjeta } from "../../../../components/CifrasEnTarjeta";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { ColumnasDeHoja, Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { EmptyState } from "../../../../components/States";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import { Check, Filter, FolderOpen, Globe2, Minus, Package, ShieldCheck, UploadCloud } from "../../../../vendor/lucide-react";
+import { Check, Filter, FolderOpen, Globe2, Minus, Package, ShieldCheck } from "../../../../vendor/lucide-react";
 import type { FuenteDelTablero, ResumenDelPaquete, Tablero } from "../modelo/tipos";
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
-import { falloPrevisto, causaDelFallo, plural, textoDelPeso, textoDelTiempo } from "./modeloPublicacion";
+import { falloPrevisto, causaDelFallo, combinacionesDeFiltros, plural, tableroSinContenido, textoDelPeso, textoDelTiempo } from "./modeloPublicacion";
 import { PanelEfecto } from "./PanelEfecto";
 
 export type PestanaPaqueteProps = {
@@ -25,8 +29,6 @@ export type PestanaPaqueteProps = {
   resumen: ResumenDelPaquete;
   rotulo: (variable: string) => string;
   laminas: readonly LaminaConAvisos[];
-  ocupado: boolean;
-  onPublicar: () => void;
   onIrA: (seccion: "recorridos" | "datos" | "diseno") => void;
 };
 
@@ -36,20 +38,33 @@ function queMasViaja(r: ResumenDelPaquete): { id: string; texto: string; si: boo
     { id: "recorridos", texto: r.viaja.recorridos ? `${plural(r.viaja.recorridos, "recorrido")} con ${plural(r.viaja.pasos, "lámina")}` : "Sin recorridos", si: r.viaja.recorridos > 0 },
     { id: "imagenes", texto: r.viaja.imagenes ? `${plural(r.viaja.imagenes, "imagen", "imágenes")} del tablero` : "Sin imágenes", si: r.viaja.imagenes > 0 },
     { id: "geo", texto: r.viaja.geo ? "Contornos de los mapas" : "Sin mapas", si: r.viaja.geo },
-    { id: "visor", texto: r.viaja.visor ? "El visor que abre el tablero sin la app" : "Sin el visor: la app no lo tiene compilado", si: r.viaja.visor },
   ];
 }
 
-export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, ocupado, onPublicar, onIrA }: PestanaPaqueteProps) {
+export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA }: PestanaPaqueteProps) {
   const previsto = falloPrevisto(resumen);
+  // Sin páginas o sin bloques no hay contenido que describir: la pestaña dice qué falta y dónde se arma.
+  if (tableroSinContenido(resumen)) {
+    return (
+      <Hoja className="tablero-publicacion-paquete tablero-publicacion-sin-contenido">
+        <EmptyState
+          icon={<Package size={22} aria-hidden="true" />}
+          title={resumen.paginas > 0 ? "Tablero sin bloques" : "Tablero sin páginas"}
+          hint="Publicar requiere al menos un bloque en una página."
+          cta={<PulsoButton variant="secondary" size="sm" nav onClick={() => onIrA("diseno")}>Ir a Diseño</PulsoButton>}
+        />
+      </Hoja>
+    );
+  }
+  const combinaciones = combinacionesDeFiltros(resumen);
   const filtros = tablero.cortes.variables;
   const categorias = filtros.reduce((n, v) => n + (fuente?.variables.find((x) => x.variable === v)?.categorias.length ?? 0), 0);
   const cifras = [
     { id: "paginas", rotulo: resumen.paginas === 1 ? "Página" : "Páginas", valor: formatoConteo(resumen.paginas) },
     { id: "bloques", rotulo: resumen.bloques === 1 ? "Bloque" : "Bloques", valor: formatoConteo(resumen.bloques) },
     { id: "filtros", rotulo: filtros.length === 1 ? "Filtro" : "Filtros", valor: formatoConteo(filtros.length), nota: categorias ? plural(categorias, "categoría") : undefined },
-    { id: "estados", rotulo: "Combinaciones de filtros", valor: formatoConteo(resumen.estados), nota: filtros.length ? (resumen.filtros.cruzar_dos ? "Uno y dos filtros" : "Un filtro a la vez") : "Sin filtros" },
-    { id: "peso", rotulo: "Peso de los datos", valor: textoDelPeso(resumen.peso_estimado_bytes), nota: `Sin contar el visor. ${textoDelTiempo(resumen.segundos_estimados)}` },
+    { id: "estados", rotulo: combinaciones === 1 ? "Combinación de filtros" : "Combinaciones de filtros", valor: formatoConteo(combinaciones), nota: filtros.length ? (resumen.filtros.cruzar_dos ? "Uno y dos filtros" : "Un filtro a la vez") : "Sin filtros" },
+    { id: "peso", rotulo: "Peso de los datos", valor: textoDelPeso(resumen.peso_estimado_bytes), nota: `Se arma en ${textoDelTiempo(resumen.segundos_estimados).toLowerCase()}` },
   ];
   // Un bloque se omite en varios archivos (uno por combinación): se cuentan bloques, no archivos.
   const omitidos = new Set(resumen.omitidos.map((o) => `${o.pagina}/${o.bloque}`)).size;
@@ -100,10 +115,6 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, ocup
             <Alert kind="warn">{causaDelFallo(previsto, "", resumen).causa}</Alert>
           ) : null}
           {previsto === "E_TABLERO_RECORRIDO" ? <AvisosDeRecorridos laminas={laminas} onIrARecorridos={() => onIrA("recorridos")} /> : null}
-          <PulsoButton variant="primary" className="tablero-publicacion-publicar" disabled={ocupado || previsto !== null} onClick={onPublicar}>
-            <UploadCloud size={15} aria-hidden="true" />
-            Publicar
-          </PulsoButton>
           {omitidos ? (
             <p className="tablero-publicacion-nota">
               {`${plural(omitidos, "bloque")} no ${omitidos === 1 ? "se calcula" : "se calculan"} con dos filtros a la vez: con esa combinación ${omitidos === 1 ? "muestra" : "muestran"} su cifra con un solo filtro.`}
@@ -134,7 +145,7 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, ocup
         <SeccionDeHoja titulo="Alcance de la publicación" icono={ShieldCheck} grupo="tablero/publicacion/alcance">
           <h4 className="tablero-publicacion-subtitulo">Se publica</h4>
           <ul className="tablero-publicacion-lista tablero-publicacion-marcas">
-            <li data-si="si"><Check size={14} aria-hidden="true" /><span>{`Porcentajes de ${plural(resumen.estados, "combinación de filtros", "combinaciones de filtros")}, con la base de cada cifra`}</span></li>
+            <li data-si="si"><Check size={14} aria-hidden="true" /><span>{combinaciones ? `Porcentajes del estudio completo y de ${plural(combinaciones, "combinación de filtros", "combinaciones de filtros")}, con la base de cada cifra` : "Porcentajes del estudio completo, con la base de cada cifra"}</span></li>
             {tablero.mostrar_casos ? <li data-si="si"><Check size={14} aria-hidden="true" /><span>El número de casos de cada opción</span></li> : null}
             <li data-si="si"><Check size={14} aria-hidden="true" /><span>Páginas, bloques, colores y recorridos, sin datos de personas</span></li>
           </ul>

@@ -10,6 +10,7 @@
  */
 
 import type { ReactNode } from "react";
+import type { ModoDeVista } from "../modelo/contratoVista";
 
 /** Guion en el lugar de una cifra que no se publica. Es un trazo, no un carácter: no se lee en voz alta. */
 export function GuionSinCifra({ grande = false }: { grande?: boolean }) {
@@ -65,6 +66,15 @@ export function EstadoVacio({ titulo, detalle }: { titulo: string; detalle?: str
       {detalle ? <span className="tb-estado-causa">{detalle}</span> : null}
     </div>
   );
+}
+
+/**
+ * Bloque que el analista todavía no completó. El título dice el estado en llano y vale para cualquiera que lo
+ * vea; dónde se completa (`instruccion`) solo se dice en el lienzo del editor. La vista previa, el tablero
+ * publicado y las láminas no dan instrucciones de autor a su lector.
+ */
+export function EstadoPorCompletar({ titulo, instruccion, modo }: { titulo: string; instruccion: string; modo: ModoDeVista | undefined }) {
+  return <EstadoVacio titulo={titulo} detalle={modo === "editor" ? instruccion : undefined} />;
 }
 
 /** Aviso de base insuficiente junto al título: "22 casos: se muestran conteos, sin porcentajes". */

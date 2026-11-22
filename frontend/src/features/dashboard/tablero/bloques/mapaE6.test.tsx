@@ -218,10 +218,12 @@ describe("mapa en modo estricto y estados del bloque", () => {
 
   it("sin territorio, sin contornos o sin la opción elegida, lo dice en su marco", () => {
     pintar(Mapa, bMapa, normalizarResultado({ medida: "frecuencia", variables: ["C1"], cruce: null, corte: [], ponderado: false, escala: "proporcion", orden_filas: "cuestionario", proporciones_suman_uno: true, base: 10, avisos: [], celdas: [] }));
+    expect(texto()).toContain("Sin territorio");
+    pintar(Mapa, bMapa, normalizarResultado({ medida: "frecuencia", variables: ["C1"], cruce: null, corte: [], ponderado: false, escala: "proporcion", orden_filas: "cuestionario", proporciones_suman_uno: true, base: 10, avisos: [], celdas: [] }), ctx({ modo: "editor" }));
     expect(texto()).toContain("El estudio no declara su pregunta territorial en Datos.");
     pintar(Mapa, bMapa, resultado, ctx({ geo: null }));
     expect(texto()).toContain("Sin contornos");
-    pintar(Mapa, bMapa, mapa([["ate", "Ate (Vitarte)", "150103", null, 210, "publicable"]], { avisos: [{ codigo: "mapa_sin_cifra", mensaje: "..." }] }, null));
+    pintar(Mapa, bMapa, mapa([["ate", "Ate (Vitarte)", "150103", null, 210, "publicable"]], { avisos: [{ codigo: "mapa_sin_cifra", mensaje: "..." }] }, null), ctx({ modo: "editor" }));
     expect(texto()).toContain("Elige en el panel la opción que colorea el mapa.");
   });
 

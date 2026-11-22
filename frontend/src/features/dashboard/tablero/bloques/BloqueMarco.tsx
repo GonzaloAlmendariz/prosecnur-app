@@ -11,13 +11,13 @@
 
 import { useId, type ReactNode } from "react";
 import { CATALOGO } from "../modelo/catalogo";
-import type { BloqueProps, CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
+import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";
 import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
 import { esEnunciado, rotuloCorto, tituloDePregunta } from "../modelo/rotulos";
 import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero, RotulosDeBase } from "../modelo/tipos";
-import { baseYAvisos } from "./causas";
+import { avisosParaElModo, baseYAvisos } from "./causas";
 import { enunciadoGuardado } from "./partes";
-import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoVacio } from "./estados";
+import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
 import { BotonImagen } from "../lector/publicado/BotonImagen";
 import { pieDeLaImagen } from "../lector/publicado/ExportarImagen";
 import { BotonPantallaCompleta } from "../lector/publicado/PantallaCompleta";
@@ -186,7 +186,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
     (v) => rotuloCortoDe(bloque, contexto, v),
     (v, c) => etiquetaDeCategoria(contexto, v, c),
   );
-  const [base, ...deAvisos] = baseYAvisos(pie, avisos ?? [], { variable: (v) => contexto.rotulosDeFiltros?.[v] ?? rotuloCortoDe(bloque, contexto, v), base: contexto.base?.rotulo });
+  const [base, ...deAvisos] = baseYAvisos(pie, avisosParaElModo(avisos ?? [], contexto.modo), { variable: (v) => contexto.rotulosDeFiltros?.[v] ?? rotuloCortoDe(bloque, contexto, v), base: contexto.base?.rotulo });
   const textoPie = unirNotas(pie ? [base, nota, ...deAvisos] : [nota, base, ...deAvisos]);
   const sinCabecera = tituloOpcional && !textoDelAspecto(bloque.aspecto, "titulo") && !ficha && !aviso;
   const conAcciones = contexto.modo === "lector" && CATALOGO[bloque.tipo].conConsulta && !sinCabecera;
@@ -237,22 +237,23 @@ export function sinPregunta(bloque: Bloque): boolean {
   return c.variables.length === 0 && c.items.length === 0 && c.medida !== "conteo";
 }
 
-/** Lo que dice un bloque sin pregunta: qué falta y dónde se elige, en su propio marco (C3). */
-export function EstadoSinPregunta({ bloque }: { bloque: Bloque }) {
+/** Lo que dice un bloque sin pregunta: qué falta y, solo en el editor, dónde se elige, en su propio marco (C3). */
+export function EstadoSinPregunta({ bloque, modo }: { bloque: Bloque; modo?: ModoDeVista }) {
   return bloque.tipo === "fila_cifras" ? (
-    <EstadoVacio titulo="Sin cifras" detalle="Añade de dos a seis cifras desde el panel." />
+    <EstadoPorCompletar titulo="Sin cifras" instruccion="Añade de dos a seis cifras desde el panel." modo={modo} />
   ) : (
-    <EstadoVacio titulo="Sin pregunta" detalle="Elige la pregunta en el panel." />
+    <EstadoPorCompletar titulo="Sin pregunta" instruccion="Elige la pregunta en el panel." modo={modo} />
   );
 }
 
 /**
  * Cuerpo según la carga: la espera y el error se dibujan dentro del marco; con
  * el resultado listo, `listo` dibuja el contenido. Con `bloque`, un bloque sin
- * pregunta dice qué falta en lugar de quedarse en la espera.
+ * pregunta dice qué falta en lugar de quedarse en la espera. `modo` decide si además dice dónde se elige: sin él
+ * (o fuera del editor) no se dan instrucciones.
  */
-export function segunCarga(carga: CargaDeBloque, listo: (resultado: Resultado | null) => ReactNode, bloque?: Bloque): ReactNode {
-  if (bloque && sinPregunta(bloque)) return <EstadoSinPregunta bloque={bloque} />;
+export function segunCarga(carga: CargaDeBloque, listo: (resultado: Resultado | null) => ReactNode, bloque?: Bloque, modo?: ModoDeVista): ReactNode {
+  if (bloque && sinPregunta(bloque)) return <EstadoSinPregunta bloque={bloque} modo={modo} />;
   if (carga.estado === "cargando") return <EstadoCargando />;
   if (carga.estado === "error") return <EstadoError mensaje={carga.mensaje} enlace={carga.enlace} />;
   return listo(carga.resultado);

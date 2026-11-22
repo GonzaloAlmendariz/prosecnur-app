@@ -244,6 +244,7 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
           );
         },
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

@@ -138,6 +138,7 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
           {props.herramientasDeDiseno}
           <span className="tablero-barra-separador" aria-hidden="true" />
           <PulsoSwitch
+            size="sm"
             className="tablero-barra-vista-previa"
             label="Vista previa"
             checked={props.vistaPrevia}

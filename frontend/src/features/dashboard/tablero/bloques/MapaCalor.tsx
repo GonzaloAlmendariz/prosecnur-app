@@ -20,7 +20,7 @@ import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../modelo/forma
 import type { Bloque, Celda, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila } from "./causas";
-import { EstadoVacio, LeyendaDeEstados } from "./estados";
+import { EstadoPorCompletar, EstadoVacio, LeyendaDeEstados } from "./estados";
 import {
   celdaDelIndicador,
   dibujable,
@@ -169,12 +169,13 @@ export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: Bl
         carga,
         (res) => {
           if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
-          if (!bloque.consulta?.cruce) return <EstadoVacio titulo="Sin segmento" detalle="Elige en el panel la pregunta de las columnas." />;
-          if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
+          if (!bloque.consulta?.cruce) return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta de las columnas." modo={contexto.modo} />;
+          if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
           if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
           return <Rejilla bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
         },
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

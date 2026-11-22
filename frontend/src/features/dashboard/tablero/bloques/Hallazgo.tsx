@@ -20,7 +20,7 @@ import { avisoDeConteos } from "./causas";
 import { CifraQueCuenta } from "./animacion/CifraQueCuenta";
 import { celdaPorCodigo, decimalesDeLaCifra, vistaDeCelda } from "./Cifra";
 import { baseDelTotal } from "./CifraSuelta";
-import { EstadoSinCifra, EstadoVacio } from "./estados";
+import { EstadoPorCompletar, EstadoSinCifra, EstadoVacio } from "./estados";
 import { comparaConTotal } from "./marcas/MarcaTotal";
 import { formatoDiferencia } from "../modelo/formato";
 
@@ -52,7 +52,7 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
       {segunCarga(
         carga,
         () => {
-          if (!r || !vista) return <EstadoVacio titulo="Sin cifra enlazada" detalle="Elige en el panel la pregunta de la que sale la cifra." />;
+          if (!r || !vista) return <EstadoPorCompletar titulo="Sin cifra enlazada" instruccion="Elige en el panel la pregunta de la que sale la cifra." modo={contexto.modo} />;
           if (vista.tipo === "sin") return <EstadoSinCifra titulo={vista.titulo} causa={vista.causa} />;
           const numero =
             vista.tipo === "cifra" ? (
@@ -75,6 +75,7 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
           );
         },
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

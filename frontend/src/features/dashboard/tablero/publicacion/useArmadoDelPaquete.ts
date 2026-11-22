@@ -11,6 +11,7 @@ import { apiTableroPaqueteLanzar } from "../../../../api/dashboardTablero";
 import { archivoDesdeRespuesta } from "../../../../components/entregables/archivoDesdeRespuesta";
 import { errorLegible } from "../../../../components/entregables/generacionModelo";
 import { useGeneracion, type Generacion } from "../../../../components/entregables/useGeneracion";
+import { combinacionesDeFiltros } from "./modeloPublicacion";
 import { usePublicacionStore } from "./usePublicacionStore";
 
 /**
@@ -56,7 +57,8 @@ export function useArmadoDelPaquete(titulo: string): { publicar: () => Promise<v
         fecha: new Date().toISOString(),
         paginas: resumen?.paginas ?? 0,
         bloques: resumen?.bloques ?? 0,
-        combinaciones: resumen?.estados ?? 0,
+        combinaciones: resumen ? combinacionesDeFiltros(resumen) : 0,
+        ...(resumen ? { conVisor: resumen.viaja.visor } : {}),
       });
     } else if (r.cancelada) s.cancelar();
   }, [generacion, titulo]);

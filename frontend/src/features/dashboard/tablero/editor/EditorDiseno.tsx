@@ -13,6 +13,7 @@ import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
 import { ArrastreDePreguntas, ZonaDelLienzo } from "./arrastre/ArrastreDePreguntas";
 import { anadirPregunta } from "./biblioteca/accionesBiblioteca";
 import Biblioteca from "./biblioteca/Biblioteca";
+import { useBibliotecaADemanda } from "./biblioteca/useBibliotecaADemanda";
 import Inspector from "./inspector/Inspector";
 import { Lienzo } from "./Lienzo";
 import { ID_PANEL_PAGINA, idDePestana, PestanasDePagina } from "./PestanasDePagina";
@@ -84,6 +85,7 @@ export function EditorDiseno(props: EditorDisenoProps) {
   const { tablero, pagina, fuente, retirada, onPagina, vistaPrevia } = props;
   const bibliotecaAbierta = useSeleccionStore((s) => s.bibliotecaAbierta);
   const compacto = useCompacto();
+  useBibliotecaADemanda(compacto);
   const cajon = compacto && bibliotecaAbierta && !vistaPrevia;
   const cerrarBiblioteca = () => useSeleccionStore.getState().alternarBiblioteca(false);
   const zonas = useRef<HTMLDivElement | null>(null);

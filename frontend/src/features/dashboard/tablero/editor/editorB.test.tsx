@@ -192,7 +192,7 @@ describe("Inspector", () => {
     expect(casillas[0].querySelector("button")?.textContent).toBe("Cambiar");
     // Comparar por se ofrece también fuera del Cruce: elegir la pregunta convierte el gráfico en Cruce.
     expect(casillas[1].dataset.estado).toBe("vacia");
-    expect(casillas[1].querySelector(".tablero-rol-valor")?.textContent).toBe("Sin elegir");
+    expect(casillas[1].querySelector(".tablero-rol-valor")?.textContent).toBe("Sin comparar");
     expect(casillas[1].querySelector("button")?.textContent).toBe("Elegir");
     expect(casillas[2].querySelector(".tablero-rol-valor")?.textContent).toBe("Sin filtro");
     expect(casillas[2].querySelector("button")?.textContent).toBe("Elegir");
@@ -205,6 +205,23 @@ describe("Inspector", () => {
     expect(b?.tipo).toBe("dona");
     expect(b?.consulta?.variables).toEqual(["E2_sex"]);
     expect(b?.aspecto.titulo).toBe("¿Cuál es su sexo?");
+  });
+
+  it("Comparar por ofrece Sin comparar como primera opción, igual que Filtro ofrece Sin filtro", () => {
+    preparar();
+    useSeleccionStore.getState().seleccionar("b_sexo");
+    act(() => root.render(<Zona Componente="inspector" />));
+    const primeraOpcionDe = (indice: number) => {
+      const casilla = host.querySelectorAll<HTMLElement>(".tablero-roles > .tablero-rol")[indice];
+      act(() => casilla.querySelector("button")?.click());
+      const primera = document.querySelector("[role='option']");
+      const texto = primera?.textContent ?? "";
+      const elegida = primera?.getAttribute("aria-selected");
+      act(() => { document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
+      return { texto, elegida };
+    };
+    expect(primeraOpcionDe(2)).toEqual({ texto: "Sin filtro", elegida: "true" });
+    expect(primeraOpcionDe(1)).toEqual({ texto: "Sin comparar", elegida: "true" });
   });
 
   it("Responde a los filtros vive en un solo lugar (Interacción) y escribe la consulta", () => {

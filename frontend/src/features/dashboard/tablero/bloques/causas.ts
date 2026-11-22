@@ -17,6 +17,7 @@
  */
 
 import { formatoCasos } from "../modelo/formato";
+import type { ModoDeVista } from "../modelo/contratoVista";
 import type { Aviso, Celda, MinimoCasos, Resultado } from "../modelo/tipos";
 
 /** Cómo se dibuja un resultado entero. */
@@ -197,6 +198,14 @@ export function notaDeAviso(a: Aviso, nombres: NombresParaNotas = {}): string | 
     default:
       return null;
   }
+}
+
+/** Avisos que piden completar el bloque: le hablan a quien arma el tablero, no a quien lo lee. */
+const AVISOS_DE_AUTOR: ReadonlySet<string> = new Set(["mapa_sin_cifra"]);
+
+/** Los avisos que se dicen en cada modo: fuera del editor, los que piden completar el bloque no llegan al pie. */
+export function avisosParaElModo(avisos: readonly Aviso[], modo: ModoDeVista): readonly Aviso[] {
+  return modo === "editor" ? avisos : avisos.filter((a) => !AVISOS_DE_AUTOR.has(a.codigo));
 }
 
 /**

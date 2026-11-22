@@ -176,6 +176,7 @@ export function Cifra({ bloque, carga, contexto }: BloqueProps) {
           );
         },
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

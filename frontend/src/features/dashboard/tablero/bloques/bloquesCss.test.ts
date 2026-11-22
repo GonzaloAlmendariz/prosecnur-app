@@ -13,8 +13,10 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
+import { AZULES } from "../modelo/paletas";
 
 const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "bloques.css"), "utf8");
+const tema = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "../lector/publicado/tema.css"), "utf8");
 
 /** Cuerpo de la primera regla cuyo selector es exactamente `selector`. */
 function regla(selector: string): string {
@@ -41,6 +43,19 @@ describe("hoja de los bloques", () => {
 
   it("el título se recorta a dos líneas", () => {
     expect(regla(".tb-bloque-titulo")).toMatch(/-webkit-line-clamp:\s*2/);
+  });
+
+  it("las barras de un solo tono parten del azul marino de la paleta de partida, no del azul de acento", () => {
+    // El primero de AZULES (estándar de Gráficos, `categorias.mayor`): el mismo tono en editor, vista previa,
+    // láminas y tablero publicado, porque todos leen `--tb-barra` de esta hoja.
+    const sinComentarios = hoja.replace(/\/\*[\s\S]*?\*\//g, "");
+    const barra = /--tb-barra:\s*([^;]+);/.exec(sinComentarios)?.[1] ?? "";
+    expect(barra).toContain(`var(${AZULES[0].token})`);
+    expect(barra).not.toContain("--pulso-data-seq-4");
+    expect(AZULES[0].hex).toBe("#081f5c");
+    // En el tema oscuro el azul marino no se vería sobre el fondo: ahí la partida es un azul claro de datos.
+    expect(tema).toMatch(/--tb-barra-de-partida:\s*var\(--pulso-data-seq-2\)/);
+    expect(hoja).not.toMatch(/#[0-9a-fA-F]{6}\b/);
   });
 
   it("la barra de filtros es fija arriba sin depender del ancho", () => {

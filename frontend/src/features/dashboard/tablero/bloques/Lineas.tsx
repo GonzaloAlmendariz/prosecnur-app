@@ -22,7 +22,7 @@ import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "
 import type { Bloque, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila } from "./causas";
-import { EstadoVacio, LeyendaDeEstados } from "./estados";
+import { EstadoPorCompletar, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { celdaDelIndicador, dibujable, escalaDelIndicador, leyendaDeHuecos, nombreAccesibleDelGrafico, nombreDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
 import { columnasDelCalor } from "./MapaCalor";
 import { TONOS_CATEGORICOS, baseDePartes, nombreDePregunta, partesDe, tonoCategorico } from "./partes";
@@ -244,12 +244,13 @@ export function Lineas({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
         carga,
         (res) => {
           if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
-          if (!bloque.consulta?.cruce) return <EstadoVacio titulo="Falta el eje" detalle="Elige en el panel la pregunta con categorías ordenadas que recorren las líneas." />;
-          if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
+          if (!bloque.consulta?.cruce) return <EstadoPorCompletar titulo="Sin eje" instruccion="Elige en el panel la pregunta con categorías ordenadas que recorren las líneas." modo={contexto.modo} />;
+          if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
           if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
           return <Grafico bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
         },
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

@@ -15,7 +15,7 @@ import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
-import { EstadoVacio } from "./estados";
+import { EstadoPorCompletar, EstadoVacio } from "./estados";
 import { celdaDelIndicador, dibujable, escalaDelIndicador, nombreAccesibleDelGrafico, nombreDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
 import { marcasDelEje } from "./Lineas";
 import { columnasDelCalor } from "./MapaCalor";
@@ -151,11 +151,12 @@ export function Dispersion({ bloque, carga, contexto }: BloqueProps) {
           if ((bloque.consulta?.variables.length ?? 0) !== 2 || lectura.estado !== "partes" || lectura.partes.length !== 2) {
             return <EstadoVacio titulo="Faltan preguntas" detalle="La dispersión compara dos preguntas: una por eje." />;
           }
-          if (!bloque.consulta?.cruce) return <EstadoVacio titulo="Falta el segmento" detalle="Elige en el panel la pregunta cuyas categorías son los puntos." />;
-          if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
+          if (!bloque.consulta?.cruce) return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta cuyas categorías son los puntos." modo={contexto.modo} />;
+          if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
           return <Grafico bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} conTotal={conTotal} />;
         },
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

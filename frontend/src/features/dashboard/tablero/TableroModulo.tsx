@@ -22,6 +22,7 @@ import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { LayoutTemplate, Pin, RotateCcw } from "../../../vendor/lucide-react";
 import { barraDelModulo } from "./BarraDelModulo";
 import { pestanaDatos, SeccionDatos } from "./datos/SeccionDatos";
+import { useLecturasPendientes } from "./datos/useFrecuencias";
 import { imagenesDelTablero } from "../../../api/dashboardTablero";
 import { descargarLocal } from "../../../components/entregables/entregaArchivo";
 import { EditorDiseno } from "./editor/EditorDiseno";
@@ -50,6 +51,7 @@ import { HerramientasDeRecorridos } from "./recorridos/HerramientasDeRecorridos"
 import { SeccionRecorridos } from "./recorridos/SeccionRecorridos";
 import { useRecorridosStore } from "./estado/useRecorridosStore";
 import { PaginaRender } from "./vista/PaginaRender";
+import { BotonPublicar } from "./publicacion/BotonPublicar";
 import { pestanaPublicacion, SeccionPublicacion } from "./publicacion/SeccionPublicacion";
 import { usePublicacionStore } from "./publicacion/usePublicacionStore";
 import "../../../app/tokens-datos.css";
@@ -235,7 +237,11 @@ export default function TableroModulo() {
   const calculandoLaminas = useRecorridosStore((s) => s.calculando);
   // Publicación (E8): lista cuando llegó el resumen previo (o su error); Publicados no lo necesita.
   const cargaDePublicacion = usePublicacionStore((s) => s.cargaDelResumen);
-  const listoDeSeccion = seccion !== "publicacion" || pestana === "publicados" || cargaDePublicacion === "listo" || cargaDePublicacion === "error";
+  // Datos (E3): lista cuando terminó de leer las respuestas del estudio (Agrupaciones y Preguntas las piden).
+  const lecturasDeDatos = useLecturasPendientes((s) => s.pendientes);
+  const listoDeSeccion = seccion === "datos"
+    ? lecturasDeDatos === 0
+    : seccion !== "publicacion" || pestana === "publicados" || cargaDePublicacion === "listo" || cargaDePublicacion === "error";
   const listo =
     listoDeSeccion && (carga === "error" ||
     (carga === "listo" &&
@@ -433,7 +439,8 @@ export default function TableroModulo() {
         onRehacer: () => useTableroStore.getState().rehacer(),
         bibliotecaAbierta,
         onBiblioteca: () => useSeleccionStore.getState().alternarBiblioteca(),
-        herramientasPropias: seccion === "recorridos" && documento?.paginas.length ? <HerramientasDeRecorridos /> : undefined,
+        // La acción principal de la sección, en el mismo lugar: Presentar en Recorridos, Publicar en Publicación.
+        herramientasPropias: seccion === "recorridos" && documento?.paginas.length ? <HerramientasDeRecorridos /> : seccion === "publicacion" && documento ? <BotonPublicar /> : undefined,
         // Grabar paso (E7): la vista actual, en Diseño o en Vista previa, pasa a ser una lámina del recorrido.
         herramientasDeDiseno: seccion === "diseno" && pagina ? (
           <BotonGrabarPaso pagina={pagina} filtro={filtro} foco={!vistaPrevia && seleccion.length === 1 ? seleccion[0] : null} />

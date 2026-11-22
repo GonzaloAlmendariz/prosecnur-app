@@ -16,7 +16,7 @@ import { Segmentado } from "../editor/controles/Segmentado";
 import { SelectorDePregunta } from "../editor/controles/SelectorDePregunta";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
-import { EmptyState, LoadingBlock } from "../../../../components/States";
+import { LoadingBlock } from "../../../../components/States";
 import { Map as IconoMapa, MapPin, X } from "../../../../vendor/lucide-react";
 import { causaDelMapa, pedirGeo } from "../estado/geoDelTablero";
 import { useTableroStore } from "../estado/useTableroStore";
@@ -117,14 +117,16 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
             opciones={opcionesDePreguntas(preguntas, capas.rotulos)}
             alElegir={(v) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, v, capasDe(d, base).territorio?.nivel ?? "distrito")); }}
           />
-          <Segmentado
-            compacto
-            etiqueta="Nivel del mapa"
-            valor={nivel}
-            opciones={NIVELES_TERRITORIO.map((n) => [n, NOMBRE_DEL_NIVEL[n]] as const)}
-            apagada={() => !terr}
-            alCambiar={(n) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, capasDe(d, base).territorio?.variable ?? null, n)); }}
-          />
+          {/* El nivel del mapa aparece con la pregunta: apagado no dice nada. */}
+          {terr ? (
+            <Segmentado
+              compacto
+              etiqueta="Nivel del mapa"
+              valor={nivel}
+              opciones={NIVELES_TERRITORIO.map((n) => [n, NOMBRE_DEL_NIVEL[n]] as const)}
+              alCambiar={(n) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, capasDe(d, base).territorio?.variable ?? null, n)); }}
+            />
+          ) : null}
           {terr ? (
             <PulsoButton variant="ghost" size="sm" onClick={() => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, null, "distrito")); }}>
               <X size={14} aria-hidden="true" />
@@ -132,13 +134,7 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
             </PulsoButton>
           ) : null}
         </div>
-        {!terr ? (
-          <EmptyState
-            icon={<IconoMapa size={22} aria-hidden="true" />}
-            title="Sin pregunta territorial"
-            hint="Los mapas necesitan la pregunta que ubica cada caso."
-          />
-        ) : null}
+        {!terr ? <p className="tablero-hoja-vacio">Sin pregunta territorial: los mapas necesitan la pregunta que ubica cada caso.</p> : null}
       </SeccionDeHoja>
 
       {terr && pregunta ? (

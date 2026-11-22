@@ -68,6 +68,14 @@ export function titularDibujado(paso: Paso, tablero: Tablero): string {
   return "";
 }
 
+/**
+ * El titular que la lámina dibuja cuando el campo "Titular" está vacío, o `""` si entonces no dibuja ninguno. El
+ * panel lo muestra como texto de muestra del campo: así se ve que el titular a la vista es el de partida.
+ */
+export function titularDePartidaDe(paso: Paso, tablero: Tablero): string {
+  return titularDibujado({ ...paso, titular: "" }, tablero).trim();
+}
+
 /** Rótulo sobre el titular: la página del bloque que muestra la lámina. */
 export function cejaDe(p: MaquetaProps): string {
   const pagina = p.piezas.a?.pagina.nombre.trim() ?? "";
@@ -158,9 +166,11 @@ function hoy(): string {
 export function Ranura({ p, pieza, clase, zoom, lado }: { p: MaquetaProps; pieza: PiezaDeLamina | null; clase: string; zoom?: number; lado?: "a" | "b" }) {
   if (!pieza) {
     const aviso = p.avisoSinBloque ?? SIN_BLOQUE_EN_EL_EDITOR;
+    // Dónde se elige el bloque solo se dice en el escenario del editor: al presentar basta con el estado.
+    const detalle = p.avisoSinBloque || p.modo === "escenario" ? aviso.detalle : undefined;
     return (
       <div className={`tb-lam-slot ${clase} is-vacio`} data-parte="2">
-        <EstadoVacio titulo={aviso.titulo} detalle={aviso.detalle} />
+        <EstadoVacio titulo={aviso.titulo} detalle={detalle} />
       </div>
     );
   }

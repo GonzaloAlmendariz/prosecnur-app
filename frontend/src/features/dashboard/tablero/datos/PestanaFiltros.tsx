@@ -63,7 +63,7 @@ function FiltroDeclarado({ v, tablero, fuente, posicion, total }: { v: VariableD
       <ul className="tablero-datos-categorias" data-qa-geometry-group={`tablero/datos/categorias/${v.variable}`} data-qa-geometry-contract="intrinsic">
         {v.categorias.map((c) => (
           <li key={c.codigo} className={`tablero-datos-categoria${elegible(c) ? "" : " is-chica"}`}>
-            <span className="tablero-datos-categoria-nombre">{c.etiqueta ?? c.codigo}</span>
+            <span className="tablero-datos-categoria-nombre" title={c.etiqueta ?? c.codigo}>{c.etiqueta ?? c.codigo}</span>
             {/* La barra dibuja los casos que da R, a escala de la categoría con más casos de este filtro. */}
             <span className="tablero-datos-categoria-barra" aria-hidden="true">
               {elegible(c) ? <i style={{ transform: `scaleX(${mayor > 0 ? c.n / mayor : 0})` }} /> : null}
@@ -118,6 +118,7 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
                 return (
                   <li key={v.variable} className="tablero-hoja-renglon">
                     <PulsoSwitch
+                      size="sm"
                       label={nombreDe(v, capas)}
                       description={deOtra ? `Ya es un filtro de la base ${bases.rotulo(baseDelFiltro(tablero, v.variable, bases.predeterminada))}` : undefined}
                       checked={tablero.cortes.variables.includes(v.variable) && !deOtra}

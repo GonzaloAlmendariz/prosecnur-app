@@ -128,9 +128,12 @@ describe("Mapa de calor", () => {
     expect(host.querySelector(".tb-solo-lector table")).not.toBeNull();
   });
 
-  it("sin cifra elegida dice que falta elegirla", () => {
+  it("sin cifra elegida lo dice y, en el editor, dónde se elige", () => {
     pintar(MapaCalor, { ...varias("mapa_calor"), aspecto: {} }, dos);
-    expect(texto()).toContain("Falta elegir la cifra");
+    expect(texto()).toContain("Sin cifra elegida");
+    expect(texto()).not.toContain("en el panel");
+    pintar(MapaCalor, { ...varias("mapa_calor"), aspecto: {} }, dos, { ...ctx(), modo: "editor" });
+    expect(texto()).toContain("Elige en el panel la opción, la agrupación o el promedio que se compara.");
   });
 });
 

@@ -13,11 +13,12 @@ import type { Generacion } from "../../../../components/entregables/useGeneracio
 import { BarraDeAvance } from "../../../../components/BarraDeAvance";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import { Ban, CheckCircle2, Circle, Clock, Loader2, RotateCcw, ShieldCheck, UploadCloud, Users, XCircle } from "../../../../vendor/lucide-react";
+import { Ban, CheckCircle2, Circle, Clock, FileWarning, FolderOpen, Loader2, RotateCcw, ShieldCheck, UploadCloud, Users, XCircle } from "../../../../vendor/lucide-react";
 import type { ResumenDelPaquete } from "../modelo/tipos";
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
 import {
   causaDelFallo,
+  combinacionesDeFiltros,
   detalleDeEtapa,
   estadoDeEtapa,
   ETAPAS_DEL_ARMADO,
@@ -73,8 +74,13 @@ function Etapas({ final }: { final: "hecho" | "fallo" | "cancelado" | null }) {
   );
 }
 
-function Revision({ resumen }: { resumen: ResumenDelPaquete }) {
+/** La revisión antes de publicar: a dónde va, cuánto lleva y qué se comprobó. */
+export function Revision({ resumen }: { resumen: ResumenDelPaquete }) {
+  const combinaciones = combinacionesDeFiltros(resumen);
   const filas = [
+    { id: "destino", icono: <FolderOpen size={16} aria-hidden="true" />, titulo: "Destino", texto: "Carpeta o zip, junto al proyecto" },
+    // Solo se dice al publicar, y solo si falta: es un asunto de la instalación, no del tablero.
+    ...(resumen.viaja.visor ? [] : [{ id: "visor", icono: <FileWarning size={16} aria-hidden="true" />, titulo: "Sin página de lectura", texto: "El zip llevará los datos del tablero, sin la página que los abre: esta instalación no la incluye." }]),
     { id: "datos", icono: <ShieldCheck size={16} aria-hidden="true" />, titulo: "Datos personales", texto: "Solo cifras agregadas, sin la base ni respuestas por persona." },
     { id: "cifras", icono: <Users size={16} aria-hidden="true" />, titulo: "Base de las cifras", texto: lineaDelEfecto(resumen.efecto) },
     { id: "tiempo", icono: <Clock size={16} aria-hidden="true" />, titulo: "Tiempo estimado", texto: textoDelTiempo(resumen.segundos_estimados) },
@@ -82,7 +88,7 @@ function Revision({ resumen }: { resumen: ResumenDelPaquete }) {
   const cifras = [
     { id: "paginas", valor: resumen.paginas, rotulo: resumen.paginas === 1 ? "Página" : "Páginas" },
     { id: "bloques", valor: resumen.bloques, rotulo: resumen.bloques === 1 ? "Bloque" : "Bloques" },
-    { id: "estados", valor: resumen.estados, rotulo: resumen.estados === 1 ? "Combinación de filtros" : "Combinaciones de filtros" },
+    { id: "estados", valor: combinaciones, rotulo: combinaciones === 1 ? "Combinación de filtros" : "Combinaciones de filtros" },
   ];
   return (
     <div className="tablero-publicacion-revision">
@@ -160,7 +166,7 @@ export function DialogoPublicar({ generacion, onPublicar, laminas, onIrARecorrid
       <div className="tablero-publicacion-resultado">
         <ContenedorEntregable estado={{ fase: "lista", titulo: "Tablero publicado", archivos: [ultimo.archivo], sinDescargar: true }} forma="bloque" onCerrar={cerrar} />
         <p className="tablero-publicacion-nota">
-          {`${plural(ultimo.paginas, "página")}, ${plural(ultimo.bloques, "bloque")} y ${plural(ultimo.combinaciones, "combinación de filtros", "combinaciones de filtros")}. En el zip, index.html abre el tablero sin servidor.`}
+          {`${plural(ultimo.paginas, "página")}, ${plural(ultimo.bloques, "bloque")} y ${plural(ultimo.combinaciones, "combinación de filtros", "combinaciones de filtros")}.${ultimo.conVisor === false ? "" : " En el zip, index.html abre el tablero sin servidor."}`}
         </p>
       </div>
     );

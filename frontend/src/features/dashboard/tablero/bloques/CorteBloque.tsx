@@ -13,7 +13,7 @@
 import type { BloqueProps } from "../modelo/contratoVista";
 import { siguienteFiltro } from "../vista/BarraFiltros";
 import { BloqueMarco, rotuloCortoDe, textoDelAspecto } from "./BloqueMarco";
-import { EstadoVacio } from "./estados";
+import { EstadoPorCompletar, EstadoVacio } from "./estados";
 
 export function CorteBloque({ bloque, contexto, alCambiarFiltro }: BloqueProps) {
   const variable = textoDelAspecto(bloque.aspecto, "variable");
@@ -28,7 +28,7 @@ export function CorteBloque({ bloque, contexto, alCambiarFiltro }: BloqueProps) 
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} tituloOpcional>
       {!variable ? (
-        <EstadoVacio titulo="Sin filtro" detalle="Elige en el panel uno de los filtros del tablero." />
+        <EstadoPorCompletar titulo="Sin filtro" instruccion="Elige en el panel uno de los filtros del tablero." modo={contexto.modo} />
       ) : !categorias || !Object.keys(categorias).length ? (
         <EstadoVacio titulo="Sin categorías" detalle="Las categorías de este filtro todavía no llegan a la vista." />
       ) : (

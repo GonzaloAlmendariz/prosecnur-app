@@ -102,9 +102,15 @@
 .tablero-publicacion-destinos {
   display: flex;
   flex-direction: column;
-  margin: 0 0 var(--pulso-space-3);
+  margin: 0;
   padding: 0;
   list-style: none;
+}
+
+/* Lo que sigue a los destinos (el aviso de por qué no se puede publicar) se separa de ellos; sin nada después,
+   la sección termina en su último destino. */
+.tablero-publicacion-destinos + * {
+  margin-top: var(--pulso-space-3);
 }
 
 .tablero-publicacion-destinos li {
@@ -134,12 +140,6 @@
   flex-direction: column;
   gap: 2px;
   min-width: 0;
-}
-
-.tablero-publicacion-publicar {
-  width: 100%;
-  justify-content: center;
-  margin-top: var(--pulso-space-3);
 }
 
 .tablero-publicacion-filtros {

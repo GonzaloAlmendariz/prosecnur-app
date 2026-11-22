@@ -247,6 +247,7 @@ export function Escala({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
       {segunCarga(carga, (res) =>
         res ? <CuerpoDeEscala bloque={bloque} r={res} contexto={contexto} interaccion={interaccion} /> : <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />,
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

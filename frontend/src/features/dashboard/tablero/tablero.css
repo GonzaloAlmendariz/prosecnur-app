@@ -916,13 +916,14 @@
 
 /* Fichas de clic sobre cada bloque del lienzo al declarar la interacción (E5). La capa ocupa
  * el área del bloque en la rejilla y solo el grupo recibe el puntero. */
+/* Montadas sobre el borde superior del bloque, a la derecha: no tapan el título ni las cifras. */
 .tablero-fichas-clic {
   position: relative;
   z-index: 3;
   display: flex;
   align-items: flex-start;
-  justify-content: center;
-  padding-top: var(--pulso-space-6);
+  justify-content: flex-end;
+  padding-right: var(--pulso-space-3);
   pointer-events: none;
 }
 
@@ -975,9 +976,21 @@
   gap: var(--pulso-space-1);
 }
 
-/* Las fichas de clic no se parten en dos líneas en un bloque angosto: salen del ancho del bloque. */
+/* Compactas y en una línea; la mitad de su alto queda sobre el borde del bloque. */
 .tablero-fichas-clic-grupo {
   flex-wrap: nowrap;
   width: max-content;
+  white-space: nowrap;
+  translate: 0 -50%;
+}
+
+/* Solo la opción elegida lleva su nombre a la vista; las otras dos quedan en su ícono, con el nombre para el
+   lector de pantalla. */
+.tablero-fichas-clic-opcion:not(.is-elegida) > .tablero-fichas-clic-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
   white-space: nowrap;
 }

@@ -1,15 +1,14 @@
 /**
  * Galería de maquetas (prototipo aprobado, `recorridos.js`, `abrirGaleria`; capturas
  * `22-v14-rec-maquetas`, `22-v17-rec-galeria`): las trece maquetas por grupo, cada una
- * dibujada con los bloques reales del tablero, tal como quedaría la lámina. Cambia la
- * maqueta de la lámina elegida o agrega una lámina nueva después de ella. Se abre con
- * `?panel=maquetas` (`usePanelDireccionable`).
+ * con su esquema (`MiniaturaDeMaqueta`): dónde va el titular, la cifra, el gráfico y el
+ * texto. La lámina real encogida no se leía a este tamaño. Cambia la maqueta de la lámina
+ * elegida o agrega una lámina nueva después de ella. Se abre con `?panel=maquetas`
+ * (`usePanelDireccionable`).
  *
  * Una maqueta que pide una clase de bloque que el tablero no tiene se ofrece apagada,
  * con su causa.
  */
-
-import { useMemo } from "react";
 
 import { Dialog } from "../../../../components/Dialog";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
@@ -18,8 +17,7 @@ import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { bloquesParaFuente, GRUPOS_DE_MAQUETA, MAQUETAS_DE_LAMINA } from "../modelo/maquetas";
 import { MAQUETAS, type Maqueta, type Paso, type Recorrido } from "../modelo/tipos";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
-import { completarPaso, textoDePartida, titularDePartida } from "./laminasDePartida";
-import { LaminaConCifras } from "./LaminaConCifras";
+import { MiniaturaDeMaqueta } from "./MiniaturaDeMaqueta";
 
 export type GaleriaMaquetasProps = {
   recorrido: Recorrido;
@@ -39,19 +37,9 @@ const CAUSA: Record<string, string> = {
   hallazgo: "El tablero no tiene hallazgos ni cifras",
 };
 
-export function GaleriaMaquetas({ recorrido, paso, indice, abierta, alCerrar, alElegir }: GaleriaMaquetasProps) {
+export function GaleriaMaquetas({ paso, indice, abierta, alCerrar, alElegir }: GaleriaMaquetasProps) {
   const modo = useRecorridosStore((s) => s.modoGaleria);
   const c = useContextoDeRecorridos();
-  const vistas = useMemo(() => {
-    if (!abierta) return null;
-    const out = {} as Record<Maqueta, Paso>;
-    for (const m of MAQUETAS) {
-      const base: Paso = { ...paso, maqueta: m, titular: "", comparar: m === "comparacion" ? paso.comparar : null, filtro_a: [], filtro_b: [] };
-      const completo = completarPaso(c.tablero, base, c.datos);
-      out[m] = m === "texto" ? { ...completo, ...textoDePartida(recorrido, paso.id) } : { ...completo, titular: titularDePartida(c.tablero, completo, c.datos) };
-    }
-    return out;
-  }, [abierta, paso, recorrido, c.tablero, c.datos]);
 
   return (
     <Dialog
@@ -66,7 +54,7 @@ export function GaleriaMaquetas({ recorrido, paso, indice, abierta, alCerrar, al
       subtitle={modo === "nueva" ? `Lámina nueva después de la ${indice + 1}` : `Lámina ${indice + 1}`}
       closeLabel="Cerrar maquetas"
     >
-      {vistas ? (
+      {abierta ? (
         <div className="tablero-rec-galeria">
           {GRUPOS_DE_MAQUETA.map(([grupo, rotulo]) => {
             const del = MAQUETAS.filter((m) => MAQUETAS_DE_LAMINA[m].grupo === grupo);
@@ -81,8 +69,8 @@ export function GaleriaMaquetas({ recorrido, paso, indice, abierta, alCerrar, al
                     const actual = modo === "cambiar" && m === paso.maqueta;
                     return (
                       <TarjetaAccionable key={m} as="li" className="tablero-rec-galeria-item" seleccionada={actual} deshabilitada={sinBloque} data-qa-geometry-member>
-                        <span className="tablero-rec-galeria-mini" aria-hidden="true">
-                          <LaminaConCifras recorrido={recorrido} paso={vistas[m]} indice={indice} modo="mini" />
+                        <span className="tablero-rec-galeria-mini">
+                          <MiniaturaDeMaqueta maqueta={m} apagada={sinBloque} />
                         </span>
                         <span className="tablero-rec-galeria-pie">
                           <AccionPrincipal

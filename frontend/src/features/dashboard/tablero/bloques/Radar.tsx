@@ -21,7 +21,7 @@ import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "
 import type { Bloque, Celda, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila } from "./causas";
-import { EstadoVacio, LeyendaDeEstados } from "./estados";
+import { EstadoPorCompletar, EstadoVacio, LeyendaDeEstados } from "./estados";
 import {
   celdaDelIndicador,
   dibujable,
@@ -238,10 +238,11 @@ export function Radar({ bloque, carga, contexto, alResaltar }: BloqueProps) {
           if (lectura.partes.length < MINIMO_DE_EJES) {
             return <EstadoVacio titulo="Faltan preguntas" detalle={`El radar compara al menos ${MINIMO_DE_EJES} preguntas de la misma escala.`} />;
           }
-          if (!que) return <EstadoVacio titulo="Falta elegir la cifra" detalle="Elige en el panel la opción, la agrupación o el promedio que se compara." />;
+          if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
           return <Dibujo bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} conTotal={conTotal} marca={marca} />;
         },
         bloque,
+        contexto.modo,
       )}
     </BloqueMarco>
   );

@@ -22,7 +22,10 @@ export type Publicado = {
   fecha: string;
   paginas: number;
   bloques: number;
+  /** Combinaciones con al menos un filtro (`combinacionesDeFiltros`). */
   combinaciones: number;
+  /** `false` si el zip salió sin la página que abre el tablero (la instalación no la incluye). */
+  conVisor?: boolean;
 };
 
 export type FalloDelArmado = { codigo: string | null; causa: string };

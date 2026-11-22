@@ -139,6 +139,21 @@ describe("lecturas de la sección Datos", () => {
     expect(opcionesConPocosCasos(null, "aviso", 30)).toEqual([]);
   });
 
+  it("una opción no sustantiva nunca entra en la unión que se sugiere", () => {
+    // "SIN INF" (99) tiene pocos casos, como dos puntos de la escala: la sugerencia une solo los puntos.
+    const celda = (codigo: string, n: number) => ({ codigo, estado: "publicable", valor: n / 200, n, segmento_codigo: null });
+    const r = { base: 200, celdas: [celda("1", 6), celda("2", 9), celda("3", 80), celda("4", 100), celda("99", 5)] } as unknown as Resultado;
+    expect(opcionesConPocosCasos(r, "aviso", 30)).toEqual(["1", "2", "99"]);
+    expect(opcionesConPocosCasos(r, "aviso", 30, new Set(["99"]))).toEqual(["1", "2"]);
+    // Si sin ella queda una sola opción chica, no hay nada que unir.
+    const una = { base: 200, celdas: [celda("1", 6), celda("3", 89), celda("4", 100), celda("99", 5)] } as unknown as Resultado;
+    expect(opcionesConPocosCasos(una, "aviso", 30, new Set(["99"]))).toEqual([]);
+    // En modo estricto, igual: de las ocultas, solo las sustantivas.
+    const oculta = (codigo: string) => ({ codigo, estado: "suprimida", valor: null, n: null, segmento_codigo: null });
+    const estricto = { base: 200, celdas: [oculta("1"), oculta("2"), oculta("99")] } as unknown as Resultado;
+    expect(opcionesConPocosCasos(estricto, "estricta", 30, new Set(["99"]))).toEqual(["1", "2"]);
+  });
+
   it("el ejemplo de base pequeña sale de una categoría real de un filtro", () => {
     const t = { rotulos: {}, cortes: { variables: ["edu"], cruzar_dos: false, formas: {} } };
     expect(ejemploDeBasePequena(fuente, t, 30)).toEqual({ pregunta: "Nivel educativo", categoria: "Primaria o menos", casos: 22 });

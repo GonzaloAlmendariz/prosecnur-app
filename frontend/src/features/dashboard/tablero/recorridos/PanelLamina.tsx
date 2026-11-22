@@ -30,6 +30,7 @@ import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { GrupoAnotaciones } from "./GrupoAnotaciones";
 import { useOpcionesDeAncla } from "./useOpcionesDeAncla";
 import { rotulosDelBloque } from "../modelo/bases";
+import { titularDePartidaDe } from "../vista/maquetas/comun";
 
 const NINGUNO = "__ninguno";
 
@@ -82,7 +83,8 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
   const filtros = opcionesDeFiltro(t, c.datos.categorias, c.rotulo);
   const avisos = avisosDelPaso(c.revision, recorrido.id, paso.id);
   const comparaFiltros = paso.maqueta === "comparacion" && paso.comparar !== "graficos";
-  const titularDePartida = paso.maqueta === "portada" ? t.identidad.titulo : undefined;
+  // El titular que la lámina dibuja con el campo vacío (el título del tablero, "Ficha técnica", "Metodología").
+  const titularDePartida = titularDePartidaDe(paso, t) || undefined;
   const conContenido = Boolean(entrada.fuente) || paso.maqueta === "imagen";
   const conMarcas = MAQUETAS_CON_GRAFICO.has(paso.maqueta);
   const anclas = useOpcionesDeAncla(paso);
@@ -232,6 +234,7 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
             />
           </PulsoField>
           <PulsoSwitch
+            size="sm"
             label="Construir por partes"
             description="El titular, el gráfico y el texto entran uno por uno."
             checked={paso.construir === true}

@@ -3,6 +3,7 @@ import { normalizarResumenDelPaquete } from "../modelo/normalizar";
 import {
   causaDelFallo,
   cifrasDelEfecto,
+  combinacionesDeFiltros,
   detalleDeEtapa,
   estadoDeEtapa,
   etapaDelMensaje,
@@ -85,7 +86,7 @@ describe("fallos en llano", () => {
     const r = resumen({ estados: 1240, pasa_tope: true, filtros: { variables: ["a", "b"], cruzar_dos: true } });
     expect(falloPrevisto(r)).toBe("E_TABLERO_PAQUETE_TOPE");
     expect(causaDelFallo("E_TABLERO_PAQUETE_TOPE", "x", r).causa).toBe(
-      "El tablero tendría 1,240 combinaciones de filtros y el máximo es 1,000. Quita la combinación de dos filtros o declara menos filtros en Datos.",
+      "El tablero tendría 1,239 combinaciones de filtros y el máximo es 999. Quita la combinación de dos filtros o declara menos filtros en Datos.",
     );
   });
 
@@ -96,5 +97,27 @@ describe("fallos en llano", () => {
     expect(causaDelFallo("E_OTRO", "La base no está lista.", null).causa).toBe("La base no está lista.");
     expect(falloPrevisto(resumen())).toBeNull();
     expect(falloPrevisto(resumen({ paginas: 0 }))).toBe("E_TABLERO_PAQUETE_VACIO");
+  });
+
+  it("un tablero con páginas y sin bloques tampoco se publica, y la causa dice qué falta", () => {
+    const sinBloques = resumen({ paginas: 1, bloques: 0, estados: 1, efecto: null });
+    expect(falloPrevisto(sinBloques)).toBe("E_TABLERO_PAQUETE_VACIO");
+    expect(causaDelFallo("E_TABLERO_PAQUETE_VACIO", "", sinBloques).causa).toBe("El tablero no tiene bloques: no hay nada que publicar. Añade al menos un bloque en Diseño.");
+    expect(causaDelFallo("E_TABLERO_PAQUETE_VACIO", "", resumen({ paginas: 0, bloques: 0 })).causa).toBe("El tablero no tiene páginas: no hay nada que publicar. Arma al menos una página en Diseño.");
+  });
+});
+
+describe("combinaciones de filtros: una sola definición", () => {
+  it("cuenta las combinaciones con al menos un filtro, la misma cifra del efecto en el estudio", () => {
+    // El motor cuenta además la vista sin filtro en `estados` (10); la pantalla dice 9 en todas partes.
+    const r = resumen();
+    expect(combinacionesDeFiltros(r)).toBe(9);
+    expect(combinacionesDeFiltros(r)).toBe(cifrasDelEfecto(r.efecto!)[0].valor);
+  });
+
+  it("sin el efecto, descuenta la vista sin filtro; sin filtros o sin nada, cero", () => {
+    expect(combinacionesDeFiltros(resumen({ efecto: null, estados: 10 }))).toBe(9);
+    expect(combinacionesDeFiltros(resumen({ efecto: null, estados: 1 }))).toBe(0);
+    expect(combinacionesDeFiltros(resumen({ efecto: null, estados: 0 }))).toBe(0);
   });
 });

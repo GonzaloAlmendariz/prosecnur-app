@@ -134,7 +134,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
             <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
           </div>
         );
-      }, bloque)}
+      }, bloque, contexto.modo)}
     </BloqueMarco>
   );
 }

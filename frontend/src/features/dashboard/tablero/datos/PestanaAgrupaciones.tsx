@@ -15,6 +15,7 @@
 import { useMemo, useState } from "react";
 
 import { Alert } from "../../../../components/Alert";
+import { ChipSeleccion } from "../../../../components/ChipSeleccion";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
@@ -24,7 +25,7 @@ import { BarChart3, Combine, Layers, Plus, Trash2 } from "../../../../vendor/luc
 import { conExtremos, ID_OTROS, idsDelTablero, LARGO_ETIQUETA_GRUPO, ponerAgrupaciones, problemasDeAgrupaciones } from "../modelo/operaciones";
 import type { Agrupacion, FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
-import { escalasConExtremos, nombreDe, opcionesConPocosCasos, type EscalaConExtremos } from "./modeloDatos";
+import { codigosNoSustantivos, escalasConExtremos, nombreDe, opcionesConPocosCasos, type EscalaConExtremos } from "./modeloDatos";
 import { useFrecuencias } from "./useFrecuencias";
 import { useCapasVigentes } from "../estado/baseVigente";
 import { useBasesDelEstudio } from "../estado/useBases";
@@ -59,6 +60,7 @@ function FilaOtros({ v, tablero, ocultas }: { v: VariableDeFuente; tablero: Tabl
   return (
     <li className="tablero-hoja-renglon tablero-datos-agrupacion">
       <PulsoSwitch
+        size="sm"
         label={nombreDe(v, capas)}
         description={problemas.length ? problemas[0] : `Une ${comillas(etiquetasDe(v, otros?.codigos ?? ocultas))} en "Otros"`}
         checked={otros !== null}
@@ -96,6 +98,7 @@ function FilaExtremos({ escala, tablero }: { escala: EscalaConExtremos; tablero:
           <small>{`Suma ${etiqueta(desfavorable.codigos)}`}</small>
         </span>
         <PulsoSwitch
+          size="sm"
           ariaLabel={`Sumar los extremos en ${formatoConteoDe(escala.preguntas.length, "pregunta")}`}
           checked={conTodas}
           disabled={!conTodas && choques.length > 0}
@@ -178,17 +181,19 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
           )}
           <div className="tablero-datos-nueva">
             <PulsoInput size="sm" aria-label="Nombre de la unión" placeholder="Nombre de la unión" value={nombre} maxLength={LARGO_ETIQUETA_GRUPO} onChange={(e) => setNombre(e.target.value)} />
-            <ul className="tablero-hoja-lista" data-qa-geometry-group="tablero/datos/union" data-qa-geometry-contract="intrinsic">
+            {/* Elegir opciones de una lista no es encender un estado: van como fichas de selección del kit. */}
+            <ul className="tablero-datos-union" aria-label="Opciones de la unión" data-qa-geometry-group="tablero/datos/union" data-qa-geometry-contract="intrinsic">
               {v.opciones.map((o) => {
                 const en = ocupadas.get(o.codigo);
                 return (
-                  <li key={o.codigo} className="tablero-hoja-renglon">
-                    <PulsoSwitch
-                      label={o.etiqueta}
-                      description={en ? `Ya está en ${en}` : undefined}
-                      disabled={en !== undefined}
-                      checked={elegidas.includes(o.codigo)}
-                      onCheckedChange={(si) => setElegidas((xs) => (si ? [...xs, o.codigo] : xs.filter((x) => x !== o.codigo)))}
+                  <li key={o.codigo}>
+                    <ChipSeleccion
+                      etiqueta={o.etiqueta}
+                      envuelve
+                      activo={elegidas.includes(o.codigo)}
+                      bloqueado={en !== undefined}
+                      title={en ? `Ya está en ${en}` : undefined}
+                      onAlternar={(si) => setElegidas((xs) => (si ? [...xs, o.codigo] : xs.filter((x) => x !== o.codigo)))}
                     />
                   </li>
                 );
@@ -219,14 +224,14 @@ export function PestanaAgrupaciones({ tablero, fuente, onIrAPreguntas }: { table
   const escalas = useMemo(() => escalasConExtremos(fuente, capas).filter((e) => e.preguntas.some((v) => !capas.excluidas.includes(v.variable))), [fuente, capas]);
   // En una escala no se juntan puntos de la escala en "Otros": sus agrupaciones son los extremos.
   const conOcultas = frecuencias.estado === "listo"
-    ? deUnaOpcion.filter((v) => !(v.lista && confirmadas.has(v.lista))).map((v) => ({ v, ocultas: opcionesConPocosCasos(frecuencias.resultados[v.variable], tablero.proteccion, tablero.minimo_casos.insuficiente) })).filter((x) => x.ocultas.length > 0 || (capas.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS))
+    ? deUnaOpcion.filter((v) => !(v.lista && confirmadas.has(v.lista))).map((v) => ({ v, ocultas: opcionesConPocosCasos(frecuencias.resultados[v.variable], tablero.proteccion, tablero.minimo_casos.insuficiente, codigosNoSustantivos(v)) })).filter((x) => x.ocultas.length > 0 || (capas.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS))
     : [];
   const unidas = conOcultas.filter((x) => (capas.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS)).length;
 
   return (
     <Hoja className="tablero-datos-agrupaciones">
       <ColumnasDeHoja grupo="tablero/datos/agrupaciones">
-        <SeccionDeHoja data-qa-geometry-capacity="owned" titulo="Opciones con pocos casos" icono={Layers} cuenta={frecuencias.estado === "listo" ? `${unidas} de ${conOcultas.length}` : null}>
+        <SeccionDeHoja data-qa-geometry-capacity="owned" titulo="Opciones con pocos casos" icono={Layers} cuenta={frecuencias.estado === "listo" && conOcultas.length ? `${unidas} de ${conOcultas.length}` : null}>
           {tablero.proteccion === "estricta" ? <p className="tablero-datos-nota">Un grupo no se muestra si con su cifra se puede deducir una opción oculta.</p> : null}
           {frecuencias.estado === "cargando" ? (
             <LoadingBlock label="Leyendo las respuestas del estudio" variant="inline" />
