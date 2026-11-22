@@ -76,6 +76,23 @@ Plan por etapas en `docs/qa/plan-construccion-dashboard-2026-11-20.md`. Cada eta
 
 Pendientes anotados para etapas siguientes: en una fila de cifras, la cifra de la misma pregunta que el filtro activo se calcula sin ese filtro y lo avisa (decisión provisional tomada del prototipo, falta revisión metodológica); las preguntas de escala llegan sin marca de ordinal y la biblioteca no propone el bloque Escala por defecto; el logo del Dashboard actual es una imagen incrustada sin identificador y hay que registrarlo como archivo del proyecto; el anonimizador de proyectos no recorre los textos del tablero; con dos filtros activos, una página con un cruce debe pedir ese gráfico con un solo filtro y decirlo.
 
+### Paridad de cifras con Analítica y el PPT (revisión metodológica del 2026-11-22)
+
+Cómo se comprobó: sobre copias de `acnur_acg` (1,283 casos) y `acrconta` (172), comparando el resolver del tablero, la vista previa de frecuencias de Analítica y el detalle de la lámina del PPT, con y sin peso (raking activado en la sesión copiada).
+
+| Qué se comparó | Resultado |
+|---|---|
+| Tablero contra Analítica | Coinciden en todo lo medido: respuesta única, múltiple, filtrada, escala y numérica |
+| Tablero contra PPT: respuesta única, múltiple y cruces | Coinciden al decimal, con y sin peso |
+| Media de una numérica con peso | No coincide: tablero 42.1 y lámina 41.9. La lámina de media y rango no usa el peso. Error del motor de Gráficos |
+| Promedio de una escala con "No sabe" | No coincide: el tablero lo rechaza y la lámina publica 17.62 porque promedia el código 98. Error del motor de Gráficos |
+| Pregunta con versión recodificada | El PPT grafica la recodificada aunque se pida la original; el tablero grafica la pedida. Decisión pendiente |
+| "Otros" en respuesta múltiple | La lámina suma porcentajes de opciones chicas en un "Otros" (3.8 %) con el mismo rótulo que la opción real (0.5 %). Decisión pendiente |
+| Opciones que redondean a 0 % | La lámina las quita sin decirlo; el tablero las muestra. Decisión pendiente |
+| Ficha técnica | Tres compositores (tablero, Analítica, Cálculo y Hojas de ruta). La de Analítica publica "Muestra calculada = 0" en `acnur_acg` y hay dos márgenes para un mismo estudio (2.8 % y 2.5 % o 5 %). El tablero deja sin llenar tipo, campo y universo. Diseño de una sola función propuesto, sin construir |
+
+No medido: varias bases, repeats, filtros del lector contra filtros de lámina, Word y pesos en 0.
+
 ## Lo que se sabe del estado actual
 
 Comprobado el 2026-11-20 leyendo el árbol (`wc -l`, `ls`, `deploy/README.md`, ADR 0007):
