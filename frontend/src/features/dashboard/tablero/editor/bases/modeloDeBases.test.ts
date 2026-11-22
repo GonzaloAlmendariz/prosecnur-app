@@ -4,11 +4,13 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { comoCruceDeBases, bloqueComoCruce, EJE_DE_BASES, pieDeBases } from "../../bloques/CompararBases";
+import { TONOS_CATEGORICOS, TONOS_DE_BASES } from "../../bloques/partes";
 import { baseYAvisos, notaDeAviso, notasDeAvisos } from "../../bloques/causas";
 import { basesDelEstudio } from "../../estado/useBases";
 import { normalizarResultado, normalizarTablero, tableroVacio } from "../../modelo/normalizar";
 import type { Bloque, Consulta, FuenteDelTablero } from "../../modelo/tipos";
-import { candidatasDeBases, causaSinCompararBases, conParte, consultaQueCompara, consultaSinComparar, opcionesDeBases } from "./modeloDeBases";
+import { candidatasDeBases, causaSinCompararBases, conParte, consultaQueCompara, consultaSinComparar, graficosSinPreguntaAlCambiarDeBase, opcionesDeBases } from "./modeloDeBases";
+import { textoDelCambioDeBase } from "./CambioDeBaseDePagina";
 
 const consulta = (extra: Partial<Consulta> = {}): Consulta => ({
   medida: "frecuencia", variables: ["p15"], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null, ...extra,
@@ -188,5 +190,47 @@ describe("el bloque que compara bases dibuja una serie por base", () => {
     const barras = bloqueComoCruce(bloque("barras", compara));
     expect(barras.aspecto.modo_cruce).toBe("agrupadas");
     expect(barras.consulta).toMatchObject({ variables: ["p15"], cruce: EJE_DE_BASES });
+  });
+});
+
+describe("aviso al cambiar la base de una página con gráficos", () => {
+  const b = (id: string, c: Consulta | null) => ({ ...bloque("barras", c), id });
+  const pagina = {
+    bloques: [
+      b("a", consulta({ variables: ["p15"] })),
+      b("b", consulta({ variables: ["p1"], cruce: "sexo" })),
+      b("c", consulta({ variables: ["p1"], filtro: { variable: "solo_docentes", codigo: "1" } })),
+      b("propia", consulta({ variables: ["p99"], base_datos: "egresados" })),
+      b("compara", consulta({ variables: [], comparar_bases: [{ base_datos: "docentes", variable: "p15" }, { base_datos: "estudiantes", variable: "p15" }] })),
+      b("texto", null),
+      b("vacio", consulta({ variables: [] })),
+    ],
+  };
+
+  it("cuenta los gráficos que heredan la base y usan una pregunta que la base nueva no tiene", () => {
+    expect(graficosSinPreguntaAlCambiarDeBase(pagina, ["p1", "p15", "sexo"])).toEqual({ conPregunta: 3, sinPregunta: 1 });
+    expect(graficosSinPreguntaAlCambiarDeBase(pagina, ["p1", "p15", "sexo", "solo_docentes"])).toEqual({ conPregunta: 3, sinPregunta: 0 });
+    expect(graficosSinPreguntaAlCambiarDeBase(pagina, [])).toEqual({ conPregunta: 3, sinPregunta: 3 });
+  });
+
+  it("los gráficos con base propia, los que comparan bases y los que no tienen pregunta no cuentan", () => {
+    expect(graficosSinPreguntaAlCambiarDeBase({ bloques: pagina.bloques.slice(3) }, [])).toEqual({ conPregunta: 0, sinPregunta: 0 });
+  });
+
+  it("el aviso dice cuántos gráficos quedarían sin pregunta, con la concordancia de número", () => {
+    expect(textoDelCambioDeBase(2, 5, "Docentes")).toBe("2 de 5 gráficos quedarían sin pregunta: la base Docentes no la tiene.");
+    expect(textoDelCambioDeBase(1, 1, "Docentes")).toBe("El gráfico de la página quedaría sin pregunta: la base Docentes no la tiene.");
+    expect(textoDelCambioDeBase(1, 4, "Docentes")).toBe("1 de 4 gráficos quedaría sin pregunta: la base Docentes no la tiene.");
+    expect(textoDelCambioDeBase(0, 1, "Docentes")).toBe("El gráfico de la página tiene su pregunta en la base Docentes.");
+  });
+});
+
+describe("colores de un gráfico que compara bases", () => {
+  it("cada base lleva el tono de su posición, distinto del de las opciones, y los seis tonos son distintos", () => {
+    expect(TONOS_DE_BASES.slice(0, 4)).toEqual(["var(--pulso-mapa-viv-6)", "var(--pulso-mapa-tono-0)", "var(--pulso-mapa-tono-7)", "var(--pulso-sig-trama)"]);
+    expect(new Set(TONOS_DE_BASES).size).toBe(TONOS_DE_BASES.length);
+    expect(TONOS_DE_BASES[1]).not.toBe(TONOS_CATEGORICOS[1]);
+    const hoja = readFileSync(path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../../app/tokens-datos.css"), "utf8");
+    for (const t of TONOS_DE_BASES) expect(hoja, t).toContain(`${t.slice(4, -1)}:`);
   });
 });

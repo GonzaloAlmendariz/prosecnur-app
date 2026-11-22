@@ -1,7 +1,7 @@
 /**
  * Editor de un recorrido como presentación (prototipo aprobado, `recorridos.js`, `R.html`;
- * capturas `22-v14-rec-editor`, `22-v16-rec-editor`): cabecera con el nombre, la cuenta de
- * láminas, el estilo y la lámina nueva; debajo la tira de láminas, el escenario 16:9 y el
+ * capturas `22-v14-rec-editor`, `22-v16-rec-editor`): cabecera con el estilo, el patrón, la
+ * impresión y la lámina nueva (el nombre y la cuenta de láminas ya van en la pestaña); debajo la tira de láminas, el escenario 16:9 y el
  * panel de la lámina.
  */
 
@@ -9,7 +9,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { Plus, Presentation } from "../../../../vendor/lucide-react";
+import { Plus } from "../../../../vendor/lucide-react";
 import type { Paso, Recorrido } from "../modelo/tipos";
 import { estiloRecorrido } from "./accionesDeRecorridos";
 import { BotonImprimir } from "./BotonImprimir";
@@ -39,7 +39,6 @@ export type EditorRecorridoProps = {
 export function EditorRecorrido(p: EditorRecorridoProps) {
   const { recorrido, paso } = p;
   const indice = Math.max(0, recorrido.pasos.findIndex((x) => x.id === paso.id));
-  const n = recorrido.pasos.length;
   // El editor llega hasta el pie de la ventana: se mide dónde empieza (como el cajón de Diseño).
   const marco = useRef<HTMLDivElement | null>(null);
   const [arriba, setArriba] = useState<number | null>(null);
@@ -64,11 +63,6 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
       aria-labelledby={p.conPestanas ? idDePestanaDeRecorrido(recorrido.id) : undefined}
     >
       <header className="tablero-rec-cab">
-        <span className="tablero-rec-cab-icono" aria-hidden="true">
-          <Presentation size={16} />
-        </span>
-        <span className="tablero-rec-cab-nombre">{recorrido.nombre.trim() || "Recorrido sin nombre"}</span>
-        <span className="tablero-rec-cab-cuenta">{`${n} ${n === 1 ? "lámina" : "láminas"}`}</span>
         <SelectorDeEstilo recorrido={recorrido} alCambiar={(e) => estiloRecorrido(recorrido.id, e)} />
         <span className="tablero-rec-cab-acciones">
           <PatronDeLamina recorrido={recorrido} />

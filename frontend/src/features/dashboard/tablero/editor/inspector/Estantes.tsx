@@ -55,6 +55,21 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
   const delFiltro = filtro ? deFiltro.find((o) => o.valor === filtro.variable) : undefined;
   const categoria = filtro ? (variableDelFiltro?.categorias.find((k) => k.codigo === filtro.codigo)?.etiqueta ?? filtro.codigo) : null;
   const sinConsulta = !c || bloque.tipo === "fila_cifras";
+  const compararPor = (v: string) => reemplazarBloque(bloque, v === SIN ? bloqueSinCompararPor(bloque) : bloqueQueComparaPor(bloque, v));
+  const filtrarPor = (v: string) => {
+    if (!c) return undefined;
+    if (v === SIN) return parcharBloque(bloque.id, { consulta: { ...c, filtro: null } });
+    const elegida = fuente.get(v);
+    const primera = elegida?.categorias[0]?.codigo;
+    if (!elegida || primera === undefined) return undefined;
+    // El bloque guarda el enunciado del filtro: su pie lo nombra también en el visor, que no tiene la fuente.
+    const previos = bloque.aspecto.enunciados;
+    const base = previos && typeof previos === "object" && !Array.isArray(previos) ? previos : {};
+    return parcharBloque(bloque.id, {
+      consulta: { ...c, filtro: { variable: v, codigo: primera } },
+      aspecto: { ...bloque.aspecto, enunciados: { ...base, [v]: elegida.etiqueta } },
+    });
+  };
   return (
     <>
       <Casilla
@@ -72,9 +87,10 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
             opciones={c.cruce ? [OPCION_SIN_COMPARAR, ...deSegmento] : deSegmento}
             // Elegir la pregunta convierte el gráfico en Cruce (conserva pregunta, filtro y título); quitarla lo
             // devuelve al tipo que tenía.
-            alElegir={(v) => reemplazarBloque(bloque, v === SIN ? bloqueSinCompararPor(bloque) : bloqueQueComparaPor(bloque, v))}
+            alElegir={compararPor}
           />
         ) : null}
+        soltar={c ? { opciones: deSegmento, alSoltar: compararPor } : undefined}
       />
       <Casilla
         icono={Filter}
@@ -89,21 +105,10 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
             ariaLabel="Filtro del bloque"
             valor={filtro?.variable ?? SIN}
             opciones={[OPCION_SIN_FILTRO, ...deFiltro]}
-            alElegir={(v) => {
-              if (v === SIN) return parcharBloque(bloque.id, { consulta: { ...c, filtro: null } });
-              const elegida = fuente.get(v);
-              const primera = elegida?.categorias[0]?.codigo;
-              if (!elegida || primera === undefined) return undefined;
-              // El bloque guarda el enunciado del filtro: su pie lo nombra también en el visor, que no tiene la fuente.
-              const previos = bloque.aspecto.enunciados;
-              const base = previos && typeof previos === "object" && !Array.isArray(previos) ? previos : {};
-              return parcharBloque(bloque.id, {
-                consulta: { ...c, filtro: { variable: v, codigo: primera } },
-                aspecto: { ...bloque.aspecto, enunciados: { ...base, [v]: elegida.etiqueta } },
-              });
-            }}
+            alElegir={filtrarPor}
           />
         ) : null}
+        soltar={c && !sinConsulta ? { opciones: deFiltro, alSoltar: filtrarPor } : undefined}
       >
         {c && filtro && variableDelFiltro ? (
           <PulsoField label="Categoría" hint={pagina ? "Se suma al filtro fijo de la página." : "El bloque muestra solo esta categoría."}>

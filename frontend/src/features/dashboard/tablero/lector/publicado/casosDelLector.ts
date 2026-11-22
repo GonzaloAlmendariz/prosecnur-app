@@ -13,6 +13,7 @@
  */
 
 import type { CargaDeBloque, FiltroActivo } from "../../modelo/contratoVista";
+import { formatoCasos } from "../../modelo/formato";
 import type { Filtro, Pagina } from "../../modelo/tipos";
 
 const clave = (fs: readonly Filtro[]) =>
@@ -40,4 +41,30 @@ export function casosDelFiltro(
     if (celda && celda.estado === "publicable" && celda.valor !== null) return celda.valor;
   }
   return null;
+}
+
+/**
+ * Casos del estudio según el resultado de la página, para el visor publicado (que no recibe la fuente): el de
+ * un bloque de conteo sin filtro propio cuyo corte está vacío. Con un filtro activo la página no lo trae y
+ * devuelve `null`; quien lo muestra conserva el último leído.
+ */
+export function casosDelEstudioEnLaPagina(pagina: Pagina | null, cargas: Readonly<Record<string, CargaDeBloque>>): number | null {
+  if (!pagina || pagina.filtro) return null;
+  for (const b of pagina.bloques) {
+    const c = b.consulta;
+    if (!c || c.medida !== "conteo" || c.filtro || c.base_datos) continue;
+    const carga = cargas[b.id];
+    if (carga?.estado !== "listo" || !carga.resultado) continue;
+    const r = carga.resultado;
+    if (r.medida !== "conteo" || r.corte.length) continue;
+    const celda = r.celdas[0];
+    if (celda && celda.estado === "publicable" && celda.valor !== null) return celda.valor;
+  }
+  return null;
+}
+
+/** "1,283 casos en el estudio" y, con un filtro que la página trae, ", 597 casos con el filtro". */
+export function textoDeCasosDelLector(estudio: number, conFiltro: number | null, base: string | null = null): string {
+  const total = `${formatoCasos(estudio)} ${base ? `en la base ${base}` : "en el estudio"}`;
+  return conFiltro === null ? total : `${total}, ${formatoCasos(conFiltro)} con el filtro`;
 }

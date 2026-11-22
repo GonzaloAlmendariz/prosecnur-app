@@ -12,7 +12,7 @@
 import { useEffect } from "react";
 
 import { Alert } from "../../../../components/Alert";
-import { Panel } from "../../../../components/Panel";
+import { Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
@@ -41,38 +41,32 @@ function CifrasConAviso({ tablero, fuente }: { tablero: Tablero; fuente: FuenteD
   const umbral = tablero.minimo_casos.insuficiente;
   const ejemplo = ejemploDeBasePequena(fuente, { rotulos: capas.rotulos, cortes: tablero.cortes }, umbral);
   return (
-    <div className="tablero-datos-minimo" data-qa-geometry-group="tablero/datos/cifras" data-qa-geometry-contract="intrinsic">
-      <Panel className="tablero-datos-panel" title={<span className="tablero-datos-titulo"><Hash size={16} aria-hidden="true" />Número de casos</span>}>
+    <>
+      <SeccionDeHoja titulo="Número de casos" icono={Hash}>
         <PulsoSwitch
           label="Mostrar el número de casos de cada opción"
-          description="El tablero muestra porcentajes; con esto cada opción muestra además sus casos, también en el tablero publicado."
+          description="También en el tablero publicado."
           checked={tablero.mostrar_casos}
           onCheckedChange={(si) => editarDocumento((d) => mostrarCasos(d, si))}
         />
-      </Panel>
-      <Panel
-        className="tablero-datos-panel"
-        title={<span className="tablero-datos-titulo"><Users size={16} aria-hidden="true" />Base pequeña</span>}
-        data-qa-geometry-group="tablero/datos/base-pequena"
-        data-qa-geometry-contract="intrinsic"
-      >
-        <p className="tablero-datos-parrafo">{`Un grupo con menos de ${umbral} casos se muestra con la nota de base pequeña.`}</p>
+      </SeccionDeHoja>
+      <SeccionDeHoja titulo="Base pequeña" icono={Users} cuenta={`menos de ${umbral} casos`} grupo="tablero/datos/base-pequena">
         <p className="tablero-datos-parrafo">
           {ejemplo
-            ? `Ejemplo en este estudio: ${ejemplo.categoria} (${sinPunto(ejemplo.pregunta)}) tiene ${formatoConteoDe(ejemplo.casos ?? 0, "caso")}; con ese filtro, cada cifra lleva la nota de base pequeña.`
-            : `Ninguna categoría de los filtros del estudio tiene menos de ${umbral} casos.`}
+            ? `Ejemplo: ${ejemplo.categoria} (${sinPunto(ejemplo.pregunta)}), ${formatoConteoDe(ejemplo.casos ?? 0, "caso")}. Con ese filtro las cifras llevan la nota de base pequeña.`
+            : "Ninguna categoría de los filtros llega a base pequeña."}
         </p>
-      </Panel>
-    </div>
+      </SeccionDeHoja>
+    </>
   );
 }
 
 export function PestanaMinimo({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
   return (
-    <>
+    <Hoja className="tablero-datos-minimo" grupo="tablero/datos/cifras">
       {tablero.proteccion === "aviso" ? <CifrasConAviso tablero={tablero} fuente={fuente} /> : <CifrasEstrictas tablero={tablero} fuente={fuente} />}
       <EfectoDelResumen />
-    </>
+    </Hoja>
   );
 }
 
@@ -109,23 +103,20 @@ function CifrasEstrictas({ tablero, fuente }: { tablero: Tablero; fuente: Fuente
   const conFiltro = ej.grande ?? ej.media;
 
   return (
-    <div className="tablero-datos-minimo" data-qa-geometry-group="tablero/datos/minimo" data-qa-geometry-contract="intrinsic">
+    <>
+      <div className="tablero-hoja-sec">
       <Alert kind="info">
         <strong>Este tablero oculta las cifras con pocos casos.</strong>
         {` Usa la regla estricta: una opción con menos de ${suprimir} casos no se publica.`}
       </Alert>
-      <Panel className="tablero-datos-panel" title={<span className="tablero-datos-titulo"><ShieldCheck size={16} aria-hidden="true" />Reglas</span>}>
+      </div>
+      <SeccionDeHoja titulo="Reglas" icono={ShieldCheck}>
         <PulsoTable columnas={columnas} filas={reglas} idDeFila={(r) => r.id} ariaLabel="Reglas del mínimo de casos" altoMaximo={100000} />
         <p className="tablero-datos-nota">
           {`Una opción con 1 a ${suprimir - 1} casos dice "Menos de ${suprimir} casos" con cualquier base; una opción con 0 casos se muestra como 0.`}
         </p>
-      </Panel>
-      <Panel
-        className="tablero-datos-panel"
-        title={<span className="tablero-datos-titulo"><Filter size={16} aria-hidden="true" />Con un filtro activo</span>}
-        data-qa-geometry-group="tablero/datos/con-filtro"
-        data-qa-geometry-contract="intrinsic"
-      >
+      </SeccionDeHoja>
+      <SeccionDeHoja titulo="Con un filtro activo" icono={Filter} grupo="tablero/datos/con-filtro">
         <p className="tablero-datos-parrafo">
           {"Con un filtro se ocultan algunas cifras más. Si en una pregunta quedara una sola opción sin cifra, se podría calcular restando de la base las que sí se muestran; por eso se oculta también otra opción de esa pregunta."}
         </p>
@@ -137,7 +128,7 @@ function CifrasEstrictas({ tablero, fuente }: { tablero: Tablero; fuente: Fuente
         <p className="tablero-datos-parrafo">
           {"Lo mismo vale para las agrupaciones: un grupo no se muestra si con su cifra se pudiera deducir una opción oculta."}
         </p>
-      </Panel>
-    </div>
+      </SeccionDeHoja>
+    </>
   );
 }

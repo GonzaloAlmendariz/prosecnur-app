@@ -40,6 +40,7 @@ import { enunciadoGuardado } from "../features/dashboard/tablero/bloques/partes"
 import { esEnunciado, rotuloCorto } from "../features/dashboard/tablero/modelo/rotulos";
 import { BotonImagen } from "../features/dashboard/tablero/lector/publicado/BotonImagen";
 import { pieDeLaImagen } from "../features/dashboard/tablero/lector/publicado/ExportarImagen";
+import { casosDelEstudioEnLaPagina, casosDelFiltro, textoDeCasosDelLector } from "../features/dashboard/tablero/lector/publicado/casosDelLector";
 import { FichaDelResaltado } from "../features/dashboard/tablero/lector/publicado/FichaDelResaltado";
 import { BotonPantallaCompleta } from "../features/dashboard/tablero/lector/publicado/PantallaCompleta";
 import {
@@ -256,6 +257,15 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const cargasDelClic = useCargasDeOrigen(origen, paginaDelClic, filtroDelClic);
   const cargas = useMemo(() => ({ ...cargasBase, ...cargasDelClic }), [cargasBase, cargasDelClic]);
 
+  // Casos del estudio bajo el título: los trae el bloque de conteo de la página sin filtro; con un filtro activo
+  // se conserva el último leído de la misma base (el paquete no publica los casos del estudio aparte).
+  const leidos = casosDelEstudioEnLaPagina(pagina, cargas);
+  const [casosPorBase, setCasosPorBase] = useState<Readonly<Record<string, number>>>({});
+  useEffect(() => {
+    if (leidos !== null) setCasosPorBase((antes) => (antes[basePagina] === leidos ? antes : { ...antes, [basePagina]: leidos }));
+  }, [leidos, basePagina]);
+  const casosDelEstudio = leidos ?? casosPorBase[basePagina] ?? null;
+
   if (!pagina) return <p className="visor-aviso">El tablero no tiene páginas.</p>;
   const ficha = fijado ? (
     <FichaDelResaltado
@@ -273,6 +283,9 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         <div className="visor-cabecera-textos">
           <h1>{titulo || pagina.nombre}</h1>
           {tablero.identidad.subtitulo ? <p>{tablero.identidad.subtitulo}</p> : null}
+          {casosDelEstudio !== null ? (
+            <p className="visor-casos">{textoDeCasosDelLector(casosDelEstudio, casosDelFiltro(pagina, cargas, filtro), bases.varias ? (tablero.bases.rotulos[basePagina] ?? null) : null)}</p>
+          ) : null}
         </div>
         <div className="tb-lector-acciones" data-exportar="no">
           <VistasGuardadas

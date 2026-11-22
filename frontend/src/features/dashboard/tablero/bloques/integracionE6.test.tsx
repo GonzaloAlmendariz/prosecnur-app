@@ -65,7 +65,7 @@ describe("colores por lista", () => {
     const b = bloqueDePrueba("dona", { variables: ["P1"] });
     pintar(Dona, b, frecuencia, ctx());
     const ley = [...host.querySelectorAll(".tb-dona-ley > li")].map(tono);
-    expect(ley).toEqual(["var(--pulso-mapa-tono-0)", "var(--pulso-mapa-tono-1)", "var(--pulso-mapa-tono-2)"]);
+    expect(ley).toEqual(["var(--pulso-sig-capsula-texto)", "var(--pulso-mapa-viv-4)", "var(--pulso-sig-trama)"]);
     pintar(Dona, b, frecuencia, ctx({ paletas: elegidos }));
     expect(tono(host.querySelectorAll(".tb-dona-ley > li")[2])).toBe("var(--pulso-mapa-tono-7)");
     expect(tono(host.querySelectorAll(".tb-dona-arco")[2])).toBe("var(--pulso-mapa-tono-7)");
@@ -74,15 +74,15 @@ describe("colores por lista", () => {
   it("sin la lista de la pregunta (el visor publicado) cada bloque queda con su color de partida", () => {
     const b = bloqueDePrueba("dona", { variables: ["P1"] });
     pintar(Dona, b, frecuencia, { ...contextoDePrueba(), paletas: elegidos });
-    expect(tono(host.querySelectorAll(".tb-dona-ley > li")[2])).toBe("var(--pulso-mapa-tono-2)");
+    expect(tono(host.querySelectorAll(".tb-dona-ley > li")[2])).toBe("var(--pulso-sig-trama)");
   });
 
-  it("la escala usa la divergente en una lista confirmada como escala, en la leyenda y en los tramos", () => {
+  it("la escala usa la paleta de escala en una lista confirmada como escala, en la leyenda y en los tramos", () => {
     const b = bloqueDePrueba("escala", { variables: ["P1"] });
     const conEscala: ListasDePreguntas = { P1: { lista: "acuerdo", escala: true, opciones: ["1", "2", "3"] } };
     pintar(Escala, b, frecuencia, ctx({ listas: conEscala }));
     const ley = [...host.querySelectorAll(".tb-escala-ley > li")].map(tono);
-    expect(ley).toEqual(["var(--pulso-nse-5)", "var(--pulso-nse-3)", "var(--pulso-nse-1)"]);
+    expect(ley).toEqual(["var(--pulso-nse-4)", "var(--pulso-nse-0)", "var(--pulso-mapa-tono-0)"]);
   });
 
   it("la misma opción tiene el mismo color en la dona y en el cruce, y el segmento toma los de su propia lista", () => {
@@ -97,9 +97,9 @@ describe("colores por lista", () => {
     if (!cruce) throw new Error("vacío");
     const b = bloqueDePrueba("cruce", { medida: "cruce", variables: ["A7"], cruce: "M3_edu" });
     pintar(Cruce, b, cruce, ctx({ paletas: elegidos }));
-    expect([...host.querySelectorAll(".tb-escala-ley > li")].map(tono)).toEqual(["var(--pulso-mapa-tono-0)", "var(--pulso-mapa-tono-1)", "var(--pulso-mapa-tono-7)"]);
+    expect([...host.querySelectorAll(".tb-escala-ley > li")].map(tono)).toEqual(["var(--pulso-sig-capsula-texto)", "var(--pulso-mapa-viv-4)", "var(--pulso-mapa-tono-7)"]);
     pintar(Cruce, { ...b, aspecto: { modo_cruce: "agrupadas" } }, cruce, ctx({ paletas: elegidos }));
-    expect([...host.querySelectorAll(".tb-escala-ley > li")].map(tono)).toEqual(["var(--pulso-mapa-tono-0)", "var(--pulso-mapa-tono-1)"]);
+    expect([...host.querySelectorAll(".tb-escala-ley > li")].map(tono)).toEqual(["var(--pulso-sig-capsula-texto)", "var(--pulso-mapa-viv-2)"]);
   });
 
   it("las barras y la tabla quedan de un tono hasta que el analista elige colores para la lista", () => {
@@ -108,12 +108,12 @@ describe("colores por lista", () => {
     const barra = (i: number) => (host.querySelectorAll(".tb-barra")[i] as HTMLElement).style.getPropertyValue("--tb-barra");
     expect(barra(2)).toBe("");
     pintar(Barras, b, frecuencia, ctx({ paletas: elegidos }));
-    expect([barra(0), barra(2)]).toEqual(["var(--pulso-mapa-tono-0)", "var(--pulso-mapa-tono-7)"]);
+    expect([barra(0), barra(2)]).toEqual(["var(--pulso-sig-capsula-texto)", "var(--pulso-mapa-tono-7)"]);
     const t = bloqueDePrueba("tabla", { variables: ["P1"] });
     pintar(Tabla, t, frecuencia, ctx());
     expect(host.querySelector(".tb-tabla-muestra")).toBeNull();
     pintar(Tabla, t, frecuencia, ctx({ paletas: elegidos }));
-    expect([...host.querySelectorAll(".tb-tabla-muestra")].map(tono)).toEqual(["var(--pulso-mapa-tono-0)", "var(--pulso-mapa-tono-1)", "var(--pulso-mapa-tono-7)"]);
+    expect([...host.querySelectorAll(".tb-tabla-muestra")].map(tono)).toEqual(["var(--pulso-sig-capsula-texto)", "var(--pulso-mapa-viv-4)", "var(--pulso-mapa-tono-7)"]);
   });
 
   it("el mapa de calor va hacia el color de la opción que compara cuando la lista tiene colores elegidos", () => {

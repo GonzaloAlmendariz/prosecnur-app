@@ -9,7 +9,7 @@
 import type { BaseListada } from "../../estado/useBases";
 import { formatoCasos } from "../../modelo/formato";
 import { MAX_BASES_COMPARADAS, MEDIDAS_QUE_COMPARAN_BASES } from "../../modelo/normalizar";
-import type { BaseComparada, Bloque, Consulta, EquivalenciasDePregunta, FuenteDelTablero, TipoBloque } from "../../modelo/tipos";
+import type { BaseComparada, Bloque, Consulta, EquivalenciasDePregunta, FuenteDelTablero, TipoBloque, Pagina } from "../../modelo/tipos";
 import type { OpcionDePregunta } from "../controles/modeloSelector";
 
 /** Tipos de bloque que saben dibujar una serie por base. */
@@ -115,4 +115,30 @@ export function conParte(c: Consulta, parte: BaseComparada | { base_datos: strin
     : [...actuales, { base_datos: parte.base_datos, variable: parte.variable }];
   if (siguientes.length < 2) return consultaSinComparar({ ...c, comparar_bases: siguientes.length ? siguientes : actuales }, siguientes[0]?.base_datos ?? basePagina, basePagina);
   return { ...c, comparar_bases: siguientes.slice(0, MAX_BASES_COMPARADAS) };
+}
+
+/** Preguntas que usa un gráfico: la suya, la de Comparar por, la de su filtro y las de sus cifras. */
+function preguntasDelGrafico(c: Consulta): string[] {
+  return [...c.variables, ...(c.cruce ? [c.cruce] : []), ...(c.filtro ? [c.filtro.variable] : []), ...c.items.flatMap((i) => i.variables)];
+}
+
+/**
+ * Efecto de cambiar la base de una página: de sus gráficos con pregunta que heredan la base de la página (los
+ * que tienen base propia o comparan bases no cambian), cuántos usan una pregunta que la base nueva no tiene.
+ * `preguntasDeLaNueva` son las preguntas de la base nueva; el cruce es por nombre de pregunta, que es como el
+ * motor la busca.
+ */
+export function graficosSinPreguntaAlCambiarDeBase(pagina: Pick<Pagina, "bloques">, preguntasDeLaNueva: readonly string[]): { conPregunta: number; sinPregunta: number } {
+  const enLaNueva = new Set(preguntasDeLaNueva);
+  let conPregunta = 0;
+  let sinPregunta = 0;
+  for (const b of pagina.bloques) {
+    const c = b.consulta;
+    if (!c || c.base_datos || c.comparar_bases?.length) continue;
+    const usadas = preguntasDelGrafico(c);
+    if (!usadas.length) continue;
+    conPregunta += 1;
+    if (usadas.some((v) => !enLaNueva.has(v))) sinPregunta += 1;
+  }
+  return { conPregunta, sinPregunta };
 }

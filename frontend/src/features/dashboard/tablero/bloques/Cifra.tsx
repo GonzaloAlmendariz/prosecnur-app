@@ -83,8 +83,15 @@ export function rotuloDePromedio(r: Resultado): string {
   return nums.length >= 2 ? `Promedio, de ${Math.min(...nums)} a ${Math.max(...nums)}` : "Promedio";
 }
 
-/** Rótulo bajo la cifra: la opción elegida, salvo que repita el título del bloque. */
+/** Rótulo de un conteo de casos: la unidad y a quiénes cuenta ("casos en el estudio", "casos con el filtro"). */
+export function rotuloDeConteo(celda: Celda | undefined, r: Resultado): string | null {
+  if (!celda || celda.estado !== "publicable" || celda.valor === null) return null;
+  return `${celda.valor === 1 ? "caso" : "casos"} ${r.corte.length ? "con el filtro" : "en el estudio"}`;
+}
+
+/** Rótulo bajo la cifra: la opción elegida, salvo que repita el título del bloque. Un conteo dice a quiénes cuenta. */
 export function rotuloDeLaCifra(celda: Celda | undefined, r: Resultado, titulo: string): string | null {
+  if (r.medida === "conteo") return rotuloDeConteo(celda, r);
   if (r.medida === "promedio") return rotuloDePromedio(r);
   if (!celda || r.base === null || !celda.etiqueta) return null;
   return comparable(celda.etiqueta) === comparable(titulo) ? null : celda.etiqueta;

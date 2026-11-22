@@ -47,7 +47,7 @@ describe("Datos > Territorio", () => {
   it("sin pregunta territorial dice que no hay mapa y no pide nada al motor", async () => {
     poner({ ...tableroVacio(), revision: 1 });
     await pintar();
-    expect(host.textContent).toContain("Sin pregunta territorial no hay mapa");
+    expect(host.textContent).toContain("Sin pregunta territorial");
     expect(geo).not.toHaveBeenCalled();
   });
 

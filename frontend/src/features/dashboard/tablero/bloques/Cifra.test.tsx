@@ -109,18 +109,21 @@ describe("Cifra", () => {
     expect(texto()).toContain("Esta respuesta tiene menos de 5 casos.");
   });
 
-  it("conteo de casos: el número sin base; si el rótulo repite el título va una sola vez (QA E1, hallazgo 2)", () => {
+  it("conteo de casos: bajo el número va a quiénes cuenta, en el estudio o con el filtro, y el título no se repite", () => {
     const casos = bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" });
     const r = resultadoDePrueba("conteo", 1283, [["casos", "Casos", 1283, 1283, "publicable", null]]);
     pintar(casos, { estado: "listo", resultado: r });
     expect(host.querySelector(".tb-cifra-num")?.textContent).toBe("1,283");
     expect(host.querySelector("h3")?.textContent).toBe("Casos");
-    expect(host.querySelector(".tb-cifra-rot")).toBeNull();
+    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("casos en el estudio");
     expect(texto().match(/Casos/g)?.length).toBe(1);
     expect(texto()).not.toContain("Base");
-    // Con otro título, el rótulo de la celda sí se escribe.
-    pintar(bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Personas encuestadas" }), { estado: "listo", resultado: r });
-    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("Casos");
+    // Con un filtro, el conteo es de los casos del filtro y lo dice.
+    pintar(casos, { estado: "listo", resultado: { ...r, corte: [{ variable: "M3_edu", codigo: "1" }] } });
+    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("casos con el filtro");
+    // Un solo caso concuerda en número.
+    pintar(casos, { estado: "listo", resultado: resultadoDePrueba("conteo", 1, [["casos", "Casos", 1, 1, "publicable", null]]) });
+    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("caso en el estudio");
   });
 
   it("el título es el rótulo del documento o el enunciado completo, nunca el nombre del tipo ni un recorte (QA E1, hallazgo 4)", () => {

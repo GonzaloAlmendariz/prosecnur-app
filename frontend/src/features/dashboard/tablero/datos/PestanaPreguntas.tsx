@@ -7,17 +7,18 @@
 
 import { useMemo, useState } from "react";
 
-import { Panel } from "../../../../components/Panel";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { EmptyState } from "../../../../components/States";
 import { Filter, ListChecks, SearchX } from "../../../../vendor/lucide-react";
+import { Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
+import { IconoDeTipo } from "../editor/controles/IconoDeTipo";
 import { decidirEscala, excluirPregunta, LARGO_ROTULO, rotularPregunta } from "../modelo/operaciones";
 import type { FuenteDelTablero, Tablero, VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
 import { rotuloCorto } from "../modelo/rotulos";
-import { NOMBRE_TIPO, preguntasDeLaLista, preguntasPorSeccion, propuestasDeEscala } from "./modeloDatos";
+import { preguntasDeLaLista, preguntasPorSeccion, propuestasDeEscala } from "./modeloDatos";
 import { TiraDeRespuestas } from "./TiraDeRespuestas";
 import { useFrecuencias } from "./useFrecuencias";
 import { useCapasVigentes } from "../estado/baseVigente";
@@ -53,7 +54,7 @@ function CampoDeRotulo({ base, v, valor }: { base: string; v: VariableDeFuente; 
       aria-label={`Rótulo de ${v.etiqueta}`}
       aria-description={esSugerencia ? "Rótulo sugerido: se aplica al editarlo o con Enter" : undefined}
       title={esSugerencia ? "Rótulo sugerido: se aplica al editarlo o con Enter" : undefined}
-      placeholder="Sin rótulo: se usa el enunciado"
+      placeholder="Enunciado completo"
       value={texto}
       maxLength={LARGO_ROTULO}
       onChange={(e) => setTexto(e.target.value)}
@@ -96,13 +97,14 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
   // La app propone escalas por lista de opciones; el analista las confirma aquí (decisión del dueño).
   const propuestas = useMemo(() => propuestasDeEscala(fuente), [fuente]);
   const esEscala = (v: VariableDeFuente) => !!v.lista && capas.escalas.confirmadas.includes(v.lista);
-  const tipoMostrado = (v: VariableDeFuente) => (esEscala(v) ? "Escala" : v.tipo === "escala" ? NOMBRE_TIPO.unica : NOMBRE_TIPO[v.tipo]);
+  // Una lista sin confirmar se muestra como pregunta de una opción: la escala la decide el analista.
+  const tipoMostrado = (v: VariableDeFuente): VariableDeFuente["tipo"] => (esEscala(v) ? "escala" : v.tipo === "escala" ? "unica" : v.tipo);
 
   const columnas: PulsoTableColumna<Fila>[] = [
     {
       id: "incluida",
       encabezado: "En el tablero",
-      ancho: 110,
+      ancho: 96,
       celda: (f) => f.tipo === "seccion" ? null : (
         <PulsoSwitch
           ariaLabel={`Incluir en el tablero: ${f.v.etiqueta}`}
@@ -114,7 +116,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
     {
       id: "pregunta",
       encabezado: "Pregunta",
-      ancho: 360,
+      ancho: 350,
       celda: (f) => f.tipo === "seccion" ? (
         // Encabezado de sección, como en el prototipo: su nombre y cuántas de sus preguntas entran al tablero.
         <span className="tablero-datos-seccion">
@@ -123,40 +125,36 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
         </span>
       ) : (
         <span className="tablero-datos-pregunta">
-          <span className="tablero-datos-enunciado">{f.v.etiqueta}</span>
-          <span className="tablero-datos-marcas">
-            <span className="tablero-datos-tipo">{tipoMostrado(f.v)}</span>
+          <IconoDeTipo tipo={tipoMostrado(f.v)} />
+          <span className="tablero-datos-pregunta-textos">
+            <span className="tablero-datos-enunciado">{f.v.etiqueta}</span>
             {tablero.cortes.variables.includes(f.v.variable) && baseDelFiltro(tablero, f.v.variable, predeterminada) === capas.base_datos ? (
               <span className="tablero-datos-filtro">
                 <Filter size={12} aria-hidden="true" />
                 Filtro
               </span>
             ) : null}
+            {f.v.lista && (propuestas.has(f.v.lista) || esEscala(f.v)) ? (
+              <PulsoSwitch
+                size="sm"
+                className="tablero-datos-escala"
+                label="Es una escala"
+                description={preguntasDeLaLista(fuente, f.v.lista).length > 1 ? `Se aplica a las ${preguntasDeLaLista(fuente, f.v.lista).length} preguntas con estas opciones` : undefined}
+                checked={esEscala(f.v)}
+                onCheckedChange={(si) => {
+                  const lista = f.v.lista;
+                  if (lista) editarDocumento((d) => decidirEscala(d, capas.base_datos, lista, si ? "confirmada" : "descartada", preguntasDeLaLista(fuente, lista)));
+                }}
+              />
+            ) : null}
           </span>
-          {f.v.lista && (propuestas.has(f.v.lista) || esEscala(f.v)) ? (
-            <PulsoSwitch
-              size="sm"
-              className="tablero-datos-escala"
-              label="Es una escala"
-              description={
-                preguntasDeLaLista(fuente, f.v.lista).length > 1
-                  ? `Se aplica a las ${preguntasDeLaLista(fuente, f.v.lista).length} preguntas con estas opciones`
-                  : "La app la propone por el orden de sus opciones"
-              }
-              checked={esEscala(f.v)}
-              onCheckedChange={(si) => {
-                const lista = f.v.lista;
-                if (lista) editarDocumento((d) => decidirEscala(d, capas.base_datos, lista, si ? "confirmada" : "descartada", preguntasDeLaLista(fuente, lista)));
-              }}
-            />
-          ) : null}
         </span>
       ),
     },
     {
       id: "respuestas",
-      encabezado: "Respuestas en el estudio",
-      ancho: 240,
+      encabezado: "Respuestas",
+      ancho: 220,
       celda: (f) => f.tipo === "seccion" ? null : (
         <TiraDeRespuestas
           pregunta={f.v}
@@ -168,33 +166,30 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
     },
     {
       id: "rotulo",
-      encabezado: "Rótulo en el tablero",
-      ancho: 250,
+      encabezado: "Rótulo",
+      ancho: 240,
       celda: (f) => (f.tipo === "seccion" ? null : <CampoDeRotulo base={capas.base_datos} v={f.v} valor={capas.rotulos[f.v.variable] ?? ""} />),
     },
   ];
 
   return (
-    <Panel
-      className="tablero-datos-panel"
-      title={(
-        <span className="tablero-datos-titulo">
-          <ListChecks size={16} aria-hidden="true" />
-          Preguntas del tablero
-          <span className="tablero-datos-cuenta">{`${incluidas} de ${fuente.variables.length}`}</span>
-        </span>
-      )}
-    >
-      <div className="tablero-datos-buscador">
-        <PulsoInput
-          type="search"
-          size="sm"
-          aria-label="Buscar pregunta, tipo o sección"
-          placeholder="Buscar pregunta, tipo o sección"
-          value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
-        />
-      </div>
+    <Hoja>
+      <SeccionDeHoja
+        titulo="Preguntas del tablero"
+        icono={ListChecks}
+        cuenta={`${incluidas} de ${fuente.variables.length}`}
+        acciones={(
+          <PulsoInput
+            type="search"
+            size="sm"
+            className="tablero-datos-buscador"
+            aria-label="Buscar pregunta, tipo o sección"
+            placeholder="Buscar pregunta, tipo o sección"
+            value={busqueda}
+            onChange={(e) => setBusqueda(e.target.value)}
+          />
+        )}
+      >
       <PulsoTable
         columnas={columnas}
         filas={filas}
@@ -208,6 +203,7 @@ export function PestanaPreguntas({ tablero, fuente }: { tablero: Tablero; fuente
           />
         )}
       />
-    </Panel>
+      </SeccionDeHoja>
+    </Hoja>
   );
 }

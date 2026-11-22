@@ -5,11 +5,22 @@
  * una pregunta de esa lista.
  *
  * El documento guarda `#RRGGBB` (lo exige el modelo en R), pero la pantalla solo
- * ofrece los colores de datos de la casa (`app/tokens-datos.css`): la secuencia de
- * datos para cantidades, la divergente del NSE para escalas con centro y la
- * categórica de Paul Tol para opciones sin orden. Un color guardado que no es de ese
- * catálogo se ignora y vale el de partida. El catálogo copia los valores de la hoja,
- * y `paletas.test.ts` falla si se separan.
+ * ofrece los colores de datos de la casa (`app/tokens-datos.css`). Un color guardado
+ * que no es de ese catálogo se ignora y vale el de partida. El catálogo copia los
+ * valores de la hoja, y `paletas.test.ts` falla si se separan.
+ *
+ * La paleta de PARTIDA sigue el criterio del módulo Gráficos de Procesamiento
+ * (`api/inst/estandar/estandar_pulso.json`, `ppt.paletas`; `api/R/graficador_paleta.R`),
+ * que es el de los informes del equipo:
+ *
+ * - escala: de lo negativo a lo positivo, lo negativo en naranja (nunca rojo), lo
+ *   positivo en verde y, con un número impar de puntos, el del centro en gris;
+ * - lista sin orden: dos opciones, azul oscuro y celeste; más de dos, la rampa de
+ *   azules de la marca;
+ * - opción no sustantiva ("No sabe", "Sin información"): gris, fuera de la rampa.
+ *
+ * La hoja de tokens no tiene los hex exactos del estándar de Gráficos: cada punto usa
+ * el token más cercano de `tokens-datos.css` (la equivalencia va junto a cada color).
  *
  * Puro: sin React ni la app; el visor lo usa igual.
  */
@@ -49,21 +60,69 @@ export const CATEGORICA: readonly ColorDeDatos[] = [
   { token: "--pulso-mapa-tono-7", hex: "#ddcc77", nombre: "Arena" },
 ];
 
+/** Centro de una escala con número impar de puntos: gris claro (Gráficos: `likert_neutro`, #D9D9D9). */
+export const CENTRO: ColorDeDatos = { token: "--pulso-nse-0", hex: "#e1e4ea", nombre: "Gris claro" };
+
 /**
- * Gris neutro (`--pulso-nse-0`) de las opciones que quedan fuera de una escala ("No sabe", "No responde";
- * contrato E3, 14.1): no ocupan un punto de la rampa, así que no llevan un color de ella.
+ * Gris de las opciones que quedan fuera de una escala ("No sabe", "No responde"; contrato E3, 14.1): no ocupan
+ * un punto de la rampa, así que no llevan un color de ella. Gráficos: el gris de "Sin información" (#BFBFBF).
  */
-export const RESIDUAL: ColorDeDatos = { token: "--pulso-nse-0", hex: "#e1e4ea", nombre: "Gris neutro" };
+export const RESIDUAL: ColorDeDatos = { token: "--pulso-nse-3", hex: "#c4bfb5", nombre: "Gris cálido" };
 
-export type TipoDePaleta = "secuencial" | "divergente" | "categorica";
+/**
+ * Escala de partida, de lo negativo a lo positivo (Gráficos: `likert`, #F4B183, #FFD965, #ADD493 y #70AD47).
+ * El lado negativo, del extremo al centro; el positivo, del centro al extremo.
+ */
+export const ESCALA_NEGATIVA: readonly ColorDeDatos[] = [
+  { token: "--pulso-nse-5", hex: "#97621f", nombre: "Ocre oscuro" },
+  { token: "--pulso-nse-4", hex: "#cf9445", nombre: "Ocre" },
+  { token: "--pulso-mapa-tono-7", hex: "#ddcc77", nombre: "Arena" },
+];
+export const ESCALA_POSITIVA: readonly ColorDeDatos[] = [
+  { token: "--pulso-mapa-tono-4", hex: "#999933", nombre: "Oliva" },
+  { token: "--pulso-mapa-tono-0", hex: "#44aa99", nombre: "Verde azulado" },
+  { token: "--pulso-mapa-tono-3", hex: "#117733", nombre: "Verde" },
+];
+export const ESCALA: readonly ColorDeDatos[] = [...ESCALA_NEGATIVA, CENTRO, ...ESCALA_POSITIVA];
 
-export const PALETAS: Readonly<Record<TipoDePaleta, { nombre: string; colores: readonly ColorDeDatos[] }>> = {
-  secuencial: { nombre: "Secuencial", colores: SECUENCIA },
-  divergente: { nombre: "Divergente", colores: DIVERGENTE },
-  categorica: { nombre: "Categórica", colores: CATEGORICA },
+/** Lista de dos opciones (Gráficos: `dicotomica`, #081F5C y #9DC3E6). */
+export const DICOTOMICA: readonly ColorDeDatos[] = [
+  { token: "--pulso-sig-capsula-texto", hex: "#081f5c", nombre: "Azul marino" },
+  { token: "--pulso-mapa-viv-2", hex: "#94afe3", nombre: "Celeste" },
+];
+
+/**
+ * Rampa de azules de la marca para listas sin orden (Gráficos: `categorica`, #081F5C, #4F7FAF, #8E9DBD,
+ * #B9C5DC y #8A93A8; pasadas cinco opciones interpola sus azules). Los cinco primeros siguen ese orden; los
+ * tres últimos completan la rampa para listas largas.
+ */
+export const AZULES: readonly ColorDeDatos[] = [
+  DICOTOMICA[0],
+  { token: "--pulso-mapa-viv-4", hex: "#5476bd", nombre: "Azul" },
+  { token: "--pulso-sig-trama", hex: "#8e9dbd", nombre: "Azul grisáceo" },
+  { token: "--pulso-mapa-zona", hex: "#b9c2cf", nombre: "Gris azulado" },
+  { token: "--pulso-mapa-reemplazo-borde", hex: "#6b7686", nombre: "Gris pizarra" },
+  { token: "--pulso-mapa-viv-6", hex: "#253f7a", nombre: "Azul profundo" },
+  DICOTOMICA[1],
+  { token: "--pulso-mapa-viv-1", hex: "#b7c9ec", nombre: "Celeste claro" },
+];
+
+export type TipoDePaleta = "azules" | "escala" | "secuencial" | "divergente" | "categorica";
+
+export const PALETAS: Readonly<Record<TipoDePaleta, { nombre: string; uso: string; colores: readonly ColorDeDatos[] }>> = {
+  azules: { nombre: "Azules", uso: "Opciones sin orden", colores: AZULES },
+  escala: { nombre: "Escala", uso: "De lo negativo a lo positivo", colores: ESCALA },
+  secuencial: { nombre: "Secuencial", uso: "Cantidades, de menos a más", colores: SECUENCIA },
+  divergente: { nombre: "Divergente", uso: "Dos polos con centro", colores: DIVERGENTE },
+  categorica: { nombre: "Categórica", uso: "Opciones sin orden, apta para daltonismo", colores: CATEGORICA },
 };
 
-const CATALOGO = new Map<string, ColorDeDatos>([...SECUENCIA, ...DIVERGENTE, ...CATEGORICA, RESIDUAL].map((c) => [c.hex, c]));
+/** En el orden en que se ofrecen: primero las dos de partida. */
+export const TIPOS_DE_PALETA: readonly TipoDePaleta[] = ["azules", "escala", "secuencial", "divergente", "categorica"];
+
+const CATALOGO = new Map<string, ColorDeDatos>(
+  [...SECUENCIA, ...DIVERGENTE, ...CATEGORICA, ...ESCALA, ...AZULES, RESIDUAL].map((c) => [c.hex, c]),
+);
 
 /** El color del catálogo para un hex guardado (sin distinguir mayúsculas), o `null`. */
 export function colorDelCatalogo(hex: string | undefined): ColorDeDatos | null {
@@ -75,7 +134,9 @@ export function muestrasDePaleta(tipo: TipoDePaleta, k: number, invertida = fals
   const base = PALETAS[tipo].colores;
   if (k <= 0) return [];
   let salida: ColorDeDatos[];
-  if (tipo === "categorica") salida = Array.from({ length: k }, (_, i) => base[i % base.length]);
+  if (tipo === "escala") salida = rampaDeEscala(k);
+  else if (tipo === "azules") salida = k <= 2 ? DICOTOMICA.slice(0, k) : Array.from({ length: k }, (_, i) => AZULES[i % AZULES.length]);
+  else if (tipo === "categorica") salida = Array.from({ length: k }, (_, i) => base[i % base.length]);
   else if (k === 1) salida = [base[base.length - 2]];
   else {
     // En la secuencial se salta el escalón más claro: sobre el fondo no se distingue.
@@ -86,9 +147,30 @@ export function muestrasDePaleta(tipo: TipoDePaleta, k: number, invertida = fals
   return invertida ? salida.reverse() : salida;
 }
 
-/** Paleta de partida de una lista: divergente si es una escala confirmada, categórica si no. */
-export function tipoDePartida(esEscala: boolean): TipoDePaleta {
-  return esEscala ? "divergente" : "categorica";
+/**
+ * `k` puntos de una escala, de lo negativo a lo positivo. Con `k` impar el del centro va en gris y cada lado toma
+ * los tonos más cercanos a su extremo; con `k` par no hay centro. Más de siete puntos repiten el extremo.
+ */
+function rampaDeEscala(k: number): ColorDeDatos[] {
+  const m = Math.floor(k / 2);
+  const [oscuro, ocre, arena] = ESCALA_NEGATIVA;
+  const [oliva, verdeAzulado, verde] = ESCALA_POSITIVA;
+  const repetir = (c: ColorDeDatos, n: number) => Array.from({ length: Math.max(0, n) }, () => c);
+  const negativo = m <= 0 ? [] : m === 1 ? [ocre] : m === 2 ? [ocre, arena] : [...repetir(oscuro, m - 2), ocre, arena];
+  const positivo = m <= 0 ? [] : m === 1 ? [verdeAzulado] : m === 2 ? [verdeAzulado, verde] : [oliva, verdeAzulado, ...repetir(verde, m - 2)];
+  return k % 2 === 1 ? [...negativo, CENTRO, ...positivo] : [...negativo, ...positivo];
+}
+
+/** Puntos que admite la paleta de escala; con menos o con más la lista se pinta como una sin orden (Gráficos: de 3 a 7). */
+const PUNTOS_DE_ESCALA = { minimo: 3, maximo: 7 } as const;
+
+/**
+ * Paleta de partida de una lista: la escala si es una escala de 3 a 7 puntos, los azules si no. `puntos` son las
+ * opciones que ocupan un punto de la rampa (sin las no sustantivas); sin el dato decide solo `esEscala`.
+ */
+export function tipoDePartida(esEscala: boolean, puntos?: number): TipoDePaleta {
+  const cabe = puntos === undefined || (puntos >= PUNTOS_DE_ESCALA.minimo && puntos <= PUNTOS_DE_ESCALA.maximo);
+  return esEscala && cabe ? "escala" : "azules";
 }
 
 /** Una opción de la lista para pintarla: su código y, si el motor lo dice, si queda fuera de la escala. */
@@ -107,7 +189,7 @@ export function coloresDeLista(
   esEscala: boolean,
 ): Record<string, ColorDeDatos> {
   const enRampa = opciones.filter((o) => !(esEscala && o.no_sustantiva === true));
-  const partida = muestrasDePaleta(tipoDePartida(esEscala), enRampa.length);
+  const partida = muestrasDePaleta(tipoDePartida(esEscala, enRampa.length), enRampa.length);
   const deRampa = new Map(enRampa.map((o, i) => [o.codigo, partida[i]]));
   const guardados = paletas[lista] ?? {};
   return Object.fromEntries(opciones.map((o) => [o.codigo, colorDelCatalogo(guardados[o.codigo]) ?? deRampa.get(o.codigo) ?? RESIDUAL]));

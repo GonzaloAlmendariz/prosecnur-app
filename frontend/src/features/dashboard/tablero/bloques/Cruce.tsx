@@ -25,7 +25,7 @@ import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "./causas";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { celdasDelSegmento, opcionesDe, segmentosDe, situacionDelSegmento, type Segmento } from "./indicador";
-import { TONOS_CATEGORICOS, TONOS_SECUENCIA, tonoCategorico, tonoOrdinal } from "./partes";
+import { EJE_DE_BASES, TONOS_CATEGORICOS, TONOS_DE_BASES, TONOS_SECUENCIA, tonoCategorico, tonoOrdinal } from "./partes";
 import { colorDeOpcion, opcionConColor } from "./colorDeOpcion";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import { TramosApilados } from "./TramosApilados";
@@ -48,8 +48,11 @@ function tonoOpcion(contexto: ContextoDeBloque, variable: string | null, codigo:
   if (propio) return { estilo: { "--tb-tono": propio.tono } as CSSProperties, claro: propio.claro };
   return { estilo: { "--tb-tono": TONOS_SECUENCIA[tonoOrdinal(i, k)] } as CSSProperties, claro: tonoOrdinal(i, k) <= 2 };
 }
+// Las bases de un gráfico que las compara llevan los tonos de los públicos; los demás segmentos, los de su lista.
 const tonoSegmento = (contexto: ContextoDeBloque, segmento: string | null, codigo: string, j: number): CSSProperties =>
-  ({ "--tb-tono": colorDeOpcion(contexto, segmento, codigo) ?? TONOS_CATEGORICOS[tonoCategorico(j)] }) as CSSProperties;
+  ({
+    "--tb-tono": segmento === EJE_DE_BASES ? TONOS_DE_BASES[j % TONOS_DE_BASES.length] : (colorDeOpcion(contexto, segmento, codigo) ?? TONOS_CATEGORICOS[tonoCategorico(j)]),
+  }) as CSSProperties;
 
 function RotuloDeSegmento({ s }: { s: Segmento }) {
   return (

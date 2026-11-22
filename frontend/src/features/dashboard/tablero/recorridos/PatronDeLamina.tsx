@@ -11,7 +11,7 @@
 
 import { useEffect, useRef } from "react";
 
-import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
+import { Segmentado } from "../editor/controles/Segmentado";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField } from "../../../../components/PulsoField";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
@@ -67,44 +67,23 @@ export function PatronDeLamina({ recorrido }: { recorrido: Recorrido }) {
         Patrón
       </PulsoButton>
       {abierto ? (
-        <div ref={caja} id="tablero-rec-patron-panel" className="tablero-rec-patron-panel" role="group" aria-labelledby="tablero-rec-patron-tit">
+        <div ref={caja} id="tablero-rec-patron-panel" className="tablero-rec-patron-panel" role="group" aria-labelledby="tablero-rec-patron-tit" data-qa-geometry-group="tablero/recorridos/patron" data-qa-geometry-contract="intrinsic">
           <header className="tablero-rec-patron-cab">
-            <span>
-              <strong id="tablero-rec-patron-tit">Patrón de lámina</strong>
-              <small>Vale para todas las láminas del recorrido</small>
-            </span>
+            <strong id="tablero-rec-patron-tit">Patrón de lámina</strong>
             <PulsoButton variant="icon" size="sm" aria-label="Cerrar el patrón" onClick={() => { cerrar(); boton.current?.focus(); }}>
               <X size={15} aria-hidden="true" />
             </PulsoButton>
           </header>
           <PulsoField label="Logo" group>
-            <GlidingRadioGroup
-              value={pt.logo}
-              options={LOGO}
-              getOptionValue={(o) => o[0]}
-              onValueChange={(logo) => cambiar({ logo })}
-              className="tablero-insp-segmentado is-ancho"
-              aria-label="Lugar del logo"
-            >
-              {(o) => <span>{o[1]}</span>}
-            </GlidingRadioGroup>
+            <Segmentado valor={pt.logo} opciones={LOGO} alCambiar={(logo) => cambiar({ logo })} etiqueta="Lugar del logo" />
           </PulsoField>
-          <div className="tablero-rec-patron-switches">
+          <div className="tablero-rec-patron-switches" data-qa-geometry-group="tablero/recorridos/patron-interruptores" data-qa-geometry-contract="intrinsic">
             <PulsoSwitch label="Nombre del estudio en el pie" checked={pt.estudio} onCheckedChange={(estudio) => cambiar({ estudio })} />
             <PulsoSwitch label="Fecha en el pie" checked={pt.fecha} onCheckedChange={(fecha) => cambiar({ fecha })} />
             <PulsoSwitch label="Numeración" checked={pt.numero} onCheckedChange={(numero) => cambiar({ numero })} />
           </div>
           <PulsoField label="Márgenes" group>
-            <GlidingRadioGroup
-              value={pt.margen}
-              options={MARGEN}
-              getOptionValue={(o) => o[0]}
-              onValueChange={(margen) => cambiar({ margen })}
-              className="tablero-insp-segmentado is-ancho"
-              aria-label="Márgenes de la lámina"
-            >
-              {(o) => <span>{o[1]}</span>}
-            </GlidingRadioGroup>
+            <Segmentado valor={pt.margen} opciones={MARGEN} alCambiar={(margen) => cambiar({ margen })} etiqueta="Márgenes de la lámina" />
           </PulsoField>
         </div>
       ) : null}

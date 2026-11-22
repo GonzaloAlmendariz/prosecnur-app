@@ -10,12 +10,12 @@
 import { useState } from "react";
 
 import { Alert } from "../../../../components/Alert";
-import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { ArrowDown, ArrowUp, Filter, ListChecks, Monitor } from "../../../../vendor/lucide-react";
+import { ColumnasDeHoja, Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
+import { Segmentado } from "../editor/controles/Segmentado";
 import { filtrosDeLaBarra } from "../lector/VistaPrevia";
 import type { FiltroActivo } from "../modelo/contratoVista";
 import { combinarDosFiltros, declararFiltro, formaDeFiltro, moverFiltro } from "../modelo/operaciones";
@@ -45,12 +45,12 @@ function FiltroDeclarado({ v, tablero, fuente, posicion, total }: { v: VariableD
           {nombre !== v.etiqueta ? <small>{v.etiqueta}</small> : null}
         </span>
         <span className="tablero-datos-filtro-acciones">
-          <PulsoSelect
-            size="sm"
-            ariaLabel={`Forma de ${nombre} en la barra`}
-            value={forma}
-            onValueChange={(f) => editarDocumento((d) => formaDeFiltro(d, v.variable, f as FormaDeCorte))}
-            options={FORMAS_DE_CORTE.map((f) => ({ value: f, label: NOMBRE_FORMA[f] }))}
+          <Segmentado
+            compacto
+            etiqueta={`Forma de ${nombre} en la barra`}
+            valor={forma}
+            opciones={FORMAS_DE_CORTE.map((f) => [f, NOMBRE_FORMA[f]] as const)}
+            alCambiar={(f) => editarDocumento((d) => formaDeFiltro(d, v.variable, f))}
           />
           <PulsoButton variant="icon" size="sm" aria-label={`Subir ${nombre}`} ayuda="Subir" disabled={posicion === 0} onClick={() => editarDocumento((d) => moverFiltro(d, v.variable, -1))}>
             <ArrowUp size={14} aria-hidden="true" />
@@ -69,7 +69,7 @@ function FiltroDeclarado({ v, tablero, fuente, posicion, total }: { v: VariableD
               {elegible(c) ? <i style={{ transform: `scaleX(${mayor > 0 ? c.n / mayor : 0})` }} /> : null}
             </span>
             <span className="tablero-datos-categoria-casos">
-              {elegible(c) ? formatoConteoDe(c.n, "caso") : `Menos de ${tablero.minimo_casos.suprimir} casos: el lector no la puede elegir`}
+              {elegible(c) ? formatoConteoDe(c.n, "caso") : `Menos de ${tablero.minimo_casos.suprimir} casos, no se puede elegir`}
             </span>
           </li>
         ))}
@@ -97,55 +97,55 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
   const aviso = avisoDeCategoriasChicas(chicas.length, tablero.proteccion, tablero.minimo_casos);
 
   return (
-    <div className="tablero-datos-filtros">
-      <Panel
-        className="tablero-datos-panel"
-        title={<span className="tablero-datos-titulo"><Monitor size={16} aria-hidden="true" />Barra de filtros del lector</span>}
-      >
+    <Hoja className="tablero-datos-filtros">
+      <SeccionDeHoja titulo="Barra de filtros del lector" icono={Monitor}>
         <div className="tablero-datos-barra">
           {declarados.length ? (
             <BarraFiltros filtros={filtrosDeLaBarra(tablero, fuente, bases.predeterminada)} activo={activo} cruzarDos={tablero.cortes.cruzar_dos} alCambiar={setActivo} minimo={tablero.minimo_casos.suprimir} proteccion={tablero.proteccion} />
           ) : (
-            <p className="tablero-datos-nota">El tablero no declara filtros: el lector ve todo el estudio.</p>
+            <p className="tablero-hoja-vacio">Sin filtros: el lector ve todo el estudio.</p>
           )}
         </div>
-      </Panel>
-      <div className="tablero-datos-dos" data-qa-geometry-group="tablero/datos/filtros" data-qa-geometry-contract="intrinsic">
-        <Panel
-          className="tablero-datos-panel"
-          title={<span className="tablero-datos-titulo"><ListChecks size={16} aria-hidden="true" />Preguntas que pueden ser filtro</span>}
-        >
+      </SeccionDeHoja>
+      <ColumnasDeHoja grupo="tablero/datos/filtros">
+        <SeccionDeHoja data-qa-geometry-capacity="owned" titulo="Preguntas que pueden ser filtro" icono={ListChecks} cuenta={candidatos.length}>
           {candidatos.length ? (
-            <ul className="tablero-datos-lista" data-qa-geometry-group="tablero/datos/candidatos" data-qa-geometry-contract="intrinsic">
+            <ul className="tablero-hoja-lista tablero-datos-candidatos" data-qa-geometry-group="tablero/datos/candidatos" data-qa-geometry-contract="intrinsic">
               {candidatos.map((v) => {
                 const conCasos = v.categorias.filter((c) => c.n > 0 && categoriaElegible(c, tablero.proteccion)).length;
                 // El mismo nombre ya es un filtro de otra base: el tablero lo declara una sola vez.
                 const deOtra = tablero.cortes.variables.includes(v.variable) && !deEstaBase(v.variable);
                 return (
-                  <li key={v.variable}>
+                  <li key={v.variable} className="tablero-hoja-renglon">
                     <PulsoSwitch
                       label={nombreDe(v, capas)}
-                      description={deOtra ? `Ya es un filtro de la base ${bases.rotulo(baseDelFiltro(tablero, v.variable, bases.predeterminada))}` : formatoConteoDe(conCasos, "categoría con casos", "categorías con casos")}
+                      description={deOtra ? `Ya es un filtro de la base ${bases.rotulo(baseDelFiltro(tablero, v.variable, bases.predeterminada))}` : undefined}
                       checked={tablero.cortes.variables.includes(v.variable) && !deOtra}
                       disabled={deOtra}
                       onCheckedChange={(si) => editarDocumento((d) => declararFiltro(d, v.variable, si, base === bases.predeterminada ? null : base))}
                     />
+                    <span className="tablero-datos-candidato-cuenta">{formatoConteoDe(conCasos, "categoría", "categorías")}</span>
                   </li>
                 );
               })}
             </ul>
           ) : (
-            <p className="tablero-datos-nota">Ninguna pregunta del estudio puede ser filtro.</p>
+            <p className="tablero-hoja-vacio">Ninguna pregunta del estudio puede ser filtro.</p>
           )}
-        </Panel>
-        <Panel
-          className="tablero-datos-panel"
-          title={(
-            <span className="tablero-datos-titulo">
-              <Filter size={16} aria-hidden="true" />
-              Filtros declarados
-              <span className="tablero-datos-cuenta">{`${declarados.length} de ${candidatos.length}`}</span>
-            </span>
+        </SeccionDeHoja>
+        <SeccionDeHoja
+          data-qa-geometry-capacity="owned"
+          titulo="Filtros declarados"
+          icono={Filter}
+          cuenta={declarados.length}
+          acciones={(
+            <PulsoSwitch
+              size="sm"
+              label="Combinar dos filtros"
+              checked={tablero.cortes.cruzar_dos}
+              disabled={declarados.length < 2}
+              onCheckedChange={(si) => editarDocumento((d) => combinarDosFiltros(d, si))}
+            />
           )}
         >
           {chicas.length ? (
@@ -159,19 +159,10 @@ export function PestanaFiltros({ tablero, fuente }: { tablero: Tablero; fuente: 
               {declarados.map((v, i) => <FiltroDeclarado key={v.variable} v={v} tablero={tablero} fuente={fuente} posicion={i} total={declarados.length} />)}
             </ol>
           ) : (
-            <p className="tablero-datos-nota">Activa una pregunta de la lista para que el lector pueda filtrar por ella.</p>
+            <p className="tablero-hoja-vacio">Ningún filtro declarado.</p>
           )}
-          <div className="tablero-datos-pie">
-            <PulsoSwitch
-              label="Combinar dos filtros"
-              description="El lector puede usar dos filtros a la vez."
-              checked={tablero.cortes.cruzar_dos}
-              disabled={declarados.length < 2}
-              onCheckedChange={(si) => editarDocumento((d) => combinarDosFiltros(d, si))}
-            />
-          </div>
-        </Panel>
-      </div>
-    </div>
+        </SeccionDeHoja>
+      </ColumnasDeHoja>
+    </Hoja>
   );
 }

@@ -6,7 +6,7 @@
  */
 
 import { CifrasEnTarjeta } from "../../../../components/CifrasEnTarjeta";
-import { Panel } from "../../../../components/Panel";
+import { SeccionDeHoja } from "../editor/controles/Hoja";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Gauge } from "../../../../vendor/lucide-react";
 import type { EfectoEnElEstudio } from "../modelo/tipos";
@@ -30,16 +30,11 @@ export function PanelEfecto({ efecto, cargando = false, error = null }: { efecto
   } else if (error) {
     contenido = <p className="tablero-datos-parrafo">{`No se pudo contar: ${error}`}</p>;
   } else {
-    contenido = <p className="tablero-datos-parrafo">El tablero todavía no tiene páginas: el efecto se cuenta sobre las combinaciones de filtros de lo que se publicaría.</p>;
+    contenido = <p className="tablero-hoja-vacio">El tablero no tiene páginas.</p>;
   }
   return (
-    <Panel
-      className="tablero-datos-panel"
-      title={<span className="tablero-datos-titulo"><Gauge size={16} aria-hidden="true" />Efecto en el estudio</span>}
-      data-qa-geometry-group="tablero/efecto"
-      data-qa-geometry-contract="intrinsic"
-    >
+    <SeccionDeHoja titulo="Efecto en el estudio" icono={Gauge} grupo="tablero/efecto">
       {contenido}
-    </Panel>
+    </SeccionDeHoja>
   );
 }

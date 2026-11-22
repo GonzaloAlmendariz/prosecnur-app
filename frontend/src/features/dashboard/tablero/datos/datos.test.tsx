@@ -156,9 +156,9 @@ describe("sección Datos", () => {
 
   it("Cifras y bases: el número de casos es un interruptor y la base pequeña se explica con una categoría real", () => {
     act(() => root.render(<Seccion pestana="minimo" />));
-    expect(host.textContent).toContain("El tablero muestra porcentajes; con esto cada opción muestra además sus casos, también en el tablero publicado.");
-    expect(host.textContent).toContain("Un grupo con menos de 30 casos se muestra con la nota de base pequeña.");
-    expect(host.textContent).toContain("Ejemplo en este estudio: Otros (¿Cuál es su sexo?) tiene 2 casos; con ese filtro, cada cifra lleva la nota de base pequeña.");
+    expect(host.textContent).toContain("También en el tablero publicado.");
+    expect(host.textContent).toContain("menos de 30 casos");
+    expect(host.textContent).toContain("Ejemplo: Otros (¿Cuál es su sexo?), 2 casos. Con ese filtro las cifras llevan la nota de base pequeña.");
     expect(host.textContent).not.toContain("Sin cifra");
     act(() => interruptor("Mostrar el número de casos de cada opción")?.click());
     expect(useTableroStore.getState().documento?.mostrar_casos).toBe(true);

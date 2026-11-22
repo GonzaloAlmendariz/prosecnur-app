@@ -15,10 +15,8 @@
 import { useMemo, useState } from "react";
 
 import { Alert } from "../../../../components/Alert";
-import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
-import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { ErrorBlock, LoadingBlock } from "../../../../components/States";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
@@ -31,6 +29,9 @@ import { useFrecuencias } from "./useFrecuencias";
 import { useCapasVigentes } from "../estado/baseVigente";
 import { useBasesDelEstudio } from "../estado/useBases";
 import { capasDe } from "../modelo/bases";
+import { ColumnasDeHoja, Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
+import { opcionesDePreguntas } from "../editor/controles/modeloSelector";
+import { SelectorDePregunta } from "../editor/controles/SelectorDePregunta";
 
 /** "A" y "B"; "A", "B" y "C". */
 const comillas = (xs: readonly string[]) => {
@@ -56,7 +57,7 @@ function FilaOtros({ v, tablero, ocultas }: { v: VariableDeFuente; tablero: Tabl
   const propuesta: Agrupacion = { id: ID_OTROS, etiqueta: "Otros", codigos: ocultas };
   const problemas = otros ? [] : problemasDeAgrupaciones([...actuales, propuesta], v.opciones);
   return (
-    <li className="tablero-datos-agrupacion">
+    <li className="tablero-hoja-renglon tablero-datos-agrupacion">
       <PulsoSwitch
         label={nombreDe(v, capas)}
         description={problemas.length ? problemas[0] : `Une ${comillas(etiquetasDe(v, otros?.codigos ?? ocultas))} en "Otros"`}
@@ -143,18 +144,18 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
       setElegidas([]);
     }
   };
-  if (!preguntas.length) return <p className="tablero-datos-nota">El estudio no tiene preguntas de una opción.</p>;
+  if (!preguntas.length) return <p className="tablero-hoja-vacio">El estudio no tiene preguntas de una opción.</p>;
   return (
     <div className="tablero-datos-uniones">
-      <PulsoSelect
+      <SelectorDePregunta
         ariaLabel="Pregunta"
-        value={variable}
-        onValueChange={(x) => {
+        valor={variable}
+        opciones={opcionesDePreguntas(preguntas, capas.rotulos)}
+        alElegir={(x) => {
           setVariable(x);
           setElegidas([]);
           setProblemas([]);
         }}
-        options={preguntas.map((p) => ({ value: p.variable, label: nombreDe(p, capas) }))}
       />
       {v ? (
         <>
@@ -173,15 +174,15 @@ function Uniones({ tablero, preguntas }: { tablero: Tablero; preguntas: Variable
               ))}
             </ul>
           ) : (
-            <p className="tablero-datos-nota">La pregunta no tiene agrupaciones.</p>
+            <p className="tablero-hoja-vacio">Sin agrupaciones.</p>
           )}
           <div className="tablero-datos-nueva">
             <PulsoInput size="sm" aria-label="Nombre de la unión" placeholder="Nombre de la unión" value={nombre} maxLength={LARGO_ETIQUETA_GRUPO} onChange={(e) => setNombre(e.target.value)} />
-            <ul className="tablero-datos-lista" data-qa-geometry-group="tablero/datos/union" data-qa-geometry-contract="intrinsic">
+            <ul className="tablero-hoja-lista" data-qa-geometry-group="tablero/datos/union" data-qa-geometry-contract="intrinsic">
               {v.opciones.map((o) => {
                 const en = ocupadas.get(o.codigo);
                 return (
-                  <li key={o.codigo}>
+                  <li key={o.codigo} className="tablero-hoja-renglon">
                     <PulsoSwitch
                       label={o.etiqueta}
                       description={en ? `Ya está en ${en}` : undefined}
@@ -223,58 +224,46 @@ export function PestanaAgrupaciones({ tablero, fuente, onIrAPreguntas }: { table
   const unidas = conOcultas.filter((x) => (capas.agrupaciones[x.v.variable] ?? []).some((g) => g.id === ID_OTROS)).length;
 
   return (
-    <div className="tablero-datos-agrupaciones">
-      <div className="tablero-datos-dos" data-qa-geometry-group="tablero/datos/agrupaciones" data-qa-geometry-contract="intrinsic">
-        <Panel
-          className="tablero-datos-panel"
-          title={(
-            <span className="tablero-datos-titulo">
-              <Layers size={16} aria-hidden="true" />
-              Opciones con pocos casos
-              {frecuencias.estado === "listo" ? <span className="tablero-datos-cuenta">{`${unidas} de ${conOcultas.length}`}</span> : null}
-            </span>
-          )}
-          hint={tablero.proteccion === "estricta" ? "Un grupo no se muestra cuando con su cifra se podría deducir, restando, una opción que el tablero oculta." : undefined}
-        >
+    <Hoja className="tablero-datos-agrupaciones">
+      <ColumnasDeHoja grupo="tablero/datos/agrupaciones">
+        <SeccionDeHoja data-qa-geometry-capacity="owned" titulo="Opciones con pocos casos" icono={Layers} cuenta={frecuencias.estado === "listo" ? `${unidas} de ${conOcultas.length}` : null}>
+          {tablero.proteccion === "estricta" ? <p className="tablero-datos-nota">Un grupo no se muestra si con su cifra se puede deducir una opción oculta.</p> : null}
           {frecuencias.estado === "cargando" ? (
             <LoadingBlock label="Leyendo las respuestas del estudio" variant="inline" />
           ) : frecuencias.estado === "error" ? (
             <ErrorBlock label="No se pudieron leer las respuestas del estudio" causa={frecuencias.mensaje} />
           ) : conOcultas.length ? (
-            <ul className="tablero-datos-lista" data-qa-geometry-group="tablero/datos/otros" data-qa-geometry-contract="intrinsic">
+            <ul className="tablero-hoja-lista" data-qa-geometry-group="tablero/datos/otros" data-qa-geometry-contract="intrinsic">
               {conOcultas.map(({ v, ocultas }) => <FilaOtros key={v.variable} v={v} tablero={tablero} ocultas={ocultas} />)}
             </ul>
           ) : (
-            <p className="tablero-datos-nota">
+            <p className="tablero-hoja-vacio">
               {tablero.proteccion === "estricta"
-                ? "Ninguna pregunta tiene opciones ocultas por tener pocos casos."
-                : `Ninguna pregunta tiene opciones con menos de ${tablero.minimo_casos.insuficiente} casos.`}
+                ? "Ninguna pregunta tiene opciones ocultas."
+                : `Ninguna opción con menos de ${tablero.minimo_casos.insuficiente} casos.`}
             </p>
           )}
-        </Panel>
-        <Panel
-          className="tablero-datos-panel"
-          title={<span className="tablero-datos-titulo"><BarChart3 size={16} aria-hidden="true" />Extremos de las escalas</span>}
-        >
+        </SeccionDeHoja>
+        <SeccionDeHoja data-qa-geometry-capacity="owned" titulo="Extremos de las escalas" icono={BarChart3} cuenta={escalas.length || null}>
           {escalas.length ? (
             <ul className="tablero-datos-lista" data-qa-geometry-group="tablero/datos/extremos" data-qa-geometry-contract="intrinsic">
               {escalas.map((e) => <FilaExtremos key={e.clave} escala={e} tablero={tablero} />)}
             </ul>
           ) : (
             <div className="tablero-datos-vacio">
-              <p className="tablero-datos-nota">
+              <p className="tablero-hoja-vacio">
                 {confirmadas.size
-                  ? "Las escalas confirmadas no tienen de 3 a 7 puntos seguidos, así que no se les suman extremos."
-                  : "Ninguna lista de opciones está confirmada como escala. Los extremos solo se suman en una escala que el analista confirmó en Preguntas."}
+                  ? "Los extremos se suman en escalas de 3 a 7 puntos."
+                  : "Ninguna escala confirmada."}
               </p>
               <PulsoButton variant="secondary" size="sm" nav onClick={onIrAPreguntas}>Ir a Preguntas</PulsoButton>
             </div>
           )}
-        </Panel>
-      </div>
-      <Panel className="tablero-datos-panel" title={<span className="tablero-datos-titulo"><Combine size={16} aria-hidden="true" />Uniones de opciones</span>}>
+        </SeccionDeHoja>
+      </ColumnasDeHoja>
+      <SeccionDeHoja titulo="Uniones de opciones" icono={Combine}>
         <Uniones tablero={tablero} preguntas={deUnaOpcion} />
-      </Panel>
-    </div>
+      </SeccionDeHoja>
+    </Hoja>
   );
 }

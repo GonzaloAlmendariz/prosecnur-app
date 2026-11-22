@@ -229,6 +229,22 @@
   cursor: pointer;
 }
 
+/* Con el indicador deslizante del kit (Datos, Publicación, Recorridos) la pestaña activa se dice igual que en
+   Diseño: texto pleno y filete del módulo debajo. El indicador no pinta ficha. */
+.tablero-pestanas.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: transparent;
+  --pulso-gliding-indicator-border: transparent;
+  --pulso-gliding-indicator-shadow: none;
+  --pulso-gliding-active-color: var(--pulso-text);
+  flex-wrap: nowrap;
+}
+
+.tablero-pestanas.pulso-gliding-tab-list > .pulso-gliding-tab-indicator {
+  border-width: 0 0 2px;
+  border-color: var(--module-accent, var(--pulso-primary));
+  border-radius: 0;
+}
+
 .tablero-pestana.is-activa,
 .tablero-pagina-sola {
   color: var(--pulso-text);

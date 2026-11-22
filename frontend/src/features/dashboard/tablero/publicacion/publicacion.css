@@ -5,32 +5,18 @@
  */
 
 .tablero-publicacion-paquete {
-  display: grid;
-  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
-  align-items: start;
-  gap: var(--pulso-space-4);
   width: 100%;
-}
-
-.tablero-publicacion-principal,
-.tablero-publicacion-lateral {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-4);
-  min-width: 0;
-}
-
-@media (max-width: 1180px) {
-  .tablero-publicacion-paquete {
-    grid-template-columns: minmax(0, 1fr);
-  }
 }
 
 .tablero-publicacion-subtitulo {
   margin: var(--pulso-space-4) 0 var(--pulso-space-2);
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-hoja-cab + .tablero-publicacion-subtitulo {
+  margin-top: 0;
 }
 
 .tablero-publicacion-nota {

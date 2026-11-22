@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bloqueDePrueba, resultadoDePrueba } from "../../bloques/pruebaDeBloques";
 import type { CargaDeBloque } from "../../modelo/contratoVista";
 import type { Pagina } from "../../modelo/tipos";
-import { casosDelFiltro } from "./casosDelLector";
+import { casosDelEstudioEnLaPagina, casosDelFiltro, textoDeCasosDelLector } from "./casosDelLector";
 
 const mujer = [{ variable: "E2_sex", codigo: "2" }];
 const casos = bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" }, "casos");
@@ -41,5 +41,25 @@ describe("textos de la cabecera", async () => {
     // QA E2, m6: sin espacio antes de la coma.
     expect(textoDeCasos(1283, 597)).toBe("1,283 casos en el estudio, 597 casos con el filtro");
     expect(textoDeCasos(1283, null)).toBe("1,283 casos en el estudio");
+  });
+});
+
+describe("casos del estudio en la cabecera del visor", () => {
+  it("toma los casos del bloque de conteo cuando la página no tiene filtro", () => {
+    expect(casosDelEstudioEnLaPagina(pagina, { casos: conteo(1283, []) })).toBe(1283);
+  });
+
+  it("con un filtro activo, con filtro fijo o sin bloque de conteo no dice nada", () => {
+    expect(casosDelEstudioEnLaPagina(pagina, { casos: conteo(640) })).toBeNull();
+    expect(casosDelEstudioEnLaPagina({ ...pagina, filtro: mujer[0] }, { casos: conteo(1283, []) })).toBeNull();
+    expect(casosDelEstudioEnLaPagina({ ...pagina, bloques: [sexo] }, {})).toBeNull();
+    const fijo = { ...casos, consulta: { ...casos.consulta!, filtro: mujer[0] } };
+    expect(casosDelEstudioEnLaPagina({ ...pagina, bloques: [fijo] }, { casos: conteo(1283, []) })).toBeNull();
+  });
+
+  it("escribe los casos del estudio y, si los hay, los del filtro", () => {
+    expect(textoDeCasosDelLector(1283, null)).toBe("1,283 casos en el estudio");
+    expect(textoDeCasosDelLector(1283, 640)).toBe("1,283 casos en el estudio, 640 casos con el filtro");
+    expect(textoDeCasosDelLector(1, null, "Docentes")).toBe("1 caso en la base Docentes");
   });
 });

@@ -8,7 +8,7 @@
  * avisos de la revisión del motor para este paso se leen arriba de Contenido, en llano.
  */
 
-import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
+import { Segmentado } from "../editor/controles/Segmentado";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
 import { PulsoInput } from "../../../../components/PulsoInput";
@@ -119,16 +119,7 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
             : null}
           <CampoLargo key={`a-${paso.id}`} rotulo="Texto de apoyo" valor={paso.apoyo} filas={3} largoMaximo={1000} alCambiar={(apoyo) => editar({ apoyo })} />
           <PulsoField label="Alineación" group>
-            <GlidingRadioGroup
-              value={paso.alinear ?? "izquierda"}
-              options={[["izquierda", "Izquierda"], ["centro", "Centro"]] as const}
-              getOptionValue={(o) => o[0]}
-              onValueChange={(v) => editar({ alinear: v === "izquierda" ? null : v })}
-              className="tablero-insp-segmentado is-ancho"
-              aria-label="Alineación del titular"
-            >
-              {(o) => <span>{o[1]}</span>}
-            </GlidingRadioGroup>
+            <Segmentado valor={paso.alinear ?? "izquierda"} opciones={[["izquierda", "Izquierda"], ["centro", "Centro"]] as const} alCambiar={(v) => editar({ alinear: v === "izquierda" ? null : v })} etiqueta="Alineación del titular" />
           </PulsoField>
         </SeccionDelInspector>
 
@@ -173,30 +164,12 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
             ) : null}
             {paso.maqueta === "mapa" ? (
               <PulsoField label="Forma del mapa" group>
-                <GlidingRadioGroup
-                  value={paso.mapa_modo ?? "coropleta"}
-                  options={[["coropleta", "Áreas"], ["burbujas", "Burbujas"]] as const}
-                  getOptionValue={(o) => o[0]}
-                  onValueChange={(v) => editar({ mapa_modo: v === "coropleta" ? null : v })}
-                  className="tablero-insp-segmentado is-ancho"
-                  aria-label="Forma del mapa"
-                >
-                  {(o) => <span>{o[1]}</span>}
-                </GlidingRadioGroup>
+                <Segmentado valor={paso.mapa_modo ?? "coropleta"} opciones={[["coropleta", "Áreas"], ["burbujas", "Burbujas"]] as const} alCambiar={(v) => editar({ mapa_modo: v === "coropleta" ? null : v })} etiqueta="Forma del mapa" />
               </PulsoField>
             ) : null}
             {paso.maqueta === "comparacion" ? (
               <PulsoField label="Comparar" group>
-                <GlidingRadioGroup
-                  value={paso.comparar ?? "filtros"}
-                  options={[["filtros", "Dos filtros"], ["graficos", "Dos bloques"]] as const}
-                  getOptionValue={(o) => o[0]}
-                  onValueChange={(comparar) => fuente({ comparar, filtro_a: [], filtro_b: [], foco_b: comparar === "graficos" ? paso.foco_b : null })}
-                  className="tablero-insp-segmentado is-ancho"
-                  aria-label="Comparación de la lámina"
-                >
-                  {(o) => <span>{o[1]}</span>}
-                </GlidingRadioGroup>
+                <Segmentado valor={paso.comparar ?? "filtros"} opciones={[["filtros", "Dos filtros"], ["graficos", "Dos bloques"]] as const} alCambiar={(comparar) => fuente({ comparar, filtro_a: [], filtro_b: [], foco_b: comparar === "graficos" ? paso.foco_b : null })} etiqueta="Comparación de la lámina" />
               </PulsoField>
             ) : null}
             {comparaFiltros ? (
@@ -251,20 +224,16 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
 
         <SeccionDelInspector titulo="Movimiento" resumen={NOMBRES_DE_TRANSICION[paso.transicion ?? "transformar"]}>
           <PulsoField label="Transición" group>
-            <GlidingRadioGroup
-              value={paso.transicion ?? "transformar"}
-              options={TRANSICIONES}
-              getOptionValue={(o: Transicion) => o}
-              onValueChange={(transicion) => editar({ transicion })}
-              className="tablero-insp-segmentado is-ancho"
-              aria-label="Transición al llegar a esta lámina"
-            >
-              {(o) => <span>{NOMBRES_DE_TRANSICION[o]}</span>}
-            </GlidingRadioGroup>
+            <Segmentado
+              valor={paso.transicion ?? "transformar"}
+              opciones={TRANSICIONES.map((o: Transicion) => [o, NOMBRES_DE_TRANSICION[o]] as const)}
+              alCambiar={(transicion) => editar({ transicion })}
+              etiqueta="Transición al llegar a esta lámina"
+            />
           </PulsoField>
           <PulsoSwitch
             label="Construir por partes"
-            description="Al presentar, el titular, el gráfico y el texto entran uno por uno."
+            description="El titular, el gráfico y el texto entran uno por uno."
             checked={paso.construir === true}
             onCheckedChange={(construir) => editar({ construir })}
           />
@@ -306,7 +275,7 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
             filas={4}
             filasMaximas={10}
             largoMaximo={4000}
-            ayuda="No se dibuja en la lámina ni viaja al tablero publicado."
+            ayuda="No se publica."
             alCambiar={(nota) => editar({ nota })}
           />
         </SeccionDelInspector>

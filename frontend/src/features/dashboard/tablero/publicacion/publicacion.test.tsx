@@ -64,13 +64,13 @@ describe("Publicación > Paquete", () => {
   it("muestra el contenido, el efecto en el estudio y el destino previsto sin botón", () => {
     const { onPublicar } = montar();
     const texto = nodo.textContent ?? "";
-    expect(texto).toContain("Contenido del tablero publicado");
+    expect(texto).toContain("Contenido");
     expect(texto).toContain("Panorama");
     expect(texto).toContain("76.8 kB");
     expect(texto).toContain("Efecto en el estudio");
     expect(texto).toContain("1 de 3 combinaciones de filtros tiene base pequeña");
     expect(texto).toContain("Enlace público");
-    expect(texto).toContain("Se habilita cuando el estudio tenga una cuenta de publicación.");
+    expect(texto).toContain("Requiere una cuenta de publicación");
     // El enlace público no tiene botón: el único de Destino es Publicar.
     expect(boton("Enlace público")).toBeUndefined();
     act(() => boton("Publicar")?.click());

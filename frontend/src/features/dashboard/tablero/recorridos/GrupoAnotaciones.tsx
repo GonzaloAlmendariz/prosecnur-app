@@ -7,7 +7,7 @@
  * con la cifra que el motor publica con el filtro del paso (W2).
  */
 
-import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
+import { Segmentado } from "../editor/controles/Segmentado";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
@@ -77,16 +77,7 @@ export function GrupoAnotaciones({ recorrido, paso, opciones }: GrupoAnotaciones
                 </div>
                 {comparacion ? (
                   <PulsoField label="Lado" group>
-                    <GlidingRadioGroup
-                      value={a.lado ?? "a"}
-                      options={[["a", "Izquierda"], ["b", "Derecha"]] as const}
-                      getOptionValue={(o) => o[0]}
-                      onValueChange={(lado) => cambiar(a, { lado })}
-                      className="tablero-insp-segmentado is-ancho"
-                      aria-label="Lado de la comparación"
-                    >
-                      {(o) => <span>{o[1]}</span>}
-                    </GlidingRadioGroup>
+                    <Segmentado valor={a.lado ?? "a"} opciones={[["a", "Izquierda"], ["b", "Derecha"]] as const} alCambiar={(lado) => cambiar(a, { lado })} etiqueta="Lado de la comparación" />
                   </PulsoField>
                 ) : null}
                 {a.tipo === "corchete" ? (

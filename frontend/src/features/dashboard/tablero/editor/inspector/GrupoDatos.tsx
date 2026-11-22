@@ -106,6 +106,11 @@ function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloqu
   // Solo estos tipos llevan algo más bajo la pregunta; sin ellos la casilla no reserva espacio.
   const conExtras = elegida !== undefined && (bloque.tipo === "cifra" || bloque.tipo === "hallazgo" || DE_COMPARACION.has(bloque.tipo));
   const extras = conExtras ? <ExtrasDeLaPregunta bloque={bloque} tablero={tablero} fuente={fuente} /> : null;
+  const elegir = (nombre: string) => {
+    const v = fuente.get(nombre);
+    if (!v) return;
+    parcharBloque(bloque.id, { consulta: consultaConPregunta(bloque, v), aspecto: conAspecto(bloque.aspecto, "titulo", v.etiqueta) });
+  };
   return (
     <Casilla
       icono={MessageCircleQuestion}
@@ -113,6 +118,7 @@ function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloqu
       valor={elegida ? (opciones.find((o) => o.valor === actual)?.rotulo ?? rotuloEnBiblioteca(elegida, capas.rotulos)) : null}
       titulo={elegida?.etiqueta}
       vacio={candidatas.length ? "Sin elegir" : "El estudio no tiene preguntas que este bloque sepa mostrar."}
+      soltar={{ opciones, alSoltar: elegir }}
       accion={(
         <SelectorDePregunta
           boton={elegida ? "Cambiar" : "Elegir"}
@@ -120,11 +126,7 @@ function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloqu
           valor={elegida ? actual : undefined}
           opciones={opciones}
           disabled={!candidatas.length}
-          alElegir={(nombre) => {
-            const v = fuente.get(nombre);
-            if (!v) return;
-            parcharBloque(bloque.id, { consulta: consultaConPregunta(bloque, v), aspecto: conAspecto(bloque.aspecto, "titulo", v.etiqueta) });
-          }}
+          alElegir={elegir}
         />
       )}
     >

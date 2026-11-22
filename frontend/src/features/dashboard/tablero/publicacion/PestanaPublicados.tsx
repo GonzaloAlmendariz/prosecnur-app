@@ -6,7 +6,7 @@
  */
 
 import { AccionesArchivo } from "../../../../components/entregables/AccionesArchivo";
-import { Panel } from "../../../../components/Panel";
+import { Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { EmptyState } from "../../../../components/States";
@@ -44,24 +44,15 @@ export function PestanaPublicados({ publicados, onIrAPaquete }: { publicados: re
     { id: "acciones", encabezado: "Archivo", ancho: 150, celda: (p) => <AccionesArchivo archivo={p.archivo} compacta sinDescargar /> },
   ];
   return (
-    <div className="tablero-publicacion-publicados">
-      <Panel
-        className="tablero-datos-panel"
-        title={(
-          <span className="tablero-datos-titulo">
-            <Archive size={16} aria-hidden="true" />
-            Tableros publicados
-            <span className="tablero-datos-cuenta">{publicados.length}</span>
-          </span>
-        )}
-      >
+    <Hoja className="tablero-publicacion-publicados">
+      <SeccionDeHoja titulo="Tableros publicados" icono={Archive} cuenta={publicados.length}>
         {publicados.length ? (
           <PulsoTable columnas={columnas} filas={[...publicados]} idDeFila={(p) => p.id} ariaLabel="Tableros publicados en esta sesión" altoMaximo={100000} />
         ) : (
           <EmptyState
             icon={<Archive size={22} aria-hidden="true" />}
             title="Ningún tablero publicado"
-            hint="Lo que publiques en esta sesión aparece aquí, con su archivo junto al proyecto."
+            hint="La lista es de esta sesión."
             cta={(
               <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquete}>
                 <Package size={14} aria-hidden="true" />
@@ -70,7 +61,7 @@ export function PestanaPublicados({ publicados, onIrAPaquete }: { publicados: re
             )}
           />
         )}
-      </Panel>
-    </div>
+      </SeccionDeHoja>
+    </Hoja>
   );
 }

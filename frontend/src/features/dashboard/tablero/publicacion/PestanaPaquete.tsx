@@ -10,7 +10,7 @@
 import { Alert } from "../../../../components/Alert";
 import { CifrasEnTarjeta } from "../../../../components/CifrasEnTarjeta";
 import { EstadoChip } from "../../../../components/EstadoChip";
-import { Panel } from "../../../../components/Panel";
+import { ColumnasDeHoja, Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Check, Filter, FolderOpen, Globe2, Minus, Package, ShieldCheck, UploadCloud } from "../../../../vendor/lucide-react";
@@ -29,10 +29,6 @@ export type PestanaPaqueteProps = {
   onPublicar: () => void;
   onIrA: (seccion: "recorridos" | "datos" | "diseno") => void;
 };
-
-function Titulo({ icono, texto }: { icono: JSX.Element; texto: string }) {
-  return <span className="tablero-datos-titulo">{icono}{texto}</span>;
-}
 
 /** Lo que viaja además de páginas y bloques. */
 function queMasViaja(r: ResumenDelPaquete): { id: string; texto: string; si: boolean }[] {
@@ -59,11 +55,12 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, ocup
   const omitidos = new Set(resumen.omitidos.map((o) => `${o.pagina}/${o.bloque}`)).size;
 
   return (
-    <div className="tablero-publicacion-paquete">
-      <div className="tablero-publicacion-principal" data-qa-geometry-group="tablero/publicacion/principal" data-qa-geometry-contract="intrinsic">
-        <Panel className="tablero-datos-panel" title={<Titulo icono={<Package size={16} aria-hidden="true" />} texto="Contenido del tablero publicado" />}>
+    <Hoja className="tablero-publicacion-paquete">
+      <ColumnasDeHoja proporcion="ancha">
+      <div className="tablero-hoja-col" data-qa-geometry-group="tablero/publicacion/principal" data-qa-geometry-contract="intrinsic">
+        <SeccionDeHoja titulo="Contenido" icono={Package} grupo="tablero/publicacion/contenido-partes">
           <CifrasEnTarjeta cifras={cifras} grupo="tablero/publicacion/contenido" />
-          <h3 className="tablero-publicacion-subtitulo">Páginas</h3>
+          <h4 className="tablero-publicacion-subtitulo">Páginas</h4>
           <ul className="tablero-publicacion-paginas">
             {tablero.paginas.map((p) => (
               <li key={p.id}>
@@ -72,7 +69,7 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, ocup
               </li>
             ))}
           </ul>
-          <h3 className="tablero-publicacion-subtitulo">También viaja</h3>
+          <h4 className="tablero-publicacion-subtitulo">También viaja</h4>
           <ul className="tablero-publicacion-lista tablero-publicacion-marcas">
             {queMasViaja(resumen).map((x) => (
               <li key={x.id} data-si={x.si ? "si" : "no"}>
@@ -81,21 +78,21 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, ocup
               </li>
             ))}
           </ul>
-        </Panel>
+        </SeccionDeHoja>
         {resumen.efecto ? <PanelEfecto efecto={resumen.efecto} /> : null}
       </div>
 
-      <div className="tablero-publicacion-lateral" data-qa-geometry-group="tablero/publicacion/lateral" data-qa-geometry-contract="intrinsic">
-        <Panel className="tablero-datos-panel" title={<Titulo icono={<Globe2 size={16} aria-hidden="true" />} texto="Destino" />}>
+      <div className="tablero-hoja-col" data-qa-geometry-group="tablero/publicacion/lateral" data-qa-geometry-contract="intrinsic">
+        <SeccionDeHoja titulo="Destino" icono={Globe2}>
           <ul className="tablero-publicacion-destinos">
             <li>
               <FolderOpen size={18} aria-hidden="true" />
-              <span className="tablero-publicacion-destino-texto"><strong>Carpeta o zip</strong><small>Se guarda junto al proyecto para abrirlo en local o entregarlo.</small></span>
+              <span className="tablero-publicacion-destino-texto"><strong>Carpeta o zip</strong><small>Junto al proyecto</small></span>
               <EstadoChip label="Elegido" tone="success" />
             </li>
             <li data-pendiente="si">
               <Globe2 size={18} aria-hidden="true" />
-              <span className="tablero-publicacion-destino-texto"><strong>Enlace público</strong><small>Se habilita cuando el estudio tenga una cuenta de publicación.</small></span>
+              <span className="tablero-publicacion-destino-texto"><strong>Enlace público</strong><small>Requiere una cuenta de publicación</small></span>
               <EstadoChip label="Pendiente" tone="neutral" detail="Falta decidir la cuenta y el lugar donde se publican los tableros." />
             </li>
           </ul>
@@ -112,9 +109,9 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, ocup
               {`${plural(omitidos, "bloque")} no ${omitidos === 1 ? "se calcula" : "se calculan"} con dos filtros a la vez: con esa combinación ${omitidos === 1 ? "muestra" : "muestran"} su cifra con un solo filtro.`}
             </p>
           ) : null}
-        </Panel>
+        </SeccionDeHoja>
 
-        <Panel className="tablero-datos-panel" title={<Titulo icono={<Filter size={16} aria-hidden="true" />} texto="Filtros del lector" />}>
+        <SeccionDeHoja titulo="Filtros del lector" icono={Filter} cuenta={filtros.length || null}>
           {filtros.length ? (
             <ul className="tablero-publicacion-filtros">
               {filtros.map((v) => {
@@ -130,26 +127,27 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, ocup
               })}
             </ul>
           ) : (
-            <p className="tablero-publicacion-nota">El tablero no declara filtros: el lector ve el estudio completo. Se declaran en Datos.</p>
+            <p className="tablero-hoja-vacio">Sin filtros: el lector ve todo el estudio.</p>
           )}
-        </Panel>
+        </SeccionDeHoja>
 
-        <Panel className="tablero-datos-panel" title={<Titulo icono={<ShieldCheck size={16} aria-hidden="true" />} texto="Lo que se publica y lo que no" />}>
-          <h3 className="tablero-publicacion-subtitulo">Se publica</h3>
+        <SeccionDeHoja titulo="Alcance de la publicación" icono={ShieldCheck} grupo="tablero/publicacion/alcance">
+          <h4 className="tablero-publicacion-subtitulo">Se publica</h4>
           <ul className="tablero-publicacion-lista tablero-publicacion-marcas">
             <li data-si="si"><Check size={14} aria-hidden="true" /><span>{`Porcentajes de ${plural(resumen.estados, "combinación de filtros", "combinaciones de filtros")}, con la base de cada cifra`}</span></li>
             {tablero.mostrar_casos ? <li data-si="si"><Check size={14} aria-hidden="true" /><span>El número de casos de cada opción</span></li> : null}
             <li data-si="si"><Check size={14} aria-hidden="true" /><span>Páginas, bloques, colores y recorridos, sin datos de personas</span></li>
           </ul>
-          <h3 className="tablero-publicacion-subtitulo">No se publica</h3>
+          <h4 className="tablero-publicacion-subtitulo">No se publica</h4>
           <ul className="tablero-publicacion-lista tablero-publicacion-marcas">
             <li data-si="no"><Minus size={14} aria-hidden="true" /><span>La base de datos, ni respuestas por persona ni identificadores</span></li>
             {tablero.mostrar_casos ? null : <li data-si="no"><Minus size={14} aria-hidden="true" /><span>El número de casos de cada opción</span></li>}
             <li data-si="no"><Minus size={14} aria-hidden="true" /><span>El número de casos de cada categoría de filtro</span></li>
             <li data-si="no"><Minus size={14} aria-hidden="true" /><span>Las notas del expositor de los recorridos</span></li>
           </ul>
-        </Panel>
+        </SeccionDeHoja>
       </div>
-    </div>
+      </ColumnasDeHoja>
+    </Hoja>
   );
 }

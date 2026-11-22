@@ -22,11 +22,17 @@ export function Comparacion(p: MaquetaProps) {
   return (
     <>
       <Cabecera p={p} filtro={filtroDeCabecera} />
-      <div className="tb-lam-cuerpo is-par" style={division(p.paso.division, 0.5)}>
+      {/* Los dos lados son un par: mismo alto siempre y, con la división de partida, mismo ancho (C2). */}
+      <div
+        className="tb-lam-cuerpo is-par"
+        style={division(p.paso.division, 0.5)}
+        data-qa-geometry-group="lamina-par"
+        data-qa-geometry-contract={p.paso.division === null || p.paso.division === undefined || p.paso.division === 0.5 ? "equal" : "intrinsic"}
+      >
         {(["a", "b"] as const).map((lado) => {
           const pieza = p.piezas[lado];
           return (
-            <div key={lado} className="tb-lam-par-lado" data-parte="2">
+            <div key={lado} className="tb-lam-par-lado" data-parte="2" data-qa-geometry-capacity="owned">
               <span className="tb-lam-par-rot">{rotuloDelLado(p, pieza) || "Sin bloque"}</span>
               <Ranura p={p} pieza={pieza} clase="is-grafico" zoom={1.05} lado={lado} />
             </div>

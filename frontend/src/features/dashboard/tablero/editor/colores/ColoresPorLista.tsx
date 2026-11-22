@@ -5,8 +5,8 @@
  * aplicar entera.
  *
  * La columna del centro dice de un vistazo qué lista se edita: su nombre, cuántas
- * opciones y preguntas tiene, una vista previa de cómo quedan sus colores en una
- * barra y, debajo, cada opción con su muestra. La muestra es el botón que abre el
+ * opciones y preguntas tiene, una maqueta del gráfico con sus colores (`MaquetaDeColores`)
+ * y, debajo, cada opción con su muestra. La muestra es el botón que abre el
  * selector de color (popover del kit) con los colores de datos de la casa
  * (`modelo/paletas.ts`). El documento guarda la paleta por lista y la usan todos
  * los bloques con una pregunta de esa lista.
@@ -26,20 +26,21 @@ import {
   conListaInvertida,
   conPaletaDeLista,
   listasDeLaFuente,
-  muestrasDePaleta,
   PALETAS,
   sinColoresDeLista,
   tieneColoresPropios,
+  TIPOS_DE_PALETA,
+  tipoDePartida,
   type ListaDeOpciones,
-  type TipoDePaleta,
 } from "../../modelo/paletas";
+import { MaquetaDeColores } from "./MaquetaDeColores";
 import { capasDe, conCapa } from "../../modelo/bases";
 import type { FuenteDelTablero, PaletasDeBase, Tablero } from "../../modelo/tipos";
 import "../controles/controles.css";
 import "./colores.css";
 import { useCapasVigentes } from "../../estado/baseVigente";
 
-const TIPOS: readonly TipoDePaleta[] = ["secuencial", "divergente", "categorica"];
+const TIPOS = TIPOS_DE_PALETA;
 
 const muestra = (token: string): CSSProperties => ({ "--tb-color": `var(${token})` }) as CSSProperties;
 
@@ -59,18 +60,6 @@ function textoDePreguntas(n: number, opciones: number): string {
   return `${opciones} ${opciones === 1 ? "opción" : "opciones"}, ${n} ${n === 1 ? "pregunta" : "preguntas"}`;
 }
 
-/** Pesos de muestra de la vista previa: geometría del dibujo, no una cifra del estudio. */
-const PESOS_DE_MUESTRA = [22, 31, 17, 26, 12, 19, 9, 14] as const;
-
-/** Cómo quedan los colores de la lista en una barra apilada. Decorativa: las opciones se leen en la lista de abajo. */
-function VistaPrevia({ tokens }: { tokens: readonly string[] }) {
-  return (
-    <div className="tablero-colores-previa" aria-hidden="true">
-      {tokens.map((t, i) => <i key={`${t}-${i}`} style={{ ...muestra(t), flexGrow: PESOS_DE_MUESTRA[i % PESOS_DE_MUESTRA.length] }} />)}
-    </div>
-  );
-}
-
 export type ColoresPorListaProps = { tablero: Tablero; fuente: FuenteDelTablero | null };
 
 export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
@@ -87,7 +76,8 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
         <p className="tablero-colores-vacio">El estudio no tiene listas de opciones con dos o más opciones.</p>
       ) : (
         <div className="tablero-colores" data-qa-geometry-group="tablero/colores" data-qa-geometry-contract="intrinsic">
-          <nav className="tablero-colores-col tablero-colores-indice" aria-label="Listas de opciones">
+          {/* Tres columnas de un diálogo de alto fijo, cada una con su scroll: el vacío bajo una lista corta es de su columna (C3). */}
+          <nav className="tablero-colores-col tablero-colores-indice" aria-label="Listas de opciones" data-qa-geometry-capacity="owned">
             <h3 className="tablero-colores-rotulo">{`${listas.length} ${listas.length === 1 ? "lista" : "listas"}`}</h3>
             <ul className="tablero-colores-listas">
               {listas.map((l) => {
@@ -106,7 +96,7 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
             </ul>
           </nav>
 
-          <section className="tablero-colores-col tablero-colores-detalle" aria-labelledby="tablero-colores-titulo">
+          <section className="tablero-colores-col tablero-colores-detalle" aria-labelledby="tablero-colores-titulo" data-qa-geometry-capacity="owned">
             <header className="tablero-colores-cab">
               <div className="tablero-colores-cab-textos">
                 <h3 id="tablero-colores-titulo" className="tablero-colores-titulo" title={nombreDeLista(lista)}>{nombreDeLista(lista)}</h3>
@@ -130,7 +120,9 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
                 </PulsoButton>
               </div>
             </header>
-            <VistaPrevia tokens={lista.opciones.map((o) => colores[o.codigo].token)} />
+            <div className="tablero-colores-previa">
+              <MaquetaDeColores tokens={lista.opciones.map((o) => colores[o.codigo].token)} escala={lista.escala} />
+            </div>
             <ul className="tablero-colores-opciones" aria-label="Opciones de la lista">
               {lista.opciones.map((o) => {
                 const c = colores[o.codigo];
@@ -186,15 +178,16 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
             </ul>
           </section>
 
-          <section className="tablero-colores-col tablero-colores-paletas" aria-labelledby="tablero-colores-paletas">
-            <h3 id="tablero-colores-paletas" className="tablero-colores-rotulo">Paletas para la lista</h3>
+          <section className="tablero-colores-col tablero-colores-paletas" aria-labelledby="tablero-colores-paletas" data-qa-geometry-capacity="owned">
+            <h3 id="tablero-colores-paletas" className="tablero-colores-rotulo">Paletas</h3>
             <ul>
               {TIPOS.map((t) => (
                 <TarjetaAccionable key={t} as="li" className="tablero-colores-paleta">
                   <AccionPrincipal className="tablero-accion" onClick={() => editar((p) => conPaletaDeLista(p, lista.lista, lista.opciones, t))} aria-label={`Aplicar la paleta ${PALETAS[t].nombre}`}>
                     <strong>{PALETAS[t].nombre}</strong>
                   </AccionPrincipal>
-                  <Franja grande tokens={muestrasDePaleta(t, lista.opciones.length).map((k) => k.token)} />
+                  <small>{t === tipoDePartida(lista.escala, lista.opciones.filter((o) => !(lista.escala && o.no_sustantiva === true)).length) ? `${PALETAS[t].uso}, de partida` : PALETAS[t].uso}</small>
+                  <Franja grande tokens={PALETAS[t].colores.map((k) => k.token)} />
                 </TarjetaAccionable>
               ))}
             </ul>

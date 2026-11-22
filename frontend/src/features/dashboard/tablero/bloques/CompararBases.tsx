@@ -16,9 +16,10 @@ import { formatoEntero } from "../modelo/formato";
 import { AVISO_FILTRO_SOLO_APLICA } from "./causas";
 import type { Aviso, Bloque, Celda, Resultado } from "../modelo/tipos";
 import { Cruce } from "./Cruce";
+import { EJE_DE_BASES } from "./partes";
 
 /** Nombre del eje de un bloque que compara bases, en el lugar del segmento de un cruce. Nunca se muestra. */
-export const EJE_DE_BASES = "base_datos";
+export { EJE_DE_BASES };
 
 export function comparaBases(bloque: Pick<Bloque, "consulta">): boolean {
   return (bloque.consulta?.comparar_bases?.length ?? 0) > 0;

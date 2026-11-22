@@ -12,6 +12,8 @@
 
 import type { ReactNode } from "react";
 import type { LucideIcon } from "../../../../../vendor/lucide-react";
+import { useCasillaQueRecibe } from "../arrastre/ArrastreDePreguntas";
+import type { SoltarEnCasilla } from "../arrastre/modeloArrastre";
 
 export type CasillaProps = {
   icono: LucideIcon;
@@ -26,13 +28,16 @@ export type CasillaProps = {
   causa?: string | null;
   /** El control que elige el valor (el desplegable con buscador, en forma de botón). */
   accion?: ReactNode;
+  /** La casilla recibe una pregunta arrastrada desde la biblioteca: las opciones y la acción de su desplegable. */
+  soltar?: SoltarEnCasilla;
   children?: ReactNode;
 };
 
-export function Casilla({ icono: Icono, nombre, valor, titulo, vacio, causa, accion, children }: CasillaProps) {
+export function Casilla({ icono: Icono, nombre, valor, titulo, vacio, causa, accion, soltar, children }: CasillaProps) {
   const apagada = Boolean(causa);
+  const recibe = useCasillaQueRecibe(nombre, apagada ? undefined : soltar);
   return (
-    <section className="tablero-rol" data-estado={apagada ? "apagada" : valor ? "con-valor" : "vacia"} aria-label={nombre} data-qa-geometry-member>
+    <section ref={recibe.ref} className={`tablero-rol${recibe.encima ? " is-destino" : recibe.espera ? " is-espera" : ""}`} data-estado={apagada ? "apagada" : valor ? "con-valor" : "vacia"} aria-label={nombre} data-qa-geometry-member>
       <span className="tablero-rol-icono" aria-hidden="true">
         <Icono size={15} strokeWidth={1.75} />
       </span>

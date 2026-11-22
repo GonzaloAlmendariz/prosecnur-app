@@ -75,7 +75,7 @@ function Etapas({ final }: { final: "hecho" | "fallo" | "cancelado" | null }) {
 
 function Revision({ resumen }: { resumen: ResumenDelPaquete }) {
   const filas = [
-    { id: "datos", icono: <ShieldCheck size={16} aria-hidden="true" />, titulo: "Datos personales", texto: "Viajan solo cifras agregadas, ni la base ni respuestas por persona. Al armarlo se revisa cada texto." },
+    { id: "datos", icono: <ShieldCheck size={16} aria-hidden="true" />, titulo: "Datos personales", texto: "Solo cifras agregadas, sin la base ni respuestas por persona." },
     { id: "cifras", icono: <Users size={16} aria-hidden="true" />, titulo: "Base de las cifras", texto: lineaDelEfecto(resumen.efecto) },
     { id: "tiempo", icono: <Clock size={16} aria-hidden="true" />, titulo: "Tiempo estimado", texto: textoDelTiempo(resumen.segundos_estimados) },
   ];
@@ -160,7 +160,7 @@ export function DialogoPublicar({ generacion, onPublicar, laminas, onIrARecorrid
       <div className="tablero-publicacion-resultado">
         <ContenedorEntregable estado={{ fase: "lista", titulo: "Tablero publicado", archivos: [ultimo.archivo], sinDescargar: true }} forma="bloque" onCerrar={cerrar} />
         <p className="tablero-publicacion-nota">
-          {`${plural(ultimo.paginas, "página")}, ${plural(ultimo.bloques, "bloque")} y ${plural(ultimo.combinaciones, "combinación de filtros", "combinaciones de filtros")}. Al descomprimir el zip, index.html abre el tablero en cualquier navegador, sin servidor.`}
+          {`${plural(ultimo.paginas, "página")}, ${plural(ultimo.bloques, "bloque")} y ${plural(ultimo.combinaciones, "combinación de filtros", "combinaciones de filtros")}. En el zip, index.html abre el tablero sin servidor.`}
         </p>
       </div>
     );

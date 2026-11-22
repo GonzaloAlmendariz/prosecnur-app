@@ -13,31 +13,11 @@
   padding-bottom: var(--pulso-space-6);
 }
 
-.tablero-datos-cuerpo,
-.tablero-datos-filtros,
-.tablero-datos-agrupaciones,
-.tablero-datos-minimo {
+.tablero-datos-cuerpo {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-4);
   min-width: 0;
-}
-
-.tablero-datos-dos {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(420px, 100%), 1fr));
-  align-items: start;
-  gap: var(--pulso-space-4);
-}
-
-.tablero-datos-panel {
-  min-width: 0;
-}
-
-.tablero-datos-titulo {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-2);
 }
 
 .tablero-datos-cuenta {
@@ -47,34 +27,30 @@
   font-variant-numeric: tabular-nums;
 }
 
-.tablero-datos-buscador {
-  max-width: 420px;
-  margin-bottom: var(--pulso-space-3);
+input.tablero-datos-buscador {
+  width: min(320px, 46vw);
 }
 
+/* Ícono del tipo y, a su derecha, el enunciado con sus marcas. */
 .tablero-datos-pregunta {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-2);
   min-width: 0;
   padding: var(--pulso-space-1) 0;
   white-space: normal;
 }
 
+.tablero-datos-pregunta-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
 .tablero-datos-enunciado {
   color: var(--pulso-text);
-}
-
-.tablero-datos-marcas {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-2);
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-}
-
-.tablero-datos-tipo {
-  font-weight: var(--pulso-weight-semibold);
 }
 
 .tablero-datos-filtro {
@@ -132,7 +108,6 @@
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-4);
-  margin-top: var(--pulso-space-3);
 }
 
 .tablero-datos-filtro-declarado + .tablero-datos-filtro-declarado {
@@ -146,6 +121,11 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: var(--pulso-space-2);
+}
+
+.tablero-datos-filtro-nombre strong {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .tablero-datos-filtro-nombre {
@@ -227,12 +207,6 @@
   white-space: normal;
 }
 
-.tablero-datos-pie {
-  margin-top: var(--pulso-space-4);
-  padding-top: var(--pulso-space-3);
-  border-top: 1px solid var(--pulso-border);
-}
-
 .tablero-datos-extremos + .tablero-datos-extremos {
   padding-top: var(--pulso-space-3);
   border-top: 1px solid var(--pulso-border);
@@ -278,11 +252,19 @@
   color: var(--pulso-text);
 }
 
+/* A la izquierda la pregunta y sus agrupaciones; a la derecha, la unión nueva. */
 .tablero-datos-uniones {
   display: grid;
-  grid-template-columns: minmax(0, 320px) minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 360px) minmax(0, 1fr);
+  grid-template-rows: auto 1fr;
   align-items: start;
-  gap: var(--pulso-space-4);
+  gap: var(--pulso-space-3) var(--pulso-space-6);
+}
+
+.tablero-datos-uniones > .tablero-datos-nueva {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+  max-width: 520px;
 }
 
 @media (max-width: 1100px) {
@@ -332,8 +314,39 @@
   background: var(--pulso-success-bg);
 }
 
-.tablero-datos-minimo > .tablero-datos-panel .tablero-datos-nota {
+.tablero-datos-minimo .pulso-table-scroll + .tablero-datos-nota {
   margin-top: var(--pulso-space-3);
+}
+
+/* Preguntas que pueden ser filtro: el interruptor con su nombre y, a la derecha, cuántas categorías ofrece. */
+.tablero-datos-candidatos .pulso-switch-field {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tablero-datos-candidatos .pulso-switch-field-label {
+  white-space: normal;
+}
+
+.tablero-datos-candidato-cuenta {
+  flex: none;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tablero-datos-agrupacion .pulso-switch-field,
+.tablero-datos-nueva .pulso-switch-field {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tablero-datos-agrupacion .pulso-switch-field-label,
+.tablero-datos-nueva .pulso-switch-field-label {
+  white-space: normal;
 }
 
 /* Texto de ejemplo entero, en varias líneas si hace falta: es un dato del estudio, no se recorta. */
@@ -429,12 +442,6 @@ input.tablero-datos-rotulo.is-sugerido {
 }
 
 /* Datos > Territorio (E6): la pregunta y el nivel en una fila; cada opción con su código de área y su estado. */
-.tablero-datos-territorio {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-4);
-}
-
 .tablero-territorio-eleccion {
   display: flex;
   flex-wrap: wrap;

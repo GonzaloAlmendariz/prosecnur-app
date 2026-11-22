@@ -40,7 +40,7 @@ function TarjetaDeListo({ listo, alElegir }: { listo: RecorridoListo; alElegir: 
           <AccionPrincipal onClick={alElegir}>{listo.nombre}</AccionPrincipal>
         </span>
         <span className="tablero-rec-listo-cuenta">{laminas(listo.pasos.length)}</span>
-        <span className="tablero-rec-listo-tira" aria-hidden="true">
+        <span className="tablero-rec-listo-tira" aria-hidden="true" data-qa-geometry-group={`tablero/recorridos/listo/${listo.clave}`} data-qa-geometry-contract="equal">
           {listo.pasos.slice(0, MINIS).map((p, i) => (
             <LaminaConCifras key={p.id} recorrido={r} paso={p} indice={i} modo="mini" className="tablero-rec-listo-mini" />
           ))}

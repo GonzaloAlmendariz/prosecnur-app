@@ -138,17 +138,38 @@ export const TONOS_SECUENCIA = [
   "var(--pulso-data-seq-5)",
 ] as const;
 
-/** Tonos categóricos (paleta muted de Paul Tol, apta para daltonismo; `tokens-datos.css`). */
+/**
+ * Tonos de las opciones y las series sin lista de opciones (dona, segmentos de un cruce, líneas): la rampa de azules
+ * de la marca, la misma de partida de una lista sin orden (`modelo/paletas.ts`, `AZULES`), que sigue la paleta
+ * categórica de Gráficos con los tokens más cercanos de `tokens-datos.css`.
+ */
 export const TONOS_CATEGORICOS = [
-  "var(--pulso-mapa-tono-0)",
-  "var(--pulso-mapa-tono-1)",
-  "var(--pulso-mapa-tono-2)",
-  "var(--pulso-mapa-tono-3)",
-  "var(--pulso-mapa-tono-4)",
-  "var(--pulso-mapa-tono-5)",
-  "var(--pulso-mapa-tono-6)",
-  "var(--pulso-mapa-tono-7)",
+  "var(--pulso-sig-capsula-texto)",
+  "var(--pulso-mapa-viv-4)",
+  "var(--pulso-sig-trama)",
+  "var(--pulso-mapa-zona)",
+  "var(--pulso-mapa-reemplazo-borde)",
+  "var(--pulso-mapa-viv-6)",
+  "var(--pulso-mapa-viv-2)",
+  "var(--pulso-mapa-viv-1)",
 ] as const;
+
+/**
+ * Tonos de las bases de un gráfico que compara bases: cada público con su color, como la paleta de actores de
+ * Gráficos (`estandar_pulso.json`, `ppt.paletas.actores`: #0B4F8C, #2A9D8F, #E9C46A, #8E9DBD, #081F5C y #9DC3E6),
+ * con el token más cercano de `tokens-datos.css`. Se asignan por posición de la base en el gráfico.
+ */
+export const TONOS_DE_BASES = [
+  "var(--pulso-mapa-viv-6)",
+  "var(--pulso-mapa-tono-0)",
+  "var(--pulso-mapa-tono-7)",
+  "var(--pulso-sig-trama)",
+  "var(--pulso-sig-capsula-texto)",
+  "var(--pulso-mapa-viv-2)",
+] as const;
+
+/** Segmento con que un gráfico que compara bases nombra el eje de las bases (`CompararBases.tsx`). */
+export const EJE_DE_BASES = "base_datos";
 
 /** Tono de una opción en una escala ordenada: escalones 1 a 5 de la secuencia de datos, repartidos. */
 export function tonoOrdinal(i: number, k: number): number {

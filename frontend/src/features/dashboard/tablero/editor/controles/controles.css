@@ -257,3 +257,122 @@
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text-muted);
 }
+
+/* --- Hoja de una pestaña (Datos, Publicación) ------------------------------------ */
+
+/* Una sola superficie por pestaña; dentro, secciones planas separadas por un filete. */
+.tablero-hoja.pulso-panel {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-bottom: 0;
+}
+
+.tablero-hoja-sec {
+  min-width: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-5);
+}
+
+.tablero-hoja > * + *,
+.tablero-hoja-col > * + * {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-hoja-cols {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  align-items: stretch;
+  min-width: 0;
+}
+
+.tablero-hoja-cols[data-proporcion="ancha"] {
+  grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr);
+}
+
+.tablero-hoja-cols > * + * {
+  border-left: 1px solid var(--pulso-border);
+}
+
+.tablero-hoja-col {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+@media (max-width: 1100px) {
+  .tablero-hoja-cols,
+  .tablero-hoja-cols[data-proporcion="ancha"] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .tablero-hoja-cols > * + * {
+    border-top: 1px solid var(--pulso-border);
+    border-left: 0;
+  }
+}
+
+.tablero-hoja-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: var(--pulso-control-height-sm);
+  margin-bottom: var(--pulso-space-3);
+}
+
+.tablero-hoja-icono {
+  flex: none;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-hoja-tit {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.3;
+}
+
+.tablero-hoja-cuenta {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-hoja-acciones {
+  display: inline-flex;
+  flex: 0 1 auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  margin-left: auto;
+}
+
+/* Renglón de una lista de la hoja: texto a la izquierda, control o dato a la derecha, filete entre renglones. */
+.tablero-hoja-lista {
+  display: flex;
+  flex-direction: column;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-hoja-renglon {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  min-height: 40px;
+  padding-block: var(--pulso-space-2);
+}
+
+.tablero-hoja-renglon + .tablero-hoja-renglon {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-hoja-vacio {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-body-size);
+}

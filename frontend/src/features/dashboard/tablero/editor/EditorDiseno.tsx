@@ -10,6 +10,8 @@ import { baseDePagina } from "../modelo/bases";
 import type { BasesDeLaVista, CargaDeBloque, EtiquetasDeCategorias, ListasDePreguntas } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
 import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
+import { ArrastreDePreguntas, ZonaDelLienzo } from "./arrastre/ArrastreDePreguntas";
+import { anadirPregunta } from "./biblioteca/accionesBiblioteca";
 import Biblioteca from "./biblioteca/Biblioteca";
 import Inspector from "./inspector/Inspector";
 import { Lienzo } from "./Lienzo";
@@ -129,6 +131,10 @@ export function EditorDiseno(props: EditorDisenoProps) {
           {props.children}
         </div>
       ) : (
+        <ArrastreDePreguntas alSoltarEnLienzo={(variable) => {
+          const v = fuente?.variables.find((x) => x.variable === variable);
+          if (v) anadirPregunta(pagina.id, v);
+        }}>
         <div
           ref={zonas}
           className="tablero-zonas"
@@ -149,7 +155,7 @@ export function EditorDiseno(props: EditorDisenoProps) {
               <Biblioteca tablero={tablero} pagina={pagina} fuente={fuente} />
             </aside>
           ) : null}
-          <div {...panel} className="tablero-zona tablero-zona-lienzo">
+          <ZonaDelLienzo {...panel} className="tablero-zona tablero-zona-lienzo">
             <Lienzo
               tablero={tablero}
               pagina={pagina}
@@ -162,11 +168,12 @@ export function EditorDiseno(props: EditorDisenoProps) {
               bases={props.bases}
               movimientoReducido={props.movimientoReducido}
             />
-          </div>
+          </ZonaDelLienzo>
           <aside className="tablero-zona tablero-zona-inspector" aria-label="Inspector">
             <Inspector tablero={tablero} pagina={pagina} fuente={fuente} cargas={props.cargas} bases={props.bases} />
           </aside>
         </div>
+        </ArrastreDePreguntas>
       )}
     </div>
     </ProveedorDeBase>

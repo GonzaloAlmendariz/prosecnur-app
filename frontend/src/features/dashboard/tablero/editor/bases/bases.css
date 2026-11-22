@@ -5,6 +5,13 @@
  */
 
 /* Plana, sin caja: el ícono de base y el rótulo en la letra chica del módulo. */
+.tablero-base-cambio {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+}
+
 .tablero-base-pastilla {
   display: inline-flex;
   flex: 0 0 auto;

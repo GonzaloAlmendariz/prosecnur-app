@@ -1,0 +1,40 @@
+/* Arrastre de una pregunta de la biblioteca: la ficha que viaja con el puntero y el resalte de los destinos.
+   Sin cajas propias: el filete va con `box-shadow` interior. */
+
+.tablero-arrastre-ficha {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  max-width: 260px;
+  padding: 6px var(--pulso-space-3) 6px var(--pulso-space-2);
+  background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 1px var(--module-accent, var(--pulso-primary)), var(--pulso-shadow-med);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  cursor: grabbing;
+}
+
+.tablero-arrastre-ficha > span:last-child {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Una casilla que puede recibir la pregunta en vuelo se anuncia con un filete tenue; con la pregunta encima, pleno. */
+.tablero-rol.is-espera {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 45%, transparent);
+}
+
+.tablero-rol.is-destino {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  box-shadow: inset 0 0 0 2px var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-zona-lienzo.is-destino > .tablero-lienzo-marco > .tablero-lienzo {
+  box-shadow: inset 0 0 0 2px var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-bib-pregunta.is-arrastrando {
+  opacity: 0.5;
+}

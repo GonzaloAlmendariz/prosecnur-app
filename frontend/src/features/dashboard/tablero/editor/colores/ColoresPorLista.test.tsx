@@ -42,7 +42,7 @@ describe("colores por lista", () => {
     expect(useTableroStore.getState().documento?.paletas).toEqual({ default: { sexo: { "1": "#ddcc77" } } });
     pintar();
     expect(document.querySelector("button[aria-label^='Color de Hombre']")?.getAttribute("aria-label")).toBe("Color de Hombre: Arena");
-    expect(document.querySelectorAll(".tablero-colores-previa > i"), "la vista previa lleva un tramo por opción").toHaveLength(2);
+    expect(document.querySelectorAll(".tablero-colores-maqueta circle"), "la vista previa lleva un arco por opción").toHaveLength(2);
     act(() => root.unmount());
     host.remove();
   });

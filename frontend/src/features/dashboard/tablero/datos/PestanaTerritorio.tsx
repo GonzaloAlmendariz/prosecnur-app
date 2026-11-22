@@ -10,11 +10,12 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { Alert } from "../../../../components/Alert";
-import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
-import { Panel } from "../../../../components/Panel";
+import { Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
+import { opcionesDePreguntas } from "../editor/controles/modeloSelector";
+import { Segmentado } from "../editor/controles/Segmentado";
+import { SelectorDePregunta } from "../editor/controles/SelectorDePregunta";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
-import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { EmptyState, LoadingBlock } from "../../../../components/States";
 import { Map as IconoMapa, MapPin, X } from "../../../../vendor/lucide-react";
 import { causaDelMapa, pedirGeo } from "../estado/geoDelTablero";
@@ -23,7 +24,6 @@ import { causaSinArea, DIGITOS_DEL_NIVEL, NOMBRE_DEL_NIVEL, ubigeoValido, type G
 import { declararTerritorio, emparejarArea } from "../modelo/operaciones";
 import { NIVELES_TERRITORIO, type FuenteDelTablero, type NivelTerritorio, type Tablero, type VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
-import { nombreDe } from "./modeloDatos";
 import { useCapasVigentes } from "../estado/baseVigente";
 import { capasDe } from "../modelo/bases";
 
@@ -107,54 +107,42 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
   };
 
   return (
-    <div className="tablero-datos-territorio" data-qa-geometry-group="tablero/datos/territorio" data-qa-geometry-contract="intrinsic">
-      <Panel className="tablero-datos-panel" title={<span className="tablero-datos-titulo"><MapPin size={16} aria-hidden="true" />Pregunta territorial</span>}>
+    <Hoja className="tablero-datos-territorio" data-qa-geometry-group="tablero/datos/territorio" data-qa-geometry-contract="intrinsic">
+      <SeccionDeHoja titulo="Pregunta territorial" icono={MapPin}>
         <div className="tablero-territorio-eleccion">
-          <PulsoSelect
+          <SelectorDePregunta
             ariaLabel="Pregunta territorial"
-            value={terr?.variable}
-            placeholder="Elige la pregunta"
-            onValueChange={(v) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, v, capasDe(d, base).territorio?.nivel ?? "distrito")); }}
-            options={preguntas.map((v) => ({ value: v.variable, label: nombreDe(v, capas) }))}
+            valor={terr?.variable}
+            placeholder="Elegir la pregunta"
+            opciones={opcionesDePreguntas(preguntas, capas.rotulos)}
+            alElegir={(v) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, v, capasDe(d, base).territorio?.nivel ?? "distrito")); }}
           />
-          <GlidingRadioGroup
-            value={nivel}
-            options={NIVELES_TERRITORIO}
-            getOptionValue={(n) => n}
-            getOptionProps={() => ({ disabled: !terr })}
-            onValueChange={(n) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, capasDe(d, base).territorio?.variable ?? null, n)); }}
-            className="tablero-insp-segmentado"
-            aria-label="Nivel del mapa"
-          >
-            {(n) => <span>{NOMBRE_DEL_NIVEL[n]}</span>}
-          </GlidingRadioGroup>
+          <Segmentado
+            compacto
+            etiqueta="Nivel del mapa"
+            valor={nivel}
+            opciones={NIVELES_TERRITORIO.map((n) => [n, NOMBRE_DEL_NIVEL[n]] as const)}
+            apagada={() => !terr}
+            alCambiar={(n) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, capasDe(d, base).territorio?.variable ?? null, n)); }}
+          />
           {terr ? (
-            <PulsoButton variant="secondary" size="sm" onClick={() => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, null, "distrito")); }}>
+            <PulsoButton variant="ghost" size="sm" onClick={() => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, null, "distrito")); }}>
               <X size={14} aria-hidden="true" />
-              Quitar la pregunta territorial
+              Quitar
             </PulsoButton>
           ) : null}
         </div>
         {!terr ? (
           <EmptyState
             icon={<IconoMapa size={22} aria-hidden="true" />}
-            title="Sin pregunta territorial no hay mapa"
-            hint="Elige la pregunta que dice dónde está cada caso y el nivel del mapa."
+            title="Sin pregunta territorial"
+            hint="Los mapas necesitan la pregunta que ubica cada caso."
           />
         ) : null}
-      </Panel>
+      </SeccionDeHoja>
 
       {terr && pregunta ? (
-        <Panel
-          className="tablero-datos-panel"
-          title={(
-            <span className="tablero-datos-titulo">
-              <IconoMapa size={16} aria-hidden="true" />
-              Áreas
-              <span className="tablero-datos-cuenta">{`${conArea} de ${pregunta.opciones.length} con área`}</span>
-            </span>
-          )}
-        >
+        <SeccionDeHoja titulo="Áreas" icono={IconoMapa} cuenta={`${conArea} de ${pregunta.opciones.length} con área`}>
           {carga.estado === "error" ? <Alert kind="warn"><strong>No se puede armar el mapa.</strong> {carga.mensaje}</Alert> : null}
           {/* Las opciones sin área ya lo dicen en su fila; los demás avisos del motor van aquí. */}
           {carga.estado === "listo" && avisosAparte(carga.geo).length ? (
@@ -193,8 +181,8 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
           {carga.estado === "listo" && carga.geo.procedencia?.fuente ? (
             <p className="tablero-datos-nota">{`Cartografía: ${carga.geo.procedencia.fuente}. ${carga.geo.procedencia.licencia}.`}</p>
           ) : null}
-        </Panel>
+        </SeccionDeHoja>
       ) : null}
-    </div>
+    </Hoja>
   );
 }

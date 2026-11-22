@@ -12,6 +12,7 @@ import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { Filter, Plus, SearchX } from "../../../../../vendor/lucide-react";
 import type { Tablero, VariableDeFuente } from "../../modelo/tipos";
+import { useArrastreDePregunta } from "../arrastre/ArrastreDePreguntas";
 import { IconoDeTipo } from "../controles/IconoDeTipo";
 import { gruposDePreguntas, rotuloEnBiblioteca } from "./modeloBiblioteca";
 import { useCapasVigentes } from "../../estado/baseVigente";
@@ -24,6 +25,34 @@ export type BibliotecaPreguntasProps = {
   alBorrarBusqueda: () => void;
   alBuscarEnBloques: () => void;
 };
+
+/** Una pregunta: la fila entera añade su bloque con un clic y, arrastrada, va al lienzo o a una casilla del panel. */
+function FilaDePregunta({ v, rotulo, filtro, alAnadir }: { v: VariableDeFuente; rotulo: string; filtro: boolean; alAnadir: (v: VariableDeFuente) => void }) {
+  const arrastre = useArrastreDePregunta({ variable: v.variable, rotulo, tipo: v.tipo });
+  return (
+    <TarjetaAccionable as="li" variante="fila" className={`tablero-bib-pregunta${arrastre.arrastrando ? " is-arrastrando" : ""}`} data-qa-geometry-member>
+      <IconoDeTipo tipo={v.tipo} />
+      <AccionPrincipal
+        ref={arrastre.ref}
+        {...arrastre.listeners}
+        className="tablero-accion tablero-bib-pregunta-accion"
+        onClick={() => alAnadir(v)}
+        aria-label={`Añadir ${rotulo}`}
+        title={v.etiqueta}
+      >
+        <span className="tablero-bib-pregunta-rot">{rotulo}</span>
+      </AccionPrincipal>
+      {filtro ? (
+        <span className="tablero-bib-filtro" role="img" aria-label="Filtro del tablero" title="Filtro del tablero">
+          <Filter size={12} aria-hidden="true" />
+        </span>
+      ) : null}
+      <span className="tablero-bib-anadir" aria-hidden="true">
+        <Plus size={14} />
+      </span>
+    </TarjetaAccionable>
+  );
+}
 
 export function BibliotecaPreguntas({ tablero, variables, busqueda, alAnadir, alBorrarBusqueda, alBuscarEnBloques }: BibliotecaPreguntasProps) {
   const capas = useCapasVigentes(tablero);
@@ -54,26 +83,9 @@ export function BibliotecaPreguntas({ tablero, variables, busqueda, alAnadir, al
             <small>{g.preguntas.length}</small>
           </h4>
           <ul className="tablero-bib-lista" data-qa-geometry-group={`tablero/biblioteca/${g.id || "sin"}`} data-qa-geometry-contract="intrinsic">
-            {g.preguntas.map((v) => {
-              const rotulo = rotuloEnBiblioteca(v, capas.rotulos);
-              const filtro = tablero.cortes.variables.includes(v.variable);
-              return (
-                <TarjetaAccionable key={v.variable} as="li" variante="fila" className="tablero-bib-pregunta" data-qa-geometry-member>
-                  <IconoDeTipo tipo={v.tipo} />
-                  <AccionPrincipal className="tablero-accion tablero-bib-pregunta-accion" onClick={() => alAnadir(v)} aria-label={`Añadir ${rotulo}`} title={v.etiqueta}>
-                    <span className="tablero-bib-pregunta-rot">{rotulo}</span>
-                  </AccionPrincipal>
-                  {filtro ? (
-                    <span className="tablero-bib-filtro" role="img" aria-label="Filtro del tablero" title="Filtro del tablero">
-                      <Filter size={12} aria-hidden="true" />
-                    </span>
-                  ) : null}
-                  <span className="tablero-bib-anadir" aria-hidden="true">
-                    <Plus size={14} />
-                  </span>
-                </TarjetaAccionable>
-              );
-            })}
+            {g.preguntas.map((v) => (
+              <FilaDePregunta key={v.variable} v={v} rotulo={rotuloEnBiblioteca(v, capas.rotulos)} filtro={tablero.cortes.variables.includes(v.variable)} alAnadir={alAnadir} />
+            ))}
           </ul>
         </section>
       ))}

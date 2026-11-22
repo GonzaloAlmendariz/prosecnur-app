@@ -257,6 +257,8 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
   const numerados = rotulos.filter((o) => o.numero !== null);
   return (
     <div className="tb-mapa">
+      {/* El marco cede alto cuando el bloque es bajo; el lienzo conserva su proporción dentro (bloques.css). */}
+      <div className="tb-mapa-marco">
       <div
         ref={marco}
         className={`tb-mapa-lienzo${zoom.k > 1 ? " is-acercado" : ""}`}
@@ -343,6 +345,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
             </button>
           ) : null}
         </div>
+      </div>
       </div>
       {numerados.length ? (
         <ol className="tb-mapa-numeros" aria-label="Números del mapa">

@@ -16,7 +16,10 @@ import { GlidingTabList } from "../../../../components/GlidingTabList";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { Database, MoreHorizontal, Plus } from "../../../../vendor/lucide-react";
 import { useBasesDelEstudio } from "../estado/useBases";
-import { baseDePagina } from "../modelo/bases";
+import { baseDePagina, fuenteDeBase } from "../modelo/bases";
+import { useTableroStore } from "../estado/useTableroStore";
+import { graficosSinPreguntaAlCambiarDeBase } from "./bases/modeloDeBases";
+import { CambioDeBaseDePagina } from "./bases/CambioDeBaseDePagina";
 import { PastillaDeBase } from "./bases/PastillaDeBase";
 import { SelectorDeBase } from "./bases/SelectorDeBase";
 import { LARGO_NOMBRE_PAGINA } from "../modelo/operaciones";
@@ -45,6 +48,16 @@ export function PestanasDePagina({ tablero, pagina, fuente, editable, onPagina }
   const bases = useBasesDelEstudio();
   const basePagina = baseDePagina(tablero, pagina, bases.predeterminada);
   const paginaDelMenu = menu ? tablero.paginas.find((p) => p.id === menu.id) ?? null : null;
+  // Cambio de base pendiente de confirmar: la página ya tiene gráficos que podrían quedar sin pregunta.
+  const [cambio, setCambio] = useState<{ paginaId: string; base: string } | null>(null);
+  const paginaDelCambio = cambio ? tablero.paginas.find((p) => p.id === cambio.paginaId) ?? null : null;
+  const pedirBase = (p: Pagina, base: string) => {
+    const deLaNueva = fuenteDeBase(useTableroStore.getState().fuente, base);
+    const cuenta = graficosSinPreguntaAlCambiarDeBase(p, deLaNueva?.variables.map((v) => v.variable) ?? []);
+    // Sin gráficos que hereden la base, o con todas sus preguntas en la nueva, no hay nada que avisar.
+    if (cuenta.conPregunta === 0 || (deLaNueva && cuenta.sinPregunta === 0)) basarPagina(p.id, base);
+    else setCambio({ paginaId: p.id, base });
+  };
 
   const abrirMenu = (id: string, lugar: { x: number; y: number } | DOMRect) => {
     if (!editable) return;
@@ -144,7 +157,7 @@ export function PestanasDePagina({ tablero, pagina, fuente, editable, onPagina }
         <div className="tablero-paginas-base">
           <Database size={14} aria-hidden="true" />
           <span>Base</span>
-          <SelectorDeBase etiqueta="Base de la página" valor={basePagina} alElegir={(base) => basarPagina(pagina.id, base)} />
+          <SelectorDeBase etiqueta="Base de la página" valor={basePagina} alElegir={(base) => pedirBase(pagina, base)} />
         </div>
       ) : null}
       {editable ? (
@@ -186,7 +199,7 @@ export function PestanasDePagina({ tablero, pagina, fuente, editable, onPagina }
           }}
           bases={bases.varias ? bases.lista.filter((b) => !b.faltante).map((b) => ({ base_datos: b.base_datos, rotulo: b.rotulo })) : []}
           baseActual={baseDePagina(tablero, paginaDelMenu, bases.predeterminada)}
-          alBasar={(base) => basarPagina(paginaDelMenu.id, base)}
+          alBasar={(base) => pedirBase(paginaDelMenu, base)}
           alRenombrar={() => {
             if (paginaDelMenu.id !== pagina.id) onPagina(paginaDelMenu.id);
             setRenombrando(paginaDelMenu.id);
@@ -198,6 +211,17 @@ export function PestanasDePagina({ tablero, pagina, fuente, editable, onPagina }
           alBorrar={() => {
             const abierta = quitarPagina(paginaDelMenu.id);
             if (abierta && paginaDelMenu.id === pagina.id) onPagina(abierta);
+          }}
+        />
+      ) : null}
+      {paginaDelCambio ? (
+        <CambioDeBaseDePagina
+          pagina={paginaDelCambio}
+          base={cambio?.base ?? null}
+          alCerrar={() => setCambio(null)}
+          alConfirmar={(base) => {
+            basarPagina(paginaDelCambio.id, base);
+            setCambio(null);
           }}
         />
       ) : null}
