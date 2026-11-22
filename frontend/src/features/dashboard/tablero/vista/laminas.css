@@ -597,6 +597,7 @@
 }
 
 .tb-lam-titular.is-sep {
+  padding-bottom: 0.18em;
   max-width: 18ch;
   font-size: calc(70 * var(--lam-u));
   line-height: 1.04;
@@ -802,6 +803,8 @@
 }
 
 .tb-lam-titular.is-cierre {
+  /* Con interlineado justo, la serifa baja de su caja: el pie de la línea le da lugar (C4). */
+  padding-bottom: 0.1em;
   font-size: calc(54 * var(--lam-u));
   line-height: 1.06;
   letter-spacing: -0.03em;
@@ -1022,4 +1025,166 @@
 .tb-lam-logo[data-pos="abajo"] {
   left: calc(80 * var(--lam-u));
   bottom: calc(28 * var(--lam-u));
+}
+
+/* --- Anotaciones ancladas al dato (segunda oleada de E7) ------------------------------- */
+/* Prototipo aprobado, v14-recorridos.css `.tb-lam-anot*`: la llamada es un rótulo oscuro con
+   el dato en negrita y una línea hasta un punto sobre la barra; el corchete y la línea de
+   referencia usan el acento de la lámina. Las coordenadas son de la lámina (1280 x 720). */
+
+.tb-lam-anots {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.tb-lam-anot-svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  color: var(--lam-tinta);
+}
+
+.tb-lam-anot-svg .is-llamada {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: calc(2 * var(--lam-u));
+}
+
+.tb-lam-anot-svg .is-punto {
+  fill: var(--lam-acento);
+  stroke: var(--lam-fondo);
+  stroke-width: calc(3 * var(--lam-u));
+}
+
+.tb-lam-anot-svg .is-corchete {
+  fill: none;
+  stroke: var(--lam-acento);
+  stroke-width: calc(2.5 * var(--lam-u));
+}
+
+.tb-lam-anot-svg .is-referencia {
+  fill: none;
+  stroke: var(--lam-acento);
+  stroke-width: calc(2 * var(--lam-u));
+  stroke-dasharray: calc(6 * var(--lam-u)) calc(5 * var(--lam-u));
+}
+
+.tb-lam-anot {
+  position: absolute;
+  left: 0;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--lam-u));
+  max-width: calc(380 * var(--lam-u));
+  font-size: calc(17 * var(--lam-u));
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+/* Sin medir todavía, el rótulo no se ve (no aparece en la esquina un instante). */
+.tb-lam-anot:not([data-colocada]) {
+  opacity: 0;
+}
+
+.tb-lam-anot[data-tipo="llamada"] {
+  padding: calc(10 * var(--lam-u)) calc(16 * var(--lam-u));
+  border-radius: calc(10 * var(--lam-u));
+  background: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
+  color: var(--pulso-surface);
+  box-shadow: 0 calc(10 * var(--lam-u)) calc(26 * var(--lam-u)) calc(-12 * var(--lam-u)) color-mix(in srgb, black 55%, transparent);
+}
+
+.tb-lam[data-estilo="sala"] .tb-lam-anot[data-tipo="llamada"] {
+  background: var(--pulso-surface);
+  color: var(--pulso-brand-navy);
+}
+
+.tb-lam-anot[data-tipo="corchete"],
+.tb-lam-anot[data-tipo="referencia"] {
+  color: var(--lam-acento);
+}
+
+.tb-lam-anot[data-tipo="referencia"] {
+  padding: calc(2 * var(--lam-u)) calc(8 * var(--lam-u));
+  border-radius: calc(6 * var(--lam-u));
+  background: var(--lam-fondo);
+}
+
+.tb-lam-anot-dato {
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tb-lam-anot-nota {
+  font-weight: var(--pulso-weight-medium);
+  opacity: 0.86;
+}
+
+.tb-lam-anots[data-modo-anot="editor"] .tb-lam-anot[data-tipo="llamada"] {
+  pointer-events: auto;
+  cursor: grab;
+  touch-action: none;
+}
+
+.tb-lam-anots[data-modo-anot="editor"] .tb-lam-anot.is-arrastrando {
+  cursor: grabbing;
+}
+
+.tb-lam-anots[data-modo-anot="editor"] .tb-lam-anot:focus-visible {
+  outline: calc(3 * var(--lam-u)) solid var(--lam-acento);
+  outline-offset: calc(3 * var(--lam-u));
+}
+
+/* Movida a mano y sin hueco libre: queda marcada para que el autor la aparte (solo en el editor). */
+.tb-lam-anots[data-modo-anot="editor"] .tb-lam-anot.is-choca {
+  outline: calc(2 * var(--lam-u)) dashed var(--pulso-warn-accent);
+  outline-offset: calc(4 * var(--lam-u));
+}
+
+/* --- Énfasis: una opción destacada, las demás atenuadas --------------------------------- */
+
+.tb-lam-slot [data-ancla] {
+  transition: opacity var(--motion-dur-slow) var(--motion-ease-out);
+}
+
+.tb-lam[data-enfasis-activo] .tb-lam-slot[data-con-enfasis] [data-ancla]:not([data-lam-enf]) {
+  opacity: 0.3;
+}
+
+.tb-lam[data-enfasis-activo] .tb-lam-slot[data-con-enfasis] [data-lam-enf] :is(.tb-barra-rot, .tb-escala-rot) {
+  font-weight: var(--pulso-weight-bold);
+  color: var(--lam-tinta);
+}
+
+/* --- Construcción por partes al presentar ---------------------------------------------- */
+/* `data-hasta` dice hasta qué parte se ve (prototipo, `ocultarPartes`). Lo que todavía no
+   entra queda en su lugar, invisible: la lámina no se reacomoda al construirse. */
+
+.tb-lam [data-parte] {
+  transition:
+    opacity var(--motion-dur-slow) var(--motion-ease-out),
+    transform var(--motion-dur-slow) var(--motion-ease-out);
+}
+
+.tb-lam[data-hasta="1"] [data-parte]:not([data-parte="1"]),
+.tb-lam[data-hasta="2"] :is([data-parte="3"], [data-parte="4"], [data-parte="5"]),
+.tb-lam[data-hasta="3"] :is([data-parte="4"], [data-parte="5"]),
+.tb-lam[data-hasta="4"] [data-parte="5"] {
+  opacity: 0;
+  transform: translateY(calc(14 * var(--lam-u)));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-lam [data-parte],
+  .tb-lam-slot [data-ancla] {
+    transition: none;
+  }
+
+  .tb-lam[data-hasta] [data-parte] {
+    transform: none;
+  }
 }

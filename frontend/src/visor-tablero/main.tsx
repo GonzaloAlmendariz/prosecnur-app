@@ -12,6 +12,7 @@ import "../app/tipografia.css";
 import "../features/dashboard/tablero/bloques/bloques.css";
 import "../features/dashboard/tablero/lector/publicado/lector.css";
 import "../features/dashboard/tablero/lector/publicado/tema.css";
+import "./visor.css";
 import { VisorApp } from "./VisorApp";
 
 const raiz = document.getElementById("visor");

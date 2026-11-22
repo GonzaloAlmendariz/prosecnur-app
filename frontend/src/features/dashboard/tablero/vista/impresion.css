@@ -1,0 +1,62 @@
+/* Copia para imprimir o guardar como PDF (ADR 0151, etapa E7; hallazgo X1). Superficie
+ * publicada: solo tokens de app/tokens.css, tokens-datos.css, movimiento.css y tipografia.css.
+ *
+ * Prototipo aprobado, v14-recorridos.css `.tb-rec-impresion`: fuera de la pantalla mientras
+ * se arma; al imprimir es lo único que se ve, una lámina de 1280 x 720 por página. */
+
+.tb-impresion {
+  position: absolute;
+  left: -30000px;
+  top: 0;
+  width: 1280px;
+}
+
+.tb-impresion-pagina > .tb-lam-marco {
+  width: 1280px;
+  height: 720px;
+  aspect-ratio: auto;
+  border-radius: 0;
+}
+
+@media print {
+  @page {
+    size: 1280px 720px;
+    margin: 0;
+  }
+
+  body.tb-imprimiendo > :not(.tb-impresion) {
+    display: none !important;
+  }
+
+  html:has(body.tb-imprimiendo),
+  body.tb-imprimiendo {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    background: none !important;
+  }
+
+  body.tb-imprimiendo .tb-impresion {
+    position: static;
+    left: 0;
+  }
+
+  body.tb-imprimiendo .tb-impresion-pagina {
+    break-after: page;
+    break-inside: avoid;
+  }
+
+  body.tb-imprimiendo .tb-impresion-pagina:last-child {
+    break-after: auto;
+  }
+
+  body.tb-imprimiendo .tb-impresion-pagina > .tb-lam-marco {
+    overflow: hidden;
+  }
+
+  .tb-impresion,
+  .tb-impresion * {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+}

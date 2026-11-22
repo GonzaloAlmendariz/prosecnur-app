@@ -1,3 +1,5 @@
+import type { ReactNode } from "react";
+
 import { ModuleCommandBar, type ChromeAction } from "../../../components/ModuleCommandBar";
 import type { ModuleCommandBarElement } from "../../../components/PageFrame";
 import { PulsoButton } from "../../../components/PulsoButton";
@@ -43,6 +45,10 @@ export type BarraDelModuloProps = {
   onRehacer: () => void;
   bibliotecaAbierta: boolean;
   onBiblioteca: () => void;
+  /** Herramientas de otra sección que Diseño (Presentar, en Recorridos). */
+  herramientasPropias?: ReactNode;
+  /** En Diseño, antes de la Vista previa: "Grabar paso" (Recorridos, E7). */
+  herramientasDeDiseno?: ReactNode;
 };
 
 /**
@@ -126,6 +132,7 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
               <span className="tablero-barra-biblioteca-rotulo">Biblioteca</span>
             </PulsoButton>
           ) : null}
+          {props.herramientasDeDiseno}
           <PulsoSwitch
             className="tablero-barra-vista-previa"
             label="Vista previa"
@@ -133,6 +140,8 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
             onCheckedChange={props.onVistaPrevia}
           />
         </span>
+      ) : props.herramientasPropias ? (
+        <span className="tablero-barra-herramientas">{props.herramientasPropias}</span>
       ) : undefined}
       acciones={acciones}
     />

@@ -1,41 +1,75 @@
 /**
  * Presentar un recorrido (prototipo aprobado, `recorridos.js`, `R.presentar`; capturas
- * `22-v14-rec-pres-*`, `22-v14-rec-transicion-*`, `22-v16-rec-transicion-*`).
+ * `22-v14-rec-pres-*`, `22-v14-rec-transicion-*`, `22-v16-rec-transicion-*`,
+ * `22-v14-rec-pres-4-grafico-expositor`, `22-v15-rec-pres-automatica`,
+ * `22-v15-rec-pres-atajos`).
  *
  * Ocupa la ventana entera sobre la app y pide pantalla completa al abrirse (Fullscreen
  * API, con el gesto que la abrió). Avanza y retrocede con el teclado, con los botones y
- * con un clic en la lámina; tras la última lámina muestra el fin del recorrido (X14).
+ * con un clic en la lámina; una lámina que construye muestra sus partes una a una; tras la
+ * última lámina muestra el fin del recorrido (X14).
+ *
+ * Reproducción automática: la duración de cada lámina se reparte entre sus pasos; mover el
+ * puntero la pausa unos segundos. Los controles se apartan cuando el puntero se queda quieto.
  *
  * Transiciones entre láminas solo con `transform` y `opacity`; con movimiento reducido,
  * un cambio inmediato. En Transformar lo que sale se va antes de que entre lo nuevo: los
  * dos titulares nunca se ven a la vez (V10).
  *
  * Quien monta dibuja cada lámina (`dibujar`): la app con sus cifras de R y el visor con
- * las del paquete. La nota del expositor no se dibuja aquí.
+ * las del paquete. La vista del expositor y "Explorar el tablero" solo aparecen si quien
+ * monta los ofrece (`notaDe`, `alExplorar`): la nota del expositor no viaja al visor.
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { useEffect, useRef, type CSSProperties, type ReactNode } from "react";
-import { ChevronLeft, ChevronRight, Maximize2, Undo2, X } from "../../../../vendor/lucide-react";
+import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { ChevronLeft, ChevronRight, Clock, Columns2, Maximize2, MousePointer2, Undo2, X } from "../../../../vendor/lucide-react";
 import type { Recorrido } from "../modelo/tipos";
+import { Expositor } from "./Expositor";
+import { partesDeLaLamina } from "./Lamina";
 import { usePresentacion } from "./usePresentacion";
 import "./presentacion.css";
+
+/** Cómo se dibuja una lámina: en la presentación con la parte de la construcción que se ve, o en miniatura. */
+export type OpcionesDeDibujo = { hasta?: number; mini?: boolean };
 
 export type PresentacionProps = {
   recorrido: Recorrido;
   desde: number;
   movimientoReducido: boolean;
-  /** La lámina `indice` con sus cifras, en modo presentar. */
-  dibujar: (indice: number) => ReactNode;
+  /** La lámina `indice` con sus cifras, en modo presentar (o en miniatura, para la vista del expositor). */
+  dibujar: (indice: number, opciones: OpcionesDeDibujo) => ReactNode;
   alSalir: (indiceFinal: number) => void;
   alCambiar?: (indice: number) => void;
+  /** La nota del expositor de cada lámina. Sin ella no se ofrece la vista del expositor (el visor no la tiene). */
+  notaDe?: (indice: number) => string;
+  /** La vista del expositor abierta al empezar, y quién se entera cuando cambia (la app la escribe en la dirección). */
+  expositor?: boolean;
+  alExpositor?: (abierta: boolean) => void;
+  /** "Explorar el tablero" desde la lámina actual. Sin él, no se ofrece. */
+  alExplorar?: (indice: number) => void;
 };
 
-export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, alSalir, alCambiar }: PresentacionProps) {
+/** Pausa del puntero tras la cual los controles se apartan. */
+const QUIETO_MS = 2600;
+
+export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, alSalir, alCambiar, notaDe, expositor: expositorInicial = false, alExpositor, alExplorar }: PresentacionProps) {
   const raiz = useRef<HTMLElement | null>(null);
   const total = recorrido.pasos.length;
   const indiceVigente = useRef(desde);
+  const [expositor, setExpositor] = useState(Boolean(notaDe) && expositorInicial);
+  const [atajos, setAtajos] = useState(false);
+  const [quieto, setQuieto] = useState(false);
+  const expositorRef = useRef(expositor);
+  expositorRef.current = expositor;
+  const cambiarExpositor = (abierta: boolean) => {
+    if (!notaDe) return;
+    setExpositor(abierta);
+    alExpositor?.(abierta);
+  };
+  const cambiarExpositorRef = useRef(cambiarExpositor);
+  cambiarExpositorRef.current = cambiarExpositor;
   const pres = usePresentacion({
     total,
     desde,
@@ -43,6 +77,12 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
     movimientoReducido,
     alSalir: () => alSalir(indiceVigente.current),
     alCambiar,
+    construye: (i) => recorrido.pasos[i]?.construir === true,
+    duracion: (i) => recorrido.pasos[i]?.duracion ?? null,
+    alAccion: (a) => {
+      if (a === "expositor") cambiarExpositorRef.current(!expositorRef.current);
+      else if (a === "atajos") setAtajos((v) => !v);
+    },
   });
   indiceVigente.current = pres.indice;
 
@@ -62,6 +102,13 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
     return () => el.removeEventListener("click", alClic);
   }, []);
 
+  // Las partes de la lámina que entra se leen de su dibujo: la construcción avanza por las que tiene.
+  const fijarPartes = pres.fijarPartes;
+  useLayoutEffect(() => {
+    const marco = caja.current?.querySelector(".tb-pres-lamina:not(.is-saliendo) .tb-lam");
+    fijarPartes(marco ? partesDeLaLamina(marco) : []);
+  });
+
   // Al abrir: foco dentro y pantalla completa (si el navegador la concede). Al cerrar, el foco vuelve.
   useEffect(() => {
     const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
@@ -75,30 +122,57 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
     };
   }, []);
 
+  // Los controles se apartan cuando el puntero se queda quieto; vuelven al moverlo o con el teclado.
+  const pausar = useRef(pres.pausarPorPuntero);
+  pausar.current = pres.pausarPorPuntero;
+  useEffect(() => {
+    let t = 0;
+    const despertar = () => {
+      setQuieto(false);
+      window.clearTimeout(t);
+      t = window.setTimeout(() => {
+        if (!raiz.current?.querySelector(".tb-pres-ctl")?.contains(document.activeElement)) setQuieto(true);
+      }, QUIETO_MS);
+    };
+    const alMover = () => {
+      despertar();
+      pausar.current();
+    };
+    despertar();
+    document.addEventListener("pointermove", alMover);
+    document.addEventListener("keydown", despertar);
+    return () => {
+      window.clearTimeout(t);
+      document.removeEventListener("pointermove", alMover);
+      document.removeEventListener("keydown", despertar);
+    };
+  }, []);
+
   const paso = recorrido.pasos[pres.indice];
   const saliente = pres.saliente !== null ? recorrido.pasos[pres.saliente] : null;
   // Hacia adelante manda la transición de la lámina que entra; hacia atrás, la de la que sale.
   const transicion = (pres.sentido < 0 ? saliente?.transicion : paso?.transicion) ?? "transformar";
   const efectiva = pres.sentido === 0 ? "fundido" : transicion;
-  const progreso = total ? ((pres.indice + 1) / total) * 100 : 0;
+  const progreso = total ? (pres.indice + 1) / total : 0;
+  const autoTexto = pres.enPausa ? "En pausa" : "Automática";
 
   return (
     <section
       ref={raiz}
-      className="tb-pres"
+      className={`tb-pres${expositor ? " is-expositor" : ""}${quieto ? " is-quieto" : ""}`}
       aria-label={`Presentación: ${recorrido.nombre}`}
       aria-roledescription="presentación"
       tabIndex={-1}
       data-movimiento={movimientoReducido ? "reducido" : undefined}
     >
       <div className="tb-pres-progreso" aria-hidden="true">
-        <i style={{ transform: `scaleX(${progreso / 100})` }} />
+        <i style={{ transform: `scaleX(${progreso})` }} />
       </div>
       <div className="tb-pres-cuerpo">
         <div ref={caja} className="tb-pres-caja" data-transicion={efectiva} data-sentido={pres.sentido}>
           {saliente && pres.saliente !== null ? (
             <div key={`s-${pres.vuelta}`} className="tb-pres-lamina is-saliendo" aria-hidden="true">
-              {dibujar(pres.saliente)}
+              {dibujar(pres.saliente, {})}
             </div>
           ) : null}
           {paso ? (
@@ -107,7 +181,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
               className={`tb-pres-lamina${pres.saliente !== null ? " is-entrando" : ""}`}
               style={{ "--tb-pres-dx": `${pres.sentido}` } as CSSProperties}
             >
-              {dibujar(pres.indice)}
+              {dibujar(pres.indice, { hasta: pres.hasta })}
             </div>
           ) : null}
           {pres.fin ? (
@@ -119,6 +193,12 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
                   <Undo2 size={15} aria-hidden="true" />
                   Volver al inicio
                 </button>
+                {alExplorar ? (
+                  <button type="button" className="tb-pres-b is-texto" onClick={() => alExplorar(pres.indice)}>
+                    <MousePointer2 size={15} aria-hidden="true" />
+                    Explorar el tablero
+                  </button>
+                ) : null}
                 <button type="button" className="tb-pres-b is-texto" onClick={() => alSalir(pres.indice)}>
                   <X size={15} aria-hidden="true" />
                   Terminar
@@ -127,6 +207,14 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
             </div>
           ) : null}
         </div>
+        {expositor && notaDe ? (
+          <Expositor
+            indice={pres.indice}
+            total={total}
+            nota={notaDe(pres.indice)}
+            siguiente={pres.indice < total - 1 ? dibujar(pres.indice + 1, { mini: true }) : null}
+          />
+        ) : null}
       </div>
       <div className="tb-pres-ctl" role="toolbar" aria-label="Controles de la presentación">
         <button type="button" className="tb-pres-b" aria-label="Lámina anterior" disabled={pres.indice === 0 && !pres.fin} onClick={pres.anterior}>
@@ -137,12 +225,67 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
           <ChevronRight size={18} aria-hidden="true" />
         </button>
         <span className="tb-pres-sep" aria-hidden="true" />
+        {alExplorar ? (
+          <button type="button" className="tb-pres-b is-texto" onClick={() => alExplorar(pres.indice)}>
+            <MousePointer2 size={15} aria-hidden="true" />
+            Explorar el tablero
+          </button>
+        ) : null}
+        {notaDe ? (
+          <button type="button" className="tb-pres-b is-texto" aria-pressed={expositor} title="Vista del expositor (N)" onClick={() => cambiarExpositor(!expositor)}>
+            <Columns2 size={15} aria-hidden="true" />
+            Vista del expositor
+          </button>
+        ) : null}
+        <button
+          type="button"
+          className={`tb-pres-b is-texto${pres.automatica ? " is-activo" : ""}`}
+          aria-pressed={pres.automatica}
+          title="Reproducción automática (A)"
+          onClick={pres.alternarAutomatica}
+        >
+          <Clock size={15} aria-hidden="true" />
+          <span className="tb-pres-auto-txt">{autoTexto}</span>
+        </button>
+        <button type="button" className="tb-pres-b" aria-label="Atajos de teclado" aria-expanded={atajos} aria-controls="tb-pres-atajos" title="Atajos (?)" onClick={() => setAtajos((v) => !v)}>
+          <b aria-hidden="true">?</b>
+        </button>
         <button type="button" className="tb-pres-b" aria-label="Pantalla completa" title="Pantalla completa (F)" onClick={pres.alternarPantallaCompleta}>
           <Maximize2 size={16} aria-hidden="true" />
         </button>
         <button type="button" className="tb-pres-b" aria-label="Terminar la presentación" title="Terminar (Esc)" onClick={() => alSalir(pres.indice)}>
           <X size={18} aria-hidden="true" />
         </button>
+        {pres.automatica && !pres.enPausa && !movimientoReducido ? (
+          <span key={`auto-${pres.indice}-${pres.hasta}`} className="tb-pres-auto" aria-hidden="true">
+            <i style={{ animationDuration: `${pres.espera()}ms` }} />
+          </span>
+        ) : null}
+      </div>
+      <div id="tb-pres-atajos" className="tb-pres-atajos" role="region" aria-label="Atajos de teclado" hidden={!atajos}>
+        <b className="tb-pres-atajos-tit">Atajos de teclado</b>
+        <dl>
+          <dt><kbd>→</kbd> <kbd>Espacio</kbd></dt>
+          <dd>Siguiente paso o lámina</dd>
+          <dt><kbd>←</kbd></dt>
+          <dd>Lámina anterior</dd>
+          <dt><kbd>Inicio</kbd> <kbd>Fin</kbd></dt>
+          <dd>Primera y última lámina</dd>
+          <dt><kbd>A</kbd></dt>
+          <dd>Reproducción automática</dd>
+          {notaDe ? (
+            <>
+              <dt><kbd>N</kbd></dt>
+              <dd>Vista del expositor</dd>
+            </>
+          ) : null}
+          <dt><kbd>F</kbd></dt>
+          <dd>Pantalla completa</dd>
+          <dt><kbd>?</kbd></dt>
+          <dd>Mostrar u ocultar los atajos</dd>
+          <dt><kbd>Esc</kbd></dt>
+          <dd>Terminar la presentación</dd>
+        </dl>
       </div>
       <p className="tb-pres-anuncio" aria-live="polite">{paso ? `Lámina ${pres.indice + 1} de ${total}: ${paso.titular}` : ""}</p>
     </section>

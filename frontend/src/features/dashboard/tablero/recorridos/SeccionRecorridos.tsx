@@ -20,8 +20,13 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { imagenesDelTablero } from "../../../../api/dashboardTablero";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { EmptyState, LoadingBlock } from "../../../../components/States";
-import { PANEL_MAQUETAS_RECORRIDO, PANEL_PRESENTAR_RECORRIDO, PESTANA_RECORRIDO_NUEVO } from "../../../../lib/navegacion/catalogos/dashboard";
-import { conNivel } from "../../../../lib/navegacion/direccion";
+import {
+  PANEL_EXPOSITOR_RECORRIDO,
+  PANEL_MAQUETAS_RECORRIDO,
+  PANEL_PRESENTAR_RECORRIDO,
+  PESTANA_RECORRIDO_NUEVO,
+} from "../../../../lib/navegacion/catalogos/dashboard";
+import { conFiltroTablero, conNivel, conVistaPreviaTablero } from "../../../../lib/navegacion/direccion";
 import { panelAbiertoEn, searchConPanel, searchSinPanel, usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { useSeccion } from "../../../../lib/navegacion/useDireccion";
 import { Presentation } from "../../../../vendor/lucide-react";
@@ -33,6 +38,9 @@ import { listasDePreguntas } from "../modelo/paletas";
 import { rotuloCorto } from "../modelo/rotulos";
 import type { Maqueta, Pagina } from "../modelo/tipos";
 import { useAnchoDelTablero } from "../navegacion/useAnchoDelTablero";
+import { useAlcanceTablero } from "../navegacion/useAlcanceTablero";
+import { filtroParaExplorar } from "./explorar";
+import { LecturaPorLaminas } from "../vista/LecturaPorLaminas";
 import { Presentacion } from "../vista/Presentacion";
 import { copiarLamina, laminaNueva, maquetaDeLamina, moverLaminaA, nuevoRecorrido, quitarLamina } from "./accionesDeRecorridos";
 import { ProveedorDeRecorridos, type ContextoDeRecorridos } from "./contextoDeRecorridos";
@@ -58,7 +66,11 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   // Registra los dos paneles de la sección (el inspector de la dirección los enumera).
   usePanelDireccionable(PANEL_PRESENTAR_RECORRIDO);
   usePanelDireccionable(PANEL_MAQUETAS_RECORRIDO);
-  const presentando = panelAbiertoEn(search, PANEL_PRESENTAR_RECORRIDO);
+  usePanelDireccionable(PANEL_EXPOSITOR_RECORRIDO);
+  const conExpositor = panelAbiertoEn(search, PANEL_EXPOSITOR_RECORRIDO);
+  const presentando = panelAbiertoEn(search, PANEL_PRESENTAR_RECORRIDO) || conExpositor;
+  // Vista previa en Recorridos: la lectura por láminas (prototipo, `22-v14-rec-lectura`).
+  const { vistaPrevia: enLectura } = useAlcanceTablero();
   const galeriaAbierta = panelAbiertoEn(search, PANEL_MAQUETAS_RECORRIDO);
   const ultimaLamina = useRecorridosStore((s) => s.ultimaLamina);
   const { movimientoReducido } = useAnchoDelTablero();
@@ -96,6 +108,10 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   useEffect(() => {
     if (recorrido && paso) useRecorridosStore.getState().recordarLamina(recorrido.id, paso.id);
   }, [recorrido, paso]);
+  // De vuelta en Recorridos (por la barra o por otro camino), ya no se explora desde una lámina.
+  useEffect(() => {
+    useRecorridosStore.getState().explorar(null);
+  }, []);
   // Otro proyecto o sesión: lo recordado de los recorridos y la ficha del estudio ya no valen.
   useEffect(() => {
     const alCambiar = () => {
@@ -112,11 +128,15 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
 
   /** Una sola escritura de la dirección: recorrido, lámina y panel. */
   const ir = useCallback(
-    (cambios: { pestana?: string | null; foco?: string | null; presentar?: boolean; maquetas?: boolean }, replace = true) => {
+    (cambios: { pestana?: string | null; foco?: string | null; presentar?: boolean; expositor?: boolean; maquetas?: boolean }, replace = true) => {
       let s = search;
       if (cambios.pestana !== undefined) s = conNivel(s, "pestana", cambios.pestana);
       if (cambios.foco !== undefined) s = conNivel(s, "foco", cambios.foco);
-      if (cambios.presentar !== undefined) s = cambios.presentar ? searchConPanel(s, PANEL_PRESENTAR_RECORRIDO) : searchSinPanel(s, PANEL_PRESENTAR_RECORRIDO);
+      if (cambios.presentar !== undefined) {
+        // La vista del expositor es la presentación con su panel: abrir una o la otra, y cerrar las dos.
+        s = searchSinPanel(searchSinPanel(s, PANEL_PRESENTAR_RECORRIDO), PANEL_EXPOSITOR_RECORRIDO);
+        if (cambios.presentar) s = searchConPanel(s, cambios.expositor ? PANEL_EXPOSITOR_RECORRIDO : PANEL_PRESENTAR_RECORRIDO);
+      }
       if (cambios.maquetas !== undefined) s = cambios.maquetas ? searchConPanel(s, PANEL_MAQUETAS_RECORRIDO) : searchSinPanel(s, PANEL_MAQUETAS_RECORRIDO);
       if (s !== search) navigate(`${pathname}${s}`, { replace });
     },
@@ -129,6 +149,23 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   }, [documento, guardado, estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido, rotulo, datos, enunciados, revision]);
 
   const listos = useMemo(() => (documento && enListos ? recorridosListos(documento, datos) : []), [documento, enListos, datos]);
+
+  /**
+   * "Explorar el tablero" desde una lámina: abre la Vista previa de su página con su filtro y deja dicho a dónde
+   * se vuelve (la lámina y, si se presentaba, la presentación). La barra "Volver a la lámina" lo dice en Diseño.
+   */
+  const explorar = (i: number, origen: "editor" | "presentacion" | "lectura") => {
+    const p = recorrido?.pasos[i];
+    if (!documento || !recorrido || !p) return;
+    let volver = conNivel(conNivel(search, "pestana", recorrido.id), "foco", p.id);
+    volver = searchSinPanel(searchSinPanel(volver, PANEL_PRESENTAR_RECORRIDO), PANEL_EXPOSITOR_RECORRIDO);
+    if (origen === "presentacion") volver = searchConPanel(volver, conExpositor ? PANEL_EXPOSITOR_RECORRIDO : PANEL_PRESENTAR_RECORRIDO);
+    useRecorridosStore.getState().explorar({ volverA: `${pathname}${volver}`, indice: i });
+    const destino = filtroParaExplorar(documento, p);
+    let q = conNivel(conNivel("", "seccion", "diseno"), "pestana", destino.pagina);
+    q = conFiltroTablero(conVistaPreviaTablero(q, true), destino.filtro);
+    navigate(`${pathname}${q}`);
+  };
 
   if (!documento || !contexto) return <LoadingBlock label="Abriendo los recorridos" />;
   if (!documento.paginas.length) {
@@ -150,7 +187,15 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   };
 
   let cuerpo;
-  if (enListos || !recorrido || !paso) {
+  if (enLectura && recorrido && recorrido.pasos.length && !enListos) {
+    cuerpo = (
+      <LecturaPorLaminas
+        recorrido={recorrido}
+        dibujar={(i) => <LaminaConCifras recorrido={recorrido} paso={recorrido.pasos[i]} indice={i} modo="presentar" />}
+        alExplorar={(i) => explorar(i, "lectura")}
+      />
+    );
+  } else if (enListos || !recorrido || !paso) {
     cuerpo = (
       <RecorridosListos
         listos={listos}
@@ -201,6 +246,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
             ir({ maquetas: true });
           }}
           alPresentar={() => ir({ foco: paso.id, presentar: true })}
+          alExplorar={() => explorar(indice, "editor")}
         />
         <GaleriaMaquetas recorrido={recorrido} paso={paso} indice={indice} abierta={galeriaAbierta} alCerrar={() => ir({ maquetas: false })} alElegir={elegirMaqueta} />
       </>
@@ -216,8 +262,16 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
               recorrido={recorrido}
               desde={Math.max(0, indice)}
               movimientoReducido={movimientoReducido}
-              dibujar={(i) => <LaminaConCifras recorrido={recorrido} paso={recorrido.pasos[i]} indice={i} modo="presentar" />}
+              dibujar={(i, o) => <LaminaConCifras recorrido={recorrido} paso={recorrido.pasos[i]} indice={i} modo={o.mini ? "mini" : "presentar"} hasta={o.hasta} />}
               alSalir={(i) => ir({ foco: recorrido.pasos[i]?.id ?? null, presentar: false })}
+              alCambiar={(i) => {
+                const id = recorrido.pasos[i]?.id;
+                if (id) useRecorridosStore.getState().recordarLamina(recorrido.id, id);
+              }}
+              notaDe={(i) => recorrido.pasos[i]?.nota ?? ""}
+              expositor={conExpositor}
+              alExpositor={(abierta) => ir({ presentar: true, expositor: abierta })}
+              alExplorar={(i) => explorar(i, "presentacion")}
             />,
             document.body,
           )

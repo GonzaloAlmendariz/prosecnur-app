@@ -35,6 +35,7 @@ import { PANELES_VALIDACION } from "../../features/validacion/panelesValidacion"
 import { PANELES_ANALITICA } from "../../features/analitica/panelesAnalitica";
 import { PANELES_CODIFICACION } from "../../features/codificacion/panelesCodificacion";
 import { PANELES_DASHBOARD } from "../../features/dashboard/panelesDashboard";
+import { PANELES_RECORRIDOS } from "./catalogos/dashboard";
 import { PANELES_CORREOS } from "../../features/recopiladores/correos/panelesCorreos";
 import { PANEL_REHACER_PLAN } from "../../features/recopiladores/resembrado";
 import { PANEL_AJUSTES_LECTURA } from "../../features/recopiladores/seguimiento/navegacionSeguimiento";
@@ -248,7 +249,9 @@ export const PANELES_POR_MODULO: Readonly<
   // `?panel=personalizar`: el editor de marca, color, vistas y pestañas del dashboard; `?panel=paletas`: las
   // paletas por lista; `?panel=publicar`: el despliegue (abrirlo no publica); `?panel=fuente`: «Datos», la fuente
   // del tablero, que lo reemplaza en la página.
-  dashboard: [...PANELES_DASHBOARD],
+  // Recorridos (ADR 0151, E7): `?seccion=recorridos&panel=maquetas` (galería de maquetas de la lámina) y
+  // `?panel=presentar` (la presentación a pantalla completa desde la lámina de `foco`).
+  dashboard: [...PANELES_DASHBOARD, ...PANELES_RECORRIDOS],
   // `?panel=ajustes&foco=<grupo>`: «Ajustes del diseño», los ocho grupos de la configuración (maqueta 2026-11-05).
   // Aulas › Datos › Histórico (ADR 0146): `?panel=agregar-estudio`, el asistente para sumar un estudio anterior.
   "calc-muestra": [PANEL_AGREGAR_ESTUDIO],

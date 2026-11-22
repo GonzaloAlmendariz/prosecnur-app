@@ -12,7 +12,7 @@
  * nombre accesible.
  */
 
-import { useMemo, type CSSProperties } from "react";
+import { useMemo, type CSSProperties, type KeyboardEvent } from "react";
 import {
   closestCenter,
   DndContext,
@@ -28,6 +28,7 @@ import { SortableContext, sortableKeyboardCoordinates, useSortable, verticalList
 import { CSS } from "@dnd-kit/utilities";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
+import { conModificador, nombreDeAtajo } from "../../../../lib/teclado";
 import { Copy, Plus, Trash2, TriangleAlert } from "../../../../vendor/lucide-react";
 import { MAQUETAS_DE_LAMINA } from "../modelo/maquetas";
 import { avisosDelPaso, textoDelAviso } from "../modelo/revisionDeRecorridos";
@@ -101,15 +102,28 @@ export function TiraLaminas({ recorrido, elegida, alElegir, alMover, alDuplicar,
     const destino = e.over ? ids.indexOf(String(e.over.id)) : -1;
     if (destino >= 0 && e.active.id !== e.over?.id) alMover(String(e.active.id), destino);
   };
+  // Atajos de la tira (prototipo, editor de recorridos): Cmd D o Ctrl D duplica la lámina elegida y Supr la borra.
+  // Solo con el foco en la tira, que no se roba el teclado del panel ni del escenario.
+  const alTeclear = (e: KeyboardEvent<HTMLElement>) => {
+    const t = e.target instanceof HTMLElement ? e.target : null;
+    if (t && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    if ((e.key === "d" || e.key === "D") && conModificador(e) && !e.shiftKey && !e.altKey) {
+      e.preventDefault();
+      alDuplicar();
+    } else if ((e.key === "Delete" || e.key === "Backspace") && !conModificador(e) && recorrido.pasos.length > 1) {
+      e.preventDefault();
+      alBorrar();
+    }
+  };
   return (
-    <nav className="tablero-rec-tira" aria-label="Láminas">
+    <nav className="tablero-rec-tira" aria-label="Láminas" onKeyDown={alTeclear}>
       <div className="tablero-rec-tira-cab">
         <b>Láminas</b>
         <span>
-          <PulsoButton variant="icon" size="sm" aria-label="Duplicar la lámina" ayuda="Duplicar la lámina" onClick={alDuplicar}>
+          <PulsoButton variant="icon" size="sm" aria-label="Duplicar la lámina" ayuda="Duplicar la lámina" atajo={nombreDeAtajo("D")} onClick={alDuplicar}>
             <Copy size={15} aria-hidden="true" />
           </PulsoButton>
-          <PulsoButton variant="icon" size="sm" aria-label="Borrar la lámina" ayuda="Borrar la lámina" disabled={recorrido.pasos.length < 2} onClick={alBorrar}>
+          <PulsoButton variant="icon" size="sm" aria-label="Borrar la lámina" ayuda="Borrar la lámina" atajo="Supr" disabled={recorrido.pasos.length < 2} onClick={alBorrar}>
             <Trash2 size={15} aria-hidden="true" />
           </PulsoButton>
         </span>

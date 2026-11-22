@@ -121,6 +121,8 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
       ref={registrar}
       style={deLista ? ({ "--tb-barra": deLista } as CSSProperties) : undefined}
       className={clases.join(" ")}
+      // Código de la opción: las anotaciones y el énfasis de una lámina la encuentran por él (vista/Anotaciones.tsx).
+      data-ancla={celda.codigo ?? undefined}
       {...(marca ? marca({ celda, resultado: r, categoria }) : {})}
     >
       {puesto !== null ? <span className="tb-rank">{puesto}</span> : null}

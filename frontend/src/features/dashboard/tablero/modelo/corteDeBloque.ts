@@ -55,9 +55,18 @@ const SIN_DATOS: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["texto", "imagen
 /** Tipos partidos por un segmento (`consulta.cruce`). */
 const CON_SEGMENTO: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["cruce", "mapa_calor", "lineas", "dispersion"]);
 
-/** Variable que parte el bloque en segmentos, o `null`. */
+/**
+ * Variable que parte el bloque en segmentos, o `null`. Además de los tipos partidos por naturaleza, cuenta la
+ * medida, como el resolver de R: un bloque de otro tipo con medida `cruce` o `promedio` y su `cruce` (unas
+ * barras por segmento) también está partido (contrato E8, 13.3). Los mapas y las áreas no: su segmento es la
+ * pregunta territorial, que ya es suya (`variablesPropias`).
+ */
 export function segmentoDe(bloque: Bloque): string | null {
-  return CON_SEGMENTO.has(bloque.tipo) ? (bloque.consulta?.cruce ?? null) : null;
+  const cruce = bloque.consulta?.cruce ?? null;
+  if (CON_SEGMENTO.has(bloque.tipo)) return cruce;
+  if (CATALOGO[bloque.tipo].territorio) return null;
+  const medida = bloque.consulta?.medida;
+  return medida === "cruce" || medida === "promedio" ? cruce : null;
 }
 
 /** ¿El bloque responde a los filtros del lector? Solo `consulta.cortes = false` dice que no. */

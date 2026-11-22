@@ -1,0 +1,371 @@
+/*
+ * Sección Publicación del tablero (etapa E8). Las cajas son `components/Panel` (contrato `cajasPropias`): ningún
+ * selector de aquí dibuja caja. La geometría copia la de Datos (`datos.css`): columna principal ancha y lateral, a
+ * todo el ancho en compacto.
+ */
+
+.tablero-publicacion-paquete {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(320px, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-4);
+  width: 100%;
+}
+
+.tablero-publicacion-principal,
+.tablero-publicacion-lateral {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+@media (max-width: 1180px) {
+  .tablero-publicacion-paquete {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+.tablero-publicacion-subtitulo {
+  margin: var(--pulso-space-4) 0 var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-publicacion-nota {
+  margin: var(--pulso-space-3) 0 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+}
+
+.tablero-publicacion-paginas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-publicacion-paginas li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  padding-bottom: var(--pulso-space-2);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-publicacion-paginas strong {
+  overflow-wrap: anywhere;
+}
+
+.tablero-publicacion-paginas span,
+.tablero-publicacion-destinos small,
+.tablero-publicacion-publicado small {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-publicacion-lista,
+.tablero-publicacion-filtros,
+.tablero-publicacion-destinos,
+.tablero-publicacion-comprobaciones,
+.tablero-publicacion-etapas {
+  font-size: var(--pulso-type-body-size);
+}
+
+.tablero-publicacion-filtros strong,
+.tablero-publicacion-paginas strong,
+.tablero-publicacion-destino-texto strong {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-publicacion-lista {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-publicacion-marcas li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  line-height: 1.4;
+}
+
+.tablero-publicacion-marcas li > svg {
+  flex: 0 0 auto;
+  margin-top: 3px;
+}
+
+.tablero-publicacion-marcas li[data-si="si"] > svg {
+  color: var(--pulso-success-fg);
+}
+
+.tablero-publicacion-marcas li[data-si="no"] {
+  color: var(--pulso-text-muted);
+}
+
+.tablero-publicacion-destinos {
+  display: flex;
+  flex-direction: column;
+  margin: 0 0 var(--pulso-space-3);
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-publicacion-destinos li {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) 0;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-publicacion-destinos li:last-child {
+  border-bottom: 0;
+}
+
+.tablero-publicacion-destinos li > svg {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-publicacion-destinos li[data-pendiente="si"] > svg,
+.tablero-publicacion-destinos li[data-pendiente="si"] strong {
+  color: var(--pulso-text-muted);
+}
+
+.tablero-publicacion-destino-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tablero-publicacion-publicar {
+  width: 100%;
+  justify-content: center;
+  margin-top: var(--pulso-space-3);
+}
+
+.tablero-publicacion-filtros {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-publicacion-filtros li {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-publicacion-categorias {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-publicacion-categorias > span {
+  padding: 3px var(--pulso-space-3);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.tablero-publicacion-recorridos {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-3);
+  margin-top: var(--pulso-space-3);
+}
+
+.tablero-publicacion-recorridos li {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tablero-publicacion-recorridos li span {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* --- Diálogo ---------------------------------------------------------------------- */
+
+.tablero-publicacion-revision,
+.tablero-publicacion-armado,
+.tablero-publicacion-resultado {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+}
+
+.tablero-publicacion-cifras-dialogo {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 0;
+  border-top: 1px solid var(--pulso-border);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-publicacion-cifras-dialogo > div {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 2px;
+  min-width: 0;
+  padding: var(--pulso-space-3);
+  border-left: 1px solid var(--pulso-border);
+}
+
+.tablero-publicacion-cifras-dialogo > div:first-child {
+  border-left: 0;
+}
+
+.tablero-publicacion-cifras-dialogo dd {
+  margin: 0;
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-publicacion-cifras-dialogo dt {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.3;
+}
+
+@media (max-width: 640px) {
+  .tablero-publicacion-cifras-dialogo {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.tablero-publicacion-comprobaciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-publicacion-comprobaciones li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-publicacion-comprobaciones li > svg {
+  flex: 0 0 auto;
+  margin-top: 2px;
+  color: var(--pulso-success-fg);
+}
+
+.tablero-publicacion-comprobaciones li > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--pulso-text-muted);
+  line-height: 1.4;
+}
+
+.tablero-publicacion-comprobaciones strong {
+  color: var(--pulso-text);
+}
+
+.tablero-publicacion-etapas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-publicacion-etapa {
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr) minmax(90px, 140px);
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-publicacion-etapa-icono {
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: var(--pulso-primary-soft);
+  color: var(--pulso-text-muted);
+}
+
+.tablero-publicacion-etapa[data-estado="hecha"] .tablero-publicacion-etapa-icono {
+  color: var(--pulso-success-fg);
+}
+
+.tablero-publicacion-etapa[data-estado="en_curso"] .tablero-publicacion-etapa-icono {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-publicacion-etapa[data-estado="fallida"] .tablero-publicacion-etapa-icono,
+.tablero-publicacion-etapa[data-estado="fallida"] .tablero-publicacion-etapa-texto > span {
+  color: var(--pulso-danger-fg);
+}
+
+.tablero-publicacion-etapa-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tablero-publicacion-etapa[data-estado="en_curso"] .tablero-publicacion-etapa-texto > span {
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-publicacion-etapa[data-estado="pendiente"] .tablero-publicacion-etapa-texto > span {
+  color: var(--pulso-text-muted);
+}
+
+.tablero-publicacion-etapa-texto small {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-publicacion-pie-avance {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-publicacion-causa {
+  margin: 0;
+  color: var(--pulso-danger-fg);
+  line-height: 1.45;
+}
+
+.tablero-publicacion-publicado {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  white-space: normal;
+}

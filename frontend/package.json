@@ -5,7 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc -b && vite build",
+    "build": "tsc -b && vite build && pnpm run build:visor && node ../scripts/visor-peso.mjs",
     "build:fast": "vite build",
     "build:visor": "vite build --config vite.visor.config.ts",
     "typecheck": "tsc -b",

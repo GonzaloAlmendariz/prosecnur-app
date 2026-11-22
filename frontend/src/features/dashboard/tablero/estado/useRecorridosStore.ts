@@ -43,6 +43,12 @@ export function laminaElegida(recorrido: Recorrido | null, foco: string | null |
 
 export type ModoDeGaleria = "cambiar" | "nueva";
 
+/**
+ * "Explorar el tablero" desde una lámina: la dirección a la que se vuelve (el recorrido, la
+ * lámina y, si se presentaba, la presentación) y el número de la lámina, que dice la barra.
+ */
+export type Exploracion = { volverA: string; indice: number };
+
 type RecorridosState = {
   /** Última lámina vista en cada recorrido, por id del recorrido. */
   ultimaLamina: Record<string, string>;
@@ -50,19 +56,35 @@ type RecorridosState = {
   modoGaleria: ModoDeGaleria;
   /** Alguna lámina visible espera sus cifras de R. */
   calculando: boolean;
+  /** El recorrido abierto por última vez: "Grabar paso" agrega ahí la lámina. */
+  ultimoRecorrido: string | null;
+  /** Se exploraba el tablero desde una lámina: la barra "Volver a la lámina" lo dice. */
+  explorando: Exploracion | null;
   recordarLamina: (recorrido: string, paso: string) => void;
+  explorar: (exploracion: Exploracion | null) => void;
   elegirModoGaleria: (modo: ModoDeGaleria) => void;
   ponerCalculando: (calculando: boolean) => void;
   /** Proyecto o sesión nuevos: lo recordado no vale. */
   reiniciar: () => void;
 };
 
-const INICIAL = { ultimaLamina: {} as Record<string, string>, modoGaleria: "cambiar" as ModoDeGaleria, calculando: false };
+const INICIAL = {
+  ultimaLamina: {} as Record<string, string>,
+  modoGaleria: "cambiar" as ModoDeGaleria,
+  calculando: false,
+  ultimoRecorrido: null as string | null,
+  explorando: null as Exploracion | null,
+};
 
 export const useRecorridosStore = create<RecorridosState>((set) => ({
   ...INICIAL,
   recordarLamina: (recorrido, paso) =>
-    set((s) => (s.ultimaLamina[recorrido] === paso ? s : { ultimaLamina: { ...s.ultimaLamina, [recorrido]: paso } })),
+    set((s) =>
+      s.ultimaLamina[recorrido] === paso && s.ultimoRecorrido === recorrido
+        ? s
+        : { ultimaLamina: { ...s.ultimaLamina, [recorrido]: paso }, ultimoRecorrido: recorrido },
+    ),
+  explorar: (explorando) => set({ explorando }),
   elegirModoGaleria: (modoGaleria) => set((s) => (s.modoGaleria === modoGaleria ? s : { modoGaleria })),
   ponerCalculando: (calculando) => set((s) => (s.calculando === calculando ? s : { calculando })),
   reiniciar: () => set({ ...INICIAL, ultimaLamina: {} }),

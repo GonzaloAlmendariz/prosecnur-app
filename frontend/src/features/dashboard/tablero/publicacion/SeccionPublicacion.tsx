@@ -1,0 +1,124 @@
+/**
+ * Sección Publicación del tablero (plan de construcción, etapa E8): pestañas Paquete y Publicados, reales (tablist y
+ * tabpanel) y en la dirección (`pestana=`), como las de Datos. Pide el resumen previo al abrirse y otra vez cuando
+ * cambia la revisión guardada del tablero.
+ */
+
+import { useCallback, useEffect, useMemo } from "react";
+
+import { GlidingTabList } from "../../../../components/GlidingTabList";
+import { PulsoButton } from "../../../../components/PulsoButton";
+import { ErrorBlock, LoadingBlock } from "../../../../components/States";
+import { TABLERO_PESTANAS_PUBLICACION, type TableroPublicacionPestanaId } from "../../../../lib/navegacion/catalogos/dashboard";
+import { rotuloCorto } from "../modelo/rotulos";
+import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
+import { laminasConAvisos } from "./AvisosDeRecorridos";
+import { DialogoPublicar } from "./DialogoPublicar";
+import { PestanaPaquete } from "./PestanaPaquete";
+import { PestanaPublicados } from "./PestanaPublicados";
+import { useArmadoDelPaquete } from "./useArmadoDelPaquete";
+import { usePublicacionStore } from "./usePublicacionStore";
+import "../datos/datos.css";
+import "./publicacion.css";
+
+export type PestanaPublicacion = TableroPublicacionPestanaId;
+
+export function pestanaPublicacion(pedida: string | null | undefined): PestanaPublicacion {
+  return TABLERO_PESTANAS_PUBLICACION.find((p) => p.id === pedida)?.id ?? "paquete";
+}
+
+const ID_PANEL = "tablero-publicacion-panel";
+
+export type SeccionPublicacionProps = {
+  tablero: Tablero;
+  /** Revisión guardada: el resumen se vuelve a pedir cuando cambia. */
+  revision: number;
+  fuente: FuenteDelTablero | null;
+  pestana: PestanaPublicacion;
+  onPestana: (id: PestanaPublicacion) => void;
+  onIrA: (seccion: "recorridos" | "datos" | "diseno") => void;
+};
+
+export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPestana, onIrA }: SeccionPublicacionProps) {
+  const carga = usePublicacionStore((s) => s.cargaDelResumen);
+  const resumen = usePublicacionStore((s) => s.resumen);
+  const error = usePublicacionStore((s) => s.errorDelResumen);
+  const publicados = usePublicacionStore((s) => s.publicados);
+  const dialogo = usePublicacionStore((s) => s.dialogo);
+  const { publicar, generacion } = useArmadoDelPaquete(tablero.identidad.titulo.trim());
+
+  useEffect(() => {
+    if (usePublicacionStore.getState().dialogo !== "armando") void usePublicacionStore.getState().cargarResumen();
+  }, [revision]);
+
+  useEffect(() => {
+    const alCambiar = () => usePublicacionStore.getState().reiniciar();
+    window.addEventListener("pulso:session-changed", alCambiar);
+    return () => window.removeEventListener("pulso:session-changed", alCambiar);
+  }, []);
+
+  const rotulo = useCallback(
+    (v: string) => {
+      const enunciado = fuente?.variables.find((x) => x.variable === v)?.etiqueta;
+      return tablero.rotulos[v] ?? (enunciado ? rotuloCorto(enunciado) : v);
+    },
+    [tablero.rotulos, fuente],
+  );
+  const laminas = useMemo(() => (resumen ? laminasConAvisos(resumen.recorridos.cuerpo, tablero, rotulo) : []), [resumen, tablero, rotulo]);
+
+  let cuerpo;
+  if (pestana === "publicados") cuerpo = <PestanaPublicados publicados={publicados} onIrAPaquete={() => onPestana("paquete")} />;
+  else if (carga === "error" && !resumen) {
+    cuerpo = (
+      <ErrorBlock
+        label="No se pudo leer lo que tendría el tablero publicado"
+        causa={error ?? "El motor no respondió."}
+        acciones={<PulsoButton variant="secondary" size="sm" onClick={() => void usePublicacionStore.getState().cargarResumen()}>Reintentar</PulsoButton>}
+      />
+    );
+  } else if (!resumen) cuerpo = <LoadingBlock label="Calculando lo que tendría el tablero publicado" />;
+  else {
+    cuerpo = (
+      <PestanaPaquete
+        tablero={tablero}
+        fuente={fuente}
+        resumen={resumen}
+        rotulo={rotulo}
+        laminas={laminas}
+        ocupado={carga === "cargando" || dialogo === "armando"}
+        onPublicar={() => usePublicacionStore.getState().abrirRevision()}
+        onIrA={onIrA}
+      />
+    );
+  }
+
+  return (
+    <div className="tablero-datos tablero-publicacion">
+      <div className="tablero-paginas tablero-datos-pestanas">
+        <GlidingTabList className="tablero-pestanas" role="tablist" aria-label="Publicación del tablero" activeKey={pestana} onRovingKeyChange={(k) => onPestana(pestanaPublicacion(k))}>
+          {TABLERO_PESTANAS_PUBLICACION.map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              role="tab"
+              id={`tablero-publicacion-${p.id}`}
+              data-gliding-key={p.id}
+              aria-selected={p.id === pestana}
+              aria-controls={ID_PANEL}
+              tabIndex={p.id === pestana ? 0 : -1}
+              className={`tablero-pestana${p.id === pestana ? " is-activa" : ""}`}
+              onClick={() => onPestana(p.id)}
+            >
+              {p.label}
+              {p.id === "publicados" ? <span className="tablero-pestana-cuenta">{publicados.length}</span> : null}
+            </button>
+          ))}
+        </GlidingTabList>
+      </div>
+      <div id={ID_PANEL} role="tabpanel" aria-labelledby={`tablero-publicacion-${pestana}`} className="tablero-datos-cuerpo">
+        {cuerpo}
+      </div>
+      <DialogoPublicar generacion={generacion} onPublicar={() => void publicar()} laminas={laminas} onIrARecorridos={() => onIrA("recorridos")} />
+    </div>
+  );
+}

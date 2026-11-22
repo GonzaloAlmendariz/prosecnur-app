@@ -710,10 +710,28 @@ describe("paquete", () => {
     expect(normalizarResumenDelPaquete({
       ok: true, paginas: 2, bloques: 9, filtros: { variables: ["sexo"], cruzar_dos: false }, estados: 3, tope: 1000,
       pasa_tope: false, archivos_de_datos: 6, peso_estimado_bytes: 38093, segundos_estimados: 2.5,
-    })).toEqual({
+    })).toMatchObject({
       paginas: 2, bloques: 9, filtros: { variables: ["sexo"], cruzar_dos: false }, estados: 3, tope: 1000,
       pasa_tope: false, archivos_de_datos: 6, peso_estimado_bytes: 38093, segundos_estimados: 2.5,
+      viaja: { paginas: 2, bloques: 9, recorridos: 0, pasos: 0, imagenes: 0, geo: false, visor: false },
+      efecto: null, recorridos: { total: 0 }, omitidos: [],
     });
+  });
+
+  it("resumen previo con lo que viaja, el efecto en el estudio, los recorridos y lo omitido (contrato E8, 13.7)", () => {
+    const r = normalizarResumenDelPaquete({
+      ok: true, paginas: 1, bloques: 2, filtros: { variables: ["M5_district", "E2_sex"], cruzar_dos: true, formas: {} },
+      estados: 28, tope: 1000, pasa_tope: false, archivos_de_datos: 28, archivos_js: 29, peso_estimado_bytes: 275251, segundos_estimados: 5.4,
+      viaja: { paginas: 1, bloques: 2, recorridos: 1, pasos: 3, imagenes: 1, geo: true, visor: false },
+      efecto: { modo: "aviso", grupos: 27, umbral: 30, suprimir: null, base_pequena: 8, sin_casos: 0, completas: null, base_insuficiente: null, sin_publicar: null },
+      recorridos: { total: 1, recorridos: [{ recorrido: "r1", pasos: [{ paso: "s1", avisos: [{ codigo: "ancla_huerfana" }] }] }] },
+      omitidos: [{ pagina: "p1", bloque: "b3", corte: [{ variable: "E2_sex", codigo: "1" }, { variable: "M5_district", codigo: "ate" }] }],
+    });
+    expect(r.archivos_js).toBe(29);
+    expect(r.viaja).toEqual({ paginas: 1, bloques: 2, recorridos: 1, pasos: 3, imagenes: 1, geo: true, visor: false });
+    expect(r.efecto).toEqual({ modo: "aviso", grupos: 27, umbral: 30, suprimir: null, base_pequena: 8, sin_casos: 0, completas: null, base_insuficiente: null, sin_publicar: null });
+    expect(r.recorridos.total).toBe(1);
+    expect(r.omitidos).toEqual([{ pagina: "p1", bloque: "b3", corte: [{ variable: "E2_sex", codigo: "1" }, { variable: "M5_district", codigo: "ate" }] }]);
   });
 
   it("paquete lanzado: sin job_id es un error de forma", () => {
@@ -734,6 +752,20 @@ describe("paquete", () => {
       carpetas: ["recursos"], recursos: [], archivos: [{ ruta: "tablero.json", clase: "documento", bytes: 1200 }], peso_total_bytes: 1200,
     });
     expect(indice.archivos).toEqual([{ ruta: "tablero.json", clase: "documento", bytes: 1200 }]);
+    // Los recursos son objetos desde E4 (logos) y E6 (contornos); un texto suelto de un paquete anterior es su ruta.
+    const conRecursos = normalizarIndiceDelPaquete({
+      schema: "paquete/v1", resumen: {}, archivos: [],
+      recursos: [
+        { id: "8f0c", archivo: "recursos/8f0c.png", tipo: "png", ext: "png", ancho: 120, alto: 40 },
+        { id: "geo", archivo: "recursos/geo.json", tipo: "geo", ext: "json", ancho: null, alto: null },
+        "recursos/viejo.jpg",
+      ],
+    });
+    expect(conRecursos.recursos).toEqual([
+      { id: "8f0c", archivo: "recursos/8f0c.png", tipo: "png", ext: "png", ancho: 120, alto: 40 },
+      { id: "geo", archivo: "recursos/geo.json", tipo: "geo", ext: "json", ancho: null, alto: null },
+      { id: "viejo", archivo: "recursos/viejo.jpg", tipo: null, ext: "jpg", ancho: null, alto: null },
+    ]);
     expect(indice.resumen.categorias).toEqual([
       { variable: "sexo", etiqueta: "¿Cuál es su sexo?", categorias: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "9", etiqueta: null }] },
       { variable: "edad", etiqueta: null, categorias: [] },

@@ -551,6 +551,42 @@ export type FuenteDelTablero = {
 
 // --- Paquete -------------------------------------------------------------------------
 
+/** Qué lleva el paquete (contrato E8, 13.7, `viaja`). */
+export type ViajaEnElPaquete = {
+  paginas: number;
+  bloques: number;
+  recorridos: number;
+  pasos: number;
+  /** Imágenes citadas por el documento (logos y bloques Imagen). */
+  imagenes: number;
+  /** Si va `recursos/geo.json` con los contornos de los mapas. */
+  geo: boolean;
+  /** Si hay visor compilado para copiar dentro del paquete. */
+  visor: boolean;
+};
+
+/**
+ * "Efecto en el estudio" (contrato E8, 13.7, `efecto`): por cada combinación de filtros del paquete, sus casos
+ * sin ponderar. Solo conteos, nada se publica. En modo aviso traen `base_pequena` y `sin_casos`; en estricto,
+ * `completas`, `base_insuficiente` y `sin_publicar`. Los del otro modo llegan `null`.
+ */
+export type EfectoEnElEstudio = {
+  modo: Proteccion;
+  /** Combinaciones con al menos un filtro (cada categoría y, si se cruzan dos, cada par). */
+  grupos: number;
+  /** Umbral de base pequeña (`minimo_casos.insuficiente`). */
+  umbral: number;
+  suprimir: number | null;
+  base_pequena: number | null;
+  sin_casos: number | null;
+  completas: number | null;
+  base_insuficiente: number | null;
+  sin_publicar: number | null;
+};
+
+/** Un bloque que no viaja en el archivo de un corte porque pediría más filtros de los que se calculan (13.3). */
+export type OmitidoDelPaquete = { pagina: string; bloque: string; corte: Filtro[] };
+
 /** Respuesta de `GET /api/dashboard/tablero/paquete/resumen`: lo que tendría el paquete. */
 export type ResumenDelPaquete = {
   paginas: number;
@@ -560,8 +596,18 @@ export type ResumenDelPaquete = {
   tope: number;
   pasa_tope: boolean;
   archivos_de_datos: number;
+  archivos_js: number;
   peso_estimado_bytes: number;
   segundos_estimados: number;
+  viaja: ViajaEnElPaquete;
+  /** `null` sin páginas. */
+  efecto: EfectoEnElEstudio | null;
+  /**
+   * Revisión de los recorridos (13.1): con `total > 0` el armado falla con `E_TABLERO_RECORRIDO`. `cuerpo` es la
+   * respuesta tal cual, que lee `normalizarRevisionDeRecorridos` (modelo/revisionDeRecorridos.ts).
+   */
+  recorridos: { total: number; cuerpo: unknown };
+  omitidos: OmitidoDelPaquete[];
 };
 
 /** Respuesta de `POST /api/dashboard/tablero/paquete`. El progreso se lee en `/api/jobs/<job_id>`. */
@@ -574,6 +620,20 @@ export type ArchivoDelPaquete = {
   ruta: string;
   clase: string;
   bytes: number;
+};
+
+/**
+ * Un recurso del paquete (`indice.recursos`, contrato E4 10.5 y E6 12.4): un logo o una imagen en
+ * `recursos/<id>.<png|jpg>`, o los contornos de los mapas (`id: "geo"`, `recursos/geo.json`).
+ */
+export type RecursoDelPaquete = {
+  id: string;
+  /** Ruta relativa a la carpeta del paquete. */
+  archivo: string;
+  tipo: string | null;
+  ext: string | null;
+  ancho: number | null;
+  alto: number | null;
 };
 
 export type CategoriasDeFiltro = {
@@ -600,7 +660,7 @@ export type IndiceDelPaquete = {
     categorias: CategoriasDeFiltro[];
   };
   carpetas: string[];
-  recursos: string[];
+  recursos: RecursoDelPaquete[];
   archivos: ArchivoDelPaquete[];
   peso_total_bytes: number;
 };

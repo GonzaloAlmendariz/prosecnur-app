@@ -395,6 +395,14 @@
 
 .tablero-rec-panel-cuerpo .is-ancho > * {
   flex: 1 1 0;
+  min-width: 0;
+}
+
+/* En el panel angosto (1024) "Desplazar" no cabía en su tercio: menos aire a los lados, la misma letra. */
+@media (max-width: 1279px) {
+  .tablero-rec-panel-cuerpo .is-ancho > * {
+    padding-inline: var(--pulso-space-1);
+  }
 }
 
 .tablero-rec-lados {
@@ -597,6 +605,175 @@
   font-weight: var(--pulso-weight-medium);
 }
 
+/* --- Segunda oleada: patrón, impresión, anotaciones, Grabar paso y exploración ----------- */
+
+.tablero-rec-cab-acciones {
+  align-items: center;
+}
+
+.tablero-rec-escenario-acciones {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+}
+
+/* Patrón de lámina: panel desplegable bajo su botón (prototipo, `.tb-rec-patron`). */
+.tablero-rec-patron {
+  position: relative;
+  display: inline-flex;
+}
+
+.tablero-rec-patron-panel {
+  position: absolute;
+  z-index: 40;
+  top: calc(100% + var(--pulso-space-2));
+  right: 0;
+  width: 320px;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
+  border-radius: var(--pulso-radius-card, 14px);
+  background: var(--pulso-surface);
+  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-popover);
+  transform-origin: top right;
+  animation: pulso-mov-sube var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tablero-rec-patron-cab {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-patron-cab > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.tablero-rec-patron-cab strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-rec-patron-cab small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-rec-patron-panel .is-ancho {
+  display: flex;
+  width: 100%;
+}
+
+.tablero-rec-patron-panel .is-ancho > * {
+  flex: 1 1 0;
+}
+
+.tablero-rec-patron-switches {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+/* Anotaciones del panel de la lámina (prototipo, `.tb-rec-anot-*`). */
+.tablero-rec-anot-botones {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-anot-botones > :last-child {
+  grid-column: 1 / -1;
+}
+
+.tablero-rec-anot-lista {
+  list-style: none;
+  margin: var(--pulso-space-1) 0 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-anot-item {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-3);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+}
+
+.tablero-rec-anot-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-anot-cab small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-rec-duracion {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-duracion small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* Grabar paso, en la barra del módulo: la cuenta de láminas del recorrido (prototipo, `.tb-rec-cuenta`). */
+.tablero-barra-grabar-cuenta {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--module-accent, var(--pulso-module-dashboard));
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Explorando el tablero desde una lámina: barra al pie de la Vista previa (prototipo, `.tb-rec-barra--explora`). */
+.tablero-rec-explorando {
+  position: fixed;
+  z-index: 1800;
+  left: 50%;
+  bottom: 18px;
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  max-width: min(760px, calc(100vw - 24px));
+  padding: var(--pulso-space-2) 10px var(--pulso-space-2) var(--pulso-space-4);
+  border-radius: 14px;
+  transform: translateX(-50%);
+  background: var(--pulso-surface);
+  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-popover);
+  animation: pulso-mov-sube var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tablero-rec-explorando-cuenta {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
 /* --- Escritorio compacto ---------------------------------------------------------------- */
 
 @media (max-width: 1279px) {
@@ -612,11 +789,21 @@
   .tablero-rec-escenario-caja {
     margin: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-1);
   }
+
+  /* En escritorio compacto la impresión queda como ícono, con su nombre accesible. */
+  .tablero-rec-imprimir-rotulo {
+    display: none;
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
   .tablero-rec-tira-boton,
   .tablero-rec-tira-mini {
     transition: none;
+  }
+
+  .tablero-rec-patron-panel,
+  .tablero-rec-explorando {
+    animation: none;
   }
 }

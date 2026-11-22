@@ -38,9 +38,11 @@ dist.nosync/
 # Frontend build outputs (regenerados en build):
 #   - api/inst/www/        : bundle del Electron (con code splitting)
 #   - api/inst/standalone/ : bundle único usado por /api/dashboard/export
+#   - api/inst/visor/      : visor del tablero publicado (ADR 0151 §11), `pnpm build:visor`
 api/inst/www/*
 !api/inst/www/.gitkeep
 api/inst/standalone/
+api/inst/visor/
 
 # Editor
 .vscode/

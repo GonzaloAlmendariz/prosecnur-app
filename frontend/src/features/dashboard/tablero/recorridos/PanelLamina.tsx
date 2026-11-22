@@ -11,19 +11,32 @@
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
+import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect, type PulsoSelectOption } from "../../../../components/PulsoSelect";
+import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { LayoutTemplate, TriangleAlert } from "../../../../vendor/lucide-react";
 import { rotuloDeItem } from "../bloques/FilaCifras";
 import { CampoDeTexto } from "../editor/inspector/CampoDeTexto";
 import { SeccionDelInspector } from "../editor/inspector/SeccionDelInspector";
 import "../editor/inspector/inspector.css";
-import { bloquesParaFuente, buscarBloque, MAQUETAS_DE_LAMINA, NOMBRES_DE_TRANSICION } from "../modelo/maquetas";
+import { bloquesParaFuente, buscarBloque, MAQUETAS_CON_GRAFICO, MAQUETAS_DE_LAMINA, NOMBRES_DE_TRANSICION } from "../modelo/maquetas";
+import { DURACION_DE_PARTIDA } from "../modelo/tecladoDePresentacion";
 import { avisosDelPaso, textoDelAviso } from "../modelo/revisionDeRecorridos";
 import { TRANSICIONES, type Filtro, type Paso, type Recorrido, type Tablero, type Transicion } from "../modelo/tipos";
 import { cambiarLamina, fuenteDeLamina } from "./accionesDeRecorridos";
 import { CampoLargo } from "./CampoLargo";
 import { tituloCortoDelBloque } from "./laminasDePartida";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
+import { GrupoAnotaciones } from "./GrupoAnotaciones";
+import { useOpcionesDeAncla } from "./useOpcionesDeAncla";
+
+const NINGUNO = "__ninguno";
+
+/** Segundos de la lámina en la reproducción automática: de 2 a 120, o vacío (los de partida). */
+function duracionDe(texto: string): number | null {
+  const n = Math.round(Number(texto));
+  return texto.trim() === "" || !Number.isFinite(n) ? null : Math.min(120, Math.max(2, n));
+}
 
 const TOTAL = "__total";
 
@@ -70,6 +83,9 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
   const comparaFiltros = paso.maqueta === "comparacion" && paso.comparar !== "graficos";
   const titularDePartida = paso.maqueta === "portada" ? t.identidad.titulo : undefined;
   const conContenido = Boolean(entrada.fuente) || paso.maqueta === "imagen";
+  const conMarcas = MAQUETAS_CON_GRAFICO.has(paso.maqueta);
+  const anclas = useOpcionesDeAncla(paso);
+  const opcionesDeEnfasis: PulsoSelectOption[] = [{ value: NINGUNO, label: "Ninguno" }, ...anclas.a.map((o) => ({ value: o.codigo, label: o.rotulo }))];
 
   return (
     <aside className="tablero-rec-panel" aria-label={`Lámina ${indice + 1}`}>
@@ -83,7 +99,7 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
           Maqueta
         </PulsoButton>
       </header>
-      <div className="tablero-insp-cuerpo tablero-rec-panel-cuerpo">
+      <div className="tablero-insp-cuerpo tablero-rec-panel-cuerpo" data-qa-geometry-group="tablero/recorridos-panel" data-qa-geometry-contract="intrinsic">
         <SeccionDelInspector titulo="Texto">
           <CampoLargo key={`t-${paso.id}`} rotulo="Titular" valor={paso.titular} largoMaximo={300} partida={titularDePartida} alCambiar={(titular) => editar({ titular })} />
           {paso.maqueta === "texto"
@@ -114,6 +130,8 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
             </GlidingRadioGroup>
           </PulsoField>
         </SeccionDelInspector>
+
+        {conMarcas ? <GrupoAnotaciones recorrido={recorrido} paso={paso} opciones={anclas} /> : null}
 
         {conContenido || entrada.conFiltro ? (
           <SeccionDelInspector titulo="Contenido">
@@ -243,6 +261,40 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
               {(o) => <span>{NOMBRES_DE_TRANSICION[o]}</span>}
             </GlidingRadioGroup>
           </PulsoField>
+          <PulsoSwitch
+            label="Construir por partes"
+            description="Al presentar, el titular, el gráfico y el texto entran uno por uno."
+            checked={paso.construir === true}
+            onCheckedChange={(construir) => editar({ construir })}
+          />
+          <PulsoField label="Duración en la reproducción automática">
+            <span className="tablero-rec-duracion">
+              <PulsoInput
+                key={`d-${paso.id}-${paso.duracion ?? ""}`}
+                size="sm"
+                numeric
+                inputMode="numeric"
+                defaultValue={paso.duracion === null ? "" : String(paso.duracion)}
+                placeholder={String(DURACION_DE_PARTIDA)}
+                onBlur={(e) => editar({ duracion: duracionDe(e.currentTarget.value) })}
+                onKeyDown={(e) => {
+                  if (e.key === "Enter") editar({ duracion: duracionDe(e.currentTarget.value) });
+                }}
+              />
+              <small>segundos</small>
+            </span>
+          </PulsoField>
+          {conMarcas ? (
+            <PulsoField label="Énfasis">
+              <PulsoSelect
+                size="sm"
+                value={paso.enfasis && anclas.a.some((o) => o.codigo === paso.enfasis) ? paso.enfasis : NINGUNO}
+                options={opcionesDeEnfasis}
+                disabled={!anclas.a.length && !paso.enfasis}
+                onValueChange={(v) => editar({ enfasis: v === NINGUNO ? null : v })}
+              />
+            </PulsoField>
+          ) : null}
         </SeccionDelInspector>
 
         <SeccionDelInspector titulo="Nota del expositor">

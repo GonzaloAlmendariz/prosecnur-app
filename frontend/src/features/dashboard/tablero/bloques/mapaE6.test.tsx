@@ -180,6 +180,27 @@ describe("rótulos que chocan", () => {
   });
 });
 
+describe("mapa dentro de una lámina (E7, W6)", () => {
+  it("cada área lleva su número y la lista va debajo: ningún rótulo escrito se monta sobre otro", () => {
+    const r = mapa([
+      ["ate", "Ate (Vitarte)", "150103", 0.524, 210, "publicable"],
+      ["smp", "San Martín de Porres", "150135", 0.617, 222, "publicable"],
+    ]);
+    pintar(Mapa, bMapa, r, ctx({ modo: "lamina" }));
+    expect(host.querySelectorAll(".tb-mapa-rot")).toHaveLength(0);
+    expect([...host.querySelectorAll(".tb-mapa-numero")].map((n) => n.textContent)).toEqual(["1", "2"]);
+    expect(host.querySelectorAll(".tb-mapa-numeros li")).toHaveLength(2);
+  });
+
+  it("cada área lleva su código para las anotaciones y el énfasis de la lámina", () => {
+    pintar(Mapa, bMapa, resultado, ctx({ modo: "lamina" }));
+    expect([...host.querySelectorAll<SVGPathElement>("path[data-ancla]")].map((p) => p.dataset.ancla).sort()).toEqual(
+      [...host.querySelectorAll<SVGPathElement>("path.tb-mapa-area")].map((p) => p.dataset.ancla).sort(),
+    );
+    expect(host.querySelectorAll("path[data-ancla]").length).toBeGreaterThan(0);
+  });
+});
+
 describe("mapa en modo estricto y estados del bloque", () => {
   it("un área sin dato se dibuja como tal, con su causa en la leyenda", () => {
     const r = mapa([

@@ -80,6 +80,19 @@ describe("qué filtro pide cada bloque", () => {
     expect(corteDelBloque(b, null, [{ variable: "edad", codigo: "1" }]).propios).toHaveLength(1);
   });
 
+  it("unas barras con medida cruce también están partidas por su segmento (contrato E8, 13.3)", () => {
+    // R cuenta el segmento por la medida: sin esto el visor pedía dos filtros y el paquete no traía el bloque.
+    const b = bloque("barras", { medida: "cruce", cruce: "edad" });
+    expect(segmentoDe(b)).toBe("edad");
+    const c = corteDelBloque(b, null, [sexo, edu]);
+    expect(c.aplica).toEqual([sexo]);
+    expect(c.conSegmento).toBe(true);
+    expect(corteDelBloque(b, null, [{ variable: "edad", codigo: "1" }]).propios).toHaveLength(1);
+    // Una frecuencia con `cruce` olvidado no se parte, y un mapa se mide por su territorio, no por la medida.
+    expect(segmentoDe(bloque("barras", { cruce: "edad" }))).toBeNull();
+    expect(segmentoDe(bloque("mapa_resultado", { medida: "promedio", cruce: "distrito" }))).toBeNull();
+  });
+
   it("los bloques sin datos no piden filtros", () => {
     const c = corteDelBloque(bloque("texto", null), null, [sexo]);
     expect(c.aplica).toEqual([]);

@@ -1,0 +1,79 @@
+/* Lectura por láminas (ADR 0151, etapa E7). Superficie publicada: solo tokens de
+ * app/tokens.css, tokens-datos.css, movimiento.css y tipografia.css.
+ *
+ * Prototipo aprobado, v14-recorridos.css `.tb-rec-lec*`: una columna de hasta 1120 px con
+ * las láminas a todo su ancho, separadas por 36 px, cada una con su número al pie. */
+
+.tb-lectura-rec {
+  width: min(1120px, 100%);
+  margin: 0 auto;
+  padding: var(--pulso-space-1) 0 var(--pulso-space-8, 48px);
+}
+
+.tb-lectura-rec-cab {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-1) 2px var(--pulso-space-4);
+}
+
+.tb-lectura-rec-cab b {
+  font-size: var(--pulso-type-title-size);
+  color: var(--pulso-text);
+}
+
+.tb-lectura-rec-cab small {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-soft);
+}
+
+.tb-lectura-rec-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 36px;
+}
+
+.tb-lectura-rec-caja .tb-lam-marco {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--pulso-border), 0 18px 40px -28px color-mix(in srgb, var(--pulso-brand-navy) 45%, transparent);
+}
+
+.tb-lectura-rec-pie {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-2) var(--pulso-space-1) 0;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-lectura-rec-explorar {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  height: 30px;
+  padding: 0 var(--pulso-space-3);
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-module-dashboard);
+  cursor: pointer;
+  transition: background-color var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tb-lectura-rec-explorar:hover {
+  background: color-mix(in srgb, var(--pulso-module-dashboard) 10%, transparent);
+}
+
+.tb-lectura-rec-explorar:focus-visible {
+  outline: 2px solid var(--pulso-module-dashboard);
+  outline-offset: 2px;
+}

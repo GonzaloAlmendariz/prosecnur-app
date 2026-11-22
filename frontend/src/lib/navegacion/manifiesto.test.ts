@@ -131,7 +131,7 @@ describe("manifiesto de navegación", () => {
     expect(nodoPorClave("monitoreo/telefonico/consultas/subsanacion")).toBeNull();
   });
 
-  it("expone las 32 pestañas de Muestra, 29 de Procesamiento y 8 de Dashboard", () => {
+  it("expone las 32 pestañas de Muestra, 29 de Procesamiento y 11 de Dashboard", () => {
     const muestra = nodosDe("calc-muestra").filter(
       (nodo) =>
         nodo.nivel === "pestana"
@@ -186,9 +186,13 @@ describe("manifiesto de navegación", () => {
     expect(nodoPorClave("procesamiento/graficos/vista-general")).toBeNull();
     // Etapa E3 del tablero nuevo (2026-11-21): Datos declara sus cuatro pestañas. 4 → 8.
     // Etapa E6 (2026-11-22): suma Territorio. 8 → 9.
-    expect(dashboard).toHaveLength(9);
+    // Etapa E8 (2026-11-22): Publicación declara Paquete y Publicados. 9 → 11.
+    expect(dashboard).toHaveLength(11);
     for (const p of ["preguntas", "filtros", "agrupaciones", "minimo", "territorio"]) {
       expect(nodoPorClave(`dashboard/datos/${p}`)?.direccion).toMatchObject({ seccion: "datos", pestana: p });
+    }
+    for (const p of ["paquete", "publicados"]) {
+      expect(nodoPorClave(`dashboard/publicacion/${p}`)?.direccion).toMatchObject({ seccion: "publicacion", pestana: p });
     }
   });
 

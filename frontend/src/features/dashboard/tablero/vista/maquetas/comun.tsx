@@ -11,7 +11,7 @@ import { tituloCompletoDelBloque } from "../../bloques/BloqueMarco";
 import { EstadoVacio } from "../../bloques/estados";
 import { componenteDe } from "../../bloques/registro";
 import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista";
-import { dosCifras, type PiezaDeLamina, type PiezasDeLamina } from "../../modelo/maquetas";
+import { cargaDeLaPieza, dosCifras, type PiezaDeLamina, type PiezasDeLamina } from "../../modelo/maquetas";
 import { esEnunciado } from "../../modelo/rotulos";
 import type { Filtro, Paso, Recorrido, Tablero } from "../../modelo/tipos";
 
@@ -156,7 +156,7 @@ export function Ranura({ p, pieza, clase, zoom, lado }: { p: MaquetaProps; pieza
     );
   }
   const Componente = componenteDe(pieza.vista.tipo);
-  const carga = p.cargas[pieza.clave] ?? (pieza.clave === "corta" ? p.cargas.a : undefined) ?? CARGANDO;
+  const carga = cargaDeLaPieza(p.cargas[pieza.clave] ?? (pieza.clave === "corta" ? p.cargas.a : undefined) ?? CARGANDO, pieza);
   return (
     <div className={`tb-lam-slot ${clase}`} data-parte="2" data-lado={lado} data-clave={pieza.clave}>
       <div

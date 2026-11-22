@@ -23,6 +23,7 @@
 import { normalizarGeo, type GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import type { CategoriaDeFiltro, FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
 import type { FiltroActivo, OrigenDeResultados } from "../features/dashboard/tablero/modelo/contratoVista";
+import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
 import { corteDelBloque } from "../features/dashboard/tablero/modelo/corteDeBloque";
 import { normalizarEstadoDelPaquete, normalizarIndiceDelPaquete, normalizarTablero } from "../features/dashboard/tablero/modelo/normalizar";
 import type { Filtro, IndiceDelPaquete, Pagina, Resultado, ResultadosPorBloque, Tablero } from "../features/dashboard/tablero/modelo/tipos";
@@ -131,17 +132,43 @@ export function lectorDelPaquete(base: string, ventana: Window & ConDatos = wind
 
 // --- Geometría del territorio -------------------------------------------------------------
 
+const RUTA_GEO = "recursos/geo.json";
+
 /**
  * Contornos del mapa (`recursos/geo.json`, contrato E6, 12.4): el paquete los escribe si el tablero declara su
  * pregunta territorial y tiene un bloque de mapa. Sin el archivo (un paquete anterior o sin mapas) da `null`, y
  * el mapa lo dice en su marco; nunca se dibuja un mapa sin contornos.
  */
-export async function geoDelPaquete(leer: LectorDeArchivos, senal?: AbortSignal): Promise<GeoDelTablero | null> {
+export async function geoDelPaquete(leer: LectorDeArchivos, senal?: AbortSignal, ruta = RUTA_GEO): Promise<GeoDelTablero | null> {
   try {
-    return normalizarGeo(await leer("recursos/geo.json", senal));
+    return normalizarGeo(await leer(ruta, senal));
   } catch {
     return null;
   }
+}
+
+/** Ruta de los contornos según el índice (`recursos`, `tipo: "geo"`); sin índice o sin la entrada, la de siempre. */
+export function rutaDeGeo(indice: IndiceDelPaquete | null): string {
+  return indice?.recursos.find((r) => r.tipo === "geo" || r.id === "geo")?.archivo ?? RUTA_GEO;
+}
+
+/**
+ * Logos e imágenes del paquete por el id del archivo (contrato E4, 10.5): `recursos/<id>.<png|jpg>`. La ruta es
+ * relativa a la carpeta del paquete, así que el `<img>` la resuelve igual servido que abierto desde el disco.
+ * Los contornos no son una imagen y no entran.
+ */
+export function imagenesDelPaquete(indice: IndiceDelPaquete | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const r of indice?.recursos ?? []) {
+    if (r.tipo === "geo" || r.id === "geo" || r.ext === "json") continue;
+    out[r.id] = r.archivo;
+  }
+  return out;
+}
+
+/** ¿Algún bloque de la página ubica cifras en el territorio (mapas y áreas ordenadas)? Solo entonces se leen los contornos. */
+export function paginaConTerritorio(pagina: Pagina | undefined): boolean {
+  return !!pagina?.bloques.some((b) => CATALOGO[b.tipo].territorio);
 }
 
 // --- Paquete abierto -------------------------------------------------------------------
@@ -183,7 +210,8 @@ export function origenDelPaquete(leer: LectorDeArchivos, tablero: Tablero): Orig
       const out: ResultadosPorBloque = {};
       const pedidos = pagina.bloques.map(async (b) => {
         if (!b.consulta) {
-          out[b.id] = null;
+          // La ficha técnica no tiene consulta: es del estudio completo y viaja en `todos.json` (contrato E8, 13.3).
+          out[b.id] = b.tipo === "ficha_tecnica" ? ((await estado(rutaDeEstado(pagina.id, [], tablero.cortes.variables), senal))[b.id] ?? null) : null;
           return;
         }
         const corte = corteDelBloque(b, pagina, filtro, tablero.territorio).aplica;

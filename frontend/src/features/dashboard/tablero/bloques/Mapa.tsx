@@ -204,6 +204,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
         d={caminos.get(a.ubigeo)}
         style={conColor ? ({ "--tb-calor": `${tono}%` } as CSSProperties) : undefined}
         vectorEffect="non-scaling-stroke"
+        data-ancla={x.codigo}
         role="img"
         aria-label={`${nombreDelArea(x)}: ${textoDelArea(x, medida, t, contexto.minimo)}`}
         onDoubleClick={caja ? () => setZoom(encuadrar(caja)) : undefined}
@@ -231,11 +232,15 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
     const arriba = centro.y - radio - medio - 2;
     return [{ x, q: { x: centro.x, y: arriba - medio >= 0 ? arriba : centro.y + radio + medio + 2 }, centro, numero: i + 1 }];
   });
-  const numeros = rotulosSinPisarse(
-    visibles.map((o) => ({ clave: o.x.ubigeo, numero: o.numero, x: o.q.x, y: o.q.y, nombre: nombreDelArea(o.x), texto: textoDelArea(o.x, medida, t, contexto.minimo) })),
-    anchoEnPantalla,
-    W,
-  );
+  // En una lámina (W6) cada área lleva su número y la lista va debajo: los rótulos escritos se montaban entre sí al
+  // escalar la lámina, y al imprimir la lista quedaba sobre el pie (X1).
+  const numeros = contexto.modo === "lamina"
+    ? new Map(visibles.map((o) => [o.x.ubigeo, o.numero]))
+    : rotulosSinPisarse(
+        visibles.map((o) => ({ clave: o.x.ubigeo, numero: o.numero, x: o.q.x, y: o.q.y, nombre: nombreDelArea(o.x), texto: textoDelArea(o.x, medida, t, contexto.minimo) })),
+        anchoEnPantalla,
+        W,
+      );
   // El número de un rótulo que no cabe va en el centro de su área (o de su burbuja), no donde iría el rótulo; si
   // ahí tapa un rótulo escrito, baja hasta debajo de él.
   const alturas = alturasDeLosNumeros(

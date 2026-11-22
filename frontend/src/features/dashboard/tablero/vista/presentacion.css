@@ -274,3 +274,214 @@ body.tb-pres-abierta {
     padding: var(--pulso-space-4) var(--pulso-space-5) 72px;
   }
 }
+
+/* --- Vista del expositor, reproducción automática y atajos (segunda oleada de E7) ------ */
+/* Prototipo aprobado, v14-recorridos.css `.tb-rec-pres-expositor`, `-auto`, `-atajos`. */
+
+.tb-pres.is-expositor .tb-pres-cuerpo {
+  grid-template-columns: minmax(0, 1fr) minmax(340px, 36%);
+  gap: var(--pulso-space-7);
+}
+
+/* En la vista del expositor lo que la construcción todavía no muestra se ve tenue: el expositor sabe qué viene. */
+.tb-pres.is-expositor .tb-lam[data-hasta] [data-parte] {
+  opacity: 1;
+  transform: none;
+}
+
+.tb-pres.is-expositor .tb-lam[data-hasta="1"] [data-parte]:not([data-parte="1"]),
+.tb-pres.is-expositor .tb-lam[data-hasta="2"] :is([data-parte="3"], [data-parte="4"], [data-parte="5"]),
+.tb-pres.is-expositor .tb-lam[data-hasta="3"] :is([data-parte="4"], [data-parte="5"]),
+.tb-pres.is-expositor .tb-lam[data-hasta="4"] [data-parte="5"] {
+  opacity: 0.28;
+}
+
+.tb-pres-expositor {
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-5);
+  color: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
+}
+
+.tb-pres-expositor span {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  color: color-mix(in srgb, var(--pulso-surface) 58%, transparent);
+}
+
+.tb-pres-dato {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  padding-bottom: var(--pulso-space-3);
+  border-bottom: 1px solid color-mix(in srgb, var(--pulso-surface) 12%, transparent);
+}
+
+.tb-pres-dato b {
+  font-size: var(--pulso-type-kpi-size);
+  font-weight: var(--pulso-weight-heavy);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-pres-sig,
+.tb-pres-nota {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.tb-pres-sig-caja .tb-lam-marco {
+  border-radius: 6px;
+}
+
+.tb-pres-sig-fin {
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  color: color-mix(in srgb, var(--pulso-surface) 50%, transparent);
+}
+
+.tb-pres-nota p {
+  margin: 0;
+  font-size: var(--pulso-type-title-size);
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+
+.tb-pres-nota p.is-vacia {
+  font-size: var(--pulso-type-body-size);
+  color: color-mix(in srgb, var(--pulso-surface) 50%, transparent);
+}
+
+.tb-pres-b.is-activo {
+  background: color-mix(in srgb, var(--pulso-surface) 16%, transparent);
+}
+
+.tb-pres-b[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--pulso-surface) 16%, transparent);
+  color: var(--pulso-surface);
+}
+
+.tb-pres-auto-txt {
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-pres-auto {
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: 2px;
+  height: 2px;
+  border-radius: 2px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--pulso-surface) 12%, transparent);
+}
+
+@keyframes tb-pres-llena {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+.tb-pres-auto > i {
+  display: block;
+  height: 100%;
+  transform-origin: 0 50%;
+  background: color-mix(in srgb, var(--pulso-module-dashboard) 55%, var(--pulso-surface));
+  animation: tb-pres-llena 8s linear both;
+}
+
+.tb-pres-ctl {
+  transition:
+    opacity var(--motion-dur-base) var(--motion-ease-out),
+    transform var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tb-pres.is-quieto {
+  cursor: none;
+}
+
+.tb-pres.is-quieto .tb-pres-ctl {
+  opacity: 0;
+  transform: translate(-50%, 8px);
+  pointer-events: none;
+}
+
+.tb-pres-atajos {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  top: 50%;
+  width: min(460px, calc(100% - 40px));
+  padding: var(--pulso-space-4) var(--pulso-space-5) var(--pulso-space-5);
+  border-radius: 16px;
+  transform: translate(-50%, -50%);
+  background: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 16%, transparent),
+    0 30px 80px -20px color-mix(in srgb, black 80%, transparent);
+  color: var(--pulso-surface);
+}
+
+.tb-pres-atajos[hidden] {
+  display: none;
+}
+
+.tb-pres-atajos-tit {
+  display: block;
+  margin-bottom: var(--pulso-space-3);
+  font-size: var(--pulso-type-title-size);
+}
+
+.tb-pres-atajos dl {
+  margin: 0;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  font-size: var(--pulso-type-body-size);
+}
+
+.tb-pres-atajos dt {
+  justify-self: start;
+}
+
+.tb-pres-atajos kbd {
+  display: inline-block;
+  min-width: 22px;
+  padding: 2px 7px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 30%, transparent);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  text-align: center;
+}
+
+.tb-pres-atajos dd {
+  margin: 0;
+  color: color-mix(in srgb, var(--pulso-surface) 82%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-pres-ctl {
+    transition: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .tb-pres.is-expositor .tb-pres-cuerpo {
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 34%);
+    gap: var(--pulso-space-5);
+  }
+}
+
+/* Construcción por partes: lo que todavía no entra no se anima al entrar la lámina (los
+   fotogramas de Transformar terminan en opacidad 1 y lo dejarían a la vista). */
+.tb-pres-caja .tb-pres-lamina.is-entrando .tb-lam[data-hasta="1"] [data-parte]:not([data-parte="1"]),
+.tb-pres-caja .tb-pres-lamina.is-entrando .tb-lam[data-hasta="2"] :is([data-parte="3"], [data-parte="4"], [data-parte="5"]),
+.tb-pres-caja .tb-pres-lamina.is-entrando .tb-lam[data-hasta="3"] :is([data-parte="4"], [data-parte="5"]),
+.tb-pres-caja .tb-pres-lamina.is-entrando .tb-lam[data-hasta="4"] [data-parte="5"] {
+  animation: none;
+}

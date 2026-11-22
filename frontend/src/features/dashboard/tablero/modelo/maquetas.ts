@@ -17,7 +17,9 @@
  * la app y el visor publicado.
  */
 
-import type { Bloque, EstiloRecorrido, Filtro, Maqueta, Pagina, Paso, Tablero, TipoBloque, Transicion } from "./tipos";
+import type { CargaDeBloque } from "./contratoVista";
+import { rotuloCorto } from "./rotulos";
+import type { Bloque, EstiloRecorrido, Filtro, Maqueta, ObjetoLibre, Pagina, Paso, Tablero, TipoBloque, Transicion } from "./tipos";
 
 // --- Catálogo -----------------------------------------------------------------------
 
@@ -240,6 +242,12 @@ export function piezasDeLamina(tablero: Pick<Tablero, "paginas">, paso: Paso): P
     }
     case "grafico":
     case "grafico-texto": {
+      // W21: una escala larga va en tramos de preguntas; cada lámina dibuja el suyo con las cifras del bloque entero.
+      if (paso.tramo && b.tipo === "escala" && b.consulta) {
+        const [desde, hasta] = paso.tramo;
+        const vista: Bloque = { ...b, consulta: { ...b.consulta, variables: b.consulta.variables.slice(desde, hasta) } };
+        return { ...vacio, a: pieza("a", x, paso.filtro, null, vista) };
+      }
       const a = pieza("a", x, paso.filtro, null);
       const corta = tieneCifraPrincipal(b) ? pieza("corta", x, paso.filtro, null, cifraPrincipalDe(b)) : null;
       return { ...vacio, a, corta };
@@ -247,6 +255,58 @@ export function piezasDeLamina(tablero: Pick<Tablero, "paginas">, paso: Paso): P
     default:
       return vacio;
   }
+}
+
+/**
+ * La carga que dibuja una pieza: la del bloque entero, salvo en un tramo de una escala,
+ * que solo lleva las partes de sus preguntas (se eligen, no se calculan).
+ */
+export function cargaDeLaPieza(carga: CargaDeBloque, pieza: PiezaDeLamina): CargaDeBloque {
+  if (carga.estado !== "listo" || !carga.resultado || pieza.vista === pieza.original) return carga;
+  const propias = pieza.vista.consulta?.variables ?? [];
+  const todas = pieza.original.consulta?.variables ?? [];
+  if (pieza.vista.tipo !== "escala" || propias.length === todas.length || !carga.resultado.partes.length) return carga;
+  const set = new Set(propias);
+  return { estado: "listo", resultado: { ...carga.resultado, partes: carga.resultado.partes.filter((p) => set.has(p.clave)) } };
+}
+
+/** Preguntas de una escala que no caben legibles en una lámina: más de diez se parten en dos (W21). */
+export const PREGUNTAS_POR_LAMINA = 10;
+
+/**
+ * Parte en dos láminas las de gráfico cuya escala tiene más de diez preguntas, con
+ * "(1 de 2)" y "(2 de 2)" en el titular (prototipo, `partirLargas`). La segunda recibe el id
+ * que da `idNuevo`.
+ */
+export function partirEscalasLargas(t: Pick<Tablero, "paginas">, pasos: readonly Paso[], idNuevo: (p: Paso) => string): Paso[] {
+  return pasos.flatMap((p) => {
+    if ((p.maqueta !== "grafico" && p.maqueta !== "grafico-texto") || p.tramo) return [p];
+    const x = buscarBloque(t, p.foco);
+    const n = x?.bloque.tipo === "escala" ? x.bloque.consulta?.variables.length ?? 0 : 0;
+    if (n <= PREGUNTAS_POR_LAMINA) return [p];
+    const mitad = Math.ceil(n / 2);
+    const titular = p.titular.trim();
+    const primera: Paso = { ...p, tramo: [0, mitad], titular: titular ? `${titular} (1 de 2)` : titular };
+    const segunda: Paso = { ...p, anotaciones: [], enfasis: null, tramo: [mitad, n], titular: titular ? `${titular} (2 de 2)` : titular };
+    return [primera, { ...segunda, id: idNuevo(segunda) }];
+  });
+}
+
+/**
+ * El bloque con el rótulo corto de las preguntas que no tienen uno en el documento ni un
+ * enunciado guardado (`aspecto.enunciados`): una cifra de una lámina nunca muestra el nombre
+ * interno de la pregunta ("D1_messages: Sí"). `enunciados` es el de la fuente, por nombre.
+ */
+export function conEnunciados(bloque: Bloque, rotulos: Readonly<Record<string, string>>, enunciados: Readonly<Record<string, string>> | undefined): Bloque {
+  if (!enunciados || !bloque.consulta) return bloque;
+  const variables = [...bloque.consulta.variables, ...bloque.consulta.items.flatMap((it) => it.variables)];
+  const guardados = bloque.aspecto.enunciados;
+  const previos: ObjetoLibre = guardados && typeof guardados === "object" && !Array.isArray(guardados) ? guardados : {};
+  const faltan = variables.filter((v) => !rotulos[v] && typeof previos[v] !== "string" && enunciados[v]);
+  if (!faltan.length) return bloque;
+  const nuevos: ObjetoLibre = { ...previos };
+  for (const v of faltan) nuevos[v] = rotuloCorto(enunciados[v]);
+  return { ...bloque, aspecto: { ...bloque.aspecto, enunciados: nuevos } };
 }
 
 /** Lugares de la lámina que piden un resultado a R: la cifra principal comparte el de `a`. */

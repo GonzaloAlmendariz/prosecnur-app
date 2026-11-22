@@ -1,11 +1,13 @@
 /**
- * Visor de humo del tablero publicado (plan de construcción, E1). Lee
- * `tablero.json` y los datos del paquete, y pinta una página con
- * `PaginaRender` y su barra de filtros. Las pestañas de página, la cabecera
- * completa y el resto del lector llegan en la etapa E8.
+ * Visor del tablero publicado (plan de construcción, E1 y E8). Lee
+ * `tablero.json`, `indice.json` y los datos del paquete, servido o abierto desde
+ * el disco (`origenPaquete.ts`), y pinta la cabecera con los logos, las
+ * páginas como pestañas, la barra de filtros y la página con `PaginaRender`.
+ * Los recorridos del paquete se ignoran por ahora: los monta la segunda oleada
+ * de la etapa E7.
  *
  * Lee la página y el filtro de su propia dirección (`?pagina=p1&filtro=E2_sex:1`,
- * ADR 0151 §9) y la reescribe al filtrar, sin enrutador.
+ * ADR 0151 §9) y la reescribe al filtrar o cambiar de página, sin enrutador.
  *
  * No importa `src/api`, `src/lib` ni `src/components`.
  */
@@ -17,7 +19,19 @@ import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos"
 import { BarraFiltros, type FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
 import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashboard/tablero/vista/PaginaRender";
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
-import { abrirPaquete, filtrosDeLaBarra, geoDelPaquete, lectorDelPaquete, origenDelPaquete, type LectorDeArchivos, type PaqueteAbierto } from "./origenPaquete";
+import {
+  abrirPaquete,
+  filtrosDeLaBarra,
+  geoDelPaquete,
+  imagenesDelPaquete,
+  lectorDelPaquete,
+  origenDelPaquete,
+  paginaConTerritorio,
+  rutaDeGeo,
+  type LectorDeArchivos,
+  type PaqueteAbierto,
+} from "./origenPaquete";
+import { ID_PANEL_DEL_VISOR, idDePestana, PestanasDelVisor } from "./PestanasDelVisor";
 import type { GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import { tituloDelBloque } from "../features/dashboard/tablero/bloques/BloqueMarco";
 import { enunciadoGuardado } from "../features/dashboard/tablero/bloques/partes";
@@ -129,13 +143,12 @@ export function rotuloEnElVisor(rotulos: Readonly<Record<string, string>>, barra
   return "Pregunta";
 }
 
-/** ¿La página tiene un bloque de mapa? Solo entonces se leen los contornos del paquete. */
-const conMapa = (p: Pagina | undefined) => !!p?.bloques.some((b) => b.tipo === "mapa_cobertura" || b.tipo === "mapa_resultado");
-
 function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: OrigenDeResultados; leer: LectorDeArchivos }) {
   const { tablero } = paquete;
   const inicial = useMemo(() => leerDireccion(window.location.search), []);
-  const pagina: Pagina | undefined = tablero.paginas.find((p) => p.id === inicial.pagina) ?? tablero.paginas[0];
+  const [paginaId, setPaginaId] = useState<string | null>(inicial.pagina);
+  const pagina: Pagina | undefined = tablero.paginas.find((p) => p.id === paginaId) ?? tablero.paginas[0];
+  const imagenes = useMemo(() => imagenesDelPaquete(paquete.indice), [paquete.indice]);
   const declarados = tablero.cortes.variables;
   const [filtro, setFiltro] = useState<FiltroActivo>(() =>
     inicial.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1),
@@ -149,15 +162,16 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const reducido = useMovimientoReducido();
   // Contornos del mapa: `undefined` mientras se leen, `null` si el paquete no los trae.
   const [geo, setGeo] = useState<GeoDelTablero | null | undefined>(undefined);
-  const leerGeo = conMapa(pagina) && tablero.territorio !== null;
+  const leerGeo = paginaConTerritorio(pagina) && tablero.territorio !== null;
+  const rutaGeo = rutaDeGeo(paquete.indice);
   useEffect(() => {
     if (!leerGeo) return undefined;
     const control = new AbortController();
-    geoDelPaquete(leer, control.signal).then((g) => {
+    geoDelPaquete(leer, control.signal, rutaGeo).then((g) => {
       if (!control.signal.aborted) setGeo(g);
     });
     return () => control.abort();
-  }, [leer, leerGeo]);
+  }, [leer, leerGeo, rutaGeo]);
 
   useEffect(() => {
     if (!pagina) return;
@@ -177,12 +191,21 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
     if (pagina) window.history.replaceState(null, "", escribirDireccion(pagina.id, filtro));
   }, [pagina, filtro]);
 
-  // El tema también va en el cuerpo de la página: con el tablero más corto que la ventana, el resto no queda claro.
+  // El tema también va en la raíz del documento: con el tablero más corto que la ventana, o al final del
+  // desplazamiento, el fondo del documento seguía claro bajo el cuerpo.
   const modoDelTema = atributosDeTema(tablero.tema)["data-tb-tema"];
   useEffect(() => {
-    document.body.setAttribute("data-tb-tema", modoDelTema);
-    return () => document.body.removeAttribute("data-tb-tema");
+    const raiz = document.documentElement;
+    raiz.setAttribute("data-tb-tema", modoDelTema);
+    return () => raiz.removeAttribute("data-tb-tema");
   }, [modoDelTema]);
+
+  // Otra página: lo resaltado y lo señalado eran de los bloques de la anterior.
+  const elegirPagina = useCallback((id: string) => {
+    setPaginaId(id);
+    setFijado(null);
+    setPuntero(null);
+  }, []);
 
   // Un filtro por la pregunta resaltada suelta el resaltado (las mismas reglas que la app).
   useEffect(() => {
@@ -240,6 +263,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   return (
     <div className="tb-tablero visor" ref={contenedor} {...atributosDeTema(tablero.tema)} data-visor-estado={paginaLista(pagina, cargas) ? "listo" : "cargando"}>
       <header className="visor-cabecera">
+        <LogosDelVisor logos={tablero.identidad.logos} imagenes={imagenes} />
         <div className="visor-cabecera-textos">
           <h1>{titulo || pagina.nombre}</h1>
           {tablero.identidad.subtitulo ? <p>{tablero.identidad.subtitulo}</p> : null}
@@ -253,7 +277,9 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
             sugerido={nombreSugerido(pagina.nombre, filtro.map((f) => categoria(f.variable, f.codigo) ?? f.codigo))}
             puedeGuardar={false}
             onAbrir={(v) => {
-              window.location.search = escribirDireccion(v.pagina, v.filtro);
+              elegirPagina(v.pagina);
+              setFiltro(v.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1));
+              setVistasAbiertas(false);
             }}
             enlaceDe={(v) => `${window.location.origin}${window.location.pathname}${v ? escribirDireccion(v.pagina, v.filtro) : escribirDireccion(pagina.id, filtro)}`}
             filtroEnPalabras={enPalabras}
@@ -277,6 +303,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           <BotonPantallaCompleta objetivo={contenedor} conRotulo />
         </div>
       </header>
+      <PestanasDelVisor paginas={tablero.paginas} activa={pagina.id} alElegir={elegirPagina} />
       <BarraFiltros
         filtros={barra}
         activo={filtro}
@@ -286,7 +313,12 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         minimo={tablero.minimo_casos.suprimir}
         resaltado={ficha}
       />
-      <main className="visor-pagina" aria-label={pagina.nombre} ref={paginaRef}>
+      <main
+        id={ID_PANEL_DEL_VISOR}
+        className="visor-pagina"
+        ref={paginaRef}
+        {...(tablero.paginas.length > 1 ? { role: "tabpanel", "aria-labelledby": idDePestana(pagina.id) } : { "aria-label": pagina.nombre })}
+      >
         <PaginaRender
           tablero={tablero}
           pagina={pagina}
@@ -301,9 +333,26 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           alCambiarFiltro={setFiltro}
           categorias={categorias}
           entregarImagen={entregarPngDelVisor}
+          imagenes={imagenes}
           geo={leerGeo ? geo : null}
         />
       </main>
+    </div>
+  );
+}
+
+/**
+ * Logos de la identidad del tablero (`identidad.logos`), desde los recursos del paquete. Un logo sin su
+ * archivo en el paquete no se dibuja: el armado no publica un logo roto (contrato E4, 10.5).
+ */
+function LogosDelVisor({ logos, imagenes }: { logos: readonly { id: string; alt: string }[]; imagenes: Readonly<Record<string, string>> }) {
+  const conArchivo = logos.filter((l) => imagenes[l.id]);
+  if (!conArchivo.length) return null;
+  return (
+    <div className="visor-logos">
+      {conArchivo.map((l) => (
+        <img key={l.id} src={imagenes[l.id]} alt={l.alt} />
+      ))}
     </div>
   );
 }

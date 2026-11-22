@@ -20,9 +20,15 @@ export type LaminaConCifrasProps = {
   className?: string;
   /** Avisa si la lámina espera cifras (la readiness de la vista). */
   alCalcular?: (calculando: boolean) => void;
+  /** Construcción por partes al presentar: se ve hasta esta parte. */
+  hasta?: number;
+  /** Sin movimiento (la copia para imprimir: una cifra a medio contar no se imprime). */
+  sinMovimiento?: boolean;
+  /** En el editor: una llamada se soltó en otro lugar. */
+  alMoverAnotacion?: (id: string, dx: number, dy: number) => void;
 };
 
-export function LaminaConCifras({ recorrido, paso, indice, modo, estilo, className, alCalcular }: LaminaConCifrasProps) {
+export function LaminaConCifras({ recorrido, paso, indice, modo, estilo, className, alCalcular, hasta, sinMovimiento, alMoverAnotacion }: LaminaConCifrasProps) {
   const c = useContextoDeRecorridos();
   const { cargas, calculando } = useCargasDeLamina(c.tablero, c.guardado, paso, c.ficha, c.rotulo);
   useEffect(() => {
@@ -38,13 +44,15 @@ export function LaminaConCifras({ recorrido, paso, indice, modo, estilo, classNa
       estudio={c.estudio}
       modo={modo}
       estilo={estilo}
-      movimientoReducido={c.movimientoReducido}
+      movimientoReducido={c.movimientoReducido || sinMovimiento === true}
       categorias={c.categorias}
       imagenes={c.imagenes}
       geo={c.geo}
       errorDeGeo={c.errorDeGeo}
       listas={c.listas}
       enunciados={c.enunciados}
+      hasta={hasta}
+      alMoverAnotacion={alMoverAnotacion}
       className={className}
     />
   );

@@ -69,6 +69,22 @@ describe("origen del paquete", () => {
     expect([...new Set(leidos)].sort()).toEqual(["datos/p1/E2_sex=1.json", "datos/p1/todos.json"]);
   });
 
+  it("la ficha técnica, sin consulta, se lee de todos.json con cualquier filtro (contrato E8, 13.9)", async () => {
+    const ficha: Bloque = { ...bloque("ficha", []), tipo: "ficha_tecnica", consulta: null };
+    const texto: Bloque = { ...bloque("txt", []), tipo: "texto", consulta: null };
+    const conFicha: Pagina = { ...pagina, bloques: [ficha, texto] };
+    const leidos: string[] = [];
+    const leer: LectorDeArchivos = async (ruta) => {
+      leidos.push(ruta);
+      if (ruta !== "datos/p1/todos.json") throw new ArchivoAusente(ruta);
+      return { pagina: "p1", corte: [], resultados: [{ bloque: "ficha", resultado: { ...resultado("t", "Total"), medida: "ficha", ficha: { casos: 1283 } } }] };
+    };
+    const r = await origenDelPaquete(leer, { ...tablero, paginas: [conFicha] }).resultadosDePagina(conFicha, [{ variable: "E2_sex", codigo: "1" }]);
+    expect(r.ficha).not.toBeNull();
+    expect(r.txt).toBeNull();
+    expect([...new Set(leidos)]).toEqual(["datos/p1/todos.json"]);
+  });
+
   it("un estado que el paquete no trae llega como error, con la ruta", async () => {
     const leer: LectorDeArchivos = async (ruta) => {
       throw new ArchivoAusente(ruta);
@@ -147,5 +163,27 @@ describe("contornos del mapa en el paquete (E6)", () => {
     const conGeo = await geoDelPaquete(async (ruta) => (ruta === "recursos/geo.json" ? geo : null));
     expect(conGeo?.areas[0].codigo).toBe("ate");
     expect(await geoDelPaquete(async (ruta) => Promise.reject(new Ausente(ruta)))).toBeNull();
+  });
+});
+
+describe("recursos del paquete en el visor (E8)", () => {
+  it("imágenes por id desde el índice, sin los contornos; contornos desde su recurso", async () => {
+    const { imagenesDelPaquete, rutaDeGeo, paginaConTerritorio } = await import("./origenPaquete");
+    const indice = {
+      schema: "paquete/v1" as const, generado: "", visor: true,
+      resumen: { paginas: 1, bloques: 1, filtros: { variables: [], cruzar_dos: false }, estados: 1, completos: 1, base_insuficiente: 0, sin_publicar: 0, categorias: [] },
+      carpetas: ["recursos"],
+      recursos: [
+        { id: "8f0c", archivo: "recursos/8f0c.png", tipo: "png", ext: "png", ancho: 120, alto: 40 },
+        { id: "geo", archivo: "recursos/geo.json", tipo: "geo", ext: "json", ancho: null, alto: null },
+      ],
+      archivos: [], peso_total_bytes: 0,
+    };
+    expect(imagenesDelPaquete(indice)).toEqual({ "8f0c": "recursos/8f0c.png" });
+    expect(rutaDeGeo(indice)).toBe("recursos/geo.json");
+    expect(rutaDeGeo(null)).toBe("recursos/geo.json");
+    // Las áreas ordenadas también leen los contornos (12.6), no solo los mapas.
+    expect(paginaConTerritorio({ ...pagina, bloques: [{ ...bloque("a", ["M5"]), tipo: "areas" }] })).toBe(true);
+    expect(paginaConTerritorio(pagina)).toBe(false);
   });
 });

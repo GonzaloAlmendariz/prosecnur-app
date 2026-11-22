@@ -1,0 +1,70 @@
+/*
+ * Piezas propias del visor publicado (plan de construcción, E8): pestañas de página y logos de la cabecera.
+ * Solo usa tokens de tokens.css, tokens-datos.css, movimiento.css y tipografia.css: el visor no carga theme.css.
+ * La pestaña activa copia la de la app (`.tablero-pestana.is-activa`): subrayado inferior del acento.
+ */
+
+.visor-logos {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+}
+
+.visor-logos img {
+  display: block;
+  max-width: 160px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.visor-pestanas {
+  display: flex;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  margin: 20px 0 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--pulso-border);
+  scrollbar-width: thin;
+}
+
+.visor-pestana {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 0;
+  background: none;
+  color: var(--pulso-text-muted);
+  font: inherit;
+  font-weight: var(--pulso-weight-semibold);
+  cursor: pointer;
+  transition: color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.visor-pestana:hover {
+  color: var(--pulso-text);
+}
+
+.visor-pestana.is-activa {
+  color: var(--pulso-text);
+  box-shadow: inset 0 -2px 0 var(--module-accent, var(--pulso-primary));
+}
+
+.visor-pestana:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: -2px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .visor-pestana {
+    transition: none;
+  }
+}
+
+@media (max-width: 560px) {
+  .visor-logos img {
+    height: 32px;
+  }
+}

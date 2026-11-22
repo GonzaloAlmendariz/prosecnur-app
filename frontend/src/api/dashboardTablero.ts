@@ -11,6 +11,7 @@
 //   GET  /api/dashboard/tablero/plantillas       plantillas que aplican, con páginas y bloques (etapa E4)
 //   GET  /api/dashboard/tablero/imagen/<id>      bytes de un logo del tablero; acepta ?sid= para <img src>
 //   GET  /api/dashboard/tablero/geo?nivel=       áreas del mapa y emparejamiento del territorio (etapa E6)
+//   GET  /api/dashboard/tablero/recorridos/revision  avisos de cada paso de los recorridos contra la base (etapa E7)
 //
 // No se reexporta desde el barrel `client.ts`. Los normalizadores viven en
 // `features/dashboard/tablero/modelo/normalizar.ts` porque el visor publicado no
@@ -37,6 +38,10 @@ import type {
 } from "../features/dashboard/tablero/modelo/tipos";
 import { normalizarGeo, type GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import type { NivelTerritorio } from "../features/dashboard/tablero/modelo/tipos";
+import {
+  normalizarRevisionDeRecorridos,
+  type RevisionDeRecorridos,
+} from "../features/dashboard/tablero/modelo/revisionDeRecorridos";
 
 const RUTA = "/api/dashboard/tablero";
 
@@ -295,6 +300,16 @@ export const E_TABLERO_SIN_BASE = "E_TABLERO_SIN_BASE";
 /** Base que usa el tablero y variables que ofrece, con sus categorías de filtro. */
 export async function apiTableroFuente(): Promise<FuenteDelTablero> {
   return normalizarFuente(await handle<unknown>(await apiFetch(`${RUTA}/fuente`, { headers: headers() })));
+}
+
+/**
+ * Avisos de cada paso de los recorridos guardados contra la base (contrato E7, 13.1): filtro sin
+ * cifras, ancla u opción destacada huérfana, imagen que ya no está. Lectura pura.
+ */
+export async function apiTableroRecorridosRevision(): Promise<RevisionDeRecorridos> {
+  return normalizarRevisionDeRecorridos(
+    await handle<unknown>(await apiFetch(`${RUTA}/recorridos/revision`, { headers: headers() })),
+  );
 }
 
 /** Lo que tendría el paquete (estados, peso y tiempo estimados), sin armarlo. */

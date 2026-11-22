@@ -22,7 +22,10 @@ import {
   renombrarRecorrido,
   type CambiosDeLamina,
 } from "../modelo/operacionesDeRecorridos";
-import type { EstiloRecorrido, Maqueta, Paso, PatronDeLamina, Tablero } from "../modelo/tipos";
+import { useRecorridosStore } from "../estado/useRecorridosStore";
+import type { Anotacion, EstiloRecorrido, Filtro, Maqueta, Pagina, Paso, PatronDeLamina, Recorrido, Tablero, TipoAnotacion } from "../modelo/tipos";
+import { idDeRecorrido, idsDeRecorridos } from "../modelo/operacionesDeRecorridos";
+import { pasosGrabados } from "./grabarPaso";
 import { completarPaso, laminaDePartida, textoDePartida, titularDePartida, type DatosParaProponer } from "./laminasDePartida";
 
 /** Corre una operación que además devuelve un id; el documento solo cambia si hay uno abierto. */
@@ -114,5 +117,65 @@ export function fuenteDeLamina(recorrido: string, id: string, cambios: CambiosDe
     const dePartida = actual.titular.trim() === "" || actual.titular === titularDePartida(doc, actual, datos);
     const completo = completarPaso(doc, { ...actual, ...cambios }, datos);
     return editarLamina(doc, recorrido, id, dePartida ? { ...completo, titular: titularDePartida(doc, completo, datos) } : completo);
+  });
+}
+
+/** Lo que deja "Grabar paso": el recorrido (nuevo o el abierto), su nombre, la primera lámina grabada y su número. */
+export type PasoGrabado = { recorrido: string; nombre: string; lamina: string; numero: number };
+
+/**
+ * "Grabar paso": la vista actual (página, filtro y bloque elegido) se agrega como lámina al
+ * final del recorrido abierto por última vez; sin recorridos, se crea uno. Un solo paso de
+ * deshacer.
+ */
+export function grabarPaso(pagina: Pagina, filtro: readonly Filtro[], foco: string | null, datos: DatosParaProponer): PasoGrabado | null {
+  const ultimo = useRecorridosStore.getState().ultimoRecorrido;
+  return conId((doc0) => {
+    let doc = doc0;
+    let destino: Recorrido | null = doc.recorridos.find((r) => r.id === ultimo) ?? doc.recorridos[0] ?? null;
+    if (!destino) {
+      const nuevo = crearRecorrido(doc, {});
+      doc = nuevo.documento;
+      destino = doc.recorridos.find((r) => r.id === nuevo.id) ?? null;
+    }
+    if (!destino) return { documento: doc0, valor: null };
+    const pasos = pasosGrabados(doc, pagina, filtro, foco, datos);
+    let primera = "";
+    for (const p of pasos) {
+      const r = insertarLamina(doc, destino.id, p, null);
+      doc = r.documento;
+      if (!primera) primera = r.id;
+    }
+    const final = doc.recorridos.find((r) => r.id === destino?.id);
+    const numero = final ? final.pasos.findIndex((p) => p.id === primera) + 1 : 0;
+    return { documento: doc, valor: { recorrido: destino.id, nombre: destino.nombre, lamina: primera, numero } };
+  });
+}
+
+/** Una anotación nueva en la lámina, anclada a `ancla` (y a `hasta` en un corchete). Devuelve su id. */
+export function anotacionNueva(recorrido: string, paso: string, tipo: TipoAnotacion, ancla: string, hasta: string | null, lado: Anotacion["lado"]): string | null {
+  return conId((doc) => {
+    const actual = doc.recorridos.find((r) => r.id === recorrido)?.pasos.find((p) => p.id === paso);
+    if (!actual) return { documento: doc, valor: null };
+    const id = idDeRecorrido("a", idsDeRecorridos(doc));
+    const a: Anotacion = { id, tipo, ancla, ancla_fin: tipo === "corchete" ? hasta : null, lado, nota: "", dx: 0, dy: 0 };
+    return { documento: editarLamina(doc, recorrido, paso, { anotaciones: [...actual.anotaciones, a] }), valor: id };
+  });
+}
+
+/** Cambia campos de una anotación de la lámina. */
+export function cambiarAnotacion(recorrido: string, paso: string, id: string, cambios: Partial<Omit<Anotacion, "id">>): void {
+  editarDocumento((doc) => {
+    const actual = doc.recorridos.find((r) => r.id === recorrido)?.pasos.find((p) => p.id === paso);
+    if (!actual) return doc;
+    return editarLamina(doc, recorrido, paso, { anotaciones: actual.anotaciones.map((a) => (a.id === id ? { ...a, ...cambios } : a)) });
+  });
+}
+
+export function quitarAnotacion(recorrido: string, paso: string, id: string): void {
+  editarDocumento((doc) => {
+    const actual = doc.recorridos.find((r) => r.id === recorrido)?.pasos.find((p) => p.id === paso);
+    if (!actual) return doc;
+    return editarLamina(doc, recorrido, paso, { anotaciones: actual.anotaciones.filter((a) => a.id !== id) });
   });
 }

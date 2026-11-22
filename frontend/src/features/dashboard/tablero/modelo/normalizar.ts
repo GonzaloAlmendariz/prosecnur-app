@@ -106,6 +106,9 @@ import {
   type Resultado,
   type ResultadosPorBloque,
   type ResumenDelPaquete,
+  type EfectoEnElEstudio,
+  type OmitidoDelPaquete,
+  type RecursoDelPaquete,
   type Tablero,
   type Territorio,
   type TipoBloque,
@@ -1423,9 +1426,28 @@ function filtrosDelResumen(x: unknown): { variables: string[]; cruzar_dos: boole
   return { variables: listaDeTextos(o.variables), cruzar_dos: logico(o.cruzar_dos) };
 }
 
-/** Respuesta de `GET /api/dashboard/tablero/paquete/resumen`. */
+function efectoDelResumen(x: unknown): EfectoEnElEstudio | null {
+  if (esNulo(x)) return null;
+  const o = objeto(x, "efecto", forma);
+  const modo = textoONulo(o.modo);
+  return {
+    modo: modo === "estricta" ? "estricta" : "aviso",
+    grupos: numero(o.grupos),
+    umbral: numero(o.umbral),
+    suprimir: numeroONulo(o.suprimir),
+    base_pequena: numeroONulo(o.base_pequena),
+    sin_casos: numeroONulo(o.sin_casos),
+    completas: numeroONulo(o.completas),
+    base_insuficiente: numeroONulo(o.base_insuficiente),
+    sin_publicar: numeroONulo(o.sin_publicar),
+  };
+}
+
+/** Respuesta de `GET /api/dashboard/tablero/paquete/resumen` (contrato E8, 13.7). */
 export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
   const o = objeto(x, "resumen", forma);
+  const v = objeto(o.viaja, "viaja", forma);
+  const rec = objeto(o.recorridos, "recorridos", forma);
   return {
     paginas: numero(o.paginas),
     bloques: numero(o.bloques),
@@ -1434,9 +1456,41 @@ export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
     tope: numero(o.tope),
     pasa_tope: logico(o.pasa_tope),
     archivos_de_datos: numero(o.archivos_de_datos),
+    archivos_js: numero(o.archivos_js),
     peso_estimado_bytes: numero(o.peso_estimado_bytes),
     segundos_estimados: numero(o.segundos_estimados),
+    viaja: {
+      paginas: numero(v.paginas, numero(o.paginas)),
+      bloques: numero(v.bloques, numero(o.bloques)),
+      recorridos: numero(v.recorridos),
+      pasos: numero(v.pasos),
+      imagenes: numero(v.imagenes),
+      geo: logico(v.geo),
+      visor: logico(v.visor),
+    },
+    efecto: efectoDelResumen(o.efecto),
+    recorridos: { total: numero(rec.total), cuerpo: o.recorridos ?? null },
+    omitidos: lista(o.omitidos, "omitidos", forma).flatMap((x2): OmitidoDelPaquete[] => {
+      const oo = objeto(x2, "omitido", forma);
+      const pagina = textoONulo(oo.pagina);
+      const bloque = textoONulo(oo.bloque);
+      return pagina === null || bloque === null ? [] : [{ pagina, bloque, corte: corteLeido(oo.corte) }];
+    }),
   };
+}
+
+/** Un recurso del índice: objeto `{id, archivo, ...}`; un texto suelto (paquete anterior a E4) es su ruta. */
+function recursoDelIndice(x: unknown): RecursoDelPaquete[] {
+  const suelto = textoONulo(x);
+  if (suelto !== null) {
+    const base = suelto.split("/").pop() ?? suelto;
+    return [{ id: base.replace(/\.[^.]+$/, ""), archivo: suelto, tipo: null, ext: base.includes(".") ? base.split(".").pop() ?? null : null, ancho: null, alto: null }];
+  }
+  if (!esObjeto(x)) return [];
+  const id = textoONulo(x.id);
+  const archivo = textoONulo(x.archivo);
+  if (id === null || archivo === null) return [];
+  return [{ id, archivo, tipo: textoONulo(x.tipo), ext: textoONulo(x.ext), ancho: numeroONulo(x.ancho), alto: numeroONulo(x.alto) }];
 }
 
 /** Respuesta de `POST /api/dashboard/tablero/paquete`. */
@@ -1479,7 +1533,7 @@ export function normalizarIndiceDelPaquete(x: unknown): IndiceDelPaquete {
       }),
     },
     carpetas: listaDeTextos(o.carpetas),
-    recursos: listaDeTextos(o.recursos),
+    recursos: lista(o.recursos, "recursos", forma).flatMap(recursoDelIndice),
     archivos: lista(o.archivos, "archivos", forma).map((a): ArchivoDelPaquete => {
       const ao = objeto(a, "archivo", forma);
       return { ruta: textoODefecto(ao.ruta), clase: textoODefecto(ao.clase), bytes: numero(ao.bytes) };

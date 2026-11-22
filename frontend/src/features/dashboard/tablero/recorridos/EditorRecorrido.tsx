@@ -12,7 +12,9 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { Plus, Presentation } from "../../../../vendor/lucide-react";
 import type { Paso, Recorrido } from "../modelo/tipos";
 import { estiloRecorrido } from "./accionesDeRecorridos";
+import { BotonImprimir } from "./BotonImprimir";
 import { Escenario } from "./Escenario";
+import { PatronDeLamina } from "./PatronDeLamina";
 import { PanelLamina } from "./PanelLamina";
 import { ID_PANEL_RECORRIDO, idDePestanaDeRecorrido } from "./PestanasDeRecorridos";
 import { SelectorDeEstilo } from "./SelectorDeEstilo";
@@ -30,6 +32,8 @@ export type EditorRecorridoProps = {
   alNueva: () => void;
   alMaqueta: () => void;
   alPresentar: () => void;
+  /** "Explorar el tablero" desde la lámina elegida. */
+  alExplorar: () => void;
 };
 
 export function EditorRecorrido(p: EditorRecorridoProps) {
@@ -67,6 +71,8 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
         <span className="tablero-rec-cab-cuenta">{`${n} ${n === 1 ? "lámina" : "láminas"}`}</span>
         <SelectorDeEstilo recorrido={recorrido} alCambiar={(e) => estiloRecorrido(recorrido.id, e)} />
         <span className="tablero-rec-cab-acciones">
+          <PatronDeLamina recorrido={recorrido} />
+          <BotonImprimir recorrido={recorrido} />
           <PulsoButton variant="secondary" size="sm" aria-haspopup="dialog" onClick={p.alNueva}>
             <Plus size={15} aria-hidden="true" />
             Nueva lámina
@@ -83,7 +89,7 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
           alBorrar={p.alBorrar}
           alNueva={p.alNueva}
         />
-        <Escenario recorrido={recorrido} paso={paso} indice={indice} alPresentar={p.alPresentar} />
+        <Escenario recorrido={recorrido} paso={paso} indice={indice} alPresentar={p.alPresentar} alExplorar={p.alExplorar} />
         <PanelLamina recorrido={recorrido} paso={paso} indice={indice} alMaqueta={p.alMaqueta} />
       </div>
     </Panel>

@@ -47,7 +47,14 @@ import { rotuloCorto } from "./modelo/rotulos";
 import { resolverPagina } from "./navegacion/pestanasTablero";
 import { useAlcanceTablero } from "./navegacion/useAlcanceTablero";
 import { useAnchoDelTablero } from "./navegacion/useAnchoDelTablero";
+import { BarraExplorando } from "./recorridos/BarraExplorando";
+import { BotonGrabarPaso } from "./recorridos/BotonGrabarPaso";
+import { HerramientasDeRecorridos } from "./recorridos/HerramientasDeRecorridos";
+import { SeccionRecorridos } from "./recorridos/SeccionRecorridos";
+import { useRecorridosStore } from "./estado/useRecorridosStore";
 import { PaginaRender } from "./vista/PaginaRender";
+import { pestanaPublicacion, SeccionPublicacion } from "./publicacion/SeccionPublicacion";
+import { usePublicacionStore } from "./publicacion/usePublicacionStore";
 import "../../../app/tokens-datos.css";
 import "./bloques/bloques.css";
 import "./lector/publicado/lector.css";
@@ -221,15 +228,20 @@ export default function TableroModulo() {
   };
 
   const enEmpezar = seccion === "diseno" && carga === "listo" && documento !== null && documento.paginas.length === 0;
+  // Recorridos (E7): lista cuando la lámina del escenario tiene sus cifras.
+  const calculandoLaminas = useRecorridosStore((s) => s.calculando);
   // Mientras R arma y guarda una plantilla, Empezar ya no es el estado final: sin esto la vista
   // seguía marcada como lista entre el clic y la página nueva, y el QA capturaba los bloques cargando.
+  // Publicación (E8): lista cuando llegó el resumen previo (o su error); Publicados no lo necesita.
+  const cargaDePublicacion = usePublicacionStore((s) => s.cargaDelResumen);
+  const listoDeSeccion = seccion !== "publicacion" || pestana === "publicados" || cargaDePublicacion === "listo" || cargaDePublicacion === "error";
   const listo =
-    carga === "error" ||
+    listoDeSeccion && (carga === "error" ||
     (carga === "listo" &&
       creando === null &&
-      (seccion === "datos"
-        ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial"
-        : seccion !== "diseno" || (enEmpezar ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" : !calculando && geo !== undefined && (!vistaPrevia || (cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial")))));
+      (seccion === "datos" || seccion === "recorridos"
+        ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" && (seccion !== "recorridos" || !calculandoLaminas)
+        : seccion !== "diseno" || (enEmpezar ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" : !calculando && geo !== undefined && (!vistaPrevia || (cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial"))))));
 
   const notices = estadoDeGuardado === "conflicto" ? (
     <Alert
@@ -266,7 +278,24 @@ export default function TableroModulo() {
         onPestana={(id) => irA("pestana", id, { replace: true })}
       />
     );
-  } else if (seccion !== "diseno" && seccion !== "datos") {
+  } else if (seccion === "recorridos" && carga === "listo" && documento) {
+    cuerpo = <SeccionRecorridos onIrADiseno={() => irA("seccion", "diseno")} />;
+  } else if (seccion === "publicacion") {
+    cuerpo = carga === "listo" && documento ? (
+      <SeccionPublicacion
+        tablero={documento}
+        revision={guardado?.revision ?? documento.revision}
+        fuente={fuente}
+        pestana={pestanaPublicacion(pestana)}
+        onPestana={(id) => irA("pestana", id, { replace: true })}
+        onIrA={(s) => irA("seccion", s)}
+      />
+    ) : carga === "error" ? (
+      <ErrorBlock label="No se pudo abrir el tablero" causa={errorDeCarga ?? "No se pudo leer el tablero."} />
+    ) : (
+      <LoadingBlock label="Abriendo el tablero" />
+    );
+  } else if (seccion !== "diseno" && seccion !== "datos" && seccion !== "recorridos") {
     cuerpo = <SeccionEnConstruccion seccion={seccion} onIrADiseno={() => irA("seccion", "diseno")} />;
   } else if (carga === "inicial" || carga === "cargando") {
     cuerpo = <LoadingBlock label="Abriendo el tablero" />;
@@ -382,7 +411,7 @@ export default function TableroModulo() {
         titulo: documento && (documento.paginas.length || seccion === "datos") ? documento.identidad.titulo : null,
         estadoDeGuardado,
         enDiseno: seccion === "diseno" && pagina !== null,
-        conHistorial: (seccion === "diseno" && pagina !== null) || (seccion === "datos" && documento !== null),
+        conHistorial: (seccion === "diseno" && pagina !== null) || ((seccion === "datos" || seccion === "recorridos") && documento !== null),
         vistaPrevia,
         onVistaPrevia: alcance.ponerVistaPrevia,
         onGuardarDeNuevo: () => void useTableroStore.getState().guardarAhora(),
@@ -393,10 +422,16 @@ export default function TableroModulo() {
         onRehacer: () => useTableroStore.getState().rehacer(),
         bibliotecaAbierta,
         onBiblioteca: () => useSeleccionStore.getState().alternarBiblioteca(),
+        herramientasPropias: seccion === "recorridos" && documento?.paginas.length ? <HerramientasDeRecorridos /> : undefined,
+        // Grabar paso (E7): la vista actual, en Diseño o en Vista previa, pasa a ser una lámina del recorrido.
+        herramientasDeDiseno: seccion === "diseno" && pagina ? (
+          <BotonGrabarPaso pagina={pagina} filtro={filtro} foco={!vistaPrevia && seleccion.length === 1 ? seleccion[0] : null} />
+        ) : undefined,
       })}
       notices={notices}
     >
       {cuerpo}
+      {seccion === "diseno" ? <BarraExplorando /> : null}
       <Dialog
         open={porConfirmar !== null}
         onOpenChange={(abierto) => { if (!abierto) setPorConfirmar(null); }}

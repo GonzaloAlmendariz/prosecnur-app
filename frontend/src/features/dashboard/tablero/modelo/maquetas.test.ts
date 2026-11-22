@@ -104,3 +104,33 @@ describe("separadores", () => {
     expect(titularesDeLaSeccion(pasos, "s2")).toEqual(["Empleo"]);
   });
 });
+
+describe("segunda oleada: nombres de pregunta, tramos de escala", () => {
+  it("una cifra de una lámina nombra la pregunta por el rótulo corto de su enunciado, nunca por su nombre interno", async () => {
+    const { conEnunciados } = await import("./maquetas");
+    const fila = bloque("b_cifras");
+    const variables = fila.consulta!.items.flatMap((it) => it.variables);
+    const enunciados = Object.fromEntries(variables.map((v, i) => [v, `¿Recuerda haber visto mensajes del tema ${i + 1} en el último mes?`]));
+    const con = conEnunciados(fila, {}, enunciados);
+    const guardados = con.aspecto.enunciados as Record<string, string>;
+    for (const v of variables) expect(guardados[v]).toBeTruthy();
+    expect(Object.values(guardados).some((x) => /_/.test(x))).toBe(false);
+    // Una pregunta con rótulo en el documento no se toca.
+    expect(conEnunciados(fila, Object.fromEntries(variables.map((v) => [v, "Rótulo"])), enunciados)).toBe(fila);
+  });
+
+  it("una escala larga se parte en dos tramos y cada lámina dibuja solo las preguntas del suyo (W21)", async () => {
+    const { cargaDeLaPieza, partirEscalasLargas, piezasDeLamina: piezas } = await import("./maquetas");
+    const variables = Array.from({ length: 12 }, (_, i) => `A${i + 1}`);
+    const escala = { ...bloque("b_confianza"), id: "b_escala", tipo: "escala" as const, consulta: { ...bloque("b_confianza").consulta!, variables } };
+    const t2 = { ...t, paginas: [{ ...t.paginas[0], bloques: [...t.paginas[0].bloques, escala] }] };
+    const [uno, dos] = partirEscalasLargas(t2, [pasoNuevo("s", "grafico", { foco: "b_escala", titular: "Actitudes" })], () => "s2");
+    expect(uno.tramo).toEqual([0, 6]);
+    expect(dos).toMatchObject({ id: "s2", tramo: [6, 12], titular: "Actitudes (2 de 2)" });
+    const p = piezas(t2, dos).a!;
+    expect(p.vista.consulta?.variables).toEqual(variables.slice(6));
+    const parte = (clave: string) => ({ clave, resultado: { celdas: [], partes: [], grupos: [] } as never });
+    const carga = cargaDeLaPieza({ estado: "listo", resultado: { partes: variables.map(parte) } as never }, p);
+    expect(carga.estado === "listo" ? carga.resultado?.partes.map((x) => x.clave) : null).toEqual(variables.slice(6));
+  });
+});

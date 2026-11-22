@@ -119,7 +119,8 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, blo
     );
   };
   return (
-    <li className={`tb-escala-fila${nombre ? "" : " sin-rot"}`}>
+    // Cada fila es una pregunta: su nombre es el código al que se anclan las anotaciones de una lámina.
+    <li className={`tb-escala-fila${nombre ? "" : " sin-rot"}`} data-ancla={nombre ? clave : undefined}>
       {nombre ? (
         <span className="tb-escala-rot" title={nombre}>
           {nombre}

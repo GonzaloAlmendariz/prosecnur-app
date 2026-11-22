@@ -9,6 +9,8 @@
  * (`minimo_casos`); aquí no se editan.
  */
 
+import { useEffect } from "react";
+
 import { Alert } from "../../../../components/Alert";
 import { Panel } from "../../../../components/Panel";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
@@ -17,6 +19,9 @@ import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { Filter, Hash, ShieldCheck, Users } from "../../../../vendor/lucide-react";
 import { mostrarCasos } from "../modelo/operaciones";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
+import { PanelEfecto } from "../publicacion/PanelEfecto";
+import { usePublicacionStore } from "../publicacion/usePublicacionStore";
+import { useTableroStore } from "../estado/useTableroStore";
 import { editarDocumento } from "./editarDocumento";
 import { ejemploDeBasePequena, ejemplosDelMinimo, type EjemploDelMinimo } from "./modeloDatos";
 
@@ -61,8 +66,27 @@ function CifrasConAviso({ tablero, fuente }: { tablero: Tablero; fuente: FuenteD
 }
 
 export function PestanaMinimo({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero }) {
-  if (tablero.proteccion === "aviso") return <CifrasConAviso tablero={tablero} fuente={fuente} />;
-  return <CifrasEstrictas tablero={tablero} fuente={fuente} />;
+  return (
+    <>
+      {tablero.proteccion === "aviso" ? <CifrasConAviso tablero={tablero} fuente={fuente} /> : <CifrasEstrictas tablero={tablero} fuente={fuente} />}
+      <EfectoDelResumen />
+    </>
+  );
+}
+
+/**
+ * "Efecto en el estudio" (etapa E8): sale del resumen previo del tablero publicado, el mismo de Publicación. Se
+ * vuelve a pedir cada vez que se guarda una revisión nueva, porque el resumen lee el documento guardado.
+ */
+function EfectoDelResumen() {
+  const carga = usePublicacionStore((s) => s.cargaDelResumen);
+  const resumen = usePublicacionStore((s) => s.resumen);
+  const error = usePublicacionStore((s) => s.errorDelResumen);
+  const revision = useTableroStore((s) => s.guardado?.revision ?? null);
+  useEffect(() => {
+    if (revision !== null) void usePublicacionStore.getState().cargarResumen();
+  }, [revision]);
+  return <PanelEfecto efecto={resumen?.efecto ?? null} cargando={carga === "cargando" || carga === "inicial"} error={carga === "error" ? error : null} />;
 }
 
 /** Modo estricto (no se ofrece en la interfaz): la tabla de reglas de la supresión. */

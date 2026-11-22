@@ -1,3 +1,4 @@
+import type { PanelDeclarado } from "../paneles";
 import {
   Database,
   Filter,
@@ -6,6 +7,8 @@ import {
   LayoutDashboard,
   ListChecks,
   MapPin,
+  Package,
+  Archive,
   ShieldCheck,
   type LucideIcon,
 } from "../../../vendor/lucide-react";
@@ -102,3 +105,74 @@ export type SeccionTableroId = (typeof SECCIONES_TABLERO)[number];
 export function esSeccionTablero(id: string | null | undefined): id is SeccionTableroId {
   return typeof id === "string" && (SECCIONES_TABLERO as readonly string[]).includes(id);
 }
+
+// --- Recorridos del tablero nuevo (ADR 0151, etapa E7) -------------------------------------
+//
+// La sección Recorridos resuelve `pestana` contra el documento: es el id estable de un
+// recorrido. `pestana=nuevo` abre los recorridos listos para crear uno; `foco` es el id de la
+// lámina elegida. Dos paneles direccionables cuelgan de la sección.
+
+/** `pestana=nuevo`: la galería de recorridos listos, aunque el tablero ya tenga recorridos. */
+export const PESTANA_RECORRIDO_NUEVO = "nuevo";
+
+/** Recorridos › la galería de maquetas de la lámina elegida (cambiarla o agregar una lámina nueva). */
+export const PANEL_MAQUETAS_RECORRIDO: PanelDeclarado = {
+  id: "maquetas",
+  label: "Maquetas de lámina",
+  clase: "dialogo",
+};
+
+/** Recorridos › la presentación del recorrido a pantalla completa, desde la lámina de `foco`. */
+export const PANEL_PRESENTAR_RECORRIDO: PanelDeclarado = {
+  id: "presentar",
+  label: "Presentar el recorrido",
+  clase: "dialogo",
+};
+
+/** Recorridos › la presentación con la vista del expositor (lámina actual, siguiente, nota y reloj). */
+export const PANEL_EXPOSITOR_RECORRIDO: PanelDeclarado = {
+  id: "expositor",
+  label: "Vista del expositor",
+  clase: "dialogo",
+};
+
+/** Recorridos › el patrón de lámina del recorrido abierto (logo, pie, numeración y márgenes). */
+export const PANEL_PATRON_RECORRIDO: PanelDeclarado = {
+  id: "patron",
+  label: "Patrón de lámina",
+  clase: "popover",
+};
+
+export const PANELES_RECORRIDOS = [
+  PANEL_MAQUETAS_RECORRIDO,
+  PANEL_PRESENTAR_RECORRIDO,
+  PANEL_EXPOSITOR_RECORRIDO,
+  PANEL_PATRON_RECORRIDO,
+] as const satisfies readonly PanelDeclarado[];
+
+// --- Publicación del tablero nuevo (ADR 0151, etapa E8) ------------------------------------
+
+export type TableroPublicacionPestanaId = "paquete" | "publicados";
+
+export type PestanaPublicacionTablero<Key extends TableroPublicacionPestanaId = TableroPublicacionPestanaId> = {
+  readonly id: Key;
+  readonly key: Key;
+  readonly label: string;
+  readonly icon: LucideIcon;
+  readonly to: string;
+  readonly layoutPolicy: "viewport";
+  readonly direccionPublicada: true;
+};
+
+function pestanaPublicacion<const Key extends TableroPublicacionPestanaId>(key: Key, label: string, icon: LucideIcon): PestanaPublicacionTablero<Key> {
+  return { id: key, key, label, icon, to: `/tablero?seccion=publicacion&pestana=${key}`, layoutPolicy: "viewport", direccionPublicada: true };
+}
+
+/**
+ * Pestañas de la sección Publicación (plan de construcción, sección 3.4; etapa E8): catálogo cerrado. Las monta
+ * `tablero/publicacion/SeccionPublicacion`.
+ */
+export const TABLERO_PESTANAS_PUBLICACION = [
+  pestanaPublicacion("paquete", "Paquete", Package),
+  pestanaPublicacion("publicados", "Publicados", Archive),
+] as const;

@@ -22,8 +22,9 @@ import "../bloques/bloques.css";
 import "../lector/publicado/tema.css";
 import { contextoDeBloque, type CargaDeBloque, type EtiquetasDeCategorias, type ListasDePreguntas } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
-import { piezasDeLamina, type PiezaDeLamina } from "../modelo/maquetas";
+import { conEnunciados, MAQUETAS_CON_GRAFICO, piezasDeLamina, type PiezaDeLamina, type PiezasDeLamina } from "../modelo/maquetas";
 import type { EstiloRecorrido, Filtro, Paso, Recorrido, Tablero } from "../modelo/tipos";
+import { Anotaciones } from "./Anotaciones";
 import type { DatosDelEstudio, MaquetaProps, ModoDeLamina } from "./maquetas/comun";
 import { MAQUETAS } from "./maquetas/registro";
 import "./laminas.css";
@@ -53,8 +54,24 @@ export type LaminaProps = {
   listas?: ListasDePreguntas;
   /** Enunciado de cada pregunta, para repetirla junto a una cifra o un gráfico. */
   enunciados?: Readonly<Record<string, string>>;
+  /**
+   * Construcción por partes al presentar: se ven las partes hasta esta (1 el titular, 2 el bloque, 3 el texto, 4 el
+   * énfasis, 5 las anotaciones). Sin ella, la lámina entera.
+   */
+  hasta?: number;
+  /** En el editor: una llamada se soltó en otro lugar (desplazamiento desde su dato). */
+  alMoverAnotacion?: (id: string, dx: number, dy: number) => void;
   className?: string;
 };
+
+/** Parte de la construcción en que entra el énfasis y en que entran las anotaciones (prototipo, `ENF_PARTE`, `ANOT_PARTE`). */
+export const PARTE_DEL_ENFASIS = 4;
+export const PARTE_DE_LAS_ANOTACIONES = 5;
+
+/** Partes de una lámina ya dibujada, en orden (las que tienen algo: el titular, el bloque, el texto, el énfasis, las anotaciones). */
+export function partesDeLaLamina(marco: Element): number[] {
+  return [...new Set([...marco.querySelectorAll<HTMLElement>("[data-parte]")].map((e) => Number(e.dataset.parte) || 1))].sort((a, b) => a - b);
+}
 
 /** "Sexo: Mujer", o la categoría sola si el documento no rotula la pregunta (nunca el nombre interno). */
 export function rotuloDeFiltroDe(tablero: Pick<Tablero, "rotulos">, categorias: EtiquetasDeCategorias | undefined) {
@@ -130,7 +147,13 @@ export function Lamina(props: LaminaProps) {
     if (modo === "mini") el.setAttribute("inert", "");
     else el.removeAttribute("inert");
   }, [modo]);
-  const piezas = useMemo(() => piezasDeLamina(tablero, paso), [tablero, paso]);
+  const { enunciados } = props;
+  // Una pregunta sin rótulo se nombra con el corto de su enunciado, nunca con su nombre interno.
+  const piezas = useMemo((): PiezasDeLamina => {
+    const crudas = piezasDeLamina(tablero, paso);
+    const nombrar = (x: PiezaDeLamina | null) => (x ? { ...x, vista: conEnunciados(x.vista, tablero.rotulos, enunciados) } : null);
+    return { ...crudas, a: nombrar(crudas.a), b: nombrar(crudas.b), corta: nombrar(crudas.corta) };
+  }, [tablero, paso, enunciados]);
   const rotuloDeFiltro = useMemo(() => rotuloDeFiltroDe(tablero, props.categorias), [tablero, props.categorias]);
   const { categorias, imagenes, geo, errorDeGeo, listas } = props;
   const contextoDe = useMemo(() => {
@@ -188,6 +211,9 @@ export function Lamina(props: LaminaProps) {
   const srcLogo = logo ? imagenes?.[logo.id] : undefined;
   const conLogo = recorrido.patron.logo === "arriba" || (recorrido.patron.logo === "abajo" && paso.maqueta === "portada");
   const oscuro = estilo === "sala";
+  const conMarcas = MAQUETAS_CON_GRAFICO.has(paso.maqueta) && (paso.anotaciones.length > 0 || paso.enfasis !== null);
+  const hasta = props.hasta;
+  const enfasisActivo = paso.enfasis !== null && (hasta === undefined || hasta >= PARTE_DEL_ENFASIS);
   return (
     <div
       ref={marco}
@@ -204,9 +230,26 @@ export function Lamina(props: LaminaProps) {
         data-margen={recorrido.patron.margen}
         data-alinear={paso.alinear ?? "izquierda"}
         data-tb-tema={oscuro ? "oscuro" : undefined}
+        data-hasta={hasta !== undefined && hasta < PARTE_DE_LAS_ANOTACIONES ? hasta : undefined}
+        data-enfasis-activo={conMarcas && enfasisActivo ? "" : undefined}
         style={{ "--lam-ancho": `${ANCHO_DE_LAMINA}px`, "--lam-alto": `${ALTO_DE_LAMINA}px` } as CSSProperties}
       >
         <Maqueta {...p} />
+        {conMarcas ? (
+          <>
+            {paso.enfasis ? <span className="tb-lam-enf-paso" data-parte={PARTE_DEL_ENFASIS} hidden /> : null}
+            <Anotaciones
+              paso={paso}
+              piezas={piezas}
+              cargas={cargas}
+              rotulos={tablero.rotulos}
+              minimo={tablero.minimo_casos}
+              modo={modo}
+              lamina={lamina}
+              alMover={props.alMoverAnotacion}
+            />
+          </>
+        ) : null}
         {conLogo && srcLogo ? (
           <span className="tb-lam-logo" data-pos={recorrido.patron.logo}>
             <img src={srcLogo} alt={logo?.alt || "Logo del estudio"} />
