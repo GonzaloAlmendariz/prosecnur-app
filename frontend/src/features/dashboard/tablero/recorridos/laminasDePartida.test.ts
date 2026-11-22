@@ -1,0 +1,105 @@
+import { describe, expect, it } from "vitest";
+
+import { bloqueDePrueba } from "../bloques/pruebaDeBloques";
+import { normalizarTablero } from "../modelo/normalizar";
+import { crearRecorrido, pasoNuevo } from "../modelo/operacionesDeRecorridos";
+import { completarPaso, dosCategorias, laminaDePartida, recorridosListos, textoDePartida, titularDePartida, type DatosParaProponer } from "./laminasDePartida";
+import { tableroDePrueba } from "./recorridosDePrueba";
+
+const t = tableroDePrueba();
+const datos: DatosParaProponer = {
+  categorias: (v) =>
+    v === "E2_sex"
+      ? [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "2", etiqueta: "Mujer" }]
+      : v === "M5_district"
+        ? [{ codigo: "ate", etiqueta: "Ate" }, { codigo: "sjl", etiqueta: "San Juan de Lurigancho" }]
+        : [],
+  seccion: (v) => (v === "A7_trust" ? "Confianza" : null),
+};
+
+describe("láminas de partida", () => {
+  it("cada maqueta toma un bloque de su clase, no todas el mismo (X5)", () => {
+    const fuente = (m: Parameters<typeof laminaDePartida>[1]) => laminaDePartida(t, m, datos).foco;
+    expect(fuente("mapa")).toBe("b_mapa");
+    expect(fuente("grafico")).not.toBe("b_mapa");
+    expect(fuente("comparacion")).not.toBe("b_mapa");
+    expect(fuente("tres-cifras")).toBe("b_cifras");
+    expect(fuente("cifra")).toBe("b_cifras");
+  });
+
+  it("Hallazgo prefiere un bloque Hallazgo y Cifra grande una proporción antes que el conteo de casos", () => {
+    const casos = { ...bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, {}, "b_casos"), posicion: { col: 0, fila: 20, ancho: 3, alto: 3 } };
+    const hallazgo = { ...bloqueDePrueba("hallazgo", { variables: ["A7_trust"] }, { texto: "{cifra} confía." }, "b_hallazgo"), posicion: { col: 3, fila: 20, ancho: 4, alto: 4 } };
+    const t2 = { ...t, paginas: [{ ...t.paginas[0], bloques: [casos, ...t.paginas[0].bloques, hallazgo] }, ...t.paginas.slice(1)] };
+    expect(laminaDePartida(t2, "cita", datos).foco).toBe("b_hallazgo");
+    expect(laminaDePartida(t2, "cifra", datos).foco).toBe("b_cifras");
+  });
+
+  it("una lámina cuya fuente ya calza no cambia de bloque", () => {
+    const p = completarPaso(t, pasoNuevo("s", "grafico", { foco: "b_informacion", pagina: "p_panorama" }), datos);
+    expect(p.foco).toBe("b_informacion");
+  });
+
+  it("una comparación arranca con dos categorías del primer filtro que no es su pregunta", () => {
+    const p = laminaDePartida(t, "comparacion", datos, { foco: "b_sexo" });
+    expect(p.filtro_a).toEqual([{ variable: "M5_district", codigo: "ate" }]);
+    expect(p.filtro_b).toEqual([{ variable: "M5_district", codigo: "sjl" }]);
+    expect(p.titular).toContain("Ate y San Juan de Lurigancho");
+    expect(dosCategorias(t, { ...datos, categorias: () => [] })).toBeNull();
+  });
+
+  it("sin filtros con dos categorías, compara dos bloques", () => {
+    const p = laminaDePartida(t, "comparacion", { ...datos, categorias: () => [] }, { foco: "b_confianza" });
+    expect(p.comparar).toBe("graficos");
+    expect(p.foco_b).not.toBe("b_confianza");
+    expect(p.foco_b).not.toBeNull();
+  });
+
+  it("titulares de partida de las láminas de apertura y cierre", () => {
+    expect(titularDePartida(t, pasoNuevo("s", "portada"), datos)).toBe(t.identidad.titulo);
+    expect(titularDePartida(t, pasoNuevo("s", "cierre"), datos)).toBe("Ficha técnica");
+    expect(titularDePartida(t, pasoNuevo("s", "texto"), datos)).toBe("");
+  });
+});
+
+describe("lámina de texto de partida", () => {
+  it("propone el nombre del recorrido y los titulares de las láminas que siguen, sin las de apertura", () => {
+    const r = { nombre: "Resumen ejecutivo", pasos: [pasoNuevo("a", "portada", { titular: "Portada" }), pasoNuevo("b", "grafico", { titular: "Confianza" }), pasoNuevo("c", "separador", { titular: "Sección" }), pasoNuevo("d", "cifra", { titular: "Mujeres" }), pasoNuevo("e", "cierre", { titular: "Ficha técnica" })] };
+    expect(textoDePartida(r, "a")).toEqual({ titular: "Resumen ejecutivo", puntos: ["Confianza", "Mujeres"] });
+    expect(textoDePartida(r, "d").puntos).toEqual([]);
+  });
+});
+
+describe("recorridos listos", () => {
+  const listos = recorridosListos(t, datos);
+
+  it("propone resumen, secciones y territorio (el tablero tiene un mapa)", () => {
+    expect(listos.map((l) => l.clave)).toEqual(["resumen", "secciones", "territorio"]);
+  });
+
+  it("todos abren con portada y terminan con cierre (X14)", () => {
+    for (const l of listos) {
+      expect(l.pasos[0].maqueta).toBe("portada");
+      expect(l.pasos[l.pasos.length - 1].maqueta).toBe("cierre");
+    }
+  });
+
+  it("el resumen ejecutivo sigue el orden del prototipo", () => {
+    expect(listos[0].pasos.map((p) => p.maqueta)).toEqual(["portada", "tres-cifras", "cifra", "grafico", "comparacion", "mapa", "cierre"]);
+  });
+
+  it("los titulares no se repiten y el recorrido creado es válido para R", () => {
+    for (const l of listos) {
+      const titulares = l.pasos.filter((p) => p.maqueta !== "separador" && p.maqueta !== "portada" && p.maqueta !== "cierre").map((p) => p.titular);
+      expect(new Set(titulares).size).toBe(titulares.length);
+      const { documento } = crearRecorrido(t, { nombre: l.nombre, pasos: l.pasos });
+      expect(() => normalizarTablero(documento)).not.toThrow();
+    }
+  });
+
+  it("un tablero sin mapa no propone Territorio; sin páginas, ninguno", () => {
+    const sinMapa = { ...t, paginas: t.paginas.map((p) => ({ ...p, bloques: p.bloques.filter((b) => b.tipo !== "mapa_cobertura") })), recorridos: [] };
+    expect(recorridosListos(sinMapa, datos).map((l) => l.clave)).toEqual(["resumen", "secciones"]);
+    expect(recorridosListos({ ...t, paginas: [], recorridos: [] }, datos)).toEqual([]);
+  });
+});

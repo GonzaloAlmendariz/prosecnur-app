@@ -1,0 +1,227 @@
+/**
+ * Sección Recorridos del tablero (ADR 0151, etapa E7; prototipo aprobado,
+ * `recorridos.js`). El recorrido es una presentación sobre el mismo tablero: láminas
+ * 16:9 compuestas con sus bloques reales y las cifras que el motor publica con el filtro
+ * de cada paso.
+ *
+ * Dirección (ADR 0151 §9): `pestana` es el id del recorrido (`nuevo` abre los recorridos
+ * listos), `foco` el de la lámina elegida, `?panel=maquetas` la galería de maquetas y
+ * `?panel=presentar` la presentación desde la lámina de `foco`. Cada combinación se
+ * escribe en una sola navegación para que dos escrituras no se pisen.
+ *
+ * Sin recorridos, la sección abre los recorridos listos. El documento se edita con las
+ * operaciones de `modelo/operacionesDeRecorridos.ts` y el historial del tablero.
+ */
+
+import { useCallback, useEffect, useMemo } from "react";
+import { createPortal } from "react-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+
+import { imagenesDelTablero } from "../../../../api/dashboardTablero";
+import { PulsoButton } from "../../../../components/PulsoButton";
+import { EmptyState, LoadingBlock } from "../../../../components/States";
+import { PANEL_MAQUETAS_RECORRIDO, PANEL_PRESENTAR_RECORRIDO, PESTANA_RECORRIDO_NUEVO } from "../../../../lib/navegacion/catalogos/dashboard";
+import { conNivel } from "../../../../lib/navegacion/direccion";
+import { panelAbiertoEn, searchConPanel, searchSinPanel, usePanelDireccionable } from "../../../../lib/navegacion/paneles";
+import { useSeccion } from "../../../../lib/navegacion/useDireccion";
+import { Presentation } from "../../../../vendor/lucide-react";
+import { categoriasDeLaFuente } from "../estado/categoriasDeLaFuente";
+import { useGeoDelTablero } from "../estado/geoDelTablero";
+import { laminaElegida, recorridoElegido, useRecorridosStore } from "../estado/useRecorridosStore";
+import { useTableroStore } from "../estado/useTableroStore";
+import { listasDePreguntas } from "../modelo/paletas";
+import { rotuloCorto } from "../modelo/rotulos";
+import type { Maqueta, Pagina } from "../modelo/tipos";
+import { useAnchoDelTablero } from "../navegacion/useAnchoDelTablero";
+import { Presentacion } from "../vista/Presentacion";
+import { copiarLamina, laminaNueva, maquetaDeLamina, moverLaminaA, nuevoRecorrido, quitarLamina } from "./accionesDeRecorridos";
+import { ProveedorDeRecorridos, type ContextoDeRecorridos } from "./contextoDeRecorridos";
+import { EditorRecorrido } from "./EditorRecorrido";
+import { GaleriaMaquetas } from "./GaleriaMaquetas";
+import { datosDeLaFuente, recorridosListos, type RecorridoListo } from "./laminasDePartida";
+import { LaminaConCifras } from "./LaminaConCifras";
+import { PestanasDeRecorridos } from "./PestanasDeRecorridos";
+import { RecorridosListos } from "./RecorridosListos";
+import { olvidarFicha, useFichaDelEstudio } from "./useFichaDelEstudio";
+import { useRevisionDeRecorridos } from "./useRevisionDeRecorridos";
+import "./recorridos.css";
+
+const ES_MAPA = new Set(["mapa_cobertura", "mapa_resultado", "areas"]);
+
+export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) {
+  const documento = useTableroStore((s) => s.documento);
+  const guardado = useTableroStore((s) => s.guardado);
+  const fuente = useTableroStore((s) => s.fuente);
+  const { pestana, foco } = useSeccion("dashboard");
+  const { pathname, search } = useLocation();
+  const navigate = useNavigate();
+  // Registra los dos paneles de la sección (el inspector de la dirección los enumera).
+  usePanelDireccionable(PANEL_PRESENTAR_RECORRIDO);
+  usePanelDireccionable(PANEL_MAQUETAS_RECORRIDO);
+  const presentando = panelAbiertoEn(search, PANEL_PRESENTAR_RECORRIDO);
+  const galeriaAbierta = panelAbiertoEn(search, PANEL_MAQUETAS_RECORRIDO);
+  const ultimaLamina = useRecorridosStore((s) => s.ultimaLamina);
+  const { movimientoReducido } = useAnchoDelTablero();
+
+  const categorias = useMemo(() => categoriasDeLaFuente(fuente), [fuente]);
+  const datos = useMemo(() => datosDeLaFuente(fuente), [fuente]);
+  const enunciados = useMemo(() => Object.fromEntries((fuente?.variables ?? []).map((v) => [v.variable, v.etiqueta])), [fuente]);
+  const rotulos = documento?.rotulos;
+  const rotulo = useCallback(
+    (v: string) => {
+      const enunciado = fuente?.variables.find((x) => x.variable === v)?.etiqueta;
+      return rotulos?.[v] ?? (enunciado ? rotuloCorto(enunciado) : v);
+    },
+    [rotulos, fuente],
+  );
+  const escalas = documento?.escalas;
+  const listas = useMemo(() => (escalas ? listasDePreguntas(fuente, escalas) : undefined), [fuente, escalas]);
+  const logos = documento?.identidad.logos;
+  const imagenes = useMemo(() => imagenesDelTablero(logos ?? []), [logos]);
+  const { ficha, estudio } = useFichaDelEstudio(documento, fuente);
+  const revision = useRevisionDeRecorridos(guardado);
+  // Contornos del mapa solo si el tablero tiene un mapa: una página hecha de sus mapas.
+  const paginas = documento?.paginas;
+  const paginaDeMapas = useMemo((): Pagina | null => {
+    const mapas = (paginas ?? []).flatMap((p) => p.bloques.filter((b) => ES_MAPA.has(b.tipo)));
+    return mapas.length ? { id: "mapas-del-tablero", nombre: "", icono: "", filtro: null, bloques: mapas } : null;
+  }, [paginas]);
+  const { geo, errorDeGeo } = useGeoDelTablero(guardado?.territorio ?? null, paginaDeMapas);
+
+  const enNuevo = pestana === PESTANA_RECORRIDO_NUEVO;
+  const { recorrido, retirado } = documento ? recorridoElegido(documento, enNuevo ? null : pestana) : { recorrido: null, retirado: false };
+  const paso = laminaElegida(recorrido, foco, recorrido ? ultimaLamina[recorrido.id] : null);
+  const indice = recorrido && paso ? recorrido.pasos.indexOf(paso) : -1;
+
+  useEffect(() => {
+    if (recorrido && paso) useRecorridosStore.getState().recordarLamina(recorrido.id, paso.id);
+  }, [recorrido, paso]);
+  // Otro proyecto o sesión: lo recordado de los recorridos y la ficha del estudio ya no valen.
+  useEffect(() => {
+    const alCambiar = () => {
+      useRecorridosStore.getState().reiniciar();
+      olvidarFicha();
+    };
+    window.addEventListener("pulso:session-changed", alCambiar);
+    return () => window.removeEventListener("pulso:session-changed", alCambiar);
+  }, []);
+  const enListos = !!documento && documento.paginas.length > 0 && (enNuevo || !documento.recorridos.length);
+  useEffect(() => {
+    if (enListos || !documento?.paginas.length) useRecorridosStore.getState().ponerCalculando(false);
+  }, [enListos, documento?.paginas.length]);
+
+  /** Una sola escritura de la dirección: recorrido, lámina y panel. */
+  const ir = useCallback(
+    (cambios: { pestana?: string | null; foco?: string | null; presentar?: boolean; maquetas?: boolean }, replace = true) => {
+      let s = search;
+      if (cambios.pestana !== undefined) s = conNivel(s, "pestana", cambios.pestana);
+      if (cambios.foco !== undefined) s = conNivel(s, "foco", cambios.foco);
+      if (cambios.presentar !== undefined) s = cambios.presentar ? searchConPanel(s, PANEL_PRESENTAR_RECORRIDO) : searchSinPanel(s, PANEL_PRESENTAR_RECORRIDO);
+      if (cambios.maquetas !== undefined) s = cambios.maquetas ? searchConPanel(s, PANEL_MAQUETAS_RECORRIDO) : searchSinPanel(s, PANEL_MAQUETAS_RECORRIDO);
+      if (s !== search) navigate(`${pathname}${s}`, { replace });
+    },
+    [navigate, pathname, search],
+  );
+
+  const contexto = useMemo((): ContextoDeRecorridos | null => {
+    if (!documento) return null;
+    return { tablero: documento, guardado, estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido, rotulo, datos, enunciados, revision };
+  }, [documento, guardado, estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido, rotulo, datos, enunciados, revision]);
+
+  const listos = useMemo(() => (documento && enListos ? recorridosListos(documento, datos) : []), [documento, enListos, datos]);
+
+  if (!documento || !contexto) return <LoadingBlock label="Abriendo los recorridos" />;
+  if (!documento.paginas.length) {
+    return (
+      <div className="tablero-construccion">
+        <EmptyState
+          icon={<Presentation size={22} aria-hidden="true" />}
+          title="El tablero todavía no tiene páginas"
+          hint="Las láminas muestran los bloques del tablero: ármalo primero en Diseño."
+          cta={<PulsoButton variant="secondary" size="sm" onClick={onIrADiseno}>Ir a Diseño</PulsoButton>}
+        />
+      </div>
+    );
+  }
+
+  const crear = (listo?: RecorridoListo) => {
+    const id = nuevoRecorrido(datos, listo);
+    if (id) ir({ pestana: id, foco: null }, false);
+  };
+
+  let cuerpo;
+  if (enListos || !recorrido || !paso) {
+    cuerpo = (
+      <RecorridosListos
+        listos={listos}
+        alElegir={(l) => crear(l)}
+        alBlanco={() => crear()}
+        alVolver={documento.recorridos.length ? () => ir({ pestana: documento.recorridos[0].id, foco: null }) : undefined}
+      />
+    );
+  } else {
+    const elegirMaqueta = (m: Maqueta, modo: "cambiar" | "nueva") => {
+      if (modo === "nueva") {
+        const id = laminaNueva(recorrido.id, m, datos, paso.id);
+        ir({ foco: id, maquetas: false });
+      } else {
+        maquetaDeLamina(recorrido.id, paso.id, m, datos);
+        ir({ maquetas: false });
+      }
+    };
+    cuerpo = (
+      <>
+        <PestanasDeRecorridos
+          tablero={documento}
+          recorrido={recorrido}
+          onRecorrido={(id) => ir({ pestana: id, foco: null }, false)}
+          onNuevo={() => ir({ pestana: PESTANA_RECORRIDO_NUEVO, foco: null }, false)}
+        />
+        {retirado ? <p className="tablero-diseno-aviso" role="status">El recorrido del enlace ya no existe en el tablero; se abrió el primero.</p> : null}
+        <EditorRecorrido
+          recorrido={recorrido}
+          paso={paso}
+          conPestanas={documento.recorridos.length > 1}
+          alElegir={(id) => ir({ foco: id })}
+          alMover={(id, hacia) => moverLaminaA(recorrido.id, id, hacia)}
+          alDuplicar={() => {
+            const id = copiarLamina(recorrido.id, paso.id);
+            if (id) ir({ foco: id });
+          }}
+          alBorrar={() => {
+            const id = quitarLamina(recorrido.id, paso.id);
+            ir({ foco: id });
+          }}
+          alNueva={() => {
+            useRecorridosStore.getState().elegirModoGaleria("nueva");
+            ir({ maquetas: true });
+          }}
+          alMaqueta={() => {
+            useRecorridosStore.getState().elegirModoGaleria("cambiar");
+            ir({ maquetas: true });
+          }}
+          alPresentar={() => ir({ foco: paso.id, presentar: true })}
+        />
+        <GaleriaMaquetas recorrido={recorrido} paso={paso} indice={indice} abierta={galeriaAbierta} alCerrar={() => ir({ maquetas: false })} alElegir={elegirMaqueta} />
+      </>
+    );
+  }
+
+  return (
+    <ProveedorDeRecorridos valor={contexto}>
+      <div className="tablero-recorridos">{cuerpo}</div>
+      {presentando && recorrido && recorrido.pasos.length && !enListos
+        ? createPortal(
+            <Presentacion
+              recorrido={recorrido}
+              desde={Math.max(0, indice)}
+              movimientoReducido={movimientoReducido}
+              dibujar={(i) => <LaminaConCifras recorrido={recorrido} paso={recorrido.pasos[i]} indice={i} modo="presentar" />}
+              alSalir={(i) => ir({ foco: recorrido.pasos[i]?.id ?? null, presentar: false })}
+            />,
+            document.body,
+          )
+        : null}
+    </ProveedorDeRecorridos>
+  );
+}

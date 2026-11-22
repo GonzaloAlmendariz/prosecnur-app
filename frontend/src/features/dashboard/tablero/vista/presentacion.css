@@ -1,0 +1,276 @@
+/* Presentar un recorrido (ADR 0151, etapa E7). Superficie publicada: solo tokens de
+ * app/tokens.css, tokens-datos.css, movimiento.css y tipografia.css.
+ *
+ * Geometría del prototipo aprobado (v14-recorridos.css, `.tb-rec-pres*`): fondo oscuro,
+ * lámina 16:9 centrada con sombra, barra de controles flotante abajo y progreso arriba.
+ * Transiciones solo con transform y opacity, sin animation-delay: el escalonado va dentro
+ * de los fotogramas. Con movimiento reducido no se mueve nada. */
+
+body.tb-pres-abierta {
+  overflow: hidden;
+}
+
+.tb-pres {
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  display: flex;
+  flex-direction: column;
+  outline: none;
+  background: color-mix(in oklab, var(--pulso-brand-navy), black 58%);
+  color: var(--pulso-surface);
+}
+
+.tb-pres-progreso {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  z-index: 2;
+  height: 3px;
+  background: color-mix(in srgb, var(--pulso-surface) 10%, transparent);
+}
+
+.tb-pres-progreso > i {
+  display: block;
+  height: 100%;
+  transform-origin: 0 50%;
+  background: color-mix(in srgb, var(--pulso-module-dashboard) 55%, var(--pulso-surface));
+  transition: transform var(--motion-dur-slow) var(--motion-ease-out);
+}
+
+.tb-pres-cuerpo {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  padding: var(--pulso-space-7) 40px 80px;
+}
+
+.tb-pres-caja {
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  container-type: size;
+}
+
+.tb-pres-lamina {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
+}
+
+.tb-pres-lamina > .tb-lam-marco {
+  height: 100%;
+  border-radius: 10px;
+  box-shadow: 0 40px 100px -30px color-mix(in srgb, black 70%, transparent);
+}
+
+.tb-pres-lamina.is-saliendo {
+  pointer-events: none;
+}
+
+/* --- Transiciones ---------------------------------------------------------------------- */
+
+@keyframes tb-pres-fundido {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes tb-pres-sale {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes tb-pres-sale-desplaza {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(calc(var(--tb-pres-dir, 1) * -18%)); }
+}
+
+@keyframes tb-pres-entra-desplaza {
+  from { opacity: 0; transform: translateX(calc(var(--tb-pres-dir, 1) * 30%)); }
+  to { opacity: 1; transform: none; }
+}
+
+/* Lo nuevo espera, quieto e invisible, a que lo viejo se vaya (el tramo inicial de los
+   fotogramas hace de retardo sin animation-delay). */
+@keyframes tb-pres-sube {
+  0%, 28% { opacity: 0; transform: translateY(16px); }
+  100% { opacity: 1; transform: none; }
+}
+
+.tb-pres-caja[data-sentido="-1"] {
+  --tb-pres-dir: -1;
+}
+
+.tb-pres-caja[data-transicion="fundido"] .tb-pres-lamina.is-entrando {
+  animation: tb-pres-fundido 460ms linear both;
+}
+
+.tb-pres-caja[data-transicion="desplazar"] .tb-pres-lamina.is-saliendo {
+  animation: tb-pres-sale-desplaza 520ms var(--motion-ease-productive) both;
+}
+
+.tb-pres-caja[data-transicion="desplazar"] .tb-pres-lamina.is-entrando {
+  animation: tb-pres-entra-desplaza 560ms var(--motion-ease-productive) both;
+}
+
+/* Transformar: el fondo es el mismo; se cambia el contenido. Lo que sale se va en 110 ms y
+   lo nuevo sube por partes. */
+.tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-saliendo .tb-lam > * {
+  animation: tb-pres-sale 110ms linear both;
+}
+
+.tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-saliendo {
+  z-index: 0;
+}
+
+.tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-entrando {
+  z-index: 1;
+}
+
+.tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-entrando .tb-lam {
+  background: transparent;
+}
+
+.tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-entrando .tb-lam > * {
+  animation: tb-pres-sube 600ms var(--motion-ease-out) both;
+}
+
+.tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-entrando .tb-lam > :nth-child(2) {
+  animation-duration: 630ms;
+}
+
+.tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-entrando .tb-lam > :nth-child(n + 3) {
+  animation-duration: 660ms;
+}
+
+.tb-pres[data-movimiento="reducido"] :is(.tb-pres-lamina, .tb-pres-lamina .tb-lam > *),
+.tb-pres[data-movimiento="reducido"] .tb-pres-progreso > i {
+  animation: none !important;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-pres :is(.tb-pres-lamina, .tb-pres-lamina .tb-lam > *),
+  .tb-pres .tb-pres-progreso > i {
+    animation: none !important;
+    transition: none;
+  }
+}
+
+/* --- Controles ------------------------------------------------------------------------- */
+
+.tb-pres-ctl {
+  position: absolute;
+  left: 50%;
+  bottom: 20px;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  padding: 5px;
+  border-radius: 14px;
+  transform: translateX(-50%);
+  background: color-mix(in srgb, var(--pulso-surface) 10%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 14%, transparent);
+  backdrop-filter: blur(12px);
+  white-space: nowrap;
+}
+
+.tb-pres-b {
+  height: 36px;
+  min-width: 36px;
+  padding: 0 9px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font: inherit;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: color-mix(in srgb, var(--pulso-surface) 90%, transparent);
+  box-shadow: none;
+  background-image: none;
+  cursor: pointer;
+  transition: background-color var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tb-pres-b:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--pulso-surface) 14%, transparent);
+}
+
+.tb-pres-b:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+
+.tb-pres-b:focus-visible {
+  outline: 2px solid var(--pulso-surface);
+  outline-offset: 1px;
+}
+
+.tb-pres-cuenta {
+  min-width: 62px;
+  text-align: center;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--pulso-surface) 75%, transparent);
+}
+
+.tb-pres-sep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: color-mix(in srgb, var(--pulso-surface) 18%, transparent);
+}
+
+.tb-pres-final {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pulso-space-3);
+  border-radius: 10px;
+  background: color-mix(in oklab, var(--pulso-brand-navy), black 40%);
+  animation: tb-pres-fundido 260ms linear both;
+}
+
+.tb-pres-final b {
+  font-size: var(--pulso-type-display-size);
+  font-weight: var(--pulso-weight-heavy);
+}
+
+.tb-pres-final span {
+  font-size: var(--pulso-type-title-size);
+  color: color-mix(in srgb, var(--pulso-surface) 70%, transparent);
+}
+
+.tb-pres-final-acciones {
+  display: flex;
+  gap: var(--pulso-space-2);
+  margin-top: var(--pulso-space-3);
+}
+
+.tb-pres-anuncio {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+@media (max-width: 1100px) {
+  .tb-pres-cuerpo {
+    padding: var(--pulso-space-4) var(--pulso-space-5) 72px;
+  }
+}

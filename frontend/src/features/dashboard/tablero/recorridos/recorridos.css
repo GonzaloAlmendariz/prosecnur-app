@@ -1,0 +1,622 @@
+/* Editor de Recorridos (ADR 0151, etapa E7). Hoja del editor: usa el kit (Panel,
+ * TarjetaAccionable, GlidingRadioGroup) y los tokens de la casa; las cajas son del kit.
+ *
+ * Geometría copiada del prototipo aprobado (tmp/revamp-dashboard/css/v14-recorridos.css,
+ * `.tb-rec-ed*`, `.tb-rec-tira*`, `.tb-rec-escenario*`, `.tb-rec-panel*`, `.tb-rec-listo*`):
+ * cabecera con el estilo, tira de 228 px, escenario 16:9 y panel de 316 px; a 1024 la tira
+ * y el panel se angostan y el escenario conserva su ancho útil. El editor ocupa el alto
+ * de la ventana y la página no se desplaza; la tira y el panel desplazan por dentro, como
+ * los rieles de una herramienta de presentaciones. */
+
+.tablero-recorridos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  width: 100%;
+  min-width: 0;
+}
+
+.tablero-rec-marco {
+  min-width: 0;
+}
+
+/* --- Editor ----------------------------------------------------------------------------- */
+
+.tablero-rec-editor.pulso-panel {
+  display: flex;
+  flex-direction: column;
+  height: max(360px, calc(100dvh - var(--tablero-rec-arriba, 220px) - var(--pulso-space-4)));
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tablero-rec-cab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  padding: 9px var(--pulso-space-3) 9px var(--pulso-space-4);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-rec-cab-icono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border-radius: var(--pulso-radius);
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-rec-cab-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-rec-cab-cuenta {
+  flex: none;
+  height: 24px;
+  padding: 0 var(--pulso-space-2);
+  display: inline-flex;
+  align-items: center;
+  border-radius: 999px;
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tablero-rec-cab-acciones {
+  margin-left: auto;
+  display: inline-flex;
+  flex: none;
+  gap: var(--pulso-space-2);
+}
+
+/* Estilo: cada opción con la portada del recorrido en ese estilo. */
+.tablero-rec-estilos {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding-left: var(--pulso-space-3);
+  border-left: 1px solid var(--pulso-border);
+}
+
+.tablero-rec-estilos-rot {
+  flex: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-rec-estilos-grupo {
+  display: inline-flex;
+  gap: var(--pulso-space-1);
+}
+
+.tablero-rec-estilo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  white-space: nowrap;
+}
+
+.tablero-rec-estilo-mini {
+  display: block;
+  flex: none;
+  width: 56px;
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--pulso-border);
+}
+
+.tablero-rec-estilo-mini .tb-lam-marco {
+  border-radius: 4px;
+}
+
+.tablero-rec-estilo b {
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-rec-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: 228px minmax(0, 1fr) 316px;
+}
+
+/* --- Tira de láminas -------------------------------------------------------------------- */
+
+.tablero-rec-tira {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-right: 1px solid var(--pulso-border);
+  background: var(--pulso-surface-2);
+}
+
+.tablero-rec-tira-cab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-1);
+  padding: var(--pulso-space-1) var(--pulso-space-2) var(--pulso-space-1) var(--pulso-space-4);
+}
+
+.tablero-rec-tira-cab b {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-rec-tira-cab > span {
+  display: inline-flex;
+  gap: 2px;
+}
+
+.tablero-rec-tira-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: var(--pulso-space-1) var(--pulso-space-2) var(--pulso-space-5) var(--pulso-space-1);
+}
+
+.tablero-rec-tira-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-rec-tira-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 22px minmax(0, 1fr);
+  gap: 6px;
+  align-items: start;
+  padding: 4px;
+  touch-action: none;
+}
+
+.tablero-rec-tira-item.is-arrastrando {
+  z-index: 2;
+  opacity: 0.85;
+}
+
+/* El botón cubre el renglón; el número y la miniatura se pintan encima y dejan pasar el puntero. */
+.tablero-rec-tira-boton {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-rec-tira-boton:hover {
+  background: var(--pulso-surface-3);
+}
+
+.tablero-rec-tira-boton:focus-visible {
+  outline: 2px solid var(--module-accent, var(--pulso-primary));
+  outline-offset: 1px;
+}
+
+.tablero-rec-tira-boton ~ :is(.tablero-rec-tira-num, .tablero-rec-tira-mini) {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.tablero-rec-tira-num {
+  padding-top: 3px;
+  text-align: right;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-rec-tira-mini {
+  display: block;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-low);
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-rec-tira-boton:hover ~ .tablero-rec-tira-mini {
+  box-shadow: 0 0 0 1px var(--pulso-border-strong), var(--pulso-shadow-soft);
+}
+
+.tablero-rec-tira-item.is-activa .tablero-rec-tira-mini {
+  box-shadow: 0 0 0 2px var(--module-accent, var(--pulso-primary)), var(--pulso-shadow-soft);
+}
+
+.tablero-rec-tira-item.is-activa .tablero-rec-tira-num {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-rec-tira-aviso {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+  box-shadow: 0 0 0 1px var(--pulso-warn-border);
+}
+
+.tablero-rec-tira-nueva {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: calc(100% - 32px);
+  height: 40px;
+  margin: var(--pulso-space-3) 0 0 32px;
+  border: 1px dashed var(--pulso-border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  cursor: pointer;
+}
+
+.tablero-rec-tira-nueva:hover {
+  border-color: var(--module-accent, var(--pulso-primary));
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-rec-tira-nueva:focus-visible {
+  outline: 2px solid var(--module-accent, var(--pulso-primary));
+  outline-offset: 2px;
+}
+
+/* --- Escenario -------------------------------------------------------------------------- */
+
+.tablero-rec-escenario {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--pulso-surface-3);
+}
+
+.tablero-rec-escenario-caja {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 22px 26px 6px;
+  container-type: size;
+}
+
+.tablero-rec-escenario-caja > .tablero-rec-escenario-lamina {
+  position: absolute;
+  inset: 0;
+  margin: auto;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  height: min(100cqh, calc(100cqw * 9 / 16));
+  aspect-ratio: auto;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-border-strong) 60%, transparent), var(--pulso-shadow-high);
+}
+
+.tablero-rec-escenario-pie {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding: 2px var(--pulso-space-4) var(--pulso-space-2) 26px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Panel de la lámina ----------------------------------------------------------------- */
+
+.tablero-rec-panel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  border-left: 1px solid var(--pulso-border);
+  background: var(--pulso-surface);
+}
+
+.tablero-rec-panel-cab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding: 10px var(--pulso-space-3) 10px 14px;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-rec-panel-tits {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+}
+
+.tablero-rec-panel-tits small {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-rec-panel-tits strong {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-rec-panel-cuerpo .is-ancho {
+  display: flex;
+  width: 100%;
+}
+
+.tablero-rec-panel-cuerpo .is-ancho > * {
+  flex: 1 1 0;
+}
+
+.tablero-rec-lados {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--pulso-space-3);
+}
+
+.tablero-rec-panel-nota {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-rec-avisos {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+}
+
+.tablero-rec-avisos li {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-2);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.4;
+}
+
+.tablero-rec-avisos li svg {
+  flex: none;
+  margin-top: 1px;
+}
+
+/* --- Recorridos listos ------------------------------------------------------------------ */
+
+.tablero-rec-listos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr));
+  gap: var(--pulso-space-4);
+}
+
+.tablero-rec-listo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tablero-rec-listo-vista {
+  display: grid;
+  place-items: center;
+  padding: var(--pulso-space-6) var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+  background: var(--pulso-surface-3);
+}
+
+.tablero-rec-listo-portada {
+  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-soft);
+}
+
+.tablero-rec-listo-pie {
+  flex: 1 1 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
+}
+
+.tablero-rec-listo-nombre {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-rec-listo-nombre > svg {
+  flex: none;
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-rec-listo-cuenta {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-rec-listo-tira {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+  margin-top: var(--pulso-space-3);
+}
+
+.tablero-rec-listo-mini {
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-low);
+}
+
+.tablero-rec-listo-mas {
+  margin-top: var(--pulso-space-3);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.tablero-rec-blanco {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-4);
+  margin-top: var(--pulso-space-4);
+  border-style: dashed;
+}
+
+.tablero-rec-blanco-icono {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  margin: var(--pulso-space-4) 0 var(--pulso-space-4) var(--pulso-space-4);
+  border-radius: 50%;
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+}
+
+.tablero-rec-blanco-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* --- Galería de maquetas ---------------------------------------------------------------- */
+
+.tablero-rec-galeria {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-5);
+}
+
+.tablero-rec-galeria-grupo h3 {
+  margin: 0 0 var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-rec-galeria-grupo ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: var(--pulso-space-3);
+}
+
+.tablero-rec-galeria-item {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tablero-rec-galeria-mini {
+  display: block;
+  padding: var(--pulso-space-2);
+  border-bottom: 1px solid var(--pulso-border);
+  background: var(--pulso-surface-3);
+}
+
+.tablero-rec-galeria-mini .tb-lam-marco {
+  border-radius: 4px;
+  box-shadow: 0 0 0 1px var(--pulso-border);
+}
+
+.tablero-rec-galeria-pie {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-3);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-rec-galeria-pie small {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+/* --- Escritorio compacto ---------------------------------------------------------------- */
+
+@media (max-width: 1279px) {
+  .tablero-rec-cuerpo {
+    grid-template-columns: 176px minmax(0, 1fr) 280px;
+  }
+
+  .tablero-rec-estilo b,
+  .tablero-rec-estilos-rot {
+    display: none;
+  }
+
+  .tablero-rec-escenario-caja {
+    margin: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-1);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-rec-tira-boton,
+  .tablero-rec-tira-mini {
+    transition: none;
+  }
+}

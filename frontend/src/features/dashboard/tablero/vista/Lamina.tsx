@@ -1,0 +1,223 @@
+/**
+ * Una lámina de un recorrido (ADR 0151, etapa E7; prototipo aprobado, `laminas.js`,
+ * `L.html`, `L.montar`; capturas `22-v14-rec-*`, `22-v14-rec2-*`, `22-v16-rec-*`).
+ *
+ * La lámina se compone a 1280 x 720 y se escala entera a su marco con `transform`
+ * (como una diapositiva): la misma composición sirve para la miniatura de la tira, el
+ * escenario del editor y la presentación a pantalla completa. Cada maqueta
+ * (`maquetas/`) coloca bloques reales del tablero con las cifras que el motor publica
+ * con el filtro del paso; la lámina no calcula nada.
+ *
+ * Tres estilos de presentación (editorial, sala, acento) cambian fondo, tipografía del
+ * titular, acento, pie y numeración de todo el recorrido. La nota del expositor nunca
+ * se dibuja aquí.
+ *
+ * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`; solo
+ * tokens de `tokens.css`, `tokens-datos.css`, `movimiento.css` y `tipografia.css`.
+ */
+
+import { useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type RefObject } from "react";
+import "../bloques/animacion/animacion.css";
+import "../bloques/bloques.css";
+import "../lector/publicado/tema.css";
+import { contextoDeBloque, type CargaDeBloque, type EtiquetasDeCategorias, type ListasDePreguntas } from "../modelo/contratoVista";
+import type { GeoDelTablero } from "../modelo/geo";
+import { piezasDeLamina, type PiezaDeLamina } from "../modelo/maquetas";
+import type { EstiloRecorrido, Filtro, Paso, Recorrido, Tablero } from "../modelo/tipos";
+import type { DatosDelEstudio, MaquetaProps, ModoDeLamina } from "./maquetas/comun";
+import { MAQUETAS } from "./maquetas/registro";
+import "./laminas.css";
+
+export type { DatosDelEstudio, ModoDeLamina } from "./maquetas/comun";
+
+export const ANCHO_DE_LAMINA = 1280;
+export const ALTO_DE_LAMINA = 720;
+
+export type LaminaProps = {
+  tablero: Tablero;
+  recorrido: Recorrido;
+  paso: Paso;
+  /** Posición de la lámina en el recorrido, desde 0. */
+  indice: number;
+  /** Carga de cada lugar de la lámina por su clave (`a`, `b`) y la de la ficha (`ficha`). */
+  cargas: Readonly<Record<string, CargaDeBloque>>;
+  estudio: DatosDelEstudio;
+  modo: ModoDeLamina;
+  /** Otro estilo que el del recorrido (la muestra del selector de estilo). */
+  estilo?: EstiloRecorrido;
+  movimientoReducido: boolean;
+  categorias?: EtiquetasDeCategorias;
+  imagenes?: Readonly<Record<string, string>>;
+  geo?: GeoDelTablero | null;
+  errorDeGeo?: string;
+  listas?: ListasDePreguntas;
+  /** Enunciado de cada pregunta, para repetirla junto a una cifra o un gráfico. */
+  enunciados?: Readonly<Record<string, string>>;
+  className?: string;
+};
+
+/** "Sexo: Mujer", o la categoría sola si el documento no rotula la pregunta (nunca el nombre interno). */
+export function rotuloDeFiltroDe(tablero: Pick<Tablero, "rotulos">, categorias: EtiquetasDeCategorias | undefined) {
+  return (f: Filtro): string => {
+    const cat = categorias?.[f.variable]?.[f.codigo] ?? f.codigo;
+    const nombre = tablero.rotulos[f.variable];
+    return nombre ? `${nombre}: ${cat}` : cat;
+  };
+}
+
+/** Escala la lámina de 1280 px al ancho de su marco: `--k` en el marco. */
+function useEscala(marco: RefObject<HTMLDivElement | null>) {
+  useLayoutEffect(() => {
+    const el = marco.current;
+    if (!el) return undefined;
+    const fijar = () => {
+      const w = el.clientWidth;
+      if (w) el.style.setProperty("--k", String(w / ANCHO_DE_LAMINA));
+    };
+    fijar();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(fijar);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [marco]);
+}
+
+const MIN_ZOOM = 0.7;
+const MIN_CIFRA = 40;
+
+/**
+ * Ajusta el contenido a sus cajas, midiendo por layout dentro de la lámina de 1280 px
+ * (la escala del marco no cuenta): un bloque que no cabe baja su zoom hasta caber, y una
+ * cifra grande baja su letra hasta que entra entera, con el signo (W1, C4).
+ */
+export function ajustarLamina(raiz: HTMLElement): void {
+  raiz.querySelectorAll<HTMLElement>(".tb-lam-bloque[data-zoom]").forEach((b) => {
+    const z0 = Number(b.dataset.zoom) || 1;
+    let z = z0;
+    b.style.setProperty("--lam-zoom", String(z));
+    // El bloque llena su lugar; si su contenido no cabe, desborda dentro de él (medido en sus mismas unidades).
+    const dentro = b.firstElementChild instanceof HTMLElement ? b.firstElementChild : b;
+    const cuerpo = b.querySelector<HTMLElement>(".tb-bloque-cuerpo");
+    const sobra = (el: HTMLElement | null) => !!el && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2);
+    const desborda = () => sobra(dentro) || sobra(cuerpo);
+    for (let i = 0; i < 14 && z > MIN_ZOOM && desborda(); i += 1) {
+      z = Math.max(MIN_ZOOM, z - 0.05);
+      b.style.setProperty("--lam-zoom", String(z));
+    }
+  });
+  raiz.querySelectorAll<HTMLElement>(".tb-lam-slot.is-cifra .tb-cifra-num, .tb-lam-slot.is-tres .tb-cifra-num, .tb-lam-portada-cifra b").forEach((n) => {
+    n.style.removeProperty("font-size");
+    const caja = n.closest<HTMLElement>(".tb-cifra, .tb-lam-portada-cifra");
+    if (!caja) return;
+    let tam = parseFloat(getComputedStyle(n).fontSize) || 0;
+    for (let i = 0; i < 16 && tam > MIN_CIFRA && n.scrollWidth > caja.clientWidth + 1; i += 1) {
+      tam *= 0.92;
+      n.style.fontSize = `${tam}px`;
+    }
+  });
+}
+
+export function Lamina(props: LaminaProps) {
+  const { tablero, recorrido, paso, indice, cargas, modo, movimientoReducido } = props;
+  const estilo = props.estilo ?? recorrido.estilo;
+  const marco = useRef<HTMLDivElement | null>(null);
+  const lamina = useRef<HTMLDivElement | null>(null);
+  useEscala(marco);
+  // Una miniatura no recibe foco ni clics: es una imagen de la lámina (React 18 no conoce `inert` como prop).
+  useLayoutEffect(() => {
+    const el = marco.current;
+    if (!el) return;
+    if (modo === "mini") el.setAttribute("inert", "");
+    else el.removeAttribute("inert");
+  }, [modo]);
+  const piezas = useMemo(() => piezasDeLamina(tablero, paso), [tablero, paso]);
+  const rotuloDeFiltro = useMemo(() => rotuloDeFiltroDe(tablero, props.categorias), [tablero, props.categorias]);
+  const { categorias, imagenes, geo, errorDeGeo, listas } = props;
+  const contextoDe = useMemo(() => {
+    const memo = new Map<string, ReturnType<typeof contextoDeBloque>>();
+    return (pieza: PiezaDeLamina) => {
+      const clave = `${pieza.clave}|${JSON.stringify(pieza.filtro)}`;
+      let c = memo.get(clave);
+      if (!c) {
+        c = contextoDeBloque({ tablero, filtro: pieza.filtro, modo: "lamina", movimientoReducido: movimientoReducido || modo === "mini", pagina: pieza.pagina, categorias, imagenes, geo, errorDeGeo, listas });
+        memo.set(clave, c);
+      }
+      return c;
+    };
+  }, [tablero, movimientoReducido, modo, categorias, imagenes, geo, errorDeGeo, listas]);
+  const contextoDeFicha = useMemo(
+    () => contextoDeBloque({ tablero, filtro: [], modo: "lamina", movimientoReducido: true, categorias }),
+    [tablero, categorias],
+  );
+
+  // Se ajusta al cambiar las cifras y cuando el contenido cambia de tamaño (un mapa que termina de dibujarse).
+  useEffect(() => {
+    const el = lamina.current;
+    if (!el) return undefined;
+    ajustarLamina(el);
+    if (typeof ResizeObserver === "undefined") return undefined;
+    let cuadro = 0;
+    const ro = new ResizeObserver(() => {
+      cancelAnimationFrame(cuadro);
+      cuadro = requestAnimationFrame(() => ajustarLamina(el));
+    });
+    el.querySelectorAll(".tb-lam-slot").forEach((s) => ro.observe(s));
+    return () => {
+      cancelAnimationFrame(cuadro);
+      ro.disconnect();
+    };
+  }, [cargas, paso, estilo]);
+
+  const Maqueta = MAQUETAS[paso.maqueta];
+  const p: MaquetaProps = {
+    tablero,
+    recorrido,
+    paso,
+    indice,
+    piezas,
+    cargas,
+    estudio: props.estudio,
+    modo,
+    contextoDe,
+    contextoDeFicha,
+    imagenes,
+    rotuloDeFiltro,
+    enunciados: props.enunciados,
+  };
+  const logo = tablero.identidad.logos[0];
+  const srcLogo = logo ? imagenes?.[logo.id] : undefined;
+  const conLogo = recorrido.patron.logo === "arriba" || (recorrido.patron.logo === "abajo" && paso.maqueta === "portada");
+  const oscuro = estilo === "sala";
+  return (
+    <div
+      ref={marco}
+      className={`tb-lam-marco${props.className ? ` ${props.className}` : ""}`}
+      data-lam={paso.id}
+      data-modo-lamina={modo}
+      aria-hidden={modo === "mini" ? true : undefined}
+    >
+      <div
+        ref={lamina}
+        className="tb-tablero tb-lam"
+        data-maqueta={paso.maqueta}
+        data-estilo={estilo}
+        data-margen={recorrido.patron.margen}
+        data-alinear={paso.alinear ?? "izquierda"}
+        data-tb-tema={oscuro ? "oscuro" : undefined}
+        style={{ "--lam-ancho": `${ANCHO_DE_LAMINA}px`, "--lam-alto": `${ALTO_DE_LAMINA}px` } as CSSProperties}
+      >
+        <Maqueta {...p} />
+        {conLogo && srcLogo ? (
+          <span className="tb-lam-logo" data-pos={recorrido.patron.logo}>
+            <img src={srcLogo} alt={logo?.alt || "Logo del estudio"} />
+          </span>
+        ) : conLogo && modo === "escenario" ? (
+          <span className="tb-lam-logo is-lugar" data-pos={recorrido.patron.logo} aria-label="Lugar del logo">
+            <span aria-hidden="true" className="tb-lam-logo-forma" />
+            <b>Logo</b>
+          </span>
+        ) : null}
+      </div>
+    </div>
+  );
+}

@@ -1,0 +1,118 @@
+/**
+ * Acciones del editor de Recorridos sobre el documento abierto: cada una aplica una
+ * operación pura de `modelo/operacionesDeRecorridos.ts` con `editarDocumento`, que deja
+ * un paso de deshacer y entra al guardado por lotes del tablero. Devuelven el id que la
+ * vista tiene que abrir después (el recorrido nuevo, la lámina que queda elegida).
+ */
+
+import { editarDocumento } from "../datos/editarDocumento";
+import { useTableroStore } from "../estado/useTableroStore";
+import {
+  borrarLamina,
+  borrarRecorrido,
+  cambiarEstilo,
+  cambiarMaqueta,
+  cambiarPatron,
+  crearRecorrido,
+  duplicarLamina,
+  duplicarRecorrido,
+  editarLamina,
+  insertarLamina,
+  moverLamina,
+  renombrarRecorrido,
+  type CambiosDeLamina,
+} from "../modelo/operacionesDeRecorridos";
+import type { EstiloRecorrido, Maqueta, Paso, PatronDeLamina, Tablero } from "../modelo/tipos";
+import { completarPaso, laminaDePartida, textoDePartida, titularDePartida, type DatosParaProponer } from "./laminasDePartida";
+
+/** Corre una operación que además devuelve un id; el documento solo cambia si hay uno abierto. */
+function conId<T>(op: (doc: Tablero) => { documento: Tablero; valor: T }): T | null {
+  const { documento, editar } = useTableroStore.getState();
+  if (!documento) return null;
+  const r = op(documento);
+  editar(r.documento);
+  return r.valor;
+}
+
+export function nuevoRecorrido(datos: DatosParaProponer, listo?: { nombre: string; pasos: readonly Paso[] }): string | null {
+  return conId((doc) => {
+    const pasos = listo?.pasos ?? [laminaDePartida(doc, "portada", datos)];
+    const { documento, id } = crearRecorrido(doc, { nombre: listo?.nombre, pasos });
+    return { documento, valor: id };
+  });
+}
+
+export const titularRecorrido = (id: string, nombre: string) => editarDocumento((d) => renombrarRecorrido(d, id, nombre));
+
+export const copiarRecorrido = (id: string) =>
+  conId((doc) => {
+    const r = duplicarRecorrido(doc, id);
+    return { documento: r.documento, valor: r.id };
+  });
+
+export const quitarRecorrido = (id: string) =>
+  conId((doc) => {
+    const r = borrarRecorrido(doc, id);
+    return { documento: r.documento, valor: r.abierto };
+  });
+
+export const estiloRecorrido = (id: string, estilo: EstiloRecorrido) => editarDocumento((d) => cambiarEstilo(d, id, estilo));
+
+export const patronRecorrido = (id: string, cambios: Partial<PatronDeLamina>) => editarDocumento((d) => cambiarPatron(d, id, cambios));
+
+/** Una lámina nueva de la maqueta, después de `despuesDe`. Devuelve su id. */
+export function laminaNueva(recorrido: string, maqueta: Maqueta, datos: DatosParaProponer, despuesDe: string | null, base: Partial<Paso> = {}): string | null {
+  return conId((doc) => {
+    const r0 = doc.recorridos.find((r) => r.id === recorrido);
+    const previa = r0?.pasos.find((p) => p.id === despuesDe);
+    const texto = maqueta === "texto" && r0 ? textoDePartida(r0, despuesDe) : {};
+    const paso = laminaDePartida(doc, maqueta, datos, { pagina: previa?.pagina ?? null, filtro: MAQUETA_CON_FILTRO(maqueta) ? previa?.filtro ?? [] : [], ...texto, ...base });
+    const r = insertarLamina(doc, recorrido, paso, despuesDe);
+    return { documento: r.documento, valor: r.id };
+  });
+}
+
+const MAQUETA_CON_FILTRO = (m: Maqueta) => m !== "portada" && m !== "separador" && m !== "cierre" && m !== "texto" && m !== "imagen" && m !== "metodologia";
+
+export const copiarLamina = (recorrido: string, id: string) =>
+  conId((doc) => {
+    const r = duplicarLamina(doc, recorrido, id);
+    return { documento: r.documento, valor: r.id };
+  });
+
+export const quitarLamina = (recorrido: string, id: string) =>
+  conId((doc) => {
+    const r = borrarLamina(doc, recorrido, id);
+    return { documento: r.documento, valor: r.elegida };
+  });
+
+export const moverLaminaA = (recorrido: string, id: string, hacia: number) => editarDocumento((d) => moverLamina(d, recorrido, id, hacia));
+
+export const cambiarLamina = (recorrido: string, id: string, cambios: CambiosDeLamina) => editarDocumento((d) => editarLamina(d, recorrido, id, cambios));
+
+/**
+ * Cambia la maqueta y completa la fuente que pide la nueva. Si el titular era el de
+ * partida de la maqueta anterior, toma el de la nueva; uno escrito por el analista se queda.
+ */
+export function maquetaDeLamina(recorrido: string, id: string, maqueta: Maqueta, datos: DatosParaProponer): void {
+  editarDocumento((doc) => {
+    const actual = doc.recorridos.find((r) => r.id === recorrido)?.pasos.find((p) => p.id === id);
+    if (!actual) return doc;
+    const dePartida = actual.titular.trim() === "" || actual.titular === titularDePartida(doc, actual, datos);
+    return cambiarMaqueta(doc, recorrido, id, maqueta, (p) => {
+      const completo = completarPaso(doc, p, datos);
+      return dePartida ? { ...completo, titular: titularDePartida(doc, completo, datos) } : completo;
+    });
+  });
+}
+
+/** Cambia la fuente (el bloque) de la lámina y completa lo que la maqueta pide con ella. */
+export function fuenteDeLamina(recorrido: string, id: string, cambios: CambiosDeLamina, datos: DatosParaProponer): void {
+  editarDocumento((doc) => {
+    const actual = doc.recorridos.find((r) => r.id === recorrido)?.pasos.find((p) => p.id === id);
+    if (!actual) return doc;
+    const dePartida = actual.titular.trim() === "" || actual.titular === titularDePartida(doc, actual, datos);
+    const completo = completarPaso(doc, { ...actual, ...cambios }, datos);
+    return editarLamina(doc, recorrido, id, dePartida ? { ...completo, titular: titularDePartida(doc, completo, datos) } : completo);
+  });
+}
