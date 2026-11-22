@@ -29,6 +29,11 @@ export type DatosDelEstudio = {
   periodo: string | null;
 };
 
+/** Título y detalle del lugar de un bloque que la lámina no encuentra. */
+export type AvisoSinBloque = { titulo: string; detalle: string };
+
+const SIN_BLOQUE_EN_EL_EDITOR: AvisoSinBloque = { titulo: "La lámina no tiene bloque", detalle: "Elige uno en el panel de la lámina." };
+
 export type MaquetaProps = {
   tablero: Tablero;
   recorrido: Recorrido;
@@ -47,6 +52,8 @@ export type MaquetaProps = {
   rotuloDeFiltro: (f: Filtro) => string;
   /** Enunciado de cada pregunta, por nombre (de la fuente en la app). Sin él, la lámina no repite la pregunta. */
   enunciados?: Readonly<Record<string, string>>;
+  /** Lo que dice el lugar de un bloque que no está (el visor: el paquete no lo trae). Sin él, el aviso del editor. */
+  avisoSinBloque?: AvisoSinBloque;
 };
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
@@ -150,9 +157,10 @@ function hoy(): string {
  */
 export function Ranura({ p, pieza, clase, zoom, lado }: { p: MaquetaProps; pieza: PiezaDeLamina | null; clase: string; zoom?: number; lado?: "a" | "b" }) {
   if (!pieza) {
+    const aviso = p.avisoSinBloque ?? SIN_BLOQUE_EN_EL_EDITOR;
     return (
       <div className={`tb-lam-slot ${clase} is-vacio`} data-parte="2">
-        <EstadoVacio titulo="La lámina no tiene bloque" detalle="Elige uno en el panel de la lámina." />
+        <EstadoVacio titulo={aviso.titulo} detalle={aviso.detalle} />
       </div>
     );
   }

@@ -9,11 +9,10 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { apiTableroResolver } from "../../../../api/dashboardTablero";
-import { filasDeLaFicha } from "../bloques/FichaTecnica";
 import { causaEnLlano } from "../estado/causaDeError";
 import type { CargaDeBloque } from "../modelo/contratoVista";
-import { formatoEntero } from "../modelo/formato";
-import type { FuenteDelTablero, Resultado, Tablero, Territorio } from "../modelo/tipos";
+import type { FuenteDelTablero, Resultado, Tablero } from "../modelo/tipos";
+import { datosDelEstudio } from "../vista/datosDelEstudio";
 import type { DatosDelEstudio } from "../vista/Lamina";
 import { capasPredeterminadas } from "../modelo/bases";
 
@@ -24,19 +23,8 @@ export function olvidarFicha(): void {
   pedido = null;
 }
 
-const NIVELES: Record<string, [string, string]> = {
-  departamento: ["departamento", "departamentos"],
-  provincia: ["provincia", "provincias"],
-  distrito: ["distrito", "distritos"],
-};
-
-/** "6 distritos": las áreas del territorio declarado en el documento. */
-export function ambitoDelTerritorio(territorio: Territorio | null): string | null {
-  if (!territorio || !territorio.ambitos.length) return null;
-  const [uno, varios] = NIVELES[territorio.nivel] ?? ["área", "áreas"];
-  const n = territorio.ambitos.length;
-  return `${formatoEntero(n)} ${n === 1 ? uno : varios}`;
-}
+/** El ámbito del territorio vive en `vista/datosDelEstudio.ts`: lo comparte el visor publicado. */
+export { ambitoDelTerritorio } from "../vista/datosDelEstudio";
 
 export function useFichaDelEstudio(tablero: Tablero | null, fuente: FuenteDelTablero | null): { ficha: CargaDeBloque; estudio: DatosDelEstudio } {
   const [carga, setCarga] = useState<CargaDeBloque>({ estado: "cargando" });
@@ -57,14 +45,6 @@ export function useFichaDelEstudio(tablero: Tablero | null, fuente: FuenteDelTab
     };
   }, []);
   const territorio = tablero ? capasPredeterminadas(tablero).territorio : null;
-  const estudio = useMemo((): DatosDelEstudio => {
-    const ficha = carga.estado === "listo" ? carga.resultado?.ficha ?? null : null;
-    const periodo = ficha ? filasDeLaFicha(ficha).find(([k]) => k === "Trabajo de campo")?.[1] ?? null : null;
-    return {
-      casos: fuente?.casos.cuentan ?? ficha?.casos ?? null,
-      ambito: ambitoDelTerritorio(territorio),
-      periodo,
-    };
-  }, [carga, fuente, territorio]);
+  const estudio = useMemo((): DatosDelEstudio => datosDelEstudio(carga, territorio, fuente?.casos.cuentan ?? null), [carga, fuente, territorio]);
   return { ficha: carga, estudio };
 }

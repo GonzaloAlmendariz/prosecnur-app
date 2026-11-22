@@ -25,14 +25,14 @@ import type { GeoDelTablero } from "../modelo/geo";
 import { conEnunciados, MAQUETAS_CON_GRAFICO, piezasDeLamina, type PiezaDeLamina, type PiezasDeLamina } from "../modelo/maquetas";
 import type { EstiloRecorrido, Filtro, Paso, Recorrido, Tablero } from "../modelo/tipos";
 import { Anotaciones } from "./Anotaciones";
-import type { DatosDelEstudio, MaquetaProps, ModoDeLamina } from "./maquetas/comun";
+import type { AvisoSinBloque, DatosDelEstudio, MaquetaProps, ModoDeLamina } from "./maquetas/comun";
 import { MAQUETAS } from "./maquetas/registro";
 import "./laminas.css";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
 
 const SIN_ROTULOS: Readonly<Record<string, string>> = {};
 
-export type { DatosDelEstudio, ModoDeLamina } from "./maquetas/comun";
+export type { AvisoSinBloque, DatosDelEstudio, ModoDeLamina } from "./maquetas/comun";
 
 export const ANCHO_DE_LAMINA = 1280;
 export const ALTO_DE_LAMINA = 720;
@@ -64,6 +64,8 @@ export type LaminaProps = {
   hasta?: number;
   /** En el editor: una llamada se soltó en otro lugar (desplazamiento desde su dato). */
   alMoverAnotacion?: (id: string, dx: number, dy: number) => void;
+  /** Lo que dice el lugar de un bloque que la lámina no encuentra. Sin él, el aviso del editor. */
+  avisoSinBloque?: AvisoSinBloque;
   className?: string;
 };
 
@@ -209,6 +211,7 @@ export function Lamina(props: LaminaProps) {
     imagenes,
     rotuloDeFiltro,
     enunciados: props.enunciados,
+    avisoSinBloque: props.avisoSinBloque,
   };
   const logo = tablero.identidad.logos[0];
   const srcLogo = logo ? imagenes?.[logo.id] : undefined;

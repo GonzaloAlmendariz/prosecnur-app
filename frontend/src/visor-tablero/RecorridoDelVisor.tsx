@@ -1,0 +1,217 @@
+/**
+ * Un recorrido en el visor publicado (ADR 0151, etapa E7): la lectura por láminas y la
+ * presentación a pantalla completa, con los mismos componentes de la app
+ * (`vista/LecturaPorLaminas`, `vista/Presentacion`) y las cifras del paquete
+ * (`LaminaDelPaquete`).
+ *
+ * La lámina abierta va en la dirección (`recorridosDelVisor.ts`): al abrir, la lectura baja
+ * a ella; al leer, la dirección sigue a la lámina que está a la vista; al presentar, a la
+ * que se muestra. Al terminar la presentación se vuelve a la lectura en esa lámina.
+ *
+ * Sin vista del expositor ni "Explorar el tablero": la nota no viaja y el lector vuelve al
+ * tablero con su propio botón.
+ *
+ * No importa `src/api`, `src/lib` ni `src/components`.
+ */
+
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { basePredeterminada, capasPredeterminadas } from "../features/dashboard/tablero/modelo/bases";
+import type { CargaDeBloque, OrigenDeResultados } from "../features/dashboard/tablero/modelo/contratoVista";
+import type { BasesDeLaVista } from "../features/dashboard/tablero/modelo/contratoVista";
+import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
+import type { GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
+import { piezasDeLamina } from "../features/dashboard/tablero/modelo/maquetas";
+import type { Recorrido } from "../features/dashboard/tablero/modelo/tipos";
+import { datosDelEstudio } from "../features/dashboard/tablero/vista/datosDelEstudio";
+import { LecturaPorLaminas } from "../features/dashboard/tablero/vista/LecturaPorLaminas";
+import { Presentacion } from "../features/dashboard/tablero/vista/Presentacion";
+import { ArrowLeft, Play } from "../vendor/lucide-react";
+import { LaminaDelPaquete, type ContextoDeLaminas } from "./LaminaDelPaquete";
+import { geoDelPaquete, imagenesDelPaquete, rutaDeGeo, type LectorDeArchivos, type PaqueteAbierto } from "./origenPaquete";
+import { enunciadosDelIndice, etiquetasDelIndice, FICHA_FUERA_DEL_PAQUETE, fichaDelTablero, type DireccionDelRecorrido } from "./recorridosDelVisor";
+
+export type RecorridoDelVisorProps = {
+  paquete: PaqueteAbierto;
+  origen: OrigenDeResultados;
+  leer: LectorDeArchivos;
+  bases: BasesDeLaVista;
+  recorrido: Recorrido;
+  /** Lámina abierta, desde 0. */
+  indice: number;
+  presentando: boolean;
+  movimientoReducido: boolean;
+  /** Casos del estudio que el visor ya leyó (el bloque de conteo); la portada los muestra. Sin ellos, los de la ficha. */
+  casos?: number | null;
+  alCambiar: (direccion: DireccionDelRecorrido) => void;
+  alVolver: () => void;
+  /** Avisa si todas las láminas tienen sus cifras (la readiness del visor). */
+  alListo?: (listo: boolean) => void;
+};
+
+const CARGANDO: CargaDeBloque = { estado: "cargando" };
+
+/** Ficha técnica del estudio para el cierre y la metodología: la del bloque Ficha técnica del tablero, si tiene uno. */
+function useFichaDelPaquete(paquete: PaqueteAbierto, origen: OrigenDeResultados, recorrido: Recorrido): CargaDeBloque {
+  const { tablero } = paquete;
+  const pide = useMemo(() => recorrido.pasos.some((p) => piezasDeLamina(tablero, p).ficha), [tablero, recorrido]);
+  const [carga, setCarga] = useState<CargaDeBloque>(CARGANDO);
+  useEffect(() => {
+    if (!pide) return undefined;
+    const ubicada = fichaDelTablero(tablero);
+    if (!ubicada) {
+      setCarga(FICHA_FUERA_DEL_PAQUETE);
+      return undefined;
+    }
+    const control = new AbortController();
+    origen
+      .resultadosDePagina({ ...ubicada.pagina, bloques: [ubicada.bloque] }, [], control.signal)
+      .then((r) => {
+        if (!control.signal.aborted) setCarga({ estado: "listo", resultado: r[ubicada.bloque.id] ?? null });
+      })
+      .catch((e: unknown) => {
+        if (!control.signal.aborted) setCarga({ estado: "error", mensaje: e instanceof Error && e.message ? e.message : "El paquete no respondió." });
+      });
+    return () => control.abort();
+  }, [pide, tablero, origen]);
+  return pide ? carga : FICHA_FUERA_DEL_PAQUETE;
+}
+
+/** Contornos del mapa, solo si alguna lámina ubica cifras en el territorio. */
+function useGeoDelRecorrido(paquete: PaqueteAbierto, leer: LectorDeArchivos, recorrido: Recorrido, base: string | null): GeoDelTablero | null | undefined {
+  const { tablero, indice } = paquete;
+  const pide = useMemo(
+    () =>
+      recorrido.pasos.some((p) => {
+        const x = piezasDeLamina(tablero, p);
+        return [x.a, x.b].some((pieza) => pieza !== null && CATALOGO[pieza.original.tipo].territorio);
+      }),
+    [tablero, recorrido],
+  );
+  const [geo, setGeo] = useState<GeoDelTablero | null | undefined>(undefined);
+  const ruta = rutaDeGeo(indice, base);
+  useEffect(() => {
+    if (!pide) return undefined;
+    const control = new AbortController();
+    geoDelPaquete(leer, control.signal, ruta).then((g) => {
+      if (!control.signal.aborted) setGeo(g);
+    });
+    return () => control.abort();
+  }, [pide, leer, ruta]);
+  return pide ? geo : null;
+}
+
+export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
+  const { paquete, origen, leer, bases, recorrido, indice, presentando, movimientoReducido, casos = null, alCambiar, alVolver, alListo } = props;
+  const { tablero } = paquete;
+  const base = bases.activa ?? basePredeterminada(tablero);
+  const ficha = useFichaDelPaquete(paquete, origen, recorrido);
+  const geo = useGeoDelRecorrido(paquete, leer, recorrido, base);
+  const contexto = useMemo(
+    (): ContextoDeLaminas => ({
+      tablero,
+      origen,
+      ficha,
+      estudio: datosDelEstudio(ficha, capasPredeterminadas(tablero, base).territorio, casos),
+      categorias: etiquetasDelIndice(paquete.indice),
+      imagenes: imagenesDelPaquete(paquete.indice),
+      geo,
+      listas: bases.listas?.[base],
+      enunciados: enunciadosDelIndice(paquete.indice),
+      movimientoReducido,
+      laminasConAusentes: paquete.laminasConAusentes,
+    }),
+    [tablero, origen, ficha, casos, base, bases.listas, paquete.indice, paquete.laminasConAusentes, geo, movimientoReducido],
+  );
+
+  // Readiness: la lectura está lista cuando cada lámina tiene sus cifras.
+  const [listas, setListas] = useState<ReadonlySet<number>>(() => new Set());
+  const alListoDeLamina = useCallback((i: number, listo: boolean) => {
+    setListas((antes) => {
+      if (antes.has(i) === listo) return antes;
+      const nuevo = new Set(antes);
+      if (listo) nuevo.add(i);
+      else nuevo.delete(i);
+      return nuevo;
+    });
+  }, []);
+  const todasListas = listas.size >= recorrido.pasos.length;
+  useEffect(() => {
+    alListo?.(todasListas);
+  }, [alListo, todasListas]);
+
+  const dirDe = useCallback(
+    (i: number, presentar: boolean): DireccionDelRecorrido => ({ recorrido: recorrido.id, lamina: recorrido.pasos[i]?.id ?? null, presentar }),
+    [recorrido],
+  );
+
+  // Al abrir (y al volver de presentar) la lectura baja a la lámina de la dirección. Va en un efecto pasivo: corre
+  // después de que la presentación devuelve el foco al botón Presentar, que llevaría la ventana arriba.
+  const lectura = useRef<HTMLDivElement>(null);
+  const bajarA = useRef<number | null>(indice);
+  useEffect(() => {
+    if (presentando || bajarA.current === null) return;
+    const item = lectura.current?.querySelectorAll<HTMLElement>(".tb-lectura-rec-item")[bajarA.current];
+    bajarA.current = null;
+    if (item && indice > 0) item.scrollIntoView?.({ block: "start" });
+    else if (item) window.scrollTo?.(0, 0);
+  }, [presentando, indice]);
+
+  // Al leer, la dirección sigue a la lámina que cruza la mitad de la ventana.
+  const indiceVigente = useRef(indice);
+  indiceVigente.current = indice;
+  useEffect(() => {
+    const raiz = lectura.current;
+    if (presentando || !raiz || typeof IntersectionObserver === "undefined") return undefined;
+    const items = [...raiz.querySelectorAll<HTMLElement>(".tb-lectura-rec-item")];
+    const obs = new IntersectionObserver(
+      (entradas) => {
+        const vista = entradas.find((e) => e.isIntersecting);
+        const i = vista ? items.indexOf(vista.target as HTMLElement) : -1;
+        if (i >= 0 && i !== indiceVigente.current) alCambiar(dirDe(i, false));
+      },
+      { rootMargin: "-45% 0px -50% 0px" },
+    );
+    items.forEach((it) => obs.observe(it));
+    return () => obs.disconnect();
+  }, [presentando, alCambiar, dirDe]);
+
+  return (
+    <div className="visor-recorrido">
+      <div className="visor-recorrido-barra" data-exportar="no">
+        <button type="button" className="tb-lector-boton" onClick={alVolver}>
+          <ArrowLeft size={16} aria-hidden="true" />
+          Volver al tablero
+        </button>
+        <button type="button" className="tb-lector-boton is-principal" onClick={() => alCambiar(dirDe(indice, true))}>
+          <Play size={15} aria-hidden="true" />
+          Presentar
+        </button>
+      </div>
+      <div ref={lectura}>
+        <LecturaPorLaminas
+          recorrido={recorrido}
+          dibujar={(i) => <LaminaDelPaquete contexto={contexto} recorrido={recorrido} indice={i} modo="presentar" alListo={alListoDeLamina} />}
+        />
+      </div>
+      {presentando
+        ? createPortal(
+            <Presentacion
+              recorrido={recorrido}
+              desde={indice}
+              movimientoReducido={movimientoReducido}
+              dibujar={(i, o) => <LaminaDelPaquete contexto={contexto} recorrido={recorrido} indice={i} modo={o.mini ? "mini" : "presentar"} hasta={o.hasta} />}
+              alCambiar={(i) => {
+                if (i !== indiceVigente.current) alCambiar(dirDe(i, true));
+              }}
+              alSalir={(i) => {
+                bajarA.current = i;
+                alCambiar(dirDe(i, false));
+              }}
+            />,
+            document.body,
+          )
+        : null}
+    </div>
+  );
+}

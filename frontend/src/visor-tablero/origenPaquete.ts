@@ -28,6 +28,7 @@ import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
 import { corteDelBloque } from "../features/dashboard/tablero/modelo/corteDeBloque";
 import { normalizarEstadoDelPaquete, normalizarIndiceDelPaquete, normalizarTablero } from "../features/dashboard/tablero/modelo/normalizar";
 import type { Filtro, IndiceDelPaquete, Pagina, Resultado, ResultadosPorBloque, Tablero } from "../features/dashboard/tablero/modelo/tipos";
+import { soltarReferenciasAusentes } from "./recorridosDelVisor";
 
 /** Lee un archivo del paquete por su ruta relativa y devuelve su JSON sin interpretar. */
 export type LectorDeArchivos = (ruta: string, senal?: AbortSignal) => Promise<unknown>;
@@ -217,17 +218,20 @@ export type PaqueteAbierto = {
   tablero: Tablero;
   /** `null` si el paquete no trae índice (un paquete de prueba). */
   indice: IndiceDelPaquete | null;
+  /** Láminas (`claveDeLamina`) que citaban una referencia que el paquete no trae (`soltarReferenciasAusentes`). */
+  laminasConAusentes?: ReadonlySet<string>;
 };
 
 export async function abrirPaquete(leer: LectorDeArchivos): Promise<PaqueteAbierto> {
-  const tablero = normalizarTablero(await leer("tablero.json"));
+  const { crudo, ausentes } = soltarReferenciasAusentes(await leer("tablero.json"));
+  const tablero = normalizarTablero(crudo);
   let indice: IndiceDelPaquete | null = null;
   try {
     indice = normalizarIndiceDelPaquete(await leer("indice.json"));
   } catch (e) {
     if (!(e instanceof ArchivoAusente)) throw e;
   }
-  return { tablero, indice };
+  return { tablero, indice, laminasConAusentes: ausentes };
 }
 
 /**

@@ -3,11 +3,12 @@
  * `tablero.json`, `indice.json` y los datos del paquete, servido o abierto desde
  * el disco (`origenPaquete.ts`), y pinta la cabecera con los logos, las
  * páginas como pestañas, la barra de filtros y la página con `PaginaRender`.
- * Los recorridos del paquete se ignoran por ahora: los monta la segunda oleada
- * de la etapa E7.
+ * Si el paquete trae recorridos, la cabecera ofrece abrirlos (`EntradaDeRecorridos`) y el
+ * recorrido abierto ocupa el lugar de la página (`RecorridoDelVisor`, etapa E7).
  *
  * Lee la página y el filtro de su propia dirección (`?pagina=p1&filtro=E2_sex:1`,
- * ADR 0151 §9) y la reescribe al filtrar o cambiar de página, sin enrutador.
+ * ADR 0151 §9) y la reescribe al filtrar o cambiar de página, sin enrutador. Un
+ * recorrido abierto suma `recorrido`, `lamina` y, al presentar, `presentar=1`.
  *
  * No importa `src/api`, `src/lib` ni `src/components`.
  */
@@ -57,9 +58,12 @@ import { nombreSugerido, VistasGuardadas } from "../features/dashboard/tablero/l
 import { copiarEnElVisor, entregarPngDelVisor } from "./entregaDelVisor";
 import { leerPermisos } from "../features/dashboard/tablero/lector/publicado/permisosDelLector";
 import { atributosDeTema } from "../features/dashboard/tablero/lector/publicado/temaDelTablero";
+import { EntradaDeRecorridos } from "./EntradaDeRecorridos";
+import { RecorridoDelVisor } from "./RecorridoDelVisor";
+import { escribirRecorridoEnDireccion, leerRecorridoDeDireccion, resolverRecorrido, type DireccionDelRecorrido } from "./recorridosDelVisor";
 
-/** Página y filtro de la dirección del visor. */
-export function leerDireccion(busqueda: string): { pagina: string | null; filtro: Filtro[] } {
+/** Página, filtro y recorrido abierto de la dirección del visor. */
+export function leerDireccion(busqueda: string): { pagina: string | null; filtro: Filtro[]; recorrido: DireccionDelRecorrido | null } {
   const q = new URLSearchParams(busqueda);
   const filtro = (q.get("filtro") ?? "")
     .split(",")
@@ -67,14 +71,15 @@ export function leerDireccion(busqueda: string): { pagina: string | null; filtro
     .filter((p): p is [string, string] => p.length === 2 && p[0] !== "" && p[1] !== "")
     .slice(0, 2)
     .map(([variable, codigo]) => ({ variable, codigo }));
-  return { pagina: q.get("pagina"), filtro };
+  return { pagina: q.get("pagina"), filtro, recorrido: leerRecorridoDeDireccion(busqueda) };
 }
 
-/** Dirección con la página y el filtro, sin otros parámetros. */
-export function escribirDireccion(pagina: string, filtro: FiltroActivo): string {
+/** Dirección con la página, el filtro y, si hay uno abierto, el recorrido; sin otros parámetros. */
+export function escribirDireccion(pagina: string, filtro: FiltroActivo, recorrido: DireccionDelRecorrido | null = null): string {
   const q = new URLSearchParams();
   q.set("pagina", pagina);
   if (filtro.length) q.set("filtro", filtro.map((f) => `${f.variable}:${f.codigo}`).join(","));
+  escribirRecorridoEnDireccion(q, recorrido);
   return `?${q.toString()}`;
 }
 
@@ -160,6 +165,12 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const [fijado, setFijado] = useState<Fijado>(null);
   const [vistasAbiertas, setVistasAbiertas] = useState(false);
   const [barra, setBarra] = useState<FiltroDeLaBarra[]>([]);
+  // Recorrido abierto: el de la dirección, resuelto contra el documento (uno que no está abre el primero).
+  const [dirRecorrido, setDirRecorrido] = useState<DireccionDelRecorrido | null>(() =>
+    inicial.recorrido ? (resolverRecorrido(tablero, inicial.recorrido)?.direccion ?? null) : null,
+  );
+  const abierto = dirRecorrido ? resolverRecorrido(tablero, dirRecorrido) : null;
+  const [recorridoListo, setRecorridoListo] = useState(false);
   const [contenedor, columnas] = useColumnas();
   const paginaRef = useRef<HTMLElement>(null);
   const reducido = useMovimientoReducido();
@@ -194,9 +205,21 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
     return () => control.abort();
   }, [origen, paquete, pagina]);
 
+  // La dirección lleva el recorrido ya resuelto: al abrirlo, su primera lámina.
+  const { recorrido: rEscrito = null, lamina: lEscrita = null, presentar: pEscrito = false } = abierto?.direccion ?? {};
   useEffect(() => {
-    if (pagina) window.history.replaceState(null, "", escribirDireccion(pagina.id, filtro));
-  }, [pagina, filtro]);
+    const dir = rEscrito ? { recorrido: rEscrito, lamina: lEscrita, presentar: pEscrito } : null;
+    if (pagina) window.history.replaceState(null, "", escribirDireccion(pagina.id, filtro, dir));
+  }, [pagina, filtro, rEscrito, lEscrita, pEscrito]);
+  const abrirRecorrido = useCallback((id: string) => {
+    setRecorridoListo(false);
+    setDirRecorrido({ recorrido: id, lamina: null, presentar: false });
+    window.scrollTo?.(0, 0);
+  }, []);
+  const volverAlTablero = useCallback(() => {
+    setDirRecorrido(null);
+    window.scrollTo?.(0, 0);
+  }, []);
 
   // El tema también va en la raíz del documento: con el tablero más corto que la ventana, o al final del
   // desplazamiento, el fondo del documento seguía claro bajo el cuerpo.
@@ -277,7 +300,13 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   ) : null;
   const titulo = tablero.identidad.titulo.trim();
   return (
-    <div className="tb-tablero visor" ref={contenedor} {...atributosDeTema(tablero.tema)} data-visor-estado={paginaLista(pagina, cargas) ? "listo" : "cargando"}>
+    <div
+      className="tb-tablero visor"
+      ref={contenedor}
+      {...atributosDeTema(tablero.tema)}
+      data-visor-estado={(abierto ? recorridoListo : paginaLista(pagina, cargas)) ? "listo" : "cargando"}
+      data-visor-vista={abierto ? (abierto.direccion.presentar ? "presentacion" : "recorrido") : "tablero"}
+    >
       <header className="visor-cabecera">
         <LogosDelVisor logos={tablero.identidad.logos} imagenes={imagenes} />
         <div className="visor-cabecera-textos">
@@ -287,77 +316,100 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
             <p className="visor-casos">{textoDeCasosDelLector(casosDelEstudio, casosDelFiltro(pagina, cargas, filtro), bases.varias ? (tablero.bases.rotulos[basePagina] ?? null) : null)}</p>
           ) : null}
         </div>
-        <div className="tb-lector-acciones" data-exportar="no">
-          <VistasGuardadas
-            vistas={tablero.vistas}
-            paginas={tablero.paginas}
-            abierto={vistasAbiertas}
-            onAbierto={setVistasAbiertas}
-            sugerido={nombreSugerido(pagina.nombre, filtro.map((f) => categoria(f.variable, f.codigo) ?? f.codigo))}
-            puedeGuardar={false}
-            onAbrir={(v) => {
-              elegirPagina(v.pagina);
-              setFiltro(v.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1));
-              setVistasAbiertas(false);
-            }}
-            enlaceDe={(v) => `${window.location.origin}${window.location.pathname}${v ? escribirDireccion(v.pagina, v.filtro) : escribirDireccion(pagina.id, filtro)}`}
-            filtroEnPalabras={enPalabras}
-            copiar={copiarEnElVisor}
-          />
-          <BotonImagen
-            rotulo="Imagen de la página"
-            conRotulo
-            objetivo={() => paginaRef.current}
-            entregar={entregarPngDelVisor}
-            encabezado={() => ({
-              titulo: pagina.nombre,
-              antetitulo: titulo || null,
-              pie: pieDeLaImagen({
-                filtros: filtro.map(enPalabras),
-                filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,
-                base: "Cada bloque dice su base en su pie.",
-              }),
-            })}
-          />
-          <BotonPantallaCompleta objetivo={contenedor} conRotulo />
-        </div>
+        {abierto ? null : (
+          <div className="tb-lector-acciones" data-exportar="no">
+            <VistasGuardadas
+              vistas={tablero.vistas}
+              paginas={tablero.paginas}
+              abierto={vistasAbiertas}
+              onAbierto={setVistasAbiertas}
+              sugerido={nombreSugerido(pagina.nombre, filtro.map((f) => categoria(f.variable, f.codigo) ?? f.codigo))}
+              puedeGuardar={false}
+              onAbrir={(v) => {
+                elegirPagina(v.pagina);
+                setFiltro(v.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1));
+                setVistasAbiertas(false);
+              }}
+              enlaceDe={(v) => `${window.location.origin}${window.location.pathname}${v ? escribirDireccion(v.pagina, v.filtro) : escribirDireccion(pagina.id, filtro)}`}
+              filtroEnPalabras={enPalabras}
+              copiar={copiarEnElVisor}
+            />
+            <BotonImagen
+              rotulo="Imagen de la página"
+              conRotulo
+              objetivo={() => paginaRef.current}
+              entregar={entregarPngDelVisor}
+              encabezado={() => ({
+                titulo: pagina.nombre,
+                antetitulo: titulo || null,
+                pie: pieDeLaImagen({
+                  filtros: filtro.map(enPalabras),
+                  filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,
+                  base: "Cada bloque dice su base en su pie.",
+                }),
+              })}
+            />
+            <BotonPantallaCompleta objetivo={contenedor} conRotulo />
+          </div>
+        )}
       </header>
-      <PestanasDelVisor paginas={tablero.paginas} activa={pagina.id} alElegir={elegirPagina} />
-      <BarraFiltros
-        filtros={barra}
-        activo={filtro}
-        cruzarDos={tablero.cortes.cruzar_dos}
-        alCambiar={setFiltro}
-        proteccion={tablero.proteccion}
-        minimo={tablero.minimo_casos.suprimir}
-        resaltado={ficha}
-      />
-      <main
-        id={ID_PANEL_DEL_VISOR}
-        className="visor-pagina"
-        ref={paginaRef}
-        {...(tablero.paginas.length > 1 ? { role: "tabpanel", "aria-labelledby": idDePestana(pagina.id) } : { "aria-label": pagina.nombre })}
-      >
-        <PaginaRender
-          tablero={tablero}
-          pagina={pagina}
-          cargas={cargas}
-          filtro={filtro}
-          columnas={columnas}
-          modo="lector"
-          movimientoReducido={reducido}
-          resaltado={puntero ?? fijado?.categoria ?? null}
-          resaltados={resaltados}
-          alResaltar={setPuntero}
-          alCambiarFiltro={setFiltro}
-          categorias={categorias}
-          entregarImagen={entregarPngDelVisor}
-          imagenes={imagenes}
-          geo={leerGeo ? geo : null}
-          listas={bases.listas?.[basePagina]}
+      {abierto ? (
+        <RecorridoDelVisor
+          key={abierto.recorrido.id}
+          paquete={paquete}
+          origen={origen}
+          leer={leer}
           bases={bases}
+          recorrido={abierto.recorrido}
+          indice={abierto.indice}
+          presentando={abierto.direccion.presentar}
+          movimientoReducido={reducido}
+          casos={casosPorBase[bases.activa ?? basePagina] ?? (basePagina === (bases.activa ?? basePagina) ? leidos : null)}
+          alCambiar={setDirRecorrido}
+          alVolver={volverAlTablero}
+          alListo={setRecorridoListo}
         />
-      </main>
+      ) : (
+        <>
+          <EntradaDeRecorridos recorridos={tablero.recorridos} alAbrir={abrirRecorrido} />
+          <PestanasDelVisor paginas={tablero.paginas} activa={pagina.id} alElegir={elegirPagina} />
+          <BarraFiltros
+            filtros={barra}
+            activo={filtro}
+            cruzarDos={tablero.cortes.cruzar_dos}
+            alCambiar={setFiltro}
+            proteccion={tablero.proteccion}
+            minimo={tablero.minimo_casos.suprimir}
+            resaltado={ficha}
+          />
+          <main
+            id={ID_PANEL_DEL_VISOR}
+            className="visor-pagina"
+            ref={paginaRef}
+            {...(tablero.paginas.length > 1 ? { role: "tabpanel", "aria-labelledby": idDePestana(pagina.id) } : { "aria-label": pagina.nombre })}
+          >
+            <PaginaRender
+              tablero={tablero}
+              pagina={pagina}
+              cargas={cargas}
+              filtro={filtro}
+              columnas={columnas}
+              modo="lector"
+              movimientoReducido={reducido}
+              resaltado={puntero ?? fijado?.categoria ?? null}
+              resaltados={resaltados}
+              alResaltar={setPuntero}
+              alCambiarFiltro={setFiltro}
+              categorias={categorias}
+              entregarImagen={entregarPngDelVisor}
+              imagenes={imagenes}
+              geo={leerGeo ? geo : null}
+              listas={bases.listas?.[basePagina]}
+              bases={bases}
+            />
+          </main>
+        </>
+      )}
     </div>
   );
 }

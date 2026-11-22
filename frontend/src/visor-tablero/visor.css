@@ -68,3 +68,48 @@
     height: 32px;
   }
 }
+
+/*
+ * Recorridos (etapa E7): la entrada bajo la cabecera, un botón por recorrido con su número de láminas, y la
+ * barra del recorrido abierto (volver al tablero, presentar) alineada con la columna de la lectura por láminas.
+ */
+
+.visor-recorridos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  margin: 18px 0 0;
+}
+
+.visor-recorrido-entrada {
+  max-width: 100%;
+}
+
+.visor-recorrido-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.visor-recorrido-entrada small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+.visor-recorrido {
+  margin: 20px 0 0;
+}
+
+.visor-recorrido-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  width: min(1120px, 100%);
+  margin: 0 auto var(--pulso-space-3);
+  padding-bottom: var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+}

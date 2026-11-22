@@ -1,0 +1,171 @@
+/**
+ * Recorridos en el visor publicado (ADR 0151, etapa E7): qué recorridos se ofrecen, cómo
+ * se escriben en la dirección del visor y qué necesita cada lámina del paquete.
+ *
+ * Dirección: el visor guarda la página y el filtro (`?pagina=p1&filtro=E2_sex:1`); un
+ * recorrido abierto suma `recorrido=<id>` y `lamina=<id del paso>`, y la presentación,
+ * `presentar=1`. Un enlace con un recorrido o una lámina que ya no están abre el primero
+ * que haya, o el tablero si no hay ninguno.
+ *
+ * La nota del expositor no viaja en el paquete (R la quita al armarlo) y el visor no la
+ * ofrece aunque un paquete anterior la trajera.
+ *
+ * Archivo puro: sin React, sin `src/api`, `src/lib` ni `src/components`.
+ */
+
+import type { CargaDeBloque, EtiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
+import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
+import type { Bloque, IndiceDelPaquete, Pagina, Recorrido, Tablero } from "../features/dashboard/tablero/modelo/tipos";
+
+/** Recorrido abierto en el visor: su id, la lámina (id del paso) y si se presenta. */
+export type DireccionDelRecorrido = { recorrido: string; lamina: string | null; presentar: boolean };
+
+/** El recorrido de la dirección del visor, o `null` si no hay uno abierto. */
+export function leerRecorridoDeDireccion(busqueda: string): DireccionDelRecorrido | null {
+  const q = new URLSearchParams(busqueda);
+  const recorrido = q.get("recorrido")?.trim();
+  if (!recorrido) return null;
+  return { recorrido, lamina: q.get("lamina")?.trim() || null, presentar: q.get("presentar") === "1" };
+}
+
+/** Suma el recorrido abierto a los parámetros de la dirección. */
+export function escribirRecorridoEnDireccion(q: URLSearchParams, r: DireccionDelRecorrido | null): void {
+  if (!r) return;
+  q.set("recorrido", r.recorrido);
+  if (r.lamina) q.set("lamina", r.lamina);
+  if (r.presentar) q.set("presentar", "1");
+}
+
+/** Recorridos que el lector puede abrir: los que tienen al menos una lámina, en el orden del documento. */
+export function recorridosDelVisor(tablero: Pick<Tablero, "recorridos">): Recorrido[] {
+  return tablero.recorridos.filter((r) => r.pasos.length > 0);
+}
+
+/**
+ * El recorrido y la lámina de la dirección, ya resueltos contra el documento: un recorrido que no está abre el
+ * primero; una lámina que no está, la primera del recorrido. `null` si el paquete no trae recorridos.
+ */
+export function resolverRecorrido(tablero: Pick<Tablero, "recorridos">, dir: DireccionDelRecorrido): { recorrido: Recorrido; indice: number; direccion: DireccionDelRecorrido } | null {
+  const lista = recorridosDelVisor(tablero);
+  const recorrido = lista.find((r) => r.id === dir.recorrido) ?? lista[0];
+  if (!recorrido) return null;
+  const indice = Math.max(0, recorrido.pasos.findIndex((p) => p.id === dir.lamina));
+  return { recorrido, indice, direccion: { recorrido: recorrido.id, lamina: recorrido.pasos[indice].id, presentar: dir.presentar } };
+}
+
+/** "1 lámina", "5 láminas". */
+export function textoDeLaminas(n: number): string {
+  return `${n} ${n === 1 ? "lámina" : "láminas"}`;
+}
+
+/** Nombre del recorrido para el lector. */
+export function nombreDelRecorrido(r: Pick<Recorrido, "nombre">): string {
+  return r.nombre.trim() || "Recorrido sin nombre";
+}
+
+/** El bloque Ficha técnica del tablero, con su página: su resultado viaja en `todos.json` de esa página. */
+export function fichaDelTablero(tablero: Pick<Tablero, "paginas">): { pagina: Pagina; bloque: Bloque } | null {
+  for (const pagina of tablero.paginas) {
+    const bloque = pagina.bloques.find((b) => b.tipo === "ficha_tecnica");
+    if (bloque) return { pagina, bloque };
+  }
+  return null;
+}
+
+/**
+ * La ficha técnica de las láminas de cierre y metodología cuando el tablero no tiene un bloque Ficha técnica:
+ * el paquete solo la publica en la página que la muestra.
+ */
+export const FICHA_FUERA_DEL_PAQUETE: CargaDeBloque = {
+  estado: "error",
+  mensaje: "El tablero publicado no trae la ficha técnica: ninguna de sus páginas la muestra.",
+};
+
+/** Rótulo de cada categoría de los filtros declarados, tal como los publica el índice. */
+export function etiquetasDelIndice(indice: IndiceDelPaquete | null): EtiquetasDeCategorias {
+  return etiquetasDeCategorias(indice?.resumen.categorias ?? []);
+}
+
+/** Enunciado de cada pregunta de filtro que publica el índice (la lámina lo repite junto a una cifra). */
+export function enunciadosDelIndice(indice: IndiceDelPaquete | null): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const c of indice?.resumen.categorias ?? []) {
+    const e = c.etiqueta?.trim();
+    if (e) out[c.variable] = e;
+  }
+  return out;
+}
+
+/** Aviso del lugar de un bloque que la lámina cita y el paquete no trae. */
+export const AVISO_BLOQUE_FUERA_DEL_PAQUETE = {
+  titulo: "Bloque no publicado",
+  detalle: "La lámina muestra un bloque que el paquete del tablero no trae.",
+} as const;
+
+/** Aviso del lugar de un bloque en una lámina que se publicó sin uno. */
+export const AVISO_LAMINA_SIN_BLOQUE = {
+  titulo: "Lámina sin bloque",
+  detalle: "El recorrido se publicó sin un bloque en esta lámina.",
+} as const;
+
+/** Clave de una lámina en el tablero: los ids de paso son únicos dentro de su recorrido. */
+export const claveDeLamina = (recorrido: string, paso: string): string => `${recorrido}/${paso}`;
+
+const esObjeto = (x: unknown): x is Record<string, unknown> => typeof x === "object" && x !== null && !Array.isArray(x);
+const lista = (x: unknown): unknown[] => (Array.isArray(x) ? x : []);
+const texto = (x: unknown): string | null => {
+  const v = Array.isArray(x) && x.length === 1 ? x[0] : x;
+  return typeof v === "string" && v.trim() ? v.trim() : null;
+};
+
+/**
+ * `tablero.json` tal como viene, con las láminas que citan una página, un bloque o un ítem que el paquete no
+ * trae sueltas de esa referencia, y la lista de esas láminas. El documento de la app no admite una referencia
+ * rota (`normalizarTablero` falla y el tablero no abriría); el visor abre el tablero igual y cada una de esas
+ * láminas dice en el lugar del bloque que el paquete no lo trae. R no arma un paquete así (`.tablero_recorridos_exigir`):
+ * esto cubre un paquete editado a mano o de una versión anterior.
+ */
+export function soltarReferenciasAusentes(crudo: unknown): { crudo: unknown; ausentes: Set<string> } {
+  const ausentes = new Set<string>();
+  if (!esObjeto(crudo) || !Array.isArray(crudo.recorridos)) return { crudo, ausentes };
+  const paginas = new Set<string>();
+  const bloques = new Map<string, { pagina: string | null; items: Set<string> }>();
+  for (const p of lista(crudo.paginas)) {
+    if (!esObjeto(p)) continue;
+    const pid = texto(p.id);
+    if (pid) paginas.add(pid);
+    for (const b of lista(p.bloques)) {
+      if (!esObjeto(b)) continue;
+      const bid = texto(b.id);
+      const items = new Set(lista(esObjeto(b.consulta) ? b.consulta.items : []).map((it) => (esObjeto(it) ? texto(it.id) : null)).filter((v): v is string => v !== null));
+      if (bid) bloques.set(bid, { pagina: pid, items });
+    }
+  }
+  const recorridos = crudo.recorridos.map((r) => {
+    if (!esObjeto(r) || !Array.isArray(r.pasos)) return r;
+    const rid = texto(r.id) ?? "";
+    const pasos = r.pasos.map((paso) => {
+      if (!esObjeto(paso)) return paso;
+      const pagina = texto(paso.pagina);
+      const foco = texto(paso.foco);
+      const focoB = texto(paso.foco_b);
+      const item = texto(paso.item);
+      const paginaFalta = pagina !== null && !paginas.has(pagina);
+      const enOtra = (b: string | null) => b !== null && (!bloques.has(b) || (pagina !== null && !paginaFalta && bloques.get(b)?.pagina !== pagina));
+      const focoFalta = enOtra(foco);
+      const focoBFalta = enOtra(focoB);
+      const itemFalta = item !== null && (foco === null || focoFalta || !bloques.get(foco)?.items.has(item));
+      if (!paginaFalta && !focoFalta && !focoBFalta && !itemFalta) return paso;
+      ausentes.add(claveDeLamina(rid, texto(paso.id) ?? ""));
+      return {
+        ...paso,
+        ...(paginaFalta ? { pagina: null } : {}),
+        ...(focoFalta ? { foco: null } : {}),
+        ...(focoBFalta ? { foco_b: null } : {}),
+        ...(itemFalta || focoFalta ? { item: null } : {}),
+      };
+    });
+    return { ...r, pasos };
+  });
+  return { crudo: { ...crudo, recorridos }, ausentes };
+}
