@@ -352,10 +352,8 @@ graficar_barras_categoricas <- function(
   }
 
   if (isTRUE(mostrar_promedio) && is.null(promedio)) {
-    raw_num <- suppressWarnings(as.numeric(df$categoria_raw))
-    if (all(is.finite(raw_num)) && any(is.finite(df$n)) && sum(df$n, na.rm = TRUE) > 0) {
-      promedio <- stats::weighted.mean(raw_num, df$n, na.rm = TRUE)
-    }
+    # Solo las opciones sustantivas: graficos_promedio_escala.R.
+    promedio <- .graficos_promedio_escala(df$categoria_raw, df$n)
   }
 
   # La nota de redondeo se decide con las cifras que se rotulan (solo si la serie cierra a 100).

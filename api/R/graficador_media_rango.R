@@ -6,6 +6,10 @@
 #' @param data `data.frame` o `tibble` con columnas de categoria y valor.
 #' @param var_categoria Nombre (string) de la columna categorica.
 #' @param var_valor Nombre (string) de la columna numerica.
+#' @param var_peso Nombre (string) de la columna de peso (opcional). Con peso, la media de cada grupo y la
+#'   referencia del total son medias ponderadas, y solo cuentan los casos con peso mayor que 0: la misma
+#'   definicion que el resumen numerico de Analitica (`.resumen_numerico_w()`). El rango por cuantiles
+#'   (`iqr`, `p10_p90`, `custom`) y la prueba de significancia siguen sin ponderar.
 #' @param orientacion `"vertical"` o `"horizontal"`.
 #' @param colores_categorias Vector de colores por categoria (opcional).
 #' @param modo `"score"`, `"score_ref"` o `"delta"`.
@@ -73,6 +77,7 @@ graficar_media_rango <- function(
     data,
     var_categoria,
     var_valor,
+    var_peso          = NULL,
     orientacion       = c("vertical", "horizontal"),
     colores_categorias = NULL,
     modo              = c("score", "score_ref", "delta"),
@@ -248,6 +253,7 @@ graficar_media_rango <- function(
   if (!is.data.frame(data)) stop("`data` debe ser data.frame/tibble.", call. = FALSE)
   if (!var_categoria %in% names(data)) stop("`var_categoria` no existe en `data`.", call. = FALSE)
   if (!var_valor %in% names(data)) stop("`var_valor` no existe en `data`.", call. = FALSE)
+  if (!is.null(var_peso) && !var_peso %in% names(data)) stop("`var_peso` no existe en `data`.", call. = FALSE)
   ref_label <- as.character(ref_label %||% "Promedio general")[1]
   if (is.na(ref_label)) ref_label <- "Promedio general"
   ref_label <- trimws(ref_label)
@@ -342,19 +348,20 @@ graficar_media_rango <- function(
   cat_is_factor <- is.factor(data[[var_categoria]])
   cat_levels_in <- if (cat_is_factor) levels(data[[var_categoria]]) else NULL
 
-  df <- data |>
-    dplyr::select(
-      categoria = dplyr::all_of(var_categoria),
-      valor = dplyr::all_of(var_valor)
-    ) |>
-    dplyr::mutate(
-      categoria = as.character(.data$categoria),
-      valor = suppressWarnings(as.numeric(.data$valor))
-    ) |>
+  # Sin `var_peso` todos pesan 1. Un peso ausente o no finito vale 0 y el caso no cuenta (`.peso_vec()`).
+  peso_in <- if (is.null(var_peso)) rep(1, nrow(data)) else suppressWarnings(as.numeric(data[[var_peso]]))
+  peso_in[!is.finite(peso_in)] <- 0
+
+  df <- tibble::tibble(
+    categoria = as.character(data[[var_categoria]]),
+    valor = suppressWarnings(as.numeric(data[[var_valor]])),
+    peso = peso_in
+  ) |>
     dplyr::filter(
       !is.na(.data$categoria),
       nzchar(trimws(.data$categoria)),
-      is.finite(.data$valor)
+      is.finite(.data$valor),
+      .data$peso > 0
     )
 
   if (!nrow(df)) stop("No hay datos numericos validos para media-rango.", call. = FALSE)
@@ -378,7 +385,7 @@ graficar_media_rango <- function(
 
   pal <- .mk_palette(levels(df$categoria), pal_user = colores_categorias)
 
-  .resolve_ref_value <- function(ref, values) {
+  .resolve_ref_value <- function(ref, values, pesos) {
     if (is.numeric(ref) && length(ref) == 1L && is.finite(ref)) {
       return(as.numeric(ref))
     }
@@ -387,13 +394,13 @@ graficar_media_rango <- function(
     ref_chr <- trimws(ref_chr)
     switch(
       ref_chr,
-      total_definicion = mean(values, na.rm = TRUE),
+      total_definicion = stats::weighted.mean(values, pesos, na.rm = TRUE),
       meta_100 = 100,
       suppressWarnings(as.numeric(ref_chr))
     )
   }
 
-  ref_value <- .resolve_ref_value(ref_score, df$valor)
+  ref_value <- .resolve_ref_value(ref_score, df$valor, df$peso)
   if (!is.finite(ref_value)) {
     stop("No se pudo resolver una referencia valida en `ref_score`.", call. = FALSE)
   }
@@ -401,7 +408,7 @@ graficar_media_rango <- function(
   sum_df <- df |>
     dplyr::group_by(.data$categoria) |>
     dplyr::summarise(
-      media_raw = mean(.data$valor, na.rm = TRUE),
+      media_raw = stats::weighted.mean(.data$valor, .data$peso, na.rm = TRUE),
       rango_inf_raw = if (identical(tipo_rango, "minmax")) min(.data$valor, na.rm = TRUE) else stats::quantile(.data$valor, probs = probs_use[1], na.rm = TRUE, names = FALSE, type = 7),
       rango_sup_raw = if (identical(tipo_rango, "minmax")) max(.data$valor, na.rm = TRUE) else stats::quantile(.data$valor, probs = probs_use[2], na.rm = TRUE, names = FALSE, type = 7),
       n = dplyr::n(),

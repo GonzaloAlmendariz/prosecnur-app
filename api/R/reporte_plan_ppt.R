@@ -5467,22 +5467,9 @@ reporte_ppt_plan <- function(
 
     promedio_auto <- NULL
     if (isTRUE(overrides$mostrar_promedio %||% preset_args$mostrar_promedio %||% FALSE)) {
-      vals <- suppressWarnings(as.numeric(df_cat$categoria))
-      if ((any(!is.finite(vals)) || all(is.na(vals))) && !is.null(ctx)) {
-        ln_prom <- .list_name_from_ctx(ctx)
-        choices_levels <- .reporte_plan_choice_levels_for_list(ln_prom, ctx$choices)
-        if (nrow(choices_levels)) {
-          code_num <- suppressWarnings(as.numeric(choices_levels$code))
-          label_to_code <- stats::setNames(code_num, choices_levels$label)
-          code_to_code <- stats::setNames(code_num, choices_levels$code)
-          vals <- unname(label_to_code[df_cat$categoria])
-          missing <- !is.finite(vals)
-          vals[missing] <- unname(code_to_code[df_cat$categoria[missing]])
-        }
-      }
-      if (all(is.finite(vals)) && sum(df_cat$n, na.rm = TRUE) > 0) {
-        promedio_auto <- stats::weighted.mean(vals, df_cat$n, na.rm = TRUE)
-      }
+      # Solo las opciones sustantivas: graficos_promedio_escala.R.
+      promedio_auto <- .graficos_promedio_escala(df_cat$categoria, df_cat$n,
+                                                 if (is.null(ctx)) NA_character_ else .list_name_from_ctx(ctx), ctx$choices)
     }
 
     if (!exists("graficar_barras_categoricas", mode = "function", inherits = TRUE)) {
@@ -5854,14 +5841,14 @@ reporte_ppt_plan <- function(
       if (is.null(cat_label) || !nzchar(trimws(as.character(cat_label)[1]))) cat_label <- ctx_var$var
       df_plot <- tibble::tibble(
         categoria = as.character(cat_label)[1],
-        valor = x_num
+        valor = x_num, peso = .peso_vec(df)
       )
     } else {
       if (!cruce %in% names(df)) return(.blank_canvas(preset_args, overrides))
       cr <- .apply_cruce_labels(df[[cruce]], ctx_var$instrumento, cruce)
       df_plot <- tibble::tibble(
         categoria = cr$x,
-        valor = x_num
+        valor = x_num, peso = .peso_vec(df)
       )
       if (!is.null(cr$lvls) && length(cr$lvls)) {
         df_plot$categoria <- factor(df_plot$categoria, levels = cr$lvls)
@@ -5898,7 +5885,7 @@ reporte_ppt_plan <- function(
     base_args <- list(
       data              = df_plot,
       var_categoria     = "categoria",
-      var_valor         = "valor",
+      var_valor         = "valor", var_peso = "peso",   # media ponderada, como Analítica
       colores_categorias = colores_cat,
       titulo            = NULL,
       subtitulo         = NULL,
