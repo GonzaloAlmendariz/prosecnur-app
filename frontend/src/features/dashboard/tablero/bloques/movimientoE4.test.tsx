@@ -55,12 +55,12 @@ describe("barras al cambiar el filtro", () => {
   it("cada fila conserva su relleno y cambia su escala, sin desmontarse", () => {
     pintar(Barras, barras, antes, ctx(false));
     const tv = host.querySelector(".tb-barra .tb-barra-relleno");
-    expect(relleno(tv)).toBe(1);
+    expect(relleno(tv)).toBeCloseTo(0.6, 4);
     pintar(Barras, barras, despues, ctx(false));
     // Mismo nodo: la transición de transform va del valor anterior al nuevo.
     const tvDespues = [...host.querySelectorAll(".tb-barra")].find((f) => f.textContent?.includes("Televisión"))?.querySelector(".tb-barra-relleno");
     expect(tvDespues).toBe(tv);
-    expect(relleno(tvDespues)).toBeCloseTo(0.2 / 0.7, 4);
+    expect(relleno(tvDespues)).toBeCloseTo(0.2, 4);
   });
 
   it("en el ranking la fila que cambia de puesto se desplaza desde su lugar anterior; con movimiento reducido, no", () => {

@@ -220,13 +220,17 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
           if (!filas.length) return <EstadoVacio titulo="Sin opciones con casos" />;
           const resumen = bloque.tipo === "ranking" ? [] : filasConGrupos(res).resumen;
           const publicadas = [...res.celdas, ...res.grupos].filter((c) => c.estado === "publicable");
-          // La escala del dibujo incluye la referencia y los totales, para que ninguna marca quede fuera de la pista.
-          const maximo = Math.max(
-            0,
-            ...publicadas.map((c) => c.valor ?? 0),
-            ...(comparar ? publicadas.map((c) => c.valor_total ?? 0) : []),
-            formato.referencia?.valor ?? 0,
-          );
+          // Un porcentaje se dibuja sobre 100: la pista entera es el 100 % (decisión del 2026-11-22), de modo que dos
+          // gráficos se comparan a la vista. Las demás medidas (casos, promedio) se dibujan contra su mayor valor,
+          // con la referencia y los totales dentro, para que ninguna marca quede fuera de la pista.
+          const maximo = res.escala === "proporcion"
+            ? 1
+            : Math.max(
+                0,
+                ...publicadas.map((c) => c.valor ?? 0),
+                ...(comparar ? publicadas.map((c) => c.valor_total ?? 0) : []),
+                formato.referencia?.valor ?? 0,
+              );
           const variable = bloque.consulta?.variables[0] ?? null;
           const elegido = variable ? codigoElegido(contexto.filtro, variable) : null;
           const ranking = bloque.tipo === "ranking";

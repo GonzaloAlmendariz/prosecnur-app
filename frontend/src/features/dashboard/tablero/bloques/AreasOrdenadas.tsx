@@ -64,7 +64,8 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
   const filas = t ? ordenarAreas(t.areas, "cifra", t) : [];
   const nodos = useRef(new Map<string, HTMLElement>());
   useReordenFilas(nodos, filas.map((a) => a.codigo), contexto.movimientoReducido);
-  const maximo = t ? Math.max(0, ...filas.map((a) => valorDelArea(a, "cifra", t) ?? 0)) : 0;
+  // Un porcentaje se dibuja sobre 100; los casos, contra el área con más casos.
+  const maximo = !t ? 0 : enCasos("cifra", t) ? Math.max(0, ...filas.map((a) => valorDelArea(a, "cifra", t) ?? 0)) : 1;
   const nombre = t ? NOMBRE_DEL_NIVEL[t.nivel].toLowerCase() : "área";
   const pie = t
     ? [enCasos("cifra", t) ? `Casos por ${nombre}` : t.cifra?.tipo === "cobertura" ? `Porcentaje de la muestra por ${nombre}` : `Sobre la base de cada ${nombre}`, notaDeBasePequena(t.areas.filter((a) => a.base !== r?.base), contexto.minimo.insuficiente)]
