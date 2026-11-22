@@ -495,6 +495,7 @@ Estado de la sexta QA según esta: W1, W2, W3, W5, W6, W7, W8, W9, W12, W13, W15
 | P24 | Colores de partida del tablero, respondida el 2026-11-22 | "Sí, colores exactos": la hoja de colores gana los valores del estándar de Gráficos y una prueba compara las paletas del tablero con ese estándar |
 | P25 | Margen de error en la ficha técnica única, respondida el 2026-11-22 al ver dos márgenes distintos para `acnur_acg` (2.8 % en Hojas de ruta y 2.5 % o 5 % en Cálculo de muestra, ninguno con los 1,283 casos logrados) | "Los dos, con nombre": margen de diseño (el de Cálculo de muestra) y margen con la muestra lograda (recalculado con los casos y pesos reales) |
 | P26 | Tipo de estudio, fechas de campo y universo cuando no están escritos en la Ficha del estudio, respondida el 2026-11-22 | "Deducir y avisar al analista": la ficha los deduce (tipo desde Monitoreo, fechas desde la base, universo desde el marco de Cálculo de muestra) y el editor los marca como deducidos para que el analista los confirme |
+| P27 | Largo de las barras de porcentaje, respondida el 2026-11-22 al ver que 49.9 % y 50.0 % salían como dos barras completas | "Sobre 100": la pista entera es el 100 %. Casos y promedios se siguen midiendo contra su mayor valor |
 
 ## Pendientes de Gonzalo
 
