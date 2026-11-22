@@ -1041,6 +1041,11 @@ TABLERO_TOPE_VARIABLES <- 2L
   segs <- list()
   for (p in documento$paginas) for (b in p$bloques) {
     q <- b$consulta
+    # Un mapa de resultado cruza su pregunta por la variable territorial (dashboard_tablero_geo.R).
+    if (identical(b$tipo, "mapa_resultado") && !is.null(q) && !is.null(documento$territorio)) {
+      q$cruce <- documento$territorio$variable
+      q$medida <- if (identical(q$medida, "promedio")) "promedio" else "cruce"
+    }
     if (is.null(q) || is.null(q$cruce) || !q$medida %in% c("cruce", "promedio")) next
     for (v in unlist(q$variables)) segs[[v]] <- unique(c(segs[[v]], q$cruce))
   }
@@ -1089,6 +1094,12 @@ TABLERO_TOPE_VARIABLES <- 2L
     consulta <- b$consulta
     # La ficha técnica no tiene consulta ni responde al corte (dashboard_tablero_ficha.R).
     if (.tablero_es_ficha(b)) { out[[id]] <- .tablero_ficha_resultado(fuente, minimo); next }
+    # Un mapa se parte por la variable territorial del documento (dashboard_tablero_geo.R).
+    if (.tablero_geo_es_mapa(b)) {
+      out[[id]] <- .tablero_geo_resolver_bloque(fuente, b, corte, minimo, documento,
+                                                .tablero_filtro_pagina_de(id, pagina, documento))
+      next
+    }
     if (is.null(consulta)) {
       out[id] <- list(NULL)
       next

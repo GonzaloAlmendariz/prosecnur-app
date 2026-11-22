@@ -40,3 +40,25 @@ Perú (tres áreas separadas, como en la pregunta) y como tierra de contexto del
   sus distritos; Lima provincias es el departamento menos esa unión, con sólo las piezas de más de 20 km² (la costa de
   Natural Earth y la del IMP no coinciden y la diferencia deja ~390 astillas; sólo una pieza es real). Simplificado a 60 m
   (UTM 18S), 5 decimales. Construido el 2026-11-02.
+
+# Provincias del Perú
+
+`peru_provincias.geojson`: las 196 provincias del Perú con su ubigeo de provincia (4 dígitos) y los nombres de provincia
+y departamento del INEI, para el mapa del tablero (`api/R/dashboard_tablero_geo.R`).
+
+- **Fuente:** `frontend/src/features/hojasRuta/limitesPeru.json`, que ya estaba en el repositorio (lo arma
+  `api/inst/hojas_ruta/build_limites_peru.R`). Sus provincias son del Instituto Geográfico Nacional (IGN) vía OCHA
+  ROLAC, licencia CC BY 3.0 IGO, con geoBoundaries. La licencia pide citar la fuente.
+- **Transformación:** `build_peru_provincias.R` (en esta carpeta, sin descargas). Asigna el ubigeo del INEI
+  (`api/inst/catalogos/ubigeo_peru.csv.gz`) por el nombre de la provincia dentro de su departamento, sin tildes ni
+  mayúsculas, con una sola equivalencia declarada (la Provincia Constitucional del Callao es "CALLAO" en el INEI). Se
+  detiene si una provincia no encuentra ubigeo único o si un ubigeo queda sin geometría o con dos. Simplifica a unos
+  500 m (0.005 grados, Douglas-Peucker) y redondea a 4 decimales. Construido el 2026-11-22: 196 provincias, 426 kB.
+
+# Distritos
+
+El tablero no tiene un archivo propio de distritos: lee `api/inst/hojas_ruta/contornos/<departamento>.json.gz`, los
+164 distritos de 19 departamentos que usa Hojas de ruta. Cada distrito declara su origen en `fuente`: en Lima
+Metropolitana y el Callao es el límite del IMP (PlanMet 2040, sin licencia anotada); en las demás ciudades es la
+huella urbana (unión de manzanas INEI 2017), que no es un límite administrativo. Los 1,890 distritos del país no
+tienen geometría en el repositorio.

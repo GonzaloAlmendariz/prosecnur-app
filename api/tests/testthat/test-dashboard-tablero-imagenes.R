@@ -129,6 +129,41 @@ test_that("el paquete copia cada logo citado a recursos y no se arma con uno rot
   expect_false(dir.exists(destino2))
 })
 
+test_that("un id de imagen con un tramo de 8 dígitos no se lee como DNI; un DNI suelto sí", {
+  d <- withr::local_tempdir()
+  id <- "38121405-5b0e-4e44-9d3a-2a1f3c9b7e10"
+  writeLines(jsonlite::toJSON(list(recursos = list(list(id = id, archivo = paste0("recursos/", id, ".png")))),
+                              auto_unbox = TRUE), file.path(d, "indice.json"))
+  expect_identical(nrow(.tablero_paquete_detectar_pii(d)), 0L)
+  writeLines(jsonlite::toJSON(list(nota = "DNI 38121405"), auto_unbox = TRUE), file.path(d, "otro.json"))
+  h <- .tablero_paquete_detectar_pii(d)
+  expect_identical(h$tipo, "dni_pe")
+  expect_identical(h$archivo, "otro.json")
+})
+
+test_that("la imagen citada viaja en el .pulso y el paquete se arma al reabrir; la no citada no viaja (acnur_acg)", {
+  sid <- .ti_abrir()
+  citada <- .tablero_imagen_registrar(sid, "logo.png", .ti_uri(.ti_png()))
+  suelta <- .tablero_imagen_registrar(sid, "otra.png", .ti_uri(.ti_png(ancho = 64L)))
+  .tablero_guardar(sid, .ti_doc(citada$id), 0L)
+  ruta <- file.path(withr::local_tempdir(), "con-logo.pulso")
+  build_pulso(sid, ruta, project_name = "con-logo")
+  en_zip <- zip::zip_list(ruta)$filename
+  expect_true(any(grepl(citada$id, en_zip, fixed = TRUE)))
+  expect_false(any(grepl(suelta$id, en_zip, fixed = TRUE)))
+
+  ld <- suppressMessages(load_pulso(ruta))
+  withr::defer(session_delete(ld$session_id))
+  s2 <- session_get(ld$session_id)
+  meta <- .tablero_imagen_meta(s2, citada$id)
+  expect_identical(readBin(meta$path, "raw", 1000L), .ti_png())
+  expect_identical(vapply(.tablero_imagenes_lista(s2), `[[`, "", "id"), citada$id)
+  destino <- file.path(withr::local_tempdir(), "paquete")
+  indice <- .tablero_paquete_armar(ld$session_id, destino)
+  expect_identical(indice$recursos[[1]]$id, citada$id)
+  expect_identical(readBin(file.path(destino, indice$recursos[[1]]$archivo), "raw", 1000L), .ti_png())
+})
+
 test_that("rutas: POST /imagen registra, GET /imagenes lista y GET /imagen/<id> da los bytes también con ?sid= (acnur_acg)", {
   sid <- .ti_abrir()
   pr <- mount_dashboard_tablero(plumber::pr())

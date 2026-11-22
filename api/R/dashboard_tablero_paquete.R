@@ -76,7 +76,10 @@ TABLERO_PAQUETE_CLAVES <- c(
   "ficha", "ponderacion", "modo", "columna", "n_efectivo", "deff", "campo", "inicio", "fin", "universo",
   "poblacion", "faltan",
   # modo de las cifras (dashboard_tablero_modo.R): documento y aviso de base pequeña
-  "proteccion", "mostrar_casos", "umbral"
+  "proteccion", "mostrar_casos", "umbral",
+  # territorio de los mapas (dashboard_tablero_geo.R): resultado de un mapa y recursos/geo.json
+  "cifra", "areas", "ubigeo", "base_pequena", "centro", "sin_area", "motivo", "procedencia", "fuente", "licencia",
+  "vista", "estudio", "contorno", "anillos", "emparejadas", "geo"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,
@@ -115,6 +118,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 # se aplican a un .pulso (descomprime `state.rds` y `files/`); aquí, a todos los
 # valores de texto de los JSON del paquete. Una fecha compacta aaaammdd no es un
 # documento (`.pulso_pii_solo_fechas_compactas`, el mismo criterio).
+.TABLERO_PAQUETE_UUID <- "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}"
 .TABLERO_PAQUETE_PII_PATRONES <- list(
   correo = "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}",
   celular_pe = "(?<![0-9])9[0-9]{8}(?![0-9])",
@@ -444,6 +448,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   hallazgos <- list()
   for (f in list.files(destino, pattern = "\\.json$", recursive = TRUE)) {
     v <- unique(.tablero_paquete_textos(.tablero_paquete_leer(file.path(destino, f))))
+    # Un identificador que genera la app (el de una imagen, también dentro del nombre de
+    # su archivo en recursos/) no es un dato personal aunque un tramo tenga 8 dígitos.
+    v <- gsub(.TABLERO_PAQUETE_UUID, "", v, perl = TRUE)
     v <- v[nzchar(v)]
     if (!length(v)) next
     for (tipo in names(.TABLERO_PAQUETE_PII_PATRONES)) {
@@ -535,6 +542,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   .tablero_agrupaciones_validar(fuente, documento$agrupaciones)   # dashboard_tablero_agrupaciones.R
   # Cada imagen citada es un archivo del proyecto que sigue ahí.
   imagenes <- .tablero_paquete_imagenes_metas(session_get(sid), documento)
+  # Geometría de los mapas (dashboard_tablero_geo.R), comprobada antes de escribir nada.
+  geo <- .tablero_geo_recurso(fuente, documento)
   categorias <- .tablero_paquete_categorias(fuente, documento)
   n_estados <- .tablero_paquete_contar_estados(categorias, documento$cortes$cruzar_dos)
   if (n_estados > TABLERO_PAQUETE_MAX_ESTADOS) {
@@ -590,6 +599,12 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
   dir.create(file.path(destino, "recursos"), showWarnings = FALSE)
   recursos <- .tablero_paquete_imagenes(imagenes, destino, registrar)
+  if (!is.null(geo)) {
+    .tablero_paquete_json(geo, file.path(destino, "recursos", "geo.json"))
+    registrar(file.path("recursos", "geo.json"), "recurso")
+    recursos[[length(recursos) + 1L]] <- list(id = "geo", archivo = file.path("recursos", "geo.json"), tipo = "geo",
+                                              ext = "json", ancho = NA_integer_, alto = NA_integer_)
+  }
   visor <- .tablero_paquete_visor_origen()
   if (!is.null(visor)) {
     for (f in visor$archivos) {
