@@ -269,8 +269,11 @@ test_that("GET paquete/resumen cuenta estados y estima sin escribir nada", {
   expect_identical(r$json$estados, 28L)
   expect_false(r$json$pasa_tope)
   expect_identical(r$json$archivos_de_datos, 28L)
-  expect_identical(r$json$peso_estimado_bytes, as.integer(round(28 * 6.2 * 1024)))
-  expect_equal(r$json$segundos_estimados, round(2 + 28 * 0.086, 1))
+  # Cada archivo de datos viaja también como .js: el peso estimado cuenta los dos.
+  expect_identical(r$json$archivos_js, 29L)
+  expect_identical(r$json$peso_estimado_bytes, as.integer(round(2 * 28 * TABLERO_PUBLICAR_BYTES_POR_ARCHIVO)))
+  expect_equal(r$json$segundos_estimados,
+               round(TABLERO_PUBLICAR_SEG_BASE + 28 * TABLERO_PUBLICAR_SEG_POR_ARCHIVO, 1))
   expect_identical(length(session_get(sid)$files %||% list()), antes)
 })
 

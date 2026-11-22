@@ -6,13 +6,16 @@
 #   indice.json                    lista de archivos con su tamaño y el resumen
 #   tablero.json                   el documento normalizado, con su schema, sin la nota
 #                                  del expositor ni las preguntas excluidas
-#   datos/<pagina>/todos.json      resultados sin filtro (todos los bloques con consulta)
-#   datos/<pagina>/<var>=<cod>.json                     un filtro declarado
-#   datos/<pagina>/<var1>=<cod1>+<var2>=<cod2>.json     dos filtros, si el documento lo permite
-#                                                       (sin los cruces, que admiten un filtro)
+#   datos/<pagina>/todos.json      bloques que el visor lee sin filtro (y la ficha técnica)
+#   datos/<pagina>/<var>=<cod>.json, <var1>=<cod1>+<var2>=<cod2>.json
+#                                  un archivo por corte EFECTIVO que el visor pide
+#                                  (`.tablero_paquete_plan`): los filtros fijos del bloque
+#                                  y de la página más los del lector que el bloque acepta
 #   recursos/<id>.<png|jpg>        cada imagen que cita el documento (logos; la imagen de un
 #                                  paso es uno de ellos), copiada del archivo del proyecto
-#                                  (dashboard_tablero_imagenes.R). Los polígonos llegan después
+#                                  (dashboard_tablero_imagenes.R)
+#   recursos/geo.json              los polígonos de las áreas, si hay mapas (dashboard_tablero_geo.R)
+#   <cada JSON anterior>.js        la misma información para abrir el paquete desde el disco
 #   index.html, visor.js, ...      el visor compilado, solo si existe en el paquete instalado
 #
 # Los nombres salen de ids de página, nombres de variable y códigos; un carácter
@@ -79,7 +82,9 @@ TABLERO_PAQUETE_CLAVES <- c(
   "proteccion", "mostrar_casos", "umbral",
   # territorio de los mapas (dashboard_tablero_geo.R): resultado de un mapa y recursos/geo.json
   "cifra", "areas", "ubigeo", "base_pequena", "centro", "sin_area", "motivo", "procedencia", "fuente", "licencia",
-  "vista", "estudio", "contorno", "anillos", "emparejadas", "geo"
+  "vista", "estudio", "contorno", "anillos", "emparejadas", "geo",
+  # columna sin casos en modo aviso (dashboard_tablero_modo.R)
+  "sin_casos"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,
@@ -285,24 +290,177 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   invisible(TRUE)
 }
 
-# Bloques que se calculan en un estado: sin filtro, todos los que tienen
-# consulta y la ficha técnica (dashboard_tablero_ficha.R); con filtro, los que
-# responden a los filtros y no pasan el tope de dos variables entre el filtro fijo de la página, el del bloque, los del estado
-# y el segmento de un cruce o de un promedio por segmento (`TABLERO_TOPE_VARIABLES`;
-# el segmento cuenta aparte: un cruce admite un solo filtro, regla C3). Un filtro
-# del estado sobre la variable de un filtro fijo no suma: rige el fijo. El visor sabe por el documento qué
-# bloque no responde a qué estado.
-.tablero_paquete_bloques_del_estado <- function(pagina, corte) {
-  con <- Filter(function(b) !is.null(b$consulta), pagina$bloques)
-  # La ficha técnica describe el estudio completo: va solo en el estado sin filtro.
-  if (!length(corte)) return(Filter(function(b) !is.null(b$consulta) || .tablero_es_ficha(b), pagina$bloques))
-  responden <- Filter(function(b) !isFALSE(b$consulta$cortes), con)
-  Filter(function(b) {
-    q <- b$consulta
-    segmento <- if (q$medida %in% c("cruce", "promedio")) q$cruce else NULL
-    filtros <- unique(c(pagina$filtro$variable, q$filtro$variable, vapply(corte, `[[`, "", "variable")))
-    length(filtros) + length(segmento) <= TABLERO_TOPE_VARIABLES
-  }, responden)
+# --- Qué archivo pide el visor ------------------------------------------------------
+#
+# El visor pide el resultado de cada bloque al archivo de su corte EFECTIVO
+# (`frontend/src/features/dashboard/tablero/modelo/corteDeBloque.ts`,
+# `corteDelBloque().aplica`, y `visor-tablero/origenPaquete.ts`, `rutaDeEstado`):
+# los filtros fijos del bloque y de la página primero, luego los del lector que
+# el bloque acepta, sin los que caen sobre una pregunta del propio bloque, con a
+# lo más dos y uno solo si el bloque está partido por un segmento. El nombre del
+# archivo ordena esos filtros por su lugar en `cortes.variables` (uno no
+# declarado va al final, en su orden). Estas funciones son el mismo cálculo en R:
+# el paquete escribe cada archivo con el nombre que el visor va a pedir. Las tres
+# listas de tipos se comparan con el frontend en test-dashboard-tablero-paquete.R.
+
+# Tipos que no piden cifras (`SIN_DATOS` de corteDeBloque.ts).
+.TABLERO_VISOR_SIN_DATOS <- c("texto", "imagen", "ficha_tecnica", "corte", "comparar")
+# Tipos partidos por un segmento, `consulta.cruce` (`CON_SEGMENTO`).
+.TABLERO_VISOR_CON_SEGMENTO <- c("cruce", "mapa_calor", "lineas", "dispersion")
+# Tipos con la variable territorial como pregunta propia (`territorio: true` en catalogo.ts).
+.TABLERO_VISOR_TERRITORIO <- c("mapa_cobertura", "mapa_resultado", "areas")
+
+.tablero_visor_propias <- function(b, territorio) {
+  q <- b$consulta
+  seg <- if (b$tipo %in% .TABLERO_VISOR_CON_SEGMENTO) q$cruce else NULL
+  unique(c(as.character(unlist(q$variables)), seg,
+           if (!is.null(territorio) && b$tipo %in% .TABLERO_VISOR_TERRITORIO) territorio$variable))
+}
+
+#' Filtros fijos que el visor aplica a un bloque: el del bloque y luego el de su
+#' página, sin los que caen sobre una pregunta propia y sin repetir variable
+#' @keywords internal
+.tablero_visor_fijos <- function(b, pagina, territorio = NULL) {
+  if (is.null(b$consulta) || b$tipo %in% .TABLERO_VISOR_SIN_DATOS) return(list())
+  propias <- .tablero_visor_propias(b, territorio)
+  out <- list()
+  for (f in list(b$consulta$filtro, pagina$filtro)) {
+    if (is.null(f) || f$variable %in% propias || f$variable %in% vapply(out, `[[`, "", "variable")) next
+    out[[length(out) + 1L]] <- list(variable = f$variable, codigo = f$codigo)
+  }
+  out
+}
+
+#' Corte del bloque en el visor (`corteDelBloque` de corteDeBloque.ts)
+#'
+#' @param lector Filtros del lector (o de un paso), en el orden en que llegan.
+#' @return `list(aplica, fijos, ignorados, propios)`. `ignorados` lleva `causa`
+#'   (`no_responde`, `tope` o `sin_datos`).
+#' @keywords internal
+.tablero_visor_corte_del_bloque <- function(b, pagina, lector, territorio = NULL) {
+  lector <- lapply(utils::head(lector %||% list(), TABLERO_TOPE_VARIABLES),
+                   function(f) list(variable = f$variable, codigo = f$codigo))
+  if (is.null(b$consulta) || b$tipo %in% .TABLERO_VISOR_SIN_DATOS) {
+    return(list(aplica = list(), fijos = list(), propios = list(),
+                ignorados = lapply(lector, function(f) c(f, causa = "sin_datos"))))
+  }
+  fijos <- .tablero_visor_fijos(b, pagina, territorio)
+  propias <- .tablero_visor_propias(b, territorio)
+  responde <- !isFALSE(b$consulta$cortes)
+  aplica <- fijos
+  ignorados <- list()
+  propios <- Filter(function(f) f$variable %in% propias, lector)
+  for (f in lector) {
+    if (f$variable %in% propias || f$variable %in% vapply(aplica, `[[`, "", "variable")) next
+    if (!responde) ignorados[[length(ignorados) + 1L]] <- c(f, causa = "no_responde")
+    else if (length(aplica) >= TABLERO_TOPE_VARIABLES) ignorados[[length(ignorados) + 1L]] <- c(f, causa = "tope")
+    else aplica[[length(aplica) + 1L]] <- f
+  }
+  # Un bloque partido por un segmento admite un solo filtro.
+  if (b$tipo %in% .TABLERO_VISOR_CON_SEGMENTO && !is.null(b$consulta$cruce) && length(aplica) >= 2L) {
+    fuera <- aplica[-1]
+    aplica <- aplica[1]
+    for (f in fuera) {
+      if (f$variable %in% vapply(fijos, `[[`, "", "variable")) next
+      ignorados[[length(ignorados) + 1L]] <- c(f, causa = "tope")
+    }
+  }
+  vars_aplica <- vapply(aplica, `[[`, "", "variable")
+  list(aplica = aplica, fijos = Filter(function(f) f$variable %in% vars_aplica, fijos),
+       ignorados = ignorados, propios = propios)
+}
+
+#' Filtros en el orden del nombre de archivo: por su lugar en `cortes.variables`;
+#' uno no declarado al final, en su orden (`rutaDeEstado` de origenPaquete.ts)
+#' @keywords internal
+.tablero_visor_ordenar_corte <- function(corte, declaradas) {
+  if (length(corte) < 2L) return(corte)
+  idx <- match(vapply(corte, `[[`, "", "variable"), declaradas, nomatch = length(declaradas) + 1L)
+  corte[order(idx, seq_along(corte))]
+}
+
+# El resolver de R cuenta el segmento por la medida (cruce o promedio con `cruce`),
+# no por el tipo, y suma los fijos de página y de bloque. Si con ese conteo el
+# bloque pasa de dos variables, no se calcula en ese archivo (`.tablero_corte_efectivo`
+# fallaría). Un mapa o unas áreas aplican un solo filtro y no se miden así.
+.tablero_paquete_cabe_en_r <- function(b, pagina, lector) {
+  if (.tablero_geo_es_mapa(b)) return(TRUE)
+  q <- b$consulta
+  fijos <- unique(c(pagina$filtro$variable, q$filtro$variable))
+  lect <- setdiff(vapply(lector, `[[`, "", "variable"), fijos)
+  seg <- if (q$medida %in% c("cruce", "promedio")) q$cruce else NULL
+  length(unique(c(fijos, lect))) + length(seg) <= TABLERO_TOPE_VARIABLES
+}
+
+#' Plan del paquete: qué archivos de datos tiene cada página y qué bloques lleva cada uno
+#'
+#' Recorre cada estado del lector (sin filtro, uno y, si el documento lo permite,
+#' dos) y cada bloque de cada página, y ubica el bloque en el archivo que el visor
+#' le va a pedir (`.tablero_visor_corte_del_bloque`). Un archivo junta los bloques
+#' que lo piden desde cualquier estado; un bloque se calcula una vez por archivo,
+#' con la parte del lector de su corte efectivo (el resolver le vuelve a poner
+#' sus fijos). La ficha técnica va en el archivo sin filtro. Cada página tiene
+#' siempre su archivo sin filtro.
+#'
+#' @return `list(estados, paginas = [{pagina, archivos = [{nombre, corte, grupos = [{lector, bloques}]}]}],
+#'   por_estado, omitidos)`. `por_estado[[i]]` dice, por página, qué archivo lee cada bloque en el estado `i`.
+#'   `omitidos` lista los bloques que el visor pediría con más filtros de los que el
+#'   resolver admite (`{pagina, bloque, corte}`): no viajan en ese archivo y se avisan.
+#' @keywords internal
+.tablero_paquete_plan <- function(documento, categorias) {
+  estados <- .tablero_paquete_estados(categorias, documento$cortes$cruzar_dos)
+  declaradas <- as.character(unlist(documento$cortes$variables))
+  territorio <- documento$territorio
+  omitidos <- list()
+  por_estado <- vector("list", length(estados))
+  paginas <- lapply(documento$paginas, function(p) {
+    archivos <- list()
+    archivos[["todos.json"]] <- list(nombre = "todos.json", corte = list(), grupos = list(), ids = character(0))
+    agregar <- function(nombre, corte, lector, id) {
+      if (is.null(archivos[[nombre]])) archivos[[nombre]] <<- list(nombre = nombre, corte = corte, grupos = list(),
+                                                                     ids = character(0))
+      if (id %in% archivos[[nombre]]$ids) return(invisible())
+      clave <- .tablero_paquete_nombre_estado(lector)
+      g <- archivos[[nombre]]$grupos[[clave]] %||% list(lector = lector, bloques = character(0))
+      g$bloques <- c(g$bloques, id)
+      archivos[[nombre]]$grupos[[clave]] <<- g
+      archivos[[nombre]]$ids <<- c(archivos[[nombre]]$ids, id)
+    }
+    for (i in seq_along(estados)) {
+      corte <- estados[[i]]
+      lee <- list()
+      for (b in p$bloques) {
+        if (is.null(b$consulta)) {
+          if (!length(corte) && .tablero_es_ficha(b)) agregar("todos.json", list(), list(), b$id)
+          next
+        }
+        cb <- .tablero_visor_corte_del_bloque(b, p, corte, territorio)
+        aplica <- .tablero_visor_ordenar_corte(cb$aplica, declaradas)
+        vars_fijos <- vapply(cb$fijos, `[[`, "", "variable")
+        lector <- Filter(function(f) !f$variable %in% vars_fijos, aplica)
+        nombre <- .tablero_paquete_nombre_estado(aplica)
+        if (!.tablero_paquete_cabe_en_r(b, p, lector)) {
+          ya <- any(vapply(omitidos, function(o) identical(o$bloque, b$id) && identical(o$nombre, nombre), logical(1)))
+          if (!ya) omitidos[[length(omitidos) + 1L]] <<- list(pagina = p$id, bloque = b$id, corte = aplica, nombre = nombre)
+          next
+        }
+        agregar(nombre, aplica, lector, b$id)
+        lee[[b$id]] <- nombre
+      }
+      por_estado[[i]][[p$id]] <<- lee
+    }
+    list(pagina = p$id, archivos = unname(archivos))
+  })
+  list(estados = estados, paginas = paginas, por_estado = por_estado,
+       omitidos = lapply(omitidos, function(o) { o$nombre <- NULL; o }))
+}
+
+#' Archivos de datos de un plan (rutas `datos/<pagina>/<estado>.json`)
+#' @keywords internal
+.tablero_paquete_plan_rutas <- function(plan) {
+  unlist(lapply(plan$paginas, function(pg) {
+    vapply(pg$archivos, function(a) file.path("datos", .tablero_paquete_segmento(pg$pagina), a$nombre), "")
+  }))
 }
 
 # --- Filas fuera del instrumento -----------------------------------------------------
@@ -400,7 +558,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
                            archivo = "indice.json", clave = NA_character_)
   }
   indice <- .tablero_paquete_leer(indice_path)
-  esperados <- c("indice.json", vapply(indice$archivos, function(a) as.character(a$ruta), character(1)))
+  esperados <- c("indice.json", "indice.js", vapply(indice$archivos, function(a) as.character(a$ruta), character(1)))
   presentes <- list.files(destino, recursive = TRUE, all.files = TRUE, no.. = TRUE)
   extra <- setdiff(presentes, esperados)
   if (length(extra)) {
@@ -427,6 +585,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   # Los archivos del visor son código compilado: se comprueban por nombre arriba,
   # no por claves.
   visor <- vapply(Filter(function(a) identical(a$clase, "visor"), indice$archivos), `[[`, "", "ruta")
+  .tablero_paquete_verificar_js(destino, presentes, visor)
   for (f in setdiff(presentes[grepl("\\.json$", presentes)], visor)) {
     .tablero_paquete_claves_json(.tablero_paquete_leer(file.path(destino, f)), f)
   }
@@ -511,6 +670,77 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   })
 }
 
+# --- Tope de estados ------------------------------------------------------------------
+
+#' Falla con E_TABLERO_PAQUETE_TOPE si los estados del lector pasan el tope
+#'
+#' La causa va en `details`: cuántos estados serían, el tope, cuántas categorías
+#' tiene cada filtro y si se cruzan dos.
+#' @keywords internal
+.tablero_paquete_exigir_tope <- function(categorias, cruzar_dos) {
+  n_estados <- .tablero_paquete_contar_estados(categorias, cruzar_dos)
+  if (n_estados > TABLERO_PAQUETE_MAX_ESTADOS) {
+    .tablero_paquete_error(409, "E_TABLERO_PAQUETE_TOPE",
+      sprintf("El paquete tendría %d estados de filtro y el tope es %d. Quita la combinación de dos filtros o declara menos filtros.",
+              n_estados, TABLERO_PAQUETE_MAX_ESTADOS),
+      estados = n_estados, tope = TABLERO_PAQUETE_MAX_ESTADOS, cruzar_dos = isTRUE(cruzar_dos),
+      filtros = lapply(names(categorias), function(v) list(variable = v, categorias = length(categorias[[v]]))))
+  }
+  invisible(n_estados)
+}
+
+# --- Copias .js para abrir el paquete desde el disco --------------------------------------
+#
+# Un navegador no deja leer con `fetch` un archivo abierto desde el disco (`file://`).
+# El visor entonces carga `<ruta>.js` con un `<script>` y lee el dato de
+# `window.__TABLERO_DATOS["<ruta>.json"]` (`lectorPorScript` de origenPaquete.ts).
+# Cada JSON que el visor lee tiene su .js con el MISMO contenido: la lista cerrada
+# lo comprueba byte a byte, así que el detector de datos personales y la lista de
+# claves, que leen el .json, valen también para el .js.
+
+.tablero_paquete_ruta_js <- function(ruta) sub("\\.json$", ".js", ruta)
+
+#' Texto del .js de un JSON del paquete
+#' @keywords internal
+.tablero_paquete_js_texto <- function(ruta, json) {
+  json <- gsub("\u2028", "\\u2028", gsub("\u2029", "\\u2029", json, fixed = TRUE), fixed = TRUE)
+  paste0("window.__TABLERO_DATOS=window.__TABLERO_DATOS||{};window.__TABLERO_DATOS[",
+         as.character(jsonlite::toJSON(ruta, auto_unbox = TRUE)), "]=", json, ";\n")
+}
+
+.tablero_paquete_leer_texto <- function(path) {
+  paste(readLines(path, warn = FALSE, encoding = "UTF-8"), collapse = "\n")
+}
+
+.tablero_paquete_escribir_js <- function(destino, ruta) {
+  txt <- .tablero_paquete_js_texto(ruta, .tablero_paquete_leer_texto(file.path(destino, ruta)))
+  con <- file(file.path(destino, .tablero_paquete_ruta_js(ruta)), open = "wb")
+  on.exit(close(con))
+  writeBin(charToRaw(enc2utf8(txt)), con)
+  invisible(TRUE)
+}
+
+#' Cada .js que no es del visor es la copia exacta de su JSON hermano
+#' @keywords internal
+.tablero_paquete_verificar_js <- function(destino, presentes, visor) {
+  for (f in setdiff(presentes[grepl("\\.js$", presentes)], visor)) {
+    hermano <- sub("\\.js$", ".json", f)
+    if (!hermano %in% presentes) {
+      .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA",
+        sprintf("El paquete trae '%s' sin su JSON: solo puede viajar la copia de un archivo de datos.", f),
+        archivo = f, clave = NA_character_)
+    }
+    esperado <- .tablero_paquete_js_texto(hermano, .tablero_paquete_leer_texto(file.path(destino, hermano)))
+    real <- rawToChar(readBin(file.path(destino, f), "raw", n = file.size(file.path(destino, f))))
+    Encoding(real) <- "UTF-8"
+    if (!identical(real, enc2utf8(esperado))) {
+      .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA",
+        sprintf("'%s' no es la copia exacta de '%s'.", f, hermano), archivo = f, clave = NA_character_)
+    }
+  }
+  invisible(TRUE)
+}
+
 # --- Armado -------------------------------------------------------------------------------
 
 #' Arma el paquete de publicación del tablero de la sesión en `destino`
@@ -545,13 +775,11 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   # Geometría de los mapas (dashboard_tablero_geo.R), comprobada antes de escribir nada.
   geo <- .tablero_geo_recurso(fuente, documento)
   categorias <- .tablero_paquete_categorias(fuente, documento)
-  n_estados <- .tablero_paquete_contar_estados(categorias, documento$cortes$cruzar_dos)
-  if (n_estados > TABLERO_PAQUETE_MAX_ESTADOS) {
-    .tablero_paquete_error(409, "E_TABLERO_PAQUETE_TOPE",
-      sprintf("El paquete tendría %d estados de filtro y el tope es %d. Quita la combinación de dos filtros o declara menos filtros.",
-              n_estados, TABLERO_PAQUETE_MAX_ESTADOS),
-      estados = n_estados, tope = TABLERO_PAQUETE_MAX_ESTADOS)
-  }
+  .tablero_paquete_exigir_tope(categorias, documento$cortes$cruzar_dos)
+  # Cada paso de cada recorrido apunta a categorías, códigos e imágenes que existen
+  # (dashboard_tablero_recorridos.R): si no, el paquete no se arma.
+  .tablero_recorridos_exigir(fuente, documento, session_get(sid), categorias)
+  plan <- .tablero_paquete_plan(documento, categorias)
 
   dir.create(destino, recursive = TRUE, showWarnings = FALSE)
   terminado <- FALSE
@@ -563,45 +791,54 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     archivos[[length(archivos) + 1L]] <<- list(ruta = ruta, clase = clase,
                                                bytes = as.integer(file.size(file.path(destino, ruta))))
   }
-  .tablero_paquete_json(.tablero_paquete_documento_publico(documento), file.path(destino, "tablero.json"))
-  registrar("tablero.json", "documento")
+  # Cada JSON que lee el visor va también como .js, para abrir el paquete desde el disco.
+  escribir <- function(x, ruta, clase) {
+    .tablero_paquete_json(x, file.path(destino, ruta))
+    registrar(ruta, clase)
+    .tablero_paquete_escribir_js(destino, ruta)
+    registrar(.tablero_paquete_ruta_js(ruta), "js")
+  }
+  escribir(.tablero_paquete_documento_publico(documento), "tablero.json", "documento")
 
-  estados <- .tablero_paquete_estados(categorias, documento$cortes$cruzar_dos)
-  clases <- character(length(estados))
-  por_estado <- vector("list", length(estados))
-  total_archivos <- sum(vapply(documento$paginas, function(p) {
-    sum(vapply(estados, function(corte) {
-      !length(corte) || length(.tablero_paquete_bloques_del_estado(p, corte)) > 0L
-    }, logical(1)))
-  }, numeric(1)))
+  estados <- plan$estados
+  total_archivos <- sum(vapply(plan$paginas, function(pg) length(pg$archivos), integer(1)))
   hechos <- 0L
-  for (p in documento$paginas) {
-    for (i in seq_along(estados)) {
-      corte <- estados[[i]]
-      bloques <- .tablero_paquete_bloques_del_estado(p, corte)
-      if (length(corte) && !length(bloques)) next
-      res <- .tablero_paquete_sanear(
-        .tablero_resolver_bloques(fuente, bloques, documento$cortes, corte, documento$minimo_casos, pagina = p,
-                                  documento = documento))
+  resultados_pagina <- list()
+  for (k in seq_along(documento$paginas)) {
+    p <- documento$paginas[[k]]
+    orden <- vapply(p$bloques, `[[`, "", "id")
+    resultados_pagina[[p$id]] <- list()
+    for (a in plan$paginas[[k]]$archivos) {
+      res <- list()
+      for (g in a$grupos) {
+        bloques <- Filter(function(b) b$id %in% g$bloques, p$bloques)
+        res <- c(res, .tablero_resolver_bloques(fuente, bloques, documento$cortes, g$lector, documento$minimo_casos,
+                                                pagina = p, documento = documento))
+      }
+      res <- .tablero_paquete_sanear(res[intersect(orden, names(res))])
       hechos <- hechos + 1L
       avanzar("estados", current = hechos, total = total_archivos,
               message = sprintf("Calculando estados: %d de %d", hechos, total_archivos))
-      ruta <- file.path("datos", .tablero_paquete_segmento(p$id), .tablero_paquete_nombre_estado(corte))
-      .tablero_paquete_json(list(
-        pagina = p$id, corte = corte,
-        resultados = lapply(names(res), function(id) list(bloque = id, resultado = res[[id]]))
-      ), file.path(destino, ruta))
-      registrar(ruta, "datos")
-      por_estado[[i]] <- c(por_estado[[i]], res)
+      escribir(list(pagina = p$id, corte = a$corte,
+                    resultados = lapply(names(res), function(id) list(bloque = id, resultado = res[[id]]))),
+               file.path("datos", .tablero_paquete_segmento(p$id), a$nombre), "datos")
+      resultados_pagina[[p$id]][[a$nombre]] <- res
     }
   }
-  clases <- vapply(por_estado, .tablero_paquete_clase, character(1))
+  # Clase de cada estado del lector: los resultados que lee en cada página.
+  clases <- vapply(seq_along(estados), function(i) {
+    res <- list()
+    for (pid in names(plan$por_estado[[i]])) {
+      lee <- plan$por_estado[[i]][[pid]]
+      for (id in names(lee)) res[[paste(pid, id)]] <- resultados_pagina[[pid]][[lee[[id]]]][[id]]
+    }
+    .tablero_paquete_clase(res)
+  }, character(1))
 
   dir.create(file.path(destino, "recursos"), showWarnings = FALSE)
   recursos <- .tablero_paquete_imagenes(imagenes, destino, registrar)
   if (!is.null(geo)) {
-    .tablero_paquete_json(geo, file.path(destino, "recursos", "geo.json"))
-    registrar(file.path("recursos", "geo.json"), "recurso")
+    escribir(geo, file.path("recursos", "geo.json"), "recurso")
     recursos[[length(recursos) + 1L]] <- list(id = "geo", archivo = file.path("recursos", "geo.json"), tipo = "geo",
                                               ext = "json", ancho = NA_integer_, alto = NA_integer_)
   }
@@ -624,6 +861,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       filtros = documento$cortes,
       categorias = .tablero_paquete_rotulos_filtros(fuente, documento, categorias),
       estados = length(estados),
+      recorridos = length(documento$recorridos),
       completos = sum(clases == "completo"),
       base_insuficiente = sum(clases == "base_insuficiente"),
       sin_publicar = sum(clases == "sin_publicar")
@@ -631,10 +869,11 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     carpetas = list("recursos"),
     recursos = recursos,
     archivos = archivos,
-    # Sin contar indice.json, que no puede declarar su propio tamaño.
+    # Sin contar indice.json ni indice.js, que no pueden declarar su propio tamaño.
     peso_total_bytes = sum(vapply(archivos, `[[`, integer(1), "bytes"))
   )
   .tablero_paquete_json(indice, file.path(destino, "indice.json"))
+  .tablero_paquete_escribir_js(destino, "indice.json")
 
   avanzar("lista", percent = 90, message = "Verificando la lista de lo que puede viajar")
   .tablero_paquete_verificar_lista(destino)

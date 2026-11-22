@@ -36,8 +36,24 @@
 # muestra todas las áreas y marca la elegida (aviso `filtro_territorial_marcado`).
 # Con dos filtros el mapa responde al primero (decisión C3: "Un filtro en
 # mapas"; aviso `mapa_un_filtro` con el que no se aplicó).
+# Áreas ordenadas (`areas`) son la misma cifra en lista: de cobertura si su
+# consulta no nombra pregunta o nombra la territorial; si nombra otra, de
+# resultado (`.tablero_geo_forma`).
 
-TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado")
+TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
+
+#' Qué cifra ubica un bloque territorial: "cobertura" o "resultado"
+#'
+#' `mapa_cobertura` y `mapa_resultado` lo dicen por su tipo. `areas` lo dice su
+#' consulta: sin preguntas o con la variable territorial es cobertura; con otra
+#' pregunta, resultado.
+#' @keywords internal
+.tablero_geo_forma <- function(bloque, var) {
+  if (identical(bloque$tipo, "mapa_cobertura")) return("cobertura")
+  if (identical(bloque$tipo, "mapa_resultado")) return("resultado")
+  vars <- as.character(unlist(bloque$consulta$variables))
+  if (!length(vars) || identical(vars, var)) "cobertura" else "resultado"
+}
 
 .TABLERO_GEO_FUENTES <- list(
   departamento = list(archivo = "cartografia/peru_departamentos.geojson",
@@ -337,7 +353,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado")
 .tablero_geo_consulta <- function(bloque, var) {
   q <- .tablero_norm_consulta(bloque$consulta %||% list(medida = "frecuencia", variables = list(var)))
   vars <- unlist(q$variables)
-  if (identical(bloque$tipo, "mapa_cobertura")) {
+  if (identical(.tablero_geo_forma(bloque, var), "cobertura")) {
     if (length(vars) && !identical(vars, var)) {
       .tablero_consulta_error(sprintf("El mapa de cobertura cuenta los casos de la variable territorial '%s', no de otra pregunta.", var),
                               bloque = bloque$id, variable = var, variables = as.list(vars))
@@ -358,7 +374,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado")
 
 # Qué cifra ubica el mapa en cada área.
 .tablero_geo_cifra <- function(bloque, consulta, res) {
-  if (identical(bloque$tipo, "mapa_cobertura")) return(list(tipo = "cobertura", codigo = NA_character_))
+  if (identical(.tablero_geo_forma(bloque, unlist(consulta$cruce %||% consulta$variables)), "cobertura")) return(list(tipo = "cobertura", codigo = NA_character_))
   if (identical(consulta$medida, "promedio")) return(list(tipo = "promedio", codigo = "promedio"))
   cod <- bloque$aspecto$codigo
   if (is.null(cod) || (is.character(cod) && !nzchar(trimws(cod)))) return(NULL)

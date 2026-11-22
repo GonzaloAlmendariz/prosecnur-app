@@ -236,3 +236,30 @@ test_that("proteccion y mostrar_casos hacen la ida y vuelta por el .pulso (acnur
   expect_true(vuelto$mostrar_casos)
   expect_identical(vuelto, g)
 })
+
+test_that("modo aviso: una columna de un cruce sin casos se declara con sin_casos y sin valor (acnur_acg)", {
+  sid <- .tmo_abrir()
+  doc <- .tmo_doc()
+  doc$cortes <- list(variables = list("E2_sex"), cruzar_dos = FALSE)
+  doc$paginas[[1]]$bloques <- list(
+    .tmo_bloque("cruce", 0L, "cruce", list(medida = "cruce", variables = list("A7_trust"), cruce = "M5_district")))
+  for (casos in c(FALSE, TRUE)) {
+    rev <- .tablero_leer(session_get(sid))$revision
+    doc$mostrar_casos <- casos
+    .tablero_guardar(sid, doc, rev)
+    # Sexo "Otro" tiene 2 casos: varios distritos quedan sin ninguno.
+    r <- .tablero_resolver_documento(sid, NULL, list(list(variable = "E2_sex", codigo = "3")))$resultados$cruce
+    cols <- unique(vapply(r$celdas, `[[`, "", "segmento_codigo"))
+    vacias <- Filter(function(c) isTRUE(c$sin_casos), r$celdas)
+    expect_gt(length(vacias), 0L)
+    for (c in vacias) {
+      expect_identical(c$estado, "publicable")   # aditivo: el estado no cambia
+      expect_true(is.na(c$valor))
+    }
+    # Una columna con casos no lleva la marca.
+    llenas <- Filter(function(c) !isTRUE(c$sin_casos), r$celdas)
+    expect_gt(length(llenas), 0L)
+    expect_true(all(vapply(llenas, function(c) is.null(c$sin_casos), logical(1))))
+    expect_true(length(unique(vapply(vacias, `[[`, "", "segmento_codigo"))) < length(cols))
+  }
+})

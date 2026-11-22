@@ -295,3 +295,27 @@ test_that("el paquete lleva recursos/geo.json con las áreas y pasa la lista cer
   por <- stats::setNames(todos$resultados, vapply(todos$resultados, `[[`, "", "bloque"))
   expect_length(por$cobertura$resultado$territorio$areas, length(.TGEO_AMBITOS))
 })
+
+test_that("áreas ordenadas: de resultado traen la forma del mapa de resultado y de cobertura la del de cobertura (acnur_acg)", {
+  sid <- .tgeo_abrir()
+  doc <- .tgeo_doc(mostrar_casos = TRUE)
+  doc$paginas[[1]]$bloques <- c(doc$paginas[[1]]$bloques, list(
+    .tgeo_bloque("areas_res", "areas", list(medida = "frecuencia", variables = list("A7_trust")), 12L,
+                 aspecto = list(codigo = "1")),
+    .tgeo_bloque("areas_cob", "areas", list(medida = "frecuencia", variables = list("M5_district")), 16L)))
+  .tablero_guardar(sid, doc, 0L)
+  res <- .tgeo_resolver(sid)
+  # Mismas áreas, cifras, bases y casos que el mapa equivalente.
+  expect_false(is.null(res$areas_res$territorio))
+  expect_identical(res$areas_res$territorio, res$resultado$territorio)
+  expect_identical(res$areas_cob$territorio, res$cobertura$territorio)
+  expect_identical(res$areas_res$territorio$cifra, list(tipo = "codigo", codigo = "1"))
+  expect_true(all(vapply(res$areas_res$territorio$areas, function(a) !is.na(a$n), logical(1))))
+  # Sin mostrar_casos no viaja el n por área.
+  rev <- .tablero_leer(session_get(sid))$revision
+  doc$mostrar_casos <- FALSE
+  .tablero_guardar(sid, doc, rev)
+  res <- .tgeo_resolver(sid)
+  expect_true(all(vapply(res$areas_res$territorio$areas, function(a) is.na(a$n), logical(1))))
+  expect_identical(res$areas_res$territorio$areas[[1]]$estado, "publicable")
+})

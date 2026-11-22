@@ -42,7 +42,7 @@ source("setup-load-all.R")
         .tp_bloque("info", 8L, list(medida = "multiple", variables = list("D1_information")))
       )),
       list(id = "p2", nombre = "Cruces", bloques = list(
-        .tp_bloque("cruce", 0L, list(medida = "cruce", variables = list("M4_employment"), cruce = "E2_sex")),
+        .tp_bloque("cruce", 0L, list(medida = "cruce", variables = list("M4_employment"), cruce = "E2_sex"), tipo = "cruce"),
         .tp_bloque("total", 4L, list(medida = "conteo", variables = list(), cortes = FALSE), tipo = "cifra"),
         .tp_bloque("nota", 8L, NULL, tipo = "texto")
       ))
@@ -70,6 +70,56 @@ source("setup-load-all.R")
                      simplifyVector = FALSE)
 }
 
+# Archivos de datos (.json) del índice; cada uno tiene además su copia .js.
+.tp_datos <- function(indice) grep("^datos/.*\\.json$", vapply(indice$archivos, `[[`, "", "ruta"), value = TRUE)
+
+# Paridad con el resolver en vivo: cada bloque de cada archivo de datos trae lo que
+# da el resolver con la parte del lector del corte del archivo (el corte efectivo
+# que pide el visor, sin los fijos del bloque, que el resolver vuelve a poner).
+.tp_paridad <- function(sid, p) {
+  doc <- .tablero_leer(session_get(sid))
+  fuente <- .tablero_fuente(sid)
+  for (f in .tp_datos(p$indice)) {
+    x <- .tablero_paquete_leer(file.path(p$destino, f))
+    pagina <- Filter(function(pg) identical(pg$id, x$pagina), doc$paginas)[[1]]
+    corte <- lapply(x$corte, function(c) list(variable = c$variable, codigo = c$codigo))
+    for (r in x$resultados) {
+      b <- Filter(function(b) identical(b$id, r$bloque), pagina$bloques)[[1]]
+      fijos <- vapply(.tablero_visor_fijos(b, pagina, doc$territorio), `[[`, "", "variable")
+      lector <- Filter(function(c) !c$variable %in% fijos, corte)
+      vivo <- .tablero_paquete_sanear(.tablero_resolver_bloques(fuente, list(b), doc$cortes, lector, doc$minimo_casos,
+                                                                pagina = pagina, documento = doc))
+      expect_identical(r$resultado, .tp_ida_vuelta(vivo[[b$id]]), info = paste(f, b$id))
+    }
+  }
+}
+
+# Cobertura del visor: en cada estado del lector, cada bloque con consulta encuentra
+# su resultado en el archivo que el visor le pide (`corteDelBloque` en R), salvo los
+# omitidos del plan, que se avisan.
+.tp_cobertura_visor <- function(sid, p, estados = NULL) {
+  doc <- .tablero_leer(session_get(sid))
+  categorias <- .tablero_paquete_categorias(.tablero_fuente_con_documento(.tablero_fuente(sid), doc), doc)
+  plan <- .tablero_paquete_plan(doc, categorias)
+  estados <- estados %||% plan$estados
+  omitidos <- vapply(plan$omitidos, function(o) paste(o$pagina, o$bloque), "")
+  vistos <- 0L
+  for (corte in estados) for (pg in doc$paginas) for (b in pg$bloques) {
+    if (is.null(b$consulta) || paste(pg$id, b$id) %in% omitidos) next
+    cb <- .tablero_visor_corte_del_bloque(b, pg, corte, doc$territorio)
+    ruta <- file.path(p$destino, "datos", .tablero_paquete_segmento(pg$id),
+                      .tablero_paquete_nombre_estado(.tablero_visor_ordenar_corte(cb$aplica, as.character(unlist(doc$cortes$variables)))))
+    info <- paste(pg$id, b$id, basename(ruta))
+    expect_true(file.exists(ruta), info = info)
+    if (!file.exists(ruta)) next
+    ids <- vapply(.tablero_paquete_leer(ruta)$resultados, `[[`, "", "bloque")
+    expect_true(b$id %in% ids, info = info)
+    expect_true(file.exists(sub("\\.json$", ".js", ruta)), info = info)
+    vistos <- vistos + 1L
+  }
+  vistos
+}
+
 # --- Estructura -------------------------------------------------------------------------
 
 test_that("con un filtro: tablero, índice, un archivo por página y estado, recursos y sin visor", {
@@ -81,9 +131,11 @@ test_that("con un filtro: tablero, índice, un archivo por página y estado, rec
   p <- .tp_armar(sid, .tp_doc_acg())
   presentes <- sort(list.files(p$destino, recursive = TRUE))
   distritos <- c("ate", "chorrillos", "olivos", "sjl", "sjm", "smp")
-  esperados <- sort(c("indice.json", "tablero.json",
+  json <- c("tablero.json",
     file.path("datos", "p1", c("todos.json", paste0("M5_district=", distritos, ".json"))),
-    file.path("datos", "p2", c("todos.json", paste0("M5_district=", distritos, ".json")))))
+    file.path("datos", "p2", c("todos.json", paste0("M5_district=", distritos, ".json"))))
+  # Cada JSON que lee el visor tiene su copia .js; indice.js no se declara en el índice.
+  esperados <- sort(c("indice.json", "indice.js", json, sub("\\.json$", ".js", json)))
   expect_identical(presentes, esperados)
   expect_true(dir.exists(file.path(p$destino, "recursos")))
   expect_length(list.files(file.path(p$destino, "recursos")), 0L)
@@ -98,6 +150,7 @@ test_that("con un filtro: tablero, índice, un archivo por página y estado, rec
   tam <- vapply(ix$archivos, function(a) a$bytes, integer(1))
   rutas <- vapply(ix$archivos, function(a) a$ruta, character(1))
   expect_identical(unname(tam), as.integer(file.size(file.path(p$destino, rutas))))
+  expect_identical(sort(rutas[vapply(ix$archivos, `[[`, "", "clase") == "js"]), sort(sub("\\.json$", ".js", json)))
   expect_identical(ix$peso_total_bytes, sum(tam))
 
   # tablero.json es el documento normalizado y nada más.
@@ -121,36 +174,27 @@ test_that("los nombres de archivo salen de ids y códigos, sin texto libre", {
 
 # --- Paridad con el resolver en vivo -------------------------------------------------------
 
-test_that("con dos filtros, cada resultado del paquete es el del resolver en vivo para ese estado (acnur_acg)", {
+test_that("con dos filtros, cada resultado del paquete es el del resolver en vivo y el visor encuentra cada bloque (acnur_acg)", {
   sid <- .tp_abrir()
   p <- .tp_armar(sid, .tp_doc_acg(filtros = list("M5_district", "E2_sex"), cruzar_dos = TRUE))
   ix <- p$indice
   expect_identical(ix$resumen$estados, 1L + 6L + 3L + 18L)
-  fuente <- .tablero_fuente(sid)
-  doc <- .tablero_leer(session_get(sid))
-  datos <- grep("^datos/", vapply(ix$archivos, `[[`, "", "ruta"), value = TRUE)
-  # p1 lleva los 28 estados. En p2 el único bloque que responde a filtros es un
-  # cruce, que admite un solo filtro (C3): sus 18 estados de dos filtros no viajan.
-  expect_identical(length(datos), 28L + 10L)
-  expect_false(any(grepl("^datos/p2/.*\\+", datos)))
-  for (f in datos) {
-    x <- .tablero_paquete_leer(file.path(p$destino, f))
-    pagina <- Filter(function(pg) identical(pg$id, x$pagina), doc$paginas)[[1]]
-    corte <- lapply(x$corte, function(c) list(variable = c$variable, codigo = c$codigo))
-    bloques <- Filter(function(b) !is.null(b$consulta) && (!length(corte) || !isFALSE(b$consulta$cortes)) &&
-                        !(length(corte) == 2L && identical(b$consulta$medida, "cruce")),
-                      pagina$bloques)
-    vivo <- .tablero_resolver_bloques(fuente, bloques, doc$cortes, corte, doc$minimo_casos)
-    esperado <- .tp_ida_vuelta(lapply(names(vivo), function(id) list(bloque = id, resultado = vivo[[id]])))
-    expect_identical(x$resultados, esperado, info = f)
-  }
+  datos <- .tp_datos(ix)
+  # p1 lleva los 28 estados. En p2 el cruce va partido por E2_sex: un filtro de sexo cae
+  # sobre su propia pregunta y el visor lee el archivo sin ese filtro, y con distrito y
+  # sexo lee el de distrito (un solo filtro, C3). El conteo no responde a filtros. Así
+  # p2 tiene su archivo sin filtro y los 6 de distrito.
+  expect_identical(length(datos), 28L + 7L)
+  expect_false(any(grepl("^datos/p2/.*(\\+|E2_sex)", datos)))
+  .tp_paridad(sid, p)
+  expect_gt(.tp_cobertura_visor(sid, p), 0L)
 })
 
 test_that("una celda que no se publica no viaja con su valor en ningún archivo", {
   sid <- .tp_abrir()
   p <- .tp_armar(sid, .tp_doc_acg(filtros = list("M5_district", "E2_sex"), cruzar_dos = TRUE))
   suprimidas <- 0L
-  for (f in list.files(file.path(p$destino, "datos"), recursive = TRUE, full.names = TRUE)) {
+  for (f in list.files(file.path(p$destino, "datos"), pattern = "\\.json$", recursive = TRUE, full.names = TRUE)) {
     x <- .tablero_paquete_leer(f)
     for (r in x$resultados) for (c in r$resultado$celdas) {
       if (identical(c$estado, "suprimida")) {
@@ -199,27 +243,33 @@ test_that("la lista cerrada falla con un archivo, una carpeta o una clave de má
   x <- .tablero_paquete_leer(ruta)
   x$resultados[[1]]$resultado$celdas[[1]]$`_uuid` <- "a1b2"
   .tablero_paquete_json(x, ruta)
+  .tablero_paquete_escribir_js(p$destino, "datos/p1/todos.json")
   e <- tryCatch(.tablero_paquete_verificar_lista(p$destino), api_error = function(e) e)
   expect_identical(e$code, "E_TABLERO_PAQUETE_LISTA")
   expect_identical(e$details$archivo, "datos/p1/todos.json")
   expect_identical(e$details$clave, "_uuid")
   writeLines(original, ruta)
+  .tablero_paquete_escribir_js(p$destino, "datos/p1/todos.json")
 
   # Una clave desconocida que no es estructural también falla.
   x <- .tablero_paquete_leer(ruta)
   x$filas_base <- list(1, 2)
   .tablero_paquete_json(x, ruta)
+  .tablero_paquete_escribir_js(p$destino, "datos/p1/todos.json")
   expect_identical(.tp_codigo(.tablero_paquete_verificar_lista(p$destino)), "E_TABLERO_PAQUETE_LISTA")
   writeLines(original, ruta)
+  .tablero_paquete_escribir_js(p$destino, "datos/p1/todos.json")
 
   # Los contenedores libres admiten claves propias, pero no una estructural.
   tj <- file.path(p$destino, "tablero.json")
   doc <- .tablero_paquete_leer(tj)
   doc$paginas[[1]]$bloques[[1]]$aspecto <- list(color = "azul")
   .tablero_paquete_json(doc, tj)
+  .tablero_paquete_escribir_js(p$destino, "tablero.json")
   expect_true(.tablero_paquete_verificar_lista(p$destino))
   doc$paginas[[1]]$bloques[[1]]$aspecto <- list(KEY = "x")
   .tablero_paquete_json(doc, tj)
+  .tablero_paquete_escribir_js(p$destino, "tablero.json")
   expect_identical(.tp_codigo(.tablero_paquete_verificar_lista(p$destino)), "E_TABLERO_PAQUETE_LISTA")
 })
 
@@ -302,33 +352,26 @@ test_that("agrupaciones, promedio, filtro fijo y total se publican: cada estado 
   # La lista cerrada pasó con las formas nuevas (grupos, total, valor_total, diferencia).
   todos <- .tablero_paquete_leer(file.path(p$destino, "datos", "p1", "todos.json"))
   por_bloque <- stats::setNames(lapply(todos$resultados, `[[`, "resultado"), vapply(todos$resultados, `[[`, "", "bloque"))
-  expect_false(is.null(por_bloque$edu$total))
-  expect_true("valor_total" %in% names(por_bloque$edu$celdas[[1]]))
   expect_false(is.null(por_bloque$empleo$grupos))
   expect_identical(por_bloque$empleo$grupos[[1]]$codigo, "_otros")
-  # Estados: el resolver en vivo con el documento guardado y la página de cada bloque.
-  for (corte in list(list(), list(list(variable = "M5_district", codigo = "ate")),
-                     list(list(variable = "E2_sex", codigo = "1")))) {
-    for (pg in doc$paginas) {
-      ruta <- file.path(p$destino, "datos", pg$id, .tablero_paquete_nombre_estado(corte))
-      bloques <- .tablero_paquete_bloques_del_estado(pg, corte)
-      if (!length(bloques)) next
-      archivo <- .tablero_paquete_leer(ruta)
-      vivo <- .tablero_paquete_sanear(.tablero_resolver_bloques(fuente, bloques, doc$cortes, corte, doc$minimo_casos,
-                                                                 pagina = pg, documento = doc))
-      expect_identical(.tp_ida_vuelta(vivo), stats::setNames(lapply(archivo$resultados, `[[`, "resultado"),
-                                                             vapply(archivo$resultados, `[[`, "", "bloque")),
-                       info = paste(pg$id, .tablero_paquete_nombre_estado(corte)))
-    }
-  }
-  # Página fija en M3_edu = 3 y cruce por E2_sex: el fijo ya es el único filtro que admite el cruce (C3), así que
-  # el cruce solo viaja sin filtro del lector; el bloque de conteo no responde y el que no es cruce sí.
-  pg2 <- doc$paginas[[2]]
-  ids <- function(corte) vapply(.tablero_paquete_bloques_del_estado(pg2, corte), `[[`, "", "id")
-  expect_true("cruce" %in% ids(list()))
-  expect_false("cruce" %in% ids(list(list(variable = "E2_sex", codigo = "1"))))
-  expect_false("cruce" %in% ids(list(list(variable = "M5_district", codigo = "ate"))))
-  expect_false(file.exists(file.path(p$destino, "datos", "p2", "M5_district=ate.json")))
+  .tp_paridad(sid, p)
+  expect_gt(.tp_cobertura_visor(sid, p), 0L)
+  # Filtro fijo del bloque edu (M3_edu = 3, no declarado): el visor lo pide en
+  # datos/p1/M3_edu=3.json, no en todos.json; con distrito, en M5_district=ate+M3_edu=3.json.
+  edu <- function(ruta) Filter(function(r) identical(r$bloque, "edu"), .tablero_paquete_leer(file.path(p$destino, ruta))$resultados)
+  expect_length(edu("datos/p1/todos.json"), 0L)
+  fijo <- edu("datos/p1/M3_edu=3.json")[[1]]$resultado
+  expect_false(is.null(fijo$total))
+  expect_true("valor_total" %in% names(fijo$celdas[[1]]))
+  expect_identical(fijo$corte, list(list(variable = "M3_edu", codigo = "3")))
+  expect_length(edu("datos/p1/M5_district=ate+M3_edu=3.json"), 1L)
+  # Página fija en M3_edu = 3: el cruce (por E2_sex) y el conteo leen datos/p2/M3_edu=3.json, con el
+  # fijo en el corte del archivo; el cruce no admite otro filtro (C3), así que p2 no tiene archivos de distrito.
+  p2 <- .tablero_paquete_leer(file.path(p$destino, "datos", "p2", "M3_edu=3.json"))
+  expect_identical(p2$corte, list(list(variable = "M3_edu", codigo = "3")))
+  expect_setequal(vapply(p2$resultados, `[[`, "", "bloque"), c("cruce", "total"))
+  expect_false(any(grepl("^datos/p2/M5_district", .tp_datos(p$indice))))
+  expect_length(.tablero_paquete_leer(file.path(p$destino, "datos", "p2", "todos.json"))$resultados, 0L)
 })
 
 test_that("al publicar, una agrupación con un código que la pregunta no tiene falla y no deja la carpeta", {
@@ -384,7 +427,7 @@ test_that("fila de cifras y escala se publican: cada parte es la del resolver en
   p <- .tp_armar(sid, .tp_doc_partes())
   fuente <- .tablero_fuente(sid)
   doc <- .tablero_leer(session_get(sid))
-  datos <- grep("^datos/", vapply(p$indice$archivos, `[[`, "", "ruta"), value = TRUE)
+  datos <- .tp_datos(p$indice)
   expect_length(datos, 4L)
   suprimidas <- 0L
   for (f in datos) {
@@ -472,7 +515,7 @@ test_that("ningún estado deja ver qué opciones tienen casos: sus códigos son 
     total <- .tablero_paquete_leer(file.path(p$destino, "datos", pg, "todos.json"))
     ref <- stats::setNames(lapply(total$resultados, function(x) claves(x$resultado)),
                            vapply(total$resultados, `[[`, "", "bloque"))
-    for (f in list.files(file.path(p$destino, "datos", pg), full.names = TRUE)) {
+    for (f in list.files(file.path(p$destino, "datos", pg), pattern = "\\.json$", full.names = TRUE)) {
       x <- .tablero_paquete_leer(f)
       for (r in x$resultados) {
         k <- claves(r$resultado)
@@ -556,6 +599,10 @@ test_that("el tope de estados falla con su código, cuántos serían y sin escri
   expect_identical(e$code, "E_TABLERO_PAQUETE_TOPE")
   expect_identical(e$details$estados, 28L)
   expect_match(e$message, "combinación de dos filtros", fixed = TRUE)
+  # La causa: cuántas categorías tiene cada filtro y que se cruzan dos.
+  expect_true(e$details$cruzar_dos)
+  expect_identical(e$details$filtros, list(list(variable = "M5_district", categorias = 6L),
+                                           list(variable = "E2_sex", categorias = 3L)))
   expect_false(dir.exists(destino))
   expect_identical(.tablero_paquete_contar_estados(list(a = 1:6, b = 1:3), TRUE), 28L)
   expect_identical(.tablero_paquete_contar_estados(list(a = 1:6, b = 1:3), FALSE), 10L)
@@ -607,7 +654,7 @@ test_that("acrconta: el paquete con un filtro coincide con el resolver en vivo",
   p <- .tp_armar(sid, doc)
   fuente <- .tablero_fuente(sid)
   guardado <- .tablero_leer(session_get(sid))
-  datos <- grep("^datos/", vapply(p$indice$archivos, `[[`, "", "ruta"), value = TRUE)
+  datos <- .tp_datos(p$indice)
   expect_identical(length(datos), p$indice$resumen$estados)
   for (f in datos) {
     x <- .tablero_paquete_leer(file.path(p$destino, f))
@@ -633,4 +680,158 @@ test_that("con exclusiones de Cruces, un cruce con filtro no se publica y el arm
   expect_identical(e$details$bloque, "cruce")
   expect_identical(e$details$casos_cruces, 1281L)
   expect_false(dir.exists(destino))
+})
+
+# --- Etapa E8: copias .js, casos por opción y listas del visor ------------------------------
+
+.tp_js_partes <- function(path) {
+  txt <- rawToChar(readBin(path, "raw", n = file.size(path)))
+  Encoding(txt) <- "UTF-8"
+  m <- regmatches(txt, regexec("^window\\.__TABLERO_DATOS=window\\.__TABLERO_DATOS\\|\\|\\{\\};window\\.__TABLERO_DATOS\\[(\"[^\"]*\")\\]=(.*);\n$", txt))[[1]]
+  if (length(m) != 3L) return(NULL)
+  list(ruta = jsonlite::fromJSON(m[[2]]), dato = jsonlite::fromJSON(m[[3]], simplifyVector = FALSE))
+}
+
+test_that("cada JSON que lee el visor va también como .js con el mismo dato y su ruta; la lista lo exige (discriminante)", {
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() NULL)
+  sid <- .tp_abrir()
+  p <- .tp_armar(sid, .tp_doc_acg(identidad = list(titulo = "Encuesta de convivencia   2026")))
+  json <- list.files(p$destino, pattern = "\\.json$", recursive = TRUE)
+  expect_true(all(c("tablero.json", "indice.json") %in% json))
+  for (f in json) {
+    js <- file.path(p$destino, sub("\\.json$", ".js", f))
+    expect_true(file.exists(js), info = f)
+    partes <- .tp_js_partes(js)
+    expect_false(is.null(partes), info = f)
+    # La clave es la ruta que pide el visor (`lectorPorScript`), con la extensión .json.
+    expect_identical(partes$ruta, f)
+    expect_identical(partes$dato, .tablero_paquete_leer(file.path(p$destino, f)), info = f)
+  }
+  # El separador de línea U+2028 va escapado: un motor de JavaScript anterior a ES2019 no lo acepta crudo.
+  expect_false(grepl(" ", paste(readLines(file.path(p$destino, "tablero.js"), warn = FALSE, encoding = "UTF-8"), collapse = ""), fixed = TRUE))
+  expect_true(.tablero_paquete_verificar_lista(p$destino))
+
+  # Un .js que no coincide con su JSON no pasa: así una clave o un dato personal no se esconden en él.
+  js <- file.path(p$destino, "datos", "p1", "todos.js")
+  original <- readBin(js, "raw", n = file.size(js))
+  writeLines('window.__TABLERO_DATOS=window.__TABLERO_DATOS||{};window.__TABLERO_DATOS["datos/p1/todos.json"]={"correo":"a@b.pe"};', js)
+  e <- tryCatch(.tablero_paquete_verificar_lista(p$destino), api_error = function(e) e)
+  expect_identical(e$code, "E_TABLERO_PAQUETE_LISTA")
+  expect_identical(e$details$archivo, "datos/p1/todos.js")
+  writeBin(original, js)
+  expect_true(.tablero_paquete_verificar_lista(p$destino))
+  # Un .js sin su JSON tampoco.
+  file.rename(file.path(p$destino, "datos", "p1", "todos.json"), file.path(p$destino, "otro.txt"))
+  expect_identical(.tp_codigo(.tablero_paquete_verificar_lista(p$destino)), "E_TABLERO_PAQUETE_LISTA")
+})
+
+# Claves `n` y `denominador` no nulas en cualquier nivel de un JSON.
+.tp_casos_en <- function(x, ruta = "") {
+  if (!is.list(x)) return(character(0))
+  out <- character(0)
+  for (k in names(x)) if (k %in% c("n", "denominador") && !is.null(x[[k]])) out <- c(out, paste0(ruta, "/", k))
+  for (i in seq_along(x)) out <- c(out, .tp_casos_en(x[[i]], paste0(ruta, "/", names(x)[i] %||% i)))
+  out
+}
+
+test_that("modo aviso sin mostrar_casos: ningún n ni denominador viaja en ningún archivo, tampoco en mapas ni totales (acnur_acg)", {
+  sid <- .tp_abrir()
+  doc <- .tp_doc_acg(filtros = list("M5_district", "E2_sex"), cruzar_dos = TRUE)
+  doc$proteccion <- NULL   # por defecto: aviso
+  doc$mostrar_casos <- FALSE
+  doc$agrupaciones <- list(M4_employment = list(list(id = "_otros", etiqueta = "Otros", codigos = list("98", "99"))))
+  doc$paginas[[1]]$bloques[[2]]$consulta$comparar_total <- TRUE
+  doc$territorio <- list(variable = "M5_district", nivel = "distrito", ambitos = list(
+    list(codigo = "ate", ubigeo = "150103"), list(codigo = "chorrillos", ubigeo = "150108"),
+    list(codigo = "olivos", ubigeo = "150117"), list(codigo = "sjl", ubigeo = "150132"),
+    list(codigo = "sjm", ubigeo = "150133"), list(codigo = "smp", ubigeo = "150135")))
+  doc$paginas[[1]]$bloques[[4]] <- list(id = "mapa", tipo = "mapa_resultado",
+    posicion = list(col = 0L, fila = 2L, ancho = 6L, alto = 4L),
+    consulta = list(medida = "frecuencia", variables = list("A7_trust")), aspecto = list(codigo = "1"))
+  doc$paginas[[1]]$bloques[[5]] <- list(id = "areas", tipo = "areas",
+    posicion = list(col = 6L, fila = 2L, ancho = 6L, alto = 4L),
+    consulta = list(medida = "frecuencia", variables = list("A7_trust")), aspecto = list(codigo = "1"))
+  p <- .tp_armar(sid, doc)
+  json <- list.files(p$destino, pattern = "\\.json$", recursive = TRUE)
+  hallados <- unlist(lapply(json, function(f) .tp_casos_en(.tablero_paquete_leer(file.path(p$destino, f)), f)))
+  expect_identical(hallados, character(0))
+  # Las bases sí viajan, y el mapa y las áreas traen sus áreas.
+  todos <- .tablero_paquete_leer(file.path(p$destino, "datos", "p1", "todos.json"))
+  por_bloque <- stats::setNames(lapply(todos$resultados, `[[`, "resultado"), vapply(todos$resultados, `[[`, "", "bloque"))
+  expect_true(is.numeric(por_bloque$edu$base) && por_bloque$edu$base > 0)
+  expect_gt(length(por_bloque$mapa$territorio$areas), 0L)
+  expect_gt(length(por_bloque$areas$territorio$areas), 0L)
+  expect_true(file.exists(file.path(p$destino, "recursos", "geo.json")))
+  expect_true(file.exists(file.path(p$destino, "recursos", "geo.js")))
+  # Un mapa con dos filtros: el visor quita el territorial (propio) y pide el otro.
+  expect_gt(.tp_cobertura_visor(sid, p), 0L)
+
+  # Discriminante: con mostrar_casos el mismo recorrido sí encuentra casos.
+  rev <- .tablero_leer(session_get(sid))$revision
+  doc$mostrar_casos <- TRUE
+  .tablero_guardar(sid, doc, rev)
+  destino <- file.path(withr::local_tempdir(), "paquete")
+  .tablero_paquete_armar(sid, destino)
+  con <- unlist(lapply(list.files(destino, pattern = "\\.json$", recursive = TRUE),
+                       function(f) .tp_casos_en(.tablero_paquete_leer(file.path(destino, f)), f)))
+  expect_gt(length(con), 0L)
+})
+
+test_that("las listas de tipos del puerto de corteDelBloque son las del frontend", {
+  raiz <- testthat::test_path("..", "..", "..", "frontend", "src", "features", "dashboard", "tablero", "modelo")
+  skip_if_not(dir.exists(raiz), "sin el frontend en el árbol")
+  corte <- paste(readLines(file.path(raiz, "corteDeBloque.ts"), warn = FALSE), collapse = "\n")
+  lista <- function(nombre) {
+    m <- regmatches(corte, regexec(paste0("const ", nombre, "[^=]*= new Set<TipoBloque>\\(\\[([^]]*)\\]"), corte))[[1]]
+    sort(gsub("[\" ]", "", strsplit(m[[2]], ",")[[1]]))
+  }
+  expect_identical(lista("SIN_DATOS"), sort(.TABLERO_VISOR_SIN_DATOS))
+  expect_identical(lista("CON_SEGMENTO"), sort(.TABLERO_VISOR_CON_SEGMENTO))
+  catalogo <- readLines(file.path(raiz, "catalogo.ts"), warn = FALSE)
+  territoriales <- sub("^\\s*([a-z_]+):.*$", "\\1", grep("territorio: true", catalogo, value = TRUE))
+  expect_identical(sort(territoriales), sort(.TABLERO_VISOR_TERRITORIO))
+  # El resolver trata como mapa los mismos tipos territoriales (dashboard_tablero_geo.R).
+  expect_identical(sort(TABLERO_TIPOS_MAPA), sort(.TABLERO_VISOR_TERRITORIO))
+})
+
+test_that("el corte del bloque en R es el del visor: fijos primero, propios fuera, tope y segmento", {
+  pg <- list(id = "p", filtro = list(variable = "M3_edu", codigo = "3"))
+  b <- function(tipo, vars, cruce = NULL, filtro = NULL, cortes = TRUE) list(id = "b", tipo = tipo,
+    consulta = list(medida = if (is.null(cruce)) "frecuencia" else "cruce", variables = as.list(vars), cruce = cruce,
+                    filtro = filtro, cortes = cortes))
+  f <- function(v, c) list(variable = v, codigo = c)
+  cb <- .tablero_visor_corte_del_bloque(b("barras", "A7_trust"), pg, list(f("E2_sex", "1"), f("M5_district", "ate")))
+  expect_identical(cb$aplica, list(f("M3_edu", "3"), f("E2_sex", "1")))
+  expect_identical(vapply(cb$ignorados, `[[`, "", "causa"), "tope")
+  # Un filtro sobre la propia pregunta no parte el bloque.
+  cb <- .tablero_visor_corte_del_bloque(b("barras", "E2_sex"), NULL, list(f("E2_sex", "1")))
+  expect_length(cb$aplica, 0L)
+  expect_length(cb$propios, 1L)
+  # Un cruce admite un filtro; un bloque que no responde se queda con sus fijos.
+  cb <- .tablero_visor_corte_del_bloque(b("cruce", "A7_trust", cruce = "E2_sex"), NULL, list(f("M5_district", "ate"), f("M3_edu", "1")))
+  expect_identical(cb$aplica, list(f("M5_district", "ate")))
+  cb <- .tablero_visor_corte_del_bloque(b("barras", "A7_trust", cortes = FALSE), pg, list(f("E2_sex", "1")))
+  expect_identical(cb$aplica, list(f("M3_edu", "3")))
+  expect_identical(cb$ignorados[[1]]$causa, "no_responde")
+  # Orden del nombre: por cortes.variables; uno no declarado al final.
+  expect_identical(.tablero_paquete_nombre_estado(.tablero_visor_ordenar_corte(list(f("M3_edu", "3"), f("E2_sex", "1")),
+                                                                              c("M5_district", "E2_sex"))),
+                   "E2_sex=1+M3_edu=3.json")
+})
+
+test_that("un bloque que el visor pide con más filtros de los que el resolver admite no viaja y se avisa", {
+  sid <- .tp_abrir()
+  doc <- .tp_doc_acg(filtros = list("M5_district", "M3_edu"), cruzar_dos = TRUE)
+  # Tipo barras con medida cruce: el visor no lo ve partido por un segmento y le pide dos filtros;
+  # el resolver cuenta el segmento por la medida y con dos filtros serían tres preguntas.
+  doc$paginas[[2]]$bloques[[1]]$tipo <- "barras"
+  rev <- .tablero_leer(session_get(sid))$revision
+  .tablero_guardar(sid, doc, rev)
+  r <- .tablero_publicar_resumen(sid)
+  expect_gt(length(r$omitidos), 0L)
+  expect_true(all(vapply(r$omitidos, function(o) identical(o$bloque, "cruce") && length(o$corte) == 2L, logical(1))))
+  destino <- file.path(withr::local_tempdir(), "paquete")
+  ix <- .tablero_paquete_armar(sid, destino)
+  dos <- grep("^datos/p2/.*\\+.*\\.json$", .tp_datos(ix), value = TRUE)
+  for (f in dos) expect_false("cruce" %in% vapply(.tablero_paquete_leer(file.path(destino, f))$resultados, `[[`, "", "bloque"))
 })

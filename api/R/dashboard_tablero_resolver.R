@@ -1041,8 +1041,9 @@ TABLERO_TOPE_VARIABLES <- 2L
   segs <- list()
   for (p in documento$paginas) for (b in p$bloques) {
     q <- b$consulta
-    # Un mapa de resultado cruza su pregunta por la variable territorial (dashboard_tablero_geo.R).
-    if (identical(b$tipo, "mapa_resultado") && !is.null(q) && !is.null(documento$territorio)) {
+    # Un mapa o unas áreas de resultado cruzan su pregunta por la variable territorial (dashboard_tablero_geo.R).
+    if (.tablero_geo_es_mapa(b) && !is.null(q) && !is.null(documento$territorio) &&
+        identical(.tablero_geo_forma(b, documento$territorio$variable), "resultado")) {
       q$cruce <- documento$territorio$variable
       q$medida <- if (identical(q$medida, "promedio")) "promedio" else "cruce"
     }

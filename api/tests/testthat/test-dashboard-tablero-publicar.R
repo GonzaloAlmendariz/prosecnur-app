@@ -69,13 +69,17 @@ test_that("el trabajo arma la carpeta y el zip, el zip trae exactamente lo del �
   # La carpeta queda y el índice declara cada archivo.
   ix <- .tablero_paquete_leer(file.path(out$carpeta, "indice.json"))
   expect_identical(ix$resumen$estados, 28L)
-  declarados <- c("indice.json", vapply(ix$archivos, function(a) a$ruta, ""))
+  declarados <- c("indice.json", "indice.js", vapply(ix$archivos, function(a) a$ruta, ""))
 
   # El zip se registró como entregable de la sesión y trae lo mismo que la carpeta.
   meta <- session_get(sid)$files[[out$publico$file_id]]
   expect_identical(meta$kind, "dashboard_tablero_paquete")
   expect_true(file.exists(meta$path))
   expect_identical(meta$original_name, out$filename)
+  # Contrato de entregable (ADR 0133): rótulo y módulo del catálogo en la respuesta.
+  expect_identical(out$publico$rotulo, "Paquete del tablero")
+  expect_true(is.character(out$publico$modulo) && nzchar(out$publico$modulo))
+  expect_true(isTRUE(.entregable_fila("dashboard_tablero_paquete")$guardar))
   expect_identical(out$publico$size, as.integer(file.size(meta$path)))
   expect_false(file.exists(out$result_path))
   en_zip <- zip::zip_list(meta$path)$filename
@@ -129,7 +133,7 @@ test_that("el resumen previo tiene el mismo número de estados que después arma
     destino <- file.path(withr::local_tempdir(), "paquete")
     indice <- .tablero_paquete_armar(sid, destino)
     expect_identical(resumen$estados, indice$resumen$estados, info = cruzar)
-    datos <- grep("^datos/", vapply(indice$archivos, `[[`, "", "ruta"), value = TRUE)
+    datos <- grep("^datos/.*\\.json$", vapply(indice$archivos, `[[`, "", "ruta"), value = TRUE)
     expect_identical(resumen$archivos_de_datos, length(datos), info = cruzar)
   }
   # Sin páginas: ceros, sin preparar la base.
@@ -151,4 +155,58 @@ test_that("una fila sin código del instrumento viaja sin rótulo y el aviso sin
   expect_null(s$b$avisos[[1]]$etiquetas)
   expect_identical(s$b$avisos[[1]]$mensaje, "1 fila")
   expect_true("texto" %in% names(s))
+})
+
+test_that("resumen previo: qué viaja, archivos exactos con sus copias .js y el efecto en el estudio por modo (acnur_acg)", {
+  sid <- .tpu_abrir()
+  doc <- .tpu_doc(cruzar_dos = TRUE)
+  .tablero_guardar(sid, doc, 0L)
+  r <- .tablero_publicar_resumen(sid)
+  expect_identical(r$estados, 28L)
+  expect_identical(r$archivos_js, r$archivos_de_datos + 1L)
+  expect_identical(r$viaja$paginas, 1L)
+  expect_identical(r$viaja$recorridos, 0L)
+  expect_false(r$viaja$geo)
+  expect_identical(r$recorridos$total, 0L)
+  expect_length(r$omitidos, 0L)
+  # Modo aviso (por defecto): grupos con base pequeña, contados por otro camino.
+  ef <- r$efecto
+  expect_identical(ef$modo, "aviso")
+  expect_identical(ef$grupos, 27L)
+  d <- .tablero_fuente(sid)$data
+  w <- .peso_vec(d) > 0
+  n_de <- function(corte) sum(w & Reduce(`&`, lapply(corte, function(p) !is.na(d[[p[[1]]]]) & as.character(d[[p[[1]]]]) == p[[2]])))
+  cortes <- c(lapply(c("ate", "chorrillos", "olivos", "sjl", "sjm", "smp"), function(c) list(list("M5_district", c))),
+              lapply(c("1", "2", "3"), function(c) list(list("E2_sex", c))))
+  for (a in c("ate", "chorrillos", "olivos", "sjl", "sjm", "smp")) for (b in c("1", "2", "3"))
+    cortes[[length(cortes) + 1L]] <- list(list("M5_district", a), list("E2_sex", b))
+  n <- vapply(cortes, n_de, integer(1))
+  expect_identical(ef$base_pequena, sum(n > 0L & n < 30L))
+  expect_identical(ef$sin_casos, sum(n == 0L))
+  expect_gt(ef$base_pequena, 0L)   # Sexo "Otro" tiene 2 casos
+  expect_null(ef$completas)
+  # Modo estricto: combinaciones completas, con solo conteos y sin publicar.
+  doc$proteccion <- "estricta"
+  .tablero_guardar(sid, doc, 1L)
+  ef <- .tablero_publicar_resumen(sid)$efecto
+  expect_identical(ef$modo, "estricta")
+  expect_identical(ef$completas, sum(n >= 30L))
+  expect_identical(ef$base_insuficiente, sum(n >= 5L & n < 30L))
+  expect_identical(ef$sin_publicar, sum(n < 5L))
+  expect_null(ef$base_pequena)
+  # Sobre el tope: el número de estados y sin plan.
+  local_mocked_bindings(TABLERO_PAQUETE_MAX_ESTADOS = 10L)
+  r <- .tablero_publicar_resumen(sid)
+  expect_true(r$pasa_tope)
+  expect_identical(r$archivos_de_datos, 0L)
+})
+
+test_that("GET /paquete/resumen por la ruta: modo y efecto viajan con el serializador del tablero (acnur_acg)", {
+  sid <- .tpu_abrir()
+  .tablero_guardar(sid, .tpu_doc(), 0L)
+  cuerpo <- jsonlite::fromJSON(.tablero_cuerpo_json(c(list(ok = TRUE), .tablero_publicar_resumen(sid))), simplifyVector = FALSE)
+  expect_true(cuerpo$ok)
+  expect_identical(cuerpo$efecto$modo, "aviso")
+  expect_null(cuerpo$efecto$completas)
+  expect_identical(cuerpo$recorridos$recorridos, list())
 })

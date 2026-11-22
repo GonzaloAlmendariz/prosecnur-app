@@ -48,6 +48,17 @@ TABLERO_PROTECCION_DEFECTO <- "aviso"
   lapply(celdas %||% list(), function(c) { c$n <- NA_integer_; c$denominador <- NA_integer_; c })
 }
 
+# Marca `sin_casos = TRUE` (y valor null) en las celdas cuyo denominador es 0: la
+# columna de un cruce, o el promedio de un segmento, sin ningún caso en el estado.
+# Las demás celdas no llevan el campo.
+.tablero_modo_marcar_sin_casos <- function(celdas) {
+  lapply(celdas %||% list(), function(c) {
+    d <- suppressWarnings(as.numeric(c$denominador %||% NA_real_))
+    if (length(d) == 1L && !is.na(d) && d == 0) { c$sin_casos <- TRUE; c$valor <- NA_real_ }
+    c
+  })
+}
+
 #' Resultado de una cifra en modo aviso: avisos de base y casos por celda
 #'
 #' En modo estricto devuelve el resultado tal cual.
@@ -70,6 +81,10 @@ TABLERO_PROTECCION_DEFECTO <- "aviso"
       mensaje = sprintf("Base pequeña (%d %s): leer con cuidado.", base, if (base == 1L) "caso" else "casos"),
       base = as.integer(base), umbral = modo$umbral)
   }
+  # Una columna (segmento) sin casos en el estado: su cifra no existe. La celda
+  # sigue "publicable" (aditivo, contrato E4 §11) y se declara con `sin_casos`.
+  out$celdas <- .tablero_modo_marcar_sin_casos(out$celdas)
+  if (!is.null(out$grupos)) out$grupos <- .tablero_modo_marcar_sin_casos(out$grupos)
   # Sin `mostrar_casos` los casos por celda no viajan. En un conteo el valor ya es
   # el número de casos y se queda.
   if (!modo$mostrar_casos) {

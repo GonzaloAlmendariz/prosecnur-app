@@ -24,46 +24,95 @@
 
 TABLERO_PUBLICAR_KIND <- "dashboard.tablero_paquete"
 
-# Estimación del resumen, con las medidas de dashboard_tablero_paquete.R
-# (acnur_acg, 2026-11-20): 0.086 s y 6.2 kB por estado y página, más unos 2 s
-# de preparar la base.
+# Estimación del resumen, medida el 2026-11-22 en acnur_acg con tres filtros
+# declarados y la base ya preparada (carga de la máquina cerca de 10): Panorama
+# con dos filtros cruzados, 58 archivos de datos en 14 s y 648 kB; Preguntas, 406
+# archivos en 52 s y 3,165 kB, la mitad en las copias .js. Unos 0.12 s y 4.8 kB
+# por archivo de datos (su .js pesa lo mismo), más unos 2 s fijos.
 TABLERO_PUBLICAR_SEG_BASE <- 2
-TABLERO_PUBLICAR_SEG_POR_ARCHIVO <- 0.086
-TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 6.2 * 1024
+TABLERO_PUBLICAR_SEG_POR_ARCHIVO <- 0.12
+TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
 
 # --- Resumen previo (síncrono, sin armar nada) ------------------------------------
+
+#' Efecto del modo de las cifras en el estudio, solo con conteos
+#'
+#' Para cada estado con filtro del paquete (cada categoría de un filtro y, si se
+#' cruzan dos, cada par) cuenta sus casos: sin ponderar, con peso > 0, en la base
+#' analítica con el universo de análisis (`.frecuencias_base_con_peso` sobre
+#' `.tablero_filtrar`, la misma cifra que la base de una tabla sin respuestas
+#' perdidas). Nivel: el subgrupo del estado, no la base de cada pregunta, que
+#' puede ser menor por las respuestas perdidas. No resuelve ni publica nada.
+#'   - Modo aviso: `base_pequena` cuenta los estados con 1 a `insuficiente` - 1
+#'     casos (llevan el aviso de base pequeña) y `sin_casos` los que tienen 0.
+#'   - Modo estricto: `completas` cuenta los estados con `insuficiente` casos o
+#'     más, `base_insuficiente` los de `suprimir` a `insuficiente` - 1 (solo
+#'     conteos) y `sin_publicar` los de menos de `suprimir`.
+#' Los campos del otro modo van null.
+#' @keywords internal
+.tablero_publicar_efecto <- function(fuente, documento, estados) {
+  minimo <- .tablero_minimo_normalizar(documento$minimo_casos)
+  estricta <- .tablero_modo(fuente, minimo)$estricta
+  con_filtro <- Filter(length, estados)
+  vars <- unique(unlist(lapply(con_filtro, function(e) vapply(e, `[[`, "", "variable"))))
+  data <- fuente$data[, intersect(c(vars, "peso"), names(fuente$data)), drop = FALSE]
+  n <- vapply(con_filtro, function(e) .frecuencias_base_con_peso(.tablero_filtrar(data, e)), integer(1))
+  ins <- as.integer(minimo$insuficiente)
+  sup <- as.integer(minimo$suprimir)
+  list(modo = if (estricta) "estricta" else "aviso", grupos = length(n), umbral = ins,
+       suprimir = if (estricta) sup else NULL,
+       base_pequena = if (estricta) NULL else sum(n > 0L & n < ins),
+       sin_casos = if (estricta) NULL else sum(n == 0L),
+       completas = if (estricta) sum(n >= ins) else NULL,
+       base_insuficiente = if (estricta) sum(n >= sup & n < ins) else NULL,
+       sin_publicar = if (estricta) sum(n < sup) else NULL)
+}
 
 #' Lo que tendría el paquete, sin escribir nada
 #'
 #' Páginas, bloques, filtros declarados, número de estados con el mismo conteo
 #' que el armado (`.tablero_paquete_categorias` y `.tablero_paquete_contar_estados`),
-#' si pasa el tope, y peso y tiempo estimados. Usa la base analítica que
-#' Analítica ya tiene preparada (la primera vez la prepara).
+#' si pasa el tope, los archivos de datos exactos del plan del armado
+#' (`.tablero_paquete_plan`), qué viaja, peso y tiempo estimados, el efecto en el
+#' estudio (`.tablero_publicar_efecto`), los avisos de los recorridos
+#' (dashboard_tablero_recorridos.R) y los bloques que no viajan en algún archivo
+#' (`omitidos`). Usa la base analítica que Analítica ya tiene preparada (la
+#' primera vez la prepara).
 #' @keywords internal
 .tablero_publicar_resumen <- function(sid) {
-  documento <- .tablero_leer(session_get(sid))
+  s <- session_get(sid)
+  documento <- .tablero_leer(s)
   paginas <- length(documento$paginas)
   bloques <- sum(vapply(documento$paginas, function(p) length(p$bloques), integer(1)))
+  imagenes <- length(.tablero_imagenes_del_documento(documento))
+  pasos <- sum(vapply(documento$recorridos %||% list(), function(r) length(r$pasos), integer(1)))
   out <- list(paginas = paginas, bloques = bloques, filtros = documento$cortes,
               estados = 0L, tope = TABLERO_PAQUETE_MAX_ESTADOS, pasa_tope = FALSE,
-              archivos_de_datos = 0L, peso_estimado_bytes = 0L, segundos_estimados = 0)
+              archivos_de_datos = 0L, archivos_js = 0L, peso_estimado_bytes = 0L, segundos_estimados = 0,
+              viaja = list(paginas = paginas, bloques = bloques, recorridos = length(documento$recorridos),
+                           pasos = pasos, imagenes = imagenes, geo = FALSE,
+                           visor = !is.null(.tablero_paquete_visor_origen())),
+              efecto = NULL, recorridos = list(total = 0L, recorridos = list()), omitidos = list())
   if (!paginas) return(out)
-  fuente <- .tablero_fuente(sid)
+  fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), documento)
   categorias <- .tablero_paquete_categorias(fuente, documento)
   estados <- .tablero_paquete_contar_estados(categorias, documento$cortes$cruzar_dos)
-  # Una página sin bloques que respondan a filtros solo tiene su archivo sin filtro.
-  filtrables <- vapply(documento$paginas, function(p) {
-    any(vapply(p$bloques, function(b) !is.null(b$consulta) && !isFALSE(b$consulta$cortes), logical(1)))
-  }, logical(1))
-  con_consulta <- vapply(documento$paginas, function(p) {
-    any(vapply(p$bloques, function(b) !is.null(b$consulta), logical(1)))
-  }, logical(1))
-  archivos <- sum(filtrables) * estados + sum(con_consulta & !filtrables)
   out$estados <- estados
   out$pasa_tope <- estados > TABLERO_PAQUETE_MAX_ESTADOS
+  out$viaja$geo <- !is.null(documento$territorio) &&
+    any(vapply(unlist(lapply(documento$paginas, `[[`, "bloques"), recursive = FALSE), .tablero_geo_es_mapa, logical(1)))
+  out$recorridos <- .tablero_recorridos_revisar(fuente, documento, s, categorias)
+  # Sobre el tope no se arma el plan (sería tan largo como el armado): basta el número de estados.
+  if (out$pasa_tope) return(out)
+  plan <- .tablero_paquete_plan(documento, categorias)
+  archivos <- length(.tablero_paquete_plan_rutas(plan))
   out$archivos_de_datos <- as.integer(archivos)
-  out$peso_estimado_bytes <- as.integer(round(archivos * TABLERO_PUBLICAR_BYTES_POR_ARCHIVO))
+  # Cada JSON que lee el visor (tablero, datos y geo) va también como .js.
+  out$archivos_js <- as.integer(archivos + 1L + as.integer(out$viaja$geo))
+  out$peso_estimado_bytes <- as.integer(round(2 * archivos * TABLERO_PUBLICAR_BYTES_POR_ARCHIVO))
   out$segundos_estimados <- round(TABLERO_PUBLICAR_SEG_BASE + archivos * TABLERO_PUBLICAR_SEG_POR_ARCHIVO, 1)
+  out$efecto <- .tablero_publicar_efecto(fuente, documento, plan$estados)
+  out$omitidos <- plan$omitidos
   out
 }
 

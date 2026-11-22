@@ -22,6 +22,8 @@
 #   GET  /api/dashboard/tablero/imagen/<id>  bytes de una imagen registrada (acepta ?sid= para <img>)
 #   GET  /api/dashboard/tablero/geo?nivel=  áreas del mapa del estudio con su procedencia
 #                                         (dashboard_tablero_geo.R)
+#   GET  /api/dashboard/tablero/recorridos/revision  avisos de cada paso de los recorridos contra la base
+#                                         (dashboard_tablero_recorridos.R); sin guardar nada
 #
 # Todas las rutas usan `.tablero_serializer()`: como el de la API, pero un NULL
 # de R sale como `null` y no como `{}`. Así un null del documento (un filtro
@@ -193,6 +195,12 @@ mount_dashboard_tablero <- function(pr) {
       documento <- .tablero_leer(session_get(sid))
       nivel <- if (is.character(nivel) && length(nivel) >= 1L && nzchar(nivel[[1]])) nivel[[1]] else NULL
       c(list(ok = TRUE), .tablero_geo_mapa(.tablero_fuente(sid), documento$territorio, nivel))
+    })) |>
+
+    # Lectura pura: sin recorridos no prepara la base.
+    plumber::pr_get("/api/dashboard/tablero/recorridos/revision", serializer = .tablero_serializer(),
+                    wrap_endpoint(function(req, res, ...) {
+      c(list(ok = TRUE), .tablero_recorridos_revision(session_header(req)))
     })) |>
 
     plumber::pr_get("/api/dashboard/tablero/fuente", serializer = .tablero_serializer(),
