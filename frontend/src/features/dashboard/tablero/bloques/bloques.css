@@ -360,7 +360,7 @@
 polyline.tb-radar-serie { fill: none; }
 .tb-radar-serie.is-total { fill: none; stroke: var(--tb-texto-suave); stroke-dasharray: 1.6 1.2; }
 .tb-radar-punto { fill: var(--tb-barra); }
-.tb-radar-rot { position: absolute; width: max-content; max-width: 30%; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; color: var(--tb-texto-suave); transform: translate(-50%, -50%); text-align: center; }
+.tb-radar-rot { position: absolute; width: max-content; max-width: 30%; min-width: min-content; overflow-wrap: normal; word-break: normal; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; color: var(--tb-texto-suave); transform: translate(-50%, -50%); text-align: center; }
 .tb-radar-rot[data-alinear="izquierda"] { transform: translate(0, -50%); text-align: left; }
 .tb-radar-rot[data-alinear="derecha"] { transform: translate(-100%, -50%); text-align: right; }
 .tb-radar-valores { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; }
@@ -680,14 +680,15 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-burbuja.is-resaltada { stroke: var(--tb-texto); stroke-width: 2.4; }
 /* Rótulos en HTML sobre el dibujo: siguen la letra por rol y no hace falta texto de SVG. */
 .tb-mapa-rotulos { position: absolute; inset: 0; pointer-events: none; }
-.tb-mapa-rot { position: absolute; display: flex; flex-direction: column; align-items: center; max-width: 30%; transform: translate(-50%, -50%); font-size: var(--pulso-type-caption-size); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); text-shadow: 0 0 3px var(--tb-superficie), 0 0 3px var(--tb-superficie); }
+/* `max-content`: cerca del borde derecho el ancho disponible se acorta y el rótulo partía su última palabra. */
+.tb-mapa-rot { position: absolute; display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 30%; min-width: min-content; overflow-wrap: normal; word-break: normal; transform: translate(-50%, -50%); font-size: var(--pulso-type-caption-size); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); text-shadow: 0 0 3px var(--tb-superficie), 0 0 3px var(--tb-superficie); }
 .tb-mapa-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
 .tb-mapa-rot > small { font-size: var(--pulso-type-micro-size); font-variant-numeric: tabular-nums; }
 .tb-mapa-numero { position: absolute; display: grid; place-items: center; width: 18px; height: 18px; transform: translate(-50%, -50%); border: 1px solid var(--tb-texto); border-radius: 50%; background: var(--tb-superficie); font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto); font-variant-numeric: tabular-nums; }
 .tb-mapa-numeros { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
 .tb-mapa-numeros > li { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .tb-mapa-numeros > li > b { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--tb-texto); color: var(--tb-superficie); font-size: var(--pulso-type-micro-size); }
-.tb-mapa-numeros > li > span:last-child { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
+.tb-mapa-numeros > li > span + span { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
 .tb-mapa-escala { position: absolute; left: 12px; bottom: 10px; display: flex; flex-direction: column; gap: 3px; width: 100%; pointer-events: none; font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
 .tb-mapa-escala > i { display: block; height: 3px; border-radius: 2px; background: var(--tb-texto-suave); }
 .tb-mapa-controles { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }

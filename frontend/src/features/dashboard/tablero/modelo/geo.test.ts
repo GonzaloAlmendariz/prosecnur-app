@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { causaSinArea, normalizarGeo, ubigeoValido } from "./geo";
+import { causaSinArea, normalizarGeo, ubigeoValido, vistaDelEstudio } from "./geo";
 
 describe("mapa del tablero", () => {
   it("sin nivel la respuesta no se lee", () => {
@@ -22,5 +22,20 @@ describe("mapa del tablero", () => {
     expect(ubigeoValido("1501", "distrito")).toBe(false);
     expect(ubigeoValido("15", "departamento")).toBe(true);
     expect(causaSinArea("sin_poligono")).toBe("El área no tiene contorno en la cartografía");
+  });
+
+  it("el encuadre es la caja de las áreas del estudio con cifra, con margen; sin ellas, la vista del motor", () => {
+    const g = normalizarGeo({
+      nivel: "distrito",
+      vista: [-78, -13, -76, -11],
+      areas: [
+        { ubigeo: "150135", nombre: "SMP", estudio: true, codigo: "smp", anillos: [[-77.1, -12, -77, -12, -77, -11.9, -77.1, -12]] },
+        { ubigeo: "150132", nombre: "SJL", estudio: true, codigo: "sjl", anillos: [[-77, -12.1, -76.9, -12.1, -76.9, -12, -77, -12.1]] },
+        { ubigeo: "150101", nombre: "LIMA", estudio: false, codigo: null, anillos: [[-78, -13, -76, -13, -76, -11, -78, -13]] },
+      ],
+    });
+    const v = vistaDelEstudio(g, new Set(["150135", "150132"]), 0.1);
+    expect(v?.map((x) => Number(x.toFixed(2)))).toEqual([-77.12, -12.12, -76.88, -11.88]);
+    expect(vistaDelEstudio(g, new Set())).toEqual([-78, -13, -76, -11]);
   });
 });

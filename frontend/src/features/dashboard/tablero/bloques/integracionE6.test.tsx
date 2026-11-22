@@ -24,7 +24,7 @@ import { Mapa } from "./Mapa";
 import { MapaCalor } from "./MapaCalor";
 import { bloqueDePrueba, contextoDePrueba, resultadoDePrueba } from "./pruebaDeBloques";
 import { Tabla } from "./Tabla";
-import { alturasDeLosNumeros, cajaDeRotulo, rotulosSinPisarse } from "./territorio";
+import { cajaDeRotulo } from "./territorio";
 
 let host: HTMLDivElement;
 let root: Root;
@@ -213,22 +213,7 @@ describe("filtro del lector sobre la pregunta territorial", () => {
 });
 
 describe("rótulos del mapa", () => {
-  // Dos áreas vecinas, a 60 unidades de lienzo en horizontal y 20 en vertical (Ate y Santa Anita, por ejemplo).
-  const candidatos = [
-    { clave: "a", numero: 1, x: 300, y: 200, nombre: "San Juan de Lurigancho", texto: "52.4 %" },
-    { clave: "b", numero: 2, x: 360, y: 220, nombre: "Santa Anita", texto: "41.0 %" },
-  ];
-  it("en un mapa ancho los dos se escriben; en uno angosto el segundo va numerado", () => {
-    expect([...rotulosSinPisarse(candidatos, 1200, 600).values()]).toEqual([null, null]);
-    expect([...rotulosSinPisarse(candidatos, 330, 600).values()]).toEqual([null, 2]);
-  });
-  it("el número de un rótulo que no cabe baja si en el centro de su área taparía un rótulo escrito", () => {
-    const numeros = rotulosSinPisarse(candidatos, 330, 600);
-    const centros = new Map([["a", { x: 300, y: 200 }], ["b", { x: 310, y: 205 }]]);
-    const y = alturasDeLosNumeros(candidatos, numeros, centros, 330, 600).get("b") ?? 0;
-    const caja = cajaDeRotulo(candidatos[0].nombre, candidatos[0].texto, 330, 600);
-    expect(y).toBeGreaterThan(200 + caja.alto / 2);
-  });
+  // La regla de colisión se prueba en `rotulosDelMapa.test.ts`.
   it("la caja del rótulo crece en el lienzo cuando el mapa se dibuja más angosto", () => {
     expect(cajaDeRotulo("Ate", "52 %", 300, 600).ancho).toBeGreaterThan(cajaDeRotulo("Ate", "52 %", 600, 600).ancho);
   });

@@ -67,8 +67,28 @@ const todos = {
   ],
 };
 
-function servir(tablero: Tablero) {
-  const archivos: Record<string, unknown> = { "tablero.json": tablero, "datos/p1/todos.json": todos };
+const fichaJson = {
+  resultado: {
+    medida: "ficha", variables: [], cruce: null, corte: [], ponderado: false, escala: "ficha", orden_filas: "consulta",
+    proporciones_suman_uno: null, base: 1283, avisos: [], celdas: [],
+    ficha: { casos: 1283, base: "b1", base_datos: "b1", ponderado: false, tipo: "Encuesta presencial", faltan: ["campo", "universo"] },
+  },
+};
+const indiceCon = (extra: Record<string, unknown>, resumen: Record<string, unknown> = {}) => ({
+  schema: "paquete/v1",
+  generado: "",
+  visor: true,
+  resumen: { paginas: 1, bloques: 1, filtros: { variables: ["E2_sex"], cruzar_dos: false }, estados: 3, completos: 3, base_insuficiente: 0, sin_publicar: 0, categorias: [], ...resumen },
+  carpetas: [],
+  recursos: [],
+  listas: [],
+  archivos: [],
+  peso_total_bytes: 0,
+  ...extra,
+});
+
+function servir(tablero: Tablero, mas: Record<string, unknown> = {}) {
+  const archivos: Record<string, unknown> = { "tablero.json": tablero, "datos/p1/todos.json": todos, ...mas };
   vi.stubGlobal(
     "fetch",
     vi.fn(async (url: URL | string) => {
@@ -152,5 +172,31 @@ describe("recorridos en el visor publicado", () => {
     expect(window.location.search).toContain("lamina=s2");
     expect(window.location.search).not.toContain("presentar=");
     expect(document.querySelectorAll(".tb-lectura-rec-item")).toHaveLength(3);
+  });
+});
+
+describe("ficha técnica y casos del estudio que publica el paquete (contrato E3, sección 16)", () => {
+  const conCierre: Recorrido = { ...recorrido, pasos: [pasoNuevo("s1", "portada", { titular: "Portada" }), pasoNuevo("s9", "cierre", { titular: "Ficha del estudio" })] };
+  const AVISO_VIEJO = "no trae la ficha técnica";
+
+  it("el cierre lee ficha.json aunque ninguna página tenga un bloque Ficha técnica", async () => {
+    servir(tableroCon([conCierre]), { "indice.json": indiceCon({ ficha: "ficha.json" }, { casos: 1283 }), "ficha.json": fichaJson });
+    await abrir("?pagina=p1&recorrido=r1&lamina=s9");
+    const cierre = document.querySelectorAll(".tb-lectura-rec-item")[1];
+    expect(cierre.textContent).toContain("Encuesta presencial");
+    expect(document.body.textContent).not.toContain(AVISO_VIEJO);
+  });
+
+  it("un paquete anterior, sin indice.ficha ni bloque Ficha técnica, conserva su aviso", async () => {
+    servir(tableroCon([conCierre]), { "indice.json": indiceCon({}) });
+    await abrir("?pagina=p1&recorrido=r1&lamina=s9");
+    expect(document.querySelectorAll(".tb-lectura-rec-item")[1].textContent).toContain(AVISO_VIEJO);
+  });
+
+  it("los casos del estudio salen del índice al abrir directo un enlace con filtro, sin bloque de conteo en la página", async () => {
+    const t: Tablero = { ...tableroCon([]), cortes: { variables: ["E2_sex"], cruzar_dos: false, formas: {} } };
+    servir(t, { "indice.json": indiceCon({ ficha: null }, { casos: 1283, casos_por_base: null }), "datos/p1/E2_sex=1.json": { ...todos, corte: [{ variable: "E2_sex", codigo: "1" }] } });
+    await abrir("?pagina=p1&filtro=E2_sex:1");
+    expect(document.querySelector(".visor-casos")?.textContent).toBe("1,283 casos en el estudio");
   });
 });

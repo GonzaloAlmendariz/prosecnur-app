@@ -167,16 +167,19 @@ describe("mapa de resultado en el modo de partida", () => {
 });
 
 describe("rótulos que chocan", () => {
-  it("el que pisa a otro va como su número del orden, con la lista debajo del mapa", () => {
-    const juntos: GeoDelTablero = { ...geo, areas: geo.areas.map((a) => (a.codigo === "smp" ? { ...a, centro: [-76.921, -12.021] as [number, number] } : a)) };
+  it("el que no cabe sin pisar a otro va como su número del orden, con la lista debajo del mapa", () => {
+    // San Martín de Porres encima de Ate: ningún rótulo cabe dentro sin tapar el área vecina; el de Ate, más corto,
+    // cabe a un lado y el de San Martín de Porres no cabe en ningún lado.
+    const ate = geo.areas.find((a) => a.codigo === "ate");
+    const juntos: GeoDelTablero = { ...geo, areas: geo.areas.map((a) => (a.codigo === "smp" && ate ? { ...a, centro: ate.centro, anillos: ate.anillos } : a)) };
     const r = mapa([
       ["ate", "Ate (Vitarte)", "150103", 0.524, 210, "publicable"],
       ["smp", "San Martín de Porres", "150135", 0.617, 222, "publicable"],
     ]);
     pintar(Mapa, bMapa, r, ctx({ geo: juntos }));
-    expect(host.querySelectorAll(".tb-mapa-rot")).toHaveLength(1);
-    expect(host.querySelector(".tb-mapa-numero")?.textContent).toBe("2");
-    expect(host.querySelector(".tb-mapa-numeros")?.textContent).toBe(`2Ate (Vitarte)52.4${E}%`);
+    expect([...host.querySelectorAll(".tb-mapa-rot")].map((x) => x.textContent)).toEqual([`Ate (Vitarte)52.4${E}%`]);
+    expect(host.querySelector(".tb-mapa-numero")?.textContent).toBe("1");
+    expect(host.querySelector(".tb-mapa-numeros")?.textContent).toBe(`1San Martín de Porres61.7${E}%`);
   });
 });
 

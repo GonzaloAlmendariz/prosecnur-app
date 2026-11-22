@@ -98,78 +98,110 @@ export function codigosMarcados(r: Resultado, propios: readonly { variable: stri
   return [...new Set([...delMotor, ...delLector])];
 }
 
-/** Un rótulo candidato del mapa: su centro en unidades del lienzo y sus dos líneas de texto. */
-export type RotuloCandidato = { clave: string; numero: number; x: number; y: number; nombre: string; texto: string };
-
 /**
  * Caja de un rótulo del mapa en unidades del lienzo (`anchoDelLienzo` de ancho). El rótulo es HTML
  * de tamaño fijo en píxeles sobre un dibujo que se escala: en un bloque angosto ocupa más lienzo.
  * Medidas de la hoja (`.tb-mapa-rot`): nombre en letra de pie (11.5 px, unos 6.3 px por carácter),
  * cifra en letra mínima (10 px, unos 5.5 px), alto de línea 1.2 y ancho máximo del 30 % del mapa,
- * con el nombre en varias líneas si no cabe. `anchoEnPantalla` es el ancho del mapa dibujado, en px.
+ * con el nombre en varias líneas si no cabe, sin partir una palabra. `anchoEnPantalla` es el ancho del mapa dibujado, en px.
  */
 export function cajaDeRotulo(nombre: string, texto: string, anchoEnPantalla: number, anchoDelLienzo: number): { ancho: number; alto: number } {
   const px = anchoEnPantalla > 0 ? anchoEnPantalla : anchoDelLienzo;
   const escala = anchoDelLienzo / px;
   const tope = 0.3 * px;
+  const palabras = nombre.split(/\s+/).filter(Boolean).map((w) => w.length * 6.3);
   const anchoNombre = nombre.length * 6.3;
   const anchoTexto = texto.length * 5.5;
-  const lineas = Math.max(1, Math.ceil(anchoNombre / tope));
-  const ancho = Math.min(Math.max(anchoNombre, anchoTexto), tope) + 6;
+  // Una palabra no se parte: la más larga fija el ancho mínimo (`min-width: min-content` en la hoja).
+  const ancho = Math.max(Math.min(Math.max(anchoNombre, anchoTexto), tope), ...palabras, anchoTexto);
+  // Líneas del nombre, llenando cada una palabra por palabra hasta el ancho del rótulo.
+  let lineas = 1;
+  let enLinea = 0;
+  for (const w of palabras) {
+    if (enLinea > 0 && enLinea + 6.3 + w > ancho) {
+      lineas += 1;
+      enLinea = w;
+    } else enLinea += (enLinea > 0 ? 6.3 : 0) + w;
+  }
   const alto = lineas * 13.8 + (texto ? 12 : 0) + 4;
-  return { ancho: ancho * escala, alto: alto * escala };
+  return { ancho: (ancho + 6) * escala, alto: alto * escala };
 }
 
-/**
- * Qué rótulos se escriben y cuáles van como su número del orden (prototipo, "Números del mapa"):
- * en el orden recibido (de mayor a menor cifra), el que pisaría a uno ya escrito va numerado.
- * Devuelve, por clave, `null` si se escribe o su `numero` (su puesto en el orden de las áreas).
- */
-export function rotulosSinPisarse(
-  candidatos: readonly RotuloCandidato[],
-  anchoEnPantalla: number,
-  anchoDelLienzo: number,
-): Map<string, number | null> {
-  const puestos: { x0: number; y0: number; x1: number; y1: number }[] = [];
-  const out = new Map<string, number | null>();
-  candidatos.forEach((c) => {
-    const { ancho, alto } = cajaDeRotulo(c.nombre, c.texto, anchoEnPantalla, anchoDelLienzo);
-    const caja = { x0: c.x - ancho / 2, y0: c.y - alto / 2, x1: c.x + ancho / 2, y1: c.y + alto / 2 };
-    const pisa = puestos.some((b) => caja.x0 < b.x1 && caja.x1 > b.x0 && caja.y0 < b.y1 && caja.y1 > b.y0);
-    if (!pisa) puestos.push(caja);
-    out.set(c.clave, pisa ? c.numero : null);
-  });
-  return out;
-}
+/** Caja en unidades del lienzo. */
+export type CajaDelLienzo = { x0: number; y0: number; x1: number; y1: number };
+
+/** Un área por rotular: su centro y su caja en el lienzo (con el zoom), su puesto en el orden y sus dos líneas. */
+export type AnclaDeRotulo = { clave: string; numero: number; centro: { x: number; y: number }; caja: CajaDelLienzo; nombre: string; texto: string };
+
+/** Dónde va cada área: su rótulo escrito (`numero: null`) o su número, con el centro de lo que se dibuja. */
+export type RotuloUbicado = { numero: number | null; x: number; y: number };
 
 /**
- * Altura de cada número del mapa para que no tape un rótulo escrito: el número (un círculo de 18 px) va en el
- * centro de su área y, si cae sobre un rótulo, baja hasta debajo de él. Devuelve la `y` de cada número, por clave.
+ * Dónde va el rótulo de cada área del mapa, con criterio de cartografía sobria (prototipo, "Números del mapa"):
+ *
+ * - En el orden recibido (de mayor a menor cifra), el rótulo va dentro de su área si cabe en ella; si no, a un
+ *   lado de su área (derecha, izquierda, arriba o abajo; con burbujas, primero arriba y abajo).
+ * - Un rótulo solo se escribe si en ese lugar no pisa otro rótulo, el número de otra área, otra área del estudio,
+ *   un control del mapa (`reservadas`) ni el borde del lienzo. Si no cabe en ningún lado, el área queda con su
+ *   número, que remite a la lista de áreas debajo del mapa: en su centro o, si ahí tapa un rótulo u otro número,
+ *   justo al lado.
+ *
+ * Todo en unidades del lienzo (`ancho` por `alto`); `anchoEnPantalla` es el ancho del mapa dibujado, en px.
  */
-export function alturasDeLosNumeros(
-  candidatos: readonly RotuloCandidato[],
-  numeros: ReadonlyMap<string, number | null>,
-  centros: ReadonlyMap<string, { x: number; y: number }>,
+export function ubicarRotulos(
+  anclas: readonly AnclaDeRotulo[],
   anchoEnPantalla: number,
-  anchoDelLienzo: number,
-): Map<string, number> {
-  const px = anchoEnPantalla > 0 ? anchoEnPantalla : anchoDelLienzo;
-  const r = (11 * anchoDelLienzo) / px;
-  const escritos = candidatos
-    .filter((c) => numeros.get(c.clave) === null)
-    .map((c) => {
-      const { ancho, alto } = cajaDeRotulo(c.nombre, c.texto, anchoEnPantalla, anchoDelLienzo);
-      return { x0: c.x - ancho / 2, x1: c.x + ancho / 2, y0: c.y - alto / 2, y1: c.y + alto / 2 };
-    });
-  const out = new Map<string, number>();
-  for (const c of candidatos) {
-    if (numeros.get(c.clave) === null) continue;
-    const centro = centros.get(c.clave) ?? { x: c.x, y: c.y };
-    let y = centro.y;
-    for (const b of escritos) {
-      if (centro.x + r > b.x0 && centro.x - r < b.x1 && y + r > b.y0 && y - r < b.y1) y = b.y1 + r;
+  ancho = 600,
+  alto = 450,
+  reservadas: readonly CajaDelLienzo[] = [],
+  burbujas = false,
+): Map<string, RotuloUbicado> {
+  const px = anchoEnPantalla > 0 ? anchoEnPantalla : ancho;
+  const u = ancho / px;
+  const radio = 11 * u;
+  const hueco = 3 * u;
+  const cruzan = (a: CajaDelLienzo, b: CajaDelLienzo) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const contiene = (a: CajaDelLienzo, b: CajaDelLienzo) => b.x0 >= a.x0 && b.x1 <= a.x1 && b.y0 >= a.y0 && b.y1 <= a.y1;
+  const lienzo = { x0: 0, y0: 0, x1: ancho, y1: alto };
+  const numeroDe = (a: AnclaDeRotulo) => ({ x0: a.centro.x - radio, y0: a.centro.y - radio, x1: a.centro.x + radio, y1: a.centro.y + radio });
+  const escritos: CajaDelLienzo[] = [];
+  const conRotulo = new Set<string>();
+  const out = new Map<string, RotuloUbicado>();
+  for (const a of anclas) {
+    const { ancho: w, alto: h } = cajaDeRotulo(a.nombre, a.texto, anchoEnPantalla, ancho);
+    const en = (x: number, y: number) => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 });
+    const { caja, centro } = a;
+    const dentro = !burbujas ? [en(centro.x, centro.y)].filter((c) => contiene(caja, c)) : [];
+    const derecha = en(caja.x1 + hueco + w / 2, centro.y);
+    const izquierda = en(caja.x0 - hueco - w / 2, centro.y);
+    const arriba = en(centro.x, caja.y0 - hueco - h / 2);
+    const abajo = en(centro.x, caja.y1 + hueco + h / 2);
+    const fuera = burbujas ? [arriba, abajo, derecha, izquierda] : [derecha, izquierda, arriba, abajo];
+    const libre = (c: CajaDelLienzo, propia: boolean) =>
+      contiene(lienzo, c) &&
+      !escritos.some((e) => cruzan(c, e)) &&
+      !reservadas.some((r) => cruzan(c, r)) &&
+      // Dentro de su área el rótulo tapa su propio número, que ya no se dibuja.
+      anclas.every((o) => (o === a ? propia || !cruzan(c, o.caja) : !cruzan(c, o.caja) && (conRotulo.has(o.clave) || !cruzan(c, numeroDe(o)))));
+    const elegido = dentro.find((c) => libre(c, true)) ?? fuera.find((c) => libre(c, false));
+    if (elegido) {
+      escritos.push(elegido);
+      conRotulo.add(a.clave);
+      out.set(a.clave, { numero: null, x: (elegido.x0 + elegido.x1) / 2, y: (elegido.y0 + elegido.y1) / 2 });
     }
-    out.set(c.clave, y);
+  }
+  // Los números van en el centro de su área; si ahí tapan un rótulo u otro número, al primer lugar libre de al
+  // lado (abajo, arriba, derecha, izquierda y en diagonal), sin salir del lienzo.
+  const puestos: CajaDelLienzo[] = [];
+  const paso = 2 * radio + hueco;
+  const desplazamientos = [[0, 0], [0, 1], [0, -1], [1, 0], [-1, 0], [1, 1], [-1, 1], [1, -1], [-1, -1], [0, 2], [0, -2], [2, 0], [-2, 0]];
+  for (const a of anclas) {
+    if (conRotulo.has(a.clave)) continue;
+    const libre = (c: CajaDelLienzo) => contiene(lienzo, c) && !escritos.some((e) => cruzan(c, e)) && !puestos.some((e) => cruzan(c, e));
+    const caja = (x: number, y: number) => ({ x0: x - radio, y0: y - radio, x1: x + radio, y1: y + radio });
+    const lugar = desplazamientos.map(([dx, dy]) => caja(a.centro.x + dx * paso, a.centro.y + dy * paso)).find(libre) ?? caja(a.centro.x, a.centro.y);
+    puestos.push(lugar);
+    out.set(a.clave, { numero: a.numero, x: (lugar.x0 + lugar.x1) / 2, y: (lugar.y0 + lugar.y1) / 2 });
   }
   return out;
 }

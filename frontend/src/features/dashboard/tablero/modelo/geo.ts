@@ -135,3 +135,29 @@ export function causaSinArea(motivo: MotivoSinArea): string {
   if (motivo === "sin_poligono") return "El área no tiene contorno en la cartografía";
   return "Sin área";
 }
+
+/**
+ * Encuadre del mapa: la caja de las áreas del estudio que tienen cifra (`ubigeos`), agrandada por un margen en
+ * cada lado (fracción del lado mayor), para que esas áreas llenen el lienzo y quede aire para los rótulos. Las
+ * áreas de contexto se ven alrededor hasta donde alcance. Sin esas áreas, la vista que publica el motor.
+ */
+export function vistaDelEstudio(geo: GeoDelTablero, ubigeos: ReadonlySet<string>, margen = 0.08): [number, number, number, number] | null {
+  let x0 = Infinity;
+  let y0 = Infinity;
+  let x1 = -Infinity;
+  let y1 = -Infinity;
+  for (const a of geo.areas) {
+    if (!a.estudio || !ubigeos.has(a.ubigeo)) continue;
+    for (const r of a.anillos) {
+      for (let i = 0; i + 1 < r.length; i += 2) {
+        x0 = Math.min(x0, r[i]);
+        x1 = Math.max(x1, r[i]);
+        y0 = Math.min(y0, r[i + 1]);
+        y1 = Math.max(y1, r[i + 1]);
+      }
+    }
+  }
+  if (!Number.isFinite(x0)) return geo.vista;
+  const m = Math.max(x1 - x0, y1 - y0) * margen;
+  return [x0 - m, y0 - m, x1 + m, y1 + m];
+}

@@ -28,6 +28,7 @@ import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
 import { corteDelBloque } from "../features/dashboard/tablero/modelo/corteDeBloque";
 import { normalizarEstadoDelPaquete, normalizarIndiceDelPaquete, normalizarTablero } from "../features/dashboard/tablero/modelo/normalizar";
 import type { Filtro, IndiceDelPaquete, Pagina, Resultado, ResultadosPorBloque, Tablero } from "../features/dashboard/tablero/modelo/tipos";
+import { estudioDelIndice, type EstudioDelPaquete } from "./estudioDelPaquete";
 import { soltarReferenciasAusentes } from "./recorridosDelVisor";
 
 /** Lee un archivo del paquete por su ruta relativa y devuelve su JSON sin interpretar. */
@@ -220,18 +221,23 @@ export type PaqueteAbierto = {
   indice: IndiceDelPaquete | null;
   /** Láminas (`claveDeLamina`) que citaban una referencia que el paquete no trae (`soltarReferenciasAusentes`). */
   laminasConAusentes?: ReadonlySet<string>;
+  /** Ficha técnica y casos del estudio del índice (contrato E3, sección 16); ausente en un paquete de prueba. */
+  estudio?: EstudioDelPaquete;
 };
 
 export async function abrirPaquete(leer: LectorDeArchivos): Promise<PaqueteAbierto> {
   const { crudo, ausentes } = soltarReferenciasAusentes(await leer("tablero.json"));
   const tablero = normalizarTablero(crudo);
   let indice: IndiceDelPaquete | null = null;
+  let estudio: EstudioDelPaquete | undefined;
   try {
-    indice = normalizarIndiceDelPaquete(await leer("indice.json"));
+    const crudo = await leer("indice.json");
+    indice = normalizarIndiceDelPaquete(crudo);
+    estudio = estudioDelIndice(crudo);
   } catch (e) {
     if (!(e instanceof ArchivoAusente)) throw e;
   }
-  return { tablero, indice, laminasConAusentes: ausentes };
+  return { tablero, indice, laminasConAusentes: ausentes, ...(estudio ? { estudio } : {}) };
 }
 
 /**

@@ -28,7 +28,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type PointerEvent as EventoDePuntero } from "react";
 import { Minus, Plus } from "../../../../vendor/lucide-react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
-import { causaSinArea, NOMBRE_DEL_NIVEL, type AreaDelMapa, type GeoDelTablero, type MotivoSinArea } from "../modelo/geo";
+import { causaSinArea, NOMBRE_DEL_NIVEL, vistaDelEstudio, type AreaDelMapa, type GeoDelTablero, type MotivoSinArea } from "../modelo/geo";
 import {
   ALTO_DEL_MAPA,
   ANCHO_DEL_MAPA,
@@ -46,7 +46,7 @@ import {
   type Proyeccion,
   type Zoom,
 } from "../modelo/proyeccion";
-import type { Bloque, Resultado, TerritorioDelResultado } from "../modelo/tipos";
+import type { AreaDelResultado, Bloque, Resultado, TerritorioDelResultado } from "../modelo/tipos";
 import { BloqueMarco, corteDesdeContexto, rotuloCortoDe, segunCarga, textoDelAspecto } from "./BloqueMarco";
 import { esEnunciado, rotuloCorto } from "../modelo/rotulos";
 import { useDetalleDelBloque, resaltada, type PropsDeMarca, type MarcaDelDetalle } from "./detalleDelBloque";
@@ -58,12 +58,12 @@ import {
   enCasos,
   nombreDelArea,
   notaDeBasePequena,
-  alturasDeLosNumeros,
-  cajaDeRotulo,
   ordenarAreas,
-  rotulosSinPisarse,
   textoDelArea,
+  ubicarRotulos,
   valorDelArea,
+  type AnclaDeRotulo,
+  type CajaDelLienzo,
   type MedidaDelMapa,
 } from "./territorio";
 
@@ -101,8 +101,12 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
   const arrastre = useRef<{ x: number; y: number } | null>(null);
   const [anchoEnPantalla, setAnchoEnPantalla] = useState(0);
   const burbujas = esDeBurbujas(bloque);
-  const p = useMemo(() => proyectar(geo.vista ?? cajaDeAnillos(geo.areas.flatMap((a) => a.anillos)) ?? [-1, -1, 1, 1]), [geo]);
   const porUbigeo = useMemo(() => new Map(t.areas.map((a) => [a.ubigeo, a])), [t.areas]);
+  // Encuadre a las áreas del estudio con margen: llenan el lienzo y el contexto queda alrededor.
+  const p = useMemo(
+    () => proyectar(vistaDelEstudio(geo, new Set(porUbigeo.keys())) ?? cajaDeAnillos(geo.areas.flatMap((a) => a.anillos)) ?? [-1, -1, 1, 1]),
+    [geo, porUbigeo],
+  );
   const marcados = new Set(codigosMarcados(r, corteDesdeContexto(bloque, contexto).propios));
   const valores = t.areas.map((a) => valorDelArea(a, medida, t)).filter((v): v is number => v !== null);
   const min = valores.length ? Math.min(...valores) : 0;
@@ -213,46 +217,50 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
     );
   };
 
-  // Rótulos: de mayor a menor cifra; el que pisa a uno ya puesto va como su número del orden, con la lista
-  // debajo del mapa (prototipo, "Números del mapa"). Las cajas se miden con el ancho del mapa en pantalla: en un
-  // bloque angosto el mismo rótulo ocupa más lienzo y antes pisa al vecino.
+  // Rótulos: de mayor a menor cifra, dentro de su área si cabe o a un lado; el que no cabe sin pisar a otro rótulo,
+  // a otra área, a un número o a los controles va como su número del orden, con la lista debajo del mapa
+  // (prototipo, "Números del mapa"). Las cajas se miden con el ancho del mapa en pantalla: en un bloque angosto el
+  // mismo rótulo ocupa más lienzo.
+  const u = W / Math.max(1, anchoEnPantalla || W);
+  // Sin la opción que colorea el mapa, cada área diría "Sin cifra elegida": la leyenda ya lo dice una vez.
+  const sinCifra = t.cifra === null && medida === "cifra";
+  const cifraDe = (x: AreaDelResultado) => (sinCifra ? "" : textoDelArea(x, medida, t, contexto.minimo));
   const orden = ordenarAreas(t.areas, medida, t);
-  const visibles = orden.flatMap((x, i) => {
+  const anclas = orden.flatMap((x, i): AnclaDeRotulo[] => {
     const a = geo.areas.find((g) => g.ubigeo === x.ubigeo);
     const c = x.centro ?? a?.centro;
     if (!a || !c || !porUbigeo.has(x.ubigeo)) return [];
     const centro = conZoom(zoom, p.x(c[0]), p.y(c[1]));
     if (centro.x < 0 || centro.x > W || centro.y < 0 || centro.y > H) return [];
-    // Con burbujas el rótulo va sobre la burbuja, no encima de ella (prototipo, `-mapa-burbujas`); si no cabe
-    // arriba, debajo.
     const v = burbujas ? valorDelArea(x, medida, t) : null;
-    if (v === null) return [{ x, q: centro, centro, numero: i + 1 }];
-    const radio = radioDeBurbuja(v, maxBurbuja) * zoom.k;
-    const medio = cajaDeRotulo(nombreDelArea(x), textoDelArea(x, medida, t, contexto.minimo), anchoEnPantalla, W).alto / 2;
-    const arriba = centro.y - radio - medio - 2;
-    return [{ x, q: { x: centro.x, y: arriba - medio >= 0 ? arriba : centro.y + radio + medio + 2 }, centro, numero: i + 1 }];
+    let caja: CajaDelLienzo;
+    if (v !== null) {
+      // Con burbujas el rótulo se ubica alrededor de la burbuja (prototipo, `-mapa-burbujas`).
+      const radio = radioDeBurbuja(v, maxBurbuja) * zoom.k;
+      caja = { x0: centro.x - radio, y0: centro.y - radio, x1: centro.x + radio, y1: centro.y + radio };
+    } else {
+      const enLienzo = cajaEnLienzo(a, p);
+      if (!enLienzo) return [];
+      const q0 = conZoom(zoom, enLienzo.x0, enLienzo.y0);
+      const q1 = conZoom(zoom, enLienzo.x1, enLienzo.y1);
+      caja = { x0: q0.x, y0: q0.y, x1: q1.x, y1: q1.y };
+    }
+    return [{ clave: x.ubigeo, numero: i + 1, centro, caja, nombre: nombreDelArea(x), texto: cifraDe(x) }];
   });
+  // Los controles (arriba a la derecha) y la barra de escala (abajo a la izquierda) no se tapan.
+  const reservadas: CajaDelLienzo[] = [
+    { x0: W - 44 * u - (zoom.k > 1 ? 40 * u : 0), y0: 0, x1: W, y1: (zoom.k > 1 ? 108 : 72) * u },
+    { x0: 0, y0: H - 36 * u, x1: 16 * u + barra.largo, y1: H },
+  ];
   // En una lámina (W6) cada área lleva su número y la lista va debajo: los rótulos escritos se montaban entre sí al
   // escalar la lámina, y al imprimir la lista quedaba sobre el pie (X1).
-  const numeros = contexto.modo === "lamina"
-    ? new Map(visibles.map((o) => [o.x.ubigeo, o.numero]))
-    : rotulosSinPisarse(
-        visibles.map((o) => ({ clave: o.x.ubigeo, numero: o.numero, x: o.q.x, y: o.q.y, nombre: nombreDelArea(o.x), texto: textoDelArea(o.x, medida, t, contexto.minimo) })),
-        anchoEnPantalla,
-        W,
-      );
-  // El número de un rótulo que no cabe va en el centro de su área (o de su burbuja), no donde iría el rótulo; si
-  // ahí tapa un rótulo escrito, baja hasta debajo de él.
-  const alturas = alturasDeLosNumeros(
-    visibles.map((o) => ({ clave: o.x.ubigeo, numero: o.numero, x: o.q.x, y: o.q.y, nombre: nombreDelArea(o.x), texto: textoDelArea(o.x, medida, t, contexto.minimo) })),
-    numeros,
-    new Map(visibles.map((o) => [o.x.ubigeo, o.centro])),
-    anchoEnPantalla,
-    W,
-  );
-  const rotulos = visibles.map((o) => {
-    const numero = numeros.get(o.x.ubigeo) ?? null;
-    return { x: o.x, q: numero === null ? o.q : { x: o.centro.x, y: alturas.get(o.x.ubigeo) ?? o.centro.y }, numero };
+  const ubicados =
+    contexto.modo === "lamina"
+      ? new Map(anclas.map((o) => [o.clave, { numero: o.numero, x: o.centro.x, y: o.centro.y }]))
+      : ubicarRotulos(anclas, anchoEnPantalla, W, H, reservadas, burbujas);
+  const rotulos = orden.flatMap((x) => {
+    const o = ubicados.get(x.ubigeo);
+    return o ? [{ x, q: { x: o.x, y: o.y }, numero: o.numero }] : [];
   });
   const numerados = rotulos.filter((o) => o.numero !== null);
   return (
@@ -319,7 +327,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
             o.numero === null ? (
               <span key={o.x.ubigeo} className="tb-mapa-rot" style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
                 <b>{nombreDelArea(o.x)}</b>
-                <small>{textoDelArea(o.x, medida, t, contexto.minimo)}</small>
+                {sinCifra ? null : <small>{cifraDe(o.x)}</small>}
               </span>
             ) : (
               <span key={o.x.ubigeo} className="tb-mapa-numero" data-qa-geometry-capacity="owned" style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
@@ -353,7 +361,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
             <li key={o.x.ubigeo}>
               <b>{o.numero}</b>
               <span>{nombreDelArea(o.x)}</span>
-              <span>{textoDelArea(o.x, medida, t, contexto.minimo)}</span>
+              {sinCifra ? null : <span>{cifraDe(o.x)}</span>}
             </li>
           ))}
         </ol>

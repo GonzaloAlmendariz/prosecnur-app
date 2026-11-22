@@ -73,8 +73,8 @@ export function fichaDelTablero(tablero: Pick<Tablero, "paginas">): { pagina: Pa
 }
 
 /**
- * La ficha técnica de las láminas de cierre y metodología cuando el tablero no tiene un bloque Ficha técnica:
- * el paquete solo la publica en la página que la muestra.
+ * La ficha técnica de las láminas de cierre y metodología en un paquete anterior a `ficha.json` (contrato E3,
+ * 16.1) cuyo tablero no tiene un bloque Ficha técnica: ese paquete solo la publicaba en la página que la muestra.
  */
 export const FICHA_FUERA_DEL_PAQUETE: CargaDeBloque = {
   estado: "error",

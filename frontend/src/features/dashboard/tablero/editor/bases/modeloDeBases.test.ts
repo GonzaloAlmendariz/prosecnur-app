@@ -208,19 +208,19 @@ describe("aviso al cambiar la base de una página con gráficos", () => {
   };
 
   it("cuenta los gráficos que heredan la base y usan una pregunta que la base nueva no tiene", () => {
-    expect(graficosSinPreguntaAlCambiarDeBase(pagina, ["p1", "p15", "sexo"])).toEqual({ conPregunta: 3, sinPregunta: 1 });
-    expect(graficosSinPreguntaAlCambiarDeBase(pagina, ["p1", "p15", "sexo", "solo_docentes"])).toEqual({ conPregunta: 3, sinPregunta: 0 });
-    expect(graficosSinPreguntaAlCambiarDeBase(pagina, [])).toEqual({ conPregunta: 3, sinPregunta: 3 });
+    expect(graficosSinPreguntaAlCambiarDeBase(pagina, ["p1", "p15", "sexo"])).toEqual({ conPregunta: 3, sinPregunta: 1, bloquesSinPregunta: ["c"] });
+    expect(graficosSinPreguntaAlCambiarDeBase(pagina, ["p1", "p15", "sexo", "solo_docentes"])).toEqual({ conPregunta: 3, sinPregunta: 0, bloquesSinPregunta: [] });
+    expect(graficosSinPreguntaAlCambiarDeBase(pagina, [])).toEqual({ conPregunta: 3, sinPregunta: 3, bloquesSinPregunta: ["a", "b", "c"] });
   });
 
   it("los gráficos con base propia, los que comparan bases y los que no tienen pregunta no cuentan", () => {
-    expect(graficosSinPreguntaAlCambiarDeBase({ bloques: pagina.bloques.slice(3) }, [])).toEqual({ conPregunta: 0, sinPregunta: 0 });
+    expect(graficosSinPreguntaAlCambiarDeBase({ bloques: pagina.bloques.slice(3) }, [])).toEqual({ conPregunta: 0, sinPregunta: 0, bloquesSinPregunta: [] });
   });
 
   it("el aviso dice cuántos gráficos quedarían sin pregunta, con la concordancia de número", () => {
-    expect(textoDelCambioDeBase(2, 5, "Docentes")).toBe("2 de 5 gráficos quedarían sin pregunta: la base Docentes no la tiene.");
-    expect(textoDelCambioDeBase(1, 1, "Docentes")).toBe("El gráfico de la página quedaría sin pregunta: la base Docentes no la tiene.");
-    expect(textoDelCambioDeBase(1, 4, "Docentes")).toBe("1 de 4 gráficos quedaría sin pregunta: la base Docentes no la tiene.");
+    expect(textoDelCambioDeBase(2, 5, "Docentes")).toBe("2 de 5 gráficos quedarían sin pregunta: la base Docentes no tiene sus preguntas.");
+    expect(textoDelCambioDeBase(1, 1, "Docentes")).toBe("El gráfico de la página quedaría sin pregunta: la base Docentes no tiene su pregunta.");
+    expect(textoDelCambioDeBase(1, 4, "Docentes")).toBe("1 de 4 gráficos quedaría sin pregunta: la base Docentes no tiene su pregunta.");
     expect(textoDelCambioDeBase(0, 1, "Docentes")).toBe("El gráfico de la página tiene su pregunta en la base Docentes.");
   });
 });

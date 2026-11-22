@@ -22,11 +22,12 @@ import type { BasesDeLaVista } from "../features/dashboard/tablero/modelo/contra
 import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
 import type { GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import { piezasDeLamina } from "../features/dashboard/tablero/modelo/maquetas";
-import type { Recorrido } from "../features/dashboard/tablero/modelo/tipos";
+import type { Recorrido, Resultado } from "../features/dashboard/tablero/modelo/tipos";
 import { datosDelEstudio } from "../features/dashboard/tablero/vista/datosDelEstudio";
 import { LecturaPorLaminas } from "../features/dashboard/tablero/vista/LecturaPorLaminas";
 import { Presentacion } from "../features/dashboard/tablero/vista/Presentacion";
 import { ArrowLeft, Play } from "../vendor/lucide-react";
+import { resultadoDeLaFicha } from "./estudioDelPaquete";
 import { LaminaDelPaquete, type ContextoDeLaminas } from "./LaminaDelPaquete";
 import { geoDelPaquete, imagenesDelPaquete, rutaDeGeo, type LectorDeArchivos, type PaqueteAbierto } from "./origenPaquete";
 import { enunciadosDelIndice, etiquetasDelIndice, FICHA_FUERA_DEL_PAQUETE, fichaDelTablero, type DireccionDelRecorrido } from "./recorridosDelVisor";
@@ -41,7 +42,7 @@ export type RecorridoDelVisorProps = {
   indice: number;
   presentando: boolean;
   movimientoReducido: boolean;
-  /** Casos del estudio que el visor ya leyó (el bloque de conteo); la portada los muestra. Sin ellos, los de la ficha. */
+  /** Casos del estudio de la base predeterminada (los del índice o, en un paquete anterior, los del bloque de conteo); la portada los muestra. Sin ellos, los de la ficha. */
   casos?: number | null;
   alCambiar: (direccion: DireccionDelRecorrido) => void;
   alVolver: () => void;
@@ -51,29 +52,37 @@ export type RecorridoDelVisorProps = {
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
 
-/** Ficha técnica del estudio para el cierre y la metodología: la del bloque Ficha técnica del tablero, si tiene uno. */
-function useFichaDelPaquete(paquete: PaqueteAbierto, origen: OrigenDeResultados, recorrido: Recorrido): CargaDeBloque {
+/**
+ * Ficha técnica del estudio para el cierre y la metodología: la de `ficha.json` si el índice la anuncia (contrato
+ * E3, 16.1). Un paquete anterior no la trae: entonces la del bloque Ficha técnica del tablero, si tiene uno.
+ */
+function useFichaDelPaquete(paquete: PaqueteAbierto, origen: OrigenDeResultados, leer: LectorDeArchivos, recorrido: Recorrido): CargaDeBloque {
   const { tablero } = paquete;
+  const rutaDeFicha = paquete.estudio?.ficha ?? null;
   const pide = useMemo(() => recorrido.pasos.some((p) => piezasDeLamina(tablero, p).ficha), [tablero, recorrido]);
   const [carga, setCarga] = useState<CargaDeBloque>(CARGANDO);
   useEffect(() => {
     if (!pide) return undefined;
-    const ubicada = fichaDelTablero(tablero);
-    if (!ubicada) {
+    const ubicada = rutaDeFicha ? null : fichaDelTablero(tablero);
+    if (!rutaDeFicha && !ubicada) {
       setCarga(FICHA_FUERA_DEL_PAQUETE);
       return undefined;
     }
     const control = new AbortController();
-    origen
-      .resultadosDePagina({ ...ubicada.pagina, bloques: [ubicada.bloque] }, [], control.signal)
-      .then((r) => {
-        if (!control.signal.aborted) setCarga({ estado: "listo", resultado: r[ubicada.bloque.id] ?? null });
+    const pedido: Promise<Resultado | null> = rutaDeFicha
+      ? leer(rutaDeFicha, control.signal).then(resultadoDeLaFicha)
+      : ubicada
+        ? origen.resultadosDePagina({ ...ubicada.pagina, bloques: [ubicada.bloque] }, [], control.signal).then((r) => r[ubicada.bloque.id] ?? null)
+        : Promise.resolve(null);
+    pedido
+      .then((resultado) => {
+        if (!control.signal.aborted) setCarga({ estado: "listo", resultado });
       })
       .catch((e: unknown) => {
         if (!control.signal.aborted) setCarga({ estado: "error", mensaje: e instanceof Error && e.message ? e.message : "El paquete no respondió." });
       });
     return () => control.abort();
-  }, [pide, tablero, origen]);
+  }, [pide, tablero, origen, leer, rutaDeFicha]);
   return pide ? carga : FICHA_FUERA_DEL_PAQUETE;
 }
 
@@ -105,7 +114,7 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
   const { paquete, origen, leer, bases, recorrido, indice, presentando, movimientoReducido, casos = null, alCambiar, alVolver, alListo } = props;
   const { tablero } = paquete;
   const base = bases.activa ?? basePredeterminada(tablero);
-  const ficha = useFichaDelPaquete(paquete, origen, recorrido);
+  const ficha = useFichaDelPaquete(paquete, origen, leer, recorrido);
   const geo = useGeoDelRecorrido(paquete, leer, recorrido, base);
   const contexto = useMemo(
     (): ContextoDeLaminas => ({

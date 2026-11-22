@@ -15,7 +15,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ColumnasDeRejilla, FiltroActivo, OrigenDeResultados, Resaltado } from "../features/dashboard/tablero/modelo/contratoVista";
-import { baseDePagina, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
+import { baseDePagina, basePredeterminada, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import { BarraFiltros, type FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
@@ -59,6 +59,7 @@ import { copiarEnElVisor, entregarPngDelVisor } from "./entregaDelVisor";
 import { leerPermisos } from "../features/dashboard/tablero/lector/publicado/permisosDelLector";
 import { atributosDeTema } from "../features/dashboard/tablero/lector/publicado/temaDelTablero";
 import { EntradaDeRecorridos } from "./EntradaDeRecorridos";
+import { casosDeLaBase } from "./estudioDelPaquete";
 import { RecorridoDelVisor } from "./RecorridoDelVisor";
 import { escribirRecorridoEnDireccion, leerRecorridoDeDireccion, resolverRecorrido, type DireccionDelRecorrido } from "./recorridosDelVisor";
 
@@ -280,14 +281,18 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const cargasDelClic = useCargasDeOrigen(origen, paginaDelClic, filtroDelClic);
   const cargas = useMemo(() => ({ ...cargasBase, ...cargasDelClic }), [cargasBase, cargasDelClic]);
 
-  // Casos del estudio bajo el título: los trae el bloque de conteo de la página sin filtro; con un filtro activo
-  // se conserva el último leído de la misma base (el paquete no publica los casos del estudio aparte).
+  // Casos del estudio bajo el título: los del índice (`resumen.casos` o los de la base de la página; contrato E3,
+  // 16.2), con o sin filtro y aunque la página no tenga un bloque de conteo. Un paquete anterior no los trae:
+  // entonces los del bloque de conteo de la página sin filtro y, con un filtro activo, el último leído de esa base.
+  const predeterminada = basePredeterminada(tablero);
+  const delIndice = casosDeLaBase(paquete.estudio, basePagina, predeterminada);
+  const delIndicePredeterminada = casosDeLaBase(paquete.estudio, bases.activa ?? predeterminada, predeterminada);
   const leidos = casosDelEstudioEnLaPagina(pagina, cargas);
   const [casosPorBase, setCasosPorBase] = useState<Readonly<Record<string, number>>>({});
   useEffect(() => {
     if (leidos !== null) setCasosPorBase((antes) => (antes[basePagina] === leidos ? antes : { ...antes, [basePagina]: leidos }));
   }, [leidos, basePagina]);
-  const casosDelEstudio = leidos ?? casosPorBase[basePagina] ?? null;
+  const casosDelEstudio = delIndice ?? leidos ?? casosPorBase[basePagina] ?? null;
 
   if (!pagina) return <p className="visor-aviso">El tablero no tiene páginas.</p>;
   const ficha = fijado ? (
@@ -364,7 +369,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           indice={abierto.indice}
           presentando={abierto.direccion.presentar}
           movimientoReducido={reducido}
-          casos={casosPorBase[bases.activa ?? basePagina] ?? (basePagina === (bases.activa ?? basePagina) ? leidos : null)}
+          casos={delIndicePredeterminada ?? casosPorBase[bases.activa ?? basePagina] ?? (basePagina === (bases.activa ?? basePagina) ? leidos : null)}
           alCambiar={setDirRecorrido}
           alVolver={volverAlTablero}
           alListo={setRecorridoListo}

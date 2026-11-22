@@ -6,10 +6,32 @@
 
 /* Plana, sin caja: el ícono de base y el rótulo en la letra chica del módulo. */
 .tablero-base-cambio {
+  display: grid;
+  gap: 8px;
   margin: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
   line-height: 1.5;
+}
+
+.tablero-base-cambio > p { margin: 0; }
+
+/* Los gráficos afectados, por su título: lista con filete, sin caja, y con tope para una página con muchos. */
+.tablero-base-cambio-lista {
+  display: grid;
+  max-height: 168px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-base-cambio-lista > li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text-muted);
+  overflow-wrap: anywhere;
 }
 
 .tablero-base-pastilla {

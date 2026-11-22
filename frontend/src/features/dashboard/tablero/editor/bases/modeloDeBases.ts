@@ -128,17 +128,20 @@ function preguntasDelGrafico(c: Consulta): string[] {
  * `preguntasDeLaNueva` son las preguntas de la base nueva; el cruce es por nombre de pregunta, que es como el
  * motor la busca.
  */
-export function graficosSinPreguntaAlCambiarDeBase(pagina: Pick<Pagina, "bloques">, preguntasDeLaNueva: readonly string[]): { conPregunta: number; sinPregunta: number } {
+export function graficosSinPreguntaAlCambiarDeBase(
+  pagina: Pick<Pagina, "bloques">,
+  preguntasDeLaNueva: readonly string[],
+): { conPregunta: number; sinPregunta: number; bloquesSinPregunta: string[] } {
   const enLaNueva = new Set(preguntasDeLaNueva);
   let conPregunta = 0;
-  let sinPregunta = 0;
+  const bloquesSinPregunta: string[] = [];
   for (const b of pagina.bloques) {
     const c = b.consulta;
     if (!c || c.base_datos || c.comparar_bases?.length) continue;
     const usadas = preguntasDelGrafico(c);
     if (!usadas.length) continue;
     conPregunta += 1;
-    if (usadas.some((v) => !enLaNueva.has(v))) sinPregunta += 1;
+    if (usadas.some((v) => !enLaNueva.has(v))) bloquesSinPregunta.push(b.id);
   }
-  return { conPregunta, sinPregunta };
+  return { conPregunta, sinPregunta: bloquesSinPregunta.length, bloquesSinPregunta };
 }
