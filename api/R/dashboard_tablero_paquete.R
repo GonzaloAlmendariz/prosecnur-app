@@ -245,7 +245,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 #' opciones completas: por pregunta, el `list_name` de su lista, si se pinta como
 #' escala (`.tablero_escala_pintada`), si el analista la confirmó y las opciones
 #' de la lista en orden con código, rótulo del instrumento y la marca
-#' `no_sustantiva` de `GET /fuente` (null fuera de una escala). Como en la app,
+#' `no_sustantiva` de `GET /fuente` (TRUE/FALSE en toda lista). Como en la app,
 #' las opciones de una lista son las de su primera pregunta en el cuestionario que
 #' tenga dos o más, y una lista de una sola opción no se lista (no hay nada que
 #' distinguir por color). Sin número de casos. Orden: el del cuestionario.

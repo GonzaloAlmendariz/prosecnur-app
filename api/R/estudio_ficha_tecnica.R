@@ -10,7 +10,7 @@
 #               calcula sobre la base).
 #   declarado   FALSE cuando la app eligió el valor en lugar de una persona (tipo
 #               deducido de los módulos, campo leído de la fecha de Monitoreo,
-#               universo tomado del marco de Cálculo): se publica, y el editor lo
+#               universo tomado del marco de Cálculo o de Hojas de ruta): se publica, y el editor lo
 #               marca para que el analista lo confirme. Las cifras que se
 #               calculan sobre la base van TRUE: no hay nada que confirmar.
 #   definicion  qué es la cifra: denominador, base y nivel, en una frase.
@@ -29,10 +29,14 @@
 #   campo             ventana declarada > mínimo y máximo de la fecha de Monitoreo
 #                     (`monitoreo_config$date_var`) sobre los casos que cuentan.
 #                     Si una fecha no se puede leer, no hay campo (no se recorta).
+#                     Las fechas con barras se leen con un solo orden de día y mes
+#                     para toda la columna; si admite los dos, no hay campo
+#                     (`.estudio_ficha_leer_fechas`).
 #   universo          declarado por Cálculo (`calc_muestra_representatividad`, no
 #                     inferido) > marco de Cálculo si es un único número > 0 (dos
 #                     componentes con marcos distintos no se suman) > texto de la
-#                     ficha de Analítica.
+#                     ficha de Analítica > población del marco de Hojas de ruta
+#                     (`frame_poblacion`, un único número > 0; deducida).
 #   n_programado      encuestas programadas de Hojas de ruta > muestra objetivo de
 #                     Cálculo. Un 0 o un NA nunca se publica.
 #   precision_prevista margen que Hojas de ruta prevé con sus N encuestas
@@ -139,18 +143,74 @@ ESTUDIO_FICHA_FUENTES <- c("ficha_estudio", "calculo", "hojas_ruta", "monitoreo"
   x <- data[[dv]][.peso_vec(data) > 0]
   presentes <- !is.na(x) & nzchar(trimws(as.character(x)))
   if (!any(presentes)) return(list(motivo = sprintf("La variable de fecha de Monitoreo (%s) está vacía en los casos que cuentan.", dv)))
-  t <- .monitoreo_parse_time_vec(x[presentes])
-  ilegibles <- sum(is.na(t))
+  lectura <- .estudio_ficha_leer_fechas(x[presentes])
+  if (isTRUE(lectura$ambigua)) {
+    return(list(motivo = sprintf("La variable de fecha de Monitoreo (%s) admite las dos lecturas, día/mes/año y mes/día/año, y ningún caso permite decidir entre ellas.", dv)))
+  }
+  ilegibles <- sum(is.na(lectura$fechas))
   if (ilegibles > 0L) {
     return(list(motivo = sprintf("La variable de fecha de Monitoreo (%s) no se pudo leer como fecha en %d de %d casos.",
-                                 dv, ilegibles, length(t))))
+                                 dv, ilegibles, length(lectura$fechas))))
   }
-  rango <- format(range(t), "%Y-%m-%d", tz = "UTC")
+  rango <- format(range(lectura$fechas), "%Y-%m-%d")
   .estudio_ficha_pieza(list(inicio = rango[[1]], fin = rango[[2]]), "monitoreo", FALSE,
-                       sprintf("Primera y última fecha de la variable %s de Monitoreo entre los casos que cuentan (peso > 0); la Ficha del estudio no declara la ventana.", dv))
+                       paste0(sprintf("Primera y última fecha de la variable %s de Monitoreo entre los casos que cuentan (peso > 0); la Ficha del estudio no declara la ventana.", dv),
+                              if (is.null(lectura$orden)) "" else sprintf(" Las fechas con barras se leyeron como %s.", lectura$orden)))
 }
 
-.estudio_ficha_universo <- function(s, calc, cfg_analitica) {
+# Fecha con barras: día y mes en cualquier orden, año de cuatro cifras y, si
+# viene, la hora (con segundos y AM/PM opcionales). Es la forma de la exportación
+# de SurveyMonkey ("05/26/2026 08:57:58 PM").
+.ESTUDIO_FICHA_FECHA_BARRAS <- "^\\s*(\\d{1,2})/(\\d{1,2})/(\\d{4})(\\s+\\d{1,2}:\\d{2}(:\\d{2}(\\.\\d+)?)?(\\s*[AaPp]\\.?\\s?[Mm]\\.?)?)?\\s*$"
+
+#' Fechas de una columna de campo, sin adivinar el orden de día y mes
+#'
+#' Primero el lector de Monitoreo (`.monitoreo_parse_time_vec`, formatos
+#' AAAA-MM-DD con o sin hora). Lo que no lee y tiene barras se lee con un solo
+#' orden para toda la columna: el que da una fecha válida en todos esos casos
+#' (un 26 en la segunda posición decide mes/día/año). Si los dos órdenes valen y
+#' dan fechas distintas, la columna es ambigua y no se devuelve ninguna fecha; si
+#' ninguno vale para todos, esos casos quedan sin leer. Solo importa el día
+#' calendario: la hora no se usa.
+#' @return `list(fechas = Date, ambigua, orden)`; `orden` es "mes/día/año",
+#'   "día/mes/año" o NULL si no hubo fechas con barras.
+#' @keywords internal
+.estudio_ficha_leer_fechas <- function(x) {
+  t <- .monitoreo_parse_time_vec(x)
+  fechas <- as.Date(format(t, "%Y-%m-%d", tz = "UTC"), format = "%Y-%m-%d")
+  ch <- as.character(x)
+  pend <- which(is.na(fechas) & grepl(.ESTUDIO_FICHA_FECHA_BARRAS, ch, perl = TRUE))
+  if (!length(pend)) return(list(fechas = fechas, ambigua = FALSE, orden = NULL))
+  m <- regmatches(ch[pend], regexec(.ESTUDIO_FICHA_FECHA_BARRAS, ch[pend], perl = TRUE))
+  a <- as.integer(vapply(m, `[[`, "", 2L))
+  b <- as.integer(vapply(m, `[[`, "", 3L))
+  y <- as.integer(vapply(m, `[[`, "", 4L))
+  armar <- function(mes, dia) {
+    iso <- sprintf("%04d-%02d-%02d", y, mes, dia)
+    f <- as.Date(iso, format = "%Y-%m-%d")
+    f[!is.na(f) & format(f, "%Y-%m-%d") != iso] <- NA   # 02/30 no se corre a marzo
+    f
+  }
+  mdy <- armar(a, b)
+  dmy <- armar(b, a)
+  vale_mdy <- !anyNA(mdy)
+  vale_dmy <- !anyNA(dmy)
+  if (vale_mdy && vale_dmy && any(mdy != dmy)) {
+    fechas[pend] <- NA
+    return(list(fechas = fechas, ambigua = TRUE, orden = NULL))
+  }
+  if (vale_mdy) {
+    fechas[pend] <- mdy
+    return(list(fechas = fechas, ambigua = FALSE, orden = "mes/día/año"))
+  }
+  if (vale_dmy) {
+    fechas[pend] <- dmy
+    return(list(fechas = fechas, ambigua = FALSE, orden = "día/mes/año"))
+  }
+  list(fechas = fechas, ambigua = FALSE, orden = NULL)
+}
+
+.estudio_ficha_universo <- function(s, calc, cfg_analitica, hr = NULL) {
   u <- (s[["calc_muestra_representatividad"]] %||% list())$universo
   if (is.list(u) && !isTRUE(u$inferido) && !is.null(.estudio_ficha_texto(u$etiqueta))) {
     pob <- .estudio_ficha_numero(u$poblacion)
@@ -177,7 +237,21 @@ ESTUDIO_FICHA_FUENTES <- c("ficha_estudio", "calculo", "hojas_ruta", "monitoreo"
     return(.estudio_ficha_pieza(list(nivel = NULL, etiqueta = texto, poblacion = NULL), "analitica", TRUE,
                                 "Universo escrito en la ficha técnica de Analítica."))
   }
-  list(motivo = motivo_marco %||% "Ni Cálculo de muestra ni la ficha de Analítica declaran el universo, y Cálculo no tiene un marco mayor que 0.")
+  # Última fuente: la población del marco de Hojas de ruta (decisión del lead del
+  # 2026-11-22, reversible). Deducida: el editor pide confirmarla.
+  pobs <- suppressWarnings(as.numeric(gsub(",", "", as.character((hr %||% list())$frame_poblacion %||% NA_character_))))
+  pobs <- unique(pobs[is.finite(pobs) & pobs > 0])
+  if (length(pobs) == 1L) {
+    return(.estudio_ficha_pieza(list(nivel = NULL, etiqueta = "Población del marco", poblacion = as.integer(round(pobs))),
+                                "hojas_ruta", FALSE,
+                                "Población del marco muestral de Hojas de ruta; ni Cálculo de muestra ni la ficha de Analítica declaran el universo."))
+  }
+  motivo_hr <- if (length(pobs) > 1L) {
+    sprintf(" Hojas de ruta tiene poblaciones de marco distintas (%s); no se suman ni se elige una.",
+            paste(format(pobs, big.mark = ",", scientific = FALSE, trim = TRUE), collapse = ", "))
+  } else if (is.null(hr)) " Hojas de ruta no tiene una muestra con su marco." else " Hojas de ruta no tiene una población de marco mayor que 0."
+  list(motivo = paste0(motivo_marco %||% "Ni Cálculo de muestra ni la ficha de Analítica declaran el universo, y Cálculo no tiene un marco mayor que 0.",
+                       motivo_hr))
 }
 
 .estudio_ficha_n_programado <- function(hr, calc) {
@@ -285,7 +359,7 @@ estudio_ficha_tecnica <- function(sid, base = NULL, data = NULL) {
   poner("filas", .estudio_ficha_pieza(nrow(data), "dato", TRUE, "Filas de la base analítica (trazabilidad; no se publica)."))
   poner("tipo", .estudio_ficha_tipo(s))
   poner("campo", .estudio_ficha_campo(s, data))
-  universo <- .estudio_ficha_universo(s, calc, cfg_analitica)
+  universo <- .estudio_ficha_universo(s, calc, cfg_analitica, hr)
   poner("universo", universo)
   poner("n_programado", .estudio_ficha_n_programado(hr, calc))
   prev <- .estudio_ficha_positivo(hr$margin_total_estimated)

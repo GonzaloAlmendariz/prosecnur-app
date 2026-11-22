@@ -112,20 +112,75 @@ test_that("campo deducido de la fecha de Monitoreo sobre los casos que cuentan; 
   data <- fuente$data
   data$peso <- ifelse(substr(as.character(data[[dv]]), 1, 10) == min(fechas), 0, 1)
   expect_gt(estudio_ficha_tecnica(sid, fuente$base, data)$piezas$campo$valor$inicio, min(fechas))
+  # Una fecha que no se lee: no se publica un rango recortado.
+  data <- fuente$data
+  data[[dv]] <- as.character(data[[dv]])
+  data[[dv]][which(.peso_vec(data) > 0)[1]] <- "fecha rota"
+  g <- estudio_ficha_tecnica(sid, fuente$base, data)
+  expect_null(g$piezas$campo)
+  expect_match(Filter(function(x) identical(x$pieza, "campo"), g$faltan)[[1]]$motivo, "no se pudo leer como fecha en 1 de")
   # La declarada manda.
   .planner_declarar(sid, "ventana", list(inicio = "2026-03-02", fin = "2026-03-21"), .planner_leer(session_get(sid))$revision)
   d <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
   expect_identical(d$piezas$campo$valor, list(inicio = "2026-03-02", fin = "2026-03-21"))
   expect_true(d$piezas$campo$declarado)
 
-  # acrconta: la fecha de Monitoreo no se puede leer como fecha; no se inventa.
-  sid2 <- .ftp_abrir("acrconta")
-  f2 <- estudio_ficha_tecnica(sid2)
-  expect_null(f2$piezas$campo)
-  falta <- Filter(function(x) identical(x$pieza, "campo"), f2$faltan)
-  expect_length(falta, 1L)
-  expect_match(falta[[1]]$motivo, "no se pudo leer como fecha")
-  expect_true("campo" %in% unlist(.tablero_ficha_datos(.tablero_fuente(sid2))$faltan))
+})
+
+test_that("campo de una fecha de SurveyMonkey (mes/día/año con hora y AM/PM) en acrconta", {
+  sid <- .ftp_abrir("acrconta")
+  fuente <- .tablero_fuente(sid)
+  dv <- session_get(sid)$monitoreo_config$date_var
+  x <- as.character(fuente$data[[dv]][.peso_vec(fuente$data) > 0])
+  # Esperado leído de la base: AAAA-MM-DD armado de cada texto mes/día/año.
+  partes <- regmatches(x, regexec("^(\\d{2})/(\\d{2})/(\\d{4})", x))
+  iso <- vapply(partes, function(p) sprintf("%s-%s-%s", p[[4]], p[[2]], p[[3]]), "")
+  expect_length(iso, .frecuencias_base_con_peso(fuente$data))
+  f <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
+  expect_identical(f$piezas$campo$valor, list(inicio = min(iso), fin = max(iso)))
+  expect_identical(f$piezas$campo$fuente, "monitoreo")
+  expect_false(f$piezas$campo$declarado)
+  expect_false("campo" %in% .ftp_faltan(f))
+  t <- .tablero_ficha_datos(fuente)
+  expect_identical(t$campo, f$piezas$campo$valor)
+  expect_true("campo" %in% unlist(t$deducidos))
+})
+
+test_that("lector de fechas con barras: la columna decide el orden; si admite las dos lecturas, no se adivina", {
+  leer <- .estudio_ficha_leer_fechas
+  # mes/día/año: un 26 en la segunda posición lo decide.
+  a <- leer(c("05/26/2026 08:57:58 PM", "06/02/2026 07:37:00 AM", "2026-06-10T10:00:00Z"))
+  expect_identical(format(a$fechas, "%Y-%m-%d"), c("2026-05-26", "2026-06-02", "2026-06-10"))
+  expect_identical(a$orden, "mes/día/año")
+  # día/mes/año: un 26 en la primera posición lo decide.
+  b <- leer(c("26/05/2026", "02/06/2026 14:05"))
+  expect_identical(format(b$fechas, "%Y-%m-%d"), c("2026-05-26", "2026-06-02"))
+  expect_identical(b$orden, "día/mes/año")
+  # Las dos lecturas valen y dan fechas distintas: ambigua, sin fechas.
+  c1 <- leer(c("05/06/2026", "07/08/2026 10:00:00 AM"))
+  expect_true(c1$ambigua)
+  expect_true(all(is.na(c1$fechas)))
+  # Día y mes iguales en todos: las dos lecturas coinciden y no hay ambigüedad.
+  d <- leer(c("05/05/2026", "07/07/2026"))
+  expect_false(d$ambigua)
+  expect_identical(format(d$fechas, "%Y-%m-%d"), c("2026-05-05", "2026-07-07"))
+  # Una columna que mezcla los dos órdenes no se lee: ninguna lectura vale para todas.
+  e <- leer(c("26/05/2026", "05/27/2026"))
+  expect_false(e$ambigua)
+  expect_true(all(is.na(e$fechas)))
+  # Fecha imposible y texto que no es fecha.
+  expect_true(is.na(leer("02/30/2026")$fechas))
+  expect_true(is.na(leer("mañana")$fechas))
+
+  # En la ficha: una columna ambigua queda en faltan con su causa.
+  sid <- .ftp_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  dv <- session_get(sid)$monitoreo_config$date_var
+  data <- fuente$data
+  data[[dv]] <- rep_len(c("05/06/2026", "07/08/2026"), nrow(data))
+  f <- estudio_ficha_tecnica(sid, fuente$base, data)
+  expect_null(f$piezas$campo)
+  expect_match(Filter(function(x) identical(x$pieza, "campo"), f$faltan)[[1]]$motivo, "las dos lecturas")
 })
 
 test_that("margen logrado con su fórmula, con y sin población finita; sin z queda en faltan", {
@@ -134,6 +189,8 @@ test_that("margen logrado con su fórmula, con y sin población finita; sin z qu
   calc <- .ficha_tecnica_calc_muestra_summary(list(calc_muestra_estudio = session_get(sid)$calc_muestra_estudio))
   z <- as.numeric(calc$z)
   expect_length(z, 1L)
+  # Sin Hojas de ruta no hay población del marco: universo sin número, sin corrección.
+  session_set(sid, "hojas_ruta_workspace_outputs", NULL)
   f <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
   n <- f$piezas$casos$valor
   expect_equal(f$piezas$margen_logrado$valor$valor, z * sqrt(0.25 / n), tolerance = 1e-9)
@@ -196,6 +253,8 @@ test_that("margen de diseño por componente; efecto de diseño de los pesos y de
 
 test_that("universo: el marco de Cálculo solo si es un número único mayor que 0; si no, faltan con su causa", {
   sid <- .ftp_abrir("acnur_acg")
+  # Sin Hojas de ruta (la última fuente), ni Cálculo ni Analítica dan el universo.
+  session_set(sid, "hojas_ruta_workspace_outputs", NULL)
   f <- estudio_ficha_tecnica(sid)
   expect_null(f$piezas$universo)
   expect_true("universo" %in% .ftp_faltan(f))
@@ -213,6 +272,59 @@ test_that("universo: el marco de Cálculo solo si es un número único mayor que
   h <- estudio_ficha_tecnica(sid)
   expect_null(h$piezas$universo)
   expect_match(Filter(function(x) identical(x$pieza, "universo"), h$faltan)[[1]]$motivo, "marcos distintos")
+})
+
+test_that("universo desde la población del marco de Hojas de ruta, como última fuente (acnur_acg)", {
+  sid <- .ftp_abrir("acnur_acg")
+  s <- session_get(sid)
+  hr <- .ficha_tecnica_hojas_ruta_summary(list(hojas_ruta_config = s$hojas_ruta_config,
+                                               hojas_ruta_workspace_outputs = s$hojas_ruta_workspace_outputs))
+  pob <- as.integer(hr$frame_poblacion)
+  expect_length(pob, 1L)
+  expect_gt(pob, 0L)
+  fuente <- .tablero_fuente(sid)
+  f <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
+  expect_identical(f$piezas$universo$valor, list(nivel = NULL, etiqueta = "Población del marco", poblacion = pob))
+  expect_identical(f$piezas$universo$fuente, "hojas_ruta")
+  expect_false(f$piezas$universo$declarado)
+  expect_false("universo" %in% .ftp_faltan(f))
+  # El margen logrado usa la corrección por población finita con esa población.
+  n <- f$piezas$casos$valor
+  z <- f$piezas$confianza$valor$z
+  expect_equal(f$piezas$margen_logrado$valor$valor, z * sqrt(0.25 / n) * sqrt((pob - n) / (pob - 1)), tolerance = 1e-12)
+  expect_identical(f$piezas$margen_logrado$valor$poblacion, as.numeric(pob))
+  t <- .tablero_ficha_datos(fuente)
+  expect_identical(t$universo, list(nivel = NULL, etiqueta = "Población del marco", poblacion = pob))
+  expect_true("universo" %in% unlist(t$deducidos))
+
+  # Antes que Hojas de ruta van el texto de Analítica y el marco de Cálculo.
+  local({
+    original <- .analitica_get_config
+    local_mocked_bindings(.analitica_get_config = function(sid) {
+      cfg <- original(sid)
+      cfg$ficha_tecnica$universo_estudio <- "Residentes de Lima"
+      cfg
+    })
+    expect_identical(estudio_ficha_tecnica(sid, fuente$base, fuente$data)$piezas$universo$fuente, "analitica")
+  })
+  est <- s$calc_muestra_estudio
+  est$componentes <- lapply(est$componentes, function(c) { c$marco$marco_validado <- 4200L; c })
+  session_set(sid, "calc_muestra_estudio", est)
+  expect_identical(estudio_ficha_tecnica(sid, fuente$base, fuente$data)$piezas$universo$fuente, "calculo")
+  session_set(sid, "calc_muestra_estudio", s$calc_muestra_estudio)
+
+  # Solo un número único mayor que 0.
+  out <- s$hojas_ruta_workspace_outputs
+  out$sample$frame_meta$poblacion <- 0L
+  session_set(sid, "hojas_ruta_workspace_outputs", out)
+  g <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
+  expect_null(g$piezas$universo)
+  expect_true("universo" %in% .ftp_faltan(g))
+  out$sample$frame_meta$poblacion <- c(100L, 200L)
+  session_set(sid, "hojas_ruta_workspace_outputs", out)
+  h <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)
+  expect_null(h$piezas$universo)
+  expect_match(Filter(function(x) identical(x$pieza, "universo"), h$faltan)[[1]]$motivo, "Hojas de ruta")
 })
 
 test_that("fase 2: la ficha de Analítica frente a la función única", {

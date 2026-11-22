@@ -3,11 +3,13 @@
 # el paquete para que el visor pinte los colores por lista como la app.
 #
 # Lo que fija este archivo:
-# - `no_sustantiva` sale del detector único que usa el promedio
-#   (`.tablero_promedio_no_sustantivos`, `.graficos_no_sustantivos_escala`) más
-#   los códigos especiales de Analítica, y solo en una lista que se pinta como
-#   escala. En una lista sin orden va null: el detector de escalas marca "Otro"
-#   como residual, y en Sexo "Otro" es una categoría.
+# - `no_sustantiva` (TRUE/FALSE) va en toda lista de opciones y sale del detector
+#   único que usa el promedio (`.tablero_promedio_no_sustantivos`,
+#   `.graficos_no_sustantivos_escala`) más los códigos especiales de Analítica.
+#   En una lista que no se pinta como escala, una categoría residual con
+#   contenido ("Otro", "Ninguna de las anteriores") no se marca: el detector de
+#   escalas la marca por no ser un punto de la escala, y en Sexo "Otro" es una
+#   categoría. Solo la marca si Analítica o `choices$especial` la declaran.
 # - La regla de "se pinta como escala" es la de la app (`listasDeLaFuente` de
 #   paletas.ts): confirmada, o detectada por Analítica y no descartada.
 # - El paquete lleva, por pregunta usada en el tablero, su lista, si se pinta como
@@ -68,7 +70,7 @@ source("setup-load-all.R")
   jsonlite::fromJSON(.tablero_cuerpo_json(out), simplifyVector = FALSE)
 }
 
-test_that("GET /fuente marca la opción no sustantiva con el detector único y solo en las listas que se pintan como escala (acnur_acg)", {
+test_that("GET /fuente marca la opción no sustantiva en toda lista con el detector único; fuera de una escala, Otro es categoría (acnur_acg)", {
   sid <- .tl_abrir()
   .tablero_guardar(sid, .tl_doc(), 0L)
   fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), .tablero_leer(session_get(sid)))
@@ -78,33 +80,84 @@ test_that("GET /fuente marca la opción no sustantiva con el detector único y s
                    c(`1` = FALSE, `2` = FALSE, `3` = FALSE, `4` = FALSE, `98` = TRUE, `99` = TRUE))
   # likert confirmada: ninguna opción residual.
   expect_true(all(!.tl_marcas(.tl_variable(r, "A1_leg"))))
-  # Sexo no es escala: null en todas. El detector de escalas marcaría "3" (Otro): discriminante.
+  # Listas sin orden: la no respuesta se marca con la misma regla.
+  e7 <- .tl_variable(r, "E7_foreigners")
+  expect_false(isTRUE(.tablero_escala_pintada(fuente, e7$lista)))
+  m7 <- .tl_marcas(e7)
+  expect_true(all(!is.na(m7)))
+  expect_identical(names(m7)[m7], "98")   # "No sabe / No opina"
+  m2 <- .tl_marcas(.tl_variable(r, "D2_activity"))
+  expect_identical(names(m2)[m2], "3")    # "No recuerda"
+  m1 <- .tl_marcas(.tl_variable(r, "D1_messages"))
+  expect_identical(names(m1)[m1], "99")   # "Prefiere no responder"
+  # Sexo no es escala: el detector de escalas marcaría "3" (Otro), discriminante; aquí es una categoría.
   expect_identical(.tablero_promedio_no_sustantivos(fuente, "E2_sex"), "3")
-  expect_true(all(is.na(.tl_marcas(.tl_variable(r, "E2_sex")))))
-  # Una múltiple no es escala.
-  expect_true(all(is.na(.tl_marcas(.tl_variable(r, "D1_information")))))
-  # Una numérica no tiene opciones y no lleva nada que marcar.
+  expect_identical(.tl_marcas(.tl_variable(r, "E2_sex")), c(`1` = FALSE, `2` = FALSE, `3` = FALSE))
+  # Una múltiple tampoco es escala: "96 Otro" es una categoría (el código 96 solo no la vuelve no respuesta).
+  mi <- .tl_marcas(.tl_variable(r, "D1_information"))
+  expect_true(all(!is.na(mi)))
+  expect_false(mi[["96"]])
 
-  # Descartada en Datos, la detectada deja de pintarse como escala.
+  # Descartada en Datos, employment_status deja de pintarse como escala y sus no respuestas siguen marcadas.
   .tablero_guardar(sid, .tl_doc(descartadas = list("employment_status")), 1L)
   fuente_d <- .tablero_fuente_con_documento(.tablero_fuente(sid), .tablero_leer(session_get(sid)))
-  expect_true(all(is.na(.tl_marcas(.tl_variable(.tablero_fuente_resumen(fuente_d), "M4_employment")))))
+  expect_false(isTRUE(.tablero_escala_pintada(fuente_d, "employment_status")))
+  expect_identical(.tl_marcas(.tl_variable(.tablero_fuente_resumen(fuente_d), "M4_employment")),
+                   c(`1` = FALSE, `2` = FALSE, `3` = FALSE, `4` = FALSE, `98` = TRUE, `99` = TRUE))
 
-  # Un código especial configurado en Analítica cuenta aunque su rótulo sea sustantivo.
+  # Un código especial configurado en Analítica cuenta aunque su rótulo sea sustantivo, también fuera de una escala.
   fuente_e <- fuente
-  fuente_e$codigos_especiales <- list("5")
+  fuente_e$codigos_especiales <- list("5", "3")
   expect_identical(.tl_marcas(.tl_variable(.tablero_fuente_resumen(fuente_e), "A1_leg")),
-                   c(`1` = FALSE, `2` = FALSE, `3` = FALSE, `4` = FALSE, `5` = TRUE))
+                   c(`1` = FALSE, `2` = FALSE, `3` = TRUE, `4` = FALSE, `5` = TRUE))
+  expect_identical(.tl_marcas(.tl_variable(.tablero_fuente_resumen(fuente_e), "E2_sex")),
+                   c(`1` = FALSE, `2` = FALSE, `3` = TRUE))
+  # Lo mismo si `choices` declara la opción especial.
+  fuente_m <- fuente
+  ch <- fuente_m$instrumento$choices
+  ch$especial <- ifelse(as.character(ch$list_name) == "sex" & as.character(ch$name) == "3", "si", "")
+  fuente_m$instrumento$choices <- ch
+  expect_identical(.tl_marcas(.tl_variable(.tablero_fuente_resumen(fuente_m), "E2_sex")),
+                   c(`1` = FALSE, `2` = FALSE, `3` = TRUE))
 
-  # Por la ruta: el campo viaja por opción, con null en una lista sin orden.
+  # Por la ruta: el campo viaja por opción, TRUE o FALSE, también en una lista sin orden.
   http <- .tl_llamar_fuente(sid)
   sexo <- Filter(function(x) identical(x$variable, "E2_sex"), http$variables)[[1]]
-  expect_true(all(vapply(sexo$opciones, function(o) "no_sustantiva" %in% names(o) && is.null(o$no_sustantiva), NA)))
+  expect_identical(vapply(sexo$opciones, function(o) o$no_sustantiva, NA), c(FALSE, FALSE, FALSE))
   empleo <- Filter(function(x) identical(x$variable, "M4_employment"), http$variables)[[1]]
-  # employment_status quedó descartada en el último guardado: tampoco se marca.
-  expect_true(all(vapply(empleo$opciones, function(o) is.null(o$no_sustantiva), NA)))
+  # employment_status quedó descartada en el último guardado y sus no respuestas siguen marcadas.
+  expect_identical(vapply(empleo$opciones, function(o) o$no_sustantiva, NA), c(FALSE, FALSE, FALSE, FALSE, TRUE, TRUE))
+  extr <- Filter(function(x) identical(x$variable, "E7_foreigners"), http$variables)[[1]]
+  expect_true(all(vapply(extr$opciones, function(o) is.logical(o$no_sustantiva) && length(o$no_sustantiva) == 1L, NA)))
   acuerdo <- Filter(function(x) identical(x$variable, "A1_leg"), http$variables)[[1]]
   expect_identical(vapply(acuerdo$opciones, function(o) o$no_sustantiva, NA), rep(FALSE, 5L))
+})
+
+test_that("las categorías residuales con contenido son las que el detector de escalas marca por rótulo", {
+  residuales <- c("Otro", "Otros", "Otra", "Otro obstáculo", "Ninguna de las anteriores", "Ninguno de los anteriores")
+  no_respuesta <- c("No sabe", "No sabe / No opina", "Prefiere no responder", "No recuerda", "Ninguno", "Ninguna confianza")
+  es_residual <- function(e) any(grepl(.TABLERO_RESIDUALES_DE_CONTENIDO, .graficos_no_sustantivos_formas(e), perl = TRUE))
+  # Si el detector deja de marcarlas, la excepción sobra; si las marca y la excepción no las ve, "Otro" sería no respuesta.
+  expect_true(all(.graficos_no_sustantivos_escala(seq_along(residuales), residuales)))
+  expect_true(all(vapply(residuales, es_residual, NA)))
+  expect_false(any(vapply(no_respuesta, es_residual, NA)))
+})
+
+test_that("la marca no cambia ninguna cifra ni qué se pinta como escala (acnur_acg)", {
+  sid <- .tl_abrir()
+  .tablero_guardar(sid, .tl_doc(), 0L)
+  fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), .tablero_leer(session_get(sid)))
+  r <- .tablero_fuente_resumen(fuente)
+  escalas <- vapply(Filter(function(v) !is.na(v$lista), r$variables), function(v) isTRUE(.tablero_escala_pintada(fuente, v$lista)), NA)
+  expect_identical(sum(escalas) > 0, TRUE)
+  # Las cifras no leen la marca: la frecuencia de una lista sin orden con "No sabe" es la misma con o sin ella.
+  q <- list(medida = "frecuencia", variables = list("E7_foreigners"))
+  a <- .tablero_resolver_consulta(fuente, q)
+  b <- local({
+    local_mocked_bindings(.tablero_opciones_no_sustantivas = function(fuente, var, codigos, lista) rep(NA, length(codigos)))
+    .tablero_resolver_consulta(fuente, q)
+  })
+  expect_identical(a, b)
 })
 
 test_that("la regla de lista pintada como escala es la de la app (paletas.ts)", {
@@ -151,7 +204,8 @@ test_that("el paquete lleva la lista de opciones de cada pregunta que usa el tab
   expect_true(all(vapply(listas, function(l) all(vapply(l$opciones, function(o) identical(names(o),
     c("codigo", "etiqueta", "no_sustantiva")), NA)), NA)))
   expect_identical(vapply(por_var$E2_sex$opciones, `[[`, "", "etiqueta"), c("Hombre", "Mujer", "Otro"))
-  expect_true(all(vapply(por_var$E2_sex$opciones, function(o) is.null(o$no_sustantiva), NA)))
+  # Fuera de una escala la marca también viaja: "Otro" de Sexo es una categoría.
+  expect_identical(vapply(por_var$E2_sex$opciones, function(o) o$no_sustantiva, NA), c(FALSE, FALSE, FALSE))
   # Lo mismo que GET /fuente para esa pregunta.
   fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), .tablero_leer(session_get(sid)))
   vivo <- .tl_variable(.tablero_fuente_resumen(fuente), "M4_employment")$opciones

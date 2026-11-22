@@ -1323,16 +1323,33 @@ TABLERO_TOPE_VARIABLES <- 2L
 #' si la marca el detector único que usa el promedio
 #' (`.tablero_promedio_no_sustantivos`: la columna `especial` de `choices`, los
 #' códigos 90 a 99 y los rótulos de no respuesta de
-#' `.graficos_no_sustantivos_escala`). Solo se evalúa en una lista que se pinta
-#' como escala: ese detector es de escalas y marca "Otro" como residual, que en
-#' una lista sin orden es una categoría. Fuera de una escala devuelve NA.
+#' `.graficos_no_sustantivos_escala`). Se evalúa en toda lista de opciones. Ese
+#' detector es de escalas y marca también la categoría residual con contenido
+#' ("Otro", "Ninguna de las anteriores") porque no es un punto de la escala; en
+#' una lista que no se pinta como escala esa opción es una respuesta y no se
+#' marca, salvo que Analítica o `choices$especial` la declaren
+#' (`.TABLERO_RESIDUALES_DE_CONTENIDO`).
 #' @return Lógico alineado con `codigos`.
 #' @keywords internal
 .tablero_opciones_no_sustantivas <- function(fuente, var, codigos, lista) {
-  if (!isTRUE(.tablero_escala_pintada(fuente, lista))) return(rep(NA, length(codigos)))
   especiales <- as.character(unlist(fuente$codigos_especiales %||% character(0)))
-  codigos %in% especiales | codigos %in% .tablero_promedio_no_sustantivos(fuente, var)   # dashboard_tablero_promedio.R
+  configurado <- codigos %in% especiales
+  detector <- codigos %in% .tablero_promedio_no_sustantivos(fuente, var)   # dashboard_tablero_promedio.R
+  if (isTRUE(.tablero_escala_pintada(fuente, lista))) return(configurado | detector)
+  declarado <- codigos %in% .graficos_no_sustantivos_especiales_meta(lista, (fuente$instrumento %||% list())$choices)
+  entrada <- .freq_orders_entry(fuente$orders_list, var)
+  etiquetas <- if (is.null(entrada)) rep(NA_character_, length(codigos)) else
+    as.character(entrada$labels)[match(codigos, as.character(entrada$names))]
+  residual <- vapply(etiquetas, function(e) any(grepl(.TABLERO_RESIDUALES_DE_CONTENIDO, .graficos_no_sustantivos_formas(e), perl = TRUE)),
+                     logical(1), USE.NAMES = FALSE)
+  configurado | declarado | (detector & !residual)
 }
+
+# Rótulos (en minúsculas y sin tildes, `.graficos_no_sustantivos_formas`) de una
+# categoría residual con contenido. Son las entradas "otr[oa]s?" y "ninguno de
+# los anteriores" de `.NO_SUSTANTIVOS_ROTULO_ESCALA`; un test vigila que sigan
+# allí.
+.TABLERO_RESIDUALES_DE_CONTENIDO <- "^(otr[oa]s?|ningun[oa] de (los|las) (anteriores|opciones))\\b"
 
 #' Qué base usa el tablero y qué variables ofrece
 #'
@@ -1345,8 +1362,8 @@ TABLERO_TOPE_VARIABLES <- 2L
 #' - `seccion`: el grupo (`begin_group` o `begin_repeat`) más cercano que la
 #'   contiene, `{id, etiqueta}`, o NULL fuera de todo grupo.
 #' - `seccion_raiz`: el grupo de primer nivel que la contiene, con la misma forma.
-#' - `opciones[].no_sustantiva`: si la opción queda fuera de la escala
-#'   (`.tablero_opciones_no_sustantivas`); NA si la lista no se pinta como escala.
+#' - `opciones[].no_sustantiva`: TRUE/FALSE en toda lista, si la opción es una
+#'   no respuesta o queda fuera de la escala (`.tablero_opciones_no_sustantivas`).
 #' - `lista`: el `list_name` de sus opciones, o NA.
 #' - `escala_detectada`: si la lista está entre las listas ordinales efectivas
 #'   de Analítica (declaradas o detectadas), `fuente$ordinal_lists`. Es una

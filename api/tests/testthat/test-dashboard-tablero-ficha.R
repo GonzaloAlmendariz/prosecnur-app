@@ -38,7 +38,7 @@ source("setup-load-all.R")
               consulta = list(medida = "conteo", variables = list()))))))
 }
 
-test_that("sin nada declarado: casos, base y ponderación del motor; tipo y campo deducidos, universo en null (acnur_acg)", {
+test_that("sin nada declarado: casos, base y ponderación del motor; tipo, campo y universo deducidos (acnur_acg)", {
   sid <- .tf_abrir()
   fuente <- .tablero_fuente(sid)
   f <- .tablero_ficha_datos(fuente)
@@ -58,9 +58,12 @@ test_that("sin nada declarado: casos, base y ponderación del motor; tipo y camp
   et <- estudio_ficha_tecnica(sid, fuente$base, fuente$data)$piezas
   expect_identical(f$tipo, et$tipo$valor)
   expect_identical(f$campo, et$campo$valor)
-  expect_identical(unlist(f$deducidos), c("tipo", "campo"))
-  expect_null(f$universo)
-  expect_identical(unlist(f$faltan), "universo")
+  expect_identical(unlist(f$deducidos), c("tipo", "campo", "universo"))
+  # El universo sale de la población del marco de Hojas de ruta, la última fuente.
+  expect_identical(et$universo$fuente, "hojas_ruta")
+  expect_identical(f$universo, et$universo$valor)
+  expect_identical(f$universo$etiqueta, "Población del marco")
+  expect_identical(f$faltan, list())
   expect_identical(f$n_programado, et$n_programado$valor)
   expect_identical(f$margen_logrado, et$margen_logrado$valor$valor)
   expect_identical(f$minimo_casos, TABLERO_MINIMO_DEFECTO)
@@ -84,13 +87,18 @@ test_that("con la Ficha del estudio y Cálculo declarados, trae tipo, campo y un
   expect_false(any(c("tipo", "campo", "universo") %in% unlist(f$deducidos)))
   expect_identical(f$minimo_casos, list(suprimir = 6L, insuficiente = 40L))
 
-  # Un universo inferido en Cálculo no es una declaración; sin marco ni texto, falta.
+  # Un universo inferido en Cálculo no es una declaración; sin marco ni texto, va la
+  # población del marco de Hojas de ruta como deducida, y sin Hojas de ruta falta.
   rep <- session_get(sid)$calc_muestra_representatividad
   rep$universo$inferido <- TRUE
   session_set(sid, "calc_muestra_representatividad", rep)
   f2 <- .tablero_ficha_datos(.tablero_fuente(sid))
-  expect_null(f2$universo)
-  expect_identical(unlist(f2$faltan), "universo")
+  expect_identical(f2$universo$etiqueta, "Población del marco")
+  expect_identical(unlist(f2$deducidos)[unlist(f2$deducidos) == "universo"], "universo")
+  session_set(sid, "hojas_ruta_workspace_outputs", NULL)
+  f3 <- .tablero_ficha_datos(.tablero_fuente(sid))
+  expect_null(f3$universo)
+  expect_identical(unlist(f3$faltan), "universo")
 })
 
 test_that("la ponderación aplicada viaja como datos, con columna, n efectivo y efecto de diseño", {
@@ -158,12 +166,14 @@ test_that("POST /resolver: la ficha por id del bloque guardado y con ficha: true
   expect_identical(r$status, 200L)
   expect_identical(r$json$resultados$ficha$medida, "ficha")
   expect_null(r$json$ficha)
-  # El JSON lleva null en lo que no se puede componer, no {} ni la clave ausente,
-  # y la lista de lo deducido.
+  # El JSON lleva null en lo que no hay (no {} ni la clave ausente), la lista de lo
+  # deducido y `faltan` vacío como lista.
   txt <- .tablero_cuerpo_json(r$json)
-  expect_match(txt, "\"universo\":null", fixed = TRUE)
+  expect_match(txt, "\"columna\":null", fixed = TRUE)
+  expect_match(txt, "\"etiqueta\":\"Población del marco\"", fixed = TRUE)
   expect_match(txt, "\"tipo\":\"territorial\"", fixed = TRUE)
-  expect_match(txt, "\"deducidos\":[\"tipo\",\"campo\"]", fixed = TRUE)
+  expect_match(txt, "\"deducidos\":[\"tipo\",\"campo\",\"universo\"]", fixed = TRUE)
+  expect_match(txt, "\"faltan\":[]", fixed = TRUE)
 })
 
 test_that("la ficha viaja en el estado sin filtro del paquete y pasa la lista cerrada (acnur_acg)", {
