@@ -940,6 +940,10 @@ TABLERO_TOPE_VARIABLES <- 2L
 # sin filtro, que no es una resolución pedida.
 .tablero_calcular_consulta <- function(fuente, consulta, corte, minimo, filtros, agrupaciones = NULL) {
   medida <- consulta$medida
+  # Modo de las cifras (dashboard_tablero_modo.R): en modo aviso se calcula con
+  # umbrales en cero y sin protección, y el final pone los avisos de base.
+  modo <- .tablero_modo(fuente, minimo)
+  minimo <- modo$minimo
   # Con un filtro, las filas son las del resultado sin filtro (filas estables, ADR 0151 §7).
   universo <- if (length(corte) && medida %in% c("frecuencia", "multiple", "cruce")) {
     .tablero_universo(fuente, consulta, minimo, filtros)
@@ -966,11 +970,11 @@ TABLERO_TOPE_VARIABLES <- 2L
   # Protección entre estados (dashboard_tablero_entre_estados.R): con un filtro
   # declarado, el estado de cada celda sale de la tabla de todas sus categorías.
   # El cruce también sin filtro: cada columna es un estado de la red de su pregunta.
-  if ((length(corte) && medida %in% c("frecuencia", "multiple")) || identical(medida, "cruce")) {
+  if (modo$estricta && ((length(corte) && medida %in% c("frecuencia", "multiple")) || identical(medida, "cruce"))) {
     res <- .tablero_proteger_resultado(fuente, consulta, var, res, corte, minimo, filtros, universo,
                                        .tablero_grupos_de(agrupaciones, var))
   }
-  if (length(corte) && identical(medida, "media")) {
+  if (modo$estricta && length(corte) && identical(medida, "media")) {
     res <- .tablero_proteger_media(fuente, consulta, var, res, corte, minimo, filtros)
   }
   escala <- switch(medida, media = "media", promedio = "media", conteo = "conteo", "proporcion")
@@ -1020,17 +1024,20 @@ TABLERO_TOPE_VARIABLES <- 2L
     out$base_tabla <- if (is.na(bt) || bt < minimo$suprimir) NA_integer_ else bt
   }
   if (isTRUE(res$base_oculta)) out$base <- NA_integer_
-  out
+  .tablero_modo_resultado(out, modo)
 }
 
 #' Fuente con lo que el documento declara para el cálculo
 #'
 #' `escalas`: las listas confirmadas como escala. `segmentos`: por variable, los
 #' segmentos con que el documento la cruza (la protección entre estados arma una
-#' sola tabla con ellos y los filtros declarados).
+#' sola tabla con ellos y los filtros declarados). `proteccion` y
+#' `mostrar_casos`: el modo de las cifras (dashboard_tablero_modo.R).
 #' @keywords internal
 .tablero_fuente_con_documento <- function(fuente, documento) {
   fuente$escalas <- documento$escalas
+  fuente$proteccion <- documento$proteccion %||% TABLERO_PROTECCION_DEFECTO
+  fuente$mostrar_casos <- isTRUE(documento$mostrar_casos)
   segs <- list()
   for (p in documento$paginas) for (b in p$bloques) {
     q <- b$consulta
@@ -1080,6 +1087,8 @@ TABLERO_TOPE_VARIABLES <- 2L
   for (b in bloques) {
     id <- .tablero_id(b$id, "un bloque")
     consulta <- b$consulta
+    # La ficha técnica no tiene consulta ni responde al corte (dashboard_tablero_ficha.R).
+    if (.tablero_es_ficha(b)) { out[[id]] <- .tablero_ficha_resultado(fuente, minimo); next }
     if (is.null(consulta)) {
       out[id] <- list(NULL)
       next
@@ -1132,6 +1141,8 @@ TABLERO_TOPE_VARIABLES <- 2L
   data <- fuente$data
   sv <- fuente$survey
   con_peso <- .peso_vec(data) > 0
+  # En modo aviso una categoría chica se puede elegir y solo se avisa (dashboard_tablero_modo.R).
+  umbral_categoria <- .tablero_modo_umbral_categoria(fuente, minimo)
   nombres <- as.character(sv$name %||% character(0))
   tipos <- as.character(sv$type %||% character(0))
   etiquetas <- as.character(sv$label %||% rep(NA_character_, length(nombres)))
@@ -1199,7 +1210,7 @@ TABLERO_TOPE_VARIABLES <- 2L
       categorias <- lapply(codigos, function(cod) {
         n <- as.integer(sum(con_peso & !is.na(valores) & valores == cod))
         list(codigo = cod, etiqueta = if (cod %in% names(rotulos)) unname(rotulos[[cod]]) else NA_character_,
-             n = n, menos_del_minimo = n < minimo$suprimir)
+             n = n, menos_del_minimo = n < umbral_categoria)
       })
     }
     lista <- listas[[i]]

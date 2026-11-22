@@ -113,7 +113,8 @@
   sust <- !is.na(cod) & cod %in% entran
   n_s <- as.integer(sum(n[sust]))
   p_s <- sum(as.numeric(pct[sust]))
-  valor <- if (p_s > 0) sum(as.numeric(cod[sust]) * as.numeric(pct[sust])) / p_s else NA_real_
+  # Una columna sin casos trae proporciones NaN: no hay promedio (y su n es 0).
+  valor <- if (isTRUE(p_s > 0)) sum(as.numeric(cod[sust]) * as.numeric(pct[sust])) / p_s else NA_real_
   oculta <- estado == "suprimida" & !is.na(n) & n > 0
   est <- .tablero_estado_celdas(n_s, n_s, minimo)
   protege <- sum(oculta) >= 2L && any(oculta & sust) && !identical(est, "suprimida")

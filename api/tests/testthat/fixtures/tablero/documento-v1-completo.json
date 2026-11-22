@@ -25,6 +25,8 @@
     "formas": { "M5_district": "desplegable", "E2_sex": "segmentado" }
   },
   "minimo_casos": { "suprimir": 5, "insuficiente": 30 },
+  "proteccion": "aviso",
+  "mostrar_casos": true,
   "agrupaciones": {
     "A7_trust": [
       { "id": "favorable", "etiqueta": "De acuerdo", "codigos": ["4", "5"] },

@@ -15,6 +15,11 @@
 #   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
 #   POST /api/dashboard/tablero/plantilla {clave}: documento de una plantilla, SIN guardarlo
 #                                         (dashboard_tablero_plantillas.R)
+#   GET  /api/dashboard/tablero/plantillas  plantillas que aplican al estudio, con páginas y bloques; sin guardar nada
+#   POST /api/dashboard/tablero/imagen    {nombre, datos}: registra una imagen PNG o JPEG como archivo del
+#                                         proyecto (dashboard_tablero_imagenes.R)
+#   GET  /api/dashboard/tablero/imagenes  imágenes registradas del tablero
+#   GET  /api/dashboard/tablero/imagen/<id>  bytes de una imagen registrada (acepta ?sid= para <img>)
 #
 # Todas las rutas usan `.tablero_serializer()`: como el de la API, pero un NULL
 # de R sale como `null` y no como `{}`. Así un null del documento (un filtro
@@ -48,8 +53,13 @@
 #   bloques    ids de bloque del documento guardado (corte con los cortes declarados, con caché)
 #   consultas  objeto id -> consulta suelta del editor (cualquier corte válido de la base, sin caché)
 #   corte      hasta dos pares {variable, codigo}
+#   ficha      TRUE pide además los datos de la ficha técnica (`ficha`), para un
+#              bloque que todavía no se guardó (dashboard_tablero_ficha.R)
 .tablero_resolver_entrada <- function(body) {
-  .tablero_body_campos(body, c("bloques", "consultas", "corte"))
+  .tablero_body_campos(body, c("bloques", "consultas", "corte", "ficha"))
+  if (!is.null(body$ficha) && !(is.logical(body$ficha) && length(body$ficha) == 1L && !is.na(body$ficha))) {
+    stop_api(400, "E_BAD_REQUEST", "'ficha' debe ser true o false.", details = list(campo = "ficha"))
+  }
   bloques <- body$bloques
   if (!is.null(bloques)) {
     es_id <- function(x) is.character(x) && length(x) == 1L && !is.na(x) && nzchar(x)
@@ -62,7 +72,7 @@
   if (!is.null(consultas) && (!.tablero_es_objeto(consultas))) {
     stop_api(400, "E_BAD_REQUEST", "'consultas' debe ser un objeto de id a consulta.", details = list(campo = "consultas"))
   }
-  list(bloques = bloques, consultas = consultas %||% list(), corte = body$corte)
+  list(bloques = bloques, consultas = consultas %||% list(), corte = body$corte, ficha = isTRUE(body$ficha))
 }
 
 #' Serializador de las rutas del tablero: NA y NULL salen como null; un objeto
@@ -102,8 +112,11 @@ mount_dashboard_tablero <- function(pr) {
       entrada <- .tablero_resolver_entrada(.tablero_parse_body(req))
       documento <- .tablero_leer(session_get(sid))
       out <- list(ok = TRUE, revision = documento$revision, resultados = list(), consultas = list())
-      if (!is.null(entrada$bloques) || !length(entrada$consultas)) {
+      if (!is.null(entrada$bloques) || (!length(entrada$consultas) && !entrada$ficha)) {
         out$resultados <- .tablero_resolver_documento(sid, entrada$bloques, entrada$corte)$resultados
+      }
+      if (entrada$ficha) {
+        out$ficha <- .tablero_ficha_datos(.tablero_fuente(sid), documento$minimo_casos)   # dashboard_tablero_ficha.R
       }
       if (length(entrada$consultas)) {
         fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), documento)
@@ -137,10 +150,46 @@ mount_dashboard_tablero <- function(pr) {
       c(list(ok = TRUE), .tablero_plantilla(session_header(req), body$clave))
     })) |>
 
+    # Lectura pura: arma cada plantilla para contarla y no guarda nada.
+    plumber::pr_get("/api/dashboard/tablero/plantillas", serializer = .tablero_serializer(),
+                    wrap_endpoint(function(req, res, ...) {
+      c(list(ok = TRUE), .tablero_plantillas_lista(session_header(req)))
+    })) |>
+
+    # Registra la imagen en los archivos del proyecto (marca el proyecto); no toca el documento.
+    plumber::pr_post("/api/dashboard/tablero/imagen", serializer = .tablero_serializer(),
+                     wrap_endpoint(function(req, res, ...) {
+      body <- .tablero_parse_body(req)
+      .tablero_body_campos(body, c("nombre", "datos"))
+      list(ok = TRUE, imagen = .tablero_imagen_registrar(session_header(req), body$nombre, body$datos))
+    })) |>
+
+    plumber::pr_get("/api/dashboard/tablero/imagenes", serializer = .tablero_serializer(),
+                    wrap_endpoint(function(req, res, ...) {
+      list(ok = TRUE, imagenes = .tablero_imagenes_lista(session_get(session_header(req))))
+    })) |>
+
+    # Un <img> no manda la cabecera de sesión: se acepta `?sid=`, como /api/files/<id>/download.
+    # Los bytes salen en `res` (plumber no serializa una respuesta ya armada); el
+    # serializador del tablero rige solo para el error.
+    plumber::pr_get("/api/dashboard/tablero/imagen/<id>", serializer = .tablero_serializer(),
+                    wrap_endpoint(function(req, res, id, sid = NULL) {
+      efectivo <- session_header(req)
+      if (is.null(efectivo) && is.character(sid) && length(sid) >= 1L && nzchar(sid[[1]])) efectivo <- sid[[1]]
+      meta <- .tablero_imagen_meta(session_get(efectivo), id)
+      bytes <- readBin(meta$path, what = "raw", n = file.info(meta$path)$size)
+      res$setHeader("Content-Type", if (identical(meta$ext, "png")) "image/png" else "image/jpeg")
+      res$setHeader("Content-Length", as.character(length(bytes)))
+      res$setHeader("Cache-Control", "no-store")
+      res$body <- bytes
+      res
+    })) |>
+
     plumber::pr_get("/api/dashboard/tablero/fuente", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)
       documento <- .tablero_leer(session_get(sid))
-      c(list(ok = TRUE), .tablero_fuente_resumen(.tablero_fuente(sid), documento$minimo_casos, documento$escalas))
+      c(list(ok = TRUE), .tablero_fuente_resumen(.tablero_fuente_con_documento(.tablero_fuente(sid), documento),
+                                                     documento$minimo_casos))
     }))
 }

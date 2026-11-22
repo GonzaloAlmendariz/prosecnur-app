@@ -363,7 +363,7 @@ test_that("el documento completo del fixture entra y sale igual (lo lee también
   # Usa todos los campos de primer nivel y todos los de un paso.
   expect_setequal(names(fx), c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
                                "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
-                               "recorridos", "escalas"))
+                               "recorridos", "escalas", "proteccion", "mostrar_casos"))
   expect_length(fx$paginas, 2L)
   bloques <- unlist(lapply(fx$paginas, function(p) lapply(p$bloques, `[[`, "tipo")))
   expect_gte(length(unique(bloques)), 6L)

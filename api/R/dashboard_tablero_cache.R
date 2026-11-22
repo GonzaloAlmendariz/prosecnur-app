@@ -42,9 +42,13 @@
   ))
 }
 
-.tablero_cache_clave <- function(revision, bloque, corte, minimo) {
+# El modo de las cifras (dashboard_tablero_modo.R) entra en la clave aunque la
+# revisión ya cambie al guardarlo: un resultado de un modo nunca sirve para el otro.
+.tablero_cache_clave <- function(revision, bloque, corte, minimo, proteccion = TABLERO_PROTECCION_DEFECTO,
+                                 mostrar_casos = FALSE) {
   digest::digest(list(revision = as.integer(revision), bloque = bloque, corte = corte,
-                      minimo = list(as.integer(minimo$suprimir), as.integer(minimo$insuficiente))))
+                      minimo = list(as.integer(minimo$suprimir), as.integer(minimo$insuficiente)),
+                      proteccion = as.character(proteccion), mostrar_casos = isTRUE(mostrar_casos)))
 }
 
 # Entradas vigentes de la sesión para esa firma (las de otra firma se descartan).
@@ -112,10 +116,13 @@
   # Un bloque que no responde a los cortes se guarda con el corte vacío.
   claves <- vapply(bloques, function(b) {
     corte_b <- if (!is.null(b$consulta) && isFALSE(b$consulta$cortes)) list() else corte
-    .tablero_cache_clave(documento$revision, b$id, corte_b, minimo)
+    .tablero_cache_clave(documento$revision, b$id, corte_b, minimo, documento$proteccion, documento$mostrar_casos)
   }, character(1))
   entradas <- .tablero_cache_entradas(sid, .tablero_cache_firma(sid))
-  faltan <- ids[!claves %in% names(entradas)]
+  # La ficha técnica lee la Ficha del estudio y Cálculo de muestra, que la firma de
+  # la base no cubre: se resuelve siempre y no se guarda (dashboard_tablero_ficha.R).
+  es_ficha <- vapply(bloques, .tablero_es_ficha, logical(1))
+  faltan <- ids[!claves %in% names(entradas) | es_ficha]
   if (length(faltan)) {
     fuente <- .tablero_fuente(sid)
     # El documento da el filtro fijo de la página de cada bloque y las agrupaciones.
@@ -124,7 +131,7 @@
     nuevas <- stats::setNames(lapply(faltan, function(id) nuevos[[id]]), claves[faltan])
     # La firma se toma después de preparar la fuente, que pudo poblar la caché de Analítica.
     firma <- .tablero_cache_firma(sid)
-    .tablero_cache_guardar(sid, firma, nuevas)
+    .tablero_cache_guardar(sid, firma, nuevas[!faltan %in% ids[es_ficha]])
     entradas <- .tablero_cache_entradas(sid, firma)
     for (k in names(nuevas)) entradas[k] <- list(nuevas[[k]])
   }

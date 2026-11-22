@@ -31,6 +31,9 @@ source("setup-load-all.R")
 .tp_doc_acg <- function(filtros = list("M5_district"), cruzar_dos = FALSE, identidad = list(titulo = "Resultados")) {
   list(
     identidad = identidad,
+    # Estos tests fijan la protección de las cifras: modo estricto explícito
+    # (el modo aviso, el de por defecto, está en test-dashboard-tablero-modo.R).
+    proteccion = "estricta",
     cortes = list(variables = filtros, cruzar_dos = cruzar_dos),
     paginas = list(
       list(id = "p1", nombre = "Resumen", bloques = list(
@@ -366,6 +369,7 @@ test_that("la lista cerrada, la clase y el saneado cubren grupos y total (discri
 # --- Partes (fila de cifras y varias preguntas, etapa E2) ---------------------------------
 
 .tp_doc_partes <- function() list(
+  proteccion = "estricta",
   cortes = list(variables = list("E2_sex"), cruzar_dos = FALSE),
   paginas = list(list(id = "p1", nombre = "Cifras", bloques = list(
     .tp_bloque("cifras", 0L, list(medida = "conteo", items = list(
@@ -597,7 +601,7 @@ test_that("si existe el visor compilado se copia y entra al índice y a la lista
 
 test_that("acrconta: el paquete con un filtro coincide con el resolver en vivo", {
   sid <- .tp_abrir("acrconta")
-  doc <- list(cortes = list(variables = list("p5")), paginas = list(list(id = "p1", bloques = list(
+  doc <- list(proteccion = "estricta", cortes = list(variables = list("p5")), paginas = list(list(id = "p1", bloques = list(
     .tp_bloque("p7", 0L, list(medida = "frecuencia", variables = list("p7"))),
     .tp_bloque("p10", 4L, list(medida = "cruce", variables = list("p10_1"), cruce = "p6"))))))
   p <- .tp_armar(sid, doc)

@@ -650,3 +650,27 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
   }
   invisible(TRUE)
 }
+
+#' La imagen de un bloque Imagen es uno de los logos del tablero
+#'
+#' `aspecto.imagen` de un bloque `imagen` es el id de un logo de
+#' `identidad.logos` (el `file_id` de la imagen registrada, dashboard_tablero_imagenes.R),
+#' o falta o es null si el bloque todavía no tiene imagen. Así el paquete, que
+#' copia los logos a `recursos/`, lleva toda imagen que el documento muestra. El
+#' texto alternativo es el del logo.
+#' @keywords internal
+.tablero_exigir_imagen_de_bloques <- function(paginas, logos = list()) {
+  ids_logos <- vapply(logos, `[[`, "", "id")
+  for (p in paginas) for (b in p$bloques) {
+    if (!identical(b$tipo, "imagen")) next
+    imagen <- b$aspecto$imagen
+    if (is.null(imagen)) next
+    if (!.tablero_es_texto1(imagen) || !imagen %in% ids_logos) {
+      .tablero_falla("E_TABLERO_INVALIDO",
+        sprintf("La imagen del bloque '%s' no es uno de los logos del tablero.", b$id),
+        list(pagina = p$id, bloque = b$id), campo = "aspecto.imagen",
+        imagen = if (.tablero_es_texto1(imagen)) imagen else NA_character_, logos = as.list(ids_logos))
+    }
+  }
+  invisible(TRUE)
+}

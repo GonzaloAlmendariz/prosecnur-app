@@ -235,7 +235,7 @@ test_that("un grupo que cita un código que la pregunta no tiene falla con E_TAB
   expect_identical(e$details$variable, "no_existe")
 })
 
-test_that("en una múltiple y en un cruce las agrupaciones no se calculan y se avisa (acnur_acg)", {
+test_that("en una múltiple, suelta o cruzada, las agrupaciones no se calculan y se avisa (acnur_acg)", {
   sid <- .tg_abrir()
   fuente <- .t_fuente(sid)
   ag <- .tg_agrupaciones(D1_information = list(.tg_grupo("x", c("1", "2"))),
@@ -246,7 +246,8 @@ test_that("en una múltiple y en un cruce las agrupaciones no se calculan y se a
   aviso <- Filter(function(a) identical(a$codigo, "agrupaciones_no_calculadas"), m$avisos)
   expect_length(aviso, 1L)
   expect_identical(unlist(aviso[[1]]$codigos), "x")
-  c <- .tablero_resolver_consulta(fuente, list(medida = "cruce", variables = list("M4_employment"), cruce = "M3_edu"),
+  # Un cruce de una múltiple tampoco; uno de una opción sí (test-dashboard-tablero-cruce-grupos.R).
+  c <- .tablero_resolver_consulta(fuente, list(medida = "cruce", variables = list("D1_information"), cruce = "M3_edu"),
                                   agrupaciones = ag)
   expect_null(c$grupos)
   expect_true("agrupaciones_no_calculadas" %in% vapply(c$avisos, `[[`, "", "codigo"))

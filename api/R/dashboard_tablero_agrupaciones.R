@@ -32,10 +32,24 @@
 # esa opción ya se despeja de la tabla sin grupos (frecuencia sin filtro, P11):
 # los grupos no agregan nada y no se tocan.
 #
-# Dónde no se calcula, y se avisa (`agrupaciones_no_calculadas`):
-#   - en una múltiple, porque una persona marca varias opciones y la suma de
-#     filas contaría a la misma persona dos veces;
-#   - en un cruce, que llega con los bloques de comparación (etapa E4).
+# En un cruce (etapa E4) se calcula columna por columna, con las mismas reglas:
+#   n, valor     suma de las filas del grupo en esa columna de la tabla de Cruces
+#                (n sin ponderar, proporción de la columna);
+#   denominador  la base de la columna;
+#   estado       mínimo después de sumar con la base de la columna y la regla de
+#                despeje de arriba dentro de la columna (`.tablero_grupos_estado`).
+#   Entre columnas, el mismo grupo en todas las columnas suma el grupo de la
+#   pregunta en el total: si queda exactamente uno oculto con casos, se oculta
+#   además el visible de menor n (regla de filas del cruce). Cuando el cruce sale
+#   de la red de su pregunta (dashboard_tablero_auditoria.R), cada columna es un
+#   estado de la red y el estado de cada grupo lo decide la red, con su
+#   auditoría de despeje: el mismo que publica la frecuencia con ese filtro.
+#   Forma: una celda por grupo y columna, columna por columna en el orden de las
+#   columnas del cruce, con `segmento_codigo` y `segmento_etiqueta`.
+#
+# Dónde no se calcula, y se avisa (`agrupaciones_no_calculadas`): en una
+# múltiple, suelta o cruzada, porque una persona marca varias opciones y la suma
+# de filas contaría a la misma persona dos veces.
 #
 # Un grupo que cita un código que la pregunta no tiene (ni en el instrumento ni
 # en la base) FALLA con E_TABLERO_CONSULTA y la causa en `details`. Un código
@@ -200,16 +214,14 @@ TABLERO_AGRUPACION_EXTREMOS <- c("favorable", "desfavorable")
 .tablero_grupos_resolver <- function(fuente, medida, var, res, minimo, agrupaciones) {
   grupos <- .tablero_grupos_de(agrupaciones, var)
   if (!length(grupos)) return(list(grupos = NULL, avisos = list()))
-  if (!identical(medida, "frecuencia")) {
-    causa <- if (identical(medida, "multiple"))
-      "una persona marca varias opciones y la suma contaría a la misma persona más de una vez"
-    else "en un cruce todavía no se calculan"
+  if (identical(medida, "multiple") || (identical(medida, "cruce") && isTRUE(res$multiple))) {
     return(list(grupos = NULL, avisos = list(list(
       codigo = "agrupaciones_no_calculadas",
-      mensaje = sprintf("Las agrupaciones de '%s' no se calculan aquí: %s.", var, causa),
+      mensaje = sprintf("Las agrupaciones de '%s' no se calculan aquí: una persona marca varias opciones y la suma contaría a la misma persona más de una vez.", var),
       codigos = as.list(vapply(grupos, `[[`, "", "id"))))))
   }
   .tablero_grupos_exigir_codigos(fuente, var, grupos)
+  if (identical(medida, "cruce")) return(.tablero_grupos_cruce(fuente, var, grupos, res, minimo))
   crudo <- res$crudo
   filas <- .tablero_grupos_filas(fuente, var, grupos, crudo)
   n_grupo <- vapply(filas, function(i) as.integer(sum(crudo$n[i])), integer(1))
@@ -220,16 +232,73 @@ TABLERO_AGRUPACION_EXTREMOS <- c("favorable", "desfavorable")
   celdas <- .tablero_celdas(vapply(grupos, `[[`, "", "id"), vapply(grupos, `[[`, "", "etiqueta"),
                             valor, n_grupo, crudo$base, st$estado)
   for (i in seq_along(celdas)) celdas[[i]]$codigos <- as.list(as.character(unlist(grupos[[i]]$codigos)))
-  avisos <- list()
-  if (any(st$protege)) {
-    ids <- vapply(grupos[st$protege], `[[`, "", "id")
-    avisos[[1]] <- list(
-      codigo = "grupo_protege_opcion",
-      mensaje = sprintf("%s de '%s' no se %s: junto con las cifras publicadas permitiría calcular una opción o un grupo que no se publica.",
-                        if (length(ids) == 1L) sprintf("El grupo '%s'", ids) else
-                          sprintf("Los grupos %s", paste(sprintf("'%s'", ids), collapse = ", ")),
-                        var, if (length(ids) == 1L) "publica" else "publican"),
-      codigos = as.list(ids))
+  list(grupos = celdas, avisos = .tablero_grupos_aviso_protege(var, vapply(grupos[st$protege], `[[`, "", "id")))
+}
+
+# Aviso de los grupos ocultos para no despejar una opción (ids sin repetir).
+.tablero_grupos_aviso_protege <- function(var, ids) {
+  ids <- unique(as.character(ids))
+  if (!length(ids)) return(list())
+  list(list(
+    codigo = "grupo_protege_opcion",
+    mensaje = sprintf("%s de '%s' no se %s: junto con las cifras publicadas permitiría calcular una opción o un grupo que no se publica.",
+                      if (length(ids) == 1L) sprintf("El grupo '%s'", ids) else
+                        sprintf("Los grupos %s", paste(sprintf("'%s'", ids), collapse = ", ")),
+                      var, if (length(ids) == 1L) "publica" else "publican"),
+    codigos = as.list(ids)))
+}
+
+#' Grupos de un cruce ya calculado, columna por columna
+#'
+#' @param res Resultado de `.tablero_medida_cruce` con su `crudo` (con el estado
+#'   de cada celda ya protegido). `res$grupos_finales$columnas`, si viene de la
+#'   red de la pregunta, trae por código de columna el estado de cada grupo.
+#' @return `list(grupos, avisos)`.
+#' @keywords internal
+.tablero_grupos_cruce <- function(fuente, var, grupos, res, minimo) {
+  cr <- res$crudo
+  if (is.null(cr) || !length(cr$n %||% integer(0))) return(list(grupos = list(), avisos = list()))
+  ids <- vapply(grupos, `[[`, "", "id")
+  de_red <- res$grupos_finales$columnas
+  cols <- cr$columnas$codigo
+  piezas <- lapply(seq_along(cols), function(j) {
+    i <- which(cr$segmento_codigo == cols[[j]])
+    base <- if (length(i)) as.integer(cr$denominador[[i[[1]]]]) else 0L
+    cc <- list(codigos = cr$codigos[i], etiquetas = cr$etiquetas[i], n = cr$n[i], pct = cr$pct[i],
+               estado = cr$estado[i], base = base)
+    filas <- .tablero_grupos_filas(fuente, var, grupos, cc)
+    n_g <- vapply(filas, function(k) as.integer(sum(cc$n[k])), integer(1))
+    valor <- vapply(filas, function(k) sum(as.numeric(cc$pct[k])), numeric(1))
+    red_j <- de_red[[cols[[j]]]]
+    st <- if (!is.null(red_j)) {
+      if (length(red_j$estado) != length(grupos)) stop_internal("La red no trae los mismos grupos que el cruce.")
+      list(estado = red_j$estado, protege = red_j$protege)
+    } else .tablero_grupos_estado(n_g, filas, cc$n, cc$estado, base, minimo)
+    list(n = n_g, valor = valor, base = base, estado = st$estado, protege = st$protege,
+         etiqueta = cr$columnas$etiqueta[[j]])
+  })
+  n <- unlist(lapply(piezas, `[[`, "n"))
+  estado <- unlist(lapply(piezas, `[[`, "estado"))
+  protege <- unlist(lapply(piezas, `[[`, "protege"))
+  # Regla de filas del cruce: el mismo grupo en todas las columnas suma el grupo
+  # del total. La red ya la aplicó (y auditó) cuando el cruce sale de ella.
+  if (is.null(de_red) && length(cols) >= 2L) {
+    k <- length(grupos)
+    repeat {
+      cambio <- FALSE
+      for (t in seq_len(k)) {
+        extra <- .tablero_ee_regla_padre((seq_along(cols) - 1L) * k + t, estado, n, TRUE)   # dashboard_tablero_entre_estados.R
+        if (!is.na(extra)) { estado[[extra]] <- "suprimida"; protege[[extra]] <- TRUE; cambio <- TRUE }
+      }
+      if (!cambio) break
+    }
   }
-  list(grupos = celdas, avisos = avisos)
+  celdas <- .tablero_celdas(rep(ids, length(cols)), rep(vapply(grupos, `[[`, "", "etiqueta"), length(cols)),
+                            unlist(lapply(piezas, `[[`, "valor")), n,
+                            rep(vapply(piezas, `[[`, integer(1), "base"), each = length(grupos)), estado,
+                            segmento_codigo = rep(cols, each = length(grupos)),
+                            segmento_etiqueta = rep(cr$columnas$etiqueta, each = length(grupos)))
+  codigos <- lapply(grupos, function(g) as.list(as.character(unlist(g$codigos))))
+  for (i in seq_along(celdas)) celdas[[i]]$codigos <- codigos[[(i - 1L) %% length(grupos) + 1L]]
+  list(grupos = celdas, avisos = .tablero_grupos_aviso_protege(var, rep(ids, length(cols))[protege]))
 }

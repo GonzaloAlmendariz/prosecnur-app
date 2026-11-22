@@ -152,7 +152,8 @@
 
 # Grupos de un estado con su regla dentro del estado (agrupaciones.R).
 .tablero_ee_grupos_de_estado <- function(fuente, var, grupos_decl, cr, estado, minimo) {
-  if (!length(grupos_decl) || !length(cr$n)) return(NULL)
+  # Un cruce fuera de la red calcula sus grupos por columna (`.tablero_grupos_cruce`).
+  if (!length(grupos_decl) || !length(cr$n) || !is.null(cr$segmento_codigo)) return(NULL)
   cr$estado <- estado
   filas <- .tablero_grupos_filas(fuente, var, grupos_decl, cr)
   n_g <- vapply(filas, function(i) as.integer(sum(cr$n[i])), integer(1))
@@ -184,6 +185,10 @@
 #' @keywords internal
 .tablero_estado_final <- function(fuente, consulta, var, corte, minimo, filtros, universo,
                                   grupos_decl = list(), entran = NULL) {
+  # Modo aviso (dashboard_tablero_modo.R): sin red ni protección, la tabla del estado tal cual.
+  if (!.tablero_modo(fuente, minimo)$estricta) {
+    return(.tablero_ee_plano(fuente, consulta, var, corte, minimo, FALSE, universo, grupos_decl, entran))
+  }
   memoria <- .tablero_ee_memoria(fuente)
   memo <- is.environment(memoria)
   clave <- paste0("final:", digest::digest(list(consulta$medida, var, consulta$cruce, .tablero_ee_clave_corte(corte),
@@ -311,8 +316,9 @@
 #' @keywords internal
 .tablero_proteger_resultado <- function(fuente, consulta, var, res, corte, minimo, filtros, universo, grupos_decl) {
   if (is.null(res$crudo) || !length(res$crudo$n %||% integer(0))) return(res)
+  # En un cruce los grupos van a la red (los decide con su auditoría, columna por columna).
   fin <- .tablero_estado_final(fuente, consulta, var, corte, minimo, filtros, universo,
-                               if (identical(consulta$medida, "frecuencia")) grupos_decl else list())
+                               if (consulta$medida %in% c("frecuencia", "cruce")) grupos_decl else list())
   cr <- res$crudo
   if (length(fin$estado) != length(cr$n)) stop_internal("La familia de estados no trae las mismas celdas que el estado pedido.")
   cr$estado <- fin$estado

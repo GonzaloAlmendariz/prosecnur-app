@@ -10,7 +10,9 @@
 #   datos/<pagina>/<var>=<cod>.json                     un filtro declarado
 #   datos/<pagina>/<var1>=<cod1>+<var2>=<cod2>.json     dos filtros, si el documento lo permite
 #                                                       (sin los cruces, que admiten un filtro)
-#   recursos/                      vacía por ahora (logos y polígonos llegan después)
+#   recursos/<id>.<png|jpg>        cada imagen que cita el documento (logos; la imagen de un
+#                                  paso es uno de ellos), copiada del archivo del proyecto
+#                                  (dashboard_tablero_imagenes.R). Los polígonos llegan después
 #   index.html, visor.js, ...      el visor compilado, solo si existe en el paquete instalado
 #
 # Los nombres salen de ids de página, nombres de variable y códigos; un carácter
@@ -67,7 +69,14 @@ TABLERO_PAQUETE_CLAVES <- c(
   # indice.json
   "generado", "visor", "resumen", "filtros", "estados", "completos", "base_insuficiente",
   "sin_publicar", "archivos", "ruta", "bytes", "peso_total_bytes", "carpetas", "recursos", "categorias",
-  "archivo", "clase"
+  "archivo", "clase",
+  # recursos del índice (dashboard_tablero_imagenes.R)
+  "ext",
+  # ficha técnica (dashboard_tablero_ficha.R)
+  "ficha", "ponderacion", "modo", "columna", "n_efectivo", "deff", "campo", "inicio", "fin", "universo",
+  "poblacion", "faltan",
+  # modo de las cifras (dashboard_tablero_modo.R): documento y aviso de base pequeña
+  "proteccion", "mostrar_casos", "umbral"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,
@@ -273,15 +282,16 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 }
 
 # Bloques que se calculan en un estado: sin filtro, todos los que tienen
-# consulta; con filtro, los que responden a los filtros y no pasan el tope de
-# dos variables entre el filtro fijo de la página, el del bloque, los del estado
+# consulta y la ficha técnica (dashboard_tablero_ficha.R); con filtro, los que
+# responden a los filtros y no pasan el tope de dos variables entre el filtro fijo de la página, el del bloque, los del estado
 # y el segmento de un cruce o de un promedio por segmento (`TABLERO_TOPE_VARIABLES`;
 # el segmento cuenta aparte: un cruce admite un solo filtro, regla C3). Un filtro
 # del estado sobre la variable de un filtro fijo no suma: rige el fijo. El visor sabe por el documento qué
 # bloque no responde a qué estado.
 .tablero_paquete_bloques_del_estado <- function(pagina, corte) {
   con <- Filter(function(b) !is.null(b$consulta), pagina$bloques)
-  if (!length(corte)) return(con)
+  # La ficha técnica describe el estudio completo: va solo en el estado sin filtro.
+  if (!length(corte)) return(Filter(function(b) !is.null(b$consulta) || .tablero_es_ficha(b), pagina$bloques))
   responden <- Filter(function(b) !isFALSE(b$consulta$cortes), con)
   Filter(function(b) {
     q <- b$consulta
@@ -470,6 +480,30 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   list(dir = dir, archivos = archivos)
 }
 
+# --- Imágenes ----------------------------------------------------------------------------
+
+# Cada imagen que cita el documento, comprobada antes de escribir nada: un id que
+# no es una imagen registrada del tablero, o cuyo archivo ya no está, falla con
+# su causa (nunca se arma un paquete con un logo roto).
+.tablero_paquete_imagenes_metas <- function(s, documento) {
+  lapply(.tablero_imagenes_del_documento(documento), function(id) .tablero_imagen_meta(s, id, status = 409))
+}
+
+# Copia las imágenes a recursos/<id>.<ext> y devuelve su entrada del índice.
+.tablero_paquete_imagenes <- function(metas, destino, registrar) {
+  lapply(metas, function(meta) {
+    archivo <- file.path("recursos", sprintf("%s.%s", .tablero_paquete_segmento(meta$file_id), meta$ext))
+    if (!isTRUE(file.copy(meta$path, file.path(destino, archivo), overwrite = FALSE))) {
+      .tablero_paquete_error(409, "E_TABLERO_IMAGEN_NO_EXISTE",
+        sprintf("La imagen '%s' no se pudo copiar al paquete: vuelve a subirla.", meta$file_id),
+        id = meta$file_id, archivo = archivo)
+    }
+    registrar(archivo, "recurso")
+    list(id = meta$file_id, archivo = archivo, tipo = meta$tipo %||% NA_character_, ext = meta$ext,
+         ancho = meta$ancho %||% NA_integer_, alto = meta$alto %||% NA_integer_)
+  })
+}
+
 # --- Armado -------------------------------------------------------------------------------
 
 #' Arma el paquete de publicación del tablero de la sesión en `destino`
@@ -499,6 +533,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   .tablero_paquete_exigir_cruces(fuente, documento)
   # Cada código de cada agrupación existe en su pregunta, se use o no en un bloque.
   .tablero_agrupaciones_validar(fuente, documento$agrupaciones)   # dashboard_tablero_agrupaciones.R
+  # Cada imagen citada es un archivo del proyecto que sigue ahí.
+  imagenes <- .tablero_paquete_imagenes_metas(session_get(sid), documento)
   categorias <- .tablero_paquete_categorias(fuente, documento)
   n_estados <- .tablero_paquete_contar_estados(categorias, documento$cortes$cruzar_dos)
   if (n_estados > TABLERO_PAQUETE_MAX_ESTADOS) {
@@ -553,6 +589,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   clases <- vapply(por_estado, .tablero_paquete_clase, character(1))
 
   dir.create(file.path(destino, "recursos"), showWarnings = FALSE)
+  recursos <- .tablero_paquete_imagenes(imagenes, destino, registrar)
   visor <- .tablero_paquete_visor_origen()
   if (!is.null(visor)) {
     for (f in visor$archivos) {
@@ -577,7 +614,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       sin_publicar = sum(clases == "sin_publicar")
     ),
     carpetas = list("recursos"),
-    recursos = list(),
+    recursos = recursos,
     archivos = archivos,
     # Sin contar indice.json, que no puede declarar su propio tamaño.
     peso_total_bytes = sum(vapply(archivos, `[[`, integer(1), "bytes"))

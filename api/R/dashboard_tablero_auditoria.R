@@ -579,10 +579,13 @@ TABLERO_AUDITORIA_MAX_SEGUNDOS <- 20
   estado <- rep("suprimida", length(c0$n)); protege <- rep(TRUE, length(c0$n)); cerrado <- FALSE
   fila <- .tablero_ee_clave_fila(cr$codigos %||% character(0), cr$etiquetas %||% character(0))
   promedios <- list(claves = character(0), n = integer(0), valor = numeric(0), estado = character(0), protege = logical(0))
+  # Grupos de cada columna: los del estado de la red (dashboard_tablero_agrupaciones.R los lee).
+  grupos_col <- list()
   for (cp in cortes_pedidos) {
     seg <- cp[[length(cp)]]$codigo
     st <- .tablero_red_estado(red, cp)
     cerrado <- cerrado || isTRUE(st$cerrado)
+    if (!is.null(st$grupos)) grupos_col[[seg]] <- st$grupos
     i <- which(cr$segmento_codigo == seg)
     j <- match(fila[i], st$claves)
     estado[i] <- ifelse(is.na(j), "suprimida", st$estado[j])
@@ -596,7 +599,8 @@ TABLERO_AUDITORIA_MAX_SEGUNDOS <- 20
     }
   }
   list(crudo = cr, base = c0$base, avisos = c0$avisos, claves = c0$claves, n = c0$n, estado = estado, protege = protege,
-       grupos = NULL, promedios = if (length(promedios$claves)) promedios else NULL, cerrado = cerrado, red = TRUE)
+       grupos = if (length(grupos_col)) list(columnas = grupos_col) else NULL,
+       promedios = if (length(promedios$claves)) promedios else NULL, cerrado = cerrado, red = TRUE)
 }
 
 # Valor del promedio de una tabla (frecuencia o columna de un cruce), con sus

@@ -12,6 +12,8 @@
 #   cortes        variables (por nombre) que el lector puede usar como filtro,
 #                 `cruzar_dos` (si permite dos cortes cruzados) y
 #                 formas {variable: fichas | segmentado | desplegable}
+#   proteccion    "aviso" (por defecto) o "estricta"; mostrar_casos, booleano
+#                 (dashboard_tablero_modo.R)
 #   minimo_casos  suprimir (5) e insuficiente (30), umbrales del mínimo de casos
 #   agrupaciones  {variable: [{id, etiqueta, codigos[]}]}; `_otros` reservado
 #   escalas       {confirmadas: [list_name], descartadas: [list_name]}: listas de
@@ -61,7 +63,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 .TABLERO_CLAVES_CONSULTA <- c("medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total")
 .TABLERO_CLAVES_DOCUMENTO <- c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
                                "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
-                               "recorridos", "escalas")
+                               "recorridos", "escalas", "proteccion", "mostrar_casos")
 .TABLERO_CLAVES_PAGINA <- c("id", "nombre", "icono", "filtro", "bloques")
 .TABLERO_CLAVES_BLOQUE <- c("id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion")
 .TABLERO_CLAVES_POSICION <- c("col", "fila", "ancho", "alto")
@@ -340,6 +342,8 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
        excluidas = list(),
        cortes = list(variables = list(), cruzar_dos = FALSE, formas = .tablero_objeto_vacio()),
        minimo_casos = TABLERO_MINIMO_DEFECTO,
+       proteccion = TABLERO_PROTECCION_DEFECTO,
+       mostrar_casos = FALSE,
        agrupaciones = .tablero_objeto_vacio(),
        escalas = list(confirmadas = list(), descartadas = list()),
        territorio = NULL,
@@ -378,6 +382,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   .tablero_validar_ids(paginas)
   cortes <- .tablero_norm_cortes(x$cortes)
   identidad <- .tablero_norm_identidad(x$identidad)
+  .tablero_exigir_imagen_de_bloques(paginas, identidad$logos)   # dashboard_tablero_modelo_capas.R
   # Las capas que no son páginas ni bloques: dashboard_tablero_modelo_capas.R.
   list(schema = TABLERO_SCHEMA,
        revision = calc_int(x$revision, 0L, min = 0L),
@@ -388,6 +393,9 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
        excluidas = .tablero_norm_excluidas(x$excluidas),
        cortes = cortes,
        minimo_casos = .tablero_norm_minimo(x$minimo_casos),
+       # Modo de las cifras (dashboard_tablero_modo.R).
+       proteccion = .tablero_norm_proteccion(x$proteccion),
+       mostrar_casos = .tablero_norm_mostrar_casos(x$mostrar_casos),
        agrupaciones = .tablero_norm_agrupaciones(x$agrupaciones),
        escalas = .tablero_norm_escalas(x$escalas),
        territorio = .tablero_norm_territorio(x$territorio),
