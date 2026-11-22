@@ -284,6 +284,25 @@ Decisiones de Gonzalo del 2026-11-21 tras dos pasadas de revisión metodológica
 - **Costo conocido.** Con un filtro, en el proyecto de referencia `acnur_acg`, 122 de 692 celdas antes visibles pasan a
   ocultas (17.6 %).
 
+## Enmienda del 2026-11-21: la regla de cifras por defecto no oculta (P20)
+
+Decisión de Gonzalo del 2026-11-21, después de medir el costo de la protección de la enmienda anterior (en
+`acnur_acg`, 24.7 % de las cifras visibles pasaban a ocultas con un filtro y 43.9 % con dos) y de compararla con la
+práctica de los tableros de encuestas por muestra.
+
+- El documento gana `proteccion` y `mostrar_casos`. `proteccion` vale `"aviso"` por defecto, también cuando falta.
+- **Modo aviso (por defecto).** Ninguna cifra se oculta. El tablero muestra porcentajes; el número de casos de cada
+  opción viaja y se muestra solo si el analista activa `mostrar_casos`. La base de cada gráfico viaja siempre. Una
+  base mayor que 0 y menor que `minimo_casos.insuficiente` (30) lleva el aviso de base pequeña; una base de 0 no trae
+  celdas. No se arma la red entre estados ni corre la auditoría de despeje.
+- **Modo estricto.** Todo lo de la sección 7 y de la enmienda de protección entre estados (P11 a P14, P17, P18) se
+  conserva en el motor con sus pruebas, sin exponerse en la interfaz. Es el modo para un estudio casi censal de un
+  grupo chico. La tercera pasada de revisión metodológica sobre el régimen de dos filtros queda pendiente y es
+  condición para ofrecerlo.
+- No cambian con el modo: el promedio y los extremos solo en escalas confirmadas por el analista (P16, P19), el total
+  de comparación (P15), el tope de dos preguntas por cifra y las agrupaciones sin solape.
+- Consecuencia aceptada: con los casos activados, un tablero publicado muestra conteos chicos. Lo decide el analista.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
