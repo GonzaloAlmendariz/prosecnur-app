@@ -9,19 +9,24 @@
  * las barras; la referencia donde hay una barra que la puede marcar.
  */
 
-import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import { PulsoField, PulsoFieldRow } from "../../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
 import { conFormato, leerFormato, type EtiquetaDeValor, type FormatoDeBloque, type OrdenDeFilas } from "../../modelo/formatoBloque";
 import type { Bloque } from "../../modelo/tipos";
 import { useTableroStore } from "../../estado/useTableroStore";
+import { Segmentado } from "../controles/Segmentado";
 import { parcharBloque, ponerAspecto } from "./accionesInspector";
 import { CampoDeNumero } from "./CampoDeNumero";
 import { CampoDeTexto } from "./CampoDeTexto";
 import { SeccionDelInspector } from "./SeccionDelInspector";
+import { ChartColumn, Hash } from "../../../../../vendor/lucide-react";
 
-const DECIMALES = [0, 1, 2] as const;
+const DECIMALES = [
+  [0, "0"],
+  [1, "1"],
+  [2, "2"],
+] as const;
 const ORDENES: readonly [OrdenDeFilas, string][] = [
   ["cuestionario", "Cuestionario"],
   ["mayor", "Mayor a menor"],
@@ -73,18 +78,9 @@ export function Formato({ bloque }: { bloque: Bloque }) {
   if (bloque.tipo === "cruce") {
     const modo = bloque.aspecto.modo_cruce === "agrupadas" ? "agrupadas" : "apiladas";
     return (
-      <SeccionDelInspector titulo="Barras" resumen={modo === "agrupadas" ? "Agrupadas" : "Apiladas al 100 %"}>
+      <SeccionDelInspector icono={ChartColumn} titulo="Barras" resumen={modo === "agrupadas" ? "Agrupadas" : "Apiladas al 100 %"}>
         <PulsoField label="Forma" group>
-          <GlidingRadioGroup
-            value={modo}
-            options={MODOS_DE_CRUCE}
-            getOptionValue={(o) => o[0]}
-            onValueChange={(m) => ponerAspecto(bloque, "modo_cruce", m === "apiladas" ? null : m)}
-            className="tablero-insp-segmentado is-envolvente"
-            aria-label="Forma de las barras"
-          >
-            {(o) => <span>{o[1]}</span>}
-          </GlidingRadioGroup>
+          <Segmentado valor={modo} opciones={MODOS_DE_CRUCE} alCambiar={(m) => ponerAspecto(bloque, "modo_cruce", m === "apiladas" ? null : m)} etiqueta="Forma de las barras" />
         </PulsoField>
       </SeccionDelInspector>
     );
@@ -94,31 +90,18 @@ export function Formato({ bloque }: { bloque: Bloque }) {
   if (!CON_DECIMALES.has(bloque.tipo) && !barras) return null;
   const resumen = `${f.decimales} ${f.decimales === 1 ? "decimal" : "decimales"}`;
   return (
-    <SeccionDelInspector titulo="Cifras" resumen={resumen}>
+    <SeccionDelInspector icono={Hash} titulo="Cifras" resumen={resumen}>
       <PulsoField label="Decimales" group>
-        <GlidingRadioGroup
-          value={f.decimales}
-          options={DECIMALES}
-          getOptionValue={(d) => d}
-          onValueChange={(d) => ponerFormato(bloque, { decimales: d })}
-          className="tablero-insp-segmentado"
-          aria-label="Decimales"
-        >
-          {(d) => <span>{d}</span>}
-        </GlidingRadioGroup>
+        <Segmentado valor={f.decimales} opciones={DECIMALES} alCambiar={(d) => ponerFormato(bloque, { decimales: d })} etiqueta="Decimales" />
       </PulsoField>
       {barras && bloque.tipo !== "ranking" ? (
-        <PulsoField label="Orden" group>
-          <GlidingRadioGroup
+        <PulsoField label="Orden">
+          <PulsoSelect
+            size="sm"
             value={f.orden}
-            options={ORDENES}
-            getOptionValue={(o) => o[0]}
-            onValueChange={(o) => ponerFormato(bloque, { orden: o })}
-            className="tablero-insp-segmentado is-envolvente"
-            aria-label="Orden"
-          >
-            {(o) => <span>{o[1]}</span>}
-          </GlidingRadioGroup>
+            options={ORDENES.map(([value, label]) => ({ value, label }))}
+            onValueChange={(o) => ponerFormato(bloque, { orden: o as OrdenDeFilas })}
+          />
         </PulsoField>
       ) : null}
       {barras ? (

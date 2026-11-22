@@ -18,10 +18,6 @@ function backend(inicial: Tablero = tableroVacio()) {
       doc = { ...d, revision: doc.revision + 1 };
       return doc;
     }),
-    plantilla: vi.fn(async () => ({
-      documento: { ...tableroVacio(), revision: doc.revision, paginas: [pagina] },
-      avisos: [{ codigo: "sin_filtros", mensaje: "Ninguna pregunta de una opción sirve como filtro de partida." }],
-    })),
     fuente: vi.fn(async () => ({ base: "principal", bases: ["principal"], casos: { cuentan: 10, con_peso: 10 }, ponderado: false, variables: [], avisos: [] })),
     porFuera: (d: Tablero) => { doc = { ...d, revision: doc.revision + 1 }; },
     vigente: () => doc,
@@ -70,43 +66,26 @@ describe("useTableroStore", () => {
     expect(store.getState().guardado?.revision).toBe(2);
   });
 
-  it("crearDesdePlantilla arma, guarda de inmediato y devuelve la primera página", async () => {
+  it("un tablero sin páginas recibe la primera, vacía, sin paso de deshacer", async () => {
     const r = backend();
     const store = crearTableroStore(r);
     await store.getState().cargar();
-    const primera = await store.getState().crearDesdePlantilla("panorama");
-    expect(r.plantilla).toHaveBeenCalledWith("panorama");
+    const primera = store.getState().crearPrimeraPagina();
+    expect(primera).not.toBeNull();
+    expect(store.getState().documento?.paginas).toEqual([{ id: primera, nombre: "Página 1", icono: "", filtro: null, bloques: [] }]);
+    expect(store.getState().historial.atras, "crear la primera página no se deshace").toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(PAUSA_DE_GUARDADO_MS);
     expect(r.guardar).toHaveBeenCalledTimes(1);
-    expect(primera).toBe("p_panorama");
-    expect(store.getState().guardado?.revision).toBe(1);
-    expect(store.getState().creando).toBe(false);
-    expect(store.getState().avisosDePlantilla).toEqual(["Ninguna pregunta de una opción sirve como filtro de partida."]);
+    expect(store.getState().estadoDeGuardado).toBe("guardado");
   });
 
-  it("un tablero armado desde una plantilla nace con la regla de partida (aviso), aunque la plantilla traiga otra", async () => {
-    const r = backend();
-    r.plantilla.mockResolvedValueOnce({
-      documento: { ...tableroVacio(), proteccion: "estricta", paginas: [{ id: "p_panorama", nombre: "Panorama", icono: "", filtro: null, bloques: [] }] },
-      avisos: [],
-    });
+  it("con páginas, crearPrimeraPagina no añade otra y devuelve la que ya estaba", async () => {
+    const r = backend({ ...tableroVacio(), paginas: [pagina] });
     const store = crearTableroStore(r);
     await store.getState().cargar();
-    await store.getState().crearDesdePlantilla("panorama");
-    expect(r.guardar.mock.calls[0][0].proteccion).toBe("aviso");
-    expect(store.getState().documento?.proteccion).toBe("aviso");
-  });
-
-  it("crearArmadoAutomatico junta las plantillas pedidas, guarda una sola vez y suma sus avisos", async () => {
-    const r = backend();
-    const store = crearTableroStore(r);
-    await store.getState().cargar();
-    const primera = await store.getState().crearArmadoAutomatico(["panorama", "preguntas"]);
-    expect(r.plantilla.mock.calls.map((c: unknown[]) => c[0])).toEqual(["panorama", "preguntas"]);
-    expect(r.guardar).toHaveBeenCalledTimes(1);
-    expect(primera).toBe("p_panorama");
-    expect(store.getState().documento?.paginas.map((p) => p.id)).toEqual(["p_panorama", "p_panorama-2"]);
-    expect(store.getState().avisosDePlantilla).toEqual(["Ninguna pregunta de una opción sirve como filtro de partida."]);
-    expect(store.getState().creando).toBe(false);
+    expect(store.getState().crearPrimeraPagina()).toBe("p_panorama");
+    expect(store.getState().documento?.paginas).toHaveLength(1);
+    expect(store.getState().estadoDeGuardado).toBe("guardado");
   });
 
   it("un estudio sin base preparada (409 E_TABLERO_SIN_BASE) queda marcado para su estado propio", async () => {

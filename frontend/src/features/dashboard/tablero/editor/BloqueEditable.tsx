@@ -128,9 +128,12 @@ export function BloqueEditable(props: BloqueEditableProps) {
       <div ref={inerte} className="tablero-celda-contenido">
         <Componente bloque={bloque} carga={carga} contexto={contexto} resaltado={null} />
       </div>
-      {conAsas && !origen
-        ? ASAS.map((asa) => <span key={asa} className="tablero-asa" data-asa={asa} aria-hidden="true" {...props.propsDeAsa(asa)} />)
-        : null}
+      {conAsas && !origen ? (
+        // Las ocho asas comparten caja de agarre (C2); el dibujo, más chico, va centrado sobre el trazo del marco.
+        <span className="tablero-asas" aria-hidden="true" data-qa-geometry-group="tablero/lienzo/asas" data-qa-geometry-contract="equal">
+          {ASAS.map((asa) => <span key={asa} className="tablero-asa" data-asa={asa} data-qa-geometry-member {...props.propsDeAsa(asa)} />)}
+        </span>
+      ) : null}
       {medida ? <span className="tablero-celda-medida" aria-hidden="true">{medida}</span> : null}
     </div>
   );

@@ -13,6 +13,7 @@ import type { Bloque } from "../../modelo/tipos";
 import { CampoDeNumero } from "./CampoDeNumero";
 import { CON_BARRAS, esDePromedio, ponerFormato } from "./Formato";
 import { SeccionDelInspector } from "./SeccionDelInspector";
+import { Palette } from "../../../../../vendor/lucide-react";
 
 const TRAMOS = [
   ["bajo", "Bajo"],
@@ -30,7 +31,7 @@ export function FormatoCondicional({ bloque }: { bloque: Bloque }) {
   const poner = (bajo: number | null, alto: number | null) =>
     ponerFormato(bloque, { condicional: bajo === null && alto === null ? null : { bajoHasta: bajo, altoDesde: alto } });
   return (
-    <SeccionDelInspector titulo="Color por valor" resumen={regla ? "Umbrales" : "Sin color por valor"} abierta={regla !== null}>
+    <SeccionDelInspector icono={Palette} titulo="Color por valor" resumen={regla ? "Umbrales" : "Sin color por valor"} abierta={regla !== null}>
       <PulsoSwitch
         size="sm"
         label="Por tramos"

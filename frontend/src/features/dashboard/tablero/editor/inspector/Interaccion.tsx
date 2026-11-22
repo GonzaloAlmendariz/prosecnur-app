@@ -12,10 +12,9 @@
  *   con una opción real del bloque.
  */
 
-import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
-import { Filter } from "../../../../../vendor/lucide-react";
+import { Eye, Filter, Layers, MessageSquare } from "../../../../../vendor/lucide-react";
 import { useTableroStore } from "../../estado/useTableroStore";
 import { ayudaDelValor, CAMPOS_DEL_DETALLE, CON_DETALLE, conDetalle, contenidoDelDetalle, DetallePuntero, leerDetalle } from "../../lector/publicado/DetallePuntero";
 import { conPermiso, leerPermisos, PERMISOS_DEL_LECTOR } from "../../lector/publicado/permisosDelLector";
@@ -25,6 +24,7 @@ import type { CargaDeBloque } from "../../modelo/contratoVista";
 import { declararFiltro } from "../../modelo/operaciones";
 import { rotuloCorto } from "../../modelo/rotulos";
 import type { Bloque, Pagina, Tablero, VariableDeFuente } from "../../modelo/tipos";
+import { Segmentado } from "../controles/Segmentado";
 import { parcharBloque } from "./accionesInspector";
 import { SeccionDelInspector } from "./SeccionDelInspector";
 
@@ -56,7 +56,7 @@ function ClicSobreLosDemas({ bloque, tablero, fuente }: InteraccionProps) {
   const resumen = filtran ? `Filtra ${filtran} ${filtran === 1 ? "bloque" : "bloques"}` : "Resalta";
   const elegir = (destino: string, modo: ModoDeClic) => parcharBloque(bloque.id, { interaccion: conModoDeClic(bloque.interaccion, destino, modo) });
   return (
-    <SeccionDelInspector titulo="Clic sobre los demás bloques" resumen={resumen}>
+    <SeccionDelInspector icono={Layers} titulo="Clic sobre los demás bloques" resumen={resumen}>
       {otros.length ? (
         <ul className="tablero-insp-int-lista" data-qa-geometry-group="tablero/inspector/interaccion" data-qa-geometry-contract="equal">
           {otros.map((b) => {
@@ -66,17 +66,13 @@ function ClicSobreLosDemas({ bloque, tablero, fuente }: InteraccionProps) {
                 <span className="tablero-insp-int-nombre" title={titulo}>
                   {titulo}
                 </span>
-                <GlidingRadioGroup
-                  value={modoDeClic(bloque, b.id)}
-                  options={MODOS_DE_CLIC}
-                  getOptionValue={(o) => o[0]}
-                  getOptionProps={(o) => ({ disabled: o[0] === "filtra" && !esFiltro })}
-                  onValueChange={(m) => elegir(b.id, m)}
-                  className="tablero-insp-segmentado"
-                  aria-label={`Clic sobre ${titulo}`}
-                >
-                  {(o) => <span>{o[1]}</span>}
-                </GlidingRadioGroup>
+                <Segmentado
+                  valor={modoDeClic(bloque, b.id)}
+                  opciones={MODOS_DE_CLIC}
+                  apagada={(m) => m === "filtra" && !esFiltro}
+                  alCambiar={(m) => elegir(b.id, m)}
+                  etiqueta={`Clic sobre ${titulo}`}
+                />
               </li>
             );
           })}
@@ -94,7 +90,7 @@ function ClicSobreLosDemas({ bloque, tablero, fuente }: InteraccionProps) {
           {puedeSerFiltro ? (
             <PulsoButton variant="secondary" size="sm" onClick={() => declarar(variable)}>
               <Filter size={14} aria-hidden="true" />
-              {`Declarar ${nombre} como filtro`}
+              Declarar como filtro
             </PulsoButton>
           ) : null}
         </div>
@@ -110,7 +106,7 @@ function DetalleDelPuntero({ bloque, tablero, carga }: InteraccionProps) {
   const celda = r?.celdas.find((c) => c.estado === "publicable" && c.valor !== null) ?? null;
   const elegidos = CAMPOS_DEL_DETALLE.filter(([k]) => campos[k]).map(([, n]) => n);
   return (
-    <SeccionDelInspector titulo="Detalle del puntero" resumen={elegidos.join(", ")} abierta={false}>
+    <SeccionDelInspector icono={MessageSquare} titulo="Detalle del puntero" resumen={elegidos.join(", ")} abierta={false}>
       {r && celda ? (
         <div className="tablero-insp-detalle-muestra">
           <span className="tablero-insp-detalle-rot">Vista previa</span>
@@ -134,20 +130,36 @@ function DetalleDelPuntero({ bloque, tablero, carga }: InteraccionProps) {
   );
 }
 
-/** Qué puede hacer el lector con el bloque: si responde a los filtros y sus permisos (`permisosDelLector.ts`). */
+/** Bloques que dibujan la comparación con el total (marca en las barras, diferencia en la cifra). */
+const COMPARABLES = new Set(["barras", "multiple", "ranking", "cifra", "fila_cifras"]);
+
+/**
+ * Qué puede hacer el lector con el bloque: si responde a los filtros, si con un filtro activo se compara con el
+ * total, y sus permisos (`permisosDelLector.ts`). Es el único lugar del inspector donde se decide lo de los filtros.
+ */
 function Lector({ bloque }: InteraccionProps) {
   const consulta = bloque.consulta;
   const permisos = leerPermisos(bloque.interaccion);
   const apagados = PERMISOS_DEL_LECTOR.filter(([k]) => !permisos[k]).length + (consulta && !consulta.cortes ? 1 : 0);
   return (
-    <SeccionDelInspector titulo="Lector" resumen={apagados ? `${apagados} ${apagados === 1 ? "opción apagada" : "opciones apagadas"}` : "Todo activo"}>
+    <SeccionDelInspector icono={Eye} titulo="Lector" resumen={apagados ? `${apagados} ${apagados === 1 ? "opción apagada" : "opciones apagadas"}` : "Todo activo"}>
       {consulta ? (
         <PulsoSwitch
           size="sm"
           label="Responde a los filtros"
-          description="Sin esto, el bloque muestra siempre el total del estudio."
+          description={consulta.cortes ? undefined : "El bloque muestra siempre el total del estudio."}
           checked={consulta.cortes}
           onCheckedChange={(on) => parcharBloque(bloque.id, { consulta: { ...consulta, cortes: on } })}
+        />
+      ) : null}
+      {consulta && COMPARABLES.has(bloque.tipo) ? (
+        <PulsoSwitch
+          size="sm"
+          label="Comparar con el total"
+          description="Con un filtro activo: marca del total del estudio y diferencia."
+          checked={consulta.comparar_total}
+          disabled={!consulta.cortes}
+          onCheckedChange={(on) => parcharBloque(bloque.id, { consulta: { ...consulta, comparar_total: on } })}
         />
       ) : null}
       {PERMISOS_DEL_LECTOR.map(([k, nombre, ayuda]) => (
@@ -155,7 +167,7 @@ function Lector({ bloque }: InteraccionProps) {
           key={k}
           size="sm"
           label={nombre}
-          description={ayuda}
+          description={k === "pantalla" ? undefined : ayuda}
           checked={permisos[k]}
           onCheckedChange={(on) => parcharBloque(bloque.id, { interaccion: conPermiso(bloque.interaccion, k, on) })}
         />

@@ -4,18 +4,16 @@
 // nombra Datos, Diseño, Recorridos o Publicación; la sección "Tablero anterior"
 // sigue siendo `DashboardPage` (decisión C1).
 //
-// Diseño muestra Empezar mientras el tablero no tiene páginas y, después, el
-// editor (etapa E2): pestañas de página, biblioteca, lienzo e inspector. Vista
-// previa es un estado de Diseño (`vista=previa`) con la barra de filtros y la
-// página del lector. Datos, Recorridos y Publicación llegan en sus etapas y por
-// ahora dicen que están en construcción.
+// Diseño abre siempre en el editor (etapa E2): pestañas de página, biblioteca,
+// lienzo e inspector. Un tablero sin páginas recibe la primera al entrar, vacía,
+// y el lienzo dice cómo se llena. Vista previa es un estado de Diseño
+// (`vista=previa`) con la barra de filtros y la página del lector.
 // =============================================================================
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 
 import { Alert } from "../../../components/Alert";
-import { Dialog } from "../../../components/Dialog";
 import { PageFrame } from "../../../components/PageFrame";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States";
@@ -24,9 +22,7 @@ import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { LayoutTemplate, RotateCcw } from "../../../vendor/lucide-react";
 import { barraDelModulo } from "./BarraDelModulo";
 import { pestanaDatos, SeccionDatos } from "./datos/SeccionDatos";
-import { contenidoQueSeReemplaza } from "./editor/contenidoDelTablero";
-import { Empezar, type EleccionDeEmpezar } from "./editor/Empezar";
-import { imagenesDelTablero, type ClavePlantilla } from "../../../api/dashboardTablero";
+import { imagenesDelTablero } from "../../../api/dashboardTablero";
 import { descargarLocal } from "../../../components/entregables/entregaArchivo";
 import { EditorDiseno } from "./editor/EditorDiseno";
 import { titularTablero } from "./editor/accionesDelEditor";
@@ -92,7 +88,6 @@ export default function TableroModulo() {
   const { seccion: seccionPedida, pestana, foco, irA } = useSeccion("dashboard");
   const seccion: SeccionTableroId = esSeccionTablero(seccionPedida) ? seccionPedida : "diseno";
   const alcance = useAlcanceTablero();
-  const [creando, setCreando] = useState<EleccionDeEmpezar | null>(null);
 
   const carga = useTableroStore((s) => s.carga);
   const errorDeCarga = useTableroStore((s) => s.errorDeCarga);
@@ -104,7 +99,6 @@ export default function TableroModulo() {
   const cargaDeFuente = useTableroStore((s) => s.cargaDeFuente);
   const errorDeFuente = useTableroStore((s) => s.errorDeFuente);
   const sinBase = useTableroStore((s) => s.sinBase);
-  const avisosDePlantilla = useTableroStore((s) => s.avisosDePlantilla);
   const categorias = useMemo(() => categoriasDeLaFuente(fuente), [fuente]);
   const puedeDeshacer = useTableroStore((s) => s.historial.atras.length > 0);
   const puedeRehacer = useTableroStore((s) => s.historial.adelante.length > 0);
@@ -209,39 +203,25 @@ export default function TableroModulo() {
   // Los logos del documento por su id, para el bloque Imagen (contrato E4, 10.5).
   const imagenes = useMemo(() => imagenesDelTablero(logos ?? []), [logos]);
 
-  // Aplicar una plantilla reemplaza el documento entero: si ya hay algo declarado (en Datos, por ejemplo), se
-  // confirma antes con lo que se pierde (QA de E3).
-  const [porConfirmar, setPorConfirmar] = useState<{ eleccion: EleccionDeEmpezar; paraArmar: ClavePlantilla[] } | null>(null);
-  const pedirPlantilla = (eleccion: EleccionDeEmpezar, paraArmar: ClavePlantilla[]) => {
-    if (documento && contenidoQueSeReemplaza(documento).length) setPorConfirmar({ eleccion, paraArmar });
-    else void elegirPlantilla(eleccion, paraArmar);
-  };
-  const elegirPlantilla = async (eleccion: EleccionDeEmpezar, paraArmar: ClavePlantilla[]) => {
-    setPorConfirmar(null);
-    setCreando(eleccion);
-    const tablero = useTableroStore.getState();
-    const primera = eleccion === "automatico"
-      ? await tablero.crearArmadoAutomatico(paraArmar)
-      : await tablero.crearDesdePlantilla(eleccion);
-    setCreando(null);
+  // Un tablero sin páginas recibe la primera al entrar a Diseño: no hay pantalla previa al lienzo.
+  const sinPaginas = seccion === "diseno" && carga === "listo" && documento !== null && documento.paginas.length === 0;
+  useEffect(() => {
+    if (!sinPaginas) return;
+    const primera = useTableroStore.getState().crearPrimeraPagina();
     if (primera) irA("pestana", primera, { replace: true });
-  };
+  }, [sinPaginas, irA]);
 
-  const enEmpezar = seccion === "diseno" && carga === "listo" && documento !== null && documento.paginas.length === 0;
   // Recorridos (E7): lista cuando la lámina del escenario tiene sus cifras.
   const calculandoLaminas = useRecorridosStore((s) => s.calculando);
-  // Mientras R arma y guarda una plantilla, Empezar ya no es el estado final: sin esto la vista
-  // seguía marcada como lista entre el clic y la página nueva, y el QA capturaba los bloques cargando.
   // Publicación (E8): lista cuando llegó el resumen previo (o su error); Publicados no lo necesita.
   const cargaDePublicacion = usePublicacionStore((s) => s.cargaDelResumen);
   const listoDeSeccion = seccion !== "publicacion" || pestana === "publicados" || cargaDePublicacion === "listo" || cargaDePublicacion === "error";
   const listo =
     listoDeSeccion && (carga === "error" ||
     (carga === "listo" &&
-      creando === null &&
       (seccion === "datos" || seccion === "recorridos"
         ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" && (seccion !== "recorridos" || !calculandoLaminas)
-        : seccion !== "diseno" || (enEmpezar ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" : !calculando && geo !== undefined && (!vistaPrevia || (cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial"))))));
+        : seccion !== "diseno" || (pagina !== null && !calculando && geo !== undefined && cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial"))));
 
   const notices = estadoDeGuardado === "conflicto" ? (
     <Alert
@@ -259,10 +239,13 @@ export default function TableroModulo() {
     <Alert kind="error">
       <strong>No se pudieron aplicar los cambios.</strong> {errorDeGuardado}
     </Alert>
-  ) : seccion === "diseno" && pagina && avisosDePlantilla.length ? (
-    // Lo que la plantilla no pudo armar, en las palabras de R. Se ve junto al tablero recién armado.
-    <Alert kind="info">
-      {avisosDePlantilla.map((m) => <span key={m} className="tablero-aviso-plantilla">{m}</span>)}
+  ) : seccion === "diseno" && sinBase ? (
+    // Sin base analítica no hay preguntas que añadir: el aviso dice la causa y lleva a prepararla.
+    <Alert
+      kind="warn"
+      acciones={<PulsoButton variant="secondary" size="sm" onClick={() => navigate("/analitica")}>Ir a Analítica</PulsoButton>}
+    >
+      <strong>Falta preparar la base.</strong> {errorDeFuente ?? "El estudio todavía no tiene base analítica preparada."}
     </Alert>
   ) : null;
 
@@ -307,19 +290,9 @@ export default function TableroModulo() {
         acciones={<PulsoButton variant="secondary" size="sm" onClick={() => void useTableroStore.getState().cargar()}>Reintentar</PulsoButton>}
       />
     );
-  } else if (enEmpezar || !pagina) {
-    cuerpo = (
-      <Empezar
-        fuente={fuente}
-        cargandoFuente={cargaDeFuente === "cargando" || cargaDeFuente === "inicial"}
-        errorDeFuente={errorDeFuente}
-        sinBase={sinBase}
-        onPrepararBase={() => navigate("/analitica")}
-        creando={creando}
-        errorAlCrear={creando === null ? errorDeGuardado : null}
-        onElegir={pedirPlantilla}
-      />
-    );
+  } else if (!pagina) {
+    // El instante entre abrir un tablero sin páginas y su primera página.
+    cuerpo = <LoadingBlock label="Abriendo el tablero" />;
   } else {
     cuerpo = (
       <EditorDiseno
@@ -407,8 +380,7 @@ export default function TableroModulo() {
       resetScrollKey={`${seccion}/${pagina?.id ?? ""}`}
       auditReady={listo ? "tablero" : false}
       chrome={barraDelModulo({
-        // Sin páginas todavía es un tablero nuevo: la barra no muestra estado de guardado.
-        titulo: documento && (documento.paginas.length || seccion === "datos") ? documento.identidad.titulo : null,
+        titulo: documento ? documento.identidad.titulo : null,
         estadoDeGuardado,
         enDiseno: seccion === "diseno" && pagina !== null,
         conHistorial: (seccion === "diseno" && pagina !== null) || ((seccion === "datos" || seccion === "recorridos") && documento !== null),
@@ -432,25 +404,6 @@ export default function TableroModulo() {
     >
       {cuerpo}
       {seccion === "diseno" ? <BarraExplorando /> : null}
-      <Dialog
-        open={porConfirmar !== null}
-        onOpenChange={(abierto) => { if (!abierto) setPorConfirmar(null); }}
-        size="sm"
-        tono="aviso"
-        title="Reemplazar lo declarado en el tablero"
-        closeLabel="Cerrar aviso"
-        footer={(
-          <>
-            <PulsoButton variant="secondary" size="sm" onClick={() => setPorConfirmar(null)}>Cancelar</PulsoButton>
-            <PulsoButton variant="primary" size="sm" onClick={() => porConfirmar && void elegirPlantilla(porConfirmar.eleccion, porConfirmar.paraArmar)}>Aplicar la plantilla</PulsoButton>
-          </>
-        )}
-      >
-        <p className="tablero-confirmar-texto">La plantilla arma un tablero nuevo y reemplaza lo que ya está declarado:</p>
-        <ul className="tablero-confirmar-lista">
-          {documento ? contenidoQueSeReemplaza(documento).map((x) => <li key={x}>{x}</li>) : null}
-        </ul>
-      </Dialog>
     </PageFrame>
   );
 }

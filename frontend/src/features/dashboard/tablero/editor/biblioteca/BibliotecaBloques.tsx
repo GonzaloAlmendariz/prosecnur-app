@@ -11,7 +11,7 @@ import { PulsoButton } from "../../../../../components/PulsoButton";
 import { SearchX } from "../../../../../vendor/lucide-react";
 import { tieneVista } from "../../bloques/registro";
 import type { TipoBloque } from "../../modelo/tipos";
-import { MiniaturaDeTipo } from "./MiniaturaDeTipo";
+import { MaquetaDeTipo } from "../maquetas/MaquetaDeTipo";
 import { gruposDeBloques } from "./modeloBiblioteca";
 
 export type BibliotecaBloquesProps = {
@@ -39,21 +39,20 @@ export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alBorrarB
     );
   }
   return (
-    <div className="tablero-bib-grupos">
+    <div className="tablero-bib-grupos" data-qa-geometry-group="tablero/biblioteca/familias" data-qa-geometry-contract="intrinsic">
       {grupos.map((g) => (
-        <section key={g.familia} className="tablero-bib-grupo" aria-label={g.familia}>
+        <section key={g.familia} className="tablero-bib-grupo" aria-label={g.familia} data-qa-geometry-member>
           <h4 className="tablero-bib-grupo-tit">{g.familia}</h4>
           <ul className="tablero-bib-tipos" data-qa-geometry-group={`tablero/biblioteca/bloques/${g.familia}`} data-qa-geometry-contract="equal">
             {g.tipos.map((e) => (
               <TarjetaAccionable key={e.tipo} as="li" className="tablero-bib-tipo-tarjeta" data-qa-geometry-member>
-                <span className="tablero-bib-tipo-vista" aria-hidden="true">
-                  <MiniaturaDeTipo tipo={e.tipo} />
+                <span className="tablero-bib-tipo-vista">
+                  <MaquetaDeTipo tipo={e.tipo} />
                 </span>
                 <span className="tablero-bib-tipo-pie">
-                  <AccionPrincipal onClick={() => alAnadir(e.tipo)} aria-label={`Añadir ${e.nombre}`}>
+                  <AccionPrincipal className="tablero-accion" onClick={() => alAnadir(e.tipo)} aria-label={`Añadir ${e.nombre}`}>
                     {e.nombre}
                   </AccionPrincipal>
-                  <small>{`${e.ancho} × ${e.alto}`}</small>
                 </span>
               </TarjetaAccionable>
             ))}

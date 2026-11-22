@@ -1,10 +1,11 @@
-/* Colores por lista (etapa E5; prototipo `20-v12-colores`). Tres columnas: listas,
- * colores de la lista elegida y paletas. Los colores salen de `tokens-datos.css` por
- * la variable `--tb-color` que pone cada muestra; aquí no hay colores propios. */
+/* Colores por lista (etapa E5; prototipo `20-v12-colores`). Tres columnas con su propio scroll: las listas, los
+ * colores de la lista elegida y las paletas. Los colores salen de `tokens-datos.css` por la variable `--tb-color` que
+ * pone cada muestra; aquí no hay colores propios. Las filas y tarjetas son TarjetaAccionable y los disparadores, los
+ * del kit: esta hoja no dibuja cajas. */
 
 .tablero-colores {
   display: grid;
-  grid-template-columns: minmax(220px, 1fr) minmax(300px, 1.6fr) minmax(200px, 1fr);
+  grid-template-columns: minmax(200px, 0.9fr) minmax(320px, 1.7fr) minmax(190px, 0.9fr);
   gap: var(--pulso-space-5);
   min-height: 0;
   height: 100%;
@@ -16,97 +17,144 @@
   font-size: var(--pulso-type-body-size);
 }
 
+.tablero-colores-col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  min-height: 0;
+}
+
+.tablero-colores-indice {
+  padding-right: var(--pulso-space-4);
+  border-right: 1px solid var(--pulso-border);
+}
+
+.tablero-colores-paletas {
+  padding-left: var(--pulso-space-4);
+  border-left: 1px solid var(--pulso-border);
+}
+
+/* Rótulo de columna: dice qué hay debajo, en letra chica. */
+.tablero-colores-rotulo {
+  flex: none;
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
 .tablero-colores-listas,
 .tablero-colores-opciones,
 .tablero-colores-paletas ul {
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-1);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .tablero-colores-listas {
+  flex: 1 1 auto;
+  gap: 2px;
   min-height: 0;
-  overflow-y: auto;
+  margin-right: calc(-1 * var(--pulso-space-2));
   padding-right: var(--pulso-space-2);
-  border-right: 1px solid var(--pulso-border);
+  overflow-y: auto;
+  overscroll-behavior: contain;
 }
 
-.tablero-colores-lista,
-.tablero-colores-opcion,
-.tablero-colores-paleta {
+/* Una lista: su nombre en hasta dos renglones, cuántas opciones y preguntas tiene, y su franja de colores. */
+.tablero-colores-lista.pulso-tarjeta-accionable {
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-start;
-  gap: 4px;
-  width: 100%;
-  white-space: normal;
-  padding: var(--pulso-space-2) var(--pulso-space-3);
-  border: 0;
-  border-radius: var(--pulso-radius);
-  background: transparent;
-  color: var(--pulso-text);
-  font: inherit;
-  text-align: left;
-  cursor: pointer;
-  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+  gap: 3px;
+  padding-block: var(--pulso-space-2);
+  padding-inline: var(--pulso-space-3);
 }
 
-.tablero-colores-lista:hover,
-.tablero-colores-opcion:hover,
-.tablero-colores-paleta:hover {
-  background: var(--pulso-surface-2);
-}
-
-.tablero-colores-lista.is-activa,
-.tablero-colores-opcion.is-activa {
-  background: var(--pulso-primary-soft);
-  box-shadow: inset 0 0 0 1px var(--pulso-primary-border);
-}
-
-.tablero-colores-lista strong,
-.tablero-colores-opcion strong,
-.tablero-colores-paleta strong {
-  overflow-wrap: anywhere;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.tablero-colores-lista small,
-.tablero-colores-opcion small {
-  color: var(--pulso-text-muted);
+.tablero-colores-lista strong {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: break-word;
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+}
+
+.tablero-colores-lista small {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-micro-size);
 }
 
 .tablero-colores-franja {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 2px;
+  max-width: 100%;
 }
 
 .tablero-colores-franja > i {
-  width: 16px;
-  height: 8px;
+  width: 14px;
+  height: 6px;
   border-radius: 2px;
   background: var(--tb-color);
 }
 
-.tablero-colores-detalle,
-.tablero-colores-paletas {
+.tablero-colores-franja.is-grande {
   display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-3);
-  min-height: 0;
+  flex-wrap: nowrap;
+  gap: 2px;
+  width: 100%;
+}
+
+.tablero-colores-franja.is-grande > i {
+  flex: 1 1 0;
+  width: auto;
+  min-width: 4px;
+  height: 22px;
+  border-radius: 4px;
+}
+
+/* --- Lista elegida ---------------------------------------------------------------- */
+
+.tablero-colores-detalle {
   overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tablero-colores-cab {
+  display: flex;
+  flex: none;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.tablero-colores-cab-textos {
+  display: flex;
+  flex: 1 1 220px;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
 }
 
 .tablero-colores-titulo {
+  display: -webkit-box;
+  overflow: hidden;
   margin: 0;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
+  font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
 }
 
 .tablero-colores-sub {
@@ -115,73 +163,111 @@
   font-size: var(--pulso-type-caption-size);
 }
 
+.tablero-colores-acciones {
+  display: flex;
+  flex: none;
+  gap: var(--pulso-space-2);
+}
+
+/* Vista previa: los colores de la lista en una barra apilada, como en un bloque de escala. */
+.tablero-colores-previa {
+  display: flex;
+  flex: none;
+  gap: 2px;
+  height: 32px;
+  overflow: hidden;
+  border-radius: var(--pulso-control-radius);
+}
+
+.tablero-colores-previa > i {
+  flex: 1 1 0;
+  min-width: 4px;
+  background: var(--tb-color);
+}
+
+.tablero-colores-opciones {
+  flex: none;
+}
+
 .tablero-colores-opcion {
-  flex-direction: row;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) minmax(132px, 168px);
   align-items: center;
   gap: var(--pulso-space-3);
-}
-
-.tablero-colores-opcion-textos {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-}
-
-.tablero-colores-aa {
-  display: inline-grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 48px;
-  height: 32px;
-  border-radius: var(--pulso-radius);
-  background: var(--tb-color);
-  color: var(--pulso-surface);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
-}
-
-.tablero-colores-selector {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-2);
-  margin: 0;
-  padding: var(--pulso-space-3) 0 0;
-  border: 0;
+  min-height: 44px;
   border-top: 1px solid var(--pulso-border);
 }
 
-.tablero-colores-selector legend {
-  padding: 0;
+.tablero-colores-punto {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  background: var(--tb-color);
+}
+
+.tablero-colores-opcion-nombre {
+  min-width: 0;
   color: var(--pulso-text);
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.3;
+  overflow-wrap: break-word;
+}
+
+.pulso-select-trigger.tablero-colores-elegir > .tablero-colores-elegir-valor {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-colores-muestra-chica {
+  flex: none;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  background: var(--tb-color);
+}
+
+/* --- Selector de color (popover del kit) ------------------------------------------ */
+
+.pulso-popover.tablero-colores-selector {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
 }
 
 .tablero-colores-fila {
-  display: grid;
-  grid-template-columns: 96px 1fr;
-  align-items: center;
-  gap: var(--pulso-space-2);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
 }
 
 .tablero-colores-fila-rot {
   color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
 }
 
 .tablero-colores-muestras {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pulso-space-1);
+  gap: 6px;
 }
 
 .tablero-colores-muestra {
-  width: 28px;
-  height: 28px;
-  border: 1px solid var(--pulso-border);
-  border-radius: var(--pulso-radius);
+  appearance: none;
+  width: 26px;
+  height: 26px;
+  min-height: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
   background: var(--tb-color);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-text) 14%, transparent);
   cursor: pointer;
   transition: transform var(--motion-dur-fast) var(--motion-ease-out);
 }
@@ -196,19 +282,56 @@
   box-shadow: inset 0 0 0 2px var(--pulso-surface), 0 0 0 2px var(--pulso-text);
 }
 
-.tablero-colores-acciones {
-  display: flex;
-  flex-wrap: wrap;
+.tablero-colores-muestra:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+/* --- Paletas ---------------------------------------------------------------------- */
+
+.tablero-colores-paletas ul {
   gap: var(--pulso-space-2);
 }
 
+.tablero-colores-paleta.pulso-tarjeta-accionable {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-block: var(--pulso-space-3);
+  padding-inline: var(--pulso-space-3);
+  border-radius: var(--pulso-control-radius);
+}
+
+.tablero-colores-paleta strong {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* Ventana angosta: las paletas pasan debajo de la lista elegida, en una fila. */
 @media (max-width: 1100px) {
   .tablero-colores {
-    grid-template-columns: minmax(180px, 1fr) minmax(260px, 1.6fr);
+    grid-template-columns: minmax(180px, 0.8fr) minmax(280px, 1.6fr);
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+
+  .tablero-colores-indice {
+    grid-row: 1 / -1;
   }
 
   .tablero-colores-paletas {
-    grid-column: 1 / -1;
+    padding-left: 0;
+    padding-top: var(--pulso-space-3);
+    border-left: 0;
+    border-top: 1px solid var(--pulso-border);
+  }
+
+  .tablero-colores-paletas ul {
+    flex-direction: row;
+  }
+
+  .tablero-colores-paletas ul > li {
+    flex: 1 1 0;
+    min-width: 0;
   }
 }
 

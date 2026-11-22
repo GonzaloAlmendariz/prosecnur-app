@@ -69,14 +69,16 @@ export default function Inspector({ tablero: documento, pagina: paginaAbierta, f
     contenido = (
       <>
         <header className="tablero-insp-cab">
-          <span className="tablero-insp-cab-meta">Selección</span>
-          <strong className="tablero-insp-cab-tit">{`${seleccion.length} bloques`}</strong>
+          <span className="tablero-insp-cab-textos">
+            <span className="tablero-insp-cab-meta">Selección</span>
+            <strong className="tablero-insp-cab-tit">{`${seleccion.length} bloques`}</strong>
+          </span>
         </header>
         <div className="tablero-insp-cuerpo">
-          <ul className="tablero-insp-lista" aria-label="Bloques seleccionados">
+          <ul className="tablero-insp-items" data-qa-geometry-group="tablero/inspector/seleccion" data-qa-geometry-contract="intrinsic" aria-label="Bloques seleccionados">
             {seleccion.map((b) => (
-              <li key={b.id}>
-                <span>{tituloDelBloque(b, documento.rotulos)}</span>
+              <li key={b.id} className="tablero-insp-item" data-qa-geometry-member>
+                <span className="tablero-insp-item-texto">{tituloDelBloque(b, documento.rotulos)}</span>
                 <small>{CATALOGO[b.tipo].nombre}</small>
               </li>
             ))}

@@ -18,6 +18,8 @@ import { bloqueParaPregunta } from "./biblioteca/accionesBiblioteca";
 import { opcionesDeGaleria } from "./GaleriaTipos";
 import Inspector from "./inspector/Inspector";
 import { documentoConTipo } from "./inspector/accionesInspector";
+import { ponerFormato } from "./inspector/Formato";
+import { abrirPestanaDelInspector, usePestanaDelInspector, type PestanaDelInspector } from "./inspector/usePestanaDelInspector";
 
 vi.mock("../../../../api/dashboardTablero", async (original) => ({
   ...(await original<typeof import("../../../../api/dashboardTablero")>()),
@@ -36,6 +38,8 @@ afterEach(() => {
   act(() => root.unmount());
   host.remove();
   useSeleccionStore.getState().reiniciar();
+  // La pestaña del inspector se conserva entre bloques: cada prueba parte de Datos.
+  usePestanaDelInspector.getState().reiniciar();
 });
 
 const v = (variable: string, etiqueta: string, tipo: VariableDeFuente["tipo"], raiz: string | null, extra: Partial<VariableDeFuente> = {}): VariableDeFuente => ({
@@ -90,6 +94,9 @@ function Zona({ Componente, cargas }: { Componente: "biblioteca" | "inspector"; 
 }
 const boton = (nombre: string) => [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.trim() === nombre || b.getAttribute("aria-label") === nombre);
 const texto = () => host.textContent ?? "";
+const abrir = (pestana: PestanaDelInspector) => act(() => abrirPestanaDelInspector(pestana));
+/** Abre o cierra una sección plegable del inspector por su título. */
+const plegar = (titulo: string) => act(() => [...host.querySelectorAll<HTMLButtonElement>(".tablero-insp-sec-cab")].find((b) => b.textContent?.startsWith(titulo))?.click());
 
 describe("Biblioteca", () => {
   it("lista las preguntas por sección del cuestionario y marca las que son filtro", () => {
@@ -160,7 +167,7 @@ describe("Inspector", () => {
     expect(host.querySelector("[role='switch']")?.getAttribute("aria-disabled") ?? host.querySelector<HTMLButtonElement>("[role='switch']")?.disabled).toBeTruthy();
   });
 
-  it("con un bloque: pestañas Datos y Formato, galería con datos reales y cambio de tipo que conserva la pregunta", () => {
+  it("con un bloque: tres pestañas en una fila, galería de maquetas y cambio de tipo que conserva la pregunta", () => {
     preparar();
     useSeleccionStore.getState().seleccionar("b_sexo");
     const r = resultadoDePrueba("frecuencia", 1283, [
@@ -173,9 +180,25 @@ describe("Inspector", () => {
     expect(tabs).toEqual(["Datos", "Formato", "Interacción"]);
     const opciones = [...host.querySelectorAll(".tablero-galeria-tipo")];
     expect(opciones.length).toBeGreaterThan(3);
-    // La miniatura de la dona es la dona del bloque con las cifras de R.
+    // Cada tipo lleva su maqueta dibujada, no el bloque real encogido: ni marco de bloque ni cifras del estudio.
     const dona = opciones.find((o) => o.textContent?.includes("Dona"));
-    expect(dona?.querySelector(".tb-dona-centro b")?.textContent).toContain("50.0");
+    expect(dona?.querySelector('.tablero-maqueta[data-tipo="dona"] svg')).not.toBeNull();
+    expect(host.querySelector(".tablero-galeria .tb-bloque"), "la galería no monta bloques reales").toBeNull();
+    expect(host.querySelector(".tablero-galeria")?.textContent).not.toContain("50.0");
+    // Arriba de todo, los tres roles del gráfico en casillas con nombre; debajo, el tipo.
+    const casillas = [...host.querySelectorAll<HTMLElement>(".tablero-roles > .tablero-rol")];
+    expect(casillas.map((c) => c.querySelector(".tablero-rol-nombre")?.textContent)).toEqual(["Pregunta", "Comparar por", "Filtro"]);
+    expect(casillas[0].querySelector(".tablero-rol-valor")?.getAttribute("title"), "el enunciado completo va en title").toBe("¿Cuál es su sexo?");
+    expect(casillas[0].querySelector("button")?.textContent).toBe("Cambiar");
+    // Un rol que no aplica al tipo sale apagado, con su causa y sin botón.
+    expect(casillas[1].dataset.estado).toBe("apagada");
+    expect(casillas[1].textContent).toContain("Solo el tipo Cruce compara por otra pregunta.");
+    expect(casillas[1].querySelector("button")).toBeNull();
+    expect(casillas[2].querySelector(".tablero-rol-valor")?.textContent).toBe("Sin filtro");
+    expect(casillas[2].querySelector("button")?.textContent).toBe("Elegir");
+    expect([...host.querySelectorAll(".tablero-insp-sec-tit")].map((t) => t.textContent)).toEqual(["Tipo de gráfico"]);
+    const roles = host.querySelector(".tablero-roles")!;
+    expect(roles.compareDocumentPosition(host.querySelector(".tablero-galeria")!) & Node.DOCUMENT_POSITION_FOLLOWING, "las casillas van antes que la galería").toBeTruthy();
     expect(host.querySelector(".tablero-galeria-tipo.is-seleccionada")?.textContent).toContain("Barras");
     act(() => boton("Dona")?.click());
     const b = useTableroStore.getState().documento?.paginas[0].bloques[0];
@@ -184,10 +207,15 @@ describe("Inspector", () => {
     expect(b?.aspecto.titulo).toBe("¿Cuál es su sexo?");
   });
 
-  it("el interruptor Responde a los filtros escribe la consulta", () => {
+  it("Responde a los filtros vive en un solo lugar (Interacción) y escribe la consulta", () => {
     preparar();
     useSeleccionStore.getState().seleccionar("b_sexo");
     act(() => root.render(<Zona Componente="inspector" />));
+    const veces = (pestana: PestanaDelInspector) => {
+      abrir(pestana);
+      return (texto().match(/Responde a los filtros/g) ?? []).length;
+    };
+    expect([veces("datos"), veces("formato"), veces("interaccion")], "ningún control se repite entre pestañas").toEqual([0, 0, 1]);
     const sw = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((s) => s.closest("section")?.textContent?.includes("Responde a los filtros"));
     expect(sw?.getAttribute("aria-checked")).toBe("true");
     act(() => sw?.click());
@@ -203,8 +231,10 @@ describe("Inspector", () => {
     useSeleccionStore.getState().seleccionar("b_fila");
     act(() => root.render(<Zona Componente="inspector" />));
     expect(texto()).toContain("Una fila admite hasta 6 cifras.");
-    const anadir = [...host.querySelectorAll<HTMLButtonElement>("button[role='combobox']")].at(-1);
+    const anadir = host.querySelector<HTMLButtonElement>("button[aria-label='Añadir: Añadir cifra']");
     expect(anadir?.disabled).toBe(true);
+    // Cada cifra se quita con un botón con nombre y ayuda, no con una equis suelta.
+    expect(host.querySelectorAll("[aria-label='Cifras del bloque'] button[aria-label^='Quitar ']")).toHaveLength(6);
   });
 
   it("con varios bloques: la lista y las acciones comunes", () => {
@@ -253,8 +283,7 @@ describe("correcciones del QA de E2", () => {
     }
   });
 
-  it("la pestaña Formato se abre desde fuera del inspector", async () => {
-    const { abrirPestanaDelInspector, usePestanaDelInspector } = await import("./inspector/usePestanaDelInspector");
+  it("la pestaña Formato se abre desde fuera del inspector", () => {
     preparar();
     useSeleccionStore.getState().seleccionar("b_sexo");
     act(() => root.render(<Zona Componente="inspector" />));
@@ -265,17 +294,27 @@ describe("correcciones del QA de E2", () => {
     act(() => usePestanaDelInspector.getState().reiniciar());
   });
 
-  it("la galería separa los tipos que no sirven, con su causa, en una lista que no se elige", () => {
+  it("la galería muestra en la misma rejilla los tipos que no sirven, apagados, con su causa y sin poder elegirlos", () => {
     preparar();
     const doc = documento();
     doc.paginas[0].bloques.push({ ...bloqueDePrueba("multiple", { medida: "multiple", variables: ["D1_information"] }, {}, "b_mul"), posicion: { col: 0, fila: 4, ancho: 4, alto: 8 } });
     useTableroStore.setState({ documento: doc });
     useSeleccionStore.getState().seleccionar("b_mul");
     act(() => root.render(<Zona Componente="inspector" />));
-    const apagadas = host.querySelector("[aria-label='Tipos que no sirven para esta pregunta']");
-    expect(apagadas?.textContent).toContain("Las opciones suman más de 100 %");
-    expect(apagadas?.querySelector("button")).toBeNull();
-    expect([...host.querySelectorAll(".tablero-galeria-tipo")].every((t) => !t.textContent?.includes("Dona"))).toBe(true);
+    expect(host.querySelector("[aria-label='Tipos que no sirven para esta pregunta']"), "no hay lista gris aparte").toBeNull();
+    const tarjetas = [...host.querySelectorAll<HTMLElement>(".tablero-galeria > .tablero-galeria-tipo")];
+    const dona = tarjetas.find((t) => t.textContent?.includes("Dona"));
+    expect(dona?.dataset.estado).toBe("apagada");
+    expect(dona?.querySelector('.tablero-maqueta')?.getAttribute("data-estado")).toBe("apagada");
+    expect(dona?.textContent, "la causa llega también al lector de pantalla").toContain("Las opciones suman más de 100 %");
+    const accion = dona?.querySelector<HTMLButtonElement>("button");
+    expect(accion?.getAttribute("aria-disabled")).toBe("true");
+    act(() => accion?.click());
+    expect(useTableroStore.getState().documento?.paginas[0].bloques.find((b) => b.id === "b_mul")?.tipo).toBe("multiple");
+    // Los que sí sirven van primero; los apagados, al final.
+    const estados = tarjetas.map((t) => t.dataset.estado === "apagada");
+    expect(estados.indexOf(true)).toBeGreaterThan(0);
+    expect(estados.slice(estados.indexOf(true)).every(Boolean)).toBe(true);
   });
 });
 
@@ -289,52 +328,62 @@ describe("inspector de E3: formato, color por valor, estantes y lo que el motor 
   };
   const bloque = (id: string) => useTableroStore.getState().documento?.paginas[0].bloques.find((b) => b.id === id);
 
-  it("Formato: orden, opciones que se muestran, etiquetas y línea de referencia en las barras", async () => {
-    const { abrirPestanaDelInspector, usePestanaDelInspector } = await import("./inspector/usePestanaDelInspector");
+  it("Formato: orden, opciones que se muestran, etiquetas y línea de referencia en las barras", () => {
     preparar();
     useSeleccionStore.getState().seleccionar("b_sexo");
     act(() => abrirPestanaDelInspector("formato"));
     act(() => root.render(<Zona Componente="inspector" />));
     for (const r of ["Decimales", "Orden", "Opciones que se muestran", "Etiquetas de valor", "Línea de referencia", "Color por valor"]) expect(texto()).toContain(r);
-    act(() => [...host.querySelectorAll<HTMLButtonElement>("[role='radio']")].find((b) => b.textContent === "Mayor a menor")?.click());
+    // El orden tiene cuatro opciones largas: va en un desplegable del kit, no en un segmentado que parte renglón.
+    expect([...host.querySelectorAll("[role='radio']")].map((b) => b.textContent)).toEqual(["0", "1", "2"]);
+    expect(host.querySelectorAll("select"), "ningún desplegable nativo").toHaveLength(0);
+    act(() => ponerFormato(bloque("b_sexo")!, { orden: "mayor" }));
     expect(bloque("b_sexo")?.aspecto.orden).toBe("mayor");
+    expect(texto()).toContain("Mayor a menor");
     const ref = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((b) => b.closest(".pulso-switch-field, label, div")?.textContent?.includes("Línea de referencia"));
     act(() => ref?.click());
     expect(bloque("b_sexo")?.aspecto.formato).toMatchObject({ referencia: { valor: 0.5 } });
-    act(() => usePestanaDelInspector.getState().reiniciar());
   });
 
-  it("Color por valor: guarda umbrales en proporción y avisa si bajo no queda por debajo de alto", async () => {
-    const { abrirPestanaDelInspector, usePestanaDelInspector } = await import("./inspector/usePestanaDelInspector");
+  it("Color por valor: plegada no dibuja sus controles; abierta guarda umbrales en proporción", () => {
     preparar();
     useSeleccionStore.getState().seleccionar("b_sexo");
     act(() => abrirPestanaDelInspector("formato"));
     act(() => root.render(<Zona Componente="inspector" />));
+    // Una sección plegada pliega de verdad: su contenido no está en la página.
+    expect(texto()).not.toContain("Pinta cada cifra");
+    plegar("Color por valor");
     const sw = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((b) => b.getAttribute("aria-checked") === "false" && b.closest("section")?.textContent?.includes("Pinta cada cifra"));
     act(() => sw?.click());
     expect(bloque("b_sexo")?.aspecto.formato).toMatchObject({ condicional: { bajo_hasta: 0.2, alto_desde: 0.75 } });
     expect(texto()).toContain("Bajo, hasta");
-    act(() => usePestanaDelInspector.getState().reiniciar());
   });
 
-  it("Estantes: filtro fijo del bloque sin su propia pregunta, con su categoría", () => {
+  it("Filtro: la casilla dice el filtro fijo con su categoría y deja cambiar la categoría", () => {
     preparar();
-    useSeleccionStore.getState().seleccionar("b_sexo");
+    const doc = documento();
+    doc.paginas[0].bloques.push({ ...bloqueDePrueba("barras", { variables: ["A1_leg"], filtro: { variable: "E2_sex", codigo: "2" } }, {}, "b_fil"), posicion: { col: 0, fila: 4, ancho: 6, alto: 4 } });
+    useTableroStore.setState({ documento: doc });
+    useSeleccionStore.getState().seleccionar("b_fil");
     act(() => root.render(<Zona Componente="inspector" />));
-    expect(texto()).toContain("Segmento y filtro");
-    expect(texto()).toContain("Filtro del bloque");
-    expect(texto()).toContain("Sin filtro fijo");
+    const filtro = [...host.querySelectorAll<HTMLElement>(".tablero-rol")].find((c) => c.querySelector(".tablero-rol-nombre")?.textContent === "Filtro");
+    expect(filtro?.dataset.estado).toBe("con-valor");
+    expect(filtro?.querySelector(".tablero-rol-valor")?.textContent).toBe("Sexo: Mujer");
+    expect(filtro?.querySelector("button")?.textContent).toBe("Cambiar");
+    expect(filtro?.textContent).toContain("Categoría");
+    expect(filtro?.textContent).toContain("El bloque muestra solo esta categoría.");
   });
 
   it("Comparar con el total escribe la consulta; la cifra ofrece agrupaciones y el promedio", () => {
     conAgrupaciones();
     useSeleccionStore.getState().seleccionar("b_cifra");
     act(() => root.render(<Zona Componente="inspector" />));
+    expect(texto()).toContain("Cifra");
+    expect(texto()).not.toContain("Todavía no se calcula");
+    abrir("interaccion");
     const comparar = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((b) => b.closest("section")?.textContent?.includes("Comparar con el total") && b.getAttribute("aria-checked") === "false");
     act(() => comparar?.click());
     expect(bloque("b_cifra")?.consulta?.comparar_total).toBe(true);
-    expect(texto()).toContain("Cifra");
-    expect(texto()).not.toContain("Todavía no se calcula");
   });
 });
 
@@ -351,8 +400,7 @@ describe("cierre de E3: la fuente decide la escala y el promedio", () => {
 });
 
 describe("QA de E3 en el inspector", () => {
-  it("G10: la ayuda del filtro del bloque solo sale con un filtro elegido; Color por valor se rotula una vez", async () => {
-    const { abrirPestanaDelInspector, usePestanaDelInspector } = await import("./inspector/usePestanaDelInspector");
+  it("G10: la ayuda del filtro del bloque solo sale con un filtro elegido; Color por valor se rotula una vez", () => {
     preparar();
     useSeleccionStore.getState().seleccionar("b_sexo");
     act(() => root.render(<Zona Componente="inspector" />));
@@ -364,7 +412,7 @@ describe("QA de E3 en el inspector", () => {
 });
 
 describe("E4: completar un radar desde la galería", () => {
-  it("con una escala, Radar sale apagado con Completar; aplicar suma preguntas de la misma lista y cambia el tipo", () => {
+  it("con una escala, la tarjeta de Radar abre Completar; aplicar suma preguntas de la misma lista y cambia el tipo", () => {
     preparar();
     const doc = documento();
     doc.paginas[0].bloques.push({ ...bloqueDePrueba("escala", { variables: ["A1_leg"] }, {}, "b_esc"), posicion: { col: 0, fila: 4, ancho: 8, alto: 6 } });
@@ -372,9 +420,11 @@ describe("E4: completar un radar desde la galería", () => {
     useTableroStore.setState({ documento: doc, fuente: f });
     useSeleccionStore.getState().seleccionar("b_esc");
     act(() => root.render(<Zona Componente="inspector" />));
-    const completar = [...host.querySelectorAll<HTMLButtonElement>("button")].filter((b) => b.textContent === "Completar");
-    expect(completar.length).toBeGreaterThan(0);
-    act(() => completar[0].click());
+    const radar = [...host.querySelectorAll<HTMLElement>(".tablero-galeria-tipo")].find((t) => t.textContent?.startsWith("Radar"));
+    expect(radar?.dataset.estado).toBe("incompleta");
+    const completar = radar?.querySelector<HTMLButtonElement>("button");
+    expect(completar?.getAttribute("aria-expanded")).toBe("false");
+    act(() => completar?.click());
     const switches = [...host.querySelectorAll<HTMLButtonElement>(".tablero-completar [role='switch']")];
     expect(switches.length).toBe(2);
     act(() => [...host.querySelectorAll<HTMLButtonElement>(".tablero-completar button")].find((b) => b.textContent === "Aplicar")?.click());

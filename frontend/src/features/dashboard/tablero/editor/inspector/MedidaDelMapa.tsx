@@ -10,11 +10,12 @@
  * Sin la pregunta territorial declarada no se ofrece: lo dice y lleva a Datos.
  */
 
-import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import { PulsoField } from "../../../../../components/PulsoField";
 import type { Bloque, Tablero } from "../../modelo/tipos";
 import { parcharBloque, ponerAspecto } from "./accionesInspector";
+import { Segmentado } from "../controles/Segmentado";
 import { SeccionDelInspector } from "./SeccionDelInspector";
+import { Map as IconoDeMapa } from "../../../../../vendor/lucide-react";
 
 const MUESTRA = [
   ["mapa_cobertura", "Casos por área"],
@@ -41,34 +42,16 @@ export function MedidaDelMapa({ bloque, tablero }: { bloque: Bloque; tablero: Ta
   const tipo = bloque.tipo === "mapa_resultado" ? "mapa_resultado" : "mapa_cobertura";
   const forma = bloque.aspecto.modo_mapa === "burbujas" ? "burbujas" : "relleno";
   return (
-    <SeccionDelInspector titulo="Mapa" resumen={`${tipo === "mapa_cobertura" ? "Casos" : "Resultado"}, ${forma === "burbujas" ? "burbujas" : "rellenas"}`}>
+    <SeccionDelInspector icono={IconoDeMapa} titulo="Mapa" resumen={`${tipo === "mapa_cobertura" ? "Casos" : "Resultado"}, ${forma === "burbujas" ? "burbujas" : "rellenas"}`}>
       {territorial ? (
         <PulsoField label="Muestra" group>
-          <GlidingRadioGroup
-            value={tipo}
-            options={MUESTRA}
-            getOptionValue={(o) => o[0]}
-            onValueChange={(t) => parcharBloque(bloque.id, conMedidaDelMapa(bloque, t, territorial))}
-            className="tablero-insp-segmentado is-envolvente"
-            aria-label="Medida del mapa"
-          >
-            {(o) => <span>{o[1]}</span>}
-          </GlidingRadioGroup>
+          <Segmentado valor={tipo} opciones={MUESTRA} alCambiar={(t) => parcharBloque(bloque.id, conMedidaDelMapa(bloque, t, territorial))} etiqueta="Medida del mapa" />
         </PulsoField>
       ) : (
         <p className="tablero-insp-nota">El estudio no declara su pregunta territorial: se declara en Datos, Territorio.</p>
       )}
       <PulsoField label="Forma" group>
-        <GlidingRadioGroup
-          value={forma}
-          options={FORMA}
-          getOptionValue={(o) => o[0]}
-          onValueChange={(f) => ponerAspecto(bloque, "modo_mapa", f === "relleno" ? null : f)}
-          className="tablero-insp-segmentado is-envolvente"
-          aria-label="Forma del mapa"
-        >
-          {(o) => <span>{o[1]}</span>}
-        </GlidingRadioGroup>
+        <Segmentado valor={forma} opciones={FORMA} alCambiar={(f) => ponerAspecto(bloque, "modo_mapa", f === "relleno" ? null : f)} etiqueta="Forma del mapa" />
       </PulsoField>
     </SeccionDelInspector>
   );

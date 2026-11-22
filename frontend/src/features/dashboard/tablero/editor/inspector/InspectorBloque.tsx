@@ -1,17 +1,19 @@
 /**
- * Inspector de un bloque: cabecera con el tipo, el tamaño y el título, y dos
- * grupos en pestañas reales, Datos y Formato (prototipo aprobado,
- * `22-v14-maq-inspector-bloque-datos`). Desde E5, una tercera pestaña,
- * Interacción, con los grupos Interacción y Animación (carril A).
+ * Inspector de un bloque: cabecera con la maqueta del tipo, su nombre, el tamaño
+ * y el título, y tres grupos en pestañas reales, en una sola fila que no salta
+ * de línea: Datos (qué muestra), Formato (cómo se ve) e Interacción (cómo
+ * responde, con la animación). Prototipo aprobado,
+ * `22-v14-maq-inspector-bloque-datos`.
  */
 
 import { useId } from "react";
 import { GlidingTabList } from "../../../../../components/GlidingTabList";
-import { Palette, Sparkles, Table } from "../../../../../vendor/lucide-react";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
 import { CATALOGO } from "../../modelo/catalogo";
 import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, Tablero, VariableDeFuente } from "../../modelo/tipos";
+import { MaquetaDeTipo } from "../maquetas/MaquetaDeTipo";
+import "../controles/controles.css";
 import { GrupoAspecto } from "./GrupoAspecto";
 import { Animacion } from "./Animacion";
 import { GrupoDatos } from "./GrupoDatos";
@@ -19,10 +21,10 @@ import { Interaccion } from "./Interaccion";
 import { usePestanaDelInspector, type PestanaDelInspector } from "./usePestanaDelInspector";
 
 type Grupo = PestanaDelInspector;
-const GRUPOS: { clave: Grupo; nombre: string; Icono: typeof Table }[] = [
-  { clave: "datos", nombre: "Datos", Icono: Table },
-  { clave: "formato", nombre: "Formato", Icono: Palette },
-  { clave: "interaccion", nombre: "Interacción", Icono: Sparkles },
+const GRUPOS: { clave: Grupo; nombre: string }[] = [
+  { clave: "datos", nombre: "Datos" },
+  { clave: "formato", nombre: "Formato" },
+  { clave: "interaccion", nombre: "Interacción" },
 ];
 
 export type InspectorBloqueProps = {
@@ -43,16 +45,21 @@ export function InspectorBloque(props: InspectorBloqueProps) {
   return (
     <>
       <header className="tablero-insp-cab">
-        <span className="tablero-insp-cab-meta">
-          {c.nombre}
-          <span className="tablero-insp-cab-tam">{`${bloque.posicion.ancho} × ${bloque.posicion.alto}`}</span>
+        <span className="tablero-insp-cab-maqueta">
+          <MaquetaDeTipo tipo={bloque.tipo} />
         </span>
-        <strong className="tablero-insp-cab-tit" title={titulo}>
-          {titulo}
-        </strong>
+        <span className="tablero-insp-cab-textos">
+          <span className="tablero-insp-cab-meta">
+            {c.nombre}
+            <span className="tablero-insp-cab-tam">{`${bloque.posicion.ancho} × ${bloque.posicion.alto}`}</span>
+          </span>
+          <strong className="tablero-insp-cab-tit" title={titulo}>
+            {titulo}
+          </strong>
+        </span>
       </header>
-      <GlidingTabList className="tablero-insp-pestanas" role="tablist" aria-label="Grupos del inspector" activeKey={grupo} onRovingKeyChange={(k) => setGrupo(k as Grupo)}>
-        {GRUPOS.map(({ clave, nombre, Icono }) => (
+      <GlidingTabList className="tablero-seg tablero-insp-pestanas" role="tablist" aria-label="Grupos del inspector" activeKey={grupo} onRovingKeyChange={(k) => setGrupo(k as Grupo)}>
+        {GRUPOS.map(({ clave, nombre }) => (
           <button
             key={clave}
             type="button"
@@ -65,7 +72,6 @@ export function InspectorBloque(props: InspectorBloqueProps) {
             className={`tablero-insp-pestana${grupo === clave ? " is-activa" : ""}`}
             onClick={() => setGrupo(clave)}
           >
-            <Icono size={15} aria-hidden="true" />
             {nombre}
           </button>
         ))}

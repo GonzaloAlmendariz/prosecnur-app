@@ -20,7 +20,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { EmptyState } from "../../../../components/States";
-import { LayoutGrid, PanelLeft } from "../../../../vendor/lucide-react";
+import { LayoutGrid, Search } from "../../../../vendor/lucide-react";
 import { esMac } from "../../../../lib/teclado";
 import { tituloDelBloque } from "../bloques/BloqueMarco";
 import { componenteDe } from "../bloques/registro";
@@ -44,6 +44,7 @@ import {
   titularBloque,
 } from "./accionesDelEditor";
 import { useAtajosDelLienzo, type AccionDeTeclado } from "./atajos";
+import { buscarEnLaBiblioteca } from "./biblioteca/accionesBiblioteca";
 import { abrirPestanaDelInspector } from "./inspector/usePestanaDelInspector";
 import { BarraLienzo } from "./BarraLienzo";
 import { BloqueEditable } from "./BloqueEditable";
@@ -377,11 +378,11 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
                   <EmptyState
                     icon={<LayoutGrid size={22} aria-hidden="true" />}
                     title="Página sin bloques"
-                    hint="Los bloques se añaden desde la biblioteca: una pregunta o un tipo de bloque."
+                    hint="Cada pregunta de la biblioteca se añade como un gráfico."
                     cta={(
-                      <PulsoButton variant="secondary" size="sm" onClick={() => useSeleccionStore.getState().alternarBiblioteca(true)}>
-                        <PanelLeft size={14} aria-hidden="true" />
-                        Abrir la biblioteca
+                      <PulsoButton variant="primary" size="sm" onClick={buscarEnLaBiblioteca}>
+                        <Search size={14} aria-hidden="true" />
+                        Buscar una pregunta
                       </PulsoButton>
                     )}
                   />

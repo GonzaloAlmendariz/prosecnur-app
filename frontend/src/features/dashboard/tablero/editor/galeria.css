@@ -1,6 +1,7 @@
-/* Galería de tipos de gráfico (prototipo aprobado: 22-v18-maq-hab-galeria y 22-v14-maq-inspector-bloque-datos).
- * Tarjetas pares (C2) en una rejilla de dos columnas; la miniatura es el bloque real a escala, sin su cabecera ni
- * su pie, y no recibe el puntero. La tarjeta es TarjetaAccionable: esta hoja no dibuja cajas propias. */
+/* Galería de tipos de gráfico (prototipo aprobado: 22-v18-maq-hab-galeria). Tarjetas pares (C2) en una rejilla de tres
+ * columnas; cada una lleva la maqueta dibujada de su tipo (maquetas/MaquetaDeTipo) y su nombre. Tres estados en la
+ * misma rejilla: elegida, disponible y no disponible (sin color, con su causa en el tooltip del kit). La tarjeta es
+ * TarjetaAccionable: esta hoja no dibuja cajas propias. */
 
 .tablero-galeria-marco {
   display: flex;
@@ -8,152 +9,74 @@
   gap: var(--pulso-space-3);
 }
 
-/* Hasta cuatro columnas: cada tarjeta mide al menos 66 px, para que el nombre quepa sin partir palabras (prototipo, 22-v18-maq-hab-galeria). */
 .tablero-galeria {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(max(66px, calc((100% - 18px) / 4)), 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: 6px;
+  gap: var(--pulso-space-2);
 }
 
 .tablero-galeria-tipo.pulso-tarjeta-accionable {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  border-radius: var(--pulso-control-radius);
 }
 
+/* Fichas planas: al pasar el puntero cambia el borde, sin sombra ni salto. */
+.tablero-galeria-tipo.pulso-tarjeta-accionable:has(.pulso-tarjeta-accionable__principal:hover) {
+  box-shadow: none;
+  transform: none;
+}
+
+/* Elegida: el borde y el fondo del acento, que pone la tarjeta del kit, y un filete interior que la separa de las demás. */
 .tablero-galeria-tipo.is-seleccionada {
-  box-shadow: inset 0 0 0 2px var(--pulso-primary);
+  box-shadow: inset 0 0 0 1px var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-galeria-tipo.is-deshabilitada {
+  background-color: transparent;
+  border-style: dashed;
 }
 
 .tablero-galeria-vista {
-  position: relative;
   display: block;
-  height: 52px;
-  overflow: hidden;
-  background: var(--pulso-surface-2);
-  border-bottom: 1px solid var(--pulso-border);
-  pointer-events: none;
-}
-
-.tablero-galeria-pie .pulso-tarjeta-accionable__principal,
-.tablero-galeria-pie .pulso-tarjeta-accionable__principal[aria-pressed="true"] {
-  /* El nombre parte línea solo entre palabras; la letra es la del pie de tarjeta para que "destacada" quepa entera. */
-  display: block;
-  min-width: 0;
-  max-width: 100%;
-  white-space: normal;
-  overflow-wrap: normal;
-  word-break: normal;
-  hyphens: manual;
-  background: none;
-  box-shadow: none;
-  text-align: left;
-  justify-content: flex-start;
-}
-
-/* El bloque se dibuja a cuatro veces el ancho de la tarjeta y se reduce a un cuarto: cabe entero sea cual sea el ancho. */
-.tablero-galeria-lienzo {
-  position: absolute;
-  max-width: none;
-  left: 0;
-  top: 0;
-  display: flex;
-  width: 400%;
-  height: 400%;
-  transform: scale(0.25);
-  transform-origin: 0 0;
-}
-
-.tablero-galeria-lienzo > .tb-bloque {
-  flex: 1 1 auto;
-  border: 0;
-  border-radius: 0;
-  box-shadow: none;
-  background: transparent;
-}
-
-.tablero-galeria-lienzo .tb-bloque-cab,
-.tablero-galeria-lienzo .tb-bloque-pie,
-.tablero-galeria-lienzo .tb-leyenda-estados {
-  display: none;
+  padding: var(--pulso-space-2) var(--pulso-space-2) 0;
 }
 
 .tablero-galeria-pie {
   min-width: 0;
   display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 5px 4px 6px;
-  font-size: var(--pulso-type-micro-size);
+  flex: 1 1 auto;
+  align-items: flex-start;
+  padding: var(--pulso-space-1) var(--pulso-space-2) var(--pulso-space-2);
+  font-size: var(--pulso-type-caption-size);
   line-height: 1.25;
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text);
 }
 
-.tablero-galeria-pie small {
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-medium);
-  line-height: 1.3;
-  color: var(--pulso-text-muted);
-}
-
-
-/* Tipos que no sirven: una lista que no se elige, con su forma apagada y la causa. */
-.tablero-galeria-apagadas {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.tablero-galeria-apagadas > li {
-  display: grid;
-  grid-template-columns: 40px minmax(0, 1fr);
-  align-items: center;
-  gap: 8px;
-  color: var(--pulso-text-muted);
-}
-
-.tablero-galeria-apagada-vista {
-  display: grid;
-  place-items: center;
-  height: 28px;
-  opacity: 0.45;
-  filter: grayscale(1);
-}
-
-.tablero-galeria-apagada-vista .tablero-mini {
-  width: 100%;
-  height: 24px;
-  gap: 2px;
-}
-
-.tablero-galeria-apagada-texto {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
+.tablero-galeria-pie .pulso-tarjeta-accionable__principal,
+.tablero-galeria-pie .pulso-tarjeta-accionable__principal[aria-pressed="true"] {
+  /* El nombre parte línea solo entre palabras, para que "Cifra destacada" quepa entera en dos renglones. */
   min-width: 0;
+  white-space: normal;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+  background: none;
 }
 
-.tablero-galeria-apagada-texto b {
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--pulso-text);
+.tablero-galeria-tipo.is-seleccionada .tablero-galeria-pie {
+  color: var(--module-accent, var(--pulso-primary));
 }
 
-.tablero-galeria-apagada-texto small {
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.3;
-}
-
-.tablero-galeria-apagadas > li:has(> .pulso-button) {
-  grid-template-columns: 40px minmax(0, 1fr) auto;
+.tablero-galeria-tipo.is-deshabilitada .tablero-galeria-pie {
+  font-weight: var(--pulso-weight-medium);
+  color: var(--pulso-text-muted);
 }
 
 /* Completar un tipo con preguntas de la misma escala: lista de interruptores y acciones al pie. */

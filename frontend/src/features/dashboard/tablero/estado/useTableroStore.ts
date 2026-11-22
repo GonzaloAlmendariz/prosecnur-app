@@ -18,10 +18,8 @@ import {
   apiTableroFuente,
   apiTableroGuardar,
   apiTableroLeer,
-  apiTableroPlantilla,
-  type PlantillaArmada,
 } from "../../../../api/dashboardTablero";
-import { armarAutomaticamente } from "../editor/plantillasDeEmpezar";
+import { agregarPagina } from "../modelo/operaciones";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { crearGuardadoPorLotes, type GuardadoPorLotes } from "./guardadoPorLotes";
 import { deshacer as pasoAtras, historialVacio, registrar, rehacer as pasoAdelante, type Historial } from "./historial";
@@ -40,17 +38,13 @@ export type TableroState = {
   estadoDeGuardado: EstadoDeGuardado;
   /** Causa del último fallo de escritura que no es un conflicto. */
   errorDeGuardado: string | null;
-  /** El tablero que se armó con una plantilla, mientras R lo guarda por primera vez. */
-  creando: boolean;
-  /** Base y preguntas con que calcula el tablero (Empezar, rótulos y categorías de los filtros). */
+  /** Base y preguntas con que calcula el tablero (biblioteca, rótulos y categorías de los filtros). */
   fuente: FuenteDelTablero | null;
   cargaDeFuente: "inicial" | "cargando" | "listo" | "error";
   /** Causa de que no haya fuente (sin base analítica, por ejemplo), dicha por R. */
   errorDeFuente: string | null;
   /** El estudio no tiene base analítica preparada (409 `E_TABLERO_SIN_BASE`): tiene su propio estado. */
   sinBase: boolean;
-  /** Lo que la plantilla no pudo armar, dicho por R en llano. Se muestra junto al tablero recién armado. */
-  avisosDePlantilla: string[];
   /** Pasos de deshacer y rehacer del documento abierto. Se vacía al cargar otro. */
   historial: Historial<Tablero>;
   cargarFuente: () => Promise<void>;
@@ -66,10 +60,11 @@ export type TableroState = {
   /** Mientras dura un arrastre o una edición en sitio no se escribe. */
   pausarGuardado: () => void;
   reanudarGuardado: () => void;
-  /** Arma el tablero con una plantilla y lo guarda de inmediato. Devuelve el id de la primera página. */
-  crearDesdePlantilla: (clave: string) => Promise<string | null>;
-  /** Arma varias plantillas, junta sus páginas y lo guarda de una vez ("Armar automáticamente"). */
-  crearArmadoAutomatico: (claves: readonly string[]) => Promise<string | null>;
+  /**
+   * Un tablero sin páginas recibe la primera, vacía, sin paso de deshacer: Diseño abre siempre en un lienzo.
+   * Devuelve el id de la primera página (la que ya había o la nueva), o `null` si no hay documento que editar.
+   */
+  crearPrimeraPagina: () => string | null;
   guardarAhora: () => Promise<void>;
   /** Tras un conflicto: descarta lo no guardado y lee lo que hay en R. */
   volverACargar: () => Promise<void>;
@@ -80,7 +75,6 @@ export type TableroState = {
 export type DependenciasDelTablero = {
   leer: () => Promise<Tablero>;
   guardar: (documento: Tablero, expectedRevision: number) => Promise<Tablero>;
-  plantilla: (clave: string) => Promise<PlantillaArmada>;
   fuente: () => Promise<FuenteDelTablero>;
   pausaMs?: number;
 };
@@ -97,12 +91,10 @@ const INICIAL = {
   guardado: null,
   estadoDeGuardado: "guardado" as const,
   errorDeGuardado: null,
-  creando: false,
   fuente: null,
   cargaDeFuente: "inicial" as const,
   errorDeFuente: null,
   sinBase: false,
-  avisosDePlantilla: [] as string[],
   historial: historialVacio<Tablero>(),
 };
 
@@ -159,39 +151,6 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
       (guardado ?? armarGuardado(get().guardado?.revision ?? 0)).programar(siguiente);
     };
 
-    /** Arma un tablero (una plantilla o varias juntas) y lo guarda de inmediato. Devuelve el id de su primera página. */
-    const aplicarArmado = async (armar: () => Promise<PlantillaArmada>): Promise<string | null> => {
-      set({ creando: true, errorDeGuardado: null });
-      try {
-        const { documento: crudo, avisos } = await armar();
-        // Un tablero nuevo nace con la regla de partida: no oculta cifras y avisa de la base pequeña (sección 11).
-        const armado: Tablero = { ...crudo, proteccion: "aviso" };
-        // R devuelve la revisión vigente de la sesión: es la que se manda como expected_revision.
-        set({ estadoDeGuardado: "guardando" });
-        const respuesta = await deps.guardar(armado, armado.revision);
-        armarGuardado(respuesta.revision);
-        set({
-          documento: respuesta,
-          guardado: respuesta,
-          estadoDeGuardado: "guardado",
-          creando: false,
-          carga: "listo",
-          avisosDePlantilla: avisos.map((a) => a.mensaje),
-          historial: historialVacio(),
-        });
-        return respuesta.paginas[0]?.id ?? null;
-      } catch (error) {
-        const conflicto = typeof error === "object" && error !== null && (error as { code?: unknown }).code === "E_TABLERO_REVISION";
-        set({
-          creando: false,
-          estadoDeGuardado: conflicto ? "conflicto" : "error",
-          errorDeGuardado: conflicto ? null : causa(error, "No se pudo armar el tablero."),
-          sinBase: get().sinBase || esSinBase(error),
-        });
-        return null;
-      }
-    };
-
     return {
       ...INICIAL,
       cargar: leer,
@@ -225,16 +184,14 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
       reanudarGuardado() {
         guardado?.reanudar();
       },
-      crearDesdePlantilla(clave) {
-        return aplicarArmado(async () => deps.plantilla(clave));
-      },
-      crearArmadoAutomatico(claves) {
-        return aplicarArmado(async () => {
-          const armados: PlantillaArmada[] = [];
-          for (const clave of claves) armados.push(await deps.plantilla(clave));
-          const avisos = armados.flatMap((a) => a.avisos).filter((a, i, todos) => todos.findIndex((b) => b.mensaje === a.mensaje) === i);
-          return { documento: armarAutomaticamente(armados.map((a) => a.documento)), avisos };
-        });
+      crearPrimeraPagina() {
+        const { documento, estadoDeGuardado } = get();
+        if (!documento) return null;
+        if (documento.paginas.length) return documento.paginas[0].id;
+        if (estadoDeGuardado === "conflicto") return null;
+        const { documento: siguiente, id } = agregarPagina(documento);
+        get().editar(siguiente, { historial: false });
+        return id;
       },
       async guardarAhora() {
         await guardado?.guardarAhora();
@@ -256,6 +213,5 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
 export const useTableroStore = crearTableroStore({
   leer: apiTableroLeer,
   guardar: apiTableroGuardar,
-  plantilla: apiTableroPlantilla,
   fuente: apiTableroFuente,
 });

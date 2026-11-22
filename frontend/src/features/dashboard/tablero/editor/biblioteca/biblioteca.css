@@ -23,27 +23,10 @@
   padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-2);
 }
 
-.tablero-bib-pestanas {
+/* Pestañas: el segmentado común del editor (controles.css), a dos columnas iguales. */
+.tablero-seg.tablero-bib-pestanas {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-}
-
-.tablero-bib-pestana {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.tablero-bib-pestana small {
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: inherit;
-  opacity: 0.72;
-  font-variant-numeric: tabular-nums;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 
 .tablero-bib-buscar {
@@ -83,10 +66,10 @@
   display: flex;
   align-items: baseline;
   gap: 6px;
-  margin: var(--pulso-space-1) 0 var(--pulso-space-2);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
-  color: var(--pulso-text);
+  margin: var(--pulso-space-1) 0 var(--pulso-space-1);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-muted);
 }
 
 .tablero-bib-grupo-tit small {
@@ -101,102 +84,63 @@
   padding: 0;
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  gap: 2px;
 }
 
-/* Pregunta: chips arriba, rótulo, enunciado en una línea y la tira de casos si la fuente la trae. */
+/* Pregunta: una fila de lista de datos. El ícono del tipo, el enunciado en hasta dos renglones, la marca de filtro
+   y el signo de añadir, que aparece al pasar por la fila. Sin caja ni filete: la jerarquía la da la alineación. */
 .tablero-bib-pregunta.pulso-tarjeta-accionable {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-columns: 20px minmax(0, 1fr) auto 18px;
   align-items: start;
-  gap: 4px 8px;
-  padding: 8px 10px;
+  gap: var(--pulso-space-2);
+  margin-inline: calc(-1 * var(--pulso-space-2));
+  padding-block: 5px;
+  padding-inline: var(--pulso-space-2);
 }
 
-.tablero-bib-pregunta-chips {
-  grid-column: 1;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.tablero-bib-tipo {
-  display: inline-flex;
-  align-items: center;
-  min-height: 18px;
-  padding: 0 7px;
-  border-radius: var(--pulso-radius-chip);
-  box-shadow: inset 0 0 0 1px currentColor;
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-  line-height: 1.2;
-}
-
-.tablero-bib-filtro {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--pulso-primary);
+.tablero-bib-pregunta-accion {
+  grid-column: 2;
+  padding-top: 2px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.35;
+  color: var(--pulso-text);
 }
 
 .tablero-bib-pregunta-rot {
-  grid-column: 1;
-  white-space: normal;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-medium);
-  line-height: 1.3;
-  color: var(--pulso-text);
   overflow-wrap: break-word;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
+  -webkit-line-clamp: 2;
   overflow: hidden;
 }
 
-.tablero-bib-pregunta-enunciado {
-  grid-column: 1;
-  min-width: 0;
-  font-size: var(--pulso-type-caption-size);
-  line-height: 1.35;
-  color: var(--pulso-text-muted);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+.tablero-bib-filtro {
+  grid-column: 3;
+  display: inline-grid;
+  place-items: center;
+  height: 20px;
+  color: var(--module-accent, var(--pulso-primary));
 }
 
 .tablero-bib-anadir {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  align-self: center;
-  color: var(--pulso-text-muted);
-  opacity: 0.6;
+  grid-column: 4;
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 20px;
+  color: var(--module-accent, var(--pulso-primary));
+  opacity: 0;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.tablero-bib-pregunta:hover .tablero-bib-anadir,
-.tablero-bib-pregunta:focus-within .tablero-bib-anadir {
-  color: var(--pulso-primary);
+.tablero-bib-pregunta:has(.pulso-tarjeta-accionable__principal:hover) .tablero-bib-anadir,
+.tablero-bib-pregunta:has(.pulso-tarjeta-accionable__principal:focus-visible) .tablero-bib-anadir {
   opacity: 1;
 }
 
-.tablero-bib-dist {
-  grid-column: 1 / -1;
-  display: flex;
-  gap: 2px;
-  height: 5px;
-  margin-top: 2px;
-  overflow: hidden;
-  border-radius: 3px;
-}
-
-.tablero-bib-dist > i {
-  flex: 1 1 0;
-  min-width: 2px;
-}
-
-/* Bloques: dos columnas de tarjetas pares, con la forma del bloque arriba y nombre y tamaño al pie. */
+/* Bloques: dos columnas de tarjetas pares, con la maqueta del tipo arriba y su nombre al pie. */
 .tablero-bib-tipos {
   list-style: none;
   margin: 0;
@@ -204,38 +148,34 @@
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 1fr;
-  gap: 8px;
+  gap: var(--pulso-space-2);
 }
 
 .tablero-bib-tipo-tarjeta.pulso-tarjeta-accionable {
   display: flex;
   flex-direction: column;
   overflow: hidden;
+  border-radius: var(--pulso-control-radius);
+}
+
+/* Fichas planas: al pasar el puntero cambia el borde, sin sombra ni salto. */
+.tablero-bib-tipo-tarjeta.pulso-tarjeta-accionable:has(.pulso-tarjeta-accionable__principal:hover) {
+  box-shadow: none;
+  transform: none;
 }
 
 .tablero-bib-tipo-vista {
-  display: grid;
-  place-items: center;
-  height: 64px;
-  background: var(--pulso-surface-2);
-  border-bottom: 1px solid var(--pulso-border);
+  display: block;
+  padding: var(--pulso-space-2) var(--pulso-space-3) 0;
 }
 
 .tablero-bib-tipo-pie {
   display: flex;
-  flex-direction: column;
-  gap: 1px;
-  padding: 7px 10px 8px;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--pulso-text);
-}
-
-.tablero-bib-tipo-pie small {
+  padding: var(--pulso-space-1) var(--pulso-space-3) var(--pulso-space-2);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-regular, 400);
-  color: var(--pulso-text-muted);
-  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.25;
+  color: var(--pulso-text);
 }
 
 .tablero-bib-vacio-acciones {
@@ -248,145 +188,4 @@
   margin: 0;
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text-muted);
-}
-
-/* Miniaturas de tipo: la forma del bloque con largos de muestra, sin cifras legibles. */
-.tablero-mini {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 4px;
-  width: 72%;
-  height: 44px;
-}
-
-.tablero-mini > i,
-.tablero-mini.is-ranking i {
-  display: block;
-  width: var(--l, 50%);
-  height: 6px;
-  border-radius: 2px;
-  background: var(--pulso-data-seq-4);
-}
-
-.tablero-mini.is-cifra,
-.tablero-mini.is-fila > span {
-  align-items: flex-start;
-}
-
-.tablero-mini.is-cifra b,
-.tablero-mini.is-fila b {
-  display: block;
-  width: 46%;
-  height: 12px;
-  border-radius: 3px;
-  background: var(--pulso-data-seq-5);
-}
-
-.tablero-mini.is-cifra > i,
-.tablero-mini.is-fila i {
-  display: block;
-  width: 64%;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--pulso-data-seq-2);
-}
-
-.tablero-mini.is-fila {
-  flex-direction: row;
-  align-items: center;
-  gap: 10%;
-}
-
-.tablero-mini.is-fila > span {
-  flex: 1 1 0;
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.tablero-mini.is-ranking > span {
-  display: flex;
-  align-items: center;
-  gap: 4px;
-}
-
-.tablero-mini.is-ranking em {
-  flex: none;
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--pulso-text-muted);
-}
-
-.tablero-mini.is-escala > span {
-  display: flex;
-  height: 7px;
-  overflow: hidden;
-  border-radius: 2px;
-}
-
-.tablero-mini.is-escala i {
-  display: block;
-  flex: 1 1 0;
-  background: var(--t);
-}
-
-.tablero-mini.is-dona {
-  align-items: center;
-}
-
-.tablero-mini.is-dona svg {
-  width: 40px;
-  height: 40px;
-}
-
-.tablero-mini.is-tabla > span {
-  display: grid;
-  grid-template-columns: 2fr 1fr 1fr;
-  gap: 4px;
-}
-
-.tablero-mini.is-tabla i {
-  display: block;
-  height: 4px;
-  border-radius: 1px;
-  background: var(--pulso-border-strong);
-}
-
-.tablero-mini.is-calor {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 2px;
-}
-
-.tablero-mini.is-calor > i {
-  display: block;
-  height: 10px;
-  border-radius: 2px;
-  background: var(--t);
-}
-
-.tablero-mini.is-texto > i {
-  background: var(--pulso-border-strong);
-  height: 4px;
-}
-
-.tablero-mini.is-fichas {
-  flex-direction: row;
-  align-items: center;
-  gap: 4px;
-}
-
-.tablero-mini.is-fichas > i {
-  display: block;
-  width: 26%;
-  height: 10px;
-  border-radius: 999px;
-  box-shadow: inset 0 0 0 1px var(--pulso-border-strong);
-}
-
-.tablero-mini.is-fichas > i:first-child {
-  background: var(--pulso-data-seq-4);
-  box-shadow: none;
 }

@@ -54,7 +54,9 @@ export type BarraDelModuloProps = {
 /**
  * Barra del tablero nuevo, como en el prototipo aprobado (capturas `22-v15-maq-lienzo-*` y
  * `22-v18-lec-hab-armado-pdm`): el documento a la izquierda con su título editable, su estado de guardado,
- * deshacer y rehacer; las secciones al centro; y la biblioteca y la Vista previa a la derecha. Es una función
+ * deshacer y rehacer; las secciones al centro, con la píldora del kit (`SectionPillbar`), como en los demás
+ * módulos; y a la derecha las herramientas con un mismo acabado: Biblioteca y Grabar paso como botones
+ * secundarios y, tras un filete, el interruptor de Vista previa. Es una función
  * que devuelve la `ModuleCommandBar` (y no un componente que la envuelve) porque `PageFrame` solo acepta esa
  * banda en su `chrome`.
  */
@@ -121,18 +123,20 @@ export function barraDelModulo(props: BarraDelModuloProps): ModuleCommandBarElem
         <span className="tablero-barra-herramientas">
           {editando ? (
             <PulsoButton
-              variant="ghost"
+              variant="secondary"
               size="sm"
-              className="tablero-barra-biblioteca"
+              className="tablero-barra-herramienta tablero-barra-biblioteca"
               aria-label="Biblioteca"
+              ayuda={props.bibliotecaAbierta ? "Cerrar la biblioteca" : "Abrir la biblioteca"}
               aria-pressed={props.bibliotecaAbierta}
               onClick={props.onBiblioteca}
             >
               <PanelLeft size={15} aria-hidden="true" />
-              <span className="tablero-barra-biblioteca-rotulo">Biblioteca</span>
+              <span className="tablero-barra-rotulo">Biblioteca</span>
             </PulsoButton>
           ) : null}
           {props.herramientasDeDiseno}
+          <span className="tablero-barra-separador" aria-hidden="true" />
           <PulsoSwitch
             className="tablero-barra-vista-previa"
             label="Vista previa"

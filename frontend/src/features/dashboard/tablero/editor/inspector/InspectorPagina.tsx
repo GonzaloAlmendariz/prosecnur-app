@@ -8,11 +8,12 @@ import type { Pagina } from "../../modelo/tipos";
 import { nombrarPagina } from "./accionesInspector";
 import { CampoDeTexto } from "./CampoDeTexto";
 import { SeccionDelInspector } from "./SeccionDelInspector";
+import { FileText } from "../../../../../vendor/lucide-react";
 
 export function InspectorPagina({ pagina }: { pagina: Pagina }) {
   const n = pagina.bloques.length;
   return (
-    <SeccionDelInspector titulo="Esta página" resumen={`${n} ${n === 1 ? "bloque" : "bloques"}`}>
+    <SeccionDelInspector icono={FileText} titulo="Esta página" resumen={`${n} ${n === 1 ? "bloque" : "bloques"}`}>
       <CampoDeTexto rotulo="Nombre" valor={pagina.nombre} alCambiar={(t) => nombrarPagina(pagina.id, t)} />
     </SeccionDelInspector>
   );

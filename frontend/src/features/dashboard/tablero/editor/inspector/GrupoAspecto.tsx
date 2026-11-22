@@ -12,12 +12,13 @@ import { CampoDeTexto } from "./CampoDeTexto";
 import { Formato } from "./Formato";
 import { FormatoCondicional } from "./FormatoCondicional";
 import { SeccionDelInspector } from "./SeccionDelInspector";
+import { Type } from "../../../../../vendor/lucide-react";
 
 export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tablero }) {
   const sinTitulo = { ...bloque, aspecto: { ...bloque.aspecto, titulo: null } };
   return (
     <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/formato" data-qa-geometry-contract="intrinsic">
-      <SeccionDelInspector titulo="Textos">
+      <SeccionDelInspector icono={Type} titulo="Textos">
         <CampoDeTexto
           rotulo="Título"
           valor={textoDelAspecto(bloque.aspecto, "titulo") ?? ""}

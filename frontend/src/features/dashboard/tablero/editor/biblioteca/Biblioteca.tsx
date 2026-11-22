@@ -24,11 +24,12 @@ import { Search } from "../../../../../vendor/lucide-react";
 import { tieneVista } from "../../bloques/registro";
 import { useTableroStore } from "../../estado/useTableroStore";
 import { tiposDisponibles } from "../../modelo/catalogo";
-import { anadirBloque, anadirPregunta } from "./accionesBiblioteca";
+import { anadirBloque, anadirPregunta, BUSCADOR_DE_LA_BIBLIOTECA } from "./accionesBiblioteca";
 import { BibliotecaBloques } from "./BibliotecaBloques";
 import { BibliotecaPreguntas } from "./BibliotecaPreguntas";
 import { totalDePreguntas } from "./modeloBiblioteca";
 import type { ZonaDelEditorProps } from "../EditorDiseno";
+import "../controles/controles.css";
 import "./biblioteca.css";
 
 export type PestanaDeBiblioteca = "preguntas" | "bloques";
@@ -53,7 +54,7 @@ export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, 
   return (
     <Panel noPadding className="tablero-bib">
       <div className="tablero-bib-cab">
-        <GlidingTabList className="tablero-bib-pestanas" role="tablist" aria-label="Biblioteca" activeKey={pestana} onRovingKeyChange={(k) => setPestana(k as PestanaDeBiblioteca)}>
+        <GlidingTabList className="tablero-seg tablero-bib-pestanas" role="tablist" aria-label="Biblioteca" activeKey={pestana} onRovingKeyChange={(k) => setPestana(k as PestanaDeBiblioteca)}>
           {pestanas.map((p) => (
             <button
               key={p.clave}
@@ -81,6 +82,7 @@ export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, 
             onChange={(e) => setBusqueda(e.target.value)}
             placeholder={pestana === "preguntas" ? "Buscar pregunta o sección" : "Buscar bloque"}
             aria-label="Buscar en la biblioteca"
+            {...{ [BUSCADOR_DE_LA_BIBLIOTECA]: "" }}
             autoComplete="off"
           />
         </label>

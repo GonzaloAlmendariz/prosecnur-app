@@ -1,7 +1,7 @@
 /*
  * Tablero nuevo del Dashboard, lado del editor (etapa E1). La superficie publicada
  * (bloques/, vista/) tiene su hoja propia; aquí va lo que solo vive en la app: la
- * barra, Empezar y las pestañas de página. La página y la barra de filtros son las
+ * barra y las pestañas de página. La página y la barra de filtros son las
  * de la superficie publicada (`vista/`), con su hoja `bloques/bloques.css`.
  *
  * Tokens `--pulso-*` y letra por rol (`--pulso-type-*`). Los bloques con marco son
@@ -62,6 +62,9 @@
   border-radius: var(--pulso-radius-chip);
   background: none;
   font-family: inherit;
+  justify-content: flex-start;
+  min-height: 0;
+  box-shadow: none;
   text-align: left;
   cursor: text;
 }
@@ -105,8 +108,23 @@
   gap: var(--pulso-space-1);
 }
 
+/* Las herramientas de la derecha comparten acabado (botón secundario chico) y no tocan el borde de la barra. */
 .tablero-barra-herramientas {
-  gap: var(--pulso-space-3);
+  gap: var(--pulso-space-2);
+  padding-right: var(--pulso-space-2);
+}
+
+/* La biblioteca abierta se lee en el botón: el acento suave del módulo. */
+.pulso-button.tablero-barra-biblioteca[aria-pressed="true"] {
+  border-color: var(--module-accent-border, var(--pulso-primary-border));
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.tablero-barra-separador {
+  width: 1px;
+  height: 20px;
+  margin-inline: var(--pulso-space-1);
+  background: var(--pulso-border);
 }
 
 .tablero-barra-guardado {
@@ -130,8 +148,7 @@
 /* --- Cuerpo ------------------------------------------------------------------- */
 
 .tablero-modulo .pulso-page-frame-body,
-.tablero-diseno,
-.tablero-empezar {
+.tablero-diseno {
   min-width: 0;
 }
 
@@ -139,346 +156,6 @@
   display: grid;
   place-items: center;
   min-height: 60vh;
-}
-
-/* --- Empezar ------------------------------------------------------------------ */
-
-.tablero-empezar {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-6);
-  width: 100%;
-}
-
-.tablero-empezar-cifras {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-  gap: var(--pulso-space-4);
-  margin: 0;
-}
-
-.tablero-empezar-cifra {
-  display: flex;
-  flex-direction: column-reverse;
-  gap: var(--pulso-space-1);
-  min-width: 0;
-}
-
-.tablero-empezar-cifra dt {
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-type-caption-weight);
-}
-
-.tablero-empezar-cifra dd {
-  margin: 0;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-kpi-size);
-  font-weight: var(--pulso-type-kpi-weight);
-  font-variant-numeric: tabular-nums;
-}
-
-.tablero-empezar-plantillas {
-  display: flex;
-  flex-direction: column;
-  gap: var(--pulso-space-3);
-}
-
-.tablero-empezar-titulo {
-  margin: 0;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-type-title-weight);
-}
-
-/* Tres columnas en escritorio ancho, dos en 1024 (`22-v18-maq-hab-empezar-acreditacion`). */
-.tablero-empezar-lista {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: var(--pulso-space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-@media (max-width: 1180px) {
-  .tablero-empezar-lista {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 680px) {
-  .tablero-empezar-lista {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
-.tablero-empezar-plantilla {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-}
-
-/* Miniatura: la primera página de la plantilla sobre el fondo del lienzo, recortada abajo. */
-.tablero-empezar-plantilla-miniatura {
-  display: block;
-  height: 184px;
-  padding: var(--pulso-space-4) var(--pulso-space-4) 0;
-  overflow: hidden;
-  border-bottom: 1px solid var(--pulso-border);
-  background: var(--pulso-bg);
-}
-
-.tablero-empezar-hoja {
-  display: block;
-  min-height: 100%;
-  padding: var(--pulso-space-2);
-  border-radius: 6px 6px 0 0;
-  /* Trazo de la hoja dibujada (no es un marco de interfaz): arriba y a los lados. */
-  box-shadow: inset 1px 1px 0 var(--pulso-border), inset -1px 0 0 var(--pulso-border);
-  background: var(--pulso-surface);
-}
-
-.tablero-empezar-hoja--sin-esquema[data-estado="cargando"] {
-  background: linear-gradient(var(--pulso-surface), var(--pulso-bg));
-}
-
-.tablero-empezar-plantilla-pie {
-  display: flex;
-  align-items: center;
-  gap: var(--pulso-space-3);
-  padding: var(--pulso-space-4) var(--pulso-space-4) 0;
-}
-
-.tablero-empezar-plantilla-icono {
-  display: inline-grid;
-  flex: 0 0 auto;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border-radius: var(--pulso-radius);
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
-  color: var(--module-accent, var(--pulso-primary));
-}
-
-.tablero-empezar-plantilla-textos {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-  text-align: left;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-title-size);
-  font-weight: var(--pulso-weight-bold);
-  line-height: 1.25;
-}
-
-.tablero-empezar-plantilla-detalle {
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-type-body-weight);
-  font-variant-numeric: tabular-nums;
-}
-
-.tablero-empezar-plantilla-paginas {
-  display: block;
-  padding: var(--pulso-space-3) var(--pulso-space-4) 0;
-}
-
-.tablero-empezar-plantilla::after {
-  /* Aire inferior parejo, haya o no fila de páginas. */
-  content: "";
-  display: block;
-  height: var(--pulso-space-4);
-}
-
-/* Armar automáticamente: el ícono y las plantillas que junta. */
-.tablero-empezar-automatico {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: var(--pulso-space-4);
-  height: 100%;
-  padding-bottom: var(--pulso-space-4);
-}
-
-.tablero-empezar-automatico-icono {
-  display: inline-grid;
-  place-items: center;
-  width: 52px;
-  height: 52px;
-  border-radius: var(--pulso-radius-card);
-  background: var(--module-accent, var(--pulso-primary));
-  color: var(--pulso-surface);
-}
-
-.tablero-empezar-automatico-fichas {
-  display: flex;
-  flex-wrap: wrap;
-  justify-content: center;
-  gap: var(--pulso-space-2);
-}
-
-.tablero-empezar-automatico-fichas > span {
-  padding: var(--pulso-space-1) var(--pulso-space-3);
-  border-radius: var(--pulso-radius-chip);
-  box-shadow: inset 0 0 0 1px var(--pulso-border);
-  background: var(--pulso-surface);
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: 600;
-}
-
-/* --- Miniatura de página (esquema fiel, sin cifras) ------------------------- */
-
-.tablero-mini-pagina {
-  position: relative;
-  display: block;
-  width: 100%;
-  aspect-ratio: 30 / var(--tablero-mini-filas, 8);
-}
-
-.tablero-mini-pagina--vacia {
-  aspect-ratio: auto;
-  height: 100%;
-  min-height: 140px;
-  border: 1px dashed var(--pulso-border-strong);
-  border-radius: 6px;
-}
-
-.tablero-mini-bloque {
-  position: absolute;
-  padding: 2px;
-}
-
-.tablero-mini-bloque-caja {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  width: 100%;
-  height: 100%;
-  padding: 4px 6px;
-  overflow: hidden;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--pulso-border);
-  background: var(--pulso-surface);
-}
-
-.tablero-mini-linea {
-  display: block;
-  height: 3px;
-  border-radius: 2px;
-  background: var(--pulso-border);
-}
-
-.tablero-mini-cifra {
-  display: block;
-  width: 40%;
-  height: 8px;
-  border-radius: 2px;
-  background: var(--pulso-text);
-}
-
-.tablero-mini-barra {
-  display: grid;
-  grid-template-columns: 28% 1fr;
-  align-items: center;
-  gap: 6px;
-}
-
-.tablero-mini-relleno {
-  display: block;
-  height: 4px;
-  border-radius: 2px;
-  background: var(--module-accent, var(--pulso-primary));
-}
-
-.tablero-mini-tabla {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 3px;
-}
-
-.tablero-mini-tabla > span {
-  height: 6px;
-  border-radius: 1px;
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
-}
-
-.tablero-mini-tabla > span:nth-child(3n + 2) {
-  background: var(--module-accent, var(--pulso-primary));
-}
-
-.tablero-mini-circulo {
-  display: block;
-  align-self: center;
-  width: auto;
-  height: 70%;
-  aspect-ratio: 1;
-  border: 5px solid var(--module-accent, var(--pulso-primary));
-  border-right-color: var(--module-accent-soft, var(--pulso-primary-soft));
-  border-radius: 50%;
-}
-
-.tablero-mini-lineas,
-.tablero-mini-imagen {
-  display: block;
-  flex: 1;
-  border-radius: 2px;
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
-}
-
-.tablero-mini-filtro {
-  display: flex;
-  gap: 4px;
-}
-
-.tablero-mini-filtro > span {
-  flex: 1;
-  height: 8px;
-  border-radius: var(--pulso-radius-chip);
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
-}
-
-.tablero-mini-paginas {
-  display: flex;
-  align-items: center;
-  gap: var(--pulso-space-2);
-}
-
-.tablero-mini-pagina[data-tamano="chica"] {
-  width: 52px;
-  flex: 0 0 auto;
-  aspect-ratio: 52 / 34;
-  padding: 3px;
-  overflow: hidden;
-  border-radius: 4px;
-  box-shadow: inset 0 0 0 1px var(--pulso-border);
-  background: var(--pulso-surface);
-}
-
-.tablero-mini-pagina[data-tamano="chica"] .tablero-mini-bloque {
-  padding: 1px;
-}
-
-.tablero-mini-pagina[data-tamano="chica"] .tablero-mini-bloque-caja {
-  padding: 0;
-  box-shadow: none;
-  border-radius: 1px;
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
-}
-
-.tablero-mini-pagina--vacia[data-tamano="chica"] {
-  min-height: 0;
-  border-style: dashed;
-}
-
-.tablero-mini-mas {
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: 600;
 }
 
 /* --- Diseño ------------------------------------------------------------------- */
@@ -592,7 +269,7 @@
 }
 
 .tablero-zonas:has(> .tablero-zona-inspector) {
-  grid-template-columns: minmax(0, 1fr) minmax(260px, 300px);
+  grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
 }
 
 .tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca) {
@@ -600,7 +277,7 @@
 }
 
 .tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca):has(> .tablero-zona-inspector) {
-  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(260px, 300px);
+  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(280px, 320px);
 }
 
 .tablero-zona {
@@ -799,11 +476,13 @@
   visibility: hidden;
 }
 
-/* Marco de selección y de foco: fuera del bloque, sin moverlo ni taparlo. Va con `outline`, que no cuenta para
-   el desborde de la celda (un pseudo-elemento con inset negativo sumaba 3 px de scroll a cada celda). */
+/* Marco de selección y de foco: un trazo de 2 px centrado sobre el borde real de la tarjeta, con su mismo radio
+   (el `outline` sigue el radio de la celda, que es el del bloque). Va con `outline`, que no cuenta para el desborde
+   de la celda ni mueve el bloque. */
 .tablero-celda {
-  outline: 2px solid transparent;
-  outline-offset: 1px;
+  --tablero-trazo: 2px;
+  outline: var(--tablero-trazo) solid transparent;
+  outline-offset: calc(var(--tablero-trazo) / -2);
 }
 
 .tablero-celda:hover {
@@ -826,40 +505,76 @@
   opacity: 0.6;
 }
 
+/* Asas de redimensionar, como en las herramientas de diseño: el dibujo va centrado sobre el trazo del marco.
+   La capa ocupa la celda y recorta con margen, así las asas se ven y se agarran por fuera sin sumar desborde a la
+   celda. Cada asa es una caja de agarre de 20 px, igual en las ocho; el dibujo (::before) es más chico. Las de
+   esquina se asientan sobre el arco del radio de la tarjeta (a 45 grados), no en el vértice del rectángulo. */
+.tablero-asas {
+  --tablero-agarre: 20px;
+  /* Cuánto se mete el arco respecto del vértice, por eje: r × (1 − cos 45°). */
+  --tablero-arco: calc(var(--tb-radio) * 0.293);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
 .tablero-asa {
   position: absolute;
-  z-index: 2;
-  width: 10px;
-  height: 10px;
-  border: 2px solid var(--module-accent, var(--pulso-primary));
-  border-radius: 3px;
-  background: var(--pulso-surface);
+  display: grid;
+  place-items: center;
+  width: var(--tablero-agarre);
+  height: var(--tablero-agarre);
   pointer-events: auto;
   touch-action: none;
 }
 
-.tablero-asa[data-asa="n"],
-.tablero-asa[data-asa="s"] {
-  left: calc(50% - 12px);
-  width: 24px;
-  height: 6px;
+.tablero-asa::before {
+  content: "";
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pulso-surface);
+  box-shadow:
+    inset 0 0 0 1.5px var(--module-accent, var(--pulso-primary)),
+    0 1px 2px color-mix(in srgb, var(--pulso-text) 22%, transparent);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.tablero-asa[data-asa="e"],
-.tablero-asa[data-asa="w"] {
-  top: calc(50% - 12px);
-  width: 6px;
-  height: 24px;
+/* Las de los lados son una pastilla tendida sobre el trazo. */
+.tablero-asa[data-asa="n"]::before,
+.tablero-asa[data-asa="s"]::before {
+  width: 18px;
+  height: 7px;
+  border-radius: var(--pulso-radius-chip);
 }
 
-.tablero-asa[data-asa="n"] { top: -6px; cursor: ns-resize; }
-.tablero-asa[data-asa="s"] { bottom: -6px; cursor: ns-resize; }
-.tablero-asa[data-asa="e"] { right: -6px; cursor: ew-resize; }
-.tablero-asa[data-asa="w"] { left: -6px; cursor: ew-resize; }
-.tablero-asa[data-asa="ne"] { top: -8px; right: -8px; cursor: nesw-resize; }
-.tablero-asa[data-asa="sw"] { bottom: -8px; left: -8px; cursor: nesw-resize; }
-.tablero-asa[data-asa="nw"] { top: -8px; left: -8px; cursor: nwse-resize; }
-.tablero-asa[data-asa="se"] { right: -8px; bottom: -8px; cursor: nwse-resize; }
+.tablero-asa[data-asa="e"]::before,
+.tablero-asa[data-asa="w"]::before {
+  width: 7px;
+  height: 18px;
+  border-radius: var(--pulso-radius-chip);
+}
+
+@media (hover: hover) {
+  .tablero-asa:hover::before {
+    background: var(--module-accent, var(--pulso-primary));
+    transform: scale(1.2);
+  }
+}
+
+.tablero-asa[data-asa="n"] { top: calc(var(--tablero-agarre) / -2); left: calc(50% - var(--tablero-agarre) / 2); cursor: ns-resize; }
+.tablero-asa[data-asa="s"] { bottom: calc(var(--tablero-agarre) / -2); left: calc(50% - var(--tablero-agarre) / 2); cursor: ns-resize; }
+.tablero-asa[data-asa="e"] { right: calc(var(--tablero-agarre) / -2); top: calc(50% - var(--tablero-agarre) / 2); cursor: ew-resize; }
+.tablero-asa[data-asa="w"] { left: calc(var(--tablero-agarre) / -2); top: calc(50% - var(--tablero-agarre) / 2); cursor: ew-resize; }
+.tablero-asa[data-asa="ne"] { top: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); right: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nesw-resize; }
+.tablero-asa[data-asa="sw"] { bottom: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); left: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nesw-resize; }
+.tablero-asa[data-asa="nw"] { top: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); left: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nwse-resize; }
+.tablero-asa[data-asa="se"] { right: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); bottom: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nwse-resize; }
 
 .tablero-celda-medida {
   position: absolute;
@@ -916,8 +631,9 @@
   top: 0;
   left: 0;
   z-index: 4;
-  border: 1px solid var(--module-accent, var(--pulso-primary));
-  background: var(--pulso-primary-soft);
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--module-accent, var(--pulso-primary));
   pointer-events: none;
 }
 
@@ -962,6 +678,14 @@
   .tablero-fantasma {
     transform: none;
     transition: none;
+  }
+
+  .tablero-asa::before {
+    transition: none;
+  }
+
+  .tablero-asa:hover::before {
+    transform: none;
   }
 }
 
@@ -1168,110 +892,6 @@
   display: block;
 }
 
-/* Confirmación antes de aplicar una plantilla sobre un tablero con contenido. */
-.tablero-confirmar-texto {
-  margin: 0;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-}
-
-.tablero-confirmar-lista {
-  margin: var(--pulso-space-2) 0 0;
-  padding-left: var(--pulso-space-5);
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-body-size);
-}
-
-/* Inspector del tablero > Tema (E5): dos tarjetas con su muestra, que es la misma
- * superficie con `data-tb-tema` (lector/publicado/tema.css). */
-.tablero-temas {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: var(--pulso-space-2);
-}
-
-.tablero-tema {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: var(--pulso-space-2);
-  padding: var(--pulso-space-2);
-  border: 0;
-  border-radius: var(--pulso-radius-card);
-  background: var(--pulso-surface);
-  box-shadow: inset 0 0 0 1px var(--pulso-border);
-  color: var(--pulso-text);
-  font: inherit;
-  cursor: pointer;
-  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-.tablero-tema.is-activo {
-  box-shadow: inset 0 0 0 2px var(--pulso-primary);
-}
-
-.tablero-tema-muestra {
-  display: grid;
-  width: 100%;
-  box-sizing: border-box;
-  grid-template-columns: 1fr 1fr;
-  gap: 4px;
-  height: 52px;
-  padding: 6px;
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-bg);
-  box-shadow: inset 0 0 0 1px var(--pulso-border);
-}
-
-.tablero-tema-muestra > i {
-  border-radius: 4px;
-  background: var(--pulso-surface);
-}
-
-.tablero-tema-muestra > i:first-child {
-  grid-column: 1 / -1;
-}
-
-.tablero-tema-nombre {
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
-}
-
-.tablero-temas-colores {
-  display: flex;
-  align-items: center;
-  gap: var(--pulso-space-2);
-  width: 100%;
-  margin-top: var(--pulso-space-3);
-  padding: var(--pulso-space-2) var(--pulso-space-3);
-  border: 0;
-  border-radius: var(--pulso-radius);
-  background: var(--pulso-surface-2);
-  color: var(--pulso-text);
-  font: inherit;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
-  cursor: pointer;
-}
-
-.tablero-temas-colores:hover {
-  background: var(--pulso-surface-3);
-}
-
-.tablero-temas-colores > span:not(.tablero-temas-franjas) {
-  flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-.tablero-temas-franjas {
-  display: inline-flex;
-  flex: 1 1 auto;
-  justify-content: flex-end;
-  gap: var(--pulso-space-1);
-  min-width: 0;
-  overflow: hidden;
-}
-
 /* La Vista previa y el lienzo con el tema oscuro: la superficie entera cambia de fondo. */
 .tablero-diseno[data-tb-tema="oscuro"] {
   padding: var(--pulso-space-4);
@@ -1290,11 +910,12 @@
   pointer-events: none;
 }
 
-.tablero-fichas-clic-grupo {
+.tablero-seg.tablero-fichas-clic-grupo.pulso-gliding-tab-list {
   pointer-events: auto;
-  border-radius: var(--pulso-radius-chip);
   background: var(--pulso-surface);
-  box-shadow: var(--pulso-shadow-popover);
+  box-shadow: var(--pulso-shadow-popover), inset 0 0 0 1px var(--pulso-border);
+  --pulso-gliding-indicator-bg: var(--module-accent-soft, var(--pulso-primary-soft));
+  --pulso-gliding-indicator-border: var(--module-accent-border, var(--pulso-primary-border));
   animation: tablero-fichas-entran var(--motion-dur-fast) var(--motion-ease-out);
 }
 
@@ -1303,19 +924,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tablero-fichas-clic-grupo {
+  .tablero-seg.tablero-fichas-clic-grupo.pulso-gliding-tab-list {
     animation: none;
   }
 }
 
-/* En una ventana angosta la barra no cabe con los rótulos: Biblioteca queda en su ícono (con su nombre
- * accesible) para que las secciones y Vista previa no se recorten. */
+/* En una ventana angosta la barra no cabe con los rótulos: Biblioteca y Grabar paso quedan en su ícono (con su
+ * nombre accesible) para que las secciones y Vista previa no se recorten. */
 @media (max-width: 1180px) {
   .tablero-barra-textos {
     max-width: 13rem;
   }
 
-  .tablero-barra-biblioteca-rotulo {
+  .tablero-barra-rotulo {
     position: absolute;
     width: 1px;
     height: 1px;

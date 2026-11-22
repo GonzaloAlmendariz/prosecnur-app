@@ -7,38 +7,30 @@
  * ve siempre el estado final, elija lo que elija el analista.
  */
 
-import { GlidingRadioGroup } from "../../../../../components/GlidingRadioGroup";
 import { PulsoField } from "../../../../../components/PulsoField";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
 import { conAnimacion, DURACION_MAXIMA, DURACION_MINIMA, ENTRADAS, leerAnimacion, resumenDeAnimacion, type AnimacionDelBloque } from "../../modelo/movimiento";
 import type { Bloque } from "../../modelo/tipos";
+import { Segmentado } from "../controles/Segmentado";
 import { parcharBloque } from "./accionesInspector";
 import { CampoDeNumero } from "./CampoDeNumero";
 import { SeccionDelInspector } from "./SeccionDelInspector";
+import { Sparkles } from "../../../../../vendor/lucide-react";
 
 export function Animacion({ bloque }: { bloque: Bloque }) {
   const a = leerAnimacion(bloque.animacion);
   const poner = (parche: Partial<AnimacionDelBloque>) => parcharBloque(bloque.id, { animacion: conAnimacion(bloque.animacion, parche) });
   return (
-    <SeccionDelInspector titulo="Animación" resumen={resumenDeAnimacion(a)} abierta={false}>
+    <SeccionDelInspector icono={Sparkles} titulo="Animación" resumen={resumenDeAnimacion(a)} abierta={false}>
       <PulsoField label="Entrada" group>
-        <GlidingRadioGroup
-          value={a.entrada}
-          options={ENTRADAS}
-          getOptionValue={(o) => o[0]}
-          onValueChange={(entrada) => poner({ entrada })}
-          className="tablero-insp-segmentado"
-          aria-label="Entrada"
-        >
-          {(o) => <span>{o[1]}</span>}
-        </GlidingRadioGroup>
+        <Segmentado valor={a.entrada} opciones={ENTRADAS} alCambiar={(entrada) => poner({ entrada })} etiqueta="Entrada" />
       </PulsoField>
       {a.entrada !== "ninguna" ? (
         <CampoDeNumero
           rotulo="Duración"
-          unidad="ms"
+          unidad={`ms, de ${DURACION_MINIMA} a ${DURACION_MAXIMA}`}
+          enLinea
           valor={a.duracion}
-          ayuda={`De ${DURACION_MINIMA} a ${DURACION_MAXIMA} ms.`}
           alCambiar={(ms) => poner({ duracion: ms ?? a.duracion })}
         />
       ) : null}

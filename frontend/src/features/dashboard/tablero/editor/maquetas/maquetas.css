@@ -1,0 +1,36 @@
+/* Maquetas de los tipos de bloque (MaquetaDeTipo.tsx). El dibujo toma sus colores de estas variables: los de datos
+ * de la casa cuando el tipo se puede elegir y una escala neutra cuando no sirve para la pregunta. */
+
+.tablero-maqueta {
+  --mq-a: var(--pulso-data-seq-3);
+  --mq-b: var(--pulso-data-seq-1);
+  --mq-c: var(--pulso-data-seq-0);
+  --mq-tinta: var(--pulso-data-seq-5);
+  --mq-linea: var(--pulso-border-strong);
+  --mq-calido: var(--pulso-nse-4);
+  --mq-calido-2: var(--pulso-nse-5);
+  --mq-medio: var(--pulso-nse-3);
+  --mq-fondo: var(--pulso-surface);
+  display: block;
+  width: 100%;
+  aspect-ratio: 96 / 60;
+  pointer-events: none;
+}
+
+.tablero-maqueta > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font-family: inherit;
+}
+
+.tablero-maqueta[data-estado="apagada"] {
+  --mq-a: var(--pulso-border-strong);
+  --mq-b: var(--pulso-border);
+  --mq-c: var(--pulso-surface-3);
+  --mq-tinta: var(--pulso-border-strong);
+  --mq-linea: var(--pulso-border);
+  --mq-calido: var(--pulso-border-strong);
+  --mq-calido-2: var(--pulso-border-strong);
+  --mq-medio: var(--pulso-border);
+}

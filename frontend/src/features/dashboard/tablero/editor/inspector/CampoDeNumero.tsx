@@ -15,12 +15,14 @@ export type CampoDeNumeroProps = {
   unidad?: string;
   ayuda?: string;
   error?: string | null;
+  /** Rótulo a la izquierda y campo a la derecha, en una fila: para un número suelto y corto. */
+  enLinea?: boolean;
   alCambiar: (valor: number | null) => void;
 };
 
 const aTexto = (v: number | null) => (v === null ? "" : String(Math.round(v * 100) / 100));
 
-export function CampoDeNumero({ rotulo, valor, unidad, ayuda, error, alCambiar }: CampoDeNumeroProps) {
+export function CampoDeNumero({ rotulo, valor, unidad, ayuda, error, enLinea = false, alCambiar }: CampoDeNumeroProps) {
   const [texto, setTexto] = useState(aTexto(valor));
   useEffect(() => setTexto(aTexto(valor)), [valor]);
   const confirmar = () => {
@@ -32,7 +34,7 @@ export function CampoDeNumero({ rotulo, valor, unidad, ayuda, error, alCambiar }
     return undefined;
   };
   return (
-    <PulsoField label={rotulo} labelDetail={unidad} hint={ayuda} error={error ?? undefined}>
+    <PulsoField label={rotulo} labelDetail={unidad} hint={ayuda} error={error ?? undefined} inline={enLinea} className={enLinea ? "tablero-insp-campo-en-linea" : undefined}>
       <PulsoInput
         size="sm"
         numeric

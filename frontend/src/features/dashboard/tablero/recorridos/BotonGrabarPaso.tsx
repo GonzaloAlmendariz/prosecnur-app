@@ -50,14 +50,15 @@ export function BotonGrabarPaso({ pagina, filtro, foco }: BotonGrabarPasoProps) 
   };
   return (
     <PulsoButton
-      variant="ghost"
+      variant="secondary"
       size="sm"
-      className="tablero-barra-grabar"
+      className="tablero-barra-herramienta tablero-barra-grabar"
+      aria-label="Grabar paso"
       ayuda={destino ? `Agregar esta vista como lámina de ${destino.nombre}` : "Agregar esta vista como lámina de un recorrido nuevo"}
       onClick={grabar}
     >
       <CircleDot size={15} aria-hidden="true" />
-      Grabar paso
+      <span className="tablero-barra-rotulo">Grabar paso</span>
       {cuenta ? (
         <small className="tablero-barra-grabar-cuenta" aria-label={`${cuenta} ${cuenta === 1 ? "lámina" : "láminas"}`}>
           {cuenta}

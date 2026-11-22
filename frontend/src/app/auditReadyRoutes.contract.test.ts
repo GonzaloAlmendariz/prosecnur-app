@@ -418,7 +418,8 @@ describe("audit-ready route root contract", () => {
     expectSemanticReadiness(valor, "Tablero", "tablero");
     expect(compactExpression(valor)).toBe('listo?"tablero":false');
     expect(compactConstInitializer(ruta, "listo")).toContain("!calculando");
-    expect(compactConstInitializer(ruta, "listo"), "armar una plantilla no es un estado final").toContain("creando===null");
+    // Diseño abre en el lienzo: un tablero sin páginas recibe la primera al entrar, y hasta entonces no está listo.
+    expect(compactConstInitializer(ruta, "listo"), "un tablero sin página abierta no es un estado final").toContain("pagina!==null");
   });
 
   test("Analítica publishes section readiness in every settled state, empty included", () => {

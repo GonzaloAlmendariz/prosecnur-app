@@ -10,6 +10,7 @@
  */
 
 import type { CSSProperties, PointerEvent } from "react";
+import "./controles/controles.css";
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { conModoDeClic, destinosPosibles, MODOS_DE_CLIC, modoDeClic } from "../lector/publicado/Resaltado";
 import type { Bloque, Pagina, Tablero } from "../modelo/tipos";
@@ -48,7 +49,7 @@ export function FichasDeClic({ origen, pagina, tablero, titulo }: FichasDeClicPr
               getOptionValue={(o) => o[0]}
               getOptionProps={(o) => ({ disabled: o[0] === "filtra" && !esFiltro })}
               onValueChange={(m) => parcharBloque(origen.id, { interaccion: conModoDeClic(origen.interaccion, b.id, m) })}
-              className="tablero-fichas-clic-grupo"
+              className="tablero-seg is-compacto tablero-fichas-clic-grupo"
               aria-label={`Clic en ${titulo(origen)} sobre ${titulo(b)}`}
             >
               {(o) => {

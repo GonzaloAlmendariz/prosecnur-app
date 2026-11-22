@@ -2,15 +2,22 @@
  * Colores por lista (plan, etapa E5; prototipo `20-v12-colores`). Un diálogo
  * direccionable (`?panel=paletas`) con tres columnas: las listas de opciones del
  * cuestionario, los colores de la lista elegida y las paletas que se le pueden
- * aplicar. Cada color se elige entre los colores de datos de la casa
- * (`modelo/paletas.ts`); el documento guarda la paleta por lista y la usan todos los
- * bloques con una pregunta de esa lista.
+ * aplicar entera.
+ *
+ * La columna del centro dice de un vistazo qué lista se edita: su nombre, cuántas
+ * opciones y preguntas tiene, una vista previa de cómo quedan sus colores en una
+ * barra y, debajo, cada opción con su muestra. La muestra es el botón que abre el
+ * selector de color (popover del kit) con los colores de datos de la casa
+ * (`modelo/paletas.ts`). El documento guarda la paleta por lista y la usan todos
+ * los bloques con una pregunta de esa lista.
  */
 
 import { useState, type CSSProperties } from "react";
 import { Dialog } from "../../../../../components/Dialog";
+import { Popover } from "../../../../../components/Popover";
 import { PulsoButton } from "../../../../../components/PulsoButton";
-import { Palette, RotateCcw, ArrowLeftRight } from "../../../../../vendor/lucide-react";
+import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
+import { ArrowLeftRight, ChevronDown, Palette, RotateCcw } from "../../../../../vendor/lucide-react";
 import { PANEL_PALETAS } from "../../../panelesDashboard";
 import { editarDocumento } from "../../datos/editarDocumento";
 import {
@@ -27,15 +34,16 @@ import {
   type TipoDePaleta,
 } from "../../modelo/paletas";
 import type { FuenteDelTablero, Tablero } from "../../modelo/tipos";
+import "../controles/controles.css";
 import "./colores.css";
 
 const TIPOS: readonly TipoDePaleta[] = ["secuencial", "divergente", "categorica"];
 
 const muestra = (token: string): CSSProperties => ({ "--tb-color": `var(${token})` }) as CSSProperties;
 
-function Franja({ tokens }: { tokens: readonly string[] }) {
+function Franja({ tokens, grande = false }: { tokens: readonly string[]; grande?: boolean }) {
   return (
-    <span className="tablero-colores-franja" aria-hidden="true">
+    <span className={`tablero-colores-franja${grande ? " is-grande" : ""}`} aria-hidden="true">
       {tokens.map((t, i) => <i key={`${t}-${i}`} style={muestra(t)} />)}
     </span>
   );
@@ -49,15 +57,25 @@ function textoDePreguntas(n: number, opciones: number): string {
   return `${opciones} ${opciones === 1 ? "opción" : "opciones"}, ${n} ${n === 1 ? "pregunta" : "preguntas"}`;
 }
 
+/** Pesos de muestra de la vista previa: geometría del dibujo, no una cifra del estudio. */
+const PESOS_DE_MUESTRA = [22, 31, 17, 26, 12, 19, 9, 14] as const;
+
+/** Cómo quedan los colores de la lista en una barra apilada. Decorativa: las opciones se leen en la lista de abajo. */
+function VistaPrevia({ tokens }: { tokens: readonly string[] }) {
+  return (
+    <div className="tablero-colores-previa" aria-hidden="true">
+      {tokens.map((t, i) => <i key={`${t}-${i}`} style={{ ...muestra(t), flexGrow: PESOS_DE_MUESTRA[i % PESOS_DE_MUESTRA.length] }} />)}
+    </div>
+  );
+}
+
 export type ColoresPorListaProps = { tablero: Tablero; fuente: FuenteDelTablero | null };
 
 export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
   const listas = fuente ? listasDeLaFuente(fuente, tablero.escalas) : [];
   const [elegida, setElegida] = useState<string | null>(null);
-  const [opcion, setOpcion] = useState<string | null>(null);
   const lista = listas.find((l) => l.lista === elegida) ?? listas[0] ?? null;
   const colores = lista ? coloresDeLista(tablero.paletas, lista.lista, lista.opciones, lista.escala) : {};
-  const opcionElegida = lista?.opciones.find((o) => o.codigo === opcion) ?? lista?.opciones[0] ?? null;
   const editar = (cambiar: (p: Tablero["paletas"]) => Tablero["paletas"]) => editarDocumento((d) => ({ ...d, paletas: cambiar(d.paletas) }));
 
   return (
@@ -66,101 +84,115 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
         <p className="tablero-colores-vacio">El estudio no tiene listas de opciones con dos o más opciones.</p>
       ) : (
         <div className="tablero-colores" data-qa-geometry-group="tablero/colores" data-qa-geometry-contract="intrinsic">
-          <ul className="tablero-colores-listas" aria-label="Listas de opciones">
-            {listas.map((l) => {
-              const c = coloresDeLista(tablero.paletas, l.lista, l.opciones, l.escala);
-              const activa = l.lista === lista.lista;
-              return (
-                <li key={l.lista}>
-                  <button
-                    type="button"
-                    className={`tablero-colores-lista${activa ? " is-activa" : ""}`}
-                    aria-current={activa ? "true" : undefined}
-                    onClick={() => { setElegida(l.lista); setOpcion(null); }}
-                  >
-                    <Franja tokens={l.opciones.map((o) => c[o.codigo].token)} />
-                    <strong>{nombreDeLista(l)}</strong>
+          <nav className="tablero-colores-col tablero-colores-indice" aria-label="Listas de opciones">
+            <h3 className="tablero-colores-rotulo">{`${listas.length} ${listas.length === 1 ? "lista" : "listas"}`}</h3>
+            <ul className="tablero-colores-listas">
+              {listas.map((l) => {
+                const c = coloresDeLista(tablero.paletas, l.lista, l.opciones, l.escala);
+                const activa = l.lista === lista.lista;
+                return (
+                  <TarjetaAccionable key={l.lista} as="li" variante="fila" seleccionada={activa} className="tablero-colores-lista">
+                    <AccionPrincipal className="tablero-accion" aria-current={activa ? "true" : undefined} onClick={() => setElegida(l.lista)}>
+                      <strong>{nombreDeLista(l)}</strong>
+                    </AccionPrincipal>
                     <small>{textoDePreguntas(l.preguntas.length, l.opciones.length)}</small>
-                  </button>
-                </li>
-              );
-            })}
-          </ul>
+                    <Franja tokens={l.opciones.map((o) => c[o.codigo].token)} />
+                  </TarjetaAccionable>
+                );
+              })}
+            </ul>
+          </nav>
 
-          <section className="tablero-colores-detalle" aria-labelledby="tablero-colores-titulo">
-            <h3 id="tablero-colores-titulo" className="tablero-colores-titulo">{nombreDeLista(lista)}</h3>
-            {lista.preguntas.length > 1 ? <p className="tablero-colores-sub">{lista.preguntas.slice(0, 3).join("; ")}{lista.preguntas.length > 3 ? ` y ${lista.preguntas.length - 3} más` : ""}</p> : null}
+          <section className="tablero-colores-col tablero-colores-detalle" aria-labelledby="tablero-colores-titulo">
+            <header className="tablero-colores-cab">
+              <div className="tablero-colores-cab-textos">
+                <h3 id="tablero-colores-titulo" className="tablero-colores-titulo" title={nombreDeLista(lista)}>{nombreDeLista(lista)}</h3>
+                <p className="tablero-colores-sub">
+                  {textoDePreguntas(lista.preguntas.length, lista.opciones.length)}
+                </p>
+              </div>
+              <div className="tablero-colores-acciones">
+                <PulsoButton variant="secondary" size="sm" onClick={() => editar((p) => conListaInvertida(p, lista.lista, lista.opciones, lista.escala))}>
+                  <ArrowLeftRight size={14} aria-hidden="true" />
+                  Invertir
+                </PulsoButton>
+                <PulsoButton
+                  variant="secondary"
+                  size="sm"
+                  disabled={!tieneColoresPropios(tablero.paletas, lista.lista)}
+                  onClick={() => editar((p) => sinColoresDeLista(p, lista.lista))}
+                >
+                  <RotateCcw size={14} aria-hidden="true" />
+                  Restablecer
+                </PulsoButton>
+              </div>
+            </header>
+            <VistaPrevia tokens={lista.opciones.map((o) => colores[o.codigo].token)} />
             <ul className="tablero-colores-opciones" aria-label="Opciones de la lista">
               {lista.opciones.map((o) => {
                 const c = colores[o.codigo];
-                const activa = o.codigo === opcionElegida?.codigo;
+                const nombre = o.etiqueta || o.codigo;
                 return (
-                  <li key={o.codigo}>
-                    <button type="button" className={`tablero-colores-opcion${activa ? " is-activa" : ""}`} aria-pressed={activa} onClick={() => setOpcion(o.codigo)}>
-                      <span className="tablero-colores-aa" style={muestra(c.token)} aria-hidden="true">Aa</span>
-                      <span className="tablero-colores-opcion-textos">
-                        <strong>{o.etiqueta || o.codigo}</strong>
-                        <small>{c.nombre}</small>
-                      </span>
-                    </button>
+                  <li key={o.codigo} className="tablero-colores-opcion">
+                    <span className="tablero-colores-punto" style={muestra(c.token)} aria-hidden="true" />
+                    <span className="tablero-colores-opcion-nombre">{nombre}</span>
+                    <Popover
+                      align="end"
+                      maxWidth={300}
+                      ariaLabel={`Color de ${nombre}`}
+                      className="tablero-colores-selector"
+                      cerrarAlCambiar={c.hex}
+                      trigger={(
+                        <button type="button" className="pulso-select-trigger pulso-select-trigger--sm tablero-colores-elegir" aria-label={`Color de ${nombre}: ${c.nombre}`}>
+                          <span className="tablero-colores-elegir-valor">
+                            <i className="tablero-colores-muestra-chica" style={muestra(c.token)} aria-hidden="true" />
+                            {c.nombre}
+                          </span>
+                          <span className="pulso-select-icon" aria-hidden="true">
+                            <ChevronDown size={14} />
+                          </span>
+                        </button>
+                      )}
+                    >
+                      {TIPOS.map((t) => (
+                        <div key={t} className="tablero-colores-fila" role="group" aria-label={PALETAS[t].nombre}>
+                          <span className="tablero-colores-fila-rot">{PALETAS[t].nombre}</span>
+                          <span className="tablero-colores-muestras">
+                            {PALETAS[t].colores.map((k) => {
+                              const puesto = c.hex === k.hex;
+                              return (
+                                <button
+                                  key={k.token}
+                                  type="button"
+                                  className={`tablero-colores-muestra${puesto ? " is-puesta" : ""}`}
+                                  style={muestra(k.token)}
+                                  aria-pressed={puesto}
+                                  aria-label={k.nombre}
+                                  title={k.nombre}
+                                  onClick={() => editar((p) => conColorDeOpcion(p, lista.lista, o.codigo, k.hex))}
+                                />
+                              );
+                            })}
+                          </span>
+                        </div>
+                      ))}
+                    </Popover>
                   </li>
                 );
               })}
             </ul>
-            {opcionElegida ? (
-              <fieldset className="tablero-colores-selector">
-                <legend>{`Color de ${opcionElegida.etiqueta || opcionElegida.codigo}`}</legend>
-                {TIPOS.map((t) => (
-                  <div key={t} className="tablero-colores-fila" role="group" aria-label={PALETAS[t].nombre}>
-                    <span className="tablero-colores-fila-rot">{PALETAS[t].nombre}</span>
-                    <span className="tablero-colores-muestras">
-                      {PALETAS[t].colores.map((c) => {
-                        const puesto = colores[opcionElegida.codigo]?.hex === c.hex;
-                        return (
-                          <button
-                            key={c.token}
-                            type="button"
-                            className={`tablero-colores-muestra${puesto ? " is-puesta" : ""}`}
-                            style={muestra(c.token)}
-                            aria-pressed={puesto}
-                            aria-label={c.nombre}
-                            title={c.nombre}
-                            onClick={() => editar((p) => conColorDeOpcion(p, lista.lista, opcionElegida.codigo, c.hex))}
-                          />
-                        );
-                      })}
-                    </span>
-                  </div>
-                ))}
-              </fieldset>
-            ) : null}
-            <div className="tablero-colores-acciones">
-              <PulsoButton variant="secondary" size="sm" onClick={() => editar((p) => conListaInvertida(p, lista.lista, lista.opciones, lista.escala))}>
-                <ArrowLeftRight size={14} aria-hidden="true" />
-                Invertir
-              </PulsoButton>
-              <PulsoButton
-                variant="secondary"
-                size="sm"
-                disabled={!tieneColoresPropios(tablero.paletas, lista.lista)}
-                onClick={() => editar((p) => sinColoresDeLista(p, lista.lista))}
-              >
-                <RotateCcw size={14} aria-hidden="true" />
-                Restablecer
-              </PulsoButton>
-            </div>
           </section>
 
-          <section className="tablero-colores-paletas" aria-labelledby="tablero-colores-paletas">
-            <h3 id="tablero-colores-paletas" className="tablero-colores-titulo">Paletas</h3>
+          <section className="tablero-colores-col tablero-colores-paletas" aria-labelledby="tablero-colores-paletas">
+            <h3 id="tablero-colores-paletas" className="tablero-colores-rotulo">Paletas para la lista</h3>
             <ul>
               {TIPOS.map((t) => (
-                <li key={t}>
-                  <button type="button" className="tablero-colores-paleta" onClick={() => editar((p) => conPaletaDeLista(p, lista.lista, lista.opciones, t))}>
+                <TarjetaAccionable key={t} as="li" className="tablero-colores-paleta">
+                  <AccionPrincipal className="tablero-accion" onClick={() => editar((p) => conPaletaDeLista(p, lista.lista, lista.opciones, t))} aria-label={`Aplicar la paleta ${PALETAS[t].nombre}`}>
                     <strong>{PALETAS[t].nombre}</strong>
-                    <Franja tokens={muestrasDePaleta(t, lista.opciones.length).map((c) => c.token)} />
-                  </button>
-                </li>
+                  </AccionPrincipal>
+                  <Franja grande tokens={muestrasDePaleta(t, lista.opciones.length).map((k) => k.token)} />
+                </TarjetaAccionable>
               ))}
             </ul>
           </section>

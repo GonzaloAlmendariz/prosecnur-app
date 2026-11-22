@@ -43,10 +43,18 @@ type SeleccionState = {
   reiniciar: () => void;
 };
 
-const INICIAL = { ids: [] as string[], bibliotecaAbierta: false, ultimaPagina: null };
+/**
+ * La biblioteca nace abierta donde cabe como columna (desde 1280 px): quien arma el tablero ve las preguntas
+ * sin tener que buscarlas. En escritorio compacto es un cajón sobre el lienzo y nace cerrada.
+ */
+export function bibliotecaDePartida(): boolean {
+  return typeof window !== "undefined" && (window.matchMedia?.("(min-width: 1280px)").matches ?? false);
+}
+
+const inicial = () => ({ ids: [] as string[], bibliotecaAbierta: bibliotecaDePartida(), ultimaPagina: null as string | null });
 
 export const useSeleccionStore = create<SeleccionState>((set, get) => ({
-  ...INICIAL,
+  ...inicial(),
   seleccionar(id, opciones) {
     const siguiente = conSeleccion(get().ids, id, opciones?.sumar ?? false);
     if (!mismos(siguiente, get().ids)) set({ ids: siguiente });
@@ -66,6 +74,6 @@ export const useSeleccionStore = create<SeleccionState>((set, get) => ({
     if (get().ultimaPagina !== id) set({ ultimaPagina: id });
   },
   reiniciar() {
-    set({ ...INICIAL });
+    set(inicial());
   },
 }));

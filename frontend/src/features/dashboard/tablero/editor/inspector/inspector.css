@@ -1,6 +1,7 @@
 /* Inspector del editor de Diseño (prototipo aprobado: 22-v14-maq-inspector-bloque-datos y la columna derecha de
- * 22-v14-maq-despues-biblioteca-variables). Una columna: cabecera, pestañas de grupo y cuerpo, que es el dueño del
- * scroll de la zona. Secciones plegables con una línea fina entre ellas, controles del kit, sin cajas propias. */
+ * 22-v14-maq-despues-biblioteca-variables). Una columna: cabecera, pestañas de grupo en una sola fila y cuerpo, que
+ * es el dueño del scroll de la zona. Secciones plegables separadas por un filete, controles del kit y los comunes del
+ * editor (controles/controles.css), sin cajas propias. */
 
 /* La zona es un Panel del kit con alto tope: el cuerpo es el dueño del scroll de la zona y lo último queda
    alcanzable aunque la zona sea pegajosa (C4). Quien monta la zona puede fijar --tablero-alto-zona. */
@@ -13,19 +14,38 @@
   overflow: hidden;
 }
 
+/* --- Cabecera ------------------------------------------------------------------ */
+
 .tablero-insp-cab {
   flex: none;
   display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-insp-cab-maqueta {
+  flex: none;
+  width: 52px;
+  padding: 4px;
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+
+.tablero-insp-cab-textos {
+  display: flex;
+  flex: 1 1 auto;
   flex-direction: column;
   gap: 2px;
-  padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-2);
-  border-bottom: 1px solid var(--pulso-border);
+  min-width: 0;
 }
 
 .tablero-insp-cab-meta {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text-muted);
@@ -33,11 +53,13 @@
 
 .tablero-insp-cab-tam {
   margin-left: auto;
+  font-weight: var(--pulso-weight-medium);
   font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .tablero-insp-cab-tit {
-  font-size: var(--pulso-type-subtitle-size);
+  font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-bold);
   line-height: 1.3;
   color: var(--pulso-text);
@@ -47,21 +69,18 @@
   overflow: hidden;
 }
 
-.tablero-insp-pestanas {
+/* --- Pestañas de grupo: una fila de tres columnas iguales, nunca dos renglones ---- */
+
+.tablero-seg.tablero-insp-pestanas {
   flex: none;
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  margin: var(--pulso-space-2) var(--pulso-space-3) 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  margin: var(--pulso-space-3) var(--pulso-space-4);
 }
 
-.tablero-insp-pestana {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-height: 32px;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
+/* Bajo las pestañas, un filete: lo que se desplaza en el cuerpo no se monta sobre ellas. */
+.tablero-insp-pestanas + .tablero-insp-cuerpo {
+  border-top: 1px solid var(--pulso-border);
 }
 
 .tablero-insp-cuerpo {
@@ -69,7 +88,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--pulso-space-1) var(--pulso-space-3) var(--pulso-space-4);
+  padding: var(--pulso-space-1) var(--pulso-space-4) var(--pulso-space-4);
 }
 
 .tablero-insp-grupo {
@@ -77,35 +96,136 @@
   flex-direction: column;
 }
 
+/* --- Roles del gráfico: tres casillas con nombre, arriba del panel ------------------- */
+
+/* Sin cajas: cada casilla es una fila alineada (ícono, nombre y valor, botón) y un filete la separa de la siguiente. */
+.tablero-roles {
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-rol {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-1) var(--pulso-space-2);
+  padding-block: var(--pulso-space-2);
+}
+
+.tablero-rol + .tablero-rol {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-rol-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-rol[data-estado="con-valor"] > .tablero-rol-icono {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-rol-textos {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.tablero-rol-nombre {
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-rol-valor {
+  overflow: hidden;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+  color: var(--pulso-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-rol[data-estado="vacia"] .tablero-rol-valor {
+  font-weight: var(--pulso-weight-medium);
+  color: var(--pulso-text-muted);
+}
+
+/* Apagada: el rol no aplica a este tipo de gráfico y la casilla dice por qué, en hasta dos renglones. */
+.tablero-rol[data-estado="apagada"] .tablero-rol-nombre,
+.tablero-rol[data-estado="apagada"] .tablero-rol-icono {
+  color: var(--pulso-text-faint);
+}
+
+.tablero-rol[data-estado="apagada"] .tablero-rol-valor {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular, 400);
+  color: var(--pulso-text-muted);
+  white-space: normal;
+}
+
+.tablero-rol-accion {
+  display: inline-flex;
+}
+
+.tablero-rol-extra {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding-block: var(--pulso-space-1);
+}
+
+/* --- Secciones ----------------------------------------------------------------- */
+
 .tablero-insp-sec + .tablero-insp-sec {
   border-top: 1px solid var(--pulso-border);
 }
 
+/* La cabecera es un botón sin caja: ni fondo ni sombra, solo el título, el resumen y la flecha que gira. */
 .tablero-insp-sec-cab {
+  appearance: none;
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: var(--pulso-space-2);
   width: 100%;
   min-height: 40px;
+  margin: 0;
   padding: 0;
   border: 0;
+  border-radius: var(--pulso-control-radius);
   background: none;
+  box-shadow: none;
   font: inherit;
   font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text);
   text-align: left;
   justify-content: flex-start;
   cursor: pointer;
 }
 
-.tablero-insp-sec-cab > svg {
+.tablero-insp-sec-icono {
   flex: none;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-insp-sec-flecha {
+  flex: none;
+  margin-left: auto;
   color: var(--pulso-text-muted);
   transition: transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.tablero-insp-sec.is-abierta > .tablero-insp-sec-cab > svg {
+.tablero-insp-sec.is-abierta > .tablero-insp-sec-cab > .tablero-insp-sec-flecha {
   transform: rotate(90deg);
 }
 
@@ -114,12 +234,19 @@
   outline-offset: 2px;
 }
 
+@media (hover: hover) {
+  .tablero-insp-sec-cab:hover > .tablero-insp-sec-flecha {
+    color: var(--pulso-text);
+  }
+}
+
 .tablero-insp-sec-tit {
   flex: none;
 }
 
 .tablero-insp-sec-res {
   min-width: 0;
+  flex: 0 1 auto;
   margin-left: auto;
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-medium);
@@ -129,33 +256,50 @@
   white-space: nowrap;
 }
 
+.tablero-insp-sec-res + .tablero-insp-sec-flecha {
+  margin-left: 0;
+}
+
 .tablero-insp-sec-cuerpo {
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-3);
-  padding-bottom: var(--pulso-space-3);
+  padding-bottom: var(--pulso-space-4);
 }
 
-.tablero-insp-lista {
+.tablero-insp-sec-cuerpo[hidden] {
+  display: none;
+}
+
+/* --- Listas de lo que el bloque lleva (preguntas, cifras, bloques elegidos) ------------ */
+
+.tablero-insp-items {
   list-style: none;
   margin: 0;
   padding: 0;
   display: flex;
   flex-direction: column;
+  gap: var(--pulso-space-1);
 }
 
-.tablero-insp-lista > li {
+/* Cada elemento es una ficha: su texto y, a la derecha, el control que lo quita. */
+.tablero-insp-item {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  gap: 2px 8px;
-  min-height: 32px;
-  border-bottom: 1px solid var(--pulso-border);
-  font-size: var(--pulso-type-body-size);
+  gap: 2px var(--pulso-space-2);
+  min-height: 36px;
+  padding-block: 4px;
+  padding-inline: var(--pulso-space-3) 4px;
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
   color: var(--pulso-text);
 }
 
-.tablero-insp-lista > li > span:first-child {
+.tablero-insp-item-texto {
   min-width: 0;
   overflow-wrap: break-word;
   display: -webkit-box;
@@ -164,74 +308,132 @@
   overflow: hidden;
 }
 
-.tablero-insp-lista > li > small {
+.tablero-insp-item > small {
+  padding-right: var(--pulso-space-2);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+  white-space: nowrap;
+}
+
+.tablero-insp-item-sub {
+  grid-column: 1 / -1;
+  padding: 0 calc(var(--pulso-space-2) - 4px) 4px 0;
+}
+
+/* --- Filas que llevan a otro sitio (filtros del lector, colores por lista) ------------- */
+
+.tablero-insp-enlaces {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.tablero-insp-enlace.pulso-tarjeta-accionable {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin-inline: calc(-1 * var(--pulso-space-2));
+  padding-block: 9px;
+  padding-inline: var(--pulso-space-2);
+  line-height: 1.3;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text);
+}
+
+.tablero-insp-enlace > svg {
+  color: var(--pulso-text-muted);
+}
+
+.tablero-accion.tablero-insp-enlace-nombre,
+span.tablero-insp-enlace-nombre {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--pulso-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-insp-enlace > small {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+  white-space: nowrap;
+}
+
+.tablero-insp-enlace > .tablero-insp-enlace-flecha {
+  grid-column: -2 / -1;
+}
+
+@media (hover: hover) {
+  .tablero-insp-enlace:has(.pulso-tarjeta-accionable__principal:hover) > .tablero-insp-enlace-flecha {
+    color: var(--module-accent, var(--pulso-primary));
+  }
+}
+
+.tablero-insp-enlace.is-deshabilitada {
+  background-color: transparent;
+}
+
+.pulso-button.tablero-insp-accion-ancha {
+  align-self: stretch;
+  justify-content: center;
+}
+
+/* --- Piezas sueltas ------------------------------------------------------------ */
+
+/* El estudio con que se calcula: una línea, sin caja. */
+.tablero-insp-estudio {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  margin: 0;
   font-size: var(--pulso-type-caption-size);
   color: var(--pulso-text-muted);
 }
 
-.tablero-insp-lista-sub {
-  grid-column: 1 / -1;
-  padding-bottom: 6px;
-}
-
-.tablero-insp-lista.is-filtros > li {
-  grid-template-columns: auto minmax(0, 1fr) auto;
-}
-
-.tablero-insp-lista.is-filtros > li > svg {
-  color: var(--pulso-text-muted);
-}
-
-.tablero-insp-lista.is-filtros > li > span:first-of-type {
-  min-width: 0;
-}
-
-.tablero-insp-estudio {
-  display: flex;
-  align-items: flex-start;
-  gap: 8px;
-  margin: 0;
-  color: var(--pulso-text-muted);
-}
-
-.tablero-insp-estudio > span {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
+.tablero-insp-estudio > svg {
+  flex: none;
+  align-self: center;
 }
 
 .tablero-insp-estudio b {
-  font-size: var(--pulso-type-body-size);
+  min-width: 0;
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text);
   overflow-wrap: anywhere;
 }
 
 .tablero-insp-estudio small {
+  margin-left: auto;
   font-size: var(--pulso-type-caption-size);
-}
-
-.tablero-insp-segmentado {
-  display: inline-flex;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
 }
 
 .tablero-insp-acciones {
   display: flex;
   flex-wrap: wrap;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-space-2);
   margin-top: var(--pulso-space-3);
 }
 
 .tablero-insp-nota {
-  margin: var(--pulso-space-3) 0 0;
-  font-size: var(--pulso-type-body-size);
+  margin: 0;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.4;
   color: var(--pulso-text-muted);
 }
 
-.tablero-insp-segmentado.is-envolvente {
-  display: flex;
-  flex-wrap: wrap;
+/* Un número corto con su rótulo a la izquierda: el campo no ocupa más de lo que mide su cifra. */
+.pulso-field.tablero-insp-campo-en-linea {
+  justify-content: space-between;
+}
+
+.pulso-field.tablero-insp-campo-en-linea .pulso-input.is-numeric {
+  width: 72px;
 }
 
 /* Muestra de los tres tramos del color por valor, con los mismos tokens que usa la superficie publicada. */

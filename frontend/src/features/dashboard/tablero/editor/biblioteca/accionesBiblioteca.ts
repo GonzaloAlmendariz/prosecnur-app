@@ -53,3 +53,13 @@ export function bloqueDeTipo(doc: Tablero, tipo: TipoBloque): Bloque {
 export function anadirBloque(paginaId: string, tipo: TipoBloque): string | null {
   return agregar(paginaId, (doc) => bloqueDeTipo(doc, tipo));
 }
+
+/** Marca del buscador de la biblioteca, para llevarle el foco desde el vacío del lienzo. */
+export const BUSCADOR_DE_LA_BIBLIOTECA = "data-tablero-buscador";
+
+/** Abre la biblioteca y deja el cursor en su buscador: el siguiente paso de una página sin bloques. */
+export function buscarEnLaBiblioteca(): void {
+  useSeleccionStore.getState().alternarBiblioteca(true);
+  if (typeof window === "undefined") return;
+  window.requestAnimationFrame(() => document.querySelector<HTMLInputElement>(`[${BUSCADOR_DE_LA_BIBLIOTECA}]`)?.focus());
+}

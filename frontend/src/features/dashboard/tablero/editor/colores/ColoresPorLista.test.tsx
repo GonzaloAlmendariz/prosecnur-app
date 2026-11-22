@@ -33,11 +33,16 @@ describe("colores por lista", () => {
     pintar();
     const listas = [...document.querySelectorAll(".tablero-colores-lista strong")].map((e) => e.textContent);
     expect(listas).toEqual(["Pregunta S", "Pregunta A"]);
+    // Cada opción lleva su muestra y su selector: el de "Hombre" abre los colores de datos de la casa.
+    const abrir = () => act(() => document.querySelector<HTMLButtonElement>("button[aria-label^='Color de Hombre']")?.click());
+    abrir();
     const arena = document.querySelector<HTMLButtonElement>("button[aria-label='Arena']");
+    expect(arena, "el selector de color de la opción").not.toBeNull();
     act(() => arena?.click());
     expect(useTableroStore.getState().documento?.paletas).toEqual({ sexo: { "1": "#ddcc77" } });
     pintar();
-    expect(document.querySelector("button[aria-label='Arena']")?.getAttribute("aria-pressed")).toBe("true");
+    expect(document.querySelector("button[aria-label^='Color de Hombre']")?.getAttribute("aria-label")).toBe("Color de Hombre: Arena");
+    expect(document.querySelectorAll(".tablero-colores-previa > i"), "la vista previa lleva un tramo por opción").toHaveLength(2);
     act(() => root.unmount());
     host.remove();
   });

@@ -1,0 +1,259 @@
+/* Controles del editor del tablero: un solo lenguaje para la biblioteca, el inspector y los diálogos del módulo.
+ *
+ * - `.tablero-seg`: el segmentado de la casa (el de Cálculo de muestra, `cmg-segmentado`) sobre el indicador del kit:
+ *   pista suave con filete interior, opción elegida en una ficha blanca y texto en el acento del módulo. Lo llevan las
+ *   pestañas del inspector y de la biblioteca y los grupos de opciones cortas.
+ * - `.tablero-icono-tipo`: el tipo de una pregunta, con su ícono y su color (tokens `--tipo-*`).
+ * - `.tablero-selpreg`: la lista del desplegable de preguntas (SelectorDePregunta), con el material del desplegable
+ *   del kit.
+ *
+ * Sin cajas propias (borde, radio y relleno en una misma regla): los filetes van con `box-shadow` interior. */
+
+/* --- La acción de una fila o de una tarjeta ------------------------------------- */
+
+/* El botón global trae alto mínimo, sombra, texto centrado en una línea y un salto de un píxel al pasar el puntero.
+   La acción de una tarjeta del editor es su texto: la tarjeta pone el marco, el hover y la presión. */
+.tablero-accion.pulso-tarjeta-accionable__principal {
+  display: block;
+  min-width: 0;
+  min-height: 0;
+  max-width: 100%;
+  border-radius: 0;
+  box-shadow: none;
+  line-height: inherit;
+  text-align: left;
+  white-space: normal;
+  transform: none;
+}
+
+/* --- Segmentado ---------------------------------------------------------------- */
+
+.tablero-seg.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: var(--pulso-surface);
+  --pulso-gliding-indicator-border: var(--pulso-border);
+  --pulso-gliding-indicator-shadow: var(--pulso-shadow-low);
+  --pulso-gliding-indicator-radius: calc(var(--pulso-control-radius) - 2px);
+  --pulso-gliding-active-color: var(--module-accent, var(--pulso-primary));
+  display: flex;
+  flex-wrap: nowrap;
+  gap: 2px;
+  min-width: 0;
+  padding: 3px;
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-3);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+
+.tablero-seg.pulso-gliding-tab-list.is-compacto {
+  display: inline-flex;
+}
+
+.tablero-seg.pulso-gliding-tab-list > button {
+  appearance: none;
+  display: inline-flex;
+  flex: 1 1 auto;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-width: 0;
+  min-height: calc(var(--pulso-control-height-sm) - 2px);
+  margin: 0;
+  padding: 0 var(--pulso-space-2);
+  border: 0;
+  border-radius: calc(var(--pulso-control-radius) - 2px);
+  background: transparent;
+  box-shadow: none;
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.2;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.tablero-seg.pulso-gliding-tab-list.is-compacto > button {
+  flex: 0 0 auto;
+}
+
+.tablero-seg.pulso-gliding-tab-list > button[aria-checked="true"],
+.tablero-seg.pulso-gliding-tab-list > button[aria-selected="true"] {
+  color: var(--module-accent, var(--pulso-primary));
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-seg.pulso-gliding-tab-list > button:disabled {
+  color: var(--pulso-text-faint);
+  cursor: not-allowed;
+}
+
+.tablero-seg.pulso-gliding-tab-list > button:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .tablero-seg.pulso-gliding-tab-list > button:hover:not(:disabled, [aria-checked="true"], [aria-selected="true"]) {
+    color: var(--pulso-text);
+  }
+}
+
+/* Cuenta junto al nombre de una pestaña ("Preguntas 27"). */
+.tablero-seg.pulso-gliding-tab-list > button > small {
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: inherit;
+  opacity: 0.7;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Tipo de pregunta ---------------------------------------------------------- */
+
+.tablero-icono-tipo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 5px;
+}
+
+.tablero-icono-tipo[data-tono="so"] { background: var(--tipo-so-bg); color: var(--tipo-so-fg); }
+.tablero-icono-tipo[data-tono="sm"] { background: var(--tipo-sm-bg); color: var(--tipo-sm-fg); }
+.tablero-icono-tipo[data-tono="int"] { background: var(--tipo-int-bg); color: var(--tipo-int-fg); }
+
+/* --- Desplegable de preguntas -------------------------------------------------- */
+
+/* El disparador es el del kit, en una sola línea: el rótulo corto se lee entero y el enunciado va en `title`. */
+.pulso-select-trigger.tablero-selpreg-disparador > .tablero-selpreg-valor {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-select-content.tablero-selpreg {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  max-width: none;
+}
+
+.tablero-selpreg-buscar {
+  position: relative;
+  display: block;
+  flex: none;
+  padding: var(--pulso-space-2);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-selpreg-buscar > svg {
+  position: absolute;
+  left: calc(var(--pulso-space-2) + 9px);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--pulso-text-muted);
+  pointer-events: none;
+}
+
+.tablero-selpreg-buscar .pulso-input {
+  width: 100%;
+  padding-left: 30px;
+}
+
+.tablero-selpreg-lista {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 4px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+  outline: none;
+}
+
+.tablero-selpreg-seccion {
+  padding: var(--pulso-space-2) 9px 4px;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text-muted);
+}
+
+.tablero-selpreg-seccion:not(:first-child) {
+  margin-top: 4px;
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-selpreg-opcion {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) 14px;
+  align-items: start;
+  gap: var(--pulso-space-2);
+  min-height: 32px;
+  padding: 6px 9px;
+  border-radius: 7px;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  cursor: pointer;
+  user-select: none;
+}
+
+.tablero-selpreg-opcion[data-activa] {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.tablero-selpreg-opcion[aria-selected="true"] .tablero-selpreg-rotulo {
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-selpreg-opcion[aria-disabled="true"] {
+  cursor: not-allowed;
+}
+
+.tablero-selpreg-opcion[aria-disabled="true"] .tablero-selpreg-rotulo,
+.tablero-selpreg-opcion[aria-disabled="true"] .tablero-icono-tipo {
+  opacity: 0.55;
+}
+
+.tablero-selpreg-textos {
+  display: flex;
+  grid-column: 2;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+  padding-top: 1px;
+}
+
+/* El enunciado se lee entero hasta tres renglones: aquí la pregunta se elige leyéndola. */
+.tablero-selpreg-rotulo {
+  display: -webkit-box;
+  overflow: hidden;
+  overflow-wrap: break-word;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.tablero-selpreg-causa {
+  font-size: var(--pulso-type-micro-size);
+  color: var(--pulso-text-muted);
+}
+
+.tablero-selpreg-marca {
+  grid-column: 3;
+  margin-top: 3px;
+  color: var(--module-accent, var(--pulso-primary));
+  visibility: hidden;
+}
+
+.tablero-selpreg-opcion[aria-selected="true"] .tablero-selpreg-marca {
+  visibility: visible;
+}
+
+.tablero-selpreg-vacio {
+  padding: var(--pulso-space-3) 9px;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
