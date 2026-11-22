@@ -327,17 +327,44 @@ test_that("universo desde la población del marco de Hojas de ruta, como última
   expect_match(Filter(function(x) identical(x$pieza, "universo"), h$faltan)[[1]]$motivo, "Hojas de ruta")
 })
 
-test_that("fase 2: la ficha de Analítica frente a la función única", {
-  skip("fase 2: Analítica aún compone su propia ficha")
-  # Lo que hoy diverge en acnur_acg: Analítica publica "Muestra calculada = 0"
-  # (suma de `n_objetivo` de Cálculo); la función única da 1200 programadas de
-  # Hojas de ruta y nunca un 0.
-  sid <- .ftp_abrir("acnur_acg")
-  cfg <- .analitica_ficha_contextual_cfg(sid, .analitica_get_config(sid), include_panel = FALSE)
-  kpis <- .analitica_ficha_kpis(cfg)
-  etiquetas <- vapply(kpis, `[[`, "", "label")
-  f <- estudio_ficha_tecnica(sid)
-  expect_false("Muestra calculada" %in% etiquetas)
-  expect_identical(kpis[[match("Encuestas programadas", etiquetas)]]$value,
-                   format(f$piezas$n_programado$valor, big.mark = ","))
+test_that("fase 2: los KPIs de la ficha de Analítica son las piezas de la función (acnur_acg y acrconta)", {
+  # Antes de la fase 2, Analítica publicaba "Muestra calculada = 0" en acnur_acg
+  # (suma de `n_objetivo` vacíos de Cálculo) y rotulaba "Margen estimado" la
+  # precisión de Hojas de ruta.
+  pct <- function(v) as.numeric(sub("%", "", v, fixed = TRUE)) / 100
+  for (slug in c("acnur_acg", "acrconta")) {
+    sid <- .ftp_abrir(slug)
+    kpis <- .analitica_ficha_info(sid, .analitica_get_config(sid))$kpis
+    etiquetas <- vapply(kpis, `[[`, "", "label")
+    valor <- function(label) kpis[[match(label, etiquetas)]]$value
+    f <- estudio_ficha_tecnica(sid)
+    p <- f$piezas
+    expect_false(any(c("Muestra calculada", "Margen estimado") %in% etiquetas), label = slug)
+    expect_false(any(vapply(kpis, function(k) k$value %in% c("0", "0.0%"), logical(1))), label = slug)
+    expect_identical(as.integer(gsub(",", "", valor("Casos"))), p$casos$valor, label = slug)
+    if (!is.null(p$n_programado)) {
+      expect_identical(as.integer(gsub(",", "", valor("Encuestas programadas"))), p$n_programado$valor)
+    } else {
+      expect_false(any(c("Encuestas programadas", "Muestra objetivo") %in% etiquetas))
+    }
+    if (!is.null(p$precision_prevista)) {
+      lab <- sprintf("Precisión prevista con %s encuestas programadas",
+                     format(p$precision_prevista$valor$n_programado, big.mark = ","))
+      expect_true(lab %in% etiquetas)
+      expect_equal(pct(valor(lab)), p$precision_prevista$valor$valor, tolerance = 0.0005 / p$precision_prevista$valor$valor)
+    }
+    md <- p$margen_diseno$valor %||% list()
+    for (m in md) {
+      lab <- if (length(md) == 1L) "Margen de diseño" else sprintf("Margen de diseño, %s", m$componente)
+      expect_equal(pct(valor(lab)), m$valor, tolerance = 1e-9)
+    }
+    if (!is.null(p$margen_logrado)) {
+      expect_equal(pct(valor("Margen con la muestra lograda")), round(p$margen_logrado$valor$valor, 3), tolerance = 1e-9)
+    } else {
+      expect_false("Margen con la muestra lograda" %in% etiquetas)
+    }
+    # Las cifras salen de la ficha única: la misma lista con la ficha pasada a mano.
+    cfg <- .analitica_ficha_suggestions_cfg(.analitica_ficha_contextual_cfg(sid, .analitica_get_config(sid), include_panel = FALSE))
+    expect_identical(.analitica_ficha_kpis(cfg, f), kpis, label = slug)
+  }
 })

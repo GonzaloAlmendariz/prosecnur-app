@@ -121,9 +121,10 @@ if (!exists("%||%", mode = "function")) {
                  nzchar(grain_nota)) {
     grain_nota
   } else if (is.finite(n_filas) && is.finite(n_cols)) {
+    # Casos: la pieza `casos` de la ficha única (peso > 0), no las filas.
     base_txt <- sprintf(
       "Base de análisis del entregable: %s casos y %s variables.",
-      format(n_filas, big.mark = ","),
+      format(.ficha_consumidor_casos(cfg, data), big.mark = ","),
       format(n_cols, big.mark = ",")
     )
     base_txt
@@ -1356,8 +1357,9 @@ if (!exists("%||%", mode = "function")) {
   )
 }
 
-.ficha_tecnica_calc_muestra_texts <- function(summary) {
+.ficha_tecnica_calc_muestra_texts <- function(summary, piezas = NULL) {
   if (is.null(summary) || !is.data.frame(summary$rows) || !nrow(summary$rows)) return(list())
+  piezas <- piezas %||% .ficha_consumidor_piezas(list(), NULL, summary)
   methods_txt <- if (length(summary$methods)) paste(summary$methods, collapse = ", ") else "las técnicas definidas para el estudio"
   marco <- if (is.finite(summary$total_marco) && summary$total_marco > 0) {
     sprintf(
@@ -1368,15 +1370,21 @@ if (!exists("%||%", mode = "function")) {
   } else {
     ""
   }
-  tamano <- sprintf(
-    paste0(
-      "El diseño muestral considera %s componente(s) de análisis. ",
-      "La muestra objetivo acumulada es de %s casos y la muestra operativa, cuando corresponde, asciende a %s casos. ",
-      "La tabla incorporada documenta el marco, la técnica de selección, la muestra prevista, la muestra operativa y la precisión estimada por componente."
-    ),
-    .ficha_tecnica_fmt_int(summary$n_componentes),
-    .ficha_tecnica_fmt_int(summary$total_n_objetivo),
-    .ficha_tecnica_fmt_int(summary$total_n_operativo)
+  # La muestra objetivo es la pieza `n_programado` cuando sale de Cálculo; un 0 no se escribe.
+  n_obj <- if (identical(piezas$n_programado$fuente, "calculo")) piezas$n_programado$valor else NULL
+  n_op <- .estudio_ficha_positivo(summary$total_n_operativo)
+  muestras <- if (!is.null(n_obj) && !is.null(n_op)) {
+    sprintf("La muestra objetivo acumulada es de %s casos y la muestra operativa, cuando corresponde, asciende a %s casos. ",
+            .ficha_tecnica_fmt_int(n_obj), .ficha_tecnica_fmt_int(n_op))
+  } else if (!is.null(n_obj)) {
+    sprintf("La muestra objetivo acumulada es de %s casos. ", .ficha_tecnica_fmt_int(n_obj))
+  } else if (!is.null(n_op)) {
+    sprintf("La muestra operativa asciende a %s casos. ", .ficha_tecnica_fmt_int(n_op))
+  } else ""
+  tamano <- paste0(
+    sprintf("El diseño muestral considera %s componente(s) de análisis. ", .ficha_tecnica_fmt_int(summary$n_componentes)),
+    muestras,
+    "La tabla incorporada documenta el marco, la técnica de selección, la muestra prevista, la muestra operativa y la precisión estimada por componente."
   )
   procedimiento <- sprintf(
     paste0(
@@ -1386,11 +1394,15 @@ if (!exists("%||%", mode = "function")) {
     ),
     methods_txt
   )
+  # z, margen de diseño y efecto de diseño previsto: piezas `confianza`, `margen_diseno`, `deff_diseno`.
+  z <- if (identical(piezas$confianza$fuente, "calculo")) piezas$confianza$valor$z else summary$z
+  e <- .ficha_consumidor_por_componente(piezas$margen_diseno)
+  deff <- .ficha_consumidor_por_componente(piezas$deff_diseno)
   params_bits <- c(
-    if (length(summary$z)) sprintf("valor crítico %s", paste(summary$z, collapse = "/")) else NULL,
+    if (length(z)) sprintf("valor crítico %s", paste(z, collapse = "/")) else NULL,
     if (length(summary$p)) sprintf("proporción esperada %s", paste(summary$p, collapse = "/")) else NULL,
-    if (length(summary$e)) sprintf("margen de error %s", paste(vapply(summary$e, function(x) .ficha_tecnica_fmt_pct_blank(x, x), character(1)), collapse = "/")) else NULL,
-    if (length(summary$deff)) sprintf("efecto de diseño %s", paste(summary$deff, collapse = "/")) else NULL,
+    if (length(e)) sprintf("margen de diseño %s", paste(vapply(e, .ficha_tecnica_fmt_pct, character(1)), collapse = "/")) else NULL,
+    if (length(deff)) sprintf("efecto de diseño previsto %s", paste(deff, collapse = "/")) else NULL,
     if (length(summary$oversample_pct)) sprintf("sobremuestra prevista %s", paste(vapply(summary$oversample_pct, function(x) .ficha_tecnica_fmt_pct_blank(x, x), character(1)), collapse = "/")) else NULL
   )
   nivel <- if (length(params_bits)) {
@@ -1412,10 +1424,15 @@ if (!exists("%||%", mode = "function")) {
 
 .ficha_tecnica_calc_muestra_subtables <- function(summary) {
   if (is.null(summary) || !is.data.frame(summary$rows) || !nrow(summary$rows)) return(list())
+  # Un marco o una muestra en 0 es un dato que Cálculo no tiene: la celda queda vacía.
+  rows <- summary$rows
+  for (col in intersect(c("Marco", "Muestra objetivo", "Muestra operativa"), names(rows))) {
+    rows[[col]][vapply(rows[[col]], function(x) is.null(.estudio_ficha_positivo(x)), logical(1))] <- ""
+  }
   list(
     tamano_de_la_muestra = list(
       title = "Componentes del cálculo muestral",
-      data = summary$rows,
+      data = rows,
       widths = c(1480, 1600, 760, 850, 850, 760, 900),
       font_size = 13L
     )
@@ -2141,10 +2158,13 @@ if (!exists("%||%", mode = "function")) {
   )
 }
 
-.ficha_tecnica_precision_table <- function(summary, ambito_override = "") {
+.ficha_tecnica_precision_table <- function(summary, ambito_override = "", piezas = NULL) {
   if (is.null(summary)) return(NULL)
-  entrevistas <- summary$total_interviews %||% summary$n_objetivo
-  if (!is.finite(suppressWarnings(as.numeric(entrevistas)))) return(NULL)
+  piezas <- piezas %||% .ficha_consumidor_piezas(list(), summary, NULL)
+  # Cifras de las piezas `n_programado` y `precision_prevista` (con la confianza de Hojas de ruta).
+  entrevistas <- .ficha_consumidor_programadas_hr(piezas)
+  if (is.null(entrevistas)) return(NULL)
+  prevista <- piezas$precision_prevista$valor
   # Override del ámbito (p.ej. "Lima Metropolitana" sin Callao); sin override se
   # conserva el comportamiento actual basado en la cobertura del marco.
   ambito <- .ficha_tecnica_scalar(ambito_override, "")
@@ -2156,12 +2176,14 @@ if (!exists("%||%", mode = "function")) {
       .ficha_tecnica_fmt_int(summary$selected_districts)
     )
   }
-  margen <- if (is.finite(summary$margin_total_estimated)) {
-    paste0("±", .ficha_tecnica_fmt_pct(summary$margin_total_estimated))
+  margen <- if (!is.null(prevista$valor)) {
+    paste0("±", .ficha_tecnica_fmt_pct(prevista$valor))
   } else {
     "No estimado"
   }
-  confianza <- if (is.finite(summary$confidence_level)) {
+  confianza <- if (!is.null(prevista$confianza)) {
+    .ficha_tecnica_fmt_pct(prevista$confianza)
+  } else if (is.finite(summary$confidence_level)) {
     .ficha_tecnica_fmt_pct(summary$confidence_level)
   } else {
     "No especificado"
@@ -2174,7 +2196,7 @@ if (!exists("%||%", mode = "function")) {
   data.frame(
     Ámbito = ambito,
     `Encuestas programadas` = .ficha_tecnica_fmt_int_blank(entrevistas),
-    `Margen de error estimado` = margen,
+    `Precisión prevista` = margen,
     `Nivel de confianza` = confianza,
     Supuesto = supuesto,
     stringsAsFactors = FALSE,
@@ -2182,10 +2204,10 @@ if (!exists("%||%", mode = "function")) {
   )
 }
 
-.ficha_tecnica_hojas_ruta_subtables <- function(summary, ambito_override = "") {
+.ficha_tecnica_hojas_ruta_subtables <- function(summary, ambito_override = "", piezas = NULL) {
   if (is.null(summary)) return(list())
   subtables <- list()
-  precision <- .ficha_tecnica_precision_table(summary, ambito_override = ambito_override)
+  precision <- .ficha_tecnica_precision_table(summary, ambito_override = ambito_override, piezas = piezas)
   if (is.data.frame(precision) && nrow(precision)) {
     subtables$tamano_de_la_muestra <- list(
       title = "Precisión muestral estimada",
@@ -2267,8 +2289,11 @@ if (!exists("%||%", mode = "function")) {
   appendices
 }
 
-.ficha_tecnica_hojas_ruta_texts <- function(summary) {
+.ficha_tecnica_hojas_ruta_texts <- function(summary, piezas = NULL) {
   if (is.null(summary)) return(list())
+  piezas <- piezas %||% .ficha_consumidor_piezas(list(), summary, NULL)
+  programadas <- .ficha_consumidor_programadas_hr(piezas)
+  prevista <- piezas$precision_prevista$valor
   source_year <- .ficha_tecnica_scalar(summary$source, "INEI")
   year <- .ficha_tecnica_scalar(summary$year, "")
   if (nzchar(year) && !grepl(year, source_year, fixed = TRUE)) {
@@ -2344,17 +2369,23 @@ if (!exists("%||%", mode = "function")) {
     .ficha_tecnica_fmt_int(summary$frame_viviendas),
     .ficha_tecnica_fmt_int(summary$frame_poblacion)
   )
-  tamano <- sprintf(
-    paste0(
-      "La muestra programada fue de %s entrevistas, distribuidas en %s manzanas titulares. ",
-      "En cada manzana se asignaron %s entrevistas. Además, se generaron %s manzanas de reemplazo ",
-      "para preservar la cobertura del trabajo de campo ante rechazos, ausencias u otras incidencias operativas. ",
-      "La precisión muestral estimada se resume en la tabla siguiente."
-    ),
-    .ficha_tecnica_fmt_int(summary$total_interviews %||% summary$n_objetivo),
-    .ficha_tecnica_fmt_int(summary$n_blocks),
-    .ficha_tecnica_fmt_int(summary$interviews_per_block),
-    .ficha_tecnica_fmt_int(summary$n_replacements)
+  # Encuestas programadas: pieza `n_programado`; sin ella (o en 0) la cifra no se escribe.
+  tamano <- paste0(
+    if (is.null(programadas)) {
+      sprintf("La muestra programada se distribuyó en %s manzanas titulares. ", .ficha_tecnica_fmt_int(summary$n_blocks))
+    } else {
+      sprintf("La muestra programada fue de %s entrevistas, distribuidas en %s manzanas titulares. ",
+              .ficha_tecnica_fmt_int(programadas), .ficha_tecnica_fmt_int(summary$n_blocks))
+    },
+    sprintf(
+      paste0(
+        "En cada manzana se asignaron %s entrevistas. Además, se generaron %s manzanas de reemplazo ",
+        "para preservar la cobertura del trabajo de campo ante rechazos, ausencias u otras incidencias operativas. ",
+        "La precisión muestral estimada se resume en la tabla siguiente."
+      ),
+      .ficha_tecnica_fmt_int(summary$interviews_per_block),
+      .ficha_tecnica_fmt_int(summary$n_replacements)
+    )
   )
   procedimiento <- sprintf(
     paste0(
@@ -2381,28 +2412,36 @@ if (!exists("%||%", mode = "function")) {
     replacement_label,
     quota_label
   )
-  margen_txt <- if (is.finite(summary$margin_total_estimated)) {
-    sprintf("un margen de error total estimado de ±%s", .ficha_tecnica_fmt_pct(summary$margin_total_estimated))
+  # La precisión que prevé Hojas de ruta no es un margen del estudio: se nombra con
+  # sus encuestas programadas (pieza `precision_prevista`, con su confianza).
+  # La frase ya nombra la muestra programada; la precisión no repite la cifra.
+  margen_txt <- if (!is.null(prevista$valor) && !is.null(programadas)) {
+    sprintf("la precisión prevista es de ±%s", .ficha_tecnica_fmt_pct(prevista$valor))
+  } else if (!is.null(prevista$valor)) {
+    sprintf("la precisión prevista con %s encuestas programadas es de ±%s",
+            .ficha_tecnica_fmt_int(prevista$n_programado), .ficha_tecnica_fmt_pct(prevista$valor))
   } else {
     ""
   }
-  confianza_txt <- if (is.finite(summary$confidence_level)) {
-    sprintf("un nivel de confianza de %s", .ficha_tecnica_fmt_pct(summary$confidence_level))
+  conf_hr <- prevista$confianza %||% (if (is.finite(summary$confidence_level)) summary$confidence_level else NULL)
+  confianza_txt <- if (!is.null(conf_hr)) {
+    sprintf("un nivel de confianza de %s", .ficha_tecnica_fmt_pct(conf_hr))
   } else {
     ""
   }
-  precision_txt <- paste(c(margen_txt, confianza_txt)[nzchar(c(margen_txt, confianza_txt))], collapse = ", con ")
-  nivel <- if (nzchar(precision_txt)) {
-    total_muestra <- summary$total_interviews %||% summary$n_objetivo
-    total_muestra_txt <- if (is.finite(suppressWarnings(as.numeric(total_muestra)))) {
-      sprintf("muestra programada inicial de %s entrevistas", .ficha_tecnica_fmt_int(total_muestra))
+  nivel <- if (nzchar(margen_txt) || nzchar(confianza_txt)) {
+    total_muestra_txt <- if (!is.null(programadas)) {
+      sprintf("muestra programada inicial de %s entrevistas", .ficha_tecnica_fmt_int(programadas))
     } else {
       "muestra programada inicial"
     }
+    precision_txt <- if (nzchar(margen_txt) && nzchar(confianza_txt)) {
+      paste0(margen_txt, ", con ", confianza_txt)
+    } else if (nzchar(margen_txt)) margen_txt else sprintf("se trabaja con %s", confianza_txt)
     sprintf(
       paste0(
         "La muestra permite reportar resultados para Lima Metropolitana y Callao, dentro del conjunto de distritos incluidos ",
-        "en el diseño muestral. Para la %s, la precisión total estimada corresponde a %s, ",
+        "en el diseño muestral. Para la %s, %s, ",
         "bajo el supuesto de máxima heterogeneidad."
       ),
       total_muestra_txt,
@@ -2436,19 +2475,21 @@ if (!exists("%||%", mode = "function")) {
     context <- .ficha_tecnica_read_pulso_state(ft$hojas_ruta_pulso_path %||% "")
   }
   summary <- .ficha_tecnica_hojas_ruta_summary(context)
-  texts <- .ficha_tecnica_hojas_ruta_texts(summary)
-  # Ámbito del estudio para las subtablas de precisión/etapas; overrideable por
-  # la clave dedicada `ambito_subtablas` o, en su defecto, por `ambito_geografico`
-  # de la ficha. Sin override, las subtablas mantienen "Lima Metropolitana y Callao".
-  ambito_subtablas <- .ficha_tecnica_scalar(ft$ambito_subtablas %||% ft$ambito_geografico, "")
-  subtables <- .ficha_tecnica_hojas_ruta_subtables(summary, ambito_override = ambito_subtablas)
-  appendices <- .ficha_tecnica_hojas_ruta_appendices(summary, data = data)
   calc_context <- ft$calc_muestra_context %||% project_context
   if (is.null(calc_context)) {
     calc_context <- .ficha_tecnica_read_pulso_state(ft$calc_muestra_pulso_path %||% "")
   }
   calc_summary <- .ficha_tecnica_calc_muestra_summary(calc_context)
-  calc_texts <- .ficha_tecnica_calc_muestra_texts(calc_summary)
+  # Cada cifra de la ficha: una pieza de la ficha única (ficha_tecnica_consumidores.R).
+  piezas <- .ficha_consumidor_piezas(ft, summary, calc_summary)
+  texts <- .ficha_tecnica_hojas_ruta_texts(summary, piezas)
+  # Ámbito del estudio para las subtablas de precisión/etapas; overrideable por
+  # la clave dedicada `ambito_subtablas` o, en su defecto, por `ambito_geografico`
+  # de la ficha. Sin override, las subtablas mantienen "Lima Metropolitana y Callao".
+  ambito_subtablas <- .ficha_tecnica_scalar(ft$ambito_subtablas %||% ft$ambito_geografico, "")
+  subtables <- .ficha_tecnica_hojas_ruta_subtables(summary, ambito_override = ambito_subtablas, piezas = piezas)
+  appendices <- .ficha_tecnica_hojas_ruta_appendices(summary, data = data)
+  calc_texts <- .ficha_tecnica_calc_muestra_texts(calc_summary, piezas)
   calc_subtables <- .ficha_tecnica_calc_muestra_subtables(calc_summary)
   calc_appendices <- .ficha_tecnica_calc_muestra_appendices(calc_summary)
   panel_context <- ft$panel_context %||% project_context
@@ -2458,6 +2499,11 @@ if (!exists("%||%", mode = "function")) {
   panel_appendices <- .ficha_tecnica_panel_appendices(panel_summary)
   texts <- utils::modifyList(calc_texts, texts)
   texts <- utils::modifyList(texts, panel_texts)
+  logrado <- .ficha_consumidor_frase_margen_logrado(piezas)
+  if (nzchar(logrado)) {
+    nivel <- .ficha_tecnica_scalar(texts$nivel_representatividad, "")
+    texts$nivel_representatividad <- if (nzchar(nivel)) paste(nivel, logrado) else logrado
+  }
   subtables <- utils::modifyList(calc_subtables, subtables)
   subtables <- utils::modifyList(subtables, panel_subtables)
   appendices <- utils::modifyList(calc_appendices, appendices)

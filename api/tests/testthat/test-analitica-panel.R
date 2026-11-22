@@ -570,7 +570,9 @@ test_that("ficha tecnica puede tomar marco muestral desde un .pulso de hojas de 
   )
   txt <- officer::docx_summary(officer::read_docx(out_docx))$text
   expect_true(any(grepl("Precisión muestral estimada", txt, fixed = TRUE)))
-  expect_true(any(grepl("Margen de error estimado", txt, fixed = TRUE)))
+  # La precisión de Hojas de ruta no se rotula como margen (decisión 2026-11-22).
+  expect_true(any(grepl("Precisión prevista", txt, fixed = TRUE)))
+  expect_false(any(grepl("Margen de error estimado", txt, fixed = TRUE)))
   expect_true(any(grepl("Etapas del diseño muestral", txt, fixed = TRUE)))
   expect_true(any(grepl("Manzanas urbanas", txt, fixed = TRUE)))
   expect_true(any(grepl("Selección aleatoria con probabilidad proporcional al tamaño", txt, fixed = TRUE)))

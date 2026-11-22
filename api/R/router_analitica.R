@@ -3530,44 +3530,8 @@
   cfg_suggest
 }
 
-.analitica_ficha_kpis <- function(cfg) {
-  ft <- (cfg %||% list())$ficha_tecnica %||% list()
-  out <- list()
-  add <- function(label, value, source, detail = "") {
-    value <- .ficha_tecnica_scalar(value, "")
-    if (!nzchar(value)) return(NULL)
-    out[[length(out) + 1L]] <<- list(label = label, value = value, source = source, detail = detail)
-    invisible(NULL)
-  }
-
-  hr <- if (exists(".ficha_tecnica_hojas_ruta_summary", mode = "function")) {
-    tryCatch(.ficha_tecnica_hojas_ruta_summary(ft$hojas_ruta_context %||% ft$hojas_ruta_pulso_path), error = function(e) NULL)
-  } else NULL
-  calc <- if (exists(".ficha_tecnica_calc_muestra_summary", mode = "function")) {
-    tryCatch(.ficha_tecnica_calc_muestra_summary(ft$calc_muestra_context %||% ft$calc_muestra_pulso_path), error = function(e) NULL)
-  } else NULL
-  panel <- if (exists(".ficha_tecnica_panel_summary", mode = "function")) {
-    tryCatch(.ficha_tecnica_panel_summary(ft$panel_context), error = function(e) NULL)
-  } else NULL
-
-  if (!is.null(hr)) {
-    add("Manzanas titulares", .analitica_ficha_fmt_int(hr$n_blocks), "Hojas de ruta", "Unidades primarias seleccionadas")
-    add("Manzanas de reemplazo", .analitica_ficha_fmt_int(hr$n_replacements), "Hojas de ruta", "Reemplazos territoriales documentados")
-    add("Encuestas programadas", .analitica_ficha_fmt_int(hr$total_interviews), "Hojas de ruta", "Carga total prevista por rutas")
-    add("Distritos", .analitica_ficha_fmt_int(hr$n_districts), "Hojas de ruta", "Cobertura distrital registrada")
-    add("Margen estimado", .analitica_ficha_fmt_pct(hr$margin_total_estimated), "Hojas de ruta", "Precisión esperada del diseño")
-  }
-  if (!is.null(calc)) {
-    add("Componentes muestrales", .analitica_ficha_fmt_int(calc$n_componentes), "Cálculo de muestra", "Componentes definidos en el cálculo")
-    add("Muestra calculada", .analitica_ficha_fmt_int(calc$total_n_objetivo), "Cálculo de muestra", "Total previsto por el cálculo")
-  }
-  if (!is.null(panel)) {
-    add("Personas longitudinales", .analitica_ficha_fmt_int(panel$n_panel_keys), "Base panel", "Llaves únicas consolidadas")
-    add("Casos completos", .analitica_ficha_fmt_int(panel$n_complete_keys), "Base panel", "Personas presentes en todas las mediciones")
-    add("Mediciones", .analitica_ficha_fmt_int(length(panel$waves %||% list())), "Base panel", "Bases integradas longitudinalmente")
-  }
-  out
-}
+# Cada cifra sale de una pieza de la ficha única (ficha_tecnica_consumidores.R).
+.analitica_ficha_kpis <- function(cfg, ficha = NULL) .ficha_consumidor_kpis(cfg, ficha)
 
 .analitica_ficha_sources <- function(cfg, panel_hint = NULL) {
   ft <- (cfg %||% list())$ficha_tecnica %||% list()
@@ -3593,7 +3557,8 @@
 .analitica_ficha_info <- function(sid, cfg = NULL) {
   cfg_ctx <- .analitica_ficha_contextual_cfg(sid, cfg %||% .analitica_get_config(sid), include_panel = FALSE)
   panel_hint <- .analitica_ficha_panel_hint(sid, cfg_ctx)
-  cfg_suggest <- .analitica_ficha_suggestions_cfg(cfg_ctx)
+  cfg_suggest <- .analitica_ficha_suggestions_cfg(.ficha_consumidor_cfg_export(sid, cfg_ctx))
+  ficha <- cfg_suggest$ficha_tecnica$estudio_ficha
   current_ft <- cfg_ctx$ficha_tecnica %||% list()
   suggest_ft <- cfg_suggest$ficha_tecnica %||% list()
   defs <- .analitica_ficha_field_defs()
@@ -3617,7 +3582,7 @@
   list(
     ok = TRUE,
     fields = fields,
-    kpis = .analitica_ficha_kpis(cfg_suggest),
+    kpis = .analitica_ficha_kpis(cfg_suggest, ficha),
     sources = .analitica_ficha_sources(cfg_ctx, panel_hint = panel_hint),
     tables = list(subtables = as.list(subtables), appendices = as.list(appendices)),
     layout = .ficha_tecnica_scalar(current_ft$layout, "pulso_oficial")
@@ -3940,6 +3905,8 @@ mount_analitica <- function(pr) {
         inst_ficha <- reviewed$inst
         fuente <- ctx$fuente
         detalles <- list("Base de análisis" = "Base analítica preparada")
+        # Las cifras de la ficha salen de la ficha única (no se persiste en cfg).
+        cfg_doc <- .ficha_consumidor_cfg_export(sid, cfg_doc)
       }
 
       out_name <- .export_filename(sid, "ficha_tecnica", "docx")

@@ -40,7 +40,8 @@
 #   n_programado      encuestas programadas de Hojas de ruta > muestra objetivo de
 #                     Cálculo. Un 0 o un NA nunca se publica.
 #   precision_prevista margen que Hojas de ruta prevé con sus N encuestas
-#                     programadas. No es un margen del estudio: va con su n.
+#                     programadas. No es un margen del estudio: va con su n y
+#                     con el nivel de confianza que usó Hojas de ruta.
 #   margen_diseno     el `e` de Cálculo de muestra, por componente con su nombre.
 #   confianza         `z` de Cálculo > `confidence_level` de Hojas de ruta.
 #   margen_logrado    z * sqrt(p(1-p) / n_eff), p = 0.5, con corrección por
@@ -305,6 +306,41 @@ ESTUDIO_FICHA_FUENTES <- c("ficha_estudio", "calculo", "hojas_ruta", "monitoreo"
            if (finita) ", con corrección por población finita del universo." else "; sin corrección por población finita (universo sin número)."))
 }
 
+#' Piezas de diseño de la ficha, desde los resúmenes de Hojas de ruta y Cálculo
+#'
+#' Parte pura de `estudio_ficha_tecnica()`: no lee la sesión ni la base. La usan
+#' la función única y los compositores que reciben esos resúmenes de otro lado
+#' (un `.pulso` externo en la ficha de Analítica, `ficha_tecnica_consumidores.R`).
+#' @param hr Resumen de Hojas de ruta (`.ficha_tecnica_hojas_ruta_summary`) o NULL.
+#' @param calc Resumen de Cálculo (`.ficha_tecnica_calc_muestra_summary`) o NULL.
+#' @return Lista con `n_programado`, `precision_prevista`, `margen_diseno`,
+#'   `confianza` y `deff_diseno`: cada una pieza o `list(motivo)`.
+#' @keywords internal
+.estudio_ficha_piezas_diseno <- function(hr, calc) {
+  prev <- .estudio_ficha_positivo(hr$margin_total_estimated)
+  n_hr <- .estudio_ficha_positivo(hr$total_interviews)
+  cl_hr <- .estudio_ficha_numero(hr$confidence_level)
+  md <- .estudio_ficha_param_por_componente(calc, "e")
+  dd <- .estudio_ficha_param_por_componente(calc, "deff")
+  list(
+    n_programado = .estudio_ficha_n_programado(hr, calc),
+    # `confianza` es la de Hojas de ruta, la que usó para prever esa precisión.
+    precision_prevista = if (!is.null(prev) && !is.null(n_hr)) {
+      .estudio_ficha_pieza(list(valor = prev, n_programado = as.integer(round(n_hr)),
+                                confianza = if (!is.null(cl_hr) && cl_hr > 0 && cl_hr < 1) cl_hr else NULL),
+                           "hojas_ruta", TRUE,
+                           "Precisión prevista por Hojas de ruta con las encuestas programadas; no es el margen de la muestra lograda.")
+    } else list(motivo = "Hojas de ruta no tiene una precisión prevista con encuestas programadas."),
+    margen_diseno = if (length(md)) {
+      .estudio_ficha_pieza(md, "calculo", TRUE, "Margen de error de diseño (e) de cada componente de Cálculo de muestra.")
+    } else list(motivo = "Cálculo de muestra no declara margen de error."),
+    confianza = .estudio_ficha_confianza(hr, calc),
+    deff_diseno = if (length(dd)) {
+      .estudio_ficha_pieza(dd, "calculo", TRUE, "Efecto de diseño supuesto en Cálculo de muestra, por componente.")
+    } else list(motivo = "Cálculo de muestra no declara efecto de diseño.")
+  )
+}
+
 .estudio_ficha_ponderacion <- function(sid, base, data) {
   cfg <- .analitica_cfg_with_effective_source(sid, .analitica_get_config(sid))
   p <- .frecuencias_preview_ponderacion(data, .analitica_ponderacion_cfg_base(sid, base, cfg))
@@ -361,18 +397,11 @@ estudio_ficha_tecnica <- function(sid, base = NULL, data = NULL) {
   poner("campo", .estudio_ficha_campo(s, data))
   universo <- .estudio_ficha_universo(s, calc, cfg_analitica, hr)
   poner("universo", universo)
-  poner("n_programado", .estudio_ficha_n_programado(hr, calc))
-  prev <- .estudio_ficha_positivo(hr$margin_total_estimated)
-  n_hr <- .estudio_ficha_positivo(hr$total_interviews)
-  poner("precision_prevista", if (!is.null(prev) && !is.null(n_hr)) {
-    .estudio_ficha_pieza(list(valor = prev, n_programado = as.integer(round(n_hr))), "hojas_ruta", TRUE,
-                         "Precisión prevista por Hojas de ruta con las encuestas programadas; no es el margen de la muestra lograda.")
-  } else list(motivo = "Hojas de ruta no tiene una precisión prevista con encuestas programadas."))
-  md <- .estudio_ficha_param_por_componente(calc, "e")
-  poner("margen_diseno", if (length(md)) {
-    .estudio_ficha_pieza(md, "calculo", TRUE, "Margen de error de diseño (e) de cada componente de Cálculo de muestra.")
-  } else list(motivo = "Cálculo de muestra no declara margen de error."))
-  confianza <- .estudio_ficha_confianza(hr, calc)
+  diseno <- .estudio_ficha_piezas_diseno(hr, calc)
+  poner("n_programado", diseno$n_programado)
+  poner("precision_prevista", diseno$precision_prevista)
+  poner("margen_diseno", diseno$margen_diseno)
+  confianza <- diseno$confianza
   poner("confianza", confianza)
   poner("margen_logrado", .estudio_ficha_margen_logrado(confianza, casos, n_eff, universo))
   poner("ponderacion", .estudio_ficha_pieza(pond, "dato", TRUE,
@@ -380,9 +409,6 @@ estudio_ficha_tecnica <- function(sid, base = NULL, data = NULL) {
   poner("deff_pesos", if (!is.null(pond$deff_pesos)) {
     .estudio_ficha_pieza(pond$deff_pesos, "dato", TRUE, "Efecto de diseño de los pesos (Kish, 1 + CV²) de la base.")
   } else list(motivo = "La base no tiene ponderación aplicada."))
-  dd <- .estudio_ficha_param_por_componente(calc, "deff")
-  poner("deff_diseno", if (length(dd)) {
-    .estudio_ficha_pieza(dd, "calculo", TRUE, "Efecto de diseño supuesto en Cálculo de muestra, por componente.")
-  } else list(motivo = "Cálculo de muestra no declara efecto de diseño."))
+  poner("deff_diseno", diseno$deff_diseno)
   list(piezas = piezas, faltan = faltan)
 }
