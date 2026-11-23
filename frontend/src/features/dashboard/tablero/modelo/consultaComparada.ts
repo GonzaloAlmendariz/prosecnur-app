@@ -47,13 +47,12 @@ export function consultaComparada(consulta: Consulta, comparar: string): Consult
 
 /**
  * El bloque que se dibuja al comparar: frecuencia y múltiple como barras agrupadas por opción (una barra por grupo,
- * como el prototipo), con la base de cada grupo en la leyenda; promedio como barras por segmento. Conserva el id
+ * como el prototipo); la base de cada grupo la pinta el bloque siempre que el motor la publique; promedio como barras por segmento. Conserva el id
  * para que su carga se encuentre.
  */
 export function bloqueComparado(bloque: Bloque, comparar: string): Bloque {
   if (!bloque.consulta) return bloque;
   const consulta = consultaComparada(bloque.consulta, comparar);
   if (consulta.medida === "promedio") return { ...bloque, tipo: "barras", consulta };
-  // La leyenda lleva la base de cada grupo (diseño de escenas, "comparar por"): el motor la publica en cada celda.
-  return { ...bloque, tipo: "cruce", consulta, aspecto: { ...bloque.aspecto, modo_cruce: "agrupadas", ley_con_base: true } };
+  return { ...bloque, tipo: "cruce", consulta, aspecto: { ...bloque.aspecto, modo_cruce: "agrupadas" } };
 }

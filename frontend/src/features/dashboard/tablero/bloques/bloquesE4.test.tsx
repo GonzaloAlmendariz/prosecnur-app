@@ -158,7 +158,9 @@ describe("Mapa de calor", () => {
 describe("Líneas", () => {
   it("una línea por pregunta a lo largo del segmento; se corta donde no hay cifra y lo dice", () => {
     pintar(Lineas, varias("lineas"), dos);
-    expect([...host.querySelectorAll(".tb-lineas-x span")].map((s) => s.textContent)).toEqual(["Primaria", "Secundaria", "Superior"]);
+    expect([...host.querySelectorAll(".tb-lineas-x > span > b")].map((s) => s.textContent)).toEqual(["Primaria", "Secundaria", "Superior"]);
+    // La base de cada categoría va debajo de su nombre.
+    expect([...host.querySelectorAll(".tb-lineas-x > span > small")].map((s) => s.textContent)).toEqual(["200 casos", "580 casos", "20 casos"]);
     expect(host.querySelectorAll(".tb-lineas-punto")).toHaveLength(3);
     expect(texto()).toContain("La línea se corta donde la cifra no se publica");
     expect(host.querySelector(".tb-lineas svg text")).toBeNull();
@@ -181,7 +183,7 @@ describe("Líneas", () => {
 describe("Dispersión", () => {
   it("ubica las categorías con cifra en los dos ejes y nombra las que quedan fuera", () => {
     const [p1, p2] = dos.partes;
-    expect(puntosDeDispersion(p1, p2, { tipo: "codigo", codigo: "1" })).toEqual({ dentro: [{ etiqueta: "Primaria", x: 0.8, y: 0.42 }], fuera: ["Secundaria", "Superior"] });
+    expect(puntosDeDispersion(p1, p2, { tipo: "codigo", codigo: "1" })).toEqual({ dentro: [{ etiqueta: "Primaria", x: 0.8, y: 0.42, base: 200 }], fuera: ["Secundaria", "Superior"] });
     pintar(Dispersion, varias("dispersion"), dos);
     expect(host.querySelectorAll(".tb-dispersion-punto")).toHaveLength(1);
     expect(texto()).toContain("Fuera del gráfico: Secundaria y Superior.");

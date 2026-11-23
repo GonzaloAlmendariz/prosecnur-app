@@ -13,7 +13,10 @@ import { crearUseCargasDeOrigen, SIN_ESTE_FILTRO, type OrigenDeEscenas } from ".
 import { resolverEscena } from "../features/dashboard/tablero/escenas/entradas";
 import type { CargasDeGrupos } from "../features/dashboard/tablero/escenas/fuente";
 import { normalizarTablero } from "../features/dashboard/tablero/modelo/normalizar";
-import type { Filtro, Recorrido, Tablero } from "../features/dashboard/tablero/modelo/tipos";
+import { bloqueComparado } from "../features/dashboard/tablero/modelo/consultaComparada";
+import { Cruce } from "../features/dashboard/tablero/bloques/Cruce";
+import { contextoDePrueba } from "../features/dashboard/tablero/bloques/pruebaDeBloques";
+import type { Bloque, Filtro, Recorrido, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 import { ArchivoAusente, normalizarComparacionesDeEscena, origenDelPaquete, rutaDeComparacionesDeEscena, rutaDeEstado, rutaDeEstadoDeRecorrido, type LectorDeArchivos } from "./origenPaquete";
 
 const RAIZ = path.join(__dirname, "fixtures", "paquete-con-escenas");
@@ -166,6 +169,18 @@ describe("escenas del paquete real con el hook del visor", () => {
     expect(grupos.map((g) => g.comparado)).toEqual([true]);
     const c = ultimo.v?.porGrupo[grupos[0].clave].barras_3;
     expect(c).toMatchObject({ estado: "listo", resultado: { medida: "cruce" } });
+  });
+
+  it("la comparación de e13 trae la base de cada grupo y el visor la dice junto a su nombre (Otro, 2 casos)", async () => {
+    const { ultimo, grupos } = await cargasDe(origenDelPaquete(lector(), tablero), "e13");
+    const carga = ultimo.v?.porGrupo[grupos[0].clave].barras_3;
+    if (carga?.estado !== "listo" || !carga.resultado) throw new Error("La comparación de e13 no llegó.");
+    const bases = new Map(carga.resultado.celdas.map((c) => [c.segmento_etiqueta, c.denominador]));
+    expect([...bases]).toEqual([["Hombre", 640], ["Mujer", 641], ["Otro", 2]]);
+    expect(carga.resultado.celdas.every((c) => c.n === null)).toBe(true);
+    const bloque = bloqueComparado(tablero.paginas[0].bloques.find((b) => b.id === "barras_3") as Bloque, "E2_sex");
+    await act(async () => root.render(<Cruce bloque={bloque} carga={carga} contexto={contextoDePrueba()} resaltado={null} />));
+    expect([...host.querySelectorAll(".tb-escala-ley li")].map((li) => li.textContent)).toEqual(["Hombre640 casos", "Mujer641 casos", "Otro2 casos"]);
   });
 
   it("la comparación con un filtro del lector que el paquete no guardó no muestra la cifra de otro filtro", async () => {

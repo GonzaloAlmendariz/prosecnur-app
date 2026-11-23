@@ -93,7 +93,8 @@ function celda(i: number, etiqueta: string, valor: number, base = BASE, segmento
     segmento_codigo: segmento ? segmento[0] : null,
     segmento_etiqueta: segmento ? segmento[1] : null,
     valor,
-    n: Math.round(valor * base),
+    // Con segmento, la forma del motor en la regla por defecto: la base del grupo en `denominador` y `n` nulo.
+    n: segmento ? null : Math.round(valor * base),
     denominador: base,
     estado: "publicable",
   };

@@ -27,6 +27,7 @@ import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionD
 import { EstadoPorCompletar, EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { celdasDelSegmento, opcionesDe, segmentosDe, situacionDelSegmento, type Segmento } from "./indicador";
 import { EJE_DE_BASES, TONOS_CATEGORICOS, TONOS_DE_BASES, TONOS_SECUENCIA, tonoCategorico, tonoOrdinal } from "./partes";
+import { encabezadoDeGrupo, tituloDeGrupo } from "./baseDeGrupo";
 import { colorDeOpcion, opcionConColor } from "./colorDeOpcion";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import { TramosApilados } from "./TramosApilados";
@@ -179,7 +180,7 @@ function equivalente(r: Resultado, contexto: ContextoDeBloque) {
       return causaCortaDeFila(c, r, contexto.minimo);
     }),
   ]);
-  return { columnas: ["Opción", ...segmentos.map((s) => `${s.etiqueta} (${s.base !== null ? formatoCasos(s.base) : "sin base"})`)], filas };
+  return { columnas: ["Opción", ...segmentos.map(encabezadoDeGrupo)], filas };
 }
 
 /** `pie`: la base al pie cuando no es una sola (un bloque que compara bases dice los casos de cada una). */
@@ -216,11 +217,11 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
               ) : (
                 <ul className="tb-escala-ley" aria-hidden="true">
                   {segmentosDe(res).map((s, j) => (
-                    <li key={s.codigo} style={tonoSegmento(contexto, ia.segmento, s.codigo, j)} title={s.etiqueta || undefined}>
+                    <li key={s.codigo} style={tonoSegmento(contexto, ia.segmento, s.codigo, j)} title={tituloDeGrupo(s)}>
                       <i />
                       {s.etiqueta}
-                      {/* Aditivo, solo si el bloque lo pide (la escena que compara por una pregunta): la base de cada grupo. */}
-                      {bloque.aspecto.ley_con_base === true && s.base !== null ? <small className="tb-escala-ley-base">{formatoCasos(s.base)}</small> : null}
+                      {/* La base de cada grupo, siempre que el resultado la traiga (el motor la publica en `denominador`). */}
+                      {s.base !== null ? <small className="tb-escala-ley-base">{formatoCasos(s.base)}</small> : null}
                     </li>
                   ))}
                 </ul>

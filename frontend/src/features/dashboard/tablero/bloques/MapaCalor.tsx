@@ -35,6 +35,7 @@ import {
   type QueSeCompara,
   type Segmento,
 } from "./indicador";
+import { encabezadoDeGrupo, tituloDeGrupo } from "./baseDeGrupo";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { TablaEquivalente } from "./Tabla";
 import { formatoEntero } from "../modelo/formato";
@@ -62,11 +63,22 @@ function textoAccesible(c: Celda | undefined, escala: EscalaDelIndicador, contex
   return c ? causaCortaDeFila(c, r, contextoMinimo) : "Sin cifra";
 }
 
-/** Columnas: los segmentos de todas las partes, en el orden en que aparecen. */
+/**
+ * Columnas: los segmentos de todas las partes, en el orden en que aparecen. La base de una columna es la que traen
+ * las partes; si dos preguntas traen bases distintas para el mismo grupo no se elige una (queda sin base).
+ */
 export function columnasDelCalor(partes: readonly ParteDeResultado[]): Segmento[] {
   const out = new Map<string, Segmento>();
-  for (const p of partes) for (const s of segmentosDe(p.resultado)) if (!out.has(s.codigo)) out.set(s.codigo, s);
-  return [...out.values()];
+  const distintas = new Set<string>();
+  for (const p of partes) {
+    for (const s of segmentosDe(p.resultado)) {
+      const previo = out.get(s.codigo);
+      if (!previo) out.set(s.codigo, { ...s });
+      else if (previo.base === null) previo.base = s.base;
+      else if (s.base !== null && s.base !== previo.base) distintas.add(s.codigo);
+    }
+  }
+  return [...out.values()].map((s) => (distintas.has(s.codigo) ? { ...s, base: null } : s));
 }
 
 type Cuerpo = {
@@ -94,7 +106,7 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
     }),
   }));
   const eq = {
-    columnas: ["Pregunta", ...columnas.map((s) => s.etiqueta)],
+    columnas: ["Pregunta", ...columnas.map(encabezadoDeGrupo)],
     filas: filas.map((f) => [f.nombre, ...f.celdas.map(({ c, r }) => textoAccesible(c, escala, contexto.minimo, r))]),
   };
   // Con colores elegidos para la lista, la intensidad va hacia el color de la opción que se compara.
@@ -108,8 +120,9 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
         {/* La esquina de la rejilla está vacía a propósito: es suyo ese vacío. */}
         <span className="tb-calor-esquina" data-qa-geometry-capacity="owned" />
         {columnas.map((s) => (
-          <span key={s.codigo} className={`tb-calor-col${atenuada(resaltado, segmento, s.codigo) ? " is-atenuado" : ""}`} title={s.etiqueta}>
+          <span key={s.codigo} className={`tb-calor-col${atenuada(resaltado, segmento, s.codigo) ? " is-atenuado" : ""}`} title={tituloDeGrupo(s)}>
             {s.etiqueta}
+            {s.base !== null ? <small className="tb-calor-base">{formatoCasos(s.base)}</small> : null}
           </span>
         ))}
         {filas.map((f, i) => (

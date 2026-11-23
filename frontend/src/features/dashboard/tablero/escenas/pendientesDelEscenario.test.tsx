@@ -3,8 +3,8 @@
  * Tres pendientes del escenario (revisión del 2026-11-23) y el mapa del tablero:
  *
  * 1. "Comparar por" muestra lo que el motor publica: en modo aviso sin `mostrar_casos` las celdas del cruce llegan sin
- *    `n` ni `denominador` (paquete real, `escena~e13.json`) y la leyenda no inventa la base de cada grupo; con
- *    `mostrar_casos` la dice. El arnés tiene ahora la forma real.
+ *    `n` y con la base de su grupo en `denominador` (paquete real, `escena~e13.json`), y la leyenda la dice siempre;
+ *    sin base (paquete anterior) no dice nada. El arnés tiene la forma real.
  * 2. El globo de una llamada no tapa ninguna cifra ni rótulo del gráfico: busca el aire del bloque.
  * 3. En el tablero publicado, un gráfico que el paquete trae pero no con ese filtro dice "Sin datos" con su detalle,
  *    sin título de error.
@@ -55,33 +55,42 @@ const pintar = async (fuente: FuenteDeEscenas, id: string) => {
 };
 
 describe("1. comparar por con la forma real del motor", () => {
-  it("el cruce del arnés llega sin casos por celda, como el del paquete real", () => {
+  const cruceDelArnes = () => {
     const g: GrupoDeCarga = { clave: "p|c|", pagina: { id: "p", nombre: "", icono: "", base_datos: null, filtro: null, bloques: [{ ...fuenteDelArnes().tablero.paginas[0].bloques[0] }] }, filtro: [], propio: false, comparado: true };
     const carga = useCargasDelArnes([g]).porGrupo[g.clave][g.pagina.bloques[0].id];
-    const r = carga.estado === "listo" ? (carga.resultado as Resultado) : null;
+    return carga.estado === "listo" ? (carga.resultado as Resultado) : null;
+  };
+
+  it("el cruce del arnés llega sin casos por opción y con la base de cada grupo, como el del paquete real", () => {
+    const r = cruceDelArnes();
     expect(r?.celdas.length).toBeGreaterThan(0);
-    expect(r?.celdas.every((c) => c.n === null && c.denominador === null)).toBe(true);
+    expect(r?.celdas.every((c) => c.n === null && c.denominador !== null)).toBe(true);
   });
 
-  it("sin casos por celda la leyenda no dice la base de cada grupo; con ellos (mostrar_casos), sí", async () => {
+  it("la leyenda dice la base de cada grupo sin que nadie la pida; sin base (paquete anterior), no dice nada", async () => {
     const fuente = fuenteDelArnes();
     await pintar(fuente, "comparar");
-    expect(host.querySelectorAll(".tb-escala-ley-base")).toHaveLength(0);
-    const conCasos: FuenteDeEscenas = {
+    const bases = [...host.querySelectorAll(".tb-escala-ley-base")].map((e) => e.textContent ?? "");
+    expect(bases.length).toBeGreaterThan(0);
+    expect(bases.every((b) => /^\d[\d,]* casos?$/.test(b))).toBe(true);
+    const sinBase: FuenteDeEscenas = {
       ...fuente,
       useCargas: (grupos): CargasDeGrupos => {
         const base = useCargasDelArnes(grupos);
         const porGrupo: Record<string, Record<string, CargaDeEscena>> = {};
         for (const [k, v] of Object.entries(base.porGrupo)) {
           porGrupo[k] = Object.fromEntries(
-            Object.entries(v).map(([id, c]) => [id, c.estado === "listo" && c.resultado?.cruce ? { ...c, resultado: { ...c.resultado, celdas: c.resultado.celdas.map((x) => ({ ...x, denominador: 180 })) } } : c]),
+            Object.entries(v).map(([id, c]) => [id, c.estado === "listo" && c.resultado?.cruce ? { ...c, resultado: { ...c.resultado, celdas: c.resultado.celdas.map((x) => ({ ...x, denominador: null })) } } : c]),
           );
         }
         return { ...base, porGrupo };
       },
     };
-    await pintar(conCasos, "comparar");
-    expect([...host.querySelectorAll(".tb-escala-ley-base")].map((e) => e.textContent)).toContain("180 casos");
+    await pintar(sinBase, "comparar");
+    expect(host.querySelectorAll(".tb-escala-ley-base")).toHaveLength(0);
+    expect(host.querySelector(".tb-escala-ley")?.textContent ?? "").not.toMatch(/casos?\b|sin base/);
+    // Solo la tabla para el lector de pantalla lo dice.
+    expect(host.querySelector(".tb-solo-lector table")?.textContent).toContain("sin base");
   });
 });
 

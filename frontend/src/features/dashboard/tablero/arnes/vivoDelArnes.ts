@@ -316,7 +316,7 @@ function errorDelMotor(code: string, message: string): Error & { code: string } 
 
 const UMBRAL_BASE_PEQUENA = 30;
 
-function celda(p: Pregunta, codigo: string, valor: number | null, seg: { codigo: string; etiqueta: string } | null): Celda {
+function celda(p: Pregunta, codigo: string, valor: number | null, seg: { codigo: string; etiqueta: string } | null, baseDelGrupo: number | null = null): Celda {
   return {
     codigo,
     etiqueta: p.opciones[Number(codigo) - 1] ?? codigo,
@@ -324,7 +324,8 @@ function celda(p: Pregunta, codigo: string, valor: number | null, seg: { codigo:
     segmento_etiqueta: seg?.etiqueta ?? null,
     valor,
     n: null,
-    denominador: null,
+    // Con segmento, la base del grupo en casos sin ponderar (`n` sigue nulo): la forma que publica el motor.
+    denominador: seg ? baseDelGrupo : null,
     estado: "publicable",
     estado_crudo: null,
     valor_total: null,
@@ -358,7 +359,7 @@ export function calcular(q: Consulta, corte: readonly Filtro[]): Resultado {
     celdas = codigos(ps).flatMap((sc, j) => {
       const enSeg = filas.filter((f) => f[segmento] === sc);
       const seg = { codigo: sc, etiqueta: ps.opciones[j] };
-      return codigos(p).map((c) => celda(p, c, enSeg.length ? enSeg.filter((f) => f[variable] === c).length / enSeg.length : null, seg));
+      return codigos(p).map((c) => celda(p, c, enSeg.length ? enSeg.filter((f) => f[variable] === c).length / enSeg.length : null, seg, enSeg.length));
     });
   } else {
     celdas = codigos(p).map((c) => celda(p, c, base ? filas.filter((f) => f[variable] === c).length / base : null, null));

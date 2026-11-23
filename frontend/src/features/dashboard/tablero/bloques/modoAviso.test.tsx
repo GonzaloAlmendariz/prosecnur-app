@@ -127,8 +127,9 @@ describe("barra de filtros en modo aviso", () => {
 
 describe("categorías sin casos con el filtro (Sexo = Otro, 2 casos)", () => {
   // Salida real del motor en modo aviso: el segmento sin ningún caso llega publicable y sin valor.
+  // Cada celda trae la base de su grupo en `denominador` (casos sin ponderar) y `n` nulo.
   const celda = (codigo: string, etiqueta: string, seg: string, segEt: string, valor: number | null) => ({
-    codigo, etiqueta, segmento_codigo: seg, segmento_etiqueta: segEt, valor, n: null, denominador: null, estado: "publicable",
+    codigo, etiqueta, segmento_codigo: seg, segmento_etiqueta: segEt, valor, n: null, denominador: seg === "ate" ? 2 : 0, estado: "publicable",
   });
   const aviso = [{ codigo: "base_pequena", mensaje: "...", base: 2, umbral: 30 }];
   const cruce = normalizarResultado({

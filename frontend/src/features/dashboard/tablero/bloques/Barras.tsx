@@ -20,6 +20,7 @@
  * Una fila sin cifra conserva su lugar con la causa dentro de la pista.
  */
 
+import { tituloDeGrupo } from "./baseDeGrupo";
 import { useRef } from "react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { codigoElegido } from "../modelo/corteDeBloque";
@@ -111,6 +112,9 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
   else if (elegido === null && atenuada(resaltado, variable, celda.codigo)) clases.push("is-atenuado");
   const puedeResaltar = !!alResaltar && !!variable && celda.codigo !== null;
   const categoria: Resaltado = puedeResaltar && variable && celda.codigo !== null ? { variable, codigo: celda.codigo } : null;
+  // Una barra de un resultado con segmento es un grupo: su base es el `denominador` de la celda. Sin segmento, ese
+  // denominador es el de la pregunta y no se repite en cada barra.
+  const baseDelGrupo = celda.segmento_codigo !== null ? celda.denominador : null;
   const tono = !vacia && !conteo ? tonoCondicional(celda.valor, formato.condicional) : null;
   const conMarca = comparar && !vacia && !conteo && celda.valor_total !== null;
   const dif = conMarca && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, "proporcion", formato.decimales) : "";
@@ -126,7 +130,10 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
       {...(marca ? marca({ celda, resultado: r, categoria }) : {})}
     >
       {puesto !== null ? <span className="tb-rank">{puesto}</span> : null}
-      <span className="tb-barra-rot" title={celda.etiqueta || undefined}>{celda.etiqueta || "Sin rótulo"}</span>
+      <span className="tb-barra-rot" title={tituloDeGrupo({ etiqueta: celda.etiqueta, base: baseDelGrupo })}>
+        {celda.etiqueta || "Sin rótulo"}
+        {baseDelGrupo !== null ? <small className="tb-barra-base">{formatoCasos(baseDelGrupo)}</small> : null}
+      </span>
       <span className={`tb-barra-pista${conteo ? " is-conteo" : ""}${vacia ? " con-causa" : ""}`}>
         {vacia ? (
           <span className="tb-barra-causa">{causaCortaDeFila(celda, r, contexto.minimo)}</span>

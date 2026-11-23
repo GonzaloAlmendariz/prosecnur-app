@@ -26,6 +26,7 @@ import { causaCortaDeFila } from "./causas";
 import { EstadoPorCompletar, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { celdaDelIndicador, dibujable, escalaDelIndicador, leyendaDeHuecos, nombreAccesibleDelGrafico, nombreDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
 import { columnasDelCalor } from "./MapaCalor";
+import { encabezadoDeGrupo, tituloDeGrupo } from "./baseDeGrupo";
 import { TONOS_CATEGORICOS, baseDePartes, nombreDePregunta, partesDe, tonoCategorico } from "./partes";
 import { TablaEquivalente } from "./Tabla";
 import { colorDeLaCifra } from "./colorDeOpcion";
@@ -159,7 +160,7 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
     return out;
   };
   const eq = {
-    columnas: ["Pregunta", ...columnas.map((s) => s.etiqueta)],
+    columnas: ["Pregunta", ...columnas.map(encabezadoDeGrupo)],
     filas: series.map((s) => [
       s.nombre,
       ...s.celdas.map((c) =>
@@ -249,8 +250,9 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
             const paso = pasoDeNombres(n);
             const sinLugar = (cada: number) => (i > 0 && i % cada === 0 && n - i < cada ? "si" : undefined);
             return (
-              <span key={s.codigo} title={s.etiqueta} style={{ gridColumnStart: i + 1 }} data-corto={paso > 1 ? sinLugar(paso) : undefined} data-corto-angosto={sinLugar(paso * 2)}>
-                {s.etiqueta}
+              <span key={s.codigo} title={tituloDeGrupo(s)} style={{ gridColumnStart: i + 1 }} data-corto={paso > 1 ? sinLugar(paso) : undefined} data-corto-angosto={sinLugar(paso * 2)}>
+                <b>{s.etiqueta}</b>
+                {s.base !== null ? <small className="tb-lineas-base">{formatoCasos(s.base)}</small> : null}
               </span>
             );
           })}

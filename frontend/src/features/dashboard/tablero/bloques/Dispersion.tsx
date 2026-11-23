@@ -21,6 +21,7 @@ import { celdaDelIndicador, dibujable, escalaDelIndicador, nombreAccesibleDelGra
 import { marcasDelEje } from "./Lineas";
 import { columnasDelCalor } from "./MapaCalor";
 import { comparaConTotal } from "./marcas/MarcaTotal";
+import { casosDelGrupo, encabezadoDeGrupo } from "./baseDeGrupo";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { TablaEquivalente } from "./Tabla";
 
@@ -32,12 +33,12 @@ const corto = (v: number, e: EscalaDelIndicador) => (e.tipo === "promedio" ? for
 /** Unidades del gráfico y las que quedan fuera, por segmento. */
 export function puntosDeDispersion(px: ParteDeResultado, py: ParteDeResultado, que: QueSeCompara) {
   const columnas = columnasDelCalor([px, py]);
-  const dentro: { etiqueta: string; x: number; y: number }[] = [];
+  const dentro: { etiqueta: string; x: number; y: number; base: number | null }[] = [];
   const fuera: string[] = [];
   for (const s of columnas) {
     const cx = celdaDelIndicador(px.resultado, que, s.codigo);
     const cy = celdaDelIndicador(py.resultado, que, s.codigo);
-    if (dibujable(cx) && dibujable(cy)) dentro.push({ etiqueta: s.etiqueta, x: cx.valor, y: cy.valor });
+    if (dibujable(cx) && dibujable(cy)) dentro.push({ etiqueta: s.etiqueta, x: cx.valor, y: cy.valor, base: s.base });
     else fuera.push(s.etiqueta);
   }
   return { dentro, fuera };
@@ -75,7 +76,7 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
         aria-label={nombreAccesibleDelGrafico(
           `Dispersión, ${nx} en el eje horizontal y ${ny} en el vertical`,
           nombreDelIndicador([px.resultado, py.resultado], que),
-          dentro.map((d) => [d.etiqueta, `${texto(d.x, escala)} y ${texto(d.y, escala)}`] as const),
+          dentro.map((d) => [encabezadoDeGrupo({ etiqueta: d.etiqueta, base: d.base }), `${texto(d.x, escala)} y ${texto(d.y, escala)}`] as const),
         )}
       >
         <div className="tb-dispersion-plot" data-denso={dentro.length > PUNTOS_CON_NOMBRE ? "si" : undefined}>
@@ -101,8 +102,9 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
           ) : null}
           {dentro.map((d) => (
             <span key={d.etiqueta} className="tb-mueve" style={{ transform: `translate(${X(d.x).toFixed(2)}%, ${Y(d.y).toFixed(2)}%)` }}>
-              <span className="tb-dispersion-punto" data-lado={X(d.x) > 70 ? "izquierda" : "derecha"} title={`${d.etiqueta}: ${texto(d.x, escala)} y ${texto(d.y, escala)}`}>
+              <span className="tb-dispersion-punto" data-lado={X(d.x) > 70 ? "izquierda" : "derecha"} title={`${d.etiqueta}${casosDelGrupo(d.base) ? `, ${casosDelGrupo(d.base)}` : ""}: ${texto(d.x, escala)} y ${texto(d.y, escala)}`}>
                 <i />
+                {/* Los puntos de un grupo cercano se pisarían con una segunda línea de texto: la base va en el `title` y en la tabla accesible. */}
                 <small>{d.etiqueta}</small>
               </span>
             </span>
