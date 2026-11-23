@@ -1,8 +1,9 @@
 /**
- * Un recorrido en el visor publicado (ADR 0151, etapa E7): la lectura por láminas y la
- * presentación a pantalla completa, con los mismos componentes de la app
- * (`vista/LecturaPorLaminas`, `vista/Presentacion`) y las cifras del paquete
- * (`LaminaDelPaquete`).
+ * Un recorrido en el visor publicado (ADR 0151, etapa E7 y recorridos por escenas): la lectura y
+ * la presentación a pantalla completa, con los mismos componentes de la app
+ * (`vista/LecturaPorLaminas`, `vista/Presentacion`) y su escenario (`escenas/Escenario`), que
+ * dibuja cada escena completa con las cifras del paquete (`crearUseCargasDeOrigen`). Lo que el
+ * paquete todavía no trae (gráficos propios, comparaciones) se dice en el lugar del bloque.
  *
  * La lámina abierta va en la dirección (`recorridosDelVisor.ts`): al abrir, la lectura baja
  * a ella; al leer, la dirección sigue a la lámina que está a la vista; al presentar, a la
@@ -25,12 +26,14 @@ import { piezasDeLamina } from "../features/dashboard/tablero/modelo/maquetas";
 import type { Recorrido, Resultado } from "../features/dashboard/tablero/modelo/tipos";
 import { datosDelEstudio } from "../features/dashboard/tablero/vista/datosDelEstudio";
 import { LecturaPorLaminas } from "../features/dashboard/tablero/vista/LecturaPorLaminas";
+import type { FuenteDeEscenas } from "../features/dashboard/tablero/escenas/fuente";
+import { crearUseCargasDeOrigen } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import { Presentacion } from "../features/dashboard/tablero/vista/Presentacion";
 import { ArrowLeft, Play } from "../vendor/lucide-react";
 import { resultadoDeLaFicha } from "./estudioDelPaquete";
-import { LaminaDelPaquete, type ContextoDeLaminas } from "./LaminaDelPaquete";
+import type { ContextoDeLaminas } from "./LaminaDelPaquete";
 import { geoDelPaquete, imagenesDelPaquete, rutaDeGeo, type LectorDeArchivos, type PaqueteAbierto } from "./origenPaquete";
-import { enunciadosDelIndice, etiquetasDelIndice, FICHA_FUERA_DEL_PAQUETE, fichaDelTablero, type DireccionDelRecorrido } from "./recorridosDelVisor";
+import { AVISO_BLOQUE_FUERA_DEL_PAQUETE, claveDeLamina, enunciadosDelIndice, etiquetasDelIndice, FICHA_FUERA_DEL_PAQUETE, fichaDelTablero, type DireccionDelRecorrido } from "./recorridosDelVisor";
 
 export type RecorridoDelVisorProps = {
   paquete: PaqueteAbierto;
@@ -86,14 +89,16 @@ function useFichaDelPaquete(paquete: PaqueteAbierto, origen: OrigenDeResultados,
   return pide ? carga : FICHA_FUERA_DEL_PAQUETE;
 }
 
-/** Contornos del mapa, solo si alguna lámina ubica cifras en el territorio. */
+/** Contornos del mapa, solo si alguna escena ubica cifras en el territorio (cualquiera de sus bloques). */
 function useGeoDelRecorrido(paquete: PaqueteAbierto, leer: LectorDeArchivos, recorrido: Recorrido, base: string | null): GeoDelTablero | null | undefined {
   const { tablero, indice } = paquete;
   const pide = useMemo(
     () =>
       recorrido.pasos.some((p) => {
         const x = piezasDeLamina(tablero, p);
-        return [x.a, x.b].some((pieza) => pieza !== null && CATALOGO[pieza.original.tipo].territorio);
+        if ([x.a, x.b].some((pieza) => pieza !== null && CATALOGO[pieza.original.tipo].territorio)) return true;
+        const ids = new Set(p.escena?.encuadre.bloques.map((b) => b.bloque) ?? []);
+        return tablero.paginas.some((pg) => pg.bloques.some((b) => ids.has(b.id) && CATALOGO[b.tipo].territorio)) || recorrido.graficos.some((g) => ids.has(g.id) && CATALOGO[g.tipo].territorio);
       }),
     [tablero, recorrido],
   );
@@ -133,18 +138,28 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
     [tablero, origen, ficha, casos, base, bases.listas, paquete.indice, paquete.laminasConAusentes, geo, movimientoReducido],
   );
 
-  // Readiness: la lectura está lista cuando cada lámina tiene sus cifras.
-  const [listas, setListas] = useState<ReadonlySet<number>>(() => new Set());
-  const alListoDeLamina = useCallback((i: number, listo: boolean) => {
-    setListas((antes) => {
-      if (antes.has(i) === listo) return antes;
-      const nuevo = new Set(antes);
-      if (listo) nuevo.add(i);
-      else nuevo.delete(i);
-      return nuevo;
-    });
-  }, []);
-  const todasListas = listas.size >= recorrido.pasos.length;
+  // Las escenas con las cifras del paquete: la misma interfaz que la app alimenta con el motor.
+  const useCargas = useMemo(() => crearUseCargasDeOrigen(origen), [origen]);
+  const fuente = useMemo(
+    (): FuenteDeEscenas => ({
+      tablero,
+      recorrido,
+      estudio: contexto.estudio,
+      ficha,
+      useCargas,
+      categorias: contexto.categorias,
+      imagenes: contexto.imagenes,
+      geo: contexto.geo,
+      listas: contexto.listas,
+      enunciados: contexto.enunciados,
+      avisoSinBloque: AVISO_BLOQUE_FUERA_DEL_PAQUETE,
+      conAusentes: (e) => paquete.laminasConAusentes?.has(claveDeLamina(recorrido.id, e.id)) === true,
+    }),
+    [tablero, recorrido, contexto, ficha, useCargas, paquete.laminasConAusentes],
+  );
+
+  // Readiness: la lectura está lista cuando la escena a la vista tiene sus cifras.
+  const [todasListas, setTodasListas] = useState(false);
   useEffect(() => {
     alListo?.(todasListas);
   }, [alListo, todasListas]);
@@ -198,10 +213,7 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
         </button>
       </div>
       <div ref={lectura}>
-        <LecturaPorLaminas
-          recorrido={recorrido}
-          dibujar={(i) => <LaminaDelPaquete contexto={contexto} recorrido={recorrido} indice={i} modo="presentar" alListo={alListoDeLamina} />}
-        />
+        <LecturaPorLaminas recorrido={recorrido} escenas={fuente} movimientoReducido={movimientoReducido} desde={indice} alListo={setTodasListas} />
       </div>
       {presentando
         ? createPortal(
@@ -209,7 +221,7 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
               recorrido={recorrido}
               desde={indice}
               movimientoReducido={movimientoReducido}
-              dibujar={(i, o) => <LaminaDelPaquete contexto={contexto} recorrido={recorrido} indice={i} modo={o.mini ? "mini" : "presentar"} hasta={o.hasta} />}
+              escenas={fuente}
               alCambiar={(i) => {
                 if (i !== indiceVigente.current) alCambiar(dirDe(i, true));
               }}

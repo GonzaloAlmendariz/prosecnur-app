@@ -147,13 +147,16 @@ describe("recorridos en el visor publicado", () => {
     expect(window.location.search).not.toContain("recorrido=");
   });
 
-  it("una lámina que cita un bloque que el paquete no trae lo dice con su causa, y las demás se dibujan", async () => {
+  it("una escena que cita un bloque que el paquete no trae lo dice con su causa, y las demás se dibujan", async () => {
     servir(tableroCon([recorrido]));
     await abrir("?pagina=p1&recorrido=r1&lamina=s3");
-    const items = document.querySelectorAll(".tb-lectura-rec-item");
-    expect(items[2].textContent).toContain("Bloque no publicado");
-    expect(items[2].textContent).toContain("el paquete del tablero no trae");
-    expect(items[1].textContent).toContain("Mujer");
+    // La lectura abre en la escena del enlace: el escenario fijo la dibuja.
+    const escenario = document.querySelector(".tb-leer-fijo .tb-esc-marco");
+    expect(escenario?.getAttribute("data-escena")).toBe("s3");
+    expect(escenario?.textContent).toContain("Bloque no publicado");
+    expect(escenario?.textContent).toContain("el paquete del tablero no trae");
+    // Las demás escenas siguen en la lectura con su texto (el escenario las dibuja al llegar a ellas).
+    expect(document.querySelectorAll(".tb-lectura-rec-item")[1].textContent).toContain("Sexo de las personas");
   });
 
   it("presenta con teclado desde la lámina del enlace, sin la nota del expositor, y Esc vuelve a la lectura", async () => {
@@ -163,6 +166,8 @@ describe("recorridos en el visor publicado", () => {
     expect(document.querySelector(".tb-pres-cuenta")?.textContent).toBe("2 de 3");
     expect(boton("Vista del expositor")).toBeUndefined();
     expect(document.body.textContent).not.toContain(NOTA);
+    // La escena a la vista se dibuja con sus cifras del paquete.
+    expect(document.querySelector(".tb-pres .tb-esc-marco")?.textContent).toContain("Mujer");
     await tecla("ArrowRight");
     expect(document.querySelector(".tb-pres-cuenta")?.textContent).toBe("3 de 3");
     expect(window.location.search).toContain("lamina=s3");
@@ -183,15 +188,16 @@ describe("ficha técnica y casos del estudio que publica el paquete (contrato E3
   it("el cierre lee ficha.json aunque ninguna página tenga un bloque Ficha técnica", async () => {
     servir(tableroCon([conCierre]), { "indice.json": indiceCon({ ficha: "ficha.json" }, { casos: 1283 }), "ficha.json": fichaJson });
     await abrir("?pagina=p1&recorrido=r1&lamina=s9");
-    const cierre = document.querySelectorAll(".tb-lectura-rec-item")[1];
-    expect(cierre.textContent).toContain("Encuesta presencial");
+    const cierre = document.querySelector(".tb-leer-fijo .tb-esc-marco");
+    expect(cierre?.getAttribute("data-escena")).toBe("s9");
+    expect(cierre?.textContent).toContain("Encuesta presencial");
     expect(document.body.textContent).not.toContain(AVISO_VIEJO);
   });
 
   it("un paquete anterior, sin indice.ficha ni bloque Ficha técnica, conserva su aviso", async () => {
     servir(tableroCon([conCierre]), { "indice.json": indiceCon({}) });
     await abrir("?pagina=p1&recorrido=r1&lamina=s9");
-    expect(document.querySelectorAll(".tb-lectura-rec-item")[1].textContent).toContain(AVISO_VIEJO);
+    expect(document.querySelector(".tb-leer-fijo .tb-esc-marco")?.textContent).toContain(AVISO_VIEJO);
   });
 
   it("los casos del estudio salen del índice al abrir directo un enlace con filtro, sin bloque de conteo en la página", async () => {

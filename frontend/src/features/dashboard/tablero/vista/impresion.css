@@ -11,7 +11,7 @@
   width: 1280px;
 }
 
-.tb-impresion-pagina > .tb-lam-marco {
+.tb-impresion-pagina > :is(.tb-lam-marco, .tb-esc-marco) {
   width: 1280px;
   height: 720px;
   aspect-ratio: auto;
@@ -50,7 +50,7 @@
     break-after: auto;
   }
 
-  body.tb-imprimiendo .tb-impresion-pagina > .tb-lam-marco {
+  body.tb-imprimiendo .tb-impresion-pagina > :is(.tb-lam-marco, .tb-esc-marco) {
     overflow: hidden;
   }
 

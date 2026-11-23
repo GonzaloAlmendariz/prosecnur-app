@@ -35,6 +35,9 @@ export const SUPERFICIE_PUBLICADA = [
   // Piezas del lector que el visor también monta (E5): resaltado, vistas guardadas, detalle del puntero,
   // imagen y pantalla completa. Lo que solo vive en la app queda en `lector/` (VistaPrevia, *EnLaApp).
   "features/dashboard/tablero/lector/publicado/",
+  // El escenario de los recorridos (escenas): lo montan Presentar, la Lectura y la Impresión de la app y del visor.
+  // Lo que pide cifras al motor en vivo vive en `estado/useCargasEnVivo.ts`, fuera de la superficie.
+  "features/dashboard/tablero/escenas/",
   "visor-tablero/",
 ] as const;
 

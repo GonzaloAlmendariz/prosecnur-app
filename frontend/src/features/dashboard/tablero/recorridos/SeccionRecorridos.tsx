@@ -46,16 +46,19 @@ import { ProveedorDeRecorridos, type ContextoDeRecorridos } from "./contextoDeRe
 import { EditorRecorrido } from "./EditorRecorrido";
 import { GaleriaMaquetas } from "./GaleriaMaquetas";
 import { datosDeLaFuente, recorridosListos, type RecorridoListo } from "./laminasDePartida";
-import { LaminaConCifras } from "./LaminaConCifras";
 import { PestanasDeRecorridos } from "./PestanasDeRecorridos";
 import { RecorridosListos } from "./RecorridosListos";
 import { olvidarFicha, useFichaDelEstudio } from "./useFichaDelEstudio";
 import { useRevisionDeRecorridos } from "./useRevisionDeRecorridos";
 import "./recorridos.css";
 import { useBasesDeLaVista } from "../estado/useBases";
+import { useFuenteDeEscenasEnVivo } from "../estado/useCargasEnVivo";
+import { tableroVacio } from "../modelo/normalizar";
 import { capasPredeterminadas } from "../modelo/bases";
 
 const ES_MAPA = new Set(["mapa_cobertura", "mapa_resultado", "areas"]);
+/** Documento de relleno mientras se abre el tablero: la fuente de escenas no se usa sin recorrido. */
+const SIN_DOCUMENTO = tableroVacio();
 
 export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) {
   const documento = useTableroStore((s) => s.documento);
@@ -144,6 +147,23 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     [navigate, pathname, search],
   );
 
+  // Presentar y la Lectura dibujan escenas completas con el escenario, con las cifras del motor en vivo.
+  const escenas = useFuenteDeEscenasEnVivo({
+    tablero: documento ?? SIN_DOCUMENTO,
+    guardado,
+    recorrido: documento ? recorrido : null,
+    estudio,
+    ficha,
+    rotulo,
+    activa: bases.activa,
+    categorias,
+    imagenes,
+    geo,
+    errorDeGeo,
+    listas,
+    enunciados,
+  });
+
   const contexto = useMemo((): ContextoDeRecorridos | null => {
     if (!documento) return null;
     return { tablero: documento, guardado, estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido, rotulo, datos, enunciados, revision };
@@ -192,7 +212,9 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     cuerpo = (
       <LecturaPorLaminas
         recorrido={recorrido}
-        dibujar={(i) => <LaminaConCifras recorrido={recorrido} paso={recorrido.pasos[i]} indice={i} modo="presentar" />}
+        escenas={escenas ?? undefined}
+        movimientoReducido={movimientoReducido}
+        desde={Math.max(0, indice)}
         alExplorar={(i) => explorar(i, "lectura")}
       />
     );
@@ -263,7 +285,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
               recorrido={recorrido}
               desde={Math.max(0, indice)}
               movimientoReducido={movimientoReducido}
-              dibujar={(i, o) => <LaminaConCifras recorrido={recorrido} paso={recorrido.pasos[i]} indice={i} modo={o.mini ? "mini" : "presentar"} hasta={o.hasta} />}
+              escenas={escenas ?? undefined}
               alSalir={(i) => ir({ foco: recorrido.pasos[i]?.id ?? null, presentar: false })}
               alCambiar={(i) => {
                 const id = recorrido.pasos[i]?.id;

@@ -246,7 +246,13 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
       <CuerpoDelBloque tipo={bloque.tipo} modo={contexto.modo} caja={caja}>{children}</CuerpoDelBloque>
       {flotante}
       {textoPie ? (
-        <footer className="tb-bloque-pie">
+        <footer
+          className="tb-bloque-pie"
+          // Aditivo para la escena de un recorrido: si todos sus bloques comparten la base, el pie del bloque no la
+          // repite y muestra solo las demás notas (`escenas/escenario.css`). En el tablero no cambia nada.
+          data-base={pie && base ? unirNotas([base]) : undefined}
+          data-resto={pie && base ? unirNotas([cuenta, nota, ...deAvisos]) : undefined}
+        >
           <span className="tb-bloque-base" title={textoPie}>{textoPie}</span>
         </footer>
       ) : null}

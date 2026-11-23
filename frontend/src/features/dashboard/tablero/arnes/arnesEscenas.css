@@ -1,0 +1,23 @@
+/* Hoja del arnés de escenas (solo desarrollo): acomoda las escenas una debajo de otra. No toca el escenario. */
+
+.arnes-esc {
+  display: flex;
+  flex-direction: column;
+  gap: 32px;
+}
+
+.arnes-esc-caso {
+  margin: 0;
+  max-width: 100%;
+}
+
+.arnes-esc-caso > figcaption {
+  margin: 0 0 8px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  color: var(--pulso-text-soft);
+}
+
+.arnes-esc-caso > .tb-esc-marco {
+  box-shadow: 0 0 0 1px var(--pulso-border);
+}

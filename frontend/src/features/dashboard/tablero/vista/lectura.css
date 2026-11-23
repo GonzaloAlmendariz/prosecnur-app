@@ -77,3 +77,122 @@
   outline: 2px solid var(--pulso-module-dashboard);
   outline-offset: 2px;
 }
+
+/* --- Lectura por escenas (prototipo aprobado, 3-vistas.css `.leer*`) --------------------- */
+/* El texto avanza a la izquierda; el escenario queda fijo a la derecha, centrado en la ventana. */
+
+.tb-lectura-rec.is-escenas {
+  width: min(1480px, 100%);
+}
+
+.tb-leer {
+  display: grid;
+  grid-template-columns: minmax(260px, min(400px, 34%)) minmax(0, 1fr);
+  gap: clamp(28px, 3.4%, 48px);
+  align-items: start;
+}
+
+.tb-leer-texto {
+  gap: 0;
+  padding-bottom: 45vh;
+}
+
+.tb-leer-apartado {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: var(--pulso-space-3);
+  min-height: 66vh;
+  padding: 28px 0;
+  border-top: 1px solid var(--pulso-border);
+  opacity: 0.4;
+  transition: opacity 320ms var(--motion-ease-out);
+}
+
+.tb-leer-apartado:first-child {
+  border-top: 0;
+}
+
+.tb-leer-apartado.is-activo {
+  opacity: 1;
+}
+
+.tb-leer-num {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-module-dashboard);
+}
+
+.tb-leer-apartado h3 {
+  margin: 0;
+  font-size: var(--pulso-type-display-size);
+  line-height: 1.2;
+  font-weight: var(--pulso-weight-semibold);
+  letter-spacing: -0.01em;
+  color: var(--pulso-text);
+  text-wrap: balance;
+}
+
+.tb-leer-apartado p {
+  margin: 0;
+  font-size: var(--pulso-type-title-size);
+  line-height: 1.62;
+  color: var(--pulso-text-soft);
+  text-wrap: pretty;
+}
+
+.tb-leer-apartado p.tb-leer-nota {
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.5;
+}
+
+.tb-leer-fijo {
+  position: sticky;
+  /* Centrado aproximado en el alto de la ventana: el escenario mide cerca de 0.37 veces el ancho del texto y la escena. */
+  top: max(16px, calc(50vh - 18vw));
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  margin-top: 8px;
+}
+
+.tb-leer-fijo > .tb-esc-marco {
+  border-radius: 12px;
+  box-shadow: 0 0 0 1px var(--pulso-border), 0 18px 40px -28px color-mix(in srgb, var(--pulso-brand-navy) 45%, transparent);
+}
+
+.tb-leer-cuenta {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-text-soft);
+}
+
+@media (max-width: 860px) {
+  .tb-leer {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+  }
+
+  .tb-leer-fijo {
+    order: -1;
+    top: 0;
+    z-index: 2;
+    margin: 0;
+    padding: 8px 0 10px;
+    background: var(--pulso-bg);
+  }
+
+  .tb-leer-apartado {
+    min-height: 50vh;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-leer-apartado {
+    transition: none;
+  }
+}

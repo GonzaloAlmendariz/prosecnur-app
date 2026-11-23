@@ -96,10 +96,10 @@ export function enunciadosDelIndice(indice: IndiceDelPaquete | null): Record<str
   return out;
 }
 
-/** Aviso del lugar de un bloque que la lámina cita y el paquete no trae. */
+/** Aviso de una escena que cita un bloque que el paquete no trae (el visor dibuja escenas, `escenas/Escenario`). */
 export const AVISO_BLOQUE_FUERA_DEL_PAQUETE = {
   titulo: "Bloque no publicado",
-  detalle: "La lámina muestra un bloque que el paquete del tablero no trae.",
+  detalle: "La escena muestra un bloque que el paquete del tablero no trae.",
 } as const;
 
 /** Aviso del lugar de un bloque en una lámina que se publicó sin uno. */

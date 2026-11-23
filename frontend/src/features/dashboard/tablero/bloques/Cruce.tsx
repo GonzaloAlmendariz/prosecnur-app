@@ -217,6 +217,8 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
                     <li key={s.codigo} style={tonoSegmento(contexto, ia.segmento, s.codigo, j)} title={s.etiqueta || undefined}>
                       <i />
                       {s.etiqueta}
+                      {/* Aditivo, solo si el bloque lo pide (la escena que compara por una pregunta): la base de cada grupo. */}
+                      {bloque.aspecto.ley_con_base === true && s.base !== null ? <small className="tb-escala-ley-base">{formatoCasos(s.base)}</small> : null}
                     </li>
                   ))}
                 </ul>

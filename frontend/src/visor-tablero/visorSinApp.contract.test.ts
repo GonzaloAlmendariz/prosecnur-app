@@ -27,6 +27,7 @@ const FEATURES_PERMITIDAS = [
   "features/dashboard/tablero/bloques/",
   "features/dashboard/tablero/vista/",
   "features/dashboard/tablero/lector/publicado/",
+  "features/dashboard/tablero/escenas/",
 ];
 const HOJAS_PERMITIDAS = ["app/tokens.css", "app/tokens-datos.css", "app/movimiento.css", "app/tipografia.css"];
 
@@ -94,6 +95,9 @@ describe("visor sin la app", () => {
       // Lo del lector que solo vive en la app (lee un store o usa el kit) sigue fuera.
       ["../features/dashboard/tablero/lector/VistaPrevia", "features fuera de la superficie publicada"],
       ["../features/dashboard/tablero/modelo/tipos", null],
+      ["../features/dashboard/tablero/escenas/Escenario", null],
+      // Lo del escenario que pide cifras al motor vive en estado/: el visor no lo alcanza.
+      ["../features/dashboard/tablero/estado/useCargasEnVivo", "store"],
       ["../app/tokens.css", null],
       ["./origenPaquete", null],
       ["react", null],

@@ -1,0 +1,565 @@
+/* Escenario de los recorridos (ADR 0151, escenas). Superficie publicada: solo tokens de
+ * app/tokens.css, tokens-datos.css, movimiento.css y tipografia.css, y las variables de la
+ * lámina (--lam-*), que los estilos editorial, sala y acento reescriben.
+ *
+ * Geometría del prototipo aprobado (tmp/revamp-recorridos/css/2-escenario.css): la escena mide
+ * 1280 x 720 y se escala entera a su marco (--k). Marco constante: ceja y titular arriba (72 px
+ * de margen, a 44 px del borde), zona de evidencia de 196 a 632, pie de 68 px con la base y el
+ * número, logo arriba a la derecha. Medidas en múltiplos de --lam-u, como las láminas. */
+
+.tb-esc-marco {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  --k: 0.2;
+}
+
+.tb-esc-capa {
+  position: absolute;
+  inset: 0;
+}
+
+.tb-esc-capa > .tb-esc {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: var(--lam-ancho, 1280px);
+  height: var(--lam-alto, 720px);
+  margin: 0;
+  padding: 0;
+  overflow: hidden;
+  box-sizing: border-box;
+  transform: scale(var(--k));
+  transform-origin: 0 0;
+  background: var(--lam-fondo);
+  color: var(--lam-tinta);
+  font-size: calc(16 * var(--lam-u));
+  line-height: 1.4;
+  text-align: left;
+}
+
+.tb-esc-capa > .tb-esc[data-estilo="sala"] {
+  --lam-linea: color-mix(in srgb, var(--tb-texto) 14%, transparent);
+}
+
+/* Una escena con clase es una lámina de su maqueta, a todo el marco. */
+.tb-esc-capa > .tb-esc-lamina {
+  height: 100%;
+  border-radius: inherit;
+}
+
+/* --- Marco constante ----------------------------------------------------------------- */
+
+.tb-esc-cab {
+  position: absolute;
+  left: calc(72 * var(--lam-u));
+  top: calc(44 * var(--lam-u));
+  width: calc(1000 * var(--lam-u));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: calc(9 * var(--lam-u));
+}
+
+.tb-esc-ceja {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: calc(8 * var(--lam-u)) calc(14 * var(--lam-u));
+  min-height: calc(26 * var(--lam-u));
+  font-size: calc(15 * var(--lam-u));
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.3;
+  color: var(--lam-acento);
+}
+
+.tb-esc-ficha {
+  display: inline-flex;
+  align-items: center;
+  height: calc(26 * var(--lam-u));
+  padding: 0 calc(12 * var(--lam-u));
+  border-radius: 999px;
+  background: var(--lam-acento-suave);
+  color: var(--lam-acento);
+  font-size: calc(13.5 * var(--lam-u));
+  font-weight: var(--pulso-weight-bold);
+  white-space: nowrap;
+}
+
+.tb-esc-titular {
+  width: 100%;
+  margin: 0;
+  font-family: var(--lam-tit-fam);
+  font-weight: var(--lam-tit-peso);
+  letter-spacing: var(--lam-tit-esp);
+  font-size: calc(38 * var(--lam-u));
+  line-height: 1.16;
+  color: var(--lam-tinta);
+  text-wrap: balance;
+  overflow-wrap: break-word;
+}
+
+/* Un titular que no cabe en dos líneas ni con el escalón menor se corta en dos líneas (el editor lo avisa). */
+.tb-esc.is-titular-largo .tb-esc-titular {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.tb-esc-pie {
+  position: absolute;
+  left: calc(72 * var(--lam-u));
+  right: calc(72 * var(--lam-u));
+  bottom: 0;
+  height: calc(68 * var(--lam-u));
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: calc(24 * var(--lam-u));
+  border-top: 1px solid var(--lam-linea);
+  font-size: calc(13.5 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--lam-tenue);
+}
+
+.tb-esc-base {
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+  color: var(--lam-suave);
+}
+
+.tb-esc-pie-der {
+  display: inline-flex;
+  align-items: center;
+  gap: calc(22 * var(--lam-u));
+  flex: none;
+}
+
+/* --- Bloques --------------------------------------------------------------------------- */
+
+.tb-esc-bloques {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tb-esc-bloque.tb-lam-slot {
+  position: absolute;
+  box-sizing: border-box;
+  flex-direction: column;
+  gap: calc(6 * var(--lam-u));
+  pointer-events: auto;
+}
+
+.tb-esc-bloque[data-oculto] {
+  visibility: hidden;
+}
+
+.tb-esc-bloque[data-tenue] {
+  opacity: 0.18;
+}
+
+/* Cada bloque crece hasta llenar su lugar y queda centrado en vertical (`ajuste.ts`). Si ni con la letra menor
+   legible entra, toma la caja entera y deja fuera las filas que no caben, diciendo cuántas. */
+.tb-esc-bloque > .tb-lam-bloque {
+  flex: 1 1 auto;
+  align-items: center;
+}
+
+.tb-esc-bloque[data-ajuste="lleno"] > .tb-lam-bloque {
+  align-items: stretch;
+}
+
+.tb-esc-bloque[data-ajuste="lleno"] > .tb-lam-bloque > .tb-bloque {
+  max-height: 100%;
+}
+
+/* Una fila que queda fuera no deja su hueco: las que se ven se reparten el alto, y el pie dice cuántas faltan. */
+.tb-esc .tb-lam-bloque [data-fuera="si"] {
+  display: none;
+}
+
+/* Con filas fuera, lo que se ve empieza arriba: nunca una lista que asoma a partir de su mitad. */
+.tb-esc-bloque[data-ajuste="lleno"] .tb-bloque-cuerpo {
+  justify-content: flex-start;
+  align-content: start;
+}
+
+/* En la vista general, un bloque que la escena no lista es una tarjeta atenuada con su nombre: marca el lugar sin
+   competir con los encendidos. */
+.tb-esc-bloque.is-lugar {
+  justify-content: center;
+}
+
+.tb-esc[data-composicion="pagina"] .tb-esc-bloque.is-lugar {
+  padding-block: calc(2 * var(--lam-u));
+}
+
+.tb-esc-bloque.is-lugar .tb-esc-rot {
+  font-size: calc(13 * var(--lam-u));
+}
+
+.tb-esc-bloque.is-lugar .tb-esc-rot {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.tb-esc .tb-lam-bloque .tb-bloque-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+/* Una sola base para todos los bloques: va en el pie de la escena. El pie del bloque conserva las demás notas. */
+.tb-esc[data-base-comun] .tb-bloque-pie[data-resto=""] {
+  display: none;
+}
+
+.tb-esc[data-base-comun] .tb-bloque-pie[data-resto]:not([data-resto=""]) > .tb-bloque-base {
+  display: none;
+}
+
+.tb-esc[data-base-comun] .tb-bloque-pie[data-resto]:not([data-resto=""])::after {
+  content: attr(data-resto);
+}
+
+.tb-esc[data-base-comun] :is(.tb-cifra-base, .tb-esc-picto small) {
+  display: none;
+}
+
+/* El dibujo de una dona mide en la escena lo que deja su lugar: crece con la letra del bloque y, con filas fuera,
+   se ajusta al alto que queda (nunca sale cortado por abajo). */
+.tb-esc .tb-dona-marco {
+  min-height: min(100cqw, 9em);
+}
+
+.tb-esc-bloque[data-ajuste="lleno"] .tb-dona-marco {
+  min-height: 0;
+}
+
+/* La leyenda de una dona no parte palabras: un rótulo largo pasa a la línea siguiente entero. */
+.tb-esc .tb-dona-ley > li > * {
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: manual;
+}
+
+.tb-esc-bloque-cab {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: calc(2 * var(--lam-u));
+  min-width: 0;
+}
+
+.tb-esc-rot {
+  font-size: calc(15 * var(--lam-u));
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.3;
+  color: var(--lam-suave);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+.tb-esc-nota {
+  font-size: calc(12.5 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+  color: var(--lam-tenue);
+}
+
+/* En la vista general de la página cada bloque va sobre un fondo apenas más oscuro, con su propio encabezado
+   (sin borde: la escena no dibuja cajas propias). */
+.tb-esc[data-composicion="pagina"] .tb-esc-bloque {
+  padding: calc(10 * var(--lam-u)) calc(12 * var(--lam-u));
+  border-radius: calc(12 * var(--lam-u));
+  background: color-mix(in srgb, var(--lam-fondo) 92%, var(--lam-tinta));
+  overflow: hidden;
+}
+
+.tb-esc[data-composicion="pagina"] .tb-esc-bloque .tb-bloque-cab {
+  display: flex;
+}
+
+/* --- Capa de presentación --------------------------------------------------------------- */
+
+.tb-esc-columna {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: calc(26 * var(--lam-u));
+  overflow: hidden;
+}
+
+.tb-esc-franja {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  gap: calc(28 * var(--lam-u));
+  min-width: 0;
+  overflow: hidden;
+}
+
+.tb-esc-apoyo {
+  margin: 0;
+  max-width: 34ch;
+  font-size: calc(19 * var(--lam-u));
+  line-height: 1.5;
+  color: var(--lam-tinta);
+  text-wrap: pretty;
+}
+
+.tb-esc-franja .tb-esc-apoyo {
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 92ch;
+  font-size: calc(17 * var(--lam-u));
+  color: var(--lam-suave);
+}
+
+.tb-esc-cifra {
+  flex: none;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tb-esc-franja .tb-esc-cifra {
+  max-width: 40%;
+}
+
+.tb-esc-cifra-txt {
+  margin-top: calc(6 * var(--lam-u));
+  font-size: calc(16 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+  color: var(--lam-tinta);
+}
+
+.tb-esc-cita {
+  display: flex;
+  flex-direction: column;
+  gap: calc(14 * var(--lam-u));
+  margin: 0;
+  padding-top: calc(24 * var(--lam-u));
+  border-top: 1px solid var(--lam-linea);
+  min-width: 0;
+}
+
+.tb-esc-franja .tb-esc-cita {
+  flex: 1 1 0;
+  padding-top: 0;
+  padding-left: calc(24 * var(--lam-u));
+  border-top: 0;
+  border-left: 1px solid var(--lam-linea);
+}
+
+.tb-esc-cita blockquote {
+  margin: 0;
+  font-family: var(--lam-serifa);
+  font-size: calc(23 * var(--lam-u));
+  line-height: 1.38;
+  color: var(--lam-tinta);
+  text-wrap: pretty;
+}
+
+.tb-esc-franja .tb-esc-cita blockquote {
+  font-size: calc(19 * var(--lam-u));
+}
+
+.tb-esc-cita figcaption {
+  font-size: calc(14 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--lam-tenue);
+}
+
+.tb-esc-picto {
+  display: flex;
+  align-items: center;
+  gap: calc(22 * var(--lam-u));
+  margin: 0;
+  padding-top: calc(24 * var(--lam-u));
+  border-top: 1px solid var(--lam-linea);
+}
+
+.tb-esc-franja .tb-esc-picto {
+  gap: calc(14 * var(--lam-u));
+  padding-top: 0;
+  border-top: 0;
+}
+
+.tb-esc-franja .tb-esc-picto figcaption {
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: calc(10 * var(--lam-u));
+  row-gap: 0;
+  font-size: calc(15 * var(--lam-u));
+  line-height: 1.25;
+}
+
+.tb-esc-franja .tb-esc-picto figcaption b {
+  font-size: calc(30 * var(--lam-u));
+}
+
+.tb-esc-franja .tb-esc-picto figcaption small {
+  flex-basis: 100%;
+}
+
+.tb-esc-picto-rejilla {
+  flex: none;
+  display: grid;
+  grid-template-columns: repeat(10, calc(11 * var(--lam-u)));
+  gap: calc(4 * var(--lam-u));
+}
+
+.tb-esc-franja .tb-esc-picto-rejilla {
+  grid-template-columns: repeat(10, calc(5 * var(--lam-u)));
+  gap: calc(2 * var(--lam-u));
+}
+
+.tb-esc-picto-rejilla > i {
+  aspect-ratio: 1;
+  border-radius: calc(2.5 * var(--lam-u));
+  background: color-mix(in srgb, var(--lam-tinta) 12%, transparent);
+}
+
+.tb-esc-picto-rejilla > i.is-lleno {
+  background: var(--lam-acento);
+}
+
+.tb-esc-picto figcaption {
+  display: flex;
+  flex-direction: column;
+  gap: calc(4 * var(--lam-u));
+  min-width: 0;
+  font-size: calc(17 * var(--lam-u));
+  line-height: 1.4;
+  color: var(--lam-suave);
+}
+
+.tb-esc-picto figcaption b {
+  font-family: var(--lam-tit-fam);
+  font-size: calc(44 * var(--lam-u));
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--lam-tinta);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-esc-picto figcaption small {
+  font-size: calc(13.5 * var(--lam-u));
+  color: var(--lam-tenue);
+}
+
+.tb-esc-imagen {
+  margin: 0;
+}
+
+.tb-esc-imagen img {
+  display: block;
+  max-width: 100%;
+  max-height: calc(160 * var(--lam-u));
+  object-fit: contain;
+}
+
+.tb-esc-libre {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tb-esc-formas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tb-esc-libre-img {
+  position: absolute;
+  object-fit: contain;
+}
+
+/* --- Viaje ------------------------------------------------------------------------------- */
+
+/* La escena que sale: en un fundido, entera encima; en un viaje, solo lo que no sigue (los bloques
+   que siguen vuelan en la capa de abajo), sin fondo propio. */
+.tb-esc-capa.is-saliendo {
+  z-index: 2;
+  pointer-events: none;
+  animation: tb-esc-sale var(--esc-salida, 480ms) linear forwards;
+}
+
+.tb-esc-capa.is-saliendo[data-llegada="fundido"] {
+  animation-timing-function: var(--motion-ease-in-out);
+}
+
+.tb-esc-capa.is-saliendo:not([data-llegada="fundido"]) > .tb-esc {
+  background: transparent;
+}
+
+.tb-esc-capa.is-saliendo:not([data-llegada="fundido"]) > .tb-esc::before,
+.tb-esc-capa.is-saliendo:not([data-llegada="fundido"]) .tb-esc-pie,
+.tb-esc-capa.is-saliendo:not([data-llegada="fundido"]) .tb-lam-logo {
+  visibility: hidden;
+}
+
+/* Lo que cambia de texto en el marco entra mientras lo anterior se desvanece encima. */
+.tb-esc-capa.is-llegando :is(.tb-esc-cab, .tb-esc-columna, .tb-esc-franja, .tb-esc-libre, .tb-esc-base, .tb-lam-anots) {
+  animation: tb-esc-llega 460ms linear backwards;
+}
+
+@keyframes tb-esc-sale {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+@keyframes tb-esc-llega {
+  0%, 35% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+.tb-esc-marco[data-movimiento="reducido"] .tb-esc-capa.is-llegando :is(.tb-esc-cab, .tb-esc-columna, .tb-esc-franja, .tb-esc-libre, .tb-esc-base, .tb-lam-anots) {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-esc-capa.is-llegando :is(.tb-esc-cab, .tb-esc-columna, .tb-esc-franja, .tb-esc-libre, .tb-esc-base, .tb-lam-anots) {
+    animation: none;
+  }
+}
+
+/* Comparar por: la base de cada grupo en la leyenda, después de su nombre. */
+.tb-esc .tb-escala-ley-base {
+  margin-left: 0.4em;
+  font-size: 0.92em;
+  font-variant-numeric: tabular-nums;
+  color: var(--lam-tenue);
+}
+
+/* Barras en escena (prototipo, `.fila-pista` de 0.8em y filas a 0.66em): pista gruesa y aire entre filas, en em para
+   que crezcan con la letra del bloque. */
+.tb-esc .tb-barras {
+  row-gap: 0.7em;
+  --tb-ritmo-tope: 3.4em;
+}
+
+.tb-esc .tb-barra-pista:not(.con-causa):not(.is-conteo) {
+  height: 0.85em;
+  border-radius: 0.24em;
+}
+
+.tb-esc .tb-barra-relleno {
+  border-radius: 0.24em;
+}

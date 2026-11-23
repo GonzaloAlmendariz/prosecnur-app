@@ -76,6 +76,16 @@ describe("superficie publicada sin la app", () => {
   // Centinela: las carpetas de la superficie aún están vacías. Lo que no puede quedar mudo es el barrido:
   // su filtro encuentra los archivos de una carpeta que ya los tiene, y cada carpeta declarada cuelga de
   // un árbol que existe (si `tablero/` se mueve, esto se pone rojo en vez de vigilar nada).
+  it("el escenario de los recorridos es superficie publicada: importar la app desde escenas/ se detecta", () => {
+    expect(SUPERFICIE_PUBLICADA).toContain("features/dashboard/tablero/escenas/");
+    expect(archivos(path.join(SRC, "features/dashboard/tablero/escenas")).length).toBeGreaterThan(3);
+    const desde = "features/dashboard/tablero/escenas/Escenario.tsx";
+    expect(motivoProhibido(desde, "../estado/useCargasEnVivo")).toBe("store");
+    expect(motivoProhibido(desde, "../estado/useResultados")).toBe("store");
+    expect(motivoProhibido(desde, "../../../../api/dashboardTablero")).toBe("src/api");
+    expect(motivoProhibido(desde, "../modelo/escenas")).toBeNull();
+  });
+
   it("el barrido encuentra archivos y las carpetas declaradas cuelgan de un árbol que existe", () => {
     expect(archivos(path.join(SRC, "features/dashboard/tablero/modelo")).length).toBeGreaterThan(3);
     for (const carpeta of SUPERFICIE_PUBLICADA) expect(existsSync(path.dirname(path.join(SRC, carpeta))), carpeta).toBe(true);

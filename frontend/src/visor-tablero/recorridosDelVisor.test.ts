@@ -6,6 +6,7 @@ import { normalizarTablero, tableroVacio } from "../features/dashboard/tablero/m
 import { pasoNuevo } from "../features/dashboard/tablero/modelo/operacionesDeRecorridos";
 import type { Bloque, Recorrido, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 import {
+  AVISO_BLOQUE_FUERA_DEL_PAQUETE,
   enunciadosDelIndice,
   fichaDelTablero,
   leerRecorridoDeDireccion,
@@ -157,3 +158,9 @@ describe("escenas en el paquete", () => {
   });
 });
 
+describe("aviso de un bloque que el paquete no trae", () => {
+  it("habla de la escena, que es lo que el visor dibuja", () => {
+    expect(AVISO_BLOQUE_FUERA_DEL_PAQUETE.titulo).toBe("Bloque no publicado");
+    expect(AVISO_BLOQUE_FUERA_DEL_PAQUETE.detalle).toBe("La escena muestra un bloque que el paquete del tablero no trae.");
+  });
+});

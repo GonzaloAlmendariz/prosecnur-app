@@ -485,3 +485,17 @@ body.tb-pres-abierta {
 .tb-pres-caja .tb-pres-lamina.is-entrando .tb-lam[data-hasta="4"] [data-parte="5"] {
   animation: none;
 }
+
+/* --- Escenas (ADR 0151, recorridos por escenas) ---------------------------------------- */
+/* Un solo escenario que viaja entre escenas: el movimiento es suyo (`escenas/vuelo.ts`). */
+
+.tb-pres-lamina.is-escena > .tb-esc-marco {
+  height: 100%;
+  border-radius: 10px;
+  box-shadow: 0 40px 100px -30px color-mix(in srgb, black 70%, transparent);
+}
+
+.tb-pres-sig-caja .tb-esc-marco {
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 18%, transparent);
+}

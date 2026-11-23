@@ -16,16 +16,24 @@
  * un cambio inmediato. En Transformar lo que sale se desvanece mientras entra lo nuevo (un
  * fundido cruzado): entre una lámina y la siguiente nunca queda la lámina vacía.
  *
- * Quien monta dibuja cada lámina (`dibujar`): la app con sus cifras de R y el visor con
- * las del paquete. La vista del expositor y "Explorar el tablero" solo aparecen si quien
- * monta los ofrece (`notaDe`, `alExplorar`): la nota del expositor no viaja al visor.
+ * Con `escenas` (ADR 0151, recorridos por escenas) la presentación dibuja cada escena completa
+ * con el escenario (`escenas/Escenario.tsx`), que viaja entre ellas con el vuelo con reacomodo;
+ * la escena no se construye clic a clic: `movimiento.por_partes` escalona su entrada. Quien monta
+ * solo dice de dónde salen las cifras (`FuenteDeEscenas.useCargas`): la app del motor, el visor
+ * del paquete. Sin `escenas`, quien monta dibuja cada lámina (`dibujar`), como antes.
+ *
+ * La vista del expositor y "Explorar el tablero" solo aparecen si quien monta los ofrece
+ * (`notaDe`, `alExplorar`): la nota del expositor no viaja al visor.
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { ChevronLeft, ChevronRight, Clock, Columns2, Maximize2, MousePointer2, Undo2, X } from "../../../../vendor/lucide-react";
 import type { Recorrido } from "../modelo/tipos";
+import { escenasDelRecorrido } from "../escenas/entradas";
+import { Escenario } from "../escenas/Escenario";
+import type { FuenteDeEscenas } from "../escenas/fuente";
 import { Expositor } from "./Expositor";
 import { partesDeLaLamina } from "./Lamina";
 import { usePresentacion } from "./usePresentacion";
@@ -38,8 +46,10 @@ export type PresentacionProps = {
   recorrido: Recorrido;
   desde: number;
   movimientoReducido: boolean;
-  /** La lámina `indice` con sus cifras, en modo presentar (o en miniatura, para la vista del expositor). */
-  dibujar: (indice: number, opciones: OpcionesDeDibujo) => ReactNode;
+  /** La lámina `indice` con sus cifras, en modo presentar (o en miniatura, para la vista del expositor). Sin `escenas`. */
+  dibujar?: (indice: number, opciones: OpcionesDeDibujo) => ReactNode;
+  /** Las escenas del recorrido con su origen de cifras: la presentación usa el escenario y no `dibujar`. */
+  escenas?: FuenteDeEscenas;
   alSalir: (indiceFinal: number) => void;
   alCambiar?: (indice: number) => void;
   /** La nota del expositor de cada lámina. Sin ella no se ofrece la vista del expositor (el visor no la tiene). */
@@ -54,9 +64,13 @@ export type PresentacionProps = {
 /** Pausa del puntero tras la cual los controles se apartan. */
 const QUIETO_MS = 2600;
 
-export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, alSalir, alCambiar, notaDe, expositor: expositorInicial = false, alExpositor, alExplorar }: PresentacionProps) {
+export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, escenas: fuente, alSalir, alCambiar, notaDe, expositor: expositorInicial = false, alExpositor, alExplorar }: PresentacionProps) {
   const raiz = useRef<HTMLElement | null>(null);
   const total = recorrido.pasos.length;
+  const escenas = useMemo(() => (fuente ? escenasDelRecorrido(fuente.tablero, fuente.recorrido) : null), [fuente]);
+  // Con escenas se habla de escenas; con láminas, de láminas.
+  const unidad = escenas ? "escena" : "lámina";
+  const Unidad = escenas ? "Escena" : "Lámina";
   const indiceVigente = useRef(desde);
   const [expositor, setExpositor] = useState(Boolean(notaDe) && expositorInicial);
   const [atajos, setAtajos] = useState(false);
@@ -77,8 +91,8 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
     movimientoReducido,
     alSalir: () => alSalir(indiceVigente.current),
     alCambiar,
-    construye: (i) => recorrido.pasos[i]?.construir === true,
-    duracion: (i) => recorrido.pasos[i]?.duracion ?? null,
+    construye: (i) => !escenas && recorrido.pasos[i]?.construir === true,
+    duracion: (i) => (escenas ? escenas[i]?.movimiento.segundos ?? null : recorrido.pasos[i]?.duracion ?? null),
     alAccion: (a) => {
       if (a === "expositor") cambiarExpositorRef.current(!expositorRef.current);
       else if (a === "atajos") setAtajos((v) => !v);
@@ -104,8 +118,10 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
 
   // Las partes de la lámina que entra se leen de su dibujo: la construcción avanza por las que tiene.
   const fijarPartes = pres.fijarPartes;
+  // Una escena no se construye clic a clic: entra entera (por partes, escalonada).
+  const conEscenas = escenas !== null;
   useLayoutEffect(() => {
-    const marco = caja.current?.querySelector(".tb-pres-lamina:not(.is-saliendo) .tb-lam");
+    const marco = conEscenas ? null : caja.current?.querySelector(".tb-pres-lamina:not(.is-saliendo) .tb-lam");
     fijarPartes(marco ? partesDeLaLamina(marco) : []);
   });
 
@@ -169,13 +185,18 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
         <i style={{ transform: `scaleX(${progreso})` }} />
       </div>
       <div className="tb-pres-cuerpo">
-        <div ref={caja} className="tb-pres-caja" data-transicion={efectiva} data-sentido={pres.sentido}>
-          {saliente && pres.saliente !== null ? (
+        <div ref={caja} className="tb-pres-caja" data-transicion={escenas ? "escenas" : efectiva} data-sentido={pres.sentido}>
+          {fuente && escenas ? (
+            <div className="tb-pres-lamina is-escena">
+              <Escenario fuente={fuente} escenas={escenas} indice={pres.indice} movimientoReducido={movimientoReducido} />
+            </div>
+          ) : null}
+          {!escenas && dibujar && saliente && pres.saliente !== null ? (
             <div key={`s-${pres.vuelta}`} className="tb-pres-lamina is-saliendo" aria-hidden="true">
               {dibujar(pres.saliente, {})}
             </div>
           ) : null}
-          {paso ? (
+          {!escenas && dibujar && paso ? (
             <div
               key={`e-${pres.vuelta}`}
               className={`tb-pres-lamina${pres.saliente !== null ? " is-entrando" : ""}`}
@@ -187,7 +208,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
           {pres.fin ? (
             <div className="tb-pres-final" role="status">
               <b>Fin del recorrido</b>
-              <span>{`${recorrido.nombre}, ${total} ${total === 1 ? "lámina" : "láminas"}`}</span>
+              <span>{`${recorrido.nombre}, ${total} ${total === 1 ? unidad : `${unidad}s`}`}</span>
               <div className="tb-pres-final-acciones">
                 <button type="button" className="tb-pres-b is-texto" onClick={pres.volverAlInicio}>
                   <Undo2 size={15} aria-hidden="true" />
@@ -212,16 +233,23 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
             indice={pres.indice}
             total={total}
             nota={notaDe(pres.indice)}
-            siguiente={pres.indice < total - 1 ? dibujar(pres.indice + 1, { mini: true }) : null}
+            unidad={unidad}
+            siguiente={
+              pres.indice >= total - 1
+                ? null
+                : fuente && escenas
+                  ? <Escenario key={pres.indice + 1} fuente={fuente} escenas={escenas} indice={pres.indice + 1} movimientoReducido quieto mini />
+                  : dibujar?.(pres.indice + 1, { mini: true }) ?? null
+            }
           />
         ) : null}
       </div>
       <div className="tb-pres-ctl" role="toolbar" aria-label="Controles de la presentación">
-        <button type="button" className="tb-pres-b" aria-label="Lámina anterior" disabled={pres.indice === 0 && !pres.fin} onClick={pres.anterior}>
+        <button type="button" className="tb-pres-b" aria-label={`${Unidad} anterior`} disabled={pres.indice === 0 && !pres.fin} onClick={pres.anterior}>
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
         <span className="tb-pres-cuenta" aria-live="polite">{`${pres.indice + 1} de ${total}`}</span>
-        <button type="button" className="tb-pres-b" aria-label="Lámina siguiente" disabled={pres.fin} onClick={pres.siguiente}>
+        <button type="button" className="tb-pres-b" aria-label={`${Unidad} siguiente`} disabled={pres.fin} onClick={pres.siguiente}>
           <ChevronRight size={18} aria-hidden="true" />
         </button>
         <span className="tb-pres-sep" aria-hidden="true" />
@@ -266,11 +294,11 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
         <b className="tb-pres-atajos-tit">Atajos de teclado</b>
         <dl>
           <dt><kbd>→</kbd> <kbd>Espacio</kbd></dt>
-          <dd>Siguiente paso o lámina</dd>
+          <dd>{escenas ? "Escena siguiente" : "Siguiente paso o lámina"}</dd>
           <dt><kbd>←</kbd></dt>
-          <dd>Lámina anterior</dd>
+          <dd>{`${Unidad} anterior`}</dd>
           <dt><kbd>Inicio</kbd> <kbd>Fin</kbd></dt>
-          <dd>Primera y última lámina</dd>
+          <dd>{`Primera y última ${unidad}`}</dd>
           <dt><kbd>A</kbd></dt>
           <dd>Reproducción automática</dd>
           {notaDe ? (
@@ -287,7 +315,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, al
           <dd>Terminar la presentación</dd>
         </dl>
       </div>
-      <p className="tb-pres-anuncio" aria-live="polite">{paso ? `Lámina ${pres.indice + 1} de ${total}: ${paso.titular}` : ""}</p>
+      <p className="tb-pres-anuncio" aria-live="polite">{paso ? `${Unidad} ${pres.indice + 1} de ${total}: ${escenas?.[pres.indice]?.titular ?? paso.titular}` : ""}</p>
     </section>
   );
 }
