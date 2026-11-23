@@ -66,6 +66,10 @@ describe("texto de la base de un grupo", () => {
     expect(tituloDeGrupo({ etiqueta: "Otro", base: 2 })).toBe("Otro: 2 casos");
     expect(tituloDeGrupo({ etiqueta: "Otro", base: null })).toBe("Otro");
     expect(encabezadoDeGrupo({ etiqueta: "Otro", base: null })).toBe("Otro (sin base)");
+    expect(casosDelGrupo(9, 597)).toBe("de 9 a 597 casos");
+    expect(casosDelGrupo(9, 9)).toBe("9 casos");
+    expect(tituloDeGrupo({ etiqueta: "Otro", base: 9, baseHasta: 597 })).toBe("Otro: de 9 a 597 casos");
+    expect(encabezadoDeGrupo({ etiqueta: "Otro", base: 1, baseHasta: 2 })).toBe("Otro (de 1 a 2 casos)");
   });
 });
 
@@ -105,11 +109,18 @@ describe("Mapa de calor", () => {
     expect(host.querySelector(".tb-solo-lector table")?.textContent).toContain("Otro (2 casos)");
   });
 
-  it("si dos preguntas traen bases distintas para el mismo grupo no se elige una", () => {
+  it("si dos preguntas traen bases distintas para el mismo grupo se dice el rango y cada celda su base exacta", () => {
     const r = variasDe(GRUPOS);
     const partes = r.partes.map((p, i) => (i === 1 ? { ...p, resultado: { ...p.resultado, celdas: p.resultado.celdas.map((c) => ({ ...c, denominador: 1 })) } } : p));
     pintar(MapaCalor, bVarias("mapa_calor"), { ...r, partes });
-    expect(host.querySelectorAll(".tb-calor-base")).toHaveLength(0);
+    expect(visibles(".tb-calor-col .tb-calor-base")).toEqual(["de 1 a 640 casos", "de 1 a 641 casos", "de 1 a 2 casos"]);
+    const tabla = host.querySelector(".tb-solo-lector table")?.textContent ?? "";
+    expect(tabla).toContain("Otro (de 1 a 2 casos)");
+    expect(tabla).not.toContain("sin base");
+    expect(tabla).toContain("1 caso");
+    const celdasConTitulo = [...host.querySelectorAll(".tb-calor-celda")].map((e) => e.getAttribute("title") ?? "");
+    expect(celdasConTitulo.some((t) => t.includes("2 casos"))).toBe(true);
+    expect(celdasConTitulo.some((t) => t.includes(", 1 caso"))).toBe(true);
   });
 
   it("sin base no se muestra nada a la vista", () => {
@@ -124,6 +135,13 @@ describe("Líneas", () => {
     pintar(Lineas, bVarias("lineas"), variasDe(GRUPOS));
     expect(visibles(".tb-lineas-x > span > b")).toEqual(["Hombre", "Mujer", "Otro"]);
     expect(visibles(".tb-lineas-x > span > small")).toEqual(["640 casos", "641 casos", "2 casos"]);
+  });
+
+  it("con bases distintas entre preguntas el eje dice el rango", () => {
+    const r = variasDe(GRUPOS);
+    const partes = r.partes.map((p, i) => (i === 1 ? { ...p, resultado: { ...p.resultado, celdas: p.resultado.celdas.map((c) => ({ ...c, denominador: 1 })) } } : p));
+    pintar(Lineas, bVarias("lineas"), { ...r, partes });
+    expect(visibles(".tb-lineas-x > span > small")).toEqual(["de 1 a 640 casos", "de 1 a 641 casos", "de 1 a 2 casos"]);
   });
 
   it("sin base el eje solo lleva los nombres", () => {

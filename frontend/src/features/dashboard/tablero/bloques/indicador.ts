@@ -16,7 +16,8 @@
 import type { Bloque, Celda, Resultado } from "../modelo/tipos";
 import { codigoDelAspecto } from "./BloqueMarco";
 
-export type Segmento = { codigo: string; etiqueta: string; base: number | null };
+/** `baseHasta` solo existe cuando las preguntas traen bases distintas para el grupo: `base` es la menor y `baseHasta` la mayor. */
+export type Segmento = { codigo: string; etiqueta: string; base: number | null; baseHasta?: number | null };
 
 /** Segmentos de un cruce, en el orden en que R los escribe, con la base de cada uno (`denominador`). */
 export function segmentosDe(r: Resultado): Segmento[] {

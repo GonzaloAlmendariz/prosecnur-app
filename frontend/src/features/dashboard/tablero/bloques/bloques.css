@@ -474,6 +474,7 @@
 .tb-calor-esquina { min-height: 1px; }
 .tb-calor-col { align-self: end; padding: 0 2px 4px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); overflow-wrap: normal; hyphens: manual; }
 .tb-calor-col > .tb-calor-base { display: block; margin-top: 1px; font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-calor-col > .tb-calor-base[data-rango] { white-space: normal; }
 .tb-calor-rot { min-width: 72px; padding-right: 8px; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; align-self: center; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); }
 .tb-calor-celda { display: grid; place-items: center; min-height: 34px; border-radius: 6px; background: color-mix(in srgb, var(--tb-calor-tono, var(--pulso-data-seq-4)) var(--tb-calor, 0%), var(--tb-superficie)); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
 .tb-calor-celda.is-oscura { color: var(--tb-superficie); }

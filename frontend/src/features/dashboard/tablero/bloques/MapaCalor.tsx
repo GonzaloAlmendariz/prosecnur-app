@@ -35,7 +35,7 @@ import {
   type QueSeCompara,
   type Segmento,
 } from "./indicador";
-import { encabezadoDeGrupo, tituloDeGrupo } from "./baseDeGrupo";
+import { baseDeCelda, casosDelGrupo, encabezadoDeGrupo, tituloDeGrupo } from "./baseDeGrupo";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { TablaEquivalente } from "./Tabla";
 import { formatoEntero } from "../modelo/formato";
@@ -63,22 +63,35 @@ function textoAccesible(c: Celda | undefined, escala: EscalaDelIndicador, contex
   return c ? causaCortaDeFila(c, r, contextoMinimo) : "Sin cifra";
 }
 
+/** El texto de una celda con su base exacta cuando la columna dice un rango ("3.20, 9 casos"). */
+export function textoDeCelda(texto: string, s: Segmento, c: Celda | undefined): string {
+  const base = c ? baseDeCelda(s, c.denominador) : null;
+  return base ? `${texto}, ${base}` : texto;
+}
+
 /**
  * Columnas: los segmentos de todas las partes, en el orden en que aparecen. La base de una columna es la que traen
- * las partes; si dos preguntas traen bases distintas para el mismo grupo no se elige una (queda sin base).
+ * las partes; si dos preguntas traen bases distintas para el mismo grupo, `base` es la menor y `baseHasta` la mayor
+ * (el rango sale de lo que el resultado ya trae). Sin base queda solo cuando ninguna parte la trae.
  */
 export function columnasDelCalor(partes: readonly ParteDeResultado[]): Segmento[] {
   const out = new Map<string, Segmento>();
-  const distintas = new Set<string>();
+  const minimos = new Map<string, number>();
+  const maximos = new Map<string, number>();
   for (const p of partes) {
     for (const s of segmentosDe(p.resultado)) {
-      const previo = out.get(s.codigo);
-      if (!previo) out.set(s.codigo, { ...s });
-      else if (previo.base === null) previo.base = s.base;
-      else if (s.base !== null && s.base !== previo.base) distintas.add(s.codigo);
+      if (!out.has(s.codigo)) out.set(s.codigo, { codigo: s.codigo, etiqueta: s.etiqueta, base: null });
+      if (s.base === null) continue;
+      minimos.set(s.codigo, Math.min(minimos.get(s.codigo) ?? s.base, s.base));
+      maximos.set(s.codigo, Math.max(maximos.get(s.codigo) ?? s.base, s.base));
     }
   }
-  return [...out.values()].map((s) => (distintas.has(s.codigo) ? { ...s, base: null } : s));
+  return [...out.values()].map((s) => {
+    const min = minimos.get(s.codigo);
+    const max = maximos.get(s.codigo);
+    if (min === undefined || max === undefined) return s;
+    return max === min ? { ...s, base: min } : { ...s, base: min, baseHasta: max };
+  });
 }
 
 type Cuerpo = {
@@ -107,7 +120,7 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
   }));
   const eq = {
     columnas: ["Pregunta", ...columnas.map(encabezadoDeGrupo)],
-    filas: filas.map((f) => [f.nombre, ...f.celdas.map(({ c, r }) => textoAccesible(c, escala, contexto.minimo, r))]),
+    filas: filas.map((f) => [f.nombre, ...f.celdas.map(({ s, c, r }) => textoDeCelda(textoAccesible(c, escala, contexto.minimo, r), s, c))]),
   };
   // Con colores elegidos para la lista, la intensidad va hacia el color de la opción que se compara.
   const variable = partes[0]?.clave ?? null;
@@ -122,7 +135,11 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
         {columnas.map((s) => (
           <span key={s.codigo} className={`tb-calor-col${atenuada(resaltado, segmento, s.codigo) ? " is-atenuado" : ""}`} title={tituloDeGrupo(s)}>
             {s.etiqueta}
-            {s.base !== null ? <small className="tb-calor-base">{formatoCasos(s.base)}</small> : null}
+            {s.base !== null ? (
+              <small className="tb-calor-base" data-rango={s.baseHasta != null ? "si" : undefined}>
+                {casosDelGrupo(s.base, s.baseHasta)}
+              </small>
+            ) : null}
           </span>
         ))}
         {filas.map((f, i) => (
@@ -133,7 +150,7 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
             {f.celdas.map(({ s, c, r }) => {
               if (!dibujable(c)) {
                 return (
-                  <span key={s.codigo} className="tb-calor-celda is-vacia" title={textoAccesible(c, escala, contexto.minimo, r)}>
+                  <span key={s.codigo} className="tb-calor-celda is-vacia" title={textoDeCelda(textoAccesible(c, escala, contexto.minimo, r), s, c)}>
                     {c?.estado === "base_insuficiente" ? <small>{formatoEntero(c.n)}</small> : null}
                   </span>
                 );
@@ -146,7 +163,7 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
                   key={`${s.codigo}-${pct}`}
                   className={`tb-calor-celda tb-aparece${pct > 55 && !claroDeLista ? " is-oscura" : ""}${atenuada(resaltado, segmento, s.codigo) ? " is-atenuado" : ""}`}
                   style={{ "--tb-calor": `${pct}%` } as CSSProperties}
-                  title={lector ? undefined : `${f.nombre}, ${s.etiqueta}: ${textoAccesible(c, escala, contexto.minimo, r)}`}
+                  title={lector && !baseDeCelda(s, c.denominador) ? undefined : `${f.nombre}, ${s.etiqueta}: ${textoDeCelda(textoAccesible(c, escala, contexto.minimo, r), s, c)}`}
                   {...marca(
                     {
                       celda: { ...c, etiqueta: `${f.nombre.replace(/[.:;,]+$/, "")}, ${s.etiqueta}` },

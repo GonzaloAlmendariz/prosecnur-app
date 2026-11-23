@@ -25,8 +25,8 @@ import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila } from "./causas";
 import { EstadoPorCompletar, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { celdaDelIndicador, dibujable, escalaDelIndicador, leyendaDeHuecos, nombreAccesibleDelGrafico, nombreDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara } from "./indicador";
-import { columnasDelCalor } from "./MapaCalor";
-import { encabezadoDeGrupo, tituloDeGrupo } from "./baseDeGrupo";
+import { columnasDelCalor, textoDeCelda } from "./MapaCalor";
+import { casosDelGrupo, encabezadoDeGrupo, tituloDeGrupo } from "./baseDeGrupo";
 import { TONOS_CATEGORICOS, baseDePartes, nombreDePregunta, partesDe, tonoCategorico } from "./partes";
 import { TablaEquivalente } from "./Tabla";
 import { colorDeLaCifra } from "./colorDeOpcion";
@@ -163,7 +163,8 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
     columnas: ["Pregunta", ...columnas.map(encabezadoDeGrupo)],
     filas: series.map((s) => [
       s.nombre,
-      ...s.celdas.map((c) =>
+      ...s.celdas.map((c, k) =>
+        textoDeCelda(
         dibujable(c)
           ? escala.tipo === "promedio"
             ? formatoDecimal(c.valor, 2)
@@ -173,6 +174,9 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
             : c
               ? causaCortaDeFila(c, s.r, contexto.minimo)
               : "Sin cifra",
+          columnas[k],
+          c,
+        ),
       ),
     ]),
   };
@@ -252,7 +256,11 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
             return (
               <span key={s.codigo} title={tituloDeGrupo(s)} style={{ gridColumnStart: i + 1 }} data-corto={paso > 1 ? sinLugar(paso) : undefined} data-corto-angosto={sinLugar(paso * 2)}>
                 <b>{s.etiqueta}</b>
-                {s.base !== null ? <small className="tb-lineas-base">{formatoCasos(s.base)}</small> : null}
+                {s.base !== null ? (
+                  <small className="tb-lineas-base" data-rango={s.baseHasta != null ? "si" : undefined}>
+                    {casosDelGrupo(s.base, s.baseHasta)}
+                  </small>
+                ) : null}
               </span>
             );
           })}

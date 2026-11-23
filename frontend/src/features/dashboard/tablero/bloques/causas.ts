@@ -115,10 +115,13 @@ export function notaDeConteo(minimo: MinimoCasos): string {
   return `Conteo, sin porcentaje: menos de ${minimo.insuficiente} casos`;
 }
 
-/** Base al pie: "Base: 1,283 casos", con su denominador cuando es una pregunta de varias opciones. */
+/**
+ * Base al pie: "Base: 1,283 casos", con su denominador cuando es una pregunta de varias opciones. Un cruce de una
+ * pregunta de varias opciones tiene `medida` "cruce": lo dice la marca del resultado (`proporciones_suman_uno` falso).
+ */
 export function textoDeBase(r: Resultado | null): string {
   if (!r || r.base === null || sinCasos(r)) return "";
-  const sufijo = r.medida === "multiple" ? " que marcaron alguna opción" : "";
+  const sufijo = r.medida === "multiple" || r.proporciones_suman_uno === false ? " que marcaron alguna opción" : "";
   return `Base: ${formatoCasos(r.base)}${sufijo}`;
 }
 
