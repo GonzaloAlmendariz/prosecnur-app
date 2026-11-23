@@ -178,19 +178,27 @@ export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: Bl
     formatoEntero,
   );
   const pie = [medida, bases].filter(Boolean).join(". ");
+  // Lo que falta se decide con el documento, antes que la carga: sin la pregunta de las columnas el motor rechaza
+  // la consulta, y el bloque diría que no pudo cargar en vez de pedir lo que falta.
+  const conPreguntas = (bloque.consulta?.variables.length ?? 0) > 0;
+  const falta = !conPreguntas ? null : !cruce ? "segmento" : !que ? "cifra" : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
-      {segunCarga(
-        carga,
-        (res) => {
-          if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
-          if (!bloque.consulta?.cruce) return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta de las columnas." modo={contexto.modo} />;
-          if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
-          if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
-          return <Rejilla bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
-        },
-        bloque,
-        contexto.modo,
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={falta ? null : pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
+      {falta === "segmento" ? (
+        <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel, en Comparar por, la pregunta de las columnas." modo={contexto.modo} />
+      ) : falta === "cifra" ? (
+        <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />
+      ) : (
+        segunCarga(
+          carga,
+          (res) => {
+            if (!res || !lectura || !que) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
+            if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
+            return <Rejilla bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
+          },
+          bloque,
+          contexto.modo,
+        )
       )}
     </BloqueMarco>
   );

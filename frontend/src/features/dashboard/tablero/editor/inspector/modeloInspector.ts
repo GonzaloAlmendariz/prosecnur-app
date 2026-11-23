@@ -6,7 +6,7 @@
  */
 
 import { DE_VARIAS_PREGUNTAS, medidaPara, perfilDe, type PerfilDePregunta } from "../../modelo/compatibles";
-import type { Bloque, Consulta, ItemDeCifra, Tablero, VariableDeFuente, Escalas, Territorio } from "../../modelo/tipos";
+import type { Bloque, Consulta, ItemDeCifra, ObjetoLibre, VariableDeFuente, Escalas, Territorio } from "../../modelo/tipos";
 
 export function porNombre(variables: readonly VariableDeFuente[]): Map<string, VariableDeFuente> {
   return new Map(variables.map((v) => [v.variable, v]));
@@ -36,6 +36,66 @@ export function consultaConPregunta(b: Bloque, v: VariableDeFuente): Consulta {
   return { ...base, medida: medidaPara(b.tipo, v.tipo), variables: [v.variable], cruce: null };
 }
 
+/**
+ * El aspecto con el título de partida que corresponde a las preguntas `despues` del bloque. Con una sola
+ * pregunta, su enunciado: sin él, la vista mostraría el nombre interno de la pregunta. Con varias, ninguno: el
+ * bloque se nombra por su tipo hasta que el analista le escriba uno. Solo se toca un título de partida (ninguno,
+ * o el enunciado de una de las preguntas `antes`); el que escribió el analista se conserva.
+ */
+export function conTituloDePartida(
+  aspecto: ObjetoLibre,
+  antes: readonly string[],
+  despues: readonly string[],
+  enunciados: Readonly<Record<string, string>>,
+): ObjetoLibre {
+  const actual = typeof aspecto.titulo === "string" ? aspecto.titulo.trim() : "";
+  const dePartida = !actual || antes.some((v) => (enunciados[v] ?? "").trim() === actual);
+  if (!dePartida) return aspecto;
+  const nuevo = despues.length === 1 ? (enunciados[despues[0]] ?? "").trim() : "";
+  if (nuevo === actual) return aspecto;
+  const { titulo: _titulo, ...resto } = aspecto;
+  return nuevo ? { ...resto, titulo: nuevo } : resto;
+}
+
+/** Enunciados de las preguntas: los que el bloque ya guarda y, encima, los de la fuente. */
+export function enunciadosDelBloque(b: Bloque, fuente: ReadonlyMap<string, VariableDeFuente>, vars: readonly string[]): Record<string, string> {
+  const guardados = b.aspecto.enunciados;
+  const out: Record<string, string> = {};
+  if (guardados && typeof guardados === "object" && !Array.isArray(guardados)) {
+    for (const [k, e] of Object.entries(guardados)) if (typeof e === "string" && e.trim()) out[k] = e;
+  }
+  for (const v of vars) {
+    const e = fuente.get(v)?.etiqueta;
+    if (e && e.trim()) out[v] = e;
+  }
+  return out;
+}
+
+function conEnunciado(aspecto: ObjetoLibre, v: VariableDeFuente): ObjetoLibre {
+  const previos = aspecto.enunciados;
+  const base = previos && typeof previos === "object" && !Array.isArray(previos) ? previos : {};
+  return v.etiqueta ? { ...aspecto, enunciados: { ...base, [v.variable]: v.etiqueta } } : aspecto;
+}
+
+/**
+ * Consulta y aspecto de un bloque de varias preguntas al sumarle una: guarda su enunciado (el visor nombra las
+ * filas con él) y pone el título de partida (`conTituloDePartida`).
+ */
+export function bloqueConPreguntaSumada(b: Bloque, v: VariableDeFuente, fuente: ReadonlyMap<string, VariableDeFuente>): Pick<Bloque, "consulta" | "aspecto"> {
+  const antes = b.consulta?.variables ?? [];
+  const consulta = b.consulta ? { ...b.consulta, variables: [...antes, v.variable] } : consultaConPregunta(b, v);
+  const aspecto = conTituloDePartida(conEnunciado(b.aspecto, v), antes, consulta.variables, enunciadosDelBloque(b, fuente, consulta.variables));
+  return { consulta, aspecto };
+}
+
+/** Consulta y aspecto de un bloque de varias preguntas al quitarle una, con el título de partida que corresponde. */
+export function bloqueConPreguntaQuitada(b: Bloque, variable: string, fuente: ReadonlyMap<string, VariableDeFuente>): Pick<Bloque, "consulta" | "aspecto"> {
+  if (!b.consulta) return { consulta: b.consulta, aspecto: b.aspecto };
+  const antes = b.consulta.variables;
+  const variables = antes.filter((x) => x !== variable);
+  return { consulta: { ...b.consulta, variables }, aspecto: conTituloDePartida(b.aspecto, antes, variables, enunciadosDelBloque(b, fuente, antes)) };
+}
+
 /** ¿El bloque lleva varias preguntas? */
 export function esDeVarias(b: Bloque): boolean {
   return DE_VARIAS_PREGUNTAS.has(b.tipo);
@@ -63,6 +123,11 @@ export function itemNuevo(items: readonly ItemDeCifra[], v: VariableDeFuente | n
 export const TIPOS_QUE_PASAN_A_CRUCE: readonly Bloque["tipo"][] = ["barras", "ranking", "dona", "tabla", "escala"];
 /** Clave del aspecto donde el Cruce recuerda de qué tipo venía, para volver al quitar la comparación. */
 export const TIPO_ANTES_DEL_CRUCE = "tipo_previo";
+/**
+ * Tipos de varias preguntas que se dibujan por las categorías de otra (`consulta.cruce`): las columnas del mapa
+ * de calor, el eje de las líneas, los puntos de la dispersión. Elegirla no cambia el tipo ni la cifra elegida.
+ */
+export const TIPOS_QUE_COMPARAN_POR_NATURALEZA: readonly Bloque["tipo"][] = ["mapa_calor", "lineas", "dispersion"];
 
 /**
  * Causa por la que el bloque no compara por otra pregunta, o `null` si puede: un Cruce, o un gráfico de una
@@ -72,6 +137,8 @@ export function causaSinCompararPor(b: Bloque, tipoDeLaPregunta: VariableDeFuent
   if (b.consulta?.comparar_bases?.length) return "El gráfico ya compara entre bases.";
   if (b.tipo === "fila_cifras") return "No aplica a una fila de cifras.";
   if (b.tipo === "cruce") return null;
+  // El mapa de calor, las líneas y la dispersión se dibujan por las categorías de otra pregunta: la necesitan.
+  if (TIPOS_QUE_COMPARAN_POR_NATURALEZA.includes(b.tipo)) return b.consulta?.variables.length ? null : "Primero elige las preguntas del gráfico.";
   if (!TIPOS_QUE_PASAN_A_CRUCE.includes(b.tipo) || (b.consulta?.variables.length ?? 0) !== 1) return "Este tipo de gráfico no compara por otra pregunta.";
   if (tipoDeLaPregunta !== "unica" && tipoDeLaPregunta !== "escala") return "Solo se compara una pregunta de una opción o de escala.";
   return null;
@@ -84,12 +151,17 @@ export function causaSinCompararPor(b: Bloque, tipoDeLaPregunta: VariableDeFuent
 export function bloqueQueComparaPor(b: Bloque, segmento: string): Pick<Bloque, "tipo" | "consulta" | "aspecto"> {
   if (!b.consulta) return { tipo: b.tipo, consulta: b.consulta, aspecto: b.aspecto };
   if (b.tipo === "cruce") return { tipo: "cruce", consulta: { ...b.consulta, cruce: segmento }, aspecto: b.aspecto };
+  // Conserva la medida: el promedio por columna sigue siendo promedio.
+  if (TIPOS_QUE_COMPARAN_POR_NATURALEZA.includes(b.tipo)) {
+    return { tipo: b.tipo, consulta: { ...b.consulta, medida: b.consulta.medida === "promedio" ? "promedio" : "cruce", cruce: segmento }, aspecto: b.aspecto };
+  }
   return { tipo: "cruce", consulta: { ...b.consulta, medida: "cruce", cruce: segmento }, aspecto: { ...b.aspecto, [TIPO_ANTES_DEL_CRUCE]: b.tipo } };
 }
 
 /** El Cruce sin comparación: vuelve al tipo del que venía (o queda en Cruce, sin segmento, si nació así). */
 export function bloqueSinCompararPor(b: Bloque): Pick<Bloque, "tipo" | "consulta" | "aspecto"> {
   if (!b.consulta) return { tipo: b.tipo, consulta: b.consulta, aspecto: b.aspecto };
+  if (TIPOS_QUE_COMPARAN_POR_NATURALEZA.includes(b.tipo)) return { tipo: b.tipo, consulta: { ...b.consulta, cruce: null }, aspecto: b.aspecto };
   const previo = b.aspecto[TIPO_ANTES_DEL_CRUCE];
   const tipo = typeof previo === "string" && (TIPOS_QUE_PASAN_A_CRUCE as readonly string[]).includes(previo) ? (previo as Bloque["tipo"]) : null;
   if (!tipo) return { tipo: b.tipo, consulta: { ...b.consulta, cruce: null }, aspecto: b.aspecto };

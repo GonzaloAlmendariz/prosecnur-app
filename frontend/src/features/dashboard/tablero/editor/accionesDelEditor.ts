@@ -25,7 +25,11 @@ import {
   actualizarBloque,
   type Alineacion,
 } from "../modelo/operaciones";
+import { avisoDeBorrarBloques, efectoDeBorrarBloques } from "../modelo/escenasSinBloques";
 import type { Filtro, Tablero, TipoBloque } from "../modelo/tipos";
+
+/** Duración del aviso de borrar cuando dice qué pasó con las escenas de los recorridos. */
+const DURACION_CON_DETALLE = 9000;
 
 function documento(): Tablero | null {
   return useTableroStore.getState().documento;
@@ -54,10 +58,14 @@ export function borrarSeleccion(paginaId: string): void {
   const doc = documento();
   const ids = useSeleccionStore.getState().ids;
   if (!doc || !ids.length) return;
+  // El efecto en los recorridos se mide antes de borrar: después ya no quedan las escenas que mostraban el bloque.
+  const deLaPagina = doc.paginas.find((p) => p.id === paginaId)?.bloques.filter((b) => ids.includes(b.id)).map((b) => b.id) ?? [];
+  const detalle = avisoDeBorrarBloques(efectoDeBorrarBloques(doc, deLaPagina), deLaPagina.length) ?? undefined;
   if (!editar(borrarBloques(doc, paginaId, ids))) return;
   useSeleccionStore.getState().seleccionar(null);
   const texto = ids.length === 1 ? "Bloque borrado" : `${formatoConteoDe(ids.length, "bloque")} borrados`;
-  toast.info(texto, { accion: { label: "Deshacer", onSelect: deshacer } });
+  // Con detalle el aviso dura lo que tarda en leerse la segunda línea.
+  toast.info(texto, { detalle, accion: { label: "Deshacer", onSelect: deshacer }, ...(detalle ? { duracion: DURACION_CON_DETALLE } : {}) });
 }
 
 export function moverSeleccion(paginaId: string, dx: number, dy: number): boolean {

@@ -39,8 +39,9 @@ export type PerfilDePregunta = {
 };
 
 const SUMAN_MAS = "Las opciones suman más de 100 %";
-const SOLO_ESCALA_RADAR = "El radar compara preguntas de escala";
-const SOLO_ESCALA_CALOR = "El mapa de calor compara preguntas de escala";
+const SOLO_ESCALA_RADAR = "El radar compara preguntas de escala; se marcan en Datos, Preguntas";
+const SOLO_ESCALA_CALOR = "El mapa de calor compara preguntas de escala; se marcan en Datos, Preguntas";
+const SOLO_ESCALA_LINEAS = "Las líneas comparan preguntas de escala; se marcan en Datos, Preguntas";
 const NO_TERRITORIO = "La pregunta no es de territorio";
 const SIN_TERRITORIO = "El estudio no declara su pregunta territorial";
 const RESULTADO_POR_AREA = "Es la pregunta territorial: su mapa es el de cobertura";
@@ -75,7 +76,7 @@ export function tiposParaPregunta(p: PerfilDePregunta): TipoCompatible[] {
       disponible("tabla"),
       deEscala ? disponible("mapa_calor") : apagado("mapa_calor", SOLO_ESCALA_CALOR),
       !deEscala ? apagado("radar", SOLO_ESCALA_RADAR) : p.preguntas >= 3 ? disponible("radar") : porCompletar("radar", RADAR_TRES, 3 - p.preguntas),
-      deEscala ? disponible("lineas") : apagado("lineas", SOLO_ESCALA_CALOR),
+      deEscala ? disponible("lineas") : apagado("lineas", SOLO_ESCALA_LINEAS),
       deEscala && p.preguntas === 2 ? disponible("dispersion") : apagado("dispersion", DISPERSION_DOS),
       apagado("barras", UNA_PREGUNTA),
       apagado("dona", UNA_PREGUNTA),

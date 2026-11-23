@@ -8,6 +8,7 @@ import { useTableroStore } from "../../estado/useTableroStore";
 import { adaptarAlTipo } from "../../modelo/compatibles";
 import { actualizarBloque, cambiarTipo, renombrarPagina, renombrarTablero, type ParcheDeBloque } from "../../modelo/operaciones";
 import type { Bloque, ObjetoLibre, Tablero, TipoBloque, TipoPregunta, ValorJson } from "../../modelo/tipos";
+import { conTituloDePartida } from "./modeloInspector";
 
 function documento(): Tablero | null {
   return useTableroStore.getState().documento;
@@ -52,7 +53,11 @@ export function documentoConTipo(
   const base = previos && typeof previos === "object" && !Array.isArray(previos) ? previos : {};
   const nuevos: Record<string, string> = {};
   for (const v of adaptado.consulta?.variables ?? []) if (enunciados[v] && base[v] === undefined) nuevos[v] = enunciados[v];
-  const aspecto = Object.keys(nuevos).length ? { ...b.aspecto, enunciados: { ...base, ...nuevos } } : b.aspecto;
+  const conEnunciados = Object.keys(nuevos).length ? { ...b.aspecto, enunciados: { ...base, ...nuevos } } : b.aspecto;
+  // Al pasar a una pregunta, su enunciado como título; al pasar a varias, ninguno (el bloque se nombra por su tipo).
+  const textos: Record<string, string> = {};
+  for (const [k, e] of Object.entries({ ...base, ...enunciados })) if (typeof e === "string") textos[k] = e;
+  const aspecto = conTituloDePartida(conEnunciados, b.consulta?.variables ?? [], adaptado.consulta?.variables ?? [], textos);
   return cambiarTipo(actualizarBloque(doc, b.id, { consulta: adaptado.consulta, aspecto }), b.id, tipo);
 }
 

@@ -25,7 +25,7 @@ import { opcionesDePreguntas, type OpcionDePregunta } from "../controles/modeloS
 import { SelectorDePregunta } from "../controles/SelectorDePregunta";
 import { cambiarTipoDelBloque, completarTipo, conAspecto, parcharBloque, ponerAspecto } from "./accionesInspector";
 import { DatosSinCifras, FraseDelHallazgo } from "./DatosSinCifras";
-import { consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque } from "./modeloInspector";
+import { bloqueConPreguntaQuitada, bloqueConPreguntaSumada, consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque } from "./modeloInspector";
 import { Casilla } from "./Casilla";
 import { Estantes } from "./Estantes";
 import { TipoDeGrafico } from "./TipoDeGrafico";
@@ -143,7 +143,7 @@ function PreguntasVarias({ bloque, tablero, fuente, contexto }: Pick<GrupoDatosP
   const lleno = vars.length >= TOPE_DE_PREGUNTAS;
   const quitar = (nombre: string) => {
     if (!bloque.consulta) return;
-    parcharBloque(bloque.id, { consulta: { ...bloque.consulta, variables: vars.filter((x) => x !== nombre) } });
+    parcharBloque(bloque.id, bloqueConPreguntaQuitada(bloque, nombre, fuente));
   };
   return (
     <Casilla
@@ -162,8 +162,7 @@ function PreguntasVarias({ bloque, tablero, fuente, contexto }: Pick<GrupoDatosP
           alElegir={(nombre) => {
             const v = fuente.get(nombre);
             if (!v) return;
-            const consulta = bloque.consulta ? { ...bloque.consulta, variables: [...vars, nombre] } : consultaConPregunta(bloque, v);
-            parcharBloque(bloque.id, { consulta, aspecto: enunciadosCon(bloque, v) });
+            parcharBloque(bloque.id, bloqueConPreguntaSumada(bloque, v, fuente));
           }}
         />
       )}
