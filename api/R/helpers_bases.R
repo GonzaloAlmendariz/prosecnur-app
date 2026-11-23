@@ -260,7 +260,7 @@
     # Los overrides del usuario se aplican después y siguen teniendo la
     # última palabra.
     if (nrow(row) > 0L || is.null(attr(col, "measure", exact = TRUE))) {
-      attr(df[[v]], "measure") <- .infer_measure(v, col, survey)
+      attr(df[[v]], "measure") <- .bases_sav_medida(v, col, survey)
     }
     if (is.null(attr(col, "format.spss", exact = TRUE))) {
       fmt <- .infer_spss_format(col)
@@ -900,6 +900,9 @@
       pairs <- .bases_label_pairs(labs)
     }
     if (!nrow(pairs)) next
+    # Códigos del estándar que la base trae y la lista no: la misma etiqueta que
+    # en el .sav y el libro de códigos (helpers_bases_sav_instrumento.R).
+    pairs <- .bases_pares_sumar_estandar(pairs, df, rp_inst, v)
     pair_codes <- if ("code" %in% names(pairs)) pairs$code else pairs$name
     map_cod_to_lab <- stats::setNames(pairs$label, pair_codes)
 
@@ -1130,6 +1133,9 @@
                        f))
   }
   lines <- c(lines, "")
+  # MISSING VALUES: los mismos perdidos que lleva el .sav.
+  perdidos <- .bases_sps_lineas_perdidos(df)
+  if (length(perdidos)) lines <- c(lines, perdidos, "")
   lines <- c(lines, "EXECUTE.")
 
   # Convertimos a UTF-8 explícitamente para evitar warnings de conversión
@@ -1420,7 +1426,7 @@
     label <- attr(col, "label", exact = TRUE) %||% ""
     if (is.character(label)) label <- enc2utf8(label)
     has_labels <- !is.null(attr(col, "labels", exact = TRUE))
-    inferred_measure <- .infer_measure(v, col, sv)
+    inferred_measure <- .bases_sav_medida_prevista(df, rp_inst, v)
     # Para el preview, format.spss NA se presenta como "auto" (haven lo
     # inferirá al escribir). El usuario puede overridearlo si quiere
     # forzar un ancho específico.
@@ -1481,8 +1487,10 @@
 
 # ---- Helper global de export completo para .sav ---------------------------
 
-# Prepara + escribe el .sav. Devuelve el path. Si `incluir_sps` es TRUE,
-# también genera `niveles_medida.sps` en el mismo directorio.
+# Prepara + escribe el .sav. Devuelve, invisible, el data frame escrito; sus
+# avisos (códigos sin etiqueta, preguntas que quedaron como texto, perdidos no
+# declarados) van en attr(, "sav_avisos") y se leen con `.bases_sav_avisos()`.
+# Si `path_sps` no es NULL, también genera la sintaxis de respaldo.
 # `overrides` es opcional: lista `name -> list(measure?, format_spss?)`.
 # Toda columna con formato SPSS de fecha/hora queda como Date/POSIXct; la que
 # no se deja interpretar pasa a texto con formato de texto. Nunca texto con
@@ -1527,6 +1535,10 @@
   #    la misma conversión pero sin correr ese wrapper (que escribe a
   #    disco).
   df2 <- .bases_coerce_spss_types(df, rp_inst)
+  # 0b) Etiquetas de las select_one desde el instrumento y códigos estándar
+  #     (helpers_bases_sav_instrumento.R).
+  df2 <- .bases_sav_etiquetas_del_instrumento(df2, rp_inst)
+  avisos <- .sav_recoger_avisos(list(), df2)
   for (v in names(df2)) {
     x <- df2[[v]]
     labs <- attr(x, "labels", exact = TRUE)
@@ -1553,7 +1565,9 @@
         # datos crudos primero.
         x_crudo <- if (inherits(x, "haven_labelled")) vctrs::vec_data(x) else x
         x_num <- suppressWarnings(as.numeric(as.character(x_crudo)))
-        df2[[v]] <- haven::labelled_spss(x_num, labels = labs_new)
+        df2[[v]] <- haven::labelled_spss(x_num, labels = labs_new,
+                                         na_values = attr(x, "na_values", exact = TRUE),
+                                         na_range = attr(x, "na_range", exact = TRUE))
       }
     }
 
@@ -1572,6 +1586,9 @@
   df2 <- .bases_apply_overrides(df2, overrides)
   # Dummies de múltiple en No/Sí (helpers_bases_dummies.R), ya con las etiquetas finales.
   df2 <- .bases_dummies_si_no(df2, rp_inst)
+  # NS/NR, no responde, no aplica y valor perdido como perdidos de SPSS.
+  df2 <- .bases_sav_declarar_perdidos(df2)
+  avisos <- .sav_recoger_avisos(avisos, df2)
 
   # 3) Renombrar columnas que empiecen con "_" (no válidas en SPSS).
   bad <- grepl("^_", names(df2))
@@ -1610,6 +1627,10 @@
   # 5) Normalizar encoding antes de escribir (evita "Unable to convert
   #    string to the requested encoding" al releer el .sav).
   df2 <- .bases_enforce_utf8(df2)
+  # 5b) Etiquetas de variable de hasta 256 bytes (helpers_bases_etiquetas_sav.R).
+  df2 <- .bases_sav_ajustar_etiquetas(df2)
+  # Lo que hay que avisar queda en attr(, "sav_avisos"), en frases.
+  df2 <- .sav_adjuntar_avisos(df2, .sav_recoger_avisos(avisos, df2))
 
   # 6) Escribir. pyreadstat permite pasar variable_measure de manera
   # explícita; haven/readstat no siempre embebe ese metadata de forma

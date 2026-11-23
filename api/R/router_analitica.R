@@ -4597,11 +4597,12 @@ mount_analitica <- function(pr) {
       if (length(ds) == 1L && !incluir_sps) {
         sav_name <- .analitica_export_filename(sid, "bases_sav", "sav", base = names(ds)[1])
         sav_path <- file.path(s$dir, "downloads", sprintf("%s_%s", uuid::UUIDgenerate(), sav_name))
-        .bases_export_sav(ds[[1]], is_[[1]], sav_path, NULL, overrides = overrides)
+        escrito <- .bases_export_sav(ds[[1]], is_[[1]], sav_path, NULL, overrides = overrides)
         meta <- .register_output_file(sid, "bases_sav", sav_path, original_name = sav_name)
         .analitica_status_set(sid, "analitica_bases_sav_ok", TRUE)
         return(entregable_respuesta(list(ok = TRUE, n_bases = 1L, file_id = meta$file_id,
-                                         filename = meta$original_name, size = meta$size), meta))
+                                         filename = meta$original_name, size = meta$size,
+                                         avisos = as.list(.bases_sav_avisos(escrito))), meta))
       }
 
       # Multi-base o con sps: zip.
@@ -4615,13 +4616,14 @@ mount_analitica <- function(pr) {
         prefix <- if (length(ds) > 1L || !is.null(.analitica_active_export_base(sid))) paste0(nombre, "__") else ""
         sav_path <- file.path(stage, paste0(prefix, "datos.sav"))
         sps_path <- if (incluir_sps) file.path(stage, paste0(prefix, "niveles_medida.sps")) else NULL
-        .bases_export_sav(ds[[nombre]], is_[[nombre]], sav_path, sps_path, overrides = overrides)
+        escrito <- .bases_export_sav(ds[[nombre]], is_[[nombre]], sav_path, sps_path, overrides = overrides)
         files_in_zip <- c(files_in_zip, basename(sav_path))
         if (!is.null(sps_path)) files_in_zip <- c(files_in_zip, basename(sps_path))
         per_base[[length(per_base) + 1L]] <- list(
           nombre = nombre,
           sav = basename(sav_path),
-          sps = if (!is.null(sps_path)) basename(sps_path) else NULL
+          sps = if (!is.null(sps_path)) basename(sps_path) else NULL,
+          avisos = as.list(.bases_sav_avisos(escrito))
         )
       }
       zip_name <- .analitica_export_filename(

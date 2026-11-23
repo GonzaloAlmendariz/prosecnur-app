@@ -59,6 +59,9 @@
     data_out <- .codebook_con_sin_lista(reviewed$data, data_out, excluidas_eff)
     # Dummies de múltiple en No/Sí y recodificadas con pregunta + opción, igual que el SAV.
     data_out <- .bases_dummies_si_no(data_out, reviewed$inst)
+    # Códigos del estándar que la base trae y la lista no, con la misma etiqueta
+    # que el .sav, el Excel y el CSV (helpers_bases_sav_instrumento.R).
+    data_out <- .bases_etiquetas_de_valor_en_attr(data_out, reviewed$inst)
 
     if (identical(formato, "pdf")) {
       reporte_codebook_pdf(
