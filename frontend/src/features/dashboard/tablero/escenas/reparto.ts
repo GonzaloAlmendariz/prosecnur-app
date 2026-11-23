@@ -141,27 +141,32 @@ export type BloqueEnPagina = { clave: string; posicion: Posicion; encendido: boo
 
 const COLUMNAS_DE_PAGINA = 12;
 const HUECO_DE_PAGINA = 10;
-/** Peso de una fila de la página con un bloque encendido y de una sin ninguno (la segunda alcanza para un nombre). */
-const PESO_DE_FILA_ENCENDIDA = 3;
-const PESO_DE_FILA_ATENUADA = 1.5;
+/** Alto de un bloque atenuado de la vista general: el de su nombre en una línea, con su relleno. */
+const ALTO_DE_LUGAR = 26;
 /** En la vista general, los bloques encendidos no bajan de 12 px de letra; los atenuados sí pueden (no se leen). */
 const ZOOM_MINIMO_DE_PAGINA = Math.round((12 / LETRA_DEL_BLOQUE) * 100) / 100;
 
 /**
  * Vista general de la página (`pagina`): todos sus bloques en su lugar de la rejilla del tablero, estirada a la zona
- * de evidencia entera. Las columnas se reparten el ancho por igual; las filas de la página que tocan un bloque
- * encendido valen el doble que las demás, así los encendidos se leen y los atenuados (que solo marcan su lugar con
- * su nombre) toman lo justo, sin cambiar el orden de la página. Sin bloques listados, todos encendidos.
+ * de evidencia entera. Las columnas se reparten el ancho por igual. Las filas de la página sin ningún bloque encendido
+ * miden lo justo para que cada bloque atenuado que las cruza muestre su nombre (`ALTO_DE_LUGAR`); las filas con un
+ * bloque encendido se reparten el resto, así los encendidos dibujan su gráfico legible sin cambiar el orden de la página. Sin bloques
+ * listados (o todos), todas las filas miden lo mismo.
  */
 export function repartirPagina(bloques: readonly BloqueEnPagina[]): RepartoDeEscena {
   if (!bloques.length) return { bloques: [], texto: null, franja: null };
   const filas = Math.max(1, ...bloques.map((b) => b.posicion.fila + b.posicion.alto));
   const parcial = bloques.some((b) => b.encendido) && bloques.some((b) => !b.encendido);
-  const peso = Array.from({ length: filas }, (_, f) =>
-    parcial && bloques.some((b) => b.encendido && f >= b.posicion.fila && f < b.posicion.fila + b.posicion.alto) ? PESO_DE_FILA_ENCENDIDA : parcial ? PESO_DE_FILA_ATENUADA : 1,
-  );
-  const unidad = ZONA.h / peso.reduce((a, b) => a + b, 0);
-  const arriba = (f: number) => peso.slice(0, f).reduce((a, b) => a + b, 0) * unidad;
+  const encendida = Array.from({ length: filas }, (_, f) => bloques.some((b) => b.encendido && f >= b.posicion.fila && f < b.posicion.fila + b.posicion.alto));
+  const nEncendidas = encendida.filter(Boolean).length;
+  const cubren = (f: number) => bloques.filter((b) => f >= b.posicion.fila && f < b.posicion.fila + b.posicion.alto);
+  // Una fila sin encendidos mide lo que necesita el bloque atenuado más bajo que la cruza para su nombre, repartido
+  // entre sus filas: un bloque atenuado mide ALTO_DE_LUGAR, sea de 2 filas o de 6.
+  const atenuada = (f: number) => Math.max(0, ...cubren(f).map((b) => (ALTO_DE_LUGAR + HUECO_DE_PAGINA) / Math.max(1, b.posicion.alto)));
+  const reparte = !parcial || nEncendidas === 0;
+  const fijas = reparte ? 0 : encendida.reduce((s, e, f) => (e ? s : s + atenuada(f)), 0);
+  const alto = encendida.map((e, f) => (reparte ? ZONA.h / filas : e ? Math.max(0, ZONA.h - fijas) / nEncendidas : atenuada(f)));
+  const arriba = (f: number) => alto.slice(0, f).reduce((a, b) => a + b, 0);
   const columna = ZONA.w / COLUMNAS_DE_PAGINA;
   const hueco = HUECO_DE_PAGINA / 2;
   return {

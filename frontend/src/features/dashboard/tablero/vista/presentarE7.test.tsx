@@ -210,3 +210,19 @@ describe("impresión de escenas", () => {
     expect(imprimir).toHaveBeenCalledTimes(1);
   });
 });
+
+describe("impresión de escenas: anotaciones colocadas antes del diálogo", () => {
+  it("el último ajuste avisa a las anotaciones al menos 100 ms antes de abrir el diálogo", () => {
+    const imprimir = vi.fn();
+    act(() => root.render(<ImpresionDeLaminas total={6} escenas={fuenteEsc(false)} alTerminar={() => undefined} imprimir={imprimir} />));
+    const avisos: number[] = [];
+    document.querySelectorAll(".tb-impresion .tb-esc").forEach((e) => e.addEventListener("tb-lam-ajustada", () => avisos.push(Date.now())));
+    const t0 = Date.now();
+    act(() => vi.advanceTimersByTime(ESPERA_ANTES_DE_IMPRIMIR_MS - 100));
+    expect(avisos.length).toBeGreaterThan(0);
+    expect(imprimir).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(110));
+    expect(imprimir).toHaveBeenCalledTimes(1);
+    expect(Math.max(...avisos) - t0).toBeLessThanOrEqual(ESPERA_ANTES_DE_IMPRIMIR_MS - 100);
+  });
+});

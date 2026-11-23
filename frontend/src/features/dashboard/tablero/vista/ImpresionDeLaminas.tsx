@@ -27,6 +27,8 @@ import "./impresion.css";
 
 /** Espera tras tener las cifras: los mapas terminan de dibujarse después de montar (X1). */
 export const ESPERA_ANTES_DE_IMPRIMIR_MS = 450;
+/** Entre el último ajuste y el diálogo: las anotaciones se colocan de nuevo en el cuadro siguiente al ajuste. */
+const MARGEN_PARA_LAS_ANOTACIONES_MS = 150;
 
 export type ImpresionDeLaminasProps = {
   total: number;
@@ -81,14 +83,20 @@ export function ImpresionDeLaminas({ total, dibujar, lista, escenas: fuente, alT
 
   useEffect(() => {
     if (!preparada) return undefined;
-    const t = window.setTimeout(() => {
-      // Se mide otra vez el contenido real antes de imprimir.
+    // Se mide otra vez el contenido real antes de imprimir, con tiempo para que las anotaciones se vuelvan a colocar
+    // sobre el dibujo ya ajustado (lo hacen en el cuadro siguiente): la copia sale igual que la pantalla.
+    const medir = window.setTimeout(() => {
       document.querySelectorAll<HTMLElement>(".tb-impresion .tb-lam").forEach((lam) => (lam.classList.contains("tb-esc") ? ajustarEscena(lam) : ajustarLamina(lam)));
+    }, Math.max(0, ESPERA_ANTES_DE_IMPRIMIR_MS - MARGEN_PARA_LAS_ANOTACIONES_MS));
+    const t = window.setTimeout(() => {
       const raiz = document.querySelector(".tb-impresion");
       raiz?.setAttribute("data-lista", "");
       (imprimir ?? (() => window.print()))();
     }, ESPERA_ANTES_DE_IMPRIMIR_MS);
-    return () => window.clearTimeout(t);
+    return () => {
+      window.clearTimeout(medir);
+      window.clearTimeout(t);
+    };
   }, [preparada, imprimir]);
 
   return createPortal(

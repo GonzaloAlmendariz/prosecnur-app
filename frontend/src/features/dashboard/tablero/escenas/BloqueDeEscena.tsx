@@ -33,6 +33,8 @@ export type BloqueDeEscenaProps = {
   /** Lugar de anotaciones (`a`, `b`): `Anotaciones` mide dentro de él. */
   claveDeAnotacion?: "a" | "b";
   avisoSinBloque: { titulo: string; detalle: string };
+  /** Códigos de sus filas en el orden en que se quedan si no caben todas (`ajuste.ts`). */
+  prioridad?: readonly string[];
   /** No se ve en esta capa (sigue en la escena siguiente y vuela en la otra). */
   oculto?: boolean;
 };
@@ -47,7 +49,7 @@ function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): C
   return { ...carga, resultado: { ...carga.resultado, partes: carga.resultado.partes.filter((p) => propias.has(p.clave)) } };
 }
 
-export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto }: BloqueDeEscenaProps) {
+export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad }: BloqueDeEscenaProps) {
   const estilo: CSSProperties = { left: `${lugar.x}px`, top: `${lugar.y}px`, width: `${lugar.w}px`, height: `${lugar.h}px` };
   const forma = entrada.comparado ? "" : entrada.entrada.forma ? CLASE_DE_FORMA[entrada.entrada.forma] : "";
   const comun = {
@@ -84,7 +86,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   }
   const Componente = componenteDe(vista.tipo);
   return (
-    <div className={`tb-esc-bloque tb-lam-slot is-grafico${forma}`} {...comun} data-zoom-max={lugar.zoom} data-zoom-min={lugar.zoomMin}>
+    <div className={`tb-esc-bloque tb-lam-slot is-grafico${forma}`} {...comun} data-zoom-max={lugar.zoom} data-zoom-min={lugar.zoomMin} data-prioridad={prioridad?.length ? JSON.stringify(prioridad) : undefined}>
       {cabeza}
       <div className="tb-lam-bloque" data-tipo={vista.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
         <Componente bloque={vista} carga={cargaDelTramo(carga, vista, original)} contexto={contexto} resaltado={null} />

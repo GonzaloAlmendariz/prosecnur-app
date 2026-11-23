@@ -36,28 +36,65 @@ export function fondoDeFila(f: HTMLElement): number {
 }
 
 /**
- * Deja fuera las filas que no caben enteras (`data-fuera`) y dice cuántas (`data-quedan`); lo que no es una fila y
- * no cabe se desvanece (`data-recorta`). Si todo cabe no deja marca.
+ * Orden en que se dejan fuera las filas que no caben (decisión del lead, 2026-11-23): se quedan primero las que la
+ * escena señala (la opción resaltada, el código de una cifra destacada o el ancla de una anotación), después las de
+ * mayor valor publicado; las que salen, al revés. Las que quedan se ven en su orden original y "y N más" dice cuántas
+ * faltan. No se suma ni se recalcula nada: la prioridad la arma quien dibuja el bloque con los códigos señalados y el
+ * orden de los valores que publica el motor (`data-prioridad`, una lista de códigos). Una fila sin código (una tabla,
+ * un mapa de calor) sale desde abajo, después de las que tienen uno fuera de la lista.
  */
-export function dejarFueraLoQueNoCabe(cuerpo: HTMLElement): void {
+export function ordenDeSalida(filas: readonly HTMLElement[], prioridad: readonly string[]): HTMLElement[] {
+  const rango = (f: HTMLElement): number => {
+    const codigo = f.dataset.ancla;
+    const i = codigo === undefined ? -1 : prioridad.indexOf(codigo);
+    return i >= 0 ? i : prioridad.length + (codigo === undefined ? 1 : 0);
+  };
+  return filas
+    .map((f, i) => ({ f, i, r: rango(f) }))
+    .sort((x, y) => y.r - x.r || y.i - x.i)
+    .map((x) => x.f);
+}
+
+const prioridadDe = (slot: HTMLElement | null): string[] => {
+  try {
+    const v: unknown = JSON.parse(slot?.dataset.prioridad ?? "[]");
+    return Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : [];
+  } catch {
+    return [];
+  }
+};
+
+/** ¿Lo que se ve del cuerpo cabe, con el lugar de la nota al pie si dejó filas fuera? */
+function cabe(cuerpo: HTMLElement, filas: readonly HTMLElement[], conNota: boolean): boolean {
+  const rc = cuerpo.getBoundingClientRect();
+  const k = rc.height / (cuerpo.offsetHeight || 1) || 1;
+  if ([...cuerpo.querySelectorAll<HTMLElement>(CAJAS_DE_FILAS)].some((c) => c.scrollHeight > c.clientHeight + 2)) return false;
+  if (cuerpo.scrollHeight > cuerpo.clientHeight + 2) return false;
+  const vistas = filas.filter((f) => f.dataset.fuera !== "si");
+  if (!vistas.length) return true;
+  const fondo = Math.max(...vistas.map(fondoDeFila));
+  return fondo <= rc.bottom - (conNota ? RESERVA_DE_LA_NOTA * k : 0) + 1;
+}
+
+/**
+ * Deja fuera, enteras, las filas que no caben (`data-fuera`), en el orden de `ordenDeSalida`, y dice cuántas
+ * (`data-quedan`); lo que no es una fila y no cabe se desvanece (`data-recorta`). Si todo cabe no deja marca.
+ */
+export function dejarFueraLoQueNoCabe(cuerpo: HTMLElement, prioridad: readonly string[] = prioridadDe(cuerpo.closest<HTMLElement>(".tb-esc-bloque"))): void {
   cuerpo.removeAttribute("data-quedan");
   cuerpo.removeAttribute("data-recorta");
   const filas = [...cuerpo.querySelectorAll<HTMLElement>(FILAS)];
   for (const f of filas) f.removeAttribute("data-fuera");
-  const cajas = [...cuerpo.querySelectorAll<HTMLElement>(CAJAS_DE_FILAS)];
-  if (cuerpo.scrollHeight <= cuerpo.clientHeight + 2 && !cajas.some((c) => c.scrollHeight > c.clientHeight + 2)) return;
-  const fondo = cuerpo.getBoundingClientRect().bottom - RESERVA_DE_LA_NOTA * (cuerpo.getBoundingClientRect().height / (cuerpo.offsetHeight || 1) || 1);
+  if (cabe(cuerpo, filas, false)) return;
   let fuera = 0;
-  for (const f of filas) {
-    const caja = f.closest<HTMLElement>(CAJAS_DE_FILAS);
-    const limite = caja ? Math.min(caja.getBoundingClientRect().bottom, fondo) : fondo;
-    if (fondoDeFila(f) > limite + 1) {
-      f.dataset.fuera = "si";
-      fuera += 1;
-    }
+  for (const f of ordenDeSalida(filas, prioridad)) {
+    if (fuera >= filas.length - 1) break;
+    f.dataset.fuera = "si";
+    fuera += 1;
+    if (cabe(cuerpo, filas, true)) break;
   }
   if (fuera) cuerpo.dataset.quedan = String(fuera);
-  else if (cuerpo.scrollHeight > cuerpo.clientHeight + 2) cuerpo.dataset.recorta = "si";
+  if (!cabe(cuerpo, filas, fuera > 0)) cuerpo.dataset.recorta = "si";
 }
 
 /** ¿El bloque entra entero en su lugar con la escala puesta? */
@@ -68,6 +105,27 @@ function entra(lugar: HTMLElement, articulo: HTMLElement, cuerpo: HTMLElement | 
   if (articulo.scrollWidth > articulo.clientWidth + 2) return false;
   if (cuerpo && (cuerpo.scrollHeight > cuerpo.clientHeight + 2 || cuerpo.scrollWidth > cuerpo.clientWidth + 2)) return false;
   return [...articulo.querySelectorAll<HTMLElement>(CAJAS_DE_FILAS)].every((c) => c.scrollHeight <= c.clientHeight + 2);
+}
+
+/** Aire de partida y tope entre filas, en em del bloque (`--esc-aire`, que leen las barras en `escenario.css`). */
+const AIRE_DE_PARTIDA = 0.7;
+const AIRE_MAXIMO = 2.2;
+
+/**
+ * Un bloque que entra con su escala mayor y aún deja mucho alto libre gana aire entre filas (y con él, alto), antes
+ * de centrarse: un gráfico solo a todo el ancho no queda flotando entre dos franjas vacías.
+ */
+function crecerElAire(slot: HTMLElement, lugar: HTMLElement, articulo: HTMLElement, cuerpo: HTMLElement | null): void {
+  const libre = () => 1 - articulo.getBoundingClientRect().height / (lugar.getBoundingClientRect().height || 1);
+  if (libre() < 0.2) return;
+  let aire = AIRE_DE_PARTIDA;
+  for (let a = AIRE_DE_PARTIDA + 0.15; a <= AIRE_MAXIMO + 1e-6 && libre() > 0.12; a = Math.round((a + 0.15) * 100) / 100) {
+    slot.style.setProperty("--esc-aire", `${a}em`);
+    if (!entra(lugar, articulo, cuerpo)) break;
+    aire = a;
+  }
+  if (aire === AIRE_DE_PARTIDA) slot.style.removeProperty("--esc-aire");
+  else slot.style.setProperty("--esc-aire", `${aire}em`);
 }
 
 /** Ajusta un bloque de la escena a su lugar. Devuelve la escala elegida y si tuvo que dejar filas fuera. */
@@ -88,12 +146,20 @@ export function ajustarBloque(slot: HTMLElement): { zoom: number; lleno: boolean
     cuerpo.querySelectorAll<HTMLElement>("[data-fuera]").forEach((f) => f.removeAttribute("data-fuera"));
   }
   slot.dataset.ajuste = "natural";
+  slot.removeAttribute("data-compacto");
+  slot.style.removeProperty("--esc-aire");
   for (let z = max; z >= min - 1e-6; z = Math.round((z - PASO) * 100) / 100) {
     lugar.style.setProperty("--lam-zoom", String(z));
-    if (entra(lugar, articulo, cuerpo)) return { zoom: z, lleno: false };
+    if (entra(lugar, articulo, cuerpo)) {
+      crecerElAire(slot, lugar, articulo, cuerpo);
+      return { zoom: z, lleno: false };
+    }
   }
-  // Ni con la escala menor legible: el bloque toma su caja entera y deja fuera las filas que no caben.
   lugar.style.setProperty("--lam-zoom", String(min));
+  // Antes de dejar filas fuera, se aprieta el aire entre filas y su alto (la letra sigue en la menor legible).
+  slot.dataset.compacto = "si";
+  if (entra(lugar, articulo, cuerpo)) return { zoom: min, lleno: false };
+  // Ni así: el bloque toma su caja entera y deja fuera las filas que no caben.
   slot.dataset.ajuste = "lleno";
   if (cuerpo) dejarFueraLoQueNoCabe(cuerpo);
   return { zoom: min, lleno: true };

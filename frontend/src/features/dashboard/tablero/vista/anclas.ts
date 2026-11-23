@@ -127,6 +127,74 @@ export type Caja = { x: number; y: number; w: number; h: number };
 /** Márgenes de la lámina que un rótulo no pisa: 40 a los lados, 20 arriba y 60 abajo (el pie). */
 export const MARGENES_DE_LAMINA = { izquierda: 40, derecha: 40, arriba: 20, abajo: 60 } as const;
 
+/** Área de una lámina entera en la que un rótulo puede ir: la lámina menos sus márgenes. */
+export const AREA_DE_LAMINA: Caja = {
+  x: MARGENES_DE_LAMINA.izquierda,
+  y: MARGENES_DE_LAMINA.arriba,
+  w: 1280 - MARGENES_DE_LAMINA.izquierda - MARGENES_DE_LAMINA.derecha,
+  h: 720 - MARGENES_DE_LAMINA.arriba - MARGENES_DE_LAMINA.abajo,
+};
+
+/** ¿La caja sale del área? */
+export function fueraDelArea(a: Caja, area: Caja): boolean {
+  return a.x < area.x - 0.5 || a.y < area.y - 0.5 || a.x + a.w > area.x + area.w + 0.5 || a.y + a.h > area.y + area.h + 0.5;
+}
+
+/** La caja vuelve adentro del área, sin cambiar su tamaño (si no cabe, queda pegada a la esquina de arriba a la izquierda). */
+export function dentroDelArea(a: Caja, area: Caja): Caja {
+  return { ...a, x: Math.max(area.x, Math.min(a.x, area.x + area.w - a.w)), y: Math.max(area.y, Math.min(a.y, area.y + area.h - a.h)) };
+}
+
+/** Distancia de un punto a una caja (0 si está dentro): el largo de la línea de una llamada hasta su dato. */
+export function distanciaACaja(c: Caja, px: number, py: number): number {
+  const dx = Math.max(c.x - px, 0, px - (c.x + c.w));
+  const dy = Math.max(c.y - py, 0, py - (c.y + c.h));
+  return Math.hypot(dx, dy);
+}
+
+/** Candidatos pegados al dato, para que la línea de una llamada sea lo más corta posible. */
+export function candidatosCercanos(px: number, py: number, w: number, h: number): Caja[] {
+  const d: readonly (readonly [number, number])[] = [
+    [18, -18 - h], [-18 - w, -18 - h], [18, 18], [-18 - w, 18], [24, -h / 2], [-24 - w, -h / 2], [-w / 2, -24 - h], [-w / 2, 24],
+  ];
+  return d.map(([dx, dy]) => ({ x: px + dx, y: py + dy, w, h }));
+}
+
+/** De los candidatos que no son malos, el más cercano al dato; `null` si todos lo son. */
+export function elMasCercano(candidatos: readonly Caja[], px: number, py: number, malo: (c: Caja) => boolean): Caja | null {
+  let mejor: Caja | null = null;
+  let distancia = Infinity;
+  for (const c of candidatos) {
+    if (malo(c)) continue;
+    const d = distanciaACaja(c, px, py);
+    if (d < distancia - 0.5) {
+      mejor = c;
+      distancia = d;
+    }
+  }
+  return mejor;
+}
+
+/** Área que dos cajas comparten. */
+export function areaComun(a: Caja, b: Caja): number {
+  return Math.max(0, Math.min(a.x + a.w, b.x + b.w) - Math.max(a.x, b.x)) * Math.max(0, Math.min(a.y + a.h, b.y + b.h) - Math.max(a.y, b.y));
+}
+
+/** De los candidatos, el que menos tapa a las cajas ocupadas; a igual, el más cercano al dato. */
+export function menosTapado(candidatos: readonly Caja[], ocupadas: readonly Caja[], px: number, py: number): Caja {
+  let mejor = candidatos[0];
+  let costo = Infinity;
+  for (const c of candidatos) {
+    const tapa = ocupadas.reduce((s, o) => s + areaComun(c, o), 0);
+    const k = tapa * 1000 + distanciaACaja(c, px, py);
+    if (k < costo) {
+      mejor = c;
+      costo = k;
+    }
+  }
+  return mejor;
+}
+
 export function chocan(a: Caja, b: Caja, separacion = 6): boolean {
   return a.x < b.x + b.w + separacion && b.x < a.x + a.w + separacion && a.y < b.y + b.h + separacion && b.y < a.y + a.h + separacion;
 }

@@ -280,8 +280,20 @@
 .tb-esc[data-composicion="pagina"] .tb-esc-bloque {
   padding: calc(10 * var(--lam-u)) calc(12 * var(--lam-u));
   border-radius: calc(12 * var(--lam-u));
-  background: color-mix(in srgb, var(--lam-fondo) 92%, var(--lam-tinta));
+  background: color-mix(in oklab, var(--lam-fondo) 55%, var(--pulso-surface));
+  box-shadow: 0 0 0 1px var(--lam-linea);
   overflow: hidden;
+}
+
+/* Un bloque atenuado de la vista general es una tarjeta clara con su nombre: se ve dónde está, sin competir. */
+.tb-esc[data-composicion="pagina"] .tb-esc-bloque.is-lugar {
+  opacity: 1;
+  background: color-mix(in srgb, var(--lam-linea) 30%, transparent);
+  box-shadow: none;
+}
+
+.tb-esc-bloque.is-lugar .tb-esc-rot {
+  color: var(--lam-tenue);
 }
 
 .tb-esc[data-composicion="pagina"] .tb-esc-bloque .tb-bloque-cab {
@@ -501,8 +513,27 @@
   animation: tb-esc-sale var(--esc-salida, 480ms) linear forwards;
 }
 
+/* Fundido en dos tiempos: la escena anterior sale en la primera mitad y la nueva entra en la segunda, así nunca se
+   superponen dos titulares (cambio de página o escena con clase). */
 .tb-esc-capa.is-saliendo[data-llegada="fundido"] {
+  animation-name: tb-esc-sale-primero;
   animation-timing-function: var(--motion-ease-in-out);
+}
+
+/* La escena nueva conserva su fondo desde el primer cuadro (nunca un destello del fondo de la sala) y solo su
+   contenido espera a que la anterior termine de salir. */
+.tb-esc-capa.is-fundiendo .tb-lam > * {
+  animation: tb-esc-entra-despues var(--esc-salida, 560ms) var(--motion-ease-in-out) backwards;
+}
+
+@keyframes tb-esc-sale-primero {
+  0% { opacity: 1; }
+  45%, 100% { opacity: 0; }
+}
+
+@keyframes tb-esc-entra-despues {
+  0%, 50% { opacity: 0; }
+  100% { opacity: 1; }
 }
 
 .tb-esc-capa.is-saliendo:not([data-llegada="fundido"]) > .tb-esc {
@@ -551,8 +582,31 @@
 /* Barras en escena (prototipo, `.fila-pista` de 0.8em y filas a 0.66em): pista gruesa y aire entre filas, en em para
    que crezcan con la letra del bloque. */
 .tb-esc .tb-barras {
-  row-gap: 0.7em;
-  --tb-ritmo-tope: 3.4em;
+  row-gap: var(--esc-aire, 0.7em);
+  --tb-ritmo-tope: 4.6em;
+}
+
+/* Bloque apretado (antes de dejar filas fuera): menos aire entre filas y pistas más finas, misma letra. */
+.tb-esc-bloque[data-compacto] .tb-barras {
+  row-gap: 0.2em;
+  align-content: start;
+}
+
+.tb-esc-bloque[data-compacto] .tb-barra {
+  padding-block: 0;
+}
+
+.tb-esc-bloque[data-compacto] .tb-barra-pista:not(.con-causa):not(.is-conteo) {
+  height: 0.6em;
+}
+
+.tb-esc-bloque[data-compacto] :is(.tb-dona-ley, .tb-escala, .tb-agrupadas) {
+  row-gap: 0.25em;
+  gap: 0.25em;
+}
+
+.tb-esc-bloque[data-compacto] .tb-tabla :is(th, td) {
+  padding-block: 0.2em;
 }
 
 .tb-esc .tb-barra-pista:not(.con-causa):not(.is-conteo) {

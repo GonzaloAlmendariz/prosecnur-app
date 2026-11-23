@@ -22,7 +22,8 @@ import type { Caja } from "./reparto";
 
 export const DURACION_DE_VUELO_MS = 520;
 export const DURACION_DE_SALIDA_MS = 180;
-export const DURACION_DE_FUNDIDO_MS = 480;
+/** Fundido en dos tiempos: primero sale la escena anterior y después entra la nueva (nunca dos titulares a la vez). */
+export const DURACION_DE_FUNDIDO_MS = 560;
 /** Las entradas esperan a que empiece el vuelo y, por partes, se escalonan. */
 export const RETRASO_DE_ENTRADA_MS = 140;
 export const ESCALON_POR_PARTES_MS = 60;
@@ -90,6 +91,30 @@ export function mismaCaja(a: Caja, b: Caja): boolean {
 const enCurso = (el: HTMLElement): Animation[] =>
   typeof el.getAnimations === "function" ? el.getAnimations().filter((a) => a.playState === "running") : [];
 
+/** La caja a mitad de camino entre dos, en la fracción `t`. */
+const entre = (a: Caja, b: Caja, t: number): Caja => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, w: a.w + (b.w - a.w) * t, h: a.h + (b.h - a.h) * t });
+const sePisan = (a: Caja, b: Caja): boolean => a.x < b.x + b.w - 1 && b.x < a.x + a.w - 1 && a.y < b.y + b.h - 1 && b.y < a.y + a.h - 1;
+
+/**
+ * Claves de los bloques que se cruzan al volar: dos vuelos cuyas cajas se pisan en algún momento del camino (se mira
+ * al cuarto, a la mitad y a tres cuartos). El contenido de esos bloques se funde a mitad de vuelo para que sus textos
+ * no se monten (escena 4 a 5 de la revisión del 2026-11-23).
+ */
+export function seCruzan(vuelos: ReadonlyMap<string, { desde: Caja; hasta: Caja }>): Set<string> {
+  const out = new Set<string>();
+  const lista = [...vuelos.entries()];
+  for (let i = 0; i < lista.length; i += 1)
+    for (let j = i + 1; j < lista.length; j += 1) {
+      const [ka, a] = lista[i];
+      const [kb, b] = lista[j];
+      if ([0.25, 0.5, 0.75].some((t) => sePisan(entre(a.desde, a.hasta, t), entre(b.desde, b.hasta, t)))) {
+        out.add(ka);
+        out.add(kb);
+      }
+    }
+  return out;
+}
+
 const px = (c: Caja): Keyframe => ({ left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px` });
 
 export type PasoDeVuelo = {
@@ -127,15 +152,32 @@ export function volar({ raiz, antes, llegada, porPartes, entradaDe, antesDeAnima
   }
   antesDeAnimar?.();
   const despues = new Map<string, Caja>();
+  for (const el of nodos) despues.set(el.dataset.escClave ?? "", cajaDeLayout(el, raiz));
+  const vuelos = new Map<string, { desde: Caja; hasta: Caja }>();
+  if (llegada === "viaje") {
+    for (const [clave, fin] of despues) {
+      const inicio = desde.get(clave);
+      if (inicio && !mismaCaja(inicio, fin)) vuelos.set(clave, { desde: inicio, hasta: fin });
+    }
+  }
+  const cruzados = seCruzan(vuelos);
   let orden = 0;
   for (const el of nodos) {
     const clave = el.dataset.escClave ?? "";
-    const fin = cajaDeLayout(el, raiz);
-    despues.set(clave, fin);
+    const fin = despues.get(clave) as Caja;
     if (typeof el.animate !== "function") continue;
     const inicio = desde.get(clave);
     if (llegada === "viaje" && inicio && !mismaCaja(inicio, fin)) {
       el.animate([px(inicio), px(fin)], { duration: DURACION_DE_VUELO_MS, easing: CURVA_DE_VUELO });
+      if (cruzados.has(clave)) {
+        // El contenido se funde a mitad de vuelo y reaparece al llegar: dos bloques que se cruzan no montan sus textos.
+        const contenido = [...el.children].filter((c): c is HTMLElement => c instanceof HTMLElement);
+        for (const c of contenido) {
+          if (typeof c.animate === "function") {
+            c.animate([{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: DURACION_DE_VUELO_MS, easing: "linear" });
+          }
+        }
+      }
     } else if (llegada === "viaje" && !inicio) {
       const [dx, dy] = entradaDe(clave);
       el.animate([{ opacity: 0, transform: `translate(${dx}px, ${dy}px)` }, { opacity: 1, transform: "none" }], {

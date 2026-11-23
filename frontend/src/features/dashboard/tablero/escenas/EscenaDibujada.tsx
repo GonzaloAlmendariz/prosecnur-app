@@ -22,9 +22,10 @@ import { indiceDeEscenas, pasoDeEscena } from "../modelo/escenas";
 import { dosCifras, type PiezaDeLamina, type PiezasDeLamina } from "../modelo/maquetas";
 import { rotuloCorto } from "../modelo/rotulos";
 import type { Anotacion, ElementoForma, ElementoImagen, Pagina, Paso } from "../modelo/tipos";
-import { Anotaciones } from "../vista/Anotaciones";
+import { Anotaciones, EVENTO_DE_AJUSTE } from "../vista/Anotaciones";
 import { ajustarLamina, rotuloDeFiltroDe } from "../vista/Lamina";
 import { ajustarBloquesDeEscena } from "./ajuste";
+import { useCifrasQueEsperan } from "./cifrasQueEsperan";
 import { BloqueDeEscena } from "./BloqueDeEscena";
 import { CapaLibre, PiezasDeTexto, type CifraConCarga, type PiezaDeTexto } from "./CapaDePresentacion";
 import type { EntradaResuelta, EscenaResuelta, LugarDeCarga } from "./entradas";
@@ -80,6 +81,27 @@ export function lugaresDeAnotacion(r: EscenaResuelta): Map<string, "a" | "b"> {
   return out;
 }
 
+/**
+ * Prioridad de las filas de un bloque, por código, para cuando no caben todas (`ajuste.ts`, `ordenDeSalida`): primero
+ * las que la escena señala (opción resaltada, código de una cifra destacada, ancla de una anotación), después las de
+ * mayor valor publicado por el motor. Solo ordena lo publicado; no suma ni calcula.
+ */
+export function prioridadDeFilas(r: EscenaResuelta, x: EntradaResuelta, carga: CargaDeEscena): string[] {
+  const e = r.escena;
+  const senaladas: string[] = [];
+  if (e.estado.resaltada) senaladas.push(e.estado.resaltada);
+  for (const el of e.elementos) {
+    if (el.tipo === "cifra" && el.bloque === x.entrada.bloque && el.codigo) senaladas.push(el.codigo);
+    if (el.tipo === "anotacion" && el.bloque === x.entrada.bloque) senaladas.push(...[el.ancla, el.ancla_fin].filter((c): c is string => !!c));
+  }
+  const res = carga.estado === "listo" ? carga.resultado : null;
+  const porValor = (res?.celdas ?? [])
+    .filter((c) => c.codigo !== null && c.estado === "publicable" && c.valor !== null)
+    .sort((a, b) => (b.valor ?? 0) - (a.valor ?? 0))
+    .map((c) => c.codigo as string);
+  return [...new Set([...senaladas, ...porValor])];
+}
+
 /** Titular a dos líneas como mucho (por escalones) y cada bloque a su caja. Mide por layout. */
 export function ajustarEscena(raiz: HTMLElement): void {
   const titular = raiz.querySelector<HTMLElement>(".tb-esc-titular");
@@ -95,6 +117,8 @@ export function ajustarEscena(raiz: HTMLElement): void {
   ajustarBloquesDeEscena(raiz);
   // La cifra grande de una cifra destacada (o de una entrada en forma de cifra) baja su letra hasta entrar entera.
   ajustarLamina(raiz);
+  // Las anotaciones se vuelven a medir sobre el dibujo ya ajustado (en pantalla y en la copia para imprimir).
+  raiz.dispatchEvent(new Event(EVENTO_DE_AJUSTE));
 }
 
 /** Marca la opción resaltada en todos los bloques que tengan ese código; las demás se atenúan por CSS. */
@@ -209,6 +233,8 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   useLayoutEffect(() => {
     if (estatica && propia.current) ajustarEscena(propia.current);
   }, [estatica, resuelta, porGrupo]);
+  // Una cifra que cambia junto a su barra aparece cuando la barra llega (nunca una etiqueta nueva junto a una barra vieja).
+  useCifrasQueEsperan(propia, !movimientoReducido && !estatica);
 
   const bases: BaseDeBloque[] = [];
   for (const x of resuelta.entradas) {
@@ -238,6 +264,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       rotulo={rotulo}
       nota={x.sinComparar ? sinCompararEnLlano(x.sinComparar) : null}
       claveDeAnotacion={lugaresAnot.get(x.clave)}
+      prioridad={prioridadDeFilas(resuelta, x, carga)}
       avisoSinBloque={fuente.avisoSinBloque ?? AVISO_SIN_BLOQUE}
       oculto={ocultas?.has(x.clave)}
     />
@@ -309,6 +336,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
           minimo={tablero.minimo_casos}
           modo="presentar"
           lamina={propia}
+          area={ZONA}
         />
       ) : null}
       <footer className="tb-esc-pie">

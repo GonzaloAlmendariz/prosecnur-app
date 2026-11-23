@@ -218,7 +218,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       aria-hidden={mini ? true : undefined}
       style={{ "--esc-salida": `${llegada === "fundido" ? DURACION_DE_FUNDIDO_MS : DURACION_DE_SALIDA_MS}ms` } as CSSProperties}
     >
-      <div className={`tb-esc-capa${llegada === "viaje" || llegada === "estado" ? " is-llegando" : ""}`} key={escena.clase ? `clase-${escena.id}` : "bloques"}>
+      <div className={`tb-esc-capa${llegada === "viaje" || llegada === "estado" ? " is-llegando" : llegada === "fundido" ? " is-fundiendo" : ""}`} key={escena.clase ? `clase-${escena.id}` : "bloques"}>
         <CapaDeEscena fuente={fuente} de={actual} movimientoReducido={movimientoReducido} mini={mini} raiz={raiz} />
       </div>
       {salida && salida.id === turno.current ? (

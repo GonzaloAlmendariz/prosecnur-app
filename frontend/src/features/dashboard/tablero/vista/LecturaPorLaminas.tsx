@@ -72,7 +72,7 @@ function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, d
         <b>{recorrido.nombre.trim() || "Recorrido sin nombre"}</b>
         <small>{`${n} ${n === 1 ? "escena" : "escenas"}`}</small>
       </header>
-      <div className="tb-leer">
+      <div className="tb-leer" data-estilo={fuente.recorrido.estilo}>
         <ol ref={texto} className="tb-leer-texto tb-lectura-rec-lista" data-qa-geometry-group="tablero/recorridos-lectura" data-qa-geometry-contract="intrinsic">
           {escenas.map((e, i) => {
             const parrafo = (e.lectura.trim() || e.apoyo.trim());

@@ -28,11 +28,15 @@ import type { CargaDeBloque } from "../modelo/contratoVista";
 import { cargaDeLaPieza, type PiezaDeLamina, type PiezasDeLamina } from "../modelo/maquetas";
 import type { Anotacion, MinimoCasos, Paso } from "../modelo/tipos";
 import {
+  AREA_DE_LAMINA,
+  candidatosCercanos,
   candidatosDeLlamada,
   chocan,
   datoDeAnotacion,
-  dentroDeLaLamina,
-  fueraDeLaLamina,
+  dentroDelArea,
+  elMasCercano,
+  menosTapado,
+  fueraDelArea,
   lugarDeLlamada,
   lugarLibre,
   salidaDeLaLinea,
@@ -51,7 +55,15 @@ export type AnotacionesProps = {
   lamina: RefObject<HTMLDivElement | null>;
   /** En el editor: la llamada se soltó en otro lugar (desplazamiento desde su dato). */
   alMover?: (id: string, dx: number, dy: number) => void;
+  /**
+   * Área en la que van los rótulos, en coordenadas de la lámina. En una escena es su zona de evidencia: una llamada
+   * nunca se monta sobre el titular ni sale de la zona. Sin ella, la lámina entera menos sus márgenes.
+   */
+  area?: Caja;
 };
+
+/** Aviso de que el dibujo de la lámina cambió de escala (el ajuste a su caja): las anotaciones se vuelven a medir. */
+export const EVENTO_DE_AJUSTE = "tb-lam-ajustada";
 
 type Punto = { x: number; y: number };
 
@@ -105,7 +117,9 @@ function puntoDe(el: HTMLElement, caja: (e: Element) => Caja): Punto {
 const FIJOS = ".tb-barra-valor, .tb-escala-total, .tb-escala-cab-total, .tb-escala-ley, .tb-bloque-base, .tb-escala-rot, .tb-barra-rot, .tb-leyenda";
 const PISTAS = ".tb-barra-pista, .tb-escala-pista";
 
-export function Anotaciones({ paso, piezas, cargas, rotulos, minimo, modo, lamina, alMover }: AnotacionesProps) {
+export function Anotaciones({ paso, piezas, cargas, rotulos, minimo, modo, lamina, alMover, area = AREA_DE_LAMINA }: AnotacionesProps) {
+  const fueraDeLaLamina = (c: Caja) => fueraDelArea(c, area);
+  const dentroDeLaLamina = (c: Caja) => dentroDelArea(c, area);
   const [colocadas, setColocadas] = useState<Colocada[]>([]);
   const rotulosDom = useRef(new Map<string, HTMLElement>());
   const [arrastre, setArrastre] = useState<{ id: string; dx: number; dy: number } | null>(null);
@@ -212,7 +226,11 @@ export function Anotaciones({ paso, piezas, cargas, rotulos, minimo, modo, lamin
             { x: sc.x + sc.w - w, y: sc.y - h - 6, w, h },
             { x: sc.x + sc.w - w, y: sc.y + sc.h + 6, w, h },
           ];
-          r = [primera, ...candidatosDeLlamada(p.x, p.y, w, h), ...fuera].find((c) => !malo(c)) ?? dentroDeLaLamina(primera);
+          // De los lugares libres, el más cercano a su dato: la línea queda lo más corta posible.
+          const candidatos = [...candidatosCercanos(p.x, p.y, w, h), primera, ...candidatosDeLlamada(p.x, p.y, w, h), ...fuera];
+          // Si ninguno queda libre, el que menos tapa dentro del área (y, a igual, el más cercano): nunca uno fijo encima
+          // de las cifras porque fue el primero de la lista.
+          r = elMasCercano(candidatos, p.x, p.y, malo) ?? menosTapado(candidatos.map(dentroDeLaLamina), [...puestas, ...fijos, ...pistas], p.x, p.y);
         }
         // Mientras se arrastra, el rótulo sigue al puntero desde donde estaba.
         if (enArrastre) r = { ...r, x: r.x + enArrastre.dx, y: r.y + enArrastre.dy };
@@ -257,6 +275,8 @@ export function Anotaciones({ paso, piezas, cargas, rotulos, minimo, modo, lamin
       });
     };
     programar();
+    // El ajuste del dibujo a su caja cambia su escala sin cambiar el tamaño de su lugar: se mide otra vez.
+    lam.addEventListener(EVENTO_DE_AJUSTE, programar);
     const slots = lam.querySelectorAll(".tb-lam-slot");
     const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(programar);
     const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(programar);
@@ -267,6 +287,7 @@ export function Anotaciones({ paso, piezas, cargas, rotulos, minimo, modo, lamin
     return () => {
       vigente = false;
       cancelAnimationFrame(cuadro);
+      lam.removeEventListener(EVENTO_DE_AJUSTE, programar);
       ro?.disconnect();
       mo?.disconnect();
     };

@@ -298,6 +298,21 @@
   text-align: center;
 }
 
+/* Portada centrada: la raya, la ceja, el titular, la bajada y los datos del estudio siguen la misma alineación. */
+.tb-lam[data-alinear="centro"] .tb-lam-portada-txt {
+  align-items: center;
+  text-align: center;
+}
+
+.tb-lam[data-alinear="centro"] .tb-lam-portada-txt > .tb-lam-datos {
+  align-self: stretch;
+  justify-content: center;
+}
+
+.tb-lam[data-alinear="centro"] .tb-lam-portada-txt > .tb-lam-datos div {
+  align-items: center;
+}
+
 /* --- Lugar de un bloque real ------------------------------------------------------------ */
 
 .tb-lam-slot {
@@ -1208,9 +1223,16 @@ table.tb-lam-metodo td {
   box-shadow: 0 calc(10 * var(--lam-u)) calc(26 * var(--lam-u)) calc(-12 * var(--lam-u)) color-mix(in srgb, black 55%, transparent);
 }
 
+/* En sala el tema del tablero es oscuro y sus tokens de superficie también: la llamada se invierte con los colores de
+   la lámina (tinta clara de fondo, fondo oscuro de letra), así se lee sobre el fondo de la sala. */
 .tb-lam[data-estilo="sala"] .tb-lam-anot[data-tipo="llamada"] {
-  background: var(--pulso-surface);
-  color: var(--pulso-brand-navy);
+  background: var(--lam-tinta);
+  color: var(--lam-fondo);
+}
+
+.tb-lam[data-estilo="sala"] .tb-lam-anot-svg .is-llamada,
+.tb-lam[data-estilo="sala"] .tb-lam-anot-svg .is-punto {
+  stroke: var(--lam-tinta);
 }
 
 .tb-lam-anot[data-tipo="corchete"],
