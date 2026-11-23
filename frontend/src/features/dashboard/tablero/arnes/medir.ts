@@ -24,6 +24,10 @@
  * - `media_palabra`: un rótulo de varias palabras recortado por su caja (el corte debe caer entre palabras).
  * - `sin_comienzo`: un rótulo recortado por la izquierda, sin su primera letra.
  * - `pie_de_lamina`: en una lámina, el bloque tapa la línea del pie o el número de página, o sale de la lámina.
+ * - `numero_fuera`: el número de un área del mapa no cae dentro de su área (o cae sobre otra).
+ * - `tapa_area`: la escala o un control del mapa queda sobre un área del estudio.
+ * - `sin_contraste`: el texto de un rótulo del mapa no llega a 4.5 a 1 sobre lo que tiene debajo.
+ * - `control_en_lamina`: una lámina dibuja un control de interacción del mapa (medida, acercar o alejar).
  */
 
 export type Hallazgo = { codigo: string; detalle: string };
@@ -199,6 +203,81 @@ function medirDibujos(bloque: HTMLElement, cuerpo: HTMLElement | null): Hallazgo
   return out;
 }
 
+/** Un color calculado (`rgb()`, `rgba()` o `color(srgb …)`) en canales de 0 a 255 y su opacidad. */
+function aRgb(css: string): { c: [number, number, number]; a: number } | null {
+  const n = css.match(/-?[\d.]+(?:e-?\d+)?/g)?.map(Number);
+  if (!n || n.length < 3) return null;
+  const srgb = css.startsWith("color(");
+  const c = (srgb ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 3)) as [number, number, number];
+  return { c, a: n.length > 3 ? n[3] : 1 };
+}
+function luz(c: readonly number[]): number {
+  const f = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+  return 0.2126 * f(c[0]) + 0.7152 * f(c[1]) + 0.0722 * f(c[2]);
+}
+const razon = (a: readonly number[], b: readonly number[]) => {
+  const [x, y] = [luz(a), luz(b)].sort((p, q) => q - p);
+  return (x + 0.05) / (y + 0.05);
+};
+
+/** El área del mapa bajo un punto de pantalla (por su relleno, no por su caja). */
+function areaEn(svg: SVGSVGElement, x: number, y: number): SVGPathElement | null {
+  const m = svg.getScreenCTM();
+  if (!m) return null;
+  for (const p of svg.querySelectorAll<SVGPathElement>(".tb-mapa-area")) {
+    const g = p.getScreenCTM();
+    if (!g) continue;
+    const local = new DOMPoint(x, y).matrixTransform(g.inverse());
+    if (p.isPointInFill(local)) return p;
+  }
+  return null;
+}
+
+/** Hallazgos del mapa: números fuera de su área, escala o controles sobre un área, rótulos sin contraste y controles en una lámina. */
+function medirMapa(bloque: HTMLElement): Hallazgo[] {
+  const out: Hallazgo[] = [];
+  const lienzo = bloque.querySelector<HTMLElement>(".tb-mapa-lienzo");
+  const svg = lienzo?.querySelector<SVGSVGElement>("svg");
+  if (!lienzo || !svg || !visible(lienzo)) return out;
+  const fuera: string[] = [];
+  lienzo.querySelectorAll<HTMLElement>(".tb-mapa-numero").forEach((n) => {
+    if (!visible(n)) return;
+    const r = n.getBoundingClientRect();
+    const area = areaEn(svg, r.left + r.width / 2, r.top + r.height / 2);
+    if (area?.dataset.ancla !== n.dataset.ancla) fuera.push(`${n.textContent ?? ""}${area ? " sobre otra área" : ""}`);
+  });
+  if (fuera.length) out.push({ codigo: "numero_fuera", detalle: `${fuera.length}: ${fuera.slice(0, 5).join(", ")}` });
+  const areas = [...svg.querySelectorAll<SVGPathElement>(".tb-mapa-area")].map((p) => p.getBoundingClientRect());
+  const tapan: string[] = [];
+  bloque.querySelectorAll<HTMLElement>(".tb-mapa-escala, .tb-mapa-controles > *").forEach((el) => {
+    if (!visible(el)) return;
+    const r = el.getBoundingClientRect();
+    if (areas.some((a) => r.left < a.right - 1 && r.right > a.left + 1 && r.top < a.bottom - 1 && r.bottom > a.top + 1)) tapan.push(nombre(el));
+  });
+  if (tapan.length) out.push({ codigo: "tapa_area", detalle: [...new Set(tapan)].slice(0, 3).join(" ") });
+  const bajos: string[] = [];
+  const superficie = aRgb(getComputedStyle(bloque).backgroundColor);
+  lienzo.querySelectorAll<HTMLElement>(".tb-mapa-rot").forEach((rot) => {
+    if (!visible(rot)) return;
+    const r = rot.getBoundingClientRect();
+    const area = areaEn(svg, r.left + r.width / 2, r.top + r.height / 2);
+    const relleno = area ? aRgb(getComputedStyle(area).fill) : superficie;
+    if (!relleno) return;
+    const fondo = aRgb(getComputedStyle(rot).backgroundColor);
+    const debajo = fondo && fondo.a > 0 ? relleno.c.map((v, i) => fondo.c[i] * fondo.a + v * (1 - fondo.a)) : relleno.c;
+    rot.querySelectorAll<HTMLElement>("b, small").forEach((t) => {
+      const tinta = aRgb(getComputedStyle(t).color);
+      if (tinta && razon(tinta.c, debajo) < 4.5) bajos.push(`${(t.textContent ?? "").trim()} a ${razon(tinta.c, debajo).toFixed(1)}`);
+    });
+  });
+  if (bajos.length) out.push({ codigo: "sin_contraste", detalle: `${bajos.length}: ${bajos.slice(0, 4).join(", ")}` });
+  if (bloque.closest(".tb-lam")) {
+    const controles = [...bloque.querySelectorAll<HTMLElement>(".tb-mapa-medida, .tb-mapa-controles")].filter(visible);
+    if (controles.length) out.push({ codigo: "control_en_lamina", detalle: controles.map(nombre).join(" ") });
+  }
+  return out;
+}
+
 /** Hallazgos de los rótulos: cortados a media palabra o sin su comienzo. */
 function medirRotulos(bloque: HTMLElement): Hallazgo[] {
   const out: Hallazgo[] = [];
@@ -307,6 +386,7 @@ export function medirCelda(celda: HTMLElement): MedidaDeCelda {
 
   hallazgos.push(...medirDibujos(bloque, cuerpo));
   hallazgos.push(...medirRotulos(bloque));
+  hallazgos.push(...medirMapa(bloque));
   // Lector: si algo se desplaza, el pie dice cuántas filas hay.
   const enLector = !!celda.closest('[data-modo="lector"]') && !lamina;
   if (enLector && bloque.querySelector('[data-desplaza="si"]') && bloque.querySelector(".tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li, .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor-fila")) {

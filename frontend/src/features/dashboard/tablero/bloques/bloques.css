@@ -361,7 +361,7 @@
 /* ------------------------------------------------------------------ dona */
 /* El dibujo es un cuadrado que cabe en el ancho de su columna y en el alto que el analista declaró (de 120 a 320 px)
    y queda centrado, con su leyenda centrada al lado. */
-.tb-dona { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(96px, 340px) minmax(0, 440px); justify-content: center; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 8px 28px; min-width: 0; }
+.tb-dona { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(96px, 340px) fit-content(440px); justify-content: center; grid-template-rows: minmax(0, 1fr); align-items: center; gap: 8px 28px; min-width: 0; }
 .tb-dona.is-conteo { grid-template-columns: minmax(0, 1fr); }
 .tb-dona > .tb-leyenda-estados { grid-column: 1 / -1; }
 /* El marco ocupa toda su mitad, a lo ancho y a lo alto de la fila, y el dibujo va centrado dentro: mide lo que deje
@@ -381,6 +381,14 @@
 .tb-dona-ley > li { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; font-size: var(--pulso-type-body-size); line-height: 1.25; }
 .tb-dona-ley > li.is-sin-cifra > i { background: var(--tb-sin-cifra); }
 .tb-dona-ley > li.is-atenuado { opacity: 0.45; }
+/* "Otras opciones": las opciones menores reunidas en un arco con trama neutra; debajo, cada una sin color propio. */
+.tb-dona-trama-fondo { fill: var(--tb-pista); }
+.tb-dona-trama-raya { fill: var(--tb-texto-tenue); }
+.tb-dona-ley > li.tb-dona-otras > i { background: repeating-linear-gradient(45deg, var(--tb-texto-tenue) 0 1.5px, var(--tb-pista) 1.5px 3.5px); }
+.tb-dona-ley > li.tb-dona-otras .tb-dona-ley-rot { font-weight: var(--pulso-weight-semibold); white-space: nowrap; }
+.tb-dona-ley > li.is-reunida > i { visibility: hidden; }
+.tb-dona-ley > li.is-reunida { font-size: var(--pulso-type-caption-size); }
+.tb-dona-ley > li.is-reunida .tb-dona-ley-rot, .tb-dona-ley > li.is-reunida b { color: var(--tb-texto-suave); }
 /* Marcas atenuadas por la categoría resaltada en su pregunta: solo opacidad, con transición corta. */
 .tb-barra, .tb-dona-ley > li, .tb-dona-arco, .tb-calor-celda { transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-cruce-fila.is-atenuado, .tb-calor-col.is-atenuado, .tb-calor-celda.is-atenuado, .tb-agrupada-fila.is-atenuado, .tb-lineas-punto.is-atenuado { opacity: 0.4; }
@@ -874,10 +882,17 @@ polyline.tb-radar-serie { fill: none; }
    dos: como ahí no se puede recorrer, lo que no cabe se desvanece al pie (sin tope ni alto prestado la lista se
    montaba sobre la nota del bloque). */
 .tablero-celda-contenido .tb-mapa > .tb-mapa-numeros { overflow: hidden; }
-/* Mapa chico: los botones de acercar, la escala y los números taparían las áreas. Quedan el color de cada área, su
+/* El lienzo y, debajo, su franja con la escala y los botones de acercar: la franja no tapa ningún área. La caja toma
+   el ancho del lienzo (4 a 3 en el alto que deja la franja), así la escala mide en la misma unidad que el dibujo. */
+.tb-mapa-caja { --tb-mapa-franja: 32px; display: flex; flex-direction: column; gap: 4px; width: min(100cqw, (100cqh - var(--tb-mapa-franja)) * 4 / 3); min-width: 0; }
+.tb-mapa-barra { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; height: 28px; min-width: 0; }
+/* Mapa chico: los números taparían las áreas y la franja quitaría alto al dibujo. Quedan el color de cada área, su
    detalle al pasar el puntero, la lista ordenada y la pantalla completa. */
-@container tbmapa (max-width: 259px) or (max-height: 179px) { .tb-mapa-lienzo :is(.tb-mapa-controles, .tb-mapa-escala, .tb-mapa-numero) { display: none; } }
-.tb-mapa-lienzo { position: relative; width: min(100cqw, 100cqh * 4 / 3); aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; touch-action: none; }
+@container tbmapa (max-width: 259px) or (max-height: 179px) {
+  .tb-mapa-caja { --tb-mapa-franja: 0px; }
+  .tb-mapa-caja :is(.tb-mapa-barra, .tb-mapa-numero) { display: none; }
+}
+.tb-mapa-lienzo { position: relative; width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; touch-action: none; }
 /* Con la lista debajo, la lista mide como mucho lo que el mapa (o lo que sobre del alto declarado) y se desplaza. */
 .tb-mapa-numeros { max-height: max(calc(var(--tb-mapa-alto) * 0.6), calc(var(--tb-alto-px, 468px) - 160px - var(--tb-mapa-alto))); align-content: flex-start; }
 .tb-mapa-medida, .tb-mapa-leyenda { flex: none; }
@@ -903,6 +918,9 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-rot { position: absolute; display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 30%; min-width: min-content; overflow-wrap: normal; word-break: normal; transform: translate(-50%, -50%); font-size: var(--pulso-type-caption-size); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); text-shadow: 0 0 3px var(--tb-superficie), 0 0 3px var(--tb-superficie); }
 .tb-mapa-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .tb-mapa-rot > small { font-size: var(--pulso-type-micro-size); font-variant-numeric: tabular-nums; }
+/* Sobre su área el rótulo lleva fondo de superficie: el texto se lee igual sobre el tono más claro y el más saturado,
+   en los dos temas (`rotuloSobreAreaContraste.test.ts`). */
+.tb-mapa-rot.is-sobre-area { padding: 1px 5px 2px; border-radius: 4px; background: color-mix(in srgb, var(--tb-superficie) 90%, transparent); color: var(--tb-texto); text-shadow: none; }
 .tb-mapa-numero { position: absolute; display: grid; place-items: center; width: 18px; height: 18px; transform: translate(-50%, -50%); border: 1px solid var(--tb-texto); border-radius: 50%; background: var(--tb-superficie); font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto); font-variant-numeric: tabular-nums; }
 .tb-mapa-numeros { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
 .tb-mapa-numeros > li { display: inline-flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; font-variant-numeric: tabular-nums; }
@@ -911,9 +929,9 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-numeros > li > span:first-of-type { flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tb-mapa-numeros > li > b { display: grid; place-items: center; width: 18px; height: 18px; border-radius: 50%; background: var(--tb-texto); color: var(--tb-superficie); font-size: var(--pulso-type-micro-size); }
 .tb-mapa-numeros > li > span + span { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
-.tb-mapa-escala { position: absolute; left: 12px; bottom: 10px; display: flex; flex-direction: column; gap: 3px; width: 100%; pointer-events: none; font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
+.tb-mapa-escala { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-bottom: 4px; pointer-events: none; font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
 .tb-mapa-escala > i { display: block; height: 3px; border-radius: 2px; background: var(--tb-texto-suave); }
-.tb-mapa-controles { position: absolute; top: 8px; right: 8px; display: flex; flex-direction: column; align-items: flex-end; gap: 4px; }
+.tb-mapa-controles { display: flex; flex: none; align-items: center; gap: 4px; }
 .tb-mapa-controles .tb-lector-boton { min-height: 28px; min-width: 28px; padding: 0 6px; justify-content: center; }
 /* Control de la medida (prototipo tb-seg-ctl): dos opciones en una cápsula. */
 .tb-mapa-medida { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border: 1px solid var(--tb-borde); border-radius: 8px; background: var(--tb-hover); max-width: 100%; }

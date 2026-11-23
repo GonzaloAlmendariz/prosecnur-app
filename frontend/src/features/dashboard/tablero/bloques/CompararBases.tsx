@@ -10,6 +10,7 @@
  * Sin store: lo comparten la app y el visor publicado.
  */
 
+import { rotulosDistintivos } from "./rotuloDistintivo";
 import { useMemo } from "react";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoEntero } from "../modelo/formato";
@@ -85,9 +86,14 @@ export function bloqueComoCruce(bloque: Bloque): Bloque {
   };
 }
 
-/** "Base: Docentes 52, Estudiantes 172": cada base dice sus casos, que no se suman. */
+/**
+ * "Base: Docentes 52, Estudiantes 172": cada base dice sus casos, que no se suman. Cada base va con lo que la
+ * distingue de las demás ("Base: 2021 1,283, 2022 1,193"): la leyenda ya da su rótulo entero.
+ */
 export function pieDeBases(r: Resultado, contexto: Pick<ContextoDeBloque, "rotulosDeBases">): string | null {
-  const partes = r.partes.flatMap((p, i) => (p.resultado.base === null ? [] : [`${rotuloDeLaParte(p, contexto, i)} ${formatoEntero(p.resultado.base)}`]));
+  const conBase = r.partes.map((p, i) => ({ p, i })).filter(({ p }) => p.resultado.base !== null);
+  const cortos = rotulosDistintivos(conBase.map(({ p, i }) => rotuloDeLaParte(p, contexto, i)));
+  const partes = conBase.map(({ p }, k) => `${cortos[k]} ${formatoEntero(p.resultado.base)}`);
   return partes.length ? `Base: ${partes.join(", ")}` : null;
 }
 

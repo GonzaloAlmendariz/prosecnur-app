@@ -15,7 +15,7 @@ import type { TipoBloque } from "../modelo/tipos";
 
 /** Filas que se cuentan cuando el contenido se desplaza. */
 export const FILAS_QUE_SE_CUENTAN =
-  ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li, .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila";
+  ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila";
 
 /** Cómo se llaman las filas de cada tipo: singular y plural. */
 const NOMBRE_DE_FILAS: Partial<Record<TipoBloque, readonly [string, string]>> = {

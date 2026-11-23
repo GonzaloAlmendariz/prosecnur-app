@@ -16,7 +16,7 @@
  * letra por rol de la superficie. No calcula nada.
  */
 
-import type { CSSProperties } from "react";
+import { useId, type CSSProperties } from "react";
 import type { BloqueProps, Resaltado } from "../modelo/contratoVista";
 import { formatoCasos, formatoPorcentaje } from "../modelo/formato";
 import type { Celda, Resultado } from "../modelo/tipos";
@@ -37,13 +37,14 @@ import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
 import { porcentajeDeCelda } from "./valorDeCelda";
 import { TONOS_CATEGORICOS, tonoCategorico } from "./partes";
 import { colorDeOpcion } from "./colorDeOpcion";
+import { agruparDona, ROTULO_OTRAS } from "./donaConOtras";
 
 const RADIO = 40;
 const GROSOR = 16;
 
-/** Color de una opción: el de su lista si la pregunta la trae; si no, el categórico de su posición. */
-const tono = (contexto: BloqueProps["contexto"], variable: string | null, c: Celda, i: number) =>
-  ({ "--tb-tono": colorDeOpcion(contexto, variable, c.codigo) ?? TONOS_CATEGORICOS[tonoCategorico(i)] }) as CSSProperties;
+/** Color de una opción: el de su lista si la pregunta la trae; si no, el categórico que le tocó (`indice`). */
+const tono = (contexto: BloqueProps["contexto"], variable: string | null, c: Celda, indice: number) =>
+  ({ "--tb-tono": colorDeOpcion(contexto, variable, c.codigo) ?? TONOS_CATEGORICOS[tonoCategorico(indice)] }) as CSSProperties;
 
 /** Arcos del anillo: inicio y largo en porcentaje del contorno, solo de las opciones con cifra mayor que cero. */
 export function arcosDeLaDona(r: Resultado): { celda: Celda; i: number; desde: number; largo: number }[] {
@@ -64,6 +65,8 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const decimales = leerFormato(bloque.aspecto).decimales;
   const variable = bloque.consulta?.variables[0] ?? null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar, decimales);
+  // Trama del arco "Otras opciones": un tono neutro con rayas, distinto de todos los de la paleta.
+  const trama = `tb-dona-trama-${useId().replace(/:/g, "")}`;
   const categoriaDe = (c: Celda): Resaltado => (alResaltar && variable && c.codigo !== null ? { variable, codigo: c.codigo } : null);
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
@@ -74,6 +77,37 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         const mayor = [...arcos].sort((a, b) => b.largo - a.largo)[0];
         const enFoco = resaltado && variable && resaltado.variable === variable ? arcos.find((a) => a.celda.codigo === resaltado.codigo) : undefined;
         const centro = enFoco ?? mayor;
+        const { opciones, resumen } = filasConGrupos(res);
+        // Más opciones que tonos distintos: las menores se reúnen en un arco (solo el dibujo y su leyenda).
+        const grupo = agruparDona(arcos, tonoCategorico, opciones.some((c) => !!colorDeOpcion(contexto, variable, c.codigo)));
+        // Reunidas: las del arco "Otras opciones" y, si lo hay, las que no tienen arco (sin cifra o en cero).
+        const vaAOtras = (i: number) => grupo.reunidas.has(i) || (grupo.reunidas.size > 0 && !grupo.tonoDe.has(i));
+        const conservadas = opciones.map((c, i) => ({ c, i })).filter((o) => !vaAOtras(o.i));
+        const reunidas = opciones.map((c, i) => ({ c, i })).filter((o) => vaAOtras(o.i));
+        const fila = (c: Celda, i: number, clase: string | null, indiceDeTono: number | null) => {
+          const vacia = c.estado === "suprimida" || c.estado === "error";
+          const valor = vacia
+            ? causaCortaDeFila(c, res, contexto.minimo)
+            : situacion === "conteos" || c.valor === null
+              ? formatoCasos(c.n)
+              : porcentajeDeCelda(c, decimales);
+          return (
+            <li
+              key={`${c.codigo ?? "x"}-${i}`}
+              className={
+                [vacia ? "is-sin-cifra" : "", clase ?? "", esGrupo(c) && c.codigo !== ID_OTROS ? "is-grupo" : "", atenuada(resaltado, variable, c.codigo) ? "is-atenuado" : ""]
+                  .filter(Boolean)
+                  .join(" ") || undefined
+              }
+              style={indiceDeTono === null ? undefined : tono(contexto, variable, c, indiceDeTono)}
+              {...marca({ celda: c, resultado: res, categoria: categoriaDe(c) })}
+            >
+              <i aria-hidden="true" />
+              <span className="tb-dona-ley-rot" title={c.etiqueta || undefined}>{c.etiqueta || "Sin rótulo"}</span>
+              <b className={situacion === "conteos" || vacia ? "is-conteo" : undefined}>{valor}</b>
+            </li>
+          );
+        };
         return (
           <div className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}`}>
             {situacion === "publicable" ? (
@@ -81,23 +115,47 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
               <div className="tb-dona-marco">
               <div className="tb-dona-dibujo">
                 <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+                  {grupo.reunidas.size ? (
+                    <defs>
+                      <pattern id={trama} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+                        <rect className="tb-dona-trama-fondo" width="3" height="3" />
+                        <rect className="tb-dona-trama-raya" width="1.2" height="3" />
+                      </pattern>
+                    </defs>
+                  ) : null}
                   <circle className="tb-dona-pista" cx="50" cy="50" r={RADIO} fill="none" strokeWidth={GROSOR} />
-                  {arcos.map((a) => (
-                    <circle
-                      key={`${a.celda.codigo ?? "x"}-${a.i}`}
-                      className={`tb-dona-arco${enFoco && enFoco !== a ? " is-atenuado" : ""}`}
-                      style={tono(contexto, variable, a.celda, a.i)}
-                      cx="50"
-                      cy="50"
-                      r={RADIO}
-                      fill="none"
-                      strokeWidth={GROSOR}
-                      pathLength={100}
-                      strokeDasharray={`${a.largo.toFixed(3)} ${(100 - a.largo).toFixed(3)}`}
-                      strokeDashoffset={(25 - a.desde).toFixed(3)}
-                      {...marca({ celda: a.celda, resultado: res, categoria: categoriaDe(a.celda) }, false)}
-                    />
-                  ))}
+                  {grupo.arcos.map((a) =>
+                    a.celda ? (
+                      <circle
+                        key={a.clave}
+                        className={`tb-dona-arco${enFoco && enFoco.celda !== a.celda ? " is-atenuado" : ""}`}
+                        style={tono(contexto, variable, a.celda, a.tono ?? a.i)}
+                        cx="50"
+                        cy="50"
+                        r={RADIO}
+                        fill="none"
+                        strokeWidth={GROSOR}
+                        pathLength={100}
+                        strokeDasharray={`${a.largo.toFixed(3)} ${(100 - a.largo).toFixed(3)}`}
+                        strokeDashoffset={(25 - a.desde).toFixed(3)}
+                        {...marca({ celda: a.celda, resultado: res, categoria: categoriaDe(a.celda) }, false)}
+                      />
+                    ) : (
+                      <circle
+                        key={a.clave}
+                        className={`tb-dona-arco is-otras${enFoco ? " is-atenuado" : ""}`}
+                        style={{ stroke: `url(#${trama})` }}
+                        cx="50"
+                        cy="50"
+                        r={RADIO}
+                        fill="none"
+                        strokeWidth={GROSOR}
+                        pathLength={100}
+                        strokeDasharray={`${a.largo.toFixed(3)} ${(100 - a.largo).toFixed(3)}`}
+                        strokeDashoffset={(25 - a.desde).toFixed(3)}
+                      />
+                    ),
+                  )}
                 </svg>
                 {centro ? (
                   <span className="tb-dona-centro">
@@ -109,30 +167,16 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
               </div>
             ) : null}
             <ul className="tb-dona-ley" aria-label="Opciones" data-tb-lista="">
-              {[...filasConGrupos(res).opciones, ...filasConGrupos(res).resumen].map((c, i) => {
-                const vacia = c.estado === "suprimida" || c.estado === "error";
-                const valor = vacia
-                  ? causaCortaDeFila(c, res, contexto.minimo)
-                  : situacion === "conteos" || c.valor === null
-                    ? formatoCasos(c.n)
-                    : porcentajeDeCelda(c, decimales);
-                return (
-                  <li
-                    key={`${c.codigo ?? "x"}-${i}`}
-                    className={
-                      [vacia ? "is-sin-cifra" : "", esGrupo(c) && c.codigo !== ID_OTROS ? "is-grupo" : "", atenuada(resaltado, variable, c.codigo) ? "is-atenuado" : ""]
-                        .filter(Boolean)
-                        .join(" ") || undefined
-                    }
-                    style={tono(contexto, variable, c, i)}
-                    {...marca({ celda: c, resultado: res, categoria: categoriaDe(c) })}
-                  >
-                    <i aria-hidden="true" />
-                    <span className="tb-dona-ley-rot" title={c.etiqueta || undefined}>{c.etiqueta || "Sin rótulo"}</span>
-                    <b className={situacion === "conteos" || vacia ? "is-conteo" : undefined}>{valor}</b>
-                  </li>
-                );
-              })}
+              {conservadas.map(({ c, i }) => fila(c, i, null, grupo.tonoDe.get(i) ?? i))}
+              {reunidas.length ? (
+                <li className="tb-dona-otras" key="otras">
+                  <i aria-hidden="true" />
+                  <span className="tb-dona-ley-rot">{ROTULO_OTRAS}</span>
+                  <b>{formatoPorcentaje(grupo.largoReunido / 100, decimales)}</b>
+                </li>
+              ) : null}
+              {reunidas.map(({ c, i }) => fila(c, i, "is-reunida", null))}
+              {resumen.map((c, j) => fila(c, opciones.length + j, null, opciones.length + j))}
             </ul>
             <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
           </div>

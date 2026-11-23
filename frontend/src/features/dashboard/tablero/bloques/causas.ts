@@ -190,7 +190,7 @@ export function notaDeAviso(a: Aviso, nombres: NombresParaNotas = {}): string | 
     case "filtro_territorial_marcado":
       return "El mapa marca el área del filtro.";
     case "mapa_sin_cifra":
-      return "Falta elegir la opción que colorea el mapa.";
+      return "Elige en el panel la opción que colorea el mapa.";
     case "categorias_sin_area":
     case "areas_sin_poligono":
       // La lista de categorías fuera del mapa, con su causa, la escribe el propio bloque.

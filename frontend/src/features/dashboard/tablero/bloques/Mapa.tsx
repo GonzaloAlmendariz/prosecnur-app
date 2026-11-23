@@ -50,7 +50,7 @@ import type { AreaDelResultado, Bloque, Resultado, TerritorioDelResultado } from
 import { BloqueMarco, corteDesdeContexto, rotuloCortoDe, segunCarga, textoDelAspecto } from "./BloqueMarco";
 import { esEnunciado, rotuloCorto } from "../modelo/rotulos";
 import { useDetalleDelBloque, resaltada, type PropsDeMarca, type MarcaDelDetalle } from "./detalleDelBloque";
-import { EstadoError, EstadoPorCompletar, EstadoVacio, LeyendaDeEstados } from "./estados";
+import { EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
 import { TablaEquivalente } from "./Tabla";
 import {
   celdaDelArea,
@@ -221,7 +221,6 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
   // a otra área, a un número o a los controles va como su número del orden, con la lista debajo del mapa
   // (prototipo, "Números del mapa"). Las cajas se miden con el ancho del mapa en pantalla: en un bloque angosto el
   // mismo rótulo ocupa más lienzo.
-  const u = W / Math.max(1, anchoEnPantalla || W);
   // Sin la opción que colorea el mapa, cada área diría "Sin cifra elegida": la leyenda ya lo dice una vez.
   const sinCifra = t.cifra === null && medida === "cifra";
   const cifraDe = (x: AreaDelResultado) => (sinCifra ? "" : textoDelArea(x, medida, t, contexto.minimo));
@@ -247,26 +246,31 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
     }
     return [{ clave: x.ubigeo, numero: i + 1, centro, caja, nombre: nombreDelArea(x), texto: cifraDe(x) }];
   });
-  // Los controles (arriba a la derecha) y la barra de escala (abajo a la izquierda) no se tapan.
-  const reservadas: CajaDelLienzo[] = [
-    { x0: W - 44 * u - (zoom.k > 1 ? 40 * u : 0), y0: 0, x1: W, y1: (zoom.k > 1 ? 108 : 72) * u },
-    { x0: 0, y0: H - 36 * u, x1: 16 * u + barra.largo, y1: H },
-  ];
+  // La escala y los controles van en su propia franja, debajo del lienzo: no tapan ningún área, así que ni los rótulos
+  // ni los números tienen que esquivarlos.
   // En una lámina (W6) cada área lleva su número y la lista va debajo: los rótulos escritos se montaban entre sí al
   // escalar la lámina, y al imprimir la lista quedaba sobre el pie (X1).
   const ubicados =
     contexto.modo === "lamina"
       ? new Map(anclas.map((o) => [o.clave, { numero: o.numero, x: o.centro.x, y: o.centro.y }]))
-      : ubicarRotulos(anclas, anchoEnPantalla, W, H, reservadas, burbujas);
+      : ubicarRotulos(anclas, anchoEnPantalla, W, H, [], burbujas);
   const rotulos = orden.flatMap((x) => {
     const o = ubicados.get(x.ubigeo);
     return o ? [{ x, q: { x: o.x, y: o.y }, numero: o.numero }] : [];
   });
   const numerados = rotulos.filter((o) => o.numero !== null);
+  // Un rótulo sobre su área lleva fondo propio: se lee igual sobre el tono más claro y el más saturado de la rampa.
+  const dentroDeSuArea = (o: (typeof rotulos)[number]) => {
+    const a = anclas.find((x) => x.clave === o.x.ubigeo);
+    return !!a && o.q.x >= a.caja.x0 && o.q.x <= a.caja.x1 && o.q.y >= a.caja.y0 && o.q.y <= a.caja.y1;
+  };
+  const enLamina = contexto.modo === "lamina";
+  const largoDeEscala = anchoEnPantalla > 0 ? `${((barra.largo / W) * anchoEnPantalla).toFixed(1)}px` : pct(barra.largo);
   return (
     <div className="tb-mapa">
       {/* El marco cede alto cuando el bloque es bajo; el lienzo conserva su proporción dentro (bloques.css). */}
       <div className="tb-mapa-marco">
+      <div className="tb-mapa-caja">
       <div
         ref={marco}
         className={`tb-mapa-lienzo${zoom.k > 1 ? " is-acercado" : ""}`}
@@ -325,34 +329,40 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
         <div className="tb-mapa-rotulos" aria-hidden="true" data-qa-geometry-group="mapa-rotulos" data-qa-geometry-contract="intrinsic">
           {rotulos.map((o) =>
             o.numero === null ? (
-              <span key={o.x.ubigeo} className="tb-mapa-rot" style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
+              <span key={o.x.ubigeo} className={`tb-mapa-rot${dentroDeSuArea(o) ? " is-sobre-area" : ""}`} data-ancla={o.x.codigo} style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
                 <b>{nombreDelArea(o.x)}</b>
                 {sinCifra ? null : <small>{cifraDe(o.x)}</small>}
               </span>
             ) : (
-              <span key={o.x.ubigeo} className="tb-mapa-numero" data-qa-geometry-capacity="owned" style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
+              <span key={o.x.ubigeo} className="tb-mapa-numero" data-ancla={o.x.codigo} data-qa-geometry-capacity="owned" style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
                 {o.numero}
               </span>
             ),
           )}
         </div>
+      </div>
+      <div className="tb-mapa-barra">
         <div className="tb-mapa-escala" aria-hidden="true">
           <span>{`${barra.km} km`}</span>
-          <i style={{ width: pct(barra.largo) }} />
+          <i style={{ width: largoDeEscala }} />
         </div>
-        <div className="tb-mapa-controles" data-exportar="no">
-          <button type="button" className="tb-lector-boton" aria-label="Acercar" title="Acercar" onClick={() => setZoom((z) => zoomEn(z, 1.5, W / 2, H / 2))}>
-            <Plus size={14} aria-hidden="true" />
-          </button>
-          <button type="button" className="tb-lector-boton" aria-label="Alejar" title="Alejar" disabled={zoom.k <= 1} onClick={() => setZoom((z) => zoomEn(z, 1 / 1.5, W / 2, H / 2))}>
-            <Minus size={14} aria-hidden="true" />
-          </button>
-          {zoom.k > 1 ? (
-            <button type="button" className="tb-lector-boton tb-mapa-ver-todo" onClick={() => setZoom(ZOOM_INICIAL)}>
-              Ver todo
+        {/* En una lámina el mapa no se manipula: sin acercar ni alejar. */}
+        {enLamina ? null : (
+          <div className="tb-mapa-controles" data-exportar="no">
+            {zoom.k > 1 ? (
+              <button type="button" className="tb-lector-boton tb-mapa-ver-todo" onClick={() => setZoom(ZOOM_INICIAL)}>
+                Ver todo
+              </button>
+            ) : null}
+            <button type="button" className="tb-lector-boton" aria-label="Alejar" title="Alejar" disabled={zoom.k <= 1} onClick={() => setZoom((z) => zoomEn(z, 1 / 1.5, W / 2, H / 2))}>
+              <Minus size={14} aria-hidden="true" />
             </button>
-          ) : null}
-        </div>
+            <button type="button" className="tb-lector-boton" aria-label="Acercar" title="Acercar" onClick={() => setZoom((z) => zoomEn(z, 1.5, W / 2, H / 2))}>
+              <Plus size={14} aria-hidden="true" />
+            </button>
+          </div>
+        )}
+      </div>
       </div>
       </div>
       {numerados.length ? (
@@ -371,7 +381,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
 }
 
 /** Leyenda graduada: el menor y el mayor publicados con la rampa de color, y los estados que el mapa tiene. */
-function Leyenda({ t, medida, contexto, burbujas }: { t: TerritorioDelResultado; medida: MedidaDelMapa; contexto: ContextoDeBloque; burbujas: boolean }) {
+function Leyenda({ t, medida, contexto, burbujas, conContexto }: { t: TerritorioDelResultado; medida: MedidaDelMapa; contexto: ContextoDeBloque; burbujas: boolean; conContexto: boolean }) {
   const conValor = t.areas.filter((a) => valorDelArea(a, medida, t) !== null);
   const orden = ordenarAreas(conValor, medida, t);
   const mayor = orden[0];
@@ -411,12 +421,21 @@ function Leyenda({ t, medida, contexto, burbujas }: { t: TerritorioDelResultado;
           {t.cifra === null && medida === "cifra" ? "Sin cifra elegida" : `Sin dato: menos de ${contexto.minimo.suprimir} casos o una cifra que permitiría deducir otra`}
         </li>
       ) : null}
-      <li>
-        <i className="is-contexto" aria-hidden="true" />
-        Fuera del estudio
-      </li>
+      {/* Solo si el mapa dibuja áreas de alrededor: la leyenda nombra lo que se ve. */}
+      {conContexto ? (
+        <li>
+          <i className="is-contexto" aria-hidden="true" />
+          Fuera del estudio
+        </li>
+      ) : null}
     </ul>
   );
+}
+
+/** ¿El mapa dibuja áreas fuera del estudio? Las del contorno que no son del estudio o no traen resultado. */
+function hayContexto(geo: GeoDelTablero, t: TerritorioDelResultado): boolean {
+  const conResultado = new Set(t.areas.map((a) => a.ubigeo));
+  return geo.areas.some((a) => !(a.estudio && conResultado.has(a.ubigeo)));
 }
 
 const MOTIVOS: readonly MotivoSinArea[] = ["sin_ubigeo", "sin_poligono", "otro"];
@@ -444,9 +463,13 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const titulo = textoDelAspecto(bloque.aspecto, "titulo");
   const deTitulo = titulo && esEnunciado(titulo) ? rotuloCorto(titulo) || null : null;
   const pregunta = bloque.consulta?.variables[0] ? (rotuloCortoDe(bloque, contexto, bloque.consulta.variables[0]) ?? deTitulo ?? "Resultado") : "Resultado";
+  // Sin la opción que colorea el mapa no hay cifra de qué decir la base: el pie no la afirma.
+  const sinCifraElegida = !!t && t.cifra === null && vigente === "cifra";
   const pie = t
     ? [
-        vigente === "casos" || t.cifra?.tipo === "cobertura"
+        sinCifraElegida
+          ? null
+          : vigente === "casos" || t.cifra?.tipo === "cobertura"
           ? enCasos(vigente, t)
             ? `Casos por ${nombre}`
             : `Porcentaje de la muestra por ${nombre}`
@@ -473,7 +496,8 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
           if (contexto.geo === undefined) return <EstadoVacio titulo="Cargando el mapa" detalle="Los contornos de las áreas todavía no llegan." />;
           return (
             <>
-              {deResultado ? (
+              {/* En una lámina el mapa queda en la cifra: sin selector de medida. */}
+              {deResultado && contexto.modo !== "lamina" ? (
                 <div className="tb-mapa-medida" role="radiogroup" aria-label="Medida del mapa" data-exportar="no">
                   {(
                     [
@@ -487,7 +511,7 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                   ))}
                 </div>
               ) : null}
-              <Leyenda t={t} medida={vigente} contexto={contexto} burbujas={esDeBurbujas(bloque)} />
+              <Leyenda t={t} medida={vigente} contexto={contexto} burbujas={esDeBurbujas(bloque)} conContexto={hayContexto(contexto.geo, t)} />
               <Dibujo
                 bloque={bloque}
                 r={res}
@@ -504,8 +528,7 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                 columnas={["Área", vigente === "casos" ? "Casos" : "Cifra"]}
                 filas={ordenadas.map((a) => [nombreDelArea(a), textoDelArea(a, vigente, t, contexto.minimo)])}
               />
-              {/* Dónde se elige la opción solo se dice en el editor: al lector le basta "Sin cifra elegida" de la leyenda. */}
-              <LeyendaDeEstados texto={contexto.modo === "editor" && t.cifra === null && vigente === "cifra" ? "Elige en el panel la opción que colorea el mapa." : null} />
+              {/* Dónde se elige la opción lo dice una sola vez el aviso del pie, solo en el editor (`causas.ts`). */}
             </>
           );
         },

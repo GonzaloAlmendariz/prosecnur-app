@@ -107,7 +107,7 @@ function useEscala(marco: RefObject<HTMLDivElement | null>) {
 const MIN_ZOOM = 0.7;
 
 /** Filas de un bloque que una lámina puede dejar fuera cuando no caben ni con la escala mínima. */
-const FILAS_DE_BLOQUE = ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li, .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr";
+const FILAS_DE_BLOQUE = ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr";
 /** Cajas que recortan sus propias filas dentro del cuerpo. */
 const CAJAS_DE_FILAS = ".tb-dona-ley, .tb-radar-valores, .tb-mapa-numeros, .tb-tabla-marco";
 /** Alto que se reserva al pie del cuerpo para decir cuántas filas quedaron fuera. */

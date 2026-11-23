@@ -9,7 +9,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
-import { normalizarResultado } from "../modelo/normalizar";
+import { normalizarResultado, tableroVacio } from "../modelo/normalizar";
 import type { Bloque, Resultado } from "../modelo/tipos";
 import { CorteBloque } from "./CorteBloque";
 import { Cruce } from "./Cruce";
@@ -19,6 +19,7 @@ import { Mapa } from "./Mapa";
 import { MapaCalor } from "./MapaCalor";
 import { Texto } from "./Texto";
 import { avisosParaElModo } from "./causas";
+import { VistaPrevia } from "../lector/VistaPrevia";
 import { bloqueDePrueba, contextoDePrueba, resultadoDePrueba } from "./pruebaDeBloques";
 
 let host: HTMLDivElement;
@@ -93,11 +94,25 @@ describe("un bloque incompleto ante el lector", () => {
     }
   }
 
-  it("en el editor el mismo bloque dice dónde se completa", () => {
+  it("en el editor el mismo bloque dice dónde se completa, una sola vez", () => {
     pintar(Mapa, bMapa, listo(mapaSinCifra()), "editor");
     expect(texto()).toContain("Elige en el panel la opción que colorea el mapa.");
+    expect(texto().split("la opción que colorea el mapa").length - 1).toBe(1);
     pintar(Dona, { ...bloqueDePrueba("dona"), consulta: null }, { estado: "cargando" }, "editor");
     expect(texto()).toContain("Elige la pregunta en el panel.");
+  });
+
+  it("un mapa sin la opción que lo colorea no afirma en su pie una base que no muestra", () => {
+    for (const modo of ["lector", "lamina", "editor"] as const) {
+      pintar(Mapa, bMapa, listo(mapaSinCifra()), modo);
+      expect(host.querySelector(".tb-bloque-pie")?.textContent ?? "", modo).not.toMatch(/sobre la base/);
+    }
+  });
+
+  it("la vista previa sin filtros declarados no muestra barra ni nota de autor", () => {
+    act(() => root.render(<VistaPrevia tablero={tableroVacio()} fuente={null} filtro={[]} onFiltro={() => undefined} />));
+    expect(texto()).not.toMatch(/no declara filtros/);
+    expect(host.querySelector(".tablero-lector-filtros")).toBeNull();
   });
 
   it("los avisos que piden completar el bloque solo llegan al pie del editor", () => {

@@ -90,7 +90,9 @@ describe("25 categorías", () => {
 
   it("dona: la leyenda trae las 25 opciones y el dibujo va en su marco", () => {
     pintar({ tipo: "dona", categorias: 25 });
-    expect(todos(".tb-dona-ley > li")).toHaveLength(25);
+    // Las 25 opciones siguen en la lista; "Otras opciones" encabeza las que el dibujo reúne.
+    expect(todos(".tb-dona-ley > li:not(.tb-dona-otras)")).toHaveLength(25);
+    expect(todos(".tb-dona-ley > li.tb-dona-otras")).toHaveLength(1);
     expect(host.querySelector(".tb-dona-marco > .tb-dona-dibujo")).not.toBeNull();
   });
 

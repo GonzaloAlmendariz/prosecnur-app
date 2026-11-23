@@ -139,7 +139,8 @@ export type RotuloUbicado = { numero: number | null; x: number; y: number };
 /**
  * Dónde va el rótulo de cada área del mapa, con criterio de cartografía sobria (prototipo, "Números del mapa"):
  *
- * - En el orden recibido (de mayor a menor cifra), el rótulo va dentro de su área si cabe en ella; si no, a un
+ * - En el orden recibido (de mayor a menor cifra), el rótulo va dentro de su área si cabe en ella dejando a la
+ *   vista al menos la mitad del área; si no, a un
  *   lado de su área (derecha, izquierda, arriba o abajo; con burbujas, primero arriba y abajo).
  * - Un rótulo solo se escribe si en ese lugar no pisa otro rótulo, el número de otra área, otra área del estudio,
  *   un control del mapa (`reservadas`) ni el borde del lienzo. Si no cabe en ningún lado, el área queda con su
@@ -171,7 +172,9 @@ export function ubicarRotulos(
     const { ancho: w, alto: h } = cajaDeRotulo(a.nombre, a.texto, anchoEnPantalla, ancho);
     const en = (x: number, y: number) => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 });
     const { caja, centro } = a;
-    const dentro = !burbujas ? [en(centro.x, centro.y)].filter((c) => contiene(caja, c)) : [];
+    // Dentro de su área solo si cabe y deja a la vista al menos la mitad de ella: el rótulo lleva fondo y taparía el color.
+    const cabeHolgado = (c: CajaDelLienzo) => contiene(caja, c) && (c.x1 - c.x0) * (c.y1 - c.y0) <= 0.5 * (caja.x1 - caja.x0) * (caja.y1 - caja.y0);
+    const dentro = !burbujas ? [en(centro.x, centro.y)].filter(cabeHolgado) : [];
     const derecha = en(caja.x1 + hueco + w / 2, centro.y);
     const izquierda = en(caja.x0 - hueco - w / 2, centro.y);
     const arriba = en(centro.x, caja.y0 - hueco - h / 2);

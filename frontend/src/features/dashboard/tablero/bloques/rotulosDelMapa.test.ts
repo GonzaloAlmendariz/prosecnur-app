@@ -92,4 +92,17 @@ describe("rótulos del mapa: se escriben solo si caben sin montarse", () => {
     const controles = [{ x0: 540, y0: 0, x1: 600, y1: 110 }];
     sinMontarse(anclas, ubicarRotulos(anclas, 560, W, H, controles), 560, controles);
   });
+
+  it("dentro de su área el rótulo no tapa más de la mitad de ella: el color del área sigue a la vista", () => {
+    // Celdas de 60 por 36 en un mapa de 600 px: el rótulo con fondo llenaría la celda; va al lado o queda su número.
+    const anclas = [ancla("a", 1, 100, 100, 160, 136, "Nunca", "94 casos"), ancla("b", 2, 240, 100, 300, 136, "Siempre", "79 casos")];
+    const u = ubicarRotulos(anclas, 600, W, H);
+    for (const a of anclas) {
+      const o = u.get(a.clave);
+      if (o?.numero !== null) continue;
+      const { ancho, alto } = cajaDeRotulo(a.nombre, a.texto, 600, W);
+      const dentro = o.x >= a.caja.x0 && o.x <= a.caja.x1 && o.y >= a.caja.y0 && o.y <= a.caja.y1;
+      if (dentro) expect(ancho * alto, `${a.clave} tapa su área`).toBeLessThanOrEqual(0.5 * (a.caja.x1 - a.caja.x0) * (a.caja.y1 - a.caja.y0));
+    }
+  });
 });

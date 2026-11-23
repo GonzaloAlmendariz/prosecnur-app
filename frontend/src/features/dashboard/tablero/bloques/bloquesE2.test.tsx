@@ -220,6 +220,31 @@ describe("Dona", () => {
     expect(texto()).toContain("Base: 1,283 casos.");
   });
 
+  it("más opciones que tonos distintos: ningún color nombra dos porciones; las menores van a un arco, la lista sigue completa", () => {
+    // Doce opciones de mayor a menor, del 20 % al 3.5 %; suman 100.
+    const pesos = [0.2, 0.15, 0.12, 0.1, 0.09, 0.08, 0.07, 0.055, 0.045, 0.04, 0.015, 0.035];
+    const doce = resultadoDePrueba(
+      "frecuencia",
+      1000,
+      pesos.map((v, i) => [String(i + 1), `Opción ${i + 1}`, v, Math.round(v * 1000), "publicable"] as [string, string, number, number, "publicable"]),
+    );
+    pintar(Dona, donaB, listo(doce));
+    const arcos = [...host.querySelectorAll<SVGCircleElement>(".tb-dona-arco")];
+    expect(arcos).toHaveLength(8);
+    const tonos = arcos.filter((a) => !a.classList.contains("is-otras")).map((a) => a.style.getPropertyValue("--tb-tono"));
+    expect(new Set(tonos).size).toBe(7);
+    expect(host.querySelectorAll(".tb-dona-arco.is-otras")).toHaveLength(1);
+    // Arco reunido: las cinco menores (8, 9, 10, 11 y 12), que suman 19 %.
+    const otras = host.querySelector(".tb-dona-otras");
+    expect(otras?.textContent).toBe(`Otras opciones19.0${E}%`);
+    const filas = [...host.querySelectorAll(".tb-dona-ley > li:not(.tb-dona-otras)")];
+    expect(filas).toHaveLength(12);
+    expect(host.querySelectorAll(".tb-dona-ley > li.is-reunida")).toHaveLength(5);
+    // Las filas con color propio usan los mismos siete tonos que los arcos.
+    const tonosDeFilas = filas.filter((li) => !li.classList.contains("is-reunida")).map((li) => (li as HTMLElement).style.getPropertyValue("--tb-tono"));
+    expect(new Set(tonosDeFilas)).toEqual(new Set(tonos));
+  });
+
   it("base de 5 a 29: sin anillo, conteos en la leyenda", () => {
     const pocos = resultadoDePrueba("frecuencia", 22, [
       ["1", "Hombre", null, 15, "base_insuficiente"],

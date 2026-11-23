@@ -110,6 +110,26 @@ describe("mapa de resultado en el modo de partida", () => {
     expect(pie()).toContain("Casos por distrito");
   });
 
+  it("la escala y los botones van en su franja, fuera del lienzo; la leyenda nombra el contexto solo si se dibuja", () => {
+    pintar(Mapa, bMapa, resultado);
+    const lienzo = host.querySelector(".tb-mapa-lienzo");
+    expect(lienzo?.querySelector(".tb-mapa-escala, .tb-mapa-controles")).toBeNull();
+    expect(host.querySelector(".tb-mapa-barra .tb-mapa-escala")).not.toBeNull();
+    expect(host.querySelector(".tb-mapa-barra button[aria-label='Acercar']")).not.toBeNull();
+    // El geo de prueba trae un área de contexto: la leyenda la nombra.
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Fuera del estudio");
+    pintar(Mapa, bMapa, resultado, ctx({ geo: { ...geo, areas: geo.areas.filter((a) => a.estudio) } }));
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).not.toContain("Fuera del estudio");
+  });
+
+  it("en una lámina no hay controles: ni la medida, ni acercar ni alejar", () => {
+    pintar(Mapa, bMapa, resultado, ctx({ modo: "lamina" }));
+    expect(host.querySelector(".tb-mapa-medida")).toBeNull();
+    expect(host.querySelector(".tb-mapa-controles")).toBeNull();
+    expect(host.querySelector("button[aria-label='Acercar']")).toBeNull();
+    expect(host.querySelector(".tb-mapa-escala")).not.toBeNull();
+  });
+
   it("zoom con los botones y el teclado; cero vuelve a ver todo", () => {
     pintar(Mapa, bMapa, resultado);
     const zoom = () => host.querySelector<SVGGElement>(".tb-mapa-zoom")?.style.transform ?? "";

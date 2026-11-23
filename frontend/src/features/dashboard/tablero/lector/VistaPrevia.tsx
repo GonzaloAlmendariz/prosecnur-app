@@ -98,24 +98,19 @@ export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado }: Vi
   // Sin la fuente todavía, la barra no tiene los rótulos ni las categorías: mostraría el nombre interno de cada
   // filtro con solo "Todos". Espera a la fuente (la vista no se declara lista mientras tanto).
   if (!fuente && tablero.cortes.variables.length) return <div className="tablero-lector-filtros" aria-busy="true">{resaltado}</div>;
+  // Sin filtros declarados no hay barra: el lector no lee una nota de autor.
+  if (!tablero.cortes.variables.length) return resaltado ? <div className="tablero-lector-filtros">{resaltado}</div> : null;
   return (
     <div className="tablero-lector-filtros">
-      {tablero.cortes.variables.length ? (
-        <BarraFiltros
-          filtros={filtrosDeLaBarra(tablero, fuente)}
-          activo={filtro}
-          cruzarDos={tablero.cortes.cruzar_dos}
-          alCambiar={onFiltro}
-          minimo={tablero.minimo_casos.suprimir}
-          proteccion={tablero.proteccion}
-          resaltado={resaltado}
-        />
-      ) : (
-        <>
-          {resaltado}
-          <p className="tablero-filtros-sin">El tablero no declara filtros.</p>
-        </>
-      )}
+      <BarraFiltros
+        filtros={filtrosDeLaBarra(tablero, fuente)}
+        activo={filtro}
+        cruzarDos={tablero.cortes.cruzar_dos}
+        alCambiar={onFiltro}
+        minimo={tablero.minimo_casos.suprimir}
+        proteccion={tablero.proteccion}
+        resaltado={resaltado}
+      />
     </div>
   );
 }
