@@ -13,6 +13,7 @@ Origen: revisión de paridad del 2026-11-22 sobre copias de `acnur_acg` y `acrco
 | 7 | El pie declara la base del promedio cuando no es la de la lámina | motor: `graficador_barras_categoricas.R`, plan | hecho, con test y render leído |
 | 8 | Una selección múltiple no publica promedio | plan: `reporte_plan_ppt.R` | hecho, con test y render leído |
 | 9 | El modo delta de media y rango se dibuja | motor: `graficador_media_rango.R` | hecho, con test y render leído |
+| 10 | El histograma pondera porcentajes y mediana; los conteos siguen en casos | motor: `graficador_histograma_recetario.R`, `graficador_barras_numericas.R`, plan | hecho, con test y render leído |
 
 Comprobación: tests `test-graficador-media-rango-ponderada.R`, `test-reporte-plan-promedio-escala.R` y `test-graficos-numericos-ponderados.R`, vistos en rojo antes de cada arreglo; medición sobre una copia de `acnur_acg` con raking, contra `.resumen_numerico_w()` y el tablero; seis láminas renderizadas y leídas.
 
@@ -22,7 +23,7 @@ Definición única con peso: casos con valor y peso mayor que 0, media ponderada
 
 | Asunto | Cómo se comprobó |
 |---|---|
-| El histograma no pondera su mediana ni sus porcentajes | `graficador_histograma_recetario.R:33-38` usa `stats::median(x)` y `table()`; `grep peso` en `graficador_barras_numericas.R` no devuelve nada |
+| En el histograma por intervalos de `E1_age` con ancho 10, el último intervalo se rotula "82-90" y la base tiene un caso de 91 | render de `acnur_acg`; la suma de porcentajes da 1, así que el caso está contado en esa barra |
 | La cifra destacada usa otra mediana ponderada | `graficos_cifra.R:11`: con empate exacto en 0.5 promedia los dos valores |
 | Sin peso, las láminas interpolan el cuantil y Analítica no | `stats::quantile` tipo 7 frente a `.resumen_numerico_w()`; con 1, 2, 3, 4 dan 2.5 y 2 |
 | El promedio del pie no conoce los códigos especiales configurados en Analítica | `grep codigos_solo_si_presentes api/R/reporte_plan_ppt.R` no devuelve nada; diferencias listadas en `graficos_promedio_escala.R` |

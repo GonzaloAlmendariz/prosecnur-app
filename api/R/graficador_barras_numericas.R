@@ -946,11 +946,14 @@ graficar_barras_numericas <- function(
 #' @param var Nombre de la variable numerica.
 #' @param grupo Variable categorica opcional para apilar dentro de cada bin.
 #' @param modo `porcentaje_total`, `porcentaje_bin` o `conteo`.
+#' @param var_peso Nombre de la columna de peso (opcional). Con peso, los porcentajes son suma de pesos sobre suma de
+#'   pesos y la mediana es la ponderada; los conteos siguen en casos y solo cuentan los casos con peso mayor que 0.
 #' @export
 graficar_histograma <- function(
     data,
     var,
     grupo = NULL,
+    var_peso = NULL,
     bins = NULL,
     ancho_bin = NULL,
     limite_inferior = NULL,
@@ -1069,7 +1072,8 @@ graficar_histograma <- function(
   }
 
   x <- suppressWarnings(as.numeric(data[[var]]))
-  keep <- is.finite(x)
+  peso <- .graficos_peso_columna(data, var_peso)
+  keep <- is.finite(x) & peso > 0
   if (!any(keep)) stop("`var` no tiene valores numericos finitos.", call. = FALSE)
 
   estilo <- match.arg(estilo)
@@ -1082,14 +1086,14 @@ graficar_histograma <- function(
                                color_nota_pie = color_nota_pie, size_nota_pie = size_nota_pie,
                                unidad = .unidad_de_etiqueta(attr(data[[var]], "label", exact = TRUE) %||% var),
                                mostrar_frecuencia = mostrar_frecuencia,   # CCSS 2026: «103 (26%)»
-                               marca_mediana = marca_mediana)
+                               marca_mediana = marca_mediana, w = peso[keep])
     if (identical(exportar, "png") && !is.null(path_salida) && nzchar(path_salida)) {
       ggplot2::ggsave(path_salida, p, width = ancho, height = alto %||% 4.6, dpi = dpi, bg = "transparent")
     }
     return(p)
   }
 
-  d <- data.frame(.x = x[keep], stringsAsFactors = FALSE)
+  d <- data.frame(.x = x[keep], .w = peso[keep], stringsAsFactors = FALSE)
   if (is.null(grupo)) {
     d$.grupo <- "Total"
     niveles_grupo <- "Total"
@@ -1225,6 +1229,10 @@ graficar_histograma <- function(
   tab$.bin <- factor(tab$.bin, levels = labels, ordered = TRUE)
   tab$.grupo <- factor(tab$.grupo, levels = niveles_grupo)
 
+  # Con peso los porcentajes salen de la suma de pesos (`w`); `n` sigue en casos. Sin peso, `w` es `n`.
+  suma_w <- tapply(d$.w, list(factor(as.character(d$.bin), levels = labels),
+                              factor(as.character(d$.grupo), levels = niveles_grupo)), sum)
+  tab$w <- as.vector(suma_w); tab$w[is.na(tab$w)] <- 0
   tab$n_bin <- ave(tab$n, tab$.bin, FUN = sum)
   if (!isTRUE(mostrar_bins_vacios)) {
     bins_con_datos <- unique(as.character(tab$.bin[tab$n_bin > 0]))
@@ -1234,8 +1242,9 @@ graficar_histograma <- function(
     if (!nrow(tab)) stop("No hay intervalos con datos para mostrar.", call. = FALSE)
   }
   n_total <- sum(tab$n, na.rm = TRUE)
-  tab$pct_total <- if (n_total > 0) tab$n / n_total else 0
-  tab$pct_bin <- ifelse(tab$n_bin > 0, tab$n / tab$n_bin, 0)
+  w_total <- sum(tab$w); tab$w_bin <- ave(tab$w, tab$.bin, FUN = sum)
+  tab$pct_total <- if (w_total > 0) tab$w / w_total else 0
+  tab$pct_bin <- ifelse(tab$w_bin > 0, tab$w / tab$w_bin, 0)
   tab$.valor <- switch(
     modo,
     porcentaje_total = tab$pct_total,
@@ -1271,17 +1280,17 @@ graficar_histograma <- function(
   .pct_lab <- function(x) .pulso_fmt_pct_half_up(x, dec_pct)
   resumen_grupos_subtitulo <- NULL
   if (isTRUE(mostrar_resumen_grupos_subtitulo) && !is.null(grupo)) {
-    n_grupo <- stats::aggregate(n ~ .grupo_label, tab, sum, na.rm = TRUE)
+    n_grupo <- stats::aggregate(cbind(n, w) ~ .grupo_label, tab, sum, na.rm = TRUE)
     n_grupo <- n_grupo[n_grupo$n > 0, , drop = FALSE]
     if (nrow(n_grupo)) {
       n_grupo$.orden <- match(as.character(n_grupo$.grupo_label), niveles_grupo)
       n_grupo <- n_grupo[order(n_grupo$.orden, na.last = TRUE), , drop = FALSE]
-      total_grupo <- sum(n_grupo$n, na.rm = TRUE)
+      total_grupo <- sum(n_grupo$w, na.rm = TRUE)
       if (is.finite(total_grupo) && total_grupo > 0) {
         partes <- paste0(
           as.character(n_grupo$.grupo_label),
           " ",
-          .pct_lab(n_grupo$n / total_grupo)
+          .pct_lab(n_grupo$w / total_grupo)
         )
         sep_resumen <- as.character(separador_resumen_grupos_subtitulo %||% " · ")
         if (!length(sep_resumen) || is.na(sep_resumen)) sep_resumen <- " · "
@@ -1356,7 +1365,7 @@ graficar_histograma <- function(
           if (!nrow(rows)) return("")
           n_bin <- sum(rows$n, na.rm = TRUE)
           if (!is.finite(n_bin) || n_bin <= 0) return("")
-          pct_rows <- .pct_lab(rows$n / n_bin)
+          pct_rows <- .pct_lab(rows$w / sum(rows$w))
           partes <- if (identical(etiqueta_cima_orden_grupo, "porcentaje_frecuencia")) {
             paste0(
               unname(abbr[as.character(rows$.grupo)]),
@@ -1383,7 +1392,7 @@ graficar_histograma <- function(
           top_data$.label_top <- vapply(as.character(top_data$.bin), .group_pct_counts_for_bin, character(1))
         } else if (identical(etiqueta_cima_modo, "porcentaje_conteos_grupo")) {
           pct_top <- if (identical(modo, "conteo")) {
-            if (n_total > 0) top_data$n_bin_total / n_total else 0
+            if (w_total > 0) vapply(as.character(top_data$.bin), function(b) sum(tab$w[as.character(tab$.bin) == b]), 0) / w_total else 0
           } else {
             top_data$.valor
           }

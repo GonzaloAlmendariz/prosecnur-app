@@ -186,3 +186,64 @@ test_that("con peso constante dentro de cada grupo del cruce, los grupos usan la
   expect_equal(.num_pond_espec(fx, p_boxplot("edad", cruce = "zona"))$grupos$mediana, c(2.5, 2.5))
   expect_equal(.num_pond_espec(fx, p_numerico("edad", cruce = "zona", metrica = "median"))$valores, c(2.5, 2.5))
 })
+
+# ---- Histograma -------------------------------------------------------------
+
+.hist_pond_fixture <- function() {
+  fx <- .num_pond_fixture()
+  # Una barra por valor: hijos de 0 a 4; el peso crece con el valor.
+  fx$data <- data.frame(edad = rep(0:4, times = c(8, 6, 4, 2, 5)), zona = rep(c("a", "b"), length.out = 25),
+                        stringsAsFactors = FALSE)
+  fx$data$peso <- ifelse(fx$data$edad >= 3, 3, 0.5)
+  fx
+}
+
+test_that("el histograma publica porcentajes y mediana ponderados, y los conteos en casos", {
+  fx <- .hist_pond_fixture()
+  a <- .num_pond_analitica(fx$data, "edad")
+  w <- tapply(fx$data$peso, fx$data$edad, sum)
+  e <- .num_pond_espec(fx, p_histograma("edad"))
+  expect_identical(e$tipo, "histograma")
+  expect_equal(e$valores, unname(as.numeric(w / sum(w) * 100)), tolerance = 1e-9)
+  expect_equal(e$mediana, a[["Mediana (Percentil 50)"]])
+  expect_equal(e$conteos, c(8, 6, 4, 2, 5))
+  # El fixture discrimina: sin ponderar la mediana es 1 y la primera barra 32 %.
+  expect_equal(stats::median(fx$data$edad), 1)
+  expect_false(isTRUE(all.equal(e$mediana, 1)))
+  expect_match(e$texto_mediana, "Mediana: 3", fixed = TRUE)
+
+  # Un caso con peso 0 no cuenta, tampoco en los conteos.
+  fx$data$peso[1] <- 0
+  e <- .num_pond_espec(fx, p_histograma("edad"))
+  expect_equal(e$conteos[1], 7)
+
+  # Sin peso, lo de siempre.
+  fx$data$peso <- NULL
+  e <- .num_pond_espec(fx, p_histograma("edad"))
+  expect_equal(e$valores, c(8, 6, 4, 2, 5) / 25 * 100, tolerance = 1e-9)
+  expect_equal(e$mediana, 1)
+})
+
+test_that("el histograma por intervalos reparte el porcentaje por peso y rotula casos", {
+  fx <- .hist_pond_fixture()
+  p <- graficar_histograma(fx$data, "edad", ancho_bin = 2, var_peso = "peso", usar_canvas = FALSE, exportar = "rplot")
+  tab <- attr(p, "pulso_histograma_data")
+  bin <- cut(fx$data$edad, c(-Inf, 1, 3, Inf))
+  w <- tapply(fx$data$peso, bin, sum)
+  expect_equal(tab$pct_total, unname(as.numeric(w / sum(w))), tolerance = 1e-9)
+  expect_equal(tab$n, c(14L, 6L, 5L))
+
+  # Con grupo, el reparto dentro de cada intervalo también es por peso: en el intervalo de 2 a 3, la zona A son los
+  # dos casos de 3 (peso 3) y la zona B los cuatro de 2 (peso 0.5).
+  fx$data$zona <- ifelse(fx$data$edad == 3, "a", "b")
+  p <- graficar_histograma(fx$data, "edad", grupo = "zona", ancho_bin = 2, modo = "porcentaje_bin", var_peso = "peso",
+                           usar_canvas = FALSE, exportar = "rplot")
+  tab <- attr(p, "pulso_histograma_data")
+  alto <- fx$data[fx$data$edad >= 2 & fx$data$edad <= 3, ]
+  esperado <- sum(alto$peso[alto$zona == "a"]) / sum(alto$peso)
+  fila <- tab[as.integer(tab$.bin) == 2L & as.character(tab$.grupo) == "a", ]
+  expect_equal(fila$pct_bin, esperado, tolerance = 1e-9)
+  expect_false(isTRUE(all.equal(esperado, mean(alto$zona == "a"))))
+
+  expect_error(graficar_histograma(fx$data, "edad", var_peso = "no_existe", exportar = "rplot"), "var_peso")
+})

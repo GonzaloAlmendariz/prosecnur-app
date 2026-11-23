@@ -8,6 +8,9 @@
 # del eje; la mediana como triángulo coral bajo su valor y su cifra arriba a la
 # derecha, sin línea punteada (Gonzalo, 2026-10-08). Si se declara un límite
 # superior, lo que lo supera se junta en la última barra, rotulada «N+».
+#
+# Con peso (`w`), el porcentaje de cada barra es su suma de pesos sobre la suma total y la mediana es la ponderada
+# (graficos_estadisticos_ponderados.R); los conteos siguen siendo casos.
 
 #' ¿El histograma se puede dibujar con una barra por valor?
 #' @keywords internal
@@ -28,15 +31,18 @@
                                   color_titulo = .std_color("coral"), size_titulo = 12,
                                   color_subtitulo = .std_color("azul"), size_subtitulo = 10,
                                   color_nota_pie = .std_color("azul"), size_nota_pie = 8,
-                                  unidad = "", ancho = NULL, mostrar_frecuencia = FALSE, marca_mediana = "linea") {
+                                  unidad = "", ancho = NULL, mostrar_frecuencia = FALSE, marca_mediana = "linea", w = NULL) {
   cara <- function(token) if (token %in% textos_negrita) "bold" else "plain"
-  mediana <- stats::median(x)
+  if (is.null(w)) w <- rep(1, length(x))
+  mediana <- if (.graficos_pesos_distintos(w)) .graficos_cuantil_w(x, w, 0.5) else stats::median(x)
   tope <- suppressWarnings(as.numeric(limite_superior)[1])
   xv <- if (is.finite(tope)) pmin(x, tope) else x
   niveles <- seq(min(xv), max(xv))
   cnt <- as.vector(table(factor(xv, levels = niveles)))
-  valor <- switch(modo, conteo = cnt, cnt / sum(cnt) * 100)
-  lab <- if (isTRUE(mostrar_frecuencia)) .histograma_cifra_con_frecuencia(cnt, decimales) else
+  suma_w <- as.vector(tapply(w, factor(xv, levels = niveles), sum)); suma_w[is.na(suma_w)] <- 0
+  pct <- suma_w / sum(suma_w) * 100
+  valor <- switch(modo, conteo = cnt, pct)
+  lab <- if (isTRUE(mostrar_frecuencia)) .histograma_cifra_con_frecuencia(cnt, decimales, pct) else
     if (identical(modo, "conteo")) format(cnt, trim = TRUE) else .lam_cifras_menor_uno(.pulso_fmt_pct_half_up(valor, decimales, escala = 1), cnt)
   lab[cnt == 0] <- ""
   rot <- as.character(niveles)
@@ -86,10 +92,12 @@
 #' Con `mostrar_frecuencia` la barra dice cuántos son y qué parte del total (CCSS Perfil 2026, lámina 11: «Edad: conteo y
 #' porcentaje entre paréntesis»), en cualquier modo: la altura de la barra sigue el modo, la cifra lleva las dos medidas.
 #' El porcentaje es sobre el total de casos del histograma y redondea como el resto del motor (medio hacia arriba).
+#' Con peso llega ya calculado en `pct` (0 a 100, por suma de pesos); el conteo sigue en casos.
 #' @keywords internal
-.histograma_cifra_con_frecuencia <- function(cnt, decimales = 0) {
+.histograma_cifra_con_frecuencia <- function(cnt, decimales = 0, pct = NULL) {
   tot <- sum(cnt)
-  pct <- .pulso_fmt_pct_half_up(if (tot > 0) cnt / tot * 100 else cnt * 0, decimales, escala = 1)
+  if (is.null(pct)) pct <- if (tot > 0) cnt / tot * 100 else cnt * 0
+  pct <- .pulso_fmt_pct_half_up(pct, decimales, escala = 1)
   pct <- .lam_cifras_menor_uno(pct, cnt)   # una barra de un caso de 400 decía «1 (0%)»: «1 (<1%)» (U5)
   sprintf("%s (%s)", format(cnt, big.mark = ",", trim = TRUE), pct)
 }

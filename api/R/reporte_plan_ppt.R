@@ -6202,7 +6202,7 @@ reporte_ppt_plan <- function(
 
     base_args <- list(
       data           = df_hist,
-      var            = ctx_var$var,
+      var            = ctx_var$var, var_peso = if ("peso" %in% names(df_hist)) "peso",   # como Analítica
       grupo          = grupo,
       colores_grupos = colores_grupos,
 
