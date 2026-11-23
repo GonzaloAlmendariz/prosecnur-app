@@ -26,6 +26,7 @@
   sin_columna_padre = "La variable «%s» no está en la base.",
   tipo_no_soportado = "Codificación no aplica este tipo de pregunta (%s).",
   sin_variable_madre = "La agrupación no se aplica: la variable madre «%s» no está en la base.",
+  sin_identificador_de_fila = "La base no trae un identificador de fila que permita asignar cada código a su caso.",
   no_se_pudo_aplicar = "El catálogo no se pudo volcar a la plantilla."
 )
 
@@ -40,13 +41,17 @@
 #' @param grupos_map `grupos_recod` de la base.
 #' @param rows filas de `familias_draft`.
 #' @param data_cols nombres de columna de la base que se aplicó.
+#' @param sin_llave `$sin_llave` del puente: las omitidas cuyas filas no se
+#'   pudieron emparejar (codificacion_llave_fila.R). Sólo desplaza al motivo
+#'   genérico: una causa reconocida (columna ausente, modo sin declarar) manda.
 #' @return lista de `list(pregunta, motivo, mensaje)`, una por omitida.
 #' @keywords internal
-.codif_omitidas <- function(skipped, grupos_map, rows, data_cols) {
+.codif_omitidas <- function(skipped, grupos_map, rows, data_cols, sin_llave = character(0)) {
   skipped <- unique(as.character(skipped %||% character(0)))
   skipped <- skipped[nzchar(skipped)]
   if (!length(skipped)) return(list())
   data_cols <- as.character(data_cols %||% character(0))
+  sin_llave <- as.character(sin_llave %||% character(0))
   indexes <- .codif_group_row_indexes(rows %||% list())
   lapply(skipped, function(k) {
     grupos <- (grupos_map %||% list())[[k]]
@@ -83,6 +88,7 @@
         motivo <- "sin_columna_padre"; detalle <- pc
       }
     }
+    if (identical(motivo, "no_se_pudo_aplicar") && k %in% sin_llave) motivo <- "sin_identificador_de_fila"
     list(pregunta = k, motivo = motivo, mensaje = .codif_omitida_texto(motivo, detalle))
   })
 }

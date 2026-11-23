@@ -1625,17 +1625,18 @@ isTRUE_vec <- function(x) {
 # Main bridge entry point. Loads the plantilla xlsx from session, walks
 # every pregunta with codified grupos, patches the sheet, saves.
 # Returns a list of per-parent outcome tags for telemetry/debug.
-.bridge_grupos_to_plantilla <- function(sid) {
+.bridge_grupos_to_plantilla <- function(sid, data_df = NULL) {
   s <- session_get(sid)
   grupos_map <- codif_get(sid, "grupos_recod")
   if (is.null(grupos_map) || length(grupos_map) == 0L) {
-    return(list(patched = character(0), skipped = character(0)))
+    return(list(patched = character(0), skipped = character(0), sin_llave = character(0)))
   }
   fid <- codif_get(sid, "plantilla_codigos_file_id")
   if (is.null(fid)) stop_api(500, "E_NO_PLANTILLA_FID", "Falta plantilla xlsx generada.")
   meta <- get_file(sid, fid)
   draft <- codif_get(sid, "familias_draft")
-  data_df <- codif_data_cached(sid)
+  # La misma copia de la base con que se armó la plantilla (codificacion_llave_fila.R).
+  data_df <- .codif_puente_data(sid, data_df)
   inst <- codif_inst_cached(sid)
   row_indexes <- .codif_group_row_indexes(draft$rows %||% list())
 
@@ -1704,7 +1705,8 @@ isTRUE_vec <- function(x) {
   }
 
   openxlsx::saveWorkbook(wb, meta$path, overwrite = TRUE)
-  list(patched = patched, skipped = skipped)
+  list(patched = patched, skipped = skipped,
+       sin_llave = .codif_omitidas_sin_llave(wb, skipped, draft$rows, data_df))
 }
 
 # ---- Plan-adaptacion helper ------------------------------------------------
@@ -2162,7 +2164,7 @@ attr(.codif_apply_job_runner, "prosecnur_job_function_name") <- ".codif_apply_jo
     codes_meta <- .register_output_file(sid, "plantilla_codif_template", codes_path, copiar = FALSE)
     codif_set(sid, "plantilla_codigos_file_id", codes_meta$file_id)
 
-    .bridge_grupos_to_plantilla(sid)
+    .bridge_grupos_to_plantilla(sid, data_adapt_df)
 
     grupos_map <- codif_get(sid, "grupos_recod") %||% list()
     parents_con_grupos <- names(grupos_map)[vapply(
@@ -3155,7 +3157,7 @@ mount_codificacion <- function(pr) {
 
       # 4) Bridge — write every in-app codification decision into the xlsx.
       # Su `$skipped` es lo que NO se aplicará: se devuelve abajo (ADR 0100).
-      bridge <- .bridge_grupos_to_plantilla(sid)
+      bridge <- .bridge_grupos_to_plantilla(sid, data_adapt_df)
 
       # 5) Extract the list of vars ppra_adaptar_data needs to know explicitly
       # (it's a bare-bones function: no args → no work done). Pull them from
@@ -3236,7 +3238,8 @@ mount_codificacion <- function(pr) {
       }
       omitidas <- tryCatch(
         c(
-          .codif_omitidas(bridge$skipped, grupos_map, draft$rows, names(data_adapt_df)),
+          .codif_omitidas(bridge$skipped, grupos_map, draft$rows, names(data_adapt_df),
+                          sin_llave = bridge$sin_llave),
           .codif_agrupaciones_omitidas(
             codif_agrupaciones_para_aplicar(sid, target_base), names(data_adapt_df))
         ),
