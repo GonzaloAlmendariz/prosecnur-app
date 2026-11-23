@@ -7,6 +7,7 @@
  * La revisión previa sí podría serlo; queda anotado para cuando se declare `panel=publicar`.
  */
 
+import { avisoDeSinTerminar, type BloqueSinTerminar } from "../modelo/bloquesSinTerminar";
 import { Dialog } from "../../../../components/Dialog";
 import { ContenedorEntregable } from "../../../../components/entregables/ContenedorEntregable";
 import type { Generacion } from "../../../../components/entregables/useGeneracion";
@@ -75,7 +76,8 @@ function Etapas({ final }: { final: "hecho" | "fallo" | "cancelado" | null }) {
 }
 
 /** La revisión antes de publicar: a dónde va, cuánto lleva y qué se comprobó. */
-export function Revision({ resumen }: { resumen: ResumenDelPaquete }) {
+export function Revision({ resumen, sinTerminar = [] }: { resumen: ResumenDelPaquete; sinTerminar?: readonly BloqueSinTerminar[] }) {
+  const pendientes = avisoDeSinTerminar(sinTerminar);
   const combinaciones = combinacionesDeFiltros(resumen);
   const filas = [
     { id: "destino", icono: <FolderOpen size={16} aria-hidden="true" />, titulo: "Destino", texto: "Carpeta o zip, junto al proyecto" },
@@ -84,6 +86,8 @@ export function Revision({ resumen }: { resumen: ResumenDelPaquete }) {
     { id: "datos", icono: <ShieldCheck size={16} aria-hidden="true" />, titulo: "Datos personales", texto: "Solo cifras agregadas, sin la base ni respuestas por persona." },
     { id: "cifras", icono: <Users size={16} aria-hidden="true" />, titulo: "Base de las cifras", texto: lineaDelEfecto(resumen.efecto) },
     { id: "tiempo", icono: <Clock size={16} aria-hidden="true" />, titulo: "Tiempo estimado", texto: textoDelTiempo(resumen.segundos_estimados) },
+    // Un bloque por completar llega al lector con su estado ("Sin cifra elegida"): se avisa, sin impedir publicar.
+    ...(pendientes ? [{ id: "sin-terminar", icono: <FileWarning size={16} aria-hidden="true" />, titulo: pendientes.titulo, texto: pendientes.detalle, aviso: true }] : []),
   ];
   const cifras = [
     { id: "paginas", valor: resumen.paginas, rotulo: resumen.paginas === 1 ? "Página" : "Páginas" },
@@ -106,7 +110,7 @@ export function Revision({ resumen }: { resumen: ResumenDelPaquete }) {
       </dl>
       <ul className="tablero-publicacion-comprobaciones">
         {filas.map((f) => (
-          <li key={f.id}>
+          <li key={f.id} data-aviso={"aviso" in f && f.aviso ? "si" : undefined}>
             {f.icono}
             <span><strong>{f.titulo}</strong>{f.texto}</span>
           </li>
@@ -116,11 +120,13 @@ export function Revision({ resumen }: { resumen: ResumenDelPaquete }) {
   );
 }
 
-export function DialogoPublicar({ generacion, onPublicar, laminas, onIrARecorridos }: {
+export function DialogoPublicar({ generacion, onPublicar, laminas, onIrARecorridos, sinTerminar = [] }: {
   generacion: Generacion;
   onPublicar: () => void;
   laminas: readonly LaminaConAvisos[];
   onIrARecorridos: () => void;
+  /** Bloques por completar del tablero: la revisión los lista como aviso. */
+  sinTerminar?: readonly BloqueSinTerminar[];
 }) {
   const dialogo = usePublicacionStore((s) => s.dialogo);
   const resumen = usePublicacionStore((s) => s.resumen);
@@ -136,7 +142,7 @@ export function DialogoPublicar({ generacion, onPublicar, laminas, onIrARecorrid
   let cuerpo = null;
   let pie = null;
   if (dialogo === "revision" && resumen) {
-    cuerpo = <Revision resumen={resumen} />;
+    cuerpo = <Revision resumen={resumen} sinTerminar={sinTerminar} />;
     pie = (
       <>
         <PulsoButton variant="secondary" size="sm" onClick={cerrar}>Cancelar</PulsoButton>

@@ -35,6 +35,30 @@
   box-shadow: inset 0 0 0 2px var(--module-accent, var(--pulso-primary));
 }
 
+/* Celda fantasma: dónde caerá el bloque de la pregunta en vuelo. Ocupa sus columnas y filas en la rejilla, sobre
+   lo que haya debajo (el vecino cederá al soltar), sin recibir el puntero. */
+.tablero-celda-fantasma {
+  z-index: 3;
+  min-width: 0;
+  border: 2px dashed var(--module-accent, var(--pulso-primary));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 12%, var(--pulso-surface));
+  box-shadow: var(--pulso-shadow-low);
+  pointer-events: none;
+  animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-celda-fantasma {
+    animation: none;
+  }
+}
+
+/* Con la guía a la vista, el filete del lienzo entero sobra: el destino es la celda. */
+.tablero-zona-lienzo.is-destino:has(.tablero-celda-fantasma) > .tablero-lienzo-marco > .tablero-lienzo {
+  box-shadow: none;
+}
+
 .tablero-bib-pregunta.is-arrastrando {
   opacity: 0.5;
 }

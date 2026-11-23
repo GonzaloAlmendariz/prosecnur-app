@@ -93,11 +93,14 @@ export function PaginaRender(props: PaginaRenderProps) {
           {bloques.map((b, i) => {
             const Componente = componenteDe(b.tipo);
             const p = b.posicion;
+            const carga = cargas[b.id] ?? CARGANDO;
             return (
               <div
                 key={b.id}
                 className={`tb-celda${bloqueEnFoco === b.id ? " is-foco" : ""}`}
                 data-bloque={b.id}
+                // La cifra a la vista es la del filtro anterior: la hoja atenúa el bloque hasta que llega la nueva.
+                data-espera={carga.estado === "listo" && carga.esperando ? "si" : undefined}
                 style={
                   {
                     gridColumn: `${p.col + 1} / span ${p.ancho}`,
@@ -108,7 +111,7 @@ export function PaginaRender(props: PaginaRenderProps) {
               >
                 <Componente
                   bloque={b}
-                  carga={cargas[b.id] ?? CARGANDO}
+                  carga={carga}
                   contexto={contextoDe(b)}
                   resaltado={props.resaltados ? props.resaltados[b.id] ?? null : resaltado}
                   alResaltar={alResaltar}
@@ -145,6 +148,12 @@ export function useCargasDeOrigen(origen: OrigenDeResultados, pagina: Pagina, fi
   filtroVigente.current = filtro;
   useEffect(() => {
     const control = new AbortController();
+    // Lo que ya se ve queda marcado como en espera hasta que llega lo del filtro nuevo.
+    setCargas((previas) => {
+      const listas = Object.entries(previas).filter(([, c]) => c.estado === "listo" && !c.esperando);
+      if (!listas.length) return previas;
+      return { ...previas, ...Object.fromEntries(listas.map(([id, c]) => [id, { ...c, esperando: true }])) };
+    });
     origen
       .resultadosDePagina(pagina, filtroVigente.current, control.signal)
       .then((resultados) => {

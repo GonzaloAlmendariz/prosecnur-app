@@ -277,6 +277,7 @@ export function filtrosFuera(anchos: readonly { variable: string; ancho: number 
 export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar, minimo = 5, proteccion = "aviso", resaltado }: BarraFiltrosProps) {
   const filtros = useMemo(() => filtrosElegibles(declarados, proteccion), [declarados, proteccion]);
   const lleno = cruzarDos && activo.length >= 2;
+  const barra = useRef<HTMLDivElement>(null);
   const fila = useRef<HTMLDivElement>(null);
   const marcoMas = useRef<HTMLDivElement>(null);
   const anchos = useRef(new Map<string, number>());
@@ -296,10 +297,21 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
       for (const slot of el.querySelectorAll<HTMLElement>("[data-slot]")) {
         if (!slot.hidden && slot.dataset.slot) anchos.current.set(slot.dataset.slot, slot.offsetWidth);
       }
-      const nuevos = filtrosFuera(
-        filtrosVigentes.current.map((f) => ({ variable: f.variable, ancho: anchos.current.get(f.variable) ?? 0 })),
-        el.clientWidth,
-      );
+      // Lo que le queda a la fila junto al rótulo "Filtros" y a "Quitar filtros". La ficha de lo resaltado no cuenta:
+      // así ningún filtro cambia de sitio ni pasa a "Más filtros" cuando aparece.
+      const caja = barra.current;
+      const vecinos = caja ? [...caja.children].filter((h): h is HTMLElement => h instanceof HTMLElement && h !== el && !h.classList.contains("tb-resaltado")) : [];
+      const libre = caja ? caja.clientWidth - vecinos.reduce((suma, h) => suma + h.offsetWidth + 16, 0) : 0;
+      // Sin ficha, la fila ya mide ese ancho: se usa el suyo, que es el que se ve.
+      const conFicha = !!caja?.querySelector(":scope > .tb-resaltado");
+      const tope = conFicha && libre > 0 ? libre : el.clientWidth;
+      const medidos = filtrosVigentes.current.map((f) => ({ variable: f.variable, ancho: anchos.current.get(f.variable) ?? 0 }));
+      const nuevos = filtrosFuera(medidos, tope);
+      // Ancho de lo que queda a la vista: con él la hoja pone la ficha de lo resaltado al final de la línea si cabe
+      // y, si no, en su propia línea (`--tb-filtros-ancho`, `bloques.css`).
+      const visibles = medidos.filter((m) => !nuevos.includes(m.variable));
+      const ocupado = visibles.reduce((suma, m, k) => suma + m.ancho + (k ? SEPARACION : 0), 0) + (nuevos.length ? RESERVA_MAS : 0);
+      caja?.style.setProperty("--tb-filtros-ancho", `${Math.max(0, Math.floor(Math.min(ocupado, tope)))}px`);
       setFuera((previo) => (previo.join("|") === nuevos.join("|") ? previo : nuevos));
     };
     medir();
@@ -354,12 +366,11 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
   const activosFuera = activo.filter((a) => fuera.includes(a.variable)).length;
 
   return (
-    <div className={`tb-filtros${resaltado ? " con-resaltado" : ""}`} role="group" aria-label="Filtros">
+    <div ref={barra} className={`tb-filtros${resaltado ? " con-resaltado" : ""}`} role="group" aria-label="Filtros">
       <span className="tb-filtros-rot">
         <Filter size={14} aria-hidden="true" />
         Filtros
       </span>
-      {resaltado}
       {filtros.length ? (
         <div className="tb-filtros-fila" ref={fila} data-qa-geometry-group="filtros-lector" data-qa-geometry-contract="intrinsic">
           {filtros.map((f) => (
@@ -397,6 +408,8 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
           Quitar filtros
         </button>
       ) : null}
+      {/* La ficha de lo resaltado va al final: aparece y se va sin mover los filtros. */}
+      {resaltado}
     </div>
   );
 }

@@ -140,12 +140,31 @@ export function marcarLoQueNoCabe(cuerpo: HTMLElement): void {
 }
 const MIN_CIFRA = 40;
 
+/** Escalones con que la ficha técnica se compacta en una lámina: letra e interlineado menores y, el último, dos columnas. */
+export const ESCALONES_DE_FICHA = 3;
+
+/**
+ * La ficha técnica cabe siempre en el área útil de su lámina: si con su letra de partida no entra, se compacta por
+ * escalones (`data-compacta`, que lee `laminas.css`) hasta que entra. Mide por layout.
+ */
+export function ajustarFicha(slot: HTMLElement): void {
+  const bloque = slot.querySelector<HTMLElement>(".tb-bloque");
+  const cuerpo = slot.querySelector<HTMLElement>(".tb-bloque-cuerpo");
+  const sobra = (el: HTMLElement | null) => !!el && el.scrollHeight > el.clientHeight + 1;
+  for (let paso = 0; paso <= ESCALONES_DE_FICHA; paso += 1) {
+    if (paso === 0) slot.removeAttribute("data-compacta");
+    else slot.dataset.compacta = String(paso);
+    if (!sobra(bloque) && !sobra(cuerpo)) break;
+  }
+}
+
 /**
  * Ajusta el contenido a sus cajas, midiendo por layout dentro de la lámina de 1280 px
  * (la escala del marco no cuenta): un bloque que no cabe baja su zoom hasta caber, y una
  * cifra grande baja su letra hasta que entra entera, con el signo (W1, C4).
  */
 export function ajustarLamina(raiz: HTMLElement): void {
+  raiz.querySelectorAll<HTMLElement>('.tb-lam-slot[data-clave="ficha"]').forEach(ajustarFicha);
   raiz.querySelectorAll<HTMLElement>(".tb-lam-bloque[data-zoom]").forEach((b) => {
     const z0 = Number(b.dataset.zoom) || 1;
     let z = z0;
@@ -154,7 +173,10 @@ export function ajustarLamina(raiz: HTMLElement): void {
     const dentro = b.firstElementChild instanceof HTMLElement ? b.firstElementChild : b;
     const cuerpo = b.querySelector<HTMLElement>(".tb-bloque-cuerpo");
     const sobra = (el: HTMLElement | null) => !!el && (el.scrollHeight > el.clientHeight + 2 || el.scrollWidth > el.clientWidth + 2);
-    const desborda = () => sobra(dentro) || sobra(cuerpo);
+    // La leyenda de la dona y los valores del radar recortan sus propias filas: antes de dejar filas fuera, se baja la
+    // escala. La lista de áreas de un mapa no: el mapa es el protagonista y conserva su tamaño; la lista dice cuántas faltan.
+    const cajas = [...b.querySelectorAll<HTMLElement>(".tb-dona-ley, .tb-radar-valores")];
+    const desborda = () => sobra(dentro) || sobra(cuerpo) || cajas.some((c) => c.scrollHeight > c.clientHeight + 2);
     for (let i = 0; i < 14 && z > MIN_ZOOM && desborda(); i += 1) {
       z = Math.max(MIN_ZOOM, z - 0.05);
       b.style.setProperty("--lam-zoom", String(z));

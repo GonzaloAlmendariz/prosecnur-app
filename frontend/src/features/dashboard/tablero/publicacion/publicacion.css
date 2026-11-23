@@ -263,6 +263,11 @@
   color: var(--pulso-success-fg);
 }
 
+/* Un aviso de la revisión (bloques sin terminar): el ícono en el tono de aviso. No impide publicar. */
+.tablero-publicacion-comprobaciones li[data-aviso="si"] > svg {
+  color: var(--pulso-warn-fg);
+}
+
 .tablero-publicacion-comprobaciones li > span {
   display: flex;
   flex-direction: column;

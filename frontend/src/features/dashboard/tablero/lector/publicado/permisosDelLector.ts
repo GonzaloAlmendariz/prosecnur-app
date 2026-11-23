@@ -11,7 +11,7 @@
 import type { ObjetoLibre } from "../../modelo/tipos";
 
 export const PERMISOS_DEL_LECTOR = [
-  ["resaltar", "Resaltar con un clic", "Un clic en una opción la resalta en los demás bloques"],
+  ["resaltar", "Resaltar con un clic", "Un clic en una opción la resalta en los bloques de la misma pregunta"],
   ["imagen", "Imagen del bloque", "El lector baja el bloque como imagen"],
   ["pantalla", "Pantalla completa", "El lector abre el bloque a pantalla completa"],
 ] as const;

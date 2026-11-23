@@ -128,14 +128,18 @@ export function baseDePartes(bases: readonly number[], formatoCasos: (n: number)
   return min === max ? `Base: ${formatoCasos(min)}` : `Base: de ${formatoEntero(min)} a ${formatoCasos(max)}`;
 }
 
-/** Escalones de la secuencia de datos (`tokens-datos.css`), escritos enteros para que el contrato de tokens los vea. */
+/**
+ * Escalones de la secuencia de datos (`tokens-datos.css`), escritos enteros para que el contrato de tokens los vea.
+ * Cada uno pasa por `--tb-seq-*`, que solo define el tema oscuro (`lector/publicado/tema.css`): ahí la secuencia va
+ * de un azul medio al más claro, porque el escalón más oscuro es el color del fondo.
+ */
 export const TONOS_SECUENCIA = [
-  "var(--pulso-data-seq-0)",
-  "var(--pulso-data-seq-1)",
-  "var(--pulso-data-seq-2)",
-  "var(--pulso-data-seq-3)",
-  "var(--pulso-data-seq-4)",
-  "var(--pulso-data-seq-5)",
+  "var(--tb-seq-0, var(--pulso-data-seq-0))",
+  "var(--tb-seq-1, var(--pulso-data-seq-1))",
+  "var(--tb-seq-2, var(--pulso-data-seq-2))",
+  "var(--tb-seq-3, var(--pulso-data-seq-3))",
+  "var(--tb-seq-4, var(--pulso-data-seq-4))",
+  "var(--tb-seq-5, var(--pulso-data-seq-5))",
 ] as const;
 
 /**

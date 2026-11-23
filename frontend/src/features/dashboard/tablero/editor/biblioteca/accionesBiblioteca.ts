@@ -1,14 +1,16 @@
 /**
  * Lo que hace la biblioteca al elegir una pregunta o un bloque: arma el
- * bloque (`modelo/compatibles.ts`, `modelo/operaciones.ts`), lo agrega al final
- * de la página con su paso de deshacer y lo deja seleccionado para que el
- * inspector lo muestre.
+ * bloque (`modelo/compatibles.ts`, `modelo/operaciones.ts`), lo agrega a la página
+ * (en la celda donde se soltó o en el primer hueco de la última fila, `modelo/lugarDeBloque.ts`)
+ * con su paso de deshacer y lo deja seleccionado para que el inspector lo muestre.
  */
 
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
 import { bloqueDePregunta } from "../../modelo/compatibles";
 import { agregarBloque, bloqueNuevo } from "../../modelo/operaciones";
+import { CATALOGO, tamanoPermitido } from "../../modelo/catalogo";
+import { lugarLibre } from "../../modelo/lugarDeBloque";
 import { NOMBRE_DEL_NIVEL } from "../../modelo/geo";
 import { territorioDePagina } from "../../modelo/bases";
 import type { Bloque, Tablero, Territorio, TipoBloque, VariableDeFuente } from "../../modelo/tipos";
@@ -20,7 +22,7 @@ export function bloqueParaPregunta(doc: Tablero, v: VariableDeFuente, territorio
   return { ...b, aspecto: { titulo } };
 }
 
-function agregar(paginaId: string, crear: (doc: Tablero, territorio: Territorio | null) => Bloque): string | null {
+function agregar(paginaId: string, crear: (doc: Tablero, territorio: Territorio | null) => Bloque, destino?: { col: number; fila: number }): string | null {
   const estado = useTableroStore.getState();
   const doc = estado.documento;
   const baseActiva = baseActivaDe(estado);
@@ -28,14 +30,26 @@ function agregar(paginaId: string, crear: (doc: Tablero, territorio: Territorio 
   // El territorio es el de la base de la página donde cae el bloque.
   const pagina = doc.paginas.find((p) => p.id === paginaId) ?? null;
   const bloque = crear(doc, territorioDePagina(doc, pagina, baseActiva));
-  useTableroStore.getState().editar(agregarBloque(doc, paginaId, bloque));
+  // Soltado con el puntero cae en su celda; con un clic, en el primer hueco de la última fila de bloques.
+  const tamano = tamanoPermitido(bloque.tipo, bloque.posicion.ancho, bloque.posicion.alto);
+  const lugar = destino ?? lugarLibre(pagina?.bloques ?? [], tamano);
+  useTableroStore.getState().editar(agregarBloque(doc, paginaId, bloque, lugar));
   useSeleccionStore.getState().seleccionar(bloque.id);
   return bloque.id;
 }
 
-/** Añade la pregunta como bloque al final de la página. Devuelve el id del bloque nuevo. */
-export function anadirPregunta(paginaId: string, v: VariableDeFuente): string | null {
-  return agregar(paginaId, (doc, territorio) => bloqueParaPregunta(doc, v, territorio));
+/**
+ * Añade la pregunta como bloque: en `destino` si se soltó con el puntero; si no, en el primer hueco de la última fila.
+ * Devuelve el id del bloque nuevo.
+ */
+export function anadirPregunta(paginaId: string, v: VariableDeFuente, destino?: { col: number; fila: number }): string | null {
+  return agregar(paginaId, (doc, territorio) => bloqueParaPregunta(doc, v, territorio), destino);
+}
+
+/** Tamaño con que nace el bloque de una pregunta: el de partida de su tipo. */
+export function tamanoDePregunta(v: VariableDeFuente, territorio: Territorio | null = null): { ancho: number; alto: number } {
+  const { tipo } = bloqueDePregunta(v, territorio?.variable ?? null);
+  return tamanoPermitido(tipo, CATALOGO[tipo].ancho, CATALOGO[tipo].alto);
 }
 
 /**
@@ -48,7 +62,12 @@ export function bloqueDeTipo(doc: Tablero, tipo: TipoBloque, terr: Territorio | 
     const b = bloqueNuevo(doc, tipo, { medida: "frecuencia", variables: [terr.variable], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null });
     // Título de partida con el nivel del mapa (prototipo): sin él, el bloque mostraría el nombre interno de la pregunta.
     const nivel = NOMBRE_DEL_NIVEL[terr.nivel];
-    return { ...b, aspecto: { titulo: tipo === "mapa_cobertura" ? `Casos por ${nivel.toLowerCase()}` : `${nivel} por número de casos` } };
+    // El título dice lo que el bloque muestra: los casos de cada área solo si el tablero los publica; si no, su
+    // porcentaje de la muestra.
+    const enCasos = doc.mostrar_casos === true;
+    const delMapa = enCasos ? `Casos por ${nivel.toLowerCase()}` : `Distribución de la muestra por ${nivel.toLowerCase()}`;
+    const deLaLista = enCasos ? `${nivel} por número de casos` : `${nivel} por porcentaje de la muestra`;
+    return { ...b, aspecto: { titulo: tipo === "mapa_cobertura" ? delMapa : deLaLista } };
   }
   return bloqueNuevo(doc, tipo, null);
 }

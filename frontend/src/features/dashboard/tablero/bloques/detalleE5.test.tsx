@@ -139,7 +139,7 @@ describe("acciones del bloque", () => {
 });
 
 describe("ficha del resaltado en la barra de filtros", () => {
-  it("va después del rótulo Filtros", () => {
+  it("va al final de la barra, después de los filtros: aparece sin moverlos", () => {
     act(() =>
       root.render(
         <BarraFiltros
@@ -153,7 +153,8 @@ describe("ficha del resaltado en la barra de filtros", () => {
     );
     const hijos = [...(host.querySelector(".tb-filtros")?.children ?? [])].map((h) => h.className);
     expect(hijos.indexOf("tb-filtros-rot")).toBe(0);
-    expect(hijos[1]).toBe("ficha-de-prueba");
+    expect(hijos[1]).toBe("tb-filtros-fila");
+    expect(hijos[hijos.length - 1]).toBe("ficha-de-prueba");
     expect(host.querySelector(".tb-filtros")?.classList.contains("con-resaltado")).toBe(true);
   });
 });

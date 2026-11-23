@@ -53,6 +53,16 @@ export function topDeFila(n: number, filas: readonly number[], pasos: Pasos): nu
   return y;
 }
 
+/** Fila (desde 0) que contiene el punto a `y` píxeles del borde superior de la rejilla. Encima de la rejilla, la 0. */
+export function filaBajoElPunto(y: number, filas: readonly number[], pasos: Pasos): number {
+  if (y <= 0) return 0;
+  let n = 0;
+  // Más allá de las filas medidas, las filas miden el alto de partida.
+  const tope = filas.length + Math.ceil(y / pasos.fila) + 1;
+  while (n < tope && topDeFila(n + 1, filas, pasos) <= y) n += 1;
+  return n;
+}
+
 /**
  * Cuántas filas recorre un borde que empieza en el límite de fila `desde` y se
  * desplaza `dy` píxeles: el límite de fila más cercano a donde queda. Con filas de

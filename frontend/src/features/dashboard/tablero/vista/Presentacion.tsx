@@ -13,8 +13,8 @@
  * puntero la pausa unos segundos. Los controles se apartan cuando el puntero se queda quieto.
  *
  * Transiciones entre láminas solo con `transform` y `opacity`; con movimiento reducido,
- * un cambio inmediato. En Transformar lo que sale se va antes de que entre lo nuevo: los
- * dos titulares nunca se ven a la vez (V10).
+ * un cambio inmediato. En Transformar lo que sale se desvanece mientras entra lo nuevo (un
+ * fundido cruzado): entre una lámina y la siguiente nunca queda la lámina vacía.
  *
  * Quien monta dibuja cada lámina (`dibujar`): la app con sus cifras de R y el visor con
  * las del paquete. La vista del expositor y "Explorar el tablero" solo aparecen si quien

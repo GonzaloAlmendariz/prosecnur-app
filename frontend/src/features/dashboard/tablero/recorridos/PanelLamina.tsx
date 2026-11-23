@@ -83,8 +83,8 @@ export function PanelLamina({ recorrido, paso, indice, alMaqueta }: PanelLaminaP
   const filtros = opcionesDeFiltro(t, c.datos.categorias, c.rotulo);
   const avisos = avisosDelPaso(c.revision, recorrido.id, paso.id);
   const comparaFiltros = paso.maqueta === "comparacion" && paso.comparar !== "graficos";
-  // El titular que la lámina dibuja con el campo vacío (el título del tablero, "Ficha técnica", "Metodología").
-  const titularDePartida = titularDePartidaDe(paso, t) || undefined;
+  // El titular que la lámina dibuja con el campo vacío (el título del tablero o el nombre del recorrido, "Ficha técnica", "Metodología").
+  const titularDePartida = titularDePartidaDe(paso, t, recorrido) || undefined;
   const conContenido = Boolean(entrada.fuente) || paso.maqueta === "imagen";
   const conMarcas = MAQUETAS_CON_GRAFICO.has(paso.maqueta);
   const anclas = useOpcionesDeAncla(paso);

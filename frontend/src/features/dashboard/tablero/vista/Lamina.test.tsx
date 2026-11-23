@@ -93,6 +93,19 @@ describe("maquetas de lámina", () => {
     expect(host.querySelector(".tb-lam-pie")).toBeNull();
   });
 
+  it("la portada sin titular usa el título del tablero y, si tampoco lo hay, el nombre del recorrido, a tamaño de titular", () => {
+    const portada = { ...pasos[MAQUETAS.indexOf("portada")], titular: "" };
+    const sinTitulo = { ...t, identidad: { ...t.identidad, titulo: "" } };
+    act(() => root.render(<Lamina tablero={sinTitulo} recorrido={recorrido} paso={portada} indice={0} cargas={CARGAS} estudio={ESTUDIO} modo="presentar" movimientoReducido categorias={categorias} />));
+    // El nombre del recorrido es el titular: no va además encima, como ceja.
+    expect(host.querySelector(".tb-lam-titular.is-portada")?.textContent).toBe("Resumen ejecutivo");
+    expect(host.querySelector(".tb-lam-ceja")).toBeNull();
+    // Con título del tablero, ese es el titular y el nombre del recorrido vuelve a ser la ceja.
+    act(() => root.render(<Lamina tablero={{ ...t, identidad: { ...t.identidad, titulo: "Encuesta territorial" } }} recorrido={recorrido} paso={portada} indice={0} cargas={CARGAS} estudio={ESTUDIO} modo="presentar" movimientoReducido categorias={categorias} />));
+    expect(host.querySelector(".tb-lam-titular.is-portada")?.textContent).toBe("Encuesta territorial");
+    expect(host.querySelector(".tb-lam-ceja")?.textContent).toBe("Resumen ejecutivo");
+  });
+
   it("el pie numera la lámina sobre el total, con dos cifras", () => {
     const paso = pasos[MAQUETAS.indexOf("grafico")];
     pintar(paso);

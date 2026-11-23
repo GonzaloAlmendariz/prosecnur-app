@@ -59,6 +59,22 @@ function ClicSobreLosDemas({ bloque, tablero, fuente }: InteraccionProps) {
   const elegir = (destino: string, modo: ModoDeClic) => parcharBloque(bloque.id, { interaccion: conModoDeClic(bloque.interaccion, destino, modo) });
   return (
     <SeccionDelInspector icono={Layers} titulo="Clic sobre los demás bloques" resumen={resumen}>
+      {/* Por qué "Filtra" está apagado, a la vista y antes de la lista: no solo en el título de cada botón. */}
+      {otros.length && variable && !esFiltro ? (
+        <div className="tablero-insp-int-declarar">
+          <p className="tablero-insp-nota">
+            {puedeSerFiltro
+              ? `Filtra está apagado porque ${nombre} no es un filtro del tablero.`
+              : `Filtra está apagado porque ${nombre} no sirve como filtro.`}
+          </p>
+          {puedeSerFiltro ? (
+            <PulsoButton variant="secondary" size="sm" onClick={() => declarar(variable)}>
+              <Filter size={14} aria-hidden="true" />
+              Declarar como filtro
+            </PulsoButton>
+          ) : null}
+        </div>
+      ) : null}
       {otros.length ? (
         <ul className="tablero-insp-int-lista" data-qa-geometry-group="tablero/inspector/interaccion" data-qa-geometry-contract="equal">
           {otros.map((b) => {
@@ -82,21 +98,6 @@ function ClicSobreLosDemas({ bloque, tablero, fuente }: InteraccionProps) {
       ) : (
         <p className="tablero-insp-nota">No hay otros bloques con datos en esta página.</p>
       )}
-      {otros.length && variable && !esFiltro ? (
-        <div className="tablero-insp-int-declarar">
-          <p className="tablero-insp-nota">
-            {puedeSerFiltro
-              ? `Para que el clic filtre, ${nombre} tiene que ser un filtro del tablero.`
-              : `El clic no puede filtrar: ${nombre} no sirve como filtro.`}
-          </p>
-          {puedeSerFiltro ? (
-            <PulsoButton variant="secondary" size="sm" onClick={() => declarar(variable)}>
-              <Filter size={14} aria-hidden="true" />
-              Declarar como filtro
-            </PulsoButton>
-          ) : null}
-        </div>
-      ) : null}
     </SeccionDelInspector>
   );
 }

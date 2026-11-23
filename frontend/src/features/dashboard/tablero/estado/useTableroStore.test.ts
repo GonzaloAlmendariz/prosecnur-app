@@ -36,6 +36,27 @@ describe("useTableroStore", () => {
     expect(store.getState().guardado?.revision).toBe(3);
   });
 
+  it("un documento con huecos se abre compactado como lo deja el lienzo, se guarda una vez y no deja paso de deshacer", async () => {
+    // La cifra ocupa tres columnas de la primera fila; el bloque de la derecha se guardó debajo, con un hueco encima.
+    const bloque = (id: string, col: number, fila: number, ancho: number, alto: number) => ({ id, tipo: "texto" as const, posicion: { col, fila, ancho, alto }, consulta: null, aspecto: { texto: id }, interaccion: {}, animacion: {} });
+    const conHuecos = { ...tableroVacio(), revision: 5, paginas: [{ id: "p1", nombre: "Panorama", icono: "", base_datos: null, filtro: null, bloques: [bloque("cifra", 0, 0, 3, 3), bloque("izq", 0, 3, 6, 6), bloque("der", 6, 3, 6, 6)] }] };
+    const r = backend(conHuecos);
+    const store = crearTableroStore(r);
+    await store.getState().cargar();
+    const posiciones = () => store.getState().documento?.paginas[0].bloques.map((b) => [b.id, b.posicion.col, b.posicion.fila]);
+    expect(posiciones()).toEqual([["cifra", 0, 0], ["izq", 0, 3], ["der", 6, 0]]);
+    expect(store.getState().estadoDeGuardado).toBe("pendiente");
+    expect(store.getState().historial.atras).toHaveLength(0);
+    await vi.advanceTimersByTimeAsync(PAUSA_DE_GUARDADO_MS);
+    expect(r.guardar).toHaveBeenCalledTimes(1);
+    expect(store.getState().estadoDeGuardado).toBe("guardado");
+    // Ya compacto: volver a abrirlo no escribe nada.
+    await store.getState().volverACargar();
+    await vi.advanceTimersByTimeAsync(PAUSA_DE_GUARDADO_MS);
+    expect(r.guardar).toHaveBeenCalledTimes(1);
+    expect(posiciones()).toEqual([["cifra", 0, 0], ["izq", 0, 3], ["der", 6, 0]]);
+  });
+
   it("editar marca pendiente, guarda tras la pausa con la revisión vigente y sube la revisión", async () => {
     const r = backend({ ...tableroVacio(), revision: 3 });
     const store = crearTableroStore(r);

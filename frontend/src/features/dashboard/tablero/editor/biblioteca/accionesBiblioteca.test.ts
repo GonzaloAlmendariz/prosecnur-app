@@ -18,8 +18,12 @@ describe("bloque vacío desde la biblioteca", () => {
     expect(bloqueDeTipo(conTerritorio, "mapa_cobertura", TERRITORIO).consulta).toMatchObject({ medida: "frecuencia", variables: ["M5_district"], cruce: null });
     expect(bloqueDeTipo(conTerritorio, "areas", TERRITORIO).consulta).toMatchObject({ medida: "frecuencia", variables: ["M5_district"] });
     // Con título propio: sin él se vería el nombre interno de la pregunta.
-    expect(bloqueDeTipo(conTerritorio, "mapa_cobertura", TERRITORIO).aspecto.titulo).toBe("Casos por distrito");
-    expect(bloqueDeTipo(conTerritorio, "areas", TERRITORIO).aspecto.titulo).toBe("Distrito por número de casos");
+    // El título dice lo que el bloque muestra: el porcentaje de la muestra y, solo si el tablero publica los casos, los casos.
+    expect(bloqueDeTipo(conTerritorio, "mapa_cobertura", TERRITORIO).aspecto.titulo).toBe("Distribución de la muestra por distrito");
+    expect(bloqueDeTipo(conTerritorio, "areas", TERRITORIO).aspecto.titulo).toBe("Distrito por porcentaje de la muestra");
+    const conCasos = { ...conTerritorio, mostrar_casos: true };
+    expect(bloqueDeTipo(conCasos, "mapa_cobertura", TERRITORIO).aspecto.titulo).toBe("Casos por distrito");
+    expect(bloqueDeTipo(conCasos, "areas", TERRITORIO).aspecto.titulo).toBe("Distrito por número de casos");
   });
   it("el mapa de resultado nace sin pregunta, y sin territorio declarado ningún mapa la trae", () => {
     expect(bloqueDeTipo(conTerritorio, "mapa_resultado", TERRITORIO).consulta).toBeNull();

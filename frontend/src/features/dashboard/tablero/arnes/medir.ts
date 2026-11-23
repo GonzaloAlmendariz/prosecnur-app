@@ -16,6 +16,14 @@
  * - `partido`: una línea de texto cortada por la mitad contra el borde de una caja que recorta o se desplaza, sin
  *   desvanecido que diga que el contenido sigue.
  * - `sin_puntos`: un texto recortado a lo ancho sin puntos suspensivos.
+ * - `dibujo_cortado`: un dibujo (dona, radar, mapa, líneas, dispersión, imagen) recortado por su caja, desvanecido
+ *   por el borde de una caja que se desplaza o metido en la caja que se desplaza: se desplaza la lista, no el dibujo.
+ * - `dibujo_descentrado`: el dibujo no está centrado en el espacio que tiene (su mitad, si la lista va al lado).
+ * - `dibujo_chico`: el dibujo no aprovecha su espacio, o la lista de áreas ocupa más que el mapa.
+ * - `sin_cuenta`: el contenido se desplaza en el lector y el pie no dice cuántas filas hay.
+ * - `media_palabra`: un rótulo de varias palabras recortado por su caja (el corte debe caer entre palabras).
+ * - `sin_comienzo`: un rótulo recortado por la izquierda, sin su primera letra.
+ * - `pie_de_lamina`: en una lámina, el bloque tapa la línea del pie o el número de página, o sale de la lámina.
  */
 
 export type Hallazgo = { codigo: string; detalle: string };
@@ -73,6 +81,22 @@ function recortado(el: Element, tope: Element): DOMRect | null {
   return new DOMRect(x1, y1, x2 - x1, y2 - y1);
 }
 
+/** Como `recortado`, pero sin el recorte del propio `tope`: lo que se ve de un elemento dentro de las cajas de su cuerpo. */
+function recortadoDentro(el: Element, tope: Element): DOMRect | null {
+  let r = el.getBoundingClientRect();
+  let y1 = r.top;
+  let y2 = r.bottom;
+  for (let p = el.parentElement; p && p !== tope; p = p.parentElement) {
+    if (getComputedStyle(p).overflowY === "visible") continue;
+    r = p.getBoundingClientRect();
+    y1 = Math.max(y1, r.top);
+    y2 = Math.min(y2, r.bottom);
+  }
+  if (y2 - y1 < 0.5) return null;
+  const propio = el.getBoundingClientRect();
+  return new DOMRect(propio.left, y1, propio.width, y2 - y1);
+}
+
 /** Elementos con texto propio (un nodo de texto hijo con contenido). */
 function conTexto(raiz: Element): HTMLElement[] {
   const out: HTMLElement[] = [];
@@ -110,6 +134,92 @@ function rectDeTexto(el: HTMLElement, tope: Element): DOMRect | null {
 
 const nombre = (el: Element) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`;
 
+/** Dibujos de un bloque: lo que nunca se recorta ni queda en una esquina. */
+const DIBUJOS = ".tb-dona-dibujo, .tb-radar-dibujo, .tb-mapa-lienzo, .tb-lineas-plot, .tb-dispersion-plot, .tb-imagen > img";
+/** Los que van con una lista y se centran en su espacio. */
+const DIBUJOS_CON_LISTA = ".tb-dona-dibujo, .tb-radar-dibujo, .tb-mapa-lienzo";
+const LISTAS_DE_DIBUJO = ".tb-dona-ley, .tb-radar-valores, .tb-mapa-numeros";
+/** Rótulos que la hoja limita a unas líneas (`bloques/cortePorPalabra.ts`). */
+const ROTULOS =
+  ".tb-bloque-titulo, .tb-barra-rot, .tb-escala-rot, .tb-cruce-nombre, .tb-agrupada-rot, .tb-calor-rot, .tb-calor-col, .tb-dona-ley-rot, .tb-radar-valores > li > span, .tb-tabla-rot, .tb-escala-ley > li, .tb-lineas-x > span, .tb-mapa-numeros > li > span:first-of-type, .tb-cifra-rot";
+
+const desplazable = (e: Element) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2;
+
+/** Hallazgos de los dibujos del bloque. */
+function medirDibujos(bloque: HTMLElement, cuerpo: HTMLElement | null): Hallazgo[] {
+  const out: Hallazgo[] = [];
+  const cortados: string[] = [];
+  const descentrados: string[] = [];
+  const chicos: string[] = [];
+  bloque.querySelectorAll<HTMLElement>(DIBUJOS).forEach((d) => {
+    if (!visible(d)) return;
+    const r = d.getBoundingClientRect();
+    const v = recortado(d, bloque);
+    // El plano de líneas y de dispersión recorta a propósito con un margen (`overflow-clip-margin`): cuenta su caja.
+    if (!v || v.height < r.height - 2 || v.width < r.width - 2) cortados.push(`${nombre(d)} recortado`);
+    for (let p = d.parentElement; p && bloque.contains(p); p = p.parentElement) {
+      const sp = getComputedStyle(p);
+      if (desplazable(p)) cortados.push(`${nombre(d)} dentro de la caja que se desplaza`);
+      const desvanece = sp.maskImage !== "none" && sp.maskImage !== "";
+      if (desvanece && r.bottom > p.getBoundingClientRect().bottom - 34) cortados.push(`${nombre(d)} desvanecido`);
+      if (p === bloque) break;
+    }
+    if (!cuerpo || !d.matches(DIBUJOS_CON_LISTA)) return;
+    const rcu = cuerpo.getBoundingClientRect();
+    const lista = [...bloque.querySelectorAll<HTMLElement>(LISTAS_DE_DIBUJO)].find(visible);
+    const rl = lista ? recortado(lista, bloque) : null;
+    const alLado = !!rl && rl.left >= r.right - 4;
+    if (alLado && rl) {
+      // Lado a lado: centrado en el alto que comparte con su lista (lo que se ve de su contenedor dentro del cuerpo)
+      // y en el ancho de su mitad.
+      const caja = d.closest<HTMLElement>(".tb-dona, .tb-radar, .tb-mapa")?.getBoundingClientRect() ?? rcu;
+      const arriba = Math.max(caja.top, rcu.top);
+      const abajo = Math.min(caja.bottom, rcu.bottom);
+      const dy = (r.top + r.bottom) / 2 - (arriba + abajo) / 2;
+      if (Math.abs(dy) > Math.max(28, (abajo - arriba) * 0.12)) descentrados.push(`${nombre(d)} a ${Math.round(dy)} px del centro vertical`);
+      // A lo ancho, el dibujo va centrado en su marco (la mitad que le toca).
+      const marco = d.parentElement?.getBoundingClientRect();
+      if (marco) {
+        const dx = (r.left + r.right) / 2 - (marco.left + marco.right) / 2;
+        if (Math.abs(dx) > 24) descentrados.push(`${nombre(d)} a ${Math.round(dx)} px del centro de su mitad`);
+      }
+      const lado = Math.min(r.width, r.height);
+      const disponible = Math.min(rl.left - rcu.left, rcu.height);
+      if (lado < disponible * 0.45 && lado < 280) chicos.push(`${nombre(d)} de ${Math.round(lado)} px en un espacio de ${Math.round(disponible)}`);
+    } else {
+      const dx = (r.left + r.right) / 2 - (rcu.left + rcu.right) / 2;
+      if (Math.abs(dx) > 24) descentrados.push(`${nombre(d)} a ${Math.round(dx)} px del centro horizontal`);
+    }
+    // El mapa es el protagonista: la lista de áreas a la vista no ocupa más alto que él.
+    if (d.matches(".tb-mapa-lienzo") && rl && !alLado && rl.height > r.height + 8) chicos.push(`mapa de ${Math.round(r.height)} px con una lista de ${Math.round(rl.height)}`);
+  });
+  if (cortados.length) out.push({ codigo: "dibujo_cortado", detalle: [...new Set(cortados)].slice(0, 3).join("; ") });
+  if (descentrados.length) out.push({ codigo: "dibujo_descentrado", detalle: [...new Set(descentrados)].slice(0, 3).join("; ") });
+  if (chicos.length) out.push({ codigo: "dibujo_chico", detalle: [...new Set(chicos)].slice(0, 3).join("; ") });
+  return out;
+}
+
+/** Hallazgos de los rótulos: cortados a media palabra o sin su comienzo. */
+function medirRotulos(bloque: HTMLElement): Hallazgo[] {
+  const out: Hallazgo[] = [];
+  const medias: string[] = [];
+  const sinComienzo: string[] = [];
+  bloque.querySelectorAll<HTMLElement>(ROTULOS).forEach((el) => {
+    if (!visible(el)) return;
+    const texto = (el.textContent ?? "").trim();
+    const recorta = el.scrollWidth > el.clientWidth + 1 || el.scrollHeight > el.clientHeight + 1;
+    if (recorta && /\S\s+\S/.test(texto)) medias.push(nombre(el));
+    const rango = document.createRange();
+    rango.selectNodeContents(el);
+    const primera = [...rango.getClientRects()].find((r) => r.width > 0.5 && r.height > 4);
+    const caja = recortado(el, bloque);
+    if (primera && caja && primera.left < caja.left - 2) sinComienzo.push(nombre(el));
+  });
+  if (medias.length) out.push({ codigo: "media_palabra", detalle: `${medias.length}: ${[...new Set(medias)].slice(0, 3).join(" ")}` });
+  if (sinComienzo.length) out.push({ codigo: "sin_comienzo", detalle: [...new Set(sinComienzo)].slice(0, 3).join(" ") });
+  return out;
+}
+
 export function medirCelda(celda: HTMLElement): MedidaDeCelda {
   const clave = celda.dataset.arnesClave ?? "";
   const declarado = { ancho: Number(celda.dataset.arnesAncho), alto: Number(celda.dataset.arnesAlto) };
@@ -137,9 +247,20 @@ export function medirCelda(celda: HTMLElement): MedidaDeCelda {
   const cuerpo = bloque.querySelector<HTMLElement>(".tb-bloque-cuerpo");
   const pie = bloque.querySelector<HTMLElement>(".tb-bloque-pie");
   const cab = bloque.querySelector<HTMLElement>(".tb-bloque-cab");
-  if (pie && visible(pie)) {
+  // En una lámina, la ficha lleva su propio margen dentro de la caja: el pie no va pegado al borde.
+  const enFicha = !!celda.closest(".tb-lam-slot.is-ficha");
+  if (pie && visible(pie) && !enFicha) {
     const r = pie.getBoundingClientRect();
     if (r.bottom > rb.bottom + 1.5 || rb.bottom - r.bottom > 6 || r.top < rb.top) hallazgos.push({ codigo: "pie", detalle: `a ${Math.round(rb.bottom - r.bottom)} px del borde` });
+  }
+  // Lámina: el bloque queda dentro del área útil, sin tapar la línea del pie ni el número de página.
+  const lamina = celda.closest<HTMLElement>(".tb-lam");
+  const pieDeLamina = lamina?.querySelector<HTMLElement>(".tb-lam-pie");
+  if (lamina && pieDeLamina) {
+    const rl = lamina.getBoundingClientRect();
+    const rp = pieDeLamina.getBoundingClientRect();
+    if (rb.bottom > rp.top + 1) hallazgos.push({ codigo: "pie_de_lamina", detalle: `${Math.round(rb.bottom - rp.top)} px sobre el pie` });
+    else if (rb.top < rl.top + 8) hallazgos.push({ codigo: "pie_de_lamina", detalle: `a ${Math.round(rb.top - rl.top)} px del borde superior` });
   }
   if (cab && visible(cab)) {
     const r = cab.getBoundingClientRect();
@@ -151,7 +272,6 @@ export function medirCelda(celda: HTMLElement): MedidaDeCelda {
   if (cuerpo) {
     const rcu = cuerpo.getBoundingClientRect();
     const estilo = getComputedStyle(cuerpo);
-    const desplazable = (e: HTMLElement) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2;
     desplaza = desplazable(cuerpo) || [...cuerpo.querySelectorAll<HTMLElement>("*")].some((e) => visible(e) && desplazable(e));
     // Contenido del cuerpo: la unión de lo visible, sin recortar.
     let arriba = Infinity;
@@ -164,15 +284,17 @@ export function medirCelda(celda: HTMLElement): MedidaDeCelda {
         const hoja = [...el.childNodes].some((n) => n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim());
         if (!hoja) return;
       }
-      const r = el.getBoundingClientRect();
+      // Lo que una caja interior recorta (una lista con su propio desplazamiento) no cuenta como contenido del cuerpo.
+      const r = recortadoDentro(el, cuerpo);
+      if (!r) return;
       arriba = Math.min(arriba, r.top);
       abajo = Math.max(abajo, r.bottom);
     });
     if (Number.isFinite(arriba)) {
       const libreArriba = arriba - rcu.top - parseFloat(estilo.paddingTop);
       const libreAbajo = rcu.bottom - parseFloat(estilo.paddingBottom) - abajo;
-      // Una tabla y un texto se leen desde arriba: su vacío queda debajo, dentro del marco del bloque (C3).
-      const anclaArriba = bloque.matches('[data-tipo="tabla"], [data-tipo="texto"]');
+      // Una tabla, un texto y la ficha técnica se leen desde arriba: su vacío queda debajo, dentro del marco del bloque (C3).
+      const anclaArriba = bloque.matches('[data-tipo="tabla"], [data-tipo="texto"], [data-tipo="ficha_tecnica"]');
       if (!anclaArriba && libreAbajo > 56 && libreAbajo > rcu.height / 3 && libreAbajo - libreArriba > 40) {
         hallazgos.push({ codigo: "vacio", detalle: `${Math.round(libreAbajo)} px libres debajo, ${Math.round(Math.max(0, libreArriba))} arriba` });
       }
@@ -181,6 +303,14 @@ export function medirCelda(celda: HTMLElement): MedidaDeCelda {
       if (!desplaza && recorta && !declarado && abajo > rcu.bottom + 2) hallazgos.push({ codigo: "oculto", detalle: `${Math.round(abajo - rcu.bottom)} px sin alcance` });
       if (!recorta && abajo > rb.bottom + 2 && !fuera.length) hallazgos.push({ codigo: "desborda", detalle: `contenido ${Math.round(abajo - rb.bottom)} px bajo el marco` });
     }
+  }
+
+  hallazgos.push(...medirDibujos(bloque, cuerpo));
+  hallazgos.push(...medirRotulos(bloque));
+  // Lector: si algo se desplaza, el pie dice cuántas filas hay.
+  const enLector = !!celda.closest('[data-modo="lector"]') && !lamina;
+  if (enLector && bloque.querySelector('[data-desplaza="si"]') && bloque.querySelector(".tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li, .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor-fila")) {
+    if (!/\d+ (opciones|opción|filas|fila|preguntas|pregunta|áreas|área)\b/.test(pie?.textContent ?? "")) hallazgos.push({ codigo: "sin_cuenta", detalle: (pie?.textContent ?? "sin pie").slice(0, 60) });
   }
 
   // Textos: cortados sin `title`, partidos en demasiadas líneas, y montados entre sí.

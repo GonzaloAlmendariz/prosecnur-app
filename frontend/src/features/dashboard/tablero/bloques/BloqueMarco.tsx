@@ -9,7 +9,7 @@
  * Sin store: recibe todo por props (`modelo/contratoVista.ts`).
  */
 
-import { useId, type CSSProperties, type ReactNode } from "react";
+import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { CATALOGO } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";
 import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
@@ -19,6 +19,8 @@ import { avisosParaElModo, baseYAvisos } from "./causas";
 import { enunciadoGuardado } from "./partes";
 import { AvisoDeConteos, EstadoCargando, EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
 import { CuerpoDelBloque } from "./CuerpoDelBloque";
+import { cuentaDeFilas, useDesplazamiento } from "./desplazamiento";
+import { useCortePorPalabra } from "./cortePorPalabra";
 import { BotonImagen } from "../lector/publicado/BotonImagen";
 import { pieDeLaImagen } from "../lector/publicado/ExportarImagen";
 import { BotonPantallaCompleta } from "../lector/publicado/PantallaCompleta";
@@ -56,6 +58,9 @@ export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase):
   if (variable) return { titulo: rotulos[variable] ?? variable, completo: null };
   // Una fila reúne varias cifras: su título de partida no es el de la primera ("Casos").
   if (bloque.tipo === "fila_cifras") return { titulo: "Cifras clave", completo: null };
+  // El mapa de cobertura y las áreas ordenadas muestran, de partida, el porcentaje de la muestra de cada área:
+  // "Casos" queda para cuando el resultado trae los casos (lo decide el bloque con `tituloDePartida`).
+  if (bloque.tipo === "mapa_cobertura" || (bloque.tipo === "areas" && bloque.consulta?.medida === "conteo")) return { titulo: "Distribución de la muestra", completo: null };
   if (bloque.consulta?.medida === "conteo") return { titulo: "Casos", completo: null };
   return { titulo: CATALOGO[bloque.tipo].nombre, completo: null };
 }
@@ -127,6 +132,11 @@ export type BloqueMarcoProps = {
    * cabecera; el nombre del tipo queda como nombre accesible del bloque.
    */
   tituloOpcional?: boolean;
+  /**
+   * Título cuando el analista no escribió uno y el bloque no tiene una sola pregunta que lo nombre: lo decide el
+   * bloque con su resultado (el mapa de cobertura dice "Casos" o "Distribución de la muestra" según lo que muestra).
+   */
+  tituloDePartida?: string | null;
   /** Lo que flota sobre el bloque sin ocupar lugar: el detalle del puntero (E5). */
   flotante?: ReactNode;
   children: ReactNode;
@@ -181,9 +191,11 @@ function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: B
   );
 }
 
-export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, flotante, children }: BloqueMarcoProps) {
+export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, tituloDePartida = null, flotante, children }: BloqueMarcoProps) {
   const idTitulo = useId();
-  const { titulo, completo } = tituloCompletoDelBloque(bloque, contexto.rotulos);
+  const delDocumento = tituloCompletoDelBloque(bloque, contexto.rotulos);
+  const sinNombrePropio = !textoDelAspecto(bloque.aspecto, "titulo") && (bloque.consulta?.variables ?? []).length !== 1;
+  const { titulo, completo } = tituloDePartida && sinNombrePropio ? { titulo: tituloDePartida, completo: null } : delDocumento;
   const subtitulo = textoDelAspecto(bloque.aspecto, "subtitulo");
   const corte = corteDesdeContexto(bloque, contexto);
   // La ficha aparece solo cuando el bloque no sigue el filtro del lector: muestra el total del estudio.
@@ -194,11 +206,19 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
     (v, c) => etiquetaDeCategoria(contexto, v, c),
   );
   const [base, ...deAvisos] = baseYAvisos(pie, avisosParaElModo(avisos ?? [], contexto.modo), { variable: (v) => contexto.rotulosDeFiltros?.[v] ?? rotuloCortoDe(bloque, contexto, v), base: contexto.base?.rotulo });
-  const textoPie = unirNotas(pie ? [base, nota, ...deAvisos] : [nota, base, ...deAvisos]);
+  // Una lámina no se desplaza. En el lienzo el contenido es inerte: se ve que sigue, pero solo el lector lo recorre.
+  const marco = useRef<HTMLElement | null>(null);
+  useCortePorPalabra(marco);
+  const caja = useRef<HTMLDivElement | null>(null);
+  const { desplaza, filas } = useDesplazamiento(caja, contexto.modo !== "lamina", contexto.modo === "lector", titulo);
+  // Cuando la lista se desplaza, el pie dice cuántas filas tiene: lo que no se ve no queda sin anunciar.
+  const cuenta = desplaza && contexto.modo === "lector" ? cuentaDeFilas(bloque.tipo, filas) : null;
+  const textoPie = unirNotas(pie ? [base, cuenta, nota, ...deAvisos] : [nota, base, cuenta, ...deAvisos]);
   const sinCabecera = tituloOpcional && !textoDelAspecto(bloque.aspecto, "titulo") && !ficha && !aviso;
   const conAcciones = contexto.modo === "lector" && CATALOGO[bloque.tipo].conConsulta && !sinCabecera;
   return (
     <article
+      ref={marco}
       className={`tb-bloque${sinCabecera ? " sin-cabecera" : ""}`}
       data-tipo={bloque.tipo}
       // El alto que el analista declaró, en píxeles de la rejilla: la hoja reparte con él el aire del contenido.
@@ -223,7 +243,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
         ) : null}
       </header>
       )}
-      <CuerpoDelBloque tipo={bloque.tipo} modo={contexto.modo} titulo={titulo}>{children}</CuerpoDelBloque>
+      <CuerpoDelBloque tipo={bloque.tipo} modo={contexto.modo} caja={caja}>{children}</CuerpoDelBloque>
       {flotante}
       {textoPie ? (
         <footer className="tb-bloque-pie">

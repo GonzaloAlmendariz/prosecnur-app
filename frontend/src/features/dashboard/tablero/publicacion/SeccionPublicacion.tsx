@@ -21,6 +21,8 @@ import { usePublicacionStore } from "./usePublicacionStore";
 import "../datos/datos.css";
 import "./publicacion.css";
 import { capasPredeterminadas, rotuloPropioDelFiltro } from "../modelo/bases";
+import { bloquesSinTerminar } from "../modelo/bloquesSinTerminar";
+import { tituloDelBloque } from "../bloques/BloqueMarco";
 
 export type PestanaPublicacion = TableroPublicacionPestanaId;
 
@@ -66,6 +68,12 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
   );
   const laminas = useMemo(() => (resumen ? laminasConAvisos(resumen.recorridos.cuerpo, tablero, rotulo) : []), [resumen, tablero, rotulo]);
 
+  // Los bloques que el lector vería sin sus cifras por estar a medio armar, por su título y su página.
+  const sinTerminar = useMemo(() => {
+    const rotulos = capasPredeterminadas(tablero).rotulos;
+    return bloquesSinTerminar(tablero, (b) => tituloDelBloque(b, rotulos));
+  }, [tablero]);
+
   let cuerpo;
   if (pestana === "publicados") cuerpo = <PestanaPublicados publicados={publicados} onIrAPaquete={() => onPestana("paquete")} />;
   else if (carga === "error" && !resumen) {
@@ -86,6 +94,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
         rotulo={rotulo}
         laminas={laminas}
         onIrA={onIrA}
+        sinTerminar={sinTerminar}
       />
     );
   }
@@ -116,7 +125,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
       <div id={ID_PANEL} role="tabpanel" aria-labelledby={`tablero-publicacion-${pestana}`} className="tablero-datos-cuerpo">
         {cuerpo}
       </div>
-      <DialogoPublicar generacion={generacion} onPublicar={() => void publicar()} laminas={laminas} onIrARecorridos={() => onIrA("recorridos")} />
+      <DialogoPublicar generacion={generacion} onPublicar={() => void publicar()} laminas={laminas} onIrARecorridos={() => onIrA("recorridos")} sinTerminar={sinTerminar} />
     </div>
   );
 }

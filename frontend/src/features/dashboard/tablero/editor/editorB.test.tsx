@@ -109,7 +109,7 @@ describe("Biblioteca", () => {
     expect(texto()).not.toMatch(/variable|soltar|arrastr/i);
   });
 
-  it("añadir una pregunta crea su bloque con el tipo de partida, al final de la página, y lo selecciona", () => {
+  it("añadir una pregunta crea su bloque con el tipo de partida, en el primer hueco de la última fila, y lo selecciona", () => {
     preparar();
     act(() => root.render(<Zona Componente="biblioteca" />));
     act(() => boton("Añadir ¿Dónde vio los mensajes?")?.click());
@@ -119,7 +119,8 @@ describe("Biblioteca", () => {
     expect(nuevo.tipo).toBe("multiple");
     expect(nuevo.consulta).toMatchObject({ medida: "multiple", variables: ["D1_information"] });
     expect(nuevo.aspecto.titulo).toBe("¿Dónde vio los mensajes?");
-    expect(nuevo.posicion.fila).toBeGreaterThanOrEqual(4);
+    // El bloque de la página ocupa seis columnas de la primera fila: el nuevo cabe a su lado y no baja.
+    expect(nuevo.posicion).toMatchObject({ col: 6, fila: 0 });
     expect(useSeleccionStore.getState().ids).toEqual([nuevo.id]);
   });
 

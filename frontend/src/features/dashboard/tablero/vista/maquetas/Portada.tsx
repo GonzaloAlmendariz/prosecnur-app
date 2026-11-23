@@ -9,7 +9,10 @@ import { formatoEntero } from "../../modelo/formato";
 import { Apoyo, Marca, titularDibujado, type MaquetaProps } from "./comun";
 
 export function Portada(p: MaquetaProps) {
-  const titular = titularDibujado(p.paso, p.tablero);
+  const titular = titularDibujado(p.paso, p.tablero, p.recorrido);
+  const nombre = p.recorrido.nombre.trim();
+  // Si el titular es el nombre del recorrido (no hay otro), el nombre no se repite encima como ceja.
+  const ceja = nombre && nombre !== titular.trim() ? nombre : "";
   const datos: [string, string][] = [];
   if (p.estudio.periodo) datos.push(["Trabajo de campo", p.estudio.periodo]);
   if (p.estudio.ambito) datos.push(["Ámbito", p.estudio.ambito]);
@@ -18,7 +21,7 @@ export function Portada(p: MaquetaProps) {
     <div className={`tb-lam-portada${casos === null ? " sin-cifra" : ""}`}>
       <div className="tb-lam-portada-txt">
         <Marca />
-        {p.recorrido.nombre.trim() ? <span className="tb-lam-ceja" data-parte="1">{p.recorrido.nombre.trim()}</span> : null}
+        {ceja ? <span className="tb-lam-ceja" data-parte="1">{ceja}</span> : null}
         {titular ? <h2 className="tb-lam-titular is-portada" data-parte="1">{titular}</h2> : null}
         <Apoyo texto={p.paso.apoyo} clase="is-portada" parte={1} />
         {datos.length ? (

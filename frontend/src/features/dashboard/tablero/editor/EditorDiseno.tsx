@@ -6,12 +6,13 @@ import { BotonCerrar } from "../../../../components/BotonCerrar";
 
 import { useSeleccionStore } from "../estado/useSeleccionStore";
 import { ProveedorDeBase } from "../estado/baseVigente";
-import { baseDePagina } from "../modelo/bases";
+import { baseDePagina, territorioDePagina } from "../modelo/bases";
 import type { BasesDeLaVista, CargaDeBloque, EtiquetasDeCategorias, ListasDePreguntas } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
 import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
 import { ArrastreDePreguntas, ZonaDelLienzo } from "./arrastre/ArrastreDePreguntas";
-import { anadirPregunta } from "./biblioteca/accionesBiblioteca";
+import { anadirPregunta, tamanoDePregunta } from "./biblioteca/accionesBiblioteca";
+import { useDestinoDeArrastre } from "./arrastre/useDestinoDeArrastre";
 import Biblioteca from "./biblioteca/Biblioteca";
 import { useBibliotecaADemanda } from "./biblioteca/useBibliotecaADemanda";
 import Inspector from "./inspector/Inspector";
@@ -133,10 +134,19 @@ export function EditorDiseno(props: EditorDisenoProps) {
           {props.children}
         </div>
       ) : (
-        <ArrastreDePreguntas alSoltarEnLienzo={(variable) => {
-          const v = fuente?.variables.find((x) => x.variable === variable);
-          if (v) anadirPregunta(pagina.id, v);
-        }}>
+        <ArrastreDePreguntas
+          alSoltarEnLienzo={(variable) => {
+            const v = fuente?.variables.find((x) => x.variable === variable);
+            // El bloque cae en la celda de la guía; sin guía (el lienzo no pudo medirla), en el primer hueco.
+            const guia = useDestinoDeArrastre.getState().guia;
+            if (v) anadirPregunta(pagina.id, v, guia ? { col: guia.col, fila: guia.fila } : undefined);
+          }}
+          alApuntar={(variable, punto) => {
+            const v = fuente?.variables.find((x) => x.variable === variable);
+            if (v) useDestinoDeArrastre.getState().apuntar(punto, tamanoDePregunta(v, territorioDePagina(tablero, pagina, props.bases?.activa ?? null)));
+          }}
+          alTerminarArrastre={() => useDestinoDeArrastre.getState().limpiar()}
+        >
         <div
           ref={zonas}
           className="tablero-zonas"

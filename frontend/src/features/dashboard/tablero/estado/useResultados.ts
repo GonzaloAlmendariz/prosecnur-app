@@ -318,7 +318,8 @@ export function useResultados(
       else if (CACHE.has(c)) salida[b.id] = { estado: "listo", resultado: CACHE.get(c) ?? null };
       else {
         calculando = true;
-        salida[b.id] = previa?.estado === "listo" ? previa : { estado: "cargando" };
+        // La cifra anterior sigue a la vista, marcada como en espera: el bloque se atenúa hasta que llega la nueva.
+        salida[b.id] = previa?.estado === "listo" ? (previa.esperando ? previa : { ...previa, esperando: true }) : { estado: "cargando" };
       }
     }
     anteriores.current = salida;

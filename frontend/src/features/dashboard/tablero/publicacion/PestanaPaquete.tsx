@@ -10,6 +10,7 @@
  * La vista previa en marcos de dispositivo del prototipo no está: necesita dibujar cada página en miniatura.
  */
 
+import { avisoDeSinTerminar, type BloqueSinTerminar } from "../modelo/bloquesSinTerminar";
 import { Alert } from "../../../../components/Alert";
 import { CifrasEnTarjeta } from "../../../../components/CifrasEnTarjeta";
 import { EstadoChip } from "../../../../components/EstadoChip";
@@ -30,6 +31,8 @@ export type PestanaPaqueteProps = {
   rotulo: (variable: string) => string;
   laminas: readonly LaminaConAvisos[];
   onIrA: (seccion: "recorridos" | "datos" | "diseno") => void;
+  /** Bloques por completar del tablero: se listan como aviso, sin impedir publicar. */
+  sinTerminar?: readonly BloqueSinTerminar[];
 };
 
 /** Lo que viaja además de páginas y bloques. */
@@ -41,8 +44,9 @@ function queMasViaja(r: ResumenDelPaquete): { id: string; texto: string; si: boo
   ];
 }
 
-export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA }: PestanaPaqueteProps) {
+export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [] }: PestanaPaqueteProps) {
   const previsto = falloPrevisto(resumen);
+  const pendientes = avisoDeSinTerminar(sinTerminar);
   // Sin páginas o sin bloques no hay contenido que describir: la pestaña dice qué falta y dónde se arma.
   if (tableroSinContenido(resumen)) {
     return (
@@ -113,6 +117,12 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
           </ul>
           {previsto ? (
             <Alert kind="warn">{causaDelFallo(previsto, "", resumen).causa}</Alert>
+          ) : null}
+          {pendientes ? (
+            <Alert kind="warn">
+              <strong>{pendientes.titulo}</strong>
+              {`: ${pendientes.detalle}.`}
+            </Alert>
           ) : null}
           {previsto === "E_TABLERO_RECORRIDO" ? <AvisosDeRecorridos laminas={laminas} onIrARecorridos={() => onIrA("recorridos")} /> : null}
           {omitidos ? (

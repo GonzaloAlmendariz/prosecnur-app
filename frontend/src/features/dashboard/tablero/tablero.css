@@ -807,6 +807,32 @@
   gap: var(--pulso-space-3);
 }
 
+/* Cabecera del lector en la Vista previa: una franja con el título y los casos a la izquierda y las acciones a la
+   derecha; debajo las pestañas de página y la barra de filtros, pegadas, con el mismo paso vertical. Sin el
+   intervalo general de la sección, que dejaba tres filas sueltas. */
+.tablero-diseno[data-vista="previa"] {
+  gap: 0;
+  --tablero-alto-pestanas: 38px;
+}
+
+.tablero-diseno[data-vista="previa"] > .tablero-lector-cabecera {
+  align-items: center;
+  min-height: 34px;
+  margin-bottom: var(--pulso-space-1);
+}
+
+.tablero-diseno[data-vista="previa"] > .tablero-diseno-aviso {
+  margin-top: var(--pulso-space-2);
+}
+
+.tablero-diseno[data-vista="previa"] > .tablero-lector-filtros .tb-filtros {
+  padding: 10px 0;
+}
+
+.tablero-diseno[data-vista="previa"] > .tablero-diseno-lienzo {
+  margin-top: var(--pulso-space-3);
+}
+
 .tablero-lector-cabecera-textos {
   display: flex;
   flex: 1 1 320px;
@@ -871,7 +897,7 @@
   flex-direction: column;
   align-items: flex-start;
   gap: var(--pulso-space-2);
-  margin-top: var(--pulso-space-3);
+  margin-bottom: var(--pulso-space-3);
 }
 
 .tablero-insp-detalle-muestra {

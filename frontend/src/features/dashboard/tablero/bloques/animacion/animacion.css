@@ -11,8 +11,14 @@
   width: auto;
   transform: scaleX(var(--tb-relleno, 0));
   transform-origin: left center;
-  transition: transform calc(var(--motion-dur-base) + 80ms) var(--motion-ease-out);
+  /* Del valor anterior al nuevo en un recorrido que se alcanza a ver. */
+  transition: transform var(--motion-dur-slow) var(--motion-ease-in-out, var(--motion-ease-out));
 }
+
+/* Mientras llegan las cifras de otro filtro, el bloque sigue mostrando las anteriores, atenuadas: sin espera ni
+   saltos. La atenuación entra con 90 ms de demora, para que una respuesta inmediata no parpadee. */
+.tb-celda > .tb-bloque > .tb-bloque-cuerpo { transition: opacity var(--motion-dur-base) var(--motion-ease-out); }
+.tb-celda[data-espera="si"] > .tb-bloque > .tb-bloque-cuerpo { opacity: 0.6; transition-delay: 90ms; }
 
 /* Cifras con dígitos de ancho fijo mientras cuentan. */
 .tb-cifra-cuenta {

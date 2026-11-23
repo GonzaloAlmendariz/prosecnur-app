@@ -65,6 +65,24 @@ export function AccionesEnLaApp({ tablero, pagina, filtro, rotulo, categoria, ca
 
   return (
     <div className="tb-lector-acciones" data-exportar="no">
+      <BotonImagen
+        rotulo="Imagen de la página"
+        conRotulo
+        objetivo={paginaDelLector}
+        entregar={descargarLocal}
+        encabezado={() => ({
+          titulo: pagina.nombre,
+          antetitulo: tablero.identidad.titulo.trim() || null,
+          pie: pieDeLaImagen({
+            filtros: filtro.map(enPalabras),
+            filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,
+            base: casos ? `${casos}. Cada bloque dice su base en su pie.` : null,
+          }),
+        })}
+        alTerminar={(r) => (r.ok ? toast.exito("Imagen de la página descargada") : toast.error("No se pudo hacer la imagen", { detalle: r.causa }))}
+      />
+      <BotonPantallaCompleta objetivo={areaDelLector} conRotulo />
+      {/* Vistas va al final: su panel se abre bajo el botón, alineado a su borde derecho, que es el de la página. */}
       <VistasGuardadas
         vistas={tablero.vistas}
         paginas={tablero.paginas}
@@ -95,23 +113,6 @@ export function AccionesEnLaApp({ tablero, pagina, filtro, rotulo, categoria, ca
         filtroEnPalabras={enPalabras}
         copiar={copiarTexto}
       />
-      <BotonImagen
-        rotulo="Imagen de la página"
-        conRotulo
-        objetivo={paginaDelLector}
-        entregar={descargarLocal}
-        encabezado={() => ({
-          titulo: pagina.nombre,
-          antetitulo: tablero.identidad.titulo.trim() || null,
-          pie: pieDeLaImagen({
-            filtros: filtro.map(enPalabras),
-            filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,
-            base: casos ? `${casos}. Cada bloque dice su base en su pie.` : null,
-          }),
-        })}
-        alTerminar={(r) => (r.ok ? toast.exito("Imagen de la página descargada") : toast.error("No se pudo hacer la imagen", { detalle: r.causa }))}
-      />
-      <BotonPantallaCompleta objetivo={areaDelLector} conRotulo />
     </div>
   );
 }

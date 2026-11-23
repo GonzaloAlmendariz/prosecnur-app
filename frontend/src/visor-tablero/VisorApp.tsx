@@ -323,22 +323,6 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         </div>
         {abierto ? null : (
           <div className="tb-lector-acciones" data-exportar="no">
-            <VistasGuardadas
-              vistas={tablero.vistas}
-              paginas={tablero.paginas}
-              abierto={vistasAbiertas}
-              onAbierto={setVistasAbiertas}
-              sugerido={nombreSugerido(pagina.nombre, filtro.map((f) => categoria(f.variable, f.codigo) ?? f.codigo))}
-              puedeGuardar={false}
-              onAbrir={(v) => {
-                elegirPagina(v.pagina);
-                setFiltro(v.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1));
-                setVistasAbiertas(false);
-              }}
-              enlaceDe={(v) => `${window.location.origin}${window.location.pathname}${v ? escribirDireccion(v.pagina, v.filtro) : escribirDireccion(pagina.id, filtro)}`}
-              filtroEnPalabras={enPalabras}
-              copiar={copiarEnElVisor}
-            />
             <BotonImagen
               rotulo="Imagen de la página"
               conRotulo
@@ -355,6 +339,22 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
               })}
             />
             <BotonPantallaCompleta objetivo={contenedor} conRotulo />
+            <VistasGuardadas
+              vistas={tablero.vistas}
+              paginas={tablero.paginas}
+              abierto={vistasAbiertas}
+              onAbierto={setVistasAbiertas}
+              sugerido={nombreSugerido(pagina.nombre, filtro.map((f) => categoria(f.variable, f.codigo) ?? f.codigo))}
+              puedeGuardar={false}
+              onAbrir={(v) => {
+                elegirPagina(v.pagina);
+                setFiltro(v.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1));
+                setVistasAbiertas(false);
+              }}
+              enlaceDe={(v) => `${window.location.origin}${window.location.pathname}${v ? escribirDireccion(v.pagina, v.filtro) : escribirDireccion(pagina.id, filtro)}`}
+              filtroEnPalabras={enPalabras}
+              copiar={copiarEnElVisor}
+            />
           </div>
         )}
       </header>

@@ -108,7 +108,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
               </div>
               </div>
             ) : null}
-            <ul className="tb-dona-ley" aria-label="Opciones">
+            <ul className="tb-dona-ley" aria-label="Opciones" data-tb-lista="">
               {[...filasConGrupos(res).opciones, ...filasConGrupos(res).resumen].map((c, i) => {
                 const vacia = c.estado === "suprimida" || c.estado === "error";
                 const valor = vacia

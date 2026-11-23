@@ -187,7 +187,7 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
           })}
         </div>
         </div>
-        <ol className="tb-radar-valores" aria-label={nombre || "Valores"}>
+        <ol className="tb-radar-valores" aria-label={nombre || "Valores"} data-tb-lista="">
           {partes.map((p, i) => {
             const c = celdas[i];
             const t = conTotal && p.resultado.total ? celdaDelIndicador(p.resultado.total, que, null) : undefined;

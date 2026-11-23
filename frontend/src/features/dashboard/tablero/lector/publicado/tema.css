@@ -23,7 +23,32 @@
   --pulso-data-seq-4: var(--pulso-data-seq-2);
   /* El azul marino de las barras no se vería sobre este fondo. */
   --tb-barra-de-partida: var(--pulso-data-seq-2);
+  /* Equivalente oscuro de los tonos de datos que no llegan a un contraste de 3 a 1 con la superficie de este tema:
+     cada uno pasa a un tono más claro de su misma familia, con colores que ya están en la casa. Los bloques
+     piden el color por su nombre (`var(--pulso-…)`), así que cambia en todos a la vez: dona, barras, cruce, escala,
+     comparar bases, mapas, líneas y radar. `temaOscuroContraste.test.ts` comprueba cada tono de partida. */
+  --pulso-sig-capsula-texto: var(--pulso-data-seq-3);
+  --pulso-mapa-viv-6: var(--pulso-mapa-viv-3);
+  --pulso-mapa-viv-5: var(--pulso-mapa-viv-2);
+  --pulso-mapa-tono-2: var(--pulso-data-seq-2);
+  --pulso-mapa-tono-5: var(--pulso-std-escala-1);
+  --pulso-nse-1: var(--pulso-data-seq-3);
+  --pulso-std-publico-1: var(--pulso-data-seq-2);
+  --pulso-success-fg: var(--pulso-std-escala-4);
+  /* Secuencia de una escala sin colores propios: de un azul medio al más claro (más es más luminoso). */
+  --tb-seq-0: var(--pulso-mapa-viv-4);
+  --tb-seq-1: var(--pulso-mapa-viv-4);
+  --tb-seq-2: var(--pulso-mapa-viv-3);
+  --tb-seq-3: var(--pulso-mapa-viv-2);
+  --tb-seq-4: var(--pulso-data-seq-1);
+  --tb-seq-5: var(--pulso-data-seq-0);
   color: var(--pulso-text);
   background: var(--pulso-bg);
   color-scheme: dark;
 }
+
+/* En este tema todos los tonos de datos son medios o claros: la cifra escrita sobre un tramo va siempre en tinta
+   oscura (la de la secuencia, que no cambia con el tema). */
+[data-tb-tema="oscuro"] .tb-tramo-cifra,
+[data-tb-tema="oscuro"] .tb-tramo-cifra.is-claro { color: var(--pulso-data-seq-5); }
+[data-tb-tema="oscuro"] .tb-seg.is-claro { color: var(--tb-superficie); }

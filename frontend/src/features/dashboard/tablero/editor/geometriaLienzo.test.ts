@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { altoDeRejilla, filasMedidas, filasRecorridas, guiasDe, pasosDeRejilla, rectDe, rectEntre, seTocan, topDeFila } from "./geometriaLienzo";
+import { altoDeRejilla, filaBajoElPunto, filasMedidas, filasRecorridas, guiasDe, pasosDeRejilla, rectDe, rectEntre, seTocan, topDeFila } from "./geometriaLienzo";
 
 // 12 columnas de 50 px con separación de 12: 12 * 50 + 11 * 12 = 732 px.
 const pasos = pasosDeRejilla(732);
@@ -56,5 +56,17 @@ describe("geometría del lienzo", () => {
     expect(filasRecorridas(-500, 2, filas, pasos)).toBe(-2);
     // Más allá de lo medido, filas del alto de partida.
     expect(filasRecorridas(48 * 2, 3, filas, pasos)).toBe(2);
+  });
+
+  it("la fila bajo el puntero cuenta las filas que crecieron con su contenido", () => {
+    // Filas de 36, 100 y 36 px con separación de 12: empiezan en 0, 48 y 160.
+    const filas = [36, 100, 36];
+    expect(filaBajoElPunto(-5, filas, pasos)).toBe(0);
+    expect(filaBajoElPunto(10, filas, pasos)).toBe(0);
+    expect(filaBajoElPunto(60, filas, pasos)).toBe(1);
+    expect(filaBajoElPunto(150, filas, pasos)).toBe(1);
+    expect(filaBajoElPunto(170, filas, pasos)).toBe(2);
+    // Más allá de las medidas, filas del alto de partida (48 px con su separación): la 3 empieza en 208.
+    expect(filaBajoElPunto(260, filas, pasos)).toBe(4);
   });
 });

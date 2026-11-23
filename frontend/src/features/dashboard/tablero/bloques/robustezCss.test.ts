@@ -39,14 +39,31 @@ describe("el alto declarado es un mínimo", () => {
     // El tope es el mayor entre el alto declarado y 14 filas de la rejilla, y solo existe en la página que se lee:
     // en el lienzo el contenido es inerte y no podría recorrerse.
     expect(hoja).toMatch(/\n\.tb-celda \.tb-bloque \{ --tb-tope-cuerpo: calc\(max\(660px, var\(--tb-alto-px, 0px\)\) - 96px\); \}/);
-    expect(hoja).not.toMatch(/tablero-celda-contenido[^{]*\{[^}]*--tb-tope-cuerpo/);
+    expect(hoja).not.toMatch(/tablero-celda-contenido[^{]*\{[^}]*--tb-tope-cuerpo:/);
     expect(hoja).toMatch(/\.tb-bloque-cab \{ flex: none;/);
     expect(hoja).toMatch(/\.tb-bloque-pie \{ flex: none;/);
   });
 
-  it("cuando el cuerpo se desplaza se nota: barra a la vista y borde inferior desvanecido hasta llegar al final", () => {
-    expect(regla('.tb-bloque-cuerpo[data-desplaza="si"]::-webkit-scrollbar')).toMatch(/width:\s*8px/);
-    expect(regla('.tb-bloque-cuerpo[data-desplaza="si"]:not([data-fin="si"])')).toMatch(/mask-image:\s*linear-gradient\(to bottom, black calc\(100% - 36px\), transparent\)/);
+  it("cuando el cuerpo o una lista se desplaza se nota: barra a la vista, con su carril, y borde inferior desvanecido hasta llegar al final", () => {
+    const caja = ':is(.tb-bloque-cuerpo, [data-tb-lista])[data-desplaza="si"]';
+    // `scrollbar-color` en `auto`: con un color heredado, Chromium descarta `::-webkit-scrollbar` y la barra flota.
+    expect(regla(caja)).toMatch(/scrollbar-color:\s*auto/);
+    expect(regla(`${caja}::-webkit-scrollbar`)).toMatch(/width:\s*10px/);
+    expect(regla(`${caja}::-webkit-scrollbar-track`)).toMatch(/background:\s*var\(--tb-pista\)/);
+    const mascara = regla(`${caja}:not([data-fin="si"])`);
+    expect(mascara).toMatch(/mask-image:\s*linear-gradient\(to bottom, black calc\(100% - 36px\), transparent\)/);
+    // La máscara deja opacos los 10 px de la barra: el desvanecido no la borra.
+    expect(mascara).toMatch(/mask-size:\s*calc\(100% - 10px\) 100%, 10px 100%/);
+  });
+
+  it("junto a un dibujo se desplaza la lista, no el cuerpo: el dibujo queda entero", () => {
+    expect(regla("[data-tb-lista]")).toMatch(/overflow-y:\s*auto/);
+    // En el lienzo nada se desplaza: la lista va entera y el bloque crece.
+    expect(regla(".tablero-celda-contenido [data-tb-lista]")).toMatch(/overflow:\s*visible/);
+    // La dona, el radar y el mapa ceden alto dentro del tope del cuerpo en vez de rebasarlo.
+    for (const s of [".tb-dona", ".tb-radar"]) expect(regla(s)).toMatch(/flex:\s*1 1 auto;\s*min-height:\s*0/);
+    expect(regla(".tb-dona-ley")).toMatch(/max-height:\s*100%/);
+    expect(regla(".tb-radar-valores")).toMatch(/max-height:\s*100%/);
   });
 
   it("una lámina no se desplaza: recorta y dice cuántas filas quedaron fuera", () => {
@@ -57,9 +74,9 @@ describe("el alto declarado es un mínimo", () => {
 });
 
 describe("el contenido se acomoda en su marco", () => {
-  it("el contenido va centrado en el cuerpo con separadores que ceden primero; tabla y texto se leen desde arriba", () => {
+  it("el contenido va centrado en el cuerpo con separadores que ceden primero; tabla, texto y ficha técnica se leen desde arriba", () => {
     expect(hoja).toMatch(/\.tb-bloque-cuerpo::before,\s*\.tb-bloque-cuerpo::after\s*\{\s*content:\s*"";\s*flex:\s*1 1 0;\s*min-height:\s*0;\s*\}/);
-    expect(hoja).toMatch(/\[data-tipo="tabla"\], \[data-tipo="texto"\]\) > \.tb-bloque-cuerpo::before,[\s\S]*?\{\s*content:\s*none;\s*\}/);
+    expect(hoja).toMatch(/\[data-tipo="tabla"\], \[data-tipo="texto"\], \[data-tipo="ficha_tecnica"\]\) > \.tb-bloque-cuerpo::before,[\s\S]*?\{\s*content:\s*none;\s*\}/);
   });
 
   it.each([".tb-barra-rot", ".tb-escala-rot", ".tb-dona-ley-rot", ".tb-agrupada-rot", ".tb-cruce-nombre", ".tb-calor-rot", ".tb-radar-valores > li > span"])(
@@ -72,17 +89,22 @@ describe("el contenido se acomoda en su marco", () => {
     },
   );
 
-  it("la dona y el radar son cuadrados que caben en el ancho y en el alto que les toca", () => {
+  it("la dona y el radar van centrados en su mitad, con el lado que deje el menor de sus dos lados y un tope", () => {
     const dona = regla(".tb-dona-marco");
     expect(dona).toMatch(/container:\s*tbdona\s*\/\s*size/);
-    // El lado sale del alto declarado, entre 120 y 320 px: un bloque ancho no dibuja una dona que lo haga crecer.
-    expect(dona).toMatch(/max-width:\s*clamp\(120px, calc\(var\(--tb-alto-px, 276px\) - 120px\), 320px\)/);
-    expect(regla(".tb-dona-dibujo")).toMatch(/width:\s*min\(100cqw,\s*100cqh\)/);
-    expect(regla(".tb-radar-marco")).toMatch(/container-type:\s*size/);
-    expect(regla(".tb-radar-dibujo")).toMatch(/width:\s*min\(100cqw - [^,]+,\s*100cqh - [^)]+\)/);
-    // La leyenda y la lista de valores van enteras: no tienen desplazamiento propio que parta una fila.
-    expect(regla(".tb-dona-ley")).not.toMatch(/overflow/);
-    expect(regla(".tb-radar-valores")).not.toMatch(/overflow/);
+    // El marco ocupa toda su mitad (ancho y alto de la fila) y el dibujo se centra dentro.
+    expect(dona).toMatch(/align-self:\s*stretch;\s*justify-self:\s*stretch/);
+    expect(dona).toMatch(/place-items:\s*center/);
+    // Pide como mínimo el lado que cabe en el alto declarado, de 120 a 340 px, sin pasar del ancho del cuerpo.
+    expect(dona).toMatch(/min-height:\s*min\(100cqw, clamp\(120px, calc\(var\(--tb-alto-px, 276px\) - 120px\), 340px\)\)/);
+    expect(regla(".tb-dona-dibujo")).toMatch(/width:\s*min\(100cqw,\s*100cqh,\s*340px\)/);
+    const radar = regla(".tb-radar-marco");
+    expect(radar).toMatch(/container-type:\s*size/);
+    expect(radar).toMatch(/align-self:\s*stretch;\s*justify-self:\s*stretch/);
+    expect(regla(".tb-radar-dibujo")).toMatch(/width:\s*min\(100cqw - [^,]+,\s*100cqh - [^,]+,\s*400px\)/);
+    // Ninguno de los dos marcos fija su proporción: eso los dejaba en una esquina de una celda ancha.
+    expect(dona).not.toMatch(/aspect-ratio/);
+    expect(radar).not.toMatch(/aspect-ratio/);
   });
 
   it("líneas y dispersión toman el alto que el cuerpo les deja, entre un mínimo y un tope", () => {
@@ -93,12 +115,18 @@ describe("el contenido se acomoda en su marco", () => {
     expect(plot).not.toMatch(/[^-]height:\s*200px/);
   });
 
-  it("el mapa mide lo que deja el alto declarado, con un mínimo, y su lista numerada va entera", () => {
+  it("el mapa es el protagonista: mide su proporción con un mínimo y la lista de áreas no ocupa más que él", () => {
     // Alto explícito: el marco es un contenedor de medida y no aportaría alto propio a la fila.
-    expect(regla(".tb-mapa-marco")).toMatch(/height:\s*max\(130px, min\(calc\(var\(--tb-alto-px, 468px\) - 150px\), 75cqw\)\)/);
-    expect(regla(".tb-mapa-marco")).toMatch(/flex:\s*none/);
-    expect(regla(".tb-mapa-numeros")).not.toMatch(/overflow/);
-    expect(regla(".tb-mapa")).toMatch(/justify-content:\s*safe center/);
+    expect(regla(".tb-mapa-marco")).toMatch(/height:\s*var\(--tb-mapa-alto\)/);
+    const mapa = regla(".tb-mapa");
+    // Con la lista debajo: el 75 % del ancho, sin pasar del alto declarado ni bajar de 200 px.
+    expect(mapa).toMatch(/--tb-mapa-alto:\s*max\(130px, min\(75cqw, max\(calc\(var\(--tb-alto-px, 468px\) - 150px\), 200px\)\)\)/);
+    expect(mapa).toMatch(/grid-template-rows:\s*auto minmax\(0, 1fr\)/);
+    // La lista tiene tope (una fracción del mapa o lo que sobre del alto declarado) y se desplaza por dentro.
+    expect(regla(".tb-mapa-numeros")).toMatch(/max-height:\s*max\(calc\(var\(--tb-mapa-alto\) \* 0\.6\)/);
+    // Cuerpo ancho: el mapa y la lista lado a lado; la lista toma el alto del mapa sin aportar el suyo.
+    expect(hoja).toMatch(/@container tbcuerpo \(min-width: 640px\) \{\s*\.tb-mapa:has\(> \.tb-mapa-numeros\) \{ grid-template-columns: minmax\(0, 1fr\) minmax\(220px, 34%\)/);
+    expect(hoja).toMatch(/\.tb-mapa > \.tb-mapa-numeros \{ contain: size; align-self: stretch;/);
   });
 
   it("la tabla se desplaza a lo ancho en su caja y a lo alto va entera: no parte una fila por su cuenta", () => {

@@ -40,7 +40,8 @@ export type EnlaceDeCausa = { texto: string; href: string };
  */
 export type CargaDeBloque =
   | { estado: "cargando" }
-  | { estado: "listo"; resultado: Resultado | null }
+  /** `esperando`: la cifra es la del filtro anterior y la nueva está en camino (el bloque se atenúa mientras llega). */
+  | { estado: "listo"; resultado: Resultado | null; esperando?: boolean }
   | { estado: "error"; mensaje: string; enlace?: EnlaceDeCausa };
 
 /** Dónde se dibuja: el lienzo del editor, la vista previa y el visor, o una lámina. */

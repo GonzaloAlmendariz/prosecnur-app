@@ -6,8 +6,9 @@
  *
  * Dirección: `?tipo=barras&n=12&largo=largo&series=3&modo=lector&tema=claro&ancho=1100`. Con `n=todos` dibuja
  * todos los números de categorías y los dos largos de rótulo; con `columnas=1`, la página de una columna del
- * teléfono, donde cada bloque mide lo que su contenido pide. `window.__arnes.medir()` devuelve la medición de
- * cada celda (`medir.ts`).
+ * teléfono, donde cada bloque mide lo que su contenido pide. Con `modo=lamina&escena=cierre`, la lámina de cierre con
+ * la ficha técnica de 6, 10 y 14 filas (`cierre.tsx`). `window.__arnes.medir()` devuelve la medición de cada celda
+ * (`medir.ts`).
  */
 
 import { StrictMode, useLayoutEffect, useRef, type CSSProperties } from "react";
@@ -39,6 +40,7 @@ import {
 } from "./datosDelArnes";
 import { ALTO_DEL_VECINO, altoEnPx, anchoEnPx, celdaDe, LUGARES_DE_LAMINA, NOMBRE_DE_TAMANO, TAMANOS, type Tamano } from "./matriz";
 import { medirHoja, type MedidaDeCelda } from "./medir";
+import { EscenaDeCierre, FILAS_DE_CIERRE } from "./cierre";
 
 declare global {
   interface Window {
@@ -55,6 +57,7 @@ const tema = q.get("tema") === "oscuro" ? "oscuro" : "claro";
 const anchoDePagina = Math.max(480, Number(q.get("ancho")) || 1100);
 const series = Math.min(6, Math.max(2, Number(q.get("series")) || 3));
 const unaColumna = q.get("columnas") === "1" && modo === "lector";
+const escenaDeCierre = q.get("escena") === "cierre" && modo === "lamina";
 const soloTamanos = (q.get("tamanos") ?? "").split(",").filter((t): t is Tamano => (TAMANOS as readonly string[]).includes(t));
 
 function casos(): CasoDelArnes[] {
@@ -161,6 +164,20 @@ function Hoja() {
     document.documentElement.dataset.arnesListo = "si";
   }, []);
   const tamanos = soloTamanos.length ? soloTamanos : [...TAMANOS];
+  if (escenaDeCierre) {
+    return (
+      <div ref={raiz} className="arnes" data-modo={modo}>
+        <section className="arnes-caso">
+          <h2>ficha_tecnica en la lámina de cierre, {tema}</h2>
+          <div className="arnes-escenas">
+            {FILAS_DE_CIERRE.map((n) => (
+              <EscenaDeCierre key={n} filas={n} clave={`cierre|${n}|${tema}`} estilo={tema === "oscuro" ? "sala" : "editorial"} />
+            ))}
+          </div>
+        </section>
+      </div>
+    );
+  }
   return (
     <div ref={raiz} className="arnes" data-tb-tema={tema} data-modo={modo}>
       {casos().map((caso) => (

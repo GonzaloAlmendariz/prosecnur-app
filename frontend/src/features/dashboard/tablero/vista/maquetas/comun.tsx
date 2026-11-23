@@ -59,10 +59,11 @@ export type MaquetaProps = {
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
 
 /** El titular que se dibuja: el de la lámina o, en las de apertura, el de partida. */
-export function titularDibujado(paso: Paso, tablero: Tablero): string {
+export function titularDibujado(paso: Paso, tablero: Tablero, recorrido?: { nombre: string }): string {
   const propio = paso.titular.trim();
   if (propio) return propio;
-  if (paso.maqueta === "portada") return tablero.identidad.titulo;
+  // La portada nunca queda sin titular: el título del tablero o, si tampoco lo hay, el nombre del recorrido.
+  if (paso.maqueta === "portada") return tablero.identidad.titulo.trim() || (recorrido?.nombre.trim() ?? "");
   if (paso.maqueta === "cierre") return "Ficha técnica";
   if (paso.maqueta === "metodologia") return "Metodología";
   return "";
@@ -72,8 +73,8 @@ export function titularDibujado(paso: Paso, tablero: Tablero): string {
  * El titular que la lámina dibuja cuando el campo "Titular" está vacío, o `""` si entonces no dibuja ninguno. El
  * panel lo muestra como texto de muestra del campo: así se ve que el titular a la vista es el de partida.
  */
-export function titularDePartidaDe(paso: Paso, tablero: Tablero): string {
-  return titularDibujado({ ...paso, titular: "" }, tablero).trim();
+export function titularDePartidaDe(paso: Paso, tablero: Tablero, recorrido?: { nombre: string }): string {
+  return titularDibujado({ ...paso, titular: "" }, tablero, recorrido).trim();
 }
 
 /** Rótulo sobre el titular: la página del bloque que muestra la lámina. */

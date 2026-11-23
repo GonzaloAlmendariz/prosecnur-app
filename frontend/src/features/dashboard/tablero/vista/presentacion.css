@@ -93,11 +93,11 @@ body.tb-pres-abierta {
   to { opacity: 1; transform: none; }
 }
 
-/* Lo nuevo espera, quieto e invisible, a que lo viejo se vaya (el tramo inicial de los
-   fotogramas hace de retardo sin animation-delay). */
+/* Lo nuevo sube mientras lo viejo se desvanece: un fundido cruzado, sin espera. Entre una lámina y la siguiente
+   nunca queda la lámina vacía. */
 @keyframes tb-pres-sube {
-  0%, 28% { opacity: 0; transform: translateY(16px); }
-  100% { opacity: 1; transform: none; }
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: none; }
 }
 
 .tb-pres-caja[data-sentido="-1"] {
@@ -116,10 +116,10 @@ body.tb-pres-abierta {
   animation: tb-pres-entra-desplaza 560ms var(--motion-ease-productive) both;
 }
 
-/* Transformar: el fondo es el mismo; se cambia el contenido. Lo que sale se va en 110 ms y
-   lo nuevo sube por partes. */
+/* Transformar: el fondo es el mismo; se cambia el contenido. Lo que sale se desvanece en 260 ms, rápido al
+   principio, mientras lo nuevo sube por partes desde el primer cuadro. */
 .tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-saliendo .tb-lam > * {
-  animation: tb-pres-sale 110ms linear both;
+  animation: tb-pres-sale 260ms var(--motion-ease-out) both;
 }
 
 .tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-saliendo {
@@ -135,15 +135,15 @@ body.tb-pres-abierta {
 }
 
 .tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-entrando .tb-lam > * {
-  animation: tb-pres-sube 600ms var(--motion-ease-out) both;
+  animation: tb-pres-sube 440ms var(--motion-ease-out) both;
 }
 
 .tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-entrando .tb-lam > :nth-child(2) {
-  animation-duration: 630ms;
+  animation-duration: 480ms;
 }
 
 .tb-pres-caja[data-transicion="transformar"] .tb-pres-lamina.is-entrando .tb-lam > :nth-child(n + 3) {
-  animation-duration: 660ms;
+  animation-duration: 520ms;
 }
 
 .tb-pres[data-movimiento="reducido"] :is(.tb-pres-lamina, .tb-pres-lamina .tb-lam > *),

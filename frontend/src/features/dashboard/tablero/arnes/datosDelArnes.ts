@@ -208,15 +208,17 @@ function territorio(n: number, largo: LargoDeRotulo, cobertura: boolean) {
     territorio: {
       variable: "DIST",
       nivel: "distrito",
-      cifra: cobertura ? { tipo: "casos" } : { tipo: "codigo", codigo: "1" },
+      // Cobertura como la manda el motor: `valor` es la proporción de la muestra y `n`, los casos (o `null` cuando el
+      // tablero no publica casos; aquí, con rótulos largos, para ver las dos formas).
+      cifra: cobertura ? { tipo: "cobertura" } : { tipo: "codigo", codigo: "1" },
       areas: ps.map((p, i) => {
         const base = Math.max(31, Math.round(p * BASE));
         return {
           codigo: `a${i + 1}`,
           etiqueta: rotuloDelArnes(i, largo),
           ubigeo: String(150101 + i),
-          valor: cobertura ? base : Math.round((0.25 + ((i * 13) % 60) / 100) * 1000) / 1000,
-          n: cobertura ? base : null,
+          valor: cobertura ? Math.round((base / BASE) * 1000) / 1000 : Math.round((0.25 + ((i * 13) % 60) / 100) * 1000) / 1000,
+          n: cobertura && largo === "corto" ? base : null,
           base,
           estado: "publicable",
           base_pequena: false,
@@ -327,7 +329,8 @@ export function piezaDelArnes(caso: CasoDelArnes): PiezaDelArnes {
     case "areas": {
       const cobertura = tipo === "mapa_cobertura";
       return {
-        bloque: bloque(tipo, cobertura ? { medida: "conteo", variables: [] } : {}, { titulo, codigo: "1" }),
+        // El mapa de cobertura va sin título propio: así se ve el de partida ("Casos" o "Distribución de la muestra").
+        bloque: bloque(tipo, cobertura ? { medida: "conteo", variables: [] } : {}, cobertura ? {} : { titulo, codigo: "1" }),
         resultado: normal(territorio(n, largo, cobertura)),
         contexto: { geo: geoDe(n, largo), territorio: { variable: "DIST", nivel: "distrito", ambitos: [] }, rotulos: { P1: "Satisfacción", DIST: "Distrito" } },
       };

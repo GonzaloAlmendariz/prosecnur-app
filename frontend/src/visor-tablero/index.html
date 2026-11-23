@@ -24,7 +24,7 @@
       .visor-cabecera {
         display: flex;
         flex-wrap: wrap;
-        align-items: flex-start;
+        align-items: center;
         justify-content: space-between;
         gap: 12px 24px;
       }
@@ -50,8 +50,10 @@
         font-size: var(--pulso-type-caption-size);
         font-variant-numeric: tabular-nums;
       }
+      /* Pestañas y filtros van pegados bajo la cabecera, con el mismo paso vertical que en la app. */
       .visor > .tb-filtros {
-        margin: 16px 0 18px;
+        margin: 0 0 14px;
+        padding: 10px 0;
       }
       .visor-aviso {
         max-width: 60ch;

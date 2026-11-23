@@ -65,6 +65,9 @@ export function ladosDeCifrasFinales(finales: readonly { clave: string; y: numbe
  * Cada cuántas categorías se nombra una en el eje: todas hasta 8; con más, una de cada dos, tres o cinco, para
  * que ningún nombre se parta a media palabra. Las demás quedan en el detalle de cada punto.
  */
+/** Un nombre del eje con más caracteres que estos no cabe en la columna de un bloque angosto. */
+const NOMBRE_LARGO_DE_EJE = 14;
+
 export function pasoDeNombres(n: number): 1 | 2 | 3 | 5 {
   return n <= 8 ? 1 : n <= 14 ? 2 : n <= 20 ? 3 : 5;
 }
@@ -236,12 +239,20 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
             );
           })}
         </div>
-        <div className="tb-lineas-x" data-paso={pasoDeNombres(n)} style={{ "--tb-n": n } as CSSProperties}>
-          {columnas.map((s) => (
-            <span key={s.codigo} title={s.etiqueta}>
-              {s.etiqueta}
-            </span>
-          ))}
+        {/* Con nombres largos, un bloque angosto nombra la mitad de las categorías para que cada nombre tenga lugar (bloques.css). */}
+        <div className="tb-lineas-x" data-paso={pasoDeNombres(n)} data-largos={columnas.some((s) => s.etiqueta.length > NOMBRE_LARGO_DE_EJE) ? "si" : undefined} style={{ "--tb-n": n } as CSSProperties}>
+          {columnas.map((s, i) => {
+            // Cada nombre empieza en la columna de su punto. El último que se escribe con paso puede quedarse sin lugar
+            // hasta el borde: se marca, y la hoja lo deja sin escribir (`data-corto`, o `data-corto-angosto` cuando un
+            // bloque angosto dobla el paso).
+            const paso = pasoDeNombres(n);
+            const sinLugar = (cada: number) => (i > 0 && i % cada === 0 && n - i < cada ? "si" : undefined);
+            return (
+              <span key={s.codigo} title={s.etiqueta} style={{ gridColumnStart: i + 1 }} data-corto={paso > 1 ? sinLugar(paso) : undefined} data-corto-angosto={sinLugar(paso * 2)}>
+                {s.etiqueta}
+              </span>
+            );
+          })}
         </div>
       </div>
       <TablaEquivalente titulo={nombreDelIndicador(partes.map((p) => p.resultado), que)} columnas={eq.columnas} filas={eq.filas} />

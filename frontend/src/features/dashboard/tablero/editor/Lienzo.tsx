@@ -14,6 +14,8 @@
  * página (`PageFrame`); el lienzo crece con sus bloques y deja aire al final.
  */
 
+import { CeldaFantasma } from "./arrastre/CeldaFantasma";
+import { useGuiaDelLienzo } from "./arrastre/useGuiaDelLienzo";
 import { DndContext, DragOverlay, MeasuringStrategy, type Modifier } from "@dnd-kit/core";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
@@ -116,6 +118,8 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
     () => (rejilla.current ? filasMedidas(getComputedStyle(rejilla.current).gridTemplateRows) : []),
     [],
   );
+  // Una pregunta que se arrastra desde la biblioteca: la celda donde caerá.
+  const guiaDePregunta = useGuiaDelLienzo(rejilla, pagina.bloques, leerPasos, leerFilas);
   const leerRects = useCallback(() => [...nodos.current].map(([id, el]) => ({ id, rect: rectDeNodo(el) })), []);
 
   const contextoDe = useMemo(
@@ -408,6 +412,7 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
                   />
                 </div>
               ) : null}
+              <CeldaFantasma guia={guiaDePregunta} />
               {activo && guias ? <Guias activo={guias.activo} otros={guias.otros} /> : null}
               <MarcoSeleccion marco={marcoSel.marco} />
             </div>
