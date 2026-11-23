@@ -351,6 +351,19 @@ Decisión de Gonzalo del 2026-11-22 (vuelo con reacomodo y responder en vivo). D
 - Responder en vivo no escribe el documento. En la app usa consultas sueltas; en el tablero publicado solo
   ofrece lo que el paquete trae. Una suma de opciones se toma de una agrupación declarada.
 
+## Enmienda del 2026-11-23: vista de armado, responder en vivo y paquete con escenas
+
+Registro de lo construido en el loop de la noche del 22 al 23 de noviembre (commits `0c542cc2a` a `95ae50d45`). Las decisiones de esta enmienda se tomaron sin consulta, sobre el prototipo y el diseño que Gonzalo aprobó el 2026-11-22, y quedan para su revisión (checklist, "Decisiones tomadas el 2026-11-23 sin consulta"). No cambia el schema `tablero/v1`, la forma de lo que se guarda en el `.pulso` ni el candado de versión.
+
+- "Comparar por" también es una forma propia del mapa de calor, las líneas y la dispersión: cada uno elige la pregunta de sus columnas sin cambiar de tipo, y el bloque dice qué le falta antes de pedir cifras. Los demás tipos comparables pasan a Cruce.
+- Responder en vivo ocurre solo en Presentar, en la app. El estado vive en un store que no escribe el documento ni la dirección y no marca el proyecto. Todas las cifras salen del motor como consultas sueltas de `POST /resolver`; el navegador no calcula ninguna. El tope de dos preguntas por cifra se cuenta antes de pedir y lo que no cabe se muestra apagado con su causa. En modo estricto solo se ofrecen cortes declarados.
+- "Guardar como escena" es un guardado normal del documento. Si el filtro de la respuesta en vivo no está declarado, se ofrece declararlo, y con dos filtros se ofrece combinar dos filtros. Al aceptar, el tablero publicado ofrece ese filtro y el número de estados del paquete crece; el tope de estados sigue aplicando al publicar.
+- El tablero publicado dibuja el escenario, la rejilla de escenas y el mapa del tablero. El modo en vivo no entra al visor, y el cálculo de las páginas de prueba (`tablero/arnes/`) no se importa desde producto ni desde el visor. Tope del visor: 300 kB comprimido; última medición, 178.8 kB.
+- El paquete suma a cada lista de `indice.json` el enunciado de su pregunta (`etiqueta`), tomado del instrumento, para nombrar la pregunta de "comparar por" aunque no sea un filtro declarado. Pasa por la lista cerrada y por el detector de datos personales. La nota del expositor sigue sin viajar.
+- Dirección del tablero publicado: se escribe `escena=` y `lamina=` se lee solo como alias. En la app, `panel=maquetas` se retira y abre la sección sin panel.
+- Pendiente de decisión de Gonzalo: la base de cada grupo en un cruce o en "comparar por". Con la regla de cifras por defecto (P20) el motor no publica los casos de cada grupo y el aviso de base pequeña mira solo la base total: un grupo de 2 casos sale como porcentaje sin aviso. Opciones: dejarlo, publicar siempre la base de cada grupo, o avisar "Base pequeña" por grupo.
+- Condición para ofrecer el modo estricto en la interfaz: probar que una consulta suelta en vivo recibe la misma protección entre estados que un bloque pedido por id.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
