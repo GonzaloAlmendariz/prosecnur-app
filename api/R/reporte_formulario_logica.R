@@ -493,7 +493,9 @@
             if ((x$op %in% c(">", "!=") && n == "0") || (identical(x$op, ">=") && n == "1")) return(sprintf("respondió %s", ref(v)))
             if (x$op %in% c("=", "<=") && n == "0") return(sprintf("no respondió %s", ref(v)))
           }
-          que <- if (identical(x$a$k, "cnt")) "opciones" else "caracteres"
+          # Concordancia con el número: "más de 1 opción", "más de 2 opciones"; "1 o más opciones" va en plural.
+          uno <- identical(n, "1") && !(x$op %in% c(">=", "<="))
+          que <- if (identical(x$a$k, "cnt")) (if (uno) "opción" else "opciones") else (if (uno) "carácter" else "caracteres")
           switch(x$op,
             ">=" = sprintf("en %s marcó %s o más %s", ref(v), n, que),
             ">" = sprintf("en %s marcó más de %s %s", ref(v), n, que),
