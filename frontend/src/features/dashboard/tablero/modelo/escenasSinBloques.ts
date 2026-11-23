@@ -82,3 +82,14 @@ export function avisoDeBorrarBloques(efecto: EfectoEnLosRecorridos, bloques = 1)
   const parte2 = `${borradas} ${borradas === 1 ? "se borró porque quedó" : "se borraron porque quedaron"} sin gráficos`;
   return `${sujeto}: ${parte1} y ${parte2}.`;
 }
+
+/** Cuántas escenas de los recorridos muestran la página: las que se borran con ella (`borrarPagina`). */
+export function escenasDeLaPagina(t: Pick<Tablero, "recorridos">, paginaId: string): number {
+  return t.recorridos.reduce((n, r) => n + r.pasos.filter((p) => p.pagina === paginaId).length, 0);
+}
+
+/** Lo que dice el aviso de borrar una página cuando algún recorrido la mostraba; `null` si ninguno. */
+export function avisoDeBorrarPagina(escenas: number): string | null {
+  if (!escenas) return null;
+  return escenas === 1 ? "Una escena de los recorridos mostraba esta página y se borró." : `${escenas} escenas de los recorridos mostraban esta página y se borraron.`;
+}

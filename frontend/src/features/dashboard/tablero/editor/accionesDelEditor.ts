@@ -25,7 +25,7 @@ import {
   actualizarBloque,
   type Alineacion,
 } from "../modelo/operaciones";
-import { avisoDeBorrarBloques, efectoDeBorrarBloques } from "../modelo/escenasSinBloques";
+import { avisoDeBorrarBloques, avisoDeBorrarPagina, efectoDeBorrarBloques, escenasDeLaPagina } from "../modelo/escenasSinBloques";
 import type { Filtro, Tablero, TipoBloque } from "../modelo/tipos";
 
 /** Duración del aviso de borrar cuando dice qué pasó con las escenas de los recorridos. */
@@ -146,8 +146,10 @@ export function quitarPagina(paginaId: string): string | null {
   const doc = documento();
   if (!doc) return null;
   const nombre = doc.paginas.find((p) => p.id === paginaId)?.nombre ?? "";
+  // Las escenas que mostraban la página se cuentan antes de borrar: después ya no están.
+  const detalle = avisoDeBorrarPagina(escenasDeLaPagina(doc, paginaId)) ?? undefined;
   const { documento: siguiente, abierta } = borrarPagina(doc, paginaId);
   if (!editar(siguiente)) return null;
-  toast.info(nombre ? `Página ${nombre} borrada` : "Página borrada", { accion: { label: "Deshacer", onSelect: deshacer } });
+  toast.info(nombre ? `Página ${nombre} borrada` : "Página borrada", { detalle, accion: { label: "Deshacer", onSelect: deshacer }, ...(detalle ? { duracion: DURACION_CON_DETALLE } : {}) });
   return abierta;
 }

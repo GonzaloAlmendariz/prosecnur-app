@@ -343,6 +343,7 @@ export function ponerMovimiento(e: Escena, cambios: Partial<MovimientoDeEscena>)
 
 // --- Elementos ----------------------------------------------------------------------------
 
+// No es `idLibre` (escenas.ts): aquel deja `base` tal cual si está libre y numera desde 2; este siempre numera desde 1 (`x1`, `x2`).
 function idDeElemento(e: Escena, base: string): string {
   const usados = new Set(e.elementos.map((el) => el.id));
   let k = 1;
@@ -513,7 +514,7 @@ export function borrarEscena(t: Tablero, recorrido: string, id: string): { docum
 // --- Gráficos propios ------------------------------------------------------------------------
 
 /** Ids de bloque de todo el documento: un gráfico propio nuevo no repite ninguno (contrato, 1.9). */
-function idsDeBloques(t: Tablero): Set<string> {
+export function idsDeBloques(t: Tablero): Set<string> {
   const usados = idsDeRecorridos(t);
   for (const p of t.paginas) for (const b of p.bloques) usados.add(b.id);
   return usados;

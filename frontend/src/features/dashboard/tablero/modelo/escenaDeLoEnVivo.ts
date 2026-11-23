@@ -12,9 +12,10 @@
  * Archivo puro: lo prueba `escenaDeLoEnVivo.test.ts`.
  */
 
+import { basePredeterminada, baseDeLectura } from "./bases";
 import { declararFiltro, combinarDosFiltros } from "./operaciones";
-import { insertarEscena, recomponer } from "./operacionesDeEscenas";
-import { idDeRecorrido, idsDeRecorridos, type Azar } from "./operacionesDeRecorridos";
+import { idsDeBloques, insertarEscena, recomponer } from "./operacionesDeEscenas";
+import { idDeRecorrido, type Azar } from "./operacionesDeRecorridos";
 import type { PreguntaEnVivo } from "./consultasEnVivo";
 import { PREFIJO_TRAIDO } from "./consultasEnVivo";
 import type { ElementoDeEscena, Escena, GraficoPropio, Recorrido, Tablero } from "./tipos";
@@ -32,11 +33,18 @@ export type OpcionesDeGuardado = {
   azar?: Azar;
 };
 
-/** Ids de bloque de todo el documento: un gráfico propio nuevo no repite ninguno. */
-function idsDeBloques(t: Tablero): Set<string> {
-  const usados = idsDeRecorridos(t);
-  for (const p of t.paginas) for (const b of p.bloques) usados.add(b.id);
-  return usados;
+/**
+ * Base del bloque de donde sale la escena (el principal del encuadre o, sin él, el primero): la de su consulta, la de
+ * su página o la predeterminada del tablero. Un bloque que compara bases no tiene una sola: cuenta la de su página.
+ */
+function baseDeLaEscena(t: Tablero, r: Recorrido, e: Escena): string {
+  const id = e.encuadre.principal ?? e.encuadre.bloques[0]?.bloque;
+  for (const p of t.paginas) {
+    const b = p.bloques.find((x) => x.id === id);
+    if (b) return baseDeLectura(t, p, b);
+  }
+  const g = r.graficos.find((x) => x.id === id);
+  return g?.consulta.base_datos ?? basePredeterminada(t);
 }
 
 const renombrar = (id: string, mapa: ReadonlyMap<string, string>): string => mapa.get(id) ?? id;
@@ -86,7 +94,10 @@ export function guardarLoEnVivo(t: Tablero, recorrido: string, despuesDe: string
   const combinar = new Set(filtro.map((f) => f.variable)).size >= 2 && !t.cortes.cruzar_dos;
   if ((faltan.length || combinar) && !opciones.declarar) return { tipo: "declarar", variables: faltan, combinar };
   let doc = t;
-  for (const v of faltan) doc = declararFiltro(doc, v, true);
+  // El filtro es de la base del bloque de donde salió la respuesta; solo se anota si no es la predeterminada.
+  const base = baseDeLaEscena(t, r, e);
+  const origen = base === basePredeterminada(t) ? null : base;
+  for (const v of faltan) doc = declararFiltro(doc, v, true, origen);
   if (combinar) doc = combinarDosFiltros(doc, true);
 
   // El recorrido con sus gráficos nuevos; la escena se valida como la valida el motor.
@@ -99,12 +110,15 @@ export function guardarLoEnVivo(t: Tablero, recorrido: string, despuesDe: string
 }
 
 /** Lo que dice Presentar antes de declarar: qué filtros se suman al tablero y qué cambia para quien lo lee. */
-export function textoDeDeclarar(variables: readonly string[], combinar: boolean, nombre: (variable: string) => string): string {
+export function textoDeDeclarar(variables: readonly string[], combinar: boolean, nombre: (variable: string) => string, opciones?: (variable: string) => number): string {
   const nombres = variables.map(nombre);
   const lista = nombres.length <= 1 ? (nombres[0] ?? "") : `${nombres.slice(0, -1).join(", ")} y ${nombres[nombres.length - 1]}`;
   const partes: string[] = [];
-  if (nombres.length === 1) partes.push(`${lista} no está entre los filtros del tablero. Al guardar se declara como filtro y el tablero publicado lo ofrece.`);
-  else if (nombres.length > 1) partes.push(`${lista} no están entre los filtros del tablero. Al guardar se declaran como filtros y el tablero publicado los ofrece.`);
+  // Cada opción de la pregunta pasa a ser un filtro que el tablero publicado calcula: se dice cuántas son, si se sabe.
+  const cuantas = opciones ? variables.map(opciones) : [];
+  const con = cuantas.length === variables.length && cuantas.every((n) => n > 0);
+  if (nombres.length === 1) partes.push(`${lista} no está entre los filtros del tablero. Al guardar se declara como filtro y el tablero publicado lo ofrece${con ? ` con sus ${cuantas[0]} opciones` : ""}.`);
+  else if (nombres.length > 1) partes.push(`${lista} no están entre los filtros del tablero. Al guardar se declaran como filtros y el tablero publicado los ofrece${con ? ` con sus ${cuantas.join(" y ")} opciones` : ""}.`);
   if (combinar) partes.push("La escena usa dos filtros a la vez: el tablero pasa a permitir combinar dos filtros.");
   return partes.join(" ");
 }

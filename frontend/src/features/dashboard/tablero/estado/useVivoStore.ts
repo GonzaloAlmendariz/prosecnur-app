@@ -217,7 +217,7 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
       const { documento, editar } = useTableroStore.getState();
       if (!documento || !hayVivo(vigente)) return { tipo: "no_se_puede", causa: "No hay nada respondido en vivo que guardar." };
       const r = guardarLoEnVivo(documento, recorrido.id, escena.id, viva, { declarar, preguntas });
-      if (r.tipo === "declarar") return { tipo: "declarar", texto: textoDeDeclarar(r.variables, r.combinar, (v) => preguntas.get(v)?.nombre ?? v) };
+      if (r.tipo === "declarar") return { tipo: "declarar", texto: textoDeDeclarar(r.variables, r.combinar, (v) => preguntas.get(v)?.nombre ?? v, (v) => preguntas.get(v)?.opciones.length ?? 0) };
       if (r.tipo === "no_se_puede") return r;
       editar(r.documento);
       volver();

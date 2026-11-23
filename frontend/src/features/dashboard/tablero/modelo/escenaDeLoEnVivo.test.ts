@@ -88,6 +88,29 @@ describe("guardar lo respondido en vivo", () => {
     );
   });
 
+  it("con varias bases, el filtro declarado es de la base del bloque de la escena", () => {
+    const base = TABLERO_VIVO.bases;
+    const dos: Tablero = { ...TABLERO_VIVO, bases: { ...base, predeterminada: "uno" }, paginas: TABLERO_VIVO.paginas.map((p) => ({ ...p, base_datos: "dos" })) };
+    const viva = escenaEnVivo({ ...ctx, tablero: dos }, escena("s-laboral"), conFiltro(SIN_VIVO, { variable: "E_sex", codigo: "2" }));
+    const hecho = guardarLoEnVivo(dos, "r_vivo", "s-laboral", viva, { preguntas, azar, declarar: true });
+    if (hecho.tipo !== "listo") throw new Error(hecho.tipo);
+    expect(hecho.documento.cortes.origen).toEqual({ E_sex: "dos" });
+    // En la base predeterminada no se anota origen.
+    const igual: Tablero = { ...dos, paginas: TABLERO_VIVO.paginas.map((p) => ({ ...p, base_datos: "uno" })) };
+    const h2 = guardarLoEnVivo(igual, "r_vivo", "s-laboral", viva, { preguntas, azar, declarar: true });
+    if (h2.tipo !== "listo") throw new Error(h2.tipo);
+    expect(h2.documento.cortes.origen).toBeUndefined();
+  });
+
+  it("el texto de declarar dice con cuántas opciones se ofrece cada filtro", () => {
+    const nombre = (v: string) => preguntas.get(v)?.nombre ?? v;
+    const cuantas = (v: string) => preguntas.get(v)?.opciones.length ?? 0;
+    const n = cuantas("E_sex");
+    expect(n).toBeGreaterThan(0);
+    expect(textoDeDeclarar(["E_sex"], false, nombre, cuantas)).toBe(`Sexo no está entre los filtros del tablero. Al guardar se declara como filtro y el tablero publicado lo ofrece con sus ${n} opciones.`);
+    expect(textoDeDeclarar(["E_sex", "L_sit"], false, nombre, cuantas)).toContain(`los ofrece con sus ${n} y ${cuantas("L_sit")} opciones.`);
+  });
+
   it("una escena que ya no está en el recorrido no se guarda", () => {
     const t: Tablero = TABLERO_VIVO;
     const viva = escenaEnVivo(ctx, escena("s-laboral"), conFiltro(SIN_VIVO, { variable: "E_dist", codigo: "1" }));
