@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /**
- * Recorridos en el visor publicado (E7): la entrada, la lectura por láminas, la presentación con teclado, la
- * dirección y los dos estados que no pueden romperse (paquete sin recorridos y lámina con un bloque ausente).
+ * Recorridos en el visor publicado (E7): la entrada, la lectura por escenas, la presentación con teclado, la
+ * dirección y los dos estados que no pueden romperse (paquete sin recorridos y escena con un bloque ausente).
  * El paquete es de mentira y se sirve con un `fetch` falso, como lo leería el visor servido.
  */
 import { act } from "react";
@@ -32,7 +32,7 @@ const recorrido: Recorrido = {
   pasos: [
     pasoNuevo("s1", "portada", { titular: "Portada del estudio" }),
     pasoNuevo("s2", "grafico", { pagina: "p1", foco: "barras_1", titular: "Sexo de las personas", nota: NOTA }),
-    pasoNuevo("s3", "grafico", { pagina: "p1", foco: "bloque_borrado", titular: "Lámina con bloque ausente" }),
+    pasoNuevo("s3", "grafico", { pagina: "p1", foco: "bloque_borrado", titular: "Escena con bloque ausente" }),
   ],
 };
 const tableroCon = (recorridos: Recorrido[]): Tablero => ({
@@ -132,15 +132,15 @@ describe("recorridos en el visor publicado", () => {
     expect(document.body.textContent).not.toMatch(/recorrido/i);
   });
 
-  it("la entrada dice el nombre y las láminas; abre la lectura y vuelve al tablero", async () => {
+  it("la entrada dice el nombre y las escenas; abre la lectura y vuelve al tablero", async () => {
     servir(tableroCon([recorrido]));
     await abrir();
     const entrada = boton("Resumen ejecutivo");
-    expect(entrada?.textContent).toContain("3 láminas");
+    expect(entrada?.textContent).toContain("3 escenas");
     await act(async () => entrada?.click());
     expect(document.querySelectorAll(".tb-lectura-rec-item")).toHaveLength(3);
     expect(window.location.search).toContain("recorrido=r1");
-    expect(window.location.search).toContain("lamina=s1");
+    expect(window.location.search).toContain("escena=s1");
     expect(document.querySelector(".visor-pagina")).toBeNull();
     await act(async () => boton("Volver al tablero")?.click());
     expect(document.querySelector(".visor-pagina")).not.toBeNull();
@@ -149,7 +149,7 @@ describe("recorridos en el visor publicado", () => {
 
   it("una escena que cita un bloque que el paquete no trae lo dice con su causa, y las demás se dibujan", async () => {
     servir(tableroCon([recorrido]));
-    await abrir("?pagina=p1&recorrido=r1&lamina=s3");
+    await abrir("?pagina=p1&recorrido=r1&escena=s3");
     // La lectura abre en la escena del enlace: el escenario fijo la dibuja.
     const escenario = document.querySelector(".tb-leer-fijo .tb-esc-marco");
     expect(escenario?.getAttribute("data-escena")).toBe("s3");
@@ -159,9 +159,17 @@ describe("recorridos en el visor publicado", () => {
     expect(document.querySelectorAll(".tb-lectura-rec-item")[1].textContent).toContain("Sexo de las personas");
   });
 
-  it("presenta con teclado desde la lámina del enlace, sin la nota del expositor, y Esc vuelve a la lectura", async () => {
+  it("un enlace guardado con lamina= abre esa escena y la dirección pasa a escena=", async () => {
     servir(tableroCon([recorrido]));
-    await abrir("?pagina=p1&recorrido=r1&lamina=s2&presentar=1");
+    await abrir("?pagina=p1&recorrido=r1&lamina=s3");
+    expect(document.querySelector(".tb-leer-fijo .tb-esc-marco")?.getAttribute("data-escena")).toBe("s3");
+    expect(window.location.search).toContain("escena=s3");
+    expect(window.location.search).not.toContain("lamina=");
+  });
+
+  it("presenta con teclado desde la escena del enlace, sin la nota del expositor, y Esc vuelve a la lectura", async () => {
+    servir(tableroCon([recorrido]));
+    await abrir("?pagina=p1&recorrido=r1&escena=s2&presentar=1");
     expect(document.querySelector(".tb-pres")).not.toBeNull();
     expect(document.querySelector(".tb-pres-cuenta")?.textContent).toBe("2 de 3");
     expect(boton("Vista del expositor")).toBeUndefined();
@@ -170,12 +178,12 @@ describe("recorridos en el visor publicado", () => {
     expect(document.querySelector(".tb-pres .tb-esc-marco")?.textContent).toContain("Mujer");
     await tecla("ArrowRight");
     expect(document.querySelector(".tb-pres-cuenta")?.textContent).toBe("3 de 3");
-    expect(window.location.search).toContain("lamina=s3");
+    expect(window.location.search).toContain("escena=s3");
     await tecla("ArrowLeft");
-    expect(window.location.search).toContain("lamina=s2");
+    expect(window.location.search).toContain("escena=s2");
     await tecla("Escape");
     expect(document.querySelector(".tb-pres")).toBeNull();
-    expect(window.location.search).toContain("lamina=s2");
+    expect(window.location.search).toContain("escena=s2");
     expect(window.location.search).not.toContain("presentar=");
     expect(document.querySelectorAll(".tb-lectura-rec-item")).toHaveLength(3);
   });
@@ -187,7 +195,7 @@ describe("ficha técnica y casos del estudio que publica el paquete (contrato E3
 
   it("el cierre lee ficha.json aunque ninguna página tenga un bloque Ficha técnica", async () => {
     servir(tableroCon([conCierre]), { "indice.json": indiceCon({ ficha: "ficha.json" }, { casos: 1283 }), "ficha.json": fichaJson });
-    await abrir("?pagina=p1&recorrido=r1&lamina=s9");
+    await abrir("?pagina=p1&recorrido=r1&escena=s9");
     const cierre = document.querySelector(".tb-leer-fijo .tb-esc-marco");
     expect(cierre?.getAttribute("data-escena")).toBe("s9");
     expect(cierre?.textContent).toContain("Encuesta presencial");
@@ -196,7 +204,7 @@ describe("ficha técnica y casos del estudio que publica el paquete (contrato E3
 
   it("un paquete anterior, sin indice.ficha ni bloque Ficha técnica, conserva su aviso", async () => {
     servir(tableroCon([conCierre]), { "indice.json": indiceCon({}) });
-    await abrir("?pagina=p1&recorrido=r1&lamina=s9");
+    await abrir("?pagina=p1&recorrido=r1&escena=s9");
     expect(document.querySelector(".tb-leer-fijo .tb-esc-marco")?.textContent).toContain(AVISO_VIEJO);
   });
 

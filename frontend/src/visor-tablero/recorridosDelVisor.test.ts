@@ -14,7 +14,7 @@ import {
   recorridosDelVisor,
   resolverRecorrido,
   soltarReferenciasAusentes,
-  textoDeLaminas,
+  textoDeEscenas,
 } from "./recorridosDelVisor";
 import { escribirDireccion, leerDireccion } from "./VisorApp";
 
@@ -34,31 +34,39 @@ describe("dirección del visor con un recorrido", () => {
     expect(leerDireccion("?pagina=p1&filtro=E2_sex:1").recorrido).toBeNull();
   });
 
-  it("el recorrido, la lámina y la presentación van en la dirección y se leen igual", () => {
-    const q = escribirDireccion("p1", [], { recorrido: "r1", lamina: "s3", presentar: true });
-    expect(q).toBe("?pagina=p1&recorrido=r1&lamina=s3&presentar=1");
-    expect(leerDireccion(q)).toEqual({ pagina: "p1", filtro: [], recorrido: { recorrido: "r1", lamina: "s3", presentar: true } });
-    expect(leerRecorridoDeDireccion("?recorrido=r1")).toEqual({ recorrido: "r1", lamina: null, presentar: false });
+  it("el recorrido, la escena y la presentación van en la dirección y se leen igual", () => {
+    const q = escribirDireccion("p1", [], { recorrido: "r1", escena: "s3", presentar: true });
+    expect(q).toBe("?pagina=p1&recorrido=r1&escena=s3&presentar=1");
+    expect(leerDireccion(q)).toEqual({ pagina: "p1", filtro: [], recorrido: { recorrido: "r1", escena: "s3", presentar: true } });
+    expect(leerRecorridoDeDireccion("?recorrido=r1")).toEqual({ recorrido: "r1", escena: null, presentar: false });
     expect(leerRecorridoDeDireccion("?recorrido=")).toBeNull();
   });
 
-  it("un enlace a un recorrido o una lámina que ya no están abre el primero que haya", () => {
-    const t = conRecorridos([recorrido("r1", ["a", "b"]), recorrido("r2", ["c", "d", "e"])]);
-    expect(resolverRecorrido(t, { recorrido: "r2", lamina: "e", presentar: false })).toMatchObject({ indice: 2, direccion: { recorrido: "r2", lamina: "e" } });
-    expect(resolverRecorrido(t, { recorrido: "r2", lamina: "z", presentar: false })).toMatchObject({ indice: 0, direccion: { lamina: "c" } });
-    expect(resolverRecorrido(t, { recorrido: "otro", lamina: null, presentar: true })).toMatchObject({ indice: 0, direccion: { recorrido: "r1", lamina: "a", presentar: true } });
+  it("lamina= se lee como alias de escena= y nunca se escribe; si vienen las dos, manda escena=", () => {
+    expect(leerRecorridoDeDireccion("?recorrido=r1&lamina=s3")).toEqual({ recorrido: "r1", escena: "s3", presentar: false });
+    expect(leerRecorridoDeDireccion("?recorrido=r1&lamina=s3&escena=s5")).toEqual({ recorrido: "r1", escena: "s5", presentar: false });
+    const q = escribirDireccion("p1", [], { recorrido: "r1", escena: "s3", presentar: false });
+    expect(q).not.toContain("lamina");
+    expect(q).toContain("escena=s3");
   });
 
-  it("un paquete sin recorridos (o con recorridos sin láminas) no abre ninguno", () => {
-    expect(resolverRecorrido(conRecorridos([]), { recorrido: "r1", lamina: null, presentar: false })).toBeNull();
+  it("un enlace a un recorrido o una escena que ya no están abre el primero que haya", () => {
+    const t = conRecorridos([recorrido("r1", ["a", "b"]), recorrido("r2", ["c", "d", "e"])]);
+    expect(resolverRecorrido(t, { recorrido: "r2", escena: "e", presentar: false })).toMatchObject({ indice: 2, direccion: { recorrido: "r2", escena: "e" } });
+    expect(resolverRecorrido(t, { recorrido: "r2", escena: "z", presentar: false })).toMatchObject({ indice: 0, direccion: { escena: "c" } });
+    expect(resolverRecorrido(t, { recorrido: "otro", escena: null, presentar: true })).toMatchObject({ indice: 0, direccion: { recorrido: "r1", escena: "a", presentar: true } });
+  });
+
+  it("un paquete sin recorridos (o con recorridos sin escenas) no abre ninguno", () => {
+    expect(resolverRecorrido(conRecorridos([]), { recorrido: "r1", escena: null, presentar: false })).toBeNull();
     expect(recorridosDelVisor(conRecorridos([recorrido("r1", [])]))).toEqual([]);
   });
 });
 
-describe("textos y datos de las láminas", () => {
-  it("número de láminas con concordancia y nombre de respaldo", () => {
-    expect(textoDeLaminas(1)).toBe("1 lámina");
-    expect(textoDeLaminas(5)).toBe("5 láminas");
+describe("textos y datos de las escenas", () => {
+  it("número de escenas con concordancia y nombre de respaldo", () => {
+    expect(textoDeEscenas(1)).toBe("1 escena");
+    expect(textoDeEscenas(5)).toBe("5 escenas");
     expect(nombreDelRecorrido({ nombre: "  " })).toBe("Recorrido sin nombre");
   });
 
@@ -77,7 +85,7 @@ describe("textos y datos de las láminas", () => {
 });
 
 describe("referencias que el paquete no trae", () => {
-  it("suelta el bloque, la página o el ítem que faltan y anota la lámina; lo que está queda igual", () => {
+  it("suelta el bloque, la página o el ítem que faltan y anota la escena; lo que está queda igual", () => {
     const crudo = {
       paginas: [{ id: "p1", bloques: [{ id: "b1", consulta: { items: [{ id: "i1" }] } }] }],
       recorridos: [
@@ -143,7 +151,7 @@ describe("escenas en el paquete", () => {
     expect(pasos[4]).toMatchObject({ clase: "portada", encuadre: { pagina: null } });
   });
 
-  it("el tablero.json de un paquete con escenas y sin nota del expositor se abre con sus láminas", () => {
+  it("el tablero.json de un paquete con escenas y sin nota del expositor se abre con sus escenas", () => {
     const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
     const doc = JSON.parse(readFileSync(path.join(raiz, "api/tests/testthat/fixtures/tablero/documento-v1-completo.json"), "utf8")) as {
       recorridos: { pasos: Record<string, unknown>[] }[];

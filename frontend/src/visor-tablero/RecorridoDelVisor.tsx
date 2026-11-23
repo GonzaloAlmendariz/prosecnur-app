@@ -2,12 +2,13 @@
  * Un recorrido en el visor publicado (ADR 0151, etapa E7 y recorridos por escenas): la lectura y
  * la presentación a pantalla completa, con los mismos componentes de la app
  * (`vista/LecturaPorLaminas`, `vista/Presentacion`) y su escenario (`escenas/Escenario`), que
- * dibuja cada escena completa con las cifras del paquete (`crearUseCargasDeOrigen`). Lo que el
- * paquete todavía no trae (gráficos propios, comparaciones) se dice en el lugar del bloque.
+ * dibuja cada escena completa con las cifras del paquete (`crearUseCargasDeOrigen`): bloques de
+ * página, gráficos propios y comparaciones guardadas. Lo que el paquete no trae se dice en el
+ * lugar del bloque.
  *
- * La lámina abierta va en la dirección (`recorridosDelVisor.ts`): al abrir, la lectura baja
- * a ella; al leer, la dirección sigue a la lámina que está a la vista; al presentar, a la
- * que se muestra. Al terminar la presentación se vuelve a la lectura en esa lámina.
+ * La escena abierta va en la dirección (`recorridosDelVisor.ts`): al abrir, la lectura baja
+ * a ella; al leer, la dirección sigue a la escena que está a la vista; al presentar, a la
+ * que se muestra. Al terminar la presentación se vuelve a la lectura en esa escena.
  *
  * Sin vista del expositor ni "Explorar el tablero": la nota no viaja y el lector vuelve al
  * tablero con su propio botón.
@@ -18,7 +19,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { basePredeterminada, capasPredeterminadas } from "../features/dashboard/tablero/modelo/bases";
-import type { CargaDeBloque, OrigenDeResultados } from "../features/dashboard/tablero/modelo/contratoVista";
+import type { CargaDeBloque } from "../features/dashboard/tablero/modelo/contratoVista";
 import type { BasesDeLaVista } from "../features/dashboard/tablero/modelo/contratoVista";
 import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
 import type { GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
@@ -27,7 +28,7 @@ import type { Recorrido, Resultado } from "../features/dashboard/tablero/modelo/
 import { datosDelEstudio } from "../features/dashboard/tablero/vista/datosDelEstudio";
 import { LecturaPorLaminas } from "../features/dashboard/tablero/vista/LecturaPorLaminas";
 import type { FuenteDeEscenas } from "../features/dashboard/tablero/escenas/fuente";
-import { crearUseCargasDeOrigen } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
+import { crearUseCargasDeOrigen, type OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import { Presentacion } from "../features/dashboard/tablero/vista/Presentacion";
 import { ArrowLeft, Play } from "../vendor/lucide-react";
 import { resultadoDeLaFicha } from "./estudioDelPaquete";
@@ -37,11 +38,11 @@ import { AVISO_BLOQUE_FUERA_DEL_PAQUETE, claveDeLamina, enunciadosDelIndice, eti
 
 export type RecorridoDelVisorProps = {
   paquete: PaqueteAbierto;
-  origen: OrigenDeResultados;
+  origen: OrigenDeEscenas;
   leer: LectorDeArchivos;
   bases: BasesDeLaVista;
   recorrido: Recorrido;
-  /** Lámina abierta, desde 0. */
+  /** Escena abierta, desde 0. */
   indice: number;
   presentando: boolean;
   movimientoReducido: boolean;
@@ -49,7 +50,7 @@ export type RecorridoDelVisorProps = {
   casos?: number | null;
   alCambiar: (direccion: DireccionDelRecorrido) => void;
   alVolver: () => void;
-  /** Avisa si todas las láminas tienen sus cifras (la readiness del visor). */
+  /** Avisa si todas las escenas tienen sus cifras (la readiness del visor). */
   alListo?: (listo: boolean) => void;
 };
 
@@ -59,7 +60,7 @@ const CARGANDO: CargaDeBloque = { estado: "cargando" };
  * Ficha técnica del estudio para el cierre y la metodología: la de `ficha.json` si el índice la anuncia (contrato
  * E3, 16.1). Un paquete anterior no la trae: entonces la del bloque Ficha técnica del tablero, si tiene uno.
  */
-function useFichaDelPaquete(paquete: PaqueteAbierto, origen: OrigenDeResultados, leer: LectorDeArchivos, recorrido: Recorrido): CargaDeBloque {
+function useFichaDelPaquete(paquete: PaqueteAbierto, origen: OrigenDeEscenas, leer: LectorDeArchivos, recorrido: Recorrido): CargaDeBloque {
   const { tablero } = paquete;
   const rutaDeFicha = paquete.estudio?.ficha ?? null;
   const pide = useMemo(() => recorrido.pasos.some((p) => piezasDeLamina(tablero, p).ficha), [tablero, recorrido]);
@@ -139,7 +140,7 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
   );
 
   // Las escenas con las cifras del paquete: la misma interfaz que la app alimenta con el motor.
-  const useCargas = useMemo(() => crearUseCargasDeOrigen(origen), [origen]);
+  const useCargas = useMemo(() => crearUseCargasDeOrigen(origen, recorrido), [origen, recorrido]);
   const fuente = useMemo(
     (): FuenteDeEscenas => ({
       tablero,
@@ -165,11 +166,11 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
   }, [alListo, todasListas]);
 
   const dirDe = useCallback(
-    (i: number, presentar: boolean): DireccionDelRecorrido => ({ recorrido: recorrido.id, lamina: recorrido.pasos[i]?.id ?? null, presentar }),
+    (i: number, presentar: boolean): DireccionDelRecorrido => ({ recorrido: recorrido.id, escena: recorrido.pasos[i]?.id ?? null, presentar }),
     [recorrido],
   );
 
-  // Al abrir (y al volver de presentar) la lectura baja a la lámina de la dirección. Va en un efecto pasivo: corre
+  // Al abrir (y al volver de presentar) la lectura baja a la escena de la dirección. Va en un efecto pasivo: corre
   // después de que la presentación devuelve el foco al botón Presentar, que llevaría la ventana arriba.
   const lectura = useRef<HTMLDivElement>(null);
   const bajarA = useRef<number | null>(indice);
@@ -181,7 +182,7 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
     else if (item) window.scrollTo?.(0, 0);
   }, [presentando, indice]);
 
-  // Al leer, la dirección sigue a la lámina que cruza la mitad de la ventana.
+  // Al leer, la dirección sigue a la escena que cruza la mitad de la ventana.
   const indiceVigente = useRef(indice);
   indiceVigente.current = indice;
   useEffect(() => {

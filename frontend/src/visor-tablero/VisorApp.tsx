@@ -8,13 +8,14 @@
  *
  * Lee la página y el filtro de su propia dirección (`?pagina=p1&filtro=E2_sex:1`,
  * ADR 0151 §9) y la reescribe al filtrar o cambiar de página, sin enrutador. Un
- * recorrido abierto suma `recorrido`, `lamina` y, al presentar, `presentar=1`.
+ * recorrido abierto suma `recorrido`, `escena` y, al presentar, `presentar=1`.
  *
  * No importa `src/api`, `src/lib` ni `src/components`.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
-import type { ColumnasDeRejilla, FiltroActivo, OrigenDeResultados, Resaltado } from "../features/dashboard/tablero/modelo/contratoVista";
+import type { ColumnasDeRejilla, FiltroActivo, Resaltado } from "../features/dashboard/tablero/modelo/contratoVista";
+import type { OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import { baseDePagina, basePredeterminada, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
@@ -115,7 +116,7 @@ function useColumnas(): [RefObject<HTMLDivElement>, ColumnasDeRejilla] {
 type Apertura =
   | { estado: "abriendo" }
   | { estado: "error"; mensaje: string }
-  | { estado: "listo"; paquete: PaqueteAbierto; origen: OrigenDeResultados; leer: LectorDeArchivos };
+  | { estado: "listo"; paquete: PaqueteAbierto; origen: OrigenDeEscenas; leer: LectorDeArchivos };
 
 export function VisorApp({ base = document.baseURI }: { base?: string }) {
   const [apertura, setApertura] = useState<Apertura>({ estado: "abriendo" });
@@ -152,7 +153,7 @@ export function rotuloEnElVisor(rotulos: Readonly<Record<string, string>>, barra
   return "Pregunta";
 }
 
-function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: OrigenDeResultados; leer: LectorDeArchivos }) {
+function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: OrigenDeEscenas; leer: LectorDeArchivos }) {
   const { tablero } = paquete;
   const inicial = useMemo(() => leerDireccion(window.location.search), []);
   const [paginaId, setPaginaId] = useState<string | null>(inicial.pagina);
@@ -206,15 +207,15 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
     return () => control.abort();
   }, [origen, paquete, pagina]);
 
-  // La dirección lleva el recorrido ya resuelto: al abrirlo, su primera lámina.
-  const { recorrido: rEscrito = null, lamina: lEscrita = null, presentar: pEscrito = false } = abierto?.direccion ?? {};
+  // La dirección lleva el recorrido ya resuelto: al abrirlo, su primera escena.
+  const { recorrido: rEscrito = null, escena: lEscrita = null, presentar: pEscrito = false } = abierto?.direccion ?? {};
   useEffect(() => {
-    const dir = rEscrito ? { recorrido: rEscrito, lamina: lEscrita, presentar: pEscrito } : null;
+    const dir = rEscrito ? { recorrido: rEscrito, escena: lEscrita, presentar: pEscrito } : null;
     if (pagina) window.history.replaceState(null, "", escribirDireccion(pagina.id, filtro, dir));
   }, [pagina, filtro, rEscrito, lEscrita, pEscrito]);
   const abrirRecorrido = useCallback((id: string) => {
     setRecorridoListo(false);
-    setDirRecorrido({ recorrido: id, lamina: null, presentar: false });
+    setDirRecorrido({ recorrido: id, escena: null, presentar: false });
     window.scrollTo?.(0, 0);
   }, []);
   const volverAlTablero = useCallback(() => {

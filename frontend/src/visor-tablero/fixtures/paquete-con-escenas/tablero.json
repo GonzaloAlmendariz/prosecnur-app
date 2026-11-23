@@ -1,0 +1,258 @@
+{
+ "schema": "tablero/v1",
+ "revision": 8,
+ "identidad": {
+  "titulo": "",
+  "subtitulo": "",
+  "logos": []
+ },
+ "bases": {
+  "predeterminada": "b1",
+  "rotulos": {
+   "b1": "Monitoreo Territorial"
+  }
+ },
+ "tema": {},
+ "paletas": {},
+ "rotulos": {},
+ "cortes": {
+  "variables": [
+   "M5_district",
+   "M3_edu",
+   "C1_negative"
+  ],
+  "cruzar_dos": false,
+  "formas": {}
+ },
+ "minimo_casos": {
+  "suprimir": 5,
+  "insuficiente": 30
+ },
+ "proteccion": "aviso",
+ "mostrar_casos": false,
+ "agrupaciones": {},
+ "escalas": {},
+ "territorio": {
+  "b1": {
+   "variable": "M5_district",
+   "nivel": "distrito",
+   "ambitos": [
+    {
+     "codigo": "smp",
+     "ubigeo": "150135"
+    },
+    {
+     "codigo": "sjl",
+     "ubigeo": "150132"
+    },
+    {
+     "codigo": "chorrillos",
+     "ubigeo": "150108"
+    },
+    {
+     "codigo": "olivos",
+     "ubigeo": "150117"
+    },
+    {
+     "codigo": "ate",
+     "ubigeo": "150103"
+    },
+    {
+     "codigo": "sjm",
+     "ubigeo": "150133"
+    }
+   ]
+  }
+ },
+ "paginas": [
+  {
+   "id": "panorama",
+   "nombre": "Panorama",
+   "icono": "",
+   "base_datos": null,
+   "filtro": null,
+   "bloques": [
+    {
+     "id": "barras_3",
+     "tipo": "barras",
+     "posicion": {
+      "col": 0,
+      "fila": 6,
+      "ancho": 6,
+      "alto": 4
+     },
+     "consulta": {
+      "medida": "frecuencia",
+      "variables": [
+       "A1_leg"
+      ],
+      "cruce": null,
+      "cortes": true,
+      "filtro": null,
+      "items": [],
+      "comparar_total": false,
+      "base_datos": null
+     },
+     "aspecto": {
+      "titulo": "Las personas refugiadas suelen huir de su país debido a violencia, conflictos o persecución."
+     },
+     "interaccion": {},
+     "animacion": {}
+    }
+   ]
+  }
+ ],
+ "vistas": [],
+ "recorridos": [
+  {
+   "id": "r1",
+   "nombre": "Recorrido de prueba",
+   "estilo": "editorial",
+   "patron": {
+    "logo": "ninguno",
+    "estudio": true,
+    "fecha": false,
+    "numero": true,
+    "margen": "normal"
+   },
+   "graficos": [
+    {
+     "id": "g_prop",
+     "tipo": "barras",
+     "consulta": {
+      "medida": "frecuencia",
+      "variables": [
+       "M3_edu"
+      ],
+      "cruce": null,
+      "cortes": true,
+      "filtro": null,
+      "items": [],
+      "comparar_total": false,
+      "base_datos": null
+     },
+     "aspecto": {},
+     "interaccion": {}
+    }
+   ],
+   "pasos": [
+    {
+     "id": "e08",
+     "clase": null,
+     "encuadre": {
+      "pagina": "panorama",
+      "bloques": [
+       {
+        "bloque": "barras_3",
+        "lado": null,
+        "filtro": [],
+        "forma": null,
+        "item": null,
+        "tramo": null
+       }
+      ],
+      "principal": null
+     },
+     "composicion": "uno-ancho",
+     "division": null,
+     "titular": "San Juan de Lurigancho",
+     "apoyo": "",
+     "puntos": [],
+     "alinear": null,
+     "lectura": "Las cifras salen del tablero con el filtro de la escena; este párrafo es el texto de la vista Lectura.",
+     "elementos": [],
+     "estado": {
+      "filtro": [
+       {
+        "variable": "M5_district",
+        "codigo": "sjl"
+       }
+      ],
+      "resaltada": null,
+      "comparar": null
+     },
+     "movimiento": {
+      "llegada": "viaje",
+      "por_partes": false,
+      "segundos": null
+     },
+     "saltar_sin_cifra": false
+    },
+    {
+     "id": "e13",
+     "clase": null,
+     "encuadre": {
+      "pagina": "panorama",
+      "bloques": [
+       {
+        "bloque": "barras_3",
+        "lado": null,
+        "filtro": [],
+        "forma": null,
+        "item": null,
+        "tramo": null
+       }
+      ],
+      "principal": null
+     },
+     "composicion": "uno-ancho",
+     "division": null,
+     "titular": "El acuerdo según el sexo",
+     "apoyo": "",
+     "puntos": [],
+     "alinear": null,
+     "lectura": "Las cifras salen del tablero con el filtro de la escena; este párrafo es el texto de la vista Lectura.",
+     "elementos": [],
+     "estado": {
+      "filtro": [],
+      "resaltada": null,
+      "comparar": "E2_sex"
+     },
+     "movimiento": {
+      "llegada": "viaje",
+      "por_partes": false,
+      "segundos": null
+     },
+     "saltar_sin_cifra": false
+    },
+    {
+     "id": "e14",
+     "clase": null,
+     "encuadre": {
+      "pagina": null,
+      "bloques": [
+       {
+        "bloque": "g_prop",
+        "lado": null,
+        "filtro": [],
+        "forma": null,
+        "item": null,
+        "tramo": null
+       }
+      ],
+      "principal": null
+     },
+     "composicion": "uno-ancho",
+     "division": null,
+     "titular": "Nivel educativo (gráfico propio del recorrido)",
+     "apoyo": "",
+     "puntos": [],
+     "alinear": null,
+     "lectura": "Las cifras salen del tablero con el filtro de la escena; este párrafo es el texto de la vista Lectura.",
+     "elementos": [],
+     "estado": {
+      "filtro": [],
+      "resaltada": null,
+      "comparar": null
+     },
+     "movimiento": {
+      "llegada": "viaje",
+      "por_partes": false,
+      "segundos": null
+     },
+     "saltar_sin_cifra": false
+    }
+   ]
+  }
+ ]
+}

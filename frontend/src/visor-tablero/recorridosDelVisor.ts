@@ -1,11 +1,12 @@
 /**
  * Recorridos en el visor publicado (ADR 0151, etapa E7): qué recorridos se ofrecen, cómo
- * se escriben en la dirección del visor y qué necesita cada lámina del paquete.
+ * se escriben en la dirección del visor y qué necesita cada escena del paquete.
  *
  * Dirección: el visor guarda la página y el filtro (`?pagina=p1&filtro=E2_sex:1`); un
- * recorrido abierto suma `recorrido=<id>` y `lamina=<id del paso>`, y la presentación,
- * `presentar=1`. Un enlace con un recorrido o una lámina que ya no están abre el primero
- * que haya, o el tablero si no hay ninguno.
+ * recorrido abierto suma `recorrido=<id>` y `escena=<id de la escena>`, y la presentación,
+ * `presentar=1`. `lamina=` se lee como alias de `escena=` (enlaces guardados antes de las
+ * escenas) y nunca se escribe. Un enlace con un recorrido o una escena que ya no están abre
+ * el primero que haya, o el tablero si no hay ninguno.
  *
  * La nota del expositor no viaja en el paquete (R la quita al armarlo) y el visor no la
  * ofrece aunque un paquete anterior la trajera.
@@ -17,45 +18,47 @@ import type { CargaDeBloque, EtiquetasDeCategorias } from "../features/dashboard
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
 import type { Bloque, IndiceDelPaquete, Pagina, Recorrido, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 
-/** Recorrido abierto en el visor: su id, la lámina (id del paso) y si se presenta. */
-export type DireccionDelRecorrido = { recorrido: string; lamina: string | null; presentar: boolean };
+/** Recorrido abierto en el visor: su id, la escena (id del paso) y si se presenta. */
+export type DireccionDelRecorrido = { recorrido: string; escena: string | null; presentar: boolean };
 
 /** El recorrido de la dirección del visor, o `null` si no hay uno abierto. */
 export function leerRecorridoDeDireccion(busqueda: string): DireccionDelRecorrido | null {
   const q = new URLSearchParams(busqueda);
   const recorrido = q.get("recorrido")?.trim();
   if (!recorrido) return null;
-  return { recorrido, lamina: q.get("lamina")?.trim() || null, presentar: q.get("presentar") === "1" };
+  // `lamina` es el nombre anterior de `escena`: se lee, no se escribe.
+  const escena = q.get("escena")?.trim() || q.get("lamina")?.trim() || null;
+  return { recorrido, escena, presentar: q.get("presentar") === "1" };
 }
 
 /** Suma el recorrido abierto a los parámetros de la dirección. */
 export function escribirRecorridoEnDireccion(q: URLSearchParams, r: DireccionDelRecorrido | null): void {
   if (!r) return;
   q.set("recorrido", r.recorrido);
-  if (r.lamina) q.set("lamina", r.lamina);
+  if (r.escena) q.set("escena", r.escena);
   if (r.presentar) q.set("presentar", "1");
 }
 
-/** Recorridos que el lector puede abrir: los que tienen al menos una lámina, en el orden del documento. */
+/** Recorridos que el lector puede abrir: los que tienen al menos una escena, en el orden del documento. */
 export function recorridosDelVisor(tablero: Pick<Tablero, "recorridos">): Recorrido[] {
   return tablero.recorridos.filter((r) => r.pasos.length > 0);
 }
 
 /**
- * El recorrido y la lámina de la dirección, ya resueltos contra el documento: un recorrido que no está abre el
- * primero; una lámina que no está, la primera del recorrido. `null` si el paquete no trae recorridos.
+ * El recorrido y la escena de la dirección, ya resueltos contra el documento: un recorrido que no está abre el
+ * primero; una escena que no está, la primera del recorrido. `null` si el paquete no trae recorridos.
  */
 export function resolverRecorrido(tablero: Pick<Tablero, "recorridos">, dir: DireccionDelRecorrido): { recorrido: Recorrido; indice: number; direccion: DireccionDelRecorrido } | null {
   const lista = recorridosDelVisor(tablero);
   const recorrido = lista.find((r) => r.id === dir.recorrido) ?? lista[0];
   if (!recorrido) return null;
-  const indice = Math.max(0, recorrido.pasos.findIndex((p) => p.id === dir.lamina));
-  return { recorrido, indice, direccion: { recorrido: recorrido.id, lamina: recorrido.pasos[indice].id, presentar: dir.presentar } };
+  const indice = Math.max(0, recorrido.pasos.findIndex((p) => p.id === dir.escena));
+  return { recorrido, indice, direccion: { recorrido: recorrido.id, escena: recorrido.pasos[indice].id, presentar: dir.presentar } };
 }
 
-/** "1 lámina", "5 láminas". */
-export function textoDeLaminas(n: number): string {
-  return `${n} ${n === 1 ? "lámina" : "láminas"}`;
+/** "1 escena", "5 escenas". */
+export function textoDeEscenas(n: number): string {
+  return `${n} ${n === 1 ? "escena" : "escenas"}`;
 }
 
 /** Nombre del recorrido para el lector. */
@@ -102,10 +105,10 @@ export const AVISO_BLOQUE_FUERA_DEL_PAQUETE = {
   detalle: "La escena muestra un bloque que el paquete del tablero no trae.",
 } as const;
 
-/** Aviso del lugar de un bloque en una lámina que se publicó sin uno. */
+/** Aviso del lugar de un bloque en una escena que se publicó sin uno. */
 export const AVISO_LAMINA_SIN_BLOQUE = {
-  titulo: "Lámina sin bloque",
-  detalle: "El recorrido se publicó sin un bloque en esta lámina.",
+  titulo: "Escena sin bloque",
+  detalle: "El recorrido se publicó sin un bloque en esta escena.",
 } as const;
 
 /** Clave de una lámina en el tablero: los ids de paso son únicos dentro de su recorrido. */

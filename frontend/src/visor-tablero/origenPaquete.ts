@@ -6,6 +6,8 @@
  *   indice.json                  lista de archivos y resumen
  *   datos/<pagina>/todos.json    sin filtro
  *   datos/<pagina>/<v>=<c>.json  un filtro; <v1>=<c1>+<v2>=<c2>.json, dos
+ *   datos/_recorridos/<recorrido>/<estado>.json   gráficos propios de un recorrido, mismos estados
+ *   datos/_recorridos/<recorrido>/escena~<escena>.json   "comparar por" de una escena
  *
  * Los nombres se escriben como en R (`.tablero_paquete_segmento`): letras,
  * dígitos, "_" y "-" tal cual; cualquier otro byte UTF-8 como "~" y su código
@@ -23,10 +25,11 @@
 import { normalizarGeo, type GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import type { CategoriaDeFiltro, FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
 import { baseDeLectura, basePredeterminada, capasDe, rotuloPropioDelFiltro } from "../features/dashboard/tablero/modelo/bases";
-import type { BasesDeLaVista, FiltroActivo, ListaDePregunta, ListasDePreguntas, OrigenDeResultados } from "../features/dashboard/tablero/modelo/contratoVista";
+import type { BasesDeLaVista, FiltroActivo, ListaDePregunta, ListasDePreguntas } from "../features/dashboard/tablero/modelo/contratoVista";
 import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
 import { corteDelBloque } from "../features/dashboard/tablero/modelo/corteDeBloque";
-import { normalizarEstadoDelPaquete, normalizarIndiceDelPaquete, normalizarTablero } from "../features/dashboard/tablero/modelo/normalizar";
+import { desenvolver, esNulo, normalizarEstadoDelPaquete, normalizarIndiceDelPaquete, normalizarResultado, normalizarTablero } from "../features/dashboard/tablero/modelo/normalizar";
+import type { ComparacionPublicada, OrigenDeEscenas, PropiosLeidos } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import type { Filtro, IndiceDelPaquete, Pagina, Resultado, ResultadosPorBloque, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 import { estudioDelIndice, type EstudioDelPaquete } from "./estudioDelPaquete";
 import { soltarReferenciasAusentes } from "./recorridosDelVisor";
@@ -74,6 +77,22 @@ export function desdeSegmento(s: string): string {
  * como los escribe R; un filtro fuera de esa lista va al final.
  */
 export function rutaDeEstado(pagina: string, corte: readonly Filtro[], variables: readonly string[]): string {
+  return rutaDeEstadoEn(`datos/${segmento(pagina)}`, corte, variables);
+}
+
+/** Archivo de un estado de los gráficos propios de un recorrido: `datos/_recorridos/<recorrido>/<estado>.json`. */
+export function rutaDeEstadoDeRecorrido(recorrido: string, corte: readonly Filtro[], variables: readonly string[]): string {
+  return rutaDeEstadoEn(`${CARPETA_DE_RECORRIDOS}/${segmento(recorrido)}`, corte, variables);
+}
+
+/** Comparaciones guardadas de una escena: `datos/_recorridos/<recorrido>/escena~<escena>.json`. */
+export function rutaDeComparacionesDeEscena(recorrido: string, escena: string): string {
+  return `${CARPETA_DE_RECORRIDOS}/${segmento(recorrido)}/escena~${segmento(escena)}.json`;
+}
+
+const CARPETA_DE_RECORRIDOS = "datos/_recorridos";
+
+function rutaDeEstadoEn(carpeta: string, corte: readonly Filtro[], variables: readonly string[]): string {
   const orden = (v: string) => {
     const i = variables.indexOf(v);
     return i < 0 ? variables.length : i;
@@ -84,7 +103,7 @@ export function rutaDeEstado(pagina: string, corte: readonly Filtro[], variables
         .map((f) => `${segmento(f.variable)}=${segmento(f.codigo)}`)
         .join("+")}.json`
     : "todos.json";
-  return `datos/${segmento(pagina)}/${nombre}`;
+  return `${carpeta}/${nombre}`;
 }
 
 /** Filtros de una ruta de datos de un solo filtro (`datos/p1/E2_sex=1.json`), o `null`. */
@@ -241,10 +260,41 @@ export async function abrirPaquete(leer: LectorDeArchivos): Promise<PaqueteAbier
 }
 
 /**
+ * `escena~<escena>.json`: `{recorrido, escena, resultados: [{bloque, lado, comparar, corte, resultado}]}`. Lo que no
+ * trae su bloque o su pregunta de comparar no se inventa: se descarta y el bloque dice que no está.
+ */
+export function normalizarComparacionesDeEscena(x: unknown): ComparacionPublicada[] {
+  const o = typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Record<string, unknown>) : null;
+  const lista = Array.isArray(o?.resultados) ? o.resultados : [];
+  const texto = (v: unknown): string | null => {
+    const d = esNulo(v) ? null : desenvolver(v);
+    return typeof d === "string" && d.trim() ? d.trim() : null;
+  };
+  const out: ComparacionPublicada[] = [];
+  for (const item of lista) {
+    const it = typeof item === "object" && item !== null && !Array.isArray(item) ? (item as Record<string, unknown>) : null;
+    const bloque = texto(it?.bloque);
+    const comparar = texto(it?.comparar);
+    if (!it || bloque === null || comparar === null) continue;
+    const lado = texto(it.lado);
+    const corte = (Array.isArray(it.corte) ? it.corte : []).flatMap((f): Filtro[] => {
+      const fo = typeof f === "object" && f !== null ? (f as Record<string, unknown>) : null;
+      const variable = texto(fo?.variable);
+      const codigo = texto(fo?.codigo);
+      return variable === null || codigo === null ? [] : [{ variable, codigo }];
+    });
+    out.push({ bloque, lado: lado === "a" || lado === "b" ? lado : null, comparar, corte, resultado: normalizarResultado(it.resultado) });
+  }
+  return out;
+}
+
+/**
  * Origen de resultados sobre el paquete. Cada bloque lee el estado que pide
  * según su corte; un mismo archivo se lee una sola vez por página y filtro.
+ * Además de las páginas, ofrece los gráficos propios de los recorridos y las
+ * comparaciones guardadas de sus escenas (`datos/_recorridos/`).
  */
-export function origenDelPaquete(leer: LectorDeArchivos, tablero: Tablero): OrigenDeResultados {
+export function origenDelPaquete(leer: LectorDeArchivos, tablero: Tablero): OrigenDeEscenas {
   const cache = new Map<string, Promise<ResultadosPorBloque>>();
   const estado = (ruta: string, senal?: AbortSignal) => {
     let p = cache.get(ruta);
@@ -255,6 +305,7 @@ export function origenDelPaquete(leer: LectorDeArchivos, tablero: Tablero): Orig
     }
     return p;
   };
+  const comparaciones = new Map<string, Promise<ComparacionPublicada[] | null>>();
   return {
     async resultadosDePagina(pagina: Pagina, filtro: FiltroActivo, senal?: AbortSignal) {
       const out: ResultadosPorBloque = {};
@@ -270,6 +321,42 @@ export function origenDelPaquete(leer: LectorDeArchivos, tablero: Tablero): Orig
       });
       await Promise.all(pedidos);
       return out;
+    },
+    async resultadosDePropios(recorrido: string, pagina: Pagina, filtro: FiltroActivo, senal?: AbortSignal): Promise<PropiosLeidos> {
+      const resultados: ResultadosPorBloque = {};
+      const faltan = new Map<string, Filtro[]>();
+      await Promise.all(
+        pagina.bloques.map(async (b) => {
+          const corte = corteDelBloque(b, pagina, filtro, capasDe(tablero, baseDeLectura(tablero, pagina, b)).territorio).aplica;
+          try {
+            const r = (await estado(rutaDeEstadoDeRecorrido(recorrido, corte, tablero.cortes.variables), senal))[b.id] ?? null;
+            // Sin su resultado en el archivo del estado (el plan lo omitió por el tope): falta, no es una cifra vacía.
+            if (r) resultados[b.id] = r;
+            else faltan.set(b.id, corte);
+          } catch (e) {
+            // Un archivo que el paquete no trae no tumba la escena ni el resto del recorrido.
+            if (!(e instanceof ArchivoAusente)) throw e;
+            faltan.set(b.id, corte);
+          }
+        }),
+      );
+      return { resultados, faltan };
+    },
+    comparacionesDeEscena(recorrido: string, escena: string, senal?: AbortSignal) {
+      const ruta = rutaDeComparacionesDeEscena(recorrido, escena);
+      let p = comparaciones.get(ruta);
+      if (!p) {
+        p = leer(ruta, senal).then(
+          (x) => normalizarComparacionesDeEscena(x),
+          (e: unknown) => {
+            if (e instanceof ArchivoAusente) return null;
+            throw e;
+          },
+        );
+        p.catch(() => comparaciones.delete(ruta));
+        comparaciones.set(ruta, p);
+      }
+      return p;
     },
   };
 }
