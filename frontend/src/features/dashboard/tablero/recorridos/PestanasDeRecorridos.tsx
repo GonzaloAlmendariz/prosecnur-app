@@ -72,7 +72,7 @@ export function PestanasDeRecorridos({ tablero, recorrido, onRecorrido, onNuevo 
     ) : (
       <>
         <span className="tablero-pestana-nombre">{nombreDe(r)}</span>
-        <span className="tablero-pestana-cuenta" aria-label={`${r.pasos.length} ${r.pasos.length === 1 ? "lámina" : "láminas"}`}>
+        <span className="tablero-pestana-cuenta" aria-label={`${r.pasos.length} ${r.pasos.length === 1 ? "escena" : "escenas"}`}>
           {r.pasos.length}
         </span>
       </>

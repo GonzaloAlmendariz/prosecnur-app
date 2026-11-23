@@ -1,0 +1,63 @@
+/**
+ * Panel de la escena, a la derecha del escenario (prototipo aprobado, `armar.js`, `pintarPanel`): la cabecera con
+ * el número y el tipo de escena, los avisos (lo que el motor rechazaría de la escena tal como llegó y los de la
+ * revisión contra la base) y los grupos en este orden: Encuadre, Composición, Texto, Elementos, Estado, Movimiento
+ * y Nota del expositor. Desplaza por dentro cuando no cabe.
+ */
+
+import { TriangleAlert } from "../../../../vendor/lucide-react";
+import { rotulosDelBloque } from "../modelo/bases";
+import { nombreDeEscena } from "../modelo/operacionesDeEscenas";
+import { avisosDelPaso, textoDelAviso } from "../modelo/revisionDeRecorridos";
+import { useArmado } from "./armado";
+import { useContextoDeRecorridos } from "./contextoDeRecorridos";
+import { GrupoComposicion } from "./GrupoComposicion";
+import { GrupoElementos } from "./GrupoElementos";
+import { GrupoEncuadre } from "./GrupoEncuadre";
+import { GrupoEstado } from "./GrupoEstado";
+import { GrupoMovimiento, GrupoNota } from "./GrupoMovimiento";
+import { GrupoTexto } from "./GrupoTexto";
+import { tituloCortoDelBloque } from "./laminasDePartida";
+
+export function PanelDeEscena() {
+  const a = useArmado();
+  const c = useContextoDeRecorridos();
+  const { tablero: t, recorrido: r } = a;
+  const avisos = [...(a.error ? [a.error.mensaje] : []), ...avisosDelPaso(c.revision, r.id, a.paso.id).map((x) => textoDelAviso(x, c.rotulo))];
+  const nombreDe = (id: string): string => {
+    const g = r.graficos.find((x) => x.id === id);
+    if (g) return typeof g.aspecto.titulo === "string" && g.aspecto.titulo.trim() ? g.aspecto.titulo.trim() : "Gráfico propio";
+    for (const pagina of t.paginas) {
+      const bloque = pagina.bloques.find((b) => b.id === id);
+      if (bloque) return tituloCortoDelBloque({ pagina, bloque }, rotulosDelBloque(t, pagina, bloque)) || "Bloque";
+    }
+    return "Bloque que ya no está";
+  };
+  return (
+    <aside className="tablero-arm-panel" aria-label={`Escena ${a.indice + 1}`}>
+      <header className="tablero-arm-panel-cab">
+        <small>{`Escena ${a.indice + 1} de ${r.pasos.length}`}</small>
+        <strong>{nombreDeEscena(a.escena)}</strong>
+      </header>
+      <div className="tablero-arm-panel-cuerpo" data-qa-geometry-group="tablero/armado-panel" data-qa-geometry-contract="intrinsic">
+        {avisos.length ? (
+          <ul className="tablero-rec-avisos tablero-arm-avisos" role="status">
+            {avisos.map((texto, i) => (
+              <li key={`${i}-${texto}`}>
+                <TriangleAlert size={14} aria-hidden="true" />
+                <span>{texto}</span>
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <GrupoEncuadre nombreDe={nombreDe} />
+        <GrupoComposicion nombreDe={nombreDe} />
+        <GrupoTexto />
+        <GrupoElementos nombreDe={nombreDe} />
+        <GrupoEstado />
+        <GrupoMovimiento />
+        <GrupoNota />
+      </div>
+    </aside>
+  );
+}

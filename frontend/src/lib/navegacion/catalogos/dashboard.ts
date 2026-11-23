@@ -110,17 +110,17 @@ export function esSeccionTablero(id: string | null | undefined): id is SeccionTa
 //
 // La sección Recorridos resuelve `pestana` contra el documento: es el id estable de un
 // recorrido. `pestana=nuevo` abre los recorridos listos para crear uno; `foco` es el id de la
-// lámina elegida. Dos paneles direccionables cuelgan de la sección.
+// escena elegida. La presentación, la vista del expositor y el patrón de lámina cuelgan de la sección.
 
 /** `pestana=nuevo`: la galería de recorridos listos, aunque el tablero ya tenga recorridos. */
 export const PESTANA_RECORRIDO_NUEVO = "nuevo";
 
-/** Recorridos › la galería de maquetas de la lámina elegida (cambiarla o agregar una lámina nueva). */
-export const PANEL_MAQUETAS_RECORRIDO: PanelDeclarado = {
-  id: "maquetas",
-  label: "Maquetas de lámina",
-  clase: "dialogo",
-};
+/**
+ * `panel=maquetas`, retirado (contrato de escenas, sección 5): la composición es un grupo del panel de la escena,
+ * no un panel direccionable. Un enlace guardado con este valor abre la sección sin panel y la dirección se
+ * reescribe sin él; no se escribe en navegación nueva ni entra a `PANELES_RECORRIDOS`.
+ */
+export const PANEL_MAQUETAS_RETIRADO = "maquetas";
 
 /** Recorridos › la presentación del recorrido a pantalla completa, desde la lámina de `foco`. */
 export const PANEL_PRESENTAR_RECORRIDO: PanelDeclarado = {
@@ -144,7 +144,6 @@ export const PANEL_PATRON_RECORRIDO: PanelDeclarado = {
 };
 
 export const PANELES_RECORRIDOS = [
-  PANEL_MAQUETAS_RECORRIDO,
   PANEL_PRESENTAR_RECORRIDO,
   PANEL_EXPOSITOR_RECORRIDO,
   PANEL_PATRON_RECORRIDO,

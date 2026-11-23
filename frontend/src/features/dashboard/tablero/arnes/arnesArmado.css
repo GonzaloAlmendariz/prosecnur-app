@@ -1,0 +1,12 @@
+/* Hoja del arnés de la vista de armado (solo desarrollo): el fondo de la página del módulo y el acento del Dashboard,
+ * como los pone el marco de la app. No toca el editor. */
+
+.arnes-armado {
+  --module-accent: var(--pulso-module-dashboard);
+  --module-accent-soft: var(--pulso-module-dashboard-soft);
+  --module-accent-border: var(--pulso-module-dashboard-border);
+  --pulso-switch-accent: var(--pulso-module-dashboard);
+  min-height: 100vh;
+  padding: 16px;
+  background: var(--pulso-surface-3);
+}

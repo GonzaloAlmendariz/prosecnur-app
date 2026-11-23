@@ -10,7 +10,7 @@ import { createContext, useContext, type ReactNode } from "react";
 import type { CargaDeBloque, EtiquetasDeCategorias, ListasDePreguntas } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
 import type { RevisionDeRecorridos } from "../modelo/revisionDeRecorridos";
-import type { Tablero } from "../modelo/tipos";
+import type { RotulosDeBase, Tablero, VariableDeFuente } from "../modelo/tipos";
 import type { DatosDelEstudio } from "../vista/Lamina";
 import type { DatosParaProponer } from "./laminasDePartida";
 
@@ -31,6 +31,12 @@ export type ContextoDeRecorridos = {
   /** Enunciado de cada pregunta de la fuente, por nombre. */
   enunciados: Readonly<Record<string, string>>;
   revision: RevisionDeRecorridos;
+  /** Preguntas de la fuente por nombre (el armado elige con ellas la pregunta de un gráfico propio). */
+  variables?: ReadonlyMap<string, VariableDeFuente>;
+  /** Rótulos cortos de la base activa. */
+  rotulos?: RotulosDeBase;
+  /** Base activa del tablero. */
+  activa?: string | null;
 };
 
 const Contexto = createContext<ContextoDeRecorridos | null>(null);

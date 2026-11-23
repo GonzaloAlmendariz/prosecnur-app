@@ -69,7 +69,7 @@ export function PatronDeLamina({ recorrido }: { recorrido: Recorrido }) {
       {abierto ? (
         <div ref={caja} id="tablero-rec-patron-panel" className="tablero-rec-patron-panel" role="group" aria-labelledby="tablero-rec-patron-tit" data-qa-geometry-group="tablero/recorridos/patron" data-qa-geometry-contract="intrinsic">
           <header className="tablero-rec-patron-cab">
-            <strong id="tablero-rec-patron-tit">Patrón de lámina</strong>
+            <strong id="tablero-rec-patron-tit">Patrón de escena</strong>
             <PulsoButton variant="icon" size="sm" aria-label="Cerrar el patrón" onClick={() => { cerrar(); boton.current?.focus(); }}>
               <X size={15} aria-hidden="true" />
             </PulsoButton>
@@ -83,7 +83,7 @@ export function PatronDeLamina({ recorrido }: { recorrido: Recorrido }) {
             <PulsoSwitch size="sm" label="Numeración" checked={pt.numero} onCheckedChange={(numero) => cambiar({ numero })} />
           </div>
           <PulsoField label="Márgenes" group>
-            <Segmentado valor={pt.margen} opciones={MARGEN} alCambiar={(margen) => cambiar({ margen })} etiqueta="Márgenes de la lámina" />
+            <Segmentado valor={pt.margen} opciones={MARGEN} alCambiar={(margen) => cambiar({ margen })} etiqueta="Márgenes de la escena" />
           </PulsoField>
         </div>
       ) : null}

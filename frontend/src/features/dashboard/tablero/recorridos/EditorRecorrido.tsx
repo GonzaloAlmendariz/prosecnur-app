@@ -1,28 +1,38 @@
 /**
- * Editor de un recorrido como presentación (prototipo aprobado, `recorridos.js`, `R.html`;
- * capturas `22-v14-rec-editor`, `22-v16-rec-editor`): cabecera con el estilo, el patrón, la
- * impresión y la lámina nueva (el nombre y la cuenta de láminas ya van en la pestaña); debajo la tira de láminas, el escenario 16:9 y el
- * panel de la lámina.
+ * Vista de armado de un recorrido (diseño de recorridos por escenas, "Cómo se arma"; prototipo aprobado,
+ * `tmp/revamp-recorridos/js/armar.js` y `css/3-vistas.css`, capturas `armar-*`): el guion a la izquierda, la escena
+ * elegida editable al centro y el panel de la escena a la derecha. Arriba del escenario, el estilo del recorrido, el
+ * patrón de lámina, la impresión y "Presentar desde aquí".
+ *
+ * El editor edita la ESCENA (`modelo/operacionesDeEscenas.ts`): nada de lo que guarda una escena se pierde al
+ * editarla. Ocupa el alto de la ventana desde donde empieza; el guion y el panel desplazan por dentro y el escenario
+ * se ajusta a su zona, nunca queda debajo del panel.
  */
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 
-import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { Plus } from "../../../../vendor/lucide-react";
+import { Play } from "../../../../vendor/lucide-react";
+import type { FuenteDeEscenas } from "../escenas/fuente";
 import type { Paso, Recorrido } from "../modelo/tipos";
 import { estiloRecorrido } from "./accionesDeRecorridos";
+import { ProveedorDeArmado } from "./armado";
 import { BotonImprimir } from "./BotonImprimir";
-import { Escenario } from "./Escenario";
+import { useContextoDeRecorridos } from "./contextoDeRecorridos";
+import { EscenarioDeArmado } from "./EscenarioDeArmado";
+import { GuionDeEscenas } from "./GuionDeEscenas";
+import { PanelDeEscena } from "./PanelDeEscena";
 import { PatronDeLamina } from "./PatronDeLamina";
-import { PanelLamina } from "./PanelLamina";
 import { ID_PANEL_RECORRIDO, idDePestanaDeRecorrido } from "./PestanasDeRecorridos";
 import { SelectorDeEstilo } from "./SelectorDeEstilo";
-import { TiraLaminas } from "./TiraLaminas";
+import "./recorridos.css";
+import "./armado.css";
 
 export type EditorRecorridoProps = {
   recorrido: Recorrido;
   paso: Paso;
+  /** Las cifras de las escenas (en la app, el motor en vivo). */
+  fuente: FuenteDeEscenas;
   /** Hay más de un recorrido: el editor es el panel de su pestaña. */
   conPestanas: boolean;
   alElegir: (id: string) => void;
@@ -30,15 +40,16 @@ export type EditorRecorridoProps = {
   alDuplicar: () => void;
   alBorrar: () => void;
   alNueva: () => void;
-  alMaqueta: () => void;
   alPresentar: () => void;
-  /** "Explorar el tablero" desde la lámina elegida. */
+  /** "Explorar el tablero" desde la escena elegida. */
   alExplorar: () => void;
+  /** Sin la impresión ni el patrón (el arnés de desarrollo, que no tiene enrutador de la app). */
+  sinHerramientas?: boolean;
 };
 
 export function EditorRecorrido(p: EditorRecorridoProps) {
   const { recorrido, paso } = p;
-  const indice = Math.max(0, recorrido.pasos.findIndex((x) => x.id === paso.id));
+  const c = useContextoDeRecorridos();
   // El editor llega hasta el pie de la ventana: se mide dónde empieza (como el cajón de Diseño).
   const marco = useRef<HTMLDivElement | null>(null);
   const [arriba, setArriba] = useState<number | null>(null);
@@ -55,38 +66,33 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
   }, []);
   return (
     <div ref={marco} className="tablero-rec-marco" style={arriba !== null ? ({ "--tablero-rec-arriba": `${arriba}px` } as CSSProperties) : undefined}>
-    <Panel
-      noPadding
-      className="tablero-rec-editor"
-      id={ID_PANEL_RECORRIDO}
-      role={p.conPestanas ? "tabpanel" : undefined}
-      aria-labelledby={p.conPestanas ? idDePestanaDeRecorrido(recorrido.id) : undefined}
-    >
-      <header className="tablero-rec-cab">
-        <SelectorDeEstilo recorrido={recorrido} alCambiar={(e) => estiloRecorrido(recorrido.id, e)} />
-        <span className="tablero-rec-cab-acciones">
-          <PatronDeLamina recorrido={recorrido} />
-          <BotonImprimir recorrido={recorrido} />
-          <PulsoButton variant="secondary" size="sm" aria-haspopup="dialog" onClick={p.alNueva}>
-            <Plus size={15} aria-hidden="true" />
-            Nueva lámina
-          </PulsoButton>
-        </span>
-      </header>
-      <div className="tablero-rec-cuerpo">
-        <TiraLaminas
-          recorrido={recorrido}
-          elegida={paso}
-          alElegir={p.alElegir}
-          alMover={p.alMover}
-          alDuplicar={p.alDuplicar}
-          alBorrar={p.alBorrar}
-          alNueva={p.alNueva}
-        />
-        <Escenario recorrido={recorrido} paso={paso} indice={indice} alPresentar={p.alPresentar} alExplorar={p.alExplorar} />
-        <PanelLamina recorrido={recorrido} paso={paso} indice={indice} alMaqueta={p.alMaqueta} />
-      </div>
-    </Panel>
+      <ProveedorDeArmado fuente={p.fuente} recorrido={recorrido} paso={paso} enunciados={c.enunciados}>
+        <div
+          className="tablero-arm"
+          id={ID_PANEL_RECORRIDO}
+          role={p.conPestanas ? "tabpanel" : undefined}
+          aria-labelledby={p.conPestanas ? idDePestanaDeRecorrido(recorrido.id) : undefined}
+          data-qa-geometry-group="tablero/armado"
+          data-qa-geometry-contract="intrinsic"
+        >
+          <GuionDeEscenas alElegir={p.alElegir} alMover={p.alMover} alDuplicar={p.alDuplicar} alBorrar={p.alBorrar} alNueva={p.alNueva} />
+          <div className="tablero-arm-centro">
+            <header className="tablero-arm-cab">
+              <SelectorDeEstilo recorrido={recorrido} alCambiar={(e) => estiloRecorrido(recorrido.id, e)} />
+              <span className="tablero-arm-cab-acciones">
+                {p.sinHerramientas ? null : <PatronDeLamina recorrido={recorrido} />}
+                {p.sinHerramientas ? null : <BotonImprimir recorrido={recorrido} />}
+                <PulsoButton variant="secondary" size="sm" onClick={p.alPresentar}>
+                  <Play size={14} aria-hidden="true" />
+                  Presentar desde aquí
+                </PulsoButton>
+              </span>
+            </header>
+            <EscenarioDeArmado alExplorar={p.alExplorar} />
+          </div>
+          <PanelDeEscena />
+        </div>
+      </ProveedorDeArmado>
     </div>
   );
 }

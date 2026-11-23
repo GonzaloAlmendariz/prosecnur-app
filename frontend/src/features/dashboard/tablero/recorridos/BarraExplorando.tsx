@@ -1,8 +1,8 @@
 /**
- * Barra "Explorando desde la lámina N" con "Volver a la lámina" (prototipo aprobado,
+ * Barra "Explorando desde la escena N" con "Volver a la escena" (prototipo aprobado,
  * `recorridos.js`, `barraExplorar`; capturas `22-v14-rec-explorando`,
- * `13-recorrido-explorando`): mientras se explora el tablero desde una lámina, flota al pie
- * de la Vista previa. Volver (o Esc) abre otra vez la lámina, y la presentación si se
+ * `13-recorrido-explorando`): mientras se explora el tablero desde una escena, flota al pie
+ * de la Vista previa. Volver (o Esc) abre otra vez la escena, y la presentación si se
  * presentaba. Volver a Recorridos por otro camino olvida la exploración (`SeccionRecorridos`).
  */
 
@@ -35,7 +35,7 @@ export function BarraExplorando() {
   if (!explorando) return null;
   return (
     <div className="tablero-rec-explorando" role="region" aria-label="Recorrido">
-      <span className="tablero-rec-explorando-cuenta">{`Explorando desde la lámina ${explorando.indice + 1}`}</span>
+      <span className="tablero-rec-explorando-cuenta">{`Explorando desde la escena ${explorando.indice + 1}`}</span>
       <PulsoButton
         variant="primary"
         size="sm"
@@ -45,7 +45,7 @@ export function BarraExplorando() {
         }}
       >
         <Presentation size={14} aria-hidden="true" />
-        Volver a la lámina
+        Volver a la escena
       </PulsoButton>
     </div>
   );

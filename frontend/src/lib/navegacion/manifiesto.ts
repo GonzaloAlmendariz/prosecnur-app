@@ -249,8 +249,8 @@ export const PANELES_POR_MODULO: Readonly<
   // `?panel=personalizar`: el editor de marca, color, vistas y pestañas del dashboard; `?panel=paletas`: las
   // paletas por lista; `?panel=publicar`: el despliegue (abrirlo no publica); `?panel=fuente`: «Datos», la fuente
   // del tablero, que lo reemplaza en la página.
-  // Recorridos (ADR 0151, E7): `?seccion=recorridos&panel=maquetas` (galería de maquetas de la lámina) y
-  // `?panel=presentar` (la presentación a pantalla completa desde la lámina de `foco`).
+  // Recorridos (ADR 0151, escenas): `?panel=presentar` (la presentación a pantalla completa desde la escena de
+  // `foco`). `panel=maquetas` se retiró: se lee como alias que abre la sección sin panel.
   dashboard: [...PANELES_DASHBOARD, ...PANELES_RECORRIDOS],
   // `?panel=ajustes&foco=<grupo>`: «Ajustes del diseño», los ocho grupos de la configuración (maqueta 2026-11-05).
   // Aulas › Datos › Histórico (ADR 0146): `?panel=agregar-estudio`, el asistente para sumar un estudio anterior.

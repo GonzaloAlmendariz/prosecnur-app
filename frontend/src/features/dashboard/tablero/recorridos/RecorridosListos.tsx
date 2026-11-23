@@ -19,7 +19,7 @@ const ICONOS: Record<ClaveDeListo, LucideIcon> = { resumen: Presentation, seccio
 
 const MINIS = 6;
 
-const laminas = (n: number) => `${formatoEntero(n)} ${n === 1 ? "lámina" : "láminas"}`;
+const laminas = (n: number) => `${formatoEntero(n)} ${n === 1 ? "escena" : "escenas"}`;
 
 function comoRecorrido(listo: RecorridoListo): Recorrido {
   return { id: `listo-${listo.clave}`, nombre: listo.nombre, estilo: "editorial", patron: PATRON_DE_PARTIDA, graficos: [], pasos: listo.pasos };
@@ -45,7 +45,7 @@ function TarjetaDeListo({ listo, alElegir }: { listo: RecorridoListo; alElegir: 
             <LaminaConCifras key={p.id} recorrido={r} paso={p} indice={i} modo="mini" className="tablero-rec-listo-mini" />
           ))}
         </span>
-        {resto > 0 ? <span className="tablero-rec-listo-mas">{`${resto} ${resto === 1 ? "lámina más" : "láminas más"}`}</span> : null}
+        {resto > 0 ? <span className="tablero-rec-listo-mas">{`${resto} ${resto === 1 ? "escena más" : "escenas más"}`}</span> : null}
       </span>
     </TarjetaAccionable>
   );

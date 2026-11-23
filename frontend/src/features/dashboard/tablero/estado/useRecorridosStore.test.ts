@@ -47,4 +47,35 @@ describe("estado efímero de Recorridos", () => {
     s.reiniciar();
     expect(useRecorridosStore.getState()).toMatchObject({ modoGaleria: "cambiar", calculando: false, ultimaLamina: {} });
   });
+
+  it("grupos del panel: los cinco primeros abiertos de partida; se conservan al cambiar de escena y reiniciar los vuelve a la partida", () => {
+    const s = useRecorridosStore.getState();
+    expect(useRecorridosStore.getState().gruposAbiertos).toEqual({ encuadre: true, composicion: true, texto: true, elementos: true, estado: true, movimiento: false, nota: false });
+    s.alternarGrupo("movimiento");
+    s.alternarGrupo("encuadre", false);
+    expect(useRecorridosStore.getState().gruposAbiertos).toMatchObject({ movimiento: true, encuadre: false });
+    const antes = useRecorridosStore.getState().gruposAbiertos;
+    s.alternarGrupo("movimiento", true);
+    expect(useRecorridosStore.getState().gruposAbiertos).toBe(antes);
+    s.reiniciar();
+    expect(useRecorridosStore.getState().gruposAbiertos.movimiento).toBe(false);
+  });
+
+  it("lo elegido en el escenario, el borrador, el pedido de vista general y el titular que no cabe", () => {
+    const s = useRecorridosStore.getState();
+    s.elegirEnEscena({ paso: "s1", tipo: "bloque", clave: "u~b1" });
+    const antes = useRecorridosStore.getState();
+    s.elegirEnEscena({ paso: "s1", tipo: "bloque", clave: "u~b1" });
+    expect(useRecorridosStore.getState()).toBe(antes);
+    s.escribirBorrador({ paso: "s1", campo: "titular", texto: "Hola" });
+    s.pedirVistaGeneral({ paso: "s1", bloque: "b5" });
+    s.marcarTitularLargo("s1", true);
+    expect(useRecorridosStore.getState()).toMatchObject({ borrador: { texto: "Hola" }, pedidoDeVistaGeneral: { bloque: "b5" }, titularLargo: "s1" });
+    s.marcarTitularLargo("s2", false);
+    expect(useRecorridosStore.getState().titularLargo).toBe("s1");
+    s.marcarTitularLargo("s1", false);
+    expect(useRecorridosStore.getState().titularLargo).toBeNull();
+    s.reiniciar();
+    expect(useRecorridosStore.getState()).toMatchObject({ eleccion: null, borrador: null, pedidoDeVistaGeneral: null });
+  });
 });

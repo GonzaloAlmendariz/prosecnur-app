@@ -1,0 +1,836 @@
+/* Vista de armado de un recorrido (recorridos por escenas). Geometría copiada del prototipo aprobado
+ * (tmp/revamp-recorridos/css/3-vistas.css, `.armar*`, `.guion-*`, `.panel-cab`, `.grupo`, `.plano`, `.esquema*`,
+ * `.elem*`): guion de 216 px, escenario al centro y panel de 316 px, separados por un hueco; el guion y el panel son
+ * tarjetas que llegan al pie de la ventana y desplazan por dentro; el escenario se ajusta a su zona en 16:9.
+ * Los grupos del panel son las secciones del inspector de Diseño (`inspector.css`). Solo tokens de la casa. */
+
+.tablero-arm {
+  display: grid;
+  grid-template-columns: 216px minmax(0, 1fr) 316px;
+  gap: var(--pulso-space-3);
+  height: max(400px, calc(100dvh - var(--tablero-rec-arriba, 220px) - var(--pulso-space-4)));
+  min-width: 0;
+}
+
+/* --- Tarjetas laterales ------------------------------------------------------------------- */
+
+.tablero-arm-guion,
+.tablero-arm-panel {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+
+.tablero-arm-guion-cab,
+.tablero-arm-panel-cab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  min-height: 46px;
+  padding: var(--pulso-space-2) 10px var(--pulso-space-2) 14px;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-arm-guion-cab b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-arm-guion-cab > span {
+  display: inline-flex;
+  gap: 2px;
+}
+
+/* --- Guion ---------------------------------------------------------------------------------- */
+
+.tablero-arm-guion-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 10px 6px 4px 6px;
+}
+
+.tablero-arm-guion-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-arm-guion-item {
+  position: relative;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  align-items: start;
+  gap: var(--pulso-space-1);
+  touch-action: none;
+}
+
+.tablero-arm-guion-item.is-arrastrando {
+  z-index: 2;
+  opacity: 0.85;
+}
+
+/* El botón cubre el renglón (número y miniatura); lo demás se pinta encima y deja pasar el puntero. */
+.tablero-arm-guion-boton {
+  position: absolute;
+  inset: -2px;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tablero-arm-guion-boton:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
+}
+
+.tablero-arm-guion-boton ~ * {
+  position: relative;
+  z-index: 1;
+  pointer-events: none;
+}
+
+.tablero-arm-guion-num {
+  padding-top: 4px;
+  text-align: right;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-arm-guion-item.is-activa .tablero-arm-guion-num {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-arm-guion-mini {
+  display: block;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--pulso-border-strong);
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-arm-guion-boton:hover ~ .tablero-arm-guion-mini {
+  box-shadow: 0 0 0 1px var(--pulso-text-faint);
+}
+
+.tablero-arm-guion-item.is-activa .tablero-arm-guion-mini {
+  box-shadow: 0 0 0 2px var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-arm-mini,
+.tablero-arm-mini-espera {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+}
+
+.tablero-arm-mini-espera {
+  background: var(--pulso-surface-3);
+}
+
+.tablero-arm-mini .tb-esc-marco {
+  border-radius: 6px;
+}
+
+.tablero-arm-guion-agarre {
+  position: absolute;
+  top: 4px;
+  right: 4px;
+  display: flex;
+  padding: 2px 0;
+  border-radius: 4px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text-soft);
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  opacity: 0;
+  transition: opacity var(--motion-dur-fast) linear;
+}
+
+.tablero-arm-guion-item:hover .tablero-arm-guion-agarre,
+.tablero-arm-guion-boton:focus-visible ~ .tablero-arm-guion-mini .tablero-arm-guion-agarre {
+  opacity: 1;
+}
+
+.tablero-arm-guion-aviso {
+  position: absolute;
+  bottom: 4px;
+  right: 4px;
+  display: inline-grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+  box-shadow: 0 0 0 1px var(--pulso-warn-border);
+}
+
+.tablero-arm-guion-pie {
+  flex: none;
+  padding: var(--pulso-space-2) 10px 10px;
+}
+
+.tablero-arm-guion-nueva {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  height: 38px;
+  border: 1px dashed var(--pulso-border-strong);
+  border-radius: 8px;
+  background: transparent;
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  cursor: pointer;
+}
+
+.tablero-arm-guion-nueva:hover {
+  border-color: var(--module-accent, var(--pulso-primary));
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-arm-guion-nueva:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+/* --- Centro: cabecera y escenario ------------------------------------------------------------ */
+
+.tablero-arm-centro {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.tablero-arm-cab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: nowrap;
+  gap: var(--pulso-space-2) var(--pulso-space-4);
+  min-height: 46px;
+  min-width: 0;
+}
+
+.tablero-arm-cab-acciones {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin-left: auto;
+}
+
+.tablero-arm-escenario {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tablero-arm-escenario-caja {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  container-type: size;
+}
+
+/* El escenario, 16:9 y tan grande como cabe: arriba y al centro, como el prototipo. */
+.tablero-arm-escenario-marco {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: min(100cqw, calc(100cqh * 16 / 9));
+  aspect-ratio: 16 / 9;
+  border-radius: 8px;
+  box-shadow: 0 0 0 1px var(--pulso-border-strong), var(--pulso-shadow-soft);
+}
+
+.tablero-arm-escenario-marco > .tb-esc-marco {
+  border-radius: 8px;
+}
+
+.tablero-arm-escenario-pie {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding: var(--pulso-space-1) 2px 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Capa de edición sobre la escena --------------------------------------------------------- */
+
+.tablero-arm-capa {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+}
+
+.tablero-arm-capa > * {
+  pointer-events: auto;
+}
+
+/* Pulsar la escena fuera de toda pieza suelta lo elegido. */
+.tablero-arm-fondo {
+  position: absolute;
+  inset: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: default;
+}
+
+.tablero-arm-fondo:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: -2px;
+}
+
+.tablero-arm-pieza {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tablero-arm-pieza:hover {
+  box-shadow: 0 0 0 1px var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-arm-pieza:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 1px;
+}
+
+.tablero-arm-pieza.is-elegida {
+  box-shadow: 0 0 0 2px var(--module-accent, var(--pulso-primary));
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 5%, transparent);
+}
+
+.tablero-arm-pieza.is-texto {
+  cursor: text;
+}
+
+.tablero-arm-escenario-marco:has(.is-escribiendo-titular) .tb-esc-capa:not(.is-saliendo) .tb-esc-titular,
+.tablero-arm-escenario-marco:has(.is-escribiendo-apoyo) .tb-esc-capa:not(.is-saliendo) .tb-esc-apoyo {
+  visibility: hidden;
+}
+
+.tablero-arm-en-sitio {
+  position: absolute;
+  resize: none;
+  overflow: hidden;
+  margin: 0;
+  padding: 3px 5px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  box-shadow: 0 0 0 2px var(--module-accent, var(--pulso-primary));
+  outline: none;
+}
+
+.tablero-arm-caja {
+  position: absolute;
+  box-sizing: border-box;
+  border: 1.5px solid var(--module-accent, var(--pulso-primary));
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 6%, transparent);
+  cursor: move;
+  touch-action: none;
+}
+
+.tablero-arm-caja:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.tablero-arm-caja-esquina {
+  position: absolute;
+  right: -6px;
+  bottom: -6px;
+  width: 11px;
+  height: 11px;
+  border: 1.5px solid var(--module-accent, var(--pulso-primary));
+  border-radius: 2px;
+  background: var(--pulso-surface);
+  cursor: nwse-resize;
+  touch-action: none;
+}
+
+.tablero-arm-guia {
+  position: absolute;
+  pointer-events: none;
+  background: var(--module-accent, var(--pulso-primary));
+  opacity: 0.7;
+}
+
+.tablero-arm-guia.is-x {
+  width: 1px;
+}
+
+.tablero-arm-guia.is-y {
+  height: 1px;
+}
+
+/* --- Panel de la escena ------------------------------------------------------------------------ */
+
+.tablero-arm-panel-cab {
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0;
+  padding: var(--pulso-space-2) 14px;
+}
+
+.tablero-arm-panel-cab small {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-arm-panel-cab strong {
+  max-width: 100%;
+  line-height: 1.25;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-arm-panel-cuerpo {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-gutter: stable;
+  padding: 0 14px var(--pulso-space-2);
+}
+
+.tablero-arm-avisos {
+  margin-top: var(--pulso-space-3);
+}
+
+.tablero-arm-grupo .tablero-insp-sec-cab {
+  min-height: 44px;
+}
+
+/* Encuadre: miniatura de la página con los bloques elegibles. */
+.tablero-arm-plano {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1 / var(--plano-proporcion, 0.5);
+}
+
+.tablero-arm-plano-bloque {
+  position: absolute;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+
+.tablero-arm-plano-bloque::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid var(--pulso-border-strong);
+  border-radius: 4px;
+  background: var(--pulso-surface-2);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-arm-plano-bloque > span {
+  position: absolute;
+  inset: 6px 7px;
+  display: flex;
+  align-items: flex-start;
+  overflow: hidden;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.2;
+  text-align: left;
+}
+
+.tablero-arm-plano-bloque:hover::before {
+  border-color: var(--pulso-text-faint);
+}
+
+.tablero-arm-plano-bloque:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: -1px;
+}
+
+.tablero-arm-plano-bloque.is-encendido::before {
+  border-color: var(--module-accent, var(--pulso-primary));
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.tablero-arm-plano-bloque.is-encendido > span {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-arm-plano-bloque.is-principal::before {
+  background: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-arm-plano-bloque.is-principal > span {
+  color: var(--pulso-surface);
+}
+
+.tablero-arm-cuenta {
+  margin: calc(-1 * var(--pulso-space-1)) 0 0;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-arm-aviso {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 10px var(--pulso-space-3);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+}
+
+.tablero-arm-aviso > svg {
+  flex: none;
+  margin-top: 1px;
+  color: var(--pulso-warn-fg);
+}
+
+.tablero-arm-aviso > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-arm-aviso p {
+  margin: 0;
+}
+
+.tablero-arm-aviso.is-linea {
+  padding-block: var(--pulso-space-2);
+}
+
+/* Composición: miniaturas del reparto. */
+.tablero-arm-esquemas,
+.tablero-arm-clases {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+}
+
+.tablero-arm-opcion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  margin: 0;
+  padding: 7px 7px 6px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--pulso-surface);
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-arm-clases .tablero-arm-opcion {
+  justify-content: center;
+  min-height: 44px;
+}
+
+.tablero-arm-opcion:hover {
+  background: var(--pulso-surface-2);
+  box-shadow: 0 0 0 1px var(--pulso-border-strong);
+}
+
+.tablero-arm-opcion:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.tablero-arm-opcion[aria-pressed="true"] {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+  box-shadow: 0 0 0 2px var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-arm-esquema {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 8;
+}
+
+.tablero-arm-esquema i {
+  position: absolute;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.55;
+}
+
+.tablero-arm-esquema b {
+  position: absolute;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: 0.35;
+}
+
+.tablero-arm-pila.pulso-field-row {
+  flex-direction: column;
+  flex-wrap: nowrap;
+  align-items: stretch;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-arm-pila.pulso-field-row > .pulso-field {
+  flex: none;
+}
+
+.tablero-arm-par {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+}
+
+/* Tarjetas del panel: bloque elegido, gráfico propio y cada elemento. */
+.tablero-arm-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-arm-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: 9px 10px 10px;
+  border-radius: 8px;
+  background: var(--pulso-surface-2);
+}
+
+.tablero-arm-tarjeta.is-elegida {
+  box-shadow: 0 0 0 1px var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-arm-tarjeta-cab {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-width: 0;
+  color: var(--pulso-text-soft);
+}
+
+.tablero-arm-tarjeta-cab > svg {
+  flex: none;
+}
+
+.tablero-arm-tarjeta-tit {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+}
+
+.tablero-arm-tarjeta-boton {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 4px;
+  box-shadow: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tablero-arm-tarjeta-boton:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.tablero-arm-tarjeta-boton b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-arm-tarjeta-boton span {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-arm-tarjeta-tit b {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-arm-tarjeta-tit span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-arm-tarjeta-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-arm-casillas {
+  display: flex;
+  flex-direction: column;
+}
+
+.tablero-arm-anadir-propio {
+  display: flex;
+}
+
+.tablero-arm-rotulo {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-arm-anadir {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.tablero-arm-anadir .tablero-arm-anadir-boton {
+  justify-content: flex-start;
+  min-width: 0;
+  overflow: hidden;
+}
+
+/* --- Escritorio compacto ------------------------------------------------------------------------ */
+
+/* La cabecera del escenario cabe en una línea: el estilo queda en sus miniaturas y la impresión en su ícono, los dos
+   con su nombre accesible; en la ventana más angosta, también el rótulo "Estilo". */
+@media (max-width: 1599px) {
+  .tablero-arm .tablero-rec-estilo b,
+  .tablero-arm .tablero-rec-imprimir-rotulo {
+    display: none;
+  }
+}
+
+@media (max-width: 1100px) {
+  .tablero-arm .tablero-rec-estilos-rot {
+    display: none;
+  }
+}
+
+@media (max-width: 1279px) {
+  .tablero-arm {
+    grid-template-columns: 172px minmax(0, 1fr) 284px;
+    gap: 10px;
+  }
+
+}
+
+@media (max-width: 1100px) {
+  .tablero-arm {
+    grid-template-columns: 148px minmax(0, 1fr) 272px;
+  }
+
+  .tablero-arm-esquemas,
+  .tablero-arm-clases {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-arm-guion-mini,
+  .tablero-arm-guion-agarre,
+  .tablero-arm-opcion,
+  .tablero-arm-plano-bloque::before {
+    transition: none;
+  }
+}

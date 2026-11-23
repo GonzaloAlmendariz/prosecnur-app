@@ -1,0 +1,185 @@
+/**
+ * Reglas puras de la vista de armado de un recorrido (prototipo aprobado, `armar.js`): qué ofrece cada grupo del
+ * panel, cómo se dibuja la miniatura de una página y de una composición, y cómo se mueve una imagen o una forma
+ * en el escenario con guías y dentro del margen seguro.
+ *
+ * Ninguna cifra se calcula aquí: la cifra destacada elige una opción de la pregunta o una agrupación declarada en
+ * el tablero (contrato de escenas, 1.5), por su código.
+ *
+ * Sin React: lo prueba `modeloDelArmado.test.ts`.
+ */
+
+import { ZONA, repartir } from "../escenas/reparto";
+import { capasDe, baseDeLectura } from "../modelo/bases";
+import type { Composicion } from "../modelo/composiciones";
+import type { Agrupacion, Bloque, CajaDeElemento, Escena, Filtro, Pagina, Recorrido, Resultado, Tablero } from "../modelo/tipos";
+import type { Borrador } from "../estado/useRecorridosStore";
+
+// --- Escena dibujada mientras se escribe ------------------------------------------------------
+
+/** La escena con el texto que se está escribiendo (el escenario lo muestra antes de guardarlo). */
+export function conBorrador(e: Escena, borrador: Borrador | null): Escena {
+  if (!borrador || borrador.paso !== e.id || e[borrador.campo] === borrador.texto) return e;
+  return { ...e, [borrador.campo]: borrador.texto };
+}
+
+// --- Bloques de la escena -----------------------------------------------------------------------
+
+/** ¿El id es un gráfico propio del recorrido? */
+export const esPropioDe = (recorrido: Pick<Recorrido, "graficos">) => (id: string): boolean => recorrido.graficos.some((g) => g.id === id);
+
+// --- Filtros ----------------------------------------------------------------------------------
+
+export type OpcionDeFiltro = { valor: string; rotulo: string; filtro: Filtro };
+
+/** Valor de un filtro en un desplegable: `variable|codigo`. */
+export const valorDeFiltro = (f: Filtro): string => `${f.variable}|${f.codigo}`;
+
+/** Cada categoría con casos de cada filtro declarado en el tablero (el filtro de una escena no admite otro). */
+export function opcionesDeFiltro(
+  t: Pick<Tablero, "cortes">,
+  categorias: (variable: string) => readonly { codigo: string; etiqueta: string }[],
+  rotulo: (variable: string) => string,
+): OpcionDeFiltro[] {
+  return t.cortes.variables.flatMap((variable) =>
+    categorias(variable).map((c) => ({ valor: `${variable}|${c.codigo}`, rotulo: `${rotulo(variable)}: ${c.etiqueta}`, filtro: { variable, codigo: c.codigo } })),
+  );
+}
+
+/** El filtro que nombra un valor del desplegable, o ninguno. */
+export function filtroDeValor(valor: string, opciones: readonly OpcionDeFiltro[]): Filtro | null {
+  return opciones.find((o) => o.valor === valor)?.filtro ?? null;
+}
+
+// --- Cifra destacada --------------------------------------------------------------------------
+
+export type OpcionDeCifra = { codigo: string | null; rotulo: string; agrupacion: boolean };
+
+/** Las agrupaciones que el tablero declara para la pregunta del bloque, en su base. */
+export function agrupacionesDelBloque(t: Tablero, pagina: Pick<Pagina, "base_datos"> | null, bloque: Pick<Bloque, "consulta">, activa?: string | null): Agrupacion[] {
+  const variable = bloque.consulta?.variables.length === 1 ? bloque.consulta.variables[0] : null;
+  if (!variable) return [];
+  return capasDe(t, baseDeLectura(t, pagina, bloque, activa)).agrupaciones[variable] ?? [];
+}
+
+/**
+ * Lo que una cifra destacada puede mostrar de un bloque: su cifra principal, cada opción de la pregunta y cada
+ * agrupación declarada (la suma de opciones solo puede ser una agrupación: no se suma en el navegador).
+ */
+export function opcionesDeCifra(opciones: readonly { codigo: string; etiqueta: string }[], agrupaciones: readonly Agrupacion[]): OpcionDeCifra[] {
+  return [
+    { codigo: null, rotulo: "Cifra principal", agrupacion: false },
+    ...opciones.map((o) => ({ codigo: o.codigo, rotulo: o.etiqueta || o.codigo, agrupacion: false })),
+    ...agrupaciones.map((a) => ({ codigo: a.id, rotulo: a.etiqueta || a.id, agrupacion: true })),
+  ];
+}
+
+/**
+ * Las opciones que el resultado publicado de un bloque trae, por su código y con el rótulo que el lector ve (las
+ * de la fuente pueden nombrarse distinto en el bloque). Sin segmentar: una fila por opción.
+ */
+export function opcionesDelResultado(r: Pick<Resultado, "celdas">): { codigo: string; etiqueta: string }[] {
+  const vistas = new Set<string>();
+  const out: { codigo: string; etiqueta: string }[] = [];
+  for (const c of r.celdas) {
+    if (c.codigo === null || c.segmento_codigo !== null || vistas.has(c.codigo)) continue;
+    vistas.add(c.codigo);
+    out.push({ codigo: c.codigo, etiqueta: c.etiqueta });
+  }
+  return out;
+}
+
+// --- Plano de una página (encuadre) ---------------------------------------------------------------
+
+export type RectanguloDelPlano = { id: string; x: number; y: number; w: number; h: number };
+
+/** Cada bloque de la página en fracciones de la miniatura (12 columnas; el alto, el de la página). */
+export function planoDePagina(pagina: Pick<Pagina, "bloques">): { rectangulos: RectanguloDelPlano[]; proporcion: number } {
+  const filas = Math.max(1, ...pagina.bloques.map((b) => b.posicion.fila + b.posicion.alto));
+  return {
+    rectangulos: pagina.bloques.map((b) => ({ id: b.id, x: b.posicion.col / 12, y: b.posicion.fila / filas, w: b.posicion.ancho / 12, h: b.posicion.alto / filas })),
+    // Una página larga no se estira hacia abajo: la miniatura queda entre un tercio y algo más de la mitad de su ancho.
+    proporcion: Math.min(0.62, Math.max(0.3, filas / 32)),
+  };
+}
+
+// --- Miniatura de una composición ---------------------------------------------------------------
+
+/** Las cajas de una composición en fracciones de la zona de evidencia, y la columna de texto si la tiene. */
+export function esquemaDeComposicion(c: Composicion, division: number | null = null): { cajas: { x: number; y: number; w: number; h: number }[]; texto: { x: number; w: number } | null } {
+  if (c === "pagina") {
+    return { cajas: Array.from({ length: 8 }, (_, i) => ({ x: (i % 4) * 0.25 + 0.01, y: Math.floor(i / 4) * 0.5 + 0.02, w: 0.23, h: 0.46 })), texto: null };
+  }
+  const n = c === "comparacion" ? 2 : c.startsWith("uno") ? 1 : c.startsWith("dos") ? 2 : c.startsWith("tres") ? 3 : 4;
+  const r = repartir({ composicion: c, claves: Array.from({ length: n }, (_, i) => String(i)), division, conFranja: false });
+  const fr = (b: { x: number; y: number; w: number; h: number }) => ({ x: (b.x - ZONA.x) / ZONA.w, y: (b.y - ZONA.y) / ZONA.h, w: b.w / ZONA.w, h: b.h / ZONA.h });
+  return { cajas: r.bloques.map(fr), texto: r.texto ? { x: (r.texto.x - ZONA.x) / ZONA.w, w: r.texto.w / ZONA.w } : null };
+}
+
+// --- Imagen y formas: mover con guías dentro del área segura ----------------------------------------
+
+/** Distancia (en fracción del área segura) a la que una caja se pega a una guía. */
+export const IMAN = 0.012;
+
+export type Guia = { eje: "x" | "y"; en: number };
+
+const limitar = (v: number, min: number, max: number) => Math.min(max, Math.max(min, v));
+const redondear = (v: number) => Math.round(v * 1000) / 1000;
+
+/** Las guías a las que se pega una caja: bordes y centro del área segura y los bordes y centros de las otras cajas. */
+export function guiasDe(otras: readonly CajaDeElemento[]): { x: number[]; y: number[] } {
+  const x = [0, 0.5, 1];
+  const y = [0, 0.5, 1];
+  for (const c of otras) {
+    x.push(c.x, c.x + c.ancho / 2, c.x + c.ancho);
+    y.push(c.y, c.y + c.alto / 2, c.y + c.alto);
+  }
+  return { x, y };
+}
+
+function pegar(inicio: number, largo: number, guias: readonly number[]): { inicio: number; guia: number | null } {
+  let mejor: { d: number; inicio: number; guia: number } | null = null;
+  for (const g of guias) {
+    for (const [borde, desplazar] of [
+      [inicio, 0],
+      [inicio + largo / 2, largo / 2],
+      [inicio + largo, largo],
+    ] as const) {
+      const d = Math.abs(borde - g);
+      if (d <= IMAN && (!mejor || d < mejor.d)) mejor = { d, inicio: g - desplazar, guia: g };
+    }
+  }
+  return mejor ? { inicio: mejor.inicio, guia: mejor.guia } : { inicio, guia: null };
+}
+
+/**
+ * La caja movida `dx`, `dy` (fracciones del área segura): se pega a la guía más cercana y nunca sale del margen
+ * seguro. Devuelve las guías que tocó, para dibujarlas mientras se arrastra.
+ */
+export function moverCaja(caja: CajaDeElemento, dx: number, dy: number, otras: readonly CajaDeElemento[] = []): { caja: CajaDeElemento; guias: Guia[] } {
+  const g = guiasDe(otras);
+  const px = pegar(caja.x + dx, caja.ancho, g.x);
+  const py = pegar(caja.y + dy, caja.alto, g.y);
+  const x = limitar(px.inicio, 0, 1 - caja.ancho);
+  const y = limitar(py.inicio, 0, 1 - caja.alto);
+  const guias: Guia[] = [];
+  if (px.guia !== null) guias.push({ eje: "x", en: px.guia });
+  if (py.guia !== null) guias.push({ eje: "y", en: py.guia });
+  return { caja: { x: redondear(x), y: redondear(y), ancho: caja.ancho, alto: caja.alto }, guias };
+}
+
+/** Lo mínimo que mide una imagen o una forma (una línea solo tiene largo). */
+export const MINIMO_DE_CAJA = 0.02;
+
+/** La caja con su esquina inferior derecha movida: no baja del mínimo ni sale del área segura. */
+export function redimensionarCaja(caja: CajaDeElemento, dx: number, dy: number): CajaDeElemento {
+  const ancho = limitar(caja.ancho + dx, MINIMO_DE_CAJA, 1 - caja.x);
+  const alto = limitar(caja.alto + dy, MINIMO_DE_CAJA, 1 - caja.y);
+  return { x: caja.x, y: caja.y, ancho: redondear(ancho), alto: redondear(alto) };
+}
+
+/** Segundos de una escena en la reproducción automática, desde lo escrito: de 2 a 120, o vacío. */
+export function segundosDe(texto: string): number | null {
+  const n = Math.round(Number(texto));
+  return texto.trim() === "" || !Number.isFinite(n) ? null : Math.min(120, Math.max(2, n));
+}

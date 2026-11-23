@@ -4,13 +4,15 @@
  * 16:9 compuestas con sus bloques reales y las cifras que el motor publica con el filtro
  * de cada paso.
  *
- * Dirección (ADR 0151 §9): `pestana` es el id del recorrido (`nuevo` abre los recorridos
- * listos), `foco` el de la lámina elegida, `?panel=maquetas` la galería de maquetas y
- * `?panel=presentar` la presentación desde la lámina de `foco`. Cada combinación se
- * escribe en una sola navegación para que dos escrituras no se pisen.
+ * Dirección (ADR 0151 §9 y contrato de escenas, sección 5): `pestana` es el id del
+ * recorrido (`nuevo` abre los recorridos listos), `foco` el de la escena elegida y
+ * `?panel=presentar` la presentación desde la escena de `foco`. `panel=maquetas` se retiró:
+ * un enlace guardado con él abre la sección y la dirección se reescribe sin el panel. Cada
+ * combinación se escribe en una sola navegación para que dos escrituras no se pisen.
  *
- * Sin recorridos, la sección abre los recorridos listos. El documento se edita con las
- * operaciones de `modelo/operacionesDeRecorridos.ts` y el historial del tablero.
+ * Sin recorridos, la sección abre los recorridos listos. Las escenas se arman con la vista
+ * de armado (`EditorRecorrido`) y las operaciones de `modelo/operacionesDeEscenas.ts`, con el
+ * historial del tablero.
  */
 
 import { useCallback, useEffect, useMemo } from "react";
@@ -20,12 +22,7 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { imagenesDelTablero } from "../../../../api/dashboardTablero";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { EmptyState, LoadingBlock } from "../../../../components/States";
-import {
-  PANEL_EXPOSITOR_RECORRIDO,
-  PANEL_MAQUETAS_RECORRIDO,
-  PANEL_PRESENTAR_RECORRIDO,
-  PESTANA_RECORRIDO_NUEVO,
-} from "../../../../lib/navegacion/catalogos/dashboard";
+import { PANEL_EXPOSITOR_RECORRIDO, PANEL_PRESENTAR_RECORRIDO, PESTANA_RECORRIDO_NUEVO } from "../../../../lib/navegacion/catalogos/dashboard";
 import { conFiltroTablero, conNivel, conVistaPreviaTablero } from "../../../../lib/navegacion/direccion";
 import { panelAbiertoEn, searchConPanel, searchSinPanel, usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { useSeccion } from "../../../../lib/navegacion/useDireccion";
@@ -35,17 +32,18 @@ import { useGeoDelTablero } from "../estado/geoDelTablero";
 import { laminaElegida, recorridoElegido, useRecorridosStore } from "../estado/useRecorridosStore";
 import { useTableroStore } from "../estado/useTableroStore";
 import { rotuloCorto } from "../modelo/rotulos";
-import type { Maqueta, Pagina } from "../modelo/tipos";
+import type { Pagina } from "../modelo/tipos";
 import { useAnchoDelTablero } from "../navegacion/useAnchoDelTablero";
 import { useAlcanceTablero } from "../navegacion/useAlcanceTablero";
 import { filtroParaExplorar } from "./explorar";
 import { LecturaPorLaminas } from "../vista/LecturaPorLaminas";
 import { Presentacion } from "../vista/Presentacion";
-import { copiarLamina, laminaNueva, maquetaDeLamina, moverLaminaA, nuevoRecorrido, quitarLamina } from "./accionesDeRecorridos";
+import { nuevoRecorrido } from "./accionesDeRecorridos";
+import { copiarEscena, escenaNueva, moverEscenaA, quitarEscena } from "./accionesDeEscenas";
+import { sinPanelRetirado } from "./direccionDeRecorridos";
 import { ProveedorDeRecorridos, type ContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EditorRecorrido } from "./EditorRecorrido";
-import { GaleriaMaquetas } from "./GaleriaMaquetas";
-import { datosDeLaFuente, recorridosListos, type RecorridoListo } from "./laminasDePartida";
+import { datosDeLaFuente, recorridosListos, tituloCortoDelBloque, type RecorridoListo } from "./laminasDePartida";
 import { PestanasDeRecorridos } from "./PestanasDeRecorridos";
 import { RecorridosListos } from "./RecorridosListos";
 import { olvidarFicha, useFichaDelEstudio } from "./useFichaDelEstudio";
@@ -54,7 +52,7 @@ import "./recorridos.css";
 import { useBasesDeLaVista } from "../estado/useBases";
 import { useFuenteDeEscenasEnVivo } from "../estado/useCargasEnVivo";
 import { tableroVacio } from "../modelo/normalizar";
-import { capasPredeterminadas } from "../modelo/bases";
+import { capasPredeterminadas, rotulosDelBloque } from "../modelo/bases";
 
 const ES_MAPA = new Set(["mapa_cobertura", "mapa_resultado", "areas"]);
 /** Documento de relleno mientras se abre el tablero: la fuente de escenas no se usa sin recorrido. */
@@ -67,19 +65,24 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   const { pestana, foco } = useSeccion("dashboard");
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  // Registra los dos paneles de la sección (el inspector de la dirección los enumera).
+  // Registra los paneles de la sección (el inspector de la dirección los enumera).
   usePanelDireccionable(PANEL_PRESENTAR_RECORRIDO);
-  usePanelDireccionable(PANEL_MAQUETAS_RECORRIDO);
   usePanelDireccionable(PANEL_EXPOSITOR_RECORRIDO);
   const conExpositor = panelAbiertoEn(search, PANEL_EXPOSITOR_RECORRIDO);
   const presentando = panelAbiertoEn(search, PANEL_PRESENTAR_RECORRIDO) || conExpositor;
   // Vista previa en Recorridos: la lectura por láminas (prototipo, `22-v14-rec-lectura`).
   const { vistaPrevia: enLectura } = useAlcanceTablero();
-  const galeriaAbierta = panelAbiertoEn(search, PANEL_MAQUETAS_RECORRIDO);
   const ultimaLamina = useRecorridosStore((s) => s.ultimaLamina);
   const { movimientoReducido } = useAnchoDelTablero();
 
+  // `panel=maquetas` (retirado): el enlace abre la sección sin panel y la dirección queda sin él.
+  useEffect(() => {
+    const limpia = sinPanelRetirado(search);
+    if (limpia !== null) navigate(`${pathname}${limpia}`, { replace: true });
+  }, [search, pathname, navigate]);
+
   const categorias = useMemo(() => categoriasDeLaFuente(fuente), [fuente]);
+  const variables = useMemo(() => new Map((fuente?.variables ?? []).map((v) => [v.variable, v])), [fuente]);
   const datos = useMemo(() => datosDeLaFuente(fuente), [fuente]);
   const enunciados = useMemo(() => Object.fromEntries((fuente?.variables ?? []).map((v) => [v.variable, v.etiqueta])), [fuente]);
   const bases = useBasesDeLaVista(documento);
@@ -132,7 +135,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
 
   /** Una sola escritura de la dirección: recorrido, lámina y panel. */
   const ir = useCallback(
-    (cambios: { pestana?: string | null; foco?: string | null; presentar?: boolean; expositor?: boolean; maquetas?: boolean }, replace = true) => {
+    (cambios: { pestana?: string | null; foco?: string | null; presentar?: boolean; expositor?: boolean }, replace = true) => {
       let s = search;
       if (cambios.pestana !== undefined) s = conNivel(s, "pestana", cambios.pestana);
       if (cambios.foco !== undefined) s = conNivel(s, "foco", cambios.foco);
@@ -141,7 +144,6 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
         s = searchSinPanel(searchSinPanel(s, PANEL_PRESENTAR_RECORRIDO), PANEL_EXPOSITOR_RECORRIDO);
         if (cambios.presentar) s = searchConPanel(s, cambios.expositor ? PANEL_EXPOSITOR_RECORRIDO : PANEL_PRESENTAR_RECORRIDO);
       }
-      if (cambios.maquetas !== undefined) s = cambios.maquetas ? searchConPanel(s, PANEL_MAQUETAS_RECORRIDO) : searchSinPanel(s, PANEL_MAQUETAS_RECORRIDO);
       if (s !== search) navigate(`${pathname}${s}`, { replace });
     },
     [navigate, pathname, search],
@@ -166,8 +168,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
 
   const contexto = useMemo((): ContextoDeRecorridos | null => {
     if (!documento) return null;
-    return { tablero: documento, guardado, estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido, rotulo, datos, enunciados, revision };
-  }, [documento, guardado, estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido, rotulo, datos, enunciados, revision]);
+    return { tablero: documento, guardado, estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido, rotulo, datos, enunciados, revision, variables, rotulos, activa: bases.activa };
+  }, [documento, guardado, estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, movimientoReducido, rotulo, datos, enunciados, revision, variables, rotulos, bases.activa]);
 
   const listos = useMemo(() => (documento && enListos ? recorridosListos(documento, datos) : []), [documento, enListos, datos]);
 
@@ -195,7 +197,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
         <EmptyState
           icon={<Presentation size={22} aria-hidden="true" />}
           title="El tablero todavía no tiene páginas"
-          hint="Las láminas muestran los bloques del tablero: ármalo primero en Diseño."
+          hint="Las escenas muestran los bloques del tablero: ármalo primero en Diseño."
           cta={<PulsoButton variant="secondary" size="sm" onClick={onIrADiseno}>Ir a Diseño</PulsoButton>}
         />
       </div>
@@ -228,14 +230,12 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
       />
     );
   } else {
-    const elegirMaqueta = (m: Maqueta, modo: "cambiar" | "nueva") => {
-      if (modo === "nueva") {
-        const id = laminaNueva(recorrido.id, m, datos, paso.id);
-        ir({ foco: id, maquetas: false });
-      } else {
-        maquetaDeLamina(recorrido.id, paso.id, m, datos);
-        ir({ maquetas: false });
+    const titularDe = (bloque: string): string => {
+      for (const pagina of documento.paginas) {
+        const b = pagina.bloques.find((x) => x.id === bloque);
+        if (b) return tituloCortoDelBloque({ pagina, bloque: b }, rotulosDelBloque(documento, pagina, b));
       }
+      return "";
     };
     cuerpo = (
       <>
@@ -246,32 +246,30 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
           onNuevo={() => ir({ pestana: PESTANA_RECORRIDO_NUEVO, foco: null }, false)}
         />
         {retirado ? <p className="tablero-diseno-aviso" role="status">El recorrido del enlace ya no existe en el tablero; se abrió el primero.</p> : null}
-        <EditorRecorrido
-          recorrido={recorrido}
-          paso={paso}
-          conPestanas={documento.recorridos.length > 1}
-          alElegir={(id) => ir({ foco: id })}
-          alMover={(id, hacia) => moverLaminaA(recorrido.id, id, hacia)}
-          alDuplicar={() => {
-            const id = copiarLamina(recorrido.id, paso.id);
-            if (id) ir({ foco: id });
-          }}
-          alBorrar={() => {
-            const id = quitarLamina(recorrido.id, paso.id);
-            ir({ foco: id });
-          }}
-          alNueva={() => {
-            useRecorridosStore.getState().elegirModoGaleria("nueva");
-            ir({ maquetas: true });
-          }}
-          alMaqueta={() => {
-            useRecorridosStore.getState().elegirModoGaleria("cambiar");
-            ir({ maquetas: true });
-          }}
-          alPresentar={() => ir({ foco: paso.id, presentar: true })}
-          alExplorar={() => explorar(indice, "editor")}
-        />
-        <GaleriaMaquetas recorrido={recorrido} paso={paso} indice={indice} abierta={galeriaAbierta} alCerrar={() => ir({ maquetas: false })} alElegir={elegirMaqueta} />
+        {escenas ? (
+          <EditorRecorrido
+            recorrido={recorrido}
+            paso={paso}
+            fuente={escenas}
+            conPestanas={documento.recorridos.length > 1}
+            alElegir={(id) => ir({ foco: id })}
+            alMover={(id, hacia) => moverEscenaA(recorrido.id, id, hacia)}
+            alDuplicar={() => {
+              const id = copiarEscena(recorrido.id, paso.id);
+              if (id) ir({ foco: id });
+            }}
+            alBorrar={() => {
+              const id = quitarEscena(recorrido.id, paso.id, indice + 1);
+              ir({ foco: id });
+            }}
+            alNueva={() => {
+              const id = escenaNueva(recorrido.id, paso.id, titularDe);
+              if (id) ir({ foco: id });
+            }}
+            alPresentar={() => ir({ foco: paso.id, presentar: true })}
+            alExplorar={() => explorar(indice, "editor")}
+          />
+        ) : null}
       </>
     );
   }

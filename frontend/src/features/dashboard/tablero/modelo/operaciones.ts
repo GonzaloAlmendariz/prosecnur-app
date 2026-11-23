@@ -18,6 +18,7 @@
 import { capasDe, conCapa } from "./bases";
 import { CATALOGO, tamanoPermitido } from "./catalogo";
 import { acomodar, filasOcupadas, ordenDeLectura } from "./rejilla";
+import { recorridosSinBloques } from "./escenasSinBloques";
 import {
   TABLERO_COLUMNAS,
   type Agrupacion,
@@ -377,21 +378,16 @@ function structuredCloneBloque(b: Bloque): Bloque {
 }
 
 /**
- * Quita bloques de una página. Las láminas de los recorridos que los mostraban se
- * quitan también: R rechaza una lámina que apunta a un bloque que no existe.
+ * Quita bloques de una página. En los recorridos, cada escena que los mostraba los saca
+ * de su encuadre y se recompone con los que le quedan; solo se borra la escena que queda
+ * sin bloques (`escenasSinBloques.ts`, que también dice cuántas eran para el aviso).
  */
 export function borrarBloques(t: Tablero, paginaId: string, ids: readonly string[]): Tablero {
   const quitar = new Set(ids);
   const pagina = paginaPorId(t, paginaId);
   if (!pagina.bloques.some((b) => quitar.has(b.id))) return t;
   const sinBloques = conBloques(t, paginaId, (bloques) => acomodar(bloques.filter((b) => !quitar.has(b.id)), null, COLS));
-  return {
-    ...sinBloques,
-    recorridos: t.recorridos.map((r) => ({
-      ...r,
-      pasos: r.pasos.filter((p) => !(p.foco && quitar.has(p.foco)) && !(p.foco_b && quitar.has(p.foco_b))),
-    })),
-  };
+  return { ...sinBloques, recorridos: recorridosSinBloques(t, sinBloques, ids) };
 }
 
 // --- Cambiar un bloque ----------------------------------------------------------------
