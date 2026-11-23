@@ -136,8 +136,30 @@ test_that("(a) una cerrada con un valor que no es número queda como texto, pero
   expect_identical(txt$variable, "sexo")
   expect_identical(txt$valor, "ns")
   expect_true(any(grepl("sexo", attr(r$out, "sav_avisos")) & grepl("ns", attr(r$out, "sav_avisos"))))
+  # El valor se avisa una vez, como texto: no se repite como código sin etiqueta.
+  expect_false("sexo" %in% attr(r$out, "sav_codigos_sin_etiqueta")$variable)
   # Las demás cerradas no se contagian.
   expect_true(is.numeric(r$leida$p3))
+})
+
+test_that("(a) una cerrada lógica (indicador de presencia del panel) sale 0/1 con sus datos y sin aviso", {
+  skip_if_not_installed("haven")
+  inst <- list(
+    survey = data.frame(type = "select_one panel_si_no", name = "presente_med1",
+                        label = "Presente en la primera medición", stringsAsFactors = FALSE),
+    choices = data.frame(list_name = "panel_si_no", name = c("0", "1"), label = c("No", "Si"),
+                         stringsAsFactors = FALSE)
+  )
+  df <- data.frame(id = 1:3)
+  df$presente_med1 <- c(TRUE, FALSE, TRUE)
+  attr(df$presente_med1, "labels") <- c(No = 0L, Si = 1L)
+  p <- tempfile(fileext = ".sav"); on.exit(unlink(p), add = TRUE)
+  withr::local_envvar(PROSECNUR_SAV_WRITER = "haven")
+  expect_no_message(out <- .bases_export_sav(df, inst, p, NULL))
+  leida <- haven::read_sav(p)
+  expect_identical(as.numeric(leida$presente_med1), c(1, 0, 1))
+  expect_identical(.fl_etiqueta(leida$presente_med1, 1), "Si")
+  expect_length(.bases_sav_avisos(out), 0L)
 })
 
 test_that("(b) SAV, Excel, CSV y libro de códigos rotulan el 94 con la misma etiqueta", {

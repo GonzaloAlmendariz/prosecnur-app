@@ -63,8 +63,11 @@
   !is.na(suppressWarnings(as.numeric(x))) | !ok
 }
 
+# Un lógico (el indicador de presencia del panel: TRUE/FALSE con 0 = No, 1 = Sí)
+# es 0/1: como texto sería "TRUE" y al escribirse quedaba vacío.
 .sav_datos_crudos <- function(x) {
-  if (inherits(x, "haven_labelled")) vctrs::vec_data(x) else x
+  if (inherits(x, "haven_labelled")) x <- vctrs::vec_data(x)
+  if (is.logical(x)) as.integer(x) else x
 }
 
 # Código como texto comparable: sin espacios, sin ".0" y sin ceros a la izquierda
@@ -253,11 +256,12 @@
       res <- .bases_pares_de_valor(df, rp_inst, v)
       if (!res$cerrada) next
       pares <- res$pares
-      if (length(res$sin_etiqueta)) {
-        sin <- rbind(sin, data.frame(variable = v, codigo = res$sin_etiqueta, stringsAsFactors = FALSE))
-      }
       # Lista con códigos de texto ("si", "no"): la variable es texto por diseño.
-      if (nrow(pares) && !all(.sav_es_numero(pares$code))) next
+      lista_de_texto <- nrow(pares) > 0L && !all(.sav_es_numero(pares$code))
+      # Un valor que no es número se avisa una vez, como texto, no también como código.
+      sin_v <- if (lista_de_texto) res$sin_etiqueta else setdiff(res$sin_etiqueta, res$no_numericos)
+      if (length(sin_v)) sin <- rbind(sin, data.frame(variable = v, codigo = sin_v, stringsAsFactors = FALSE))
+      if (lista_de_texto) next
       if (length(res$no_numericos)) {
         texto <- rbind(texto, data.frame(variable = v, valor = res$no_numericos, stringsAsFactors = FALSE))
         next
