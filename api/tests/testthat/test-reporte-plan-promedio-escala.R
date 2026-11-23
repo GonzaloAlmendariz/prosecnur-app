@@ -123,3 +123,35 @@ test_that("media y rango sin ningún caso con peso sale como lámina sin datos, 
   expect_false(is.null(out$rendered[[1]]))
   expect_null(attr(out$rendered[[1]], "pulso_espec"))
 })
+
+test_that("el pie declara la base del promedio cuando no es la de la lámina", {
+  lam <- .prom_escala_lamina(.prom_escala_fixture())
+  # 25 respondieron la pregunta; 20 dieron una respuesta sustantiva.
+  expect_match(lam$nota, "Base: 25", fixed = TRUE)
+  expect_match(lam$nota, "Promedio: 2.3 (sobre 20 casos)", fixed = TRUE)
+
+  # Sin no respuestas, la base del promedio es la de la lámina y no se repite.
+  fx <- .prom_escala_fixture()
+  fx$data <- fx$data[fx$data$p1 != "98", , drop = FALSE]
+  lam <- .prom_escala_lamina(fx)
+  expect_match(lam$nota, "Promedio: 2.3$")
+
+  # Con peso, la base del promedio son casos sin ponderar.
+  lam <- .prom_escala_lamina(.prom_escala_fixture(peso = c(rep(2, 4), rep(1, 6), rep(0.5, 10), rep(3, 5))))
+  expect_match(lam$nota, "(sobre 20 casos)", fixed = TRUE)
+})
+
+test_that("una pregunta de selección múltiple no publica promedio", {
+  df <- data.frame(p1 = c("1 2", "2 3", "1", "3", "2"), stringsAsFactors = FALSE)
+  inst <- list(
+    survey = data.frame(name = "p1", type = "select_multiple e", list_name = "e", label = "Pregunta 1",
+                        stringsAsFactors = FALSE),
+    choices = data.frame(list_name = "e", name = c("1", "2", "3"), label = c("Radio", "Televisión", "Internet"),
+                         stringsAsFactors = FALSE),
+    orders_list = NULL
+  )
+  lam <- .prom_escala_lamina(list(data = df, instrumento = inst))
+  expect_length(lam$rotulos, 3L)
+  expect_null(lam$promedio)
+  expect_false(grepl("Promedio", lam$nota %||% ""))
+})

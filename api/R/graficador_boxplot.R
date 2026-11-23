@@ -13,6 +13,8 @@
 #' @param data `data.frame` o `tibble` con las columnas de categoria y valor.
 #' @param var_categoria Nombre (string) de la columna categorica.
 #' @param var_valor Nombre (string) de la columna numerica.
+#' @param var_peso Nombre (string) de la columna de peso (opcional). Con peso, los cuartiles de la caja y la media
+#'   del chip son ponderados y solo cuentan los casos con peso mayor que 0, como en el resumen numerico de Analitica.
 #' @param orientacion `"vertical"` o `"horizontal"`.
 #' @param colores_categorias Vector de colores por categoria (opcional).
 #' @param mostrar_puntos Si `TRUE`, superpone puntos jitter.
@@ -73,6 +75,7 @@ graficar_boxplot <- function(
     data,
     var_categoria,
     var_valor,
+    var_peso          = NULL,
     orientacion       = c("vertical", "horizontal"),
     colores_categorias = NULL,
     mostrar_puntos    = TRUE,
@@ -263,19 +266,16 @@ graficar_boxplot <- function(
   cat_is_factor <- is.factor(data[[var_categoria]])
   cat_levels_in <- if (cat_is_factor) levels(data[[var_categoria]]) else NULL
 
-  df <- data |>
-    dplyr::select(
-      categoria = dplyr::all_of(var_categoria),
-      valor = dplyr::all_of(var_valor)
-    ) |>
-    dplyr::mutate(
-      categoria = as.character(.data$categoria),
-      valor = suppressWarnings(as.numeric(.data$valor))
-    ) |>
+  df <- tibble::tibble(
+    categoria = as.character(data[[var_categoria]]),
+    valor = suppressWarnings(as.numeric(data[[var_valor]])),
+    peso = .graficos_peso_columna(data, var_peso)
+  ) |>
     dplyr::filter(
       !is.na(.data$categoria),
       nzchar(trimws(.data$categoria)),
-      is.finite(.data$valor)
+      is.finite(.data$valor),
+      .data$peso > 0
     )
 
   if (!nrow(df)) stop("No hay datos numericos validos para boxplot.", call. = FALSE)
@@ -289,7 +289,7 @@ graficar_boxplot <- function(
   if (isTRUE(invertir_barras)) lvls <- rev(lvls)
   df$categoria <- factor(df$categoria, levels = lvls)
   # ADR 0093 (N4): lo que afirma el diagrama de caja para la lámina nativa, en el orden de los grupos.
-  espec_boxplot <- tryCatch(preparar_boxplot(df$categoria, df$valor), error = function(e) NULL)
+  espec_boxplot <- tryCatch(preparar_boxplot(df$categoria, df$valor, df$peso), error = function(e) NULL)
   # Los chips de semáforo declarados por el analista no tienen par en la lámina del recetario: con ellos la lámina
   # sigue por la ruta anterior en vez de descartarlos en silencio.
   if (!is.null(espec_boxplot)) espec_boxplot$cortes_chip <- cortes_chip
@@ -304,11 +304,27 @@ graficar_boxplot <- function(
 
   pal <- .mk_palette(levels(df$categoria), pal_user = colores_categorias)
 
+  # Con pesos que distinguen casos la caja se dibuja con los cuartiles ya calculados (los de la especificación):
+  # `geom_boxplot` solo pondera con un paquete que la app no declara.
+  caja_ponderada <- .graficos_pesos_distintos(df$peso) && !is.null(espec_boxplot)
+  if (caja_ponderada) {
+    caja_df <- data.frame(categoria = factor(levels(df$categoria), levels = levels(df$categoria)),
+                          ymin = espec_boxplot$grupos$bigote_inf, lower = espec_boxplot$grupos$q1,
+                          middle = espec_boxplot$grupos$mediana, upper = espec_boxplot$grupos$q3,
+                          ymax = espec_boxplot$grupos$bigote_sup)
+    capa_caja <- ggplot2::geom_boxplot(
+      data = caja_df,
+      ggplot2::aes(x = .data$categoria, fill = .data$categoria, ymin = .data$ymin, lower = .data$lower,
+                   middle = .data$middle, upper = .data$upper, ymax = .data$ymax),
+      stat = "identity", inherit.aes = FALSE, width = ancho_caja, alpha = 0.88, colour = "#1A3552",
+      linewidth = tamano_linea_caja, show.legend = isTRUE(mostrar_leyenda)
+    )
+  }
   p_core <- ggplot2::ggplot(
     df,
     ggplot2::aes(x = .data$categoria, y = .data$valor, fill = .data$categoria)
   ) +
-    ggplot2::geom_boxplot(
+    if (caja_ponderada) capa_caja else ggplot2::geom_boxplot(
       # El outlier es el rasgo distintivo del box plot y la UI ofrecia el knob
       # desde siempre, pero aqui estaba clavado en NA: la opcion no hacia nada.
       # Sigue apagado por defecto —con `mostrar_puntos` encendido, que es el
@@ -341,7 +357,7 @@ graficar_boxplot <- function(
     chip_cols <- .resolve_chip_colores(chip_colores)
     mean_df <- df |>
       dplyr::group_by(.data$categoria) |>
-      dplyr::summarise(media = mean(.data$valor, na.rm = TRUE), .groups = "drop")
+      dplyr::summarise(media = .graficos_media_w(.data$valor, .data$peso), .groups = "drop")
 
     # El semaforo solo actua cuando el analista lo pide (cortes declarados o
     # modo degradado). Sin eso, los terciles automaticos de las medias pintaban

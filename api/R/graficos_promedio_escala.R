@@ -23,6 +23,9 @@
 # que con peso el resultado es el promedio ponderado de los casos con respuesta sustantiva.
 #
 # Sin cifra (`NULL`): menos de dos opciones sustantivas, alguna sustantiva sin código numérico, o ningún caso.
+#
+# Base del promedio: los casos sin ponderar de las opciones que entran. Solo se informa cuando alguna opción con casos
+# quedó fuera, que es cuando no coincide con la base de la lámina; el pie la escribe junto al promedio.
 
 #' Promedio de una escala sobre sus opciones sustantivas
 #'
@@ -32,9 +35,19 @@
 #' @return Un número, o `NULL` si no hay promedio que publicar.
 #' @keywords internal
 .graficos_promedio_escala <- function(categorias, n, list_name = NA_character_, choices = NULL) {
+  .graficos_promedio_escala_detalle(categorias, n, list_name, choices)$valor
+}
+
+#' El promedio de una escala y su base
+#'
+#' @param n_casos Casos sin ponderar de cada opción (opcional).
+#' @return `list(valor, base)`: `valor` es `NULL` sin promedio; `base` es `NULL` si coincide con la de la tabla o
+#'   si no hay `n_casos`.
+#' @keywords internal
+.graficos_promedio_escala_detalle <- function(categorias, n, list_name = NA_character_, choices = NULL, n_casos = NULL) {
   categorias <- trimws(as.character(categorias))
   n <- suppressWarnings(as.numeric(n))
-  if (!length(categorias) || length(n) != length(categorias)) return(NULL)
+  if (!length(categorias) || length(n) != length(categorias)) return(list(valor = NULL, base = NULL))
   niveles <- .reporte_plan_choice_levels_for_list(list_name, choices)
   i <- match(categorias, niveles$label)
   i[is.na(i)] <- match(categorias[is.na(i)], niveles$code)
@@ -49,11 +62,13 @@
     fuera[!is.na(i)] <- de_lista[i[!is.na(i)]]
   }
   entra <- !as.logical(fuera)
-  if (sum(entra) < 2L) return(NULL)
+  if (sum(entra) < 2L) return(list(valor = NULL, base = NULL))
   # Una tabla que ya llega con números como opciones (0 a 10) se promedia con esos números; si no, con los códigos.
   valor <- suppressWarnings(as.numeric(categorias[entra]))
   if (!all(is.finite(valor))) valor <- suppressWarnings(as.numeric(codigo[entra]))
   peso <- n[entra]
-  if (!all(is.finite(valor)) || !all(is.finite(peso)) || sum(peso) <= 0) return(NULL)
-  stats::weighted.mean(valor, peso)
+  if (!all(is.finite(valor)) || !all(is.finite(peso)) || sum(peso) <= 0) return(list(valor = NULL, base = NULL))
+  casos <- suppressWarnings(as.numeric(n_casos))
+  base <- if (length(casos) == length(entra) && all(is.finite(casos)) && any(casos[!entra] > 0)) sum(casos[entra]) else NULL
+  list(valor = stats::weighted.mean(valor, peso), base = base)
 }

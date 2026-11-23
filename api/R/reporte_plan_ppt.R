@@ -5465,11 +5465,12 @@ reporte_ppt_plan <- function(
       n_casos = .plan_casos_por_opcion(tab, tab$Opciones)
     )
 
-    promedio_auto <- NULL
+    promedio_auto <- list(valor = NULL, base = NULL)
+    # Solo las opciones sustantivas y solo en preguntas de una opción: graficos_promedio_escala.R.
+    if (.reporte_plan_is_select_multiple(var)) overrides$mostrar_promedio <- FALSE
     if (isTRUE(overrides$mostrar_promedio %||% preset_args$mostrar_promedio %||% FALSE)) {
-      # Solo las opciones sustantivas: graficos_promedio_escala.R.
-      promedio_auto <- .graficos_promedio_escala(df_cat$categoria, df_cat$n,
-                                                 if (is.null(ctx)) NA_character_ else .list_name_from_ctx(ctx), ctx$choices)
+      promedio_auto <- .graficos_promedio_escala_detalle(df_cat$categoria, df_cat$n, if (is.null(ctx)) NA_character_ else .list_name_from_ctx(ctx),
+                                                         ctx$choices, df_cat$n_casos)
     }
 
     if (!exists("graficar_barras_categoricas", mode = "function", inherits = TRUE)) {
@@ -5492,7 +5493,7 @@ reporte_ppt_plan <- function(
       titulo = NULL,
       subtitulo = NULL,
       nota_pie = .format_n_caption(base_tab$n_casos), n_base_casos = base_tab$n_casos,
-      promedio = promedio_auto
+      promedio = promedio_auto$valor, promedio_base = promedio_auto$base
     )
 
     preset_args <- preset_args %||% list()
@@ -5668,14 +5669,14 @@ reporte_ppt_plan <- function(
       if (is.null(cat_label) || !nzchar(trimws(as.character(cat_label)[1]))) cat_label <- ctx_var$var
       df_plot <- tibble::tibble(
         categoria = as.character(cat_label)[1],
-        valor = x_num
+        valor = x_num, peso = .peso_vec(df)
       )
     } else {
       if (!cruce %in% names(df)) return(.blank_canvas(preset_args, overrides))
       cr <- .apply_cruce_labels(df[[cruce]], ctx_var$instrumento, cruce)
       df_plot <- tibble::tibble(
         categoria = cr$x,
-        valor = x_num
+        valor = x_num, peso = .peso_vec(df)
       )
       if (!is.null(cr$lvls) && length(cr$lvls)) {
         df_plot$categoria <- factor(df_plot$categoria, levels = cr$lvls)
@@ -5712,7 +5713,7 @@ reporte_ppt_plan <- function(
     base_args <- list(
       data              = df_plot,
       var_categoria     = "categoria",
-      var_valor         = "valor",
+      var_valor         = "valor", var_peso = "peso",   # cuartiles ponderados, como Analítica
       colores_categorias = colores_cat,
       titulo            = NULL,
       subtitulo         = NULL,
@@ -6022,12 +6023,13 @@ reporte_ppt_plan <- function(
 
     if (is.null(cruce)) {
 
-      x2 <- x[is.finite(x)]
+      w <- .peso_vec(df); ok <- is.finite(x) & w > 0   # con peso, como Analítica: reporte_plan_numerico.R
+      x2 <- x[ok]
       if (!length(x2)) return(.blank_canvas(preset_args, overrides))
 
       N <- length(x2)
       # Sin cruce, `pct` es la cobertura: casos validos sobre casos de la base.
-      m <- .numerico_agregar(x2, nrow(df), metrica)
+      m <- .numerico_agregar(x2, sum(w), metrica, w[ok])
       if (!is.finite(m)) return(.blank_canvas(preset_args, overrides))
 
       cat_label <- tryCatch(.title_of_var(ctx_var$raw_ref), error = function(e) ctx_var$var)
@@ -6046,20 +6048,20 @@ reporte_ppt_plan <- function(
 
       d2 <- tibble::tibble(
         .cruce = cr$x,
-        .x     = x
+        .x     = x, .w = .peso_vec(df)
       )
 
-      d2 <- d2[is.finite(d2$.x), , drop = FALSE]
+      d2 <- d2[is.finite(d2$.x) & d2$.w > 0, , drop = FALSE]
       d2 <- d2[!is.na(d2$.cruce) & nzchar(trimws(as.character(d2$.cruce))), , drop = FALSE]
       if (!nrow(d2)) return(.blank_canvas(preset_args, overrides))
 
       # Con cruce, `pct` reparte el total valido entre los grupos visibles.
-      n_universo <- nrow(d2)
+      n_universo <- sum(d2$.w); pond <- .graficos_pesos_distintos(d2$.w)
       df_wide <- d2 |>
         dplyr::group_by(.data$.cruce) |>
         dplyr::summarise(
           N  = dplyr::n(),
-          .m = .numerico_agregar(.data$.x[is.finite(.data$.x)], n_universo, metrica),
+          .m = .numerico_agregar(.data$.x, n_universo, metrica, .data$.w, pond),
           .groups = "drop"
         ) |>
         dplyr::rename(categoria = .data$.cruce)

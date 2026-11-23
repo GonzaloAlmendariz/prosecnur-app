@@ -153,6 +153,8 @@
 #'   `"conteo"` o `"porcentaje"`.
 #' @param max_categorias Maximo de categorias visibles; por defecto 10.
 #' @param mostrar_promedio Si `TRUE`, agrega promedio en la nota al pie.
+#' @param promedio_base Casos sobre los que se calculo el promedio, cuando no son la base de la lamina (opcional):
+#'   el pie los escribe junto al promedio.
 #' @param promedio Valor promedio opcional. Si no se entrega y las categorias
 #'   son numericas, se calcula ponderando por `var_n`.
 #' @param colores_categorias Vector/lista de colores por categoria. Si tiene
@@ -209,6 +211,7 @@ graficar_barras_categoricas <- function(
     promedio_label            = "Promedio",
     promedio_decimales        = 1,
     promedio_maximo           = NULL,
+    promedio_base             = NULL,
     color_titulo              = .std_color("coral"),
     color_subtitulo           = .std_color("azul"),
     color_nota_pie            = .std_color("azul"),
@@ -353,7 +356,8 @@ graficar_barras_categoricas <- function(
 
   if (isTRUE(mostrar_promedio) && is.null(promedio)) {
     # Solo las opciones sustantivas: graficos_promedio_escala.R.
-    promedio <- .graficos_promedio_escala(df$categoria_raw, df$n)
+    prom_det <- .graficos_promedio_escala_detalle(df$categoria_raw, df$n, n_casos = df$n_casos)
+    promedio <- prom_det$valor; promedio_base <- prom_det$base
   }
 
   # La nota de redondeo se decide con las cifras que se rotulan (solo si la serie cierra a 100).
@@ -369,6 +373,11 @@ graficar_barras_categoricas <- function(
       if (!is.null(promedio_maximo)) {
         max_txt <- suppressWarnings(as.numeric(promedio_maximo)[1])
         if (is.finite(max_txt)) prom_txt <- paste0(prom_txt, " / ", .barras_categoricas_format_num(max_txt, promedio_decimales))
+      }
+      base_prom <- suppressWarnings(as.numeric(promedio_base)[1])
+      if (length(base_prom) == 1L && is.finite(base_prom)) {
+        prom_txt <- paste0(prom_txt, " (sobre ", format(base_prom, big.mark = ",", scientific = FALSE),
+                           if (base_prom == 1) " caso)" else " casos)")
       }
       label_note <- paste(stats::na.omit(c(label_note, prom_txt)), collapse = " | ")
     }

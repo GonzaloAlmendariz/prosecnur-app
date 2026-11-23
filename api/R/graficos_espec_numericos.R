@@ -28,24 +28,30 @@
 #' Especificación de un diagrama de caja por grupo (lámina 81, recetario_m3b.R:27-45)
 #'
 #' Cuartiles con `quantile()` de tipo 7, bigotes a 1.5 RIC acotados por el mínimo y el máximo, y los atípicos
-#' fuera de ellos. Los grupos van en el orden de `categoria` (sus niveles si es factor).
+#' fuera de ellos. Los grupos van en el orden de `categoria` (sus niveles si es factor). Con `peso`, los cuartiles
+#' son ponderados y solo cuentan los casos con peso mayor que 0 (graficos_estadisticos_ponderados.R).
 #' @param categoria Grupo de cada caso.
 #' @param valor Valor numérico de cada caso.
+#' @param peso Peso de cada caso (opcional).
 #' @return Lista `boxplot/1` con `grupos` (data.frame: rotulo, n, q1, mediana, q3, bigote_inf, bigote_sup),
 #'   `atipicos` (lista por grupo), `rango` (mínimo y máximo de todos los casos).
 #' @keywords internal
-preparar_boxplot <- function(categoria, valor) {
+preparar_boxplot <- function(categoria, valor, peso = NULL) {
   valor <- suppressWarnings(as.numeric(valor))
-  ok <- !is.na(categoria) & is.finite(valor)
+  if (is.null(peso)) peso <- rep(1, length(valor))
+  ok <- !is.na(categoria) & is.finite(valor) & is.finite(peso) & peso > 0
   niveles <- if (is.factor(categoria)) levels(droplevels(categoria[ok])) else unique(as.character(categoria[ok]))
-  partes <- split(valor[ok], factor(as.character(categoria[ok]), levels = niveles))
-  fila <- function(x) {
-    q <- stats::quantile(x, c(.25, .5, .75), names = FALSE); iqr <- q[3] - q[1]
+  grupo <- factor(as.character(categoria[ok]), levels = niveles)
+  partes <- split(valor[ok], grupo); pesos <- split(peso[ok], grupo)
+  ponderar <- .graficos_pesos_distintos(peso[ok])   # una decisión para toda la lámina, no por grupo
+  fila <- function(k) {
+    x <- partes[[k]]
+    q <- .graficos_cuantil_w(x, pesos[[k]], c(.25, .5, .75), ponderar = ponderar); iqr <- q[3] - q[1]
     # Como el recetario: el bigote llega a 1.5 RIC acotado por el mínimo y el máximo de los datos.
     bi <- max(min(x), q[1] - 1.5 * iqr); bs <- min(max(x), q[3] + 1.5 * iqr)
     list(q = q, bi = bi, bs = bs, out = sort(unique(x[x < bi | x > bs])))
   }
-  r <- lapply(partes, fila)
+  r <- stats::setNames(lapply(seq_along(partes), fila), names(partes))
   list(version = "boxplot/1", tipo = "boxplot",
        grupos = data.frame(rotulo = names(partes), n = vapply(partes, length, 0L),
                            q1 = vapply(r, function(z) z$q[1], 0), mediana = vapply(r, function(z) z$q[2], 0),

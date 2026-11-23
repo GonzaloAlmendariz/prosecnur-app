@@ -9,7 +9,8 @@
 #' @param var_peso Nombre (string) de la columna de peso (opcional). Con peso, la media de cada grupo y la
 #'   referencia del total son medias ponderadas, y solo cuentan los casos con peso mayor que 0: la misma
 #'   definicion que el resumen numerico de Analitica (`.resumen_numerico_w()`). El rango por cuantiles
-#'   (`iqr`, `p10_p90`, `custom`) y la prueba de significancia siguen sin ponderar.
+#'   (`iqr`, `p10_p90`, `custom`) y la prueba de significancia usan los mismos pesos
+#'   (graficos_estadisticos_ponderados.R).
 #' @param orientacion `"vertical"` o `"horizontal"`.
 #' @param colores_categorias Vector de colores por categoria (opcional).
 #' @param modo `"score"`, `"score_ref"` o `"delta"`.
@@ -253,7 +254,6 @@ graficar_media_rango <- function(
   if (!is.data.frame(data)) stop("`data` debe ser data.frame/tibble.", call. = FALSE)
   if (!var_categoria %in% names(data)) stop("`var_categoria` no existe en `data`.", call. = FALSE)
   if (!var_valor %in% names(data)) stop("`var_valor` no existe en `data`.", call. = FALSE)
-  if (!is.null(var_peso) && !var_peso %in% names(data)) stop("`var_peso` no existe en `data`.", call. = FALSE)
   ref_label <- as.character(ref_label %||% "Promedio general")[1]
   if (is.na(ref_label)) ref_label <- "Promedio general"
   ref_label <- trimws(ref_label)
@@ -349,8 +349,7 @@ graficar_media_rango <- function(
   cat_levels_in <- if (cat_is_factor) levels(data[[var_categoria]]) else NULL
 
   # Sin `var_peso` todos pesan 1. Un peso ausente o no finito vale 0 y el caso no cuenta (`.peso_vec()`).
-  peso_in <- if (is.null(var_peso)) rep(1, nrow(data)) else suppressWarnings(as.numeric(data[[var_peso]]))
-  peso_in[!is.finite(peso_in)] <- 0
+  peso_in <- .graficos_peso_columna(data, var_peso)
 
   df <- tibble::tibble(
     categoria = as.character(data[[var_categoria]]),
@@ -405,12 +404,13 @@ graficar_media_rango <- function(
     stop("No se pudo resolver una referencia valida en `ref_score`.", call. = FALSE)
   }
 
+  ponderar_rango <- .graficos_pesos_distintos(df$peso)   # una decisión para toda la lámina, no por grupo
   sum_df <- df |>
     dplyr::group_by(.data$categoria) |>
     dplyr::summarise(
       media_raw = stats::weighted.mean(.data$valor, .data$peso, na.rm = TRUE),
-      rango_inf_raw = if (identical(tipo_rango, "minmax")) min(.data$valor, na.rm = TRUE) else stats::quantile(.data$valor, probs = probs_use[1], na.rm = TRUE, names = FALSE, type = 7),
-      rango_sup_raw = if (identical(tipo_rango, "minmax")) max(.data$valor, na.rm = TRUE) else stats::quantile(.data$valor, probs = probs_use[2], na.rm = TRUE, names = FALSE, type = 7),
+      rango_inf_raw = if (identical(tipo_rango, "minmax")) min(.data$valor, na.rm = TRUE) else .graficos_cuantil_w(.data$valor, .data$peso, probs_use[1], ponderar = ponderar_rango),
+      rango_sup_raw = if (identical(tipo_rango, "minmax")) max(.data$valor, na.rm = TRUE) else .graficos_cuantil_w(.data$valor, .data$peso, probs_use[2], ponderar = ponderar_rango),
       n = dplyr::n(),
       .groups = "drop"
     )
@@ -507,15 +507,9 @@ graficar_media_rango <- function(
   sum_df$delta_significativo <- TRUE
   if (isTRUE(destacar_significativos)) {
     sum_df$delta_significativo <- vapply(as.character(sum_df$categoria), function(cat_i) {
-      vals <- df$valor[df$categoria == cat_i]
-      vals <- vals[is.finite(vals)]
-      if (length(vals) < 2L || !is.finite(stats::sd(vals)) || stats::sd(vals) <= 0) {
-        return(FALSE)
-      }
-      p_val <- tryCatch(
-        stats::t.test(vals, mu = ref_value)$p.value,
-        error = function(e) NA_real_
-      )
+      # Con los mismos pesos que la media y la referencia; con pesos iguales es la prueba t de siempre.
+      es <- df$categoria == cat_i
+      p_val <- .graficos_t_una_muestra_w(df$valor[es], df$peso[es], ref_value)
       is.finite(p_val) && p_val < 0.05
     }, logical(1))
   }
@@ -1047,6 +1041,7 @@ graficar_media_rango <- function(
       sum_df$marker_text_size <- delta_marker_size
       p_core <- p_core +
         ggplot2::geom_label(
+          data = sum_df,   # el tamaño del rótulo se calcula después de crear el gráfico: sin `data` no existe la columna
           ggplot2::aes(label = .data$marker_label, fill = .data$categoria, size = .data$marker_text_size),
           inherit.aes = TRUE,
           text.colour = chip_texto_color,

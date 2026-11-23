@@ -80,19 +80,26 @@
 #' sin cruce es la cobertura (validos sobre casos de la base) y con cruce es la
 #' participacion del grupo sobre el total valido.
 #'
-#' @param v Vector numerico ya filtrado a valores finitos.
-#' @param n_universo Denominador de `pct`.
+#' Con peso (`w`), media, mediana y porcentaje son ponderados, con la definicion del resumen numerico de Analitica
+#' (graficos_estadisticos_ponderados.R); `N` sigue siendo casos sin ponderar. El universo de `pct` es entonces una
+#' suma de pesos, que sin peso es el numero de casos.
+#'
+#' @param v Vector numerico ya filtrado a valores finitos (y, con peso, a casos con peso mayor que 0).
+#' @param n_universo Denominador de `pct`: casos, o suma de pesos si hay `w`.
 #' @param metrica Una de `.NUMERICO_METRICAS`.
+#' @param w Pesos alineados con `v` (opcional).
+#' @param ponderar Si la mediana usa la definicion ponderada; con cruce se decide con los pesos de toda la base.
 #' @return `numeric(1)`.
 #' @keywords internal
-.numerico_agregar <- function(v, n_universo, metrica) {
+.numerico_agregar <- function(v, n_universo, metrica, w = NULL, ponderar = NULL) {
+  if (is.null(w)) w <- rep(1, length(v))
   switch(
     metrica,
-    mean   = mean(v, na.rm = TRUE),
-    median = stats::median(v, na.rm = TRUE),
+    mean   = .graficos_media_w(v, w),
+    median = .graficos_cuantil_w(v, w, 0.5, ponderar = ponderar),
     N      = length(v),
-    pct    = if (isTRUE(n_universo > 0)) length(v) / n_universo * 100 else NA_real_,
-    mean(v, na.rm = TRUE)
+    pct    = if (isTRUE(n_universo > 0)) sum(w) / n_universo * 100 else NA_real_,
+    .graficos_media_w(v, w)
   )
 }
 
