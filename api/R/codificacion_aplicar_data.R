@@ -35,11 +35,15 @@ pick_join_key_pair <- function(x, y){
   cands <- c("_uuid","uuid","meta_instance_id","instanceid",
              "respondent_id","response_id","_id",
              "_index","Codigo pulso","Código pulso","Pulso_code","pulso_code")
-  for (k in cands) {
-    if ((k %in% names(x)) && (k %in% names(y)) &&
-        .join_key_has_values(x[[k]]) && .join_key_has_values(y[[k]])) return(k)
-  }
-  NA_character_
+  con_valores <- cands[vapply(cands, function(k) {
+    (k %in% names(x)) && (k %in% names(y)) &&
+      .join_key_has_values(x[[k]]) && .join_key_has_values(y[[k]])
+  }, logical(1))]
+  if (!length(con_valores)) return(NA_character_)
+  # Una fila de `x` sin valor en la llave no se empareja con nada: si alguna
+  # llave cubre todas las filas, esa va primero (codificacion_llave_fila.R).
+  completas <- con_valores[vapply(con_valores, function(k) .codif_llave_cubre_todo(x[[k]]), logical(1))]
+  if (length(completas)) completas[[1]] else con_valores[[1]]
 }
 
 .pick_join_key_alias_pair <- function(x, y){

@@ -228,3 +228,129 @@ test_that("`.codif_omitidas()` reserva el motivo propio para las que el puente n
   generico <- .codif_omitidas("p6", grupos, rows, c("p6", "p6_1"))
   expect_identical(generico[[1]]$motivo, "no_se_pudo_aplicar")
 })
+
+# ---- Identificador incompleto ------------------------------------------------
+#
+# Medido el 2026-11-23 con la misma base: con `_uuid` en unas filas y vacío en
+# otras, las filas sin `_uuid` salían con todas sus `_recod` vacías, también
+# cuando `_index` venía completo. Cada paso tomaba la primera llave con algún
+# valor, y una fila sin valor en ella no se empareja con nada.
+
+.sif_recod <- function(base) base[grep("_recod$", names(base), value = TRUE)]
+
+.sif_base_de_referencia <- function() {
+  llaves <- data.frame(`_uuid` = sprintf("u-%02d", 1:6), stringsAsFactors = FALSE, check.names = FALSE)
+  sid <- .sif_sesion(.sif_data(llaves))
+  on.exit(session_delete(sid), add = TRUE)
+  .sif_aplicar(sid)$base
+}
+
+.sif_uuid_incompleto <- c("u1", "u2", NA, NA, "u5", "u6")
+
+test_that("con `_uuid` incompleto ninguna fila pierde su código y los identificadores de plataforma no se tocan", {
+  skip_if_not_installed("openxlsx")
+  skip_if_not_installed("readxl")
+  referencia <- .sif_recod(.sif_base_de_referencia())
+  variantes <- list(
+    "sin `_index`" = list(
+      llaves = data.frame(`_uuid` = .sif_uuid_incompleto, stringsAsFactors = FALSE, check.names = FALSE),
+      index = as.character(1:6)
+    ),
+    "con `_index` completo" = list(
+      llaves = data.frame(`_uuid` = .sif_uuid_incompleto, `_index` = 21:26,
+                          stringsAsFactors = FALSE, check.names = FALSE),
+      index = as.character(21:26)
+    ),
+    # Las dos filas sin `_index` toman su posición (3 y 4), que está libre.
+    "con `_index` incompleto" = list(
+      llaves = data.frame(`_uuid` = .sif_uuid_incompleto, `_index` = c(21, 22, NA, NA, 25, 26),
+                          stringsAsFactors = FALSE, check.names = FALSE),
+      index = c("21", "22", "3", "4", "25", "26")
+    )
+  )
+  for (nombre in names(variantes)) {
+    v <- variantes[[nombre]]
+    sid <- .sif_sesion(.sif_data(v$llaves))
+    out <- .sif_aplicar(sid)
+    session_delete(sid)
+    expect_length(out$respuesta$omitidas, 0L)
+    expect_identical(.sif_recod(out$base), referencia, info = nombre)
+    expect_identical(out$base[["_uuid"]], .sif_uuid_incompleto, info = nombre)
+    expect_identical(out$base[["_index"]], v$index, info = nombre)
+  }
+})
+
+test_that("un identificador que la plantilla no lleva con su nombre ya no deja el job sin llave común", {
+  skip_if_not_installed("openxlsx")
+  skip_if_not_installed("readxl")
+  referencia <- .sif_recod(.sif_base_de_referencia())
+  variantes <- list(
+    "`_id`" = data.frame(`_id` = 101:106, stringsAsFactors = FALSE, check.names = FALSE),
+    "`Codigo pulso`" = data.frame(`Codigo pulso` = sprintf("P%02d", 1:6), stringsAsFactors = FALSE, check.names = FALSE)
+  )
+  for (nombre in names(variantes)) {
+    sid <- .sif_sesion(.sif_data(variantes[[nombre]]))
+    out <- .sif_aplicar(sid)
+    session_delete(sid)
+    expect_length(out$respuesta$omitidas, 0L)
+    expect_identical(.sif_recod(out$base), referencia, info = nombre)
+    # El identificador del estudio sale como llegó.
+    columna <- names(variantes[[nombre]])
+    expect_identical(out$base[[columna]], as.character(variantes[[nombre]][[columna]]), info = nombre)
+  }
+})
+
+test_that("`_index` se completa sólo donde falta y sin repetir un valor que ya existe", {
+  completar <- function(...) .codif_prepare_data_for_adapt(data.frame(..., stringsAsFactors = FALSE, check.names = FALSE))
+
+  # Ninguna llave cubre todas las filas y no hay `_index`: se numera entero y va primero.
+  sin_index <- completar(`_uuid` = c("u1", NA, "u3"), x = 1:3)
+  expect_identical(names(sin_index)[1], "_index")
+  expect_identical(sin_index[["_index"]], 1:3)
+  expect_identical(sin_index[["_uuid"]], c("u1", NA, "u3"))
+
+  # `_index` con huecos: cada hueco toma su posición si está libre...
+  libre <- completar(`_uuid` = c("u1", NA, NA, "u4"), `_index` = c(11, NA, NA, 14))
+  expect_identical(libre[["_index"]], c(11L, 2L, 3L, 14L))
+  expect_identical(names(libre), c("_uuid", "_index"))
+  # ...y si su posición ya es el `_index` de otra fila, el siguiente número sin usar.
+  ocupada <- completar(`_uuid` = c("u1", "u2", NA, NA), `_index` = c(3, 4, NA, NA))
+  expect_identical(ocupada[["_index"]], c(3L, 4L, 5L, 6L))
+  expect_false(anyDuplicated(ocupada[["_index"]]) > 0L)
+
+  # Una llave que ya cubre todas las filas no añade ni cambia nada.
+  completa <- completar(`_uuid` = c("u1", "u2"), `_index` = c(NA, 7))
+  expect_identical(completa[["_index"]], c(NA, 7))
+  respondent <- completar(respondent_id = c("r1", "r2"), x = 1:2)
+  expect_false("_index" %in% names(respondent))
+
+  # Un `_index` que no es número de fila es del estudio: no se pisa.
+  propio <- completar(`_index` = c("F-a", "F-b"), x = 1:2)
+  expect_identical(propio[["_index"]], c("F-a", "F-b"))
+})
+
+test_that("el puente y el motor prefieren la llave que cubre todas las filas", {
+  base <- data.frame(`_uuid` = c("u1", NA, "u3"), `_index` = 1:3, stringsAsFactors = FALSE, check.names = FALSE)
+  hoja <- data.frame(`_uuid` = c("u1", "u3"), `_index` = c(1L, 3L), stringsAsFactors = FALSE, check.names = FALSE)
+  # La hoja como la lee el puente: nombres técnicos, rótulos y las filas.
+  nombres <- c("_uuid", "_index")
+  cruda <- data.frame(V1 = c("_uuid", "UUID", "u1", "u3"), V2 = c("_index", "Índice", "1", "3"),
+                      stringsAsFactors = FALSE)
+  par <- function(data_df) .codif_llave_de_hoja(cruda, nombres, data_df)
+
+  # La hoja sola engaña: en sus filas `_uuid` está completo.
+  expect_identical(par(NULL)$idx, 1L)
+  expect_identical(par(base), list(idx = 2L, col = "_index"))
+  expect_identical(pick_join_key_pair(base, hoja), "_index")
+
+  # Con `_uuid` completo no cambia nada.
+  completa <- base
+  completa[["_uuid"]] <- c("u1", "u2", "u3")
+  expect_identical(par(completa), list(idx = 1L, col = "_uuid"))
+  expect_identical(pick_join_key_pair(completa, hoja), "_uuid")
+
+  # Si ninguna cubre todas las filas, la primera con algún valor, como antes.
+  huecos <- data.frame(`_uuid` = c("u1", NA, "u3"), `_index` = c(1, NA, 3), stringsAsFactors = FALSE, check.names = FALSE)
+  expect_identical(par(huecos), list(idx = 1L, col = "_uuid"))
+  expect_identical(pick_join_key_pair(huecos, hoja), "_uuid")
+})

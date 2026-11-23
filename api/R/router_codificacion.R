@@ -98,13 +98,8 @@
     }
   }
 
-  present <- intersect(.codif_key_candidates, names(out))
-  has_key <- any(vapply(present, function(k) .codif_key_has_values(out[[k]]), logical(1)))
-  if (!has_key) {
-    out[["_index"]] <- seq_len(nrow(out))
-    out <- out[, c("_index", setdiff(names(out), "_index")), drop = FALSE]
-  }
-  out
+  # Una llave que cubra todas las filas, o `_index` completado (codificacion_llave_fila.R).
+  .codif_asegurar_llave_de_fila(out)
 }
 
 .codif_switch_analitica_to_adapted <- function(sid) {
@@ -1039,7 +1034,7 @@ isTRUE_vec <- function(x) {
 # Shared: open a sheet's header rows and resolve column indices we may
 # need to write into. Returns NULL on structural errors so the caller can
 # skip the pregunta silently.
-.read_sheet_headers <- function(wb, sheet) {
+.read_sheet_headers <- function(wb, sheet, data_df = NULL) {
   df <- tryCatch(
     openxlsx::readWorkbook(
       wb, sheet = sheet,
@@ -1050,23 +1045,16 @@ isTRUE_vec <- function(x) {
   if (is.null(df) || nrow(df) < 2L) return(NULL)
   tech_row <- as.character(df[1, , drop = TRUE])
   tech_row[is.na(tech_row) | !nzchar(trimws(tech_row)) | toupper(trimws(tech_row)) == "NA"] <- ""
-  key_idx <- NA_integer_
-  for (candidate in .codif_key_candidates) {
-    idx <- unname(which(tech_row == candidate)[1])
-    if (is.na(idx)) next
-    values <- if (nrow(df) > 2L) df[3:nrow(df), idx, drop = TRUE] else NULL
-    if (.codif_key_has_values(values)) {
-      key_idx <- idx
-      break
-    }
-  }
+  # La llave de la hoja y la de la base se deciden juntas (codificacion_llave_fila.R).
+  llave <- .codif_llave_de_hoja(df, tech_row, data_df)
   list(
     df = df,
     tech_row = tech_row,
-    # Nombre legacy: desde v0.2 representa la primera llave útil de la
-    # plantilla, no necesariamente `_uuid`. Las hojas repeat de Kobo usan
-    # `_index` y pueden traer `_uuid` completamente vacío.
-    uuid_idx = key_idx,
+    # Nombre legacy: desde v0.2 representa la llave útil de la plantilla, no
+    # necesariamente `_uuid`. Las hojas repeat de Kobo usan `_index` y pueden
+    # traer `_uuid` completamente vacío.
+    uuid_idx = llave$idx,
+    llave_base = llave$col,
     nuevo_cod_idx = unname(which(tech_row == "nuevo_codigo")[1]),
     nueva_et_idx  = unname(which(tech_row == "nueva_etiqueta")[1])
   )
@@ -1119,12 +1107,12 @@ isTRUE_vec <- function(x) {
 # writes the nuevo_codigo / nueva_etiqueta aux block for origen=="nuevo"
 # groups. Silently skips if required headers are missing.
 .patch_text_sheet <- function(wb, sheet, recod_col, source_col, grupos, data_df) {
-  h <- .read_sheet_headers(wb, sheet)
+  h <- .read_sheet_headers(wb, sheet, data_df)
   if (is.null(h)) return(invisible(FALSE))
   recod_idx <- unname(which(h$tech_row == recod_col)[1])
   if (is.na(h$uuid_idx) || is.na(recod_idx)) return(invisible(FALSE))
 
-  uuid_col_data <- .resolve_uuid_col(data_df)
+  uuid_col_data <- h$llave_base
   if (is.na(uuid_col_data) || !source_col %in% names(data_df)) return(invisible(FALSE))
 
   lookup <- .match_grupos(grupos)
@@ -1344,13 +1332,13 @@ isTRUE_vec <- function(x) {
 # se declaran en el bloque aux.
 .patch_so_padre_sheet <- function(wb, sheet, parent_col, text_col, grupos, data_df,
                                   reserved_codes = character(0)) {
-  h <- .read_sheet_headers(wb, sheet)
+  h <- .read_sheet_headers(wb, sheet, data_df)
   if (is.null(h)) return(invisible(FALSE))
   recod_col <- paste0(parent_col, "_recod")
   recod_idx <- unname(which(h$tech_row == recod_col)[1])
   if (is.na(h$uuid_idx) || is.na(recod_idx)) return(invisible(FALSE))
 
-  uuid_col_data <- .resolve_uuid_col(data_df)
+  uuid_col_data <- h$llave_base
   if (is.na(uuid_col_data) || !parent_col %in% names(data_df)) return(invisible(FALSE))
 
   lookup <- .match_grupos(grupos, reserved_codes = reserved_codes)
@@ -1413,11 +1401,11 @@ isTRUE_vec <- function(x) {
 # de Control / notas; el adaptador la reconoce por el nombre técnico").
 .patch_sm_sheet <- function(wb, sheet, parent_col, text_col, grupos, data_df,
                             other_dummy_col = "") {
-  h <- .read_sheet_headers(wb, sheet)
+  h <- .read_sheet_headers(wb, sheet, data_df)
   if (is.null(h)) return(invisible(FALSE))
   if (is.na(h$uuid_idx) || !nzchar(text_col)) return(invisible(FALSE))
 
-  uuid_col_data <- .resolve_uuid_col(data_df)
+  uuid_col_data <- h$llave_base
   if (is.na(uuid_col_data) || !text_col %in% names(data_df)) return(invisible(FALSE))
 
   # Map codigo existente → col_idx en la hoja (lee las <parent>/<N>_recod).
@@ -1528,13 +1516,13 @@ isTRUE_vec <- function(x) {
 # primera que matchee. Los códigos (todos origen="nuevo" para integer) se
 # declaran en el bloque aux.
 .patch_integer_sheet <- function(wb, sheet, parent_col, grupos, data_df) {
-  h <- .read_sheet_headers(wb, sheet)
+  h <- .read_sheet_headers(wb, sheet, data_df)
   if (is.null(h)) return(invisible(FALSE))
   recod_col <- paste0(parent_col, "_recod")
   recod_idx <- unname(which(h$tech_row == recod_col)[1])
   if (is.na(h$uuid_idx) || is.na(recod_idx)) return(invisible(FALSE))
 
-  uuid_col_data <- .resolve_uuid_col(data_df)
+  uuid_col_data <- h$llave_base
   if (is.na(uuid_col_data) || !parent_col %in% names(data_df)) return(invisible(FALSE))
 
   comp <- .compile_integer_rules(grupos)
