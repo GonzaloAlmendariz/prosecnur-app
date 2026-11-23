@@ -434,6 +434,10 @@
 
 .tablero-lienzo-area {
   position: relative;
+  /* Contexto de apilado propio: las capas con z-index alto de los bloques (cifras y filos de las barras apiladas,
+     z 60) se quedan dentro del lienzo y no pasan por encima de las pestañas ni de la barra del bloque, que están
+     pegadas arriba del dueño del scroll (z 6 y 5). */
+  isolation: isolate;
   min-width: 0;
   padding: var(--pulso-space-4) var(--pulso-space-4) var(--pulso-space-6);
   background: var(--pulso-bg);
