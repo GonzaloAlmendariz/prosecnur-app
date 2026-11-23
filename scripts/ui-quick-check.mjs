@@ -471,6 +471,8 @@ export async function startStack(opts, logDir) {
         PULSO_PORT: String(started.apiPort),
         PULSO_OPEN_BROWSER: "false",
         PULSO_BOOTSTRAP_PROJECT: opts.project || "",
+        // Una corrida de capturas no reinstala el paquete R de la máquina (launcher/launch.R).
+        PULSO_NO_REINSTALL: "1",
       },
     });
     await waitForHttp(`${started.apiUrl}/api/system/health`, {

@@ -63,6 +63,11 @@ cat(sprintf("[prosecnur-app] repo_root = %s\n", repo_root))
 # seguir el código fuente más reciente.
 packaged_runtime <- tolower(Sys.getenv("PULSO_PACKAGED_RUNTIME", "false")) %in% c("1", "true", "yes")
 
+# Una corrida de QA (capturas, ui-quick-check) levanta su propia API y no debe tocar la
+# librería de R de la máquina: con PULSO_NO_REINSTALL el paquete instalado se deja como está.
+# Sus jobs callr corren entonces con el paquete instalado, sea cual sea su versión.
+no_reinstall <- tolower(Sys.getenv("PULSO_NO_REINSTALL", "false")) %in% c("1", "true", "yes")
+
 # Deprecación amable de PULSO_PROSECNUR_DEV: si alguien todavía lo tiene
 # seteado por costumbre, avisamos y seguimos. El prosecnur externo ya no
 # se usa; ignorar la variable no rompe nada.
@@ -81,7 +86,10 @@ if (nzchar(Sys.getenv("PULSO_PROSECNUR_DEV", ""))) {
 # sigue con la versión vieja). Reinstalamos automáticamente cuando la fuente
 # cambió, para que ningún job corra código viejo. Solo reinstala si de verdad
 # hay staleness (chequeo de mtime instantáneo); si falla, avisa pero no bloquea.
-if (!packaged_runtime) local({
+if (!packaged_runtime && no_reinstall) {
+  cat("[prosecnur-app] PULSO_NO_REINSTALL: el paquete instalado no se toca.\n")
+}
+if (!packaged_runtime && !no_reinstall) local({
   installed_dir <- tryCatch(find.package("prosecnurapp"), error = function(e) NA_character_)
   needs_reinstall <- is.na(installed_dir)
   if (!needs_reinstall) {
