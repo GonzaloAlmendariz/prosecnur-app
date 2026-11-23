@@ -56,7 +56,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
   const dialogo = usePublicacionStore((s) => s.dialogo);
   const { publicar, publicarEnlace, generacion } = useArmadoDelPaquete(tablero.identidad.titulo.trim());
   const abrirConfiguracion = useAbrirConfiguracion();
-  const abrirConexiones = useCallback(() => abrirConfiguracion("connections"), [abrirConfiguracion]);
+  const abrirConexiones = useCallback(() => abrirConfiguracion("cloudflare"), [abrirConfiguracion]);
 
   useEffect(() => {
     void usePublicacionStore.getState().cargarConexion();

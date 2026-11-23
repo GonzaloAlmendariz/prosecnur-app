@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { seccionDeConfiguracion } from "./seccionesConfiguracion";
+import { seccionDeConfiguracion, tarjetaDeConfiguracion } from "./seccionesConfiguracion";
 import { searchSinConfiguracion } from "./useAbrirConfiguracion";
 
 describe("configuración por dirección (L7)", () => {
@@ -17,5 +17,12 @@ describe("configuración por dirección (L7)", () => {
 
   test("un foco que no es de la configuración se respeta al cerrar", () => {
     expect(searchSinConfiguracion("?panel=configuracion&foco=base-2", false)).toBe("?foco=base-2");
+  });
+
+  test('foco=cloudflare abre Conexiones y llega a la tarjeta de Cloudflare ("Abrir Conexiones" de Publicación)', () => {
+    expect(seccionDeConfiguracion("cloudflare")).toBe("connections");
+    expect(tarjetaDeConfiguracion("cloudflare")).toBe("cloudflare");
+    expect(tarjetaDeConfiguracion("connections")).toBeNull();
+    expect(tarjetaDeConfiguracion(null)).toBeNull();
   });
 });

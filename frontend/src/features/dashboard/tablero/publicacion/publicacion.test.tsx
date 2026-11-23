@@ -89,11 +89,14 @@ describe("Publicación > Paquete", () => {
     expect(usePublicacionStore.getState().dialogo).toBe("revision");
   });
 
-  it("combinaciones de filtros dice la misma cifra en Contenido, en el alcance y en el efecto", () => {
+  it("combinaciones de filtros dice la misma cifra en el alcance y en el efecto, y su tarjeta sale una sola vez", () => {
     // estados = 4 cuenta la vista sin filtro; las combinaciones con filtro son 3 en toda la pestaña.
     montar();
     const texto = nodo.textContent ?? "";
     expect(texto).toContain("Combinaciones de filtros3");
+    // "Efecto en el estudio" ya la cuenta: Contenido no la repite y queda con cuatro tarjetas.
+    expect([...nodo.querySelectorAll(".pulso-cifra-tarjeta dt")].filter((d) => d.textContent === "Combinaciones de filtros")).toHaveLength(1);
+    expect(nodo.querySelector('[data-qa-geometry-group="tablero/publicacion/contenido"]')?.querySelectorAll(".pulso-cifra-tarjeta")).toHaveLength(4);
     expect(texto).toContain("Porcentajes del estudio completo y de 3 combinaciones de filtros");
     expect(texto).not.toMatch(/\b4 combinaciones/);
   });

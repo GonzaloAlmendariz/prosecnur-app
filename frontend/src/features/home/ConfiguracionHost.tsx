@@ -4,7 +4,7 @@ import { lazyWithReload } from "../../lib/lazyWithReload";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { useDireccion } from "../../lib/navegacion/useDireccion";
 import { useFoco } from "../../lib/navegacion/useFoco";
-import { seccionDeConfiguracion } from "./seccionesConfiguracion";
+import { seccionDeConfiguracion, tarjetaDeConfiguracion } from "./seccionesConfiguracion";
 import { PANEL_CONFIGURACION } from "./panelesHome";
 import { searchSinConfiguracion } from "./useAbrirConfiguracion";
 
@@ -26,6 +26,7 @@ export function ConfiguracionHost() {
   const [focoDelQuery] = useFoco();
   const foco = useDireccion()?.foco ?? focoDelQuery;
   const seccion = seccionDeConfiguracion(foco);
+  const tarjeta = tarjetaDeConfiguracion(foco);
   const navigate = useNavigate();
   // Cerrar también suelta el `foco` de sección: si no, Carga heredaría un
   // `foco=connections` que en su gramática significa otra cosa.
@@ -43,7 +44,7 @@ export function ConfiguracionHost() {
   if (!montada) return null;
   return (
     <Suspense fallback={null}>
-      <ConfiguracionDialogo abierto={panel.abierto} onClose={cerrar} seccion={seccion} />
+      <ConfiguracionDialogo abierto={panel.abierto} onClose={cerrar} seccion={seccion} tarjeta={tarjeta} />
     </Suspense>
   );
 }

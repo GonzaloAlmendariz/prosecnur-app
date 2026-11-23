@@ -3,18 +3,18 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { conNivel } from "../../lib/navegacion/direccion";
 import { searchConPanel, searchSinPanel } from "../../lib/navegacion/paneles";
 import { PANEL_CONFIGURACION } from "./panelesHome";
-import type { SettingsTab } from "./seccionesConfiguracion";
+import type { DestinoDeConfiguracion } from "./seccionesConfiguracion";
 
 /**
  * Abre la configuración global sobre la ruta actual, en una sección (L7):
  * `?…&panel=configuracion&foco=connections`. Al cerrarla se vuelve a la misma
  * dirección, así que quien la abrió desde un paso de Carga sigue en ese paso.
  */
-export function useAbrirConfiguracion(): (seccion: SettingsTab) => void {
+export function useAbrirConfiguracion(): (seccion: DestinoDeConfiguracion) => void {
   const location = useLocation();
   const navigate = useNavigate();
   return useCallback(
-    (seccion: SettingsTab) => {
+    (seccion: DestinoDeConfiguracion) => {
       const search = conNivel(searchConPanel(location.search, PANEL_CONFIGURACION), "foco", seccion);
       navigate({ pathname: location.pathname, search }, { replace: true });
     },

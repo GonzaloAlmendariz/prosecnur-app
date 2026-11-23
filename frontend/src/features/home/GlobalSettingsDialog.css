@@ -47,3 +47,9 @@
 .home-credit-section .pulso-panel-header {
   margin-bottom: var(--pulso-space-2);
 }
+
+/* Tarjeta a la que llega un enlace (Publicación, "Abrir Conexiones"): el foco se ve sobre ella. */
+.home-connection-card[data-tarjeta-de-configuracion]:focus-visible {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: 3px;
+}

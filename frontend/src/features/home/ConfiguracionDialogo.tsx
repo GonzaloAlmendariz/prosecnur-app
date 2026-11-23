@@ -1,5 +1,5 @@
 import { GlobalSettingsDialog } from "./GlobalSettingsDialog";
-import type { SettingsTab } from "./seccionesConfiguracion";
+import type { SettingsTab, TarjetaDeConfiguracion } from "./seccionesConfiguracion";
 import { PULSO_FULL_NAME } from "./HomePage";
 import { RELEASE_NOTES } from "./releaseNotes";
 
@@ -12,10 +12,12 @@ export default function ConfiguracionDialogo({
   abierto,
   onClose,
   seccion,
+  tarjeta = null,
 }: {
   abierto: boolean;
   onClose: () => void;
   seccion: SettingsTab | null;
+  tarjeta?: TarjetaDeConfiguracion | null;
 }) {
   return (
     <GlobalSettingsDialog
@@ -24,6 +26,7 @@ export default function ConfiguracionDialogo({
       pulsoName={PULSO_FULL_NAME}
       onClose={onClose}
       seccionInicial={seccion}
+      tarjetaInicial={tarjeta}
     />
   );
 }

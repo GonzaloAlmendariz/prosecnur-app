@@ -123,7 +123,7 @@ export function ConexionCloudflare({ estadoInicial = null }: { estadoInicial?: E
   const libre = ocupado === null;
 
   return (
-    <article className="home-connection-card home-connection-card--cloudflare" aria-labelledby={`${idToken}-titulo`}>
+    <article className="home-connection-card home-connection-card--cloudflare" aria-labelledby={`${idToken}-titulo`} tabIndex={-1} data-tarjeta-de-configuracion="cloudflare">
       <div className="home-connection-top">
         <span className="home-connection-icon" aria-hidden="true">
           <Cloud size={18} strokeWidth={2.1} />

@@ -95,11 +95,14 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
   const combinaciones = combinacionesDeFiltros(resumen);
   const filtros = tablero.cortes.variables;
   const categorias = filtros.reduce((n, v) => n + (fuente?.variables.find((x) => x.variable === v)?.categorias.length ?? 0), 0);
+  // "Efecto en el estudio" ya cuenta las combinaciones de filtros en su primera tarjeta: Contenido no la repite (y queda
+  // con cuatro tarjetas, que se reparten parejas también en angosto).
+  const conEfecto = !!resumen.efecto && resumen.efecto.grupos > 0;
   const cifras = [
     { id: "paginas", rotulo: resumen.paginas === 1 ? "Página" : "Páginas", valor: formatoConteo(resumen.paginas) },
     { id: "bloques", rotulo: resumen.bloques === 1 ? "Bloque" : "Bloques", valor: formatoConteo(resumen.bloques) },
     { id: "filtros", rotulo: filtros.length === 1 ? "Filtro" : "Filtros", valor: formatoConteo(filtros.length), nota: categorias ? plural(categorias, "categoría") : undefined },
-    { id: "estados", rotulo: combinaciones === 1 ? "Combinación de filtros" : "Combinaciones de filtros", valor: formatoConteo(combinaciones), nota: filtros.length ? (resumen.filtros.cruzar_dos ? "Uno y dos filtros" : "Un filtro a la vez") : "Sin filtros" },
+    ...(conEfecto ? [] : [{ id: "estados", rotulo: combinaciones === 1 ? "Combinación de filtros" : "Combinaciones de filtros", valor: formatoConteo(combinaciones), nota: filtros.length ? (resumen.filtros.cruzar_dos ? "Uno y dos filtros" : "Un filtro a la vez") : "Sin filtros" }]),
     { id: "peso", rotulo: "Peso de los datos", valor: textoDelPeso(resumen.peso_estimado_bytes), nota: `Se arma en ${textoDelTiempo(resumen.segundos_estimados).toLowerCase()}` },
   ];
   // Un bloque se omite en varios archivos (uno por combinación): se cuentan bloques, no archivos.

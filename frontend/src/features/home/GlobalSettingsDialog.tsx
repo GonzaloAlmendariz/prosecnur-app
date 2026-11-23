@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { PulsoSwitch } from "../../components/PulsoSwitch";
 import { useFocoDeVuelta } from "../../components/useFocoDeVuelta";
-import type { SettingsTab } from "./seccionesConfiguracion";
+import type { SettingsTab, TarjetaDeConfiguracion } from "./seccionesConfiguracion";
 import { createPortal } from "react-dom";
 import { BotonCerrar } from "../../components/BotonCerrar";
 import { GlidingTabList } from "../../components/GlidingTabList";
@@ -65,6 +65,8 @@ type GlobalSettingsDialogProps = {
   onClose: () => void;
   /** Sección con la que abre; sin ella, Conexiones. */
   seccionInicial?: SettingsTab | null;
+  /** Tarjeta de Conexiones a la que llega: la deja a la vista y con el foco (Publicación, "Abrir Conexiones"). */
+  tarjetaInicial?: TarjetaDeConfiguracion | null;
 };
 
 type ProviderMeta = {
@@ -359,7 +361,7 @@ function profileDetail(profile: ConnectionProfileState, isKobo: boolean): string
 /** Tope de la salida si animationend no llega: la animación dura 200 ms (home-v2.css). */
 const SALIDA_RESPALDO_MS = 320;
 
-export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionInicial }: GlobalSettingsDialogProps) {
+export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionInicial, tarjetaInicial = null }: GlobalSettingsDialogProps) {
   const closeRef = useRef<HTMLButtonElement | null>(null);
   const [activeTab, setActiveTab] = useState<SettingsTab>("connections");
   const [connections, setConnections] = useState<Record<ConnectionProvider, ConnectionTokenState>>(EMPTY_CONNECTIONS);
@@ -475,6 +477,19 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
   useEffect(() => {
     if (open && seccionInicial) setActiveTab(seccionInicial);
   }, [open, seccionInicial]);
+
+  // Llega a una tarjeta de Conexiones: desplazada a la vista y con el foco, después del foco de apertura.
+  useEffect(() => {
+    if (!open || !tarjetaInicial || activeTab !== "connections") return undefined;
+    const cuadro = requestAnimationFrame(() => {
+      const tarjeta = document.querySelector<HTMLElement>(`[data-tarjeta-de-configuracion="${tarjetaInicial}"]`);
+      if (!tarjeta) return;
+      const reducido = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      tarjeta.scrollIntoView?.({ block: "start", behavior: reducido ? "auto" : "smooth" });
+      tarjeta.focus({ preventScroll: true });
+    });
+    return () => cancelAnimationFrame(cuadro);
+  }, [open, tarjetaInicial, activeTab]);
 
   if (!open && !saliendo) return null;
   const estado = open ? "open" : "closed";

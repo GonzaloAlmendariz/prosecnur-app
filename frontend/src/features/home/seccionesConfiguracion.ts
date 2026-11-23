@@ -4,10 +4,21 @@
 
 export type SettingsTab = "appearance" | "connections" | "notes" | "credits";
 
-/** `foco` → sección. Acepta «conexiones», el nombre con que enlaza Carga. */
+/** Tarjeta de Conexiones a la que llega un enlace: la configuración abre en Conexiones, desplazada y con el foco en ella. */
+export type TarjetaDeConfiguracion = "cloudflare";
+
+/** Lo que se puede pedir al abrir la configuración: una sección o una tarjeta de Conexiones. */
+export type DestinoDeConfiguracion = SettingsTab | TarjetaDeConfiguracion;
+
+/** `foco` → tarjeta de Conexiones (`foco=cloudflare`, desde Publicación), o `null`. */
+export function tarjetaDeConfiguracion(foco: string | null | undefined): TarjetaDeConfiguracion | null {
+  return (foco ?? "").trim().toLowerCase() === "cloudflare" ? "cloudflare" : null;
+}
+
+/** `foco` → sección. Acepta "conexiones", el nombre con que enlaza Carga, y una tarjeta de Conexiones. */
 export function seccionDeConfiguracion(foco: string | null | undefined): SettingsTab | null {
   const valor = (foco ?? "").trim().toLowerCase();
-  if (valor === "conexiones") return "connections";
+  if (valor === "conexiones" || tarjetaDeConfiguracion(valor)) return "connections";
   if (valor === "appearance" || valor === "connections" || valor === "notes" || valor === "credits") return valor;
   return null;
 }
