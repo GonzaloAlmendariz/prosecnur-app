@@ -471,6 +471,9 @@ Decisiones tomadas el 2026-11-22 sin consulta (Gonzalo pidió seguir sin pregunt
 | Fechas de campo con barras (SurveyMonkey) | Se leen con un solo orden para toda la columna; si día/mes y mes/día valen los dos, no se publica y se dice | En `acrconta` salió del 25 de mayo al 21 de julio de 2026, leído como mes/día/año |
 | Barras sobre 100 en la lista de áreas de un mapa | Igual que en las barras, cuando la cifra es un porcentaje | Un mapa de cobertura con 15 % a 17 % por distrito muestra barras cortas |
 | Alto de un bloque en la cuadrícula | El alto que declara el analista es un mínimo: el bloque crece con su contenido y lo habitual no se recorta. Solo al pasar unas 14 filas de cuadrícula el cuerpo se desplaza por dentro, con el borde inferior desvanecido. Un bloque más alto que su contenido lo centra o reparte | Se probó primero con alto fijo y recortaba la quinta opción de una escala; se descartó al leer las capturas del proyecto real |
+| Tablero guardado con huecos entre bloques | Al abrirlo se compacta con la misma regla del lienzo y se guarda una vez, así que el proyecto queda como "sin guardar" | Se prefirió a que la vista previa y lo publicado salieran de documentos distintos |
+| Botón "Vistas" del lector | Pasó al final del grupo de acciones para que su panel quede contra el borde derecho | Cambia el orden del prototipo aprobado |
+| Resaltado con un clic | Aplica entre bloques de la misma pregunta; el panel ahora lo dice así | Antes decía "en los demás bloques" |
 | Tabla de la ficha con varias bases | Se declaró como tabla permitida de la superficie publicada | `superficiePublicada.ts` |
 
 ## Decisiones de Gonzalo (2026-11-20, ronda de preguntas)
