@@ -328,3 +328,23 @@ test_that("un promedio oculto con filtro no se despeja del total menos las demá
     }
   }
 })
+
+test_that("el promedio por grupo publica como base la de casos con respuesta sustantiva, igual que sin grupos (acnur_acg)", {
+  sid <- .tpr_abrir()
+  cfg <- .analitica_config_get(sid)
+  cfg$codebook$codigos_solo_si_presentes <- list(98L, 99L)
+  .analitica_config_set(sid, cfg)
+  fuente <- .t_fuente(sid)
+  var <- "M4_employment"; entran <- as.character(1:4)
+  minimo <- list(suprimir = 1L, insuficiente = 1L)
+  sin <- .tpr_promedio(fuente, var, minimo = minimo)
+  con <- .tpr_promedio(fuente, var, cruce = "M3_edu", minimo = minimo)
+  ref <- .tpr_referencia(fuente$data, var, entran)
+  # Hay códigos especiales con casos: la base de la tabla es mayor que la sustantiva.
+  expect_gt(con$base_tabla, ref$n)
+  expect_identical(sin$base, ref$n)
+  expect_identical(con$base, ref$n)
+  # Suma de las bases de los grupos (todos los casos tienen grupo).
+  expect_true(all(nzchar(as.character(fuente$data$M3_edu)) & !is.na(fuente$data$M3_edu)))
+  expect_identical(sum(vapply(con$celdas, `[[`, integer(1), "denominador")), con$base)
+})

@@ -49,8 +49,9 @@
 # codigo "promedio", etiqueta "Promedio", segmento_* del cruce, valor, n y
 # denominador (los dos, la base del promedio) y estado. Sin cruce, `base` del
 # resultado es la base del promedio (casos con respuesta sustantiva, ADR 0151
-# §7: "los casos válidos en una media"); con cruce, la del cruce. `base_tabla`
-# es la de la tabla de la pregunta (quienes la respondieron, contando los
+# §7: "los casos válidos en una media"); con cruce, la suma de las bases de sus
+# grupos, también casos con respuesta sustantiva. `base_tabla` es la de la tabla
+# o del cruce de la pregunta (quienes la respondieron, contando los
 # códigos especiales), la misma que publica su frecuencia. Si el promedio se
 # oculta para no despejar una opción, `base` va null: daría la suma de las
 # sustantivas. El resultado trae además `codigos`, los códigos que entraron.
@@ -211,9 +212,12 @@
                 celdas = list()))
   }
   protegido <- any(vapply(celdas, `[[`, logical(1), "protege"))
+  # Una sola definición de `base`, con y sin grupos: casos con respuesta sustantiva.
+  # Con grupos es la suma de las bases de sus grupos (lo que publica cada celda); la
+  # base del cruce (que cuenta también los códigos especiales) queda en `base_tabla`.
   base <- if (is.null(segmento)) {
     if (length(celdas)) celdas[[1]]$n else 0L
-  } else t$base
+  } else as.integer(sum(vapply(celdas, `[[`, integer(1), "n")))
   list(
     base = base, base_tabla = t$base, base_oculta = protegido && is.null(segmento),
     avisos = avisos, orden = t$orden, codigos = as.list(cods$entran),
