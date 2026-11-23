@@ -75,3 +75,23 @@ test_that("el Excel de bases guarda como número lo que es número, y deja texto
   expect_type(out$cod, "character")
   expect_type(out$id, "character")
 })
+
+test_that("una dummy rotulada sólo con su opción lleva la pregunta delante", {
+  # Ser Adolescente 2026: `p10.99` y `p25.99` se llamaban igual ("No responde") en el SAV.
+  inst <- inst_dummies()
+  inst$choices <- data.frame(list_name = c("emo", "emo"), name = c("1", "99"),
+                             label = c("Angustia", "No responde"), stringsAsFactors = FALSE)
+  df <- data.frame(id = 1:2)
+  df[["P26.99"]] <- haven::labelled(c(1, 0), labels = c(No = 0, `Sí` = 1), label = "No responde")
+  df[["P26.1"]] <- haven::labelled(c(1, 0), labels = c(No = 0, `Sí` = 1), label = "Rótulo propio")
+  out <- .bases_dummies_si_no(df, inst)
+  expect_identical(attr(out[["P26.99"]], "label"), "¿Qué emociones te provocó? No responde")
+  # Un rótulo que no es el de la opción se respeta.
+  expect_identical(attr(out[["P26.1"]], "label"), "Rótulo propio")
+
+  # Instrumento ya leído: el tipo viene sin la lista y la lista va en `list_name`.
+  inst$survey$list_name <- c("emo", "emo_r", "gen")
+  inst$survey$type <- c("select_multiple", "select_multiple", "select_one")
+  out2 <- .bases_dummies_si_no(df, inst)
+  expect_identical(attr(out2[["P26.99"]], "label"), "¿Qué emociones te provocó? No responde")
+})

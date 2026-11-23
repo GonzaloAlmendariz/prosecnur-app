@@ -20,6 +20,34 @@
   if (is.na(lab)) "" else lab
 }
 
+# Ser Adolescente 2026 (2026-11-23): las dummies de `p10` y `p25` llegaban rotuladas sólo con la
+# opción, así que `p10.99` y `p25.99` se llamaban igual ("No responde") en el SAV y el libro.
+# Si el rótulo es exactamente el texto de la opción en el instrumento (o está vacío), se le
+# antepone la pregunta. Un rótulo distinto se deja como está: no se sabe qué lleva ya.
+.bases_dummy_rotulo_con_pregunta <- function(x, rp_inst, madre, columna) {
+  lab <- trimws(as.character(attr(x, "label", exact = TRUE) %||% "")[1L])
+  if (is.na(lab)) lab <- ""
+  sv <- rp_inst$survey
+  ch <- rp_inst$choices
+  if (!is.data.frame(ch) || !all(c("list_name", "name") %in% names(ch))) return(lab)
+  # El instrumento leído trae la lista en `list_name` y el tipo sin ella; el crudo, en el tipo.
+  fila_madre <- match(madre, sv$name)
+  lista <- if ("list_name" %in% names(sv)) as.character(sv$list_name[fila_madre]) else NA_character_
+  if (is.na(lista) || !nzchar(trimws(lista))) {
+    lista <- sub("^select_multiple\\s*", "", as.character(sv$type[fila_madre]) %||% "")
+  }
+  lista <- trimws(lista)
+  codigo <- sub("^.*[./]", "", columna)
+  col <- if ("label" %in% names(ch)) "label" else grep("^label", names(ch), value = TRUE)[1L]
+  if (is.na(lista) || !nzchar(lista) || is.na(col)) return(lab)
+  fila <- which(as.character(ch$list_name) == lista & as.character(ch$name) == codigo)[1L]
+  opcion <- if (is.na(fila)) "" else trimws(as.character(ch[[col]][fila]))
+  if (is.na(opcion) || !nzchar(opcion) || !(lab %in% c("", opcion))) return(lab)
+  pregunta <- .bases_dummy_texto_pregunta(rp_inst, madre)
+  if (!nzchar(pregunta)) return(lab)
+  paste(pregunta, opcion)
+}
+
 .bases_dummies_si_no <- function(df, rp_inst) {
   sv <- rp_inst$survey
   if (!is.data.frame(sv) || !all(c("name", "type") %in% names(sv))) return(df)
@@ -51,6 +79,8 @@
       lab <- trimws(as.character(attr(df[[v]], "label", exact = TRUE) %||% opcion)[1L])
       pregunta <- .bases_dummy_texto_pregunta(rp_inst, sub("_recod$", "", m))
       if (nzchar(pregunta) && !startsWith(lab, pregunta)) attr(df[[v]], "label") <- paste(pregunta, lab)
+    } else {
+      attr(df[[v]], "label") <- .bases_dummy_rotulo_con_pregunta(df[[v]], rp_inst, m, v)
     }
   }
   df
