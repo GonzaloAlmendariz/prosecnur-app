@@ -21,6 +21,7 @@ import { escenasDelRecorrido } from "../escenas/entradas";
 import { Escenario } from "../escenas/Escenario";
 import type { FuenteDeEscenas } from "../escenas/fuente";
 import type { Recorrido } from "../modelo/tipos";
+import { franjaDeLectura } from "./franjaDeLectura";
 import { rotuloDeFiltroDe } from "./Lamina";
 import "./lectura.css";
 
@@ -39,31 +40,58 @@ export type LecturaPorLaminasProps = {
   alListo?: (listo: boolean) => void;
 };
 
-/** Franja central de la ventana en que un apartado pasa a ser el activo (prototipo: 42 % arriba y abajo). */
-const FRANJA_CENTRAL = "-42% 0px -42% 0px";
+/** Ancho bajo el que el escenario va arriba del texto (`lectura.css`). */
+const ESCENARIO_ARRIBA = "(max-width: 1100px)";
 
 function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, desde = 0, alListo }: { recorrido: Recorrido; fuente: FuenteDeEscenas; movimientoReducido: boolean; alExplorar?: (i: number) => void; desde?: number; alListo?: (listo: boolean) => void }) {
   const escenas = useMemo(() => escenasDelRecorrido(fuente.tablero, fuente.recorrido), [fuente]);
   const n = escenas.length;
   const [activa, setActiva] = useState(Math.max(0, Math.min(n - 1, desde)));
   const texto = useRef<HTMLOListElement | null>(null);
+  const fijo = useRef<HTMLDivElement | null>(null);
+  const hoja = useRef<HTMLDivElement | null>(null);
   const rotuloDeFiltro = useMemo(() => rotuloDeFiltroDe(fuente.tablero, fuente.categorias), [fuente.tablero, fuente.categorias]);
 
-  // Activo es el apartado que cruza la franja central de la ventana.
+  // Alto del escenario fijo, para que los apartados lo descuenten cuando va arriba del texto (`lectura.css`).
+  useEffect(() => {
+    const el = fijo.current;
+    const raiz = hoja.current;
+    if (!el || !raiz || typeof ResizeObserver === "undefined") return undefined;
+    const medir = () => raiz.style.setProperty("--leer-alto-fijo", `${Math.round(el.getBoundingClientRect().height)}px`);
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  // Activo es el apartado que cruza la franja de lectura de la ventana (`franjaDeLectura`): con el escenario arriba,
+  // la del texto que queda bajo él (el escenario queda fijo
+  // en lo alto de la ventana: su borde inferior es su alto). Se vuelve a calcular al cambiar el tamaño de la ventana.
   useEffect(() => {
     const raiz = texto.current;
     if (!raiz || typeof IntersectionObserver === "undefined") return undefined;
     const items = [...raiz.querySelectorAll<HTMLElement>(".tb-lectura-rec-item")];
-    const obs = new IntersectionObserver(
-      (entradas) => {
-        const dentro = entradas.filter((x) => x.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
-        const i = dentro ? items.indexOf(dentro.target as HTMLElement) : -1;
-        if (i >= 0) setActiva(i);
-      },
-      { rootMargin: FRANJA_CENTRAL, threshold: [0, 0.5, 1] },
-    );
-    items.forEach((it) => obs.observe(it));
-    return () => obs.disconnect();
+    let obs: IntersectionObserver | null = null;
+    const observar = () => {
+      obs?.disconnect();
+      const arriba = typeof window.matchMedia === "function" && window.matchMedia(ESCENARIO_ARRIBA).matches;
+      const fin = arriba && fijo.current ? fijo.current.getBoundingClientRect().height : null;
+      obs = new IntersectionObserver(
+        (entradas) => {
+          const dentro = entradas.filter((x) => x.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
+          const i = dentro ? items.indexOf(dentro.target as HTMLElement) : -1;
+          if (i >= 0) setActiva(i);
+        },
+        { rootMargin: franjaDeLectura(window.innerHeight, fin), threshold: [0, 0.5, 1] },
+      );
+      items.forEach((it) => obs?.observe(it));
+    };
+    observar();
+    window.addEventListener("resize", observar);
+    return () => {
+      window.removeEventListener("resize", observar);
+      obs?.disconnect();
+    };
   }, [n]);
 
   return (
@@ -72,7 +100,7 @@ function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, d
         <b>{recorrido.nombre.trim() || "Recorrido sin nombre"}</b>
         <small>{`${n} ${n === 1 ? "escena" : "escenas"}`}</small>
       </header>
-      <div className="tb-leer" data-estilo={fuente.recorrido.estilo}>
+      <div ref={hoja} className="tb-leer" data-estilo={fuente.recorrido.estilo}>
         <ol ref={texto} className="tb-leer-texto tb-lectura-rec-lista" data-qa-geometry-group="tablero/recorridos-lectura" data-qa-geometry-contract="intrinsic">
           {escenas.map((e, i) => {
             const parrafo = (e.lectura.trim() || e.apoyo.trim());
@@ -93,7 +121,7 @@ function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, d
             );
           })}
         </ol>
-        <div className="tb-leer-fijo">
+        <div ref={fijo} className="tb-leer-fijo">
           <Escenario fuente={fuente} escenas={escenas} indice={activa} movimientoReducido={movimientoReducido} alListo={alListo} />
           <span className="tb-leer-cuenta" aria-live="polite">{`Escena ${activa + 1} de ${n}`}</span>
         </div>

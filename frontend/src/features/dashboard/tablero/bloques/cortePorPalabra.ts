@@ -13,10 +13,15 @@
  */
 
 import { useLayoutEffect, type RefObject } from "react";
+import { recortesDistintos } from "./recorteDistintivo";
 
 /** Rótulos que la hoja limita a un número de líneas. */
 export const ROTULOS_CON_LIMITE =
   ".tb-bloque-titulo, .tb-barra-rot, .tb-escala-rot, .tb-cruce-nombre, .tb-agrupada-rot, .tb-calor-rot, .tb-calor-col, .tb-dona-ley-rot, .tb-radar-valores > li > span, .tb-tabla-rot, .tb-escala-ley > li, .tb-lineas-x > span, .tb-mapa-numeros > li > span:first-of-type, .tb-cifra-rot, .tb-dona-centro > small, .tb-dispersion-eje-x, .tb-dispersion-eje-y";
+
+/** Rótulos de fila que se leen juntos: si dos coinciden tras el recorte, se vuelven a recortar por el medio. */
+export const ROTULOS_DE_FILA =
+  ".tb-calor-rot, .tb-tabla-rot, .tb-escala-rot, .tb-agrupada-rot, .tb-barra-rot, .tb-radar-valores > li > span";
 
 /** Una entrada de leyenda con más caracteres que estos no cabe junto a otras en una línea. */
 export const LARGO_DE_LEYENDA_EN_LINEA = 26;
@@ -83,6 +88,31 @@ function ajustar(el: HTMLElement, estados: WeakMap<Text, Estado>): void {
   estados.set(nodo, { entero: estado.entero, puesto });
 }
 
+/**
+ * Las filas de un bloque cuyo recorte coincide con el de otra de enunciado distinto se recortan por el medio, para que
+ * se distingan. Las demás quedan como las dejó `ajustar`.
+ */
+function distinguirFilas(raiz: HTMLElement, estados: WeakMap<Text, Estado>): void {
+  const filas = [...raiz.querySelectorAll<HTMLElement>(ROTULOS_DE_FILA)].flatMap((el) => {
+    const nodo = nodoDeTexto(el);
+    const estado = nodo ? estados.get(nodo) : undefined;
+    return nodo && estado ? [{ el, nodo, estado }] : [];
+  });
+  if (filas.length < 2) return;
+  const nuevos = recortesDistintos(
+    filas.map((f) => f.estado.entero),
+    filas.map((f) => f.estado.puesto),
+    (i, texto) => {
+      filas[i].nodo.nodeValue = texto;
+      return !recortado(filas[i].el);
+    },
+  );
+  filas.forEach((f, i) => {
+    f.nodo.nodeValue = nuevos[i];
+    estados.set(f.nodo, { entero: f.estado.entero, puesto: nuevos[i] });
+  });
+}
+
 /** Marca las leyendas con algún nombre largo: la hoja las pasa a lista vertical. */
 function marcarLeyendas(raiz: HTMLElement, estados: WeakMap<Text, Estado>): void {
   raiz.querySelectorAll<HTMLElement>(".tb-escala-ley").forEach((ley) => {
@@ -108,6 +138,7 @@ export function useCortePorPalabra(bloque: RefObject<HTMLElement | null>): void 
       propio = true;
       marcarLeyendas(raiz, estados);
       raiz.querySelectorAll<HTMLElement>(ROTULOS_CON_LIMITE).forEach((el) => ajustar(el, estados));
+      distinguirFilas(raiz, estados);
       // Los cambios de esta pasada llegan al observador como microtarea: se descartan ahí.
       queueMicrotask(() => {
         mo?.takeRecords();

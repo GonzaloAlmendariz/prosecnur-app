@@ -183,23 +183,52 @@
   color: var(--pulso-text-soft);
 }
 
-@media (max-width: 860px) {
+/* Por debajo de 1100 px el escenario pasa arriba, fijo y a lo ancho que deja el alto de la ventana, y el texto corre
+   debajo: a 1024 px de ancho, al lado del texto, la letra de los gráficos baja de 6 px. `--leer-reserva` es el alto
+   que se deja al texto bajo el escenario; `--leer-alto-fijo` lo mide la lectura (`LecturaPorLaminas`) y hace que cada
+   apartado ocupe el tramo visible bajo el escenario y se alinee ahí al abrirse. */
+@media (max-width: 1100px) {
   .tb-leer {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
   }
 
   .tb-leer-fijo {
+    --leer-reserva: 170px;
     order: -1;
     top: 0;
     z-index: 2;
+    align-items: center;
+    max-width: none;
     margin: 0;
     padding: 8px 0 10px;
     background: var(--pulso-bg);
   }
 
+  .tb-leer-fijo > .tb-esc-marco {
+    width: min(100%, calc((100dvh - var(--leer-reserva)) * 16 / 9));
+  }
+
+  .tb-leer-texto {
+    padding-bottom: 0;
+  }
+
   .tb-leer-apartado {
-    min-height: 50vh;
+    justify-content: flex-start;
+    gap: var(--pulso-space-2);
+    min-height: max(96px, calc(100dvh - var(--leer-alto-fijo, 0px)));
+    padding: 16px 0;
+    scroll-margin-top: var(--leer-alto-fijo, 0px);
+  }
+
+  /* El texto se ve por una franja baja bajo el escenario: titular y párrafo en la letra de la interfaz. */
+  .tb-leer-apartado h3 {
+    font-size: var(--pulso-type-subtitle-size);
+  }
+
+  .tb-leer-apartado p {
+    font-size: var(--pulso-type-body-size);
+    line-height: 1.5;
   }
 }
 

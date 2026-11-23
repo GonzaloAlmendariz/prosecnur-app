@@ -46,7 +46,7 @@ export function enteroDelAspecto(aspecto: ObjetoLibre, clave: string, partida: n
  * del documento o, sin él, el enunciado completo, que la hoja recorta a dos
  * líneas y deja entero en `title` (`modelo/rotulos.ts`, `tituloDePregunta`).
  * No se recorta por palabras: dos preguntas distintas daban el mismo título.
- * Nunca el nombre del tipo de bloque cuando el bloque tiene pregunta.
+ * El nombre del tipo de bloque solo cuando la pregunta no tiene rótulo ni enunciado guardado; nunca el nombre interno.
  * `completo` es el enunciado cuando el título es otro texto (el rótulo).
  */
 export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase): { titulo: string; completo: string | null } {
@@ -55,7 +55,13 @@ export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase):
   const variable = variables.length === 1 ? variables[0] : null;
   if (propio && !esEnunciado(propio)) return { titulo: propio, completo: null };
   if (propio) return tituloDePregunta(variable, propio, rotulos);
-  if (variable) return { titulo: rotulos[variable] ?? variable, completo: null };
+  if (variable) {
+    // Un bloque guardado antes de que el editor pusiera el enunciado de partida: el que el bloque guardó, y solo
+    // sin él el nombre del tipo. El nombre interno de la variable no es un título.
+    const guardado = enunciadoGuardado(bloque, variable);
+    if (rotulos[variable] || guardado) return tituloDePregunta(variable, guardado ?? "", rotulos);
+    return { titulo: CATALOGO[bloque.tipo].nombre, completo: null };
+  }
   // Una fila reúne varias cifras: su título de partida no es el de la primera ("Casos").
   if (bloque.tipo === "fila_cifras") return { titulo: "Cifras clave", completo: null };
   // El mapa de cobertura y las áreas ordenadas muestran, de partida, el porcentaje de la muestra de cada área:
