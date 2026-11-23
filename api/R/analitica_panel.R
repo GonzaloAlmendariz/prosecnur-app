@@ -1913,7 +1913,7 @@
   cb <- cfg$codebook %||% list()
   reporte_codebook_pdf(
     ctx$data, path,
-    titulo = .panel_scalar(cb$titulo_pdf, "LIBRO DE CODIGOS"),
+    titulo = .panel_scalar(cb$titulo_pdf, "LIBRO DE CÓDIGOS"),
     subtitulo = .panel_scalar(cb$subtitulo_pdf, ""),
     ord = (attr(ctx$data, "instrumento_reporte", exact = TRUE) %||% list())$orders_list,
     codigos_solo_si_presentes = .panel_report_codebook_codes(cfg),

@@ -67,7 +67,7 @@
       reporte_codebook_pdf(
         df = data_out,
         output_file = out_path,
-        titulo = calc_str(cb_cfg$titulo_pdf, "LIBRO DE CODIGOS"),
+        titulo = calc_str(cb_cfg$titulo_pdf, "LIBRO DE CÓDIGOS"),
         subtitulo = calc_str(cb_cfg$subtitulo_pdf, ""),
         ord = (attr(data_out, "instrumento_reporte", exact = TRUE) %||% list())$orders_list,
         codigos_solo_si_presentes = codigos,

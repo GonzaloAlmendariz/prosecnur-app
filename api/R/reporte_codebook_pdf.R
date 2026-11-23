@@ -436,7 +436,7 @@
 #' Genera el libro de codigos en PDF A4 a dos columnas, con indice.
 #' @noRd
 reporte_codebook_pdf <- function(df, output_file,
-                                 titulo = "Libro de codigos",
+                                 titulo = "Libro de códigos",
                                  subtitulo = "",
                                  ord = NULL,
                                  codigos_solo_si_presentes = NULL,

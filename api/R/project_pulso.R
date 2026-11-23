@@ -1341,8 +1341,11 @@
     # `.add_recoded_q()`: sin esto, `HowInfo_recod` quedaba 1,2,3,4,5,96,6 y el
     # libro de códigos mostraba "Entidad pública / trámite migratorio" detrás de
     # "Otro (especificar)".
+    # Antes de eso, el mismo orden por código que `.codificacion_orden_catalogo()`: con
+    # códigos numéricos, "Otro" (77) quedaba en medio (1, 2, 3, 77, 4, 5, 6 en Ser Adolescente).
     if (nrow(recod_rows) > 1L && exists(".orden_especiales_al_final", mode = "function")) {
-      orden <- .orden_especiales_al_final(as.character(recod_rows$name))
+      codigos_r <- as.character(recod_rows$name)
+      orden <- .orden_especiales_al_final(codigos_r[.codificacion_orden_catalogo(codigos_r)])
       recod_rows <- recod_rows[match(orden, as.character(recod_rows$name)), , drop = FALSE]
     }
 
