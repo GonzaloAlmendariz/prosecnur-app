@@ -1,8 +1,9 @@
 /**
  * Publicación > Paquete (prototipo aprobado `22-v14-maq-despues-publicacion-final`; contrato E8, 13.7). Lo que
  * tendría el tablero publicado antes de armarlo: contenido, páginas, qué más viaja, efecto de la regla de cifras,
- * filtros del lector y lo que se publica y lo que no. El destino es la carpeta o el zip; el enlace público queda
- * previsto y sin botón hasta que el estudio tenga cuenta de publicación (decisión pendiente del dueño).
+ * filtros del lector y lo que se publica y lo que no. Los destinos son la carpeta o el zip y el enlace público en
+ * Cloudflare; el destino se elige en la revisión antes de publicar. Aquí se dice si el enlace está disponible y,
+ * sin conexión, la causa y el botón que abre Conexiones.
  *
  * "Publicar" no está aquí: es la acción de la sección y vive en la barra del módulo (`BotonPublicar`), a la vista
  * en cualquier alto de ventana. Un tablero sin páginas o sin bloques muestra su vacío propio, sin cifras en cero.
@@ -23,6 +24,10 @@ import type { FuenteDelTablero, ResumenDelPaquete, Tablero } from "../modelo/tip
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
 import { falloPrevisto, causaDelFallo, combinacionesDeFiltros, plural, tableroSinContenido, textoDelPeso, textoDelTiempo } from "./modeloPublicacion";
 import { PanelEfecto } from "./PanelEfecto";
+import { conexionCompleta } from "../../../../api/publicacionCloudflare";
+import { KeyRound } from "../../../../vendor/lucide-react";
+import { TEXTO_SIN_CONEXION } from "./modeloEnlace";
+import { usePublicacionStore } from "./usePublicacionStore";
 
 export type PestanaPaqueteProps = {
   tablero: Tablero;
@@ -33,6 +38,8 @@ export type PestanaPaqueteProps = {
   onIrA: (seccion: "recorridos" | "datos" | "diseno") => void;
   /** Bloques por completar del tablero: se listan como aviso, sin impedir publicar. */
   sinTerminar?: readonly BloqueSinTerminar[];
+  /** Abre Configuración, Conexiones. */
+  onAbrirConexiones?: () => void;
 };
 
 /** Lo que viaja además de páginas y bloques. */
@@ -44,7 +51,32 @@ function queMasViaja(r: ResumenDelPaquete): { id: string; texto: string; si: boo
   ];
 }
 
-export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [] }: PestanaPaqueteProps) {
+/** La fila "Enlace público" de Destino según la conexión con Cloudflare. */
+function FilaDelEnlace({ onAbrirConexiones }: { onAbrirConexiones?: () => void }) {
+  const carga = usePublicacionStore((s) => s.cargaDeConexion);
+  const conexion = usePublicacionStore((s) => s.conexion);
+  const conectada = conexionCompleta(conexion);
+  const sabido = carga === "listo" || carga === "error";
+  let detalle = "Leyendo la conexión con Cloudflare";
+  if (sabido && !conectada) detalle = TEXTO_SIN_CONEXION;
+  else if (conectada) detalle = conexion?.subdominio ? `En ${conexion.subdominio}.workers.dev` : "Cloudflare conectado; falta probar la conexión para leer el subdominio";
+  return (
+    <li data-pendiente={conectada ? undefined : "si"}>
+      <Globe2 size={18} aria-hidden="true" />
+      <span className="tablero-publicacion-destino-texto"><strong>Enlace público</strong><small>{detalle}</small></span>
+      {conectada ? (
+        <EstadoChip label="Disponible" tone="success" />
+      ) : sabido && onAbrirConexiones ? (
+        <PulsoButton variant="secondary" size="sm" onClick={onAbrirConexiones}>
+          <KeyRound size={14} aria-hidden="true" />
+          Abrir Conexiones
+        </PulsoButton>
+      ) : null}
+    </li>
+  );
+}
+
+export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIrA, sinTerminar = [], onAbrirConexiones }: PestanaPaqueteProps) {
   const previsto = falloPrevisto(resumen);
   const pendientes = avisoDeSinTerminar(sinTerminar);
   // Sin páginas o sin bloques no hay contenido que describir: la pestaña dice qué falta y dónde se arma.
@@ -107,13 +139,9 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
             <li>
               <FolderOpen size={18} aria-hidden="true" />
               <span className="tablero-publicacion-destino-texto"><strong>Carpeta o zip</strong><small>Junto al proyecto</small></span>
-              <EstadoChip label="Elegido" tone="success" />
+              <EstadoChip label="Disponible" tone="success" />
             </li>
-            <li data-pendiente="si">
-              <Globe2 size={18} aria-hidden="true" />
-              <span className="tablero-publicacion-destino-texto"><strong>Enlace público</strong><small>Requiere una cuenta de publicación</small></span>
-              <EstadoChip label="Pendiente" tone="neutral" detail="Falta decidir la cuenta y el lugar donde se publican los tableros." />
-            </li>
+            <FilaDelEnlace onAbrirConexiones={onAbrirConexiones} />
           </ul>
           {previsto ? (
             <Alert kind="warn">{causaDelFallo(previsto, "", resumen).causa}</Alert>

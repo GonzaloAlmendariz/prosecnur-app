@@ -360,3 +360,158 @@
   min-width: 0;
   white-space: normal;
 }
+
+/* --- Enlace público (contrato de publicación en Cloudflare, 3.7) -------------------------------------------- */
+
+/* La fila Destino de la revisión: el segmentado a todo el ancho de la columna de texto y, debajo, lo que sigue
+   de la elección (la nota del zip, la causa sin conexión, el aviso de reemplazo o el nombre). */
+.tablero-publicacion-comprobaciones li[data-fila="destino"] > span {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tablero-publicacion-destino-eleccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  margin-top: var(--pulso-space-1);
+  color: var(--pulso-text);
+}
+
+.tablero-publicacion-destino-nota {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-publicacion-sin-conexion {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-publicacion-nombre {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-1);
+}
+
+.tablero-publicacion-nombre > .pulso-field {
+  align-self: stretch;
+}
+
+/* La dirección armada bajo el campo; la causa, en el tono de error. Reserva su línea para que el diálogo no salte
+   mientras se escribe. */
+.tablero-publicacion-url {
+  min-height: 1.45em;
+  margin: 0;
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.tablero-publicacion-url[data-tipo="causa"] {
+  color: var(--pulso-danger-fg);
+  font-weight: var(--pulso-weight-regular);
+}
+
+/* Resultado: la dirección publicada con sus dos acciones. */
+.tablero-publicacion-enlace-publicado {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-1) var(--pulso-space-3);
+  padding-bottom: var(--pulso-space-4);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-publicacion-enlace-rotulo {
+  grid-column: 1 / -1;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-publicacion-enlace-url {
+  min-width: 0;
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-semibold);
+  overflow-wrap: anywhere;
+  text-decoration: none;
+}
+
+.tablero-publicacion-enlace-url:hover {
+  text-decoration: underline;
+}
+
+.tablero-publicacion-enlace-publicado > .tablero-publicacion-nota {
+  grid-column: 1 / -1;
+  margin: 0;
+}
+
+.tablero-publicacion-acciones-enlace {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+@media (max-width: 640px) {
+  .tablero-publicacion-enlace-publicado {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* Publicados: los avisos sobre la tabla y la tabla de enlaces. */
+.tablero-publicacion-enlaces {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-publicacion-enlace-fila {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  white-space: normal;
+}
+
+.tablero-publicacion-enlace-dir {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  max-width: 100%;
+}
+
+.tablero-publicacion-enlace-dir strong {
+  min-width: 0;
+  font-weight: var(--pulso-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.tablero-publicacion-enlace-dir .tablero-publicacion-acciones-enlace {
+  flex: 0 0 auto;
+  gap: 0;
+}
+
+.tablero-publicacion-enlace-acciones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-publicacion-confirmacion {
+  margin: 0;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}

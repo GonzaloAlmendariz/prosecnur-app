@@ -18,23 +18,49 @@ export const ETAPAS_DEL_ARMADO = [
   { id: "cifras", rotulo: "Cifras por combinación de filtros" },
   { id: "revision", rotulo: "Revisión de lo que viaja y de datos personales" },
   { id: "comprimir", rotulo: "Compresión" },
+  // Solo con enlace público (contrato de publicación en Cloudflare, 3.7). La comprobación final va en el resultado.
+  { id: "subir", rotulo: "Subida" },
+  { id: "activar", rotulo: "Activación del enlace" },
 ] as const;
 
 export type EtapaDelArmado = (typeof ETAPAS_DEL_ARMADO)[number]["id"];
 export type EstadoDeEtapa = "pendiente" | "en_curso" | "hecha" | "fallida" | "cancelada";
+export type DestinoDelArmado = "zip" | "enlace";
+
+const SOLO_ENLACE: readonly EtapaDelArmado[] = ["subir", "activar"];
+
+/** Etapas que recorre el diálogo según el destino: el zip termina en la compresión. */
+export function etapasDelDestino(destino: DestinoDelArmado = "zip"): readonly (typeof ETAPAS_DEL_ARMADO)[number][] {
+  return destino === "enlace" ? ETAPAS_DEL_ARMADO : ETAPAS_DEL_ARMADO.filter((e) => !SOLO_ENLACE.includes(e.id));
+}
 
 export type AvanceDelArmado = {
   etapa: EtapaDelArmado;
-  /** Avance dentro del tramo de cifras: archivo i de n. */
+  /** Avance dentro del tramo de cifras (estados) o de la subida (archivos): i de n. */
   hechos: number | null;
   total: number | null;
 };
 
-/** Tramo del armado que anuncia el mensaje del motor; `null` si el mensaje no lo dice. */
+/** "312 de 1,024" con separador de miles del motor (coma) o sin él. */
+function cuentaDelMensaje(m: string): [number, number] | null {
+  const c = /(\d[\d,.]*)\s+de\s+(\d[\d,.]*)/.exec(m);
+  if (!c) return null;
+  const a = Number(c[1].replace(/[,.]/g, ""));
+  const b = Number(c[2].replace(/[,.]/g, ""));
+  return Number.isFinite(a) && Number.isFinite(b) ? [a, b] : null;
+}
+
+/**
+ * Tramo del armado que anuncia el mensaje del motor; `null` si el mensaje no lo dice. Con enlace el motor suma
+ * "Preparando los archivos para la subida", "Subida: 312 de 1,024 archivos", "Activación del enlace" y
+ * "Comprobando el enlace" (`.cf_publicar_carpeta`); "Comprobando la cuenta de Cloudflare" es el arranque.
+ */
 export function etapaDelMensaje(mensaje: string | null | undefined): AvanceDelArmado | null {
   const m = (mensaje ?? "").toLowerCase();
-  const cuenta = /(\d+)\s+de\s+(\d+)/.exec(m);
-  if (/calculando/.test(m)) return { etapa: "cifras", hechos: cuenta ? Number(cuenta[1]) : null, total: cuenta ? Number(cuenta[2]) : null };
+  const cuenta = cuentaDelMensaje(m);
+  if (/subida/.test(m)) return { etapa: "subir", hechos: cuenta ? cuenta[0] : null, total: cuenta ? cuenta[1] : null };
+  if (/activaci|comprobando el enlace/.test(m)) return { etapa: "activar", hechos: null, total: null };
+  if (/calculando/.test(m)) return { etapa: "cifras", hechos: cuenta ? cuenta[0] : null, total: cuenta ? cuenta[1] : null };
   if (/comprim/.test(m)) return { etapa: "comprimir", hechos: null, total: null };
   if (/verificando|datos personales|lista de lo que/.test(m)) return { etapa: "revision", hechos: null, total: null };
   if (/base/.test(m)) return { etapa: "base", hechos: null, total: null };
@@ -52,15 +78,22 @@ export function siguienteAvance(previo: AvanceDelArmado | null, mensaje: string 
 
 const indiceDeEtapa = (e: EtapaDelArmado) => ETAPAS_DEL_ARMADO.findIndex((x) => x.id === e);
 
-/** Tramos del porcentaje total: base 0 a 5, cifras 5 a 85, revisión 85 a 95, compresión 95 a 100. */
-const TRAMOS: Record<EtapaDelArmado, [number, number]> = { base: [0, 5], cifras: [5, 85], revision: [85, 95], comprimir: [95, 100] };
+/** Tramos del porcentaje total del zip: base 0 a 5, cifras 5 a 85, revisión 85 a 95, compresión 95 a 100. */
+const TRAMOS_ZIP: Record<EtapaDelArmado, [number, number]> = { base: [0, 5], cifras: [5, 85], revision: [85, 95], comprimir: [95, 100], subir: [100, 100], activar: [100, 100] };
+/**
+ * Con enlace el armado ocupa hasta el 56 % y la subida y la activación el resto, como el porcentaje del motor
+ * (`.tablero_enlace_progreso_armado` escala el armado a 0 a 55 %; la subida va de 60 a 88 % y la activación desde 90).
+ */
+const TRAMOS_ENLACE: Record<EtapaDelArmado, [number, number]> = { base: [0, 3], cifras: [3, 47], revision: [47, 52], comprimir: [52, 56], subir: [56, 90], activar: [90, 100] };
+
+const CON_CUENTA: readonly EtapaDelArmado[] = ["cifras", "subir"];
 
 /** Porcentaje total del armado (0 a 100). */
-export function porcentajeDelArmado(avance: AvanceDelArmado | null, terminado = false): number {
+export function porcentajeDelArmado(avance: AvanceDelArmado | null, terminado = false, destino: DestinoDelArmado = "zip"): number {
   if (terminado) return 100;
   if (!avance) return 0;
-  const [desde, hasta] = TRAMOS[avance.etapa];
-  if (avance.etapa === "cifras" && avance.hechos !== null && avance.total) {
+  const [desde, hasta] = (destino === "enlace" ? TRAMOS_ENLACE : TRAMOS_ZIP)[avance.etapa];
+  if (CON_CUENTA.includes(avance.etapa) && avance.hechos !== null && avance.total) {
     return Math.round(desde + ((hasta - desde) * Math.min(avance.hechos, avance.total)) / avance.total);
   }
   return desde;
@@ -72,7 +105,7 @@ export function fraccionDeEtapa(etapa: EtapaDelArmado, avance: AvanceDelArmado |
   const actual = avance ? indiceDeEtapa(avance.etapa) : 0;
   if (final === "hecho" || i < actual) return 1;
   if (i > actual) return 0;
-  if (etapa === "cifras" && avance?.hechos !== null && avance?.total) return Math.min(1, (avance.hechos ?? 0) / avance.total);
+  if (CON_CUENTA.includes(etapa) && avance?.hechos !== null && avance?.total) return Math.min(1, (avance.hechos ?? 0) / avance.total);
   return final ? 0.5 : 0.35;
 }
 
@@ -88,10 +121,15 @@ export function estadoDeEtapa(etapa: EtapaDelArmado, avance: AvanceDelArmado | n
   return "en_curso";
 }
 
-/** Detalle del tramo en curso: "12 de 20 archivos". */
+/** Detalle del tramo en curso: "12 de 20 archivos", "312 de 1,024 archivos". */
 export function detalleDeEtapa(etapa: EtapaDelArmado, avance: AvanceDelArmado | null): string | null {
-  if (etapa !== "cifras" || avance?.etapa !== "cifras" || avance.hechos === null || !avance.total) return null;
-  return `${avance.hechos} de ${avance.total} ${avance.total === 1 ? "archivo" : "archivos"}`;
+  if (!CON_CUENTA.includes(etapa) || avance?.etapa !== etapa || avance.hechos === null || !avance.total) return null;
+  return `${formatoConteo(avance.hechos)} de ${formatoConteo(avance.total)} ${avance.total === 1 ? "archivo" : "archivos"}`;
+}
+
+/** Desde la activación el tablero puede quedar publicado: cancelar ya no deja la cuenta como estaba. */
+export function sePuedeCancelar(avance: AvanceDelArmado | null): boolean {
+  return avance?.etapa !== "activar";
 }
 
 // --- Peso y tiempo -------------------------------------------------------------------

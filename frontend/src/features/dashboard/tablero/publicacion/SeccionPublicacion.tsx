@@ -2,6 +2,9 @@
  * Sección Publicación del tablero (plan de construcción, etapa E8): pestañas Paquete y Publicados, reales (tablist y
  * tabpanel) y en la dirección (`pestana=`), como las de Datos. Pide el resumen previo al abrirse y otra vez cuando
  * cambia la revisión guardada del tablero.
+ *
+ * El estado de la conexión con Cloudflare se pide al abrir la sección, al abrir la revisión y cuando la tarjeta de
+ * Conexiones avisa que cambió (`EVENTO_CONEXION_CLOUDFLARE`); la lista de enlaces, al entrar a Publicados.
  */
 
 import { useCallback, useEffect, useMemo } from "react";
@@ -17,6 +20,8 @@ import { DialogoPublicar } from "./DialogoPublicar";
 import { PestanaPaquete } from "./PestanaPaquete";
 import { PestanaPublicados } from "./PestanaPublicados";
 import { useArmadoDelPaquete } from "./useArmadoDelPaquete";
+import { useAbrirConfiguracion } from "../../../home/useAbrirConfiguracion";
+import { EVENTO_CONEXION_CLOUDFLARE } from "../../../home/eventoConexionCloudflare";
 import { usePublicacionStore } from "./usePublicacionStore";
 import "../datos/datos.css";
 import "./publicacion.css";
@@ -47,7 +52,33 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
   const resumen = usePublicacionStore((s) => s.resumen);
   const error = usePublicacionStore((s) => s.errorDelResumen);
   const publicados = usePublicacionStore((s) => s.publicados);
-  const { publicar, generacion } = useArmadoDelPaquete(tablero.identidad.titulo.trim());
+  const enlaces = usePublicacionStore((s) => s.enlaces);
+  const dialogo = usePublicacionStore((s) => s.dialogo);
+  const { publicar, publicarEnlace, generacion } = useArmadoDelPaquete(tablero.identidad.titulo.trim());
+  const abrirConfiguracion = useAbrirConfiguracion();
+  const abrirConexiones = useCallback(() => abrirConfiguracion("connections"), [abrirConfiguracion]);
+
+  useEffect(() => {
+    void usePublicacionStore.getState().cargarConexion();
+    const alCambiar = () => {
+      const s = usePublicacionStore.getState();
+      void s.cargarConexion();
+      if (s.cargaDeEnlaces !== "inicial") void s.cargarEnlaces();
+    };
+    window.addEventListener(EVENTO_CONEXION_CLOUDFLARE, alCambiar);
+    return () => window.removeEventListener(EVENTO_CONEXION_CLOUDFLARE, alCambiar);
+  }, []);
+
+  useEffect(() => {
+    if (dialogo !== "revision") return;
+    const s = usePublicacionStore.getState();
+    void s.cargarConexion();
+    void s.cargarNombreActual();
+  }, [dialogo]);
+
+  useEffect(() => {
+    if (pestana === "publicados") void usePublicacionStore.getState().cargarEnlaces();
+  }, [pestana]);
 
   useEffect(() => {
     if (usePublicacionStore.getState().dialogo !== "armando") void usePublicacionStore.getState().cargarResumen();
@@ -75,7 +106,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
   }, [tablero]);
 
   let cuerpo;
-  if (pestana === "publicados") cuerpo = <PestanaPublicados publicados={publicados} onIrAPaquete={() => onPestana("paquete")} />;
+  if (pestana === "publicados") cuerpo = <PestanaPublicados publicados={publicados} onIrAPaquete={() => onPestana("paquete")} onAbrirConexiones={abrirConexiones} />;
   else if (carga === "error" && !resumen) {
     cuerpo = (
       <ErrorBlock
@@ -95,6 +126,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
         laminas={laminas}
         onIrA={onIrA}
         sinTerminar={sinTerminar}
+        onAbrirConexiones={abrirConexiones}
       />
     );
   }
@@ -117,7 +149,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
               onClick={() => onPestana(p.id)}
             >
               {p.label}
-              {p.id === "publicados" ? <span className="tablero-pestana-cuenta">{publicados.length}</span> : null}
+              {p.id === "publicados" ? <span className="tablero-pestana-cuenta">{publicados.length + (enlaces?.enlaces.filter((e) => e.enEsteProyecto).length ?? 0)}</span> : null}
             </button>
           ))}
         </GlidingTabList>
@@ -125,7 +157,15 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
       <div id={ID_PANEL} role="tabpanel" aria-labelledby={`tablero-publicacion-${pestana}`} className="tablero-datos-cuerpo">
         {cuerpo}
       </div>
-      <DialogoPublicar generacion={generacion} onPublicar={() => void publicar()} laminas={laminas} onIrARecorridos={() => onIrA("recorridos")} sinTerminar={sinTerminar} />
+      <DialogoPublicar
+        generacion={generacion}
+        onPublicar={() => void publicar()}
+        onPublicarEnlace={(nombre, reemplazar) => void publicarEnlace(nombre, reemplazar)}
+        onAbrirConexiones={abrirConexiones}
+        laminas={laminas}
+        onIrARecorridos={() => onIrA("recorridos")}
+        sinTerminar={sinTerminar}
+      />
     </div>
   );
 }

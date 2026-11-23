@@ -117,10 +117,19 @@ export function filtroDeRuta(ruta: string): { pagina: string; filtro: Filtro } |
 
 type ConDatos = { __TABLERO_DATOS?: Record<string, unknown> };
 
+/**
+ * Dirección de un archivo del paquete con cada segmento codificado: `datos/p1/E2_sex=1.json` se pide como
+ * `E2_sex%3D1.json`. Es la forma que el servidor de Cloudflare toma por canónica; sin codificar responde primero
+ * con una redirección. `~` no cambia. Los nombres del paquete siguen iguales.
+ */
+export function rutaCodificada(ruta: string): string {
+  return ruta.split("/").map((parte) => encodeURIComponent(parte)).join("/");
+}
+
 /** Lector con `fetch`, para el paquete servido. Un 404 es un archivo ausente. */
 export function lectorPorFetch(base: string): LectorDeArchivos {
   return async (ruta, senal) => {
-    const r = await fetch(new URL(ruta, base), { signal: senal });
+    const r = await fetch(new URL(rutaCodificada(ruta), base), { signal: senal });
     if (r.status === 404) throw new ArchivoAusente(ruta);
     if (!r.ok) throw new Error(`El archivo ${ruta} respondió ${r.status}.`);
     return r.json();

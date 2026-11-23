@@ -80,7 +80,8 @@ describe("Publicación > Paquete", () => {
     expect(texto).toContain("Efecto en el estudio");
     expect(texto).toContain("1 de 3 combinaciones de filtros tiene base pequeña");
     expect(texto).toContain("Enlace público");
-    expect(texto).toContain("Requiere una cuenta de publicación");
+    // Mientras no se sabe la conexión, lo dice; el destino se elige en la revisión.
+    expect(texto).toContain("Leyendo la conexión con Cloudflare");
     // El enlace público no tiene botón: la única acción es Publicar, que abre la revisión.
     expect(boton("Enlace público")).toBeUndefined();
     expect(nodo.querySelectorAll("button").length).toBe(1);
@@ -138,6 +139,24 @@ describe("Publicación > Paquete", () => {
   });
 });
 
+describe("Publicación > Paquete, destino Enlace público", () => {
+  it("sin conexión dice la causa y abre Conexiones; conectado dice el subdominio de la cuenta", () => {
+    const r = resumen();
+    const abrir = vi.fn();
+    const rotulo = (v: string) => v;
+    act(() => {
+      usePublicacionStore.setState({ resumen: r, cargaDelResumen: "listo", cargaDeConexion: "listo", conexion: { tieneToken: false, tokenEnmascarado: "", cuenta: null, subdominio: null } });
+      raiz.render(<PestanaPaquete tablero={tablero} fuente={null} resumen={r} rotulo={rotulo} laminas={[]} onIrA={vi.fn()} onAbrirConexiones={abrir} />);
+    });
+    expect(nodo.textContent).toContain("Falta conectar Cloudflare en Configuración");
+    act(() => boton("Abrir Conexiones")?.click());
+    expect(abrir).toHaveBeenCalled();
+    act(() => usePublicacionStore.setState({ conexion: { tieneToken: true, tokenEnmascarado: "xxxx...yyyyyy", cuenta: "0123456789abcdef0123456789abcdef", subdominio: "equipo" } }));
+    expect(nodo.textContent).toContain("En equipo.workers.dev");
+    expect(boton("Abrir Conexiones")).toBeUndefined();
+  });
+});
+
 describe("Revisión antes de publicar", () => {
   it("dice el destino elegido y la misma cifra de combinaciones que la pestaña", () => {
     act(() => raiz.render(<Revision resumen={resumen()} />));
@@ -157,8 +176,8 @@ describe("Revisión antes de publicar", () => {
 describe("Publicación > Publicados", () => {
   it("vacío declarado con la salida a Paquete", () => {
     const ir = vi.fn();
-    act(() => raiz.render(<PestanaPublicados publicados={[]} onIrAPaquete={ir} />));
-    expect(nodo.textContent).toContain("Ningún tablero publicado");
+    act(() => raiz.render(<PestanaPublicados publicados={[]} onIrAPaquete={ir} onAbrirConexiones={vi.fn()} />));
+    expect(nodo.textContent).toContain("Ningún paquete zip en esta sesión");
     act(() => boton("Ir a Paquete")?.click());
     expect(ir).toHaveBeenCalled();
   });

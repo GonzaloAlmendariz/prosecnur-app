@@ -7,6 +7,7 @@ import { BotonCerrar } from "../../components/BotonCerrar";
 import { GlidingTabList } from "../../components/GlidingTabList";
 import { Panel } from "../../components/Panel";
 import { EstadoChip } from "../../components/EstadoChip";
+import { ConexionCloudflare } from "./ConexionCloudflare";
 import "./GlobalSettingsDialog.css";
 import {
   AlertTriangle,
@@ -1011,6 +1012,7 @@ export function GlobalSettingsDialog({ open, notes, pulsoName, onClose, seccionI
                   onDelete={(id) => void deleteHfToken(id)}
                   onDeleteDestination={(id) => void deleteHfDestination(id)}
                 />
+                <ConexionCloudflare />
               </div>
               </Panel>
             </div>

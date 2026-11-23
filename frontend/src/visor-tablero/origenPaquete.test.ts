@@ -1,8 +1,8 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { tableroVacio } from "../features/dashboard/tablero/modelo/normalizar";
 import type { Bloque, CategoriasDeFiltro, Pagina, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 import { rotuloDelFiltro } from "../features/dashboard/tablero/vista/BarraFiltros";
-import { ArchivoAusente, desdeSegmento, filtroDeRuta, filtrosDeLaBarra, origenDelPaquete, rutaDeEstado, segmento, type LectorDeArchivos } from "./origenPaquete";
+import { ArchivoAusente, desdeSegmento, filtroDeRuta, filtrosDeLaBarra, lectorPorFetch, origenDelPaquete, rutaDeEstado, segmento, type LectorDeArchivos } from "./origenPaquete";
 
 const consulta = (variables: string[], cortes = true) => ({ medida: "frecuencia" as const, variables, cruce: null, cortes, filtro: null, items: [], comparar_total: false, base_datos: null });
 const bloque = (id: string, variables: string[], cortes = true): Bloque => ({
@@ -187,5 +187,36 @@ describe("recursos del paquete en el visor (E8)", () => {
     // Las áreas ordenadas también leen los contornos (12.6), no solo los mapas.
     expect(paginaConTerritorio({ ...pagina, bloques: [{ ...bloque("a", ["M5"]), tipo: "areas" }] })).toBe(true);
     expect(paginaConTerritorio(pagina)).toBe(false);
+  });
+});
+
+describe("lector por fetch, con el paquete servido en Cloudflare", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  const pedidas = () => {
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", vi.fn(async (u: URL | string) => {
+      urls.push(String(u));
+      return new Response("{}", { status: 200 });
+    }));
+    return urls;
+  };
+
+  it("codifica cada segmento: pide E2_sex%3D1.json y deja escena~e13.json igual", async () => {
+    const urls = pedidas();
+    const leer = lectorPorFetch("https://resultados-2026-k3f9qa.ejemplo.workers.dev/");
+    await leer("datos/p1/E2_sex=1.json");
+    await leer("datos/_recorridos/r1/escena~e13.json");
+    await leer("datos/p1/M5_a+b.json");
+    expect(urls).toEqual([
+      "https://resultados-2026-k3f9qa.ejemplo.workers.dev/datos/p1/E2_sex%3D1.json",
+      "https://resultados-2026-k3f9qa.ejemplo.workers.dev/datos/_recorridos/r1/escena~e13.json",
+      "https://resultados-2026-k3f9qa.ejemplo.workers.dev/datos/p1/M5_a%2Bb.json",
+    ]);
+  });
+
+  it("un 404 sigue siendo un archivo ausente", async () => {
+    vi.stubGlobal("fetch", vi.fn(async () => new Response("", { status: 404 })));
+    await expect(lectorPorFetch("https://x.ejemplo.workers.dev/")("datos/p1/E2_sex=9.json")).rejects.toBeInstanceOf(ArchivoAusente);
   });
 });

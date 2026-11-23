@@ -3,11 +3,16 @@
  * de entregables (`useGeneracion`), que registra el zip en la bandeja "Entregables" y lo deja junto al proyecto sin
  * descargar nada a mano (`descargar: false`). Este hook solo traduce el estado del kit a las fases del diálogo de
  * publicar: avance por tramos, resultado, fallo con su código y cancelado.
+ *
+ * Con enlace público lanza `apiTableroEnlacePublicar` (el mismo armado, más la subida y la activación) y el
+ * resultado lleva además la dirección. Tras publicar o fallar después de la subida, vuelve a pedir la lista de
+ * enlaces: el registro del proyecto pudo cambiar.
  */
 
 import { useCallback, useEffect } from "react";
 
 import { apiTableroPaqueteLanzar } from "../../../../api/dashboardTablero";
+import { apiTableroEnlacePublicar, normalizarResultadoDelEnlace } from "../../../../api/publicacionCloudflare";
 import { archivoDesdeRespuesta } from "../../../../components/entregables/archivoDesdeRespuesta";
 import { errorLegible } from "../../../../components/entregables/generacionModelo";
 import { useGeneracion, type Generacion } from "../../../../components/entregables/useGeneracion";
@@ -26,7 +31,14 @@ export function causaDelTrabajo(e: unknown): { causa: string; codigo: string | n
   return legible;
 }
 
-export function useArmadoDelPaquete(titulo: string): { publicar: () => Promise<void>; generacion: Generacion } {
+export type Armado = {
+  publicar: () => Promise<void>;
+  /** Publica con enlace; `reemplazar` cuando el nombre ya es un enlace de este tablero. */
+  publicarEnlace: (nombre: string, reemplazar: boolean) => Promise<void>;
+  generacion: Generacion;
+};
+
+export function useArmadoDelPaquete(titulo: string): Armado {
   const generacion = useGeneracion({ titulo: "Tablero publicado", modulo: "Dashboard", formato: "zip", articulo: "el", describirError: causaDelTrabajo });
   const { estado } = generacion;
 
@@ -38,18 +50,17 @@ export function useArmadoDelPaquete(titulo: string): { publicar: () => Promise<v
       s.fallar({ codigo: estado.codigo ?? null, causa: estado.causa });
       // El resumen trae lo que explica el fallo (la lista de los recorridos, el conteo del tope).
       void s.cargarResumen();
+      if (s.destinoEnCurso === "enlace") void s.cargarEnlaces();
     }
   }, [estado]);
 
-  const publicar = useCallback(async () => {
-    const store = usePublicacionStore.getState();
-    store.empezar();
-    const r = await generacion.ejecutar(() => apiTableroPaqueteLanzar(), { descargar: false });
+  const cerrarConResultado = useCallback((r: Awaited<ReturnType<Generacion["ejecutar"]>>) => {
     const s = usePublicacionStore.getState();
     if (r.ok) {
       const archivo = archivoDesdeRespuesta(r.datos)[0];
       if (!archivo) return;
       const resumen = s.resumen;
+      const enlace = s.destinoEnCurso === "enlace" ? normalizarResultadoDelEnlace(r.datos) : null;
       s.terminar({
         id: archivo.fileId,
         titulo: titulo || "Tablero sin título",
@@ -59,9 +70,21 @@ export function useArmadoDelPaquete(titulo: string): { publicar: () => Promise<v
         bloques: resumen?.bloques ?? 0,
         combinaciones: resumen ? combinacionesDeFiltros(resumen) : 0,
         ...(resumen ? { conVisor: resumen.viaja.visor } : {}),
+        ...(enlace ? { enlace } : {}),
       });
+      if (enlace) void s.cargarEnlaces();
     } else if (r.cancelada) s.cancelar();
-  }, [generacion, titulo]);
+  }, [titulo]);
 
-  return { publicar, generacion };
+  const publicar = useCallback(async () => {
+    usePublicacionStore.getState().empezar();
+    cerrarConResultado(await generacion.ejecutar(() => apiTableroPaqueteLanzar(), { descargar: false }));
+  }, [generacion, cerrarConResultado]);
+
+  const publicarEnlace = useCallback(async (nombre: string, reemplazar: boolean) => {
+    usePublicacionStore.getState().empezarEnlace(nombre, reemplazar);
+    cerrarConResultado(await generacion.ejecutar(() => apiTableroEnlacePublicar({ nombre, reemplazar }), { descargar: false }));
+  }, [generacion, cerrarConResultado]);
+
+  return { publicar, publicarEnlace, generacion };
 }

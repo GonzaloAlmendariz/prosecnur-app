@@ -1,8 +1,8 @@
 /**
- * Publicación > Publicados (prototipo aprobado `22-v15-maq-publicar-publicados` y `-publicados-vacio`): lo que se
- * publicó en esta sesión, con el archivo y sus acciones del kit de entregables (abrir, mostrar en la carpeta o
- * descargar). La lista vive solo en la sesión: el motor todavía no lleva un registro de publicados entre aperturas.
- * La vigencia, el enlace y el retiro del prototipo son del enlace público, que no se construye.
+ * Publicación > Publicados (prototipo aprobado `22-v15-maq-publicar-publicados` y `-publicados-vacio`; contrato de
+ * publicación en Cloudflare, 3.7): primero los enlaces públicos (`TablaDeEnlaces`, con su registro en el proyecto)
+ * y después, en su propia sección, los paquetes zip armados en esta sesión con las acciones del kit de entregables
+ * (abrir, mostrar en la carpeta o descargar). La lista de zips vive solo en la sesión.
  */
 
 import { AccionesArchivo } from "../../../../components/entregables/AccionesArchivo";
@@ -11,20 +11,16 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoTable, type PulsoTableColumna } from "../../../../components/PulsoTable";
 import { EmptyState } from "../../../../components/States";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import { Archive, Package } from "../../../../vendor/lucide-react";
+import { Archive, Globe2, Package } from "../../../../vendor/lucide-react";
+import { fechaDePublicacion } from "./fechaDePublicacion";
 import { plural, textoDelPeso } from "./modeloPublicacion";
-import type { Publicado } from "./usePublicacionStore";
+import { TablaDeEnlaces } from "./TablaDeEnlaces";
+import { usePublicacionStore, type Publicado } from "./usePublicacionStore";
 
-/** "22 nov 2026, 15:12". */
-export function fechaDePublicacion(iso: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return "";
-  const fecha = d.toLocaleDateString("es-PE", { day: "numeric", month: "short", year: "numeric" }).replace(/\./g, "");
-  const hora = d.toLocaleTimeString("es-PE", { hour: "2-digit", minute: "2-digit", hour12: false });
-  return `${fecha}, ${hora}`;
-}
+export { fechaDePublicacion };
 
-export function PestanaPublicados({ publicados, onIrAPaquete }: { publicados: readonly Publicado[]; onIrAPaquete: () => void }) {
+export function PestanaPublicados({ publicados, onIrAPaquete, onAbrirConexiones }: { publicados: readonly Publicado[]; onIrAPaquete: () => void; onAbrirConexiones: () => void }) {
+  const enlaces = usePublicacionStore((s) => s.enlaces);
   const columnas: PulsoTableColumna<Publicado>[] = [
     {
       id: "tablero",
@@ -45,14 +41,17 @@ export function PestanaPublicados({ publicados, onIrAPaquete }: { publicados: re
   ];
   return (
     <Hoja className="tablero-publicacion-publicados">
-      <SeccionDeHoja titulo="Tableros publicados" icono={Archive} cuenta={publicados.length}>
+      <SeccionDeHoja titulo="Enlaces públicos" icono={Globe2} cuenta={enlaces ? enlaces.enlaces.length : null}>
+        <TablaDeEnlaces onAbrirConexiones={onAbrirConexiones} />
+      </SeccionDeHoja>
+      <SeccionDeHoja titulo="Paquetes zip de esta sesión" icono={Archive} cuenta={publicados.length}>
         {publicados.length ? (
-          <PulsoTable columnas={columnas} filas={[...publicados]} idDeFila={(p) => p.id} ariaLabel="Tableros publicados en esta sesión" altoMaximo={100000} />
+          <PulsoTable columnas={columnas} filas={[...publicados]} idDeFila={(p) => p.id} ariaLabel="Paquetes zip armados en esta sesión" altoMaximo={100000} />
         ) : (
           <EmptyState
             icon={<Archive size={22} aria-hidden="true" />}
-            title="Ningún tablero publicado"
-            hint="La lista es de esta sesión."
+            title="Ningún paquete zip en esta sesión"
+            hint="Cada publicación deja su zip junto al proyecto."
             cta={(
               <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquete}>
                 <Package size={14} aria-hidden="true" />

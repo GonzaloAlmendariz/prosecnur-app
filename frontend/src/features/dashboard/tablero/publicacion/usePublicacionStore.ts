@@ -2,14 +2,31 @@
  * Estado de la interfaz de Publicación (plan de construcción, E8). El estado duro vive en R: el resumen previo se
  * pide a `GET /paquete/resumen` cada vez que se abre la sección, y el archivo armado queda registrado como
  * entregable de la sesión. Aquí solo vive lo efímero: el último resumen, el diálogo de publicar con su avance y la
- * lista de lo publicado en esta sesión (el motor no lleva todavía una lista de publicados; es una deuda declarada).
+ * lista de los zips de esta sesión.
+ *
+ * Enlace público (contrato de publicación en Cloudflare, 3.7): el destino elegido, el estado enmascarado de la
+ * conexión (nunca el token), lo escrito en "Nombre del enlace" con la propuesta de R y la lista de enlaces, que
+ * se vuelve a pedir a `GET /enlaces` (la cuenta y el registro del proyecto son la fuente de verdad).
  */
 
 import { create } from "zustand";
 
 import { apiTableroPaqueteResumen } from "../../../../api/dashboardTablero";
+import {
+  apiCloudflareConexion,
+  apiTableroEnlaceNombre,
+  apiTableroEnlaceRetirar,
+  apiTableroEnlaces,
+  conexionCompleta,
+  type EstadoConexionCloudflare,
+  type ListaDeEnlaces,
+  type PropuestaDeNombre,
+  type ResultadoDelEnlace,
+} from "../../../../api/publicacionCloudflare";
+import { errorLegible } from "../../../../components/entregables/generacionModelo";
 import type { ArchivoEntregable } from "../../../../components/entregables/tipos";
 import type { ResumenDelPaquete } from "../modelo/tipos";
+import type { DestinoDePublicacion } from "./modeloEnlace";
 import { siguienteAvance, type AvanceDelArmado } from "./modeloPublicacion";
 
 export type FaseDelDialogo = "cerrado" | "revision" | "armando" | "resultado" | "error" | "cancelado";
@@ -26,9 +43,24 @@ export type Publicado = {
   combinaciones: number;
   /** `false` si el zip salió sin la página que abre el tablero (la instalación no la incluye). */
   conVisor?: boolean;
+  /** Con enlace público: la dirección publicada y si respondió al comprobarla. */
+  enlace?: ResultadoDelEnlace;
 };
 
 export type FalloDelArmado = { codigo: string | null; causa: string };
+
+export type Carga = "inicial" | "cargando" | "listo" | "error";
+
+/** "Nombre del enlace": lo escrito, la propuesta de R y si se está pidiendo. */
+export type NombreDelEnlace = {
+  escrito: string;
+  propuesta: PropuestaDeNombre | null;
+  consultando: boolean;
+  /** "Publicar con otro nombre": se deja el enlace que el tablero ya tiene y se escribe uno nuevo. */
+  otro: boolean;
+  /** Enlace que el tablero ya tiene, leído al abrir la revisión. */
+  actual: PropuestaDeNombre | null;
+};
 
 type Estado = {
   cargaDelResumen: "inicial" | "cargando" | "listo" | "error";
@@ -39,7 +71,33 @@ type Estado = {
   fallo: FalloDelArmado | null;
   ultimo: Publicado | null;
   publicados: Publicado[];
+  destino: DestinoDePublicacion;
+  /** Destino de la publicación en curso o de la última: decide etapas, fallos y resultado. */
+  destinoEnCurso: DestinoDePublicacion;
+  /** Nombre con que se lanzó la última publicación con enlace, para reintentar. */
+  nombreEnCurso: string | null;
+  reemplazarEnCurso: boolean;
+  cargaDeConexion: Carga;
+  conexion: EstadoConexionCloudflare | null;
+  nombre: NombreDelEnlace;
+  cargaDeEnlaces: Carga;
+  enlaces: ListaDeEnlaces | null;
+  errorDeEnlaces: string | null;
   cargarResumen: () => Promise<void>;
+  cargarConexion: () => Promise<void>;
+  elegirDestino: (d: DestinoDePublicacion) => void;
+  /** Lee el enlace que el tablero ya tiene (sin texto escrito). */
+  cargarNombreActual: () => Promise<void>;
+  /** Lo escrito en el campo; la propuesta se pide un momento después de dejar de escribir. */
+  escribirNombre: (texto: string) => void;
+  consultarNombre: (texto: string) => Promise<void>;
+  publicarConOtroNombre: () => void;
+  usarNombreActual: () => void;
+  /** "Reemplazar" en Publicados: abre la revisión con ese enlace. */
+  reemplazarEnlace: (nombre: string) => Promise<void>;
+  empezarEnlace: (nombre: string, reemplazar: boolean) => void;
+  cargarEnlaces: () => Promise<void>;
+  retirarEnlace: (nombre: string) => Promise<{ ok: true } | { ok: false; causa: string }>;
   abrirRevision: () => void;
   cerrarDialogo: () => void;
   empezar: () => void;
@@ -59,9 +117,26 @@ const INICIAL = {
   fallo: null,
   ultimo: null,
   publicados: [] as Publicado[],
+  destino: "zip" as DestinoDePublicacion,
+  destinoEnCurso: "zip" as DestinoDePublicacion,
+  nombreEnCurso: null,
+  reemplazarEnCurso: false,
+  cargaDeConexion: "inicial" as Carga,
+  conexion: null,
+  nombre: { escrito: "", propuesta: null, consultando: false, otro: false, actual: null } as NombreDelEnlace,
+  cargaDeEnlaces: "inicial" as Carga,
+  enlaces: null,
+  errorDeEnlaces: null,
 };
 
 let pedido = 0;
+let pedidoDeNombre = 0;
+let pedidoDeEnlaces = 0;
+let esperaDeNombre: ReturnType<typeof setTimeout> | null = null;
+/** Pausa tras la última tecla antes de pedir la propuesta del nombre. */
+export const ESPERA_DEL_NOMBRE_MS = 250;
+
+const causaDe = (e: unknown) => errorLegible(e).causa;
 
 export const usePublicacionStore = create<Estado>((set, get) => ({
   ...INICIAL,
@@ -75,19 +150,100 @@ export const usePublicacionStore = create<Estado>((set, get) => ({
       if (mio === pedido) set({ cargaDelResumen: "error", errorDelResumen: e instanceof Error ? e.message : "No se pudo leer el resumen del tablero publicado." });
     }
   },
+  cargarConexion: async () => {
+    // Al volver a pedirla se conserva la que ya se sabía: la revisión no parpadea mientras llega.
+    if (!get().conexion) set({ cargaDeConexion: "cargando" });
+    try {
+      const conexion = await apiCloudflareConexion();
+      // Sin conexión completa el enlace no se puede elegir: el destino vuelve al zip.
+      set((s) => ({ conexion, cargaDeConexion: "listo", destino: conexionCompleta(conexion) ? s.destino : "zip" }));
+    } catch {
+      set((s) => ({ cargaDeConexion: s.conexion ? s.cargaDeConexion : "error" }));
+    }
+  },
+  elegirDestino: (destino) => set({ destino }),
+  cargarNombreActual: async () => {
+    const mio = ++pedidoDeNombre;
+    try {
+      const p = await apiTableroEnlaceNombre(null);
+      if (mio !== pedidoDeNombre) return;
+      const actual = p.ocupadoPor === "este_tablero" && p.nombre ? p : null;
+      set((s) => ({ nombre: { ...s.nombre, actual, otro: actual ? s.nombre.otro : false } }));
+    } catch {
+      // Sin respuesta se escribe un nombre nuevo, como si el tablero no tuviera enlace.
+    }
+  },
+  escribirNombre: (texto) => {
+    if (esperaDeNombre) clearTimeout(esperaDeNombre);
+    const vacio = !texto.trim();
+    set((s) => ({ nombre: { ...s.nombre, escrito: texto, consultando: !vacio, ...(vacio ? { propuesta: null } : {}) } }));
+    if (vacio) {
+      pedidoDeNombre += 1;
+      return;
+    }
+    esperaDeNombre = setTimeout(() => void get().consultarNombre(texto), ESPERA_DEL_NOMBRE_MS);
+  },
+  consultarNombre: async (texto) => {
+    const mio = ++pedidoDeNombre;
+    set((s) => ({ nombre: { ...s.nombre, consultando: true } }));
+    try {
+      const propuesta = await apiTableroEnlaceNombre(texto);
+      if (mio === pedidoDeNombre) set((s) => ({ nombre: { ...s.nombre, propuesta, consultando: false } }));
+    } catch (e) {
+      if (mio === pedidoDeNombre) {
+        set((s) => ({ nombre: { ...s.nombre, consultando: false, propuesta: { nombre: null, valido: false, motivo: causaDe(e), ocupadoPor: null, url: null } } }));
+      }
+    }
+  },
+  publicarConOtroNombre: () => set((s) => ({ nombre: { ...s.nombre, otro: true, escrito: "", propuesta: null, consultando: false } })),
+  usarNombreActual: () => set((s) => ({ nombre: { ...s.nombre, otro: false, escrito: "", propuesta: null, consultando: false } })),
+  reemplazarEnlace: async (nombre) => {
+    set((s) => ({ destino: "enlace", dialogo: "revision", fallo: null, avance: null, nombre: { ...s.nombre, otro: false, escrito: "", propuesta: null } }));
+    const mio = ++pedidoDeNombre;
+    try {
+      const p = await apiTableroEnlaceNombre(nombre);
+      if (mio === pedidoDeNombre && p.ocupadoPor === "este_tablero") set((s) => ({ nombre: { ...s.nombre, actual: p } }));
+    } catch {
+      // La revisión vuelve a pedir el enlace actual al abrirse.
+    }
+  },
+  empezarEnlace: (nombre, reemplazar) => set({ dialogo: "armando", avance: null, fallo: null, destinoEnCurso: "enlace", nombreEnCurso: nombre, reemplazarEnCurso: reemplazar }),
+  cargarEnlaces: async () => {
+    const mio = ++pedidoDeEnlaces;
+    set({ cargaDeEnlaces: "cargando", errorDeEnlaces: null });
+    try {
+      const enlaces = await apiTableroEnlaces();
+      if (mio === pedidoDeEnlaces) set({ enlaces, cargaDeEnlaces: "listo" });
+    } catch (e) {
+      if (mio === pedidoDeEnlaces) set({ cargaDeEnlaces: "error", errorDeEnlaces: causaDe(e) });
+    }
+  },
+  retirarEnlace: async (nombre) => {
+    try {
+      await apiTableroEnlaceRetirar(nombre);
+      await get().cargarEnlaces();
+      return { ok: true };
+    } catch (e) {
+      return { ok: false, causa: causaDe(e) };
+    }
+  },
   abrirRevision: () => set({ dialogo: "revision", fallo: null, avance: null }),
   cerrarDialogo: () => {
     // Mientras se arma no se cierra: se cancela con su botón.
     if (get().dialogo === "armando") return;
     set({ dialogo: "cerrado" });
   },
-  empezar: () => set({ dialogo: "armando", avance: null, fallo: null }),
+  empezar: () => set({ dialogo: "armando", avance: null, fallo: null, destinoEnCurso: "zip", nombreEnCurso: null }),
   avanzar: (mensaje) => set((s) => ({ avance: siguienteAvance(s.avance, mensaje) })),
   terminar: (publicado) => set((s) => ({ dialogo: "resultado", ultimo: publicado, publicados: [publicado, ...s.publicados] })),
   fallar: (fallo) => set({ dialogo: "error", fallo }),
   cancelar: () => set({ dialogo: "cancelado" }),
   reiniciar: () => {
     pedido += 1;
+    pedidoDeNombre += 1;
+    pedidoDeEnlaces += 1;
+    if (esperaDeNombre) clearTimeout(esperaDeNombre);
+    esperaDeNombre = null;
     set({ ...INICIAL, publicados: [] });
   },
 }));
