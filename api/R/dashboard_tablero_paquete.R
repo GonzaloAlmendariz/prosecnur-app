@@ -258,7 +258,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 #' las opciones de una lista son las de su primera pregunta en el cuestionario que
 #' tenga dos o más, y una lista de una sola opción no se lista (no hay nada que
 #' distinguir por color). Sin número de casos. Orden: el del cuestionario.
-#' @return Lista de `{variable, lista, escala, confirmada, opciones}`.
+#' @return Lista de `{variable, etiqueta, lista, escala, confirmada, opciones}`.
 #' @keywords internal
 .tablero_paquete_listas <- function(fuente, documento) {
   resumen <- .tablero_fuente_resumen(fuente, documento$minimo_casos)
@@ -273,7 +273,12 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     if (!v$variable %in% usadas || is.na(v$lista) || is.null(primera[[v$lista]])) next
     origen <- primera[[v$lista]]
     out[[length(out) + 1L]] <- list(
-      variable = v$variable, lista = v$lista,
+      variable = v$variable,
+      # Enunciado de la pregunta (el del instrumento, NA si no tiene): con él el visor nombra la
+      # pregunta de "comparar por" aunque no sea un filtro declarado (`indice.resumen.categorias`
+      # solo trae los declarados). Nunca el nombre de la columna (`.tablero_enunciado`).
+      etiqueta = .tablero_enunciado(fuente, v$variable),
+      lista = v$lista,
       escala = isTRUE(.tablero_escala_pintada(fuente, v$lista)),   # dashboard_tablero_resolver.R
       confirmada = .tablero_escala_confirmada(fuente, v$lista),
       opciones = lapply(origen$opciones, function(o) list(codigo = o$codigo, etiqueta = o$etiqueta,

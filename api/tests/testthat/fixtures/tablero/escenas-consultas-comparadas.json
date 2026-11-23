@@ -1,0 +1,440 @@
+{
+  "descripcion": "Contrato de escenas 1.10 y seccion 6 (test 5): la consulta de un bloque comparada por otra pregunta. esperado es la consulta comparada, o null con su motivo (vocabulario de motivoSinComparar en consultaComparada.ts). Lo leen R (test-dashboard-tablero-escenas-paridad.R) y TypeScript (consultaComparada.fixture.test.ts).",
+  "casos": [
+    {
+      "nombre": "frecuencia pasa a cruce",
+      "bloque": {
+        "tipo": "barras",
+        "consulta": {
+          "medida": "frecuencia",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": {
+        "medida": "cruce",
+        "variables": [
+          "A7_trust"
+        ],
+        "cruce": "E2_sex",
+        "cortes": true,
+        "filtro": null,
+        "items": [],
+        "comparar_total": true,
+        "base_datos": null
+      },
+      "motivo": null
+    },
+    {
+      "nombre": "multiple pasa a cruce",
+      "bloque": {
+        "tipo": "multiple",
+        "consulta": {
+          "medida": "multiple",
+          "variables": [
+            "P4_medios"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": {
+        "medida": "cruce",
+        "variables": [
+          "P4_medios"
+        ],
+        "cruce": "E2_sex",
+        "cortes": true,
+        "filtro": null,
+        "items": [],
+        "comparar_total": true,
+        "base_datos": null
+      },
+      "motivo": null
+    },
+    {
+      "nombre": "promedio sigue siendo promedio con cruce",
+      "bloque": {
+        "tipo": "cifra",
+        "consulta": {
+          "medida": "promedio",
+          "variables": [
+            "E1_edad"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": {
+        "medida": "promedio",
+        "variables": [
+          "E1_edad"
+        ],
+        "cruce": "E2_sex",
+        "cortes": true,
+        "filtro": null,
+        "items": [],
+        "comparar_total": true,
+        "base_datos": null
+      },
+      "motivo": null
+    },
+    {
+      "nombre": "conserva el filtro fijo del bloque",
+      "bloque": {
+        "tipo": "barras",
+        "consulta": {
+          "medida": "frecuencia",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": {
+            "variable": "M3_edu",
+            "codigo": "3"
+          },
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": {
+        "medida": "cruce",
+        "variables": [
+          "A7_trust"
+        ],
+        "cruce": "E2_sex",
+        "cortes": true,
+        "filtro": {
+          "variable": "M3_edu",
+          "codigo": "3"
+        },
+        "items": [],
+        "comparar_total": true,
+        "base_datos": null
+      },
+      "motivo": null
+    },
+    {
+      "nombre": "conserva la base del bloque",
+      "bloque": {
+        "tipo": "barras",
+        "consulta": {
+          "medida": "frecuencia",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": "hogares"
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": {
+        "medida": "cruce",
+        "variables": [
+          "A7_trust"
+        ],
+        "cruce": "E2_sex",
+        "cortes": true,
+        "filtro": null,
+        "items": [],
+        "comparar_total": true,
+        "base_datos": "hogares"
+      },
+      "motivo": null
+    },
+    {
+      "nombre": "conserva cortes en falso y sin comparar_total",
+      "bloque": {
+        "tipo": "dona",
+        "consulta": {
+          "medida": "frecuencia",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": null,
+          "cortes": false,
+          "filtro": null,
+          "items": [],
+          "comparar_total": false,
+          "base_datos": null
+        }
+      },
+      "comparar": "M3_edu",
+      "esperado": {
+        "medida": "cruce",
+        "variables": [
+          "A7_trust"
+        ],
+        "cruce": "M3_edu",
+        "cortes": false,
+        "filtro": null,
+        "items": [],
+        "comparar_total": false,
+        "base_datos": null
+      },
+      "motivo": null
+    },
+    {
+      "nombre": "frecuencia con cruce propio no se compara",
+      "bloque": {
+        "tipo": "barras",
+        "consulta": {
+          "medida": "frecuencia",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": "M5_district",
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "con_segmento"
+    },
+    {
+      "nombre": "bloque de tipo cruce ya partido no se compara",
+      "bloque": {
+        "tipo": "cruce",
+        "consulta": {
+          "medida": "cruce",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": "M5_district",
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "con_segmento"
+    },
+    {
+      "nombre": "promedio con cruce propio no se compara",
+      "bloque": {
+        "tipo": "barras",
+        "consulta": {
+          "medida": "promedio",
+          "variables": [
+            "E1_edad"
+          ],
+          "cruce": "M5_district",
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "con_segmento"
+    },
+    {
+      "nombre": "bloque de varias preguntas no se compara",
+      "bloque": {
+        "tipo": "barras",
+        "consulta": {
+          "medida": "frecuencia",
+          "variables": [
+            "A7_trust",
+            "A8_trust"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "varias_preguntas"
+    },
+    {
+      "nombre": "bloque que compara bases no se compara",
+      "bloque": {
+        "tipo": "barras",
+        "consulta": {
+          "medida": "frecuencia",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null,
+          "comparar_bases": [
+            {
+              "base_datos": "hogares",
+              "variable": "A7_trust"
+            },
+            {
+              "base_datos": "personas",
+              "variable": "A7_trust"
+            }
+          ]
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "compara_bases"
+    },
+    {
+      "nombre": "fila de cifras con items no se compara",
+      "bloque": {
+        "tipo": "fila_cifras",
+        "consulta": {
+          "medida": "frecuencia",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [
+            {
+              "id": "i1",
+              "etiqueta": "Confía",
+              "codigo": "1"
+            }
+          ],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "con_items"
+    },
+    {
+      "nombre": "medida conteo no se compara",
+      "bloque": {
+        "tipo": "barras",
+        "consulta": {
+          "medida": "conteo",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "medida"
+    },
+    {
+      "nombre": "medida media no se compara",
+      "bloque": {
+        "tipo": "barras",
+        "consulta": {
+          "medida": "media",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "medida"
+    },
+    {
+      "nombre": "mapa no se compara",
+      "bloque": {
+        "tipo": "mapa_resultado",
+        "consulta": {
+          "medida": "frecuencia",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "tipo"
+    },
+    {
+      "nombre": "tipo sin datos con consulta no se compara",
+      "bloque": {
+        "tipo": "ficha_tecnica",
+        "consulta": {
+          "medida": "frecuencia",
+          "variables": [
+            "A7_trust"
+          ],
+          "cruce": null,
+          "cortes": true,
+          "filtro": null,
+          "items": [],
+          "comparar_total": true,
+          "base_datos": null
+        }
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "tipo"
+    },
+    {
+      "nombre": "bloque sin consulta no se compara",
+      "bloque": {
+        "tipo": "texto",
+        "consulta": null
+      },
+      "comparar": "E2_sex",
+      "esperado": null,
+      "motivo": "sin_consulta"
+    }
+  ]
+}

@@ -189,7 +189,7 @@ test_that("el paquete lleva la lista de opciones de cada pregunta que usa el tab
   expect_identical(vapply(listas, `[[`, "", "variable"),
                    c("M5_district", "E2_sex", "M3_edu", "M4_employment", "A1_leg", "A2_leg_inv"))
   por_var <- stats::setNames(listas, vapply(listas, `[[`, "", "variable"))
-  expect_identical(names(por_var$M4_employment), c("variable", "lista", "escala", "confirmada", "opciones", "base_datos"))
+  expect_identical(names(por_var$M4_employment), c("variable", "etiqueta", "lista", "escala", "confirmada", "opciones", "base_datos"))
   expect_identical(por_var$M4_employment$base_datos, "b1")
   expect_identical(por_var$M4_employment$lista, "employment_status")
   expect_true(por_var$M4_employment$escala)
@@ -213,6 +213,27 @@ test_that("el paquete lleva la lista de opciones de cada pregunta que usa el tab
                    lapply(vivo, function(o) list(codigo = o$codigo, etiqueta = o$etiqueta)))
   # Una pregunta que el tablero no usa no viaja.
   expect_false("D2_activity" %in% names(por_var))
+})
+
+test_that("cada lista trae el enunciado de su pregunta, también la de \"comparar por\" que no es un filtro declarado (acnur_acg)", {
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() NULL)
+  sid <- .tl_abrir()
+  fuente <- .tablero_fuente_con_documento(.tablero_fuente(sid), .tablero_leer(session_get(sid)))
+  enunciado <- function(v) .tablero_enunciado(fuente, v)
+  # D2_activity no la usa ningún bloque ni filtro: solo la nombra el "comparar por" de una escena.
+  doc <- .tl_doc()
+  expect_false("D2_activity" %in% .tablero_paquete_variables_usadas(doc))
+  sin <- .tablero_paquete_listas(fuente, doc)
+  expect_false("D2_activity" %in% vapply(sin, `[[`, "", "variable"))
+  doc$recorridos <- list(list(id = "r1", pasos = list(list(id = "e1", estado = list(comparar = "D2_activity")))))
+  con <- stats::setNames(.tablero_paquete_listas(fuente, doc), NULL)
+  por_var <- stats::setNames(con, vapply(con, `[[`, "", "variable"))
+  expect_true("D2_activity" %in% names(por_var))
+  # El enunciado es el del instrumento, nunca el nombre de la columna, y no queda vacío.
+  expect_identical(por_var$D2_activity$etiqueta, enunciado("D2_activity"))
+  expect_true(nzchar(por_var$D2_activity$etiqueta))
+  expect_false(identical(por_var$D2_activity$etiqueta, "D2_activity"))
+  for (l in con) expect_identical(l$etiqueta, enunciado(l$variable), info = l$variable)
 })
 
 test_that("las claves de las listas entran a la lista cerrada y una de más la pone roja (discriminante)", {
