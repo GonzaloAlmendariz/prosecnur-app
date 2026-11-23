@@ -98,7 +98,7 @@ export function elegirComparacion(lista: readonly ComparacionPublicada[], u: Ubi
 
 const NO_PUBLICADO: CargaDeEscena = { estado: "no_publicado" };
 /** Lo que dice un bloque cuyo gráfico el paquete trae, pero no con el filtro pedido. */
-export const SIN_ESTE_FILTRO: CargaDeEscena = { estado: "error", mensaje: "No disponible con este filtro" };
+export const SIN_ESTE_FILTRO: CargaDeEscena = { estado: "no_publicado", causa: "filtro" };
 
 const PAGINA_VACIA: Pagina = { id: "", nombre: "", icono: "", base_datos: null, filtro: null, bloques: [] };
 const SIN_FILTRO: Filtro[] = [];

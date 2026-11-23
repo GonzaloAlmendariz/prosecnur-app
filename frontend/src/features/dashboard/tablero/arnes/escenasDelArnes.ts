@@ -43,7 +43,16 @@ const DEFS: readonly DefDeBloque[] = [
 ];
 
 const PIEZAS = new Map(DEFS.map((d) => [d.id, piezaDelArnes(d.caso)]));
-const CRUCE = piezaDelArnes(caso("cruce_agrupado", 5, "corto", 2)).resultado;
+/**
+ * El cruce de "comparar por" con la forma que publica el motor en modo aviso sin `mostrar_casos` (la de partida de un
+ * tablero, `dashboard_tablero_modo.R`, `.tablero_modo_sin_casos`): cada celda llega sin `n` ni `denominador`, así que
+ * la leyenda no puede decir la base de cada grupo, y el aviso de base pequeña solo mira la base del cruce entero. Es lo
+ * que trae el paquete real (`escena~e13.json`). El dato sintético anterior traía la base por celda y dejaba ver en el
+ * arnés una base por grupo que la app no recibe.
+ */
+const CRUCE = ((r) => (r ? { ...r, celdas: r.celdas.map((c) => ({ ...c, n: null, denominador: null })), grupos: r.grupos.map((c) => ({ ...c, n: null, denominador: null })) } : r))(
+  piezaDelArnes(caso("cruce_agrupado", 5, "corto", 2)).resultado,
+);
 const FICHA = piezaDelArnes(caso("ficha_tecnica", 6)).resultado;
 const IMAGEN = piezaDelArnes(caso("imagen", 2));
 /** Logo sintético del estudio (una marca con tres trazos, como la del prototipo), con medida propia. */

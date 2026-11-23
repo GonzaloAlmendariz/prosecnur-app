@@ -499,3 +499,137 @@ body.tb-pres-abierta {
   border-radius: 8px;
   box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 18%, transparent);
 }
+
+/* --- Rejilla de escenas y lugares de la barra (responder en vivo) ------------------------ */
+/* Prototipo aprobado, `3-vistas.css` `.sala-rejilla`, `.rej-*`: todas las escenas a la vista sobre el fondo de la
+   sala, con su número y su titular; la actual con el contorno de selección. */
+
+.tb-pres-ranura {
+  display: contents;
+}
+
+.tb-pres-rejilla {
+  position: absolute;
+  inset: 0;
+  z-index: 4;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 2px 12px;
+  scrollbar-color: color-mix(in srgb, var(--pulso-surface) 30%, transparent) transparent;
+  animation: tb-pres-fundido 200ms linear both;
+}
+
+.tb-pres-rejilla-lista {
+  margin: 0 auto;
+  padding: 0;
+  max-width: 1240px;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
+  gap: 18px 16px;
+}
+
+.tb-pres-rejilla-escena {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  text-align: left;
+  color: color-mix(in srgb, var(--pulso-surface) 90%, transparent);
+  cursor: pointer;
+}
+
+.tb-pres-rejilla-mini {
+  position: relative;
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border-radius: 6px;
+  overflow: hidden;
+  background: color-mix(in srgb, var(--pulso-surface) 8%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 16%, transparent);
+  transition: box-shadow var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tb-pres-rejilla-mini > .tb-esc-marco {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.tb-pres-rejilla-escena:hover .tb-pres-rejilla-mini {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pulso-surface) 55%, transparent);
+}
+
+.tb-pres-rejilla-escena.is-actual .tb-pres-rejilla-mini {
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
+}
+
+.tb-pres-rejilla-escena:focus-visible {
+  outline: none;
+}
+
+.tb-pres-rejilla-escena:focus-visible .tb-pres-rejilla-mini {
+  box-shadow: 0 0 0 3px var(--pulso-surface);
+}
+
+.tb-pres-rejilla-pie {
+  display: flex;
+  gap: var(--pulso-space-2);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--pulso-surface) 62%, transparent);
+}
+
+.tb-pres-rejilla-pie b {
+  flex: none;
+  font-variant-numeric: tabular-nums;
+  color: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
+}
+
+.tb-pres-rejilla-pie span {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+}
+
+.tb-pres-lamina[hidden] {
+  display: none;
+}
+
+/* Ventana estrecha: los botones de la barra con nombre largo quedan en su icono (su nombre sigue en el título y en
+   la etiqueta accesible) para que la barra entre entera con los controles fuera del guion. */
+@media (max-width: 1180px) {
+  .tb-pres-b .tb-pres-b-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* Fuera del guion la barra suma tres controles: los de nombre largo (salvo "Preguntar") pasan antes a su icono. */
+@media (max-width: 1600px) {
+  .tb-pres-ctl:has(.tb-pres-fuera) .tb-pres-b .tb-pres-b-txt:not(.is-clave) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-pres-rejilla {
+    animation: none;
+  }
+}

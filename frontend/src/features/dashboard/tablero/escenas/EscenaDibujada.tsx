@@ -21,7 +21,7 @@ import { contextoDeBloque, type CargaDeBloque, type ContextoDeBloque } from "../
 import { indiceDeEscenas, pasoDeEscena } from "../modelo/escenas";
 import { dosCifras, type PiezaDeLamina, type PiezasDeLamina } from "../modelo/maquetas";
 import { rotuloCorto } from "../modelo/rotulos";
-import type { Anotacion, ElementoForma, ElementoImagen, Pagina, Paso } from "../modelo/tipos";
+import type { Anotacion, ElementoForma, ElementoImagen, Filtro, Pagina, Paso } from "../modelo/tipos";
 import { Anotaciones, EVENTO_DE_AJUSTE } from "../vista/Anotaciones";
 import { ajustarLamina, rotuloDeFiltroDe } from "../vista/Lamina";
 import { ajustarBloquesDeEscena } from "./ajuste";
@@ -32,6 +32,7 @@ import type { EntradaResuelta, EscenaResuelta, LugarDeCarga } from "./entradas";
 import { CARGANDO, type CargaDeEscena, type CargasDeGrupos, type FuenteDeEscenas } from "./fuente";
 import { caberEnDosLineas, fichasDelEstado, sinCompararEnLlano, tamanoDelTitular, textoDeBaseDeEscena, type BaseDeBloque } from "./marco";
 import { EstadoVacio } from "../bloques/estados";
+import { MapaDelTablero } from "./MapaDelTablero";
 import { ALTO_DE_ESCENA, ANCHO_DE_ESCENA, ZONA, repartir, repartirPagina, type Caja, type LugarDeBloque, type RepartoDeEscena } from "./reparto";
 import "./escenario.css";
 
@@ -46,6 +47,10 @@ export type EscenaDibujadaProps = {
   ocultas?: ReadonlySet<string>;
   /** Capa sin escenario que la mueva (la que sale): se ajusta sola a sus cajas. */
   estatica?: boolean;
+  /** El mapa del tablero en el pie (a pedido, desde Presentar). */
+  mapa?: boolean;
+  /** Responder en vivo: clic en una opción de un gráfico. */
+  alOpcion?: (opcion: { variable: string; codigo: string }) => void;
 };
 
 const AVISO_SIN_BLOQUE = { titulo: "Bloque no encontrado", detalle: "El bloque ya no está en el tablero." };
@@ -134,13 +139,21 @@ function marcarResaltada(raiz: HTMLElement, codigo: string | null): void {
 }
 
 export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(function EscenaDibujada(
-  { fuente, resuelta, porGrupo, indice, movimientoReducido, ocultas, estatica = false },
+  { fuente, resuelta, porGrupo, indice, movimientoReducido, ocultas, estatica = false, mapa = false, alOpcion },
   ref,
 ) {
   const { tablero, recorrido, categorias, imagenes, geo, errorDeGeo, listas, enunciados } = fuente;
   const e = resuelta.escena;
   const propia = useRef<HTMLDivElement | null>(null);
-  const rotuloDeFiltro = useMemo(() => rotuloDeFiltroDe(tablero, categorias), [tablero, categorias]);
+  // Un filtro sin rótulo propio en el tablero (uno puesto en vivo) se nombra con el recorte de su enunciado: "Sexo: Mujer".
+  const rotuloDeFiltro = useMemo(() => {
+    const delTablero = rotuloDeFiltroDe(tablero, categorias);
+    return (f: Filtro): string => {
+      const enunciado = enunciados?.[f.variable];
+      if (rotuloPropioDelFiltro(tablero, f.variable) || !enunciado) return delTablero(f);
+      return `${rotuloCorto(enunciado)}: ${categorias?.[f.variable]?.[f.codigo] ?? f.codigo}`;
+    };
+  }, [tablero, categorias, enunciados]);
   const rotuloDeVariable = (v: string): string => rotuloPropioDelFiltro(tablero, v) ?? (enunciados?.[v] ? rotuloCorto(enunciados[v]) : "otra pregunta");
 
   const contextoDe = useMemo(() => {
@@ -267,6 +280,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       prioridad={prioridadDeFilas(resuelta, x, carga)}
       avisoSinBloque={fuente.avisoSinBloque ?? AVISO_SIN_BLOQUE}
       oculto={ocultas?.has(x.clave)}
+      alOpcion={lugar.tenue ? undefined : alOpcion}
     />
   );
   // La escena citaba un bloque que el origen no trae: lo dice en su zona en vez de mostrar otra cosa.
@@ -342,6 +356,13 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       <footer className="tb-esc-pie">
         <span className="tb-esc-base">{textoDeBase ?? ""}</span>
         <span className="tb-esc-pie-der">
+          {mapa && pagina ? (
+            <MapaDelTablero
+              pagina={pagina}
+              enEscena={new Set(resuelta.entradas.filter((x) => x.pagina?.id === pagina.id).map((x) => x.entrada.bloque))}
+              principal={e.composicion !== "pagina" && e.composicion !== "comparacion" ? (resuelta.entradas[0]?.entrada.bloque ?? null) : null}
+            />
+          ) : null}
           {estudio ? <span className="tb-esc-estudio">{estudio}</span> : null}
           {patron.numero ? (
             <span className="tb-lam-num">

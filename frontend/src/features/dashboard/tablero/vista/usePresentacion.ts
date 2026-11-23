@@ -127,6 +127,8 @@ export type OpcionesDePresentacion = {
   duracion?: (indice: number) => number | null;
   /** Teclas propias de quien monta (la vista del expositor, los atajos). */
   alAccion?: (accion: AccionDePresentacion) => void;
+  /** La reproducción automática se detiene mientras tanto (fuera del guion, con la rejilla abierta). */
+  retenida?: boolean;
 };
 
 const enCampo = (t: EventTarget | null) =>
@@ -134,7 +136,7 @@ const enCampo = (t: EventTarget | null) =>
 
 type Automatica = { prendida: boolean; pausa: boolean };
 
-export function usePresentacion({ total, desde, raiz, movimientoReducido, alSalir, alCambiar, construye, duracion, alAccion }: OpcionesDePresentacion): ControlDePresentacion {
+export function usePresentacion({ total, desde, raiz, movimientoReducido, alSalir, alCambiar, construye, duracion, alAccion, retenida = false }: OpcionesDePresentacion): ControlDePresentacion {
   const construyeRef = useRef(construye);
   construyeRef.current = construye;
   const [estado, despachar] = useReducer(
@@ -177,7 +179,7 @@ export function usePresentacion({ total, desde, raiz, movimientoReducido, alSali
   const duracionRef = useRef(duracion);
   duracionRef.current = duracion;
   useEffect(() => {
-    if (!auto.prendida || auto.pausa) return undefined;
+    if (!auto.prendida || auto.pausa || retenida) return undefined;
     if (estado.fin) {
       setAuto({ prendida: false, pausa: false });
       return undefined;
@@ -185,7 +187,7 @@ export function usePresentacion({ total, desde, raiz, movimientoReducido, alSali
     const ms = esperaAutomatica(duracionRef.current?.(estado.indice) ?? null, partes.current, estado.hasta);
     const t = window.setTimeout(() => accion("siguiente"), ms);
     return () => window.clearTimeout(t);
-  }, [auto, estado.indice, estado.hasta, estado.fin, estado.vuelta, accion]);
+  }, [auto, estado.indice, estado.hasta, estado.fin, estado.vuelta, accion, retenida]);
 
   // Mover el puntero pausa la reproducción unos segundos.
   useEffect(() => {

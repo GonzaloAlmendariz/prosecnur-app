@@ -184,10 +184,15 @@
   display: none;
 }
 
-/* Con filas fuera, lo que se ve empieza arriba: nunca una lista que asoma a partir de su mitad. */
+/* Con filas fuera, lo que se ve empieza arriba: nunca una lista que asoma a partir de su mitad. El separador de
+   arriba que centra el contenido del cuerpo (`bloques.css`) no se queda con el alto: el de abajo ya es "y N más". */
 .tb-esc-bloque[data-ajuste="lleno"] .tb-bloque-cuerpo {
   justify-content: flex-start;
   align-content: start;
+}
+
+.tb-esc-bloque[data-ajuste="lleno"] .tb-bloque-cuerpo::before {
+  content: none;
 }
 
 /* En la vista general, un bloque que la escena no lista es una tarjeta atenuada con su nombre: marca el lugar sin
@@ -344,7 +349,40 @@
 }
 
 .tb-esc-franja .tb-esc-cifra {
-  max-width: 40%;
+  display: flex;
+  flex-direction: row;
+  align-items: center;
+  /* El cuerpo del bloque mide su ancho como contenedor (sin ancho propio): la franja le da el suyo. */
+  width: min(50%, calc(400 * var(--lam-u)));
+  height: 100%;
+}
+
+/* En la franja (prototipo, `en-vivo/07`): la cifra y su opción en una línea, "47.3 % Empleo formal". */
+.tb-esc-franja .tb-esc-cifra .tb-lam-bloque {
+  flex: 1 1 0;
+  align-self: stretch;
+  min-width: 0;
+}
+
+.tb-lam .tb-esc-franja .tb-esc-cifra .tb-cifra {
+  flex-direction: row;
+  justify-content: flex-start;
+  align-items: baseline;
+  flex-wrap: nowrap;
+  gap: calc(14 * var(--lam-u));
+}
+
+.tb-lam .tb-esc-franja .tb-esc-cifra.tb-lam-slot.is-cifra.is-chica .tb-cifra-num:not(.is-conteo):not(.is-sin) {
+  font-size: calc(46 * var(--lam-u));
+}
+
+.tb-lam .tb-esc-franja .tb-esc-cifra.tb-lam-slot.is-cifra.is-chica .tb-cifra-rot {
+  max-width: 28ch;
+  font-size: calc(18 * var(--lam-u));
+}
+
+.tb-esc-franja .tb-esc-cifra :is(.tb-cifra-mini, .tb-cifra-base, .tb-cifra-nota) {
+  display: none;
 }
 
 .tb-esc-cifra-txt {
@@ -616,4 +654,40 @@
 
 .tb-esc .tb-barra-relleno {
   border-radius: 0.24em;
+}
+
+/* --- Mapa del tablero en el pie (a pedido desde Presentar) ------------------------------- */
+/* Prototipo aprobado, `3-vistas.css` `.plano*` y `mapa-del-tablero-1440.png`: la página en miniatura junto al número
+   de la escena, con los bloques en escena encendidos y el principal lleno. */
+
+.tb-esc-plano {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  height: calc(34 * var(--lam-u));
+  aspect-ratio: var(--plano-proporcion, 3);
+  max-width: calc(140 * var(--lam-u));
+}
+
+.tb-esc-plano-bloque {
+  position: absolute;
+  box-sizing: border-box;
+  padding: calc(1.5 * var(--lam-u));
+}
+
+.tb-esc-plano-bloque::before {
+  content: "";
+  position: absolute;
+  inset: calc(1.5 * var(--lam-u));
+  border-radius: calc(2 * var(--lam-u));
+  background: color-mix(in srgb, var(--lam-tinta) 9%, transparent);
+  transition: background-color var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tb-esc-plano-bloque.is-encendido::before {
+  background: color-mix(in srgb, var(--lam-acento) 45%, transparent);
+}
+
+.tb-esc-plano-bloque.is-principal::before {
+  background: var(--lam-acento);
 }

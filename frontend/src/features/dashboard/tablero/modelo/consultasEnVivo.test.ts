@@ -1,0 +1,153 @@
+/**
+ * Responder en vivo (contrato de escenas, 4.1): qué escena se dibuja y qué consultas se piden al filtrar, comparar,
+ * traer un gráfico y conectar gráficos, con el tope de dos preguntas por cifra y el fijo de la página en el corte.
+ */
+import { describe, expect, it } from "vitest";
+
+import { ESCENAS_VIVAS, FUENTE_VIVA, TABLERO_VIVO } from "../arnes/vivoDelArnes";
+import {
+  conComparar,
+  conectar,
+  conFiltro,
+  conTraido,
+  consultasEnVivo,
+  escenaDelGuion,
+  escenaEnVivo,
+  excedeElTope,
+  hayVivo,
+  preguntasEnVivo,
+  puedeTraer,
+  SIN_VIVO,
+  titularEnVivo,
+  type ContextoEnVivo,
+} from "./consultasEnVivo";
+import { rotuloPropioDelFiltro } from "./bases";
+import type { Escena, Tablero } from "./tipos";
+
+// Como en la app: el rótulo de la pregunta en el tablero o, sin él, el recorte de su enunciado.
+const preguntas = new Map(preguntasEnVivo(FUENTE_VIVA.variables, (v) => rotuloPropioDelFiltro(TABLERO_VIVO, v) ?? "").map((p) => [p.variable, p]));
+const ctxDe = (t: Tablero = TABLERO_VIVO): ContextoEnVivo => ({
+  tablero: t,
+  recorrido: t.recorridos[0],
+  activa: null,
+  preguntas,
+  nombreDe: (b) => preguntas.get(b.consulta?.variables[0] ?? "")?.nombre ?? b.id,
+});
+const ctx = ctxDe();
+const escena = (id: string): Escena => ESCENAS_VIVAS.find((e) => e.id === id) as Escena;
+const laboral = escena("s-laboral");
+const MUJER = { variable: "E_sex", codigo: "2" };
+
+describe("la escena viva", () => {
+  it("sin nada en vivo es la del guion, tal cual", () => {
+    const v = escenaEnVivo(ctx, laboral, SIN_VIVO);
+    expect(v.escena).toBe(laboral);
+    expect(hayVivo(SIN_VIVO)).toBe(false);
+  });
+
+  it("filtrar: el filtro se suma al de la escena, el titular nombra lo que se ve y el apoyo se retira", () => {
+    const v = escenaEnVivo(ctx, laboral, conFiltro(SIN_VIVO, MUJER), 4);
+    expect(v.escena.estado.filtro).toEqual([MUJER]);
+    expect(v.escena.titular).toBe("Situación laboral");
+    expect(v.escena.apoyo).toBe("");
+    expect(v.escena.id).not.toBe(laboral.id);
+    expect(escenaDelGuion(v.escena.id)).toBe(laboral.id);
+  });
+
+  it("filtrar reemplaza el filtro del guion en la misma pregunta", () => {
+    const puerto = escena("s-puerto");
+    const v = escenaEnVivo(ctx, puerto, conFiltro(SIN_VIVO, { variable: "E_dist", codigo: "1" }));
+    expect(v.escena.estado.filtro).toEqual([{ variable: "E_dist", codigo: "1" }]);
+  });
+
+  it("el mismo par otra vez quita el filtro", () => {
+    expect(conFiltro(conFiltro(SIN_VIVO, MUJER), MUJER).filtro).toEqual([]);
+  });
+
+  it("comparar por: la consulta del bloque pasa a cruce por esa pregunta (1.10)", () => {
+    const v = escenaEnVivo(ctx, laboral, conComparar(SIN_VIVO, "E_niv"));
+    const [c] = consultasEnVivo(ctx, v);
+    expect(c.comparado).toBe(true);
+    expect(c.consulta).toMatchObject({ medida: "cruce", variables: ["L_sit"], cruce: "E_niv" });
+  });
+
+  it("traer un gráfico: la escena pasa de uno a dos y el gráfico traído es un gráfico propio con la consulta de partida", () => {
+    const v = escenaEnVivo(ctx, laboral, conTraido(SIN_VIVO, "S_seg"));
+    expect(v.escena.composicion).toBe("dos-lado");
+    expect(v.escena.encuadre.bloques.map((x) => x.bloque)).toEqual(["b_lab", "envivo_1"]);
+    expect(v.recorrido.graficos.find((g) => g.id === "envivo_1")?.consulta).toMatchObject({ variables: ["S_seg"], cruce: null });
+    expect(v.escena.titular).toBe("Situación laboral y seguridad");
+  });
+
+  it("traer: hasta cuatro gráficos; la vista general y la comparación no reciben gráficos", () => {
+    let vivo = SIN_VIVO;
+    for (const v of ["S_seg", "C_vec", "M_ser"]) vivo = conTraido(vivo, v);
+    const cuatro = escenaEnVivo(ctx, laboral, vivo);
+    expect(cuatro.escena.composicion).toBe("cuatro-rejilla");
+    expect(puedeTraer(cuatro.escena)).toBe("lleno");
+    expect(puedeTraer(escena("s-pagina"))).toBe("pagina");
+  });
+
+  it("conectar: el clic en una opción filtra la escena; una opción que ya es el filtro del guion no cambia nada", () => {
+    const vivienda = escena("s-vivienda");
+    const alquilada = { variable: "V_viv", codigo: "2" };
+    const vivo = conectar(vivienda, SIN_VIVO, alquilada);
+    expect(vivo.filtro).toEqual([alquilada]);
+    expect(conectar(vivienda, vivo, alquilada).filtro).toEqual([]);
+    const puerto = escena("s-puerto");
+    expect(conectar(puerto, SIN_VIVO, { variable: "E_dist", codigo: "3" })).toBe(SIN_VIVO);
+  });
+
+  it("conectar: el gráfico pulsado no se filtra a sí mismo (marca la opción); los demás sí", () => {
+    const vivienda = escena("s-vivienda");
+    const alquilada = { variable: "V_viv", codigo: "2" };
+    const v = escenaEnVivo(ctx, vivienda, conectar(vivienda, SIN_VIVO, alquilada));
+    const porBloque = Object.fromEntries(consultasEnVivo(ctx, v).map((c) => [c.bloque, c]));
+    expect(porBloque.b_viv.corte).toEqual([]);
+    expect(porBloque.b_viv.propios).toEqual([alquilada]);
+    expect(porBloque.b_lab.corte).toEqual([alquilada]);
+  });
+
+  it("el titular fuera del guion: uno, dos o más gráficos", () => {
+    expect(titularEnVivo(["Sexo"], null)).toBe("Sexo");
+    expect(titularEnVivo(["Vivienda", "Situación laboral"], null)).toBe("Vivienda y situación laboral");
+    expect(titularEnVivo(["A", "B", "C"], null)).toBe("A y 2 gráficos más");
+    expect(titularEnVivo(["A"], "Panorama")).toBe("Panorama");
+  });
+});
+
+describe("tope de dos preguntas por cifra", () => {
+  it("un filtro y la comparación caben; dos filtros y la comparación no", () => {
+    const uno = conComparar(conFiltro(SIN_VIVO, MUJER), "E_niv");
+    expect(excedeElTope(ctx, escenaEnVivo(ctx, laboral, uno))).toBe(false);
+    const dos = conFiltro(uno, { variable: "E_dist", codigo: "1" });
+    expect(excedeElTope(ctx, escenaEnVivo(ctx, laboral, dos))).toBe(true);
+  });
+
+  it("tres filtros no caben aunque el corte solo lea dos", () => {
+    let v = conFiltro(SIN_VIVO, MUJER);
+    v = conFiltro(v, { variable: "E_niv", codigo: "1" });
+    expect(excedeElTope(ctx, escenaEnVivo(ctx, laboral, v))).toBe(false);
+    v = conFiltro(v, { variable: "V_viv", codigo: "1" });
+    expect(excedeElTope(ctx, escenaEnVivo(ctx, laboral, v))).toBe(true);
+  });
+
+  it("el filtro fijo de la página cuenta, viaja en el corte de la consulta suelta y el del bloque va dentro de su consulta", () => {
+    const t: Tablero = {
+      ...TABLERO_VIVO,
+      paginas: TABLERO_VIVO.paginas.map((p) =>
+        p.id === "panorama"
+          ? { ...p, filtro: { variable: "E_dist", codigo: "1" }, bloques: p.bloques.map((b) => (b.id === "b_lab" && b.consulta ? { ...b, consulta: { ...b.consulta, filtro: { variable: "E_niv", codigo: "3" } } } : b)) }
+          : p,
+      ),
+    };
+    const c2 = ctxDe(t);
+    const v = escenaEnVivo(c2, laboral, conFiltro(SIN_VIVO, MUJER));
+    const [c] = consultasEnVivo(c2, v);
+    expect(c.corte).toContainEqual({ variable: "E_dist", codigo: "1" });
+    expect(c.corte).not.toContainEqual({ variable: "E_niv", codigo: "3" });
+    expect(c.consulta.filtro).toEqual({ variable: "E_niv", codigo: "3" });
+    // Fijo de la página, fijo del bloque y el filtro en vivo: tres preguntas.
+    expect(c.excede).toBe(true);
+  });
+});

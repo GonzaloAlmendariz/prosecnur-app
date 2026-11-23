@@ -10,16 +10,25 @@
  *
  * `crearUseCargasEnVivo` arma el hook con el documento guardado y los rótulos de quien monta; el
  * hook resultante debe crearse una vez (con `useMemo`) y pasarse como `FuenteDeEscenas.useCargas`.
+ *
+ * Un grupo con un filtro que el tablero guardado no declara (lo puesto al responder en vivo) no puede pedir sus
+ * bloques por id: el motor solo acepta cortes declarados en ellos. Ese grupo pide todo como consulta suelta, con el
+ * fijo de la página en el corte (`useResultados`). Lo declarado sigue por id, con la caché del motor.
+ *
+ * La fuente de la app trae además la capacidad de responder en vivo (`vivo`): el hook `usarVivo` y el componente
+ * que Presentar dibuja en lugar del escenario. Nada de eso entra al visor.
  */
 
 import { useMemo, useRef } from "react";
 
 import { useResultados } from "./useResultados";
+import { usarVivo } from "./useVivoStore";
+import { EscenarioConVivo } from "../vista/EscenarioConVivo";
 import { territorioDePagina } from "../modelo/bases";
 import type { PedidoResolver } from "../../../../api/dashboardTablero";
-import type { Pagina, Recorrido, RespuestaResolver, Tablero } from "../modelo/tipos";
+import type { Cortes, Filtro, Pagina, Recorrido, RespuestaResolver, Tablero } from "../modelo/tipos";
 import type { GrupoDeCarga } from "../escenas/entradas";
-import { gruposFueraDelTope, MAX_GRUPOS_DE_CARGA, type CargaDeEscena, type CargasDeGrupos, type FuenteDeEscenas, type UsarCargasDeEscena } from "../escenas/fuente";
+import { gruposFueraDelTope, MAX_GRUPOS_DE_CARGA, type CapacidadEnVivo, type CargaDeEscena, type CargasDeGrupos, type FuenteDeEscenas, type UsarCargasDeEscena } from "../escenas/fuente";
 
 type Contexto = {
   tablero: Tablero;
@@ -31,6 +40,15 @@ type Contexto = {
 };
 
 const SIN_FILTRO: never[] = [];
+
+/** ¿El motor acepta este filtro en un bloque pedido por id? Cada pregunta declarada y, con dos, cruzar dos. */
+export function corteDeclarado(cortes: Cortes | undefined, filtro: readonly Filtro[]): boolean {
+  if (!filtro.length) return true;
+  if (!cortes) return false;
+  const variables = [...new Set(filtro.map((f) => f.variable))];
+  if (variables.some((v) => !cortes.variables.includes(v))) return false;
+  return variables.length < 2 || cortes.cruzar_dos;
+}
 
 /** Un grupo estable mientras no cambie lo que pide (una escena nueva con el mismo grupo no vuelve a pedir). */
 function useGrupoEstable(grupo: GrupoDeCarga | undefined): { pagina: Pagina | null; filtro: GrupoDeCarga["filtro"] } {
@@ -51,10 +69,12 @@ export function crearUseCargasEnVivo(ctx: Contexto): UsarCargasDeEscena {
     const g1 = useGrupoEstable(grupos[1]);
     const g2 = useGrupoEstable(grupos[2]);
     const g3 = useGrupoEstable(grupos[3]);
-    const r0 = useResultados(g0.pagina, guardado, g0.filtro, territorioDePagina(tablero, g0.pagina, activa), resolver, rotulo, undefined, bases);
-    const r1 = useResultados(g1.pagina, guardado, g1.filtro, territorioDePagina(tablero, g1.pagina, activa), resolver, rotulo, undefined, bases);
-    const r2 = useResultados(g2.pagina, guardado, g2.filtro, territorioDePagina(tablero, g2.pagina, activa), resolver, rotulo, undefined, bases);
-    const r3 = useResultados(g3.pagina, guardado, g3.filtro, territorioDePagina(tablero, g3.pagina, activa), resolver, rotulo, undefined, bases);
+    // Un filtro sin declarar (en vivo) no sirve para pedir por id: ese grupo va entero como consulta suelta.
+    const de = (g: { filtro: GrupoDeCarga["filtro"] }) => (corteDeclarado(guardado?.cortes, g.filtro) ? guardado : null);
+    const r0 = useResultados(g0.pagina, de(g0), g0.filtro, territorioDePagina(tablero, g0.pagina, activa), resolver, rotulo, undefined, bases);
+    const r1 = useResultados(g1.pagina, de(g1), g1.filtro, territorioDePagina(tablero, g1.pagina, activa), resolver, rotulo, undefined, bases);
+    const r2 = useResultados(g2.pagina, de(g2), g2.filtro, territorioDePagina(tablero, g2.pagina, activa), resolver, rotulo, undefined, bases);
+    const r3 = useResultados(g3.pagina, de(g3), g3.filtro, territorioDePagina(tablero, g3.pagina, activa), resolver, rotulo, undefined, bases);
     const claves = grupos.map((g) => g.clave);
     const firma = claves.join("\n");
     return useMemo(() => {
@@ -85,8 +105,9 @@ export function useFuenteDeEscenasEnVivo(d: DatosDeLaFuenteEnVivo): FuenteDeEsce
   const { tablero, guardado, rotulo, activa = null, recorrido, resolver } = d;
   const useCargas = useMemo(() => crearUseCargasEnVivo({ tablero, guardado, rotulo, activa, resolver }), [tablero, guardado, rotulo, activa, resolver]);
   const { estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes } = d;
+  const vivo = useMemo((): CapacidadEnVivo => ({ usar: usarVivo, Componente: EscenarioConVivo, activa }), [activa]);
   return useMemo(
-    () => (recorrido ? { tablero, recorrido, estudio, ficha, useCargas, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes } : null),
-    [tablero, recorrido, estudio, ficha, useCargas, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes],
+    () => (recorrido ? { tablero, recorrido, estudio, ficha, useCargas, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes, vivo } : null),
+    [tablero, recorrido, estudio, ficha, useCargas, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes, vivo],
   );
 }

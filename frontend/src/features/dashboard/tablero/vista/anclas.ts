@@ -260,3 +260,75 @@ export function candidatosDeLlamada(px: number, py: number, w: number, h: number
 export function salidaDeLaLinea(c: Caja, px: number, py: number): { x: number; y: number } {
   return { x: c.x + c.w / 2 < px ? c.x + c.w : c.x, y: c.y + c.h / 2 < py ? c.y + c.h : c.y };
 }
+
+// --- Lugar de una llamada sin tapar el gráfico ---------------------------------------------
+
+/** Un lugar posible para una llamada: su caja y el punto del dato al que va su línea. */
+export type CandidatoDeLlamada = { caja: Caja; punto: { x: number; y: number } };
+
+/**
+ * Lugares de una llamada en el aire de su bloque (revisión del 2026-11-23: el globo tapaba la cifra de la fila de
+ * arriba): a la derecha de la columna de cifras, a la altura de su fila (y un poco arriba o abajo), con la línea corta
+ * desde el fin de su cifra; o encima o debajo del gráfico, con la línea hasta el dato.
+ */
+export function candidatosEnElAire(
+  p: { x: number; y: number },
+  w: number,
+  h: number,
+  zona: { derechaDeCifras: number; finDeLaCifra: number | null; filas: Caja | null; bloque: Caja },
+): CandidatoDeLlamada[] {
+  const desdeLaCifra = zona.finDeLaCifra !== null ? { x: zona.finDeLaCifra + 6, y: p.y } : p;
+  const x = zona.derechaDeCifras + 22;
+  const salida: CandidatoDeLlamada[] = [
+    { caja: { x, y: p.y - h / 2, w, h }, punto: desdeLaCifra },
+    { caja: { x, y: p.y - h - 6, w, h }, punto: desdeLaCifra },
+    { caja: { x, y: p.y + 6, w, h }, punto: desdeLaCifra },
+  ];
+  if (zona.filas) {
+    const izquierda = Math.max(zona.bloque.x, Math.min(p.x - w / 2, zona.bloque.x + zona.bloque.w - w));
+    salida.push({ caja: { x: izquierda, y: zona.filas.y - h - 12, w, h }, punto: p });
+    salida.push({ caja: { x: izquierda, y: zona.filas.y + zona.filas.h + 12, w, h }, punto: p });
+  }
+  return salida;
+}
+
+/** Cuánto tapa una caja a una lista de cajas (área en común, con un margen de separación). */
+function tapa(c: Caja, cajas: readonly Caja[], margen: number): number {
+  const ampliada = { x: c.x - margen, y: c.y - margen, w: c.w + 2 * margen, h: c.h + 2 * margen };
+  return cajas.reduce((s, o) => s + areaComun(ampliada, o), 0);
+}
+
+/**
+ * El lugar de una llamada: de los candidatos que no salen del área ni tocan un texto (cifra, rótulo, titular, otra
+ * llamada) ni una marca del gráfico, el más cercano a su dato. Si ninguno queda libre, el que menos texto tapa (nunca
+ * uno sobre una cifra si hay otro que no la tapa), después el que menos marcas tapa y, a igual, el más cercano.
+ */
+export function elegirLugarDeLlamada(
+  candidatos: readonly CandidatoDeLlamada[],
+  textos: readonly Caja[],
+  marcas: readonly Caja[],
+  area: Caja,
+): CandidatoDeLlamada {
+  let mejor: CandidatoDeLlamada | null = null;
+  let distancia = Infinity;
+  for (const c of candidatos) {
+    if (fueraDelArea(c.caja, area) || textos.some((o) => chocan(c.caja, o, 2)) || marcas.some((o) => chocan(c.caja, o, 2))) continue;
+    const d = distanciaACaja(c.caja, c.punto.x, c.punto.y);
+    if (d < distancia - 0.5) {
+      mejor = c;
+      distancia = d;
+    }
+  }
+  if (mejor) return mejor;
+  let costo = Infinity;
+  let elegido = candidatos[0];
+  for (const c of candidatos) {
+    const caja = dentroDelArea(c.caja, area);
+    const k = tapa(caja, textos, 2) * 1e6 + tapa(caja, marcas, 2) * 1e2 + distanciaACaja(caja, c.punto.x, c.punto.y);
+    if (k < costo) {
+      costo = k;
+      elegido = { caja, punto: c.punto };
+    }
+  }
+  return elegido;
+}

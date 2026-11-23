@@ -42,6 +42,10 @@ export type EscenarioProps = {
   /** Avisa si la escena ya tiene todas sus cifras (la readiness). */
   alListo?: (listo: boolean) => void;
   className?: string;
+  /** El mapa del tablero en el pie de la escena (a pedido, desde Presentar). */
+  mapa?: boolean;
+  /** Responder en vivo: clic en una opción de un gráfico de la escena. */
+  alOpcion?: (opcion: { variable: string; codigo: string }) => void;
 };
 
 /** Lo que se ve de una escena: su resolución y sus cifras. */
@@ -94,9 +98,19 @@ export function escenaLista(r: EscenaResuelta, cargas: CargasDeGrupos, ficha: Fu
   return lugares.every((l) => cargaEn(cargas.porGrupo, l).estado !== "cargando");
 }
 
-type PropsDeCapa = { fuente: FuenteDeEscenas; de: Instantanea; movimientoReducido: boolean; mini: boolean; ocultas?: ReadonlySet<string>; raiz?: Ref<HTMLDivElement>; estatica?: boolean };
+type PropsDeCapa = {
+  fuente: FuenteDeEscenas;
+  de: Instantanea;
+  movimientoReducido: boolean;
+  mini: boolean;
+  ocultas?: ReadonlySet<string>;
+  raiz?: Ref<HTMLDivElement>;
+  estatica?: boolean;
+  mapa?: boolean;
+  alOpcion?: EscenarioProps["alOpcion"];
+};
 
-function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, estatica }: PropsDeCapa) {
+function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, estatica, mapa, alOpcion }: PropsDeCapa) {
   const e = de.resuelta.escena;
   const paso = useMemo(() => pasoDeEscena(e, indiceDeEscenas(fuente.tablero.paginas, [fuente.recorrido])), [e, fuente.tablero, fuente.recorrido]);
   if (e.clase) {
@@ -120,10 +134,23 @@ function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, est
       />
     );
   }
-  return <EscenaDibujada ref={raiz} fuente={fuente} resuelta={de.resuelta} porGrupo={de.porGrupo} indice={de.indice} movimientoReducido={movimientoReducido || mini} ocultas={ocultas} estatica={estatica} />;
+  return (
+    <EscenaDibujada
+      ref={raiz}
+      fuente={fuente}
+      resuelta={de.resuelta}
+      porGrupo={de.porGrupo}
+      indice={de.indice}
+      movimientoReducido={movimientoReducido || mini}
+      ocultas={ocultas}
+      estatica={estatica}
+      mapa={mapa}
+      alOpcion={alOpcion}
+    />
+  );
 }
 
-export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className }: EscenarioProps) {
+export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion }: EscenarioProps) {
   const escena = escenas[Math.max(0, Math.min(escenas.length - 1, indice))];
   const { tablero, recorrido } = fuente;
   const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena), [tablero, recorrido, escena]);
@@ -219,7 +246,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       style={{ "--esc-salida": `${llegada === "fundido" ? DURACION_DE_FUNDIDO_MS : DURACION_DE_SALIDA_MS}ms` } as CSSProperties}
     >
       <div className={`tb-esc-capa${llegada === "viaje" || llegada === "estado" ? " is-llegando" : llegada === "fundido" ? " is-fundiendo" : ""}`} key={escena.clase ? `clase-${escena.id}` : "bloques"}>
-        <CapaDeEscena fuente={fuente} de={actual} movimientoReducido={movimientoReducido} mini={mini} raiz={raiz} />
+        <CapaDeEscena fuente={fuente} de={actual} movimientoReducido={movimientoReducido} mini={mini} raiz={raiz} mapa={mapa && !mini} alOpcion={mini ? undefined : alOpcion} />
       </div>
       {salida && salida.id === turno.current ? (
         <div className="tb-esc-capa is-saliendo" data-llegada={salida.llegada} aria-hidden="true" key={`salida-${salida.id}`}>

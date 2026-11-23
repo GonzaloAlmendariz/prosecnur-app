@@ -16,14 +16,19 @@
  * Archivo puro: solo tipos y constantes.
  */
 
+import type { ComponentType } from "react";
 import type { CargaDeBloque, EtiquetasDeCategorias, ListasDePreguntas } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
 import type { Escena, Recorrido, Tablero } from "../modelo/tipos";
 import type { DatosDelEstudio } from "../vista/maquetas/comun";
+import type { AccionDelBuscador, HechoEnVivo } from "../vista/accionesDelBuscador";
 import type { GrupoDeCarga } from "./entradas";
 
-/** La carga de un bloque en una escena: la de siempre o "este origen no trae sus cifras". */
-export type CargaDeEscena = CargaDeBloque | { estado: "no_publicado" };
+/**
+ * La carga de un bloque en una escena: la de siempre o "este origen no trae sus cifras". `causa: "filtro"`: el origen
+ * trae el gráfico, pero no con el filtro pedido (el tablero publicado solo calcula los estados declarados).
+ */
+export type CargaDeEscena = CargaDeBloque | { estado: "no_publicado"; causa?: "filtro" };
 
 export type CargasDeGrupos = {
   /** Carga de cada bloque por grupo (`GrupoDeCarga.clave`) e id. */
@@ -57,6 +62,78 @@ export type FuenteDeEscenas = {
    * escena lo dice en su zona de evidencia (`avisoSinBloque`) en vez de mostrar otra cosa.
    */
   conAusentes?: (escena: Escena) => boolean;
+  /**
+   * Responder en vivo durante la presentación (contrato de escenas, 4.1). Solo la app la trae: el tablero publicado
+   * no la tiene y Presentar no ofrece "Preguntar". Todo lo suyo llega por aquí, así no entra al visor.
+   */
+  vivo?: CapacidadEnVivo;
+};
+
+// --- Responder en vivo ---------------------------------------------------------------------------
+
+/** Lo que el control en vivo necesita de Presentar. */
+export type EntradaDelVivo = { fuente: FuenteDeEscenas; escenas: readonly Escena[]; indice: number; activa: string | null };
+
+/** Aviso del modo en vivo: la escena se guardó o el motor no pudo responder (con su causa). */
+export type MensajeDelVivo = { id: number; tipo: "guardada" | "error"; texto: string };
+
+/** Lo que pasó al pedir "Guardar como escena". */
+export type ResultadoDeGuardar =
+  | { tipo: "guardada"; indice: number }
+  /** Usa un filtro que el tablero no declara: se ofrece declararlo (y, con dos, permitir combinarlos). */
+  | { tipo: "declarar"; texto: string }
+  | { tipo: "no_se_puede"; causa: string };
+
+/** El estado en vivo de la escena que está en pantalla y lo que se puede hacer con él. */
+export type ControlDelVivo = {
+  /** Las escenas con la escena viva en su lugar (las demás, las del guion). */
+  escenas: readonly Escena[];
+  /** La fuente con el recorrido que lleva los gráficos traídos. */
+  fuente: FuenteDeEscenas;
+  /** Hay algo hecho en vivo sobre la escena. */
+  enVivo: boolean;
+  /** Una respuesta espera sus cifras: la escena sigue como estaba hasta que lleguen todas. */
+  calculando: boolean;
+  /** La escena admite responder en vivo (una escena con clase, no). */
+  disponible: boolean;
+  buscador: boolean;
+  abrirBuscador: () => void;
+  cerrarBuscador: () => void;
+  acciones: readonly AccionDelBuscador[];
+  hacer: (h: HechoEnVivo) => void;
+  /** Clic en una opción de un gráfico de la escena: los demás muestran solo a quienes la dieron. */
+  alOpcion: (opcion: { variable: string; codigo: string }) => void;
+  volver: () => void;
+  guardar: (declarar?: boolean) => ResultadoDeGuardar;
+  mensaje: MensajeDelVivo | null;
+  callar: () => void;
+};
+
+/** Lo que Presentar dibuja con la capacidad en vivo: el escenario con su buscador, sus controles y sus avisos. */
+export type PropsDelVivo = {
+  vivo: CapacidadEnVivo;
+  fuente: FuenteDeEscenas;
+  escenas: readonly Escena[];
+  indice: number;
+  movimientoReducido: boolean;
+  /** El mapa del tablero en el pie de la escena. */
+  mapa: boolean;
+  /** Lugares de la barra de Presentar: el de "Preguntar" y el de los controles fuera del guion. */
+  ranura: { preguntar: HTMLElement | null; fuera: HTMLElement | null };
+  /** Otra cosa ocupa la presentación (la rejilla de escenas, los atajos, el fin): el teclado no es suyo. */
+  inactivo: boolean;
+  /** La escena guardada quedó en `indice`: Presentar pasa a ella. */
+  alGuardada: (indice: number) => void;
+  /** Se entró o se salió del modo en vivo (la reproducción automática se detiene fuera del guion). */
+  alCambiar: (enVivo: boolean) => void;
+};
+
+export type CapacidadEnVivo = {
+  /** Hook estable (de módulo) con el estado en vivo de la escena. */
+  usar: (e: EntradaDelVivo) => ControlDelVivo;
+  Componente: ComponentType<PropsDelVivo>;
+  /** Base activa: los cruces solo se calculan en ella. */
+  activa: string | null;
 };
 
 export const CARGANDO: CargaDeBloque = { estado: "cargando" };
@@ -71,3 +148,9 @@ export function gruposFueraDelTope(grupos: readonly GrupoDeCarga[]): Record<stri
 
 /** Lo que dice un bloque cuyo origen no trae las cifras (el tablero publicado, con un gráfico propio o una comparación). */
 export const AVISO_NO_PUBLICADO = { titulo: "Sin datos", detalle: "El tablero publicado no trae las cifras de este gráfico." } as const;
+
+/** Lo que dice un bloque cuyo gráfico el origen trae, pero no con el filtro pedido. */
+export const AVISO_SIN_ESTE_FILTRO = { titulo: "Sin datos", detalle: "No disponible con este filtro" } as const;
+
+/** El aviso de una carga que el origen no trae. */
+export const avisoNoPublicado = (c: { estado: "no_publicado"; causa?: "filtro" }) => (c.causa === "filtro" ? AVISO_SIN_ESTE_FILTRO : AVISO_NO_PUBLICADO);

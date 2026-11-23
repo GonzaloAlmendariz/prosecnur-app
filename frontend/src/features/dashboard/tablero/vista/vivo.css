@@ -1,0 +1,255 @@
+/* Responder en vivo en Presentar (contrato de escenas, 4.1). Geometría del prototipo aprobado
+ * (`3-vistas.css`, `.sala-paleta`, `.pal-*`, `.ctl-vivo`, `.sala-aviso`): el buscador va al pie del
+ * escenario, centrado, con el mismo material oscuro de la barra; el aviso, sobre el pie de la escena.
+ * Solo tokens de app/tokens.css, tokens-datos.css, movimiento.css y tipografia.css. */
+
+.tb-vivo-buscador {
+  position: absolute;
+  left: 50%;
+  bottom: var(--pulso-space-3);
+  z-index: 5;
+  width: min(540px, calc(100% - 24px));
+  max-height: calc(100% - 24px);
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  transform: translateX(-50%);
+  background: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 16%, transparent),
+    0 30px 80px -20px color-mix(in srgb, black 80%, transparent);
+  color: var(--pulso-surface);
+  overflow: hidden;
+  animation: tb-vivo-entra var(--motion-dur-base) var(--motion-ease-out) both;
+}
+
+@keyframes tb-vivo-entra {
+  from {
+    opacity: 0;
+    transform: translate(-50%, 8px);
+  }
+}
+
+.tb-vivo-entrada {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 11px 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--pulso-surface) 14%, transparent);
+  color: color-mix(in srgb, var(--pulso-surface) 60%, transparent);
+}
+
+.tb-vivo-entrada input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  color: var(--pulso-surface);
+  outline: none;
+}
+
+.tb-vivo-entrada input::placeholder {
+  color: color-mix(in srgb, var(--pulso-surface) 55%, transparent);
+}
+
+.tb-vivo-lista {
+  position: relative;
+  min-height: 0;
+  max-height: 286px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 4px 6px 8px;
+  scrollbar-color: color-mix(in srgb, var(--pulso-surface) 30%, transparent) transparent;
+}
+
+.tb-vivo-grupo {
+  margin: 0;
+  padding: 9px 10px 4px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  color: color-mix(in srgb, var(--pulso-surface) 58%, transparent);
+}
+
+.tb-vivo-op {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 10px;
+  row-gap: 2px;
+  padding: 7px 10px;
+  border-radius: 7px;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-medium);
+  color: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
+  cursor: pointer;
+}
+
+.tb-vivo-op.is-cursor {
+  background: color-mix(in srgb, var(--pulso-surface) 14%, transparent);
+}
+
+.tb-vivo-op-txt {
+  flex: none;
+  max-width: 100%;
+}
+
+.tb-vivo-op-detalle {
+  flex: 1 1 0;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--pulso-type-caption-size);
+  color: color-mix(in srgb, var(--pulso-surface) 58%, transparent);
+}
+
+.tb-vivo-op kbd {
+  margin-left: auto;
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  color: color-mix(in srgb, var(--pulso-surface) 58%, transparent);
+}
+
+.tb-vivo-op.is-fuera {
+  cursor: default;
+  color: color-mix(in srgb, var(--pulso-surface) 45%, transparent);
+}
+
+.tb-vivo-op-causa {
+  flex: 1 0 100%;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--pulso-surface) 62%, transparent);
+}
+
+.tb-vivo-vacio {
+  margin: 0;
+  padding: 14px 10px;
+  font-size: var(--pulso-type-subtitle-size);
+  color: color-mix(in srgb, var(--pulso-surface) 58%, transparent);
+}
+
+/* Guardar con un filtro que el tablero no declara: la pregunta, sobre el pie del escenario. */
+.tb-vivo-declarar {
+  position: absolute;
+  left: 50%;
+  bottom: var(--pulso-space-3);
+  z-index: 5;
+  width: min(520px, calc(100% - 24px));
+  padding: var(--pulso-space-4) var(--pulso-space-5);
+  border-radius: 12px;
+  transform: translateX(-50%);
+  background: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 16%, transparent),
+    0 30px 80px -20px color-mix(in srgb, black 80%, transparent);
+  color: var(--pulso-surface);
+}
+
+.tb-vivo-declarar p {
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+}
+
+.tb-vivo-declarar-acciones {
+  display: flex;
+  gap: var(--pulso-space-2);
+  margin-top: var(--pulso-space-3);
+}
+
+.tb-vivo-b {
+  height: 34px;
+  padding: 0 var(--pulso-space-3);
+  border: 0;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--pulso-surface) 12%, transparent);
+  font: inherit;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-surface);
+  cursor: pointer;
+}
+
+.tb-vivo-b:hover {
+  background: color-mix(in srgb, var(--pulso-surface) 20%, transparent);
+}
+
+.tb-vivo-b.is-primario {
+  background: var(--pulso-surface);
+  color: var(--pulso-brand-navy);
+}
+
+.tb-vivo-b:focus-visible {
+  outline: 2px solid var(--pulso-surface);
+  outline-offset: 2px;
+}
+
+/* Aviso: escena guardada, o por qué el motor no pudo responder. Sobre el pie de la escena, sin tapar la base. */
+.tb-vivo-aviso {
+  position: absolute;
+  left: 50%;
+  bottom: calc(var(--pulso-space-3) + 2px);
+  z-index: 6;
+  max-width: min(560px, calc(100% - 48px));
+  padding: 8px 14px;
+  border-radius: 8px;
+  transform: translate(-50%, 8px);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.4;
+  box-shadow: 0 12px 30px -10px color-mix(in srgb, black 55%, transparent);
+  opacity: 0;
+  pointer-events: none;
+  transition:
+    opacity var(--motion-dur-base) linear,
+    transform var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tb-vivo-aviso.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.tb-vivo-aviso.is-error {
+  box-shadow:
+    inset 0 0 0 1px var(--pulso-danger-border),
+    0 12px 30px -10px color-mix(in srgb, black 55%, transparent);
+}
+
+.tb-vivo-aviso:empty {
+  display: none;
+}
+
+/* La barra: "Fuera del guion" con el acento de la sala, como el prototipo. */
+.tb-pres-fuera {
+  padding: 0 8px 0 4px;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+  white-space: nowrap;
+  color: color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
+}
+
+/* Una opción de un gráfico se puede pulsar para conectarla con los demás. */
+.tb-esc-vivo .tb-esc-bloque.is-vivo [data-marca="si"] {
+  cursor: pointer;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-vivo-buscador {
+    animation: none;
+  }
+
+  .tb-vivo-aviso {
+    transition: none;
+  }
+}
+
+.tb-pres[data-movimiento="reducido"] .tb-vivo-buscador {
+  animation: none;
+}

@@ -31,11 +31,11 @@ import {
   AREA_DE_LAMINA,
   candidatosCercanos,
   candidatosDeLlamada,
+  candidatosEnElAire,
   chocan,
   datoDeAnotacion,
   dentroDelArea,
-  elMasCercano,
-  menosTapado,
+  elegirLugarDeLlamada,
   fueraDelArea,
   lugarDeLlamada,
   lugarLibre,
@@ -77,6 +77,8 @@ type Colocada = {
   caja: Caja | null;
   /** Llamada: el punto del dato; referencia: la línea; corchete: su trazo. */
   punto?: Punto;
+  /** Llamada: el fin de su barra, del que se mide el desplazamiento de una llamada movida a mano. */
+  origen?: Punto;
   linea?: { x1: number; y1: number; x2: number; y2: number };
   trazo?: string;
   /** Llamada movida a mano que todavía choca con otra cosa: se marca para que el autor la aparte. */
@@ -114,7 +116,9 @@ function puntoDe(el: HTMLElement, caja: (e: Element) => Caja): Punto {
 }
 
 /** Rótulos y cifras del bloque que una llamada no tapa. */
-const FIJOS = ".tb-barra-valor, .tb-escala-total, .tb-escala-cab-total, .tb-escala-ley, .tb-bloque-base, .tb-escala-rot, .tb-barra-rot, .tb-leyenda";
+const FIJOS = ".tb-barra-valor, .tb-escala-total, .tb-escala-cab-total, .tb-escala-ley, .tb-bloque-base, .tb-escala-rot, .tb-barra-rot, .tb-leyenda, .tb-bloque-cab, .tb-esc-bloque-cab, .tb-agrupada-rot, .tb-agrupada-fila small, .tb-dona-ley";
+/** Textos de la lámina fuera del bloque que una llamada tampoco tapa: el titular, la columna, la franja y el pie. */
+const TEXTOS_DE_LA_LAMINA = ".tb-esc-cab, .tb-esc-columna > *, .tb-esc-franja > *, .tb-esc-pie, .tb-lam-lado > *, .tb-lam-apoyo";
 const PISTAS = ".tb-barra-pista, .tb-escala-pista";
 
 export function Anotaciones({ paso, piezas, cargas, rotulos, minimo, modo, lamina, alMover, area = AREA_DE_LAMINA }: AnotacionesProps) {
@@ -209,6 +213,8 @@ export function Anotaciones({ paso, piezas, cargas, rotulos, minimo, modo, lamin
         const enArrastre = arrastre?.id === a.id ? arrastre : null;
         let r: Caja;
         let choca = false;
+        // El punto del dato al que va la línea: el fin de la barra o, con la llamada a la derecha de las cifras, el fin de su cifra.
+        let punto = p;
         if (manual) {
           r = dentroDeLaLamina({ x: p.x + a.dx, y: p.y + a.dy, w, h });
           // Una movida a mano que quedó sobre otra se recoloca sola en el hueco más cercano.
@@ -219,24 +225,37 @@ export function Anotaciones({ paso, piezas, cargas, rotulos, minimo, modo, lamin
           }
         } else {
           const pistas = [...slot.querySelectorAll(PISTAS)].map(caja).filter((c) => c.w > 0);
-          const malo = (c: Caja) => fueraDeLaLamina(c) || puestas.some((o) => chocan(c, o)) || fijos.some((o) => chocan(c, o, 2)) || pistas.some((o) => chocan(c, o, 2));
           const primera = lugarDeLlamada(p.x, p.y, w, h);
           const sc = caja(slot);
           const fuera: Caja[] = [
             { x: sc.x + sc.w - w, y: sc.y - h - 6, w, h },
             { x: sc.x + sc.w - w, y: sc.y + sc.h + 6, w, h },
           ];
+          // Lo que no se tapa: las cifras y rótulos del bloque, los textos de la lámina, los otros bloques y las otras
+          // llamadas. Las marcas (pistas de las barras) solo si no queda otra.
+          const textosFuera = [...lam.querySelectorAll(TEXTOS_DE_LA_LAMINA)].map(caja).filter((c) => c.w > 0);
+          const otrosBloques = [...lam.querySelectorAll(".tb-lam-slot")].filter((e) => e !== slot && !slot.contains(e) && !e.contains(slot)).map(caja).filter((c) => c.w > 0);
+          const filas = [...slot.querySelectorAll("[data-ancla]")].map(caja).filter((c) => c.w > 0);
+          const caja_filas = filas.length
+            ? { x: Math.min(...filas.map((f) => f.x)), y: Math.min(...filas.map((f) => f.y)), w: Math.max(...filas.map((f) => f.x + f.w)) - Math.min(...filas.map((f) => f.x)), h: Math.max(...filas.map((f) => f.y + f.h)) - Math.min(...filas.map((f) => f.y)) }
+            : null;
+          const cifra = el.querySelector(".tb-barra-valor, .tb-escala-total");
+          const fin = cifra ? caja(cifra) : null;
+          const derecha = Math.max(sc.x, ...fijos.filter((c) => c.x + c.w <= sc.x + sc.w + 1).map((c) => c.x + c.w), ...filas.map((f) => f.x + f.w));
           // De los lugares libres, el más cercano a su dato: la línea queda lo más corta posible.
-          const candidatos = [...candidatosCercanos(p.x, p.y, w, h), primera, ...candidatosDeLlamada(p.x, p.y, w, h), ...fuera];
-          // Si ninguno queda libre, el que menos tapa dentro del área (y, a igual, el más cercano): nunca uno fijo encima
-          // de las cifras porque fue el primero de la lista.
-          r = elMasCercano(candidatos, p.x, p.y, malo) ?? menosTapado(candidatos.map(dentroDeLaLamina), [...puestas, ...fijos, ...pistas], p.x, p.y);
+          const candidatos = [
+            ...[...candidatosCercanos(p.x, p.y, w, h), primera, ...candidatosDeLlamada(p.x, p.y, w, h), ...fuera].map((c) => ({ caja: c, punto: p })),
+            ...candidatosEnElAire(p, w, h, { derechaDeCifras: derecha, finDeLaCifra: fin && fin.w > 0 ? fin.x + fin.w : null, filas: caja_filas, bloque: sc }),
+          ];
+          const elegido = elegirLugarDeLlamada(candidatos, [...fijos, ...textosFuera, ...otrosBloques, ...puestas], pistas, area);
+          r = elegido.caja;
+          punto = elegido.punto;
         }
         // Mientras se arrastra, el rótulo sigue al puntero desde donde estaba.
         if (enArrastre) r = { ...r, x: r.x + enArrastre.dx, y: r.y + enArrastre.dy };
-        const s = salidaDeLaLinea(r, p.x, p.y);
-        const dx = s.x - p.x;
-        const dy = s.y - p.y;
+        const s = salidaDeLaLinea(r, punto.x, punto.y);
+        const dx = s.x - punto.x;
+        const dy = s.y - punto.y;
         const largo = Math.hypot(dx, dy) || 1;
         salida.push({
           id: a.id,
@@ -244,9 +263,10 @@ export function Anotaciones({ paso, piezas, cargas, rotulos, minimo, modo, lamin
           dato,
           nota: a.nota,
           caja: r,
-          punto: p,
+          punto,
+          origen: p,
           choca,
-          linea: { x1: s.x, y1: s.y, x2: p.x + (dx / largo) * 7, y2: p.y + (dy / largo) * 7 },
+          linea: { x1: s.x, y1: s.y, x2: punto.x + (dx / largo) * 7, y2: punto.y + (dy / largo) * 7 },
         });
         puestas.push(r);
       }
@@ -317,13 +337,14 @@ export function Anotaciones({ paso, piezas, cargas, rotulos, minimo, modo, lamin
     const c = colocadas.find((x) => x.id === id);
     inicio.current = null;
     setArrastre(null);
-    if (!a || !c?.caja || !c.punto || !alMover || (extraX === 0 && extraY === 0)) return;
+    const origen = c?.origen ?? c?.punto;
+    if (!a || !c?.caja || !origen || !alMover || (extraX === 0 && extraY === 0)) return;
     const otras = colocadas.filter((x) => x.id !== id && x.caja).map((x) => x.caja as Caja);
     // Durante el arrastre la caja ya lleva el desplazamiento; se parte de donde estaba antes.
     const desde = arrastre?.id === id ? { x: c.caja.x - arrastre.dx, y: c.caja.y - arrastre.dy } : c.caja;
     const quiere = dentroDeLaLamina({ ...c.caja, x: desde.x + extraX, y: desde.y + extraY });
     const final = lugarLibre(quiere, otras) ?? quiere;
-    alMover(id, Math.round(final.x - c.punto.x) || 1, Math.round(final.y - c.punto.y) || 1);
+    alMover(id, Math.round(final.x - origen.x) || 1, Math.round(final.y - origen.y) || 1);
   };
   const terminar = (e: PointerEvent<HTMLSpanElement>) => {
     const i = inicio.current;

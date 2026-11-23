@@ -1,0 +1,123 @@
+/**
+ * Rejilla de escenas de Presentar (diseño, "Cómo se presenta y se lee": "Todas las escenas a la vista para saltar a
+ * una"; prototipo aprobado, `rejilla-1440.png`): la miniatura de cada escena con su número y su titular, la actual
+ * marcada. Elegir una salta a ella y cierra la rejilla; Esc o la tecla G la cierran sin moverse.
+ *
+ * Las miniaturas se dibujan con el escenario quieto y entran una tras otra: cada una pide sus cifras cuando la
+ * anterior ya las tiene, así lo que comparten no se pide dos veces y el motor no recibe todas las escenas a la vez.
+ * Mientras espera, una miniatura guarda su lugar con la misma caja (C2).
+ *
+ * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
+ */
+
+import { useCallback, useEffect, useRef, useState, type KeyboardEvent } from "react";
+import { dosCifras } from "../modelo/maquetas";
+import type { Escena } from "../modelo/tipos";
+import { Escenario } from "../escenas/Escenario";
+import type { FuenteDeEscenas } from "../escenas/fuente";
+
+export type RejillaDeEscenasProps = {
+  fuente: FuenteDeEscenas;
+  escenas: readonly Escena[];
+  actual: number;
+  alElegir: (indice: number) => void;
+  alCerrar: () => void;
+};
+
+export function RejillaDeEscenas({ fuente, escenas, actual, alElegir, alCerrar }: RejillaDeEscenasProps) {
+  const [cargadas, setCargadas] = useState(1);
+  const raiz = useRef<HTMLDivElement | null>(null);
+  const cerrar = useRef(alCerrar);
+  cerrar.current = alCerrar;
+  const inicial = useRef(actual);
+
+  // Al abrir, el foco en la escena actual; al cerrar, de vuelta a quien la abrió.
+  useEffect(() => {
+    const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    raiz.current?.querySelector<HTMLElement>(`[data-i="${inicial.current}"]`)?.focus({ preventScroll: false });
+    return () => {
+      if (previo?.isConnected) previo.focus({ preventScroll: true });
+    };
+  }, []);
+
+  // Esc cierra la rejilla antes que la presentación; las flechas se mueven entre miniaturas, no entre escenas.
+  useEffect(() => {
+    const alTeclear = (e: globalThis.KeyboardEvent) => {
+      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+      if (e.key === "Escape" || e.key === "g" || e.key === "G") {
+        e.preventDefault();
+        cerrar.current();
+      } else if (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Backspace"].includes(e.key) && raiz.current?.contains(document.activeElement)) {
+        // La presentación no avanza mientras la rejilla está abierta; el movimiento lo hace la rejilla.
+        if (e.key === " ") return;
+        e.preventDefault();
+      }
+    };
+    window.addEventListener("keydown", alTeclear, true);
+    return () => window.removeEventListener("keydown", alTeclear, true);
+  }, []);
+
+  // Un aviso estable por miniatura: la siguiente entra cuando esta tiene sus cifras.
+  const avisos = useRef(new Map<number, (listo: boolean) => void>());
+  const lista = useCallback((i: number) => {
+    let f = avisos.current.get(i);
+    if (!f) {
+      f = (listo: boolean) => {
+        if (listo) setCargadas((n) => Math.max(n, i + 2));
+      };
+      avisos.current.set(i, f);
+    }
+    return f;
+  }, []);
+
+  const mover = (e: KeyboardEvent<HTMLOListElement>) => {
+    const botones = [...(raiz.current?.querySelectorAll<HTMLButtonElement>("button[data-i]") ?? [])];
+    const i = botones.findIndex((b) => b === document.activeElement);
+    if (i < 0) return;
+    // El foco no sale de la rejilla mientras está abierta: Tab da la vuelta.
+    if (e.key === "Tab") {
+      const ultimo = botones.length - 1;
+      if (!e.shiftKey && i === ultimo) {
+        e.preventDefault();
+        botones[0]?.focus();
+      } else if (e.shiftKey && i === 0) {
+        e.preventDefault();
+        botones[ultimo]?.focus();
+      }
+      return;
+    }
+    const columnas = Math.max(1, Math.round((raiz.current?.querySelector("ol")?.clientWidth ?? 1) / Math.max(1, botones[0]?.offsetWidth ?? 1)));
+    const destino: Record<string, number> = { ArrowRight: i + 1, ArrowLeft: i - 1, ArrowDown: i + columnas, ArrowUp: i - columnas, Home: 0, End: botones.length - 1 };
+    const j = destino[e.key];
+    if (j === undefined) return;
+    e.preventDefault();
+    botones[Math.max(0, Math.min(botones.length - 1, j))]?.focus();
+  };
+
+  return (
+    <div ref={raiz} className="tb-pres-rejilla" role="region" aria-label="Escenas">
+      <ol className="tb-pres-rejilla-lista" onKeyDown={mover} data-qa-geometry-group="rejilla-de-escenas" data-qa-geometry-contract="equal">
+        {escenas.map((e, i) => (
+          <li key={e.id}>
+            <button
+              type="button"
+              data-i={i}
+              className={`tb-pres-rejilla-escena${i === actual ? " is-actual" : ""}`}
+              aria-current={i === actual ? "step" : undefined}
+              aria-label={`Escena ${i + 1}${e.titular.trim() ? `: ${e.titular.trim()}` : ""}`}
+              onClick={() => alElegir(i)}
+            >
+              <span className="tb-pres-rejilla-mini" aria-hidden="true">
+                {i < cargadas ? <Escenario fuente={fuente} escenas={escenas} indice={i} movimientoReducido quieto mini alListo={lista(i)} /> : null}
+              </span>
+              <span className="tb-pres-rejilla-pie">
+                <b>{dosCifras(i + 1)}</b>
+                <span>{e.titular.trim()}</span>
+              </span>
+            </button>
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}

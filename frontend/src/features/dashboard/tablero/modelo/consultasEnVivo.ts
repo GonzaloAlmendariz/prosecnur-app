@@ -1,0 +1,281 @@
+/**
+ * Responder en vivo durante la presentación (contrato de escenas, 4.1; diseño, "Responder en vivo"): lo que se
+ * cambia sobre la escena que está en pantalla para contestar una pregunta del público, y las consultas que eso pide.
+ *
+ * - **Filtrar**: un par pregunta y opción que se suma al filtro de la escena y lo reemplaza en la misma pregunta.
+ * - **Comparar por**: cada bloque comparable pasa a su consulta comparada (`consultaComparada.ts`, 1.10).
+ * - **Traer un gráfico**: una pregunta del estudio entra a la escena como gráfico propio provisional, con la consulta
+ *   de partida que le daría Diseño (`bloqueDePregunta`). La composición se recompone (de uno a dos, de dos a tres,
+ *   hasta cuatro).
+ * - **Conectar gráficos**: un clic en la opción de un gráfico es un filtro más de la escena. El gráfico pulsado no se
+ *   filtra a sí mismo: `corteDelBloque` quita del corte el filtro sobre su propia pregunta y marca la opción.
+ *
+ * Fuera del guion el titular deja de afirmar: nombra lo que se ve y el texto de apoyo se retira.
+ *
+ * Nada de esto toca el documento: la escena viva es una copia con otro id (así el escenario sabe que cambió y viaja).
+ * Ninguna cifra se calcula aquí: solo se arman las consultas que se piden a `POST /resolver`, todas como consulta
+ * suelta (un corte en vivo no tiene por qué estar declarado), con el fijo de la página en el corte.
+ *
+ * Tope de dos preguntas por cifra (ADR 0151 §7): se cuentan el filtro fijo, el de la escena, el de en vivo y el
+ * segmento de la comparación, con la misma regla que manda el pedido (`corteDelBloque`). Lo que lo pasa no se pide.
+ *
+ * Archivo puro: lo prueba `consultasEnVivo.test.ts`.
+ */
+
+import { baseDeBloque, baseDePagina, rotuloPropioDelFiltro, territorioDePagina } from "./bases";
+import { bloqueDePregunta } from "./compatibles";
+import { bloqueComparado, motivoSinComparar } from "./consultaComparada";
+import { corteDelBloque, TOPE_DE_FILTROS, variablesPropias } from "./corteDeBloque";
+import { filtrosDelLado } from "./maquetas";
+import { bloquesDistintos, entradaDe, recomponer } from "./operacionesDeEscenas";
+import { MAX_ENTRADAS } from "./composiciones";
+import { rotuloCorto } from "./rotulos";
+import type { Bloque, Consulta, Escena, Filtro, GraficoPropio, Pagina, Recorrido, Tablero, TipoPregunta, VariableDeFuente } from "./tipos";
+
+// --- Estado -----------------------------------------------------------------------------------
+
+/** Una pregunta traída a la escena en vivo: el id del gráfico propio provisional y su pregunta. */
+export type TraidoEnVivo = { id: string; variable: string };
+
+/** Lo hecho en vivo sobre una escena. Vacío: la escena del guion. */
+export type EstadoEnVivo = { filtro: Filtro[]; comparar: string | null; traidos: TraidoEnVivo[] };
+
+export const SIN_VIVO: EstadoEnVivo = { filtro: [], comparar: null, traidos: [] };
+
+export const hayVivo = (v: EstadoEnVivo): boolean => v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0;
+
+/** Prefijo de los gráficos traídos en vivo: no existe en el documento (los ids del documento llevan guion). */
+export const PREFIJO_TRAIDO = "envivo_";
+
+/** Separador del id de la escena viva: el id del guion, el separador y la versión de lo hecho en vivo. */
+export const MARCA_DE_ESCENA_VIVA = "~vivo";
+
+/** El id de la escena del guion detrás de una escena viva. */
+export const escenaDelGuion = (id: string): string => (id.includes(MARCA_DE_ESCENA_VIVA) ? id.slice(0, id.indexOf(MARCA_DE_ESCENA_VIVA)) : id);
+
+// --- Preguntas ---------------------------------------------------------------------------------
+
+/** Una pregunta del estudio, tal como la ofrece el buscador. */
+export type PreguntaEnVivo = {
+  variable: string;
+  /** Rótulo corto: el del tablero o el recorte del enunciado ("Sexo", "Nivel educativo"). */
+  nombre: string;
+  enunciado: string;
+  tipo: TipoPregunta;
+  opciones: { codigo: string; etiqueta: string }[];
+  /** Pregunta de respuesta única: sirve para filtrar y comparar. */
+  corte: boolean;
+};
+
+/** Las preguntas de la fuente con su rótulo corto y sus opciones (las categorías con casos o, sin ellas, las del instrumento). */
+export function preguntasEnVivo(variables: readonly VariableDeFuente[], rotulo: (variable: string) => string): PreguntaEnVivo[] {
+  return variables.map((v) => {
+    const fuente = v.categorias.length ? v.categorias : v.opciones;
+    return {
+      variable: v.variable,
+      nombre: rotulo(v.variable) || rotuloCorto(v.etiqueta) || v.variable,
+      enunciado: v.etiqueta.trim(),
+      tipo: v.tipo,
+      opciones: fuente.map((o) => ({ codigo: o.codigo, etiqueta: (o.etiqueta ?? "").trim() || o.codigo })),
+      corte: v.sirve_como_corte,
+    };
+  });
+}
+
+// --- Escena viva -------------------------------------------------------------------------------
+
+export type ContextoEnVivo = {
+  tablero: Tablero;
+  /** El recorrido del guion. */
+  recorrido: Recorrido;
+  /** Base activa: los cruces solo se calculan en ella (`cruce_fuera_de_la_activa`). */
+  activa: string | null;
+  preguntas: ReadonlyMap<string, PreguntaEnVivo>;
+  /** Nombre corto de un bloque, para el titular fuera del guion. */
+  nombreDe: (bloque: Bloque, pagina: Pagina | null) => string;
+};
+
+/** El gráfico propio provisional de una pregunta traída: la consulta de partida de Diseño. */
+export function graficoTraido(t: TraidoEnVivo, p: Pick<PreguntaEnVivo, "variable" | "tipo" | "enunciado">): GraficoPropio {
+  const b = bloqueDePregunta({ variable: p.variable, tipo: p.tipo, etiqueta: p.enunciado }, null);
+  return { id: t.id, tipo: b.tipo, consulta: b.consulta, aspecto: { titulo: b.titulo }, interaccion: {} };
+}
+
+/** El filtro de la escena con el de en vivo: el de en vivo reemplaza al de la escena en la misma pregunta. */
+export const filtroEnVivo = (escena: Pick<Escena, "estado">, vivo: Pick<EstadoEnVivo, "filtro">): Filtro[] => filtrosDelLado(escena.estado.filtro, vivo.filtro);
+
+/** Titular que nombra lo que se ve: el nombre del bloque, "A y b" o "A y 2 gráficos más"; en la vista general, la página. */
+export function titularEnVivo(nombres: readonly string[], pagina: string | null): string {
+  if (pagina) return pagina;
+  const n = nombres.filter((x) => x.trim());
+  if (!n.length) return "";
+  if (n.length === 1) return n[0];
+  const segundo = n[1].charAt(0).toLocaleLowerCase("es") + n[1].slice(1);
+  if (n.length === 2) return `${n[0]} y ${segundo}`;
+  return `${n[0]} y ${n.length - 1} gráficos más`;
+}
+
+type Ubicado = { bloque: Bloque; pagina: Pagina | null };
+
+function ubicar(tablero: Tablero, graficos: readonly GraficoPropio[], id: string): Ubicado | null {
+  for (const p of tablero.paginas) {
+    const b = p.bloques.find((x) => x.id === id);
+    if (b) return { bloque: b, pagina: p };
+  }
+  const g = graficos.find((x) => x.id === id);
+  return g ? { bloque: { id: g.id, tipo: g.tipo, posicion: { col: 0, fila: 0, ancho: 6, alto: 4 }, consulta: g.consulta, aspecto: g.aspecto, interaccion: g.interaccion, animacion: {} }, pagina: null } : null;
+}
+
+export type EscenaEnVivo = { escena: Escena; recorrido: Recorrido };
+
+/**
+ * La escena con lo hecho en vivo, lista para el escenario, y el recorrido con los gráficos traídos. Sin nada en vivo,
+ * la del guion tal cual. `version` distingue cada respuesta: el escenario viaja cuando cambia el id.
+ */
+export function escenaEnVivo(ctx: ContextoEnVivo, escena: Escena, vivo: EstadoEnVivo, version = 1): EscenaEnVivo {
+  if (escena.clase !== null || !hayVivo(vivo)) return { escena, recorrido: ctx.recorrido };
+  const traidos = vivo.traidos.flatMap((t) => {
+    const p = ctx.preguntas.get(t.variable);
+    return p ? [graficoTraido(t, p)] : [];
+  });
+  const recorrido: Recorrido = traidos.length ? { ...ctx.recorrido, graficos: [...ctx.recorrido.graficos, ...traidos] } : ctx.recorrido;
+  let e: Escena = {
+    ...escena,
+    id: `${escena.id}${MARCA_DE_ESCENA_VIVA}${version}`,
+    apoyo: "",
+    puntos: [],
+    estado: { ...escena.estado, filtro: filtroEnVivo(escena, vivo), comparar: vivo.comparar ?? escena.estado.comparar },
+  };
+  if (traidos.length) {
+    const nuevos = traidos.filter((g) => !e.encuadre.bloques.some((x) => x.bloque === g.id)).map((g) => entradaDe(g.id));
+    e = recomponer({ ...e, composicion: null, encuadre: { ...e.encuadre, bloques: [...e.encuadre.bloques, ...nuevos] } });
+  }
+  // Fuera del guion el titular nombra lo que se ve.
+  const pagina = e.composicion === "pagina" ? ctx.tablero.paginas.find((p) => p.id === e.encuadre.pagina)?.nombre.trim() || null : null;
+  const nombres = bloquesDistintos(e).flatMap((id) => {
+    const u = ubicar(ctx.tablero, recorrido.graficos, id);
+    return u ? [ctx.nombreDe(u.bloque, u.pagina)] : [];
+  });
+  return { escena: { ...e, titular: titularEnVivo(nombres, pagina) }, recorrido };
+}
+
+// --- Consultas y tope --------------------------------------------------------------------------
+
+/** Lo que se pide al motor por un bloque de la escena viva: consulta suelta con su corte. */
+export type ConsultaEnVivo = {
+  bloque: string;
+  consulta: Consulta;
+  /** Corte del pedido: el fijo de la página y los filtros que el bloque aplica, sin los de su propia pregunta. */
+  corte: Filtro[];
+  /** Filtros sobre la pregunta del propio bloque: no lo parten, marcan la opción. */
+  propios: Filtro[];
+  /** El bloque se pide partido por la pregunta de "comparar por". */
+  comparado: boolean;
+  /** El pedido pasa el tope de dos preguntas por cifra. */
+  excede: boolean;
+};
+
+/** Las entradas de la escena viva con su bloque, en el orden del encuadre (un mismo bloque una vez por lado). */
+function entradasDe(ctx: ContextoEnVivo, viva: EscenaEnVivo): { bloque: Bloque; pagina: Pagina | null; filtro: Filtro[]; comparado: boolean }[] {
+  const e = viva.escena;
+  if (e.clase !== null) return [];
+  return e.encuadre.bloques.flatMap((x) => {
+    const u = ubicar(ctx.tablero, viva.recorrido.graficos, x.bloque);
+    if (!u || !u.bloque.consulta) return [];
+    const comparar = e.estado.comparar;
+    const comparado = comparar !== null && motivoSinComparar(u.bloque) === null;
+    return [{ bloque: comparado && comparar ? bloqueComparado(u.bloque, comparar) : u.bloque, pagina: u.pagina, filtro: filtrosDelLado(e.estado.filtro, x.filtro), comparado }];
+  });
+}
+
+/**
+ * Las consultas que pide la escena viva, como las arma el pedido de la app para una consulta suelta (`cortesDePagina`
+ * con el bloque entre los sueltos): el fijo de la página viaja en el corte; el del bloque, dentro de su consulta.
+ */
+export function consultasEnVivo(ctx: ContextoEnVivo, viva: EscenaEnVivo): ConsultaEnVivo[] {
+  return entradasDe(ctx, viva).map(({ bloque, pagina, filtro, comparado }) => {
+    const territorio = territorioDePagina(ctx.tablero, pagina, ctx.activa);
+    const c = corteDelBloque(bloque, pagina, filtro, territorio);
+    const deBloque = new Set(c.fijos.filter((f) => f.nivel === "bloque").map((f) => f.variable));
+    const suyas = variablesPropias(bloque, territorio);
+    const distintas = new Set(filtro.filter((f) => !suyas.has(f.variable)).map((f) => f.variable)).size;
+    return {
+      bloque: bloque.id,
+      consulta: bloque.consulta as Consulta,
+      corte: c.aplica.filter((f) => !deBloque.has(f.variable)),
+      propios: c.propios,
+      comparado,
+      // El tope lo cuenta el mismo corte que se pide; más de dos filtros de la escena tampoco caben (el corte solo lee dos).
+      excede: c.ignorados.some((f) => f.causa === "tope") || distintas > TOPE_DE_FILTROS,
+    };
+  });
+}
+
+/** ¿Algún bloque de la escena viva pasa el tope de dos preguntas por cifra? */
+export const excedeElTope = (ctx: ContextoEnVivo, viva: EscenaEnVivo): boolean => consultasEnVivo(ctx, viva).some((c) => c.excede);
+
+/** ¿Algún bloque comparable de la escena es de otra base que la activa? Los cruces solo se calculan en la activa. */
+export function compararFueraDeLaActiva(ctx: ContextoEnVivo, escena: Escena, recorrido: Recorrido): boolean {
+  if (!ctx.activa) return false;
+  return escena.encuadre.bloques.some((x) => {
+    const u = ubicar(ctx.tablero, recorrido.graficos, x.bloque);
+    if (!u || motivoSinComparar(u.bloque) !== null) return false;
+    const base = baseDeBloque(ctx.tablero, u.pagina, u.bloque, ctx.activa) ?? baseDePagina(ctx.tablero, u.pagina, ctx.activa);
+    return base !== ctx.activa;
+  });
+}
+
+/** ¿Algún bloque de la escena se puede comparar? */
+export function hayComparables(ctx: ContextoEnVivo, escena: Escena, recorrido: Recorrido): boolean {
+  return escena.encuadre.bloques.some((x) => {
+    const u = ubicar(ctx.tablero, recorrido.graficos, x.bloque);
+    return !!u && motivoSinComparar(u.bloque) === null;
+  });
+}
+
+/** ¿La escena admite un gráfico más? Hasta cuatro, y no en la vista general ni en una comparación. */
+export function puedeTraer(escena: Escena): "si" | "pagina" | "comparacion" | "lleno" {
+  if (escena.composicion === "pagina") return "pagina";
+  if (escena.composicion === "comparacion") return "comparacion";
+  return bloquesDistintos(escena).length >= MAX_ENTRADAS ? "lleno" : "si";
+}
+
+// --- Acciones ----------------------------------------------------------------------------------
+
+/** Filtra por un par: reemplaza el de en vivo en la misma pregunta; el mismo par otra vez lo quita. */
+export function conFiltro(vivo: EstadoEnVivo, f: Filtro): EstadoEnVivo {
+  const igual = vivo.filtro.some((x) => x.variable === f.variable && x.codigo === f.codigo);
+  const resto = vivo.filtro.filter((x) => x.variable !== f.variable);
+  return { ...vivo, filtro: igual ? resto : [...resto, { variable: f.variable, codigo: f.codigo }] };
+}
+
+export const sinFiltro = (vivo: EstadoEnVivo, variable: string): EstadoEnVivo => ({ ...vivo, filtro: vivo.filtro.filter((x) => x.variable !== variable) });
+
+export const conComparar = (vivo: EstadoEnVivo, variable: string | null): EstadoEnVivo => ({ ...vivo, comparar: variable });
+
+/** Trae una pregunta como gráfico provisional, con un id que no existe en el documento. */
+export function conTraido(vivo: EstadoEnVivo, variable: string): EstadoEnVivo {
+  let n = vivo.traidos.length + 1;
+  while (vivo.traidos.some((t) => t.id === `${PREFIJO_TRAIDO}${n}`)) n += 1;
+  return { ...vivo, traidos: [...vivo.traidos, { id: `${PREFIJO_TRAIDO}${n}`, variable }] };
+}
+
+export const sinTraido = (vivo: EstadoEnVivo, id: string): EstadoEnVivo => ({ ...vivo, traidos: vivo.traidos.filter((t) => t.id !== id) });
+
+/**
+ * Conectar gráficos: el clic en una opción de un gráfico filtra la escena por esa respuesta (los demás gráficos
+ * muestran solo a quienes la dieron; el pulsado no se filtra a sí mismo y la marca). Un segundo clic en la misma la
+ * quita. Una opción que ya es el filtro del guion no cambia nada.
+ */
+export function conectar(escena: Pick<Escena, "estado">, vivo: EstadoEnVivo, f: Filtro): EstadoEnVivo {
+  if (escena.estado.filtro.some((x) => x.variable === f.variable && x.codigo === f.codigo) && !vivo.filtro.some((x) => x.variable === f.variable)) return vivo;
+  return conFiltro(vivo, f);
+}
+
+/** Rótulo de un filtro para el lector: "Sexo: Mujer". */
+export function rotuloDeFiltroEnVivo(tablero: Tablero, preguntas: ReadonlyMap<string, PreguntaEnVivo>, f: Filtro): string {
+  const p = preguntas.get(f.variable);
+  const nombre = rotuloPropioDelFiltro(tablero, f.variable) ?? p?.nombre ?? null;
+  const cat = p?.opciones.find((o) => o.codigo === f.codigo)?.etiqueta ?? f.codigo;
+  return nombre ? `${nombre}: ${cat}` : cat;
+}
