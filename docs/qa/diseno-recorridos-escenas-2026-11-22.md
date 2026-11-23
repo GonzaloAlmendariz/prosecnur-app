@@ -1,6 +1,6 @@
 # Diseño: recorridos por escenas
 
-Versión 1, 2026-11-22. En diseño, sin construir. El prototipo navegable vive en `tmp/revamp-recorridos/` (no versionado).
+Versión 2, 2026-11-22. En diseño, sin construir en la app. Prototipo publicado: https://claude.ai/artifact/4aoKSspZ2AVJNmZX3c4Csm. El prototipo navegable vive en `tmp/revamp-recorridos/` (no versionado).
 
 ## Pedido
 
@@ -64,6 +64,27 @@ El mismo bloque en dos estados (dos distritos, dos mediciones) es una composici�
 - **Ritmo.** De 450 a 600 ms, una sola curva de aceleración para todo. Las piezas que entran por partes lo hacen con 60 ms de diferencia. Con el movimiento reducido del sistema, todo es fundido.
 - **Mapa del tablero.** Una miniatura de la página que marca qué bloques están en escena. Se muestra a pedido.
 
+## Responder en vivo
+
+Dictado por Gonzalo el 2026-11-22: "lo que en realidad es groundbreaking es la capacidad de decir, este es el gráfico, pero si quieres lo filtramos por esto en tiempo real, lo conectamos con esto otro. Mostrar el resultado, pero a su vez poder responder preguntas en el momento, mientras hacemos la presentación."
+
+Durante la presentación, sobre la escena que está en pantalla y sin salir a otra vista:
+
+| Acción | Cómo | Qué pasa en la escena |
+|---|---|---|
+| Filtrar | Buscador ("Preguntar", tecla P): se escribe "mujer" y se elige "Sexo: Mujer" | Las barras van del valor anterior al nuevo, la base cambia y una ficha junto a la página dice el filtro |
+| Comparar por otra pregunta | Buscador: "Comparar por nivel educativo" | Cada opción pasa a tener una barra por grupo, con la base de cada grupo en la leyenda |
+| Traer otro gráfico | Buscador: "Traer un gráfico" y la pregunta | La escena se recompone (de uno a dos, de dos a tres) con el mismo vuelo |
+| Conectar gráficos | Clic en una opción de un gráfico | Los demás gráficos de la escena pasan a mostrar solo a quienes dieron esa respuesta; el gráfico pulsado no se filtra a sí mismo y resalta la opción |
+
+Reglas:
+
+- **No toca el guion.** "Volver al guion" (Esc) deja la escena como estaba. Pasar a otra escena también descarta lo hecho en vivo.
+- **Guardar como escena.** La respuesta se puede guardar como escena nueva, después de la actual.
+- **El titular deja de afirmar.** Fuera del guion el titular de la escena ya no vale, porque habla de otras cifras: pasa a nombrar lo que se ve ("Situación laboral") y el texto de apoyo se retira.
+- **La base siempre a la vista.** El pie da la base del filtro. Si los gráficos de la escena no comparten base, las nombra una por una. Con menos de 30 casos añade "Base pequeña".
+- **Lo que se puede preguntar.** En la app, cualquier filtro y cualquier cruce de dos preguntas, porque el motor calcula en el momento. En el tablero publicado, solo los filtros y cruces que el paquete trae calculados; el buscador ofrece solo esos.
+
 ## Cómo se arma
 
 Dos entradas:
@@ -103,7 +124,7 @@ El motor valida las referencias de cada escena y el paquete publicado calcula su
 
 | Decisión | Opciones | Preferida |
 |---|---|---|
-| Cómo viaja la cámara | Vuelo con reacomodo (los bloques se mueven y se redibujan a su tamaño), acercamiento real (la página entera se amplía, como en Prezi) o fundido | Vuelo con reacomodo |
+| Cómo viaja la cámara | Vuelo con reacomodo (los bloques se mueven y se redibujan a su tamaño), acercamiento real (la página entera se amplía, como en Prezi) o fundido | Decidido por Gonzalo el 2026-11-22: vuelo con reacomodo. El fundido queda como opción por escena y el acercamiento real no se ofrece |
 | Mapa del tablero | Siempre a la vista, a pedido o solo en la vista general | A pedido |
 | Lugar de los elementos | Solo en los lugares de la composición, o también libres sobre guías | Lugares de la composición, con una capa libre para imagen y formas |
 
