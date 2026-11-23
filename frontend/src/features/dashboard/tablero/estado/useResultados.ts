@@ -11,7 +11,9 @@
  * pide el total y marca la categoría elegida; R no quita esa variable del corte por
  * su cuenta. Solo viajan los filtros del lector que el bloque aplica: los fijos de
  * página y de bloque los suma R desde la etapa E3. Los bloques con el mismo corte
- * van en un solo pedido.
+ * van en un solo pedido. La excepción es la consulta suelta: el motor no conoce su
+ * página, así que el fijo de la página viaja en su corte (el del bloque ya va dentro
+ * de la consulta).
  *
  * La caché de aquí es por revisión guardada, bloque y corte: cambiar de página y
  * volver no vuelve a pedir nada, y guardar invalida lo de la revisión vieja porque
@@ -96,6 +98,9 @@ export function pedidoDePagina(pagina: Pagina, guardado: Tablero | null, bases: 
 /**
  * El corte que pide cada bloque con consulta: los filtros del lector que aplica, sin
  * los fijos (R los suma desde la etapa E3) y sin los que caen sobre su propia pregunta.
+ * Un bloque de `sueltos` va como consulta suelta y R no sabe de qué página es: su corte
+ * conserva el fijo de la página, en el orden de `corte.aplica`. El fijo del bloque se
+ * quita igual, porque viaja dentro de su consulta (`consulta.filtro`).
  */
 export function cortesDePagina(
   pagina: Pagina,
@@ -103,12 +108,15 @@ export function cortesDePagina(
   territorio: Territorio | null = null,
   /** Filtro del lector propio de un bloque: el de un clic que lo filtra (`lector/publicado/Resaltado.ts`, E5). */
   filtroPorBloque: Readonly<Record<string, FiltroActivo>> = {},
+  /** Ids de los bloques que van como consulta suelta (`pedidoDePagina(...).consultas`). */
+  sueltos: ReadonlySet<string> = new Set(),
 ): Record<string, Filtro[]> {
   const salida: Record<string, Filtro[]> = {};
   for (const b of pagina.bloques) {
     if (!b.consulta) continue;
     const corte = corteDelBloque(b, pagina, filtroPorBloque[b.id] ?? filtro, territorio);
-    const fijos = new Set(corte.fijos.map((f) => f.variable));
+    const quitar = sueltos.has(b.id) ? corte.fijos.filter((f) => f.nivel === "bloque") : corte.fijos;
+    const fijos = new Set(quitar.map((f) => f.variable));
     salida[b.id] = corte.aplica.filter((f) => !fijos.has(f.variable));
   }
   return salida;
@@ -245,8 +253,8 @@ export function useResultados(
   // Vaciar la caché (otra base activa, otra configuración de Analítica) vuelve a pedir.
   const vigencia = useSyncExternalStore(suscribir, leerEpoca, leerEpoca);
   const cortes = useMemo(
-    () => (pagina ? cortesDePagina(pagina, filtro, territorio, filtroPorBloque) : {}),
-    [pagina, filtro, territorio, filtroPorBloque],
+    () => (pagina && pedido ? cortesDePagina(pagina, filtro, territorio, filtroPorBloque, new Set(Object.keys(pedido.consultas))) : {}),
+    [pagina, pedido, filtro, territorio, filtroPorBloque],
   );
   const [version, setVersion] = useState(0);
   const [errores, setErrores] = useState<Record<string, CausaDeError>>({});

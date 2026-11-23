@@ -123,9 +123,27 @@ describe("Mapa de calor", () => {
     expect(celdas[2].textContent).toBe("12");
     expect(celdas[2].getAttribute("style") ?? "").not.toContain("--tb-calor");
     expect(texto()).toContain("Celdas en blanco: menos de 5 casos, base de 5 a 29 casos");
-    expect(pie()).toContain("Sí, en porcentaje");
+    expect(pie()).toBe('Porcentaje de "Sí", por Nivel educativo. Base: 1,283 casos.');
     expect(host.querySelector(".tb-calor")?.getAttribute("aria-hidden")).toBe("true");
     expect(host.querySelector(".tb-solo-lector table")).not.toBeNull();
+  });
+
+  it("lleva la leyenda de su escala de color: de 0 % a 100 % con la rampa entre ambos", () => {
+    pintar(MapaCalor, varias("mapa_calor"), dos);
+    const leyenda = host.querySelector("ul.tb-calor-leyenda[aria-label='Escala de color']");
+    expect(leyenda).not.toBeNull();
+    expect([...(leyenda?.querySelectorAll("span") ?? [])].map((s) => s.textContent)).toEqual([`0${E}%`, `100${E}%`]);
+    expect(leyenda?.querySelector("i.tb-calor-rampa[aria-hidden='true']")).not.toBeNull();
+  });
+
+  it("en promedio, la leyenda y el pie dicen la escala; sin rótulo de las columnas no se nombra la pregunta", () => {
+    const promedio = bloqueDePrueba("mapa_calor", { medida: "promedio", variables: ["A1"], cruce: "M3_edu" }, { titulo: "Acuerdo por nivel" });
+    const deA1 = parte("A1", [["promedio", "Promedio", "1", "Primaria", 3.4, 160, "publicable", 200]]);
+    const deEscala = res({ medida: "promedio", variables: ["A1"], partes: [{ ...deA1, resultado: { ...deA1.resultado, medida: "promedio", codigos: ["1", "2", "3", "4", "5"] } }] });
+    pintar(MapaCalor, promedio, deEscala, contextoDePrueba());
+    expect(pie()).toMatch(/^Promedio, en la escala de 1 a 5\./);
+    const leyenda = host.querySelector("ul.tb-calor-leyenda");
+    expect([...(leyenda?.querySelectorAll("span") ?? [])].map((s) => s.textContent)).toEqual(["1", "5"]);
   });
 
   it("sin cifra elegida lo dice y, en el editor, dónde se elige", () => {

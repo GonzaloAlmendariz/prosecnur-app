@@ -10,7 +10,8 @@ import { hrefDeSeccion } from "./hrefDeSeccion";
  * los rótulos son los del registro. Ir a otra sección descarta lo que solo vale en
  * la de partida (Vista previa, filtro, foco, pestaña y panel: `hrefDeSeccion`), y
  * volver a Diseño abre la última página que se vio. Volver al tablero anterior
- * abre su ruta limpia.
+ * nombra su sección (`?seccion=dashboard`): la ruta limpia es la entrada del módulo y,
+ * con el tablero nuevo armado, aterriza en Diseño (`aterrizaje.ts`).
  *
  * Es un componente aparte para que la barra del Dashboard actual también pueda
  * mostrarlo y desde ahí se llegue a las secciones nuevas.
@@ -26,7 +27,7 @@ export function SeccionesDelTablero() {
       items={secciones.map((s) => ({
         id: s.id,
         label: s.label,
-        href: s.id === SECCION_DASHBOARD_ANTERIOR ? s.to : hrefDeSeccion(hrefDe("seccion", s.id), s.id, ultimaPagina),
+        href: s.id === SECCION_DASHBOARD_ANTERIOR ? `${s.to}?seccion=${s.id}` : hrefDeSeccion(hrefDe("seccion", s.id), s.id, ultimaPagina),
       }))}
     />
   );

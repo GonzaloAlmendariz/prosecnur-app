@@ -4,7 +4,8 @@
  * (`superficiePublicada.ts`, `TABLAS_DE_LA_SUPERFICIE`).
  *
  * - Una pregunta (resultado de siempre): una fila por opción con casos y
- *   porcentaje, y la base al pie.
+ *   porcentaje, la base en la última fila y, como en los demás bloques, al pie
+ *   (`textoDeBase`).
  * - Varias preguntas (contenedor con partes): una fila por pregunta, la base
  *   de cada una y una columna por opción. Cada parte se lee por su cuenta.
  *
@@ -18,7 +19,7 @@ import { formatoCasos, formatoEntero, formatoPorcentaje } from "../modelo/format
 import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos";
 import { leerFormato } from "../modelo/formatoBloque";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
-import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, tituloSinCifra } from "./causas";
+import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "./causas";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
@@ -148,6 +149,7 @@ export function Tabla({ bloque, carga, contexto }: BloqueProps) {
   const decimales = leerFormato(bloque.aspecto).decimales;
   const r = carga.estado === "listo" ? carga.resultado : null;
   const lectura = r ? partesDe(bloque, r) : null;
+  // Varias preguntas: el rango de sus bases. Una sola: la misma base que llevan Barras y Dona al pie.
   const pie =
     lectura?.estado === "partes" && lectura.partes.length > 1
       ? baseDePartes(
@@ -155,7 +157,9 @@ export function Tabla({ bloque, carga, contexto }: BloqueProps) {
           formatoCasos,
           formatoEntero,
         )
-      : null;
+      : lectura?.estado === "partes" && lectura.partes.length === 1
+        ? textoDeBase(lectura.partes[0].resultado) || null
+        : null;
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []}>
       {segunCarga(carga, (res) => {

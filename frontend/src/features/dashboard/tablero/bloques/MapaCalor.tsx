@@ -38,6 +38,18 @@ import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { TablaEquivalente } from "./Tabla";
 import { formatoEntero } from "../modelo/formato";
 import { colorDeLaCifra, opcionConColor } from "./colorDeOpcion";
+import { LeyendaDelCalor } from "./LeyendaDelCalor";
+
+/**
+ * Qué mide el mapa, para el pie: el porcentaje de la opción o agrupación comparada, o el promedio con su
+ * escala, y la pregunta de las columnas si tiene rótulo (el nombre interno nunca se muestra).
+ */
+export function medidaDelCalor(que: QueSeCompara, nombre: string, escala: EscalaDelIndicador, segmento: string | null): string {
+  if (!que) return "";
+  const cifra = que.tipo === "promedio" ? `Promedio, en la escala de ${escala.min} a ${escala.max}` : nombre ? `Porcentaje de "${nombre}"` : "";
+  if (!cifra) return "";
+  return segmento ? `${cifra}, por ${segmento}` : cifra;
+}
 
 export function textoDelIndicador(c: Celda & { valor: number }, escala: EscalaDelIndicador): string {
   return escala.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoDecimal(c.valor * 100, 0);
@@ -137,6 +149,7 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
           </div>
         ))}
       </div>
+      {todas.some((c) => dibujable(c)) ? <LeyendaDelCalor escala={escala} tono={deLista} /> : null}
       <TablaEquivalente titulo={nombreDelIndicador(partes.map((p) => p.resultado), que)} columnas={eq.columnas} filas={eq.filas} />
       <LeyendaDeEstados
         texto={leyendaDeHuecos(
@@ -156,13 +169,15 @@ export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: Bl
   const que = queSeCompara(bloque);
   const partes = lectura?.estado === "partes" ? lectura.partes : [];
   const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
-  const unidad = que?.tipo === "promedio" ? "" : ", en porcentaje";
+  const cruce = bloque.consulta?.cruce ?? null;
+  const segmento = cruce ? (contexto.rotulos[cruce] ?? null) : null;
+  const medida = medidaDelCalor(que, nombre, escalaDelIndicador(partes.map((p) => p.resultado), que), segmento);
   const bases = baseDePartes(
     partes.map((p) => p.resultado.base).filter((b): b is number => b !== null),
     formatoCasos,
     formatoEntero,
   );
-  const pie = [nombre ? `${nombre}${unidad}` : "", bases].filter(Boolean).join(". ");
+  const pie = [medida, bases].filter(Boolean).join(". ");
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {segunCarga(

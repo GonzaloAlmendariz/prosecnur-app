@@ -947,6 +947,9 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-leyenda > li > i.is-contexto { background: var(--tb-hover); border-color: var(--tb-borde); }
 .tb-mapa-leyenda > li > i.tb-mapa-rampa { width: 64px; height: 10px; border: 0; background: linear-gradient(to right, color-mix(in srgb, var(--pulso-data-seq-4) 18%, var(--tb-superficie)), var(--pulso-data-seq-4)); }
 .tb-mapa-leyenda > li.tb-mapa-ley-burbujas > i { width: 14px; height: 14px; border: 0; border-radius: 50%; background: color-mix(in srgb, var(--pulso-data-seq-4) 72%, var(--tb-superficie)); }
+/* Mapa de calor: la misma leyenda graduada, con la rampa del tono de sus celdas (de la lista elegida, si la hay). */
+.tb-calor-leyenda { margin-top: 8px; }
+.tb-mapa-leyenda > li > i.tb-calor-rampa { width: 64px; height: 10px; border: 0; background: linear-gradient(to right, color-mix(in srgb, var(--tb-calor-tono, var(--pulso-data-seq-4)) 12%, var(--tb-superficie)), var(--tb-calor-tono, var(--pulso-data-seq-4))); }
 
 /* ------------------------------------------------------------------ ficha técnica */
 .tb-ficha-tecnica { margin: 0; flex: none; display: flex; flex-direction: column; min-width: 0; }

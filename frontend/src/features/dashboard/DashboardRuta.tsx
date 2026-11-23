@@ -18,9 +18,14 @@
 // sección es Datos, Diseño, Recorridos o Publicación monta `TableroModulo`, cargado
 // aparte con `lazyWithReload` para que el Dashboard actual no lo arrastre; si no,
 // monta `DashboardPage` como siempre (decisión C1: el módulo sigue abriendo ahí).
+//
+// Una entrada limpia (`/tablero` sin ningún nivel en la query) abre Diseño si el
+// tablero nuevo ya tiene una página con bloques (`tablero/navegacion/aterrizaje.ts`).
+// Mientras se lee el documento se muestra la carga, no el tablero anterior.
 // =============================================================================
 
-import { Suspense, useMemo } from "react";
+import { Suspense, useEffect, useMemo } from "react";
+import { useLocation } from "react-router-dom";
 
 import { LoadingBlock } from "../../components/States";
 import { lazyWithReload } from "../../lib/lazyWithReload";
@@ -30,12 +35,19 @@ import { useSeccion } from "../../lib/navegacion/useDireccion";
 import { PANEL_FUENTE, PANEL_PALETAS, PANEL_PERSONALIZAR, PANEL_PUBLICAR } from "./panelesDashboard";
 import { resolverPestanaDashboard } from "./pestanaDashboard";
 import DashboardPage from "./DashboardPage";
+import { esEntradaLimpia, useAterrizaje } from "./tablero/navegacion/aterrizaje";
 import { SeccionesDelTablero } from "./tablero/navegacion/SeccionesDelTablero";
 
 const TableroModulo = lazyWithReload(() => import("./tablero/TableroModulo"), "dashboard-tablero");
 
 export default function DashboardRuta() {
-  const { seccion } = useSeccion("dashboard");
+  const { seccion, irA } = useSeccion("dashboard");
+  const { pathname, search } = useLocation();
+  const aterrizaje = useAterrizaje(esEntradaLimpia(pathname, search));
+  useEffect(() => {
+    if (aterrizaje === "diseno") irA("seccion", "diseno", { replace: true });
+  }, [aterrizaje, irA]);
+  if (aterrizaje !== "anterior") return <LoadingBlock label="Abriendo el tablero" />;
   if (esSeccionTablero(seccion)) {
     return (
       <Suspense fallback={<LoadingBlock label="Abriendo el tablero" />}>

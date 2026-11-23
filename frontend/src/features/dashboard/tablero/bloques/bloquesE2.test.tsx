@@ -276,6 +276,22 @@ describe("Tabla", () => {
     expect(host.querySelectorAll("th[scope='col']")).toHaveLength(3);
   });
 
+  it("una pregunta lleva al pie la misma base que Barras y Dona", () => {
+    const tabla = bloqueDePrueba("tabla", { variables: ["E2_sex"] });
+    pintar(Tabla, tabla, listo(sexo));
+    const pieTabla = host.querySelector(".tb-bloque-base")?.textContent;
+    pintar(Dona, { ...tabla, tipo: "dona" }, listo(sexo));
+    const pieDona = host.querySelector(".tb-bloque-base")?.textContent;
+    expect(pieTabla).toBe("Base: 1,283 casos.");
+    expect(pieTabla).toBe(pieDona);
+  });
+
+  it("la tabla de opción múltiple dice al pie que la base es de quienes marcaron alguna opción", () => {
+    const multiple = resultadoDePrueba("multiple", 300, [["1", "Radio", 0.4, 120, "publicable"]]);
+    pintar(Tabla, bloqueDePrueba("tabla", { medida: "multiple", variables: ["M1"] }), listo(multiple));
+    expect(host.querySelector(".tb-bloque-base")?.textContent).toBe("Base: 300 casos que marcaron alguna opción.");
+  });
+
   it("varias preguntas: una fila por parte, cada una con su base y su situación", () => {
     pintar(Tabla, escala, listo(contenedor([huyen, pocos, sinBase])), { A1_leg: "Huyen por violencia" });
     const filas = [...host.querySelectorAll("tbody tr")];
