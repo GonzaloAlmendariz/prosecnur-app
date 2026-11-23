@@ -1946,6 +1946,7 @@ export function normalizarIndiceDelPaquete(x: unknown): IndiceDelPaquete {
       return [
         {
           variable,
+          etiqueta: textoONulo(lo.etiqueta),
           lista: nombre,
           escala: logico(lo.escala),
           confirmada: logico(lo.confirmada),

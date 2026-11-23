@@ -1052,14 +1052,14 @@ describe("varias bases (contrato E3, sección 15)", () => {
       schema: "paquete/v1", resumen: { categorias: [{ variable: "sexo", base_datos: "b1", categorias: [] }] }, archivos: [],
       recursos: [{ id: "geo", archivo: "recursos/geo.json", tipo: "geo", ext: "json", base_datos: "b1" }, { id: "geo_b2", archivo: "recursos/geo_b2.json", tipo: "geo", ext: "json", base_datos: "b2" }],
       listas: [
-        { variable: "M4", lista: "empleo", escala: true, confirmada: false, base_datos: "b1", opciones: [{ codigo: "1", etiqueta: "Trabaja", no_sustantiva: false }, { codigo: "98", etiqueta: "No sabe", no_sustantiva: true }] },
+        { variable: "M4", etiqueta: "¿Trabaja actualmente?", lista: "empleo", escala: true, confirmada: false, base_datos: "b1", opciones: [{ codigo: "1", etiqueta: "Trabaja", no_sustantiva: false }, { codigo: "98", etiqueta: "No sabe", no_sustantiva: true }] },
         { variable: "E2_sex", lista: "sex", escala: false, confirmada: false, opciones: [{ codigo: "1", etiqueta: "Hombre", no_sustantiva: null }] },
         { lista: "sin variable" },
       ],
     });
     expect(indice.listas).toEqual([
-      { variable: "M4", lista: "empleo", escala: true, confirmada: false, base_datos: "b1", opciones: [{ codigo: "1", etiqueta: "Trabaja", no_sustantiva: false }, { codigo: "98", etiqueta: "No sabe", no_sustantiva: true }] },
-      { variable: "E2_sex", lista: "sex", escala: false, confirmada: false, base_datos: null, opciones: [{ codigo: "1", etiqueta: "Hombre", no_sustantiva: null }] },
+      { variable: "M4", etiqueta: "¿Trabaja actualmente?", lista: "empleo", escala: true, confirmada: false, base_datos: "b1", opciones: [{ codigo: "1", etiqueta: "Trabaja", no_sustantiva: false }, { codigo: "98", etiqueta: "No sabe", no_sustantiva: true }] },
+      { variable: "E2_sex", etiqueta: null, lista: "sex", escala: false, confirmada: false, base_datos: null, opciones: [{ codigo: "1", etiqueta: "Hombre", no_sustantiva: null }] },
     ]);
     expect(indice.recursos.map((x) => x.base_datos)).toEqual(["b1", "b2"]);
     expect(indice.resumen.categorias[0].base_datos).toBe("b1");

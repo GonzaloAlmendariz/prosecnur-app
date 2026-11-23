@@ -821,6 +821,8 @@ export type BasesDelPaquete = {
 /** La lista de opciones de una pregunta que usa el tablero (`indice.listas`, 14.2). */
 export type ListaDelIndice = {
   variable: string;
+  /** Enunciado de la pregunta; `null` si el paquete no lo trae (paquete anterior o pregunta sin etiqueta). */
+  etiqueta: string | null;
   lista: string;
   escala: boolean;
   confirmada: boolean;

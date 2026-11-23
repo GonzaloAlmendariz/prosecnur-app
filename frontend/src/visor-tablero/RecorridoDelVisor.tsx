@@ -132,7 +132,7 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
       imagenes: imagenesDelPaquete(paquete.indice),
       geo,
       listas: bases.listas?.[base],
-      enunciados: enunciadosDelIndice(paquete.indice),
+      enunciados: enunciadosDelIndice(paquete.indice, base),
       movimientoReducido,
       laminasConAusentes: paquete.laminasConAusentes,
     }),

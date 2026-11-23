@@ -84,6 +84,32 @@ describe("textos y datos de las escenas", () => {
   });
 });
 
+describe("enunciados de las preguntas que no son filtro", () => {
+  const lis = (variable: string, etiqueta: string | null | undefined, base_datos: string | null = null) => ({ variable, etiqueta, base_datos });
+  const indice = (categorias: unknown[], listas: unknown[]) => ({ resumen: { categorias }, listas }) as never;
+
+  it("una pregunta que solo está en listas se nombra con su enunciado", () => {
+    expect(enunciadosDelIndice(indice([], [lis("sexo", " Sexo de la persona ")]))).toEqual({ sexo: "Sexo de la persona" });
+  });
+
+  it("si está en las dos fuentes manda la del filtro declarado", () => {
+    const i = indice([{ variable: "sexo", etiqueta: "Sexo (filtro)", categorias: [] }], [lis("sexo", "Sexo de la lista")]);
+    expect(enunciadosDelIndice(i)).toEqual({ sexo: "Sexo (filtro)" });
+  });
+
+  it("una etiqueta nula, vacía o ausente no se usa y no rompe", () => {
+    const i = indice([], [lis("a", null), lis("b", "  "), lis("c", undefined), { variable: "d" }, lis("e", "Enunciado de e")]);
+    expect(enunciadosDelIndice(i)).toEqual({ e: "Enunciado de e" });
+    expect(enunciadosDelIndice({ resumen: { categorias: [] } } as never)).toEqual({});
+  });
+
+  it("con varias bases se toma la entrada de la base indicada", () => {
+    const i = indice([], [lis("sexo", "Sexo base 1", "b1"), lis("sexo", "Sexo base 2", "b2")]);
+    expect(enunciadosDelIndice(i, "b2")).toEqual({ sexo: "Sexo base 2" });
+    expect(enunciadosDelIndice(i, "b1")).toEqual({ sexo: "Sexo base 1" });
+  });
+});
+
 describe("referencias que el paquete no trae", () => {
   it("suelta el bloque, la página o el ítem que faltan y anota la escena; lo que está queda igual", () => {
     const crudo = {

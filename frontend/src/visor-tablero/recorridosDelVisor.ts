@@ -89,9 +89,18 @@ export function etiquetasDelIndice(indice: IndiceDelPaquete | null): EtiquetasDe
   return etiquetasDeCategorias(indice?.resumen.categorias ?? []);
 }
 
-/** Enunciado de cada pregunta de filtro que publica el índice (la lámina lo repite junto a una cifra). */
-export function enunciadosDelIndice(indice: IndiceDelPaquete | null): Record<string, string> {
+/**
+ * Enunciado de cada pregunta que publica el índice (la lámina lo repite junto a una cifra). Primero los filtros
+ * declarados (`resumen.categorias`) y, para una pregunta que no es filtro, la etiqueta de `listas` de la base
+ * indicada (o de una entrada sin base, en un paquete anterior a las varias bases).
+ */
+export function enunciadosDelIndice(indice: IndiceDelPaquete | null, base: string | null = null): Record<string, string> {
   const out: Record<string, string> = {};
+  for (const l of indice?.listas ?? []) {
+    if (l.base_datos !== null && l.base_datos !== undefined && base !== null && l.base_datos !== base) continue;
+    const e = l.etiqueta?.trim();
+    if (e && out[l.variable] === undefined) out[l.variable] = e;
+  }
   for (const c of indice?.resumen.categorias ?? []) {
     const e = c.etiqueta?.trim();
     if (e) out[c.variable] = e;
