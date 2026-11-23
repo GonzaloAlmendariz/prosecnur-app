@@ -8,7 +8,7 @@ import { ESCENAS_VIVAS, FUENTE_VIVA, TABLERO_VIVO } from "../arnes/vivoDelArnes"
 import { rotuloPropioDelFiltro } from "../modelo/bases";
 import { conComparar, conFiltro, conTraido, preguntasEnVivo, SIN_VIVO, type ContextoEnVivo } from "../modelo/consultasEnVivo";
 import type { Escena, Tablero } from "../modelo/tipos";
-import { accionesDelBuscador, buscarAcciones, CAUSA_BASE, primeraActiva, siguienteActiva, type AccionDelBuscador } from "./accionesDelBuscador";
+import { accionesDelBuscador, buscarAcciones, CAUSA_BASE, LARGO_EN_DOS_LINEAS, primeraActiva, siguienteActiva, textosDistintos, type AccionDelBuscador } from "./accionesDelBuscador";
 
 const preguntas = new Map(preguntasEnVivo(FUENTE_VIVA.variables, (v) => rotuloPropioDelFiltro(TABLERO_VIVO, v) ?? "").map((p) => [p.variable, p]));
 const ctxDe = (t: Tablero = TABLERO_VIVO, activa: string | null = null): ContextoEnVivo => ({
@@ -70,13 +70,13 @@ describe("lo que queda fuera se ve con su causa", () => {
   it("con un filtro y la comparación, filtrar por otra pregunta pasa el tope", () => {
     const vivo = conComparar(conFiltro(SIN_VIVO, { variable: "E_sex", codigo: "2" }), "E_niv");
     const [a] = buscarAcciones(accionesDelBuscador(ctxDe(), laboral, vivo), "villa aurora");
-    expect(a.causa).toBe("Para filtrar por Distrito quita un filtro o la comparación: una cifra admite dos preguntas entre filtros y comparación");
+    expect(a.causa).toBe("Para filtrar quita un filtro o la comparación: una cifra admite dos preguntas entre filtros y comparación");
   });
 
   it("con dos filtros, comparar por otra pregunta pasa el tope", () => {
     const vivo = conFiltro(conFiltro(SIN_VIVO, { variable: "E_sex", codigo: "2" }), { variable: "E_dist", codigo: "1" });
     const [a] = buscarAcciones(accionesDelBuscador(ctxDe(), laboral, vivo), "comparar nivel");
-    expect(a.causa).toBe("Para comparar por Nivel educativo quita un filtro: una cifra admite dos preguntas entre filtros y comparación");
+    expect(a.causa).toBe("Para comparar quita un filtro: una cifra admite dos preguntas entre filtros y comparación");
   });
 
   it("un bloque de otra base que la activa no se compara", () => {
@@ -114,5 +114,38 @@ describe("la búsqueda y el cursor", () => {
     expect(siguienteActiva(l, 0, 1)).toBe(2);
     expect(siguienteActiva(l, 2, 1)).toBe(0);
     expect(siguienteActiva(l, 0, -1)).toBe(2);
+  });
+});
+
+describe("nombres de pregunta en el buscador (revisión del 2026-11-23)", () => {
+  // Sin rótulos propios: el buscador cae al enunciado, como en un estudio recién cargado.
+  const sinRotulos = new Map(preguntasEnVivo(FUENTE_VIVA.variables, () => "").map((p) => [p.variable, p]));
+  const ctxSinRotulos: ContextoEnVivo = { ...ctxDe(), preguntas: sinRotulos, nombreDe: (b) => sinRotulos.get(b.consulta?.variables[0] ?? "")?.nombre ?? b.id };
+
+  it("sin rótulo propio, comparar y traer muestran el enunciado completo, no su recorte a media frase", () => {
+    const acciones = accionesDelBuscador(ctxSinRotulos, laboral, SIN_VIVO);
+    const comparar = textos(acciones.filter((a) => a.grupo === "Comparar por"));
+    expect(comparar).toContain("Nivel educativo alcanzado");
+    expect(comparar).toContain("Distrito de residencia");
+    const traer = acciones.filter((a) => a.grupo === "Traer un gráfico");
+    expect(traer.map((a) => a.texto)).toContain("Los servicios municipales atienden las necesidades de mi barrio.");
+    // El texto ya es el enunciado: no se repite debajo.
+    expect(traer.every((a) => a.detalle === undefined)).toBe(true);
+  });
+
+  it("dos enunciados largos que se verían iguales en dos líneas se distinguen; los demás quedan enteros", () => {
+    const comun = "En comparación con el año pasado, ¿cree que los mensajes que circulan en redes sociales sobre las personas refugiadas";
+    const a = `${comun} han aumentado en su distrito?`;
+    const b = `${comun} han cambiado en el país?`;
+    const corto = "¿En qué distrito vive actualmente?";
+    expect(comun.length).toBeGreaterThan(LARGO_EN_DOS_LINEAS);
+    const r = textosDistintos([a, b, corto]);
+    expect(new Set(r).size).toBe(3);
+    expect(r[0]).not.toBe(r[1]);
+    expect(r[0]).toMatch(/distrito\?$/);
+    expect(r[1]).toMatch(/país\?$/);
+    expect(r[2]).toBe(corto);
+    // Un enunciado largo que no choca con otro va entero (la hoja lo corta al final de la segunda línea).
+    expect(textosDistintos([a, corto])).toEqual([a, corto]);
   });
 });

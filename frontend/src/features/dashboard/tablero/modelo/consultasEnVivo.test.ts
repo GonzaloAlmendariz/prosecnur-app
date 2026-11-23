@@ -151,3 +151,33 @@ describe("tope de dos preguntas por cifra", () => {
     expect(c.excede).toBe(true);
   });
 });
+
+describe("la escena viva deja a sus gráficos el espacio que necesitan (revisión del 2026-11-23)", () => {
+  it("comparada: la cifra destacada del total se retira (contradiría las barras por grupo) y el gráfico pasa a todo el ancho", () => {
+    expect(laboral.composicion).toBe("uno-texto");
+    expect(laboral.elementos.some((el) => el.tipo === "cifra")).toBe(true);
+    const v = escenaEnVivo(ctx, laboral, conComparar(SIN_VIVO, "E_dist"));
+    expect(v.escena.composicion).toBe("uno-ancho");
+    expect(v.escena.elementos.some((el) => el.tipo === "cifra")).toBe(false);
+  });
+
+  it("filtrada sin comparar: la cifra destacada se queda (se lee con el mismo filtro que el gráfico)", () => {
+    const v = escenaEnVivo(ctx, laboral, conFiltro(SIN_VIVO, MUJER));
+    expect(v.escena.composicion).toBe("uno-texto");
+    expect(v.escena.elementos.some((el) => el.tipo === "cifra")).toBe(true);
+  });
+
+  it("dos gráficos uno sobre otro, comparados, pasan a lado a lado: cada uno con todo el alto", () => {
+    const sobre: Escena = { ...escena("s-vivienda"), composicion: "dos-sobre" };
+    const v = escenaEnVivo(ctx, sobre, conComparar(SIN_VIVO, "E_niv"));
+    expect(v.escena.composicion).toBe("dos-lado");
+  });
+
+  it("con un gráfico traído, las anotaciones del guion (escritas para otro reparto) se retiran", () => {
+    const anotada: Escena = { ...laboral, elementos: [...laboral.elementos, { id: "a1", tipo: "anotacion", bloque: "b_lab", estilo: "llamada", ancla: "1", ancla_fin: null, texto: "Empleo formal", dx: 0, dy: 0, lado: null }] };
+    const soloFiltro = escenaEnVivo(ctx, anotada, conFiltro(SIN_VIVO, MUJER));
+    expect(soloFiltro.escena.elementos.some((el) => el.tipo === "anotacion")).toBe(true);
+    const traida = escenaEnVivo(ctx, anotada, conTraido(SIN_VIVO, "S_seg"));
+    expect(traida.escena.elementos.some((el) => el.tipo === "anotacion")).toBe(false);
+  });
+});

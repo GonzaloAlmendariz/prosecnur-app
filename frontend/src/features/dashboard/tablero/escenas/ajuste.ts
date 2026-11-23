@@ -16,6 +16,11 @@ const FILAS =
   ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila";
 /** Cajas que recortan sus propias filas dentro del cuerpo. */
 const CAJAS_DE_FILAS = ".tb-dona-ley, .tb-radar-valores, .tb-mapa-numeros, .tb-tabla-marco";
+/**
+ * Rejillas que se desplazan a lo ancho fuera de la escena (el mapa de calor): en la escena no hay desplazamiento, así
+ * que una columna fuera de la vista es un grupo escondido. El bloque baja su escala hasta que entran todas.
+ */
+const CAJAS_DE_ANCHO = ".tb-calor";
 /** Alto que se reserva al pie del cuerpo para decir cuántas filas quedaron fuera. */
 const RESERVA_DE_LA_NOTA = 22;
 const PASO = 0.05;
@@ -104,6 +109,7 @@ function entra(lugar: HTMLElement, articulo: HTMLElement, cuerpo: HTMLElement | 
   if (ra.height > rl.height + 1 || ra.width > rl.width + 1) return false;
   if (articulo.scrollWidth > articulo.clientWidth + 2) return false;
   if (cuerpo && (cuerpo.scrollHeight > cuerpo.clientHeight + 2 || cuerpo.scrollWidth > cuerpo.clientWidth + 2)) return false;
+  if ([...articulo.querySelectorAll<HTMLElement>(CAJAS_DE_ANCHO)].some((c) => c.scrollWidth > c.clientWidth + 2)) return false;
   return [...articulo.querySelectorAll<HTMLElement>(CAJAS_DE_FILAS)].every((c) => c.scrollHeight <= c.clientHeight + 2);
 }
 
@@ -165,9 +171,43 @@ export function ajustarBloque(slot: HTMLElement): { zoom: number; lleno: boolean
   return { zoom: min, lleno: true };
 }
 
-/** Ajusta todos los bloques de una escena (y de la capa de presentación) a sus lugares. */
+/**
+ * Ajusta todos los bloques de una escena (y de la capa de presentación) a sus lugares. Los gráficos comparados de una
+ * misma escena quedan con una misma letra: la menor de las que eligió cada uno (con una menor siempre entran), así dos
+ * gráficos lado a lado se leen parejos (requisito del dueño, 2026-11-23).
+ */
 export function ajustarBloquesDeEscena(raiz: HTMLElement): void {
-  raiz.querySelectorAll<HTMLElement>(".tb-esc-bloque[data-zoom-max]").forEach((s) => ajustarBloque(s));
+  const comparados: { slot: HTMLElement; zoom: number }[] = [];
+  raiz.querySelectorAll<HTMLElement>(".tb-esc-bloque[data-zoom-max]").forEach((s) => {
+    s.style.removeProperty("--esc-desfase");
+    const r = ajustarBloque(s);
+    if (r && !r.lleno && s.dataset.formaComparada !== undefined) comparados.push({ slot: s, zoom: r.zoom });
+  });
+  if (comparados.length < 2) return;
+  const menor = Math.min(...comparados.map((c) => c.zoom));
+  for (const c of comparados) {
+    if (c.zoom <= menor) continue;
+    c.slot.querySelector<HTMLElement>(".tb-lam-bloque")?.style.setProperty("--lam-zoom", String(menor));
+  }
+  centrarJuntos(comparados.map((c) => c.slot));
+}
+
+/**
+ * Gráficos comparados lado a lado: arrancan a la misma altura (`escenario.css`) y el conjunto queda centrado en
+ * vertical: todos bajan la mitad del alto que le sobra al más alto, así ni se desalinean ni dejan vacío solo abajo.
+ */
+export function centrarJuntos(slots: readonly HTMLElement[]): void {
+  const medidas = slots.flatMap((slot) => {
+    const lugar = slot.querySelector<HTMLElement>(".tb-lam-bloque");
+    const articulo = lugar?.querySelector<HTMLElement>(".tb-bloque");
+    if (!lugar || !articulo) return [];
+    const rs = slot.getBoundingClientRect();
+    return [{ slot, libre: lugar.getBoundingClientRect().height - articulo.getBoundingClientRect().height, k: rs.height / (slot.offsetHeight || rs.height || 1) || 1 }];
+  });
+  if (medidas.length < 2) return;
+  const libre = Math.min(...medidas.map((m) => m.libre));
+  if (libre <= 2) return;
+  for (const m of medidas) m.slot.style.setProperty("--esc-desfase", `${Math.round(libre / 2 / m.k)}px`);
 }
 
 /** Filas que se pueden dejar fuera, para quien mide (el arnés busca filas cortadas a la mitad). */

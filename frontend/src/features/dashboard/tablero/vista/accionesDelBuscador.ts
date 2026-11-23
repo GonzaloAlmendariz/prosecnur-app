@@ -30,6 +30,7 @@ import {
   type PreguntaEnVivo,
 } from "../modelo/consultasEnVivo";
 import type { Escena, Filtro } from "../modelo/tipos";
+import { recortesDistintos } from "../bloques/recorteDistintivo";
 
 export type GrupoDelBuscador = "Guion" | "Filtrar" | "Comparar por" | "Traer un gráfico";
 
@@ -53,6 +54,32 @@ export type AccionDelBuscador = {
 };
 
 const CAUSA_TOPE = "una cifra admite dos preguntas entre filtros y comparación";
+/**
+ * Causas del tope, iguales para todas las filas de su grupo: si todo el grupo está apagado por ella, el buscador la dice
+ * una vez en el encabezado del grupo y no en cada fila.
+ */
+const causaDelTope = (que: "filtrar" | "comparar" | "traer un gráfico", conComparar = false) => `Para ${que} quita un filtro${conComparar ? " o la comparación" : ""}: ${CAUSA_TOPE}`;
+
+/** Largo que entra en dos líneas del buscador: más largo, la hoja lo corta con puntos suspensivos al final. */
+export const LARGO_EN_DOS_LINEAS = 110;
+
+/**
+ * El nombre de una pregunta en el buscador: el rótulo que le puso el tablero o, sin él, su enunciado completo (el
+ * recorte corto de un enunciado puede quedar a media frase o igual al de otra pregunta).
+ */
+export const nombreEnElBuscador = (p: PreguntaEnVivo): string => (p.propio ? p.nombre : p.enunciado.trim() || p.nombre);
+
+/**
+ * Textos de un grupo sin dos iguales a la vista: si dos se cortarían igual en dos líneas, se recortan por el medio hasta
+ * distinguirse (`recorteDistintivo.ts`). Los que ya se distinguen quedan enteros.
+ */
+export function textosDistintos(enteros: readonly string[]): string[] {
+  const corte = (t: string) => (t.length > LARGO_EN_DOS_LINEAS ? t.slice(0, LARGO_EN_DOS_LINEAS) : t);
+  const cortes = enteros.map(corte);
+  // El corte solo sirve para saber qué textos se verían iguales: los que no se tocan van enteros y la hoja los corta
+  // al final de la segunda línea con sus puntos suspensivos (nunca a media palabra sin aviso).
+  return recortesDistintos(enteros, cortes, (_i, t) => t.length <= LARGO_EN_DOS_LINEAS).map((t, i) => (t === cortes[i] ? enteros[i] : t));
+}
 export const CAUSA_BASE = "Esta base no permite comparar: los cruces se calculan en la base activa";
 const CAUSAS_TRAER = {
   pagina: "La vista general de la página no recibe gráficos traídos",
@@ -107,11 +134,13 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
     const prueba = p.opciones.find((o) => !filtroActual.some((f) => f.variable === p.variable && f.codigo === o.codigo));
     if (!prueba) continue;
     const fuera = excede(conFiltro(vivo, { variable: p.variable, codigo: prueba.codigo }));
-    const causa = fuera ? `Para filtrar por ${p.nombre} quita un filtro${vivo.comparar ? " o la comparación" : ""}: ${CAUSA_TOPE}` : null;
+    const causa = fuera ? causaDelTope("filtrar", vivo.comparar !== null) : null;
+    // Sin rótulo propio, el recorte del enunciado puede quedar a media frase: el enunciado completo va debajo.
+    const detalle = !p.propio && p.enunciado.trim() && p.enunciado.trim() !== p.nombre ? p.enunciado.trim() : undefined;
     for (const o of p.opciones) {
       if (filtroActual.some((f) => f.variable === p.variable && f.codigo === o.codigo)) continue;
       const f = { variable: p.variable, codigo: o.codigo };
-      salida.push({ clave: `filtrar:${p.variable}=${o.codigo}`, grupo: "Filtrar", texto: rotulo(f), causa, hecho: { tipo: "estado", estado: conFiltro(vivo, f) } });
+      salida.push({ clave: `filtrar:${p.variable}=${o.codigo}`, grupo: "Filtrar", texto: rotulo(f), detalle, causa, hecho: { tipo: "estado", estado: conFiltro(vivo, f) } });
     }
   }
 
@@ -124,13 +153,13 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
         return b?.consulta?.variables ?? [];
       }),
     );
-    for (const p of cortables) {
-      if (p.variable === actual.escena.estado.comparar) continue;
-      if (propias.size === 1 && propias.has(p.variable)) continue;
+    const paraComparar = cortables.filter((p) => p.variable !== actual.escena.estado.comparar && !(propias.size === 1 && propias.has(p.variable)));
+    const nombres = textosDistintos(paraComparar.map(nombreEnElBuscador));
+    paraComparar.forEach((p, i) => {
       const v = conComparar(vivo, p.variable);
-      const causa = fueraDeLaActiva ? CAUSA_BASE : excede(v) ? `Para comparar por ${p.nombre} quita un filtro: ${CAUSA_TOPE}` : null;
-      salida.push({ clave: `comparar:${p.variable}`, grupo: "Comparar por", texto: p.nombre, causa, hecho: { tipo: "estado", estado: v } });
-    }
+      const causa = fueraDeLaActiva ? CAUSA_BASE : excede(v) ? causaDelTope("comparar") : null;
+      salida.push({ clave: `comparar:${p.variable}`, grupo: "Comparar por", texto: nombres[i], causa, hecho: { tipo: "estado", estado: v } });
+    });
   }
 
   // Traer un gráfico: cualquier pregunta del estudio, con la consulta de partida de Diseño.
@@ -141,12 +170,15 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
       return b?.consulta?.variables.length === 1 ? [b.consulta.variables[0]] : [];
     }),
   );
-  for (const p of [...ctx.preguntas.values()]) {
-    if (enEscena.has(p.variable)) continue;
+  const paraTraer = [...ctx.preguntas.values()].filter((p) => !enEscena.has(p.variable));
+  const traibles = textosDistintos(paraTraer.map(nombreEnElBuscador));
+  paraTraer.forEach((p, i) => {
     const v = conTraido(vivo, p.variable);
-    const causa = traer !== "si" ? CAUSAS_TRAER[traer] : excede(v) ? `Para traer ${p.nombre} quita un filtro: ${CAUSA_TOPE}` : null;
-    salida.push({ clave: `traer:${p.variable}`, grupo: "Traer un gráfico", texto: p.nombre, detalle: p.enunciado !== p.nombre ? p.enunciado : undefined, causa, hecho: { tipo: "estado", estado: v } });
-  }
+    const causa = traer !== "si" ? CAUSAS_TRAER[traer] : excede(v) ? causaDelTope("traer un gráfico") : null;
+    // Con rótulo propio, el enunciado va debajo; sin él, el texto ya es el enunciado.
+    const detalle = p.propio && p.enunciado.trim() && p.enunciado.trim() !== p.nombre ? p.enunciado.trim() : undefined;
+    salida.push({ clave: `traer:${p.variable}`, grupo: "Traer un gráfico", texto: traibles[i], detalle, causa, hecho: { tipo: "estado", estado: v } });
+  });
   return salida;
 }
 

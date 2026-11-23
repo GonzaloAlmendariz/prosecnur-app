@@ -129,14 +129,25 @@ export type OpcionesDePresentacion = {
   alAccion?: (accion: AccionDePresentacion) => void;
   /** La reproducción automática se detiene mientras tanto (fuera del guion, con la rejilla abierta). */
   retenida?: boolean;
+  /**
+   * Quien monta decide antes que la presentación (Esc por capas, teclas retenidas mientras hay algo abierto):
+   * `"atendida"`, la tecla fue suya; `"libre"`, la presentación no la usa ni la marca (queda para el control enfocado);
+   * `null`, sigue la acción de siempre.
+   */
+  interceptar?: (accion: AccionDePresentacion) => "atendida" | "libre" | null;
 };
+
+/** Intro y Espacio sobre un control enfocado son de ese control (lo activa el navegador), no de la presentación. */
+const ACTIVAN_UN_CONTROL = new Set(["Enter", " "]);
+const enControl = (t: EventTarget | null): boolean =>
+  t instanceof Element && t.closest("button, a[href], summary, [role='button'], [role='option'], [role='tab'], [role='menuitem']") !== null;
 
 const enCampo = (t: EventTarget | null) =>
   t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT");
 
 type Automatica = { prendida: boolean; pausa: boolean };
 
-export function usePresentacion({ total, desde, raiz, movimientoReducido, alSalir, alCambiar, construye, duracion, alAccion, retenida = false }: OpcionesDePresentacion): ControlDePresentacion {
+export function usePresentacion({ total, desde, raiz, movimientoReducido, alSalir, alCambiar, construye, duracion, alAccion, retenida = false, interceptar }: OpcionesDePresentacion): ControlDePresentacion {
   const construyeRef = useRef(construye);
   construyeRef.current = construye;
   const [estado, despachar] = useReducer(
@@ -150,6 +161,8 @@ export function usePresentacion({ total, desde, raiz, movimientoReducido, alSali
   cambiar.current = alCambiar;
   const propia = useRef(alAccion);
   propia.current = alAccion;
+  const antes = useRef(interceptar);
+  antes.current = interceptar;
   const partes = useRef<readonly number[]>([]);
   const [auto, setAuto] = useReducer((_: Automatica, a: Automatica) => a, { prendida: false, pausa: false });
 
@@ -208,7 +221,11 @@ export function usePresentacion({ total, desde, raiz, movimientoReducido, alSali
     const alTeclear = (e: KeyboardEvent) => {
       const a = accionDeTecla({ key: e.key, metaKey: e.metaKey, ctrlKey: e.ctrlKey, altKey: e.altKey, enCampo: enCampo(e.target) });
       if (!a || e.defaultPrevented) return;
+      if (ACTIVAN_UN_CONTROL.has(e.key) && enControl(e.target)) return;
+      const decide = antes.current?.(a) ?? null;
+      if (decide === "libre") return;
       e.preventDefault();
+      if (decide === "atendida") return;
       if (a === "salir") salir.current();
       else if (a === "pantalla_completa") alternarPantallaCompleta();
       else if (a === "automatica") alternarRef.current();

@@ -18,7 +18,7 @@
 
 import { TIPOS_CIFRA_PRINCIPAL } from "../modelo/composiciones";
 import { bloqueComparado, motivoSinComparar, type MotivoSinComparar } from "../modelo/consultaComparada";
-import { claveDeCorte } from "../modelo/corteDeBloque";
+import { claveDeCorte, TOPE_DE_FILTROS, variablesPropias } from "../modelo/corteDeBloque";
 import { escenaDePaso, indiceDeEscenas } from "../modelo/escenas";
 import { cifraPrincipalDe, conItems, filtrosDelLado, itemsDeTresCifras } from "../modelo/maquetas";
 import type { Bloque, ElementoCifra, EntradaDeEncuadre, Escena, Filtro, GraficoPropio, Pagina, Recorrido, Tablero } from "../modelo/tipos";
@@ -112,11 +112,24 @@ function ubicar(tablero: Tablero, recorrido: Pick<Recorrido, "graficos">, id: st
   return g ? { bloque: bloqueDeGrafico(g), pagina: null } : null;
 }
 
+/**
+ * El filtro con que se piden las cifras de un bloque: sin los filtros sobre su propia pregunta (o su segmento), que no
+ * lo parten (`corteDelBloque`, `propios`: el bloque muestra el total y marca la opción). Así un clic en una opción no
+ * vuelve a pedir las cifras del gráfico pulsado, que ya están en pantalla. Solo con hasta dos filtros: con más, el
+ * corte lee los dos primeros y quitar uno cambiaría cuáles se aplican.
+ */
+export function filtroDeCarga(bloque: Bloque, filtro: readonly Filtro[]): Filtro[] {
+  if (!filtro.length || filtro.length > TOPE_DE_FILTROS) return [...filtro];
+  const propias = variablesPropias(bloque);
+  return filtro.filter((f) => !propias.has(f.variable));
+}
+
 /** Reúne los pedidos por página y filtro. */
 class Grupos {
   private porClave = new Map<string, GrupoDeCarga>();
   constructor(private recorrido: string) {}
-  agregar(pagina: Pagina | null, filtro: Filtro[], bloque: Bloque, comparado: boolean): LugarDeCarga {
+  agregar(pagina: Pagina | null, filtroDeLaEntrada: Filtro[], bloque: Bloque, comparado: boolean): LugarDeCarga {
+    const filtro = filtroDeCarga(bloque, filtroDeLaEntrada);
     const propio = pagina === null;
     const clave = `${propio ? PAGINA_DE_PROPIOS : pagina.id}|${comparado ? "c" : "s"}|${claveDeCorte(filtro)}`;
     let g = this.porClave.get(clave);

@@ -37,7 +37,7 @@ import { ChevronLeft, ChevronRight, Clock, Columns2, LayoutGrid, Map as IconoMap
 import type { Recorrido } from "../modelo/tipos";
 import { escenasDelRecorrido } from "../escenas/entradas";
 import { Escenario } from "../escenas/Escenario";
-import type { FuenteDeEscenas } from "../escenas/fuente";
+import type { EnlaceDelVivo, FuenteDeEscenas } from "../escenas/fuente";
 import { Expositor } from "./Expositor";
 import { RejillaDeEscenas } from "./RejillaDeEscenas";
 import { partesDeLaLamina } from "./Lamina";
@@ -69,6 +69,23 @@ export type PresentacionProps = {
 /** Pausa del puntero tras la cual los controles se apartan. */
 const QUIETO_MS = 2600;
 
+/** Escalones en que los botones de la barra ceden su nombre (`data-cede` en `presentacion.css`). */
+const ESCALONES_DE_LA_BARRA = 5;
+/** Aire que la barra deja a cada lado de la ventana. */
+const MARGEN_DE_LA_BARRA = 16;
+
+/**
+ * La barra entra entera conservando los nombres mientras quepan: prueba con todos y, si se pasa del ancho de la
+ * presentación, los botones ceden su nombre por escalones. Mide por layout (`offsetWidth`), antes de pintar.
+ */
+export function etiquetasQueCaben(ctl: HTMLElement, ancho: number): number {
+  for (let n = 0; n <= ESCALONES_DE_LA_BARRA; n += 1) {
+    ctl.dataset.cede = String(n);
+    if (ctl.offsetWidth <= ancho - 2 * MARGEN_DE_LA_BARRA) return n;
+  }
+  return ESCALONES_DE_LA_BARRA;
+}
+
 export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, escenas: fuente, alSalir, alCambiar, notaDe, expositor: expositorInicial = false, alExpositor, alExplorar }: PresentacionProps) {
   const raiz = useRef<HTMLElement | null>(null);
   const total = recorrido.pasos.length;
@@ -83,6 +100,12 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   const [rejilla, setRejilla] = useState(false);
   const [mapa, setMapa] = useState(false);
   const [enVivo, setEnVivo] = useState(false);
+  // Se espera una respuesta del motor: la barra no se aparta mientras tanto.
+  const [esperando, setEsperando] = useState(false);
+  // Lo que el escenario en vivo deja para Esc por capas (buscador, pregunta de guardar, volver al guion).
+  const enlaceVivo = useRef<EnlaceDelVivo | null>(null);
+  const capas = useRef({ atajos: false, rejilla: false, mapa: false });
+  capas.current = { atajos, rejilla, mapa };
   const [ranuraPreguntar, setRanuraPreguntar] = useState<HTMLSpanElement | null>(null);
   const [ranuraFuera, setRanuraFuera] = useState<HTMLSpanElement | null>(null);
   // Escena guardada en vivo: Presentar pasa a ella cuando el recorrido ya la tiene.
@@ -96,6 +119,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   };
   const cambiarExpositorRef = useRef(cambiarExpositor);
   cambiarExpositorRef.current = cambiarExpositor;
+  const barra = useRef<HTMLDivElement | null>(null);
   const pres = usePresentacion({
     total,
     desde,
@@ -109,6 +133,22 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     alAccion: (a) => {
       if (a === "expositor") cambiarExpositorRef.current(!expositorRef.current);
       else if (a === "atajos") setAtajos((v) => !v);
+    },
+    // Esc por capas: cierra lo abierto (atajos, rejilla, mapa, lo del modo en vivo), después vuelve al guion y recién
+    // después termina. Mientras la rejilla, el mapa, el buscador o una pregunta están abiertos, las demás teclas de la
+    // presentación no actúan.
+    interceptar: (a) => {
+      const k = capas.current;
+      const vivo = enlaceVivo.current;
+      if (a === "salir") {
+        if (k.atajos) setAtajos(false);
+        else if (k.rejilla) setRejilla(false);
+        else if (k.mapa) setMapa(false);
+        else if (!vivo?.escape()) return null;
+        return "atendida";
+      }
+      if (a === "atajos") return k.rejilla || vivo?.capaAbierta() ? "libre" : null;
+      return k.rejilla || k.mapa || vivo?.capaAbierta() ? "libre" : null;
     },
   });
   indiceVigente.current = pres.indice;
@@ -128,6 +168,21 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     };
     el.addEventListener("click", alClic);
     return () => el.removeEventListener("click", alClic);
+  }, []);
+
+  // La barra con sus nombres mientras quepan: tras cada dibujo (aparecen o se van los controles fuera del guion) y al
+  // cambiar el ancho de la ventana.
+  useLayoutEffect(() => {
+    if (barra.current && raiz.current) etiquetasQueCaben(barra.current, raiz.current.clientWidth);
+  });
+  useEffect(() => {
+    const el = raiz.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(() => {
+      if (barra.current) etiquetasQueCaben(barra.current, el.clientWidth);
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
   }, []);
 
   // Las partes de la lámina que entra se leen de su dibujo: la construcción avanza por las que tiene.
@@ -187,10 +242,11 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || ocupada.current) return;
       const t = e.target;
       if (t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
+      if (enlaceVivo.current?.capaAbierta()) return;
       if (e.key === "g" || e.key === "G") {
         e.preventDefault();
         setRejilla((v) => !v);
-      } else if (e.key === "m" || e.key === "M") {
+      } else if ((e.key === "m" || e.key === "M") && !capas.current.rejilla) {
         e.preventDefault();
         setMapa((v) => !v);
       }
@@ -216,7 +272,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   return (
     <section
       ref={raiz}
-      className={`tb-pres${expositor ? " is-expositor" : ""}${quieto ? " is-quieto" : ""}`}
+      className={`tb-pres${expositor ? " is-expositor" : ""}${quieto && !esperando ? " is-quieto" : ""}`}
       aria-label={`Presentación: ${recorrido.nombre}`}
       aria-roledescription="presentación"
       tabIndex={-1}
@@ -238,9 +294,13 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
                   movimientoReducido={movimientoReducido}
                   mapa={mapa}
                   ranura={{ preguntar: ranuraPreguntar, fuera: ranuraFuera }}
-                  inactivo={rejilla || atajos || pres.fin}
+                  inactivo={rejilla || mapa || atajos || pres.fin}
                   alGuardada={setIrA}
                   alCambiar={setEnVivo}
+                  enlazar={(e) => {
+                    enlaceVivo.current = e;
+                  }}
+                  alEsperar={setEsperando}
                 />
               ) : (
                 <Escenario fuente={fuente} escenas={escenas} indice={pres.indice} movimientoReducido={movimientoReducido} mapa={mapa} />
@@ -312,7 +372,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
           />
         ) : null}
       </div>
-      <div className="tb-pres-ctl" role="toolbar" aria-label="Controles de la presentación">
+      <div ref={barra} className="tb-pres-ctl" role="toolbar" aria-label="Controles de la presentación">
         <button type="button" className="tb-pres-b" aria-label={`${Unidad} anterior`} disabled={pres.indice === 0 && !pres.fin} onClick={pres.anterior}>
           <ChevronLeft size={18} aria-hidden="true" />
         </button>
@@ -325,25 +385,25 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
         {conEscenas ? (
           <button type="button" className="tb-pres-b is-texto" aria-pressed={rejilla} aria-keyshortcuts="G" title="Escenas (G)" onClick={() => setRejilla((v) => !v)}>
             <LayoutGrid size={15} aria-hidden="true" />
-            <span className="tb-pres-b-txt">Escenas</span>
+            <span className="tb-pres-b-txt" data-cede="4">Escenas</span>
           </button>
         ) : null}
         {alExplorar ? (
           <button type="button" className="tb-pres-b is-texto" title="Explorar el tablero" onClick={() => alExplorar(pres.indice)}>
             <MousePointer2 size={15} aria-hidden="true" />
-            <span className="tb-pres-b-txt">Explorar el tablero</span>
+            <span className="tb-pres-b-txt" data-cede="3">Explorar el tablero</span>
           </button>
         ) : null}
         {conEscenas ? (
           <button type="button" className="tb-pres-b is-texto" aria-pressed={mapa} aria-keyshortcuts="M" title="Mapa del tablero (M)" onClick={() => setMapa((v) => !v)}>
             <IconoMapa size={15} aria-hidden="true" />
-            <span className="tb-pres-b-txt">Mapa del tablero</span>
+            <span className="tb-pres-b-txt" data-cede="2">Mapa del tablero</span>
           </button>
         ) : null}
         {notaDe ? (
           <button type="button" className="tb-pres-b is-texto" aria-pressed={expositor} title="Vista del expositor (N)" onClick={() => cambiarExpositor(!expositor)}>
             <Columns2 size={15} aria-hidden="true" />
-            <span className="tb-pres-b-txt">Vista del expositor</span>
+            <span className="tb-pres-b-txt" data-cede="1">Vista del expositor</span>
           </button>
         ) : null}
         <button

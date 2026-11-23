@@ -29,6 +29,8 @@ export function RejillaDeEscenas({ fuente, escenas, actual, alElegir, alCerrar }
   const raiz = useRef<HTMLDivElement | null>(null);
   const cerrar = useRef(alCerrar);
   cerrar.current = alCerrar;
+  const elegir = useRef(alElegir);
+  elegir.current = alElegir;
   const inicial = useRef(actual);
 
   // Al abrir, el foco en la escena actual; al cerrar, de vuelta a quien la abrió.
@@ -47,9 +49,16 @@ export function RejillaDeEscenas({ fuente, escenas, actual, alElegir, alCerrar }
       if (e.key === "Escape" || e.key === "g" || e.key === "G") {
         e.preventDefault();
         cerrar.current();
-      } else if (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", " ", "Backspace"].includes(e.key) && raiz.current?.contains(document.activeElement)) {
+        return;
+      }
+      // Intro y Espacio sobre una miniatura saltan a esa escena y cierran la rejilla (nunca avanzan una escena).
+      const enfocada = document.activeElement instanceof HTMLElement ? document.activeElement.closest<HTMLElement>("button[data-i]") : null;
+      if ((e.key === "Enter" || e.key === " ") && enfocada && raiz.current?.contains(enfocada)) {
+        e.preventDefault();
+        e.stopPropagation();
+        elegir.current(Number(enfocada.dataset.i));
+      } else if (["ArrowRight", "ArrowLeft", "ArrowUp", "ArrowDown", "PageUp", "PageDown", "Home", "End", "Backspace"].includes(e.key) && raiz.current?.contains(document.activeElement)) {
         // La presentación no avanza mientras la rejilla está abierta; el movimiento lo hace la rejilla.
-        if (e.key === " ") return;
         e.preventDefault();
       }
     };

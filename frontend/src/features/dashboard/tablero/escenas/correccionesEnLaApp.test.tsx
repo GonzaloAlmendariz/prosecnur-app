@@ -2,7 +2,7 @@
 /**
  * Correcciones de la revisión en la app con un proyecto real (2026-11-23): la llamada queda en la zona de evidencia
  * con la línea más corta, las filas que se quedan cuando no caben todas, los bloques que se cruzan al volar, la
- * cifra que espera a su barra, la vista general con encendidos legibles y el fundido en dos tiempos.
+ * cifra que cuenta junto a su barra, la vista general con encendidos legibles y el fundido cruzado.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -12,7 +12,7 @@ import { describe, expect, it } from "vitest";
 import type { Escena } from "../modelo/tipos";
 import { AREA_DE_LAMINA, distanciaACaja, dentroDelArea, elMasCercano, fueraDelArea, menosTapado } from "../vista/anclas";
 import { ordenDeSalida } from "./ajuste";
-import { cifrasQueCambiaron, CIFRAS_QUE_ESPERAN } from "./cifrasQueEsperan";
+import { cifraDelTexto, cifrasQueCambiaron, CIFRAS_QUE_ESPERAN, contarHastaElNuevo, textoConCifra, type CambioDeCifra } from "./cifrasQueEsperan";
 import { prioridadDeFilas } from "./EscenaDibujada";
 import type { EntradaResuelta, EscenaResuelta } from "./entradas";
 import { repartirPagina, ZONA } from "./reparto";
@@ -93,23 +93,40 @@ describe("bloques que se cruzan al volar", () => {
   });
 });
 
-describe("la cifra espera a su barra", () => {
-  it("solo un cambio de texto en su sitio cuenta; un bloque que se vuelve a dibujar entero no espera", async () => {
+describe("la cifra cuenta junto a su barra", () => {
+  it("solo un cambio de texto en su sitio cuenta, con lo que decía antes; un bloque que se vuelve a dibujar entero no", async () => {
     const raiz = document.createElement("div");
     raiz.innerHTML = `<ol><li><span class="tb-barra-valor">25.0 %</span></li></ol><p class="otro">x</p>`;
     document.body.appendChild(raiz);
-    const vistas: Element[] = [];
+    const vistas: CambioDeCifra[] = [];
     const obs = new MutationObserver((ms) => vistas.push(...cifrasQueCambiaron(ms)));
-    obs.observe(raiz, { subtree: true, characterData: true, childList: true });
+    obs.observe(raiz, { subtree: true, characterData: true, characterDataOldValue: true, childList: true });
     const valor = raiz.querySelector(".tb-barra-valor") as HTMLElement;
     (valor.firstChild as Text).data = "31.2 %";
     (raiz.querySelector(".otro")?.firstChild as Text).data = "y";
     raiz.querySelector("ol")?.appendChild(document.createElement("li"));
     await new Promise((r) => setTimeout(r, 0));
     obs.disconnect();
-    expect(vistas).toEqual([valor]);
+    expect(vistas.map((c) => [c.nodo.parentElement, c.antes, c.ahora])).toEqual([[valor, "25.0 %", "31.2 %"]]);
     expect(CIFRAS_QUE_ESPERAN).toContain(".tb-barra-valor");
     raiz.remove();
+  });
+
+  it("la cifra no desaparece: cuenta del valor anterior al nuevo con sus decimales y termina en el texto exacto", async () => {
+    const nodo = document.createTextNode("31.2 %");
+    const span = document.createElement("span");
+    span.appendChild(nodo);
+    contarHastaElNuevo({ nodo, antes: "25.0 %", ahora: "31.2 %" }, 60);
+    // Primer cuadro: el valor anterior, nunca vacío.
+    expect(nodo.data).toBe("25.0 %");
+    await new Promise((r) => setTimeout(r, 30));
+    const medio = cifraDelTexto(nodo.data)?.valor ?? 0;
+    expect(medio).toBeGreaterThanOrEqual(25);
+    expect(medio).toBeLessThanOrEqual(31.2);
+    expect(nodo.data).toMatch(/^\d+\.\d %$/);
+    await new Promise((r) => setTimeout(r, 120));
+    expect(nodo.data).toBe("31.2 %");
+    expect(textoConCifra("1,283 casos", 1200.4)).toBe("1,200 casos");
   });
 });
 
@@ -131,10 +148,12 @@ describe("vista general con encendidos legibles", () => {
 
 describe("hojas", () => {
   const css = (f: string) => readFileSync(path.join(aqui, f), "utf8");
-  it("el fundido va en dos tiempos: sale la anterior y después entra la nueva", () => {
+  it("el fundido es cruzado: la nueva está entera debajo desde el primer cuadro y la anterior se desvanece encima, sin cuadro vacío", () => {
     const s = css("escenario.css");
-    expect(s).toMatch(/@keyframes tb-esc-sale-primero[\s\S]*45%, 100% \{ opacity: 0; \}/);
-    expect(s).toMatch(/@keyframes tb-esc-entra-despues[\s\S]*0%, 50% \{ opacity: 0; \}/);
+    expect(s).toMatch(/\.tb-esc-capa\.is-saliendo\[data-llegada="fundido"\] \{\s*animation-name: tb-esc-sale-cruzado;/);
+    expect(s).toMatch(/@keyframes tb-esc-sale-cruzado \{\s*from \{ opacity: 1; \}\s*to \{ opacity: 0; \}/);
+    // Nada de la escena que entra espera a que la anterior termine de salir.
+    expect(s).not.toMatch(/\.tb-esc-capa\.is-fundiendo[^{]*\{[^}]*animation/);
   });
   it("la portada centrada centra también la raya, la ceja y los datos; la llamada de sala usa los colores de la lámina", () => {
     const s = css("../vista/laminas.css");

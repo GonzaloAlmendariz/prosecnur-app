@@ -28,7 +28,7 @@ const enCampo = (t: EventTarget | null) =>
 /** Lo que dura a la vista el aviso de una escena guardada y el de un error. */
 const AVISO_MS = { guardada: 3600, error: 6500 } as const;
 
-export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoReducido, mapa, ranura, inactivo, alGuardada, alCambiar }: PropsDelVivo) {
+export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoReducido, mapa, ranura, inactivo, alGuardada, alCambiar, enlazar, alEsperar }: PropsDelVivo) {
   const c = vivo.usar({ fuente, escenas, indice, activa: vivo.activa });
   const [declarar, setDeclarar] = useState<string | null>(null);
   const control = useRef(c);
@@ -44,6 +44,12 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
   useEffect(() => {
     cambiar.current(c.enVivo || c.calculando);
   }, [c.enVivo, c.calculando]);
+  const esperar = useRef(alEsperar);
+  esperar.current = alEsperar;
+  useEffect(() => {
+    esperar.current(c.calculando);
+  }, [c.calculando]);
+  useEffect(() => () => esperar.current(false), []);
 
   // Otra escena: la pregunta de declarar un filtro ya no vale.
   useEffect(() => setDeclarar(null), [indice]);
@@ -56,19 +62,31 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     return () => window.clearTimeout(t);
   }, [mensaje, callar]);
 
-  // Teclado: P o / abren el buscador; Esc cierra lo abierto o vuelve al guion antes de terminar la presentación.
+  // Esc lo decide Presentar por capas (lo abierto de la presentación primero): aquí se dice cómo cerrar lo del modo en
+  // vivo. Lee lo vigente en el instante de la tecla, no lo del último dibujo.
+  const enlazarRef = useRef(enlazar);
+  enlazarRef.current = enlazar;
+  useEffect(() => {
+    enlazarRef.current({
+      escape: () => {
+        const k = control.current;
+        const ya = k.ahora();
+        if (declararRef.current) setDeclarar(null);
+        else if (ya.buscador) k.cerrarBuscador();
+        else if (ya.fuera) k.volver();
+        else return false;
+        return true;
+      },
+      capaAbierta: () => declararRef.current !== null || control.current.ahora().buscador,
+    });
+    return () => enlazarRef.current(null);
+  }, []);
+
+  // Teclado: P o / abren el buscador.
   useEffect(() => {
     const alTeclear = (e: KeyboardEvent) => {
       const k = control.current;
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || inactivoRef.current) return;
-      if (e.key === "Escape") {
-        if (declararRef.current) setDeclarar(null);
-        else if (k.buscador) k.cerrarBuscador();
-        else if (k.enVivo || k.calculando) k.volver();
-        else return;
-        e.preventDefault();
-        return;
-      }
       if (enCampo(e.target)) return;
       if ((e.key === "p" || e.key === "P" || e.key === "/") && k.disponible && !k.buscador) {
         e.preventDefault();
@@ -115,6 +133,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
         movimientoReducido={movimientoReducido}
         mapa={mapa}
         alOpcion={c.disponible ? c.alOpcion : undefined}
+        esperan={c.calculando ? c.esperan : undefined}
         className="tb-esc-vivo"
       />
       {c.buscador ? <BuscadorEnVivo acciones={c.acciones} alElegir={elegir} alCerrar={c.cerrarBuscador} /> : null}
@@ -160,7 +179,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
               onClick={() => (c.buscador ? c.cerrarBuscador() : c.abrirBuscador())}
             >
               <CircleHelp size={15} aria-hidden="true" />
-              <span className="tb-pres-b-txt is-clave">Preguntar</span>
+              <span className="tb-pres-b-txt is-clave" data-cede="5">Preguntar</span>
             </button>,
             ranura.preguntar,
           )

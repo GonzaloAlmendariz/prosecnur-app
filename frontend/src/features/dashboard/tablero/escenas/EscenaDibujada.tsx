@@ -26,7 +26,8 @@ import { Anotaciones, EVENTO_DE_AJUSTE } from "../vista/Anotaciones";
 import { ajustarLamina, rotuloDeFiltroDe } from "../vista/Lamina";
 import { ajustarBloquesDeEscena } from "./ajuste";
 import { useCifrasQueEsperan } from "./cifrasQueEsperan";
-import { BloqueDeEscena } from "./BloqueDeEscena";
+import { BloqueDeEscena, formaQueCabe } from "./BloqueDeEscena";
+import { formaDeLaEscena, type FormaComparada } from "./formaComparada";
 import { CapaLibre, citaConTexto, PiezasDeTexto, type CifraConCarga, type PiezaDeTexto } from "./CapaDePresentacion";
 import type { EntradaResuelta, EscenaResuelta, LugarDeCarga } from "./entradas";
 import { CARGANDO, type CargaDeEscena, type CargasDeGrupos, type FuenteDeEscenas } from "./fuente";
@@ -51,6 +52,11 @@ export type EscenaDibujadaProps = {
   mapa?: boolean;
   /** Responder en vivo: clic en una opción de un gráfico. */
   alOpcion?: (opcion: { variable: string; codigo: string }) => void;
+  /**
+   * Responder en vivo: bloques (por id) cuya respuesta espera sus cifras. Los que están en la escena muestran la señal
+   * de espera; si la respuesta trae un gráfico que todavía no está, la muestran todos (la escena se va a recomponer).
+   */
+  esperan?: ReadonlySet<string>;
 };
 
 const AVISO_SIN_BLOQUE = { titulo: "Bloque no encontrado", detalle: "El bloque ya no está en el tablero." };
@@ -139,7 +145,7 @@ function marcarResaltada(raiz: HTMLElement, codigo: string | null): void {
 }
 
 export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(function EscenaDibujada(
-  { fuente, resuelta, porGrupo, indice, movimientoReducido, ocultas, estatica = false, mapa = false, alOpcion },
+  { fuente, resuelta, porGrupo, indice, movimientoReducido, ocultas, estatica = false, mapa = false, alOpcion, esperan },
   ref,
 ) {
   const { tablero, recorrido, categorias, imagenes, geo, errorDeGeo, listas, enunciados } = fuente;
@@ -253,7 +259,9 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const bases: BaseDeBloque[] = [];
   for (const x of resuelta.entradas) {
     const c = cargaEn(porGrupo, x.carga);
-    if (c.estado === "listo" && c.resultado && c.resultado.base !== null && x.carga) bases.push({ nombre: rotuloDe(x) ?? nombreDe(x), base: c.resultado.base, pequena: c.resultado.avisos.some((a) => a.codigo === "base_pequena") });
+    // Una entrada en forma de cifra no dibuja el pie de su bloque: su base solo puede ir en el pie de la escena.
+    const enSuPie = x.comparado || (x.entrada.forma !== "cifra" && x.entrada.forma !== "cifras");
+    if (c.estado === "listo" && c.resultado && c.resultado.base !== null && x.carga) bases.push({ nombre: rotuloDe(x) ?? nombreDe(x), base: c.resultado.base, pequena: c.resultado.avisos.some((a) => a.codigo === "base_pequena"), enSuPie });
   }
   const textoDeBase = textoDeBaseDeEscena(bases);
   // Una sola base para todos los bloques: va una vez, en el pie de la escena; los bloques no la repiten.
@@ -268,6 +276,17 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const patron = recorrido.patron;
   const estudio = patron.estudio ? tablero.identidad.titulo.trim() : "";
 
+  const enEscena = new Set(resuelta.entradas.map((x) => x.entrada.bloque));
+  const esperaTodo = esperan ? [...esperan].some((id) => !enEscena.has(id)) : false;
+  const espera = (x: EntradaResuelta): boolean => !!esperan?.size && (esperaTodo || esperan.has(x.entrada.bloque));
+  // Los gráficos comparados de la escena toman una misma forma: si uno necesita el mapa de calor, todos.
+  const formaComun = formaDeLaEscena(
+    resuelta.entradas.flatMap((x): FormaComparada[] => {
+      const lugar = lugarDe.get(x.clave);
+      const f = x.comparado && lugar && !lugar.tenue ? formaQueCabe(x.vista, cargaEn(porGrupo, x.carga), lugar) : null;
+      return f ? [f] : [];
+    }),
+  );
   const dibujarBloque = (x: EntradaResuelta, lugar: LugarDeBloque, carga: CargaDeEscena, rotulo: string | null): ReactNode => (
     <BloqueDeEscena
       key={x.clave}
@@ -282,6 +301,8 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       avisoSinBloque={fuente.avisoSinBloque ?? AVISO_SIN_BLOQUE}
       oculto={ocultas?.has(x.clave)}
       alOpcion={lugar.tenue ? undefined : alOpcion}
+      esperando={!lugar.tenue && espera(x)}
+      formaComun={formaComun}
     />
   );
   // La escena citaba un bloque que el origen no trae: lo dice en su zona en vez de mostrar otra cosa.

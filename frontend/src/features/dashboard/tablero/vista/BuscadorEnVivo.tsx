@@ -31,8 +31,9 @@ export function BuscadorEnVivo({ acciones, alElegir, alCerrar }: BuscadorEnVivoP
   const campo = useRef<HTMLInputElement | null>(null);
   const caja = useRef<HTMLDivElement | null>(null);
 
-  // Al abrir, el foco al campo; al cerrar, de vuelta a quien lo abrió.
-  useEffect(() => {
+  // Al abrir, el foco al campo antes de pintar (lo que se teclea enseguida ya entra al campo, no a la presentación); al
+  // cerrar, de vuelta a quien lo abrió.
+  useLayoutEffect(() => {
     const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     campo.current?.focus({ preventScroll: true });
     return () => {
@@ -80,6 +81,15 @@ export function BuscadorEnVivo({ acciones, alElegir, alCerrar }: BuscadorEnVivoP
   };
 
   const idDe = (i: number) => `${id}-op-${i}`;
+  // Un grupo entero apagado por la misma causa la dice una vez, en su encabezado.
+  const causaDelGrupo = new Map<string, string>();
+  for (const g of new Set(lista.map((a) => a.grupo))) {
+    const del = lista.filter((a) => a.grupo === g);
+    const causas = new Set(del.map((a) => a.causa));
+    const unica = del[0]?.causa ?? null;
+    if (del.length > 1 && causas.size === 1 && unica) causaDelGrupo.set(g, unica);
+  }
+  const idCausa = (g: string) => `${id}-causa-${g.replace(/\s+/g, "-")}`;
   let grupo: string | null = null;
   return (
     <div className="tb-vivo-buscador" role="search" aria-label="Preguntar">
@@ -111,6 +121,11 @@ export function BuscadorEnVivo({ acciones, alElegir, alCerrar }: BuscadorEnVivoP
                 {cabeza ? (
                   <p className="tb-vivo-grupo" role="presentation">
                     {cabeza}
+                    {causaDelGrupo.has(cabeza) ? (
+                      <small id={idCausa(cabeza)} className="tb-vivo-grupo-causa">
+                        {causaDelGrupo.get(cabeza)}
+                      </small>
+                    ) : null}
                   </p>
                 ) : null}
                 <div
@@ -119,6 +134,7 @@ export function BuscadorEnVivo({ acciones, alElegir, alCerrar }: BuscadorEnVivoP
                   role="option"
                   aria-selected={i === cursor}
                   aria-disabled={a.causa !== null || undefined}
+                  aria-describedby={causaDelGrupo.has(a.grupo) ? idCausa(a.grupo) : undefined}
                   className={`tb-vivo-op${i === cursor ? " is-cursor" : ""}${a.causa ? " is-fuera" : ""}`}
                   onPointerMove={() => {
                     if (a.causa === null && i !== cursor) setCursor(i);
@@ -129,7 +145,7 @@ export function BuscadorEnVivo({ acciones, alElegir, alCerrar }: BuscadorEnVivoP
                   <span className="tb-vivo-op-txt">{a.texto}</span>
                   {a.detalle ? <small className="tb-vivo-op-detalle">{a.detalle}</small> : null}
                   {a.pista ? <kbd>{a.pista}</kbd> : null}
-                  {a.causa ? <small className="tb-vivo-op-causa">{a.causa}</small> : null}
+                  {a.causa && !causaDelGrupo.has(a.grupo) ? <small className="tb-vivo-op-causa">{a.causa}</small> : null}
                 </div>
               </div>
             );

@@ -187,7 +187,7 @@ describe("estado: comparar", () => {
     const base = escenas[indiceDe("e_dos_lado")];
     pintar(indiceDe("e_dos_lado"));
     expect(bloques().map((b) => b.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo"))).toEqual(["cruce", "cruce"]);
-    expect(host.querySelector(".tb-esc-ficha")?.textContent).toMatch(/^Comparado por /);
+    expect(host.querySelector(".tb-esc-ficha")?.textContent).toMatch(/^Comparado por: /);
     act(() => root.unmount());
     root = createRoot(host);
     const mixta: Escena = { ...base, encuadre: { ...base.encuadre, bloques: [base.encuadre.bloques[0], { bloque: "b_cifras", lado: null, filtro: [], forma: null, item: null, tramo: null }] } };

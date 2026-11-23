@@ -134,7 +134,9 @@ describe("Preguntar en Presentar", () => {
     await escribir("distrito");
     const fuera = document.querySelector(".tb-vivo-op.is-fuera");
     expect(fuera?.getAttribute("aria-disabled")).toBe("true");
-    expect(fuera?.querySelector(".tb-vivo-op-causa")?.textContent).toContain("una cifra admite dos preguntas entre filtros y comparación");
+    // Todo el grupo está apagado por la misma causa: se dice una vez en su encabezado, que la fila cita.
+    const causa = fuera?.querySelector(".tb-vivo-op-causa") ?? document.getElementById(fuera?.getAttribute("aria-describedby") ?? "");
+    expect(causa?.textContent).toContain("una cifra admite dos preguntas entre filtros y comparación");
     await tecla("Escape", document.querySelector(".tb-vivo-entrada input") as HTMLInputElement);
     expect(document.querySelector(".tb-vivo-buscador")).toBeNull();
     expect(document.activeElement).toBe(pregunta);

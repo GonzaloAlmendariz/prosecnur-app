@@ -18,33 +18,63 @@ export function fichasDelEstado(escena: Escena, rotuloDeFiltro: (f: Filtro) => s
   // En una comparación cada lado dice su filtro; la ficha de arriba es solo la del filtro común.
   const fichas = escena.estado.filtro.map(rotuloDeFiltro);
   const c = escena.estado.comparar;
-  if (c) {
-    const nombre = rotuloDeVariable(c);
-    fichas.push(`Comparado por ${nombre.charAt(0).toLocaleLowerCase("es") + nombre.slice(1)}`);
-  }
+  // "Comparado por:" y el nombre de la pregunta tal como está escrito (pasarlo a minúscula y pegarlo como
+  // complemento rompía la frase: "Comparado por por favor confirmar", revisión del 2026-11-23).
+  if (c) fichas.push(`Comparado por: ${nombreEnLaFicha(rotuloDeVariable(c))}`);
   return fichas;
+}
+
+/** Largo del nombre de la pregunta en la ficha de comparar; más largo, se recorta por palabras. */
+export const LARGO_DE_LA_FICHA = 48;
+const COLGANTES = new Set(["a", "al", "con", "de", "del", "el", "en", "la", "las", "lo", "los", "o", "para", "por", "que", "su", "sus", "u", "un", "una", "y", "e"]);
+
+/**
+ * El nombre de la pregunta en la ficha: entero si cabe; si no, las primeras palabras completas sin una palabra
+ * colgante al final ni signos de pregunta a medias. Nunca cambia sus mayúsculas.
+ */
+export function nombreEnLaFicha(nombre: string): string {
+  const limpio = nombre.replace(/\s+/g, " ").trim();
+  if (limpio.length <= LARGO_DE_LA_FICHA) return limpio;
+  const palabras = limpio.replace(/[¿?]/g, "").split(" ");
+  const out: string[] = [];
+  for (const p of palabras) {
+    if ([...out, p].join(" ").length > LARGO_DE_LA_FICHA) break;
+    out.push(p);
+  }
+  while (out.length > 1 && COLGANTES.has(out[out.length - 1].toLocaleLowerCase("es").replace(/[.,;:]$/, ""))) out.pop();
+  return out.join(" ").replace(/[.,;:]$/, "");
 }
 
 /**
  * La base de un bloque. `pequena` es la marca del motor: el aviso `base_pequena` del resultado (modo aviso,
  * sección 11 del contrato E3, con el umbral `minimo_casos.insuficiente` del tablero). El pie no la calcula.
  */
-export type BaseDeBloque = { nombre: string; base: number; pequena?: boolean };
+export type BaseDeBloque = {
+  nombre: string;
+  base: number;
+  pequena?: boolean;
+  /** El bloque dibuja su propio pie con su base (todos, salvo una entrada en forma de cifra). Sin dato, sí. */
+  enSuPie?: boolean;
+};
 
 /**
- * La base en el pie: una sola si todos los bloques la comparten; si no, cada una o el rango. Con la marca de base
- * pequeña del motor, una base sola se dice "Base pequeña: 22 casos." (como el pie de un bloque, `baseYAvisos`);
- * varias, nombrando los bloques con pocos casos.
+ * La base en el pie, dicha una sola vez por gráfico (revisión del 2026-11-23): si todos los bloques la comparten, una
+ * vez en el pie de la escena (los bloques no la repiten, `data-base-comun`); si difieren, cada gráfico la dice en su pie
+ * y el de la escena solo nombra las de los bloques que no tienen pie propio (una entrada en forma de cifra), o el
+ * rango con más de tres. Con la marca de base pequeña del motor, una base sola se dice "Base pequeña: 22 casos." (como
+ * el pie de un bloque, `baseYAvisos`).
  */
-export function textoDeBaseDeEscena(bases: readonly BaseDeBloque[]): string | null {
+export function textoDeBaseDeEscena(todas: readonly BaseDeBloque[]): string | null {
+  if (!todas.length) return null;
+  const valores = [...new Set(todas.map((b) => b.base))];
+  if (valores.length === 1) return `${todas.some((b) => b.pequena) ? "Base pequeña" : "Base"}: ${formatoCasos(valores[0])}.`;
+  const bases = todas.filter((b) => b.enSuPie === false);
   if (!bases.length) return null;
-  const valores = [...new Set(bases.map((b) => b.base))];
   const pequenas = bases.filter((b) => b.pequena);
-  if (valores.length === 1) return `${pequenas.length ? "Base pequeña" : "Base"}: ${formatoCasos(valores[0])}.`;
   const aviso = pequenas.length ? ` Base pequeña en ${[...new Set(pequenas.map((b) => b.nombre))].join(", ")}.` : "";
   if (bases.length > 3) {
-    const menor = Math.min(...valores);
-    const mayor = Math.max(...valores);
+    const menor = Math.min(...bases.map((b) => b.base));
+    const mayor = Math.max(...bases.map((b) => b.base));
     return `Base: de ${formatoEntero(menor)} a ${formatoCasos(mayor)}, según el gráfico.${aviso}`;
   }
   return `Base: ${bases.map((b) => `${b.nombre} ${formatoEntero(b.base)}`).join(", ")} casos.${aviso}`;

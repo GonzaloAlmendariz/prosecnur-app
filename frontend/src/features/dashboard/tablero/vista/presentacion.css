@@ -603,29 +603,21 @@ body.tb-pres-abierta {
   display: none;
 }
 
-/* Ventana estrecha: los botones de la barra con nombre largo quedan en su icono (su nombre sigue en el título y en
-   la etiqueta accesible) para que la barra entre entera con los controles fuera del guion. */
-@media (max-width: 1180px) {
-  .tb-pres-b .tb-pres-b-txt {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
-}
-
-/* Fuera del guion la barra suma tres controles: los de nombre largo (salvo "Preguntar") pasan antes a su icono. */
-@media (max-width: 1600px) {
-  .tb-pres-ctl:has(.tb-pres-fuera) .tb-pres-b .tb-pres-b-txt:not(.is-clave) {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    overflow: hidden;
-    clip-path: inset(50%);
-    white-space: nowrap;
-  }
+/* La barra entra entera: si no cabe con todos sus nombres, los botones ceden el suyo y quedan en su icono (el nombre
+   sigue en el título y en la etiqueta accesible), en orden (`data-cede`, de 1 a 5): la vista del expositor, el mapa
+   del tablero, explorar el tablero, las escenas y al final "Preguntar". Lo mide Presentar (`etiquetasQueCaben`), así
+   se conservan mientras quepan, también fuera del guion (prototipo aprobado, `en-vivo/05`). */
+.tb-pres-ctl[data-cede="1"] .tb-pres-b-txt[data-cede="1"],
+.tb-pres-ctl[data-cede="2"] .tb-pres-b-txt:is([data-cede="1"], [data-cede="2"]),
+.tb-pres-ctl[data-cede="3"] .tb-pres-b-txt:is([data-cede="1"], [data-cede="2"], [data-cede="3"]),
+.tb-pres-ctl[data-cede="4"] .tb-pres-b-txt:is([data-cede="1"], [data-cede="2"], [data-cede="3"], [data-cede="4"]),
+.tb-pres-ctl[data-cede="5"] .tb-pres-b-txt {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

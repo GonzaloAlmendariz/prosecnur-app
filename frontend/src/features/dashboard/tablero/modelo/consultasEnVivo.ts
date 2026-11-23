@@ -60,6 +60,8 @@ export type PreguntaEnVivo = {
   variable: string;
   /** Rótulo corto: el del tablero o el recorte del enunciado ("Sexo", "Nivel educativo"). */
   nombre: string;
+  /** El rótulo es el que el tablero le puso (no un recorte del enunciado). */
+  propio?: boolean;
   enunciado: string;
   tipo: TipoPregunta;
   opciones: { codigo: string; etiqueta: string }[];
@@ -71,9 +73,11 @@ export type PreguntaEnVivo = {
 export function preguntasEnVivo(variables: readonly VariableDeFuente[], rotulo: (variable: string) => string): PreguntaEnVivo[] {
   return variables.map((v) => {
     const fuente = v.categorias.length ? v.categorias : v.opciones;
+    const propio = rotulo(v.variable);
     return {
       variable: v.variable,
-      nombre: rotulo(v.variable) || rotuloCorto(v.etiqueta) || v.variable,
+      nombre: propio || rotuloCorto(v.etiqueta) || v.variable,
+      propio: !!propio,
       enunciado: v.etiqueta.trim(),
       tipo: v.tipo,
       opciones: fuente.map((o) => ({ codigo: o.codigo, etiqueta: (o.etiqueta ?? "").trim() || o.codigo })),
@@ -150,6 +154,7 @@ export function escenaEnVivo(ctx: ContextoEnVivo, escena: Escena, vivo: EstadoEn
     const nuevos = traidos.filter((g) => !e.encuadre.bloques.some((x) => x.bloque === g.id)).map((g) => entradaDe(g.id));
     e = recomponer({ ...e, composicion: null, encuadre: { ...e.encuadre, bloques: [...e.encuadre.bloques, ...nuevos] } });
   }
+  e = escenaQueDaEspacio(e, vivo.comparar !== null && hayComparables(ctx, e, recorrido), traidos.length > 0);
   // Fuera del guion el titular nombra lo que se ve.
   const pagina = e.composicion === "pagina" ? ctx.tablero.paginas.find((p) => p.id === e.encuadre.pagina)?.nombre.trim() || null : null;
   const nombres = bloquesDistintos(e).flatMap((id) => {
@@ -157,6 +162,33 @@ export function escenaEnVivo(ctx: ContextoEnVivo, escena: Escena, vivo: EstadoEn
     return u ? [ctx.nombreDe(u.bloque, u.pagina)] : [];
   });
   return { escena: { ...e, titular: titularEnVivo(nombres, pagina) }, recorrido };
+}
+
+/**
+ * Composición que deja todo el alto a cada gráfico: comparar multiplica las filas de cada gráfico por sus grupos, así
+ * que lo que reparte el alto entre gráficos apilados pasa a ponerlos lado a lado (requisito del dueño, 2026-11-23).
+ */
+const A_TODO_EL_ALTO: Partial<Record<NonNullable<Escena["composicion"]>, NonNullable<Escena["composicion"]>>> = {
+  "uno-texto": "uno-ancho",
+  "dos-sobre": "dos-lado",
+  "dos-principal": "dos-lado",
+  "cuatro-principal": "cuatro-rejilla",
+};
+
+/**
+ * La escena viva deja a sus gráficos el espacio que necesitan:
+ *
+ * - Comparada: la cifra destacada (del total, sin comparar) se retira porque contradiría las barras por grupo, y con
+ *   ella la columna de texto; las anotaciones del guion apuntan a filas que ahora se parten por grupo y se retiran. La
+ *   composición pasa a dar todo el alto a cada gráfico (`A_TODO_EL_ALTO`).
+ * - Con un gráfico traído la composición cambia: las anotaciones del guion, escritas para otro reparto, se retiran
+ *   (taparían cifras o rótulos de una fila que ya no está donde la pensó el guion).
+ */
+export function escenaQueDaEspacio(e: Escena, comparada: boolean, conTraidos: boolean): Escena {
+  if (!comparada && !conTraidos) return e;
+  const elementos = e.elementos.filter((el) => el.tipo !== "anotacion" && !(comparada && el.tipo === "cifra"));
+  const composicion = comparada && e.composicion ? (A_TODO_EL_ALTO[e.composicion] ?? e.composicion) : e.composicion;
+  return { ...e, elementos, composicion, division: composicion === e.composicion ? e.division : null };
 }
 
 // --- Consultas y tope --------------------------------------------------------------------------

@@ -32,13 +32,19 @@ import { colorDeOpcion, opcionConColor } from "./colorDeOpcion";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import { TramosApilados } from "./TramosApilados";
 import { TablaEquivalente } from "./Tabla";
+import { gruposConCasos, textoDeGruposSinCasos } from "./gruposSinCasos";
 
 const ANCHO_CON_CIFRA = 8;
 
-export type ModoDeCruce = "apiladas" | "agrupadas";
+/**
+ * `calor`: las opciones en filas y los grupos en columnas, con la cifra escrita en cada celda y el color según la
+ * cifra (lo usa una escena comparada por una pregunta de muchos grupos, `escenas/formaComparada.ts`).
+ */
+export type ModoDeCruce = "apiladas" | "agrupadas" | "calor";
 
 export function modoDeCruce(bloque: Bloque): ModoDeCruce {
-  return bloque.aspecto.modo_cruce === "agrupadas" ? "agrupadas" : "apiladas";
+  const m = bloque.aspecto.modo_cruce;
+  return m === "agrupadas" || m === "calor" ? m : "apiladas";
 }
 
 /**
@@ -127,12 +133,11 @@ function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBl
   );
 }
 
-function Agrupadas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion }) {
-  const segmentos = segmentosDe(r);
+function Agrupadas({ r, contexto, i: ia, segmentos = segmentosDe(r) }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion; segmentos?: Segmento[] }) {
   return (
     <ol className="tb-agrupadas" data-qa-geometry-group="cruce-opciones" data-qa-geometry-contract="intrinsic">
       {opcionesDe(r).map((o) => (
-        <li key={`${o.codigo ?? "x"}-${o.etiqueta}`} className="tb-agrupada">
+        <li key={`${o.codigo ?? "x"}-${o.etiqueta}`} className="tb-agrupada" data-ancla={o.codigo ?? undefined}>
           <span className="tb-agrupada-rot" title={o.etiqueta || undefined}>{o.etiqueta}</span>
           <span className="tb-agrupada-barras" aria-hidden="true">
             {segmentos.map((s, j) => {
@@ -164,6 +169,57 @@ function Agrupadas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeB
         </li>
       ))}
     </ol>
+  );
+}
+
+/**
+ * Opción por grupo como mapa de calor (la misma rejilla de `MapaCalor`, `.tb-calor`): una fila por opción, una columna
+ * por grupo con su base, y en cada celda el porcentaje que publica el motor. La intensidad es geometría del dibujo, como
+ * el largo de una barra: la cifra contra la mayor del bloque. No calcula nada.
+ */
+function CalorDeOpciones({ r, contexto, i: ia, segmentos = segmentosDe(r) }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion; segmentos?: Segmento[] }) {
+  const maximo = Math.max(0, ...r.celdas.filter((c) => c.estado === "publicable" && c.valor !== null).map((c) => c.valor ?? 0));
+  return (
+    <div className="tb-calor tb-calor-opciones" style={{ "--tb-cols": segmentos.length } as CSSProperties} aria-hidden="true" data-qa-geometry-group="cruce-calor" data-qa-geometry-contract="intrinsic">
+      {/* La esquina de la rejilla está vacía a propósito: es suyo ese vacío. */}
+      <span className="tb-calor-esquina" data-qa-geometry-capacity="owned" />
+      {segmentos.map((s) => (
+        <span key={s.codigo} className={`tb-calor-col${atenuada(ia.resaltado, ia.segmento, s.codigo) ? " is-atenuado" : ""}`} title={tituloDeGrupo(s)}>
+          {s.etiqueta}
+          {s.base !== null ? <small className="tb-calor-base">{formatoCasos(s.base)}</small> : null}
+        </span>
+      ))}
+      {opcionesDe(r).map((o) => (
+        <div key={`${o.codigo ?? "x"}-${o.etiqueta}`} className="tb-calor-fila" data-ancla={o.codigo ?? undefined}>
+          <span className="tb-calor-rot" title={o.etiqueta || undefined}>
+            {o.etiqueta}
+          </span>
+          {segmentos.map((s) => {
+            const c = r.celdas.find((x) => x.codigo === o.codigo && x.segmento_codigo === s.codigo);
+            const publicable = c?.estado === "publicable" && c.valor !== null;
+            if (!c || !publicable) {
+              return (
+                <span key={s.codigo} className="tb-calor-celda is-vacia">
+                  {c ? <small>{c.estado === "base_insuficiente" ? formatoCasos(c.n) : causaCortaDeFila(c, r, contexto.minimo)}</small> : null}
+                </span>
+              );
+            }
+            const pct = Math.round(12 + (maximo > 0 ? Math.min(1, (c.valor ?? 0) / maximo) : 0) * 88);
+            const atenuado = atenuada(ia.resaltado, ia.variable, o.codigo) || atenuada(ia.resaltado, ia.segmento, s.codigo);
+            return (
+              <span
+                key={s.codigo}
+                className={`tb-calor-celda${pct > 55 ? " is-oscura" : ""}${atenuado ? " is-atenuado" : ""}`}
+                style={{ "--tb-calor": `${pct}%` } as CSSProperties}
+                {...ia.marca({ celda: { ...c, etiqueta: `${o.etiqueta}, ${s.etiqueta}` }, resultado: r, categoria: categoriaDe(ia, o.codigo) }, false)}
+              >
+                {formatoPorcentaje(c.valor)}
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </div>
   );
 }
 
@@ -203,6 +259,9 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
           }
           const opciones = opcionesDe(res);
           const eq = equivalente(res, contexto);
+          // Barras agrupadas o mapa de calor: los grupos sin casos no se dibujan fila por fila.
+          const grupos = modo === "apiladas" ? { con: segmentosDe(res), sin: [] } : gruposConCasos(res);
+          const sinCasos = textoDeGruposSinCasos(grupos);
           return (
             <>
               {modo === "apiladas" ? (
@@ -214,9 +273,9 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
                     </li>
                   ))}
                 </ul>
-              ) : (
+              ) : modo === "calor" && !sinCasos ? null : (
                 <ul className="tb-escala-ley" aria-hidden="true">
-                  {segmentosDe(res).map((s, j) => (
+                  {(modo === "calor" || (grupos.con.length < 2 && sinCasos) ? [] : grupos.con).map((s, j) => (
                     <li key={s.codigo} style={tonoSegmento(contexto, ia.segmento, s.codigo, j)} title={tituloDeGrupo(s)}>
                       <i />
                       {s.etiqueta}
@@ -224,9 +283,11 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
                       {s.base !== null ? <small className="tb-escala-ley-base">{formatoCasos(s.base)}</small> : null}
                     </li>
                   ))}
+                  {/* Un grupo sin casos se nombra una vez aquí, sin barras (`gruposSinCasos.ts`). */}
+                  {sinCasos ? <li className="tb-escala-ley-sin">{sinCasos}</li> : null}
                 </ul>
               )}
-              {modo === "apiladas" ? <Apiladas r={res} contexto={contexto} i={ia} /> : <Agrupadas r={res} contexto={contexto} i={ia} />}
+              {modo === "apiladas" ? <Apiladas r={res} contexto={contexto} i={ia} /> : modo === "calor" ? <CalorDeOpciones r={res} contexto={contexto} i={ia} segmentos={grupos.con} /> : <Agrupadas r={res} contexto={contexto} i={ia} segmentos={grupos.con} />}
               <TablaEquivalente titulo="Cifras del cruce" columnas={eq.columnas} filas={eq.filas} />
               <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
             </>

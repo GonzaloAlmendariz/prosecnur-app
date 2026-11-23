@@ -112,6 +112,21 @@ export type ControlDelVivo = {
   guardar: (declarar?: boolean) => ResultadoDeGuardar;
   mensaje: MensajeDelVivo | null;
   callar: () => void;
+  /** Bloques (por id) de la respuesta que espera sus cifras: la señal de espera se ve sobre ellos. */
+  esperan: ReadonlySet<string>;
+  /**
+   * Lo vigente en el instante en que se pregunta, sin esperar al próximo dibujo (Esc decide con esto: entre elegir una
+   * respuesta y volver a dibujar no hay un momento en que la escena parezca del guion).
+   */
+  ahora: () => { buscador: boolean; fuera: boolean };
+};
+
+/** Lo que Presentar le pide al escenario en vivo para el teclado (Esc por capas). */
+export type EnlaceDelVivo = {
+  /** Esc: cierra lo abierto del modo en vivo o vuelve al guion. `false` si no había nada que atender. */
+  escape: () => boolean;
+  /** ¿El buscador o la pregunta de guardar están abiertos? Mientras tanto las teclas de la presentación no actúan. */
+  capaAbierta: () => boolean;
 };
 
 /** Lo que Presentar dibuja con la capacidad en vivo: el escenario con su buscador, sus controles y sus avisos. */
@@ -125,8 +140,12 @@ export type PropsDelVivo = {
   mapa: boolean;
   /** Lugares de la barra de Presentar: el de "Preguntar" y el de los controles fuera del guion. */
   ranura: { preguntar: HTMLElement | null; fuera: HTMLElement | null };
-  /** Otra cosa ocupa la presentación (la rejilla de escenas, los atajos, el fin): el teclado no es suyo. */
+  /** Otra cosa ocupa la presentación (la rejilla de escenas, el mapa, los atajos, el fin): el teclado no es suyo. */
   inactivo: boolean;
+  /** Presentar decide Esc por capas: el escenario en vivo le deja aquí cómo cerrar lo suyo (`null` al desmontarse). */
+  enlazar: (enlace: EnlaceDelVivo | null) => void;
+  /** Se espera una respuesta del motor: la barra de Presentar no se aparta mientras tanto. */
+  alEsperar: (esperando: boolean) => void;
   /** La escena guardada quedó en `indice`: Presentar pasa a ella. */
   alGuardada: (indice: number) => void;
   /** Se entró o se salió del modo en vivo (la reproducción automática se detiene fuera del guion). */

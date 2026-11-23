@@ -12,8 +12,12 @@
  */
 
 import { useEffect, useRef, type CSSProperties } from "react";
+import { modoDeCruce } from "../bloques/Cruce";
 import { EstadoVacio } from "../bloques/estados";
+import { gruposConCasos } from "../bloques/gruposSinCasos";
+import { opcionesDe } from "../bloques/indicador";
 import { componenteDe } from "../bloques/registro";
+import { formaComparada, type FormaComparada } from "./formaComparada";
 import type { CargaDeBloque, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import type { Bloque } from "../modelo/tipos";
 import type { EntradaResuelta } from "./entradas";
@@ -42,9 +46,32 @@ export type BloqueDeEscenaProps = {
    * o el foco por ella (`alResaltar`, el mismo camino que el clic del lector publicado).
    */
   alOpcion?: (opcion: { variable: string; codigo: string }) => void;
+  /** Responder en vivo: la respuesta pedida espera las cifras de este gráfico (la señal se ve sobre él). */
+  esperando?: boolean;
+  /** Forma común de los gráficos comparados de la escena (`formaDeLaEscena`); sin ella, la que cabe en su lugar. */
+  formaComun?: FormaComparada | null;
 };
 
 const CLASE_DE_FORMA = { cifra: " is-cifra", cifras: " is-tres", burbujas: " is-mapa" } as const;
+
+/** La forma que cabe en su lugar con todas sus opciones y todos sus grupos; `null` si no es un gráfico comparado listo. */
+export function formaQueCabe(vista: Bloque | null, carga: CargaDeEscena, lugar: Pick<LugarDeBloque, "h">): FormaComparada | null {
+  if (!vista || vista.tipo !== "cruce" || vista.aspecto.modo_cruce !== "agrupadas" || carga.estado !== "listo" || !carga.resultado) return null;
+  // Los grupos sin casos no ocupan barras (`gruposSinCasos.ts`): la forma se elige con los que tienen.
+  return formaComparada(gruposConCasos(carga.resultado).con.length, opcionesDe(carga.resultado).length, lugar.h);
+}
+
+/**
+ * Un gráfico comparado (barras agrupadas por opción) en la forma que cabe en su lugar con todas sus opciones y todos
+ * sus grupos (`formaComparada.ts`): con muchos grupos, o si las barras no caben, el mapa de calor de opción por grupo.
+ * Con `comun`, la forma de toda la escena.
+ */
+export function vistaComparada(vista: Bloque, carga: CargaDeEscena, lugar: Pick<LugarDeBloque, "h">, comun: FormaComparada | null = null): Bloque {
+  const propia = formaQueCabe(vista, carga, lugar);
+  if (!propia) return vista;
+  const forma = comun ?? propia;
+  return forma === "agrupadas" ? vista : { ...vista, aspecto: { ...vista.aspecto, modo_cruce: forma } };
+}
 
 /** Solo las partes de las preguntas del tramo de una escala (se eligen, no se calculan). */
 function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): CargaDeBloque {
@@ -54,7 +81,7 @@ function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): C
   return { ...carga, resultado: { ...carga.resultado, partes: carga.resultado.partes.filter((p) => propias.has(p.clave)) } };
 }
 
-export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion }: BloqueDeEscenaProps) {
+export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, esperando = false, formaComun = null }: BloqueDeEscenaProps) {
   // La opción bajo el puntero o con el foco: el clic la usa. El clic llega de la marca del gráfico (que tiene su
   // propio foco y responde a Intro), así que se escucha en el lugar del bloque y no lo vuelve un control.
   const encima = useRef<Resaltado>(null);
@@ -108,7 +135,8 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       </div>
     );
   }
-  const Componente = componenteDe(vista.tipo);
+  const dibujo = entrada.comparado ? vistaComparada(vista, carga, lugar, formaComun) : vista;
+  const Componente = componenteDe(dibujo.tipo);
   // Un filtro sobre la pregunta del propio bloque no lo parte: el bloque muestra el total y marca esa opción (una
   // dona la destaca y atenúa las demás, como las barras con la opción elegida).
   const preguntas = vista.consulta?.variables ?? [];
@@ -125,12 +153,16 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       data-zoom-max={lugar.zoom}
       data-zoom-min={lugar.zoomMin}
       data-prioridad={prioridad?.length ? JSON.stringify(prioridad) : undefined}
+      data-forma-comparada={entrada.comparado && dibujo.tipo === "cruce" ? modoDeCruce(dibujo) : undefined}
+      data-esperando={esperando ? "" : undefined}
+      aria-busy={esperando || undefined}
       ref={lugarDelBloque}
     >
       {cabeza}
-      <div className="tb-lam-bloque" data-tipo={vista.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
-        <Componente bloque={vista} carga={cargaDelTramo(carga, vista, original)} contexto={contexto} resaltado={propio ? { variable: propio.variable, codigo: propio.codigo } : null} alResaltar={alResaltar} />
+      <div className="tb-lam-bloque" data-tipo={dibujo.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
+        <Componente bloque={dibujo} carga={cargaDelTramo(carga, dibujo, original)} contexto={contexto} resaltado={propio ? { variable: propio.variable, codigo: propio.codigo } : null} alResaltar={alResaltar} />
       </div>
+      {esperando ? <span className="tb-esc-espera" aria-hidden="true" /> : null}
     </div>
   );
 }

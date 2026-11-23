@@ -73,6 +73,15 @@
   color: color-mix(in srgb, var(--pulso-surface) 58%, transparent);
 }
 
+/* La causa de un grupo entero apagado, dicha una vez bajo su nombre. */
+.tb-vivo-grupo-causa {
+  display: block;
+  margin-top: 2px;
+  font-weight: var(--pulso-weight-regular);
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--pulso-surface) 62%, transparent);
+}
+
 .tb-vivo-op {
   display: flex;
   flex-wrap: wrap;
@@ -91,13 +100,20 @@
   background: color-mix(in srgb, var(--pulso-surface) 14%, transparent);
 }
 
+/* El nombre de la pregunta va entero, hasta dos líneas; solo si no cabe se corta al final. */
 .tb-vivo-op-txt {
-  flex: none;
+  flex: 0 1 auto;
   max-width: 100%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.35;
 }
 
 .tb-vivo-op-detalle {
-  flex: 1 1 0;
+  flex: 1 1 14em;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;

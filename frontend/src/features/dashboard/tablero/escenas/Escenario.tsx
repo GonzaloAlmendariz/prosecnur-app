@@ -46,6 +46,8 @@ export type EscenarioProps = {
   mapa?: boolean;
   /** Responder en vivo: clic en una opción de un gráfico de la escena. */
   alOpcion?: (opcion: { variable: string; codigo: string }) => void;
+  /** Responder en vivo: bloques (por id) cuya respuesta espera sus cifras; muestran la señal de espera. */
+  esperan?: ReadonlySet<string>;
 };
 
 /** Lo que se ve de una escena: su resolución y sus cifras. */
@@ -108,9 +110,10 @@ type PropsDeCapa = {
   estatica?: boolean;
   mapa?: boolean;
   alOpcion?: EscenarioProps["alOpcion"];
+  esperan?: ReadonlySet<string>;
 };
 
-function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, estatica, mapa, alOpcion }: PropsDeCapa) {
+function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, estatica, mapa, alOpcion, esperan }: PropsDeCapa) {
   const e = de.resuelta.escena;
   const paso = useMemo(() => pasoDeEscena(e, indiceDeEscenas(fuente.tablero.paginas, [fuente.recorrido])), [e, fuente.tablero, fuente.recorrido]);
   if (e.clase) {
@@ -146,11 +149,12 @@ function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, est
       estatica={estatica}
       mapa={mapa}
       alOpcion={alOpcion}
+      esperan={esperan}
     />
   );
 }
 
-export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion }: EscenarioProps) {
+export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion, esperan }: EscenarioProps) {
   const escena = escenas[Math.max(0, Math.min(escenas.length - 1, indice))];
   const { tablero, recorrido } = fuente;
   const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena), [tablero, recorrido, escena]);
@@ -246,7 +250,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       style={{ "--esc-salida": `${llegada === "fundido" ? DURACION_DE_FUNDIDO_MS : DURACION_DE_SALIDA_MS}ms` } as CSSProperties}
     >
       <div className={`tb-esc-capa${llegada === "viaje" || llegada === "estado" ? " is-llegando" : llegada === "fundido" ? " is-fundiendo" : ""}`} key={escena.clase ? `clase-${escena.id}` : "bloques"}>
-        <CapaDeEscena fuente={fuente} de={actual} movimientoReducido={movimientoReducido} mini={mini} raiz={raiz} mapa={mapa && !mini} alOpcion={mini ? undefined : alOpcion} />
+        <CapaDeEscena fuente={fuente} de={actual} movimientoReducido={movimientoReducido} mini={mini} raiz={raiz} mapa={mapa && !mini} alOpcion={mini ? undefined : alOpcion} esperan={mini ? undefined : esperan} />
       </div>
       {salida && salida.id === turno.current ? (
         <div className="tb-esc-capa is-saliendo" data-llegada={salida.llegada} aria-hidden="true" key={`salida-${salida.id}`}>

@@ -557,27 +557,17 @@
   animation: tb-esc-sale var(--esc-salida, 480ms) linear forwards;
 }
 
-/* Fundido en dos tiempos: la escena anterior sale en la primera mitad y la nueva entra en la segunda, así nunca se
-   superponen dos titulares (cambio de página o escena con clase). */
+/* Fundido cruzado (cambio de página o escena con clase): la escena nueva está entera debajo desde el primer cuadro y
+   la anterior se desvanece encima. Nunca hay un cuadro vacío entre las dos (revisión del 2026-11-23: el fundido en
+   dos tiempos dejaba la tarjeta en blanco unos 130 ms). */
 .tb-esc-capa.is-saliendo[data-llegada="fundido"] {
-  animation-name: tb-esc-sale-primero;
+  animation-name: tb-esc-sale-cruzado;
   animation-timing-function: var(--motion-ease-in-out);
 }
 
-/* La escena nueva conserva su fondo desde el primer cuadro (nunca un destello del fondo de la sala) y solo su
-   contenido espera a que la anterior termine de salir. */
-.tb-esc-capa.is-fundiendo .tb-lam > * {
-  animation: tb-esc-entra-despues var(--esc-salida, 560ms) var(--motion-ease-in-out) backwards;
-}
-
-@keyframes tb-esc-sale-primero {
-  0% { opacity: 1; }
-  45%, 100% { opacity: 0; }
-}
-
-@keyframes tb-esc-entra-despues {
-  0%, 50% { opacity: 0; }
-  100% { opacity: 1; }
+@keyframes tb-esc-sale-cruzado {
+  from { opacity: 1; }
+  to { opacity: 0; }
 }
 
 .tb-esc-capa.is-saliendo:not([data-llegada="fundido"]) > .tb-esc {
@@ -696,4 +686,103 @@
 
 .tb-esc-plano-bloque.is-principal::before {
   background: var(--lam-acento);
+}
+
+/* --- Responder en vivo: gráfico comparado en mapa de calor ------------------------------------ */
+/* Con muchos grupos cada opción es una fila y cada grupo una columna (`formaComparada.ts`). Las columnas tienen un
+   ancho mínimo para que el nombre de un grupo quede en dos líneas parejas y no palabra por palabra; con eso el ajuste
+   de la escena elige un zoom que respeta el ancho de las columnas y el alto de las filas a la vez. */
+.tb-esc .tb-calor.tb-calor-opciones {
+  grid-template-columns: fit-content(36%) repeat(var(--tb-cols, 3), minmax(5.5em, 1fr));
+  column-gap: 4px;
+  row-gap: 4px;
+}
+
+.tb-esc .tb-calor-opciones .tb-calor-col {
+  text-wrap: balance;
+  overflow-wrap: normal;
+}
+
+.tb-esc .tb-calor-opciones .tb-calor-celda {
+  padding: 0 4px;
+  white-space: nowrap;
+}
+
+/* Gráficos comparados lado a lado: arrancan a la misma altura bajo su título, así la fila de grupos de uno queda a la
+   par de la del otro (centrados cada uno por su cuenta, quedaban desalineados). */
+.tb-esc:is([data-composicion="dos-lado"], [data-composicion="cuatro-rejilla"]) .tb-esc-bloque[data-forma-comparada] > .tb-lam-bloque {
+  align-items: flex-start;
+}
+
+/* El conjunto queda centrado en vertical: todos bajan lo mismo (`centrarJuntos` en `ajuste.ts`). */
+.tb-esc:is([data-composicion="dos-lado"], [data-composicion="cuatro-rejilla"]) .tb-esc-bloque[data-forma-comparada] {
+  padding-top: var(--esc-desfase, 0px);
+}
+
+/* Con la letra en la menor legible y aún sin entrar (dos gráficos lado a lado con muchos grupos), las columnas bajan a
+   su ancho propio: el nombre del grupo se parte en más líneas, pero ninguna columna queda fuera de la vista. */
+.tb-esc-bloque[data-compacto] .tb-calor.tb-calor-opciones {
+  grid-template-columns: fit-content(28%) repeat(var(--tb-cols, 3), minmax(min-content, 1fr));
+  column-gap: 3px;
+}
+
+/* El nombre de la opción se lee en dos o tres líneas, nunca palabra por palabra (salvo en el modo compacto, donde
+   manda que entren todas las columnas). */
+.tb-esc .tb-calor-opciones .tb-calor-rot {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+}
+
+.tb-esc-bloque:not([data-compacto]) .tb-calor-opciones .tb-calor-rot {
+  min-width: 8.5em;
+}
+
+/* --- Responder en vivo: señal de espera ---------------------------------------------------- */
+/* Un corte en frío puede tardar varios segundos: los gráficos que esperan su respuesta lo dicen sobre la propia
+   escena desde el primer instante, con una línea fina que recorre su borde superior y el dibujo un poco más tenue.
+   Las cifras viejas siguen a la vista y nunca se presentan como nuevas. */
+.tb-esc-bloque[data-esperando] > .tb-lam-bloque {
+  opacity: 0.62;
+  transition: opacity var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tb-esc-espera {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(-6 * var(--lam-u));
+  height: calc(3 * var(--lam-u));
+  overflow: hidden;
+  border-radius: calc(2 * var(--lam-u));
+  background: color-mix(in srgb, var(--lam-acento) 14%, transparent);
+  pointer-events: none;
+}
+
+.tb-esc-espera::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 34%;
+  border-radius: inherit;
+  background: var(--lam-acento);
+  animation: tb-esc-espera 1100ms var(--motion-ease-in-out) infinite;
+}
+
+@keyframes tb-esc-espera {
+  from { transform: translateX(-100%); }
+  to { transform: translateX(300%); }
+}
+
+.tb-esc-marco[data-movimiento="reducido"] .tb-esc-espera::after {
+  animation: none;
+  width: 100%;
+  opacity: 0.55;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-esc-espera::after {
+    animation: none;
+    width: 100%;
+    opacity: 0.55;
+  }
 }

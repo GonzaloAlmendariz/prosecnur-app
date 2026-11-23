@@ -319,6 +319,8 @@
 .tb-dona-ley > li > i,
 .tb-escala-conteo > i { flex: none; display: block; width: 10px; height: 10px; border-radius: 3px; background: var(--tb-tono, var(--tb-barra)); }
 .tb-escala-ley > li > .tb-escala-ley-base { margin-left: 0.4em; font-size: 0.92em; font-variant-numeric: tabular-nums; color: var(--tb-texto-tenue); }
+/* Grupos sin casos: se nombran una vez, sin muestra de color ni barras (`gruposSinCasos.ts`). */
+.tb-escala-ley > li.tb-escala-ley-sin { color: var(--tb-texto-suave); }
 .tb-escala-ley > li > i { display: inline-block; margin-right: 6px; vertical-align: -1px; }
 .tb-escala { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(38%) minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; column-gap: 14px; row-gap: 10px; }
 .tb-escala-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 24px; }

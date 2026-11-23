@@ -34,6 +34,7 @@ import { guardarLoEnVivo, textoDeDeclarar } from "../modelo/escenaDeLoEnVivo";
 import type { Bloque, Escena, Pagina } from "../modelo/tipos";
 import { tituloCortoDelBloque } from "../recorridos/laminasDePartida";
 import { accionesDelBuscador, type HechoEnVivo } from "../vista/accionesDelBuscador";
+import { CAUSA_GENERAL } from "./causaDeError";
 import { AVISO_SIN_SEGUNDO_FILTRO } from "./resolverConTope";
 import { useTableroStore } from "./useTableroStore";
 
@@ -113,6 +114,32 @@ export const useVivoStore = create<VivoState>((set, get) => ({
 
 const SIN_GRUPOS: GrupoDeCarga[] = [];
 const SIN_VARIABLES: never[] = [];
+const NADA_ESPERA: ReadonlySet<string> = new Set();
+
+/**
+ * La causa que dice el aviso de una respuesta que el motor no pudo calcular. La de un error conocido la traduce
+ * `causaDeError.ts`; un fallo sin causa conocida (un error interno del motor, sin conexión) no tiene más que decir que
+ * eso, y el aviso lo dice junto con lo que pasa con la escena.
+ */
+export const CAUSA_INTERNA_EN_VIVO = "Esta respuesta no se pudo calcular por un error interno. La escena sigue como estaba.";
+export const causaEnVivo = (mensaje: string | undefined): string => (!mensaje || mensaje === CAUSA_GENERAL ? CAUSA_INTERNA_EN_VIVO : mensaje);
+
+/** Bloques (por id) de la respuesta propuesta que todavía esperan sus cifras. */
+export function bloquesQueEsperan(fuente: FuenteDeEscenas, viva: { escena: Escena; recorrido: FuenteDeEscenas["recorrido"] }, sonda: ReturnType<FuenteDeEscenas["useCargas"]>): Set<string> {
+  const r = resolverEscena(fuente.tablero, viva.recorrido, viva.escena);
+  const out = new Set<string>();
+  for (const x of [...r.entradas, ...r.restoDePagina]) {
+    if (!x.carga) continue;
+    const c = sonda.porGrupo[x.carga.grupo]?.[x.carga.bloque];
+    if (!c || c.estado === "cargando" || (c.estado === "listo" && c.esperando)) out.add(x.entrada.bloque);
+  }
+  for (const c of r.cifras) {
+    if (!c.carga || !c.entrada) continue;
+    const k = sonda.porGrupo[c.carga.grupo]?.[c.carga.bloque];
+    if (!k || k.estado === "cargando" || (k.estado === "listo" && k.esperando)) out.add(c.entrada.entrada.bloque);
+  }
+  return out;
+}
 
 /** ¿La respuesta propuesta ya tiene todas sus cifras? `null` si todavía espera; si no, la causa del rechazo o "". */
 export function veredictoDeLaSonda(fuente: FuenteDeEscenas, viva: { escena: Escena; recorrido: FuenteDeEscenas["recorrido"] }, sonda: ReturnType<FuenteDeEscenas["useCargas"]>): string | null {
@@ -125,7 +152,7 @@ export function veredictoDeLaSonda(fuente: FuenteDeEscenas, viva: { escena: Esce
     const c = sonda.porGrupo[l.grupo]?.[l.bloque];
     if (!c || c.estado === "cargando" || (c.estado === "listo" && c.esperando)) return null;
     if (causa) continue;
-    if (c.estado === "error") causa = c.mensaje || "El motor no pudo calcular esta respuesta.";
+    if (c.estado === "error") causa = causaEnVivo(c.mensaje);
     else if (c.estado === "listo") {
       const aviso = c.resultado?.avisos.find((a) => a.codigo === AVISO_SIN_SEGUNDO_FILTRO);
       if (aviso) causa = aviso.mensaje;
@@ -175,6 +202,7 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
   const vivaPropuesta = useMemo(() => (propuesta ? escenaEnVivo(ctx, escena, propuesta, s.version + 1) : null), [ctx, escena, propuesta, s.version]);
   const grupos = useMemo(() => (vivaPropuesta ? resolverEscena(tablero, vivaPropuesta.recorrido, vivaPropuesta.escena).grupos : SIN_GRUPOS), [vivaPropuesta, tablero]);
   const sonda = fuente.useCargas(grupos);
+  const esperan = useMemo(() => (vivaPropuesta ? bloquesQueEsperan(fuente, vivaPropuesta, sonda) : NADA_ESPERA), [vivaPropuesta, fuente, sonda]);
   useEffect(() => {
     if (!vivaPropuesta) return;
     const veredicto = veredictoDeLaSonda(fuente, vivaPropuesta, sonda);
@@ -212,6 +240,12 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     [escena, preguntas, tablero, vigente, ctx, avisar, proponer],
   );
 
+  const ahora = useCallback(() => {
+    const v = useVivoStore.getState();
+    const suya = v.escena === escena.id;
+    return { buscador: suya && v.buscador, fuera: suya && (hayVivo(v.vigente) || v.propuesta !== null) };
+  }, [escena.id]);
+
   const guardar = useCallback(
     (declarar = false): ResultadoDeGuardar => {
       const { documento, editar } = useTableroStore.getState();
@@ -243,5 +277,7 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     guardar,
     mensaje: s.mensaje,
     callar,
+    esperan,
+    ahora,
   };
 }

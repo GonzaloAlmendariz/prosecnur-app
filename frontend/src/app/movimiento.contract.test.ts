@@ -76,6 +76,9 @@ const SNAPSHOT: Record<"layout" | "infinitas" | "retardo", Record<string, number
     "features/carga/plataforma/importador-plataforma.css": 2,
     "features/codificacion/AdaptarAplicacion.css": 1,
     "features/dashboard/customize/customize.css": 1,
+    // 23 nov 2026: la señal de espera de responder en vivo (una línea que recorre el borde del gráfico mientras el
+    // motor calcula, como un spinner; con movimiento reducido queda quieta).
+    "features/dashboard/tablero/escenas/escenario.css": 1,
     "features/dashboard/tabs/DimensionesTab/dimensiones.css": 1,
     "features/dashboard/tabs/DimensionesTab/foda.css": 1,
     "features/dashboard/tabs/DimensionesTab/indicador-assembly.css": 1,
