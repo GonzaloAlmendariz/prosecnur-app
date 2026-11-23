@@ -1,5 +1,8 @@
+import { readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { tableroVacio } from "../features/dashboard/tablero/modelo/normalizar";
+import { normalizarTablero, tableroVacio } from "../features/dashboard/tablero/modelo/normalizar";
 import { pasoNuevo } from "../features/dashboard/tablero/modelo/operacionesDeRecorridos";
 import type { Bloque, Recorrido, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 import {
@@ -19,6 +22,7 @@ const recorrido = (id: string, pasos: string[], nombre = "Resumen"): Recorrido =
   nombre,
   estilo: "editorial",
   patron: { logo: "ninguno", estudio: false, fecha: false, numero: true, margen: "normal" },
+  graficos: [],
   pasos: pasos.map((p) => pasoNuevo(p, "portada")),
 });
 const conRecorridos = (recorridos: Recorrido[]): Tablero => ({ ...tableroVacio(), recorridos });
@@ -96,3 +100,60 @@ describe("referencias que el paquete no trae", () => {
     expect(pasos[3]).toMatchObject({ foco: "b1", item: null });
   });
 });
+
+describe("escenas en el paquete", () => {
+  const entrada = (bloque: string, item: string | null = null) => ({ bloque, lado: null, filtro: [], forma: item ? "cifra" : null, item, tramo: null });
+  const escena = (id: string, encuadre: Record<string, unknown>, extra: Record<string, unknown> = {}) => ({
+    id,
+    clase: null,
+    composicion: "uno-ancho",
+    encuadre,
+    elementos: [
+      { id: "x1", tipo: "cifra", bloque: "b1" },
+      { id: "x2", tipo: "cita", texto: "Una frase", autor: "", lugar: null },
+    ],
+    ...extra,
+  });
+
+  it("una escena con un bloque o una página que el paquete no trae queda sin bloques; un gráfico propio del recorrido sí está", () => {
+    const crudo = {
+      paginas: [{ id: "p1", bloques: [{ id: "b1", consulta: { items: [{ id: "i1" }] } }] }],
+      recorridos: [
+        {
+          id: "r1",
+          graficos: [{ id: "g1" }],
+          pasos: [
+            escena("ok", { pagina: "p1", bloques: [entrada("b1", "i1")], principal: null }),
+            escena("propio", { pagina: null, bloques: [entrada("g1")], principal: null }),
+            escena("sin_bloque", { pagina: "p1", bloques: [entrada("borrado")], principal: null }),
+            escena("sin_pagina", { pagina: "p9", bloques: [entrada("b1")], principal: null }),
+            escena("portada", { pagina: "p9", bloques: [], principal: null }, { clase: "portada", composicion: null, elementos: [] }),
+          ],
+        },
+      ],
+    };
+    const { crudo: limpio, ausentes } = soltarReferenciasAusentes(crudo);
+    expect([...ausentes]).toEqual(["r1/sin_bloque", "r1/sin_pagina", "r1/portada"]);
+    const pasos = (limpio as { recorridos: { pasos: Record<string, unknown>[] }[] }).recorridos[0].pasos;
+    expect(pasos[0]).toBe(crudo.recorridos[0].pasos[0]);
+    expect(pasos[1]).toBe(crudo.recorridos[0].pasos[1]);
+    expect(pasos[2]).toMatchObject({ clase: null, composicion: "pagina", encuadre: { pagina: "p1", bloques: [] }, elementos: [{ id: "x2" }] });
+    expect(pasos[3]).toMatchObject({ clase: "texto", composicion: null, encuadre: { pagina: null, bloques: [] } });
+    expect(pasos[4]).toMatchObject({ clase: "portada", encuadre: { pagina: null } });
+  });
+
+  it("el tablero.json de un paquete con escenas y sin nota del expositor se abre con sus láminas", () => {
+    const raiz = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
+    const doc = JSON.parse(readFileSync(path.join(raiz, "api/tests/testthat/fixtures/tablero/documento-v1-completo.json"), "utf8")) as {
+      recorridos: { pasos: Record<string, unknown>[] }[];
+    };
+    for (const r of doc.recorridos) for (const p of r.pasos) delete p.nota;
+    const { crudo, ausentes } = soltarReferenciasAusentes(doc);
+    expect(ausentes.size).toBe(0);
+    const t = normalizarTablero(crudo);
+    expect(t.recorridos[0].pasos).toHaveLength(19);
+    expect(t.recorridos[0].pasos.every((p) => p.nota === "")).toBe(true);
+    expect(t.recorridos[0].pasos.find((p) => p.id === "e_tres_principal")).toMatchObject({ maqueta: "grafico", foco: "b_confianza" });
+  });
+});
+

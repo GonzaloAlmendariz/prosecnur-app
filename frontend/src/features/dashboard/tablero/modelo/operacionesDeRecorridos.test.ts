@@ -67,23 +67,24 @@ describe("operaciones sobre los recorridos", () => {
   });
 
   it("insertar pone la lámina después de la indicada, con id propio si el suyo está tomado", () => {
-    const { documento, id } = insertarLamina(t, R, pasoNuevo("s_portada", "texto"), "s_portada", azar);
+    const { documento, id } = insertarLamina(t, R, pasoNuevo("e_portada", "texto"), "e_portada", azar);
     const pasos = documento.recorridos[0].pasos.map((p) => p.id);
     expect(pasos[1]).toBe(id);
-    expect(id).not.toBe("s_portada");
+    expect(id).not.toBe("e_portada");
   });
 
   it("duplicar y borrar una lámina devuelven la lámina que queda elegida", () => {
-    const d = duplicarLamina(t, R, "s_confianza", azar);
+    const d = duplicarLamina(t, R, "e_separador", azar);
     expect(d.documento.recorridos[0].pasos.map((p) => p.id).indexOf(d.id)).toBe(2);
-    const b = borrarLamina(t, R, "s_comparacion");
-    expect(b.elegida).toBe("s_confianza");
-    expect(b.documento.recorridos[0].pasos).toHaveLength(2);
+    const ids = t.recorridos[0].pasos.map((p) => p.id);
+    const b = borrarLamina(t, R, ids[ids.length - 1]);
+    expect(b.elegida).toBe(ids[ids.length - 2]);
+    expect(b.documento.recorridos[0].pasos).toHaveLength(ids.length - 1);
   });
 
   it("mover cambia el orden; mover a su mismo lugar no cambia el documento", () => {
-    expect(moverLamina(t, R, "s_portada", 0)).toBe(t);
-    expect(moverLamina(t, R, "s_portada", 2).recorridos[0].pasos.map((p) => p.id)).toEqual(["s_confianza", "s_comparacion", "s_portada"]);
+    expect(moverLamina(t, R, "e_portada", 0)).toBe(t);
+    expect(moverLamina(t, R, "e_portada", 2).recorridos[0].pasos.map((p) => p.id).slice(0, 4)).toEqual(["e_separador", "e_uno_texto", "e_portada", "e_uno_ancho"]);
   });
 
   it("editar sin cambios reales devuelve el mismo documento", () => {
@@ -93,8 +94,8 @@ describe("operaciones sobre los recorridos", () => {
   });
 
   it("cambiar a una maqueta sin gráfico quita énfasis, anotaciones y filtros que el motor marcaría huérfanos", () => {
-    const d = cambiarMaqueta(t, R, "s_confianza", "texto");
-    const p = d.recorridos[0].pasos[1];
+    const d = cambiarMaqueta(t, R, "e_uno_texto", "texto");
+    const p = d.recorridos[0].pasos[2];
     expect(p.maqueta).toBe("texto");
     expect(p.enfasis).toBeNull();
     expect(p.anotaciones).toEqual([]);

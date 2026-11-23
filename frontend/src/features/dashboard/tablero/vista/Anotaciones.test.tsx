@@ -39,6 +39,7 @@ const recorrido = (paso: Paso): Recorrido => ({
   nombre: "Resumen",
   estilo: "editorial",
   patron: { logo: "ninguno", estudio: false, fecha: false, numero: false, margen: "normal" },
+  graficos: [],
   pasos: [paso],
 });
 

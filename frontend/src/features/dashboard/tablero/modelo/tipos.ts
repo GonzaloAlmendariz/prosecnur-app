@@ -12,6 +12,8 @@
  * comparten la app y el visor publicado.
  */
 
+import type { ClaseDeEscena, ColorDeForma, Composicion, Figura, FormaDeEntrada, Llegada, LugarDeElemento, VistaDeCifra } from "./composiciones";
+
 // --- Valores libres ------------------------------------------------------------
 
 /** Un valor JSON cualquiera. Lo usan los contenedores libres (aspecto, interacción, animación). */
@@ -331,6 +333,99 @@ export type Paso = {
   division: number | null;
   mapa_modo: "coropleta" | "burbujas" | null;
   saltar_sin_cifra: boolean;
+  /**
+   * La escena que el motor guarda, cuando el paso se leyó del documento. La lámina es lo que
+   * la vista de hoy sabe dibujar; al guardar, `escenaDePaso` (`modelo/escenas.ts`) parte de esta
+   * escena y solo cambia lo que el editor de láminas tocó, así no se pierde nada que la lámina
+   * no muestre (más bloques, otros elementos, gráficos propios, comparar). Un paso nuevo no la tiene.
+   */
+  escena?: Escena;
+};
+
+/** Una entrada del encuadre de una escena (contrato de escenas, 1.3). */
+export type EntradaDeEncuadre = {
+  bloque: string;
+  lado: "a" | "b" | null;
+  filtro: Filtro[];
+  forma: FormaDeEntrada | null;
+  item: string | null;
+  tramo: [number, number] | null;
+};
+
+export type Encuadre = {
+  pagina: string | null;
+  bloques: EntradaDeEncuadre[];
+  principal: string | null;
+};
+
+/** Lugar libre en fracciones de 0 a 1 del área segura de la escena. */
+export type CajaDeElemento = { x: number; y: number; ancho: number; alto: number };
+
+export type ElementoCifra = {
+  id: string;
+  tipo: "cifra";
+  bloque: string;
+  lado: "a" | "b" | null;
+  codigo: string | null;
+  item: string | null;
+  vista: VistaDeCifra;
+  texto: string;
+  lugar: LugarDeElemento | null;
+};
+
+export type ElementoAnotacion = {
+  id: string;
+  tipo: "anotacion";
+  bloque: string;
+  lado: "a" | "b" | null;
+  estilo: TipoAnotacion;
+  ancla: string;
+  ancla_fin: string | null;
+  texto: string;
+  dx: number;
+  dy: number;
+};
+
+export type ElementoCita = { id: string; tipo: "cita"; texto: string; autor: string; lugar: LugarDeElemento | null };
+export type ElementoImagen = { id: string; tipo: "imagen"; imagen: string; alt: string; caja: CajaDeElemento | null };
+export type ElementoForma = { id: string; tipo: "forma"; figura: Figura; color: ColorDeForma; caja: CajaDeElemento };
+
+/** Capa de presentación de una escena (contrato de escenas, 1.5). */
+export type ElementoDeEscena = ElementoCifra | ElementoAnotacion | ElementoCita | ElementoImagen | ElementoForma;
+
+export type EstadoDeEscena = { filtro: Filtro[]; resaltada: string | null; comparar: string | null };
+export type MovimientoDeEscena = { llegada: Llegada | null; por_partes: boolean | null; segundos: number | null };
+
+/**
+ * Paso de un recorrido tal como lo guarda el motor (`.tablero_norm_escena` en
+ * `api/R/dashboard_tablero_escenas.R`). Todas las claves están siempre.
+ */
+export type Escena = {
+  id: string;
+  clase: ClaseDeEscena | null;
+  encuadre: Encuadre;
+  composicion: Composicion | null;
+  division: number | null;
+  titular: string;
+  apoyo: string;
+  puntos: string[];
+  alinear: "izquierda" | "centro" | null;
+  lectura: string;
+  elementos: ElementoDeEscena[];
+  estado: EstadoDeEscena;
+  movimiento: MovimientoDeEscena;
+  saltar_sin_cifra: boolean;
+  /** Nota del expositor; no viaja al paquete. */
+  nota: string;
+};
+
+/** Gráfico propio de un recorrido: un bloque sin posición ni animación, siempre con consulta. */
+export type GraficoPropio = {
+  id: string;
+  tipo: TipoBloque;
+  consulta: Consulta;
+  aspecto: ObjetoLibre;
+  interaccion: ObjetoLibre;
 };
 
 /** Patrón de lámina: lo que se fija una vez y vale para todo el recorrido. */
@@ -347,6 +442,8 @@ export type Recorrido = {
   nombre: string;
   estilo: EstiloRecorrido;
   patron: PatronDeLamina;
+  /** Gráficos propios del recorrido; su id es único en todo el documento. */
+  graficos: GraficoPropio[];
   pasos: Paso[];
 };
 

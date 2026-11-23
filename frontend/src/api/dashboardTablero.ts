@@ -48,6 +48,7 @@ import type {
   ResumenDelPaquete,
   Tablero,
 } from "../features/dashboard/tablero/modelo/tipos";
+import { tableroParaR } from "../features/dashboard/tablero/modelo/escenas";
 import { normalizarGeo, type GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import type { NivelTerritorio } from "../features/dashboard/tablero/modelo/tipos";
 import {
@@ -206,7 +207,8 @@ export async function apiTableroLeerConBase(): Promise<TableroLeido> {
  * motor anterior a esos campos sigue aceptando el documento.
  */
 export function documentoParaR(t: Tablero): Record<string, unknown> {
-  const { proteccion, mostrar_casos, ...resto } = t;
+  // Cada paso viaja como la escena que guarda el motor (`modelo/escenas.ts`).
+  const { proteccion, mostrar_casos, ...resto } = tableroParaR(t);
   return {
     ...resto,
     ...(proteccion !== "aviso" ? { proteccion } : {}),

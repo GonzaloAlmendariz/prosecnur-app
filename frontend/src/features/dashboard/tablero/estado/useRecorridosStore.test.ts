@@ -18,9 +18,9 @@ describe("qué recorrido y qué lámina se abren", () => {
 
   it("la lámina es la de foco, si no la última vista, si no la primera", () => {
     const r = t.recorridos[0];
-    expect(laminaElegida(r, "s-comparacion", "s_confianza")?.id).toBe("s_comparacion");
-    expect(laminaElegida(r, "s-borrada", "s_confianza")?.id).toBe("s_confianza");
-    expect(laminaElegida(r, null, null)?.id).toBe("s_portada");
+    expect(laminaElegida(r, "e-comparacion-filtros", "e_uno_texto")?.id).toBe("e_comparacion_filtros");
+    expect(laminaElegida(r, "e-borrada", "e_uno_texto")?.id).toBe("e_uno_texto");
+    expect(laminaElegida(r, null, null)?.id).toBe("e_portada");
     expect(laminaElegida({ ...r, pasos: [] }, null, null)).toBeNull();
     expect(laminaElegida({ ...r, pasos: [pasoNuevo("solo", "portada")] }, "x", "y")?.id).toBe("solo");
   });

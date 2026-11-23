@@ -125,6 +125,44 @@ const texto = (x: unknown): string | null => {
  * láminas dice en el lugar del bloque que el paquete no lo trae. R no arma un paquete así (`.tablero_recorridos_exigir`):
  * esto cubre un paquete editado a mano o de una versión anterior.
  */
+/**
+ * Una escena que cita una página o un bloque que el paquete no trae (ni entre las páginas ni entre los
+ * gráficos propios de su recorrido) queda sin bloques: la vista general de su página si la página está y,
+ * si no, una escena de texto. Conserva sus textos y los elementos que no se anclan en un bloque.
+ */
+function escenaSinAusentes(
+  paso: Record<string, unknown>,
+  encuadre: Record<string, unknown>,
+  paginas: ReadonlySet<string>,
+  bloques: ReadonlyMap<string, { pagina: string | null; items: Set<string> }>,
+  propios: ReadonlySet<string>,
+): Record<string, unknown> {
+  const pagina = texto(encuadre.pagina);
+  const paginaFalta = pagina !== null && !paginas.has(pagina);
+  const entradaFalta = lista(encuadre.bloques).some((e) => {
+    if (!esObjeto(e)) return true;
+    const b = texto(e.bloque);
+    if (b === null) return true;
+    if (propios.has(b)) return false;
+    const info = bloques.get(b);
+    const item = texto(e.item);
+    return !info || paginaFalta || info.pagina !== pagina || (item !== null && !info.items.has(item));
+  });
+  if (!paginaFalta && !entradaFalta) return paso;
+  const libres = lista(paso.elementos).filter((el) => esObjeto(el) && el.tipo !== "cifra" && el.tipo !== "anotacion");
+  const conPagina = pagina !== null && !paginaFalta;
+  const clase = texto(paso.clase);
+  if (clase !== null) return { ...paso, encuadre: { ...encuadre, pagina: null } };
+  return {
+    ...paso,
+    clase: conPagina ? null : "texto",
+    composicion: conPagina ? "pagina" : null,
+    division: null,
+    encuadre: { pagina: conPagina ? pagina : null, bloques: [], principal: null },
+    elementos: libres,
+  };
+}
+
 export function soltarReferenciasAusentes(crudo: unknown): { crudo: unknown; ausentes: Set<string> } {
   const ausentes = new Set<string>();
   if (!esObjeto(crudo) || !Array.isArray(crudo.recorridos)) return { crudo, ausentes };
@@ -144,8 +182,14 @@ export function soltarReferenciasAusentes(crudo: unknown): { crudo: unknown; aus
   const recorridos = crudo.recorridos.map((r) => {
     if (!esObjeto(r) || !Array.isArray(r.pasos)) return r;
     const rid = texto(r.id) ?? "";
+    const propios = new Set(lista(r.graficos).map((g) => (esObjeto(g) ? texto(g.id) : null)).filter((v): v is string => v !== null));
     const pasos = r.pasos.map((paso) => {
       if (!esObjeto(paso)) return paso;
+      if (esObjeto(paso.encuadre)) {
+        const suelta = escenaSinAusentes(paso, paso.encuadre, paginas, bloques, propios);
+        if (suelta !== paso) ausentes.add(claveDeLamina(rid, texto(paso.id) ?? ""));
+        return suelta;
+      }
       const pagina = texto(paso.pagina);
       const foco = texto(paso.foco);
       const focoB = texto(paso.foco_b);

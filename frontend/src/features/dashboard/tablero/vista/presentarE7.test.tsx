@@ -19,6 +19,7 @@ const recorrido: Recorrido = {
   nombre: "Resumen",
   estilo: "editorial",
   patron: { logo: "ninguno", estudio: false, fecha: false, numero: true, margen: "normal" },
+  graficos: [],
   pasos: [
     pasoNuevo("s1", "portada", { titular: "Portada", construir: false }),
     pasoNuevo("s2", "grafico", { titular: "Confianza", construir: true, nota: NOTA, duracion: 4 }),

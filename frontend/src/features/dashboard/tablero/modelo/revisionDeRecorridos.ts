@@ -2,10 +2,12 @@
  * Revisión de los recorridos contra la base (contrato E7, 13.1:
  * `GET /api/dashboard/tablero/recorridos/revision`).
  *
- * R avisa, por paso, lo que solo se sabe con la base o quedó huérfano por un cambio
- * posterior: un filtro sin cifras, un filtro que el bloque no admite, una anotación o
- * una opción destacada que el bloque ya no tiene, una imagen que ya no está. Mientras
- * un paso tenga un aviso, el paquete no se arma (`E_TABLERO_RECORRIDO`).
+ * R avisa, por escena, lo que solo se sabe con la base o quedó huérfano por un cambio
+ * posterior: un filtro sin cifras, un filtro que el bloque no admite, una anotación, una
+ * cifra o una opción destacada que el bloque ya no tiene, una imagen que ya no está, una
+ * comparación que no se puede calcular y un gráfico propio con una pregunta que su base no
+ * tiene (contrato de escenas, 2.2). Mientras un paso tenga un aviso, el paquete no se arma
+ * (`E_TABLERO_RECORRIDO`).
  *
  * El mensaje de R nombra variables y códigos internos; la tira y el panel de la lámina
  * lo dicen en llano con `textoDelAviso`, con el nombre de la pregunta que ve el usuario.
@@ -19,8 +21,11 @@ export const CODIGOS_DE_AVISO_DE_PASO = [
   "filtro_fijo_prevalece",
   "ancla_huerfana",
   "enfasis_huerfano",
-  "anotacion_sin_bloque",
   "imagen_no_existe",
+  "comparar_no_aplica",
+  "comparar_fuera_del_tope",
+  "comparar_sin_bloque",
+  "grafico_sin_variable",
 ] as const;
 export type CodigoDeAvisoDePaso = (typeof CODIGOS_DE_AVISO_DE_PASO)[number] | "otro";
 
@@ -32,7 +37,12 @@ export type AvisoDePaso = {
   variable: string | null;
   valor: string | null;
   bloque: string | null;
-  anotacion: string | null;
+  /** Lado de una comparación, en los avisos de una entrada del encuadre. */
+  lado: string | null;
+  /** Elemento de la escena (cifra, anotación o imagen) que causa el aviso. */
+  elemento: string | null;
+  /** Causa de `comparar_no_aplica`: `no_esta`, `no_es_unica` o `cruce_fuera_de_la_activa`. */
+  motivo: string | null;
 };
 
 export type RevisionDeRecorridos = {
@@ -80,7 +90,10 @@ export function normalizarRevisionDeRecorridos(body: unknown): RevisionDeRecorri
           variable: texto(a.variable),
           valor: texto(a.valor),
           bloque: texto(a.bloque),
-          anotacion: texto(a.anotacion),
+          lado: texto(a.lado),
+          // Antes de las escenas el aviso nombraba la anotación; se lee igual.
+          elemento: texto(a.elemento) ?? texto(a.anotacion),
+          motivo: texto(a.motivo),
         }));
       if (!avisos.length) continue;
       porPaso[rid] = { ...(porPaso[rid] ?? {}), [pid]: avisos };
@@ -100,6 +113,7 @@ export function avisosDelPaso(revision: RevisionDeRecorridos, recorrido: string,
  */
 export function textoDelAviso(aviso: AvisoDePaso, rotulo: (variable: string) => string): string {
   const pregunta = aviso.variable ? rotulo(aviso.variable) : "la pregunta";
+  const comparada = aviso.valor ? rotulo(aviso.valor) : "esa pregunta";
   switch (aviso.codigo) {
     case "filtro_sin_estado":
       return `El filtro de ${pregunta} usa una categoría que la base ya no tiene: la lámina no tendría cifras.`;
@@ -108,13 +122,23 @@ export function textoDelAviso(aviso: AvisoDePaso, rotulo: (variable: string) => 
     case "filtro_fijo_prevalece":
       return `El bloque tiene un filtro fijo en ${pregunta} con otra categoría: manda el del bloque.`;
     case "ancla_huerfana":
-      return "Una anotación apunta a una opción que el bloque ya no tiene.";
+      return aviso.campo === "codigo"
+        ? "La cifra destacada toma una opción que el bloque ya no tiene."
+        : "Una anotación apunta a una opción que el bloque ya no tiene.";
     case "enfasis_huerfano":
       return "La opción destacada ya no está en el bloque.";
-    case "anotacion_sin_bloque":
-      return "La lámina tiene anotaciones u opción destacada, pero no muestra ningún bloque.";
     case "imagen_no_existe":
       return "La imagen de la lámina ya no está en el proyecto.";
+    case "comparar_no_aplica":
+      if (aviso.motivo === "no_es_unica") return `La lámina compara por ${comparada}, pero esa pregunta no es de respuesta única.`;
+      if (aviso.motivo === "cruce_fuera_de_la_activa") return `La lámina compara por ${comparada}, pero el bloque es de otra base y las comparaciones se calculan en la base activa.`;
+      return `La lámina compara por ${comparada}, pero esa pregunta no está en la base del bloque.`;
+    case "comparar_fuera_del_tope":
+      return `El bloque ya combina dos preguntas entre sus filtros y los de la lámina: no admite además comparar por ${comparada}.`;
+    case "comparar_sin_bloque":
+      return `La lámina compara por ${comparada}, pero ninguno de sus bloques es de una sola pregunta.`;
+    case "grafico_sin_variable":
+      return `Un gráfico propio del recorrido usa ${pregunta}, que su base ya no tiene.`;
     default:
       return "La lámina tiene un problema que impide publicarla.";
   }

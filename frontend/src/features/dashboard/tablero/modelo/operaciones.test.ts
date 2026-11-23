@@ -273,6 +273,7 @@ describe("crear, duplicar y borrar bloques", () => {
         nombre: "R",
         estilo: "editorial",
         patron: { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" },
+        graficos: [],
         pasos: [
           { ...pasoVacio("s1"), pagina: "p1", foco: "a" },
           { ...pasoVacio("s2"), pagina: "p1", foco: "b" },

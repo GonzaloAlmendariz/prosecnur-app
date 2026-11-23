@@ -119,6 +119,7 @@ import {
   type VariableDeFuente,
   type Vista,
   type Escalas,
+  type Escena,
   type BaseComparada,
   type BaseDelEstudio,
   type BasesDelPaquete,
@@ -134,6 +135,8 @@ import {
   type TableroLeido,
 } from "./tipos";
 import { BASE_SIN_ESTUDIO } from "./bases";
+import { indiceDeEscenas, pasoDeEscena } from "./escenas";
+import { CLAVES_ESCENA, normEscena, normGraficoPropio, pasoEsLamina, type ReferenciasDeEscena } from "./normalizarEscena";
 
 // --- Error ---------------------------------------------------------------------
 
@@ -412,7 +415,7 @@ const CLAVES_AGRUPACION = ["id", "etiqueta", "codigos"] as const;
 const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos"] as const;
 const CLAVES_AMBITO = ["codigo", "ubigeo"] as const;
 const CLAVES_VISTA = ["id", "nombre", "pagina", "filtro"] as const;
-const CLAVES_RECORRIDO = ["id", "nombre", "estilo", "patron", "pasos"] as const;
+const CLAVES_RECORRIDO = ["id", "nombre", "estilo", "patron", "graficos", "pasos"] as const;
 const CLAVES_PATRON = ["logo", "estudio", "fecha", "numero", "margen"] as const;
 const CLAVES_ANOTACION = ["id", "tipo", "ancla", "ancla_fin", "lado", "nota", "dx", "dy"] as const;
 const CLAVES_PASO = [
@@ -1081,7 +1084,7 @@ function normPaso(x: unknown, indice: IndiceDeBloques, idsPaginas: readonly stri
     return invalido("Cada paso del recorrido debe ser un objeto con su id y su maqueta.", "pasos");
   }
   const sid = id(x.id, "un paso");
-  rechazarAjenas(x, CLAVES_PASO, "Un paso del recorrido");
+  rechazarAjenas(x, [...CLAVES_PASO, "escena"], "Un paso del recorrido");
   const pagina = idONulo(x.pagina, "la página del paso");
   exigirPagina(pagina, idsPaginas);
   const foco = idONulo(x.foco, "el bloque del paso");
@@ -1157,20 +1160,41 @@ function normPaso(x: unknown, indice: IndiceDeBloques, idsPaginas: readonly stri
   };
 }
 
-/** `.tablero_norm_recorridos`. */
-function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes): Recorrido[] {
+/**
+ * `.tablero_norm_recorridos`. Un paso llega del motor como escena y se lee como la lámina que la
+ * vista de hoy dibuja, con la escena guardada al lado (`modelo/escenas.ts`). Un paso con forma de
+ * lámina es el que arma la app (nuevo o editado); puede traer la escena que se leyó.
+ */
+function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes, idsLogos: readonly string[]): Recorrido[] {
   const idsPaginas = paginas.map((p) => p.id);
   const indice: IndiceDeBloques = new Map();
   for (const p of paginas) {
     for (const b of p.bloques) indice.set(b.id, { pagina: p.id, items: (b.consulta?.items ?? []).map((it) => it.id) });
   }
-  const recorridos = lista(x, "recorridos").map((r): Recorrido => {
+  const crudos = lista(x, "recorridos").map((r) => {
     if (!esObjeto(r) || !Object.keys(r).length) {
       return invalido("Cada recorrido debe ser un objeto con su id y sus pasos.", "recorridos");
     }
     const rid = id(r.id, "un recorrido");
     rechazarAjenas(r, CLAVES_RECORRIDO, "Un recorrido");
-    const pasos = lista(r.pasos, "pasos").map((p) => normPaso(p, indice, idsPaginas, cortes));
+    return { r, rid, graficos: lista(r.graficos, "graficos").map(normGraficoPropio) };
+  });
+  exigirUnicos(
+    [...paginas.flatMap((p) => p.bloques.map((b) => b.id)), ...crudos.flatMap((c) => c.graficos.map((g) => g.id))],
+    "bloques o gráficos del recorrido",
+  );
+  const nombrables = indiceDeEscenas(
+    paginas,
+    crudos.map((c) => ({ id: c.rid, graficos: c.graficos })),
+  );
+  const ref: ReferenciasDeEscena = { indice: nombrables, idsPaginas, cortes, idsLogos };
+  const recorridos = crudos.map(({ r, rid, graficos }): Recorrido => {
+    const pasos = lista(r.pasos, "pasos").map((p) => {
+      if (!pasoEsLamina(p)) return pasoDeEscena(normEscena(p, ref, rid), nombrables);
+      const lamina = normPaso(p, indice, idsPaginas, cortes);
+      const escena = esObjeto(p) ? escenaGuardada(p.escena) : null;
+      return escena ? { ...lamina, escena } : lamina;
+    });
     exigirUnicos(
       pasos.map((p) => p.id),
       "pasos del recorrido",
@@ -1180,6 +1204,7 @@ function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes):
       nombre: textoLibre(r.nombre, 120),
       estilo: opcionRequerida(ESTILOS_RECORRIDO, r.estilo ?? "editorial", "estilo"),
       patron: normPatron(r.patron),
+      graficos,
       pasos,
     };
   });
@@ -1188,6 +1213,18 @@ function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes):
     "recorridos",
   );
   return recorridos;
+}
+
+/**
+ * La escena que un paso de la app trae de su lectura. Ya pasó por `normEscena`; aquí solo se
+ * comprueba que siga siendo una escena. Sus referencias no se exigen: si un bloque se borró
+ * después, `escenaDePaso` guarda lo que la lámina muestra.
+ */
+function escenaGuardada(x: unknown): Escena | null {
+  if (!esObjeto(x)) return null;
+  const claves = Object.keys(x);
+  const completa = CLAVES_ESCENA.every((k) => claves.includes(k)) && claves.every((k) => (CLAVES_ESCENA as readonly string[]).includes(k));
+  return completa ? (x as unknown as Escena) : null;
 }
 
 /**
@@ -1213,6 +1250,7 @@ export function normalizarTablero(x: unknown, baseActiva: string | null = null):
     "bloques del tablero",
   );
   const cortes = normCortes(x.cortes);
+  const identidad = normIdentidad(x.identidad);
   const revisionCruda = numeroONulo(x.revision);
   const bases = normBases(x.bases);
   // Una capa plana (la forma anterior a las varias bases) va bajo la predeterminada o, sin ella, bajo la activa.
@@ -1221,7 +1259,7 @@ export function normalizarTablero(x: unknown, baseActiva: string | null = null):
     schema: TABLERO_SCHEMA,
     // `calc_int(x$revision, 0L, min = 0L)`: una revisión inválida se lee como 0.
     revision: revisionCruda !== null && Number.isInteger(revisionCruda) && revisionCruda >= 0 ? revisionCruda : 0,
-    identidad: normIdentidad(x.identidad),
+    identidad,
     bases,
     tema: normTema(x.tema),
     paletas: normCapa("paletas", x.paletas, migrar, normPaletas, sinClaves),
@@ -1235,7 +1273,7 @@ export function normalizarTablero(x: unknown, baseActiva: string | null = null):
     territorio: normCapa<Territorio | null>("territorio", x.territorio, migrar, normTerritorio, (v) => v === null) as PorBase<Territorio>,
     paginas,
     vistas: normVistas(x.vistas, paginas, cortes),
-    recorridos: normRecorridos(x.recorridos, paginas, cortes),
+    recorridos: normRecorridos(x.recorridos, paginas, cortes, identidad.logos.map((l) => l.id)),
     escalas: normCapa("escalas", x.escalas, migrar, normEscalas, (v) => !v.confirmadas.length && !v.descartadas.length),
   };
 }
@@ -1945,3 +1983,30 @@ export function normalizarEstadoDelPaquete(x: unknown): EstadoDelPaquete {
 export function esTipoBloque(x: unknown): x is TipoBloque {
   return typeof x === "string" && (TIPOS_BLOQUE as readonly string[]).includes(x);
 }
+
+/**
+ * Primitivas del documento que comparte la lectura de las escenas (`normalizarEscena.ts`), con
+ * las mismas reglas de R. No son API del modelo: solo las usa ese archivo.
+ */
+export {
+  desenvolver,
+  desplazamiento,
+  enteroEnRango,
+  esNulo,
+  esObjeto,
+  exigirPagina,
+  exigirUnicos,
+  filtrosDeclarados,
+  id,
+  idONulo,
+  invalido,
+  lista,
+  logicoDocumento,
+  objeto,
+  objetoLibre,
+  opcion,
+  opcionRequerida,
+  rechazarAjenas,
+  textoLibre,
+  textoODefecto,
+};

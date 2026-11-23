@@ -20,6 +20,7 @@ import {
   MAX_BASES_COMPARADAS,
   MEDIDAS_QUE_COMPARAN_BASES,
 } from "./normalizar";
+import { tableroParaR } from "./escenas";
 import { BASE_SIN_ESTUDIO, CAPAS_POR_BASE } from "./bases";
 import {
   ESTILOS_RECORRIDO,
@@ -45,6 +46,9 @@ const CAPAS_R = path.join(RAIZ, "api/R/dashboard_tablero_modelo_capas.R");
 /** Varias bases (contrato E3, sección 15): bases, capas por base y bloques que comparan bases. */
 const BASES_R = path.join(RAIZ, "api/R/dashboard_tablero_bases.R");
 const COMPARAR_R = path.join(RAIZ, "api/R/dashboard_tablero_comparar_bases.R");
+/** Escenas (contrato de escenas): la lámina guardada se lee con la migración, que conserva sus claves. */
+const MIGRAR_R = path.join(RAIZ, "api/R/dashboard_tablero_escenas_migrar.R");
+const ESCENAS_R = path.join(RAIZ, "api/R/dashboard_tablero_escenas.R");
 const CONTENEDORES_LIBRES = new Set(["aspecto", "interaccion", "animacion"]);
 
 /** Lo que hace el serializador de la API (`serializer_unboxed_json(na = "null")`): cada null sale como {}. */
@@ -219,6 +223,7 @@ const COMPLETO: Tablero = {
       nombre: "Presentación al cliente",
       estilo: "editorial",
       patron: { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" },
+      graficos: [],
       pasos: [
         paso({ id: "s1", maqueta: "portada", titular: "Encuesta de egresados" }),
         paso({
@@ -285,7 +290,7 @@ describe("normalizarTablero: el documento completo entra y sale igual", () => {
   it("fixture de R (documento-v1-completo.json), el mismo que lee testthat", () => {
     expect(existsSync(FIXTURE_R), FIXTURE_R).toBe(true);
     const crudo: unknown = JSON.parse(readFileSync(FIXTURE_R, "utf8"));
-    expect(normalizarTablero(crudo)).toEqual(conEscalas(crudo));
+    expect(tableroParaR(normalizarTablero(crudo))).toEqual(conEscalas(crudo));
   });
 
   // Forma del serializador general de la API (cada null como {}). Las rutas del tablero ya mandan null
@@ -293,7 +298,7 @@ describe("normalizarTablero: el documento completo entra y sale igual", () => {
   it("la forma con cada null como {} se lee como el documento canónico", () => {
     expect(normalizarTablero(formaDelGet(copia(COMPLETO)))).toEqual(canonicoLeidoDelGet(COMPLETO));
     const crudo: unknown = JSON.parse(readFileSync(FIXTURE_R, "utf8"));
-    expect(normalizarTablero(formaDelGet(crudo))).toEqual(conEscalas(canonicoLeidoDelGet(crudo)));
+    expect(tableroParaR(normalizarTablero(formaDelGet(crudo)))).toEqual(conEscalas(canonicoLeidoDelGet(crudo)));
   });
 
   // Golden de testthat: la respuesta de la ruta tal como sale del serializador del tablero. Manda null de
@@ -302,7 +307,7 @@ describe("normalizarTablero: el documento completo entra y sale igual", () => {
     // Es la respuesta entera de la ruta, `{ok, documento}`, como la lee `apiTableroLeer`.
     const respuesta = JSON.parse(readFileSync(FIXTURE_R_GET, "utf8")) as { documento?: unknown };
     const canonico: unknown = JSON.parse(readFileSync(FIXTURE_R, "utf8"));
-    expect(normalizarTablero(respuesta.documento)).toEqual(conEscalas(canonico));
+    expect(tableroParaR(normalizarTablero(respuesta.documento))).toEqual(conEscalas(canonico));
   });
 
   it("null es el tablero vacío en la revisión 0, con todas las partes", () => {
@@ -515,7 +520,7 @@ describe("normalizarTablero: lo que el modelo no conoce falla", () => {
 
 describe("normalizarTablero: catálogos y claves iguales a los de R, en los dos sentidos", () => {
   const modelo = readFileSync(MODELO_R, "utf8");
-  const capas = `${readFileSync(CAPAS_R, "utf8")}\n${readFileSync(BASES_R, "utf8")}\n${readFileSync(COMPARAR_R, "utf8")}`;
+  const capas = [CAPAS_R, BASES_R, COMPARAR_R, MIGRAR_R, ESCENAS_R].map((f) => readFileSync(f, "utf8")).join("\n");
   const textos = (cuerpo: string): string[] => [...cuerpo.matchAll(/"([^"]+)"/g)].map((x) => x[1]);
   /** `NOMBRE <- c(...)` en cualquiera de los dos archivos. */
   const vector = (nombre: string): string[] => {
@@ -579,7 +584,7 @@ describe("normalizarTablero: catálogos y claves iguales a los de R, en los dos 
     igual(CLAVES_DEL_MODELO.vista, exigidas("Una vista"));
     igual(CLAVES_DEL_MODELO.anotacion, exigidas("Una anotación"));
     igual(CLAVES_DEL_MODELO.escalas, exigidas("Las escalas"));
-    igual(CLAVES_DEL_MODELO.recorrido, exigidas("Un recorrido"));
+    igual(CLAVES_DEL_MODELO.recorrido, vector("TABLERO_CLAVES_RECORRIDO"));
     igual(CLAVES_DEL_MODELO.patron, nombres("TABLERO_PATRON_DEFECTO"));
     igual(CLAVES_DEL_MODELO.bases, exigidas("Las bases del tablero"));
     igual(CLAVES_DEL_MODELO.baseComparada, exigidas("Una base comparada"));
@@ -918,7 +923,7 @@ describe("varias bases (contrato E3, sección 15)", () => {
   it.runIf(existsSync(FIXTURE_R_GET))("el golden del GET se lee entero con normalizarTableroLeido", () => {
     const respuesta: unknown = JSON.parse(readFileSync(FIXTURE_R_GET, "utf8"));
     const canonico: unknown = JSON.parse(readFileSync(FIXTURE_R, "utf8"));
-    expect(normalizarTableroLeido(respuesta).documento).toEqual(conEscalas(canonico));
+    expect(tableroParaR(normalizarTableroLeido(respuesta).documento)).toEqual(conEscalas(canonico));
   });
 
   it("fuente: bases del estudio, fuente por base y opción no sustantiva", () => {

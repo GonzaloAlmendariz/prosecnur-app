@@ -18,6 +18,7 @@ import {
 } from "./dashboardTablero";
 import { ApiError, SESSION_KEY } from "./core";
 import { ErrorDeTablero, tableroVacio } from "../features/dashboard/tablero/modelo/normalizar";
+import { pasoNuevo } from "../features/dashboard/tablero/modelo/operacionesDeRecorridos";
 import type { Tablero } from "../features/dashboard/tablero/modelo/tipos";
 
 const fetchMock = vi.hoisted(() => vi.fn<(input: string, init?: RequestInit) => Promise<Response>>());
@@ -190,6 +191,18 @@ describe("documentoParaR", () => {
     expect("proteccion" in dePartida).toBe(false);
     expect("mostrar_casos" in dePartida).toBe(false);
     expect(documentoParaR({ ...base, mostrar_casos: true, proteccion: "estricta" })).toMatchObject({ mostrar_casos: true, proteccion: "estricta" });
+  });
+
+  it("cada paso viaja como escena, nunca con las claves de una lámina", () => {
+    const base = tableroVacio();
+    const conPaso: Tablero = {
+      ...base,
+      recorridos: [{ id: "r1", nombre: "R", estilo: "editorial", patron: { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" }, graficos: [], pasos: [pasoNuevo("s1", "portada", { titular: "Portada" })] }],
+    };
+    const viaja = documentoParaR(conPaso) as { recorridos: { graficos: unknown[]; pasos: Record<string, unknown>[] }[] };
+    expect(viaja.recorridos[0].graficos).toEqual([]);
+    expect(viaja.recorridos[0].pasos[0]).toMatchObject({ id: "s1", clase: "portada", composicion: null, titular: "Portada" });
+    expect("maqueta" in viaja.recorridos[0].pasos[0]).toBe(false);
   });
 });
 

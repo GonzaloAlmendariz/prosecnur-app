@@ -12,7 +12,7 @@
  */
 
 import { MAQUETAS_DE_LAMINA } from "./maquetas";
-import type { Anotacion, EstiloRecorrido, Maqueta, Paso, PatronDeLamina, Recorrido, Tablero } from "./tipos";
+import type { Anotacion, Escena, EstiloRecorrido, GraficoPropio, Maqueta, Paso, PatronDeLamina, Recorrido, Tablero } from "./tipos";
 
 /** Fuente de azar para los ids nuevos; los tests pasan una fija. */
 export type Azar = () => number;
@@ -25,6 +25,7 @@ export function idsDeRecorridos(t: Pick<Tablero, "recorridos">): Set<string> {
   const ids = new Set<string>();
   for (const r of t.recorridos) {
     ids.add(r.id);
+    for (const g of r.graficos) ids.add(g.id);
     for (const p of r.pasos) {
       ids.add(p.id);
       for (const a of p.anotaciones) ids.add(a.id);
@@ -33,7 +34,7 @@ export function idsDeRecorridos(t: Pick<Tablero, "recorridos">): Set<string> {
   return ids;
 }
 
-export function idDeRecorrido(prefijo: "r" | "s" | "a", usados: ReadonlySet<string>, azar: Azar = Math.random): string {
+export function idDeRecorrido(prefijo: "r" | "s" | "a" | "g", usados: ReadonlySet<string>, azar: Azar = Math.random): string {
   for (let intento = 0; intento < 20; intento += 1) {
     const id = `${prefijo}-${Math.floor(azar() * 36 ** 6).toString(36).padStart(6, "0")}`;
     if (!usados.has(id)) return id;
@@ -96,6 +97,20 @@ function copiarPaso(p: Paso, usados: Set<string>, azar: Azar): Paso {
   return { ...JSON.parse(JSON.stringify(p)) as Paso, id, anotaciones };
 }
 
+/** La escena con los ids de bloque cambiados (los gráficos propios de una copia del recorrido). */
+function escenaConBloques(e: Escena, nuevos: ReadonlyMap<string, string>): Escena {
+  const cambiar = (id: string): string => nuevos.get(id) ?? id;
+  return {
+    ...e,
+    encuadre: {
+      ...e.encuadre,
+      principal: e.encuadre.principal === null ? null : cambiar(e.encuadre.principal),
+      bloques: e.encuadre.bloques.map((x) => ({ ...x, bloque: cambiar(x.bloque) })),
+    },
+    elementos: e.elementos.map((el) => (el.tipo === "cifra" || el.tipo === "anotacion" ? { ...el, bloque: cambiar(el.bloque) } : el)),
+  };
+}
+
 function conRecorrido(t: Tablero, id: string, cambiar: (r: Recorrido) => Recorrido): Tablero {
   let cambio = false;
   const recorridos = t.recorridos.map((r) => {
@@ -126,6 +141,7 @@ export function crearRecorrido(
     nombre: (opciones.nombre ?? "").trim() || nombreDeRecorridoNuevo(t),
     estilo: opciones.estilo ?? "editorial",
     patron: { ...PATRON_DE_PARTIDA },
+    graficos: [],
     pasos: (opciones.pasos ?? []).map((p) => copiarPaso(p, usados, azar)),
   };
   return { documento: { ...t, recorridos: [...t.recorridos, recorrido] }, id };
@@ -145,12 +161,25 @@ export function duplicarRecorrido(t: Tablero, id: string, azar: Azar = Math.rand
   const usados = idsDeRecorridos(t);
   const nuevoId = idDeRecorrido("r", usados, azar);
   usados.add(nuevoId);
+  // El id de un gráfico propio es único en todo el documento: la copia lleva ids nuevos y sus escenas los nombran.
+  for (const b of t.paginas?.flatMap((pg) => pg.bloques) ?? []) usados.add(b.id);
+  const nuevos = new Map<string, string>();
+  const graficos = original.graficos.map((g): GraficoPropio => {
+    const gid = idDeRecorrido("g", usados, azar);
+    usados.add(gid);
+    nuevos.set(g.id, gid);
+    return { ...(JSON.parse(JSON.stringify(g)) as GraficoPropio), id: gid };
+  });
   const copia: Recorrido = {
     ...original,
     id: nuevoId,
     nombre: `${original.nombre} (copia)`.slice(0, 120),
     patron: { ...original.patron },
-    pasos: original.pasos.map((p) => copiarPaso(p, usados, azar)),
+    graficos,
+    pasos: original.pasos.map((p) => {
+      const c = copiarPaso(p, usados, azar);
+      return c.escena ? { ...c, escena: escenaConBloques(c.escena, nuevos) } : c;
+    }),
   };
   const recorridos = [...t.recorridos.slice(0, i + 1), copia, ...t.recorridos.slice(i + 1)];
   return { documento: { ...t, recorridos }, id: nuevoId };

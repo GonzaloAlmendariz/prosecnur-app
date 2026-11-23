@@ -40,7 +40,7 @@ const FOCO: Partial<Record<Paso["maqueta"], Partial<Paso>>> = {
 };
 
 const pasos: Paso[] = MAQUETAS.map((m, i) => pasoNuevo(`s${i}`, m, { pagina: "p_panorama", titular: `Lámina ${m}`, nota: NOTA, ...FOCO[m] }));
-const recorrido: Recorrido = { id: "r1", nombre: "Resumen ejecutivo", estilo: "editorial", patron: { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" }, pasos };
+const recorrido: Recorrido = { id: "r1", nombre: "Resumen ejecutivo", estilo: "editorial", patron: { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" }, graficos: [], pasos };
 const CARGAS: Record<string, CargaDeBloque> = { a: { estado: "listo", resultado: barras }, b: { estado: "listo", resultado: barras }, ficha: { estado: "cargando" } };
 const ESTUDIO = { casos: 1283, ambito: "6 distritos", periodo: null };
 const categorias = { E2_sex: { "1": "Hombre", "2": "Mujer" } };
