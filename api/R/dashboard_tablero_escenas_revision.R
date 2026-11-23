@@ -19,15 +19,21 @@
 }
 
 # Avisos de "comparar por" en una entrada comparable.
-.tablero_escena_avisos_comparar <- function(comparar, e, lado, pares, por_var, territorio, varias, activa) {
+# Una pregunta que el analista excluyó en la base del bloque tampoco sirve para comparar
+# (motivo `excluida`): su enunciado y sus opciones viajarían en el paquete. Es aviso y no
+# error al guardar porque la exclusión es de la base y puede llegar después de la escena.
+.tablero_escena_avisos_comparar <- function(comparar, e, lado, pares, por_var, territorio, varias, activa,
+                                            excluidas = character(0)) {
   b <- lado$bloque
   info <- por_var[[comparar]]
-  motivo <- if (is.null(info)) "no_esta"
+  motivo <- if (comparar %in% excluidas) "excluida"
+            else if (is.null(info)) "no_esta"
             else if (!isTRUE(info$sirve_como_corte)) "no_es_unica"
             else if (varias && !identical(lado$base, activa)) "cruce_fuera_de_la_activa"
             else NULL
   if (!is.null(motivo)) {
     causa <- switch(motivo,
+      excluida = sprintf("'%s' está entre las preguntas excluidas de la base del bloque '%s'", comparar, b$id),
       no_esta = sprintf("'%s' no es una pregunta de la base del bloque '%s'", comparar, b$id),
       no_es_unica = sprintf("'%s' no es una pregunta de respuesta única", comparar),
       cruce_fuera_de_la_activa = sprintf("el bloque '%s' es de otra base y los cruces se calculan en la base activa", b$id))
@@ -136,7 +142,8 @@
     for (e in comparables) {
       l <- bloques[[e$bloque]]
       agregar(.tablero_escena_avisos_comparar(estado$comparar, e, l, .tablero_filtros_del_lado(estado$filtro, e$filtro),
-                                              l$por_var %||% por_var, territorio_de(l), varias, activa))
+                                              l$por_var %||% por_var, territorio_de(l), varias, activa,
+                                              .tablero_excluidas_de(l$documento %||% documento)))
     }
   }
   avisos

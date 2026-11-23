@@ -6,7 +6,8 @@
 #   2. En modo aviso no se oculta nada, con uno y con dos filtros: toda celda es
 #      publicable con su valor y la base viaja.
 #   3. `n` y `denominador` van null sin `mostrar_casos` y presentes con él, también
-#      en el paquete.
+#      en el paquete; la base de un segmento (`denominador` de una celda con segmento)
+#      viaja siempre (test-dashboard-tablero-base-grupo.R).
 #   4. Base de 1 a 29: aviso `base_pequena` con base y umbral. Base 0: sin celdas y
 #      aviso `sin_casos`.
 #   5. El modo estricto sigue ocultando como antes, y la caché no mezcla modos.
@@ -119,13 +120,16 @@ test_that("modo estricto: el mismo documento sigue ocultando (acnur_acg)", {
   expect_false(is.null(r$trust$celdas[[1]]$n))
 })
 
-test_that("sin mostrar_casos, n y denominador van null; con él viajan (acnur_acg)", {
+test_that("sin mostrar_casos, n va null y denominador solo viaja como base de un segmento; con él viajan (acnur_acg)", {
   sid <- .tmo_abrir()
   .tablero_guardar(sid, .tmo_doc(), 0L)
   sin <- .tmo_resolver(sid)
   for (id in setdiff(names(sin), "casos")) {
     for (c in c(sin[[id]]$celdas, sin[[id]]$grupos %||% list())) {
-      expect_true(is.na(c$n) && is.na(c$denominador), info = paste(id, c$codigo))
+      expect_true(is.na(c$n), info = paste(id, c$codigo))
+      # La base de cada grupo de una comparación se publica siempre (decisión del 2026-11-23).
+      if (identical(id, "cruce")) expect_false(is.na(c$denominador), info = paste(id, c$codigo))
+      else expect_true(is.na(c$denominador), info = paste(id, c$codigo))
     }
   }
   # En el conteo el valor es el número de casos; la base siempre viaja.

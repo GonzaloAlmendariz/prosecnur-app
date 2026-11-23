@@ -751,16 +751,22 @@ test_that("cada JSON que lee el visor va también como .js con el mismo dato y s
   expect_identical(.tp_codigo(.tablero_paquete_verificar_lista(p$destino)), "E_TABLERO_PAQUETE_LISTA")
 })
 
-# Claves `n` y `denominador` no nulas en cualquier nivel de un JSON.
+# Claves `n` y `denominador` no nulas en cualquier nivel de un JSON. El `denominador`
+# de una celda con segmento es la base del grupo y viaja siempre (decisión del dueño,
+# 2026-11-23; test-dashboard-tablero-base-grupo.R): no cuenta como casos.
 .tp_casos_en <- function(x, ruta = "") {
   if (!is.list(x)) return(character(0))
   out <- character(0)
-  for (k in names(x)) if (k %in% c("n", "denominador") && !is.null(x[[k]])) out <- c(out, paste0(ruta, "/", k))
+  de_segmento <- !is.null(x$segmento_codigo) && !is.na(x$segmento_codigo)
+  for (k in names(x)) {
+    if (identical(k, "denominador") && de_segmento) next
+    if (k %in% c("n", "denominador") && !is.null(x[[k]])) out <- c(out, paste0(ruta, "/", k))
+  }
   for (i in seq_along(x)) out <- c(out, .tp_casos_en(x[[i]], paste0(ruta, "/", names(x)[i] %||% i)))
   out
 }
 
-test_that("modo aviso sin mostrar_casos: ningún n ni denominador viaja en ningún archivo, tampoco en mapas ni totales (acnur_acg)", {
+test_that("modo aviso sin mostrar_casos: ningún n ni denominador sin segmento viaja en ningún archivo, tampoco en mapas ni totales (acnur_acg)", {
   sid <- .tp_abrir()
   doc <- .tp_doc_acg(filtros = list("M5_district", "E2_sex"), cruzar_dos = TRUE)
   doc$proteccion <- NULL   # por defecto: aviso

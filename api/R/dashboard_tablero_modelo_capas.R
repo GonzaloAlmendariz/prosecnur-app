@@ -218,6 +218,19 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
 
 .tablero_norm_excluidas <- function(x) .tablero_nombres_variable(x, "excluidas")
 
+#' Preguntas excluidas de un documento
+#'
+#' Del documento proyectado sobre una base (`.tablero_documento_de_base`) sale su
+#' lista plana. Un documento sin proyectar guarda la capa por base: sin saber de
+#' qué base se lee, vale la unión de todas (más vale no publicar una pregunta que
+#' publicar una excluida).
+#' @keywords internal
+.tablero_excluidas_de <- function(documento) {
+  x <- documento$excluidas
+  if (is.null(x) || !length(x)) return(character(0))
+  unique(as.character(unlist(x, use.names = FALSE)))
+}
+
 #' Forma de cada filtro declarado: fichas, segmentado o desplegable
 #' @keywords internal
 .tablero_norm_formas <- function(x, variables) {

@@ -3,8 +3,10 @@
 #
 # El documento declara cómo se publican las cifras:
 #   proteccion     "aviso" (por defecto, también si falta o es null) o "estricta".
-#   mostrar_casos  si cada celda trae su número de casos (`n`, `denominador`); por
-#                  defecto FALSE. Solo rige en modo aviso.
+#   mostrar_casos  si cada celda trae su número de casos (`n`); por defecto FALSE.
+#                  Solo rige en modo aviso. La base de cada segmento (`denominador`
+#                  de una celda con segmento) viaja siempre; la de una celda sin
+#                  segmento, solo con `mostrar_casos` (en `base` viaja siempre).
 #
 # Modo "aviso": no se oculta nada. Toda celda es "publicable" con su valor; no hay
 # supresión por mínimo, complementaria, red entre estados ni auditoría de
@@ -43,9 +45,25 @@ TABLERO_PROTECCION_DEFECTO <- "aviso"
        minimo = list(suprimir = 0L, insuficiente = 0L, umbral_aviso = umbral), umbral = umbral)
 }
 
-# Quita `n` y `denominador` de unas celdas (grupos incluidos).
+# Quita los casos de unas celdas (grupos incluidos): `n` de todas y `denominador`
+# solo de las que no son de un segmento. La base de cada grupo de una comparación
+# se publica siempre (decisión del dueño, 2026-11-23): en una celda con
+# `segmento_codigo` (cruce, promedio por segmento, partes con segmento, consulta
+# comparada de una escena, mapa de resultado) `denominador` es la base de su
+# segmento, la misma con que se calculó su cifra. Sin segmento, la base del
+# resultado ya viaja en `base`.
 .tablero_modo_sin_casos <- function(celdas) {
-  lapply(celdas %||% list(), function(c) { c$n <- NA_integer_; c$denominador <- NA_integer_; c })
+  lapply(celdas %||% list(), function(c) {
+    c$n <- NA_integer_
+    if (!.tablero_modo_celda_de_segmento(c)) c$denominador <- NA_integer_
+    c
+  })
+}
+
+# ¿La celda es de un segmento? Un `segmento_codigo` de texto no vacío.
+.tablero_modo_celda_de_segmento <- function(c) {
+  s <- c$segmento_codigo
+  length(s) == 1L && !is.na(s) && nzchar(as.character(s))
 }
 
 # Marca `sin_casos = TRUE` (y valor null) en las celdas cuyo denominador es 0: la
@@ -85,8 +103,8 @@ TABLERO_PROTECCION_DEFECTO <- "aviso"
   # sigue "publicable" (aditivo, contrato E4 §11) y se declara con `sin_casos`.
   out$celdas <- .tablero_modo_marcar_sin_casos(out$celdas)
   if (!is.null(out$grupos)) out$grupos <- .tablero_modo_marcar_sin_casos(out$grupos)
-  # Sin `mostrar_casos` los casos por celda no viajan. En un conteo el valor ya es
-  # el número de casos y se queda.
+  # Sin `mostrar_casos` los casos por celda no viajan; la base de cada segmento sí
+  # (`.tablero_modo_sin_casos`). En un conteo el valor ya es el número de casos y se queda.
   if (!modo$mostrar_casos) {
     out$celdas <- .tablero_modo_sin_casos(out$celdas)
     if (!is.null(out$grupos)) out$grupos <- .tablero_modo_sin_casos(out$grupos)

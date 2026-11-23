@@ -23,9 +23,10 @@
 #                              ítem del bloque.
 #     enfasis_huerfano         la opción resaltada no es código de ningún bloque del encuadre.
 #     imagen_no_existe         la imagen de un elemento ya no está en el proyecto.
-#     comparar_no_aplica       "comparar por" usa una pregunta que no está en la base del
-#                              bloque, no es de respuesta única o el bloque es de otra base
-#                              que la activa (`motivo`).
+#     comparar_no_aplica       "comparar por" usa una pregunta excluida en la base del
+#                              bloque, que no está en esa base, que no es de respuesta única
+#                              o el bloque es de otra base que la activa (`motivo`:
+#                              excluida, no_esta, no_es_unica, cruce_fuera_de_la_activa).
 #     comparar_fuera_del_tope  filtros fijos, filtro de la escena y segmento suman más de dos.
 #     comparar_sin_bloque      "comparar por" en una escena sin ningún bloque comparable.
 #     grafico_sin_variable     un gráfico propio del encuadre usa una pregunta que su base

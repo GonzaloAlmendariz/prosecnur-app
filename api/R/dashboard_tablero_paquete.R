@@ -262,7 +262,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 #' @keywords internal
 .tablero_paquete_listas <- function(fuente, documento) {
   resumen <- .tablero_fuente_resumen(fuente, documento$minimo_casos)
-  usadas <- .tablero_paquete_variables_usadas(documento)
+  # Una pregunta excluida nunca viaja con su enunciado ni sus opciones, la use quien la use
+  # (la escena que compara por ella ya detiene el armado con `comparar_no_aplica`).
+  usadas <- setdiff(.tablero_paquete_variables_usadas(documento), .tablero_excluidas_de(documento))
   primera <- list()
   for (v in resumen$variables) {
     if (is.na(v$lista) || length(v$opciones) < 2L || !is.null(primera[[v$lista]])) next
