@@ -31,7 +31,10 @@
     # Monitoreo › Correo lee las páginas de a cuatro en paralelo (`.mcm_http_varias`, con un pool de curl):
     # cada handle lleva timeout 60 s y connecttimeout 15 s, como `.mc_http`. Censado el 4 nov 2026, cuando el
     # contrato entró a los transversales de gate-area y destapó que el archivo había nacido fuera del censo.
-    "monitoreo_mailchimp_lectura.R" # Mailchimp   -> test-monitoreo-mailchimp.R
+    "monitoreo_mailchimp_lectura.R", # Mailchimp  -> test-monitoreo-mailchimp.R
+    # Publicación del tablero en Cloudflare (2026-11-23): `.cf_http` construye su handle con
+    # timeout 120 s (la subida de un lote) y connecttimeout 15 s.
+    "publicar_cloudflare_api.R"    # Cloudflare    -> test-publicar-cloudflare-api.R
   )
 }
 

@@ -19,6 +19,11 @@
 #   POST /api/dashboard/tablero/paquete   lanza el job que arma el paquete descargable (dashboard_tablero_publicar.R)
 #   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
 #   GET  /api/dashboard/tablero/publicados  paquetes registrados en la sesión (dashboard_tablero_publicar.R)
+#   GET  /api/dashboard/tablero/enlace/nombre?propuesto=  nombre del enlace con su sufijo, sin red
+#                                         (dashboard_tablero_enlace.R)
+#   POST /api/dashboard/tablero/enlace    {nombre, reemplazar}: lanza el job que publica el enlace en Cloudflare
+#   GET  /api/dashboard/tablero/enlaces   enlaces de la cuenta unidos con el registro del proyecto
+#   DELETE /api/dashboard/tablero/enlaces/<nombre>  retira el enlace de Cloudflare
 #   POST /api/dashboard/tablero/plantilla {clave}: documento de una plantilla, SIN guardarlo
 #                                         (dashboard_tablero_plantillas.R)
 #   GET  /api/dashboard/tablero/plantillas  plantillas que aplican al estudio, con páginas y bloques; sin guardar nada
@@ -165,6 +170,35 @@ mount_dashboard_tablero <- function(pr) {
     plumber::pr_get("/api/dashboard/tablero/publicados", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
       c(list(ok = TRUE), .tablero_publicados(session_get(session_header(req))))
+    })) |>
+
+    # Enlace público en Cloudflare (dashboard_tablero_enlace.R). El nombre se arma sin red.
+    plumber::pr_get("/api/dashboard/tablero/enlace/nombre", serializer = .tablero_serializer(),
+                    wrap_endpoint(function(req, res, propuesto = NULL, ...) {
+      c(list(ok = TRUE), .tablero_enlace_nombre_propuesta(session_header(req), .tablero_param(propuesto)))
+    })) |>
+
+    # Lanza la publicación en segundo plano; el estado se consulta en /api/jobs/<job_id>.
+    plumber::pr_post("/api/dashboard/tablero/enlace", serializer = .tablero_serializer(),
+                     wrap_endpoint(function(req, res, ...) {
+      body <- .tablero_parse_body(req)
+      .tablero_body_campos(body, c("nombre", "reemplazar"))
+      if (!is.null(body$reemplazar) && !(is.logical(body$reemplazar) && length(body$reemplazar) == 1L &&
+                                         !is.na(body$reemplazar))) {
+        stop_api(400, "E_BAD_REQUEST", "'reemplazar' debe ser true o false.", details = list(campo = "reemplazar"))
+      }
+      .tablero_enlace_lanzar(session_header(req), body$nombre, isTRUE(body$reemplazar))
+    })) |>
+
+    # Consulta la cuenta de Cloudflare (con tiempo máximo) y el registro del proyecto; no escribe nada.
+    plumber::pr_get("/api/dashboard/tablero/enlaces", serializer = .tablero_serializer(),
+                    wrap_endpoint(function(req, res, ...) {
+      c(list(ok = TRUE), .tablero_enlaces_lista(session_header(req)))
+    })) |>
+
+    plumber::pr_delete("/api/dashboard/tablero/enlaces/<nombre>", serializer = .tablero_serializer(),
+                       wrap_endpoint(function(req, res, nombre) {
+      .tablero_enlace_retirar(session_header(req), nombre)
     })) |>
 
     # No escribe la clave ni marca el proyecto: el analista guarda con el PUT.

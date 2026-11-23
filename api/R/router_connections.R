@@ -33,18 +33,22 @@
     sheets = "google_sheets",
     google_sheets = "google_sheets",
     mailchimp = "mailchimp",
+    cloudflare = "cloudflare",
+    cf = "cloudflare",
     stop_api(400, "E_CONNECTION_PROVIDER", "Proveedor de conexión no soportado.")
   )
 }
 
 .connections_provider_label <- function(provider) {
   provider <- .connections_normalize_provider(provider)
-  switch(provider, surveymonkey = "SurveyMonkey", kobo = "KoboToolbox", google_sheets = "Google Sheets", mailchimp = "Mailchimp")
+  switch(provider, surveymonkey = "SurveyMonkey", kobo = "KoboToolbox", google_sheets = "Google Sheets", mailchimp = "Mailchimp",
+         cloudflare = "Cloudflare")
 }
 
 .connections_secret_name <- function(provider) {
   provider <- .connections_normalize_provider(provider)
-  switch(provider, surveymonkey = "sm_token", kobo = "kobo_token", mailchimp = "mailchimp_key")
+  switch(provider, surveymonkey = "sm_token", kobo = "kobo_token", mailchimp = "mailchimp_key",
+         cloudflare = "cloudflare_token")
 }
 
 .connections_profiles_supported <- function(provider) {
@@ -426,6 +430,8 @@
   if (identical(provider, "google_sheets")) {
     return(monitoreo_sheets_oauth_status())
   }
+  # Cloudflare guarda token y cuenta (publicar_cloudflare_api.R); su estado trae la cuenta y el subdominio.
+  if (identical(provider, "cloudflare")) return(.cf_credencial_estado())
   .connections_token_state(provider, sid, profile_id = profile_id, base_url = base_url)$status
 }
 
@@ -434,6 +440,7 @@
   state <- .connections_token_state(provider, sid, profile_id = profile_id, base_url = base_url)
   token <- as.character(state$token %||% "")[1]
   if (is.na(token) || !nzchar(token)) {
+    if (identical(provider, "cloudflare")) stop_api(400, "E_CLOUDFLARE_SIN_CREDENCIAL", CF_TEXTO_SIN_CREDENCIAL)
     code <- switch(provider, kobo = "E_KOBO_TOKEN", mailchimp = "E_MAILCHIMP_TOKEN", "E_SM_TOKEN")
     stop_api(
       400,
@@ -477,6 +484,7 @@
     prosecnur_secret_clear(.monitoreo_sheets_state_secret_name())
     return(monitoreo_sheets_oauth_status())
   }
+  if (identical(provider, "cloudflare")) return(.cf_credencial_borrar())
   secret_name <- .connections_secret_name(provider)
   if (.connections_supports_ephemeral(provider) &&
       !is.null(sid) && nzchar(sid) &&
@@ -534,6 +542,7 @@
 .connections_check <- function(provider, sid = NULL, base_url = NULL, profile_id = NULL) {
   provider <- .connections_normalize_provider(provider)
   if (identical(provider, "surveymonkey")) return(.connections_check_surveymonkey(sid, profile_id = profile_id))
+  if (identical(provider, "cloudflare")) return(.cf_conexion_probar())
   if (identical(provider, "mailchimp")) {
     key <- .connections_token_require("mailchimp", sid)
     return(tryCatch(list(ok = TRUE, provider = "mailchimp", status_code = 200L, count = length(mailchimp_api_lists(key))),
@@ -565,7 +574,8 @@ mount_connections <- function(pr) {
           .connections_token_status("surveymonkey", sid),
           .connections_token_status("kobo", sid),
           .connections_token_status("google_sheets", sid),
-          .connections_token_status("mailchimp", sid)
+          .connections_token_status("mailchimp", sid),
+          .connections_token_status("cloudflare", sid)
         )
       )
     })) |>
@@ -578,6 +588,10 @@ mount_connections <- function(pr) {
       if (identical(provider, "google_sheets")) {
         payload <- parsed$oauth %||% parsed$client_config %||% parsed$token %||% parsed
         return(monitoreo_sheets_oauth_accept(payload, parsed$redirect_uri %||% ""))
+      }
+      # Cloudflare: token y cuenta, con el formato validado sin red.
+      if (identical(provider, "cloudflare")) {
+        return(.cf_credencial_guardar(parsed$token, parsed$account_id %||% parsed$accountId))
       }
       .connections_token_save(
         provider,
