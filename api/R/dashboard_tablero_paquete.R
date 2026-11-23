@@ -14,8 +14,10 @@
 #                                  un archivo por corte EFECTIVO que el visor pide
 #                                  (`.tablero_paquete_plan`): los filtros fijos del bloque
 #                                  y de la página más los del lector que el bloque acepta
+#   datos/_recorridos/<recorrido>/ gráficos propios de cada recorrido por estado y "comparar por"
+#                                  de cada escena (dashboard_tablero_paquete_escenas.R)
 #   recursos/<id>.<png|jpg>        cada imagen que cita el documento (logos; la imagen de un
-#                                  paso es uno de ellos), copiada del archivo del proyecto
+#                                  elemento de una escena es uno de ellos), copiada del archivo del proyecto
 #                                  (dashboard_tablero_imagenes.R)
 #   recursos/geo.json              los polígonos de las áreas, si hay mapas (dashboard_tablero_geo.R)
 #   <cada JSON anterior>.js        la misma información para abrir el paquete desde el disco
@@ -56,10 +58,15 @@ TABLERO_PAQUETE_CLAVES <- c(
   # documento ampliado (dashboard_tablero_modelo_capas.R)
   "logos", "alt", "paletas", "rotulos", "formas", "agrupaciones", "territorio", "nivel",
   "ambitos", "ubigeo", "filtro", "items", "comparar_total", "vistas", "recorridos", "estilo", "patron",
-  "logo", "estudio", "fecha", "numero", "margen", "pasos", "maqueta", "foco", "foco_b", "item",
-  "filtro_a", "filtro_b", "comparar", "titular", "apoyo", "nota", "puntos", "alinear", "enfasis",
-  "anotaciones", "ancla", "ancla_fin", "lado", "dx", "dy", "construir", "transicion", "duracion", "tramo",
-  "imagen", "imagen_alt", "division", "mapa_modo", "saltar_sin_cifra",
+  "logo", "estudio", "fecha", "numero", "margen", "pasos", "item", "comparar", "titular", "apoyo", "puntos",
+  "alinear", "ancla", "ancla_fin", "lado", "dx", "dy", "tramo", "imagen", "division", "saltar_sin_cifra",
+  # escenas de los recorridos (dashboard_tablero_escenas.R). La nota del expositor no viaja y
+  # `nota` no está en la lista: si un cambio la dejara pasar, el paquete falla en lugar de publicarla.
+  "graficos", "clase", "encuadre", "principal", "composicion", "lectura", "elementos", "vista", "forma",
+  "texto", "autor", "lugar", "figura", "color", "caja", "x", "y", "resaltada", "movimiento", "llegada",
+  "por_partes", "segundos",
+  # archivos de datos de los recorridos (dashboard_tablero_paquete_escenas.R)
+  "recorrido", "escena",
   # archivos de datos
   "pagina", "corte", "resultados", "bloque", "resultado", "variable", "codigo",
   # resultado de una consulta
@@ -113,8 +120,8 @@ TABLERO_PAQUETE_CLAVES <- c(
                                              escalas = 1L, territorio = 1L, origen = 1L)
 
 # Lo que el documento guarda y no viaja al paquete publicado: la nota del
-# expositor de cada paso (material interno del analista; la nota de una
-# anotación sí se ve en la lámina) y la lista de preguntas excluidas.
+# expositor de cada escena (material interno del analista; el texto de una
+# anotación sí se ve) y la lista de preguntas excluidas.
 .tablero_paquete_documento_publico <- function(documento) {
   documento["excluidas"] <- NULL
   documento$recorridos <- lapply(documento$recorridos, function(r) {
@@ -227,6 +234,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 # territorial.
 .tablero_paquete_variables_usadas <- function(documento) {
   out <- c(as.character(unlist(documento$cortes$variables)), documento$territorio$variable)
+  # "Comparar por" de las escenas (dashboard_tablero_escenas.R).
+  for (r in documento$recorridos %||% list()) for (e in r$pasos %||% list()) out <- c(out, e$estado$comparar)
   for (p in documento$paginas) {
     out <- c(out, p$filtro$variable)
     for (b in p$bloques) {
@@ -659,7 +668,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   carpetas <- carpetas[nzchar(carpetas)]
   vacias_permitidas <- as.character(unlist(indice$carpetas))
   raiz_de_archivos <- unique(dirname(presentes))
-  ajenas <- setdiff(carpetas, c(vacias_permitidas, raiz_de_archivos, "datos"))
+  ajenas <- setdiff(carpetas, c(vacias_permitidas, raiz_de_archivos, "datos", file.path("datos", TABLERO_PAGINA_RESERVADA)))
   if (length(ajenas)) {
     .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA",
       sprintf("El paquete trae la carpeta '%s', que no está en la lista de lo que puede viajar.", ajenas[[1]]),
@@ -849,7 +858,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   # lo que el documento declara para ella. Un estudio de varias bases exige que el
   # tablero fije la suya (D8); cada base se comprueba con su fuente: preguntas de
   # texto, cruces con filtro sobre las mismas filas y códigos de sus agrupaciones.
-  ctx <- .tablero_ctx(sid, documento)
+  # Los gráficos propios de los recorridos se calculan y comprueban como bloques de una
+  # página más (dashboard_tablero_escenas.R); `tablero.json` sale del documento sin ellos.
+  ctx <- .tablero_ctx(sid, .tablero_documento_con_graficos(documento))
   .tablero_paquete_exigir_bases(ctx)
   avanzar("base", percent = 10, message = "Bases preparadas")
   codigos <- .tablero_paquete_codigos_base(ctx)
@@ -911,6 +922,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       resultados_pagina[[p$id]][[a$nombre]] <- res
     }
   }
+  # Gráficos propios y "comparar por" de las escenas (dashboard_tablero_paquete_escenas.R).
+  .tablero_paquete_escenas_escribir(ctx, documento, categorias, codigos, escribir)
   # Clase de cada estado del lector: los resultados que lee en cada página.
   clases <- vapply(seq_along(estados), function(i) {
     res <- list()

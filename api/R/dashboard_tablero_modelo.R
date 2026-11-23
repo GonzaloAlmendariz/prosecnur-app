@@ -33,7 +33,8 @@
 #                 items[{id, medida, variables, codigo}], comparar_total, base_datos
 #                 (null hereda la de la página) y comparar_bases[{base_datos, variable}]
 #   vistas[]      id, nombre, pagina, filtro[]
-#   recorridos[]  id, nombre, estilo, patron, pasos[]
+#   recorridos[]  id, nombre, estilo, patron, graficos[] (propios del recorrido) y pasos[]
+#                 (escenas; dashboard_tablero_escenas.R)
 #
 # Las capas que no son páginas ni bloques se validan en
 # dashboard_tablero_modelo_capas.R.
@@ -339,6 +340,12 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .tablero_validar_ids <- function(paginas) {
   ids_p <- vapply(paginas, `[[`, "", "id")
+  # `_recorridos` es la carpeta de los recorridos en el paquete (dashboard_tablero_escenas.R).
+  if (TABLERO_PAGINA_RESERVADA %in% ids_p) {
+    .tablero_invalido("E_TABLERO_INVALIDO",
+      sprintf("El id de página '%s' está reservado para los recorridos.", TABLERO_PAGINA_RESERVADA),
+      pagina = TABLERO_PAGINA_RESERVADA)
+  }
   if (anyDuplicated(ids_p)) {
     .tablero_invalido("E_TABLERO_ID_DUPLICADO", "Dos páginas del tablero tienen el mismo identificador.",
                       ids = as.list(unique(ids_p[duplicated(ids_p)])))

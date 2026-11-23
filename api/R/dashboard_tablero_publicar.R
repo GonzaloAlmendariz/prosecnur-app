@@ -95,7 +95,7 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
               # Varias bases (contrato E3 §15): con más de una base y el tablero sin fijar la suya,
               # el armado falla con E_TABLERO_BASE_SIN_FIJAR (D8); el resumen lo anticipa.
               bases = list(usadas = list(), sin_fijar = .tablero_base_sin_fijar(documento, info),
-                           faltantes = as.list(.tablero_bases_faltantes(documento, info)),
+                           faltantes = as.list(.tablero_bases_faltantes(.tablero_documento_con_graficos(documento), info)),
                            predeterminada = documento$bases$predeterminada %||% (if (is.na(info$activa)) NULL else info$activa)),
               estados = 0L, tope = TABLERO_PAQUETE_MAX_ESTADOS, pasa_tope = FALSE,
               archivos_de_datos = 0L, archivos_js = 0L, peso_estimado_bytes = 0L, segundos_estimados = 0,
@@ -105,8 +105,9 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
                            visor = !is.null(.tablero_paquete_visor_origen())),
               efecto = NULL, recorridos = list(total = 0L, recorridos = list()), omitidos = list())
   if (!paginas) return(out)
-  ctx <- .tablero_ctx(sid, documento)
-  out$bases$usadas <- as.list(.tablero_bases_usadas(documento, .tablero_ctx_activa(ctx)))
+  # Los gráficos propios de los recorridos cuentan como bloques para las bases (dashboard_tablero_escenas.R).
+  ctx <- .tablero_ctx(sid, .tablero_documento_con_graficos(documento))
+  out$bases$usadas <- as.list(.tablero_bases_usadas(ctx$documento, .tablero_ctx_activa(ctx)))
   # Sin base fija o con una base que ya no existe no se calcula nada más: el armado fallaría igual.
   if (isTRUE(out$bases$sin_fijar) || length(out$bases$faltantes)) return(out)
   fuente <- .tablero_ctx_fuente(ctx)
@@ -122,7 +123,8 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   # Sobre el tope no se arma el plan (sería tan largo como el armado): basta el número de estados.
   if (out$pasa_tope) return(out)
   plan <- .tablero_paquete_plan(documento, categorias, activa)
-  archivos <- length(.tablero_paquete_plan_rutas(plan))
+  # Más los de `datos/_recorridos/` (dashboard_tablero_paquete_escenas.R).
+  archivos <- length(.tablero_paquete_plan_rutas(plan)) + length(.tablero_paquete_escenas_rutas(documento, categorias, activa))
   out$archivos_de_datos <- as.integer(archivos)
   # Cada JSON que lee el visor (tablero, datos, geo y ficha del estudio) va también como .js.
   out$archivos_js <- as.integer(archivos + 1L + as.integer(out$viaja$geo) + as.integer(out$viaja$ficha))

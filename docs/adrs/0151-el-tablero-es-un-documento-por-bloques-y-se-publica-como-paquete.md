@@ -335,6 +335,22 @@ jerarquía por tipografía e íconos del shim de lucide. Los controles comunes v
 las tres secciones restantes (Datos, Recorridos, Publicación) usan los mismos. La paleta de partida del tablero sigue
 la del módulo Gráficos, para que un mismo dato lleve los mismos colores en el tablero y en el PPT.
 
+## Enmienda del 2026-11-22: los recorridos son escenas
+
+Decisión de Gonzalo del 2026-11-22 (vuelo con reacomodo y responder en vivo). Detalle en
+`docs/qa/diseno-recorridos-escenas-2026-11-22.md`.
+
+- Un paso de recorrido es una escena: encuadre de hasta cuatro bloques (o una página entera) con su principal,
+  composición de una lista cerrada, capa de presentación (cifra, anotación, cita, imagen y forma), estado
+  (filtro declarado, opción resaltada y "comparar por"), movimiento y nota del expositor.
+- Un recorrido puede tener gráficos propios (`graficos`), con ids únicos en todo el documento.
+- Sigue en `tablero/v1`, que no salió en ninguna versión. Una lámina guardada se lee como escena al abrir el
+  tablero, sin perder campos; las claves de lámina no se escriben más. El candado de versión no cambia.
+- El paquete suma `datos/_recorridos/<recorrido>/`: gráficos propios en cada estado declarado y las comparaciones
+  de cada escena en su estado. La nota del expositor sigue sin viajar y `nota` sale de la lista cerrada.
+- Responder en vivo no escribe el documento. En la app usa consultas sueltas; en el tablero publicado solo
+  ofrece lo que el paquete trae. Una suma de opciones se toma de una agrupación declarada.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

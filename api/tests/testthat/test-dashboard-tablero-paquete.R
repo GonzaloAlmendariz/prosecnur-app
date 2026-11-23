@@ -305,7 +305,7 @@ test_that("el documento completo (vistas, recorridos, agrupaciones, territorio) 
   expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
 })
 
-test_that("la nota del expositor y las preguntas excluidas no viajan; la nota de una anotación sí", {
+test_that("la nota del expositor y las preguntas excluidas no viajan; el texto de una anotación sí", {
   sid <- .tp_abrir()
   doc <- .tp_doc_acg()
   doc$excluidas <- list("whynotconsent")
@@ -317,7 +317,8 @@ test_that("la nota del expositor y las preguntas excluidas no viajan; la nota de
   expect_false("excluidas" %in% names(t))
   paso <- t$recorridos[[1]]$pasos[[1]]
   expect_false("nota" %in% names(paso))
-  expect_identical(paso$anotaciones[[1]]$nota, "La más alta")
+  # La lámina se publica como escena: la nota de la anotación pasa a su texto (dashboard_tablero_escenas_migrar.R).
+  expect_identical(paso$elementos[[1]]$texto, "La más alta")
   texto <- paste(readLines(file.path(p$destino, "tablero.json"), warn = FALSE), collapse = "")
   expect_false(grepl("Interno: revisar", texto, fixed = TRUE))
   expect_false(grepl("whynotconsent", texto, fixed = TRUE))
@@ -337,8 +338,9 @@ test_that("debajo del primer nivel de rotulos, formas y agrupaciones rige la lis
   fx$cortes$formas$E2_sex <- list(clave_ajena = "x")
   expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
   fx$cortes$formas$E2_sex <- "segmentado"
-  # En paletas son libres la lista y el código; debajo, nada.
-  fx$paletas[[b]]$sex$`1` <- list(color = "#2F6DB5")
+  # En paletas son libres la lista y el código; debajo, nada. (`color` sí está en la lista cerrada
+  # desde las escenas, por el elemento forma: la clave de prueba es otra.)
+  fx$paletas[[b]]$sex$`1` <- list(hexadecimal = "#2F6DB5")
   expect_identical(.tp_codigo(.tablero_paquete_claves_json(fx, "tablero.json")), "E_TABLERO_PAQUETE_LISTA")
   fx$paletas[[b]]$sex$`1` <- "#2F6DB5"
   # En escalas y territorio solo la base es libre.

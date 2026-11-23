@@ -406,16 +406,6 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
 
 # --- Vistas y recorridos ---------------------------------------------------------------
 
-# Índice del documento para validar referencias: página de cada bloque e ids de
-# los ítems de cada bloque.
-.tablero_indice_bloques <- function(paginas) {
-  out <- list()
-  for (p in paginas) for (b in p$bloques) {
-    out[[b$id]] <- list(pagina = p$id, items = vapply(b$consulta$items %||% list(), `[[`, "", "id"))
-  }
-  out
-}
-
 .tablero_exigir_pagina <- function(pagina, ids_paginas, contexto) {
   if (!is.null(pagina) && !pagina %in% ids_paginas) {
     .tablero_falla("E_TABLERO_INVALIDO", sprintf("La página '%s' no existe en el tablero.", pagina), contexto,
@@ -459,165 +449,48 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
        margen = .tablero_opcion(x$margen %||% d$margen, c("normal", "amplio"), "patron.margen", contexto))
 }
 
-.TABLERO_CLAVES_PASO <- c("id", "maqueta", "pagina", "foco", "foco_b", "item", "filtro", "filtro_a", "filtro_b",
-                          "comparar", "titular", "apoyo", "nota", "puntos", "alinear", "enfasis", "anotaciones",
-                          "construir", "transicion", "duracion", "tramo", "imagen", "imagen_alt", "division",
-                          "mapa_modo", "saltar_sin_cifra")
-
-.tablero_norm_anotacion <- function(a, contexto) {
-  if (!.tablero_es_objeto(a) || !length(a)) {
-    .tablero_falla("E_TABLERO_INVALIDO", "Cada anotación debe ser un objeto con su id, tipo y ancla.", contexto)
-  }
-  .tablero_exigir_claves(a, c("id", "tipo", "ancla", "ancla_fin", "lado", "nota", "dx", "dy"), "Una anotación", contexto)
-  id <- .tablero_id(a$id, "una anotación", contexto)
-  ctx <- c(contexto, anotacion = id)
-  a <- .tablero_nulos_en(a, c("ancla_fin", "lado"))
-  ancla <- if (.tablero_es_texto1(a$ancla) && nzchar(trimws(a$ancla))) trimws(a$ancla) else ""
-  if (!nzchar(ancla)) {
-    .tablero_falla("E_TABLERO_INVALIDO", "La anotación necesita el código de la opción donde se ancla.", ctx,
-                   campo = "ancla")
-  }
-  fin <- a$ancla_fin
-  if (!is.null(fin) && !(.tablero_es_texto1(fin) && nzchar(trimws(fin)))) {
-    .tablero_falla("E_TABLERO_INVALIDO", "'ancla_fin' debe ser el código de una opción.", ctx, campo = "ancla_fin")
-  }
-  list(id = id, tipo = .tablero_opcion(a$tipo, TABLERO_ANOTACIONES, "anotaciones.tipo", ctx, nulo = FALSE),
-       ancla = ancla, ancla_fin = if (is.null(fin)) NULL else trimws(fin),
-       lado = .tablero_opcion(a$lado, c("a", "b"), "anotaciones.lado", ctx),
-       nota = .tablero_texto(a$nota, 300L),
-       dx = .tablero_entero_libre(a$dx %||% 0L, "dx", -5000, 5000, ctx),
-       dy = .tablero_entero_libre(a$dy %||% 0L, "dy", -5000, 5000, ctx))
-}
-
-# Un bloque que nombra un paso: existe y, si el paso dice su página, está en ella.
-.tablero_exigir_bloque_paso <- function(bloque, pagina, indice, contexto) {
-  if (is.null(bloque)) return(invisible(TRUE))
-  info <- indice[[bloque]]
-  if (is.null(info)) {
-    .tablero_falla("E_TABLERO_INVALIDO", sprintf("El bloque '%s' no existe en el tablero.", bloque), contexto,
-                   bloque = bloque)
-  }
-  if (!is.null(pagina) && !identical(info$pagina, pagina)) {
-    .tablero_falla("E_TABLERO_INVALIDO",
-      sprintf("El bloque '%s' está en la página '%s', no en '%s'.", bloque, info$pagina, pagina), contexto,
-      bloque = bloque, pagina = pagina)
-  }
-  invisible(TRUE)
-}
-
-.tablero_norm_paso <- function(x, indice, ids_paginas, cortes, recorrido, ids_logos = character(0)) {
-  if (!.tablero_es_objeto(x) || !length(x)) {
-    .tablero_falla("E_TABLERO_INVALIDO", "Cada paso del recorrido debe ser un objeto con su id y su maqueta.",
-                   list(recorrido = recorrido))
-  }
-  id <- .tablero_id(x$id, "un paso", list(recorrido = recorrido))
-  ctx <- list(recorrido = recorrido, paso = id)
-  .tablero_exigir_claves(x, .TABLERO_CLAVES_PASO, "Un paso del recorrido", ctx)
-  x <- .tablero_nulos_en(x, c("pagina", "foco", "foco_b", "item", "comparar", "alinear", "enfasis", "construir",
-                              "transicion", "duracion", "tramo", "imagen", "division", "mapa_modo"))
-  id_o_nulo <- function(v, que) if (is.null(v)) NULL else .tablero_id(v, que, ctx)
-  pagina <- id_o_nulo(x$pagina, "la página del paso")
-  .tablero_exigir_pagina(pagina, ids_paginas, ctx)
-  foco <- id_o_nulo(x$foco, "el bloque del paso")
-  foco_b <- id_o_nulo(x$foco_b, "el segundo bloque del paso")
-  .tablero_exigir_bloque_paso(foco, pagina, indice, ctx)
-  .tablero_exigir_bloque_paso(foco_b, pagina, indice, ctx)
-  item <- id_o_nulo(x$item, "el ítem del paso")
-  if (!is.null(item) && (is.null(foco) || !item %in% indice[[foco]]$items)) {
-    .tablero_falla("E_TABLERO_INVALIDO",
-      sprintf("El ítem '%s' no es una cifra del bloque '%s'.", item, foco %||% ""), ctx, item = item,
-      bloque = foco %||% NA_character_)
-  }
-  imagen <- id_o_nulo(x$imagen, "la imagen del paso")
-  if (!is.null(imagen) && !imagen %in% ids_logos) {
-    .tablero_falla("E_TABLERO_INVALIDO",
-      sprintf("La imagen '%s' del paso no es uno de los logos del tablero.", imagen), ctx, imagen = imagen,
-      logos = as.list(ids_logos))
-  }
-  tramo <- x$tramo
-  if (!is.null(tramo)) {
-    tramo <- .tablero_arreglo(tramo, "tramo", ctx)
-    d <- if (length(tramo) == 2L) .tablero_entero_libre(tramo[[1]], "tramo", 0, 10000, ctx) else NULL
-    h <- if (length(tramo) == 2L) .tablero_entero_libre(tramo[[2]], "tramo", 1, 10000, ctx) else NULL
-    if (is.null(d) || is.null(h) || h <= d) {
-      .tablero_falla("E_TABLERO_INVALIDO", "'tramo' debe ser [desde, hasta], con hasta mayor que desde.", ctx,
-                     campo = "tramo")
-    }
-    tramo <- list(d, h)
-  }
-  division <- x$division
-  if (!is.null(division) && !(is.numeric(division) && length(division) == 1L && is.finite(division) &&
-                               division >= 0.3 && division <= 0.75)) {
-    .tablero_falla("E_TABLERO_INVALIDO", "'division' debe ser una proporción entre 0.3 y 0.75.", ctx,
-                   campo = "division")
-  }
-  enfasis <- x$enfasis
-  if (!is.null(enfasis) && !(.tablero_es_texto1(enfasis) && nzchar(trimws(enfasis)))) {
-    .tablero_falla("E_TABLERO_INVALIDO", "'enfasis' debe ser el código de una opción.", ctx, campo = "enfasis")
-  }
-  puntos <- .tablero_arreglo(x$puntos, "puntos", ctx)
-  if (!all(vapply(puntos, .tablero_es_texto1, logical(1)))) {
-    .tablero_falla("E_TABLERO_INVALIDO", "'puntos' debe ser una lista de textos.", ctx, campo = "puntos")
-  }
-  anotaciones <- lapply(.tablero_arreglo(x$anotaciones, "anotaciones", ctx), .tablero_norm_anotacion, contexto = ctx)
-  .tablero_exigir_unicos(vapply(anotaciones, `[[`, "", "id"), "anotaciones del paso", ctx)
-  list(
-    id = id,
-    maqueta = .tablero_opcion(x$maqueta, TABLERO_MAQUETAS, "maqueta", ctx, nulo = FALSE),
-    pagina = pagina, foco = foco, foco_b = foco_b, item = item,
-    filtro = .tablero_norm_pares_declarados(x$filtro, "filtro", cortes, ctx),
-    filtro_a = .tablero_norm_pares_declarados(x$filtro_a, "filtro_a", cortes, ctx),
-    filtro_b = .tablero_norm_pares_declarados(x$filtro_b, "filtro_b", cortes, ctx),
-    comparar = .tablero_opcion(x$comparar, c("filtros", "graficos"), "comparar", ctx),
-    titular = .tablero_texto(x$titular, 300L),
-    apoyo = .tablero_texto(x$apoyo, 1000L),
-    nota = .tablero_texto(x$nota, 4000L),
-    puntos = lapply(puntos, .tablero_texto, max_chars = 300L),
-    alinear = .tablero_opcion(x$alinear, c("izquierda", "centro"), "alinear", ctx),
-    enfasis = if (is.null(enfasis)) NULL else trimws(enfasis),
-    anotaciones = anotaciones,
-    construir = if (is.null(x$construir)) NULL else .tablero_logico(x$construir, "construir", NULL, ctx),
-    transicion = .tablero_opcion(x$transicion, TABLERO_TRANSICIONES, "transicion", ctx),
-    duracion = .tablero_entero_libre(x$duracion, "duracion", 2, 120, ctx),
-    tramo = tramo,
-    imagen = imagen,
-    imagen_alt = .tablero_texto(x$imagen_alt, 300L),
-    division = division,
-    mapa_modo = .tablero_opcion(x$mapa_modo, c("coropleta", "burbujas"), "mapa_modo", ctx),
-    saltar_sin_cifra = .tablero_logico(x$saltar_sin_cifra, "saltar_sin_cifra", FALSE, ctx)
-  )
-}
-
-#' Recorridos: `[{id, nombre, estilo, patron, pasos[]}]`
+#' Recorridos: `[{id, nombre, estilo, patron, graficos[], pasos[]}]`
 #'
-#' Forma de cada paso y sus referencias: la página, el bloque (`foco`, `foco_b`)
-#' y el ítem (`item`, por id) existen en el documento, el bloque está en la
-#' página del paso, los filtros (`filtro`, `filtro_a`, `filtro_b`) están
-#' declarados en `cortes` y la imagen (`imagen`) es uno de los logos.
+#' Cada paso es una escena (dashboard_tablero_escenas.R); una lámina guardada antes se
+#' lee como escena (dashboard_tablero_escenas_migrar.R). Los gráficos propios de un
+#' recorrido tienen ids únicos en todo el documento, junto con los bloques de las páginas.
 #' @keywords internal
 .tablero_norm_recorridos <- function(x, paginas, cortes, logos = list()) {
-  ids_logos <- vapply(logos, `[[`, "", "id")
-  ids_paginas <- vapply(paginas, `[[`, "", "id")
-  indice <- .tablero_indice_bloques(paginas)
-  recorridos <- lapply(.tablero_arreglo(x, "recorridos"), function(r) {
+  crudos <- .tablero_arreglo(x, "recorridos")
+  for (r in crudos) {
     if (!.tablero_es_objeto(r) || !length(r)) {
       .tablero_falla("E_TABLERO_INVALIDO", "Cada recorrido debe ser un objeto con su id y sus pasos.",
                      campo = "recorridos")
     }
-    id <- .tablero_id(r$id, "un recorrido")
+  }
+  ids <- vapply(crudos, function(r) .tablero_id(r$id, "un recorrido"), "")
+  .tablero_exigir_unicos(ids, "recorridos")
+  graficos <- stats::setNames(lapply(seq_along(crudos), function(i) {
+    .tablero_exigir_claves(crudos[[i]], TABLERO_CLAVES_RECORRIDO, "Un recorrido", list(recorrido = ids[[i]]))
+    .tablero_norm_graficos_propios(crudos[[i]]$graficos, ids[[i]])   # dashboard_tablero_escenas.R
+  }), ids)
+  # Un id de gráfico propio no repite el de un bloque de página ni el de otro gráfico.
+  todos <- c(unlist(lapply(paginas, function(p) vapply(p$bloques, `[[`, "", "id")), use.names = FALSE),
+             unlist(lapply(graficos, function(g) vapply(g, `[[`, "", "id")), use.names = FALSE))
+  .tablero_exigir_unicos(todos, "bloques o gráficos de recorrido")
+  ref <- list(indice = .tablero_escenas_indice(paginas, graficos), ids_paginas = vapply(paginas, `[[`, "", "id"),
+              cortes = cortes, ids_logos = vapply(logos, `[[`, "", "id"))
+  lapply(seq_along(crudos), function(i) {
+    r <- crudos[[i]]
+    id <- ids[[i]]
     ctx <- list(recorrido = id)
-    .tablero_exigir_claves(r, c("id", "nombre", "estilo", "patron", "pasos"), "Un recorrido", ctx)
-    pasos <- lapply(.tablero_arreglo(r$pasos, "pasos", ctx), .tablero_norm_paso,
-                    indice = indice, ids_paginas = ids_paginas, cortes = cortes, recorrido = id,
-                    ids_logos = ids_logos)
-    .tablero_exigir_unicos(vapply(pasos, `[[`, "", "id"), "pasos del recorrido", ctx)
+    pasos <- lapply(.tablero_arreglo(r$pasos, "pasos", ctx), function(p) {
+      ctx_p <- c(ctx, paso = if (.tablero_es_objeto(p) && .tablero_es_texto1(p$id)) p$id else NA_character_)
+      if (.tablero_paso_es_lamina(p, ctx_p)) p <- .tablero_lamina_a_escena(p, ref$indice, id)   # dashboard_tablero_escenas_migrar.R
+      .tablero_norm_escena(p, ref, id)
+    })
+    .tablero_exigir_unicos(vapply(pasos, `[[`, "", "id"), "escenas del recorrido", ctx)
     list(id = id, nombre = .tablero_texto(r$nombre, 120L),
          estilo = .tablero_opcion(r$estilo %||% "editorial", TABLERO_ESTILOS_RECORRIDO, "estilo", ctx),
          patron = .tablero_norm_patron(r$patron, ctx),
+         graficos = graficos[[i]],
          pasos = pasos)
   })
-  .tablero_exigir_unicos(vapply(recorridos, `[[`, "", "id"), "recorridos")
-  recorridos
 }
 
 # --- Tope de variables de un bloque ----------------------------------------------------

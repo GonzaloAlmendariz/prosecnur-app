@@ -3,7 +3,8 @@
 # Lo que fija este archivo:
 #   1. Error al guardar: lo que se comprueba con el documento solo (página, bloque,
 #      ítem, logo, filtro declarado). Borrar un bloque que un paso muestra sin quitar
-#      el paso hace fallar el guardado.
+#      el paso hace fallar el guardado. Los pasos se escriben como láminas: así este
+#      archivo prueba también que una lámina guardada se lee como escena.
 #   2. Aviso por paso: lo que necesita la base o quedó huérfano por un cambio
 #      posterior (categoría del filtro, ancla, énfasis, tope de dos preguntas,
 #      filtro fijo que prevalece, imagen borrada). Nada se descarta: se lista.
@@ -108,8 +109,12 @@ test_that("sin referencias rotas: revisión en cero y el paquete trae el recorri
   declaradas <- as.character(unlist(doc$cortes$variables))
   vistos <- 0L
   for (paso in doc$recorridos[[1]]$pasos) {
-    pg <- Filter(function(p) identical(p$id, paso$pagina), doc$paginas)[[1]]
-    for (filtro in list(paso$filtro, paso$filtro_a, paso$filtro_b)) for (b in pg$bloques) {
+    # Cada escena con página: el filtro de la escena y, en una comparación, el de cada lado.
+    if (is.null(paso$encuadre$pagina)) next
+    pg <- Filter(function(p) identical(p$id, paso$encuadre$pagina), doc$paginas)[[1]]
+    filtros <- c(list(paso$estado$filtro),
+                 lapply(paso$encuadre$bloques, function(e) .tablero_filtros_del_lado(paso$estado$filtro, e$filtro)))
+    for (filtro in filtros) for (b in pg$bloques) {
       cb <- .tablero_visor_corte_del_bloque(b, pg, filtro, .tablero_territorio_del_bloque(doc, pg, b, estudio_active_base(sid)))
       ruta <- file.path(destino, "datos", pg$id, .tablero_paquete_nombre_estado(.tablero_visor_ordenar_corte(cb$aplica, declaradas)))
       expect_true(file.exists(ruta), info = paste(paso$id, b$id))
@@ -131,7 +136,9 @@ test_that("referencias huérfanas: cada una se lista en su paso con su causa, si
   pasos[[2]]$anotaciones[[1]]$ancla <- "77"                                      # opción que la pregunta no tiene
   pasos[[3]]$anotaciones[[1]]$ancla <- "Mujer"                                   # un rótulo no es un código
   pasos[[4]]$anotaciones[[1]]$ancla <- "4"                                       # M4_employment sí tiene 4: válido
-  pasos[[1]]$anotaciones <- list(list(id = "a0", tipo = "llamada", ancla = "1"))  # portada sin bloque
+  # Una anotación en una portada no tenía dónde dibujarse: al leer la lámina como escena no pasa
+  # (dashboard_tablero_escenas_migrar.R) y ya no es un aviso.
+  pasos[[1]]$anotaciones <- list(list(id = "a0", tipo = "llamada", ancla = "1"))
   # Tope: la página fija Sexo y el bloque fija Educación; el paso suma Distrito.
   pasos[[5]]$filtro <- list(list(variable = "M5_district", codigo = "olivos"))
   # Filtro fijo que prevalece: el paso pide Educación = 1 donde el bloque fija Educación = 3.
@@ -143,7 +150,7 @@ test_that("referencias huérfanas: cada una se lista en su paso con su causa, si
   expect_true("s_conf|filtro_sin_estado|zzz" %in% avisos)
   expect_true("s_conf|ancla_huerfana|77" %in% avisos)
   expect_true("s_comp|ancla_huerfana|Mujer" %in% avisos)
-  expect_true("s_portada|anotacion_sin_bloque|" %in% avisos)
+  expect_false(any(grepl("^s_portada", avisos)))
   expect_true("s_mujeres|filtro_fuera_del_tope|olivos" %in% avisos)
   expect_true("s_fijo|filtro_fijo_prevalece|1" %in% avisos)
   expect_false(any(grepl("^s_cruce", avisos)))
@@ -152,7 +159,7 @@ test_that("referencias huérfanas: cada una se lista en su paso con su causa, si
   # Cada aviso dice su causa y nombra lo que falla.
   a <- Filter(function(p) identical(p$paso, "s_conf"), rev$recorridos[[1]]$pasos)[[1]]$avisos
   ancla <- Filter(function(x) identical(x$codigo, "ancla_huerfana"), a)[[1]]
-  expect_identical(ancla$anotacion, "a1")
+  expect_identical(ancla$elemento, "a1")
   expect_identical(ancla$bloque, "confianza")
   expect_match(ancla$mensaje, "no es una opción", fixed = TRUE)
 

@@ -274,123 +274,978 @@
       "id": "r_gerencia",
       "nombre": "Para la gerencia",
       "estilo": "editorial",
-      "patron": { "logo": "arriba", "estudio": true, "fecha": false, "numero": true, "margen": "normal" },
+      "patron": {
+        "logo": "arriba",
+        "estudio": true,
+        "fecha": false,
+        "numero": true,
+        "margen": "normal"
+      },
+      "graficos": [
+        {
+          "id": "g_trabajo",
+          "tipo": "barras",
+          "consulta": {
+            "medida": "frecuencia",
+            "variables": [
+              "M4_employment"
+            ],
+            "cruce": null,
+            "cortes": true,
+            "filtro": null,
+            "items": [],
+            "comparar_total": false,
+            "base_datos": null
+          },
+          "aspecto": {
+            "titulo": "Situación laboral"
+          },
+          "interaccion": {}
+        }
+      ],
       "pasos": [
         {
-          "id": "s_portada",
-          "maqueta": "portada",
-          "pagina": "p_panorama",
-          "foco": null,
-          "foco_b": null,
-          "item": null,
-          "filtro": [],
-          "filtro_a": [],
-          "filtro_b": [],
-          "comparar": null,
+          "id": "e_portada",
+          "clase": "portada",
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [],
+            "principal": null
+          },
+          "composicion": null,
+          "division": null,
           "titular": "Convivencia en Lima Metropolitana",
-          "apoyo": "",
-          "nota": "Presentar el objetivo del estudio.",
+          "apoyo": "Primera medición",
           "puntos": [],
           "alinear": "centro",
-          "enfasis": null,
-          "anotaciones": [],
-          "construir": null,
-          "transicion": "fundido",
-          "duracion": 8,
-          "tramo": null,
-          "imagen": null,
-          "imagen_alt": "",
-          "division": null,
-          "mapa_modo": null,
-          "saltar_sin_cifra": false
+          "lectura": "Este informe resume la primera medición en Lima Metropolitana.",
+          "elementos": [
+            {
+              "id": "x1",
+              "tipo": "imagen",
+              "imagen": "6f1c2a9e-3b7d-4e1a-9c55-2d8f0b7a4e13",
+              "alt": "Logo del estudio",
+              "caja": {
+                "x": 0.42,
+                "y": 0.08,
+                "ancho": 0.16,
+                "alto": 0.12
+              }
+            }
+          ],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": "fundido",
+            "por_partes": false,
+            "segundos": 8
+          },
+          "saltar_sin_cifra": false,
+          "nota": "Presentar el objetivo del estudio."
         },
         {
-          "id": "s_confianza",
-          "maqueta": "grafico-texto",
-          "pagina": "p_panorama",
-          "foco": "b_confianza",
-          "foco_b": null,
-          "item": null,
-          "filtro": [{ "variable": "M5_district", "codigo": "sjl" }],
-          "filtro_a": [],
-          "filtro_b": [],
-          "comparar": null,
+          "id": "e_separador",
+          "clase": "separador",
+          "encuadre": {
+            "pagina": null,
+            "bloques": [],
+            "principal": null
+          },
+          "composicion": null,
+          "division": null,
+          "titular": "Confianza",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_uno_texto",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "b_confianza",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": null
+          },
+          "composicion": "uno-texto",
+          "division": 0.55,
           "titular": "La confianza en las instituciones en San Juan de Lurigancho",
           "apoyo": "Personas con educación superior.",
-          "nota": "",
           "puntos": [],
           "alinear": "izquierda",
-          "enfasis": "favorable",
-          "anotaciones": [
+          "lectura": "",
+          "elementos": [
             {
-              "id": "a_1",
-              "tipo": "llamada",
-              "ancla": "5",
-              "ancla_fin": null,
+              "id": "x1",
+              "tipo": "cifra",
+              "bloque": "b_confianza",
               "lado": null,
-              "nota": "La opción más alta",
-              "dx": 12,
-              "dy": -8
+              "codigo": "favorable",
+              "item": null,
+              "vista": "numero",
+              "texto": "",
+              "lugar": "texto"
             },
             {
-              "id": "a_2",
-              "tipo": "corchete",
+              "id": "x2",
+              "tipo": "anotacion",
+              "bloque": "b_confianza",
+              "lado": null,
+              "estilo": "corchete",
               "ancla": "4",
               "ancla_fin": "5",
-              "lado": null,
-              "nota": "De acuerdo",
+              "texto": "De acuerdo",
               "dx": 0,
               "dy": 0
+            },
+            {
+              "id": "x3",
+              "tipo": "anotacion",
+              "bloque": "b_confianza",
+              "lado": null,
+              "estilo": "llamada",
+              "ancla": "5",
+              "ancla_fin": null,
+              "texto": "La opción más alta",
+              "dx": 12,
+              "dy": -8
             }
           ],
-          "construir": true,
-          "transicion": "transformar",
-          "duracion": null,
-          "tramo": [0, 3],
-          "imagen": null,
-          "imagen_alt": "",
-          "division": 0.55,
-          "mapa_modo": null,
-          "saltar_sin_cifra": true
+          "estado": {
+            "filtro": [
+              {
+                "variable": "M5_district",
+                "codigo": "sjl"
+              }
+            ],
+            "resaltada": "favorable",
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": "viaje",
+            "por_partes": true,
+            "segundos": 8
+          },
+          "saltar_sin_cifra": true,
+          "nota": ""
         },
         {
-          "id": "s_comparacion",
-          "maqueta": "comparacion",
-          "pagina": "p_panorama",
-          "foco": "b_sexo",
-          "foco_b": "b_confianza",
-          "item": null,
-          "filtro": [],
-          "filtro_a": [{ "variable": "E2_sex", "codigo": "1" }],
-          "filtro_b": [{ "variable": "E2_sex", "codigo": "2" }],
-          "comparar": "filtros",
-          "titular": "Hombres y mujeres",
+          "id": "e_uno_ancho",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "b_cifras",
+                "lado": null,
+                "filtro": [],
+                "forma": "cifra",
+                "item": "i_mujeres",
+                "tramo": null
+              }
+            ],
+            "principal": null
+          },
+          "composicion": "uno-ancho",
+          "division": null,
+          "titular": "Mujeres entrevistadas",
           "apoyo": "",
-          "nota": "",
-          "puntos": ["Distribución por sexo", "Confianza por sexo"],
+          "puntos": [],
           "alinear": null,
-          "enfasis": null,
-          "anotaciones": [
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_propio",
+          "clase": null,
+          "encuadre": {
+            "pagina": null,
+            "bloques": [
+              {
+                "bloque": "g_trabajo",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": null
+          },
+          "composicion": "uno-ancho",
+          "division": null,
+          "titular": "Situación laboral",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [
             {
-              "id": "a_3",
-              "tipo": "referencia",
+              "id": "x1",
+              "tipo": "cifra",
+              "bloque": "g_trabajo",
+              "lado": null,
+              "codigo": null,
+              "item": null,
+              "vista": "pictograma",
+              "texto": "",
+              "lugar": "franja"
+            }
+          ],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_dos_lado",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "b_sexo",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_informacion",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": null
+          },
+          "composicion": "dos-lado",
+          "division": null,
+          "titular": "Sexo e información por nivel educativo",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": "M3_edu"
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_dos_sobre",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "g_trabajo",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_sexo",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": null
+          },
+          "composicion": "dos-sobre",
+          "division": null,
+          "titular": "Trabajo y sexo",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_dos_principal",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "b_confianza",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_sexo",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": "b_confianza"
+          },
+          "composicion": "dos-principal",
+          "division": 0.6,
+          "titular": "La confianza pesa más",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_tres_principal",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "b_sexo",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_confianza",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_informacion",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": "b_confianza"
+          },
+          "composicion": "tres-principal",
+          "division": null,
+          "titular": "Tres miradas",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [
+            {
+              "id": "x1",
+              "tipo": "cita",
+              "texto": "De noche ya no salimos.",
+              "autor": "Vecina de San Juan de Lurigancho",
+              "lugar": "franja"
+            }
+          ],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_tres_fila",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "b_cifras",
+                "lado": null,
+                "filtro": [],
+                "forma": "cifras",
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_sexo",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_mapa",
+                "lado": null,
+                "filtro": [],
+                "forma": "burbujas",
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": null
+          },
+          "composicion": "tres-fila",
+          "division": null,
+          "titular": "Cobertura",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_cuatro_rejilla",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "b_cifras",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_sexo",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_confianza",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_informacion",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": null
+          },
+          "composicion": "cuatro-rejilla",
+          "division": null,
+          "titular": "Panorama",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_cuatro_principal",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "b_mapa",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_sexo",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_confianza",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_informacion",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": "b_mapa"
+          },
+          "composicion": "cuatro-principal",
+          "division": 0.5,
+          "titular": "Por distrito",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_pagina",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_comparaciones",
+            "bloques": [
+              {
+                "bloque": "b_empleo",
+                "lado": null,
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": null
+          },
+          "composicion": "pagina",
+          "division": null,
+          "titular": "Empleo entre las mujeres",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [
+            {
+              "id": "x1",
+              "tipo": "forma",
+              "figura": "flecha",
+              "color": "acento",
+              "caja": {
+                "x": 0.3,
+                "y": 0.4,
+                "ancho": 0.1,
+                "alto": 0.02
+              }
+            }
+          ],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_comparacion_filtros",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "b_sexo",
+                "lado": "a",
+                "filtro": [
+                  {
+                    "variable": "M5_district",
+                    "codigo": "ate"
+                  }
+                ],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_sexo",
+                "lado": "b",
+                "filtro": [
+                  {
+                    "variable": "M5_district",
+                    "codigo": "sjm"
+                  }
+                ],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": null
+          },
+          "composicion": "comparacion",
+          "division": null,
+          "titular": "Ate y San Juan de Miraflores",
+          "apoyo": "",
+          "puntos": [
+            "Ate",
+            "San Juan de Miraflores"
+          ],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [
+            {
+              "id": "x1",
+              "tipo": "anotacion",
+              "bloque": "b_sexo",
+              "lado": "b",
+              "estilo": "referencia",
               "ancla": "2",
               "ancla_fin": null,
-              "lado": "b",
-              "nota": "",
+              "texto": "",
               "dx": 0,
               "dy": 0
             }
           ],
-          "construir": false,
-          "transicion": "desplazar",
-          "duracion": 12,
-          "tramo": null,
-          "imagen": "6f1c2a9e-3b7d-4e1a-9c55-2d8f0b7a4e13",
-          "imagen_alt": "Vista del distrito",
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_comparacion_bloques",
+          "clase": null,
+          "encuadre": {
+            "pagina": "p_panorama",
+            "bloques": [
+              {
+                "bloque": "b_sexo",
+                "lado": "a",
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              },
+              {
+                "bloque": "b_informacion",
+                "lado": "b",
+                "filtro": [],
+                "forma": null,
+                "item": null,
+                "tramo": null
+              }
+            ],
+            "principal": null
+          },
+          "composicion": "comparacion",
           "division": null,
-          "mapa_modo": "burbujas",
-          "saltar_sin_cifra": false
+          "titular": "Sexo e información",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [
+            {
+              "id": "x1",
+              "tipo": "anotacion",
+              "bloque": "b_sexo",
+              "lado": "a",
+              "estilo": "llamada",
+              "ancla": "1",
+              "ancla_fin": null,
+              "texto": "",
+              "dx": 0,
+              "dy": 0
+            },
+            {
+              "id": "x2",
+              "tipo": "cifra",
+              "bloque": "b_informacion",
+              "lado": "b",
+              "codigo": null,
+              "item": null,
+              "vista": "numero",
+              "texto": "",
+              "lugar": null
+            }
+          ],
+          "estado": {
+            "filtro": [
+              {
+                "variable": "M5_district",
+                "codigo": "sjl"
+              }
+            ],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_texto",
+          "clase": "texto",
+          "encuadre": {
+            "pagina": null,
+            "bloques": [],
+            "principal": null
+          },
+          "composicion": null,
+          "division": null,
+          "titular": "Qué se midió",
+          "apoyo": "",
+          "puntos": [
+            "Confianza",
+            "Empleo"
+          ],
+          "alinear": "izquierda",
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_imagen",
+          "clase": "imagen",
+          "encuadre": {
+            "pagina": null,
+            "bloques": [],
+            "principal": null
+          },
+          "composicion": null,
+          "division": null,
+          "titular": "El distrito",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [
+            {
+              "id": "x1",
+              "tipo": "imagen",
+              "imagen": "6f1c2a9e-3b7d-4e1a-9c55-2d8f0b7a4e13",
+              "alt": "Vista del distrito",
+              "caja": null
+            }
+          ],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_metodologia",
+          "clase": "metodologia",
+          "encuadre": {
+            "pagina": null,
+            "bloques": [],
+            "principal": null
+          },
+          "composicion": null,
+          "division": null,
+          "titular": "Metodología",
+          "apoyo": "",
+          "puntos": [
+            "Muestra probabilística"
+          ],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
+        },
+        {
+          "id": "e_cierre",
+          "clase": "cierre",
+          "encuadre": {
+            "pagina": null,
+            "bloques": [],
+            "principal": null
+          },
+          "composicion": null,
+          "division": null,
+          "titular": "Gracias",
+          "apoyo": "",
+          "puntos": [],
+          "alinear": null,
+          "lectura": "",
+          "elementos": [],
+          "estado": {
+            "filtro": [],
+            "resaltada": null,
+            "comparar": null
+          },
+          "movimiento": {
+            "llegada": null,
+            "por_partes": null,
+            "segundos": null
+          },
+          "saltar_sin_cifra": false,
+          "nota": ""
         }
       ]
     }

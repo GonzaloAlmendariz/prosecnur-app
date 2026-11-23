@@ -3,7 +3,8 @@
 # Dos piezas que el visor necesita aunque ninguna página las muestre:
 #
 #   ficha.json               la ficha técnica del estudio, cuando algún recorrido tiene
-#                            una lámina que la usa (`TABLERO_MAQUETAS_CON_FICHA`). Es el
+#                            una escena de clase cierre o metodología
+#                            (`TABLERO_CLASES_CON_FICHA`, dashboard_tablero_escenas.R). Es el
 #                            resultado de `.tablero_ficha_resultado` sobre la base
 #                            predeterminada (la misma función del bloque Ficha técnica)
 #                            y, si el tablero usa más de una base, `ficha.bases` con una
@@ -26,14 +27,12 @@ TABLERO_MAQUETAS_CON_FICHA <- c("cierre", "metodologia")
 
 TABLERO_PAQUETE_FICHA_ARCHIVO <- "ficha.json"
 
-#' ¿Algún recorrido del documento tiene una lámina que muestra la ficha técnica?
+#' ¿Algún recorrido del documento tiene una escena que muestra la ficha técnica?
+#'
+#' Lee la clase de cada escena: una lámina guardada antes ya llega migrada a escena
+#' (`.tablero_normalizar`), así que mirar `maqueta` devolvería siempre falso.
 #' @keywords internal
-.tablero_paquete_ficha_pedida <- function(documento) {
-  for (r in documento$recorridos %||% list()) for (p in r$pasos %||% list()) {
-    if (isTRUE(p$maqueta %in% TABLERO_MAQUETAS_CON_FICHA)) return(TRUE)
-  }
-  FALSE
-}
+.tablero_paquete_ficha_pedida <- function(documento) .tablero_escenas_piden_ficha(documento)
 
 #' Ficha técnica del estudio para el paquete, o NULL si ningún recorrido la pide
 #'

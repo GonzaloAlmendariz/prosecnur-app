@@ -5,7 +5,8 @@
 # base usada se reemplaza por un código `b1`, `b2`... en el orden de
 # `.tablero_bases_usadas` (la predeterminada primero) y solo viaja su rótulo
 # (`bases.rotulos`, decisión D6). Se reemplaza en el documento (predeterminada,
-# rótulos, capas, origen de los filtros, páginas, consultas y bases comparadas) y
+# rótulos, capas, origen de los filtros, páginas, consultas, gráficos propios de los
+# recorridos y bases comparadas) y
 # en los resultados (`base_datos`, la `clave` de las partes de un bloque que
 # compara bases, la `base` de la ficha técnica y sus `bases`). Las capas de una
 # base que el tablero no usa no viajan. Al final, `.tablero_paquete_exigir_bases_codificadas`
@@ -45,18 +46,23 @@
     documento[capa] <- list(if (length(v)) v else .tablero_objeto_vacio())
   }
   if (length(documento$cortes$origen)) documento$cortes$origen <- lapply(documento$cortes$origen, cod)
+  bloque_cod <- function(b) {
+    if (is.null(b$consulta)) return(b)
+    if (!is.null(b$consulta$base_datos)) b$consulta$base_datos <- cod(b$consulta$base_datos)
+    if (length(b$consulta$comparar_bases)) {
+      b$consulta$comparar_bases <- lapply(b$consulta$comparar_bases, function(cb) { cb$base_datos <- cod(cb$base_datos); cb })
+    }
+    b
+  }
   documento$paginas <- lapply(documento$paginas, function(p) {
     if (!is.null(p$base_datos)) p$base_datos <- cod(p$base_datos)
-    p$bloques <- lapply(p$bloques, function(b) {
-      if (is.null(b$consulta)) return(b)
-      if (!is.null(b$consulta$base_datos)) b$consulta$base_datos <- cod(b$consulta$base_datos)
-      if (length(b$consulta$comparar_bases)) {
-        b$consulta$comparar_bases <- lapply(b$consulta$comparar_bases, function(cb) { cb$base_datos <- cod(cb$base_datos); cb })
-      }
-      b
-    })
+    p$bloques <- lapply(p$bloques, bloque_cod)
     p
   })
+  # Los gráficos propios de los recorridos también nombran su base (dashboard_tablero_escenas.R).
+  if (length(documento$recorridos)) {
+    documento$recorridos <- lapply(documento$recorridos, function(r) { r$graficos <- lapply(r$graficos, bloque_cod); r })
+  }
   documento
 }
 

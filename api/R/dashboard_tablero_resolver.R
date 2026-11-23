@@ -576,7 +576,8 @@
 #' Falla si algún bloque del documento pasa un tope del tablero
 #' @keywords internal
 .tablero_exigir_calculable_documento <- function(documento) {
-  for (p in documento$paginas) {
+  # Los gráficos propios de los recorridos también (dashboard_tablero_escenas.R).
+  for (p in .tablero_documento_con_graficos(documento)$paginas) {
     for (b in p$bloques) if (!is.null(b$consulta)) .tablero_exigir_consulta_calculable(b$consulta, b$id)
   }
   invisible(TRUE)

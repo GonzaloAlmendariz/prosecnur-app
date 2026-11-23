@@ -4,46 +4,43 @@
 # Qué es error al guardar y qué es aviso:
 #
 #   Error al guardar (E_TABLERO_INVALIDO o E_TABLERO_CORTE, en
-#   dashboard_tablero_modelo_capas.R, `.tablero_norm_recorridos`): todo lo que se
-#   comprueba con el documento solo. Un paso que nombra una página, un bloque, un
-#   ítem o un logo que no existen; un bloque que no está en la página del paso;
-#   un filtro sobre una variable no declarada en `cortes`, o dos filtros sin
-#   `cruzar_dos`. Borrar un bloque o una página que un paso muestra es un cambio
-#   del mismo documento: el editor quita esas láminas al borrar
-#   (`modelo/operaciones.ts`) y, si no lo hiciera, el guardado falla.
+#   dashboard_tablero_escenas.R, `.tablero_norm_escena`): todo lo que se comprueba con
+#   el documento solo. Una escena que nombra una página, un bloque, un ítem o un logo que
+#   no existen; un bloque que no está en la página del encuadre ni entre los gráficos
+#   propios del recorrido; un elemento anclado en un bloque que no está en el encuadre;
+#   un filtro sobre una variable no declarada en `cortes`, o dos sin `cruzar_dos`.
 #
-#   Aviso por paso (este archivo): lo que solo se sabe con la base, o lo que
-#   quedó huérfano por un cambio posterior que el modelo no puede ver al guardar.
-#     filtro_sin_estado      el filtro del paso usa una categoría que la base no
-#                            tiene: el paquete no trae cifras para ese filtro.
-#     filtro_fuera_del_tope  el bloque del paso ya suma dos preguntas entre sus
-#                            filtros fijos y su segmento: el filtro del paso no se
-#                            le aplica.
-#     filtro_fijo_prevalece  el bloque tiene un filtro fijo en esa pregunta con otra
-#                            categoría: el filtro del paso no se le aplica.
-#     ancla_huerfana         una anotación (`ancla`, `ancla_fin`) cita un código que
-#                            no es opción, agrupación, categoría del segmento,
-#                            pregunta ni ítem del bloque donde se ancla.
-#     enfasis_huerfano       lo mismo para el énfasis del paso.
-#     anotacion_sin_bloque   una anotación o un énfasis en un paso que no muestra
-#                            ningún bloque.
-#     imagen_no_existe       la imagen del paso ya no está entre los archivos del
-#                            proyecto.
-#   Los avisos se listan por recorrido y paso (`GET /api/dashboard/tablero/recorridos/revision`
+#   Aviso por escena (dashboard_tablero_escenas_revision.R): lo que solo se sabe con la
+#   base, o lo que quedó huérfano por un cambio posterior que el modelo no puede ver.
+#     filtro_sin_estado        el filtro usa una categoría que la base no tiene: el
+#                              paquete no trae cifras para ese filtro.
+#     filtro_fuera_del_tope    el bloque ya suma dos preguntas entre sus filtros fijos y
+#                              su segmento: el filtro de la escena no se le aplica.
+#     filtro_fijo_prevalece    el bloque tiene un filtro fijo en esa pregunta con otra
+#                              categoría: el filtro de la escena no se le aplica.
+#     ancla_huerfana           el código de una cifra o el ancla de una anotación no es
+#                              opción, agrupación, categoría del segmento, pregunta ni
+#                              ítem del bloque.
+#     enfasis_huerfano         la opción resaltada no es código de ningún bloque del encuadre.
+#     imagen_no_existe         la imagen de un elemento ya no está en el proyecto.
+#     comparar_no_aplica       "comparar por" usa una pregunta que no está en la base del
+#                              bloque, no es de respuesta única o el bloque es de otra base
+#                              que la activa (`motivo`).
+#     comparar_fuera_del_tope  filtros fijos, filtro de la escena y segmento suman más de dos.
+#     comparar_sin_bloque      "comparar por" en una escena sin ningún bloque comparable.
+#     grafico_sin_variable     un gráfico propio del encuadre usa una pregunta que su base
+#                              no tiene.
+#   Los avisos se listan por recorrido y escena (`GET /api/dashboard/tablero/recorridos/revision`
 #   y el resumen previo del paquete). Al armar el paquete, cualquier aviso lo
 #   detiene con E_TABLERO_RECORRIDO (409) y la misma lista: un recorrido no se
-#   publica con una lámina rota, y el paso no se descarta en silencio.
+#   publica con una escena rota, y la escena no se descarta en silencio.
 #
 # Todo se compara por código: la categoría de un filtro, la opción o agrupación
 # de una anotación, el id de un ítem. Ningún rótulo interviene.
-#
-# Bloque de cada lado: el lado "a" (o sin lado) es `foco`; el lado "b" es
-# `foco_b` si existe y, si no, `foco` (comparación de filtros sobre el mismo
-# bloque). Filtros por lado: `filtro` y `filtro_a` en el lado a; `filtro` y
-# `filtro_b` en el lado b.
 
 TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "filtro_fijo_prevalece",
-                              "ancla_huerfana", "enfasis_huerfano", "anotacion_sin_bloque", "imagen_no_existe")
+                              "ancla_huerfana", "enfasis_huerfano", "imagen_no_existe", "comparar_no_aplica",
+                              "comparar_fuera_del_tope", "comparar_sin_bloque", "grafico_sin_variable")
 
 # Códigos que una anotación o un énfasis pueden citar en un bloque: las opciones
 # (del instrumento y las observadas) de sus preguntas y de las de sus ítems, sus
@@ -114,76 +111,6 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
   avisos
 }
 
-# Avisos de un paso. `bloques` es el índice id -> list(bloque, pagina, por_var,
-# documento): con varias bases, `por_var` y `documento` son los de la base del bloque.
-.tablero_recorridos_avisos_paso <- function(paso, bloques, por_var, documento, categorias, s, por_var_de = NULL) {
-  lado_a <- if (!is.null(paso$foco)) bloques[[paso$foco]] else NULL
-  id_b <- paso$foco_b %||% paso$foco
-  lado_b <- if (!is.null(id_b)) bloques[[id_b]] else NULL
-  territorio_de <- function(lado) (lado$documento %||% documento)$territorio
-  pagina_de <- function(lado) {
-    if (!is.null(lado)) return(lado$pagina)
-    pg <- Filter(function(p) identical(p$id, paso$pagina), documento$paginas)
-    if (length(pg)) pg[[1]] else NULL
-  }
-  avisos <- c(
-    .tablero_recorridos_avisos_filtro(c(paso$filtro, paso$filtro_a), "filtro_a", lado_a$bloque, pagina_de(lado_a),
-                                      categorias, territorio_de(lado_a)),
-    .tablero_recorridos_avisos_filtro(paso$filtro_b, "filtro_b", lado_b$bloque, pagina_de(lado_b),
-                                      categorias, territorio_de(lado_b)))
-  # `filtro` se aplica a los dos lados: el lado b solo suma sus avisos de bloque, sin
-  # repetir el de la categoría.
-  if (length(paso$filtro) && !is.null(lado_b) && !identical(id_b, paso$foco)) {
-    extra <- .tablero_recorridos_avisos_filtro(paso$filtro, "filtro", lado_b$bloque, pagina_de(lado_b),
-                                               list(), territorio_de(lado_b))
-    avisos <- c(avisos, Filter(function(a) !identical(a$codigo, "filtro_sin_estado"), extra))
-  }
-  codigos_lado <- function(lado) {
-    if (is.null(lado)) return(NULL)
-    .tablero_recorridos_codigos_bloque(lado$bloque, lado$por_var %||% por_var, lado$documento %||% documento, por_var_de)
-  }
-  for (a in paso$anotaciones %||% list()) {
-    lado <- if (identical(a$lado, "b")) lado_b else lado_a
-    if (is.null(lado)) {
-      avisos[[length(avisos) + 1L]] <- .tablero_recorridos_aviso("anotacion_sin_bloque",
-        sprintf("La anotación '%s' no tiene dónde anclarse: el paso no muestra ningún bloque.", a$id),
-        anotacion = a$id)
-      next
-    }
-    validos <- codigos_lado(lado)
-    for (campo in c("ancla", "ancla_fin")) {
-      v <- a[[campo]]
-      if (is.null(v) || v %in% validos) next
-      avisos[[length(avisos) + 1L]] <- .tablero_recorridos_aviso("ancla_huerfana",
-        sprintf("La anotación '%s' se ancla en '%s', que no es una opción, una agrupación ni una categoría del bloque '%s'.",
-                a$id, v, lado$bloque$id),
-        anotacion = a$id, campo = campo, bloque = lado$bloque$id, valor = v)
-    }
-  }
-  if (!is.null(paso$enfasis)) {
-    if (is.null(lado_a)) {
-      avisos[[length(avisos) + 1L]] <- .tablero_recorridos_aviso("anotacion_sin_bloque",
-        "El paso destaca una opción, pero no muestra ningún bloque.", campo = "enfasis", valor = paso$enfasis)
-    } else if (!paso$enfasis %in% codigos_lado(lado_a)) {
-      avisos[[length(avisos) + 1L]] <- .tablero_recorridos_aviso("enfasis_huerfano",
-        sprintf("El paso destaca '%s', que no es una opción, una agrupación ni una categoría del bloque '%s'.",
-                paso$enfasis, lado_a$bloque$id),
-        campo = "enfasis", bloque = lado_a$bloque$id, valor = paso$enfasis)
-    }
-  }
-  if (!is.null(paso$imagen) && !is.null(s)) {
-    # Un E_TABLERO_IMAGEN_NO_EXISTE se vuelve aviso del paso; cualquier otro error sigue su camino.
-    falta <- tryCatch({ .tablero_imagen_meta(s, paso$imagen, status = 409); FALSE },
-                      api_error = function(e) if (identical(e$code, "E_TABLERO_IMAGEN_NO_EXISTE")) TRUE else stop(e))
-    if (falta) {
-      avisos[[length(avisos) + 1L]] <- .tablero_recorridos_aviso("imagen_no_existe",
-        sprintf("La imagen '%s' del paso ya no está entre los archivos del proyecto: vuelve a subirla.", paso$imagen),
-        campo = "imagen", valor = paso$imagen)
-    }
-  }
-  avisos
-}
-
 #' Revisa los recorridos del documento contra la base
 #'
 #' @param fuente Fuente del tablero con el documento (`.tablero_fuente_con_documento`).
@@ -194,11 +121,13 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
 #' @param ctx Contexto de varias bases (`.tablero_ctx`): cada bloque se revisa con
 #'   la fuente y la proyección del documento de su base. NULL: una sola base.
 #' @return `list(total, recorridos = [{recorrido, pasos = [{paso, avisos}]}])`, solo
-#'   con los pasos que tienen algún aviso, en el orden del documento.
+#'   con las escenas que tienen algún aviso, en el orden del documento.
 #' @keywords internal
 .tablero_recorridos_revisar <- function(fuente, documento, s = NULL, categorias = NULL, ctx = NULL) {
   if (!length(documento$recorridos)) return(list(total = 0L, recorridos = list()))
   varias <- !is.null(ctx) && "bases" %in% names(documento)
+  # Los gráficos propios de cada recorrido, como bloques de una página más (dashboard_tablero_escenas.R).
+  documento <- .tablero_documento_con_graficos(documento)
   # Sin contexto, un documento con bases se lee proyectado sobre la base de la fuente.
   if (!varias) documento <- .tablero_documento_para_fuente(fuente, documento)
   if (is.null(categorias)) {
@@ -219,9 +148,10 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
   activa <- if (varias) .tablero_ctx_activa(ctx) else NULL
   bloques <- list()
   for (p in documento$paginas) for (b in p$bloques) {
-    entrada <- list(bloque = b, pagina = p)
+    entrada <- list(bloque = b, pagina = p, propio = startsWith(p$id, paste0(TABLERO_PAGINA_RESERVADA, "/")))
     if (varias) {
       base <- .tablero_base_de_bloque(documento, p, b, activa)
+      entrada$base <- base
       if (!is.na(base)) {
         entrada$por_var <- por_var_de(base)
         entrada$documento <- .tablero_ctx_documento(ctx, base)
@@ -234,8 +164,8 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
   for (r in documento$recorridos) {
     pasos <- list()
     for (paso in r$pasos) {
-      avisos <- .tablero_recorridos_avisos_paso(paso, bloques, por_var, documento, categorias, s,
-                                                if (varias) por_var_de else NULL)
+      avisos <- .tablero_escena_avisos(paso, bloques, por_var, documento, categorias, s,   # dashboard_tablero_escenas_revision.R
+                                       if (varias) por_var_de else NULL, varias = varias, activa = activa)
       if (length(avisos)) {
         pasos[[length(pasos) + 1L]] <- list(paso = paso$id, avisos = avisos)
         total <- total + length(avisos)
@@ -253,7 +183,7 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
   if (rev$total > 0L) {
     primero <- rev$recorridos[[1]]$pasos[[1]]
     stop_api(409, "E_TABLERO_RECORRIDO",
-             sprintf("El paso '%s' del recorrido '%s' tiene una referencia que ya no existe: %s Corrígelo antes de publicar.",
+             sprintf("La escena '%s' del recorrido '%s' tiene una referencia que ya no existe: %s Corrígela antes de publicar.",
                      primero$paso, rev$recorridos[[1]]$recorrido, primero$avisos[[1]]$mensaje),
              details = rev)
   }

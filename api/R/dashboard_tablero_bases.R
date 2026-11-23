@@ -225,11 +225,12 @@ TABLERO_BASE_SIN_ESTUDIO <- "default"
 }
 
 #' Bases que usa el documento: la predeterminada, las de las páginas, las de los
-#' bloques, las comparadas y las de los filtros. En ese orden y sin repetir.
+#' bloques (y de los gráficos propios de los recorridos), las comparadas y las de los
+#' filtros. En ese orden y sin repetir.
 #' @keywords internal
 .tablero_bases_usadas <- function(documento, activa = NULL) {
   out <- c(documento$bases$predeterminada %||% activa)
-  for (p in documento$paginas) {
+  for (p in .tablero_documento_con_graficos(documento)$paginas) {   # dashboard_tablero_escenas.R
     out <- c(out, .tablero_base_de_pagina(documento, p, activa))
     for (b in p$bloques) {
       q <- b$consulta
@@ -541,7 +542,8 @@ TABLERO_BASE_SIN_ESTUDIO <- "default"
 # --- Renombrar o quitar una base del estudio (session_store.R) --------------------------------
 
 # Cambia una base por otra en todo lo que la nombra: predeterminada, rótulos,
-# capas, origen de los filtros, páginas, consultas y bases comparadas.
+# capas, origen de los filtros, páginas, consultas (también las de los gráficos
+# propios de los recorridos) y bases comparadas.
 .tablero_documento_renombrar_base <- function(documento, anterior, nueva) {
   cambia <- function(x) if (identical(x, anterior)) nueva else x
   renombra <- function(obj) {
@@ -553,18 +555,22 @@ TABLERO_BASE_SIN_ESTUDIO <- "default"
   documento$bases$rotulos <- renombra(documento$bases$rotulos)
   for (capa in TABLERO_CAPAS_POR_BASE) documento[[capa]] <- renombra(documento[[capa]])
   if (length(documento$cortes$origen)) documento$cortes$origen <- lapply(documento$cortes$origen, cambia)
+  bloque <- function(b) {
+    if (is.null(b$consulta)) return(b)
+    if (!is.null(b$consulta$base_datos)) b$consulta$base_datos <- cambia(b$consulta$base_datos)
+    b$consulta$comparar_bases <- lapply(b$consulta$comparar_bases %||% list(), function(cb) {
+      cb$base_datos <- cambia(cb$base_datos); cb
+    })
+    b
+  }
   documento$paginas <- lapply(documento$paginas, function(p) {
     if (!is.null(p$base_datos)) p$base_datos <- cambia(p$base_datos)
-    p$bloques <- lapply(p$bloques, function(b) {
-      if (is.null(b$consulta)) return(b)
-      if (!is.null(b$consulta$base_datos)) b$consulta$base_datos <- cambia(b$consulta$base_datos)
-      b$consulta$comparar_bases <- lapply(b$consulta$comparar_bases %||% list(), function(cb) {
-        cb$base_datos <- cambia(cb$base_datos); cb
-      })
-      b
-    })
+    p$bloques <- lapply(p$bloques, bloque)
     p
   })
+  if (length(documento$recorridos)) {
+    documento$recorridos <- lapply(documento$recorridos, function(r) { r$graficos <- lapply(r$graficos, bloque); r })
+  }
   documento
 }
 

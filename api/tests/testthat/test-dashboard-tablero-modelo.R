@@ -271,7 +271,9 @@ test_that("una vista apunta a una página que existe y a filtros declarados", {
 test_that("un paso de recorrido apunta a una página, un bloque y un ítem que existen", {
   rec <- function(...) list(list(id = "r1", nombre = "Gerencia", estilo = "editorial", pasos = list(...)))
   t <- .tablero_normalizar(.tm_documento(recorridos = rec(.tm_paso("s1"))))
-  expect_identical(t$recorridos[[1]]$pasos[[1]]$foco, "b1")
+  # Una lámina se lee como escena (dashboard_tablero_escenas_migrar.R).
+  expect_identical(t$recorridos[[1]]$pasos[[1]]$encuadre$bloques[[1]]$bloque, "b1")
+  expect_identical(t$recorridos[[1]]$pasos[[1]]$composicion, "uno-ancho")
   expect_identical(t$recorridos[[1]]$patron$logo, "arriba")
 
   e <- .tm_error(.tablero_normalizar(.tm_documento(recorridos = rec(.tm_paso("s1", foco = NULL), .tm_paso("s2", foco = "b99")))))
@@ -370,7 +372,14 @@ test_that("el documento completo del fixture entra y sale igual (lo lee también
   bloques <- unlist(lapply(fx$paginas, function(p) lapply(p$bloques, `[[`, "tipo")))
   expect_gte(length(unique(bloques)), 6L)
   expect_length(fx$vistas, 1L)
-  expect_length(fx$recorridos[[1]]$pasos, 3L)
+  # Recorrido de escenas: cada clase y cada composición, un gráfico propio y "comparar por".
+  pasos <- fx$recorridos[[1]]$pasos
+  expect_setequal(unlist(lapply(pasos, `[[`, "clase")), TABLERO_CLASES_ESCENA)
+  expect_setequal(unlist(lapply(pasos, `[[`, "composicion")), names(TABLERO_COMPOSICIONES))
+  expect_length(fx$recorridos[[1]]$graficos, 1L)
+  expect_true(any(vapply(pasos, function(p) !is.null(p$estado$comparar), logical(1))))
+  expect_setequal(unique(unlist(lapply(pasos, function(p) vapply(p$elementos, `[[`, "", "tipo")))),
+                  TABLERO_ELEMENTOS_ESCENA)
   expect_true(any(vapply(fx$paginas, function(p) !is.null(p$filtro), logical(1))))
   consultas <- Filter(Negate(is.null), unlist(lapply(fx$paginas, function(p) lapply(p$bloques, `[[`, "consulta")),
                                               recursive = FALSE))
@@ -446,7 +455,11 @@ test_that("la imagen de un paso es uno de los logos del documento", {
   expect_identical(e$code, "E_TABLERO_INVALIDO")
   expect_identical(e$details$imagen, logo)
   doc$identidad$logos <- list(list(id = logo, alt = "Logo"))
-  expect_identical(.tablero_normalizar(doc)$recorridos[[1]]$pasos[[1]]$imagen, logo)
+  escena <- .tablero_normalizar(doc)$recorridos[[1]]$pasos[[1]]
+  # La lámina Imagen pasa a la clase imagen con un elemento imagen; su bloque no se dibujaba y no pasa.
+  expect_identical(escena$clase, "imagen")
+  expect_identical(escena$elementos[[1]][c("tipo", "imagen")], list(tipo = "imagen", imagen = logo))
+  expect_identical(escena$encuadre$bloques, list())
 })
 
 test_that("un bloque no suma más de dos variables entre filtro de página, filtro de bloque y segmento", {

@@ -157,14 +157,11 @@ TABLERO_IMAGEN_TIPOS <- c(png = "png", jpeg = "jpg")
   lapply(metas, .tablero_imagen_publica)
 }
 
-#' Ids de imagen que cita el documento: logos (la imagen de un paso es uno de ellos)
+#' Ids de imagen que cita el documento: logos (la imagen de un elemento de una escena es uno de ellos)
 #' @keywords internal
 .tablero_imagenes_del_documento <- function(documento) {
   ids <- vapply(documento$identidad$logos %||% list(), `[[`, "", "id")
-  pasos <- unlist(lapply(documento$recorridos %||% list(), function(r) {
-    lapply(r$pasos %||% list(), function(p) p$imagen)
-  }))
-  unique(c(ids, as.character(pasos[!is.na(pasos)])))
+  unique(c(ids, .tablero_escenas_imagenes(documento)))   # dashboard_tablero_escenas.R
 }
 
 #' file_id de las imágenes del tablero que cita el documento guardado, para el `.pulso`
