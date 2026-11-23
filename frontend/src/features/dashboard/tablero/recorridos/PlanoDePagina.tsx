@@ -1,16 +1,20 @@
 /**
- * Miniatura de una página en el grupo Encuadre (prototipo aprobado, `escenario.js`, `R.plano`, y
- * `3-vistas.css`, `.plano`): un rectángulo por bloque en su lugar de la rejilla, con su nombre corto. Pulsar un
- * bloque lo enciende o lo apaga en la escena; el principal va relleno. Cada rectángulo es un botón con su estado
- * (`aria-pressed`) y su nombre accesible.
+ * Miniatura de una página en el grupo Encuadre (prototipo aprobado, `armar-1-bloque` y `armar-3-bloques`): una
+ * ficha por bloque, en filas que conservan el orden y la proporción de anchos de la página sin que ninguna pise a
+ * otra (`planoEnFilas`). Pulsar una ficha enciende o apaga el bloque en la escena; el principal va relleno. Cada
+ * ficha es un botón con su estado (`aria-pressed`), su nombre completo en `title` y en el nombre accesible, y un
+ * nombre visible que la distingue de las demás (`nombresDelPlano`). El nombre se parte entre palabras, nunca a
+ * media palabra.
  */
 
-import type { CSSProperties } from "react";
+import { useMemo, type CSSProperties } from "react";
 
+import { tituloCompletoDelBloque } from "../bloques/BloqueMarco";
+import { CATALOGO } from "../modelo/catalogo";
 import type { Pagina, Tablero } from "../modelo/tipos";
 import { rotulosDelBloque } from "../modelo/bases";
 import { tituloCortoDelBloque } from "./laminasDePartida";
-import { planoDePagina } from "./modeloDelArmado";
+import { nombresDelPlano, planoEnFilas } from "./modeloDelArmado";
 
 export type PlanoDePaginaProps = {
   tablero: Tablero;
@@ -21,30 +25,46 @@ export type PlanoDePaginaProps = {
 };
 
 export function PlanoDePagina({ tablero, pagina, encendidos, principal, alElegir }: PlanoDePaginaProps) {
-  const { rectangulos, proporcion } = planoDePagina(pagina);
+  const filas = useMemo(() => planoEnFilas(pagina), [pagina]);
+  const nombres = useMemo(
+    () =>
+      nombresDelPlano(
+        pagina.bloques.map((b) => {
+          const rotulos = rotulosDelBloque(tablero, pagina, b);
+          const t = tituloCompletoDelBloque(b, rotulos);
+          return { id: b.id, corto: tituloCortoDelBloque({ bloque: b, pagina }, rotulos) || "Bloque", completo: t.completo ?? t.titulo, tipo: CATALOGO[b.tipo].nombre };
+        }),
+      ),
+    [tablero, pagina],
+  );
   return (
-    <div className="tablero-arm-plano" role="group" aria-label={`Bloques de ${pagina.nombre.trim() || "la página"}`} style={{ "--plano-proporcion": String(proporcion) } as CSSProperties}>
-      {rectangulos.map((r) => {
-        const b = pagina.bloques.find((x) => x.id === r.id);
-        if (!b) return null;
-        const nombre = tituloCortoDelBloque({ bloque: b, pagina }, rotulosDelBloque(tablero, pagina, b)) || "Bloque";
-        const encendido = encendidos.has(b.id);
-        const esPrincipal = encendido && principal === b.id;
-        return (
-          <button
-            key={b.id}
-            type="button"
-            className={`tablero-arm-plano-bloque${encendido ? " is-encendido" : ""}${esPrincipal ? " is-principal" : ""}`}
-            style={{ left: `${r.x * 100}%`, top: `${r.y * 100}%`, width: `${r.w * 100}%`, height: `${r.h * 100}%` }}
-            aria-pressed={encendido}
-            aria-label={`${nombre}${esPrincipal ? ", principal" : ""}`}
-            title={nombre}
-            onClick={() => alElegir(b.id)}
-          >
-            <span>{nombre}</span>
-          </button>
-        );
-      })}
+    <div className="tablero-arm-plano" role="group" aria-label={`Bloques de ${pagina.nombre.trim() || "la página"}`} data-qa-geometry-group="tablero/armado-plano" data-qa-geometry-contract="intrinsic">
+      {filas.map((fila) => (
+        <div key={fila.fichas[0]?.id} className="tablero-arm-plano-fila">
+          {fila.fichas.map(({ id, ancho }) => {
+            const nombre = nombres.get(id) ?? { visible: "Bloque", completo: "Bloque" };
+            const encendido = encendidos.has(id);
+            const esPrincipal = encendido && principal === id;
+            // El nombre completo, precedido del visible cuando este lo distingue (dos bloques de la misma pregunta).
+            const largo = nombre.visible === nombre.completo ? nombre.completo : `${nombre.visible}: ${nombre.completo}`;
+            return (
+              <button
+                key={id}
+                type="button"
+                className={`tablero-arm-plano-bloque${encendido ? " is-encendido" : ""}${esPrincipal ? " is-principal" : ""}`}
+                style={{ "--plano-ancho": ancho } as CSSProperties}
+                aria-pressed={encendido}
+                aria-label={`${largo}${esPrincipal ? ", principal" : ""}`}
+                title={largo}
+                onClick={() => alElegir(id)}
+              >
+                <span>{nombre.visible}</span>
+              </button>
+            );
+          })}
+          {fila.libre > 0 ? <span className="tablero-arm-plano-libre" style={{ "--plano-ancho": fila.libre } as CSSProperties} aria-hidden="true" /> : null}
+        </div>
+      ))}
     </div>
   );
 }

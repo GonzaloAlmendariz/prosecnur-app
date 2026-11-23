@@ -25,7 +25,7 @@ import { opcionesDePreguntas, type OpcionDePregunta } from "../controles/modeloS
 import { SelectorDePregunta } from "../controles/SelectorDePregunta";
 import { cambiarTipoDelBloque, completarTipo, conAspecto, parcharBloque, ponerAspecto } from "./accionesInspector";
 import { DatosSinCifras, FraseDelHallazgo } from "./DatosSinCifras";
-import { bloqueConPreguntaQuitada, bloqueConPreguntaSumada, consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque } from "./modeloInspector";
+import { bloqueConPreguntaQuitada, bloqueConPreguntaSumada, consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque, preguntasParaSumar } from "./modeloInspector";
 import { Casilla } from "./Casilla";
 import { Estantes } from "./Estantes";
 import { TipoDeGrafico } from "./TipoDeGrafico";
@@ -140,6 +140,8 @@ function PreguntasVarias({ bloque, tablero, fuente, contexto }: Pick<GrupoDatosP
   const vars = bloque.consulta?.variables ?? [];
   const primera = vars.length ? (fuente.get(vars[0]) ?? null) : null;
   const candidatas = preguntasQueSeSuman(primera, [...fuente.values()], vars, capas.excluidas);
+  // Las que no se suman también se listan, apagadas y con su causa: así no desaparecen sin explicación.
+  const ofrecidas = preguntasParaSumar(primera, [...fuente.values()], vars, capas.excluidas);
   const lleno = vars.length >= TOPE_DE_PREGUNTAS;
   const quitar = (nombre: string) => {
     if (!bloque.consulta) return;
@@ -156,8 +158,8 @@ function PreguntasVarias({ bloque, tablero, fuente, contexto }: Pick<GrupoDatosP
           boton="Añadir"
           ariaLabel="Añadir pregunta"
           valor={undefined}
-          opciones={opcionesDePreguntas(candidatas, capas.rotulos)}
-          disabled={lleno || !candidatas.length}
+          opciones={opcionesDePreguntas(ofrecidas.variables, capas.rotulos, ofrecidas.causa)}
+          disabled={lleno || !ofrecidas.variables.length}
           vacio="No quedan preguntas con las mismas opciones"
           alElegir={(nombre) => {
             const v = fuente.get(nombre);

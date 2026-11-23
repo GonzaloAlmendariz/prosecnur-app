@@ -543,6 +543,10 @@
   font-size: calc(60 * var(--lam-u));
   line-height: 1.04;
   letter-spacing: -0.03em;
+  /* Con un interlineado tan cerrado, los descendentes de la última línea ("p", "g") salen de la caja: el relleno
+     los aloja y el margen negativo devuelve el mismo espacio a lo que sigue. */
+  padding-bottom: 0.16em;
+  margin-bottom: -0.16em;
 }
 
 .tb-lam[data-estilo="editorial"] .tb-lam-titular.is-portada {

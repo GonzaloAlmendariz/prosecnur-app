@@ -55,7 +55,7 @@ describe("qué pide una página y por dónde", () => {
     expect(cortesDePagina(p, filtro, null, { b2: clic, b3: clic })).toEqual({ b1: filtro, b2: clic, b3: [] });
   });
 
-  it("la caché separa revisión y corte: guardar o filtrar pide de nuevo", () => {
+  it("la caché separa la firma de las cifras y el corte: guardar una página o filtrar pide de nuevo", () => {
     const pedido = pedidoDePagina(guardada, conPagina(guardada));
     const a = claveDeResultado("b1", pedido, 2, []);
     expect(claveDeResultado("b1", pedido, 3, [])).not.toBe(a);
@@ -77,6 +77,14 @@ describe("qué pide una página y por dónde", () => {
     enCache.add(claveDeResultado("b1", pedido, 2, filtro)).add(claveDeResultado("b2", pedido, 2, []));
     expect(loQueFalta(pedido, 2, cortes, (c) => enCache.has(c))).toEqual([]);
     expect(loQueFalta({ bloques: [], consultas: {} }, 2, {}, () => false)).toEqual([]);
+  });
+
+  it("un bloque a medio armar no entra al pedido: queda aparte, sin consulta suelta ni id", () => {
+    const sinSegmento: Bloque = { ...bloque("m1", { ...consulta("p1"), medida: "cruce" }, 3), tipo: "mapa_calor" };
+    const p = pagina([bloque("b1", consulta("p1")), sinSegmento]);
+    expect(pedidoDePagina(p, null)).toEqual({ bloques: [], consultas: { b1: consulta("p1") }, incompletos: ["m1"] });
+    const completo: Bloque = { ...sinSegmento, consulta: { ...consulta("p1"), medida: "cruce", cruce: "sexo" } };
+    expect(pedidoDePagina(pagina([completo]), null).consultas.m1?.cruce).toBe("sexo");
   });
 
   it("junta lo resuelto por id y lo resuelto como consulta suelta", () => {

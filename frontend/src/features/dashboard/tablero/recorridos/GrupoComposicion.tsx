@@ -26,7 +26,7 @@ import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EsquemaDeComposicion } from "./EsquemaDeComposicion";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { dosCategorias } from "./laminasDePartida";
-import { filtroDeValor, opcionesDeFiltro, valorDeFiltro } from "./modeloDelArmado";
+import { filtroDeValor, ladosDePartida, opcionesDeFiltro, valorDeFiltro } from "./modeloDelArmado";
 
 const TOTAL = "__total";
 const DE_PARTIDA = "__partida";
@@ -52,9 +52,10 @@ export function GrupoComposicion({ nombreDe }: { nombreDe: (id: string) => strin
   const claves = composicionesPara(e, a.esPropio);
   const elegir = (k: Composicion) => {
     if (k !== "comparacion") return a.editar((x) => ponerComposicion(x, k));
-    const primero = bloquesDistintos(e)[0];
-    const par = dosCategorias(a.tablero, c.datos, primero ? buscarBloque(a.tablero, primero)?.bloque : undefined);
-    return a.editar((x) => ponerComposicion(x, k, par ? [[par[0]], [par[1]]] : null));
+    const distintos = bloquesDistintos(e);
+    const primero = distintos[0];
+    const par = distintos.length === 1 ? dosCategorias(a.tablero, c.datos, primero ? buscarBloque(a.tablero, primero)?.bloque : undefined) : null;
+    return a.editar((x) => ponerComposicion(x, k, ladosDePartida(distintos.length, par)));
   };
   const filtros = opcionesDeFiltro(a.tablero, c.datos.categorias, c.rotulo);
   const comparacion = e.composicion === "comparacion";

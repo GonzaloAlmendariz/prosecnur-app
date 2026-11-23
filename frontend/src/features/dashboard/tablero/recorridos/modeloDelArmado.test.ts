@@ -11,7 +11,10 @@ import {
   moverCaja,
   opcionesDeCifra,
   opcionesDeFiltro,
-  planoDePagina,
+  LARGO_DISTINTIVO,
+  ladosDePartida,
+  nombresDelPlano,
+  planoEnFilas,
   redimensionarCaja,
   segundosDe,
 } from "./modeloDelArmado";
@@ -49,13 +52,46 @@ describe("modelo de la vista de armado", () => {
     ]);
   });
 
-  it("el plano de la página pone cada bloque en su lugar de la rejilla", () => {
-    const { rectangulos } = planoDePagina(t.paginas[0]);
-    expect(rectangulos.length).toBe(t.paginas[0].bloques.length);
-    for (const r of rectangulos) {
-      expect(r.x + r.w).toBeLessThanOrEqual(1.0001);
-      expect(r.y + r.h).toBeLessThanOrEqual(1.0001);
-    }
+  it("Comparación parte con una categoría por lado solo con el mismo gráfico en los dos; con dos distintos, sin filtro", () => {
+    const par = [{ variable: "sexo", codigo: "1" }, { variable: "sexo", codigo: "2" }] as const;
+    expect(ladosDePartida(1, par)).toEqual([[par[0]], [par[1]]]);
+    expect(ladosDePartida(2, par)).toBeNull();
+    expect(ladosDePartida(1, null)).toBeNull();
+  });
+
+  it("el plano de la página pone cada bloque en filas, en el orden de la página y sin que ninguno pise a otro", () => {
+    const filas = planoEnFilas(t.paginas[0]);
+    expect(filas.flatMap((f) => f.fichas).length).toBe(t.paginas[0].bloques.length);
+    for (const f of filas) expect(f.fichas.reduce((s, x) => s + x.ancho, 0) + f.libre).toBe(12);
+  });
+
+  it("dos bloques montados en la página quedan en filas distintas y dos columnas apiladas se leen en orden", () => {
+    const bloque = (id: string, fila: number, col: number, ancho: number, alto = 2) => ({ ...t.paginas[0].bloques[0], id, posicion: { fila, col, ancho, alto } });
+    // "casos" (col 0, 3 de ancho) y "sexo" (fila 1, col 0, 6 de ancho) se pisan en la página: el plano los separa.
+    const filas = planoEnFilas({ bloques: [bloque("sexo", 1, 0, 6), bloque("laboral", 0, 6, 6), bloque("casos", 0, 0, 3), bloque("mayoria", 3, 6, 6), bloque("actitudes", 8, 0, 12)] });
+    expect(filas.map((f) => f.fichas.map((x) => x.id))).toEqual([["casos", "laboral"], ["sexo", "mayoria"], ["actitudes"]]);
+    expect(filas[0].libre).toBe(3);
+    expect(filas[2].libre).toBe(0);
+  });
+
+  it("los nombres que quedarían iguales se distinguen: por su enunciado o, si es el mismo, por el tipo de gráfico", () => {
+    const n = nombresDelPlano([
+      { id: "a", corto: "Sexo", completo: "¿Cuál es su sexo?", tipo: "Barras" },
+      { id: "b", corto: "Sexo", completo: "¿Cuál es su sexo?", tipo: "Dona" },
+      { id: "c", corto: "Mayoría de las personas", completo: "La mayoría de las personas que llegan al país buscan trabajo", tipo: "Barras" },
+      { id: "d", corto: "Mayoría de las personas", completo: "La mayoría de las personas refugiadas pueden integrarse.", tipo: "Barras" },
+      { id: "e", corto: "Casos", completo: "Casos", tipo: "Cifra destacada" },
+      { id: "f", corto: "Casos", completo: "Casos", tipo: "Cifra destacada" },
+    ]);
+    expect(n.get("a")?.visible).toBe("Sexo, barras");
+    expect(n.get("b")?.visible).toBe("Sexo, dona");
+    expect(n.get("c")?.visible).not.toBe(n.get("d")?.visible);
+    for (const id of ["c", "d"]) expect((n.get(id)?.visible ?? "").length).toBeLessThanOrEqual(LARGO_DISTINTIVO);
+    for (const id of ["c", "d"]) expect(n.get(id)?.visible).not.toMatch(/[.,;:]$/);
+    expect(n.get("d")?.completo).toBe("La mayoría de las personas refugiadas pueden integrarse.");
+    expect([n.get("e")?.visible, n.get("f")?.visible]).toEqual(["Casos, cifra destacada 1", "Casos, cifra destacada 2"]);
+    const visibles = [...n.values()].map((x) => x.visible.toLocaleLowerCase("es"));
+    expect(new Set(visibles).size).toBe(visibles.length);
   });
 
   it("la miniatura de cada composición tiene tantas cajas como bloques, dentro de la zona", () => {

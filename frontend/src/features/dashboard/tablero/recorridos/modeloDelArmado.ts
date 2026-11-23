@@ -9,6 +9,7 @@
  * Sin React: lo prueba `modeloDelArmado.test.ts`.
  */
 
+import { recortesDistintos } from "../bloques/recorteDistintivo";
 import { ZONA, repartir } from "../escenas/reparto";
 import { capasDe, baseDeLectura } from "../modelo/bases";
 import type { Composicion } from "../modelo/composiciones";
@@ -89,18 +90,86 @@ export function opcionesDelResultado(r: Pick<Resultado, "celdas">): { codigo: st
   return out;
 }
 
+// --- Comparación ------------------------------------------------------------------------------------
+
+/**
+ * Filtros con que parte cada lado al pasar a Comparación. Con el mismo gráfico en los dos lados, una categoría por
+ * lado (si no, los dos lados serían iguales). Con dos gráficos distintos la comparación ya está entre ellos: parte
+ * sin filtro por lado, y el analista pone uno si lo quiere.
+ */
+export function ladosDePartida(distintos: number, par: readonly [Filtro, Filtro] | null): [Filtro[], Filtro[]] | null {
+  return distintos === 1 && par ? [[par[0]], [par[1]]] : null;
+}
+
 // --- Plano de una página (encuadre) ---------------------------------------------------------------
 
-export type RectanguloDelPlano = { id: string; x: number; y: number; w: number; h: number };
+/** Una ficha del plano: el bloque y su ancho en la rejilla de 12 columnas de la página. */
+export type FichaDelPlano = { id: string; ancho: number };
+/** Una fila del plano: sus fichas en el orden de la página y lo que queda libre a la derecha (en columnas). */
+export type FilaDelPlano = { fichas: FichaDelPlano[]; libre: number };
 
-/** Cada bloque de la página en fracciones de la miniatura (12 columnas; el alto, el de la página). */
-export function planoDePagina(pagina: Pick<Pagina, "bloques">): { rectangulos: RectanguloDelPlano[]; proporcion: number } {
-  const filas = Math.max(1, ...pagina.bloques.map((b) => b.posicion.fila + b.posicion.alto));
-  return {
-    rectangulos: pagina.bloques.map((b) => ({ id: b.id, x: b.posicion.col / 12, y: b.posicion.fila / filas, w: b.posicion.ancho / 12, h: b.posicion.alto / filas })),
-    // Una página larga no se estira hacia abajo: la miniatura queda entre un tercio y algo más de la mitad de su ancho.
-    proporcion: Math.min(0.62, Math.max(0.3, filas / 32)),
-  };
+/**
+ * La página en filas de fichas (prototipo aprobado, `armar-1-bloque` y `armar-3-bloques`): conserva el orden de
+ * lectura (fila, luego columna) y la proporción de anchos, y ninguna ficha pisa a otra. Un bloque abre fila nueva
+ * cuando empieza a la izquierda de donde terminó el anterior, como la colocación automática de una rejilla: así dos
+ * columnas apiladas de la página quedan en filas que se leen en orden y un bloque montado sobre otro baja a la
+ * siguiente. Quien dibuja reparte cada fila con el ancho de cada ficha y deja `libre` como hueco a la derecha.
+ */
+export function planoEnFilas(pagina: Pick<Pagina, "bloques">): FilaDelPlano[] {
+  const orden = [...pagina.bloques].sort((a, b) => a.posicion.fila - b.posicion.fila || a.posicion.col - b.posicion.col);
+  const filas: FilaDelPlano[] = [];
+  let fin = Number.POSITIVE_INFINITY;
+  for (const b of orden) {
+    const ancho = Math.min(12, Math.max(1, b.posicion.ancho));
+    const col = Math.min(12 - ancho, Math.max(0, b.posicion.col));
+    const fila = filas[filas.length - 1];
+    if (!fila || col < fin) filas.push({ fichas: [{ id: b.id, ancho }], libre: 0 });
+    else fila.fichas.push({ id: b.id, ancho });
+    fin = col + ancho;
+  }
+  for (const f of filas) f.libre = Math.max(0, 12 - f.fichas.reduce((s, x) => s + x.ancho, 0));
+  return filas;
+}
+
+/** Lo que el plano sabe de cada bloque para nombrarlo. */
+export type NombreDeBloque = { id: string; corto: string; completo: string; tipo: string };
+
+/** Hasta cuántos caracteres se deja el nombre de una ficha que se alarga para distinguirse de otra. */
+export const LARGO_DISTINTIVO = 36;
+
+/**
+ * El nombre visible de cada ficha. Dos bloques con el mismo nombre corto se distinguen: si sus enunciados difieren,
+ * con el recorte del enunciado que los separa (`recortesDistintos`); si son iguales, con el tipo de gráfico ("Sexo,
+ * barras" y "Sexo, dona"); y si también el tipo coincide, con su número de orden. El nombre completo (el enunciado)
+ * va siempre aparte, para `title` y el nombre accesible.
+ */
+export function nombresDelPlano(bloques: readonly NombreDeBloque[]): Map<string, { visible: string; completo: string }> {
+  const clave = (t: string) => t.trim().toLocaleLowerCase("es");
+  const visibles = bloques.map((b) => b.corto.trim());
+  const porCorto = new Map<string, number[]>();
+  visibles.forEach((v, i) => porCorto.set(clave(v), [...(porCorto.get(clave(v)) ?? []), i]));
+  for (const indices of porCorto.values()) {
+    if (indices.length < 2) continue;
+    const enteros = indices.map((i) => bloques[i].completo.trim() || bloques[i].corto.trim());
+    const puestos = indices.map((i) => visibles[i]);
+    const recortados = recortesDistintos(enteros, puestos, (_, t) => t.length <= LARGO_DISTINTIVO);
+    // El recorte termina en la última palabra del enunciado: sin su punto final, que en un rótulo sobra.
+    indices.forEach((i, k) => {
+      visibles[i] = recortados[k].replace(/[.,;:!?]+$/, "");
+    });
+  }
+  // Lo que sigue igual (mismo enunciado): el tipo de gráfico y, si también coincide, el número de orden.
+  const conTipo = [...visibles];
+  const iguales = new Map<string, number[]>();
+  visibles.forEach((v, i) => iguales.set(clave(v), [...(iguales.get(clave(v)) ?? []), i]));
+  for (const indices of iguales.values()) {
+    if (indices.length < 2) continue;
+    for (const i of indices) conTipo[i] = `${visibles[i]}, ${bloques[i].tipo.toLocaleLowerCase("es")}`;
+    const porTipo = new Map<string, number[]>();
+    indices.forEach((i) => porTipo.set(clave(conTipo[i]), [...(porTipo.get(clave(conTipo[i])) ?? []), i]));
+    for (const mismos of porTipo.values()) if (mismos.length > 1) mismos.forEach((i, k) => (conTipo[i] = `${conTipo[i]} ${k + 1}`));
+  }
+  return new Map(bloques.map((b, i) => [b.id, { visible: conTipo[i], completo: b.completo.trim() || b.corto.trim() }]));
 }
 
 // --- Miniatura de una composición ---------------------------------------------------------------

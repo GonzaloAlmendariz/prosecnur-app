@@ -6,6 +6,7 @@
  */
 
 import { toast } from "../../../../components/toasterStore";
+import { DURACION_CON_ACCION } from "../estado/avisos";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { baseActivaDe, useTableroStore } from "../estado/useTableroStore";
 import { cambiarBaseDePagina } from "../modelo/bases";
@@ -28,8 +29,6 @@ import {
 import { avisoDeBorrarBloques, avisoDeBorrarPagina, efectoDeBorrarBloques, escenasDeLaPagina } from "../modelo/escenasSinBloques";
 import type { Filtro, Tablero, TipoBloque } from "../modelo/tipos";
 
-/** Duración del aviso de borrar cuando dice qué pasó con las escenas de los recorridos. */
-const DURACION_CON_DETALLE = 9000;
 
 function documento(): Tablero | null {
   return useTableroStore.getState().documento;
@@ -65,7 +64,7 @@ export function borrarSeleccion(paginaId: string): void {
   useSeleccionStore.getState().seleccionar(null);
   const texto = ids.length === 1 ? "Bloque borrado" : `${formatoConteoDe(ids.length, "bloque")} borrados`;
   // Con detalle el aviso dura lo que tarda en leerse la segunda línea.
-  toast.info(texto, { detalle, accion: { label: "Deshacer", onSelect: deshacer }, ...(detalle ? { duracion: DURACION_CON_DETALLE } : {}) });
+  toast.info(texto, { detalle, accion: { label: "Deshacer", onSelect: deshacer }, duracion: DURACION_CON_ACCION });
 }
 
 export function moverSeleccion(paginaId: string, dx: number, dy: number): boolean {
@@ -150,6 +149,6 @@ export function quitarPagina(paginaId: string): string | null {
   const detalle = avisoDeBorrarPagina(escenasDeLaPagina(doc, paginaId)) ?? undefined;
   const { documento: siguiente, abierta } = borrarPagina(doc, paginaId);
   if (!editar(siguiente)) return null;
-  toast.info(nombre ? `Página ${nombre} borrada` : "Página borrada", { detalle, accion: { label: "Deshacer", onSelect: deshacer }, ...(detalle ? { duracion: DURACION_CON_DETALLE } : {}) });
+  toast.info(nombre ? `Página ${nombre} borrada` : "Página borrada", { detalle, accion: { label: "Deshacer", onSelect: deshacer }, duracion: DURACION_CON_ACCION });
   return abierta;
 }

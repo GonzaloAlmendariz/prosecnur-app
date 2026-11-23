@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { PANELES_RECORRIDOS } from "../../../../lib/navegacion/catalogos/dashboard";
 import { PANELES_POR_MODULO } from "../../../../lib/navegacion/manifiesto";
-import { sinPanelRetirado } from "./direccionDeRecorridos";
+import { focoRetirado, sinPanelRetirado } from "./direccionDeRecorridos";
 
 describe("panel=maquetas, retirado (contrato de escenas, sección 5)", () => {
   it("un enlace guardado con él abre la sección sin panel y conserva el resto de la dirección", () => {
@@ -18,5 +18,17 @@ describe("panel=maquetas, retirado (contrato de escenas, sección 5)", () => {
   it("sale de la lista de paneles registrada de la sección y del manifiesto del módulo", () => {
     expect(PANELES_RECORRIDOS.map((p) => p.id)).toEqual(["presentar", "expositor", "patron"]);
     expect((PANELES_POR_MODULO.dashboard ?? []).some((p) => p.id === "maquetas")).toBe(false);
+  });
+});
+
+describe("foco de una escena que ya no existe", () => {
+  const pasos = [{ id: "e_01" }, { id: "e_02" }];
+  it("avisa si el enlace nombra una escena que el recorrido no tiene", () => {
+    expect(focoRetirado("zzz", pasos, new Set())).toBe(true);
+  });
+  it("no avisa con una escena del recorrido (en la forma de la dirección), sin foco o si la borró un deshacer", () => {
+    expect(focoRetirado("e-02", pasos, new Set())).toBe(false);
+    expect(focoRetirado(null, pasos, new Set())).toBe(false);
+    expect(focoRetirado("e-03", pasos, new Set(["e-03"]))).toBe(false);
   });
 });

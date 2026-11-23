@@ -424,6 +424,12 @@
   font-size: calc(19 * var(--lam-u));
 }
 
+/* Cita recién añadida en el editor: su texto de sitio, tenue y en cursiva, hasta que se escribe. */
+.tb-esc-cita.is-vacia blockquote {
+  color: var(--lam-tenue);
+  font-style: italic;
+}
+
 .tb-esc-cita figcaption {
   font-size: calc(14 * var(--lam-u));
   font-weight: var(--pulso-weight-semibold);

@@ -15,6 +15,7 @@
  * lleva las mismas cifras para el lector de pantalla.
  */
 
+import { faltaEnLaConsulta } from "../modelo/consultaIncompleta";
 import type { CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
@@ -289,8 +290,9 @@ export function Lineas({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
       {segunCarga(
         carga,
         (res) => {
+          // Sin eje la consulta no se pide (`faltaEnLaConsulta`): el bloque dice lo que falta antes que la carga.
+          if (faltaEnLaConsulta(bloque) === "segmento") return <EstadoPorCompletar titulo="Sin eje" instruccion="Elige en el panel la pregunta con categorías ordenadas que recorren las líneas." modo={contexto.modo} />;
           if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
-          if (!bloque.consulta?.cruce) return <EstadoPorCompletar titulo="Sin eje" instruccion="Elige en el panel la pregunta con categorías ordenadas que recorren las líneas." modo={contexto.modo} />;
           if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
           if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
           return <Grafico bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;

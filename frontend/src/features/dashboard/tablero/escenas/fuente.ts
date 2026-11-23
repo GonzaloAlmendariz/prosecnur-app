@@ -67,6 +67,11 @@ export type FuenteDeEscenas = {
    * no la tiene y Presentar no ofrece "Preguntar". Todo lo suyo llega por aquí, así no entra al visor.
    */
   vivo?: CapacidadEnVivo;
+  /**
+   * La escena se dibuja para editarla (el escenario de la vista de armado): un elemento sin contenido todavía, como
+   * una cita recién añadida, se muestra con su texto de sitio para poder elegirlo. Fuera de la edición no se dibuja.
+   */
+  edicion?: boolean;
 };
 
 // --- Responder en vivo ---------------------------------------------------------------------------

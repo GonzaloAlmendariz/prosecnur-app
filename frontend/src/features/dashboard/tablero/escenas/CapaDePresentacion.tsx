@@ -71,7 +71,21 @@ function CifraDestacada({ cifra }: { cifra: CifraConCarga }) {
   );
 }
 
-function Cita({ elemento }: { elemento: ElementoCita }) {
+/** ¿La cita tiene texto? Sin él no se dibuja fuera de la edición. */
+export const citaConTexto = (el: Pick<ElementoCita, "texto">): boolean => el.texto.trim() !== "";
+
+/** Lo que muestra una cita recién añadida mientras se edita, hasta que se escribe. */
+export const SITIO_DE_CITA = "Escribe la cita";
+
+function Cita({ elemento, edicion }: { elemento: ElementoCita; edicion: boolean }) {
+  if (!citaConTexto(elemento)) {
+    if (!edicion) return null;
+    return (
+      <figure className="tb-esc-cita is-vacia" data-elemento={elemento.id}>
+        <blockquote>{SITIO_DE_CITA}</blockquote>
+      </figure>
+    );
+  }
   return (
     <figure className="tb-esc-cita" data-elemento={elemento.id}>
       <blockquote>{`"${elemento.texto.trim()}"`}</blockquote>
@@ -89,7 +103,7 @@ function ImagenSuelta({ elemento, src }: { elemento: ElementoImagen; src: string
   );
 }
 
-export function PiezasDeTexto({ piezas, imagenes }: { piezas: readonly PiezaDeTexto[]; imagenes?: Readonly<Record<string, string>> }): ReactNode {
+export function PiezasDeTexto({ piezas, imagenes, edicion = false }: { piezas: readonly PiezaDeTexto[]; imagenes?: Readonly<Record<string, string>>; edicion?: boolean }): ReactNode {
   return piezas.map((p, i) => {
     switch (p.tipo) {
       case "apoyo":
@@ -101,7 +115,7 @@ export function PiezasDeTexto({ piezas, imagenes }: { piezas: readonly PiezaDeTe
       case "cifra":
         return <CifraDestacada key={p.cifra.elemento.id} cifra={p.cifra} />;
       case "cita":
-        return <Cita key={p.elemento.id} elemento={p.elemento} />;
+        return <Cita key={p.elemento.id} elemento={p.elemento} edicion={edicion} />;
       case "imagen":
         return <ImagenSuelta key={p.elemento.id} elemento={p.elemento} src={imagenes?.[p.elemento.imagen]} />;
     }

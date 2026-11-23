@@ -86,7 +86,7 @@ function ProveedorListo({ fuente, recorrido, paso, enunciados, children }: Props
   const cargas = fuente.useCargas(resuelta.grupos);
   const fuenteDelEscenario = useMemo((): FuenteDeEscenas => {
     const usarCargasFijas: UsarCargasDeEscena = () => cargas;
-    return { ...fuente, useCargas: usarCargasFijas };
+    return { ...fuente, useCargas: usarCargasFijas, edicion: true };
   }, [fuente, cargas]);
   const anclas = useMemo(() => {
     const out = new Map<string, OpcionDeAncla[]>();

@@ -16,6 +16,7 @@
  * filtros). No calcula nada.
  */
 
+import { faltaEnLaConsulta } from "../modelo/consultaIncompleta";
 import type { CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
@@ -193,8 +194,9 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
       {segunCarga(
         carga,
         (res) => {
+          // Sin segmento la consulta no se pide (`faltaEnLaConsulta`): el bloque dice lo que falta antes que la carga.
+          if (faltaEnLaConsulta(bloque) === "segmento") return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta que parte las respuestas." modo={contexto.modo} />;
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (!bloque.consulta?.cruce) return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta que parte las respuestas." modo={contexto.modo} />;
           if (situacionDelResultado(res) === "sin_cifra" && res.base === null) {
             return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
           }

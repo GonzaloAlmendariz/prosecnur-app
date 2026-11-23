@@ -11,6 +11,7 @@
  * publicadas; son geometría del dibujo. No calcula nada.
  */
 
+import { faltaEnLaConsulta } from "../modelo/consultaIncompleta";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, ParteDeResultado } from "../modelo/tipos";
@@ -146,6 +147,8 @@ export function Dispersion({ bloque, carga, contexto }: BloqueProps) {
       {segunCarga(
         carga,
         (res) => {
+          // Sin segmento la consulta no se pide (`faltaEnLaConsulta`): el bloque dice lo que falta antes que la carga.
+          if (faltaEnLaConsulta(bloque) === "segmento") return <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel la pregunta cuyas categorías son los puntos." modo={contexto.modo} />;
           if (!res || !lectura) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
           if (lectura.estado === "sin_partes" && (bloque.consulta?.variables.length ?? 0) > 1) {
             return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;

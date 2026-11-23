@@ -15,9 +15,11 @@
  * página, así que el fijo de la página viaja en su corte (el del bloque ya va dentro
  * de la consulta).
  *
- * La caché de aquí es por revisión guardada, bloque y corte: cambiar de página y
- * volver no vuelve a pedir nada, y guardar invalida lo de la revisión vieja porque
- * la clave cambia. La parte que decide (qué pedir y por dónde) es pura y la prueba
+ * La caché de aquí es por firma de las cifras guardadas (`firmaDeCifras`: el documento
+ * sin sus recorridos), bloque y corte: cambiar de página y volver no vuelve a pedir
+ * nada, guardar una escena tampoco, y guardar un cambio de página invalida lo viejo
+ * porque la clave cambia. Un bloque con la consulta a medio armar no se pide
+ * (`faltaEnLaConsulta`), y dos vistas que piden lo mismo a la vez comparten el pedido. La parte que decide (qué pedir y por dónde) es pura y la prueba
  * `useResultados.test.ts`.
  *
  * Lo que la revisión no ve: la base activa o la configuración de Analítica cambian
@@ -37,6 +39,7 @@ import { apiTableroResolver, type PedidoResolver } from "../../../../api/dashboa
 import type { CargaDeBloque, FiltroActivo } from "../modelo/contratoVista";
 import { baseDeBloque, baseDePagina, basesComparadas } from "../modelo/bases";
 import { claveDeCorte, corteDelBloque } from "../modelo/corteDeBloque";
+import { faltaEnLaConsulta } from "../modelo/consultaIncompleta";
 import type { Consulta, Filtro, Pagina, RespuestaResolver, Resultado, Tablero, Territorio } from "../modelo/tipos";
 import { causaEnLlano, type CausaDeError } from "./causaDeError";
 import { resolverConTope } from "./resolverConTope";
@@ -53,6 +56,11 @@ export type PedidoDePagina = {
   fichas?: string[];
   /** Base de la página, para la ficha sin guardar (contrato E3, 15.4). Solo con `opciones.documento`. */
   base?: string;
+  /**
+   * Bloques cuya consulta está a medio armar (`faltaEnLaConsulta`): no se piden, porque el motor los rechazaría, y
+   * el bloque dibuja lo que le falta. Solo aparece cuando hay alguno.
+   */
+  incompletos?: string[];
 };
 
 /** Con qué documento y qué base activa se decide la base de cada bloque. Sin ellos, todo es de una sola base. */
@@ -88,6 +96,10 @@ export function pedidoDePagina(pagina: Pagina, guardado: Tablero | null, bases: 
       continue;
     }
     if (!b.consulta) continue;
+    if (faltaEnLaConsulta(b)) {
+      salida.incompletos = [...(salida.incompletos ?? []), b.id];
+      continue;
+    }
     if (mismaConsulta(b.consulta, guardados.get(b.id)) && mismaBase) salida.bloques.push(b.id);
     // Una consulta suelta no tiene página en el motor: lleva escrita la base que hereda.
     else salida.consultas[b.id] = base && !b.consulta.base_datos && !basesComparadas(b).length ? { ...b.consulta, base_datos: base } : b.consulta;
@@ -122,8 +134,37 @@ export function cortesDePagina(
   return salida;
 }
 
-/** Clave de caché de un bloque: lo guardado por revisión; lo suelto por su consulta. Con su corte. */
-export function claveDeResultado(bloque: string, pedido: PedidoDePagina, revision: number, corte: readonly Filtro[]): string {
+/**
+ * Lo que decide las cifras de un bloque guardado, como firma corta: el documento guardado sin sus recorridos ni su
+ * número de revisión. Editar una escena (titular, composición, encuadre, elementos) guarda el tablero y sube la
+ * revisión, pero no cambia ninguna cifra de las páginas: con la revisión en la clave, cada guardado de una escena
+ * volvía a pedir todo lo que el guion y el escenario mostraban. Cambiar una página, una agrupación, un rótulo o la
+ * base sí cambia la firma. Se calcula una vez por documento.
+ */
+const FIRMAS = new WeakMap<Tablero, string>();
+export function firmaDeCifras(guardado: Tablero | null): string {
+  if (!guardado) return "0";
+  const hecha = FIRMAS.get(guardado);
+  if (hecha !== undefined) return hecha;
+  const resto: Partial<Tablero> = { ...guardado };
+  delete resto.recorridos;
+  delete resto.revision;
+  const texto = JSON.stringify(resto);
+  // djb2 en dos mitades de 32 bits: corta y suficiente para distinguir documentos de una misma sesión.
+  let a = 5381;
+  let b = 52711;
+  for (let i = 0; i < texto.length; i += 1) {
+    const c = texto.charCodeAt(i);
+    a = ((a << 5) + a + c) | 0;
+    b = ((b << 5) + b + (c ^ 0x5f)) | 0;
+  }
+  const firma = `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}${texto.length.toString(36)}`;
+  FIRMAS.set(guardado, firma);
+  return firma;
+}
+
+/** Clave de caché de un bloque: lo guardado por la firma de sus cifras; lo suelto por su consulta. Con su corte. */
+export function claveDeResultado(bloque: string, pedido: PedidoDePagina, revision: number | string, corte: readonly Filtro[]): string {
   const deCorte = claveDeCorte(corte);
   // La ficha sin guardar describe el estudio entero: no depende del bloque, de la revisión ni del filtro.
   if (pedido.fichas?.includes(bloque)) return claveDeFicha(pedido);
@@ -142,7 +183,7 @@ function claveDeFicha(pedido: PedidoDePagina): string {
  */
 export function loQueFalta(
   pedido: PedidoDePagina,
-  revision: number,
+  revision: number | string,
   cortes: Readonly<Record<string, readonly Filtro[]>>,
   enCache: (clave: string) => boolean,
 ): PedidoResolver[] {
@@ -177,6 +218,32 @@ export function resultadosDeRespuesta(respuesta: RespuestaResolver): Record<stri
 }
 
 const CACHE = new Map<string, Resultado | null>();
+
+/**
+ * Pedidos en camino, por quien resuelve y por su cuerpo: el escenario y la miniatura de la escena elegida piden lo
+ * mismo a la vez, y el segundo espera la respuesta del primero en lugar de mandar otro igual.
+ */
+type Tope = Awaited<ReturnType<typeof resolverConTope>>;
+const EN_CAMINO = new WeakMap<(pedido: PedidoResolver) => Promise<RespuestaResolver>, Map<string, Promise<Tope>>>();
+
+function resolverUnaVez(
+  resolver: (pedido: PedidoResolver) => Promise<RespuestaResolver>,
+  falta: PedidoResolver,
+  rotulo: (variable: string) => string,
+): Promise<Tope> {
+  let mapa = EN_CAMINO.get(resolver);
+  if (!mapa) {
+    mapa = new Map();
+    EN_CAMINO.set(resolver, mapa);
+  }
+  const clave = `${epoca}|${JSON.stringify(falta)}`;
+  const ya = mapa.get(clave);
+  if (ya) return ya;
+  const camino = mapa;
+  const promesa = resolverConTope(resolver, falta, rotulo).finally(() => camino.delete(clave));
+  camino.set(clave, promesa);
+  return promesa;
+}
 const TOPE_CACHE = 400;
 
 function guardarEnCache(clave: string, resultado: Resultado | null): void {
@@ -247,7 +314,7 @@ export function useResultados(
 ): ResultadosDePagina {
   const rotuloRef = useRef(rotulo);
   rotuloRef.current = rotulo;
-  const revision = guardado?.revision ?? 0;
+  const revision = useMemo(() => firmaDeCifras(guardado), [guardado]);
   const { documento, activa } = bases;
   const pedido = useMemo(() => (pagina ? pedidoDePagina(pagina, guardado, { documento, activa }) : null), [pagina, guardado, documento, activa]);
   // Vaciar la caché (otra base activa, otra configuración de Analítica) vuelve a pedir.
@@ -287,7 +354,7 @@ export function useResultados(
         continue;
       }
       // Un E_TABLERO_CORTE no rompe la página: el bloque que pasa el tope va sin el segundo filtro (resolverConTope).
-      resolverConTope(resolver, falta, (v) => rotuloRef.current(v))
+      resolverUnaVez(resolver, falta, (v) => rotuloRef.current(v))
         .then(({ resultados, errores: fallidos }) => {
           if (alPedir !== epoca) return;
           for (const [id, resultado] of Object.entries(resultados)) {
@@ -317,8 +384,14 @@ export function useResultados(
     let calculando = false;
     // `version` sube cuando llega una respuesta: la caché es un Map fuera de React.
     if (!pedido || !pagina || version < 0) return { cargas: salida, calculando };
+    const incompletos = new Set(pedido.incompletos ?? []);
     for (const b of pagina.bloques) {
       if (!b.consulta && !esFicha(b)) continue;
+      // A medio armar: no se pidió y no se espera nada; el bloque dibuja lo que le falta.
+      if (incompletos.has(b.id)) {
+        salida[b.id] = { estado: "listo", resultado: null };
+        continue;
+      }
       const c = claveDeResultado(b.id, pedido, revision, cortes[b.id] ?? []);
       const previa = anteriores.current[b.id];
       const causa = errores[b.id];

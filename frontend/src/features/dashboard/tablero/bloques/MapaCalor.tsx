@@ -13,6 +13,7 @@
  * tabla equivalente (`TablaEquivalente`).
  */
 
+import { faltaEnLaConsulta } from "../modelo/consultaIncompleta";
 import type { CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { atenuada, useDetalleDelBloque, type MarcaDelDetalle, type PropsDeMarca } from "./detalleDelBloque";
@@ -180,8 +181,10 @@ export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: Bl
   const pie = [medida, bases].filter(Boolean).join(". ");
   // Lo que falta se decide con el documento, antes que la carga: sin la pregunta de las columnas el motor rechaza
   // la consulta, y el bloque diría que no pudo cargar en vez de pedir lo que falta.
-  const conPreguntas = (bloque.consulta?.variables.length ?? 0) > 0;
-  const falta = !conPreguntas ? null : !cruce ? "segmento" : !que ? "cifra" : null;
+  // La misma definición con que `useResultados` decide no pedirla (`faltaEnLaConsulta`); sin pregunta lo dice
+  // `segunCarga`.
+  const enConsulta = faltaEnLaConsulta(bloque);
+  const falta = enConsulta === "pregunta" ? null : enConsulta === "segmento" ? "segmento" : !que ? "cifra" : null;
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={falta ? null : pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
       {falta === "segmento" ? (

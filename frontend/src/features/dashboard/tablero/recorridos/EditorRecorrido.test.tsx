@@ -109,6 +109,15 @@ describe("vista de armado", () => {
     expect(escenaActual().composicion).toBe("dos-lado");
   });
 
+  it("Comparación con dos gráficos distintos parte sin filtro por lado", () => {
+    montar();
+    expect(new Set(escenaActual().encuadre.bloques.map((x) => x.bloque)).size).toBe(2);
+    act(() => boton("Comparación").click());
+    const e = escenaActual();
+    expect(e.composicion).toBe("comparacion");
+    expect(e.encuadre.bloques.map((x) => x.filtro)).toEqual([[], []]);
+  });
+
   it("Encuadre: pulsar un bloque de la miniatura lo suma a la escena y recompone a tres", () => {
     montar();
     const plano = host.querySelector(".tablero-arm-plano");

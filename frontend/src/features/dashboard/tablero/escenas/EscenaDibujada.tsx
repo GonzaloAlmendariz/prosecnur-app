@@ -27,7 +27,7 @@ import { ajustarLamina, rotuloDeFiltroDe } from "../vista/Lamina";
 import { ajustarBloquesDeEscena } from "./ajuste";
 import { useCifrasQueEsperan } from "./cifrasQueEsperan";
 import { BloqueDeEscena } from "./BloqueDeEscena";
-import { CapaLibre, PiezasDeTexto, type CifraConCarga, type PiezaDeTexto } from "./CapaDePresentacion";
+import { CapaLibre, citaConTexto, PiezasDeTexto, type CifraConCarga, type PiezaDeTexto } from "./CapaDePresentacion";
 import type { EntradaResuelta, EscenaResuelta, LugarDeCarga } from "./entradas";
 import { CARGANDO, type CargaDeEscena, type CargasDeGrupos, type FuenteDeEscenas } from "./fuente";
 import { caberEnDosLineas, fichasDelEstado, sinCompararEnLlano, tamanoDelTitular, textoDeBaseDeEscena, type BaseDeBloque } from "./marco";
@@ -199,7 +199,8 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
     if (el.tipo === "imagen" && el.caja === null) destino(null).push({ tipo: "imagen", elemento: el });
     else if (el.tipo === "imagen") libres.push(el);
     else if (el.tipo === "forma") formas.push(el);
-    else if (el.tipo === "cita") destino(el.lugar).push({ tipo: "cita", elemento: el });
+    // Una cita sin texto solo se dibuja para editarla (con su texto de sitio): en Presentar, Lectura e impresión no.
+    else if (el.tipo === "cita" && (fuente.edicion || citaConTexto(el))) destino(el.lugar).push({ tipo: "cita", elemento: el });
   }
   const enPagina = e.composicion === "pagina";
   const conFranja = !enPagina && franja.length > 0;
@@ -331,12 +332,12 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       </div>
       {columnaCaja && columna.length ? (
         <div className="tb-esc-columna" style={{ left: `${columnaCaja.x}px`, top: `${columnaCaja.y}px`, width: `${columnaCaja.w}px`, maxHeight: `${columnaCaja.h}px` }}>
-          <PiezasDeTexto piezas={columna} imagenes={imagenes} />
+          <PiezasDeTexto piezas={columna} imagenes={imagenes} edicion={fuente.edicion} />
         </div>
       ) : null}
       {reparto.franja ? (
         <div className="tb-esc-franja" style={{ left: `${reparto.franja.x}px`, top: `${reparto.franja.y}px`, width: `${reparto.franja.w}px`, height: `${reparto.franja.h}px` }}>
-          <PiezasDeTexto piezas={franja} imagenes={imagenes} />
+          <PiezasDeTexto piezas={franja} imagenes={imagenes} edicion={fuente.edicion} />
         </div>
       ) : null}
       <CapaLibre formas={formas} imagenes={libres} src={imagenes} />

@@ -5,7 +5,7 @@
  * Archivo puro: sin React.
  */
 
-import { DE_VARIAS_PREGUNTAS, medidaPara, perfilDe, type PerfilDePregunta } from "../../modelo/compatibles";
+import { DE_VARIAS_PREGUNTAS, medidaPara, perfilDe, preguntasQueSeSuman, type PerfilDePregunta } from "../../modelo/compatibles";
 import type { Bloque, Consulta, ItemDeCifra, ObjetoLibre, VariableDeFuente, Escalas, Territorio } from "../../modelo/tipos";
 
 export function porNombre(variables: readonly VariableDeFuente[]): Map<string, VariableDeFuente> {
@@ -210,4 +210,28 @@ export function segmentoPosible(b: Bloque, filtroDePagina: { variable: string } 
 /** Preguntas que sirven para filtrar o segmentar: las que la fuente trae con sus categorías. */
 export function preguntasConCategorias(variables: readonly VariableDeFuente[]): VariableDeFuente[] {
   return variables.filter((v) => v.categorias.length > 0 && (v.tipo === "unica" || v.tipo === "escala"));
+}
+
+/**
+ * Las preguntas que se ofrecen al sumar una más a un bloque de varias, cada una con la causa por la que no se puede
+ * sumar (o `null`). Antes solo se listaban las que se suman: la que el analista buscaba no aparecía y nada decía por
+ * qué. Ahora aparece apagada con su causa. Fuera quedan las que ya tiene, las excluidas del tablero y las que un
+ * bloque de varias nunca lleva (numéricas y de varias respuestas).
+ */
+export function preguntasParaSumar(
+  primera: Pick<VariableDeFuente, "tipo" | "lista"> | null,
+  variables: readonly VariableDeFuente[],
+  yaTiene: readonly string[],
+  excluidas: readonly string[],
+): { variables: VariableDeFuente[]; causa: (variable: string) => string | null } {
+  const sumables = new Set(preguntasQueSeSuman(primera, variables, yaTiene, excluidas).map((v) => v.variable));
+  const ofrecidas = variables.filter((v) => !yaTiene.includes(v.variable) && !excluidas.includes(v.variable) && v.tipo !== "numerica" && v.tipo !== "multiple");
+  const tipos = new Map(ofrecidas.map((v) => [v.variable, v.tipo]));
+  return {
+    variables: ofrecidas,
+    causa: (variable) => {
+      if (sumables.has(variable)) return null;
+      return primera && tipos.get(variable) !== primera.tipo ? "Es de otro tipo que la primera pregunta" : "Sus opciones no son las de la primera pregunta";
+    },
+  };
 }

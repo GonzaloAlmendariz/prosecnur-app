@@ -79,7 +79,10 @@ export function SelectorDePregunta({ valor, opciones, alElegir, placeholder = "E
     // Alineada al borde derecho del disparador si a la izquierda no cabe: el inspector vive pegado al borde.
     const izquierda = Math.max(MARGEN, Math.min(r.left, vw - MARGEN - ancho, Math.max(MARGEN, r.right - ancho)));
     const abajo = vh - r.bottom - MARGEN - 4;
-    const arriba = r.top - MARGEN - 4;
+    // Hacia arriba no pasa del borde superior de la zona que desplaza la página: encima quedan la cabecera y la barra
+    // de secciones del módulo, que la lista no debe tapar.
+    const techo = d.closest<HTMLElement>(".pulso-page-frame-body")?.getBoundingClientRect().top ?? 0;
+    const arriba = r.top - Math.max(MARGEN, techo) - 4;
     const haciaArriba = abajo < 220 && arriba > abajo;
     const alto = Math.max(140, Math.min(ALTO_MAXIMO, haciaArriba ? arriba : abajo));
     setLugar({

@@ -8,7 +8,9 @@
   display: grid;
   grid-template-columns: 216px minmax(0, 1fr) 316px;
   gap: var(--pulso-space-3);
-  height: max(400px, calc(100dvh - var(--tablero-rec-arriba, 220px) - var(--pulso-space-4)));
+  /* El piso es menor que el alto que queda a 1024x600 (unos 396 px): con 400 la vista pasaba 4 px el marco de la
+     página y aparecía un tercer desplazamiento junto al del guion y el del panel. */
+  height: max(340px, calc(100dvh - var(--tablero-rec-arriba, 220px) - var(--pulso-space-4)));
   min-width: 0;
 }
 
@@ -451,26 +453,54 @@
   min-height: 44px;
 }
 
-/* Encuadre: miniatura de la página con los bloques elegibles. */
+/* Encuadre: la página en filas de fichas (orden y proporción de la página, sin solapes). */
 .tablero-arm-plano {
-  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
   width: 100%;
-  aspect-ratio: 1 / var(--plano-proporcion, 0.5);
 }
 
+.tablero-arm-plano-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: stretch;
+  gap: var(--pulso-space-1);
+}
+
+/* Cada ficha reparte la fila según su ancho en la página; nunca baja de su palabra más larga y, si no cabe, pasa
+   a la línea siguiente. */
 .tablero-arm-plano-bloque {
-  position: absolute;
+  display: flex;
+  flex: var(--plano-ancho, 3) 1 0%;
+  align-items: flex-start;
+  justify-content: flex-start;
+  min-width: min-content;
+  position: relative;
+  min-height: 28px;
   margin: 0;
-  padding: 0;
+  padding: 5px 7px;
   border: 0;
   background: transparent;
+  color: var(--pulso-text-soft);
   cursor: pointer;
+  font: inherit;
+  text-align: left;
+  /* El nombre se parte entre palabras dentro de su ficha: así la fila conserva la proporción de la página. */
+  white-space: normal;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
+.tablero-arm-plano-libre {
+  flex: var(--plano-ancho, 0) 1 0%;
+  min-width: 0;
+}
+
+/* La ficha se dibuja con su pseudo-elemento, como el resto de miniaturas del panel (no es un bloque con marco). */
 .tablero-arm-plano-bloque::before {
   content: "";
   position: absolute;
-  inset: 2px;
+  inset: 0;
   border: 1px solid var(--pulso-border-strong);
   border-radius: 4px;
   background: var(--pulso-surface-2);
@@ -478,16 +508,13 @@
 }
 
 .tablero-arm-plano-bloque > span {
-  position: absolute;
-  inset: 6px 7px;
-  display: flex;
-  align-items: flex-start;
-  overflow: hidden;
-  color: var(--pulso-text-soft);
+  position: relative;
   font-size: var(--pulso-type-micro-size);
   font-weight: var(--pulso-weight-semibold);
-  line-height: 1.2;
-  text-align: left;
+  line-height: 1.25;
+  overflow-wrap: normal;
+  word-break: normal;
+  hyphens: none;
 }
 
 .tablero-arm-plano-bloque:hover::before {
@@ -496,7 +523,7 @@
 
 .tablero-arm-plano-bloque:focus-visible {
   outline: var(--mov-foco);
-  outline-offset: -1px;
+  outline-offset: 1px;
 }
 
 .tablero-arm-plano-bloque.is-encendido::before {
@@ -504,7 +531,7 @@
   background: var(--module-accent-soft, var(--pulso-primary-soft));
 }
 
-.tablero-arm-plano-bloque.is-encendido > span {
+.tablero-arm-plano-bloque.is-encendido {
   color: var(--module-accent, var(--pulso-primary));
 }
 
@@ -512,7 +539,7 @@
   background: var(--module-accent, var(--pulso-primary));
 }
 
-.tablero-arm-plano-bloque.is-principal > span {
+.tablero-arm-plano-bloque.is-principal {
   color: var(--pulso-surface);
 }
 
@@ -778,16 +805,18 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
+/* Los botones de Añadir llenan cada fila y pasan a la siguiente cuando no caben enteros: su nombre nunca se corta
+   ("Cifra destacada" a 1024 px). */
 .tablero-arm-anadir {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  display: flex;
+  flex-wrap: wrap;
   gap: 6px;
 }
 
 .tablero-arm-anadir .tablero-arm-anadir-boton {
+  flex: 1 1 calc(50% - 3px);
   justify-content: flex-start;
-  min-width: 0;
-  overflow: hidden;
+  min-width: max-content;
 }
 
 /* --- Escritorio compacto ------------------------------------------------------------------------ */

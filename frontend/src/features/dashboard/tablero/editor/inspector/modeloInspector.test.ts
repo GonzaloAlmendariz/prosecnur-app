@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
 import type { VariableDeFuente } from "../../modelo/tipos";
 import { tiposParaPregunta } from "../../modelo/compatibles";
-import { bloqueQueComparaPor, bloqueSinCompararPor, causaSinCompararPor, conEscalasConfirmadas, consultaConPregunta, idDeItem, itemNuevo, perfilDelBloque, porNombre, TIPO_ANTES_DEL_CRUCE } from "./modeloInspector";
+import { bloqueQueComparaPor, bloqueSinCompararPor, causaSinCompararPor, conEscalasConfirmadas, consultaConPregunta, idDeItem, itemNuevo, perfilDelBloque, porNombre, preguntasParaSumar, TIPO_ANTES_DEL_CRUCE } from "./modeloInspector";
 
 const v = (variable: string, tipo: VariableDeFuente["tipo"], opciones: string[] = ["1", "2"]): VariableDeFuente => ({
   variable, etiqueta: variable, tipo, opciones: opciones.map((codigo) => ({ codigo, etiqueta: codigo })), sirve_como_corte: false, categorias: [], seccion: null, seccion_raiz: null, lista: null, ordinal: null, contexto: null, bateria: 1,
@@ -10,6 +10,18 @@ const v = (variable: string, tipo: VariableDeFuente["tipo"], opciones: string[] 
 const fuente = porNombre([v("E2", "unica"), v("A1", "escala"), v("D1", "multiple"), v("edad", "numerica", [])]);
 
 describe("modelo del inspector", () => {
+  it("sumar una pregunta: las de otras opciones o de otro tipo aparecen apagadas con su causa, no desaparecen", () => {
+    const sexo = { ...v("sexo", "unica"), lista: "lst_sexo" };
+    const laboral = { ...v("laboral", "unica", ["1", "2", "3"]), lista: "lst_laboral" };
+    const otroSexo = { ...v("sexo2", "unica"), lista: "lst_sexo" };
+    const likert = { ...v("a1", "escala"), lista: "lst_acuerdo" };
+    const r = preguntasParaSumar(sexo, [sexo, laboral, otroSexo, likert, v("D1", "multiple"), v("edad", "numerica", [])], ["sexo"], []);
+    expect(r.variables.map((x) => x.variable)).toEqual(["laboral", "sexo2", "a1"]);
+    expect(r.causa("sexo2")).toBeNull();
+    expect(r.causa("laboral")).toBe("Sus opciones no son las de la primera pregunta");
+    expect(r.causa("a1")).toBe("Es de otro tipo que la primera pregunta");
+  });
+
   it("el perfil sale de la primera pregunta y del número de preguntas", () => {
     expect(perfilDelBloque(bloqueDePrueba("escala", { variables: ["A1", "A1"] }), fuente, null)).toEqual({ tipo: "escala", preguntas: 2, esTerritorial: false, conTerritorio: false });
     expect(perfilDelBloque(bloqueDePrueba("barras", { variables: ["E2"] }), fuente, { variable: "E2", nivel: "distrito", ambitos: [] })?.esTerritorial).toBe(true);

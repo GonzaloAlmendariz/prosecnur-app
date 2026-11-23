@@ -5,6 +5,7 @@
  * causa y aquí se dice en un aviso. Borrar una escena ofrece deshacer.
  */
 
+import { DURACION_CON_ACCION } from "../estado/avisos";
 import { toast } from "../../../../components/toasterStore";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { useTableroStore } from "../estado/useTableroStore";
@@ -94,7 +95,7 @@ export function quitarEscena(recorrido: string, id: string, numero: number): str
     const r = borrarEscena(doc, recorrido, id);
     return { documento: r.documento, valor: r.elegida };
   });
-  toast.info(`Escena ${numero} borrada`, { accion: { label: "Deshacer", onSelect: deshacer } });
+  toast.info(`Escena ${numero} borrada`, { accion: { label: "Deshacer", onSelect: deshacer }, duracion: DURACION_CON_ACCION });
   return elegida;
 }
 

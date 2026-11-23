@@ -15,7 +15,7 @@
  * historial del tablero.
  */
 
-import { useCallback, useEffect, useMemo } from "react";
+import { useCallback, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
 import { useLocation, useNavigate } from "react-router-dom";
 
@@ -29,7 +29,7 @@ import { useSeccion } from "../../../../lib/navegacion/useDireccion";
 import { Presentation } from "../../../../vendor/lucide-react";
 import { categoriasDeLaFuente } from "../estado/categoriasDeLaFuente";
 import { useGeoDelTablero } from "../estado/geoDelTablero";
-import { laminaElegida, recorridoElegido, useRecorridosStore } from "../estado/useRecorridosStore";
+import { comoEnLaDireccion, laminaElegida, recorridoElegido, useRecorridosStore } from "../estado/useRecorridosStore";
 import { useTableroStore } from "../estado/useTableroStore";
 import { rotuloCorto } from "../modelo/rotulos";
 import type { Pagina } from "../modelo/tipos";
@@ -40,7 +40,8 @@ import { LecturaPorLaminas } from "../vista/LecturaPorLaminas";
 import { Presentacion } from "../vista/Presentacion";
 import { nuevoRecorrido } from "./accionesDeRecorridos";
 import { copiarEscena, escenaNueva, moverEscenaA, quitarEscena } from "./accionesDeEscenas";
-import { sinPanelRetirado } from "./direccionDeRecorridos";
+import { useDeshacerConTeclado } from "./deshacerConTeclado";
+import { focoRetirado, sinPanelRetirado } from "./direccionDeRecorridos";
 import { ProveedorDeRecorridos, type ContextoDeRecorridos } from "./contextoDeRecorridos";
 import { EditorRecorrido } from "./EditorRecorrido";
 import { datosDeLaFuente, recorridosListos, tituloCortoDelBloque, type RecorridoListo } from "./laminasDePartida";
@@ -115,6 +116,10 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   useEffect(() => {
     if (recorrido && paso) useRecorridosStore.getState().recordarLamina(recorrido.id, paso.id);
   }, [recorrido, paso]);
+  // Las escenas que esta sesión ya mostró: un foco que era una de ellas lo borró un deshacer, no es un enlace viejo.
+  const vistas = useRef(new Set<string>());
+  for (const p of recorrido?.pasos ?? []) vistas.current.add(comoEnLaDireccion(p.id));
+  const sinEscena = !!recorrido && focoRetirado(foco, recorrido.pasos, vistas.current);
   // De vuelta en Recorridos (por la barra o por otro camino), ya no se explora desde una lámina.
   useEffect(() => {
     useRecorridosStore.getState().explorar(null);
@@ -129,6 +134,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     return () => window.removeEventListener("pulso:session-changed", alCambiar);
   }, []);
   const enListos = !!documento && documento.paginas.length > 0 && (enNuevo || !documento.recorridos.length);
+  // Cmd o Ctrl Z en la vista de armado; no mientras se presenta ni en la lectura.
+  useDeshacerConTeclado(!!recorrido && !!paso && !enListos && !presentando && !enLectura);
   useEffect(() => {
     if (enListos || !documento?.paginas.length) useRecorridosStore.getState().ponerCalculando(false);
   }, [enListos, documento?.paginas.length]);
@@ -246,27 +253,28 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
           onNuevo={() => ir({ pestana: PESTANA_RECORRIDO_NUEVO, foco: null }, false)}
         />
         {retirado ? <p className="tablero-diseno-aviso" role="status">El recorrido del enlace ya no existe en el tablero; se abrió el primero.</p> : null}
+        {!retirado && sinEscena ? <p className="tablero-diseno-aviso" role="status">{`La escena del enlace ya no existe en el recorrido; se abrió la escena ${indice + 1}.`}</p> : null}
         {escenas ? (
           <EditorRecorrido
             recorrido={recorrido}
             paso={paso}
             fuente={escenas}
             conPestanas={documento.recorridos.length > 1}
-            alElegir={(id) => ir({ foco: id })}
+            alElegir={(id) => ir({ pestana: recorrido.id, foco: id })}
             alMover={(id, hacia) => moverEscenaA(recorrido.id, id, hacia)}
             alDuplicar={() => {
               const id = copiarEscena(recorrido.id, paso.id);
-              if (id) ir({ foco: id });
+              if (id) ir({ pestana: recorrido.id, foco: id });
             }}
             alBorrar={() => {
               const id = quitarEscena(recorrido.id, paso.id, indice + 1);
-              ir({ foco: id });
+              ir({ pestana: recorrido.id, foco: id });
             }}
             alNueva={() => {
               const id = escenaNueva(recorrido.id, paso.id, titularDe);
-              if (id) ir({ foco: id });
+              if (id) ir({ pestana: recorrido.id, foco: id });
             }}
-            alPresentar={() => ir({ foco: paso.id, presentar: true })}
+            alPresentar={() => ir({ pestana: recorrido.id, foco: paso.id, presentar: true })}
             alExplorar={() => explorar(indice, "editor")}
           />
         ) : null}
@@ -284,7 +292,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
               desde={Math.max(0, indice)}
               movimientoReducido={movimientoReducido}
               escenas={escenas ?? undefined}
-              alSalir={(i) => ir({ foco: recorrido.pasos[i]?.id ?? null, presentar: false })}
+              alSalir={(i) => ir({ pestana: recorrido.id, foco: recorrido.pasos[i]?.id ?? null, presentar: false })}
               alCambiar={(i) => {
                 const id = recorrido.pasos[i]?.id;
                 if (id) useRecorridosStore.getState().recordarLamina(recorrido.id, id);

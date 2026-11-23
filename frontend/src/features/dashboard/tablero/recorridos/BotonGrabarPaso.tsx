@@ -8,6 +8,7 @@
  * En Diseño los bloques elegidos son la selección del lienzo (uno o varios); en Vista previa, el que llega en `foco`.
  */
 
+import { DURACION_CON_ACCION } from "../estado/avisos";
 import { useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 
@@ -61,6 +62,7 @@ export function BotonGrabarPaso({ pagina, filtro, foco }: BotonGrabarPasoProps) 
     useRecorridosStore.getState().recordarLamina(r.recorrido, r.escena);
     toast.exito(`Escena ${r.numero} grabada en ${r.nombre}`, {
       accion: { label: "Ver recorrido", onSelect: () => navigate(direccionDeLaLamina(r.recorrido, r.escena)) },
+      duracion: DURACION_CON_ACCION,
     });
   };
   const que = ids.length > 1 ? `estos ${ids.length} bloques` : "esta vista";
