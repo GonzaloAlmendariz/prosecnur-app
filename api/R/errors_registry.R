@@ -1233,6 +1233,7 @@ errores_registrados <- function() {
     "E_TABLERO_CONSULTA",                                    "dashboard_tablero_modelo.R",        "400",
     "E_TABLERO_COMPARAR_BASES",                              "dashboard_tablero_comparar_bases.R", "400",
     "E_TABLERO_CORTE",                                       "dashboard_tablero_resolver.R",      "400",
+    "E_TABLERO_DIFERENCIAS",                                 "dashboard_tablero_diferencias.R",   "dinamico",
     "E_TABLERO_ID_DUPLICADO",                                "dashboard_tablero_modelo.R",        "400",
     "E_TABLERO_IMAGEN",                                      "dashboard_tablero_imagenes.R",      "422",
     "E_TABLERO_IMAGEN_NO_EXISTE",                            "dashboard_tablero_imagenes.R",      "dinamico",

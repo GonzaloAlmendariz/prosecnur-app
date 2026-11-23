@@ -132,15 +132,31 @@
 
 #' Abstención por diseño
 #' @keywords internal
-.sig_texto_abstencion <- function(motivo = c("repeat", "dependiente", "desconocido")) {
+.sig_texto_abstencion <- function(motivo = c("repeat", "dependiente", "desconocido", "misma_pregunta",
+                                             "fuera_de_prueba", "menos_de_dos_grupos", "sin_grupos_comparables")) {
   motivo <- match.arg(motivo)
   switch(motivo,
     "repeat" = paste0("No se marcan diferencias: cada estudiante aporta varias respuestas (grupo repetido) y las ",
                     "observaciones no son independientes."),
     dependiente = paste0("No se marcan diferencias: las barras comparan preguntas respondidas por las mismas personas ",
                          "y la prueba exige grupos independientes."),
-    desconocido = "No se marcan diferencias: no se pudo establecer si las observaciones son independientes."
+    desconocido = "No se marcan diferencias: no se pudo establecer si las observaciones son independientes.",
+    # Dos respuestas de una misma pregunta, lado a lado (tarjeta de diferencias del tablero).
+    misma_pregunta = paste0("Entre las dos respuestas no se marcan diferencias: salen de las mismas personas y la prueba ",
+                            "exige grupos independientes."),
+    fuera_de_prueba = paste0("No se marcan diferencias: la regla del estudio no compara esta respuesta (no sabe, ",
+                             "no responde u otra)."),
+    menos_de_dos_grupos = "No se marcan diferencias: con este filtro el grupo no tiene dos categorías con casos.",
+    sin_grupos_comparables = "No se marcan diferencias: ningún grupo se pudo comparar con el resto."
   )
+}
+
+#' Línea de las diferencias significativas que no llegan al umbral de puntos, o NULL sin umbral
+#' @keywords internal
+.sig_texto_bajo_umbral <- function(regla) {
+  umbral <- regla$umbral_puntos %||% 0
+  if (umbral <= 0) return(NULL)
+  sprintf("Hay diferencias significativas de menos de %s puntos: no se marcan.", .sig_num(umbral))
 }
 
 #' Redacción sugerida para el informe («Copiar redacción» de la UI)

@@ -156,7 +156,9 @@
                        comparable = if (is.null(ce$comparable)) rep(TRUE, nrow(ce)) else ce$comparable %in% TRUE,
                        stringsAsFactors = FALSE)
   tot <- .tarjetas_total_filas(ind, filas)
-  list(pruebas = pruebas, celdas = celdas,
+  # `evaluacion`: la evaluación entera (todos los pares con su p, veredicto y marca), para la tarjeta de diferencias del
+  # tablero (dashboard_tablero_diferencias.R), que muestra también los grupos sin diferencia.
+  list(pruebas = pruebas, celdas = celdas, evaluacion = ev,
        totales = stats::setNames(100 * unname(tot), renombrar(filas)),
        grupos = data.frame(cruce = cruce, codigo = gr$grupos, etiqueta = unname(gr$etiquetas),
                            n = vapply(gr$grupos, function(x) sum(!is.na(gr$g) & gr$g == x), numeric(1)),

@@ -12,6 +12,8 @@
 #   PUT  /api/dashboard/tablero           guarda {documento, expected_revision}; 409 si la revisión no es la vigente
 #   POST /api/dashboard/tablero/resolver  {bloques?, consultas?, corte?, ficha?, base_datos?, errores_por_bloque?}:
 #                                         resultados por id
+#   POST /api/dashboard/tablero/diferencias  {variable, codigo, por, otra?, corte?, bloque?, base_datos?}: la tarjeta
+#                                         de diferencias de una opción (dashboard_tablero_diferencias.R); lectura pura
 #   GET  /api/dashboard/tablero/fuente?bases=a,b  base, casos, peso y variables con sus cortes; `por_base` con
 #                                         cada base pedida (dashboard_tablero_bases_servicio.R)
 #   GET  /api/dashboard/tablero/equivalencias?base_datos=&variable=  preguntas de otras bases que la matriz
@@ -105,8 +107,11 @@
 
 #' Serializador de las rutas del tablero: NA y NULL salen como null; un objeto
 #' vacío, como {}; una lista vacía, como [].
+#'
+#' `digits` es el de jsonlite: 4 decimales por defecto. La ruta de diferencias pide
+#' `I(4)` (cuatro cifras significativas) para que un p como 1.5e-05 no salga como 0.
 #' @keywords internal
-.tablero_serializer <- function() plumber::serializer_unboxed_json(na = "null", null = "null")
+.tablero_serializer <- function(digits = 4) plumber::serializer_unboxed_json(na = "null", null = "null", digits = digits)
 
 #' Cuerpo JSON que escriben las rutas del tablero para `x` (el mismo serializador)
 #' @keywords internal
@@ -152,6 +157,13 @@ mount_dashboard_tablero <- function(pr) {
         out$consultas <- .tablero_resolver_consultas(sid, entrada$consultas, entrada$corte)
       }
       out
+    })) |>
+
+    # Lectura pura: calcula con el documento guardado y no escribe nada.
+    plumber::pr_post("/api/dashboard/tablero/diferencias", serializer = .tablero_serializer(digits = I(4)),
+                     wrap_endpoint(function(req, res, ...) {
+      sid <- session_header(req)
+      c(list(ok = TRUE), .tablero_diferencias(sid, .tablero_dif_entrada(.tablero_parse_body(req))))
     })) |>
 
     # Lanza el armado en segundo plano; el estado se consulta en /api/jobs/<job_id>.
