@@ -22,7 +22,7 @@
   display: flex;
   gap: var(--pulso-space-1);
   min-width: 0;
-  margin: 10px 0 0;
+  margin: var(--pulso-space-3) 0 0;
   overflow-x: auto;
   border-bottom: 1px solid var(--pulso-border);
   scrollbar-width: thin;
@@ -32,19 +32,27 @@
   display: inline-flex;
   flex: 0 0 auto;
   align-items: center;
+  gap: var(--pulso-space-2);
   margin: 0;
   padding: var(--pulso-space-2) var(--pulso-space-3);
   border: 0;
+  border-radius: 0;
   background: none;
+  box-shadow: none;
   color: var(--pulso-text-muted);
   font: inherit;
-  font-weight: var(--pulso-weight-semibold);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  white-space: nowrap;
   cursor: pointer;
   transition: color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.visor-pestana:hover {
-  color: var(--pulso-text);
+@media (hover: hover) {
+  .visor-pestana:not(.is-activa):hover {
+    color: var(--pulso-text);
+    box-shadow: inset 0 -2px 0 var(--pulso-border-strong);
+  }
 }
 
 .visor-pestana.is-activa {
@@ -53,6 +61,7 @@
 }
 
 .visor-pestana:focus-visible {
+  border-radius: var(--pulso-control-radius, 8px);
   outline: var(--mov-foco);
   outline-offset: -2px;
 }
@@ -71,14 +80,14 @@
 
 /*
  * Recorridos (etapa E7): la entrada bajo la cabecera, un botón por recorrido con su número de láminas, y la
- * barra del recorrido abierto (volver al tablero, presentar) alineada con la columna de la lectura por láminas.
+ * barra del recorrido abierto (volver al tablero, presentar) con el ancho de la lectura por escenas.
  */
 
 .visor-recorridos {
   display: flex;
   flex-wrap: wrap;
   gap: var(--pulso-space-2);
-  margin: 18px 0 0;
+  margin: var(--pulso-space-4) 0 0;
 }
 
 .visor-recorrido-entrada {
@@ -99,7 +108,7 @@
 }
 
 .visor-recorrido {
-  margin: 20px 0 0;
+  margin: var(--pulso-space-5) 0 0;
 }
 
 .visor-recorrido-barra {
@@ -108,8 +117,7 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--pulso-space-2);
-  width: min(1120px, 100%);
-  margin: 0 auto var(--pulso-space-3);
+  margin: 0 0 var(--pulso-space-3);
   padding-bottom: var(--pulso-space-3);
   border-bottom: 1px solid var(--pulso-border);
 }

@@ -43,6 +43,14 @@ export type LecturaPorLaminasProps = {
 /** Ancho bajo el que el escenario va arriba del texto (`lectura.css`). */
 const ESCENARIO_ARRIBA = "(max-width: 1100px)";
 
+/** Quien desplaza la lectura: la hoja de la app o, en el tablero publicado, el propio navegador (`null`). */
+function duenoDelDesplazamiento(desde: HTMLElement): HTMLElement | null {
+  for (let p = desde.parentElement; p && p !== document.body; p = p.parentElement) {
+    if (/auto|scroll/.test(getComputedStyle(p).overflowY)) return p;
+  }
+  return null;
+}
+
 function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, desde = 0, alListo }: { recorrido: Recorrido; fuente: FuenteDeEscenas; movimientoReducido: boolean; alExplorar?: (i: number) => void; desde?: number; alListo?: (listo: boolean) => void }) {
   const escenas = useMemo(() => escenasDelRecorrido(fuente.tablero, fuente.recorrido), [fuente]);
   const n = escenas.length;
@@ -52,21 +60,31 @@ function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, d
   const hoja = useRef<HTMLDivElement | null>(null);
   const rotuloDeFiltro = useMemo(() => rotuloDeFiltroDe(fuente.tablero, fuente.categorias), [fuente.tablero, fuente.categorias]);
 
-  // Alto del escenario fijo, para que los apartados lo descuenten cuando va arriba del texto (`lectura.css`).
+  // Alto del escenario fijo y de la ventana en que se lee: con ellos la hoja centra el escenario y, cuando va arriba
+  // del texto, los apartados lo descuentan (`lectura.css`).
   useEffect(() => {
     const el = fijo.current;
     const raiz = hoja.current;
     if (!el || !raiz || typeof ResizeObserver === "undefined") return undefined;
-    const medir = () => raiz.style.setProperty("--leer-alto-fijo", `${Math.round(el.getBoundingClientRect().height)}px`);
+    const dueno = duenoDelDesplazamiento(raiz);
+    const medir = () => {
+      raiz.style.setProperty("--leer-alto-fijo", `${Math.round(el.getBoundingClientRect().height)}px`);
+      raiz.style.setProperty("--leer-ventana", `${dueno?.clientHeight ?? window.innerHeight}px`);
+    };
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
-    return () => ro.disconnect();
+    if (dueno) ro.observe(dueno);
+    window.addEventListener("resize", medir);
+    return () => {
+      ro.disconnect();
+      window.removeEventListener("resize", medir);
+    };
   }, []);
 
   // Activo es el apartado que cruza la franja de lectura de la ventana (`franjaDeLectura`): con el escenario arriba,
-  // la del texto que queda bajo él (el escenario queda fijo
-  // en lo alto de la ventana: su borde inferior es su alto). Se vuelve a calcular al cambiar el tamaño de la ventana.
+  // la del texto que queda bajo él (el escenario queda fijo en lo alto de quien desplaza: su borde inferior es ese borde
+  // más su alto). Se vuelve a calcular al cambiar el tamaño de la ventana.
   useEffect(() => {
     const raiz = texto.current;
     if (!raiz || typeof IntersectionObserver === "undefined") return undefined;
@@ -75,7 +93,7 @@ function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, d
     const observar = () => {
       obs?.disconnect();
       const arriba = typeof window.matchMedia === "function" && window.matchMedia(ESCENARIO_ARRIBA).matches;
-      const fin = arriba && fijo.current ? fijo.current.getBoundingClientRect().height : null;
+      const fin = arriba && fijo.current ? (duenoDelDesplazamiento(raiz)?.getBoundingClientRect().top ?? 0) + fijo.current.getBoundingClientRect().height : null;
       obs = new IntersectionObserver(
         (entradas) => {
           const dentro = entradas.filter((x) => x.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];

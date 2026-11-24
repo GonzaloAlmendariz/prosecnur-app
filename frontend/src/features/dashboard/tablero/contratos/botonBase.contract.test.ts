@@ -9,40 +9,20 @@ import { describe, expect, it } from "vitest";
  * `app/theme.css` pone degradado, borde, brillo, sombra, texto centrado y un salto al pasar el puntero en todo
  * `button`. El módulo ya lo había anulado por separado en tres hojas (`menu.css`, `tarjeta.css`, `controles.css`)
  * y en otras no: de ahí los halos, los rótulos cortados y los segmentados grises. `estilos/botonBase.css` lo quita
- * una vez para las clases de Diseño, el editor, la barra y Armar.
+ * una vez para las clases de Diseño, el editor, la barra, Armar, el lector y la sala.
  *
  * Un `<button>` nuevo usa `PulsoButton`, suma su clase a esa hoja o la anula en la suya (una regla de la clase sola con
- * borde, fondo y sombra, como las de la sala, que llevan sus propias medidas). Las clases de las demás superficies (lector
- * publicado y sala) están en `PENDIENTES`: la lista solo puede achicarse.
+ * borde, fondo y sombra, como las de la sala, que llevan sus propias medidas). Los del tablero publicado se miran igual:
+ * ahí no hay regla global ni base, así que su clase tiene que vestirse entera.
  */
 
 const TABLERO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
+const VISOR = path.resolve(TABLERO, "../../../visor-tablero");
 const leer = (rel: string) => readFileSync(path.join(TABLERO, rel), "utf8");
 const sinComentarios = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "");
 
 /** Disparador del desplegable del kit: su hoja (`kit-inputs.css`) lo viste entero. */
 const DEL_KIT = new Set(["pulso-select-trigger"]);
-
-/** Clases de otras superficies que todavía no entran en la base, por la primera clase del botón. */
-const PENDIENTES = new Set([
-  // Lector publicado
-  "tb-ficha",
-  "tb-lector-boton",
-  "tb-resaltado-quitar",
-  "tb-vista-abrir",
-  "tb-vista-icono",
-  "tb-filtros-mas-boton",
-  "tb-filtros-quitar",
-  "tb-lectura-rec-explorar",
-  // Sala
-  "tb-tarj-ficha",
-  "tb-tarj-cerrar",
-  "tb-vivo-b",
-  "tb-pres-b",
-  "tb-pres-rejilla-escena",
-  "tb-menu-volver",
-  "tb-menu-item",
-]);
 
 /** Botones cuya clase no es un texto al principio del atributo: archivo y clase que se lee en él. */
 const SIN_CLASE_LITERAL: Record<string, number> = {
@@ -102,7 +82,10 @@ export function anuladasEnSuHoja(hojas: readonly string[]): Set<string> {
 }
 
 const hoja = leer("estilos/botonBase.css");
-const BASE = new Set(listasDeLaBase(hoja)[0]);
+/** La lista de la base: clases sueltas y, aparte, los botones sin clase propia (`.tb-segmentado > button`). */
+const LISTA = listasDeLaBase(hoja)[0];
+const BASE = new Set(LISTA.filter((c) => !c.includes(" ")));
+const SIN_CLASE = LISTA.filter((c) => c.includes(" "));
 
 describe("base de los botones propios del tablero", () => {
   it("la regla global trae lo que la base anula", () => {
@@ -124,6 +107,26 @@ describe("base de los botones propios del tablero", () => {
     expect(listas[1]).toEqual(listas[0]);
   });
 
+  it("en el tablero publicado, sin regla global, cada botón del lector y de la sala dice su fondo, su borde y su letra", () => {
+    const css = sinComentarios(["bloques/bloques.css", "lector/publicado/lector.css", "vista/lectura.css", "vista/presentacion.css"].map(leer).join("\n"));
+    const reglas = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].split(",").map((x) => x.trim()), cuerpo: m[2] }));
+    for (const c of ["tb-lector-boton", "tb-ficha", "tb-filtros-mas-boton", "tb-filtros-quitar", "tb-segmentado > button", "tb-mapa-medida > button", "tb-lectura-rec-explorar", "tb-vista-abrir", "tb-pres-b", "tb-pres-rejilla-escena"]) {
+      const cuerpo = reglas.filter((r) => r.sel.includes(`.${c}`)).map((r) => r.cuerpo).join(";");
+      // La base deja partir el texto: el rótulo de un botón va en una línea y lo dice su clase (el de la rejilla, en dos).
+      if (!["tb-vista-abrir", "tb-pres-rejilla-escena"].includes(c)) expect(cuerpo, `${c}: una línea`).toMatch(/white-space:\s*nowrap/);
+      for (const p of ["border", "background", "font", "color"]) expect(cuerpo, `${c}: ${p}`).toMatch(new RegExp(`(^|[;\\s])${p}\\s*:`));
+    }
+  });
+
+  it("el botón principal del lector no pierde su texto al pasar el puntero", () => {
+    const lector = sinComentarios(leer("lector/publicado/lector.css"));
+    const reglas = [...lector.matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].includes(".is-principal:hover"));
+    expect(reglas).toHaveLength(1);
+    // El tono de foco es un azul al 15 %: con el texto claro encima queda en 1.35 a 1.
+    expect(reglas[0][2]).not.toContain("--pulso-primary-focus");
+    expect(reglas[0][2]).toMatch(/background:\s*color-mix\(in srgb, var\(--pulso-primary\) (8[5-9]|9\d)%, black\)/);
+  });
+
   it("la hoja del módulo la carga", () => {
     expect(leer("TableroModulo.tsx")).toContain('import "./estilos/botonBase.css";');
   });
@@ -132,7 +135,7 @@ describe("base de los botones propios del tablero", () => {
     const fuente = '<button type="button" className="tablero-nuevo" onClick={() => a > b}>x</button><button className={`tablero-pestana${a ? " is-activa" : ""}`}>y</button>';
     const clases = botonesDe(fuente).map(primeraClase);
     expect(clases).toEqual(["tablero-nuevo", "tablero-pestana"]);
-    expect(clases.filter((c) => c !== null && !BASE.has(c) && !PENDIENTES.has(c))).toEqual(["tablero-nuevo"]);
+    expect(clases.filter((c) => c !== null && !BASE.has(c))).toEqual(["tablero-nuevo"]);
   });
 
   it("una clase se da por anulada solo con borde, fondo y sombra en una regla suya", () => {
@@ -140,25 +143,28 @@ describe("base de los botones propios del tablero", () => {
     expect([...anuladasEnSuHoja([css])]).toEqual(["a"]);
   });
 
-  it("todo botón propio del tablero está en la base, es del kit o está pendiente en otra superficie", () => {
+  it("todo botón propio del tablero y del tablero publicado está en la base, es del kit o se anula en su hoja", () => {
     const nuevos: string[] = [];
     const sinClase: Record<string, number> = {};
     const usadas = new Set<string>();
     let total = 0;
-    const anuladas = anuladasEnSuHoja(archivos(TABLERO, /\.css$/).map((f) => readFileSync(f, "utf8")));
-    for (const f of archivos(TABLERO, /\.tsx$/)) {
+    const anuladas = anuladasEnSuHoja([...archivos(TABLERO, /\.css$/), ...archivos(VISOR, /\.css$/)].map((f) => readFileSync(f, "utf8")));
+    for (const f of [...archivos(TABLERO, /\.tsx$/), ...archivos(VISOR, /\.tsx$/)]) {
       const rel = path.relative(TABLERO, f).split(path.sep).join("/");
       for (const b of botonesDe(readFileSync(f, "utf8"))) {
         total += 1;
         const c = primeraClase(b);
         if (c === null) sinClase[rel] = (sinClase[rel] ?? 0) + 1;
-        else if (BASE.has(c) || DEL_KIT.has(c) || PENDIENTES.has(c) || anuladas.has(c)) usadas.add(c);
+        else if (BASE.has(c) || DEL_KIT.has(c) || anuladas.has(c)) usadas.add(c);
         else nuevos.push(`${rel}: ${c}`);
       }
     }
-    expect(total).toBeGreaterThan(40);
+    expect(total).toBeGreaterThan(70);
+    expect([...usadas], "se miran también los botones del tablero publicado").toContain("visor-pestana");
     expect(nuevos, "Usa PulsoButton o suma la clase a estilos/botonBase.css.").toEqual([]);
     for (const [rel, n] of Object.entries(sinClase)) expect(n, `${rel}: un <button> sin clase literal`).toBeLessThanOrEqual(SIN_CLASE_LITERAL[rel] ?? 0);
+    const fuentes = archivos(TABLERO, /\.tsx$/).map((f) => readFileSync(f, "utf8")).join("\n");
+    expect(SIN_CLASE.filter((c) => !fuentes.includes(`"${c.split(" ")[0]}"`)), "grupos de la base que ya no existen").toEqual([]);
     expect([...BASE].filter((c) => !usadas.has(c)), "clases de la base que ya no usa ningún botón").toEqual([]);
   });
 });

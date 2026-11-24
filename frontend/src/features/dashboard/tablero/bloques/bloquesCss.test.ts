@@ -64,6 +64,34 @@ describe("hoja de los bloques", () => {
     expect(hoja).not.toMatch(/#[0-9a-fA-F]{6}\b/);
   });
 
+  it("con movimiento reducido nada se mueve tampoco dentro de una escena o una lámina (el tablero publicado no carga la regla de la app)", () => {
+    const sinComentarios = hoja.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(sinComentarios).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.tb-pagina \*,\s*\.tb-lam \*,\s*\.tb-filtros \* \{ animation: none !important; transition: none !important; \}/);
+    expect(sinComentarios).toMatch(/:is\(\.tb-pagina, \.tb-esc-marco\)\[data-movimiento="reducido"\] \* \{ animation: none !important; transition: none !important; \}/);
+  });
+
+  it("cabecera, cuerpo y pie del bloque comparten el margen de los lados y cierran con el mismo aire arriba y abajo", () => {
+    expect(regla(".tb-bloque-cab")).toMatch(/padding:\s*12px 16px 4px/);
+    expect(regla(".tb-bloque-cuerpo")).toMatch(/padding:\s*8px 16px/);
+    expect(hoja).toMatch(/\.tb-bloque-pie \{ flex: none; padding: 0 16px 12px;/);
+  });
+
+  it("elegir una opción del segmentado no cambia su peso: el control no cambia de ancho", () => {
+    expect(regla(":is(.tb-segmentado, .tb-mapa-medida) > button.is-activo")).not.toMatch(/font/);
+  });
+
+  it("la pestaña del tablero publicado mide y pesa lo mismo que la de la app", () => {
+    const aqui = path.dirname(fileURLToPath(import.meta.url));
+    const cuerpo = (css: string, sel: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(",").some((x) => x.trim() === sel)).map((m) => m[2]).join(";");
+    const visor = cuerpo(readFileSync(path.join(aqui, "../../../../visor-tablero/visor.css"), "utf8"), ".visor-pestana");
+    const app = cuerpo(readFileSync(path.join(aqui, "../tablero.css"), "utf8"), ".tablero-pestana");
+    for (const p of ["padding", "gap", "font-size", "font-weight", "border-radius", "white-space"]) {
+      const de = (c: string) => new RegExp(`(?:^|[;\\s])${p}:\\s*([^;]+);`).exec(c)?.[1];
+      expect(de(app), p).toBeTruthy();
+      expect(de(visor), p).toBe(de(app));
+    }
+  });
+
   it("la barra de filtros es fija arriba sin depender del ancho", () => {
     const r = regla(".tb-filtros");
     expect(r).toMatch(/position:\s*sticky/);

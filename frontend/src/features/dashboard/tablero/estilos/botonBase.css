@@ -1,12 +1,13 @@
 /*
- * Base de los botones propios de Diseño, del editor, de la barra del módulo y de Armar.
+ * Base de los botones propios de Diseño, del editor, de la barra del módulo, de Armar, del lector y de la sala.
  *
  * `app/theme.css` viste a todo `button` de la app: degradado, borde, brillo, sombra, texto centrado en una línea y un
  * salto de un píxel al pasar el puntero. Un botón del kit (`PulsoButton`) lo anula; un botón propio del tablero (una
  * pestaña, una fila de menú, la cabecera de una sección) lo heredaba a medias. Aquí se quita una sola vez.
  *
  * Especificidad (0,0,1), la misma que la regla global: cede ante cualquier clase y gana por orden, porque la hoja del
- * módulo se carga después de la de la app. Un botón nuevo se suma a la lista (`contratos/botonBase.contract.test.ts`).
+ * módulo se carga después de la de la app. El tablero publicado no carga `theme.css` ni esta hoja: ahí cada clase del
+ * lector y de la sala se viste entera en la suya. Un botón nuevo se suma a la lista (`contratos/botonBase.contract.test.ts`).
  */
 
 button:where(
@@ -26,7 +27,24 @@ button:where(
   .tablero-arm-guion-nueva,
   .tablero-arm-plano-bloque,
   .tablero-rec-tira-boton,
-  .tablero-rec-tira-nueva
+  .tablero-rec-tira-nueva,
+  .tb-lector-boton,
+  .tb-vista-abrir,
+  .tb-vista-icono,
+  .tb-resaltado-quitar,
+  .tb-ficha,
+  .tb-filtros-mas-boton,
+  .tb-filtros-quitar,
+  .tb-segmentado > button,
+  .tb-mapa-medida > button,
+  .tb-lectura-rec-explorar,
+  .tb-pres-b,
+  .tb-pres-rejilla-escena,
+  .tb-vivo-b,
+  .tb-menu-item,
+  .tb-menu-volver,
+  .tb-tarj-ficha,
+  .tb-tarj-cerrar
 ) {
   min-height: 0;
   justify-content: flex-start;
@@ -58,7 +76,24 @@ button:where(
   .tablero-arm-guion-nueva,
   .tablero-arm-plano-bloque,
   .tablero-rec-tira-boton,
-  .tablero-rec-tira-nueva
+  .tablero-rec-tira-nueva,
+  .tb-lector-boton,
+  .tb-vista-abrir,
+  .tb-vista-icono,
+  .tb-resaltado-quitar,
+  .tb-ficha,
+  .tb-filtros-mas-boton,
+  .tb-filtros-quitar,
+  .tb-segmentado > button,
+  .tb-mapa-medida > button,
+  .tb-lectura-rec-explorar,
+  .tb-pres-b,
+  .tb-pres-rejilla-escena,
+  .tb-vivo-b,
+  .tb-menu-item,
+  .tb-menu-volver,
+  .tb-tarj-ficha,
+  .tb-tarj-cerrar
 ):where(:hover:not(:active)) {
   transform: none;
 }

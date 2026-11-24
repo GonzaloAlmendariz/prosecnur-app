@@ -15,6 +15,18 @@ function regla(selector: string): string {
   return re.exec(hoja)?.[2] ?? "";
 }
 
+describe("pista de las barras en la lámina", () => {
+  it.each(["editorial", "sala", "acento"])("el estilo %s pone la suya, hecha con su tinta y su papel: no hereda la gris azulada de la interfaz", (estilo) => {
+    const r = regla(`.tb-lam[data-estilo="${estilo}"]`);
+    expect(r).toMatch(/--tb-pista:\s*color-mix\(in oklab, var\(--(lam-tinta|tb-texto)\)/);
+    expect(r).not.toMatch(/#[0-9a-f]{3,6}/i);
+  });
+
+  it("la del papel editorial es cálida", () => {
+    expect(regla('.tb-lam[data-estilo="editorial"]')).toMatch(/--tb-pista:[^;]*--pulso-warn-accent/);
+  });
+});
+
 describe("titular de la portada", () => {
   it("aloja los descendentes con relleno y devuelve el mismo espacio con margen negativo", () => {
     const r = regla(".tb-lam-titular.is-portada");

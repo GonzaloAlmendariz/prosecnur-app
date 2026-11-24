@@ -61,9 +61,22 @@
 .tb-lam[data-estilo="editorial"] {
   --lam-fondo: color-mix(in oklab, var(--pulso-surface) 96%, var(--pulso-warn-accent));
   --lam-linea: color-mix(in oklab, var(--tb-borde) 70%, var(--pulso-warn-accent));
+  /* La pista de las barras, el gris de "sin cifra" y el contexto del mapa son del papel: los de la interfaz, fríos, casi
+     no se veían sobre él o se leían azules. */
+  --tb-pista: color-mix(in oklab, var(--lam-tinta) 5%, color-mix(in oklab, var(--pulso-surface) 94%, var(--pulso-warn-accent)));
+  --tb-sin-cifra: var(--tb-pista);
+  --tb-hover: color-mix(in oklab, var(--lam-tinta) 2%, var(--lam-fondo));
   --lam-tit-fam: var(--lam-serifa);
   --lam-tit-peso: var(--pulso-weight-semibold);
   --lam-tit-esp: -0.012em;
+}
+
+.tb-lam[data-estilo="sala"] {
+  --tb-pista: color-mix(in oklab, var(--tb-texto) 8%, var(--tb-superficie));
+}
+
+.tb-lam[data-estilo="acento"] {
+  --tb-pista: color-mix(in oklab, var(--tb-texto) 1%, var(--pulso-surface-3));
 }
 
 .tb-lam[data-estilo="editorial"][data-maqueta="separador"] {

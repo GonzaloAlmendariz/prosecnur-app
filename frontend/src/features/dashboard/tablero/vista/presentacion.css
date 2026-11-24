@@ -19,6 +19,16 @@ body.tb-pres-abierta {
   outline: none;
   background: color-mix(in oklab, var(--pulso-brand-navy), black 58%);
   color: var(--pulso-surface);
+  /* Material de la sala: lo que flota (atajos, buscador, preguntas) lleva un solo fondo, filete, sombra y radio. */
+  --tb-sala-fondo: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
+  --tb-sala-filete: color-mix(in srgb, var(--pulso-surface) 16%, transparent);
+  --tb-sala-sombra: 0 30px 80px -20px color-mix(in srgb, black 80%, transparent);
+  --tb-sala-sombra-lamina: 0 40px 100px -30px color-mix(in srgb, black 70%, transparent);
+  --tb-sala-radio: 12px;
+  --tb-sala-radio-barra: 14px;
+  --tb-sala-radio-control: 8px;
+  --tb-sala-radio-mini: 6px;
+  --tb-sala-control: var(--pulso-control-height-lg);
 }
 
 .tb-pres-progreso {
@@ -43,7 +53,7 @@ body.tb-pres-abierta {
   flex: 1;
   min-height: 0;
   display: grid;
-  padding: var(--pulso-space-7) 40px 80px;
+  padding: var(--pulso-space-7) var(--pulso-space-8) 80px;
 }
 
 .tb-pres-caja {
@@ -63,8 +73,8 @@ body.tb-pres-abierta {
 
 .tb-pres-lamina > .tb-lam-marco {
   height: 100%;
-  border-radius: 10px;
-  box-shadow: 0 40px 100px -30px color-mix(in srgb, black 70%, transparent);
+  border-radius: var(--tb-sala-radio);
+  box-shadow: var(--tb-sala-sombra-lamina);
 }
 
 .tb-pres-lamina.is-saliendo {
@@ -165,13 +175,14 @@ body.tb-pres-abierta {
 .tb-pres-ctl {
   position: absolute;
   left: 50%;
-  bottom: 20px;
+  bottom: var(--pulso-space-5);
   z-index: 3;
   display: flex;
   align-items: center;
   gap: 2px;
-  padding: 5px;
-  border-radius: 14px;
+  padding: 6px;
+  box-sizing: border-box;
+  border-radius: var(--tb-sala-radio-barra);
   transform: translateX(-50%);
   background: color-mix(in srgb, var(--pulso-surface) 10%, transparent);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 14%, transparent);
@@ -180,20 +191,21 @@ body.tb-pres-abierta {
 }
 
 .tb-pres-b {
-  height: 36px;
-  min-width: 36px;
-  padding: 0 9px;
+  height: var(--tb-sala-control);
+  min-width: var(--tb-sala-control);
+  padding: 0 var(--pulso-space-2);
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 7px;
+  gap: var(--pulso-space-2);
   border: 0;
-  border-radius: 9px;
+  border-radius: var(--tb-sala-radio-control);
   background: transparent;
   font: inherit;
   font-size: var(--pulso-type-subtitle-size);
   font-weight: var(--pulso-weight-semibold);
   color: color-mix(in srgb, var(--pulso-surface) 90%, transparent);
+  white-space: nowrap;
   box-shadow: none;
   background-image: none;
   cursor: pointer;
@@ -239,7 +251,7 @@ body.tb-pres-abierta {
   align-items: center;
   justify-content: center;
   gap: var(--pulso-space-3);
-  border-radius: 10px;
+  border-radius: var(--tb-sala-radio);
   background: color-mix(in oklab, var(--pulso-brand-navy), black 40%);
   animation: tb-pres-fundido 260ms linear both;
 }
@@ -273,6 +285,10 @@ body.tb-pres-abierta {
   .tb-pres-cuerpo {
     padding: var(--pulso-space-4) var(--pulso-space-5) 72px;
   }
+
+  .tb-pres-ctl {
+    bottom: var(--pulso-space-3);
+  }
 }
 
 /* --- Vista del expositor, reproducción automática y atajos (segunda oleada de E7) ------ */
@@ -281,6 +297,11 @@ body.tb-pres-abierta {
 .tb-pres.is-expositor .tb-pres-cuerpo {
   grid-template-columns: minmax(0, 1fr) minmax(340px, 36%);
   gap: var(--pulso-space-7);
+}
+
+/* La escena arranca donde arranca el panel: los dos se leen desde la misma línea, no uno arriba y otro a media altura. */
+.tb-pres.is-expositor .tb-pres-lamina {
+  margin-block: 0 auto;
 }
 
 /* En la vista del expositor lo que la construcción todavía no muestra se ve tenue: el expositor sabe qué viene. */
@@ -327,6 +348,10 @@ body.tb-pres-abierta {
   font-variant-numeric: tabular-nums;
 }
 
+.tb-pres-expositor > * {
+  flex: none;
+}
+
 .tb-pres-sig,
 .tb-pres-nota {
   display: flex;
@@ -335,7 +360,7 @@ body.tb-pres-abierta {
 }
 
 .tb-pres-sig-caja .tb-lam-marco {
-  border-radius: 6px;
+  border-radius: var(--tb-sala-radio-mini);
 }
 
 .tb-pres-sig-fin {
@@ -344,7 +369,17 @@ body.tb-pres-abierta {
   color: color-mix(in srgb, var(--pulso-surface) 50%, transparent);
 }
 
+/* La nota toma el alto que dejan el tiempo, la cuenta y la siguiente, y una larga se desplaza dentro de él. */
+.tb-pres-expositor > .tb-pres-nota {
+  flex: 1 1 0;
+  min-height: 120px;
+}
+
 .tb-pres-nota p {
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: color-mix(in srgb, var(--pulso-surface) 30%, transparent) transparent;
   margin: 0;
   font-size: var(--pulso-type-title-size);
   line-height: 1.5;
@@ -416,12 +451,10 @@ body.tb-pres-abierta {
   top: 50%;
   width: min(460px, calc(100% - 40px));
   padding: var(--pulso-space-4) var(--pulso-space-5) var(--pulso-space-5);
-  border-radius: 16px;
+  border-radius: var(--tb-sala-radio);
   transform: translate(-50%, -50%);
-  background: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
-  box-shadow:
-    inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 16%, transparent),
-    0 30px 80px -20px color-mix(in srgb, black 80%, transparent);
+  background: var(--tb-sala-fondo);
+  box-shadow: inset 0 0 0 1px var(--tb-sala-filete), var(--tb-sala-sombra);
   color: var(--pulso-surface);
 }
 
@@ -450,7 +483,7 @@ body.tb-pres-abierta {
 .tb-pres-atajos kbd {
   display: inline-block;
   min-width: 22px;
-  padding: 2px 7px;
+  padding: 2px var(--pulso-space-2);
   border-radius: 6px;
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 30%, transparent);
   font: inherit;
@@ -468,6 +501,13 @@ body.tb-pres-abierta {
   .tb-pres-ctl {
     transition: none;
   }
+}
+
+/* Con movimiento reducido pedido por quien monta la sala, sin depender del sistema: la barra no se desliza, el aviso no
+   sube y lo que se abre aparece en su sitio. */
+.tb-pres[data-movimiento="reducido"] :is(.tb-pres-ctl, .tb-vivo-aviso, .tb-pres-rejilla, .tb-pres-final) {
+  animation: none;
+  transition: none;
 }
 
 @media (max-width: 1100px) {
@@ -491,13 +531,13 @@ body.tb-pres-abierta {
 
 .tb-pres-lamina.is-escena > .tb-esc-marco {
   height: 100%;
-  border-radius: 10px;
-  box-shadow: 0 40px 100px -30px color-mix(in srgb, black 70%, transparent);
+  border-radius: var(--tb-sala-radio);
+  box-shadow: var(--tb-sala-sombra-lamina);
 }
 
 .tb-pres-sig-caja .tb-esc-marco {
-  border-radius: 8px;
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 18%, transparent);
+  border-radius: var(--tb-sala-radio-mini);
+  box-shadow: 0 0 0 1px var(--tb-sala-filete);
 }
 
 /* --- Rejilla de escenas y lugares de la barra (responder en vivo) ------------------------ */
@@ -514,7 +554,7 @@ body.tb-pres-abierta {
   z-index: 4;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 4px 2px 12px;
+  padding: var(--pulso-space-1) var(--pulso-space-1) var(--pulso-space-4);
   scrollbar-color: color-mix(in srgb, var(--pulso-surface) 30%, transparent) transparent;
   animation: tb-pres-fundido 200ms linear both;
 }
@@ -526,7 +566,7 @@ body.tb-pres-abierta {
   list-style: none;
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 210px), 1fr));
-  gap: 18px 16px;
+  gap: var(--pulso-space-4);
 }
 
 .tb-pres-rejilla-escena {
@@ -540,7 +580,9 @@ body.tb-pres-abierta {
   gap: var(--pulso-space-2);
   padding: 0;
   border: 0;
+  border-radius: var(--tb-sala-radio-mini);
   background: transparent;
+  box-shadow: none;
   font: inherit;
   text-align: left;
   color: color-mix(in srgb, var(--pulso-surface) 90%, transparent);
@@ -552,11 +594,20 @@ body.tb-pres-abierta {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border-radius: 6px;
+  border-radius: var(--tb-sala-radio-mini);
   overflow: hidden;
   background: color-mix(in srgb, var(--pulso-surface) 8%, transparent);
-  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 16%, transparent);
+  box-shadow: 0 0 0 1px var(--tb-sala-filete);
   transition: box-shadow var(--motion-dur-press) var(--motion-ease-out);
+}
+
+/* Una miniatura que todavía no entra espera con el papel del recorrido, no como un hueco. */
+.tb-pres-rejilla:has(.tb-lam[data-estilo="editorial"]) .tb-pres-rejilla-mini {
+  background: color-mix(in oklab, var(--pulso-surface) 96%, var(--pulso-warn-accent));
+}
+
+.tb-pres-rejilla:has(.tb-lam[data-estilo="acento"]) .tb-pres-rejilla-mini {
+  background: var(--pulso-surface);
 }
 
 .tb-pres-rejilla-mini > .tb-esc-marco {
@@ -585,9 +636,11 @@ body.tb-pres-abierta {
 .tb-pres-rejilla-pie {
   display: flex;
   gap: var(--pulso-space-2);
+  /* Dos líneas siempre: las filas miden lo mismo con titulares cortos o largos. */
+  height: 2.7em;
   font-size: var(--pulso-type-caption-size);
   line-height: 1.35;
-  color: color-mix(in srgb, var(--pulso-surface) 62%, transparent);
+  color: color-mix(in srgb, var(--pulso-surface) 72%, transparent);
 }
 
 .tb-pres-rejilla-pie b {
@@ -597,6 +650,7 @@ body.tb-pres-abierta {
 }
 
 .tb-pres-rejilla-pie span {
+  align-self: flex-start;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -622,6 +676,25 @@ body.tb-pres-abierta {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
+}
+
+/* En un teléfono la barra entra entera: sin separadores y con la reproducción automática en su ícono. */
+@media (max-width: 480px) {
+  .tb-pres-ctl:not(.is-sala) .tb-pres-sep {
+    display: none;
+  }
+
+  .tb-pres-ctl:not(.is-sala) .tb-pres-cuenta {
+    min-width: 52px;
+  }
+
+  .tb-pres-ctl:not(.is-sala) .tb-pres-auto-txt {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {

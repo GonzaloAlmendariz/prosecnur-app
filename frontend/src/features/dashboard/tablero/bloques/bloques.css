@@ -74,11 +74,13 @@
 .tb-bloque { position: relative; }
 /* Acciones del bloque en el lector (prototipo: íconos sueltos arriba a la derecha): imagen y pantalla completa. */
 .tb-bloque-acciones { flex: none; display: flex; align-items: center; gap: 2px; margin: -4px -6px 0 0; }
-.tb-bloque-acciones .tb-lector-boton { min-height: 28px; width: 28px; padding: 0; justify-content: center; border-color: transparent; background: transparent; color: var(--tb-texto-tenue); }
+.tb-bloque-acciones .tb-lector-boton { min-height: 28px; width: 28px; padding: 0; justify-content: center; border-color: transparent; background: transparent; color: var(--tb-texto-tenue); transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out); }
+/* Tenues en reposo; plenas con el puntero en el bloque o el foco dentro. */
+.tb-bloque:is(:hover, :focus-within) .tb-bloque-acciones .tb-lector-boton { color: var(--tb-texto); }
 .tb-bloque-acciones .tb-lector-boton:hover:not(:disabled) { background: var(--tb-hover); color: var(--tb-texto); }
 /* Una marca enfocable con el teclado (barra, opción de la leyenda o vértice): el anillo de foco de la superficie. */
 .tb-pagina [data-marca="si"][tabindex]:not(path, circle):focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
-.tb-bloque-cab { flex: none; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 6px 8px; padding: 13px 16px 4px; min-width: 0; }
+.tb-bloque-cab { flex: none; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 4px 8px; padding: 12px 16px 4px; min-width: 0; }
 .tb-bloque-tits { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 2px; }
 .tb-bloque-titulo {
   margin: 0;
@@ -116,7 +118,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  padding: 6px 16px 8px;
+  padding: 8px 16px;
   min-width: 0;
   /* Tope duro: el cuerpo crece con su contenido hasta el mayor entre el alto que el analista declaró y 14 filas de
      la rejilla (`--tb-tope-cuerpo`); solo pasado ese tope se desplaza, con el título y el pie fijos. */
@@ -173,7 +175,7 @@
   .tb-bloque:is([data-tipo="dona"], [data-tipo="radar"], [data-tipo="lineas"], [data-tipo="dispersion"], [data-tipo="mapa_cobertura"], [data-tipo="mapa_resultado"], [data-tipo="mapa_calor"]) > .tb-bloque-cuerpo > :not(.tb-bloque-chico) { display: none; }
   .tb-bloque:is([data-tipo="dona"], [data-tipo="radar"], [data-tipo="lineas"], [data-tipo="dispersion"], [data-tipo="mapa_cobertura"], [data-tipo="mapa_resultado"], [data-tipo="mapa_calor"]) > .tb-bloque-cuerpo > .tb-bloque-chico { display: flex; }
 }
-.tb-bloque-pie { flex: none; padding: 0 16px 11px; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
+.tb-bloque-pie { flex: none; padding: 0 16px 12px; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
 /* El pie ocupa dos líneas como máximo: lo que no cabe queda en el título del puntero. */
 .tb-bloque-base { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 
@@ -185,7 +187,7 @@
 .tb-estado-causa { max-width: 46ch; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-tenue); }
 .tb-estado-error .tb-estado-titulo { color: var(--pulso-danger-fg); }
 .tb-estado-enlace { margin-top: 4px; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-acento); text-underline-offset: 2px; }
-.tb-estado-enlace:focus-visible { outline: 2px solid var(--tb-acento); outline-offset: 2px; }
+.tb-estado-enlace:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .tb-guion { display: block; flex: none; width: 14px; height: 3px; border-radius: 2px; background: var(--tb-texto-suave); }
 .tb-guion.is-grande { width: 18px; margin-bottom: 8px; }
 .tb-estado-espera { justify-content: center; gap: 10px; }
@@ -313,7 +315,7 @@
 .tb-escala-ley { flex: none; list-style: none; margin: 0 0 10px; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .tb-escala-ley[hidden] { display: none; }
 /* Al desplazar las filas, la leyenda de colores sigue a la vista. */
-:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo[data-desplaza="si"] > .tb-escala-ley { position: sticky; top: -6px; z-index: 1; margin-bottom: 6px; padding: 6px 0 4px; background: var(--tb-superficie); }
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo[data-desplaza="si"] > .tb-escala-ley { position: sticky; top: -8px; z-index: 1; margin-bottom: 4px; padding: 8px 0 4px; background: var(--tb-superficie); }
 /* Cada entrada de la leyenda va en una línea; un nombre largo se recorta con puntos y queda entero en `title`. */
 .tb-escala-ley > li { display: block; flex: 0 1 auto; min-width: 0; max-width: min(100%, 36ch); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--pulso-type-caption-size); line-height: 1.3; color: var(--tb-texto-suave); }
 .tb-escala-ley > li > i,
@@ -431,7 +433,7 @@
     radial-gradient(farthest-side at 0 50%, color-mix(in srgb, var(--tb-texto) 22%, transparent), transparent) left center / 12px 100% no-repeat scroll,
     radial-gradient(farthest-side at 100% 50%, color-mix(in srgb, var(--tb-texto) 22%, transparent), transparent) right center / 12px 100% no-repeat scroll;
 }
-.tb-tabla-marco:focus-visible { outline: 2px solid var(--tb-acento); outline-offset: 2px; }
+.tb-tabla-marco:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .tb-tabla { width: 100%; border-collapse: collapse; font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
 .tb-tabla th,
 .tb-tabla td { padding: 6px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--tb-borde); }
@@ -450,7 +452,7 @@
 .tb-tabla td:first-child { padding-left: 0; }
 
 /* ------------------------------------------------------------------ bloques de E4 */
-.tb-bloque.sin-cabecera .tb-bloque-cuerpo { padding-top: 14px; }
+.tb-bloque.sin-cabecera .tb-bloque-cuerpo { padding-top: 12px; }
 /* Cruce: filas por segmento (apiladas) o grupos por opción (agrupadas). */
 .tb-cruce { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr); grid-auto-rows: min-content; align-content: start; column-gap: 14px; row-gap: 8px; }
 .tb-cruce-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 24px; }
@@ -690,7 +692,10 @@ polyline.tb-radar-serie { fill: none; }
 .tb-filtro { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px 8px; min-width: 0; }
 .tb-filtro-rot { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); white-space: nowrap; }
 .tb-filtro.is-activo .tb-filtro-rot { color: var(--tb-texto); }
-.tb-segmentado {
+/* Un solo segmentado, con la forma del segmentado del editor (`.tablero-seg`): pista suave con filete interior y la
+   opción elegida en una ficha clara con filete suave. También el control de medida del mapa. */
+.tb-segmentado,
+.tb-mapa-medida {
   display: inline-flex;
   flex-wrap: nowrap;
   gap: 2px;
@@ -698,33 +703,43 @@ polyline.tb-radar-serie { fill: none; }
   padding: 2px;
   box-sizing: border-box;
   border-radius: 8px;
-  background: color-mix(in srgb, var(--tb-texto) 6%, transparent);
+  background: color-mix(in srgb, var(--tb-texto) 4%, transparent);
   box-shadow: inset 0 0 0 1px var(--tb-borde);
 }
-.tb-segmentado > button {
+.tb-segmentado > button,
+.tb-mapa-medida > button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   min-height: 28px;
-  padding: 0 10px;
+  padding: 0 8px;
   border: 0;
   border-radius: 6px;
   background: transparent;
+  box-shadow: none;
   font: inherit;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
+  line-height: 1.2;
   color: var(--tb-texto-suave);
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
-.tb-segmentado > button:hover:not(:disabled) { color: var(--tb-texto); }
-/* La opción elegida, como en el segmentado del editor: ficha clara con filete suave y el texto en el acento. */
-.tb-segmentado > button.is-activo { background: var(--tb-superficie); color: var(--tb-acento); font-weight: var(--pulso-weight-bold); box-shadow: inset 0 0 0 1px var(--tb-borde-fuerte); }
+:is(.tb-segmentado, .tb-mapa-medida) > button:hover:not(:disabled) { color: var(--tb-texto); }
+/* El mismo peso elegida o no: el control no cambia de ancho al elegir. */
+:is(.tb-segmentado, .tb-mapa-medida) > button.is-activo { background: var(--tb-superficie); color: var(--tb-acento); box-shadow: inset 0 0 0 1px var(--tb-borde), var(--pulso-shadow-low); }
 .tb-fichas { display: flex; flex-wrap: wrap; gap: 6px; }
 .tb-ficha {
-  min-height: 30px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 32px;
   padding: 0 12px;
   border: 1px solid var(--tb-borde-fuerte);
   border-radius: var(--pulso-radius-chip);
   background: var(--tb-superficie);
+  box-shadow: none;
   font: inherit;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
@@ -770,17 +785,20 @@ polyline.tb-radar-serie { fill: none; }
   align-items: center;
   gap: 6px;
   min-height: 32px;
-  padding: 0 10px 0 12px;
+  padding: 0 12px;
   border: 1px solid var(--tb-borde-fuerte);
   border-radius: 8px;
   background: var(--tb-superficie);
+  box-shadow: none;
   font: inherit;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
   color: var(--tb-texto);
   white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
 }
+.tb-filtros-mas-boton:hover { background: var(--tb-hover); }
 .tb-filtros-mas-boton[aria-expanded="true"] { border-color: var(--tb-acento); }
 .tb-filtros-mas-n {
   display: inline-grid;
@@ -797,7 +815,7 @@ polyline.tb-radar-serie { fill: none; }
 }
 .tb-filtros-mas-panel {
   position: absolute;
-  top: calc(100% + 6px);
+  top: calc(100% + 8px);
   left: 0;
   z-index: 6;
   display: flex;
@@ -805,10 +823,10 @@ polyline.tb-radar-serie { fill: none; }
   gap: 12px;
   width: max-content;
   max-width: min(560px, calc(100vw - 32px));
-  padding: 12px 14px;
+  padding: 12px 16px;
   box-sizing: border-box;
   border: 1px solid var(--tb-borde-fuerte);
-  border-radius: 10px;
+  border-radius: var(--tb-radio);
   background: var(--tb-superficie);
   box-shadow: var(--pulso-shadow-popover);
   animation: pulso-mov-emerge var(--motion-dur-fast) var(--motion-ease-out);
@@ -822,16 +840,19 @@ polyline.tb-radar-serie { fill: none; }
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  min-height: 30px;
-  padding: 0 10px;
+  min-height: 32px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 6px;
+  border-radius: 8px;
   background: transparent;
+  box-shadow: none;
   font: inherit;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
   color: var(--tb-texto-suave);
+  white-space: nowrap;
   cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
 .tb-filtros-quitar:hover { background: var(--tb-hover); color: var(--tb-texto); }
 /* La ficha de lo resaltado va al final de la barra, en el espacio que los filtros dejan libre. La fila pide el
@@ -848,13 +869,14 @@ polyline.tb-radar-serie { fill: none; }
 .tb-filtros :is(button, select):disabled { opacity: 0.45; cursor: not-allowed; }
 /* Categoría con menos casos que el mínimo: apagada y tachada en tono suave, para que se lea como no elegible. */
 .tb-filtros .no-elegible { text-decoration: line-through; text-decoration-color: var(--tb-texto-tenue); }
-.tb-filtros :is(button, select):focus-visible { outline: 2px solid var(--tb-acento); outline-offset: 2px; }
+.tb-filtros :is(button, select):focus-visible, .tb-ficha:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
+.tb-segmentado > button:focus-visible { outline-offset: -2px; }
 
 /* Barra apilada por capas (TramosApilados): cada capa es un relleno del ancho de la pista hasta su acumulado; cifra y filo se desplazan con transform. */
 .tb-escala-pista.tb-tramos { position: relative; display: block; }
 .tb-tramo-capa { position: absolute; inset: 0; }
 .tb-tramo-relleno { border-radius: 0; background: var(--tb-tono); }
-.tb-tramo-filo, .tb-tramo-cifra { position: absolute; inset: 0; z-index: 60; pointer-events: none; transition: transform calc(var(--motion-dur-base) + 80ms) var(--motion-ease-out), opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-tramo-filo, .tb-tramo-cifra { position: absolute; inset: 0; z-index: 60; pointer-events: none; transition: transform var(--motion-dur-panel) var(--motion-ease-out), opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-tramo-filo::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--tb-superficie); }
 /* La tinta va sobre un color de datos, no sobre el fondo: no cambia con el tema (en el oscuro, la superficie y el
  * texto se invierten y la cifra desaparecía sobre su tramo). Tinta clara sobre los tonos oscuros, oscura sobre los claros. */
@@ -944,12 +966,11 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-escala { display: flex; flex-direction: column; gap: 3px; min-width: 0; padding-bottom: 4px; pointer-events: none; font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
 .tb-mapa-escala > i { display: block; height: 3px; border-radius: 2px; background: var(--tb-texto-suave); }
 .tb-mapa-controles { display: flex; flex: none; align-items: center; gap: 4px; }
-.tb-mapa-controles .tb-lector-boton { min-height: 28px; min-width: 28px; padding: 0 6px; justify-content: center; }
-/* Control de la medida (prototipo tb-seg-ctl): dos opciones en una cápsula. */
-.tb-mapa-medida { display: inline-flex; align-self: flex-start; gap: 2px; padding: 2px; border: 1px solid var(--tb-borde); border-radius: 8px; background: var(--tb-hover); max-width: 100%; }
-.tb-mapa-medida > button { min-height: 28px; padding: 0 10px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--tb-texto-suave); font: inherit; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tb-mapa-medida > button.is-activo { border-color: var(--tb-borde-fuerte); background: var(--tb-superficie); color: var(--tb-texto); }
-.tb-mapa-medida > button:focus-visible { outline: var(--mov-foco); outline-offset: 1px; }
+.tb-mapa-controles .tb-lector-boton { min-height: 28px; min-width: 28px; padding: 0 8px; justify-content: center; }
+/* Control de la medida (prototipo tb-seg-ctl): el segmentado de los filtros, con nombres que se recortan. */
+.tb-mapa-medida { align-self: flex-start; max-width: 100%; margin-bottom: 8px; }
+.tb-mapa-medida > button { display: block; min-width: 0; overflow: hidden; text-align: center; text-overflow: ellipsis; }
+.tb-mapa-medida > button:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
 .tb-mapa-leyenda { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
 .tb-mapa-leyenda > li { display: inline-flex; align-items: center; gap: 6px; font-variant-numeric: tabular-nums; }
 .tb-mapa-leyenda > li > i { flex: none; width: 12px; height: 12px; border-radius: 3px; border: 1px solid var(--tb-borde-fuerte); }
@@ -998,7 +1019,7 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 .tb-ficha-falta { margin: 8px 0 0; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-suave); }
 
 /* Puntos que se desplazan (líneas y dispersión): un envoltorio del tamaño del dibujo movido con translate en porcentaje. */
-.tb-mueve { position: absolute; inset: 0; pointer-events: none; transition: transform calc(var(--motion-dur-base) + 80ms) var(--motion-ease-out); }
+.tb-mueve { position: absolute; inset: 0; pointer-events: none; transition: transform var(--motion-dur-panel) var(--motion-ease-out); }
 .tb-lineas-punto > b[data-lado="arriba"] { top: -1.15em; }
 .tb-lineas-punto > b[data-lado="abajo"] { top: 0.05em; }
 .tb-mueve > .tb-lineas-punto, .tb-mueve > .tb-dispersion-punto { left: 0; top: 0; pointer-events: auto; }
@@ -1013,8 +1034,11 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 .tb-cifra-mini > i,
 .tb-seg { animation: pulso-mov-llena var(--motion-dur-slow) var(--motion-ease-out) backwards; }
 
+/* También dentro de una escena o una lámina, que no están en una página: el tablero publicado no carga la regla global
+   de la app y ahí se seguían moviendo los tramos, el mapa y los puntos. */
 @media (prefers-reduced-motion: reduce) {
   .tb-pagina *,
+  .tb-lam *,
   .tb-filtros * { animation: none !important; transition: none !important; }
 }
-.tb-pagina[data-movimiento="reducido"] * { animation: none !important; transition: none !important; }
+:is(.tb-pagina, .tb-esc-marco)[data-movimiento="reducido"] * { animation: none !important; transition: none !important; }

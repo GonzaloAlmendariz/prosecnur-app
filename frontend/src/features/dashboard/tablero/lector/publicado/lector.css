@@ -15,16 +15,19 @@
 .tb-lector-boton {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: var(--pulso-space-2);
-  min-height: 32px;
+  min-height: var(--pulso-control-height-accion);
   padding: 0 var(--pulso-space-3);
   border: 1px solid var(--pulso-primary-border);
-  border-radius: var(--pulso-radius-chip);
+  border-radius: var(--pulso-control-radius, 8px);
   background: var(--pulso-surface);
+  box-shadow: none;
   color: var(--pulso-primary);
   font: inherit;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-medium);
+  line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
@@ -58,8 +61,27 @@
   color: var(--pulso-surface);
 }
 
+/* El principal se oscurece apenas al pasar: su texto conserva el contraste. */
 .tb-lector-boton.is-principal:hover:not(:disabled) {
-  background: var(--pulso-primary-focus);
+  border-color: color-mix(in srgb, var(--pulso-primary) 88%, black);
+  background: color-mix(in srgb, var(--pulso-primary) 88%, black);
+}
+
+/* En una ventana de teléfono las acciones de la cabecera quedan en su ícono (el nombre sigue para el lector de
+   pantalla): las tres caben en una línea junto al título. */
+@media (max-width: 640px) {
+  .tb-lector-acciones .tb-lector-boton:not(.tb-vistas *) {
+    min-width: var(--pulso-control-height-accion);
+    padding: 0 var(--pulso-space-2);
+  }
+
+  .tb-lector-acciones .tb-lector-boton:not(.tb-vistas *) > span:not(.tb-vistas-cuenta) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 /* --- Vistas guardadas ------------------------------------------------------------- */
@@ -70,7 +92,7 @@
 
 .tb-vistas-cuenta {
   min-width: 18px;
-  padding: 0 5px;
+  padding: 0 var(--pulso-space-1);
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-primary-soft);
   font-size: var(--pulso-type-micro-size);
@@ -116,7 +138,7 @@
   display: flex;
   align-items: center;
   gap: var(--pulso-space-1);
-  border-radius: var(--pulso-radius);
+  border-radius: var(--pulso-control-radius, 8px);
 }
 
 .tb-vista.is-activa {
@@ -132,7 +154,7 @@
   min-width: 0;
   padding: var(--pulso-space-2);
   border: 0;
-  border-radius: var(--pulso-radius);
+  border-radius: var(--pulso-control-radius, 8px);
   background: transparent;
   color: var(--pulso-text);
   font: inherit;
@@ -158,10 +180,10 @@
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: var(--pulso-control-height-sm);
+  height: var(--pulso-control-height-sm);
   border: 0;
-  border-radius: var(--pulso-radius);
+  border-radius: var(--pulso-control-radius, 8px);
   background: transparent;
   color: var(--pulso-text-muted);
   cursor: pointer;
@@ -203,10 +225,10 @@
 .tb-vistas-aviso input {
   flex: 1 1 auto;
   min-width: 0;
-  min-height: 32px;
+  min-height: var(--pulso-control-height-accion);
   padding: 0 var(--pulso-space-2);
   border: 1px solid var(--pulso-border-strong);
-  border-radius: var(--pulso-radius);
+  border-radius: var(--pulso-control-radius, 8px);
   background: var(--pulso-surface);
   color: var(--pulso-text);
   font: inherit;
@@ -250,7 +272,7 @@
   align-items: center;
   gap: var(--pulso-space-2);
   max-width: 100%;
-  min-height: 30px;
+  min-height: var(--pulso-control-height-sm);
   padding: 0 var(--pulso-space-1) 0 var(--pulso-space-3);
   border-radius: var(--pulso-radius-chip);
   background: var(--pulso-text);
