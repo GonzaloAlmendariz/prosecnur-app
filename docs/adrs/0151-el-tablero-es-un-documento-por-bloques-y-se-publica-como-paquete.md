@@ -391,6 +391,17 @@ Gonzalo pidió construir el recorrido por el gráfico en foco guiándose del pro
 - En la tarjeta de diferencias de una agrupación, la decisión de ajuste es la de las tarjetas de las láminas (ADR 0129): el p de una agrupación no entra en la familia y se ajusta por interpolación (`.sig_bh_q`). El ADR 0128 sigue rigiendo para las notas y los gráficos multiapilados.
 - El tablero publicado no tiene modo en vivo; lo que reciba del foco y de dos gráficos a la vista es lo que trae el paquete. Esa tanda no está construida.
 
+## Enmienda del 2026-11-24 (segunda): archivo HTML único
+
+Pedido de Gonzalo del 2026-11-24: "agrega el HTML único (opcional y con advertencia cuando pesa demasiado)". Amplía las secciones 10 y 12; no cambian `tablero/v1`, `paquete/v1`, el `.pulso` ni el candado de versión.
+
+- Publicar ofrece una tercera salida, "Archivo HTML único", junto a la carpeta o el zip y al enlace público, sin reemplazarlos: un solo `.html` que se abre con doble clic, sin servidor y sin red, registrado como entregable propio (`dashboard_tablero_html`). Se arma solo el formato elegido.
+- R lo arma desde la carpeta ya verificada: cada JSON del paquete va una vez en un bloque `<script type="application/json">` con su ruta y con todo `<` escrito como `\u003c`; las imágenes van como data URI; el visor y su hoja, dentro del archivo. Las copias `.js` no viajan en el HTML y fuera de los bloques no hay texto del tablero.
+- El HTML se vuelve a desarmar en una carpeta que tiene que ser idéntica, archivo por archivo, a la verificada, y esa carpeta pasa otra vez la lista cerrada, las bases por código y el detector de datos personales, con las mismas funciones. Si algo falla no queda archivo. El detector no se corre sobre el texto del HTML entero.
+- El resumen previo estima el tamaño por partes (visor, cifras, imágenes y mapas). Desde 10 MB la revisión dice el tamaño, qué lo hace pesar y que para enviarlo conviene el zip; desde 18 MB, que no cabe como adjunto en la mayoría de los correos. Publicar sigue disponible. Razón de los valores: un adjunto crece cerca de 37 % al codificarse para el correo, así que 10 MB viajan como 13.7 MB (entran en un límite de 20 MB) y 18 MB como 24.7 MB (ya no entran en uno de 25 MB).
+- El visor lee primero los datos incrustados, con cualquier protocolo; la dirección del tablero no cambia. No toca el modo público ni las credenciales.
+- Criterio de cierre de toda salida que se abre desde el disco (zip y HTML único): un tablero con recorrido comparativo se exporta, se abre con `file://` sin servidor y sin red, y se recorre pantalla por pantalla con capturas. Lo que falle desde el disco es un defecto.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
