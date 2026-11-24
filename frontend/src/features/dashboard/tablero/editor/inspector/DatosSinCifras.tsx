@@ -4,17 +4,20 @@
  * el filtro del tablero que se coloca en la página o el logo que se muestra.
  */
 
+import { PulsoButton } from "../../../../../components/PulsoButton";
 import { PulsoField } from "../../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { PulsoTextarea } from "../../../../../components/PulsoTextarea";
 import { useEffect, useState } from "react";
 import { textoDelAspecto } from "../../bloques/BloqueMarco";
 import { MARCA_DE_CIFRA } from "../../bloques/Hallazgo";
+import { nombreDeLogo } from "../../modelo/logos";
 import type { Bloque, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { rotuloEnBiblioteca } from "../biblioteca/modeloBiblioteca";
 import { conAspecto, parcharBloque, ponerAspecto } from "./accionesInspector";
 import { SeccionDelInspector } from "./SeccionDelInspector";
 import { useCapasVigentes } from "../../estado/baseVigente";
+import { useSeleccionStore } from "../../estado/useSeleccionStore";
 
 /** Campo de varias líneas que escribe al salir, como `CampoDeTexto`. */
 function CampoLargo({ rotulo, valor, ayuda, alCambiar }: { rotulo: string; valor: string; ayuda?: string; alCambiar: (t: string) => void }) {
@@ -82,19 +85,23 @@ export function DatosSinCifras({ bloque, tablero, fuente }: { bloque: Bloque; ta
     return (
       <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/datos" data-qa-geometry-contract="intrinsic">
         <SeccionDelInspector titulo="Imagen">
-          <PulsoField label="Logo" hint={logos.length ? undefined : "El tablero no tiene logos en su identidad."}>
+          <PulsoField label="Logo" hint={logos.length ? undefined : "El tablero no tiene logos. Se suben en el panel del tablero."}>
             <PulsoSelect
               size="sm"
               value={textoDelAspecto(bloque.aspecto, "imagen") ?? undefined}
               placeholder="Elegir un logo"
               disabled={!logos.length}
-              options={logos.map((l) => ({ value: l.id, label: l.alt || l.id }))}
+              options={logos.map((l) => ({ value: l.id, label: nombreDeLogo(logos, l.id) }))}
               onValueChange={(id) => {
                 const alt = logos.find((l) => l.id === id)?.alt ?? "";
                 parcharBloque(bloque.id, { aspecto: conAspecto(conAspecto(bloque.aspecto, "imagen", id), "alt", alt) });
               }}
             />
           </PulsoField>
+          {/* Los logos viven en el inspector del tablero, que es el que se ve sin ningún bloque seleccionado. */}
+          <PulsoButton variant="secondary" size="sm" nav className="tablero-insp-accion-ancha" onClick={() => useSeleccionStore.getState().seleccionar(null)}>
+            Gestionar logos
+          </PulsoButton>
         </SeccionDelInspector>
       </div>
     );

@@ -1,0 +1,223 @@
+/* Logos del tablero en el inspector: una lista de filas planas separadas por un filete (miniatura, archivo y acciones;
+ * debajo, el texto alternativo) y la zona que sube otro, que entera es el control. Sin cajas propias: los filetes van
+ * con box-shadow interior, como el resto del inspector. Colores solo con tokens. */
+
+.tablero-logos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.tablero-logos-lista {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.tablero-logo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-block: var(--pulso-space-3);
+}
+
+.tablero-logo:first-child {
+  padding-top: 0;
+}
+
+.tablero-logo + .tablero-logo {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-logo-cab {
+  display: grid;
+  grid-template-columns: 72px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+/* La miniatura tiene su marco fijo: un logo ancho, uno alto y uno que falta ocupan lo mismo. */
+.tablero-logo-vista {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text-muted);
+}
+
+.tablero-logo-vista > img {
+  display: block;
+  max-width: 64px;
+  max-height: 40px;
+  object-fit: contain;
+}
+
+.tablero-logo-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+}
+
+.tablero-logo-nombre {
+  overflow: hidden;
+  font-weight: var(--pulso-weight-medium);
+  color: var(--pulso-text);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-logo-textos > small {
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-logo-acciones {
+  display: inline-flex;
+}
+
+/* Sin archivo: la causa es larga, así que va debajo de la miniatura y las acciones, a todo el ancho. */
+.tablero-logo[data-estado="falta"] .tablero-logo-textos {
+  grid-row: 2;
+  grid-column: 1 / -1;
+}
+
+.tablero-logo[data-estado="falta"] .tablero-logo-acciones {
+  grid-column: 3;
+}
+
+.tablero-logo-falta {
+  color: var(--pulso-danger-fg);
+}
+
+.tablero-logo-reponer {
+  display: flex;
+}
+
+.tablero-logo-reponer > label {
+  cursor: pointer;
+}
+
+.tablero-logo-reponer > input:focus-visible + label {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.tablero-logo-reponer > label[aria-disabled] {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.tablero-logos-error {
+  display: block;
+  overflow-wrap: anywhere;
+}
+
+/* --- Zona que sube ------------------------------------------------------------- */
+
+.tablero-logos-subir {
+  position: relative;
+  display: flex;
+}
+
+.tablero-logos-zona {
+  display: flex;
+  flex: 1 1 auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  padding: var(--pulso-space-3);
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border-strong);
+  color: var(--module-accent, var(--pulso-primary));
+  cursor: pointer;
+  transition: background var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-logos-zona > svg {
+  flex: none;
+}
+
+.tablero-logos-zona-textos {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.35;
+}
+
+.tablero-logos-zona-textos > b {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--pulso-text);
+}
+
+.tablero-logos-zona-textos > small {
+  font-size: var(--pulso-type-caption-size);
+  color: var(--pulso-text-muted);
+}
+
+.tablero-logos-subir > input:focus-visible + .tablero-logos-zona {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.tablero-logos[data-encima] .tablero-logos-zona {
+  background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 2px var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-logos-zona[aria-disabled] {
+  cursor: progress;
+}
+
+@media (hover: hover) {
+  .tablero-logos-zona:not([aria-disabled]):hover {
+    background: var(--pulso-surface);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-logos-zona {
+    transition: none;
+  }
+}
+
+/* --- Aviso antes de quitar ------------------------------------------------------ */
+
+.tablero-logos-usos {
+  display: grid;
+  gap: var(--pulso-space-2);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.5;
+  color: var(--pulso-text);
+}
+
+.tablero-logos-usos > p {
+  margin: 0;
+}
+
+.tablero-logos-usos > ul {
+  max-height: 168px;
+  margin: 0;
+  padding: 0;
+  overflow-y: auto;
+  list-style: none;
+  border-top: 1px solid var(--pulso-border);
+}
+
+.tablero-logos-usos > ul > li {
+  padding: 6px 0;
+  border-bottom: 1px solid var(--pulso-border);
+  color: var(--pulso-text-muted);
+  overflow-wrap: anywhere;
+}

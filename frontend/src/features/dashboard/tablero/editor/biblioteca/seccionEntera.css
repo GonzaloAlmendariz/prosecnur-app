@@ -1,0 +1,23 @@
+/* Encabezado de una sección de la biblioteca con el botón que añade todas sus preguntas. El nombre de la sección usa el
+ * ancho que deja el botón y baja de renglón; si no caben los dos en la fila, el botón pasa abajo. */
+
+.tablero-bib-grupo-cab {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  column-gap: var(--pulso-space-2);
+}
+
+.tablero-bib-grupo-cab > .tablero-bib-grupo-tit {
+  flex: 1 1 112px;
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+/* El botón se alinea con el texto de las filas: su relleno no lo mete hacia adentro. */
+.pulso-button.tablero-bib-grupo-anadir {
+  flex: none;
+  margin-inline-end: calc(-1 * var(--pulso-space-2));
+  white-space: nowrap;
+}

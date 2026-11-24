@@ -2,25 +2,35 @@
  * Menú del bloque (prototipo, captura `22-v15-maq-lienzo-menu-contextual`): tipo de
  * gráfico, editar título, duplicar y borrar, con sus atajos a la vista. Con varios
  * bloques seleccionados ofrece lo que vale para todos: alinear, duplicar y borrar.
+ *
+ * Con más de una página ofrece copiar y mover a otra. Si en la otra cambia el filtro fijo
+ * o la base, elegirla abre un paso más que lo dice y lo confirma. Un bloque que usa una
+ * escena de un recorrido no se mueve: la acción sale apagada con su causa.
  */
 
 import { nombreDeAtajo } from "../../../../lib/teclado";
 import {
   AlignLeft,
+  ArrowRight,
   ArrowUp,
   ArrowUpDown,
   Columns3,
   Copy,
+  FilePlus2,
   LayoutGrid,
   MoveHorizontal,
   Palette,
   Pencil,
   Trash2,
 } from "../../../../vendor/lucide-react";
+import { useBasesDelEstudio } from "../estado/useBases";
+import { useTableroStore } from "../estado/useTableroStore";
 import { CATALOGO } from "../modelo/catalogo";
 import type { Alineacion } from "../modelo/operaciones";
-import type { Bloque } from "../modelo/tipos";
-import { MenuFlotante, type GrupoDeMenu } from "./MenuFlotante";
+import type { Bloque, Tablero } from "../modelo/tipos";
+import { avisoDelDestino, causaDeNoMover, copiarAPagina, moverAPagina } from "./accionesDelEditor";
+import { MenuFlotante, type GrupoDeMenu, type OpcionDeMenu } from "./MenuFlotante";
+import "./menuOtraPagina.css";
 
 export const ROTULO_ALINEACION: Record<Alineacion, string> = {
   izquierda: "Alinear a la izquierda",
@@ -52,8 +62,46 @@ export type MenuBloqueProps = {
   alBorrar: () => void;
 };
 
+const ROTULO_DE_LA_ACCION = { copiar: "Copiar", mover: "Mover" } as const;
+
+/**
+ * Copiar y mover a otra página: el grupo del menú con la lista de páginas. `null` con una sola página. La página
+ * donde algo cambia abre un paso más, con lo que cambia y su confirmación.
+ */
+export function grupoDeOtraPagina(tablero: Tablero, ids: readonly string[], rotuloDeBase: (base: string) => string): GrupoDeMenu | null {
+  const origen = tablero.paginas.find((p) => p.bloques.some((b) => b.id === ids[0]));
+  const otras = tablero.paginas.filter((p) => p.id !== origen?.id);
+  if (!origen || !otras.length) return null;
+  const paginas = (accion: keyof typeof ROTULO_DE_LA_ACCION): GrupoDeMenu[] => [{
+    id: accion,
+    opciones: otras.map((p): OpcionDeMenu => {
+      const nombre = p.nombre.trim() || "Página sin nombre";
+      const alElegir = () => void (accion === "copiar" ? copiarAPagina : moverAPagina)(origen.id, p.id, ids);
+      const aviso = avisoDelDestino(tablero, origen.id, p.id, ids, rotuloDeBase);
+      if (!aviso) return { id: p.id, texto: nombre, alElegir };
+      const titulo = `${ROTULO_DE_LA_ACCION[accion]} a "${nombre}"`;
+      return {
+        id: p.id,
+        texto: nombre,
+        submenu: { titulo, grupos: [{ id: "confirmar", rotulo: aviso, opciones: [{ id: "confirmar", texto: ROTULO_DE_LA_ACCION[accion], alElegir }] }] },
+      };
+    }),
+  }];
+  const causa = causaDeNoMover(tablero, ids);
+  return {
+    id: "otra-pagina",
+    rotulo: causa ?? undefined,
+    opciones: [
+      { id: "copiar-a", texto: "Copiar a otra página", icono: FilePlus2, submenu: { titulo: "Copiar a otra página", grupos: paginas("copiar") } },
+      { id: "mover-a", texto: "Mover a otra página", icono: ArrowRight, ...(causa ? { deshabilitada: true } : { submenu: { titulo: "Mover a otra página", grupos: paginas("mover") } }) },
+    ],
+  };
+}
+
 export function MenuBloque({ lugar, bloques, alCerrar, alEditarTitulo, alFormato, alCambiarTipo, alAlinear, alDuplicar, alBorrar }: MenuBloqueProps) {
   const solo = bloques.length === 1 ? bloques[0] : null;
+  const tablero = useTableroStore((s) => s.documento);
+  const bases = useBasesDelEstudio();
   const grupos: GrupoDeMenu[] = [];
   if (solo) {
     const cambios = CATALOGO[solo.tipo].cambiaA;
@@ -92,6 +140,8 @@ export function MenuBloque({ lugar, bloques, alCerrar, alEditarTitulo, alFormato
       })),
     });
   }
+  const otraPagina = tablero ? grupoDeOtraPagina(tablero, bloques.map((b) => b.id), bases.rotulo) : null;
+  if (otraPagina) grupos.push(otraPagina);
   grupos.push({
     id: "acciones",
     opciones: [

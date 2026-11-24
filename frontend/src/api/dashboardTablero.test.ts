@@ -11,6 +11,8 @@ import {
   apiTableroPlantillas,
   apiTableroResolver,
   apiTableroGeo,
+  apiTableroImagenes,
+  apiTableroSubirImagen,
   ErrorDeTerritorio,
   documentoParaR,
   imagenesDelTablero,
@@ -181,6 +183,37 @@ describe("imágenes del tablero", () => {
     almacen.set(SESSION_KEY, "s 1");
     const urls = imagenesDelTablero([{ id: "logo-1" }]);
     expect(urls["logo-1"]).toMatch(/\/api\/dashboard\/tablero\/imagen\/logo-1\?sid=s%201$/);
+  });
+
+  it("subir manda solo el nombre y los datos, y devuelve la imagen registrada", async () => {
+    responde({ ok: true, imagen: { id: "u-1", nombre: "logo.png", tipo: "png", ancho: 120, alto: 40, bytes: 900, nueva: true } });
+    const imagen = await apiTableroSubirImagen("logo.png", "data:image/png;base64,AAAA");
+    const p = pedido();
+    expect([p.url, p.init.method]).toEqual(["/api/dashboard/tablero/imagen", "POST"]);
+    // El motor rechaza cualquier otro campo.
+    expect(p.cuerpo).toEqual({ nombre: "logo.png", datos: "data:image/png;base64,AAAA" });
+    expect(imagen).toEqual({ id: "u-1", nombre: "logo.png", ancho: 120, alto: 40, bytes: 900 });
+  });
+
+  it("el rechazo del motor llega con su código y su causa; una respuesta sin imagen no se da por buena", async () => {
+    responde({ error: { code: "E_TABLERO_IMAGEN", message: "La imagen mide 8 por 8 px; cada lado va de 16 a 4000 px." } }, 422);
+    const e = await apiTableroSubirImagen("x.png", "data:image/png;base64,AAAA").catch((x: unknown) => x);
+    expect(e).toBeInstanceOf(ApiError);
+    expect(e).toMatchObject({ code: "E_TABLERO_IMAGEN" });
+    expect((e as ApiError).message).toContain("16 a 4000 px");
+    responde({ ok: true, imagen: {} });
+    await expect(apiTableroSubirImagen("x.png", "data:image/png;base64,AAAA")).rejects.toBeInstanceOf(ApiError);
+  });
+
+  it("la lista descarta lo que no trae id y deja en null lo que el motor no leyó", async () => {
+    responde({ ok: true, imagenes: [{ id: "u-1", nombre: "logo.png", tipo: "png", ancho: 120, alto: 40, bytes: 900 }, { nombre: "sin id" }, { id: "u-2", nombre: "b.jpg", ancho: null, alto: null, bytes: null }] });
+    expect(await apiTableroImagenes()).toEqual([
+      { id: "u-1", nombre: "logo.png", ancho: 120, alto: 40, bytes: 900 },
+      { id: "u-2", nombre: "b.jpg", ancho: null, alto: null, bytes: null },
+    ]);
+    expect(pedido().url).toBe("/api/dashboard/tablero/imagenes");
+    responde({ ok: true, imagenes: [] });
+    expect(await apiTableroImagenes()).toEqual([]);
   });
 });
 

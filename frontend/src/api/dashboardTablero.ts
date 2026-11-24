@@ -10,6 +10,8 @@
 //   POST /api/dashboard/tablero/plantilla        {clave}: el documento armado, sin guardarlo (etapa E1)
 //   GET  /api/dashboard/tablero/plantillas       plantillas que aplican, con páginas y bloques (etapa E4)
 //   GET  /api/dashboard/tablero/imagen/<id>      bytes de un logo del tablero; acepta ?sid= para <img src>
+//   POST /api/dashboard/tablero/imagen           {nombre, datos}: registra un PNG o JPEG en el proyecto
+//   GET  /api/dashboard/tablero/imagenes         imágenes registradas que siguen en el proyecto
 //   GET  /api/dashboard/tablero/geo?nivel=       áreas del mapa y emparejamiento del territorio (etapa E6)
 //   GET  /api/dashboard/tablero/recorridos/revision  avisos de cada paso de los recorridos contra la base (etapa E7)
 //   GET  /api/dashboard/tablero/equivalencias?base_datos=&variable=  la misma pregunta en otras bases (sección 15.5)
@@ -437,6 +439,49 @@ export function urlImagenTablero(id: string): string {
 /** Dirección de cada logo del documento por su id, para el bloque Imagen. */
 export function imagenesDelTablero(logos: readonly { id: string }[]): Record<string, string> {
   return Object.fromEntries(logos.map((l) => [l.id, urlImagenTablero(l.id)]));
+}
+
+/** Una imagen registrada en el proyecto. Lo que el motor no supo leer llega en `null`. */
+export type ImagenDelTablero = {
+  id: string;
+  nombre: string;
+  ancho: number | null;
+  alto: number | null;
+  bytes: number | null;
+};
+
+function imagenDe(x: unknown): ImagenDelTablero | null {
+  if (!esObjeto(x)) return null;
+  const id = texto(x.id);
+  return id ? { id, nombre: texto(x.nombre), ancho: conteo(x.ancho), alto: conteo(x.alto), bytes: conteo(x.bytes) } : null;
+}
+
+/**
+ * Imágenes registradas que siguen en el proyecto: un logo del documento que no está aquí perdió su archivo. Lectura
+ * pura.
+ */
+export async function apiTableroImagenes(): Promise<ImagenDelTablero[]> {
+  const body = await handle<unknown>(await apiFetch(`${RUTA}/imagenes`, { headers: headers() }));
+  const crudas = esObjeto(body) && Array.isArray(body.imagenes) ? body.imagenes : [];
+  return crudas.flatMap((x) => imagenDe(x) ?? []);
+}
+
+/**
+ * Registra una imagen en el proyecto. `datos` es un data URI PNG o JPEG en base64. No toca el documento: quien llama
+ * la suma a `identidad.logos`. Los mismos bytes devuelven el mismo id. Lo que el motor no acepta (peso, tipo,
+ * medidas) es 422 `E_TABLERO_IMAGEN`.
+ */
+export async function apiTableroSubirImagen(nombre: string, datos: string): Promise<ImagenDelTablero> {
+  const body = await handle<unknown>(
+    await apiFetch(`${RUTA}/imagen`, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ nombre, datos }),
+    }),
+  );
+  const imagen = esObjeto(body) ? imagenDe(body.imagen) : null;
+  if (!imagen) throw new ApiError("E_TABLERO_IMAGEN", "El motor no devolvió la imagen subida.");
+  return imagen;
 }
 
 export const E_TABLERO_TERRITORIO = "E_TABLERO_TERRITORIO";

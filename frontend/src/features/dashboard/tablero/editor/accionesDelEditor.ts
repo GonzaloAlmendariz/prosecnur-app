@@ -9,7 +9,8 @@ import { toast } from "../../../../components/toasterStore";
 import { DURACION_CON_ACCION } from "../estado/avisos";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import { baseActivaDe, useTableroStore } from "../estado/useTableroStore";
-import { cambiarBaseDePagina } from "../modelo/bases";
+import { baseDelFiltro, cambiarBaseDePagina, fuenteDeBase, rotuloPropioDelFiltro } from "../modelo/bases";
+import { cambiosEnElDestino, copiarBloquesAPagina, escenasQueLosUsan, moverBloquesAPagina } from "../modelo/moverBloques";
 import { useSeleccionStore } from "../estado/useSeleccionStore";
 import {
   alinearBloques,
@@ -27,6 +28,7 @@ import {
   type Alineacion,
 } from "../modelo/operaciones";
 import { avisoDeBorrarBloques, avisoDeBorrarPagina, efectoDeBorrarBloques, escenasDeLaPagina } from "../modelo/escenasSinBloques";
+import { rotuloCorto } from "../modelo/rotulos";
 import type { Filtro, Tablero, TipoBloque } from "../modelo/tipos";
 
 
@@ -121,6 +123,68 @@ export function basarPagina(paginaId: string, base: string): void {
   if (!doc) return;
   void estado.asegurarBases([base]);
   editar(cambiarBaseDePagina(doc, paginaId, base, baseActivaDe(estado)));
+}
+
+// --- Copiar y mover a otra página ---------------------------------------------------------
+
+const nombreDePagina = (doc: Tablero, id: string) => doc.paginas.find((p) => p.id === id)?.nombre.trim() || "Página sin nombre";
+
+/** Copia los bloques a otra página. La selección no cambia: los originales siguen en la suya. */
+export function copiarAPagina(origenId: string, destinoId: string, ids: readonly string[]): string[] {
+  const estado = useTableroStore.getState();
+  const doc = estado.documento;
+  if (!doc) return [];
+  const { documento: siguiente, ids: nuevos } = copiarBloquesAPagina(doc, origenId, destinoId, ids, baseActivaDe(estado));
+  // Con el documento en conflicto el store no acepta cambios: no se anuncia lo que no pasó.
+  if (!nuevos.length || !editar(siguiente) || documento() !== siguiente) return [];
+  const que = nuevos.length === 1 ? "Bloque copiado" : `${formatoConteoDe(nuevos.length, "bloque")} copiados`;
+  toast.info(`${que} a "${nombreDePagina(doc, destinoId)}"`, { accion: { label: "Deshacer", onSelect: deshacer }, duracion: DURACION_CON_ACCION });
+  return nuevos;
+}
+
+/** Mueve los bloques a otra página. Los que usa una escena de un recorrido no se mueven (el menú lo dice). */
+export function moverAPagina(origenId: string, destinoId: string, ids: readonly string[]): string[] {
+  const estado = useTableroStore.getState();
+  const doc = estado.documento;
+  if (!doc) return [];
+  const { documento: siguiente, ids: movidos } = moverBloquesAPagina(doc, origenId, destinoId, ids, baseActivaDe(estado));
+  if (!movidos.length || !editar(siguiente) || documento() !== siguiente) return [];
+  useSeleccionStore.getState().seleccionar(null);
+  const que = movidos.length === 1 ? "Bloque movido" : `${formatoConteoDe(movidos.length, "bloque")} movidos`;
+  toast.info(`${que} a "${nombreDePagina(doc, destinoId)}"`, { accion: { label: "Deshacer", onSelect: deshacer }, duracion: DURACION_CON_ACCION });
+  return movidos;
+}
+
+/** Por qué no se pueden mover, en llano; `null` si se pueden. */
+export function causaDeNoMover(doc: Tablero, ids: readonly string[]): string | null {
+  const escenas = escenasQueLosUsan(doc, ids);
+  if (!escenas) return null;
+  const cuales = ids.length === 1 ? "este bloque" : "estos bloques";
+  return `No se puede mover: ${escenas === 1 ? "una escena usa" : `${escenas} escenas usan`} ${cuales}.`;
+}
+
+/** Lo que cambia para los bloques en la otra página (su filtro fijo y su base), en llano; `null` si nada. */
+export function avisoDelDestino(doc: Tablero, origenId: string, destinoId: string, ids: readonly string[], rotuloDeBase: (base: string) => string): string | null {
+  const estado = useTableroStore.getState();
+  const activa = baseActivaDe(estado);
+  const { filtro, bases } = cambiosEnElDestino(doc, origenId, destinoId, ids, activa);
+  const uno = ids.length === 1;
+  // Sin su rótulo en la fuente el filtro no se nombra: ni el nombre interno ni el código dicen nada.
+  const nombrar = (f: Filtro): string => {
+    const fuente = fuenteDeBase(estado.fuente, baseDelFiltro(doc, f.variable, activa)) ?? estado.fuente;
+    const variable = fuente?.variables.find((v) => v.variable === f.variable);
+    const pregunta = rotuloPropioDelFiltro(doc, f.variable, activa) ?? (variable ? rotuloCorto(variable.etiqueta) : "");
+    const categoria = variable?.categorias.find((c) => c.codigo === f.codigo)?.etiqueta;
+    return pregunta && categoria ? ` (${pregunta}: ${categoria})` : "";
+  };
+  const partes: string[] = [];
+  if (filtro?.despues) partes.push(`La página tiene un filtro fijo${nombrar(filtro.despues)} y ${uno ? "el bloque se calcula" : "los bloques se calculan"} con él.`);
+  else if (filtro?.antes) partes.push(`${uno ? "El bloque pierde" : "Los bloques pierden"} el filtro fijo de su página${nombrar(filtro.antes)}.`);
+  if (bases.length) {
+    const cuales = bases.map(rotuloDeBase).join(", ");
+    partes.push(`La página es de otra base: ${uno ? "el bloque sigue" : "los bloques siguen"} con ${bases.length === 1 ? "la base" : "las bases"} ${cuales}.`);
+  }
+  return partes.length ? partes.join(" ") : null;
 }
 
 /** Página nueva al final; devuelve su id para abrirla. */

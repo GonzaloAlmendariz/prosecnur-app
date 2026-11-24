@@ -1,0 +1,19 @@
+/* Menú del bloque al copiar o mover a otra página: el aviso de lo que cambia y el nombre de una página pueden ser
+ * largos. El menú tiene tope de ancho y el texto baja de renglón, en lugar de estirarse a lo ancho de la ventana. */
+
+.tablero-menu[aria-label^="Opciones de"],
+.tablero-menu[aria-label^="Copiar a "],
+.tablero-menu[aria-label^="Mover a "] {
+  max-width: min(320px, calc(100vw - 16px));
+}
+
+.tablero-menu[aria-label^="Copiar a "] .tablero-menu-rotulo,
+.tablero-menu[aria-label^="Mover a "] .tablero-menu-rotulo {
+  line-height: 1.4;
+}
+
+.tablero-menu[aria-label^="Copiar a "] .tablero-menu-texto,
+.tablero-menu[aria-label^="Mover a "] .tablero-menu-texto {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}

@@ -4,18 +4,24 @@
  * densidad de una lista de datos: un ícono por tipo de pregunta, el enunciado
  * y, si la pregunta es filtro del tablero, su marca. La fila entera es el botón
  * "Añadir": crea el bloque de la pregunta con su tipo de partida al final de la
- * página.
+ * página. El encabezado de una sección con varias añade de una vez las que faltan.
  */
 
+import { useMemo } from "react";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../../components/PulsoButton";
-import { Filter, Plus, SearchX } from "../../../../../vendor/lucide-react";
+import { Filter, ListPlus, Plus, SearchX } from "../../../../../vendor/lucide-react";
 import type { Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { useArrastreDePregunta } from "../arrastre/ArrastreDePreguntas";
 import { IconoDeTipo } from "../controles/IconoDeTipo";
-import { gruposDePreguntas, rotuloEnBiblioteca } from "./modeloBiblioteca";
+import { gruposDePreguntas, preguntasDeLaPagina, rotuloDeAnadirSeccion, rotuloEnBiblioteca, seccionALaPagina, type GrupoDePreguntas, type SeccionALaPagina } from "./modeloBiblioteca";
+import { anadirSeccion } from "./accionesBiblioteca";
+import { tieneVista } from "../../bloques/registro";
 import { useCapasVigentes } from "../../estado/baseVigente";
+import { useSeleccionStore } from "../../estado/useSeleccionStore";
+import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
+import "./seccionEntera.css";
 
 export type BibliotecaPreguntasProps = {
   tablero: Tablero;
@@ -54,9 +60,34 @@ function FilaDePregunta({ v, rotulo, filtro, alAnadir }: { v: VariableDeFuente; 
   );
 }
 
+/** El encabezado de una sección: su nombre, cuántas preguntas lista y, con más de una, el botón que las añade. */
+function CabeceraDeSeccion({ grupo, seccion, alAnadir }: { grupo: GrupoDePreguntas; seccion: SeccionALaPagina | null; alAnadir: (s: SeccionALaPagina) => void }) {
+  const n = grupo.preguntas.length;
+  const rotulo = seccion ? rotuloDeAnadirSeccion(seccion, n) : "";
+  return (
+    <div className="tablero-bib-grupo-cab">
+      <h4 className="tablero-bib-grupo-tit">
+        {grupo.seccion}
+        <small>{n}</small>
+      </h4>
+      {seccion && n > 1 ? (
+        <PulsoButton variant="ghost" size="sm" className="tablero-bib-grupo-anadir" disabled={!seccion.entran.length} aria-label={`${rotulo}, sección ${grupo.seccion}`} onClick={() => alAnadir(seccion)}>
+          <ListPlus size={14} aria-hidden="true" />
+          {rotulo}
+        </PulsoButton>
+      ) : null}
+    </div>
+  );
+}
+
 export function BibliotecaPreguntas({ tablero, variables, busqueda, alAnadir, alBorrarBusqueda, alBuscarEnBloques }: BibliotecaPreguntasProps) {
   const capas = useCapasVigentes(tablero);
   const grupos = gruposDePreguntas(variables, capas, busqueda);
+  const activa = useTableroStore(baseActivaDe);
+  // La página abierta en Diseño (la recuerda `TableroModulo`): sin ella no se sabe qué preguntas ya están.
+  const abierta = useSeleccionStore((s) => s.ultimaPagina);
+  const pagina = tablero.paginas.find((p) => p.id === abierta) ?? null;
+  const enLaPagina = useMemo(() => (pagina ? preguntasDeLaPagina(tablero, pagina, activa) : null), [tablero, pagina, activa]);
   if (!grupos.length) {
     return (
       <EstadoVacio
@@ -78,10 +109,11 @@ export function BibliotecaPreguntas({ tablero, variables, busqueda, alAnadir, al
     <div className="tablero-bib-grupos" data-qa-geometry-group="tablero/biblioteca/secciones" data-qa-geometry-contract="intrinsic">
       {grupos.map((g) => (
         <section key={g.id || "sin"} className="tablero-bib-grupo" aria-label={g.seccion} data-qa-geometry-member>
-          <h4 className="tablero-bib-grupo-tit">
-            {g.seccion}
-            <small>{g.preguntas.length}</small>
-          </h4>
+          <CabeceraDeSeccion
+            grupo={g}
+            seccion={enLaPagina ? seccionALaPagina(g, variables, capas, busqueda, enLaPagina, tieneVista) : null}
+            alAnadir={(s) => pagina && anadirSeccion(pagina.id, s)}
+          />
           <ul className="tablero-bib-lista" data-qa-geometry-group={`tablero/biblioteca/${g.id || "sin"}`} data-qa-geometry-contract="intrinsic">
             {g.preguntas.map((v) => (
               <FilaDePregunta key={v.variable} v={v} rotulo={rotuloEnBiblioteca(v, capas.rotulos)} filtro={tablero.cortes.variables.includes(v.variable)} alAnadir={alAnadir} />

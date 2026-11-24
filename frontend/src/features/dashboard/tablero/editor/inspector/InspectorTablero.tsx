@@ -2,7 +2,7 @@
  * Inspector sin selección: el tablero entero y la página abierta (prototipo
  * aprobado, `22-v14-maq-despues-biblioteca-variables`, columna derecha), en el
  * orden en que se arma: cómo se llama el tablero, la página abierta, qué puede
- * filtrar el lector y cómo se ve.
+ * filtrar el lector, sus logos y cómo se ve.
  */
 
 import { Database, LayoutDashboard } from "../../../../../vendor/lucide-react";
@@ -14,6 +14,7 @@ import { CampoDeTexto } from "./CampoDeTexto";
 import { Temas } from "../Temas";
 import { FiltrosDelLector } from "./FiltrosDelLector";
 import { InspectorPagina } from "./InspectorPagina";
+import { LogosDelTablero } from "./LogosDelTablero";
 import { SeccionDelInspector } from "./SeccionDelInspector";
 
 export type InspectorTableroProps = { tablero: Tablero; pagina: Pagina | null; fuente: FuenteDelTablero | null };
@@ -49,6 +50,7 @@ export function InspectorTablero({ tablero, pagina, fuente }: InspectorTableroPr
         </SeccionDelInspector>
         {pagina ? <InspectorPagina pagina={pagina} /> : null}
         <FiltrosDelLector tablero={tablero} fuente={fuente} />
+        <LogosDelTablero tablero={tablero} />
         <Temas tablero={tablero} fuente={fuente} />
       </div>
     </>

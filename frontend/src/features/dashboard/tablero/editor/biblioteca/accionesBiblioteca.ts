@@ -2,9 +2,13 @@
  * Lo que hace la biblioteca al elegir una pregunta o un bloque: arma el
  * bloque (`modelo/compatibles.ts`, `modelo/operaciones.ts`), lo agrega a la página
  * (en la celda donde se soltó o en el primer hueco de la última fila, `modelo/lugarDeBloque.ts`)
- * con su paso de deshacer y lo deja seleccionado para que el inspector lo muestre.
+ * con su paso de deshacer y lo deja seleccionado para que el inspector lo muestre. Una sección entera entra con el
+ * mismo camino, pregunta por pregunta, en un solo paso de deshacer.
  */
 
+import { toast } from "../../../../../components/toasterStore";
+import { formatoConteoDe } from "../../../../../lib/formatoNumero";
+import { DURACION_CON_ACCION } from "../../estado/avisos";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
 import { bloqueDePregunta } from "../../modelo/compatibles";
@@ -14,6 +18,7 @@ import { lugarLibre } from "../../modelo/lugarDeBloque";
 import { NOMBRE_DEL_NIVEL } from "../../modelo/geo";
 import { territorioDePagina } from "../../modelo/bases";
 import type { Bloque, Tablero, Territorio, TipoBloque, VariableDeFuente } from "../../modelo/tipos";
+import { textoDeLasQueNoEntran, type SeccionALaPagina } from "./modeloBiblioteca";
 
 /** El bloque que crea una pregunta, con id nuevo y su título (puro, para probarlo sin store). */
 export function bloqueParaPregunta(doc: Tablero, v: VariableDeFuente, territorio: Territorio | null = null): Bloque {
@@ -44,6 +49,42 @@ function agregar(paginaId: string, crear: (doc: Tablero, territorio: Territorio 
  */
 export function anadirPregunta(paginaId: string, v: VariableDeFuente, destino?: { col: number; fila: number }): string | null {
   return agregar(paginaId, (doc, territorio) => bloqueParaPregunta(doc, v, territorio), destino);
+}
+
+/**
+ * El documento con una pregunta detrás de otra, cada una como si se hubiera añadido con un clic: su tipo de partida y
+ * el primer hueco de la última fila (puro, para probarlo sin store).
+ */
+export function conPreguntas(doc: Tablero, paginaId: string, preguntas: readonly VariableDeFuente[], territorio: Territorio | null): { documento: Tablero; ids: string[] } {
+  const ids: string[] = [];
+  let documento = doc;
+  for (const v of preguntas) {
+    const bloque = bloqueParaPregunta(documento, v, territorio);
+    const tamano = tamanoPermitido(bloque.tipo, bloque.posicion.ancho, bloque.posicion.alto);
+    const bloques = documento.paginas.find((p) => p.id === paginaId)?.bloques ?? [];
+    documento = agregarBloque(documento, paginaId, bloque, lugarLibre(bloques, tamano));
+    ids.push(bloque.id);
+  }
+  return { documento, ids };
+}
+
+/** Añade a la página las preguntas de la sección que entran, en un solo paso de deshacer, y las deja seleccionadas. */
+export function anadirSeccion(paginaId: string, seccion: SeccionALaPagina): string[] {
+  const estado = useTableroStore.getState();
+  const doc = estado.documento;
+  const pagina = doc?.paginas.find((p) => p.id === paginaId);
+  if (!doc || !pagina || !seccion.entran.length) return [];
+  const { documento, ids } = conPreguntas(doc, paginaId, seccion.entran, territorioDePagina(doc, pagina, baseActivaDe(estado)));
+  estado.editar(documento);
+  // Con el documento en conflicto el store no acepta cambios: no se anuncia lo que no pasó.
+  if (useTableroStore.getState().documento !== documento) return [];
+  useSeleccionStore.getState().seleccionarVarios(ids);
+  toast.info(ids.length === 1 ? "1 pregunta añadida" : `${formatoConteoDe(ids.length, "pregunta")} añadidas`, {
+    detalle: textoDeLasQueNoEntran(seccion) ?? undefined,
+    accion: { label: "Deshacer", onSelect: () => useTableroStore.getState().deshacer() },
+    duracion: DURACION_CON_ACCION,
+  });
+  return ids;
 }
 
 /** Tamaño con que nace el bloque de una pregunta: el de partida de su tipo. */

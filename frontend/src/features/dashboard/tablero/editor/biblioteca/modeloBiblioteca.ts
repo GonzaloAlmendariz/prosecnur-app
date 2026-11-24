@@ -15,7 +15,9 @@
  */
 
 import { CATALOGO, FAMILIAS, NOMBRE_DE_PREGUNTA, tiposDisponibles, type EntradaDeCatalogo, type Familia } from "../../modelo/catalogo";
-import type { Tablero, TipoBloque, VariableDeFuente, RotulosDeBase } from "../../modelo/tipos";
+import { baseDeBloque, baseDePagina, basesComparadas } from "../../modelo/bases";
+import { perfilDe, tipoDePartida } from "../../modelo/compatibles";
+import type { Pagina, Tablero, TipoBloque, VariableDeFuente, RotulosDeBase } from "../../modelo/tipos";
 
 export const SIN_SECCION = "Sin sección";
 
@@ -51,6 +53,70 @@ export function gruposDePreguntas(variables: readonly VariableDeFuente[], capas:
   }
   const lista = [...grupos.values()];
   return [...lista.filter((g) => g.id !== ""), ...lista.filter((g) => g.id === "")];
+}
+
+// --- La sección entera a la página --------------------------------------------------------
+
+/** Las preguntas que la página ya muestra en su base: las de sus bloques y las de sus filas de cifras. */
+export function preguntasDeLaPagina(t: Tablero, pagina: Pagina, activa: string | null): Set<string> {
+  const base = baseDePagina(t, pagina, activa);
+  const out = new Set<string>();
+  for (const b of pagina.bloques) {
+    for (const c of basesComparadas(b)) if (c.base_datos === base) out.add(c.variable);
+    if (!b.consulta || baseDeBloque(t, pagina, b, activa) !== base) continue;
+    for (const v of b.consulta.variables) out.add(v);
+    for (const it of b.consulta.items) for (const v of it.variables) out.add(v);
+  }
+  return out;
+}
+
+export type SeccionALaPagina = {
+  /** Las que se añaden, en el orden del cuestionario. */
+  entran: VariableDeFuente[];
+  yaEstan: number;
+  excluidas: number;
+  sinGrafico: number;
+};
+
+/**
+ * Qué preguntas de la sección entran a la página: las que se listan (con la búsqueda puesta, las que coinciden), no
+ * están ya en la página y tienen un gráfico de partida. De las demás, cuántas y por qué.
+ */
+export function seccionALaPagina(
+  grupo: GrupoDePreguntas,
+  variables: readonly VariableDeFuente[],
+  capas: { excluidas: readonly string[]; rotulos: RotulosDeBase; territorio: { variable: string } | null },
+  busqueda: string,
+  enLaPagina: ReadonlySet<string>,
+  conVista: (t: TipoBloque) => boolean,
+): SeccionALaPagina {
+  const faltan = grupo.preguntas.filter((v) => !enLaPagina.has(v.variable));
+  const entran = faltan.filter((v) => conVista(tipoDePartida(perfilDe(v, capas.territorio?.variable ?? null))));
+  const deLaSeccion = gruposDePreguntas(variables, { excluidas: [], rotulos: capas.rotulos }, busqueda).find((g) => g.id === grupo.id)?.preguntas ?? [];
+  return {
+    entran,
+    yaEstan: grupo.preguntas.length - faltan.length,
+    excluidas: deLaSeccion.filter((v) => capas.excluidas.includes(v.variable)).length,
+    sinGrafico: faltan.length - entran.length,
+  };
+}
+
+/** Rótulo del botón de la sección. Con todas en la página no queda nada que añadir. */
+export function rotuloDeAnadirSeccion(s: SeccionALaPagina, total: number): string {
+  const n = s.entran.length;
+  if (!n) return s.sinGrafico ? "Sin preguntas que añadir" : "Todas en la página";
+  if (n === total) return `Añadir las ${n} preguntas`;
+  return n === 1 ? "Añadir la que falta" : `Añadir las ${n} que faltan`;
+}
+
+/** Las que no entraron y por qué, para el aviso; `null` si entraron todas. */
+export function textoDeLasQueNoEntran(s: SeccionALaPagina): string | null {
+  const partes: string[] = [];
+  const una = (n: number, singular: string, plural: string) => (n === 1 ? `1 ${singular}` : `${n} ${plural}`);
+  if (s.yaEstan) partes.push(una(s.yaEstan, "ya estaba en la página", "ya estaban en la página"));
+  if (s.excluidas) partes.push(una(s.excluidas, "está excluida en Datos", "están excluidas en Datos"));
+  if (s.sinGrafico) partes.push(una(s.sinGrafico, "no tiene gráfico", "no tienen gráfico"));
+  return partes.length ? `No se añadieron: ${partes.join("; ")}.` : null;
 }
 
 export function totalDePreguntas(variables: readonly VariableDeFuente[], excluidas: readonly string[]): number {
