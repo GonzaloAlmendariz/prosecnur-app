@@ -34,11 +34,23 @@ source("setup-load-all.R")
          bl("info", 6L, list(medida = "multiple", variables = list("D1_information")))))))
 }
 
+# Visor simulado para el HTML único: el CI de R no tiene api/inst/visor.
+.tpu_visor <- function(envir = parent.frame()) {
+  d <- withr::local_tempdir(.local_envir = envir)
+  writeLines(c("<!doctype html>", "<html lang=\"es\">", "  <head>", "    <title>Tablero</title>",
+               "    <script defer src=\"./visor.js\"></script>", "    <link rel=\"stylesheet\" href=\"./visor.css\">",
+               "  </head>", "  <body>", "    <div id=\"visor\"></div>", "  </body>", "</html>"), file.path(d, "index.html"))
+  writeLines("window.__visor = 1;", file.path(d, "visor.js"))
+  writeLines(".visor{margin:0}", file.path(d, "visor.css"))
+  list(dir = d, archivos = c("index.html", "visor.css", "visor.js"))
+}
+
 # Corre el trabajo y su cierre como lo haría el job: worker y luego on_complete.
-.tpu_publicar <- function(sid) {
+.tpu_publicar <- function(sid, formato = "zip") {
   s <- session_get(sid)
   documento <- .tablero_leer(s)
-  filename <- .export_filename(sid, "dashboard_tablero_paquete", "zip", detalle = documento$identidad$titulo)
+  filename <- .export_filename(sid, if (formato == "html") "dashboard_tablero_html" else "dashboard_tablero_paquete",
+                               formato, detalle = documento$identidad$titulo)
   carpeta <- file.path(s$dir, "downloads", paste0("tablero_", uuid::UUIDgenerate()))
   result_path <- file.path(s$dir, "jobs", paste0("job__", filename))
   dir.create(dirname(result_path), recursive = TRUE, showWarnings = FALSE)
@@ -49,9 +61,9 @@ source("setup-load-all.R")
     function(phase = "running", ...) { fases <<- c(fases, phase); escritor(phase, ...) }
   }, .env = parent.frame())
   state_path <- job_save_rds(sid, "tablero_paquete_estado", s)
-  datos <- tablero_paquete_job_runner(sid, state_path, carpeta, result_path, progress_path)
+  datos <- tablero_paquete_job_runner(sid, state_path, carpeta, result_path, progress_path, formato = formato)
   zip_antes <- file.exists(result_path)
-  publico <- .tablero_publicar_on_complete(sid, filename, carpeta)(list(result_data = datos, result_path = result_path))
+  publico <- .tablero_publicar_on_complete(sid, filename, carpeta, formato)(list(result_data = datos, result_path = result_path))
   list(datos = datos, publico = publico, carpeta = carpeta, result_path = result_path,
        filename = filename, fases = fases, zip_en_jobs = zip_antes)
 }
@@ -63,6 +75,9 @@ test_that("el trabajo arma la carpeta y el zip, el zip trae exactamente lo del �
   expect_true(out$datos$ok)
   expect_true(out$zip_en_jobs)
   expect_true(out$publico$ok)
+  expect_identical(out$publico$formato, "zip")
+  expect_true("html" %in% names(out$publico))
+  expect_null(out$publico$html)
   expect_identical(out$publico$carpeta, basename(out$carpeta))
   expect_false(grepl("/", out$publico$carpeta, fixed = TRUE))
 
@@ -248,8 +263,9 @@ test_that("GET /publicados lista los paquetes registrados en la sesión, del má
   expect_identical(r$status, 200L)
   pub <- r$json$publicados
   expect_identical(vapply(pub, `[[`, "", "file_id"), c(segundo$publico$file_id, primero$publico$file_id))
-  expect_identical(names(pub[[1]]), c("file_id", "archivo", "fecha", "peso_bytes", "disponible", "paginas", "bloques",
-                                      "combinaciones", "guardado_en"))
+  expect_identical(names(pub[[1]]), c("file_id", "archivo", "formato", "fecha", "peso_bytes", "disponible", "paginas",
+                                      "bloques", "combinaciones", "guardado_en"))
+  expect_identical(vapply(pub, `[[`, "", "formato"), c("zip", "zip"))
   meta <- session_get(sid)$files[[primero$publico$file_id]]
   expect_identical(pub[[2]]$archivo, meta$original_name)
   expect_identical(pub[[2]]$fecha, meta$uploaded_at)
@@ -274,4 +290,68 @@ test_that("GET /publicados lista los paquetes registrados en la sesión, del má
   expect_length(r$json$avisos, 1L)
   expect_identical(r$json$avisos[[1]]$codigo, "paquete_sin_archivo")
   expect_identical(r$json$avisos[[1]]$file_id, primero$publico$file_id)
+})
+
+# --- Archivo HTML único (contrato del HTML único, 3.2 y 4.3) ------------------------------------
+
+test_that("con formato html el trabajo arma el HTML único, lo registra como entregable propio y no deja la carpeta (acnur_acg)", {
+  sid <- .tpu_abrir()
+  visor <- .tpu_visor()
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() visor)
+  .tablero_guardar(sid, .tpu_doc(cruzar_dos = FALSE), 0L)
+  out <- .tpu_publicar(sid, "html")
+  expect_true(out$datos$ok)
+  expect_true(out$publico$ok)
+  expect_identical(out$publico$formato, "html")
+  expect_null(out$publico$carpeta)
+  expect_false(dir.exists(out$carpeta))
+  expect_false(file.exists(out$result_path))
+  meta <- session_get(sid)$files[[out$publico$file_id]]
+  expect_identical(meta$kind, "dashboard_tablero_html")
+  expect_identical(out$publico$rotulo, "Tablero HTML")
+  expect_true(isTRUE(.entregable_fila("dashboard_tablero_html")$guardar))
+  expect_match(out$filename, "_Resultados_ola_1_[0-9]{2}_[0-9]{2}_[0-9]{2}\\.html$")
+  expect_identical(tolower(tools::file_ext(meta$path)), "html")
+  # Peso real y nivel sobre él; partes que suman el archivo.
+  h <- out$publico$html
+  expect_identical(names(h), c("peso_bytes", "nivel", "umbral_aviso_bytes", "partes", "imagenes"))
+  expect_identical(h$peso_bytes, as.numeric(file.size(meta$path)))
+  expect_identical(out$publico$size, as.integer(file.size(meta$path)))
+  expect_equal(sum(unlist(h$partes)), h$peso_bytes)
+  expect_identical(h$nivel, "normal")
+  expect_identical(h$umbral_aviso_bytes, 10485760L)
+  expect_identical(unique(out$fases), c("base", "estados", "lista", "datos_personales", "html", "html_revision"))
+  # El índice del HTML es el del paquete.
+  ix <- .tablero_html_unico_indice(meta$path)
+  expect_identical(ix$resumen$estados, out$datos$resumen$estados)
+  # Con un umbral simulado, el peso real cruza el aviso.
+  local_mocked_bindings(TABLERO_HTML_UMBRAL_AVISO_BYTES = 1000L)
+  .tablero_guardar(sid, .tpu_doc(cruzar_dos = FALSE), 1L)
+  expect_identical(.tpu_publicar(sid, "html")$publico$html$nivel, "aviso")
+})
+
+test_that("GET /publicados lista el HTML único con su formato y sus cifras, y uno que ya no está con su aviso (acnur_acg)", {
+  sid <- .tpu_abrir()
+  visor <- .tpu_visor()
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() visor)
+  .tablero_guardar(sid, .tpu_doc(cruzar_dos = FALSE), 0L)
+  zip <- .tpu_publicar(sid)
+  html <- .tpu_publicar(sid, "html")
+  r <- .tpu_get_publicados(sid)
+  pub <- r$json$publicados
+  expect_identical(vapply(pub, `[[`, "", "file_id"), c(html$publico$file_id, zip$publico$file_id))
+  expect_identical(vapply(pub, `[[`, "", "formato"), c("html", "zip"))
+  expect_true(pub[[1]]$disponible)
+  expect_identical(pub[[1]]$combinaciones, 10L)
+  expect_identical(pub[[1]]$paginas, 1L)
+  expect_identical(pub[[1]]$bloques, 2L)
+  expect_identical(r$json$avisos, list())
+  unlink(session_get(sid)$files[[html$publico$file_id]]$path)
+  r <- .tpu_get_publicados(sid)
+  expect_false(r$json$publicados[[1]]$disponible)
+  expect_null(r$json$publicados[[1]]$combinaciones)
+  expect_identical(r$json$publicados[[1]]$formato, "html")
+  expect_length(r$json$avisos, 1L)
+  expect_identical(r$json$avisos[[1]]$codigo, "paquete_sin_archivo")
+  expect_identical(r$json$avisos[[1]]$file_id, html$publico$file_id)
 })

@@ -18,7 +18,8 @@
 #                                         cada base pedida (dashboard_tablero_bases_servicio.R)
 #   GET  /api/dashboard/tablero/equivalencias?base_datos=&variable=  preguntas de otras bases que la matriz
 #                                         de equivalencias propone comparar (dashboard_tablero_comparar_bases.R)
-#   POST /api/dashboard/tablero/paquete   lanza el job que arma el paquete descargable (dashboard_tablero_publicar.R)
+#   POST /api/dashboard/tablero/paquete   {formato?: "zip" | "html"}: lanza el job que arma el paquete descargable
+#                                         o el archivo HTML único (dashboard_tablero_publicar.R); sin cuerpo, zip
 #   GET  /api/dashboard/tablero/paquete/resumen  qué tendría el paquete, sin armarlo
 #   GET  /api/dashboard/tablero/publicados  paquetes registrados en la sesión (dashboard_tablero_publicar.R)
 #   GET  /api/dashboard/tablero/enlace/nombre?propuesto=  nombre del enlace con su sufijo, sin red
@@ -169,7 +170,9 @@ mount_dashboard_tablero <- function(pr) {
     # Lanza el armado en segundo plano; el estado se consulta en /api/jobs/<job_id>.
     plumber::pr_post("/api/dashboard/tablero/paquete", serializer = .tablero_serializer(),
                      wrap_endpoint(function(req, res, ...) {
-      .tablero_publicar_lanzar(session_header(req))
+      body <- .tablero_parse_body(req)
+      .tablero_body_campos(body, "formato")
+      .tablero_publicar_lanzar(session_header(req), .tablero_publicar_formato(body$formato))
     })) |>
 
     # Síncrona: cuenta estados y estima peso y tiempo, no escribe nada.

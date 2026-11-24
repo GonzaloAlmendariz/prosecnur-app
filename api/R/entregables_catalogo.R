@@ -187,6 +187,7 @@
   # Dashboard y Carga: salidas que antes viajaban como bytes en la respuesta (fase 5)
   "dashboard_base_datos|Base de datos del dashboard|da|0|1",
   "dashboard_tablero_paquete|Paquete del tablero|da|0|1",
+  "dashboard_tablero_html|Tablero HTML|da|0|1",
   "diferencias_integracion|Diferencias de integración|pr|0|1",
   "audit_project_analitica_csv|Auditoría de analítica|py|0|0",
   "audit_project_analitica_sav|Auditoría de analítica|py|0|0",

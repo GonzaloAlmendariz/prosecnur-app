@@ -252,9 +252,57 @@ test_that("POST paquete lanza el job con el formato de los demás y rechaza un t
   expect_true(file.exists(captura$args$state_path))
   expect_match(captura$result_filename, "\\.zip$")
   expect_match(captura$result_filename, "Resultados", fixed = TRUE)
+  # Sin cuerpo, zip.
+  expect_identical(captura$args$formato, "zip")
   # El snapshot de la sesión se borra en cualquier final.
   captura$on_cleanup(list())
   expect_false(file.exists(captura$args$state_path))
+})
+
+test_that("POST paquete con {formato: \"html\"} lanza el HTML único; otro valor o un campo de más es 400; sin visor, 409", {
+  sid <- .tt_abrir()
+  captura <- new.env()
+  local_mocked_bindings(job_submit = function(sid, kind, func, args = list(), result_filename = NULL,
+                                              on_complete = NULL, on_cleanup = NULL, ...) {
+    captura$args <- args
+    captura$result_filename <- result_filename
+    on_cleanup(list())
+    "job-html"
+  })
+  visor <- withr::local_tempdir()
+  writeLines(c("<html><head>", "<script defer src=\"./visor.js\"></script>", "<link rel=\"stylesheet\" href=\"./visor.css\">",
+               "</head><body>", "</body></html>"), file.path(visor, "index.html"))
+  writeLines("window.__v = 1;", file.path(visor, "visor.js"))
+  writeLines(".v{margin:0}", file.path(visor, "visor.css"))
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() list(dir = visor, archivos = c("index.html", "visor.css", "visor.js")))
+  .tt_guardar(sid, 0L)
+  r <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/paquete", body = list(formato = "html"))
+  expect_identical(r$status, 200L)
+  expect_identical(r$json$kind, "dashboard.tablero_paquete")
+  expect_identical(captura$args$formato, "html")
+  expect_match(captura$result_filename, "\\.html$")
+  z <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/paquete", body = list(formato = "zip"))
+  expect_identical(z$status, 200L)
+  expect_identical(captura$args$formato, "zip")
+  expect_match(captura$result_filename, "\\.zip$")
+
+  captura$args <- NULL
+  for (malo in list(list(formato = "pdf"), list(formato = 1L), list(formato = list("html")))) {
+    e <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/paquete", body = malo)
+    expect_identical(e$status, 400L)
+    expect_identical(e$json$error$code, "E_BAD_REQUEST")
+    expect_identical(e$json$error$details$campo, "formato")
+  }
+  ajeno <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/paquete", body = list(formato = "html", destino = "x"))
+  expect_identical(ajeno$status, 400L)
+  expect_identical(ajeno$json$error$details$campo, "destino")
+  expect_null(captura$args)
+
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() NULL)
+  sin <- .tt_llamar(sid, "POST", "/api/dashboard/tablero/paquete", body = list(formato = "html"))
+  expect_identical(sin$status, 409L)
+  expect_identical(sin$json$error$code, "E_TABLERO_HTML_SIN_VISOR")
+  expect_null(captura$args)
 })
 
 test_that("GET paquete/resumen cuenta estados y estima sin escribir nada", {

@@ -1241,6 +1241,9 @@ errores_registrados <- function() {
     "E_TABLERO_JSON",                                        "router_dashboard_tablero.R",        "400",
     "E_TABLERO_MEDIDA",                                      "dashboard_tablero_modelo.R",        "400",
     "E_TABLERO_MINIMO",                                      "dashboard_tablero_modelo.R",        "400",
+    # Archivo HTML único del tablero (ADR 0151, enmienda del 2026-11-24, segunda).
+    "E_TABLERO_HTML_SIN_VISOR",                              "dashboard_tablero_html_unico.R",    "409",
+    "E_TABLERO_HTML_VISOR",                                  "dashboard_tablero_html_unico.R",    "409",
     "E_TABLERO_PAQUETE_DESTINO",                             "dashboard_tablero_paquete.R",       "409",
     "E_TABLERO_PAQUETE_FALLO",                               "dashboard_tablero_publicar.R",      "500",
     # Enlace público del tablero en Cloudflare (contrato de publicación en Cloudflare, ADR 0151 §12).
