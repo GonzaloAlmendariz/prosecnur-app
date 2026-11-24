@@ -34,6 +34,9 @@
 # "total" (cada filtro declarado del tablero, frente al resto); y `otra` con `por`
 # (dos respuestas de la misma pregunta lado a lado por grupo, sin prueba).
 #
+# `codigo` y `otra` aceptan también el id de una agrupación del documento: su cifra, su
+# prueba, su ajuste y sus abstenciones están en dashboard_tablero_diferencias_grupos.R.
+#
 # Modo estricto: el grupo cuya celda del cruce no es publicable no lleva cifras; si
 # alguna celda de la fila no es publicable, ningún grupo lleva `resto`, `diferencia`,
 # `p` ni `p_ajustado`, porque el resto agrupa celdas protegidas de otra manera que el
@@ -236,7 +239,8 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   out$proteccion <- if (ctx$estricta) "estricta" else "aviso"
   out$ponderado <- isTRUE(fuente$ponderado)
   out[c("modo", "estado", "variable", "codigo", "etiqueta", "otra", "etiqueta_otra", "por", "etiqueta_por", "corte",
-        "ponderado", "proteccion", "total", "grupos", "partes", "omitidos", "regla", "nota", "motivo", "avisos")]
+        "ponderado", "proteccion", "total", "grupos", "partes", "omitidos", "regla", "nota", "motivo", "avisos",
+        if (!is.null(out$agrupacion)) "agrupacion")]
 }
 
 # Filtros del lector sin los que caen sobre la propia pregunta o el grupo: la pregunta no
@@ -252,32 +256,44 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
 }
 
 #' Cifra del total: la frecuencia (o múltiple) del resolver con el mismo corte
+#' @param objetivos Salidas de `.tablero_dif_objetivo`: una opción se lee de las celdas; una agrupación, de los grupos.
 #' @keywords internal
-.tablero_dif_total <- function(ctx, var, codigos, lector, multiple) {
+.tablero_dif_total <- function(ctx, var, objetivos, lector, multiple) {
   q <- list(medida = if (isTRUE(multiple)) "multiple" else "frecuencia", variables = list(var), filtro = ctx$fijos$bloque)
-  r <- .tablero_resolver_consulta(ctx$fuente, q, lector, ctx$minimo, filtros = ctx$filtros,
-                                  agrupaciones = ctx$agrupaciones, filtro_pagina = ctx$fijos$pagina)
-  cod <- vapply(r$celdas, function(c) as.character(c$codigo %||% NA_character_), character(1))
-  valores <- lapply(codigos, function(k) {
-    i <- match(k, cod)
-    if (is.na(i)) {
-      # La opción no está entre las filas de la frecuencia (sin código único): el total queda sin cifra y se dice.
-      r$avisos[[length(r$avisos) + 1L]] <<- list(codigo = "total_sin_opcion", codigo_opcion = k,
-        mensaje = sprintf("La frecuencia de '%s' no tiene una fila con el código '%s': el total va sin cifra.", var, k))
+  resolver <- function(agrupaciones) {
+    .tablero_resolver_consulta(ctx$fuente, q, lector, ctx$minimo, filtros = ctx$filtros, agrupaciones = agrupaciones,
+                               filtro_pagina = ctx$fijos$pagina)
+  }
+  # Una agrupación que el cruce calcula y la frecuencia no (sus filas no son las mismas): el total va sin cifra y se dice.
+  r <- tryCatch(resolver(ctx$agrupaciones), api_error = function(e) {
+    con_grupo <- any(vapply(objetivos, function(o) identical(o$tipo, "agrupacion"), logical(1)))
+    if (!con_grupo || !.tablero_dif_error_de_agrupacion(e)) stop(e)
+    resolver(NULL)
+  })
+  valores <- lapply(objetivos, function(o) {
+    es_grupo <- identical(o$tipo, "agrupacion")
+    celda <- Find(function(c) identical(as.character(c$codigo %||% NA_character_), o$codigo), if (es_grupo) r$grupos else r$celdas)
+    if (is.null(celda)) {
+      # No está entre las filas de la frecuencia (opción sin código único): el total queda sin cifra y se dice.
+      r$avisos[[length(r$avisos) + 1L]] <<- list(codigo = "total_sin_opcion", codigo_opcion = o$codigo,
+        mensaje = sprintf("La frecuencia de la pregunta no tiene una fila para %s: el total va sin cifra.",
+                          if (es_grupo) "la agrupación" else "la respuesta"))
       return(list(valor = NA_real_, estado = NA_character_, etiqueta = NA_character_))
     }
-    list(valor = as.numeric(r$celdas[[i]]$valor), estado = r$celdas[[i]]$estado, etiqueta = r$celdas[[i]]$etiqueta)
+    list(valor = as.numeric(celda$valor), estado = celda$estado, etiqueta = celda$etiqueta)
   })
   list(base = r$base, valores = valores, avisos = r$avisos, corte = r$corte)
 }
 
 # Código de la opción -> rótulo de la fila de la prueba (los indicadores van por rótulo, como
 # la tabla de frecuencias). Falla si el código no es una respuesta de la pregunta.
-.tablero_dif_fila <- function(ind, var, codigo) {
+.tablero_dif_fila <- function(ind, var, codigo, rotulo) {
   hit <- names(ind$codigos)[vapply(ind$codigos, function(cs) codigo %in% as.character(cs), logical(1))]
   if (!length(hit)) {
-    .tablero_dif_error(400, sprintf("'%s' no es una respuesta de '%s' en la base de esta tarjeta.", codigo, var),
-                       variable = var, codigo = codigo)
+    .tablero_dif_error(400,
+      sprintf("La respuesta elegida no está entre las de %s con los filtros de esta tarjeta.",
+              if (identical(rotulo, var)) "la pregunta" else sprintf("\"%s\"", rotulo)),
+      variable = var, codigo = codigo)
   }
   list(fila = hit[[1]], codigos = as.character(ind$codigos[[hit[[1]]]]))
 }
@@ -291,9 +307,12 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
                        variable = por, motivo = "excluida")
   }
   propios <- .tablero_dif_lector_sin_propios(lector, c(var, por))
-  q <- list(medida = "cruce", variables = list(var), cruce = por, filtro = ctx$fijos$bloque)
-  cruce <- .tablero_resolver_consulta(ctx$fuente, q, propios$lector, ctx$minimo, filtros = ctx$filtros,
-                                      agrupaciones = ctx$agrupaciones, filtro_pagina = ctx$fijos$pagina)
+  o1 <- .tablero_dif_objetivo(ctx, var, codigo)   # dashboard_tablero_diferencias_grupos.R
+  o2 <- if (is.null(otra)) NULL else .tablero_dif_objetivo(ctx, var, otra)
+  objetivos <- Filter(Negate(is.null), list(o1, o2))
+  es_grupo <- identical(o1$tipo, "agrupacion")
+  cr <- .tablero_dif_cruce(ctx, var, por, propios$lector, objetivos)
+  cruce <- cr$cruce
   multiple <- .tablero_dif_es_multiple(ctx, var)
   fc <- .tablero_fuente_cruces(ctx$fuente, por)   # ya preparada por el cruce: viene de la caché de la fuente
   data <- .tablero_filtrar(fc$data, cruce$corte)
@@ -303,15 +322,29 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   if (is.null(ind)) {
     .tablero_dif_error(409, sprintf("La pregunta '%s' no tiene respuestas con este filtro.", var), variable = var)
   }
-  f1 <- .tablero_dif_fila(ind, var, codigo)
-  f2 <- if (is.null(otra)) NULL else .tablero_dif_fila(ind, var, otra)
+  rotulo <- .tablero_dif_rotulo(ctx, var, fs$survey)
+  fila_de <- function(o) if (!is.null(o) && identical(o$tipo, "opcion")) .tablero_dif_fila(ind, var, o$codigo, rotulo)
+  f1 <- fila_de(o1)
+  f2 <- fila_de(o2)
+  texto_falla <- cr$falla %||% .tablero_dif_solape(o1, o2)
+  for (o in if (is.null(texto_falla)) objetivos else list()) {
+    if (!identical(o$tipo, "agrupacion")) next
+    f <- .tablero_dif_fila_agrupacion(ind, o$grupo)
+    if (is.null(f$fila)) texto_falla <- sprintf("No se marcan diferencias: con este filtro nadie dio las respuestas que suma \"%s\".", o$grupo$etiqueta)
+    if (identical(o$codigo, codigo)) f1 <- f else f2 <- f
+  }
+  if (!is.null(texto_falla)) {
+    return(.tablero_dif_abstencion_agrupacion(ctx, var, o1, o2, por, cruce, texto_falla,
+      c(propios$avisos, unlist(lapply(objetivos, `[[`, "avisos"), recursive = FALSE), cruce$avisos), fs$survey))
+  }
   if (!is.null(f2) && identical(f2$fila, f1$fila)) {
-    .tablero_dif_error(400, sprintf("'%s' y '%s' son la misma fila de '%s' (comparten rótulo).", codigo, otra, var),
+    .tablero_dif_error(400, "Las dos respuestas comparten rótulo y se cuentan en una sola fila: no se comparan entre sí.",
                        variable = var, codigo = codigo, otra = otra)
   }
-  total <- .tablero_dif_total(ctx, var, c(codigo, otra), propios$lector, multiple)
-  avisos <- c(propios$avisos, cruce$avisos)
-  if (length(f1$codigos) > 1L) {
+  total <- .tablero_dif_total(ctx, var, objetivos, propios$lector, multiple)
+  avisos <- c(propios$avisos, unlist(lapply(objetivos, `[[`, "avisos"), recursive = FALSE), cruce$avisos,
+              Filter(function(a) identical(a$codigo, "total_sin_opcion"), total$avisos))   # los demás los trae el cruce
+  if (!es_grupo && length(f1$codigos) > 1L) {
     avisos[[length(avisos) + 1L]] <- list(codigo = "opcion_fusionada",
       mensaje = sprintf("La respuesta '%s' comparte rótulo con %s: la prueba la cuenta junto con ellas, como la tabla de frecuencias.",
                         codigo, paste(sprintf("'%s'", setdiff(f1$codigos, codigo)), collapse = ", ")),
@@ -324,8 +357,12 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
       casos_cruces = nrow(fc$data), casos_analitica = nrow(ctx$fuente$data))
   }
   # La prueba, salvo lo que no se prueba por diseño.
-  sin_prueba <- if (!is.null(otra)) "misma_pregunta" else
-    if (!length(.sig_filas_a_probar(f1$fila, ind$codigos, regla))) "fuera_de_prueba" else NULL
+  ap <- if (es_grupo) .tablero_dif_agrupacion_prueba(f1, o1$grupo, ind, regla) else NULL
+  se_prueba <- if (es_grupo) ap$se_prueba else length(.sig_filas_a_probar(f1$fila, ind$codigos, regla)) > 0L
+  for (o in objetivos) if (!is.null(o$grupo)) {
+    avisos <- c(avisos, .tablero_dif_avisos_agrupacion(o, is.null(otra) && se_prueba && isTRUE(ap$mezcla), cruce))
+  }
+  sin_prueba <- if (!is.null(otra)) "misma_pregunta" else if (!se_prueba) "fuera_de_prueba" else NULL
   abstencion <- NULL
   if (is.list(fc$repeat_design)) abstencion <- list(motivo = "repeat", texto = .sig_texto_abstencion("repeat"))
   invalido <- .sig_diseno_invalido(data, regla)
@@ -334,7 +371,8 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   }
   ev <- NULL
   if (is.null(abstencion)) {
-    t <- .tarjetas_evaluar_cruce(fs, var, por, regla, ctx$familia, filas = c(f1$fila, f2$fila))
+    t <- if (es_grupo) .tarjetas_evaluar_cruce(fs, var, por, regla, ctx$familia, top2box = f1$rotulos) else
+      .tarjetas_evaluar_cruce(fs, var, por, regla, ctx$familia, filas = c(f1$fila, if (identical(o2$tipo, "opcion")) f2$fila))
     ev <- t$evaluacion
     if (is.null(ev)) {
       abstencion <- list(motivo = "menos_de_dos_grupos", texto = .sig_texto_abstencion("menos_de_dos_grupos"))
@@ -342,6 +380,10 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   }
   probar <- is.null(sin_prueba) && is.null(abstencion)
   armado <- .tablero_dif_grupos(cruce, ev, codigo, f1$fila, otra, f2$fila, probar, ctx$estricta)
+  if (es_grupo && probar) {
+    abstencion <- .tablero_dif_agrupacion_no_cuadra(armado, o1)
+    if (!is.null(abstencion)) { probar <- FALSE; armado <- .tablero_dif_grupos_sin_prueba(armado) }
+  }
   avisos <- c(avisos, armado$avisos)
   grupos <- armado$grupos
   probados <- vapply(grupos, function(g) !is.na(g$veredicto) && !g$veredicto %in% c("no_comparable", "fuera_de_familia"),
@@ -362,11 +404,13 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
     for (c in cruce$celdas) if (identical(c$codigo, cod)) return(c$etiqueta)
     fila
   }
-  list(estado = estado, variable = var, codigo = codigo, etiqueta = etiqueta_de(codigo, f1$fila),
+  out <- list(estado = estado, variable = var, codigo = codigo, etiqueta = etiqueta_de(codigo, f1$fila),
        otra = otra %||% NA_character_, etiqueta_otra = if (is.null(otra)) NA_character_ else etiqueta_de(otra, f2$fila),
        por = por, etiqueta_por = .tablero_dif_rotulo(ctx, por, fs$survey), corte = cruce$corte,
        total = tot, grupos = grupos, partes = list(), omitidos = list(), nota = as.list(nota),
        motivo = abstencion$motivo %||% sin_prueba %||% NA_character_, avisos = avisos)
+  out$agrupacion <- .tablero_dif_campo_agrupacion(o1, o2)   # opcional: NULL no agrega la clave
+  out
 }
 
 # Celda del cruce de una opción en un grupo, o NULL.
@@ -501,7 +545,12 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
     .tablero_dif_error(409, "Ningún filtro del tablero se puede cruzar con esta respuesta y estos filtros.",
                        variable = var, omitidos = omitidos)
   }
-  total <-.tablero_dif_total(ctx, var, codigo, propios$lector, .tablero_dif_es_multiple(ctx, var))
+  # Una agrupación que no se calcula se abstiene en todas las partes por la misma causa: el total tampoco lleva cifra.
+  o1 <- .tablero_dif_objetivo(ctx, var, codigo)
+  sin_cifras <- all(vapply(partes, function(p) identical(p$motivo, "agrupacion"), logical(1)))
+  total <- if (sin_cifras) {
+    list(base = NA_integer_, valores = list(base$total), avisos = o1$avisos, corte = base$corte)
+  } else .tablero_dif_total(ctx, var, list(o1), propios$lector, .tablero_dif_es_multiple(ctx, var))
   estados <- vapply(partes, `[[`, "", "estado")
   estado <- if (any(estados == "con_marcas")) "con_marcas" else if (any(estados == "ninguna")) "ninguna" else estados[[1]]
   nota <- if (identical(estado, "con_marcas")) {
@@ -515,11 +564,14 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
                                            rotulos_cruce = stats::setNames(rot, vapply(probados, `[[`, "", "por")))),
       .sig_texto_metodo(ctx$regla))
   } else base$nota
-  list(modo = "total", estado = estado, variable = var, codigo = codigo, etiqueta = base$etiqueta,
+  out <- list(modo = "total", estado = estado, variable = var, codigo = codigo, etiqueta = base$etiqueta,
        otra = NA_character_, etiqueta_otra = NA_character_, por = TABLERO_DIFERENCIAS_TOTAL, etiqueta_por = NA_character_,
        corte = total$corte, total = list(valor = total$valores[[1]]$valor, base = total$base, estado = total$valores[[1]]$estado),
-       grupos = list(), partes = partes, omitidos = omitidos, nota = as.list(nota), motivo = NA_character_,
-       avisos = c(propios$avisos, total$avisos))
+       grupos = list(), partes = partes, omitidos = omitidos, nota = as.list(nota),
+       motivo = if (sin_cifras) "agrupacion" else NA_character_,
+       avisos = c(propios$avisos, total$avisos, if (!sin_cifras) .tablero_dif_avisos_de_partes(partes)))
+  out$agrupacion <- .tablero_dif_campo_agrupacion(o1)
+  out
 }
 
 # Rótulo de una pregunta: el del documento o, sin él, el del instrumento.
