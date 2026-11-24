@@ -18,6 +18,7 @@ import {
   History,
   Keyboard,
   LayoutGrid,
+  ListChecks,
   Map as IconoMapa,
   Maximize2,
   Moon,
@@ -41,9 +42,12 @@ export type BarraDeSalaProps = {
   /** El menú "Más", abierto (mientras tanto las teclas son suyas). */
   mas: boolean;
   alMas: (abierto: boolean) => void;
+  /** El panel de respuestas, abierto. */
+  respuestas: boolean;
+  alRespuestas: (abierto: boolean) => void;
 };
 
-export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, alMas }: BarraDeSalaProps) {
+export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, alMas, respuestas, alRespuestas }: BarraDeSalaProps) {
   const botonMas = useRef<HTMLButtonElement | null>(null);
   const { nivel } = c.exploracion;
   const guion = nivel === "guion";
@@ -78,16 +82,32 @@ export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, al
       <span className="tb-pres-sep" aria-hidden="true" />
       <button type="button" className="tb-pres-b is-texto" aria-label="Preguntar" aria-pressed={c.buscador} aria-keyshortcuts="P" title="Preguntar (P)" disabled={m.fin || !c.disponible} onClick={() => (c.buscador ? c.cerrarBuscador() : c.abrirBuscador())}>
         <CircleHelp size={16} aria-hidden="true" />
-        <span className="tb-sala-txt">Preguntar</span>
+        <span className="tb-sala-txt tb-pres-b-txt" data-cede="4">Preguntar</span>
+      </button>
+      <button
+        type="button"
+        className="tb-pres-b is-texto tb-sala-resp"
+        aria-label={c.respuestas.total ? `Respuestas (${c.respuestas.total})` : "Respuestas"}
+        aria-pressed={respuestas}
+        title={c.respuestas.total ? `Respuestas (${c.respuestas.total})` : "Respuestas"}
+        disabled={m.fin || c.respuestas.total === 0}
+        onClick={() => alRespuestas(!respuestas)}
+      >
+        <ListChecks size={16} aria-hidden="true" />
+        <span className="tb-sala-txt tb-pres-b-txt" data-cede="1">Respuestas</span>
+        {/* La cuenta tiene su ancho siempre: la barra no cambia al responder. */}
+        <span className="tb-sala-cuenta" aria-hidden="true">
+          {c.respuestas.total || ""}
+        </span>
       </button>
       <button type="button" className="tb-pres-b is-texto" aria-label="Escenas" aria-pressed={m.rejilla} aria-keyshortcuts="G" title="Escenas (G)" onClick={() => m.alternarRejilla()}>
         <LayoutGrid size={16} aria-hidden="true" />
-        <span className="tb-sala-txt">Escenas</span>
+        <span className="tb-sala-txt tb-pres-b-txt" data-cede="2">Escenas</span>
       </button>
       <span className="tb-sala-mas-lugar">
         <button ref={botonMas} type="button" className="tb-pres-b is-texto" aria-label="Más" aria-haspopup="menu" aria-expanded={mas} title="Más" onClick={() => alMas(!mas)}>
           <MoreHorizontal size={16} aria-hidden="true" />
-          <span className="tb-sala-txt">Más</span>
+          <span className="tb-sala-txt tb-pres-b-txt" data-cede="3">Más</span>
         </button>
         {mas ? (
           <MenuDeMas
@@ -109,7 +129,7 @@ export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, al
         onClick={alGuardar}
       >
         <Bookmark size={16} aria-hidden="true" />
-        <span className="tb-sala-txt">Guardar</span>
+        <span className="tb-sala-txt tb-pres-b-txt" data-cede="5">Guardar</span>
       </button>
       <button
         type="button"

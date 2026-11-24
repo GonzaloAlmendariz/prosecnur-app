@@ -1,0 +1,211 @@
+/* Respuestas en Presentar: el panel, con el material del buscador (`vivo.css`), y la lista de la pantalla final. A tamaño de
+ * interfaz. Solo tokens de app/tokens.css, movimiento.css y tipografia.css. */
+
+.tb-resp {
+  position: absolute;
+  left: 50%;
+  bottom: var(--pulso-space-3);
+  z-index: 6;
+  width: min(540px, calc(100% - 24px));
+  max-height: min(420px, calc(100% - 24px));
+  display: flex;
+  flex-direction: column;
+  border-radius: 12px;
+  translate: -50% 0;
+  background: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
+  box-shadow:
+    inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 16%, transparent),
+    0 30px 80px -20px color-mix(in srgb, black 80%, transparent);
+  color: var(--pulso-surface);
+  overflow: hidden;
+  touch-action: pan-y;
+}
+
+.tb-resp.is-final {
+  position: static;
+  width: min(620px, calc(100% - 48px));
+  max-height: 46%;
+  translate: none;
+  background: color-mix(in srgb, var(--pulso-surface) 5%, transparent);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-surface) 14%, transparent);
+}
+
+.tb-resp-cab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  min-height: 44px;
+  padding: 4px 6px 4px 16px;
+  border-bottom: 1px solid color-mix(in srgb, var(--pulso-surface) 14%, transparent);
+}
+
+.tb-resp .tb-resp-cab > b {
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tb-resp-lista {
+  flex: 1 1 auto;
+  min-height: 0;
+  margin: 0;
+  padding: 6px;
+  list-style: none;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: color-mix(in srgb, var(--pulso-surface) 30%, transparent) transparent;
+}
+
+.tb-resp-lista > li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.tb-resp-fila,
+.tb-resp-b,
+.tb-resp-sw {
+  min-height: 44px;
+  margin: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  color: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
+  white-space: normal;
+  transform: none;
+  cursor: pointer;
+}
+
+.tb-resp-fila {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 6px 10px;
+  text-align: left;
+}
+
+.tb-resp :is(.tb-resp-fila, .tb-resp-b):hover {
+  background: color-mix(in srgb, var(--pulso-surface) 10%, transparent);
+}
+
+.tb-resp :focus-visible {
+  outline: 2px solid color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
+  outline-offset: -2px;
+}
+
+.tb-resp .tb-resp-num {
+  flex: none;
+  min-width: 1.6em;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+  color: color-mix(in srgb, var(--pulso-surface) 58%, transparent);
+}
+
+.tb-resp .tb-resp-txt {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  font-size: var(--pulso-type-body-size);
+  color: inherit;
+}
+
+.tb-resp .tb-resp-txt > b {
+  font-size: inherit;
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.35;
+}
+
+.tb-resp .tb-resp-txt > small,
+.tb-resp .tb-resp-causa {
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  color: color-mix(in srgb, var(--pulso-surface) 62%, transparent);
+}
+
+.tb-resp .tb-resp-causa {
+  flex: none;
+  max-width: 190px;
+  padding: 0 10px;
+  text-align: right;
+}
+
+.tb-resp-fila[aria-current] .tb-resp-txt > b {
+  color: color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
+}
+
+.tb-resp .tb-resp-b {
+  flex: none;
+  width: 44px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  color: color-mix(in srgb, var(--pulso-surface) 58%, transparent);
+}
+
+.tb-resp .tb-resp-b[aria-pressed="true"] {
+  color: color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
+}
+
+.tb-resp .tb-resp-b[aria-pressed="true"] > svg {
+  fill: currentColor;
+}
+
+.tb-resp .tb-resp-sw {
+  flex: none;
+  width: 56px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.tb-resp-sw > i {
+  position: relative;
+  width: 36px;
+  height: 20px;
+  border-radius: 999px;
+  background: color-mix(in srgb, var(--pulso-surface) 24%, transparent);
+  transition: background-color var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tb-resp-sw > i::before {
+  content: "";
+  position: absolute;
+  left: 2px;
+  top: 2px;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--pulso-surface);
+  transition: translate var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tb-resp-sw[aria-checked="true"] > i {
+  background: var(--pulso-module-dashboard);
+}
+
+.tb-resp-sw[aria-checked="true"] > i::before {
+  translate: 16px 0;
+}
+
+.tb-pres[data-movimiento="reducido"] .tb-resp-sw > i,
+.tb-pres[data-movimiento="reducido"] .tb-resp-sw > i::before {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-resp-sw > i,
+  .tb-resp-sw > i::before {
+    transition: none;
+  }
+}

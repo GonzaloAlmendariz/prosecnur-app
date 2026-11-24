@@ -7,8 +7,9 @@
  * píxel anclado al rol title (16 px), para que la composición sea la misma en la
  * miniatura, en el escenario y a pantalla completa.
  *
- * Tres estilos: editorial (claro, titular con serifa), sala (oscuro) y acento (portada,
- * separador y cierre a sangre en el acento del tablero). */
+ * Tres estilos: editorial (claro, en papel), sala (oscuro) y acento (portada, separador y cierre a
+ * sangre en el acento del tablero). Los tres con la letra de marca, la de la interfaz: sin serifa ni
+ * ancho fijo (pedido del 2026-11-24; lo vigila `letraDeMarca.contract.test.ts`). */
 
 .tb-lam-marco {
   position: relative;
@@ -23,7 +24,6 @@
 /* Valores de partida de la lámina, sin peso propio (`:where`): los estilos los reescriben. */
 :where(.tb-lam) {
   --lam-u: calc(var(--pulso-type-title-size) / 16);
-  --lam-serifa: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --lam-fondo: var(--tb-superficie);
   --lam-tinta: var(--tb-texto);
   --lam-suave: var(--tb-texto-suave);
@@ -66,9 +66,6 @@
   --tb-pista: color-mix(in oklab, var(--lam-tinta) 5%, color-mix(in oklab, var(--pulso-surface) 94%, var(--pulso-warn-accent)));
   --tb-sin-cifra: var(--tb-pista);
   --tb-hover: color-mix(in oklab, var(--lam-tinta) 2%, var(--lam-fondo));
-  --lam-tit-fam: var(--lam-serifa);
-  --lam-tit-peso: var(--pulso-weight-semibold);
-  --lam-tit-esp: -0.012em;
 }
 
 .tb-lam[data-estilo="sala"] {
@@ -887,7 +884,7 @@
 }
 
 .tb-lam-titular.is-cierre {
-  /* Con interlineado justo, la serifa baja de su caja: el pie de la línea le da lugar (C4). */
+  /* Con interlineado justo, las letras que bajan de la línea salen de su caja: el pie le da lugar (C4). */
   padding-bottom: 0.1em;
   font-size: calc(54 * var(--lam-u));
   line-height: 1.06;

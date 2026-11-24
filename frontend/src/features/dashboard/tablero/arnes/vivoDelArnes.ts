@@ -364,6 +364,14 @@ export function calcular(q: Consulta, corte: readonly Filtro[]): Resultado {
   } else {
     celdas = codigos(p).map((c) => celda(p, c, base ? filas.filter((f) => f[variable] === c).length / base : null, null));
   }
+  // `comparar_total`: la misma consulta sin ningún filtro, y en cada celda su total y la diferencia (`.tablero_comparar_con_total`).
+  const total = q.comparar_total ? (todos.length ? calcular({ ...q, filtro: null, comparar_total: false }, []) : null) : null;
+  if (q.comparar_total && !segmento) {
+    celdas = celdas.map((c) => {
+      const t = total ? (total.celdas.find((x) => x.codigo === c.codigo)?.valor ?? null) : c.valor;
+      return { ...c, valor_total: t, diferencia: t === null || c.valor === null ? null : c.valor - t };
+    });
+  }
   return {
     medida: q.medida === "promedio" ? "promedio" : segmento ? "cruce" : "frecuencia",
     variables: [variable],
@@ -378,7 +386,7 @@ export function calcular(q: Consulta, corte: readonly Filtro[]): Resultado {
     celdas: base ? celdas : [],
     partes: [],
     grupos: [],
-    total: null,
+    total,
     codigos: [],
   } as Resultado;
 }

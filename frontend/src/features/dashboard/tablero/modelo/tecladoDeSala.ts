@@ -27,6 +27,7 @@ export type AccionDeSala =
   | "retomar"
   | "foco"
   | "escena-completa"
+  | "total"
   | "grafico-siguiente"
   | "grafico-anterior"
   | "esc"
@@ -88,6 +89,8 @@ export function accionDeSala(t: TeclaDeSala, nivel: NivelDePresentar, hayNumero:
       return enGuion ? "nada" : "volver-al-guion";
     case "r":
       return enGuion ? "retomar" : "nada";
+    case "t":
+      return "total";
     case "p":
       return "preguntar";
     case "g":

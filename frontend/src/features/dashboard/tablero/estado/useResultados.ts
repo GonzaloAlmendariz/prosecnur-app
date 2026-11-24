@@ -295,6 +295,16 @@ export type ResultadosDePagina = {
   calculando: boolean;
 };
 
+/**
+ * Lo que decide qué dibuja un bloque con sus cifras: el tipo y la pregunta, no el filtro. Mientras llega otra consulta del
+ * mismo bloque (comparado por otra pregunta, otra medida) su resultado anterior no sirve: se vería con los rótulos de una y
+ * las cifras o la base de la otra.
+ */
+export function firmaDeDibujo(b: Pagina["bloques"][number]): string {
+  const c = b.consulta;
+  return JSON.stringify([b.tipo, c?.medida ?? null, c?.variables ?? [], c?.cruce ?? null, c?.items ?? [], c?.base_datos ?? null, c?.comparar_bases ?? []]);
+}
+
 const SIN_FILTRO_POR_BLOQUE: Readonly<Record<string, FiltroActivo>> = {};
 const SIN_BASES: BasesDelPedido = {};
 const SIN_ERRORES: Record<string, CausaDeError> = {};
@@ -327,9 +337,9 @@ export function useResultados(
   const [version, setVersion] = useState(0);
   // Por clave de resultado (bloque, consulta y corte): la causa de un pedido no vale para otro del mismo bloque.
   const [errores, setErrores] = useState<Record<string, CausaDeError>>(SIN_ERRORES);
-  // Lo último que se mostró de cada bloque: mientras llega la cifra de otro filtro se
-  // sigue viendo la anterior, en vez de pasar por la espera en cada cambio.
-  const anteriores = useRef<Record<string, CargaDeBloque>>({});
+  // Lo último que se mostró de cada bloque: mientras llega la cifra de otro filtro se sigue viendo la anterior, atenuada y con
+  // su base, en vez de pasar por la espera en cada cambio. Con otra consulta (`firmaDeDibujo`) se espera.
+  const anteriores = useRef<Record<string, { carga: CargaDeBloque; firma: string }>>({});
 
   useEffect(() => {
     // También sin pedido: volver a pedir lo que falló empieza sin la causa anterior.
@@ -385,6 +395,7 @@ export function useResultados(
 
   return useMemo(() => {
     const salida: Record<string, CargaDeBloque> = {};
+    const firmas: Record<string, { carga: CargaDeBloque; firma: string }> = {};
     let calculando = false;
     // `version` sube cuando llega una respuesta: la caché es un Map fuera de React.
     if (!pedido || !pagina || version < 0) return { cargas: salida, calculando };
@@ -397,7 +408,9 @@ export function useResultados(
         continue;
       }
       const c = claveDeResultado(b.id, pedido, revision, cortes[b.id] ?? []);
-      const previa = anteriores.current[b.id];
+      const firma = firmaDeDibujo(b);
+      const anterior = anteriores.current[b.id];
+      const previa = anterior?.firma === firma ? anterior.carga : undefined;
       const causa = errores[c];
       if (causa) salida[b.id] = { estado: "error", mensaje: causa.mensaje, ...(causa.enlace ? { enlace: causa.enlace } : {}) };
       else if (CACHE.has(c)) salida[b.id] = { estado: "listo", resultado: CACHE.get(c) ?? null };
@@ -406,8 +419,9 @@ export function useResultados(
         // La cifra anterior sigue a la vista, marcada como en espera: el bloque se atenúa hasta que llega la nueva.
         salida[b.id] = previa?.estado === "listo" ? (previa.esperando ? previa : { ...previa, esperando: true }) : { estado: "cargando" };
       }
+      firmas[b.id] = { carga: salida[b.id], firma };
     }
-    anteriores.current = salida;
+    anteriores.current = firmas;
     return { cargas: salida, calculando };
   }, [pedido, pagina, revision, cortes, errores, version, vigencia]);
 }

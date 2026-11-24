@@ -17,13 +17,14 @@
 import { useCallback, useMemo } from "react";
 import type { PedidoDeDiferencias } from "../../../../api/dashboardTableroDiferencias";
 import type { Resaltado } from "../modelo/contratoVista";
-import { causaDeNoGuardar, conTarjeta, PREFIJO_TRAIDO, sinTarjeta, type ContextoEnVivo, type EstadoEnVivo, type PreguntaEnVivo } from "../modelo/consultasEnVivo";
+import { conTarjeta, etiquetaDeRespuesta, otrasRespuestas, PREFIJO_TRAIDO, sinTarjeta, type ContextoEnVivo, type EstadoEnVivo, type PreguntaEnVivo } from "../modelo/consultasEnVivo";
 import { POR_EL_TOTAL, type TarjetaParaDibujar } from "../modelo/tarjetaDeDiferencias";
-import type { DiferenciasDeEscena, Escena } from "../modelo/tipos";
+import type { Escena } from "../modelo/tipos";
 import { esGrupo } from "../bloques/grupos";
 import { claveDeEntrada } from "../escenas/entradas";
 import type { EscenaDelPaso } from "../escenas/escenaDelPaso";
-import type { Paso } from "../modelo/exploracion";
+import { causaDeNoGuardarElPaso } from "../escenas/guardarPaso";
+import type { Condiciones, Paso } from "../modelo/exploracion";
 import type { AccionesDeTarjeta, OpcionDeEscena } from "../escenas/fuente";
 import {
   causaDelGrupo,
@@ -60,7 +61,7 @@ export function opcionDelMenuDesde(op: OpcionDeEscena, preguntas: ReadonlyMap<st
     valor: celda?.valor ?? null,
     n: celda?.n ?? null,
     base: conGrupo ? (celda?.denominador ?? null) : (resultado?.base ?? celda?.denominador ?? null),
-    // El motor rechaza comparar o filtrar por una agrupación ("Otros", un extremo).
+    // El motor compara una agrupación ("Otros", un extremo) y no filtra por ella.
     agrupacion: celda !== null && esGrupo(celda),
   };
 }
@@ -73,21 +74,14 @@ export type EntradaDeLaOpcion = {
   vista: EscenaDelPaso;
   /** La escena es la del store (lo hecho en vivo es suyo). */
   propia: boolean;
-  proponer: (escena: string, estado: EstadoEnVivo, cambio?: CambioDePaso) => void;
+  proponer: (escena: string, estado: Condiciones, cambio?: CambioDePaso) => void;
   /** La tarjeta guardada de la escena del guion, si tiene una: la abierta en vivo parte de ella mientras llega la suya. */
   guardada: TarjetaParaDibujar | null;
   pedir?: PedirDiferencias;
 };
 
-/** La tarjeta abierta en vivo tal como se guarda en la escena (contrato E3, 21.1), o `null` sin una abierta. */
-export function diferenciasDeLoEnVivo(vivo: Pick<EstadoEnVivo, "tarjeta">, comparacion: { por: string; otra: string | null } | null): DiferenciasDeEscena | null {
-  const t = vivo.tarjeta;
-  if (!t || !comparacion) return null;
-  return { bloque: t.bloque, lado: t.lado, variable: t.variable, codigo: t.codigo, por: comparacion.por, otra: comparacion.por === POR_EL_TOTAL ? null : comparacion.otra };
-}
-
 export function usarOpcionEnVivo({ ctx, escena, paso, vista: viva, propia, proponer, guardada, pedir }: EntradaDeLaOpcion) {
-  const vigente: EstadoEnVivo = paso.condiciones;
+  const vigente: Condiciones = paso.condiciones;
   const menuGuardado = useVivoStore((s) => s.menu);
   const { abrirMenu, cerrarMenu, fijarComparacion } = useVivoStore.getState();
   const opcion = propia ? menuGuardado : null;
@@ -97,7 +91,7 @@ export function usarOpcionEnVivo({ ctx, escena, paso, vista: viva, propia, propo
   const menu: ModeloDelMenu | null = useMemo(
     () =>
       opcion && escena.clase === null
-        ? modeloDelMenu({ ctx, escena, vivo: vigente, comparacion, opcion, disposicion: paso.disposicion, enfocables: viva.enfocables.map((g) => g.clave), clave: claveDeEntrada(opcion) })
+        ? modeloDelMenu({ ctx, escena, vivo: vigente, comparacion, opcion, disposicion: paso.disposicion, enfocables: viva.enfocables, clave: claveDeEntrada(opcion) })
         : null,
     [opcion, ctx, escena, vigente, comparacion, paso.disposicion, viva.enfocables],
   );
@@ -119,11 +113,12 @@ export function usarOpcionEnVivo({ ctx, escena, paso, vista: viva, propia, propo
         const { tarjeta } = pasoVigente(useVivoStore.getState(), escena.id).condiciones;
         // La misma tarjeta con otro grupo es el mismo paso y no recompone la escena.
         if (tarjeta && tarjeta.bloque === o.bloque && tarjeta.lado === o.lado && tarjeta.variable === o.variable && tarjeta.codigo === o.codigo) fijarComparacion({ por: h.por, otra: h.otra });
-        else proponer(escena.id, conTarjeta(vigente, { bloque: o.bloque, lado: o.lado, variable: o.variable, codigo: o.codigo, segmento: o.segmento }), { comparacion: { por: h.por, otra: h.otra } });
+        // En foco la tarjeta quita la comparación por grupos: las dos no caben a la vista.
+        else proponer(escena.id, conTarjeta(paso.disposicion.tipo === "escena" ? vigente : { ...vigente, comparar: null }, { bloque: o.bloque, lado: o.lado, variable: o.variable, codigo: o.codigo, segmento: o.segmento }), { comparacion: { por: h.por, otra: h.otra } });
       } else if (h.tipo === "foco") proponer(escena.id, vigente, { disposicion: { tipo: "foco", clave: h.clave } });
       else if (h.tipo === "estado") proponer(escena.id, h.estado, h.disposicion ? { disposicion: h.disposicion } : {});
     },
-    [cerrarMenu, escena, fijarComparacion, proponer, vigente],
+    [cerrarMenu, escena, fijarComparacion, proponer, vigente, paso.disposicion.tipo],
   );
 
   // La tarjeta: el pedido con lo que se ve (filtros de la escena y de en vivo), el bloque y el grupo elegido.
@@ -156,8 +151,8 @@ export function usarOpcionEnVivo({ ctx, escena, paso, vista: viva, propia, propo
     return {
       tarjeta: pedida.tarjeta ?? (pedida.carga.estado === "cargando" ? deLaGuardada : null),
       carga: pedida.carga,
-      fichas: { grupos, elegida: comparacion.por, otras: (pregunta?.opciones ?? []).filter((o) => o.codigo !== t.codigo), otra: comparacion.otra },
-      opcion: { etiqueta: pregunta?.opciones.find((o) => o.codigo === t.codigo)?.etiqueta ?? t.codigo, pregunta: pregunta?.nombre ?? "" },
+      fichas: { grupos, elegida: comparacion.por, otras: otrasRespuestas(ctx, t.variable, t.codigo), otra: comparacion.otra },
+      opcion: { etiqueta: etiquetaDeRespuesta(ctx, t.variable, t.codigo), pregunta: pregunta?.nombre ?? "" },
     };
   }, [t, comparacion, ctx, viva, pedida, escena, guardada, vigente.filtro.length]);
 
@@ -215,8 +210,7 @@ export function usarOpcionEnVivo({ ctx, escena, paso, vista: viva, propia, propo
     guardada: accionesDeLaGuardada,
     opcionDeLaTarjeta,
     resaltados,
-    causaSinGuardar: causaDeNoGuardar(viva.escena, vigente),
-    diferencias: diferenciasDeLoEnVivo(vigente, comparacion),
+    causaSinGuardar: causaDeNoGuardarElPaso(ctx, viva),
     /** La tarjeta que se ve y el pedido con que llegó, para no volver a pedirla al guardarla. */
     pedida: pedido && pedida.carga.estado === "listo" ? { pedido, tarjeta: pedida.tarjeta } : null,
   };

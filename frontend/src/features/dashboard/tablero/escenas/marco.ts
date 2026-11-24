@@ -95,6 +95,9 @@ export function textoDeBaseDeEscena(todas: readonly BaseDeBloque[]): string | nu
   return `Base: ${bases.map((b) => `${b.nombre} ${formatoEntero(b.base)}`).join(", ")} casos.${aviso}`;
 }
 
+/** La base del total en el pie, junto a su raya. */
+export const textoDelTotal = (base: number): string => `Total: ${formatoCasos(base)}.`;
+
 /** Por qué un bloque de la escena se dibuja sin comparar, dicho en el bloque. */
 export function sinCompararEnLlano(motivo: MotivoSinComparar): string {
   switch (motivo) {

@@ -20,7 +20,7 @@ import { indiceDeEscenas, pasoDeEscena } from "../modelo/escenas";
 import { SIN_VIVO } from "../modelo/consultasEnVivo";
 import type { RespuestaResolver, Tablero } from "../modelo/tipos";
 import { SIN_GRAFICO_EN_FOCO } from "./EscenarioConVivo";
-import { Presentacion } from "./Presentacion";
+import { etiquetasQueCaben, Presentacion } from "./Presentacion";
 
 const TABLERO: Tablero = { ...TABLERO_VIVO, cortes: { ...TABLERO_VIVO.cortes, variables: ["E_dist", "E_sex", "E_niv"] } };
 const recorrido = TABLERO.recorridos[0];
@@ -80,7 +80,7 @@ const botonFoco = (clave: string) => capa().querySelector<HTMLButtonElement>(`[d
 const titulo = () => capa().querySelector(".tb-esc-foco-titulo")?.textContent ?? null;
 const titular = () => capa().querySelector(".tb-esc-titular")?.textContent ?? null;
 const hilo = () => [...capa().querySelectorAll(".tb-esc-hilo-paso")].map((p) => p.textContent);
-const repisa = () => [...capa().querySelectorAll(".tb-esc-rep")].map((p) => p.textContent);
+const repisa = () => [...capa().querySelectorAll(".tb-esc-rep-foco")].map((p) => p.textContent);
 const cuenta = () => document.querySelector(".tb-pres-cuenta")?.textContent;
 const claves = () => [...capa().querySelectorAll<HTMLElement>(".tb-esc-bloque")].map((b) => b.dataset.escClave);
 const idsPedidos = (desde = 0) => pedidos.slice(desde).flatMap((p) => [...(p.bloques ?? []), ...Object.keys(p.consultas ?? {})]);
@@ -121,7 +121,7 @@ describe("entrar en foco y salir", () => {
   it("una pieza de la repisa cambia de gráfico; es un paso más y atrás lo deshace", async () => {
     await montar(i("s-vivienda"));
     await pulsar(botonFoco("u~b_lab"));
-    await pulsar(capa().querySelector<HTMLElement>(".tb-esc-rep"));
+    await pulsar(capa().querySelector<HTMLElement>(".tb-esc-rep-foco"));
     expect(titulo()).toBe("Vivienda");
     expect(repisa()).toEqual(["Situación laboral"]);
     expect(hilo()).toHaveLength(3);
@@ -175,11 +175,10 @@ describe("entrar en foco y salir", () => {
     expect(claves()).toEqual(["u~b_lab"]);
     await abrir();
     expect(item("Foco")).toBeUndefined();
-    // Filtrar los demás, que no están a la vista, vuelve a la escena completa con su filtro.
+    // Filtrar los demás trae el otro gráfico, filtrado por esa opción: la relación.
     await pulsar(item("Filtrar los demás gráficos"));
-    expect(claves()).toEqual(["u~b_viv", "u~b_lab"]);
-    expect(hilo()).toEqual([]);
-    expect(boton("Volver al guion")).toBeDefined();
+    expect(claves()).toEqual(["u~b_lab", "u~b_viv"]);
+    expect(titulo()).toBe('Vivienda, entre quienes respondieron "Empleo formal" en Situación laboral');
   });
 });
 
@@ -299,6 +298,19 @@ describe("protección y teclado", () => {
     await tecla("z");
     expect(n()).toBe(enGuion);
     expect(ultimo()).toBe("Terminar la presentación");
+  });
+
+  it("la barra de la sala también cede sus nombres, aunque su caja tenga tope y lo demás se salga", async () => {
+    // A 1024 px la barra topada medía 1000 px y sus botones, 1035: la X quedaba fuera de la ventana.
+    const ctl = document.createElement("div");
+    Object.defineProperty(ctl, "offsetWidth", { configurable: true, get: () => 980 });
+    Object.defineProperty(ctl, "scrollWidth", { configurable: true, get: () => 1100 - 120 * Number(ctl.dataset.cede ?? 0) });
+    expect(etiquetasQueCaben(ctl, 1024)).toBe(1);
+    await montar(i("s-vivienda"));
+    const sala = document.querySelector<HTMLElement>(".tb-pres-ctl.is-sala");
+    // Medida como la de Presentar (aquí sin ancho, así que cede todo): sin esa medida no tenía escalón.
+    expect(sala?.dataset.cede).toMatch(/^[0-5]$/);
+    expect([...(sala?.querySelectorAll<HTMLElement>(".tb-pres-b-txt") ?? [])].map((t) => `${t.textContent}:${t.dataset.cede}`)).toEqual(["Preguntar:4", "Respuestas:1", "Escenas:2", "Más:3", "Guardar:5"]);
   });
 
   it("Más: lo que no aplica en foco se ve apagado con su causa", async () => {
@@ -449,7 +461,7 @@ describe("punteros", () => {
 });
 
 describe("revisión del 2026-11-24", () => {
-  const fichas = () => [...capa().querySelectorAll(".tb-esc-foco-fichas .tb-esc-ficha")].map((x) => x.textContent);
+  const fichas = () => [...capa().querySelectorAll('.tb-esc-cond[data-llena][data-ficha^="filtro:"]')].map((x) => x.textContent);
   const poner = async (estado: Parameters<ReturnType<typeof useVivoStore.getState>["proponer"]>[1], clave: string) => {
     await act(async () => useVivoStore.getState().proponer("s-vivienda", estado, { disposicion: { tipo: "foco", clave } }));
     await asentar();

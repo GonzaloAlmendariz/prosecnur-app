@@ -33,7 +33,9 @@ import { MenuDeOpcion } from "./opcion/MenuDeOpcion";
 import type { AccionDelBuscador } from "./accionesDelBuscador";
 import { BarraDeSala } from "./BarraDeSala";
 import { BuscadorEnVivo } from "./BuscadorEnVivo";
+import { FichasDeFoco } from "./fichas/FichasDeFoco";
 import { HiloDePasos } from "./HiloDePasos";
+import { PanelDeRespuestas, RespuestasFinales } from "./respuestas/Respuestas";
 import { useGestos } from "./useGestos";
 import { useTecladoDeSala } from "./useTecladoDeSala";
 import "./vivo.css";
@@ -47,9 +49,17 @@ const AVISO_MS = { guardada: 3600, aviso: 3600, error: 6500 } as const;
 
 export const SIN_GRAFICO_EN_FOCO = "Esta escena no tiene un gráfico que se pueda poner en foco.";
 
-export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoReducido, mapa, sala, barra, mandos, alGuardada, alCambiar, alEsperar, alListo }: PropsDelVivo) {
+export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoReducido, mapa, sala, barra, ranuraFinal, mandos, alGuardada, alCambiar, alEsperar, alListo }: PropsDelVivo) {
   const c = vivo.usar({ fuente, escenas, indice, activa: vivo.activa });
-  const [declarar, setDeclarar] = useState<string | null>(null);
+  /** La pregunta antes de declarar un filtro y su acción al aceptarla. */
+  const [declarar, setDeclarar] = useState<{ texto: string; hacer: () => void } | null>(null);
+  /** La ficha cuya lista está abierta. */
+  const [lista, setLista] = useState<string | null>(null);
+  const listaRef = useRef(lista);
+  listaRef.current = lista;
+  const [panel, setPanel] = useState(false);
+  const panelRef = useRef(panel);
+  panelRef.current = panel;
   const control = useRef(c);
   control.current = c;
   const mandosRef = useRef(mandos);
@@ -138,13 +148,14 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     else enfocar(origen.current?.elemento ?? null);
   });
 
-  const menuAbierto = c.menu !== null;
+  const fichaAbierta = lista === null ? null : (c.exploracion.fichas.find((f) => f.clave === lista) ?? null);
+  const menuAbierto = c.menu !== null || fichaAbierta !== null;
   const cambiar = useRef(alCambiar);
   cambiar.current = alCambiar;
   useEffect(() => {
     // La reproducción automática se detiene fuera del guion, con un menú abierto y con la pantalla en negro.
-    cambiar.current(c.enVivo || c.calculando || menuAbierto || mas || negro);
-  }, [c.enVivo, c.calculando, menuAbierto, mas, negro]);
+    cambiar.current(c.enVivo || c.calculando || menuAbierto || mas || negro || panel);
+  }, [c.enVivo, c.calculando, menuAbierto, mas, negro, panel]);
 
   // Un toque fuera del menú lo cierra y no hace nada más (no avanza la escena); sobre otra opción, abre el suyo. El
   // clic llega después de que el menú se cerró: lo atiende un oyente que no depende de que el menú siga abierto.
@@ -174,8 +185,12 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
       if (e.button < 0 || t?.closest(".tb-menu")) return;
       tragar.current = !t?.closest('.tb-esc-vivo [data-marca="si"]');
       control.current.cerrarMenu();
+      setLista(null);
     };
-    const alCambiarTamano = () => control.current.cerrarMenu();
+    const alCambiarTamano = () => {
+      control.current.cerrarMenu();
+      setLista(null);
+    };
     document.addEventListener("pointerdown", alBajar, true);
     window.addEventListener("resize", alCambiarTamano);
     return () => {
@@ -190,8 +205,17 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
   }, [c.calculando]);
   useEffect(() => () => esperar.current(false), []);
 
-  // Otra escena: la pregunta de declarar un filtro ya no vale.
-  useEffect(() => setDeclarar(null), [indice]);
+  // Otra escena: la pregunta de declarar un filtro y la lista abierta ya no valen.
+  useEffect(() => {
+    setDeclarar(null);
+    setLista(null);
+  }, [indice]);
+  // Con el menú de una opción o el buscador abiertos, la lista de una ficha se cierra.
+  const hayOtro = c.menu !== null || c.buscador;
+  useEffect(() => {
+    if (hayOtro) setLista(null);
+    if (hayOtro) setPanel(false);
+  }, [hayOtro]);
 
   // El aviso se va solo.
   const { mensaje, callar } = c;
@@ -228,15 +252,49 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     }
   }, [claveEnFoco, sala]);
 
+  const fichaEnPantalla = (clave: string) => capa()?.querySelector<HTMLElement>(`.tb-esc-cond[data-ficha="${escaparAtributo(clave)}"]`) ?? null;
+  const cerrarLista = (devolverFoco: boolean) => {
+    const el = listaRef.current === null ? null : fichaEnPantalla(listaRef.current);
+    setLista(null);
+    if (devolverFoco) enfocar(el);
+  };
+  // Elegir en una lista la cierra; el teclado sigue en su ficha o, si ya no está, en la que ocupa su lugar.
+  const lugarDelFoco = useRef<number | null>(null);
+  const elegirDeLaLista = (h: HechoDelMenu) => {
+    lugarDelFoco.current = c.exploracion.fichas.findIndex((f) => f.clave === lista);
+    cerrarLista(true);
+    c.exploracion.hacer(h);
+  };
+  const { fichas: fichasVigentes } = exploracion;
+  useEffect(() => {
+    const i = lugarDelFoco.current;
+    if (i === null || c.calculando) return;
+    lugarDelFoco.current = null;
+    if (document.activeElement !== null && document.activeElement !== document.body) return;
+    const f = fichasVigentes[Math.max(0, Math.min(i, fichasVigentes.length - 1))];
+    enfocarRef.current(f ? fichaEnPantalla(f.clave) : null);
+  }, [fichasVigentes, c.calculando]);
+  const alPulsarFicha = useCallback((clave: string) => {
+    const k = control.current;
+    const f = k.exploracion.fichas.find((x) => x.clave === clave);
+    if (!f) return;
+    if (f.causa !== null && (!f.llena || f.lista === null)) k.avisar(f.causa);
+    else if (f.lista) {
+      k.cerrarMenu();
+      setLista((v) => (v === clave ? null : clave));
+    } else if (f.hecho) k.exploracion.hacer(f.hecho);
+  }, []);
   /** Cierra lo último abierto. `false` si no había nada que cerrar. */
   const cerrarCapa = (): boolean => {
     const k = control.current;
     const m = mandosRef.current;
     const ya = k.ahora();
     if (masRef.current) setMas(false);
+    else if (listaRef.current !== null) cerrarLista(true);
     else if (ya.menu) cerrarMenu(true);
     else if (declararRef.current) setDeclarar(null);
     else if (ya.buscador) k.cerrarBuscador();
+    else if (panelRef.current) setPanel(false);
     else if (m.atajos) m.alternarAtajos(false);
     else if (m.rejilla) m.alternarRejilla(false);
     else if (m.mapa) m.alternarMapa(false);
@@ -258,7 +316,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     ahora: () => {
       const m = mandosRef.current;
       const ya = control.current.ahora();
-      return { nivel: ya.nivel, negro: negroRef.current, capa: m.rejilla || m.mapa || ya.buscador || ya.menu || declararRef.current !== null || masRef.current, total: m.total };
+      return { nivel: ya.nivel, negro: negroRef.current, capa: m.rejilla || m.mapa || ya.buscador || ya.menu || declararRef.current !== null || masRef.current || listaRef.current !== null || panelRef.current, total: m.total };
     },
     quitarNegro: () => setNegro(false),
     cerrar: () => cerrarCapa() || pasoAtras(),
@@ -269,7 +327,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
       const m = mandosRef.current;
       const x = k.exploracion;
       // En el fin del recorrido no hay escena que explorar.
-      if (m.fin && (a === "foco" || a === "retomar" || a === "rehacer")) return;
+      if (m.fin && (a === "foco" || a === "retomar" || a === "rehacer" || a === "total")) return;
       const acciones: Record<typeof a, () => unknown> = {
         "escena-siguiente": m.siguiente,
         "escena-anterior": m.anterior,
@@ -281,6 +339,10 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
         retomar: x.retomar,
         foco: () => enfocarGrafico(objetivo?.closest<HTMLElement>("[data-esc-clave]")?.dataset.escClave ?? null),
         "escena-completa": x.escenaCompleta,
+        total: () => {
+          const causa = x.alternarTotal();
+          if (causa) k.avisar(causa);
+        },
         "grafico-siguiente": () => x.otroGrafico(1),
         "grafico-anterior": () => x.otroGrafico(-1),
         negro: () => setNegro(true),
@@ -321,8 +383,9 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
         tragar.current = !enLaBarra;
         return true;
       }
-      if (objetivo?.closest(".tb-vivo-buscador, .tb-vivo-declarar, .tb-menu, .tb-pres-atajos, .tb-pres-ctl")) return false;
+      if (objetivo?.closest(".tb-vivo-buscador, .tb-vivo-declarar, .tb-menu, .tb-pres-atajos, .tb-pres-ctl, .tb-resp")) return false;
       if (ya.buscador) control.current.cerrarBuscador();
+      else if (panelRef.current) setPanel(false);
       else if (m.atajos) m.alternarAtajos(false);
       else return false;
       tragar.current = true;
@@ -358,12 +421,24 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     const r = c.guardar(conDeclarar);
     if (r.tipo === "declarar") {
       c.cerrarBuscador();
-      setDeclarar(r.texto);
+      setDeclarar({ texto: r.texto, hacer: () => guardar(true) });
       return;
     }
     setDeclarar(null);
     if (r.tipo === "guardada") alGuardada(r.indice);
     else c.avisar(r.causa);
+  };
+  // Respuestas: reabrir una lleva a su escena; guardar las elegidas las suma al guion.
+  const abrirRespuesta = (clave: string) => {
+    const i = c.respuestas.abrir(clave);
+    setPanel(false);
+    if (i !== null && (i !== mandos.indice || mandos.fin)) mandos.ir(i);
+  };
+  const guardarRespuestas = (claves: readonly string[], conDeclarar = false): boolean => {
+    const r = c.respuestas.guardar(claves, conDeclarar);
+    setDeclarar(r.tipo === "declarar" ? { texto: r.texto, hacer: () => void guardarRespuestas(claves, true) } : null);
+    if (r.tipo === "no_se_puede") c.avisar(r.causa);
+    return r.tipo === "guardadas";
   };
   const elegir = (a: AccionDelBuscador) => {
     if (a.hecho.tipo === "guardar") guardar();
@@ -382,13 +457,23 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
 
   // El gráfico en foco, con su marco.
   const enFoco = exploracion.foco !== null;
-  const { enfocar: ponerEnFoco, volverAlGuion, irAlPaso, pasos, foco: focoVigente } = exploracion;
+  const { enfocar: ponerEnFoco, alLado, fichas, volverAlGuion, irAlPaso, pasos, foco: focoVigente } = exploracion;
   const foco: FocoDibujado | null = useMemo(
     () =>
       focoVigente
-        ? { ...focoVigente, alFoco: ponerEnFoco, marco: <HiloDePasos escena={indice + 1} pasos={pasos} titulo={focoVigente.titulo} alGuion={volverAlGuion} alPaso={irAlPaso} /> }
+        ? {
+            ...focoVigente,
+            alFoco: ponerEnFoco,
+            alLado,
+            marco: (
+              <>
+                <HiloDePasos escena={indice + 1} pasos={pasos} titulo={focoVigente.titulo} alGuion={volverAlGuion} alPaso={irAlPaso} />
+                <FichasDeFoco fichas={fichas} abierta={lista} alPulsar={alPulsarFicha} />
+              </>
+            ),
+          }
         : null,
-    [focoVigente, ponerEnFoco, indice, pasos, volverAlGuion, irAlPaso],
+    [focoVigente, ponerEnFoco, alLado, indice, pasos, volverAlGuion, irAlPaso, fichas, lista, alPulsarFicha],
   );
   const enfocables = useMemo(() => new Set(exploracion.enfocables), [exploracion.enfocables]);
   const ponerNegro = useCallback(() => setNegro(true), []);
@@ -428,6 +513,20 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     return unida ? { ancla: unida, limite: rect(marco), contenedor: rect(contenedor), punto: o.punto } : null;
   })();
 
+  // La lista de una ficha, debajo de ella.
+  const lugarDeLaLista = (() => {
+    const el = fichaAbierta ? fichaEnPantalla(fichaAbierta.clave) : null;
+    const contenedor = el?.closest(".tb-pres-lamina");
+    const marco = el?.closest(".tb-esc-marco");
+    if (!el || !contenedor || !marco) return null;
+    const r = (e: Element): Rect => {
+      const x = e.getBoundingClientRect();
+      return { left: x.left, top: x.top, right: x.right, bottom: x.bottom };
+    };
+    return { ancla: r(el), limite: r(marco), contenedor: r(contenedor) };
+  })();
+  const modeloDeLaLista = useMemo(() => fichaAbierta?.lista?.() ?? null, [fichaAbierta]);
+
   return (
     <>
       <Escenario
@@ -458,6 +557,19 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
           alCerrar={cerrarMenu}
         />
       ) : null}
+      {modeloDeLaLista && lugarDeLaLista ? (
+        <MenuDeOpcion
+          key={lista}
+          modelo={modeloDeLaLista}
+          ancla={lugarDeLaLista.ancla}
+          limite={lugarDeLaLista.limite}
+          contenedor={lugarDeLaLista.contenedor}
+          punto={null}
+          alElegir={elegirDeLaLista}
+          alCerrar={cerrarLista}
+        />
+      ) : null}
+      {panel && c.respuestas.total > 0 ? <PanelDeRespuestas lista={c.respuestas.listar()} alAbrir={abrirRespuesta} alAnclar={c.respuestas.anclar} alCerrar={() => setPanel(false)} /> : null}
       {c.buscador ? <BuscadorEnVivo acciones={c.acciones} alElegir={elegir} alCerrar={c.cerrarBuscador} /> : null}
       {declarar ? (
         <div
@@ -475,9 +587,9 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
             botones[j]?.focus();
           }}
         >
-          <p id="tb-vivo-declarar-txt">{declarar}</p>
+          <p id="tb-vivo-declarar-txt">{declarar.texto}</p>
           <div className="tb-vivo-declarar-acciones">
-            <button type="button" className="tb-vivo-b is-primario" ref={confirmar} onClick={() => guardar(true)}>
+            <button type="button" className="tb-vivo-b is-primario" ref={confirmar} onClick={() => declarar.hacer()}>
               Declarar y guardar
             </button>
             <button type="button" className="tb-vivo-b" onClick={() => setDeclarar(null)}>
@@ -489,7 +601,8 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
       <div className={`tb-vivo-aviso${c.mensaje ? " is-visible" : ""}${c.mensaje?.tipo === "error" ? " is-error" : ""}`} role="status" aria-live="polite">
         {c.mensaje?.texto ?? ""}
       </div>
-      {barra ? createPortal(<BarraDeSala mandos={mandos} control={c} alGuardar={() => guardar()} alNegro={ponerNegro} mas={mas} alMas={setMas} />, barra) : null}
+      {barra ? createPortal(<BarraDeSala mandos={mandos} control={c} alGuardar={() => guardar()} alNegro={ponerNegro} mas={mas} alMas={setMas} respuestas={panel} alRespuestas={setPanel} />, barra) : null}
+      {ranuraFinal && c.respuestas.total > 0 ? createPortal(<RespuestasFinales lista={c.respuestas.listar()} alGuardar={guardarRespuestas} alAbrir={abrirRespuesta} />, ranuraFinal) : null}
       <p className="tb-pres-anuncio" aria-live="polite">{focoVigente?.titulo ?? ""}</p>
       {negro && sala ? createPortal(<div className="tb-pres-negro" role="status" aria-label="Pantalla en negro" />, sala) : null}
     </>

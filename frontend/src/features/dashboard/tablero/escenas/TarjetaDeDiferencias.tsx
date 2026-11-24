@@ -246,6 +246,7 @@ export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, enF
     if (carga.estado === "error") return <p className="tb-tarj-vacio is-error">{carga.causa}</p>;
     if (carga.estado === "no_publicada") return <p className="tb-tarj-vacio">{carga.causa === "filtro" ? AVISO_SIN_ESTE_FILTRO.detalle : SIN_PUBLICAR}</p>;
     if (!vista) return <p className="tb-tarj-vacio">Calculando</p>;
+    if (vista.sinCifras !== null) return <p className="tb-tarj-vacio">{vista.sinCifras}</p>;
     return (
       <>
         {vista.leyenda ? (

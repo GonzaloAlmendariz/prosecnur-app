@@ -15,7 +15,7 @@
  */
 
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowLeftRight, BarChartHorizontal, Bookmark, ChevronLeft, ChevronRight, Filter, GitCompare, Maximize2, PencilLine, Sigma, Users } from "../../../../../vendor/lucide-react";
+import { ArrowLeftRight, BarChartHorizontal, Bookmark, Check, ChevronLeft, ChevronRight, Filter, GitCompare, Maximize2, PencilLine, Sigma, Users, X } from "../../../../../vendor/lucide-react";
 import { colocarMenu, type Rect } from "./colocacion";
 import type { AccionDelMenu, HechoDelMenu, IconoDelMenu, ModeloDelMenu, SubmenuDelMenu } from "./modeloDelMenu";
 import "./menu.css";
@@ -31,6 +31,7 @@ const ICONOS: Readonly<Record<IconoDelMenu, Icono>> = {
   grafico: BarChartHorizontal,
   base: Users,
   guardar: Bookmark,
+  quitar: X,
 };
 
 export type MenuDeOpcionProps = {
@@ -148,6 +149,7 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
         {Icono ? <Icono size={15} aria-hidden="true" className="tb-menu-ico" /> : null}
         <span className="tb-menu-txt">{a.texto}</span>
         {apagada && a.causa ? <span className={clase === "tb-menu-item" && a.causa !== yaDicha ? "tb-menu-causa" : "tb-solo-lector"}>{clase === "tb-menu-item" && a.causa !== yaDicha ? a.causa : `, ${a.causa}`}</span> : null}
+        {a.pulsada && clase === "tb-menu-item" ? <Check size={14} aria-hidden="true" className="tb-menu-ico is-elegida" /> : null}
         {a.sub && !apagada ? <ChevronRight size={14} aria-hidden="true" className="tb-menu-ico is-fin" /> : null}
       </button>
     );
@@ -210,7 +212,7 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
               <div key={g.clave} className={`tb-menu-grupo${g.principal ? " is-principal" : ""}`} role="group" aria-label={g.rotulo}>
                 {g.rotulo ? (
                   <p className="tb-menu-rotulo" aria-hidden="true">
-                    <ArrowLeftRight size={14} aria-hidden="true" />
+                    {g.principal ? <ArrowLeftRight size={14} aria-hidden="true" /> : null}
                     {g.rotulo}
                   </p>
                 ) : null}

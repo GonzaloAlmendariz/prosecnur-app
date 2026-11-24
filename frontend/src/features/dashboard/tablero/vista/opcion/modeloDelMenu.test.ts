@@ -5,12 +5,14 @@
 import { describe, expect, it } from "vitest";
 
 import { ESCENAS_VIVAS, FUENTE_VIVA, TABLERO_VIVO } from "../../arnes/vivoDelArnes";
-import { rotuloPropioDelFiltro } from "../../modelo/bases";
+import { BASE_SIN_ESTUDIO, rotuloPropioDelFiltro } from "../../modelo/bases";
 import { CAUSA_COMPARAR_Y_TARJETA, CAUSA_TARJETA_FUERA_DEL_ENCUADRE, conComparar, conFiltro, conTarjeta, conTraido, preguntasEnVivo, SIN_VIVO, type ContextoEnVivo } from "../../modelo/consultasEnVivo";
 import { ESPACIO_PORCENTAJE as E } from "../../modelo/formato";
 import type { Escena, Tablero } from "../../modelo/tipos";
 import {
-  CAUSA_AGRUPACION,
+  CAUSA_AGRUPACION_SIN_GUARDAR,
+  CAUSA_MISMA_PREGUNTA,
+  causaDeLaAgrupacion,
   CAUSA_AGRUPACION_FILTRO,
   CAUSA_CUATRO_GRAFICOS,
   CAUSA_DEL_TOPE,
@@ -24,6 +26,7 @@ import {
   type ModeloDelMenu,
   type OpcionDelMenu,
 } from "./modeloDelMenu";
+import type { GraficoEnfocable } from "../../escenas/escenaDelPaso";
 
 // Un tablero que declara distrito, sexo y nivel educativo como cortes (el del arnés declara solo distrito).
 const TABLERO: Tablero = { ...TABLERO_VIVO, cortes: { ...TABLERO_VIVO.cortes, variables: ["E_dist", "E_sex", "E_niv"] } };
@@ -38,28 +41,69 @@ const FORMAL: OpcionDelMenu = { bloque: "b_lab", lado: null, variable: "L_sit", 
 const grupo = (m: ModeloDelMenu, clave: string) => m.grupos.find((g) => g.clave === clave);
 const accion = (m: ModeloDelMenu, clave: string): AccionDelMenu | undefined => m.grupos.flatMap((g) => [...(g.fichas ?? []), ...g.acciones]).find((a) => a.clave === clave);
 
+const OTROS = { id: "g_otros", etiqueta: "Otras situaciones", codigos: ["5", "6"] };
+const EXTREMO = { id: "g_empleo", etiqueta: "Con empleo", codigos: ["1", "2"] };
+const conAgrupaciones: ContextoEnVivo = { ...ctx, tablero: { ...TABLERO, agrupaciones: { [BASE_SIN_ESTUDIO]: { L_sit: [OTROS, EXTREMO] } } } };
+
 describe("una agrupación de opciones", () => {
-  it("apaga comparar y filtrar con su causa: el motor las rechaza", () => {
-    const m = modeloDelMenu({ ctx, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: { ...FORMAL, codigo: "_otros", etiqueta: "Otros", agrupacion: true } });
-    expect(grupo(m, "comparar")?.aviso).toBe(CAUSA_AGRUPACION);
-    expect(grupo(m, "comparar")?.fichas?.map((f) => f.causa)).toEqual([CAUSA_AGRUPACION, CAUSA_AGRUPACION, CAUSA_AGRUPACION]);
-    expect(accion(m, "total")?.causa).toBe(CAUSA_AGRUPACION);
-    expect(accion(m, "otra")?.causa).toBe(CAUSA_AGRUPACION);
+  const deGrupo: OpcionDelMenu = { ...FORMAL, codigo: EXTREMO.id, etiqueta: EXTREMO.etiqueta, agrupacion: true };
+  const m = modeloDelMenu({ ctx: conAgrupaciones, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: deGrupo });
+  it("se compara por grupos, con el total y con otra respuesta que no la sume", () => {
+    expect(grupo(m, "comparar")?.aviso).toBeNull();
+    expect(grupo(m, "comparar")?.fichas?.map((f) => f.causa)).toEqual([null, null, null]);
+    expect(grupo(m, "comparar")?.fichas?.[0].hecho).toEqual({ tipo: "tarjeta", por: "E_dist", otra: null });
+    expect(accion(m, "total")?.causa).toBeNull();
+    expect(accion(m, "otra")?.sub?.acciones?.map((a) => a.texto)).toEqual(["Busca trabajo", "No trabaja ni busca", "No sabe", "Prefiere no responder", "Otras situaciones"]);
+  });
+  it("una opción se pone al lado de una agrupación que no la suma", () => {
+    const formal = modeloDelMenu({ ctx: conAgrupaciones, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: FORMAL });
+    expect(accion(formal, "otra")?.sub?.acciones?.map((a) => a.texto)).toContain("Otras situaciones");
+    expect(accion(formal, "otra")?.sub?.acciones?.map((a) => a.texto)).not.toContain("Con empleo");
+  });
+  it("no sirve como filtro y su tarjeta no se guarda en una escena, con su causa", () => {
     expect(accion(m, "filtrar")?.causa).toBe(CAUSA_AGRUPACION_FILTRO);
-    expect(accion(m, "resaltar")?.causa).toBeNull();
+    const conLaTarjeta = { ...SIN_VIVO, tarjeta: { bloque: "b_lab", lado: null, variable: "L_sit", codigo: EXTREMO.id, segmento: null } };
+    const abierta = modeloDelMenu({ ctx: conAgrupaciones, escena: escena("s-vivienda"), vivo: conLaTarjeta, comparacion: { por: "E_sex", otra: null }, opcion: FORMAL });
+    expect(accion(abierta, "guardar")?.causa).toBe(CAUSA_AGRUPACION_SIN_GUARDAR);
+    const deOpcion = { tarjeta: { ...conLaTarjeta.tarjeta, codigo: "1" } };
+    expect(causaDeLaAgrupacion(conAgrupaciones, deOpcion, { por: "E_sex", otra: null })).toBeNull();
+    expect(causaDeLaAgrupacion(conAgrupaciones, deOpcion, { por: "E_sex", otra: OTROS.id })).toBe(CAUSA_AGRUPACION_SIN_GUARDAR);
   });
 });
 
 describe("el menú en foco", () => {
-  const enFoco = (n: number) => modeloDelMenu({ ctx, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: FORMAL, disposicion: { tipo: "foco", clave: "u~b_lab" }, enfocables: ["u~b_lab", "u~b_viv"].slice(0, n), clave: "u~b_lab" });
-  it("filtrar los demás vuelve a la escena completa; sin otro gráfico, se apaga con su causa", () => {
-    expect(accion(enFoco(2), "filtrar")?.hecho).toMatchObject({ tipo: "estado", disposicion: { tipo: "escena" } });
+  const GRAFICOS: GraficoEnfocable[] = [
+    { clave: "u~b_lab", bloque: "b_lab", lado: null, nombre: "Situación laboral", tipo: "barras" },
+    { clave: "u~b_viv", bloque: "b_viv", lado: null, nombre: "Vivienda", tipo: "dona" },
+  ];
+  const enFoco = (n: number) => modeloDelMenu({ ctx, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: FORMAL, disposicion: { tipo: "foco", clave: "u~b_lab" }, enfocables: GRAFICOS.slice(0, n), clave: "u~b_lab" });
+  it("filtrar los demás abre la relación con el primero de la repisa; sin otro gráfico, se apaga con su causa", () => {
+    expect(accion(enFoco(2), "filtrar")?.hecho).toMatchObject({
+      tipo: "estado",
+      estado: { filtro: [{ variable: "L_sit", codigo: "1" }] },
+      disposicion: { tipo: "relacion", origen: "u~b_lab", variable: "L_sit", codigo: "1", destino: "u~b_viv" },
+    });
     expect(accion(enFoco(1), "filtrar")?.causa).toBe(CAUSA_SIN_OTRO_GRAFICO);
   });
-  it("ofrece guardar aunque solo se haya puesto en foco, y Foco solo en la escena", () => {
+  it("con dos a la vista, la opción de cualquiera filtra al otro y reemplaza el filtro de la relación anterior", () => {
+    const VIVIENDA: OpcionDelMenu = { ...FORMAL, bloque: "b_viv", variable: "V_viv", codigo: "1", etiqueta: "Propia" };
+    const vivo = conFiltro(SIN_VIVO, { variable: "L_sit", codigo: "1" });
+    const m = modeloDelMenu({ ctx, escena: escena("s-vivienda"), vivo, comparacion: null, opcion: VIVIENDA, disposicion: { tipo: "relacion", origen: "u~b_lab", variable: "L_sit", codigo: "1", destino: "u~b_viv" }, enfocables: GRAFICOS, clave: "u~b_viv" });
+    expect(accion(m, "filtrar")?.hecho).toMatchObject({ estado: { filtro: [{ variable: "V_viv", codigo: "1" }] }, disposicion: { tipo: "relacion", origen: "u~b_viv", destino: "u~b_lab" } });
+  });
+  it("si el otro gráfico es de la misma pregunta, la relación se apaga con su causa", () => {
+    const lados: GraficoEnfocable[] = [{ ...GRAFICOS[0], clave: "a~b_lab", lado: "a" }, { ...GRAFICOS[0], clave: "b~b_lab", lado: "b" }];
+    const m = modeloDelMenu({ ctx, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: { ...FORMAL, lado: "a" }, disposicion: { tipo: "foco", clave: "a~b_lab" }, enfocables: lados, clave: "a~b_lab" });
+    expect(accion(m, "filtrar")?.causa).toBe(CAUSA_MISMA_PREGUNTA);
+  });
+  it("lo que se trae va al lado del gráfico en foco", () => {
+    const traer = accion(enFoco(1), "traer")?.sub?.acciones?.find((a) => a.clave === "traer:S_seg");
+    expect(traer?.hecho).toMatchObject({ tipo: "estado", disposicion: { tipo: "dos", a: "u~b_lab", b: "u~envivo_1" } });
+  });
+  it("ofrece guardar aunque solo se haya puesto en foco, y Foco si no hay uno", () => {
     expect(accion(enFoco(2), "guardar")?.causa).toBeNull();
     expect(accion(enFoco(2), "foco")).toBeUndefined();
-    const m = modeloDelMenu({ ctx, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: FORMAL, enfocables: ["u~b_lab"], clave: "u~b_lab" });
+    const m = modeloDelMenu({ ctx, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: FORMAL, enfocables: GRAFICOS.slice(0, 1), clave: "u~b_lab" });
     expect(accion(m, "foco")?.hecho).toEqual({ tipo: "foco", clave: "u~b_lab" });
   });
 });

@@ -156,12 +156,12 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
 }
 
 /** Notas del pie que nacen del formato y de la comparación con el total. */
-export function notasDeBarras(r: Resultado, formato: FormatoDeBloque, comparar: boolean, filas: readonly Celda[]): string[] {
+export function notasDeBarras(r: Resultado, formato: FormatoDeBloque, comparar: boolean, filas: readonly Celda[], totalEnElPie = false): string[] {
   const notas: string[] = [];
   if (formato.referencia) notas.push(`La línea marca ${formato.referencia.rotulo || "la referencia"}: ${formatoPorcentaje(formato.referencia.valor, formato.decimales)}`);
   if (comparar) {
     const base = r.total?.base;
-    notas.push(`La marca en cada barra es el total del estudio${base !== null && base !== undefined ? ` (${formatoCasos(base)})` : ""}; la diferencia, en puntos`);
+    if (!totalEnElPie) notas.push(`La marca en cada barra es el total del estudio${base !== null && base !== undefined ? ` (${formatoCasos(base)})` : ""}; la diferencia, en puntos`);
     if (filas.some((c) => c.estado === "publicable" && c.valor_total === null)) notas.push("Sin marca donde el total del estudio no se publica");
   }
   const ocultas = filasConGrupos(r).opciones.length - filas.length;
@@ -216,7 +216,7 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar, formato.decimales);
   const comparar = !!r && comparaConTotal(!!bloque.consulta?.comparar_total, r.corte);
   const filasPie = r && situacion !== "sin_cifra" ? filasDeBarras(bloque, r, situacion, formato) : [];
-  const pie = carga.estado === "listo" && r ? [textoDeBase(r), ...notasDeBarras(r, formato, comparar && situacion === "publicable", filasPie)].filter(Boolean).join(". ") : null;
+  const pie = carga.estado === "listo" && r ? [textoDeBase(r), ...notasDeBarras(r, formato, comparar && situacion === "publicable", filasPie, contexto.totalEnElPie)].filter(Boolean).join(". ") : null;
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={pie} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(

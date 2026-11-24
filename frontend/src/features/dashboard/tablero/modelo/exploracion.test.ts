@@ -7,9 +7,13 @@ import { describe, expect, it } from "vitest";
 import { conComparar, conFiltro, conResaltada, conTraido, SIN_VIVO } from "./consultasEnVivo";
 import {
   alGuion,
+  alternarAncla,
   coherente,
+  condicionesDelPaso,
   crearHilo,
+  disposicionAlLado,
   enElGuion,
+  enRelacion,
   esElGuion,
   ESCENA_COMPLETA,
   irAlPaso,
@@ -22,6 +26,7 @@ import {
   poner,
   puedeRehacer,
   puedeRetomar,
+  reabrir,
   rehacer,
   respuestas,
   retomar,
@@ -189,7 +194,24 @@ describe("atrás, rehacer, retomar y volver al guion", () => {
   });
 
   it("respuestas: el último paso visto de cada escena explorada", () => {
-    expect(respuestas([h, crearHilo("s2"), alGuion(pasoAtras(h))]).map((r) => r.indice)).toEqual([3, 2]);
+    expect(respuestas([h, crearHilo("s2"), alGuion(pasoAtras(h))]).map((r) => r.paso)).toEqual([h.pasos[3], h.pasos[2]]);
+  });
+
+  it("respuestas: lo anclado queda aunque después se haga otra cosa, sin repetir el último", () => {
+    const anclado = alternarAncla(h, h.pasos[2]);
+    expect(respuestas([anclado]).map((r) => [r.paso, r.anclada])).toEqual([[h.pasos[2], true], [h.pasos[3], false]]);
+    // El último, anclado, se lista una vez.
+    expect(respuestas([alternarAncla(h, h.pasos[3])]).map((r) => r.anclada)).toEqual([true]);
+    const otro = poner(pasoAtras(pasoAtras(anclado)), con({ filtro: [HOMBRE] }));
+    expect(respuestas([otro])[0]).toMatchObject({ anclada: true, paso: h.pasos[2] });
+    expect(alternarAncla(anclado, h.pasos[2]).anclados).toEqual([]);
+  });
+
+  it("reabrir: va al paso si sigue en el hilo y, si no, lo suma", () => {
+    expect(reabrir(alGuion(h), h.pasos[1]).cursor).toBe(1);
+    const nuevo = reabrir(alGuion(h), con({ filtro: [HOMBRE] }, foco("u~z")));
+    expect(nuevo.pasos).toHaveLength(h.pasos.length + 1);
+    expect(nuevo.cursor).toBe(h.pasos.length);
   });
 });
 
@@ -199,6 +221,26 @@ describe("coherencias", () => {
   it("una relación sin el filtro de su fuente es dos a la vista; con otro código, lo sigue", () => {
     expect(coherente(paso({ disposicion: relacion("4") }), e).disposicion).toEqual({ tipo: "dos", a: "u~a", b: "u~b" });
     expect(coherente(con({ filtro: [{ variable: "seg", codigo: "1" }] }, relacion("4")), e).disposicion).toEqual(relacion("1"));
+  });
+
+  it("la tarjeta de un gráfico que no está a la vista no se queda; sin filtro no queda el total", () => {
+    expect(coherente(con({ tarjeta: { ...TARJETA, bloque: "c" } }, { tipo: "dos", a: "u~a", b: "u~b" }), { ...e, claves: ["u~a", "u~b", "u~c"] }).condiciones.tarjeta).toBeFalsy();
+    expect(coherente(con({ tarjeta: { ...TARJETA, bloque: "a" } }, { tipo: "dos", a: "u~a", b: "u~b" }), e).condiciones.tarjeta).toBeTruthy();
+    expect(coherente(con({ conTotal: true }), { ...e, conFiltro: false }).condiciones.conTotal).toBeUndefined();
+    expect(coherente(con({ conTotal: true, filtro: [MUJER] }), { ...e, conFiltro: true }).condiciones.conTotal).toBe(true);
+  });
+
+  it("al lado: de uno a dos; de dos, reemplaza al segundo; en una relación, al destino", () => {
+    expect(disposicionAlLado(foco("u~a"), "u~b")).toEqual({ tipo: "dos", a: "u~a", b: "u~b" });
+    expect(disposicionAlLado({ tipo: "dos", a: "u~a", b: "u~b" }, "u~c")).toEqual({ tipo: "dos", a: "u~a", b: "u~c" });
+    expect(disposicionAlLado(relacion("4"), "u~c")).toEqual({ ...relacion("4"), destino: "u~c" });
+    expect(disposicionAlLado(relacion("4"), "u~a")).toEqual(relacion("4"));
+  });
+
+  it("una relación lleva su filtro primero y quita el de la anterior, la comparación y la tarjeta", () => {
+    const r = enRelacion({ ...SIN_VIVO, filtro: [MUJER, { variable: "seg", codigo: "4" }], comparar: "nivel", tarjeta: TARJETA }, relacion("4"), { origen: "u~b", variable: "pro", codigo: "1", destino: "u~a" }, (c) => ({ ...c, tarjeta: null }));
+    expect(r.condiciones).toMatchObject({ filtro: [{ variable: "pro", codigo: "1" }, MUJER], comparar: null, tarjeta: null });
+    expect(r.disposicion).toEqual({ tipo: "relacion", origen: "u~b", variable: "pro", codigo: "1", destino: "u~a" });
   });
 
   it("un gráfico que ya no está devuelve la escena completa", () => {
@@ -267,5 +309,14 @@ describe("gráficos traídos en los rótulos", () => {
     expect(rotuloDelCambio(traido("x"), paso(), nombres)).toBe("Sin edad");
     expect(rotuloDelCambio(traido("x"), traido("y"), nombres)).toBe("Con ingreso");
     expect(rotuloDelCambio(traido("y"), traido("y", foco("u~envivo_1")), nombres)).toBe("Ingreso");
+  });
+});
+
+describe("lo que un paso tiene puesto", () => {
+  const n: NombresDelHilo = { grafico: (k) => k, pregunta: (v) => `P ${v}`, opcion: (_v, c) => `op ${c}`, grupo: (por) => (por === "total" ? null : `P ${por}`) };
+  it("filtros, comparación, tarjeta y total; el filtro de una relación lo dice su título", () => {
+    expect(condicionesDelPaso(con({ filtro: [MUJER], comparar: "nivel", conTotal: true }), n)).toEqual(["P sexo: op 2", "Por p nivel", "Frente al total"]);
+    expect(condicionesDelPaso(con({ tarjeta: TARJETA }, ESCENA_COMPLETA, { por: "total", otra: null }), n)).toEqual(["op 4, con el total"]);
+    expect(condicionesDelPaso(con({ filtro: [{ variable: "seg", codigo: "4" }, MUJER] }, relacion("4")), n)).toEqual(["P sexo: op 2"]);
   });
 });

@@ -77,12 +77,13 @@ const MARGEN_DE_LA_BARRA = 16;
 
 /**
  * La barra entra entera conservando los nombres mientras quepan: prueba con todos y, si se pasa del ancho de la
- * presentación, los botones ceden su nombre por escalones. Mide por layout (`offsetWidth`), antes de pintar.
+ * presentación, los botones ceden su nombre por escalones. Mide por layout (`offsetWidth`), antes de pintar. La barra de
+ * la sala tiene tope de ancho: lo que no cabe se sale de su caja sin agrandarla, y por eso cuenta también `scrollWidth`.
  */
 export function etiquetasQueCaben(ctl: HTMLElement, ancho: number): number {
   for (let n = 0; n <= ESCALONES_DE_LA_BARRA; n += 1) {
     ctl.dataset.cede = String(n);
-    if (ctl.offsetWidth <= ancho - 2 * MARGEN_DE_LA_BARRA) return n;
+    if (Math.max(ctl.offsetWidth, ctl.scrollWidth) <= ancho - 2 * MARGEN_DE_LA_BARRA) return n;
   }
   return ESCALONES_DE_LA_BARRA;
 }
@@ -128,6 +129,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   capas.current = { atajos, rejilla, mapa };
   const [sala, setSala] = useState<HTMLElement | null>(null);
   const [ranuraBarra, setRanuraBarra] = useState<HTMLDivElement | null>(null);
+  const [ranuraFinal, setRanuraFinal] = useState<HTMLDivElement | null>(null);
   const montarSala = useCallback((el: HTMLElement | null) => {
     raiz.current = el;
     setSala(el);
@@ -176,6 +178,8 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     },
   });
   indiceVigente.current = pres.indice;
+  // Los atajos se leen sobre lo que había: otra escena o la rejilla los cierra.
+  useEffect(() => setAtajos(false), [pres.indice, pres.fin, rejilla]);
 
   // Un clic en la lámina avanza, como en una presentación; un clic en un control de la lámina o del fin, no. En la app los
   // punteros son de la sala en vivo (`useGestos.ts`).
@@ -198,12 +202,18 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   // barra tiene (`vigilarLaBarra`).
   useLayoutEffect(() => {
     if (barra.current && raiz.current) etiquetasQueCaben(barra.current, raiz.current.clientWidth);
+    if (ranuraBarra && raiz.current) etiquetasQueCaben(ranuraBarra, raiz.current.clientWidth);
   });
   useEffect(() => {
     const el = raiz.current;
     const ctl = barra.current;
     return el && ctl ? vigilarLaBarra(ctl, el) : undefined;
   }, []);
+  // La barra de la sala recibe sus botones por un portal: se vigila igual, para que la X nunca quede fuera de la ventana.
+  useEffect(() => {
+    const el = raiz.current;
+    return el && ranuraBarra ? vigilarLaBarra(ranuraBarra, el) : undefined;
+  }, [ranuraBarra]);
 
   // Las partes de la lámina que entra se leen de su dibujo: la construcción avanza por las que tiene.
   const fijarPartes = pres.fijarPartes;
@@ -341,6 +351,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
                   mapa={mapa}
                   sala={sala}
                   barra={ranuraBarra}
+                  ranuraFinal={ranuraFinal}
                   mandos={mandos}
                   alGuardada={setIrA}
                   alCambiar={setEnVivo}
@@ -382,6 +393,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
             <div className="tb-pres-final" role="status">
               <b>Fin del recorrido</b>
               <span>{`${recorrido.nombre}, ${total} ${total === 1 ? unidad : `${unidad}s`}`}</span>
+              {enApp ? <div ref={setRanuraFinal} className="tb-pres-final-extra" /> : null}
               <div className="tb-pres-final-acciones">
                 <button type="button" className="tb-pres-b is-texto" onClick={pres.volverAlInicio}>
                   <Undo2 size={15} aria-hidden="true" />

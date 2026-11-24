@@ -98,12 +98,6 @@
   width: min(1480px, 100%);
 }
 
-/* El titular de cada apartado va en la letra del titular del recorrido: serifa en el estilo editorial (prototipo,
-   `leer-escena-4-1440.png`), la de la interfaz en sala y acento. La misma familia que `--lam-serifa`. */
-.tb-leer[data-estilo="editorial"] {
-  --leer-tit-fam: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
-}
-
 .tb-leer {
   display: grid;
   grid-template-columns: minmax(260px, min(400px, 34%)) minmax(0, 1fr);
@@ -152,7 +146,6 @@
 
 .tb-leer-apartado h3 {
   margin: 0;
-  font-family: var(--leer-tit-fam, inherit);
   font-size: var(--pulso-type-display-size);
   line-height: 1.2;
   font-weight: var(--pulso-weight-semibold);

@@ -272,6 +272,10 @@
   color: var(--tb-menu-tenue);
 }
 
+.tb-menu-item:not(:has(> .tb-menu-ico:first-child)) > .tb-menu-causa {
+  padding-left: 0;
+}
+
 .tb-menu-item:has(> .tb-menu-causa) > .tb-menu-txt {
   flex: 1 1 0;
 }

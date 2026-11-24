@@ -7,7 +7,7 @@
   user-select: none;
 }
 
-.tb-pres.con-sala :is(.tb-menu, .tb-vivo-buscador, .tb-pres-rejilla, .tb-tarj-cuerpo) {
+.tb-pres.con-sala :is(.tb-menu, .tb-vivo-buscador, .tb-pres-rejilla, .tb-tarj-cuerpo, .tb-resp) {
   touch-action: pan-y;
 }
 
@@ -53,6 +53,12 @@
 
 .tb-pres-ctl.is-sala .tb-sala-guion:not(:disabled) {
   color: color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
+}
+
+.tb-sala-cuenta {
+  min-width: 1.2em;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
 }
 
 .tb-sala-mas-lugar {
@@ -172,7 +178,7 @@
     padding: 0;
   }
 
-  .tb-pres[data-tactil] .tb-sala-txt {
+  .tb-pres[data-tactil] :is(.tb-sala-txt, .tb-sala-cuenta) {
     display: none;
   }
 }
@@ -183,7 +189,8 @@
     padding: 0;
   }
 
-  .tb-sala-txt {
+  .tb-sala-txt,
+  .tb-sala-cuenta {
     display: none;
   }
 }

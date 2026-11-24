@@ -216,11 +216,12 @@ function useGrupoDeRecorrido(origen: OrigenDeEscenas, recorrido: RecorridoDeEsce
     if (!activo) return null;
     const previa = lectura && lectura.clave !== clave ? lectura.cargas : null;
     if (lectura && lectura.clave === clave) return lectura.cargas;
-    // Sin la lectura de este estado todavía: lo que ya se veía queda atenuado y lo demás, cargando.
+    // Sin la lectura de este estado todavía: lo que ya se veía queda atenuado y lo demás, cargando. Solo si es la misma
+    // pregunta con los mismos grupos: los rótulos de una consulta con las cifras de otra serían otra cosa.
     return Object.fromEntries(
       activo.pagina.bloques.map((b): [string, CargaDeEscena] => {
         const c = previa?.[b.id];
-        return [b.id, c && c.estado === "listo" ? { ...c, esperando: true } : { estado: "cargando" }];
+        return [b.id, c && c.estado === "listo" && c.resultado && (c.resultado.cruce ?? null) === (b.consulta?.cruce ?? null) ? { ...c, esperando: true } : { estado: "cargando" }];
       }),
     );
     // `activo` cambia con `clave`: es lo que identifica el grupo.

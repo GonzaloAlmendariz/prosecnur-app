@@ -64,6 +64,8 @@ export type EtiquetasDeCategorias = Readonly<Record<string, Readonly<Record<stri
 export type ContextoDeBloque = {
   /** Un mapa en foco en la presentación: se acerca con sus botones y se arrastra. Sin esto, en una lámina queda quieto. */
   acercar?: boolean;
+  /** El pie de la escena ya dice qué es la raya del total y su base: el bloque no lo repite. */
+  totalEnElPie?: boolean;
   /** Rótulos y colores de la base del bloque (las capas del documento van por base; contrato E3, 15.1). */
   rotulos: Readonly<Record<string, string>>;
   paletas: PaletasDeBase;

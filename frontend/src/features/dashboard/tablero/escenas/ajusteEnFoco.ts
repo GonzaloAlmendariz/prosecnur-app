@@ -9,7 +9,7 @@
 
 import { rotulosEnteros } from "../bloques/cortePorPalabra";
 import { ajustarBloque, sinRepetirMovimientos } from "./ajuste";
-import { altoEnFoco, gruesoDeBarra } from "./disposicion";
+import { altoDeLaPareja, altoEnFoco, gruesoDeBarra } from "./disposicion";
 
 /** Letra de cuerpo de un bloque, en píxeles antes de su escala. */
 const LETRA_DEL_BLOQUE = 13;
@@ -44,11 +44,28 @@ function ajustarDibujo(slot: HTMLElement, lugar: HTMLElement, articulo: HTMLElem
   return null;
 }
 
-/** Ajusta un gráfico en foco a su lugar. `tope` es el alto de su lugar; devuelve la escala de su letra. */
-export function ajustarEnFoco(slot: HTMLElement, conTarjeta: boolean): number | null {
+/** Lo que quedó de un gráfico ajustado: la escala de su letra, su alto, sus filas y si llena su caja sin entrar entero. */
+type Ajustado = { zoom: number; alto: number; filas: number; lleno: boolean };
+
+/** El alto del enunciado sobre el dibujo, en unidades de lámina. */
+const altoDeLaCabeza = (slot: HTMLElement): number => slot.querySelector<HTMLElement>(":scope > .tb-esc-bloque-cab")?.offsetHeight ?? 0;
+
+/** El alto de un gráfico ya ajustado y el grueso de sus barras. */
+function ponerAlto(slot: HTMLElement, alto: number, filas: number, letra: number): void {
+  slot.style.height = `${Math.round(alto)}px`;
+  const lugar = slot.querySelector<HTMLElement>(".tb-lam-bloque");
+  const k = slot.getBoundingClientRect().height / (slot.offsetHeight || 1) || 1;
+  const cabecera = lugar && altoDeLaCabeza(slot) ? (lugar.getBoundingClientRect().top - slot.getBoundingClientRect().top) / k : 0;
+  if (filas) slot.style.setProperty("--foco-pista", String(gruesoDeBarra(alto - cabecera, filas, letra)));
+}
+
+/** Ajusta un gráfico en foco a su lugar, con un alto mínimo para su enunciado (`cabeza`, en unidades de lámina). */
+export function ajustarEnFoco(slot: HTMLElement, conTarjeta: boolean, cabeza = 0): Ajustado | null {
   const tope = Number(slot.dataset.alto) || slot.offsetHeight;
   slot.style.height = `${tope}px`;
   slot.style.removeProperty("--foco-pista");
+  if (cabeza > 0) slot.style.setProperty("--foco-cab", `${cabeza}px`);
+  else slot.style.removeProperty("--foco-cab");
   // El enunciado va a 0.8 de la letra del gráfico: se mide con la mayor y después toma la que quedó.
   slot.style.setProperty("--foco-letra", String((Number(slot.dataset.zoomMax) || 1) * LETRA_DEL_BLOQUE));
   rotulosEnteros(slot);
@@ -56,17 +73,17 @@ export function ajustarEnFoco(slot: HTMLElement, conTarjeta: boolean): number | 
   const marcoDelDibujo = dibujo?.querySelector<HTMLElement>(".tb-bloque");
   if (dibujo && marcoDelDibujo && DIBUJOS.has(dibujo.dataset.tipo ?? "") && slot.dataset.formaComparada === undefined) {
     const z = sinRepetirMovimientos(slot, () => ajustarDibujo(slot, dibujo, marcoDelDibujo));
-    if (z !== null) return z;
+    if (z !== null) return { zoom: z, alto: tope, filas: 0, lleno: false };
   }
   const r = ajustarBloque(slot);
   if (!r) return null;
   const letra = r.zoom * LETRA_DEL_BLOQUE;
   slot.style.setProperty("--foco-letra", letra.toFixed(1));
   // Ni con la letra menor entra: se queda con la caja entera y dice cuántas filas faltan.
-  if (r.lleno) return r.zoom;
+  if (r.lleno) return { zoom: r.zoom, alto: tope, filas: 0, lleno: true };
   const lugar = slot.querySelector<HTMLElement>(".tb-lam-bloque");
   const articulo = lugar?.querySelector<HTMLElement>(".tb-bloque");
-  if (!lugar || !articulo) return r.zoom;
+  if (!lugar || !articulo) return { zoom: r.zoom, alto: tope, filas: 0, lleno: true };
   slot.style.removeProperty("--esc-aire");
   const k = slot.getBoundingClientRect().height / (slot.offsetHeight || 1) || 1;
   const cab = slot.querySelector<HTMLElement>(":scope > .tb-esc-bloque-cab");
@@ -75,29 +92,45 @@ export function ajustarEnFoco(slot: HTMLElement, conTarjeta: boolean): number | 
   const filas = slot.querySelectorAll(FILAS_DE_FOCO).length;
   const alto = altoEnFoco({ tipo: lugar.dataset.tipo ?? "", comparado: slot.dataset.formaComparada !== undefined, filas, natural, letra, conTarjeta });
   slot.dataset.ajuste = "foco";
-  slot.style.height = `${Math.round(alto)}px`;
-  if (filas) slot.style.setProperty("--foco-pista", String(gruesoDeBarra(alto - cabecera, filas, letra)));
+  ponerAlto(slot, alto, filas, letra);
   // Las barras apiladas crecen si hay sitio; si con ellas la leyenda no entra, quedan de su alto natural.
   slot.removeAttribute("data-foco-justo");
   const cuerpo = articulo.querySelector<HTMLElement>(".tb-bloque-cuerpo");
   if (cuerpo && cuerpo.scrollHeight > cuerpo.clientHeight + 2) slot.setAttribute("data-foco-justo", "");
-  return r.zoom;
+  return { zoom: r.zoom, alto, filas, lleno: false };
 }
 
-/** Ajusta todos los gráficos en foco de una escena; dos a la vista llevan la misma letra. */
+/**
+ * Ajusta todos los gráficos en foco de una escena. Dos a la vista llevan la misma letra, sus enunciados miden lo mismo (las
+ * filas empiezan a la misma altura) y terminan a la misma altura.
+ */
 export function ajustarEscenaEnFoco(raiz: HTMLElement): void {
   const conTarjeta = raiz.querySelector(".tb-esc-lateral") !== null;
   const slots = [...raiz.querySelectorAll<HTMLElement>(".tb-esc-bloque[data-zoom-max]")];
-  const letras = slots.map((s) => ajustarEnFoco(s, conTarjeta));
-  const puestas = letras.filter((z): z is number => z !== null);
-  if (puestas.length < 2) return;
-  const menor = Math.min(...puestas);
-  slots.forEach((s, i) => {
-    const z = letras[i];
-    if (z === null || z <= menor) return;
+  const ajustados = slots.map((s) => ajustarEnFoco(s, conTarjeta));
+  const puestos = ajustados.filter((a): a is Ajustado => a !== null);
+  if (puestos.length < 2) return;
+  const menor = Math.min(...puestos.map((a) => a.zoom));
+  const conLetraComun = (s: HTMLElement, i: number, cabeza: number): void => {
     const suyo = s.dataset.zoomMax;
     s.dataset.zoomMax = String(menor);
-    ajustarEnFoco(s, conTarjeta);
+    ajustados[i] = ajustarEnFoco(s, conTarjeta, cabeza);
     s.dataset.zoomMax = suyo;
+  };
+  slots.forEach((s, i) => {
+    const a = ajustados[i];
+    if (a && a.zoom > menor) conLetraComun(s, i, 0);
+  });
+  const cabezas = slots.map(altoDeLaCabeza);
+  const mayor = Math.max(...cabezas);
+  slots.forEach((s, i) => {
+    if (cabezas[i] > 0 && cabezas[i] < mayor) conLetraComun(s, i, mayor);
+  });
+  const finales = ajustados.filter((a): a is Ajustado => a !== null);
+  const alto = altoDeLaPareja(finales.map((a) => a.alto), finales.map((a) => a.filas));
+  if (alto === null) return;
+  slots.forEach((s, i) => {
+    const a = ajustados[i];
+    if (a && !a.lleno && Math.abs(a.alto - alto) > 0.5) ponerAlto(s, alto, a.filas, a.zoom * LETRA_DEL_BLOQUE);
   });
 }

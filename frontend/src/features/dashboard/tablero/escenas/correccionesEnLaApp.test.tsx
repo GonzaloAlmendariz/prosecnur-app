@@ -114,6 +114,23 @@ describe("la cifra cuenta junto a su barra", () => {
     raiz.remove();
   });
 
+  it("si vuelve la cifra que se estaba viendo, la cuenta hacia la otra se deja: nunca queda una cifra vieja", async () => {
+    const raiz = document.createElement("div");
+    raiz.innerHTML = `<b class="tb-barra-valor">55.7 %</b>`;
+    const nodo = raiz.firstElementChild?.firstChild as Text;
+    const registro = (oldValue: string) => ({ type: "characterData", target: nodo, oldValue }) as unknown as MutationRecord;
+    // React escribió 55.7 y la cuenta pone el valor de partida, 62.0: esa escritura es suya.
+    contarHastaElNuevo({ nodo, antes: "62.0 %", ahora: "55.7 %" }, 10_000);
+    expect(nodo.data).toBe("62.0 %");
+    expect(cifrasQueCambiaron([registro("55.7 %")])).toEqual([]);
+    // React vuelve a escribir 62.0, el texto que ya se ve: es un cambio, y la cuenta hacia 55.7 se deja.
+    const [cambio] = cifrasQueCambiaron([registro("62.0 %")]);
+    expect(cambio).toEqual({ nodo, antes: "62.0 %", ahora: "62.0 %" });
+    contarHastaElNuevo(cambio, 10_000);
+    await new Promise((r) => setTimeout(r, 60));
+    expect(nodo.data).toBe("62.0 %");
+  });
+
   it("la cifra no desaparece: cuenta del valor anterior al nuevo con sus decimales y termina en el texto exacto", async () => {
     const nodo = document.createTextNode("31.2 %");
     const span = document.createElement("span");

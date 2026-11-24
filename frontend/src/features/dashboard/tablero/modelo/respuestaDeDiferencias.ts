@@ -25,6 +25,11 @@ export const MOTIVOS_DE_LA_TARJETA = [
   "sin_grupos_comparables",
   "misma_pregunta",
   "fuera_de_prueba",
+  // Agrupaciones (contrato E3, 20.11).
+  "agrupacion",
+  "agrupacion_ambigua",
+  "agrupacion_fuera_de_prueba",
+  "no_cuadra",
 ] as const;
 export type MotivoDeLaTarjeta = (typeof MOTIVOS_DE_LA_TARJETA)[number];
 
@@ -97,6 +102,7 @@ export type GrupoDeDiferencias = {
 };
 
 export type AvisoDeDiferencias = {
+  /** Texto libre del motor (`parte_abstenida`, `no_cuadra`, `agrupacion_homonima`...): la tarjeta escribe su mensaje, una vez. */
   codigo: string;
   mensaje: string;
   /** El resto de los campos del aviso (variables, grupos, códigos, casos), tal como llegan. */

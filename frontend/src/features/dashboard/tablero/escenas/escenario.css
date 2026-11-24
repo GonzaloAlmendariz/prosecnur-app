@@ -418,7 +418,6 @@
 
 .tb-esc-cita blockquote {
   margin: 0;
-  font-family: var(--lam-serifa);
   font-size: calc(23 * var(--lam-u));
   line-height: 1.38;
   color: var(--lam-tinta);

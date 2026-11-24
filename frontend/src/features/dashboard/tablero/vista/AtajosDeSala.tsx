@@ -6,6 +6,7 @@ const FILAS: readonly (readonly [readonly string[], string])[] = [
   [["Número", "Intro"], "Ir a esa escena"],
   [["Z"], "Foco o escena completa"],
   [["↑", "↓"], "Gráfico anterior y siguiente en foco"],
+  [["T"], "Frente al total"],
   [["V"], "Volver al guion"],
   [["R"], "Retomar"],
   [["Ctrl Z", "Ctrl Mayús Z"], "Deshacer y rehacer"],

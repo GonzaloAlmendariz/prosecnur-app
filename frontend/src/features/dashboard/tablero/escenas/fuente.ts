@@ -22,6 +22,7 @@ import type { GeoDelTablero } from "../modelo/geo";
 import type { Celda, Escena, Recorrido, Resultado, Tablero } from "../modelo/tipos";
 import type { DatosDelEstudio } from "../vista/maquetas/comun";
 import type { AccionDelBuscador, HechoEnVivo } from "../vista/accionesDelBuscador";
+import type { FichaDeFoco } from "../vista/fichas/modeloDeFichas";
 import type { HechoDelMenu, ModeloDelMenu } from "../vista/opcion/modeloDelMenu";
 import type { TarjetaParaDibujar } from "../modelo/tarjetaDeDiferencias";
 import type { NivelDePresentar } from "../modelo/exploracion";
@@ -131,8 +132,8 @@ export type FocoDeEscena = {
   repisa: readonly PiezaDeRepisa[];
 };
 
-/** El foco listo para dibujar: con su marco (hilo y título) y lo que hace una pieza de la repisa. */
-export type FocoDibujado = FocoDeEscena & { marco: ReactNode; alFoco?: (clave: string) => void };
+/** El foco listo para dibujar: con su marco (hilo, título y fichas) y lo que hace una pieza de la repisa. */
+export type FocoDibujado = FocoDeEscena & { marco: ReactNode; alFoco?: (clave: string) => void; alLado?: (clave: string) => void };
 
 /** El hilo de pasos de la escena: dónde se está y lo que se puede hacer desde ahí. */
 export type ControlDeExploracion = {
@@ -143,6 +144,14 @@ export type ControlDeExploracion = {
   /** Claves de los gráficos que se pueden poner en foco, en el orden de la escena. */
   enfocables: readonly string[];
   puede: { atras: boolean; rehacer: boolean; retomar: boolean };
+  /** Las fichas de condición del marco, en su orden; vacías en la escena completa. */
+  fichas: readonly FichaDeFoco[];
+  /** Lo que hace una ficha o una acción de su lista. */
+  hacer: (h: HechoDelMenu) => void;
+  /** Pone o quita la raya del total. Devuelve la causa por la que no se puede, o `null`. */
+  alternarTotal: () => string | null;
+  /** Pone un gráfico de la escena junto al que está a la vista. */
+  alLado: (clave: string) => void;
   enfocar: (clave: string) => void;
   escenaCompleta: () => void;
   /** ¿Hay un gráfico después (1) o antes (-1) del que está en foco? */
@@ -154,6 +163,31 @@ export type ControlDeExploracion = {
   retomar: () => void;
   irAlPaso: (indice: number) => void;
   volverAlGuion: () => void;
+};
+
+/** Una respuesta de "Respuestas": un paso de una escena, en palabras. */
+export type RespuestaVista = {
+  clave: string;
+  /** Número de la escena, desde 1. */
+  escena: number;
+  titulo: string;
+  condiciones: string[];
+  anclada: boolean;
+  /** Es lo que se ve. */
+  actual: boolean;
+  causaSinGuardar: string | null;
+};
+
+export type ResultadoDeGuardarVarias = { tipo: "guardadas"; cuantas: number } | { tipo: "declarar"; texto: string } | { tipo: "no_se_puede"; causa: string };
+
+/** Lo respondido en todas las escenas. */
+export type ControlDeRespuestas = {
+  total: number;
+  listar: () => RespuestaVista[];
+  /** Pide reabrir una respuesta; devuelve el lugar de su escena en el guion. */
+  abrir: (clave: string) => number | null;
+  anclar: (clave: string) => void;
+  guardar: (claves: readonly string[], declarar?: boolean) => ResultadoDeGuardarVarias;
 };
 
 /** Lo que Presentar deja manejar a la sala en vivo: sus mandos y cómo están. */
@@ -199,6 +233,7 @@ export type ControlDelVivo = {
   disponible: boolean;
   /** El hilo de pasos: gráfico en foco, paso atrás, retomar. */
   exploracion: ControlDeExploracion;
+  respuestas: ControlDeRespuestas;
   buscador: boolean;
   abrirBuscador: () => void;
   cerrarBuscador: () => void;
@@ -251,6 +286,8 @@ export type PropsDelVivo = {
   /** La sala (raíz de Presentar) y el lugar de su barra. */
   sala: HTMLElement | null;
   barra: HTMLElement | null;
+  /** Lugar de la lista de respuestas en la pantalla final; `null` si no se ve. */
+  ranuraFinal: HTMLElement | null;
   mandos: MandosDePresentar;
   /** Se espera una respuesta del motor: la barra de Presentar no se aparta mientras tanto. */
   alEsperar: (esperando: boolean) => void;

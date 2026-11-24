@@ -37,6 +37,8 @@ const ROTULO_DE_FILA = ".tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, th, [cl
  * 340 a 420 px (`bloques.css`); se deja margen para el relleno del cuerpo. La escala mayor se acota para no caer en la forma angosta si la caja lo permite.
  */
 const ANCHO_DE_LA_FORMA_ANCHA = 440;
+/** En foco, con dos gráficos a la vista, la letra manda: el ancho justo de la forma ancha de cada tipo (`bloques.css`). */
+const ANCHO_EN_FOCO: Readonly<Record<string, number>> = { barras: 384, multiple: 384, dona: 344 };
 /** Tipos que tienen forma angosta de filas (rótulo arriba, pista abajo): los demás crecen sin ese tope. */
 const CON_FORMA_ANGOSTA = new Set(["barras", "ranking", "multiple", "escala", "cruce", "comparar_bases", "dona"]);
 
@@ -222,7 +224,9 @@ function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
   const minimo = Number(slot.dataset.zoomMin) || 1;
   // El ancho del lugar sin escala (el del `.tb-lam-bloque` lleva la suya): el de la caja del bloque en la escena.
   const conForma = CON_FORMA_ANGOSTA.has(lugar.dataset.tipo ?? "");
-  const porAncho = conForma && slot.clientWidth > 0 ? Math.floor((slot.clientWidth / ANCHO_DE_LA_FORMA_ANCHA) * 100) / 100 : Infinity;
+  const enFoco = slot.closest("[data-disposicion]") !== null && slot.dataset.formaComparada === undefined;
+  const anchoDeLaFormaAncha = (enFoco ? ANCHO_EN_FOCO[lugar.dataset.tipo ?? ""] : undefined) ?? ANCHO_DE_LA_FORMA_ANCHA;
+  const porAncho = conForma && slot.clientWidth > 0 ? Math.floor((slot.clientWidth / anchoDeLaFormaAncha) * 100) / 100 : Infinity;
   // Con la tarjeta de diferencias el ancho no baja la letra de la menor de siempre (`zoomPreferido`): solo el alto.
   const max = Math.max(minimo, Number(slot.dataset.zoomPreferido) || 0, Math.min(Number(slot.dataset.zoomMax) || 1, porAncho));
   const min = Math.min(max, minimo);

@@ -31,7 +31,7 @@ import { bloquesDistintos, entradaDe, recomponer } from "./operacionesDeEscenas"
 import { MAX_ENTRADAS } from "./composiciones";
 import { MARCA_DE_ESCENA_VIVA } from "./idDeEscenaViva";
 import { rotuloCorto } from "./rotulos";
-import type { Bloque, Consulta, Escena, Filtro, GraficoPropio, Pagina, Recorrido, Tablero, TipoPregunta, VariableDeFuente } from "./tipos";
+import type { Agrupacion, Bloque, Consulta, Escena, Filtro, GraficoPropio, Pagina, Recorrido, Tablero, TipoPregunta, VariableDeFuente } from "./tipos";
 
 // --- Estado -----------------------------------------------------------------------------------
 
@@ -63,7 +63,8 @@ export type EstadoEnVivo = {
 
 export const SIN_VIVO: EstadoEnVivo = { filtro: [], comparar: null, traidos: [] };
 
-export const hayVivo = (v: EstadoEnVivo): boolean => v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0 || !!v.tarjeta || !!v.resaltada || !!v.cerrada;
+export const hayVivo = (v: EstadoEnVivo & { conTotal?: boolean }): boolean =>
+  v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0 || !!v.tarjeta || !!v.resaltada || !!v.cerrada || v.conTotal === true;
 
 /** El estado sin las partes vacías opcionales: dos estados iguales se escriben igual (el store los compara así). */
 export function limpioDeVivo(v: EstadoEnVivo): EstadoEnVivo {
@@ -363,6 +364,26 @@ export function conResaltada(vivo: EstadoEnVivo, r: ResaltadaEnVivo): EstadoEnVi
   return limpioDeVivo({ ...vivo, resaltada: igual ? null : r });
 }
 export const sinResaltada = (vivo: EstadoEnVivo): EstadoEnVivo => limpioDeVivo({ ...vivo, resaltada: null });
+
+/** Las agrupaciones que el tablero declara para una pregunta (en la base activa o, sin ella ahí, en la que las tenga). */
+export function agrupacionesDe(ctx: Pick<ContextoEnVivo, "tablero" | "activa">, variable: string): Agrupacion[] {
+  const { agrupaciones } = ctx.tablero;
+  const enLaActiva = ctx.activa ? agrupaciones[ctx.activa]?.[variable] : undefined;
+  return enLaActiva ?? Object.values(agrupaciones).find((porVariable) => porVariable[variable])?.[variable] ?? [];
+}
+
+/** El rótulo de una opción o de una agrupación de la pregunta. */
+export const etiquetaDeRespuesta = (ctx: Pick<ContextoEnVivo, "tablero" | "activa" | "preguntas">, variable: string, codigo: string): string =>
+  ctx.preguntas.get(variable)?.opciones.find((o) => o.codigo === codigo)?.etiqueta ?? agrupacionesDe(ctx, variable).find((g) => g.id === codigo)?.etiqueta ?? codigo;
+
+/** Las otras respuestas que se ponen al lado de una: opciones y agrupaciones que no suman lo mismo. */
+export function otrasRespuestas(ctx: Pick<ContextoEnVivo, "tablero" | "activa" | "preguntas">, variable: string, codigo: string): { codigo: string; etiqueta: string }[] {
+  const grupos = agrupacionesDe(ctx, variable);
+  const partes = new Set(grupos.find((g) => g.id === codigo)?.codigos ?? []);
+  const opciones = (ctx.preguntas.get(variable)?.opciones ?? []).filter((o) => o.codigo !== codigo && !partes.has(o.codigo));
+  const deGrupos = grupos.filter((g) => g.id !== codigo && !g.codigos.includes(codigo) && !g.codigos.some((x) => partes.has(x)));
+  return [...opciones, ...deGrupos.map((g) => ({ codigo: g.id, etiqueta: g.etiqueta || g.id }))];
+}
 
 /** Rótulo de un filtro para el lector: "Sexo: Mujer". */
 export function rotuloDeFiltroEnVivo(tablero: Tablero, preguntas: ReadonlyMap<string, PreguntaEnVivo>, f: Filtro): string {

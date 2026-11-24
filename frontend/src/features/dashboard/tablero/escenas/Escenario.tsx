@@ -284,7 +284,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
     if (llegada === "estado" && (previa.lateral?.clave ?? null) !== (actual.lateral?.clave ?? null)) llegada = "viaje";
     // Entre la escena y el foco, y entre dos gráficos en foco, siempre se vuela; con movimiento reducido, todo en su sitio.
     const deFoco = (previa.foco !== null || actual.foco !== null) && escenaDelGuion(previa.resuelta.escena.id) === escenaDelGuion(escena.id);
-    if (deFoco && llegada !== "corte") llegada = movimientoReducido ? "corte" : previa.foco !== null && actual.foco !== null && previa.foco.claves.join() === actual.foco.claves.join() && previa.lateral?.clave === actual.lateral?.clave ? "estado" : "viaje";
+    if (deFoco && llegada !== "corte") llegada = movimientoReducido ? "corte" : previa.foco !== null && actual.foco !== null && previa.foco.claves.join() === actual.foco.claves.join() && previa.foco.relacion === actual.foco.relacion && previa.lateral?.clave === actual.lateral?.clave ? "estado" : "viaje";
     const claveLateral = actual.lateral?.clave ?? null;
     const cortadas = el ? cortarLetras(el) : new Map<string, number>();
     const anterior: Rastro = { ...rastro.current, letras: new Map([...rastro.current.letras, ...cortadas]) };
@@ -308,7 +308,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       antes,
       llegada,
       porPartes: escena.movimiento.por_partes !== false,
-      entradaDe: (clave) => (clave === claveLateral ? ENTRADA_DEL_LATERAL : ladoDeEntrada(lugarEnPagina(fuente, escena, clave), anteriores)),
+      entradaDe: (clave) => (clave === claveLateral || (deFoco && actual.foco !== null) ? ENTRADA_DEL_LATERAL : ladoDeEntrada(lugarEnPagina(fuente, escena, clave), anteriores)),
       antesDeAnimar: () => {
         ajustarEscena(el);
         rastro.current = leerRastro(el);
@@ -399,7 +399,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
         />
       </div>
       {salida && salida.id === turno.current ? (
-        <div ref={capaQueSale} className={`tb-esc-capa is-saliendo${salida.foco ? " es-de-foco" : ""}`} data-llegada={salida.llegada} aria-hidden="true" key={`salida-${salida.id}`}>
+        <div ref={capaQueSale} className={`tb-esc-capa is-saliendo${salida.foco ? " es-de-foco" : ""}`} data-llegada={salida.llegada} data-entre-focos={salida.foco?.aFoco && salida.foco.desdeFoco ? "" : undefined} aria-hidden="true" key={`salida-${salida.id}`}>
           <CapaDeEscena fuente={fuente} de={salida.de} movimientoReducido mini ocultas={salida.ocultas} estatica />
         </div>
       ) : null}

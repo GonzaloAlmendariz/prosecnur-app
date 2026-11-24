@@ -166,3 +166,45 @@ describe("la proyección dibujable es la misma que la de R (contrato E3, 21.7, t
     });
   }
 });
+
+describe("la tarjeta de una agrupación (contrato E3, 20.11)", () => {
+  const CAUSA = "No se marcan diferencias: la pregunta no declara esta agrupación.";
+  const deGrupo = (extra: Record<string, unknown>) => ({ ...POR_SEXO, codigo: "g_acuerdo", etiqueta: "De acuerdo o muy de acuerdo", ...extra });
+
+  it.each(["agrupacion", "agrupacion_ambigua", "agrupacion_fuera_de_prueba", "no_cuadra"])("conoce el motivo %s: llega entero y sin anomalías", (motivo) => {
+    const r = normalizarRespuestaDeDiferencias(deGrupo({ estado: "abstencion", motivo, nota: [CAUSA] }));
+    expect(r.motivo).toBe(motivo);
+    expect(r.anomalias).toEqual([]);
+  });
+
+  it("sin cifras, la causa del motor va en lugar de las filas y no se repite en la nota", () => {
+    const v = vista(deGrupo({ estado: "abstencion", motivo: "agrupacion", total: { valor: null, base: null, estado: null }, grupos: [], nota: [CAUSA] }));
+    expect(v.sinCifras).toBe(CAUSA);
+    expect(v.nota).toEqual([]);
+    expect(v.columnas).toBe(false);
+  });
+
+  it("fuera de la prueba: las cifras se ven y la causa va en la nota", () => {
+    const causa = "La agrupación incluye una respuesta que no entra en la prueba: \"No sabe\".";
+    const v = vista(deGrupo({ estado: "abstencion", motivo: "agrupacion_fuera_de_prueba", nota: [causa] }));
+    expect(v.sinCifras).toBeNull();
+    expect(v.secciones[0].filas[0].barra.valor).not.toBe("");
+    expect(v.nota[0]).toEqual([{ tipo: "texto", texto: causa }]);
+  });
+
+  it("un grupo que no cuadra va sin cifra, sin base y con su texto; el de una opción conserva su cifra, sin marca", () => {
+    const sinCifra = g("2", "Mujer", null as unknown as number, null as unknown as number, { motivo: "no_cuadra", motivo_texto: "Sin cifra: la prueba y el cruce no cuentan los mismos casos en este grupo." });
+    const conCifra = g("1", "Hombre", 640, 0.5, { motivo: "no_cuadra", veredicto: "no_comparable" });
+    const [hombre, mujer] = vista(deGrupo({ estado: "abstencion", motivo: "no_cuadra", grupos: [conCifra, sinCifra] })).secciones[0].filas;
+    expect(mujer).toMatchObject({ referencia: true, base: "", barra: { valor: "", ancho: 0 }, diferencia: "", motivo: "Sin cifra: la prueba y el cruce no cuentan los mismos casos en este grupo." });
+    expect(hombre).toMatchObject({ referencia: false, base: "640", marca: null, motivo: null });
+    expect(hombre.barra.valor).not.toBe("");
+  });
+
+  it("con el total, el cruce que no se prueba se dice una vez", () => {
+    const linea = "Por distrito no se marcan diferencias: la agrupación incluye una respuesta que no entra en la prueba.";
+    const v = vista({ ...CON_EL_TOTAL, estado: "abstencion", partes: [], nota: [linea], avisos: [{ codigo: "parte_abstenida", mensaje: linea, por: ["M5_district"], motivo: "agrupacion_fuera_de_prueba" }] });
+    expect(v.nota).toEqual([[{ tipo: "texto", texto: linea }]]);
+    expect(v.sinCifras).toBeNull();
+  });
+});

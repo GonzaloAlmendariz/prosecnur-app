@@ -266,6 +266,11 @@ body.tb-pres-abierta {
   color: color-mix(in srgb, var(--pulso-surface) 70%, transparent);
 }
 
+/* Lo respondido en vivo, si hubo algo: toma el alto que le deja el cartel. */
+.tb-pres-final-extra {
+  display: contents;
+}
+
 .tb-pres-final-acciones {
   display: flex;
   gap: var(--pulso-space-2);

@@ -47,6 +47,8 @@ export type Hilo = {
   cursor: number;
   /** El paso al que vuelve "Retomar". */
   retomar: number;
+  /** Pasos anclados: quedan en "Respuestas" aunque después se haga otra cosa. */
+  anclados?: readonly Paso[];
 };
 
 /** Pasos que guarda un hilo, sin contar el guion. */
@@ -82,7 +84,7 @@ export function mismoPaso(a: Paso, b: Paso): boolean {
 }
 
 /** ¿El paso es el guion tal cual? */
-export const esElGuion = (p: Paso): boolean => p.disposicion.tipo === "escena" && !hayVivo(p.condiciones) && p.condiciones.conTotal !== true;
+export const esElGuion = (p: Paso): boolean => p.disposicion.tipo === "escena" && !hayVivo(p.condiciones);
 
 /** Dónde se está: el guion, la escena con cambios, un gráfico en foco o dos a la vista (o una relación). */
 export type NivelDePresentar = "guion" | "escena" | "foco" | "dos";
@@ -161,17 +163,44 @@ export function clavesDeLaDisposicion(d: Disposicion): string[] {
   }
 }
 
+/** La disposición con `clave` a la vista junto al gráfico que se estaba mirando; en la escena completa, la misma escena. */
+export function disposicionAlLado(d: Disposicion, clave: string): Disposicion {
+  switch (d.tipo) {
+    case "escena":
+      return d;
+    case "foco":
+      return d.clave === clave ? d : { tipo: "dos", a: d.clave, b: clave };
+    case "dos":
+      return clave === d.a || clave === d.b ? d : { ...d, b: clave };
+    case "relacion":
+      return clave === d.origen || clave === d.destino ? d : { ...d, destino: clave };
+  }
+}
+
+/**
+ * Una opción de un gráfico filtra a otro (diseño, sección 2): el filtro de esa opción va primero, en lugar del de la relación
+ * anterior, y se quitan la comparación y la tarjeta.
+ */
+export function enRelacion(c: Condiciones, antes: Disposicion, r: { origen: string; variable: string; codigo: string; destino: string }, cerrarTarjeta: (c: Condiciones) => Condiciones): { condiciones: Condiciones; disposicion: Disposicion } {
+  const sinLaAnterior = antes.tipo === "relacion" ? c.filtro.filter((f) => f.variable !== antes.variable) : c.filtro;
+  const filtro: Filtro[] = [{ variable: r.variable, codigo: r.codigo }, ...sinLaAnterior.filter((f) => f.variable !== r.variable)];
+  return { condiciones: cerrarTarjeta({ ...c, filtro, comparar: null }), disposicion: { tipo: "relacion", ...r } };
+}
+
 /** Lo que hay que saber de la escena para que un paso sea coherente con ella. */
 export type EscenaDelPaso = {
   /** Gráficos que se pueden poner en foco, en el orden de la escena, con lo ya traído. */
   claves: readonly string[];
   /** La clave del gráfico de una tarjeta. */
   claveDeLaTarjeta: (t: { bloque: string; lado: "a" | "b" | null }) => string;
+  /** ¿Algún gráfico de la escena tiene un filtro? Sin ninguno, "Frente al total" no dice nada. Sin dato, sí. */
+  conFiltro?: boolean;
 };
 
 /**
  * El paso coherente con su escena (sección 2, "Coherencias"): una relación sin el filtro de su fuente es dos a la vista; un
- * gráfico que ya no está en la escena devuelve la escena completa; la tarjeta de otro gráfico no se queda en foco.
+ * gráfico que ya no está en la escena devuelve la escena completa; la tarjeta de un gráfico que no está a la vista no se queda en
+ * foco; sin ningún filtro no hay total con que comparar.
  */
 export function coherente(p: Paso, e: EscenaDelPaso): Paso {
   let d = p.disposicion;
@@ -183,9 +212,11 @@ export function coherente(p: Paso, e: EscenaDelPaso): Paso {
     d = f ? { ...d, codigo: f.codigo } : { tipo: "dos", a: origen, b: destino };
   }
   if (clavesDeLaDisposicion(d).some((k) => !e.claves.includes(k))) d = ESCENA_COMPLETA;
-  if (c.tarjeta && d.tipo === "foco" && e.claveDeLaTarjeta(c.tarjeta) !== d.clave) c = { ...c, tarjeta: null };
+  const visibles = clavesDeLaDisposicion(d);
+  if (c.tarjeta && visibles.length && !visibles.includes(e.claveDeLaTarjeta(c.tarjeta))) c = { ...c, tarjeta: null };
   if (!c.tarjeta) comparacion = null;
-  return { disposicion: d, condiciones: { ...limpioDeVivo(c), ...(c.conTotal ? { conTotal: true } : {}) }, comparacion };
+  const { conTotal, ...resto } = c;
+  return { disposicion: d, condiciones: { ...limpioDeVivo(resto), ...(conTotal && e.conFiltro !== false ? { conTotal: true } : {}) }, comparacion };
 }
 
 /**
@@ -207,8 +238,10 @@ export function hiloCoherente(h: Hilo, cohere: (p: Paso) => Paso): Hilo {
     }
     if (!igual) cambio = true;
   }
-  if (!cambio) return h;
-  return { ...h, pasos, cursor: lugar[h.cursor] ?? 0, retomar: lugar[h.retomar] || pasos.length - 1 };
+  const anclados = (h.anclados ?? []).map(cohere).filter((p) => !esElGuion(p));
+  const iguales = anclados.length === (h.anclados ?? []).length && anclados.every((p, i) => mismoPaso(p, (h.anclados ?? [])[i]));
+  if (!cambio) return iguales ? h : { ...h, anclados };
+  return { ...h, anclados, pasos, cursor: lugar[h.cursor] ?? 0, retomar: lugar[h.retomar] || pasos.length - 1 };
 }
 
 /** El gráfico que sigue o el anterior al de foco, o `null` en el extremo. */
@@ -273,11 +306,43 @@ export function pasosDelHilo(h: Hilo, n: NombresDelHilo): { indice: number; text
 
 // --- Respuestas ---------------------------------------------------------------------------------------
 
-/** El último paso visto de cada escena explorada: lo que listará "Respuestas". */
-export function respuestas(hilos: readonly Hilo[]): { escena: string; indice: number; paso: Paso }[] {
+/** Lo que un paso tiene puesto, en palabras: filtros, comparación, tarjeta y total. */
+export function condicionesDelPaso(p: Paso, n: NombresDelHilo): string[] {
+  const c = p.condiciones;
+  const t = c.tarjeta;
+  const grupo = p.comparacion ? n.grupo(p.comparacion.por) : null;
+  // El filtro de una relación ya lo dice su título.
+  const d = p.disposicion;
+  const filtros = c.filtro.filter((f) => !(d.tipo === "relacion" && f.variable === d.variable));
+  return [
+    ...filtros.map((f) => `${n.pregunta(f.variable)}: ${n.opcion(f.variable, f.codigo)}`),
+    ...(c.comparar ? [`Por ${minuscula(n.pregunta(c.comparar))}`] : []),
+    ...(t ? [`${n.opcion(t.variable, t.codigo)}, ${grupo === null ? "con el total" : `por ${minuscula(grupo)}`}`] : []),
+    ...(c.conTotal ? ["Frente al total"] : []),
+    ...(c.resaltada ? [`${n.opcion(c.resaltada.variable, c.resaltada.codigo)}, resaltada`] : []),
+  ];
+}
+
+export type Respuesta = { escena: string; paso: Paso; anclada: boolean };
+
+/** El último paso visto de cada escena explorada y los anclados, en el orden en que se exploraron las escenas. */
+export function respuestas(hilos: readonly Hilo[]): Respuesta[] {
   return hilos.flatMap((h) => {
-    const indice = h.cursor > 0 ? h.cursor : h.retomar;
-    const paso = h.pasos[indice];
-    return indice > 0 && paso ? [{ escena: h.escena, indice, paso }] : [];
+    const anclados = h.anclados ?? [];
+    const ultimo = h.pasos[h.cursor > 0 ? h.cursor : h.retomar];
+    const conUltimo = ultimo && !esElGuion(ultimo) && !anclados.some((p) => mismoPaso(p, ultimo)) ? [{ escena: h.escena, paso: ultimo, anclada: false }] : [];
+    return [...anclados.map((paso) => ({ escena: h.escena, paso, anclada: true })), ...conUltimo];
   });
+}
+
+/** Ancla un paso, o lo suelta si ya lo estaba. */
+export function alternarAncla(h: Hilo, p: Paso): Hilo {
+  const anclados = h.anclados ?? [];
+  return { ...h, anclados: anclados.some((x) => mismoPaso(x, p)) ? anclados.filter((x) => !mismoPaso(x, p)) : [...anclados, p] };
+}
+
+/** El hilo en un paso respondido antes: el suyo, si sigue en el hilo, o uno nuevo. */
+export function reabrir(h: Hilo, p: Paso): Hilo {
+  const i = h.pasos.findIndex((x, k) => k > 0 && mismoPaso(x, p));
+  return i > 0 ? { ...h, cursor: i, retomar: i } : poner({ ...h, cursor: h.pasos.length - 1 }, p);
 }

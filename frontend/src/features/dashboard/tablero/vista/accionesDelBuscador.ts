@@ -33,6 +33,9 @@ import {
   type EstadoEnVivo,
   type PreguntaEnVivo,
 } from "../modelo/consultasEnVivo";
+import { escenaDelPaso } from "../escenas/escenaDelPaso";
+import { claveDeEntrada } from "../escenas/entradas";
+import { disposicionAlLado, ESCENA_COMPLETA, type Condiciones, type Disposicion } from "../modelo/exploracion";
 import type { Escena, Filtro } from "../modelo/tipos";
 import { recortesDistintos } from "../bloques/recorteDistintivo";
 
@@ -40,7 +43,7 @@ export type GrupoDelBuscador = "Guion" | "Filtrar" | "Comparar por" | "Traer un 
 
 /** Lo que hace una acción del buscador. */
 export type HechoEnVivo =
-  | { tipo: "estado"; estado: EstadoEnVivo }
+  | { tipo: "estado"; estado: EstadoEnVivo; disposicion?: Disposicion }
   | { tipo: "volver" }
   | { tipo: "guardar" };
 
@@ -94,7 +97,7 @@ const CAUSAS_TRAER = {
 const minuscula = (t: string): string => t.charAt(0).toLocaleLowerCase("es") + t.slice(1);
 
 /** Las preguntas que el buscador puede usar para filtrar o comparar: de respuesta única y, en modo estricto, declaradas. */
-function paraCortar(ctx: ContextoEnVivo): PreguntaEnVivo[] {
+export function preguntasParaCortar(ctx: ContextoEnVivo): PreguntaEnVivo[] {
   const estricto = ctx.tablero.proteccion === "estricta";
   const declaradas = new Set(ctx.tablero.cortes.variables);
   return [...ctx.preguntas.values()].filter((p) => p.corte && p.opciones.length > 0 && (!estricto || declaradas.has(p.variable)));
@@ -103,15 +106,18 @@ function paraCortar(ctx: ContextoEnVivo): PreguntaEnVivo[] {
 /**
  * Todas las acciones del buscador para la escena del guion `escena` con lo hecho en vivo `vivo`. Primero las del guion
  * (quitar, volver, guardar), después filtrar, comparar y traer, con las preguntas declaradas como filtro del tablero
- * delante.
+ * delante. Con un gráfico en foco o dos a la vista (`disposicion`) cuentan los que se ven, y el que se trae se pone al lado.
  */
-export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: EstadoEnVivo): AccionDelBuscador[] {
+export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: EstadoEnVivo, disposicion: Disposicion = ESCENA_COMPLETA): AccionDelBuscador[] {
   if (escena.clase !== null) return [];
-  const actual = escenaEnVivo(ctx, escena, vivo);
+  const enFoco = disposicion.tipo !== "escena";
+  const ver = (v: EstadoEnVivo, d: Disposicion = disposicion) => (d.tipo === "escena" ? escenaEnVivo(ctx, escena, v) : escenaDelPaso(ctx, escena, { disposicion: d, condiciones: v, comparacion: null }, 1));
+  const completa = escenaEnVivo(ctx, escena, vivo);
+  const actual = enFoco ? ver(vivo) : completa;
   const declaradas = new Set(ctx.tablero.cortes.variables);
   const orden = (a: PreguntaEnVivo, b: PreguntaEnVivo) => Number(declaradas.has(b.variable)) - Number(declaradas.has(a.variable));
-  const cortables = paraCortar(ctx).sort(orden);
-  const excede = (v: EstadoEnVivo) => excedeElTope(ctx, escenaEnVivo(ctx, escena, v));
+  const cortables = preguntasParaCortar(ctx).sort(orden);
+  const excede = (v: EstadoEnVivo, d: Disposicion = disposicion) => excedeElTope(ctx, ver(v, d));
   const salida: AccionDelBuscador[] = [];
   const rotulo = (f: Filtro) => rotuloDeFiltroEnVivo(ctx.tablero, ctx.preguntas, f);
 
@@ -120,7 +126,7 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
     vivo.tarjeta || actual.escena.estado.diferencias
       ? [{ clave: "cerrar-tarjeta", grupo: "Guion", texto: "Cerrar la tarjeta de diferencias", causa: null, hecho: { tipo: "estado", estado: sinTarjeta(vivo, escena) } }]
       : [];
-  if (!hayVivo(vivo)) salida.push(...cerrarLaTarjeta);
+  if (!hayVivo(vivo) && !enFoco) salida.push(...cerrarLaTarjeta);
   else {
     salida.push({ clave: "volver", grupo: "Guion", texto: "Volver al guion", pista: "Esc", causa: null, hecho: { tipo: "volver" } });
     salida.push({ clave: "guardar", grupo: "Guion", texto: "Guardar como escena", causa: causaDeNoGuardar(actual.escena, vivo), hecho: { tipo: "guardar" } });
@@ -171,28 +177,30 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
     const paraComparar = cortables.filter((p) => p.variable !== actual.escena.estado.comparar && !(propias.size === 1 && propias.has(p.variable)));
     const nombres = textosDistintos(paraComparar.map(nombreEnElBuscador));
     paraComparar.forEach((p, i) => {
-      const v = conComparar(vivo, p.variable);
+      // En foco comparar quita la tarjeta y la raya del total, como su ficha.
+      const v: Condiciones = enFoco ? { ...conComparar(vivo, p.variable), tarjeta: null, conTotal: false } : conComparar(vivo, p.variable);
       const causa = fueraDeLaActiva ? CAUSA_BASE : excede(v) ? causaDelTope("comparar") : null;
       salida.push({ clave: `comparar:${p.variable}`, grupo: "Comparar por", texto: nombres[i], causa, hecho: { tipo: "estado", estado: v } });
     });
   }
 
   // Traer un gráfico: cualquier pregunta del estudio, con la consulta de partida de Diseño.
-  const traer = puedeTraer(actual.escena);
+  const traer = puedeTraer(completa.escena);
   const enEscena = new Set(
-    [...actual.escena.encuadre.bloques.map((x) => x.bloque)].flatMap((id) => {
-      const b = [...ctx.tablero.paginas.flatMap((pg) => pg.bloques), ...actual.recorrido.graficos].find((y) => y.id === id);
+    [...completa.escena.encuadre.bloques.map((x) => x.bloque)].flatMap((id) => {
+      const b = [...ctx.tablero.paginas.flatMap((pg) => pg.bloques), ...completa.recorrido.graficos].find((y) => y.id === id);
       return b?.consulta?.variables.length === 1 ? [b.consulta.variables[0]] : [];
     }),
   );
   const paraTraer = [...ctx.preguntas.values()].filter((p) => !enEscena.has(p.variable));
   const traibles = textosDistintos(paraTraer.map(nombreEnElBuscador));
   paraTraer.forEach((p, i) => {
-    const v = conTraido(vivo, p.variable);
-    const causa = traer !== "si" ? CAUSAS_TRAER[traer] : excede(v) ? causaDelTope("traer un gráfico") : null;
+    const v = conTraido(enFoco && vivo.tarjeta ? sinTarjeta(vivo, escena) : vivo, p.variable);
+    const suya = enFoco ? disposicionAlLado(disposicion, claveDeEntrada({ bloque: v.traidos[v.traidos.length - 1].id, lado: null })) : undefined;
+    const causa = traer !== "si" ? CAUSAS_TRAER[traer] : excede(v, suya) ? causaDelTope("traer un gráfico") : null;
     // Con rótulo propio, el enunciado va debajo; sin él, el texto ya es el enunciado.
     const detalle = p.propio && p.enunciado.trim() && p.enunciado.trim() !== p.nombre ? p.enunciado.trim() : undefined;
-    salida.push({ clave: `traer:${p.variable}`, grupo: "Traer un gráfico", texto: traibles[i], detalle, causa, hecho: { tipo: "estado", estado: v } });
+    salida.push({ clave: `traer:${p.variable}`, grupo: "Traer un gráfico", texto: traibles[i], detalle, causa, hecho: { tipo: "estado", estado: v, ...(suya ? { disposicion: suya } : {}) } });
   });
   return salida;
 }

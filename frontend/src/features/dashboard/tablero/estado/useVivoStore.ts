@@ -23,23 +23,23 @@ import { resolverEscena, type GrupoDeCarga } from "../escenas/entradas";
 import type { ControlDelVivo, EntradaDelVivo, FuenteDeEscenas, MensajeDelVivo, ResultadoDeGuardar, UsarTarjetaDeEscena } from "../escenas/fuente";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
 import {
-  hayVivo,
   limpioDeVivo,
   preguntasEnVivo,
   type ContextoEnVivo,
-  type EstadoEnVivo,
   type PreguntaEnVivo,
 } from "../modelo/consultasEnVivo";
-import { guardarLoEnVivo, textoDeDeclarar } from "../modelo/escenaDeLoEnVivo";
-import { escenaDelPaso, escenaParaGuardar } from "../escenas/escenaDelPaso";
-import { alGuion, crearHilo, enElGuion, ESCENA_COMPLETA, hiloCoherente, mismoPaso, nivelDelHilo, pasoActual, PASO_DEL_GUION, poner, type Condiciones, type Disposicion, type Hilo, type Paso } from "../modelo/exploracion";
+import { textoDeDeclarar } from "../modelo/escenaDeLoEnVivo";
+import { escenaDelPaso } from "../escenas/escenaDelPaso";
+import { guardarPaso, SIN_NADA_QUE_GUARDAR } from "../escenas/guardarPaso";
+import { alGuion, alternarAncla, crearHilo, enElGuion, hiloCoherente, mismoPaso, nivelDelHilo, pasoActual, PASO_DEL_GUION, poner, type Condiciones, type Disposicion, type Hilo, type Paso } from "../modelo/exploracion";
 import { pedidoDeLaEscena } from "../modelo/tarjetaGuardada";
-import type { Bloque, DiferenciasDeEscena, Escena, Pagina } from "../modelo/tipos";
+import type { Bloque, Escena, Pagina } from "../modelo/tipos";
 import { tituloCortoDelBloque } from "../recorridos/laminasDePartida";
 import { accionesDelBuscador, type HechoEnVivo } from "../vista/accionesDelBuscador";
 import type { ComparacionDeTarjeta, OpcionDelMenu } from "../vista/opcion/modeloDelMenu";
 import { CAUSA_GENERAL } from "./causaDeError";
 import { useExploracion } from "./useExploracion";
+import { useRespuestas } from "./useRespuestas";
 import { AVISO_SIN_SEGUNDO_FILTRO } from "./resolverConTope";
 import { useTableroStore } from "./useTableroStore";
 import { usarOpcionEnVivo } from "./useOpcionEnVivo";
@@ -64,6 +64,12 @@ type VivoState = {
   /** La opción pulsada cuyo menú está abierto (menú de una opción). */
   menu: OpcionDelMenu | null;
   mensaje: MensajeDelVivo | null;
+  /** Una respuesta que se reabre al llegar a su escena. */
+  porReabrir: { escena: string; paso: Paso } | null;
+  /** Ancla (o suelta) un paso de la escena en "Respuestas". */
+  anclar: (escena: string, paso: Paso) => void;
+  pedirReabrir: (escena: string, paso: Paso) => void;
+  olvidarReabrir: () => void;
   /** Otra escena: la anterior vuelve a su guion, con su hilo retomable. El aviso, si lo hay, se queda. */
   entrarEn: (escena: string) => void;
   proponer: (escena: string, condiciones: Condiciones, cambio?: CambioDePaso) => void;
@@ -88,7 +94,7 @@ type VivoState = {
   reiniciar: () => void;
 };
 
-const INICIAL = { escena: null, hilos: {}, version: 0, propuesta: null, buscador: false, menu: null, mensaje: null };
+const INICIAL = { escena: null, hilos: {}, version: 0, propuesta: null, buscador: false, menu: null, mensaje: null, porReabrir: null };
 const SIN_HILO = crearHilo("");
 
 /** El hilo de una escena (nuevo, en el guion, si todavía no se exploró). */
@@ -139,11 +145,16 @@ export const useVivoStore = create<VivoState>((set, get) => ({
     else set({ escena, propuesta: { escena, hilo }, mensaje: s.mensaje?.tipo === "error" ? null : s.mensaje });
   },
   reparar: (hilo) => set((s) => ({ hilos: { ...s.hilos, [hilo.escena]: hilo }, version: s.version + 1 })),
+  anclar: (escena, paso) => set((s) => ({ hilos: { ...s.hilos, [escena]: alternarAncla(hiloDe(s, escena), paso) } })),
+  pedirReabrir: (escena, paso) => set({ porReabrir: { escena, paso } }),
+  olvidarReabrir: () => set({ porReabrir: null }),
   desistir: () => set({ propuesta: null }),
   confirmar: () => {
     const s = get();
     if (!s.propuesta) return;
-    set({ hilos: { ...s.hilos, [s.propuesta.escena]: s.propuesta.hilo }, propuesta: null, version: s.version + 1 });
+    // Lo anclado mientras se esperaba sigue anclado.
+    const anclados = s.hilos[s.propuesta.escena]?.anclados ?? s.propuesta.hilo.anclados;
+    set({ hilos: { ...s.hilos, [s.propuesta.escena]: { ...s.propuesta.hilo, ...(anclados ? { anclados } : {}) } }, propuesta: null, version: s.version + 1 });
   },
   rechazar: (causa) => {
     avisos += 1;
@@ -199,9 +210,12 @@ const NADA_ESPERA: ReadonlySet<string> = new Set();
 export const CAUSA_INTERNA_EN_VIVO = "Esta respuesta no se pudo calcular por un error interno. La escena sigue como estaba.";
 export const causaEnVivo = (mensaje: string | undefined): string => (!mensaje || mensaje === CAUSA_GENERAL ? CAUSA_INTERNA_EN_VIVO : mensaje);
 
+/** La escena que se pide, con el tablero de sus cifras (frente al total, una copia del documento). */
+type VivaQueSePide = { escena: Escena; recorrido: FuenteDeEscenas["recorrido"]; tablero?: FuenteDeEscenas["tablero"] };
+
 /** Bloques (por id) de la respuesta propuesta que todavía esperan sus cifras. */
-export function bloquesQueEsperan(fuente: FuenteDeEscenas, viva: { escena: Escena; recorrido: FuenteDeEscenas["recorrido"] }, sonda: ReturnType<FuenteDeEscenas["useCargas"]>): Set<string> {
-  const r = resolverEscena(fuente.tablero, viva.recorrido, viva.escena);
+export function bloquesQueEsperan(fuente: FuenteDeEscenas, viva: VivaQueSePide, sonda: ReturnType<FuenteDeEscenas["useCargas"]>): Set<string> {
+  const r = resolverEscena(viva.tablero ?? fuente.tablero, viva.recorrido, viva.escena);
   const out = new Set<string>();
   for (const x of [...r.entradas, ...r.restoDePagina]) {
     if (!x.carga) continue;
@@ -217,9 +231,9 @@ export function bloquesQueEsperan(fuente: FuenteDeEscenas, viva: { escena: Escen
 }
 
 /** ¿La respuesta propuesta ya tiene todas sus cifras? `null` si todavía espera; si no, la causa del rechazo o "". */
-export function veredictoDeLaSonda(fuente: FuenteDeEscenas, viva: { escena: Escena; recorrido: FuenteDeEscenas["recorrido"] }, sonda: ReturnType<FuenteDeEscenas["useCargas"]>): string | null {
+export function veredictoDeLaSonda(fuente: FuenteDeEscenas, viva: VivaQueSePide, sonda: ReturnType<FuenteDeEscenas["useCargas"]>): string | null {
   if (sonda.calculando) return null;
-  const r = resolverEscena(fuente.tablero, viva.recorrido, viva.escena);
+  const r = resolverEscena(viva.tablero ?? fuente.tablero, viva.recorrido, viva.escena);
   const lugares = [...r.entradas, ...r.restoDePagina].map((x) => x.carga).concat(r.cifras.map((c) => c.carga));
   let causa = "";
   for (const l of lugares) {
@@ -272,7 +286,7 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
   }, [crudo, hilo, reparar]);
   const proponer = useCallback((id: string, condiciones: Condiciones, cambio: CambioDePaso = {}) => useVivoStore.getState().proponer(id, condiciones, { ...cambio, cohere }), [cohere]);
   const paso = propia ? pasoActual(hilo) : PASO_DEL_GUION;
-  const vigente: EstadoEnVivo = paso.condiciones;
+  const vigente: Condiciones = paso.condiciones;
   const propuesto = propia && s.propuesta?.escena === escena.id ? s.propuesta.hilo : null;
   const propuesta = propuesto ? pasoActual(propuesto) : null;
 
@@ -283,11 +297,11 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     const deLaFuente = Object.fromEntries([...preguntas.values()].map((p) => [p.variable, Object.fromEntries(p.opciones.map((o) => [o.codigo, o.etiqueta]))]));
     return { ...deLaFuente, ...(fuente.categorias ?? {}) };
   }, [preguntas, fuente.categorias]);
-  const fuenteViva = useMemo((): FuenteDeEscenas => ({ ...fuente, recorrido: viva.recorrido, categorias }), [viva.recorrido, fuente, categorias]);
+  const fuenteViva = useMemo((): FuenteDeEscenas => ({ ...fuente, tablero: viva.tablero, recorrido: viva.recorrido, categorias }), [viva.tablero, viva.recorrido, fuente, categorias]);
 
   // La respuesta propuesta pide sus cifras con la misma caché que el escenario; pasa a la vista cuando llegan todas.
   const vivaPropuesta = useMemo(() => (propuesta ? escenaDelPaso(ctx, escena, propuesta, s.version + 1) : null), [ctx, escena, propuesta, s.version]);
-  const grupos = useMemo(() => (vivaPropuesta ? resolverEscena(tablero, vivaPropuesta.recorrido, vivaPropuesta.escena).grupos : SIN_GRUPOS), [vivaPropuesta, tablero]);
+  const grupos = useMemo(() => (vivaPropuesta ? resolverEscena(vivaPropuesta.tablero, vivaPropuesta.recorrido, vivaPropuesta.escena).grupos : SIN_GRUPOS), [vivaPropuesta]);
   const sonda = fuente.useCargas(grupos);
   const esperan = useMemo(() => (vivaPropuesta ? bloquesQueEsperan(fuente, vivaPropuesta, sonda) : NADA_ESPERA), [vivaPropuesta, fuente, sonda]);
   useEffect(() => {
@@ -298,20 +312,16 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     else confirmar();
   }, [vivaPropuesta, sonda, fuente, rechazar, confirmar]);
 
-  const acciones = useMemo(() => (s.buscador && propia ? accionesDelBuscador(ctx, escena, vigente) : []), [s.buscador, propia, ctx, escena, vigente]);
+  const acciones = useMemo(() => (s.buscador && propia ? accionesDelBuscador(ctx, escena, vigente, paso.disposicion) : []), [s.buscador, propia, ctx, escena, vigente, paso.disposicion]);
 
   const hacer = useCallback(
     (h: HechoEnVivo) => {
       if (escena.clase !== null) return;
       cerrarBuscador();
       if (h.tipo === "volver") volver();
-      else if (h.tipo === "estado") {
-        // Un gráfico traído se ve en la escena completa, junto a los demás.
-        const trae = h.estado.traidos.length > vigente.traidos.length;
-        proponer(escena.id, h.estado, trae ? { disposicion: ESCENA_COMPLETA } : {});
-      }
+      else if (h.tipo === "estado") proponer(escena.id, h.estado, h.disposicion ? { disposicion: h.disposicion } : {});
     },
-    [escena, cerrarBuscador, volver, proponer, vigente.traidos.length],
+    [escena, cerrarBuscador, volver, proponer],
   );
 
   // Menú de una opción y tarjeta de diferencias: un clic en una opción abre su menú; filtrar es una de sus acciones.
@@ -319,7 +329,7 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
   const useTarjeta = fuente.useTarjeta ?? SIN_TARJETA;
   const guardada = useTarjeta(escena);
   const opcion = usarOpcionEnVivo({ ctx, escena, paso, vista: viva, propia, proponer, guardada });
-  const exploracion = useExploracion({ ctx, escena: escena.id, clase: escena.clase !== null, hilo, propuesto, vista: viva, proponer });
+  const exploracion = useExploracion({ ctx, escena, hilo, propuesto, vista: viva, proponer });
 
   const ahora = useCallback((): ReturnType<ControlDelVivo["ahora"]> => {
     const v = useVivoStore.getState();
@@ -328,19 +338,12 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     return { buscador: suya && v.buscador, menu: suya && v.menu !== null, nivel: suya ? nivelDelHilo(propuesto ?? hiloDe(v, escena.id)) : "guion" };
   }, [escena.id]);
 
-  const { causaSinGuardar, diferencias, pedida } = opcion;
+  const { causaSinGuardar, pedida } = opcion;
   const guardar = useCallback(
     (declarar = false): ResultadoDeGuardar => {
       const { documento, editar } = useTableroStore.getState();
-      if (!documento || (!hayVivo(vigente) && paso.disposicion.tipo === "escena")) return { tipo: "no_se_puede", causa: "No hay nada respondido en vivo que guardar." };
-      if (causaSinGuardar) return { tipo: "no_se_puede", causa: causaSinGuardar };
-      // La opción resaltada en vivo se guarda como la resaltada de la escena (la del documento vale para la escena) y la
-      // tarjeta abierta, con su grupo y su otra respuesta.
-      const conTarjeta: { diferencias?: DiferenciasDeEscena } = diferencias ? { diferencias } : {};
-      // En foco solo se guarda la del gráfico a la vista: la de otro no se veía.
-      const resaltada = vigente.resaltada && viva.escena.encuadre.bloques.some((x) => x.bloque === vigente.resaltada?.bloque) ? vigente.resaltada.codigo : null;
-      const estado = { ...viva.escena.estado, ...(resaltada !== null ? { resaltada } : {}), ...conTarjeta };
-      const r = guardarLoEnVivo(documento, recorrido.id, escena.id, { recorrido: viva.recorrido, escena: escenaParaGuardar(ctx, { recorrido: viva.recorrido, escena: { ...viva.escena, estado } }) }, { declarar, preguntas });
+      if (!documento) return { tipo: "no_se_puede", causa: SIN_NADA_QUE_GUARDAR };
+      const r = guardarPaso({ ctx, documento, escena, paso, declarar });
       if (r.tipo === "declarar") return { tipo: "declarar", texto: textoDeDeclarar(r.variables, r.combinar, (v) => preguntas.get(v)?.nombre ?? v, (v) => preguntas.get(v)?.opciones.length ?? 0) };
       if (r.tipo === "no_se_puede") return r;
       editar(r.documento);
@@ -349,17 +352,20 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
       const suPedido = nueva ? pedidoDeLaEscena(nueva) : null;
       if (pedida && suPedido && pedida.pedido.bloque === suPedido.bloque) sembrarTarjeta(claveDeLaTarjeta(suPedido, r.documento, useTableroStore.getState().guardado, activa), pedida.tarjeta);
       volver();
-      avisar("guardada", `Escena guardada en el guion, en el lugar ${r.indice + 1}.`);
+      avisar("guardada", `Escena guardada en el guion, en el lugar ${r.indice + 1}.${r.sinTotal ? " La marca del total no se guarda." : ""}`);
       return { tipo: "guardada", indice: r.indice };
     },
-    [vigente, paso.disposicion, recorrido.id, escena.id, viva, preguntas, volver, avisar, causaSinGuardar, diferencias, pedida, activa, ctx],
+    [paso, recorrido.id, escena, preguntas, volver, avisar, pedida, activa, ctx],
   );
+
+  const respuestas = useRespuestas({ ctx, escenas, escena, propia, cohere });
 
   return {
     escenas: escenasVivas,
     fuente: fuenteViva,
     enVivo: propia && !enElGuion(hilo),
     exploracion,
+    respuestas,
     calculando: propuesta !== null,
     disponible: escena.clase === null,
     buscador: s.buscador && propia,

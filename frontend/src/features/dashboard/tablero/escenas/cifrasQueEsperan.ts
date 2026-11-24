@@ -48,30 +48,34 @@ export function textoConCifra(texto: string, valor: number): string {
 /** Cambios de texto de una cifra en su sitio: el nodo de texto, lo que decía y lo que dice ahora. */
 export type CambioDeCifra = { nodo: Text; antes: string; ahora: string };
 
-/** Las cifras de `mutaciones` que cambiaron de texto en su sitio (con lo que decían antes). */
-export function cifrasQueCambiaron(mutaciones: readonly MutationRecord[]): CambioDeCifra[] {
-  const out = new Map<Text, CambioDeCifra>();
-  for (const m of mutaciones) {
-    if (m.type !== "characterData" || !(m.target instanceof Text)) continue;
-    if (!m.target.parentElement?.closest(CIFRAS_QUE_ESPERAN)) continue;
-    const previo = out.get(m.target);
-    out.set(m.target, { nodo: m.target, antes: previo?.antes ?? m.oldValue ?? "", ahora: m.target.data });
-  }
-  return [...out.values()].filter((c) => c.antes !== c.ahora);
-}
-
 /** Cuenta en curso por nodo: el cuadro pedido y el valor que se ve. */
 const enCurso = new WeakMap<Text, { cuadro: number; mostrado: number }>();
-/** Lo último que escribió la cuenta en cada nodo (para no tomarlo por un cambio de React). */
-const escritos = new WeakMap<Text, string>();
+/**
+ * Escrituras de la propia cuenta que el observador todavía no vio, por nodo. Lo demás lo escribió React, aunque el texto sea
+ * el mismo que la cuenta acababa de poner: comparar textos dejaba la cuenta anterior corriendo hacia una cifra vieja.
+ */
+const propias = new WeakMap<Text, number>();
 
 const escribir = (nodo: Text, texto: string) => {
-  escritos.set(nodo, texto);
-  if (nodo.data !== texto) nodo.data = texto;
+  if (nodo.data === texto) return;
+  propias.set(nodo, (propias.get(nodo) ?? 0) + 1);
+  nodo.data = texto;
 };
 
-/** ¿Este cambio lo escribió la propia cuenta? */
-export const esDeLaCuenta = (c: CambioDeCifra): boolean => escritos.get(c.nodo) === c.ahora;
+/** Las cifras que React escribió en su sitio (con lo que decían antes): los cambios que sobran a los de la propia cuenta. */
+export function cifrasQueCambiaron(mutaciones: readonly MutationRecord[]): CambioDeCifra[] {
+  const porNodo = new Map<Text, { veces: number; antes: string }>();
+  for (const m of mutaciones) {
+    if (m.type !== "characterData" || !(m.target instanceof Text) || !m.target.parentElement?.closest(CIFRAS_QUE_ESPERAN)) continue;
+    const previo = porNodo.get(m.target);
+    porNodo.set(m.target, { veces: (previo?.veces ?? 0) + 1, antes: previo?.antes ?? m.oldValue ?? "" });
+  }
+  return [...porNodo].flatMap(([nodo, { veces, antes }]) => {
+    const suyas = propias.get(nodo) ?? 0;
+    propias.delete(nodo);
+    return veces > suyas ? [{ nodo, antes, ahora: nodo.data }] : [];
+  });
+}
 
 /** La cifra cuenta del valor que se ve al nuevo, en el nodo de texto, y termina en el texto exacto de React. */
 export function contarHastaElNuevo(c: CambioDeCifra, duracion = DURACION_DE_LA_CUENTA_MS): void {
@@ -104,11 +108,7 @@ export function useCifrasQueEsperan(raiz: RefObject<HTMLElement | null>, activo:
     if (!el || !activo || typeof MutationObserver === "undefined") return undefined;
     const duracion = duracionDeToken("--motion-dur-slow", DURACION_DE_LA_CUENTA_MS);
     const obs = new MutationObserver((ms) => {
-      for (const c of cifrasQueCambiaron(ms)) {
-        // Lo que escribió la propia cuenta no es un cambio de React.
-        if (esDeLaCuenta(c)) continue;
-        contarHastaElNuevo(c, duracion);
-      }
+      for (const c of cifrasQueCambiaron(ms)) contarHastaElNuevo(c, duracion);
     });
     obs.observe(el, { subtree: true, characterData: true, characterDataOldValue: true });
     return () => obs.disconnect();

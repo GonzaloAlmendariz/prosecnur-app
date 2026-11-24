@@ -152,6 +152,8 @@ export type VistaDeLaTarjeta = {
   leyenda: { a: string; b: string } | null;
   total: FilaDeTarjeta;
   secciones: SeccionDeTarjeta[];
+  /** Tarjeta sin ninguna cifra (una agrupación que no se calcula): la causa del motor, en lugar de las filas. */
+  sinCifras: string | null;
   /** Líneas del motor y, después, sus avisos y omisiones. */
   nota: PiezaDeNota[][];
 };
@@ -190,7 +192,9 @@ const DE_REFERENCIA: ReadonlySet<string> = new Set(["base", "base_insuficiente",
 const barra = (valor: number | null): BarraDeFila => ({ valor: formatoPorcentaje(valor), ancho: anchoDeDibujo(valor, 1) });
 
 function filaDeGrupo(g: GrupoDibujable, total: number | null, modo: TarjetaDibujable["modo"], i: number): FilaDeTarjeta {
-  const referencia = (g.motivo !== null && DE_REFERENCIA.has(g.motivo)) || g.estado_celda === "suprimida" || g.estado_celda === "base_insuficiente";
+  // `no_cuadra` de una agrupación: el motor retira la cifra y la base y dice por qué. El de una opción solo retira la marca.
+  const sinCifra = g.motivo === "no_cuadra" && g.valor === null;
+  const referencia = sinCifra || (g.motivo !== null && DE_REFERENCIA.has(g.motivo)) || g.estado_celda === "suprimida" || g.estado_celda === "base_insuficiente";
   const otra = modo === "otra";
   // En modo estricto el motor no manda la cifra de una celda no publicable: la fila lo dice con el texto del motor o,
   // sin él, como lo dicen los bloques ("Sin cifra").
@@ -265,14 +269,17 @@ export function vistaDeLaTarjeta(t: TarjetaDibujable, nombreDe: (por: string) =>
   }
   const avisos = [...t.avisos.map((a) => a.mensaje), ...t.omitidos.map((o) => o.mensaje)].map((x) => x.trim()).filter(Boolean);
   const lineas = [...t.lineas, ...avisos.filter((a, i) => !t.lineas.includes(a) && avisos.indexOf(a) === i)];
+  // Una agrupación que no se calcula llega sin total y sin grupos: la causa va en lugar de unas filas vacías.
+  const sinCifras = t.estado === "abstencion" && t.total.valor === null && !t.grupos.length && secciones.every((s) => !s.filas.length) ? (lineas[0] ?? null) : null;
   return {
     modo: t.modo,
     ceja: cejaDeLaTarjeta(t.modo === "total", nombre(t.por, t.etiqueta_por)),
     titulo: t.modo === "otra" ? tituloConOtra(t.etiqueta ?? "", t.etiqueta_otra) : (t.etiqueta ?? ""),
-    columnas: t.modo === "por" || (t.modo === "total" && secciones.length > 0),
-    leyenda: t.modo === "otra" ? { a: t.etiqueta ?? "", b: t.etiqueta_otra ?? "" } : null,
+    columnas: sinCifras === null && (t.modo === "por" || (t.modo === "total" && secciones.length > 0)),
+    leyenda: t.modo === "otra" && sinCifras === null ? { a: t.etiqueta ?? "", b: t.etiqueta_otra ?? "" } : null,
     total,
     secciones,
-    nota: lineas.map(piezasDeNota),
+    sinCifras,
+    nota: (sinCifras ? lineas.slice(1) : lineas).map(piezasDeNota),
   };
 }

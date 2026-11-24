@@ -28,7 +28,7 @@ export type OpcionesDeGestos = {
 
 const CONTROL = "button, a[href], input, select, textarea, label, summary";
 /** Piezas de la lámina que no son ni gráfico ni lámina libre. */
-const PIEZAS = ".tb-tarj, .tb-esc-foco-cab, .tb-esc-repisa, .tb-pres-final, .tb-menu, .tb-vivo-buscador, .tb-vivo-declarar";
+const PIEZAS = ".tb-tarj, .tb-esc-foco-cab, .tb-esc-conds, .tb-esc-repisa, .tb-resp, .tb-pres-final, .tb-menu, .tb-vivo-buscador, .tb-vivo-declarar";
 const LAMINA = ".tb-pres-lamina.is-escena";
 const SLOT = `${LAMINA} .tb-esc-capa:not(.is-saliendo) .tb-esc-bloque.is-enfocable`;
 const MARCA = '[data-marca="si"]';
@@ -135,7 +135,7 @@ export function useGestos(opciones: OpcionesDeGestos): void {
       const cerro = o.current.cierra(t);
       if (!t?.closest(".tb-pres-caja")) return;
       // Una lista desplegable, un campo o un menú se quedan con sus gestos.
-      const propio = t.closest("select, input, textarea, .tb-menu, .tb-vivo-buscador, .tb-vivo-declarar, .tb-pres-rejilla, .tb-mapa-lienzo.is-acercado") !== null;
+      const propio = t.closest("select, input, textarea, .tb-menu, .tb-vivo-buscador, .tb-vivo-declarar, .tb-resp, .tb-pres-rejilla, .tb-mapa-lienzo.is-acercado") !== null;
       objetivo = t;
       enMapa = t.closest(".tb-mapa-lienzo.is-acercado") ? { x: e.clientX, y: e.clientY } : null;
       interprete.bajar({ id: e.pointerId, x: e.clientX, y: e.clientY }, { ignorar: cerro || propio, control: t.closest(CONTROL) !== null });

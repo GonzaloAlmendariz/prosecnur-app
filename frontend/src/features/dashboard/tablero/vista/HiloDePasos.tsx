@@ -1,6 +1,6 @@
 /**
- * Marco del gráfico en foco (diseño, sección 3; prototipo, `foco.js`, `crearMarco`): el hilo de pasos, el título y las
- * fichas con los filtros puestos. Va en la lámina, en lugar de la ceja y el titular, que solo afirman en el guion.
+ * Marco del gráfico en foco (diseño, sección 3; prototipo, `foco.js`, `crearMarco`): el hilo de pasos y el título. Va en la
+ * lámina, en lugar de la ceja y el titular, que solo afirman en el guion; debajo, las fichas (`fichas/FichasDeFoco.tsx`).
  *
  * El hilo empieza en la escena ("Escena 7", que vuelve al guion) y cada paso se alcanza con un clic. Los del medio que no
  * caben se pliegan en un botón con su cuenta. El título baja de letra hasta caber en su caja.
@@ -51,7 +51,6 @@ export function HiloDePasos({ escena, pasos, titulo, alGuion, alPaso }: HiloDePa
     if (el.scrollWidth > el.clientWidth + 1 && plegados < pasos.length - 1) setPlegados((n) => n + 1);
   }, [plegados, firma, pasos.length]);
 
-  // Tras cada pintura: los filtros puestos le quitan ancho.
   useLayoutEffect(() => {
     const el = h2.current;
     const texto = el?.firstElementChild;

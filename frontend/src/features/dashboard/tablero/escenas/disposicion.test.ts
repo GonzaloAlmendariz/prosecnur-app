@@ -5,6 +5,7 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  altoDeLaPareja,
   altoEnFoco,
   anchoDeLaBase,
   cajaDeLaTarjetaEnFoco,
@@ -14,7 +15,6 @@ import {
   HILO,
   lugarEnRepisa,
   repartirEnFoco,
-  TITULO_CON_FICHAS,
   TITULO_DE_FOCO,
   ZONA_DE_FOCO,
 } from "./disposicion";
@@ -29,7 +29,7 @@ function cajas(n: number, visibles: string[], conTarjeta: boolean, relacion = fa
   const base = anchoDeLaBase(repisa.length);
   return [
     ["hilo", HILO],
-    ["título", TITULO_CON_FICHAS],
+    ["título", TITULO_DE_FOCO],
     ["fichas", FICHAS_DE_FOCO],
     ...bloques.map((b): [string, Caja] => [b.clave, b]),
     ...(conTarjeta ? [["tarjeta", cajaDeLaTarjetaEnFoco()] as [string, Caja]] : []),
@@ -56,15 +56,10 @@ describe("geometría del foco", () => {
     for (let i = 0; i < todas.length; i += 1) for (let j = i + 1; j < todas.length; j += 1) expect(sePisan(todas[i][1], todas[j][1]), `${todas[i][0]} y ${todas[j][0]}`).toBe(false);
   });
 
-  it("sin filtros, el título deja libre la zona", () => {
-    expect(sePisan(TITULO_DE_FOCO, ZONA_DE_FOCO)).toBe(false);
-    expect(dentroDe(TITULO_DE_FOCO, LAMINA)).toBe(true);
-  });
-
-  it("las medidas de la guía, con el alto de la fila de mandos repartido", () => {
-    expect(repartirEnFoco(["a"], false)[0]).toMatchObject({ x: 72, y: 128, w: 1136, h: 504, zoom: 2 });
-    expect(repartirEnFoco(["a"], true)[0]).toMatchObject({ x: 72, w: 664, h: 504, zoom: 1.62 });
-    expect(cajaDeLaTarjetaEnFoco()).toEqual({ x: 776, y: 128, w: 432, h: 504 });
+  it("las medidas de la guía", () => {
+    expect(repartirEnFoco(["a"], false)[0]).toMatchObject({ x: 72, y: 168, w: 1136, h: 464, zoom: 2 });
+    expect(repartirEnFoco(["a"], true)[0]).toMatchObject({ x: 72, w: 664, h: 464, zoom: 1.62 });
+    expect(cajaDeLaTarjetaEnFoco()).toEqual({ x: 776, y: 168, w: 432, h: 464 });
     expect(repartirEnFoco(["a", "b"], false).map((b) => [b.x, b.w])).toEqual([[72, 548], [660, 548]]);
     expect(repartirEnFoco(["a", "b"], false, true).map((b) => [b.x, b.w])).toEqual([[72, 484], [644, 564]]);
     // Con la tarjeta queda a la vista un solo gráfico.
@@ -96,15 +91,21 @@ describe("alto de un gráfico en foco", () => {
   const m = (c: Partial<Parameters<typeof altoEnFoco>[0]>) => altoEnFoco({ tipo: "barras", comparado: false, filas: 5, natural: 200, letra: 26, conTarjeta: false, ...c });
   it("reparte el alto entre las filas sin pasar de la zona", () => {
     expect(m({})).toBe(ZONA_DE_FOCO.h);
-    expect(m({ filas: 2, natural: 120 })).toBeCloseTo(120 + 2 * 2.8 * 26 + 40);
-    expect(m({ filas: 4, natural: 100, letra: 18 })).toBeCloseTo(100 + 4 * 2.4 * 18 + 40);
-    expect(m({ filas: 2, natural: 120, comparado: true })).toBeCloseTo(120 + 2 * 1.5 * 26 + 40);
+    expect(m({ filas: 2, natural: 120 })).toBeCloseTo(120 + 2 * 2.8 * 26);
+    expect(m({ filas: 4, natural: 100, letra: 18 })).toBeCloseTo(100 + 4 * 2.4 * 18);
+    expect(m({ filas: 2, natural: 120, comparado: true })).toBeCloseTo(120 + 2 * 1.5 * 26);
   });
   it("una dona o un mapa toman el alto entero; junto a la tarjeta, también las filas de más de dos", () => {
     expect(m({ tipo: "dona", filas: 3 })).toBe(ZONA_DE_FOCO.h);
     expect(m({ tipo: "mapa_cobertura", filas: 0 })).toBe(ZONA_DE_FOCO.h);
     expect(m({ filas: 3, natural: 90, letra: 14, conTarjeta: true })).toBe(ZONA_DE_FOCO.h);
     expect(m({ filas: 2, natural: 90, letra: 14, conTarjeta: true })).toBeLessThan(ZONA_DE_FOCO.h);
+  });
+  it("dos a la vista terminan a la misma altura, salvo que uno tenga solo dos filas", () => {
+    expect(altoDeLaPareja([300, 420], [4, 6])).toBe(420);
+    expect(altoDeLaPareja([300, 464], [5, 0])).toBe(464);
+    expect(altoDeLaPareja([200, 420], [2, 6])).toBeNull();
+    expect(altoDeLaPareja([300], [4])).toBeNull();
   });
   it("el grueso de la barra, entre 0.8 y 1.5", () => {
     expect(gruesoDeBarra(464, 5, 26)).toBeCloseTo(1.21, 1);

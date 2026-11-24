@@ -2,10 +2,9 @@
  * Gráfico en foco: dónde va cada cosa (`docs/qa/diseno-grafico-en-foco-2026-11-24.md`, sección 3, con las medidas de la
  * guía del prototipo, `foco.js` y `repisa.js`). Todo en unidades de lámina (1280 x 720).
  *
- * El marco del foco sustituye a la ceja y el titular: hilo (y 20) y título (y 52), con los filtros puestos a su derecha. Con
- * la fila de mandos (y 112) la zona empieza en 168 y mide 464; mientras esa fila no exista, sube a 128 y mide 504. El pie no
- * cambia de lugar: la repisa, con los demás gráficos, va dentro de él, alineada a la derecha, y no quita
- * alto. Las cajas salen de la disposición, nunca del contenido.
+ * El marco del foco sustituye a la ceja y el titular: hilo (y 20), título (y 52) y la fila de fichas (y 112). La zona empieza
+ * en 168 y mide 464. El pie no cambia de lugar: la repisa, con los demás gráficos, va dentro de él, alineada a la derecha, y no
+ * quita alto. Las cajas salen de la disposición, nunca del contenido.
  *
  * Archivo puro, sin store: lo comparten la app y el visor publicado. Lo prueba `disposicion.test.ts`.
  */
@@ -13,9 +12,7 @@
 import { LETRA_MINIMA, ZONA, type Caja, type LugarDeBloque } from "./reparto";
 
 /** Zona del foco, de dos a la vista y de una relación. */
-export const ZONA_DE_FOCO: Caja = { x: 72, y: 128, w: 1136, h: 504 };
-/** Lo que la zona gana sin la fila de mandos: un gráfico corto también lo reparte entre sus filas. */
-const ALTO_RECUPERADO = ZONA_DE_FOCO.h - 464;
+export const ZONA_DE_FOCO: Caja = { x: 72, y: 168, w: 1136, h: 464 };
 /** Ancho de la tarjeta de diferencias en foco y hueco entre columnas. */
 export const TARJETA_EN_FOCO = 432;
 export const HUECO_EN_FOCO = 40;
@@ -26,9 +23,7 @@ const FUENTE_DE_RELACION = 484;
 /** Piezas del marco. */
 export const HILO: Caja = { x: 72, y: 20, w: 1000, h: 32 };
 export const TITULO_DE_FOCO: Caja = { x: 72, y: 52, w: 936, h: 56 };
-/** Con filtros puestos, el título cede la derecha de su fila. */
-export const TITULO_CON_FICHAS: Caja = { ...TITULO_DE_FOCO, w: 632 };
-export const FICHAS_DE_FOCO: Caja = { x: 728, y: 62, w: 480, h: 36 };
+export const FICHAS_DE_FOCO: Caja = { x: 72, y: 112, w: 1136, h: 36 };
 export const LOGO_EN_FOCO = 23;
 
 /** La repisa dentro del pie: termina en `x2`, con un ancho de pieza según cuántas sean. */
@@ -132,8 +127,11 @@ export function altoEnFoco(m: MedidaDeFoco): number {
   if (!m.filas) return Math.min(tope, m.natural);
   if (m.conTarjeta && m.filas > 2) return tope;
   const aire = m.comparado ? 1.5 : m.tipo === "escala" ? 2.6 : m.filas <= 3 ? 2.8 : 2.4;
-  return Math.min(tope, m.natural + m.filas * aire * m.letra + ALTO_RECUPERADO);
+  return Math.min(tope, m.natural + m.filas * aire * m.letra);
 }
+
+/** Dos gráficos a la vista terminan a la misma altura, salvo que uno tenga solo dos filas: estirado quedaría hueco. */
+export const altoDeLaPareja = (altos: readonly number[], filas: readonly number[]): number | null => (altos.length === 2 && filas.every((n) => n !== 2) ? Math.max(...altos) : null);
 
 /** Grueso de la barra, en em de la letra: un tercio del paso de fila, entre 0.8 y 1.5. */
 export const gruesoDeBarra = (alto: number, filas: number, letra: number): number => (filas > 0 && letra > 0 ? Math.round(Math.max(0.8, Math.min(1.5, (alto / filas / letra) * 0.34)) * 100) / 100 : 0.8);
