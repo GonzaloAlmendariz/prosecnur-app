@@ -115,18 +115,18 @@ describe("el contenido se acomoda en su marco", () => {
     expect(plot).not.toMatch(/[^-]height:\s*200px/);
   });
 
-  it("el mapa es el protagonista: mide su proporción con un mínimo y la lista de áreas no ocupa más que él", () => {
-    // Alto explícito: el marco es un contenedor de medida y no aportaría alto propio a la fila.
-    expect(regla(".tb-mapa-marco")).toMatch(/height:\s*var\(--tb-mapa-alto\)/);
+  it("el mapa es el protagonista: toma todo el alto que sobra, con un mínimo, y la lista va al lado alineada arriba", () => {
     const mapa = regla(".tb-mapa");
-    // Con la lista debajo: el 75 % del ancho, sin pasar del alto declarado ni bajar de 200 px.
-    expect(mapa).toMatch(/--tb-mapa-alto:\s*max\(130px, min\(75cqw, max\(calc\(var\(--tb-alto-px, 468px\) - 150px\), 200px\)\)\)/);
-    expect(mapa).toMatch(/grid-template-rows:\s*auto minmax\(0, 1fr\)/);
-    // La lista tiene tope (una fracción del mapa o lo que sobre del alto declarado) y se desplaza por dentro.
-    expect(regla(".tb-mapa-numeros")).toMatch(/max-height:\s*max\(calc\(var\(--tb-mapa-alto\) \* 0\.6\)/);
-    // Cuerpo ancho: el mapa y la lista lado a lado; la lista toma el alto del mapa sin aportar el suyo.
-    expect(hoja).toMatch(/@container tbcuerpo \(min-width: 640px\) \{\s*\.tb-mapa:has\(> \.tb-mapa-numeros\) \{ grid-template-columns: minmax\(0, 1fr\) minmax\(220px, 34%\)/);
-    expect(hoja).toMatch(/\.tb-mapa > \.tb-mapa-numeros \{ contain: size; align-self: stretch;/);
+    // Toma el alto que le sobra al cuerpo antes que los separadores que centran.
+    expect(mapa).toMatch(/flex:\s*100 1 auto/);
+    expect(mapa).toMatch(/--tb-mapa-min:\s*max\(200px, min\(85cqw, calc\(var\(--tb-alto-px, 468px\) - 170px\)\)\)/);
+    // El marco no aporta alto propio más allá de su mínimo; el lienzo lo llena entero.
+    expect(regla(".tb-mapa-marco")).toMatch(/min-height:\s*var\(--tb-mapa-min\)/);
+    expect(regla(".tb-mapa-lienzo")).toMatch(/position:\s*absolute;\s*inset:\s*0/);
+    // Cuerpo ancho: el mapa y la lista lado a lado; la lista alineada arriba, sin desplazamiento ni desvanecido.
+    expect(hoja).toMatch(/@container tbcuerpo \(min-width: 600px\) \{\s*\.tb-mapa:has\(> \.tb-mapa-lado\) \{ grid-template-columns: minmax\(0, 1fr\) minmax\(220px, clamp\(220px, 30%, 340px\)\)/);
+    expect(regla(".tb-mapa-lado")).toMatch(/align-self:\s*start/);
+    expect(regla(".tb-mapa-numeros")).not.toMatch(/max-height|overflow/);
   });
 
   it("la tabla se desplaza a lo ancho en su caja y a lo alto va entera: no parte una fila por su cuenta", () => {

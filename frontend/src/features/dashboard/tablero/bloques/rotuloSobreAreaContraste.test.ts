@@ -1,6 +1,6 @@
 /**
- * Contraste del rótulo escrito sobre un área del mapa. El área toma el tono de su cifra en la rampa de
- * `--pulso-data-seq-4` sobre la superficie (del 18 % al 100 %); el rótulo lleva fondo de superficie al 90 %
+ * Contraste del rótulo escrito sobre un área del mapa. El área toma el tono de su clase, de `--pulso-data-seq-1`
+ * a `--pulso-data-seq-5` (`mapaClases.ts`, desde el 2026-11-24); el rótulo lleva fondo de superficie al 90 %
  * (`.tb-mapa-rot.is-sobre-area`). Su texto debe leerse con 4.5 a 1 sobre el tono más claro y el más saturado, en
  * el tema claro y en el oscuro (WCAG 1.4.3, texto normal).
  */
@@ -38,12 +38,12 @@ function contraste(a: Rgb, b: Rgb): number {
   return (x + 0.05) / (y + 0.05);
 }
 
+const CLASES = [1, 2, 3, 4, 5].map((i) => `--pulso-data-seq-${i}`);
 const TEMAS = [
-  { nombre: "claro", superficie: valor("--pulso-surface", false), texto: valor("--pulso-text", false), rampa: valor("--pulso-data-seq-4", false) },
+  { nombre: "claro", superficie: valor("--pulso-surface", false), texto: valor("--pulso-text", false), tonos: CLASES.map((c) => valor(c, false)) },
   // El tema oscuro: la superficie es el azul más oscuro con un 25 % de negro (`tema.css`).
-  { nombre: "oscuro", superficie: mezcla(valor("--pulso-data-seq-5", false), [0, 0, 0], 0.75), texto: valor("--pulso-text", true), rampa: valor("--pulso-data-seq-4", true) },
+  { nombre: "oscuro", superficie: mezcla(valor("--pulso-data-seq-5", false), [0, 0, 0], 0.75), texto: valor("--pulso-text", true), tonos: CLASES.map((c) => valor(c, true)) },
 ];
-const TONOS = Array.from({ length: 42 }, (_, i) => 18 + i * 2);
 
 describe("mapa: el rótulo sobre un área se lee en todo tono", () => {
   it("la hoja da fondo de superficie al 90 % y tinta de texto al rótulo sobre su área", () => {
@@ -52,20 +52,19 @@ describe("mapa: el rótulo sobre un área se lee en todo tono", () => {
     expect(regla).toMatch(/color:\s*var\(--tb-texto\)/);
   });
 
-  it("la rampa del área va del 18 % al 100 % del tono sobre la superficie", () => {
-    expect(hoja).toMatch(/\.tb-mapa-area\s*\{[^}]*fill:\s*color-mix\(in srgb, var\(--pulso-data-seq-4\) var\(--tb-calor, 0%\), var\(--tb-superficie\)\)/);
+  it("el área toma el tono de su clase", () => {
+    expect(hoja).toMatch(/\.tb-mapa-area\s*\{[^}]*fill:\s*var\(--tb-mapa-tono, var\(--tb-superficie\)\)/);
   });
 
-  it.each(TEMAS)("tema $nombre: 4.5 a 1 o más del tono más claro al más saturado", ({ superficie, texto, rampa }) => {
-    for (const t of TONOS) {
-      const area = mezcla(rampa, superficie, t / 100);
+  it.each(TEMAS)("tema $nombre: 4.5 a 1 o más sobre el tono de cada clase", ({ superficie, texto, tonos }) => {
+    tonos.forEach((area, i) => {
       const fondo = mezcla(superficie, area, 0.9);
-      expect(contraste(texto, fondo), `tono ${t} %`).toBeGreaterThanOrEqual(4.5);
-    }
+      expect(contraste(texto, fondo), `clase ${i + 1}`).toBeGreaterThanOrEqual(4.5);
+    });
   });
 
-  it.each(TEMAS)("tema $nombre: sin el fondo, la misma tinta no llega a 4.5 a 1 en algún tono (lo que el fondo corrige)", ({ superficie, texto, rampa }) => {
-    const peor = Math.min(...TONOS.map((t) => contraste(texto, mezcla(rampa, superficie, t / 100))));
+  it.each(TEMAS)("tema $nombre: sin el fondo, la misma tinta no llega a 4.5 a 1 en alguna clase (lo que el fondo corrige)", ({ texto, tonos }) => {
+    const peor = Math.min(...tonos.map((area) => contraste(texto, area)));
     expect(peor).toBeLessThan(4.5);
   });
 });

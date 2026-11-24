@@ -47,7 +47,8 @@ function TablaDeUnaPregunta({ r, decimales, contexto, variable }: { r: Resultado
   const filas = [...filasConGrupos(r).opciones, ...filasConGrupos(r).resumen];
   const conCasos = filas.some((c) => c.n !== null);
   return (
-    <div className="tb-tabla-marco" tabIndex={0} role="region" aria-label="Tabla de cifras">
+    // Filas del cuerpo más la cabecera y la base: con ellas la hoja reparte el alto de la caja hasta un tope por fila.
+    <div className="tb-tabla-marco" tabIndex={0} role="region" aria-label="Tabla de cifras" style={{ "--tb-filas": filas.length + (r.base !== null ? 2 : 1) } as CSSProperties}>
       <table className="tb-tabla">
         <thead>
           <tr>
@@ -96,7 +97,7 @@ function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque
     }
   }
   return (
-    <div className="tb-tabla-marco" tabIndex={0} role="region" aria-label="Tabla de cifras">
+    <div className="tb-tabla-marco" tabIndex={0} role="region" aria-label="Tabla de cifras" style={{ "--tb-filas": partes.length + 1 } as CSSProperties}>
       <table className="tb-tabla">
         <thead>
           <tr>

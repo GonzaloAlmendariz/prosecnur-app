@@ -22,7 +22,8 @@ import { useReordenFilas } from "./animacion/useReordenFilas";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { atenuada, resaltada, useDetalleDelBloque } from "./detalleDelBloque";
 import { EstadoPorCompletar, EstadoVacio } from "./estados";
-import { celdaDelArea, enCasos, nombreDelArea, notaDeBasePequena, ordenarAreas, textoDelArea, valorDelArea } from "./territorio";
+import { celdaDelArea, enCasos, nombreDelArea, notaDeBasePequena, textoDelArea, valorDelArea } from "./territorio";
+import { esBasePequena, ordenDeLaLista } from "./mapaClases";
 
 /**
  * El territorio que ordena el bloque: el del resultado de un mapa o, sin él, la frecuencia de la pregunta
@@ -61,7 +62,8 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
   const r = carga.estado === "listo" ? carga.resultado : null;
   const t = r ? territorioDeAreas(r, contexto) : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
-  const filas = t ? ordenarAreas(t.areas, "cifra", t) : [];
+  // El mismo orden que la lista del mapa: un área de base pequeña no encabeza aunque su cifra sea la mayor.
+  const filas = t ? ordenDeLaLista(t.areas, "cifra", t, contexto.minimo.insuficiente) : [];
   const nodos = useRef(new Map<string, HTMLElement>());
   useReordenFilas(nodos, filas.map((a) => a.codigo), contexto.movimientoReducido);
   // Un porcentaje se dibuja sobre 100; los casos, contra el área con más casos.
@@ -90,6 +92,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
                 const { celda, resultado } = celdaDelArea(a, "cifra", t, res);
                 const clases = ["tb-barra"];
                 if (v === null) clases.push("is-sin-cifra");
+                if (esBasePequena(a, "cifra", t, contexto.minimo.insuficiente)) clases.push("is-base-pequena");
                 if (elegido !== null) clases.push(a.codigo === elegido ? "is-fijado" : "is-atenuado");
                 else if (resaltada(resaltado, t.variable, a.codigo)) clases.push("is-resaltado");
                 else if (atenuada(resaltado, t.variable, a.codigo)) clases.push("is-atenuado");

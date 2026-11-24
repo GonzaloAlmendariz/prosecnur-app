@@ -55,8 +55,9 @@ describe("PaginaRender", () => {
   it("pinta cada bloque en su lugar de la rejilla, en orden de lectura, con el grupo declarado (C1)", () => {
     pintar({ casos: { estado: "listo", resultado: rCasos }, sexo: { estado: "listo", resultado: rSexo }, nota: { estado: "listo", resultado: null } });
     expect(celdas().map((c) => c.dataset.bloque)).toEqual(["casos", "sexo", "nota"]);
+    // La fila cierra: "casos" (3 filas) se estira a las 4 de "sexo", su vecino de fila (`igualarFilas`).
     expect(celdas().map((c) => [c.style.gridColumn, c.style.gridRow])).toEqual([
-      ["1 / span 3", "1 / span 3"],
+      ["1 / span 3", "1 / span 4"],
       ["4 / span 9", "1 / span 4"],
       ["1 / span 12", "5 / span 2"],
     ]);
@@ -72,7 +73,8 @@ describe("PaginaRender", () => {
   it("refluye a 6 y a 1 columna", () => {
     pintar({}, 6);
     expect(host.querySelector<HTMLElement>(".tb-rejilla")?.style.getPropertyValue("--tb-columnas")).toBe("6");
-    expect(celdas().map((c) => c.style.gridColumn)).toEqual(["1 / span 3", "1 / span 6", "1 / span 6"]);
+    // "casos" queda solo en su fila (el bloque ancho baja a la siguiente): ocupa la fila entera, sin media fila vacía.
+    expect(celdas().map((c) => c.style.gridColumn)).toEqual(["1 / span 6", "1 / span 6", "1 / span 6"]);
     pintar({}, 1);
     expect(celdas().map((c) => c.style.gridColumn)).toEqual(["1 / span 1", "1 / span 1", "1 / span 1"]);
   });

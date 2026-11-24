@@ -9,7 +9,7 @@ import { CATALOGO } from "../modelo/catalogo";
 import type { TipoBloque } from "../modelo/tipos";
 import type { TipoDelArnes } from "./datosDelArnes";
 
-export const TAMANOS = ["minimo", "angosto_alto", "ancho_bajo", "mediano", "vecino", "pagina"] as const;
+export const TAMANOS = ["minimo", "angosto_alto", "ancho_bajo", "mediano", "vecino", "pagina", "holgado", "todo_ancho", "dos_tercios", "mitad"] as const;
 export type Tamano = (typeof TAMANOS)[number];
 
 export const NOMBRE_DE_TAMANO: Readonly<Record<Tamano, string>> = {
@@ -19,6 +19,10 @@ export const NOMBRE_DE_TAMANO: Readonly<Record<Tamano, string>> = {
   mediano: "Mediano",
   vecino: "Junto a un vecino más alto",
   pagina: "Página completa",
+  holgado: "Caja más alta que el contenido",
+  todo_ancho: "Todo el ancho y alto",
+  dos_tercios: "Dos tercios",
+  mitad: "Mitad",
 };
 
 /** Fila y separación de la rejilla, en píxeles (`--tb-fila`, `--tb-separacion`). */
@@ -49,6 +53,16 @@ export function celdaDe(tipo: TipoDelArnes, tamano: Tamano): { ancho: number; al
       return { ancho: Math.min(6, e.ancho), alto: ALTO_DEL_VECINO };
     case "pagina":
       return { ancho: 12, alto: 14 };
+    // Casos que fallaban el 2026-11-24 (bloques que no llenan su caja): la caja de partida con el doble de alto, y el
+    // mapa en todo el ancho, dos tercios y mitad, con 12 filas.
+    case "holgado":
+      return { ancho: e.ancho, alto: Math.max(12, e.alto * 2) };
+    case "todo_ancho":
+      return { ancho: 12, alto: 12 };
+    case "dos_tercios":
+      return { ancho: Math.max(e.minAncho, 8), alto: 12 };
+    case "mitad":
+      return { ancho: Math.max(e.minAncho, 6), alto: 12 };
   }
 }
 

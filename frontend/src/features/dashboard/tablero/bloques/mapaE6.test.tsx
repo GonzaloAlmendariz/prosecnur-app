@@ -81,24 +81,30 @@ describe("mapa de resultado en el modo de partida", () => {
     pintar(Mapa, bMapa, resultado);
     expect(host.querySelectorAll("path.tb-mapa-area")).toHaveLength(3);
     expect(host.querySelectorAll("path.tb-mapa-contexto")).toHaveLength(1);
-    expect(area("Ate")?.getAttribute("style")).toContain("--tb-calor");
+    // Color por clases: el área toma el tono de su clase; la de base pequeña va con trama, fuera de las clases.
+    expect(area("Ate")?.getAttribute("style")).toContain("--tb-mapa-tono");
+    expect(area("San Martín")?.getAttribute("style")).toContain("url(#");
     expect(area("San Juan")?.classList.contains("is-sin-casos")).toBe(true);
     expect(area("San Juan")?.getAttribute("aria-label")).toBe("San Juan de Lurigancho: Sin casos");
     expect(area("San Martín")?.classList.contains("is-base-pequena")).toBe(true);
     expect(pie()).toContain("Base pequeña en San Martín de Porres (menos de 30)");
     expect(pie()).toContain("Mensajes negativos, sobre la base de cada distrito");
     expect(texto()).not.toContain("Sin cifra");
-    // Leyenda graduada: del menor al mayor publicados, y los estados que el mapa tiene.
-    const ley = host.querySelector(".tb-mapa-ley-escala")?.textContent;
-    expect(ley).toBe(`52.4${E}%61.7${E}%`);
-    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Sin casos con este filtro");
+    // Leyenda por clases con las cifras que reúne cada una, la trama de base pequeña y los estados del mapa.
+    expect([...host.querySelectorAll(".tb-mapa-ley-clase")].map((x) => x.textContent)).toEqual([`52.4${E}%`]);
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Base de menos de 30 casos");
+    // Sin filtro puesto, "Sin casos" a secas.
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Sin casos");
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).not.toContain("con este filtro");
     // Los rótulos son HTML sobre el dibujo y el SVG no lleva texto.
     expect(host.querySelector(".tb-mapa svg text")).toBeNull();
-    // Cada área del estudio lleva su rótulo o, si choca con otro, su número.
-    expect(host.querySelectorAll(".tb-mapa-rot, .tb-mapa-numero")).toHaveLength(3);
-    // Equivalente completo: las áreas de mayor a menor, la sin casos al final.
+    // Sin números sobre el mapa: solo se rotula el área con cifra y base suficiente; las demás están en la lista.
+    expect(host.querySelectorAll(".tb-mapa-numero")).toHaveLength(0);
+    expect([...host.querySelectorAll(".tb-mapa-rot")].map((x) => x.querySelector("b")?.textContent)).toEqual(["Ate (Vitarte)"]);
+    // La lista y el equivalente: la de base pequeña no encabeza aunque su cifra sea la mayor; la sin casos al final.
     const filas = [...host.querySelectorAll(".tb-solo-lector table tbody tr")].map((tr) => tr.textContent);
-    expect(filas).toEqual([`San Martín de Porres61.7${E}%`, `Ate (Vitarte)52.4${E}%`, "San Juan de LuriganchoSin casos"]);
+    expect(filas).toEqual([`Ate (Vitarte)52.4${E}%`, `San Martín de Porres61.7${E}%`, "San Juan de LuriganchoSin casos"]);
+    expect([...host.querySelectorAll(".tb-mapa-numeros > li > span:first-of-type")].map((x) => x.textContent)).toEqual(["Ate (Vitarte)", "San Martín de Porres", "San Juan de Lurigancho"]);
   });
 
   it("el lector cambia a los casos de cada área (su base) y vuelve", () => {
@@ -110,12 +116,12 @@ describe("mapa de resultado en el modo de partida", () => {
     expect(pie()).toContain("Casos por distrito");
   });
 
-  it("la escala y los botones van en su franja, fuera del lienzo; la leyenda nombra el contexto solo si se dibuja", () => {
+  it("la escala, el norte y los botones van anclados al lienzo; la leyenda nombra el contexto solo si se dibuja", () => {
     pintar(Mapa, bMapa, resultado);
     const lienzo = host.querySelector(".tb-mapa-lienzo");
-    expect(lienzo?.querySelector(".tb-mapa-escala, .tb-mapa-controles")).toBeNull();
-    expect(host.querySelector(".tb-mapa-barra .tb-mapa-escala")).not.toBeNull();
-    expect(host.querySelector(".tb-mapa-barra button[aria-label='Acercar']")).not.toBeNull();
+    expect(lienzo?.querySelector(".tb-mapa-escala")).not.toBeNull();
+    expect(lienzo?.querySelector(".tb-mapa-norte")).not.toBeNull();
+    expect(lienzo?.querySelector(".tb-mapa-controles button[aria-label='Acercar']")).not.toBeNull();
     // El geo de prueba trae un área de contexto: la leyenda la nombra.
     expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Fuera del estudio");
     pintar(Mapa, bMapa, resultado, ctx({ geo: { ...geo, areas: geo.areas.filter((a) => a.estudio) } }));
@@ -189,7 +195,7 @@ describe("mapa de resultado en el modo de partida", () => {
 });
 
 describe("rótulos que chocan", () => {
-  it("el que no cabe sin pisar a otro va como su número del orden, con la lista debajo del mapa", () => {
+  it("el que no cabe sin pisar a otro no se rotula ni lleva número: queda en la lista", () => {
     // San Martín de Porres encima de Ate: ningún rótulo cabe dentro sin tapar el área vecina; el de Ate, más corto,
     // cabe a un lado y el de San Martín de Porres no cabe en ningún lado.
     const ate = geo.areas.find((a) => a.codigo === "ate");
@@ -200,20 +206,50 @@ describe("rótulos que chocan", () => {
     ]);
     pintar(Mapa, bMapa, r, ctx({ geo: juntos }));
     expect([...host.querySelectorAll(".tb-mapa-rot")].map((x) => x.textContent)).toEqual([`Ate (Vitarte)52.4${E}%`]);
-    expect(host.querySelector(".tb-mapa-numero")?.textContent).toBe("1");
-    expect(host.querySelector(".tb-mapa-numeros")?.textContent).toBe(`1San Martín de Porres61.7${E}%`);
+    expect(host.querySelector(".tb-mapa-numero")).toBeNull();
+    expect(host.querySelector(".tb-mapa-numeros")?.textContent).toBe(`1San Martín de Porres61.7${E}%2Ate (Vitarte)52.4${E}%`);
+  });
+});
+
+describe("lista del mapa y pie", () => {
+  it("lista las 10 primeras y Otras (N) despliega el resto, sin desplazamiento ni desvanecido", () => {
+    const muchas = mapa(Array.from({ length: 13 }, (_, i): A => [`a${i}`, `Área ${i + 1}`, `9${i}`, 0.9 - i * 0.05, 200, "publicable"]));
+    pintar(Mapa, bMapa, muchas);
+    expect(host.querySelectorAll(".tb-mapa-numeros > li")).toHaveLength(10);
+    const otras = host.querySelector<HTMLButtonElement>("button.tb-mapa-otras");
+    expect(otras?.textContent).toBe("Otras (3)");
+    expect(otras?.getAttribute("aria-expanded")).toBe("false");
+    act(() => otras?.click());
+    expect(host.querySelectorAll(".tb-mapa-numeros > li")).toHaveLength(13);
+    expect(otras?.getAttribute("aria-expanded")).toBe("true");
+    expect(host.querySelector(".tb-mapa-numeros")?.hasAttribute("data-tb-lista")).toBe(false);
+  });
+
+  it("el pie nombra lo que queda fuera del mapa en llano, sin la causa del motor", () => {
+    const r = mapa([["ate", "Ate (Vitarte)", "150103", 0.5, 210, "publicable"]]);
+    const t = r.territorio;
+    if (!t) throw new Error("sin territorio");
+    const conFuera: Resultado = { ...r, territorio: { ...t, sin_area: [{ codigo: "x1", etiqueta: "Lima provincias", ubigeo: null, motivo: "sin_ubigeo" }, { codigo: "x2", etiqueta: "En el extranjero", ubigeo: null, motivo: "sin_ubigeo" }] } };
+    pintar(Mapa, bMapa, conFuera);
+    expect(pie()).toContain("Fuera del mapa: Lima provincias y En el extranjero.");
+    expect(pie()).not.toContain("código");
+  });
+
+  it("con un filtro puesto, el área sin casos lo dice", () => {
+    pintar(Mapa, bMapa, resultado, ctx({ filtro: [{ variable: "M3_edu", codigo: "1" }] }));
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Sin casos con este filtro");
   });
 });
 
 describe("mapa dentro de una lámina (E7, W6)", () => {
-  it("cada área lleva su número y la lista va debajo: ningún rótulo escrito se monta sobre otro", () => {
+  it("sin rótulos ni números sobre el mapa: la lista dice cada área, así nada se monta al escalar", () => {
     const r = mapa([
       ["ate", "Ate (Vitarte)", "150103", 0.524, 210, "publicable"],
       ["smp", "San Martín de Porres", "150135", 0.617, 222, "publicable"],
     ]);
     pintar(Mapa, bMapa, r, ctx({ modo: "lamina" }));
     expect(host.querySelectorAll(".tb-mapa-rot")).toHaveLength(0);
-    expect([...host.querySelectorAll(".tb-mapa-numero")].map((n) => n.textContent)).toEqual(["1", "2"]);
+    expect(host.querySelectorAll(".tb-mapa-numero")).toHaveLength(0);
     expect(host.querySelectorAll(".tb-mapa-numeros li")).toHaveLength(2);
   });
 
@@ -277,17 +313,19 @@ describe("áreas ordenadas", () => {
     const b = bloqueDePrueba("areas", { variables: ["C1_negative"] }, { titulo: "Por distrito" });
     pintar(AreasOrdenadas, b, resultado, ctx(), { variable: "M5_district", codigo: "ate" });
     const filas = [...host.querySelectorAll(".tb-areas > li")];
-    expect(filas.map((f) => f.querySelector(".tb-barra-rot")?.textContent)).toEqual(["San Martín de Porres", "Ate (Vitarte)", "San Juan de Lurigancho"]);
+    // El mismo orden que la lista del mapa: la de base pequeña va después aunque su cifra sea la mayor.
+    expect(filas.map((f) => f.querySelector(".tb-barra-rot")?.textContent)).toEqual(["Ate (Vitarte)", "San Martín de Porres", "San Juan de Lurigancho"]);
+    expect(filas[1].classList.contains("is-base-pequena")).toBe(true);
     expect(filas[2].querySelector(".tb-barra-causa")?.textContent).toBe("Sin casos");
-    expect(filas[1].classList.contains("is-resaltado")).toBe(true);
-    expect(filas[0].classList.contains("is-atenuado")).toBe(true);
+    expect(filas[0].classList.contains("is-resaltado")).toBe(true);
+    expect(filas[1].classList.contains("is-atenuado")).toBe(true);
   });
 
   it("con el filtro del lector sobre la pregunta territorial, marca su área y atenúa las demás", () => {
     const b = bloqueDePrueba("areas", { variables: ["C1_negative"] }, { titulo: "Por distrito" });
     pintar(AreasOrdenadas, b, resultado, ctx({ filtro: [{ variable: "M5_district", codigo: "smp" }] }));
     const filas = [...host.querySelectorAll(".tb-areas > li")];
-    expect(filas.map((f) => [f.classList.contains("is-fijado"), f.classList.contains("is-atenuado")])).toEqual([[true, false], [false, true], [false, true]]);
+    expect(filas.map((f) => [f.classList.contains("is-fijado"), f.classList.contains("is-atenuado")])).toEqual([[false, true], [true, false], [false, true]]);
   });
 
   it("sin bloque de mapa, ordena la frecuencia de la pregunta territorial", () => {

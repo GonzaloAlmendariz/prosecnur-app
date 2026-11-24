@@ -46,6 +46,11 @@ export type CasoDelArnes = {
   largo: LargoDeRotulo;
   /** Series de los tipos que comparan (segmentos, bases o preguntas). */
   series: number;
+  /**
+   * Reparto del mapa: `concentrado` pone en la primera área, que es chica como una capital dentro del país, más del
+   * 60 % de la muestra, y en la última una base de 1 caso con 100 % (base pequeña).
+   */
+  reparto?: "parejo" | "concentrado";
 };
 
 export type PiezaDelArnes = {
@@ -173,14 +178,16 @@ const variablesDe = (n: number) => Array.from({ length: n }, (_, i) => `Q${i + 1
 const enunciadosDe = (vars: string[], largo: LargoDeRotulo) => Object.fromEntries(vars.map((v, i) => [v, rotuloDelArnes(i, largo)]));
 
 /** Contornos sintéticos: una cuadrícula de `n` áreas del estudio dentro de la vista. */
-function geoDe(n: number, largo: LargoDeRotulo): GeoDelTablero {
+function geoDe(n: number, largo: LargoDeRotulo, concentrado = false): GeoDelTablero {
   const lado = Math.ceil(Math.sqrt(n));
   const paso = 0.4 / lado;
   const areas = Array.from({ length: n }, (_, i) => {
-    const x = -77.2 + (i % lado) * paso;
-    const y = -12.2 + Math.floor(i / lado) * (0.3 / lado);
-    const w = paso * 0.92;
-    const h = (0.3 / lado) * 0.92;
+    // Concentrado: la primera área es chica (una capital dentro del país), en el centro de su casilla.
+    const chica = concentrado && i === 0 ? 0.16 : 1;
+    const w = paso * 0.92 * chica;
+    const h = (0.3 / lado) * 0.92 * chica;
+    const x = -77.2 + (i % lado) * paso + (paso * 0.92 - w) / 2;
+    const y = -12.2 + Math.floor(i / lado) * (0.3 / lado) + ((0.3 / lado) * 0.92 - h) / 2;
     return {
       ubigeo: String(150101 + i),
       nombre: rotuloDelArnes(i, largo).toUpperCase(),
@@ -194,8 +201,9 @@ function geoDe(n: number, largo: LargoDeRotulo): GeoDelTablero {
   return { nivel: "distrito", procedencia: null, vista: [-77.2, -12.2, -76.8, -11.9], areas, territorio: null, avisos: [] };
 }
 
-function territorio(n: number, largo: LargoDeRotulo, cobertura: boolean) {
-  const ps = proporciones(n);
+function territorio(n: number, largo: LargoDeRotulo, cobertura: boolean, concentrado = false) {
+  // Concentrado: la primera área lleva el 63.5 % de la muestra y las demás se reparten el resto.
+  const ps = concentrado ? proporciones(n).map((p, i, todas) => (i === 0 ? 0.635 : Math.round((p / (1 - todas[0])) * 0.365 * 10000) / 10000)) : proporciones(n);
   return {
     ...comun,
     medida: cobertura ? "conteo" : "cruce",
@@ -213,16 +221,18 @@ function territorio(n: number, largo: LargoDeRotulo, cobertura: boolean) {
       // tablero no publica casos; aquí, con rótulos largos, para ver las dos formas).
       cifra: cobertura ? { tipo: "cobertura" } : { tipo: "codigo", codigo: "1" },
       areas: ps.map((p, i) => {
-        const base = Math.max(31, Math.round(p * BASE));
+        // Concentrado: la última área tiene 1 caso y 100 % (base pequeña, modo aviso).
+        const unCaso = concentrado && !cobertura && i === n - 1;
+        const base = unCaso ? 1 : Math.max(31, Math.round(p * BASE));
         return {
           codigo: `a${i + 1}`,
           etiqueta: rotuloDelArnes(i, largo),
           ubigeo: String(150101 + i),
-          valor: cobertura ? Math.round((base / BASE) * 1000) / 1000 : Math.round((0.25 + ((i * 13) % 60) / 100) * 1000) / 1000,
+          valor: unCaso ? 1 : cobertura ? Math.round((base / BASE) * 1000) / 1000 : Math.round((0.25 + ((i * 13) % 60) / 100) * 1000) / 1000,
           n: cobertura && largo === "corto" ? base : null,
           base,
           estado: "publicable",
-          base_pequena: false,
+          base_pequena: unCaso || (!cobertura && base < 30),
           centro: null,
         };
       }),
@@ -332,8 +342,8 @@ export function piezaDelArnes(caso: CasoDelArnes): PiezaDelArnes {
       return {
         // El mapa de cobertura va sin título propio: así se ve el de partida ("Casos" o "Distribución de la muestra").
         bloque: bloque(tipo, cobertura ? { medida: "conteo", variables: [] } : {}, cobertura ? {} : { titulo, codigo: "1" }),
-        resultado: normal(territorio(n, largo, cobertura)),
-        contexto: { geo: geoDe(n, largo), territorio: { variable: "DIST", nivel: "distrito", ambitos: [] }, rotulos: { P1: "Satisfacción", DIST: "Distrito" } },
+        resultado: normal(territorio(n, largo, cobertura, caso.reparto === "concentrado")),
+        contexto: { geo: geoDe(n, largo, caso.reparto === "concentrado"), territorio: { variable: "DIST", nivel: "distrito", ambitos: [] }, rotulos: { P1: "Satisfacción", DIST: "Distrito" } },
       };
     }
     case "texto":

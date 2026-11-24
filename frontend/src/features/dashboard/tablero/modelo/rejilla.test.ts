@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acomodar, altoEnPixeles, choca, columnasPorAncho, filasOcupadas, ordenDeLectura, reflujo, type ConPosicion } from "./rejilla";
+import { acomodar, altoEnPixeles, choca, columnasPorAncho, filasOcupadas, igualarFilas, ordenDeLectura, reflujo, type ConPosicion } from "./rejilla";
 
 const b = (id: string, col: number, fila: number, ancho: number, alto: number): ConPosicion => ({ id, posicion: { col, fila, ancho, alto } });
 const pos = (xs: ConPosicion[]) => Object.fromEntries(xs.map((x) => [x.id, [x.posicion.col, x.posicion.fila, x.posicion.ancho, x.posicion.alto]]));
@@ -59,11 +59,15 @@ describe("reflujo a 6 y a 1 columna", () => {
       c3: [0, 3, 3, 3],
       c4: [3, 3, 3, 3],
       ancho: [0, 6, 6, 6],
-      chico: [0, 12, 3, 4],
+      chico: [0, 12, 6, 4],
     });
     expect(sinSolapes(r)).toBe(true);
   });
 
+  it("en 6: tres tercios pasan a dos y uno, y el que queda solo ocupa la fila entera", () => {
+    const tercios = [b("t1", 0, 0, 4, 6), b("t2", 4, 0, 4, 6), b("t3", 8, 0, 4, 6)];
+    expect(pos(reflujo(tercios, 6))).toEqual({ t1: [0, 0, 3, 6], t2: [3, 0, 3, 6], t3: [0, 6, 6, 6] });
+  });
   it("en 1: una columna, en orden de lectura, con el alto mínimo del tipo", () => {
     const r = reflujo(pagina, 1, (x) => (x.id === "chico" ? 6 : 1));
     expect(ordenDeLectura(r).map((x) => x.id)).toEqual(["c1", "c2", "c3", "c4", "ancho", "chico"]);
@@ -76,5 +80,26 @@ describe("reflujo a 6 y a 1 columna", () => {
     expect(columnasPorAncho(390)).toBe(1);
     expect(columnasPorAncho(700)).toBe(6);
     expect(columnasPorAncho(1280)).toBe(12);
+  });
+});
+
+describe("filas que cierran", () => {
+  it("los bloques de una fila se estiran al más alto", () => {
+    const fila = [b("a", 0, 0, 4, 6), b("b", 4, 0, 4, 8), b("c", 8, 0, 4, 5), b("d", 0, 8, 12, 3)];
+    expect(pos(igualarFilas(fila))).toEqual({ a: [0, 0, 4, 8], b: [4, 0, 4, 8], c: [8, 0, 4, 8], d: [0, 8, 12, 3] });
+  });
+
+  it("un bloque apilado junto a uno alto baja hasta el borde de la banda; el de arriba no pisa al de abajo", () => {
+    const pagina = [b("alto", 0, 0, 8, 12), b("arriba", 8, 0, 4, 4), b("abajo", 8, 4, 4, 5)];
+    const r = igualarFilas(pagina);
+    expect(pos(r)).toEqual({ alto: [0, 0, 8, 12], arriba: [8, 0, 4, 4], abajo: [8, 4, 4, 8] });
+    expect(sinSolapes(r)).toBe(true);
+  });
+
+  it("no muta y no achica nada", () => {
+    const pagina = [b("a", 0, 0, 6, 6), b("b", 6, 0, 6, 6)];
+    const r = igualarFilas(pagina);
+    expect(r[0]).toBe(pagina[0]);
+    expect(pos(r)).toEqual(pos(pagina));
   });
 });

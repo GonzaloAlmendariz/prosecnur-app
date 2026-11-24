@@ -39,7 +39,10 @@ import {
   type TipoDelArnes,
 } from "./datosDelArnes";
 import { ALTO_DEL_VECINO, altoEnPx, anchoEnPx, celdaDe, LUGARES_DE_LAMINA, NOMBRE_DE_TAMANO, TAMANOS, type Tamano } from "./matriz";
-import { medirHoja, type MedidaDeCelda } from "./medir";
+import { medirHoja, medirRejillas, type MedidaDeCelda } from "./medir";
+import { igualarFilas, reflujo } from "../modelo/rejilla";
+import type { ColumnasDeRejilla } from "../modelo/contratoVista";
+import type { Posicion } from "../modelo/tipos";
 import { EscenaDeCierre, FILAS_DE_CIERRE } from "./cierre";
 
 declare global {
@@ -59,16 +62,21 @@ const series = Math.min(6, Math.max(2, Number(q.get("series")) || 3));
 const unaColumna = q.get("columnas") === "1" && modo === "lector";
 const escenaDeCierre = q.get("escena") === "cierre" && modo === "lamina";
 const soloTamanos = (q.get("tamanos") ?? "").split(",").filter((t): t is Tamano => (TAMANOS as readonly string[]).includes(t));
+const reparto = q.get("reparto") === "concentrado" ? "concentrado" : "parejo";
+const escenaDeFila = q.get("escena") === "fila" && modo === "lector";
+const columnasDeFila: ColumnasDeRejilla = q.get("columnas") === "6" ? 6 : 12;
+/** `igualar=no`: la página sin filas que cierran, para ver el medidor en rojo. */
+const sinIgualar = q.get("igualar") === "no";
 
 function casos(): CasoDelArnes[] {
   const todos = q.get("n") === "todos";
   const ns = todos ? (varia(tipo) ? [...CATEGORIAS_DEL_ARNES] : [5]) : [Number(q.get("n")) || 5];
   const largos: LargoDeRotulo[] = todos ? ["corto", "largo"] : [q.get("largo") === "largo" ? "largo" : "corto"];
   const ss = todos && comparaSeries(tipo) ? [2, 6] : [series];
-  return ns.flatMap((n) => largos.flatMap((largo) => ss.map((s) => ({ tipo, categorias: n, largo, series: s }))));
+  return ns.flatMap((n) => largos.flatMap((largo) => ss.map((s) => ({ tipo, categorias: n, largo, series: s, reparto }))));
 }
 
-const claveDe = (c: CasoDelArnes, lugar: string) => `${c.tipo}|${c.categorias}|${c.largo}|${c.series}|${lugar}|${modo}|${tema}|${modo === "lamina" ? 1280 : anchoDePagina}`;
+const claveDe = (c: CasoDelArnes, lugar: string) => `${c.tipo}|${c.categorias}|${c.largo}|${c.series}|${lugar}|${modo}|${tema}|${modo === "lamina" ? 1280 : anchoDePagina}${c.reparto === "concentrado" ? "|concentrado" : ""}`;
 
 /** El bloque de un caso, con el contexto del modo. */
 function Pieza({ caso, ancho, alto }: { caso: CasoDelArnes; ancho?: number; alto?: number }) {
@@ -156,14 +164,68 @@ function EscenaDeLamina({ caso, lugar }: { caso: CasoDelArnes; lugar: (typeof LU
   );
 }
 
+/**
+ * Una página con filas de bloques de alturas distintas, repartida como la reparte `PaginaRender`: reflujo a las
+ * columnas pedidas y filas que cierran (`igualarFilas`). Con `columnas=6`, tres tercios pasan a dos y uno.
+ */
+const BLOQUES_DE_FILA: readonly { id: string; caso: CasoDelArnes; posicion: Posicion }[] = [
+  { id: "f1", caso: { tipo: "barras", categorias: 4, largo: "corto", series: 2 }, posicion: { col: 0, fila: 0, ancho: 4, alto: 6 } },
+  { id: "f2", caso: { tipo: "dona", categorias: 2, largo: "corto", series: 2 }, posicion: { col: 4, fila: 0, ancho: 4, alto: 8 } },
+  { id: "f3", caso: { tipo: "tabla", categorias: 3, largo: "corto", series: 2 }, posicion: { col: 8, fila: 0, ancho: 4, alto: 5 } },
+  { id: "f4", caso: { tipo: "texto", categorias: 2, largo: "corto", series: 2 }, posicion: { col: 0, fila: 8, ancho: 4, alto: 3 } },
+  { id: "f5", caso: { tipo: "cifra", categorias: 2, largo: "corto", series: 2 }, posicion: { col: 4, fila: 8, ancho: 4, alto: 4 } },
+  { id: "f6", caso: { tipo: "ranking", categorias: 5, largo: "corto", series: 2 }, posicion: { col: 8, fila: 8, ancho: 4, alto: 7 } },
+  // Tres tercios iguales: a 6 columnas pasan a dos y uno.
+  { id: "f7", caso: { tipo: "barras", categorias: 3, largo: "corto", series: 2 }, posicion: { col: 0, fila: 15, ancho: 4, alto: 6 } },
+  { id: "f8", caso: { tipo: "dona", categorias: 2, largo: "corto", series: 2 }, posicion: { col: 4, fila: 15, ancho: 4, alto: 6 } },
+  { id: "f9", caso: { tipo: "multiple", categorias: 5, largo: "corto", series: 2 }, posicion: { col: 8, fila: 15, ancho: 4, alto: 6 } },
+];
+
+function EscenaDeFila() {
+  // `fila=tercios`: solo los tres tercios iguales, como la página del estudio real a 1024 px.
+  const bloques = q.get("fila") === "tercios" ? BLOQUES_DE_FILA.filter((b) => ["f7", "f8", "f9"].includes(b.id)).map((b) => ({ ...b, posicion: { ...b.posicion, fila: 0 } })) : BLOQUES_DE_FILA;
+  const repartidos = reflujo(bloques, columnasDeFila);
+  const puestos = sinIgualar ? repartidos : igualarFilas(repartidos);
+  return (
+    <section className="arnes-caso">
+      <h2>
+        Filas de alturas distintas, {columnasDeFila} columnas, {anchoDePagina} px
+      </h2>
+      <div className="tb-pagina" data-columnas={columnasDeFila} data-modo="lector" data-movimiento="reducido" style={{ width: anchoDePagina }}>
+        <div className="tb-rejilla" style={{ "--tb-columnas": columnasDeFila } as CSSProperties} data-arnes-rejilla={`fila|${columnasDeFila}|${anchoDePagina}`}>
+          {puestos.map(({ id, caso, posicion: p }) => (
+            <div
+              key={id}
+              className="tb-celda"
+              style={{ gridColumn: `${p.col + 1} / span ${p.ancho}`, gridRow: `${p.fila + 1} / span ${p.alto}` }}
+              data-arnes-clave={`fila|${id}|${caso.tipo}|${columnasDeFila}|${anchoDePagina}`}
+              data-arnes-ancho={Math.round(anchoEnPx(p.ancho * (12 / columnasDeFila), anchoDePagina))}
+              data-arnes-alto={altoEnPx(p.alto)}
+            >
+              <Pieza caso={caso} ancho={p.ancho} alto={p.alto} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function Hoja() {
   const raiz = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     if (modo === "lamina" && raiz.current) ajustarLamina(raiz.current);
-    window.__arnes = { medir: () => medirHoja(document), listo: true };
+    window.__arnes = { medir: () => [...medirHoja(document), ...medirRejillas(document)], listo: true };
     document.documentElement.dataset.arnesListo = "si";
   }, []);
   const tamanos = soloTamanos.length ? soloTamanos : [...TAMANOS];
+  if (escenaDeFila) {
+    return (
+      <div ref={raiz} className="arnes" data-tb-tema={tema} data-modo={modo}>
+        <EscenaDeFila />
+      </div>
+    );
+  }
   if (escenaDeCierre) {
     return (
       <div ref={raiz} className="arnes" data-modo={modo}>

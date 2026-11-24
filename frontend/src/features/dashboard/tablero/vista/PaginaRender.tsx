@@ -32,7 +32,7 @@ import {
   type PaginaRenderProps,
 } from "../modelo/contratoVista";
 import { claveDeCorte } from "../modelo/corteDeBloque";
-import { ordenDeLectura, reflujo } from "../modelo/rejilla";
+import { igualarFilas, ordenDeLectura, reflujo } from "../modelo/rejilla";
 import { escalonDe, sentidoDeCambio } from "../modelo/movimiento";
 import type { Bloque, Pagina } from "../modelo/tipos";
 
@@ -61,7 +61,12 @@ export function PaginaRender(props: PaginaRenderProps) {
       }),
     [props.tablero, props.filtro, modo, movimientoReducido, pagina, props.categorias, props.imagenes, props.entregarImagen, props.geo, props.errorDeGeo, props.listas, props.bases],
   );
-  const bloques = useMemo(() => ordenDeLectura(reflujo(pagina.bloques, columnas, altoMinimo)), [pagina.bloques, columnas]);
+  // Las filas cierran: los bloques de una fila se estiran al más alto y, en 6 columnas, el que queda solo ocupa la
+  // fila entera (`modelo/rejilla.ts`). En una columna cada bloque mide lo suyo.
+  const bloques = useMemo(() => {
+    const puestos = reflujo(pagina.bloques, columnas, altoMinimo);
+    return ordenDeLectura(columnas === 1 ? puestos : igualarFilas(puestos));
+  }, [pagina.bloques, columnas]);
   // Cambio de página (diseño, sección 6): la rejilla entra con un fundido de 12 px en el sentido de la navegación,
   // y los bloques de la página nueva entran escalonados. La primera página no se desplaza.
   const paginaAnterior = useRef<string | null>(null);

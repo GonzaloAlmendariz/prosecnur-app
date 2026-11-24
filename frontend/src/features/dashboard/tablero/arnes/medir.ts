@@ -28,6 +28,16 @@
  * - `tapa_area`: la escala o un control del mapa queda sobre un área del estudio.
  * - `sin_contraste`: el texto de un rótulo del mapa no llega a 4.5 a 1 sobre lo que tiene debajo.
  * - `control_en_lamina`: una lámina dibuja un control de interacción del mapa (medida, acercar o alejar).
+ * - `holgado`: en una caja más alta que su contenido, el contenido no crece y deja más de un 45 % del cuerpo libre
+ *   (regla del 2026-11-24: el contenido crece hasta ocupar su caja). Vale para los tipos que reparten su alto.
+ * - `cifra_chica`: una cifra destacada en un cuerpo de más de 300 px de alto que no pasa de 40 px de letra.
+ * - `barra_fina`: en una lista de barras con filas de 48 px o más, la barra no pasa de 14 px o la cifra de 15 px de letra
+ *   (cuerpo de las barras, N1: barra gruesa sobre su riel y cifra grande).
+ * - `leyenda_cortada`: una entrada de leyenda sale por el borde del cuerpo, que la recorta sin aviso.
+ * - `mapa_chico`: el dibujo de las áreas del estudio no llega al 80 % del espacio que el mapa tiene (ni a lo ancho
+ *   ni a lo alto).
+ * - `fila_abierta` y `celda_vacia` (rejilla de la página): un bloque no baja hasta el borde de su fila, o la fila deja
+ *   columnas sin bloque.
  */
 
 export type Hallazgo = { codigo: string; detalle: string };
@@ -146,6 +156,34 @@ const LISTAS_DE_DIBUJO = ".tb-dona-ley, .tb-radar-valores, .tb-mapa-numeros";
 /** Rótulos que la hoja limita a unas líneas (`bloques/cortePorPalabra.ts`). */
 const ROTULOS =
   ".tb-bloque-titulo, .tb-barra-rot, .tb-escala-rot, .tb-cruce-nombre, .tb-agrupada-rot, .tb-calor-rot, .tb-calor-col, .tb-dona-ley-rot, .tb-radar-valores > li > span, .tb-tabla-rot, .tb-escala-ley > li, .tb-lineas-x > span, .tb-mapa-numeros > li > span:first-of-type, .tb-cifra-rot";
+
+/** Tipos que reparten su alto: su contenido crece con la caja (barras, tabla, escala, cifras, dona y mapa). */
+const LLENAN = '[data-tipo="barras"], [data-tipo="multiple"], [data-tipo="ranking"], [data-tipo="areas"], [data-tipo="escala"], [data-tipo="tabla"], [data-tipo="dona"], [data-tipo="mapa_resultado"], [data-tipo="mapa_cobertura"]';
+
+/** Lo que ocupa el dibujo del mapa frente al espacio que el mapa tiene en el cuerpo. */
+function medirLlenadoDelMapa(bloque: HTMLElement, cuerpo: HTMLElement): Hallazgo | null {
+  const mapa = bloque.querySelector<HTMLElement>(".tb-mapa");
+  const areas = [...bloque.querySelectorAll<SVGPathElement>(".tb-mapa-area")].map((p) => p.getBoundingClientRect()).filter((r) => r.width > 0);
+  if (!mapa || !areas.length) return null;
+  const rcu = cuerpo.getBoundingClientRect();
+  const s = getComputedStyle(cuerpo);
+  const izq = rcu.left + parseFloat(s.paddingLeft);
+  const lista = [...bloque.querySelectorAll<HTMLElement>(".tb-mapa-lista, .tb-mapa-numeros")].find(visible);
+  const rl = lista?.getBoundingClientRect();
+  const lienzo = bloque.querySelector<HTMLElement>(".tb-mapa-lienzo")?.getBoundingClientRect();
+  const alLado = !!rl && !!lienzo && rl.left >= lienzo.right - 4;
+  const der = alLado && rl ? rl.left - 16 : rcu.right - parseFloat(s.paddingRight);
+  const arriba = lienzo ? lienzo.top : mapa.getBoundingClientRect().top;
+  const abajo = alLado || !rl ? rcu.bottom - parseFloat(s.paddingBottom) : rl.top - 8;
+  const ancho = Math.max(1, der - izq);
+  const alto = Math.max(1, abajo - arriba);
+  const x0 = Math.min(...areas.map((r) => r.left));
+  const x1 = Math.max(...areas.map((r) => r.right));
+  const y0 = Math.min(...areas.map((r) => r.top));
+  const y1 = Math.max(...areas.map((r) => r.bottom));
+  const razon = Math.max((x1 - x0) / ancho, (y1 - y0) / alto);
+  return razon < 0.8 ? { codigo: "mapa_chico", detalle: `áreas de ${Math.round(x1 - x0)} por ${Math.round(y1 - y0)} px en un espacio de ${Math.round(ancho)} por ${Math.round(alto)}` } : null;
+}
 
 const desplazable = (e: Element) => /(auto|scroll)/.test(getComputedStyle(e).overflowY) && e.scrollHeight > e.clientHeight + 2;
 
@@ -377,6 +415,22 @@ export function medirCelda(celda: HTMLElement): MedidaDeCelda {
       if (!anclaArriba && libreAbajo > 56 && libreAbajo > rcu.height / 3 && libreAbajo - libreArriba > 40) {
         hallazgos.push({ codigo: "vacio", detalle: `${Math.round(libreAbajo)} px libres debajo, ${Math.round(Math.max(0, libreArriba))} arriba` });
       }
+      // Contenido que no crece con su caja: libre más del 45 % del cuerpo y más de 120 px.
+      const interior = rcu.height - parseFloat(estilo.paddingTop) - parseFloat(estilo.paddingBottom);
+      const ocupado = abajo - arriba;
+      // Una lista que llegó al tope de alto por fila (su `max-height`) ya creció lo que la regla permite.
+      const enTope = [...cuerpo.querySelectorAll<HTMLElement>(".tb-tabla-marco, .tb-barras, .tb-escala")].some((el) => {
+        const tope = parseFloat(getComputedStyle(el).maxHeight);
+        return Number.isFinite(tope) && el.getBoundingClientRect().height >= tope - 1;
+      });
+      if (bloque.matches(LLENAN) && !enTope && !bloque.closest(".tb-lam") && ocupado < interior * 0.55 && interior - ocupado > 120) {
+        hallazgos.push({ codigo: "holgado", detalle: `${Math.round(ocupado)} px de contenido en ${Math.round(interior)} px de cuerpo` });
+      }
+      // Una cifra sola no llena su caja con su alto: crece su letra.
+      const num = bloque.matches('[data-tipo="cifra"]') ? bloque.querySelector<HTMLElement>(".tb-cifra-num") : null;
+      if (num && !bloque.closest(".tb-lam") && interior > 300 && parseFloat(getComputedStyle(num).fontSize) < 40) {
+        hallazgos.push({ codigo: "cifra_chica", detalle: `${getComputedStyle(num).fontSize} en ${Math.round(interior)} px de cuerpo` });
+      }
       const recorta = estilo.overflowY !== "visible";
       const declarado = !!cuerpo.dataset.quedan || cuerpo.dataset.recorta === "si";
       if (!desplaza && recorta && !declarado && abajo > rcu.bottom + 2) hallazgos.push({ codigo: "oculto", detalle: `${Math.round(abajo - rcu.bottom)} px sin alcance` });
@@ -385,6 +439,34 @@ export function medirCelda(celda: HTMLElement): MedidaDeCelda {
   }
 
   hallazgos.push(...medirDibujos(bloque, cuerpo));
+  const finas: string[] = [];
+  bloque.querySelectorAll<HTMLElement>(".tb-barras").forEach((lista) => {
+    const filas = [...lista.querySelectorAll<HTMLElement>(":scope > .tb-barra")].filter(visible);
+    if (filas.length < 2 || bloque.closest(".tb-lam")) return;
+    const paso = (filas[filas.length - 1].getBoundingClientRect().top - filas[0].getBoundingClientRect().top) / (filas.length - 1);
+    if (paso < 48) return;
+    const pista = filas[0].querySelector<HTMLElement>(".tb-barra-pista:not(.con-causa):not(.is-conteo)");
+    const valor = filas[0].querySelector<HTMLElement>(".tb-barra-valor");
+    const grosor = pista ? pista.getBoundingClientRect().height : 99;
+    const letra = valor ? parseFloat(getComputedStyle(valor).fontSize) : 99;
+    // Un rótulo de dos líneas hace la fila alta por su texto, no por aire: ahí la barra no tiene que engrosar.
+    const rotulo = filas[0].querySelector<HTMLElement>(".tb-barra-rot");
+    const lineaDelRotulo = rotulo ? parseFloat(getComputedStyle(rotulo).lineHeight) || 16 : 16;
+    if (rotulo && rotulo.getBoundingClientRect().height > lineaDelRotulo * 1.5) return;
+    if (grosor < 14 || letra < 15) finas.push(`filas de ${Math.round(paso)} px con barra de ${Math.round(grosor)} px y cifra de ${letra} px`);
+  });
+  if (finas.length) hallazgos.push({ codigo: "barra_fina", detalle: finas[0] });
+  if (cuerpo) {
+    const borde = cuerpo.getBoundingClientRect();
+    const cortadas = [...bloque.querySelectorAll<HTMLElement>(".tb-mapa-leyenda > li, .tb-escala-ley > li")].filter((li) => {
+      if (!visible(li)) return false;
+      const r = li.getBoundingClientRect();
+      return r.right > borde.right + 1 || r.left < borde.left - 1;
+    });
+    if (cortadas.length) hallazgos.push({ codigo: "leyenda_cortada", detalle: `${cortadas.length}: ${(cortadas[0].textContent ?? "").slice(0, 40)}` });
+  }
+  const llenado = cuerpo && !bloque.closest(".tb-lam") ? medirLlenadoDelMapa(bloque, cuerpo) : null;
+  if (llenado) hallazgos.push(llenado);
   hallazgos.push(...medirRotulos(bloque));
   hallazgos.push(...medirMapa(bloque));
   // Lector: si algo se desplaza, el pie dice cuántas filas hay.
@@ -462,4 +544,52 @@ export function medirCelda(celda: HTMLElement): MedidaDeCelda {
 /** Mide todas las celdas de la hoja. */
 export function medirHoja(raiz: ParentNode = document): MedidaDeCelda[] {
   return [...raiz.querySelectorAll<HTMLElement>("[data-arnes-clave]")].map(medirCelda);
+}
+
+/**
+ * Rejillas de página del arnés (`data-arnes-rejilla`): cada bloque baja hasta el borde de su fila (o hasta el bloque que
+ * tiene debajo) y ninguna fila deja columnas sin bloque. Se devuelven como una medida más, con la clave de la rejilla.
+ */
+export function medirRejillas(raiz: ParentNode = document): MedidaDeCelda[] {
+  return [...raiz.querySelectorAll<HTMLElement>("[data-arnes-rejilla]")].map((rejilla) => {
+    const rr = rejilla.getBoundingClientRect();
+    const celdas = [...rejilla.querySelectorAll<HTMLElement>(":scope > .tb-celda")].map((el) => ({ el, r: el.getBoundingClientRect() }));
+    const orden = [...celdas].sort((a, b) => a.r.top - b.r.top);
+    const bandas: (typeof celdas)[] = [];
+    let fin = -Infinity;
+    for (const c of orden) {
+      if (!bandas.length || c.r.top >= fin - 1) {
+        bandas.push([c]);
+        fin = c.r.bottom;
+      } else {
+        bandas[bandas.length - 1].push(c);
+        fin = Math.max(fin, c.r.bottom);
+      }
+    }
+    const abiertas: string[] = [];
+    const vacias: string[] = [];
+    bandas.forEach((banda, i) => {
+      const borde = Math.max(...banda.map((c) => c.r.bottom));
+      for (const c of banda) {
+        const conDebajo = banda.some((o) => o !== c && o.r.top >= c.r.bottom - 1 && o.r.left < c.r.right - 1 && c.r.left < o.r.right - 1);
+        if (!conDebajo && borde - c.r.bottom > 2) abiertas.push(`${c.el.dataset.arnesClave ?? "?"} a ${Math.round(borde - c.r.bottom)} px del borde`);
+      }
+      const tramos = banda.map((c) => [c.r.left, c.r.right] as const).sort((a, b) => a[0] - b[0]);
+      let cubierto = 0;
+      let hasta = rr.left;
+      for (const [a, b] of tramos) {
+        if (b > hasta) {
+          cubierto += b - Math.max(a, hasta);
+          hasta = b;
+        }
+      }
+      const huecos = rr.width - cubierto - (tramos.length - 1) * 12;
+      if (huecos > 24) vacias.push(`fila ${i + 1}: ${Math.round(huecos)} px sin bloque`);
+    });
+    const hallazgos: Hallazgo[] = [];
+    if (abiertas.length) hallazgos.push({ codigo: "fila_abierta", detalle: abiertas.slice(0, 4).join("; ") });
+    if (vacias.length) hallazgos.push({ codigo: "celda_vacia", detalle: vacias.join("; ") });
+    const medido = { ancho: Math.round(rr.width), alto: Math.round(rr.height) };
+    return { clave: rejilla.dataset.arnesRejilla ?? "", declarado: medido, medido, desplaza: false, crecio: 0, estadoChico: false, quedan: 0, desvanece: false, hallazgos };
+  });
 }

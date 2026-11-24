@@ -114,7 +114,56 @@ export function reflujo<T extends ConPosicion>(
     porId.set(b.id, elegido);
     piso = elegido.fila;
   }
+  // En 6 columnas, un bloque de media fila sin vecino en la otra mitad ocupa la fila entera: tres tercios pasan a dos
+  // y uno, y el que queda solo no deja media fila vacía a su lado.
+  if (cols === 6) {
+    for (const p of puestos) {
+      if (p.ancho !== 3) continue;
+      const otraMitad = { col: p.col === 0 ? 3 : 0, fila: p.fila, ancho: 3, alto: p.alto };
+      if (!puestos.some((q) => q !== p && choca(otraMitad, q))) {
+        p.col = 0;
+        p.ancho = 6;
+      }
+    }
+  }
   return bloques.map((b) => conPosicion(b, porId.get(b.id) ?? b.posicion));
+}
+
+/**
+ * Filas que cierran: cada bloque baja hasta el borde de su banda (el grupo de bloques cuyas filas se tocan) o hasta
+ * el bloque que tiene debajo en sus columnas. Así los bloques de una fila terminan a la misma altura (se estiran al
+ * más alto) y la fila siguiente no arranca escalonada. Solo crece: el alto declarado sigue siendo el mínimo.
+ */
+export function igualarFilas<T extends ConPosicion>(bloques: readonly T[]): T[] {
+  const orden = bloques.map((b, i) => ({ b, i })).sort((x, y) => x.b.posicion.fila - y.b.posicion.fila || x.i - y.i);
+  const bandas: (typeof orden)[] = [];
+  let fin = -1;
+  for (const o of orden) {
+    const p = o.b.posicion;
+    if (!bandas.length || p.fila >= fin) {
+      bandas.push([o]);
+      fin = p.fila + p.alto;
+    } else {
+      bandas[bandas.length - 1].push(o);
+      fin = Math.max(fin, p.fila + p.alto);
+    }
+  }
+  const altos = new Map<number, number>();
+  for (const banda of bandas) {
+    const borde = Math.max(...banda.map((o) => o.b.posicion.fila + o.b.posicion.alto));
+    for (const o of banda) {
+      const p = o.b.posicion;
+      const debajo = banda
+        .map((x) => x.b.posicion)
+        .filter((q) => q !== p && q.fila >= p.fila + p.alto && q.col < p.col + p.ancho && p.col < q.col + q.ancho)
+        .reduce((m, q) => Math.min(m, q.fila), borde);
+      altos.set(o.i, Math.max(p.alto, debajo - p.fila));
+    }
+  }
+  return bloques.map((b, i) => {
+    const alto = altos.get(i) ?? b.posicion.alto;
+    return alto === b.posicion.alto ? b : conPosicion(b, { ...b.posicion, alto });
+  });
 }
 
 /** Bloques en orden de lectura: fila y después columna. Es el orden del foco por teclado. */
