@@ -444,7 +444,7 @@ test_that("la estimación separa visor, cifras, imágenes y mapas, y su nivel ca
   r <- .tablero_html_unico_estimar(visor, resultados = 10, escenas = 2, documento_bytes = 1000, archivos_indice = 20,
                                    imagenes_bytes = c(3000, 600), mapas_bytes = 102400)
   expect_identical(r$partes$visor, round(sum(tam[!citado]) + tam[citado] * 4 / 3))
-  expect_identical(r$partes$cifras, round(10 * 1536 + 2 * 2560 + 1000 + 20 * 75))
+  expect_identical(r$partes$cifras, round(10 * 1536 + 2 * 2560 + 1000 + 20 * 250))
   expect_identical(r$partes$imagenes, round(3600 * 4 / 3))
   expect_identical(r$partes$mapas, 102400)
   expect_identical(r$peso_estimado_bytes, sum(unlist(r$partes)))

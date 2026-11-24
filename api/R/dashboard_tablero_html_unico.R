@@ -30,11 +30,14 @@ TABLERO_HTML_UMBRAL_AVISO_BYTES <- 10L * 1024L * 1024L
 
 # Estimación antes de armar (contrato, 3.1 y 3.2), con el extremo alto de lo medido
 # en seis paquetes: de 0.91 a 1.53 kB por resultado de bloque; 2.2 kB por tarjeta o
-# comparación de escena; unos 75 bytes por archivo listado en el índice. Sin geo
+# comparación de escena. Por archivo listado en el índice van 250 bytes: la línea del
+# índice mide de 115 a 150 y cada bloque incrustado suma unos 85 de etiqueta (medido
+# el 2026-11-24 sobre dos archivos reales; con 75 la parte de cifras quedaba hasta
+# 4.6 % por debajo del real, y el aviso tiene que saltar antes y no después). Sin geo
 # calculado, 100 kB por base con mapa (un geo medido pesó 53.4 kB).
 TABLERO_HTML_BYTES_POR_RESULTADO <- 1.5 * 1024
 TABLERO_HTML_BYTES_POR_ESCENA <- 2.5 * 1024
-TABLERO_HTML_BYTES_POR_ARCHIVO_INDICE <- 75
+TABLERO_HTML_BYTES_POR_ARCHIVO_INDICE <- 250
 TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
 
 .TABLERO_HTML_ETIQUETA_JS <- '<script defer src="./visor.js"></script>'
@@ -483,7 +486,7 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
 #'
 #' `visor`: suma de los archivos instalados (los citados por la hoja, por 4/3).
 #' `cifras`: resultados de bloque por 1.5 kB, escenas y tarjetas por 2.5 kB, más
-#' `tablero.json` y unos 75 bytes por archivo listado en el índice. `imagenes`: el
+#' `tablero.json` y 250 bytes por archivo listado en el índice. `imagenes`: el
 #' tamaño de cada imagen por 4/3. `mapas`: lo que traiga `mapas_bytes`. El nivel se
 #' compara solo aquí; el frontend lo lee y no vuelve a comparar.
 #' @keywords internal
