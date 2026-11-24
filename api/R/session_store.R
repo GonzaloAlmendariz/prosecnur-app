@@ -83,7 +83,9 @@ session_get <- function(sid, required = TRUE) {
   if (is.null(s) && required) {
     stop_api(404, "E_NO_SESSION", sprintf("Session %s not found.", sid))
   }
-  s
+  # Con el nombre presente, `s$clave` no cae en un hermano por coincidencia
+  # parcial (session_claves_prefijo.R).
+  .session_retener_claves_prefijo(s)
 }
 
 # Pone `keys` en NULL SIN borrar el nombre de la lista de sesión.
