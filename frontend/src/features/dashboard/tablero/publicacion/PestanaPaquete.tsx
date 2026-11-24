@@ -47,7 +47,7 @@ export type PestanaPaqueteProps = {
 /** Lo que viaja además de páginas y bloques. */
 function queMasViaja(r: ResumenDelPaquete): { id: string; texto: string; si: boolean }[] {
   return [
-    { id: "recorridos", texto: r.viaja.recorridos ? `${plural(r.viaja.recorridos, "recorrido")} con ${plural(r.viaja.pasos, "lámina")}` : "Sin recorridos", si: r.viaja.recorridos > 0 },
+    { id: "recorridos", texto: r.viaja.recorridos ? `${plural(r.viaja.recorridos, "recorrido")} con ${plural(r.viaja.pasos, "escena")}` : "Sin recorridos", si: r.viaja.recorridos > 0 },
     { id: "imagenes", texto: r.viaja.imagenes ? `${plural(r.viaja.imagenes, "imagen", "imágenes")} del tablero` : "Sin imágenes", si: r.viaja.imagenes > 0 },
     { id: "geo", texto: r.viaja.geo ? "Contornos de los mapas" : "Sin mapas", si: r.viaja.geo },
   ];

@@ -11,7 +11,7 @@ import type { Tablero } from "../modelo/tipos";
 
 export type LaminaConAvisos = { clave: string; recorrido: string; lamina: string; avisos: string[] };
 
-/** Las láminas con avisos, con el nombre del recorrido y el número de la lámina. */
+/** Las escenas con avisos, con el nombre del recorrido y el número de la escena. */
 export function laminasConAvisos(cuerpo: unknown, tablero: Tablero, rotulo: (v: string) => string): LaminaConAvisos[] {
   const revision = normalizarRevisionDeRecorridos(cuerpo);
   const out: LaminaConAvisos[] = [];
@@ -22,7 +22,7 @@ export function laminasConAvisos(cuerpo: unknown, tablero: Tablero, rotulo: (v: 
       out.push({
         clave: `${rid}/${pid}`,
         recorrido: recorrido?.nombre?.trim() || "Recorrido sin nombre",
-        lamina: i >= 0 ? `Lámina ${i + 1}` : "Una lámina",
+        lamina: i >= 0 ? `Escena ${i + 1}` : "Una escena",
         avisos: avisos.map((a) => textoDelAviso(a, rotulo)),
       });
     }

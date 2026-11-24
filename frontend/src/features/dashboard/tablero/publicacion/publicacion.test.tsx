@@ -76,7 +76,7 @@ describe("Publicación > Paquete", () => {
     const texto = nodo.textContent ?? "";
     expect(texto).toContain("Contenido");
     expect(texto).toContain("Panorama");
-    expect(texto).toContain("76.8 kB");
+    expect(texto).toContain("77 KB");
     expect(texto).toContain("Efecto en el estudio");
     expect(texto).toContain("1 de 3 combinaciones de filtros tiene base pequeña");
     expect(texto).toContain("Enlace público");
@@ -101,6 +101,14 @@ describe("Publicación > Paquete", () => {
     expect(texto).not.toMatch(/\b4 combinaciones/);
   });
 
+  it("lo que viaja cuenta las escenas de los recorridos, con concordancia (QA desde el disco, defecto 6)", () => {
+    montar(resumen({ viaja: { paginas: 2, bloques: 11, recorridos: 1, pasos: 26, imagenes: 1, geo: true, visor: true } }));
+    expect(nodo.textContent).toContain("1 recorrido con 26 escenas");
+    expect(nodo.textContent).not.toMatch(/láminas?\b/);
+    montar(resumen({ viaja: { paginas: 2, bloques: 11, recorridos: 1, pasos: 1, imagenes: 1, geo: true, visor: true } }));
+    expect(nodo.textContent).toContain("1 recorrido con 1 escena");
+  });
+
   it("no anuncia el visor entre lo que viaja: es un asunto de la instalación, no del tablero", () => {
     montar(resumen({ viaja: { paginas: 2, bloques: 11, recorridos: 0, pasos: 0, imagenes: 1, geo: true, visor: false } }));
     expect(nodo.textContent).not.toMatch(/visor|compilado/i);
@@ -119,7 +127,7 @@ describe("Publicación > Paquete", () => {
     const { onIrA } = montar(vacio);
     const texto = nodo.textContent ?? "";
     expect(texto).toContain("Tablero sin bloques");
-    expect(texto).not.toMatch(/Se publica|0 combinaciones|0 kB|El tablero no tiene páginas|Contenido/);
+    expect(texto).not.toMatch(/Se publica|0 combinaciones|0 KB|El tablero no tiene páginas|Contenido/);
     expect(boton("Publicar")?.disabled).toBe(true);
     act(() => boton("Ir a Diseño")?.click());
     expect(onIrA).toHaveBeenCalledWith("diseno");
@@ -129,7 +137,9 @@ describe("Publicación > Paquete", () => {
     const r = resumen({ recorridos: { total: 1, recorridos: [{ recorrido: "r1", pasos: [{ paso: "s1", avisos: [{ codigo: "imagen_no_existe", campo: "imagen" }] }] }] } });
     const { onIrA } = montar(r);
     expect(boton("Publicar")?.disabled).toBe(true);
-    expect(nodo.textContent).toContain("Resultados, lámina 1");
+    // Los pasos de un recorrido son escenas, como en Recorridos y en el visor (QA desde el disco, 2026-11-24, defecto 6).
+    expect(nodo.textContent).toContain("Resultados, escena 1");
+    expect(nodo.textContent).not.toContain("Resultados, lámina");
     expect(nodo.textContent).toContain("La imagen de la lámina ya no está en el proyecto.");
     act(() => boton("Ir a Recorridos")?.click());
     expect(onIrA).toHaveBeenCalledWith("recorridos");

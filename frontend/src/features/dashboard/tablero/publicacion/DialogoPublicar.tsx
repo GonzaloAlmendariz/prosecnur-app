@@ -236,7 +236,7 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
     const enlace = ultimo.enlace;
     const esHtml = ultimo.formato === "html";
     const comoSeAbre = esHtml
-      ? " El archivo se abre con doble clic, sin servidor ni conexión."
+      ? " El archivo se abre con doble clic, sin servidor ni conexión. Quien lo reciba por un enlace tiene que descargarlo antes de abrirlo."
       : ultimo.conVisor === false ? "" : " En el zip, index.html abre el tablero sin servidor.";
     cuerpo = (
       <div className="tablero-publicacion-resultado">

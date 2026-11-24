@@ -29,6 +29,7 @@ import type { AvisoSinBloque, DatosDelEstudio, MaquetaProps, ModoDeLamina } from
 import { MAQUETAS } from "./maquetas/registro";
 import "./laminas.css";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
+import { CapaLibre, libresDeLaEscena } from "../escenas/CapaDePresentacion";
 
 const SIN_ROTULOS: Readonly<Record<string, string>> = {};
 
@@ -276,6 +277,8 @@ export function Lamina(props: LaminaProps) {
   const conMarcas = MAQUETAS_CON_GRAFICO.has(paso.maqueta) && (paso.anotaciones.length > 0 || paso.enfasis !== null);
   const hasta = props.hasta;
   const enfasisActivo = paso.enfasis !== null && (hasta === undefined || hasta >= PARTE_DEL_ENFASIS);
+  // La imagen con caja y las formas de la escena, también en una escena con clase (portada, separador, cierre, metodología, texto, imagen).
+  const libres = libresDeLaEscena(paso.escena?.elementos ?? [], { sinLaDeLaMaqueta: paso.maqueta === "imagen" });
   return (
     <div
       ref={marco}
@@ -312,6 +315,7 @@ export function Lamina(props: LaminaProps) {
             />
           </>
         ) : null}
+        <CapaLibre formas={libres.formas} imagenes={libres.imagenes} src={imagenes} />
         {conLogo && srcLogo ? (
           <span className="tb-lam-logo" data-pos={recorrido.patron.logo}>
             <img src={srcLogo} alt={logo?.alt || "Logo del estudio"} />

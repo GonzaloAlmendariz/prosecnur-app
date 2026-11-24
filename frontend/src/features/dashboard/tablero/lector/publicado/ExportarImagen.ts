@@ -62,10 +62,117 @@ export function entraEnLaImagen(nodo: Node): boolean {
   return !FUERA.some((c) => nodo.classList.contains(c));
 }
 
-export type Encabezado = { titulo: string; antetitulo?: string | null; pie: readonly string[] };
+export type Encabezado = {
+  titulo: string;
+  antetitulo?: string | null;
+  pie: readonly string[];
+  /** Logos de la identidad, ya cargados en pantalla: van arriba de la imagen, como en la cabecera del tablero. */
+  logos?: readonly HTMLImageElement[];
+};
 
 const MARGEN = 24;
 const ESCALA = 2;
+/** Alto de los logos en la imagen y separación entre ellos y con el título. */
+export const ALTO_DEL_LOGO = 32;
+const ENTRE_LOGOS = 14;
+
+export type CajaDeLogo = { x: number; ancho: number; alto: number };
+
+/**
+ * Cajas de los logos en una fila, al alto de la cabecera y con su proporción. Los que no caben en el ancho de la
+ * imagen quedan fuera enteros (nunca se aplastan); un logo sin medidas no se dibuja.
+ */
+export function cajasDeLogos(medidas: readonly { ancho: number; alto: number }[], anchoUtil: number, alto = ALTO_DEL_LOGO): (CajaDeLogo | null)[] {
+  let x = 0;
+  return medidas.map((m) => {
+    if (!(m.ancho > 0 && m.alto > 0)) return null;
+    const ancho = (m.ancho / m.alto) * alto;
+    if (x + ancho > anchoUtil) return null;
+    const caja = { x, ancho, alto };
+    x += ancho + ENTRE_LOGOS;
+    return caja;
+  });
+}
+
+/**
+ * ¿Se puede pintar el logo sin manchar el lienzo? Un logo leído de otro origen (un zip abierto desde el disco con
+ * `file:`) lo mancharía y el PNG entero fallaría: ese logo se omite. La prueba no deja error en la consola.
+ */
+function sePuedePintar(img: HTMLImageElement): boolean {
+  if (!img.complete || !img.naturalWidth) return false;
+  const prueba = document.createElement("canvas");
+  prueba.width = 1;
+  prueba.height = 1;
+  const g = prueba.getContext("2d");
+  if (!g) return false;
+  try {
+    g.drawImage(img, 0, 0, 1, 1);
+    g.getImageData(0, 0, 1, 1);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Propiedades de pintura de un dibujo SVG que sus clases dan por CSS. */
+export const PINTURA_SVG = [
+  "fill",
+  "fill-opacity",
+  "stroke",
+  "stroke-width",
+  "stroke-opacity",
+  "stroke-dasharray",
+  "stroke-dashoffset",
+  "stroke-linecap",
+  "stroke-linejoin",
+  "opacity",
+  "visibility",
+  "color",
+  "stop-color",
+  "stop-opacity",
+  "font-family",
+  "font-size",
+  "font-weight",
+  "text-anchor",
+  "dominant-baseline",
+  "paint-order",
+] as const;
+
+/**
+ * Corre `hacer` con la pintura de cada dibujo SVG del nodo escrita en línea, y la deja como estaba al terminar.
+ * `html-to-image` copia un `<svg>` entero sin sus estilos calculados: el anillo de la dona, que toma el trazo de
+ * sus clases (`stroke: var(--tb-tono)`), salía vacío porque la imagen no lleva las hojas de estilo.
+ */
+export async function conPinturaEnLinea<T>(nodo: Element, hacer: () => Promise<T>): Promise<T> {
+  const antes: [Element, string | null][] = [];
+  for (const el of nodo.querySelectorAll("svg *")) {
+    if (!(el instanceof SVGElement)) continue;
+    const calculado = getComputedStyle(el);
+    antes.push([el, el.getAttribute("style")]);
+    for (const p of PINTURA_SVG) {
+      const v = calculado.getPropertyValue(p);
+      if (v) el.style.setProperty(p, v);
+    }
+  }
+  try {
+    return await hacer();
+  } finally {
+    for (const [el, estilo] of antes) {
+      if (estilo === null) el.removeAttribute("style");
+      else el.setAttribute("style", estilo);
+    }
+  }
+}
+
+/**
+ * Sin fuentes web en el documento no hay nada que incrustar: entonces `html-to-image` no lee las hojas de estilo,
+ * que abiertas desde el disco no se dejan leer y dejaban errores en la consola. Si el navegador no dice sus fuentes,
+ * se conserva la lectura.
+ */
+export function sinFuentesWeb(documento: Document): boolean {
+  const fuentes = (documento as Document & { fonts?: { size: number } }).fonts;
+  return fuentes !== undefined && fuentes.size === 0;
+}
 
 function colorDe(nodo: HTMLElement, propiedad: string, respaldo: string): string {
   const v = getComputedStyle(nodo).getPropertyValue(propiedad).trim();
@@ -85,7 +192,8 @@ function fondoDe(nodo: HTMLElement): string {
 export async function imagenDeNodo(nodo: HTMLElement, encabezado: Encabezado): Promise<Blob> {
   const { toCanvas } = await import("html-to-image");
   const fondo = fondoDe(nodo);
-  const cuerpo = await toCanvas(nodo, { pixelRatio: ESCALA, backgroundColor: fondo, filter: entraEnLaImagen, cacheBust: true });
+  const opciones = { pixelRatio: ESCALA, backgroundColor: fondo, filter: entraEnLaImagen, cacheBust: true, skipFonts: sinFuentesWeb(document) };
+  const cuerpo = await conPinturaEnLinea(nodo, () => toCanvas(nodo, opciones));
   const w = cuerpo.width / ESCALA;
   const h = cuerpo.height / ESCALA;
   const familia = getComputedStyle(nodo).fontFamily || "sans-serif";
@@ -96,8 +204,12 @@ export async function imagenDeNodo(nodo: HTMLElement, encabezado: Encabezado): P
   if (!medidor) throw new Error("El navegador no permite dibujar la imagen.");
   medidor.font = `700 18px ${familia}`;
   const lineas = partirEnLineas(encabezado.titulo, w, (t) => medidor.measureText(t).width);
+  const logos = (encabezado.logos ?? []).filter(sePuedePintar);
+  const cajas = cajasDeLogos(logos.map((l) => ({ ancho: l.naturalWidth, alto: l.naturalHeight })), w);
+  const conLogos = cajas.some((c) => c !== null);
+  const fila = conLogos ? ALTO_DEL_LOGO + ENTRE_LOGOS : 0;
   const ante = encabezado.antetitulo ? 20 : 0;
-  const cab = ante + lineas.length * 24 + 12;
+  const cab = fila + ante + lineas.length * 24 + 12;
   const pie = 14 + encabezado.pie.length * 18;
 
   const lienzo = document.createElement("canvas");
@@ -109,14 +221,17 @@ export async function imagenDeNodo(nodo: HTMLElement, encabezado: Encabezado): P
   g.fillStyle = fondo;
   g.fillRect(0, 0, w + MARGEN * 2, h + MARGEN * 2 + cab + pie);
   g.textBaseline = "top";
+  cajas.forEach((c, i) => {
+    if (c) g.drawImage(logos[i], MARGEN + c.x, MARGEN, c.ancho, c.alto);
+  });
   if (encabezado.antetitulo) {
     g.fillStyle = suave;
     g.font = `600 12.5px ${familia}`;
-    g.fillText(encabezado.antetitulo, MARGEN, MARGEN);
+    g.fillText(encabezado.antetitulo, MARGEN, MARGEN + fila);
   }
   g.fillStyle = texto;
   g.font = `700 18px ${familia}`;
-  lineas.forEach((l, i) => g.fillText(l, MARGEN, MARGEN + ante + i * 24));
+  lineas.forEach((l, i) => g.fillText(l, MARGEN, MARGEN + fila + ante + i * 24));
   g.drawImage(cuerpo, MARGEN, MARGEN + cab, w, h);
   g.fillStyle = suave;
   g.font = `500 12.5px ${familia}`;

@@ -43,7 +43,8 @@ import { enunciadoGuardado } from "../features/dashboard/tablero/bloques/partes"
 import { esEnunciado, rotuloCorto } from "../features/dashboard/tablero/modelo/rotulos";
 import { BotonImagen } from "../features/dashboard/tablero/lector/publicado/BotonImagen";
 import { pieDeLaImagen } from "../features/dashboard/tablero/lector/publicado/ExportarImagen";
-import { casosDelEstudioEnLaPagina, casosDelFiltro, textoDeCasosDelLector } from "../features/dashboard/tablero/lector/publicado/casosDelLector";
+import { casosDelEstudioEnLaPagina } from "../features/dashboard/tablero/lector/publicado/casosDelLector";
+import { fuentesDelConteo, textoDeCasosDelVisor, useCasosConFiltro } from "./casosConFiltroDelPaquete";
 import { FichaDelResaltado } from "../features/dashboard/tablero/lector/publicado/FichaDelResaltado";
 import { BotonPantallaCompleta } from "../features/dashboard/tablero/lector/publicado/PantallaCompleta";
 import {
@@ -318,6 +319,12 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
     if (leidos !== null) setCasosPorBase((antes) => (antes[basePagina] === leidos ? antes : { ...antes, [basePagina]: leidos }));
   }, [leidos, basePagina]);
   const casosDelEstudio = delIndice ?? leidos ?? casosPorBase[basePagina] ?? null;
+  // Casos con el filtro: del conteo de esta página o, si no tiene, del mismo estado de otra página de su base.
+  const fuentesDelFiltro = useMemo(
+    () => (pagina ? fuentesDelConteo(tablero, paquete.indice, pagina, basePagina, bases.activa ?? null, filtro) : []),
+    [tablero, paquete.indice, pagina, basePagina, bases.activa, filtro],
+  );
+  const conFiltro = useCasosConFiltro(origen, fuentesDelFiltro, filtro);
 
   if (!pagina) return <p className="visor-aviso">El tablero no tiene páginas.</p>;
   const ficha = fijado ? (
@@ -343,7 +350,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
           <h1>{titulo || pagina.nombre}</h1>
           {tablero.identidad.subtitulo ? <p>{tablero.identidad.subtitulo}</p> : null}
           {casosDelEstudio !== null ? (
-            <p className="visor-casos">{textoDeCasosDelLector(casosDelEstudio, casosDelFiltro(pagina, cargas, filtro), bases.varias ? (tablero.bases.rotulos[basePagina] ?? null) : null)}</p>
+            <p className="visor-casos">{textoDeCasosDelVisor(casosDelEstudio, conFiltro, bases.varias ? (tablero.bases.rotulos[basePagina] ?? null) : null, filtro.map(enPalabras))}</p>
           ) : null}
         </div>
         {abierto ? null : (
@@ -356,6 +363,8 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
               encabezado={() => ({
                 titulo: pagina.nombre,
                 antetitulo: titulo || null,
+                // Los logos de la cabecera, tal como están en pantalla: la imagen solo dibuja la página.
+                logos: [...(contenedor.current?.querySelectorAll<HTMLImageElement>(".visor-logos img") ?? [])],
                 pie: pieDeLaImagen({
                   filtros: filtro.map(enPalabras),
                   filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,

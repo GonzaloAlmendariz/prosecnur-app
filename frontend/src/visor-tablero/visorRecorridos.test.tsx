@@ -208,10 +208,12 @@ describe("ficha técnica y casos del estudio que publica el paquete (contrato E3
     expect(document.querySelector(".tb-leer-fijo .tb-esc-marco")?.textContent).toContain(AVISO_VIEJO);
   });
 
-  it("los casos del estudio salen del índice al abrir directo un enlace con filtro, sin bloque de conteo en la página", async () => {
+  it("al abrir directo un enlace con filtro, sin bloque de conteo en ninguna página, la cabecera dice el filtro y no el total del estudio", async () => {
+    // Antes decía "1,283 casos en el estudio" con el filtro puesto (QA desde el disco, 2026-11-24, defecto 1). Que los
+    // casos del estudio salgan del índice sin bloque de conteo lo prueba `casosEnLaCabecera.test.tsx`, sin filtro.
     const t: Tablero = { ...tableroCon([]), cortes: { variables: ["E2_sex"], cruzar_dos: false, formas: {} } };
     servir(t, { "indice.json": indiceCon({ ficha: null }, { casos: 1283, casos_por_base: null }), "datos/p1/E2_sex=1.json": { ...todos, corte: [{ variable: "E2_sex", codigo: "1" }] } });
     await abrir("?pagina=p1&filtro=E2_sex:1");
-    expect(document.querySelector(".visor-casos")?.textContent).toBe("1,283 casos en el estudio");
+    expect(document.querySelector(".visor-casos")?.textContent).toBe("Filtro: Sexo");
   });
 });

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
+import { pesoLegible } from "../../../../components/entregables/generacionModelo";
 import { normalizarResumenDelPaquete } from "../modelo/normalizar";
 import {
+  causaCortaDelFallo,
   causaDelFallo,
   cifrasDelEfecto,
   combinacionesDeFiltros,
@@ -57,9 +59,13 @@ describe("etapas del armado según el mensaje del motor", () => {
 });
 
 describe("peso y tiempo", () => {
-  it("peso con un decimal y tiempo en palabras", () => {
-    expect(textoDelPeso(426598)).toBe("416.6 kB");
+  it("el peso se escribe como en el resultado del kit de entregables, y el tiempo en palabras", () => {
+    // QA desde el disco (2026-11-24, defecto 7): el mismo zip decía "378 KB" en el resultado y "377.5 kB" en Publicados.
+    expect(textoDelPeso(386562)).toBe("378 KB");
+    expect(textoDelPeso(386562)).toBe(pesoLegible(386562));
+    expect(textoDelPeso(426598)).toBe(pesoLegible(426598));
     expect(textoDelPeso(3 * 1024 * 1024)).toBe("3.0 MB");
+    expect(textoDelPeso(0)).toBe("0 KB");
     expect(textoDelTiempo(4.4)).toBe("Menos de un minuto");
     expect(textoDelTiempo(130)).toBe("Unos 2 minutos");
   });
@@ -94,6 +100,11 @@ describe("fallos en llano", () => {
     const r = resumen({ recorridos: { total: 2, recorridos: [] } });
     expect(falloPrevisto(r)).toBe("E_TABLERO_RECORRIDO");
     expect(causaDelFallo("E_TABLERO_RECORRIDO", "x", r).conRecorridos).toBe(true);
+    // Los pasos de un recorrido se nombran escenas (QA desde el disco, defecto 6).
+    expect(causaCortaDelFallo("E_TABLERO_RECORRIDO", r)).toBe("Un recorrido tiene escenas por corregir");
+    expect(causaDelFallo("E_TABLERO_RECORRIDO", "x", r).causa).toBe(
+      "Un recorrido tiene escenas que apuntan a algo que ya no está en el tablero o en la base. Corrígelas en Recorridos y vuelve a publicar.",
+    );
     expect(causaDelFallo("E_OTRO", "La base no está lista.", null).causa).toBe("La base no está lista.");
     expect(falloPrevisto(resumen())).toBeNull();
     expect(falloPrevisto(resumen({ paginas: 0 }))).toBe("E_TABLERO_PAQUETE_VACIO");

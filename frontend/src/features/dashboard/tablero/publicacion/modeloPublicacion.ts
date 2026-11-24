@@ -11,6 +11,7 @@
  * se lee el mensaje; uno desconocido conserva el tramo anterior.
  */
 
+import { pesoLegible } from "../../../../components/entregables/generacionModelo";
 import { formatoConteo, formatoConteoDe } from "../../../../lib/formatoNumero";
 import type { EfectoEnElEstudio, ResumenDelPaquete } from "../modelo/tipos";
 
@@ -146,12 +147,14 @@ export function sePuedeCancelar(avance: AvanceDelArmado | null): boolean {
 
 // --- Peso y tiempo -------------------------------------------------------------------
 
-/** "416.6 kB": un decimal y unidades del sistema internacional de la captura aprobada. */
+/**
+ * "378 KB", "1.2 MB": el peso como lo escribe el resultado del kit de entregables (`pesoLegible`), que es el que
+ * muestra el archivo recién publicado. Un solo formato para la misma cifra en el resultado, en Publicados y en las
+ * estimaciones (QA desde el disco, 2026-11-24: el mismo zip decía "378 KB" y "377.5 kB").
+ */
 export function textoDelPeso(bytes: number): string {
-  if (!Number.isFinite(bytes) || bytes <= 0) return "0 kB";
-  const kb = bytes / 1024;
-  if (kb < 1024) return `${kb.toFixed(1)} kB`;
-  return `${(kb / 1024).toFixed(1)} MB`;
+  if (!Number.isFinite(bytes) || bytes <= 0) return "0 KB";
+  return pesoLegible(bytes) ?? "0 KB";
 }
 
 /** "Menos de un minuto", "Unos 2 minutos". */
@@ -249,7 +252,7 @@ export type CausaDelFallo = {
 export function causaDelFallo(codigo: string | null, causaDelMotor: string, resumen: ResumenDelPaquete | null): CausaDelFallo {
   switch (codigo) {
     case "E_TABLERO_RECORRIDO":
-      return { causa: "Un recorrido tiene láminas que apuntan a algo que ya no está en el tablero o en la base. Corrígelas en Recorridos y vuelve a publicar.", conRecorridos: true };
+      return { causa: "Un recorrido tiene escenas que apuntan a algo que ya no está en el tablero o en la base. Corrígelas en Recorridos y vuelve a publicar.", conRecorridos: true };
     case "E_TABLERO_PAQUETE_TOPE":
       return {
         causa: resumen && resumen.estados
@@ -306,7 +309,7 @@ export function causaCortaDelFallo(codigo: string, resumen: ResumenDelPaquete): 
     case "E_TABLERO_PAQUETE_TOPE":
       return "El tablero supera el máximo de combinaciones de filtros";
     case "E_TABLERO_RECORRIDO":
-      return "Un recorrido tiene láminas por corregir";
+      return "Un recorrido tiene escenas por corregir";
     default:
       return "El tablero no se puede publicar todavía";
   }

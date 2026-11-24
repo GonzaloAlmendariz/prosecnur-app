@@ -38,13 +38,13 @@ describe("qué hace pesar al archivo", () => {
   });
 
   it("la página de lectura solo si es la mayor", () => {
-    expect(causaDelPeso({ visor: 641951, cifras: 24008, imagenes: 0, mapas: 0 }, contenido)).toBe("la página de lectura (626.9 kB)");
+    expect(causaDelPeso({ visor: 641951, cifras: 24008, imagenes: 0, mapas: 0 }, contenido)).toBe("la página de lectura (627 KB)");
     // Segunda con más de 25 %: no se nombra.
     expect(causaDelPeso({ visor: 4 * MB, cifras: 6 * MB, imagenes: 0, mapas: 0 }, contenido)).toBe("las cifras de 240 combinaciones de filtros en 4 páginas");
   });
 
   it("concordancia: 1 imagen, en 1 página, 1 combinación; sin filtros, las cifras de sus páginas", () => {
-    expect(causaDelPeso({ visor: 0, cifras: 0, imagenes: 900 * KB, mapas: 0 }, { paginas: 1, combinaciones: 0, imagenes: 1 })).toBe("1 imagen (900.0 kB)");
+    expect(causaDelPeso({ visor: 0, cifras: 0, imagenes: 900 * KB, mapas: 0 }, { paginas: 1, combinaciones: 0, imagenes: 1 })).toBe("1 imagen (900 KB)");
     expect(causaDelPeso({ visor: 0, cifras: MB, imagenes: 0, mapas: 0 }, { paginas: 1, combinaciones: 1, imagenes: 0 })).toBe("las cifras de 1 combinación de filtros en 1 página");
     expect(causaDelPeso({ visor: 0, cifras: MB, imagenes: 0, mapas: 0 }, { paginas: 3, combinaciones: 0, imagenes: 0 })).toBe("las cifras de 3 páginas");
     expect(causaDelPeso({ visor: 0, cifras: 0, imagenes: 0, mapas: 2 * MB }, contenido)).toBe("los contornos de los mapas (2.0 MB)");
@@ -60,13 +60,13 @@ describe("textos del aviso", () => {
 
   it("revisión, con el peso estimado y sin hablar del correo", () => {
     expect(textoDelAvisoDeRevision({ peso_estimado_bytes: 12.4 * MB, partes }, contenido)).toBe(
-      "El archivo pesará unos 12.4 MB, sobre todo por las cifras de 240 combinaciones de filtros en 4 páginas y por 6 imágenes (5.1 MB). Con ese tamaño tarda más en descargarse y en abrirse; el zip pesa menos. Puedes armar el archivo HTML igual.",
+      "El archivo pesará unos 12 MB, sobre todo por las cifras de 240 combinaciones de filtros en 4 páginas y por 6 imágenes (5.1 MB). Con ese tamaño tarda más en descargarse y en abrirse; el zip pesa menos. Puedes armar el archivo HTML igual.",
     );
   });
 
   it("resultado, con el peso real", () => {
     expect(textoDelAvisoDelResultado(12.4 * MB, partes, contenido)).toBe(
-      "El archivo pesa 12.4 MB, sobre todo por las cifras de 240 combinaciones de filtros en 4 páginas y por 6 imágenes (5.1 MB). El zip pesa menos.",
+      "El archivo pesa 12 MB, sobre todo por las cifras de 240 combinaciones de filtros en 4 páginas y por 6 imágenes (5.1 MB). El zip pesa menos.",
     );
   });
 

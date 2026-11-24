@@ -70,7 +70,10 @@ export function textoDelAvisoDelResultado(pesoBytes: number, partes: PartesDelHt
 
 /** Chip del umbral en la fila de Destino: "Más de 10 MB", sin el decimal de un número redondo. */
 export function textoDelUmbral(bytes: number): string {
-  return `Más de ${textoDelPeso(bytes).replace(/\.0 /, " ")}`;
+  // Un límite no se redondea como el peso de un archivo: 15.5 MB no puede decir "Más de 16 MB".
+  const mb = bytes / (1024 * 1024);
+  if (!(mb >= 1)) return `Más de ${textoDelPeso(bytes)}`;
+  return `Más de ${Number(mb.toFixed(1))} MB`;
 }
 
 /**

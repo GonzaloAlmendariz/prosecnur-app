@@ -19,10 +19,12 @@ import type { CSSProperties, ReactNode } from "react";
 import { celdaDeLaCifra, decimalesDeLaCifra, vistaDeCelda } from "../bloques/Cifra";
 import { componenteDe } from "../bloques/registro";
 import type { CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
-import type { ElementoCita, ElementoForma, ElementoImagen } from "../modelo/tipos";
+import type { ElementoCita, ElementoDeEscena, ElementoForma, ElementoImagen } from "../modelo/tipos";
 import type { CifraResuelta } from "./entradas";
 import type { CargaDeEscena } from "./fuente";
 import { AREA_SEGURA, type Caja } from "./reparto";
+// La capa libre también se dibuja sobre la lámina de una escena con clase, fuera del escenario: trae su hoja.
+import "./escenario.css";
 
 export type CifraConCarga = Omit<CifraResuelta, "carga"> & { carga: CargaDeEscena | null; contexto: ContextoDeBloque | null };
 
@@ -152,6 +154,24 @@ function Forma({ elemento }: { elemento: ElementoForma }) {
       {dibujo}
     </g>
   );
+}
+
+/**
+ * La capa libre de una escena: las formas y las imágenes con caja, en su orden. Una imagen sin caja va con el texto.
+ * En la lámina de clase "imagen" la primera imagen es la de la maqueta (`laminaDeEscena`): no se dibuja dos veces.
+ */
+export function libresDeLaEscena(
+  elementos: readonly ElementoDeEscena[],
+  { sinLaDeLaMaqueta = false }: { sinLaDeLaMaqueta?: boolean } = {},
+): { formas: ElementoForma[]; imagenes: ElementoImagen[] } {
+  const formas: ElementoForma[] = [];
+  const imagenes: ElementoImagen[] = [];
+  const deLaMaqueta = sinLaDeLaMaqueta ? elementos.find((el) => el.tipo === "imagen") : undefined;
+  for (const el of elementos) {
+    if (el.tipo === "forma") formas.push(el);
+    else if (el.tipo === "imagen" && el.caja !== null && el !== deLaMaqueta) imagenes.push(el);
+  }
+  return { formas, imagenes };
 }
 
 /** Imagen y formas en su caja del área segura. */
