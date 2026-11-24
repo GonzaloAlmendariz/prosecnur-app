@@ -360,3 +360,18 @@ Hasta la tanda 8, lo que hoy no se guarda comparado (batería, paneles, mapas) s
 
 ## Lo no comprobado
 Ninguna medida se probó en pantalla; los umbrales salen de aritmética sobre cajas y letra mínima. No medí el tiempo de las consultas F ni el peso del visor. La igualdad C y F y el fallo del mapa con filtro no declarado son lectura. De la literatura consulté resultados de búsqueda, no los textos completos.
+
+## Decisiones de Gonzalo del 2026-11-24
+
+Preguntadas de una vez tras la revisión metodológica de C frente a F (veredicto: aprobado con supuestos; C de partida y F solo donde C no existe). Gonzalo eligió en las cuatro la opción recomendada:
+
+| Pregunta | Decisión |
+|---|---|
+| De dónde salen las cifras de cada grupo al comparar | Del cruce (C), como la tarjeta de diferencias y las tablas de Cruces. Promedios de números, conteos y paneles se piden grupo por grupo (F), sin tarjeta, solo en la base activa, con los grupos que enumera el motor y apagados con la protección estricta |
+| Qué Total se dibuja junto a los grupos si Cruces quitó casos | El del gráfico sin comparar, el mismo de la tarjeta, con las dos bases escritas ("Total: 1,283 casos; grupos: 1,263") |
+| Cruce, dispersión, cobertura (mapa y áreas), líneas de varias series, mapa de calor y tabla de batería | Primero se terminan en el prototipo; llegan a la app después, con su captura para comparar. Mientras tanto siguen sin poder compararse, con su motivo a la vista |
+| Dónde se elige la animación (Vuelo de partida, División y Fundido) | En el formato del tablero, junto al estilo. Se guarda con el tablero y el publicado anima igual (clave nueva en el documento) |
+
+Arreglos que la revisión metodológica pide antes de la primera tanda: el aviso de "dos bases" del cruce se dispara por número de casos y lo da el motor; "comparar con el total" se apaga al comparar (evita dos "Total" con números distintos); el pie del mapa de calor girado dice "porcentaje de cada grupo"; la comprobación de que la suma de bases iguala al total excluye la comparación por una pregunta múltiple, los casos sin respuesta en la variable de comparación y las exclusiones de Cruces.
+
+Fijado por defecto, reversible: la forma elegida no se guarda en esta construcción; "Exportar datos" queda fuera; no se compara en una base que no es la activa; la trama de base pequeña usa el mínimo del tablero (30); promedio de escala con el eje entero de la escala y media numérica desde 0; nota de ponderación "Porcentajes ponderados; n sin ponderar"; con más de 12 grupos se eligen los 12 de mayor base, nunca por su cifra; solo se bloquea comparar una pregunta por sí misma.
