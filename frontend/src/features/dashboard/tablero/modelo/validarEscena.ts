@@ -34,7 +34,28 @@ export function causaEnLlano(e: Pick<ErrorDeTablero, "code" | "campo" | "message
     if (m.includes("cruzar dos")) return "El tablero no permite combinar dos filtros.";
     return "El filtro usa una pregunta que no está entre los filtros del tablero.";
   }
+  if (m.startsWith("La tarjeta de diferencias trae un campo")) return "La tarjeta de diferencias trae un dato que el tablero no conoce.";
   switch (e.campo) {
+    case "estado.diferencias":
+      return m.includes("no las dos")
+        ? "La escena compara por una pregunta o muestra una tarjeta de diferencias, no las dos."
+        : "La tarjeta de diferencias de la escena no se puede leer.";
+    case "estado.diferencias.bloque":
+      return m.includes("no está en el encuadre") ? "La tarjeta de diferencias sale de un gráfico que no está en la escena." : "La tarjeta de diferencias no dice de qué gráfico sale.";
+    case "estado.diferencias.lado":
+      if (m.includes("Solo una comparación")) return "La tarjeta de diferencias solo dice de qué lado sale en una comparación.";
+      if (m.includes("En una comparación")) return "En una comparación la tarjeta de diferencias dice de qué lado sale.";
+      return "La tarjeta de diferencias no dice de qué lado sale.";
+    case "estado.diferencias.variable":
+      return "La tarjeta de diferencias no dice qué pregunta compara.";
+    case "estado.diferencias.codigo":
+      return "La tarjeta de diferencias no dice qué opción compara.";
+    case "estado.diferencias.por":
+      return m.includes("por sí misma") ? "La pregunta no se compara por sí misma: elige otro grupo." : "La tarjeta de diferencias no dice con qué grupo compara.";
+    case "estado.diferencias.otra":
+      if (m.includes("igual a 'total'")) return "Con otra respuesta se compara por un grupo, no con el total.";
+      if (m.includes("no la misma")) return "La otra respuesta tiene que ser distinta de la opción comparada.";
+      return "La otra respuesta de la tarjeta de diferencias no se puede leer.";
     case "bloque":
       if (m.includes("dos veces")) return "Un gráfico está dos veces en la escena: solo una comparación repite un gráfico.";
       if (m.includes("El elemento se ancla")) return "Un elemento apunta a un gráfico que no está en la escena.";

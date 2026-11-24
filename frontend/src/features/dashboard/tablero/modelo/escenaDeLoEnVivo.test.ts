@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { ESCENAS_VIVAS, FUENTE_VIVA, TABLERO_VIVO } from "../arnes/vivoDelArnes";
 import { rotuloPropioDelFiltro } from "./bases";
-import { conComparar, conFiltro, conTraido, escenaEnVivo, preguntasEnVivo, SIN_VIVO, type ContextoEnVivo } from "./consultasEnVivo";
+import { conComparar, conFiltro, conTraido, escenaEnVivo, preguntasEnVivo, PREFIJO_TRAIDO, SIN_VIVO, type ContextoEnVivo } from "./consultasEnVivo";
 import { guardarLoEnVivo, textoDeDeclarar } from "./escenaDeLoEnVivo";
 import { escenaDelPaso } from "./operacionesDeEscenas";
 import type { Escena, Tablero } from "./tipos";
@@ -30,7 +30,7 @@ describe("guardar lo respondido en vivo", () => {
     expect(rec.pasos[3].id).toBe(r.id);
     const guardada = escenaDelPaso(r.documento, rec, rec.pasos[3]);
     expect(validarEscena(guardada, r.documento, rec)).toBeNull();
-    expect(guardada.estado).toEqual({ filtro: [{ variable: "E_dist", codigo: "1" }], resaltada: null, comparar: "E_niv" });
+    expect(guardada.estado).toEqual({ filtro: [{ variable: "E_dist", codigo: "1" }], resaltada: null, comparar: "E_niv", diferencias: null });
     expect(guardada.titular).toBe("Situación laboral");
     expect(guardada.apoyo).toBe("");
     // El documento de partida no cambia.
@@ -49,6 +49,30 @@ describe("guardar lo respondido en vivo", () => {
     const guardada = escenaDelPaso(r.documento, rec, rec.pasos[r.indice]);
     expect(guardada.encuadre.bloques.map((x) => x.bloque)).toEqual(["b_lab", g.id]);
     expect(validarEscena(guardada, r.documento, rec)).toBeNull();
+  });
+
+  it("una tarjeta de diferencias sobre un gráfico traído apunta a su id nuevo (contrato E3, 21.7, test 14)", () => {
+    const viva = escenaEnVivo(ctx, escena("s-laboral"), conTraido(SIN_VIVO, "S_seg"));
+    const traido = viva.recorrido.graficos.find((g) => g.id.startsWith(PREFIJO_TRAIDO));
+    if (!traido) throw new Error("sin gráfico traído");
+    const conTarjeta = { ...viva, escena: { ...viva.escena, estado: { ...viva.escena.estado, diferencias: { bloque: traido.id, lado: null, variable: "S_seg", codigo: "1", por: "E_dist", otra: null } } } };
+    const r = guardarLoEnVivo(TABLERO_VIVO, "r_vivo", "s-laboral", conTarjeta, { preguntas, azar });
+    if (r.tipo !== "listo") throw new Error(r.tipo === "no_se_puede" ? r.causa : r.tipo);
+    const rec = r.documento.recorridos[0];
+    const guardada = escenaDelPaso(r.documento, rec, rec.pasos[r.indice]);
+    expect(guardada.estado.diferencias?.bloque).toBe(rec.graficos[0].id);
+    expect(guardada.estado.diferencias?.bloque.startsWith(PREFIJO_TRAIDO)).toBe(false);
+    expect(validarEscena(guardada, r.documento, rec)).toBeNull();
+  });
+
+  it("comparar en vivo por una pregunta deja fuera la tarjeta heredada de la escena (decisión D1)", () => {
+    const base = escena("s-laboral");
+    const conTarjeta = { ...base, estado: { ...base.estado, diferencias: { bloque: "b_lab", lado: null, variable: "L_sit", codigo: "1", por: "E_dist", otra: null } } };
+    const viva = escenaEnVivo(ctx, conTarjeta, conComparar(SIN_VIVO, "E_niv"));
+    const r = guardarLoEnVivo(TABLERO_VIVO, "r_vivo", "s-laboral", viva, { preguntas, azar });
+    if (r.tipo !== "listo") throw new Error(r.tipo === "no_se_puede" ? r.causa : r.tipo);
+    const rec = r.documento.recorridos[0];
+    expect(escenaDelPaso(r.documento, rec, rec.pasos[r.indice]).estado).toMatchObject({ comparar: "E_niv", diferencias: null });
   });
 
   it("con un filtro que el tablero no declara no se guarda tal cual: se ofrece declararlo", () => {

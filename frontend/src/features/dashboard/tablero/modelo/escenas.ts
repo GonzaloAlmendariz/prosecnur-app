@@ -27,6 +27,7 @@ import {
 import type { BloqueNombrable } from "./normalizarEscena";
 import type {
   Anotacion,
+  DiferenciasDeEscena,
   ElementoAnotacion,
   ElementoDeEscena,
   EntradaDeEncuadre,
@@ -146,7 +147,7 @@ export function laminaAEscena(x: Lamina, indice: IndiceDeEscenas): Escena {
     alinear: x.alinear,
     lectura: "",
     elementos,
-    estado: { filtro: [...x.filtro], resaltada: x.enfasis, comparar: null },
+    estado: { filtro: [...x.filtro], resaltada: x.enfasis, comparar: null, diferencias: null },
     movimiento: { llegada: x.transicion === null ? null : LLEGADA_DE_TRANSICION[x.transicion], por_partes: x.construir, segundos: x.duracion },
     saltar_sin_cifra: x.saltar_sin_cifra,
     nota: x.nota,
@@ -278,6 +279,20 @@ function escenaVigente(e: Escena, indice: IndiceDeEscenas, paginas: ReadonlySet<
   });
 }
 
+/**
+ * La tarjeta de diferencias si su bloque y su lado siguen en el encuadre; si no, `null` (contrato E3, 21.5: una
+ * operación que cambia el encuadre suelta la tarjeta en vez de dejar una referencia que el motor rechaza). Fuera de
+ * una comparación la tarjeta no lleva lado, y en una comparación lo lleva: cambiar entre las dos cambia el corte de la
+ * cifra, así que también la suelta.
+ */
+export function diferenciasVigentes(e: Pick<Escena, "clase" | "composicion" | "encuadre" | "estado">): DiferenciasDeEscena | null {
+  const d = e.estado.diferencias;
+  if (d === null || e.clase !== null) return null;
+  const comparacion = e.composicion === "comparacion";
+  if (comparacion !== (d.lado !== null)) return null;
+  return e.encuadre.bloques.some((x) => x.bloque === d.bloque && (!comparacion || x.lado === d.lado)) ? d : null;
+}
+
 function anclaVigente(el: ElementoDeEscena, e: Escena): boolean {
   if (el.tipo !== "cifra" && el.tipo !== "anotacion") return true;
   const comparacion = e.composicion === "comparacion";
@@ -355,6 +370,7 @@ export function escenaDePaso(p: Paso, ctx: ContextoDeEscenas): Escena {
     else nuevos.push(...cand.elementos.filter((el) => el.tipo === "imagen"));
   }
   elementos = elementos.filter((el) => anclaVigente(el, r));
+  r.estado.diferencias = diferenciasVigentes(r);
   if (estructural) {
     const cifra = cand.elementos.find((el) => el.tipo === "cifra");
     if (cifra && cifra.tipo === "cifra" && !elementos.some((el) => el.tipo === "cifra" && el.bloque === cifra.bloque)) nuevos.push(cifra);

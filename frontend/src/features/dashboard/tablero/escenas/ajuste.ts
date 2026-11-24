@@ -25,6 +25,13 @@ const CAJAS_DE_ANCHO = ".tb-calor";
 const RESERVA_DE_LA_NOTA = 22;
 const PASO = 0.05;
 /**
+ * Lo que se aprieta, en orden, antes de dejar una fila fuera (`escenario.css`): el aire entre filas, los rótulos a una
+ * línea (el entero va en `title`) y, al final, lo mínimo que todavía separa una fila de otra.
+ */
+const COMPACTOS = ["si", "linea", "minimo"] as const;
+/** Rótulo de una fila, en cualquiera de sus formas. */
+const ROTULO_DE_FILA = ".tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, th, [class$='-rot']";
+/**
  * Ancho de cuerpo, en píxeles del bloque, desde el que un bloque se dibuja en su forma ancha (las barras con rótulo,
  * pista y cifra en una fila; la dona con la leyenda al lado): los bloques pasan a su forma angosta por debajo de
  * 340 a 420 px (`bloques.css`); se deja margen para el relleno del cuerpo. La escala mayor se acota para no caer en la forma angosta si la caja lo permite.
@@ -69,6 +76,14 @@ const prioridadDe = (slot: HTMLElement | null): string[] => {
   }
 };
 
+/** El nombre de una fila que queda fuera: el texto de su rótulo, sin la base que pueda llevar al lado. */
+function nombreDeFila(f: HTMLElement): string {
+  const rotulo = f.querySelector<HTMLElement>(ROTULO_DE_FILA);
+  if (!rotulo) return "";
+  const propio = [...rotulo.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? "").join("").trim();
+  return propio || (rotulo.textContent ?? "").trim();
+}
+
 /** ¿Lo que se ve del cuerpo cabe, con el lugar de la nota al pie si dejó filas fuera? */
 function cabe(cuerpo: HTMLElement, filas: readonly HTMLElement[], conNota: boolean): boolean {
   const rc = cuerpo.getBoundingClientRect();
@@ -83,10 +98,11 @@ function cabe(cuerpo: HTMLElement, filas: readonly HTMLElement[], conNota: boole
 
 /**
  * Deja fuera, enteras, las filas que no caben (`data-fuera`), en el orden de `ordenDeSalida`, y dice cuántas
- * (`data-quedan`); lo que no es una fila y no cabe se desvanece (`data-recorta`). Si todo cabe no deja marca.
+ * (`data-quedan`) y cuáles (`data-cuales`); lo que no es una fila y no cabe se desvanece (`data-recorta`). Si todo cabe no deja marca.
  */
 export function dejarFueraLoQueNoCabe(cuerpo: HTMLElement, prioridad: readonly string[] = prioridadDe(cuerpo.closest<HTMLElement>(".tb-esc-bloque"))): void {
   cuerpo.removeAttribute("data-quedan");
+  cuerpo.removeAttribute("data-cuales");
   cuerpo.removeAttribute("data-recorta");
   const filas = [...cuerpo.querySelectorAll<HTMLElement>(FILAS)];
   for (const f of filas) f.removeAttribute("data-fuera");
@@ -98,7 +114,11 @@ export function dejarFueraLoQueNoCabe(cuerpo: HTMLElement, prioridad: readonly s
     fuera += 1;
     if (cabe(cuerpo, filas, true)) break;
   }
-  if (fuera) cuerpo.dataset.quedan = String(fuera);
+  if (fuera) {
+    cuerpo.dataset.quedan = String(fuera);
+    const nombres = filas.filter((f) => f.dataset.fuera === "si").map(nombreDeFila).filter(Boolean);
+    if (nombres.length === fuera) cuerpo.dataset.cuales = `: ${nombres.join(", ")}`;
+  }
   if (!cabe(cuerpo, filas, fuera > 0)) cuerpo.dataset.recorta = "si";
 }
 
@@ -134,6 +154,21 @@ function crecerElAire(slot: HTMLElement, lugar: HTMLElement, articulo: HTMLEleme
   else slot.style.setProperty("--esc-aire", `${aire}em`);
 }
 
+/**
+ * Un bloque apretado que entra y aún deja unos píxeles los reparte entre sus filas (`--esc-aire-compacto`): la separación
+ * queda pareja en vez de sobrar toda abajo.
+ */
+function repartirElAire(slot: HTMLElement, lugar: HTMLElement, articulo: HTMLElement, cuerpo: HTMLElement | null): void {
+  let aire = "";
+  for (let a = slot.dataset.compacto === "minimo" ? 0.24 : 0.54; a <= AIRE_DE_PARTIDA + 1e-6; a = Math.round((a + 0.04) * 100) / 100) {
+    slot.style.setProperty("--esc-aire-compacto", `${a}em`);
+    if (!entra(lugar, articulo, cuerpo)) break;
+    aire = `${a}em`;
+  }
+  if (aire) slot.style.setProperty("--esc-aire-compacto", aire);
+  else slot.style.removeProperty("--esc-aire-compacto");
+}
+
 /** Ajusta un bloque de la escena a su lugar. Devuelve la escala elegida y si tuvo que dejar filas fuera. */
 export function ajustarBloque(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
   const lugar = slot.querySelector<HTMLElement>(".tb-lam-bloque");
@@ -144,16 +179,19 @@ export function ajustarBloque(slot: HTMLElement): { zoom: number; lleno: boolean
   // El ancho del lugar sin escala (el del `.tb-lam-bloque` lleva la suya): el de la caja del bloque en la escena.
   const conForma = CON_FORMA_ANGOSTA.has(lugar.dataset.tipo ?? "");
   const porAncho = conForma && slot.clientWidth > 0 ? Math.floor((slot.clientWidth / ANCHO_DE_LA_FORMA_ANCHA) * 100) / 100 : Infinity;
-  const max = Math.max(minimo, Math.min(Number(slot.dataset.zoomMax) || 1, porAncho));
+  // Con la tarjeta de diferencias el ancho no baja la letra de la menor de siempre (`zoomPreferido`): solo el alto.
+  const max = Math.max(minimo, Number(slot.dataset.zoomPreferido) || 0, Math.min(Number(slot.dataset.zoomMax) || 1, porAncho));
   const min = Math.min(max, minimo);
   if (cuerpo) {
     cuerpo.removeAttribute("data-quedan");
+    cuerpo.removeAttribute("data-cuales");
     cuerpo.removeAttribute("data-recorta");
     cuerpo.querySelectorAll<HTMLElement>("[data-fuera]").forEach((f) => f.removeAttribute("data-fuera"));
   }
   slot.dataset.ajuste = "natural";
   slot.removeAttribute("data-compacto");
   slot.style.removeProperty("--esc-aire");
+  slot.style.removeProperty("--esc-aire-compacto");
   for (let z = max; z >= min - 1e-6; z = Math.round((z - PASO) * 100) / 100) {
     lugar.style.setProperty("--lam-zoom", String(z));
     if (entra(lugar, articulo, cuerpo)) {
@@ -162,9 +200,14 @@ export function ajustarBloque(slot: HTMLElement): { zoom: number; lleno: boolean
     }
   }
   lugar.style.setProperty("--lam-zoom", String(min));
-  // Antes de dejar filas fuera, se aprieta el aire entre filas y su alto (la letra sigue en la menor legible).
-  slot.dataset.compacto = "si";
-  if (entra(lugar, articulo, cuerpo)) return { zoom: min, lleno: false };
+  // Antes de dejar filas fuera, se aprieta por escalones el aire entre filas y su alto (la letra sigue en la menor legible).
+  for (const c of COMPACTOS) {
+    slot.dataset.compacto = c;
+    if (entra(lugar, articulo, cuerpo)) {
+      repartirElAire(slot, lugar, articulo, cuerpo);
+      return { zoom: min, lleno: false };
+    }
+  }
   // Ni así: el bloque toma su caja entera y deja fuera las filas que no caben.
   slot.dataset.ajuste = "lleno";
   if (cuerpo) dejarFueraLoQueNoCabe(cuerpo);
@@ -178,11 +221,14 @@ export function ajustarBloque(slot: HTMLElement): { zoom: number; lleno: boolean
  */
 export function ajustarBloquesDeEscena(raiz: HTMLElement): void {
   const comparados: { slot: HTMLElement; zoom: number }[] = [];
+  const todos: { slot: HTMLElement; zoom: number; lleno: boolean }[] = [];
   raiz.querySelectorAll<HTMLElement>(".tb-esc-bloque[data-zoom-max]").forEach((s) => {
     s.style.removeProperty("--esc-desfase");
     const r = ajustarBloque(s);
+    if (r && !s.hasAttribute("data-tenue")) todos.push({ slot: s, ...r });
     if (r && !r.lleno && s.dataset.formaComparada !== undefined) comparados.push({ slot: s, zoom: r.zoom });
   });
+  if (raiz.hasAttribute("data-lateral")) igualarPorTamano(todos);
   if (comparados.length < 2) return;
   const menor = Math.min(...comparados.map((c) => c.zoom));
   for (const c of comparados) {
@@ -190,6 +236,30 @@ export function ajustarBloquesDeEscena(raiz: HTMLElement): void {
     c.slot.querySelector<HTMLElement>(".tb-lam-bloque")?.style.setProperty("--lam-zoom", String(menor));
   }
   centrarJuntos(comparados.map((c) => c.slot));
+}
+
+/**
+ * Con la tarjeta de diferencias, los gráficos que ocupan lugares del mismo tamaño llevan la misma letra: la menor de las
+ * que eligió cada uno (con una menor siempre entran). Así la rejilla queda pareja (requisito del dueño: "elegante,
+ * simétrica, fluida y bien acomodada").
+ */
+export function igualarPorTamano(bloques: readonly { slot: HTMLElement; zoom: number; lleno: boolean }[]): void {
+  const grupos = new Map<string, { slot: HTMLElement; zoom: number; lleno: boolean }[]>();
+  for (const b of bloques) {
+    const k = `${Math.round(b.slot.offsetWidth)}x${Math.round(b.slot.offsetHeight)}`;
+    grupos.set(k, [...(grupos.get(k) ?? []), b]);
+  }
+  for (const g of grupos.values()) {
+    const menor = Math.min(...g.map((b) => b.zoom));
+    for (const b of g) {
+      const lugar = b.slot.querySelector<HTMLElement>(".tb-lam-bloque");
+      const articulo = lugar?.querySelector<HTMLElement>(".tb-bloque");
+      if (b.lleno || b.zoom <= menor || !lugar || !articulo) continue;
+      lugar.style.setProperty("--lam-zoom", String(menor));
+      b.slot.style.removeProperty("--esc-aire");
+      crecerElAire(b.slot, lugar, articulo, articulo.querySelector<HTMLElement>(".tb-bloque-cuerpo"));
+    }
+  }
 }
 
 /**

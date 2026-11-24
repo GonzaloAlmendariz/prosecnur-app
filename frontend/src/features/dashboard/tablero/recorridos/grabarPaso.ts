@@ -96,7 +96,7 @@ export function escenasGrabadas(
 ): Escena[] {
   const bloques = bloquesQueSeGraban(pagina, ids);
   if (!bloques.length) return [escenaEnBlanco("", { clase: "separador", encuadre: { pagina: pagina.id, bloques: [], principal: null }, titular: pagina.nombre.trim() })];
-  const estado = { filtro: filtroQueSeGraba(t, filtro), resaltada: null, comparar: null };
+  const estado = { filtro: filtroQueSeGraba(t, filtro), resaltada: null, comparar: null, diferencias: null };
   const encuadre = { pagina: pagina.id, bloques: bloques.map((b) => entradaDe(b.id)), principal: null };
   const titular = bloques.length === 1 ? titularDePartida(t, pasoNuevo("", "grafico", { pagina: pagina.id, foco: bloques[0].id, filtro: estado.filtro }), datos) : pagina.nombre.trim();
   const escena = recomponer(escenaEnBlanco("", { encuadre, composicion: bloques.length > MAX_ENTRADAS ? "pagina" : null, estado, titular }));

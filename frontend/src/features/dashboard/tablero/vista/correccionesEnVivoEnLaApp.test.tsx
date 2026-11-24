@@ -28,7 +28,7 @@ import { SIN_VIVO } from "../modelo/consultasEnVivo";
 import type { RespuestaResolver } from "../modelo/tipos";
 import type { AccionDelBuscador } from "./accionesDelBuscador";
 import { BuscadorEnVivo } from "./BuscadorEnVivo";
-import { etiquetasQueCaben, Presentacion } from "./Presentacion";
+import { etiquetasQueCaben, Presentacion, vigilarLaBarra } from "./Presentacion";
 
 const recorrido = TABLERO_VIVO.recorridos[0];
 const escenas = escenasDelRecorrido(TABLERO_VIVO, recorrido);
@@ -284,6 +284,23 @@ describe("la barra conserva sus nombres mientras quepan", () => {
     expect(etiquetasQueCaben(ctl, 1024)).toBe(1);
     expect(etiquetasQueCaben(ctl, 900)).toBe(2);
     expect(etiquetasQueCaben(ctl, 200)).toBe(5);
+  });
+
+  it("vuelve a medir cuando los controles fuera del guion entran a la barra por su portal", async () => {
+    const raiz = document.createElement("section");
+    Object.defineProperty(raiz, "clientWidth", { configurable: true, get: () => 1440 });
+    const ctl = document.createElement("div");
+    const ranura = document.createElement("span");
+    ctl.append(ranura);
+    // Con los controles fuera del guion la barra pide 360 px más; cada escalón aparta unos 120 px.
+    Object.defineProperty(ctl, "offsetWidth", { configurable: true, get: () => 1100 + (ranura.childNodes.length ? 360 : 0) - 120 * Number(ctl.dataset.cede ?? 0) });
+    const dejar = vigilarLaBarra(ctl, raiz);
+    etiquetasQueCaben(ctl, 1440);
+    expect(ctl.dataset.cede).toBe("0");
+    ranura.append(document.createElement("button"));
+    await new Promise((ok) => setTimeout(ok, 0));
+    expect(ctl.dataset.cede).toBe("1");
+    dejar();
   });
 
   it("la hoja aparta los nombres por orden: con dos escalones, el expositor y el mapa; Escenas y Explorar quedan", () => {

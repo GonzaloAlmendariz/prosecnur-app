@@ -55,7 +55,7 @@ const escena = (id: string, comparar: string | null, filtro: Filtro[], entradas:
   alinear: null,
   lectura: "",
   elementos: [],
-  estado: { filtro, resaltada: null, comparar },
+  estado: { filtro, resaltada: null, comparar, diferencias: null },
   movimiento: { llegada: null, por_partes: null, segundos: null },
   saltar_sin_cifra: false,
   nota: "",

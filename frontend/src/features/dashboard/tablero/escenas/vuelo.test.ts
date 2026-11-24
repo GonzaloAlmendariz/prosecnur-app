@@ -21,7 +21,7 @@ const escena = (id: string, cambios: Partial<Escena> = {}): Escena => ({
   alinear: null,
   lectura: "",
   elementos: [],
-  estado: { filtro: [], resaltada: null, comparar: null },
+  estado: { filtro: [], resaltada: null, comparar: null, diferencias: null },
   movimiento: { llegada: null, por_partes: null, segundos: null },
   saltar_sin_cifra: false,
   nota: "",
@@ -44,7 +44,7 @@ describe("llegada entre escenas", () => {
 
   it("mismo encuadre con otro estado: la cámara no se mueve", () => {
     const a = escena("a");
-    const b = escena("b", { estado: { filtro: [{ variable: "sexo", codigo: "2" }], resaltada: null, comparar: null } });
+    const b = escena("b", { estado: { filtro: [{ variable: "sexo", codigo: "2" }], resaltada: null, comparar: null, diferencias: null } });
     expect(llegadaEntre(a, b, false)).toBe("estado");
   });
 });

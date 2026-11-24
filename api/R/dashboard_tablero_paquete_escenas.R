@@ -10,6 +10,8 @@
 #       de cada bloque comparable del encuadre, solo en el estado de la escena (el filtro
 #       de la escena más el de la entrada). Declara
 #       `{recorrido, escena, resultados: [{bloque, lado, comparar, corte, resultado}]}`.
+#   datos/_recorridos/<recorrido>/diferencias~<escena>.json
+#       la tarjeta de diferencias guardada en la escena (dashboard_tablero_paquete_diferencias.R).
 #
 # `_recorridos` es un id de página reservado y `~` no entra en un id, así que ningún
 # nombre choca con el de una página. Los bloques de página de una escena no piden nada
@@ -81,16 +83,20 @@
   comparar <- vapply(.tablero_paquete_escenas_comparaciones(.tablero_documento_con_graficos(documento), activa),
                      function(cm) file.path(.tablero_paquete_escenas_carpeta(cm$recorrido),
                                             .tablero_paquete_escenas_archivo_comparar(cm$escena)), "")
-  c(as.character(graficos), comparar)
+  # Y las tarjetas de diferencias (dashboard_tablero_paquete_diferencias.R).
+  c(as.character(graficos), comparar, .tablero_paquete_diferencias_rutas(documento))
 }
 
-#' Escribe `datos/_recorridos/`: gráficos propios por estado y comparaciones por escena
+#' Escribe `datos/_recorridos/`: gráficos propios por estado, comparaciones por escena y
+#' tarjetas de diferencias
 #'
 #' @param ctx Contexto con el documento de cálculo (`.tablero_documento_con_graficos`).
 #' @param escribir Función `(x, ruta, clase)` del armado (escribe el JSON, su .js y lo registra).
+#' @param tarjetas Tarjetas ya calculadas antes de crear la carpeta
+#'   (`.tablero_paquete_diferencias_calcular`).
 #' @return Número de archivos de datos escritos.
 #' @keywords internal
-.tablero_paquete_escenas_escribir <- function(ctx, documento, categorias, codigos, escribir) {
+.tablero_paquete_escenas_escribir <- function(ctx, documento, categorias, codigos, escribir, tarjetas = list()) {
   activa <- .tablero_ctx_activa(ctx)
   n <- 0L
   preparar <- function(res, orden) {
@@ -123,5 +129,5 @@
              "datos")
     n <- n + 1L
   }
-  n
+  n + .tablero_paquete_diferencias_escribir(tarjetas, escribir)
 }

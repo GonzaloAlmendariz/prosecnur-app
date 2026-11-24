@@ -24,7 +24,9 @@ import type { Escena } from "../modelo/tipos";
 import { Lamina } from "../vista/Lamina";
 import { resolverEscena, type EscenaResuelta } from "./entradas";
 import { ajustarEscena, cargaEn, EscenaDibujada } from "./EscenaDibujada";
-import type { CargasDeGrupos, FuenteDeEscenas } from "./fuente";
+import type { Resaltado } from "../modelo/contratoVista";
+import type { CargasDeGrupos, FuenteDeEscenas, OpcionDeEscena } from "./fuente";
+import { ENTRADA_DEL_LATERAL, type LateralDeEscena } from "./lateral";
 import { ANCHO_DE_ESCENA, type Caja } from "./reparto";
 import { DURACION_DE_FUNDIDO_MS, DURACION_DE_SALIDA_MS, ladoDeEntrada, llegadaEntre, volar, type Llegada } from "./vuelo";
 import "./escenario.css";
@@ -44,14 +46,22 @@ export type EscenarioProps = {
   className?: string;
   /** El mapa del tablero en el pie de la escena (a pedido, desde Presentar). */
   mapa?: boolean;
-  /** Responder en vivo: clic en una opción de un gráfico de la escena. */
-  alOpcion?: (opcion: { variable: string; codigo: string }) => void;
+  /** Responder en vivo: clic, toque o teclado en una opción de un gráfico de la escena. */
+  alOpcion?: (opcion: OpcionDeEscena) => void;
+  /** Responder en vivo: la opción marcada en cada gráfico, por id del bloque. */
+  resaltados?: Readonly<Record<string, Resaltado>>;
+  /**
+   * Columna a la derecha de la zona de evidencia (la tarjeta de diferencias): los gráficos se reacomodan en lo que
+   * queda y la columna entra desde la derecha con el vuelo de siempre. Abrirla o cerrarla es un viaje aunque la
+   * composición guardada no cambie.
+   */
+  lateral?: LateralDeEscena | null;
   /** Responder en vivo: bloques (por id) cuya respuesta espera sus cifras; muestran la señal de espera. */
   esperan?: ReadonlySet<string>;
 };
 
 /** Lo que se ve de una escena: su resolución y sus cifras. */
-type Instantanea = { resuelta: EscenaResuelta; porGrupo: CargasDeGrupos["porGrupo"]; indice: number };
+type Instantanea = { resuelta: EscenaResuelta; porGrupo: CargasDeGrupos["porGrupo"]; indice: number; lateral: LateralDeEscena | null };
 type Salida = { id: number; llegada: Llegada; de: Instantanea; ocultas: ReadonlySet<string> };
 
 /** La escala de la escena de 1280 px al ancho de su marco (`--k`). */
@@ -111,9 +121,10 @@ type PropsDeCapa = {
   mapa?: boolean;
   alOpcion?: EscenarioProps["alOpcion"];
   esperan?: ReadonlySet<string>;
+  resaltados?: EscenarioProps["resaltados"];
 };
 
-function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, estatica, mapa, alOpcion, esperan }: PropsDeCapa) {
+function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, estatica, mapa, alOpcion, esperan, resaltados }: PropsDeCapa) {
   const e = de.resuelta.escena;
   const paso = useMemo(() => pasoDeEscena(e, indiceDeEscenas(fuente.tablero.paginas, [fuente.recorrido])), [e, fuente.tablero, fuente.recorrido]);
   if (e.clase) {
@@ -150,16 +161,19 @@ function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, est
       mapa={mapa}
       alOpcion={alOpcion}
       esperan={esperan}
+      resaltados={resaltados}
+      lateral={de.lateral}
     />
   );
 }
 
-export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion, esperan }: EscenarioProps) {
+export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion, esperan, resaltados, lateral = null }: EscenarioProps) {
   const escena = escenas[Math.max(0, Math.min(escenas.length - 1, indice))];
   const { tablero, recorrido } = fuente;
   const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena), [tablero, recorrido, escena]);
   const cargas = fuente.useCargas(resuelta.grupos);
-  const actual: Instantanea = useMemo(() => ({ resuelta, porGrupo: cargas.porGrupo, indice }), [resuelta, cargas.porGrupo, indice]);
+  const lateralDeLaEscena = escena.clase ? null : lateral;
+  const actual: Instantanea = useMemo(() => ({ resuelta, porGrupo: cargas.porGrupo, indice, lateral: lateralDeLaEscena }), [resuelta, cargas.porGrupo, indice, lateralDeLaEscena]);
 
   const marco = useRef<HTMLDivElement | null>(null);
   const raiz = useRef<HTMLDivElement | null>(null);
@@ -194,10 +208,14 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       if (el && !enVuelo(el)) cajas.current = volar({ raiz: el, antes: cajas.current, llegada: "corte", porPartes: false, entradaDe: () => [0, 0], antesDeAnimar: () => ajustarEscena(el) });
       return;
     }
-    const llegada: Llegada = quieto ? "corte" : llegadaEntre(previa.resuelta.escena, escena, movimientoReducido);
+    let llegada: Llegada = quieto ? "corte" : llegadaEntre(previa.resuelta.escena, escena, movimientoReducido);
+    // Abrir o cerrar la columna lateral reacomoda los gráficos: es un viaje aunque la composición guardada no cambie.
+    if (llegada === "estado" && (previa.lateral?.clave ?? null) !== (actual.lateral?.clave ?? null)) llegada = "viaje";
+    const claveLateral = actual.lateral?.clave ?? null;
     if (llegada !== "corte") {
       turno.current += 1;
-      setSalida({ id: turno.current, llegada, de: previa, ocultas: new Set(llegada === "fundido" ? [] : resuelta.entradas.map((x) => x.clave)) });
+      const siguen = [...resuelta.entradas.map((x) => x.clave), ...(claveLateral && previa.lateral?.clave === claveLateral ? [claveLateral] : [])];
+      setSalida({ id: turno.current, llegada, de: previa, ocultas: new Set(llegada === "fundido" ? [] : siguen) });
     } else setSalida(null);
     if (!el) {
       cajas.current = new Map();
@@ -210,7 +228,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       antes,
       llegada,
       porPartes: escena.movimiento.por_partes !== false,
-      entradaDe: (clave) => ladoDeEntrada(lugarEnPagina(fuente, escena, clave), anteriores),
+      entradaDe: (clave) => (clave === claveLateral ? ENTRADA_DEL_LATERAL : ladoDeEntrada(lugarEnPagina(fuente, escena, clave), anteriores)),
       antesDeAnimar: () => ajustarEscena(el),
     });
   });
@@ -250,7 +268,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       style={{ "--esc-salida": `${llegada === "fundido" ? DURACION_DE_FUNDIDO_MS : DURACION_DE_SALIDA_MS}ms` } as CSSProperties}
     >
       <div className={`tb-esc-capa${llegada === "viaje" || llegada === "estado" ? " is-llegando" : llegada === "fundido" ? " is-fundiendo" : ""}`} key={escena.clase ? `clase-${escena.id}` : "bloques"}>
-        <CapaDeEscena fuente={fuente} de={actual} movimientoReducido={movimientoReducido} mini={mini} raiz={raiz} mapa={mapa && !mini} alOpcion={mini ? undefined : alOpcion} esperan={mini ? undefined : esperan} />
+        <CapaDeEscena fuente={fuente} de={actual} movimientoReducido={movimientoReducido} mini={mini} raiz={raiz} mapa={mapa && !mini} alOpcion={mini ? undefined : alOpcion} esperan={mini ? undefined : esperan} resaltados={mini ? undefined : resaltados} />
       </div>
       {salida && salida.id === turno.current ? (
         <div className="tb-esc-capa is-saliendo" data-llegada={salida.llegada} aria-hidden="true" key={`salida-${salida.id}`}>

@@ -1,0 +1,1417 @@
+{
+  "origen": "acnur_acg; POST /api/dashboard/tablero/diferencias y .tablero_dif_publicable",
+  "casos": [
+    {
+      "nombre": "por_grupo",
+      "pedido": {
+        "variable": "A1_leg",
+        "codigo": "4",
+        "por": "M5_district",
+        "corte": [
+          {
+            "variable": "E2_sex",
+            "codigo": "1"
+          }
+        ],
+        "bloque": "leg"
+      },
+      "respuesta": {
+        "ok": true,
+        "modo": "por",
+        "estado": "con_marcas",
+        "variable": "A1_leg",
+        "codigo": "4",
+        "etiqueta": "De acuerdo",
+        "otra": null,
+        "etiqueta_otra": null,
+        "por": "M5_district",
+        "etiqueta_por": "Distrito",
+        "corte": [
+          {
+            "variable": "E2_sex",
+            "codigo": "1"
+          }
+        ],
+        "ponderado": false,
+        "proteccion": "aviso",
+        "total": {
+          "valor": 0.5094,
+          "base": 640,
+          "estado": "publicable"
+        },
+        "grupos": [
+          {
+            "codigo": "smp",
+            "etiqueta": "San Martín de Porres",
+            "base": 110,
+            "valor": 0.5273,
+            "estado_celda": "publicable",
+            "resto": 0.5057,
+            "diferencia": 0.02161,
+            "p": 0.6799,
+            "p_ajustado": 1,
+            "veredicto": "no_significativa",
+            "direccion": "mayor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "sjl",
+            "etiqueta": "San Juan de Lurigancho",
+            "base": 104,
+            "valor": 0.5769,
+            "estado_celda": "publicable",
+            "resto": 0.4963,
+            "diferencia": 0.08065,
+            "p": 0.1321,
+            "p_ajustado": 0.7928,
+            "veredicto": "no_significativa",
+            "direccion": "mayor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "chorrillos",
+            "etiqueta": "Chorrillos",
+            "base": 108,
+            "valor": 0.4352,
+            "estado_celda": "publicable",
+            "resto": 0.5244,
+            "diferencia": -0.08925,
+            "p": 0.09072,
+            "p_ajustado": 0.5443,
+            "veredicto": "no_significativa",
+            "direccion": "menor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "olivos",
+            "etiqueta": "Los Olivos",
+            "base": 102,
+            "valor": 0.4706,
+            "estado_celda": "publicable",
+            "resto": 0.5167,
+            "diferencia": -0.04614,
+            "p": 0.3927,
+            "p_ajustado": 1,
+            "veredicto": "no_significativa",
+            "direccion": "menor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "ate",
+            "etiqueta": "Ate (Vitarte)",
+            "base": 102,
+            "valor": 0.6667,
+            "estado_celda": "publicable",
+            "resto": 0.4796,
+            "diferencia": 0.1871,
+            "p": 0.0005285,
+            "p_ajustado": 0.003171,
+            "veredicto": "marcada",
+            "direccion": "mayor",
+            "marca": "▲",
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "sjm",
+            "etiqueta": "San Juan de Miraflores",
+            "base": 114,
+            "valor": 0.3947,
+            "estado_celda": "publicable",
+            "resto": 0.5342,
+            "diferencia": -0.1395,
+            "p": 0.006918,
+            "p_ajustado": 0.04151,
+            "veredicto": "fragil",
+            "direccion": "menor",
+            "marca": "▽",
+            "motivo": null,
+            "motivo_texto": null
+          }
+        ],
+        "partes": [],
+        "omitidos": [],
+        "regla": {
+          "version": 1,
+          "prueba": "z",
+          "correccion": "bonferroni_fila",
+          "alfa": 0.05,
+          "umbral_puntos": 10,
+          "base_minima": 30,
+          "conglomerados_minimos": 8,
+          "fragiles": "contorno",
+          "conglomerado": null,
+          "estrato": null,
+          "tendencia": false,
+          "incluir_ns": false,
+          "max_letras": 6,
+          "origen": "propuesta"
+        },
+        "nota": [
+          "▲▼  Mayor o menor que el resto de los grupos: diferencia significativa y de al menos 10 puntos. △A  Frágil: igual, con p ajustado entre 0.01 y 0.05. Prueba z, p < 0.05 con corrección de Bonferroni."
+        ],
+        "motivo": null,
+        "avisos": [],
+        "base_datos": "Monitoreo territorial"
+      },
+      "proyeccion": {
+        "modo": "por",
+        "estado": "con_marcas",
+        "variable": "A1_leg",
+        "codigo": "4",
+        "etiqueta": "De acuerdo",
+        "otra": null,
+        "etiqueta_otra": null,
+        "por": "M5_district",
+        "etiqueta_por": "Distrito",
+        "corte": [
+          {
+            "variable": "E2_sex",
+            "codigo": "1"
+          }
+        ],
+        "ponderado": false,
+        "proteccion": "aviso",
+        "total": {
+          "valor": 0.5094,
+          "base": 640,
+          "estado": "publicable"
+        },
+        "grupos": [
+          {
+            "codigo": "smp",
+            "etiqueta": "San Martín de Porres",
+            "base": 110,
+            "valor": 0.5273,
+            "estado_celda": "publicable",
+            "resto": 0.5057,
+            "diferencia": 0.02161,
+            "veredicto": "no_significativa",
+            "direccion": "mayor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "sjl",
+            "etiqueta": "San Juan de Lurigancho",
+            "base": 104,
+            "valor": 0.5769,
+            "estado_celda": "publicable",
+            "resto": 0.4963,
+            "diferencia": 0.08065,
+            "veredicto": "no_significativa",
+            "direccion": "mayor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "chorrillos",
+            "etiqueta": "Chorrillos",
+            "base": 108,
+            "valor": 0.4352,
+            "estado_celda": "publicable",
+            "resto": 0.5244,
+            "diferencia": -0.08925,
+            "veredicto": "no_significativa",
+            "direccion": "menor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "olivos",
+            "etiqueta": "Los Olivos",
+            "base": 102,
+            "valor": 0.4706,
+            "estado_celda": "publicable",
+            "resto": 0.5167,
+            "diferencia": -0.04614,
+            "veredicto": "no_significativa",
+            "direccion": "menor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "ate",
+            "etiqueta": "Ate (Vitarte)",
+            "base": 102,
+            "valor": 0.6667,
+            "estado_celda": "publicable",
+            "resto": 0.4796,
+            "diferencia": 0.1871,
+            "veredicto": "marcada",
+            "direccion": "mayor",
+            "marca": "▲",
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "sjm",
+            "etiqueta": "San Juan de Miraflores",
+            "base": 114,
+            "valor": 0.3947,
+            "estado_celda": "publicable",
+            "resto": 0.5342,
+            "diferencia": -0.1395,
+            "veredicto": "fragil",
+            "direccion": "menor",
+            "marca": "▽",
+            "motivo": null,
+            "motivo_texto": null
+          }
+        ],
+        "partes": [],
+        "omitidos": [],
+        "motivo": null,
+        "avisos": [],
+        "lineas": [
+          "▲▼  Mayor o menor que el resto de los grupos: diferencia significativa y de al menos 10 puntos. △A  Frágil: igual, con p ajustado entre 0.01 y 0.05. Prueba z, p < 0.05 con corrección de Bonferroni."
+        ]
+      }
+    },
+    {
+      "nombre": "grupo_chico",
+      "pedido": {
+        "variable": "A1_leg",
+        "codigo": "4",
+        "por": "E2_sex"
+      },
+      "respuesta": {
+        "ok": true,
+        "modo": "por",
+        "estado": "ninguna",
+        "variable": "A1_leg",
+        "codigo": "4",
+        "etiqueta": "De acuerdo",
+        "otra": null,
+        "etiqueta_otra": null,
+        "por": "E2_sex",
+        "etiqueta_por": "Sexo",
+        "corte": [],
+        "ponderado": false,
+        "proteccion": "aviso",
+        "total": {
+          "valor": 0.5074,
+          "base": 1283,
+          "estado": "publicable"
+        },
+        "grupos": [
+          {
+            "codigo": "1",
+            "etiqueta": "Hombre",
+            "base": 640,
+            "valor": 0.5094,
+            "estado_celda": "publicable",
+            "resto": 0.5054,
+            "diferencia": 0.003932,
+            "p": 0.888,
+            "p_ajustado": 1,
+            "veredicto": "no_significativa",
+            "direccion": "mayor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "2",
+            "etiqueta": "Mujer",
+            "base": 641,
+            "valor": 0.5055,
+            "estado_celda": "publicable",
+            "resto": 0.5093,
+            "diferencia": -0.003886,
+            "p": 0.8893,
+            "p_ajustado": 1,
+            "veredicto": "no_significativa",
+            "direccion": "menor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "3",
+            "etiqueta": "Otro",
+            "base": 2,
+            "valor": 0.5,
+            "estado_celda": "publicable",
+            "resto": null,
+            "diferencia": null,
+            "p": null,
+            "p_ajustado": null,
+            "veredicto": "no_comparable",
+            "direccion": null,
+            "marca": null,
+            "motivo": "base",
+            "motivo_texto": "n = 2, no se compara"
+          }
+        ],
+        "partes": [],
+        "omitidos": [],
+        "regla": {
+          "version": 1,
+          "prueba": "z",
+          "correccion": "bonferroni_fila",
+          "alfa": 0.05,
+          "umbral_puntos": 10,
+          "base_minima": 30,
+          "conglomerados_minimos": 8,
+          "fragiles": "contorno",
+          "conglomerado": null,
+          "estrato": null,
+          "tendencia": false,
+          "incluir_ns": false,
+          "max_letras": 6,
+          "origen": "propuesta"
+        },
+        "nota": [
+          "Los grupos con menos de 30 casos se muestran como referencia y no se comparan.",
+          "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Mujer no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+        ],
+        "motivo": null,
+        "avisos": [],
+        "base_datos": "Monitoreo territorial"
+      },
+      "proyeccion": {
+        "modo": "por",
+        "estado": "ninguna",
+        "variable": "A1_leg",
+        "codigo": "4",
+        "etiqueta": "De acuerdo",
+        "otra": null,
+        "etiqueta_otra": null,
+        "por": "E2_sex",
+        "etiqueta_por": "Sexo",
+        "corte": [],
+        "ponderado": false,
+        "proteccion": "aviso",
+        "total": {
+          "valor": 0.5074,
+          "base": 1283,
+          "estado": "publicable"
+        },
+        "grupos": [
+          {
+            "codigo": "1",
+            "etiqueta": "Hombre",
+            "base": 640,
+            "valor": 0.5094,
+            "estado_celda": "publicable",
+            "resto": 0.5054,
+            "diferencia": 0.003932,
+            "veredicto": "no_significativa",
+            "direccion": "mayor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "2",
+            "etiqueta": "Mujer",
+            "base": 641,
+            "valor": 0.5055,
+            "estado_celda": "publicable",
+            "resto": 0.5093,
+            "diferencia": -0.003886,
+            "veredicto": "no_significativa",
+            "direccion": "menor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "3",
+            "etiqueta": "Otro",
+            "base": 2,
+            "valor": 0.5,
+            "estado_celda": "publicable",
+            "resto": null,
+            "diferencia": null,
+            "veredicto": "no_comparable",
+            "direccion": null,
+            "marca": null,
+            "motivo": "base",
+            "motivo_texto": "n = 2, no se compara"
+          }
+        ],
+        "partes": [],
+        "omitidos": [],
+        "motivo": null,
+        "avisos": [],
+        "lineas": [
+          "Los grupos con menos de 30 casos se muestran como referencia y no se comparan.",
+          "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Mujer no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+        ]
+      }
+    },
+    {
+      "nombre": "con_el_total",
+      "pedido": {
+        "variable": "A1_leg",
+        "codigo": "4",
+        "por": "total"
+      },
+      "respuesta": {
+        "ok": true,
+        "modo": "total",
+        "estado": "con_marcas",
+        "variable": "A1_leg",
+        "codigo": "4",
+        "etiqueta": "De acuerdo",
+        "otra": null,
+        "etiqueta_otra": null,
+        "por": "total",
+        "etiqueta_por": null,
+        "corte": [],
+        "ponderado": false,
+        "proteccion": "aviso",
+        "total": {
+          "valor": 0.5074,
+          "base": 1283,
+          "estado": "publicable"
+        },
+        "grupos": [],
+        "partes": [
+          {
+            "estado": "con_marcas",
+            "variable": "A1_leg",
+            "codigo": "4",
+            "etiqueta": "De acuerdo",
+            "otra": null,
+            "etiqueta_otra": null,
+            "por": "M5_district",
+            "etiqueta_por": "Distrito",
+            "corte": [],
+            "total": {
+              "valor": 0.5074,
+              "base": 1283,
+              "estado": "publicable"
+            },
+            "grupos": [
+              {
+                "codigo": "smp",
+                "etiqueta": "San Martín de Porres",
+                "base": 222,
+                "valor": 0.509,
+                "estado_celda": "publicable",
+                "resto": 0.5071,
+                "diferencia": 0.00194,
+                "p": 0.9581,
+                "p_ajustado": 1,
+                "veredicto": "no_significativa",
+                "direccion": "mayor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "sjl",
+                "etiqueta": "San Juan de Lurigancho",
+                "base": 207,
+                "valor": 0.5507,
+                "estado_celda": "publicable",
+                "resto": 0.4991,
+                "diferencia": 0.05165,
+                "p": 0.1734,
+                "p_ajustado": 1,
+                "veredicto": "no_significativa",
+                "direccion": "mayor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "chorrillos",
+                "etiqueta": "Chorrillos",
+                "base": 216,
+                "valor": 0.4491,
+                "estado_celda": "publicable",
+                "resto": 0.5192,
+                "diferencia": -0.07014,
+                "p": 0.06006,
+                "p_ajustado": 0.3604,
+                "veredicto": "no_significativa",
+                "direccion": "menor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "olivos",
+                "etiqueta": "Los Olivos",
+                "base": 204,
+                "valor": 0.4804,
+                "estado_celda": "publicable",
+                "resto": 0.5125,
+                "diferencia": -0.03212,
+                "p": 0.4001,
+                "p_ajustado": 1,
+                "veredicto": "no_significativa",
+                "direccion": "menor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "ate",
+                "etiqueta": "Ate (Vitarte)",
+                "base": 210,
+                "valor": 0.6429,
+                "estado_celda": "publicable",
+                "resto": 0.4809,
+                "diferencia": 0.162,
+                "p": 1.761e-05,
+                "p_ajustado": 0.0001056,
+                "veredicto": "marcada",
+                "direccion": "mayor",
+                "marca": "▲",
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "sjm",
+                "etiqueta": "San Juan de Miraflores",
+                "base": 224,
+                "valor": 0.4196,
+                "estado_celda": "publicable",
+                "resto": 0.526,
+                "diferencia": -0.1063,
+                "p": 0.00383,
+                "p_ajustado": 0.02298,
+                "veredicto": "fragil",
+                "direccion": "menor",
+                "marca": "▽",
+                "motivo": null,
+                "motivo_texto": null
+              }
+            ],
+            "partes": [],
+            "omitidos": [],
+            "nota": [
+              "▲▼  Mayor o menor que el resto de los grupos: diferencia significativa y de al menos 10 puntos. △A  Frágil: igual, con p ajustado entre 0.01 y 0.05. Prueba z, p < 0.05 con corrección de Bonferroni."
+            ],
+            "motivo": null,
+            "avisos": []
+          },
+          {
+            "estado": "ninguna",
+            "variable": "A1_leg",
+            "codigo": "4",
+            "etiqueta": "De acuerdo",
+            "otra": null,
+            "etiqueta_otra": null,
+            "por": "E2_sex",
+            "etiqueta_por": "Sexo",
+            "corte": [],
+            "total": {
+              "valor": 0.5074,
+              "base": 1283,
+              "estado": "publicable"
+            },
+            "grupos": [
+              {
+                "codigo": "1",
+                "etiqueta": "Hombre",
+                "base": 640,
+                "valor": 0.5094,
+                "estado_celda": "publicable",
+                "resto": 0.5054,
+                "diferencia": 0.003932,
+                "p": 0.888,
+                "p_ajustado": 1,
+                "veredicto": "no_significativa",
+                "direccion": "mayor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "2",
+                "etiqueta": "Mujer",
+                "base": 641,
+                "valor": 0.5055,
+                "estado_celda": "publicable",
+                "resto": 0.5093,
+                "diferencia": -0.003886,
+                "p": 0.8893,
+                "p_ajustado": 1,
+                "veredicto": "no_significativa",
+                "direccion": "menor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "3",
+                "etiqueta": "Otro",
+                "base": 2,
+                "valor": 0.5,
+                "estado_celda": "publicable",
+                "resto": null,
+                "diferencia": null,
+                "p": null,
+                "p_ajustado": null,
+                "veredicto": "no_comparable",
+                "direccion": null,
+                "marca": null,
+                "motivo": "base",
+                "motivo_texto": "n = 2, no se compara"
+              }
+            ],
+            "partes": [],
+            "omitidos": [],
+            "nota": [
+              "Los grupos con menos de 30 casos se muestran como referencia y no se comparan.",
+              "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Mujer no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+            ],
+            "motivo": null,
+            "avisos": []
+          },
+          {
+            "estado": "ninguna",
+            "variable": "A1_leg",
+            "codigo": "4",
+            "etiqueta": "De acuerdo",
+            "otra": null,
+            "etiqueta_otra": null,
+            "por": "M3_edu",
+            "etiqueta_por": "Nivel educativo",
+            "corte": [],
+            "total": {
+              "valor": 0.5074,
+              "base": 1283,
+              "estado": "publicable"
+            },
+            "grupos": [
+              {
+                "codigo": "1",
+                "etiqueta": "Primaria o menos",
+                "base": 58,
+                "valor": 0.6207,
+                "estado_celda": "publicable",
+                "resto": 0.502,
+                "diferencia": 0.1186,
+                "p": 0.07738,
+                "p_ajustado": 0.2321,
+                "veredicto": "no_significativa",
+                "direccion": "mayor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "2",
+                "etiqueta": "Secundaria",
+                "base": 597,
+                "valor": 0.5427,
+                "estado_celda": "publicable",
+                "resto": 0.4767,
+                "diferencia": 0.06604,
+                "p": 0.01828,
+                "p_ajustado": 0.05483,
+                "veredicto": "no_significativa",
+                "direccion": "mayor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "3",
+                "etiqueta": "Educación superior",
+                "base": 628,
+                "valor": 0.4634,
+                "estado_celda": "publicable",
+                "resto": 0.5496,
+                "diferencia": -0.08624,
+                "p": 0.00201,
+                "p_ajustado": 0.00603,
+                "veredicto": "bajo_umbral",
+                "direccion": "menor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              }
+            ],
+            "partes": [],
+            "omitidos": [],
+            "nota": [
+              "Hay diferencias significativas de menos de 10 puntos: no se marcan.",
+              "Prueba z, p < 0.05 con corrección de Bonferroni."
+            ],
+            "motivo": null,
+            "avisos": []
+          }
+        ],
+        "omitidos": [],
+        "regla": {
+          "version": 1,
+          "prueba": "z",
+          "correccion": "bonferroni_fila",
+          "alfa": 0.05,
+          "umbral_puntos": 10,
+          "base_minima": 30,
+          "conglomerados_minimos": 8,
+          "fragiles": "contorno",
+          "conglomerado": null,
+          "estrato": null,
+          "tendencia": false,
+          "incluir_ns": false,
+          "max_letras": 6,
+          "origen": "propuesta"
+        },
+        "nota": [
+          "▲▼  Mayor o menor que el resto de los grupos: diferencia significativa y de al menos 10 puntos. △A  Frágil: igual, con p ajustado entre 0.01 y 0.05. Prueba z, p < 0.05 con corrección de Bonferroni."
+        ],
+        "motivo": null,
+        "avisos": [],
+        "base_datos": "Monitoreo territorial"
+      },
+      "proyeccion": {
+        "modo": "total",
+        "estado": "con_marcas",
+        "variable": "A1_leg",
+        "codigo": "4",
+        "etiqueta": "De acuerdo",
+        "otra": null,
+        "etiqueta_otra": null,
+        "por": "total",
+        "etiqueta_por": null,
+        "corte": [],
+        "ponderado": false,
+        "proteccion": "aviso",
+        "total": {
+          "valor": 0.5074,
+          "base": 1283,
+          "estado": "publicable"
+        },
+        "grupos": [],
+        "partes": [
+          {
+            "estado": "con_marcas",
+            "variable": "A1_leg",
+            "codigo": "4",
+            "etiqueta": "De acuerdo",
+            "otra": null,
+            "etiqueta_otra": null,
+            "por": "M5_district",
+            "etiqueta_por": "Distrito",
+            "corte": [],
+            "total": {
+              "valor": 0.5074,
+              "base": 1283,
+              "estado": "publicable"
+            },
+            "grupos": [
+              {
+                "codigo": "smp",
+                "etiqueta": "San Martín de Porres",
+                "base": 222,
+                "valor": 0.509,
+                "estado_celda": "publicable",
+                "resto": 0.5071,
+                "diferencia": 0.00194,
+                "veredicto": "no_significativa",
+                "direccion": "mayor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "sjl",
+                "etiqueta": "San Juan de Lurigancho",
+                "base": 207,
+                "valor": 0.5507,
+                "estado_celda": "publicable",
+                "resto": 0.4991,
+                "diferencia": 0.05165,
+                "veredicto": "no_significativa",
+                "direccion": "mayor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "chorrillos",
+                "etiqueta": "Chorrillos",
+                "base": 216,
+                "valor": 0.4491,
+                "estado_celda": "publicable",
+                "resto": 0.5192,
+                "diferencia": -0.07014,
+                "veredicto": "no_significativa",
+                "direccion": "menor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "olivos",
+                "etiqueta": "Los Olivos",
+                "base": 204,
+                "valor": 0.4804,
+                "estado_celda": "publicable",
+                "resto": 0.5125,
+                "diferencia": -0.03212,
+                "veredicto": "no_significativa",
+                "direccion": "menor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "ate",
+                "etiqueta": "Ate (Vitarte)",
+                "base": 210,
+                "valor": 0.6429,
+                "estado_celda": "publicable",
+                "resto": 0.4809,
+                "diferencia": 0.162,
+                "veredicto": "marcada",
+                "direccion": "mayor",
+                "marca": "▲",
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "sjm",
+                "etiqueta": "San Juan de Miraflores",
+                "base": 224,
+                "valor": 0.4196,
+                "estado_celda": "publicable",
+                "resto": 0.526,
+                "diferencia": -0.1063,
+                "veredicto": "fragil",
+                "direccion": "menor",
+                "marca": "▽",
+                "motivo": null,
+                "motivo_texto": null
+              }
+            ],
+            "partes": [],
+            "omitidos": [],
+            "motivo": null,
+            "avisos": [],
+            "lineas": [
+              "▲▼  Mayor o menor que el resto de los grupos: diferencia significativa y de al menos 10 puntos. △A  Frágil: igual, con p ajustado entre 0.01 y 0.05. Prueba z, p < 0.05 con corrección de Bonferroni."
+            ]
+          },
+          {
+            "estado": "ninguna",
+            "variable": "A1_leg",
+            "codigo": "4",
+            "etiqueta": "De acuerdo",
+            "otra": null,
+            "etiqueta_otra": null,
+            "por": "E2_sex",
+            "etiqueta_por": "Sexo",
+            "corte": [],
+            "total": {
+              "valor": 0.5074,
+              "base": 1283,
+              "estado": "publicable"
+            },
+            "grupos": [
+              {
+                "codigo": "1",
+                "etiqueta": "Hombre",
+                "base": 640,
+                "valor": 0.5094,
+                "estado_celda": "publicable",
+                "resto": 0.5054,
+                "diferencia": 0.003932,
+                "veredicto": "no_significativa",
+                "direccion": "mayor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "2",
+                "etiqueta": "Mujer",
+                "base": 641,
+                "valor": 0.5055,
+                "estado_celda": "publicable",
+                "resto": 0.5093,
+                "diferencia": -0.003886,
+                "veredicto": "no_significativa",
+                "direccion": "menor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "3",
+                "etiqueta": "Otro",
+                "base": 2,
+                "valor": 0.5,
+                "estado_celda": "publicable",
+                "resto": null,
+                "diferencia": null,
+                "veredicto": "no_comparable",
+                "direccion": null,
+                "marca": null,
+                "motivo": "base",
+                "motivo_texto": "n = 2, no se compara"
+              }
+            ],
+            "partes": [],
+            "omitidos": [],
+            "motivo": null,
+            "avisos": [],
+            "lineas": [
+              "Los grupos con menos de 30 casos se muestran como referencia y no se comparan.",
+              "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Mujer no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+            ]
+          },
+          {
+            "estado": "ninguna",
+            "variable": "A1_leg",
+            "codigo": "4",
+            "etiqueta": "De acuerdo",
+            "otra": null,
+            "etiqueta_otra": null,
+            "por": "M3_edu",
+            "etiqueta_por": "Nivel educativo",
+            "corte": [],
+            "total": {
+              "valor": 0.5074,
+              "base": 1283,
+              "estado": "publicable"
+            },
+            "grupos": [
+              {
+                "codigo": "1",
+                "etiqueta": "Primaria o menos",
+                "base": 58,
+                "valor": 0.6207,
+                "estado_celda": "publicable",
+                "resto": 0.502,
+                "diferencia": 0.1186,
+                "veredicto": "no_significativa",
+                "direccion": "mayor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "2",
+                "etiqueta": "Secundaria",
+                "base": 597,
+                "valor": 0.5427,
+                "estado_celda": "publicable",
+                "resto": 0.4767,
+                "diferencia": 0.06604,
+                "veredicto": "no_significativa",
+                "direccion": "mayor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              },
+              {
+                "codigo": "3",
+                "etiqueta": "Educación superior",
+                "base": 628,
+                "valor": 0.4634,
+                "estado_celda": "publicable",
+                "resto": 0.5496,
+                "diferencia": -0.08624,
+                "veredicto": "bajo_umbral",
+                "direccion": "menor",
+                "marca": null,
+                "motivo": null,
+                "motivo_texto": null
+              }
+            ],
+            "partes": [],
+            "omitidos": [],
+            "motivo": null,
+            "avisos": [],
+            "lineas": [
+              "Hay diferencias significativas de menos de 10 puntos: no se marcan.",
+              "Prueba z, p < 0.05 con corrección de Bonferroni."
+            ]
+          }
+        ],
+        "omitidos": [],
+        "motivo": null,
+        "avisos": [],
+        "lineas": [
+          "▲▼  Mayor o menor que el resto de los grupos: diferencia significativa y de al menos 10 puntos. △A  Frágil: igual, con p ajustado entre 0.01 y 0.05. Prueba z, p < 0.05 con corrección de Bonferroni."
+        ]
+      }
+    },
+    {
+      "nombre": "otra_respuesta",
+      "pedido": {
+        "variable": "A1_leg",
+        "codigo": "4",
+        "por": "E2_sex",
+        "otra": "5"
+      },
+      "respuesta": {
+        "ok": true,
+        "modo": "otra",
+        "estado": "sin_prueba",
+        "variable": "A1_leg",
+        "codigo": "4",
+        "etiqueta": "De acuerdo",
+        "otra": "5",
+        "etiqueta_otra": "Totalmente de acuerdo",
+        "por": "E2_sex",
+        "etiqueta_por": "Sexo",
+        "corte": [],
+        "ponderado": false,
+        "proteccion": "aviso",
+        "total": {
+          "valor": 0.5074,
+          "base": 1283,
+          "estado": "publicable",
+          "valor_otra": 0.2627
+        },
+        "grupos": [
+          {
+            "codigo": "1",
+            "etiqueta": "Hombre",
+            "base": 640,
+            "valor": 0.5094,
+            "estado_celda": "publicable",
+            "resto": null,
+            "diferencia": null,
+            "p": null,
+            "p_ajustado": null,
+            "veredicto": null,
+            "direccion": null,
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null,
+            "valor_otra": 0.2469
+          },
+          {
+            "codigo": "2",
+            "etiqueta": "Mujer",
+            "base": 641,
+            "valor": 0.5055,
+            "estado_celda": "publicable",
+            "resto": null,
+            "diferencia": null,
+            "p": null,
+            "p_ajustado": null,
+            "veredicto": null,
+            "direccion": null,
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null,
+            "valor_otra": 0.2777
+          },
+          {
+            "codigo": "3",
+            "etiqueta": "Otro",
+            "base": 2,
+            "valor": 0.5,
+            "estado_celda": "publicable",
+            "resto": null,
+            "diferencia": null,
+            "p": null,
+            "p_ajustado": null,
+            "veredicto": null,
+            "direccion": null,
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null,
+            "valor_otra": 0.5
+          }
+        ],
+        "partes": [],
+        "omitidos": [],
+        "regla": {
+          "version": 1,
+          "prueba": "z",
+          "correccion": "bonferroni_fila",
+          "alfa": 0.05,
+          "umbral_puntos": 10,
+          "base_minima": 30,
+          "conglomerados_minimos": 8,
+          "fragiles": "contorno",
+          "conglomerado": null,
+          "estrato": null,
+          "tendencia": false,
+          "incluir_ns": false,
+          "max_letras": 6,
+          "origen": "propuesta"
+        },
+        "nota": [
+          "Entre las dos respuestas no se marcan diferencias: salen de las mismas personas y la prueba exige grupos independientes."
+        ],
+        "motivo": "misma_pregunta",
+        "avisos": [],
+        "base_datos": "Monitoreo territorial"
+      },
+      "proyeccion": {
+        "modo": "otra",
+        "estado": "sin_prueba",
+        "variable": "A1_leg",
+        "codigo": "4",
+        "etiqueta": "De acuerdo",
+        "otra": "5",
+        "etiqueta_otra": "Totalmente de acuerdo",
+        "por": "E2_sex",
+        "etiqueta_por": "Sexo",
+        "corte": [],
+        "ponderado": false,
+        "proteccion": "aviso",
+        "total": {
+          "valor": 0.5074,
+          "base": 1283,
+          "estado": "publicable",
+          "valor_otra": 0.2627
+        },
+        "grupos": [
+          {
+            "codigo": "1",
+            "etiqueta": "Hombre",
+            "base": 640,
+            "valor": 0.5094,
+            "estado_celda": "publicable",
+            "valor_otra": 0.2469,
+            "resto": null,
+            "diferencia": null,
+            "veredicto": null,
+            "direccion": null,
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "2",
+            "etiqueta": "Mujer",
+            "base": 641,
+            "valor": 0.5055,
+            "estado_celda": "publicable",
+            "valor_otra": 0.2777,
+            "resto": null,
+            "diferencia": null,
+            "veredicto": null,
+            "direccion": null,
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "3",
+            "etiqueta": "Otro",
+            "base": 2,
+            "valor": 0.5,
+            "estado_celda": "publicable",
+            "valor_otra": 0.5,
+            "resto": null,
+            "diferencia": null,
+            "veredicto": null,
+            "direccion": null,
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          }
+        ],
+        "partes": [],
+        "omitidos": [],
+        "motivo": "misma_pregunta",
+        "avisos": [],
+        "lineas": [
+          "Entre las dos respuestas no se marcan diferencias: salen de las mismas personas y la prueba exige grupos independientes."
+        ]
+      }
+    },
+    {
+      "nombre": "estricto",
+      "pedido": {
+        "variable": "A1_leg",
+        "codigo": "4",
+        "por": "E2_sex"
+      },
+      "respuesta": {
+        "ok": true,
+        "modo": "por",
+        "estado": "ninguna",
+        "variable": "A1_leg",
+        "codigo": "4",
+        "etiqueta": "De acuerdo",
+        "otra": null,
+        "etiqueta_otra": null,
+        "por": "E2_sex",
+        "etiqueta_por": "Sexo",
+        "corte": [],
+        "ponderado": false,
+        "proteccion": "estricta",
+        "total": {
+          "valor": 0.5074,
+          "base": 1283,
+          "estado": "publicable"
+        },
+        "grupos": [
+          {
+            "codigo": "1",
+            "etiqueta": "Hombre",
+            "base": 640,
+            "valor": 0.5094,
+            "estado_celda": "publicable",
+            "resto": null,
+            "diferencia": null,
+            "p": null,
+            "p_ajustado": null,
+            "veredicto": "no_significativa",
+            "direccion": "mayor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "2",
+            "etiqueta": "Mujer",
+            "base": null,
+            "valor": null,
+            "estado_celda": "suprimida",
+            "resto": null,
+            "diferencia": null,
+            "p": null,
+            "p_ajustado": null,
+            "veredicto": null,
+            "direccion": null,
+            "marca": null,
+            "motivo": "suprimida",
+            "motivo_texto": null
+          },
+          {
+            "codigo": "3",
+            "etiqueta": "Otro",
+            "base": null,
+            "valor": null,
+            "estado_celda": "suprimida",
+            "resto": null,
+            "diferencia": null,
+            "p": null,
+            "p_ajustado": null,
+            "veredicto": null,
+            "direccion": null,
+            "marca": null,
+            "motivo": "suprimida",
+            "motivo_texto": null
+          }
+        ],
+        "partes": [],
+        "omitidos": [],
+        "regla": {
+          "version": 1,
+          "prueba": "z",
+          "correccion": "bonferroni_fila",
+          "alfa": 0.05,
+          "umbral_puntos": 10,
+          "base_minima": 30,
+          "conglomerados_minimos": 8,
+          "fragiles": "contorno",
+          "conglomerado": null,
+          "estrato": null,
+          "tendencia": false,
+          "incluir_ns": false,
+          "max_letras": 6,
+          "origen": "propuesta"
+        },
+        "nota": [
+          "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Hombre no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+        ],
+        "motivo": null,
+        "avisos": [
+          {
+            "codigo": "resto_protegido",
+            "mensaje": "Hay grupos con cifras protegidas: la tarjeta no publica el resto ni la diferencia con él."
+          }
+        ],
+        "base_datos": "Monitoreo territorial"
+      },
+      "proyeccion": {
+        "modo": "por",
+        "estado": "ninguna",
+        "variable": "A1_leg",
+        "codigo": "4",
+        "etiqueta": "De acuerdo",
+        "otra": null,
+        "etiqueta_otra": null,
+        "por": "E2_sex",
+        "etiqueta_por": "Sexo",
+        "corte": [],
+        "ponderado": false,
+        "proteccion": "estricta",
+        "total": {
+          "valor": 0.5074,
+          "base": 1283,
+          "estado": "publicable"
+        },
+        "grupos": [
+          {
+            "codigo": "1",
+            "etiqueta": "Hombre",
+            "base": 640,
+            "valor": 0.5094,
+            "estado_celda": "publicable",
+            "resto": null,
+            "diferencia": null,
+            "veredicto": "no_significativa",
+            "direccion": "mayor",
+            "marca": null,
+            "motivo": null,
+            "motivo_texto": null
+          },
+          {
+            "codigo": "2",
+            "etiqueta": "Mujer",
+            "base": null,
+            "valor": null,
+            "estado_celda": "suprimida",
+            "resto": null,
+            "diferencia": null,
+            "veredicto": null,
+            "direccion": null,
+            "marca": null,
+            "motivo": "suprimida",
+            "motivo_texto": null
+          },
+          {
+            "codigo": "3",
+            "etiqueta": "Otro",
+            "base": null,
+            "valor": null,
+            "estado_celda": "suprimida",
+            "resto": null,
+            "diferencia": null,
+            "veredicto": null,
+            "direccion": null,
+            "marca": null,
+            "motivo": "suprimida",
+            "motivo_texto": null
+          }
+        ],
+        "partes": [],
+        "omitidos": [],
+        "motivo": null,
+        "avisos": [
+          {
+            "codigo": "resto_protegido",
+            "mensaje": "Hay grupos con cifras protegidas: la tarjeta no publica el resto ni la diferencia con él."
+          }
+        ],
+        "lineas": [
+          "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Hombre no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+        ]
+      }
+    }
+  ]
+}

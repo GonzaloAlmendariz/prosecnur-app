@@ -19,9 +19,9 @@ import { opcionesDe } from "../bloques/indicador";
 import { componenteDe } from "../bloques/registro";
 import { formaComparada, type FormaComparada } from "./formaComparada";
 import type { CargaDeBloque, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
-import type { Bloque } from "../modelo/tipos";
+import type { Bloque, Celda } from "../modelo/tipos";
 import type { EntradaResuelta } from "./entradas";
-import type { CargaDeEscena } from "./fuente";
+import type { CargaDeEscena, OpcionDeEscena } from "./fuente";
 import { avisoNoPublicado } from "./fuente";
 import type { LugarDeBloque } from "./reparto";
 
@@ -42,10 +42,13 @@ export type BloqueDeEscenaProps = {
   /** No se ve en esta capa (sigue en la escena siguiente y vuela en la otra). */
   oculto?: boolean;
   /**
-   * Responder en vivo: clic (o Intro) en una opción del gráfico. La opción la dice el propio bloque al pasar el puntero
-   * o el foco por ella (`alResaltar`, el mismo camino que el clic del lector publicado).
+   * Responder en vivo: clic, toque, Intro, Espacio, la tecla de menú o Mayús+F10 en una opción del gráfico. La opción
+   * la dice el propio bloque al pasar el puntero o el foco por ella (`alResaltar`, el mismo camino que el clic del
+   * lector publicado), con su celda.
    */
-  alOpcion?: (opcion: { variable: string; codigo: string }) => void;
+  alOpcion?: (opcion: OpcionDeEscena) => void;
+  /** Responder en vivo: la opción marcada en este gráfico (la del menú abierto, la de la tarjeta o la resaltada). */
+  marca?: Resaltado;
   /** Responder en vivo: la respuesta pedida espera las cifras de este gráfico (la señal se ve sobre él). */
   esperando?: boolean;
   /** Forma común de los gráficos comparados de la escena (`formaDeLaEscena`); sin ella, la que cabe en su lugar. */
@@ -81,25 +84,46 @@ function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): C
   return { ...carga, resultado: { ...carga.resultado, partes: carga.resultado.partes.filter((p) => propias.has(p.clave)) } };
 }
 
-export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, esperando = false, formaComun = null }: BloqueDeEscenaProps) {
-  // La opción bajo el puntero o con el foco: el clic la usa. El clic llega de la marca del gráfico (que tiene su
-  // propio foco y responde a Intro), así que se escucha en el lugar del bloque y no lo vuelve un control.
-  const encima = useRef<Resaltado>(null);
+export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, marca = null, esperando = false, formaComun = null }: BloqueDeEscenaProps) {
+  // La opción bajo el puntero o con el foco, con su celda: el clic la usa. El clic llega de la marca del gráfico (que
+  // tiene su propio foco y responde a Intro y Espacio), así que se escucha en el lugar del bloque y no lo vuelve un
+  // control.
+  const encima = useRef<{ r: NonNullable<Resaltado>; celda: Celda | null } | null>(null);
   const lugarDelBloque = useRef<HTMLDivElement | null>(null);
   const alOpcionRef = useRef(alOpcion);
   alOpcionRef.current = alOpcion;
+  const cargaRef = useRef(carga);
+  cargaRef.current = carga;
   const conOpcion = alOpcion !== undefined;
+  const idDelBloque = entrada.entrada.bloque;
   useEffect(() => {
     const el = lugarDelBloque.current;
     if (!el || !conOpcion) return undefined;
+    // Cada opción que se enfoca abre un menú: lo dice a quien navega con el teclado.
+    el.querySelectorAll('[data-marca="si"][tabindex]').forEach((m) => m.setAttribute("aria-haspopup", "menu"));
     const alClic = (e: MouseEvent) => {
       const t = e.target instanceof Element ? e.target : null;
+      const m = t?.closest('[data-marca="si"]');
       const r = encima.current;
-      if (!t?.closest('[data-marca="si"]') || !r) return;
-      alOpcionRef.current?.(r);
+      if (!m || !r) return;
+      const c = cargaRef.current;
+      // Un clic que dispara el teclado (Intro, Espacio) no tiene punto: la flecha del menú apunta al centro.
+      const punto = e.detail === 0 ? null : { x: e.clientX, y: e.clientY };
+      alOpcionRef.current?.({ bloque: idDelBloque, categoria: r.r, celda: r.celda, resultado: c.estado === "listo" ? c.resultado : null, elemento: m, punto });
+    };
+    // La tecla de menú y Mayús+F10 abren el menú de la opción enfocada, como Intro.
+    const alTeclear = (e: KeyboardEvent) => {
+      const t = e.target instanceof Element ? e.target : null;
+      if (!t?.closest('[data-marca="si"]') || !(e.key === "ContextMenu" || (e.key === "F10" && e.shiftKey))) return;
+      e.preventDefault();
+      t.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));
     };
     el.addEventListener("click", alClic);
-    return () => el.removeEventListener("click", alClic);
+    el.addEventListener("keydown", alTeclear);
+    return () => {
+      el.removeEventListener("click", alClic);
+      el.removeEventListener("keydown", alTeclear);
+    };
   });
   const estilo: CSSProperties = { left: `${lugar.x}px`, top: `${lugar.y}px`, width: `${lugar.w}px`, height: `${lugar.h}px` };
   const forma = entrada.comparado ? "" : entrada.entrada.forma ? CLASE_DE_FORMA[entrada.entrada.forma] : "";
@@ -142,8 +166,8 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   const preguntas = vista.consulta?.variables ?? [];
   const propio = entrada.filtro.find((f) => preguntas.length === 1 && preguntas[0] === f.variable) ?? null;
   const alResaltar = alOpcion
-    ? (r: Resaltado) => {
-        encima.current = r;
+    ? (r: Resaltado, celda?: Celda) => {
+        encima.current = r ? { r, celda: celda ?? null } : null;
       }
     : undefined;
   return (
@@ -152,6 +176,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       {...comun}
       data-zoom-max={lugar.zoom}
       data-zoom-min={lugar.zoomMin}
+      data-zoom-preferido={lugar.zoomPreferido}
       data-prioridad={prioridad?.length ? JSON.stringify(prioridad) : undefined}
       data-forma-comparada={entrada.comparado && dibujo.tipo === "cruce" ? modoDeCruce(dibujo) : undefined}
       data-esperando={esperando ? "" : undefined}
@@ -160,7 +185,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
     >
       {cabeza}
       <div className="tb-lam-bloque" data-tipo={dibujo.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
-        <Componente bloque={dibujo} carga={cargaDelTramo(carga, dibujo, original)} contexto={contexto} resaltado={propio ? { variable: propio.variable, codigo: propio.codigo } : null} alResaltar={alResaltar} />
+        <Componente bloque={dibujo} carga={cargaDelTramo(carga, dibujo, original)} contexto={contexto} resaltado={marca ?? (propio ? { variable: propio.variable, codigo: propio.codigo } : null)} alResaltar={alResaltar} />
       </div>
       {esperando ? <span className="tb-esc-espera" aria-hidden="true" /> : null}
     </div>

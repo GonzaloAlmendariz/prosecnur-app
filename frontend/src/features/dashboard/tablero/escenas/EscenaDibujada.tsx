@@ -10,14 +10,14 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { forwardRef, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
+import { forwardRef, useEffect, useLayoutEffect, useMemo, useRef, type CSSProperties, type ReactNode } from "react";
 import "../bloques/animacion/animacion.css";
 import "../bloques/bloques.css";
 import "../lector/publicado/tema.css";
 import "../vista/laminas.css";
 import { tituloDelBloque } from "../bloques/BloqueMarco";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
-import { contextoDeBloque, type CargaDeBloque, type ContextoDeBloque } from "../modelo/contratoVista";
+import { contextoDeBloque, type CargaDeBloque, type ContextoDeBloque, type Resaltado } from "../modelo/contratoVista";
 import { indiceDeEscenas, pasoDeEscena } from "../modelo/escenas";
 import { dosCifras, type PiezaDeLamina, type PiezasDeLamina } from "../modelo/maquetas";
 import { rotuloCorto } from "../modelo/rotulos";
@@ -30,11 +30,12 @@ import { BloqueDeEscena, formaQueCabe } from "./BloqueDeEscena";
 import { formaDeLaEscena, type FormaComparada } from "./formaComparada";
 import { CapaLibre, citaConTexto, PiezasDeTexto, type CifraConCarga, type PiezaDeTexto } from "./CapaDePresentacion";
 import type { EntradaResuelta, EscenaResuelta, LugarDeCarga } from "./entradas";
-import { CARGANDO, type CargaDeEscena, type CargasDeGrupos, type FuenteDeEscenas } from "./fuente";
+import { CARGANDO, type CargaDeEscena, type CargasDeGrupos, type FuenteDeEscenas, type OpcionDeEscena } from "./fuente";
+import { alinearLateral, vigilarLateral, type LateralDeEscena } from "./lateral";
 import { caberEnDosLineas, fichasDelEstado, sinCompararEnLlano, tamanoDelTitular, textoDeBaseDeEscena, type BaseDeBloque } from "./marco";
 import { EstadoVacio } from "../bloques/estados";
 import { MapaDelTablero } from "./MapaDelTablero";
-import { ALTO_DE_ESCENA, ANCHO_DE_ESCENA, ZONA, repartir, repartirPagina, type Caja, type LugarDeBloque, type RepartoDeEscena } from "./reparto";
+import { ALTO_DE_ESCENA, ANCHO_DE_ESCENA, ZONA, repartir, repartirPagina, zonaConLateral, type Caja, type LugarDeBloque, type RepartoDeEscena } from "./reparto";
 import "./escenario.css";
 
 export type EscenaDibujadaProps = {
@@ -50,8 +51,12 @@ export type EscenaDibujadaProps = {
   estatica?: boolean;
   /** El mapa del tablero en el pie (a pedido, desde Presentar). */
   mapa?: boolean;
-  /** Responder en vivo: clic en una opción de un gráfico. */
-  alOpcion?: (opcion: { variable: string; codigo: string }) => void;
+  /** Responder en vivo: clic, toque o teclado en una opción de un gráfico. */
+  alOpcion?: (opcion: OpcionDeEscena) => void;
+  /** Responder en vivo: la opción marcada en cada gráfico, por id del bloque. */
+  resaltados?: Readonly<Record<string, Resaltado>>;
+  /** Columna a la derecha de la zona (la tarjeta de diferencias): los bloques se reacomodan en lo que queda. */
+  lateral?: LateralDeEscena | null;
   /**
    * Responder en vivo: bloques (por id) cuya respuesta espera sus cifras. Los que están en la escena muestran la señal
    * de espera; si la respuesta trae un gráfico que todavía no está, la muestran todos (la escena se va a recomponer).
@@ -65,7 +70,7 @@ export const cargaEn = (porGrupo: CargasDeGrupos["porGrupo"], lugar: LugarDeCarg
   lugar ? porGrupo[lugar.grupo]?.[lugar.bloque] ?? CARGANDO : { estado: "listo", resultado: null };
 
 /** Reparto de la escena: la vista general de la página o la composición de sus bloques. */
-export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja: boolean, anotadas: ReadonlySet<string>): RepartoDeEscena {
+export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja: boolean, anotadas: ReadonlySet<string>, lateral = 0): RepartoDeEscena {
   const e = r.escena;
   if (e.composicion === "pagina") {
     const pagina = fuente.tablero.paginas.find((p) => p.id === e.encuadre.pagina);
@@ -75,9 +80,9 @@ export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja:
       const b = pagina?.bloques.find((y) => y.id === x.entrada.bloque);
       return b ? [{ clave: x.clave, posicion: b.posicion, encendido: listadas.has(x.clave) }] : [];
     });
-    return repartirPagina(enPagina);
+    return repartirPagina(enPagina, zonaConLateral(lateral).zona);
   }
-  return repartir({ composicion: e.composicion ?? "uno-ancho", claves: r.entradas.map((x) => x.clave), division: e.division, conFranja, anotadas });
+  return repartir({ composicion: e.composicion ?? "uno-ancho", claves: r.entradas.map((x) => x.clave), division: e.division, conFranja, anotadas, lateral });
 }
 
 /** Lugar de anotaciones de cada entrada: en una comparación, su lado; si no, las dos primeras anotadas. */
@@ -95,9 +100,10 @@ export function lugaresDeAnotacion(r: EscenaResuelta): Map<string, "a" | "b"> {
 /**
  * Prioridad de las filas de un bloque, por código, para cuando no caben todas (`ajuste.ts`, `ordenDeSalida`): primero
  * las que la escena señala (opción resaltada, código de una cifra destacada, ancla de una anotación), después las de
- * mayor valor publicado por el motor. Solo ordena lo publicado; no suma ni calcula.
+ * mayor valor publicado por el motor. Con una opción elegida en vivo (`elegida`, la de la tarjeta de diferencias), ella y
+ * la de mayor valor van antes que todas. Solo ordena lo publicado; no suma ni calcula.
  */
-export function prioridadDeFilas(r: EscenaResuelta, x: EntradaResuelta, carga: CargaDeEscena): string[] {
+export function prioridadDeFilas(r: EscenaResuelta, x: EntradaResuelta, carga: CargaDeEscena, elegida: string | null = null): string[] {
   const e = r.escena;
   const senaladas: string[] = [];
   if (e.estado.resaltada) senaladas.push(e.estado.resaltada);
@@ -110,7 +116,8 @@ export function prioridadDeFilas(r: EscenaResuelta, x: EntradaResuelta, carga: C
     .filter((c) => c.codigo !== null && c.estado === "publicable" && c.valor !== null)
     .sort((a, b) => (b.valor ?? 0) - (a.valor ?? 0))
     .map((c) => c.codigo as string);
-  return [...new Set([...senaladas, ...porValor])];
+  const primeras = elegida ? [elegida, ...porValor.slice(0, 1)] : [];
+  return [...new Set([...primeras, ...senaladas, ...porValor])];
 }
 
 /** Titular a dos líneas como mucho (por escalones) y cada bloque a su caja. Mide por layout. */
@@ -130,6 +137,8 @@ export function ajustarEscena(raiz: HTMLElement): void {
   ajustarLamina(raiz);
   // Las anotaciones se vuelven a medir sobre el dibujo ya ajustado (en pantalla y en la copia para imprimir).
   raiz.dispatchEvent(new Event(EVENTO_DE_AJUSTE));
+  // La columna lateral (la tarjeta de diferencias) se alinea arriba con los gráficos ya ajustados.
+  alinearLateral(raiz);
 }
 
 /** Marca la opción resaltada en todos los bloques que tengan ese código; las demás se atenúan por CSS. */
@@ -145,7 +154,7 @@ function marcarResaltada(raiz: HTMLElement, codigo: string | null): void {
 }
 
 export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(function EscenaDibujada(
-  { fuente, resuelta, porGrupo, indice, movimientoReducido, ocultas, estatica = false, mapa = false, alOpcion, esperan },
+  { fuente, resuelta, porGrupo, indice, movimientoReducido, ocultas, estatica = false, mapa = false, alOpcion, esperan, resaltados, lateral = null },
   ref,
 ) {
   const { tablero, recorrido, categorias, imagenes, geo, errorDeGeo, listas, enunciados } = fuente;
@@ -190,7 +199,8 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   };
 
   // Capa de presentación: columna junto al gráfico (si la composición la tiene) o franja al pie.
-  const conColumna = e.composicion === "uno-texto";
+  // Con la columna lateral (la tarjeta de diferencias) no hay columna de texto: el gráfico toma el ancho que queda.
+  const conColumna = e.composicion === "uno-texto" && !lateral;
   const cifras: CifraConCarga[] = resuelta.cifras.map((c) => ({ ...c, carga: c.carga ? cargaEn(porGrupo, c.carga) : null, contexto: c.entrada ? contextoDe(c.entrada) : null }));
   const columna: PiezaDeTexto[] = [];
   const franja: PiezaDeTexto[] = [];
@@ -214,7 +224,8 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const anotaciones = e.elementos.filter((el) => el.tipo === "anotacion");
   const lugaresAnot = lugaresDeAnotacion(resuelta);
   const anotadas = new Set([...lugaresAnot.keys()].filter((k) => anotaciones.some((a) => a.tipo === "anotacion" && resuelta.entradas.find((x) => x.clave === k)?.entrada.bloque === a.bloque)));
-  const reparto = repartoDe(fuente, resuelta, conFranja, anotadas);
+  const reparto = repartoDe(fuente, resuelta, conFranja, anotadas, lateral?.ancho ?? 0);
+  const cajaLateral = lateral ? zonaConLateral(lateral.ancho).lateral : null;
   const lugarDe = new Map(reparto.bloques.map((b) => [b.clave, b]));
 
   // Anotaciones: el componente de las láminas, con los lugares `a` y `b` de esta escena.
@@ -253,6 +264,10 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   useLayoutEffect(() => {
     if (estatica && propia.current) ajustarEscena(propia.current);
   }, [estatica, resuelta, porGrupo]);
+  // La columna lateral y los gráficos se vuelven a alinear cuando cambia el alto de la tarjeta o el del dibujo de un
+  // gráfico (que termina de ajustarse después del vuelo y de la llegada de sus cifras).
+  const conLateral = cajaLateral !== null;
+  useEffect(() => (propia.current && conLateral ? vigilarLateral(propia.current) : undefined), [conLateral, resuelta, porGrupo]);
   // Una cifra que cambia junto a su barra aparece cuando la barra llega (nunca una etiqueta nueva junto a una barra vieja).
   useCifrasQueEsperan(propia, !movimientoReducido && !estatica);
 
@@ -297,10 +312,11 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       rotulo={rotulo}
       nota={x.sinComparar ? sinCompararEnLlano(x.sinComparar) : null}
       claveDeAnotacion={lugaresAnot.get(x.clave)}
-      prioridad={prioridadDeFilas(resuelta, x, carga)}
+      prioridad={prioridadDeFilas(resuelta, x, carga, resaltados?.[x.entrada.bloque]?.codigo ?? null)}
       avisoSinBloque={fuente.avisoSinBloque ?? AVISO_SIN_BLOQUE}
       oculto={ocultas?.has(x.clave)}
       alOpcion={lugar.tenue ? undefined : alOpcion}
+      marca={lugar.tenue ? null : (resaltados?.[x.entrada.bloque] ?? null)}
       esperando={!lugar.tenue && espera(x)}
       formaComun={formaComun}
     />
@@ -325,6 +341,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       data-enfasis-activo={e.estado.resaltada ? "" : undefined}
       data-varios={varios ? "" : undefined}
       data-base-comun={baseComun ? "" : undefined}
+      data-lateral={lateral ? reparto.bloques.filter((b) => !b.tenue).length : undefined}
       style={{ "--lam-ancho": `${ANCHO_DE_ESCENA}px`, "--lam-alto": `${ALTO_DE_ESCENA}px` } as CSSProperties}
     >
       <header className="tb-esc-cab">
@@ -351,6 +368,15 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
           return lugar ? dibujarBloque(x, lugar, cargaEn(porGrupo, x.carga), lugar.tenue ? nombreDe(x) || null : rotuloDe(x)) : null;
         })}
       </div>
+      {lateral && cajaLateral ? (
+        <div
+          className="tb-esc-lateral"
+          data-esc-clave={lateral.clave}
+          style={{ left: `${cajaLateral.x}px`, top: `${cajaLateral.y}px`, width: `${cajaLateral.w}px`, height: `${cajaLateral.h}px` }}
+        >
+          {lateral.nodo}
+        </div>
+      ) : null}
       {columnaCaja && columna.length ? (
         <div className="tb-esc-columna" style={{ left: `${columnaCaja.x}px`, top: `${columnaCaja.y}px`, width: `${columnaCaja.w}px`, maxHeight: `${columnaCaja.h}px` }}>
           <PiezasDeTexto piezas={columna} imagenes={imagenes} edicion={fuente.edicion} />

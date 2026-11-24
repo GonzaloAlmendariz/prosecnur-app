@@ -77,6 +77,17 @@ function signo(d: number): string {
 }
 
 /**
+ * Diferencia en puntos que R ya calculó, en proporción (`valor` menos `resto` de la tarjeta de diferencias), escrita
+ * corta y en entero: 0.2512 da "+25 pts"; -0.2049 da "−20 pts"; lo que se escribe 0 va sin signo ("0 pts"). La
+ * tarjeta de diferencias de Presentar usa solo esta función para sus puntos.
+ */
+export function formatoPuntos(d: number | null | undefined): string {
+  if (!finito(d)) return "";
+  const texto = formatoEntero(Math.abs(d) * 100);
+  return `${texto === "0" ? "" : signo(d)}${texto} pts`;
+}
+
+/**
  * Diferencia con el total que R escribió en la celda (`diferencia`), en la
  * unidad de su escala: puntos en una proporción ("+6.9 puntos"), la unidad de
  * la escala en un promedio ("+0.12") y casos en un conteo ("+12 casos").

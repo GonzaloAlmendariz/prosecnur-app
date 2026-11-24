@@ -22,10 +22,11 @@ import {
   type Composicion,
   type Figura,
 } from "./composiciones";
-import { escenaDePaso, indiceDeEscenas, pasoDeEscena } from "./escenas";
+import { diferenciasVigentes, escenaDePaso, indiceDeEscenas, pasoDeEscena } from "./escenas";
 import { borrarLamina, idDeRecorrido, idsDeRecorridos, insertarLamina, moverLamina, type Azar } from "./operacionesDeRecorridos";
 import type {
   Consulta,
+  DiferenciasDeEscena,
   ElementoDeEscena,
   EntradaDeEncuadre,
   Escena,
@@ -66,7 +67,7 @@ export function escenaEnBlanco(id: string, cambios: Partial<Escena> = {}): Escen
     alinear: null,
     lectura: "",
     elementos: [],
-    estado: { filtro: [], resaltada: null, comparar: null },
+    estado: { filtro: [], resaltada: null, comparar: null, diferencias: null },
     movimiento: { llegada: null, por_partes: null, segundos: null },
     saltar_sin_cifra: false,
     nota: "",
@@ -164,6 +165,7 @@ export function recomponer(e: Escena): Escena {
       composicion: null,
       division: null,
       elementos: e.elementos.filter((el) => !anclado(el)),
+      estado: e.estado.diferencias === null ? e.estado : { ...e.estado, diferencias: null },
     };
   }
   let bloques = e.encuadre.bloques;
@@ -194,12 +196,16 @@ export function recomponer(e: Escena): Escena {
     }
     return bloques.some((x) => x.bloque === el.bloque) ? [el.lado === null ? el : { ...el, lado: null }] : [];
   });
+  const encuadre = { pagina, bloques, principal };
+  // La tarjeta de diferencias se suelta si su bloque o su lado ya no está en el encuadre (contrato E3, 21.5).
+  const diferencias = diferenciasVigentes({ clase: null, composicion, encuadre, estado: e.estado });
   return {
     ...e,
-    encuadre: { pagina, bloques, principal },
+    encuadre,
     composicion,
     division: esComposicionConDivision(composicion) ? e.division : null,
     elementos,
+    estado: diferencias === e.estado.diferencias ? e.estado : { ...e.estado, diferencias },
   };
 }
 
@@ -332,8 +338,18 @@ export function ponerResaltada(e: Escena, resaltada: string | null): Escena {
   return { ...e, estado: { ...e.estado, resaltada } };
 }
 
+/** "Comparar por" y la tarjeta de diferencias no van juntos (contrato E3, decisión D1): comparar suelta la tarjeta. */
 export function ponerComparar(e: Escena, comparar: string | null): Escena {
-  return { ...e, estado: { ...e.estado, comparar } };
+  return { ...e, estado: { ...e.estado, comparar, diferencias: comparar === null ? e.estado.diferencias : null } };
+}
+
+/** La tarjeta de diferencias de la escena; suelta "comparar por" (decisión D1). Que su entrada esté en el encuadre lo dice `validarEscena`. */
+export function ponerDiferencias(e: Escena, diferencias: DiferenciasDeEscena): Escena {
+  return { ...e, estado: { ...e.estado, comparar: null, diferencias: { ...diferencias } } };
+}
+
+export function quitarDiferencias(e: Escena): Escena {
+  return e.estado.diferencias === null ? e : { ...e, estado: { ...e.estado, diferencias: null } };
 }
 
 export function ponerMovimiento(e: Escena, cambios: Partial<MovimientoDeEscena>): Escena {

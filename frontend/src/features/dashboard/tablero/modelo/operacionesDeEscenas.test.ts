@@ -2,6 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import { tableroDePrueba } from "../recorridos/recorridosDePrueba";
 import { tableroParaR } from "./escenas";
+import { escenaSinBloques } from "./escenasSinBloques";
+import { validarEscena } from "./validarEscena";
 import {
   agregarElemento,
   agregarGraficoPropio,
@@ -15,13 +17,18 @@ import {
   escenaDelPaso,
   insertarEscenaNueva,
   moverEscena,
+  ponerBloqueDeLado,
   ponerClase,
+  ponerComparar,
   ponerComposicion,
+  ponerDiferencias,
   ponerFiltro,
   ponerMovimiento,
   ponerPagina,
   ponerResaltada,
   ponerTexto,
+  quitarBloque,
+  quitarDiferencias,
   quitarElemento,
   quitarGraficoPropio,
   recomponer,
@@ -227,7 +234,7 @@ describe("cada grupo del panel escribe lo que dice", () => {
 
   it("Estado: filtro declarado, opción resaltada y comparar por", () => {
     const e = editar("e_dos_principal", (x) => ponerResaltada(ponerFiltro(x, [{ variable: "E2_sex", codigo: "2" }]), "1"));
-    expect(e.estado).toEqual({ filtro: [{ variable: "E2_sex", codigo: "2" }], resaltada: "1", comparar: null });
+    expect(e.estado).toEqual({ filtro: [{ variable: "E2_sex", codigo: "2" }], resaltada: "1", comparar: null, diferencias: escena(t0, "e_dos_principal").estado.diferencias });
   });
 
   it("Movimiento: llegada, por partes y segundos (de 2 a 120)", () => {
@@ -251,5 +258,68 @@ describe("cada grupo del panel escribe lo que dice", () => {
 
   it("escena de paso nuevo: la escena se lee de la lámina", () => {
     expect(escenaDelPaso(t0, r0, r0.pasos[2]).id).toBe("e_uno_texto");
+  });
+});
+
+// Test 14 de 21.7: una operación que cambia el encuadre suelta la tarjeta de diferencias si su bloque o su lado ya no
+// está; sin eso, el motor rechaza la escena (y `editarEscena` deja el documento como estaba, con la causa).
+describe("la tarjeta de diferencias sigue al encuadre (contrato E3, 21.5)", () => {
+  const SIMPLE = "e_dos_principal"; // tarjeta en b_confianza, con b_sexo al lado
+  const LADOS = "e_comparacion_bloques"; // tarjeta en b_informacion, lado b
+  const editar = (id: string, f: (e: Escena) => Escena) => {
+    const r = editarEscena(t0, R, id, f);
+    expect(r.causa).toBeNull();
+    return escena(r.documento, id);
+  };
+  const DIF = { bloque: "b_confianza", lado: null, variable: "A7_trust", codigo: "1", por: "E2_sex", otra: null };
+
+  it("el documento de prueba trae las dos tarjetas", () => {
+    expect(escena(t0, SIMPLE).estado.diferencias).toEqual(DIF);
+    expect(escena(t0, LADOS).estado.diferencias).toMatchObject({ bloque: "b_informacion", lado: "b" });
+  });
+
+  it("quitar el bloque de la tarjeta la suelta; quitar otro bloque la conserva", () => {
+    const sin = editar(SIMPLE, (e) => quitarBloque(e, "b_confianza"));
+    expect(sin.encuadre.bloques.map((x) => x.bloque)).toEqual(["b_sexo"]);
+    expect(sin.estado.diferencias).toBeNull();
+    expect(editar(SIMPLE, (e) => quitarBloque(e, "b_sexo")).estado.diferencias).toEqual(DIF);
+  });
+
+  it("borrar el bloque del tablero la suelta en la escena recompuesta", () => {
+    expect(escenaSinBloques(escena(t0, SIMPLE), new Set(["b_confianza"]))?.estado.diferencias).toBeNull();
+    expect(escenaSinBloques(escena(t0, SIMPLE), new Set(["b_sexo"]))?.estado.diferencias).toEqual(DIF);
+  });
+
+  it("pasar a una comparación o salir de ella la suelta: cambia el corte de la cifra", () => {
+    expect(editar(SIMPLE, (e) => ponerComposicion(e, "comparacion")).estado.diferencias).toBeNull();
+    expect(editar(LADOS, (e) => ponerComposicion(e, "dos-lado")).estado.diferencias).toBeNull();
+  });
+
+  it("otra composición con el mismo bloque la conserva", () => {
+    expect(editar(SIMPLE, (e) => ponerComposicion(e, "dos-lado")).estado.diferencias).toEqual(DIF);
+  });
+
+  it("cambiar el bloque de su lado la suelta; cambiar el otro lado la conserva", () => {
+    expect(editar(LADOS, (e) => ponerBloqueDeLado(e, "b", "b_confianza")).estado.diferencias).toBeNull();
+    expect(editar(LADOS, (e) => ponerBloqueDeLado(e, "a", "b_confianza")).estado.diferencias).toMatchObject({ bloque: "b_informacion", lado: "b" });
+  });
+
+  it("una escena de clase no lleva tarjeta", () => {
+    expect(editar(SIMPLE, (e) => ponerClase(e, "texto")).estado.diferencias).toBeNull();
+  });
+
+  it("comparar por una pregunta suelta la tarjeta, y poner la tarjeta suelta comparar (decisión D1)", () => {
+    const comparada = editar(SIMPLE, (e) => ponerComparar(e, "M3_edu"));
+    expect(comparada.estado).toMatchObject({ comparar: "M3_edu", diferencias: null });
+    expect(editar(SIMPLE, (e) => ponerComparar(e, null)).estado.diferencias).toEqual(DIF);
+    const devuelta = editar(SIMPLE, (e) => ponerDiferencias(ponerComparar(e, "M3_edu"), DIF));
+    expect(devuelta.estado).toMatchObject({ comparar: null, diferencias: DIF });
+    expect(editar(SIMPLE, quitarDiferencias).estado.diferencias).toBeNull();
+  });
+
+  it("una tarjeta sobre un bloque que no está: el motor la rechaza con la causa en llano, y recomponer la suelta", () => {
+    const mala = ponerDiferencias(escena(t0, SIMPLE), { ...DIF, bloque: "b_mapa" });
+    expect(validarEscena(mala, t0, r0)?.mensaje).toBe("La tarjeta de diferencias sale de un gráfico que no está en la escena.");
+    expect(recomponer(mala).estado.diferencias).toBeNull();
   });
 });

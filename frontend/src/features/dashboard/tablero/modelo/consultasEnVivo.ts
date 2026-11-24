@@ -37,12 +37,36 @@ import type { Bloque, Consulta, Escena, Filtro, GraficoPropio, Pagina, Recorrido
 /** Una pregunta traída a la escena en vivo: el id del gráfico propio provisional y su pregunta. */
 export type TraidoEnVivo = { id: string; variable: string };
 
+/**
+ * La opción de un gráfico cuya tarjeta de diferencias está abierta (menú de una opción): el bloque donde se pulsó, la
+ * pregunta y la opción y, en un gráfico partido por grupos, el grupo de la celda. El grupo con que se compara y la otra
+ * respuesta no van aquí: cambiarlos no recompone la escena (`ComparacionDeTarjeta`, en el store).
+ */
+export type TarjetaEnVivo = { bloque: string; variable: string; codigo: string; segmento: Filtro | null };
+
+/** Una opción resaltada en un gráfico de la escena: las demás de ese gráfico se atenúan. */
+export type ResaltadaEnVivo = { bloque: string; variable: string; codigo: string };
+
 /** Lo hecho en vivo sobre una escena. Vacío: la escena del guion. */
-export type EstadoEnVivo = { filtro: Filtro[]; comparar: string | null; traidos: TraidoEnVivo[] };
+export type EstadoEnVivo = {
+  filtro: Filtro[];
+  comparar: string | null;
+  traidos: TraidoEnVivo[];
+  /** Tarjeta de diferencias abierta (ausente o `null`: ninguna). */
+  tarjeta?: TarjetaEnVivo | null;
+  /** Opción resaltada en un gráfico (ausente o `null`: ninguna). */
+  resaltada?: ResaltadaEnVivo | null;
+};
 
 export const SIN_VIVO: EstadoEnVivo = { filtro: [], comparar: null, traidos: [] };
 
-export const hayVivo = (v: EstadoEnVivo): boolean => v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0;
+export const hayVivo = (v: EstadoEnVivo): boolean => v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0 || !!v.tarjeta || !!v.resaltada;
+
+/** El estado sin las partes vacías opcionales: dos estados iguales se escriben igual (el store los compara así). */
+export function limpioDeVivo(v: EstadoEnVivo): EstadoEnVivo {
+  const { tarjeta, resaltada, ...resto } = v;
+  return { ...resto, ...(tarjeta ? { tarjeta } : {}), ...(resaltada ? { resaltada } : {}) };
+}
 
 /** Prefijo de los gráficos traídos en vivo: no existe en el documento (los ids del documento llevan guion). */
 export const PREFIJO_TRAIDO = "envivo_";
@@ -119,9 +143,10 @@ export function titularEnVivo(nombres: readonly string[], pagina: string | null)
   return `${n[0]} y ${n.length - 1} gráficos más`;
 }
 
-type Ubicado = { bloque: Bloque; pagina: Pagina | null };
+export type Ubicado = { bloque: Bloque; pagina: Pagina | null };
 
-function ubicar(tablero: Tablero, graficos: readonly GraficoPropio[], id: string): Ubicado | null {
+/** El bloque `id` con su página (o un gráfico propio del recorrido, sin página). */
+export function ubicar(tablero: Tablero, graficos: readonly GraficoPropio[], id: string): Ubicado | null {
   for (const p of tablero.paginas) {
     const b = p.bloques.find((x) => x.id === id);
     if (b) return { bloque: b, pagina: p };
@@ -154,7 +179,7 @@ export function escenaEnVivo(ctx: ContextoEnVivo, escena: Escena, vivo: EstadoEn
     const nuevos = traidos.filter((g) => !e.encuadre.bloques.some((x) => x.bloque === g.id)).map((g) => entradaDe(g.id));
     e = recomponer({ ...e, composicion: null, encuadre: { ...e.encuadre, bloques: [...e.encuadre.bloques, ...nuevos] } });
   }
-  e = escenaQueDaEspacio(e, vivo.comparar !== null && hayComparables(ctx, e, recorrido), traidos.length > 0);
+  e = escenaQueDaEspacio(e, vivo.comparar !== null && hayComparables(ctx, e, recorrido), traidos.length > 0, !!vivo.tarjeta);
   // Fuera del guion el titular nombra lo que se ve.
   const pagina = e.composicion === "pagina" ? ctx.tablero.paginas.find((p) => p.id === e.encuadre.pagina)?.nombre.trim() || null : null;
   const nombres = bloquesDistintos(e).flatMap((id) => {
@@ -184,12 +209,17 @@ const A_TODO_EL_ALTO: Partial<Record<NonNullable<Escena["composicion"]>, NonNull
  * - Con un gráfico traído la composición cambia: las anotaciones del guion, escritas para otro reparto, se retiran
  *   (taparían cifras o rótulos de una fila que ya no está donde la pensó el guion).
  */
-export function escenaQueDaEspacio(e: Escena, comparada: boolean, conTraidos: boolean): Escena {
-  if (!comparada && !conTraidos) return e;
-  const elementos = e.elementos.filter((el) => el.tipo !== "anotacion" && !(comparada && el.tipo === "cifra"));
+export function escenaQueDaEspacio(e: Escena, comparada: boolean, conTraidos: boolean, conLaTarjeta = false): Escena {
+  if (!comparada && !conTraidos && !conLaTarjeta) return e;
+  // Con la tarjeta de diferencias abierta se retira toda la capa de presentación (cifra destacada, apoyo, cita,
+  // imagen, formas y anotaciones): vuelve al cerrarla.
+  const elementos = conLaTarjeta ? [] : e.elementos.filter((el) => el.tipo !== "anotacion" && !(comparada && el.tipo === "cifra"));
+  // La recomposición con la tarjeta (un gráfico a todo el ancho, dos lado a lado...) la hace el reparto de la escena
+  // (`escenas/reparto.ts`, `composicionConLateral`): es la misma para la tarjeta en vivo y la guardada.
   const composicion = comparada && e.composicion ? (A_TODO_EL_ALTO[e.composicion] ?? e.composicion) : e.composicion;
   return { ...e, elementos, composicion, division: composicion === e.composicion ? e.division : null };
 }
+
 
 // --- Consultas y tope --------------------------------------------------------------------------
 
@@ -303,6 +333,16 @@ export function conectar(escena: Pick<Escena, "estado">, vivo: EstadoEnVivo, f: 
   if (escena.estado.filtro.some((x) => x.variable === f.variable && x.codigo === f.codigo) && !vivo.filtro.some((x) => x.variable === f.variable)) return vivo;
   return conFiltro(vivo, f);
 }
+
+/** Abre la tarjeta de diferencias de una opción (reemplaza la que hubiera). */
+export const conTarjeta = (vivo: EstadoEnVivo, t: TarjetaEnVivo): EstadoEnVivo => limpioDeVivo({ ...vivo, tarjeta: t });
+export const sinTarjeta = (vivo: EstadoEnVivo): EstadoEnVivo => limpioDeVivo({ ...vivo, tarjeta: null });
+/** Resalta una opción en un gráfico; la misma otra vez la quita. Solo hay una resaltada a la vez. */
+export function conResaltada(vivo: EstadoEnVivo, r: ResaltadaEnVivo): EstadoEnVivo {
+  const igual = vivo.resaltada && vivo.resaltada.bloque === r.bloque && vivo.resaltada.variable === r.variable && vivo.resaltada.codigo === r.codigo;
+  return limpioDeVivo({ ...vivo, resaltada: igual ? null : r });
+}
+export const sinResaltada = (vivo: EstadoEnVivo): EstadoEnVivo => limpioDeVivo({ ...vivo, resaltada: null });
 
 /** Rótulo de un filtro para el lector: "Sexo: Mujer". */
 export function rotuloDeFiltroEnVivo(tablero: Tablero, preguntas: ReadonlyMap<string, PreguntaEnVivo>, f: Filtro): string {

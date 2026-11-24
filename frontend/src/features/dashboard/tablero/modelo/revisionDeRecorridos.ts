@@ -26,6 +26,9 @@ export const CODIGOS_DE_AVISO_DE_PASO = [
   "comparar_fuera_del_tope",
   "comparar_sin_bloque",
   "grafico_sin_variable",
+  "diferencias_no_aplica",
+  "diferencias_fuera_del_tope",
+  "diferencias_no_calcula",
 ] as const;
 export type CodigoDeAvisoDePaso = (typeof CODIGOS_DE_AVISO_DE_PASO)[number] | "otro";
 
@@ -41,7 +44,10 @@ export type AvisoDePaso = {
   lado: string | null;
   /** Elemento de la escena (cifra, anotación o imagen) que causa el aviso. */
   elemento: string | null;
-  /** Causa de `comparar_no_aplica`: `no_esta`, `no_es_unica` o `cruce_fuera_de_la_activa`. */
+  /**
+   * Causa de `comparar_no_aplica` (`no_esta`, `no_es_unica`, `cruce_fuera_de_la_activa`), de `diferencias_no_aplica`
+   * (contrato E3, 21.2) o, en `diferencias_no_calcula`, el código del error.
+   */
   motivo: string | null;
 };
 
@@ -107,6 +113,14 @@ export function avisosDelPaso(revision: RevisionDeRecorridos, recorrido: string,
   return revision.porPaso[recorrido]?.[paso] ?? [];
 }
 
+/** Causa de `diferencias_no_calcula` según el código del error (su mensaje nombra variables internas y no se muestra). */
+const CAUSAS_DE_NO_CALCULA: Readonly<Record<string, string>> = {
+  E_TABLERO_VARIABLE: "una de sus preguntas ya no está en la base",
+  E_TABLERO_BLOQUE: "su gráfico ya no está en el tablero",
+  E_TABLERO_BASE: "la base de su gráfico ya no está en el tablero",
+  E_TABLERO_CORTE: "sus filtros no se pueden combinar",
+};
+
 /**
  * El aviso en llano, con el nombre de la pregunta que ve el usuario. Dice la causa y lo
  * que pasa con la lámina, sin códigos ni nombres internos.
@@ -139,7 +153,45 @@ export function textoDelAviso(aviso: AvisoDePaso, rotulo: (variable: string) => 
       return `La lámina compara por ${comparada}, pero ninguno de sus bloques es de una sola pregunta.`;
     case "grafico_sin_variable":
       return `Un gráfico propio del recorrido usa ${pregunta}, que su base ya no tiene.`;
+    case "diferencias_no_aplica":
+      return textoDeDiferenciasNoAplica(aviso, rotulo);
+    case "diferencias_fuera_del_tope":
+      return `Los filtros del gráfico y de la escena ya suman dos preguntas: la tarjeta de diferencias no admite además comparar por ${comparada}.`;
+    case "diferencias_no_calcula":
+      return `La tarjeta de diferencias no se pudo calcular: ${CAUSAS_DE_NO_CALCULA[aviso.motivo ?? ""] ?? "su consulta falló al publicar"}.`;
     default:
       return "La lámina tiene un problema que impide publicarla.";
+  }
+}
+
+/**
+ * `diferencias_no_aplica` en llano, según su `motivo` (contrato E3, 21.2). El `valor` es la pregunta, el grupo o el
+ * código que lo causa, según el `campo`.
+ */
+function textoDeDiferenciasNoAplica(aviso: AvisoDePaso, rotulo: (variable: string) => string): string {
+  const valor = aviso.valor ? rotulo(aviso.valor) : "esa pregunta";
+  switch (aviso.motivo) {
+    case "bloque_sin_pregunta":
+      return `La tarjeta de diferencias compara ${valor}, pero su gráfico ya no muestra esa pregunta o no tiene cifras.`;
+    case "compara_bases":
+      return "La tarjeta de diferencias sale de un gráfico que compara bases, y la tarjeta se calcula sobre una sola base.";
+    case "no_esta":
+      return `La tarjeta de diferencias compara ${valor}, pero esa pregunta no está en la base de su gráfico.`;
+    case "codigo_no_esta":
+      return aviso.campo === "estado.diferencias.otra"
+        ? "La otra respuesta de la tarjeta de diferencias ya no es una respuesta de la pregunta."
+        : "La opción de la tarjeta de diferencias ya no es una respuesta de la pregunta.";
+    case "grupo_no_esta":
+      return `La tarjeta de diferencias compara por ${valor}, pero esa pregunta no está en la base de su gráfico.`;
+    case "grupo_no_es_unica":
+      return `La tarjeta de diferencias compara por ${valor}, pero esa pregunta no es de respuesta única.`;
+    case "excluida":
+      return `${valor} está entre las preguntas excluidas de la base del gráfico de la tarjeta de diferencias.`;
+    case "cruce_fuera_de_la_activa":
+      return "El gráfico de la tarjeta de diferencias es de otra base, y las diferencias se calculan en la base activa.";
+    case "sin_filtros":
+      return "La tarjeta de diferencias compara con el total, pero el tablero no declara filtros.";
+    default:
+      return "La tarjeta de diferencias ya no se puede calcular en su gráfico.";
   }
 }

@@ -390,9 +390,14 @@
 }
 
 .tb-lam .tb-lam-bloque .tb-bloque-cuerpo[data-quedan]::after {
-  content: "y " attr(data-quedan) " más";
+  content: "y " attr(data-quedan) " más" attr(data-cuales);
   position: absolute;
+  left: 0;
   right: 0;
+  overflow: hidden;
+  text-align: right;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   bottom: 0;
   flex: none;
   min-height: 0;

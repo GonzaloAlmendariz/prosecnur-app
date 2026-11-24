@@ -36,6 +36,7 @@ import { escenaDePaso, indiceDeEscenas, laminaAEscena, laminaDeEscena, tableroPa
 import { ErrorDeTablero, normalizarTablero } from "./normalizar";
 import {
   CLAVES_CAJA,
+  CLAVES_DIFERENCIAS,
   CLAVES_ELEMENTO,
   CLAVES_ENCUADRE,
   CLAVES_ENTRADA,
@@ -137,6 +138,12 @@ describe("listas cerradas iguales a las de R", () => {
   it("los extractores encuentran las listas (si dejan de casar, el test falla y no queda verde)", () => {
     expect(vector(ESCENAS_R, "TABLERO_CLASES_ESCENA").length).toBe(6);
     expect(vector(ESCENAS_R, ".TABLERO_CLAVES_ESCENA").length).toBeGreaterThan(10);
+    expect(vector(ESCENAS_R, ".TABLERO_CLAVES_DIFERENCIAS")).toHaveLength(6);
+  });
+
+  it("una clave de la tarjeta en un solo lado pone rojo el test de claves", () => {
+    expect(() => igual([...CLAVES_DIFERENCIAS, "nota"], vector(ESCENAS_R, ".TABLERO_CLAVES_DIFERENCIAS"))).toThrow();
+    expect(() => igual(CLAVES_DIFERENCIAS, [...vector(ESCENAS_R, ".TABLERO_CLAVES_DIFERENCIAS"), "nota"])).toThrow();
   });
 
   it("composiciones con su número de bloques", () => {
@@ -174,6 +181,8 @@ describe("listas cerradas iguales a las de R", () => {
     igual(CLAVES_ENCUADRE, vector(ESCENAS_R, ".TABLERO_CLAVES_ENCUADRE"));
     igual(CLAVES_ENTRADA, vector(ESCENAS_R, ".TABLERO_CLAVES_ENTRADA"));
     igual(CLAVES_ESTADO, vector(ESCENAS_R, ".TABLERO_CLAVES_ESTADO"));
+    // Test 3 de 21.7: la tarjeta de diferencias lleva las mismas claves en R y en TypeScript.
+    igual(CLAVES_DIFERENCIAS, vector(ESCENAS_R, ".TABLERO_CLAVES_DIFERENCIAS"));
     igual(CLAVES_MOVIMIENTO, vector(ESCENAS_R, ".TABLERO_CLAVES_MOVIMIENTO"));
     igual(CLAVES_CAJA, vector(ESCENAS_R, ".TABLERO_CLAVES_CAJA"));
     igual(CLAVES_GRAFICO_PROPIO, vector(ESCENAS_R, ".TABLERO_CLAVES_GRAFICO_PROPIO"));
@@ -297,5 +306,77 @@ describe("lectura defensiva de una escena", () => {
   it("un id de gráfico propio igual al de un bloque de página falla", () => {
     const e = falla((d) => (((d.recorridos[0] as unknown as { graficos: Record<string, unknown>[] }).graficos[0]).id = "b_sexo"));
     expect(e.code).toBe("E_TABLERO_ID_DUPLICADO");
+  });
+});
+
+// Test 1 de 21.7, lado TypeScript: cada fila de 21.2 "al guardar" falla con E_TABLERO_INVALIDO, el campo y el mensaje del
+// motor (`test-dashboard-tablero-escenas-diferencias.R` arma los mismos casos sobre el mismo documento).
+describe("la tarjeta de diferencias al guardar (contrato E3, 21.2)", () => {
+  const SIMPLE = "e_dos_principal";
+  const LADOS = "e_comparacion_bloques";
+  type Dif = Record<string, unknown>;
+  const paso = (d: Documento, id: string) => d.recorridos[0].pasos.find((p) => p.id === id) as { estado: Record<string, unknown> };
+  const conDif = (id: string, f: (x: Dif) => unknown) => (d: Documento) => {
+    const e = paso(d, id).estado;
+    e.diferencias = f({ ...(e.diferencias as Dif) });
+  };
+  const falla = (cambio: (d: Documento) => void): ErrorDeTablero => {
+    const d = copia(COMPLETO);
+    cambio(d);
+    try {
+      normalizarTablero(d);
+    } catch (e) {
+      expect(e).toBeInstanceOf(ErrorDeTablero);
+      return e as ErrorDeTablero;
+    }
+    throw new Error("se esperaba un error y el documento pasó");
+  };
+
+  it("el documento trae una tarjeta simple y una de comparación, y se leen tal cual", () => {
+    const t = tableroParaR(normalizarTablero(copia(COMPLETO)));
+    expect(t.recorridos[0].pasos.find((e) => e.id === SIMPLE)?.estado.diferencias).toEqual({ bloque: "b_confianza", lado: null, variable: "A7_trust", codigo: "1", por: "E2_sex", otra: null });
+    expect(t.recorridos[0].pasos.find((e) => e.id === LADOS)?.estado.diferencias?.lado).toBe("b");
+  });
+
+  it("un estado sin la clave se lee como null", () => {
+    const d = copia(COMPLETO);
+    for (const p of d.recorridos[0].pasos) delete (p as { estado: Record<string, unknown> }).estado.diferencias;
+    const t = tableroParaR(normalizarTablero(d));
+    expect(t.recorridos[0].pasos.map((e) => e.estado.diferencias)).toEqual(t.recorridos[0].pasos.map(() => null));
+  });
+
+  const casos: [string, (d: Documento) => void, string, string][] = [
+    ["no es un objeto", conDif(SIMPLE, () => "A7_trust"), "estado.diferencias", "La tarjeta de diferencias de la escena debe ser un objeto."],
+    ["clave desconocida", conDif(SIMPLE, (x) => ({ ...x, nota: "x" })), "nota", "La tarjeta de diferencias trae un campo que no se conoce: 'nota'."],
+    ["sin bloque", conDif(SIMPLE, (x) => ({ ...x, bloque: null })), "estado.diferencias.bloque", "'diferencias.bloque' debe ser el id de un bloque del encuadre."],
+    ["variable con espacio", conDif(SIMPLE, (x) => ({ ...x, variable: "A7 trust" })), "estado.diferencias.variable", "'diferencias.variable' debe ser el nombre de una variable."],
+    ["sin variable", conDif(SIMPLE, (x) => ({ ...x, variable: null })), "estado.diferencias.variable", "'diferencias.variable' debe ser el nombre de una variable."],
+    ["código vacío", conDif(SIMPLE, (x) => ({ ...x, codigo: " " })), "estado.diferencias.codigo", "'diferencias.codigo' debe ser el código de una opción."],
+    ["sin grupo", conDif(SIMPLE, (x) => ({ ...x, por: null })), "estado.diferencias.por", "'diferencias.por' debe ser el nombre de una variable o \"total\"."],
+    ["otra que no es un código", conDif(SIMPLE, (x) => ({ ...x, otra: ["1", "2"] })), "estado.diferencias.otra", "'diferencias.otra' debe ser el código de una opción."],
+    ["lado desconocido", conDif(LADOS, (x) => ({ ...x, lado: "c" })), "estado.diferencias.lado", "'diferencias.lado' debe ser \"a\", \"b\" o null."],
+    ["bloque fuera del encuadre", conDif(SIMPLE, (x) => ({ ...x, bloque: "b_mapa" })), "estado.diferencias.bloque", "La tarjeta de diferencias sale del bloque 'b_mapa', que no está en el encuadre de la escena."],
+    ["lado que no muestra el bloque", conDif(LADOS, (x) => ({ ...x, lado: "a" })), "estado.diferencias.bloque", "La tarjeta de diferencias sale del bloque 'b_informacion', que no está en el encuadre de la escena."],
+    ["sin lado en una comparación", conDif(LADOS, (x) => ({ ...x, lado: null })), "estado.diferencias.lado", "En una comparación la tarjeta dice de qué lado sale."],
+    ["lado fuera de una comparación", conDif(SIMPLE, (x) => ({ ...x, lado: "a" })), "estado.diferencias.lado", "Solo una comparación tiene lados."],
+    ["grupo igual a la pregunta", conDif(SIMPLE, (x) => ({ ...x, por: "A7_trust" })), "estado.diferencias.por", "La pregunta no se compara por sí misma: elige otro grupo."],
+    ["otra con el total", conDif(SIMPLE, (x) => ({ ...x, por: "total", otra: "2" })), "estado.diferencias.otra", "'Con otra respuesta' se compara por un grupo: 'otra' no va con 'por' igual a 'total'."],
+    ["otra igual al código", conDif(SIMPLE, (x) => ({ ...x, otra: "1" })), "estado.diferencias.otra", "'otra' tiene que ser otra respuesta de la pregunta, no la misma."],
+    ["con comparar por", (d) => (paso(d, SIMPLE).estado.comparar = "M3_edu"), "estado.diferencias", "La escena compara por una pregunta o muestra una tarjeta de diferencias, no las dos."],
+  ];
+  for (const [nombre, cambio, campo, mensaje] of casos) {
+    it(nombre, () => {
+      const e = falla(cambio);
+      expect(e.code).toBe("E_TABLERO_INVALIDO");
+      expect(e.campo).toBe(campo);
+      expect(e.message).toBe(mensaje);
+    });
+  }
+
+  it("un código numérico se lee como texto y los bordes se recortan, como en R", () => {
+    const d = copia(COMPLETO);
+    paso(d, SIMPLE).estado.diferencias = { bloque: "b_confianza", variable: " A7_trust ", codigo: 1, por: "total", lado: [], otra: [] };
+    const e = tableroParaR(normalizarTablero(d)).recorridos[0].pasos.find((x) => x.id === SIMPLE);
+    expect(e?.estado.diferencias).toEqual({ bloque: "b_confianza", lado: null, variable: "A7_trust", codigo: "1", por: "total", otra: null });
   });
 });

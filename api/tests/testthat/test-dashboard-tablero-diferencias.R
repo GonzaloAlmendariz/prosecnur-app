@@ -467,3 +467,102 @@ test_that("la ruta de diferencias no entra al modo público", {
   withr::local_envvar(PULSO_PUBLIC_MODE = "1")
   expect_false(public_request_allowed("POST", "/api/dashboard/tablero/diferencias"))
 })
+
+# --- 12. Servicio con contexto y proyección publicable (contrato E3, 21.3 y 21.4) ------------------
+
+test_that("la ruta es un envoltorio del servicio con contexto; con la regla ya leída da lo mismo (acnur_acg)", {
+  sid <- .tdf_abrir()
+  .tdf_guardar(sid)
+  entrada <- .tablero_dif_entrada(list(variable = "A1_leg", codigo = "4", por = "M5_district",
+                                       corte = list(list(variable = "E2_sex", codigo = "1")), bloque = "leg"))
+  r <- .tablero_diferencias(sid, entrada)
+  ctx <- .tablero_ctx(sid)
+  expect_identical(.tablero_diferencias_en(ctx, entrada), r)
+  regla <- .tablero_dif_regla(sid, .tablero_ctx_fuente(ctx))
+  expect_identical(.tablero_diferencias_en(.tablero_ctx(sid), entrada, regla = regla), r)
+  # El contexto del armado trae el documento con los gráficos propios como páginas: misma tarjeta.
+  ctx_armado <- .tablero_ctx(sid, .tablero_documento_con_graficos(.tablero_leer(session_get(sid))))
+  expect_identical(.tablero_diferencias_en(ctx_armado, entrada), r)
+})
+
+test_that("la proyección publicable elige campos: sin p, p ajustado, regla, ok, base_datos ni nota; las líneas como 'lineas'", {
+  g <- list(codigo = "1", etiqueta = "A", base = 40L, valor = 0.5, estado_celda = "publicable", resto = 0.4, diferencia = 0.1,
+            p = 0.01, p_ajustado = 0.02, veredicto = "marcada", direccion = "mayor", marca = "▲", motivo = NA_character_,
+            motivo_texto = NA_character_)
+  r <- list(ok = TRUE, modo = "por", estado = "con_marcas", variable = "v", codigo = "1", etiqueta = "Sí", otra = NA_character_,
+            etiqueta_otra = NA_character_, por = "g", etiqueta_por = "Grupo",
+            corte = list(list(variable = "f", codigo = "2")), ponderado = FALSE, proteccion = "aviso",
+            total = list(valor = 0.45, base = 80L, estado = "publicable"), grupos = list(g), partes = list(),
+            omitidos = list(list(por = "x", motivo = "tope", mensaje = "m")),
+            regla = list(prueba = "z"), nota = list("Línea uno."), motivo = NA_character_,
+            avisos = list(list(codigo = "filtro_no_aplica", mensaje = "m", base_datos = "Interna", variables = list("f"))),
+            base_datos = "Interna")
+  x <- .tablero_dif_publicable(r)
+  expect_identical(names(x), .TABLERO_DIF_PUBLICABLE_ARRIBA)
+  expect_identical(x$lineas, list("Línea uno."))
+  expect_identical(names(x$grupos[[1]]), setdiff(.TABLERO_DIF_PUBLICABLE_GRUPO, "valor_otra"))
+  expect_identical(x$avisos, list(list(codigo = "filtro_no_aplica", mensaje = "m")))
+  expect_false(grepl("Interna", jsonlite::toJSON(x, auto_unbox = TRUE), fixed = TRUE))
+  # Con el total: cada parte con la misma proyección.
+  parte <- r[setdiff(names(r), c("ok", "modo", "ponderado", "proteccion", "regla", "base_datos"))]
+  rt <- r
+  rt$modo <- "total"; rt$grupos <- list(); rt$partes <- list(parte)
+  t <- .tablero_dif_publicable(rt)
+  expect_identical(names(t$partes[[1]]), setdiff(.TABLERO_DIF_PUBLICABLE_ARRIBA, c("modo", "ponderado", "proteccion")))
+  expect_false("p" %in% names(t$partes[[1]]$grupos[[1]]))
+})
+
+# --- Fixture compartido con TypeScript: respuesta de la ruta y su proyección ------------------------
+
+.tdf_cuerpo_ruta <- function(sid, body) {
+  ok <- .tdf_llamar(sid, body)
+  expect_identical(ok$status, 200L)
+  res <- new.env(parent = emptyenv()); res$setHeader <- function(...) invisible(NULL)
+  res$toResponse <- function() list(body = res$body)
+  cuerpo <- ok$serializer(ok$json, list(), res, function(req, res, err) stop(err))$body
+  jsonlite::fromJSON(if (is.raw(cuerpo)) rawToChar(cuerpo) else as.character(cuerpo), simplifyVector = FALSE)
+}
+
+.tdf_claves_todas <- function(x) if (is.list(x)) c(names(x), unlist(lapply(x, .tdf_claves_todas), use.names = FALSE)) else character(0)
+
+test_that("diferencias-publicada.json: la respuesta de la ruta y su proyección, escritas por R desde acnur_acg", {
+  sid <- .tdf_abrir()
+  doc <- .tdf_doc()
+  doc$cortes$variables <- list("M5_district", "E2_sex", "M3_edu")
+  doc$rotulos <- list(M5_district = "Distrito", E2_sex = "Sexo", M3_edu = "Nivel educativo")
+  .tdf_guardar(sid, doc)
+  pedidos <- list(
+    por_grupo = list(variable = "A1_leg", codigo = "4", por = "M5_district", corte = list(list(variable = "E2_sex", codigo = "1")),
+                     bloque = "leg"),
+    grupo_chico = list(variable = "A1_leg", codigo = "4", por = "E2_sex"),
+    con_el_total = list(variable = "A1_leg", codigo = "4", por = "total"),
+    otra_respuesta = list(variable = "A1_leg", codigo = "4", por = "E2_sex", otra = "5"))
+  casos <- lapply(names(pedidos), function(n) {
+    resp <- .tdf_cuerpo_ruta(sid, pedidos[[n]])
+    list(nombre = n, pedido = pedidos[[n]], respuesta = resp, proyeccion = .tablero_dif_publicable(resp))
+  })
+  doc$proteccion <- "estricta"
+  .tdf_guardar(sid, doc)
+  pedido <- list(variable = "A1_leg", codigo = "4", por = "E2_sex")
+  resp <- .tdf_cuerpo_ruta(sid, pedido)
+  casos[[length(casos) + 1L]] <- list(nombre = "estricto", pedido = pedido, respuesta = resp, proyeccion = .tablero_dif_publicable(resp))
+  por_nombre <- stats::setNames(casos, vapply(casos, `[[`, "", "nombre"))
+  for (k in casos) {
+    expect_length(intersect(.tdf_claves_todas(k$proyeccion), c("p", "p_ajustado", "regla", "nota", "ok", "base_datos")), 0L)
+    expect_true(all(c("p", "regla", "nota", "base_datos") %in% .tdf_claves_todas(k$respuesta)), info = k$nombre)
+    expect_identical(k$proyeccion$lineas, k$respuesta$nota, info = k$nombre)
+  }
+  # Cada caso trae lo que lo distingue: el fixture no es verde por ausencia.
+  expect_identical(por_nombre$por_grupo$proyeccion$estado, "con_marcas")
+  chico <- Filter(function(g) identical(g$codigo, "3"), por_nombre$grupo_chico$proyeccion$grupos)[[1]]
+  expect_identical(chico$motivo_texto, "n = 2, no se compara")
+  expect_gte(length(por_nombre$con_el_total$proyeccion$partes), 2L)
+  expect_true(all(vapply(por_nombre$otra_respuesta$proyeccion$grupos, function(g) "valor_otra" %in% names(g), logical(1))))
+  expect_identical(por_nombre$estricto$proyeccion$proteccion, "estricta")
+  expect_true(any(vapply(por_nombre$estricto$proyeccion$grupos, function(g) is.null(g$valor), logical(1))))
+  json <- jsonlite::toJSON(list(origen = "acnur_acg; POST /api/dashboard/tablero/diferencias y .tablero_dif_publicable",
+                                casos = casos), auto_unbox = TRUE, null = "null", na = "null", digits = NA, pretty = TRUE)
+  writeLines(enc2utf8(as.character(json)), testthat::test_path("fixtures", "tablero", "diferencias-publicada.json"), useBytes = TRUE)
+  vuelta <- jsonlite::fromJSON(testthat::test_path("fixtures", "tablero", "diferencias-publicada.json"), simplifyVector = FALSE)
+  for (k in vuelta$casos) expect_identical(.tablero_dif_publicable(k$respuesta), k$proyeccion, info = k$nombre)
+})

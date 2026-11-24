@@ -81,7 +81,7 @@ export function resaltada(resaltado: Resaltado, variable: string | null, codigo:
   return !!resaltado && !!variable && resaltado.variable === variable && resaltado.codigo === codigo;
 }
 
-export function useDetalleDelBloque(bloque: Bloque, contexto: ContextoDeBloque, alResaltar?: (r: Resaltado) => void, decimales = 1) {
+export function useDetalleDelBloque(bloque: Bloque, contexto: ContextoDeBloque, alResaltar?: (r: Resaltado, celda?: Celda) => void, decimales = 1) {
   const id = useId();
   const [activa, setActiva] = useState<Activa | null>(null);
   const lector = contexto.modo === "lector";
@@ -93,7 +93,7 @@ export function useDetalleDelBloque(bloque: Bloque, contexto: ContextoDeBloque, 
           const p = puntoDe(el, cx, cy);
           if (p) setActiva({ clave: claveDe(m.celda, m.resultado), celda: m.celda, resultado: m.resultado, ...posicionDelDetalle(p, { x: p.px, y: p.py }) });
         }
-        if (m.categoria && alResaltar) alResaltar(m.categoria);
+        if (m.categoria && alResaltar) alResaltar(m.categoria, m.celda);
       };
       const salir = () => {
         setActiva((a) => (a && a.clave === claveDe(m.celda, m.resultado) ? null : a));
@@ -121,7 +121,7 @@ export function useDetalleDelBloque(bloque: Bloque, contexto: ContextoDeBloque, 
         onKeyDown: (e) => {
           if (e.key !== "Enter" && e.key !== " ") return;
           e.preventDefault();
-          if (m.categoria && alResaltar) alResaltar(m.categoria);
+          if (m.categoria && alResaltar) alResaltar(m.categoria, m.celda);
           // El mismo camino que el clic: el lector lo escucha en la celda del bloque.
           // Un evento de clic y no `click()`: las áreas de un mapa son SVG, que no tiene ese método.
           e.currentTarget.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true }));

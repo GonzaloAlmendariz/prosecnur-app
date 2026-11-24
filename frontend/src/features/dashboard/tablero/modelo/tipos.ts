@@ -393,7 +393,14 @@ export type ElementoForma = { id: string; tipo: "forma"; figura: Figura; color: 
 /** Capa de presentación de una escena (contrato de escenas, 1.5). */
 export type ElementoDeEscena = ElementoCifra | ElementoAnotacion | ElementoCita | ElementoImagen | ElementoForma;
 
-export type EstadoDeEscena = { filtro: Filtro[]; resaltada: string | null; comparar: string | null };
+/**
+ * Tarjeta de diferencias guardada en una escena (contrato E3, 21.1): la opción `codigo` de `variable`, pulsada en la
+ * entrada `bloque` (y `lado`, en una comparación) del encuadre, comparada por la pregunta `por` o con el total
+ * (`"total"`); `otra` es otra respuesta de la misma pregunta, solo con un grupo.
+ */
+export type DiferenciasDeEscena = { bloque: string; lado: "a" | "b" | null; variable: string; codigo: string; por: string; otra: string | null };
+
+export type EstadoDeEscena = { filtro: Filtro[]; resaltada: string | null; comparar: string | null; diferencias: DiferenciasDeEscena | null };
 export type MovimientoDeEscena = { llegada: Llegada | null; por_partes: boolean | null; segundos: number | null };
 
 /**

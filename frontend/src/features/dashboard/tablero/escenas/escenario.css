@@ -622,12 +622,98 @@
 
 /* Bloque apretado (antes de dejar filas fuera): menos aire entre filas y pistas más finas, misma letra. */
 .tb-esc-bloque[data-compacto] .tb-barras {
-  row-gap: 0.2em;
+  row-gap: var(--esc-aire-compacto, 0.5em);
   align-content: start;
 }
 
 .tb-esc-bloque[data-compacto] .tb-barra {
   padding-block: 0;
+}
+
+/* Segundo escalón: los rótulos a una línea (el entero va en el título de la fila). */
+.tb-esc-bloque:is([data-compacto="linea"], [data-compacto="minimo"]) :is(.tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot) {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+  overflow-wrap: anywhere;
+}
+
+/* Último escalón: menos aire, y el rótulo más cerca de su barra que de la fila de arriba. */
+.tb-esc-bloque[data-compacto="minimo"] .tb-barras {
+  row-gap: var(--esc-aire-compacto, 0.32em);
+}
+
+.tb-esc-bloque[data-compacto="minimo"] .tb-barra {
+  row-gap: 2px;
+  line-height: 1.15;
+}
+
+.tb-esc-bloque[data-compacto="minimo"] :is(.tb-barra-rot, .tb-barra-valor) {
+  line-height: 1.15;
+}
+
+/* Una dona apretada va con su leyenda al lado: apilada, la leyenda se llevaba el alto del dibujo y quedaba la cifra del
+   centro sin su anillo. El dibujo nunca baja de 5em. */
+.tb-esc-bloque[data-compacto] .tb-dona {
+  grid-template-columns: minmax(5em, 38%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 4px 14px;
+}
+
+.tb-esc-bloque[data-compacto] .tb-dona-marco {
+  min-height: 5em;
+}
+
+/* En un lugar bajo de la rejilla con la tarjeta, la dona deja a su leyenda el ancho de sus nombres enteros. */
+.tb-esc[data-lateral="4"] .tb-dona,
+.tb-esc[data-lateral="3"] .tb-esc-bloque:not([data-principal]) .tb-dona {
+  grid-template-columns: minmax(5em, 42%) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  gap: 4px 18px;
+}
+
+/* Un nombre de la leyenda que no quepa ni así termina en puntos suspensivos (el entero va en su título), nunca a media
+   palabra sin señal. */
+.tb-esc[data-lateral] .tb-dona-ley > li > .tb-dona-ley-rot {
+  overflow-wrap: anywhere;
+}
+
+.tb-esc[data-lateral="4"] .tb-dona-ley > li > .tb-dona-ley-rot,
+.tb-esc[data-lateral="3"] .tb-esc-bloque:not([data-principal]) .tb-dona-ley > li > .tb-dona-ley-rot {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+/* Vista general con la tarjeta: el título de cada bloque en una línea, para que sus opciones entren todas. */
+.tb-esc[data-lateral][data-composicion="pagina"] :is(.tb-esc-rot, .tb-bloque-titulo) {
+  -webkit-line-clamp: 1;
+  line-clamp: 1;
+}
+
+.tb-esc[data-lateral][data-composicion="pagina"] .tb-esc-bloque:not(.is-lugar) {
+  padding-block: calc(5 * var(--lam-u));
+}
+
+.tb-esc[data-lateral][data-composicion="pagina"] .tb-esc-bloque[data-compacto="minimo"] .tb-barras {
+  row-gap: var(--esc-aire-compacto, 0.2em);
+}
+
+.tb-esc[data-lateral][data-composicion="pagina"] .tb-esc-bloque[data-compacto="minimo"] .tb-barra {
+  row-gap: 1px;
+}
+
+.tb-esc[data-lateral][data-composicion="pagina"] .tb-esc-bloque[data-compacto="minimo"] .tb-barra-pista:not(.con-causa):not(.is-conteo) {
+  height: 0.45em;
+}
+
+/* Con la tarjeta de diferencias, los gráficos arrancan arriba, bajo su título, a la altura de la tarjeta; en dos o más
+   filas el título es más chico para dejar el alto a las opciones. */
+.tb-esc[data-lateral] .tb-esc-bloque:not([data-ajuste="lleno"]) > .tb-lam-bloque {
+  align-items: flex-start;
+}
+
+.tb-esc[data-lateral="4"] .tb-esc-rot,
+.tb-esc[data-lateral="3"] .tb-esc-bloque:not([data-principal]) .tb-esc-rot {
+  font-size: calc(13 * var(--lam-u));
 }
 
 .tb-esc-bloque[data-compacto] .tb-barra-pista:not(.con-causa):not(.is-conteo) {
@@ -786,3 +872,14 @@
     opacity: 0.55;
   }
 }
+
+/* --- Columna lateral (la tarjeta de diferencias de Presentar, `lateral.ts`) ------------------- */
+
+.tb-esc-lateral {
+  position: absolute;
+  pointer-events: auto;
+}
+
+/* La columna y los gráficos se alinean arriba (`lateral.ts`): se desplazan con `translate`, que no toca el layout que
+   mide el vuelo, con la misma curva y duración del vuelo. */
+.tb-esc-lateral >

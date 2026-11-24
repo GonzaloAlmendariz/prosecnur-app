@@ -258,7 +258,8 @@
   transition: opacity var(--motion-dur-press) var(--motion-ease-out);
 }
 @media (hover: hover) {
-  .tb-barras:hover .tb-barra:not(:hover) { opacity: 0.5; }
+  /* La opción elegida (la del menú o la de la tarjeta de diferencias) no se atenúa al pasar el puntero por las demás. */
+  .tb-barras:hover .tb-barra:not(:hover):not(.is-resaltado) { opacity: 0.5; }
 }
 .tb-barra.is-atenuado { opacity: 0.45; }
 .tb-barra.is-fijado { background: var(--tb-acento-suave); }
@@ -354,6 +355,8 @@
 .tb-escala-ley[data-larga="si"] { order: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 5px 20px; margin: 12px 0 0; }
 .tb-escala-ley[data-larga="si"] > li { position: relative; max-width: 100%; padding-left: 16px; white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .tb-escala-ley[data-larga="si"] > li > i { position: absolute; left: 0; top: 0.2em; margin: 0; }
+/* La línea de los grupos sin casos no lleva cuadro de color: arranca donde arrancan los rótulos de las opciones. */
+.tb-escala-ley[data-larga="si"] > li.tb-escala-ley-sin { padding-left: 0; grid-column: 1 / -1; }
 .tb-bloque-cuerpo[data-desplaza="si"] > .tb-escala-ley[data-larga="si"] { order: 0; margin: 0 0 6px; }
 @container tbcuerpo (max-width: 420px) {
   /* Bloque angosto: dos entradas de leyenda por línea, para que una leyenda de nombres largos no se coma el cuerpo. */

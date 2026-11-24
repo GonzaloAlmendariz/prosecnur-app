@@ -33,12 +33,12 @@ describe("base del pie", () => {
 
 describe("marco", () => {
   it("fichas del estado: filtros y comparar por", () => {
-    const e = { clase: null, estado: { filtro: [{ variable: "sexo", codigo: "2" }], resaltada: null, comparar: "nivel" } } as Pick<Escena, "clase" | "estado">;
+    const e = { clase: null, estado: { filtro: [{ variable: "sexo", codigo: "2" }], resaltada: null, comparar: "nivel", diferencias: null } } as Pick<Escena, "clase" | "estado">;
     expect(fichasDelEstado(e as Escena, (f) => `Sexo: ${f.codigo === "2" ? "Mujer" : "Hombre"}`, () => "Nivel educativo")).toEqual(["Sexo: Mujer", "Comparado por: Nivel educativo"]);
   });
 
   it("la ficha de comparar se lee bien con cualquier nombre: con su mayúscula, sus signos y recortada por palabras", () => {
-    const e = { clase: null, estado: { filtro: [], resaltada: null, comparar: "x" } } as Pick<Escena, "clase" | "estado">;
+    const e = { clase: null, estado: { filtro: [], resaltada: null, comparar: "x", diferencias: null } } as Pick<Escena, "clase" | "estado">;
     const ficha = (nombre: string) => fichasDelEstado(e as Escena, () => "", () => nombre)[0];
     // Antes: "Comparado por por favor confirmar".
     expect(ficha("Por favor confirmar")).toBe("Comparado por: Por favor confirmar");

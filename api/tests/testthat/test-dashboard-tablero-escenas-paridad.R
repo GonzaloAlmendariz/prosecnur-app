@@ -1,7 +1,8 @@
 # Paridad de las escenas entre R y TypeScript (contrato de escenas, sección 6, tests 4 y 5).
 #
-#   4. Las listas cerradas de `modelo/composiciones.ts` (y las claves de `normalizarEscena.ts`)
-#      son las de `dashboard_tablero_escenas*.R`. El test LEE los archivos TypeScript; si
+#   4. Las listas cerradas de `modelo/composiciones.ts` (y las claves de `normalizarEscena.ts`,
+#      también `CLAVES_DIFERENCIAS` de la tarjeta de diferencias, contrato E3, 21.1) son las de
+#      `dashboard_tablero_escenas*.R`. El test LEE los archivos TypeScript; si
 #      alguien añade o quita un valor en un solo lado, falla con el nombre de la lista.
 #   5. La consulta comparada de `fixtures/tablero/escenas-consultas-comparadas.json` sale igual
 #      de `.tablero_consulta_comparada` y de `consultaComparada.ts` (este último lo comprueba
@@ -58,6 +59,7 @@ source("setup-load-all.R")
 .par_claves_r <- function() {
   list(CLAVES_ESCENA = .TABLERO_CLAVES_ESCENA, CLAVES_ENCUADRE = .TABLERO_CLAVES_ENCUADRE,
        CLAVES_ENTRADA = .TABLERO_CLAVES_ENTRADA, CLAVES_ESTADO = .TABLERO_CLAVES_ESTADO,
+       CLAVES_DIFERENCIAS = .TABLERO_CLAVES_DIFERENCIAS,
        CLAVES_MOVIMIENTO = .TABLERO_CLAVES_MOVIMIENTO, CLAVES_CAJA = .TABLERO_CLAVES_CAJA,
        CLAVES_GRAFICO_PROPIO = .TABLERO_CLAVES_GRAFICO_PROPIO)
 }
@@ -92,7 +94,15 @@ source("setup-load-all.R")
   if (!identical(.par_texto(comp, "PAGINA_RESERVADA"), cat_r$reservada)) {
     dif <- c(dif, sprintf("PAGINA_RESERVADA: TypeScript %s, R %s", .par_texto(comp, "PAGINA_RESERVADA"), cat_r$reservada))
   }
-  for (n in names(cat_r$claves)) igual(n, .par_lista(esc, n), cat_r$claves[[n]])
+  # Una lista de claves que TypeScript no declara es una diferencia con su nombre, no un error del lector.
+  for (n in names(cat_r$claves)) {
+    ts <- tryCatch(.par_lista(esc, n), error = function(e) NULL)
+    if (is.null(ts)) {
+      dif <- c(dif, sprintf("%s: TypeScript no la declara, R {%s}", n, paste(sort(cat_r$claves[[n]]), collapse = ", ")))
+    } else {
+      igual(n, ts, cat_r$claves[[n]])
+    }
+  }
   el_ts <- .par_mapa_listas(esc, "CLAVES_ELEMENTO")
   igual("CLAVES_ELEMENTO (tipos)", names(el_ts), names(cat_r$elemento))
   for (n in intersect(names(el_ts), names(cat_r$elemento))) igual(sprintf("CLAVES_ELEMENTO[%s]", n), el_ts[[n]], cat_r$elemento[[n]])
@@ -166,6 +176,17 @@ test_that("la paridad se pone roja si se añade o se quita un valor en un solo l
   cat_r <- .par_catalogo_r()
   cat_r$composiciones <- cat_r$composiciones[setdiff(names(cat_r$composiciones), "comparacion")]
   expect_match(.par_diferencias(f$comp, f$esc, f$tip, cat_r), "nombres", all = FALSE)
+  # La tarjeta de diferencias (contrato E3, 21.1): una clave de más en R o la lista ausente en TypeScript.
+  cat_r <- .par_catalogo_r()
+  cat_r$claves$CLAVES_DIFERENCIAS <- c(cat_r$claves$CLAVES_DIFERENCIAS, "nota")
+  expect_match(.par_diferencias(f$comp, f$esc, f$tip, cat_r), "CLAVES_DIFERENCIAS", all = FALSE)
+  sin_lista <- sub("export const CLAVES_DIFERENCIAS", "const CLAVES_DIFERENCIAS_NO", f$esc, fixed = TRUE)
+  expect_match(.par_diferencias(f$comp, sin_lista, f$tip), "CLAVES_DIFERENCIAS: TypeScript no la declara", all = FALSE)
+})
+
+test_that("las claves de la tarjeta de diferencias son las congeladas en el contrato E3, 21.1", {
+  expect_identical(.TABLERO_CLAVES_ESTADO, c("filtro", "resaltada", "comparar", "diferencias"))
+  expect_identical(.TABLERO_CLAVES_DIFERENCIAS, c("bloque", "lado", "variable", "codigo", "por", "otra"))
 })
 
 # --- Test 5: consulta comparada con el fixture compartido -----------------------------------

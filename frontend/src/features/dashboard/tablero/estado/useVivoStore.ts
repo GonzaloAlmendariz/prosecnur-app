@@ -19,12 +19,10 @@ import { resolverEscena, type GrupoDeCarga } from "../escenas/entradas";
 import type { ControlDelVivo, EntradaDelVivo, FuenteDeEscenas, MensajeDelVivo, ResultadoDeGuardar } from "../escenas/fuente";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
 import {
-  conectar,
   escenaEnVivo,
-  excedeElTope,
   hayVivo,
+  limpioDeVivo,
   preguntasEnVivo,
-  rotuloDeFiltroEnVivo,
   SIN_VIVO,
   type ContextoEnVivo,
   type EstadoEnVivo,
@@ -34,11 +32,14 @@ import { guardarLoEnVivo, textoDeDeclarar } from "../modelo/escenaDeLoEnVivo";
 import type { Bloque, Escena, Pagina } from "../modelo/tipos";
 import { tituloCortoDelBloque } from "../recorridos/laminasDePartida";
 import { accionesDelBuscador, type HechoEnVivo } from "../vista/accionesDelBuscador";
+import type { ComparacionDeTarjeta, OpcionDelMenu } from "../vista/opcion/modeloDelMenu";
 import { CAUSA_GENERAL } from "./causaDeError";
 import { AVISO_SIN_SEGUNDO_FILTRO } from "./resolverConTope";
 import { useTableroStore } from "./useTableroStore";
+import { usarOpcionEnVivo } from "./useOpcionEnVivo";
+import { CAUSA_TARJETA_SIN_GUARDAR } from "../vista/opcion/modeloDelMenu";
 
-const igual = (a: EstadoEnVivo, b: EstadoEnVivo): boolean => JSON.stringify(a) === JSON.stringify(b);
+const igual = (a: EstadoEnVivo, b: EstadoEnVivo): boolean => JSON.stringify(limpioDeVivo(a)) === JSON.stringify(limpioDeVivo(b));
 
 type VivoState = {
   /** Escena del guion a la que pertenece lo hecho en vivo. */
@@ -50,6 +51,10 @@ type VivoState = {
   /** Respuesta que espera sus cifras. */
   propuesta: EstadoEnVivo | null;
   buscador: boolean;
+  /** La opción pulsada cuyo menú está abierto (menú de una opción). */
+  menu: OpcionDelMenu | null;
+  /** Grupo y otra respuesta de la tarjeta de diferencias abierta: cambiarlos no recompone la escena. */
+  comparacion: ComparacionDeTarjeta | null;
   mensaje: MensajeDelVivo | null;
   /** Otra escena: lo hecho en vivo en la anterior se descarta. El aviso, si lo hay, se queda. */
   entrarEn: (escena: string) => void;
@@ -59,12 +64,16 @@ type VivoState = {
   volver: () => void;
   abrirBuscador: () => void;
   cerrarBuscador: () => void;
+  /** El menú y el buscador no se abren a la vez. */
+  abrirMenu: (opcion: OpcionDelMenu) => void;
+  cerrarMenu: () => void;
+  fijarComparacion: (c: ComparacionDeTarjeta | null) => void;
   avisar: (tipo: MensajeDelVivo["tipo"], texto: string) => void;
   callar: () => void;
   reiniciar: () => void;
 };
 
-const INICIAL = { escena: null, vigente: SIN_VIVO, version: 0, propuesta: null, buscador: false, mensaje: null };
+const INICIAL = { escena: null, vigente: SIN_VIVO, version: 0, propuesta: null, buscador: false, menu: null, comparacion: null, mensaje: null };
 
 let avisos = 0;
 
@@ -72,7 +81,7 @@ export const useVivoStore = create<VivoState>((set, get) => ({
   ...INICIAL,
   entrarEn: (escena) => {
     if (get().escena === escena) return;
-    set({ escena, vigente: SIN_VIVO, propuesta: null, buscador: false });
+    set({ escena, vigente: SIN_VIVO, propuesta: null, buscador: false, menu: null, comparacion: null });
   },
   proponer: (escena, estado) => {
     const s = get();
@@ -100,10 +109,13 @@ export const useVivoStore = create<VivoState>((set, get) => ({
   volver: () => {
     const s = get();
     if (!hayVivo(s.vigente) && !s.propuesta) return;
-    set({ vigente: SIN_VIVO, propuesta: null, version: s.version + 1, buscador: false });
+    set({ vigente: SIN_VIVO, propuesta: null, version: s.version + 1, buscador: false, menu: null, comparacion: null });
   },
-  abrirBuscador: () => set({ buscador: true }),
+  abrirBuscador: () => set({ buscador: true, menu: null }),
   cerrarBuscador: () => set({ buscador: false }),
+  abrirMenu: (opcion) => set({ menu: opcion, buscador: false }),
+  cerrarMenu: () => set({ menu: null }),
+  fijarComparacion: (comparacion) => set({ comparacion }),
   avisar: (tipo, texto) => {
     avisos += 1;
     set({ mensaje: { id: avisos, tipo, texto } });
@@ -223,34 +235,23 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     [escena, cerrarBuscador, volver, proponer],
   );
 
-  const alOpcion = useCallback(
-    (op: { variable: string; codigo: string }) => {
-      if (escena.clase !== null) return;
-      const p = preguntas.get(op.variable);
-      // Solo una pregunta de respuesta única filtra (en modo estricto, solo un filtro declarado).
-      if (!p?.corte || (tablero.proteccion === "estricta" && !tablero.cortes.variables.includes(op.variable))) return;
-      const siguiente = conectar(escena, vigente, op);
-      if (igual(siguiente, vigente)) return;
-      if (excedeElTope(ctx, escenaEnVivo(ctx, escena, siguiente))) {
-        avisar("error", `Para filtrar por ${rotuloDeFiltroEnVivo(tablero, preguntas, op)} quita un filtro: una cifra admite dos preguntas entre filtros y comparación.`);
-        return;
-      }
-      proponer(escena.id, siguiente);
-    },
-    [escena, preguntas, tablero, vigente, ctx, avisar, proponer],
-  );
+  // Menú de una opción y tarjeta de diferencias: un clic en una opción abre su menú; filtrar es una de sus acciones.
+  const opcion = usarOpcionEnVivo({ ctx, escena, vigente, propia, proponer });
 
   const ahora = useCallback(() => {
     const v = useVivoStore.getState();
     const suya = v.escena === escena.id;
-    return { buscador: suya && v.buscador, fuera: suya && (hayVivo(v.vigente) || v.propuesta !== null) };
+    return { buscador: suya && v.buscador, fuera: suya && (hayVivo(v.vigente) || v.propuesta !== null), menu: suya && v.menu !== null, tarjeta: suya && !!v.vigente.tarjeta };
   }, [escena.id]);
 
   const guardar = useCallback(
     (declarar = false): ResultadoDeGuardar => {
       const { documento, editar } = useTableroStore.getState();
       if (!documento || !hayVivo(vigente)) return { tipo: "no_se_puede", causa: "No hay nada respondido en vivo que guardar." };
-      const r = guardarLoEnVivo(documento, recorrido.id, escena.id, viva, { declarar, preguntas });
+      if (vigente.tarjeta) return { tipo: "no_se_puede", causa: CAUSA_TARJETA_SIN_GUARDAR };
+      // La opción resaltada en vivo se guarda como la resaltada de la escena (la del documento vale para la escena).
+      const conResaltada = vigente.resaltada ? { ...viva, escena: { ...viva.escena, estado: { ...viva.escena.estado, resaltada: vigente.resaltada.codigo } } } : viva;
+      const r = guardarLoEnVivo(documento, recorrido.id, escena.id, conResaltada, { declarar, preguntas });
       if (r.tipo === "declarar") return { tipo: "declarar", texto: textoDeDeclarar(r.variables, r.combinar, (v) => preguntas.get(v)?.nombre ?? v, (v) => preguntas.get(v)?.opciones.length ?? 0) };
       if (r.tipo === "no_se_puede") return r;
       editar(r.documento);
@@ -272,7 +273,15 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     cerrarBuscador,
     acciones,
     hacer,
-    alOpcion,
+    alOpcion: opcion.alOpcion,
+    menu: opcion.menu,
+    elegirDelMenu: opcion.elegirDelMenu,
+    cerrarMenu: opcion.cerrarMenu,
+    tarjeta: opcion.tarjeta,
+    alFicha: opcion.alFicha,
+    cerrarTarjeta: opcion.cerrarTarjeta,
+    resaltados: opcion.resaltados,
+    causaSinGuardar: opcion.causaSinGuardar,
     volver,
     guardar,
     mensaje: s.mensaje,

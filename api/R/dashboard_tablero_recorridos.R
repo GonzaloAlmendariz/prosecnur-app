@@ -31,6 +31,13 @@
 #     comparar_sin_bloque      "comparar por" en una escena sin ningún bloque comparable.
 #     grafico_sin_variable     un gráfico propio del encuadre usa una pregunta que su base
 #                              no tiene.
+#     diferencias_no_aplica    la tarjeta de diferencias ya no se calcula en su bloque
+#                              (`motivo`: bloque_sin_pregunta, compara_bases, no_esta,
+#                              codigo_no_esta, grupo_no_esta, grupo_no_es_unica, excluida,
+#                              cruce_fuera_de_la_activa, sin_filtros).
+#     diferencias_fuera_del_tope  filtros fijos, filtros de la escena y grupo suman más de dos.
+#     diferencias_no_calcula   solo en el armado: la consulta de la tarjeta falló con un error
+#                              del motor (`motivo`: su código; dashboard_tablero_paquete_diferencias.R).
 #   Los avisos se listan por recorrido y escena (`GET /api/dashboard/tablero/recorridos/revision`
 #   y el resumen previo del paquete). Al armar el paquete, cualquier aviso lo
 #   detiene con E_TABLERO_RECORRIDO (409) y la misma lista: un recorrido no se
@@ -41,7 +48,8 @@
 
 TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "filtro_fijo_prevalece",
                               "ancla_huerfana", "enfasis_huerfano", "imagen_no_existe", "comparar_no_aplica",
-                              "comparar_fuera_del_tope", "comparar_sin_bloque", "grafico_sin_variable")
+                              "comparar_fuera_del_tope", "comparar_sin_bloque", "grafico_sin_variable",
+                              "diferencias_no_aplica", "diferencias_fuera_del_tope", "diferencias_no_calcula")
 
 # Códigos que una anotación o un énfasis pueden citar en un bloque: las opciones
 # (del instrumento y las observadas) de sus preguntas y de las de sus ítems, sus

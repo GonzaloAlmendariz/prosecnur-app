@@ -86,7 +86,9 @@ describe("detalle del puntero en un bloque del lector", () => {
     const fila = host.querySelectorAll<HTMLElement>(".tb-barra")[2];
     expect(fila.tabIndex).toBe(0);
     act(() => fila.focus());
-    expect(alResaltar).toHaveBeenLastCalledWith({ variable: "P1", codigo: "3" });
+    // La marca dice su categoría y, de segundo, su celda (la opción pulsada en Presentar lee de ella su cifra).
+    expect(alResaltar.mock.lastCall?.[0]).toEqual({ variable: "P1", codigo: "3" });
+    expect(alResaltar.mock.lastCall?.[1]).toMatchObject({ codigo: "3" });
     const id = host.querySelector(".tb-detalle")?.id;
     expect(id).toBeTruthy();
     expect(fila.getAttribute("aria-describedby")).toBe(id);

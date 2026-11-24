@@ -72,11 +72,16 @@ export function guardarLoEnVivo(t: Tablero, recorrido: string, despuesDe: string
   }
   const e = viva.escena;
   const elementos = e.elementos.map((el): ElementoDeEscena => (el.tipo === "cifra" || el.tipo === "anotacion" ? { ...el, bloque: renombrar(el.bloque, mapa) } : el));
+  // La tarjeta de diferencias sobre un gráfico traído apunta a su id nuevo, como el encuadre y los elementos. Si en vivo
+  // se compara por una pregunta, la tarjeta heredada no va: las dos no conviven en una escena (contrato E3, D1).
+  const d = e.estado.comparar === null ? e.estado.diferencias : null;
+  const diferencias = d === null ? null : { ...d, bloque: renombrar(d.bloque, mapa) };
   const escena = recomponer({
     ...e,
     id: "",
     encuadre: { ...e.encuadre, bloques: e.encuadre.bloques.map((x) => ({ ...x, bloque: renombrar(x.bloque, mapa) })), principal: e.encuadre.principal ? renombrar(e.encuadre.principal, mapa) : null },
     elementos,
+    estado: { ...e.estado, diferencias },
     apoyo: "",
     puntos: [],
     lectura: "",

@@ -150,7 +150,9 @@ describe("mapa de resultado en el modo de partida", () => {
     const ate = area("Ate");
     expect(ate?.getAttribute("tabindex")).toBe("0");
     act(() => ate?.dispatchEvent(new FocusEvent("focusin", { bubbles: true })));
-    expect(alResaltar).toHaveBeenLastCalledWith({ variable: "M5_district", codigo: "ate" });
+    // La marca dice su categoría y, de segundo, su celda (la opción pulsada en Presentar lee de ella su cifra).
+    expect(alResaltar.mock.lastCall?.[0]).toEqual({ variable: "M5_district", codigo: "ate" });
+    expect(alResaltar.mock.lastCall?.[1]).toMatchObject({ codigo: "ate" });
     const clic = vi.fn();
     ate?.addEventListener("click", clic);
     act(() => void ate?.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true })));

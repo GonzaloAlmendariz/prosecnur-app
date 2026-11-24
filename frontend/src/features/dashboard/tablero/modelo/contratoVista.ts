@@ -16,7 +16,7 @@
 
 import { baseDeLectura, basesComparadas, capasDe, rotuloDeBase, rotuloPropioDelFiltro } from "./bases";
 import type { GeoDelTablero } from "./geo";
-import type { Bloque, Filtro, MinimoCasos, Pagina, PaletasDeBase, Resultado, ResultadosPorBloque, Tablero, Territorio } from "./tipos";
+import type { Bloque, Celda, Filtro, MinimoCasos, Pagina, PaletasDeBase, Resultado, ResultadosPorBloque, Tablero, Territorio } from "./tipos";
 
 /** Hasta dos filtros activos del lector, con variables distintas (ADR 0151 §7). */
 export type FiltroActivo = readonly Filtro[];
@@ -131,8 +131,11 @@ export type BloqueProps = {
   carga: CargaDeBloque;
   contexto: ContextoDeBloque;
   resaltado: Resaltado;
-  /** El lector resalta una categoría; `null` la suelta. */
-  alResaltar?: (r: Resaltado) => void;
+  /**
+   * El lector resalta una categoría; `null` la suelta. La marca también dice su celda (la opción pulsada en Presentar
+   * lee de ella su cifra y su grupo); quien no la necesita la ignora.
+   */
+  alResaltar?: (r: Resaltado, celda?: Celda) => void;
   /** El lector filtra la página por una categoría del bloque (interacción "filtra"). */
   alFiltrar?: (f: Filtro) => void;
   /** Cambia el filtro del lector desde un bloque de Filtro colocado en la página (E4, carril B). */

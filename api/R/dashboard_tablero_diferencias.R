@@ -108,11 +108,25 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
 
 #' Consulta de diferencias de una sesión (POST /api/dashboard/tablero/diferencias)
 #'
+#' Envoltorio de `.tablero_diferencias_en` con el contexto de la sesión.
 #' @param entrada Salida de `.tablero_dif_entrada()`.
 #' @return La respuesta sin `ok` (forma en la cabecera del archivo y en el contrato E3 §20).
 #' @keywords internal
 .tablero_diferencias <- function(sid, entrada) {
-  ctx <- .tablero_ctx(sid)
+  .tablero_diferencias_en(.tablero_ctx(sid), entrada)
+}
+
+#' Consulta de diferencias con un contexto ya armado (contrato E3, 21.4)
+#'
+#' La tarjeta en vivo (la ruta) y la guardada (el paquete, con el contexto del armado)
+#' salen de aquí y de `.tablero_dif_calcular`: una cifra, una función.
+#' @param ctx Contexto del pedido (`.tablero_ctx`).
+#' @param entrada `list(variable, codigo, por, otra, corte, bloque, base_datos)`.
+#' @param regla `list(regla, familia, origen)` ya leída para la base del bloque
+#'   (`.tablero_dif_regla`), o NULL para leerla aquí. El armado la pasa para no preparar
+#'   las fuentes de Gráficos una vez por escena.
+#' @keywords internal
+.tablero_diferencias_en <- function(ctx, entrada, regla = NULL) {
   documento <- ctx$documento
   activa <- .tablero_ctx_activa(ctx)
   fijos <- list(pagina = NULL, bloque = NULL)
@@ -145,13 +159,50 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
     fijos$pagina <- if (is.null(pg)) NULL else pg$filtro
   }
   reparto <- .tablero_corte_de_base(.tablero_corte_forma(entrada$corte), documento, base, ctx$info, fuente, ctx$s, activa)
-  sig <- .tablero_dif_regla(sid, fuente)
+  sig <- regla %||% .tablero_dif_regla(ctx$sid, fuente)
   out <- .tablero_dif_calcular(fuente, entrada, reparto$aplica, fijos, documento$minimo_casos,
                                filtros = proy$cortes, agrupaciones = proy$agrupaciones, sig = sig,
                                rotulos = proy$rotulos, excluidas = .tablero_excluidas_de(proy))
   out$avisos <- c(out$avisos, reparto$avisos)
   out$base_datos <- base
   out
+}
+
+# --- Lo que viaja al tablero publicado (contrato E3, 21.3) -------------------------------
+
+# Campos de la tarjeta publicada, por nivel. No viajan `ok`, `regla`, `base_datos`, `p` ni
+# `p_ajustado`; `nota` viaja como `lineas` porque `nota` está fuera de la lista cerrada del
+# paquete a propósito (la nota del expositor nunca viaja). Su espejo es `tarjetaDibujable`
+# (frontend, modelo/tarjetaDeDiferencias.ts); la paridad la fija diferencias-publicada.json.
+.TABLERO_DIF_PUBLICABLE_ARRIBA <- c("modo", "estado", "variable", "codigo", "etiqueta", "otra", "etiqueta_otra", "por",
+                                    "etiqueta_por", "corte", "ponderado", "proteccion", "total", "grupos", "partes",
+                                    "omitidos", "motivo", "avisos", "lineas")
+.TABLERO_DIF_PUBLICABLE_GRUPO <- c("codigo", "etiqueta", "base", "valor", "estado_celda", "valor_otra", "resto",
+                                   "diferencia", "veredicto", "direccion", "marca", "motivo", "motivo_texto")
+.TABLERO_DIF_PUBLICABLE_TOTAL <- c("valor", "base", "estado", "valor_otra")
+.TABLERO_DIF_PUBLICABLE_OMITIDO <- c("por", "motivo", "mensaje")
+
+# Los campos de `claves` que la respuesta trae, en ese orden. Uno que no trae no se inventa
+# (`valor_otra` solo existe con `otra`; una parte no tiene modo, ponderado ni protección).
+.tablero_dif_elegir <- function(x, claves) x[intersect(claves, names(x))]
+
+#' Proyección publicable de una respuesta de la consulta de diferencias
+#'
+#' Solo elige campos: no calcula ni redondea nada. Sirve para la respuesta de la ruta
+#' (con `ok`) y para la de `.tablero_diferencias_en`.
+#' @keywords internal
+.tablero_dif_publicable <- function(respuesta) {
+  x <- respuesta
+  x$lineas <- x$nota %||% list()
+  x <- .tablero_dif_elegir(x, .TABLERO_DIF_PUBLICABLE_ARRIBA)
+  if (!is.null(x$corte)) x$corte <- lapply(x$corte, function(p) list(variable = p$variable, codigo = p$codigo))
+  if (!is.null(x$total)) x$total <- .tablero_dif_elegir(x$total, .TABLERO_DIF_PUBLICABLE_TOTAL)
+  if (!is.null(x$grupos)) x$grupos <- lapply(x$grupos, .tablero_dif_elegir, claves = .TABLERO_DIF_PUBLICABLE_GRUPO)
+  if (!is.null(x$partes)) x$partes <- lapply(x$partes, .tablero_dif_publicable)
+  if (!is.null(x$omitidos)) x$omitidos <- lapply(x$omitidos, .tablero_dif_elegir, claves = .TABLERO_DIF_PUBLICABLE_OMITIDO)
+  # Los avisos, sin sus detalles (variables, códigos, bases): su mensaje nombra la base por su rótulo.
+  if (!is.null(x$avisos)) x$avisos <- lapply(x$avisos, function(a) list(codigo = a$codigo, mensaje = a$mensaje))
+  x
 }
 
 # --- Motor -------------------------------------------------------------------------

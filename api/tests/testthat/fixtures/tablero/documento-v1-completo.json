@@ -336,7 +336,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": "fundido",
@@ -365,7 +366,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -444,7 +446,8 @@
               }
             ],
             "resaltada": "favorable",
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": "viaje",
@@ -482,7 +485,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -532,7 +536,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -578,7 +583,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": "M3_edu"
+            "comparar": "M3_edu",
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -624,7 +630,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -670,7 +677,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": {"bloque": "b_confianza", "lado": null, "variable": "A7_trust", "codigo": "1", "por": "E2_sex", "otra": null}
           },
           "movimiento": {
             "llegada": null,
@@ -732,7 +740,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -786,7 +795,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -848,7 +858,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -910,7 +921,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -961,7 +973,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -1033,7 +1046,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -1108,7 +1122,8 @@
               }
             ],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": {"bloque": "b_informacion", "lado": "b", "variable": "D1_information", "codigo": "1", "por": "M5_district", "otra": null}
           },
           "movimiento": {
             "llegada": null,
@@ -1140,7 +1155,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -1177,7 +1193,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -1208,7 +1225,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,
@@ -1237,7 +1255,8 @@
           "estado": {
             "filtro": [],
             "resaltada": null,
-            "comparar": null
+            "comparar": null,
+            "diferencias": null
           },
           "movimiento": {
             "llegada": null,

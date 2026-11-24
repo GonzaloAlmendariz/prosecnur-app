@@ -1,0 +1,494 @@
+/* Tarjeta de diferencias en la columna lateral de una escena (prototipo aprobado, `4-navaja.css`, `.tarj*`). Vive en
+ * la lámina de 1280 x 720: todas sus medidas en em sobre su letra (`--tarj-letra`, en píxeles de lámina), que la propia
+ * tarjeta busca entre 18 y 11 (`letraQueCabe`). Superficie publicada: solo tokens de app/tokens.css, tokens-datos.css,
+ * movimiento.css y tipografia.css, y las variables de la lámina y del tablero. */
+
+.tb-tarj {
+  translate: 0 var(--esc-lateral-y, 0px);
+  transition: translate 520ms var(--motion-ease-out);
+}
+
+.tb-esc-bloques {
+  translate: 0 var(--esc-graficos-y, 0px);
+  transition: translate 520ms var(--motion-ease-out);
+}
+
+.tb-esc-marco[data-movimiento="reducido"] :is(.tb-esc-bloques, .tb-esc-lateral > .tb-tarj) {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :is(.tb-esc-bloques, .tb-esc-lateral > .tb-tarj) {
+    transition: none;
+  }
+}
+
+.tb-tarj {
+  --tarj-letra: 16;
+  --tarj-otra: color-mix(in oklab, var(--tb-barra) 42%, var(--tb-superficie));
+  position: relative;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  /* El marco es el alto de la zona en cualquier estado (C2): "Calculando", un error o seis grupos ocupan la misma caja,
+     y lo que sobra queda dentro, debajo de lo escrito (C3). Así la tarjeta se alinea arriba con los gráficos. */
+  height: var(--tarj-alto, 436px);
+  padding: 1.05em 1.2em 0.95em;
+  border: 1px solid var(--tb-borde);
+  border-radius: 0.9em;
+  background: var(--tb-superficie);
+  color: var(--tb-texto);
+  font-size: calc(var(--tarj-letra) * var(--lam-u, 1px));
+  line-height: 1.3;
+  overflow: hidden;
+  text-align: left;
+}
+
+/* La señal de espera es la de la escena (`.tb-esc-espera`, escenario.css), en el borde de arriba de la tarjeta. */
+.tb-tarj > .tb-esc-espera {
+  left: 1.2em;
+  right: 1.2em;
+  top: 0.45em;
+  height: 0.18em;
+}
+
+/* Mientras llegan las cifras de otro grupo, lo anterior queda a la vista, atenuado. */
+.tb-tarj[data-carga="cargando"] :is(.tb-tarj-cuerpo, .tb-tarj-nota) {
+  opacity: 0.45;
+}
+
+.tb-tarj-cab {
+  flex: none;
+}
+
+.tb-tarj-ceja-linea {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.6em;
+  min-height: 1.8em;
+}
+
+.tb-tarj-ceja {
+  font-size: 0.8em;
+  font-weight: var(--pulso-weight-bold);
+  color: var(--tb-acento);
+}
+
+/* Los controles de la tarjeta van a escala de lámina: la regla global de la app les pone el alto mínimo de la interfaz
+   (no acompaña a la letra) y un brillo que aquí se lee como una caja. */
+.tb-tarj :is(.tb-tarj-ficha, .tb-tarj-cerrar, select) {
+  box-shadow: none;
+}
+
+.tb-tarj :is(.tb-tarj-cerrar, select) {
+  min-height: 0;
+}
+
+.tb-tarj-cerrar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 1.85em;
+  height: 1.85em;
+  margin: -0.2em -0.45em 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0.5em;
+  background: transparent;
+  color: var(--tb-texto-suave);
+  cursor: pointer;
+}
+
+.tb-tarj-cerrar svg {
+  width: 1em;
+  height: 1em;
+}
+
+.tb-tarj-cerrar:hover {
+  background: var(--tb-pista);
+  color: var(--tb-texto);
+}
+
+.tb-tarj-titulo {
+  margin: 0.1em 0 0;
+  font-family: var(--lam-tit-fam, inherit);
+  font-weight: var(--lam-tit-peso, var(--pulso-weight-bold));
+  letter-spacing: var(--lam-tit-esp, normal);
+  font-size: 1.3em;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+
+.tb-tarj-pregunta {
+  margin: 0.2em 0 0;
+  font-size: 0.8em;
+  color: var(--tb-texto-suave);
+}
+
+.tb-tarj-controles {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5em;
+  margin: 0.75em 0 0.7em;
+}
+
+.tb-tarj-fichas {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35em;
+}
+
+.tb-tarj-ficha {
+  display: inline-flex;
+  align-items: center;
+  min-height: 1.9em;
+  padding: 0 0.8em;
+  border: 1px solid var(--tb-borde-fuerte);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--tb-texto-suave);
+  font: inherit;
+  font-size: 0.76em;
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  transition:
+    background-color 140ms var(--motion-ease-out),
+    border-color 140ms var(--motion-ease-out),
+    color 140ms var(--motion-ease-out);
+}
+
+button.tb-tarj-ficha {
+  cursor: pointer;
+}
+
+button.tb-tarj-ficha:hover:not(:disabled) {
+  border-color: var(--tb-texto-suave);
+  color: var(--tb-texto);
+}
+
+.tb-tarj-ficha:is([aria-pressed="true"], [data-pulsada]) {
+  border-color: var(--tb-acento);
+  background: var(--tb-acento);
+  color: var(--tb-superficie);
+}
+
+.tb-tarj-ficha:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.tb-tarj :is(.tb-tarj-ficha, .tb-tarj-cerrar, select):focus-visible {
+  outline: 2px solid var(--tb-acento);
+  outline-offset: 2px;
+}
+
+.tb-tarj-otra {
+  display: flex;
+  align-items: center;
+  gap: 0.6em;
+  margin: 0;
+  font-size: 0.76em;
+  color: var(--tb-texto-suave);
+}
+
+.tb-tarj-otra b {
+  color: var(--tb-texto);
+}
+
+.tb-tarj-sel {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  min-width: 0;
+}
+
+.tb-tarj-sel select {
+  min-width: 0;
+  max-width: 16em;
+  padding: 0.25em 1.9em 0.25em 0.7em;
+  border: 1px solid var(--tb-borde-fuerte);
+  border-radius: 0.45em;
+  background: var(--tb-superficie);
+  color: var(--tb-texto);
+  font: inherit;
+  font-weight: var(--pulso-weight-semibold);
+  appearance: none;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.tb-tarj-sel svg {
+  position: absolute;
+  right: 0.55em;
+  width: 0.9em;
+  height: 0.9em;
+  pointer-events: none;
+}
+
+/* Si ni con la letra menor entra, el cuerpo se desplaza dentro de la tarjeta. */
+.tb-tarj-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.tb-tarj-filas,
+.tb-tarj-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: 0.55em;
+}
+
+/* Una fila por grupo, en una sola línea: nombre y base, barra, cifra, diferencia y marca. */
+.tb-tarj-cols,
+.tb-tarj-fila {
+  display: grid;
+  grid-template-columns: minmax(5em, 9.2em) minmax(2.5em, 1fr) 3.9em 3.9em 1.5em;
+  align-items: center;
+  column-gap: 0.55em;
+}
+
+.tb-tarj-cols {
+  margin-bottom: -0.3em;
+}
+
+.tb-tarj-cols > span {
+  grid-column: 4 / 6;
+  text-align: right;
+  font-size: 0.66em;
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--tb-texto-tenue);
+}
+
+.tb-tarj-fila {
+  row-gap: 0.15em;
+}
+
+.tb-tarj-fila.is-doble {
+  grid-template-columns: minmax(5em, 9.2em) minmax(2.5em, 1fr) 3.9em;
+  row-gap: 0.12em;
+}
+
+.tb-tarj-fila.is-doble > .tb-tarj-rot {
+  grid-row: 1 / 3;
+}
+
+.tb-tarj-fila.is-doble > :is(.tb-tarj-pista.is-otra, .tb-tarj-valor.is-otra) {
+  grid-row: 2;
+}
+
+.tb-tarj-fila.is-doble > .tb-tarj-pista {
+  grid-column: 2;
+}
+
+.tb-tarj-fila.is-doble > .tb-tarj-valor {
+  grid-column: 3;
+}
+
+.tb-tarj-rot {
+  min-width: 0;
+  font-size: 0.86em;
+  line-height: 1.2;
+}
+
+.tb-tarj-rot b {
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tb-tarj-rot small {
+  font-size: 0.86em;
+  color: var(--tb-texto-tenue);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tb-tarj-valor {
+  text-align: right;
+  font-size: 0.9em;
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tb-tarj-dif {
+  text-align: right;
+  font-size: 0.72em;
+  color: var(--tb-texto-suave);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tb-tarj-lugar-marca {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.tb-tarj-pista {
+  position: relative;
+  display: block;
+  height: 0.56em;
+  border-radius: 0.2em;
+  background: var(--tb-pista);
+}
+
+.tb-tarj-barra {
+  display: block;
+  height: 100%;
+  min-width: 2px;
+  border-radius: inherit;
+  background: var(--tb-barra);
+}
+
+.tb-tarj-pista.is-otra .tb-tarj-barra {
+  background: var(--tarj-otra);
+}
+
+/* La raya del total en la barra de cada grupo: a cuánto queda del total sin leer cifras. */
+.tb-tarj-raya {
+  position: absolute;
+  top: -0.22em;
+  bottom: -0.22em;
+  width: 2px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--tb-texto);
+  opacity: 0.55;
+}
+
+.tb-tarj-fila.is-total .tb-tarj-barra {
+  background: var(--tb-texto-tenue);
+}
+
+.tb-tarj-fila.is-total :is(.tb-tarj-rot b, .tb-tarj-valor) {
+  color: var(--tb-texto-suave);
+}
+
+.tb-tarj-fila.is-marcada .tb-tarj-rot b {
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tb-tarj-fila.is-referencia :is(.tb-tarj-rot b, .tb-tarj-valor) {
+  color: var(--tb-texto-tenue);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tb-tarj-fila.is-referencia .tb-tarj-barra {
+  background: repeating-linear-gradient(135deg, var(--tb-texto-tenue) 0 2px, transparent 2px 5px);
+  opacity: 0.8;
+}
+
+.tb-tarj-motivo {
+  grid-column: 2 / -1;
+  margin-top: -0.1em;
+  font-size: 0.7em;
+  color: var(--tb-texto-tenue);
+}
+
+.tb-tarj-sub {
+  margin: 0.3em 0 0;
+  padding-top: 0.55em;
+  border-top: 1px solid var(--tb-borde);
+  font-size: 0.72em;
+  font-weight: var(--pulso-weight-bold);
+  color: var(--tb-texto-suave);
+}
+
+.tb-tarj-vacio {
+  margin: 0;
+  padding: 0.5em 0 0.1em;
+  font-size: 0.86em;
+  line-height: 1.4;
+  color: var(--tb-texto-suave);
+}
+
+.tb-tarj-vacio.is-error {
+  color: var(--tb-texto);
+}
+
+.tb-tarj-ley {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3em 1.1em;
+  font-size: 0.74em;
+  color: var(--tb-texto-suave);
+}
+
+.tb-tarj-ley span {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45em;
+}
+
+.tb-tarj-ley i {
+  width: 0.75em;
+  height: 0.75em;
+  border-radius: 0.2em;
+  background: var(--tb-barra);
+}
+
+.tb-tarj-ley .is-otra i {
+  background: var(--tarj-otra);
+}
+
+/* Marca: triángulo en una pastilla; la frágil, con contorno punteado (como la cápsula de las láminas). */
+.tb-tarj-marca {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  height: 1.3em;
+  min-width: 1.45em;
+  padding: 0 0.3em;
+  border: 1.5px solid transparent;
+  border-radius: 0.4em;
+  background: var(--tb-acento-suave);
+}
+
+.tb-tarj-marca svg {
+  width: 0.62em;
+  height: 0.56em;
+  fill: var(--tb-acento);
+}
+
+.tb-tarj-marca.is-fragil {
+  border-style: dashed;
+  border-color: var(--tb-acento);
+  background: transparent;
+}
+
+.tb-tarj-clave {
+  display: inline-flex;
+  gap: 0.2em;
+  margin-right: 0.45em;
+  vertical-align: -0.25em;
+}
+
+.tb-tarj-clave .tb-tarj-marca {
+  height: 1.35em;
+  min-width: 1.4em;
+}
+
+.tb-tarj-nota {
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35em;
+  margin-top: 0.85em;
+  padding-top: 0.65em;
+  border-top: 1px solid var(--tb-borde);
+}
+
+.tb-tarj-nota p {
+  margin: 0;
+  font-size: 0.7em;
+  line-height: 1.45;
+  color: var(--tb-texto-suave);
+  text-wrap: pretty;
+}

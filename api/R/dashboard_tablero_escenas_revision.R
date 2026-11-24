@@ -7,7 +7,9 @@
 # de una anotación) e imagen_no_existe. Por escena: enfasis_huerfano (la opción
 # resaltada no es código de ningún bloque del encuadre), comparar_no_aplica,
 # comparar_fuera_del_tope y comparar_sin_bloque ("comparar por") y grafico_sin_variable
-# (un gráfico propio del encuadre usa una pregunta que su base no tiene). Todo por código.
+# (un gráfico propio del encuadre usa una pregunta que su base no tiene), y
+# diferencias_no_aplica y diferencias_fuera_del_tope (la tarjeta de diferencias guardada,
+# dashboard_tablero_escenas_diferencias.R). Todo por código.
 
 .tablero_escena_aviso_mas <- function(a, ...) c(a, list(...))
 
@@ -130,6 +132,10 @@
                                     estado$resaltada)
       else sprintf("La escena resalta '%s', pero no muestra ningún bloque.", estado$resaltada),
       campo = "estado.resaltada", valor = estado$resaltada)))
+  }
+  if (!is.null(estado$diferencias)) {
+    agregar(.tablero_escena_avisos_diferencias(escena, bloques[[estado$diferencias$bloque]], por_var, documento,
+                                               varias = varias, activa = activa))
   }
   if (!is.null(estado$comparar)) {
     comparables <- Filter(function(e) .tablero_bloque_comparable(bloques[[e$bloque]]$bloque), entradas)

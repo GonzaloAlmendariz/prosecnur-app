@@ -68,7 +68,7 @@ describe("filas que se quedan cuando no caben todas", () => {
 
   it("la prioridad de un bloque: opción resaltada, cifra destacada y anotación primero; después el valor publicado, sin calcular", () => {
     const escena = {
-      estado: { filtro: [], resaltada: "3", comparar: null },
+      estado: { filtro: [], resaltada: "3", comparar: null, diferencias: null },
       elementos: [
         { id: "a", tipo: "anotacion", bloque: "b", lado: null, estilo: "llamada", ancla: "5", ancla_fin: null, texto: "", dx: 0, dy: 0 },
         { id: "c", tipo: "cifra", bloque: "b", lado: null, codigo: "1", item: null, vista: "numero", texto: "", lugar: null },
@@ -79,6 +79,8 @@ describe("filas que se quedan cuando no caben todas", () => {
     const resultado = { celdas: [celda("1", 0.1), celda("2", 0.4), celda("3", 0.05), celda("4", 0.3), celda("5", 0.15)] };
     const p = prioridadDeFilas({ escena } as unknown as EscenaResuelta, x, { estado: "listo", resultado } as never);
     expect(p).toEqual(["3", "5", "1", "2", "4"]);
+    // Con una opción elegida en vivo, ella y la de mayor valor van primero: nunca quedan fuera antes que otra.
+    expect(prioridadDeFilas({ escena } as unknown as EscenaResuelta, x, { estado: "listo", resultado } as never, "4")).toEqual(["4", "2", "3", "5", "1"]);
   });
 });
 

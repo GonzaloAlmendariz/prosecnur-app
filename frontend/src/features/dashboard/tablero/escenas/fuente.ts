@@ -17,11 +17,13 @@
  */
 
 import type { ComponentType } from "react";
-import type { CargaDeBloque, EtiquetasDeCategorias, ListasDePreguntas } from "../modelo/contratoVista";
+import type { CargaDeBloque, EtiquetasDeCategorias, ListasDePreguntas, Resaltado } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
-import type { Escena, Recorrido, Tablero } from "../modelo/tipos";
+import type { Celda, Escena, Recorrido, Resultado, Tablero } from "../modelo/tipos";
 import type { DatosDelEstudio } from "../vista/maquetas/comun";
 import type { AccionDelBuscador, HechoEnVivo } from "../vista/accionesDelBuscador";
+import type { HechoDelMenu, ModeloDelMenu } from "../vista/opcion/modeloDelMenu";
+import type { TarjetaParaDibujar } from "../modelo/tarjetaDeDiferencias";
 import type { GrupoDeCarga } from "./entradas";
 
 /**
@@ -76,6 +78,22 @@ export type FuenteDeEscenas = {
 
 // --- Responder en vivo ---------------------------------------------------------------------------
 
+/**
+ * Una opción pulsada en un gráfico de la escena (clic, toque o teclado): la categoría que dice la marca, su celda y su
+ * resultado tal como los publicó el motor, y dónde está en pantalla (para colocar el menú y devolverle el foco).
+ */
+export type OpcionDeEscena = {
+  /** Id del bloque (o del gráfico propio o traído) de la entrada. */
+  bloque: string;
+  categoria: { variable: string; codigo: string };
+  celda: Celda | null;
+  resultado: Resultado | null;
+  /** La marca pulsada. */
+  elemento: Element;
+  /** Dónde se pulsó, en píxeles de pantalla; con el teclado, `null`. */
+  punto: { x: number; y: number } | null;
+};
+
 /** Lo que el control en vivo necesita de Presentar. */
 export type EntradaDelVivo = { fuente: FuenteDeEscenas; escenas: readonly Escena[]; indice: number; activa: string | null };
 
@@ -106,8 +124,22 @@ export type ControlDelVivo = {
   cerrarBuscador: () => void;
   acciones: readonly AccionDelBuscador[];
   hacer: (h: HechoEnVivo) => void;
-  /** Clic en una opción de un gráfico de la escena: los demás muestran solo a quienes la dieron. */
-  alOpcion: (opcion: { variable: string; codigo: string }) => void;
+  /** Clic, toque o teclado en una opción de un gráfico de la escena: abre su menú. */
+  alOpcion: (opcion: OpcionDeEscena) => void;
+  /** El menú de la opción pulsada, o `null`. */
+  menu: ModeloDelMenu | null;
+  /** Elige una acción del menú (guardar la decide quien monta, con su pregunta de declarar). */
+  elegirDelMenu: (h: HechoDelMenu) => void;
+  cerrarMenu: () => void;
+  /** La tarjeta de diferencias abierta, lista para dibujar, o `null`. */
+  tarjeta: TarjetaParaDibujar | null;
+  /** Cambia el grupo de la tarjeta o pone otra respuesta al lado, sin cerrarla. */
+  alFicha: (por: string, otra: string | null) => void;
+  cerrarTarjeta: () => void;
+  /** Opción marcada en cada gráfico (por id): la del menú abierto, la de la tarjeta y la resaltada en vivo. */
+  resaltados: Readonly<Record<string, Resaltado>>;
+  /** Por qué no se puede guardar lo que se ve como escena, o `null`. */
+  causaSinGuardar: string | null;
   volver: () => void;
   guardar: (declarar?: boolean) => ResultadoDeGuardar;
   mensaje: MensajeDelVivo | null;
@@ -118,7 +150,7 @@ export type ControlDelVivo = {
    * Lo vigente en el instante en que se pregunta, sin esperar al próximo dibujo (Esc decide con esto: entre elegir una
    * respuesta y volver a dibujar no hay un momento en que la escena parezca del guion).
    */
-  ahora: () => { buscador: boolean; fuera: boolean };
+  ahora: () => { buscador: boolean; fuera: boolean; menu: boolean; tarjeta: boolean };
 };
 
 /** Lo que Presentar le pide al escenario en vivo para el teclado (Esc por capas). */

@@ -24,13 +24,17 @@ import {
   puedeTraer,
   rotuloDeFiltroEnVivo,
   sinFiltro,
+  sinResaltada,
+  sinTarjeta,
   sinTraido,
+  ubicar,
   type ContextoEnVivo,
   type EstadoEnVivo,
   type PreguntaEnVivo,
 } from "../modelo/consultasEnVivo";
 import type { Escena, Filtro } from "../modelo/tipos";
 import { recortesDistintos } from "../bloques/recorteDistintivo";
+import { CAUSA_TARJETA_SIN_GUARDAR } from "../modelo/tarjetaDeDiferencias";
 
 export type GrupoDelBuscador = "Guion" | "Filtrar" | "Comparar por" | "Traer un gráfico";
 
@@ -114,7 +118,13 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
   // Guion: quitar lo hecho en vivo, volver y guardar.
   if (hayVivo(vivo)) {
     salida.push({ clave: "volver", grupo: "Guion", texto: "Volver al guion", pista: "Esc", causa: null, hecho: { tipo: "volver" } });
-    salida.push({ clave: "guardar", grupo: "Guion", texto: "Guardar como escena", causa: null, hecho: { tipo: "guardar" } });
+    salida.push({ clave: "guardar", grupo: "Guion", texto: "Guardar como escena", causa: vivo.tarjeta ? CAUSA_TARJETA_SIN_GUARDAR : null, hecho: { tipo: "guardar" } });
+    if (vivo.tarjeta) salida.push({ clave: "cerrar-tarjeta", grupo: "Guion", texto: "Cerrar la tarjeta de diferencias", causa: null, hecho: { tipo: "estado", estado: sinTarjeta(vivo) } });
+    if (vivo.resaltada) {
+      const u = ubicar(ctx.tablero, actual.recorrido.graficos, vivo.resaltada.bloque);
+      const nombre = u ? ctx.nombreDe(u.bloque, u.pagina) : "";
+      salida.push({ clave: "quitar-resaltado", grupo: "Guion", texto: `Quitar el resaltado en ${nombre}`.trim(), causa: null, hecho: { tipo: "estado", estado: sinResaltada(vivo) } });
+    }
     for (const f of vivo.filtro) {
       salida.push({ clave: `quitar-filtro:${f.variable}`, grupo: "Guion", texto: `Quitar el filtro ${rotulo(f)}`, causa: null, hecho: { tipo: "estado", estado: sinFiltro(vivo, f.variable) } });
     }

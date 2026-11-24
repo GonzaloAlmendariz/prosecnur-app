@@ -9,7 +9,10 @@
 #   composicion          reparto de las entradas del encuadre (`TABLERO_COMPOSICIONES`)
 #   division, titular, apoyo, puntos, alinear, lectura
 #   elementos[]          capa de presentación: cifra, anotación, cita, imagen y forma
-#   estado               {filtro[], resaltada, comparar}
+#   estado               {filtro[], resaltada, comparar, diferencias}
+#                        `diferencias`: null o la tarjeta de diferencias guardada,
+#                        {bloque, lado, variable, codigo, por, otra}
+#                        (dashboard_tablero_escenas_diferencias.R)
 #   movimiento           {llegada, por_partes, segundos}
 #   saltar_sin_cifra, nota (la nota del expositor no viaja al paquete)
 #
@@ -49,7 +52,10 @@ TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "graficos", "p
                             "alinear", "lectura", "elementos", "estado", "movimiento", "saltar_sin_cifra", "nota")
 .TABLERO_CLAVES_ENCUADRE <- c("pagina", "bloques", "principal")
 .TABLERO_CLAVES_ENTRADA <- c("bloque", "lado", "filtro", "forma", "item", "tramo")
-.TABLERO_CLAVES_ESTADO <- c("filtro", "resaltada", "comparar")
+.TABLERO_CLAVES_ESTADO <- c("filtro", "resaltada", "comparar", "diferencias")
+# Tarjeta de diferencias de una escena (contrato E3, 21.1). La lee también el test de
+# paridad de TypeScript (`CLAVES_DIFERENCIAS` de normalizarEscena.ts).
+.TABLERO_CLAVES_DIFERENCIAS <- c("bloque", "lado", "variable", "codigo", "por", "otra")
 .TABLERO_CLAVES_MOVIMIENTO <- c("llegada", "por_partes", "segundos")
 .TABLERO_CLAVES_CAJA <- c("x", "y", "ancho", "alto")
 .TABLERO_CLAVES_GRAFICO_PROPIO <- c("id", "tipo", "consulta", "aspecto", "interaccion")
@@ -138,10 +144,20 @@ TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "graficos", "p
   x
 }
 
+# ¿Es el código de una opción? Texto o número, no vacío.
+.tablero_es_codigo_opcion <- function(v) {
+  length(v) == 1L && (is.character(v) || is.numeric(v)) && !is.na(v) && nzchar(trimws(as.character(v)))
+}
+
+# ¿Es el nombre de una variable? Texto sin espacios de 128 caracteres o menos.
+.tablero_es_nombre_variable <- function(v) {
+  .tablero_es_texto1(v) && nzchar(trimws(v)) && nchar(trimws(v)) <= 128L && !grepl("\\s", trimws(v))
+}
+
 .tablero_escena_codigo <- function(v, campo, contexto) {
   v <- .tablero_nulo(v)
   if (is.null(v)) return(NULL)
-  ok <- length(v) == 1L && (is.character(v) || is.numeric(v)) && !is.na(v) && nzchar(trimws(as.character(v)))
+  ok <- .tablero_es_codigo_opcion(v)
   if (!ok) .tablero_falla("E_TABLERO_INVALIDO", sprintf("'%s' debe ser el código de una opción.", campo), contexto,
                           campo = campo)
   trimws(as.character(v))
@@ -306,15 +322,16 @@ TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "graficos", "p
   x <- .tablero_escena_objeto(x, .TABLERO_CLAVES_ESTADO, "El estado de la escena", contexto)
   comparar <- .tablero_nulo(x$comparar)
   if (!is.null(comparar)) {
-    ok <- .tablero_es_texto1(comparar) && nzchar(trimws(comparar)) && nchar(trimws(comparar)) <= 128L &&
-      !grepl("\\s", trimws(comparar))
+    ok <- .tablero_es_nombre_variable(comparar)
     if (!ok) .tablero_falla("E_TABLERO_INVALIDO", "'comparar' debe ser el nombre de una variable.", contexto,
                             campo = "estado.comparar")
     comparar <- trimws(comparar)
   }
   list(filtro = .tablero_norm_pares_declarados(x$filtro, "estado.filtro", cortes, contexto),
        resaltada = .tablero_escena_codigo(x$resaltada, "estado.resaltada", contexto),
-       comparar = comparar)
+       comparar = comparar,
+       # Sin la clave se lee null: un documento anterior no migra (dashboard_tablero_escenas_diferencias.R).
+       diferencias = .tablero_norm_diferencias(x$diferencias, contexto))
 }
 
 .tablero_norm_movimiento <- function(x, contexto) {
@@ -418,6 +435,8 @@ TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "graficos", "p
   }
   .tablero_exigir_composicion(clase, composicion, encuadre, division, ctx)
   estado <- .tablero_norm_estado(x$estado, ref$cortes, ctx)
+  # La tarjeta de diferencias sale de una entrada del encuadre y no convive con "comparar por".
+  .tablero_exigir_diferencias(estado, encuadre, composicion, ctx)   # dashboard_tablero_escenas_diferencias.R
   # El filtro de cada entrada se suma al de la escena: juntos, cortes declarados y a lo más dos.
   for (e in encuadre$bloques) {
     if (length(e$filtro)) .tablero_corte_declarado(ref$cortes, .tablero_filtros_del_lado(estado$filtro, e$filtro))

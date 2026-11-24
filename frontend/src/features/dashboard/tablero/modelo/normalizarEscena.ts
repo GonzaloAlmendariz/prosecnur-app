@@ -60,6 +60,7 @@ import {
   type CajaDeElemento,
   type Consulta,
   type Cortes,
+  type DiferenciasDeEscena,
   type ElementoDeEscena,
   type Encuadre,
   type EntradaDeEncuadre,
@@ -90,7 +91,11 @@ export const CLAVES_ESCENA = [
 ] as const;
 export const CLAVES_ENCUADRE = ["pagina", "bloques", "principal"] as const;
 export const CLAVES_ENTRADA = ["bloque", "lado", "filtro", "forma", "item", "tramo"] as const;
-export const CLAVES_ESTADO = ["filtro", "resaltada", "comparar"] as const;
+export const CLAVES_ESTADO = ["filtro", "resaltada", "comparar", "diferencias"] as const;
+/** Tarjeta de diferencias de una escena (`.TABLERO_CLAVES_DIFERENCIAS`; contrato E3, 21.1). */
+export const CLAVES_DIFERENCIAS = ["bloque", "lado", "variable", "codigo", "por", "otra"] as const;
+/** `por` de la tarjeta que compara con cada filtro declarado (`TABLERO_DIFERENCIAS_TOTAL`). */
+const POR_TOTAL = "total";
 export const CLAVES_MOVIMIENTO = ["llegada", "por_partes", "segundos"] as const;
 export const CLAVES_CAJA = ["x", "y", "ancho", "alto"] as const;
 export const CLAVES_GRAFICO_PROPIO = ["id", "tipo", "consulta", "aspecto", "interaccion"] as const;
@@ -302,16 +307,90 @@ function exigirComposicion(clase: string | null, composicion: Composicion | null
   if (encuadre.bloques.some((e) => e.filtro.length > 0)) invalido("Solo una comparación lleva un filtro por bloque; usa el filtro de la escena.", "filtro");
 }
 
+/** `.tablero_es_nombre_variable`: texto sin espacios de 128 caracteres o menos (ya sin bordes), o `null`. */
+function nombreDeVariable(x: unknown): string | null {
+  const v = desenvolver(x);
+  const t = typeof v === "string" ? v.trim() : "";
+  return t === "" || t.length > 128 || /\s/.test(t) ? null : t;
+}
+
+/** `.tablero_es_codigo_opcion`: texto o número no vacío (ya sin bordes), o `null`. */
+function codigoDeOpcion(x: unknown): string | null {
+  const v = desenvolver(x);
+  const t = typeof v === "string" || (typeof v === "number" && Number.isFinite(v)) ? String(v).trim() : "";
+  return t === "" ? null : t;
+}
+
+const ID_DE_BLOQUE = /^[A-Za-z0-9_-]{1,64}$/;
+
+/** Falla con el campo de la tarjeta, como `.tablero_dif_escena_falla`. */
+const fallaDeDiferencias = (campo: string, que: string): never => invalido(`'diferencias.${campo}' debe ser ${que}.`, `estado.diferencias.${campo}`);
+
+/**
+ * `.tablero_norm_diferencias` (`api/R/dashboard_tablero_escenas_diferencias.R`): la forma de la tarjeta de diferencias,
+ * con los mensajes y el campo del motor. Lo que depende del encuadre lo comprueba `exigirDiferencias`.
+ */
+function normDiferencias(x: unknown): DiferenciasDeEscena | null {
+  if (esNulo(x)) return null;
+  if (!esObjeto(x)) return invalido("La tarjeta de diferencias de la escena debe ser un objeto.", "estado.diferencias");
+  rechazarAjenas(x, CLAVES_DIFERENCIAS, "La tarjeta de diferencias");
+  const b = desenvolver(x.bloque);
+  if (typeof b !== "string" || !ID_DE_BLOQUE.test(b)) return fallaDeDiferencias("bloque", "el id de un bloque del encuadre");
+  const l = desenvolver(x.lado);
+  let lado: "a" | "b" | null = null;
+  if (!esNulo(l)) {
+    if (l !== "a" && l !== "b") return fallaDeDiferencias("lado", '"a", "b" o null');
+    lado = l;
+  }
+  const variable = nombreDeVariable(x.variable);
+  if (variable === null) return fallaDeDiferencias("variable", "el nombre de una variable");
+  const cod = codigoDeOpcion(x.codigo);
+  if (cod === null) return fallaDeDiferencias("codigo", "el código de una opción");
+  const por = nombreDeVariable(x.por);
+  if (por === null) return fallaDeDiferencias("por", 'el nombre de una variable o "total"');
+  let otra: string | null = null;
+  if (!esNulo(desenvolver(x.otra))) {
+    otra = codigoDeOpcion(x.otra);
+    if (otra === null) return fallaDeDiferencias("otra", "el código de una opción");
+  }
+  if (por === variable) return invalido("La pregunta no se compara por sí misma: elige otro grupo.", "estado.diferencias.por");
+  if (otra !== null && por === POR_TOTAL) {
+    return invalido("'Con otra respuesta' se compara por un grupo: 'otra' no va con 'por' igual a 'total'.", "estado.diferencias.otra");
+  }
+  if (otra !== null && otra === cod) return invalido("'otra' tiene que ser otra respuesta de la pregunta, no la misma.", "estado.diferencias.otra");
+  return { bloque: b, lado, variable, codigo: cod, por, otra };
+}
+
+/**
+ * `.tablero_exigir_diferencias`: la tarjeta no convive con "comparar por" (decisión D1); en una comparación dice de
+ * qué lado sale y fuera de ella no lleva lado; su bloque es una entrada del encuadre (D2).
+ */
+function exigirDiferencias(estado: EstadoDeEscena, encuadre: Encuadre, composicion: Composicion | null): void {
+  const d = estado.diferencias;
+  if (d === null) return;
+  if (estado.comparar !== null) invalido("La escena compara por una pregunta o muestra una tarjeta de diferencias, no las dos.", "estado.diferencias");
+  const comparacion = composicion === "comparacion";
+  if (comparacion && d.lado === null) invalido("En una comparación la tarjeta dice de qué lado sale.", "estado.diferencias.lado");
+  if (!comparacion && d.lado !== null) invalido("Solo una comparación tiene lados.", "estado.diferencias.lado");
+  if (!encuadre.bloques.some((e) => e.bloque === d.bloque && (!comparacion || e.lado === d.lado))) {
+    invalido(`La tarjeta de diferencias sale del bloque '${d.bloque}', que no está en el encuadre de la escena.`, "estado.diferencias.bloque");
+  }
+}
+
 function normEstado(x: unknown, cortes: Cortes): EstadoDeEscena {
   const o = parte(x, CLAVES_ESTADO, "El estado de la escena");
   let comparar: string | null = null;
-  const c = desenvolver(o.comparar);
-  if (!esNulo(c)) {
-    const t = typeof c === "string" ? c.trim() : "";
-    if (t === "" || t.length > 128 || /\s/.test(t)) return invalido("'comparar' debe ser el nombre de una variable.", "estado.comparar");
-    comparar = t;
+  if (!esNulo(desenvolver(o.comparar))) {
+    comparar = nombreDeVariable(o.comparar);
+    if (comparar === null) return invalido("'comparar' debe ser el nombre de una variable.", "estado.comparar");
   }
-  return { filtro: filtrosDeclarados(o.filtro, "estado.filtro", cortes), resaltada: codigo(o.resaltada, "estado.resaltada"), comparar };
+  return {
+    filtro: filtrosDeclarados(o.filtro, "estado.filtro", cortes),
+    resaltada: codigo(o.resaltada, "estado.resaltada"),
+    comparar,
+    // Sin la clave se lee null: un documento anterior no migra (contrato E3, 21.1).
+    diferencias: normDiferencias(o.diferencias),
+  };
 }
 
 function normMovimiento(x: unknown): MovimientoDeEscena {
@@ -411,6 +490,8 @@ export function normEscena(x: unknown, ref: ReferenciasDeEscena, recorrido: stri
   }
   exigirComposicion(clase, composicion, encuadre, division);
   const estado = normEstado(x.estado, ref.cortes);
+  // La tarjeta de diferencias sale de una entrada del encuadre y no convive con "comparar por".
+  exigirDiferencias(estado, encuadre, composicion);
   for (const e of encuadre.bloques) {
     if (e.filtro.length) filtrosDeclarados(filtrosDelLado(estado.filtro, e.filtro), "encuadre.filtro", ref.cortes);
   }

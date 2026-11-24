@@ -86,6 +86,24 @@ export function etiquetasQueCaben(ctl: HTMLElement, ancho: number): number {
   return ESCALONES_DE_LA_BARRA;
 }
 
+/**
+ * Vuelve a medir la barra cuando cambia el ancho de la presentación y cuando cambia lo que la barra tiene: los controles
+ * fuera del guion llegan por un portal desde otro componente, sin que la presentación se dibuje de nuevo, y sin esta
+ * medida la barra crecía hasta salirse de la ventana por los dos lados. Devuelve la función que deja de vigilar.
+ */
+export function vigilarLaBarra(ctl: HTMLElement, raiz: HTMLElement): () => void {
+  const medir = () => etiquetasQueCaben(ctl, raiz.clientWidth);
+  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(medir);
+  ro?.observe(raiz);
+  // Ceder un nombre solo cambia un atributo (`data-cede`), que este observador no mira: no se vuelve a llamar a sí mismo.
+  const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(medir);
+  mo?.observe(ctl, { childList: true, subtree: true, characterData: true });
+  return () => {
+    ro?.disconnect();
+    mo?.disconnect();
+  };
+}
+
 export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, escenas: fuente, alSalir, alCambiar, notaDe, expositor: expositorInicial = false, alExpositor, alExplorar }: PresentacionProps) {
   const raiz = useRef<HTMLElement | null>(null);
   const total = recorrido.pasos.length;
@@ -162,27 +180,23 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     if (!el) return undefined;
     const alClic = (e: MouseEvent) => {
       const t = e.target instanceof Element ? e.target : null;
-      // En vivo, un clic en una opción de un gráfico la conecta con los demás: no avanza.
-      if (!t || t.closest("button, a, input, select, textarea, .tb-pres-final, .tb-vivo-buscador, .tb-vivo-declarar, .tb-esc-vivo [data-marca]")) return;
+      // En vivo, un clic en una opción de un gráfico abre su menú, y uno en el menú o en la tarjeta de diferencias tampoco avanza.
+      if (!t || t.closest("button, a, input, select, textarea, .tb-pres-final, .tb-vivo-buscador, .tb-vivo-declarar, .tb-menu, .tb-tarj, .tb-esc-vivo [data-marca]")) return;
       if (t.closest(".tb-pres-lamina:not(.is-saliendo)")) siguiente.current();
     };
     el.addEventListener("click", alClic);
     return () => el.removeEventListener("click", alClic);
   }, []);
 
-  // La barra con sus nombres mientras quepan: tras cada dibujo (aparecen o se van los controles fuera del guion) y al
-  // cambiar el ancho de la ventana.
+  // La barra con sus nombres mientras quepan: tras cada dibujo, al cambiar el ancho de la ventana y al cambiar lo que la
+  // barra tiene (`vigilarLaBarra`).
   useLayoutEffect(() => {
     if (barra.current && raiz.current) etiquetasQueCaben(barra.current, raiz.current.clientWidth);
   });
   useEffect(() => {
     const el = raiz.current;
-    if (!el || typeof ResizeObserver === "undefined") return undefined;
-    const ro = new ResizeObserver(() => {
-      if (barra.current) etiquetasQueCaben(barra.current, el.clientWidth);
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
+    const ctl = barra.current;
+    return el && ctl ? vigilarLaBarra(ctl, el) : undefined;
   }, []);
 
   // Las partes de la lámina que entra se leen de su dibujo: la construcción avanza por las que tiene.

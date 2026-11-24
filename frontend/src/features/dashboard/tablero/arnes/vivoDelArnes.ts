@@ -201,7 +201,7 @@ function escena(id: string, titular: string, cambios: Partial<Escena> = {}): Esc
     alinear: null,
     lectura: "",
     elementos: [],
-    estado: { filtro: [], resaltada: null, comparar: null },
+    estado: { filtro: [], resaltada: null, comparar: null, diferencias: null },
     movimiento: { llegada: null, por_partes: null, segundos: null },
     saltar_sin_cifra: false,
     nota: "",
@@ -229,12 +229,12 @@ export const ESCENAS_VIVAS: readonly Escena[] = [
     ...con("panorama", "uno-texto", ["b_lab"]),
     apoyo: "Es el distrito con más personas sin secundaria completa.",
     elementos: [cifra("x_formal_pv", "b_lab", "1")],
-    estado: { filtro: [{ variable: "E_dist", codigo: "3" }], resaltada: null, comparar: null },
+    estado: { filtro: [{ variable: "E_dist", codigo: "3" }], resaltada: null, comparar: null, diferencias: null },
   }),
   escena("s-vivienda", "Más de la mitad tiene vivienda propia y casi la mitad, empleo formal", con("panorama", "dos-lado", ["b_viv", "b_lab"])),
   escena("s-confianza", "Los vecinos confían más entre sí que en la seguridad o en los servicios", {
     ...con("panorama", "tres-principal", ["b_vec", "b_seg", "b_ser"]),
-    estado: { filtro: [], resaltada: "4", comparar: null },
+    estado: { filtro: [], resaltada: "4", comparar: null, diferencias: null },
   }),
   escena("s-seguridad", "Cuatro de cada diez no se sienten seguros de noche", {
     ...con("panorama", "uno-texto", ["b_seg"]),

@@ -14,8 +14,8 @@
 #                                  un archivo por corte EFECTIVO que el visor pide
 #                                  (`.tablero_paquete_plan`): los filtros fijos del bloque
 #                                  y de la página más los del lector que el bloque acepta
-#   datos/_recorridos/<recorrido>/ gráficos propios de cada recorrido por estado y "comparar por"
-#                                  de cada escena (dashboard_tablero_paquete_escenas.R)
+#   datos/_recorridos/<recorrido>/ gráficos propios de cada recorrido por estado, "comparar por"
+#                                  y tarjeta de diferencias de cada escena (dashboard_tablero_paquete_escenas.R)
 #   recursos/<id>.<png|jpg>        cada imagen que cita el documento (logos; la imagen de un
 #                                  elemento de una escena es uno de ellos), copiada del archivo del proyecto
 #                                  (dashboard_tablero_imagenes.R)
@@ -67,6 +67,10 @@ TABLERO_PAQUETE_CLAVES <- c(
   "por_partes", "segundos",
   # archivos de datos de los recorridos (dashboard_tablero_paquete_escenas.R)
   "recorrido", "escena",
+  # tarjeta de diferencias de una escena (documento y diferencias~<escena>.json; contrato E3, 21.3).
+  # Sus líneas viajan como `lineas`; `p`, `p_ajustado` y `regla` no viajan.
+  "diferencias", "otra", "etiqueta_otra", "por", "etiqueta_por", "omitidos", "estado_celda", "valor_otra",
+  "resto", "veredicto", "direccion", "marca", "motivo_texto", "lineas",
   # archivos de datos
   "pagina", "corte", "resultados", "bloque", "resultado", "variable", "codigo",
   # resultado de una consulta
@@ -234,8 +238,11 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 # territorial.
 .tablero_paquete_variables_usadas <- function(documento) {
   out <- c(as.character(unlist(documento$cortes$variables)), documento$territorio$variable)
-  # "Comparar por" de las escenas (dashboard_tablero_escenas.R).
-  for (r in documento$recorridos %||% list()) for (e in r$pasos %||% list()) out <- c(out, e$estado$comparar)
+  # "Comparar por" y la tarjeta de diferencias de las escenas (dashboard_tablero_escenas.R).
+  for (r in documento$recorridos %||% list()) for (e in r$pasos %||% list()) {
+    d <- e$estado$diferencias
+    out <- c(out, e$estado$comparar, d$variable, if (!identical(d$por, TABLERO_DIFERENCIAS_TOTAL)) d$por)
+  }
   for (p in documento$paginas) {
     out <- c(out, p$filtro$variable)
     for (b in p$bloques) {
@@ -881,6 +888,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   # (dashboard_tablero_recorridos.R): si no, el paquete no se arma.
   .tablero_recorridos_exigir(.tablero_ctx_fuente(ctx), documento, session_get(sid), categorias, ctx = ctx)
   plan <- .tablero_paquete_plan(documento, categorias, .tablero_ctx_activa(ctx))
+  # Tarjetas de diferencias de las escenas, en memoria antes de crear la carpeta: una que el
+  # motor no calcula detiene el armado sin dejar nada (dashboard_tablero_paquete_diferencias.R).
+  tarjetas <- .tablero_paquete_diferencias_calcular(ctx, documento)
 
   dir.create(destino, recursive = TRUE, showWarnings = FALSE)
   terminado <- FALSE
@@ -929,8 +939,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       resultados_pagina[[p$id]][[a$nombre]] <- res
     }
   }
-  # Gráficos propios y "comparar por" de las escenas (dashboard_tablero_paquete_escenas.R).
-  .tablero_paquete_escenas_escribir(ctx, documento, categorias, codigos, escribir)
+  # Gráficos propios, "comparar por" y tarjetas de las escenas (dashboard_tablero_paquete_escenas.R).
+  .tablero_paquete_escenas_escribir(ctx, documento, categorias, codigos, escribir, tarjetas)
   # Clase de cada estado del lector: los resultados que lee en cada página.
   clases <- vapply(seq_along(estados), function(i) {
     res <- list()
