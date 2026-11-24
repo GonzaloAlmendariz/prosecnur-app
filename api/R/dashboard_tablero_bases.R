@@ -291,10 +291,13 @@ TABLERO_BASE_SIN_ESTUDIO <- "default"
     return(list(rotulo = paste0(toupper(substr(sufijo, 1L, 1L)), substr(sufijo, 2L, nchar(sufijo))),
                 origen = "graficos"))
   }
-  alias <- as.character(((s$estudio %||% list())$bases[[base]] %||% list())$source_alias %||% "")[1]
+  meta <- (s$estudio %||% list())$bases[[base]] %||% list()
+  alias <- as.character(meta$source_alias %||% "")[1]
   if (!is.na(alias) && nzchar(trimws(alias))) return(list(rotulo = trimws(alias), origen = "carga"))
-  if (identical(tolower(trimws(base)), "default")) return(list(rotulo = "Base", origen = "nombre"))
-  list(rotulo = tools::toTitleCase(gsub("_+", " ", trimws(base))), origen = "nombre")
+  # Sin nombre puesto por el analista, uno que la distinga de sus hermanas
+  # (dashboard_tablero_bases_rotulo.R): una hija de repeticiones, por su grupo; la base
+  # interna "default", "Base principal" si el estudio tiene más de una base.
+  .tablero_rotulo_base_derivado(s, base, meta)
 }
 
 # --- Filtros que aplican a una base (decisión D2) -------------------------------------------

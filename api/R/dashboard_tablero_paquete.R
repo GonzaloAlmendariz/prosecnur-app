@@ -21,6 +21,8 @@
 #                                  (dashboard_tablero_imagenes.R)
 #   recursos/geo.json              los polígonos de las áreas, si hay mapas (dashboard_tablero_geo.R)
 #   <cada JSON anterior>.js        la misma información para abrir el paquete desde el disco
+#   recursos/<id>.<png|jpg>.js     cada imagen como data URI, para el mismo fin
+#                                  (dashboard_tablero_paquete_recursos_js.R)
 #   index.html, visor.js, ...      el visor compilado, solo si existe en el paquete instalado
 #
 # Los nombres salen de ids de página, nombres de variable y códigos; un carácter
@@ -99,6 +101,10 @@ TABLERO_PAQUETE_CLAVES <- c(
   # territorio de los mapas (dashboard_tablero_geo.R): resultado de un mapa y recursos/geo.json
   "cifra", "areas", "ubigeo", "base_pequena", "centro", "sin_area", "motivo", "procedencia", "fuente", "licencia",
   "vista", "estudio", "contorno", "anillos", "emparejadas", "geo",
+  # orden de la lista y cuentas del territorio de un mapa; las opciones de cada área van en
+  # `opciones` y, en recursos/geo.json, en `codigos` (dashboard_tablero_geo_areas.R)
+  "orden", "cuentas", "opciones_en_mapa", "opciones_fuera", "areas_territorio", "areas_dibujadas",
+  "areas_con_casos", "areas_con_cifra", "areas_base_pequena",
   # columna sin casos en modo aviso (dashboard_tablero_modo.R)
   "sin_casos",
   # lista de opciones de cada pregunta del tablero, en indice.json (`.tablero_paquete_listas`)
@@ -108,6 +114,8 @@ TABLERO_PAQUETE_CLAVES <- c(
   # casos del estudio por base en indice.resumen (dashboard_tablero_paquete_estudio.R; la
   # ficha del estudio, ficha.json, usa las claves de la ficha técnica)
   "casos_por_base",
+  # casos de cada estado del lector en indice.resumen (dashboard_tablero_paquete_casos.R)
+  "casos_por_estado",
   # aviso de un cruce cuyos grupos no suman la base del total (dashboard_tablero_cruce_otra_base.R)
   "base_total", "base_grupos", "sin_respuesta",
   # animación al comparar (dashboard_tablero_animacion.R). Va dentro de `tema`, que es un contenedor
@@ -697,6 +705,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   # no por claves.
   visor <- vapply(Filter(function(a) identical(a$clase, "visor"), indice$archivos), `[[`, "", "ruta")
   .tablero_paquete_verificar_js(destino, presentes, visor)
+  .tablero_paquete_verificar_casos_por_estado(indice)   # dashboard_tablero_paquete_casos.R
   for (f in setdiff(presentes[grepl("\\.json$", presentes)], visor)) {
     .tablero_paquete_claves_json(.tablero_paquete_leer(file.path(destino, f)), f)
   }
@@ -776,6 +785,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
         id = meta$file_id, archivo = archivo)
     }
     registrar(archivo, "recurso")
+    # Su copia .js, para abrir el paquete desde el disco (dashboard_tablero_paquete_recursos_js.R).
+    registrar(.tablero_paquete_escribir_js_recurso(destino, archivo), "js")
     list(id = meta$file_id, archivo = archivo, tipo = meta$tipo %||% NA_character_, ext = meta$ext,
          ancho = meta$ancho %||% NA_integer_, alto = meta$alto %||% NA_integer_)
   })
@@ -835,6 +846,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 #' @keywords internal
 .tablero_paquete_verificar_js <- function(destino, presentes, visor) {
   for (f in setdiff(presentes[grepl("\\.js$", presentes)], visor)) {
+    # La copia de una imagen (dashboard_tablero_paquete_recursos_js.R).
+    if (.tablero_paquete_es_js_recurso(f)) { .tablero_paquete_verificar_js_recurso(destino, presentes, f); next }
     hermano <- sub("\\.js$", ".json", f)
     if (!hermano %in% presentes) {
       .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA",
@@ -989,6 +1002,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       estados = length(estados),
       casos = casos$casos,
       casos_por_base = casos$casos_por_base,
+      # Casos de cada estado del lector (dashboard_tablero_paquete_casos.R).
+      casos_por_estado = .tablero_paquete_casos_por_estado(ctx, estados, codigos),
       recorridos = length(documento$recorridos),
       completos = sum(clases == "completo"),
       base_insuficiente = sum(clases == "base_insuficiente"),

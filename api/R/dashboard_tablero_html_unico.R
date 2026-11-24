@@ -12,7 +12,7 @@
 # Dentro de cada bloque va el JSON de la carpeta byte a byte con un solo cambio:
 # todo "<" se escribe como la secuencia de escape <. Así ningún texto del
 # analista ni del instrumento cierra el bloque ni abre un comentario. Las copias
-# .js no viajan en el HTML.
+# .js (de los datos y de las imágenes) no viajan en el HTML; al desarmarlo se regeneran.
 #
 # La verificación (`.tablero_html_unico_verificar`) desarma el HTML en una carpeta
 # temporal, corre sobre ella las mismas tres comprobaciones del armado (lista
@@ -376,6 +376,8 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
       .tablero_html_lista_falla(sprintf("El bloque de la imagen '%s' no es una imagen PNG o JPEG en base64.", ruta), ruta)
     }
     escribir(ruta, jsonlite::base64_dec(m[[3]]))
+    # Su copia .js, como la escribe el armado (dashboard_tablero_paquete_recursos_js.R).
+    .tablero_paquete_escribir_js_recurso(destino, ruta)
   }
   for (f in visor$archivos) {
     dir.create(dirname(file.path(destino, f)), recursive = TRUE, showWarnings = FALSE)
@@ -486,16 +488,17 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
 #'
 #' `visor`: suma de los archivos instalados (los citados por la hoja, por 4/3).
 #' `cifras`: resultados de bloque por 1.5 kB, escenas y tarjetas por 2.5 kB, más
-#' `tablero.json` y 250 bytes por archivo listado en el índice. `imagenes`: el
+#' `tablero.json`, 250 bytes por archivo listado en el índice y los resultados de mapa,
+#' que se cuentan aparte en `resultados_mapa_bytes` (dashboard_tablero_html_unico_mapas.R). `imagenes`: el
 #' tamaño de cada imagen por 4/3. `mapas`: lo que traiga `mapas_bytes`. El nivel se
 #' compara solo aquí; el frontend lo lee y no vuelve a comparar.
 #' @keywords internal
 .tablero_html_unico_estimar <- function(visor, resultados, escenas, documento_bytes, archivos_indice,
-                                        imagenes_bytes, mapas_bytes) {
+                                        imagenes_bytes, mapas_bytes, resultados_mapa_bytes = 0) {
   partes <- list(
     visor = .tablero_html_visor_bytes(visor),
     cifras = resultados * TABLERO_HTML_BYTES_POR_RESULTADO + escenas * TABLERO_HTML_BYTES_POR_ESCENA +
-      documento_bytes + archivos_indice * TABLERO_HTML_BYTES_POR_ARCHIVO_INDICE,
+      documento_bytes + archivos_indice * TABLERO_HTML_BYTES_POR_ARCHIVO_INDICE + as.numeric(resultados_mapa_bytes),
     imagenes = sum(as.numeric(imagenes_bytes)) * 4 / 3,
     mapas = as.numeric(mapas_bytes))
   partes <- lapply(partes, function(x) round(as.numeric(x)))
@@ -514,6 +517,9 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
 .tablero_html_unico_estimar_resumen <- function(s, documento, plan, categorias, activa, out) {
   resultados <- sum(vapply(plan$paginas, function(pg) sum(vapply(pg$archivos, function(a) length(a$ids), integer(1))),
                            integer(1)))
+  # Los mapas pesan por sus áreas y opciones, no como un bloque común (dashboard_tablero_html_unico_mapas.R).
+  mapas <- .tablero_html_resultados_mapa(s, documento, plan, activa)
+  resultados <- resultados - mapas$n
   esc <- .tablero_paquete_escenas_plan(documento, categorias, activa)
   resultados <- resultados + sum(vapply(esc, function(pl) sum(vapply(pl$archivos, function(a) length(a$ids), integer(1))),
                                         integer(1)))
@@ -522,7 +528,8 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
   doc_bytes <- nchar(as.character(jsonlite::toJSON(.tablero_paquete_documento_publico(documento), auto_unbox = TRUE,
                                                    null = "null", na = "null", digits = NA)), type = "bytes")
   visor <- .tablero_paquete_visor_origen()
-  archivos_indice <- 2L * out$archivos_js + out$viaja$imagenes + length(visor$archivos)
+  # Cada imagen lista dos archivos: la imagen y su copia .js.
+  archivos_indice <- 2L * out$archivos_js + 2L * out$viaja$imagenes + length(visor$archivos)
   ids <- .tablero_imagenes_del_documento(documento)
   tam <- vapply(ids, function(id) {
     m <- (s$files %||% list())[[id]]
@@ -536,7 +543,7 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
     }
   }))))
   r <- .tablero_html_unico_estimar(visor, resultados, escenas, doc_bytes, archivos_indice, tam[!is.na(tam)],
-                                   length(bases_mapa) * TABLERO_HTML_BYTES_GEO_POR_BASE)
+                                   length(bases_mapa) * TABLERO_HTML_BYTES_GEO_POR_BASE, mapas$bytes)
   r$imagenes_sin_archivo <- sum(is.na(tam))
   r
 }

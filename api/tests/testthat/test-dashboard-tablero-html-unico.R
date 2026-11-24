@@ -502,3 +502,98 @@ test_that("el índice se lee del bloque indice.json del HTML; un archivo que no 
   writeLines("<html></html>", roto)
   expect_null(.tablero_html_unico_indice(roto))
 })
+
+# --- Copias .js de las imágenes (dashboard_tablero_paquete_recursos_js.R; defecto D2) ------------------
+
+test_that("cada imagen del zip lleva su copia .js con el data URI; el HTML no la trae y la ida y vuelta la regenera (acnur_acg)", {
+  fx <- .th_base()
+  ix <- .tablero_paquete_leer(file.path(fx$carpeta, "indice.json"))
+  img <- vapply(Filter(function(x) identical(x$tipo, "png"), ix$recursos), `[[`, "", "archivo")
+  expect_length(img, 1L)
+  js <- paste0(img, ".js")
+  expect_true(file.exists(file.path(fx$carpeta, js)))
+  reg <- Filter(function(a) identical(a$ruta, js), ix$archivos)
+  expect_length(reg, 1L)
+  expect_identical(reg[[1]]$clase, "js")
+  txt <- .th_texto(file.path(fx$carpeta, js))
+  m <- regmatches(txt, regexec('^window\\.__TABLERO_RECURSOS=window\\.__TABLERO_RECURSOS\\|\\|\\{\\};window\\.__TABLERO_RECURSOS\\["([^"]+)"\\]="data:image/png;base64,([A-Za-z0-9+/=]+)";\n$', txt))[[1]]
+  expect_length(m, 3L)
+  expect_identical(m[[2]], img)
+  expect_identical(jsonlite::base64_dec(m[[3]]), .tablero_html_bytes(file.path(fx$carpeta, img)))
+  # El mismo data URI que el bloque data-recurso del HTML; la copia no viaja como bloque.
+  r <- .tablero_html_capturas(.th_texto(fx$html), .TABLERO_HTML_RE_RECURSO)
+  expect_identical(r$contenido[[1]], paste0('"data:image/png;base64,', m[[3]], '"'))
+  d <- .tablero_html_capturas(.th_texto(fx$html), .TABLERO_HTML_RE_DATO)
+  expect_false(any(grepl("\\.js$", c(d$ruta, r$ruta))))
+  expect_true(file.exists(file.path(.th_desarmar(fx), js)))
+})
+
+test_that("una copia .js de imagen cambiada o sin su imagen: E_TABLERO_PAQUETE_LISTA (acnur_acg)", {
+  fx <- .th_base()
+  copia <- file.path(withr::local_tempdir(), "paquete")
+  dir.create(copia)
+  file.copy(list.files(fx$carpeta, full.names = TRUE, all.files = TRUE, no.. = TRUE), copia, recursive = TRUE)
+  ix <- .tablero_paquete_leer(file.path(copia, "indice.json"))
+  img <- vapply(Filter(function(x) identical(x$tipo, "png"), ix$recursos), `[[`, "", "archivo")[[1]]
+  js <- file.path(copia, paste0(img, ".js"))
+  original <- .tablero_html_bytes(js)
+  writeBin(sub("base64,", "base64,AAAA", rawToChar(original), fixed = TRUE) |> charToRaw(), js)
+  e <- .th_error(.tablero_paquete_verificar_lista(copia))
+  expect_identical(e$code, "E_TABLERO_PAQUETE_LISTA")
+  expect_identical(e$details$archivo, paste0(img, ".js"))
+  writeBin(original, js)
+  expect_true(.tablero_paquete_verificar_lista(copia))
+  # Una copia de imagen que no tiene imagen al lado.
+  extra <- sub("\\.png$", "x.png.js", img)
+  writeBin(original, file.path(copia, extra))
+  expect_identical(.th_error(.tablero_paquete_verificar_lista(copia))$code, "E_TABLERO_PAQUETE_LISTA")
+})
+
+test_that("indice.json viaja en el HTML con los casos de cada estado (acnur_acg)", {
+  fx <- .th_base()
+  ix <- .tablero_html_unico_indice(fx$html)
+  expect_length(ix$resumen$casos_por_estado, ix$resumen$estados)
+  expect_identical(ix$resumen$casos_por_estado[[1]]$estado, "todos.json")
+  expect_identical(ix$resumen$casos_por_estado[[1]]$casos, ix$resumen$casos)
+})
+
+# --- Estimación con mapas (dashboard_tablero_html_unico_mapas.R; defecto R19) ---------------------------
+
+.TH_AMBITOS <- list(list(codigo = "ate", ubigeo = "150103"), list(codigo = "chorrillos", ubigeo = "150108"),
+                    list(codigo = "olivos", ubigeo = "150117"), list(codigo = "sjl", ubigeo = "150132"),
+                    list(codigo = "sjm", ubigeo = "150133"), list(codigo = "smp", ubigeo = "150135"))
+
+.th_mapas <- function() .th_fixture("mapas", "acnur_acg", function(sid) {
+  mapa <- function(id, tipo, var, fila, codigo = NULL) {
+    b <- list(id = id, tipo = tipo, posicion = list(col = 0L, fila = fila, ancho = 12L, alto = 4L),
+              consulta = list(medida = "frecuencia", variables = list(var)))
+    if (!is.null(codigo)) b$aspecto <- list(codigo = codigo)
+    b
+  }
+  list(cortes = list(variables = list("E2_sex", "M3_edu"), cruzar_dos = TRUE),
+       territorio = list(variable = "M5_district", nivel = "distrito", ambitos = .TH_AMBITOS),
+       paginas = list(list(id = "p1", nombre = "Mapas", bloques = list(
+         mapa("cob", "mapa_cobertura", "M5_district", 0L),
+         mapa("trust", "mapa_resultado", "A7_trust", 4L, "1"),
+         mapa("info", "mapa_resultado", "D1_information", 8L, "1"),
+         mapa("lista", "areas", "A7_trust", 12L, "1"),
+         list(id = "edu", tipo = "barras", posicion = list(col = 0L, fila = 16L, ancho = 6L, alto = 2L),
+              consulta = list(medida = "frecuencia", variables = list("M5_district")))))))
+})
+
+test_that("con mapas, la estimación de cifras queda entre el peso real y 30 % por encima (acnur_acg)", {
+  fx <- .th_mapas()
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() .th_visor())
+  h <- .tablero_publicar_resumen(fx$sid)$html
+  real <- fx$info$partes$cifras
+  est <- h$partes$cifras
+  message(sprintf("[html-unico mapas] cifras estimadas %d, reales %d (%+.1f %%); total estimado %d, real %d",
+                  as.integer(est), as.integer(real), 100 * (est - real) / real,
+                  as.integer(h$peso_estimado_bytes), as.integer(fx$info$peso_bytes)))
+  expect_gte(est, real)
+  expect_lte(est, 1.3 * real)
+  # Los resultados de mapa son la mayor parte de las cifras de este tablero.
+  ix <- .tablero_paquete_leer(file.path(fx$carpeta, "indice.json"))
+  datos <- Filter(function(a) identical(a$clase, "datos"), ix$archivos)
+  expect_gt(length(datos), 5L)
+})

@@ -291,7 +291,10 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
   catalogo <- .tablero_geo_catalogo(nivel)
   ubi_est <- vapply(emp$emparejadas, `[[`, "", "ubigeo")
   propio <- emp$nivel == nivel
-  codigo_de <- stats::setNames(vapply(emp$emparejadas, `[[`, "", "codigo"), ubi_est)
+  # Varias opciones pueden ir a la misma área (dashboard_tablero_geo_areas.R): el área lleva
+  # el código de la primera y, en `codigos`, el de todas.
+  cod_est <- vapply(emp$emparejadas, `[[`, "", "codigo")
+  codigo_de <- stats::setNames(cod_est, ubi_est)
   del_estudio <- unique(substr(ubi_est, 1L, dig))
   faltan <- setdiff(del_estudio, names(catalogo))
   cajas <- do.call(rbind, lapply(catalogo[intersect(del_estudio, names(catalogo))], `[[`, "caja"))
@@ -308,6 +311,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
   areas <- lapply(Filter(toca, unname(catalogo)), function(a) {
     list(ubigeo = a$ubigeo, nombre = a$nombre, estudio = a$ubigeo %in% del_estudio,
          codigo = if (propio && a$ubigeo %in% ubi_est) unname(codigo_de[[a$ubigeo]]) else NA_character_,
+         codigos = if (propio && a$ubigeo %in% ubi_est) as.list(unname(cod_est[ubi_est == a$ubigeo])) else list(),
          contorno = a$contorno, centro = round(a$centro, decimales),
          anillos = .tablero_geo_simplificar(a$anillos, tol, decimales))
   })
@@ -389,34 +393,10 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
   list(tipo = "codigo", codigo = cod)
 }
 
-#' Áreas del resultado de un mapa: por categoría emparejada, su cifra y su base
-#' @keywords internal
-.tablero_geo_areas_resultado <- function(res, emp, cifra, modo, catalogo) {
-  celdas <- c(res$celdas, res$grupos %||% list())
-  lapply(emp$emparejadas, function(e) {
-    if (identical(cifra$tipo, "cobertura")) {
-      c0 <- Filter(function(c) identical(c$codigo, e$codigo), res$celdas)
-      base <- res$base
-    } else {
-      col <- Filter(function(c) identical(c$segmento_codigo, e$codigo), res$celdas)
-      base <- if (length(col)) col[[1]]$denominador else NA_integer_
-      c0 <- if (is.null(cifra)) list() else Filter(function(c) identical(c$codigo, cifra$codigo) && identical(c$segmento_codigo, e$codigo), celdas)
-    }
-    c0 <- if (length(c0)) c0[[1]] else NULL
-    base <- as.integer(base %||% NA_integer_)
-    sin_casos <- !is.na(base) && base == 0L
-    estado <- if (sin_casos) "sin_casos" else if (is.null(cifra)) NA_character_ else (c0$estado %||% "suprimida")
-    list(codigo = e$codigo, etiqueta = e$etiqueta, ubigeo = e$ubigeo,
-         valor = if (!sin_casos && identical(estado, "publicable")) as.numeric(c0$valor %||% NA_real_) else NA_real_,
-         n = if (modo$mostrar_casos && !is.null(c0)) as.integer(c0$n %||% NA_integer_) else NA_integer_,
-         base = base, estado = estado,
-         base_pequena = !modo$estricta && !is.na(base) && base > 0L && base < modo$umbral,
-         centro = catalogo[[e$ubigeo]]$centro)
-  })
-}
-
 #' Resultado de un bloque de mapa con la forma común de un resultado más `territorio`
 #'
+#' Las áreas, su orden y las cuentas del territorio salen de dashboard_tablero_geo_areas.R;
+#' varias opciones con el mismo ubigeo se calculan juntas en su área.
 #' @param documento Documento normalizado (da `territorio` y el modo de las cifras).
 #' @param corte Corte del lector ya declarado.
 #' @keywords internal
@@ -426,15 +406,19 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
   var <- emp$variable
   consulta <- .tablero_geo_consulta(bloque, var)
   gc <- .tablero_geo_corte(if (isFALSE(bloque$consulta$cortes)) NULL else corte, var)
+  grupos <- .tablero_geo_grupos(emp)
+  fus <- .tablero_geo_fuente_fusionada(fuente, var, grupos, con_cruces = !is.null(consulta$cruce))
   # La base de cada área es la de su columna: se lee con los casos y se quitan al final
   # si el documento no los muestra (dashboard_tablero_modo.R).
   modo <- .tablero_modo(fuente, .tablero_minimo_normalizar(minimo))
-  con_casos <- fuente; con_casos$mostrar_casos <- TRUE
+  con_casos <- fus$fuente; con_casos$mostrar_casos <- TRUE
   res <- .tablero_resolver_consulta(con_casos, consulta, gc$corte, minimo, filtros = documento$cortes,
-                                    agrupaciones = documento$agrupaciones, filtro_pagina = filtro_pagina,
+                                    agrupaciones = documento$agrupaciones,
+                                    filtro_pagina = .tablero_geo_filtro_fusionado(filtro_pagina, var, fus$mapa),
                                     bloque = bloque$id)
   cifra <- .tablero_geo_cifra(bloque, consulta, res)
-  areas <- .tablero_geo_areas_resultado(res, emp, cifra, modo, .tablero_geo_catalogo(emp$nivel))
+  ag <- .tablero_geo_areas_de_grupos(res, grupos, emp, cifra, modo, .tablero_geo_catalogo(emp$nivel))
+  areas <- ag$areas
   if (!modo$mostrar_casos) {
     res$celdas <- .tablero_modo_sin_casos(res$celdas)
     if (!is.null(res$grupos)) res$grupos <- .tablero_modo_sin_casos(res$grupos)
@@ -449,7 +433,9 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
       mensaje = "El mapa de resultado no tiene elegida la opción, la agrupación o el promedio que muestra en cada área.")
   }
   res$avisos <- avisos
-  res$territorio <- list(variable = var, nivel = emp$nivel, cifra = cifra, areas = areas, sin_area = emp$sin_area)
+  res$territorio <- list(variable = var, nivel = emp$nivel, cifra = cifra, areas = areas, sin_area = emp$sin_area,
+                         umbral = if (modo$estricta) NA_integer_ else as.integer(modo$umbral),
+                         cuentas = .tablero_geo_cuentas(fuente, territorio, emp, areas, ag$con_casos))
   res
 }
 

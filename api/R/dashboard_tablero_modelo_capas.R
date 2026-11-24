@@ -383,8 +383,10 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
     }
     list(codigo = par$codigo, ubigeo = ubigeo)
   })
+  # Un código es una opción: va a un área sola. Un ubigeo sí puede repetirse: varias
+  # opciones en una misma área (una capital y el resto de su departamento) se suman en
+  # el mapa (dashboard_tablero_geo_areas.R).
   .tablero_exigir_unicos(vapply(ambitos, `[[`, "", "codigo"), "áreas del territorio")
-  .tablero_exigir_unicos(vapply(ambitos, `[[`, "", "ubigeo"), "áreas del territorio")
   list(variable = var, nivel = nivel, ambitos = ambitos)
 }
 
