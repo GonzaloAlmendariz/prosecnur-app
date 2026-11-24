@@ -100,13 +100,13 @@ const elegir = async (texto: string) => {
   await asentar();
 };
 const ficha = (texto: string) => [...(tarjeta()?.querySelectorAll<HTMLElement>(".tb-tarj-ficha") ?? [])].find((b) => b.textContent === texto);
-const boton = (texto: string) => [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].find((b) => b.textContent?.includes(texto));
+const boton = (texto: string) => [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").includes(texto));
 const pulsar = async (el: HTMLElement | null | undefined) => {
   if (!el) throw new Error("sin control");
   await act(async () => el.click());
   await asentar();
 };
-const fuera = () => document.querySelector(".tb-pres-fuera")?.textContent ?? null;
+const fuera = () => [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].some((b) => b.textContent === "Volver al guion");
 const cuenta = () => document.querySelector(".tb-pres-cuenta")?.textContent;
 const guardarEscena = async () => pulsar(boton("Guardar como escena"));
 const ultimoPaso = (i: number): Escena => {
@@ -152,7 +152,7 @@ describe("guardar la tarjeta de diferencias", () => {
     // Sin columna de texto que dejar vacía al quitar la tarjeta en Armar.
     expect(ultimoPaso(iLaboral + 1)).toMatchObject({ elementos: [], apoyo: "", composicion: "uno-ancho" });
     expect(cuenta()).toBe(`${iLaboral + 2} de ${BASE.recorridos[0].pasos.length + 1}`);
-    expect(fuera()).toBeNull();
+    expect(fuera()).toBe(false);
     expect(tarjeta()?.querySelector(".tb-tarj-filas")?.textContent).toBe(enVivo);
     expect(pedidos.length).toBe(antes);
   });
@@ -202,7 +202,7 @@ describe("guardar la tarjeta de diferencias", () => {
 describe("la tarjeta guardada en Presentar", () => {
   it("se ve dentro del guion, con su opción marcada, y se pide con el bloque y el corte de la escena", async () => {
     await montar(conTarjetaEn("s-puerto"), indiceDe(BASE, "s-puerto"));
-    expect(fuera()).toBeNull();
+    expect(fuera()).toBe(false);
     expect(tarjeta()?.textContent).toContain("Grupo de E_niv");
     expect(pedidos).toEqual([{ variable: "L_sit", codigo: "1", por: "E_niv", otra: null, corte: [{ variable: "E_dist", codigo: "3" }], bloque: "b_lab" }]);
   });
@@ -211,7 +211,7 @@ describe("la tarjeta guardada en Presentar", () => {
     await montar(conTarjetaEn("s-laboral"), iLaboral);
     retener = { soltar: [] };
     await pulsar(ficha("Sexo"));
-    expect(fuera()).toBe("Fuera del guion");
+    expect(fuera()).toBe(true);
     // Mientras llega la nueva, la guardada queda a la vista: la tarjeta no se vacía.
     expect(tarjeta()?.textContent).toContain("Grupo de E_niv");
     expect(tarjeta()?.getAttribute("aria-busy")).toBe("true");
@@ -223,7 +223,7 @@ describe("la tarjeta guardada en Presentar", () => {
     expect(ficha("Sexo")?.getAttribute("aria-pressed")).toBe("true");
     const antes = pedidos.length;
     await pulsar(boton("Volver al guion"));
-    expect(fuera()).toBeNull();
+    expect(fuera()).toBe(false);
     expect(tarjeta()?.textContent).toContain("Grupo de E_niv");
     expect(pedidos.length).toBe(antes);
   });
@@ -232,10 +232,11 @@ describe("la tarjeta guardada en Presentar", () => {
     await montar(conTarjetaEn("s-laboral"), iLaboral);
     await pulsar(tarjeta()?.querySelector<HTMLElement>(".tb-tarj-cerrar"));
     expect(tarjeta()).toBeNull();
-    expect(fuera()).toBe("Fuera del guion");
+    expect(fuera()).toBe(true);
     await tecla("Escape", document.body);
     expect(tarjeta()?.textContent).toContain("Grupo de E_niv");
     expect(salio).toBe(-1);
+    await esperar(720);
     await tecla("Escape", document.body);
     expect(salio).toBe(iLaboral);
   });

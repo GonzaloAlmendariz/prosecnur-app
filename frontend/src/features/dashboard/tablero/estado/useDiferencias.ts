@@ -1,8 +1,9 @@
 /**
  * Pide la tarjeta de diferencias al motor (`POST /api/dashboard/tablero/diferencias`, contrato E3, sección 20) con
  * cancelación: un pedido nuevo cancela el anterior (`AbortSignal`) y una respuesta vieja nunca pisa a una nueva (cada
- * respuesta se compara con la clave del pedido vigente al llegar). Mientras espera conserva la última tarjeta, para que
- * la tarjeta no se vacíe al cambiar de grupo.
+ * respuesta se compara con la clave del pedido vigente al llegar). Mientras espera otro grupo u otra respuesta de la misma
+ * opción conserva la última tarjeta, para que no se vacíe; con otra opción, otro gráfico u otro corte no: sus cifras no son
+ * las de esta. Un pedido ya respondido no se repite (volver a un paso), hasta que las cifras del tablero se olvidan.
  *
  * Lo que llega se proyecta con `tarjetaDibujable` (lo mismo que dibujará el visor). Las anomalías del normalizador no
  * se enseñan: van a la consola de desarrollo.
@@ -14,6 +15,7 @@ import { useEffect, useRef, useState } from "react";
 import { apiTableroDiferencias, ErrorDeDiferencias, type PedidoDeDiferencias, type RespuestaDeDiferencias } from "../../../../api/dashboardTableroDiferencias";
 import { tarjetaDibujable, type CargaDeTarjeta, type TarjetaDibujable } from "../modelo/tarjetaDeDiferencias";
 import { causaEnLlano, CAUSA_GENERAL } from "./causaDeError";
+import { epocaDeResultados } from "./useResultados";
 
 export type PedirDiferencias = (pedido: PedidoDeDiferencias, opciones: { signal?: AbortSignal }) => Promise<RespuestaDeDiferencias>;
 
@@ -25,6 +27,12 @@ export const CAUSA_INTERNA_DE_LA_TARJETA = "La tarjeta no se pudo calcular por u
 /** La clave de un pedido: dos pedidos con la misma clave piden lo mismo. */
 export const claveDelPedido = (p: PedidoDeDiferencias): string =>
   JSON.stringify([p.variable, String(p.codigo), p.por, p.otra ?? null, (p.corte ?? []).map((f) => `${f.variable}=${f.codigo}`), p.bloque ?? null, p.base_datos ?? null]);
+
+/** De qué es la tarjeta, sin el grupo con que se compara. */
+const claveDeLaOpcion = (p: PedidoDeDiferencias): string => claveDelPedido({ ...p, por: "", otra: null });
+
+/** Cuántas tarjetas ya respondidas se recuerdan mientras se presenta. */
+const TOPE_DE_RESPONDIDAS = 60;
 
 /** La causa que dice la tarjeta de un pedido que falló. */
 export function causaDeLaTarjeta(error: unknown, rotulo: (variable: string) => string): string {
@@ -46,10 +54,18 @@ export function registrarAnomalias(r: Pick<RespuestaDeDiferencias, "anomalias">,
 
 const DESARROLLO = typeof import.meta !== "undefined" && import.meta.env?.DEV === true;
 
+type Estado = { clave: string | null; opcion: string | null; tarjeta: TarjetaDibujable | null; carga: CargaDeTarjeta };
+const CARGANDO: CargaDeTarjeta = { estado: "cargando" };
+const LISTA: CargaDeTarjeta = { estado: "listo" };
+const SIN_PEDIDO: Estado = { clave: null, opcion: null, tarjeta: null, carga: CARGANDO };
+
 /** La tarjeta del pedido vigente (o `null` sin pedido). */
 export function useDiferencias(pedido: PedidoDeDiferencias | null, rotulo: (variable: string) => string, pedir: PedirDiferencias = apiTableroDiferencias): DiferenciasPedidas {
   const clave = pedido ? claveDelPedido(pedido) : null;
-  const [estado, setEstado] = useState<{ clave: string | null; tarjeta: TarjetaDibujable | null; carga: CargaDeTarjeta }>({ clave: null, tarjeta: null, carga: { estado: "cargando" } });
+  const opcion = pedido ? claveDeLaOpcion(pedido) : null;
+  const [estado, setEstado] = useState<Estado>(SIN_PEDIDO);
+  // Viven con quien presenta: el documento no se edita mientras tanto. Otra base u otra configuración las olvida.
+  const respondidas = useRef({ epoca: -1, porClave: new Map<string, TarjetaDibujable>() });
   const vigente = useRef<string | null>(null);
   const pedidoRef = useRef(pedido);
   pedidoRef.current = pedido;
@@ -59,25 +75,40 @@ export function useDiferencias(pedido: PedidoDeDiferencias | null, rotulo: (vari
     vigente.current = clave;
     const p = pedidoRef.current;
     if (!clave || !p) {
-      setEstado({ clave: null, tarjeta: null, carga: { estado: "cargando" } });
+      setEstado(SIN_PEDIDO);
+      return undefined;
+    }
+    const epoca = epocaDeResultados();
+    if (respondidas.current.epoca !== epoca) respondidas.current = { epoca, porClave: new Map() };
+    const { porClave } = respondidas.current;
+    const ya = porClave.get(clave);
+    if (ya) {
+      setEstado({ clave, opcion, tarjeta: ya, carga: LISTA });
       return undefined;
     }
     const control = new AbortController();
-    setEstado((e) => ({ clave, tarjeta: e.tarjeta, carga: { estado: "cargando" } }));
+    const laDeAntes = (e: Estado) => (e.opcion === opcion ? e.tarjeta : null);
+    setEstado((e) => ({ clave, opcion, tarjeta: laDeAntes(e), carga: CARGANDO }));
     pedir(p, { signal: control.signal }).then(
       (r) => {
         if (control.signal.aborted || vigente.current !== clave) return;
         registrarAnomalias(r, DESARROLLO);
-        setEstado({ clave, tarjeta: tarjetaDibujable(r), carga: { estado: "listo" } });
+        const tarjeta = tarjetaDibujable(r);
+        if (epoca === epocaDeResultados()) porClave.set(clave, tarjeta);
+        for (const vieja of porClave.keys()) {
+          if (porClave.size <= TOPE_DE_RESPONDIDAS) break;
+          porClave.delete(vieja);
+        }
+        setEstado({ clave, opcion, tarjeta, carga: LISTA });
       },
       (err: unknown) => {
         if (control.signal.aborted || vigente.current !== clave) return;
-        setEstado((e) => ({ clave, tarjeta: e.tarjeta, carga: { estado: "error", causa: causaDeLaTarjeta(err, rotuloRef.current) } }));
+        setEstado((e) => ({ clave, opcion, tarjeta: laDeAntes(e), carga: { estado: "error", causa: causaDeLaTarjeta(err, rotuloRef.current) } }));
       },
     );
     return () => control.abort();
-  }, [clave, pedir]);
-  if (!clave) return { tarjeta: null, carga: { estado: "cargando" } };
+  }, [clave, opcion, pedir]);
+  if (!clave) return { tarjeta: null, carga: CARGANDO };
   // Hasta que el efecto corra con la clave nueva, se espera (nunca una respuesta de otro pedido como si fuera esta).
-  return estado.clave === clave ? { tarjeta: estado.tarjeta, carga: estado.carga } : { tarjeta: estado.tarjeta, carga: { estado: "cargando" } };
+  return estado.clave === clave ? { tarjeta: estado.tarjeta, carga: estado.carga } : { tarjeta: estado.opcion === opcion ? estado.tarjeta : null, carga: CARGANDO };
 }

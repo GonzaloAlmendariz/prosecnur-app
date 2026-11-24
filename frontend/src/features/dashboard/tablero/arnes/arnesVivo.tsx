@@ -23,7 +23,7 @@ import type { PedidoResolver } from "../../../../api/dashboardTablero";
 import { categoriasDeLaFuente } from "../estado/categoriasDeLaFuente";
 import { useFuenteDeEscenasEnVivo } from "../estado/useCargasEnVivo";
 import { useTableroStore } from "../estado/useTableroStore";
-import { useVivoStore } from "../estado/useVivoStore";
+import { pasoPropuesto, pasoVigente, useVivoStore } from "../estado/useVivoStore";
 import { rotuloPropioDelFiltro } from "../modelo/bases";
 import type { Tablero } from "../modelo/tipos";
 import { Presentacion } from "../vista/Presentacion";
@@ -49,7 +49,7 @@ window.__arnesVivo = {
   estadoDeGuardado: () => useTableroStore.getState().estadoDeGuardado,
   vivo: () => {
     const s = useVivoStore.getState();
-    return { escena: s.escena, vigente: s.vigente, propuesta: s.propuesta, mensaje: s.mensaje };
+    return { escena: s.escena, paso: pasoVigente(s), propuesto: pasoPropuesto(s), hilos: s.hilos, mensaje: s.mensaje };
   },
 };
 

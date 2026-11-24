@@ -12,6 +12,7 @@
  */
 
 import { useEffect, useRef, type CSSProperties } from "react";
+import { Maximize2 as Maximize } from "../../../../vendor/lucide-react";
 import { modoDeCruce } from "../bloques/Cruce";
 import { EstadoVacio } from "../bloques/estados";
 import { gruposConCasos } from "../bloques/gruposSinCasos";
@@ -51,6 +52,12 @@ export type BloqueDeEscenaProps = {
   marca?: Resaltado;
   /** Responder en vivo: la respuesta pedida espera las cifras de este gráfico (la señal se ve sobre él). */
   esperando?: boolean;
+  /** Presentar en la app: pone este gráfico en foco (con su botón); sin esto, el gráfico no se puede enfocar. */
+  alFoco?: () => void;
+  /** El gráfico se puede poner en foco, o ya lo está (los gestos lo reconocen por él). */
+  enfocable?: boolean;
+  /** Nombre del gráfico, para el botón "Foco". */
+  nombre?: string;
   /** Forma común de los gráficos comparados de la escena (`formaDeLaEscena`); sin ella, la que cabe en su lugar. */
   formaComun?: FormaComparada | null;
 };
@@ -84,10 +91,9 @@ function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): C
   return { ...carga, resultado: { ...carga.resultado, partes: carga.resultado.partes.filter((p) => propias.has(p.clave)) } };
 }
 
-export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, marca = null, esperando = false, formaComun = null }: BloqueDeEscenaProps) {
-  // La opción bajo el puntero o con el foco, con su celda: el clic la usa. El clic llega de la marca del gráfico (que
-  // tiene su propio foco y responde a Intro y Espacio), así que se escucha en el lugar del bloque y no lo vuelve un
-  // control.
+export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, marca = null, esperando = false, formaComun = null, alFoco, enfocable = alFoco !== undefined, nombre = "" }: BloqueDeEscenaProps) {
+  // La opción bajo el puntero o con el foco, con su celda. El clic llega de la marca del gráfico (que tiene su propio foco
+  // y responde a Intro y Espacio), así que se escucha en el lugar del bloque y no lo vuelve un control.
   const encima = useRef<{ r: NonNullable<Resaltado>; celda: Celda | null } | null>(null);
   const lugarDelBloque = useRef<HTMLDivElement | null>(null);
   const alOpcionRef = useRef(alOpcion);
@@ -105,8 +111,14 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
     const alClic = (e: MouseEvent) => {
       const t = e.target instanceof Element ? e.target : null;
       const m = t?.closest('[data-marca="si"]');
-      const r = encima.current;
-      if (!m || !r) return;
+      if (!m) return;
+      // La marca tocada dice su opción (`detalleDelBloque.tsx`, al bajar el puntero): con un toque el puntero ya salió de ella.
+      const antes = encima.current;
+      encima.current = null;
+      m.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, button: -1 }));
+      const r = encima.current ?? antes;
+      encima.current = antes;
+      if (!r) return;
       const c = cargaRef.current;
       // Un clic que dispara el teclado (Intro, Espacio) no tiene punto: la flecha del menú apunta al centro.
       const punto = e.detail === 0 ? null : { x: e.clientX, y: e.clientY };
@@ -173,8 +185,9 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
     : undefined;
   return (
     <div
-      className={`tb-esc-bloque tb-lam-slot is-grafico${forma}${alOpcion ? " is-vivo" : ""}`}
+      className={`tb-esc-bloque tb-lam-slot is-grafico${forma}${alOpcion ? " is-vivo" : ""}${enfocable ? " is-enfocable" : ""}`}
       {...comun}
+      data-alto={lugar.h}
       data-zoom-max={lugar.zoom}
       data-zoom-min={lugar.zoomMin}
       data-zoom-preferido={lugar.zoomPreferido}
@@ -184,6 +197,14 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       aria-busy={esperando || undefined}
       ref={lugarDelBloque}
     >
+      {alFoco ? (
+        <span className="tb-esc-foco-caja">
+          <button type="button" className="tb-esc-foco" aria-label={`Foco: ${nombre}`} title="Foco (Z)" onClick={alFoco}>
+            <Maximize aria-hidden="true" />
+            Foco
+          </button>
+        </span>
+      ) : null}
       {cabeza}
       <div className="tb-lam-bloque" data-tipo={dibujo.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
         <Componente bloque={dibujo} carga={cargaDelTramo(carga, dibujo, original)} contexto={contexto} resaltado={marca ?? (propio ? { variable: propio.variable, codigo: propio.codigo } : null)} alResaltar={alResaltar} />

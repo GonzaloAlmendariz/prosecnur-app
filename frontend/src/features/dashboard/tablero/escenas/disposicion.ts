@@ -1,0 +1,139 @@
+/**
+ * Gráfico en foco: dónde va cada cosa (`docs/qa/diseno-grafico-en-foco-2026-11-24.md`, sección 3, con las medidas de la
+ * guía del prototipo, `foco.js` y `repisa.js`). Todo en unidades de lámina (1280 x 720).
+ *
+ * El marco del foco sustituye a la ceja y el titular: hilo (y 20) y título (y 52), con los filtros puestos a su derecha. Con
+ * la fila de mandos (y 112) la zona empieza en 168 y mide 464; mientras esa fila no exista, sube a 128 y mide 504. El pie no
+ * cambia de lugar: la repisa, con los demás gráficos, va dentro de él, alineada a la derecha, y no quita
+ * alto. Las cajas salen de la disposición, nunca del contenido.
+ *
+ * Archivo puro, sin store: lo comparten la app y el visor publicado. Lo prueba `disposicion.test.ts`.
+ */
+
+import { LETRA_MINIMA, ZONA, type Caja, type LugarDeBloque } from "./reparto";
+
+/** Zona del foco, de dos a la vista y de una relación. */
+export const ZONA_DE_FOCO: Caja = { x: 72, y: 128, w: 1136, h: 504 };
+/** Lo que la zona gana sin la fila de mandos: un gráfico corto también lo reparte entre sus filas. */
+const ALTO_RECUPERADO = ZONA_DE_FOCO.h - 464;
+/** Ancho de la tarjeta de diferencias en foco y hueco entre columnas. */
+export const TARJETA_EN_FOCO = 432;
+export const HUECO_EN_FOCO = 40;
+/** Canal por donde pasa la línea de una relación. */
+export const CANAL_DE_RELACION = 88;
+const FUENTE_DE_RELACION = 484;
+
+/** Piezas del marco. */
+export const HILO: Caja = { x: 72, y: 20, w: 1000, h: 32 };
+export const TITULO_DE_FOCO: Caja = { x: 72, y: 52, w: 936, h: 56 };
+/** Con filtros puestos, el título cede la derecha de su fila. */
+export const TITULO_CON_FICHAS: Caja = { ...TITULO_DE_FOCO, w: 632 };
+export const FICHAS_DE_FOCO: Caja = { x: 728, y: 62, w: 480, h: 36 };
+export const LOGO_EN_FOCO = 23;
+
+/** La repisa dentro del pie: termina en `x2`, con un ancho de pieza según cuántas sean. */
+export const REPISA = { x2: 1088, y: 660, h: 52, hueco: 12, anchos: [304, 258, 202] as const, silueta: { x: 8, y: 6, w: 64, h: 40 } };
+export const TOPE_DE_REPISA = 3;
+/** Escala desde la que la repisa deja de mostrar la silueta: el nombre no cabría. */
+export const ESCALA_CHICA = 0.8;
+
+/** Letra del cuerpo de un bloque del tablero, en píxeles: la escala de un lugar es su letra entre esta. */
+const LETRA_DEL_BLOQUE = 13;
+const escalaDe = (letra: number) => Math.round((letra / LETRA_DEL_BLOQUE) * 100) / 100;
+
+export type VisibleEnFoco = { clave: string; x: number; w: number; letra: number };
+
+/** Qué gráficos se ven, con su columna y su letra mayor. Con la tarjeta queda uno solo, junto a ella. */
+export function columnasDeFoco(claves: readonly string[], conTarjeta: boolean, relacion = false): VisibleEnFoco[] {
+  const Z = ZONA_DE_FOCO;
+  if (!claves.length) return [];
+  if (conTarjeta) return [{ clave: claves[0], x: Z.x, w: Z.w - TARJETA_EN_FOCO - HUECO_EN_FOCO, letra: 21 }];
+  if (claves.length === 1) return [{ clave: claves[0], x: Z.x, w: Z.w, letra: 26 }];
+  if (relacion) {
+    const x = Z.x + FUENTE_DE_RELACION + CANAL_DE_RELACION;
+    return [
+      { clave: claves[0], x: Z.x, w: FUENTE_DE_RELACION, letra: 17.5 },
+      { clave: claves[1], x, w: Z.x + Z.w - x, letra: 17.5 },
+    ];
+  }
+  const mitad = (Z.w - HUECO_EN_FOCO) / 2;
+  return [
+    { clave: claves[0], x: Z.x, w: mitad, letra: 18 },
+    { clave: claves[1], x: Z.x + mitad + HUECO_EN_FOCO, w: mitad, letra: 18 },
+  ];
+}
+
+/** El lugar de cada gráfico a la vista. */
+export function repartirEnFoco(claves: readonly string[], conTarjeta: boolean, relacion = false): LugarDeBloque[] {
+  return columnasDeFoco(claves, conTarjeta, relacion).map((c, i) => ({
+    clave: c.clave,
+    x: c.x,
+    y: ZONA_DE_FOCO.y,
+    w: c.w,
+    h: ZONA_DE_FOCO.h,
+    zoom: escalaDe(c.letra),
+    zoomMin: escalaDe(LETRA_MINIMA),
+    principal: i === 0,
+  }));
+}
+
+/** La caja de la tarjeta de diferencias en foco. */
+export const cajaDeLaTarjetaEnFoco = (): Caja => ({ x: ZONA_DE_FOCO.x + ZONA_DE_FOCO.w - TARJETA_EN_FOCO, y: ZONA_DE_FOCO.y, w: TARJETA_EN_FOCO, h: ZONA_DE_FOCO.h });
+
+/**
+ * Los gráficos de la repisa: los de la escena que no están a la vista, en su orden. Con más de tres (la vista general de
+ * una página), los tres que siguen al que está en foco. La pareja de la tarjeta, si hay, va primero.
+ */
+export function clavesDeLaRepisa(orden: readonly string[], visibles: readonly string[], pareja: string | null = null): string[] {
+  let resto = orden.filter((k) => !visibles.includes(k));
+  if (resto.length > TOPE_DE_REPISA) {
+    const desde = orden.indexOf(visibles[0] ?? "");
+    resto = [...orden.slice(desde + 1), ...orden.slice(0, Math.max(0, desde))].filter((k) => !visibles.includes(k)).slice(0, TOPE_DE_REPISA);
+  }
+  return pareja && !visibles.includes(pareja) ? [pareja, ...resto.filter((k) => k !== pareja)].slice(0, TOPE_DE_REPISA) : resto;
+}
+
+export type LugarEnRepisa = Caja & { silueta: Caja };
+
+/** El lugar de la pieza `i` de `n`. Con menos piezas, cada una es más ancha para que su nombre quepa. */
+export function lugarEnRepisa(i: number, n: number): LugarEnRepisa {
+  const w = REPISA.anchos[Math.min(Math.max(1, n), TOPE_DE_REPISA) - 1];
+  const x = REPISA.x2 - (n * w + (n - 1) * REPISA.hueco) + i * (w + REPISA.hueco);
+  const s = REPISA.silueta;
+  return { x, y: REPISA.y, w, h: REPISA.h, silueta: { x: x + s.x, y: REPISA.y + s.y, w: s.w, h: s.h } };
+}
+
+/** Ancho que la base del pie puede usar con `n` piezas en la repisa; sin repisa, sin límite. */
+export const anchoDeLaBase = (n: number): number | null => (n > 0 ? lugarEnRepisa(0, n).x - ZONA.x - 24 : null);
+
+/** Letra y alto de un gráfico en foco, medidos en el DOM por quien lo dibuja. */
+export type MedidaDeFoco = {
+  tipo: string;
+  comparado: boolean;
+  /** Filas que se reparten el alto. */
+  filas: number;
+  /** Alto natural del gráfico con su enunciado, en unidades de lámina. */
+  natural: number;
+  /** Letra del bloque, en unidades de lámina. */
+  letra: number;
+  conTarjeta: boolean;
+};
+
+/** Tipos que ocupan el alto entero: su dibujo crece con su caja. */
+const A_TODO_EL_ALTO = new Set(["dona", "mapa_cobertura", "mapa_resultado", "radar", "lineas", "dispersion"]);
+
+/**
+ * Alto de un gráfico en foco: su alto natural más un aire por fila, hasta el de la zona. Uno corto no queda perdido arriba y
+ * uno largo no se aprieta. Junto a la tarjeta, con más de dos filas, llega a su misma altura.
+ */
+export function altoEnFoco(m: MedidaDeFoco): number {
+  const tope = ZONA_DE_FOCO.h;
+  if (A_TODO_EL_ALTO.has(m.tipo) && !m.comparado) return tope;
+  if (!m.filas) return Math.min(tope, m.natural);
+  if (m.conTarjeta && m.filas > 2) return tope;
+  const aire = m.comparado ? 1.5 : m.tipo === "escala" ? 2.6 : m.filas <= 3 ? 2.8 : 2.4;
+  return Math.min(tope, m.natural + m.filas * aire * m.letra + ALTO_RECUPERADO);
+}
+
+/** Grueso de la barra, en em de la letra: un tercio del paso de fila, entre 0.8 y 1.5. */
+export const gruesoDeBarra = (alto: number, filas: number, letra: number): number => (filas > 0 && letra > 0 ? Math.round(Math.max(0.8, Math.min(1.5, (alto / filas / letra) * 0.34)) * 100) / 100 : 0.8);

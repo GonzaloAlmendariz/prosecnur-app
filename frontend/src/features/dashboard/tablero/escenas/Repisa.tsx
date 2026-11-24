@@ -1,0 +1,41 @@
+/**
+ * Repisa del gráfico en foco (diseño, sección 3; prototipo, `repisa.js`): los demás gráficos de la escena dentro del pie, con
+ * su silueta y su nombre. Pulsar uno lo pone en foco y el que estaba baja a su lugar. No pide cifras.
+ *
+ * Sin `alFoco` (la capa que sale) las piezas solo se ven. Superficie publicada: sin store, sin `src/lib`, `src/api` ni
+ * `src/components`.
+ */
+
+import type { TipoBloque } from "../modelo/tipos";
+import { lugarEnRepisa } from "./disposicion";
+import { Silueta } from "./Silueta";
+
+export type PiezaDeRepisa = { clave: string; nombre: string; tipo: TipoBloque };
+
+export function Repisa({ piezas, alFoco }: { piezas: readonly PiezaDeRepisa[]; alFoco?: (clave: string) => void }) {
+  if (!piezas.length) return null;
+  return (
+    <div className="tb-esc-repisa" role="group" aria-label="Gráficos de la escena" data-qa-geometry-group="repisa-de-foco" data-qa-geometry-contract="equal">
+      {piezas.map((p, i) => {
+        const l = lugarEnRepisa(i, piezas.length);
+        return (
+          <button
+            key={p.clave}
+            type="button"
+            className="tb-esc-rep"
+            aria-label={`Foco: ${p.nombre}`}
+            title={p.nombre}
+            data-qa-geometry-member=""
+            style={{ left: `${l.x}px`, top: `${l.y}px`, width: `${l.w}px`, height: `${l.h}px` }}
+            onClick={alFoco ? () => alFoco(p.clave) : undefined}
+          >
+            <span className="tb-esc-rep-lugar" data-esc-silueta={p.clave}>
+              <Silueta tipo={p.tipo} />
+            </span>
+            <span className="tb-esc-rep-txt">{p.nombre}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}

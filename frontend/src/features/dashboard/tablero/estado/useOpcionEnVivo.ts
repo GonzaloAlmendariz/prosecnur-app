@@ -17,10 +17,13 @@
 import { useCallback, useMemo } from "react";
 import type { PedidoDeDiferencias } from "../../../../api/dashboardTableroDiferencias";
 import type { Resaltado } from "../modelo/contratoVista";
-import { causaDeNoGuardar, conTarjeta, escenaEnVivo, PREFIJO_TRAIDO, sinTarjeta, type ContextoEnVivo, type EstadoEnVivo, type PreguntaEnVivo } from "../modelo/consultasEnVivo";
+import { causaDeNoGuardar, conTarjeta, PREFIJO_TRAIDO, sinTarjeta, type ContextoEnVivo, type EstadoEnVivo, type PreguntaEnVivo } from "../modelo/consultasEnVivo";
 import { POR_EL_TOTAL, type TarjetaParaDibujar } from "../modelo/tarjetaDeDiferencias";
 import type { DiferenciasDeEscena, Escena } from "../modelo/tipos";
+import { esGrupo } from "../bloques/grupos";
 import { claveDeEntrada } from "../escenas/entradas";
+import type { EscenaDelPaso } from "../escenas/escenaDelPaso";
+import type { Paso } from "../modelo/exploracion";
 import type { AccionesDeTarjeta, OpcionDeEscena } from "../escenas/fuente";
 import {
   causaDelGrupo,
@@ -33,7 +36,7 @@ import {
   type OpcionDelMenu,
 } from "../vista/opcion/modeloDelMenu";
 import { useDiferencias, type PedirDiferencias } from "./useDiferencias";
-import { useVivoStore } from "./useVivoStore";
+import { pasoVigente, useVivoStore, type CambioDePaso } from "./useVivoStore";
 
 /**
  * La opción del menú a partir de lo que dijo la marca. En un gráfico partido por grupos (escala apilada, mapa de calor)
@@ -57,16 +60,20 @@ export function opcionDelMenuDesde(op: OpcionDeEscena, preguntas: ReadonlyMap<st
     valor: celda?.valor ?? null,
     n: celda?.n ?? null,
     base: conGrupo ? (celda?.denominador ?? null) : (resultado?.base ?? celda?.denominador ?? null),
+    // El motor rechaza comparar o filtrar por una agrupación ("Otros", un extremo).
+    agrupacion: celda !== null && esGrupo(celda),
   };
 }
 
 export type EntradaDeLaOpcion = {
   ctx: ContextoEnVivo;
   escena: Escena;
-  vigente: EstadoEnVivo;
+  /** El paso que se ve y su escena. */
+  paso: Paso;
+  vista: EscenaDelPaso;
   /** La escena es la del store (lo hecho en vivo es suyo). */
   propia: boolean;
-  proponer: (escena: string, estado: EstadoEnVivo) => void;
+  proponer: (escena: string, estado: EstadoEnVivo, cambio?: CambioDePaso) => void;
   /** La tarjeta guardada de la escena del guion, si tiene una: la abierta en vivo parte de ella mientras llega la suya. */
   guardada: TarjetaParaDibujar | null;
   pedir?: PedirDiferencias;
@@ -79,17 +86,20 @@ export function diferenciasDeLoEnVivo(vivo: Pick<EstadoEnVivo, "tarjeta">, compa
   return { bloque: t.bloque, lado: t.lado, variable: t.variable, codigo: t.codigo, por: comparacion.por, otra: comparacion.por === POR_EL_TOTAL ? null : comparacion.otra };
 }
 
-export function usarOpcionEnVivo({ ctx, escena, vigente, propia, proponer, guardada, pedir }: EntradaDeLaOpcion) {
+export function usarOpcionEnVivo({ ctx, escena, paso, vista: viva, propia, proponer, guardada, pedir }: EntradaDeLaOpcion) {
+  const vigente: EstadoEnVivo = paso.condiciones;
   const menuGuardado = useVivoStore((s) => s.menu);
-  const comparacionGuardada = useVivoStore((s) => s.comparacion);
   const { abrirMenu, cerrarMenu, fijarComparacion } = useVivoStore.getState();
   const opcion = propia ? menuGuardado : null;
   const t = vigente.tarjeta ?? null;
-  const comparacion = propia && t ? comparacionGuardada : null;
+  const comparacion = propia && t ? paso.comparacion : null;
 
   const menu: ModeloDelMenu | null = useMemo(
-    () => (opcion && escena.clase === null ? modeloDelMenu({ ctx, escena, vivo: vigente, comparacion, opcion }) : null),
-    [opcion, ctx, escena, vigente, comparacion],
+    () =>
+      opcion && escena.clase === null
+        ? modeloDelMenu({ ctx, escena, vivo: vigente, comparacion, opcion, disposicion: paso.disposicion, enfocables: viva.enfocables.map((g) => g.clave), clave: claveDeEntrada(opcion) })
+        : null,
+    [opcion, ctx, escena, vigente, comparacion, paso.disposicion, viva.enfocables],
   );
 
   const alOpcion = useCallback(
@@ -106,15 +116,17 @@ export function usarOpcionEnVivo({ ctx, escena, vigente, propia, proponer, guard
       cerrarMenu();
       if (!o || escena.clase !== null) return;
       if (h.tipo === "tarjeta") {
-        fijarComparacion({ por: h.por, otra: h.otra });
-        proponer(escena.id, conTarjeta(vigente, { bloque: o.bloque, lado: o.lado, variable: o.variable, codigo: o.codigo, segmento: o.segmento }));
-      } else if (h.tipo === "estado") proponer(escena.id, h.estado);
+        const { tarjeta } = pasoVigente(useVivoStore.getState(), escena.id).condiciones;
+        // La misma tarjeta con otro grupo es el mismo paso y no recompone la escena.
+        if (tarjeta && tarjeta.bloque === o.bloque && tarjeta.lado === o.lado && tarjeta.variable === o.variable && tarjeta.codigo === o.codigo) fijarComparacion({ por: h.por, otra: h.otra });
+        else proponer(escena.id, conTarjeta(vigente, { bloque: o.bloque, lado: o.lado, variable: o.variable, codigo: o.codigo, segmento: o.segmento }), { comparacion: { por: h.por, otra: h.otra } });
+      } else if (h.tipo === "foco") proponer(escena.id, vigente, { disposicion: { tipo: "foco", clave: h.clave } });
+      else if (h.tipo === "estado") proponer(escena.id, h.estado, h.disposicion ? { disposicion: h.disposicion } : {});
     },
     [cerrarMenu, escena, fijarComparacion, proponer, vigente],
   );
 
   // La tarjeta: el pedido con lo que se ve (filtros de la escena y de en vivo), el bloque y el grupo elegido.
-  const viva = useMemo(() => escenaEnVivo(ctx, escena, vigente), [ctx, escena, vigente]);
   const pedido: PedidoDeDiferencias | null = useMemo(() => {
     if (!t || !comparacion) return null;
     // Un gráfico traído en vivo no está en el documento: se pide por su base, sin bloque.
@@ -136,9 +148,10 @@ export function usarOpcionEnVivo({ ctx, escena, vigente, propia, proponer, guard
     if (!t || !comparacion) return null;
     const corte = variablesDelCorte(ctx, viva, t.bloque, t.lado);
     const pregunta = ctx.preguntas.get(t.variable);
-    // Al pasar de la tarjeta guardada a otro grupo, se queda la guardada mientras llegan las cifras: no se vacía.
+    // Al pasar de la tarjeta guardada a otro grupo, se queda la guardada mientras llegan las cifras: no se vacía. Con un
+    // filtro puesto en vivo, no: sus cifras son de otro corte.
     const d = escena.estado.diferencias;
-    const deLaGuardada = d && d.bloque === t.bloque && d.lado === t.lado && d.variable === t.variable && d.codigo === t.codigo ? (guardada?.tarjeta ?? null) : null;
+    const deLaGuardada = d && !vigente.filtro.length && d.bloque === t.bloque && d.lado === t.lado && d.variable === t.variable && d.codigo === t.codigo ? (guardada?.tarjeta ?? null) : null;
     const grupos = gruposDeComparar(ctx, t.variable, t.segmento?.variable ?? null).map((v) => ({ por: v, texto: ctx.preguntas.get(v)?.nombre || v, causa: causaDelGrupo(corte, t.variable, v) }));
     return {
       tarjeta: pedida.tarjeta ?? (pedida.carga.estado === "cargando" ? deLaGuardada : null),
@@ -146,11 +159,11 @@ export function usarOpcionEnVivo({ ctx, escena, vigente, propia, proponer, guard
       fichas: { grupos, elegida: comparacion.por, otras: (pregunta?.opciones ?? []).filter((o) => o.codigo !== t.codigo), otra: comparacion.otra },
       opcion: { etiqueta: pregunta?.opciones.find((o) => o.codigo === t.codigo)?.etiqueta ?? t.codigo, pregunta: pregunta?.nombre ?? "" },
     };
-  }, [t, comparacion, ctx, viva, pedida, escena, guardada]);
+  }, [t, comparacion, ctx, viva, pedida, escena, guardada, vigente.filtro.length]);
 
   const alFicha = useCallback(
     (por: string, otra: string | null) => {
-      const c = useVivoStore.getState().comparacion;
+      const c = pasoVigente(useVivoStore.getState(), escena.id).comparacion;
       if (!c) return;
       // "Con otra respuesta" desde "Con el total" se parte por el primer grupo que cabe.
       const primero = tarjeta?.fichas.grupos.find((g) => g.causa === null)?.por ?? null;
@@ -158,7 +171,7 @@ export function usarOpcionEnVivo({ ctx, escena, vigente, propia, proponer, guard
       if (!porFinal) return;
       fijarComparacion({ por: porFinal, otra: porFinal === POR_EL_TOTAL ? null : otra });
     },
-    [fijarComparacion, tarjeta],
+    [fijarComparacion, tarjeta, escena.id],
   );
 
   const cerrarTarjeta = useCallback(() => {
@@ -175,12 +188,11 @@ export function usarOpcionEnVivo({ ctx, escena, vigente, propia, proponer, guard
       alFicha: (por, otra) => {
         const porFinal = otra && por === POR_EL_TOTAL ? primerGrupo : por;
         if (!porFinal) return;
-        fijarComparacion({ por: porFinal, otra: porFinal === POR_EL_TOTAL ? null : otra });
-        proponer(escena.id, conTarjeta(vigente, { bloque: d.bloque, lado: d.lado, variable: d.variable, codigo: d.codigo, segmento: null }));
+        proponer(escena.id, conTarjeta(vigente, { bloque: d.bloque, lado: d.lado, variable: d.variable, codigo: d.codigo, segmento: null }), { comparacion: { por: porFinal, otra: porFinal === POR_EL_TOTAL ? null : otra } });
       },
       alCerrar: () => proponer(escena.id, sinTarjeta(vigente, escena)),
     };
-  }, [d, escena, vigente, proponer, fijarComparacion, primerGrupo]);
+  }, [d, escena, vigente, proponer, primerGrupo]);
   const vista = t ?? d;
   const opcionDeLaTarjeta = useMemo(() => (vista ? { bloque: vista.bloque, lado: vista.lado, codigo: vista.codigo } : null), [vista]);
 

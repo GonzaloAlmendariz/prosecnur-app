@@ -99,7 +99,7 @@ const abrirMenu = async (bloque: string, codigo: string) => {
 };
 const menu = () => document.querySelector<HTMLElement>(".tb-menu[role='menu']");
 const item = (texto: string) => [...document.querySelectorAll<HTMLElement>(".tb-menu [data-nav]")].find((b) => b.querySelector(".tb-menu-txt")?.textContent === texto);
-const fuera = () => document.querySelector(".tb-pres-fuera") !== null;
+const fuera = () => [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].some((b) => b.textContent === "Volver al guion");
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -195,7 +195,7 @@ describe("tarjeta de diferencias y Esc por capas", () => {
     const lateral = capa().querySelector<HTMLElement>(".tb-esc-lateral");
     expect(parseFloat(slot?.style.left ?? "0") + parseFloat(slot?.style.width ?? "0")).toBeLessThan(parseFloat(lateral?.style.left ?? "0"));
     expect(capa().querySelector(".tb-esc-columna")).toBeNull();
-    const guardar = [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].find((b) => b.textContent?.includes("Guardar como escena"));
+    const guardar = [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].find((b) => b.getAttribute("aria-label") === "Guardar como escena");
     expect(guardar?.disabled).toBe(false);
   });
 
@@ -230,6 +230,7 @@ describe("tarjeta de diferencias y Esc por capas", () => {
     expect(salio).toBe(-1);
     // La tarjeta era lo único en vivo: Esc ya vuelve a la escena del guion y el siguiente termina.
     expect(fuera()).toBe(false);
+    await esperar(720);
     await tecla("Escape", document.body);
     expect(salio).toBe(iLaboral);
   });

@@ -16,7 +16,7 @@
  * Archivo puro: solo tipos y constantes.
  */
 
-import type { ComponentType } from "react";
+import type { ComponentType, ReactNode } from "react";
 import type { CargaDeBloque, EtiquetasDeCategorias, ListasDePreguntas, Resaltado } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
 import type { Celda, Escena, Recorrido, Resultado, Tablero } from "../modelo/tipos";
@@ -24,7 +24,9 @@ import type { DatosDelEstudio } from "../vista/maquetas/comun";
 import type { AccionDelBuscador, HechoEnVivo } from "../vista/accionesDelBuscador";
 import type { HechoDelMenu, ModeloDelMenu } from "../vista/opcion/modeloDelMenu";
 import type { TarjetaParaDibujar } from "../modelo/tarjetaDeDiferencias";
+import type { NivelDePresentar } from "../modelo/exploracion";
 import type { GrupoDeCarga } from "./entradas";
+import type { PiezaDeRepisa } from "./Repisa";
 
 /**
  * La carga de un bloque en una escena: la de siempre o "este origen no trae sus cifras". `causa: "filtro"`: el origen
@@ -111,7 +113,7 @@ export type OpcionDeEscena = {
 export type EntradaDelVivo = { fuente: FuenteDeEscenas; escenas: readonly Escena[]; indice: number; activa: string | null };
 
 /** Aviso del modo en vivo: la escena se guardó o el motor no pudo responder (con su causa). */
-export type MensajeDelVivo = { id: number; tipo: "guardada" | "error"; texto: string };
+export type MensajeDelVivo = { id: number; tipo: "guardada" | "error" | "aviso"; texto: string };
 
 /** Lo que pasó al pedir "Guardar como escena". */
 export type ResultadoDeGuardar =
@@ -119,6 +121,69 @@ export type ResultadoDeGuardar =
   /** Usa un filtro que el tablero no declara: se ofrece declararlo (y, con dos, permitir combinarlos). */
   | { tipo: "declarar"; texto: string }
   | { tipo: "no_se_puede"; causa: string };
+
+/** Los gráficos a la vista en foco y los que esperan en la repisa. */
+export type FocoDeEscena = {
+  claves: readonly string[];
+  /** Dos gráficos en relación (con su canal), no uno al lado del otro. */
+  relacion: boolean;
+  titulo: string;
+  repisa: readonly PiezaDeRepisa[];
+};
+
+/** El foco listo para dibujar: con su marco (hilo y título) y lo que hace una pieza de la repisa. */
+export type FocoDibujado = FocoDeEscena & { marco: ReactNode; alFoco?: (clave: string) => void };
+
+/** El hilo de pasos de la escena: dónde se está y lo que se puede hacer desde ahí. */
+export type ControlDeExploracion = {
+  nivel: NivelDePresentar;
+  /** Los pasos dados, hasta el que se ve. */
+  pasos: readonly { indice: number; texto: string; actual: boolean }[];
+  foco: FocoDeEscena | null;
+  /** Claves de los gráficos que se pueden poner en foco, en el orden de la escena. */
+  enfocables: readonly string[];
+  puede: { atras: boolean; rehacer: boolean; retomar: boolean };
+  enfocar: (clave: string) => void;
+  escenaCompleta: () => void;
+  /** ¿Hay un gráfico después (1) o antes (-1) del que está en foco? */
+  hayVecino: (sentido: 1 | -1) => boolean;
+  otroGrafico: (sentido: 1 | -1) => boolean;
+  /** Un paso atrás (o dejar de esperar una respuesta). `false` en el guion. */
+  atras: () => boolean;
+  rehacer: () => void;
+  retomar: () => void;
+  irAlPaso: (indice: number) => void;
+  volverAlGuion: () => void;
+};
+
+/** Lo que Presentar deja manejar a la sala en vivo: sus mandos y cómo están. */
+export type MandosDePresentar = {
+  indice: number;
+  total: number;
+  fin: boolean;
+  rejilla: boolean;
+  mapa: boolean;
+  expositor: boolean;
+  atajos: boolean;
+  automatica: boolean;
+  enPausa: boolean;
+  /** La reproducción automática está detenida mientras tanto. */
+  retenida: boolean;
+  siguiente: () => void;
+  anterior: () => void;
+  ir: (indice: number) => void;
+  alternarRejilla: (abierta?: boolean) => void;
+  alternarMapa: (abierto?: boolean) => void;
+  alternarAtajos: (abiertos?: boolean) => void;
+  /** `null` si no se ofrece. */
+  alternarExpositor: (() => void) | null;
+  alternarAutomatica: () => void;
+  alternarPantallaCompleta: () => void;
+  explorar: (() => void) | null;
+  terminar: () => void;
+  /** Milisegundos de la escena en la reproducción automática. */
+  espera: () => number;
+};
 
 /** El estado en vivo de la escena que está en pantalla y lo que se puede hacer con él. */
 export type ControlDelVivo = {
@@ -132,6 +197,8 @@ export type ControlDelVivo = {
   calculando: boolean;
   /** La escena admite responder en vivo (una escena con clase, no). */
   disponible: boolean;
+  /** El hilo de pasos: gráfico en foco, paso atrás, retomar. */
+  exploracion: ControlDeExploracion;
   buscador: boolean;
   abrirBuscador: () => void;
   cerrarBuscador: () => void;
@@ -160,22 +227,16 @@ export type ControlDelVivo = {
   volver: () => void;
   guardar: (declarar?: boolean) => ResultadoDeGuardar;
   mensaje: MensajeDelVivo | null;
+  /** Dice algo al pie de la escena (por qué no se puede). */
+  avisar: (texto: string) => void;
   callar: () => void;
   /** Bloques (por id) de la respuesta que espera sus cifras: la señal de espera se ve sobre ellos. */
   esperan: ReadonlySet<string>;
   /**
-   * Lo vigente en el instante en que se pregunta, sin esperar al próximo dibujo (Esc decide con esto: entre elegir una
-   * respuesta y volver a dibujar no hay un momento en que la escena parezca del guion).
+   * Lo vigente en el instante en que se pregunta, sin esperar al próximo dibujo (el teclado y los gestos deciden con esto:
+   * entre elegir una respuesta y volver a dibujar no hay un momento en que la escena parezca del guion).
    */
-  ahora: () => { buscador: boolean; fuera: boolean; menu: boolean; tarjeta: boolean };
-};
-
-/** Lo que Presentar le pide al escenario en vivo para el teclado (Esc por capas). */
-export type EnlaceDelVivo = {
-  /** Esc: cierra lo abierto del modo en vivo o vuelve al guion. `false` si no había nada que atender. */
-  escape: () => boolean;
-  /** ¿El buscador o la pregunta de guardar están abiertos? Mientras tanto las teclas de la presentación no actúan. */
-  capaAbierta: () => boolean;
+  ahora: () => { buscador: boolean; menu: boolean; nivel: NivelDePresentar };
 };
 
 /** Lo que Presentar dibuja con la capacidad en vivo: el escenario con su buscador, sus controles y sus avisos. */
@@ -187,12 +248,10 @@ export type PropsDelVivo = {
   movimientoReducido: boolean;
   /** El mapa del tablero en el pie de la escena. */
   mapa: boolean;
-  /** Lugares de la barra de Presentar: el de "Preguntar" y el de los controles fuera del guion. */
-  ranura: { preguntar: HTMLElement | null; fuera: HTMLElement | null };
-  /** Otra cosa ocupa la presentación (la rejilla de escenas, el mapa, los atajos, el fin): el teclado no es suyo. */
-  inactivo: boolean;
-  /** Presentar decide Esc por capas: el escenario en vivo le deja aquí cómo cerrar lo suyo (`null` al desmontarse). */
-  enlazar: (enlace: EnlaceDelVivo | null) => void;
+  /** La sala (raíz de Presentar) y el lugar de su barra. */
+  sala: HTMLElement | null;
+  barra: HTMLElement | null;
+  mandos: MandosDePresentar;
   /** Se espera una respuesta del motor: la barra de Presentar no se aparta mientras tanto. */
   alEsperar: (esperando: boolean) => void;
   /** La escena guardada quedó en `indice`: Presentar pasa a ella. */
@@ -207,6 +266,8 @@ export type CapacidadEnVivo = {
   /** Hook estable (de módulo) con el estado en vivo de la escena. */
   usar: (e: EntradaDelVivo) => ControlDelVivo;
   Componente: ComponentType<PropsDelVivo>;
+  /** Los atajos de teclado de la sala. */
+  Atajos: ComponentType<{ conExpositor: boolean }>;
   /** Base activa: los cruces solo se calculan en ella. */
   activa: string | null;
 };

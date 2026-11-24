@@ -30,6 +30,7 @@ import { Presentation } from "../../../../vendor/lucide-react";
 import { categoriasDeLaFuente } from "../estado/categoriasDeLaFuente";
 import { useGeoDelTablero } from "../estado/geoDelTablero";
 import { comoEnLaDireccion, laminaElegida, recorridoElegido, useRecorridosStore } from "../estado/useRecorridosStore";
+import { useLimpiarLoEnVivo } from "../estado/useLimpiarLoEnVivo";
 import { useTableroStore } from "../estado/useTableroStore";
 import { rotuloCorto } from "../modelo/rotulos";
 import type { Pagina } from "../modelo/tipos";
@@ -124,6 +125,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   useEffect(() => {
     useRecorridosStore.getState().explorar(null);
   }, []);
+  useLimpiarLoEnVivo(presentando);
   // Otro proyecto o sesión: lo recordado de los recorridos y la ficha del estudio ya no valen.
   useEffect(() => {
     const alCambiar = () => {

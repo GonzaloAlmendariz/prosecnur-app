@@ -12,6 +12,9 @@
  *   entra llega desde su lado de la página. Fundido para otra página, una escena con clase, una
  *   escena que lo pide y el movimiento reducido. Quieto (miniatura, impresión): sin movimiento.
  *
+ * - Gráfico en foco (`foco`, en Presentar de la app): los gráficos a la vista van en su zona con su marco y los demás en la
+ *   repisa; entre la escena y el foco, y de un gráfico a otro, vuelan con su letra (`vueloDeFoco.ts`).
+ *
  * No sabe de dónde vienen las cifras: las pide con `fuente.useCargas` (la app al motor, el visor al
  * paquete). La tarjeta de diferencias que una escena guarda llega por `fuente.useTarjeta` y se dibuja en
  * la misma columna lateral que la abierta en vivo (`lateral`, que manda si la hay): la escena se
@@ -28,12 +31,15 @@ import { Lamina } from "../vista/Lamina";
 import { claveDeEntrada, resolverEscena, type EscenaResuelta } from "./entradas";
 import { ajustarEscena, cargaEn, EscenaDibujada } from "./EscenaDibujada";
 import type { Resaltado } from "../modelo/contratoVista";
+import { escenaDelGuion } from "../modelo/idDeEscenaViva";
 import { sinCapaDePresentacion } from "../modelo/tarjetaGuardada";
-import type { AccionesDeTarjeta, CargasDeGrupos, FuenteDeEscenas, OpcionDeEscena, UsarTarjetaDeEscena } from "./fuente";
+import type { AccionesDeTarjeta, CargasDeGrupos, FocoDibujado, FuenteDeEscenas, OpcionDeEscena, UsarTarjetaDeEscena } from "./fuente";
 import { ANCHO_DE_LA_TARJETA, CLAVE_DE_LA_TARJETA, ENTRADA_DEL_LATERAL, type LateralDeEscena } from "./lateral";
+import { ESCALA_CHICA, ZONA_DE_FOCO } from "./disposicion";
 import { ANCHO_DE_ESCENA, ZONA, type Caja } from "./reparto";
 import { TarjetaDeDiferencias } from "./TarjetaDeDiferencias";
 import { DURACION_DE_FUNDIDO_MS, DURACION_DE_SALIDA_MS, DURACION_DE_VUELO_MS, ladoDeEntrada, llegadaEntre, volar, type Llegada } from "./vuelo";
+import { animarSalida, cambiosDeForma, cortarLetras, CURVA_DE_FOCO, leerRastro, SIN_RASTRO, volarLetras, volarPiezas, type Rastro } from "./vueloDeFoco";
 import "./escenario.css";
 
 export type EscenarioProps = {
@@ -65,6 +71,11 @@ export type EscenarioProps = {
   accionesDeTarjeta?: AccionesDeTarjeta | null;
   /** Responder en vivo: bloques (por id) cuya respuesta espera sus cifras; muestran la señal de espera. */
   esperan?: ReadonlySet<string>;
+  /** Presentar en la app: el gráfico en foco con su marco, o `null`. */
+  foco?: FocoDibujado | null;
+  /** Presentar en la app: pone un gráfico en foco (botón "Foco" de cada gráfico de `enfocables`). */
+  alFoco?: (clave: string) => void;
+  enfocables?: ReadonlySet<string>;
 };
 
 /** Lo que se ve de una escena: su resolución y sus cifras. */
@@ -74,8 +85,11 @@ type Instantanea = {
   indice: number;
   lateral: LateralDeEscena | null;
   resaltados: Readonly<Record<string, Resaltado>>;
+  foco: FocoDibujado | null;
 };
-type Salida = { id: number; llegada: Llegada; de: Instantanea; ocultas: ReadonlySet<string> };
+/** Entre la escena y el foco (o entre dos gráficos en foco): a dónde bajan los que van a la repisa y cuáles cambian de forma. */
+type SalidaDeFoco = { hacia: ReadonlyMap<string, Caja>; cambiaron: ReadonlySet<string>; aFoco: boolean; desdeFoco: boolean };
+type Salida = { id: number; llegada: Llegada; de: Instantanea; ocultas: ReadonlySet<string>; foco: SalidaDeFoco | null };
 
 /** La escala de la escena de 1280 px al ancho de su marco (`--k`). */
 function useEscala(marco: RefObject<HTMLDivElement | null>) {
@@ -85,6 +99,7 @@ function useEscala(marco: RefObject<HTMLDivElement | null>) {
     const fijar = () => {
       const w = el.clientWidth;
       if (w) el.style.setProperty("--k", String(w / ANCHO_DE_ESCENA));
+      el.toggleAttribute("data-chico", w > 0 && w / ANCHO_DE_ESCENA < ESCALA_CHICA);
     };
     fijar();
     if (typeof ResizeObserver === "undefined") return undefined;
@@ -138,9 +153,11 @@ type PropsDeCapa = {
   mapa?: boolean;
   alOpcion?: EscenarioProps["alOpcion"];
   esperan?: ReadonlySet<string>;
+  alFoco?: EscenarioProps["alFoco"];
+  enfocables?: ReadonlySet<string>;
 };
 
-function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, estatica, mapa, alOpcion, esperan }: PropsDeCapa) {
+function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, estatica, mapa, alOpcion, esperan, alFoco, enfocables }: PropsDeCapa) {
   const e = de.resuelta.escena;
   const paso = useMemo(() => pasoDeEscena(e, indiceDeEscenas(fuente.tablero.paginas, [fuente.recorrido])), [e, fuente.tablero, fuente.recorrido]);
   if (e.clase) {
@@ -179,11 +196,14 @@ function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, est
       esperan={esperan}
       resaltados={de.resaltados}
       lateral={de.lateral}
+      foco={de.foco}
+      alFoco={alFoco}
+      enfocables={enfocables}
     />
   );
 }
 
-export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion, esperan, resaltados, lateral = null, accionesDeTarjeta = null }: EscenarioProps) {
+export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion, esperan, resaltados, lateral = null, accionesDeTarjeta = null, foco = null, alFoco, enfocables }: EscenarioProps) {
   const delGuion = escenas[Math.max(0, Math.min(escenas.length - 1, indice))];
   const { tablero, recorrido } = fuente;
   // La tarjeta guardada en la escena. Con ella a la vista se retira la capa de presentación, como con la abierta en vivo.
@@ -207,10 +227,10 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
         ? {
             clave: CLAVE_DE_LA_TARJETA,
             ancho: ANCHO_DE_LA_TARJETA,
-            nodo: <TarjetaDeDiferencias tarjeta={tarjeta.tarjeta} carga={tarjeta.carga} fichas={tarjeta.fichas} opcion={{ ...tarjeta.opcion, etiqueta }} alto={ZONA.h} alFicha={accionesDeTarjeta?.alFicha} alCerrar={accionesDeTarjeta?.alCerrar} />,
+            nodo: <TarjetaDeDiferencias tarjeta={tarjeta.tarjeta} carga={tarjeta.carga} fichas={tarjeta.fichas} opcion={{ ...tarjeta.opcion, etiqueta }} alto={foco ? ZONA_DE_FOCO.h : ZONA.h} enFoco={foco !== null} alFicha={accionesDeTarjeta?.alFicha} alCerrar={accionesDeTarjeta?.alCerrar} />,
           }
         : null,
-    [conTarjeta, tarjeta, etiqueta, accionesDeTarjeta],
+    [conTarjeta, tarjeta, etiqueta, accionesDeTarjeta, foco],
   );
   const lateralDeLaEscena = escena.clase ? null : (lateral ?? deLaTarjeta);
   // La opción comparada queda marcada en su gráfico; lo marcado en vivo (menú, tarjeta abierta, resaltado) va encima.
@@ -220,8 +240,8 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
     return mini || !resaltados ? propias : { ...propias, ...resaltados };
   }, [conTarjeta, escena, mini, resaltados]);
   const actual: Instantanea = useMemo(
-    () => ({ resuelta, porGrupo: cargas.porGrupo, indice, lateral: lateralDeLaEscena, resaltados: marcas }),
-    [resuelta, cargas.porGrupo, indice, lateralDeLaEscena, marcas],
+    () => ({ resuelta, porGrupo: cargas.porGrupo, indice, lateral: lateralDeLaEscena, resaltados: marcas, foco: escena.clase ? null : foco }),
+    [resuelta, cargas.porGrupo, indice, lateralDeLaEscena, marcas, foco, escena.clase],
   );
 
   const marco = useRef<HTMLDivElement | null>(null);
@@ -239,7 +259,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   const turno = useRef(0);
   useEffect(() => {
     if (!salida) return undefined;
-    const ms = salida.llegada === "fundido" ? DURACION_DE_FUNDIDO_MS : DURACION_DE_SALIDA_MS + 60;
+    const ms = salida.foco ? DURACION_DE_VUELO_MS + 60 : salida.llegada === "fundido" ? DURACION_DE_FUNDIDO_MS : DURACION_DE_SALIDA_MS + 60;
     const t = window.setTimeout(() => setSalida((s) => (s && s.id === salida.id ? null : s)), ms);
     return () => window.clearTimeout(t);
   }, [salida]);
@@ -248,6 +268,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   // la capa de salida (con sus últimas cifras). Sin cambio, solo se vuelve a ajustar (salvo en pleno vuelo).
   const ultima = useRef<Instantanea | null>(null);
   const cajas = useRef(new Map<string, Caja>());
+  const rastro = useRef<Rastro>(SIN_RASTRO);
   useLayoutEffect(() => {
     const previa = ultima.current;
     ultima.current = actual;
@@ -255,22 +276,32 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
     const cambio = previa !== null && previa.resuelta.escena.id !== escena.id;
     if (!cambio) {
       if (el && !enVuelo(el)) cajas.current = volar({ raiz: el, antes: cajas.current, llegada: "corte", porPartes: false, entradaDe: () => [0, 0], antesDeAnimar: () => ajustarEscena(el) });
+      if (el && !enVuelo(el)) rastro.current = leerRastro(el);
       return;
     }
     let llegada: Llegada = quieto ? "corte" : llegadaEntre(previa.resuelta.escena, escena, movimientoReducido);
     // Abrir o cerrar la columna lateral reacomoda los gráficos: es un viaje aunque la composición guardada no cambie.
     if (llegada === "estado" && (previa.lateral?.clave ?? null) !== (actual.lateral?.clave ?? null)) llegada = "viaje";
+    // Entre la escena y el foco, y entre dos gráficos en foco, siempre se vuela; con movimiento reducido, todo en su sitio.
+    const deFoco = (previa.foco !== null || actual.foco !== null) && escenaDelGuion(previa.resuelta.escena.id) === escenaDelGuion(escena.id);
+    if (deFoco && llegada !== "corte") llegada = movimientoReducido ? "corte" : previa.foco !== null && actual.foco !== null && previa.foco.claves.join() === actual.foco.claves.join() && previa.lateral?.clave === actual.lateral?.clave ? "estado" : "viaje";
     const claveLateral = actual.lateral?.clave ?? null;
-    if (llegada !== "corte") {
+    const cortadas = el ? cortarLetras(el) : new Map<string, number>();
+    const anterior: Rastro = { ...rastro.current, letras: new Map([...rastro.current.letras, ...cortadas]) };
+    const salir = (deLaSalida: SalidaDeFoco | null) => {
+      if (llegada === "corte") return setSalida(null);
       turno.current += 1;
       const siguen = [...resuelta.entradas.map((x) => x.clave), ...(claveLateral && previa.lateral?.clave === claveLateral ? [claveLateral] : [])];
-      setSalida({ id: turno.current, llegada, de: previa, ocultas: new Set(llegada === "fundido" ? [] : siguen) });
-    } else setSalida(null);
+      const fundidos = deLaSalida?.cambiaron ?? new Set<string>();
+      return setSalida({ id: turno.current, llegada, de: previa, ocultas: new Set(llegada === "fundido" ? [] : siguen.filter((k) => !fundidos.has(k))), foco: deLaSalida });
+    };
     if (!el) {
+      salir(null);
       cajas.current = new Map();
+      rastro.current = SIN_RASTRO;
       return;
     }
-    const antes = llegada === "viaje" || llegada === "estado" ? cajas.current : new Map<string, Caja>();
+    const antes = llegada === "viaje" || llegada === "estado" ? (deFoco ? new Map([...anterior.siluetas, ...cajas.current]) : cajas.current) : new Map<string, Caja>();
     const anteriores = previa.resuelta.escena.encuadre.pagina === escena.encuadre.pagina ? anterioresEnPagina(fuente, previa.resuelta) : [];
     cajas.current = volar({
       raiz: el,
@@ -278,10 +309,29 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       llegada,
       porPartes: escena.movimiento.por_partes !== false,
       entradaDe: (clave) => (clave === claveLateral ? ENTRADA_DEL_LATERAL : ladoDeEntrada(lugarEnPagina(fuente, escena, clave), anteriores)),
-      antesDeAnimar: () => ajustarEscena(el),
+      antesDeAnimar: () => {
+        ajustarEscena(el);
+        rastro.current = leerRastro(el);
+      },
+      curva: deFoco ? CURVA_DE_FOCO : undefined,
     });
+    const cambiaron = deFoco && llegada === "viaje" ? cambiosDeForma(anterior, rastro.current) : new Set<string>();
+    if (deFoco && llegada === "viaje") {
+      volarLetras(el, anterior, cambiaron);
+      volarPiezas(el, anterior);
+    }
+    salir(deFoco && llegada === "viaje" ? { hacia: rastro.current.siluetas, cambiaron, aFoco: actual.foco !== null, desdeFoco: previa.foco !== null } : null);
   });
-  const llegada: Llegada = salida && salida.id === turno.current ? salida.llegada : "corte";
+  const vigente = salida && salida.id === turno.current ? salida : null;
+  const llegada: Llegada = vigente?.llegada ?? "corte";
+
+  // La capa que sale hacia el foco (o desde él) anima sus piezas una por una, antes de pintar.
+  const capaQueSale = useRef<HTMLDivElement | null>(null);
+  useLayoutEffect(() => {
+    // Lo que sale no recibe foco ni clics (React 18 no conoce `inert` como prop).
+    capaQueSale.current?.setAttribute("inert", "");
+    if (salida?.foco && capaQueSale.current) animarSalida(capaQueSale.current, salida.foco.hacia, salida.foco.cambiaron);
+  }, [salida]);
 
   // Un bloque que termina de dibujarse después (un mapa) vuelve a ajustarse a su caja, salvo en pleno vuelo.
   useEffect(() => {
@@ -330,11 +380,26 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       aria-hidden={mini ? true : undefined}
       style={{ "--esc-salida": `${llegada === "fundido" ? DURACION_DE_FUNDIDO_MS : DURACION_DE_SALIDA_MS}ms` } as CSSProperties}
     >
-      <div className={`tb-esc-capa${llegada === "viaje" || llegada === "estado" ? " is-llegando" : llegada === "fundido" ? " is-fundiendo" : ""}`} key={escena.clase ? `clase-${escena.id}` : "bloques"}>
-        <CapaDeEscena fuente={fuente} de={actual} movimientoReducido={movimientoReducido} mini={mini} raiz={raiz} mapa={mapa && !mini} alOpcion={mini ? undefined : alOpcion} esperan={mini ? undefined : esperan} />
+      <div
+        className={`tb-esc-capa${vigente?.foco ? (vigente.foco.aFoco ? " is-a-foco" : " is-desde-foco") : llegada === "viaje" || llegada === "estado" ? " is-llegando" : llegada === "fundido" ? " is-fundiendo" : ""}`}
+        data-desde={vigente?.foco?.desdeFoco ? "foco" : undefined}
+        key={escena.clase ? `clase-${escena.id}` : "bloques"}
+      >
+        <CapaDeEscena
+          fuente={fuente}
+          de={actual}
+          movimientoReducido={movimientoReducido}
+          mini={mini}
+          raiz={raiz}
+          mapa={mapa && !mini}
+          alOpcion={mini ? undefined : alOpcion}
+          esperan={mini ? undefined : esperan}
+          alFoco={mini ? undefined : alFoco}
+          enfocables={enfocables}
+        />
       </div>
       {salida && salida.id === turno.current ? (
-        <div className="tb-esc-capa is-saliendo" data-llegada={salida.llegada} aria-hidden="true" key={`salida-${salida.id}`}>
+        <div ref={capaQueSale} className={`tb-esc-capa is-saliendo${salida.foco ? " es-de-foco" : ""}`} data-llegada={salida.llegada} aria-hidden="true" key={`salida-${salida.id}`}>
           <CapaDeEscena fuente={fuente} de={salida.de} movimientoReducido mini ocultas={salida.ocultas} estatica />
         </div>
       ) : null}

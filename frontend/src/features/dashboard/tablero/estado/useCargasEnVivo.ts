@@ -24,6 +24,7 @@ import { useMemo, useRef } from "react";
 import { useResultados } from "./useResultados";
 import { crearUseTarjetaEnVivo } from "./useTarjetasDeEscena";
 import { usarVivo } from "./useVivoStore";
+import { AtajosDeSala } from "../vista/AtajosDeSala";
 import { EscenarioConVivo } from "../vista/EscenarioConVivo";
 import { territorioDePagina } from "../modelo/bases";
 import type { PedidoResolver } from "../../../../api/dashboardTablero";
@@ -107,7 +108,7 @@ export function useFuenteDeEscenasEnVivo(d: DatosDeLaFuenteEnVivo): FuenteDeEsce
   const useCargas = useMemo(() => crearUseCargasEnVivo({ tablero, guardado, rotulo, activa, resolver }), [tablero, guardado, rotulo, activa, resolver]);
   const useTarjeta = useMemo(() => (recorrido ? crearUseTarjetaEnVivo({ tablero, guardado, recorrido, activa, rotulo }) : undefined), [tablero, guardado, recorrido, activa, rotulo]);
   const { estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes } = d;
-  const vivo = useMemo((): CapacidadEnVivo => ({ usar: usarVivo, Componente: EscenarioConVivo, activa }), [activa]);
+  const vivo = useMemo((): CapacidadEnVivo => ({ usar: usarVivo, Componente: EscenarioConVivo, Atajos: AtajosDeSala, activa }), [activa]);
   return useMemo(
     () => (recorrido ? { tablero, recorrido, estudio, ficha, useCargas, useTarjeta, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes, vivo } : null),
     [tablero, recorrido, estudio, ficha, useCargas, useTarjeta, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes, vivo],

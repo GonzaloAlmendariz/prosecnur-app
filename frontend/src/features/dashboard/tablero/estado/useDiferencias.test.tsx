@@ -53,6 +53,28 @@ describe("pedir la tarjeta de diferencias", () => {
     expect(ultimo?.tarjeta?.etiqueta).toBe("Nueva");
   });
 
+  it("6. con otra opción, otro gráfico u otro corte no se ven las cifras de la anterior mientras espera", async () => {
+    for (const otra of [{ ...P("E2_sex"), codigo: "5" }, { ...P("E2_sex"), bloque: "otro" }, { ...P("E2_sex"), corte: [{ variable: "M5", codigo: "1" }] }]) {
+      await act(async () => root.render(<Sonda pedido={{ ...P("E2_sex"), por: `g${pendientes.length}` }} />));
+      await act(async () => pendientes[pendientes.length - 1].ok(respuesta("E2_sex", "Primera")));
+      expect(ultimo?.tarjeta?.etiqueta).toBe("Primera");
+      await act(async () => root.render(<Sonda pedido={otra} />));
+      expect(ultimo?.carga).toEqual({ estado: "cargando" });
+      expect(ultimo?.tarjeta).toBeNull();
+    }
+  });
+
+  it("6. volver a un pedido ya respondido no lo pide otra vez", async () => {
+    await act(async () => root.render(<Sonda pedido={P("otro_grupo")} />));
+    await act(async () => pendientes[0].ok(respuesta("otro_grupo", "Primera")));
+    await act(async () => root.render(<Sonda pedido={{ ...P("otro_grupo"), codigo: "5" }} />));
+    await act(async () => pendientes[1].ok(respuesta("otro_grupo", "Segunda")));
+    await act(async () => root.render(<Sonda pedido={P("otro_grupo")} />));
+    expect(pendientes).toHaveLength(2);
+    expect(ultimo?.carga).toEqual({ estado: "listo" });
+    expect(ultimo?.tarjeta?.etiqueta).toBe("Primera");
+  });
+
   it("mientras espera otro grupo, conserva la última tarjeta y dice que está esperando", async () => {
     await act(async () => root.render(<Sonda pedido={P("E2_sex")} />));
     await act(async () => pendientes[0].ok(respuesta("E2_sex", "Primera")));

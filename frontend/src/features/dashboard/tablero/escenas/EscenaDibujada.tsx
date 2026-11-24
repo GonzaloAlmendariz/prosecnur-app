@@ -25,18 +25,23 @@ import type { Anotacion, ElementoForma, ElementoImagen, Filtro, Pagina, Paso } f
 import { Anotaciones, EVENTO_DE_AJUSTE } from "../vista/Anotaciones";
 import { ajustarLamina, rotuloDeFiltroDe } from "../vista/Lamina";
 import { ajustarBloquesDeEscena } from "./ajuste";
+import { ajustarEscenaEnFoco } from "./ajusteEnFoco";
+import { marcarCuerpos } from "./cuerpoDelGrafico";
+import { anchoDeLaBase, cajaDeLaTarjetaEnFoco, repartirEnFoco } from "./disposicion";
 import { useCifrasQueEsperan } from "./cifrasQueEsperan";
 import { BloqueDeEscena, formaQueCabe } from "./BloqueDeEscena";
 import { formaDeLaEscena, type FormaComparada } from "./formaComparada";
 import { CapaLibre, citaConTexto, PiezasDeTexto, type CifraConCarga, type PiezaDeTexto } from "./CapaDePresentacion";
 import type { EntradaResuelta, EscenaResuelta, LugarDeCarga } from "./entradas";
-import { CARGANDO, type CargaDeEscena, type CargasDeGrupos, type FuenteDeEscenas, type OpcionDeEscena } from "./fuente";
+import { CARGANDO, type CargaDeEscena, type CargasDeGrupos, type FocoDibujado, type FuenteDeEscenas, type OpcionDeEscena } from "./fuente";
 import { alinearLateral, vigilarLateral, type LateralDeEscena } from "./lateral";
-import { caberEnDosLineas, fichasDelEstado, sinCompararEnLlano, tamanoDelTitular, textoDeBaseDeEscena, type BaseDeBloque } from "./marco";
+import { caberEnDosLineas, fichasDelEstado, filtroEfectivo, sinCompararEnLlano, tamanoDelTitular, textoDeBaseDeEscena, type BaseDeBloque } from "./marco";
 import { EstadoVacio } from "../bloques/estados";
 import { MapaDelTablero } from "./MapaDelTablero";
 import { ALTO_DE_ESCENA, ANCHO_DE_ESCENA, ZONA, repartir, repartirPagina, zonaConLateral, type Caja, type LugarDeBloque, type RepartoDeEscena } from "./reparto";
+import { Repisa } from "./Repisa";
 import "./escenario.css";
+import "./foco.css";
 
 export type EscenaDibujadaProps = {
   fuente: FuenteDeEscenas;
@@ -62,6 +67,12 @@ export type EscenaDibujadaProps = {
    * de espera; si la respuesta trae un gráfico que todavía no está, la muestran todos (la escena se va a recomponer).
    */
   esperan?: ReadonlySet<string>;
+  /** Un gráfico en foco: su marco, la repisa y cuáles se ven. */
+  foco?: FocoDibujado | null;
+  /** Presentar en la app: pone un gráfico en foco. */
+  alFoco?: (clave: string) => void;
+  /** Claves de los gráficos que se pueden poner en foco. */
+  enfocables?: ReadonlySet<string>;
 };
 
 const AVISO_SIN_BLOQUE = { titulo: "Bloque no encontrado", detalle: "El bloque ya no está en el tablero." };
@@ -132,13 +143,16 @@ export function ajustarEscena(raiz: HTMLElement): void {
     });
     if (t === null) raiz.classList.add("is-titular-largo");
   }
-  ajustarBloquesDeEscena(raiz);
+  if (raiz.dataset.disposicion) ajustarEscenaEnFoco(raiz);
+  else ajustarBloquesDeEscena(raiz);
   // La cifra grande de una cifra destacada (o de una entrada en forma de cifra) baja su letra hasta entrar entera.
   ajustarLamina(raiz);
   // Las anotaciones se vuelven a medir sobre el dibujo ya ajustado (en pantalla y en la copia para imprimir).
   raiz.dispatchEvent(new Event(EVENTO_DE_AJUSTE));
   // La columna lateral (la tarjeta de diferencias) se alinea arriba con los gráficos ya ajustados.
   alinearLateral(raiz);
+  // Dónde queda el cuerpo de cada gráfico que se puede poner en foco.
+  marcarCuerpos(raiz);
 }
 
 /** Marca la opción resaltada en todos los bloques que tengan ese código; las demás se atenúan por CSS. */
@@ -154,7 +168,7 @@ function marcarResaltada(raiz: HTMLElement, codigo: string | null): void {
 }
 
 export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(function EscenaDibujada(
-  { fuente, resuelta, porGrupo, indice, movimientoReducido, ocultas, estatica = false, mapa = false, alOpcion, esperan, resaltados, lateral = null },
+  { fuente, resuelta, porGrupo, indice, movimientoReducido, ocultas, estatica = false, mapa = false, alOpcion, esperan, resaltados, lateral = null, foco = null, alFoco, enfocables },
   ref,
 ) {
   const { tablero, recorrido, categorias, imagenes, geo, errorDeGeo, listas, enunciados } = fuente;
@@ -185,10 +199,29 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
     };
   }, [tablero, movimientoReducido, categorias, imagenes, geo, errorDeGeo, listas]);
 
+  // En foco, en Presentar de la app, un mapa se acerca con sus botones.
+  const acercar = foco !== null && alOpcion !== undefined;
+  const contextoEnFoco = useMemo(() => {
+    const memo = new WeakMap<ContextoDeBloque, ContextoDeBloque>();
+    return (c: ContextoDeBloque | null): ContextoDeBloque | null => {
+      if (!c || !acercar) return c;
+      const con = memo.get(c) ?? { ...c, acercar: true };
+      memo.set(c, con);
+      return con;
+    };
+  }, [acercar]);
+
   const nombreDe = (x: EntradaResuelta): string => (x.original ? tituloDelBloque(x.original, rotulosDelBloque(tablero, x.pagina, x.original)) : "");
   const comparacion = e.composicion === "comparacion";
   const varios = resuelta.entradas.length > 1;
+  // En foco el título ya nombra el gráfico: sobre el dibujo va el enunciado de su pregunta.
+  const enunciadoDe = (x: EntradaResuelta): string | null => {
+    const v = x.original?.consulta?.variables;
+    const texto = v?.length === 1 ? (enunciados?.[v[0]] ?? "").trim() : "";
+    return texto && texto !== foco?.titulo ? texto : null;
+  };
   const rotuloDe = (x: EntradaResuelta): string | null => {
+    if (foco) return enunciadoDe(x);
     if (e.composicion === "pagina") return null;
     if (comparacion) {
       const otra = resuelta.entradas.find((y) => y !== x);
@@ -224,8 +257,11 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const anotaciones = e.elementos.filter((el) => el.tipo === "anotacion");
   const lugaresAnot = lugaresDeAnotacion(resuelta);
   const anotadas = new Set([...lugaresAnot.keys()].filter((k) => anotaciones.some((a) => a.tipo === "anotacion" && resuelta.entradas.find((x) => x.clave === k)?.entrada.bloque === a.bloque)));
-  const reparto = repartoDe(fuente, resuelta, conFranja, anotadas, lateral?.ancho ?? 0);
-  const cajaLateral = lateral ? zonaConLateral(lateral.ancho).lateral : null;
+  const reparto: RepartoDeEscena = foco
+    ? { bloques: repartirEnFoco(foco.claves, lateral !== null, foco.relacion), texto: null, franja: null }
+    : repartoDe(fuente, resuelta, conFranja, anotadas, lateral?.ancho ?? 0);
+  const cajaLateral = lateral ? (foco ? cajaDeLaTarjetaEnFoco() : zonaConLateral(lateral.ancho).lateral) : null;
+  const anchoBase = foco ? anchoDeLaBase(foco.repisa.length) : null;
   const lugarDe = new Map(reparto.bloques.map((b) => [b.clave, b]));
 
   // Anotaciones: el componente de las láminas, con los lugares `a` y `b` de esta escena.
@@ -281,7 +317,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const textoDeBase = textoDeBaseDeEscena(bases);
   // Una sola base para todos los bloques: va una vez, en el pie de la escena; los bloques no la repiten.
   const baseComun = bases.length > 0 && new Set(bases.map((b) => b.base)).size === 1;
-  const fichas = fichasDelEstado(e, rotuloDeFiltro, rotuloDeVariable);
+  const fichas = fichasDelEstado(foco ? { ...e, estado: { ...e.estado, filtro: filtroEfectivo(resuelta.entradas) } } : e, rotuloDeFiltro, rotuloDeVariable);
   const pagina = e.encuadre.pagina ? tablero.paginas.find((p) => p.id === e.encuadre.pagina) : undefined;
   const titular = e.titular.trim();
   const cejaCruda = pagina?.nombre.trim() || tablero.identidad.titulo.trim();
@@ -309,7 +345,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       entrada={x}
       lugar={lugar}
       carga={carga}
-      contexto={contextoDe(x)}
+      contexto={contextoEnFoco(contextoDe(x))}
       rotulo={rotulo}
       nota={x.sinComparar ? sinCompararEnLlano(x.sinComparar) : null}
       claveDeAnotacion={lugaresAnot.get(x.clave)}
@@ -320,6 +356,9 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       marca={lugar.tenue ? null : marcaDe(x)}
       esperando={!lugar.tenue && espera(x)}
       formaComun={formaComun}
+      alFoco={alFoco && !foco && !lugar.tenue && enfocables?.has(x.clave) ? () => alFoco(x.clave) : undefined}
+      enfocable={alFoco !== undefined && !lugar.tenue && enfocables?.has(x.clave) === true}
+      nombre={nombreDe(x)}
     />
   );
   // La escena citaba un bloque que el origen no trae: lo dice en su zona en vez de mostrar otra cosa.
@@ -342,9 +381,21 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       data-enfasis-activo={e.estado.resaltada ? "" : undefined}
       data-varios={varios ? "" : undefined}
       data-base-comun={baseComun ? "" : undefined}
-      data-lateral={lateral ? reparto.bloques.filter((b) => !b.tenue).length : undefined}
+      data-disposicion={foco ? (foco.claves.length > 1 ? (foco.relacion ? "relacion" : "dos") : "foco") : undefined}
+      data-lateral={lateral && !foco ? reparto.bloques.filter((b) => !b.tenue).length : undefined}
       style={{ "--lam-ancho": `${ANCHO_DE_ESCENA}px`, "--lam-alto": `${ALTO_DE_ESCENA}px` } as CSSProperties}
     >
+      {foco?.marco}
+      {foco && fichas.length ? (
+        <div className="tb-esc-foco-fichas">
+          {fichas.map((f) => (
+            <span key={f} className="tb-esc-ficha">
+              {f}
+            </span>
+          ))}
+        </div>
+      ) : null}
+      {foco ? null : (
       <header className="tb-esc-cab">
         {ceja || fichas.length ? (
           <span className="tb-esc-ceja">
@@ -358,6 +409,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
         ) : null}
         {titular ? <h2 className="tb-esc-titular">{titular}</h2> : null}
       </header>
+      )}
       {ausente ? (
         <div className="tb-esc-bloque tb-lam-slot is-vacio" style={{ left: `${ZONA.x}px`, top: `${ZONA.y}px`, width: `${ZONA.w}px`, height: `${ZONA.h}px` }}>
           <EstadoVacio titulo={(fuente.avisoSinBloque ?? AVISO_SIN_BLOQUE).titulo} detalle={(fuente.avisoSinBloque ?? AVISO_SIN_BLOQUE).detalle} />
@@ -402,10 +454,11 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
           area={ZONA}
         />
       ) : null}
+      {foco ? <Repisa piezas={foco.repisa} alFoco={foco.alFoco} /> : null}
       <footer className="tb-esc-pie">
-        <span className="tb-esc-base">{textoDeBase ?? ""}</span>
+        <span className="tb-esc-base" style={anchoBase === null ? undefined : ({ "--base-ancho": `${anchoBase}px` } as CSSProperties)}>{textoDeBase ?? ""}</span>
         <span className="tb-esc-pie-der">
-          {mapa && pagina ? (
+          {mapa && pagina && !foco ? (
             <MapaDelTablero
               pagina={pagina}
               enEscena={new Set(resuelta.entradas.filter((x) => x.pagina?.id === pagina.id).map((x) => x.entrada.bloque))}

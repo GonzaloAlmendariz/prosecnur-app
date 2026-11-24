@@ -63,6 +63,7 @@ export type PropsDeMarca = {
   onPointerEnter: (e: PointerEvent<Element>) => void;
   onPointerMove?: (e: PointerEvent<Element>) => void;
   onPointerLeave: () => void;
+  onPointerDown?: () => void;
   tabIndex?: number;
   onFocus?: (e: FocusEvent<Element>) => void;
   onBlur?: () => void;
@@ -104,6 +105,9 @@ export function useDetalleDelBloque(bloque: Bloque, contexto: ContextoDeBloque, 
         onPointerLeave: salir,
         "data-marca": "si",
       };
+      // En una lámina la opción se toma de la marca tocada: en una pantalla táctil el puntero ya salió de ella cuando llega
+      // el clic, y la opción "encima" quedaba vacía (la segunda vez que se tocaba la misma, o en una burbuja del mapa).
+      if (contexto.modo === "lamina" && m.categoria && alResaltar) base.onPointerDown = () => alResaltar(m.categoria, m.celda);
       if (lector) {
         base.onPointerMove = (e) => {
           const p = puntoDe(e.currentTarget, e.clientX, e.clientY);
@@ -129,7 +133,7 @@ export function useDetalleDelBloque(bloque: Bloque, contexto: ContextoDeBloque, 
         "aria-describedby": lector && activa?.clave === claveDe(m.celda, m.resultado) ? id : undefined,
       };
     },
-    [lector, alResaltar, activa, id],
+    [lector, contexto.modo, alResaltar, activa, id],
   );
 
   const detalle: ReactNode =

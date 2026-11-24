@@ -6,7 +6,7 @@
  * Menú (`menu`) con sus acciones (`menuitem`; las fichas de grupo y "Con el total", `menuitemradio`): las flechas las
  * recorren, Intro o Espacio eligen, la flecha a la derecha abre una lista y la de la izquierda vuelve; Esc cierra la
  * lista y después el menú (quien lo monta devuelve el foco a la opción); Tab lo cierra. Una acción que no aplica se ve
- * apagada y dice su causa (al pasar el puntero y en su nombre accesible).
+ * apagada y dice su causa debajo (en una ficha, al pasar el puntero y en su nombre accesible).
  *
  * Solo dibuja: el modelo y lo que hace cada acción los da quien lo monta. No pide nada al motor.
  *
@@ -15,13 +15,14 @@
  */
 
 import { useId, useLayoutEffect, useRef, useState, type KeyboardEvent } from "react";
-import { ArrowLeftRight, BarChartHorizontal, Bookmark, ChevronLeft, ChevronRight, Filter, GitCompare, PencilLine, Sigma, Users } from "../../../../../vendor/lucide-react";
+import { ArrowLeftRight, BarChartHorizontal, Bookmark, ChevronLeft, ChevronRight, Filter, GitCompare, Maximize2, PencilLine, Sigma, Users } from "../../../../../vendor/lucide-react";
 import { colocarMenu, type Rect } from "./colocacion";
 import type { AccionDelMenu, HechoDelMenu, IconoDelMenu, ModeloDelMenu, SubmenuDelMenu } from "./modeloDelMenu";
 import "./menu.css";
 
 type Icono = typeof ArrowLeftRight;
 const ICONOS: Readonly<Record<IconoDelMenu, Icono>> = {
+  foco: Maximize2,
   comparar: ArrowLeftRight,
   total: Sigma,
   otra: GitCompare,
@@ -125,7 +126,7 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
     e.stopPropagation();
   };
 
-  const boton = (a: AccionDelMenu, clase: "tb-menu-item" | "tb-menu-ficha") => {
+  const boton = (a: AccionDelMenu, clase: "tb-menu-item" | "tb-menu-ficha", yaDicha: string | null = null) => {
     const apagada = a.causa !== null && !a.pulsada;
     const Icono = a.icono ? ICONOS[a.icono] : null;
     const radio = a.pulsada !== undefined;
@@ -146,8 +147,8 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
       >
         {Icono ? <Icono size={15} aria-hidden="true" className="tb-menu-ico" /> : null}
         <span className="tb-menu-txt">{a.texto}</span>
-        {apagada && a.causa ? <span className="tb-solo-lector">{`, ${a.causa}`}</span> : null}
-        {a.sub ? <ChevronRight size={14} aria-hidden="true" className="tb-menu-ico is-fin" /> : null}
+        {apagada && a.causa ? <span className={clase === "tb-menu-item" && a.causa !== yaDicha ? "tb-menu-causa" : "tb-solo-lector"}>{clase === "tb-menu-item" && a.causa !== yaDicha ? a.causa : `, ${a.causa}`}</span> : null}
+        {a.sub && !apagada ? <ChevronRight size={14} aria-hidden="true" className="tb-menu-ico is-fin" /> : null}
       </button>
     );
   };
@@ -215,7 +216,7 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
                 ) : null}
                 {g.fichas?.length ? <div className="tb-menu-fichas">{g.fichas.map((a) => boton(a, "tb-menu-ficha"))}</div> : null}
                 {g.aviso ? <p className="tb-menu-aviso">{g.aviso}</p> : null}
-                {g.acciones.map((a) => boton(a, "tb-menu-item"))}
+                {g.acciones.map((a) => boton(a, "tb-menu-item", g.aviso ?? null))}
               </div>
             ))}
           </>

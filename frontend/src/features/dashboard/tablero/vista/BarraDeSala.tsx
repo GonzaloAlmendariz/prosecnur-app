@@ -1,0 +1,141 @@
+/**
+ * Barra de Presentar en la app (diseño del gráfico en foco, sección 3, "Barra"; guía del prototipo): el mismo ancho en todo
+ * nivel y la X siempre al final. Lo que no aplica queda apagado en su sitio; "Volver al guion" y "Retomar" comparten lugar.
+ * Fuera del guion, Anterior deshace un paso y Siguiente vuelve al guion.
+ *
+ * Solo dibuja: los mandos son de Presentar y lo hecho en vivo, de su control. El visor no la carga.
+ */
+
+import { useRef } from "react";
+import {
+  ArrowLeft,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  CircleHelp,
+  Clock,
+  Columns2,
+  History,
+  Keyboard,
+  LayoutGrid,
+  Map as IconoMapa,
+  Maximize2,
+  Moon,
+  MoreHorizontal,
+  MousePointer2,
+  Redo2,
+  Undo2,
+  X,
+} from "../../../../vendor/lucide-react";
+import type { ControlDelVivo, MandosDePresentar } from "../escenas/fuente";
+import { MenuDeMas, type AccionDeMas } from "./MenuDeMas";
+
+export const SOLO_EN_EL_GUION = "Solo en el guion.";
+export const SOLO_CON_LA_ESCENA = "Solo con la escena completa.";
+
+export type BarraDeSalaProps = {
+  mandos: MandosDePresentar;
+  control: ControlDelVivo;
+  alGuardar: () => void;
+  alNegro: () => void;
+  /** El menú "Más", abierto (mientras tanto las teclas son suyas). */
+  mas: boolean;
+  alMas: (abierto: boolean) => void;
+};
+
+export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, alMas }: BarraDeSalaProps) {
+  const botonMas = useRef<HTMLButtonElement | null>(null);
+  const { nivel } = c.exploracion;
+  const guion = nivel === "guion";
+  const soloEscena = nivel === "guion" || nivel === "escena";
+  const acciones: AccionDeMas[] = [
+    ...(m.explorar ? [{ clave: "explorar", texto: "Explorar el tablero", Icono: MousePointer2, causa: null, hacer: m.explorar }] : []),
+    { clave: "mapa", texto: "Mapa del tablero", Icono: IconoMapa, tecla: "M", causa: soloEscena && c.disponible ? null : SOLO_CON_LA_ESCENA, pulsada: m.mapa, hacer: () => m.alternarMapa() },
+    ...(m.alternarExpositor ? [{ clave: "expositor", texto: "Vista del expositor", Icono: Columns2, tecla: "N", causa: null, pulsada: m.expositor, hacer: m.alternarExpositor }] : []),
+    { clave: "automatica", texto: m.enPausa ? "Automática, en pausa" : "Automática", Icono: Clock, tecla: "A", causa: guion ? null : SOLO_EN_EL_GUION, pulsada: m.automatica, hacer: m.alternarAutomatica },
+    { clave: "negro", texto: "Pantalla en negro", Icono: Moon, tecla: "B", causa: null, hacer: alNegro },
+  ];
+  const volver = !guion;
+  return (
+    <>
+      {/* Todos los grupos de botones miden lo mismo en cada nivel: nada se mueve bajo el puntero. */}
+      <button type="button" className="tb-pres-b" aria-label={guion ? "Escena anterior" : "Anterior"} title={guion ? "Escena anterior" : "Paso atrás"} disabled={guion && m.indice === 0 && !m.fin} onClick={() => (guion ? m.anterior() : c.exploracion.atras())}>
+        <ChevronLeft size={18} aria-hidden="true" />
+      </button>
+      <span className="tb-pres-cuenta" aria-live="polite">
+        {c.calculando ? "Calculando" : `${m.indice + 1} de ${m.total}`}
+      </span>
+      <button type="button" className="tb-pres-b" aria-label={guion ? "Escena siguiente" : "Siguiente"} title={guion ? "Escena siguiente" : "Volver al guion"} disabled={guion && m.fin} onClick={() => (guion ? m.siguiente() : c.exploracion.volverAlGuion())}>
+        <ChevronRight size={18} aria-hidden="true" />
+      </button>
+      <span className="tb-pres-sep" aria-hidden="true" />
+      <button type="button" className="tb-pres-b" data-ctl="atras" aria-label="Paso atrás" title="Paso atrás (Retroceso)" disabled={!c.exploracion.puede.atras} onClick={() => c.exploracion.atras()}>
+        <Undo2 size={16} aria-hidden="true" />
+      </button>
+      <button type="button" className="tb-pres-b" data-ctl="rehacer" aria-label="Rehacer" title="Rehacer (Ctrl Mayús Z)" disabled={m.fin || !c.exploracion.puede.rehacer} onClick={() => c.exploracion.rehacer()}>
+        <Redo2 size={16} aria-hidden="true" />
+      </button>
+      <span className="tb-pres-sep" aria-hidden="true" />
+      <button type="button" className="tb-pres-b is-texto" aria-label="Preguntar" aria-pressed={c.buscador} aria-keyshortcuts="P" title="Preguntar (P)" disabled={m.fin || !c.disponible} onClick={() => (c.buscador ? c.cerrarBuscador() : c.abrirBuscador())}>
+        <CircleHelp size={16} aria-hidden="true" />
+        <span className="tb-sala-txt">Preguntar</span>
+      </button>
+      <button type="button" className="tb-pres-b is-texto" aria-label="Escenas" aria-pressed={m.rejilla} aria-keyshortcuts="G" title="Escenas (G)" onClick={() => m.alternarRejilla()}>
+        <LayoutGrid size={16} aria-hidden="true" />
+        <span className="tb-sala-txt">Escenas</span>
+      </button>
+      <span className="tb-sala-mas-lugar">
+        <button ref={botonMas} type="button" className="tb-pres-b is-texto" aria-label="Más" aria-haspopup="menu" aria-expanded={mas} title="Más" onClick={() => alMas(!mas)}>
+          <MoreHorizontal size={16} aria-hidden="true" />
+          <span className="tb-sala-txt">Más</span>
+        </button>
+        {mas ? (
+          <MenuDeMas
+            acciones={acciones}
+            alCerrar={(devolver) => {
+              alMas(false);
+              if (devolver) botonMas.current?.focus({ preventScroll: true });
+            }}
+          />
+        ) : null}
+      </span>
+      <span className="tb-pres-sep" aria-hidden="true" />
+      <button
+        type="button"
+        className="tb-pres-b is-texto"
+        aria-label="Guardar como escena"
+        title={c.causaSinGuardar ?? "Guardar como escena"}
+        disabled={guion || c.calculando || c.causaSinGuardar !== null}
+        onClick={alGuardar}
+      >
+        <Bookmark size={16} aria-hidden="true" />
+        <span className="tb-sala-txt">Guardar</span>
+      </button>
+      <button
+        type="button"
+        className="tb-pres-b is-texto tb-sala-guion"
+        title={volver ? "Volver al guion (V)" : "Retomar (R)"}
+        disabled={!volver && (m.fin || !c.exploracion.puede.retomar)}
+        onClick={() => (volver ? c.exploracion.volverAlGuion() : c.exploracion.retomar())}
+      >
+        {volver ? <ArrowLeft size={16} aria-hidden="true" /> : <History size={16} aria-hidden="true" />}
+        <span>{volver ? "Volver al guion" : "Retomar"}</span>
+      </button>
+      <span className="tb-pres-sep" aria-hidden="true" />
+      <button type="button" className="tb-pres-b" aria-label="Atajos de teclado" aria-expanded={m.atajos} aria-controls="tb-pres-atajos" title="Atajos (?)" onClick={() => m.alternarAtajos()}>
+        <Keyboard size={16} aria-hidden="true" />
+      </button>
+      <button type="button" className="tb-pres-b" aria-label="Pantalla completa" title="Pantalla completa (F)" onClick={m.alternarPantallaCompleta}>
+        <Maximize2 size={16} aria-hidden="true" />
+      </button>
+      <button type="button" className="tb-pres-b" data-ctl="terminar" aria-label="Terminar la presentación" title="Terminar (Esc)" onClick={m.terminar}>
+        <X size={18} aria-hidden="true" />
+      </button>
+      {m.automatica && !m.enPausa && !m.retenida ? (
+        <span key={`auto-${m.indice}`} className="tb-pres-auto" aria-hidden="true">
+          <i style={{ animationDuration: `${m.espera()}ms` }} />
+        </span>
+      ) : null}
+    </>
+  );
+}

@@ -48,6 +48,8 @@ export function mayorQueCabe(total: number, cabe: (k: number) => boolean): numbe
 }
 
 type Estado = { entero: string; puesto: string };
+/** El texto entero de cada rótulo recortado, por su nodo. */
+const estados = new WeakMap<Text, Estado>();
 
 const recortado = (el: HTMLElement) => el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1;
 
@@ -62,7 +64,7 @@ function nodoDeTexto(el: HTMLElement): Text | null {
   return nodo;
 }
 
-function ajustar(el: HTMLElement, estados: WeakMap<Text, Estado>): void {
+function ajustar(el: HTMLElement): void {
   const nodo = nodoDeTexto(el);
   if (!nodo) return;
   const valor = nodo.nodeValue ?? "";
@@ -92,7 +94,7 @@ function ajustar(el: HTMLElement, estados: WeakMap<Text, Estado>): void {
  * Las filas de un bloque cuyo recorte coincide con el de otra de enunciado distinto se recortan por el medio, para que
  * se distingan. Las demás quedan como las dejó `ajustar`.
  */
-function distinguirFilas(raiz: HTMLElement, estados: WeakMap<Text, Estado>): void {
+function distinguirFilas(raiz: HTMLElement): void {
   const filas = [...raiz.querySelectorAll<HTMLElement>(ROTULOS_DE_FILA)].flatMap((el) => {
     const nodo = nodoDeTexto(el);
     const estado = nodo ? estados.get(nodo) : undefined;
@@ -114,7 +116,7 @@ function distinguirFilas(raiz: HTMLElement, estados: WeakMap<Text, Estado>): voi
 }
 
 /** Marca las leyendas con algún nombre largo: la hoja las pasa a lista vertical. */
-function marcarLeyendas(raiz: HTMLElement, estados: WeakMap<Text, Estado>): void {
+function marcarLeyendas(raiz: HTMLElement): void {
   raiz.querySelectorAll<HTMLElement>(".tb-escala-ley").forEach((ley) => {
     const larga = [...ley.children].some((li) => {
       const nodo = li instanceof HTMLElement ? nodoDeTexto(li) : null;
@@ -126,19 +128,29 @@ function marcarLeyendas(raiz: HTMLElement, estados: WeakMap<Text, Estado>): void
   });
 }
 
+/** Devuelve su texto entero a los rótulos recortados, para medir con él (el gráfico en foco no los limita en líneas). */
+export function rotulosEnteros(raiz: HTMLElement): void {
+  raiz.querySelectorAll<HTMLElement>(ROTULOS_CON_LIMITE).forEach((el) => {
+    const nodo = nodoDeTexto(el);
+    const estado = nodo ? estados.get(nodo) : undefined;
+    if (!nodo || !estado || nodo.nodeValue !== estado.puesto || estado.puesto === estado.entero) return;
+    nodo.nodeValue = estado.entero;
+    estados.set(nodo, { entero: estado.entero, puesto: estado.entero });
+  });
+}
+
 /** Cuida los rótulos de un bloque: al montar, cuando cambia su contenido y cuando cambia su tamaño. */
 export function useCortePorPalabra(bloque: RefObject<HTMLElement | null>): void {
   useLayoutEffect(() => {
     const raiz = bloque.current;
     if (!raiz || typeof ResizeObserver === "undefined") return undefined;
-    const estados = new WeakMap<Text, Estado>();
     let cuadro = 0;
     let propio = false;
     const pasar = () => {
       propio = true;
-      marcarLeyendas(raiz, estados);
-      raiz.querySelectorAll<HTMLElement>(ROTULOS_CON_LIMITE).forEach((el) => ajustar(el, estados));
-      distinguirFilas(raiz, estados);
+      marcarLeyendas(raiz);
+      raiz.querySelectorAll<HTMLElement>(ROTULOS_CON_LIMITE).forEach((el) => ajustar(el));
+      distinguirFilas(raiz);
       // Los cambios de esta pasada llegan al observador como microtarea: se descartan ahí.
       queueMicrotask(() => {
         mo?.takeRecords();

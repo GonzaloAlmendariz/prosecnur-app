@@ -1,0 +1,208 @@
+/* Presentar en la app: barra de ancho estable, "Más", atajos, pantalla en negro y gestos (diseño del gráfico en foco,
+ * sección 3; prototipo, `5-foco.css`). Solo tokens de app/tokens.css, tokens-datos.css, movimiento.css y tipografia.css. */
+
+.tb-pres.con-sala .tb-pres-caja {
+  touch-action: none;
+  overscroll-behavior: none;
+  user-select: none;
+}
+
+.tb-pres.con-sala :is(.tb-menu, .tb-vivo-buscador, .tb-pres-rejilla, .tb-tarj-cuerpo) {
+  touch-action: pan-y;
+}
+
+.tb-pres.con-sala input {
+  user-select: text;
+}
+
+/* La barra mide lo mismo en todo nivel: la cuenta y "Volver al guion" tienen su ancho, y ningún botón entra ni sale. */
+.tb-pres-ctl.is-sala {
+  height: 46px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  max-width: calc(100% - 24px);
+  background: color-mix(in oklab, var(--pulso-brand-navy), black 42%);
+}
+
+.tb-pres-ctl.is-sala .tb-pres-b {
+  flex: none;
+  height: 34px;
+  min-height: 0;
+  padding: 0 11px;
+  white-space: nowrap;
+}
+
+.tb-pres-ctl.is-sala .tb-pres-b:not(.is-texto) {
+  width: 36px;
+  padding: 0;
+}
+
+.tb-pres-ctl.is-sala .tb-pres-cuenta {
+  width: 84px;
+  min-width: 84px;
+}
+
+.tb-pres-ctl.is-sala .tb-pres-sep {
+  flex: none;
+  margin: 0 6px;
+}
+
+.tb-pres-ctl.is-sala .tb-sala-guion {
+  width: 168px;
+}
+
+.tb-pres-ctl.is-sala .tb-sala-guion:not(:disabled) {
+  color: color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
+}
+
+.tb-sala-mas-lugar {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+}
+
+.tb-menu.tb-sala-mas {
+  left: 0;
+  bottom: calc(100% + 14px);
+}
+
+.tb-sala-mas .tb-menu-grupo {
+  padding: 5px;
+}
+
+.tb-sala-causa {
+  display: block;
+  margin-top: 1px;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.3;
+  color: var(--tb-menu-tenue);
+}
+
+.tb-sala-tecla {
+  margin-left: auto;
+  padding-left: 12px;
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--tb-menu-tenue);
+}
+
+/* Los atajos, en dos columnas para que entren en la ventana más baja. */
+.tb-pres-atajos.is-sala {
+  width: min(720px, calc(100% - 40px));
+  max-height: calc(100% - 40px);
+  overflow-y: auto;
+  box-sizing: border-box;
+}
+
+.tb-pres-atajos.is-sala dl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--pulso-space-1) var(--pulso-space-6);
+}
+
+.tb-pres-atajos.is-sala dl > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  min-height: 30px;
+}
+
+.tb-pres-atajos.is-sala dt {
+  flex: none;
+  order: 2;
+  display: inline-flex;
+  gap: 4px;
+}
+
+.tb-pres-negro {
+  position: absolute;
+  inset: 0;
+  z-index: 40;
+  background: black;
+  cursor: none;
+}
+
+/* Con el dedo: botones de 44 px. */
+.tb-pres[data-tactil] .tb-pres-ctl.is-sala {
+  height: 54px;
+}
+
+.tb-pres[data-tactil] .tb-pres-ctl.is-sala .tb-pres-b {
+  height: 44px;
+}
+
+.tb-pres[data-tactil] .tb-pres-ctl.is-sala .tb-pres-b:not(.is-texto) {
+  width: 44px;
+}
+
+.tb-pres[data-tactil] :is(.tb-menu-item, .tb-vivo-op) {
+  min-height: 44px;
+}
+
+.tb-pres[data-tactil] .tb-menu-ficha {
+  min-height: 44px;
+  padding-inline: 16px;
+}
+
+.tb-pres[data-tactil] .tb-menu-volver {
+  width: 44px;
+  height: 44px;
+}
+
+@media (max-width: 1100px) {
+  .tb-pres-ctl.is-sala {
+    bottom: 12px;
+  }
+
+  .tb-pres-ctl.is-sala .tb-pres-b.is-texto {
+    padding: 0 9px;
+  }
+
+  .tb-pres-ctl.is-sala .tb-sala-guion {
+    width: 152px;
+  }
+
+  .tb-pres-ctl.is-sala .tb-pres-sep {
+    margin: 0 4px;
+  }
+
+  .tb-pres[data-tactil] .tb-pres-ctl.is-sala .tb-pres-b.is-texto:not(.tb-sala-guion) {
+    width: 44px;
+    padding: 0;
+  }
+
+  .tb-pres[data-tactil] .tb-sala-txt {
+    display: none;
+  }
+}
+
+@media (max-width: 1000px) {
+  .tb-pres-ctl.is-sala .tb-pres-b.is-texto:not(.tb-sala-guion) {
+    width: 44px;
+    padding: 0;
+  }
+
+  .tb-sala-txt {
+    display: none;
+  }
+}
+
+@media (max-width: 760px) {
+  .tb-pres-ctl.is-sala {
+    justify-content: flex-start;
+    overflow-x: auto;
+  }
+
+  .tb-pres-ctl.is-sala .tb-pres-sep {
+    display: none;
+  }
+
+  .tb-pres-ctl.is-sala .tb-sala-guion {
+    width: 44px;
+  }
+
+  .tb-pres-ctl.is-sala .tb-sala-guion > span {
+    display: none;
+  }
+}

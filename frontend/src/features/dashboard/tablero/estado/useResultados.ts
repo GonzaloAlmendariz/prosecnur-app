@@ -297,6 +297,7 @@ export type ResultadosDePagina = {
 
 const SIN_FILTRO_POR_BLOQUE: Readonly<Record<string, FiltroActivo>> = {};
 const SIN_BASES: BasesDelPedido = {};
+const SIN_ERRORES: Record<string, CausaDeError> = {};
 
 /** Cifras de los bloques de la página, pedidas a R. */
 export function useResultados(
@@ -324,15 +325,18 @@ export function useResultados(
     [pagina, pedido, filtro, territorio, filtroPorBloque],
   );
   const [version, setVersion] = useState(0);
-  const [errores, setErrores] = useState<Record<string, CausaDeError>>({});
+  // Por clave de resultado (bloque, consulta y corte): la causa de un pedido no vale para otro del mismo bloque.
+  const [errores, setErrores] = useState<Record<string, CausaDeError>>(SIN_ERRORES);
   // Lo último que se mostró de cada bloque: mientras llega la cifra de otro filtro se
   // sigue viendo la anterior, en vez de pasar por la espera en cada cambio.
   const anteriores = useRef<Record<string, CargaDeBloque>>({});
 
   useEffect(() => {
+    // También sin pedido: volver a pedir lo que falló empieza sin la causa anterior.
+    setErrores(SIN_ERRORES);
     if (!pedido) return;
     const pedidos = loQueFalta(pedido, revision, cortes, (c) => CACHE.has(c));
-    setErrores({});
+    const conClave = (ids: readonly string[], causaDe: (id: string) => CausaDeError) => Object.fromEntries(ids.map((id) => [claveDeResultado(id, pedido, revision, cortes[id] ?? []), causaDe(id)]));
     if (!pedidos.length) return;
     let vigente = true;
     // Lo que llegue después de vaciar la caché es de la base o la configuración anterior: no se guarda.
@@ -349,7 +353,7 @@ export function useResultados(
           .catch((error: unknown) => {
             if (!vigente) return;
             const causa = causaEnLlano(error, rotuloRef.current);
-            setErrores((previos) => ({ ...previos, ...Object.fromEntries((pedido.fichas ?? []).map((id) => [id, causa])) }));
+            setErrores((previos) => ({ ...previos, [claveDeFicha(pedido)]: causa }));
           });
         continue;
       }
@@ -362,7 +366,7 @@ export function useResultados(
           }
           if (!vigente) return;
           if (Object.keys(fallidos).length) {
-            const causas = Object.fromEntries(Object.entries(fallidos).map(([id, e]) => [id, causaEnLlano(e, rotuloRef.current)]));
+            const causas = conClave(Object.keys(fallidos), (id) => causaEnLlano(fallidos[id], rotuloRef.current));
             setErrores((previos) => ({ ...previos, ...causas }));
           }
           setVersion((v) => v + 1);
@@ -371,7 +375,7 @@ export function useResultados(
           if (!vigente) return;
           const causa = causaEnLlano(error, rotuloRef.current);
           const ids = [...(falta.bloques ?? []), ...Object.keys(falta.consultas ?? {})];
-          setErrores((previos) => ({ ...previos, ...Object.fromEntries(ids.map((id) => [id, causa])) }));
+          setErrores((previos) => ({ ...previos, ...conClave(ids, () => causa) }));
         });
     }
     return () => {
@@ -394,7 +398,7 @@ export function useResultados(
       }
       const c = claveDeResultado(b.id, pedido, revision, cortes[b.id] ?? []);
       const previa = anteriores.current[b.id];
-      const causa = errores[b.id];
+      const causa = errores[c];
       if (causa) salida[b.id] = { estado: "error", mensaje: causa.mensaje, ...(causa.enlace ? { enlace: causa.enlace } : {}) };
       else if (CACHE.has(c)) salida[b.id] = { estado: "listo", resultado: CACHE.get(c) ?? null };
       else {

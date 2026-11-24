@@ -125,10 +125,17 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
     return () => ro.disconnect();
   }, []);
 
+  // En una lámina el mapa no se manipula: ni rueda, ni doble clic, ni teclas. En foco (`acercar`) se acerca solo con sus
+  // botones y, acercado, se arrastra; al salir del foco vuelve a verse entero.
+  const quieto = contexto.modo === "lamina";
+  const conBotones = !quieto || contexto.acercar === true;
+  useEffect(() => {
+    if (!conBotones) setZoom(ZOOM_INICIAL);
+  }, [conBotones]);
   // La rueda acerca y aleja sin desplazar la página: un escucha propio, no pasivo.
   useEffect(() => {
     const el = marco.current;
-    if (!el) return undefined;
+    if (!el || quieto) return undefined;
     const rueda = (e: WheelEvent) => {
       e.preventDefault();
       const caja = el.getBoundingClientRect();
@@ -138,7 +145,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
     };
     el.addEventListener("wheel", rueda, { passive: false });
     return () => el.removeEventListener("wheel", rueda);
-  }, []);
+  }, [quieto]);
 
   const escala = (dx: number) => (marco.current ? (dx / Math.max(1, marco.current.getBoundingClientRect().width)) * W : dx);
   const alBajar = (e: EventoDePuntero<HTMLDivElement>) => {
@@ -211,7 +218,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
         data-ancla={x.codigo}
         role="img"
         aria-label={`${nombreDelArea(x)}: ${textoDelArea(x, medida, t, contexto.minimo)}`}
-        onDoubleClick={caja ? () => setZoom(encuadrar(caja)) : undefined}
+        onDoubleClick={caja && !quieto ? () => setZoom(encuadrar(caja)) : undefined}
         {...marca({ celda, resultado, categoria: puedeResaltar ? { variable, codigo: x.codigo } : null })}
       />
     );
@@ -264,7 +271,6 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
     const a = anclas.find((x) => x.clave === o.x.ubigeo);
     return !!a && o.q.x >= a.caja.x0 && o.q.x <= a.caja.x1 && o.q.y >= a.caja.y0 && o.q.y <= a.caja.y1;
   };
-  const enLamina = contexto.modo === "lamina";
   const largoDeEscala = anchoEnPantalla > 0 ? `${((barra.largo / W) * anchoEnPantalla).toFixed(1)}px` : pct(barra.largo);
   return (
     <div className="tb-mapa">
@@ -274,11 +280,11 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
       <div
         ref={marco}
         className={`tb-mapa-lienzo${zoom.k > 1 ? " is-acercado" : ""}`}
-        tabIndex={0}
+        tabIndex={quieto ? undefined : 0}
         role="group"
-        aria-label={`${titulo}. Con el foco aquí, más y menos acercan o alejan, cero vuelve a ver todo y las flechas desplazan.`}
-        aria-keyshortcuts="+ - 0"
-        onKeyDown={tecla}
+        aria-label={quieto ? titulo : `${titulo}. Con el foco aquí, más y menos acercan o alejan, cero vuelve a ver todo y las flechas desplazan.`}
+        aria-keyshortcuts={quieto ? undefined : "+ - 0"}
+        onKeyDown={quieto ? undefined : tecla}
         onPointerDown={alBajar}
         onPointerMove={alMover}
         onPointerUp={soltar}
@@ -347,7 +353,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, resaltado, puedeResaltar,
           <i style={{ width: largoDeEscala }} />
         </div>
         {/* En una lámina el mapa no se manipula: sin acercar ni alejar. */}
-        {enLamina ? null : (
+        {!conBotones ? null : (
           <div className="tb-mapa-controles" data-exportar="no">
             {zoom.k > 1 ? (
               <button type="button" className="tb-lector-boton tb-mapa-ver-todo" onClick={() => setZoom(ZOOM_INICIAL)}>

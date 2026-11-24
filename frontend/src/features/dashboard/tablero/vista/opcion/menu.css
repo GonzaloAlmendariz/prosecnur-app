@@ -257,6 +257,25 @@
   min-width: 0;
 }
 
+/* La causa de una acción apagada, debajo de su nombre: con el dedo no hay puntero que la muestre. */
+.tb-menu-item:has(> .tb-menu-causa) {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.tb-menu-item > .tb-menu-causa {
+  flex: 1 0 100%;
+  padding-left: 25px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+  line-height: 1.3;
+  color: var(--tb-menu-tenue);
+}
+
+.tb-menu-item:has(> .tb-menu-causa) > .tb-menu-txt {
+  flex: 1 1 0;
+}
+
 .tb-menu-grupo.is-principal .tb-menu-item {
   font-weight: var(--pulso-weight-semibold);
 }

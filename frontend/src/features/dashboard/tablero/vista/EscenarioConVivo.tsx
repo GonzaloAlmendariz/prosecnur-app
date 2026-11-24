@@ -6,8 +6,10 @@
  * - Clic, toque o teclado en una opción de un gráfico: abre su menú (`opcion/MenuDeOpcion.tsx`); filtrar los demás
  *   gráficos es una de sus acciones. Comparar abre la tarjeta de diferencias en una columna a la derecha de la escena
  *   (`escenas/TarjetaDeDiferencias.tsx`) y los gráficos se reacomodan en lo que queda.
- * - Fuera del guion la barra lo dice y ofrece "Guardar como escena" y "Volver al guion" (también Esc, por capas:
- *   primero el menú, después la tarjeta y después el guion; el foco vuelve a la opción).
+ * - Gráfico en foco (botón "Foco", tecla Z, tocar el cuerpo del gráfico o pellizcar): el gráfico crece, los demás van a la
+ *   repisa y arriba queda el hilo de pasos. Cada cosa hecha es un paso: se deshace, se rehace y se retoma.
+ * - La barra de la sala (`BarraDeSala.tsx`), el teclado (`useTecladoDeSala.ts`) y los gestos (`useGestos.ts`) son suyos:
+ *   Presentar le deja el lugar de la barra y sus mandos.
  * - Un aviso dice que la escena se guardó o por qué el motor no pudo responder; la escena queda como estaba.
  *
  * El estado vive en la app (`estado/useVivoStore.ts`) y llega por la capacidad en vivo de la fuente: este componente
@@ -16,12 +18,12 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ArrowLeft, CircleHelp, Plus } from "../../../../vendor/lucide-react";
 import { claveDeEntrada } from "../escenas/entradas";
 import { Escenario } from "../escenas/Escenario";
-import type { AccionesDeTarjeta, ControlDelVivo, OpcionDeEscena, PropsDelVivo } from "../escenas/fuente";
+import { ZONA_DE_FOCO } from "../escenas/disposicion";
+import type { AccionesDeTarjeta, ControlDelVivo, FocoDibujado, OpcionDeEscena, PropsDelVivo } from "../escenas/fuente";
 import { ANCHO_DE_LA_TARJETA, CLAVE_DE_LA_TARJETA, type LateralDeEscena } from "../escenas/lateral";
 import { ZONA } from "../escenas/reparto";
 import { TarjetaDeDiferencias } from "../escenas/TarjetaDeDiferencias";
@@ -29,25 +31,35 @@ import { unirRects, type Rect } from "./opcion/colocacion";
 import type { HechoDelMenu } from "./opcion/modeloDelMenu";
 import { MenuDeOpcion } from "./opcion/MenuDeOpcion";
 import type { AccionDelBuscador } from "./accionesDelBuscador";
+import { BarraDeSala } from "./BarraDeSala";
 import { BuscadorEnVivo } from "./BuscadorEnVivo";
+import { HiloDePasos } from "./HiloDePasos";
+import { useGestos } from "./useGestos";
+import { useTecladoDeSala } from "./useTecladoDeSala";
 import "./vivo.css";
-
-const enCampo = (t: EventTarget | null) =>
-  t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT");
+import "./sala.css";
 
 /** Un valor dentro de un selector de atributo entre comillas dobles. */
 const escaparAtributo = (v: string) => v.replace(/["\\]/g, "\\$&");
 
 /** Lo que dura a la vista el aviso de una escena guardada y el de un error. */
-const AVISO_MS = { guardada: 3600, error: 6500 } as const;
+const AVISO_MS = { guardada: 3600, aviso: 3600, error: 6500 } as const;
 
-export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoReducido, mapa, ranura, inactivo, alGuardada, alCambiar, enlazar, alEsperar, alListo }: PropsDelVivo) {
+export const SIN_GRAFICO_EN_FOCO = "Esta escena no tiene un gráfico que se pueda poner en foco.";
+
+export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoReducido, mapa, sala, barra, mandos, alGuardada, alCambiar, alEsperar, alListo }: PropsDelVivo) {
   const c = vivo.usar({ fuente, escenas, indice, activa: vivo.activa });
   const [declarar, setDeclarar] = useState<string | null>(null);
   const control = useRef(c);
   control.current = c;
-  const inactivoRef = useRef(inactivo);
-  inactivoRef.current = inactivo;
+  const mandosRef = useRef(mandos);
+  mandosRef.current = mandos;
+  const [negro, setNegro] = useState(false);
+  const negroRef = useRef(negro);
+  negroRef.current = negro;
+  const [mas, setMas] = useState(false);
+  const masRef = useRef(mas);
+  masRef.current = mas;
   const declararRef = useRef(declarar);
   declararRef.current = declarar;
   const confirmar = useRef<HTMLButtonElement | null>(null);
@@ -130,9 +142,9 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
   const cambiar = useRef(alCambiar);
   cambiar.current = alCambiar;
   useEffect(() => {
-    // La reproducción automática se detiene fuera del guion y mientras el menú está abierto.
-    cambiar.current(c.enVivo || c.calculando || menuAbierto);
-  }, [c.enVivo, c.calculando, menuAbierto]);
+    // La reproducción automática se detiene fuera del guion, con un menú abierto y con la pantalla en negro.
+    cambiar.current(c.enVivo || c.calculando || menuAbierto || mas || negro);
+  }, [c.enVivo, c.calculando, menuAbierto, mas, negro]);
 
   // Un toque fuera del menú lo cierra y no hace nada más (no avanza la escena); sobre otra opción, abre el suyo. El
   // clic llega después de que el menú se cerró: lo atiende un oyente que no depende de que el menú siga abierto.
@@ -144,14 +156,22 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
       e.stopPropagation();
       e.preventDefault();
     };
+    // Cada toque empieza sin nada pendiente: uno que cerró algo y no llegó a ser clic no se come el siguiente.
+    const alEmpezar = (e: PointerEvent) => {
+      if (e.button >= 0) tragar.current = false;
+    };
     window.addEventListener("click", alClic, true);
-    return () => window.removeEventListener("click", alClic, true);
+    window.addEventListener("pointerdown", alEmpezar, true);
+    return () => {
+      window.removeEventListener("click", alClic, true);
+      window.removeEventListener("pointerdown", alEmpezar, true);
+    };
   }, []);
   useEffect(() => {
     if (!menuAbierto) return undefined;
     const alBajar = (e: PointerEvent) => {
       const t = e.target instanceof Element ? e.target : null;
-      if (t?.closest(".tb-menu")) return;
+      if (e.button < 0 || t?.closest(".tb-menu")) return;
       tragar.current = !t?.closest('.tb-esc-vivo [data-marca="si"]');
       control.current.cerrarMenu();
     };
@@ -181,48 +201,147 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     return () => window.clearTimeout(t);
   }, [mensaje, callar]);
 
-  // Esc lo decide Presentar por capas (lo abierto de la presentación primero): aquí se dice cómo cerrar lo del modo en
-  // vivo. Lee lo vigente en el instante de la tecla, no lo del último dibujo.
-  const enlazarRef = useRef(enlazar);
-  enlazarRef.current = enlazar;
+  const { exploracion } = c;
   const enfocarRef = useRef(enfocar);
   enfocarRef.current = enfocar;
+  // Cuándo cambió la pantalla por última vez: el segundo toque de un doble toque se ignora.
+  const cambioEn = useRef(-Infinity);
+  const escenaALaVista = c.escenas[Math.max(0, Math.min(c.escenas.length - 1, indice))].id;
   useEffect(() => {
-    enlazarRef.current({
-      escape: () => {
-        const k = control.current;
-        const ya = k.ahora();
-        if (ya.menu) {
-          k.cerrarMenu();
-          enfocarRef.current(origen.current?.elemento ?? null);
-        } else if (declararRef.current) setDeclarar(null);
-        else if (ya.buscador) k.cerrarBuscador();
-        else if (ya.tarjeta) {
-          devolverALaTarjeta.current = true;
-          k.cerrarTarjeta();
-        } else if (ya.fuera) k.volver();
-        else return false;
-        return true;
-      },
-      capaAbierta: () => declararRef.current !== null || control.current.ahora().buscador || control.current.ahora().menu,
-    });
-    return () => enlazarRef.current(null);
-  }, []);
+    cambioEn.current = performance.now();
+  }, [escenaALaVista]);
 
-  // Teclado: P o / abren el buscador.
+  // Al entrar a foco el botón pulsado deja de estar: el teclado sigue en el hilo. De vuelta, en el botón de ese gráfico.
+  const ultimoFoco = useRef<string | null>(null);
+  const claveEnFoco = exploracion.foco?.claves[0] ?? null;
   useEffect(() => {
-    const alTeclear = (e: KeyboardEvent) => {
+    const perdido = document.activeElement === null || document.activeElement === document.body;
+    if (claveEnFoco !== null) {
+      ultimoFoco.current = claveEnFoco;
+      // El mapa del tablero es solo de la escena.
+      if (mandosRef.current.mapa) mandosRef.current.alternarMapa(false);
+      if (perdido) enfocarRef.current(capa()?.querySelector(".tb-esc-hilo-paso[aria-current]") ?? null);
+    } else if (ultimoFoco.current !== null) {
+      const boton = perdido ? capa()?.querySelector(`[data-esc-clave="${escaparAtributo(ultimoFoco.current)}"] .tb-esc-foco`) : null;
+      ultimoFoco.current = null;
+      enfocarRef.current(boton ?? null);
+    }
+  }, [claveEnFoco, sala]);
+
+  /** Cierra lo último abierto. `false` si no había nada que cerrar. */
+  const cerrarCapa = (): boolean => {
+    const k = control.current;
+    const m = mandosRef.current;
+    const ya = k.ahora();
+    if (masRef.current) setMas(false);
+    else if (ya.menu) cerrarMenu(true);
+    else if (declararRef.current) setDeclarar(null);
+    else if (ya.buscador) k.cerrarBuscador();
+    else if (m.atajos) m.alternarAtajos(false);
+    else if (m.rejilla) m.alternarRejilla(false);
+    else if (m.mapa) m.alternarMapa(false);
+    else return false;
+    return true;
+  };
+  /** Un paso atrás; al cerrarse una tarjeta, el foco vuelve a la opción que se comparaba. */
+  const pasoAtras = (): boolean => {
+    devolverALaTarjeta.current = control.current.opcionDeLaTarjeta !== null;
+    return control.current.exploracion.atras();
+  };
+  const enfocarGrafico = (clave: string | null) => {
+    const { enfocables, enfocar: poner } = control.current.exploracion;
+    const k = clave && enfocables.includes(clave) ? clave : enfocables[0];
+    if (k) poner(k);
+    else control.current.avisar(SIN_GRAFICO_EN_FOCO);
+  };
+  useTecladoDeSala({
+    ahora: () => {
+      const m = mandosRef.current;
+      const ya = control.current.ahora();
+      return { nivel: ya.nivel, negro: negroRef.current, capa: m.rejilla || m.mapa || ya.buscador || ya.menu || declararRef.current !== null || masRef.current, total: m.total };
+    },
+    quitarNegro: () => setNegro(false),
+    cerrar: () => cerrarCapa() || pasoAtras(),
+    terminar: () => mandosRef.current.terminar(),
+    irA: (i) => mandosRef.current.ir(i),
+    hacer: (a, objetivo) => {
       const k = control.current;
-      if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || inactivoRef.current) return;
-      if (enCampo(e.target)) return;
-      if ((e.key === "p" || e.key === "P" || e.key === "/") && k.disponible && !k.buscador) {
-        e.preventDefault();
-        k.abrirBuscador();
+      const m = mandosRef.current;
+      const x = k.exploracion;
+      // En el fin del recorrido no hay escena que explorar.
+      if (m.fin && (a === "foco" || a === "retomar" || a === "rehacer")) return;
+      const acciones: Record<typeof a, () => unknown> = {
+        "escena-siguiente": m.siguiente,
+        "escena-anterior": m.anterior,
+        primera: () => m.ir(0),
+        ultima: () => m.ir(m.total - 1),
+        "volver-al-guion": x.volverAlGuion,
+        "paso-atras": pasoAtras,
+        rehacer: x.rehacer,
+        retomar: x.retomar,
+        foco: () => enfocarGrafico(objetivo?.closest<HTMLElement>("[data-esc-clave]")?.dataset.escClave ?? null),
+        "escena-completa": x.escenaCompleta,
+        "grafico-siguiente": () => x.otroGrafico(1),
+        "grafico-anterior": () => x.otroGrafico(-1),
+        negro: () => setNegro(true),
+        preguntar: () => (k.disponible && !k.buscador && !m.fin ? k.abrirBuscador() : undefined),
+        escenas: () => m.alternarRejilla(),
+        mapa: () => m.alternarMapa(),
+        automatica: m.alternarAutomatica,
+        expositor: () => m.alternarExpositor?.(),
+        atajos: () => m.alternarAtajos(),
+        "pantalla-completa": m.alternarPantallaCompleta,
+      };
+      acciones[a]();
+    },
+  });
+  useGestos({
+    sala,
+    ahora: () => ({
+      nivel: control.current.ahora().nivel,
+      activo: !mandosRef.current.rejilla && !negroRef.current && !mandosRef.current.fin,
+      hayVecino: control.current.exploracion.hayVecino,
+      movimientoReducido,
+    }),
+    cambio: () => cambioEn.current,
+    // Un toque fuera del buscador, de "Más" o de los atajos los cierra y no hace nada más (el menú de una opción ya se cerró).
+    cierra: (objetivo) => {
+      if (tragar.current) return true;
+      if (negroRef.current) {
+        tragar.current = true;
+        setNegro(false);
+        return true;
       }
-    };
-    window.addEventListener("keydown", alTeclear, true);
-    return () => window.removeEventListener("keydown", alTeclear, true);
-  }, []);
+      const m = mandosRef.current;
+      const ya = control.current.ahora();
+      // En la barra el botón tocado también hace lo suyo; fuera de ella, el clic que sigue al toque no hace nada.
+      const enLaBarra = objetivo?.closest(".tb-pres-ctl") != null;
+      if (masRef.current && !objetivo?.closest(".tb-sala-mas-lugar")) {
+        setMas(false);
+        tragar.current = !enLaBarra;
+        return true;
+      }
+      if (objetivo?.closest(".tb-vivo-buscador, .tb-vivo-declarar, .tb-menu, .tb-pres-atajos, .tb-pres-ctl")) return false;
+      if (ya.buscador) control.current.cerrarBuscador();
+      else if (m.atajos) m.alternarAtajos(false);
+      else return false;
+      tragar.current = true;
+      return true;
+    },
+    hacer: (a, clave) => {
+      // Desde ya: el segundo toque llega antes de que se dibuje el cambio.
+      cambioEn.current = performance.now();
+      const x = control.current.exploracion;
+      const m = mandosRef.current;
+      if (a === "foco") enfocarGrafico(clave);
+      else if (a === "escena-completa") x.escenaCompleta();
+      else if (a === "escena-siguiente") m.siguiente();
+      else if (a === "escena-anterior") m.anterior();
+      else if (a === "grafico-siguiente") x.otroGrafico(1);
+      else if (a === "grafico-anterior") x.otroGrafico(-1);
+      else if (a === "paso-atras") pasoAtras();
+    },
+  });
 
   // La pregunta de declarar recibe el foco y, al cerrarse, lo devuelve a quien la abrió.
   const abierta = declarar !== null;
@@ -244,6 +363,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     }
     setDeclarar(null);
     if (r.tipo === "guardada") alGuardada(r.indice);
+    else c.avisar(r.causa);
   };
   const elegir = (a: AccionDelBuscador) => {
     if (a.hecho.tipo === "guardar") guardar();
@@ -260,6 +380,19 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     } else c.elegirDelMenu(h);
   };
 
+  // El gráfico en foco, con su marco.
+  const enFoco = exploracion.foco !== null;
+  const { enfocar: ponerEnFoco, volverAlGuion, irAlPaso, pasos, foco: focoVigente } = exploracion;
+  const foco: FocoDibujado | null = useMemo(
+    () =>
+      focoVigente
+        ? { ...focoVigente, alFoco: ponerEnFoco, marco: <HiloDePasos escena={indice + 1} pasos={pasos} titulo={focoVigente.titulo} alGuion={volverAlGuion} alPaso={irAlPaso} /> }
+        : null,
+    [focoVigente, ponerEnFoco, indice, pasos, volverAlGuion, irAlPaso],
+  );
+  const enfocables = useMemo(() => new Set(exploracion.enfocables), [exploracion.enfocables]);
+  const ponerNegro = useCallback(() => setNegro(true), []);
+
   // La tarjeta abierta, en la columna lateral de la escena.
   const cerrarTarjetaRef = useRef(cerrarTarjeta);
   cerrarTarjetaRef.current = cerrarTarjeta;
@@ -270,10 +403,10 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
         ? {
             clave: CLAVE_DE_LA_TARJETA,
             ancho: ANCHO_DE_LA_TARJETA,
-            nodo: <TarjetaDeDiferencias tarjeta={tarjeta.tarjeta} carga={tarjeta.carga} fichas={tarjeta.fichas} opcion={tarjeta.opcion} alto={ZONA.h} alFicha={alFicha} alCerrar={() => cerrarTarjetaRef.current()} />,
+            nodo: <TarjetaDeDiferencias tarjeta={tarjeta.tarjeta} carga={tarjeta.carga} fichas={tarjeta.fichas} opcion={tarjeta.opcion} alto={enFoco ? ZONA_DE_FOCO.h : ZONA.h} enFoco={enFoco} alFicha={alFicha} alCerrar={() => cerrarTarjetaRef.current()} />,
           }
         : null,
-    [tarjeta, alFicha],
+    [tarjeta, alFicha, enFoco],
   );
 
   // Dónde va el menú: junto a la opción (sus formas en el gráfico: rótulo, barra y cifra; segmento y leyenda), dentro
@@ -295,7 +428,6 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     return unida ? { ancla: unida, limite: rect(marco), contenedor: rect(contenedor), punto: o.punto } : null;
   })();
 
-  const fuera = c.enVivo || c.calculando;
   return (
     <>
       <Escenario
@@ -308,6 +440,9 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
         esperan={c.calculando ? c.esperan : undefined}
         resaltados={c.resaltados}
         lateral={lateral}
+        foco={foco}
+        alFoco={ponerEnFoco}
+        enfocables={enfocables}
         accionesDeTarjeta={accionesDeLaGuardada}
         alListo={alListo}
         className="tb-esc-vivo"
@@ -354,48 +489,9 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
       <div className={`tb-vivo-aviso${c.mensaje ? " is-visible" : ""}${c.mensaje?.tipo === "error" ? " is-error" : ""}`} role="status" aria-live="polite">
         {c.mensaje?.texto ?? ""}
       </div>
-      {ranura.preguntar
-        ? createPortal(
-            <button
-              type="button"
-              className="tb-pres-b is-texto"
-              aria-pressed={c.buscador}
-              aria-keyshortcuts="P"
-              title="Preguntar (P)"
-              disabled={!c.disponible}
-              onClick={() => (c.buscador ? c.cerrarBuscador() : c.abrirBuscador())}
-            >
-              <CircleHelp size={15} aria-hidden="true" />
-              <span className="tb-pres-b-txt is-clave" data-cede="5">Preguntar</span>
-            </button>,
-            ranura.preguntar,
-          )
-        : null}
-      {ranura.fuera && fuera
-        ? createPortal(
-            <>
-              <span className="tb-pres-sep" aria-hidden="true" />
-              <span className="tb-pres-fuera" aria-live="polite">
-                {c.calculando ? "Calculando" : "Fuera del guion"}
-              </span>
-              <button
-                type="button"
-                className="tb-pres-b is-texto"
-                disabled={!c.enVivo || c.calculando || c.causaSinGuardar !== null}
-                title={c.causaSinGuardar ?? undefined}
-                onClick={() => guardar()}
-              >
-                <Plus size={15} aria-hidden="true" />
-                Guardar como escena
-              </button>
-              <button type="button" className="tb-pres-b is-texto" title="Volver al guion (Esc)" aria-keyshortcuts="Escape" onClick={c.volver}>
-                <ArrowLeft size={15} aria-hidden="true" />
-                Volver al guion
-              </button>
-            </>,
-            ranura.fuera,
-          )
-        : null}
+      {barra ? createPortal(<BarraDeSala mandos={mandos} control={c} alGuardar={() => guardar()} alNegro={ponerNegro} mas={mas} alMas={setMas} />, barra) : null}
+      <p className="tb-pres-anuncio" aria-live="polite">{focoVigente?.titulo ?? ""}</p>
+      {negro && sala ? createPortal(<div className="tb-pres-negro" role="status" aria-label="Pantalla en negro" />, sala) : null}
     </>
   );
 }

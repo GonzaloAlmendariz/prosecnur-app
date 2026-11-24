@@ -128,6 +128,8 @@ export type PasoDeVuelo = {
   entradaDe: (clave: string) => [number, number];
   /** Se corre con las cajas ya en su lugar final y antes de animar (el ajuste de cada bloque a su caja). */
   antesDeAnimar?: () => void;
+  /** Curva del vuelo (la del recorrido, si no se pide otra). */
+  curva?: string;
 };
 
 /**
@@ -135,7 +137,7 @@ export type PasoDeVuelo = {
  * escena siguiente usa como `antes`). Un bloque que ya volaba sale desde donde va (su caja de
  * layout en ese instante); uno quieto, desde la que tenía.
  */
-export function volar({ raiz, antes, llegada, porPartes, entradaDe, antesDeAnimar }: PasoDeVuelo): Map<string, Caja> {
+export function volar({ raiz, antes, llegada, porPartes, entradaDe, antesDeAnimar, curva = CURVA_DE_VUELO }: PasoDeVuelo): Map<string, Caja> {
   const nodos = [...raiz.querySelectorAll<HTMLElement>("[data-esc-clave]")];
   const desde = new Map<string, Caja>();
   for (const el of nodos) {
@@ -168,7 +170,7 @@ export function volar({ raiz, antes, llegada, porPartes, entradaDe, antesDeAnima
     if (typeof el.animate !== "function") continue;
     const inicio = desde.get(clave);
     if (llegada === "viaje" && inicio && !mismaCaja(inicio, fin)) {
-      el.animate([px(inicio), px(fin)], { duration: DURACION_DE_VUELO_MS, easing: CURVA_DE_VUELO });
+      el.animate([px(inicio), px(fin)], { duration: DURACION_DE_VUELO_MS, easing: curva });
       if (cruzados.has(clave)) {
         // El contenido se funde a mitad de vuelo y reaparece al llegar: dos bloques que se cruzan no montan sus textos.
         const contenido = [...el.children].filter((c): c is HTMLElement => c instanceof HTMLElement);

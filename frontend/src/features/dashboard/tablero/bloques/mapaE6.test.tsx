@@ -226,6 +226,24 @@ describe("mapa dentro de una lámina (E7, W6)", () => {
   });
 });
 
+describe("mapa quieto en una lámina", () => {
+  it("ni rueda, ni doble clic, ni teclas lo acercan: el clic y el pellizco son de la presentación", () => {
+    pintar(Mapa, bMapa, resultado, ctx({ modo: "lamina" }));
+    const zoom = () => host.querySelector<SVGGElement>(".tb-mapa-zoom")?.style.transform;
+    const lienzo = host.querySelector<HTMLElement>(".tb-mapa-lienzo") as HTMLElement;
+    const antes = zoom();
+    const rueda = new WheelEvent("wheel", { deltaY: -120, bubbles: true, cancelable: true });
+    act(() => {
+      lienzo.dispatchEvent(rueda);
+      lienzo.dispatchEvent(new KeyboardEvent("keydown", { key: "+", bubbles: true, cancelable: true }));
+      host.querySelector("path.tb-mapa-area")?.dispatchEvent(new MouseEvent("dblclick", { bubbles: true, cancelable: true }));
+    });
+    expect(zoom()).toBe(antes);
+    expect(rueda.defaultPrevented).toBe(false);
+    expect(lienzo.hasAttribute("tabindex")).toBe(false);
+  });
+});
+
 describe("mapa en modo estricto y estados del bloque", () => {
   it("un área sin dato se dibuja como tal, con su causa en la leyenda", () => {
     const r = mapa([

@@ -1,0 +1,702 @@
+/* Gráfico en foco de las presentaciones (docs/qa/diseno-grafico-en-foco-2026-11-24.md; prototipo, `5-foco.css`).
+ * Superficie publicada: solo tokens de app/tokens.css, tokens-datos.css, movimiento.css y tipografia.css, y las variables
+ * de la lámina (--lam-*). Medidas en múltiplos de --lam-u; los mandos no bajan de 12 px de pantalla (`--mando`) y su blanco
+ * mide 44 px de pantalla (`--blanco`), con la escala del marco (--k). */
+
+/* La letra de un bloque vuela con su caja: registrada como número, el navegador la interpola. */
+@property --lam-zoom {
+  syntax: "<number>";
+  inherits: true;
+  initial-value: 1;
+}
+
+.tb-esc {
+  --letra-menor: calc(12px / var(--k));
+  --mando: max(calc(14 * var(--lam-u)), var(--letra-menor));
+  --blanco: calc(2.75 * var(--pulso-type-title-size) / var(--k));
+}
+
+/* --- Marco ------------------------------------------------------------------------------ */
+
+.tb-esc-foco-cab {
+  position: absolute;
+  inset: 0 0 auto 0;
+  height: calc(112 * var(--lam-u));
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tb-esc-hilo {
+  position: absolute;
+  left: calc(72 * var(--lam-u));
+  top: calc(20 * var(--lam-u));
+  width: calc(1000 * var(--lam-u));
+  height: calc(32 * var(--lam-u));
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.tb-esc-hilo-tramo {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+}
+
+.tb-esc-hilo-tramo > svg {
+  flex: none;
+  width: calc(14 * var(--lam-u));
+  height: calc(14 * var(--lam-u));
+  color: var(--lam-tenue);
+  opacity: 0.6;
+}
+
+.tb-esc-hilo-paso {
+  position: relative;
+  flex: none;
+  min-height: 0;
+  height: calc(32 * var(--lam-u));
+  padding: 0 calc(8 * var(--lam-u));
+  border: 0;
+  border-radius: calc(8 * var(--lam-u));
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: var(--mando);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--lam-tenue);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.tb-esc-hilo > .tb-esc-hilo-paso:first-child {
+  margin-left: calc(-8 * var(--lam-u));
+}
+
+.tb-esc-hilo-paso:not([aria-current]):hover {
+  color: var(--lam-acento);
+}
+
+.tb-esc-hilo-paso[aria-current] {
+  color: var(--lam-tinta);
+  cursor: default;
+}
+
+.tb-esc-foco-titulo {
+  position: absolute;
+  left: calc(72 * var(--lam-u));
+  top: calc(52 * var(--lam-u));
+  width: calc(936 * var(--lam-u));
+  height: calc(56 * var(--lam-u));
+  margin: 0;
+  display: flex;
+  align-items: center;
+  font-family: var(--lam-tit-fam);
+  font-weight: var(--lam-tit-peso);
+  letter-spacing: var(--lam-tit-esp);
+  font-size: calc(var(--foco-titulo, 34) * var(--lam-u));
+  line-height: 1.18;
+  color: var(--lam-tinta);
+  text-wrap: balance;
+}
+
+/* Con filtros puestos, el título cede la derecha de su fila. */
+.tb-esc:has(> .tb-esc-foco-fichas) .tb-esc-foco-titulo {
+  width: calc(632 * var(--lam-u));
+}
+
+/* Los filtros puestos, a la derecha del título. */
+.tb-esc-foco-fichas {
+  position: absolute;
+  left: calc(728 * var(--lam-u));
+  top: calc(62 * var(--lam-u));
+  width: calc(480 * var(--lam-u));
+  height: calc(36 * var(--lam-u));
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: calc(10 * var(--lam-u));
+}
+
+.tb-esc-foco-fichas > .tb-esc-ficha {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  height: calc(36 * var(--lam-u));
+  padding: 0 calc(14 * var(--lam-u));
+  font-size: var(--mando);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tb-esc .tb-lam-logo {
+  transition: translate 520ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.tb-esc[data-disposicion] .tb-lam-logo[data-pos="arriba"] {
+  translate: 0 calc(-18 * var(--lam-u));
+}
+
+/* Blanco de 44 px de pantalla: el área se extiende sin cambiar el dibujo. */
+:is(.tb-esc-hilo-paso, .tb-esc-foco, .tb-tarj.is-foco .tb-tarj-cerrar)::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: max(100%, var(--blanco));
+  height: max(100%, var(--blanco));
+  transform: translate(-50%, -50%);
+}
+
+.tb-esc :is(.tb-esc-hilo-paso, .tb-esc-rep, .tb-esc-foco):focus-visible {
+  outline: calc(2 * var(--lam-u)) solid var(--lam-acento);
+  outline-offset: calc(2 * var(--lam-u));
+}
+
+/* El ángulo entre dos pasos va pegado a ellos: el anillo queda dentro. */
+.tb-esc .tb-esc-hilo-paso:focus-visible {
+  outline-offset: calc(-2 * var(--lam-u));
+}
+
+/* --- Gráfico en foco -------------------------------------------------------------------- */
+
+.tb-esc[data-disposicion] .tb-esc-rot {
+  font-size: max(calc(16 * var(--lam-u)), calc(0.8 * var(--foco-letra, 21) * var(--lam-u)));
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.25;
+}
+
+.tb-esc[data-disposicion] .tb-esc-bloque {
+  gap: calc(8 * var(--lam-u));
+}
+
+.tb-esc[data-disposicion] .tb-esc-bloque:not([data-ajuste="lleno"]):not([data-ajuste="foco"]) > .tb-lam-bloque {
+  align-items: flex-start;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] > .tb-lam-bloque {
+  align-items: stretch;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-bloque-cuerpo {
+  justify-content: flex-start;
+  padding-block: 0;
+}
+
+/* Con la base en el pie del propio gráfico, la leyenda no queda pegada a su filete. */
+.tb-esc:not([data-base-comun]) .tb-esc-bloque[data-ajuste="foco"] .tb-bloque-cuerpo {
+  padding-bottom: 0.5em;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-bloque-cuerpo::before,
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-bloque-cuerpo::after {
+  content: none;
+}
+
+/* Las filas se reparten el alto por igual. */
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barras {
+  flex: 1 1 auto;
+  max-height: none;
+  grid-auto-rows: 1fr;
+  align-content: stretch;
+  row-gap: 0.4em;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barra {
+  padding: 0;
+  align-content: center;
+}
+
+/* Los rótulos van enteros: en foco la letra baja antes de cortar una opción. */
+.tb-esc[data-disposicion] .tb-esc-bloque:not([data-compacto]) :is(.tb-barra-rot, .tb-escala-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-dona-ley-rot) {
+  display: block;
+  -webkit-line-clamp: none;
+  line-clamp: none;
+  overflow: visible;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barra-pista:not(.con-causa):not(.is-conteo) {
+  height: calc(var(--foco-pista, 0.85) * 1em);
+  border-radius: 0.28em;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barra-relleno {
+  border-radius: 0.28em;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] :is(.tb-escala, .tb-cruce, .tb-agrupadas) {
+  flex: 1 1 auto;
+  grid-auto-rows: 1fr;
+  align-content: stretch;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-agrupada {
+  align-content: center;
+}
+
+/* Comparado: barras y cifras del porte de las de un gráfico sin comparar. */
+.tb-esc[data-disposicion] .tb-agrupada-pista {
+  height: 11px;
+}
+
+.tb-esc[data-disposicion] .tb-agrupada-fila > small {
+  font-size: calc(0.92 * var(--pulso-type-body-size));
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.2;
+  color: var(--tb-texto);
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"]:not([data-foco-justo]) .tb-escala-pista {
+  min-height: 2.4em;
+}
+
+/* Dona: el anillo y la leyenda, dos mitades centradas. */
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-dona:not(.is-conteo) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 2em;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-dona-dibujo {
+  width: min(100cqw, 100cqh, 12.5em);
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-dona-ley {
+  gap: 1em;
+}
+
+/* Mapa: el dibujo toma el alto de la zona, con su lista al lado; sus botones de acercar, con blanco de 44 px. */
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-mapa {
+  flex: 1 1 auto;
+  min-height: 0;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-mapa-marco {
+  height: 100%;
+}
+
+/* Acercado hasta no ver el centro de ningún área, la lista queda vacía y el mapa no se mueve de su lugar. */
+@container tbcuerpo (min-width: 640px) {
+  .tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-mapa:has(.tb-mapa-lienzo.is-acercado):not(:has(> .tb-mapa-numeros)) {
+    grid-template-columns: minmax(0, 1fr) minmax(220px, 34%);
+    grid-template-rows: minmax(0, 1fr);
+  }
+}
+
+/* Con la letra del foco los números crecen más que el mapa: en su tamaño de lámina dos áreas vecinas no se pisan. */
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-mapa-numero {
+  width: 14px;
+  height: 14px;
+  font-size: calc(0.72 * var(--pulso-type-body-size));
+}
+
+.tb-esc .tb-mapa-controles .tb-lector-boton {
+  position: relative;
+  box-shadow: none;
+}
+
+.tb-esc .tb-mapa-controles .tb-lector-boton::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: max(100%, calc(var(--blanco) / var(--lam-zoom, 1)));
+  height: max(100%, calc(var(--blanco) / var(--lam-zoom, 1)));
+  transform: translateX(-50%);
+}
+
+/* Líneas y dispersión: el plano toma el alto que quede. */
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] :is(.tb-lineas, .tb-dispersion) {
+  flex: 1 1 0;
+}
+
+.tb-esc .tb-esc-bloque[data-ajuste="foco"] :is(.tb-lineas-plot, .tb-dispersion-plot) {
+  flex: 1 1 0;
+  min-height: 60px;
+  max-height: none;
+}
+
+/* --- Contorno y botón "Foco" ------------------------------------------------------------- */
+
+.tb-esc-foco-caja {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: var(--cuerpo-y, 0);
+  height: var(--cuerpo-h, 100%);
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tb-esc-foco-caja::before {
+  content: "";
+  position: absolute;
+  inset: calc(-12 * var(--lam-u));
+  border-radius: calc(14 * var(--lam-u));
+  box-shadow: inset 0 0 0 calc(1.5 * var(--lam-u)) var(--lam-linea);
+  opacity: 0;
+  transition: opacity var(--motion-dur-press) linear;
+}
+
+.tb-esc-bloque[data-sobre] > .tb-esc-foco-caja::before,
+.tb-esc-foco-caja:focus-within::before {
+  opacity: 1;
+}
+
+.tb-esc-foco {
+  position: absolute;
+  right: 0;
+  top: calc(-26 * var(--lam-u));
+  display: inline-flex;
+  align-items: center;
+  gap: calc(6 * var(--lam-u));
+  min-height: 0;
+  height: calc(28 * var(--lam-u));
+  padding: 0 calc(11 * var(--lam-u)) 0 calc(9 * var(--lam-u));
+  border: 1px solid var(--lam-linea);
+  border-radius: 999px;
+  background: var(--lam-fondo);
+  box-shadow: none;
+  font: inherit;
+  font-size: var(--mando);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1;
+  color: var(--lam-acento);
+  opacity: 0;
+  pointer-events: none;
+  cursor: pointer;
+  transition: opacity var(--motion-dur-press) linear;
+}
+
+.tb-esc-foco > svg {
+  flex: none;
+  width: calc(15 * var(--lam-u));
+  height: calc(15 * var(--lam-u));
+}
+
+.tb-esc-bloque[data-sobre] > .tb-esc-foco-caja > .tb-esc-foco,
+.tb-esc-foco:focus-visible,
+.tb-pres[data-tactil] .tb-esc-vivo .tb-esc-foco {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.tb-esc-foco:hover {
+  border-color: var(--lam-acento);
+}
+
+/* En la vista general cada gráfico recorta lo que sale de su tarjeta: el contorno y el botón van dentro. */
+.tb-esc[data-composicion="pagina"] .tb-esc-foco-caja {
+  inset: 0;
+  height: auto;
+}
+
+.tb-esc[data-composicion="pagina"] .tb-esc-foco-caja::before {
+  inset: 0;
+}
+
+.tb-esc[data-composicion="pagina"] .tb-esc-foco {
+  top: calc(6 * var(--lam-u));
+  right: calc(6 * var(--lam-u));
+}
+
+/* --- Repisa ------------------------------------------------------------------------------ */
+
+.tb-esc-repisa {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+
+.tb-esc-rep {
+  position: absolute;
+  box-sizing: border-box;
+  min-height: 0;
+  padding: 0;
+  border: 1px solid var(--lam-linea);
+  border-radius: calc(12 * var(--lam-u));
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  letter-spacing: normal;
+  white-space: normal;
+  text-align: left;
+  color: var(--lam-tinta);
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tb-esc-rep::after {
+  content: "";
+  position: absolute;
+  inset: calc((50 * var(--lam-u) - max(50 * var(--lam-u), var(--blanco))) / 2) 0;
+}
+
+.tb-esc-rep:hover {
+  border-color: var(--lam-acento);
+  color: var(--lam-acento);
+}
+
+.tb-esc-rep-lugar {
+  position: absolute;
+  left: calc(8 * var(--lam-u) - 1px);
+  top: calc(6 * var(--lam-u) - 1px);
+  width: calc(64 * var(--lam-u));
+  height: calc(40 * var(--lam-u));
+}
+
+.tb-esc-rep-txt {
+  position: absolute;
+  left: calc(84 * var(--lam-u));
+  right: calc(12 * var(--lam-u));
+  top: 50%;
+  translate: 0 -50%;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  font-size: max(calc(13 * var(--lam-u)), var(--letra-menor));
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.2;
+}
+
+.tb-esc-marco[data-chico] .tb-esc-rep-lugar {
+  visibility: hidden;
+}
+
+.tb-esc-marco[data-chico] .tb-esc-rep-txt {
+  left: calc(12 * var(--lam-u));
+}
+
+.tb-esc-silueta {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.tb-sil-pista {
+  fill: var(--tb-pista);
+}
+
+.tb-sil-barra {
+  fill: var(--tb-barra);
+}
+
+.tb-sil-linea {
+  fill: none;
+  stroke: var(--tb-barra);
+  stroke-width: 2.5;
+}
+
+.tb-sil-mapa {
+  fill: color-mix(in srgb, var(--tb-barra) 45%, var(--tb-pista));
+  stroke: var(--lam-fondo);
+  stroke-width: 1;
+}
+
+.tb-sil-tramo {
+  fill: var(--tb-barra);
+}
+
+.tb-sil-tramo.is-2 {
+  fill: color-mix(in srgb, var(--tb-barra) 60%, var(--tb-pista));
+}
+
+.tb-sil-tramo.is-3 {
+  fill: color-mix(in srgb, var(--tb-barra) 30%, var(--tb-pista));
+}
+
+.tb-sil-tramo.is-4 {
+  fill: var(--tb-pista);
+}
+
+g[fill="none"] > .tb-sil-tramo {
+  fill: none;
+  stroke: var(--tb-barra);
+}
+
+g[fill="none"] > .tb-sil-tramo.is-2 {
+  stroke: color-mix(in srgb, var(--tb-barra) 60%, var(--tb-pista));
+}
+
+g[fill="none"] > .tb-sil-tramo.is-3 {
+  stroke: color-mix(in srgb, var(--tb-barra) 30%, var(--tb-pista));
+}
+
+/* Con repisa la base tiene su ancho y el número no se mueve. */
+.tb-esc[data-disposicion] .tb-esc-base {
+  max-width: var(--base-ancho, none);
+  line-height: 1.3;
+}
+
+/* --- Tarjeta de diferencias en foco --------------------------------------------------------- */
+
+.tb-tarj.is-foco {
+  padding: 1em 1.2em;
+  translate: none;
+}
+
+.tb-tarj.is-foco .tb-tarj-pregunta {
+  display: none;
+}
+
+.tb-tarj.is-foco .tb-tarj-cuerpo {
+  flex: 1 1 auto;
+  justify-content: flex-start;
+  font-size: calc(var(--tarj-cuerpo, 1) * 1em);
+  padding-bottom: 0.4em;
+}
+
+.tb-tarj.is-foco .tb-tarj-filas {
+  flex: 1 1 auto;
+}
+
+.tb-tarj.is-foco .tb-tarj-filas > .tb-tarj-seccion:only-of-type,
+.tb-tarj.is-foco .tb-tarj-filas > .tb-tarj-seccion {
+  flex: 1 1 auto;
+}
+
+.tb-tarj.is-foco .tb-tarj-fila {
+  flex: 1 1 auto;
+  max-height: 3.5em;
+}
+
+.tb-tarj.is-foco .tb-tarj-nota {
+  margin-top: 0.5em;
+}
+
+.tb-tarj.is-foco .tb-tarj-nota p {
+  font-size: max(0.7em, calc(0.8 * var(--pulso-type-caption-size) / var(--k)));
+}
+
+.tb-tarj.is-foco .tb-tarj-cerrar {
+  position: relative;
+}
+
+/* Con el dedo o en una lámina chica, los grupos y la otra respuesta van en dos listas de 44 px. */
+.tb-tarj-controles.is-compacta {
+  flex-direction: row;
+  gap: 0.6em;
+}
+
+.tb-tarj-controles.is-compacta > .tb-tarj-sel {
+  flex: 1 1 0;
+}
+
+.tb-tarj-controles.is-compacta select {
+  width: 100%;
+  max-width: none;
+  height: max(calc(34 * var(--lam-u)), calc(30px / var(--k)));
+  padding-inline: 0.9em 2em;
+  border-color: var(--lam-linea);
+  border-radius: 999px;
+  background: transparent;
+  font-size: var(--mando);
+}
+
+.tb-tarj-controles.is-compacta .tb-tarj-sel::before {
+  content: "";
+  position: absolute;
+  inset: calc((100% - max(100%, var(--blanco))) / 2) 0;
+  pointer-events: none;
+}
+
+/* --- Llegada ------------------------------------------------------------------------------- */
+
+/* El marco aparece por partes mientras el gráfico crece: el hilo desde 140 ms, el título desde 160 y las fichas desde 200. */
+.tb-esc-capa.is-a-foco :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-fichas, .tb-esc-rep),
+.tb-esc-capa.is-a-foco .tb-esc-silueta {
+  animation: tb-esc-foco-hilo 340ms linear backwards;
+}
+
+.tb-esc-capa.is-a-foco .tb-esc-foco-titulo {
+  animation-name: tb-esc-foco-titulo;
+}
+
+.tb-esc-capa.is-a-foco .tb-esc-foco-fichas {
+  animation-name: tb-esc-foco-fichas;
+  animation-duration: 400ms;
+}
+
+.tb-esc-capa.is-a-foco .tb-esc-rep {
+  animation-name: tb-esc-foco-pieza;
+  animation-duration: 460ms;
+}
+
+.tb-esc-capa.is-a-foco .tb-esc-silueta {
+  animation-name: tb-esc-foco-silueta;
+  animation-duration: 400ms;
+}
+
+/* Entre dos gráficos en foco el marco ya está: solo cambia el título. */
+.tb-esc-capa.is-a-foco[data-desde="foco"] :is(.tb-esc-hilo, .tb-esc-foco-fichas) {
+  animation: none;
+}
+
+/* De vuelta a la escena, los textos del guion entran cuando el gráfico ya está llegando. */
+.tb-esc-capa.is-desde-foco :is(.tb-esc-cab, .tb-esc-columna, .tb-esc-franja, .tb-esc-libre, .tb-lam-anots) {
+  animation: tb-esc-foco-vuelta 480ms linear backwards;
+}
+
+/* La capa que sale no se desvanece entera: sus piezas se animan una por una (`vueloDeFoco.ts`). */
+.tb-esc-capa.is-saliendo.es-de-foco {
+  animation: none;
+}
+
+.tb-esc-capa.is-saliendo.es-de-foco :is(.tb-esc-foco-caja, .tb-esc-espera, .tb-esc-base) {
+  visibility: hidden;
+}
+
+@keyframes tb-esc-foco-hilo {
+  0%, 41% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes tb-esc-foco-titulo {
+  0%, 47% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes tb-esc-foco-fichas {
+  0%, 50% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes tb-esc-foco-pieza {
+  0%, 56% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes tb-esc-foco-silueta {
+  0%, 67% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+@keyframes tb-esc-foco-vuelta {
+  0%, 62% { opacity: 0; }
+  100% { opacity: 1; }
+}
+
+/* El gráfico en foco sigue al dedo mientras se desliza y regresa al soltar. */
+.tb-esc-vivo .tb-esc-bloque[data-esc-clave] {
+  transition: translate 220ms cubic-bezier(0.2, 0, 0, 1);
+}
+
+.tb-esc-vivo .tb-esc-bloque[data-siguiendo] {
+  translate: var(--seguir, 0) 0;
+  transition: none;
+}
+
+.tb-esc-marco[data-movimiento="reducido"] :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-fichas, .tb-esc-rep, .tb-esc-silueta, .tb-esc-cab, .tb-lam-logo, .tb-esc-bloque) {
+  animation: none;
+  transition: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-esc-marco :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-fichas, .tb-esc-rep, .tb-esc-silueta, .tb-lam-logo, .tb-esc-bloque) {
+    animation: none;
+    transition: none;
+  }
+}

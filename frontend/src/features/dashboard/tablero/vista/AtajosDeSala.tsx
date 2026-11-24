@@ -1,0 +1,37 @@
+/** Atajos de Presentar en la app, con los del gráfico en foco. Solo texto: lo muestra y oculta Presentar. */
+
+const FILAS: readonly (readonly [readonly string[], string])[] = [
+  [["→", "Espacio"], "Escena siguiente o volver al guion"],
+  [["←", "Retroceso"], "Escena anterior o paso atrás"],
+  [["Número", "Intro"], "Ir a esa escena"],
+  [["Z"], "Foco o escena completa"],
+  [["↑", "↓"], "Gráfico anterior y siguiente en foco"],
+  [["V"], "Volver al guion"],
+  [["R"], "Retomar"],
+  [["Ctrl Z", "Ctrl Mayús Z"], "Deshacer y rehacer"],
+  [["P", "/"], "Preguntar"],
+  [["G"], "Escenas"],
+  [["M"], "Mapa del tablero"],
+  [["A"], "Reproducción automática"],
+  [["N"], "Vista del expositor"],
+  [["F"], "Pantalla completa"],
+  [["B"], "Pantalla en negro"],
+  [["Esc"], "Paso atrás o terminar la presentación"],
+];
+
+export function AtajosDeSala({ conExpositor }: { conExpositor: boolean }) {
+  return (
+    <dl>
+      {FILAS.filter(([, texto]) => conExpositor || texto !== "Vista del expositor").map(([teclas, texto]) => (
+        <div key={texto}>
+          <dt>
+            {teclas.map((t) => (
+              <kbd key={t}>{t}</kbd>
+            ))}
+          </dt>
+          <dd>{texto}</dd>
+        </div>
+      ))}
+    </dl>
+  );
+}

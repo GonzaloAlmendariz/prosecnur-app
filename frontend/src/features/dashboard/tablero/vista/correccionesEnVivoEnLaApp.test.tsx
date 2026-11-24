@@ -5,8 +5,8 @@
  *
  * - La rejilla de escenas: Intro y Espacio sobre una miniatura saltan a esa escena y cierran la rejilla; mientras la
  *   rejilla, el mapa del tablero o el buscador están abiertos, las teclas de la presentación no actúan.
- * - Esc por capas: cierra lo abierto (buscador, rejilla, mapa, pregunta de guardar), después vuelve al guion y recién
- *   después termina. Lo decide el estado vigente al pulsar, no el último dibujo (la carrera de la revisión).
+ * - Esc por capas: cierra lo abierto (buscador, rejilla, mapa, pregunta de guardar), después deshace un paso y recién
+ *   después termina (si no acaba de atenderse otra Esc). Lo decide el estado vigente al pulsar, no el último dibujo (la carrera de la revisión).
  * - Mientras se espera una respuesta, los gráficos que esperan lo dicen y la barra no se aparta.
  * - Un error del motor sin causa conocida dice qué pasó y que la escena sigue como estaba.
  */
@@ -83,7 +83,7 @@ const tecla = async (key: string, destino?: EventTarget) => {
 };
 const boton = (nombre: string) => [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").trim() === nombre);
 const cuenta = () => document.querySelector(".tb-pres-cuenta")?.textContent;
-const fuera = () => document.querySelector(".tb-pres-fuera") !== null;
+const fuera = () => [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].some((b) => b.textContent === "Volver al guion");
 
 beforeEach(() => {
   (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -154,6 +154,7 @@ describe("Esc por capas", () => {
     await tecla("Escape", document.body);
     expect(salio).toBe(-1);
     expect(document.querySelector(".tb-pres-lamina .tb-esc-plano")).toBeNull();
+    await esperar(720);
     await tecla("Escape", document.body);
     expect(salio).toBe(iLaboral);
   });
@@ -170,6 +171,7 @@ describe("Esc por capas", () => {
     await tecla("Escape", document.body);
     expect(fuera()).toBe(false);
     expect(salio).toBe(-1);
+    await esperar(720);
     await tecla("Escape", document.body);
     expect(salio).toBe(iLaboral);
   });
@@ -269,7 +271,7 @@ describe("un clic en una opción pide solo lo que cambia", () => {
     const ids = pedidos.slice(antes).flatMap((p) => [...(p.bloques ?? []), ...Object.keys(p.consultas ?? {})]);
     expect(ids).toContain("b_viv");
     expect(ids).not.toContain("b_lab");
-    expect(document.querySelector(".tb-pres-fuera")?.textContent).toBe("Fuera del guion");
+    expect(fuera()).toBe(true);
   });
 });
 

@@ -29,6 +29,7 @@ import { corteDelBloque, TOPE_DE_FILTROS, variablesPropias } from "./corteDeBloq
 import { filtrosDelLado } from "./maquetas";
 import { bloquesDistintos, entradaDe, recomponer } from "./operacionesDeEscenas";
 import { MAX_ENTRADAS } from "./composiciones";
+import { MARCA_DE_ESCENA_VIVA } from "./idDeEscenaViva";
 import { rotuloCorto } from "./rotulos";
 import type { Bloque, Consulta, Escena, Filtro, GraficoPropio, Pagina, Recorrido, Tablero, TipoPregunta, VariableDeFuente } from "./tipos";
 
@@ -73,11 +74,7 @@ export function limpioDeVivo(v: EstadoEnVivo): EstadoEnVivo {
 /** Prefijo de los gráficos traídos en vivo: no existe en el documento (los ids del documento llevan guion). */
 export const PREFIJO_TRAIDO = "envivo_";
 
-/** Separador del id de la escena viva: el id del guion, el separador y la versión de lo hecho en vivo. */
-export const MARCA_DE_ESCENA_VIVA = "~vivo";
-
-/** El id de la escena del guion detrás de una escena viva. */
-export const escenaDelGuion = (id: string): string => (id.includes(MARCA_DE_ESCENA_VIVA) ? id.slice(0, id.indexOf(MARCA_DE_ESCENA_VIVA)) : id);
+export { escenaDelGuion, MARCA_DE_ESCENA_VIVA } from "./idDeEscenaViva";
 
 // --- Preguntas ---------------------------------------------------------------------------------
 

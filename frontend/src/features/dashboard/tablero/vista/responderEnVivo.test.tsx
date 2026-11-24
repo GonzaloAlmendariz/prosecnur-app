@@ -112,14 +112,15 @@ describe("Preguntar en Presentar", () => {
     expect(document.querySelector(".tb-vivo-buscador")).toBeNull();
     expect(fichas()).toContain("Sexo: Mujer");
     expect(titular()).toBe("Situación laboral");
-    expect(document.querySelector(".tb-pres-fuera")?.textContent).toBe("Fuera del guion");
     expect(boton("Guardar como escena")).toBeDefined();
     expect(boton("Volver al guion")).toBeDefined();
+    expect(boton("Guardar como escena")?.disabled).toBe(false);
     // Esc vuelve al guion, no termina la presentación.
     await tecla("Escape", document.body);
     expect(salio).toBe(-1);
     expect(titular()).toBe(guion);
-    expect(document.querySelector(".tb-pres-fuera")).toBeNull();
+    expect(boton("Volver al guion")).toBeUndefined();
+    expect(boton("Retomar")?.disabled).toBe(false);
   });
 
   it("las flechas saltan las acciones desactivadas, que dicen su causa; Esc cierra el buscador y devuelve el foco", async () => {
@@ -142,16 +143,22 @@ describe("Preguntar en Presentar", () => {
     expect(document.activeElement).toBe(pregunta);
   });
 
-  it("pasar a otra escena descarta lo hecho en vivo", async () => {
+  it("adelante, fuera del guion, vuelve al guion; al pasar a otra escena y regresar se ve el guion, con lo hecho retomable", async () => {
     await act(async () => root.render(<EnLaApp desde={iLaboral} />));
     await asentar();
     useVivoStore.getState().proponer("s-laboral", { filtro: [{ variable: "E_sex", codigo: "2" }], comparar: null, traidos: [] });
     await asentar();
     expect(fichas()).toContain("Sexo: Mujer");
+    const cuenta = () => document.querySelector(".tb-pres-cuenta")?.textContent;
     await tecla("ArrowRight", document.body);
+    expect(fichas()).not.toContain("Sexo: Mujer");
+    expect(cuenta()).toBe(`${iLaboral + 1} de ${escenas.length}`);
+    await tecla("ArrowRight", document.body);
+    expect(cuenta()).toBe(`${iLaboral + 2} de ${escenas.length}`);
     await tecla("ArrowLeft", document.body);
     expect(fichas()).not.toContain("Sexo: Mujer");
-    expect(document.querySelector(".tb-pres-fuera")).toBeNull();
+    await tecla("r", document.body);
+    expect(fichas()).toContain("Sexo: Mujer");
   });
 });
 
@@ -177,7 +184,7 @@ describe("guardar como escena desde la barra", () => {
     expect(document.querySelector(".tb-vivo-declarar")).toBeNull();
     expect(document.activeElement).toBe(guardar);
     // Sigue fuera del guion: la pregunta cerrada no descarta la respuesta.
-    expect(document.querySelector(".tb-pres-fuera")).not.toBeNull();
+    expect(boton("Volver al guion")).toBeDefined();
   });
 
   it("al declarar y guardar, la presentación pasa a la escena nueva y lo dice", async () => {
@@ -193,7 +200,7 @@ describe("guardar como escena desde la barra", () => {
     expect(document.querySelector(".tb-pres-cuenta")?.textContent).toBe(`${iLaboral + 2} de ${escenas.length + 1}`);
     expect(document.querySelector(".tb-vivo-aviso")?.textContent).toBe(`Escena guardada en el guion, en el lugar ${iLaboral + 2}.`);
     expect(titular()).toBe("Situación laboral");
-    expect(document.querySelector(".tb-pres-fuera")).toBeNull();
+    expect(boton("Volver al guion")).toBeUndefined();
   });
 });
 

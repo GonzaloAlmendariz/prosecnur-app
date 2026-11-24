@@ -20,7 +20,7 @@ import { AVISO_SIN_SEGUNDO_FILTRO } from "./resolverConTope";
 import { useFuenteDeEscenasEnVivo } from "./useCargasEnVivo";
 import { olvidarResultados } from "./useResultados";
 import { useTableroStore } from "./useTableroStore";
-import { useVivoStore } from "./useVivoStore";
+import { hiloDe, pasoPropuesto, pasoVigente, useVivoStore } from "./useVivoStore";
 
 const recorrido = TABLERO_VIVO.recorridos[0];
 const escenas = escenasDelRecorrido(TABLERO_VIVO, recorrido);
@@ -77,19 +77,19 @@ afterEach(() => {
 });
 
 describe("el store en vivo", () => {
-  it("una respuesta pasa a la vista solo al confirmarse; volver al guion la borra", () => {
+  it("una respuesta pasa a la vista solo al confirmarse; volver al guion la deja retomable", () => {
     const s = useVivoStore.getState();
     s.entrarEn("s-laboral");
     s.proponer("s-laboral", conFiltro(SIN_VIVO, MUJER));
-    expect(useVivoStore.getState().vigente).toEqual(SIN_VIVO);
-    expect(useVivoStore.getState().propuesta).toEqual(conFiltro(SIN_VIVO, MUJER));
+    expect(pasoVigente(useVivoStore.getState()).condiciones).toEqual(SIN_VIVO);
+    expect(pasoPropuesto(useVivoStore.getState())?.condiciones).toEqual(conFiltro(SIN_VIVO, MUJER));
     useVivoStore.getState().confirmar();
-    expect(useVivoStore.getState().vigente.filtro).toEqual([MUJER]);
+    expect(pasoVigente(useVivoStore.getState()).condiciones.filtro).toEqual([MUJER]);
     useVivoStore.getState().volver();
-    expect(useVivoStore.getState().vigente).toEqual(SIN_VIVO);
+    expect(pasoVigente(useVivoStore.getState()).condiciones).toEqual(SIN_VIVO);
   });
 
-  it("pasar a otra escena descarta lo hecho en vivo, y el aviso se queda", () => {
+  it("pasar a otra escena deja la anterior en su guion, con su hilo retomable, y el aviso se queda", () => {
     const s = useVivoStore.getState();
     s.entrarEn("s-laboral");
     s.proponer("s-laboral", conFiltro(SIN_VIVO, MUJER));
@@ -97,8 +97,10 @@ describe("el store en vivo", () => {
     useVivoStore.getState().avisar("guardada", "Escena guardada en el guion, en el lugar 4.");
     useVivoStore.getState().entrarEn("s-puerto");
     const d = useVivoStore.getState();
-    expect(d.vigente).toEqual(SIN_VIVO);
+    expect(pasoVigente(d).condiciones).toEqual(SIN_VIVO);
     expect(d.escena).toBe("s-puerto");
+    expect(hiloDe(d, "s-laboral")).toMatchObject({ cursor: 0, retomar: 1 });
+    expect(hiloDe(d, "s-laboral").pasos).toHaveLength(2);
     expect(d.mensaje?.texto).toBe("Escena guardada en el guion, en el lugar 4.");
   });
 
@@ -108,7 +110,7 @@ describe("el store en vivo", () => {
     s.proponer("s-laboral", conFiltro(SIN_VIVO, MUJER));
     useVivoStore.getState().rechazar("La pregunta no se puede calcular en esta base.");
     const d = useVivoStore.getState();
-    expect(d.vigente).toEqual(SIN_VIVO);
+    expect(pasoVigente(d).condiciones).toEqual(SIN_VIVO);
     expect(d.propuesta).toBeNull();
     expect(d.mensaje).toMatchObject({ tipo: "error", texto: "La pregunta no se puede calcular en esta base." });
   });
@@ -190,6 +192,6 @@ describe("responder en vivo con el motor", () => {
     expect(doc.recorridos[0].pasos).toHaveLength(recorrido.pasos.length + 1);
     expect(doc.cortes.variables).toContain("E_sex");
     expect(useVivoStore.getState().mensaje?.texto).toBe(`Escena guardada en el guion, en el lugar ${iLaboral + 2}.`);
-    expect(useVivoStore.getState().vigente).toEqual(SIN_VIVO);
+    expect(pasoVigente(useVivoStore.getState()).condiciones).toEqual(SIN_VIVO);
   });
 });

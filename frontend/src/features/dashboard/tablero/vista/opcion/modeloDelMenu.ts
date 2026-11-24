@@ -33,6 +33,8 @@ import {
   type EstadoEnVivo,
 } from "../../modelo/consultasEnVivo";
 import { fijosDe } from "../../modelo/corteDeBloque";
+import type { ComparacionDeTarjeta, Disposicion } from "../../modelo/exploracion";
+import { ESCENA_COMPLETA } from "../../modelo/exploracion";
 import { formatoCasos, formatoConteoYPorcentaje, formatoPorcentaje } from "../../modelo/formato";
 import { filtrosDelLado } from "../../modelo/maquetas";
 import { POR_EL_TOTAL } from "../../modelo/tarjetaDeDiferencias";
@@ -60,10 +62,11 @@ export type OpcionDelMenu = {
   n: number | null;
   /** Base de la cifra: la del grupo en un gráfico partido, la del gráfico en los demás. */
   base: number | null;
+  /** La fila reúne varias opciones ("Otros", un extremo): no se compara ni sirve como filtro. */
+  agrupacion?: boolean;
 };
 
-/** Grupo con que se compara la tarjeta abierta y la otra respuesta, si la hay. */
-export type ComparacionDeTarjeta = { por: string; otra: string | null };
+export type { ComparacionDeTarjeta } from "../../modelo/exploracion";
 
 export type EntradaDelMenu = {
   ctx: ContextoEnVivo;
@@ -74,18 +77,25 @@ export type EntradaDelMenu = {
   /** Comparación de la tarjeta abierta, si hay una. */
   comparacion: ComparacionDeTarjeta | null;
   opcion: OpcionDelMenu;
+  /** Qué se ve: en foco, filtrar o traer vuelve a la escena completa, donde están los demás gráficos. */
+  disposicion?: Disposicion;
+  /** Claves de los gráficos enfocables de la escena y la del pulsado. */
+  enfocables?: readonly string[];
+  clave?: string;
 };
 
 // --- Salida --------------------------------------------------------------------------------------
 
 /** Ícono de cada acción (el componente lo traduce al del shim de íconos). */
-export type IconoDelMenu = "comparar" | "total" | "otra" | "filtro" | "resaltar" | "grafico" | "base" | "guardar";
+export type IconoDelMenu = "foco" | "comparar" | "total" | "otra" | "filtro" | "resaltar" | "grafico" | "base" | "guardar";
 
 export type HechoDelMenu =
   /** Abre (o cambia) la tarjeta de diferencias de la opción. */
   | { tipo: "tarjeta"; por: string; otra: string | null }
   /** Otra respuesta en vivo (filtrar, resaltar, traer un gráfico). */
-  | { tipo: "estado"; estado: EstadoEnVivo }
+  | { tipo: "estado"; estado: EstadoEnVivo; disposicion?: Disposicion }
+  /** Pone el gráfico pulsado en foco. */
+  | { tipo: "foco"; clave: string }
   | { tipo: "guardar" };
 
 export type SubmenuDelMenu = { titulo: string; acciones?: AccionDelMenu[]; datos?: [string, string][] };
@@ -123,6 +133,10 @@ export const CAUSA_DEL_TOPE = "Con dos filtros no cabe otra pregunta.";
 export const CAUSA_FILTRO_DEL_GUION = "La escena ya tiene ese filtro.";
 export const CAUSA_CUATRO_GRAFICOS = "La escena ya tiene cuatro gráficos.";
 export const CAUSA_SIN_FILTRO = "Solo una pregunta de respuesta única sirve como filtro.";
+export const CAUSA_AGRUPACION = "Una agrupación de opciones no se compara.";
+export const CAUSA_AGRUPACION_FILTRO = "Una agrupación de opciones no sirve como filtro.";
+export const CAUSA_SIN_OTRO_GRAFICO = "No hay otro gráfico en la escena.";
+export const CAUSA_SIN_FOCO = "Una cifra o un texto no se pone en foco.";
 export const CAUSA_PAGINA = "La vista general de la página no recibe gráficos traídos.";
 export const CAUSA_COMPARACION = "Una comparación muestra dos gráficos.";
 
@@ -169,7 +183,8 @@ const nombreDe = (ctx: ContextoEnVivo, variable: string): string => ctx.pregunta
 
 // --- Modelo --------------------------------------------------------------------------------------
 
-export function modeloDelMenu({ ctx, escena, vivo, comparacion, opcion }: EntradaDelMenu): ModeloDelMenu {
+export function modeloDelMenu({ ctx, escena, vivo, comparacion, opcion, disposicion = ESCENA_COMPLETA, enfocables = [], clave = "" }: EntradaDelMenu): ModeloDelMenu {
+  const enFoco = disposicion.tipo !== "escena";
   const viva = escenaEnVivo(ctx, escena, vivo);
   const u = ubicar(ctx.tablero, viva.recorrido.graficos, opcion.bloque);
   const comparable = seCompara(ctx, viva, opcion);
@@ -191,14 +206,14 @@ export function modeloDelMenu({ ctx, escena, vivo, comparacion, opcion }: Entrad
     const fichas: AccionDelMenu[] = lista.map((v) => ({
       clave: `por:${v}`,
       texto: nombreDe(ctx, v),
-      causa: causaDelGrupo(corte, opcion.variable, v),
+      causa: opcion.agrupacion ? CAUSA_AGRUPACION : causaDelGrupo(corte, opcion.variable, v),
       pulsada: abierta ? abierta.por === v && !abierta.otra : false,
       hecho: { tipo: "tarjeta", por: v, otra: null },
     }));
     const libres = fichas.filter((f) => f.causa === null);
     const ningunoCabe = fichas.length > 0 && libres.length === 0;
     const sinGrupos = fichas.length === 0;
-    const causaComun = ningunoCabe ? CAUSA_DEL_TOPE : sinGrupos ? "El tablero no declara filtros para comparar." : null;
+    const causaComun = opcion.agrupacion ? CAUSA_AGRUPACION : ningunoCabe ? CAUSA_DEL_TOPE : sinGrupos ? "El tablero no declara filtros para comparar." : null;
     const porParaOtra = abierta && abierta.por !== POR_EL_TOTAL ? abierta.por : (libres[0]?.hecho?.tipo === "tarjeta" ? libres[0].hecho.por : null);
     const otras = (pregunta?.opciones ?? []).filter((o) => o.codigo !== opcion.codigo);
     grupos.push({
@@ -206,7 +221,7 @@ export function modeloDelMenu({ ctx, escena, vivo, comparacion, opcion }: Entrad
       rotulo: "Comparar por",
       principal: true,
       fichas,
-      aviso: ningunoCabe ? CAUSA_DEL_TOPE : null,
+      aviso: opcion.agrupacion ? CAUSA_AGRUPACION : ningunoCabe ? CAUSA_DEL_TOPE : null,
       acciones: [
         {
           clave: "total",
@@ -220,7 +235,7 @@ export function modeloDelMenu({ ctx, escena, vivo, comparacion, opcion }: Entrad
           clave: "otra",
           texto: "Con otra respuesta",
           icono: "otra",
-          causa: porParaOtra ? (otras.length ? null : "La pregunta no tiene otra respuesta.") : causaComun,
+          causa: opcion.agrupacion ? CAUSA_AGRUPACION : porParaOtra ? (otras.length ? null : "La pregunta no tiene otra respuesta.") : causaComun,
           sub: {
             titulo: "Con otra respuesta",
             acciones: porParaOtra
@@ -238,7 +253,8 @@ export function modeloDelMenu({ ctx, escena, vivo, comparacion, opcion }: Entrad
   const delGuion = escena.estado.filtro.some((x) => x.variable === f.variable && x.codigo === f.codigo);
   const sirve = pregunta?.corte === true && !(ctx.tablero.proteccion === "estricta" && !ctx.tablero.cortes.variables.includes(f.variable));
   const conFiltro = conectar(escena, vivo, f);
-  const causaFiltro = delGuion && !filtrado ? CAUSA_FILTRO_DEL_GUION : !sirve ? CAUSA_SIN_FILTRO : !filtrado && excedeElTope(ctx, escenaEnVivo(ctx, escena, conFiltro)) ? CAUSA_DEL_TOPE : null;
+  const sinOtro = enFoco && !filtrado && enfocables.length < 2;
+  const causaFiltro = opcion.agrupacion ? CAUSA_AGRUPACION_FILTRO : sinOtro ? CAUSA_SIN_OTRO_GRAFICO : delGuion && !filtrado ? CAUSA_FILTRO_DEL_GUION : !sirve ? CAUSA_SIN_FILTRO : !filtrado && excedeElTope(ctx, escenaEnVivo(ctx, escena, conFiltro)) ? CAUSA_DEL_TOPE : null;
   const resaltada = !!vivo.resaltada && vivo.resaltada.bloque === opcion.bloque && vivo.resaltada.variable === opcion.variable && vivo.resaltada.codigo === opcion.codigo;
   const traer = puedeTraer(viva.escena);
   const traibles = accionesDelBuscador(ctx, escena, vivo).filter((a) => a.grupo === "Traer un gráfico" && a.hecho.tipo === "estado");
@@ -258,7 +274,8 @@ export function modeloDelMenu({ ctx, escena, vivo, comparacion, opcion }: Entrad
         texto: filtrado ? "Quitar el filtro" : "Filtrar los demás gráficos",
         icono: "filtro",
         causa: causaFiltro,
-        hecho: { tipo: "estado", estado: conFiltro },
+        // En foco los demás gráficos no están a la vista: filtrarlos vuelve a la escena completa.
+        hecho: { tipo: "estado", estado: conFiltro, ...(enFoco && !filtrado ? { disposicion: ESCENA_COMPLETA } : {}) },
       },
       {
         clave: "resaltar",
@@ -274,14 +291,15 @@ export function modeloDelMenu({ ctx, escena, vivo, comparacion, opcion }: Entrad
         causa: traer === "lleno" ? CAUSA_CUATRO_GRAFICOS : traer === "pagina" ? CAUSA_PAGINA : traer === "comparacion" ? CAUSA_COMPARACION : traibles.length ? null : "No hay otro gráfico que traer.",
         sub: {
           titulo: "Traer un gráfico",
-          acciones: traibles.map((a) => ({ clave: a.clave, texto: a.texto, causa: a.causa, hecho: a.hecho.tipo === "estado" ? { tipo: "estado", estado: a.hecho.estado } : undefined })),
+          acciones: traibles.map((a) => ({ clave: a.clave, texto: a.texto, causa: a.causa, hecho: a.hecho.tipo === "estado" ? { tipo: "estado", estado: a.hecho.estado, ...(enFoco ? { disposicion: ESCENA_COMPLETA } : {}) } : undefined })),
         },
       },
       { clave: "base", texto: "Ver la base", icono: "base", causa: null, sub: { titulo: "Base", datos } },
+      ...(!enFoco && clave ? [{ clave: "foco", texto: "Foco", icono: "foco" as const, causa: enfocables.includes(clave) ? null : CAUSA_SIN_FOCO, hecho: { tipo: "foco" as const, clave } }] : []),
     ],
   });
 
-  if (hayVivo(vivo)) {
+  if (hayVivo(vivo) || enFoco) {
     grupos.push({
       clave: "guion",
       acciones: [{ clave: "guardar", texto: "Guardar como escena", icono: "guardar", causa: causaDeNoGuardar(viva.escena, vivo), hecho: { tipo: "guardar" } }],

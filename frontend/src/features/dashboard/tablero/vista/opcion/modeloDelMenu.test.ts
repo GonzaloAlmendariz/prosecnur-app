@@ -10,9 +10,12 @@ import { CAUSA_COMPARAR_Y_TARJETA, CAUSA_TARJETA_FUERA_DEL_ENCUADRE, conComparar
 import { ESPACIO_PORCENTAJE as E } from "../../modelo/formato";
 import type { Escena, Tablero } from "../../modelo/tipos";
 import {
+  CAUSA_AGRUPACION,
+  CAUSA_AGRUPACION_FILTRO,
   CAUSA_CUATRO_GRAFICOS,
   CAUSA_DEL_TOPE,
   CAUSA_FILTRO_DEL_GUION,
+  CAUSA_SIN_OTRO_GRAFICO,
   causaDelGrupo,
   gruposDeComparar,
   modeloDelMenu,
@@ -34,6 +37,32 @@ const FORMAL: OpcionDelMenu = { bloque: "b_lab", lado: null, variable: "L_sit", 
 
 const grupo = (m: ModeloDelMenu, clave: string) => m.grupos.find((g) => g.clave === clave);
 const accion = (m: ModeloDelMenu, clave: string): AccionDelMenu | undefined => m.grupos.flatMap((g) => [...(g.fichas ?? []), ...g.acciones]).find((a) => a.clave === clave);
+
+describe("una agrupación de opciones", () => {
+  it("apaga comparar y filtrar con su causa: el motor las rechaza", () => {
+    const m = modeloDelMenu({ ctx, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: { ...FORMAL, codigo: "_otros", etiqueta: "Otros", agrupacion: true } });
+    expect(grupo(m, "comparar")?.aviso).toBe(CAUSA_AGRUPACION);
+    expect(grupo(m, "comparar")?.fichas?.map((f) => f.causa)).toEqual([CAUSA_AGRUPACION, CAUSA_AGRUPACION, CAUSA_AGRUPACION]);
+    expect(accion(m, "total")?.causa).toBe(CAUSA_AGRUPACION);
+    expect(accion(m, "otra")?.causa).toBe(CAUSA_AGRUPACION);
+    expect(accion(m, "filtrar")?.causa).toBe(CAUSA_AGRUPACION_FILTRO);
+    expect(accion(m, "resaltar")?.causa).toBeNull();
+  });
+});
+
+describe("el menú en foco", () => {
+  const enFoco = (n: number) => modeloDelMenu({ ctx, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: FORMAL, disposicion: { tipo: "foco", clave: "u~b_lab" }, enfocables: ["u~b_lab", "u~b_viv"].slice(0, n), clave: "u~b_lab" });
+  it("filtrar los demás vuelve a la escena completa; sin otro gráfico, se apaga con su causa", () => {
+    expect(accion(enFoco(2), "filtrar")?.hecho).toMatchObject({ tipo: "estado", disposicion: { tipo: "escena" } });
+    expect(accion(enFoco(1), "filtrar")?.causa).toBe(CAUSA_SIN_OTRO_GRAFICO);
+  });
+  it("ofrece guardar aunque solo se haya puesto en foco, y Foco solo en la escena", () => {
+    expect(accion(enFoco(2), "guardar")?.causa).toBeNull();
+    expect(accion(enFoco(2), "foco")).toBeUndefined();
+    const m = modeloDelMenu({ ctx, escena: escena("s-vivienda"), vivo: SIN_VIVO, comparacion: null, opcion: FORMAL, enfocables: ["u~b_lab"], clave: "u~b_lab" });
+    expect(accion(m, "foco")?.hecho).toEqual({ tipo: "foco", clave: "u~b_lab" });
+  });
+});
 
 describe("el menú de una opción", () => {
   it("ofrece, en orden: comparar (fichas, Con el total, Con otra respuesta), filtrar, resaltar, traer y ver la base", () => {

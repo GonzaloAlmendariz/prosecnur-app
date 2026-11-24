@@ -72,7 +72,9 @@ export function alinearLateral(raiz: HTMLElement): void {
   const bloques = raiz.querySelector<HTMLElement>(".tb-esc-bloques");
   const lateral = raiz.querySelector<HTMLElement>(".tb-esc-lateral");
   const contenido = lateral?.firstElementChild instanceof HTMLElement ? lateral.firstElementChild : null;
-  if (!lateral || !contenido) {
+  // En foco la tarjeta y el gráfico tienen el alto de la zona: no hay nada que alinear.
+  if (!lateral || !contenido || raiz.dataset.disposicion) {
+    lateral?.style.removeProperty("--esc-lateral-y");
     bloques?.style.removeProperty("--esc-graficos-y");
     return;
   }

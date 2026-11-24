@@ -9,8 +9,10 @@
  */
 
 import type { MotivoSinComparar } from "../modelo/consultaComparada";
+import { variablesPropias } from "../modelo/corteDeBloque";
 import { formatoCasos, formatoEntero } from "../modelo/formato";
 import type { Escena, Filtro } from "../modelo/tipos";
+import type { EntradaResuelta } from "./entradas";
 
 /** Fichas del estado de la escena: una por filtro y otra por "comparar por". */
 export function fichasDelEstado(escena: Escena, rotuloDeFiltro: (f: Filtro) => string, rotuloDeVariable: (v: string) => string): string[] {
@@ -22,6 +24,19 @@ export function fichasDelEstado(escena: Escena, rotuloDeFiltro: (f: Filtro) => s
   // complemento rompía la frase: "Comparado por por favor confirmar", revisión del 2026-11-23).
   if (c) fichas.push(`Comparado por: ${nombreEnLaFicha(rotuloDeVariable(c))}`);
   return fichas;
+}
+
+/**
+ * Los filtros que de verdad aplican a los gráficos a la vista, para las fichas del foco: el de cada lado de una comparación y
+ * sin los que caen sobre la propia pregunta del gráfico, que no lo parten (su opción se ve marcada).
+ */
+export function filtroEfectivo(entradas: readonly Pick<EntradaResuelta, "filtro" | "original">[]): Filtro[] {
+  const out: Filtro[] = [];
+  for (const x of entradas) {
+    const propias = x.original ? variablesPropias(x.original) : new Set<string>();
+    for (const f of x.filtro) if (!propias.has(f.variable) && !out.some((y) => y.variable === f.variable && y.codigo === f.codigo)) out.push(f);
+  }
+  return out;
 }
 
 /** Largo del nombre de la pregunta en la ficha de comparar; más largo, se recorta por palabras. */

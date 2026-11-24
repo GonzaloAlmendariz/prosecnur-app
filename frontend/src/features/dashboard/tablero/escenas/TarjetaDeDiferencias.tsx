@@ -14,7 +14,7 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`, y nada del modo en vivo.
  */
 
-import { useId, useLayoutEffect, useRef, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { ChevronDown, X } from "../../../../vendor/lucide-react";
 import {
   cejaDeLaTarjeta,
@@ -30,6 +30,7 @@ import {
   type TarjetaDibujable,
 } from "../modelo/tarjetaDeDiferencias";
 import { AVISO_SIN_ESTE_FILTRO } from "./fuente";
+import { letraEnFoco } from "./letraEnFoco";
 import "./tarjeta.css";
 
 export type TarjetaDeDiferenciasProps = {
@@ -39,6 +40,8 @@ export type TarjetaDeDiferenciasProps = {
   opcion: OpcionDeTarjeta;
   /** Alto que la tarjeta puede ocupar, en píxeles de lámina. */
   alto: number;
+  /** Junto a un gráfico en foco: cabecera de letra fija, sin la pregunta y, en una lámina chica o con el dedo, dos listas. */
+  enFoco?: boolean;
   alFicha?: (por: string, otra: string | null) => void;
   alCerrar?: () => void;
 };
@@ -66,6 +69,32 @@ const sePasaDeAlto = (el: HTMLElement) => {
   const cuerpo = el.querySelector<HTMLElement>(".tb-tarj-cuerpo");
   return cuerpo !== null && cuerpo.scrollHeight > cuerpo.clientHeight + 1;
 };
+
+/** La escala del escenario (`--k`) donde está la tarjeta. */
+const escalaDe = (el: HTMLElement): number => Number(el.closest<HTMLElement>(".tb-esc-marco")?.style.getPropertyValue("--k")) || 1;
+
+/** Escala bajo la que las fichas de grupo quedan muy chicas para un dedo o un puntero. */
+const ESCALA_COMPACTA = 0.9;
+
+/** ¿Las fichas pasan a dos listas? Con el dedo o en una lámina chica. */
+function useCompacta(caja: RefObject<HTMLElement | null>, posible: boolean): boolean {
+  const [compacta, setCompacta] = useState(false);
+  useLayoutEffect(() => {
+    const el = caja.current;
+    if (!el || !posible) {
+      setCompacta(false);
+      return undefined;
+    }
+    const medir = () => setCompacta(escalaDe(el) < ESCALA_COMPACTA || el.closest("[data-tactil]") !== null);
+    medir();
+    const marco = el.closest(".tb-esc-marco");
+    if (!marco || typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(medir);
+    ro.observe(marco);
+    return () => ro.disconnect();
+  }, [caja, posible]);
+  return compacta;
+}
 
 /** La letra más grande con que la tarjeta entra en `alto` (mide por layout, en píxeles de lámina). */
 export function letraQueCabe(el: HTMLElement, alto: number): number {
@@ -152,7 +181,7 @@ function LineaDeNota({ piezas }: { piezas: PiezaDeNota[] }) {
   );
 }
 
-export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, alFicha, alCerrar }: TarjetaDeDiferenciasProps) {
+export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, enFoco = false, alFicha, alCerrar }: TarjetaDeDiferenciasProps) {
   const id = useId();
   const caja = useRef<HTMLElement | null>(null);
   // El grupo se nombra como lo nombra su ficha, antes y después de que lleguen las cifras.
@@ -168,9 +197,23 @@ export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, alF
   const firma = JSON.stringify([carga.estado, vista, fichas, alto]);
 
   // La letra más grande con que entra en el alto de la zona: se vuelve a buscar con cada contenido.
+  const compacta = useCompacta(caja, enFoco && alFicha !== undefined);
   useLayoutEffect(() => {
-    if (caja.current) letraQueCabe(caja.current, alto);
-  }, [firma, alto]);
+    const el = caja.current;
+    if (!el) return;
+    if (!enFoco) {
+      el.style.removeProperty("--tarj-cuerpo");
+      letraQueCabe(el, alto);
+      return;
+    }
+    letraEnFoco(escalaDe(el), {
+      cabe: () => el.scrollHeight <= el.clientHeight + 1 && !sePasaDeAlto(el) && !sePasaDeAncho(el),
+      poner: (letra, cuerpo) => {
+        el.style.setProperty("--tarj-letra", String(letra));
+        el.style.setProperty("--tarj-cuerpo", String(cuerpo));
+      },
+    });
+  }, [firma, alto, enFoco, compacta]);
 
   const fichaDe = (por: string, texto: string, causa: string | null) => {
     const pulsada = fichas.elegida === por;
@@ -240,7 +283,7 @@ export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, alF
   return (
     <article
       ref={caja}
-      className="tb-tarj"
+      className={`tb-tarj${enFoco ? " is-foco" : ""}`}
       role="region"
       aria-labelledby={`${id}-ceja ${id}-titulo`}
       aria-busy={carga.estado === "cargando" || undefined}
@@ -265,12 +308,39 @@ export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, alF
         </h3>
         {opcion.pregunta ? <p className="tb-tarj-pregunta">{opcion.pregunta}</p> : null}
       </header>
-      <div className="tb-tarj-controles">
-        <div className="tb-tarj-fichas" role="group" aria-label="Comparar por">
-          {fichaDe(POR_EL_TOTAL, "Con el total", null)}
-          {fichas.grupos.map((g) => fichaDe(g.por, g.texto, g.causa))}
-        </div>
-        {!conElTotal && fichas.otras.length ? (
+      <div className={`tb-tarj-controles${compacta ? " is-compacta" : ""}`}>
+        {compacta && alFicha ? (
+          <span className="tb-tarj-sel">
+            <select aria-label="Comparar por" value={fichas.elegida} onChange={(e) => alFicha(e.target.value, e.target.value === POR_EL_TOTAL ? null : fichas.otra)}>
+              <option value={POR_EL_TOTAL}>Con el total</option>
+              {fichas.grupos.map((g) => (
+                <option key={g.por} value={g.por} disabled={g.causa !== null && g.por !== fichas.elegida}>
+                  {g.texto}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" />
+          </span>
+        ) : (
+          <div className="tb-tarj-fichas" role="group" aria-label="Comparar por">
+            {fichaDe(POR_EL_TOTAL, "Con el total", null)}
+            {fichas.grupos.map((g) => fichaDe(g.por, g.texto, g.causa))}
+          </div>
+        )}
+        {compacta && alFicha && !conElTotal && fichas.otras.length ? (
+          <span className="tb-tarj-sel">
+            <select aria-label={CON_OTRA_RESPUESTA} value={fichas.otra ?? ""} onChange={(e) => alFicha(fichas.elegida, e.target.value || null)}>
+              <option value="">Otra respuesta</option>
+              {fichas.otras.map((o) => (
+                <option key={o.codigo} value={o.codigo}>
+                  {o.etiqueta}
+                </option>
+              ))}
+            </select>
+            <ChevronDown aria-hidden="true" />
+          </span>
+        ) : null}
+        {!compacta && !conElTotal && fichas.otras.length ? (
           alFicha ? (
             <label className="tb-tarj-otra">
               <span>{CON_OTRA_RESPUESTA}</span>
