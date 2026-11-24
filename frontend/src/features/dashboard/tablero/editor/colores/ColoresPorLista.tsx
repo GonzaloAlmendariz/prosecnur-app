@@ -68,6 +68,7 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
   const [elegida, setElegida] = useState<string | null>(null);
   const lista = listas.find((l) => l.lista === elegida) ?? listas[0] ?? null;
   const colores = lista ? coloresDeLista(capas.paletas, lista.lista, lista.opciones, lista.escala) : {};
+  const conPropios = lista !== null && tieneColoresPropios(capas.paletas, lista.lista);
   const editar = (cambiar: (p: PaletasDeBase) => PaletasDeBase) => editarDocumento((d) => conCapa(d, capas.base_datos, "paletas", cambiar(capasDe(d, capas.base_datos).paletas)));
 
   return (
@@ -112,8 +113,9 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
                 <PulsoButton
                   variant="secondary"
                   size="sm"
-                  disabled={!tieneColoresPropios(capas.paletas, lista.lista)}
-                  onClick={() => editar((p) => sinColoresDeLista(p, lista.lista))}
+                  aria-disabled={conPropios ? undefined : true}
+                  ayuda={conPropios ? undefined : "La lista ya usa sus colores de partida."}
+                  onClick={() => conPropios && editar((p) => sinColoresDeLista(p, lista.lista))}
                 >
                   <RotateCcw size={14} aria-hidden="true" />
                   Restablecer

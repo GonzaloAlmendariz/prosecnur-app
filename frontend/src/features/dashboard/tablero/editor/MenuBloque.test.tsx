@@ -97,8 +97,8 @@ describe("menú del bloque: otra página", () => {
 
   it("un bloque que usa una escena no se mueve: la acción sale apagada con su causa y solo se copia", () => {
     abrir(["b_mapa"]);
-    expect(opcion("Mover a otra página")?.disabled).toBe(true);
-    expect(opcion("Copiar a otra página")?.disabled).toBe(false);
+    expect(opcion("Mover a otra página")?.getAttribute("aria-disabled")).toBe("true");
+    expect(opcion("Copiar a otra página")?.hasAttribute("aria-disabled")).toBe(false);
     expect(menu().textContent).toContain("No se puede mover: 2 escenas usan este bloque.");
     expect([...menu().querySelectorAll("[role='group']")].map((g) => g.getAttribute("aria-label"))).toContain("No se puede mover: 2 escenas usan este bloque.");
   });

@@ -6,7 +6,7 @@
  * pasar del tope de preguntas del motor.
  */
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
 import { CATALOGO } from "../modelo/catalogo";
@@ -28,7 +28,9 @@ export type CompletarTipoProps = {
 export function CompletarTipo({ tipo, faltan, yaTiene, tope, candidatas, rotulo, alAplicar, alCancelar }: CompletarTipoProps) {
   const [elegidas, setElegidas] = useState<string[]>(() => candidatas.slice(0, faltan).map((v) => v.variable));
   const lleno = yaTiene + elegidas.length >= tope;
-  const alcanza = elegidas.length >= faltan;
+  const porElegir = Math.max(0, faltan - elegidas.length);
+  const alcanza = porElegir === 0;
+  const idCuenta = useId();
   return (
     <div className="tablero-completar" role="group" aria-label={`Completar ${CATALOGO[tipo].nombre}`}>
       <p className="tablero-completar-tit">
@@ -46,6 +48,7 @@ export function CompletarTipo({ tipo, faltan, yaTiene, tope, candidatas, rotulo,
                   label={rotulo(v)}
                   checked={on}
                   disabled={!on && lleno}
+                  describedBy={!on && lleno ? idCuenta : undefined}
                   onCheckedChange={(si) => setElegidas((x) => (si ? [...x, v.variable] : x.filter((y) => y !== v.variable)))}
                 />
               </li>
@@ -56,11 +59,17 @@ export function CompletarTipo({ tipo, faltan, yaTiene, tope, candidatas, rotulo,
         <p className="tablero-completar-nota">El estudio no tiene otras preguntas de esta escala.</p>
       )}
       <div className="tablero-completar-acciones">
-        <small>{lleno ? `Un bloque admite hasta ${tope} preguntas.` : `${elegidas.length} ${elegidas.length === 1 ? "elegida" : "elegidas"}`}</small>
+        <small id={idCuenta}>{lleno ? `Un bloque admite hasta ${tope} preguntas.` : `${elegidas.length} ${elegidas.length === 1 ? "elegida" : "elegidas"}`}</small>
         <PulsoButton variant="ghost" size="sm" onClick={alCancelar}>
           Cancelar
         </PulsoButton>
-        <PulsoButton variant="primary" size="sm" disabled={!alcanza} onClick={() => alAplicar(elegidas)}>
+        <PulsoButton
+          variant="primary"
+          size="sm"
+          aria-disabled={alcanza ? undefined : true}
+          ayuda={alcanza ? undefined : `Falta elegir ${porElegir} ${porElegir === 1 ? "pregunta" : "preguntas"}.`}
+          onClick={() => alcanza && alAplicar(elegidas)}
+        >
           Aplicar
         </PulsoButton>
       </div>

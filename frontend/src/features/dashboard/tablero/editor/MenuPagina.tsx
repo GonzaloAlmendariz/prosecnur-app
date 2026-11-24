@@ -64,7 +64,7 @@ export function MenuPagina({ lugar, tablero, pagina, fuente, alCerrar, alRenombr
               icono: Database,
               submenu: {
                 titulo: "Base de la página",
-                grupos: [{ id: "bases", opciones: bases.map((b) => ({ id: b.base_datos, texto: b.base_datos === baseActual ? `${b.rotulo} (actual)` : b.rotulo, deshabilitada: b.base_datos === baseActual, alElegir: () => alBasar(b.base_datos) })) }],
+                grupos: [{ id: "bases", opciones: bases.map((b) => ({ id: b.base_datos, texto: b.rotulo, causa: b.base_datos === baseActual ? "Es la base actual de la página." : undefined, alElegir: () => alBasar(b.base_datos) })) }],
               },
             }]
           : []),
@@ -72,7 +72,7 @@ export function MenuPagina({ lugar, tablero, pagina, fuente, alCerrar, alRenombr
     },
     {
       id: "borrar",
-      opciones: [{ id: "borrar", texto: "Borrar", icono: Trash2, peligro: true, deshabilitada: tablero.paginas.length < 2, alElegir: alBorrar }],
+      opciones: [{ id: "borrar", texto: "Borrar", icono: Trash2, peligro: true, causa: tablero.paginas.length < 2 ? "El tablero necesita al menos una página." : undefined, alElegir: alBorrar }],
     },
   ];
   return <MenuFlotante lugar={lugar} ariaLabel={`Página ${pagina.nombre}`} grupos={grupos} alCerrar={alCerrar} />;

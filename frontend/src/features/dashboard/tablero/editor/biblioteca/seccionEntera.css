@@ -15,9 +15,9 @@
   overflow-wrap: break-word;
 }
 
-/* El botón se alinea con el texto de las filas: su relleno no lo mete hacia adentro. */
+/* El botón se alinea con el texto de las filas, a la derecha del nombre o debajo: su relleno no lo mete hacia adentro. */
 .pulso-button.tablero-bib-grupo-anadir {
   flex: none;
-  margin-inline-end: calc(-1 * var(--pulso-space-2));
+  margin-inline: calc(-1 * var(--pulso-space-2));
   white-space: nowrap;
 }

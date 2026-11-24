@@ -8,6 +8,24 @@
  * `components/Panel` (contrato `cajasPropias`): ningún selector de aquí dibuja caja.
  */
 
+/* --- Tono del módulo ------------------------------------------------------------ */
+
+/* Dashboard está fuera de la tabla de paletas de `tokens.css`: el interruptor y lo que lee el primario directo salían en
+   el azul marino de la app junto a botones en el azul del módulo. El primario se declara en el cuerpo y no en el marco:
+   la barra trae el indicador de sección, que es del shell y conserva su color. La Vista previa queda fuera: debe verse
+   como el tablero publicado, que no carga el tono del módulo. */
+.tablero-modulo {
+  --pulso-switch-accent: var(--module-accent, var(--pulso-module-dashboard));
+  --pulso-switch-accent-ring: color-mix(in srgb, var(--module-accent, var(--pulso-module-dashboard)) 18%, transparent);
+}
+
+.tablero-modulo > .pulso-page-frame-body:not(:has(.tablero-diseno[data-vista="previa"])) {
+  --pulso-primary: var(--module-accent, var(--pulso-module-dashboard));
+  --pulso-primary-soft: var(--module-accent-soft, var(--pulso-module-dashboard-soft));
+  --pulso-primary-border: var(--module-accent-border, var(--pulso-module-dashboard-border));
+  --pulso-primary-ring: color-mix(in srgb, var(--module-accent, var(--pulso-module-dashboard)) 18%, transparent);
+}
+
 /* --- Barra ------------------------------------------------------------------- */
 
 .tablero-barra-documento {
@@ -58,14 +76,9 @@
   max-width: 100%;
   margin: -2px calc(-1 * var(--pulso-space-1));
   padding: 2px var(--pulso-space-1);
-  border: 0;
-  border-radius: var(--pulso-radius-chip);
+  border-radius: var(--pulso-control-radius);
   background: none;
-  font-family: inherit;
-  justify-content: flex-start;
-  min-height: 0;
-  box-shadow: none;
-  text-align: left;
+  white-space: nowrap;
   cursor: text;
 }
 
@@ -163,7 +176,7 @@
 .tablero-diseno {
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-4);
+  gap: var(--pulso-space-3);
   width: 100%;
   /* Aire al final del scroll: el último bloque no queda al ras del borde (QA de E1, hallazgo 8). */
   padding-bottom: var(--pulso-space-6);
@@ -188,6 +201,16 @@
   top: 0;
   z-index: 6;
   background: var(--pulso-bg);
+}
+
+/* La franja entre las pestañas y las tres columnas: con la página bajada, los bloques no asoman por ella. */
+.tablero-diseno[data-vista="edicion"] .tablero-paginas::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% + 1px) 0 auto;
+  height: var(--pulso-space-3);
+  background: var(--pulso-bg);
+  pointer-events: none;
 }
 
 .tablero-paginas {
@@ -216,7 +239,6 @@
   gap: var(--pulso-space-2);
   margin: 0;
   padding: var(--pulso-space-2) var(--pulso-space-3);
-  border: 0;
   background: none;
   color: var(--pulso-text-muted);
   font: inherit;
@@ -225,8 +247,23 @@
   white-space: nowrap;
 }
 
+/* Las pestañas se leen por su filete, recto de lado a lado: sin esquinas redondeadas. */
 .tablero-pestana {
+  border-radius: 0;
   cursor: pointer;
+}
+
+.tablero-pestana:focus-visible {
+  border-radius: var(--pulso-control-radius);
+  outline: var(--mov-foco);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .tablero-pestana:not(.is-activa):hover {
+    color: var(--pulso-text);
+    box-shadow: inset 0 -2px 0 var(--pulso-border-strong);
+  }
 }
 
 /* Con el indicador deslizante del kit (Datos, Publicación, Recorridos) la pestaña activa se dice igual que en
@@ -280,8 +317,10 @@
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-items: start;
-  gap: var(--pulso-space-4);
+  gap: var(--pulso-space-3);
   min-width: 0;
+  /* Dónde quedan pegadas las tres columnas al bajar: el mismo sitio en que empiezan, bajo las pestañas y su franja. */
+  --tablero-pega: calc(var(--tablero-alto-pestanas) + var(--pulso-space-3));
 }
 
 .tablero-zonas:has(> .tablero-zona-inspector) {
@@ -349,32 +388,43 @@
 .tablero-zona-biblioteca,
 .tablero-zona-inspector {
   position: sticky;
-  top: calc(var(--tablero-alto-pestanas) + var(--pulso-space-3));
-  --tablero-alto-zona: calc(100dvh - 200px);
+  top: var(--tablero-pega);
+  /* Lo que queda bajo la columna pegada: la barra de la app, la del módulo, las pestañas y el margen de abajo. Con menos,
+     el final de la lista caía fuera de la ventana. */
+  --tablero-alto-zona: calc(100dvh - 232px);
 }
 
 .tablero-cajon-velo {
   position: fixed;
   inset: 0;
-  padding: 0;
-  border: 0;
+  max-width: none;
+  border-radius: 0;
   cursor: default;
   z-index: 40;
   background: color-mix(in srgb, var(--pulso-text) 14%, transparent);
   animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.tablero-zona-biblioteca.is-cajon > .tablero-bib {
+/* El cajón ya es la superficie: el panel de la biblioteca va sin borde ni esquinas propias. */
+.tablero-zona-biblioteca.is-cajon > .tablero-bib.pulso-panel {
   flex: 1 1 auto;
   min-height: 0;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
 }
 
+/* Cerrar va en la fila de las pestañas, que le dejan su sitio: no gasta un renglón en una ventana baja. */
 .tablero-cajon-cabecera {
+  position: absolute;
+  top: calc(var(--pulso-space-3) + 2px);
+  right: var(--pulso-space-3);
+  z-index: 1;
   display: flex;
-  flex: none;
-  justify-content: flex-end;
-  padding: var(--pulso-space-2) var(--pulso-space-2) 0;
-  background: var(--pulso-surface);
+}
+
+.tablero-zona-biblioteca.is-cajon .tablero-bib-pestanas {
+  margin-right: var(--pulso-space-7);
 }
 
 /* --- Lienzo ------------------------------------------------------------------- */
@@ -387,7 +437,8 @@
 
 .tablero-barra-lienzo {
   position: sticky;
-  top: var(--tablero-alto-pestanas);
+  /* Un píxel más que las laterales: el borde de arriba del panel, que al bajar dibuja la sombra de la barra. */
+  top: calc(var(--tablero-pega) + 1px);
   z-index: 5;
   border-radius: var(--pulso-radius-panel) var(--pulso-radius-panel) 0 0;
   background: var(--pulso-surface);
@@ -397,7 +448,7 @@
   min-width: 0;
   min-height: 44px;
   padding: var(--pulso-space-1) var(--pulso-space-4);
-  box-shadow: inset 0 -1px 0 var(--pulso-border);
+  box-shadow: inset 0 -1px 0 var(--pulso-border), 0 -1px 0 var(--pulso-border);
 }
 
 .tablero-barra-lienzo-sel {
@@ -472,7 +523,7 @@
 .tablero-celda {
   position: relative;
   /* Al llevar un bloque a la vista, no queda debajo de las pestañas ni de la barra del lienzo, que están pegadas. */
-  scroll-margin-top: calc(var(--tablero-alto-pestanas) + 60px);
+  scroll-margin-top: calc(var(--tablero-pega) + 60px);
   display: flex;
   min-width: 0;
   border-radius: var(--tb-radio);
@@ -615,7 +666,8 @@
 .tablero-celda-titulo {
   z-index: 3;
   align-self: start;
-  padding: 9px 12px 0;
+  /* El margen de la tarjeta menos el borde y el relleno del campo: la letra cae sobre la del título dibujado. */
+  padding: calc(var(--pulso-space-3) - 3px) var(--pulso-space-3) 0;
 }
 
 .tablero-celda-titulo > .tablero-texto-en-sitio {
@@ -712,8 +764,10 @@
 
 /* --- Menú contextual (material del popover del kit) ------------------------------ */
 
+/* Con tope de ancho: la causa de una opción apagada baja de renglón en vez de estirar el menú. */
 .tablero-menu {
   min-width: 232px;
+  max-width: min(320px, calc(100vw - 16px));
   padding: var(--pulso-space-1);
 }
 
@@ -729,7 +783,7 @@
 }
 
 .tablero-menu-rotulo {
-  padding: var(--pulso-space-1) var(--pulso-space-3) 2px;
+  padding: var(--pulso-space-1) var(--pulso-space-3);
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
@@ -741,29 +795,44 @@
   gap: var(--pulso-space-3);
   width: 100%;
   min-height: 32px;
-  padding: 0 var(--pulso-space-3);
-  border: 0;
-  border-radius: var(--pulso-radius-chip);
+  padding: var(--pulso-space-1) var(--pulso-space-3);
   background: none;
   color: var(--pulso-text);
   font: inherit;
   font-size: var(--pulso-type-body-size);
-  text-align: left;
+  line-height: 1.4;
   cursor: pointer;
 }
 
-.tablero-menu-opcion:hover:not(:disabled),
+.tablero-menu-opcion:hover:not([aria-disabled="true"]),
 .tablero-menu-opcion:focus-visible {
   background: var(--pulso-surface-2);
 }
 
-.tablero-menu-opcion:disabled {
-  color: var(--pulso-text-muted);
+/* El anillo va por dentro: por fuera lo cortaba el borde del menú. */
+.tablero-menu-opcion:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: -2px;
+}
+
+/* Apagada: sigue en el recorrido del teclado, para que su causa se lea. */
+.tablero-menu-opcion[aria-disabled="true"] {
+  color: var(--pulso-text-faint);
   cursor: not-allowed;
 }
 
-.tablero-menu-opcion.is-peligro:not(:disabled) {
+.tablero-menu-opcion[aria-disabled="true"]:active {
+  transform: none;
+}
+
+.tablero-menu-opcion.is-peligro:not([aria-disabled="true"]) {
   color: var(--pulso-danger-fg);
+}
+
+.tablero-menu-causa {
+  display: block;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
 }
 
 .tablero-menu-texto {
@@ -821,7 +890,7 @@
 
 .tablero-diseno[data-vista="previa"] > .tablero-lector-cabecera {
   align-items: center;
-  min-height: 34px;
+  min-height: 32px;
   margin-bottom: var(--pulso-space-1);
 }
 
@@ -830,7 +899,7 @@
 }
 
 .tablero-diseno[data-vista="previa"] > .tablero-lector-filtros .tb-filtros {
-  padding: 10px 0;
+  padding: var(--pulso-space-2) 0;
 }
 
 .tablero-diseno[data-vista="previa"] > .tablero-diseno-lienzo {
@@ -910,7 +979,7 @@
   gap: var(--pulso-space-1);
   margin-bottom: var(--pulso-space-2);
   padding: var(--pulso-space-2);
-  border-radius: var(--pulso-radius);
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
 }
 

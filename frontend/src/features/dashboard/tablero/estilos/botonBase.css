@@ -1,0 +1,46 @@
+/*
+ * Base de los botones propios de Diseño, del editor y de la barra del módulo.
+ *
+ * `app/theme.css` viste a todo `button` de la app: degradado, borde, brillo, sombra, texto centrado en una línea y un
+ * salto de un píxel al pasar el puntero. Un botón del kit (`PulsoButton`) lo anula; un botón propio del tablero (una
+ * pestaña, una fila de menú, la cabecera de una sección) lo heredaba a medias. Aquí se quita una sola vez.
+ *
+ * Especificidad (0,0,1), la misma que la regla global: cede ante cualquier clase y gana por orden, porque la hoja del
+ * módulo se carga después de la de la app. Un botón nuevo se suma a la lista (`contratos/botonBase.contract.test.ts`).
+ */
+
+button:where(
+  .tablero-pestana,
+  .tablero-barra-titulo,
+  .tablero-cajon-velo,
+  .tablero-menu-opcion,
+  .tablero-bib-pestana,
+  .tablero-insp-pestana,
+  .tablero-insp-sec-cab,
+  .tablero-colores-muestra
+) {
+  min-height: 0;
+  justify-content: flex-start;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pulso-control-radius);
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  text-align: start;
+  white-space: normal;
+}
+
+/* Sin salto al pasar el puntero: el botón solo cede al apretar, que es la regla global. */
+button:where(
+  .tablero-pestana,
+  .tablero-barra-titulo,
+  .tablero-cajon-velo,
+  .tablero-menu-opcion,
+  .tablero-bib-pestana,
+  .tablero-insp-pestana,
+  .tablero-insp-sec-cab,
+  .tablero-colores-muestra
+):where(:hover:not(:active)) {
+  transform: none;
+}

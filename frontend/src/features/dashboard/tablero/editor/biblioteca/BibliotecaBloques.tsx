@@ -8,7 +8,7 @@
 import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
 import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { PulsoButton } from "../../../../../components/PulsoButton";
-import { SearchX } from "../../../../../vendor/lucide-react";
+import { Plus, SearchX } from "../../../../../vendor/lucide-react";
 import { tieneVista } from "../../bloques/registro";
 import type { TipoBloque } from "../../modelo/tipos";
 import { MaquetaDeTipo } from "../maquetas/MaquetaDeTipo";
@@ -44,8 +44,11 @@ export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alBorrarB
         <section key={g.familia} className="tablero-bib-grupo" aria-label={g.familia} data-qa-geometry-member>
           <h4 className="tablero-bib-grupo-tit">{g.familia}</h4>
           <ul className="tablero-bib-tipos" data-qa-geometry-group={`tablero/biblioteca/bloques/${g.familia}`} data-qa-geometry-contract="equal">
-            {g.tipos.map((e) => (
-              <TarjetaAccionable key={e.tipo} as="li" className="tablero-bib-tipo-tarjeta" data-qa-geometry-member>
+            {g.tipos.map((e, i) => {
+              // Con cuenta impar, la última ocupa las dos columnas: es otra variante, fuera del grupo de tarjetas pares.
+              const ancha = i === g.tipos.length - 1 && i % 2 === 0;
+              return (
+              <TarjetaAccionable key={e.tipo} as="li" className={`tablero-bib-tipo-tarjeta${ancha ? " is-ancha" : ""}`} {...(ancha ? {} : { "data-qa-geometry-member": true })}>
                 <span className="tablero-bib-tipo-vista">
                   <MaquetaDeTipo tipo={e.tipo} />
                 </span>
@@ -54,8 +57,12 @@ export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alBorrarB
                     {e.nombre}
                   </AccionPrincipal>
                 </span>
+                <span className="tablero-bib-anadir" aria-hidden="true">
+                  <Plus size={14} />
+                </span>
               </TarjetaAccionable>
-            ))}
+              );
+            })}
           </ul>
         </section>
       ))}

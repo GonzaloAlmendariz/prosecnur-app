@@ -7,6 +7,7 @@
  * el botón de confirmar espera: la cuenta se da con las preguntas leídas, no se supone.
  */
 
+import { useId } from "react";
 import { Dialog } from "../../../../../components/Dialog";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
@@ -35,6 +36,7 @@ export function textoDelCambioDeBase(sinPregunta: number, conPregunta: number, r
 
 export function CambioDeBaseDePagina({ pagina, base, alConfirmar, alCerrar }: CambioDeBaseDePaginaProps) {
   const bases = useBasesDelEstudio();
+  const idEspera = useId();
   const fuente = useFuenteDeBase(base ?? "");
   const cuenta = base && fuente ? graficosSinPreguntaAlCambiarDeBase(pagina, fuente.variables.map((v) => v.variable)) : null;
   const rotulo = base ? bases.rotulo(base) : "";
@@ -56,14 +58,20 @@ export function CambioDeBaseDePagina({ pagina, base, alConfirmar, alCerrar }: Ca
       footer={(
         <>
           <PulsoButton variant="secondary" size="sm" onClick={alCerrar}>Cancelar</PulsoButton>
-          <PulsoButton variant="primary" size="sm" disabled={!cuenta} onClick={() => { if (base) alConfirmar(base); }}>
+          <PulsoButton
+            variant="primary"
+            size="sm"
+            aria-disabled={cuenta ? undefined : true}
+            aria-describedby={cuenta ? undefined : idEspera}
+            onClick={() => { if (base && cuenta) alConfirmar(base); }}
+          >
             Cambiar la base
           </PulsoButton>
         </>
       )}
     >
       <div className="tablero-base-cambio" role="status" aria-busy={cuenta ? undefined : true}>
-        <p>{cuenta ? textoDelCambioDeBase(cuenta.sinPregunta, cuenta.conPregunta, rotulo) : `Leyendo las preguntas de la base ${rotulo}`}</p>
+        <p id={idEspera}>{cuenta ? textoDelCambioDeBase(cuenta.sinPregunta, cuenta.conPregunta, rotulo) : `Leyendo las preguntas de la base ${rotulo}`}</p>
         {titulos.length ? (
           <ul className="tablero-base-cambio-lista" aria-label="Gráficos que quedarían sin pregunta">
             {titulos.map((t) => (

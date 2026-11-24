@@ -28,7 +28,7 @@
 .tablero-insp-cab-maqueta {
   flex: none;
   width: 52px;
-  padding: 4px;
+  padding: var(--pulso-space-1);
   border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   box-shadow: inset 0 0 0 1px var(--pulso-border);
@@ -88,7 +88,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: var(--pulso-space-1) var(--pulso-space-4) var(--pulso-space-4);
+  padding: var(--pulso-space-1) var(--pulso-space-4) var(--pulso-space-3);
 }
 
 .tablero-insp-grupo {
@@ -132,7 +132,7 @@
 .tablero-rol-textos {
   display: flex;
   flex-direction: column;
-  gap: 1px;
+  gap: 2px;
   min-width: 0;
 }
 
@@ -190,27 +190,25 @@
   border-top: 1px solid var(--pulso-border);
 }
 
-/* La cabecera es un botón sin caja: ni fondo ni sombra, solo el título, el resumen y la flecha que gira. */
+/* La cabecera es un botón sin caja: el título, el resumen y la flecha que gira. Al pasar, la fila entera toma un fondo
+   suave que sale de los márgenes del cuerpo; el texto no se mueve de su columna. */
 .tablero-insp-sec-cab {
   appearance: none;
   display: flex;
   align-items: center;
   gap: var(--pulso-space-2);
-  width: 100%;
-  min-height: 40px;
-  margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: var(--pulso-control-radius);
+  width: calc(100% + 2 * var(--pulso-space-2));
+  max-width: none;
+  min-height: var(--pulso-panel-head-h, 44px);
+  margin: 0 calc(-1 * var(--pulso-space-2));
+  padding: 0 var(--pulso-space-2);
   background: none;
-  box-shadow: none;
   font: inherit;
   font-size: var(--pulso-type-body-size);
   font-weight: var(--pulso-weight-semibold);
   color: var(--pulso-text);
-  text-align: left;
-  justify-content: flex-start;
   cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 .tablero-insp-sec-icono {
@@ -231,10 +229,19 @@
 
 .tablero-insp-sec-cab:focus-visible {
   outline: var(--mov-foco);
-  outline-offset: 2px;
+  outline-offset: -2px;
+}
+
+/* Una fila de este ancho no se encoge al apretar: cambia su fondo. */
+.tablero-insp-sec-cab:active {
+  transform: none;
 }
 
 @media (hover: hover) {
+  .tablero-insp-sec-cab:hover {
+    background: var(--pulso-surface-2);
+  }
+
   .tablero-insp-sec-cab:hover > .tablero-insp-sec-flecha {
     color: var(--pulso-text);
   }
@@ -282,6 +289,11 @@
   gap: var(--pulso-space-1);
 }
 
+/* Con varios bloques elegidos la lista abre el cuerpo del panel: el mismo margen arriba que a los lados del pie. */
+.tablero-insp-cuerpo > .tablero-insp-items:first-child {
+  margin-top: var(--pulso-space-2);
+}
+
 /* Cada elemento es una ficha: su texto y, a la derecha, el control que lo quita. */
 .tablero-insp-item {
   display: grid;
@@ -289,8 +301,8 @@
   align-items: center;
   gap: 2px var(--pulso-space-2);
   min-height: 36px;
-  padding-block: 4px;
-  padding-inline: var(--pulso-space-3) 4px;
+  padding-block: var(--pulso-space-1);
+  padding-inline: var(--pulso-space-3) var(--pulso-space-1);
   border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
   box-shadow: inset 0 0 0 1px var(--pulso-border);
@@ -317,7 +329,7 @@
 
 .tablero-insp-item-sub {
   grid-column: 1 / -1;
-  padding: 0 calc(var(--pulso-space-2) - 4px) 4px 0;
+  padding: 0 var(--pulso-space-1) var(--pulso-space-1) 0;
 }
 
 /* --- Filas que llevan a otro sitio (filtros del lector, colores por lista) ------------- */
@@ -337,7 +349,7 @@
   align-items: center;
   gap: var(--pulso-space-2);
   margin-inline: calc(-1 * var(--pulso-space-2));
-  padding-block: 9px;
+  padding-block: var(--pulso-space-2);
   padding-inline: var(--pulso-space-2);
   line-height: 1.3;
   font-size: var(--pulso-type-caption-size);
@@ -413,13 +425,6 @@ span.tablero-insp-enlace-nombre {
   white-space: nowrap;
 }
 
-.tablero-insp-acciones {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pulso-space-2);
-  margin-top: var(--pulso-space-3);
-}
-
 .tablero-insp-nota {
   margin: 0;
   font-size: var(--pulso-type-caption-size);
@@ -450,14 +455,14 @@ span.tablero-insp-enlace-nombre {
 .tablero-insp-tramos > li {
   display: inline-flex;
   align-items: center;
-  gap: 5px;
+  gap: var(--pulso-space-1);
 }
 
 .tablero-insp-tramos > li > i {
   display: block;
   width: 10px;
   height: 10px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 .tablero-insp-tramos > li[data-tono="bajo"] > i { background: var(--pulso-danger-solid); }

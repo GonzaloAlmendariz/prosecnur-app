@@ -69,7 +69,7 @@
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  gap: 3px;
+  gap: 2px;
   padding-block: var(--pulso-space-2);
   padding-inline: var(--pulso-space-3);
 }
@@ -117,7 +117,7 @@
   width: auto;
   min-width: 4px;
   height: 16px;
-  border-radius: 3px;
+  border-radius: 4px;
 }
 
 /* --- Lista elegida ---------------------------------------------------------------- */
@@ -210,7 +210,7 @@
 .tablero-colores-punto {
   width: 22px;
   height: 22px;
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--tb-color);
 }
 
@@ -236,7 +236,7 @@
   flex: none;
   width: 12px;
   height: 12px;
-  border-radius: 3px;
+  border-radius: 4px;
   background: var(--tb-color);
 }
 
@@ -263,18 +263,14 @@
 .tablero-colores-muestras {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--pulso-space-1);
 }
 
 .tablero-colores-muestra {
   appearance: none;
-  width: 26px;
-  height: 26px;
-  min-height: 0;
+  width: 28px;
+  height: 28px;
   margin: 0;
-  padding: 0;
-  border: 0;
-  border-radius: 7px;
   background: var(--tb-color);
   box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-text) 14%, transparent);
   cursor: pointer;
@@ -305,14 +301,9 @@
 .tablero-colores-paleta.pulso-tarjeta-accionable {
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-2);
-  padding-block: var(--pulso-space-3);
-  padding-inline: var(--pulso-space-3);
-  border-radius: var(--pulso-control-radius);
-}
-
-.tablero-colores-paleta.pulso-tarjeta-accionable {
   gap: 2px;
+  padding: var(--pulso-space-3);
+  border-radius: var(--pulso-control-radius);
 }
 
 .tablero-colores-paleta strong {

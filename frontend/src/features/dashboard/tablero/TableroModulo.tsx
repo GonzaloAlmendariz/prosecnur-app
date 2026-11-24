@@ -59,6 +59,7 @@ import "../../../app/tokens-datos.css";
 import "./bloques/bloques.css";
 import "./lector/publicado/lector.css";
 import "./lector/publicado/tema.css";
+import "./estilos/botonBase.css";
 import "./tablero.css";
 
 const SIN_FILTRO: readonly Filtro[] = [];

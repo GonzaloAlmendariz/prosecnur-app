@@ -11,14 +11,12 @@
  *   dibujan como cargando.
  *
  * Lee la selección de `useSeleccionStore`. Sin selección muestra el tablero y la página; con un
- * bloque, sus grupos Datos y Formato; con varios, la lista y las acciones
- * comunes.
+ * bloque, sus grupos Datos y Formato; con varios, la lista (duplicar, borrar y
+ * alinear están en la barra del lienzo).
  */
 
 import { useMemo } from "react";
 import { Panel } from "../../../../../components/Panel";
-import { PulsoButton } from "../../../../../components/PulsoButton";
-import { Copy, Trash2 } from "../../../../../vendor/lucide-react";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { CATALOGO } from "../../modelo/catalogo";
@@ -26,7 +24,6 @@ import { ProveedorDeBase } from "../../estado/baseVigente";
 import { useCapas, useFuenteDeBase } from "../../estado/useBases";
 import { baseDeLectura, baseDePagina, rotulosDelBloque } from "../../modelo/bases";
 import { contextoDeBloque, etiquetasDeCategorias, type BasesDeLaVista, type CargaDeBloque } from "../../modelo/contratoVista";
-import { borrarSeleccion, duplicarSeleccion } from "../accionesDelEditor";
 import { InspectorBloque } from "./InspectorBloque";
 import { InspectorTablero } from "./InspectorTablero";
 import { conEscalasConfirmadas, porNombre } from "./modeloInspector";
@@ -98,16 +95,6 @@ export default function Inspector({ tablero: documento, pagina: paginaAbierta, f
               </li>
             ))}
           </ul>
-          <div className="tablero-insp-acciones">
-            <PulsoButton variant="secondary" size="sm" onClick={() => duplicarSeleccion(pagina.id)}>
-              <Copy size={14} aria-hidden="true" />
-              Duplicar
-            </PulsoButton>
-            <PulsoButton variant="secondary" size="sm" onClick={() => borrarSeleccion(pagina.id)}>
-              <Trash2 size={14} aria-hidden="true" />
-              Borrar
-            </PulsoButton>
-          </div>
         </div>
       </>
     );

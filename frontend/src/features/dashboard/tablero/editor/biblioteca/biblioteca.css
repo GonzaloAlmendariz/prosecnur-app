@@ -20,7 +20,7 @@
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-2);
-  padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-2);
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-2);
 }
 
 /* Pestañas: el segmentado común del editor (controles.css), a dos columnas iguales. */
@@ -36,7 +36,7 @@
 
 .tablero-bib-buscar > svg {
   position: absolute;
-  left: 10px;
+  left: var(--pulso-space-2);
   top: 50%;
   transform: translateY(-50%);
   color: var(--pulso-text-muted);
@@ -45,7 +45,7 @@
 
 .tablero-bib-buscar .pulso-input {
   width: 100%;
-  padding-left: 32px;
+  padding-left: var(--pulso-space-7);
 }
 
 .tablero-bib-cuerpo {
@@ -53,7 +53,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  padding: 0 var(--pulso-space-3) var(--pulso-space-3);
+  padding: 0 var(--pulso-space-4) var(--pulso-space-3);
 }
 
 .tablero-bib-grupos {
@@ -65,7 +65,7 @@
 .tablero-bib-grupo-tit {
   display: flex;
   align-items: baseline;
-  gap: 6px;
+  gap: var(--pulso-space-2);
   margin: var(--pulso-space-1) 0 var(--pulso-space-1);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
@@ -95,8 +95,17 @@
   align-items: start;
   gap: var(--pulso-space-2);
   margin-inline: calc(-1 * var(--pulso-space-2));
-  padding-block: 5px;
+  padding-block: var(--pulso-space-1);
   padding-inline: var(--pulso-space-2);
+}
+
+/* La fila también se arrastra al lienzo o a una casilla del panel. */
+.tablero-accion.tablero-bib-pregunta-accion {
+  cursor: grab;
+}
+
+.tablero-bib-pregunta.is-arrastrando .tablero-bib-pregunta-accion {
+  cursor: grabbing;
 }
 
 .tablero-bib-pregunta-accion {
@@ -135,19 +144,20 @@
   transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
 }
 
-.tablero-bib-pregunta:has(.pulso-tarjeta-accionable__principal:hover) .tablero-bib-anadir,
-.tablero-bib-pregunta:has(.pulso-tarjeta-accionable__principal:focus-visible) .tablero-bib-anadir {
+:is(.tablero-bib-pregunta, .tablero-bib-tipo-tarjeta):has(.pulso-tarjeta-accionable__principal:hover) .tablero-bib-anadir,
+:is(.tablero-bib-pregunta, .tablero-bib-tipo-tarjeta):has(.pulso-tarjeta-accionable__principal:focus-visible) .tablero-bib-anadir {
   opacity: 1;
 }
 
-/* Bloques: dos columnas de tarjetas pares, con la maqueta del tipo arriba y su nombre al pie. */
+/* Bloques: dos columnas de tarjetas pares, con la maqueta del tipo arriba y su nombre al pie. El alto es el mismo en
+   todas las familias y alcanza para un nombre de dos renglones. */
 .tablero-bib-tipos {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 1fr;
+  grid-auto-rows: 112px;
   gap: var(--pulso-space-2);
 }
 
@@ -165,7 +175,10 @@
 }
 
 .tablero-bib-tipo-vista {
-  display: block;
+  display: grid;
+  flex: 1 1 auto;
+  align-content: center;
+  min-height: 0;
   padding: var(--pulso-space-2) var(--pulso-space-3) 0;
 }
 
@@ -176,6 +189,34 @@
   font-weight: var(--pulso-weight-semibold);
   line-height: 1.25;
   color: var(--pulso-text);
+}
+
+/* El signo de añadir, sobre la esquina de la tarjeta: aparece al pasar o con el foco, como en las preguntas. */
+.tablero-bib-tipo-tarjeta > .tablero-bib-anadir {
+  position: absolute;
+  top: var(--pulso-space-1);
+  right: var(--pulso-space-1);
+  width: 20px;
+  border-radius: 4px;
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  pointer-events: none;
+}
+
+/* La que queda sola en su renglón ocupa las dos columnas: la maqueta en el ancho de una y el nombre al lado. */
+.tablero-bib-tipo-tarjeta.pulso-tarjeta-accionable.is-ancha {
+  grid-column: 1 / -1;
+  flex-direction: row;
+  align-items: center;
+}
+
+.tablero-bib-tipo-tarjeta.is-ancha > .tablero-bib-tipo-vista {
+  flex: 0 0 calc((100% - var(--pulso-space-2)) / 2);
+  padding-bottom: var(--pulso-space-2);
+}
+
+.tablero-bib-tipo-tarjeta.is-ancha > .tablero-bib-tipo-pie {
+  padding-block: var(--pulso-space-2);
+  padding-inline-start: var(--pulso-space-2);
 }
 
 .tablero-bib-vacio-acciones {

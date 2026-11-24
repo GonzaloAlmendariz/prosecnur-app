@@ -255,7 +255,7 @@ describe("Inspector", () => {
     expect(host.querySelectorAll("[aria-label='Cifras del bloque'] button[aria-label^='Quitar ']")).toHaveLength(6);
   });
 
-  it("con varios bloques: la lista y las acciones comunes", () => {
+  it("con varios bloques: la lista, sin repetir las acciones de la barra del lienzo", () => {
     preparar();
     const doc = documento();
     const otro = { ...bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" }, "b_casos"), posicion: { col: 6, fila: 0, ancho: 3, alto: 3 } };
@@ -264,8 +264,9 @@ describe("Inspector", () => {
     useSeleccionStore.getState().seleccionarVarios(["b_sexo", "b_casos"]);
     act(() => root.render(<Zona Componente="inspector" />));
     expect(texto()).toContain("2 bloques");
-    expect(boton("Duplicar")).toBeDefined();
-    expect(boton("Borrar")).toBeDefined();
+    // Duplicar y borrar están en la barra del lienzo, una sola vez (auditoría del 24 nov, D3).
+    expect(boton("Duplicar")).toBeUndefined();
+    expect(boton("Borrar")).toBeUndefined();
   });
 });
 
