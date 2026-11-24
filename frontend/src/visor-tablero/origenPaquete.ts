@@ -20,6 +20,11 @@
  * que deja el dato en `window.__TABLERO_DATOS[ruta]` (fila 32 del plan; R lo
  * escribe desde la etapa E8).
  *
+ * El archivo HTML único (enmienda del ADR 0151, 2026-11-24) trae cada `.json`
+ * en un bloque `<script type="application/json" data-ruta="...">` y cada imagen
+ * en un bloque `data-recurso` con su data URI. Si el documento trae bloques, el
+ * visor lee solo de ellos, con cualquier protocolo: ni `fetch` ni `<script src>`.
+ *
  * No importa `src/api`, `src/lib` ni `src/components` (contrato `visorSinApp`).
  */
 
@@ -158,8 +163,59 @@ export function lectorPorScript(base: string, ventana: Window & ConDatos = windo
     });
 }
 
-/** Lector del paquete: `fetch` si el visor está servido; si el navegador lo bloquea (disco), `<script>`. */
+const SELECTOR_DE_DATOS = 'script[type="application/json"][data-ruta]';
+const SELECTOR_DE_RECURSOS = 'script[type="application/json"][data-recurso]';
+
+/** ¿El documento es un archivo HTML único, con al menos un bloque de datos incrustado? */
+export function tieneBloquesIncrustados(documento: Document): boolean {
+  return documento.querySelector(SELECTOR_DE_DATOS) !== null;
+}
+
+/**
+ * Lector del archivo HTML único: busca el bloque `data-ruta` de la ruta y devuelve `JSON.parse` de su texto. El motor
+ * escribe todo `<` como la secuencia de escape unicode, que `JSON.parse` devuelve igual. Una ruta sin bloque es un
+ * archivo ausente, como un 404 del paquete servido. Con dos bloques de la misma ruta vale el primero.
+ */
+export function lectorIncrustado(documento: Document): LectorDeArchivos {
+  const bloques = new Map<string, HTMLScriptElement>();
+  for (const s of documento.querySelectorAll<HTMLScriptElement>(SELECTOR_DE_DATOS)) {
+    const ruta = s.dataset.ruta;
+    if (ruta && !bloques.has(ruta)) bloques.set(ruta, s);
+  }
+  return async (ruta) => {
+    const bloque = bloques.get(ruta);
+    if (!bloque) throw new ArchivoAusente(ruta);
+    return JSON.parse(bloque.textContent ?? "") as unknown;
+  };
+}
+
+/**
+ * Imágenes incrustadas del archivo HTML único: la ruta del recurso (`recursos/<id>.<ext>`) y su data URI. `null` si
+ * el documento no es un archivo HTML único (carpeta, zip o servido), y entonces las imágenes van por su ruta.
+ * Un bloque que no trae un data URI de imagen no cuenta.
+ */
+export function recursosIncrustados(documento: Document): Readonly<Record<string, string>> | null {
+  if (!tieneBloquesIncrustados(documento)) return null;
+  const out: Record<string, string> = {};
+  for (const s of documento.querySelectorAll<HTMLScriptElement>(SELECTOR_DE_RECURSOS)) {
+    const ruta = s.dataset.recurso;
+    if (!ruta || ruta in out) continue;
+    try {
+      const uri: unknown = JSON.parse(s.textContent ?? "");
+      if (typeof uri === "string" && /^data:image\/(?:png|jpeg);base64,/.test(uri)) out[ruta] = uri;
+    } catch {
+      // Un bloque ilegible no se dibuja: el logo o la imagen faltan, como si el paquete no la trajera.
+    }
+  }
+  return out;
+}
+
+/**
+ * Lector del paquete. Con bloques incrustados (archivo HTML único), solo ellos. Si no, `fetch` si el visor está
+ * servido; si el navegador lo bloquea (disco), `<script>`.
+ */
 export function lectorDelPaquete(base: string, ventana: Window & ConDatos = window): LectorDeArchivos {
+  if (tieneBloquesIncrustados(ventana.document)) return lectorIncrustado(ventana.document);
   const porFetch = lectorPorFetch(base);
   const porScript = lectorPorScript(base, ventana);
   const desdeDisco = new URL(base).protocol === "file:";
@@ -233,13 +289,15 @@ export function basesDelPaquete(paquete: PaqueteAbierto): BasesDeLaVista {
 /**
  * Logos e imágenes del paquete por el id del archivo (contrato E4, 10.5): `recursos/<id>.<png|jpg>`. La ruta es
  * relativa a la carpeta del paquete, así que el `<img>` la resuelve igual servido que abierto desde el disco.
- * Los contornos no son una imagen y no entran.
+ * En el archivo HTML único (`incrustadas`, de `recursosIncrustados`) cada imagen es su data URI; una que no trae
+ * su bloque no se dibuja, porque no hay carpeta donde buscarla. Los contornos no son una imagen y no entran.
  */
-export function imagenesDelPaquete(indice: IndiceDelPaquete | null): Record<string, string> {
+export function imagenesDelPaquete(indice: IndiceDelPaquete | null, incrustadas: Readonly<Record<string, string>> | null = null): Record<string, string> {
   const out: Record<string, string> = {};
   for (const r of indice?.recursos ?? []) {
     if (r.tipo === "geo" || r.id === "geo" || r.ext === "json") continue;
-    out[r.id] = r.archivo;
+    if (incrustadas === null) out[r.id] = r.archivo;
+    else if (incrustadas[r.archivo]) out[r.id] = incrustadas[r.archivo];
   }
   return out;
 }
@@ -259,6 +317,8 @@ export type PaqueteAbierto = {
   laminasConAusentes?: ReadonlySet<string>;
   /** Ficha técnica y casos del estudio del índice (contrato E3, sección 16); ausente en un paquete de prueba. */
   estudio?: EstudioDelPaquete;
+  /** Imágenes del archivo HTML único por su ruta (`recursosIncrustados`); ausente en carpeta, zip o servido. */
+  incrustadas?: Readonly<Record<string, string>> | null;
 };
 
 export async function abrirPaquete(leer: LectorDeArchivos): Promise<PaqueteAbierto> {

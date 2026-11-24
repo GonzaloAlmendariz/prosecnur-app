@@ -31,6 +31,7 @@ import {
   lectorDelPaquete,
   origenDelPaquete,
   paginaConTerritorio,
+  recursosIncrustados,
   rutaDeGeo,
   type LectorDeArchivos,
   type PaqueteAbierto,
@@ -76,6 +77,18 @@ export function leerDireccion(busqueda: string): { pagina: string | null; filtro
   return { pagina: q.get("pagina"), filtro, recorrido: leerRecorridoDeDireccion(busqueda) };
 }
 
+/**
+ * Reescribe la dirección del visor sin recargar. Un navegador que no deja cambiarla en un documento abierto desde el
+ * disco lanza un error: entonces la página, el filtro y el recorrido siguen en memoria y el visor sigue igual.
+ */
+export function reescribirDireccion(direccion: string, historial: Pick<History, "replaceState"> = window.history): void {
+  try {
+    historial.replaceState(null, "", direccion);
+  } catch {
+    // Sin dirección escrita solo se pierde el enlace a la vista actual; "Vistas guardadas" lo arma desde el estado.
+  }
+}
+
 /** Dirección con la página, el filtro y, si hay uno abierto, el recorrido; sin otros parámetros. */
 export function escribirDireccion(pagina: string, filtro: FiltroActivo, recorrido: DireccionDelRecorrido | null = null): string {
   const q = new URLSearchParams();
@@ -83,6 +96,14 @@ export function escribirDireccion(pagina: string, filtro: FiltroActivo, recorrid
   if (filtro.length) q.set("filtro", filtro.map((f) => `${f.variable}:${f.codigo}`).join(","));
   escribirRecorridoEnDireccion(q, recorrido);
   return `?${q.toString()}`;
+}
+
+/**
+ * Dirección del documento sin consulta ni ancla. Abierto desde el disco `location.origin` vale "null", así que el
+ * enlace de una vista guardada se arma desde `href`.
+ */
+export function direccionSinConsulta(href: string): string {
+  return href.replace(/[?#].*$/, "");
 }
 
 function useMovimientoReducido(): boolean {
@@ -123,7 +144,10 @@ export function VisorApp({ base = document.baseURI }: { base?: string }) {
   useEffect(() => {
     const leer = lectorDelPaquete(base);
     abrirPaquete(leer)
-      .then((paquete) => setApertura({ estado: "listo", paquete, origen: origenDelPaquete(leer, paquete.tablero), leer }))
+      .then((abierto) => {
+        const paquete: PaqueteAbierto = { ...abierto, incrustadas: recursosIncrustados(document) };
+        setApertura({ estado: "listo", paquete, origen: origenDelPaquete(leer, paquete.tablero), leer });
+      })
       .catch((e: unknown) => setApertura({ estado: "error", mensaje: e instanceof Error ? e.message : "No se pudo abrir el tablero." }));
   }, [base]);
   if (apertura.estado === "abriendo") return <p className="visor-aviso" aria-busy="true">Abriendo el tablero</p>;
@@ -158,7 +182,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const inicial = useMemo(() => leerDireccion(window.location.search), []);
   const [paginaId, setPaginaId] = useState<string | null>(inicial.pagina);
   const pagina: Pagina | undefined = tablero.paginas.find((p) => p.id === paginaId) ?? tablero.paginas[0];
-  const imagenes = useMemo(() => imagenesDelPaquete(paquete.indice), [paquete.indice]);
+  const imagenes = useMemo(() => imagenesDelPaquete(paquete.indice, paquete.incrustadas ?? null), [paquete.indice, paquete.incrustadas]);
   const declarados = tablero.cortes.variables;
   const [filtro, setFiltro] = useState<FiltroActivo>(() =>
     inicial.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1),
@@ -211,7 +235,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const { recorrido: rEscrito = null, escena: lEscrita = null, presentar: pEscrito = false } = abierto?.direccion ?? {};
   useEffect(() => {
     const dir = rEscrito ? { recorrido: rEscrito, escena: lEscrita, presentar: pEscrito } : null;
-    if (pagina) window.history.replaceState(null, "", escribirDireccion(pagina.id, filtro, dir));
+    if (pagina) reescribirDireccion(escribirDireccion(pagina.id, filtro, dir));
   }, [pagina, filtro, rEscrito, lEscrita, pEscrito]);
   const abrirRecorrido = useCallback((id: string) => {
     setRecorridoListo(false);
@@ -352,7 +376,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
                 setFiltro(v.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1));
                 setVistasAbiertas(false);
               }}
-              enlaceDe={(v) => `${window.location.origin}${window.location.pathname}${v ? escribirDireccion(v.pagina, v.filtro) : escribirDireccion(pagina.id, filtro)}`}
+              enlaceDe={(v) => `${direccionSinConsulta(window.location.href)}${v ? escribirDireccion(v.pagina, v.filtro) : escribirDireccion(pagina.id, filtro)}`}
               filtroEnPalabras={enPalabras}
               copiar={copiarEnElVisor}
             />

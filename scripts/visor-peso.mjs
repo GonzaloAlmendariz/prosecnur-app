@@ -10,7 +10,13 @@
 //   node scripts/visor-peso.mjs <carpeta>       mide otra carpeta
 //   node scripts/visor-peso.mjs --tope 300      tope en kB (por defecto 300)
 //
-// Sale con 1 si el total pasa el tope, si falta visor.js o si la carpeta no existe.
+// Comprueba además que el compilado se puede incrustar en el archivo HTML único
+// (enmienda del ADR 0151, 2026-11-24; contrato, 2.2): ni visor.js ni visor.css
+// traen `</script`, `</style` ni `<!--`; index.html trae una sola vez la etiqueta
+// del visor y la de la hoja; la hoja no cita URL absolutas.
+//
+// Sale con 1 si el total pasa el tope, si falta visor.js, si la carpeta no existe
+// o si el compilado no se puede incrustar.
 
 import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs'
 import path from 'node:path'
@@ -36,6 +42,70 @@ export function medirCarpeta(carpeta) {
       return { ruta: path.relative(carpeta, f).split(path.sep).join('/'), bytes: statSync(f).size, gzip: gzipSync(crudo, { level: 9 }).length }
     })
     .sort((a, b) => b.gzip - a.gzip)
+}
+
+export const ETIQUETA_DEL_VISOR = '<script defer src="./visor.js"></script>'
+export const ETIQUETA_DE_LA_HOJA = '<link rel="stylesheet" href="./visor.css">'
+
+/** Secuencias que cortan un `<script>` o un `<style>` en línea, sin distinguir mayúsculas. */
+const CORTES = ['</script', '</style', '<!--']
+
+function contar(texto, aguja) {
+  let n = 0
+  for (let i = texto.indexOf(aguja); i >= 0; i = texto.indexOf(aguja, i + aguja.length)) n += 1
+  return n
+}
+
+/** Línea y columna (desde 1) de la posición `i` de `texto`. */
+function lugar(texto, i) {
+  const antes = texto.slice(0, i)
+  const linea = antes.split('\n').length
+  return `línea ${linea}, columna ${i - antes.lastIndexOf('\n')}`
+}
+
+/** URL absoluta: con esquema (`https:`, `file:`), de protocolo relativo (`//`) o desde la raíz (`/`). `data:` vale. */
+function esAbsoluta(url) {
+  const u = url.trim().replace(/^["']|["']$/g, '').trim()
+  if (/^data:/i.test(u)) return false
+  return /^(?:[a-z][a-z0-9+.-]*:|\/)/i.test(u)
+}
+
+/**
+ * Problemas que impiden incrustar el compilado de `carpeta` en el archivo HTML único, cada uno con el archivo y su
+ * lugar. Lista vacía si se puede.
+ */
+export function problemasParaIncrustar(carpeta) {
+  const problemas = []
+  const leer = (nombre) => {
+    const f = path.join(carpeta, nombre)
+    if (!existsSync(f)) {
+      problemas.push(`${nombre}: no existe.`)
+      return null
+    }
+    return readFileSync(f, 'utf8')
+  }
+  for (const nombre of ['visor.js', 'visor.css']) {
+    const texto = leer(nombre)
+    if (texto === null) continue
+    const bajo = texto.toLowerCase()
+    for (const corte of CORTES) {
+      const i = bajo.indexOf(corte)
+      if (i >= 0) problemas.push(`${nombre}: trae "${corte}" (${contar(bajo, corte)} veces; la primera en ${lugar(texto, i)}: ${JSON.stringify(texto.slice(Math.max(0, i - 40), i + 40))}).`)
+    }
+  }
+  const hoja = existsSync(path.join(carpeta, 'visor.css')) ? readFileSync(path.join(carpeta, 'visor.css'), 'utf8') : ''
+  for (const m of hoja.matchAll(/url\(\s*([^)]*)\)|@import\s+(["'][^"']*["'])/gi)) {
+    const url = m[1] ?? m[2]
+    if (esAbsoluta(url)) problemas.push(`visor.css: cita la URL absoluta ${url.trim()} en ${lugar(hoja, m.index)}.`)
+  }
+  const indice = leer('index.html')
+  if (indice !== null) {
+    for (const etiqueta of [ETIQUETA_DEL_VISOR, ETIQUETA_DE_LA_HOJA]) {
+      const n = contar(indice, etiqueta)
+      if (n !== 1) problemas.push(`index.html: trae ${n} veces ${etiqueta} y tiene que traerla una sola vez.`)
+    }
+  }
+  return problemas
 }
 
 function argumentos(argv) {
@@ -67,11 +137,18 @@ function principal() {
   const crudo = filas.reduce((s, f) => s + f.bytes, 0)
   for (const f of filas) console.log(`${(f.gzip / KB).toFixed(1).padStart(8)} kB gzip  ${(f.bytes / KB).toFixed(1).padStart(8)} kB  ${f.ruta}`)
   console.log(`${(total / KB).toFixed(1).padStart(8)} kB gzip  ${(crudo / KB).toFixed(1).padStart(8)} kB  total (tope ${tope} kB comprimido)`)
+  let codigo = 0
   if (total > tope * KB) {
     console.error(`El visor pesa ${(total / KB).toFixed(1)} kB comprimido y el tope es ${tope} kB.`)
-    return 1
+    codigo = 1
   }
-  return 0
+  const problemas = problemasParaIncrustar(carpeta)
+  if (problemas.length) {
+    console.error('El visor no se puede incrustar en el archivo HTML único:')
+    for (const p of problemas) console.error(`  ${p}`)
+    codigo = 1
+  } else console.log('Se puede incrustar en el archivo HTML único.')
+  return codigo
 }
 
 if (import.meta.url === `file://${process.argv[1]}`) process.exit(principal())

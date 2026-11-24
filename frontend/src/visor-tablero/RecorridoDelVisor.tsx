@@ -130,14 +130,14 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
       ficha,
       estudio: datosDelEstudio(ficha, capasPredeterminadas(tablero, base).territorio, casos),
       categorias: etiquetasDelIndice(paquete.indice),
-      imagenes: imagenesDelPaquete(paquete.indice),
+      imagenes: imagenesDelPaquete(paquete.indice, paquete.incrustadas ?? null),
       geo,
       listas: bases.listas?.[base],
       enunciados: enunciadosDelIndice(paquete.indice, base),
       movimientoReducido,
       laminasConAusentes: paquete.laminasConAusentes,
     }),
-    [tablero, origen, ficha, casos, base, bases.listas, paquete.indice, paquete.laminasConAusentes, geo, movimientoReducido],
+    [tablero, origen, ficha, casos, base, bases.listas, paquete.indice, paquete.incrustadas, paquete.laminasConAusentes, geo, movimientoReducido],
   );
 
   // Las escenas con las cifras del paquete: la misma interfaz que la app alimenta con el motor.
