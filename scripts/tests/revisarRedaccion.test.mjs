@@ -70,3 +70,10 @@ test('un rótulo que empieza con "Qué …" es paráfrasis; una pregunta con sig
   assert.equal(marcar('      titulo="¿Qué base quieres usar?"'), 0)
   assert.equal(marcar('  // "Qué quieres revisar" del prototipo'), 0)
 })
+
+test('un rótulo que empieza con "Se" y un verbo es paráfrasis: se nombra con el sustantivo de la operación', () => {
+  assert.deepEqual(reglas('Vista.tsx', '<span>{"Se parte"}</span>'), ['rotulo-se-verbo'])
+  assert.deepEqual(reglas('Vista.tsx', 'const n = "Se divide sola"'), ['rotulo-se-verbo'])
+  assert.deepEqual(reglas('Vista.tsx', 'const n = "División"'), [])
+  assert.deepEqual(reglas('Vista.tsx', '// Se parte la barra en su sitio'), [])
+})
