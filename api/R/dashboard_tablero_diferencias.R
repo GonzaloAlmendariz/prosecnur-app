@@ -192,10 +192,12 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
 #' Proyección publicable de una respuesta de la consulta de diferencias
 #'
 #' Solo elige campos: no calcula ni redondea nada. Sirve para la respuesta de la ruta
-#' (con `ok`) y para la de `.tablero_diferencias_en`.
+#' (con `ok`) y para la de `.tablero_diferencias_en`. Rechaza (409) una tarjeta, o una parte,
+#' cuya agrupación no cuadra con el cruce.
 #' @keywords internal
 .tablero_dif_publicable <- function(respuesta) {
   x <- respuesta
+  .tablero_dif_exigir_publicable(x)   # dashboard_tablero_diferencias_grupos.R
   x$lineas <- x$nota %||% list()
   x <- .tablero_dif_elegir(x, .TABLERO_DIF_PUBLICABLE_ARRIBA)
   if (!is.null(x$corte)) x$corte <- lapply(x$corte, function(p) list(variable = p$variable, codigo = p$codigo))
@@ -327,6 +329,7 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   f1 <- fila_de(o1)
   f2 <- fila_de(o2)
   texto_falla <- cr$falla %||% .tablero_dif_solape(o1, o2)
+  motivo_falla <- Find(function(o) !is.null(o$falla), objetivos)$motivo %||% "agrupacion"
   for (o in if (is.null(texto_falla)) objetivos else list()) {
     if (!identical(o$tipo, "agrupacion")) next
     f <- .tablero_dif_fila_agrupacion(ind, o$grupo)
@@ -334,15 +337,15 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
     if (identical(o$codigo, codigo)) f1 <- f else f2 <- f
   }
   if (!is.null(texto_falla)) {
-    return(.tablero_dif_abstencion_agrupacion(ctx, var, o1, o2, por, cruce, texto_falla,
-      c(propios$avisos, unlist(lapply(objetivos, `[[`, "avisos"), recursive = FALSE), cruce$avisos), fs$survey))
+    return(.tablero_dif_abstencion_agrupacion(ctx, var, o1, o2, por, cruce, texto_falla, motivo_falla,
+      c(propios$avisos, cruce$avisos), fs$survey))
   }
   if (!is.null(f2) && identical(f2$fila, f1$fila)) {
     .tablero_dif_error(400, "Las dos respuestas comparten rótulo y se cuentan en una sola fila: no se comparan entre sí.",
                        variable = var, codigo = codigo, otra = otra)
   }
   total <- .tablero_dif_total(ctx, var, objetivos, propios$lector, multiple)
-  avisos <- c(propios$avisos, unlist(lapply(objetivos, `[[`, "avisos"), recursive = FALSE), cruce$avisos,
+  avisos <- c(propios$avisos, cruce$avisos,
               Filter(function(a) identical(a$codigo, "total_sin_opcion"), total$avisos))   # los demás los trae el cruce
   if (!es_grupo && length(f1$codigos) > 1L) {
     avisos[[length(avisos) + 1L]] <- list(codigo = "opcion_fusionada",
@@ -357,11 +360,9 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
       casos_cruces = nrow(fc$data), casos_analitica = nrow(ctx$fuente$data))
   }
   # La prueba, salvo lo que no se prueba por diseño.
-  ap <- if (es_grupo) .tablero_dif_agrupacion_prueba(f1, o1$grupo, ind, regla) else NULL
+  ap <- if (es_grupo) .tablero_dif_agrupacion_prueba(o1$grupo, var, data, fs$orders_list, regla) else NULL
   se_prueba <- if (es_grupo) ap$se_prueba else length(.sig_filas_a_probar(f1$fila, ind$codigos, regla)) > 0L
-  for (o in objetivos) if (!is.null(o$grupo)) {
-    avisos <- c(avisos, .tablero_dif_avisos_agrupacion(o, is.null(otra) && se_prueba && isTRUE(ap$mezcla), cruce))
-  }
+  for (o in objetivos) if (!is.null(o$grupo)) avisos <- c(avisos, .tablero_dif_avisos_agrupacion(o, cruce))
   sin_prueba <- if (!is.null(otra)) "misma_pregunta" else if (!se_prueba) "fuera_de_prueba" else NULL
   abstencion <- NULL
   if (is.list(fc$repeat_design)) abstencion <- list(motivo = "repeat", texto = .sig_texto_abstencion("repeat"))
@@ -378,12 +379,16 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
       abstencion <- list(motivo = "menos_de_dos_grupos", texto = .sig_texto_abstencion("menos_de_dos_grupos"))
     }
   }
+  # Una agrupación que declara respuestas fuera de la prueba no se prueba; con otra respuesta no hay prueba que negar.
+  if (is.null(abstencion) && is.null(otra)) abstencion <- .tablero_dif_agrupacion_mezcla(ap)
+  # Que la prueba cuente lo mismo que el cruce se mira aunque no se pruebe: si no, la cifra de ese grupo no se muestra.
+  descuadre <- .tablero_dif_no_cuadra(cruce, o1, o2, f1, f2, ev$celdas, function(rotulos) {
+    .tarjetas_evaluar_cruce(fs, var, por, regla, ctx$familia, top2box = rotulos)
+  })
+  if (!is.null(descuadre)) abstencion <- descuadre
   probar <- is.null(sin_prueba) && is.null(abstencion)
   armado <- .tablero_dif_grupos(cruce, ev, codigo, f1$fila, otra, f2$fila, probar, ctx$estricta)
-  if (es_grupo && probar) {
-    abstencion <- .tablero_dif_agrupacion_no_cuadra(armado, o1)
-    if (!is.null(abstencion)) { probar <- FALSE; armado <- .tablero_dif_grupos_sin_prueba(armado) }
-  }
+  if (!is.null(descuadre)) armado <- .tablero_dif_grupos_descuadrados(armado, descuadre$grupos)
   avisos <- c(avisos, armado$avisos)
   grupos <- armado$grupos
   probados <- vapply(grupos, function(g) !is.na(g$veredicto) && !g$veredicto %in% c("no_comparable", "fuera_de_familia"),
@@ -448,8 +453,8 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
     if (!probar) return(g)
     g$veredicto <- "no_comparable"
     if (is.null(e1) || !nrow(e1)) { g$motivo <- "sin_casos"; return(g) }
-    # La prueba tiene que contar lo mismo que el cruce publicado (`.sig_indicadores_cuadran`).
-    if (!is.finite(e1$p[1]) || abs(e1$p[1] - g$valor) > 1e-9 || (!is.na(g$base) && e1$n[1] != g$base)) {
+    # La prueba tiene que contar lo mismo que el cruce publicado (dashboard_tablero_diferencias_grupos.R).
+    if (!.tablero_dif_cuadra(g$valor, g$base, e1)) {
       no_cuadra <<- c(no_cuadra, s); g$motivo <- "no_cuadra"; return(g)
     }
     if (!isTRUE(e1$comparable[1])) {
@@ -474,9 +479,7 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
     g
   })
   if (length(no_cuadra)) {
-    avisos[[length(avisos) + 1L]] <- list(codigo = "no_cuadra",
-      mensaje = sprintf("En %d grupo(s) la prueba no cuenta lo mismo que el cruce publicado: no se marcan.", length(no_cuadra)),
-      grupos = as.list(no_cuadra))
+    avisos[[length(avisos) + 1L]] <- .tablero_dif_aviso_no_cuadra(no_cuadra)
   }
   # Modo estricto: con una celda de la fila protegida, el resto la agruparía con otras de otra manera que el cruce.
   protegida <- any(vapply(grupos, function(g) !identical(g$estado_celda, "publicable") && !identical(g$motivo, "sin_casos"),
@@ -489,7 +492,40 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   list(grupos = grupos, avisos = avisos)
 }
 
-#' Líneas de la nota, desde la fuente única de textos (graficos_significancia_textos.R)
+#' Sin marcas y sin ninguna diferencia significativa: lo que la prueba dice, cada grupo frente al resto
+#'
+#' Texto propio del tablero. `.sig_texto_ninguna`, el de las láminas y el Word, dice que el grupo mayor y el menor "no se
+#' distinguen": eso es la prueba de ese par, y aquí se prueba cada grupo frente al resto. El rango se nombra sin comparar
+#' sus extremos entre sí (en la base real hay pares extremos que sí difieren).
+#' @param grupos Grupos de la tarjeta (`.tablero_dif_grupos`).
+#' @param con_casos Grupos con casos en la prueba: con más que los de la tarjeta (una categoría sin columna en el cruce), el
+#'   resto de cada uno de dos grupos no es solo el otro.
+#' @keywords internal
+.tablero_dif_texto_ninguna <- function(grupos, con_casos = NA_integer_) {
+  visibles <- Filter(function(g) !identical(g$motivo, "sin_casos"), grupos)
+  probados <- Filter(function(g) !is.na(g$veredicto) && !g$veredicto %in% c("no_comparable", "fuera_de_familia") &&
+                       is.finite(g$valor), visibles)
+  if (!length(probados)) return(.sig_texto_abstencion("sin_grupos_comparables"))
+  todos <- length(probados) == length(visibles) && (is.na(con_casos) || con_casos <= length(visibles))
+  vals <- vapply(probados, `[[`, 0, "valor")
+  pct <- sub("%$", " %", .sig_pct(vals))   # graficos_significancia_textos.R
+  cifra <- sprintf("%s (%s)", pct, vapply(probados, `[[`, "", "etiqueta"))
+  quien <- if (length(probados) == 1L) {
+    "El único grupo comparado no se distingue del resto"
+  } else if (length(probados) == 2L) {
+    if (todos) "Ninguno de los dos grupos se distingue del otro" else "Ninguno de los dos grupos comparados se distingue del resto"
+  } else if (todos) "Ningún grupo se distingue del resto" else "Ninguno de los grupos comparados se distingue del resto"
+  rango <- if (length(probados) <= 2L) {
+    .sig_lista_y(cifra)
+  } else if (length(unique(pct)) == 1L) {
+    paste("todos con cerca del", pct[[1]])
+  } else {
+    sprintf("van del %s al %s", cifra[[which.min(vals)]], cifra[[which.max(vals)]])
+  }
+  sprintf("%s con esta muestra: %s.", quien, rango)
+}
+
+#' Líneas de la nota: la fuente única de textos (graficos_significancia_textos.R) y el texto propio sin marcas
 #' @keywords internal
 .tablero_dif_nota <- function(estado, grupos, regla, ev, abstencion = NULL, sin_prueba = NULL) {
   if (!is.null(abstencion)) return(abstencion$texto)
@@ -501,14 +537,12 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
     fragil <- any(vapply(grupos, function(g) identical(g$veredicto, "fragil") && !is.na(g$marca), logical(1)))
     lineas <- c(lineas, .sig_texto_linea_marcas(regla, hay_fragiles = fragil, frente_al_resto = TRUE))
   } else {
-    probados <- Filter(function(g) !is.na(g$veredicto) && !g$veredicto %in% c("no_comparable", "fuera_de_familia") &&
-                         is.finite(g$valor), grupos)
-    vals <- vapply(probados, `[[`, 0, "valor")
-    eti <- vapply(probados, `[[`, "", "etiqueta")
-    # Con alguna diferencia significativa bajo el umbral no se dice "ninguna es significativa": se dice esa.
-    lineas <- c(lineas, if (any(veredictos %in% "bajo_umbral")) c(.sig_texto_bajo_umbral(regla), .sig_texto_metodo(regla))
-                        else if (length(vals)) .sig_texto_ninguna(regla, max(vals), eti[which.max(vals)], min(vals), eti[which.min(vals)])
-                        else .sig_texto_ninguna(regla, NA, "", NA, ""))
+    # Con alguna diferencia significativa sin marca (bajo el umbral, o frágil y la regla la oculta) no se dice que ningún
+    # grupo se distingue: se dice esa.
+    sin_marca <- c(if (any(veredictos %in% "bajo_umbral")) .sig_texto_bajo_umbral(regla),
+                   if (any(veredictos %in% "fragil")) "Hay diferencias frágiles: la regla del estudio no las marca.")
+    lineas <- c(lineas, sin_marca %||% .tablero_dif_texto_ninguna(grupos, if (is.null(ev)) NA_integer_ else sum(ev$grupos$n > 0)),
+                .sig_texto_metodo(regla))
   }
   c(lineas, if (!is.null(ev)) .sig_texto_tendencia(ev, regla))
 }
@@ -547,31 +581,71 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   }
   # Una agrupación que no se calcula se abstiene en todas las partes por la misma causa: el total tampoco lleva cifra.
   o1 <- .tablero_dif_objetivo(ctx, var, codigo)
-  sin_cifras <- all(vapply(partes, function(p) identical(p$motivo, "agrupacion"), logical(1)))
+  sin_cifras <- all(vapply(partes, function(p) p$motivo %in% .TABLERO_DIF_SIN_CIFRAS, logical(1)))
   total <- if (sin_cifras) {
-    list(base = NA_integer_, valores = list(base$total), avisos = o1$avisos, corte = base$corte)
+    list(base = NA_integer_, valores = list(base$total), avisos = list(), corte = base$corte)
   } else .tablero_dif_total(ctx, var, list(o1), propios$lector, .tablero_dif_es_multiple(ctx, var))
   estados <- vapply(partes, `[[`, "", "estado")
-  estado <- if (any(estados == "con_marcas")) "con_marcas" else if (any(estados == "ninguna")) "ninguna" else estados[[1]]
+  # Con una parte sin probar, la cabecera no dice "ninguna" ni "Sin diferencias": dice qué parte se abstuvo y por qué.
+  abst <- .tablero_dif_partes_abstenidas(partes)
+  estado <- if (any(estados == "con_marcas")) "con_marcas" else if (length(abst$avisos)) "abstencion" else
+    if (any(estados == "ninguna")) "ninguna" else estados[[1]]
+  probadas <- partes[estados == "ninguna"]
   nota <- if (identical(estado, "con_marcas")) {
     fragil <- any(unlist(lapply(partes, function(p) vapply(p$grupos, function(g) identical(g$veredicto, "fragil") && !is.na(g$marca), logical(1)))))
-    .sig_texto_linea_marcas(ctx$regla, hay_fragiles = fragil, frente_al_resto = TRUE)
+    c(.sig_texto_linea_marcas(ctx$regla, hay_fragiles = fragil, frente_al_resto = TRUE), abst$lineas)
+  } else if (identical(estado, "abstencion")) {
+    c(abst$lineas, if (length(probadas)) c(
+      sprintf("Por %s, la prueba no marca ningún grupo.", .sig_lista_y(.tablero_dif_minuscula(vapply(probadas, `[[`, "", "etiqueta_por")))),
+      .sig_texto_metodo(ctx$regla)), unique(unlist(lapply(partes[estados == "sin_prueba"], `[[`, "nota"))))
   } else if (identical(estado, "ninguna")) {
-    probados <- partes[estados == "ninguna"]
-    rot <- vapply(probados, `[[`, "", "etiqueta_por")
-    c(.tarjetas_sin_diferencias_texto(list(tarjetas = list(), grupos = data.frame(cruce = vapply(probados, `[[`, "", "por")),
-                                           cruces = vapply(probados, `[[`, "", "por"),
-                                           rotulos_cruce = stats::setNames(rot, vapply(probados, `[[`, "", "por")))),
+    rot <- vapply(probadas, `[[`, "", "etiqueta_por")
+    c(.tarjetas_sin_diferencias_texto(list(tarjetas = list(), grupos = data.frame(cruce = vapply(probadas, `[[`, "", "por")),
+                                           cruces = vapply(probadas, `[[`, "", "por"),
+                                           rotulos_cruce = stats::setNames(rot, vapply(probadas, `[[`, "", "por")))),
       .sig_texto_metodo(ctx$regla))
   } else base$nota
   out <- list(modo = "total", estado = estado, variable = var, codigo = codigo, etiqueta = base$etiqueta,
        otra = NA_character_, etiqueta_otra = NA_character_, por = TABLERO_DIFERENCIAS_TOTAL, etiqueta_por = NA_character_,
        corte = total$corte, total = list(valor = total$valores[[1]]$valor, base = total$base, estado = total$valores[[1]]$estado),
        grupos = list(), partes = partes, omitidos = omitidos, nota = as.list(nota),
-       motivo = if (sin_cifras) "agrupacion" else NA_character_,
-       avisos = c(propios$avisos, total$avisos, if (!sin_cifras) .tablero_dif_avisos_de_partes(partes)))
+       motivo = if (identical(estado, "abstencion")) partes[estados == "abstencion"][[1]]$motivo else NA_character_,
+       avisos = c(propios$avisos, total$avisos, if (!sin_cifras) .tablero_dif_avisos_de_partes(partes), abst$avisos))
   out$agrupacion <- .tablero_dif_campo_agrupacion(o1)
   out
+}
+
+# Un rótulo dentro de una frase: en minúscula su primera letra, salvo en una sigla ("NSE").
+.tablero_dif_minuscula <- function(x) {
+  sigla <- grepl("^[[:upper:]]{2}", x)
+  ifelse(sigla, x, paste0(tolower(substr(x, 1, 1)), substring(x, 2)))
+}
+
+#' Partes de "Con el total" que se abstienen: una línea y un aviso por causa, con los filtros que la comparten
+#'
+#' Si todas las partes se abstienen por la misma causa, la línea es la causa, sin nombrar los filtros.
+#' @return `list(lineas, avisos)`.
+#' @keywords internal
+.tablero_dif_partes_abstenidas <- function(partes) {
+  abst <- Filter(function(p) identical(p$estado, "abstencion"), partes)
+  if (!length(abst)) return(list(lineas = character(0), avisos = list()))
+  # La causa es la última línea de la nota de la parte; delante puede ir su contexto (los grupos con pocos casos).
+  notas <- lapply(abst, function(p) as.character(unlist(p$nota)))
+  causas <- vapply(notas, function(n) paste(rev(n), collapse = " "), "")
+  grupos <- split(seq_along(abst), factor(causas, levels = unique(causas)))
+  if (length(grupos) == 1L && length(abst) == length(partes)) {
+    return(list(lineas = notas[[1]], avisos = list(.tablero_dif_aviso_parte(notas[[1]][length(notas[[1]])], abst))))
+  }
+  lineas <- vapply(grupos, function(i) {
+    causa <- sub("^No se marcan diferencias: ", "", causas[[i[1]]])
+    sprintf("Por %s no se marcan diferencias: %s", .sig_lista_y(.tablero_dif_minuscula(vapply(abst[i], `[[`, "", "etiqueta_por"))),
+            .tablero_dif_minuscula(causa))
+  }, "", USE.NAMES = FALSE)
+  list(lineas = lineas, avisos = lapply(seq_along(grupos), function(k) .tablero_dif_aviso_parte(lineas[[k]], abst[grupos[[k]]])))
+}
+
+.tablero_dif_aviso_parte <- function(mensaje, partes) {
+  list(codigo = "parte_abstenida", mensaje = mensaje, por = lapply(partes, `[[`, "por"), motivo = partes[[1]]$motivo)
 }
 
 # Rótulo de una pregunta: el del documento o, sin él, el del instrumento.

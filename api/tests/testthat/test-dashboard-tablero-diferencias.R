@@ -144,6 +144,19 @@ test_that("con el total sin ninguna diferencia: estado ninguna y la frase de las
   expect_identical(vapply(ex$partes, `[[`, "", "por"), "E2_sex")
   expect_identical(ex$omitidos[[1]]$motivo, "excluida")
   doc$excluidas <- list()
+  # Una parte que se abstiene (la página fija el sexo) se dice arriba y la cabecera ya no dice "Sin diferencias".
+  pag <- .tdf_doc(filtro_pagina = list(variable = "E2_sex", codigo = "1")); pag$cortes$variables <- list("E2_sex", "M3_edu")
+  pag$rotulos <- doc$rotulos
+  .tdf_guardar(sid, pag)
+  ab <- .tdf_pedir(sid, variable = "A7_trust", codigo = "1", por = "total")
+  fijo <- .tdf_pedir(sid, variable = "A1_leg", codigo = "3", por = "total", bloque = "leg")
+  expect_identical(ab$avisos[vapply(ab$avisos, function(a) identical(a$codigo, "parte_abstenida"), NA)], list())
+  expect_identical(vapply(fijo$partes, `[[`, "", "estado"), c("abstencion", "ninguna"))
+  expect_identical(c(fijo$estado, fijo$motivo), c("abstencion", "menos_de_dos_grupos"))
+  expect_identical(fijo$nota[[1]], "Por sexo no se marcan diferencias: con este filtro el grupo no tiene dos categorías con casos.")
+  expect_identical(fijo$nota[[2]], "Por nivel educativo, la prueba no marca ningún grupo.")
+  expect_false(any(grepl("Sin diferencias", unlist(fijo$nota))))
+  .tdf_guardar(sid, doc)
   # Sin filtros declarados no hay con qué comparar: error con su causa, no una tarjeta vacía.
   doc$cortes$variables <- list()
   .tdf_guardar(sid, doc)
@@ -205,7 +218,43 @@ test_that("sin diferencias: estado ninguna con la nota del motor y la línea de 
   # Sin ninguna significativa, la frase de las cifras extremas.
   s <- .tdf_pedir(sid, variable = "A1_leg", codigo = "4", por = "E2_sex")
   expect_identical(s$estado, "ninguna")
-  expect_match(s$nota[[2]], "^Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Mujer")
+  expect_identical(s$nota[[2]], "Ninguno de los dos grupos comparados se distingue del resto con esta muestra: 51 % (Hombre) y 51 % (Mujer).")
+  expect_identical(s$nota[[3]], .sig_texto_metodo(s$regla))
+})
+
+test_that("texto propio sin marcas: cada grupo frente al resto, con su forma para dos grupos, uno, iguales y frágiles ocultas", {
+  g <- function(etiqueta, valor, veredicto = "no_significativa", motivo = NA_character_) {
+    list(codigo = etiqueta, etiqueta = etiqueta, base = 100L, valor = valor, veredicto = veredicto, motivo = motivo)
+  }
+  regla <- list(prueba = "z", correccion = "bonferroni_fila", alfa = 0.05, umbral_puntos = 10, base_minima = 30)
+  texto <- function(...) .tablero_dif_texto_ninguna(list(...))
+  expect_identical(texto(g("A", 0.42), g("B", 0.5), g("C", 0.58)),
+                   "Ningún grupo se distingue del resto con esta muestra: van del 42 % (A) al 58 % (C).")
+  expect_identical(texto(g("A", 0.42), g("B", 0.5), g("C", 0.58), g("D", 0.9, "no_comparable", "base")),
+                   "Ninguno de los grupos comparados se distingue del resto con esta muestra: van del 42 % (A) al 58 % (C).")
+  expect_identical(texto(g("A", 0.5), g("B", 0.4)),
+                   "Ninguno de los dos grupos se distingue del otro con esta muestra: 50 % (A) y 40 % (B).")
+  # Con un tercero sin comparar, el resto de cada uno no es solo el otro.
+  expect_identical(texto(g("A", 0.5), g("B", 0.4), g("C", 0.9, "no_comparable", "base")),
+                   "Ninguno de los dos grupos comparados se distingue del resto con esta muestra: 50 % (A) y 40 % (B).")
+  # Tampoco con una categoría con casos que no es columna del cruce.
+  expect_identical(.tablero_dif_texto_ninguna(list(g("A", 0.5), g("B", 0.4)), con_casos = 3L),
+                   "Ninguno de los dos grupos comparados se distingue del resto con esta muestra: 50 % (A) y 40 % (B).")
+  expect_identical(texto(g("A", 0.5), g("B", 0.9, "no_comparable", "base")),
+                   "El único grupo comparado no se distingue del resto con esta muestra: 50 % (A).")
+  expect_identical(texto(g("A", 0.501), g("B", 0.502), g("C", 0.503)),
+                   "Ningún grupo se distingue del resto con esta muestra: todos con cerca del 50 %.")
+  # Un grupo sin casos no se ve en la tarjeta: no cuenta como grupo sin comparar.
+  expect_identical(texto(g("A", 0.5), g("B", 0.4), g("C", NA_real_, "no_comparable", "sin_casos")),
+                   "Ninguno de los dos grupos se distingue del otro con esta muestra: 50 % (A) y 40 % (B).")
+  for (t in list(texto(g("A", 0.42), g("B", 0.58), g("C", 0.5)), texto(g("A", 0.5), g("B", 0.4)))) {
+    expect_false(grepl("Ninguna diferencia|no se distinguen", t))
+  }
+  # Con la regla que oculta las frágiles, no se dice que ningún grupo se distingue.
+  regla$fragiles <- "ocultar"
+  nota <- .tablero_dif_nota("ninguna", list(g("A", 0.4, "fragil"), g("B", 0.5), g("C", 0.45)), regla, NULL)
+  expect_false(any(grepl("se distingue", nota)))
+  expect_match(nota[[1]], "frágiles", fixed = TRUE)
 })
 
 # --- 6 y 7. Tope y filtros -------------------------------------------------------------------

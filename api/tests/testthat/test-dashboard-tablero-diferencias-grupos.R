@@ -6,11 +6,14 @@
 #      códigos especiales en la base.
 #   2. La prueba es la de las láminas con Top Two Box: mismo p, p ajustado y marcas, con Bonferroni y con BH, y no
 #      cambia el p de ninguna opción.
-#   3. Una agrupación que no cuadra se abstiene con su motivo, sin marcas.
-#   4. Abstenciones: múltiple, extremo sin escala, no declarada, códigos que la pregunta no tiene, sin casos.
+#   3. Una agrupación que no cuadra se abstiene con su motivo, sin marcas; el grupo que no cuadra va sin cifra ni base,
+#      también con otra respuesta y sin prueba; "Con el total" lo dice arriba y la tarjeta no se publica.
+#   4. Abstenciones: múltiple, extremo sin escala, no declarada, códigos que la pregunta no tiene, sin casos, mezcla con
+#      respuestas fuera de la prueba (por lo que declara, no por el filtro ni por su nombre) e id igual al código de una opción.
 #   5. Con otra respuesta: opción o agrupación; una que es parte de la otra se dice con un texto.
 #   6. Un código inválido da E_TABLERO_DIFERENCIAS sin nombres internos; una agrupación no es grupo ni filtro.
 #   7. Con el total, modo estricto y proyección publicable con su nombre.
+#   8. Sin marcas, la nota dice solo lo que la prueba dice: cada grupo frente al resto, nunca el par extremo entre sí.
 
 source("setup-load-all.R")
 
@@ -46,6 +49,12 @@ source("setup-load-all.R")
 .tdg_pedir <- function(sid, ...) .tablero_diferencias(sid, .tablero_dif_entrada(list(...)))
 .tdg_error <- function(expr) tryCatch({ force(expr); NULL }, api_error = function(e) e)
 .tdg_avisos <- function(r) vapply(r$avisos, `[[`, "", "codigo")
+
+# Un texto que llega a una persona no lleva nombres de variables ni ids.
+.tdg_sin_internos <- function(texto, vars = c("A1_leg", "A7_trust", "D1_information", "M4_employment", "M3_edu", "E2_sex"),
+                              ids = c("favorable", "desfavorable", "_otros", "suma")) {
+  for (v in c(vars, paste0("'", ids, "'"), "likert")) expect_false(grepl(v, texto, fixed = TRUE), info = paste(v, "en:", texto))
+}
 
 .tdg_resolver <- function(sid, consulta, corte = NULL) {
   ctx <- .tablero_ctx(sid)
@@ -189,39 +198,153 @@ test_that("con BH del estudio, el p de la agrupación se ajusta contra la famili
 
 # --- 3. Una agrupación que no cuadra ------------------------------------------------------------------
 
-test_that("una agrupación cuya base no es la de sus opciones se abstiene con no_cuadra y sin ninguna marca (acnur_acg)", {
-  sid <- .tdg_abrir()
-  .tdg_guardar(sid)
-  bien <- .tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "M5_district")
-  expect_false(identical(bien$estado, "abstencion"))
+# El cruce de las agrupaciones con la base de una columna corrida en un caso (en memoria).
+.tdg_descuadrar <- function(segmento, envir = parent.frame()) {
   original <- .tablero_grupos_cruce
   local_mocked_bindings(.tablero_grupos_cruce = function(...) {
     out <- original(...)
     for (i in seq_along(out$grupos)) {
-      if (identical(out$grupos[[i]]$segmento_codigo, "smp")) out$grupos[[i]]$denominador <- out$grupos[[i]]$denominador - 1L
+      if (out$grupos[[i]]$segmento_codigo %in% segmento) out$grupos[[i]]$denominador <- out$grupos[[i]]$denominador - 1L
     }
     out
-  })
-  r <- .tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "M5_district")
-  expect_identical(c(r$estado, r$motivo), c("abstencion", "no_cuadra"))
-  expect_match(r$nota[[1]], "\"De acuerdo\"", fixed = TRUE)
-  expect_true("no_cuadra" %in% .tdg_avisos(r))
+  }, .package = "prosecnurapp", .env = envir)
+}
+
+# El grupo que no cuadra va sin cifra ni base y dice por qué; los demás conservan las del cruce. Nadie lleva nada de la prueba.
+.tdg_sin_cifra <- function(r, segmento) {
+  vistos <- 0L
   for (g in r$grupos) {
     expect_true(is.na(g$marca) && is.na(g$p) && is.na(g$p_ajustado) && is.na(g$veredicto) && is.na(g$resto) && is.na(g$diferencia),
                 info = g$codigo)
-    expect_true(is.finite(g$valor), info = g$codigo)   # la cifra del cruce sigue
-    expect_identical(g$motivo, if (g$codigo == "smp") "no_cuadra" else NA_character_, info = g$codigo)
+    if (g$codigo %in% segmento) {
+      vistos <- vistos + 1L
+      expect_true(is.na(g$valor) && is.na(g$base), info = g$codigo)
+      if ("valor_otra" %in% names(g)) expect_true(is.na(g$valor_otra), info = g$codigo)
+      expect_identical(g$motivo, "no_cuadra", info = g$codigo)
+      expect_identical(g$motivo_texto, "Sin cifra: la prueba y el cruce no cuentan los mismos casos en este grupo.", info = g$codigo)
+    } else {
+      expect_true(is.finite(g$valor) && is.finite(g$base), info = g$codigo)
+      expect_false(identical(g$motivo, "no_cuadra"), info = g$codigo)
+    }
+  }
+  expect_identical(vistos, length(segmento))
+}
+
+test_that("un grupo que no cuadra va sin cifra ni base y la tarjeta se abstiene, también con otra respuesta y sin prueba (acnur_acg)", {
+  sid <- .tdg_abrir()
+  .tdg_guardar(sid)
+  bien <- .tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "M5_district")
+  expect_false(identical(bien$estado, "abstencion"))
+  expect_true(all(vapply(bien$grupos, function(g) is.finite(g$valor), logical(1))))
+  .tdg_descuadrar("smp")
+  for (pedido in list(list(variable = "A1_leg", codigo = "favorable"),
+                      list(variable = "A1_leg", codigo = "favorable", otra = "desfavorable"),
+                      list(variable = "A1_leg", codigo = "favorable", otra = "3"),
+                      list(variable = "A1_leg", codigo = "3", otra = "favorable"),       # la agrupación, en la otra respuesta
+                      list(variable = "M4_employment", codigo = "_otros"))) {             # sin prueba por diseño
+    r <- do.call(.tdg_pedir, c(list(sid, por = "M5_district"), pedido))
+    expect_identical(c(r$estado, r$motivo), c("abstencion", "no_cuadra"), info = paste(unlist(pedido), collapse = " "))
+    expect_length(r$nota, 1L)
+    expect_match(r$nota[[1]], "^No se marcan diferencias: la base o la proporción de \"")
+    expect_identical(sum(.tdg_avisos(r) == "no_cuadra"), 1L)
+    .tdg_sin_cifra(r, "smp")
   }
   # Con una opción, el cruce de las opciones cuadra: la tarjeta no cambia.
   expect_identical(.tdg_pedir(sid, variable = "A1_leg", codigo = "4", por = "M5_district")$estado, "con_marcas")
 })
 
-# --- 4. Abstenciones -------------------------------------------------------------------------------
+test_that("un grupo del cruce con casos que la prueba no cuenta tampoco cuadra: no se esconde como grupo sin casos (acnur_acg)", {
+  sid <- .tdg_abrir()
+  .tdg_guardar(sid)
+  original <- .tarjetas_evaluar_cruce
+  local_mocked_bindings(.tarjetas_evaluar_cruce = function(...) {
+    out <- original(...)
+    out$evaluacion$celdas <- out$evaluacion$celdas[out$evaluacion$celdas$grupo != "smp", , drop = FALSE]
+    out
+  })
+  r <- .tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "M5_district")
+  expect_identical(c(r$estado, r$motivo), c("abstencion", "no_cuadra"))
+  .tdg_sin_cifra(r, "smp")
+})
 
-.tdg_sin_internos <- function(texto, vars = c("A1_leg", "A7_trust", "D1_information", "M4_employment", "M3_edu", "E2_sex"),
-                              ids = c("favorable", "desfavorable", "_otros", "suma")) {
-  for (v in c(vars, paste0("'", ids, "'"), "likert")) expect_false(grepl(v, texto, fixed = TRUE), info = paste(v, "en:", texto))
-}
+test_that("con el total, una parte que se abstiene se dice arriba con su causa y la cabecera no dice que no hay diferencias (acnur_acg)", {
+  sid <- .tdg_abrir()
+  .tdg_guardar(sid)
+  sana <- .tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "total")
+  expect_identical(sana$estado, "ninguna")
+  expect_match(sana$nota[[1]], "^Sin diferencias por ")
+  expect_false("parte_abstenida" %in% .tdg_avisos(sana))
+  .tdg_descuadrar("smp")
+  r <- .tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "total")
+  expect_identical(vapply(r$partes, `[[`, "", "estado"), c("abstencion", "ninguna", "ninguna"))
+  expect_identical(c(r$estado, r$motivo), c("abstencion", "no_cuadra"))
+  expect_identical(r$nota[[1]], "Por distrito no se marcan diferencias: la base o la proporción de \"De acuerdo\" en la prueba no son las de sus opciones en el cruce.")
+  expect_identical(r$nota[[2]], "Por sexo y nivel educativo, la prueba no marca ningún grupo.")
+  expect_false(any(grepl("Sin diferencias|Ninguna diferencia", unlist(r$nota))))
+  aviso <- Filter(function(a) identical(a$codigo, "parte_abstenida"), r$avisos)
+  expect_length(aviso, 1L)
+  expect_identical(aviso[[1]]$mensaje, r$nota[[1]])
+  expect_identical(aviso[[1]]$por, list("M5_district"))
+  expect_true(is.finite(r$total$valor))
+  # Con marcas en otra parte, las marcas siguen y la parte abstenida se dice igual.
+  m <- .tdg_pedir(sid, variable = "M4_employment", codigo = "ocupado", por = "total")
+  expect_identical(m$estado, "con_marcas")
+  expect_true(is.na(m$motivo))
+  expect_match(m$nota[[1]], "^▲▼")
+  expect_match(m$nota[[2]], "^Por distrito no se marcan diferencias: ")
+  # Las partes que la regla no compara también se dicen: ninguna causa desaparece de la cabecera.
+  o <- .tdg_pedir(sid, variable = "M4_employment", codigo = "_otros", por = "total")
+  expect_identical(c(o$estado, o$motivo), c("abstencion", "no_cuadra"))
+  expect_match(o$nota[[1]], "^Por distrito no se marcan diferencias: ")
+  expect_identical(o$nota[[2]], .sig_texto_abstencion("fuera_de_prueba"))
+  # Todas las partes por la misma causa: una sola línea, sin nombrar cada filtro.
+  .tdg_descuadrar(c("smp", "1"))
+  todas <- .tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "total")
+  expect_identical(c(todas$estado, todas$motivo), c("abstencion", "no_cuadra"))
+  expect_length(todas$nota, 1L)
+  expect_match(todas$nota[[1]], "^No se marcan diferencias: ")
+})
+
+test_that("una tarjeta que no cuadra no se publica: la proyección la rechaza con su motivo, también por una parte (acnur_acg)", {
+  sid <- .tdg_abrir()
+  .tdg_guardar(sid)
+  .tdg_descuadrar("smp")
+  for (pedido in list(list(codigo = "favorable", por = "M5_district"), list(codigo = "favorable", por = "total"),
+                      list(codigo = "3", por = "M5_district", otra = "favorable"))) {
+    e <- .tdg_error(.tablero_dif_publicable(do.call(.tdg_pedir, c(list(sid, variable = "A1_leg"), pedido))))
+    expect_identical(e$code, "E_TABLERO_DIFERENCIAS"); expect_equal(e$status, 409)
+    expect_identical(e$details$motivo, "no_cuadra")
+    expect_identical(e$message, "La tarjeta no se publica: la base o la proporción de \"De acuerdo\" en la prueba no son las de sus opciones en el cruce por distrito.")
+    .tdg_sin_internos(e$message)
+  }
+  # Una abstención que sí es un resultado viaja.
+  sana <- .tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "E2_sex")
+  expect_identical(.tablero_dif_publicable(sana)$estado, "ninguna")
+  expect_identical(.tablero_dif_publicable(.tdg_pedir(sid, variable = "D1_information", codigo = "suma", por = "E2_sex"))$motivo, "agrupacion")
+})
+
+test_that("al armar el paquete, la tarjeta que no cuadra es un recorrido roto con su causa (acnur_acg)", {
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() NULL)
+  sid <- .tdg_abrir()
+  doc <- .tdg_doc()
+  doc$identidad <- list(titulo = "Resultados")
+  doc$recorridos <- list(list(id = "r1", nombre = "Gerencia", pasos = list(list(
+    id = "e1", composicion = "uno-ancho", encuadre = list(pagina = "p1", bloques = list(list(bloque = "leg", lado = NULL, filtro = list()))),
+    estado = list(filtro = list(), diferencias = list(bloque = "leg", lado = NULL, variable = "A1_leg", codigo = "favorable",
+                                                      por = "M5_district", otra = NULL))))))
+  .tdg_guardar(sid, doc)
+  ctx <- .tablero_ctx(sid)
+  armar <- function() .tablero_paquete_diferencias_calcular(ctx, .tablero_leer(session_get(sid)))
+  expect_length(armar(), 1L)   # sana, se arma
+  .tdg_descuadrar("smp")
+  e <- .tdg_error(armar())
+  expect_identical(e$code, "E_TABLERO_RECORRIDO")
+  a <- e$details$recorridos[[1]]$pasos[[1]]$avisos[[1]]
+  expect_identical(c(a$codigo, a$motivo), c("diferencias_no_calcula", "E_TABLERO_DIFERENCIAS"))
+  expect_match(a$mensaje, "la base o la proporción de \"De acuerdo\"", fixed = TRUE)
+})
+
+# --- 4. Abstenciones -------------------------------------------------------------------------------
 
 .tdg_es_abstencion <- function(r, patron) {
   expect_identical(c(r$estado, r$motivo), c("abstencion", "agrupacion"))
@@ -283,15 +406,73 @@ test_that("sin casos en las respuestas que suma, la agrupación se abstiene (acn
   .tdg_es_abstencion(.tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "E2_sex"), "con este filtro nadie dio")
 })
 
-test_that("una agrupación que mezcla opciones que no se comparan se prueba y lo avisa (acnur_acg)", {
+# Antes: una agrupación que mezclaba se probaba y solo lo avisaba. La revisión metodológica del 2026-11-24 pidió lo contrario:
+# sumar "No sabe" a una respuesta cambia sus marcas (medido en M4_employment), y la regla del estudio no compara "No sabe".
+test_that("una agrupación que declara respuestas fuera de la prueba se abstiene con su motivo y las nombra (acnur_acg)", {
   sid <- .tdg_abrir()
-  doc <- .tdg_doc(); doc$agrupaciones$M4_employment <- list(.tdg_g("mezcla", c("1", "2", "98"), "Con empleo o no sabe"))
-  .tdg_guardar(sid, doc)
+  doc <- .tdg_doc()
+  mezcla <- function(codigos, etiqueta = "Con empleo o no sabe") {
+    doc$agrupaciones$M4_employment <- list(.tdg_g("mezcla", codigos, etiqueta)); .tdg_guardar(sid, doc)
+  }
+  mezcla(c("1", "2", "98"))
   r <- .tdg_pedir(sid, variable = "M4_employment", codigo = "mezcla", por = "M3_edu")
-  expect_true("agrupacion_con_no_comparables" %in% .tdg_avisos(r))
-  expect_true(all(vapply(r$grupos, function(g) is.finite(g$p), logical(1))))
+  expect_identical(c(r$estado, r$motivo), c("abstencion", "agrupacion_fuera_de_prueba"))
+  expect_length(r$nota, 1L)
+  expect_match(r$nota[[1]], "^La agrupación incluye una respuesta que no entra en la prueba: \"[^\"]+\"\\.$")
+  for (g in r$grupos) {
+    expect_true(is.finite(g$valor) && is.finite(g$base), info = g$codigo)                  # la cifra del cruce sigue
+    expect_true(is.na(g$p) && is.na(g$marca) && is.na(g$veredicto) && is.na(g$resto), info = g$codigo)
+  }
+  expect_false("agrupacion_con_no_comparables" %in% .tdg_avisos(r))
+  mezcla(c("1", "98", "99"))
+  dos <- .tdg_pedir(sid, variable = "M4_employment", codigo = "mezcla", por = "E2_sex")
+  expect_match(dos$nota[[1]], "^La agrupación incluye respuestas que no entran en la prueba: \"[^\"]+\" y \"[^\"]+\"\\.$")
+  # Con el total: todas las partes se abstienen por lo mismo y arriba se dice una vez.
+  t <- .tdg_pedir(sid, variable = "M4_employment", codigo = "mezcla", por = "total")
+  expect_identical(c(t$estado, t$motivo), c("abstencion", "agrupacion_fuera_de_prueba"))
+  expect_identical(t$nota, dos$nota)
+  # Con otra respuesta no hay prueba: las cifras lado a lado siguen como siempre.
+  expect_identical(.tdg_pedir(sid, variable = "M4_employment", codigo = "mezcla", por = "E2_sex", otra = "3")$motivo, "misma_pregunta")
+  # Discriminante: sin declararlas, se prueba; y con "incluir no sabe" en la regla del estudio, también.
   .tdg_guardar(sid)
-  expect_false("agrupacion_con_no_comparables" %in% .tdg_avisos(.tdg_pedir(sid, variable = "M4_employment", codigo = "ocupado", por = "M3_edu")))
+  expect_true(all(vapply(.tdg_pedir(sid, variable = "M4_employment", codigo = "ocupado", por = "M3_edu")$grupos,
+                         function(g) is.finite(g$p), logical(1))))
+  mezcla(c("1", "2", "98"))
+  cfg <- .graficos_config_get(sid)
+  cfg$significancia <- list(incluir_ns = TRUE)
+  .graficos_config_set(sid, cfg)
+  con <- .tdg_pedir(sid, variable = "M4_employment", codigo = "mezcla", por = "M3_edu")
+  expect_true(con$regla$incluir_ns)
+  expect_true(all(vapply(con$grupos, function(g) is.finite(g$p), logical(1))))
+})
+
+test_that("si una agrupación se prueba no depende de las opciones con casos en el filtro ni de su nombre; `_otros` no se compara (acnur_acg)", {
+  sid <- .tdg_abrir()
+  doc <- .tdg_doc()
+  con <- function(id, codigos, etiqueta) { doc$agrupaciones$M4_employment <- list(.tdg_g(id, codigos, etiqueta)); .tdg_guardar(sid, doc) }
+  # Un filtro donde nadie dio "98" y otro donde sí: la misma respuesta.
+  con("mezcla", c("3", "98"), "Tres y otra")
+  d <- .tablero_ctx_fuente(.tablero_ctx(sid))$data
+  con_98 <- function(s) any(as.character(d$M4_employment) == "98" & as.character(d$M5_district) == s, na.rm = TRUE)
+  expect_identical(vapply(c("smp", "sjl"), con_98, NA, USE.NAMES = FALSE), c(FALSE, TRUE))   # el caso es real, no simulado
+  for (s in c("smp", "sjl")) {
+    r <- .tdg_pedir(sid, variable = "M4_employment", codigo = "mezcla", por = "E2_sex", corte = list(list(variable = "M5_district", codigo = s)))
+    expect_identical(c(r$estado, r$motivo), c("abstencion", "agrupacion_fuera_de_prueba"), info = s)
+  }
+  # El nombre no decide: "Otras formas de empleo" con dos respuestas comparables se prueba igual que con otro nombre.
+  con("u", c("1", "2"), "Otras formas de empleo")
+  otras <- .tdg_pedir(sid, variable = "M4_employment", codigo = "u", por = "M3_edu")
+  con("u", c("1", "2"), "Con empleo")
+  empleo <- .tdg_pedir(sid, variable = "M4_employment", codigo = "u", por = "M3_edu")
+  expect_identical(otras$grupos, empleo$grupos)
+  expect_true(all(vapply(otras$grupos, function(g) is.finite(g$p), logical(1))))
+  # El id reservado `_otros` es la respuesta "Otros" de la pregunta: no se compara, se llame como se llame.
+  for (nombre in c("Otros", "Estudia y demás")) {
+    con("_otros", c("3", "4"), nombre)
+    o <- .tdg_pedir(sid, variable = "M4_employment", codigo = "_otros", por = "M3_edu")
+    expect_identical(c(o$estado, o$motivo), c("sin_prueba", "fuera_de_prueba"), info = nombre)
+    expect_true(all(vapply(o$grupos, function(g) is.finite(g$valor) && is.na(g$p), logical(1))), info = nombre)
+  }
 })
 
 # --- 5. Con otra respuesta ---------------------------------------------------------------------------
@@ -350,16 +531,27 @@ test_that("una agrupación no sirve como grupo ni como filtro (acnur_acg)", {
                                          corte = list(list(variable = "A1_leg", codigo = "favorable"))))$code, "E_TABLERO_CORTE")
 })
 
-test_that("un id igual al código de una opción es la opción, y se avisa (acnur_acg)", {
+test_that("un id igual al código de una opción: el documento se guarda y se lee, y la tarjeta de ese código se abstiene (acnur_acg)", {
   sid <- .tdg_abrir()
   .tdg_guardar(sid)
-  opcion <- .tdg_pedir(sid, variable = "A1_leg", codigo = "4", por = "E2_sex")
-  doc <- .tdg_doc(); doc$agrupaciones$A1_leg <- list(.tdg_g("4", c("1", "2"), "En desacuerdo"))
+  opcion <- .tdg_pedir(sid, variable = "A1_leg", codigo = "5", por = "E2_sex")
+  doc <- .tdg_doc(); doc$agrupaciones$A1_leg <- list(.tdg_g("4", c("1", "2"), "Suma de desacuerdo"))
+  .tdg_guardar(sid, doc)                                   # un documento así no se rompe: se guarda,
+  expect_identical(.tablero_leer(session_get(sid))$agrupaciones[[1]]$A1_leg[[1]]$id, "4")   # se lee
+  .tdg_guardar(sid, doc)                                   # y se vuelve a guardar
+  texto <- "La agrupación \"Suma de desacuerdo\" y una respuesta de la pregunta usan el mismo código, y la tarjeta no puede saber cuál comparar. Vuelve a crear la agrupación en Datos."
+  for (pedido in list(list(codigo = "4", por = "E2_sex"), list(codigo = "4", por = "total"), list(codigo = "5", por = "E2_sex", otra = "4"))) {
+    r <- do.call(.tdg_pedir, c(list(sid, variable = "A1_leg"), pedido))
+    expect_identical(c(r$estado, r$motivo), c("abstencion", "agrupacion_ambigua"))
+    expect_identical(r$nota, list(texto))
+    expect_identical(r$grupos, list())
+    expect_true(is.na(r$total$valor) && is.na(r$total$base))
+  }
+  # Las demás respuestas de la pregunta no cambian, y en otra pregunta ese id no choca con nada.
+  expect_identical(.tdg_pedir(sid, variable = "A1_leg", codigo = "5", por = "E2_sex")$grupos, opcion$grupos)
+  doc$agrupaciones <- list(M4_employment = list(.tdg_g("de_4", c("1", "2"), "Con empleo")))
   .tdg_guardar(sid, doc)
-  r <- .tdg_pedir(sid, variable = "A1_leg", codigo = "4", por = "E2_sex")
-  expect_identical(r$grupos, opcion$grupos)
-  expect_true("codigo_de_opcion_y_agrupacion" %in% .tdg_avisos(r))
-  expect_false("agrupacion" %in% names(r))
+  expect_true(all(vapply(.tdg_pedir(sid, variable = "M4_employment", codigo = "de_4", por = "M3_edu")$grupos, function(g) is.finite(g$p), logical(1))))
 })
 
 # --- 7. Con el total, modo estricto y publicación -------------------------------------------------------------
@@ -429,4 +621,23 @@ test_that("publicada, la tarjeta de una agrupación conserva su nombre, usa solo
   x <- .tablero_dif_publicable(.tdg_pedir(sid, variable = "A1_leg", codigo = "favorable", por = "E2_sex"))
   .tablero_paquete_json(list(recorrido = "r1", escena = "e1", diferencias = x), file.path(dir, ruta))
   expect_gt(nrow(.tablero_paquete_detectar_pii(dir)), 0L)
+})
+
+# --- 8. Sin marcas: solo lo que la prueba dice -------------------------------------------------------------------
+
+test_that("sin marcas, la nota nombra el rango y no afirma que el par extremo no difiere (acnur_acg)", {
+  sid <- .tdg_abrir()
+  doc <- .tdg_doc(); doc$agrupaciones <- list(A6_sec_inv = list(.tdg_g("x", c("3", "5"), "Tres y cinco")))
+  .tdg_guardar(sid, doc)
+  r <- .tdg_pedir(sid, variable = "A6_sec_inv", codigo = "x", por = "M5_district")
+  expect_identical(r$estado, "ninguna")
+  expect_identical(r$nota[[1]], "Ningún grupo se distingue del resto con esta muestra: van del 42 % (Los Olivos) al 58 % (Chorrillos).")
+  expect_identical(r$nota[[2]], .sig_texto_metodo(r$regla))
+  # El caso por el que cambió: el par extremo sí difiere entre sí con la prueba z por pares y Bonferroni.
+  g <- function(s) Filter(function(x) identical(x$codigo, s), r$grupos)[[1]]
+  a <- g("olivos"); b <- g("chorrillos")
+  pz <- suppressWarnings(stats::prop.test(round(c(a$valor * a$base, b$valor * b$base)), c(a$base, b$base), correct = FALSE)$p.value)
+  expect_lt(pz * choose(6, 2), 0.05)
+  # El texto compartido con las láminas no cambió.
+  expect_match(.sig_texto_ninguna(r$regla, 0.5, "A", 0.4, "B"), "no se distinguen con esta muestra", fixed = TRUE)
 })

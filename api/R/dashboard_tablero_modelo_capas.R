@@ -255,6 +255,12 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
 #' de la variable, `_otros` es el único id reservado y un código no puede estar
 #' en dos grupos de la misma variable (se contaría dos veces). Que cada código
 #' exista en la variable se comprueba al calcular, con la base.
+#'
+#' Tampoco se rechaza aquí un id igual al código de una opción de la pregunta: este
+#' normalizador no tiene la base que lo demuestre y valida igual al leer que al guardar
+#' (`.tablero_leer` y `.tablero_guardar`), así que rechazarlo dejaría sin abrir ni guardar un
+#' documento que ya lo trae. La tarjeta de diferencias, que sí tiene la base, se abstiene con
+#' su motivo (`agrupacion_ambigua`, dashboard_tablero_diferencias_grupos.R).
 #' @keywords internal
 .tablero_norm_agrupaciones <- function(x) {
   x <- .tablero_objeto_de_claves(x, "agrupaciones")

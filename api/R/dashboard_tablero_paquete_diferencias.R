@@ -13,8 +13,9 @@
 #
 # Orden en el armado: las tarjetas se calculan en memoria después de la revisión de los
 # recorridos y antes de crear la carpeta, así un fallo no deja nada escrito. Una tarjeta
-# en abstención o sin prueba es un resultado y viaja. Una consulta que falla con un error
-# del motor (`api_error`) detiene el armado con E_TABLERO_RECORRIDO (409) y el aviso
+# en abstención o sin prueba es un resultado y viaja, salvo la que no cuadra con el cruce
+# (`.tablero_dif_publicable` la rechaza). Una consulta que falla con un error del motor
+# (`api_error`) detiene el armado con E_TABLERO_RECORRIDO (409) y el aviso
 # `diferencias_no_calcula` (decisión D3, opción a): una escena no se publica sin su
 # tarjeta. Cualquier otro error sigue su camino (E_INTERNAL con su error_id).
 #
@@ -98,7 +99,7 @@
     d <- pl$escena$estado$diferencias
     r <- tryCatch({
       regla <- regla_de(.tablero_paquete_diferencias_base(ctx, d$bloque))
-      .tablero_diferencias_en(ctx, .tablero_paquete_diferencias_entrada(pl$escena), regla = regla)
+      .tablero_dif_publicable(.tablero_diferencias_en(ctx, .tablero_paquete_diferencias_entrada(pl$escena), regla = regla))
     }, api_error = function(e) e)
     if (inherits(r, "api_error")) {
       fallos[[length(fallos) + 1L]] <- list(recorrido = pl$recorrido, paso = pl$escena$id,
@@ -107,7 +108,7 @@
     }
     tarjetas[[length(tarjetas) + 1L]] <- list(
       ruta = pl$ruta,
-      contenido = list(recorrido = pl$recorrido, escena = pl$escena$id, diferencias = .tablero_dif_publicable(r)))
+      contenido = list(recorrido = pl$recorrido, escena = pl$escena$id, diferencias = r))
   }
   if (length(fallos)) .tablero_paquete_diferencias_fallar(fallos)
   tarjetas

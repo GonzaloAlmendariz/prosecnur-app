@@ -376,7 +376,8 @@
         },
         "nota": [
           "Los grupos con menos de 30 casos se muestran como referencia y no se comparan.",
-          "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Mujer no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+          "Ninguno de los dos grupos comparados se distingue del resto con esta muestra: 51 % (Hombre) y 51 % (Mujer).",
+          "Prueba z, p < 0.05 con corrección de Bonferroni."
         ],
         "motivo": null,
         "avisos": [],
@@ -450,7 +451,8 @@
         "avisos": [],
         "lineas": [
           "Los grupos con menos de 30 casos se muestran como referencia y no se comparan.",
-          "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Mujer no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+          "Ninguno de los dos grupos comparados se distingue del resto con esta muestra: 51 % (Hombre) y 51 % (Mujer).",
+          "Prueba z, p < 0.05 con corrección de Bonferroni."
         ]
       }
     },
@@ -672,7 +674,8 @@
             "omitidos": [],
             "nota": [
               "Los grupos con menos de 30 casos se muestran como referencia y no se comparan.",
-              "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Mujer no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+              "Ninguno de los dos grupos comparados se distingue del resto con esta muestra: 51 % (Hombre) y 51 % (Mujer).",
+              "Prueba z, p < 0.05 con corrección de Bonferroni."
             ],
             "motivo": null,
             "avisos": []
@@ -970,7 +973,8 @@
             "avisos": [],
             "lineas": [
               "Los grupos con menos de 30 casos se muestran como referencia y no se comparan.",
-              "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Mujer no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+              "Ninguno de los dos grupos comparados se distingue del resto con esta muestra: 51 % (Hombre) y 51 % (Mujer).",
+              "Prueba z, p < 0.05 con corrección de Bonferroni."
             ]
           },
           {
@@ -1326,7 +1330,8 @@
           "origen": "propuesta"
         },
         "nota": [
-          "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Hombre no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+          "El único grupo comparado no se distingue del resto con esta muestra: 51 % (Hombre).",
+          "Prueba z, p < 0.05 con corrección de Bonferroni."
         ],
         "motivo": null,
         "avisos": [
@@ -1409,7 +1414,8 @@
           }
         ],
         "lineas": [
-          "Ninguna diferencia entre grupos es significativa: el 51% de Hombre y el 51% de Hombre no se distinguen con esta muestra. Prueba z, p < 0.05 con corrección de Bonferroni."
+          "El único grupo comparado no se distingue del resto con esta muestra: 51 % (Hombre).",
+          "Prueba z, p < 0.05 con corrección de Bonferroni."
         ]
       }
     }
