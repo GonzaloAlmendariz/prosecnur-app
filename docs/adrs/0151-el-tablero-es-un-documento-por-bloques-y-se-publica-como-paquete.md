@@ -381,6 +381,16 @@ El diseño del menú de una opción (aprobado por Gonzalo el 2026-11-23 con su p
 - El tablero publicado dibuja la tarjeta fija: las fichas se ven y no cambian el grupo; con otro filtro del lector la tarjeta no muestra cifras. Una tarjeta que el motor no puede calcular detiene el armado como un recorrido roto.
 - Decisiones del loop, con su alternativa: "comparar por" y la tarjeta no conviven en una escena guardada (alternativa: que convivan, con su propio reparto); la tarjeta exige que su bloque esté en el encuadre de la escena (alternativa: cualquier bloque de la vista general); si el motor no puede calcularla se detiene el armado (alternativa: publicar la escena sin tarjeta y con aviso); en Armar se ve y se quita, y el grupo se cambia en Presentar (alternativa: cambiarlo también en Armar); se publica con la regla de significancia vigente en Gráficos, como las láminas (alternativa: exigir una regla guardada).
 
+## Enmienda del 2026-11-24: gráfico en foco
+
+Gonzalo pidió construir el recorrido por el gráfico en foco guiándose del prototipo, sin esperar su visto bueno (2026-11-24). El diseño está en `docs/qa/diseno-grafico-en-foco-2026-11-24.md`; las decisiones de su sección 8 las tomó el loop por la opción recomendada y quedan para revisión de Gonzalo.
+
+- Lo que se ve al presentar es un paso (disposición, condiciones y tarjeta), y cada escena tiene un hilo de pasos en memoria. El documento `tablero/v1` no gana claves, no hay dirección nueva y nada se escribe hasta "Guardar como escena".
+- "Volver al guion" regresa al guion sin borrar el hilo: al volver a la escena se ofrece "Retomar". Sustituye a "Volver al guion lo borra" del contrato de escenas (sección 4.1) y a la regla de un solo estado en vivo de la enmienda del 2026-11-23. Esc retrocede un paso (primero cierra lo que está encima y la tarjeta); la primera vez que se avanza fuera del guion se vuelve a él.
+- Tocar el cuerpo de un gráfico lo lleva al foco; tocar una opción abre su menú. El clic en el espacio libre solo avanza en el guion.
+- En la tarjeta de diferencias de una agrupación, la decisión de ajuste es la de las tarjetas de las láminas (ADR 0129): el p de una agrupación no entra en la familia y se ajusta por interpolación (`.sig_bh_q`). El ADR 0128 sigue rigiendo para las notas y los gráficos multiapilados.
+- El tablero publicado no tiene modo en vivo; lo que reciba del foco y de dos gráficos a la vista es lo que trae el paquete. Esa tanda no está construida.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
