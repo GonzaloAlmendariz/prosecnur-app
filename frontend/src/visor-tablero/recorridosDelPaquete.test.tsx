@@ -166,9 +166,13 @@ describe("escenas del paquete real con el hook del visor", () => {
 
   it("la escena que compara (e13) dibuja la comparación guardada con su pregunta", async () => {
     const { ultimo, grupos } = await cargasDe(origenDelPaquete(lector(), tablero), "e13");
-    expect(grupos.map((g) => g.comparado)).toEqual([true]);
+    // El comparado y su Total: el mismo gráfico sin comparar, que se lee de los datos de su página. Este recorte del
+    // paquete no trae los datos de la página: el Total llega como error y el comparado se dibuja sin él.
+    expect(grupos.map((g) => g.comparado)).toEqual([true, false]);
+    expect(grupos[1].pagina.bloques.map((b) => [b.id, b.consulta?.cruce ?? null])).toEqual([["barras_3", null]]);
     const c = ultimo.v?.porGrupo[grupos[0].clave].barras_3;
     expect(c).toMatchObject({ estado: "listo", resultado: { medida: "cruce" } });
+    expect(ultimo.v?.porGrupo[grupos[1].clave].barras_3?.estado).toBe("error");
   });
 
   it("la comparación de e13 trae la base de cada grupo y el visor la dice junto a su nombre (Otro, 2 casos)", async () => {

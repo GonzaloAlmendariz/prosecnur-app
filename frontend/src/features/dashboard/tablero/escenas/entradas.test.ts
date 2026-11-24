@@ -71,6 +71,32 @@ describe("escena resuelta", () => {
     expect(cifras?.vista?.consulta?.cruce ?? null).toBeNull();
   });
 
+  it("comparar: cada comparado pide además el gráfico sin comparar con su filtro (su Total) y apaga comparar con el total", () => {
+    const e = porId("e_dos_lado");
+    // Con "comparar con el total" pedido en el documento: al comparar se apaga, para no tener dos "Total" distintos.
+    const conTotal = { ...t, paginas: t.paginas.map((p) => ({ ...p, bloques: p.bloques.map((b) => (b.consulta ? { ...b, consulta: { ...b.consulta, comparar_total: true } } : b)) })) };
+    const x = resolverEscena(conTotal, r, e);
+    for (const y of x.entradas) {
+      expect(y.vista?.consulta?.comparar_total, y.clave).toBe(false);
+      const pedido = x.grupos.find((g) => g.clave === y.carga?.grupo)?.pagina.bloques.find((b) => b.id === y.entrada.bloque);
+      expect(pedido?.consulta?.comparar_total).toBe(false);
+      // El Total: el bloque tal como está en el documento, en un grupo sin comparar, con el mismo filtro.
+      const grupoTotal = x.grupos.find((g) => g.clave === y.total?.grupo);
+      expect(grupoTotal?.comparado).toBe(false);
+      expect(grupoTotal?.pagina.bloques.find((b) => b.id === y.entrada.bloque)?.consulta?.cruce ?? null).toBeNull();
+      expect(grupoTotal?.filtro).toEqual(x.grupos.find((g) => g.clave === y.carga?.grupo)?.filtro);
+      expect(y.vistaSinComparar?.consulta?.cruce ?? null).toBeNull();
+    }
+    // Los grupos del Total van al final: no desplazan a los de siempre del tope de la escena.
+    const ultimos = x.grupos.slice(-new Set(x.entradas.map((y) => y.total?.grupo)).size);
+    expect(ultimos.every((g) => !g.comparado)).toBe(true);
+  });
+
+  it("sin comparar, ninguna entrada pide un Total", () => {
+    const x = resolverEscena(t, r, porId("e_tres_principal"));
+    expect(x.entradas.every((y) => !y.total)).toBe(true);
+  });
+
   it("un gráfico propio se pide en el grupo de los gráficos propios, que no es una página del documento", () => {
     const x = resolverEscena(t, r, porId("e_propio"));
     const g = x.grupos.find((y) => y.propio);

@@ -5,7 +5,9 @@
  * centrado (`ajuste.ts`); lo que con la menor no cabe se dice ("y 4 más"), sin cortar una fila.
  *
  * En una escena de varios bloques cada uno lleva su rótulo; en una comparación, el de su lado.
- * Un bloque que la escena no puede comparar lo dice. Lo que no está (bloque borrado, cifras que el
+ * Un bloque que la escena no puede comparar lo dice. Uno comparado toma la forma de la regla
+ * (`formaComparada.ts`) y se dibuja con su Total (`bloques/comparado/CruceComparado.tsx`); si esa
+ * forma es de una tanda que la app todavía no dibuja, queda sin comparar con el motivo a la vista. Lo que no está (bloque borrado, cifras que el
  * tablero publicado no trae) se dice dentro de su caja (C3).
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
@@ -13,14 +15,13 @@
 
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Maximize2 as Maximize } from "../../../../vendor/lucide-react";
-import { modoDeCruce } from "../bloques/Cruce";
+import { armarComparado, contextoDeComparado, tipoDeComparar, type DatosComparados } from "../bloques/comparado/comparado";
+import { CruceComparado, type FormaDibujada } from "../bloques/comparado/CruceComparado";
 import { EstadoVacio } from "../bloques/estados";
-import { gruposConCasos } from "../bloques/gruposSinCasos";
-import { opcionesDe } from "../bloques/indicador";
 import { componenteDe } from "../bloques/registro";
-import { formaComparada, type FormaComparada } from "./formaComparada";
+import { FAMILIA, formaEnLaApp, type FormaComparada, type FormasDeLaEscena } from "./formaComparada";
 import type { CargaDeBloque, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
-import type { Bloque, Celda } from "../modelo/tipos";
+import type { Bloque, Celda, MinimoCasos, Resultado } from "../modelo/tipos";
 import type { EntradaResuelta } from "./entradas";
 import type { CargaDeEscena, OpcionDeEscena } from "./fuente";
 import { avisoNoPublicado } from "./fuente";
@@ -58,30 +59,51 @@ export type BloqueDeEscenaProps = {
   enfocable?: boolean;
   /** Nombre del gráfico, para el botón "Foco". */
   nombre?: string;
-  /** Forma común de los gráficos comparados de la escena (`formaDeLaEscena`); sin ella, la que cabe en su lugar. */
-  formaComun?: FormaComparada | null;
+  /** Comparado: la carga del gráfico sin comparar con el mismo filtro (`EntradaResuelta.total`). */
+  cargaTotal?: CargaDeEscena | null;
+  /** Forma común de los gráficos comparados de la escena, por familia (`formaDeLaEscena`); sin ella, la de cada uno. */
+  formaComun?: FormasDeLaEscena | null;
 };
 
 const CLASE_DE_FORMA = { cifra: " is-cifra", cifras: " is-tres", burbujas: " is-mapa" } as const;
 
-/** La forma que cabe en su lugar con todas sus opciones y todos sus grupos; `null` si no es un gráfico comparado listo. */
-export function formaQueCabe(vista: Bloque | null, carga: CargaDeEscena, lugar: Pick<LugarDeBloque, "h">): FormaComparada | null {
-  if (!vista || vista.tipo !== "cruce" || vista.aspecto.modo_cruce !== "agrupadas" || carga.estado !== "listo" || !carga.resultado) return null;
-  // Los grupos sin casos no ocupan barras (`gruposSinCasos.ts`): la forma se elige con los que tienen.
-  return formaComparada(gruposConCasos(carga.resultado).con.length, opcionesDe(carga.resultado).length, lugar.h);
+type EntradaComparada = Pick<EntradaResuelta, "comparado" | "vista" | "original">;
+
+/** El gráfico comparado con todas sus cifras: sus filas, sus grupos y su Total. `null` mientras falte alguna. */
+export function datosDelComparado(x: EntradaComparada, carga: CargaDeEscena, cargaTotal: CargaDeEscena | null | undefined, minimo: Pick<MinimoCasos, "insuficiente">): { r: Resultado; datos: DatosComparados } | null {
+  if (!x.comparado || !x.vista || !x.original || carga.estado !== "listo" || !carga.resultado) return null;
+  // Nada se parte hasta tener todas las cifras: el Total se espera; si no llega (error, no publicado), se dibuja sin él.
+  if (cargaTotal?.estado === "cargando") return null;
+  const total = cargaTotal?.estado === "listo" ? cargaTotal.resultado : null;
+  return { r: carga.resultado, datos: armarComparado(carga.resultado, total, x.original, minimo) };
 }
 
 /**
- * Un gráfico comparado (barras agrupadas por opción) en la forma que cabe en su lugar con todas sus opciones y todos
- * sus grupos (`formaComparada.ts`): con muchos grupos, o si las barras no caben, el mapa de calor de opción por grupo.
- * Con `comun`, la forma de toda la escena.
+ * La forma del gráfico comparado en su lugar (`formaComparada.ts`): la de la regla, con sus grupos, sus filas y el
+ * largo de sus rótulos. `null` si no es un gráfico comparado con sus cifras.
  */
-export function vistaComparada(vista: Bloque, carga: CargaDeEscena, lugar: Pick<LugarDeBloque, "h">, comun: FormaComparada | null = null): Bloque {
-  const propia = formaQueCabe(vista, carga, lugar);
-  if (!propia) return vista;
-  const forma = comun ?? propia;
-  return forma === "agrupadas" ? vista : { ...vista, aspecto: { ...vista.aspecto, modo_cruce: forma } };
+export function formaQueCabe(x: EntradaComparada, carga: CargaDeEscena, lugar: Pick<LugarDeBloque, "w" | "h">, cargaTotal?: CargaDeEscena | null): FormaComparada | null {
+  const listo = datosDelComparado(x, carga, cargaTotal, { insuficiente: 0 });
+  return listo ? formaDeLosDatos(x.original, listo.datos, lugar) : null;
 }
+
+function formaDeLosDatos(original: Bloque | null, datos: DatosComparados, lugar: Pick<LugarDeBloque, "w" | "h">): FormaComparada | null {
+  const tipo = original ? tipoDeComparar(original) : null;
+  if (!tipo || !original) return null;
+  const multiple = original.tipo === "multiple" || original.consulta?.medida === "multiple";
+  return formaEnLaApp(contextoDeComparado(tipo, datos, lugar, multiple));
+}
+
+const esDibujada = (f: FormaComparada["forma"]): f is FormaDibujada => f === "pegadas" || f === "apiladas" || f === "calor" || f === "calorGirado";
+
+/** Con la forma común de la escena (si este gráfico la admite), la que se dibuja. */
+export function formaConLaEscena(propia: FormaComparada, comun: FormasDeLaEscena | null | undefined): FormaComparada {
+  const deLaFamilia = comun?.get(FAMILIA[propia.contexto.tipo]) ?? null;
+  return deLaFamilia ? formaEnLaApp(propia.contexto, deLaFamilia) : propia;
+}
+
+/** Cómo se marca el lugar de un comparado para el ajuste y el vuelo de la escena. */
+const MARCA_DE_FORMA: Readonly<Record<FormaDibujada, string>> = { pegadas: "agrupadas", apiladas: "apiladas", calor: "calor", calorGirado: "calor-girado" };
 
 /** Solo las partes de las preguntas del tramo de una escala (se eligen, no se calculan). */
 function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): CargaDeBloque {
@@ -91,7 +113,7 @@ function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): C
   return { ...carga, resultado: { ...carga.resultado, partes: carga.resultado.partes.filter((p) => propias.has(p.clave)) } };
 }
 
-export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, marca = null, esperando = false, formaComun = null, alFoco, enfocable = alFoco !== undefined, nombre = "" }: BloqueDeEscenaProps) {
+export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, marca = null, esperando = false, cargaTotal = null, formaComun = null, alFoco, enfocable = alFoco !== undefined, nombre = "" }: BloqueDeEscenaProps) {
   // La opción bajo el puntero o con el foco, con su celda. El clic llega de la marca del gráfico (que tiene su propio foco
   // y responde a Intro y Espacio), así que se escucha en el lugar del bloque y no lo vuelve un control.
   const encima = useRef<{ r: NonNullable<Resaltado>; celda: Celda | null } | null>(null);
@@ -148,10 +170,18 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
     "data-clave": claveDeAnotacion,
     style: estilo,
   };
-  const cabeza = rotulo || nota ? (
+  // Comparado: la forma que le toca con todas sus cifras. Una forma que la app todavía no dibuja deja el gráfico sin
+  // comparar y la nota dice por qué.
+  const listo = entrada.comparado && contexto && !lugar.tenue ? datosDelComparado(entrada, carga, cargaTotal, contexto.minimo) : null;
+  const propia = listo ? formaDeLosDatos(entrada.original, listo.datos, lugar) : null;
+  const decision = propia ? formaConLaEscena(propia, formaComun) : null;
+  const formaDibujada = decision?.enLaApp && esDibujada(decision.forma) ? decision.forma : null;
+  const sinDibujo = decision !== null && !decision.enLaApp;
+  const notaVisible = nota ?? (sinDibujo ? decision.motivo : null);
+  const cabeza = rotulo || notaVisible ? (
     <span className="tb-esc-bloque-cab">
       {rotulo ? <span className="tb-esc-rot">{rotulo}</span> : null}
-      {nota ? <span className="tb-esc-nota">{nota}</span> : null}
+      {notaVisible ? <span className="tb-esc-nota">{notaVisible}</span> : null}
     </span>
   ) : null;
   const { vista, original } = entrada;
@@ -163,8 +193,12 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       </div>
     );
   }
-  if (!vista || !original || !contexto || carga.estado === "no_publicado") {
-    const aviso = carga.estado === "no_publicado" ? avisoNoPublicado(carga) : avisoSinBloque;
+  // Sin dibujo comparado, el gráfico sin comparar con su propia carga (la del Total).
+  const cargaDibujo: CargaDeEscena = sinDibujo ? (cargaTotal ?? { estado: "cargando" }) : entrada.comparado && !listo && carga.estado === "listo" ? { estado: "cargando" } : carga;
+  // El menú de una opción lee las cifras del gráfico que se ve.
+  if (sinDibujo) cargaRef.current = cargaDibujo;
+  if (!vista || !original || !contexto || cargaDibujo.estado === "no_publicado") {
+    const aviso = cargaDibujo.estado === "no_publicado" ? avisoNoPublicado(cargaDibujo) : avisoSinBloque;
     return (
       <div className="tb-esc-bloque tb-lam-slot is-vacio" {...comun}>
         {cabeza}
@@ -172,7 +206,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       </div>
     );
   }
-  const dibujo = entrada.comparado ? vistaComparada(vista, carga, lugar, formaComun) : vista;
+  const dibujo = sinDibujo ? (entrada.vistaSinComparar ?? original) : vista;
   const Componente = componenteDe(dibujo.tipo);
   // Un filtro sobre la pregunta del propio bloque no lo parte: el bloque muestra el total y marca esa opción (una
   // dona la destaca y atenúa las demás, como las barras con la opción elegida).
@@ -192,7 +226,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       data-zoom-min={lugar.zoomMin}
       data-zoom-preferido={lugar.zoomPreferido}
       data-prioridad={prioridad?.length ? JSON.stringify(prioridad) : undefined}
-      data-forma-comparada={entrada.comparado && dibujo.tipo === "cruce" ? modoDeCruce(dibujo) : undefined}
+      data-forma-comparada={formaDibujada ? MARCA_DE_FORMA[formaDibujada] : entrada.comparado && !sinDibujo && dibujo.tipo === "cruce" ? "agrupadas" : undefined}
       data-esperando={esperando ? "" : undefined}
       aria-busy={esperando || undefined}
       ref={lugarDelBloque}
@@ -207,7 +241,11 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       ) : null}
       {cabeza}
       <div className="tb-lam-bloque" data-tipo={dibujo.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
-        <Componente bloque={dibujo} carga={cargaDelTramo(carga, dibujo, original)} contexto={contexto} resaltado={marca ?? (propio ? { variable: propio.variable, codigo: propio.codigo } : null)} alResaltar={alResaltar} />
+        {formaDibujada && listo ? (
+          <CruceComparado bloque={dibujo} carga={cargaDibujo} contexto={contexto} resaltado={marca ?? (propio ? { variable: propio.variable, codigo: propio.codigo } : null)} alResaltar={alResaltar} datos={listo.datos} forma={formaDibujada} />
+        ) : (
+          <Componente bloque={dibujo} carga={cargaDelTramo(cargaDibujo, dibujo, original)} contexto={contexto} resaltado={marca ?? (propio ? { variable: propio.variable, codigo: propio.codigo } : null)} alResaltar={alResaltar} />
+        )}
       </div>
       {esperando ? <span className="tb-esc-espera" aria-hidden="true" /> : null}
     </div>

@@ -10,6 +10,7 @@
  */
 
 import { useLocation, useNavigate } from "react-router-dom";
+import { urlImagenTablero } from "../../../../api/dashboardTablero";
 import { descargarLocal } from "../../../../components/entregables/entregaArchivo";
 import { toast } from "../../../../components/toasterStore";
 import { copiarTexto } from "../../../../lib/portapapeles";
@@ -22,6 +23,7 @@ import type { FiltroActivo } from "../modelo/contratoVista";
 import type { Filtro, Pagina, Tablero, Vista } from "../modelo/tipos";
 import { BotonImagen } from "./publicado/BotonImagen";
 import { pieDeLaImagen } from "./publicado/ExportarImagen";
+import { useLogosDeLaImagen } from "./logosDeLaImagen";
 import { BotonPantallaCompleta } from "./publicado/PantallaCompleta";
 import { nombreSugerido, vistaNueva, VistasGuardadas } from "./publicado/VistasGuardadas";
 
@@ -44,6 +46,8 @@ export function AccionesEnLaApp({ tablero, pagina, filtro, rotulo, categoria, ca
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const vistaActiva = useLectorStore((s) => s.vistaActiva);
+  // Los logos van arriba de la imagen de la página, como en la del visor.
+  const logos = useLogosDeLaImagen(tablero.identidad.logos, urlImagenTablero);
 
   const enPalabras = (f: Filtro) => {
     const cat = categoria(f.variable, f.codigo);
@@ -73,6 +77,7 @@ export function AccionesEnLaApp({ tablero, pagina, filtro, rotulo, categoria, ca
         encabezado={() => ({
           titulo: pagina.nombre,
           antetitulo: tablero.identidad.titulo.trim() || null,
+          logos: [...logos],
           pie: pieDeLaImagen({
             filtros: filtro.map(enPalabras),
             filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,

@@ -87,8 +87,11 @@ describe("1. comparar por con la forma real del motor", () => {
       },
     };
     await pintar(sinBase, "comparar");
-    expect(host.querySelectorAll(".tb-escala-ley-base")).toHaveLength(0);
-    expect(host.querySelector(".tb-escala-ley")?.textContent ?? "").not.toMatch(/casos?\b|sin base/);
+    // Solo el Total dice sus casos: es el gráfico sin comparar, cuya base no cambia.
+    const deGrupos = [...host.querySelectorAll(".tb-escala-ley > li:not(.tb-comparado-ley-total)")];
+    expect(deGrupos.length).toBeGreaterThan(0);
+    expect(deGrupos.some((li) => li.querySelector(".tb-escala-ley-base"))).toBe(false);
+    expect(deGrupos.map((li) => li.textContent).join(" ")).not.toMatch(/casos?\b|sin base/);
     // Solo la tabla para el lector de pantalla lo dice.
     expect(host.querySelector(".tb-solo-lector table")?.textContent).toContain("sin base");
   });

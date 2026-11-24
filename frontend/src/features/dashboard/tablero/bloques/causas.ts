@@ -16,7 +16,7 @@
  * Archivo puro: sin React.
  */
 
-import { formatoCasos } from "../modelo/formato";
+import { formatoCasos, formatoEntero } from "../modelo/formato";
 import type { ModoDeVista } from "../modelo/contratoVista";
 import type { Aviso, Celda, MinimoCasos, Resultado } from "../modelo/tipos";
 
@@ -187,6 +187,10 @@ export function notaDeAviso(a: Aviso, nombres: NombresParaNotas = {}): string | 
       return typeof a.umbral === "number" ? `Base pequeña (menos de ${a.umbral}).` : "Base pequeña.";
     case "sin_casos":
       return "Sin casos con este filtro.";
+    // Comparar por grupos (contrato E3, 22.1): el Total y los grupos son de dos bases. Se escriben las dos tal como
+    // las publica el motor; no se resta nada.
+    case "grupos_sobre_otra_base":
+      return typeof a.base_total === "number" && typeof a.base_grupos === "number" ? `Total: ${formatoCasos(a.base_total)}; grupos: ${formatoEntero(a.base_grupos)}` : null;
     // Mapas (contrato E6, 12.3). Los mensajes del motor nombran variables internas: se redactan desde el código.
     case "mapa_un_filtro":
       return "El mapa aplica solo el primer filtro.";

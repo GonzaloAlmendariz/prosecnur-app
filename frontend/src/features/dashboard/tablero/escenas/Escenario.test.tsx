@@ -186,14 +186,18 @@ describe("estado: comparar", () => {
   it("un bloque comparable se dibuja partido por la pregunta; uno que no, sin comparar y lo dice", () => {
     const base = escenas[indiceDe("e_dos_lado")];
     pintar(indiceDe("e_dos_lado"));
-    expect(bloques().map((b) => b.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo"))).toEqual(["cruce", "cruce"]);
+    // La dona por pocos grupos va en donas (tanda 2 del diseño de comparar): mientras no se dibujen, queda sin comparar
+    // y lo dice; las barras se dibujan comparadas.
+    expect(bloques().map((b) => b.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo"))).toEqual(["dona", "cruce"]);
+    expect(bloques()[0].querySelector(".tb-esc-nota")?.textContent).toBe("Aún no se compara en donas.");
+    expect(bloques()[1].getAttribute("data-forma-comparada")).not.toBeNull();
     expect(host.querySelector(".tb-esc-ficha")?.textContent).toMatch(/^Comparado por: /);
     act(() => root.unmount());
     root = createRoot(host);
     const mixta: Escena = { ...base, encuadre: { ...base.encuadre, bloques: [base.encuadre.bloques[0], { bloque: "b_cifras", lado: null, filtro: [], forma: null, item: null, tramo: null }] } };
     pintar(indiceDe("e_dos_lado"), fuenteDePrueba(), { lista: escenas.map((e) => (e.id === base.id ? mixta : e)) });
     const [comparado, sin] = bloques();
-    expect(comparado.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo")).toBe("cruce");
+    expect(comparado.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo")).toBe("dona");
     expect(sin.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo")).toBe("fila_cifras");
     expect(sin.querySelector(".tb-esc-nota")?.textContent).toBe("Sin comparar: esta medida no se parte por grupos.");
   });

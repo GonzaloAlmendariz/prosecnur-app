@@ -25,6 +25,14 @@ export type ObjetoLibre = { [clave: string]: ValorJson };
 /** Valores del tema: solo escalares, como valida `.tablero_norm_tema`. */
 export type ValorDeTema = string | number | boolean | null;
 
+/**
+ * Animación al comparar (`tema.animacion_comparar`, contrato E3, 22.2): vuelo, división o fundido. La lista es
+ * `TABLERO_ANIMACIONES_COMPARAR` de R; ausente o nula vale `"vuelo"` y el modelo no escribe la clave.
+ */
+export const ANIMACIONES_COMPARAR = ["vuelo", "division", "fundido"] as const;
+export type AnimacionComparar = (typeof ANIMACIONES_COMPARAR)[number];
+export const ANIMACION_COMPARAR_DE_PARTIDA: AnimacionComparar = "vuelo";
+
 // --- Catálogos cerrados ----------------------------------------------------------
 
 export const TABLERO_SCHEMA = "tablero/v1" as const;
@@ -516,6 +524,13 @@ export type Aviso = {
   /** Base que nombra el aviso (en `filtro_no_aplica`, la del filtro) y su rótulo visible. */
   base_datos?: string | null;
   rotulo_base?: string | null;
+  /**
+   * `grupos_sobre_otra_base` (contrato E3, 22.1): base de la pregunta sin comparar (la del Total), suma de las bases de
+   * los grupos del cruce y casos que respondieron la pregunta y no la de los grupos. Se escriben tal cual: no se resta.
+   */
+  base_total?: number | null;
+  base_grupos?: number | null;
+  sin_respuesta?: number | null;
 };
 
 export type Celda = {

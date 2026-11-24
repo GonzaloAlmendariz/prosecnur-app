@@ -7,8 +7,11 @@
  *   burbujas) y el tramo de una escala solo eligen qué parte del resultado se ve.
  * - Filtro de cada entrada: el de la escena más el de la entrada, que reemplaza al de la escena
  *   en la misma pregunta (`filtrosDelLado`).
- * - "Comparar por": cada bloque comparable pasa a su consulta comparada (`consultaComparada.ts`);
- *   los demás se dibujan sin comparar y la entrada lleva el motivo.
+ * - "Comparar por": cada bloque comparable pasa a su consulta comparada (`consultaComparada.ts`),
+ *   sin "comparar con el total" (dos "Total" con números distintos confundirían); los demás se
+ *   dibujan sin comparar y la entrada lleva el motivo. Un bloque comparado pide además el gráfico
+ *   sin comparar con el mismo filtro (`total`): es su Total y, si la forma que le toca todavía no
+ *   se dibuja, lo que se ve (`vistaSinComparar`).
  * - Las cifras se piden por grupos de carga: un grupo es una página (o los gráficos propios)
  *   con un filtro. Quien alimenta la escena (la app con el motor, el visor con el paquete)
  *   resuelve cada grupo a su modo; aquí no se calcula ninguna cifra.
@@ -60,6 +63,10 @@ export type EntradaResuelta = {
   sinComparar: MotivoSinComparar | null;
   /** Rango de preguntas de una escala (tramo): solo esas partes del resultado se dibujan. */
   tramo: [number, number] | null;
+  /** Comparado: dónde está el gráfico sin comparar con el mismo filtro (el Total de los grupos). */
+  total?: LugarDeCarga | null;
+  /** Comparado: el bloque sin comparar, tal como se dibujaría sin "Comparar por". */
+  vistaSinComparar?: Bloque | null;
 };
 
 export type CifraResuelta = { elemento: ElementoCifra; entrada: EntradaResuelta | null; bloque: Bloque | null; carga: LugarDeCarga | null };
@@ -81,6 +88,11 @@ export function bloqueDeGrafico(g: GraficoPropio): Bloque {
 export const claveDeEntrada = (e: Pick<EntradaDeEncuadre, "bloque" | "lado">): string => `${e.lado ?? "u"}~${e.bloque}`;
 
 const incluye = (lista: readonly string[], v: string): boolean => lista.includes(v);
+
+/** "Comparar con el total" se apaga al comparar: el Total del comparado es el gráfico sin comparar. */
+function sinCompararConElTotal(b: Bloque): Bloque {
+  return b.consulta?.comparar_total ? { ...b, consulta: { ...b.consulta, comparar_total: false } } : b;
+}
 
 /** El bloque que se dibuja para una entrada según su forma (se elige qué parte del resultado se ve). */
 function vistaDeForma(b: Bloque, e: EntradaDeEncuadre): Bloque {
@@ -167,8 +179,8 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
     if (!u) return { ...base, pagina: null, original: null, vista: null, carga: null, comparado: false, sinComparar: null };
     const motivo = comparar ? motivoSinComparar(u.bloque) : null;
     if (comparar && motivo === null) {
-      const comparado = bloqueComparado(u.bloque, comparar);
-      return { ...base, pagina: u.pagina, original: u.bloque, vista: comparado, carga: grupos.agregar(u.pagina, filtro, comparado, true), comparado: true, sinComparar: null };
+      const comparado = sinCompararConElTotal(bloqueComparado(u.bloque, comparar));
+      return { ...base, pagina: u.pagina, original: u.bloque, vista: comparado, carga: grupos.agregar(u.pagina, filtro, comparado, true), comparado: true, sinComparar: null, vistaSinComparar: vistaDeForma(u.bloque, e) };
     }
     const tieneDatos = u.bloque.consulta !== null || u.bloque.tipo === "ficha_tecnica";
     return {
@@ -207,6 +219,12 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
         const carga = original.consulta ? grupos.agregar(entrada.pagina, entrada.filtro, original, false) : null;
         return [{ elemento: el, entrada, bloque, carga }];
       });
+
+  // El Total de cada gráfico comparado: el mismo gráfico sin comparar y con su filtro. Se pide al final, para que no
+  // desplace a los grupos de siempre si la escena llega al tope de grupos.
+  for (const x of entradas) {
+    if (x.comparado && x.original?.consulta) x.total = grupos.agregar(x.pagina, x.filtro, x.original, false);
+  }
 
   return { escena, entradas, restoDePagina, cifras, grupos: grupos.lista() };
 }

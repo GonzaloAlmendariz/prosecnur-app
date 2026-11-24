@@ -1,0 +1,160 @@
+/**
+ * Lo que dibuja un gráfico comparado ("Comparar por", diseño de comparar gráficos, secciones 3.3 y 3.4), armado desde
+ * dos resultados del motor: el cruce por la pregunta de comparar (las cifras de cada grupo) y el gráfico sin comparar
+ * con el mismo filtro (el Total). Aquí solo se eligen y ordenan cosas que el motor ya publicó:
+ *
+ * - filas: las del gráfico sin comparar, en su orden, con "Otros" en lugar de las opciones que reúne y el recorte de
+ *   "primeras" (`filasDeBarras`); sin el Total, las del cruce en el orden del cuestionario;
+ * - grupos: los que tienen casos; con más de 12, los 12 de mayor base en el orden del cuestionario (`gruposElegidos`),
+ *   nunca por su cifra; los sin casos se nombran una vez;
+ * - base pequeña: un grupo con menos casos que el mínimo del tablero (`minimo_casos.insuficiente`) va con trama;
+ * - el Total se llama "Total del estudio" sin filtro y "Total con el filtro" con él.
+ *
+ * No se resta, suma ni promedia ninguna cifra. Archivo puro: lo prueba `comparado.test.ts`.
+ */
+
+import { formatoCasos } from "../../modelo/formato";
+import type { Bloque, Celda, MinimoCasos, Resultado } from "../../modelo/tipos";
+import { filasDeBarras } from "../Barras";
+import { situacionDelResultado } from "../causas";
+import { filasConGrupos, ID_OTROS } from "../grupos";
+import { gruposConCasos } from "../gruposSinCasos";
+import { opcionesDe, type Segmento } from "../indicador";
+import { gruposElegidos, type ContextoDeForma, type TipoDeComparar } from "../../escenas/formaComparada";
+
+export type GrupoComparado = Segmento & {
+  /** Base menor que el mínimo del tablero: se dibuja con trama y sus casos en aviso. */
+  chica: boolean;
+};
+
+export type FilaComparada = {
+  codigo: string | null;
+  etiqueta: string;
+  /** La celda del Total (el gráfico sin comparar) para esta fila; `null` sin Total. */
+  total: Celda | null;
+};
+
+export type TotalDelComparado = { rotulo: string; base: number | null };
+
+export type DatosComparados = {
+  filas: FilaComparada[];
+  /** Grupos que se dibujan, en el orden del cuestionario. */
+  grupos: GrupoComparado[];
+  /** Grupos con base 0: se nombran una vez ("Cedros: sin casos."). */
+  sinCasos: Segmento[];
+  /** Grupos con casos que quedan fuera por el tope de 12. */
+  fuera: number;
+  /** Grupos con casos en total (los dibujados más los que quedan fuera). */
+  conCasos: number;
+  total: TotalDelComparado | null;
+};
+
+const TIPOS_DE_OPCIONES = new Set<string>(["barras", "multiple", "ranking", "tabla"]);
+
+/** El tipo de la regla de formas para un bloque comparado; `null` si su tipo no tiene datos que comparar. */
+export function tipoDeComparar(b: Pick<Bloque, "tipo" | "consulta">): TipoDeComparar | null {
+  const q = b.consulta;
+  const varias = (q?.variables.length ?? 0) > 1;
+  if (q?.medida === "promedio") return "promedio";
+  if (q?.medida === "media" || q?.medida === "conteo") return "media";
+  switch (b.tipo) {
+    case "cifra":
+      return "cifra";
+    case "hallazgo":
+      return "hallazgo";
+    case "fila_cifras":
+      return "fila";
+    case "dona":
+      return "dona";
+    case "escala":
+      return varias ? "bateria" : "escala";
+    case "barras":
+      return q?.medida === "multiple" ? "multiple" : "barras";
+    case "multiple":
+      return "multiple";
+    case "ranking":
+      return "ranking";
+    case "tabla":
+      return varias ? "tablaBateria" : "tabla";
+    case "radar":
+      return "radar";
+    case "mapa_calor":
+      return "mapaCalor";
+    case "lineas":
+      return "lineas";
+    case "dispersion":
+      return "dispersion";
+    case "mapa_resultado":
+      return "mapa";
+    case "mapa_cobertura":
+      return "cobertura";
+    case "areas":
+      return "areas";
+    case "cruce":
+      return "cruce";
+    default:
+      return null;
+  }
+}
+
+/** La celda de una fila en un resultado: entre las opciones y las agrupaciones ("Otros"), por código y grupo. */
+export function celdaDe(r: Resultado, codigo: string | null, segmento: string | null, etiqueta?: string): Celda | undefined {
+  return [...r.celdas, ...r.grupos].find((c) => c.codigo === codigo && c.segmento_codigo === segmento && (codigo !== null || c.etiqueta === etiqueta));
+}
+
+/** Filas del cruce sin el Total: las opciones en el orden del cuestionario, con "Otros" en lugar de las que reúne. */
+function filasDelCruce(r: Resultado): FilaComparada[] {
+  const otros = r.grupos.find((g) => g.codigo === ID_OTROS);
+  const reunidos = new Set(otros?.codigos ?? []);
+  const filas: FilaComparada[] = opcionesDe(r)
+    .filter((o) => !(o.codigo !== null && reunidos.has(o.codigo)))
+    .map((o) => ({ codigo: o.codigo, etiqueta: o.etiqueta, total: null }));
+  return otros ? [...filas, { codigo: ID_OTROS, etiqueta: otros.etiqueta || "Otros", total: null }] : filas;
+}
+
+/** Filas del Total, en el orden y con el recorte del gráfico sin comparar. */
+function filasDelTotal(original: Bloque, total: Resultado): FilaComparada[] {
+  const celdas = TIPOS_DE_OPCIONES.has(original.tipo) ? filasDeBarras(original, total, situacionDelResultado(total)) : filasConGrupos(total).opciones;
+  return celdas.map((c) => ({ codigo: c.codigo, etiqueta: c.etiqueta || "Sin rótulo", total: c }));
+}
+
+export function armarComparado(r: Resultado, total: Resultado | null, original: Bloque, minimo: Pick<MinimoCasos, "insuficiente">): DatosComparados {
+  const { con, sin } = gruposConCasos(r);
+  // Un grupo sin base conocida (paquete anterior) cuenta como con casos y queda al final al elegir.
+  const elegidos = new Set(gruposElegidos(con.map((s) => ({ cod: s.codigo, base: s.base ?? 0.5 }))).map((x) => x.cod));
+  const dibujados = elegidos.size ? con.filter((s) => elegidos.has(s.codigo)) : con;
+  return {
+    filas: total ? filasDelTotal(original, total) : filasDelCruce(r),
+    grupos: dibujados.map((s) => ({ ...s, chica: s.base !== null && s.base > 0 && s.base < minimo.insuficiente })),
+    sinCasos: sin,
+    fuera: con.length - dibujados.length,
+    conCasos: con.length,
+    total: total ? { rotulo: total.corte.length ? "Total con el filtro" : "Total del estudio", base: total.base } : null,
+  };
+}
+
+const palabras = (s: string): number[] => s.split(/\s+/).map((p) => p.length);
+
+/** El contexto de la regla de formas: grupos, filas y largo de sus rótulos, en el lugar del gráfico. */
+export function contextoDeComparado(tipo: TipoDeComparar, d: Pick<DatosComparados, "filas" | "grupos">, lugar: { w: number; h: number }, multiple: boolean): ContextoDeForma {
+  const grupos = d.grupos.map((g) => g.etiqueta);
+  const opciones = d.filas.map((f) => f.etiqueta);
+  return {
+    tipo,
+    g: d.grupos.length,
+    k: d.filas.length,
+    w: lugar.w,
+    h: lugar.h,
+    multiple,
+    letras: grupos.map((s) => s.length),
+    palabra: Math.max(0, ...grupos.flatMap(palabras)),
+    opLetras: Math.max(0, ...opciones.map((s) => s.length)),
+    palabraOp: Math.max(0, ...opciones.flatMap(palabras)),
+  };
+}
+
+/** "Mujer, 655 casos" en la leyenda; sin base, solo el nombre. */
+export const conSusCasos = (etiqueta: string, base: number | null): string => (base !== null ? `${etiqueta}, ${formatoCasos(base)}` : etiqueta);
+
+/** "12 de 16 grupos", o `null` si se dibujan todos. */
+export const gruposDeTodos = (d: Pick<DatosComparados, "grupos" | "fuera" | "conCasos">): string | null => (d.fuera > 0 ? `${d.grupos.length} de ${d.conCasos} grupos` : null);

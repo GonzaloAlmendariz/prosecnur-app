@@ -34,11 +34,13 @@ import { TramosApilados } from "./TramosApilados";
 import { TablaEquivalente } from "./Tabla";
 import { gruposConCasos, textoDeGruposSinCasos } from "./gruposSinCasos";
 
-const ANCHO_CON_CIFRA = 8;
+/** Desde qué porcentaje un tramo apilado escribe su cifra dentro. */
+export const ANCHO_CON_CIFRA = 8;
 
 /**
  * `calor`: las opciones en filas y los grupos en columnas, con la cifra escrita en cada celda y el color según la
- * cifra (lo usa una escena comparada por una pregunta de muchos grupos, `escenas/formaComparada.ts`).
+ * cifra. Un gráfico comparado de una escena ("Comparar por") se dibuja con `comparado/CruceComparado.tsx`, que suma el
+ * Total, la base pequeña y el mapa girado; la forma la elige `escenas/formaComparada.ts`.
  */
 export type ModoDeCruce = "apiladas" | "agrupadas" | "calor";
 
@@ -51,13 +53,13 @@ export function modoDeCruce(bloque: Bloque): ModoDeCruce {
  * Tono de una opción de la pregunta (o de una categoría del segmento): el de su lista (colores por lista, E5) o,
  * sin ella, la secuencia de datos por posición (opciones) y la categórica (segmentos).
  */
-function tonoOpcion(contexto: ContextoDeBloque, variable: string | null, codigo: string | null, i: number, k: number): { estilo: CSSProperties; claro: boolean } {
+export function tonoOpcion(contexto: ContextoDeBloque, variable: string | null, codigo: string | null, i: number, k: number): { estilo: CSSProperties; claro: boolean } {
   const propio = opcionConColor(contexto, variable, codigo);
   if (propio) return { estilo: { "--tb-tono": propio.tono } as CSSProperties, claro: propio.claro };
   return { estilo: { "--tb-tono": TONOS_SECUENCIA[tonoOrdinal(i, k)] } as CSSProperties, claro: tonoOrdinal(i, k) <= 2 };
 }
 // Las bases de un gráfico que las compara llevan los tonos de los públicos; los demás segmentos, los de su lista.
-const tonoSegmento = (contexto: ContextoDeBloque, segmento: string | null, codigo: string, j: number): CSSProperties =>
+export const tonoSegmento = (contexto: ContextoDeBloque, segmento: string | null, codigo: string, j: number): CSSProperties =>
   ({
     "--tb-tono": segmento === EJE_DE_BASES ? TONOS_DE_BASES[j % TONOS_DE_BASES.length] : (colorDeOpcion(contexto, segmento, codigo) ?? TONOS_CATEGORICOS[tonoCategorico(j)]),
   }) as CSSProperties;
@@ -72,7 +74,7 @@ function RotuloDeSegmento({ s }: { s: Segmento }) {
 }
 
 /** Lo que cada marca del cruce necesita para el detalle y el resaltado. */
-type Interaccion = {
+export type Interaccion = {
   variable: string | null;
   segmento: string | null;
   resaltado: Resaltado;
@@ -80,7 +82,7 @@ type Interaccion = {
   marca: (m: MarcaDelDetalle, teclado?: boolean) => PropsDeMarca;
 };
 
-const categoriaDe = (i: Interaccion, codigo: string | null): Resaltado =>
+export const categoriaDe = (i: Interaccion, codigo: string | null): Resaltado =>
   i.puedeResaltar && i.variable && codigo !== null ? { variable: i.variable, codigo } : null;
 
 function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBloque; i: Interaccion }) {

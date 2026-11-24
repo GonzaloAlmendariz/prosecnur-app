@@ -48,6 +48,8 @@
  */
 
 import {
+  ANIMACION_COMPARAR_DE_PARTIDA,
+  ANIMACIONES_COMPARAR,
   ESCALAS,
   ESTADOS_CELDA,
   ESTILOS_RECORRIDO,
@@ -121,6 +123,7 @@ import {
   type TipoBloque,
   type TipoPregunta,
   type ValorDeTema,
+  type AnimacionComparar,
   type ValorJson,
   type VariableDeFuente,
   type Vista,
@@ -585,9 +588,19 @@ function normTema(x: unknown): Record<string, ValorDeTema> {
     const v = esNulo(crudo) ? null : desenvolver(crudo);
     const escalar = v === null || typeof v === "string" || typeof v === "boolean" || (typeof v === "number" && Number.isFinite(v));
     if (!escalar) return invalido(`El valor '${k}' del tema debe ser un texto, un número o un sí/no.`, k);
+    // `.tablero_norm_animacion_comparar`: solo los valores de la lista; nulo es la de partida.
+    if (k === "animacion_comparar" && v !== null && !(ANIMACIONES_COMPARAR as readonly ValorDeTema[]).includes(v)) {
+      return invalido(`La animación al comparar debe ser una de: ${ANIMACIONES_COMPARAR.join(", ")}.`, "tema.animacion_comparar");
+    }
     out[k] = v;
   }
   return out;
+}
+
+/** La animación al comparar del tablero (contrato E3, 22.2): la del tema o, si falta o es nula, `"vuelo"`. */
+export function animacionAlComparar(tema: Readonly<Record<string, ValorDeTema>>): AnimacionComparar {
+  const v = tema.animacion_comparar;
+  return ANIMACIONES_COMPARAR.find((a) => a === v) ?? ANIMACION_COMPARAR_DE_PARTIDA;
 }
 
 /** `.tablero_norm_paletas`: `{lista: {codigo: "#RRGGBB"}}`. */
@@ -1371,6 +1384,9 @@ function normAviso(x: unknown): Aviso {
     ...(o.campo !== undefined ? { campo: textoONulo(o.campo) } : {}),
     ...(o.base_datos !== undefined ? { base_datos: textoONulo(o.base_datos) } : {}),
     ...(o.rotulo_base !== undefined ? { rotulo_base: textoONulo(o.rotulo_base) } : {}),
+    ...(o.base_total !== undefined ? { base_total: numeroONulo(o.base_total) } : {}),
+    ...(o.base_grupos !== undefined ? { base_grupos: numeroONulo(o.base_grupos) } : {}),
+    ...(o.sin_respuesta !== undefined ? { sin_respuesta: numeroONulo(o.sin_respuesta) } : {}),
   };
 }
 

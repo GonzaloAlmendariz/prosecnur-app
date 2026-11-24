@@ -355,7 +355,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const formaComun = formaDeLaEscena(
     resuelta.entradas.flatMap((x): FormaComparada[] => {
       const lugar = lugarDe.get(x.clave);
-      const f = x.comparado && lugar && !lugar.tenue ? formaQueCabe(x.vista, cargaEn(porGrupo, x.carga), lugar) : null;
+      const f = x.comparado && lugar && !lugar.tenue ? formaQueCabe(x, cargaEn(porGrupo, x.carga), lugar, x.total ? cargaEn(porGrupo, x.total) : null) : null;
       return f ? [f] : [];
     }),
   );
@@ -377,6 +377,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       marca={lugar.tenue ? null : marcaDe(x)}
       esperando={!lugar.tenue && (espera(x) || (carga.estado === "listo" && carga.esperando === true))}
       formaComun={formaComun}
+      cargaTotal={x.total ? cargaEn(porGrupo, x.total) : null}
       alFoco={alFoco && (!foco || foco.claves.length > 1) && !lugar.tenue && enfocables?.has(x.clave) ? () => alFoco(x.clave) : undefined}
       enfocable={alFoco !== undefined && !lugar.tenue && enfocables?.has(x.clave) === true}
       nombre={nombreDe(x)}

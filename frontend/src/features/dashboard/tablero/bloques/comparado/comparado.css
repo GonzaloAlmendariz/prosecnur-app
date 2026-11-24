@@ -1,0 +1,64 @@
+/* Gráfico comparado ("Comparar por", `CruceComparado.tsx`): lo que suma a la rejilla del cruce de `bloques.css`.
+   Solo variables del tablero (`--tb-*`) y tokens de la casa (`--pulso-*`). */
+
+/* --- Leyenda: cada grupo con sus casos y el Total ("Mujer, 655 casos", "Total del estudio, 1,283 casos") --- */
+.tb-comparado-ley > li > .tb-comparado-coma { margin-left: 0; }
+.tb-comparado-ley > li { font-weight: var(--pulso-weight-semibold); }
+.tb-comparado-ley > li > small,
+.tb-comparado-ley > li.tb-escala-ley-sin { font-weight: var(--pulso-weight-regular); }
+/* El Total no lleva color: su muestra es la raya que cruza las barras. */
+.tb-comparado-ley > li.tb-comparado-ley-total { padding-left: 4px; }
+.tb-comparado-ley > li.tb-comparado-ley-total > i { width: 2.5px; height: 1.1em; vertical-align: -0.2em; border-radius: 1px; background: var(--tb-texto); }
+
+/* --- Base pequeña: trama sobre el color y los casos en aviso --- */
+.tb-comparado-ley > li.is-chica > i,
+.tb-agrupada-fila.is-chica .tb-agrupada-relleno,
+.tb-cruce-fila.is-chica .tb-tramo-relleno,
+.tb-calor-celda.is-chica,
+.tb-comparado-nota-chica > i {
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
+}
+.tb-comparado-chica-casos,
+.tb-escala-ley > li > .tb-comparado-chica-casos,
+.tb-calor-col > .tb-calor-base.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+/* Una celda de un grupo chico lleva su cifra en peso normal: nunca el énfasis del mayor. */
+.tb-calor-celda.is-chica { font-weight: var(--pulso-weight-regular); }
+
+/* --- Barras pegadas: "Total 34.2 %" bajo cada respuesta y la raya del Total sobre sus barras --- */
+.tb-agrupada-cab { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.tb-comparado-total-op { font-size: var(--pulso-type-caption-size); line-height: 1.2; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* La raya vive en la misma celda de la rejilla que la pista: su margen en porcentaje se mide contra el ancho de esa celda,
+   así cae donde terminaba la barra sin comparar. Sobresale lo justo para unir las barras de los grupos. */
+.tb-comparado-pegadas .tb-agrupada-fila > .tb-agrupada-pista { grid-area: 1 / 1; }
+.tb-comparado-raya {
+  grid-area: 1 / 1;
+  z-index: 1;
+  align-self: stretch;
+  justify-self: start;
+  width: 2.5px;
+  margin-left: calc(var(--tb-total, 0) * 100% - 1.25px);
+  margin-block: -2px;
+  border-radius: 1px;
+  background: var(--tb-texto);
+  pointer-events: none;
+}
+
+/* --- Barras apiladas: la fila del Total arriba, separada de los grupos --- */
+.tb-comparado-apiladas > .tb-cruce-fila.is-total { padding-bottom: 8px; border-bottom: 1px solid var(--tb-borde); }
+.tb-comparado-apiladas > .tb-cruce-fila.is-total .tb-cruce-nombre { font-weight: var(--pulso-weight-bold); }
+
+/* --- Mapa de calor: el Total es la primera columna (o fila, girado), separada de los grupos --- */
+.tb-comparado-calor:not(.tb-comparado-girado) > .tb-calor-col.is-total,
+.tb-comparado-calor:not(.tb-comparado-girado) .tb-calor-celda.is-total { margin-right: 9px; }
+.tb-comparado-girado > .tb-calor-fila.is-total > * { margin-bottom: 9px; }
+.tb-comparado-calor .tb-calor-col.is-total { font-weight: var(--pulso-weight-bold); color: var(--tb-texto); }
+/* Girado: el nombre del grupo y sus casos en la misma fila, el nombre en dos líneas como mucho. */
+.tb-calor-rot.tb-comparado-girado-rot { display: flex; align-items: center; justify-content: space-between; gap: 10px; -webkit-line-clamp: unset; line-clamp: unset; }
+.tb-comparado-girado-nombre { min-width: 0; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.tb-comparado-girado-rot > small { flex: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-comparado-girado > .tb-calor-fila.is-total .tb-comparado-girado-nombre { font-weight: var(--pulso-weight-bold); }
+
+/* --- Notas bajo el dibujo: "Porcentaje de cada grupo." y la muestra de la trama --- */
+.tb-comparado-notas { flex: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: var(--pulso-type-caption-size); line-height: 1.3; color: var(--tb-texto-tenue); }
+.tb-comparado-nota-chica { display: inline-flex; align-items: center; gap: 6px; }
+.tb-comparado-nota-chica > i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; background-color: var(--tb-texto-tenue); }

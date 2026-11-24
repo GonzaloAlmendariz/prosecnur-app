@@ -1,52 +1,419 @@
 /**
- * Forma de un gráfico comparado en una escena ("comparar por", contrato de escenas, 1.10; requisito del dueño del
- * 2026-11-23): un gráfico comparado muestra todas sus opciones con todos sus grupos, legibles, y la forma se elige para
- * que quepa en su lugar, nunca para dejar filas fuera.
+ * En qué forma se convierte cada gráfico al comparar ("Comparar por"). Es la regla del prototipo aprobado
+ * (`tmp/revamp-comparar/js/formas.js`) llevada a la app tal cual: árbol de decisión por familias, formas admisibles con
+ * su causa, umbrales en unidades de lámina (1280 x 720) y elección de hasta 12 grupos. Diseño:
+ * `docs/qa/diseno-comparar-graficos-2026-11-24.md`, secciones 2 y 3.
  *
- * - Barras agrupadas (una barra por grupo bajo cada opción, como el prototipo) mientras quepan con la letra menor
- *   legible en sala: hasta tres grupos y pocas opciones.
- * - Mapa de calor de opción por grupo (las opciones en filas, los grupos en columnas, la cifra escrita en cada celda)
- *   con cuatro grupos o más, o cuando las barras no caben: cada opción ocupa una fila, tenga los grupos que tenga.
+ * La regla no sabe qué dibuja la app. `formaEnLaApp` la cruza con las formas ya construidas (tanda 1 de la sección 8:
+ * barras pegadas, barras apiladas y mapa de calor, derecho o girado); una forma de una tanda posterior deja el gráfico
+ * sin comparar y dice por qué. Nunca se cambia por otra forma que la regla no eligió.
  *
- * Solo como último recurso, si ni el mapa de calor cabe, el ajuste deja filas fuera (`ajuste.ts`) en el orden de
- * `ordenDeSalida`: nunca la opción resaltada ni las de mayor valor.
+ * Dos o más gráficos comparados de la misma familia en una escena toman la misma forma: la del que admite menos
+ * (`formaDeDos` del prototipo, generalizada en `formaDeLaEscena`).
  *
- * En una escena con varios gráficos comparados todos toman la misma forma (`formaDeLaEscena`): si uno necesita el mapa
- * de calor, los demás también, para que la escena quede pareja (dos gráficos lado a lado nunca mezclan barras y mapa).
- *
- * La forma sale del número de grupos y de opciones que publica el motor y del alto del lugar: no se calcula ninguna
- * cifra. Archivo puro: lo prueba `formaComparada.test.ts`.
+ * La forma sale del número de grupos y de respuestas que publica el motor, del largo de sus rótulos y del lugar: no se
+ * calcula ninguna cifra. Archivo puro: lo prueba `formaComparada.test.ts` con los casos de `probar-formas.cjs`.
  */
 
-export type FormaComparada = "agrupadas" | "calor";
+export const MAX_GRUPOS = 12;
+const MAX_DONAS = 3;
 
-/** Desde cuántos grupos las barras agrupadas dejan de leerse en sala: cada opción pasa a una fila del mapa de calor. */
-export const GRUPOS_PARA_CALOR = 4;
+export type TipoDeComparar =
+  | "cifra"
+  | "promedio"
+  | "media"
+  | "hallazgo"
+  | "fila"
+  | "dona"
+  | "escala"
+  | "barras"
+  | "multiple"
+  | "ranking"
+  | "tabla"
+  | "bateria"
+  | "tablaBateria"
+  | "radar"
+  | "mapaCalor"
+  | "lineas"
+  | "lineasVarias"
+  | "dispersion"
+  | "mapa"
+  | "cobertura"
+  | "areas"
+  | "areasCobertura"
+  | "cruce";
+
+export type FormaDeComparar =
+  | "pegadas"
+  | "puntos"
+  | "apiladas"
+  | "donas"
+  | "calor"
+  | "calorGirado"
+  | "cifras"
+  | "lista"
+  | "superpuestas"
+  | "paneles"
+  | "tabla"
+  | "emparejados"
+  | "sustitucion";
+
+export type Familia = "cifra" | "fila" | "division" | "opciones" | "bateria" | "plano";
+
+export const NOMBRES: Readonly<Record<Exclude<FormaDeComparar, "sustitucion">, string>> = {
+  pegadas: "Barras pegadas",
+  puntos: "Puntos",
+  apiladas: "Barras apiladas",
+  donas: "Donas",
+  calor: "Mapa de calor",
+  calorGirado: "Mapa de calor",
+  cifras: "Cifras",
+  lista: "Lista",
+  superpuestas: "Superpuestas",
+  paneles: "Paneles",
+  tabla: "Tabla",
+  emparejados: "Puntos unidos",
+};
+
+export const FAMILIA: Readonly<Record<TipoDeComparar, Familia>> = {
+  cifra: "cifra",
+  promedio: "cifra",
+  media: "cifra",
+  hallazgo: "cifra",
+  fila: "fila",
+  dona: "division",
+  escala: "division",
+  barras: "opciones",
+  multiple: "opciones",
+  ranking: "opciones",
+  tabla: "opciones",
+  bateria: "bateria",
+  tablaBateria: "bateria",
+  radar: "bateria",
+  mapaCalor: "bateria",
+  lineas: "plano",
+  lineasVarias: "plano",
+  dispersion: "plano",
+  mapa: "plano",
+  cobertura: "plano",
+  areas: "plano",
+  areasCobertura: "plano",
+  cruce: "plano",
+};
+
+/** Lugares de referencia del prototipo, en unidades de lámina. */
+export const LUGARES = { foco: { w: 1136, h: 464 }, uno: { w: 909, h: 436 }, dos: { w: 548, h: 464 }, tarjeta: { w: 664, h: 464 } } as const;
 
 /**
- * Alto de una barra agrupada con la letra menor legible, en píxeles de escena (medido en la app: 20 px por barra con la
- * escena apretada), y el aire entre una opción y la siguiente.
+ * Lo que la regla necesita de un gráfico comparado. `g` grupos con casos, `k` respuestas (filas), `w` y `h` el lugar en
+ * unidades de lámina. `letras`: largo del rótulo de cada grupo; `palabra`: la palabra más larga de los grupos;
+ * `palabraOp` y `opLetras`: la palabra y el rótulo más largos de las respuestas. Los demás campos son de tipos
+ * concretos (ítems de una batería, series de unas líneas, segmentos de un cruce).
  */
-export const ALTO_DE_BARRA_AGRUPADA = 20;
-export const AIRE_ENTRE_OPCIONES = 8;
+export type ContextoDeForma = {
+  tipo: TipoDeComparar;
+  g: number;
+  k: number;
+  w: number;
+  h: number;
+  multiple?: boolean;
+  letras?: readonly number[];
+  palabra?: number;
+  palabraOp?: number;
+  opLetras?: number;
+  items?: number;
+  series?: number;
+  categorias?: number;
+  segmentos?: number;
+  columnas?: number;
+};
 
-/** Lo que el bloque gasta fuera de sus filas: la leyenda de los grupos, el rótulo, el pie y el relleno. */
-export const ALTO_FUERA_DE_LAS_FILAS = 72;
+/** Forma automática: `forma` o, si no se puede, `forma: null` con su causa. */
+export type FormaElegida = { forma: FormaDeComparar | null; causa?: string };
 
-/** ¿Las barras agrupadas de `opciones` por `grupos` caben en un lugar de `alto` px de escena? */
-export function cabenLasAgrupadas(grupos: number, opciones: number, alto: number): boolean {
-  const filas = opciones * (Math.max(1, grupos) * ALTO_DE_BARRA_AGRUPADA + AIRE_ENTRE_OPCIONES);
-  return filas + ALTO_FUERA_DE_LAS_FILAS <= alto;
+// Un campo que el tipo no trae vale NaN, como `undefined` en el prototipo: toda comparación con él es falsa.
+const n = (x: number | undefined): number => (x === undefined ? Number.NaN : x);
+
+/** Diámetro que toca a cada dona con `g` grupos en el lugar. */
+export const diametroDeDonas = (c: ContextoDeForma): number =>
+  c.g === 2 && c.w >= 900
+    ? Math.min((c.w - 510) / 2, c.h - 130)
+    : Math.min((c.w - (c.w >= 900 ? 272 : 0)) / c.g - 28, c.h - (c.w >= 900 ? 124 : 152) - 26 * c.k);
+
+export function mediana(l: readonly number[] | undefined): number {
+  if (!l || !l.length) return 0;
+  const o = [...l].sort((a, b) => a - b);
+  return o[Math.floor((o.length - 1) / 2)] + (o.length % 2 ? 0 : (o[o.length / 2] - o[o.length / 2 - 1]) / 2);
 }
 
-/** La forma del gráfico comparado: barras agrupadas si caben y son pocos grupos; si no, el mapa de calor. */
-export function formaComparada(grupos: number, opciones: number, alto: number): FormaComparada {
-  if (grupos >= GRUPOS_PARA_CALOR) return "calor";
-  return cabenLasAgrupadas(grupos, opciones, alto) ? "agrupadas" : "calor";
+const columnaDeCalor = (c: ContextoDeForma): number => (c.w - Math.min(260, c.w * (c.g > 8 ? 0.2 : 0.28))) / (c.g + 1);
+
+type MinimoDePanel = readonly [number, number, boolean?];
+const MIN_PANEL: Readonly<Record<"mapa" | "cobertura" | "radar" | "otro", MinimoDePanel>> = { mapa: [320, 180], cobertura: [320, 180], radar: [250, 220, true], otro: [340, 170] };
+
+/** Geometría mínima de cada forma, en unidades de lámina. */
+export const cabe = {
+  pegadas: (c: ContextoDeForma): boolean => c.g <= 4 && c.k * (20 * c.g + 8) + 72 <= c.h,
+  puntos: (c: ContextoDeForma): boolean => c.g <= 5 && c.w >= 436 + 56 * c.g && 34 * c.k + 72 <= c.h,
+  apiladas: (c: ContextoDeForma): boolean => c.k <= 7 && (c.g + 1) * 28 + 72 <= c.h,
+  donas: (c: ContextoDeForma): boolean => c.g <= (c.w < 900 ? 2 : MAX_DONAS) && c.k <= 6 && diametroDeDonas(c) >= 150,
+  calor: (c: ContextoDeForma): boolean => c.g <= MAX_GRUPOS && columnaDeCalor(c) >= 50,
+  paneles: (c: ContextoDeForma, min: MinimoDePanel): boolean => {
+    const g = c.g;
+    const col = g <= 3 ? g : g === 4 ? (c.w / 4 >= min[0] && min[2] ? 4 : 2) : 3;
+    const fil = Math.ceil(g / col);
+    return g <= 6 && (c.w - 24 * (col - 1)) / col >= min[0] && (c.h - 56 - 16 * (fil - 1)) / fil >= min[1];
+  },
+};
+
+/* El mapa derecho necesita que cada nombre de grupo entre en su columna; el girado, que entre cada respuesta en la suya. */
+const derechoCabe = (c: ContextoDeForma): boolean => cabe.calor(c) && (c.palabra ?? 0) * 6.9 <= columnaDeCalor(c) + 4;
+const giradoCabe = (c: ContextoDeForma): boolean =>
+  c.k <= 8 &&
+  (c.w - Math.min(c.w * 0.34, Math.max(0, ...(c.letras ?? [])) * 8.2 + 14) - 124) / c.k >= Math.max(64, (c.palabraOp ?? 0) * 8) &&
+  (c.g + 1) * 24 + 110 <= c.h;
+
+/** Mapa de calor derecho (grupos en columnas) o girado (grupos en filas, si sus rótulos son largos o no entran). */
+export const calorDe = (c: ContextoDeForma): "calor" | "calorGirado" =>
+  mediana(c.letras) > 14 && c.k <= 8 && giradoCabe(c) ? "calorGirado" : derechoCabe(c) ? "calor" : giradoCabe(c) ? "calorGirado" : "calor";
+
+/** La tabla, con los grupos en columnas; si no entran, en filas. `null` si no cabe. */
+export function tablaDe(c: ContextoDeForma): "recta" | "girada" | null {
+  const nn = c.g + 1;
+  const col = Math.min(c.w < 700 ? 88 : 132, Math.max(62, (c.w * 0.7) / nn));
+  const e = c.tipo === "fila" ? 0.72 : 0.8;
+  const recta =
+    c.w - col * nn >= Math.max(c.w * (1 - e), ((c.opLetras ?? 0) * 7.2) / ((c.h - 140) / c.k >= 32 ? 2 : 1) + 24) &&
+    (c.palabra ?? 0) * 7.4 <= col - 2 &&
+    (mediana(c.letras) <= 30 || col >= 110);
+  return recta ? "recta" : giradoCabe(c) ? "girada" : null;
 }
 
-/** La forma común de los gráficos comparados de una escena: el mapa de calor si alguno lo necesita. `null` sin ninguno. */
-export function formaDeLaEscena(formas: readonly FormaComparada[]): FormaComparada | null {
+const calorCabe = (c: ContextoDeForma): boolean => calorDe(c) === "calorGirado" || derechoCabe(c);
+const conItems = (c: ContextoDeForma): ContextoDeForma => ({ ...c, k: n(c.items) });
+const esDeItems = (c: ContextoDeForma): boolean => c.tipo === "bateria" || c.tipo === "radar";
+
+function deOpciones(c: ContextoDeForma, sinPegadas = false): FormaDeComparar {
+  if (!sinPegadas && c.g <= 3 && cabe.pegadas(c)) return "pegadas";
+  if (c.g <= 5 && cabe.puntos(c)) return "puntos";
+  return calorDe(c);
+}
+
+/** Forma de la matriz (sección 2.3), antes de mirar si el mapa de calor o la tabla caben en el ancho. */
+function matriz(c: ContextoDeForma): FormaElegida {
+  const t = c.tipo;
+  if (t === "cifra" || t === "media") return { forma: c.g <= 4 ? "cifras" : "lista" };
+  if (t === "promedio") return { forma: c.g <= 3 ? "cifras" : "lista" };
+  if (t === "hallazgo") return { forma: c.g <= 4 ? "cifras" : "lista" };
+  if (t === "fila") return { forma: "tabla" };
+  if (t === "dona") return { forma: cabe.donas(c) ? "donas" : c.k <= 7 ? "apiladas" : deOpciones(c) };
+  if (t === "escala") return { forma: c.k <= 7 ? "apiladas" : deOpciones(c) };
+  if (t === "barras" || t === "multiple") return { forma: deOpciones(c) };
+  if (t === "ranking") return { forma: deOpciones(c, true) };
+  if (t === "tabla") return { forma: c.g <= 8 ? "tabla" : calorDe(c) };
+  if (t === "tablaBateria") return { forma: c.g <= 5 ? "tabla" : calorDe(c) };
+  if (t === "bateria") return { forma: n(c.items) * c.g <= 12 && c.w >= 900 ? "apiladas" : cabe.puntos(conItems(c)) ? "puntos" : calorDe(conItems(c)) };
+  if (t === "radar") {
+    const e = conItems(c);
+    if (c.g <= 3 && n(c.items) <= 8 && c.w >= 900) return { forma: "superpuestas" };
+    if (c.g === 4 && cabe.paneles(c, MIN_PANEL.radar)) return { forma: "paneles" };
+    return { forma: c.g <= 5 && cabe.puntos(e) ? "puntos" : calorDe(e) };
+  }
+  if (t === "lineas") return { forma: c.g <= 5 ? "superpuestas" : calorDe(c) };
+  if (t === "lineasVarias") {
+    const max = n(c.series) <= 3 ? 6 : 4;
+    return c.g <= max ? { forma: "paneles" } : { forma: null, causa: `Hasta ${max} grupos.` };
+  }
+  if (t === "dispersion") return c.g === 2 && n(c.categorias) <= 12 ? { forma: "emparejados" } : c.g <= 6 ? { forma: "paneles" } : { forma: null, causa: "Hasta 6 grupos." };
+  if (t === "mapa") return { forma: c.g <= 3 && cabe.paneles(c, MIN_PANEL.mapa) ? "paneles" : c.g === 4 && c.w >= 1100 ? "paneles" : calorDe(c) };
+  if (t === "cobertura") return { forma: c.g <= 3 && cabe.paneles(c, MIN_PANEL.cobertura) ? "paneles" : calorDe(c) };
+  if (t === "areas") return { forma: c.g <= 5 && cabe.puntos(c) ? "puntos" : calorDe(c) };
+  if (t === "areasCobertura") return { forma: c.g === 2 && cabe.pegadas(c) ? "pegadas" : c.g <= 5 && cabe.puntos(c) ? "puntos" : calorDe(c) };
+  if (t === "cruce") return { forma: (c.g === 2 && n(c.segmentos) <= 6) || (c.g === 3 && n(c.segmentos) <= 4) ? "paneles" : "sustitucion" };
+  if (t === "mapaCalor") return { forma: (c.g === 2 && n(c.columnas) <= 4) || (c.g === 3 && n(c.columnas) <= 3) ? "paneles" : "sustitucion" };
+  return { forma: null, causa: "Este gráfico no se compara." };
+}
+
+/** Forma automática: la de la matriz; la última palabra la tiene el ancho. */
+export function automatica(c: ContextoDeForma): FormaElegida {
+  const a = matriz(c);
+  const e = esDeItems(c) ? conItems(c) : c;
+  return (a.forma !== null && a.forma.startsWith("calor") && !calorCabe(e)) || (a.forma === "tabla" && !tablaDe(e)) ? { forma: null, causa: `No caben los ${c.g} grupos en este ancho.` } : a;
+}
+
+type Ofrecida = "donas" | "pegadas" | "puntos" | "apiladas" | "calor" | "tabla" | "cifras" | "lista" | "superpuestas" | "paneles";
+
+/** Formas que la lista "Forma" muestra en cada tipo, con su causa cuando no se puede. */
+const OFRECE: Partial<Record<TipoDeComparar, readonly Ofrecida[]>> = {
+  dona: ["donas", "pegadas", "puntos", "apiladas", "calor", "tabla"],
+  barras: ["pegadas", "puntos", "apiladas", "calor", "tabla"],
+  multiple: ["pegadas", "puntos", "apiladas", "calor", "tabla"],
+  ranking: ["puntos", "pegadas", "calor", "tabla"],
+  escala: ["apiladas", "pegadas", "puntos", "calor", "tabla"],
+  bateria: ["apiladas", "puntos", "calor", "tabla"],
+  cifra: ["cifras", "lista"],
+  promedio: ["cifras", "lista"],
+  media: ["cifras", "lista"],
+  hallazgo: ["cifras", "lista"],
+  fila: ["tabla"],
+  tabla: ["tabla", "pegadas", "puntos", "calor"],
+  radar: ["superpuestas", "puntos", "calor", "tabla"],
+  lineas: ["superpuestas", "calor", "tabla"],
+  mapa: ["paneles", "puntos", "calor", "tabla"],
+  areas: ["puntos", "pegadas", "calor", "tabla"],
+};
+
+const num = (x: number, uno: string, muchos: string): string => `${x} ${x === 1 ? uno : muchos}`;
+
+/** Por qué una forma no se puede en este gráfico; `null` si se puede. */
+export function causaDe(forma: Ofrecida, c: ContextoDeForma): string | null {
+  const bat = esDeItems(c);
+  const e = bat ? conItems(c) : c;
+  const quien: [string, string] = c.tipo === "mapa" || c.tipo === "areas" ? ["área", "áreas"] : bat ? ["pregunta", "preguntas"] : ["respuesta", "respuestas"];
+  if ((forma === "donas" || forma === "apiladas") && c.multiple) return "Cada persona pudo marcar varias respuestas: no suman 100 %.";
+  if (forma === "donas") return c.g > MAX_DONAS ? "Hasta 3 grupos." : c.k > 6 ? "Hasta 6 respuestas." : cabe.donas(c) ? null : "No caben en este ancho.";
+  if (forma === "apiladas") {
+    if (c.tipo === "bateria") return n(c.items) * c.g > 12 ? `Son ${n(c.items) * c.g} filas: hasta 12.` : c.w < 900 ? "No caben en este ancho." : null;
+    return c.k > 7 ? "Hasta 7 respuestas." : cabe.apiladas(c) ? null : "No caben en este alto.";
+  }
+  if (forma === "pegadas") return cabe.pegadas(e) && !bat ? null : c.g > 4 ? "Hasta 4 grupos." : `No caben las ${num(e.k, ...quien)} con ${num(c.g, "grupo", "grupos")}.`;
+  if (forma === "puntos") return cabe.puntos(e) ? null : c.g > 5 ? "Hasta 5 grupos." : c.w < 436 + 56 * c.g ? "No caben en este ancho." : `No caben las ${num(e.k, ...quien)}.`;
+  if (forma === "cifras") return c.g > 4 ? "Hasta 4 grupos." : null;
+  if (forma === "superpuestas") return c.tipo === "radar" ? (c.g > 3 ? "Hasta 3 grupos." : c.w < 900 ? "No caben en este ancho." : null) : c.g > 5 ? "Hasta 5 grupos." : null;
+  if (forma === "paneles") return automatica(c).forma === "paneles" ? null : c.tipo === "mapa" ? (c.g > 4 ? "Hasta 4 grupos." : "No caben en este ancho.") : "Hasta 4 grupos.";
+  if (forma === "calor") return calorCabe(e) ? null : `No caben los ${c.g} grupos.`;
+  if (forma === "tabla") return !tablaDe(e) ? `No caben los ${c.g} grupos.` : c.g > 12 ? "Hasta 12 grupos." : null;
+  return null;
+}
+
+export type FormaOfrecida = { forma: FormaDeComparar; nombre: string; causa: string | null; auto: boolean };
+
+/** La lista "Ver como" de un gráfico: cada forma que ofrece su tipo, con su causa y la automática marcada. */
+export function verComo(c: ContextoDeForma): FormaOfrecida[] {
+  const auto = automatica(c).forma;
+  return (OFRECE[c.tipo] ?? []).map((f) => {
+    const forma: FormaDeComparar = f === "calor" ? calorDe(esDeItems(c) ? conItems(c) : c) : f;
+    return { forma, nombre: NOMBRES[f], causa: causaDe(f, c), auto: forma === auto };
+  });
+}
+
+/** La forma que se dibuja: la pedida si se puede; si no, la automática. */
+export function elegir(c: ContextoDeForma, pedida?: FormaDeComparar | "auto" | null): FormaElegida {
+  const a = automatica(c);
+  if (!pedida || pedida === "auto" || !a.forma) return a;
+  const o = verComo(c).find((x) => x.forma === pedida || (pedida === "calor" && x.forma === "calorGirado") || (pedida === "calorGirado" && x.forma === "calor"));
+  return o && !o.causa ? { forma: o.forma } : a;
+}
+
+/**
+ * Grupos que se comparan. Con más de 12, los 12 de mayor base, en el orden del cuestionario; nunca por su cifra.
+ * `elegidos`: los que marcó el lector (con dos o más con casos valen esos).
+ */
+export function gruposElegidos<T extends { cod: string; base: number }>(grupos: readonly T[], elegidos?: readonly string[] | null): T[] {
+  const con = grupos.filter((g) => g.base > 0);
+  if (elegidos && elegidos.length) {
+    const s = con.filter((g) => elegidos.includes(g.cod));
+    if (s.length >= 2) return s.slice(0, MAX_GRUPOS);
+  }
+  if (con.length <= MAX_GRUPOS) return con;
+  const dentro = new Set(
+    [...con]
+      .sort((a, b) => b.base - a.base)
+      .slice(0, MAX_GRUPOS)
+      .map((g) => g.cod),
+  );
+  return con.filter((g) => dentro.has(g.cod));
+}
+
+const admite = (f: FormaDeComparar | null, c: ContextoDeForma): boolean => f !== null && verComo(c).some((x) => x.forma === f && !x.causa);
+
+/** Dos gráficos de la misma familia toman la misma forma: la del que admite menos. */
+export function formaDeDos(c1: ContextoDeForma, c2: ContextoDeForma): [FormaDeComparar | null, FormaDeComparar | null] {
+  const a = automatica(c1).forma;
+  const b = automatica(c2).forma;
+  if (FAMILIA[c1.tipo] !== FAMILIA[c2.tipo] || a === b) return [a, b];
+  if (admite(a, c2)) return [a, a];
+  if (admite(b, c1)) return [b, b];
+  return [a, b];
+}
+
+// --- En la app ------------------------------------------------------------------------------------------------
+
+/** Formas que la app ya dibuja (tanda 1 de la sección 8 del diseño). */
+export const FORMAS_EN_LA_APP: ReadonlySet<FormaDeComparar> = new Set<FormaDeComparar>(["pegadas", "apiladas", "calor", "calorGirado"]);
+
+/** Tanda de la sección 8 en que llega cada forma que la app todavía no dibuja. */
+export const TANDA_DE_FORMA: Readonly<Partial<Record<FormaDeComparar, number>>> = {
+  donas: 2,
+  puntos: 3,
+  lista: 3,
+  superpuestas: 4,
+  tabla: 4,
+  cifras: 5,
+  paneles: 6,
+  emparejados: 6,
+  sustitucion: 6,
+};
+
+/** Cómo se nombra cada forma pendiente en la nota del gráfico que queda sin comparar. */
+const PENDIENTE: Readonly<Partial<Record<FormaDeComparar, string>>> = {
+  donas: "donas",
+  puntos: "puntos",
+  lista: "lista",
+  superpuestas: "líneas superpuestas",
+  tabla: "tabla",
+  cifras: "cifras",
+  paneles: "paneles",
+  emparejados: "puntos unidos",
+};
+
+/** La forma de un gráfico comparado en la app. */
+export type FormaComparada = {
+  /** La forma de la regla; `null` si no hay ninguna. */
+  forma: FormaDeComparar | null;
+  /** Se dibuja comparado. Si no, el gráfico queda como está y `motivo` dice por qué. */
+  enLaApp: boolean;
+  motivo: string | null;
+  /** Tanda en que llega la forma, si es una que la app todavía no dibuja. */
+  tanda: number | null;
+  contexto: ContextoDeForma;
+};
+
+/** La forma del gráfico en la app: la de la regla (o la común de la escena) si ya se dibuja; si no, su motivo. */
+export function formaEnLaApp(c: ContextoDeForma, comun?: FormaDeComparar | null): FormaComparada {
+  const e = elegir(c, comun ?? null);
+  if (e.forma === null) return { forma: null, enLaApp: false, motivo: e.causa ?? "Este gráfico no se compara.", tanda: null, contexto: c };
+  if (FORMAS_EN_LA_APP.has(e.forma)) return { forma: e.forma, enLaApp: true, motivo: null, tanda: null, contexto: c };
+  const motivo = e.forma === "sustitucion" ? "Aún no se compara un gráfico partido por otra pregunta." : `Aún no se compara en ${PENDIENTE[e.forma] ?? e.forma}.`;
+  return { forma: e.forma, enLaApp: false, motivo, tanda: TANDA_DE_FORMA[e.forma] ?? null, contexto: c };
+}
+
+/** Forma común de cada familia en la escena. */
+export type FormasDeLaEscena = ReadonlyMap<Familia, FormaDeComparar>;
+
+/**
+ * La forma común de los gráficos comparados de una escena, por familia: la automática de alguno que todos los de su
+ * familia admiten, empezando por el primero (con dos es `formaDeDos`). Una familia sin forma común no figura: cada
+ * gráfico toma la suya. `null` si no hay ninguno.
+ */
+export function formaDeLaEscena(formas: readonly FormaComparada[]): FormasDeLaEscena | null {
   if (!formas.length) return null;
-  return formas.includes("calor") ? "calor" : "agrupadas";
+  const porFamilia = new Map<Familia, ContextoDeForma[]>();
+  for (const f of formas) {
+    const fam = FAMILIA[f.contexto.tipo];
+    porFamilia.set(fam, [...(porFamilia.get(fam) ?? []), f.contexto]);
+  }
+  const out = new Map<Familia, FormaDeComparar>();
+  for (const [fam, ctxs] of porFamilia) {
+    if (ctxs.length < 2) continue;
+    const autos = ctxs.map((c) => automatica(c).forma);
+    if (ctxs.length === 2) {
+      const [a, b] = formaDeDos(ctxs[0], ctxs[1]);
+      if (a !== null && a === b) out.set(fam, a);
+      continue;
+    }
+    const comun = autos.find((f) => f !== null && ctxs.every((c, i) => autos[i] === f || admite(f, c)));
+    if (comun) out.set(fam, comun);
+  }
+  return out;
 }
