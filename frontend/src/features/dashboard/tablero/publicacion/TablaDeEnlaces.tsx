@@ -1,7 +1,8 @@
 /**
  * Publicación > Publicados, enlaces públicos (contrato de publicación en Cloudflare, 3.7): cada enlace con copiar y
  * abrir, la fecha de publicación, "En línea desde", su aviso (desactualizado, ya no está en la cuenta o de otro
- * proyecto) y las acciones "Reemplazar" y "Retirar". "Retirar" pide confirmación con la dirección que se borra.
+ * proyecto) y las acciones "Reemplazar" y "Retirar". "Retirar" es discreto en la fila y pide confirmación, en rojo, con la dirección que
+ * se borra.
  *
  * La lista sale de `GET /enlaces`: la cuenta unida con el registro del proyecto. Sin credencial la lista es solo
  * del proyecto y lo dice; si la cuenta no respondió, lo dice con la causa y se puede volver a pedir. Reemplazar
@@ -111,7 +112,7 @@ export function TablaDeEnlaces({ onAbrirConexiones }: { onAbrirConexiones: () =>
     {
       id: "acciones",
       encabezado: "Acciones",
-      ancho: 220,
+      ancho: 232,
       celda: (e) => (
         <span className="tablero-publicacion-enlace-acciones">
           {e.enEsteProyecto ? (
@@ -127,8 +128,9 @@ export function TablaDeEnlaces({ onAbrirConexiones }: { onAbrirConexiones: () =>
             </PulsoButton>
           ) : null}
           <PulsoButton
-            variant="danger"
+            variant="ghost"
             size="sm"
+            className="tablero-publicacion-retirar"
             disabled={!conCuenta}
             ayuda={conCuenta ? undefined : causaSinCuenta}
             onClick={() => setPorRetirar(e)}

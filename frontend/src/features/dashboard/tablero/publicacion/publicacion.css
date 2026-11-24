@@ -26,26 +26,19 @@
   line-height: 1.45;
 }
 
-.tablero-publicacion-paginas {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr));
-  gap: var(--pulso-space-2) var(--pulso-space-4);
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-
-.tablero-publicacion-paginas li {
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  min-width: 0;
-  padding-bottom: var(--pulso-space-2);
-  border-bottom: 1px solid var(--pulso-border);
+/* Un renglón por página a todo el ancho (`tablero-hoja-renglon`): el nombre y, al final, sus bloques. */
+.tablero-publicacion-paginas > li {
+  justify-content: space-between;
 }
 
 .tablero-publicacion-paginas strong {
+  min-width: 0;
   overflow-wrap: anywhere;
+}
+
+.tablero-publicacion-paginas span {
+  flex: none;
+  font-variant-numeric: tabular-nums;
 }
 
 .tablero-publicacion-paginas span,
@@ -154,22 +147,22 @@
 .tablero-publicacion-filtros li {
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-2);
+  gap: var(--pulso-space-1);
 }
 
+/* Las categorías son texto en columnas, no fichas: aquí no se pulsan. */
 .tablero-publicacion-categorias {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pulso-space-2);
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(112px, 100%), 1fr));
+  gap: var(--pulso-space-1) var(--pulso-space-3);
 }
 
 .tablero-publicacion-categorias > span {
-  padding: 3px var(--pulso-space-3);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-surface-2);
-  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  min-width: 0;
+  color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-medium);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
 }
 
 .tablero-publicacion-recorridos {
@@ -353,11 +346,13 @@
   line-height: 1.45;
 }
 
+/* La celda de la tabla no tiene margen arriba ni abajo: lo pone el contenido de dos líneas. */
 .tablero-publicacion-publicado {
   display: flex;
   flex-direction: column;
   gap: 2px;
   min-width: 0;
+  padding-block: var(--pulso-space-2);
   white-space: normal;
 }
 
@@ -373,12 +368,14 @@
 .tablero-publicacion-destino-eleccion {
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-2);
+  gap: var(--pulso-space-3);
   margin-top: var(--pulso-space-1);
   color: var(--pulso-text);
 }
 
+/* La nota pertenece al segmentado: queda pegada a él. */
 .tablero-publicacion-destino-nota {
+  margin-top: calc(-1 * var(--pulso-space-2));
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
 }
@@ -402,6 +399,16 @@
 
 .tablero-publicacion-nombre > .pulso-field {
   align-self: stretch;
+}
+
+/* El texto del enlace empieza donde el campo, no 8 px adentro. */
+.tablero-publicacion-nombre > .pulso-button--link {
+  margin-left: calc(-1 * var(--pulso-space-2));
+}
+
+/* El campo mide lo que el segmentado que tiene encima. */
+.tablero-publicacion-nombre .pulso-input {
+  --pulso-field-height: var(--pulso-control-height-accion, 32px);
 }
 
 /* La dirección armada bajo el campo; la causa, en el tono de error. Reserva su línea para que el diálogo no salte
@@ -482,6 +489,7 @@
   align-items: flex-start;
   gap: var(--pulso-space-1);
   min-width: 0;
+  padding-block: var(--pulso-space-2);
   white-space: normal;
 }
 
@@ -504,10 +512,23 @@
   gap: 0;
 }
 
+/* "Retirar" queda en su columna aunque la fila no tenga "Reemplazar" (un enlace de otro proyecto). */
 .tablero-publicacion-enlace-acciones {
-  display: inline-flex;
-  flex-wrap: wrap;
+  display: inline-grid;
+  grid-template-columns: 112px auto;
   gap: var(--pulso-space-2);
+}
+
+/* Discreto en la fila: el rojo aparece al pasar y, lleno, en la confirmación. */
+.pulso-button.tablero-publicacion-retirar {
+  grid-column: 2;
+  color: var(--pulso-text-soft);
+}
+
+.pulso-button.tablero-publicacion-retirar:hover:not(:disabled, [aria-disabled="true"]) {
+  border-color: var(--pulso-danger-border);
+  background: var(--pulso-danger-bg);
+  color: var(--pulso-danger-fg);
 }
 
 .tablero-publicacion-confirmacion {

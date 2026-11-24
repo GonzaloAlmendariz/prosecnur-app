@@ -22,8 +22,9 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Ban, CheckCircle2, Circle, Clock, FileWarning, FolderOpen, Globe2, KeyRound, Loader2, RotateCcw, ShieldCheck, UploadCloud, Users, XCircle } from "../../../../vendor/lucide-react";
 import { AccionesDeEnlace } from "./AccionesDeEnlace";
+import { conexionCompleta } from "../../../../api/publicacionCloudflare";
 import { DestinoDeEnlace, publicacionLista } from "./DestinoDeEnlace";
-import { direccionVisible, falloDelEnlace, TEXTO_CANCELADO, TEXTO_NO_RESPONDE, type AccionDelFallo } from "./modeloEnlace";
+import { direccionVisible, falloDelEnlace, TEXTO_CANCELADO, TEXTO_NO_RESPONDE, TEXTO_SIN_CONEXION, type AccionDelFallo } from "./modeloEnlace";
 import type { ResumenDelPaquete } from "../modelo/tipos";
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
 import {
@@ -182,6 +183,7 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
   let pie = null;
   if (dialogo === "revision" && resumen) {
     const apagado = destino === "enlace" && !lista;
+    const causaDelApagado = !conexionCompleta(conexion) ? TEXTO_SIN_CONEXION : nombre.consultando ? "Comprobando el nombre del enlace" : "Falta un nombre válido para el enlace";
     cuerpo = <Revision resumen={resumen} sinTerminar={sinTerminar} destino={<DestinoDeEnlace onAbrirConexiones={abrirConexiones} />} />;
     pie = (
       <>
@@ -190,6 +192,7 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
           variant="primary"
           size="sm"
           disabled={apagado}
+          ayuda={apagado ? causaDelApagado : undefined}
           onClick={() => {
             if (destino === "zip") onPublicar();
             else if (lista) onPublicarEnlace(lista.nombre, lista.reemplazar);

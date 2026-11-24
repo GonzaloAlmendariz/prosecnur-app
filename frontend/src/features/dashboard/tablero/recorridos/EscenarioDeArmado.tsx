@@ -1,8 +1,8 @@
 /**
  * Escenario de la vista de armado (prototipo aprobado, `armar.js` y `escenario.js` con `editable`): la escena
  * elegida dibujada con el escenario real (`escenas/Escenario`) a 16:9, tan grande como cabe en su zona, con la capa
- * de edición encima. Al pasar de una escena a otra viaja como al presentar. Al pie, su número y "Explorar el
- * tablero".
+ * de edición encima. Al pasar de una escena a otra viaja como al presentar. Pegado debajo, "Explorar el tablero"
+ * (el número de la escena lo dice la cabecera del panel).
  *
  * Mide si el titular cabe: el escenario baja su letra por escalones y, si ni el menor cabe, marca la escena
  * (`is-titular-largo`); el panel lo avisa.
@@ -52,15 +52,12 @@ export function EscenarioDeArmado({ alExplorar }: EscenarioDeArmadoProps) {
           <Escenario fuente={a.fuenteDelEscenario} escenas={a.escenas} indice={a.indice} movimientoReducido={c.movimientoReducido} alListo={alListo} />
           <CapaDeEdicion marco={marco} />
         </div>
-      </div>
-      <div className="tablero-arm-escenario-pie">
-        <span>{`Escena ${a.indice + 1} de ${a.recorrido.pasos.length}`}</span>
-        <span className="tablero-rec-escenario-acciones">
+        <div className="tablero-arm-escenario-pie">
           <PulsoButton variant="ghost" size="sm" onClick={alExplorar}>
             <MousePointer2 size={14} aria-hidden="true" />
             Explorar el tablero
           </PulsoButton>
-        </span>
+        </div>
       </div>
     </section>
   );

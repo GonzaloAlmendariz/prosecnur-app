@@ -5,6 +5,8 @@
  * Los grupos del panel son las secciones del inspector de Diseño (`inspector.css`). Solo tokens de la casa. */
 
 .tablero-arm {
+  /* Alto de las tres cabeceras (guion, escenario y panel, la única de dos líneas): comparten su borde inferior. */
+  --arm-cab: 48px;
   display: grid;
   grid-template-columns: 216px minmax(0, 1fr) 316px;
   gap: var(--pulso-space-3);
@@ -35,8 +37,8 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--pulso-space-2);
-  min-height: 46px;
-  padding: var(--pulso-space-2) 10px var(--pulso-space-2) 14px;
+  min-height: var(--arm-cab);
+  padding: var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-3);
   border-bottom: 1px solid var(--pulso-border);
 }
 
@@ -51,6 +53,13 @@
   gap: 2px;
 }
 
+/* Apagado con su causa: sin la caja que el hover pone. */
+.tablero-arm-guion-cab .pulso-button.pulso-button--icon.pulso-button--quiet[aria-disabled="true"]:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--pulso-text-faint);
+}
+
 /* --- Guion ---------------------------------------------------------------------------------- */
 
 .tablero-arm-guion-scroll {
@@ -58,8 +67,7 @@
   min-height: 0;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scrollbar-gutter: stable;
-  padding: 10px 6px 4px 6px;
+  padding: var(--pulso-space-3) var(--pulso-space-3) var(--pulso-space-2);
 }
 
 .tablero-arm-guion-lista {
@@ -74,9 +82,9 @@
 .tablero-arm-guion-item {
   position: relative;
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
+  grid-template-columns: 16px minmax(0, 1fr);
   align-items: start;
-  gap: var(--pulso-space-1);
+  gap: var(--pulso-space-2);
   touch-action: none;
 }
 
@@ -92,7 +100,7 @@
   margin: 0;
   padding: 0;
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   cursor: pointer;
 }
@@ -109,8 +117,7 @@
 }
 
 .tablero-arm-guion-num {
-  padding-top: 4px;
-  text-align: right;
+  padding-top: var(--pulso-space-1);
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-bold);
@@ -188,18 +195,18 @@
 
 .tablero-arm-guion-pie {
   flex: none;
-  padding: var(--pulso-space-2) 10px 10px;
+  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-3);
 }
 
 .tablero-arm-guion-nueva {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
+  gap: var(--pulso-space-2);
   width: 100%;
-  height: 38px;
+  height: 36px;
   border: 1px dashed var(--pulso-border-strong);
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: transparent;
   color: var(--pulso-text-soft);
   font: inherit;
@@ -226,7 +233,7 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
-  gap: 10px;
+  gap: var(--pulso-space-3);
 }
 
 .tablero-arm-cab {
@@ -236,8 +243,12 @@
   justify-content: space-between;
   flex-wrap: nowrap;
   gap: var(--pulso-space-2) var(--pulso-space-4);
-  min-height: 46px;
+  min-height: var(--arm-cab);
   min-width: 0;
+  /* El panel de Patrón se abre sobre el escenario. */
+  position: relative;
+  z-index: 4;
+  container: arm-cab / inline-size;
 }
 
 .tablero-arm-cab-acciones {
@@ -256,41 +267,35 @@
 }
 
 .tablero-arm-escenario-caja {
-  position: relative;
+  --arm-pie: 36px;
+  --arm-escenario: min(100cqw, calc((100cqh - var(--arm-pie)) * 16 / 9));
   flex: 1 1 auto;
   min-height: 0;
   container-type: size;
 }
 
-/* El escenario, 16:9 y tan grande como cabe: arriba y al centro, como el prototipo. */
+/* El escenario, 16:9 y tan grande como cabe con su pie: arriba y al centro, como el prototipo. */
 .tablero-arm-escenario-marco {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
+  position: relative;
   margin-inline: auto;
-  width: min(100cqw, calc(100cqh * 16 / 9));
+  width: var(--arm-escenario);
   aspect-ratio: 16 / 9;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   box-shadow: 0 0 0 1px var(--pulso-border-strong), var(--pulso-shadow-soft);
 }
 
 .tablero-arm-escenario-marco > .tb-esc-marco {
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
 }
 
+/* El pie va pegado al escenario y mide su ancho: su acción termina en el borde derecho de la escena. */
 .tablero-arm-escenario-pie {
-  flex: none;
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pulso-space-2);
-  min-width: 0;
-  padding: var(--pulso-space-1) 2px 0;
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-  font-variant-numeric: tabular-nums;
+  align-items: flex-end;
+  justify-content: flex-end;
+  width: var(--arm-escenario);
+  height: var(--arm-pie);
+  margin-inline: auto;
 }
 
 /* --- Capa de edición sobre la escena --------------------------------------------------------- */
@@ -306,7 +311,7 @@
   pointer-events: auto;
 }
 
-/* Pulsar la escena fuera de toda pieza suelta lo elegido. */
+/* Pulsar la escena fuera de toda pieza suelta lo elegido. Es la escena entera: no se encoge al apretar. */
 .tablero-arm-fondo {
   position: absolute;
   inset: 0;
@@ -315,6 +320,10 @@
   border: 0;
   background: transparent;
   cursor: default;
+}
+
+.tablero-arm-fondo:active {
+  transform: none;
 }
 
 .tablero-arm-fondo:focus-visible {
@@ -360,9 +369,9 @@
   resize: none;
   overflow: hidden;
   margin: 0;
-  padding: 3px 5px;
+  padding: var(--pulso-space-1);
   border: 0;
-  border-radius: 6px;
+  border-radius: 4px;
   background: var(--pulso-surface);
   color: var(--pulso-text);
   box-shadow: 0 0 0 2px var(--module-accent, var(--pulso-primary));
@@ -419,12 +428,13 @@
   align-items: flex-start;
   justify-content: center;
   gap: 0;
-  padding: var(--pulso-space-2) 14px;
+  padding: var(--pulso-space-1) var(--pulso-space-4);
 }
 
 .tablero-arm-panel-cab small {
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
+  line-height: 1.25;
   font-variant-numeric: tabular-nums;
 }
 
@@ -442,7 +452,7 @@
   overflow-y: auto;
   overscroll-behavior: contain;
   scrollbar-gutter: stable;
-  padding: 0 14px var(--pulso-space-2);
+  padding: 0 var(--pulso-space-4) var(--pulso-space-2);
 }
 
 .tablero-arm-avisos {
@@ -473,13 +483,14 @@
 .tablero-arm-plano-bloque {
   display: flex;
   flex: var(--plano-ancho, 3) 1 0%;
-  align-items: flex-start;
+  align-items: center;
   justify-content: flex-start;
+  gap: var(--pulso-space-1);
   min-width: min-content;
   position: relative;
-  min-height: 28px;
+  min-height: 32px;
   margin: 0;
-  padding: 5px 7px;
+  padding: 2px var(--pulso-space-1);
   border: 0;
   background: transparent;
   color: var(--pulso-text-soft);
@@ -505,6 +516,11 @@
   border-radius: 4px;
   background: var(--pulso-surface-2);
   transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-arm-plano-marca {
+  position: relative;
+  flex: none;
 }
 
 .tablero-arm-plano-bloque > span {
@@ -555,8 +571,8 @@
   align-items: flex-start;
   gap: var(--pulso-space-2);
   margin: 0;
-  padding: 10px var(--pulso-space-3);
-  border-radius: var(--pulso-radius);
+  padding: var(--pulso-space-3);
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-3);
   color: var(--pulso-text);
   font-size: var(--pulso-type-caption-size);
@@ -589,28 +605,31 @@
 .tablero-arm-clases {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
+  /* Un nombre de tres líneas agranda a todas las fichas, no solo a su fila. */
+  grid-auto-rows: 1fr;
   gap: var(--pulso-space-2);
 }
 
 .tablero-arm-opcion {
   display: flex;
   flex-direction: column;
-  gap: 6px;
+  /* La miniatura y el nombre llenan la ficha desde el mismo borde (la regla global los centra). */
+  align-items: stretch;
+  gap: var(--pulso-space-2);
   min-width: 0;
   margin: 0;
-  padding: 7px 7px 6px;
+  padding: var(--pulso-space-2);
   border: 0;
-  border-radius: 8px;
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface);
   box-shadow: 0 0 0 1px var(--pulso-border);
   color: var(--pulso-text-soft);
   font: inherit;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-medium);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
   line-height: 1.25;
   text-align: left;
   white-space: normal;
-  overflow-wrap: anywhere;
   cursor: pointer;
   transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
 }
@@ -689,8 +708,8 @@
   display: flex;
   flex-direction: column;
   gap: var(--pulso-space-2);
-  padding: 9px 10px 10px;
-  border-radius: 8px;
+  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-3);
+  border-radius: var(--pulso-control-radius);
   background: var(--pulso-surface-2);
 }
 
@@ -701,7 +720,7 @@
 .tablero-arm-tarjeta-cab {
   display: flex;
   align-items: center;
-  gap: 9px;
+  gap: var(--pulso-space-2);
   min-width: 0;
   color: var(--pulso-text-soft);
 }
@@ -810,38 +829,60 @@
 .tablero-arm-anadir {
   display: flex;
   flex-wrap: wrap;
-  gap: 6px;
+  gap: var(--pulso-space-2);
 }
 
 .tablero-arm-anadir .tablero-arm-anadir-boton {
-  flex: 1 1 calc(50% - 3px);
+  flex: 1 1 calc(50% - var(--pulso-space-1));
   justify-content: flex-start;
   min-width: max-content;
 }
 
 /* --- Escritorio compacto ------------------------------------------------------------------------ */
 
-/* La cabecera del escenario cabe en una línea: el estilo queda en sus miniaturas y la impresión en su ícono, los dos
-   con su nombre accesible; en la ventana más angosta, también el rótulo "Estilo". */
-@media (max-width: 1599px) {
-  .tablero-arm .tablero-rec-estilo b,
-  .tablero-arm .tablero-rec-imprimir-rotulo {
+/* La cabecera del escenario cabe en una línea según su propio ancho (no el de la ventana: las columnas laterales
+   cambian con ella). Primero la impresión queda en su ícono; después se van el rótulo "Estilo" y el ancho de las
+   miniaturas; los nombres de los estilos son lo último. Todo conserva su nombre accesible. */
+@container arm-cab (max-width: 1039px) {
+  .tablero-rec-imprimir-rotulo {
     display: none;
   }
 }
 
-@media (max-width: 1100px) {
-  .tablero-arm .tablero-rec-estilos-rot {
+@container arm-cab (max-width: 823px) {
+  .tablero-rec-estilos-rot {
     display: none;
+  }
+}
+
+@container arm-cab (max-width: 787px) {
+  .tablero-rec-estilo-mini {
+    width: 28px;
+  }
+}
+
+@container arm-cab (max-width: 747px) {
+  .tablero-rec-estilo-mini {
+    display: none;
+  }
+}
+
+@container arm-cab (max-width: 639px) {
+  .tablero-rec-estilo b {
+    display: none;
+  }
+
+  .tablero-rec-estilo-mini {
+    display: block;
+    width: 40px;
   }
 }
 
 @media (max-width: 1279px) {
   .tablero-arm {
     grid-template-columns: 172px minmax(0, 1fr) 284px;
-    gap: 10px;
+    gap: var(--pulso-space-2);
   }
-
 }
 
 @media (max-width: 1100px) {

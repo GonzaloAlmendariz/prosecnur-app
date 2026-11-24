@@ -7,6 +7,8 @@
  * con la cifra que el motor publica con el filtro del paso (W2).
  */
 
+import { useId } from "react";
+
 import { Segmentado } from "../editor/controles/Segmentado";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
@@ -40,6 +42,7 @@ function datoLibre(paso: Paso, opciones: readonly OpcionDeAncla[]): string | nul
 
 export function GrupoAnotaciones({ recorrido, paso, opciones }: GrupoAnotacionesProps) {
   const comparacion = paso.maqueta === "comparacion";
+  const idCausa = useId();
   const sinDatos = !opciones.a.length && !opciones.b.length;
   const agregar = (tipo: TipoAnotacion) => {
     const lado = comparacion ? "a" : null;
@@ -55,12 +58,12 @@ export function GrupoAnotaciones({ recorrido, paso, opciones }: GrupoAnotaciones
     <SeccionDelInspector titulo="Anotaciones" resumen={paso.anotaciones.length ? String(paso.anotaciones.length) : undefined}>
       <div className="tablero-rec-anot-botones" role="group" aria-label="Agregar una anotación">
         {TIPOS_ANOTACION.map((tipo) => (
-          <PulsoButton key={tipo} variant="secondary" size="sm" disabled={sinDatos} onClick={() => agregar(tipo)}>
+          <PulsoButton key={tipo} variant="secondary" size="sm" aria-disabled={sinDatos || undefined} aria-describedby={sinDatos ? idCausa : undefined} onClick={() => !sinDatos && agregar(tipo)}>
             {NOMBRES_DE_ANOTACION[tipo]}
           </PulsoButton>
         ))}
       </div>
-      {sinDatos ? <p className="tablero-rec-panel-nota">Este gráfico no tiene filas ni áreas a las que anclar una anotación.</p> : null}
+      {sinDatos ? <p id={idCausa} className="tablero-rec-panel-nota">Este gráfico no tiene filas ni áreas a las que anclar una anotación.</p> : null}
       {paso.anotaciones.length ? (
         <ul className="tablero-rec-anot-lista" data-qa-geometry-group="tablero/recorridos-anotaciones" data-qa-geometry-contract="intrinsic">
           {paso.anotaciones.map((a) => {

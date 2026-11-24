@@ -36,7 +36,7 @@
   align-items: center;
   gap: var(--pulso-space-3);
   min-width: 0;
-  padding: 9px var(--pulso-space-3) 9px var(--pulso-space-4);
+  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-2) var(--pulso-space-4);
   border-bottom: 1px solid var(--pulso-border);
 }
 
@@ -62,11 +62,6 @@
   font-weight: var(--pulso-weight-semibold);
 }
 
-.tablero-rec-estilos-grupo {
-  display: inline-flex;
-  gap: var(--pulso-space-1);
-}
-
 .tablero-rec-estilo {
   display: inline-flex;
   align-items: center;
@@ -77,7 +72,7 @@
 .tablero-rec-estilo-mini {
   display: block;
   flex: none;
-  width: 56px;
+  width: 40px;
   border-radius: 4px;
   box-shadow: 0 0 0 1px var(--pulso-border);
 }
@@ -87,8 +82,7 @@
 }
 
 .tablero-rec-estilo b {
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
+  font-weight: inherit;
 }
 
 .tablero-rec-cuerpo {
@@ -239,7 +233,7 @@
   justify-content: center;
   gap: 6px;
   width: calc(100% - 32px);
-  height: 40px;
+  height: 36px;
   margin: var(--pulso-space-3) 0 0 32px;
   border: 1px dashed var(--pulso-border-strong);
   border-radius: 8px;
@@ -276,7 +270,7 @@
   position: relative;
   flex: 1 1 auto;
   min-height: 0;
-  margin: 22px 26px 6px;
+  margin: var(--pulso-space-6) var(--pulso-space-6) var(--pulso-space-2);
   container-type: size;
 }
 
@@ -298,7 +292,7 @@
   justify-content: space-between;
   gap: var(--pulso-space-2);
   min-width: 0;
-  padding: 2px var(--pulso-space-4) var(--pulso-space-2) 26px;
+  padding: var(--pulso-space-1) var(--pulso-space-4) var(--pulso-space-2) var(--pulso-space-6);
   color: var(--pulso-text-soft);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
@@ -322,7 +316,7 @@
   align-items: center;
   gap: var(--pulso-space-2);
   min-width: 0;
-  padding: 10px var(--pulso-space-3) 10px 14px;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
   border-bottom: 1px solid var(--pulso-border);
 }
 
@@ -605,6 +599,15 @@
   gap: var(--pulso-space-1);
 }
 
+/* Apagado con su causa (sigue en el recorrido del teclado): sin el hover del botón fantasma. */
+.pulso-button.tablero-rec-imprimir[aria-disabled="true"],
+.pulso-button.tablero-rec-imprimir[aria-disabled="true"]:hover {
+  border-color: transparent;
+  background: transparent;
+  color: var(--pulso-text-faint);
+  cursor: not-allowed;
+}
+
 /* Patrón de lámina: panel desplegable bajo su botón (prototipo, `.tb-rec-patron`). */
 .tablero-rec-patron {
   position: relative;
@@ -715,8 +718,8 @@
   place-items: center;
   min-width: 18px;
   height: 18px;
-  padding: 0 5px;
-  border-radius: 999px;
+  padding: 0 var(--pulso-space-1);
+  border-radius: var(--pulso-radius-chip);
   background: var(--module-accent, var(--pulso-module-dashboard));
   color: var(--pulso-surface);
   font-size: var(--pulso-type-micro-size);
@@ -727,16 +730,19 @@
 /* Explorando el tablero desde una lámina: barra al pie de la Vista previa (prototipo, `.tb-rec-barra--explora`). */
 .tablero-rec-explorando {
   position: fixed;
-  z-index: 1800;
-  left: 50%;
-  bottom: 18px;
+  z-index: var(--pulso-z-flyout);
+  /* Centrada por márgenes y no con un desplazamiento: la entrada anima `transform` y solo debe subir. */
+  right: 0;
+  left: 0;
+  bottom: var(--pulso-space-4);
   display: flex;
   align-items: center;
   gap: var(--pulso-space-3);
-  max-width: min(760px, calc(100vw - 24px));
-  padding: var(--pulso-space-2) 10px var(--pulso-space-2) var(--pulso-space-4);
-  border-radius: 14px;
-  transform: translateX(-50%);
+  width: fit-content;
+  max-width: min(760px, calc(100vw - 2 * var(--pulso-space-3)));
+  margin-inline: auto;
+  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-2) var(--pulso-space-4);
+  border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
   box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-popover);
   animation: pulso-mov-sube var(--motion-dur-base) var(--motion-ease-out);
@@ -757,18 +763,8 @@
     grid-template-columns: 176px minmax(0, 1fr) 280px;
   }
 
-  .tablero-rec-estilo b,
-  .tablero-rec-estilos-rot {
-    display: none;
-  }
-
   .tablero-rec-escenario-caja {
     margin: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-1);
-  }
-
-  /* En escritorio compacto la impresión queda como ícono, con su nombre accesible. */
-  .tablero-rec-imprimir-rotulo {
-    display: none;
   }
 }
 

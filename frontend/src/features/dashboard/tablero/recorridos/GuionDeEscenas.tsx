@@ -118,7 +118,7 @@ export function GuionDeEscenas({ alElegir, alMover, alDuplicar, alBorrar, alNuev
           <PulsoButton variant="icon" size="sm" aria-label="Duplicar la escena" ayuda="Duplicar la escena" atajo={nombreDeAtajo("D")} onClick={alDuplicar}>
             <Copy size={15} aria-hidden="true" />
           </PulsoButton>
-          <PulsoButton variant="icon" size="sm" aria-label="Borrar la escena" ayuda="Borrar la escena" atajo="Supr" disabled={unaSola} onClick={alBorrar}>
+          <PulsoButton variant="icon" size="sm" aria-label="Borrar la escena" ayuda={unaSola ? "Es la única escena del recorrido" : "Borrar la escena"} atajo={unaSola ? undefined : "Supr"} aria-disabled={unaSola || undefined} onClick={() => !unaSola && alBorrar()}>
             <Trash2 size={15} aria-hidden="true" />
           </PulsoButton>
         </span>

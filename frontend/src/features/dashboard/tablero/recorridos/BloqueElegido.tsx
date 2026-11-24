@@ -35,6 +35,7 @@ export function BloqueElegido({ nombreDe }: { nombreDe: (id: string) => string }
   const distintos = bloquesDistintos(a.escena);
   const enComposicionConPrincipal = distintos.length > 1 && a.escena.composicion !== "pagina" && a.escena.composicion !== "comparacion";
   const esPrincipal = (a.escena.encuadre.principal ?? distintos[0]) === bloque;
+  const esUnico = distintos.length < 2 && a.escena.composicion !== "pagina";
   const rotulos = rotulosDelBloque(a.tablero, x.pagina, x.original);
   const cambiar = (cambios: Parameters<typeof cambiarEntrada>[3]) => a.editar((e) => cambiarEntrada(e, bloque, lado, cambios));
   return (
@@ -94,15 +95,17 @@ export function BloqueElegido({ nombreDe }: { nombreDe: (id: string) => string }
       ) : null}
       <div className="tablero-arm-tarjeta-acciones">
         {enComposicionConPrincipal ? (
-          <PulsoButton variant="secondary" size="sm" disabled={esPrincipal} onClick={() => a.editar((e) => ponerPrincipal(e, bloque))}>
+          <PulsoButton variant="secondary" size="sm" aria-disabled={esPrincipal || undefined} onClick={() => !esPrincipal && a.editar((e) => ponerPrincipal(e, bloque))}>
             {esPrincipal ? "Es el principal" : "Hacer principal"}
           </PulsoButton>
         ) : null}
         <PulsoButton
           variant="secondary"
           size="sm"
-          disabled={distintos.length < 2 && a.escena.composicion !== "pagina"}
+          aria-disabled={esUnico || undefined}
+          ayuda={esUnico ? "Es el único gráfico de la escena" : undefined}
           onClick={() => {
+            if (esUnico) return;
             useRecorridosStore.getState().elegirEnEscena(null);
             a.editar((e) => quitarBloque(e, bloque));
           }}

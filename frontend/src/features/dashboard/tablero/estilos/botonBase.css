@@ -1,5 +1,5 @@
 /*
- * Base de los botones propios de Diseño, del editor y de la barra del módulo.
+ * Base de los botones propios de Diseño, del editor, de la barra del módulo y de Armar.
  *
  * `app/theme.css` viste a todo `button` de la app: degradado, borde, brillo, sombra, texto centrado en una línea y un
  * salto de un píxel al pasar el puntero. Un botón del kit (`PulsoButton`) lo anula; un botón propio del tablero (una
@@ -17,7 +17,16 @@ button:where(
   .tablero-bib-pestana,
   .tablero-insp-pestana,
   .tablero-insp-sec-cab,
-  .tablero-colores-muestra
+  .tablero-colores-muestra,
+  .tablero-arm-fondo,
+  .tablero-arm-pieza,
+  .tablero-arm-tarjeta-boton,
+  .tablero-arm-opcion,
+  .tablero-arm-guion-boton,
+  .tablero-arm-guion-nueva,
+  .tablero-arm-plano-bloque,
+  .tablero-rec-tira-boton,
+  .tablero-rec-tira-nueva
 ) {
   min-height: 0;
   justify-content: flex-start;
@@ -40,7 +49,16 @@ button:where(
   .tablero-bib-pestana,
   .tablero-insp-pestana,
   .tablero-insp-sec-cab,
-  .tablero-colores-muestra
+  .tablero-colores-muestra,
+  .tablero-arm-fondo,
+  .tablero-arm-pieza,
+  .tablero-arm-tarjeta-boton,
+  .tablero-arm-opcion,
+  .tablero-arm-guion-boton,
+  .tablero-arm-guion-nueva,
+  .tablero-arm-plano-bloque,
+  .tablero-rec-tira-boton,
+  .tablero-rec-tira-nueva
 ):where(:hover:not(:active)) {
   transform: none;
 }

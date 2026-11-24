@@ -9,11 +9,11 @@ import { describe, expect, it } from "vitest";
  * `app/theme.css` pone degradado, borde, brillo, sombra, texto centrado y un salto al pasar el puntero en todo
  * `button`. El módulo ya lo había anulado por separado en tres hojas (`menu.css`, `tarjeta.css`, `controles.css`)
  * y en otras no: de ahí los halos, los rótulos cortados y los segmentados grises. `estilos/botonBase.css` lo quita
- * una vez para las clases de Diseño, el editor y la barra.
+ * una vez para las clases de Diseño, el editor, la barra y Armar.
  *
  * Un `<button>` nuevo usa `PulsoButton`, suma su clase a esa hoja o la anula en la suya (una regla de la clase sola con
- * borde, fondo y sombra, como las de la sala, que llevan sus propias medidas). Las clases de las demás superficies (Armar,
- * lector publicado y sala) están en `PENDIENTES`: la lista solo puede achicarse.
+ * borde, fondo y sombra, como las de la sala, que llevan sus propias medidas). Las clases de las demás superficies (lector
+ * publicado y sala) están en `PENDIENTES`: la lista solo puede achicarse.
  */
 
 const TABLERO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -25,16 +25,6 @@ const DEL_KIT = new Set(["pulso-select-trigger"]);
 
 /** Clases de otras superficies que todavía no entran en la base, por la primera clase del botón. */
 const PENDIENTES = new Set([
-  // Armar un recorrido
-  "tablero-arm-fondo",
-  "tablero-arm-pieza",
-  "tablero-arm-tarjeta-boton",
-  "tablero-arm-opcion",
-  "tablero-arm-guion-boton",
-  "tablero-arm-guion-nueva",
-  "tablero-arm-plano-bloque",
-  "tablero-rec-tira-boton",
-  "tablero-rec-tira-nueva",
   // Lector publicado
   "tb-ficha",
   "tb-lector-boton",
