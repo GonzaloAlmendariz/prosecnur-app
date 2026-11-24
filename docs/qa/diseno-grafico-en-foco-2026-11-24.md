@@ -1,6 +1,6 @@
 # Gráfico en foco y lenguaje común del Dashboard: especificación de interacción
 
-Propuesta del 2026-11-24, sin aprobar: Gonzalo aprueba el prototipo. Pedido textual y desglose en `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
+Propuesta del 2026-11-24. Gonzalo pidió construirla guiándose del prototipo, sin esperar su visto bueno, y seguir mejorándola; las decisiones de la sección 8 se tomaron por la opción recomendada y quedan para su revisión. Pedido textual y desglose en `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
 
 **Resumen**
 1. Una sola idea: lo que se ve es un paso (disposición, condiciones y tarjeta) y cada escena tiene su hilo de pasos. Foco, dos a la vista, relación, respuestas, deshacer, frente al total y ficha editable son pasos de ese hilo.
