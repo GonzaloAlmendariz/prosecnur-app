@@ -673,6 +673,15 @@ Los seis tipos que esperaban al prototipo (cruce, dispersión, cobertura, línea
 
 Regla desde ahora: toda verificación de pantalla del tablero trae su comparación contra la captura del prototipo, vista por vista, y el lead no aprueba sin ella.
 
+- App, tablero publicado y prototipo tienen que ser iguales (Gonzalo, 2026-11-24, textual: "¿por qué el html local no se parece al de la app y el prototipo? Se supone que son exactamente iguales (la app debería ser el ideal que el prototipo plantea)"). Causa, comprobada en el código (`frontend/src/visor-tablero/` y sus imports): el tablero publicado es un programa aparte que reutiliza de la app los bloques, la página, la barra de filtros, la lámina y el escenario, pero tiene escrita por su cuenta la envoltura: cabecera (`VisorApp.tsx` y los estilos de su `index.html`), pestañas (`PestanasDelVisor.tsx`), entrada a recorridos (`EntradaDeRecorridos.tsx`), recorrido y su barra (`RecorridoDelVisor.tsx`) y `visor.css`. Se escribió dos veces porque el visor no puede importar las primitivas del kit (`src/components`), para pesar poco, y las dos versiones se separaron. Además el archivo que Gonzalo abrió se exportó a las 15:20, antes de los cambios de la tarde (bloques que llenan su caja, cuerpo de barras, mapas, comparar). Regla que sale de aquí: una sola fuente; la envoltura del publicado y la Vista previa de la app son los mismos componentes, y la vara de las dos es el prototipo.
+
+| # | Qué hay que igualar | Estado |
+|---|---|---|
+| P1 | Inventario de diferencias a tres bandas (prototipo, Vista previa de la app, archivo publicado) sobre el mismo tablero, vista por vista, con capturas lado a lado | pendiente |
+| P2 | Envoltura única: cabecera, pestañas, filtros, entrada a recorridos y barra de la sala como componentes de `tablero/` sin dependencia del kit, usados por la app y por el visor | pendiente |
+| P3 | Contrato que falle si el visor vuelve a tener una envoltura propia (estilos de cabecera o barra fuera de la hoja compartida) | pendiente |
+| P4 | Toda entrega del tablero se cierra con la comparación a tres bandas; y un archivo publicado que se le muestre a Gonzalo se exporta DESPUÉS del último cambio | regla vigente |
+
 - Páginas sin vacíos y mapas por pulir (Gonzalo, 2026-11-24, mirando el tablero armado con el estudio real, textual: "no entiendo por qué en el caso real de ccss optar por cuadros que dejan bloques de un reducido de alto o de ancho, usemos todo el espacio que tenemos, que las pestañas tengan gráficos simétricos y elegantes o que ocupen todo el ancho, pero que todo se vea bien y no vacío, especial cuidado con los gráficos de mapas que creo que aún les falta mucho por pulir"). Cómo se comprobó: el lead abrió las capturas `p-general-1440-0.png` y `p-general-1440-1.png` de la carpeta temporal `ccss-real/capturas/` (no van al repo: son del estudio real).
 
 | # | Qué se ve | Causa | Estado |
