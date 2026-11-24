@@ -107,7 +107,12 @@ TABLERO_PAQUETE_CLAVES <- c(
   "bases", "predeterminada", "base_datos", "rotulo_base", "comparar_bases", "origen",
   # casos del estudio por base en indice.resumen (dashboard_tablero_paquete_estudio.R; la
   # ficha del estudio, ficha.json, usa las claves de la ficha técnica)
-  "casos_por_base"
+  "casos_por_base",
+  # aviso de un cruce cuyos grupos no suman la base del total (dashboard_tablero_cruce_otra_base.R)
+  "base_total", "base_grupos", "sin_respuesta",
+  # animación al comparar (dashboard_tablero_animacion.R). Va dentro de `tema`, que es un contenedor
+  # libre; se nombra aquí porque sus valores son cerrados y tiene que viajar aunque `tema` deje de serlo.
+  "animacion_comparar"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,

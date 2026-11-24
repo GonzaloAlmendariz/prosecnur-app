@@ -931,7 +931,8 @@ TABLERO_TOPE_VARIABLES <- 2L
       codigo = "sin_configuracion_de_cruces",
       mensaje = "Cruces no tiene variables de cruce configuradas para esta base: el cruce se calcula sin exclusiones de categorías.")
   }
-  out <- list(base = base, avisos = avisos, celdas = list(), multiple = multiple, orden = fc$orden)
+  out <- list(base = base, avisos = avisos, celdas = list(), multiple = multiple, orden = fc$orden,
+              cuenta = .tablero_cruce_cuenta(tb, segmento, fc, g, tdata))   # dashboard_tablero_cruce_otra_base.R
   if (isTRUE(tb$sin_datos)) return(out)
   e <- tb$estratos[[segmento]]
   if (is.null(e)) {
@@ -1079,6 +1080,8 @@ TABLERO_TOPE_VARIABLES <- 2L
     res <- .tablero_medida_cruce(fuente, corte, var, consulta$cruce, minimo,
                                  complementaria = .tablero_complementaria_aplica(var, corte, filtros, consulta$cruce %||% ""),
                                  universo = universo)
+    # Grupos que no suman la base del total (dashboard_tablero_cruce_otra_base.R).
+    res$avisos <- c(res$avisos, .tablero_cruce_aviso_otra_base(fuente, var, corte, res$cuenta, minimo))
   } else {
     data <- .tablero_filtrar(fuente$data, corte)
     res <- switch(medida,

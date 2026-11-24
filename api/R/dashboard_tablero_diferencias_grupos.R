@@ -106,8 +106,12 @@
 .tablero_dif_cruce <- function(ctx, var, por, lector, objetivos) {
   q <- list(medida = "cruce", variables = list(var), cruce = por, filtro = ctx$fijos$bloque)
   resolver <- function(agrupaciones) {
-    .tablero_resolver_consulta(ctx$fuente, q, lector, ctx$minimo, filtros = ctx$filtros, agrupaciones = agrupaciones,
-                               filtro_pagina = ctx$fijos$pagina)
+    r <- .tablero_resolver_consulta(ctx$fuente, q, lector, ctx$minimo, filtros = ctx$filtros, agrupaciones = agrupaciones,
+                                    filtro_pagina = ctx$fijos$pagina)
+    # La tarjeta dice las dos bases con su aviso `total_sobre_otra_base` (sección 20.3): no repite el del cruce
+    # (dashboard_tablero_cruce_otra_base.R), que cuenta lo mismo.
+    r$avisos <- Filter(function(a) !identical(a$codigo, TABLERO_AVISO_GRUPOS_OTRA_BASE), r$avisos)
+    r
   }
   grupos <- Filter(function(o) identical(o$tipo, "agrupacion"), objetivos)
   if (!length(grupos)) return(list(cruce = resolver(ctx$agrupaciones), falla = NULL))

@@ -5,7 +5,8 @@
 #   schema        "tablero/v1"
 #   revision      entero; cada escritura manda `expected_revision` (409 si no coincide)
 #   identidad     titulo, subtitulo, logos[{id, alt}]
-#   tema          objeto libre; solo se validan los tipos (valores escalares)
+#   tema          objeto libre; solo se validan los tipos (valores escalares), salvo
+#                 animacion_comparar: vuelo, division o fundido (dashboard_tablero_animacion.R)
 #   bases         {predeterminada, rotulos}: la base que heredan las páginas y el
 #                 rótulo visible de cada base (dashboard_tablero_bases.R)
 #   paletas       {base_datos: {lista: {codigo: "#RRGGBB"}}}
@@ -165,7 +166,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
         sprintf("El valor '%s' del tema debe ser un texto, un número o un sí/no.", k), campo = k)
     }
   }
-  x
+  .tablero_norm_animacion_comparar(x)   # valores cerrados (dashboard_tablero_animacion.R)
 }
 
 .tablero_norm_cortes <- function(x) {

@@ -16,7 +16,8 @@
     "radio": 8,
     "paleta": "pulso",
     "tipografia": "editorial",
-    "fondo": null
+    "fondo": null,
+    "animacion_comparar": "division"
   },
   "paletas": {
     "Monitoreo territorial": {
