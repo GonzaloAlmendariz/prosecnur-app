@@ -13,6 +13,7 @@
  */
 
 import {
+  causaDeNoGuardar,
   compararFueraDeLaActiva,
   conComparar,
   conFiltro,
@@ -34,7 +35,6 @@ import {
 } from "../modelo/consultasEnVivo";
 import type { Escena, Filtro } from "../modelo/tipos";
 import { recortesDistintos } from "../bloques/recorteDistintivo";
-import { CAUSA_TARJETA_SIN_GUARDAR } from "../modelo/tarjetaDeDiferencias";
 
 export type GrupoDelBuscador = "Guion" | "Filtrar" | "Comparar por" | "Traer un gráfico";
 
@@ -115,11 +115,16 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
   const salida: AccionDelBuscador[] = [];
   const rotulo = (f: Filtro) => rotuloDeFiltroEnVivo(ctx.tablero, ctx.preguntas, f);
 
-  // Guion: quitar lo hecho en vivo, volver y guardar.
-  if (hayVivo(vivo)) {
+  // Guion: quitar lo hecho en vivo, volver y guardar; la tarjeta que se ve, abierta en vivo o guardada, se puede cerrar.
+  const cerrarLaTarjeta: AccionDelBuscador[] =
+    vivo.tarjeta || actual.escena.estado.diferencias
+      ? [{ clave: "cerrar-tarjeta", grupo: "Guion", texto: "Cerrar la tarjeta de diferencias", causa: null, hecho: { tipo: "estado", estado: sinTarjeta(vivo, escena) } }]
+      : [];
+  if (!hayVivo(vivo)) salida.push(...cerrarLaTarjeta);
+  else {
     salida.push({ clave: "volver", grupo: "Guion", texto: "Volver al guion", pista: "Esc", causa: null, hecho: { tipo: "volver" } });
-    salida.push({ clave: "guardar", grupo: "Guion", texto: "Guardar como escena", causa: vivo.tarjeta ? CAUSA_TARJETA_SIN_GUARDAR : null, hecho: { tipo: "guardar" } });
-    if (vivo.tarjeta) salida.push({ clave: "cerrar-tarjeta", grupo: "Guion", texto: "Cerrar la tarjeta de diferencias", causa: null, hecho: { tipo: "estado", estado: sinTarjeta(vivo) } });
+    salida.push({ clave: "guardar", grupo: "Guion", texto: "Guardar como escena", causa: causaDeNoGuardar(actual.escena, vivo), hecho: { tipo: "guardar" } });
+    salida.push(...cerrarLaTarjeta);
     if (vivo.resaltada) {
       const u = ubicar(ctx.tablero, actual.recorrido.graficos, vivo.resaltada.bloque);
       const nombre = u ? ctx.nombreDe(u.bloque, u.pagina) : "";

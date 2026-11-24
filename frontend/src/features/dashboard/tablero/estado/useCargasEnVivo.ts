@@ -22,6 +22,7 @@
 import { useMemo, useRef } from "react";
 
 import { useResultados } from "./useResultados";
+import { crearUseTarjetaEnVivo } from "./useTarjetasDeEscena";
 import { usarVivo } from "./useVivoStore";
 import { EscenarioConVivo } from "../vista/EscenarioConVivo";
 import { territorioDePagina } from "../modelo/bases";
@@ -89,7 +90,7 @@ export function crearUseCargasEnVivo(ctx: Contexto): UsarCargasDeEscena {
   };
 }
 
-export type DatosDeLaFuenteEnVivo = Omit<FuenteDeEscenas, "useCargas" | "recorrido"> & {
+export type DatosDeLaFuenteEnVivo = Omit<FuenteDeEscenas, "useCargas" | "useTarjeta" | "recorrido"> & {
   recorrido: Recorrido | null;
   guardado: Tablero | null;
   rotulo: (variable: string) => string;
@@ -104,10 +105,11 @@ export type DatosDeLaFuenteEnVivo = Omit<FuenteDeEscenas, "useCargas" | "recorri
 export function useFuenteDeEscenasEnVivo(d: DatosDeLaFuenteEnVivo): FuenteDeEscenas | null {
   const { tablero, guardado, rotulo, activa = null, recorrido, resolver } = d;
   const useCargas = useMemo(() => crearUseCargasEnVivo({ tablero, guardado, rotulo, activa, resolver }), [tablero, guardado, rotulo, activa, resolver]);
+  const useTarjeta = useMemo(() => (recorrido ? crearUseTarjetaEnVivo({ tablero, guardado, recorrido, activa, rotulo }) : undefined), [tablero, guardado, recorrido, activa, rotulo]);
   const { estudio, ficha, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes } = d;
   const vivo = useMemo((): CapacidadEnVivo => ({ usar: usarVivo, Componente: EscenarioConVivo, activa }), [activa]);
   return useMemo(
-    () => (recorrido ? { tablero, recorrido, estudio, ficha, useCargas, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes, vivo } : null),
-    [tablero, recorrido, estudio, ficha, useCargas, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes, vivo],
+    () => (recorrido ? { tablero, recorrido, estudio, ficha, useCargas, useTarjeta, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes, vivo } : null),
+    [tablero, recorrido, estudio, ficha, useCargas, useTarjeta, categorias, imagenes, geo, errorDeGeo, listas, enunciados, avisoSinBloque, conAusentes, vivo],
   );
 }

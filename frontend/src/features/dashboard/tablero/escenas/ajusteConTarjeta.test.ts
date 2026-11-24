@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
-import { ajustarBloque, ajustarBloquesDeEscena, dejarFueraLoQueNoCabe } from "./ajuste";
+import { ajustarBloque, ajustarBloquesDeEscena, dejarFueraLoQueNoCabe, sinRepetirMovimientos } from "./ajuste";
 import { ANCHO_DE_LA_TARJETA } from "./lateral";
 import { LETRA_MINIMA_CON_LATERAL, repartir, repartirPagina, ZONA, ZOOM_MINIMO, zonaConLateral } from "./reparto";
 
@@ -43,6 +43,66 @@ describe("antes de dejar una fila fuera, el bloque se aprieta por escalones", ()
     const slot = bloque(() => 900);
     expect(ajustarBloque(slot)?.lleno).toBe(true);
     expect(slot.dataset.compacto).toBe("minimo");
+  });
+});
+
+describe("si algo queda fuera, lo que queda respira", () => {
+  /** Un bloque de seis filas en un cuerpo de 100 px: cada fila mide `alto(escalón)` y el aire suma 10 px por em. */
+  function conFilas(alto: (compacto: string) => number): HTMLElement {
+    const slot = bloque(() => 900);
+    const cuerpo = slot.querySelector<HTMLElement>(".tb-bloque-cuerpo") as HTMLElement;
+    cuerpo.innerHTML = `<div class="tb-barras">${"<div class='tb-barra'></div>".repeat(6)}</div>`;
+    cuerpo.getBoundingClientRect = () => caja(500, 100);
+    Object.defineProperty(cuerpo, "offsetHeight", { get: () => 100 });
+    const filas = [...cuerpo.querySelectorAll<HTMLElement>(".tb-barra")];
+    const paso = () => alto(slot.dataset.compacto ?? "") + 10 * (parseFloat(slot.style.getPropertyValue("--esc-aire-compacto")) || 0);
+    for (const f of filas) {
+      f.getBoundingClientRect = () => {
+        const vistas = filas.filter((x) => x.dataset.fuera !== "si");
+        const fondo = (vistas.indexOf(f) + 1) * paso();
+        return { ...caja(500, 10), bottom: fondo } as DOMRect;
+      };
+    }
+    return slot;
+  }
+  const fuera = (slot: HTMLElement) => Number(slot.querySelector<HTMLElement>("[data-quedan]")?.dataset.quedan ?? 0);
+
+  it("de los escalones que dejan menos filas fuera, el más holgado", () => {
+    // Caben 78 px con la nota: a 22 px entran 3, a 19 px entran 4 y a 18 px, también 4.
+    const slot = conFilas((c) => ({ si: 22, linea: 19, minimo: 18 })[c] ?? 30);
+    expect(ajustarBloque(slot)?.lleno).toBe(true);
+    expect(fuera(slot)).toBe(2);
+    expect(slot.dataset.compacto).toBe("linea");
+  });
+
+  it("y el alto que sobra se reparte entre las filas que quedan, sin dejar otra fuera", () => {
+    // A 17.3 px entran 4 filas (69 de 78): el primer aire posible (0.54 em, 5.4 px por fila) ya dejaría otra fuera.
+    const slot = conFilas((c) => (c ? 17.3 : 30));
+    ajustarBloque(slot);
+    expect(fuera(slot)).toBe(2);
+    expect(slot.style.getPropertyValue("--esc-aire-compacto")).toBe("");
+    // A 17 px entran 4 (68 de 78): sobran 10 px, que se reparten.
+    const conLugar = conFilas((c) => (c === "minimo" ? 17 : 22));
+    ajustarBloque(conLugar);
+    expect(conLugar.dataset.compacto).toBe("minimo");
+    expect(fuera(conLugar)).toBe(2);
+    expect(parseFloat(conLugar.style.getPropertyValue("--esc-aire-compacto"))).toBeGreaterThanOrEqual(0.24);
+  });
+});
+
+describe("medir no mueve lo que ya estaba quieto", () => {
+  it("una barra que vuelve a crecer por haberse escondido al medir queda en su estado final; la que ya se movía sigue", () => {
+    const slot = document.createElement("div");
+    const quieta = document.createElement("i");
+    const enCurso = document.createElement("i");
+    slot.append(quieta, enCurso);
+    const terminadas: Element[] = [];
+    const sinFin = document.createElement("i");
+    const anim = (target: Element) => ({ effect: { target, getComputedTiming: () => ({ endTime: target === sinFin ? Infinity : 420 }) }, finish: () => terminadas.push(target) }) as unknown as Animation;
+    let trasMedir = false;
+    slot.getAnimations = () => (trasMedir ? [anim(quieta), anim(enCurso), anim(sinFin)] : [anim(enCurso)]);
+    expect(sinRepetirMovimientos(slot, () => ((trasMedir = true), 7))).toBe(7);
+    expect(terminadas).toEqual([quieta]);
   });
 });
 

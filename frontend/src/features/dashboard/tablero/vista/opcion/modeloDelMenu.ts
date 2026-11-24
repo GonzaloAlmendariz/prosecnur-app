@@ -18,8 +18,10 @@
 
 import { territorioDePagina } from "../../modelo/bases";
 import {
+  causaDeNoGuardar,
   conectar,
   conResaltada,
+  entradaDeLaTarjeta,
   escenaEnVivo,
   excedeElTope,
   filtroEnVivo,
@@ -33,7 +35,7 @@ import {
 import { fijosDe } from "../../modelo/corteDeBloque";
 import { formatoCasos, formatoConteoYPorcentaje, formatoPorcentaje } from "../../modelo/formato";
 import { filtrosDelLado } from "../../modelo/maquetas";
-import { CAUSA_TARJETA_SIN_GUARDAR, POR_EL_TOTAL } from "../../modelo/tarjetaDeDiferencias";
+import { POR_EL_TOTAL } from "../../modelo/tarjetaDeDiferencias";
 import type { Escena, Filtro } from "../../modelo/tipos";
 import { accionesDelBuscador } from "../accionesDelBuscador";
 
@@ -43,6 +45,8 @@ import { accionesDelBuscador } from "../accionesDelBuscador";
 export type OpcionDelMenu = {
   /** Id del bloque (o del gráfico propio o traído) donde se pulsó. */
   bloque: string;
+  /** En una comparación, el lado del gráfico pulsado. */
+  lado: "a" | "b" | null;
   variable: string;
   codigo: string;
   /** Rótulo de la opción tal como lo dibuja el gráfico (sin el del grupo). */
@@ -121,7 +125,6 @@ export const CAUSA_CUATRO_GRAFICOS = "La escena ya tiene cuatro gráficos.";
 export const CAUSA_SIN_FILTRO = "Solo una pregunta de respuesta única sirve como filtro.";
 export const CAUSA_PAGINA = "La vista general de la página no recibe gráficos traídos.";
 export const CAUSA_COMPARACION = "Una comparación muestra dos gráficos.";
-export { CAUSA_TARJETA_SIN_GUARDAR };
 
 // --- Reglas --------------------------------------------------------------------------------------
 
@@ -138,18 +141,16 @@ export function seCompara(ctx: ContextoEnVivo, viva: { recorrido: EscenaViva["re
 type EscenaViva = ReturnType<typeof escenaEnVivo>;
 
 /** Variables de los filtros que pesan sobre la cifra de la opción: los fijos del bloque y de su página, los de la escena y los de en vivo. */
-export function variablesDelCorte(ctx: ContextoEnVivo, viva: EscenaViva, bloque: string): Set<string> {
+export function variablesDelCorte(ctx: ContextoEnVivo, viva: EscenaViva, bloque: string, lado: "a" | "b" | null): Set<string> {
   const u = ubicar(ctx.tablero, viva.recorrido.graficos, bloque);
-  const entrada = viva.escena.encuadre.bloques.find((x) => x.bloque === bloque);
-  const deLaEscena = filtrosDelLado(viva.escena.estado.filtro, entrada?.filtro ?? []);
+  const deLaEscena = corteDeLaTarjeta(viva, bloque, lado);
   const fijos = u ? fijosDe(u.bloque, u.pagina, territorioDePagina(ctx.tablero, u.pagina, ctx.activa)) : [];
   return new Set([...fijos, ...deLaEscena].map((f) => f.variable));
 }
 
 /** Los filtros de la escena y de en vivo con que se pide la tarjeta (los fijos los pone el motor con el bloque). */
-export function corteDeLaTarjeta(viva: EscenaViva, bloque: string): Filtro[] {
-  const entrada = viva.escena.encuadre.bloques.find((x) => x.bloque === bloque);
-  return filtrosDelLado(viva.escena.estado.filtro, entrada?.filtro ?? []);
+export function corteDeLaTarjeta(viva: EscenaViva, bloque: string, lado: "a" | "b" | null): Filtro[] {
+  return filtrosDelLado(viva.escena.estado.filtro, entradaDeLaTarjeta(viva.escena, { bloque, lado })?.filtro ?? []);
 }
 
 /** Por qué no se puede comparar la opción por `grupo`, o `null`. */
@@ -184,8 +185,8 @@ export function modeloDelMenu({ ctx, escena, vivo, comparacion, opcion }: Entrad
 
   // Comparar: solo la respuesta a una pregunta del gráfico (una fila de distritos no se compara).
   if (comparable) {
-    const corte = variablesDelCorte(ctx, viva, opcion.bloque);
-    const abierta = vivo.tarjeta && vivo.tarjeta.bloque === opcion.bloque && vivo.tarjeta.variable === opcion.variable && vivo.tarjeta.codigo === opcion.codigo ? comparacion : null;
+    const corte = variablesDelCorte(ctx, viva, opcion.bloque, opcion.lado);
+    const abierta = vivo.tarjeta && vivo.tarjeta.bloque === opcion.bloque && vivo.tarjeta.lado === opcion.lado && vivo.tarjeta.variable === opcion.variable && vivo.tarjeta.codigo === opcion.codigo ? comparacion : null;
     const lista = gruposDeComparar(ctx, opcion.variable, opcion.segmento?.variable ?? null);
     const fichas: AccionDelMenu[] = lista.map((v) => ({
       clave: `por:${v}`,
@@ -283,7 +284,7 @@ export function modeloDelMenu({ ctx, escena, vivo, comparacion, opcion }: Entrad
   if (hayVivo(vivo)) {
     grupos.push({
       clave: "guion",
-      acciones: [{ clave: "guardar", texto: "Guardar como escena", icono: "guardar", causa: vivo.tarjeta ? CAUSA_TARJETA_SIN_GUARDAR : null, hecho: { tipo: "guardar" } }],
+      acciones: [{ clave: "guardar", texto: "Guardar como escena", icono: "guardar", causa: causaDeNoGuardar(viva.escena, vivo), hecho: { tipo: "guardar" } }],
     });
   }
   return { cabecera, grupos };

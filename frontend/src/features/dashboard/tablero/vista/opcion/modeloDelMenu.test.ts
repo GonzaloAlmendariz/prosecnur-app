@@ -6,14 +6,13 @@ import { describe, expect, it } from "vitest";
 
 import { ESCENAS_VIVAS, FUENTE_VIVA, TABLERO_VIVO } from "../../arnes/vivoDelArnes";
 import { rotuloPropioDelFiltro } from "../../modelo/bases";
-import { conFiltro, conTarjeta, conTraido, preguntasEnVivo, SIN_VIVO, type ContextoEnVivo } from "../../modelo/consultasEnVivo";
+import { CAUSA_COMPARAR_Y_TARJETA, CAUSA_TARJETA_FUERA_DEL_ENCUADRE, conComparar, conFiltro, conTarjeta, conTraido, preguntasEnVivo, SIN_VIVO, type ContextoEnVivo } from "../../modelo/consultasEnVivo";
 import { ESPACIO_PORCENTAJE as E } from "../../modelo/formato";
 import type { Escena, Tablero } from "../../modelo/tipos";
 import {
   CAUSA_CUATRO_GRAFICOS,
   CAUSA_DEL_TOPE,
   CAUSA_FILTRO_DEL_GUION,
-  CAUSA_TARJETA_SIN_GUARDAR,
   causaDelGrupo,
   gruposDeComparar,
   modeloDelMenu,
@@ -31,7 +30,7 @@ const escena = (id: string): Escena => ESCENAS_VIVAS.find((e) => e.id === id) as
 const laboral = escena("s-laboral");
 const puerto = escena("s-puerto");
 
-const FORMAL: OpcionDelMenu = { bloque: "b_lab", variable: "L_sit", codigo: "1", etiqueta: "Empleo formal", segmento: null, etiquetaSegmento: null, valor: 0.474, n: null, base: 1283 };
+const FORMAL: OpcionDelMenu = { bloque: "b_lab", lado: null, variable: "L_sit", codigo: "1", etiqueta: "Empleo formal", segmento: null, etiquetaSegmento: null, valor: 0.474, n: null, base: 1283 };
 
 const grupo = (m: ModeloDelMenu, clave: string) => m.grupos.find((g) => g.clave === clave);
 const accion = (m: ModeloDelMenu, clave: string): AccionDelMenu | undefined => m.grupos.flatMap((g) => [...(g.fichas ?? []), ...g.acciones]).find((a) => a.clave === clave);
@@ -122,15 +121,26 @@ describe("el menú de una opción", () => {
     expect(accion(conCasos, "base")?.sub?.datos?.[2]).toEqual(["Filtro", "Ninguno"]);
   });
 
-  it("con la tarjeta abierta, la ficha elegida queda marcada y Guardar como escena se apaga con su causa", () => {
-    const vivo = conTarjeta(SIN_VIVO, { bloque: "b_lab", variable: "L_sit", codigo: "1", segmento: null });
+  it("con la tarjeta abierta, la ficha elegida queda marcada y la escena se puede guardar", () => {
+    const vivo = conTarjeta(SIN_VIVO, { bloque: "b_lab", lado: null, variable: "L_sit", codigo: "1", segmento: null });
     const m = modeloDelMenu({ ctx, escena: laboral, vivo, comparacion: { por: "E_sex", otra: null }, opcion: FORMAL });
     expect(accion(m, "por:E_sex")?.pulsada).toBe(true);
     expect(accion(m, "por:E_niv")?.pulsada).toBe(false);
-    expect(accion(m, "guardar")?.causa).toBe(CAUSA_TARJETA_SIN_GUARDAR);
+    expect(accion(m, "guardar")?.causa).toBeNull();
     // "Con otra respuesta" parte por el grupo de la tarjeta abierta.
     const otra = accion(m, "otra")?.sub?.acciones?.[0];
     expect(otra?.hecho).toEqual({ tipo: "tarjeta", por: "E_sex", otra: "2" });
+  });
+
+  it("guardar se apaga con su causa: comparar por y tarjeta juntos (D1) o un gráfico que la vista general no lista (D2)", () => {
+    const t = { bloque: "b_lab", lado: null, variable: "L_sit", codigo: "1", segmento: null };
+    const comparada = conTarjeta(conComparar(SIN_VIVO, "E_niv"), t);
+    expect(accion(modeloDelMenu({ ctx, escena: laboral, vivo: comparada, comparacion: { por: "E_sex", otra: null }, opcion: FORMAL }), "guardar")?.causa).toBe(CAUSA_COMPARAR_Y_TARJETA);
+    const pagina = escena("s-pagina");
+    const enPagina = (bloques: Escena["encuadre"]["bloques"]) =>
+      accion(modeloDelMenu({ ctx, escena: { ...pagina, encuadre: { ...pagina.encuadre, bloques } }, vivo: conTarjeta(SIN_VIVO, t), comparacion: { por: "E_sex", otra: null }, opcion: FORMAL }), "guardar")?.causa;
+    expect(enPagina([])).toBe(CAUSA_TARJETA_FUERA_DEL_ENCUADRE);
+    expect(enPagina(pagina.encuadre.bloques)).toBeNull();
   });
 
   it("una fila de distritos de un mapa o de un cruce (no la respuesta a la pregunta del gráfico) va sin Comparar por", () => {

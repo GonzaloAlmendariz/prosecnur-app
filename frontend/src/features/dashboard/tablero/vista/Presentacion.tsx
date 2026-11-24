@@ -118,6 +118,8 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   const [rejilla, setRejilla] = useState(false);
   const [mapa, setMapa] = useState(false);
   const [enVivo, setEnVivo] = useState(false);
+  // La escena a la vista tiene todas sus cifras y su tarjeta (o su causa): la reproducción automática cuenta desde ahí.
+  const [lista, setLista] = useState(false);
   // Se espera una respuesta del motor: la barra no se aparta mientras tanto.
   const [esperando, setEsperando] = useState(false);
   // Lo que el escenario en vivo deja para Esc por capas (buscador, pregunta de guardar, volver al guion).
@@ -138,6 +140,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   const cambiarExpositorRef = useRef(cambiarExpositor);
   cambiarExpositorRef.current = cambiarExpositor;
   const barra = useRef<HTMLDivElement | null>(null);
+  const retenida = enVivo || rejilla || (escenas !== null && !lista);
   const pres = usePresentacion({
     total,
     desde,
@@ -147,7 +150,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     alCambiar,
     construye: (i) => !escenas && recorrido.pasos[i]?.construir === true,
     duracion: (i) => (escenas ? escenas[i]?.movimiento.segundos ?? null : recorrido.pasos[i]?.duracion ?? null),
-    retenida: enVivo || rejilla,
+    retenida,
     alAccion: (a) => {
       if (a === "expositor") cambiarExpositorRef.current(!expositorRef.current);
       else if (a === "atajos") setAtajos((v) => !v);
@@ -315,9 +318,10 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
                     enlaceVivo.current = e;
                   }}
                   alEsperar={setEsperando}
+                  alListo={setLista}
                 />
               ) : (
-                <Escenario fuente={fuente} escenas={escenas} indice={pres.indice} movimientoReducido={movimientoReducido} mapa={mapa} />
+                <Escenario fuente={fuente} escenas={escenas} indice={pres.indice} movimientoReducido={movimientoReducido} mapa={mapa} alListo={setLista} />
               )}
             </div>
           ) : null}
@@ -440,7 +444,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
           <X size={18} aria-hidden="true" />
         </button>
         {fuente?.vivo ? <span ref={setRanuraFuera} className="tb-pres-ranura" /> : null}
-        {pres.automatica && !pres.enPausa && !movimientoReducido ? (
+        {pres.automatica && !pres.enPausa && !retenida && !movimientoReducido ? (
           <span key={`auto-${pres.indice}-${pres.hasta}`} className="tb-pres-auto" aria-hidden="true">
             <i style={{ animationDuration: `${pres.espera()}ms` }} />
           </span>

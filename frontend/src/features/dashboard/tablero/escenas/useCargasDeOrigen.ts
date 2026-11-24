@@ -21,6 +21,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import type { CargaDeBloque, FiltroActivo, OrigenDeResultados } from "../modelo/contratoVista";
 import { claveDeCorte, corteDelBloque } from "../modelo/corteDeBloque";
 import { filtrosDelLado } from "../modelo/maquetas";
+import type { TarjetaDibujable } from "../modelo/tarjetaDeDiferencias";
 import type { Bloque, Escena, Filtro, Pagina, Resultado, ResultadosPorBloque } from "../modelo/tipos";
 import { useCargasDeOrigen } from "../vista/PaginaRender";
 import { PAGINA_DE_PROPIOS, type GrupoDeCarga } from "./entradas";
@@ -48,6 +49,8 @@ export interface OrigenDeRecorridos {
   resultadosDePropios(recorrido: string, pagina: Pagina, filtro: FiltroActivo, senal?: AbortSignal): Promise<PropiosLeidos>;
   /** Las comparaciones de una escena; `null` si el paquete no trae su archivo. */
   comparacionesDeEscena(recorrido: string, escena: string, senal?: AbortSignal): Promise<readonly ComparacionPublicada[] | null>;
+  /** La tarjeta de diferencias de una escena; `null` si el paquete no trae su archivo o no se puede leer. */
+  diferenciasDeEscena(recorrido: string, escena: string): Promise<TarjetaDibujable | null>;
 }
 
 export type OrigenDeEscenas = OrigenDeResultados & Partial<OrigenDeRecorridos>;

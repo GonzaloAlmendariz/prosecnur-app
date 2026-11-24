@@ -8,6 +8,7 @@
  *   datos/<pagina>/<v>=<c>.json  un filtro; <v1>=<c1>+<v2>=<c2>.json, dos
  *   datos/_recorridos/<recorrido>/<estado>.json   gráficos propios de un recorrido, mismos estados
  *   datos/_recorridos/<recorrido>/escena~<escena>.json   "comparar por" de una escena
+ *   datos/_recorridos/<recorrido>/diferencias~<escena>.json   tarjeta de diferencias de una escena
  *
  * Los nombres se escriben como en R (`.tablero_paquete_segmento`): letras,
  * dígitos, "_" y "-" tal cual; cualquier otro byte UTF-8 como "~" y su código
@@ -30,6 +31,8 @@ import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
 import { corteDelBloque } from "../features/dashboard/tablero/modelo/corteDeBloque";
 import { desenvolver, esNulo, normalizarEstadoDelPaquete, normalizarIndiceDelPaquete, normalizarResultado, normalizarTablero } from "../features/dashboard/tablero/modelo/normalizar";
 import type { ComparacionPublicada, OrigenDeEscenas, PropiosLeidos } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
+import type { TarjetaDibujable } from "../features/dashboard/tablero/modelo/tarjetaDeDiferencias";
+import { normalizarTarjetaPublicada } from "../features/dashboard/tablero/modelo/tarjetaGuardada";
 import type { Filtro, IndiceDelPaquete, Pagina, Resultado, ResultadosPorBloque, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 import { estudioDelIndice, type EstudioDelPaquete } from "./estudioDelPaquete";
 import { soltarReferenciasAusentes } from "./recorridosDelVisor";
@@ -88,6 +91,11 @@ export function rutaDeEstadoDeRecorrido(recorrido: string, corte: readonly Filtr
 /** Comparaciones guardadas de una escena: `datos/_recorridos/<recorrido>/escena~<escena>.json`. */
 export function rutaDeComparacionesDeEscena(recorrido: string, escena: string): string {
   return `${CARPETA_DE_RECORRIDOS}/${segmento(recorrido)}/escena~${segmento(escena)}.json`;
+}
+
+/** Tarjeta de diferencias de una escena: `datos/_recorridos/<recorrido>/diferencias~<escena>.json`. */
+export function rutaDeDiferencias(recorrido: string, escena: string): string {
+  return `${CARPETA_DE_RECORRIDOS}/${segmento(recorrido)}/diferencias~${segmento(escena)}.json`;
 }
 
 const CARPETA_DE_RECORRIDOS = "datos/_recorridos";
@@ -297,6 +305,12 @@ export function normalizarComparacionesDeEscena(x: unknown): ComparacionPublicad
   return out;
 }
 
+/** `diferencias~<escena>.json`: `{recorrido, escena, diferencias}`; `null` si la tarjeta no se puede leer. */
+export function tarjetaDelArchivo(x: unknown): TarjetaDibujable | null {
+  const o = typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Record<string, unknown>) : null;
+  return normalizarTarjetaPublicada(o?.diferencias);
+}
+
 /**
  * Origen de resultados sobre el paquete. Cada bloque lee el estado que pide
  * según su corte; un mismo archivo se lee una sola vez por página y filtro.
@@ -305,40 +319,56 @@ export function normalizarComparacionesDeEscena(x: unknown): ComparacionPublicad
  */
 export function origenDelPaquete(leer: LectorDeArchivos, tablero: Tablero): OrigenDeEscenas {
   const cache = new Map<string, Promise<ResultadosPorBloque>>();
-  const estado = (ruta: string, senal?: AbortSignal) => {
+  // Lo leído se comparte entre la lectura, la rejilla y la presentación: va sin la señal de quien pide primero, o al
+  // retirarse ese se quedaban sin cifras los demás ("The user aborted a request").
+  const estado = (ruta: string) => {
     let p = cache.get(ruta);
     if (!p) {
-      p = leer(ruta, senal).then((x) => normalizarEstadoDelPaquete(x).resultados);
+      p = leer(ruta).then((x) => normalizarEstadoDelPaquete(x).resultados);
       p.catch(() => cache.delete(ruta));
       cache.set(ruta, p);
     }
     return p;
   };
   const comparaciones = new Map<string, Promise<ComparacionPublicada[] | null>>();
+  const tarjetas = new Map<string, Promise<TarjetaDibujable | null>>();
+  /** Un archivo de una escena, leído una sola vez; `null` si el paquete no lo trae. */
+  const deEscena = <T>(cacheDe: Map<string, Promise<T | null>>, ruta: string, interpretar: (x: unknown) => T | null): Promise<T | null> => {
+    let p = cacheDe.get(ruta);
+    if (!p) {
+      p = leer(ruta).then(interpretar, (e: unknown) => {
+        if (e instanceof ArchivoAusente) return null;
+        throw e;
+      });
+      p.catch(() => cacheDe.delete(ruta));
+      cacheDe.set(ruta, p);
+    }
+    return p;
+  };
   return {
-    async resultadosDePagina(pagina: Pagina, filtro: FiltroActivo, senal?: AbortSignal) {
+    async resultadosDePagina(pagina: Pagina, filtro: FiltroActivo) {
       const out: ResultadosPorBloque = {};
       const pedidos = pagina.bloques.map(async (b) => {
         if (!b.consulta) {
           // La ficha técnica no tiene consulta: es del estudio completo y viaja en `todos.json` (contrato E8, 13.3).
-          out[b.id] = b.tipo === "ficha_tecnica" ? ((await estado(rutaDeEstado(pagina.id, [], tablero.cortes.variables), senal))[b.id] ?? null) : null;
+          out[b.id] = b.tipo === "ficha_tecnica" ? ((await estado(rutaDeEstado(pagina.id, [], tablero.cortes.variables)))[b.id] ?? null) : null;
           return;
         }
         const corte = corteDelBloque(b, pagina, filtro, capasDe(tablero, baseDeLectura(tablero, pagina, b)).territorio).aplica;
-        const resultados = await estado(rutaDeEstado(pagina.id, corte, tablero.cortes.variables), senal);
+        const resultados = await estado(rutaDeEstado(pagina.id, corte, tablero.cortes.variables));
         out[b.id] = resultados[b.id] ?? null;
       });
       await Promise.all(pedidos);
       return out;
     },
-    async resultadosDePropios(recorrido: string, pagina: Pagina, filtro: FiltroActivo, senal?: AbortSignal): Promise<PropiosLeidos> {
+    async resultadosDePropios(recorrido: string, pagina: Pagina, filtro: FiltroActivo): Promise<PropiosLeidos> {
       const resultados: ResultadosPorBloque = {};
       const faltan = new Map<string, Filtro[]>();
       await Promise.all(
         pagina.bloques.map(async (b) => {
           const corte = corteDelBloque(b, pagina, filtro, capasDe(tablero, baseDeLectura(tablero, pagina, b)).territorio).aplica;
           try {
-            const r = (await estado(rutaDeEstadoDeRecorrido(recorrido, corte, tablero.cortes.variables), senal))[b.id] ?? null;
+            const r = (await estado(rutaDeEstadoDeRecorrido(recorrido, corte, tablero.cortes.variables)))[b.id] ?? null;
             // Sin su resultado en el archivo del estado (el plan lo omitió por el tope): falta, no es una cifra vacía.
             if (r) resultados[b.id] = r;
             else faltan.set(b.id, corte);
@@ -351,21 +381,11 @@ export function origenDelPaquete(leer: LectorDeArchivos, tablero: Tablero): Orig
       );
       return { resultados, faltan };
     },
-    comparacionesDeEscena(recorrido: string, escena: string, senal?: AbortSignal) {
-      const ruta = rutaDeComparacionesDeEscena(recorrido, escena);
-      let p = comparaciones.get(ruta);
-      if (!p) {
-        p = leer(ruta, senal).then(
-          (x) => normalizarComparacionesDeEscena(x),
-          (e: unknown) => {
-            if (e instanceof ArchivoAusente) return null;
-            throw e;
-          },
-        );
-        p.catch(() => comparaciones.delete(ruta));
-        comparaciones.set(ruta, p);
-      }
-      return p;
+    comparacionesDeEscena(recorrido: string, escena: string) {
+      return deEscena(comparaciones, rutaDeComparacionesDeEscena(recorrido, escena), normalizarComparacionesDeEscena);
+    },
+    diferenciasDeEscena(recorrido: string, escena: string) {
+      return deEscena(tarjetas, rutaDeDiferencias(recorrido, escena), tarjetaDelArchivo);
     },
   };
 }

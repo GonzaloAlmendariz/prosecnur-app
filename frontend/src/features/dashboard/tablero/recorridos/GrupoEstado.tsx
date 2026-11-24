@@ -2,17 +2,21 @@
  * Grupo Estado del panel de la escena (contrato de escenas, 1.7; prototipo aprobado, `armar.js`, `grupoEstado`):
  * el filtro con que se leen los bloques (solo los filtros que declara el tablero, hasta dos si el tablero permite
  * combinarlos), la opción resaltada en todos los bloques que la tengan y el "comparar por". Una cifra admite dos
- * preguntas entre filtros y comparación: con dos filtros no se compara.
+ * preguntas entre filtros y comparación: con dos filtros no se compara. Si la escena guarda una tarjeta de diferencias,
+ * dice cuál y deja quitarla; su grupo se cambia en Presentar.
  */
 
+import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField } from "../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
-import { SlidersHorizontal, Split } from "../../../../vendor/lucide-react";
+import { GitCompare, SlidersHorizontal, Split } from "../../../../vendor/lucide-react";
 import { opcionesDePreguntas, type OpcionDePregunta } from "../editor/controles/modeloSelector";
 import { SelectorDePregunta } from "../editor/controles/SelectorDePregunta";
 import { Casilla } from "../editor/inspector/Casilla";
 import { preguntasConCategorias } from "../editor/inspector/modeloInspector";
-import { ponerComparar, ponerFiltro, ponerResaltada } from "../modelo/operacionesDeEscenas";
+import type { UsarTarjetaDeEscena } from "../escenas/fuente";
+import { ponerComparar, ponerFiltro, ponerResaltada, quitarDiferencias } from "../modelo/operacionesDeEscenas";
+import { POR_EL_TOTAL, resumenDeLaTarjeta, tituloConOtra, type TarjetaParaDibujar } from "../modelo/tarjetaDeDiferencias";
 import type { Filtro } from "../modelo/tipos";
 import { useArmado } from "./armado";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
@@ -24,8 +28,18 @@ const NINGUNA = "__ninguna";
 const SIN = "__sin";
 const OPCION_SIN_COMPARAR: OpcionDePregunta = { valor: SIN, rotulo: "Sin comparar" };
 
+const SIN_TARJETA: UsarTarjetaDeEscena = () => null;
+
+/** "De acuerdo por distrito", "De acuerdo y en desacuerdo por sexo", "De acuerdo con el total". */
+function textoDeLaTarjeta({ fichas, opcion }: TarjetaParaDibujar): string {
+  const otra = fichas.otras.find((o) => o.codigo === fichas.otra)?.etiqueta ?? null;
+  return resumenDeLaTarjeta(tituloConOtra(opcion.etiqueta, otra), fichas.elegida === POR_EL_TOTAL, fichas.grupos.find((g) => g.por === fichas.elegida)?.texto ?? null);
+}
+
 export function GrupoEstado() {
   const a = useArmado();
+  const useTarjeta = a.fuente.useTarjeta ?? SIN_TARJETA;
+  const tarjeta = useTarjeta(a.escena);
   const c = useContextoDeRecorridos();
   const e = a.escena;
   if (e.clase !== null) return null;
@@ -45,7 +59,7 @@ export function GrupoEstado() {
   const variables = [...(c.variables?.values() ?? [])];
   const deComparar = opcionesDePreguntas(preguntasConCategorias(variables), c.rotulos ?? {});
   const comparar = e.estado.comparar ? deComparar.find((o) => o.valor === e.estado.comparar) : undefined;
-  const resumen = [filtro.length ? `${filtro.length} ${filtro.length === 1 ? "filtro" : "filtros"}` : null, comparar ? "comparado" : null].filter(Boolean).join(" y ");
+  const resumen = [filtro.length ? `${filtro.length} ${filtro.length === 1 ? "filtro" : "filtros"}` : null, comparar ? "comparado" : null, e.estado.diferencias ? "tarjeta" : null].filter(Boolean).join(" y ");
   return (
     <GrupoDelPanel grupo="estado" titulo="Estado" icono={SlidersHorizontal} resumen={resumen || undefined}>
       <PulsoField label="Filtro">
@@ -83,7 +97,7 @@ export function GrupoEstado() {
           valor={comparar?.rotulo ?? (e.estado.comparar ? e.estado.comparar : null)}
           titulo={comparar?.enunciado}
           vacio="Sin comparar"
-          causa={filtro.length > 1 ? "Para comparar quita un filtro: una cifra admite dos preguntas entre filtros y comparación." : null}
+          causa={e.estado.diferencias ? "Para comparar quita la tarjeta de diferencias: una escena muestra una de las dos." : filtro.length > 1 ? "Para comparar quita un filtro: una cifra admite dos preguntas entre filtros y comparación." : null}
           accion={
             <SelectorDePregunta
               boton={e.estado.comparar ? "Cambiar" : "Elegir"}
@@ -94,6 +108,20 @@ export function GrupoEstado() {
             />
           }
         />
+        {e.estado.diferencias ? (
+          <Casilla
+            icono={GitCompare}
+            nombre="Tarjeta de diferencias"
+            valor={tarjeta ? textoDeLaTarjeta(tarjeta) : null}
+            titulo={tarjeta?.opcion.pregunta}
+            vacio="Sin gráfico"
+            accion={
+              <PulsoButton variant="secondary" size="sm" aria-label="Quitar la tarjeta de diferencias" onClick={() => a.editar(quitarDiferencias)}>
+                Quitar
+              </PulsoButton>
+            }
+          />
+        ) : null}
       </div>
     </GrupoDelPanel>
   );

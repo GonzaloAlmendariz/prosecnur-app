@@ -13,22 +13,27 @@
  *   escena que lo pide y el movimiento reducido. Quieto (miniatura, impresión): sin movimiento.
  *
  * No sabe de dónde vienen las cifras: las pide con `fuente.useCargas` (la app al motor, el visor al
- * paquete).
+ * paquete). La tarjeta de diferencias que una escena guarda llega por `fuente.useTarjeta` y se dibuja en
+ * la misma columna lateral que la abierta en vivo (`lateral`, que manda si la hay): la escena se
+ * reacomoda igual en la rejilla, Armar, Leer, la impresión, Presentar y el tablero publicado.
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
 import { pasoDeEscena, indiceDeEscenas } from "../modelo/escenas";
+import type { CargaDeTarjeta } from "../modelo/tarjetaDeDiferencias";
 import type { Escena } from "../modelo/tipos";
 import { Lamina } from "../vista/Lamina";
-import { resolverEscena, type EscenaResuelta } from "./entradas";
+import { claveDeEntrada, resolverEscena, type EscenaResuelta } from "./entradas";
 import { ajustarEscena, cargaEn, EscenaDibujada } from "./EscenaDibujada";
 import type { Resaltado } from "../modelo/contratoVista";
-import type { CargasDeGrupos, FuenteDeEscenas, OpcionDeEscena } from "./fuente";
-import { ENTRADA_DEL_LATERAL, type LateralDeEscena } from "./lateral";
-import { ANCHO_DE_ESCENA, type Caja } from "./reparto";
-import { DURACION_DE_FUNDIDO_MS, DURACION_DE_SALIDA_MS, ladoDeEntrada, llegadaEntre, volar, type Llegada } from "./vuelo";
+import { sinCapaDePresentacion } from "../modelo/tarjetaGuardada";
+import type { AccionesDeTarjeta, CargasDeGrupos, FuenteDeEscenas, OpcionDeEscena, UsarTarjetaDeEscena } from "./fuente";
+import { ANCHO_DE_LA_TARJETA, CLAVE_DE_LA_TARJETA, ENTRADA_DEL_LATERAL, type LateralDeEscena } from "./lateral";
+import { ANCHO_DE_ESCENA, ZONA, type Caja } from "./reparto";
+import { TarjetaDeDiferencias } from "./TarjetaDeDiferencias";
+import { DURACION_DE_FUNDIDO_MS, DURACION_DE_SALIDA_MS, DURACION_DE_VUELO_MS, ladoDeEntrada, llegadaEntre, volar, type Llegada } from "./vuelo";
 import "./escenario.css";
 
 export type EscenarioProps = {
@@ -56,12 +61,20 @@ export type EscenarioProps = {
    * composición guardada no cambie.
    */
   lateral?: LateralDeEscena | null;
+  /** Presentar en la app: qué hace una ficha (o cerrar) de la tarjeta guardada. Sin esto, la tarjeta solo se ve. */
+  accionesDeTarjeta?: AccionesDeTarjeta | null;
   /** Responder en vivo: bloques (por id) cuya respuesta espera sus cifras; muestran la señal de espera. */
   esperan?: ReadonlySet<string>;
 };
 
 /** Lo que se ve de una escena: su resolución y sus cifras. */
-type Instantanea = { resuelta: EscenaResuelta; porGrupo: CargasDeGrupos["porGrupo"]; indice: number; lateral: LateralDeEscena | null };
+type Instantanea = {
+  resuelta: EscenaResuelta;
+  porGrupo: CargasDeGrupos["porGrupo"];
+  indice: number;
+  lateral: LateralDeEscena | null;
+  resaltados: Readonly<Record<string, Resaltado>>;
+};
 type Salida = { id: number; llegada: Llegada; de: Instantanea; ocultas: ReadonlySet<string> };
 
 /** La escala de la escena de 1280 px al ancho de su marco (`--k`). */
@@ -102,8 +115,12 @@ function anterioresEnPagina(fuente: FuenteDeEscenas, r: EscenaResuelta): Caja[] 
   });
 }
 
-/** Una escena tiene todas sus cifras (o su causa): ningún bloque sigue esperando. */
-export function escenaLista(r: EscenaResuelta, cargas: CargasDeGrupos, ficha: FuenteDeEscenas["ficha"]): boolean {
+const SIN_TARJETA: UsarTarjetaDeEscena = () => null;
+const SIN_RESALTADOS: Readonly<Record<string, Resaltado>> = {};
+
+/** Una escena tiene todas sus cifras (o su causa), también las de su tarjeta de diferencias: nada sigue esperando. */
+export function escenaLista(r: EscenaResuelta, cargas: CargasDeGrupos, ficha: FuenteDeEscenas["ficha"], tarjeta: CargaDeTarjeta | null = null): boolean {
+  if (tarjeta?.estado === "cargando") return false;
   if (r.escena.clase) return r.escena.clase !== "cierre" && r.escena.clase !== "metodologia" ? true : ficha.estado !== "cargando";
   if (cargas.calculando) return false;
   const lugares = [...r.entradas, ...r.restoDePagina].map((x) => x.carga).concat(r.cifras.map((c) => c.carga));
@@ -121,10 +138,9 @@ type PropsDeCapa = {
   mapa?: boolean;
   alOpcion?: EscenarioProps["alOpcion"];
   esperan?: ReadonlySet<string>;
-  resaltados?: EscenarioProps["resaltados"];
 };
 
-function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, estatica, mapa, alOpcion, esperan, resaltados }: PropsDeCapa) {
+function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, estatica, mapa, alOpcion, esperan }: PropsDeCapa) {
   const e = de.resuelta.escena;
   const paso = useMemo(() => pasoDeEscena(e, indiceDeEscenas(fuente.tablero.paginas, [fuente.recorrido])), [e, fuente.tablero, fuente.recorrido]);
   if (e.clase) {
@@ -161,19 +177,52 @@ function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, est
       mapa={mapa}
       alOpcion={alOpcion}
       esperan={esperan}
-      resaltados={resaltados}
+      resaltados={de.resaltados}
       lateral={de.lateral}
     />
   );
 }
 
-export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion, esperan, resaltados, lateral = null }: EscenarioProps) {
-  const escena = escenas[Math.max(0, Math.min(escenas.length - 1, indice))];
+export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion, esperan, resaltados, lateral = null, accionesDeTarjeta = null }: EscenarioProps) {
+  const delGuion = escenas[Math.max(0, Math.min(escenas.length - 1, indice))];
   const { tablero, recorrido } = fuente;
+  // La tarjeta guardada en la escena. Con ella a la vista se retira la capa de presentación, como con la abierta en vivo.
+  const useTarjeta = fuente.useTarjeta ?? SIN_TARJETA;
+  const tarjeta = useTarjeta(delGuion);
+  const conTarjeta = tarjeta !== null && !delGuion.clase;
+  const escena = useMemo(() => (conTarjeta ? sinCapaDePresentacion(delGuion) : delGuion), [conTarjeta, delGuion]);
   const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena), [tablero, recorrido, escena]);
   const cargas = fuente.useCargas(resuelta.grupos);
-  const lateralDeLaEscena = escena.clase ? null : lateral;
-  const actual: Instantanea = useMemo(() => ({ resuelta, porGrupo: cargas.porGrupo, indice, lateral: lateralDeLaEscena }), [resuelta, cargas.porGrupo, indice, lateralDeLaEscena]);
+  // Sin el rótulo de la opción (el tablero publicado no trae la tarjeta), el de su gráfico.
+  const etiqueta = useMemo(() => {
+    const d = conTarjeta ? escena.estado.diferencias : null;
+    if (!d || !tarjeta) return "";
+    if (tarjeta.opcion.etiqueta) return tarjeta.opcion.etiqueta;
+    const c = cargaEn(cargas.porGrupo, resuelta.entradas.find((x) => x.clave === claveDeEntrada(d))?.carga ?? null);
+    return (c.estado === "listo" ? c.resultado?.celdas.find((x) => x.codigo === d.codigo)?.etiqueta : null) ?? "";
+  }, [conTarjeta, escena, tarjeta, cargas.porGrupo, resuelta]);
+  const deLaTarjeta = useMemo(
+    (): LateralDeEscena | null =>
+      conTarjeta && tarjeta
+        ? {
+            clave: CLAVE_DE_LA_TARJETA,
+            ancho: ANCHO_DE_LA_TARJETA,
+            nodo: <TarjetaDeDiferencias tarjeta={tarjeta.tarjeta} carga={tarjeta.carga} fichas={tarjeta.fichas} opcion={{ ...tarjeta.opcion, etiqueta }} alto={ZONA.h} alFicha={accionesDeTarjeta?.alFicha} alCerrar={accionesDeTarjeta?.alCerrar} />,
+          }
+        : null,
+    [conTarjeta, tarjeta, etiqueta, accionesDeTarjeta],
+  );
+  const lateralDeLaEscena = escena.clase ? null : (lateral ?? deLaTarjeta);
+  // La opción comparada queda marcada en su gráfico; lo marcado en vivo (menú, tarjeta abierta, resaltado) va encima.
+  const marcas = useMemo((): Readonly<Record<string, Resaltado>> => {
+    const d = conTarjeta ? escena.estado.diferencias : null;
+    const propias = d ? { [claveDeEntrada(d)]: { variable: d.variable, codigo: d.codigo } } : SIN_RESALTADOS;
+    return mini || !resaltados ? propias : { ...propias, ...resaltados };
+  }, [conTarjeta, escena, mini, resaltados]);
+  const actual: Instantanea = useMemo(
+    () => ({ resuelta, porGrupo: cargas.porGrupo, indice, lateral: lateralDeLaEscena, resaltados: marcas }),
+    [resuelta, cargas.porGrupo, indice, lateralDeLaEscena, marcas],
+  );
 
   const marco = useRef<HTMLDivElement | null>(null);
   const raiz = useRef<HTMLDivElement | null>(null);
@@ -252,7 +301,21 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
     };
   }, [resuelta, cargas.porGrupo]);
 
-  const lista = escenaLista(resuelta, cargas, fuente.ficha);
+  // Cifras que llegan en pleno vuelo no se ajustan entonces (la caja está cambiando de tamaño): se ajustan al aterrizar.
+  // Sin esto, un gráfico medido mientras cargaba se quedaba apretado en una esquina de su lugar.
+  useEffect(() => {
+    let t = 0;
+    const alAterrizar = () => {
+      const el = raiz.current;
+      if (!el) return;
+      if (enVuelo(el)) t = window.setTimeout(alAterrizar, 120);
+      else ajustarEscena(el);
+    };
+    if (raiz.current && enVuelo(raiz.current)) t = window.setTimeout(alAterrizar, DURACION_DE_VUELO_MS);
+    return () => window.clearTimeout(t);
+  }, [resuelta, cargas.porGrupo, lateralDeLaEscena]);
+
+  const lista = escenaLista(resuelta, cargas, fuente.ficha, conTarjeta ? (tarjeta?.carga ?? null) : null);
   useEffect(() => {
     alListo?.(lista);
   }, [alListo, lista]);
@@ -268,7 +331,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       style={{ "--esc-salida": `${llegada === "fundido" ? DURACION_DE_FUNDIDO_MS : DURACION_DE_SALIDA_MS}ms` } as CSSProperties}
     >
       <div className={`tb-esc-capa${llegada === "viaje" || llegada === "estado" ? " is-llegando" : llegada === "fundido" ? " is-fundiendo" : ""}`} key={escena.clase ? `clase-${escena.id}` : "bloques"}>
-        <CapaDeEscena fuente={fuente} de={actual} movimientoReducido={movimientoReducido} mini={mini} raiz={raiz} mapa={mapa && !mini} alOpcion={mini ? undefined : alOpcion} esperan={mini ? undefined : esperan} resaltados={mini ? undefined : resaltados} />
+        <CapaDeEscena fuente={fuente} de={actual} movimientoReducido={movimientoReducido} mini={mini} raiz={raiz} mapa={mapa && !mini} alOpcion={mini ? undefined : alOpcion} esperan={mini ? undefined : esperan} />
       </div>
       {salida && salida.id === turno.current ? (
         <div className="tb-esc-capa is-saliendo" data-llegada={salida.llegada} aria-hidden="true" key={`salida-${salida.id}`}>

@@ -175,6 +175,21 @@ function escenaSinAusentes(
   };
 }
 
+/**
+ * La escena sin una tarjeta de diferencias que no se puede leer: su gráfico no viaja o no es una entrada de su encuadre
+ * (contrato E3, 21.5). Corre después de `escenaSinAusentes`, que puede haber dejado la escena sin bloques.
+ */
+function escenaSinTarjetaAusente(paso: Record<string, unknown>): Record<string, unknown> {
+  const estado = esObjeto(paso.estado) ? paso.estado : null;
+  const d = estado && esObjeto(estado.diferencias) ? estado.diferencias : null;
+  if (!estado || !d) return paso;
+  const bloque = texto(d.bloque);
+  const lado = texto(d.lado);
+  const entradas = lista(esObjeto(paso.encuadre) ? paso.encuadre.bloques : []);
+  const esta = texto(paso.clase) === null && entradas.some((e) => esObjeto(e) && texto(e.bloque) === bloque && texto(e.lado) === lado);
+  return esta ? paso : { ...paso, estado: { ...estado, diferencias: null } };
+}
+
 export function soltarReferenciasAusentes(crudo: unknown): { crudo: unknown; ausentes: Set<string> } {
   const ausentes = new Set<string>();
   if (!esObjeto(crudo) || !Array.isArray(crudo.recorridos)) return { crudo, ausentes };
@@ -199,8 +214,11 @@ export function soltarReferenciasAusentes(crudo: unknown): { crudo: unknown; aus
       if (!esObjeto(paso)) return paso;
       if (esObjeto(paso.encuadre)) {
         const suelta = escenaSinAusentes(paso, paso.encuadre, paginas, bloques, propios);
-        if (suelta !== paso) ausentes.add(claveDeLamina(rid, texto(paso.id) ?? ""));
-        return suelta;
+        const d = esObjeto(paso.estado) && esObjeto(paso.estado.diferencias) ? paso.estado.diferencias : null;
+        const suyo = d ? texto(d.bloque) : null;
+        const noViaja = d !== null && (suyo === null || (!propios.has(suyo) && !bloques.has(suyo)));
+        if (suelta !== paso || noViaja) ausentes.add(claveDeLamina(rid, texto(paso.id) ?? ""));
+        return escenaSinTarjetaAusente(suelta);
       }
       const pagina = texto(paso.pagina);
       const foco = texto(paso.foco);

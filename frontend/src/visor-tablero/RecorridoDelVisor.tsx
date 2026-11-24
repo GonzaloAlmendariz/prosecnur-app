@@ -3,7 +3,7 @@
  * la presentación a pantalla completa, con los mismos componentes de la app
  * (`vista/LecturaPorLaminas`, `vista/Presentacion`) y su escenario (`escenas/Escenario`), que
  * dibuja cada escena completa con las cifras del paquete (`crearUseCargasDeOrigen`): bloques de
- * página, gráficos propios y comparaciones guardadas. Lo que el paquete no trae se dice en el
+ * página, gráficos propios, comparaciones y tarjetas de diferencias guardadas. Lo que el paquete no trae se dice en el
  * lugar del bloque.
  *
  * La escena abierta va en la dirección (`recorridosDelVisor.ts`): al abrir, la lectura baja
@@ -29,6 +29,7 @@ import { datosDelEstudio } from "../features/dashboard/tablero/vista/datosDelEst
 import { LecturaPorLaminas } from "../features/dashboard/tablero/vista/LecturaPorLaminas";
 import type { FuenteDeEscenas } from "../features/dashboard/tablero/escenas/fuente";
 import { crearUseCargasDeOrigen, type OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
+import { crearUseTarjetaDeOrigen } from "../features/dashboard/tablero/escenas/useTarjetaDeOrigen";
 import { Presentacion } from "../features/dashboard/tablero/vista/Presentacion";
 import { ArrowLeft, Play } from "../vendor/lucide-react";
 import { resultadoDeLaFicha } from "./estudioDelPaquete";
@@ -141,6 +142,10 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
 
   // Las escenas con las cifras del paquete: la misma interfaz que la app alimenta con el motor.
   const useCargas = useMemo(() => crearUseCargasDeOrigen(origen, recorrido), [origen, recorrido]);
+  const useTarjeta = useMemo(
+    () => crearUseTarjetaDeOrigen({ origen, recorrido, tablero, categorias: contexto.categorias, enunciados: contexto.enunciados }),
+    [origen, recorrido, tablero, contexto.categorias, contexto.enunciados],
+  );
   const fuente = useMemo(
     (): FuenteDeEscenas => ({
       tablero,
@@ -148,6 +153,7 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
       estudio: contexto.estudio,
       ficha,
       useCargas,
+      useTarjeta,
       categorias: contexto.categorias,
       imagenes: contexto.imagenes,
       geo: contexto.geo,
@@ -156,7 +162,7 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
       avisoSinBloque: AVISO_BLOQUE_FUERA_DEL_PAQUETE,
       conAusentes: (e) => paquete.laminasConAusentes?.has(claveDeLamina(recorrido.id, e.id)) === true,
     }),
-    [tablero, recorrido, contexto, ficha, useCargas, paquete.laminasConAusentes],
+    [tablero, recorrido, contexto, ficha, useCargas, useTarjeta, paquete.laminasConAusentes],
   );
 
   // Readiness: la lectura está lista cuando la escena a la vista tiene sus cifras.

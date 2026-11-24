@@ -19,9 +19,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ArrowLeft, CircleHelp, Plus } from "../../../../vendor/lucide-react";
+import { claveDeEntrada } from "../escenas/entradas";
 import { Escenario } from "../escenas/Escenario";
-import type { OpcionDeEscena, PropsDelVivo } from "../escenas/fuente";
-import { ANCHO_DE_LA_TARJETA, type LateralDeEscena } from "../escenas/lateral";
+import type { AccionesDeTarjeta, ControlDelVivo, OpcionDeEscena, PropsDelVivo } from "../escenas/fuente";
+import { ANCHO_DE_LA_TARJETA, CLAVE_DE_LA_TARJETA, type LateralDeEscena } from "../escenas/lateral";
 import { ZONA } from "../escenas/reparto";
 import { TarjetaDeDiferencias } from "../escenas/TarjetaDeDiferencias";
 import { unirRects, type Rect } from "./opcion/colocacion";
@@ -40,7 +41,7 @@ const escaparAtributo = (v: string) => v.replace(/["\\]/g, "\\$&");
 /** Lo que dura a la vista el aviso de una escena guardada y el de un error. */
 const AVISO_MS = { guardada: 3600, error: 6500 } as const;
 
-export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoReducido, mapa, ranura, inactivo, alGuardada, alCambiar, enlazar, alEsperar }: PropsDelVivo) {
+export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoReducido, mapa, ranura, inactivo, alGuardada, alCambiar, enlazar, alEsperar, alListo }: PropsDelVivo) {
   const c = vivo.usar({ fuente, escenas, indice, activa: vivo.activa });
   const [declarar, setDeclarar] = useState<string | null>(null);
   const control = useRef(c);
@@ -69,17 +70,61 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     c.cerrarMenu();
     if (devolverFoco) enfocar(el);
   };
+  const capa = () => document.querySelector<HTMLElement>(".tb-esc-vivo .tb-esc-capa:not(.is-saliendo)");
+  // La opción de la tarjeta que se ve: quien la abrió o, en una tarjeta guardada, su marca en el gráfico.
+  const opcionDeLaTarjeta = useRef<ControlDelVivo["opcionDeLaTarjeta"]>(null);
+  if (c.opcionDeLaTarjeta) opcionDeLaTarjeta.current = c.opcionDeLaTarjeta;
+  const enfocarLaOpcion = () => {
+    const o = opcionDeLaTarjeta.current;
+    const abrio = origenDeLaTarjeta.current;
+    if (abrio?.isConnected) return enfocar(abrio);
+    if (!o) return undefined;
+    const bloque = `[data-esc-clave="${escaparAtributo(claveDeEntrada(o))}"]`;
+    const ancla = `[data-ancla="${escaparAtributo(o.codigo)}"]`;
+    return enfocar(capa()?.querySelector(`${bloque} ${ancla}[data-marca="si"][tabindex], ${bloque} ${ancla} [data-marca="si"][tabindex]`) ?? null);
+  };
   const cerrarTarjeta = () => {
     devolverALaTarjeta.current = true;
     c.cerrarTarjeta();
   };
+  // La guardada se cierra en vivo con su botón: el foco también vuelve a la opción.
+  const { guardada } = c;
+  const accionesDeLaGuardada = useMemo(
+    (): AccionesDeTarjeta | null =>
+      guardada
+        ? {
+            alFicha: (por, otra) => {
+              origenDeLaTarjeta.current = null;
+              guardada.alFicha(por, otra);
+            },
+            alCerrar: () => {
+              origenDeLaTarjeta.current = null;
+              devolverALaTarjeta.current = true;
+              guardada.alCerrar();
+            },
+          }
+        : null,
+    [guardada],
+  );
   // Al cerrarse la tarjeta, el foco vuelve a la opción que se estaba comparando.
-  const hayTarjeta = c.tarjeta !== null;
+  const hayTarjeta = c.opcionDeLaTarjeta !== null;
+  const enfocarOpcionRef = useRef(enfocarLaOpcion);
+  enfocarOpcionRef.current = enfocarLaOpcion;
   useEffect(() => {
     if (hayTarjeta || !devolverALaTarjeta.current) return;
     devolverALaTarjeta.current = false;
-    enfocar(origenDeLaTarjeta.current);
+    enfocarOpcionRef.current();
   }, [hayTarjeta]);
+  // Al abrirse desde el menú (que tenía el foco y se cerró), el foco va a la tarjeta: a la ficha del grupo elegido. Si
+  // la respuesta no se pudo mostrar, vuelve a la opción.
+  const enfocarTarjeta = useRef(false);
+  useEffect(() => {
+    if (!enfocarTarjeta.current || c.calculando || c.menu) return;
+    enfocarTarjeta.current = false;
+    const tarj = c.tarjeta ? capa()?.querySelector<HTMLElement>(".tb-tarj") : null;
+    if (tarj) enfocar(tarj.querySelector('.tb-tarj-ficha[aria-pressed="true"]') ?? tarj);
+    else enfocar(origen.current?.elemento ?? null);
+  });
 
   const menuAbierto = c.menu !== null;
   const cambiar = useRef(alCambiar);
@@ -205,7 +250,10 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     else c.hacer(a.hecho);
   };
   const elegirDelMenu = (h: HechoDelMenu) => {
-    if (h.tipo === "tarjeta") origenDeLaTarjeta.current = origen.current?.elemento ?? null;
+    if (h.tipo === "tarjeta") {
+      origenDeLaTarjeta.current = origen.current?.elemento ?? null;
+      enfocarTarjeta.current = true;
+    }
     if (h.tipo === "guardar") {
       c.cerrarMenu();
       guardar();
@@ -220,7 +268,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     () =>
       tarjeta
         ? {
-            clave: "tarjeta",
+            clave: CLAVE_DE_LA_TARJETA,
             ancho: ANCHO_DE_LA_TARJETA,
             nodo: <TarjetaDeDiferencias tarjeta={tarjeta.tarjeta} carga={tarjeta.carga} fichas={tarjeta.fichas} opcion={tarjeta.opcion} alto={ZONA.h} alFicha={alFicha} alCerrar={() => cerrarTarjetaRef.current()} />,
           }
@@ -260,6 +308,8 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
         esperan={c.calculando ? c.esperan : undefined}
         resaltados={c.resaltados}
         lateral={lateral}
+        accionesDeTarjeta={accionesDeLaGuardada}
+        alListo={alListo}
         className="tb-esc-vivo"
       />
       {c.menu && lugarDelMenu ? (

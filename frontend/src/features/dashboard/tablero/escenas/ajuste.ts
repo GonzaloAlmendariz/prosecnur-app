@@ -158,19 +158,63 @@ function crecerElAire(slot: HTMLElement, lugar: HTMLElement, articulo: HTMLEleme
  * Un bloque apretado que entra y aún deja unos píxeles los reparte entre sus filas (`--esc-aire-compacto`): la separación
  * queda pareja en vez de sobrar toda abajo.
  */
-function repartirElAire(slot: HTMLElement, lugar: HTMLElement, articulo: HTMLElement, cuerpo: HTMLElement | null): void {
+function repartirElAire(slot: HTMLElement, cabeConEste: () => boolean): void {
   let aire = "";
   for (let a = slot.dataset.compacto === "minimo" ? 0.24 : 0.54; a <= AIRE_DE_PARTIDA + 1e-6; a = Math.round((a + 0.04) * 100) / 100) {
     slot.style.setProperty("--esc-aire-compacto", `${a}em`);
-    if (!entra(lugar, articulo, cuerpo)) break;
+    if (!cabeConEste()) break;
     aire = `${a}em`;
   }
   if (aire) slot.style.setProperty("--esc-aire-compacto", aire);
   else slot.style.removeProperty("--esc-aire-compacto");
 }
 
+/**
+ * De los escalones que dejan menos filas fuera se queda el más holgado, y el alto que sobra se reparte entre las filas
+ * que quedan: sin esto, al salir una fila las demás seguían apretadas arriba con un hueco debajo.
+ */
+function dejarFueraLasMenos(slot: HTMLElement, cuerpo: HTMLElement): void {
+  const prioridad = prioridadDe(slot);
+  const salen = () => {
+    dejarFueraLoQueNoCabe(cuerpo, prioridad);
+    return Number(cuerpo.dataset.quedan ?? 0);
+  };
+  let mejor: { escalon: (typeof COMPACTOS)[number]; salen: number } | null = null;
+  for (const c of COMPACTOS) {
+    slot.dataset.compacto = c;
+    const n = salen();
+    if (!mejor || n < mejor.salen) mejor = { escalon: c, salen: n };
+  }
+  // Sin filas que dejar fuera (un mapa, una tabla que se recorta), lo más apretado es lo que más muestra.
+  if (!mejor?.salen) return;
+  slot.dataset.compacto = mejor.escalon;
+  salen();
+  const filas = [...cuerpo.querySelectorAll<HTMLElement>(FILAS)];
+  repartirElAire(slot, () => cabe(cuerpo, filas, true));
+}
+
+const animacionesDe = (slot: HTMLElement): Animation[] => (typeof slot.getAnimations === "function" ? slot.getAnimations({ subtree: true }) : []);
+const blancoDe = (a: Animation): Element | null => (a.effect && "target" in a.effect && a.effect.target instanceof Element ? a.effect.target : null);
+
+/**
+ * Corre `medir` sin que se note: probar escalones esconde y vuelve a mostrar filas, y al volver a verse su barra crecía
+ * otra vez desde cero (a media altura se leía una barra que no es la de su cifra). Lo que no se estaba moviendo antes de
+ * medir queda en su estado final; lo que sí, sigue su camino.
+ */
+export function sinRepetirMovimientos<T>(slot: HTMLElement, medir: () => T): T {
+  const antes = new Set(animacionesDe(slot).map(blancoDe));
+  const r = medir();
+  // Una animación sin fin (la señal de espera) no tiene estado final al que llevarla.
+  for (const a of animacionesDe(slot)) if (!antes.has(blancoDe(a)) && a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+  return r;
+}
+
 /** Ajusta un bloque de la escena a su lugar. Devuelve la escala elegida y si tuvo que dejar filas fuera. */
 export function ajustarBloque(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
+  return sinRepetirMovimientos(slot, () => ajustarA(slot));
+}
+
+function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
   const lugar = slot.querySelector<HTMLElement>(".tb-lam-bloque");
   const articulo = lugar?.querySelector<HTMLElement>(".tb-bloque");
   if (!lugar || !articulo) return null;
@@ -204,13 +248,13 @@ export function ajustarBloque(slot: HTMLElement): { zoom: number; lleno: boolean
   for (const c of COMPACTOS) {
     slot.dataset.compacto = c;
     if (entra(lugar, articulo, cuerpo)) {
-      repartirElAire(slot, lugar, articulo, cuerpo);
+      repartirElAire(slot, () => entra(lugar, articulo, cuerpo));
       return { zoom: min, lleno: false };
     }
   }
   // Ni así: el bloque toma su caja entera y deja fuera las filas que no caben.
   slot.dataset.ajuste = "lleno";
-  if (cuerpo) dejarFueraLoQueNoCabe(cuerpo);
+  if (cuerpo) dejarFueraLasMenos(slot, cuerpo);
   return { zoom: min, lleno: true };
 }
 

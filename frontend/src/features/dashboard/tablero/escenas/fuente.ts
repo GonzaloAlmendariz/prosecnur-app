@@ -41,6 +41,11 @@ export type CargasDeGrupos = {
 
 export type UsarCargasDeEscena = (grupos: readonly GrupoDeCarga[]) => CargasDeGrupos;
 
+export type UsarTarjetaDeEscena = (escena: Escena) => TarjetaParaDibujar | null;
+
+/** Lo que se puede hacer con la tarjeta guardada de una escena, en Presentar: lleva al modo en vivo. */
+export type AccionesDeTarjeta = { alFicha: (por: string, otra: string | null) => void; alCerrar: () => void };
+
 /** Hasta cuántos grupos pide una escena: una comparación con cifras destacadas y gráficos propios llega a cuatro. */
 export const MAX_GRUPOS_DE_CARGA = 4;
 
@@ -51,6 +56,12 @@ export type FuenteDeEscenas = {
   /** Ficha técnica del estudio (escenas de cierre y metodología). */
   ficha: CargaDeBloque;
   useCargas: UsarCargasDeEscena;
+  /**
+   * La tarjeta de diferencias guardada en una escena (contrato E3, 21.5), lista para dibujar, o `null` si la escena no
+   * guarda una. Hook estable como `useCargas`: la app la pide al motor (`estado/useTarjetasDeEscena.ts`) y el visor la
+   * lee del paquete (`escenas/useTarjetaDeOrigen.ts`). Sin él, las escenas se dibujan sin su tarjeta.
+   */
+  useTarjeta?: UsarTarjetaDeEscena;
   categorias?: EtiquetasDeCategorias;
   imagenes?: Readonly<Record<string, string>>;
   geo?: GeoDelTablero | null;
@@ -85,6 +96,8 @@ export type FuenteDeEscenas = {
 export type OpcionDeEscena = {
   /** Id del bloque (o del gráfico propio o traído) de la entrada. */
   bloque: string;
+  /** En una comparación, el lado de la entrada. */
+  lado: "a" | "b" | null;
   categoria: { variable: string; codigo: string };
   celda: Celda | null;
   resultado: Resultado | null;
@@ -136,7 +149,11 @@ export type ControlDelVivo = {
   /** Cambia el grupo de la tarjeta o pone otra respuesta al lado, sin cerrarla. */
   alFicha: (por: string, otra: string | null) => void;
   cerrarTarjeta: () => void;
-  /** Opción marcada en cada gráfico (por id): la del menú abierto, la de la tarjeta y la resaltada en vivo. */
+  /** La tarjeta guardada de la escena está a la vista: elegir una ficha o cerrarla pasa al modo en vivo. `null` si no. */
+  guardada: AccionesDeTarjeta | null;
+  /** De qué opción es la tarjeta que se ve (para devolverle el foco al cerrarla), o `null`. */
+  opcionDeLaTarjeta: { bloque: string; lado: "a" | "b" | null; codigo: string } | null;
+  /** Opción marcada en cada gráfico (por la clave de su entrada o por id): la del menú, la de la tarjeta y la resaltada. */
   resaltados: Readonly<Record<string, Resaltado>>;
   /** Por qué no se puede guardar lo que se ve como escena, o `null`. */
   causaSinGuardar: string | null;
@@ -182,6 +199,8 @@ export type PropsDelVivo = {
   alGuardada: (indice: number) => void;
   /** Se entró o se salió del modo en vivo (la reproducción automática se detiene fuera del guion). */
   alCambiar: (enVivo: boolean) => void;
+  /** La escena a la vista tiene todas sus cifras y su tarjeta (o su causa): la reproducción automática cuenta desde ahí. */
+  alListo: (listo: boolean) => void;
 };
 
 export type CapacidadEnVivo = {

@@ -33,6 +33,7 @@ import { baseDePagina, capasDe, rotuloPropioDelFiltro } from "./modelo/bases";
 import { useBasesDeLaVista, useBasesDelEstudio, useFuenteDeBase } from "./estado/useBases";
 import { useLectorStore } from "./estado/useLectorStore";
 import { useSeleccionStore } from "./estado/useSeleccionStore";
+import { olvidarTarjetas } from "./estado/useTarjetasDeEscena";
 import { EVENTOS_QUE_OLVIDAN_RESULTADOS, olvidarResultados, useResultados } from "./estado/useResultados";
 import { useTableroStore } from "./estado/useTableroStore";
 import { AccionesEnLaApp } from "./lector/AccionesEnLaApp";
@@ -122,6 +123,7 @@ export default function TableroModulo() {
       useLectorStore.getState().reiniciar();
       useSeleccionStore.getState().reiniciar();
       olvidarResultados();
+      olvidarTarjetas();
       olvidarGeo();
       leer();
     };
@@ -129,6 +131,7 @@ export default function TableroModulo() {
     // la lista de preguntas son de antes. Se vacían y se vuelve a leer la fuente.
     const alCambiarLaBase = () => {
       olvidarResultados();
+      olvidarTarjetas();
       olvidarGeo();
       void useTableroStore.getState().refrescarBase();
     };
@@ -137,6 +140,8 @@ export default function TableroModulo() {
     return () => {
       window.removeEventListener("pulso:session-changed", alCambiarDeSesion);
       for (const evento of EVENTOS_QUE_OLVIDAN_RESULTADOS) window.removeEventListener(evento, alCambiarLaBase);
+      // La regla de las diferencias se cambia en Gráficos: al volver se piden otra vez.
+      olvidarTarjetas();
       // Lo pendiente se escribe al salir del módulo, sin esperar la pausa.
       void useTableroStore.getState().guardarAhora();
     };

@@ -7,7 +7,7 @@
  *   que cambia.
  * - Teclado del menú: flechas, lista con la flecha a la derecha y vuelta con la izquierda.
  * - Esc por capas: el menú, después la tarjeta, después el guion y recién después termina; el foco vuelve a la opción.
- * - Con la tarjeta abierta la escena se reacomoda (columna a la derecha) y "Guardar como escena" se apaga con su causa.
+ * - Con la tarjeta abierta la escena se reacomoda (columna a la derecha) y "Guardar como escena" la guarda.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -131,6 +131,23 @@ describe("el clic en una opción abre su menú", () => {
     expect(fuera()).toBe(false);
   });
 
+  it("el menú pide el foco ya colocado: un navegador no da el foco a algo oculto", async () => {
+    await act(async () => root.render(<EnLaApp desde={iLaboral} />));
+    await asentar();
+    const ocultos: boolean[] = [];
+    const enfocar = vi.spyOn(HTMLElement.prototype, "focus").mockImplementation(function (this: HTMLElement) {
+      const m = this.closest<HTMLElement>(".tb-menu");
+      if (m) ocultos.push(m.style.visibility === "hidden");
+    });
+    try {
+      await abrirMenu("b_lab", "1");
+      expect(ocultos.length).toBeGreaterThan(0);
+      expect(ocultos).not.toContain(true);
+    } finally {
+      enfocar.mockRestore();
+    }
+  });
+
   it("filtrar es una acción del menú y sigue pidiendo solo lo que cambia", async () => {
     await act(async () => root.render(<EnLaApp desde={iVivienda} />));
     await asentar();
@@ -162,7 +179,7 @@ describe("el clic en una opción abre su menú", () => {
 });
 
 describe("tarjeta de diferencias y Esc por capas", () => {
-  it("Comparar por abre la tarjeta: la escena se reacomoda, se pide al motor y Guardar como escena se apaga con su causa", async () => {
+  it("Comparar por abre la tarjeta: la escena se reacomoda, se pide al motor y se puede guardar", async () => {
     await act(async () => root.render(<EnLaApp desde={iLaboral} />));
     await asentar();
     await abrirMenu("b_lab", "1");
@@ -179,8 +196,7 @@ describe("tarjeta de diferencias y Esc por capas", () => {
     expect(parseFloat(slot?.style.left ?? "0") + parseFloat(slot?.style.width ?? "0")).toBeLessThan(parseFloat(lateral?.style.left ?? "0"));
     expect(capa().querySelector(".tb-esc-columna")).toBeNull();
     const guardar = [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].find((b) => b.textContent?.includes("Guardar como escena"));
-    expect(guardar?.disabled).toBe(true);
-    expect(guardar?.title).toBe("La tarjeta de diferencias todavía no se guarda en una escena.");
+    expect(guardar?.disabled).toBe(false);
   });
 
   it("cambiar el grupo en la tarjeta pide al motor sin recomponer la escena", async () => {
@@ -242,7 +258,7 @@ describe("tarjeta de diferencias y Esc por capas", () => {
     expect(document.querySelector(".tb-pres-cuenta")?.textContent).toBe(`${iLaboral + 1} de ${escenas.length}`);
   });
 
-  it("el buscador suma Cerrar la tarjeta de diferencias y la apaga para guardar", async () => {
+  it("el buscador suma Cerrar la tarjeta de diferencias y deja guardarla", async () => {
     await act(async () => root.render(<EnLaApp desde={iLaboral} />));
     await asentar();
     await abrirMenu("b_lab", "1");
@@ -251,6 +267,6 @@ describe("tarjeta de diferencias y Esc por capas", () => {
     await tecla("p", document.body);
     const ops = [...document.querySelectorAll(".tb-vivo-op")].map((o) => o.textContent ?? "");
     expect(ops.some((t) => t.startsWith("Cerrar la tarjeta de diferencias"))).toBe(true);
-    expect(ops.find((t) => t.startsWith("Guardar como escena"))).toContain("La tarjeta de diferencias todavía no se guarda en una escena.");
+    expect(ops.find((t) => t.startsWith("Guardar como escena"))).toBe("Guardar como escena");
   });
 });

@@ -1,7 +1,8 @@
 /**
  * La tarjeta de diferencias que se dibuja (diseño del menú de una opción, "Tarjeta de diferencias"; contrato E3,
- * secciones 20 y 21.3): la proyección de la respuesta del motor que dibujan la app y, en la oleada siguiente, el visor
- * publicado, y lo que la tarjeta escribe en cada fila.
+ * secciones 20 y 21): la proyección de la respuesta del motor que dibujan la app y el visor publicado, y lo que la
+ * tarjeta escribe en cada fila. La tarjeta guardada en una escena (su pedido, sus fichas y lo que se lee del paquete)
+ * está en `tarjetaGuardada.ts`.
  *
  * - `tarjetaDibujable(respuesta)` solo elige campos (21.3): sin `p`, `p_ajustado`, `regla` ni `base_datos`; la `nota`
  *   pasa a llamarse `lineas` y cada aviso queda en `{codigo, mensaje}`.
@@ -85,7 +86,12 @@ export function tarjetaDibujable(r: RespuestaDeDiferencias): TarjetaDibujable {
 // --- Lo que la tarjeta recibe además ----------------------------------------------------------------
 
 /** Cómo va la tarjeta: con sus cifras, esperándolas, con la causa de un error o sin publicar. */
-export type CargaDeTarjeta = { estado: "listo" } | { estado: "cargando" } | { estado: "error"; causa: string } | { estado: "no_publicada" };
+export type CargaDeTarjeta =
+  | { estado: "listo" }
+  | { estado: "cargando" }
+  | { estado: "error"; causa: string }
+  /** El tablero publicado no trae su archivo o, con `causa: "filtro"`, no la trae con el filtro que se ve. */
+  | { estado: "no_publicada"; causa?: "filtro" };
 
 /** Un grupo que se puede elegir en la tarjeta (Con el total o un corte declarado). */
 export type FichaDeGrupo = { por: string; texto: string; causa: string | null };
@@ -151,8 +157,6 @@ export type VistaDeLaTarjeta = {
 };
 
 export const CEJA_CON_EL_TOTAL = "Diferencias con el total";
-/** Por qué "Guardar como escena" se apaga con la tarjeta abierta (la tarjeta todavía no viaja en la escena). */
-export const CAUSA_TARJETA_SIN_GUARDAR = "La tarjeta de diferencias todavía no se guarda en una escena.";
 
 const minuscula = (t: string): string => t.charAt(0).toLocaleLowerCase("es") + t.slice(1);
 
@@ -162,6 +166,10 @@ export const cejaDeLaTarjeta = (conElTotal: boolean, nombreDelGrupo: string | nu
 
 /** El título con otra respuesta: "Empleo formal y empleo informal". */
 export const tituloConOtra = (a: string, b: string | null): string => (b ? `${a} y ${minuscula(b)}` : a);
+
+/** La tarjeta en una línea, para el panel de Armar: "De acuerdo por distrito", "De acuerdo con el total". */
+export const resumenDeLaTarjeta = (titulo: string, conElTotal: boolean, nombreDelGrupo: string | null): string =>
+  conElTotal ? `${titulo} con el total` : `${titulo} por ${minuscula(nombreDelGrupo ?? "grupo")}`;
 
 const MARCAS_DE_FILA: Readonly<Record<Marca, MarcaDeFila>> = {
   "▲": { sube: true, fragil: false, texto: "Mayor que el resto" },

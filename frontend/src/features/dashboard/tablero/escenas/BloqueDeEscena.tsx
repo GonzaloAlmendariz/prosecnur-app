@@ -96,6 +96,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   cargaRef.current = carga;
   const conOpcion = alOpcion !== undefined;
   const idDelBloque = entrada.entrada.bloque;
+  const ladoDelBloque = entrada.entrada.lado;
   useEffect(() => {
     const el = lugarDelBloque.current;
     if (!el || !conOpcion) return undefined;
@@ -109,7 +110,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       const c = cargaRef.current;
       // Un clic que dispara el teclado (Intro, Espacio) no tiene punto: la flecha del menú apunta al centro.
       const punto = e.detail === 0 ? null : { x: e.clientX, y: e.clientY };
-      alOpcionRef.current?.({ bloque: idDelBloque, categoria: r.r, celda: r.celda, resultado: c.estado === "listo" ? c.resultado : null, elemento: m, punto });
+      alOpcionRef.current?.({ bloque: idDelBloque, lado: ladoDelBloque, categoria: r.r, celda: r.celda, resultado: c.estado === "listo" ? c.resultado : null, elemento: m, punto });
     };
     // La tecla de menú y Mayús+F10 abren el menú de la opción enfocada, como Intro.
     const alTeclear = (e: KeyboardEvent) => {

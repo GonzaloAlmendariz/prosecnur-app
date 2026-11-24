@@ -71,13 +71,16 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
     // ancla, limite y contenedor llegan nuevos en cada dibujo de quien monta: se mide por sus números.
   }, [sub, modelo, ancla.left, ancla.top, ancla.right, ancla.bottom, limite.left, limite.top, limite.right, limite.bottom, contenedor.left, contenedor.top, punto?.x, punto?.y]);
 
-  // Al abrir y al cambiar de lista, el foco a la primera acción (en una lista, a la primera opción).
+  // Al abrir y al cambiar de lista, el foco a la primera acción (en una lista, a la primera opción). Hasta tener su lugar
+  // el menú está oculto y un navegador no da el foco a algo oculto: se enfoca ya colocado.
+  const colocado = lugar !== null;
   useLayoutEffect(() => {
+    if (!colocado) return;
     const l = navegables(panel.current);
     const i = sub && l.length > 1 ? 1 : 0;
     foco.current = i;
     l[i]?.focus({ preventScroll: true });
-  }, [sub]);
+  }, [sub, colocado]);
 
   const enfocar = (i: number) => {
     const l = navegables(panel.current);

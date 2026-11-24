@@ -76,9 +76,12 @@ export function guardarLoEnVivo(t: Tablero, recorrido: string, despuesDe: string
   // se compara por una pregunta, la tarjeta heredada no va: las dos no conviven en una escena (contrato E3, D1).
   const d = e.estado.comparar === null ? e.estado.diferencias : null;
   const diferencias = d === null ? null : { ...d, bloque: renombrar(d.bloque, mapa) };
+  // La tarjeta va sin columna de texto: guardada como "gráfico y texto", al quitarla en Armar quedaría media escena vacía.
+  const composicion = diferencias !== null && e.composicion === "uno-texto" && !elementos.length ? "uno-ancho" : e.composicion;
   const escena = recomponer({
     ...e,
     id: "",
+    composicion,
     encuadre: { ...e.encuadre, bloques: e.encuadre.bloques.map((x) => ({ ...x, bloque: renombrar(x.bloque, mapa) })), principal: e.encuadre.principal ? renombrar(e.encuadre.principal, mapa) : null },
     elementos,
     estado: { ...e.estado, diferencias },

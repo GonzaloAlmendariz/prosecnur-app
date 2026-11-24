@@ -8,7 +8,7 @@
  * los gráficos. Se mide por layout (`offsetTop` por la cadena de `offsetParent`, como el vuelo), nunca con
  * `getBoundingClientRect`, y se corre con los bloques ya ajustados a su caja.
  *
- * El escenario solo reserva el lugar: lo que va dentro lo pone quien monta (la app). El visor publicado no lo usa.
+ * El escenario solo reserva el lugar: dentro va la tarjeta guardada en la escena o, en Presentar, la abierta en vivo.
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
@@ -26,6 +26,8 @@ export type LateralDeEscena = {
   nodo: ReactNode;
 };
 
+/** Clave de la tarjeta de diferencias, guardada o abierta en vivo: es la misma columna, y entre dos escenas sigue en su sitio. */
+export const CLAVE_DE_LA_TARJETA = "tarjeta";
 /** Ancho de la tarjeta de diferencias: el 38 % de la zona (432 px de lámina). */
 export const ANCHO_DE_LA_TARJETA = 0.38;
 /** Desde dónde entra la columna lateral: desde la derecha, como un gráfico traído. */

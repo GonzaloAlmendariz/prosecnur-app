@@ -533,6 +533,10 @@ body.tb-pres-abierta {
   width: 100%;
   display: flex;
   flex-direction: column;
+  /* El botón de la app centra y no parte su texto: el titular va a la izquierda y en dos líneas (prototipo, `.rej-*`). */
+  align-items: stretch;
+  white-space: normal;
+  letter-spacing: normal;
   gap: var(--pulso-space-2);
   padding: 0;
   border: 0;

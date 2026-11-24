@@ -53,7 +53,7 @@ export type EscenaDibujadaProps = {
   mapa?: boolean;
   /** Responder en vivo: clic, toque o teclado en una opción de un gráfico. */
   alOpcion?: (opcion: OpcionDeEscena) => void;
-  /** Responder en vivo: la opción marcada en cada gráfico, por id del bloque. */
+  /** La opción marcada en cada gráfico, por la clave de su entrada o por id del bloque. */
   resaltados?: Readonly<Record<string, Resaltado>>;
   /** Columna a la derecha de la zona (la tarjeta de diferencias): los bloques se reacomodan en lo que queda. */
   lateral?: LateralDeEscena | null;
@@ -302,6 +302,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       return f ? [f] : [];
     }),
   );
+  const marcaDe = (x: EntradaResuelta): Resaltado => resaltados?.[x.clave] ?? resaltados?.[x.entrada.bloque] ?? null;
   const dibujarBloque = (x: EntradaResuelta, lugar: LugarDeBloque, carga: CargaDeEscena, rotulo: string | null): ReactNode => (
     <BloqueDeEscena
       key={x.clave}
@@ -312,11 +313,11 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       rotulo={rotulo}
       nota={x.sinComparar ? sinCompararEnLlano(x.sinComparar) : null}
       claveDeAnotacion={lugaresAnot.get(x.clave)}
-      prioridad={prioridadDeFilas(resuelta, x, carga, resaltados?.[x.entrada.bloque]?.codigo ?? null)}
+      prioridad={prioridadDeFilas(resuelta, x, carga, marcaDe(x)?.codigo ?? null)}
       avisoSinBloque={fuente.avisoSinBloque ?? AVISO_SIN_BLOQUE}
       oculto={ocultas?.has(x.clave)}
       alOpcion={lugar.tenue ? undefined : alOpcion}
-      marca={lugar.tenue ? null : (resaltados?.[x.entrada.bloque] ?? null)}
+      marca={lugar.tenue ? null : marcaDe(x)}
       esperando={!lugar.tenue && espera(x)}
       formaComun={formaComun}
     />

@@ -16,7 +16,7 @@ import { useCallback, useEffect, useMemo } from "react";
 import { create } from "zustand";
 
 import { resolverEscena, type GrupoDeCarga } from "../escenas/entradas";
-import type { ControlDelVivo, EntradaDelVivo, FuenteDeEscenas, MensajeDelVivo, ResultadoDeGuardar } from "../escenas/fuente";
+import type { ControlDelVivo, EntradaDelVivo, FuenteDeEscenas, MensajeDelVivo, ResultadoDeGuardar, UsarTarjetaDeEscena } from "../escenas/fuente";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
 import {
   escenaEnVivo,
@@ -29,6 +29,7 @@ import {
   type PreguntaEnVivo,
 } from "../modelo/consultasEnVivo";
 import { guardarLoEnVivo, textoDeDeclarar } from "../modelo/escenaDeLoEnVivo";
+import { pedidoDeLaEscena } from "../modelo/tarjetaGuardada";
 import type { Bloque, Escena, Pagina } from "../modelo/tipos";
 import { tituloCortoDelBloque } from "../recorridos/laminasDePartida";
 import { accionesDelBuscador, type HechoEnVivo } from "../vista/accionesDelBuscador";
@@ -37,7 +38,7 @@ import { CAUSA_GENERAL } from "./causaDeError";
 import { AVISO_SIN_SEGUNDO_FILTRO } from "./resolverConTope";
 import { useTableroStore } from "./useTableroStore";
 import { usarOpcionEnVivo } from "./useOpcionEnVivo";
-import { CAUSA_TARJETA_SIN_GUARDAR } from "../vista/opcion/modeloDelMenu";
+import { claveDeLaTarjeta, sembrarTarjeta } from "./useTarjetasDeEscena";
 
 const igual = (a: EstadoEnVivo, b: EstadoEnVivo): boolean => JSON.stringify(limpioDeVivo(a)) === JSON.stringify(limpioDeVivo(b));
 
@@ -124,6 +125,7 @@ export const useVivoStore = create<VivoState>((set, get) => ({
   reiniciar: () => set({ ...INICIAL }),
 }));
 
+const SIN_TARJETA: UsarTarjetaDeEscena = () => null;
 const SIN_GRUPOS: GrupoDeCarga[] = [];
 const SIN_VARIABLES: never[] = [];
 const NADA_ESPERA: ReadonlySet<string> = new Set();
@@ -236,7 +238,10 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
   );
 
   // Menú de una opción y tarjeta de diferencias: un clic en una opción abre su menú; filtrar es una de sus acciones.
-  const opcion = usarOpcionEnVivo({ ctx, escena, vigente, propia, proponer });
+  // La tarjeta guardada de la escena del guion (la misma caché que el escenario: no se pide dos veces).
+  const useTarjeta = fuente.useTarjeta ?? SIN_TARJETA;
+  const guardada = useTarjeta(escena);
+  const opcion = usarOpcionEnVivo({ ctx, escena, vigente, propia, proponer, guardada });
 
   const ahora = useCallback(() => {
     const v = useVivoStore.getState();
@@ -244,22 +249,28 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     return { buscador: suya && v.buscador, fuera: suya && (hayVivo(v.vigente) || v.propuesta !== null), menu: suya && v.menu !== null, tarjeta: suya && !!v.vigente.tarjeta };
   }, [escena.id]);
 
+  const { causaSinGuardar, diferencias, pedida } = opcion;
   const guardar = useCallback(
     (declarar = false): ResultadoDeGuardar => {
       const { documento, editar } = useTableroStore.getState();
       if (!documento || !hayVivo(vigente)) return { tipo: "no_se_puede", causa: "No hay nada respondido en vivo que guardar." };
-      if (vigente.tarjeta) return { tipo: "no_se_puede", causa: CAUSA_TARJETA_SIN_GUARDAR };
-      // La opción resaltada en vivo se guarda como la resaltada de la escena (la del documento vale para la escena).
-      const conResaltada = vigente.resaltada ? { ...viva, escena: { ...viva.escena, estado: { ...viva.escena.estado, resaltada: vigente.resaltada.codigo } } } : viva;
-      const r = guardarLoEnVivo(documento, recorrido.id, escena.id, conResaltada, { declarar, preguntas });
+      if (causaSinGuardar) return { tipo: "no_se_puede", causa: causaSinGuardar };
+      // La opción resaltada en vivo se guarda como la resaltada de la escena (la del documento vale para la escena) y la
+      // tarjeta abierta, con su grupo y su otra respuesta.
+      const estado = { ...viva.escena.estado, ...(vigente.resaltada ? { resaltada: vigente.resaltada.codigo } : {}), ...(diferencias ? { diferencias } : {}) };
+      const r = guardarLoEnVivo(documento, recorrido.id, escena.id, { ...viva, escena: { ...viva.escena, estado } }, { declarar, preguntas });
       if (r.tipo === "declarar") return { tipo: "declarar", texto: textoDeDeclarar(r.variables, r.combinar, (v) => preguntas.get(v)?.nombre ?? v, (v) => preguntas.get(v)?.opciones.length ?? 0) };
       if (r.tipo === "no_se_puede") return r;
       editar(r.documento);
+      // La tarjeta guardada es la misma consulta que la de la pantalla: no se vuelve a pedir.
+      const nueva = r.documento.recorridos.find((x) => x.id === recorrido.id)?.pasos[r.indice]?.escena;
+      const suPedido = nueva ? pedidoDeLaEscena(nueva) : null;
+      if (pedida && suPedido && pedida.pedido.bloque === suPedido.bloque) sembrarTarjeta(claveDeLaTarjeta(suPedido, r.documento, useTableroStore.getState().guardado, activa), pedida.tarjeta);
       volver();
       avisar("guardada", `Escena guardada en el guion, en el lugar ${r.indice + 1}.`);
       return { tipo: "guardada", indice: r.indice };
     },
-    [vigente, recorrido.id, escena.id, viva, preguntas, volver, avisar],
+    [vigente, recorrido.id, escena.id, viva, preguntas, volver, avisar, causaSinGuardar, diferencias, pedida, activa],
   );
 
   return {
@@ -280,8 +291,10 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     tarjeta: opcion.tarjeta,
     alFicha: opcion.alFicha,
     cerrarTarjeta: opcion.cerrarTarjeta,
+    guardada: opcion.guardada,
+    opcionDeLaTarjeta: opcion.opcionDeLaTarjeta,
     resaltados: opcion.resaltados,
-    causaSinGuardar: opcion.causaSinGuardar,
+    causaSinGuardar,
     volver,
     guardar,
     mensaje: s.mensaje,

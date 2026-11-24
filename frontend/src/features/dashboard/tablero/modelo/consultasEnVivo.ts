@@ -42,7 +42,7 @@ export type TraidoEnVivo = { id: string; variable: string };
  * pregunta y la opción y, en un gráfico partido por grupos, el grupo de la celda. El grupo con que se compara y la otra
  * respuesta no van aquí: cambiarlos no recompone la escena (`ComparacionDeTarjeta`, en el store).
  */
-export type TarjetaEnVivo = { bloque: string; variable: string; codigo: string; segmento: Filtro | null };
+export type TarjetaEnVivo = { bloque: string; lado: "a" | "b" | null; variable: string; codigo: string; segmento: Filtro | null };
 
 /** Una opción resaltada en un gráfico de la escena: las demás de ese gráfico se atenúan. */
 export type ResaltadaEnVivo = { bloque: string; variable: string; codigo: string };
@@ -54,18 +54,20 @@ export type EstadoEnVivo = {
   traidos: TraidoEnVivo[];
   /** Tarjeta de diferencias abierta (ausente o `null`: ninguna). */
   tarjeta?: TarjetaEnVivo | null;
+  /** La tarjeta guardada de la escena se cerró en vivo: no se ve hasta volver al guion. */
+  cerrada?: boolean;
   /** Opción resaltada en un gráfico (ausente o `null`: ninguna). */
   resaltada?: ResaltadaEnVivo | null;
 };
 
 export const SIN_VIVO: EstadoEnVivo = { filtro: [], comparar: null, traidos: [] };
 
-export const hayVivo = (v: EstadoEnVivo): boolean => v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0 || !!v.tarjeta || !!v.resaltada;
+export const hayVivo = (v: EstadoEnVivo): boolean => v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0 || !!v.tarjeta || !!v.resaltada || !!v.cerrada;
 
 /** El estado sin las partes vacías opcionales: dos estados iguales se escriben igual (el store los compara así). */
 export function limpioDeVivo(v: EstadoEnVivo): EstadoEnVivo {
-  const { tarjeta, resaltada, ...resto } = v;
-  return { ...resto, ...(tarjeta ? { tarjeta } : {}), ...(resaltada ? { resaltada } : {}) };
+  const { tarjeta, resaltada, cerrada, ...resto } = v;
+  return { ...resto, ...(tarjeta ? { tarjeta } : {}), ...(resaltada ? { resaltada } : {}), ...(cerrada ? { cerrada } : {}) };
 }
 
 /** Prefijo de los gráficos traídos en vivo: no existe en el documento (los ids del documento llevan guion). */
@@ -168,18 +170,21 @@ export function escenaEnVivo(ctx: ContextoEnVivo, escena: Escena, vivo: EstadoEn
     return p ? [graficoTraido(t, p)] : [];
   });
   const recorrido: Recorrido = traidos.length ? { ...ctx.recorrido, graficos: [...ctx.recorrido.graficos, ...traidos] } : ctx.recorrido;
+  // La tarjeta guardada sigue en la escena (con el filtro de en vivo) salvo que en vivo se abra otra, se cierre o se
+  // compare por una pregunta (las dos no conviven, contrato E3, D1). La abierta en vivo la dibuja quien monta.
+  const diferencias = vivo.tarjeta || vivo.cerrada || vivo.comparar !== null ? null : escena.estado.diferencias;
   let e: Escena = {
     ...escena,
     id: `${escena.id}${MARCA_DE_ESCENA_VIVA}${version}`,
     apoyo: "",
     puntos: [],
-    estado: { ...escena.estado, filtro: filtroEnVivo(escena, vivo), comparar: vivo.comparar ?? escena.estado.comparar },
+    estado: { ...escena.estado, filtro: filtroEnVivo(escena, vivo), comparar: vivo.comparar ?? escena.estado.comparar, diferencias },
   };
   if (traidos.length) {
     const nuevos = traidos.filter((g) => !e.encuadre.bloques.some((x) => x.bloque === g.id)).map((g) => entradaDe(g.id));
     e = recomponer({ ...e, composicion: null, encuadre: { ...e.encuadre, bloques: [...e.encuadre.bloques, ...nuevos] } });
   }
-  e = escenaQueDaEspacio(e, vivo.comparar !== null && hayComparables(ctx, e, recorrido), traidos.length > 0, !!vivo.tarjeta);
+  e = escenaQueDaEspacio(e, vivo.comparar !== null && hayComparables(ctx, e, recorrido), traidos.length > 0, !!vivo.tarjeta || e.estado.diferencias !== null);
   // Fuera del guion el titular nombra lo que se ve.
   const pagina = e.composicion === "pagina" ? ctx.tablero.paginas.find((p) => p.id === e.encuadre.pagina)?.nombre.trim() || null : null;
   const nombres = bloquesDistintos(e).flatMap((id) => {
@@ -335,8 +340,26 @@ export function conectar(escena: Pick<Escena, "estado">, vivo: EstadoEnVivo, f: 
 }
 
 /** Abre la tarjeta de diferencias de una opción (reemplaza la que hubiera). */
-export const conTarjeta = (vivo: EstadoEnVivo, t: TarjetaEnVivo): EstadoEnVivo => limpioDeVivo({ ...vivo, tarjeta: t });
-export const sinTarjeta = (vivo: EstadoEnVivo): EstadoEnVivo => limpioDeVivo({ ...vivo, tarjeta: null });
+export const conTarjeta = (vivo: EstadoEnVivo, t: TarjetaEnVivo): EstadoEnVivo => limpioDeVivo({ ...vivo, tarjeta: t, cerrada: false });
+/** Cierra la tarjeta que se ve. Si la escena guarda una, tampoco queda esa: "Volver al guion" la trae de vuelta. */
+export const sinTarjeta = (vivo: EstadoEnVivo, escena: Pick<Escena, "estado">): EstadoEnVivo => limpioDeVivo({ ...vivo, tarjeta: null, cerrada: escena.estado.diferencias !== null });
+
+/** Por qué lo que se ve no se puede guardar como escena, por su tarjeta de diferencias. */
+export const CAUSA_COMPARAR_Y_TARJETA = "Una escena guardada compara por una pregunta o muestra la tarjeta de diferencias, no las dos.";
+export const CAUSA_TARJETA_FUERA_DEL_ENCUADRE = "El gráfico de la tarjeta no está entre los elegidos de la escena.";
+
+/** La entrada del encuadre de donde sale una tarjeta (en una comparación, la de su lado). */
+export const entradaDeLaTarjeta = (e: Pick<Escena, "encuadre">, t: { bloque: string; lado: "a" | "b" | null }) => e.encuadre.bloques.find((x) => x.bloque === t.bloque && x.lado === t.lado) ?? null;
+
+/**
+ * Lo que impide guardar la escena viva con la tarjeta abierta en vivo, o `null`: no convive con "comparar por" (contrato
+ * E3, D1) y su gráfico tiene que ser una entrada del encuadre (D2: en la vista general puede no serlo).
+ */
+export function causaDeNoGuardar(viva: Escena, vivo: Pick<EstadoEnVivo, "tarjeta">): string | null {
+  if (!vivo.tarjeta) return null;
+  if (viva.estado.comparar !== null) return CAUSA_COMPARAR_Y_TARJETA;
+  return entradaDeLaTarjeta(viva, vivo.tarjeta) ? null : CAUSA_TARJETA_FUERA_DEL_ENCUADRE;
+}
 /** Resalta una opción en un gráfico; la misma otra vez la quita. Solo hay una resaltada a la vez. */
 export function conResaltada(vivo: EstadoEnVivo, r: ResaltadaEnVivo): EstadoEnVivo {
   const igual = vivo.resaltada && vivo.resaltada.bloque === r.bloque && vivo.resaltada.variable === r.variable && vivo.resaltada.codigo === r.codigo;

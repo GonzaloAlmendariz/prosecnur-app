@@ -29,6 +29,7 @@ import {
   type PiezaDeNota,
   type TarjetaDibujable,
 } from "../modelo/tarjetaDeDiferencias";
+import { AVISO_SIN_ESTE_FILTRO } from "./fuente";
 import "./tarjeta.css";
 
 export type TarjetaDeDiferenciasProps = {
@@ -172,7 +173,7 @@ export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, alF
   }, [firma, alto]);
 
   const fichaDe = (por: string, texto: string, causa: string | null) => {
-    const pulsada = fichas.elegida === por && !fichas.otra;
+    const pulsada = fichas.elegida === por;
     if (!alFicha) {
       return (
         <span key={por} className="tb-tarj-ficha" data-pulsada={pulsada ? "" : undefined}>
@@ -189,7 +190,8 @@ export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, alF
         disabled={causa !== null && !pulsada}
         title={causa ?? undefined}
         onClick={() => {
-          if (!pulsada) alFicha(por, null);
+          // Cambiar de grupo conserva la otra respuesta; con el total no hay otra que poner al lado.
+          if (!pulsada) alFicha(por, por === POR_EL_TOTAL ? null : fichas.otra);
         }}
       >
         {texto}
@@ -199,7 +201,7 @@ export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, alF
 
   const cuerpo = (() => {
     if (carga.estado === "error") return <p className="tb-tarj-vacio is-error">{carga.causa}</p>;
-    if (carga.estado === "no_publicada") return <p className="tb-tarj-vacio">{SIN_PUBLICAR}</p>;
+    if (carga.estado === "no_publicada") return <p className="tb-tarj-vacio">{carga.causa === "filtro" ? AVISO_SIN_ESTE_FILTRO.detalle : SIN_PUBLICAR}</p>;
     if (!vista) return <p className="tb-tarj-vacio">Calculando</p>;
     return (
       <>
