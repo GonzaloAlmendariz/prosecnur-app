@@ -1,6 +1,6 @@
 /**
  * Armar el tablero publicado (contrato E8, 13.8): lanza el job con `apiTableroPaqueteLanzar` y lo sigue con el kit
- * de entregables (`useGeneracion`), que registra el zip en la bandeja "Entregables" y lo deja junto al proyecto sin
+ * de entregables (`useGeneracion`), que registra el zip o el archivo HTML único en la bandeja "Entregables" y lo deja junto al proyecto sin
  * descargar nada a mano (`descargar: false`). Este hook solo traduce el estado del kit a las fases del diálogo de
  * publicar: avance por tramos, resultado, fallo con su código y cancelado.
  *
@@ -16,6 +16,8 @@ import { apiTableroEnlacePublicar, normalizarResultadoDelEnlace } from "../../..
 import { archivoDesdeRespuesta } from "../../../../components/entregables/archivoDesdeRespuesta";
 import { errorLegible } from "../../../../components/entregables/generacionModelo";
 import { useGeneracion, type Generacion } from "../../../../components/entregables/useGeneracion";
+import { normalizarResultadoDelPaquete } from "../modelo/normalizar";
+import type { FormatoDelPaquete } from "../modelo/tipos";
 import { combinacionesDeFiltros } from "./modeloPublicacion";
 import { usePublicacionStore } from "./usePublicacionStore";
 
@@ -32,7 +34,8 @@ export function causaDelTrabajo(e: unknown): { causa: string; codigo: string | n
 }
 
 export type Armado = {
-  publicar: () => Promise<void>;
+  /** Arma el paquete: la carpeta comprimida (`zip`) o el archivo HTML único (`html`). */
+  publicar: (formato?: FormatoDelPaquete) => Promise<void>;
   /** Publica con enlace; `reemplazar` cuando el nombre ya es un enlace de este tablero. */
   publicarEnlace: (nombre: string, reemplazar: boolean) => Promise<void>;
   generacion: Generacion;
@@ -61,6 +64,7 @@ export function useArmadoDelPaquete(titulo: string): Armado {
       if (!archivo) return;
       const resumen = s.resumen;
       const enlace = s.destinoEnCurso === "enlace" ? normalizarResultadoDelEnlace(r.datos) : null;
+      const paquete = normalizarResultadoDelPaquete(r.datos);
       s.terminar({
         id: archivo.fileId,
         titulo: titulo || "Tablero sin título",
@@ -71,14 +75,16 @@ export function useArmadoDelPaquete(titulo: string): Armado {
         combinaciones: resumen ? combinacionesDeFiltros(resumen) : 0,
         ...(resumen ? { conVisor: resumen.viaja.visor } : {}),
         ...(enlace ? { enlace } : {}),
+        formato: paquete.formato,
+        ...(paquete.html ? { html: paquete.html } : {}),
       });
       if (enlace) void s.cargarEnlaces();
     } else if (r.cancelada) s.cancelar();
   }, [titulo]);
 
-  const publicar = useCallback(async () => {
-    usePublicacionStore.getState().empezar();
-    cerrarConResultado(await generacion.ejecutar(() => apiTableroPaqueteLanzar(), { descargar: false }));
+  const publicar = useCallback(async (formato: FormatoDelPaquete = "zip") => {
+    usePublicacionStore.getState().empezar(formato);
+    cerrarConResultado(await generacion.ejecutar(() => apiTableroPaqueteLanzar(formato), { descargar: false, formato }));
   }, [generacion, cerrarConResultado]);
 
   const publicarEnlace = useCallback(async (nombre: string, reemplazar: boolean) => {

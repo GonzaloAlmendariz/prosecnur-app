@@ -16,6 +16,7 @@ import {
   normalizarTableroLeido,
   normalizarEquivalencias,
   normalizarPublicados,
+  normalizarResultadoDelPaquete,
   tableroVacio,
   MAX_BASES_COMPARADAS,
   MEDIDAS_QUE_COMPARAN_BASES,
@@ -789,6 +790,27 @@ describe("paquete", () => {
     expect(r.omitidos).toEqual([{ pagina: "p1", bloque: "b3", corte: [{ variable: "E2_sex", codigo: "1" }, { variable: "M5_district", codigo: "ate" }] }]);
   });
 
+  it("archivo HTML único del resumen: forma real, nulo, ausente y valores ajenos", () => {
+    const base = { paginas: 1, bloques: 1, filtros: {} };
+    const real = { disponible: true, peso_estimado_bytes: 665959, partes: { visor: 641951, cifras: 24008, imagenes: 0, mapas: 0 }, imagenes: 0, umbral_aviso_bytes: 10485760, nivel: "normal", imagenes_sin_archivo: 0 };
+    expect(normalizarResumenDelPaquete({ ...base, html: real }).html).toEqual(real);
+    // `null` cuando el resumen corta antes; ausente en un motor anterior: los dos se leen como sin HTML.
+    expect(normalizarResumenDelPaquete({ ...base, html: null }).html).toBeNull();
+    expect(normalizarResumenDelPaquete(base).html).toBeNull();
+    // Un nivel desconocido (el "alto" retirado) no inventa un aviso; sin umbral, el de R.
+    const raro = normalizarResumenDelPaquete({ ...base, html: { disponible: false, nivel: "alto", partes: { visor: -3 } } }).html;
+    expect(raro).toMatchObject({ disponible: false, nivel: "normal", umbral_aviso_bytes: 10485760, partes: { visor: 0, cifras: 0, imagenes: 0, mapas: 0 } });
+    expect(normalizarResumenDelPaquete({ ...base, html: { disponible: true, nivel: "aviso" } }).html?.nivel).toBe("aviso");
+  });
+
+  it("resultado del job: formato y peso del HTML; un motor anterior se lee como zip", () => {
+    const html = { peso_bytes: 667785, nivel: "normal", umbral_aviso_bytes: 10485760, partes: { visor: 642006, cifras: 25779, imagenes: 0, mapas: 0 }, imagenes: 0 };
+    expect(normalizarResultadoDelPaquete({ ok: true, formato: "html", html, file_id: "f1" })).toEqual({ formato: "html", html });
+    expect(normalizarResultadoDelPaquete({ ok: true, formato: "zip", html: null, carpeta: "/x" })).toEqual({ formato: "zip", html: null });
+    expect(normalizarResultadoDelPaquete({ ok: true, file_id: "f1" })).toEqual({ formato: "zip", html: null });
+    expect(normalizarResultadoDelPaquete(null)).toEqual({ formato: "zip", html: null });
+  });
+
   it("paquete lanzado: sin job_id es un error de forma", () => {
     expect(normalizarPaqueteLanzado({ ok: true, job_id: "j1", kind: "dashboard.tablero_paquete" })).toEqual({ job_id: "j1", kind: "dashboard.tablero_paquete" });
     expect(() => normalizarPaqueteLanzado({ ok: true })).toThrow(ErrorDeTablero);
@@ -1040,6 +1062,10 @@ describe("varias bases (contrato E3, sección 15)", () => {
       avisos: [{ codigo: "paquete_sin_archivo", file_id: "77aa", archivo: "Viejo.zip", mensaje: "El archivo ya no está." }],
     });
     expect(p.publicados.map((x) => [x.file_id, x.disponible, x.combinaciones])).toEqual([["8f0c", true, 28], ["77aa", false, null]]);
+    // Sin `formato` (motor anterior al HTML único) cada fila es un zip.
+    expect(p.publicados.map((x) => x.formato)).toEqual(["zip", "zip"]);
+    const conHtml = normalizarPublicados({ ok: true, publicados: [{ file_id: "h1", archivo: "Estudio_Tablero_HTML.html", formato: "html" }, { file_id: "z1", archivo: "a.zip", formato: "otro" }] });
+    expect(conHtml.publicados.map((x) => x.formato)).toEqual(["html", "zip"]);
     expect(p.avisos).toEqual([{ codigo: "paquete_sin_archivo", mensaje: "El archivo ya no está.", file_id: "77aa", archivo: "Viejo.zip" }]);
     expect(normalizarPublicados({ ok: true, publicados: [] })).toEqual({ alcance: "sesion", publicados: [], avisos: [] });
   });

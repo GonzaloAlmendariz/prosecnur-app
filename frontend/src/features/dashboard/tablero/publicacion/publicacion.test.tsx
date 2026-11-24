@@ -180,7 +180,7 @@ describe("Publicación > Publicados", () => {
   it("vacío declarado con la salida a Paquete", () => {
     const ir = vi.fn();
     act(() => raiz.render(<PestanaPublicados publicados={[]} onIrAPaquete={ir} onAbrirConexiones={vi.fn()} />));
-    expect(nodo.textContent).toContain("Ningún paquete zip en esta sesión");
+    expect(nodo.textContent).toContain("Ningún paquete en esta sesión");
     act(() => boton("Ir a Paquete")?.click());
     expect(ir).toHaveBeenCalled();
   });

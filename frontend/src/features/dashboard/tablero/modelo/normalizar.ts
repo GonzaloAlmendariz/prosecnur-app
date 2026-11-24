@@ -107,6 +107,12 @@ import {
   type Resultado,
   type ResultadosPorBloque,
   type ResumenDelPaquete,
+  type FormatoDelPaquete,
+  type HtmlDelPaquete,
+  type NivelDelHtml,
+  type PartesDelHtml,
+  type PesoDelHtml,
+  type ResultadoDelPaquete,
   type EfectoEnElEstudio,
   type OmitidoDelPaquete,
   type RecursoDelPaquete,
@@ -1783,6 +1789,7 @@ export function normalizarPublicados(x: unknown): ListaDePublicados {
         {
           file_id: fileId,
           archivo: textoODefecto(po.archivo),
+          formato: formatoDelPaquete(po.formato),
           fecha: textoODefecto(po.fecha),
           peso_bytes: numeroONulo(po.peso_bytes),
           disponible: logico(po.disponible),
@@ -1813,6 +1820,59 @@ function basesDelResumen(x: unknown): BasesDelPaquete | null {
 }
 
 // --- Paquete --------------------------------------------------------------------------
+
+/** El formato que dice el motor; sin él (motor anterior al HTML único) o con otro valor, el zip de siempre. */
+function formatoDelPaquete(x: unknown): FormatoDelPaquete {
+  return textoONulo(x) === "html" ? "html" : "zip";
+}
+
+/** Umbral del aviso del HTML si el motor no lo manda: 10 MB, el de R (contrato del HTML único, cambio de las 12:10). */
+const UMBRAL_DEL_HTML_POR_DEFECTO = 10 * 1024 * 1024;
+
+function nivelDelHtml(x: unknown): NivelDelHtml {
+  return textoONulo(x) === "aviso" ? "aviso" : "normal";
+}
+
+function partesDelHtml(x: unknown): PartesDelHtml {
+  const o = esObjeto(x) ? x : {};
+  const bytes = (v: unknown) => Math.max(0, numero(v));
+  return { visor: bytes(o.visor), cifras: bytes(o.cifras), imagenes: bytes(o.imagenes), mapas: bytes(o.mapas) };
+}
+
+/** `html` del resumen previo (3.2); `null` si el motor no lo manda o corta antes. */
+function htmlDelResumen(x: unknown): HtmlDelPaquete | null {
+  if (esNulo(x) || !esObjeto(x)) return null;
+  return {
+    disponible: logico(x.disponible),
+    peso_estimado_bytes: Math.max(0, numero(x.peso_estimado_bytes)),
+    partes: partesDelHtml(x.partes),
+    imagenes: Math.max(0, numero(x.imagenes)),
+    umbral_aviso_bytes: numero(x.umbral_aviso_bytes, UMBRAL_DEL_HTML_POR_DEFECTO),
+    nivel: nivelDelHtml(x.nivel),
+    imagenes_sin_archivo: Math.max(0, numero(x.imagenes_sin_archivo)),
+  };
+}
+
+function pesoDelHtml(x: unknown): PesoDelHtml | null {
+  if (esNulo(x) || !esObjeto(x)) return null;
+  return {
+    peso_bytes: Math.max(0, numero(x.peso_bytes)),
+    nivel: nivelDelHtml(x.nivel),
+    umbral_aviso_bytes: numero(x.umbral_aviso_bytes, UMBRAL_DEL_HTML_POR_DEFECTO),
+    partes: partesDelHtml(x.partes),
+    imagenes: Math.max(0, numero(x.imagenes)),
+  };
+}
+
+/**
+ * Formato y peso del resultado del job `dashboard.tablero_paquete`. Un motor anterior no manda ninguno de los dos:
+ * se lee como zip. Con zip el `html` no se lee aunque llegue.
+ */
+export function normalizarResultadoDelPaquete(x: unknown): ResultadoDelPaquete {
+  const o = esObjeto(x) ? x : {};
+  const formato = formatoDelPaquete(o.formato);
+  return { formato, html: formato === "html" ? pesoDelHtml(o.html) : null };
+}
 
 function filtrosDelResumen(x: unknown): { variables: string[]; cruzar_dos: boolean } {
   const o = objeto(x, "filtros", forma);
@@ -1870,6 +1930,7 @@ export function normalizarResumenDelPaquete(x: unknown): ResumenDelPaquete {
       return pagina === null || bloque === null ? [] : [{ pagina, bloque, corte: corteLeido(oo.corte) }];
     }),
     bases: basesDelResumen(o.bases),
+    html: htmlDelResumen(o.html),
   };
 }
 

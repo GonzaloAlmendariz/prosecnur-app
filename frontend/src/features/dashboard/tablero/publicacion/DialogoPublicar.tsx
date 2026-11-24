@@ -9,6 +9,9 @@
  * Con enlace público (contrato de publicación en Cloudflare, 3.7): el destino se elige en la revisión
  * (`DestinoDeEnlace`), el avance suma "Subida" y "Activación del enlace", el resultado lleva la dirección con
  * "Copiar enlace" y "Abrir", y cada fallo dice su causa con su acción (`falloDelEnlace`).
+ *
+ * Con el archivo HTML único (contrato del HTML único, 5): el avance cambia "Compresión" por "Archivo HTML", el
+ * resultado dice que se abre con doble clic y, si el peso real pasa el umbral de R, lleva el aviso de tamaño.
  */
 
 import type { ReactNode } from "react";
@@ -25,7 +28,9 @@ import { AccionesDeEnlace } from "./AccionesDeEnlace";
 import { conexionCompleta } from "../../../../api/publicacionCloudflare";
 import { DestinoDeEnlace, publicacionLista } from "./DestinoDeEnlace";
 import { direccionVisible, falloDelEnlace, TEXTO_CANCELADO, TEXTO_NO_RESPONDE, TEXTO_SIN_CONEXION, type AccionDelFallo } from "./modeloEnlace";
-import type { ResumenDelPaquete } from "../modelo/tipos";
+import type { FormatoDelPaquete, ResumenDelPaquete } from "../modelo/tipos";
+import { AvisoDelHtml } from "./AvisoDelHtml";
+import { causaDelHtmlApagado } from "./modeloHtml";
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
 import {
   causaDelFallo,
@@ -143,7 +148,8 @@ function IconoDeAccion({ accion }: { accion: AccionDelFallo }) {
 
 export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAbrirConexiones, laminas, onIrARecorridos, sinTerminar = [] }: {
   generacion: Generacion;
-  onPublicar: () => void;
+  /** Arma el paquete en el formato elegido: la carpeta comprimida o el archivo HTML único. */
+  onPublicar: (formato: FormatoDelPaquete) => void;
   /** Publica con enlace público; `reemplazar` si el nombre ya es un enlace de este tablero. */
   onPublicarEnlace: (nombre: string, reemplazar: boolean) => void;
   /** Abre Configuración, Conexiones. */
@@ -168,6 +174,7 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
   const abierto = dialogo !== "cerrado";
   const estado = generacion.estado;
   const conEnlace = destinoEnCurso === "enlace";
+  const formatoEnCurso: FormatoDelPaquete = destinoEnCurso === "html" ? "html" : "zip";
   const pct = porcentajeDelArmado(avance, false, destinoEnCurso);
   const causa = fallo ? (conEnlace ? falloDelEnlace(fallo.codigo, fallo.causa, resumen) : { ...causaDelFallo(fallo.codigo, fallo.causa, resumen), accion: null }) : null;
 
@@ -182,8 +189,9 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
   let cuerpo = null;
   let pie = null;
   if (dialogo === "revision" && resumen) {
-    const apagado = destino === "enlace" && !lista;
-    const causaDelApagado = !conexionCompleta(conexion) ? TEXTO_SIN_CONEXION : nombre.consultando ? "Comprobando el nombre del enlace" : "Falta un nombre válido para el enlace";
+    const causaDelHtml = destino === "html" ? causaDelHtmlApagado(resumen) : null;
+    const apagado = (destino === "enlace" && !lista) || causaDelHtml !== null;
+    const causaDelApagado = causaDelHtml ?? (!conexionCompleta(conexion) ? TEXTO_SIN_CONEXION : nombre.consultando ? "Comprobando el nombre del enlace" : "Falta un nombre válido para el enlace");
     cuerpo = <Revision resumen={resumen} sinTerminar={sinTerminar} destino={<DestinoDeEnlace onAbrirConexiones={abrirConexiones} />} />;
     pie = (
       <>
@@ -194,7 +202,7 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
           disabled={apagado}
           ayuda={apagado ? causaDelApagado : undefined}
           onClick={() => {
-            if (destino === "zip") onPublicar();
+            if (destino === "zip" || destino === "html") onPublicar(destino);
             else if (lista) onPublicarEnlace(lista.nombre, lista.reemplazar);
           }}
         >
@@ -226,6 +234,10 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
     );
   } else if (dialogo === "resultado" && ultimo) {
     const enlace = ultimo.enlace;
+    const esHtml = ultimo.formato === "html";
+    const comoSeAbre = esHtml
+      ? " El archivo se abre con doble clic, sin servidor ni conexión."
+      : ultimo.conVisor === false ? "" : " En el zip, index.html abre el tablero sin servidor.";
     cuerpo = (
       <div className="tablero-publicacion-resultado">
         {enlace ? (
@@ -238,8 +250,9 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
         ) : null}
         <ContenedorEntregable estado={{ fase: "lista", titulo: "Tablero publicado", archivos: [ultimo.archivo], sinDescargar: true }} forma="bloque" onCerrar={cerrar} />
         <p className="tablero-publicacion-nota">
-          {`${plural(ultimo.paginas, "página")}, ${plural(ultimo.bloques, "bloque")} y ${plural(ultimo.combinaciones, "combinación de filtros", "combinaciones de filtros")}.${ultimo.conVisor === false ? "" : " En el zip, index.html abre el tablero sin servidor."}`}
+          {`${plural(ultimo.paginas, "página")}, ${plural(ultimo.bloques, "bloque")} y ${plural(ultimo.combinaciones, "combinación de filtros", "combinaciones de filtros")}.${comoSeAbre}`}
         </p>
+        {esHtml ? <AvisoDelHtml momento="resultado" html={ultimo.html} contenido={{ paginas: ultimo.paginas, combinaciones: ultimo.combinaciones }} /> : null}
       </div>
     );
     pie = <PulsoButton variant="primary" size="sm" onClick={cerrar}>Listo</PulsoButton>;
@@ -261,7 +274,7 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
             {accion.rotulo}
           </PulsoButton>
         ) : (
-          <PulsoButton variant="primary" size="sm" onClick={onPublicar}>
+          <PulsoButton variant="primary" size="sm" onClick={() => onPublicar(formatoEnCurso)}>
             <RotateCcw size={14} aria-hidden="true" />
             Reintentar
           </PulsoButton>
@@ -284,7 +297,7 @@ export function DialogoPublicar({ generacion, onPublicar, onPublicarEnlace, onAb
           onClick={() => {
             const s = usePublicacionStore.getState();
             if (conEnlace && s.nombreEnCurso) onPublicarEnlace(s.nombreEnCurso, s.reemplazarEnCurso);
-            else onPublicar();
+            else onPublicar(formatoEnCurso);
           }}
         >
           <RotateCcw size={14} aria-hidden="true" />

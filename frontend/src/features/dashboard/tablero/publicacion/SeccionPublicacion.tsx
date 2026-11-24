@@ -159,7 +159,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
       </div>
       <DialogoPublicar
         generacion={generacion}
-        onPublicar={() => void publicar()}
+        onPublicar={(formato) => void publicar(formato)}
         onPublicarEnlace={(nombre, reemplazar) => void publicarEnlace(nombre, reemplazar)}
         onAbrirConexiones={abrirConexiones}
         laminas={laminas}

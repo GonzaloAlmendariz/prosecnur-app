@@ -345,7 +345,28 @@ describe("fuente y paquete", () => {
     const j = await apiTableroPaqueteLanzar();
     expect(pedido().url).toBe("/api/dashboard/tablero/paquete");
     expect(pedido().init.method).toBe("POST");
+    expect(pedido().cuerpo).toEqual({ formato: "zip" });
     expect(j).toEqual({ job_id: "j9", kind: "dashboard.tablero_paquete" });
+  });
+
+  it("lanzar el archivo HTML único manda el formato en el cuerpo", async () => {
+    responde({ ok: true, job_id: "j10", kind: "dashboard.tablero_paquete" });
+    await apiTableroPaqueteLanzar("html");
+    expect(pedido().init.method).toBe("POST");
+    expect(pedido().cuerpo).toEqual({ formato: "html" });
+  });
+
+  it("sin página de lectura, el 409 del HTML llega con su código", async () => {
+    responde({ error: { code: "E_TABLERO_HTML_SIN_VISOR", message: "Sin visor." } }, 409);
+    const e = await apiTableroPaqueteLanzar("html").catch((x: unknown) => x);
+    expect((e as ApiError).code).toBe("E_TABLERO_HTML_SIN_VISOR");
+  });
+
+  it("resumen del paquete con el archivo HTML único", async () => {
+    responde({ ok: true, paginas: 1, bloques: 1, filtros: { variables: [], cruzar_dos: false }, estados: 1, tope: 1000, pasa_tope: false, archivos_de_datos: 1, peso_estimado_bytes: 6349, segundos_estimados: 2.1,
+      html: { disponible: true, peso_estimado_bytes: 665959, partes: { visor: 641951, cifras: 24008, imagenes: 0, mapas: 0 }, imagenes: 0, umbral_aviso_bytes: 10485760, nivel: "normal", imagenes_sin_archivo: 0 } });
+    const r = await apiTableroPaqueteResumen();
+    expect(r.html).toEqual({ disponible: true, peso_estimado_bytes: 665959, partes: { visor: 641951, cifras: 24008, imagenes: 0, mapas: 0 }, imagenes: 0, umbral_aviso_bytes: 10485760, nivel: "normal", imagenes_sin_archivo: 0 });
   });
 
   it("un 409 del paquete vacío llega como ApiError con su código", async () => {

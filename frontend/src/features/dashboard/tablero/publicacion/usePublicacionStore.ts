@@ -2,7 +2,7 @@
  * Estado de la interfaz de Publicación (plan de construcción, E8). El estado duro vive en R: el resumen previo se
  * pide a `GET /paquete/resumen` cada vez que se abre la sección, y el archivo armado queda registrado como
  * entregable de la sesión. Aquí solo vive lo efímero: el último resumen, el diálogo de publicar con su avance y la
- * lista de los zips de esta sesión.
+ * lista de los paquetes de esta sesión (zip o archivo HTML único).
  *
  * Enlace público (contrato de publicación en Cloudflare, 3.7): el destino elegido, el estado enmascarado de la
  * conexión (nunca el token), lo escrito en "Nombre del enlace" con la propuesta de R y la lista de enlaces, que
@@ -25,8 +25,9 @@ import {
 } from "../../../../api/publicacionCloudflare";
 import { errorLegible } from "../../../../components/entregables/generacionModelo";
 import type { ArchivoEntregable } from "../../../../components/entregables/tipos";
-import type { ResumenDelPaquete } from "../modelo/tipos";
+import type { FormatoDelPaquete, PesoDelHtml, ResumenDelPaquete } from "../modelo/tipos";
 import type { DestinoDePublicacion } from "./modeloEnlace";
+import { htmlElegible } from "./modeloHtml";
 import { siguienteAvance, type AvanceDelArmado } from "./modeloPublicacion";
 
 export type FaseDelDialogo = "cerrado" | "revision" | "armando" | "resultado" | "error" | "cancelado";
@@ -45,6 +46,10 @@ export type Publicado = {
   conVisor?: boolean;
   /** Con enlace público: la dirección publicada y si respondió al comprobarla. */
   enlace?: ResultadoDelEnlace;
+  /** Carpeta comprimida o archivo HTML único; sin el dato, zip. */
+  formato?: FormatoDelPaquete;
+  /** Con el archivo HTML único: su peso real y si pasa el umbral del aviso. */
+  html?: PesoDelHtml | null;
 };
 
 export type FalloDelArmado = { codigo: string | null; causa: string };
@@ -100,7 +105,8 @@ type Estado = {
   retirarEnlace: (nombre: string) => Promise<{ ok: true } | { ok: false; causa: string }>;
   abrirRevision: () => void;
   cerrarDialogo: () => void;
-  empezar: () => void;
+  /** Empieza el armado del paquete en el formato elegido (zip o archivo HTML único). */
+  empezar: (formato?: FormatoDelPaquete) => void;
   avanzar: (mensaje: string | null | undefined) => void;
   terminar: (publicado: Publicado) => void;
   fallar: (fallo: FalloDelArmado) => void;
@@ -145,7 +151,8 @@ export const usePublicacionStore = create<Estado>((set, get) => ({
     set({ cargaDelResumen: "cargando", errorDelResumen: null });
     try {
       const resumen = await apiTableroPaqueteResumen();
-      if (mio === pedido) set({ resumen, cargaDelResumen: "listo" });
+      // Sin archivo HTML posible (sin página de lectura o el resumen cortó antes), el destino vuelve al zip.
+      if (mio === pedido) set((s) => ({ resumen, cargaDelResumen: "listo", destino: s.destino === "html" && !htmlElegible(resumen) ? "zip" : s.destino }));
     } catch (e) {
       if (mio === pedido) set({ cargaDelResumen: "error", errorDelResumen: e instanceof Error ? e.message : "No se pudo leer el resumen del tablero publicado." });
     }
@@ -155,8 +162,8 @@ export const usePublicacionStore = create<Estado>((set, get) => ({
     if (!get().conexion) set({ cargaDeConexion: "cargando" });
     try {
       const conexion = await apiCloudflareConexion();
-      // Sin conexión completa el enlace no se puede elegir: el destino vuelve al zip.
-      set((s) => ({ conexion, cargaDeConexion: "listo", destino: conexionCompleta(conexion) ? s.destino : "zip" }));
+      // Sin conexión completa el enlace no se puede elegir: el destino vuelve al zip. Los demás destinos se quedan.
+      set((s) => ({ conexion, cargaDeConexion: "listo", destino: s.destino === "enlace" && !conexionCompleta(conexion) ? "zip" : s.destino }));
     } catch {
       set((s) => ({ cargaDeConexion: s.conexion ? s.cargaDeConexion : "error" }));
     }
@@ -233,7 +240,7 @@ export const usePublicacionStore = create<Estado>((set, get) => ({
     if (get().dialogo === "armando") return;
     set({ dialogo: "cerrado" });
   },
-  empezar: () => set({ dialogo: "armando", avance: null, fallo: null, destinoEnCurso: "zip", nombreEnCurso: null }),
+  empezar: (formato = "zip") => set({ dialogo: "armando", avance: null, fallo: null, destinoEnCurso: formato, nombreEnCurso: null }),
   avanzar: (mensaje) => set((s) => ({ avance: siguienteAvance(s.avance, mensaje) })),
   terminar: (publicado) => set((s) => ({ dialogo: "resultado", ultimo: publicado, publicados: [publicado, ...s.publicados] })),
   fallar: (fallo) => set({ dialogo: "error", fallo }),

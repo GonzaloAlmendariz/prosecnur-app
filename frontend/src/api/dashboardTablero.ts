@@ -48,6 +48,7 @@ import type {
   PaqueteLanzado,
   RespuestaResolver,
   ResumenDelPaquete,
+  FormatoDelPaquete,
   Tablero,
 } from "../features/dashboard/tablero/modelo/tipos";
 import { tableroParaR } from "../features/dashboard/tablero/modelo/escenas";
@@ -418,10 +419,18 @@ export async function apiTableroPaqueteResumen(): Promise<ResumenDelPaquete> {
   );
 }
 
-/** Lanza el armado del paquete. El progreso y el resultado se leen con `apiJobStatus(job_id)`. */
-export async function apiTableroPaqueteLanzar(): Promise<PaqueteLanzado> {
+/**
+ * Lanza el armado del paquete: la carpeta comprimida (`zip`, el de siempre) o el archivo HTML único (`html`). El
+ * progreso y el resultado se leen con `apiJobStatus(job_id)`; el formato armado, con `normalizarResultadoDelPaquete`.
+ * Con `html` y sin página de lectura instalada responde 409 `E_TABLERO_HTML_SIN_VISOR` antes de lanzar el trabajo.
+ */
+export async function apiTableroPaqueteLanzar(formato: FormatoDelPaquete = "zip"): Promise<PaqueteLanzado> {
   return normalizarPaqueteLanzado(
-    await manejar(await apiFetch(`${RUTA}/paquete`, { method: "POST", headers: headers() })),
+    await manejar(await apiFetch(`${RUTA}/paquete`, {
+      method: "POST",
+      headers: headers({ "Content-Type": "application/json" }),
+      body: JSON.stringify({ formato }),
+    })),
   );
 }
 

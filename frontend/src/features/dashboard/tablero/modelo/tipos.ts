@@ -796,10 +796,15 @@ export type EquivalenciasDePregunta = {
   sugerencias: { fila: number | null; etiqueta: string | null; bases: EquivalenteEnBase[] }[];
 };
 
+/** Envoltura del tablero publicado: la carpeta comprimida o el archivo HTML único (contrato del HTML único, 5). */
+export type FormatoDelPaquete = "zip" | "html";
+
 /** Un paquete armado en esta sesión (`GET /publicados`, 14.4). */
 export type PaquetePublicado = {
   file_id: string;
   archivo: string;
+  /** `zip` si el motor no lo dice (un motor anterior al HTML único). */
+  formato: FormatoDelPaquete;
   fecha: string;
   peso_bytes: number | null;
   /** `false`: el zip ya no está o su índice no se lee; los conteos llegan `null`. */
@@ -876,6 +881,36 @@ export type EfectoEnElEstudio = {
 /** Un bloque que no viaja en el archivo de un corte porque pediría más filtros de los que se calculan (13.3). */
 export type OmitidoDelPaquete = { pagina: string; bloque: string; corte: Filtro[] };
 
+/** Bytes de cada parte del archivo HTML único (contrato del HTML único, 3.2). */
+export type PartesDelHtml = { visor: number; cifras: number; imagenes: number; mapas: number };
+
+/** `aviso` desde el umbral de R; el frontend lee el nivel y no vuelve a comparar. */
+export type NivelDelHtml = "normal" | "aviso";
+
+/** Lo que pesaría el archivo HTML único antes de armarlo (`html` del resumen previo, 3.2). */
+export type HtmlDelPaquete = {
+  /** Hay página de lectura instalada para incrustar. */
+  disponible: boolean;
+  peso_estimado_bytes: number;
+  partes: PartesDelHtml;
+  imagenes: number;
+  umbral_aviso_bytes: number;
+  nivel: NivelDelHtml;
+  imagenes_sin_archivo: number;
+};
+
+/** Peso real del archivo HTML armado (`html` del resultado del job). */
+export type PesoDelHtml = {
+  peso_bytes: number;
+  nivel: NivelDelHtml;
+  umbral_aviso_bytes: number;
+  partes: PartesDelHtml;
+  imagenes: number;
+};
+
+/** Lo que el resultado del job dice del formato armado; `zip` y sin `html` en un motor anterior. */
+export type ResultadoDelPaquete = { formato: FormatoDelPaquete; html: PesoDelHtml | null };
+
 /** Respuesta de `GET /api/dashboard/tablero/paquete/resumen`: lo que tendría el paquete. */
 export type ResumenDelPaquete = {
   paginas: number;
@@ -899,6 +934,11 @@ export type ResumenDelPaquete = {
   omitidos: OmitidoDelPaquete[];
   /** `null` en un motor anterior a las varias bases. */
   bases: BasesDelPaquete | null;
+  /**
+   * El archivo HTML único: `null` cuando el resumen corta antes (sin páginas, sin base fijada, bases faltantes o
+   * sobre el tope) o en un motor anterior. Opcional para los resúmenes armados a mano.
+   */
+  html?: HtmlDelPaquete | null;
 };
 
 /** Respuesta de `POST /api/dashboard/tablero/paquete`. El progreso se lee en `/api/jobs/<job_id>`. */

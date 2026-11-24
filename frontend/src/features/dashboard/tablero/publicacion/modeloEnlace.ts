@@ -10,7 +10,7 @@
 import { causaDelFallo } from "./modeloPublicacion";
 import type { ResumenDelPaquete } from "../modelo/tipos";
 
-export type DestinoDePublicacion = "zip" | "enlace";
+export type DestinoDePublicacion = "zip" | "html" | "enlace";
 
 export const LEGIBLE_MIN = 3;
 export const LEGIBLE_MAX = 40;

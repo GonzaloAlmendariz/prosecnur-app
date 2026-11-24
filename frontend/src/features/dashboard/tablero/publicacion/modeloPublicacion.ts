@@ -6,7 +6,8 @@
  * El motor arma el tablero publicado en cuatro tramos y los anuncia con su mensaje
  * (`.tablero_paquete_armar` y `tablero_paquete_job_runner`): "Preparando la base" y "Base preparada",
  * "Calculando estados: i de n", "Verificando la lista de lo que puede viajar" y "Revisando datos personales",
- * "Comprimiendo". El porcentaje no basta para ubicar el tramo (en el cálculo vuelve a empezar de 0), así que
+ * "Comprimiendo". El archivo HTML único cambia la compresión por "Armando el archivo HTML" y "Revisando el archivo
+ * HTML" (fases `html` y `html_revision`), que son un solo tramo: "Archivo HTML". El porcentaje no basta para ubicar el tramo (en el cálculo vuelve a empezar de 0), así que
  * se lee el mensaje; uno desconocido conserva el tramo anterior.
  */
 
@@ -18,6 +19,8 @@ export const ETAPAS_DEL_ARMADO = [
   { id: "cifras", rotulo: "Cifras por combinación de filtros" },
   { id: "revision", rotulo: "Revisión de lo que viaja y de datos personales" },
   { id: "comprimir", rotulo: "Compresión" },
+  // Solo con el archivo HTML único, en lugar de la compresión (contrato del HTML único, 5).
+  { id: "html", rotulo: "Archivo HTML" },
   // Solo con enlace público (contrato de publicación en Cloudflare, 3.7). La comprobación final va en el resultado.
   { id: "subir", rotulo: "Subida" },
   { id: "activar", rotulo: "Activación del enlace" },
@@ -25,13 +28,17 @@ export const ETAPAS_DEL_ARMADO = [
 
 export type EtapaDelArmado = (typeof ETAPAS_DEL_ARMADO)[number]["id"];
 export type EstadoDeEtapa = "pendiente" | "en_curso" | "hecha" | "fallida" | "cancelada";
-export type DestinoDelArmado = "zip" | "enlace";
+export type DestinoDelArmado = "zip" | "html" | "enlace";
 
-const SOLO_ENLACE: readonly EtapaDelArmado[] = ["subir", "activar"];
+const FUERA_DEL_DESTINO: Record<DestinoDelArmado, readonly EtapaDelArmado[]> = {
+  zip: ["html", "subir", "activar"],
+  html: ["comprimir", "subir", "activar"],
+  enlace: ["html"],
+};
 
-/** Etapas que recorre el diálogo según el destino: el zip termina en la compresión. */
+/** Etapas que recorre el diálogo según el destino: el zip termina en la compresión y el HTML en su archivo. */
 export function etapasDelDestino(destino: DestinoDelArmado = "zip"): readonly (typeof ETAPAS_DEL_ARMADO)[number][] {
-  return destino === "enlace" ? ETAPAS_DEL_ARMADO : ETAPAS_DEL_ARMADO.filter((e) => !SOLO_ENLACE.includes(e.id));
+  return ETAPAS_DEL_ARMADO.filter((e) => !FUERA_DEL_DESTINO[destino].includes(e.id));
 }
 
 export type AvanceDelArmado = {
@@ -60,6 +67,8 @@ export function etapaDelMensaje(mensaje: string | null | undefined): AvanceDelAr
   const cuenta = cuentaDelMensaje(m);
   if (/subida/.test(m)) return { etapa: "subir", hechos: cuenta ? cuenta[0] : null, total: cuenta ? cuenta[1] : null };
   if (/activaci|comprobando el enlace/.test(m)) return { etapa: "activar", hechos: null, total: null };
+  // Antes que la revisión: "Revisando el archivo HTML" es del tramo del archivo, no de la revisión de lo que viaja.
+  if (/archivo html/.test(m)) return { etapa: "html", hechos: null, total: null };
   if (/calculando/.test(m)) return { etapa: "cifras", hechos: cuenta ? cuenta[0] : null, total: cuenta ? cuenta[1] : null };
   if (/comprim/.test(m)) return { etapa: "comprimir", hechos: null, total: null };
   if (/verificando|datos personales|lista de lo que/.test(m)) return { etapa: "revision", hechos: null, total: null };
@@ -78,13 +87,16 @@ export function siguienteAvance(previo: AvanceDelArmado | null, mensaje: string 
 
 const indiceDeEtapa = (e: EtapaDelArmado) => ETAPAS_DEL_ARMADO.findIndex((x) => x.id === e);
 
-/** Tramos del porcentaje total del zip: base 0 a 5, cifras 5 a 85, revisión 85 a 95, compresión 95 a 100. */
-const TRAMOS_ZIP: Record<EtapaDelArmado, [number, number]> = { base: [0, 5], cifras: [5, 85], revision: [85, 95], comprimir: [95, 100], subir: [100, 100], activar: [100, 100] };
+/**
+ * Tramos del porcentaje total del zip: base 0 a 5, cifras 5 a 85, revisión 85 a 95, compresión 95 a 100. El HTML
+ * único ocupa el tramo de la compresión (el motor anuncia su archivo en 96 % y su revisión en 98 %).
+ */
+const TRAMOS_ZIP: Record<EtapaDelArmado, [number, number]> = { base: [0, 5], cifras: [5, 85], revision: [85, 95], comprimir: [95, 100], html: [95, 100], subir: [100, 100], activar: [100, 100] };
 /**
  * Con enlace el armado ocupa hasta el 56 % y la subida y la activación el resto, como el porcentaje del motor
  * (`.tablero_enlace_progreso_armado` escala el armado a 0 a 55 %; la subida va de 60 a 88 % y la activación desde 90).
  */
-const TRAMOS_ENLACE: Record<EtapaDelArmado, [number, number]> = { base: [0, 3], cifras: [3, 47], revision: [47, 52], comprimir: [52, 56], subir: [56, 90], activar: [90, 100] };
+const TRAMOS_ENLACE: Record<EtapaDelArmado, [number, number]> = { base: [0, 3], cifras: [3, 47], revision: [47, 52], comprimir: [52, 56], html: [52, 56], subir: [56, 90], activar: [90, 100] };
 
 const CON_CUENTA: readonly EtapaDelArmado[] = ["cifras", "subir"];
 
@@ -219,6 +231,11 @@ export function lineaDelEfecto(efecto: EfectoEnElEstudio | null): string {
 
 // --- Fallos en llano -------------------------------------------------------------------
 
+/** Sin página de lectura instalada: el archivo HTML único no se puede elegir (contrato del HTML único, 3.4). */
+export const TEXTO_HTML_SIN_VISOR = "El archivo HTML necesita la página de lectura, que esta instalación no incluye.";
+/** `E_TABLERO_HTML_VISOR`: la página de lectura instalada no se puede incrustar. */
+export const TEXTO_HTML_VISOR = "La página de lectura de esta instalación no se puede incluir en un solo archivo. Publica como carpeta o zip.";
+
 export type CausaDelFallo = {
   causa: string;
   /** Con avisos en recorridos, la lista va aparte y lleva el enlace a Recorridos. */
@@ -255,6 +272,10 @@ export function causaDelFallo(codigo: string | null, causaDelMotor: string, resu
       };
     case "E_TABLERO_IMAGEN_NO_EXISTE":
       return { causa: "Una imagen del tablero ya no está en el proyecto. Vuelve a subirla o quítala del tablero.", conRecorridos: false };
+    case "E_TABLERO_HTML_SIN_VISOR":
+      return { causa: TEXTO_HTML_SIN_VISOR, conRecorridos: false };
+    case "E_TABLERO_HTML_VISOR":
+      return { causa: TEXTO_HTML_VISOR, conRecorridos: false };
     case "E_TABLERO_TERRITORIO":
       return { causa: `El territorio declarado no se puede dibujar. ${causaDelMotor}`, conRecorridos: false };
     default:

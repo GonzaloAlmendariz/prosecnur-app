@@ -1,7 +1,9 @@
 /**
- * Destino de la publicación en la revisión antes de publicar (contrato de publicación en Cloudflare, 3.7): dos
- * opciones, "Carpeta o zip" y "Enlace público". Sin conexión con Cloudflare el enlace se ve apagado, con su causa
- * y el botón que abre Configuración, Conexiones. Con enlace:
+ * Destino de la publicación en la revisión antes de publicar (contrato de publicación en Cloudflare, 3.7, y del
+ * archivo HTML único, 5): tres opciones, "Carpeta o zip", "Archivo HTML único" y "Enlace público". Sin conexión con
+ * Cloudflare el enlace se ve apagado, con su causa y el botón que abre Configuración, Conexiones. Sin página de
+ * lectura (o si el resumen cortó antes) el archivo HTML se ve apagado con su causa; elegido, dice su peso estimado
+ * y, sobre el umbral de R, el aviso de tamaño con "Cambiar a zip". Con enlace:
  *
  * - si el tablero ya tiene enlace, el aviso de reemplazo y "Publicar con otro nombre";
  * - si no, "Nombre del enlace" con la dirección completa debajo mientras se escribe, o la causa si no vale.
@@ -20,9 +22,12 @@ import { conexionCompleta } from "../../../../api/publicacionCloudflare";
 import { Segmentado } from "../editor/controles/Segmentado";
 import { KeyRound } from "../../../../vendor/lucide-react";
 import { direccionVisible, EJEMPLO_DE_NOMBRE, motivoLocal, TEXTO_SIN_CONEXION, urlDelEnlace, type DestinoDePublicacion } from "./modeloEnlace";
+import { AvisoDelHtml } from "./AvisoDelHtml";
+import { causaDelHtmlApagado } from "./modeloHtml";
+import { combinacionesDeFiltros, textoDelPeso } from "./modeloPublicacion";
 import { usePublicacionStore } from "./usePublicacionStore";
 
-const OPCIONES = [["zip", "Carpeta o zip"], ["enlace", "Enlace público"]] as const;
+const OPCIONES = [["zip", "Carpeta o zip"], ["html", "Archivo HTML único"], ["enlace", "Enlace público"]] as const;
 
 /** Lo que dice la línea bajo el campo: la dirección, la causa o nada. */
 function lineaDelNombre(escrito: string, propuesta: ReturnType<typeof usePublicacionStore.getState>["nombre"]["propuesta"], subdominio: string | null, consultando: boolean):
@@ -41,7 +46,10 @@ export function DestinoDeEnlace({ onAbrirConexiones }: { onAbrirConexiones: () =
   const cargaDeConexion = usePublicacionStore((s) => s.cargaDeConexion);
   const conexion = usePublicacionStore((s) => s.conexion);
   const nombre = usePublicacionStore((s) => s.nombre);
+  const resumen = usePublicacionStore((s) => s.resumen);
   const idLinea = useId();
+  const causaDelHtml = resumen ? causaDelHtmlApagado(resumen) : null;
+  const html = resumen?.html ?? null;
   const conectada = conexionCompleta(conexion);
   const sabido = cargaDeConexion === "listo" || cargaDeConexion === "error";
   const elegir = (d: DestinoDePublicacion) => usePublicacionStore.getState().elegirDestino(d);
@@ -54,10 +62,26 @@ export function DestinoDeEnlace({ onAbrirConexiones }: { onAbrirConexiones: () =
         etiqueta="Destino"
         valor={destino}
         opciones={OPCIONES}
-        apagada={(v) => v === "enlace" && !conectada}
+        apagada={(v) => (v === "enlace" && !conectada) || (v === "html" && (!resumen || causaDelHtml !== null))}
         alCambiar={elegir}
       />
       {destino === "zip" ? <small className="tablero-publicacion-destino-nota">Junto al proyecto</small> : null}
+      {destino === "html" && html ? <small className="tablero-publicacion-destino-nota">{`Junto al proyecto, unos ${textoDelPeso(html.peso_estimado_bytes)}`}</small> : null}
+
+      {destino === "html" && resumen ? (
+        <AvisoDelHtml
+          momento="revision"
+          html={html}
+          contenido={{ paginas: resumen.paginas, combinaciones: combinacionesDeFiltros(resumen) }}
+          onCambiarAZip={() => elegir("zip")}
+        />
+      ) : null}
+
+      {causaDelHtml ? (
+        <div className="tablero-publicacion-sin-conexion" data-causa="html">
+          <span>{causaDelHtml}</span>
+        </div>
+      ) : null}
 
       {!conectada && sabido ? (
         <div className="tablero-publicacion-sin-conexion">

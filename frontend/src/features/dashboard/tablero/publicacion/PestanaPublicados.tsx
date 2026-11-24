@@ -1,8 +1,8 @@
 /**
  * Publicación > Publicados (prototipo aprobado `22-v15-maq-publicar-publicados` y `-publicados-vacio`; contrato de
  * publicación en Cloudflare, 3.7): primero los enlaces públicos (`TablaDeEnlaces`, con su registro en el proyecto)
- * y después, en su propia sección, los paquetes zip armados en esta sesión con las acciones del kit de entregables
- * (abrir, mostrar en la carpeta o descargar). La lista de zips vive solo en la sesión.
+ * y después, en su propia sección, los paquetes armados en esta sesión (zip o archivo HTML único, columna Formato)
+ * con las acciones del kit de entregables (abrir, mostrar en la carpeta o descargar). La lista vive solo en la sesión.
  */
 
 import { AccionesArchivo } from "../../../../components/entregables/AccionesArchivo";
@@ -12,12 +12,16 @@ import { PulsoTable, type PulsoTableColumna } from "../../../../components/Pulso
 import { EmptyState } from "../../../../components/States";
 import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Archive, Globe2, Package } from "../../../../vendor/lucide-react";
+import type { FormatoDelPaquete } from "../modelo/tipos";
 import { fechaDePublicacion } from "./fechaDePublicacion";
 import { plural, textoDelPeso } from "./modeloPublicacion";
 import { TablaDeEnlaces } from "./TablaDeEnlaces";
 import { usePublicacionStore, type Publicado } from "./usePublicacionStore";
 
 export { fechaDePublicacion };
+
+/** Nombre del formato en la columna Formato; sin el dato, zip. */
+export const rotuloDelFormato = (formato: FormatoDelPaquete | undefined): string => (formato === "html" ? "HTML único" : "Zip");
 
 export function PestanaPublicados({ publicados, onIrAPaquete, onAbrirConexiones }: { publicados: readonly Publicado[]; onIrAPaquete: () => void; onAbrirConexiones: () => void }) {
   const enlaces = usePublicacionStore((s) => s.enlaces);
@@ -35,6 +39,7 @@ export function PestanaPublicados({ publicados, onIrAPaquete, onAbrirConexiones 
       valor: (p) => p.titulo,
     },
     { id: "fecha", encabezado: "Publicado", ancho: 170, celda: (p) => fechaDePublicacion(p.fecha), valor: (p) => p.fecha },
+    { id: "formato", encabezado: "Formato", ancho: 120, celda: (p) => rotuloDelFormato(p.formato), valor: (p) => rotuloDelFormato(p.formato) },
     { id: "contenido", encabezado: "Contenido", ancho: 230, celda: (p) => `${plural(p.paginas, "página")}, ${formatoConteo(p.combinaciones)} combinaciones` },
     { id: "peso", encabezado: "Peso", ancho: 100, tipo: "cifra", celda: (p) => (p.archivo.tamano ? textoDelPeso(p.archivo.tamano) : ""), valor: (p) => p.archivo.tamano ?? 0 },
     { id: "acciones", encabezado: "Archivo", ancho: 150, celda: (p) => <AccionesArchivo archivo={p.archivo} compacta sinDescargar /> },
@@ -44,14 +49,14 @@ export function PestanaPublicados({ publicados, onIrAPaquete, onAbrirConexiones 
       <SeccionDeHoja titulo="Enlaces públicos" icono={Globe2} cuenta={enlaces ? enlaces.enlaces.length : null}>
         <TablaDeEnlaces onAbrirConexiones={onAbrirConexiones} />
       </SeccionDeHoja>
-      <SeccionDeHoja titulo="Paquetes zip de esta sesión" icono={Archive} cuenta={publicados.length}>
+      <SeccionDeHoja titulo="Paquetes de esta sesión" icono={Archive} cuenta={publicados.length}>
         {publicados.length ? (
-          <PulsoTable columnas={columnas} filas={[...publicados]} idDeFila={(p) => p.id} ariaLabel="Paquetes zip armados en esta sesión" altoMaximo={100000} />
+          <PulsoTable columnas={columnas} filas={[...publicados]} idDeFila={(p) => p.id} ariaLabel="Paquetes armados en esta sesión" altoMaximo={100000} />
         ) : (
           <EmptyState
             icon={<Archive size={22} aria-hidden="true" />}
-            title="Ningún paquete zip en esta sesión"
-            hint="Cada publicación deja su zip junto al proyecto."
+            title="Ningún paquete en esta sesión"
+            hint="Cada publicación deja su archivo junto al proyecto."
             cta={(
               <PulsoButton variant="secondary" size="sm" onClick={onIrAPaquete}>
                 <Package size={14} aria-hidden="true" />

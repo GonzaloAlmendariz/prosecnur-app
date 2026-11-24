@@ -1,9 +1,10 @@
 /**
  * Publicación > Paquete (prototipo aprobado `22-v14-maq-despues-publicacion-final`; contrato E8, 13.7). Lo que
  * tendría el tablero publicado antes de armarlo: contenido, páginas, qué más viaja, efecto de la regla de cifras,
- * filtros del lector y lo que se publica y lo que no. Los destinos son la carpeta o el zip y el enlace público en
- * Cloudflare; el destino se elige en la revisión antes de publicar. Aquí se dice si el enlace está disponible y,
- * sin conexión, la causa y el botón que abre Conexiones.
+ * filtros del lector y lo que se publica y lo que no. Los destinos son la carpeta o el zip, el archivo HTML único y
+ * el enlace público en Cloudflare; el destino se elige en la revisión antes de publicar. Aquí se dice si cada uno
+ * está disponible: el HTML con su peso estimado y el chip del umbral de R, el enlace con la causa y el botón que
+ * abre Conexiones.
  *
  * "Publicar" no está aquí: es la acción de la sección y vive en la barra del módulo (`BotonPublicar`), a la vista
  * en cualquier alto de ventana. Un tablero sin páginas o sin bloques muestra su vacío propio, sin cifras en cero.
@@ -19,7 +20,7 @@ import { ColumnasDeHoja, Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { EmptyState } from "../../../../components/States";
 import { formatoConteo } from "../../../../lib/formatoNumero";
-import { Check, Filter, FolderOpen, Globe2, Minus, Package, ShieldCheck } from "../../../../vendor/lucide-react";
+import { Check, FileCode2, Filter, FolderOpen, Globe2, Minus, Package, ShieldCheck } from "../../../../vendor/lucide-react";
 import type { FuenteDelTablero, ResumenDelPaquete, Tablero } from "../modelo/tipos";
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
 import { falloPrevisto, causaDelFallo, combinacionesDeFiltros, plural, tableroSinContenido, textoDelPeso, textoDelTiempo } from "./modeloPublicacion";
@@ -27,6 +28,7 @@ import { PanelEfecto } from "./PanelEfecto";
 import { conexionCompleta } from "../../../../api/publicacionCloudflare";
 import { KeyRound } from "../../../../vendor/lucide-react";
 import { TEXTO_SIN_CONEXION } from "./modeloEnlace";
+import { causaDelHtmlApagado, textoDelUmbral } from "./modeloHtml";
 import { usePublicacionStore } from "./usePublicacionStore";
 
 export type PestanaPaqueteProps = {
@@ -72,6 +74,26 @@ function FilaDelEnlace({ onAbrirConexiones }: { onAbrirConexiones?: () => void }
           Abrir Conexiones
         </PulsoButton>
       ) : null}
+    </li>
+  );
+}
+
+/** La fila "Archivo HTML único" de Destino: su peso estimado y si pasa el umbral del aviso, o la causa si no se puede. */
+function FilaDelHtml({ resumen }: { resumen: ResumenDelPaquete }) {
+  const html = resumen.html ?? null;
+  const causa = causaDelHtmlApagado(resumen);
+  return (
+    <li data-pendiente={causa ? "si" : undefined} data-destino="html">
+      <FileCode2 size={18} aria-hidden="true" />
+      <span className="tablero-publicacion-destino-texto">
+        <strong>Archivo HTML único</strong>
+        <small>{causa ?? (html ? `Junto al proyecto, unos ${textoDelPeso(html.peso_estimado_bytes)}` : "Junto al proyecto")}</small>
+      </span>
+      {causa || !html ? null : html.nivel === "aviso" ? (
+        <EstadoChip label={textoDelUmbral(html.umbral_aviso_bytes)} tone="warn" />
+      ) : (
+        <EstadoChip label="Disponible" tone="success" />
+      )}
     </li>
   );
 }
@@ -138,12 +160,13 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
 
       <div className="tablero-hoja-col" data-qa-geometry-group="tablero/publicacion/lateral" data-qa-geometry-contract="intrinsic">
         <SeccionDeHoja titulo="Destino" icono={Globe2}>
-          <ul className="tablero-publicacion-destinos">
+          <ul className="tablero-publicacion-destinos" data-qa-geometry-group="tablero/publicacion/destinos" data-qa-geometry-contract="intrinsic">
             <li>
               <FolderOpen size={18} aria-hidden="true" />
               <span className="tablero-publicacion-destino-texto"><strong>Carpeta o zip</strong><small>Junto al proyecto</small></span>
               <EstadoChip label="Disponible" tone="success" />
             </li>
+            <FilaDelHtml resumen={resumen} />
             <FilaDelEnlace onAbrirConexiones={onAbrirConexiones} />
           </ul>
           {previsto ? (
