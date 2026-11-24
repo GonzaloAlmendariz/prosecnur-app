@@ -643,13 +643,13 @@ Pendientes abiertos al 2026-11-22, además de la cuenta del destino:
 
 | # | Defecto visto desde el disco | Dónde vive | En qué formato | Estado |
 |---|---|---|---|---|
-| D1 | Con un filtro puesto, la cabecera de una página sin bloque de conteo sigue diciendo "1,283 casos en el estudio" (C5) | `visor-tablero/VisorApp.tsx`, `casosDelFiltro` | zip y HTML | pendiente |
-| D2 | El PNG de "Imagen de la página" sale sin logos y la dona sin anillo (visto por el lead en la captura 06) | `visor-tablero`, exportación de imagen | zip y HTML | pendiente |
-| D3 | Al exportar la imagen desde el zip salen 4 errores de consola (lectura de `visor.css` por `file://`) | exportación de imagen | solo zip | pendiente |
+| D1 | Con un filtro puesto, la cabecera de una página sin bloque de conteo sigue diciendo "1,283 casos en el estudio" (C5) | `visor-tablero/VisorApp.tsx`, `casosDelFiltro` | zip y HTML | corregido en el visor (`012b0907a`); en la app sigue, falta pedir el conteo del filtro al backend en `TableroModulo.tsx`; pendiente del motor: `casos_por_estado` en el índice para paquetes sin bloque de conteo |
+| D2 | El PNG de "Imagen de la página" sale sin logos y la dona sin anillo (visto por el lead en la captura 06) | `visor-tablero`, exportación de imagen | zip y HTML | corregido (`012b0907a`), visto por el lead en el PNG exportado desde el HTML: anillo y tres logos; desde el zip los logos no se pueden dibujar por `file://` (pendiente del motor: recursos del zip también como `.js`); en la app faltan los logos, encargado en la tanda 1 de comparar |
+| D3 | Al exportar la imagen desde el zip salen 4 errores de consola (lectura de `visor.css` por `file://`) | exportación de imagen | solo zip | corregido (`012b0907a`): consola de 4 errores a 0 |
 | D4 | En la escena 12 el tercer bloque pisó el título y el pie una vez, llegando con Siguiente; no se repitió en 6 intentos (C2, intermitente) | ajuste de la escena después del viaje | visto en HTML | pendiente, falta reproducir |
-| D5 | La imagen libre de una escena de cierre no se dibuja, aunque viaja en el paquete | lámina de cierre | zip y HTML | pendiente |
-| D6 | Paquete dice "1 recorrido con 26 láminas"; el resto dice escenas | `publicacion/PestanaPaquete.tsx` | app | pendiente |
-| D7 | El mismo zip figura como "378 KB" en el resultado y "377.5 kB" en Publicados | Publicación | app | pendiente |
+| D5 | La imagen libre de una escena de cierre no se dibuja, aunque viaja en el paquete | lámina de cierre | zip y HTML | corregido (`012b0907a`), visto en la escena 26 del zip |
+| D6 | Paquete dice "1 recorrido con 26 láminas"; el resto dice escenas | `publicacion/PestanaPaquete.tsx` | app | corregido (`012b0907a`) |
+| D7 | El mismo zip figura como "378 KB" en el resultado y "377.5 kB" en Publicados | Publicación | app | corregido (`012b0907a`): Publicación escribe los pesos como el kit de entregables |
 | D8 | La estimación de cifras queda hasta 4.6 % por debajo del real; el diseño la quería por encima. Propuesta medida: subir de 75 a 250 bytes por archivo listado | `api/R/dashboard_tablero_html_unico.R` | motor | pendiente |
 
 No comprobado: Firefox; Safari y Chrome con doble clic; Windows; teléfonos; la vista previa de Drive (hay un archivo de prueba subido, falta mirarlo con la sesión de Gonzalo); la variante de más de 10 MB con peso real (el aviso se vio inyectando el estado); si D1, D2 y D5 pasan también dentro de la app.
