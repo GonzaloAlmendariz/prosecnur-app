@@ -2,19 +2,23 @@
  * Los casos del prototipo (`tmp/revamp-comparar/probar-formas.cjs`): la matriz de la sección 2.3 escrita a mano, no con
  * la función (17 tipos por 6 tamaños de comparación, 102 celdas), sus 16 filas de variante y las comprobaciones de
  * causas, rótulos largos, elección de grupos y dos gráficos. Después, lo que la app hace con cada forma: dibujarla si ya
- * la construyó (tanda 1) o dejar el gráfico sin comparar con su motivo.
+ * la construyó (tandas 1, 3 y 5), compararla con el respaldo de antes de la tanda 1 o dejar el gráfico sin comparar con
+ * su motivo.
  */
 
 import { describe, expect, it } from "vitest";
 import {
   automatica,
   causaDe,
+  conRespaldo,
   elegir,
   formaDeDos,
   formaDeLaEscena,
   formaEnLaApp,
   gruposElegidos,
   FORMAS_EN_LA_APP,
+  respaldoDeTanda1,
+  TIPOS_CON_RESPALDO,
   type ContextoDeForma,
   type FormaDeComparar,
   type TipoDeComparar,
@@ -152,40 +156,84 @@ describe("causas, rótulos largos, grupos elegidos y dos gráficos (comprobacion
   });
 });
 
-describe("la forma en la app (tanda 1)", () => {
-  it("dibuja barras pegadas, apiladas y mapa de calor, derecho o girado", () => {
-    expect([...FORMAS_EN_LA_APP].sort()).toEqual(["apiladas", "calor", "calorGirado", "pegadas"]);
-    expect(formaEnLaApp(enFoco("barras", 2, { k: 5 }))).toMatchObject({ forma: "pegadas", enLaApp: true, motivo: null });
-    expect(formaEnLaApp(enFoco("escala", 5, { k: 5 }))).toMatchObject({ forma: "apiladas", enLaApp: true });
-    expect(formaEnLaApp(enFoco("dona", 4, { k: 3 }))).toMatchObject({ forma: "apiladas", enLaApp: true });
-    expect(formaEnLaApp(enFoco("barras", 8, { k: 5 }))).toMatchObject({ forma: "calor", enLaApp: true });
-    expect(formaEnLaApp(enFoco("barras", 8, { k: 6, letras: Array<number>(8).fill(28) }))).toMatchObject({ forma: "calorGirado", enLaApp: true });
+describe("la forma en la app (tandas 1, 3 y 5)", () => {
+  it("dibuja pegadas, apiladas, mapa de calor, puntos, lista y cifras", () => {
+    expect([...FORMAS_EN_LA_APP].sort()).toEqual(["apiladas", "calor", "calorGirado", "cifras", "lista", "pegadas", "puntos"]);
+    expect(formaEnLaApp(enFoco("barras", 2, { k: 5 }))).toMatchObject({ forma: "pegadas", dibujo: "pegadas", respaldo: false, enLaApp: true, motivo: null });
+    expect(formaEnLaApp(enFoco("escala", 5, { k: 5 }))).toMatchObject({ forma: "apiladas", dibujo: "apiladas", enLaApp: true });
+    expect(formaEnLaApp(enFoco("dona", 4, { k: 3 }))).toMatchObject({ forma: "apiladas", dibujo: "apiladas", enLaApp: true });
+    expect(formaEnLaApp(enFoco("barras", 8, { k: 5 }))).toMatchObject({ forma: "calor", dibujo: "calor", enLaApp: true });
+    expect(formaEnLaApp(enFoco("barras", 8, { k: 6, letras: Array<number>(8).fill(28) }))).toMatchObject({ forma: "calorGirado", dibujo: "calorGirado", enLaApp: true });
   });
 
-  it("una forma de una tanda posterior deja el gráfico sin comparar, con su motivo y su tanda", () => {
-    expect(formaEnLaApp(enFoco("dona", 2, { k: 3 }))).toMatchObject({ forma: "donas", enLaApp: false, motivo: "Aún no se compara en donas.", tanda: 2 });
-    expect(formaEnLaApp(enFoco("barras", 4, { k: 5 }))).toMatchObject({ forma: "puntos", enLaApp: false, motivo: "Aún no se compara en puntos.", tanda: 3 });
-    expect(formaEnLaApp(enFoco("cifra", 5, {}))).toMatchObject({ forma: "lista", enLaApp: false, tanda: 3 });
-    expect(formaEnLaApp(enFoco("tabla", 3, { k: 6 }))).toMatchObject({ forma: "tabla", enLaApp: false, motivo: "Aún no se compara en tabla.", tanda: 4 });
-    expect(formaEnLaApp(enFoco("hallazgo", 2, {}))).toMatchObject({ forma: "cifras", enLaApp: false, motivo: "Aún no se compara en cifras.", tanda: 5 });
-    expect(formaEnLaApp(enFoco("mapa", 2, { k: 6 }))).toMatchObject({ forma: "paneles", enLaApp: false, tanda: 6 });
+  it("tanda 3: puntos en barras, múltiple y ranking de 4 o 5 grupos; lista en una cifra de 5 o más", () => {
+    expect(formaEnLaApp(enFoco("barras", 4, { k: 5 }))).toMatchObject({ forma: "puntos", dibujo: "puntos", respaldo: false, motivo: null, tanda: null });
+    expect(formaEnLaApp(enFoco("multiple", 3, { k: 8, multiple: true }))).toMatchObject({ dibujo: "puntos", respaldo: false });
+    expect(formaEnLaApp(enFoco("ranking", 2, { k: 5 }))).toMatchObject({ dibujo: "puntos", respaldo: false });
+    expect(formaEnLaApp(enFoco("cifra", 5, {}))).toMatchObject({ forma: "lista", dibujo: "lista", respaldo: false });
+    expect(formaEnLaApp(enFoco("promedio", 4, {}))).toMatchObject({ forma: "lista", dibujo: "lista", respaldo: false });
+  });
+
+  it("tanda 5: cifras en una cifra, un hallazgo o un promedio de pocos grupos", () => {
+    expect(formaEnLaApp(enFoco("hallazgo", 2, {}))).toMatchObject({ forma: "cifras", dibujo: "cifras", respaldo: false, motivo: null });
+    expect(formaEnLaApp(enFoco("cifra", 4, {}))).toMatchObject({ dibujo: "cifras" });
+    expect(formaEnLaApp(enFoco("promedio", 3, {}))).toMatchObject({ dibujo: "cifras" });
+  });
+
+  it("respaldo: una forma de una tanda posterior se compara como antes de la tanda 1, sin nota y con su tanda", () => {
+    // Donas (tanda 2): barras pegadas si caben con menos de 4 grupos; si no, mapa de calor.
+    expect(formaEnLaApp(enFoco("dona", 2, { k: 3 }))).toMatchObject({ forma: "donas", dibujo: "pegadas", respaldo: true, enLaApp: true, motivo: null, tanda: 2 });
+    expect(formaEnLaApp(enFoco("dona", 3, { k: 6 }))).toMatchObject({ forma: "donas", dibujo: "calor", respaldo: true, tanda: 2 });
+    // Tabla (tanda 4).
+    expect(formaEnLaApp(enFoco("tabla", 2, { k: 6 }))).toMatchObject({ forma: "tabla", dibujo: "pegadas", respaldo: true, motivo: null, tanda: 4 });
+    expect(formaEnLaApp(enFoco("tabla", 5, { k: 6 }))).toMatchObject({ forma: "tabla", dibujo: "calor", respaldo: true, tanda: 4 });
+    // Con rótulos de grupo largos el mapa de respaldo se gira, como el de la tanda 1.
+    expect(respaldoDeTanda1(enFoco("tabla", 8, { k: 6, letras: Array<number>(8).fill(28) }))).toBe("calorGirado");
+  });
+
+  it("respaldo: la regla de antes de la tanda 1, con su umbral de 4 grupos y su alto", () => {
+    // k (20 g + 8) + 72 <= alto: 6 x 48 + 72 = 360 caben en 464; 6 x 68 + 72 = 480 no.
+    expect(respaldoDeTanda1(enFoco("dona", 2, { k: 6 }))).toBe("pegadas");
+    expect(respaldoDeTanda1(enFoco("dona", 3, { k: 6 }))).toBe("calor");
+    expect(respaldoDeTanda1(enFoco("dona", 3, { k: 5 }))).toBe("pegadas");
+    expect(respaldoDeTanda1(enFoco("tabla", 4, { k: 2 }))).toBe("calor");
+  });
+
+  it("sin respaldo, el tipo que antes de la tanda 1 tampoco se comparaba conserva su nota", () => {
+    expect(TIPOS_CON_RESPALDO.has("mapa")).toBe(false);
+    expect(formaEnLaApp(enFoco("mapa", 2, { k: 6 }))).toMatchObject({ forma: "paneles", dibujo: null, respaldo: false, enLaApp: false, motivo: "Aún no se compara en paneles.", tanda: 6 });
+    expect(formaEnLaApp(enFoco("radar", 2, { items: 6, k: 5 }))).toMatchObject({ forma: "superpuestas", enLaApp: false, motivo: "Aún no se compara en líneas superpuestas.", tanda: 4 });
     expect(formaEnLaApp(enFoco("cruce", 4, { segmentos: 3 }))).toMatchObject({ forma: "sustitucion", enLaApp: false, motivo: "Aún no se compara un gráfico partido por otra pregunta.", tanda: 6 });
+  });
+
+  it("cifras sin la cifra que se compara: pasan al respaldo; el promedio, que no lo tiene, dice por qué", () => {
+    expect(conRespaldo(formaEnLaApp(enFoco("cifra", 2, { k: 5 })))).toMatchObject({ forma: "cifras", dibujo: "pegadas", respaldo: true });
+    expect(conRespaldo(formaEnLaApp(enFoco("hallazgo", 8, { k: 5 })))).toMatchObject({ forma: "lista", dibujo: "calor", respaldo: true });
+    expect(conRespaldo(formaEnLaApp(enFoco("promedio", 2, {})))).toMatchObject({ dibujo: null, enLaApp: false });
   });
 
   it("sin forma posible, la causa de la regla", () => {
     const f = formaEnLaApp({ tipo: "barras", g: 12, k: 9, w: 548, h: 464, letras: Array<number>(12).fill(8), palabra: 9, palabraOp: 10 });
-    expect(f).toMatchObject({ forma: null, enLaApp: false, tanda: null });
+    expect(f).toMatchObject({ forma: null, dibujo: null, enLaApp: false, tanda: null });
     expect(f.motivo).toBe("No caben los 12 grupos en este ancho.");
   });
 
-  it("cada celda de la matriz: dibujada en la app si su forma es de la tanda 1; si no, con motivo", () => {
+  it("cada celda de la matriz: su forma si ya se dibuja; si no, su respaldo o su motivo", () => {
+    let respaldos = 0;
     for (const { c, esperada } of [...celdas(MATRIZ), ...celdas(VARIANTES)]) {
       const f = formaEnLaApp(c);
       expect(f.forma).toBe(esperada);
-      expect(f.enLaApp).toBe(esperada !== null && FORMAS_EN_LA_APP.has(esperada));
+      const propia = esperada !== null && FORMAS_EN_LA_APP.has(esperada);
+      const conR = esperada !== null && !propia && esperada !== "sustitucion" && TIPOS_CON_RESPALDO.has(c.tipo);
+      expect(f.respaldo).toBe(conR);
+      expect(f.dibujo).toBe(propia ? esperada : conR ? respaldoDeTanda1(c) : null);
+      expect(f.enLaApp).toBe(propia || conR);
       if (f.enLaApp) expect(f.motivo).toBeNull();
       else expect(f.motivo).toMatch(/\.$/);
+      if (conR) respaldos++;
     }
+    // Las celdas con respaldo: dona de 3 y de 6 respuestas con 2 y 3 grupos (donas) y tabla de 2 a 8 grupos (tabla).
+    expect(respaldos).toBe(9);
   });
 });
 

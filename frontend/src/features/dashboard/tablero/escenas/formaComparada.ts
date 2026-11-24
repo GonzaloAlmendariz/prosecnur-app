@@ -4,9 +4,10 @@
  * su causa, umbrales en unidades de lámina (1280 x 720) y elección de hasta 12 grupos. Diseño:
  * `docs/qa/diseno-comparar-graficos-2026-11-24.md`, secciones 2 y 3.
  *
- * La regla no sabe qué dibuja la app. `formaEnLaApp` la cruza con las formas ya construidas (tanda 1 de la sección 8:
- * barras pegadas, barras apiladas y mapa de calor, derecho o girado); una forma de una tanda posterior deja el gráfico
- * sin comparar y dice por qué. Nunca se cambia por otra forma que la regla no eligió.
+ * La regla no sabe qué dibuja la app. `formaEnLaApp` la cruza con las formas ya construidas (sección 8: barras
+ * pegadas, barras apiladas y mapa de calor en la tanda 1; puntos y lista en la 3; cifras en la 5). Una forma de una
+ * tanda posterior se dibuja con el respaldo temporal de antes de la tanda 1 (`respaldoDeTanda1`), marcado y con su
+ * tanda; si el tipo no lo tiene, el gráfico queda sin comparar y dice por qué.
  *
  * Dos o más gráficos comparados de la misma familia en una escena toman la misma forma: la del que admite menos
  * (`formaDeDos` del prototipo, generalizada en `formaDeLaEscena`).
@@ -190,6 +191,7 @@ export function tablaDe(c: ContextoDeForma): "recta" | "girada" | null {
 }
 
 const calorCabe = (c: ContextoDeForma): boolean => calorDe(c) === "calorGirado" || derechoCabe(c);
+// `calorDe` se usa también en el respaldo temporal, más abajo.
 const conItems = (c: ContextoDeForma): ContextoDeForma => ({ ...c, k: n(c.items) });
 const esDeItems = (c: ContextoDeForma): boolean => c.tipo === "bateria" || c.tipo === "radar";
 
@@ -339,17 +341,18 @@ export function formaDeDos(c1: ContextoDeForma, c2: ContextoDeForma): [FormaDeCo
 
 // --- En la app ------------------------------------------------------------------------------------------------
 
-/** Formas que la app ya dibuja (tanda 1 de la sección 8 del diseño). */
-export const FORMAS_EN_LA_APP: ReadonlySet<FormaDeComparar> = new Set<FormaDeComparar>(["pegadas", "apiladas", "calor", "calorGirado"]);
+/** Formas que la app ya dibuja: pegadas, apiladas y mapa de calor (tanda 1), puntos y lista (tanda 3) y cifras (tanda 5). */
+export type FormaDibujada = "pegadas" | "apiladas" | "calor" | "calorGirado" | "puntos" | "lista" | "cifras";
+
+export const FORMAS_EN_LA_APP: ReadonlySet<FormaDeComparar> = new Set<FormaDibujada>(["pegadas", "apiladas", "calor", "calorGirado", "puntos", "lista", "cifras"]);
+
+const esDibujada = (f: FormaDeComparar): f is FormaDibujada => FORMAS_EN_LA_APP.has(f);
 
 /** Tanda de la sección 8 en que llega cada forma que la app todavía no dibuja. */
 export const TANDA_DE_FORMA: Readonly<Partial<Record<FormaDeComparar, number>>> = {
   donas: 2,
-  puntos: 3,
-  lista: 3,
   superpuestas: 4,
   tabla: 4,
-  cifras: 5,
   paneles: 6,
   emparejados: 6,
   sustitucion: 6,
@@ -358,34 +361,78 @@ export const TANDA_DE_FORMA: Readonly<Partial<Record<FormaDeComparar, number>>> 
 /** Cómo se nombra cada forma pendiente en la nota del gráfico que queda sin comparar. */
 const PENDIENTE: Readonly<Partial<Record<FormaDeComparar, string>>> = {
   donas: "donas",
-  puntos: "puntos",
-  lista: "lista",
   superpuestas: "líneas superpuestas",
   tabla: "tabla",
-  cifras: "cifras",
   paneles: "paneles",
   emparejados: "puntos unidos",
 };
+
+/*
+ * RESPALDO TEMPORAL (decisión del lead tras la tanda 1: no retroceder). Antes de la tanda 1 todo gráfico comparable de
+ * frecuencia o múltiple se comparaba en barras agrupadas o en mapa de calor. Si la regla pide una forma que la app aún
+ * no dibuja, ese gráfico se sigue comparando como entonces, con el Total, la leyenda con casos y la base pequeña de la
+ * tanda 1, y sin nota. Cada respaldo se retira en la tanda que dibuja su forma (`TANDA_DE_FORMA`): donas en la 2,
+ * tabla y líneas superpuestas en la 4, paneles y puntos unidos en la 6. Lo fija `formaComparada.test.ts`.
+ *
+ * Solo los tipos que antes de la tanda 1 llegaban a compararse en barras agrupadas o mapa de calor. El promedio no
+ * entra: entonces se dibujaba como barras por grupo, y sus dos formas (cifras y lista) ya se dibujan. Los demás tipos
+ * (mapas, batería, cruce, líneas) no se comparaban: conservan la nota.
+ */
+export const TIPOS_CON_RESPALDO: ReadonlySet<TipoDeComparar> = new Set<TipoDeComparar>(["cifra", "hallazgo", "dona", "escala", "barras", "multiple", "ranking", "tabla"]);
+
+/** Regla de antes de la tanda 1 (`formaComparada` de 6b21018af^): mapa de calor con 4 grupos o más, o si las barras no caben. */
+const GRUPOS_PARA_CALOR_DE_TANDA_1 = 4;
+const cabenLasAgrupadasDeTanda1 = (c: ContextoDeForma): boolean => c.k * (Math.max(1, c.g) * 20 + 8) + 72 <= c.h;
+
+/**
+ * La forma de respaldo de un gráfico cuya forma aún no se dibuja: barras pegadas (las agrupadas de antes) o mapa de
+ * calor, que se orienta como en la tanda 1 (girado con rótulos de grupo largos). `null` si el tipo no tiene respaldo.
+ */
+export function respaldoDeTanda1(c: ContextoDeForma): "pegadas" | "calor" | "calorGirado" | null {
+  if (!TIPOS_CON_RESPALDO.has(c.tipo)) return null;
+  if (c.g < GRUPOS_PARA_CALOR_DE_TANDA_1 && cabenLasAgrupadasDeTanda1(c)) return "pegadas";
+  return calorDe(c);
+}
 
 /** La forma de un gráfico comparado en la app. */
 export type FormaComparada = {
   /** La forma de la regla; `null` si no hay ninguna. */
   forma: FormaDeComparar | null;
+  /** Lo que la app dibuja: la forma de la regla o, si aún no la dibuja, la de respaldo. `null`: queda sin comparar. */
+  dibujo: FormaDibujada | null;
+  /** Se dibuja con la forma de respaldo (`respaldoDeTanda1`), no con la de la regla. */
+  respaldo: boolean;
   /** Se dibuja comparado. Si no, el gráfico queda como está y `motivo` dice por qué. */
   enLaApp: boolean;
   motivo: string | null;
-  /** Tanda en que llega la forma, si es una que la app todavía no dibuja. */
+  /** Tanda en que llega la forma, si es una que la app todavía no dibuja (con respaldo o sin comparar). */
   tanda: number | null;
   contexto: ContextoDeForma;
 };
 
-/** La forma del gráfico en la app: la de la regla (o la común de la escena) si ya se dibuja; si no, su motivo. */
+/** Con la forma de la regla pendiente: el respaldo si el tipo lo tiene; si no, sin comparar con su motivo. */
+function pendiente(forma: FormaDeComparar, c: ContextoDeForma): FormaComparada {
+  const tanda = TANDA_DE_FORMA[forma] ?? null;
+  const r = forma === "sustitucion" ? null : respaldoDeTanda1(c);
+  if (r) return { forma, dibujo: r, respaldo: true, enLaApp: true, motivo: null, tanda, contexto: c };
+  const motivo = forma === "sustitucion" ? "Aún no se compara un gráfico partido por otra pregunta." : `Aún no se compara en ${PENDIENTE[forma] ?? forma}.`;
+  return { forma, dibujo: null, respaldo: false, enLaApp: false, motivo, tanda, contexto: c };
+}
+
+/** La forma del gráfico en la app: la de la regla (o la común de la escena) si ya se dibuja; si no, su respaldo o su motivo. */
 export function formaEnLaApp(c: ContextoDeForma, comun?: FormaDeComparar | null): FormaComparada {
   const e = elegir(c, comun ?? null);
-  if (e.forma === null) return { forma: null, enLaApp: false, motivo: e.causa ?? "Este gráfico no se compara.", tanda: null, contexto: c };
-  if (FORMAS_EN_LA_APP.has(e.forma)) return { forma: e.forma, enLaApp: true, motivo: null, tanda: null, contexto: c };
-  const motivo = e.forma === "sustitucion" ? "Aún no se compara un gráfico partido por otra pregunta." : `Aún no se compara en ${PENDIENTE[e.forma] ?? e.forma}.`;
-  return { forma: e.forma, enLaApp: false, motivo, tanda: TANDA_DE_FORMA[e.forma] ?? null, contexto: c };
+  if (e.forma === null) return { forma: null, dibujo: null, respaldo: false, enLaApp: false, motivo: e.causa ?? "Este gráfico no se compara.", tanda: null, contexto: c };
+  if (esDibujada(e.forma)) return { forma: e.forma, dibujo: e.forma, respaldo: false, enLaApp: true, motivo: null, tanda: null, contexto: c };
+  return pendiente(e.forma, c);
+}
+
+/**
+ * La forma de la regla no se puede dibujar con las cifras que llegaron (una cifra sin la opción que se compara): se
+ * dibuja el respaldo, como si la forma aún no existiera.
+ */
+export function conRespaldo(f: FormaComparada): FormaComparada {
+  return f.forma === null || f.respaldo ? f : pendiente(f.forma, f.contexto);
 }
 
 /** Forma común de cada familia en la escena. */

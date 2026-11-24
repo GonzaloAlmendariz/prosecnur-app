@@ -1,0 +1,184 @@
+/* Puntos y lista de un gráfico comparado (`PuntosPorGrupo.tsx`), con la geometría del prototipo (`dibujo-barras.js`,
+   `D.puntos` y `D.lista`): en unidades de lámina, puntos de 9 u, hilo de 4 u, raya del Total de 2.5 u, pista de 1.5 u y
+   filas de hasta 84 u (puntos) y 76 u (lista) que se reparten el alto. Solo variables del tablero (`--tb-*`) y tokens
+   de la casa (`--pulso-*`). */
+
+/* --- Marca de grupo: círculo, cuadrado, triángulo, rombo o anillo, en el color del grupo --- */
+.tb-cmp-defs { position: absolute; width: 0; height: 0; overflow: hidden; }
+.tb-cmp-trama { fill: var(--tb-superficie); fill-opacity: 0.7; }
+.tb-cmp-marca { display: block; overflow: visible; }
+.tb-cmp-marca-fig { fill: var(--tb-tono); stroke: var(--tb-superficie); stroke-width: 0.17; stroke-linejoin: round; }
+.tb-cmp-marca.is-anillo .tb-cmp-marca-fig { fill: var(--tb-superficie); stroke: var(--tb-tono); stroke-width: 0.34; }
+.tb-cmp-marca-trama { stroke: none; }
+
+/* --- Puntos: rótulo, eje, columna del Total y una columna por grupo --- */
+.tb-puntos {
+  flex: 100 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: fit-content(26%) minmax(9em, 1fr) repeat(var(--tb-cols, 3), minmax(4.4em, max-content));
+  grid-template-rows: auto repeat(var(--tb-filas, 5), minmax(2.3em, 4.2em)) auto;
+  align-content: center;
+  column-gap: 0;
+  font-size: var(--pulso-type-body-size);
+  color: var(--tb-texto);
+}
+.tb-puntos-cab,
+.tb-puntos-fila,
+.tb-puntos-pie { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+.tb-puntos-cab { align-items: end; padding-bottom: 6px; margin-bottom: 4px; box-shadow: inset 0 -1px 0 var(--tb-borde); }
+.tb-puntos-esquina { grid-column: 1 / 3; align-self: stretch; }
+
+/* Cabecera de columna: la forma del grupo, su nombre en dos líneas como mucho y sus casos. */
+.tb-puntos-col { min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 0 4px; text-align: center; }
+.tb-puntos-col-marca { width: 0.95em; height: 0.95em; margin-bottom: 2px; }
+.tb-puntos-col-raya { display: block; width: 2.5px; height: 1em; margin-bottom: 2px; border-radius: 1px; background: var(--tb-texto); }
+.tb-puntos-col-nombre {
+  max-width: 7.5em;
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.15;
+  color: var(--tb-texto-suave);
+  overflow-wrap: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.tb-puntos-col > small { font-size: var(--pulso-type-caption-size); line-height: 1.2; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-puntos-col > small.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+
+/* Fila de una respuesta: el rótulo a la izquierda, entero en dos líneas como mucho. */
+.tb-puntos-fila { align-self: stretch; }
+.tb-puntos-fila.is-atenuado > :not(.tb-puntos-eje),
+.tb-puntos-fila.is-atenuado .tb-puntos-punto { opacity: 0.35; }
+.tb-puntos-rot {
+  min-width: 0;
+  padding-right: 18px;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* El eje: guías verticales, pista fina, hilo gris entre el menor y el mayor, raya del Total y los puntos. */
+.tb-puntos-eje { position: relative; align-self: stretch; min-width: 0; margin-right: 22px; }
+.tb-puntos-guia { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--tb-borde); }
+.tb-puntos-pista { position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; margin-top: -0.75px; border-radius: 1px; background: var(--tb-pista); }
+.tb-puntos-hilo { position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--tb-borde-fuerte); }
+.tb-puntos-total { position: absolute; top: 50%; z-index: 1; width: 2.5px; height: calc(0.95em + 10px); margin: calc(-0.475em - 5px) 0 0 -1.25px; border-radius: 1px; background: var(--tb-texto); }
+.tb-puntos-punto {
+  position: absolute;
+  top: 50%;
+  z-index: 2;
+  width: 0.95em;
+  height: 0.95em;
+  transform: translate(-50%, calc(-50% + var(--tb-desvio, 0) * 0.45em));
+}
+.tb-puntos-punto > .tb-cmp-marca { width: 100%; height: 100%; }
+
+/* Cifras: la del Total en tenue, las de los grupos en negrita, alineadas a la derecha en cifras tabulares. */
+.tb-puntos-cifra {
+  padding: 0 6px;
+  text-align: right;
+  font-size: calc(1.05 * var(--pulso-type-body-size));
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--tb-texto);
+}
+.tb-puntos-cifra.is-total { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); }
+
+/* Marcas del eje bajo la última fila. */
+.tb-puntos-pie { align-self: start; }
+.tb-puntos-pie > span:first-child { grid-column: 1; }
+.tb-puntos-eje-marcas { grid-column: 2; position: relative; height: 1.4em; margin-right: 22px; }
+.tb-puntos-eje-marcas > small,
+.tb-lista-eje-marcas > small {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--tb-texto-tenue);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+/* --- Lista: una fila por grupo con nombre, casos, barra o punto, y su cifra --- */
+.tb-lista {
+  flex: 100 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: fit-content(34%) max-content minmax(8em, 1fr) minmax(4.2em, max-content);
+  grid-template-rows: auto repeat(var(--tb-filas, 5), minmax(1.9em, 3.8em)) auto;
+  align-content: center;
+  font-size: var(--pulso-type-body-size);
+  color: var(--tb-texto);
+}
+.tb-lista-cab,
+.tb-lista-fila,
+.tb-lista-pie { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+.tb-lista-esquina { grid-column: 1 / 3; }
+.tb-lista-eje-cab { grid-column: 3; position: relative; height: 1.6em; }
+/* El rótulo del Total, sobre su línea; no sale de la columna del eje. */
+.tb-lista-total-rot {
+  position: absolute;
+  bottom: 4px;
+  transform: translateX(-50%);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--tb-texto-suave);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-lista-total-rot.is-inicio { transform: translateX(-1.25px); }
+.tb-lista-total-rot.is-fin { transform: translateX(calc(-100% + 1.25px)); }
+.tb-lista-fila { align-self: stretch; }
+.tb-lista-fila.is-atenuado { opacity: 0.35; }
+.tb-lista-rot {
+  min-width: 0;
+  padding-right: 10px;
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.tb-lista-base { padding-right: 14px; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-lista-eje { position: relative; align-self: stretch; min-width: 0; }
+.tb-lista-guia { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--tb-borde); }
+/* Barra de un porcentaje: pista y relleno de un solo tono, de hasta 1.7 em de grueso (54 % del alto de la fila). */
+.tb-lista-pista {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 50%;
+  height: min(54%, 1.7em);
+  transform: translateY(-50%);
+  border-radius: 4px;
+  background: var(--tb-pista);
+}
+.tb-lista-pista.is-linea { height: 1.5px; border-radius: 1px; }
+.tb-lista-barra { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--pulso-std-azul-2); }
+.tb-lista-fila.is-chica .tb-lista-barra {
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
+}
+.tb-lista-punto { position: absolute; top: 50%; z-index: 2; width: 1em; height: 1em; transform: translate(-50%, -50%); --tb-tono: var(--pulso-std-azul-2); }
+.tb-lista-punto > .tb-cmp-marca { width: 100%; height: 100%; }
+.tb-lista-total { position: absolute; top: 0; bottom: 0; z-index: 1; width: 2.5px; margin-left: -1.25px; background: var(--tb-texto); }
+.tb-lista-cifra {
+  padding-left: 14px;
+  text-align: right;
+  font-size: calc(1.1 * var(--pulso-type-body-size));
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-lista-fila.is-chica .tb-lista-cifra { font-weight: var(--pulso-weight-regular); }
+.tb-lista-pie > .tb-lista-eje-marcas { grid-column: 3; position: relative; height: 1.4em; }

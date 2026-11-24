@@ -47,6 +47,8 @@ export type DatosComparados = {
   /** Grupos con casos en total (los dibujados más los que quedan fuera). */
   conCasos: number;
   total: TotalDelComparado | null;
+  /** El gráfico sin comparar (el Total) tal como llegó: de él sale la cifra que compara una cifra o un hallazgo. */
+  resultadoTotal?: Resultado | null;
 };
 
 const TIPOS_DE_OPCIONES = new Set<string>(["barras", "multiple", "ranking", "tabla"]);
@@ -130,6 +132,7 @@ export function armarComparado(r: Resultado, total: Resultado | null, original: 
     fuera: con.length - dibujados.length,
     conCasos: con.length,
     total: total ? { rotulo: total.corte.length ? "Total con el filtro" : "Total del estudio", base: total.base } : null,
+    resultadoTotal: total,
   };
 }
 

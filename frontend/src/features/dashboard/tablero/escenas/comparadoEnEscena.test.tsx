@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 /**
- * Un gráfico comparado en su lugar de la escena (tanda 1 del diseño de comparar gráficos): toma la forma de la regla
- * (`formaComparada.ts`) con sus grupos, sus filas y su lugar; se dibuja con su Total si la forma ya se construyó, y si
- * no queda sin comparar, con el gráfico de siempre y el motivo en su nota. Nada se parte hasta tener el Total.
+ * Un gráfico comparado en su lugar de la escena (tandas 1, 3 y 5 del diseño de comparar gráficos): toma la forma de la
+ * regla (`formaComparada.ts`) con sus grupos, sus filas y su lugar; se dibuja con su Total si la forma ya se construyó
+ * (pegadas, apiladas, mapa de calor, puntos, lista y cifras), y si no, con el respaldo de antes de la tanda 1, sin nota.
+ * Nada se parte hasta tener el Total.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -38,12 +39,32 @@ function totalDe(opciones = OPCIONES): Resultado {
   return r;
 }
 
+/** Un promedio por grupo, tal como lo escribe R: una celda por grupo, con su base. */
+function promedioPorGrupos(grupos: Grupo[]): Resultado {
+  const r = normalizarResultado({
+    medida: "promedio", variables: ["P1"], cruce: "g", corte: [], ponderado: false, escala: "media", orden_filas: "cuestionario", proporciones_suman_uno: null,
+    base: grupos.reduce((a, g) => a + g[2], 0), avisos: [], codigos: ["1", "2", "3", "4", "5"],
+    celdas: grupos.map(([sc, se, base], j) => ({ codigo: null, etiqueta: "Promedio", segmento_codigo: sc, segmento_etiqueta: se, valor: 3.6 + j / 10, n: null, denominador: base, estado: "publicable" })),
+  }); // prettier-ignore
+  if (!r) throw new Error("vacío");
+  return r;
+}
+function promedioTotal(): Resultado {
+  const r = normalizarResultado({
+    medida: "promedio", variables: ["P1"], cruce: null, corte: [], ponderado: false, escala: "media", orden_filas: "cuestionario", proporciones_suman_uno: null,
+    base: 1283, avisos: [], codigos: ["1", "2", "3", "4", "5"],
+    celdas: [{ codigo: null, etiqueta: "Promedio", segmento_codigo: null, segmento_etiqueta: null, valor: 3.57, n: null, denominador: 1283, estado: "publicable" }],
+  }); // prettier-ignore
+  if (!r) throw new Error("vacío");
+  return r;
+}
+
 const SEXO: Grupo[] = [["1", "Mujer", 655], ["2", "Hombre", 628]];
 const ZONA: Grupo[] = [["1", "Norte", 444], ["2", "Centro", 357], ["3", "Costa", 248], ["4", "Sur", 234]];
 const OCUPACION: Grupo[] = Array.from({ length: 8 }, (_x, i) => [String(i + 1), `Ocupación con un nombre muy largo número ${i + 1}`, 100 + i]);
 
-function entradaDe(tipo: TipoBloque, medida: "frecuencia" | "multiple" = "frecuencia"): EntradaResuelta {
-  const original: Bloque = bloqueDePrueba(tipo, { medida });
+function entradaDe(tipo: TipoBloque, medida: "frecuencia" | "multiple" = "frecuencia", aspecto: Record<string, string> = {}): EntradaResuelta {
+  const original: Bloque = bloqueDePrueba(tipo, { medida }, aspecto);
   return {
     clave: "u~b1",
     entrada: { bloque: "b1", lado: null, filtro: [], forma: null, item: null, tramo: null },
@@ -83,6 +104,9 @@ const pintar = (entrada: EntradaResuelta, carga: CargaDeEscena, cargaTotal: Carg
     ),
   );
 const slot = () => host.querySelector<HTMLElement>(".tb-esc-bloque");
+/** El texto de un nodo con el espacio fino de las cifras ("34.2 %") como espacio simple. */
+const texto = (x: Element | null | undefined) => (x?.textContent ?? "").replace(/[\u00a0\u202f]/g, " ");
+const textos = (sel: string) => [...host.querySelectorAll(sel)].map(texto);
 
 describe("gráfico comparado en la escena", () => {
   it("barras por dos grupos: barras pegadas con el Total", () => {
@@ -109,19 +133,102 @@ describe("gráfico comparado en la escena", () => {
     expect(host.querySelector(".tb-comparado-notas")?.textContent).toContain("Porcentaje de cada grupo.");
   });
 
-  it("barras por cuatro grupos: van en puntos, que llegan en la tanda 3; quedan sin comparar con el motivo", () => {
+  it("barras por cuatro grupos: puntos con su forma por grupo, el hilo, la raya del Total y las cifras al lado (tanda 3)", () => {
     pintar(entradaDe("barras"), listo(cruceDe(ZONA)), listo(totalDe()));
-    expect(slot()?.dataset.formaComparada).toBeUndefined();
-    expect(host.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo")).toBe("barras");
-    expect(host.querySelector(".tb-esc-nota")?.textContent).toBe("Aún no se compara en puntos.");
-    // Se ve el gráfico de siempre, con las cifras del Total.
-    expect(host.querySelectorAll(".tb-barra")).toHaveLength(5);
+    expect(slot()?.dataset.formaComparada).toBe("puntos");
+    expect(host.querySelector(".tb-esc-nota")).toBeNull();
+    expect(host.querySelectorAll(".tb-puntos-fila")).toHaveLength(5);
+    // Cabecera: Total y los cuatro grupos con sus casos; cada grupo con su forma.
+    expect(textos(".tb-puntos-cab .tb-puntos-col-nombre")).toEqual(["Total", "Norte", "Centro", "Costa", "Sur"]);
+    expect(textos(".tb-puntos-cab .tb-puntos-col > small")).toEqual(["1,283", "444", "357", "248", "234"]);
+    expect(host.querySelectorAll(".tb-puntos-cab .tb-cmp-marca.is-anillo")).toHaveLength(0);
+    expect(host.querySelectorAll(".tb-puntos-cab path.tb-cmp-marca-fig")).toHaveLength(3);
+    // Primera fila: cuatro puntos, un hilo, la raya del Total y cinco cifras (la del Total en tenue).
+    const fila = host.querySelector(".tb-puntos-fila");
+    expect(fila?.querySelectorAll(".tb-puntos-punto")).toHaveLength(4);
+    expect(fila?.querySelector(".tb-puntos-hilo")).not.toBeNull();
+    expect(fila?.querySelector(".tb-puntos-total")).not.toBeNull();
+    expect([...(fila?.querySelectorAll(".tb-puntos-cifra") ?? [])].map(texto)).toEqual(["30.0 %", "10.0 %", "10.0 %", "10.0 %", "10.0 %"]);
+    // Eje de 0 al techo (la mayor cifra es 30.0 %: techo 40 %).
+    expect(textos(".tb-puntos-eje-marcas > small")).toEqual(["0 %", "20 %", "40 %"]);
   });
 
-  it("dona por dos grupos: van en donas (tanda 2); queda la dona de siempre con el motivo", () => {
+  it("dona por dos grupos: van en donas (tanda 2); mientras, el respaldo de antes de la tanda 1, sin nota", () => {
     pintar(entradaDe("dona"), listo(cruceDe(SEXO, OPCIONES.slice(0, 3))), listo(totalDe(OPCIONES.slice(0, 3))));
-    expect(host.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo")).toBe("dona");
-    expect(host.querySelector(".tb-esc-nota")?.textContent).toBe("Aún no se compara en donas.");
+    expect(slot()?.dataset.formaComparada).toBe("agrupadas");
+    expect(host.querySelector(".tb-esc-nota")).toBeNull();
+    // Con todo lo de la tanda 1: la leyenda con los casos y el Total.
+    expect(textos(".tb-comparado-ley > li")).toEqual(["Mujer, 655 casos", "Hombre, 628 casos", "Total del estudio, 1,283 casos"]);
+  });
+
+  it("tabla por cinco grupos: va en tabla (tanda 4); mientras, mapa de calor de respaldo con la columna del Total", () => {
+    pintar(entradaDe("tabla"), listo(cruceDe(ZONA.concat([["5", "Lima", 200]]))), listo(totalDe()));
+    expect(slot()?.dataset.formaComparada).toBe("calor");
+    expect(host.querySelector(".tb-calor-col.is-total")).not.toBeNull();
+    expect(host.querySelector(".tb-esc-nota")).toBeNull();
+  });
+
+  it("cifra por dos grupos: el Total arriba y una cifra grande por grupo, con su nombre y sus casos (tanda 5)", () => {
+    pintar(entradaDe("cifra", "frecuencia", { codigo: "2" }), listo(cruceDe(SEXO)), listo(totalDe()));
+    expect(slot()?.dataset.formaComparada).toBe("cifras");
+    expect(texto(host.querySelector(".tb-cifras-grupo-total-num"))).toBe("25.0 %");
+    expect(texto(host.querySelector(".tb-cifras-grupo-rot"))).toBe("Limpieza pública");
+    expect(texto(host.querySelector(".tb-cifras-grupo-base"))).toBe("Total del estudio, 1,283 casos");
+    expect(textos(".tb-cifras-grupo-num")).toEqual(["15.0 %", "15.0 %"]);
+    expect(textos(".tb-cifras-grupo-nombre")).toEqual(["Mujer", "Hombre"]);
+    expect(textos(".tb-cifras-grupo-casos")).toEqual(["655 casos", "628 casos"]);
+    // Cada cifra abre la tarjeta del grupo, también con el teclado.
+    expect(host.querySelectorAll(".tb-cifras-grupo-num[tabindex]")).toHaveLength(2);
+  });
+
+  it("cifra sin código: compara la opción que muestra la cifra sin comparar, la de más casos del Total", () => {
+    pintar(entradaDe("cifra"), listo(cruceDe(SEXO)), listo(totalDe()));
+    expect(texto(host.querySelector(".tb-cifras-grupo-total-num"))).toBe("30.0 %");
+    expect(texto(host.querySelector(".tb-cifras-grupo-rot"))).toBe("Inseguridad");
+  });
+
+  it("cifra sin código y sin saber cuál es la mayor (una opción oculta en el Total): respaldo, nunca una opción al azar", () => {
+    const total = totalDe();
+    total.celdas[3] = { ...total.celdas[3], estado: "base_insuficiente", valor: null, n: 12 };
+    pintar(entradaDe("cifra"), listo(cruceDe(SEXO)), listo(total));
+    expect(slot()?.dataset.formaComparada).toBe("agrupadas");
+    expect(host.querySelector(".tb-cifras-grupo")).toBeNull();
+  });
+
+  it("hallazgo por dos grupos: la frase con la cifra del Total arriba y las cifras de los grupos", () => {
+    pintar(entradaDe("hallazgo", "frecuencia", { codigo: "1", texto: "El {cifra} dice que la inseguridad es el problema." }), listo(cruceDe(SEXO)), listo(totalDe()));
+    expect(slot()?.dataset.formaComparada).toBe("cifras");
+    expect(texto(host.querySelector(".tb-cifras-frase"))).toBe("El 30.0 % dice que la inseguridad es el problema.");
+    expect(textos(".tb-cifras-grupo-num")).toEqual(["10.0 %", "10.0 %"]);
+  });
+
+  it("cifra por seis grupos: lista, una barra por grupo con sus casos y la línea del Total con su rótulo", () => {
+    const seis: Grupo[] = ZONA.concat([["5", "Lima", 200], ["6", "Molino", 5]]);
+    pintar(entradaDe("cifra", "frecuencia", { codigo: "1" }), listo(cruceDe(seis)), listo(totalDe()));
+    expect(slot()?.dataset.formaComparada).toBe("lista");
+    expect(host.querySelectorAll(".tb-lista-fila")).toHaveLength(6);
+    expect(host.querySelectorAll(".tb-lista-barra")).toHaveLength(6);
+    expect(textos(".tb-lista-base")).toEqual(["444 casos", "357 casos", "248 casos", "234 casos", "200 casos", "5 casos"]);
+    expect(texto(host.querySelector(".tb-lista-total-rot"))).toBe("Total del estudio 30.0 %, 1,283 casos");
+    expect(host.querySelectorAll(".tb-lista-total")).toHaveLength(6);
+    // El grupo de 5 casos va con trama, sus casos en aviso y la nota al pie.
+    expect(host.querySelectorAll(".tb-lista-fila.is-chica")).toHaveLength(1);
+    expect(texto(host.querySelector(".tb-comparado-nota-chica"))).toBe("Menos de 30 casos.");
+  });
+
+  it("promedio por dos grupos: cifras; por cuatro, lista de puntos en la escala entera (de 1 a 5)", () => {
+    const promedio = bloqueDePrueba("cifra", { medida: "promedio" });
+    const entrada = (o: Bloque): EntradaResuelta => ({ ...entradaDe("cifra"), original: o, vista: bloqueComparado(o, "g"), vistaSinComparar: o });
+    pintar(entrada(promedio), listo(promedioPorGrupos(SEXO)), listo(promedioTotal()));
+    expect(slot()?.dataset.formaComparada).toBe("cifras");
+    expect(texto(host.querySelector(".tb-cifras-grupo-total-num"))).toBe("3.57");
+    expect(texto(host.querySelector(".tb-cifras-grupo-rot"))).toBe("Promedio, de 1 a 5");
+    expect(textos(".tb-cifras-grupo-num")).toEqual(["3.60", "3.70"]);
+    pintar(entrada(promedio), listo(promedioPorGrupos(ZONA)), listo(promedioTotal()));
+    expect(slot()?.dataset.formaComparada).toBe("lista");
+    expect(host.querySelectorAll(".tb-lista-punto")).toHaveLength(4);
+    expect(textos(".tb-lista-eje-marcas > small")).toEqual(["1", "2", "3", "4", "5"]);
+    expect(texto(host.querySelector(".tb-lista-total-rot"))).toBe("Total del estudio 3.57, 1,283 casos");
   });
 
   it("nada se parte hasta tener el Total; si el Total no llega, se dibuja sin él", () => {

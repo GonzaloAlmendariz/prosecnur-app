@@ -6,8 +6,10 @@
  *
  * En una escena de varios bloques cada uno lleva su rótulo; en una comparación, el de su lado.
  * Un bloque que la escena no puede comparar lo dice. Uno comparado toma la forma de la regla
- * (`formaComparada.ts`) y se dibuja con su Total (`bloques/comparado/CruceComparado.tsx`); si esa
- * forma es de una tanda que la app todavía no dibuja, queda sin comparar con el motivo a la vista. Lo que no está (bloque borrado, cifras que el
+ * (`formaComparada.ts`) y se dibuja con su Total (`bloques/comparado/`: barras pegadas, apiladas y mapa de calor en
+ * `CruceComparado.tsx`, puntos en `PuntosPorGrupo.tsx`, cifras y lista en `CifrasPorGrupo.tsx`); si esa forma es de una
+ * tanda que la app todavía no dibuja, se compara con el respaldo de antes de la tanda 1 o, sin él, queda sin comparar
+ * con el motivo a la vista. Lo que no está (bloque borrado, cifras que el
  * tablero publicado no trae) se dice dentro de su caja (C3).
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
@@ -16,11 +18,14 @@
 import { useEffect, useRef, type CSSProperties } from "react";
 import { Maximize2 as Maximize } from "../../../../vendor/lucide-react";
 import { armarComparado, contextoDeComparado, tipoDeComparar, type DatosComparados } from "../bloques/comparado/comparado";
-import { CruceComparado, type FormaDibujada } from "../bloques/comparado/CruceComparado";
+import { cifrasPorGrupo, indicadorDeLaCifra, type CifrasPorGrupo as Cifras } from "../bloques/comparado/cifras";
+import { CifrasPorGrupo } from "../bloques/comparado/CifrasPorGrupo";
+import { CruceComparado } from "../bloques/comparado/CruceComparado";
+import { PuntosPorGrupo } from "../bloques/comparado/PuntosPorGrupo";
 import { EstadoVacio } from "../bloques/estados";
 import { componenteDe } from "../bloques/registro";
-import { FAMILIA, formaEnLaApp, type FormaComparada, type FormasDeLaEscena } from "./formaComparada";
-import type { CargaDeBloque, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
+import { conRespaldo, FAMILIA, formaEnLaApp, type FormaComparada, type FormaDibujada, type FormasDeLaEscena } from "./formaComparada";
+import type { BloqueProps, CargaDeBloque, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import type { Bloque, Celda, MinimoCasos, Resultado } from "../modelo/tipos";
 import type { EntradaResuelta } from "./entradas";
 import type { CargaDeEscena, OpcionDeEscena } from "./fuente";
@@ -94,8 +99,6 @@ function formaDeLosDatos(original: Bloque | null, datos: DatosComparados, lugar:
   return formaEnLaApp(contextoDeComparado(tipo, datos, lugar, multiple));
 }
 
-const esDibujada = (f: FormaComparada["forma"]): f is FormaDibujada => f === "pegadas" || f === "apiladas" || f === "calor" || f === "calorGirado";
-
 /** Con la forma común de la escena (si este gráfico la admite), la que se dibuja. */
 export function formaConLaEscena(propia: FormaComparada, comun: FormasDeLaEscena | null | undefined): FormaComparada {
   const deLaFamilia = comun?.get(FAMILIA[propia.contexto.tipo]) ?? null;
@@ -103,7 +106,18 @@ export function formaConLaEscena(propia: FormaComparada, comun: FormasDeLaEscena
 }
 
 /** Cómo se marca el lugar de un comparado para el ajuste y el vuelo de la escena. */
-const MARCA_DE_FORMA: Readonly<Record<FormaDibujada, string>> = { pegadas: "agrupadas", apiladas: "apiladas", calor: "calor", calorGirado: "calor-girado" };
+const MARCA_DE_FORMA: Readonly<Record<FormaDibujada, string>> = { pegadas: "agrupadas", apiladas: "apiladas", calor: "calor", calorGirado: "calor-girado", puntos: "puntos", lista: "lista", cifras: "cifras" };
+
+/**
+ * Una cifra, un hallazgo o un promedio en cifras o en lista: la cifra que se compara y la de cada grupo. Si no se puede
+ * saber qué cifra se compara (sin código y sin la opción de más casos), la forma pasa a su respaldo (`conRespaldo`).
+ */
+export function decisionConCifras(decision: FormaComparada, original: Bloque, datos: DatosComparados, r: Resultado, minimo: Pick<MinimoCasos, "suprimir">): { decision: FormaComparada; cifras: Cifras | null } {
+  if (decision.dibujo !== "cifras" && decision.dibujo !== "lista") return { decision, cifras: null };
+  const que = indicadorDeLaCifra(original, datos.resultadoTotal ?? null, minimo);
+  if (!que) return { decision: conRespaldo(decision), cifras: null };
+  return { decision, cifras: cifrasPorGrupo(r, datos.resultadoTotal ?? null, datos.grupos, que) };
+}
 
 /** Solo las partes de las preguntas del tramo de una escala (se eligen, no se calculan). */
 function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): CargaDeBloque {
@@ -111,6 +125,13 @@ function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): C
   const propias = new Set(vista.consulta?.variables ?? []);
   if (propias.size === (original.consulta?.variables.length ?? 0) || !carga.resultado.partes.length) return carga;
   return { ...carga, resultado: { ...carga.resultado, partes: carga.resultado.partes.filter((p) => propias.has(p.clave)) } };
+}
+
+/** El gráfico comparado en la forma que le toca. Cifras y lista sin su cifra no llegan aquí: pasan a su respaldo. */
+function ComparadoDibujado({ forma, props, datos, cifras, original }: { forma: FormaDibujada; props: BloqueProps; datos: DatosComparados; cifras: Cifras | null; original: Bloque }) {
+  if (forma === "puntos") return <PuntosPorGrupo {...props} datos={datos} />;
+  if (forma === "cifras" || forma === "lista") return cifras ? <CifrasPorGrupo {...props} datos={datos} cifras={cifras} original={original} forma={forma} /> : null;
+  return <CruceComparado {...props} datos={datos} forma={forma} />;
 }
 
 export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, marca = null, esperando = false, cargaTotal = null, formaComun = null, alFoco, enfocable = alFoco !== undefined, nombre = "" }: BloqueDeEscenaProps) {
@@ -170,12 +191,13 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
     "data-clave": claveDeAnotacion,
     style: estilo,
   };
-  // Comparado: la forma que le toca con todas sus cifras. Una forma que la app todavía no dibuja deja el gráfico sin
-  // comparar y la nota dice por qué.
+  // Comparado: la forma que le toca con todas sus cifras. Una forma que la app todavía no dibuja se compara con su
+  // respaldo; sin él, deja el gráfico sin comparar y la nota dice por qué.
   const listo = entrada.comparado && contexto && !lugar.tenue ? datosDelComparado(entrada, carga, cargaTotal, contexto.minimo) : null;
   const propia = listo ? formaDeLosDatos(entrada.original, listo.datos, lugar) : null;
-  const decision = propia ? formaConLaEscena(propia, formaComun) : null;
-  const formaDibujada = decision?.enLaApp && esDibujada(decision.forma) ? decision.forma : null;
+  const conLaEscena = propia ? formaConLaEscena(propia, formaComun) : null;
+  const { decision, cifras } = conLaEscena && listo && entrada.original && contexto ? decisionConCifras(conLaEscena, entrada.original, listo.datos, listo.r, contexto.minimo) : { decision: conLaEscena, cifras: null };
+  const formaDibujada = decision?.dibujo ?? null;
   const sinDibujo = decision !== null && !decision.enLaApp;
   const notaVisible = nota ?? (sinDibujo ? decision.motivo : null);
   const cabeza = rotulo || notaVisible ? (
@@ -217,6 +239,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
         encima.current = r ? { r, celda: celda ?? null } : null;
       }
     : undefined;
+  const resaltadoDelBloque: Resaltado = marca ?? (propio ? { variable: propio.variable, codigo: propio.codigo } : null);
   return (
     <div
       className={`tb-esc-bloque tb-lam-slot is-grafico${forma}${alOpcion ? " is-vivo" : ""}${enfocable ? " is-enfocable" : ""}`}
@@ -242,9 +265,9 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       {cabeza}
       <div className="tb-lam-bloque" data-tipo={dibujo.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
         {formaDibujada && listo ? (
-          <CruceComparado bloque={dibujo} carga={cargaDibujo} contexto={contexto} resaltado={marca ?? (propio ? { variable: propio.variable, codigo: propio.codigo } : null)} alResaltar={alResaltar} datos={listo.datos} forma={formaDibujada} />
+          <ComparadoDibujado forma={formaDibujada} props={{ bloque: dibujo, carga: cargaDibujo, contexto, resaltado: resaltadoDelBloque, alResaltar }} datos={listo.datos} cifras={cifras} original={original} />
         ) : (
-          <Componente bloque={dibujo} carga={cargaDelTramo(cargaDibujo, dibujo, original)} contexto={contexto} resaltado={marca ?? (propio ? { variable: propio.variable, codigo: propio.codigo } : null)} alResaltar={alResaltar} />
+          <Componente bloque={dibujo} carga={cargaDelTramo(cargaDibujo, dibujo, original)} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} />
         )}
       </div>
       {esperando ? <span className="tb-esc-espera" aria-hidden="true" /> : null}
