@@ -6,7 +6,7 @@
 
 .carga_review_scope_state <- function(s, base_nombre = NULL) {
   if (is.null(base_nombre) || !nzchar(base_nombre)) {
-    cfg <- s$analitica_config %||% list()
+    cfg <- .analitica_config_sin_scope(s) %||% list()
     return(list(
       incluidas = unique(.as_chr_vec(cfg$variables_extra_incluidas)),
       revisadas = unique(.as_chr_vec(cfg$variables_extra_revisadas))
@@ -15,14 +15,19 @@
 
   base <- ((s$estudio %||% list())$bases %||% list())[[base_nombre]] %||% list()
   cfg <- (s$analitica_config_por_base %||% list())[[base_nombre]] %||% list()
+  # La única base de un estudio que no guarda por base tiene su configuración en
+  # la global (analitica_config_lectura.R).
+  cfg_estudio <- if (identical(.analitica_base_unica(s), base_nombre)) .analitica_config_sin_scope(s) %||% list() else list()
   list(
     incluidas = unique(c(
       .as_chr_vec(base$variables_extra_incluidas),
-      .as_chr_vec(cfg$variables_extra_incluidas)
+      .as_chr_vec(cfg$variables_extra_incluidas),
+      .as_chr_vec(cfg_estudio$variables_extra_incluidas)
     )),
     revisadas = unique(c(
       .as_chr_vec(base$variables_extra_revisadas),
-      .as_chr_vec(cfg$variables_extra_revisadas)
+      .as_chr_vec(cfg$variables_extra_revisadas),
+      .as_chr_vec(cfg_estudio$variables_extra_revisadas)
     ))
   )
 }
@@ -355,7 +360,14 @@
     base$variables_extra_incluidas <- as.list(incluidas_scope)
     base$variables_extra_revisadas <- as.list(revisadas_scope)
     s$estudio$bases[[resolved_base]] <- base
-
+  }
+  # La decisión llega a la configuración que Analítica lee para esa base: la
+  # entrada por base, salvo en un estudio de una sola base que no guarda por
+  # base, que lee la global. Escribir ahí la entrada por base dejaba dos lugares
+  # vivos y, sin global, una sesión con solo el contenedor por base.
+  en_su_base <- !is.null(resolved_base) && nzchar(resolved_base) &&
+    (isTRUE(.analitica_config_es_por_base(sid)) || !identical(.analitica_base_unica(s), resolved_base))
+  if (en_su_base) {
     configs <- s$analitica_config_por_base
     if (is.null(configs) || !is.list(configs)) configs <- list()
     cfg <- configs[[resolved_base]]
@@ -365,11 +377,11 @@
     configs[[resolved_base]] <- cfg
     s$analitica_config_por_base <- configs
   } else {
-    cfg <- s$analitica_config
+    cfg <- .analitica_config_sin_scope(s)
     if (is.null(cfg) || !is.list(cfg)) cfg <- .analitica_default_config()
     cfg$variables_extra_incluidas <- as.list(incluidas_scope)
     cfg$variables_extra_revisadas <- as.list(revisadas_scope)
-    s$analitica_config <- cfg
+    s <- .analitica_config_sin_scope_escribir(s, cfg)
   }
   s <- .mark_project_dirty(s)
   .session_env[[sid]] <- s

@@ -113,10 +113,10 @@
   }
   cfg <- if (nzchar(active_analitica)) {
     (s$analitica_config_por_base %||% list())[[active_analitica]] %||%
-      s$analitica_config %||%
+      .analitica_config_global(s) %||%
       list()
   } else {
-    s$analitica_config %||% list()
+    .analitica_config_sin_scope(s) %||% list()
   }
   cfg$fuente_preferida <- "adaptados"
   if (nzchar(active_analitica)) {
@@ -125,7 +125,7 @@
     }
     s$analitica_config_por_base[[active_analitica]] <- cfg
   } else {
-    s$analitica_config <- cfg
+    s <- .analitica_config_sin_scope_escribir(s, cfg)
   }
   s$analitica_prep_ok <- FALSE
   s$analitica_codebook_ok <- FALSE

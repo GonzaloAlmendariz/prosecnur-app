@@ -209,6 +209,20 @@ las bases no compartan instrumento.**
   identificable sin depender del `.sav`, queda como trabajo aparte: reduce la
   necesidad de editar etiquetas a mano pero no sustituye a esta decisión, porque
   el analista siempre podrá editarlas.
+- **Estudio de una sola base (2026-11-23).** Este ADR decide los estudios de
+  varias bases; el de una sola base lee y escribe la configuración global. Se
+  midió un proyecto de una base que la traía solo en
+  `analitica_config_por_base$default`: Carga, Revisión guardaba ahí las variables
+  extra siempre que el cliente nombraba la base, y sin clave global
+  `s$analitica_config` devolvía el contenedor por base entero por la coincidencia
+  parcial de `$`. Regla que queda en `api/R/analitica_config_lectura.R`: si el
+  estudio no guarda por base, tiene una sola base y no hay global, la entrada de
+  esa base es la configuración del estudio, porque tiene un único dueño posible
+  (el punto 2 prohíbe atribuir en el sentido contrario, de la global a una base);
+  la primera escritura la sube a la global y retira la entrada. Carga, Revisión
+  escribe en la global en ese caso. El estudio de varias bases que no guarda por
+  base no cambia. Tests: `test-analitica-config-lectura.R` y el caso de una sola
+  base de `test-carga-review.R`.
 - El panel de reconciliación de variables (Carga → Revisión) muestra los nombres
   crudos de las columnas extra sin la etiqueta que el `.sav` sí trae. Es un hueco
   independiente, registrado aquí solo para que no se confunda con este ADR.

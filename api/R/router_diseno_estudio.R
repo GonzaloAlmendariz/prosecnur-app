@@ -378,7 +378,8 @@
     "analitica_ficha_tecnica_ok", "analitica_bases_data_ok",
     "analitica_bases_instrumento_ok", "analitica_bases_sav_ok",
     "analitica_bases_csv_ok", "analitica_bases_xlsx_ok"
-  ), function(key) isTRUE(s[[key]]), logical(1))) || .diseno_has_content(s$analitica_config)
+  ), function(key) isTRUE(s[[key]]), logical(1))) || .diseno_has_content(.analitica_config_global(s)) ||
+    .diseno_has_content(s$analitica_config_por_base)
   has_graficos <- .diseno_has_content(s$graficos_config) ||
     isTRUE(s$graficos_ppt_ok) || isTRUE(s$graficos_word_ok)
   has_dashboard <- .diseno_has_content(s$dashboard_config) || .diseno_has_content(s$dashboard_curacion)

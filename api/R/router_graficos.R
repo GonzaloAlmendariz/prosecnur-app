@@ -812,7 +812,7 @@
   cfg <- if (exists(".analitica_config_get", mode = "function")) {
     tryCatch(.analitica_config_get(sid, s), error = function(e) NULL)
   } else {
-    (s %||% list())$analitica_config
+    .analitica_config_global(s)
   }
   weighted <- tryCatch(
     .analitica_ponderacion_apply_sources(

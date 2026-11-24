@@ -652,3 +652,36 @@ test_that("round-trip y rebuild conservan mappings distintos por base", {
   expect_identical(as.character(restored$rp_data_sources$A$p1), c("1", "2"))
   expect_identical(as.character(restored$rp_data_sources$B$p1), c("2", "1"))
 })
+
+# Medido el 2026-11-23: en un estudio de una sola base el cliente nombra la base
+# ("default") y la decisión se guardaba en `analitica_config_por_base$default`,
+# que Analítica no lee en ese estudio. Sin global quedaba además una sesión con
+# solo el contenedor por base (analitica_config_lectura.R).
+test_that("en una sola base la decisión llega a la configuración que Analítica lee", {
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  estudio_ensure(sid)
+  .cr_store_pair(sid, .cr_data(extra_keep = c("a", "b", "c"), extra_drop = c("d", "e", "f")), "default")
+
+  reviewed <- .carga_review_set_reconciliation(sid, base_nombre = "default", incluidas = "extra_keep")
+
+  expect_equal(.cr_decisions(reviewed)[["extra_keep"]], "include")
+  expect_equal(.cr_decisions(reviewed)[["extra_drop"]], "exclude")
+  s <- session_get(sid)
+  expect_null(s[["analitica_config_por_base", exact = TRUE]][["default"]])
+  cfg <- .analitica_config_get(sid)
+  expect_setequal(unlist(cfg$variables_extra_incluidas), "extra_keep")
+  expect_setequal(unlist(cfg$variables_extra_revisadas), c("extra_keep", "extra_drop"))
+  expect_identical(s[["analitica_config", exact = TRUE]], cfg)
+  expect_setequal(unlist(s$estudio$bases$default$variables_extra_incluidas), "extra_keep")
+
+  # Una entrada por base heredada de versiones anteriores se retira al escribir.
+  s$analitica_config_por_base <- list(default = list(variables_extra_incluidas = list("extra_drop")))
+  s["analitica_config"] <- list(NULL)
+  .session_env[[sid]] <- s
+  again <- .carga_review_set_reconciliation(sid, base_nombre = "default", incluidas = "extra_keep")
+  s2 <- session_get(sid)
+  expect_null(s2[["analitica_config_por_base", exact = TRUE]][["default"]])
+  expect_setequal(unlist(.analitica_config_get(sid)$variables_extra_incluidas), "extra_keep")
+  expect_equal(.cr_decisions(again)[["extra_drop"]], "exclude")
+})

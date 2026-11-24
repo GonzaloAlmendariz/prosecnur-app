@@ -6,7 +6,7 @@
 
   # UI v3: solo hay dos fuentes visibles. `auto` se conserva como legacy
   # y equivale a "codificada si existe; si no, original".
-  cfg <- cfg %||% s$analitica_config %||% list()
+  cfg <- cfg %||% .analitica_config_sin_scope(s) %||% list()
   pref <- as.character((cfg %||% list())$fuente_preferida %||% "adaptados")
   if (identical(pref, "auto")) pref <- "adaptados"
   if (!pref %in% c("originales", "adaptados")) pref <- "adaptados"
@@ -2387,10 +2387,14 @@
 .analitica_cfg_para_base <- function(sid, base, s = NULL) {
   s <- s %||% session_get(sid, required = FALSE)
   if (is.null(s)) return(NULL)
+  por_base <- .analitica_config_es_por_base(sid)
+  # Estudio de una sola base que no guarda por base: un solo lugar vivo, el
+  # mismo que lee `.analitica_config_get()` (analitica_config_lectura.R).
+  if (!por_base && identical(.analitica_base_unica(s), base)) return(.analitica_config_sin_scope(s))
   configs <- s$analitica_config_por_base
   if (is.list(configs) && !is.null(configs[[base]])) return(configs[[base]])
-  if (.analitica_config_es_por_base(sid)) return(NULL)
-  s$analitica_config
+  if (por_base) return(NULL)
+  .analitica_config_global(s)
 }
 
 .analitica_config_get <- function(sid, s = NULL) {
@@ -2414,16 +2418,16 @@
     # estado, sin aplicarse, y la base arranca en el default.
     hereda_global <- exists("estudio_is_independent_siblings", mode = "function") &&
       estudio_is_independent_siblings(sid)
-    if (hereda_global && (is.null(configs) || length(configs) == 0L) &&
-        !is.null(s$analitica_config)) {
+    global <- .analitica_config_global(s)
+    if (hereda_global && (is.null(configs) || length(configs) == 0L) && !is.null(global)) {
       configs <- list()
-      configs[[active]] <- s$analitica_config
+      configs[[active]] <- global
       session_set(sid, "analitica_config_por_base", configs)
-      return(s$analitica_config)
+      return(global)
     }
     return(.analitica_default_config())
   }
-  s$analitica_config %||% .analitica_default_config()
+  .analitica_config_sin_scope(s) %||% .analitica_default_config()
 }
 
 # ¿Aplicar la firma de color de recodificaciones en los entregables? Default
@@ -2443,6 +2447,12 @@
     session_set(sid, "analitica_config_por_base", configs)
     return(invisible(cfg))
   }
+  # Una sola base con entrada propia: la escritura la sube a la global y retira
+  # la entrada, para no dejar dos lugares vivos (analitica_config_lectura.R).
+  s <- session_get(sid)
+  previas <- s[["analitica_config_por_base", exact = TRUE]]
+  restantes <- .analitica_config_sin_scope_escribir(s, cfg)[["analitica_config_por_base", exact = TRUE]]
+  if (!identical(previas, restantes)) session_set(sid, "analitica_config_por_base", restantes)
   session_set(sid, "analitica_config", cfg)
   invisible(cfg)
 }

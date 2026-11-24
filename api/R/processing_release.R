@@ -89,7 +89,7 @@
     }
   }
   config <- (s$analitica_config_por_base %||% list())[[base_name]] %||%
-    if (identical(active, base_name)) s$analitica_config %||% list() else list()
+    if (identical(active, base_name)) .analitica_config_global(s) %||% list() else list()
   required <- c("analitica_prep_ok", "analitica_frecuencias_ok", "analitica_cruces_ok")
   required_status <- stats::setNames(
     as.list(vapply(required, function(key) isTRUE(statuses[[key]]), logical(1))),

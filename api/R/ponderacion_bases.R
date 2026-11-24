@@ -28,13 +28,12 @@
 # hace session_set) devolviendo el valor sin persistirlo.
 .pond_bases_cfg_corrida <- function(sid, s) {
   active <- .analitica_scoped_base(sid)
-  if (!nzchar(active)) return(s$analitica_config %||% .analitica_default_config())
+  if (!nzchar(active)) return(.analitica_config_sin_scope(s) %||% .analitica_default_config())
   configs <- s$analitica_config_por_base
   if (is.list(configs) && !is.null(configs[[active]])) return(configs[[active]])
   hereda_global <- estudio_is_independent_siblings(sid)
-  if (hereda_global && !length(configs) && !is.null(s$analitica_config)) {
-    return(s$analitica_config)
-  }
+  global <- .analitica_config_global(s)
+  if (hereda_global && !length(configs) && !is.null(global)) return(global)
   .analitica_default_config()
 }
 
