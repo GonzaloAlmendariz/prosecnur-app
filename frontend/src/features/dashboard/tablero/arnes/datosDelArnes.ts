@@ -9,6 +9,7 @@ import type { ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
 import { normalizarResultado } from "../modelo/normalizar";
 import type { Bloque, Consulta, ObjetoLibre, Resultado, TipoBloque } from "../modelo/tipos";
+import { mapaReal, type MapaReal } from "./mapasReales";
 
 /** Tipos de la matriz: los del registro más las dos variantes que cambian el dibujo (cruce agrupado y comparación de bases). */
 export const TIPOS_DEL_ARNES = [
@@ -51,6 +52,8 @@ export type CasoDelArnes = {
    * 60 % de la muestra, y en la última una base de 1 caso con 100 % (base pequeña).
    */
   reparto?: "parejo" | "concentrado";
+  /** Contornos reales en lugar de la cuadrícula (`mapasReales.ts`): Lima por distrito, el Perú, el Perú con el Callao primero. */
+  geo?: MapaReal;
 };
 
 export type PiezaDelArnes = {
@@ -339,6 +342,17 @@ export function piezaDelArnes(caso: CasoDelArnes): PiezaDelArnes {
     case "mapa_cobertura":
     case "areas": {
       const cobertura = tipo === "mapa_cobertura";
+      if (caso.geo) {
+        // Las áreas ordenadas son la misma cifra que el mapa de cobertura.
+        const deCobertura = cobertura || tipo === "areas";
+        const real = mapaReal(caso.geo, deCobertura, largo === "corto");
+        const crudo = { ...comun, medida: cobertura ? "conteo" : "cruce", variables: cobertura ? [] : ["P1"], cruce: real.variable, escala: cobertura ? "conteo" : "proporcion", orden_filas: "cruces_cuestionario", proporciones_suman_uno: null, base: real.base, celdas: [], territorio: real.territorio };
+        return {
+          bloque: bloque(tipo, deCobertura ? { medida: "conteo", variables: [] } : {}, deCobertura ? {} : { titulo, codigo: "1" }),
+          resultado: normal(crudo),
+          contexto: { geo: real.geo, territorio: { variable: real.variable, nivel: real.geo.nivel, ambitos: [] }, rotulos: { P1: "Satisfacción", [real.variable]: real.geo.nivel === "distrito" ? "Distrito" : "Departamento" } },
+        };
+      }
       return {
         // El mapa de cobertura va sin título propio: así se ve el de partida ("Casos" o "Distribución de la muestra").
         bloque: bloque(tipo, cobertura ? { medida: "conteo", variables: [] } : {}, cobertura ? {} : { titulo, codigo: "1" }),

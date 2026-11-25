@@ -491,11 +491,12 @@ describe("territorio", () => {
     expect(declararTerritorio(t, B, null, "distrito").territorio).toEqual({});
   });
 
-  it("un área no la comparten dos categorías y null deja la categoría sin área", () => {
+  it("dos categorías comparten un área (se suman en el mapa) y null deja la categoría sin área", () => {
     let t = emparejarArea(declararTerritorio(tableroVacio(), B, "dist", "distrito"), B, "ate", "150103");
     t = emparejarArea(t, B, "sjl", "150103");
-    expect(t.territorio[B]?.ambitos).toEqual([{ codigo: "sjl", ubigeo: "150103" }]);
-    expect(normalizarTablero(t).territorio[B]?.ambitos).toEqual([{ codigo: "sjl", ubigeo: "150103" }]);
-    expect(emparejarArea(t, B, "sjl", null).territorio[B]?.ambitos).toEqual([]);
+    const juntas = [{ codigo: "ate", ubigeo: "150103" }, { codigo: "sjl", ubigeo: "150103" }];
+    expect(t.territorio[B]?.ambitos).toEqual(juntas);
+    expect(normalizarTablero(t).territorio[B]?.ambitos).toEqual(juntas);
+    expect(emparejarArea(t, B, "sjl", null).territorio[B]?.ambitos).toEqual([{ codigo: "ate", ubigeo: "150103" }]);
   });
 });

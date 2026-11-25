@@ -8,7 +8,7 @@
  * todos los números de categorías y los dos largos de rótulo; con `columnas=1`, la página de una columna del
  * teléfono, donde cada bloque mide lo que su contenido pide. Con `modo=lamina&escena=cierre`, la lámina de cierre con
  * la ficha técnica de 6, 10 y 14 filas (`cierre.tsx`). `window.__arnes.medir()` devuelve la medición de cada celda
- * (`medir.ts`).
+ * (`medir.ts`). Con `geo=lima`, `peru` o `capital`, los mapas llevan contornos reales (`mapasReales.ts`).
  */
 
 import { StrictMode, useLayoutEffect, useRef, type CSSProperties } from "react";
@@ -44,6 +44,7 @@ import { igualarFilas, reflujo } from "../modelo/rejilla";
 import type { ColumnasDeRejilla } from "../modelo/contratoVista";
 import type { Posicion } from "../modelo/tipos";
 import { EscenaDeCierre, FILAS_DE_CIERRE } from "./cierre";
+import { MAPAS_REALES, type MapaReal } from "./mapasReales";
 
 declare global {
   interface Window {
@@ -63,6 +64,8 @@ const unaColumna = q.get("columnas") === "1" && modo === "lector";
 const escenaDeCierre = q.get("escena") === "cierre" && modo === "lamina";
 const soloTamanos = (q.get("tamanos") ?? "").split(",").filter((t): t is Tamano => (TAMANOS as readonly string[]).includes(t));
 const reparto = q.get("reparto") === "concentrado" ? "concentrado" : "parejo";
+/** `geo=lima`, `peru` o `capital`: el mapa con contornos reales (`mapasReales.ts`). */
+const geoReal = (MAPAS_REALES as readonly string[]).includes(q.get("geo") ?? "") ? (q.get("geo") as MapaReal) : undefined;
 const escenaDeFila = q.get("escena") === "fila" && modo === "lector";
 const columnasDeFila: ColumnasDeRejilla = q.get("columnas") === "6" ? 6 : 12;
 /** `igualar=no`: la página sin filas que cierran, para ver el medidor en rojo. */
@@ -73,10 +76,10 @@ function casos(): CasoDelArnes[] {
   const ns = todos ? (varia(tipo) ? [...CATEGORIAS_DEL_ARNES] : [5]) : [Number(q.get("n")) || 5];
   const largos: LargoDeRotulo[] = todos ? ["corto", "largo"] : [q.get("largo") === "largo" ? "largo" : "corto"];
   const ss = todos && comparaSeries(tipo) ? [2, 6] : [series];
-  return ns.flatMap((n) => largos.flatMap((largo) => ss.map((s) => ({ tipo, categorias: n, largo, series: s, reparto }))));
+  return ns.flatMap((n) => largos.flatMap((largo) => ss.map((s) => ({ tipo, categorias: n, largo, series: s, reparto, geo: geoReal }))));
 }
 
-const claveDe = (c: CasoDelArnes, lugar: string) => `${c.tipo}|${c.categorias}|${c.largo}|${c.series}|${lugar}|${modo}|${tema}|${modo === "lamina" ? 1280 : anchoDePagina}${c.reparto === "concentrado" ? "|concentrado" : ""}`;
+const claveDe = (c: CasoDelArnes, lugar: string) => `${c.tipo}|${c.categorias}|${c.largo}|${c.series}|${lugar}|${modo}|${tema}|${modo === "lamina" ? 1280 : anchoDePagina}${c.reparto === "concentrado" ? "|concentrado" : ""}${c.geo ? `|${c.geo}` : ""}`;
 
 /** El bloque de un caso, con el contexto del modo. */
 function Pieza({ caso, ancho, alto }: { caso: CasoDelArnes; ancho?: number; alto?: number }) {
@@ -245,7 +248,7 @@ function Hoja() {
       {casos().map((caso) => (
         <section key={`${caso.categorias}-${caso.largo}-${caso.series}`} className="arnes-caso">
           <h2>
-            {caso.tipo}, {caso.categorias} categorías, rótulo {caso.largo}
+            {caso.tipo}, {caso.geo ? `contornos de ${caso.geo}` : `${caso.categorias} categorías`}, rótulo {caso.largo}
             {comparaSeries(caso.tipo) ? `, ${caso.series} series` : ""}, {modo}, {tema}
           </h2>
           <div className="arnes-escenas">

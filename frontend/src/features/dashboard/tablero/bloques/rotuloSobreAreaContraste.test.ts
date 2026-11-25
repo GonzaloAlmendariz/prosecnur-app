@@ -39,10 +39,18 @@ function contraste(a: Rgb, b: Rgb): number {
 }
 
 const CLASES = [1, 2, 3, 4, 5].map((i) => `--pulso-data-seq-${i}`);
+// Secuencia del tablero en el tema oscuro (`--tb-seq-N` de `tema.css`); en el claro no se define y queda la de datos.
+const SECUENCIA_OSCURA = new Map<string, string>();
+for (const m of tema.matchAll(/(--tb-seq-[0-9]):\s*var\((--pulso-[a-z0-9-]+)\)\s*;/g)) SECUENCIA_OSCURA.set(m[1], m[2]);
+const claseOscura = (i: number): Rgb => {
+  const token = SECUENCIA_OSCURA.get(`--tb-seq-${i}`);
+  if (!token) throw new Error(`el tema oscuro no define --tb-seq-${i}`);
+  return valor(token, true);
+};
 const TEMAS = [
   { nombre: "claro", superficie: valor("--pulso-surface", false), texto: valor("--pulso-text", false), tonos: CLASES.map((c) => valor(c, false)) },
   // El tema oscuro: la superficie es el azul más oscuro con un 25 % de negro (`tema.css`).
-  { nombre: "oscuro", superficie: mezcla(valor("--pulso-data-seq-5", false), [0, 0, 0], 0.75), texto: valor("--pulso-text", true), tonos: CLASES.map((c) => valor(c, true)) },
+  { nombre: "oscuro", superficie: mezcla(valor("--pulso-data-seq-5", false), [0, 0, 0], 0.75), texto: valor("--pulso-text", true), tonos: [1, 2, 3, 4, 5].map(claseOscura) },
 ];
 
 describe("mapa: el rótulo sobre un área se lee en todo tono", () => {
@@ -61,6 +69,18 @@ describe("mapa: el rótulo sobre un área se lee en todo tono", () => {
       const fondo = mezcla(superficie, area, 0.9);
       expect(contraste(texto, fondo), `clase ${i + 1}`).toBeGreaterThanOrEqual(4.5);
     });
+  });
+
+  it("el mapa pide el tono de cada clase a la secuencia del tablero, con la de datos de respaldo", () => {
+    const clases = leer("mapaClases.ts");
+    for (const i of [1, 2, 3, 4, 5]) expect(clases).toContain(`var(--tb-seq-${i}, var(--pulso-data-seq-${i}))`);
+  });
+
+  it.each(TEMAS)("tema $nombre: cada clase se distingue del fondo (3 a 1) y más que la anterior: la más alta es la que más resalta", ({ superficie, tonos }) => {
+    const contra = tonos.map((t) => contraste(t, superficie));
+    // La clase más alta de un mapa (la capital con más de la mitad de la muestra) no puede perderse en el fondo.
+    expect(contra[4]).toBeGreaterThanOrEqual(3);
+    for (let i = 1; i < contra.length; i += 1) expect(contra[i], `clase ${i + 1}`).toBeGreaterThan(contra[i - 1]);
   });
 
   it.each(TEMAS)("tema $nombre: sin el fondo, la misma tinta no llega a 4.5 a 1 en alguna clase (lo que el fondo corrige)", ({ texto, tonos }) => {

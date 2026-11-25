@@ -10,7 +10,7 @@
  */
 
 import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../modelo/formato";
-import type { AreaDelResultado, Celda, MinimoCasos, Resultado, TerritorioDelResultado } from "../modelo/tipos";
+import type { AreaDelResultado, Celda, CuentasDelTerritorio, MinimoCasos, Resultado, TerritorioDelResultado } from "../modelo/tipos";
 
 /** Qué muestra el mapa: la cifra del bloque o los casos de cada área. */
 export type MedidaDelMapa = "cifra" | "casos";
@@ -34,6 +34,8 @@ export function textoDelArea(a: AreaDelResultado, medida: MedidaDelMapa, t: Terr
   if (a.estado === "sin_casos") return "Sin casos";
   const v = valorDelArea(a, medida, t);
   if (v !== null) {
+    // Un cero de casos o de la cobertura es un área sin casos, como dice la leyenda.
+    if (v === 0 && (enCasos(medida, t, a) || t.cifra?.tipo === "cobertura")) return "Sin casos";
     if (enCasos(medida, t, a)) return formatoCasos(v);
     return t.cifra?.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v);
   }
@@ -53,6 +55,42 @@ export function ordenarAreas(areas: readonly AreaDelResultado[], medida: MedidaD
 
 /** Nombre de un área: el rótulo de su categoría, o su código si no lo tiene. */
 export const nombreDelArea = (a: AreaDelResultado) => a.etiqueta?.trim() || a.codigo;
+
+/**
+ * Códigos de las opciones que el área reúne: el suyo y, si el motor junta varias en un área (enmienda P20), los de
+ * todas. El marcado y el resaltado de un área miran todos: un filtro sobre la segunda opción también la marca.
+ */
+export function codigosDelArea(a: AreaDelResultado): string[] {
+  return [...new Set([a.codigo, ...(a.opciones ?? []).map((o) => o.codigo)])];
+}
+
+/** ¿El área reúne la opción `codigo`? */
+export const areaTieneCodigo = (a: AreaDelResultado, codigo: string | null | undefined): boolean => !!codigo && codigosDelArea(a).includes(codigo);
+
+/** Puesto del área en la lista: el `orden` del motor o, en un resultado anterior, su lugar en la lista ordenada aquí. */
+export const puestoDelArea = (a: AreaDelResultado, i: number): number => (typeof a.orden === "number" && a.orden > 0 ? a.orden : i + 1);
+
+/**
+ * Cuentas del territorio: las del motor (las mismas en el mapa de cobertura, el de resultado y las áreas ordenadas de
+ * una variable) o, en un resultado anterior, las que se deducen de lo que llega.
+ */
+export function cuentasDelTerritorio(t: TerritorioDelResultado): CuentasDelTerritorio {
+  if (t.cuentas) return t.cuentas;
+  const opciones = t.areas.reduce((s, a) => s + Math.max(1, a.opciones?.length ?? 1), 0);
+  return {
+    opciones: opciones + t.sin_area.length,
+    opciones_en_mapa: opciones,
+    opciones_fuera: t.sin_area.length,
+    areas_territorio: t.areas.length,
+    areas_dibujadas: t.areas.length,
+    areas_con_casos: t.areas.filter((a) => a.estado !== "sin_casos").length,
+    areas_con_cifra: t.areas.filter((a) => a.estado === "publicable" && a.valor !== null).length,
+    areas_base_pequena: t.areas.filter((a) => a.base_pequena).length,
+  };
+}
+
+/** "1 área", "36 áreas". */
+export const textoDeAreas = (n: number): string => `${n} ${n === 1 ? "área" : "áreas"}`;
 
 /**
  * El área como celda, para el detalle del puntero: con los casos, el valor es la base del área y la escala es
@@ -137,6 +175,59 @@ export type AnclaDeRotulo = { clave: string; numero: number; centro: { x: number
 export type RotuloUbicado = { numero: number | null; x: number; y: number };
 
 /**
+ * Formas de las áreas del estudio en el lienzo (anillos `[x, y, x, y, ...]` con el zoom ya aplicado), por clave. Con
+ * ellas los rótulos se ubican contra el contorno de cada área y no contra su caja, que con contornos reales (un
+ * departamento costero, un distrito alargado) tapa medio mapa.
+ */
+export type FormasDelLienzo = ReadonlyMap<string, readonly (readonly number[])[]>;
+
+/** ¿El punto cae dentro de los anillos (regla par e impar)? */
+export function puntoEnAnillos(x: number, y: number, anillos: readonly (readonly number[])[]): boolean {
+  let dentro = false;
+  for (const r of anillos) {
+    const n = r.length / 2;
+    for (let i = 0, j = n - 1; i < n; j = i, i += 1) {
+      const xi = r[2 * i];
+      const yi = r[2 * i + 1];
+      const xj = r[2 * j];
+      const yj = r[2 * j + 1];
+      if (yi > y !== yj > y && x < ((xj - xi) * (y - yi)) / (yj - yi) + xi) dentro = !dentro;
+    }
+  }
+  return dentro;
+}
+
+/** Puntos de muestra de una caja: esquinas, medios de cada lado y centro. */
+const muestrasDe = (c: CajaDelLienzo): [number, number][] => {
+  const xs = [c.x0, (c.x0 + c.x1) / 2, c.x1];
+  const ys = [c.y0, (c.y0 + c.y1) / 2, c.y1];
+  return xs.flatMap((x) => ys.map((y): [number, number] => [x, y]));
+};
+
+/** ¿La caja pisa la forma? Algún punto de la caja cae en la forma o algún vértice de la forma cae en la caja. */
+export function cajaPisaForma(c: CajaDelLienzo, anillos: readonly (readonly number[])[]): boolean {
+  if (muestrasDe(c).some(([x, y]) => puntoEnAnillos(x, y, anillos))) return true;
+  return anillos.some((r) => {
+    for (let i = 0; i + 1 < r.length; i += 2) if (r[i] > c.x0 && r[i] < c.x1 && r[i + 1] > c.y0 && r[i + 1] < c.y1) return true;
+    return false;
+  });
+}
+
+/** ¿La caja queda dentro de la forma? Todos sus puntos de muestra dentro y ningún vértice de la forma en la caja. */
+export function cajaDentroDeForma(c: CajaDelLienzo, anillos: readonly (readonly number[])[]): boolean {
+  if (!muestrasDe(c).every(([x, y]) => puntoEnAnillos(x, y, anillos))) return false;
+  return !anillos.some((r) => {
+    for (let i = 0; i + 1 < r.length; i += 2) if (r[i] > c.x0 && r[i] < c.x1 && r[i + 1] > c.y0 && r[i + 1] < c.y1) return true;
+    return false;
+  });
+}
+
+/** Punto de la caja más cercano a `p`: donde termina la guía de un rótulo que va fuera de su área. */
+export function bordeMasCercano(c: CajaDelLienzo, p: { x: number; y: number }): { x: number; y: number } {
+  return { x: Math.min(c.x1, Math.max(c.x0, p.x)), y: Math.min(c.y1, Math.max(c.y0, p.y)) };
+}
+
+/**
  * Dónde va el rótulo de cada área del mapa, con criterio de cartografía sobria (prototipo, "Números del mapa"):
  *
  * - En el orden recibido (de mayor a menor cifra), el rótulo va dentro de su área si cabe en ella dejando a la
@@ -147,6 +238,10 @@ export type RotuloUbicado = { numero: number | null; x: number; y: number };
  *   número, que remite a la lista de áreas debajo del mapa: en su centro o, si ahí tapa un rótulo u otro número,
  *   justo al lado.
  *
+ * Con `formas` (contornos reales), el rótulo va dentro de su área si cabe en su contorno, y si no, alrededor de ella
+ * a distancias crecientes (con una guía hasta el área, que dibuja el mapa) sin pisar el contorno de otra área del
+ * estudio: el mar o las áreas de alrededor sirven para rotular.
+ *
  * Todo en unidades del lienzo (`ancho` por `alto`); `anchoEnPantalla` es el ancho del mapa dibujado, en px.
  */
 export function ubicarRotulos(
@@ -156,6 +251,7 @@ export function ubicarRotulos(
   alto = 450,
   reservadas: readonly CajaDelLienzo[] = [],
   burbujas = false,
+  formas?: FormasDelLienzo,
 ): Map<string, RotuloUbicado> {
   const px = anchoEnPantalla > 0 ? anchoEnPantalla : ancho;
   const u = ancho / px;
@@ -174,18 +270,57 @@ export function ubicarRotulos(
     const { caja, centro } = a;
     // Dentro de su área solo si cabe y deja a la vista al menos la mitad de ella: el rótulo lleva fondo y taparía el color.
     const cabeHolgado = (c: CajaDelLienzo) => contiene(caja, c) && (c.x1 - c.x0) * (c.y1 - c.y0) <= 0.5 * (caja.x1 - caja.x0) * (caja.y1 - caja.y0);
-    const dentro = !burbujas ? [en(centro.x, centro.y)].filter(cabeHolgado) : [];
+    const propia = formas?.get(a.clave);
+    // Con su contorno: dentro si el rótulo cabe en él y deja a la vista al menos la mitad de la caja del área.
+    const dentro = burbujas
+      ? []
+      : propia
+        ? [en(centro.x, centro.y)].filter((c) => cajaDentroDeForma(c, propia) && (c.x1 - c.x0) * (c.y1 - c.y0) <= 0.5 * (caja.x1 - caja.x0) * (caja.y1 - caja.y0))
+        : [en(centro.x, centro.y)].filter(cabeHolgado);
     const derecha = en(caja.x1 + hueco + w / 2, centro.y);
     const izquierda = en(caja.x0 - hueco - w / 2, centro.y);
     const arriba = en(centro.x, caja.y0 - hueco - h / 2);
     const abajo = en(centro.x, caja.y1 + hueco + h / 2);
-    const fuera = burbujas ? [arriba, abajo, derecha, izquierda] : [derecha, izquierda, arriba, abajo];
-    const libre = (c: CajaDelLienzo, propia: boolean) =>
+    // Con contornos, además, alrededor del centro a distancias crecientes: primero a los lados, luego en diagonal.
+    const alrededor = formas
+      ? [0.6, 1, 1.6, 2.4].flatMap((k) => {
+          const dx = w / 2 + hueco + k * 14 * u;
+          const dy = h / 2 + hueco + k * 10 * u;
+          return [
+            en(centro.x + dx, centro.y),
+            en(centro.x - dx, centro.y),
+            en(centro.x, centro.y - dy),
+            en(centro.x, centro.y + dy),
+            en(centro.x + dx, centro.y - dy),
+            en(centro.x - dx, centro.y - dy),
+            en(centro.x + dx, centro.y + dy),
+            en(centro.x - dx, centro.y + dy),
+          ];
+        })
+      : [];
+    const fuera = burbujas ? [arriba, abajo, derecha, izquierda] : [derecha, izquierda, arriba, abajo, ...alrededor];
+    // La guía va del centro del área al borde más cercano del rótulo; se prueba en puntos a lo largo de ella.
+    const guiaCruza = (c: CajaDelLienzo, f: readonly (readonly number[])[]) => {
+      const fin = bordeMasCercano(c, centro);
+      for (let k = 1; k < 10; k += 1) {
+        const x = centro.x + ((fin.x - centro.x) * k) / 10;
+        const y = centro.y + ((fin.y - centro.y) * k) / 10;
+        // Dentro de su propia área la guía no cruza a otra, aunque se superpongan.
+        if (puntoEnAnillos(x, y, f) && !(propia && puntoEnAnillos(x, y, propia))) return true;
+      }
+      return false;
+    };
+    const libre = (c: CajaDelLienzo, enSuArea: boolean) =>
       contiene(lienzo, c) &&
       !escritos.some((e) => cruzan(c, e)) &&
       !reservadas.some((r) => cruzan(c, r)) &&
-      // Dentro de su área el rótulo tapa su propio número, que ya no se dibuja.
-      anclas.every((o) => (o === a ? propia || !cruzan(c, o.caja) : !cruzan(c, o.caja) && (conRotulo.has(o.clave) || !cruzan(c, numeroDe(o)))));
+      (formas
+        ? // Contra los contornos: no pisa otra área del estudio (la suya, solo si cabe dentro) ni el número de otra, y
+          // la guía que lo une a su área tampoco cruza otra área: un rótulo de la sierra no se lee en el mar.
+          [...formas].every(([clave, f]) => (clave === a.clave ? enSuArea || !cajaPisaForma(c, f) : !cajaPisaForma(c, f) && (enSuArea || !guiaCruza(c, f)))) &&
+          anclas.every((o) => o === a || conRotulo.has(o.clave) || !cruzan(c, numeroDe(o)))
+        : // Dentro de su área el rótulo tapa su propio número, que ya no se dibuja.
+          anclas.every((o) => (o === a ? enSuArea || !cruzan(c, o.caja) : !cruzan(c, o.caja) && (conRotulo.has(o.clave) || !cruzan(c, numeroDe(o))))));
     const elegido = dentro.find((c) => libre(c, true)) ?? fuera.find((c) => libre(c, false));
     if (elegido) {
       escritos.push(elegido);

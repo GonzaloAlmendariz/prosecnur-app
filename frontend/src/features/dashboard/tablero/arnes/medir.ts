@@ -34,6 +34,8 @@
  * - `barra_fina`: en una lista de barras con filas de 48 px o más, la barra no pasa de 14 px o la cifra de 15 px de letra
  *   (cuerpo de las barras, N1: barra gruesa sobre su riel y cifra grande).
  * - `leyenda_cortada`: una entrada de leyenda sale por el borde del cuerpo, que la recorta sin aviso.
+ * - `clase_perdida`: la clase más alta del mapa (la última muestra de su leyenda) no llega a 3 a 1 contra el fondo del
+ *   bloque: el área que más pesa se pierde (pasaba en el tema oscuro con el azul marino de la secuencia de datos).
  * - `mapa_chico`: el dibujo de las áreas del estudio no llega al 80 % del espacio que el mapa tiene (ni a lo ancho
  *   ni a lo alto).
  * - `fila_abierta` y `celda_vacia` (rejilla de la página): un bloque no baja hasta el borde de su fila, o la fila deja
@@ -245,6 +247,16 @@ function medirDibujos(bloque: HTMLElement, cuerpo: HTMLElement | null): Hallazgo
 function aRgb(css: string): { c: [number, number, number]; a: number } | null {
   const n = css.match(/-?[\d.]+(?:e-?\d+)?/g)?.map(Number);
   if (!n || n.length < 3) return null;
+  // `color-mix()` puede quedar en oklab: se pasa a sRGB (fórmulas de Björn Ottosson).
+  if (css.startsWith("oklab(")) {
+    const [L, A, B] = n;
+    const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3;
+    const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
+    const k = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+    const lineal = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * k, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * k, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * k];
+    const c = lineal.map((v) => 255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))) as [number, number, number];
+    return { c, a: n.length > 3 ? n[3] : 1 };
+  }
   const srgb = css.startsWith("color(");
   const c = (srgb ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 3)) as [number, number, number];
   return { c, a: n.length > 3 ? n[3] : 1 };
@@ -309,6 +321,12 @@ function medirMapa(bloque: HTMLElement): Hallazgo[] {
     });
   });
   if (bajos.length) out.push({ codigo: "sin_contraste", detalle: `${bajos.length}: ${bajos.slice(0, 4).join(", ")}` });
+  const muestras = [...bloque.querySelectorAll<HTMLElement>(".tb-mapa-leyenda > li.tb-mapa-ley-clase > i")].filter(visible);
+  const alta = muestras.length ? aRgb(getComputedStyle(muestras[muestras.length - 1]).backgroundColor) : null;
+  // El fondo es el primero con color hacia arriba: en una lámina el bloque es transparente y el fondo es la lámina.
+  let fondo = superficie;
+  for (let e: HTMLElement | null = bloque; e && (!fondo || fondo.a === 0); e = e.parentElement) fondo = aRgb(getComputedStyle(e).backgroundColor);
+  if (alta && fondo && fondo.a > 0 && razon(alta.c, fondo.c) < 3) out.push({ codigo: "clase_perdida", detalle: `la clase más alta a ${razon(alta.c, fondo.c).toFixed(1)} a 1 del fondo` });
   if (bloque.closest(".tb-lam")) {
     const controles = [...bloque.querySelectorAll<HTMLElement>(".tb-mapa-medida, .tb-mapa-controles")].filter(visible);
     if (controles.length) out.push({ codigo: "control_en_lamina", detalle: controles.map(nombre).join(" ") });

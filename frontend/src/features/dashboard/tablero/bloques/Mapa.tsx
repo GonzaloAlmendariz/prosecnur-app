@@ -47,19 +47,28 @@ import {
 import type { AreaDelResultado, Bloque, Resultado, TerritorioDelResultado } from "../modelo/tipos";
 import { BloqueMarco, corteDesdeContexto, rotuloCortoDe, segunCarga, textoDelAspecto } from "./BloqueMarco";
 import { esEnunciado, rotuloCorto } from "../modelo/rotulos";
+import { formatoCasos } from "../modelo/formato";
 import { useDetalleDelBloque, resaltada, type PropsDeMarca, type MarcaDelDetalle } from "./detalleDelBloque";
 import { EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
 import { TablaEquivalente } from "./Tabla";
-import { claseDe, clasesDelMapa, colorDeTono, esBasePequena, ordenDeLaLista, PRIMERAS_DEL_MAPA, textoDeClase, type ClaseDelMapa } from "./mapaClases";
+import { claseDe, clasesDelMapa, colorDeTono, esBasePequena, esClaseCero, ordenDeLaLista, PRIMERAS_DEL_MAPA, textoDeClase, umbralDeBasePequena, type ClaseDelMapa } from "./mapaClases";
 import {
   celdaDelArea,
+  codigosDelArea,
   codigosMarcados,
+  cuentasDelTerritorio,
   enCasos,
   nombreDelArea,
   notaDeBasePequena,
+  puestoDelArea,
+  textoDeAreas,
   textoDelArea,
   ubicarRotulos,
   valorDelArea,
+  bordeMasCercano,
+  cajaDeRotulo,
+  puntoEnAnillos,
+  type FormasDelLienzo,
   type AnclaDeRotulo,
   type CajaDelLienzo,
   type MedidaDelMapa,
@@ -119,11 +128,15 @@ type CuerpoProps = {
 function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeResaltar, marca }: CuerpoProps) {
   const [zoom, setZoom] = useState<Zoom>(ZOOM_INICIAL);
   const [enfocada, setEnfocada] = useState<string | null>(null);
+  // Área elegida al pulsarla (o al pulsar su fila): su nombre, su cifra y su base quedan en la ficha de abajo.
+  const [elegida, setElegida] = useState<string | null>(null);
   const [abierta, setAbierta] = useState(false);
   const marco = useRef<HTMLDivElement>(null);
   const arrastre = useRef<{ x: number; y: number } | null>(null);
   const [caja, setCaja] = useState({ w: 0, h: 0 });
-  const idTrama = `tb-trama-${useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const idPropio = useId().replace(/[^a-zA-Z0-9_-]/g, "");
+  const idTrama = `tb-trama-${idPropio}`;
+  const idDesvanecido = `tb-desvanecido-${idPropio}`;
   const burbujas = esDeBurbujas(bloque);
   const quieto = contexto.modo === "lamina";
   const insuficiente = contexto.minimo.insuficiente;
@@ -150,7 +163,29 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
     [geo, porUbigeo, H, franja],
   );
   const caminos = useMemo(() => new Map(geo.areas.map((a) => [a.ubigeo, caminoDeAnillos(a.anillos, p)])), [geo.areas, p]);
+  // Contornos de las áreas del estudio en el lienzo, con el zoom: los rótulos se ubican contra ellos.
+  const formasEnLienzo: FormasDelLienzo = useMemo(
+    () =>
+      new Map(
+        geo.areas
+          .filter((a) => a.estudio && porUbigeo.has(a.ubigeo))
+          .map((a) => [
+            a.ubigeo,
+            a.anillos.map((r) => {
+              const out: number[] = [];
+              for (let i = 0; i + 1 < r.length; i += 2) {
+                const q = conZoom(zoom, p.x(r[i]), p.y(r[i + 1]));
+                out.push(q.x, q.y);
+              }
+              return out;
+            }),
+          ]),
+      ),
+    [geo.areas, porUbigeo, p, zoom],
+  );
   const marcados = new Set(codigosMarcados(r, corteDesdeContexto(bloque, contexto).propios));
+  // Un área que reúne varias opciones queda marcada por cualquiera de ellas.
+  const estaMarcada = (x: AreaDelResultado) => codigosDelArea(x).some((c) => marcados.has(c));
 
   const conBotones = !quieto || contexto.acercar === true;
   useEffect(() => {
@@ -210,13 +245,15 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   const pctY = (y: number) => `${((y / H) * 100).toFixed(3)}%`;
   const estudio = geo.areas.filter((a) => a.estudio && porUbigeo.has(a.ubigeo));
   const contextoDelMapa = geo.areas.filter((a) => !(a.estudio && porUbigeo.has(a.ubigeo)));
-  const titulo = `Mapa de ${estudio.length} ${estudio.length === 1 ? "área" : "áreas"}`;
+  // Cuántas áreas: la cuenta del motor, la misma en todos los bloques de la variable.
+  const cuentas = cuentasDelTerritorio(t);
+  const titulo = `Mapa de ${textoDeAreas(cuentas.areas_dibujadas)}`;
   const variable = t.variable;
   const valores = t.areas.map((a) => valorDelArea(a, medida, t)).filter((v): v is number => v !== null);
   const maxBurbuja = valores.length ? Math.max(...valores) : 0;
   const barra = barraDeEscala(p, zoom.k, W);
   const geoDe = useMemo(() => new Map(geo.areas.map((a) => [a.ubigeo, a])), [geo.areas]);
-  const estaResaltada = (x: AreaDelResultado) => enfocada === x.ubigeo || resaltada(resaltado, variable, x.codigo);
+  const estaResaltada = (x: AreaDelResultado) => enfocada === x.ubigeo || elegida === x.ubigeo || codigosDelArea(x).some((c) => resaltada(resaltado, variable, c));
 
   const area = (a: AreaDelMapa) => {
     const x = porUbigeo.get(a.ubigeo);
@@ -228,16 +265,17 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
     const clasesCss = [
       "tb-mapa-area",
       tono !== null ? "tb-aparece" : "",
+      tono === 0 ? "is-cero" : "",
       burbujas ? "is-bajo-burbuja" : "",
       x.estado === "sin_casos" ? "is-sin-casos" : "",
       v === null && x.estado !== "sin_casos" ? "is-sin-dato" : "",
       chica ? "is-base-pequena" : "",
-      marcados.has(x.codigo) ? "is-marcada" : "",
+      estaMarcada(x) ? "is-marcada" : "",
       estaResaltada(x) ? "is-resaltada" : "",
     ].filter(Boolean);
     const cajaDelArea = cajaEnLienzo(a, p);
     const estilo: CSSProperties | undefined =
-      tono !== null ? ({ "--tb-mapa-tono": colorDeTono(tono) } as CSSProperties) : chica && !burbujas ? { fill: `url(#${idTrama})` } : undefined;
+      tono !== null && tono > 0 ? ({ "--tb-mapa-tono": colorDeTono(tono) } as CSSProperties) : chica && !burbujas ? { fill: `url(#${idTrama})` } : undefined;
     return (
       <path
         // La clave lleva la medida y el tono: el relleno nuevo aparece por opacidad (solo `opacity`).
@@ -250,6 +288,9 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
         role="img"
         aria-label={`${nombreDelArea(x)}: ${textoDelArea(x, medida, t, contexto.minimo)}`}
         onDoubleClick={cajaDelArea && !quieto ? () => setZoom(encuadrar(cajaDelArea, W, H)) : undefined}
+        // El foco y el Enter de la marca (`detalleDelBloque`) llevan al mismo clic: elegir el área.
+        data-clic-delegado="el área toma el foco y el Enter de su marca"
+        onClick={quieto ? undefined : () => setElegida((e) => (e === x.ubigeo ? null : x.ubigeo))}
         onMouseEnter={() => setEnfocada(x.ubigeo)}
         onMouseLeave={() => setEnfocada((e) => (e === x.ubigeo ? null : e))}
         {...marca({ celda, resultado, categoria: puedeResaltar ? { variable, codigo: x.codigo } : null })}
@@ -263,7 +304,9 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   const lista = ordenDeLaLista(t.areas, medida, t, insuficiente);
   const centroEnLienzo = (x: AreaDelResultado) => {
     const a = geoDe.get(x.ubigeo);
-    const c = x.centro ?? a?.centro;
+    // Sin punto de rótulo, el centro de su caja.
+    const k = a && !(x.centro ?? a.centro) ? cajaDeAnillos(a.anillos) : null;
+    const c = x.centro ?? a?.centro ?? (k ? ([(k[0] + k[2]) / 2, (k[1] + k[3]) / 2] as const) : null);
     return a && c ? conZoom(zoom, p.x(c[0]), p.y(c[1])) : null;
   };
   const cajaConZoom = (x: AreaDelResultado): CajaDelLienzo | null => {
@@ -296,21 +339,35 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   });
   // La franja de abajo (escala y botones) y la esquina del norte quedan reservadas: ningún rótulo las pisa.
   // Las demás áreas del estudio tampoco se tapan: un rótulo va dentro de la suya o en un lugar sin áreas.
-  const conRotulo = new Set(rotulables.map((x) => x.ubigeo));
+  // Con el contorno de cada área (no su caja) se rotula en el mar o sobre el contexto sin tapar otra área del estudio.
   const reservadas: CajaDelLienzo[] = [
     { x0: 0, y0: H - franja, x1: W, y1: H },
     { x0: W - 34 * unidad, y0: 0, x1: W, y1: 40 * unidad },
-    ...t.areas.flatMap((x) => (conRotulo.has(x.ubigeo) ? [] : [cajaConZoom(x)].filter((c): c is CajaDelLienzo => c !== null))),
   ];
-  const ubicados = ubicarRotulos(anclas, caja.w, W, H, reservadas, burbujas);
+  const formas = burbujas ? undefined : formasEnLienzo;
+  const ubicados = ubicarRotulos(anclas, caja.w, W, H, burbujas ? [...reservadas, ...t.areas.flatMap((x) => [cajaConZoom(x)].filter((c): c is CajaDelLienzo => c !== null))] : reservadas, burbujas, formas);
   const rotulos = rotulables.flatMap((x) => {
     const o = ubicados.get(x.ubigeo);
     return o && o.numero === null ? [{ x, q: { x: o.x, y: o.y } }] : [];
   });
+  const cajaDelRotuloEn = (o: (typeof rotulos)[number]): CajaDelLienzo => {
+    const { ancho, alto } = cajaDeRotulo(nombreDelArea(o.x), cifraDe(o.x), caja.w, W);
+    return { x0: o.q.x - ancho / 2, y0: o.q.y - alto / 2, x1: o.q.x + ancho / 2, y1: o.q.y + alto / 2 };
+  };
   const dentroDeSuArea = (o: (typeof rotulos)[number]) => {
+    const f = formasEnLienzo.get(o.x.ubigeo);
+    if (f) return puntoEnAnillos(o.q.x, o.q.y, f);
     const a = anclas.find((x) => x.clave === o.x.ubigeo);
     return !!a && o.q.x >= a.caja.x0 && o.q.x <= a.caja.x1 && o.q.y >= a.caja.y0 && o.q.y <= a.caja.y1;
   };
+  // Guía de un rótulo que va fuera de su área: del centro del área al borde más cercano del rótulo.
+  const guias = rotulos.flatMap((o) => {
+    if (burbujas || dentroDeSuArea(o)) return [];
+    const centro = centroEnLienzo(o.x);
+    if (!centro) return [];
+    const fin = bordeMasCercano(cajaDelRotuloEn(o), centro);
+    return Math.hypot(fin.x - centro.x, fin.y - centro.y) > 6 * unidad ? [{ clave: o.x.ubigeo, x1: centro.x, y1: centro.y, x2: fin.x, y2: fin.y }] : [];
+  });
   // El área enfocada desde la lista o el puntero, si no lleva rótulo, se rotula sobre su centro.
   const llamada = enfocada && !rotulos.some((o) => o.x.ubigeo === enfocada) ? porUbigeo.get(enfocada) ?? null : null;
   const centroDeLlamada = llamada ? centroEnLienzo(llamada) : null;
@@ -324,6 +381,9 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
         return lado < LADO_VISIBLE_PX ? [{ x, centro, tono: tonoDelArea(x, l) }] : [];
       })
     : [];
+  // Ficha del área elegida: la que el lector pulsó o, si no hay, la que el filtro marca; el puntero la cambia mientras pasa.
+  const deLaFicha = (enfocada ? porUbigeo.get(enfocada) : undefined) ?? (elegida ? porUbigeo.get(elegida) : undefined) ?? t.areas.find(estaMarcada) ?? null;
+  const puestoDeLaFicha = deLaFicha ? lista.indexOf(deLaFicha) : -1;
   const largoDeEscala = caja.w > 0 ? `${((barra.largo / W) * caja.w).toFixed(1)}px` : pct(barra.largo);
   const primeras = lista.slice(0, PRIMERAS_DEL_MAPA);
   const otras = lista.slice(PRIMERAS_DEL_MAPA);
@@ -350,9 +410,11 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
           m?.onBlur?.();
           setEnfocada((e) => (e === x.ubigeo ? null : e));
         }}
+        data-clic-delegado="la fila toma el foco y el Enter de su marca"
+        onClick={quieto ? undefined : () => setElegida((e) => (e === x.ubigeo ? null : x.ubigeo))}
       >
-        <b className="tb-mapa-puesto">{v === null ? "" : i + 1}</b>
-        <i className={`tb-mapa-muestra${chica ? " is-trama" : ""}`} style={tono !== null ? ({ "--tb-mapa-tono": colorDeTono(tono) } as CSSProperties) : undefined} aria-hidden="true" />
+        <b className="tb-mapa-puesto">{v === null ? "" : medida === "cifra" ? puestoDelArea(x, i) : i + 1}</b>
+        <i className={`tb-mapa-muestra${chica ? " is-trama" : ""}${tono === 0 ? " is-cero" : ""}`} style={tono !== null && tono > 0 ? ({ "--tb-mapa-tono": colorDeTono(tono) } as CSSProperties) : undefined} aria-hidden="true" />
         <span title={nombreDelArea(x)}>{nombreDelArea(x)}</span>
         {sinCifra ? null : <span>{cifraDe(x)}</span>}
       </li>
@@ -381,9 +443,17 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
                 <rect width="6" height="6" className="tb-mapa-trama-fondo" />
                 <line x1="0" y1="0" x2="0" y2="6" className="tb-mapa-trama-raya" />
               </pattern>
+              {/* Contexto desvanecido hacia el borde (prototipo, `tb-desv`): las áreas de alrededor ubican sin competir. */}
+              <radialGradient id={`${idDesvanecido}-g`} cx="50%" cy="50%" r="62%">
+                <stop offset="50%" stopOpacity="1" />
+                <stop offset="100%" stopOpacity="0" />
+              </radialGradient>
+              <mask id={idDesvanecido} className="tb-mapa-desvanecido" maskUnits="userSpaceOnUse" x="0" y="0" width={W} height={H}>
+                <rect width={W} height={H} fill={`url(#${idDesvanecido}-g)`} />
+              </mask>
             </defs>
             <g className="tb-mapa-zoom" style={{ transform: `translate(${zoom.tx}px, ${zoom.ty}px) scale(${zoom.k})` }}>
-              <g aria-hidden="true">
+              <g aria-hidden="true" mask={`url(#${idDesvanecido})`}>
                 {contextoDelMapa.map((a) => (
                   <path key={a.ubigeo} className="tb-mapa-contexto" d={caminos.get(a.ubigeo)} vectorEffect="non-scaling-stroke" />
                 ))}
@@ -421,6 +491,12 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
                 </g>
               ) : null}
             </g>
+            {/* Guías de los rótulos que van fuera de su área, en el lienzo ya con el zoom. */}
+            <g className="tb-mapa-guias" aria-hidden="true">
+              {guias.map((g) => (
+                <line key={g.clave} x1={g.x1} y1={g.y1} x2={g.x2} y2={g.y2} vectorEffect="non-scaling-stroke" />
+              ))}
+            </g>
           </svg>
           <div className="tb-mapa-rotulos" aria-hidden="true" data-qa-geometry-group="mapa-rotulos" data-qa-geometry-contract="intrinsic">
             {diminutas.map(({ x, centro, tono }) => (
@@ -447,31 +523,55 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
           <span className="tb-mapa-norte" aria-hidden="true">
             <i />N
           </span>
-          <div className="tb-mapa-escala" aria-hidden="true">
-            <span>{`${barra.km} km`}</span>
-            <i style={{ width: largoDeEscala }} />
-          </div>
-          {/* En una lámina el mapa no se manipula: sin acercar ni alejar. */}
-          {!conBotones ? null : (
-            <div className="tb-mapa-controles" data-exportar="no">
-              {zoom.k > 1 ? (
-                <button type="button" className="tb-lector-boton tb-mapa-ver-todo" onClick={() => setZoom(ZOOM_INICIAL)}>
-                  Ver todo
-                </button>
-              ) : null}
-              <button type="button" className="tb-lector-boton" aria-label="Alejar" title="Alejar" disabled={zoom.k <= 1} onClick={() => setZoom((z) => zoomEn(z, 1 / 1.5, W / 2, H / 2, W, H))}>
-                <Minus size={14} aria-hidden="true" />
-              </button>
-              <button type="button" className="tb-lector-boton" aria-label="Acercar" title="Acercar" onClick={() => setZoom((z) => zoomEn(z, 1.5, W / 2, H / 2, W, H))}>
-                <Plus size={14} aria-hidden="true" />
-              </button>
+          {/* Franja de abajo, que la proyección deja libre: escala, ficha del área elegida y botones, sin pisarse. */}
+          <div className="tb-mapa-franja">
+            <div className="tb-mapa-escala" aria-hidden="true">
+              <span>{`${barra.km} km`}</span>
+              <i style={{ width: largoDeEscala }} />
             </div>
-          )}
+            {quieto ? null : (
+              <p className="tb-mapa-ficha" role="status" aria-live="polite" data-exportar="no">
+                {deLaFicha ? (
+                  <>
+                    {puestoDeLaFicha >= 0 && valorDelArea(deLaFicha, medida, t) !== null ? (
+                      <b className="tb-mapa-ficha-puesto">{medida === "cifra" ? puestoDelArea(deLaFicha, puestoDeLaFicha) : puestoDeLaFicha + 1}</b>
+                    ) : null}
+                    <span className="tb-mapa-ficha-nombre" title={nombreDelArea(deLaFicha)}>{nombreDelArea(deLaFicha)}</span>
+                    {sinCifra ? null : <b className="tb-mapa-ficha-cifra">{cifraDe(deLaFicha)}</b>}
+                    {/* La base del área, salvo en la cobertura, donde es la de toda la tabla. */}
+                    {t.cifra?.tipo !== "cobertura" && medida === "cifra" && deLaFicha.base !== null && deLaFicha.base > 0 ? (
+                      <span className="tb-mapa-ficha-base">{`Base: ${formatoCasos(deLaFicha.base)}`}</span>
+                    ) : null}
+                  </>
+                ) : null}
+              </p>
+            )}
+            {/* En una lámina el mapa no se manipula: sin acercar ni alejar. */}
+            {!conBotones ? null : (
+              <div className="tb-mapa-controles" data-exportar="no">
+                {zoom.k > 1 ? (
+                  <button type="button" className="tb-lector-boton tb-mapa-ver-todo" onClick={() => setZoom(ZOOM_INICIAL)}>
+                    Ver todo
+                  </button>
+                ) : null}
+                <button type="button" className="tb-lector-boton" aria-label="Alejar" title="Alejar" disabled={zoom.k <= 1} onClick={() => setZoom((z) => zoomEn(z, 1 / 1.5, W / 2, H / 2, W, H))}>
+                  <Minus size={14} aria-hidden="true" />
+                </button>
+                <button type="button" className="tb-lector-boton" aria-label="Acercar" title="Acercar" onClick={() => setZoom((z) => zoomEn(z, 1.5, W / 2, H / 2, W, H))}>
+                  <Plus size={14} aria-hidden="true" />
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
       {lista.length ? (
         <div className="tb-mapa-lado">
-          <ol className="tb-mapa-numeros" aria-label={`Áreas de mayor a menor, ${lista.length} en total`}>
+          <ol
+            className="tb-mapa-numeros"
+            aria-label={`Áreas de mayor a menor, ${cuentas.areas_dibujadas} en total`}
+            style={{ "--tb-mapa-filas": abierta ? lista.length : primeras.length, "--tb-mapa-filas-mitad": Math.ceil((abierta ? lista.length : primeras.length) / 2) } as CSSProperties}
+          >
             {primeras.map(filaDeLista)}
             {abierta ? otras.map((x, i) => filaDeLista(x, i + PRIMERAS_DEL_MAPA)) : null}
           </ol>
@@ -499,6 +599,10 @@ function Leyenda({ t, medida, contexto, burbujas, conContexto, clases, conFiltro
   const sinDato = t.areas.some((a) => a.estado !== "sin_casos" && valorDelArea(a, medida, t) === null);
   const chicas = t.areas.some((a) => esBasePequena(a, medida, t, insuficiente));
   const casos = enCasos(medida, t);
+  // Los ceros de los casos o de la cobertura son áreas sin casos: una sola entrada con las áreas sin casos.
+  const ceroSinCasos = casos || t.cifra?.tipo === "cobertura";
+  const textoSinCasos = conFiltro ? "Sin casos con este filtro" : "Sin casos";
+  const conCero = clases.some(esClaseCero);
   return (
     <ul className="tb-mapa-leyenda" aria-label="Leyenda">
       {burbujas && mayor ? (
@@ -507,23 +611,30 @@ function Leyenda({ t, medida, contexto, burbujas, conContexto, clases, conFiltro
           <span>{`Tamaño: hasta ${textoDelArea(mayor, medida, t, contexto.minimo)}`}</span>
         </li>
       ) : (
-        clases.map((c) => (
-          <li key={`${c.desde}-${c.hasta}`} className="tb-mapa-ley-clase">
-            <i style={{ "--tb-mapa-tono": colorDeTono(c.tono) } as CSSProperties} aria-hidden="true" />
-            {textoDeClase(c, casos, t.cifra?.tipo === "promedio")}
-          </li>
-        ))
+        clases.map((c) =>
+          esClaseCero(c) ? (
+            <li key="cero">
+              <i className="is-sin-casos" aria-hidden="true" />
+              {ceroSinCasos ? textoSinCasos : textoDeClase(c, casos, t.cifra?.tipo === "promedio")}
+            </li>
+          ) : (
+            <li key={`${c.desde}-${c.hasta}`} className="tb-mapa-ley-clase">
+              <i style={{ "--tb-mapa-tono": colorDeTono(c.tono) } as CSSProperties} aria-hidden="true" />
+              {textoDeClase(c, casos, t.cifra?.tipo === "promedio")}
+            </li>
+          ),
+        )
       )}
       {chicas ? (
         <li>
           <i className="is-trama" aria-hidden="true" />
-          {`Base de menos de ${insuficiente} casos`}
+          {`Base de menos de ${umbralDeBasePequena(t, insuficiente)} casos`}
         </li>
       ) : null}
-      {sinCasos ? (
+      {sinCasos && !(conCero && ceroSinCasos) ? (
         <li>
           <i className="is-sin-casos" aria-hidden="true" />
-          {conFiltro ? "Sin casos con este filtro" : "Sin casos"}
+          {textoSinCasos}
         </li>
       ) : null}
       {sinDato ? (
@@ -559,7 +670,9 @@ export function notaSinArea(t: TerritorioDelResultado): string | null {
 
 /** Clases de color de las áreas con cifra y base suficiente (`mapaClases.ts`). */
 export function clasesDelTerritorio(t: TerritorioDelResultado, medida: MedidaDelMapa, insuficiente: number): ClaseDelMapa[] {
-  return clasesDelMapa(t.areas.filter((a) => !esBasePequena(a, medida, t, insuficiente)).map((a) => valorDelArea(a, medida, t)).filter((v): v is number => v !== null));
+  const valores = t.areas.filter((a) => !esBasePequena(a, medida, t, insuficiente)).map((a) => valorDelArea(a, medida, t)).filter((v): v is number => v !== null);
+  // Un promedio de 0 es una cifra más: solo los conteos y los porcentajes llevan la clase de los ceros.
+  return clasesDelMapa(valores, 5, medida === "casos" || t.cifra?.tipo !== "promedio");
 }
 
 export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
@@ -587,7 +700,7 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
             : `Porcentaje de la muestra por ${nombre}`
           : `${pregunta}, sobre la base de cada ${nombre}`,
         // En la cobertura todas las áreas comparten la base de la tabla: la nota de base pequeña del resultado basta.
-        notaDeBasePequena(t.areas.filter((a) => a.base !== r?.base), contexto.minimo.insuficiente),
+        notaDeBasePequena(t.areas.filter((a) => a.base !== r?.base), umbralDeBasePequena(t, contexto.minimo.insuficiente)),
         notaSinArea(t),
       ]
         .filter(Boolean)

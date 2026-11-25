@@ -82,6 +82,7 @@ import {
   type FichaDelEstudio,
   type MargenDeDiseno,
   type AreaDelResultado,
+  type CuentasDelTerritorio,
   type CifraDelMapa,
   type EstadoDelArea,
   type TerritorioDelResultado,
@@ -865,12 +866,10 @@ function normTerritorio(x: unknown): Territorio | null {
     }
     return { codigo: par.codigo, ubigeo };
   });
+  // Un código va a un área sola; un ubigeo sí puede repetirse: las opciones de una misma área se suman en el mapa
+  // (`.tablero_norm_territorio`, enmienda P20).
   exigirUnicos(
     ambitos.map((a) => a.codigo),
-    "áreas del territorio",
-  );
-  exigirUnicos(
-    ambitos.map((a) => a.ubigeo),
     "áreas del territorio",
   );
   return { variable, nivel, ambitos };
@@ -1533,6 +1532,9 @@ function normTerritorioDelResultado(x: unknown): TerritorioDelResultado {
         estado,
         base_pequena: logico(ao.base_pequena),
         centro: centro.length === 2 ? [centro[0], centro[1]] : null,
+        // Claves del motor desde la enmienda P20: opcionales, un resultado anterior se sigue leyendo sin ellas.
+        ...(esNulo(ao.opciones) ? {} : { opciones: opcionesDelArea(ao.opciones) }),
+        ...(ao.orden === undefined ? {} : { orden: numeroONulo(ao.orden) }),
       },
     ];
   });
@@ -1541,7 +1543,39 @@ function normTerritorioDelResultado(x: unknown): TerritorioDelResultado {
     const cod = textoONulo(ao.codigo);
     return cod ? [{ codigo: cod, etiqueta: textoONulo(ao.etiqueta), ubigeo: textoONulo(ao.ubigeo), motivo: textoODefecto(ao.motivo, "otro") }] : [];
   });
-  return { variable: textoODefecto(o.variable), nivel, cifra, areas, sin_area };
+  return {
+    variable: textoODefecto(o.variable),
+    nivel,
+    cifra,
+    areas,
+    sin_area,
+    ...(o.umbral === undefined ? {} : { umbral: numeroONulo(o.umbral) }),
+    ...(esNulo(o.cuentas) ? {} : { cuentas: cuentasDelTerritorio(o.cuentas) }),
+  };
+}
+
+/** Opciones que reúne un área: una sin código no se lista. */
+function opcionesDelArea(x: unknown): { codigo: string; etiqueta: string | null }[] {
+  return lista(x, "opciones", forma).flatMap((e) => {
+    const eo = objeto(e, "opciones", forma);
+    const codigo = textoONulo(eo.codigo);
+    return codigo ? [{ codigo, etiqueta: textoONulo(eo.etiqueta) }] : [];
+  });
+}
+
+/** Cuentas del territorio; una cuenta que no llega como número queda en cero. */
+function cuentasDelTerritorio(x: unknown): CuentasDelTerritorio {
+  const c = objeto(x, "cuentas", forma);
+  return {
+    opciones: numero(c.opciones),
+    opciones_en_mapa: numero(c.opciones_en_mapa),
+    opciones_fuera: numero(c.opciones_fuera),
+    areas_territorio: numero(c.areas_territorio),
+    areas_dibujadas: numero(c.areas_dibujadas),
+    areas_con_casos: numero(c.areas_con_casos),
+    areas_con_cifra: numero(c.areas_con_cifra),
+    areas_base_pequena: numero(c.areas_base_pequena),
+  };
 }
 
 const ESTADOS_PONDERACION = ["aplicada", "no_aplicada", "sin_config"] as const;

@@ -930,11 +930,14 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-lienzo:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .tb-mapa-lienzo > svg { display: block; width: 100%; height: 100%; }
 .tb-mapa-zoom { transform-origin: 0 0; transition: transform var(--motion-dur-base) var(--motion-ease-out); }
-.tb-mapa-contexto { fill: var(--tb-hover); stroke: var(--tb-superficie); stroke-width: 0.8; }
+/* Áreas de alrededor (segunda pasada, prototipo `tb-desv`): gris de tierra con límites claros, desvanecidas hacia el borde
+   por la máscara del lienzo (`mask-type: alpha`: cuenta la opacidad del degradado, no su color). Ubican sin competir. */
+.tb-mapa-contexto { fill: color-mix(in srgb, var(--tb-texto) 7%, var(--tb-superficie)); stroke: var(--tb-superficie); stroke-width: 0.9; }
+.tb-mapa-desvanecido { mask-type: alpha; }
 /* Color por clases: cada área lleva el tono de su clase (`--pulso-data-seq-1` a `-5`, de `mapaClases.ts`). */
 .tb-mapa-area { fill: var(--tb-mapa-tono, var(--tb-superficie)); stroke: var(--tb-superficie); stroke-width: 1.2; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-mapa-area.is-bajo-burbuja { fill: var(--tb-hover); stroke: var(--tb-borde-fuerte); stroke-width: 0.8; }
-.tb-mapa-area.is-sin-casos { fill: var(--tb-superficie); stroke: var(--tb-borde-fuerte); stroke-dasharray: 3 3; }
+.tb-mapa-area.is-sin-casos, .tb-mapa-area.is-cero { fill: var(--tb-superficie); stroke: var(--tb-borde-fuerte); stroke-dasharray: 3 3; }
 .tb-mapa-area.is-sin-dato { fill: var(--tb-sin-cifra); stroke: var(--tb-borde-fuerte); }
 /* Base pequeña: trama neutra, fuera de las clases. */
 .tb-mapa-area.is-base-pequena { stroke: var(--tb-borde-fuerte); }
@@ -960,12 +963,25 @@ polyline.tb-radar-serie { fill: none; }
 /* Llamada de un área demasiado chica para verse (una capital dentro del país): un anillo con el tono de su clase. */
 .tb-mapa-llamada { position: absolute; width: 14px; height: 14px; transform: translate(-50%, -50%); box-sizing: border-box; border: 2px solid var(--tb-texto); border-radius: 50%; background: var(--tb-mapa-tono, var(--tb-superficie)); box-shadow: 0 0 0 2px var(--tb-superficie); }
 .tb-mapa-llamada.is-resaltada { width: 18px; height: 18px; border-width: 3px; }
-/* Escala, norte y botones, anclados a las esquinas del lienzo en la franja que la proyección deja libre. */
-.tb-mapa-escala { position: absolute; left: 10px; bottom: 10px; display: flex; flex-direction: column; gap: 3px; min-width: 0; pointer-events: none; font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
+/* Guía de un rótulo que va fuera de su área: un trazo fino del centro del área al rótulo. */
+.tb-mapa-guias > line { stroke: var(--tb-texto-suave); stroke-width: 1; }
+/* Franja de abajo, la que la proyección deja libre: escala a la izquierda, ficha del área elegida al centro y botones a
+   la derecha, en una sola fila que no se pisa. */
+.tb-mapa-franja { position: absolute; left: 8px; right: 8px; bottom: 6px; display: flex; align-items: flex-end; gap: 10px; min-width: 0; pointer-events: none; }
+.tb-mapa-franja > * { pointer-events: auto; }
+.tb-mapa-escala { flex: none; display: flex; flex-direction: column; gap: 3px; min-width: 0; margin: 0 0 4px 2px; pointer-events: none; font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
 .tb-mapa-escala > i { display: block; height: 3px; border-radius: 2px; background: var(--tb-texto-suave); }
 .tb-mapa-norte { position: absolute; top: 8px; right: 10px; display: flex; flex-direction: column; align-items: center; gap: 1px; pointer-events: none; font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
 .tb-mapa-norte > i { display: block; width: 0; height: 0; border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 12px solid var(--tb-texto-suave); }
-.tb-mapa-controles { position: absolute; right: 8px; bottom: 6px; display: flex; align-items: center; gap: 4px; }
+.tb-mapa-controles { flex: none; display: flex; align-items: center; gap: 4px; margin-left: auto; }
+/* Ficha del área elegida (prototipo, franja con el número, el nombre y la cifra): puesto, nombre, cifra y base. Vacía no
+   se ve. Solo el nombre se recorta, con su texto entero en `title`; la cifra y la base, nunca. */
+.tb-mapa-ficha { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; margin: 0 auto; padding: 0 10px 0 4px; border-radius: 8px; background: var(--tb-superficie); box-shadow: 0 0 0 1px var(--tb-borde), var(--pulso-shadow-low); font-size: var(--pulso-type-caption-size); color: var(--tb-texto); font-variant-numeric: tabular-nums; pointer-events: none; }
+.tb-mapa-ficha:empty { visibility: hidden; }
+.tb-mapa-ficha-puesto { flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--tb-texto); color: var(--tb-superficie); font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-bold); }
+.tb-mapa-ficha-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--pulso-weight-semibold); }
+.tb-mapa-ficha-cifra { flex: none; font-weight: var(--pulso-weight-bold); white-space: nowrap; }
+.tb-mapa-ficha-base { flex: none; color: var(--tb-texto-suave); white-space: nowrap; }
 .tb-mapa-controles .tb-lector-boton { min-height: 28px; min-width: 28px; padding: 0 8px; justify-content: center; background: var(--tb-superficie); }
 /* Mapa chico: el norte y los rótulos taparían las áreas. Quedan el color de cada área, la lista y su detalle. */
 @container tbcuerpo (max-width: 259px) {
@@ -976,15 +992,30 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-medida > button { display: block; min-width: 0; overflow: hidden; text-align: center; text-overflow: ellipsis; }
 .tb-mapa-medida > button:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
 /* Lista del mapa: puesto, muestra del color de su clase, nombre y cifra alineada a la derecha. Alineada arriba. */
+/* Al lado del mapa la lista toma su alto: las filas crecen hasta 38 px y quedan alineadas con el dibujo, sin dejar media
+   columna vacía debajo. Debajo del mapa (bloque angosto) va a su alto. */
 .tb-mapa-lado { align-self: start; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .tb-mapa-numeros { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
 .tb-mapa-numeros > li { display: grid; grid-template-columns: 22px 10px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 26px; padding: 0 6px 0 2px; border-radius: 6px; font-variant-numeric: tabular-nums; transition: background-color var(--motion-dur-fast) var(--motion-ease-out); }
+/* Debajo del mapa, con ancho para dos, la lista va en dos columnas que se leen hacia abajo: el bloque crece la mitad. */
+@container tbcuerpo (min-width: 400px) and (max-width: 599px) {
+  .tb-mapa-numeros { display: grid; grid-auto-flow: column; grid-template-columns: repeat(2, minmax(0, 1fr)); grid-template-rows: repeat(var(--tb-mapa-filas-mitad, 5), auto); column-gap: 20px; }
+}
+@container tbcuerpo (min-width: 600px) {
+  .tb-mapa:has(> .tb-mapa-lado) > .tb-mapa-lado { align-self: stretch; justify-content: center; }
+  /* La lista crece con el alto que el mapa le da (base 0: no agranda el bloque), hasta 40 px por fila; las filas
+     reparten ese alto sin encogerse por debajo de su texto. */
+  .tb-mapa-lado > .tb-mapa-numeros { flex: 1 1 0; max-height: calc(var(--tb-mapa-filas, 10) * 40px); justify-content: center; }
+  .tb-mapa-lado > .tb-mapa-numeros > li { flex: 1 0 auto; max-height: 38px; }
+}
 .tb-mapa-numeros > li[tabindex]:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
 .tb-mapa-numeros > li.is-resaltado { background: var(--tb-acento-suave); }
 .tb-mapa-numeros > li > b.tb-mapa-puesto { justify-self: end; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-tenue); }
 .tb-mapa-numeros > li > .tb-mapa-muestra { width: 10px; height: 10px; border-radius: 3px; background: var(--tb-mapa-tono, var(--tb-sin-cifra)); }
 .tb-mapa-numeros > li > .tb-mapa-muestra.is-trama { background: repeating-linear-gradient(45deg, var(--tb-texto-tenue) 0 1.5px, var(--tb-superficie) 1.5px 3.5px); box-shadow: inset 0 0 0 1px var(--tb-borde-fuerte); }
-.tb-mapa-numeros > li > span:first-of-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* El nombre pasa a una segunda línea antes que recortarse: dos áreas no quedan iguales ("San Juan de" y "San Juan de"). */
+.tb-mapa-numeros > li > span:first-of-type { min-width: 0; overflow: hidden; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow-wrap: break-word; line-height: 1.2; }
+.tb-mapa-numeros > li > .tb-mapa-muestra.is-cero { background: var(--tb-superficie); box-shadow: inset 0 0 0 1px var(--tb-borde-fuerte); }
 .tb-mapa-numeros > li > span + span { font-weight: var(--pulso-weight-bold); white-space: nowrap; text-align: right; }
 .tb-mapa-numeros > li.is-base-pequena > span + span, .tb-mapa-numeros > li.is-sin-cifra > span + span { font-weight: var(--pulso-weight-medium); color: var(--tb-texto-tenue); }
 .tb-mapa-otras { align-self: flex-start; min-height: 28px; margin: 0; padding: 0 10px; border: 1px solid var(--tb-borde-fuerte); border-radius: 8px; background: var(--tb-superficie); box-shadow: none; font: inherit; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 26px; color: var(--tb-texto); cursor: pointer; }

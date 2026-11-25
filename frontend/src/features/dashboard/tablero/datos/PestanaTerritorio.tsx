@@ -46,6 +46,11 @@ function candidatas(fuente: FuenteDelTablero, excluidas: readonly string[]): Var
   return fuente.variables.filter((v) => v.tipo === "unica" && v.opciones.length >= 2 && !excluidas.includes(v.variable));
 }
 
+/** Opciones que van a la misma área, en llano. */
+export function textoDeAreaCompartida(n: number): string {
+  return n === 2 ? "Las dos opciones se suman en la misma área." : `Las ${n} opciones se suman en la misma área.`;
+}
+
 function textoDeEstado(
   codigo: string,
   borrador: string | undefined,
@@ -61,7 +66,10 @@ function textoDeEstado(
   const par = t?.emparejadas.find((e) => e.codigo === codigo);
   if (par && par.ubigeo === guardado) {
     const area = carga.geo.areas.find((a) => a.ubigeo === par.ubigeo);
-    return { texto: area ? `Área: ${area.nombre}` : "Con área", tono: "bien" };
+    const nombre = area ? `Área: ${area.nombre}` : "Con área";
+    // Varias opciones con el mismo código: el motor suma sus casos en esa área.
+    const juntas = t?.emparejadas.filter((e) => e.ubigeo === par.ubigeo).length ?? 1;
+    return { texto: juntas > 1 ? `${nombre}. ${textoDeAreaCompartida(juntas)}` : nombre, tono: "bien" };
   }
   const sin = t?.sin_area.find((e) => e.codigo === codigo);
   if (sin) return { texto: causaSinArea(sin.motivo), tono: "falta" };

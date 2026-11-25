@@ -750,13 +750,13 @@ export function declararTerritorio(t: Tablero, base: string, variable: string | 
 
 /**
  * Empareja una categoría de la pregunta territorial con su área por código (ubigeo).
- * `null` la deja sin área. Si el ubigeo ya era de otra categoría, esa queda sin área:
- * dos categorías no comparten área.
+ * `null` la deja sin área. Dos categorías pueden compartir un área (una capital y el
+ * resto de su departamento): el motor suma sus casos en ella (enmienda P20).
  */
 export function emparejarArea(t: Tablero, base: string, codigo: string, ubigeo: string | null): Tablero {
   const terr = capasDe(t, base).territorio;
   if (!terr) return t;
-  const otros = terr.ambitos.filter((a) => a.codigo !== codigo && a.ubigeo !== ubigeo);
+  const otros = terr.ambitos.filter((a) => a.codigo !== codigo);
   const ambitos = ubigeo === null ? otros : [...otros, { codigo, ubigeo }];
   return conCapa(t, base, "territorio", { ...terr, ambitos });
 }

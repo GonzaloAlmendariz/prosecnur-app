@@ -607,6 +607,26 @@ export type AreaDelResultado = {
   /** Modo aviso: base mayor que 0 y menor que el umbral del aviso. */
   base_pequena: boolean;
   centro: [number, number] | null;
+  /**
+   * Opciones de la pregunta que el área reúne (enmienda P20): varias cuando el territorio declara el mismo ubigeo para
+   * dos o más; `codigo` es el de la primera y `etiqueta` ya llega unida ("Chorrillos y Ate (Vitarte)"). Ausente en un
+   * resultado anterior.
+   */
+  opciones?: { codigo: string; etiqueta: string | null }[];
+  /** Lugar en la lista (1 es el primero), del motor. Ausente en un resultado anterior. */
+  orden?: number | null;
+};
+
+/** Cuentas del territorio, las mismas en todos los bloques de una variable (`dashboard_tablero_geo_areas.R`). */
+export type CuentasDelTerritorio = {
+  opciones: number;
+  opciones_en_mapa: number;
+  opciones_fuera: number;
+  areas_territorio: number;
+  areas_dibujadas: number;
+  areas_con_casos: number;
+  areas_con_cifra: number;
+  areas_base_pequena: number;
 };
 
 export type TerritorioDelResultado = {
@@ -615,6 +635,10 @@ export type TerritorioDelResultado = {
   cifra: CifraDelMapa;
   areas: AreaDelResultado[];
   sin_area: { codigo: string; etiqueta: string | null; ubigeo: string | null; motivo: string }[];
+  /** Umbral con que el motor marcó `base_pequena`; `null` en modo estricto. Ausente en un resultado anterior. */
+  umbral?: number | null;
+  /** Ausente en un resultado anterior: entonces se cuentan las áreas que llegan. */
+  cuentas?: CuentasDelTerritorio;
 };
 
 /** Estado de la ponderación de Analítica, como datos (contrato E4, 10.1). Cada campo `null` si no aplica. */

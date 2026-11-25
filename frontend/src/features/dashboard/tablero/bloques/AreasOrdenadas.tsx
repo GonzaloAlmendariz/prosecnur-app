@@ -22,8 +22,8 @@ import { useReordenFilas } from "./animacion/useReordenFilas";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { atenuada, resaltada, useDetalleDelBloque } from "./detalleDelBloque";
 import { EstadoPorCompletar, EstadoVacio } from "./estados";
-import { celdaDelArea, enCasos, nombreDelArea, notaDeBasePequena, textoDelArea, valorDelArea } from "./territorio";
-import { esBasePequena, ordenDeLaLista } from "./mapaClases";
+import { areaTieneCodigo, celdaDelArea, codigosDelArea, cuentasDelTerritorio, enCasos, nombreDelArea, notaDeBasePequena, puestoDelArea, textoDeAreas, textoDelArea, valorDelArea } from "./territorio";
+import { esBasePequena, ordenDeLaLista, umbralDeBasePequena } from "./mapaClases";
 
 /**
  * El territorio que ordena el bloque: el del resultado de un mapa o, sin él, la frecuencia de la pregunta
@@ -70,7 +70,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
   const maximo = !t ? 0 : enCasos("cifra", t) ? Math.max(0, ...filas.map((a) => valorDelArea(a, "cifra", t) ?? 0)) : 1;
   const nombre = t ? NOMBRE_DEL_NIVEL[t.nivel].toLowerCase() : "área";
   const pie = t
-    ? [enCasos("cifra", t) ? `Casos por ${nombre}` : t.cifra?.tipo === "cobertura" ? `Porcentaje de la muestra por ${nombre}` : `Sobre la base de cada ${nombre}`, notaDeBasePequena(t.areas.filter((a) => a.base !== r?.base), contexto.minimo.insuficiente)]
+    ? [enCasos("cifra", t) ? `Casos por ${nombre}` : t.cifra?.tipo === "cobertura" ? `Porcentaje de la muestra por ${nombre}` : `Sobre la base de cada ${nombre}`, notaDeBasePequena(t.areas.filter((a) => a.base !== r?.base), umbralDeBasePequena(t, contexto.minimo.insuficiente))]
         .filter(Boolean)
         .join(". ")
     : null;
@@ -86,16 +86,18 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
           // Con el filtro del lector sobre la pregunta territorial, su área queda marcada y las demás atenuadas.
           const elegido = codigoElegido(contexto.filtro, t.variable);
           return (
-            <ol className="tb-barras is-ranking tb-areas" data-filas={filas.length} style={{ "--tb-filas": filas.length } as CSSProperties} data-qa-geometry-group={`areas-${bloque.id}`} data-qa-geometry-contract="intrinsic">
+            <ol className="tb-barras is-ranking tb-areas" aria-label={`Áreas de mayor a menor, ${textoDeAreas(cuentasDelTerritorio(t).areas_dibujadas)}`} data-filas={filas.length} style={{ "--tb-filas": filas.length } as CSSProperties} data-qa-geometry-group={`areas-${bloque.id}`} data-qa-geometry-contract="intrinsic">
               {filas.map((a, i) => {
                 const v = valorDelArea(a, "cifra", t);
                 const { celda, resultado } = celdaDelArea(a, "cifra", t, res);
                 const clases = ["tb-barra"];
                 if (v === null) clases.push("is-sin-cifra");
                 if (esBasePequena(a, "cifra", t, contexto.minimo.insuficiente)) clases.push("is-base-pequena");
-                if (elegido !== null) clases.push(a.codigo === elegido ? "is-fijado" : "is-atenuado");
-                else if (resaltada(resaltado, t.variable, a.codigo)) clases.push("is-resaltado");
-                else if (atenuada(resaltado, t.variable, a.codigo)) clases.push("is-atenuado");
+                // Un área que reúne varias opciones responde a cualquiera de ellas.
+                const codigos = codigosDelArea(a);
+                if (elegido !== null) clases.push(areaTieneCodigo(a, elegido) ? "is-fijado" : "is-atenuado");
+                else if (codigos.some((c) => resaltada(resaltado, t.variable, c))) clases.push("is-resaltado");
+                else if (codigos.every((c) => atenuada(resaltado, t.variable, c))) clases.push("is-atenuado");
                 return (
                   <li
                     key={a.codigo}
@@ -106,7 +108,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
                     className={clases.join(" ")}
                     {...marca({ celda, resultado, categoria: alResaltar ? { variable: t.variable, codigo: a.codigo } : null })}
                   >
-                    <span className="tb-rank">{v === null ? "" : i + 1}</span>
+                    <span className="tb-rank">{v === null ? "" : puestoDelArea(a, i)}</span>
                     <span className="tb-barra-rot" title={nombreDelArea(a)}>{nombreDelArea(a)}</span>
                     <span className={`tb-barra-pista${v === null ? " con-causa" : ""}`}>
                       {v === null ? <span className="tb-barra-causa">{textoDelArea(a, "cifra", t, contexto.minimo)}</span> : <RellenoAnimado proporcion={maximo > 0 ? v / maximo : 0} />}
