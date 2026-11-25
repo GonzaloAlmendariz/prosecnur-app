@@ -5,7 +5,7 @@
 
 const FILAS: readonly (readonly [readonly string[], string])[] = [
   [["→", "Espacio"], "Escena siguiente o volver al guion"],
-  [["←", "Retroceso"], "Escena anterior o paso atrás"],
+  [["←", "Retroceso"], "Escena anterior o atrás"],
   [["Número", "Intro"], "Ir a esa escena"],
   [["Z"], "Foco o escena completa"],
   [["↑", "↓"], "Gráfico anterior y siguiente en foco"],
@@ -24,7 +24,7 @@ const FILAS: readonly (readonly [readonly string[], string])[] = [
   [["N"], "Vista del expositor"],
   [["F"], "Pantalla completa"],
   [["B"], "Pantalla en negro"],
-  [["Esc"], "Del dato al gráfico, paso atrás o terminar la presentación"],
+  [["Esc"], "Del dato al gráfico, atrás o terminar la presentación"],
 ];
 
 export function AtajosDeSala({ conExpositor, publicado = false }: { conExpositor: boolean; publicado?: boolean }) {

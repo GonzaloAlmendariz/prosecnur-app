@@ -16,11 +16,11 @@ export function Imagen(p: MaquetaProps) {
         {conFigura ? (
           <figure className="tb-lam-figura" data-parte="1">
             {src ? (
-              <img src={src} alt={p.paso.imagen_alt.trim() || p.paso.titular.trim() || "Imagen de la lámina"} />
+              <img src={src} alt={p.paso.imagen_alt.trim() || p.paso.titular.trim() || "Imagen de la escena"} />
             ) : (
               <span className="tb-lam-sin-imagen">
                 <b>Sin imagen</b>
-                <small>Elige una en el panel de la lámina</small>
+                <small>Elige una en el panel de la escena</small>
               </span>
             )}
           </figure>

@@ -625,7 +625,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
         {fuente?.vivo ? <fuente.vivo.Atajos conExpositor={notaDe !== undefined} /> : (
         <dl>
           <dt><kbd>→</kbd> <kbd>Espacio</kbd></dt>
-          <dd>{escenas ? "Escena siguiente" : "Siguiente paso o lámina"}</dd>
+          <dd>{escenas ? "Escena siguiente" : "Siguiente vista o escena"}</dd>
           <dt><kbd>←</kbd></dt>
           <dd>{`${Unidad} anterior`}</dd>
           <dt><kbd>Inicio</kbd> <kbd>Fin</kbd></dt>

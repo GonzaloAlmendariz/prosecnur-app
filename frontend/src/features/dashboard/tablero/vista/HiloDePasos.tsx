@@ -80,14 +80,14 @@ export function HiloDePasos({ escena, pasos, titulo, fichas = SIN_FICHAS, alGuio
   const estado = estadoDelFoco({ fichas, oferta: comparado ? formas?.ofertas[comparado] ?? null : null, dichos: [titulo, ...visibles.map((p) => p.texto)] });
   return (
     <div className="tb-esc-foco-cab">
-      <nav ref={hilo} className="tb-esc-hilo" aria-label="Pasos">
+      <nav ref={hilo} className="tb-esc-hilo" aria-label="Recorrido de la sala">
         <button type="button" className="tb-esc-hilo-paso" title="Volver al guion (V)" onClick={alGuion}>
           {`Escena ${escena}`}
         </button>
         {ultimoPlegado ? (
           <span className="tb-esc-hilo-tramo">
             <ChevronRight aria-hidden="true" />
-            <button type="button" className="tb-esc-hilo-paso" aria-label={plegados === 1 ? "1 paso anterior" : `${plegados} pasos anteriores`} title={ultimoPlegado.texto} onClick={alPaso ? () => alPaso(ultimoPlegado.indice) : undefined}>
+            <button type="button" className="tb-esc-hilo-paso" aria-label={plegados === 1 ? "1 vista anterior" : `${plegados} vistas anteriores`} title={ultimoPlegado.texto} onClick={alPaso ? () => alPaso(ultimoPlegado.indice) : undefined}>
               {`+${plegados}`}
             </button>
           </span>

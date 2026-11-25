@@ -130,7 +130,7 @@ describe("entrar en foco y salir", () => {
     expect(titulo()).toBe("Vivienda");
     expect(repisa()).toEqual(["Situación laboral"]);
     expect(hilo()).toHaveLength(3);
-    await pulsar(boton("Paso atrás"));
+    await pulsar(boton("Atrás"));
     expect(titulo()).toBe("Situación laboral");
     await pulsar(boton("Rehacer"));
     expect(titulo()).toBe("Vivienda");
@@ -552,7 +552,7 @@ describe("revisión del 2026-11-24", () => {
     await act(async () => useVivoStore.getState().proponer("s-vivienda", { ...SIN_VIVO, filtro: [{ variable: "E_niv", codigo: "1" }] }));
     await asentar();
     expect(cuenta()).toBe("Calculando");
-    expect(boton("Paso atrás")?.disabled).toBe(false);
+    expect(boton("Atrás")?.disabled).toBe(false);
     await pulsar(boton("Siguiente"));
     expect(cuenta()).toBe(`${i("s-vivienda") + 1} de ${escenas.length}`);
     expect(useVivoStore.getState().propuesta).toBeNull();

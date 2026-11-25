@@ -32,7 +32,7 @@ export type DatosDelEstudio = {
 /** Título y detalle del lugar de un bloque que la lámina no encuentra. */
 export type AvisoSinBloque = { titulo: string; detalle: string };
 
-const SIN_BLOQUE_EN_EL_EDITOR: AvisoSinBloque = { titulo: "La lámina no tiene bloque", detalle: "Elige uno en el panel de la lámina." };
+const SIN_BLOQUE_EN_EL_EDITOR: AvisoSinBloque = { titulo: "La escena no tiene bloque", detalle: "Elige uno en el panel de la escena." };
 
 export type MaquetaProps = {
   tablero: Tablero;

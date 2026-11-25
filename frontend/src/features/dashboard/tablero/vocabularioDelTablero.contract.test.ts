@@ -31,21 +31,6 @@ export const PENDIENTES: readonly { archivo: string; cadena: string }[] = [
   { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "un paso" },
   { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "Un paso del recorrido" },
   { archivo: "features/dashboard/tablero/modelo/normalizarEscena.ts", cadena: "El paso mezcla la forma de una lámina ('" },
-  { archivo: "features/dashboard/tablero/vista/AtajosDeSala.tsx", cadena: "Del dato al gráfico, paso atrás o terminar la presentación" },
-  { archivo: "features/dashboard/tablero/vista/AtajosDeSala.tsx", cadena: "Escena anterior o paso atrás" },
-  { archivo: "features/dashboard/tablero/vista/BarraDeSala.tsx", cadena: "No hay pasos anteriores." },
-  { archivo: "features/dashboard/tablero/vista/BarraDeSala.tsx", cadena: "No hay pasos que rehacer." },
-  { archivo: "features/dashboard/tablero/vista/BarraDeSala.tsx", cadena: "Paso atrás" },
-  { archivo: "features/dashboard/tablero/vista/BarraDeSala.tsx", cadena: "Paso atrás (Retroceso)" },
-  { archivo: "features/dashboard/tablero/vista/HiloDePasos.tsx", cadena: "1 paso anterior" },
-  { archivo: "features/dashboard/tablero/vista/HiloDePasos.tsx", cadena: "Pasos" },
-  { archivo: "features/dashboard/tablero/vista/HiloDePasos.tsx", cadena: "pasos anteriores" },
-  { archivo: "features/dashboard/tablero/vista/maquetas/comun.tsx", cadena: "Elige uno en el panel de la lámina." },
-  { archivo: "features/dashboard/tablero/vista/maquetas/comun.tsx", cadena: "La lámina no tiene bloque" },
-  { archivo: "features/dashboard/tablero/vista/maquetas/Imagen.tsx", cadena: "Elige una en el panel de la lámina" },
-  { archivo: "features/dashboard/tablero/vista/maquetas/Imagen.tsx", cadena: "Imagen de la lámina" },
-  { archivo: "features/dashboard/tablero/vista/maquetas/Texto.tsx", cadena: "Escribe el titular y los puntos en el panel de la lámina." },
-  { archivo: "features/dashboard/tablero/vista/Presentacion.tsx", cadena: "Siguiente paso o lámina" },
 ];
 
 function archivos(dir: string, out: string[] = []): string[] {

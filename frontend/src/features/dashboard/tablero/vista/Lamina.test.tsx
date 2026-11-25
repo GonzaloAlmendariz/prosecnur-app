@@ -121,7 +121,7 @@ describe("maquetas de lámina", () => {
 
   it("una lámina cuyo bloque ya no está lo dice en su lugar", () => {
     pintar({ ...pasos[MAQUETAS.indexOf("grafico")], foco: "b_borrado" });
-    expect(host.textContent).toContain("La lámina no tiene bloque");
+    expect(host.textContent).toContain("La escena no tiene bloque");
   });
 
   it("un gráfico de pocas filas va con su cifra principal al lado (X2)", () => {

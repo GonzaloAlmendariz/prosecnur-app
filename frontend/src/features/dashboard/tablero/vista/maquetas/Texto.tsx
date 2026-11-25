@@ -16,7 +16,7 @@ export function Texto(p: MaquetaProps) {
             {puntos.map((t, i) => <li key={`${i}-${t}`} data-parte={i + 2}>{t}</li>)}
           </ol>
         ) : p.modo === "escenario" && !p.paso.titular.trim() && !p.paso.apoyo.trim() ? (
-          <p className="tb-lam-vacia">Escribe el titular y los puntos en el panel de la lámina.</p>
+          <p className="tb-lam-vacia">Escribe el titular y los puntos en el panel de la escena.</p>
         ) : null}
         <Apoyo texto={p.paso.apoyo} clase="is-nota" parte={5} />
       </div>

@@ -139,7 +139,7 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
   return (
     <>
       {/* Todos los grupos de botones miden lo mismo en cada nivel: nada se mueve bajo el puntero. */}
-      <button type="button" className="tb-pres-b" aria-label={guion ? "Escena anterior" : "Anterior"} title={guion ? "Escena anterior" : "Paso atrás"} disabled={guion && m.indice === 0 && !m.fin} onClick={() => (guion || !c ? m.anterior() : c.exploracion.atras())}>
+      <button type="button" className="tb-pres-b" aria-label={guion ? "Escena anterior" : "Anterior"} title={guion ? "Escena anterior" : "Atrás"} disabled={guion && m.indice === 0 && !m.fin} onClick={() => (guion || !c ? m.anterior() : c.exploracion.atras())}>
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
       <span className="tb-pres-cuenta" aria-live="polite">
@@ -151,7 +151,7 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
       <span className="tb-pres-sep" aria-hidden="true" />
       {c && vivo ? (
       <>
-      <button type="button" className="tb-pres-b" data-ctl="atras" aria-label="Paso atrás" title="Paso atrás (Retroceso)" disabled={!c.exploracion.puede.atras} onClick={() => c.exploracion.atras()}>
+      <button type="button" className="tb-pres-b" data-ctl="atras" aria-label="Atrás" title="Atrás (Retroceso)" disabled={!c.exploracion.puede.atras} onClick={() => c.exploracion.atras()}>
         <Undo2 size={16} aria-hidden="true" />
       </button>
       <button type="button" className="tb-pres-b" data-ctl="rehacer" aria-label="Rehacer" title="Rehacer (Ctrl Mayús Z)" disabled={m.fin || !c.exploracion.puede.rehacer} onClick={() => c.exploracion.rehacer()}>
@@ -280,7 +280,7 @@ function EsferaDeEsquina({
     // Fuera del guion, Anterior es Paso atrás y Siguiente vuelve al guion.
     guion || !c
       ? { id: "anterior", rotulo: "Escena anterior", icono: "anterior", causa: m.indice === 0 && !m.fin ? "Es la primera escena." : null, hacer: () => m.anterior() }
-      : { id: "atras", rotulo: "Paso atrás", icono: "atras", causa: c.exploracion.puede.atras ? null : "No hay pasos anteriores.", hacer: () => void c.exploracion.atras() },
+      : { id: "atras", rotulo: "Atrás", icono: "atras", causa: c.exploracion.puede.atras ? null : "No hay nada antes.", hacer: () => void c.exploracion.atras() },
     { id: "siguiente", rotulo: guion ? "Escena siguiente" : "Volver al guion", icono: "siguiente", causa: guion && m.fin ? "Es el final del recorrido." : null, hacer: () => (guion || !c ? m.siguiente() : c.exploracion.volverAlGuion()) },
     { id: "escenas", rotulo: "Escenas", icono: "escenas", hacer: () => m.alternarRejilla() },
     {
@@ -289,7 +289,7 @@ function EsferaDeEsquina({
       icono: "mas",
       resto: true,
       sub: () => [
-        ...(c ? [{ id: "rehacer", rotulo: "Rehacer", icono: "rehacer" as const, causa: !m.fin && c.exploracion.puede.rehacer ? null : "No hay pasos que rehacer.", hacer: () => c.exploracion.rehacer() }] : []),
+        ...(c ? [{ id: "rehacer", rotulo: "Rehacer", icono: "rehacer" as const, causa: !m.fin && c.exploracion.puede.rehacer ? null : "No hay nada que rehacer.", hacer: () => c.exploracion.rehacer() }] : []),
         ...(c && guardar
           ? [
               { id: "preguntar", rotulo: "Preguntar", icono: "preguntar" as const, causa: m.fin || !c.disponible ? "Esta escena no responde en vivo." : null, hacer: () => c.abrirBuscador() },
