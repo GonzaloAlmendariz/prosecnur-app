@@ -61,6 +61,7 @@ function TablaDeUnaPregunta({ r, decimales, contexto, variable }: { r: Resultado
           {filas.map((c, i) => (
             <tr
               key={`${c.codigo ?? "x"}-${i}`}
+              data-ancla={c.codigo ?? undefined}
               className={[c.estado === "publicable" ? "" : "is-sin-cifra", esGrupo(c) && c.codigo !== ID_OTROS ? "is-grupo" : ""].filter(Boolean).join(" ") || undefined}
             >
               <th scope="row">

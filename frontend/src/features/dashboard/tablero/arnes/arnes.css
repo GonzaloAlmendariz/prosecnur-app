@@ -71,3 +71,6 @@ body {
   color: var(--lam-tinta);
   outline: 1px dashed var(--pulso-border-strong);
 }
+
+/* Arnés del reparto: el control de tres pasos sobre la celda, a la derecha. */
+.arnes-reparto-control { display: flex; justify-content: flex-end; max-width: 1100px; margin: 0 0 8px; }

@@ -527,6 +527,8 @@
 .tb-radar[data-ejes="numerados"] .tb-radar-valores > li > small { grid-column: 3; }
 .tb-radar-dibujo > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .tb-radar-anillo { fill: none; stroke: var(--tb-borde); stroke-width: 0.3; }
+/* El valor de cada anillo, sobre su anillo (`topeDelRadar.ts`), con un halo del fondo para leerse sobre las líneas. */
+.tb-radar-anillo-rot { position: absolute; z-index: 1; transform: translate(-50%, -50%); font-size: var(--pulso-type-caption-size); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tb-texto-tenue); pointer-events: none; text-shadow: 0 0 2px var(--tb-superficie), 0 0 2px var(--tb-superficie), 0 0 3px var(--tb-superficie); }
 .tb-radar-eje { stroke: var(--tb-borde); stroke-width: 0.3; }
 .tb-radar-serie { fill: color-mix(in srgb, var(--tb-barra) 18%, transparent); stroke: var(--tb-barra); stroke-width: 0.8; stroke-linejoin: round; }
 polyline.tb-radar-serie { fill: none; }

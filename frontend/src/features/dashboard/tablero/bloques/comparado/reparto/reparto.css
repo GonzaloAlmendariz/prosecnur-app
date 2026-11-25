@@ -1,0 +1,211 @@
+/* Reparto entre el gráfico comparado y su tabla (prototipo `reparto.js`, `dibujo-barras.js` y `8-esfera.css`, `.rep` y
+   `.rep-seg`). Las medidas en px de las columnas llegan de `geometriaDelReparto.ts` como variables; aquí solo se
+   aplican. Solo variables del tablero (`--tb-*`), de la lámina (`--lam-*`, con respaldo) y tokens de la casa. */
+
+/* --- Puntos medidos: columnas en px y la tabla que se apaga antes de apretarse --- */
+/* Si las filas no caben en el alto, sobran por abajo (donde la caja desplaza) y nunca por arriba, bajo el título. */
+.tb-puntos.is-medido { position: relative; column-gap: 0; overflow-x: clip; align-content: safe center; }
+.tb-puntos.is-medido .tb-puntos-esquina { position: relative; }
+/* Las filas ceden hasta su mínimo antes que sobrar del alto; con aire, crecen hasta su tope como siempre. */
+/* Y si ni así caben, la caja crece y desplaza su cuerpo: nada queda montado sobre las notas. */
+.tb-puntos.is-medido { grid-template-rows: auto repeat(var(--tb-filas, 5), minmax(1.9em, 4.2em)) auto;
+  /* La cabecera, las filas en su mínimo y las marcas del eje. */
+  min-height: calc(max(var(--tb-alto-leyenda, 0px), 0.95em + 8px + var(--tb-lineas-cabeza, 1) * 1.15em + 1.2 * var(--pulso-type-caption-size)) + 10px + var(--tb-filas, 5) * 1.9em + 1.4em + 4px);
+}
+/* La cabecera mide lo mismo en los tres repartos: lo que pide la más alta entre las columnas y la leyenda de Gráfico. */
+.tb-puntos.is-medido .tb-puntos-cab {
+  --tb-alto-cabeza: calc(0.95em + 8px + var(--tb-lineas-cabeza, 1) * 1.15em + 1.2 * var(--pulso-type-caption-size));
+  min-height: max(var(--tb-alto-leyenda, 0px), var(--tb-alto-cabeza));
+}
+.tb-puntos.is-medido :is(.tb-puntos-eje, .tb-puntos-eje-marcas) { justify-self: start; width: var(--tb-eje); margin-right: 0; }
+/* La cabecera mide al menos lo de Ambos: con la columna apretada no se parte en más líneas; sobresale centrada (apagada)
+   y la caja recorta lo que pase su borde derecho. */
+.tb-puntos.is-medido .tb-puntos-cabeza { align-self: end; min-width: 0; display: flex; justify-content: center; }
+.tb-puntos.is-medido .tb-puntos-cabeza > .tb-puntos-col { flex: none; box-sizing: border-box; width: max(var(--tb-col), var(--tb-col-ambos)); opacity: var(--tb-op-tabla); }
+/* Alto fijo de la cabecera: la marca, las líneas que el nombre pide en Ambos y los casos; lo que sobra queda arriba. */
+.tb-puntos.is-medido .tb-puntos-cabeza > .tb-puntos-col {
+  justify-content: flex-end;
+  min-height: var(--tb-alto-cabeza);
+}
+.tb-puntos.is-medido .tb-puntos-cifra {
+  min-width: 0;
+  overflow: hidden;
+  padding: 0 calc(var(--tb-col) * 0.18) 0 0;
+  font-size: var(--tb-letra-cifra);
+  opacity: var(--tb-op-tabla);
+}
+/* La cifra partida en su separador decimal: la parte de después mide lo mismo en toda la tabla, así que la columna queda
+   alineada por el punto (también el guion y el conteo, que no llevan decimal). */
+.tb-num-ent { white-space: nowrap; }
+.tb-num-dec { display: inline-block; min-width: var(--tb-dec, 0); text-align: left; white-space: nowrap; }
+.tb-puntos.is-medido .tb-puntos-punto {
+  width: calc(2 * var(--tb-radio));
+  height: calc(2 * var(--tb-radio));
+  transform: translate(-50%, calc(-50% + var(--tb-desvio, 0) * var(--tb-alto-desvio, 0px)));
+}
+.tb-puntos.is-medido .tb-puntos-eje-marcas > small.is-fin { transform: translateX(-100%); }
+.tb-puntos.is-medido .tb-puntos-total { height: calc(2 * var(--tb-radio) + 10px); margin-top: calc(-1 * var(--tb-radio) - 5px); }
+
+/* En Gráfico, los grupos con su base y el Total en una leyenda, en el sitio de la cabecera (no la hace crecer). */
+.tb-puntos-leyenda {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 8px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 20px;
+  opacity: var(--tb-op-leyenda);
+  pointer-events: none;
+  line-height: 1.3;
+  color: var(--tb-texto-tenue);
+}
+.tb-puntos-ley { display: inline-flex; align-items: baseline; gap: 6px; white-space: nowrap; }
+.tb-puntos-ley.is-atenuado { opacity: 0.35; }
+.tb-puntos-ley > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
+.tb-puntos-ley > small { margin-left: -6px; font-size: inherit; font-variant-numeric: tabular-nums; }
+.tb-puntos-ley > small.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.tb-puntos-ley-marca { flex: none; align-self: center; width: 0.85em; height: 0.85em; }
+.tb-puntos-ley.is-total > .tb-puntos-col-raya { align-self: center; height: 1em; margin: 0; }
+
+/* En Gráfico, la cifra junto a su punto donde no pisa nada. */
+.tb-puntos-junto {
+  position: absolute;
+  z-index: 3;
+  transform: translate(-50%, -50%);
+  font-size: calc(0.7 * var(--tb-letra, 1em));
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--tb-texto-suave);
+  opacity: var(--tb-op-leyenda);
+  pointer-events: none;
+}
+
+/* Mientras se arrastra hacia Ambos: la cifra del punto más cercano entra primero, al borde de la tabla. */
+.tb-puntos-guia-cifra {
+  position: absolute;
+  z-index: 4;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3em;
+  transform: translateY(-50%);
+  font-size: var(--tb-letra-guia);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  color: var(--tb-texto);
+  pointer-events: none;
+}
+.tb-puntos-guia-cifra > .tb-cmp-marca { width: 0.8em; height: 0.8em; }
+
+/* --- Lista medida --- */
+.tb-lista.is-medido { position: relative; column-gap: 0; align-content: safe center; }
+.tb-lista.is-medido .tb-lista-rot { font-size: calc(var(--tb-escala-nombre, 1) * 1em); transform: translateY(calc(-1 * var(--tb-sube-nombre, 0px))); }
+.tb-lista.is-medido .tb-lista-base { min-width: 0; padding-right: 18px; text-align: right; opacity: var(--tb-op-base-lado, 1); transform: translateX(calc(-1 * var(--tb-corre-base, 0px))); }
+.tb-lista.is-medido .tb-lista-base-abajo {
+  position: absolute;
+  left: 0;
+  top: calc(50% + 0.15em);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--tb-texto-tenue);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  opacity: var(--tb-op-base-abajo, 0);
+  pointer-events: none;
+}
+.tb-lista.is-medido .tb-lista-base-abajo.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.tb-lista.is-medido .tb-lista-fila { position: relative; }
+.tb-lista.is-medido .tb-lista-cifra { min-width: 0; padding-left: 0; font-size: calc(var(--tb-escala-cifra, 1) * var(--tb-barra-cifra-tamano, calc(1.1 * var(--pulso-type-body-size)))); }
+
+/* --- Divisor con manija: raya fina, manija de 8 por 44 px y blanco de 44 px de ancho --- */
+.tb-reparto-div {
+  position: absolute;
+  z-index: 5;
+  left: var(--tb-reparto-x);
+  top: var(--tb-reparto-arriba);
+  width: 2px;
+  height: var(--tb-reparto-alto);
+  margin-left: -1px;
+  cursor: col-resize;
+  touch-action: none;
+  outline: none;
+}
+.tb-reparto-div::before { content: ""; position: absolute; top: 0; bottom: 0; left: 50%; width: 44px; transform: translateX(-50%); }
+.tb-reparto-div::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 1px;
+  background: var(--tb-borde);
+  transition: background-color var(--motion-dur-press, 120ms) var(--motion-ease-out, ease-out);
+}
+.tb-reparto-div > i {
+  position: absolute;
+  z-index: 1;
+  left: 50%;
+  top: 50%;
+  width: 8px;
+  height: min(44px, 100%);
+  box-sizing: border-box;
+  border: 1px solid var(--tb-borde-fuerte);
+  border-radius: 5px;
+  transform: translate(-50%, -50%);
+  background: var(--tb-superficie);
+  transition:
+    border-color var(--motion-dur-press, 120ms) var(--motion-ease-out, ease-out),
+    background-color var(--motion-dur-press, 120ms) var(--motion-ease-out, ease-out);
+}
+/* El divisor es un control (un `separator` con foco): el acento al pasar, arrastrar o enfocar promete su arrastre. */
+.tb-reparto-div[role="separator"]:is(:hover, .is-arrastre, :focus-visible)::after { background: var(--tb-acento); }
+.tb-reparto-div[role="separator"]:is(:hover, .is-arrastre, :focus-visible) > i { border-color: var(--tb-acento); background: var(--tb-acento); }
+.tb-reparto-div[role="separator"]:focus-visible > i { box-shadow: 0 0 0 2px var(--tb-superficie), 0 0 0 4px var(--tb-acento); }
+/* Mientras se arrastra, el cursor no cambia al pasar por otras piezas ni se selecciona texto. */
+.tb-puntos.is-arrastre, .tb-lista.is-arrastre { cursor: col-resize; user-select: none; }
+
+/* --- Control de tres pasos, en la fila de fichas (medidas de lámina, con respaldo fuera de ella) --- */
+.tb-reparto-seg {
+  flex: none;
+  display: inline-flex;
+  align-items: stretch;
+  gap: 2px;
+  height: calc(36 * var(--lam-u, 1px));
+  margin-left: auto;
+  padding: 3px;
+  box-sizing: border-box;
+  border: 1px solid var(--lam-linea, var(--tb-borde));
+  border-radius: 999px;
+}
+/* Cada paso se viste entero: en el tablero publicado no hay regla global de botones que anular. */
+.tb-reparto-paso { border: 0; background: transparent; box-shadow: none; }
+.tb-reparto-seg > button {
+  position: relative;
+  transform: none;
+  min-height: 0;
+  padding: 0 calc(13 * var(--lam-u, 1px));
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  font: inherit;
+  font-size: var(--mando, var(--pulso-type-body-size));
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1;
+  white-space: nowrap;
+  color: var(--lam-suave, var(--tb-texto-suave));
+  cursor: pointer;
+  transition:
+    background-color var(--motion-dur-press, 120ms) var(--motion-ease-out, ease-out),
+    color var(--motion-dur-press, 120ms) var(--motion-ease-out, ease-out);
+}
+.tb-reparto-seg > button::after { content: ""; position: absolute; left: 50%; top: 50%; width: max(100%, 44px); height: max(100%, 44px); transform: translate(-50%, -50%); }
+.tb-reparto-seg > button:hover:not([aria-disabled]) { transform: none; color: var(--lam-tinta, var(--tb-texto)); }
+.tb-reparto-seg > button[aria-pressed="true"] { background: var(--lam-acento-suave, var(--tb-acento-suave)); color: var(--lam-acento, var(--tb-acento)); }
+.tb-reparto-seg > button:focus-visible { outline: var(--mov-foco, 2px solid var(--tb-acento)); outline-offset: 1px; }
+.tb-reparto-seg[data-apagado] > button { cursor: default; opacity: 0.5; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-reparto-div::after, .tb-reparto-div > i, .tb-reparto-seg > button { transition: none; }
+}

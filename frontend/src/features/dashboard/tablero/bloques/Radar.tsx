@@ -40,6 +40,7 @@ import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { colorDeLaCifra } from "./colorDeOpcion";
 import { tonoSegmento } from "./Cruce";
 import { columnasDelCalor } from "./MapaCalor";
+import { escalaDelRadar, rotulosDeLosAnillos } from "./topeDelRadar";
 
 export const MINIMO_DE_EJES = 3;
 const RADIO = 38;
@@ -49,6 +50,27 @@ const EJES_CON_NOMBRE = 8;
 /** Ángulo del eje i de n, empezando arriba. */
 const angulo = (i: number, n: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
 const punto = (i: number, n: number, f: number) => ({ x: 50 + Math.cos(angulo(i, n)) * RADIO * f, y: 50 + Math.sin(angulo(i, n)) * RADIO * f });
+
+/**
+ * El valor de cada anillo, sobre el anillo, a medio camino entre el último eje y el primero (arriba a la izquierda,
+ * lejos del nombre del eje de arriba): así se lee el tope del dibujo sin consultar la lista.
+ */
+function RotulosDeAnillos({ escala, porcentaje, n }: { escala: EscalaDelIndicador; porcentaje: boolean; n: number }) {
+  return (
+    <>
+      {rotulosDeLosAnillos(escala, porcentaje).map(({ f, texto }) => {
+        const a = punto(n - 1, n, f);
+        const b = punto(0, n, f);
+        const p = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        return (
+          <span key={f} className="tb-radar-anillo-rot" aria-hidden="true" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+            {texto}
+          </span>
+        );
+      })}
+    </>
+  );
+}
 
 /**
  * Tramos del contorno: grupos de vértices seguidos con cifra. Si todos tienen
@@ -91,13 +113,11 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
   const n = partes.length;
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
   const celdas = partes.map((p) => celdaDelIndicador(p.resultado, que, null));
-  const valores = celdas.map((c) => (dibujable(c) ? posicionEnEscala(c.valor, escala) : null));
-  const totales = conTotal
-    ? partes.map((p) => {
-        const t = p.resultado.total ? celdaDelIndicador(p.resultado.total, que, null) : undefined;
-        return dibujable(t) ? posicionEnEscala(t.valor, escala) : null;
-      })
-    : [];
+  const celdasTotal = conTotal ? partes.map((p) => (p.resultado.total ? celdaDelIndicador(p.resultado.total, que, null) : undefined)) : [];
+  // En porcentaje, de 0 al escalón que alcanza a la mayor cifra (con el Total, si se dibuja): `topeDelRadar.ts`.
+  const dibujo = escalaDelRadar(escala, [...celdas, ...celdasTotal].filter(dibujable).map((c) => c.valor));
+  const valores = celdas.map((c) => (dibujable(c) ? posicionEnEscala(c.valor, dibujo) : null));
+  const totales = celdasTotal.map((t) => (dibujable(t) ? posicionEnEscala(t.valor, dibujo) : null));
   const nombres = partes.map((p) => nombreDePregunta(bloque, p, contexto.rotulos));
   // En el dibujo y en la lista, la parte que distingue a cada pregunta (sin el comienzo que comparten); el enunciado
   // entero queda al pasar el puntero y en el nombre accesible del dibujo.
@@ -171,6 +191,7 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
               );
             })}
           </svg>
+          <RotulosDeAnillos escala={dibujo} porcentaje={escala.tipo === "proporcion"} n={n} />
           {nombres.map((completo, i) => {
             const nm = cortos.get(partes[i].clave) || completo;
             const p = punto(i, n, 1.18);
@@ -240,9 +261,12 @@ function DibujoPorGrupo({ bloque, partes, que, contexto }: Omit<Cuerpo, "conTota
   const entradas = partes.map((p, i) => ({ clave: p.clave, enunciado: nombres[i] }));
   const cortos = rotulosQueDistinguen(entradas);
   const enLista = partesQueDistinguen(entradas);
+  const porGrupo = grupos.map((g) => partes.map((p) => celdaDelIndicador(p.resultado, que, g.codigo)));
+  // El mismo tope para todos los grupos: los contornos se comparan sobre una sola escala.
+  const dibujo = escalaDelRadar(escala, porGrupo.flat().filter(dibujable).map((c) => c.valor));
   const series = grupos.map((g, j) => {
-    const celdas = partes.map((p) => celdaDelIndicador(p.resultado, que, g.codigo));
-    return { g, j, celdas, valores: celdas.map((c) => (dibujable(c) ? posicionEnEscala(c.valor, escala) : null)) };
+    const celdas = porGrupo[j];
+    return { g, j, celdas, valores: celdas.map((c) => (dibujable(c) ? posicionEnEscala(c.valor, dibujo) : null)) };
   });
   const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
   const todas = series.flatMap((s) => s.celdas);
@@ -294,6 +318,7 @@ function DibujoPorGrupo({ bloque, partes, que, contexto }: Omit<Cuerpo, "conTota
                 );
               })}
             </svg>
+            <RotulosDeAnillos escala={dibujo} porcentaje={escala.tipo === "proporcion"} n={n} />
             {nombres.map((completo, i) => {
               const nm = cortos.get(partes[i].clave) || completo;
               const p = punto(i, n, 1.18);

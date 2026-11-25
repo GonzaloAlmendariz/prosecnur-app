@@ -111,7 +111,7 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
       {tramos.map((t, k) => (
         // Miembros del grupo de geometría: las capas (una por opción). El filo, la cifra y las zonas de puntero son
         // capas de dibujo sin contenido propio y no cuentan como miembros.
-        <span key={`capa-${claves[k]}`} className="tb-tramo-capa" style={{ ...t.estilo, zIndex: n - k }} aria-hidden="true" data-qa-geometry-member="">
+        <span key={`capa-${claves[k]}`} className="tb-tramo-capa" style={{ ...t.estilo, zIndex: n - k }} aria-hidden="true" data-qa-geometry-member="" data-opcion={claves[k]}>
           <RellenoAnimado proporcion={lim[k].hasta} className="tb-tramo-relleno" />
         </span>
       ))}

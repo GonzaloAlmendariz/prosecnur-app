@@ -30,6 +30,7 @@ import type { CifrasPorGrupo as Cifras } from "./cifras";
 import type { DatosComparados } from "./comparado";
 import { Cifra, DefinicionDeTrama, NotasDelComparado, textoDeCifra } from "./piezas";
 import { interaccionDelComparado, Lista } from "./PuntosPorGrupo";
+import type { Reparto } from "./reparto/reparto";
 import "./comparado.css";
 import "./cifras.css";
 import "./puntos.css";
@@ -40,6 +41,9 @@ export type CifrasPorGrupoProps = BloqueProps & {
   /** El gráfico sin comparar: su frase (hallazgo), sus decimales y el rótulo de su cifra. */
   original: Bloque;
   forma: "cifras" | "lista";
+  /** El reparto de la lista entre su barra y su tabla, si lo lleva quien dibuja el bloque; sin él, lo guarda el bloque. */
+  reparto?: Reparto | null;
+  alReparto?: (r: Reparto) => void;
 };
 
 /** La frase del hallazgo con la cifra del Total en su lugar; sin marca de cifra, la cifra y después la frase. */
@@ -114,7 +118,7 @@ function equivalente(r: Resultado, datos: DatosComparados, cifras: Cifras, decim
   return { columnas: ["", ...total, ...cifras.grupos.map(({ grupo }) => encabezadoDeGrupo(grupo))], filas: [fila] };
 }
 
-export function CifrasPorGrupo({ bloque, carga, contexto, resaltado, alResaltar, datos, cifras, original, forma }: CifrasPorGrupoProps) {
+export function CifrasPorGrupo({ bloque, carga, contexto, resaltado, alResaltar, datos, cifras, original, forma, reparto, alReparto }: CifrasPorGrupoProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia = interaccionDelComparado(bloque, resaltado, alResaltar, marca);
@@ -139,7 +143,7 @@ export function CifrasPorGrupo({ bloque, carga, contexto, resaltado, alResaltar,
               ) : (
                 <div className="tb-cifras-lista">
                   {original.tipo === "hallazgo" && totalR && cifras.total ? <Frase original={original} cifra={textoDeCifra(cifras.total, totalR, decimales, contexto).texto} centro={false} /> : null}
-                  <Lista r={res} datos={datos} cifras={cifras} decimales={decimales} contexto={contexto} ia={ia} trama={trama} />
+                  <Lista r={res} datos={datos} cifras={cifras} decimales={decimales} contexto={contexto} ia={ia} trama={trama} reparto={reparto} alReparto={alReparto} />
                 </div>
               )}
               <NotasDelComparado datos={datos} contexto={contexto} trama />
