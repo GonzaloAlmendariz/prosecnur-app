@@ -1,6 +1,6 @@
 /**
  * Las herramientas de la esfera sobre un gráfico en foco o en dos gráficos (prototipo aprobado, `acciones.js`, `acciones`):
- * Comparar por, Ver como, Dos gráficos (o Un solo gráfico), Frente al total, Filtro, Resaltar el mayor, Guardar como
+ * Comparar por, Forma, Dos gráficos (o Un solo gráfico), Frente al total, Filtro, Resaltar el mayor, Guardar como
  * escena, Quitar la comparación, Volver al total y Escena completa.
  *
  * Todo sale de lo que el foco ya sabe hacer: las fichas del marco (`fichas/modeloDeFichas.ts`, con sus listas y sus causas),
@@ -120,12 +120,12 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
     });
   }
 
-  // Ver como: las formas del gráfico comparado
+  // Forma: las formas del gráfico comparado
   const f = e.forma;
   const formas = f ? formasDeLaLista(f.oferta) : [];
   lista.push({
     id: "forma",
-    rotulo: "Ver como",
+    rotulo: "Forma",
     icono: "forma",
     ...(f ? { mini: f.oferta.dibujada } : {}),
     causa: !f ? CAUSA_SIN_COMPARACION_FORMA : formas.length < 2 ? CAUSA_UNA_FORMA : null,

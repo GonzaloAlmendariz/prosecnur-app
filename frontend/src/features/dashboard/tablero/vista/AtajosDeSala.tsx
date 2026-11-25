@@ -1,4 +1,7 @@
-/** Atajos de Presentar en la app, con los del gráfico en foco. Solo texto: lo muestra y oculta Presentar. */
+/**
+ * Atajos de Presentar en la app y en el tablero publicado, con los del gráfico en foco. Solo texto: lo muestra y oculta
+ * Presentar. El publicado no pregunta (`publicado`): esa fila no va.
+ */
 
 const FILAS: readonly (readonly [readonly string[], string])[] = [
   [["→", "Espacio"], "Escena siguiente o volver al guion"],
@@ -21,10 +24,10 @@ const FILAS: readonly (readonly [readonly string[], string])[] = [
   [["Esc"], "Paso atrás o terminar la presentación"],
 ];
 
-export function AtajosDeSala({ conExpositor }: { conExpositor: boolean }) {
+export function AtajosDeSala({ conExpositor, publicado = false }: { conExpositor: boolean; publicado?: boolean }) {
   return (
     <dl>
-      {FILAS.filter(([, texto]) => conExpositor || texto !== "Vista del expositor").map(([teclas, texto]) => (
+      {FILAS.filter(([, texto]) => (conExpositor || texto !== "Vista del expositor") && !(publicado && texto === "Preguntar")).map(([teclas, texto]) => (
         <div key={texto}>
           <dt>
             {teclas.map((t) => (

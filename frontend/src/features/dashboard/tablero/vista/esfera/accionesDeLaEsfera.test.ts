@@ -62,7 +62,7 @@ describe("qué herramientas hay", () => {
   it("en el orden del prototipo; las que no se pueden, apagadas con su causa", () => {
     const { l } = armar();
     expect(l.map((a) => a.id)).toEqual(["comparar", "forma", "dos", "total", "filtro", "resaltar", "guardar", "alTotal", "escena"]);
-    expect(l.map((a) => a.rotulo)).toEqual(["Comparar por", "Ver como", "Dos gráficos", "Frente al total", "Filtro", "Resaltar el mayor", "Guardar como escena", "Volver al total", "Escena completa"]);
+    expect(l.map((a) => a.rotulo)).toEqual(["Comparar por", "Forma", "Dos gráficos", "Frente al total", "Filtro", "Resaltar el mayor", "Guardar como escena", "Volver al total", "Escena completa"]);
     expect(de(l, "forma").causa).toBe(CAUSA_SIN_COMPARACION_FORMA);
     expect(de(l, "alTotal").causa).toBe(CAUSA_NADA_QUE_QUITAR);
     expect(de(l, "alTotal").hacer).toBeUndefined();

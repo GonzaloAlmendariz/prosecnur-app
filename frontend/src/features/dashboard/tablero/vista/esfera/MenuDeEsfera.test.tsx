@@ -77,7 +77,7 @@ describe("menú de esfera", () => {
   it("una apagada dice su causa y no hace nada; una que se puede, hace lo suyo y cierra por elección", () => {
     const hacer = vi.fn();
     const { cerrar, usar } = pintar([
-      { id: "x", rotulo: "Ver como", icono: "forma", causa: "Sin comparación no hay otra forma." },
+      { id: "x", rotulo: "Forma", icono: "forma", causa: "Sin comparación no hay otra forma." },
       { id: "t", rotulo: "Frente al total", icono: "total", hacer },
     ]);
     act(() => items()[0].click());

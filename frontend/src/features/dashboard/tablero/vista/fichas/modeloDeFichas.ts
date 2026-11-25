@@ -32,7 +32,7 @@ import { variablesPropias } from "../../modelo/corteDeBloque";
 import { disposicionAlLado, type Condiciones, type Disposicion } from "../../modelo/exploracion";
 import { causaSinTotal } from "../../modelo/frenteAlTotal";
 import type { Bloque, Escena, Filtro } from "../../modelo/tipos";
-import { accionesDelBuscador, CAUSA_BASE, nombreEnElBuscador, preguntasParaCortar, textosDistintos } from "../accionesDelBuscador";
+import { accionesDeTraer, CAUSA_BASE, nombreEnElBuscador, preguntasParaCortar, textosDistintos } from "../preguntasParaCortar";
 import { nombresDistintos } from "./nombresDistintos";
 import { CAUSA_COMPARACION, CAUSA_CUATRO_GRAFICOS, CAUSA_DEL_TOPE, CAUSA_PAGINA, type AccionDelMenu, type GrupoDelMenu, type HechoDelMenu, type ModeloDelMenu } from "../opcion/modeloDelMenu";
 
@@ -261,7 +261,7 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
       derecha: true,
       hecho: null,
       lista: () => {
-        const traibles = causaTraer ? [] : accionesDelBuscador(ctx, escena, c, disposicion).filter((a) => a.grupo === "Traer un gráfico");
+        const traibles = causaTraer ? [] : accionesDeTraer(ctx, escena, c, disposicion);
         return {
           cabecera: { titulo: "Al lado", valor: "", detalle, extra: null },
           grupos: [
@@ -272,7 +272,7 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
               clave: "otros",
               rotulo: enEscena.length ? "Otros gráficos" : undefined,
               aviso: causaTraer,
-              acciones: traibles.flatMap((a) => (a.hecho.tipo === "estado" ? [{ clave: a.clave, texto: a.texto, causa: a.causa ? CAUSA_DEL_TOPE : null, hecho: estado(a.hecho.estado, a.hecho.disposicion) }] : [])),
+              acciones: traibles.map((a) => ({ clave: a.clave, texto: a.texto, causa: a.causa ? CAUSA_DEL_TOPE : null, hecho: estado(a.estado, a.disposicion) })),
             },
           ].filter((g) => g.acciones.length > 0 || ("aviso" in g && g.aviso)),
         };

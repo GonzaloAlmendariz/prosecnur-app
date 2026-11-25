@@ -3,9 +3,9 @@
  * todo nivel y la X siempre al final. Lo que no aplica queda apagado en su sitio; "Volver al guion" y "Retomar" comparten
  * lugar. Fuera del guion, Anterior deshace un paso y Siguiente vuelve al guion.
  *
- * Es la barra de la app y la del tablero publicado: sin `control` (el publicado no responde en vivo) no dibuja lo que solo
- * existe en vivo (deshacer y rehacer, Preguntar, Respuestas, Guardar, Volver al guion o Retomar); lo demás es lo mismo,
- * en el mismo lugar y con los mismos estilos (`sala.css`).
+ * Es la barra de la app y la del tablero publicado. Con `control` dibuja deshacer y rehacer y "Volver al guion" o
+ * "Retomar" (el gráfico en foco existe en los dos); "Preguntar", "Respuestas" y "Guardar" solo con `alGuardar`, que solo
+ * trae la app. Lo demás es lo mismo, en el mismo lugar y con los mismos estilos (`sala.css`).
  *
  * Solo dibuja: los mandos son de Presentar y lo hecho en vivo, de su control.
  */
@@ -38,13 +38,17 @@ import { MenuDeMas, type AccionDeMas } from "./MenuDeMas";
 export const SOLO_EN_EL_GUION = "Solo en el guion.";
 export const SOLO_CON_LA_ESCENA = "Solo con la escena completa.";
 
-/** Lo que solo existe en vivo (la app): sin esto la barra es la del tablero publicado. */
+/**
+ * Lo hecho sobre la escena: el gráfico en foco con su hilo (la app y el tablero publicado) y, solo en la app, "Preguntar",
+ * "Respuestas" y "Guardar" (`alGuardar`). Sin nada, la barra es la del guion publicado.
+ */
 export type EnVivoDeLaSala = {
   control: ControlDelVivo;
-  alGuardar: () => void;
+  /** Ausente en el tablero publicado: no guarda, no pregunta ni junta respuestas. */
+  alGuardar?: () => void;
   /** El panel de respuestas, abierto. */
-  respuestas: boolean;
-  alRespuestas: (abierto: boolean) => void;
+  respuestas?: boolean;
+  alRespuestas?: (abierto: boolean) => void;
 };
 
 export type BarraDeSalaProps = {
@@ -64,6 +68,7 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo }: BarraDeSal
   const guion = nivel === "guion";
   const soloEscena = nivel === "guion" || nivel === "escena";
   const disponible = c ? c.disponible : true;
+  const guardar = vivo?.alGuardar ?? null;
   const acciones: AccionDeMas[] = [
     ...(m.explorar ? [{ clave: "explorar", texto: "Explorar el tablero", Icono: MousePointer2, causa: null, hacer: m.explorar }] : []),
     { clave: "mapa", texto: "Mapa del tablero", Icono: IconoMapa, tecla: "M", causa: soloEscena && disponible ? null : SOLO_CON_LA_ESCENA, pulsada: m.mapa, hacer: () => m.alternarMapa() },
@@ -93,6 +98,8 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo }: BarraDeSal
       <button type="button" className="tb-pres-b" data-ctl="rehacer" aria-label="Rehacer" title="Rehacer (Ctrl Mayús Z)" disabled={m.fin || !c.exploracion.puede.rehacer} onClick={() => c.exploracion.rehacer()}>
         <Redo2 size={16} aria-hidden="true" />
       </button>
+      {guardar ? (
+      <>
       <span className="tb-pres-sep" aria-hidden="true" />
       <button type="button" className="tb-pres-b is-texto" aria-label="Preguntar" aria-pressed={c.buscador} aria-keyshortcuts="P" title="Preguntar (P)" disabled={m.fin || !c.disponible} onClick={() => (c.buscador ? c.cerrarBuscador() : c.abrirBuscador())}>
         <CircleHelp size={16} aria-hidden="true" />
@@ -102,10 +109,10 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo }: BarraDeSal
         type="button"
         className="tb-pres-b is-texto tb-sala-resp"
         aria-label={c.respuestas.total ? `Respuestas (${c.respuestas.total})` : "Respuestas"}
-        aria-pressed={vivo.respuestas}
+        aria-pressed={vivo.respuestas === true}
         title={c.respuestas.total ? `Respuestas (${c.respuestas.total})` : "Respuestas"}
         disabled={m.fin || c.respuestas.total === 0}
-        onClick={() => vivo.alRespuestas(!vivo.respuestas)}
+        onClick={() => vivo.alRespuestas?.(!vivo.respuestas)}
       >
         <ListChecks size={16} aria-hidden="true" />
         <span className="tb-sala-txt tb-pres-b-txt" data-cede="1">Respuestas</span>
@@ -114,6 +121,8 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo }: BarraDeSal
           {c.respuestas.total || ""}
         </span>
       </button>
+      </>
+      ) : null}
       </>
       ) : null}
       <button type="button" className="tb-pres-b is-texto" aria-label="Escenas" aria-pressed={m.rejilla} aria-keyshortcuts="G" title="Escenas (G)" onClick={() => m.alternarRejilla()}>
@@ -138,17 +147,19 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo }: BarraDeSal
       {c && vivo ? (
       <>
       <span className="tb-pres-sep" aria-hidden="true" />
+      {guardar ? (
       <button
         type="button"
         className="tb-pres-b is-texto"
         aria-label="Guardar como escena"
         title={c.causaSinGuardar ?? "Guardar como escena"}
         disabled={guion || c.calculando || c.causaSinGuardar !== null}
-        onClick={vivo.alGuardar}
+        onClick={guardar}
       >
         <Bookmark size={16} aria-hidden="true" />
         <span className="tb-sala-txt tb-pres-b-txt" data-cede="5">Guardar</span>
       </button>
+      ) : null}
       <button
         type="button"
         className="tb-pres-b is-texto tb-sala-guion"

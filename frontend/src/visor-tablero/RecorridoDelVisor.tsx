@@ -13,6 +13,10 @@
  * Sin vista del expositor ni "Explorar el tablero": la nota no viaja y el lector vuelve al
  * tablero con su propio botón.
  *
+ * Al presentar, la sala es la de la app (`vivoDelPaquete.tsx`): el gráfico en foco con su hilo, sus fichas y el menú de
+ * esfera, con lo que el paquete trae calculado (`catalogoDelPaquete.ts`). Lo que pediría una cifra nueva no se ofrece o
+ * se ve apagado con su causa.
+ *
  * No importa `src/api`, `src/lib` ni `src/components`.
  */
 
@@ -32,7 +36,10 @@ import { crearUseCargasDeOrigen, useGruposDeOrigen, type OrigenDeEscenas } from 
 import { crearUseTarjetaDeOrigen } from "../features/dashboard/tablero/escenas/useTarjetaDeOrigen";
 import { Presentacion } from "../features/dashboard/tablero/vista/Presentacion";
 import { BarraDelRecorrido } from "../features/dashboard/tablero/envoltura/BarraDelRecorrido";
+import { crearCatalogo, escenasConArchivo, type ArchivoDeEscena } from "./catalogoDelPaquete";
 import { resultadoDeLaFicha } from "./estudioDelPaquete";
+import { nombreDeEnLaSala, preguntasDelPaquete } from "./preguntasDelPaquete";
+import { crearVivoDelPaquete } from "./vivoDelPaquete";
 import type { ContextoDeLaminas } from "./LaminaDelPaquete";
 import { geoDelPaquete, imagenesDelPaquete, rutaDeGeo, type LectorDeArchivos, type PaqueteAbierto } from "./origenPaquete";
 import { AVISO_BLOQUE_FUERA_DEL_PAQUETE, claveDeLamina, enunciadosDelIndice, etiquetasDelIndice, FICHA_FUERA_DEL_PAQUETE, fichaDelTablero, type DireccionDelRecorrido } from "./recorridosDelVisor";
@@ -117,6 +124,34 @@ function useGeoDelRecorrido(paquete: PaqueteAbierto, leer: LectorDeArchivos, rec
   return pide ? geo : null;
 }
 
+/**
+ * Lo que guardó cada escena del recorrido que trae su archivo (comparaciones y grupos), leído una vez al abrirlo: la sala
+ * pregunta con él qué comparaciones viajan. Las lecturas son las del origen (con su caché).
+ */
+function useArchivosDeEscenas(paquete: PaqueteAbierto, origen: OrigenDeEscenas, recorrido: Recorrido): { escenas: Readonly<Record<string, ArchivoDeEscena>>; esperadas: string[] } {
+  const esperadas = useMemo(() => escenasConArchivo(paquete.indice, recorrido.id, recorrido.pasos.map((p) => p.id)), [paquete.indice, recorrido]);
+  const [escenas, setEscenas] = useState<Readonly<Record<string, ArchivoDeEscena>>>({});
+  useEffect(() => {
+    let vigente = true;
+    const { comparacionesDeEscena, gruposDeEscena } = origen;
+    void Promise.all(
+      esperadas.map(async (e): Promise<[string, ArchivoDeEscena]> => {
+        const [comparaciones, grupos] = await Promise.all([
+          comparacionesDeEscena ? comparacionesDeEscena.call(origen, recorrido.id, e).catch(() => null) : null,
+          gruposDeEscena ? gruposDeEscena.call(origen, recorrido.id, e).catch(() => null) : null,
+        ]);
+        return [e, { comparaciones, grupos }];
+      }),
+    ).then((pares) => {
+      if (vigente) setEscenas(Object.fromEntries(pares));
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [origen, recorrido.id, esperadas]);
+  return useMemo(() => ({ escenas, esperadas }), [escenas, esperadas]);
+}
+
 export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
   const { paquete, origen, leer, bases, recorrido, indice, presentando, movimientoReducido, casos = null, alCambiar, alVolver, alListo } = props;
   const { tablero } = paquete;
@@ -169,6 +204,16 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
     }),
     [tablero, recorrido, contexto, ficha, useCargas, useTarjeta, paquete.laminasConAusentes, reglaAnterior, gruposDe, panelesPublicados],
   );
+
+  // La sala del publicado: el gráfico en foco con lo que el paquete trae calculado.
+  const archivos = useArchivosDeEscenas(paquete, origen, recorrido);
+  const vivo = useMemo(() => {
+    if (reglaAnterior) return null;
+    const catalogo = crearCatalogo(tablero, recorrido.id, paquete.indice, archivos.escenas, archivos.esperadas);
+    const preguntas = preguntasDelPaquete(tablero, paquete.indice, catalogo, contexto.enunciados, base);
+    return crearVivoDelPaquete({ catalogo, preguntas, nombreDe: nombreDeEnLaSala(tablero, preguntas, base), activa: base, useCargas, useTarjeta });
+  }, [reglaAnterior, tablero, recorrido.id, paquete.indice, archivos, contexto.enunciados, base, useCargas, useTarjeta]);
+  const fuenteDeLaSala = useMemo((): FuenteDeEscenas => (vivo ? { ...fuente, vivo } : fuente), [fuente, vivo]);
 
   // Readiness: la lectura está lista cuando la escena a la vista tiene sus cifras.
   const [todasListas, setTodasListas] = useState(false);
@@ -224,7 +269,7 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
               recorrido={recorrido}
               desde={indice}
               movimientoReducido={movimientoReducido}
-              escenas={fuente}
+              escenas={fuenteDeLaSala}
               alCambiar={(i) => {
                 if (i !== indiceVigente.current) alCambiar(dirDe(i, true));
               }}
