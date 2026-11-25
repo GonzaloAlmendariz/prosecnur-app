@@ -10,7 +10,8 @@ import { describe, expect, it } from "vitest";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const quitarComentarios = (t: string) => t.replace(/\/\*[\s\S]*?\*\//g, "");
-const hoja = quitarComentarios(readFileSync(path.join(aqui, "..", "tablero.css"), "utf8"));
+const hoja = quitarComentarios(readFileSync(path.join(aqui, "lienzo.css"), "utf8"));
+const pestanas = quitarComentarios(readFileSync(path.join(aqui, "pestanas.css"), "utf8"));
 const bloques = quitarComentarios(readFileSync(path.join(aqui, "..", "bloques", "bloques.css"), "utf8"));
 
 function regla(texto: string, inicio: string): string {
@@ -25,7 +26,7 @@ describe("apilado del lienzo frente a las barras pegadas", () => {
   });
 
   it("las pestañas de página y la barra del lienzo siguen pegadas con z-index propio", () => {
-    expect(regla(hoja, '.tablero-diseno[data-vista="edicion"] .tablero-paginas {')).toMatch(/position:\s*sticky[\s\S]*z-index:\s*6/);
+    expect(regla(pestanas, '.tablero-diseno[data-vista="edicion"] .tablero-paginas {')).toMatch(/position:\s*sticky[\s\S]*z-index:\s*6/);
     expect(regla(hoja, ".tablero-barra-lienzo {")).toMatch(/position:\s*sticky[\s\S]*z-index:\s*5/);
   });
 

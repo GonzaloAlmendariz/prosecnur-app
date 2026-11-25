@@ -31,6 +31,7 @@ import { basarPagina, copiarPagina, paginaNueva, quitarPagina, titularPagina } f
 import { MenuPagina } from "./MenuPagina";
 import { PestanasDelTablero } from "../envoltura/PestanasDelTablero";
 import { TextoEnSitio } from "./TextoEnSitio";
+import "./pestanas.css";
 
 export const ID_PANEL_PAGINA = "tablero-pagina";
 export const idDePestana = (paginaId: string) => `tablero-pestana-${paginaId}`;

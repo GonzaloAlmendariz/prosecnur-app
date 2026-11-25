@@ -1,0 +1,120 @@
+/* Páginas: pestañas con su cuenta de bloques, página nueva y opciones. Al bajar por el lienzo no se van: quedan
+   pegadas arriba del dueño del scroll (el cuerpo de la página), con fondo sólido, junto con la barra del lienzo. */
+.tablero-diseno {
+  --tablero-alto-pestanas: 44px;
+}
+
+.tablero-diseno[data-vista="edicion"] .tablero-paginas {
+  position: sticky;
+  top: 0;
+  z-index: 6;
+  background: var(--pulso-bg);
+}
+
+/* La franja entre las pestañas y las tres columnas: con la página bajada, los bloques no asoman por ella. */
+.tablero-diseno[data-vista="edicion"] .tablero-paginas::after {
+  content: "";
+  position: absolute;
+  inset: calc(100% + 1px) 0 auto;
+  height: var(--pulso-space-3);
+  background: var(--pulso-bg);
+  pointer-events: none;
+}
+
+.tablero-paginas {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  /* Alto fijo: la barra del lienzo se pega justo debajo (`--tablero-alto-pestanas`). */
+  height: var(--tablero-alto-pestanas);
+  border-bottom: 1px solid var(--pulso-border);
+  box-sizing: border-box;
+}
+
+.tablero-pestanas {
+  display: flex;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  overflow-x: auto;
+}
+
+.tablero-pestana,
+.tablero-pagina-sola {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  background: none;
+  color: var(--pulso-text-muted);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  white-space: nowrap;
+}
+
+/* Las pestañas se leen por su filete, recto de lado a lado: sin esquinas redondeadas. */
+.tablero-pestana {
+  border-radius: 0;
+  cursor: pointer;
+}
+
+.tablero-pestana:focus-visible {
+  border-radius: var(--pulso-control-radius);
+  outline: var(--mov-foco);
+  outline-offset: -2px;
+}
+
+@media (hover: hover) {
+  .tablero-pestana:not(.is-activa):hover {
+    color: var(--pulso-text);
+    box-shadow: inset 0 -2px 0 var(--pulso-border-strong);
+  }
+}
+
+/* Con el indicador deslizante del kit (Datos, Publicación, Recorridos) la pestaña activa se dice igual que en
+   Diseño: texto pleno y filete del módulo debajo. El indicador no pinta ficha. */
+.tablero-pestanas.pulso-gliding-tab-list {
+  --pulso-gliding-indicator-bg: transparent;
+  --pulso-gliding-indicator-border: transparent;
+  --pulso-gliding-indicator-shadow: none;
+  --pulso-gliding-active-color: var(--pulso-text);
+  flex-wrap: nowrap;
+}
+
+.tablero-pestanas.pulso-gliding-tab-list > .pulso-gliding-tab-indicator {
+  border-width: 0 0 2px;
+  border-color: var(--module-accent, var(--pulso-primary));
+  border-radius: 0;
+}
+
+.tablero-pestana.is-activa,
+.tablero-pagina-sola {
+  color: var(--pulso-text);
+  box-shadow: inset 0 -2px 0 var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-pestana-cuenta {
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-pestana:not(.is-activa) .tablero-pestana-cuenta {
+  color: var(--pulso-text-muted);
+}
+
+.tablero-pestana-campo {
+  width: 18ch;
+}
+
+.tablero-paginas-acciones {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  padding-bottom: var(--pulso-space-1);
+}

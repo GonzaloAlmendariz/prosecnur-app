@@ -1,0 +1,334 @@
+/* --- Lienzo ------------------------------------------------------------------- */
+
+.tablero-lienzo {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.tablero-barra-lienzo {
+  position: sticky;
+  /* Un píxel más que las laterales: el borde de arriba del panel, que al bajar dibuja la sombra de la barra. */
+  top: calc(var(--tablero-pega) + 1px);
+  z-index: 5;
+  border-radius: var(--pulso-radius-panel) var(--pulso-radius-panel) 0 0;
+  background: var(--pulso-surface);
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  min-height: 44px;
+  padding: var(--pulso-space-1) var(--pulso-space-4);
+  box-shadow: inset 0 -1px 0 var(--pulso-border), 0 -1px 0 var(--pulso-border);
+}
+
+.tablero-barra-lienzo-sel {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  color: var(--pulso-text-muted);
+}
+
+.tablero-barra-lienzo-sel > strong {
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-barra-lienzo-sel > small {
+  flex: 0 0 auto;
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tablero-barra-lienzo-sep {
+  flex: 0 0 auto;
+  width: 1px;
+  height: 20px;
+  margin: 0 var(--pulso-space-1);
+  background: var(--pulso-border);
+}
+
+.tablero-lienzo-area {
+  position: relative;
+  /* Contexto de apilado propio: las capas con z-index alto de los bloques (cifras y filos de las barras apiladas,
+     z 60) se quedan dentro del lienzo y no pasan por encima de las pestañas ni de la barra del bloque, que están
+     pegadas arriba del dueño del scroll (z 6 y 5). */
+  isolation: isolate;
+  min-width: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-4) var(--pulso-space-6);
+  background: var(--pulso-bg);
+  touch-action: none;
+}
+
+.tablero-lienzo-vacio {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-row: 1 / span 6;
+  place-items: center;
+}
+
+.tablero-lienzo-rejilla {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  /* Como en la vista del lector: cada fila mide al menos lo declarado y crece si el contenido lo pide. */
+  grid-auto-rows: minmax(var(--tb-fila), auto);
+  gap: var(--tb-separacion);
+}
+
+/* Columnas a la vista solo durante un gesto, como en el prototipo. */
+.tablero-lienzo-rejilla.is-arrastrando {
+  background-image: repeating-linear-gradient(
+    to right,
+    var(--pulso-primary-soft) 0 var(--tablero-col),
+    transparent var(--tablero-col) var(--tablero-paso)
+  );
+}
+
+.tablero-celda {
+  position: relative;
+  /* Al llevar un bloque a la vista, no queda debajo de las pestañas ni de la barra del lienzo, que están pegadas. */
+  scroll-margin-top: calc(var(--tablero-pega) + 60px);
+  display: flex;
+  min-width: 0;
+  border-radius: var(--tb-radio);
+  cursor: grab;
+  user-select: none;
+}
+
+.tablero-celda-contenido {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  pointer-events: none;
+}
+
+.tablero-celda-contenido > .tb-bloque {
+  flex: 1 1 auto;
+}
+
+/* Mientras se escribe el título en sitio, el dibujado no asoma bajo el campo. */
+.tablero-celda.is-editando-titulo .tb-bloque-titulo {
+  visibility: hidden;
+}
+
+/* Marco de selección y de foco: un trazo de 2 px centrado sobre el borde real de la tarjeta, con su mismo radio
+   (el `outline` sigue el radio de la celda, que es el del bloque). Va con `outline`, que no cuenta para el desborde
+   de la celda ni mueve el bloque. */
+.tablero-celda {
+  --tablero-trazo: 2px;
+  outline: var(--tablero-trazo) solid transparent;
+  outline-offset: calc(var(--tablero-trazo) / -2);
+}
+
+.tablero-celda:hover {
+  outline-color: var(--pulso-border-strong);
+}
+
+.tablero-celda.is-seleccionada,
+.tablero-celda:focus-visible {
+  outline-color: var(--module-accent, var(--pulso-primary));
+}
+
+/* El tomado queda como hueco atenuado donde caería; el fantasma sigue al puntero. */
+.tablero-celda.is-origen {
+  opacity: 0.35;
+  outline-style: dashed;
+  outline-color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-celda.is-en-grupo {
+  opacity: 0.6;
+}
+
+/* Asas de redimensionar, como en las herramientas de diseño: el dibujo va centrado sobre el trazo del marco.
+   La capa ocupa la celda y recorta con margen, así las asas se ven y se agarran por fuera sin sumar desborde a la
+   celda. Cada asa es una caja de agarre de 20 px, igual en las ocho; el dibujo (::before) es más chico. Las de
+   esquina se asientan sobre el arco del radio de la tarjeta (a 45 grados), no en el vértice del rectángulo. */
+.tablero-asas {
+  --tablero-agarre: 20px;
+  /* Cuánto se mete el arco respecto del vértice, por eje: r × (1 − cos 45°). */
+  --tablero-arco: calc(var(--tb-radio) * 0.293);
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  overflow: clip;
+  overflow-clip-margin: 12px;
+  border-radius: inherit;
+  pointer-events: none;
+}
+
+.tablero-asa {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: var(--tablero-agarre);
+  height: var(--tablero-agarre);
+  pointer-events: auto;
+  touch-action: none;
+}
+
+.tablero-asa::before {
+  content: "";
+  box-sizing: border-box;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--pulso-surface);
+  box-shadow:
+    inset 0 0 0 1.5px var(--module-accent, var(--pulso-primary)),
+    0 1px 2px color-mix(in srgb, var(--pulso-text) 22%, transparent);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+/* Las de los lados son una pastilla tendida sobre el trazo. */
+.tablero-asa[data-asa="n"]::before,
+.tablero-asa[data-asa="s"]::before {
+  width: 18px;
+  height: 7px;
+  border-radius: var(--pulso-radius-chip);
+}
+
+.tablero-asa[data-asa="e"]::before,
+.tablero-asa[data-asa="w"]::before {
+  width: 7px;
+  height: 18px;
+  border-radius: var(--pulso-radius-chip);
+}
+
+@media (hover: hover) {
+  .tablero-asa:hover::before {
+    background: var(--module-accent, var(--pulso-primary));
+    transform: scale(1.2);
+  }
+}
+
+.tablero-asa[data-asa="n"] { top: calc(var(--tablero-agarre) / -2); left: calc(50% - var(--tablero-agarre) / 2); cursor: ns-resize; }
+.tablero-asa[data-asa="s"] { bottom: calc(var(--tablero-agarre) / -2); left: calc(50% - var(--tablero-agarre) / 2); cursor: ns-resize; }
+.tablero-asa[data-asa="e"] { right: calc(var(--tablero-agarre) / -2); top: calc(50% - var(--tablero-agarre) / 2); cursor: ew-resize; }
+.tablero-asa[data-asa="w"] { left: calc(var(--tablero-agarre) / -2); top: calc(50% - var(--tablero-agarre) / 2); cursor: ew-resize; }
+.tablero-asa[data-asa="ne"] { top: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); right: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nesw-resize; }
+.tablero-asa[data-asa="sw"] { bottom: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); left: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nesw-resize; }
+.tablero-asa[data-asa="nw"] { top: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); left: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nwse-resize; }
+.tablero-asa[data-asa="se"] { right: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); bottom: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nwse-resize; }
+
+.tablero-celda-medida {
+  position: absolute;
+  right: var(--pulso-space-3);
+  bottom: var(--pulso-space-3);
+  z-index: 2;
+  padding: 2px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-text);
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Título en sitio: el campo se pone sobre la cabecera del bloque, con su misma letra. */
+.tablero-celda-titulo {
+  z-index: 3;
+  align-self: start;
+  /* El margen de la tarjeta menos el borde y el relleno del campo: la letra cae sobre la del título dibujado. */
+  padding: calc(var(--pulso-space-3) - 3px) var(--pulso-space-3) 0;
+}
+
+.tablero-celda-titulo > .tablero-texto-en-sitio {
+  width: 100%;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.tablero-guias {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.tablero-guia {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-guia.is-x {
+  bottom: 0;
+  width: 1px;
+}
+
+.tablero-guia.is-y {
+  right: 0;
+  height: 1px;
+}
+
+.tablero-marco-seleccion {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 4;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 10%, transparent);
+  box-shadow: inset 0 0 0 1px var(--module-accent, var(--pulso-primary));
+  pointer-events: none;
+}
+
+/* Fantasma del arrastre: la réplica del bloque, levantada. Solo transform y opacidad. */
+.tablero-fantasma {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--tb-radio);
+  box-shadow: var(--pulso-shadow-med);
+  cursor: grabbing;
+  transform: scale(1.02);
+  transition: transform var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tablero-fantasma > .tb-bloque {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: hidden;
+}
+
+@starting-style {
+  .tablero-fantasma {
+    transform: none;
+  }
+}
+
+.tablero-fantasma-grupo {
+  position: absolute;
+  top: calc(-1 * var(--pulso-space-3));
+  right: var(--pulso-space-3);
+  padding: 2px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--module-accent, var(--pulso-primary));
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-fantasma {
+    transform: none;
+    transition: none;
+  }
+
+  .tablero-asa::before {
+    transition: none;
+  }
+
+  .tablero-asa:hover::before {
+    transform: none;
+  }
+}

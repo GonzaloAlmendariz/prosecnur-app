@@ -57,6 +57,7 @@ import { MenuBloque } from "./MenuBloque";
 import { TextoEnSitio } from "./TextoEnSitio";
 import { anunciosDelArrastre, useArrastreLienzo, useVecinosQueCeden } from "./useArrastreLienzo";
 import { useRedimensionar } from "./useRedimensionar";
+import "./lienzo.css";
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
 const SIN_FILTRO: readonly never[] = [];
