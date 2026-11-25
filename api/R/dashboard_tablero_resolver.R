@@ -998,14 +998,8 @@ TABLERO_TOPE_VARIABLES <- 2L
                         .tablero_pregunta_en_aviso(fuente, segmento), paste(excluidas, collapse = ", ")),
       codigos = as.list(excluidas))
   }
-  fuera <- suppressWarnings(as.integer(e$valores_sin_columna))
-  if (length(fuera) == 1L && !is.na(fuera) && fuera > 0L) {
-    out$avisos[[length(out$avisos) + 1L]] <- list(
-      codigo = "segmento_sin_columna",
-      mensaje = sprintf("%d caso(s) tienen en %s un valor que no es ninguna categoría del segmento y quedan fuera de las columnas.",
-                        fuera, .tablero_pregunta_en_aviso(fuente, segmento)),
-      casos = fuera)
-  }
+  # Casos con un valor que no es ningún grupo (dashboard_tablero_casos_fuera.R).
+  out$avisos <- c(out$avisos, .tablero_aviso_segmento_sin_columna(fuente, segmento, e$valores_sin_columna))
   out$celdas <- .tablero_celdas(cod, eti, pct, n, den, estado, segmento_codigo = seg_cod, segmento_etiqueta = seg_eti)
   out$crudo <- list(codigos = cod, etiquetas = eti, n = as.integer(n), pct = as.numeric(pct), estado = estado,
                     denominador = den, segmento_codigo = seg_cod, segmento_etiqueta = seg_eti,
@@ -1110,11 +1104,12 @@ TABLERO_TOPE_VARIABLES <- 2L
   }
   # Casos sin respuesta en la pregunta que parte el cruce (dashboard_tablero_sin_respuesta.R): se deciden una vez,
   # con la base ya protegida, y el aviso de grupos que no suman el total lee esa decisión
-  # (dashboard_tablero_cruce_otra_base.R).
+  # (dashboard_tablero_cruce_otra_base.R). Con la misma regla, los casos de `segmento_sin_columna`.
   sin_respuesta <- NULL
   if (identical(medida, "cruce")) {
     sin_respuesta <- .tablero_sin_respuesta_en_cruce(consulta$cruce, res$cuenta, as.integer(res$base), modo)
-    res$avisos <- c(res$avisos, .tablero_cruce_aviso_otra_base(fuente, var, corte, res$cuenta, minimo, sin_respuesta))
+    res$avisos <- .tablero_avisos_de_cruce_publicables(res$avisos, as.integer(res$base), modo)
+    res$avisos <- c(res$avisos, .tablero_cruce_aviso_otra_base(fuente, var, corte, res$cuenta, modo, sin_respuesta))
   }
   escala <- switch(medida, media = "media", promedio = "media", conteo = "conteo", "proporcion")
   suman_uno <- switch(medida,

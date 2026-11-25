@@ -9,7 +9,8 @@
 #      denominador de ese grupo en el cruce.
 #   2. Sin exclusiones, y sin filtro, no avisan.
 #   3. En modo estricto no va si la diferencia es menor que `suprimir` (serían los casos excluidos dentro del
-#      filtro); en modo aviso sí.
+#      filtro, una celda); en modo aviso sí. La decisión del 2026-11-25 sobre los casos sin respuesta no cambia esta
+#      regla: con 5 o más de diferencia va también en estricto.
 #   4. Viaja en el paquete: sus claves están en la lista cerrada y el estado con filtro lo trae.
 
 source("setup-load-all.R")
@@ -125,6 +126,18 @@ test_that("en estricto una diferencia menor que suprimir no se escribe; en aviso
   expect_lt(a[[1]]$base_analitica - a[[1]]$base_cruces, 5L)
   .tbc_guardar(sid, .tbc_doc("estricta"))
   expect_length(.tbc_aviso(.tbc_resolver(sid, q)), 0L)
+  # Esos 1 o 2 casos son las personas de sexo "Otro" de ese nivel educativo: la celda que la frecuencia de sexo con
+  # el mismo filtro no publica.
+  sexo <- .tbc_resolver(sid, list(medida = "frecuencia", variables = list("E2_sex"), filtro = list(variable = "M3_edu", codigo = edu)))
+  otro <- Find(function(c) identical(c$codigo, "3"), sexo$celdas)
+  expect_identical(otro$estado, "suprimida")
+  expect_true(is.na(otro$n))
+  # Con 5 o más casos de diferencia (Ate excluida: 640 y 538) el aviso va también en estricto.
+  .tbc_cruces(sid, .TBC_ATE)
+  .tbc_guardar(sid, .tbc_doc("estricta"))
+  b <- .tbc_aviso(.tbc_resolver(sid, list(medida = "frecuencia", variables = list("A1_leg"), filtro = .tbc_grupo("1"))))
+  expect_length(b, 1L)
+  expect_identical(c(b[[1]]$base_analitica, b[[1]]$base_cruces), c(640L, 538L))
 })
 
 test_that("el aviso viaja en el paquete: claves en la lista cerrada y en el estado con filtro (acnur_acg)", {

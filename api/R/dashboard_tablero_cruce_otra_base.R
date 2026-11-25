@@ -30,16 +30,22 @@
 # El promedio por grupo tampoco lo lleva: su base cuenta solo respuestas sustantivas y su Total se cuenta con otra
 # regla (pendiente declarado en la sección 22).
 #
-# Casos sin respuesta protegidos (K4 de la revisión de contratos del 2026-11-25). El número de casos sin respuesta
-# lo decide una sola función, `.tablero_sin_respuesta_en_cruce` (dashboard_tablero_sin_respuesta.R), y el aviso
-# recibe su salida: `sin_respuesta` es `casos` de ese campo, no otra cuenta. Si el campo va protegido
-# ("menos_del_minimo"), el aviso lleva `sin_respuesta` null y su mensaje nombra las causas sin el número de ninguna:
-# con las dos bases y el número de las demás causas se despejaría el protegido restando. `base_total` y
-# `base_grupos` siguen, porque las publican la frecuencia sin comparar y cada grupo.
-# Lo que este aviso no cierra: el resultado publica además la base del cruce y, en `segmento_sin_columna`, los
-# valores que no son ningún grupo; base del cruce menos la suma de las bases de los grupos menos esos valores da
-# el mismo número, y `base_grupos` suma también la base de un grupo que no la publica. Cerrarlo pide decidir si la
-# fila de bases de un cruce lleva supresión complementaria: es una decisión de producto que no está tomada.
+# Qué número de cada causa escribe (decisión del dueño del producto del 2026-11-25; la regla está en
+# dashboard_tablero_casos_fuera.R). El número de casos sin respuesta lo decide una sola función,
+# `.tablero_sin_respuesta_en_cruce` (dashboard_tablero_sin_respuesta.R), y el aviso recibe su salida:
+# `sin_respuesta` es `casos` de ese campo, no otra cuenta. Ese campo es publicable siempre que el cruce publique su
+# base, también en protección estricta y con 1 a 4 casos, así que el mensaje escribe cada causa con su número en
+# los dos modos. Los casos que Cruces quita y los que tienen un valor que no es ningún grupo van con la misma regla
+# (`.tablero_casos_de_cruces_se_publican`): sin filtro salen restando bases que se publican por diseño. Si el cruce
+# no publica su base, o el total no publica la suya, el aviso no va.
+#
+# Lo que la decisión no cubre y queda como estaba (fila A1 del checklist del Dashboard): `base_grupos` suma también
+# la base de un grupo con menos casos que `suprimir`, que el cruce no publica (sus celdas van suprimidas y con ellas
+# su `denominador`). Con las bases de los demás grupos sale restando, y sale igual sin este aviso: la base del cruce
+# menos los casos sin respuesta menos los valores sin columna es la misma suma. Es el número de casos de una
+# respuesta concreta de la pregunta de los grupos. Ocultarlo pide supresión complementaria en la fila de bases
+# (ocultar la base de otro grupo y, con ella, todas sus cifras, porque de un porcentaje y sus casos sale su base),
+# y esa decisión de producto no está tomada.
 
 TABLERO_AVISO_GRUPOS_OTRA_BASE <- "grupos_sobre_otra_base"
 
@@ -76,59 +82,44 @@ TABLERO_AVISO_GRUPOS_OTRA_BASE <- "grupos_sobre_otra_base"
 #' @param fuente Fuente del resolver (la base analítica, la del gráfico sin comparar).
 #' @param var Pregunta del cruce. @param corte Corte efectivo del cruce: el total se cuenta con el mismo.
 #' @param cuenta `.tablero_cruce_cuenta` del cruce.
-#' @param minimo Umbrales ya ajustados al modo (`.tablero_modo`): en modo aviso, cero.
+#' @param modo `.tablero_modo` de la fuente, con los umbrales del documento en estricto.
 #' @param campo `sin_respuesta_en_cruce` del mismo cruce (`.tablero_sin_respuesta_en_cruce`): obligatorio, porque
-#'   el número de casos sin respuesta se publica o se protege en un solo lugar.
+#'   el número de casos sin respuesta se decide en un solo lugar.
 #' @return Lista con cero o un aviso `{codigo, mensaje, base_total, base_grupos, sin_respuesta}`.
 #' @keywords internal
-.tablero_cruce_aviso_otra_base <- function(fuente, var, corte, cuenta, minimo, campo) {
+.tablero_cruce_aviso_otra_base <- function(fuente, var, corte, cuenta, modo, campo) {
   if (is.null(cuenta) || isTRUE(cuenta$multiple_segmento) || !isTRUE(cuenta$grano_de_la_base)) return(list())
   if (!is.list(campo) || !isTRUE(campo$estado %in% TABLERO_SIN_RESPUESTA_ESTADOS)) {
     stop_internal("El aviso de dos bases de un cruce necesita su campo de casos sin respuesta ya decidido.")
   }
   # El cruce no publica su base (bajo `suprimir` o cerrado por la protección entre estados): el aviso tampoco la escribe.
-  if (!identical(campo$estado, "publicable") && !identical(campo$motivo, "menos_del_minimo")) return(list())
+  if (!identical(campo$estado, "publicable")) return(list())
   if (!.has_var_or_dummies(fuente$data, var)) return(list())
   base_total <- .frecuencias_base_categorica(.tablero_filtrar(fuente$data, corte), var, survey = fuente$survey,
                                              orders_list = fuente$orders_list, mostrar_todo = fuente$mostrar_todo,
                                              codigos_solo_si_presentes = fuente$codigos_especiales)
   if (base_total == cuenta$base_grupos + cuenta$sin_respuesta) return(list())
-  # En modo estricto una base menor que `suprimir` no se publica: el aviso tampoco la escribe.
-  suprimir <- as.integer(minimo$suprimir %||% 0L)
-  if (min(base_total, cuenta$base_cruce) < suprimir) return(list())
-  protegido <- !identical(campo$estado, "publicable")
+  # Una base que no se publica no se escribe; los casos que Cruces quita, con su regla (dashboard_tablero_casos_fuera.R).
+  if (!.tablero_casos_de_cruces_se_publican(base_total, cuenta$base_cruce, corte, modo)) return(list())
   list(list(codigo = TABLERO_AVISO_GRUPOS_OTRA_BASE,
-            mensaje = .tablero_cruce_mensaje_otra_base(base_total, cuenta, if (protegido) suprimir else NULL),
+            mensaje = .tablero_cruce_mensaje_otra_base(base_total, cuenta),
             base_total = as.integer(base_total), base_grupos = as.integer(cuenta$base_grupos),
             sin_respuesta = as.integer(campo$casos)))
 }
 
 # "Los grupos suman 1,038 casos y el total, 1,283: la base de Cruces tiene 245 casos menos, porque ...". Cada
 # causa con su número; los casos sin respuesta en la pregunta de comparación se nombran aparte.
-#
-# Con `protegido_bajo` (el mínimo de casos, cuando los casos sin respuesta van protegidos), las mismas causas y
-# ninguna con su número: "Los grupos suman 297 casos y el total, 310: la base de Cruces tiene menos casos, porque
-# ..., y hay casos que no respondieron la pregunta de los grupos. No se escribe el número de cada causa porque
-# quienes no respondieron son menos de 5."
-.tablero_cruce_mensaje_otra_base <- function(base_total, cuenta, protegido_bajo = NULL) {
-  cifra <- function(x) format(as.integer(x), big.mark = ",", trim = TRUE)
-  casos <- function(x) sprintf("%s %s", cifra(x), if (abs(x) == 1L) "caso" else "casos")
+.tablero_cruce_mensaje_otra_base <- function(base_total, cuenta) {
+  casos <- .tablero_aviso_casos   # dashboard_tablero_avisos_texto.R
   quitados <- base_total - cuenta$base_cruce
-  por_exclusiones <- "porque sus exclusiones de categorías quitan casos de toda la base"
-  causas <- if (is.null(protegido_bajo)) c(
-    if (quitados > 0L) sprintf("la base de Cruces tiene %s menos, %s", casos(quitados), por_exclusiones),
+  causas <- c(
+    if (quitados > 0L) sprintf("la base de Cruces tiene %s menos, porque sus exclusiones de categorías quitan casos de toda la base",
+                               casos(quitados)),
     if (quitados < 0L) sprintf("la base de Cruces tiene %s más que la del total", casos(-quitados)),
     if (cuenta$fuera > 0L) sprintf("%s %s en la pregunta de los grupos un valor que no es ninguno de ellos",
                                    casos(cuenta$fuera), if (cuenta$fuera == 1L) "tiene" else "tienen"),
     if (cuenta$sin_respuesta > 0L) sprintf("%s no %s la pregunta de los grupos", casos(cuenta$sin_respuesta),
                                            if (cuenta$sin_respuesta == 1L) "respondió" else "respondieron"))
-  else c(
-    if (quitados > 0L) paste("la base de Cruces tiene menos casos,", por_exclusiones),
-    if (quitados < 0L) "la base de Cruces tiene más casos que la del total",
-    if (cuenta$fuera > 0L) "hay casos con un valor en la pregunta de los grupos que no es ninguno de ellos",
-    "hay casos que no respondieron la pregunta de los grupos")
-  cola <- if (is.null(protegido_bajo)) "" else {
-    sprintf(" No se escribe el número de cada causa porque quienes no respondieron son menos de %s.", cifra(protegido_bajo))
-  }
-  sprintf("Los grupos suman %s y el total, %s: %s.%s", casos(cuenta$base_grupos), cifra(base_total), .sig_lista_y(causas), cola)
+  sprintf("Los grupos suman %s y el total, %s: %s.", casos(cuenta$base_grupos), .tablero_aviso_cifra(base_total),
+          .sig_lista_y(causas))
 }

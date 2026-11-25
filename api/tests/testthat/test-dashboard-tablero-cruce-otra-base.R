@@ -59,9 +59,9 @@ source("setup-load-all.R")
 # El aviso con una cuenta dada. Su número de casos sin respuesta lo decide `.tablero_sin_respuesta_en_cruce`
 # (dashboard_tablero_sin_respuesta.R) y el aviso lo recibe: aquí se arma como lo hace el resolver.
 .tco_aviso_de <- function(f, var, cuenta, minimo) {
-  campo <- .tablero_sin_respuesta_en_cruce("grupos", cuenta, cuenta$base_cruce,
-                                           list(estricta = minimo$suprimir > 0L, minimo = minimo))
-  .tablero_cruce_aviso_otra_base(f, var, list(), cuenta, minimo, campo)
+  modo <- list(estricta = minimo$suprimir > 0L, minimo = minimo)
+  campo <- .tablero_sin_respuesta_en_cruce("grupos", cuenta, cuenta$base_cruce, modo)
+  .tablero_cruce_aviso_otra_base(f, var, list(), cuenta, modo, campo)
 }
 
 # Suma de las bases de los grupos que publica el cruce: el `denominador` de una celda de cada columna (sección 19).

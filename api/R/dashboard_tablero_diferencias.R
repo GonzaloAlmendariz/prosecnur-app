@@ -225,7 +225,8 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
   regla <- sig$regla
   ctx <- list(fuente = fuente, fijos = fijos, minimo = minimo, filtros = filtros, agrupaciones = agrupaciones,
               regla = regla, familia = sig$familia, rotulos = rotulos, excluidas = as.character(excluidas),
-              estricta = .tablero_modo(fuente, .tablero_minimo_normalizar(minimo))$estricta)
+              modo = .tablero_modo(fuente, .tablero_minimo_normalizar(minimo)))
+  ctx$estricta <- ctx$modo$estricta
   if (entrada$variable %in% ctx$excluidas) {
     .tablero_dif_error(409, sprintf("'%s' está entre las preguntas excluidas del tablero.", entrada$variable),
                        variable = entrada$variable, motivo = "excluida")
@@ -353,12 +354,8 @@ TABLERO_DIFERENCIAS_TOTAL <- "total"
                         codigo, paste(sprintf("'%s'", setdiff(f1$codigos, codigo)), collapse = ", ")),
       codigos = as.list(f1$codigos))
   }
-  if (nrow(fc$data) != nrow(ctx$fuente$data)) {
-    avisos[[length(avisos) + 1L]] <- list(codigo = "total_sobre_otra_base",
-      mensaje = sprintf("Cruces trabaja sobre %d casos y la base analítica sobre %d (exclusiones de Cruces): el total es el de la base analítica y los grupos, el de Cruces.",
-                        nrow(fc$data), nrow(ctx$fuente$data)),
-      casos_cruces = nrow(fc$data), casos_analitica = nrow(ctx$fuente$data))
-  }
+  # Las dos bases de la tarjeta, en casos y con su corte (dashboard_tablero_diferencias_otra_base.R).
+  avisos <- c(avisos, .tablero_dif_aviso_total_otra_base(ctx$fuente, fc, cruce$corte, ctx$modo))
   # La prueba, salvo lo que no se prueba por diseño.
   ap <- if (es_grupo) .tablero_dif_agrupacion_prueba(o1$grupo, var, data, fs$orders_list, regla) else NULL
   se_prueba <- if (es_grupo) ap$se_prueba else length(.sig_filas_a_probar(f1$fila, ind$codigos, regla)) > 0L

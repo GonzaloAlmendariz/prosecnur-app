@@ -29,16 +29,26 @@
 # (`base` de cada área y `sin_respuesta_en_cruce` del resultado).
 #
 # Publicación. Viajan siempre, también sin `mostrar_casos`: son conteos del territorio, como la base de un gráfico,
-# y no los casos de una celda. En modo aviso no se oculta ninguno. En protección estricta rige la regla de las
-# celdas (`.tablero_aplicar_minimo`, dashboard_tablero_resolver.R):
+# y no los casos de una celda. En modo aviso no se oculta ninguno. En protección estricta:
 #   - con `casos_total` menor que `suprimir` no se publica ninguno (todos null);
-#   - un número de 1 a `suprimir - 1` casos no se publica; un cero sí;
-#   - ninguna resta de este bloque da un número oculto: si de `casos_en_mapa` y `casos_fuera` queda oculto uno, se
-#     oculta el otro; si de las tres causas queda oculta una sola y `casos_fuera` se publica, se oculta además la
-#     visible con menos casos; y si `casos_fuera` queda oculto, también su causa con casos más chica.
-# Lo que esta regla no cierra, igual que en un cruce: el resultado de un mapa de cobertura publica la base de la
-# pregunta territorial y el paquete, los casos de cada estado; su resta son los casos sin respuesta (deuda escrita en
-# el ADR 0151, sección 7, y en la nota de la revisión de contratos).
+#   - `sin_respuesta` se publica, sea cual sea su tamaño, siempre que se publiquen las dos bases de cuya resta sale:
+#     `casos_total` y la base de la pregunta territorial (casos_total menos sin_respuesta, que el mapa de cobertura
+#     publica en `base` cuando no es menor que `suprimir`). Es la decisión del dueño del producto del 2026-11-25
+#     (`.tablero_casos_fuera_se_publican`, dashboard_tablero_casos_fuera.R): no dice la respuesta de nadie y ocultarlo
+#     no protege nada;
+#   - con eso, los demás números cuentan a quienes respondieron y siguen la regla de las celdas
+#     (`.tablero_aplicar_minimo`, dashboard_tablero_resolver.R) sobre la base de la pregunta territorial:
+#     `casos_en_mapa`, `sin_ubigeo` y `sin_poligono` no se publican con 1 a `suprimir - 1` casos, y `casos_fuera` no
+#     se publica si no se publica la suma de `sin_ubigeo` y `sin_poligono`. Una opción sola sin área es el número de
+#     casos de esa opción: la decisión no la toca. Si de `casos_en_mapa` y `casos_fuera` queda oculto uno, se oculta
+#     el otro; si de `sin_ubigeo` y `sin_poligono` queda oculto uno, se oculta el otro; y si `casos_fuera` queda
+#     oculto, también su causa con casos más chica;
+#   - si la pregunta territorial la respondieron menos casos que `suprimir`, su base no se publica y los casos sin
+#     respuesta no salen de ninguna resta: rige la regla de las celdas sobre los cinco números, la de antes de la
+#     decisión (un número de 1 a `suprimir - 1` no se publica; si de `casos_en_mapa` y `casos_fuera` queda oculto
+#     uno, se oculta el otro; y de las tres causas no queda oculta una sola);
+#   - un cero se publica siempre que se publique `casos_total`: una causa "suprimida" tiene casos;
+#   - ninguna resta de este bloque da un número oculto.
 
 TABLERO_GEO_CASOS_MOTIVOS <- c("sin_respuesta", "sin_ubigeo", "sin_poligono")
 
@@ -76,25 +86,40 @@ TABLERO_GEO_CASOS_MOTIVOS <- c("sin_respuesta", "sin_ubigeo", "sin_poligono")
 
 #' Qué números de los casos del territorio se publican (TRUE) en el modo del estudio
 #'
-#' La regla de las celdas, en una sola función con la de los demás bloques (`.tablero_aplicar_minimo`): dos sumas,
-#' `total = en_mapa + fuera` y `fuera = sin_respuesta + sin_ubigeo + sin_poligono`.
+#' Con la base de la pregunta territorial publicada, los casos sin respuesta van con la regla de los conteos que no
+#' dicen la respuesta de nadie (`.tablero_casos_fuera_se_publican`) y los demás, con la regla de las celdas
+#' (`.tablero_aplicar_minimo`, la de los demás bloques) sobre dos sumas: quienes respondieron son los casos en el
+#' mapa más los de fuera con respuesta, y estos son `sin_ubigeo` más `sin_poligono`. Sin esa base publicada, la
+#' regla de las celdas sobre las dos sumas de siempre: `total = en_mapa + fuera` y
+#' `fuera = sin_respuesta + sin_ubigeo + sin_poligono`.
 #' @param conteo `.tablero_geo_casos_contar`. @param modo `.tablero_modo` de la fuente.
 #' @return Vector lógico con nombres `total, en_mapa, fuera, sin_respuesta, sin_ubigeo, sin_poligono`.
 #' @keywords internal
 .tablero_geo_casos_visibles <- function(conteo, modo) {
-  fuera <- conteo$sin_respuesta + conteo$sin_ubigeo + conteo$sin_poligono
-  n <- c(en_mapa = conteo$en_mapa, fuera = fuera, sin_respuesta = conteo$sin_respuesta,
-         sin_ubigeo = conteo$sin_ubigeo, sin_poligono = conteo$sin_poligono)
-  if (!isTRUE(modo$estricta)) return(c(total = TRUE, n >= 0L))
+  claves <- c("total", "en_mapa", "fuera", TABLERO_GEO_CASOS_MOTIVOS)
+  visible <- stats::setNames(rep(.tablero_casos_fuera_se_publican(conteo$total, modo), length(claves)), claves)
+  if (!isTRUE(modo$estricta) || !visible[["total"]]) return(visible)
   minimo <- list(suprimir = as.integer(modo$minimo$suprimir %||% 0L), insuficiente = 0L)
-  if (conteo$total < minimo$suprimir) return(c(total = FALSE, n < 0L))
-  estado <- .tablero_aplicar_minimo(unname(n), conteo$total, minimo,
-                                    list(list(idx = 1:2, total = conteo$total), list(idx = 3:5, total = fuera)))
-  visible <- stats::setNames(estado != "suprimida", names(n))
+  respondieron <- conteo$total - conteo$sin_respuesta
+  con_respuesta <- conteo$sin_ubigeo + conteo$sin_poligono
+  if (.tablero_casos_fuera_se_publican(c(conteo$total, respondieron), modo)) {
+    # Los casos sin respuesta quedan a la vista: `casos_fuera` se publica si se publica su otra parte.
+    n <- c(en_mapa = conteo$en_mapa, fuera = con_respuesta, sin_ubigeo = conteo$sin_ubigeo, sin_poligono = conteo$sin_poligono)
+    estado <- .tablero_aplicar_minimo(unname(n), respondieron, minimo,
+                                      list(list(idx = 1:2, total = respondieron), list(idx = 3:4, total = con_respuesta)))
+  } else {
+    fuera <- conteo$sin_respuesta + con_respuesta
+    n <- c(en_mapa = conteo$en_mapa, fuera = fuera, sin_respuesta = conteo$sin_respuesta,
+           sin_ubigeo = conteo$sin_ubigeo, sin_poligono = conteo$sin_poligono)
+    estado <- .tablero_aplicar_minimo(unname(n), conteo$total, minimo,
+                                      list(list(idx = 1:2, total = conteo$total), list(idx = 3:5, total = fuera)))
+  }
+  visible[names(n)] <- estado != "suprimida"
   # `fuera` oculto con todas sus causas a la vista se sabría sumándolas: se oculta la causa con casos más chica.
-  causas <- TABLERO_GEO_CASOS_MOTIVOS[n[TABLERO_GEO_CASOS_MOTIVOS] > 0L]
+  causas <- setdiff(names(n), c("en_mapa", "fuera"))
+  causas <- causas[n[causas] > 0L]
   if (!visible[["fuera"]] && length(causas) && all(visible[causas])) visible[[causas[which.min(n[causas])]]] <- FALSE
-  c(total = TRUE, visible)
+  visible
 }
 
 #' Campos de casos de `territorio.cuentas` (forma en la cabecera del archivo)

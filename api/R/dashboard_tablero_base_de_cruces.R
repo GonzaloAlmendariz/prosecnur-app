@@ -23,8 +23,17 @@
 #
 # Cuándo va. Cuando Cruces tiene configurada alguna exclusión de categorías (sin ninguna, sus filas son las de la
 # base analítica) y las dos bases, contadas, son distintas. En modo estricto no va si alguna de las dos es menor
-# que `suprimir` o si su diferencia es menor que `suprimir`: la diferencia son los casos excluidos dentro del
-# filtro, una celda que el cruce protege.
+# que `suprimir` o si su diferencia es menor que `suprimir`.
+#
+# Por qué aquí sí cuenta el tamaño de la diferencia (fila A2 del checklist del Dashboard; la regla, en
+# `.tablero_casos_de_cruces_se_publican`, dashboard_tablero_casos_fuera.R). La decisión del dueño del producto del
+# 2026-11-25 deja de proteger los conteos que salen restando bases publicadas y no dicen la respuesta de nadie. La
+# diferencia de este aviso no es de esa clase: son los casos de las categorías excluidas dentro del filtro (con
+# "Otro" excluido de sexo y el filtro de un nivel educativo, las personas de sexo "Otro" de ese nivel), una celda
+# que la frecuencia con ese filtro suprime, y no sale de ninguna otra cifra: la base de Cruces con filtro solo la
+# publica este aviso, porque un cruce con filtro no se publica cuando Cruces quita filas. El aviso hermano de un
+# cruce sin filtro (`grupos_sobre_otra_base`) sí escribe los casos que Cruces quita, porque ahí salen restando la
+# base del total y la del cruce, que se publican por diseño.
 
 TABLERO_AVISO_BASE_DE_CRUCES <- "base_de_cruces_distinta"
 
@@ -89,10 +98,7 @@ TABLERO_AVISO_BASE_DE_CRUCES <- "base_de_cruces_distinta"
   base_c <- as.integer(.tablero_base_de_cruces_contar(fuente, .tablero_filtrar(dc, corte), consulta, var,
                                                       as.character(unlist(out$codigos))))
   if (identical(base_a, base_c)) return(list())
-  if (isTRUE(modo$estricta)) {
-    sup <- as.integer(modo$minimo$suprimir %||% 0L)
-    if (min(base_a, base_c) < sup || abs(base_a - base_c) < sup) return(list())
-  }
+  if (!.tablero_casos_de_cruces_se_publican(base_a, base_c, corte, modo)) return(list())
   list(list(codigo = TABLERO_AVISO_BASE_DE_CRUCES, mensaje = .tablero_base_de_cruces_mensaje(base_a, base_c),
             base_analitica = base_a, base_cruces = base_c))
 }
@@ -100,8 +106,7 @@ TABLERO_AVISO_BASE_DE_CRUCES <- "base_de_cruces_distinta"
 # "Esta cifra se calcula sobre la base analítica: 640 casos con este filtro. En Cruces el mismo filtro tiene 538,
 # porque sus exclusiones de categorías quitan casos de toda la base; los grupos de un cruce se cuentan sobre esa base."
 .tablero_base_de_cruces_mensaje <- function(base_a, base_c) {
-  cifra <- function(x) format(as.integer(x), big.mark = ",", trim = TRUE)
-  casos <- function(x) sprintf("%s %s", cifra(x), if (abs(x) == 1L) "caso" else "casos")
+  cifra <- .tablero_aviso_cifra; casos <- .tablero_aviso_casos   # dashboard_tablero_avisos_texto.R
   causa <- if (base_c < base_a) {
     sprintf("En Cruces el mismo filtro tiene %s, porque sus exclusiones de categorías quitan casos de toda la base", cifra(base_c))
   } else {
