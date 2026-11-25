@@ -9,6 +9,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 import { DURACION_DE_LA_CUENTA_MS, textoConCifra } from "./cifrasQueEsperan";
+import { ENTRADA_DEL_TEXTO_MS, ESPERA_DEL_TEXTO_MS } from "./marcoQueCambia";
 import { avanceDeLaCurva, CURVA_DEL_RECORRIDO, DESFASE_DEL_RECORRIDO_MS, DURACION_DEL_RECORRIDO_MS, valorEnElRecorrido } from "./movimientoDelRecorrido";
 import { CURVA_DE_FOCO } from "./vueloDeFoco";
 import { CURVA_DE_VUELO, DURACION_DE_VUELO_MS } from "./vuelo";
@@ -72,6 +73,36 @@ describe("una sola curva y una sola duración en Presentar", () => {
     const fundido = /\.tb-esc-capa\.is-saliendo\[data-llegada="fundido"\]\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
     expect(fundido).toContain("var(--motion-ease-recorrido)");
     expect(hoja("foco.css")).not.toMatch(/translate 520ms/);
+  });
+
+  it("al viajar, el titular anterior sigue a la vista, atenuado, hasta que el nuevo empieza; nunca se ven los dos", () => {
+    const css = hoja("escenario.css");
+    const regla = /\.tb-esc-capa\.is-saliendo:not\(\[data-llegada="fundido"\]\) \.tb-esc-cab\s*\{([^}]*)\}/.exec(css)?.[1] ?? "";
+    const dur = Number(/tb-esc-sale-titular (\d+)ms/.exec(regla)?.[1]);
+    const cuadros = [...(/@keyframes tb-esc-sale-titular\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "").matchAll(/(\d+)%\s*\{\s*opacity:\s*([\d.]+);/g)].map((m) => ({ t: (Number(m[1]) / 100) * dur, op: Number(m[2]) }));
+    const opacidad = (t: number) => {
+      const i = cuadros.findIndex((c) => c.t >= t);
+      if (i < 0) return cuadros[cuadros.length - 1]?.op ?? 0;
+      if (i === 0) return cuadros[0].op;
+      const a = cuadros[i - 1];
+      const b = cuadros[i];
+      return a.op + ((b.op - a.op) * (t - a.t)) / (b.t - a.t || 1);
+    };
+    const nuevo = (t: number) => Math.max(0, (t - ESPERA_DEL_TEXTO_MS) / (ENTRADA_DEL_TEXTO_MS - ESPERA_DEL_TEXTO_MS));
+    // A los 90 ms (el cuadro en blanco de la tira 01) el anterior se lee atenuado.
+    expect(opacidad(90)).toBeGreaterThanOrEqual(0.3);
+    for (let t = 0; t <= ESPERA_DEL_TEXTO_MS; t += 10) expect(opacidad(t) + nuevo(t)).toBeGreaterThanOrEqual(0.3);
+    // Cuando el nuevo pasa del 3 %, el anterior ya se fue.
+    for (let t = 0; t <= ENTRADA_DEL_TEXTO_MS; t += 5) if (nuevo(t) > 0.03) expect(opacidad(t)).toBe(0);
+  });
+
+  it("la tarjeta de diferencias y los gráficos que se corren a su lado van con la curva y la duración del recorrido", () => {
+    const css = hoja("tarjeta.css");
+    for (const sel of ["\\.tb-tarj", "\\.tb-esc-bloques"]) {
+      const regla = new RegExp(`${sel}\\s*\\{([^}]*translate:[^}]*)\\}`).exec(css)?.[1] ?? "";
+      expect(regla).toContain("transition: translate var(--motion-recorrido) var(--motion-ease-recorrido)");
+    }
+    expect(css).not.toMatch(/translate \d+ms var\(--motion-ease-out\)/);
   });
 
   it("la hoja del escenario no termina en un selector sin regla (todo lo que se agregue detrás quedaría muerto)", () => {

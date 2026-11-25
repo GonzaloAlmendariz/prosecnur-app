@@ -5,12 +5,12 @@
 
 .tb-tarj {
   translate: 0 var(--esc-lateral-y, 0px);
-  transition: translate 520ms var(--motion-ease-out);
+  transition: translate var(--motion-recorrido) var(--motion-ease-recorrido);
 }
 
 .tb-esc-bloques {
   translate: 0 var(--esc-graficos-y, 0px);
-  transition: translate 520ms var(--motion-ease-out);
+  transition: translate var(--motion-recorrido) var(--motion-ease-recorrido);
 }
 
 .tb-esc-marco[data-movimiento="reducido"] :is(.tb-esc-bloques, .tb-esc-lateral > .tb-tarj) {

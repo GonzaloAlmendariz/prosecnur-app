@@ -18,6 +18,32 @@ export const DESFASE_DEL_RECORRIDO_MS = 60;
 /** Cambio de página: la vista general de la página nueva se queda este tiempo después de su vuelo (prototipo, `ir`). */
 export const PAUSA_EN_LA_VISTA_GENERAL_MS = 760;
 
+/**
+ * Comparar (prototipo de comparar, `partir.js` y `directa.js`, tabla de la guía): cada transformación dura un múltiplo
+ * del ritmo del recorrido, con la misma curva. Los múltiplos conservan las duraciones medidas del prototipo con el ritmo
+ * de 520 ms; si el ritmo cambia, todas cambian con él.
+ *
+ * - `simple`: partir a grupos, un grupo más o menos, de barras pegadas a puntos (520 ms).
+ * - `dosTiempos`: de anillo a anillos, otra pregunta con la misma forma (640 ms).
+ * - `conFicha`: otra forma, la marca se recoge en una ficha que viaja (700 ms).
+ * - `tresTiempos`: de anillo a barra pasando por el total, en la división (760 ms).
+ * - `retoma`: un cambio que llega a mitad de otro parte de lo que se ve (420 ms).
+ * - `fundido`: la animación "Fundido" y el movimiento reducido (340 ms).
+ */
+export const MULTIPLOS_AL_COMPARAR = {
+  simple: 1,
+  dosTiempos: 16 / 13,
+  conFicha: 35 / 26,
+  tresTiempos: 19 / 13,
+  retoma: 21 / 26,
+  fundido: 17 / 26,
+} as const;
+
+export type TiempoAlComparar = keyof typeof MULTIPLOS_AL_COMPARAR;
+
+/** Duración en ms de una transformación al comparar: su múltiplo del ritmo del recorrido. */
+export const duracionAlComparar = (t: TiempoAlComparar): number => Math.round(DURACION_DEL_RECORRIDO_MS * MULTIPLOS_AL_COMPARAR[t]);
+
 const bezier = (a: number, b: number, s: number): number => 3 * a * s * (1 - s) ** 2 + 3 * b * s ** 2 * (1 - s) + s ** 3;
 const derivada = (a: number, b: number, s: number): number => 3 * a * (1 - s) ** 2 + 6 * (b - a) * s * (1 - s) + 3 * (1 - b) * s ** 2;
 

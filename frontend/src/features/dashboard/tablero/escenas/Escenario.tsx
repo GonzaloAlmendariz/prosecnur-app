@@ -104,7 +104,8 @@ type VistaDelPaso = { escena: Escena; general: boolean; disparo: number };
 /** El fundido con movimiento reducido: solo opacidad, más corto que el del recorrido. */
 const DURACION_DE_FUNDIDO_REDUCIDO_MS = 240;
 /** La salida de la capa o de sus textos (`tb-esc-sale`), que no se adelanta. */
-const esLaSalida = (a: Animation): boolean => typeof CSSAnimation !== "undefined" && a instanceof CSSAnimation && a.animationName === "tb-esc-sale";
+/** Las salidas de la capa que sale (la de sus textos y la del titular, que se queda atenuado hasta que entra el nuevo). */
+const esLaSalida = (a: Animation): boolean => typeof CSSAnimation !== "undefined" && a instanceof CSSAnimation && (a.animationName === "tb-esc-sale" || a.animationName === "tb-esc-sale-titular");
 const blancoDe = (a: Animation): Element | null => (typeof KeyframeEffect !== "undefined" && a.effect instanceof KeyframeEffect ? a.effect.target : null);
 const ahora = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
 

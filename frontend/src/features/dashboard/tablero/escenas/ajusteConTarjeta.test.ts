@@ -195,9 +195,13 @@ describe("gráficos del mismo tamaño junto a la tarjeta", () => {
 describe("una dona apretada", () => {
   it("va con su leyenda al lado y su anillo nunca queda sin alto", () => {
     const css = hoja("escenario.css");
-    expect(css).toMatch(/\.tb-esc-bloque\[data-compacto\] \.tb-dona \{\s*grid-template-columns: minmax\(5em, 38%\) minmax\(0, 1fr\);/);
+    // La regla vale para el lugar y para la copia del dibujo al comparar (`copiaDeLaPartida.ts`).
+    expect(css).toMatch(/:is\(\.tb-esc-bloque, \.tb-partida-copia\)\[data-compacto\] \.tb-dona \{\s*grid-template-columns: minmax\(5em, 38%\) minmax\(0, 1fr\);/);
     // Va después de la regla del bloque lleno (misma especificidad), que dejaba el marco en cero.
-    expect(css.indexOf('.tb-esc-bloque[data-compacto] .tb-dona-marco {\n  min-height: 5em;')).toBeGreaterThan(css.indexOf('.tb-esc-bloque[data-ajuste="lleno"] .tb-dona-marco'));
+    const compacto = css.indexOf(':is(.tb-esc-bloque, .tb-partida-copia)[data-compacto] .tb-dona-marco {\n  min-height: 5em;');
+    const lleno = css.indexOf(':is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="lleno"] .tb-dona-marco');
+    expect(lleno).toBeGreaterThan(-1);
+    expect(compacto).toBeGreaterThan(lleno);
   });
 });
 

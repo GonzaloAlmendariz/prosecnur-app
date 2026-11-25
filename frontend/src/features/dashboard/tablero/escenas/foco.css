@@ -155,32 +155,32 @@
   padding-right: calc(80 * var(--lam-u));
 }
 
-.tb-esc[data-disposicion] .tb-esc-bloque:not([data-ajuste="lleno"]):not([data-ajuste="foco"]) > .tb-lam-bloque {
+.tb-esc[data-disposicion] :is(.tb-esc-bloque, .tb-partida-copia):not([data-ajuste="lleno"]):not([data-ajuste="foco"]) > .tb-lam-bloque {
   align-items: flex-start;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] > .tb-lam-bloque {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] > .tb-lam-bloque {
   align-items: stretch;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-bloque-cuerpo {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-bloque-cuerpo {
   justify-content: flex-start;
   padding-block: 0;
 }
 
 /* Con la base en el pie del propio gráfico, la leyenda no queda pegada a su filete. */
-.tb-esc:not([data-base-comun]) .tb-esc-bloque[data-ajuste="foco"] .tb-bloque-cuerpo {
+.tb-esc:not([data-base-comun]) :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-bloque-cuerpo {
   padding-bottom: 0.5em;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-bloque-cuerpo::before,
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-bloque-cuerpo::after {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-bloque-cuerpo::before,
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-bloque-cuerpo::after {
   content: none;
 }
 
 /* Las filas se reparten el alto por igual. La barra sale del paso de fila con el cálculo de la escena
    (`escenario.css`); el paso lo pone `ajusteEnFoco.ts` (`--esc-paso`) y el foco tiene sus topes. */
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barras {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-barras {
   flex: 1 1 auto;
   max-height: none;
   grid-auto-rows: 1fr;
@@ -190,34 +190,34 @@
   --esc-grosor-max: 1.5em;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barra {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-barra {
   padding: 0;
   align-content: center;
 }
 
 /* Los rótulos van enteros: en foco la letra baja antes de cortar una opción. */
-.tb-esc[data-disposicion] .tb-esc-bloque:not([data-compacto]) :is(.tb-barra-rot, .tb-escala-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-dona-ley-rot) {
+.tb-esc[data-disposicion] :is(.tb-esc-bloque, .tb-partida-copia):not([data-compacto]) :is(.tb-barra-rot, .tb-escala-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-dona-ley-rot) {
   display: block;
   -webkit-line-clamp: none;
   line-clamp: none;
   overflow: visible;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barra-pista:not(.con-causa):not(.is-conteo) {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-barra-pista:not(.con-causa):not(.is-conteo) {
   border-radius: 0.28em;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barra-relleno {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-barra-relleno {
   border-radius: 0.28em;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] :is(.tb-escala, .tb-cruce, .tb-agrupadas) {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] :is(.tb-escala, .tb-cruce, .tb-agrupadas) {
   flex: 1 1 auto;
   grid-auto-rows: 1fr;
   align-content: stretch;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-agrupada {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-agrupada {
   align-content: center;
 }
 
@@ -233,44 +233,44 @@
   color: var(--tb-texto);
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"]:not([data-foco-justo]) .tb-escala-pista {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"]:not([data-foco-justo]) .tb-escala-pista {
   min-height: 2.4em;
 }
 
 /* Dona: el anillo y la leyenda, dos mitades centradas. */
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-dona:not(.is-conteo) {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-dona:not(.is-conteo) {
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 2em;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-dona-dibujo {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-dona-dibujo {
   width: min(100cqw, 100cqh, 12.5em);
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-dona-ley {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-dona-ley {
   gap: 1em;
 }
 
 /* Mapa: el dibujo toma el alto de la zona, con su lista al lado; sus botones de acercar, con blanco de 44 px. */
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-mapa {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-mapa {
   flex: 1 1 auto;
   min-height: 0;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-mapa-marco {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-mapa-marco {
   height: 100%;
 }
 
 /* Acercado hasta no ver el centro de ningún área, la lista queda vacía y el mapa no se mueve de su lugar. */
 @container tbcuerpo (min-width: 640px) {
-  .tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-mapa:has(.tb-mapa-lienzo.is-acercado):not(:has(> .tb-mapa-numeros)) {
+  .tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-mapa:has(.tb-mapa-lienzo.is-acercado):not(:has(> .tb-mapa-numeros)) {
     grid-template-columns: minmax(0, 1fr) minmax(220px, 34%);
     grid-template-rows: minmax(0, 1fr);
   }
 }
 
 /* Con la letra del foco los números crecen más que el mapa: en su tamaño de lámina dos áreas vecinas no se pisan. */
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-mapa-numero {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] .tb-mapa-numero {
   width: 14px;
   height: 14px;
   font-size: calc(0.72 * var(--pulso-type-body-size));
@@ -292,11 +292,11 @@
 }
 
 /* Líneas y dispersión: el plano toma el alto que quede. */
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] :is(.tb-lineas, .tb-dispersion) {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] :is(.tb-lineas, .tb-dispersion) {
   flex: 1 1 0;
 }
 
-.tb-esc .tb-esc-bloque[data-ajuste="foco"] :is(.tb-lineas-plot, .tb-dispersion-plot) {
+.tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] :is(.tb-lineas-plot, .tb-dispersion-plot) {
   flex: 1 1 0;
   min-height: 60px;
   max-height: none;

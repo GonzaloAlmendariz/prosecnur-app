@@ -20,6 +20,7 @@
  */
 
 import type { AnimacionComparar } from "../modelo/tipos";
+import { DESFASE_DEL_RECORRIDO_MS, duracionAlComparar, PUNTOS_DE_LA_CURVA } from "./movimientoDelRecorrido";
 
 /** Color de una marca, en rgba de 0 a 255 (alfa de 0 a 1). */
 export type Color = readonly [number, number, number, number];
@@ -33,7 +34,12 @@ export type Color = readonly [number, number, number, number];
  */
 export type Marca = {
   k: string;
-  f: "rect" | "arc";
+  /**
+   * `poly`: contorno de `pts` (x, y, x, y...), relleno o, con `trazo`, solo su línea (el contorno de un radar). Una
+   * marca a mitad de camino entre dos clases (una barra que se curva hasta ser su arco) es un `poly` con el contorno
+   * de las dos mezclado.
+   */
+  f: "rect" | "arc" | "poly";
   rol: "total" | "raya" | "dato" | "totalg" | "hilo";
   x: number;
   y: number;
@@ -50,6 +56,16 @@ export type Marca = {
   op: number;
   nace?: string;
   g?: number;
+  /** El código del grupo: con él se empareja un grupo entre dos comparaciones de la misma pregunta. */
+  gc?: string;
+  /** El código de la respuesta, cuando la clave no lo lleva (los tramos de unas apiladas van por su orden). */
+  oc?: string;
+  pts?: readonly number[];
+  /** Línea del contorno (`poly` sin relleno): color y grueso. */
+  trazo?: Color;
+  sw?: number;
+  /** Línea discontinua (el Total punteado de un radar); cambia a mitad de camino, como la trama del prototipo. */
+  dash?: string;
 };
 
 export type Cuadro = { t: number; m: Marca };
@@ -59,8 +75,16 @@ export type Transicion = { dur: number; pistas: Pista[]; cuadro: (t: number) => 
 /** Formas comparadas, como las nombra `formaComparada.ts`: deciden cómo se abre cada marca. */
 export type FormaDeLaPartida = "pegadas" | "puntos" | "apiladas" | "calor" | "calorGirado" | "donas" | "cifras" | "lista" | "tabla" | "superpuestas";
 
-export const DUR = { simple: 520, dosTiempos: 640, fundido: 340 } as const;
-export const ESPERA = 60;
+/** Duraciones al comparar: múltiplos del ritmo del recorrido (`movimientoDelRecorrido.ts`, `MULTIPLOS_AL_COMPARAR`). */
+export const DUR = {
+  simple: duracionAlComparar("simple"),
+  dosTiempos: duracionAlComparar("dosTiempos"),
+  conFicha: duracionAlComparar("conFicha"),
+  tresTiempos: duracionAlComparar("tresTiempos"),
+  retoma: duracionAlComparar("retoma"),
+  fundido: duracionAlComparar("fundido"),
+} as const;
+export const ESPERA = DESFASE_DEL_RECORRIDO_MS;
 /** Con más marcas que esto, cualquier animación se funde (prototipo, `MAX_MARCAS`). */
 export const MAX_MARCAS = 260;
 
@@ -82,8 +106,8 @@ function porBiseccion(x: number, ax: number, bx: number, ay: number, by: number,
   }
   return bez(t, ay, by);
 }
-/** La curva única: `cubic-bezier(0.2, 0, 0, 1)`. */
-export const curva = (x: number): number => porBiseccion(x, 0.2, 0, 0, 1, 18);
+/** La curva única, la del recorrido (`--motion-ease-recorrido`, `cubic-bezier(0.2, 0, 0, 1)`). */
+export const curva = (x: number): number => porBiseccion(x, PUNTOS_DE_LA_CURVA[0], PUNTOS_DE_LA_CURVA[2], PUNTOS_DE_LA_CURVA[1], PUNTOS_DE_LA_CURVA[3], 18);
 /** Entre cuadros clave intermedios: `cubic-bezier(0.45, 0, 0.35, 1)`. */
 export const suave = (x: number): number => porBiseccion(x, 0.45, 0.35, 0, 1, 16);
 
@@ -91,29 +115,124 @@ export const suave = (x: number): number => porBiseccion(x, 0.45, 0.35, 0, 1, 16
 
 const NUMEROS = ["x", "y", "w", "h", "r", "cx", "cy", "r0", "r1", "a0", "a1", "op"] as const;
 
-/** La marca a mitad de camino entre `a` y `b`, en la fracción `p`. El color se mezcla canal por canal. */
-export function mezclar(a: Marca, b: Marca, p: number): Marca {
-  const out: Marca = { ...(p < 0.5 ? a : b) };
-  for (const n of NUMEROS) out[n] = a[n] + (b[n] - a[n]) * p;
-  const c = (i: number) => a.fill[i] + (b.fill[i] - a.fill[i]) * p;
-  out.fill = [c(0), c(1), c(2), c(3)];
+const mezclarColor = (a: Color, b: Color, p: number): Color => [a[0] + (b[0] - a[0]) * p, a[1] + (b[1] - a[1]) * p, a[2] + (b[2] - a[2]) * p, a[3] + (b[3] - a[3]) * p];
+
+/** Puntos del contorno de una marca (`marcas.js` del prototipo): 2N puntos, el borde de arriba y el de abajo. */
+const N_CONTORNO = 24;
+export function contorno(m: Marca): number[] {
+  const pts: number[] = [];
+  if (m.f === "arc") {
+    for (let i = 0; i < N_CONTORNO; i += 1) {
+      const a = m.a0 + ((m.a1 - m.a0) * i) / (N_CONTORNO - 1);
+      pts.push(m.cx + m.r1 * Math.sin(a), m.cy - m.r1 * Math.cos(a));
+    }
+    for (let i = N_CONTORNO - 1; i >= 0; i -= 1) {
+      const a = m.a0 + ((m.a1 - m.a0) * i) / (N_CONTORNO - 1);
+      pts.push(m.cx + m.r0 * Math.sin(a), m.cy - m.r0 * Math.cos(a));
+    }
+    return pts;
+  }
+  if (m.f === "poly") return remuestrear(m.pts ?? [], 2 * N_CONTORNO);
+  const r = Math.max(0, Math.min(m.r, m.w / 2, m.h / 2));
+  const dy = (x: number) => {
+    const d = Math.min(x, m.w - x);
+    return d >= r || r <= 0 ? 0 : r - Math.sqrt(Math.max(0, r * r - (r - d) * (r - d)));
+  };
+  for (let i = 0; i < N_CONTORNO; i += 1) {
+    const x = (m.w * i) / (N_CONTORNO - 1);
+    pts.push(m.x + x, m.y + dy(x));
+  }
+  for (let i = N_CONTORNO - 1; i >= 0; i -= 1) {
+    const x = (m.w * i) / (N_CONTORNO - 1);
+    pts.push(m.x + x, m.y + m.h - dy(x));
+  }
+  return pts;
+}
+
+/** `n` puntos repartidos a lo largo del contorno cerrado `pts`, desde su vértice más a la izquierda. */
+export function remuestrear(pts: readonly number[], n: number): number[] {
+  const P: [number, number][] = [];
+  for (let i = 0; i + 1 < pts.length; i += 2) P.push([pts[i], pts[i + 1]]);
+  if (!P.length) return new Array<number>(2 * n).fill(0);
+  if (P.length * 2 === 2 * n) return [...pts];
+  let ini = 0;
+  P.forEach((p, i) => {
+    if (p[0] < P[ini][0]) ini = i;
+  });
+  const Q = [...P.slice(ini), ...P.slice(0, ini)];
+  Q.push(Q[0]);
+  const L = [0];
+  for (let i = 1; i < Q.length; i += 1) L.push(L[i - 1] + Math.hypot(Q[i][0] - Q[i - 1][0], Q[i][1] - Q[i - 1][1]));
+  const out: number[] = [];
+  let j = 1;
+  for (let i = 0; i < n; i += 1) {
+    const t = (L[L.length - 1] * i) / n;
+    while (j < L.length - 1 && L[j] < t) j += 1;
+    const f = (t - L[j - 1]) / (L[j] - L[j - 1] || 1);
+    out.push(Q[j - 1][0] + (Q[j][0] - Q[j - 1][0]) * f, Q[j - 1][1] + (Q[j][1] - Q[j - 1][1]) * f);
+  }
   return out;
 }
 
-const con = (m: Marca, o: Partial<Marca>): Marca => ({ ...m, ...o });
-const esDato = (m: Marca) => m.rol === "dato" || m.rol === "totalg";
-const esRaya = (m: Marca | undefined): boolean => !!m && m.f === "rect" && Math.min(m.w, m.h) < 4;
+/**
+ * La marca a mitad de camino entre `a` y `b`, en la fracción `p`. El color se mezcla canal por canal. Dos marcas de
+ * la misma clase mezclan su geometría; de clases distintas (una barra y su arco), su contorno: la barra se curva.
+ */
+export function mezclar(a: Marca, b: Marca, p: number): Marca {
+  if (p <= 0 && a.f !== b.f) return { ...a };
+  if (p >= 1 && a.f !== b.f) return { ...b };
+  const out: Marca = { ...(p < 0.5 ? a : b) };
+  for (const n of NUMEROS) out[n] = a[n] + (b[n] - a[n]) * p;
+  out.fill = mezclarColor(a.fill, b.fill, p);
+  if (a.trazo || b.trazo) out.trazo = mezclarColor(a.trazo ?? a.fill, b.trazo ?? b.fill, p);
+  if (a.sw !== undefined || b.sw !== undefined) out.sw = (a.sw ?? 0) + ((b.sw ?? 0) - (a.sw ?? 0)) * p;
+  if (a.f === "poly" && b.f === "poly") {
+    const pa = a.pts ?? [];
+    const pb = b.pts ?? [];
+    const [qa, qb] = pa.length === pb.length ? [pa, pb] : [remuestrear(pa, 2 * N_CONTORNO), remuestrear(pb, 2 * N_CONTORNO)];
+    out.pts = qa.map((v, i) => v + ((qb[i] ?? v) - v) * p);
+  } else if (a.f !== b.f) {
+    const ca = contorno(a);
+    const cb = contorno(b);
+    out.f = "poly";
+    out.pts = ca.map((v, i) => v + ((cb[i] ?? v) - v) * p);
+    out.trazo = undefined;
+  }
+  return out;
+}
+
+/** El trazo (`d` de un `path`) de cualquier marca: caja redondeada, sector de anillo o contorno. */
+export function trazoDeMarca(m: Marca): string {
+  if (m.f === "arc") return trazoDelArco(m);
+  const r2 = (v: number) => Math.round(v * 100) / 100;
+  if (m.f === "poly") {
+    const P = m.pts ?? [];
+    let d = "";
+    for (let i = 0; i + 1 < P.length; i += 2) d += `${i ? "L" : "M"}${r2(P[i])} ${r2(P[i + 1])}`;
+    return d ? `${d}Z` : "";
+  }
+  const w = Math.max(0, m.w);
+  const h = Math.max(0, m.h);
+  if (w < 0.01 || h < 0.01) return "";
+  const r = Math.max(0, Math.min(m.r, w / 2, h / 2));
+  if (r < 0.3) return `M${r2(m.x)} ${r2(m.y)}h${r2(w)}v${r2(h)}h${r2(-w)}Z`;
+  return `M${r2(m.x + r)} ${r2(m.y)}h${r2(w - 2 * r)}a${r2(r)} ${r2(r)} 0 0 1 ${r2(r)} ${r2(r)}v${r2(h - 2 * r)}a${r2(r)} ${r2(r)} 0 0 1 ${r2(-r)} ${r2(r)}h${r2(-(w - 2 * r))}a${r2(r)} ${r2(r)} 0 0 1 ${r2(-r)} ${r2(-r)}v${r2(-(h - 2 * r))}a${r2(r)} ${r2(r)} 0 0 1 ${r2(r)} ${r2(-r)}Z`;
+}
+
+export const con = (m: Marca, o: Partial<Marca>): Marca => ({ ...m, ...o });
+export const esDato = (m: Marca) => m.rol === "dato" || m.rol === "totalg";
+export const esRaya = (m: Marca | undefined): boolean => !!m && m.f === "rect" && Math.min(m.w, m.h) < 4;
 /** El borde de una barra: lo que queda como raya del Total. */
 const borde = (m: Marca): Marca => con(m, { x: m.x + Math.max(0, m.w - 2.5), w: 2.5, r: 1 });
-const indice = (L: readonly Marca[]) => new Map(L.map((m) => [m.k, m]));
-const identidad = (m: Marca): Partial<Marca> => ({ k: m.k, rol: m.rol, nace: m.nace, g: m.g });
+export const indice = (L: readonly Marca[]) => new Map(L.map((m) => [m.k, m]));
+const identidad = (m: Marca): Partial<Marca> => ({ k: m.k, rol: m.rol, nace: m.nace, g: m.g, gc: m.gc, oc: m.oc });
 
 /** La pieza `i` de `n` de una barra, a lo alto: la de abajo llega hasta el final, así no quedan costuras. */
 const alto = (s: Marca, i: number, n: number): Marca => con(s, { y: s.y + (s.h * i) / n, h: s.h - (s.h * i) / n });
 /** La pieza `i` de `n`, a lo largo. */
 const largo = (s: Marca, i: number, n: number): Marca => con(s, { x: s.x + (s.w * i) / n, w: s.w - (s.w * i) / n });
 /** Un arco más chico alrededor de su propio centro (`k` del radio). */
-const chica = (m: Marca, k: number): Marca => con(m, { r0: m.r0 * k, r1: m.r1 * k });
+export const chica = (m: Marca, k: number): Marca => con(m, { r0: m.r0 * k, r1: m.r1 * k });
 
 /** El estado de una pista en el tiempo `t`; `null` fuera de su vida. */
 export function estadoEn(p: Pista, t: number): Marca | null {
@@ -128,8 +247,8 @@ export function estadoEn(p: Pista, t: number): Marca | null {
   return mezclar(a.m, b.m, p.lineal ? Math.max(0, Math.min(1, x)) : p.suave ? suave(x) : curva(x));
 }
 
-const sale = (P: Pista[], m: Marca, fin: number) => P.push({ k: `${m.k}~`, z: 1, lineal: true, fundida: true, kf: [{ t: 0, m }, { t: fin, m: con(m, { op: 0 }) }] });
-const entra = (P: Pista[], m: Marca, ini: number, fin: number, D: number) => P.push({ k: m.k, z: 2, lineal: true, fundida: true, kf: [{ t: ini, m: con(m, { op: 0 }) }, { t: fin, m }, { t: D, m }] });
+export const sale = (P: Pista[], m: Marca, fin: number) => P.push({ k: `${m.k}~`, z: 1, lineal: true, fundida: true, kf: [{ t: 0, m }, { t: fin, m: con(m, { op: 0 }) }] });
+export const entra = (P: Pista[], m: Marca, ini: number, fin: number, D: number) => P.push({ k: m.k, z: 2, lineal: true, fundida: true, kf: [{ t: ini, m: con(m, { op: 0 }) }, { t: fin, m }, { t: D, m }] });
 
 /** El orden de los grupos de una escena comparada: el de sus marcas de grupo. */
 const gruposDe = (C: readonly Marca[]) => [...new Set(C.filter((m) => m.rol === "dato" && m.g !== undefined).map((m) => m.g as number))].sort((a, b) => a - b);
@@ -193,6 +312,8 @@ export function abrir(S: readonly Marca[], C: readonly Marca[], f: FormaDeLaPart
     const ini = (q: Marca) => con(q, identidad(m));
     let K: Cuadro[];
     if (s.f === "arc" && m.f === "arc") K = anillo(s, m, m.rol === "totalg" ? n : i, n + 1, G);
+    // Un contorno (radar): el del total se abre en el de cada grupo, vértice por vértice, y toma su color.
+    else if (s.f === "poly" && m.f === "poly") K = [{ t: 0, m: ini(s) }, { t: G, m }];
     else if (s.f !== m.f) {
       entra(P, m, G - 220, G - 60, G);
       continue;
@@ -227,6 +348,7 @@ export function abrir(S: readonly Marca[], C: readonly Marca[], f: FormaDeLaPart
 export function raizDe(m: Marca, s: Marca, C: readonly Marca[], f: FormaDeLaPartida): Marca {
   const id = identidad(m);
   if (m.f === "arc" || s.f === "arc") return con(s, { ...id, fill: m.fill });
+  if (m.f === "poly" || s.f === "poly") return con(s, { ...id, trazo: m.trazo ?? s.trazo });
   const total = C.find((x) => (x.rol === "total" || x.rol === "raya") && (x.k === m.nace || x.nace === m.nace));
   if (f === "apiladas" && total) return con(total, { ...id, y: total.y + total.h - 0.5, h: 0.5, fill: m.fill });
   if ((f === "calor" || f === "calorGirado") && total) return con(total, { ...id, fill: m.fill });
@@ -288,7 +410,7 @@ export function invertir({ D, P }: { D: number; P: Pista[] }): { D: number; P: P
 }
 
 /** Corre una coreografía dentro de la duración total: espera antes y se queda quieta después. */
-function correr(P: Pista[], G: number, t0: number, D: number): void {
+export function correr(P: Pista[], G: number, t0: number, D: number): void {
   for (const p of P) {
     const f = p.kf[0];
     const u = p.kf[p.kf.length - 1];

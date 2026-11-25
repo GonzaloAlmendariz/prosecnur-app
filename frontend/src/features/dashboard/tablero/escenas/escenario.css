@@ -179,16 +179,16 @@
 
 /* Cada bloque crece hasta llenar su lugar y queda centrado en vertical (`ajuste.ts`). Si ni con la letra menor
    legible entra, toma la caja entera y deja fuera las filas que no caben, diciendo cuántas. */
-.tb-esc-bloque > .tb-lam-bloque {
+:is(.tb-esc-bloque, .tb-partida-copia) > .tb-lam-bloque {
   flex: 1 1 auto;
   align-items: center;
 }
 
-.tb-esc-bloque[data-ajuste="lleno"] > .tb-lam-bloque {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="lleno"] > .tb-lam-bloque {
   align-items: stretch;
 }
 
-.tb-esc-bloque[data-ajuste="lleno"] > .tb-lam-bloque > .tb-bloque {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="lleno"] > .tb-lam-bloque > .tb-bloque {
   max-height: 100%;
 }
 
@@ -199,12 +199,12 @@
 
 /* Con filas fuera, lo que se ve empieza arriba: nunca una lista que asoma a partir de su mitad. El separador de
    arriba que centra el contenido del cuerpo (`bloques.css`) no se queda con el alto: el de abajo ya es "y N más". */
-.tb-esc-bloque[data-ajuste="lleno"] .tb-bloque-cuerpo {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="lleno"] .tb-bloque-cuerpo {
   justify-content: flex-start;
   align-content: start;
 }
 
-.tb-esc-bloque[data-ajuste="lleno"] .tb-bloque-cuerpo::before {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="lleno"] .tb-bloque-cuerpo::before {
   content: none;
 }
 
@@ -255,7 +255,7 @@
   min-height: min(100cqw, 9em);
 }
 
-.tb-esc-bloque[data-ajuste="lleno"] .tb-dona-marco {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="lleno"] .tb-dona-marco {
   min-height: 0;
 }
 
@@ -617,6 +617,20 @@
   animation: tb-esc-sale var(--esc-salida-texto, 100ms) linear forwards;
 }
 
+/* El titular que cambia (con su ceja) no deja un cuadro sin titular: baja a atenuado en 90 ms y se queda así hasta que
+   el nuevo empieza a verse (`marcoQueCambia.ts`, `ESPERA_DEL_TEXTO_MS`, 120 ms); entonces se va en 10 ms. Nunca se ven
+   los dos a la vez: cuando el nuevo pasa del 3 %, el anterior ya no está. */
+.tb-esc-capa.is-saliendo:not([data-llegada="fundido"]) .tb-esc-cab {
+  animation: tb-esc-sale-titular 130ms linear forwards;
+}
+
+@keyframes tb-esc-sale-titular {
+  0% { opacity: 1; }
+  69% { opacity: 0.35; }
+  92% { opacity: 0.35; }
+  100% { opacity: 0; }
+}
+
 .tb-esc-capa.is-saliendo[data-iguales~="ceja"] .tb-esc-ceja,
 .tb-esc-capa.is-saliendo[data-iguales~="titular"] .tb-esc-titular,
 .tb-esc-capa.is-saliendo[data-iguales~="columna"] .tb-esc-columna,
@@ -677,60 +691,60 @@
 }
 
 /* Bloque apretado (antes de dejar filas fuera): menos aire entre filas y pistas más finas, misma letra. */
-.tb-esc-bloque[data-compacto] .tb-barras {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto] .tb-barras {
   --tb-paso: 1.45em;
   row-gap: var(--esc-aire-compacto, 0.5em);
   align-content: start;
 }
 
-.tb-esc-bloque[data-compacto] .tb-barra {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto] .tb-barra {
   padding-block: 0;
 }
 
 /* Rótulos largos en una lámina (R20, `ajuste.ts`): primero baja la letra con los rótulos en dos líneas; si ni con la menor
    entran, pasan a tres. Lo que aún no cabe se corta por palabra entera (`cortePorPalabra.ts`), nunca a media palabra. */
-.tb-esc-bloque[data-lineas="3"] :is(.tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-calor-rot) {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-lineas="3"] :is(.tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-calor-rot) {
   -webkit-line-clamp: 3;
   line-clamp: 3;
 }
 
 /* Segundo escalón: los rótulos a una línea (el entero va en el título de la fila). */
-.tb-esc-bloque:is([data-compacto="linea"], [data-compacto="minimo"]) :is(.tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot) {
+:is(.tb-esc-bloque, .tb-partida-copia):is([data-compacto="linea"], [data-compacto="minimo"]) :is(.tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot) {
   -webkit-line-clamp: 1;
   line-clamp: 1;
   overflow-wrap: anywhere;
 }
 
 /* Último escalón: menos aire, y el rótulo más cerca de su barra que de la fila de arriba. */
-.tb-esc-bloque[data-compacto="minimo"] .tb-barras {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto="minimo"] .tb-barras {
   --tb-paso: 1.1em;
   row-gap: var(--esc-aire-compacto, 0.32em);
 }
 
-.tb-esc-bloque[data-compacto="minimo"] .tb-barra {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto="minimo"] .tb-barra {
   row-gap: 2px;
   line-height: 1.15;
 }
 
-.tb-esc-bloque[data-compacto="minimo"] :is(.tb-barra-rot, .tb-barra-valor) {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto="minimo"] :is(.tb-barra-rot, .tb-barra-valor) {
   line-height: 1.15;
 }
 
 /* Una dona apretada va con su leyenda al lado: apilada, la leyenda se llevaba el alto del dibujo y quedaba la cifra del
    centro sin su anillo. El dibujo nunca baja de 5em. */
-.tb-esc-bloque[data-compacto] .tb-dona {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto] .tb-dona {
   grid-template-columns: minmax(5em, 38%) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: 4px 14px;
 }
 
-.tb-esc-bloque[data-compacto] .tb-dona-marco {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto] .tb-dona-marco {
   min-height: 5em;
 }
 
 /* En un lugar bajo de la rejilla con la tarjeta, la dona deja a su leyenda el ancho de sus nombres enteros. */
 .tb-esc[data-lateral="4"] .tb-dona,
-.tb-esc[data-lateral="3"] .tb-esc-bloque:not([data-principal]) .tb-dona {
+.tb-esc[data-lateral="3"] :is(.tb-esc-bloque, .tb-partida-copia):not([data-principal]) .tb-dona {
   grid-template-columns: minmax(5em, 42%) minmax(0, 1fr);
   grid-template-rows: minmax(0, 1fr);
   gap: 4px 18px;
@@ -743,7 +757,7 @@
 }
 
 .tb-esc[data-lateral="4"] .tb-dona-ley > li > .tb-dona-ley-rot,
-.tb-esc[data-lateral="3"] .tb-esc-bloque:not([data-principal]) .tb-dona-ley > li > .tb-dona-ley-rot {
+.tb-esc[data-lateral="3"] :is(.tb-esc-bloque, .tb-partida-copia):not([data-principal]) .tb-dona-ley > li > .tb-dona-ley-rot {
   -webkit-line-clamp: 1;
   line-clamp: 1;
 }
@@ -758,17 +772,17 @@
   padding-block: calc(5 * var(--lam-u));
 }
 
-.tb-esc[data-lateral][data-composicion="pagina"] .tb-esc-bloque[data-compacto="minimo"] .tb-barras {
+.tb-esc[data-lateral][data-composicion="pagina"] :is(.tb-esc-bloque, .tb-partida-copia)[data-compacto="minimo"] .tb-barras {
   row-gap: var(--esc-aire-compacto, 0.2em);
 }
 
-.tb-esc[data-lateral][data-composicion="pagina"] .tb-esc-bloque[data-compacto="minimo"] .tb-barra {
+.tb-esc[data-lateral][data-composicion="pagina"] :is(.tb-esc-bloque, .tb-partida-copia)[data-compacto="minimo"] .tb-barra {
   row-gap: 1px;
 }
 
 /* Con la tarjeta de diferencias, los gráficos arrancan arriba, bajo su título, a la altura de la tarjeta; en dos o más
    filas el título es más chico para dejar el alto a las opciones. */
-.tb-esc[data-lateral] .tb-esc-bloque:not([data-ajuste="lleno"]) > .tb-lam-bloque {
+.tb-esc[data-lateral] :is(.tb-esc-bloque, .tb-partida-copia):not([data-ajuste="lleno"]) > .tb-lam-bloque {
   align-items: flex-start;
 }
 
@@ -777,12 +791,12 @@
   font-size: calc(13 * var(--lam-u));
 }
 
-.tb-esc-bloque[data-compacto] :is(.tb-dona-ley, .tb-escala, .tb-agrupadas) {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto] :is(.tb-dona-ley, .tb-escala, .tb-agrupadas) {
   row-gap: 0.25em;
   gap: 0.25em;
 }
 
-.tb-esc-bloque[data-compacto] .tb-tabla :is(th, td) {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto] .tb-tabla :is(th, td) {
   padding-block: 0.2em;
 }
 
@@ -854,7 +868,7 @@
    misma fila bajan juntos algo por encima del centro (`centrarJuntos` en `ajuste.ts`). Así la pregunta queda pegada a
    su gráfico y dos gráficos lado a lado arrancan a la par (centrados cada uno por su cuenta, quedaban desalineados y con
    media caja vacía entre la pregunta y las barras). */
-.tb-esc-bloque[data-arriba]:not([data-ajuste="lleno"]) > .tb-lam-bloque {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-arriba]:not([data-ajuste="lleno"]) > .tb-lam-bloque {
   align-items: flex-start;
 }
 
@@ -864,7 +878,7 @@
 
 /* Con la letra en la menor legible y aún sin entrar (dos gráficos lado a lado con muchos grupos), las columnas bajan a
    su ancho propio: el nombre del grupo se parte en más líneas, pero ninguna columna queda fuera de la vista. */
-.tb-esc-bloque[data-compacto] .tb-calor.tb-calor-opciones {
+:is(.tb-esc-bloque, .tb-partida-copia)[data-compacto] .tb-calor.tb-calor-opciones {
   grid-template-columns: fit-content(28%) repeat(var(--tb-cols, 3), minmax(min-content, 1fr));
   column-gap: 3px;
 }
@@ -876,7 +890,7 @@
   line-clamp: 3;
 }
 
-.tb-esc-bloque:not([data-compacto]) .tb-calor-opciones .tb-calor-rot {
+:is(.tb-esc-bloque, .tb-partida-copia):not([data-compacto]) .tb-calor-opciones .tb-calor-rot {
   min-width: 8.5em;
 }
 

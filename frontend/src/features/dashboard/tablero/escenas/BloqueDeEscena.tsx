@@ -17,7 +17,7 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { useContext, useEffect, useRef, type CSSProperties } from "react";
+import { useContext, useEffect, useRef, type CSSProperties, type ReactNode } from "react";
 import { Maximize2 as Maximize } from "../../../../vendor/lucide-react";
 import { armarBateria, opcionesDeLaBateria, type BateriaComparada } from "../bloques/comparado/bateria";
 import { BateriaApilada } from "../bloques/comparado/BateriaApilada";
@@ -166,6 +166,9 @@ export function ofertaDelComparado(
   return { clave: entrada.clave, variable, contexto: decision.contexto, dibujada, porPartes: porPartes !== null, grupos, vistos };
 }
 
+/** El último gráfico comparado que dibujó un lugar: se queda a la vista mientras llegan las cifras de otra comparación. */
+type ComparadoRetenido = { bloque: string; estado: string; nodo: ReactNode; forma: string | undefined; tipo: string; variable: string; grupos: string[]; opciones: string[] };
+
 /** Cómo se marca el lugar de un comparado para el ajuste y el vuelo de la escena. */
 const MARCA_DE_FORMA: Readonly<Record<FormaDibujada, string>> = { pegadas: "agrupadas", apiladas: "apiladas", calor: "calor", calorGirado: "calor-girado", puntos: "puntos", lista: "lista", cifras: "cifras", donas: "donas", tabla: "tabla", superpuestas: "superpuestas", paneles: "paneles", emparejados: "emparejados", sustitucion: "sustitucion" };
 
@@ -240,6 +243,8 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   // y responde a Intro y Espacio), así que se escucha en el lugar del bloque y no lo vuelve un control.
   const encima = useRef<{ r: NonNullable<Resaltado>; celda: Celda | null } | null>(null);
   const lugarDelBloque = useRef<HTMLDivElement | null>(null);
+  /** El último gráfico comparado que se dibujó, con lo que dice de sí al lugar (ver `reteniendo`). */
+  const retenido = useRef<ComparadoRetenido | null>(null);
   const alOpcionRef = useRef(alOpcion);
   alOpcionRef.current = alOpcion;
   const cargaRef = useRef(carga);
@@ -312,10 +317,20 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   // Mientras llegan las cifras de los grupos, el gráfico sigue sin comparar con las del Total (nada se parte hasta
   // tenerlas todas): así la partida sale del gráfico que se veía.
   const esperandoGrupos = entrada.comparado && !sustituida && !conDatos && !lugar.tenue && carga.estado === "cargando" && cargaTotal?.estado === "listo";
+  // Comparado por otra pregunta u otros grupos: mientras llegan sus cifras se queda el comparado que se veía, así el
+  // cambio se anima de una comparación a la otra (y no vuelve al total para partir de nuevo).
+  const reteniendo = esperandoGrupos && retenido.current?.bloque === entrada.entrada.bloque ? retenido.current : null;
+  // La pregunta de comparar y los códigos de los grupos que se dibujan: con ellos la partida empareja cada grupo por
+  // su código y sabe si cambió la pregunta, la forma o los grupos.
+  const variableComparada = pedido?.comparar ?? entrada.vista?.consulta?.cruce ?? "";
+  const gruposDibujados = porPartes ? porPartes.grupos.map((g) => g.codigo) : (listo?.datos.grupos ?? []).map((g) => g.codigo);
+  // Los códigos de las respuestas de una pregunta comparada, en su orden: los tramos de unas apiladas no los marcan.
+  const opcionesDibujadas = listo && !listo.bateria ? listo.datos.filas.map((f) => f.codigo ?? "") : [];
+  const estadoComparado = `comparado:${formaDibujada}:${entrada.entrada.bloque}:${variableComparada}:${gruposDibujados.join("\u001f")}`;
   // La partida: al comparar, el gráfico pasa a sus grupos con la animación del tablero, y vuelve (`partir.ts`).
   usePartida(lugarDelBloque, {
-    estado: formaDibujada && conDatos ? `comparado:${formaDibujada}:${entrada.entrada.bloque}` : `sin:${entrada.entrada.bloque}`,
-    comparado: formaDibujada !== null && conDatos,
+    estado: reteniendo ? reteniendo.estado : formaDibujada && conDatos ? estadoComparado : `sin:${entrada.entrada.bloque}`,
+    comparado: reteniendo !== null || (formaDibujada !== null && conDatos),
     tema: contexto?.tema ?? null,
     movimientoReducido: contexto?.movimientoReducido ?? true,
     activa: !lugar.tenue && !oculto,
@@ -345,7 +360,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       ? textoDeLaSustitucion(sustituida, rotuloDe, entrada.vista?.consulta?.medida !== "promedio")
       : null;
   // La pregunta de comparar, por su rótulo corto: la nombra la nota de los casos sin respuesta (M13).
-  const variableDeComparar = pedido?.comparar ?? entrada.vista?.consulta?.cruce ?? "";
+  const variableDeComparar = variableComparada;
   const preguntaDeComparar = contexto?.rotulos[variableDeComparar] ?? contexto?.rotulosDeFiltros?.[variableDeComparar] ?? "la pregunta de los grupos";
   const porPartesConNotas = porPartes
     ? (() => {
@@ -371,7 +386,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
     );
   }
   // Sin dibujo comparado, el gráfico sin comparar con su propia carga (la del Total).
-  const conElTotal = sinDibujo || esperandoGrupos;
+  const conElTotal = sinDibujo || (esperandoGrupos && !reteniendo);
   const cargaDibujo: CargaDeEscena = conElTotal ? (cargaTotal ?? { estado: "cargando" }) : entrada.comparado && !sustituida && !conDatos && carga.estado === "listo" ? { estado: "cargando" } : carga;
   // El menú de una opción lee las cifras del gráfico que se ve.
   if (conElTotal) cargaRef.current = cargaDibujo;
@@ -396,6 +411,19 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       }
     : undefined;
   const resaltadoDelBloque: Resaltado = marca ?? (propio ? { variable: propio.variable, codigo: propio.codigo } : null);
+  const formaDelLugar = formaDibujada ? marcaDe(formaDibujada, pedido !== null) : entrada.comparado && !sinDibujo && dibujo.tipo === "cruce" ? "agrupadas" : undefined;
+  const dibujado = reteniendo ? (
+    reteniendo.nodo
+  ) : formaDibujada && porPartes && !sinDibujo ? (
+    <ComparadoPorPartes bloque={dibujo} carga={cargaDibujo} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} listo={porPartesConNotas ?? porPartes} forma={formaDibujada} original={original} ancho={lugar.w} alto={lugar.h} />
+  ) : formaDibujada && listo ? (
+    <ComparadoDibujado forma={formaDibujada} props={{ bloque: dibujo, carga: cargaDibujo, contexto, resaltado: resaltadoDelBloque, alResaltar }} listo={listo} cifras={cifras} original={original} ancho={lugar.w} pregunta={preguntaDeComparar} />
+  ) : (
+    <Componente bloque={dibujo} carga={cargaDelTramo(cargaDibujo, dibujo, original)} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} />
+  );
+  // Lo que se retiene mientras llega otra comparación; sin comparar, nada (comparar de nuevo parte del total).
+  if (!reteniendo) retenido.current = formaDibujada && conDatos && !sinDibujo ? { bloque: entrada.entrada.bloque, estado: estadoComparado, nodo: dibujado, forma: formaDelLugar, tipo: dibujo.tipo, variable: variableComparada, grupos: gruposDibujados, opciones: opcionesDibujadas } : entrada.comparado ? retenido.current : null;
+  const delLugar = reteniendo ?? { forma: formaDelLugar, tipo: dibujo.tipo, variable: variableComparada, grupos: gruposDibujados, opciones: opcionesDibujadas };
   return (
     <div
       className={`tb-esc-bloque tb-lam-slot is-grafico${forma}${alOpcion ? " is-vivo" : ""}${enfocable ? " is-enfocable" : ""}`}
@@ -405,7 +433,10 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       data-zoom-min={lugar.zoomMin}
       data-zoom-preferido={lugar.zoomPreferido}
       data-prioridad={prioridad?.length ? JSON.stringify(prioridad) : undefined}
-      data-forma-comparada={formaDibujada ? marcaDe(formaDibujada, pedido !== null) : entrada.comparado && !sinDibujo && dibujo.tipo === "cruce" ? "agrupadas" : undefined}
+      data-forma-comparada={delLugar.forma}
+      data-cmp-variable={entrada.comparado && delLugar.variable ? delLugar.variable : undefined}
+      data-cmp-grupos={entrada.comparado && delLugar.grupos.length ? JSON.stringify(delLugar.grupos) : undefined}
+      data-cmp-opciones={entrada.comparado && delLugar.opciones.length ? JSON.stringify(delLugar.opciones) : undefined}
       data-esperando={esperando || esperandoGrupos ? "" : undefined}
       aria-busy={esperando || esperandoGrupos || undefined}
       ref={lugarDelBloque}
@@ -419,14 +450,8 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
         </span>
       ) : null}
       {cabeza}
-      <div className="tb-lam-bloque" data-tipo={dibujo.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
-        {formaDibujada && porPartes && !sinDibujo ? (
-          <ComparadoPorPartes bloque={dibujo} carga={cargaDibujo} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} listo={porPartesConNotas ?? porPartes} forma={formaDibujada} original={original} ancho={lugar.w} alto={lugar.h} />
-        ) : formaDibujada && listo ? (
-          <ComparadoDibujado forma={formaDibujada} props={{ bloque: dibujo, carga: cargaDibujo, contexto, resaltado: resaltadoDelBloque, alResaltar }} listo={listo} cifras={cifras} original={original} ancho={lugar.w} pregunta={preguntaDeComparar} />
-        ) : (
-          <Componente bloque={dibujo} carga={cargaDelTramo(cargaDibujo, dibujo, original)} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} />
-        )}
+      <div className="tb-lam-bloque" data-tipo={delLugar.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
+        {dibujado}
       </div>
       {esperando || esperandoGrupos ? <span className="tb-esc-espera" aria-hidden="true" /> : null}
     </div>
