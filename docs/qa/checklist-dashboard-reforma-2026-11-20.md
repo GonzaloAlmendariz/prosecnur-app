@@ -678,14 +678,14 @@ Regla desde ahora: toda verificación de pantalla del tablero trae su comparaci�
 | # | Defecto nuevo | Dónde | Estado |
 |---|---|---|---|
 | S1 | REGRESIÓN: el bloque de cruce de una página sale sin barras (pista de 0 px); en escenas se dibuja | `bloques/bloques.css`, regla que usa `--tb-paso` sin respaldo | hecho (`131ea166c`): la regla usaba una medida sin respaldo; contrato y medidor nuevos lo detectan. Visto por el lead en el banco de pruebas |
-| S2 | Mapa de calor sin columnas y sin aviso: el motor entrega las partes sin segmento | motor y `bloques/MapaCalor.tsx` | motor hecho (`00536eef4`: cada parte llega cruzada); el bloque dibuja las columnas (`131ea166c`); falta el aviso por fila cuando solo algunas partes llegan sin grupos (en curso) |
+| S2 | Mapa de calor sin columnas y sin aviso: el motor entrega las partes sin segmento | motor y `bloques/MapaCalor.tsx` | motor hecho (`00536eef4`: cada parte llega cruzada); el bloque dibuja las columnas (`131ea166c`); la fila sin grupos dice "Sin partir por grupos" (`d04f5f54a`) |
 | S3 | Una escala comparada dice "Sin cifra, menos de 5 casos" con cientos de casos | `bloques/comparado/*` | hecho (`131ea166c`, `comparado/sinCifra.ts`). No era del motor: con `partes`, el resultado de arriba lleva la base vacía por contrato y los dibujos comparados decidían sobre él |
 | S4 | La fila de cifras no se puede poner en foco | sala | pendiente |
 | S5 | La nota de la tarjeta escribe el código de la variable y "por aula" en un estudio sin aulas | motor | hecho (`00536eef4`); sin ver en pantalla |
-| S6 | CIFRA: una múltiple con cruce devuelve el total sin segmentar y sin aviso | motor | hecho (`00536eef4`): frecuencia y múltiple con segmento se calculan como cruce; media y conteo con segmento fallan con su causa (`medida_sin_segmento`). Falta que el frontend escriba esa causa |
+| S6 | CIFRA: una múltiple con cruce devuelve el total sin segmentar y sin aviso | motor | hecho (`00536eef4`): frecuencia y múltiple con segmento se calculan como cruce; media y conteo con segmento fallan con su causa (`medida_sin_segmento`). El frontend ya escribe la causa (`d04f5f54a`) |
 | S7 | En la lista del mapa un nombre de tres líneas se monta con la fila siguiente | `bloques/Mapa.tsx` | hecho (`131ea166c`) según el agente; sin ver por el lead |
 | S8 | El conmutador del mapa de resultado cambia de nombre según el ancho | `bloques/Mapa.tsx` | hecho (`131ea166c`): "Casos" y "Porcentaje" o "Promedio" en cualquier ancho |
-| S9 | En los paneles de mapa comparado los rótulos son diminutos y se pisan | `bloques/comparado/MapasPorGrupo.tsx` | en curso |
+| S9 | En los paneles de mapa comparado los rótulos son diminutos y se pisan | `bloques/comparado/MapasPorGrupo.tsx` | hecho en código (`d04f5f54a`): un área lleva rótulo solo si su letra llega a 10 px y no pisa a otro; sin captura |
 | S10 | La escena de un gráfico a todo el ancho, comparada, usa dos tercios | composición de la escena | pendiente |
 | S11 | Cambiar la escena en la dirección con la sala abierta no cambia de escena | Presentar | pendiente |
 | S12 | La ficha técnica como bloque se titula "Casos" y deja la caja vacía | `bloques/FichaTecnica.tsx` | hecho (`131ea166c`) según el agente; sin ver por el lead |
@@ -704,11 +704,11 @@ Regla desde ahora: toda verificación de pantalla del tablero trae su comparaci�
 | T1 | Cuatro curvas en vez de una: el vuelo lleva 62 % del recorrido a los 90 ms (prototipo, 39 %) y las barras 29 % a los 180 ms (prototipo, 72 %) | `escenas/vuelo.ts`, tokens, `bloques.css` | hecho (`b64a48227`): una curva y 520 ms; avance a 90 y 180 ms de 43 y 76 % (prototipo 44 y 76). Falta la tarjeta de diferencias (en curso) |
 | T2 | La letra salta a su tamaño final antes de volar | `escenas/` | hecho (`b64a48227`) |
 | T3 | El cambio de página es un fundido; el prototipo muestra antes la vista general de la página | `escenas/vuelo.ts` | hecho (`b64a48227`): la página nueva con los gráficos de la escena encendidos y, a los 1,280 ms, el vuelo. Visto por el lead |
-| T4 | Dona, escala apilada, mapa y pictograma saltan en vez de ir del valor anterior al nuevo | `bloques/` | en curso |
+| T4 | Dona, escala apilada, mapa y pictograma saltan en vez de ir del valor anterior al nuevo | `bloques/` | hecho (`d04f5f54a`): cada arco, tramo, área y cuadro se empareja por su código y viaja del valor anterior al nuevo; además la barra deja su valor anterior como raya "Antes". Visto por el lead en las tiras del banco; falta verlo en un recorrido real con filtro en vivo |
 | T5 | La base del pie no cuenta con sus cifras | `escenas/cifrasQueEsperan.ts` | hecho (`b64a48227`); los valores intermedios llevan separador de miles |
 | T6 | Cambiar de variable o de forma estando comparado no tiene transformación | `escenas/partir.ts` | en curso |
 | T7 | No hay menú de esfera ni sus acciones (Ordenar, Volver al total, Mismo gráfico comparado) | nuevo `vista/esfera/` | hecho en la app (`4e1882790`): esfera en foco y en dos gráficos, segundo nivel, teclado, apagadas con su causa; visto por el lead junto al prototipo. Faltan Ordenar, Mismo gráfico comparado, Reparto y Diferencias dentro de la esfera, y la esfera de esquina. En el publicado: en curso |
-| T8 | No hay reparto entre gráfico y tabla con divisor | `bloques/comparado/` | pendiente |
+| T8 | No hay reparto entre gráfico y tabla con divisor | `bloques/comparado/` | en curso |
 | T9 | Del tablero al foco y de vuelta, con el bloque que sale de su sitio en la página | `lector/`, `vista/` | pendiente |
 | T10 | Entradas propias de cifras, radar, batería y tabla al comparar | `escenas/partir.ts` | en curso |
 | T11 | Dato al señalar y teclado sobre el gráfico | `vista/` | pendiente |
