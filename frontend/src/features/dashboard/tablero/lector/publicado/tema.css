@@ -15,7 +15,9 @@
   --pulso-text: var(--pulso-data-seq-0);
   --pulso-text-soft: color-mix(in srgb, var(--pulso-data-seq-0) 78%, transparent);
   --pulso-text-muted: color-mix(in srgb, var(--pulso-data-seq-0) 64%, transparent);
-  --pulso-text-faint: color-mix(in srgb, var(--pulso-data-seq-0) 46%, transparent);
+  /* 56 %: con 46 % el texto tenue quedaba en 3.9 a 1 sobre la superficie (barrido 8); así llega a 4.75 a 1 o más. */
+  --pulso-text-faint: color-mix(in srgb, var(--pulso-data-seq-0) 56%, transparent);
+  --pulso-warn-fg: var(--pulso-warn-accent);
   --pulso-primary: var(--pulso-data-seq-2);
   --pulso-primary-soft: color-mix(in srgb, var(--pulso-data-seq-2) 18%, transparent);
   --pulso-primary-border: color-mix(in srgb, var(--pulso-data-seq-2) 45%, transparent);
