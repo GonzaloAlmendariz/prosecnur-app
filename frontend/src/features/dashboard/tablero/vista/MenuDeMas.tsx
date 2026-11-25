@@ -1,6 +1,7 @@
 /**
  * "Más" en la barra de Presentar (diseño del gráfico en foco, sección 3, "Barra"): lo que no se usa en cada escena. Una
- * acción que no aplica se ve apagada y dice su causa debajo.
+ * acción que no aplica se ve apagada y dice su causa debajo. El mismo menú sirve a "Ajustes" (el engranaje), con sus
+ * grupos rotulados y elecciones de una entre varias (`radio`).
  *
  * Menú con el material del de una opción (`opcion/menu.css`): las flechas lo recorren, Intro o Espacio eligen, Esc y Tab lo
  * cierran. Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components` (lo monta la capacidad en vivo de
@@ -19,16 +20,28 @@ export type AccionDeMas = {
   tecla?: string;
   causa: string | null;
   pulsada?: boolean;
+  /** Con `pulsada`, una elección de una entre varias de su grupo (`menuitemradio`). */
+  radio?: boolean;
   hacer: () => void;
 };
 
+/** Un grupo del menú, con su rótulo si lo tiene. */
+export type GrupoDeMas = { clave: string; rotulo?: string; acciones: readonly AccionDeMas[] };
+
 export type MenuDeMasProps = {
-  acciones: readonly AccionDeMas[];
+  /** Las acciones de un solo grupo sin rótulo ("Más"). */
+  acciones?: readonly AccionDeMas[];
+  /** O varios grupos ("Ajustes"). */
+  grupos?: readonly GrupoDeMas[];
+  /** Nombre accesible del menú. */
+  etiqueta?: string;
+  /** Clase de lugar ("tb-sala-mas" por omisión: sobre el botón "Más"). */
+  lugar?: string;
   /** Cierra el menú; `devolverFoco`, a su botón. */
   alCerrar: (devolverFoco: boolean) => void;
 };
 
-export function MenuDeMas({ acciones, alCerrar }: MenuDeMasProps) {
+export function MenuDeMas({ acciones = [], grupos, etiqueta = "Más", lugar = "tb-sala-mas", alCerrar }: MenuDeMasProps) {
   const menu = useRef<HTMLDivElement | null>(null);
   const items = () => [...(menu.current?.querySelectorAll<HTMLElement>("[data-nav]") ?? [])];
   useLayoutEffect(() => {
@@ -51,35 +64,43 @@ export function MenuDeMas({ acciones, alCerrar }: MenuDeMasProps) {
     if (atendida) e.preventDefault();
     e.stopPropagation();
   };
+  const lista: readonly GrupoDeMas[] = grupos ?? [{ clave: "mas", acciones }];
   return (
-    <div ref={menu} className="tb-menu tb-sala-mas" role="menu" aria-label="Más" onKeyDown={tecla}>
+    <div ref={menu} className={`tb-menu ${lugar}`} role="menu" aria-label={etiqueta} onKeyDown={tecla}>
       <div className="tb-menu-panel">
-        <div className="tb-menu-grupo">
-          {acciones.map((a) => (
-            <button
-              key={a.clave}
-              type="button"
-              role={a.pulsada === undefined ? "menuitem" : "menuitemcheckbox"}
-              aria-checked={a.pulsada}
-              className="tb-menu-item"
-              aria-disabled={a.causa !== null || undefined}
-              data-nav=""
-              tabIndex={-1}
-              onClick={() => {
-                if (a.causa !== null) return;
-                alCerrar(false);
-                a.hacer();
-              }}
-            >
-              <a.Icono size={15} aria-hidden="true" className="tb-menu-ico" />
-              <span className="tb-menu-txt">
-                {a.texto}
-                {a.causa ? <span className="tb-sala-causa">{a.causa}</span> : null}
+        {lista.map((g) => (
+          <div key={g.clave} className="tb-menu-grupo" role="group" aria-label={g.rotulo}>
+            {g.rotulo ? (
+              <span className="tb-menu-rotulo" aria-hidden="true">
+                {g.rotulo}
               </span>
-              {a.tecla ? <kbd className="tb-sala-tecla">{a.tecla}</kbd> : null}
-            </button>
-          ))}
-        </div>
+            ) : null}
+            {g.acciones.map((a) => (
+              <button
+                key={a.clave}
+                type="button"
+                role={a.pulsada === undefined ? "menuitem" : a.radio ? "menuitemradio" : "menuitemcheckbox"}
+                aria-checked={a.pulsada}
+                className="tb-menu-item"
+                aria-disabled={a.causa !== null || undefined}
+                data-nav=""
+                tabIndex={-1}
+                onClick={() => {
+                  if (a.causa !== null) return;
+                  alCerrar(false);
+                  a.hacer();
+                }}
+              >
+                <a.Icono size={15} aria-hidden="true" className="tb-menu-ico" />
+                <span className="tb-menu-txt">
+                  {a.texto}
+                  {a.causa ? <span className="tb-sala-causa">{a.causa}</span> : null}
+                </span>
+                {a.tecla ? <kbd className="tb-sala-tecla">{a.tecla}</kbd> : null}
+              </button>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );

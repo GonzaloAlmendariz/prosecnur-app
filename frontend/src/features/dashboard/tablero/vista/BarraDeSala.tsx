@@ -7,10 +7,15 @@
  * "Retomar" (el gráfico en foco existe en los dos); "Preguntar", "Respuestas" y "Guardar" solo con `guardar`, que solo
  * trae la app, con su nombre. Lo demás es lo mismo, en el mismo lugar y con los mismos estilos (`sala.css`).
  *
+ * Los ajustes de la sala van en un engranaje chico al final de la barra (indicación del dueño del producto del
+ * 2026-11-25): dónde van los controles (en la barra o en una esfera de esquina), el tema claro u oscuro de quien presenta
+ * (`temaDeSala.ts`), la pantalla en negro y los atajos de teclado. "Más" queda con lo que no se usa en cada escena:
+ * explorar el tablero, el mapa, la vista del expositor y la automática.
+ *
  * Los controles pueden ir en la barra o en una esfera de esquina (prototipo aprobado, "barra y esfera de esquina"; fila
- * 3.31 del inventario): "Controles en esfera" del menú "Más" deja solo un botón "+" en la esquina, que abre los mismos
- * controles en arco (`esfera/MenuDeEsfera.tsx`); "Controles en barra", entre ellos, vuelve a la barra. La elección se
- * recuerda en el navegador (`controlesDeSala.ts`).
+ * 3.31 del inventario): "En esfera" deja solo un botón "+" en la esquina, que abre los mismos controles en arco
+ * (`esfera/MenuDeEsfera.tsx`), con cinco en el primer nivel; "Controles en barra", en sus ajustes, vuelve a la barra. La
+ * elección se recuerda en el navegador (`controlesDeSala.ts`).
  *
  * Solo dibuja: los mandos son de Presentar y lo hecho en vivo, de su control.
  */
@@ -34,8 +39,10 @@ import {
   Moon,
   MoreHorizontal,
   MousePointer2,
+  Palette,
   Plus,
   Redo2,
+  Settings,
   SlidersHorizontal,
   Undo2,
   X,
@@ -44,13 +51,17 @@ import type { ControlDelVivo, MandosDePresentar } from "../escenas/fuente";
 import { useControlesDeSala } from "./controlesDeSala";
 import { MenuDeEsfera } from "./esfera/MenuDeEsfera";
 import type { AccionDeEsfera, AperturaDeEsfera, IconoDeEsfera, MotivoDeCierre } from "./esfera/tiposDeLaEsfera";
-import { MenuDeMas, type AccionDeMas } from "./MenuDeMas";
+import { MenuDeMas, type AccionDeMas, type GrupoDeMas } from "./MenuDeMas";
+import { NOMBRE_DEL_TEMA, TEMAS_DE_SALA, useTemaDeSala, type TemaDeSala } from "./temaDeSala";
 
 export const SOLO_EN_EL_GUION = "Solo en el guion.";
 export const SOLO_CON_LA_ESCENA = "Solo con la escena completa.";
 export const CONTROLES_DE_LA_PRESENTACION = "Controles de la presentación";
 export const CONTROLES_EN_ESFERA = "Controles en esfera";
 export const CONTROLES_EN_BARRA = "Controles en barra";
+export const AJUSTES = "Ajustes";
+export const ATAJOS_DE_TECLADO = "Atajos de teclado";
+export const PANTALLA_EN_NEGRO = "Pantalla en negro";
 
 /**
  * Lo hecho sobre la escena: el gráfico en foco con su hilo (la app y el tablero publicado) y, solo en la app, "Preguntar",
@@ -80,6 +91,10 @@ export type BarraDeSalaProps = {
 export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null }: BarraDeSalaProps) {
   const botonMas = useRef<HTMLButtonElement | null>(null);
   const [controles, ponerControles] = useControlesDeSala();
+  const [tema, ponerTema] = useTemaDeSala();
+  const botonAjustes = useRef<HTMLButtonElement | null>(null);
+  /** Cuál de los dos menús de la barra está abierto mientras `mas` (las teclas son suyas mientras tanto). */
+  const [cual, setCual] = useState<"mas" | "ajustes">("mas");
   const c = vivo?.control ?? null;
   const nivel = c?.exploracion.nivel ?? "guion";
   const guion = nivel === "guion";
@@ -91,11 +106,36 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
     { clave: "mapa", texto: "Mapa del tablero", Icono: IconoMapa, tecla: "M", causa: soloEscena && disponible ? null : SOLO_CON_LA_ESCENA, pulsada: m.mapa, hacer: () => m.alternarMapa() },
     ...(m.alternarExpositor ? [{ clave: "expositor", texto: "Vista del expositor", Icono: Columns2, tecla: "N", causa: null, pulsada: m.expositor, hacer: m.alternarExpositor }] : []),
     { clave: "automatica", texto: m.enPausa ? "Automática, en pausa" : "Automática", Icono: Clock, tecla: "A", causa: guion ? null : SOLO_EN_EL_GUION, pulsada: m.automatica, hacer: m.alternarAutomatica },
-    { clave: "negro", texto: "Pantalla en negro", Icono: Moon, tecla: "B", causa: null, hacer: alNegro },
   ];
   const volver = !guion;
-  if (controles === "esfera") return <EsferaDeEsquina mandos={m} alNegro={alNegro} vivo={vivo} sala={sala} mas={acciones.filter((a) => a.clave !== "negro")} alBarra={() => ponerControles("barra")} />;
-  const conEsfera: AccionDeMas = { clave: "controles", texto: CONTROLES_EN_ESFERA, Icono: SlidersHorizontal, causa: null, pulsada: false, hacer: () => ponerControles("esfera") };
+  if (controles === "esfera") return <EsferaDeEsquina mandos={m} alNegro={alNegro} vivo={vivo} sala={sala} mas={acciones} tema={tema} alTema={ponerTema} alBarra={() => ponerControles("barra")} />;
+  const ajustes: GrupoDeMas[] = [
+    {
+      clave: "controles",
+      rotulo: "Controles",
+      acciones: [
+        { clave: "barra", texto: "En barra", Icono: SlidersHorizontal, causa: null, radio: true, pulsada: true, hacer: () => ponerControles("barra") },
+        { clave: "esfera", texto: "En esfera", Icono: Plus, causa: null, radio: true, pulsada: false, hacer: () => ponerControles("esfera") },
+      ],
+    },
+    { clave: "tema", rotulo: "Tema", acciones: TEMAS_DE_SALA.map((t) => ({ clave: `tema:${t}`, texto: NOMBRE_DEL_TEMA[t], Icono: Palette, causa: null, radio: true, pulsada: tema === t, hacer: () => ponerTema(t) })) },
+    {
+      clave: "sala",
+      acciones: [
+        { clave: "negro", texto: PANTALLA_EN_NEGRO, Icono: Moon, tecla: "B", causa: null, hacer: alNegro },
+        { clave: "atajos", texto: ATAJOS_DE_TECLADO, Icono: Keyboard, tecla: "?", causa: null, pulsada: m.atajos, hacer: () => m.alternarAtajos() },
+      ],
+    },
+  ];
+  const cerrarMenu = (boton: HTMLButtonElement | null) => (devolver: boolean) => {
+    alMas(false);
+    if (devolver) boton?.focus({ preventScroll: true });
+  };
+  const abrirMenu = (x: "mas" | "ajustes") => {
+    if (mas && cual === x) return alMas(false);
+    setCual(x);
+    alMas(true);
+  };
   return (
     <>
       {/* Todos los grupos de botones miden lo mismo en cada nivel: nada se mueve bajo el puntero. */}
@@ -149,19 +189,11 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
         <span className="tb-sala-txt tb-pres-b-txt" data-cede="2">Escenas</span>
       </button>
       <span className="tb-sala-mas-lugar">
-        <button ref={botonMas} type="button" className="tb-pres-b is-texto" aria-label="Más" aria-haspopup="menu" aria-expanded={mas} title="Más" onClick={() => alMas(!mas)}>
+        <button ref={botonMas} type="button" className="tb-pres-b is-texto" aria-label="Más" aria-haspopup="menu" aria-expanded={mas && cual === "mas"} title="Más" onClick={() => abrirMenu("mas")}>
           <MoreHorizontal size={16} aria-hidden="true" />
           <span className="tb-sala-txt tb-pres-b-txt" data-cede="3">Más</span>
         </button>
-        {mas ? (
-          <MenuDeMas
-            acciones={[...acciones, conEsfera]}
-            alCerrar={(devolver) => {
-              alMas(false);
-              if (devolver) botonMas.current?.focus({ preventScroll: true });
-            }}
-          />
-        ) : null}
+        {mas && cual === "mas" ? <MenuDeMas acciones={acciones} alCerrar={cerrarMenu(botonMas.current)} /> : null}
       </span>
       {c && vivo ? (
       <>
@@ -192,9 +224,12 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
       </>
       ) : null}
       <span className="tb-pres-sep" aria-hidden="true" />
-      <button type="button" className="tb-pres-b" aria-label="Atajos de teclado" aria-expanded={m.atajos} aria-controls="tb-pres-atajos" title="Atajos (?)" onClick={() => m.alternarAtajos()}>
-        <Keyboard size={16} aria-hidden="true" />
-      </button>
+      <span className="tb-sala-mas-lugar">
+        <button ref={botonAjustes} type="button" className="tb-pres-b" data-ctl="ajustes" aria-label={AJUSTES} aria-haspopup="menu" aria-expanded={mas && cual === "ajustes"} title={AJUSTES} onClick={() => abrirMenu("ajustes")}>
+          <Settings size={16} aria-hidden="true" />
+        </button>
+        {mas && cual === "ajustes" ? <MenuDeMas grupos={ajustes} etiqueta={AJUSTES} lugar="tb-sala-ajustes" alCerrar={cerrarMenu(botonAjustes.current)} /> : null}
+      </span>
       <button type="button" className="tb-pres-b" aria-label="Pantalla completa" title="Pantalla completa (F)" onClick={m.alternarPantallaCompleta}>
         <Maximize2 size={16} aria-hidden="true" />
       </button>
@@ -219,6 +254,8 @@ function EsferaDeEsquina({
   vivo,
   sala,
   mas,
+  tema,
+  alTema,
   alBarra,
 }: {
   mandos: MandosDePresentar;
@@ -226,6 +263,8 @@ function EsferaDeEsquina({
   vivo: EnVivoDeLaSala | undefined;
   sala: HTMLElement | null;
   mas: readonly AccionDeMas[];
+  tema: TemaDeSala;
+  alTema: (t: TemaDeSala) => void;
   alBarra: () => void;
 }) {
   const boton = useRef<HTMLButtonElement | null>(null);
@@ -235,30 +274,44 @@ function EsferaDeEsquina({
   const guion = nivel === "guion";
   const guardar = vivo?.guardar ?? null;
   const donde = (): HTMLElement | null => sala ?? boton.current?.closest<HTMLElement>(".tb-pres") ?? null;
+  // Cinco en el primer nivel, como la esfera del gráfico: Anterior (o Paso atrás), Siguiente (o Volver al guion), Escenas,
+  // Más y Ajustes. Terminar va al final de "Más"; Esc también termina.
   const acciones = (): AccionDeEsfera[] => [
-    // Fuera del guion, Anterior es Paso atrás (ya está entre las del hilo) y Siguiente vuelve al guion.
-    ...(guion || !c ? [{ id: "anterior", rotulo: "Escena anterior", icono: "anterior" as const, causa: m.indice === 0 && !m.fin ? "Es la primera escena." : null, hacer: () => m.anterior() }] : []),
+    // Fuera del guion, Anterior es Paso atrás y Siguiente vuelve al guion.
+    guion || !c
+      ? { id: "anterior", rotulo: "Escena anterior", icono: "anterior", causa: m.indice === 0 && !m.fin ? "Es la primera escena." : null, hacer: () => m.anterior() }
+      : { id: "atras", rotulo: "Paso atrás", icono: "atras", causa: c.exploracion.puede.atras ? null : "No hay pasos anteriores.", hacer: () => void c.exploracion.atras() },
     { id: "siguiente", rotulo: guion ? "Escena siguiente" : "Volver al guion", icono: "siguiente", causa: guion && m.fin ? "Es el final del recorrido." : null, hacer: () => (guion || !c ? m.siguiente() : c.exploracion.volverAlGuion()) },
-    ...(c
-      ? [
-          { id: "atras", rotulo: "Paso atrás", icono: "atras" as const, causa: c.exploracion.puede.atras ? null : "No hay pasos anteriores.", hacer: () => void c.exploracion.atras() },
-          { id: "rehacer", rotulo: "Rehacer", icono: "rehacer" as const, causa: !m.fin && c.exploracion.puede.rehacer ? null : "No hay pasos que rehacer.", hacer: () => c.exploracion.rehacer() },
-        ]
-      : []),
-    ...(c && guardar
-      ? [
-          { id: "preguntar", rotulo: "Preguntar", icono: "preguntar" as const, causa: m.fin || !c.disponible ? "Esta escena no responde en vivo." : null, hacer: () => c.abrirBuscador() },
-          { id: "guardar", rotulo: guardar.rotulo, icono: "guardar" as const, causa: guion ? "Solo fuera del guion." : (c.causaSinGuardar ?? null), hacer: guardar.hacer },
-        ]
-      : []),
     { id: "escenas", rotulo: "Escenas", icono: "escenas", hacer: () => m.alternarRejilla() },
-    { id: "completa", rotulo: "Pantalla completa", icono: "completa", hacer: m.alternarPantallaCompleta },
-    { id: "negro", rotulo: "Pantalla en negro", icono: "negro", hacer: alNegro },
-    { id: "atajos", rotulo: "Atajos", icono: "atajos", hacer: () => m.alternarAtajos() },
-    // Lo de "Más" de la barra, en su propio segundo nivel.
-    { id: "mas-de-la-barra", rotulo: "Más", icono: "mas", sub: () => mas.map((a): AccionDeEsfera => ({ id: `mas:${a.clave}`, rotulo: a.texto, icono: ICONO_DE_MAS[a.clave] ?? "punto", causa: a.causa, ...(a.pulsada !== undefined ? { marcada: a.pulsada } : {}), hacer: a.hacer })) },
-    { id: "controles", rotulo: CONTROLES_EN_BARRA, icono: "controles", hacer: alBarra },
-    { id: "terminar", rotulo: "Terminar la presentación", icono: "terminar", hacer: m.terminar },
+    {
+      id: "mas-de-la-barra",
+      rotulo: "Más",
+      icono: "mas",
+      resto: true,
+      sub: () => [
+        ...(c ? [{ id: "rehacer", rotulo: "Rehacer", icono: "rehacer" as const, causa: !m.fin && c.exploracion.puede.rehacer ? null : "No hay pasos que rehacer.", hacer: () => c.exploracion.rehacer() }] : []),
+        ...(c && guardar
+          ? [
+              { id: "preguntar", rotulo: "Preguntar", icono: "preguntar" as const, causa: m.fin || !c.disponible ? "Esta escena no responde en vivo." : null, hacer: () => c.abrirBuscador() },
+              { id: "guardar", rotulo: guardar.rotulo, icono: "guardar" as const, causa: guion ? "Solo fuera del guion." : (c.causaSinGuardar ?? null), hacer: guardar.hacer },
+            ]
+          : []),
+        ...mas.map((a): AccionDeEsfera => ({ id: `mas:${a.clave}`, rotulo: a.texto, icono: ICONO_DE_MAS[a.clave] ?? "punto", causa: a.causa, ...(a.pulsada !== undefined ? { marcada: a.pulsada } : {}), hacer: a.hacer })),
+        { id: "completa", rotulo: "Pantalla completa", icono: "completa", hacer: m.alternarPantallaCompleta },
+        { id: "terminar", rotulo: "Terminar la presentación", icono: "terminar", hacer: m.terminar },
+      ],
+    },
+    {
+      id: "ajustes",
+      rotulo: AJUSTES,
+      icono: "ajustes",
+      sub: () => [
+        { id: "controles", rotulo: CONTROLES_EN_BARRA, icono: "controles", hacer: alBarra },
+        { id: "negro", rotulo: PANTALLA_EN_NEGRO, icono: "negro", hacer: alNegro },
+        { id: "atajos", rotulo: ATAJOS_DE_TECLADO, icono: "atajos", hacer: () => m.alternarAtajos() },
+        ...TEMAS_DE_SALA.map((t): AccionDeEsfera => ({ id: `tema:${t}`, rotulo: `Tema ${NOMBRE_DEL_TEMA[t].toLocaleLowerCase("es")}`, icono: "tema", marcada: tema === t, hacer: () => alTema(t) })),
+      ],
+    },
   ];
   const abrir = () => {
     const s = donde();

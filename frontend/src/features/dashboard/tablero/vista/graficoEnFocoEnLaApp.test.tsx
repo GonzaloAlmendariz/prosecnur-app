@@ -19,6 +19,7 @@ import { escenasDelRecorrido } from "../escenas/entradas";
 import { indiceDeEscenas, pasoDeEscena } from "../modelo/escenas";
 import { SIN_VIVO } from "../modelo/consultasEnVivo";
 import type { RespuestaResolver, Tablero } from "../modelo/tipos";
+import { cerrarHerramientas, darLugarALaSala, deLaEsfera, herramientas, nombreDe, nombres } from "./esfera/pruebaDeLaEsfera";
 import { SIN_GRAFICO_EN_FOCO } from "./EscenarioConVivo";
 import { etiquetasQueCaben, Presentacion } from "./Presentacion";
 
@@ -322,12 +323,42 @@ describe("protección y teclado", () => {
     await tecla("z");
     await pulsar(boton("Más"));
     const items = [...document.querySelectorAll<HTMLElement>(".tb-sala-mas [data-nav]")];
-    expect(items.map((x) => x.querySelector(".tb-menu-txt")?.firstChild?.textContent)).toEqual(["Explorar el tablero", "Mapa del tablero", "Vista del expositor", "Automática", "Pantalla en negro", "Controles en esfera"]);
+    // La pantalla en negro y dónde van los controles pasaron al engranaje de ajustes (indicación del dueño, 2026-11-25).
+    expect(items.map((x) => x.querySelector(".tb-menu-txt")?.firstChild?.textContent)).toEqual(["Explorar el tablero", "Mapa del tablero", "Vista del expositor", "Automática"]);
     expect(items.filter((x) => x.getAttribute("aria-disabled")).map((x) => x.querySelector(".tb-sala-causa")?.textContent)).toEqual(["Solo con la escena completa.", "Solo en el guion."]);
     expect(document.activeElement).toBe(items[0]);
     await tecla("Escape", items[0]);
     expect(document.querySelector(".tb-sala-mas")).toBeNull();
     expect(titulo()).toBe("Vivienda");
+  });
+
+  it("Ajustes: un engranaje con los controles, el tema, la pantalla en negro y los atajos; Esc vuelve a él", async () => {
+    await montar(i("s-vivienda"));
+    expect(boton("Atajos de teclado")).toBeUndefined();
+    const engranaje = boton("Ajustes");
+    await pulsar(engranaje);
+    expect(engranaje?.getAttribute("aria-expanded")).toBe("true");
+    expect(document.querySelector(".tb-sala-mas")).toBeNull();
+    const menu = document.querySelector<HTMLElement>('.tb-sala-ajustes[role="menu"]');
+    expect(menu?.getAttribute("aria-label")).toBe("Ajustes");
+    const grupos = [...(menu?.querySelectorAll<HTMLElement>(".tb-menu-grupo") ?? [])].map((g) => ({
+      rotulo: g.querySelector(".tb-menu-rotulo")?.textContent ?? null,
+      items: [...g.querySelectorAll<HTMLElement>("[data-nav]")].map((x) => `${x.querySelector(".tb-menu-txt")?.firstChild?.textContent}:${x.getAttribute("role")}:${x.getAttribute("aria-checked") ?? "-"}`),
+    }));
+    expect(grupos).toEqual([
+      { rotulo: "Controles", items: ["En barra:menuitemradio:true", "En esfera:menuitemradio:false"] },
+      { rotulo: "Tema", items: ["Del recorrido:menuitemradio:true", "Claro:menuitemradio:false", "Oscuro:menuitemradio:false"] },
+      { rotulo: null, items: ["Pantalla en negro:menuitem:-", "Atajos de teclado:menuitemcheckbox:false"] },
+    ]);
+    const primero = menu?.querySelector<HTMLElement>("[data-nav]");
+    expect(document.activeElement).toBe(primero);
+    await tecla("Escape", primero ?? document.body);
+    expect(document.querySelector(".tb-sala-ajustes")).toBeNull();
+    expect(document.activeElement).toBe(engranaje);
+    // Atajos de teclado, desde el engranaje.
+    await pulsar(engranaje);
+    await pulsar([...document.querySelectorAll<HTMLElement>(".tb-sala-ajustes [data-nav]")].find((x) => x.textContent?.includes("Atajos de teclado")));
+    expect(document.querySelector<HTMLElement>("#tb-pres-atajos")?.hidden).toBe(false);
   });
 });
 
@@ -465,7 +496,15 @@ describe("punteros", () => {
 });
 
 describe("revisión del 2026-11-24", () => {
-  const fichas = () => [...capa().querySelectorAll('.tb-esc-cond[data-llena][data-ficha^="filtro:"]')].map((x) => x.textContent);
+  /** Los filtros puestos, como los ofrece Filtro en la esfera (para cambiarlos o quitarlos). */
+  const filtrosPuestos = async () => {
+    await deLaEsfera("Filtro");
+    const l = nombres().filter((n) => n.includes(": "));
+    await cerrarHerramientas();
+    return l;
+  };
+  /** La línea de estado bajo el título: lo puesto que el hilo y el título no dicen. */
+  const estado = () => [...capa().querySelectorAll(".tb-esc-foco-estado > span")].map((x) => x.textContent);
   const poner = async (estado: Parameters<ReturnType<typeof useVivoStore.getState>["proponer"]>[1], clave: string) => {
     await act(async () => useVivoStore.getState().proponer("s-vivienda", estado, { disposicion: { tipo: "foco", clave } }));
     await asentar();
@@ -479,17 +518,21 @@ describe("revisión del 2026-11-24", () => {
     await asentar();
   };
 
-  it("4. el filtro sobre la propia pregunta no es una ficha: su opción se ve marcada; el de otra pregunta sí es ficha", async () => {
+  it("4. el filtro sobre la propia pregunta no es un filtro puesto: su opción se ve marcada; el de otra pregunta sí lo es", async () => {
     await montar(i("s-vivienda"));
     await poner({ ...SIN_VIVO, filtro: [{ variable: "L_sit", codigo: "2" }] }, "u~b_lab");
     expect(titulo()).toBe("Situación laboral");
-    expect(fichas()).toEqual([]);
+    expect(await filtrosPuestos()).toEqual([]);
+    expect(estado()).toEqual([]);
     expect(capa().querySelector('[data-esc-clave="u~b_lab"] .is-resaltado[data-ancla="2"]')).not.toBeNull();
     await poner({ ...SIN_VIVO, filtro: [{ variable: "E_sex", codigo: "2" }] }, "u~b_lab");
-    expect(fichas()).toEqual(["Sexo: Mujer"]);
+    expect(await filtrosPuestos()).toEqual(["Sexo: Mujer"]);
+    // El paso del hilo ya dice ese filtro: la línea de estado no lo repite.
+    expect(hilo()).toContain("Sexo: Mujer");
+    expect(estado()).toEqual([]);
   });
 
-  it("4. en el lado de una comparación, la ficha dice el filtro que aplica ese lado", async () => {
+  it("4. en el lado de una comparación, el filtro de ese lado lo dice el título y la línea de estado no lo repite", async () => {
     const entrada = (lado: "a" | "b", codigo: string) => ({ bloque: "b_lab", lado, filtro: [{ variable: "E_sex", codigo }], forma: null, item: null, tramo: null });
     const base = escenas[i("s-vivienda")];
     const comparada = pasoDeEscena({ ...base, composicion: "comparacion", encuadre: { ...base.encuadre, bloques: [entrada("a", "1"), entrada("b", "2")] } }, indiceDeEscenas(TABLERO.paginas, [recorrido]));
@@ -497,8 +540,10 @@ describe("revisión del 2026-11-24", () => {
     useTableroStore.setState({ documento: { ...TABLERO, recorridos: [{ ...recorrido, pasos }] } });
     await montar(i("s-vivienda"));
     await poner({ ...SIN_VIVO, filtro: [{ variable: "E_sex", codigo: "1" }] }, "b~b_lab");
-    expect(titulo()).toContain("Situación laboral");
-    expect(fichas()).toEqual(["Sexo: Mujer"]);
+    // El filtro del lado lo dice el título de la comparación ("Situación laboral (Sexo: Mujer)"): la línea de estado no lo
+    // repite. Sin título que lo dijera, lo diría ella (`estadoDelFoco.test.ts`).
+    expect(titulo()).toBe("Situación laboral (Sexo: Mujer)");
+    expect(estado()).toEqual([]);
   });
 
   it("8. el botón Siguiente, mientras se espera una respuesta, deja de esperarla y no pasa de escena", async () => {
@@ -522,9 +567,10 @@ describe("revisión del 2026-11-24", () => {
     expect(document.querySelector(".tb-vivo-buscador")).toBeNull();
     expect(document.querySelector(".tb-menu")).toBeNull();
     await tecla("?");
-    expect(boton("Atajos de teclado")?.getAttribute("aria-expanded")).toBe("true");
+    const atajos = () => document.querySelector<HTMLElement>("#tb-pres-atajos");
+    expect(atajos()?.hidden).toBe(false);
     await tocarConClic(marca());
-    expect(boton("Atajos de teclado")?.getAttribute("aria-expanded")).toBe("false");
+    expect(atajos()?.hidden).toBe(true);
     expect(document.querySelector(".tb-menu")).toBeNull();
     await pulsar(boton("Más"));
     await tocarConClic(marca());
@@ -589,17 +635,28 @@ describe("pedidos", () => {
 });
 
 describe("controles en esfera de esquina", () => {
-  it("Más los pasa a un botón en la esquina, la elección se recuerda y la barra vuelve desde la esfera", async () => {
+  it("Ajustes los pasa a un botón en la esquina, la elección se recuerda y la barra vuelve desde la esfera", async () => {
     const guardado = new Map<string, string>();
     vi.stubGlobal("localStorage", { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => void guardado.set(k, v), removeItem: (k: string) => void guardado.delete(k) });
     await montar(i("s-vivienda"));
-    await pulsar(boton("Más"));
-    const item = [...document.querySelectorAll<HTMLElement>(".tb-sala-mas [data-nav]")].find((x) => x.textContent?.includes("Controles en esfera"));
+    await pulsar(boton("Ajustes"));
+    const item = [...document.querySelectorAll<HTMLElement>(".tb-sala-ajustes [data-nav]")].find((x) => x.textContent?.includes("En esfera"));
     await pulsar(item);
     const esquina = document.querySelector<HTMLButtonElement>(".tb-pres-ctl .tb-sala-esquina");
     expect(esquina?.getAttribute("aria-label")).toBe("Controles de la presentación");
     expect(boton("Más")).toBeUndefined();
     expect(guardado.get("prosecnur.presentar.controles")).toBe("esfera");
+    // La esfera de esquina, con cinco en el primer nivel; Ajustes tiene la vuelta a la barra, el negro, los atajos y el tema.
+    darLugarALaSala();
+    if (esquina) esquina.getBoundingClientRect = () => ({ left: 1210, top: 730, width: 44, height: 44, right: 1254, bottom: 774, x: 1210, y: 730, toJSON: () => ({}) }) as DOMRect;
+    await pulsar(esquina);
+    expect(herramientas().map((b) => b.getAttribute("aria-label") ?? nombreDe(b))).toHaveLength(5);
+    expect(nombres()).toEqual(["Escena anterior", "Escena siguiente", "Escenas", "Más", "Ajustes"]);
+    await deLaEsfera("Ajustes");
+    expect(nombres()).toEqual(["Controles en barra", "Pantalla en negro", "Atajos de teclado", "Tema del recorrido", "Tema claro", "Tema oscuro"]);
+    await deLaEsfera("Controles en barra");
+    expect(boton("Más")).toBeDefined();
+    expect(guardado.get("prosecnur.presentar.controles")).toBe("barra");
     vi.unstubAllGlobals();
   });
 });

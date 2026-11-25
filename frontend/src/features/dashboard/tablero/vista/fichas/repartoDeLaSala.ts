@@ -1,7 +1,7 @@
 /**
  * El reparto entre gráfico y tabla en la sala (diseño de comparar gráficos, "Reparto entre gráfico y tabla"; prototipo
  * `reparto.js`): si el gráfico comparado que se ve lo ofrece, según lo que dice de sí (`OfertaDeForma`), con la regla de
- * los bloques (`motivoSinReparto`). Lo usan la ficha de tres pasos (`FichasDeComparado.tsx`) y la esfera.
+ * los bloques (`motivoSinReparto`). Lo usa la esfera del gráfico (`esfera/useEsferaDelFoco.tsx`).
  *
  * Archivo puro: no pide cifras. Lo prueba `repartoDeLaSala.test.ts`.
  */

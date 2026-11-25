@@ -12,7 +12,7 @@ const FILAS: readonly (readonly [readonly string[], string])[] = [
   [["Intro"], "Herramientas del gráfico en foco"],
   [["Flechas"], "Datos del gráfico, con el foco en él"],
   [["C"], "Comparar por la última pregunta o quitar la comparación"],
-  [["1 a 9"], "Comparación de la lista abierta"],
+  [["1 a 9"], "Herramienta de ese número, con las herramientas abiertas"],
   [["T"], "Frente al total"],
   [["V"], "Volver al guion"],
   [["R"], "Retomar"],

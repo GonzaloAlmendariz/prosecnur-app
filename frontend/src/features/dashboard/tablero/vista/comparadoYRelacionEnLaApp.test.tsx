@@ -1,7 +1,12 @@
 // @vitest-environment happy-dom
 /**
- * Gráfico en foco, segunda parte, montado como en la app (la fuente de escenas real con el resolver del arnés): las fichas y
- * sus listas, frente al total, al lado, la relación entre dos gráficos, lo que se guarda y las respuestas.
+ * Gráfico en foco, segunda parte, montado como en la app (la fuente de escenas real con el resolver del arnés): comparar y
+ * filtrar desde la esfera del gráfico, frente al total, dos gráficos, la relación entre dos gráficos, lo que se guarda y las
+ * respuestas.
+ *
+ * Hasta el 2026-11-25 estas pruebas pulsaban la fila de fichas que iba entre el título y el gráfico. El dueño del producto
+ * la retiró (sus mandos están en la esfera): las mismas reglas se prueban ahora por la esfera, y lo que la fila informaba
+ * se lee en el hilo de pasos y en la línea de estado.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -17,6 +22,7 @@ import { hiloDe, useVivoStore } from "../estado/useVivoStore";
 import { escenasDelRecorrido } from "../escenas/entradas";
 import { CAUSA_SIN_FILTRO_TOTAL } from "../modelo/frenteAlTotal";
 import type { RespuestaResolver, Tablero } from "../modelo/tipos";
+import { abrirHerramientas, cerrarHerramientas, darLugarALaSala, deLaEsfera, herramienta, nombres } from "./esfera/pruebaDeLaEsfera";
 import { Presentacion } from "./Presentacion";
 
 // Monta la sala entera con su fuente real: con la máquina cargada una prueba pasa de los 5 s por defecto, se corta a
@@ -73,12 +79,17 @@ const pulsar = async (el: HTMLElement | null | undefined) => {
 const capa = () => document.querySelector(".tb-pres-lamina .tb-esc-capa:not(.is-saliendo)") as HTMLElement;
 const boton = (nombre: string) => [...document.querySelectorAll<HTMLButtonElement>(".tb-pres-ctl button")].find((b) => (b.getAttribute("aria-label") ?? b.textContent ?? "").trim() === nombre);
 const foco = (clave: string) => capa().querySelector<HTMLButtonElement>(`[data-esc-clave="${clave}"] .tb-esc-foco`);
-const ficha = (clave: string) => capa().querySelector<HTMLButtonElement>(`.tb-esc-cond[data-ficha="${clave}"]`);
-const fichas = () => [...capa().querySelectorAll(".tb-esc-cond")].map((x) => x.textContent);
+/** Los mandos que la fila de fichas tenía entre el título y el gráfico: ya no hay ninguno. */
+const mandosBajoElTitulo = () => capa().querySelectorAll(".tb-esc-conds, .tb-esc-cond, .tb-reparto-seg").length;
+/** La línea de estado bajo el título: solo lo que el hilo y el título no dicen. */
+const estado = () => [...capa().querySelectorAll(".tb-esc-foco-estado > span")].map((x) => x.textContent);
 const item = (t: string) => [...document.querySelectorAll<HTMLElement>(".tb-menu [data-nav]")].find((b) => b.querySelector(".tb-menu-txt")?.textContent === t);
-const deLaFicha = async (clave: string, ...textos: string[]) => {
-  await pulsar(ficha(clave));
-  for (const t of textos) await pulsar(item(t));
+/** Lo que ofrece un nivel de la esfera, y se cierra. */
+const enLaEsfera = async (...camino: string[]) => {
+  await deLaEsfera(...camino);
+  const l = nombres();
+  await cerrarHerramientas();
+  return l;
 };
 const deLaOpcion = async (clave: string, codigo: string, ...textos: string[]) => {
   const m = capa().querySelector<HTMLElement>(`[data-esc-clave="${clave}"] [data-ancla="${codigo}"][data-marca="si"], [data-esc-clave="${clave}"] [data-ancla="${codigo}"] [data-marca="si"]`);
@@ -109,15 +120,26 @@ afterEach(() => {
   host.remove();
 });
 
-describe("las fichas", () => {
-  it("guion, pasos 2 a 4: comparar por una pregunta desde su ficha, y atrás", async () => {
+describe("comparar y filtrar desde la esfera", () => {
+  it("entre el título y el gráfico no hay mandos: las cinco herramientas están en la esfera", async () => {
     await montar("s-seguridad");
     await pulsar(foco("u~b_seg"));
-    expect(fichas()).toEqual(["Comparar por", "Filtro", "Al lado", "Frente al total"]);
-    await deLaFicha("comparar", "Sexo");
+    expect(mandosBajoElTitulo()).toBe(0);
+    expect(estado()).toEqual([]);
+    await abrirHerramientas();
+    expect(nombres()).toEqual(["Comparar", "Filtro", "Forma", "Dos gráficos", "Más"]);
+    expect(document.querySelector('.tb-esf [role="menu"]')?.getAttribute("aria-label")).toBe("Herramientas del gráfico");
+  });
+
+  it("guion, pasos 2 a 4: comparar por una pregunta desde la esfera, y atrás", async () => {
+    await montar("s-seguridad");
+    await pulsar(foco("u~b_seg"));
+    await deLaEsfera("Comparar", "Sexo");
     expect(hilo()).toEqual(["Seguridad", "Por sexo"]);
-    expect(fichas()[0]).toBe("Por sexo");
-    expect(document.querySelector(".tb-menu")).toBeNull();
+    // El hilo ya dice la comparación: la línea de estado no la repite.
+    expect(estado()).toEqual([]);
+    expect(document.querySelector(".tb-esf")).toBeNull();
+    expect(mandosBajoElTitulo()).toBe(0);
     expect(capa().querySelector("[data-forma-comparada]")).not.toBeNull();
     const antes = pedidos.length;
     await tecla("Backspace");
@@ -130,35 +152,73 @@ describe("las fichas", () => {
     await pulsar(foco("u~b_seg"));
     await tecla("t");
     expect(document.querySelector(".tb-vivo-aviso")?.textContent).toBe(CAUSA_SIN_FILTRO_TOTAL);
-    await deLaFicha("filtro", "Sexo", "Mujer");
-    expect(fichas()).toEqual(["Comparar por", "Sexo: Mujer", "Otro filtro", "Al lado", "Frente al total"]);
+    await deLaEsfera("Filtro", "Sexo", "Mujer");
+    expect(hilo()).toEqual(["Seguridad", "Sexo: Mujer"]);
+    // El filtro puesto se cambia o se quita desde Filtro, que deja el lugar del siguiente.
+    expect(await enLaEsfera("Filtro")).toEqual(["Sexo: Mujer", "Otro filtro"]);
     await tecla("t");
     expect(hilo()).toEqual(["Seguridad", "Sexo: Mujer", "Frente al total"]);
-    expect(ficha("total")?.getAttribute("aria-pressed")).toBe("true");
+    // Con la raya del total puesta, la herramienta de Más la quita.
+    expect(await enLaEsfera("Más")).toContain("Quitar el total");
     expect(capa().querySelectorAll(".tb-marca-total")).toHaveLength(5);
     expect(capa().querySelectorAll(".tb-barra-dif")).toHaveLength(5);
     expect(base()).toMatch(/^Base: \d+ casos\. ?Total: 1,283 casos\.$/);
-    await deLaFicha("filtro:E_sex", "Hombre");
+    await deLaEsfera("Filtro", "Sexo: Mujer", "Hombre");
     expect(hilo()).toEqual(["Seguridad", "Sexo: Mujer", "Sexo: Hombre"]);
     expect(capa().querySelectorAll(".tb-marca-total")).toHaveLength(5);
-    await deLaFicha("filtro:E_sex", "Quitar");
-    expect(fichas()).toEqual(["Comparar por", "Filtro", "Al lado", "Frente al total"]);
+    await deLaEsfera("Filtro", "Sexo: Hombre", "Quitar");
+    // Sin filtro, Filtro vuelve a ofrecer las preguntas.
+    expect((await enLaEsfera("Filtro")).slice(0, 3)).toEqual(["Distrito", "Sexo", "Nivel educativo"]);
     expect(base()).toBe("Base: 1,283 casos.");
     expect(capa().querySelector(".tb-marca-total")).toBeNull();
   });
 
-  it("apagada, dice su causa y no abre nada; Esc cierra la lista y devuelve el foco a su ficha", async () => {
+  it("apagada, dice su causa dentro de su grupo y no hace nada; Esc vuelve un nivel y después devuelve el foco a quien abrió", async () => {
     await montar("s-vivienda");
     await pulsar(foco("u~b_viv"));
-    await deLaFicha("filtro", "Sexo", "Mujer");
-    await pulsar(ficha("total"));
+    await deLaEsfera("Filtro", "Sexo", "Mujer");
+    // Frente al total, en una dona: apagada dentro de Más, con su causa en el nombre y a la vista al pulsarla.
+    await deLaEsfera("Más");
+    const total = herramienta("Frente al total");
+    expect(total?.getAttribute("aria-disabled")).toBe("true");
+    expect(total?.getAttribute("aria-label")).toBe("Frente al total. En una dona no se marca el total.");
+    await pulsar(total);
+    expect(document.querySelector(".tb-esf-causa")?.textContent).toBe("En una dona no se marca el total.");
+    expect(hilo()).toEqual(["Vivienda", "Sexo: Mujer"]);
+    await cerrarHerramientas();
+    // La tecla T dice la misma causa.
+    await tecla("t");
     expect(document.querySelector(".tb-vivo-aviso")?.textContent).toBe("En una dona no se marca el total.");
-    await pulsar(ficha("comparar"));
-    expect(document.querySelector(".tb-menu")).not.toBeNull();
+    // Esc dentro de Comparar vuelve al primer nivel; otra vez, cierra y el foco vuelve al paso del hilo desde el que se abrió.
+    const paso = capa().querySelector<HTMLElement>(".tb-esc-hilo-paso[aria-current]");
+    paso?.focus();
+    await deLaEsfera("Comparar");
     await tecla("Escape", document.activeElement ?? document.body);
-    expect(document.querySelector(".tb-menu")).toBeNull();
+    expect(nombres()).toEqual(["Comparar", "Filtro", "Forma", "Dos gráficos", "Más"]);
+    expect(document.activeElement).toBe(herramienta("Comparar"));
+    await tecla("Escape", document.activeElement ?? document.body);
+    expect(document.querySelector(".tb-esf")).toBeNull();
     expect(titulo()).toBe("Vivienda");
-    expect(document.activeElement).toBe(ficha("comparar"));
+    expect(document.activeElement).toBe(paso);
+  });
+
+  it("C sin una comparación anterior abre las herramientas en Comparar; elegida una, C la quita y la vuelve a poner", async () => {
+    await montar("s-seguridad");
+    await pulsar(foco("u~b_seg"));
+    darLugarALaSala();
+    await tecla("c");
+    expect(document.querySelector('.tb-esf [role="menu"]')?.getAttribute("aria-label")).toBe("Comparar");
+    expect(nombres().slice(0, 3)).toEqual(["Distrito", "Sexo", "Nivel educativo"]);
+    // Del 1 al 9: el 2 elige la segunda pregunta.
+    await tecla("2", document.activeElement ?? document.body);
+    expect(hilo()).toEqual(["Seguridad", "Por sexo"]);
+    // C la quita: quitarla da el paso anterior, así que es paso atrás (`modelo/exploracion.ts`).
+    await tecla("c");
+    expect(hilo()).toEqual(["Seguridad"]);
+    expect(titulo()).toBe("Seguridad");
+    // Y C la vuelve a poner: la última pregunta con que se comparó.
+    await tecla("c");
+    expect(hilo()).toEqual(["Seguridad", "Por sexo"]);
   });
 
   it("T también marca el total en la escena con su filtro", async () => {
@@ -172,7 +232,7 @@ describe("las fichas", () => {
 });
 
 describe("dos a la vista y relación", () => {
-  it("Al lado, de la ficha o de la repisa: dos gráficos del mismo tamaño, sin repisa", async () => {
+  it("Al lado, de la repisa: dos gráficos del mismo tamaño, sin repisa", async () => {
     await montar("s-vivienda");
     await pulsar(foco("u~b_lab"));
     await pulsar(capa().querySelector<HTMLButtonElement>(".tb-esc-rep-lado"));
@@ -190,12 +250,14 @@ describe("dos a la vista y relación", () => {
   it("guion, pasos 11 a 13: traer, relacionar y otra opción, que suma un paso", async () => {
     await montar("s-seguridad");
     await pulsar(foco("u~b_seg"));
-    await deLaFicha("lado", "Principal problema");
+    await deLaEsfera("Dos gráficos", "Traer un gráfico", "Principal problema");
     expect(claves()).toEqual(["u~b_seg", "u~envivo_1"]);
     await deLaOpcion("u~b_seg", "4", "Filtrar los demás gráficos");
     expect(titulo()).toBe('Principal problema, entre quienes respondieron "De acuerdo" en Seguridad');
     expect(relacion()).toMatchObject({ origen: "u~b_seg", destino: "u~envivo_1", codigo: "4" });
-    expect(fichas()).toContain("Seguridad: De acuerdo");
+    // El título ya dice el filtro de la relación: la línea de estado no lo repite; en Filtro sigue para cambiarlo o quitarlo.
+    expect(estado()).toEqual([]);
+    expect(await enLaEsfera("Filtro")).toContain("Seguridad: De acuerdo");
     expect(capa().querySelector('[data-esc-clave="u~b_seg"] .is-resaltado[data-ancla="4"]')).not.toBeNull();
     const pasos = hilo().length;
     await tecla("t");
@@ -207,7 +269,7 @@ describe("dos a la vista y relación", () => {
     await tecla("Backspace");
     expect(relacion()).toMatchObject({ codigo: "4" });
     // Quitar el filtro de la fuente deja los dos a la vista.
-    await deLaFicha("filtro:S_seg", "Quitar");
+    await deLaEsfera("Filtro", "Seguridad: De acuerdo", "Quitar");
     expect(relacion()).toBeNull();
     expect(claves()).toEqual(["u~b_seg", "u~envivo_1"]);
   });
@@ -254,7 +316,7 @@ describe("respuestas", () => {
     await montar("s-vivienda");
     expect(boton("Respuestas")?.disabled).toBe(true);
     await pulsar(foco("u~b_lab"));
-    await deLaFicha("filtro", "Sexo", "Mujer");
+    await deLaEsfera("Filtro", "Sexo", "Mujer");
     await tecla("v");
     await tecla("ArrowRight");
     await tecla("z");
@@ -266,7 +328,9 @@ describe("respuestas", () => {
     await pulsar(filas()[0]);
     expect(document.querySelector(".tb-resp")).toBeNull();
     expect(titulo()).toBe("Situación laboral");
-    expect(fichas()).toContain("Sexo: Mujer");
+    // El filtro de la respuesta reabierta está puesto: lo dice el hilo.
+    expect(hilo()).toContain("Sexo: Mujer");
+    expect(await enLaEsfera("Filtro")).toContain("Sexo: Mujer");
   });
 
   it("Esc cierra el panel sin deshacer un paso", async () => {

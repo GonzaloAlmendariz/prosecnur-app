@@ -49,6 +49,7 @@ import { BarraDeSala } from "./BarraDeSala";
 import { bloqueDeLaClave, type PaginaBajoLaSala } from "./salaDesdeLaPagina";
 import { cajaDesdePantalla, FONDO_DE_LA_SALA_MS, RETIRO_DEL_FONDO, volarHaciaFuera, type VueloDesdeFuera } from "../escenas/vueloDeFoco";
 import { DURACION_DE_VUELO_MS } from "../escenas/vuelo";
+import { ContextoDeTema, useTemaDeSala } from "./temaDeSala";
 import "./presentacion.css";
 import "./sala.css";
 
@@ -132,6 +133,9 @@ export function vigilarLaBarra(ctl: HTMLElement, raiz: HTMLElement): () => void 
   };
 }
 
+/** Lo que dura, al final del vuelo de vuelta, el cruce entre el bloque de la escena y su tarjeta en la página. */
+export const CRUCE_CON_LA_PAGINA_MS = 160;
+
 export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, escenas: fuente, alSalir: alSalirSin, alCambiar, notaDe, expositor: expositorInicial = false, alExpositor, alExplorar: alExplorarSin, pagina }: PresentacionProps) {
   // Desde la página, el bloque se lee una vez: la escena lo hace volar de su rectángulo al montarse.
   const paginaRef = useRef(pagina);
@@ -165,15 +169,22 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     sala.querySelector(".tb-esc-marco")?.setAttribute("data-vuelo-fuera", "");
     sala.animate([{}, { backgroundColor: "transparent" }], { duration: RETIRO_DEL_FONDO.duracion, delay: RETIRO_DEL_FONDO.retraso, easing: "linear", fill: "forwards" });
     const ms = volarHaciaFuera(esc, slot, cajaDesdePantalla(esc, rect), rect);
+    // Al final del vuelo la tarjeta de la página vuelve debajo y el bloque de la escena se desvanece sobre ella: la sala se
+    // cierra cuando ya no se ve, sin el salto de cambiar un dibujo por otro (antes, a los 450 ms el bloque quedaba en su celda
+    // con la letra de la escena y a los 600 aparecía de golpe la tarjeta).
+    const cruce = Math.min(CRUCE_CON_LA_PAGINA_MS, ms);
     window.setTimeout(() => {
       p.hueco(null);
-      luego();
-    }, ms + 10);
+      slot.animate([{ opacity: 1 }, { opacity: 0 }], { duration: cruce, easing: "linear", fill: "forwards" });
+    }, ms - cruce);
+    window.setTimeout(luego, ms + 10);
   };
   const alSalir = (i: number) => volverALaPagina(() => alSalirSin(i));
   const alExplorar = alExplorarSin ? (i: number) => volverALaPagina(() => alExplorarSin(i)) : undefined;
   const raiz = useRef<HTMLElement | null>(null);
   const total = recorrido.pasos.length;
+  // El tema claro u oscuro de quien presenta: cambia el dibujo de las láminas, no el recorrido (`temaDeSala.ts`).
+  const [tema] = useTemaDeSala();
   const escenas = useMemo(() => (fuente ? escenasDelRecorrido(fuente.tablero, fuente.recorrido) : null), [fuente]);
   // Con escenas se habla de escenas; con láminas, de láminas.
   const unidad = escenas ? "escena" : "lámina";
@@ -437,6 +448,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   };
 
   return (
+    <ContextoDeTema.Provider value={tema}>
     <section
       ref={montarSala}
       className={`tb-pres${enApp ? " con-sala" : ""}${expositor ? " is-expositor" : ""}${quieto && !esperando && !enVivo ? " is-quieto" : ""}`}
@@ -651,5 +663,6 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
       </div>
       <p className="tb-pres-anuncio" aria-live="polite">{paso ? `${Unidad} ${pres.indice + 1} de ${total}: ${escenas?.[pres.indice]?.titular ?? paso.titular}` : ""}</p>
     </section>
+    </ContextoDeTema.Provider>
   );
 }

@@ -25,6 +25,7 @@ import { rotuloCorto } from "../modelo/rotulos";
 import type { Anotacion, ElementoForma, ElementoImagen, Filtro, Pagina, Paso } from "../modelo/tipos";
 import { Anotaciones, EVENTO_DE_AJUSTE } from "../vista/Anotaciones";
 import { ajustarLamina, rotuloDeFiltroDe } from "../vista/Lamina";
+import { useEstiloConTema } from "../vista/temaDeSala";
 import { ajustarBloquesDeEscena, CENTRO, vigilarDesbordes } from "./ajuste";
 import { ajustarEscenaEnFoco } from "./ajusteEnFoco";
 import { marcarCuerpos } from "./cuerpoDelGrafico";
@@ -467,6 +468,8 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const logo = tablero.identidad.logos[0];
   const srcLogo = logo ? imagenes?.[logo.id] : undefined;
   const patron = recorrido.patron;
+  // El tema de quien presenta (claro u oscuro) cambia el dibujo, no el recorrido (`vista/temaDeSala.ts`).
+  const estilo = useEstiloConTema(recorrido.estilo);
   const estudio = patron.estudio ? tablero.identidad.titulo.trim() : "";
 
   const enEscena = new Set(resuelta.entradas.map((x) => x.entrada.bloque));
@@ -526,9 +529,9 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       className="tb-tablero tb-lam tb-esc"
       data-escena={e.id}
       data-composicion={composicion ?? undefined}
-      data-estilo={recorrido.estilo}
+      data-estilo={estilo}
       data-margen={patron.margen}
-      data-tb-tema={recorrido.estilo === "sala" ? "oscuro" : undefined}
+      data-tb-tema={estilo === "sala" ? "oscuro" : undefined}
       data-enfasis-activo={e.estado.resaltada ? "" : undefined}
       data-varios={varios ? "" : undefined}
       data-base-comun={baseComun ? "" : undefined}

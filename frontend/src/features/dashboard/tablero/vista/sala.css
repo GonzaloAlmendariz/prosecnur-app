@@ -72,6 +72,16 @@
   bottom: calc(100% + 14px);
 }
 
+/* Ajustes, el engranaje al final de la barra: el menú se abre hacia dentro, alineado a su derecha. */
+.tb-menu.tb-sala-ajustes {
+  right: 0;
+  bottom: calc(100% + 14px);
+}
+
+.tb-sala-ajustes .tb-menu-grupo {
+  padding: 5px;
+}
+
 .tb-sala-mas .tb-menu-grupo {
   padding: 5px;
 }

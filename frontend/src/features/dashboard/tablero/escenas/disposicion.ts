@@ -2,9 +2,13 @@
  * Gráfico en foco: dónde va cada cosa (`docs/qa/diseno-grafico-en-foco-2026-11-24.md`, sección 3, con las medidas de la
  * guía del prototipo, `foco.js` y `repisa.js`). Todo en unidades de lámina (1280 x 720).
  *
- * El marco del foco sustituye a la ceja y el titular: hilo (y 20), título (y 52) y la fila de fichas (y 112). La zona empieza
- * en 168 y mide 464. El pie no cambia de lugar: la repisa, con los demás gráficos, va dentro de él, alineada a la derecha, y no
- * quita alto. Las cajas salen de la disposición, nunca del contenido.
+ * El marco del foco sustituye a la ceja y el titular: hilo (y 20), título (y 52) y una línea fina de estado (y 110), solo
+ * texto. La zona empieza en 136 y mide 496. El pie no cambia de lugar: la repisa, con los demás gráficos, va dentro de él,
+ * alineada a la derecha, y no quita alto. Las cajas salen de la disposición, nunca del contenido.
+ *
+ * Hasta el 2026-11-25 bajo el título iba una fila de fichas con mandos (y 112, alto 36) y la zona empezaba en 168 con 464 de
+ * alto, como en el prototipo. El dueño del producto la retiró: esos mandos ya están en la esfera del gráfico
+ * (`vista/esfera/`). El gráfico ganó 32 unidades de alto.
  *
  * Archivo puro, sin store: lo comparten la app y el visor publicado. Lo prueba `disposicion.test.ts`.
  */
@@ -12,7 +16,7 @@
 import { LETRA_MINIMA, ZONA, type Caja, type LugarDeBloque } from "./reparto";
 
 /** Zona del foco, de dos a la vista y de una relación. */
-export const ZONA_DE_FOCO: Caja = { x: 72, y: 168, w: 1136, h: 464 };
+export const ZONA_DE_FOCO: Caja = { x: 72, y: 136, w: 1136, h: 496 };
 /** Ancho de la tarjeta de diferencias en foco y hueco entre columnas. */
 export const TARJETA_EN_FOCO = 432;
 export const HUECO_EN_FOCO = 40;
@@ -23,7 +27,8 @@ const FUENTE_DE_RELACION = 484;
 /** Piezas del marco. */
 export const HILO: Caja = { x: 72, y: 20, w: 1000, h: 32 };
 export const TITULO_DE_FOCO: Caja = { x: 72, y: 52, w: 936, h: 56 };
-export const FICHAS_DE_FOCO: Caja = { x: 72, y: 112, w: 1136, h: 36 };
+/** La línea de estado: su lugar está siempre, diga algo o no (el marco no cambia con los datos). */
+export const ESTADO_DE_FOCO: Caja = { x: 72, y: 110, w: 1136, h: 20 };
 export const LOGO_EN_FOCO = 23;
 
 /** La repisa dentro del pie: termina en `x2`, con un ancho de pieza según cuántas sean. */

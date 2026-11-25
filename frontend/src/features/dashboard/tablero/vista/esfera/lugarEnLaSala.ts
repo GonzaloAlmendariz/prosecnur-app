@@ -10,8 +10,8 @@ import type { Caja, Obstaculo, TipoDeObstaculo } from "./posicionDeLaEsfera";
 
 type Rect = { left: number; top: number; right: number; bottom: number };
 
-/** Lo que es un mando en la sala: el hilo, el título del foco, las fichas, la repisa, la tarjeta, el pie y la barra. */
-export const CONTROLES_DE_LA_SALA = ".tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-cond, .tb-esc-bloque-fichas, .tb-esc-rep, .tb-tarj, .tb-esc-pie, .tb-esc-titular, .tb-pres-ctl";
+/** Lo que es un mando o un texto del marco en la sala: el hilo, el título del foco, su línea de estado, la repisa, la tarjeta, el pie y la barra. */
+export const CONTROLES_DE_LA_SALA = ".tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-estado, .tb-esc-cond, .tb-esc-bloque-fichas, .tb-esc-rep, .tb-tarj, .tb-esc-pie, .tb-esc-titular, .tb-pres-ctl";
 /**
  * Dónde hay texto del gráfico: su cuerpo, su nombre y su base. Todo texto a la vista cuenta por su tinta (cada línea) y no
  * se tapa, como un mando: los rótulos de las filas, las cifras, las celdas y cabeceras de una tabla, los ejes y las
@@ -99,20 +99,16 @@ export function cajaDelGrafico(slot: Element | null): Caja | null {
   return r && visible(r) ? caja(r) : null;
 }
 
-/** Dónde queda en pantalla lo que cambia: una ficha del marco o el gráfico. */
+/**
+ * Dónde queda en pantalla lo que cambia, para el viaje de la herramienta elegida. Una comparación y un filtro se anotan
+ * como un paso del hilo: la herramienta viaja a su último paso. Lo demás cambia el dibujo: viaja al gráfico.
+ */
 export function lugarDe(sala: HTMLElement, clave: string | null, l: "comparar" | "filtro" | "total" | "lado" | "forma" | "grafico"): Rect | null {
   const capa = sala.querySelector(".tb-pres-lamina.is-escena .tb-esc-capa:not(.is-saliendo)");
   if (!capa) return null;
-  const sel: Record<typeof l, string> = {
-    comparar: '.tb-esc-cond[data-ficha="comparar"]',
-    filtro: '.tb-esc-cond[data-ficha^="filtro"], .tb-esc-cond[data-ficha="otro-filtro"]',
-    total: '.tb-esc-cond[data-ficha="total"]',
-    lado: '.tb-esc-cond[data-ficha="lado"]',
-    forma: ".tb-esc-bloque-fichas, .tb-esc-conds .tb-ficha",
-    grafico: "",
-  };
-  const ficha = sel[l] ? capa.querySelector(sel[l]) : null;
+  const alHilo = l === "comparar" || l === "filtro";
+  const paso = alHilo ? (capa.querySelector(".tb-esc-hilo-paso[aria-current]") ?? capa.querySelector(".tb-esc-foco-titulo")) : null;
   const slot = clave ? capa.querySelector(`[data-esc-clave="${clave.replace(/["\\]/g, "\\$&")}"]`) : capa.querySelector(".tb-esc-bloque.is-enfocable");
-  const r = (ficha ?? slot)?.getBoundingClientRect();
+  const r = (paso ?? slot)?.getBoundingClientRect();
   return r && visible(r) ? { left: r.left, top: r.top, right: r.right, bottom: r.bottom } : null;
 }

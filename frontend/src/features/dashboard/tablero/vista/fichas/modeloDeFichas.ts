@@ -1,10 +1,14 @@
 /**
- * Las fichas de condición del marco de un gráfico en foco (diseño, secciones 3 y 6; prototipo, `fichas.js`): "Comparar por",
- * los filtros puestos y el lugar del siguiente, "Al lado" y "Frente al total". Estado y mando son la misma pieza: vacía dice
+ * Las fichas de condición de un gráfico en foco (diseño, secciones 3 y 6; prototipo, `fichas.js`): "Comparar por", los
+ * filtros puestos y el lugar del siguiente, "Al lado" y "Frente al total". Estado y mando son la misma pieza: vacía dice
  * qué es; puesta, su valor. Cada una abre su lista o se conmuta, y apagada dice su causa.
  *
- * - Los lugares no dependen de lo puesto: "Comparar por" abre la fila y "Al lado" y "Frente al total" la cierran por la
- *   derecha; los filtros crecen en el medio.
+ * Son el modelo de lo que el paso tiene puesto y de lo que se puede cambiar. Desde el 2026-11-25 no se dibujan como una fila
+ * de botones entre el título y el gráfico: con ellas se arman las herramientas de la esfera (`esfera/accionesDeLaEsfera.ts`)
+ * y la línea de estado del marco (`estadoDelFoco.ts`).
+ *
+ * - El orden no depende de lo puesto: "Comparar por" va primero, los filtros en el medio y "Al lado" y "Frente al total" al
+ *   final.
  * - Un filtro que no parte a ningún gráfico a la vista (el de su propia pregunta) no es una ficha: su opción se ve marcada.
  * - Un filtro o una comparación del guion cambian de categoría o de pregunta y no se quitan.
  * - El tope de dos preguntas por cifra se cuenta con los gráficos a la vista.
@@ -46,12 +50,8 @@ export type FichaDeFoco = {
   /** Lo que dice puesta, o `null`. */
   valor: string | null;
   llena: boolean;
-  /** El texto más largo que puede decir: reserva su ancho, para que elegir otra cosa no mueva a las demás. */
-  reserva?: string;
   /** Apagada: por qué. */
   causa: string | null;
-  /** Va en el grupo de la derecha, pegado al borde. */
-  derecha: boolean;
   /** La lista que abre, armada al abrirla. */
   lista: (() => ModeloDelMenu) | null;
   /** Se conmuta en vez de abrir una lista. */
@@ -169,9 +169,7 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
     rotulo: "Comparar por",
     valor: compara ? `Por ${minuscula(nombreDistinto(compara))}` : null,
     llena: compara !== null,
-    reserva: cortables.map((p) => `Por ${minuscula(p.nombre)}`).reduce((a, b) => (b.length > a.length ? b : a), "Comparar por"),
     causa: causaComparar,
-    derecha: false,
     hecho: null,
     lista: () => ({
       cabecera: { titulo: "Comparar por", valor: "", detalle, extra: null },
@@ -202,7 +200,6 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
       valor: rotuloDeFiltroEnVivo(ctx.tablero, ctx.preguntas, f),
       llena: true,
       causa: deUnLado ? CAUSA_FILTRO_DEL_LADO : null,
-      derecha: false,
       hecho: null,
       lista: deUnLado
         ? null
@@ -231,7 +228,6 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
       valor: null,
       llena: false,
       causa: !libres.length ? CAUSA_SIN_PREGUNTA : libres.every((p) => causaDe(p) !== null) ? sinSitio : null,
-      derecha: false,
       hecho: null,
       lista: () => ({
         cabecera: { titulo: "Filtro", valor: "", detalle, extra: null },
@@ -258,7 +254,6 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
       valor: null,
       llena: false,
       causa: enEscena.length ? null : causaTraer,
-      derecha: true,
       hecho: null,
       lista: () => {
         const traibles = causaTraer ? [] : accionesDeTraer(ctx, escena, c, disposicion);
@@ -289,7 +284,6 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
     valor: null,
     llena: vista.conTotal,
     causa: causaTotal,
-    derecha: true,
     hecho: estado(alternandoTotal(c)),
     lista: null,
   });

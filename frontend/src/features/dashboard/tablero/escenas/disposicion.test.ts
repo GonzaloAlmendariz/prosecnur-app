@@ -11,7 +11,7 @@ import {
   cajaDeLaTarjetaEnFoco,
   clavesDeLaRepisa,
   composicionDibujada,
-  FICHAS_DE_FOCO,
+  ESTADO_DE_FOCO,
   pasoDeFila,
   HILO,
   lugarEnRepisa,
@@ -31,7 +31,7 @@ function cajas(n: number, visibles: string[], conTarjeta: boolean, relacion = fa
   return [
     ["hilo", HILO],
     ["título", TITULO_DE_FOCO],
-    ["fichas", FICHAS_DE_FOCO],
+    ["estado", ESTADO_DE_FOCO],
     ...bloques.map((b): [string, Caja] => [b.clave, b]),
     ...(conTarjeta ? [["tarjeta", cajaDeLaTarjetaEnFoco()] as [string, Caja]] : []),
     ...repisa.map((k, i): [string, Caja] => [`repisa ${k}`, lugarEnRepisa(i, repisa.length)]),
@@ -57,10 +57,12 @@ describe("geometría del foco", () => {
     for (let i = 0; i < todas.length; i += 1) for (let j = i + 1; j < todas.length; j += 1) expect(sePisan(todas[i][1], todas[j][1]), `${todas[i][0]} y ${todas[j][0]}`).toBe(false);
   });
 
-  it("las medidas de la guía", () => {
-    expect(repartirEnFoco(["a"], false)[0]).toMatchObject({ x: 72, y: 168, w: 1136, h: 464, zoom: 2 });
-    expect(repartirEnFoco(["a"], true)[0]).toMatchObject({ x: 72, w: 664, h: 464, zoom: 1.62 });
-    expect(cajaDeLaTarjetaEnFoco()).toEqual({ x: 776, y: 168, w: 432, h: 464 });
+  it("las medidas de la guía, con la zona que ganó el alto de la fila de fichas (2026-11-25)", () => {
+    expect(repartirEnFoco(["a"], false)[0]).toMatchObject({ x: 72, y: 136, w: 1136, h: 496, zoom: 2 });
+    expect(repartirEnFoco(["a"], true)[0]).toMatchObject({ x: 72, w: 664, h: 496, zoom: 1.62 });
+    expect(cajaDeLaTarjetaEnFoco()).toEqual({ x: 776, y: 136, w: 432, h: 496 });
+    // La zona termina donde terminaba (632): el pie no se movió.
+    expect(ZONA_DE_FOCO.y + ZONA_DE_FOCO.h).toBe(632);
     expect(repartirEnFoco(["a", "b"], false).map((b) => [b.x, b.w])).toEqual([[72, 548], [660, 548]]);
     expect(repartirEnFoco(["a", "b"], false, true).map((b) => [b.x, b.w])).toEqual([[72, 484], [644, 564]]);
     // Con la tarjeta queda a la vista un solo gráfico.

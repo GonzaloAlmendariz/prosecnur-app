@@ -5,7 +5,10 @@
  * sabe de gráficos.
  *
  * - Segundo nivel en el mismo sitio: la esfera pasa a ser "Volver al menú". Esc vuelve un paso; en el primero, cierra.
- * - Si no caben sin tapar un control, las últimas pasan a "Más", que abre el resto en el mismo sitio.
+ * - Si no caben sin tapar un control, las últimas pasan a "Más", que abre el resto en el mismo sitio. Si entre ellas está el
+ *   grupo del resto de quien monta (`resto`), su contenido se une al de "Más": nunca hay un "Más" dentro de otro.
+ * - Una casilla (`casilla`) se marca y se desmarca sin cerrar la esfera; lo marcado se vuelve a leer cuando quien monta
+ *   avisa que cambió (`version`).
  * - Una herramienta apagada se ve apagada y dice su causa al señalarla o enfocarla; al pulsarla, tiembla.
  * - Teclado: las flechas recorren en el orden de la lista (no el del arco), Inicio y Fin, del 1 al 9 eligen la
  *   herramienta de ese número (cada una lo enseña), Tab da la vuelta entre la esfera y las herramientas, Esc vuelve.
@@ -26,6 +29,7 @@ import {
   ArrowLeftRight,
   BarChartHorizontal,
   Bookmark,
+  Check,
   ChevronLeft,
   ChevronRight,
   Circle,
@@ -42,16 +46,19 @@ import {
   Moon,
   MoreHorizontal,
   MousePointer2,
+  Palette,
   PanelLeft,
   PencilLine,
   Plus,
   Redo2,
   RotateCcw,
+  Settings,
   Sigma,
   SlidersHorizontal,
   Square,
   Table2,
   Undo2,
+  Users,
   X,
 } from "../../../../../vendor/lucide-react";
 import { lugarDeLaPista } from "./pistaDeLaEsfera";
@@ -97,6 +104,9 @@ const ICONOS: Readonly<Record<IconoDeEsfera, Icono>> = {
   mapa: IconoMapa,
   automatica: Clock,
   explorar: MousePointer2,
+  grupos: Users,
+  ajustes: Settings,
+  tema: Palette,
 };
 
 /** Tiempos del prototipo que la app no tiene como token: el escalonado y el pulso. */
@@ -112,11 +122,12 @@ export type MenuDeEsferaProps = {
   alCerrar: (motivo: MotivoDeCierre) => void;
   /** Dibuja la miniatura de una herramienta con `mini`. */
   miniatura?: (clave: string) => ReactNode;
-  /** Se usó una herramienta: el id de la de primer nivel. */
-  alUsar?: (id: string) => void;
+  /** Cambia cuando cambió lo que las herramientas dicen (una casilla marcada): el nivel abierto se vuelve a leer. */
+  version?: string;
 };
 
-type Nivel = { acciones: readonly AccionDeEsfera[]; de: AccionDeEsfera | null };
+/** `corte`: el nivel es el resto de su nivel anterior desde ese lugar (lo abrió "Más"). */
+type Nivel = { acciones: readonly AccionDeEsfera[]; de: AccionDeEsfera | null; corte?: number };
 type Dibujada = { a: AccionDeEsfera; p: Puesto; lineas: string[] };
 type Saliente = { gen: number; items: Dibujada[]; centro: { x: number; y: number }; elegida: { id: string; hacia: { x: number; y: number } } | null; reverso: boolean };
 
@@ -156,14 +167,38 @@ export function masSobria(m: MedidasDeLaEsfera): MedidasDeLaEsfera {
   return { ...m, lado: 36, esfera: 32, hueco: Math.max(6, Math.round(m.hueco * k)), letra: 11, maxNombre: Math.round(m.maxNombre * 0.9) };
 }
 
-export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar, miniatura, alUsar }: MenuDeEsferaProps) {
+/** Las que no caben, para "Más": si entre ellas está el grupo del resto, su contenido va con ellas en vez de anidarse. */
+export function restoParaMas(resto: readonly AccionDeEsfera[]): AccionDeEsfera[] {
+  return resto.flatMap((a) => (a.resto && a.sub && !a.causa ? a.sub() : [a]));
+}
+
+/** Los niveles abiertos, vueltos a leer desde el primero: cada segundo nivel se pide otra vez a su herramienta. */
+function releer(pila: readonly Nivel[]): Nivel[] {
+  const out: Nivel[] = [pila[0]];
+  for (let i = 1; i < pila.length; i += 1) {
+    const antes = out[i - 1].acciones;
+    const n = pila[i];
+    if (n.corte !== undefined) out.push({ ...n, acciones: restoParaMas(antes.slice(n.corte)) });
+    else {
+      const de = antes.find((a) => a.id === n.de?.id) ?? n.de;
+      out.push({ acciones: de?.sub?.() ?? n.acciones, de });
+    }
+  }
+  return out;
+}
+
+export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar, miniatura, version }: MenuDeEsferaProps) {
   const reducido = movimientoReducido || (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const raizRef = useRef<HTMLDivElement | null>(null);
   const centroRef = useRef<HTMLButtonElement | null>(null);
   const pulsoRef = useRef<HTMLSpanElement | null>(null);
   const guiaRef = useRef<SVGSVGElement | null>(null);
   const nodos = useRef(new Map<string, HTMLButtonElement>());
-  const [pila, setPila] = useState<Nivel[]>([{ acciones, de: null }]);
+  // Se puede abrir de entrada en el segundo nivel de una herramienta (`apertura.nivel`), si se puede.
+  const [pila, setPila] = useState<Nivel[]>(() => {
+    const de = apertura.nivel ? acciones.find((a) => a.id === apertura.nivel && !a.causa && a.sub) : undefined;
+    return de?.sub ? [{ acciones, de: null }, { acciones: de.sub(), de }] : [{ acciones, de: null }];
+  });
   const [gen, setGen] = useState(0);
   const [salientes, setSalientes] = useState<Saliente[]>([]);
   const [cerrando, setCerrando] = useState(false);
@@ -208,7 +243,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
     const q = colocarSinTapar({ centro: { x: apertura.x, y: apertura.y }, items: lista0.map((a) => ({ rotulo: a.rotulo })), caja: apertura.caja, obstaculos: apertura.obstaculos, ancho: medirCon(familia), esquina: apertura.esquina, unAnillo: true, ...M });
     if (!q) return { colocacion: null, lista: lista0 };
     if (q.visibles >= lista0.length) return { colocacion: q, lista: lista0 };
-    const resto = lista0.slice(q.visibles);
+    const resto = restoParaMas(lista0.slice(q.visibles));
     return { colocacion: q, lista: [...lista0.slice(0, q.visibles), { id: "mas", rotulo: ROTULO_MAS, icono: "mas" as const, sub: () => resto }] };
   }, [lista0, apertura.x, apertura.y, apertura.caja, apertura.obstaculos, apertura.esquina, familia, M]);
 
@@ -244,8 +279,12 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
       fill: "backwards",
     });
     return () => {
-      a?.cancel();
-      p?.cancel();
+      // Cancelar rechaza `finished`: se atiende para que no quede un rechazo suelto.
+      for (const x of [a, p]) {
+        if (!x) continue;
+        Promise.resolve(x.finished).catch(() => undefined);
+        x.cancel();
+      }
     };
     // Solo al abrir, ya medido el origen.
   }, [origen !== null]);
@@ -334,9 +373,18 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
     if (!de.sub) return;
     const l = de.sub();
     recoger();
-    setPila((p) => [...p, { acciones: l, de }]);
+    // "Más" abre lo que no cabía: se recuerda desde dónde, para volver a leerlo si algo cambia.
+    const corte = de.id === "mas" && colocacion && colocacion.visibles < lista0.length ? colocacion.visibles : undefined;
+    setPila((p) => [...p, { acciones: l, de, ...(corte !== undefined ? { corte } : {}) }]);
     setGen((g) => g + 1);
   };
+  // Lo que las herramientas dicen cambió (una casilla): el nivel abierto se vuelve a leer en su sitio, sin moverse.
+  const versionVista = useRef(version);
+  useEffect(() => {
+    if (versionVista.current === version) return;
+    versionVista.current = version;
+    setPila(releer);
+  }, [version]);
   const atras = (motivo: MotivoDeCierre = "esfera") => {
     if (pila.length > 1) {
       recoger();
@@ -359,8 +407,9 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
       return;
     }
     if (a.sub) return abrirNivel(a);
+    // Una casilla se marca y la esfera sigue abierta.
+    if (a.casilla) return void a.hacer?.();
     const r = a.destino?.() ?? null;
-    alUsar?.(pila.length > 1 ? (pila[1].de?.id ?? a.id) : a.id);
     cerrar("eleccion", r ? { id: a.id, hacia: { x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 } } : null);
     a.hacer?.();
     return undefined;
@@ -465,6 +514,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
 
   const circulo = (a: AccionDeEsfera, numero: number | null) => {
     const I = a.icono ? ICONOS[a.icono] : null;
+    if (a.casilla) return a.marcada ? <Check size={16} aria-hidden="true" /> : null;
     if (a.mini && miniatura) return miniatura(a.mini);
     if (I) return <I size={16} aria-hidden="true" />;
     if (a.texto) return <b>{a.texto}</b>;
@@ -473,7 +523,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
   const boton = (d: Dibujada, i: number, saliente: Saliente | null) => {
     const { a, p } = d;
     const numero = i < 9 ? i + 1 : null;
-    const conIcono = !!(a.icono || a.mini || a.texto);
+    const conIcono = !!(a.icono || a.mini || a.texto || a.casilla);
     const radio = a.marcada !== undefined;
     const clave = saliente ? `s${saliente.gen}:${a.id}` : `${gen}:${a.id}`;
     return (
@@ -485,8 +535,8 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
           else nodos.current.delete(clave);
         }}
         type="button"
-        className={`tb-esf-item${p.arriba ? " con-nombre-arriba" : ""}${a.causa ? " is-apagada" : ""}${a.marcada ? " is-marcada" : ""}${saliente ? " is-saliendo" : ""}`}
-        role={saliente ? undefined : radio ? "menuitemradio" : "menuitem"}
+        className={`tb-esf-item${p.arriba ? " con-nombre-arriba" : ""}${a.causa ? " is-apagada" : ""}${a.marcada ? " is-marcada" : ""}${a.puesta ? " is-puesta" : ""}${saliente ? " is-saliendo" : ""}`}
+        role={saliente ? undefined : radio ? (a.casilla ? "menuitemcheckbox" : "menuitemradio") : "menuitem"}
         aria-checked={!saliente && radio ? Boolean(a.marcada) : undefined}
         aria-disabled={!saliente && a.causa ? true : undefined}
         aria-haspopup={!saliente && a.sub ? "menu" : undefined}

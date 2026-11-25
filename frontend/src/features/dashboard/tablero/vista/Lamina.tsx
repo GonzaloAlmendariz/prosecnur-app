@@ -28,6 +28,7 @@ import { Anotaciones } from "./Anotaciones";
 import type { AvisoSinBloque, DatosDelEstudio, MaquetaProps, ModoDeLamina } from "./maquetas/comun";
 import { MAQUETAS } from "./maquetas/registro";
 import "./laminas.css";
+import { useEstiloConTema } from "./temaDeSala";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
 import { CapaLibre, libresDeLaEscena } from "../escenas/CapaDePresentacion";
 
@@ -239,7 +240,8 @@ export function vigilarLamina(el: HTMLElement, ajustar: () => void): () => void 
 
 export function Lamina(props: LaminaProps) {
   const { tablero, recorrido, paso, indice, cargas, modo, movimientoReducido } = props;
-  const estilo = props.estilo ?? recorrido.estilo;
+  // El tema de quien presenta (claro u oscuro) cambia el dibujo, no el recorrido (`temaDeSala.ts`).
+  const estilo = useEstiloConTema(props.estilo ?? recorrido.estilo);
   const marco = useRef<HTMLDivElement | null>(null);
   const lamina = useRef<HTMLDivElement | null>(null);
   useEscala(marco);

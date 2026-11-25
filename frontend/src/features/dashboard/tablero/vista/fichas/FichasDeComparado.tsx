@@ -1,8 +1,12 @@
 /**
- * Las fichas de un gráfico comparado junto a "Comparar por" (diseño de comparar gráficos, 3.2 y 3.4; prototipo
+ * Las fichas de un gráfico comparado, sobre el gráfico (diseño de comparar gráficos, 3.2 y 3.4; prototipo
  * `navegador.js` y `ver-como.js`, capturas `02-barras-sexo`, `05-ver-*` y `05-grupos`): la de la forma ("Barras
  * pegadas") y la de los grupos ("2 grupos", "12 de 16 grupos"). Cada una es un botón entero que abre su menú debajo,
  * a tamaño de interfaz, con el material de los menús de la sala (`opcion/menu.css`).
+ *
+ * Van donde el gráfico no tiene esfera: en Armar y en la escena completa del guion. Con el gráfico en foco no se dibujan:
+ * la forma, los grupos y el reparto están en la esfera (`esfera/accionesDeLaEsfera.ts`), y la fila de fichas del foco se
+ * retiró el 2026-11-25.
  *
  * - Forma: cada forma de la lista con su miniatura y su nombre; la automática lo dice; la que se ve, marcada; las que
  *   no se pueden, apagadas con su causa a la vista. Elegir una cierra el menú y el gráfico cambia con la animación.
@@ -18,10 +22,8 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type Keyboard
 import { createPortal } from "react-dom";
 import { BarChartHorizontal, Check, ChevronDown, Users } from "../../../../../vendor/lucide-react";
 import type { FormaDeComparar } from "../../escenas/formaComparada";
-import { ControlDeReparto } from "../../bloques/comparado/reparto/ControlDeReparto";
 import { colocarMenu, type Rect } from "../opcion/colocacion";
 import { ContextoDeFormas } from "./formasEnVivo";
-import { motivoDelReparto } from "./repartoDeLaSala";
 import {
   alternarGrupo,
   eleccionConForma,
@@ -319,23 +321,4 @@ export function FichasDeComparado({ clave }: { clave: string | null }) {
       <FichaDeGrupos oferta={oferta} eleccion={eleccion} elegir={elegir} />
     </>
   );
-}
-
-/**
- * El control de tres pasos del reparto (Gráfico, Ambos, Tabla) del gráfico comparado en foco, al final de la fila de
- * fichas. Solo si la sala lleva el reparto en su paso; donde el gráfico no tiene tabla al lado, apagado con su causa.
- */
-export function RepartoDeComparado({ clave }: { clave: string | null }) {
-  const formas = useContext(ContextoDeFormas);
-  const oferta = clave ? formas?.ofertas[clave] : undefined;
-  const reparto = formas?.reparto ?? null;
-  if (!oferta || !reparto) return null;
-  return <ControlDeReparto pedido={reparto.pedido ?? "ambos"} alElegir={reparto.elegir} motivo={motivoDelReparto(oferta)} />;
-}
-
-/** La clave del gráfico en foco cuyas fichas van en la fila del foco: el primero comparado. */
-export function useClaveEnFoco(): string | null {
-  const formas = useContext(ContextoDeFormas);
-  if (!formas?.foco) return null;
-  return formas.foco.find((k) => formas.ofertas[k] !== undefined) ?? null;
 }

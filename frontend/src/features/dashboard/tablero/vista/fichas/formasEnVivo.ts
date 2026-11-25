@@ -6,7 +6,8 @@
  *   publicado no los trae: dibuja lo guardado y no ofrece las fichas.
  * - `ofertas` e `informar`: lo que cada gráfico comparado dice de sí (su forma, su contexto, sus grupos), que solo él
  *   sabe con sus cifras a la vista (`BloqueDeEscena.tsx`).
- * - `foco`: las claves de los gráficos en foco; con ellas, las fichas van en la fila del foco y no sobre el gráfico.
+ * - `foco`: las claves de los gráficos en foco; con ellas, las fichas no van sobre el gráfico (sus mandos están en la
+ *   esfera) y la línea de estado del marco dice cuántos grupos se ven.
  * - `reparto`: el reparto entre gráfico y tabla del paso que se ve, si la sala lo lleva (entra al hilo); `null`, lo
  *   guarda cada gráfico.
  *

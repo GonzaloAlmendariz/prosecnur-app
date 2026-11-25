@@ -14,8 +14,9 @@ import { SIN_VIVO, type ContextoEnVivo } from "../features/dashboard/tablero/mod
 import { tableroVacio } from "../features/dashboard/tablero/modelo/normalizar";
 import { pasoNuevo } from "../features/dashboard/tablero/modelo/operacionesDeRecorridos";
 import type { Bloque, IndiceDelPaquete, Recorrido, Tablero } from "../features/dashboard/tablero/modelo/tipos";
-import { accionesDeLaEsfera, CAUSA_SIN_MAYOR } from "../features/dashboard/tablero/vista/esfera/accionesDeLaEsfera";
-import { modeloDeFichas } from "../features/dashboard/tablero/vista/fichas/modeloDeFichas";
+import { accionesDeLaEsfera, CAUSA_SIN_COMPARACION_FORMA, CAUSA_SIN_MAYOR } from "../features/dashboard/tablero/vista/esfera/accionesDeLaEsfera";
+import { abrirHerramientas, cerrarHerramientas, deLaEsfera, herramienta, nombres } from "../features/dashboard/tablero/vista/esfera/pruebaDeLaEsfera";
+import { CAUSA_SIN_GRUPOS, modeloDeFichas } from "../features/dashboard/tablero/vista/fichas/modeloDeFichas";
 import type { ModeloDelMenu } from "../features/dashboard/tablero/vista/opcion/modeloDelMenu";
 import { CAUSA_COMPARAR_PUBLICADO, CAUSA_FILTRO_PUBLICADO, CAUSA_TOTAL_PUBLICADO, crearCatalogo, gruposDelCatalogo, panelesDelCatalogo } from "./catalogoDelPaquete";
 import { causaDelPaquete, fichasDelPaquete } from "./fichasDelPaquete";
@@ -147,17 +148,26 @@ describe("fichas y esfera del publicado", () => {
     expect(causaDe({ tipo: "estado", estado: SIN_VIVO, disposicion })).toBeNull();
   });
 
-  it("la esfera nombra la herramienta de formas como Forma y no ofrece guardar: el publicado no tiene documento", () => {
+  it("la esfera tiene las mismas cinco herramientas que la app y no ofrece guardar: el publicado no tiene documento", () => {
     const fichas = enFoco();
     const l = accionesDeLaEsfera({ nivel: "foco", fichas, hacer: () => undefined, forma: null, mayor: { causa: CAUSA_SIN_MAYOR }, unSolo: null, escenaCompleta: () => undefined, guardar: null });
-    expect(l.map((a) => a.rotulo)).toContain("Forma");
-    expect(l.map((a) => a.rotulo)).not.toContain("Ver como");
-    // Guardar es de la app, con su nombre (`vista/piezasDeLaApp.tsx`): aquí no hay herramienta ni texto.
-    expect(l.find((a) => a.id === "guardar")).toBeUndefined();
-    expect(l.some((a) => /guardar/i.test(a.rotulo))).toBe(false);
+    expect(l.map((a) => a.rotulo)).toEqual(["Comparar", "Filtro", "Forma", "Dos gráficos", "Más"]);
+    const todas = l.flatMap((a) => [a, ...(a.causa ? [] : (a.sub?.() ?? []))]);
+    expect(todas.map((a) => a.rotulo)).not.toContain("Ver como");
+    // Guardar es de la app, con su nombre (`vista/piezasDeLaApp.tsx`): aquí no hay herramienta ni texto, tampoco dentro de Más.
+    expect(todas.find((a) => a.id === "guardar")).toBeUndefined();
+    expect(todas.some((a) => /guardar/i.test(a.rotulo))).toBe(false);
+    // Ninguna comparación viaja en este paquete: Comparar queda apagado en su sitio con esa causa.
     expect(l.find((a) => a.id === "comparar")?.causa).toBe(CAUSA_COMPARAR_PUBLICADO);
-    // Ordenar no pide cifras: en el publicado está encendido.
-    const ordenar = accionesDeLaEsfera({ nivel: "foco", fichas, hacer: () => undefined, forma: null, mayor: { causa: CAUSA_SIN_MAYOR }, unSolo: null, escenaCompleta: () => undefined, guardar: null, causaSinOrdenar: motivoSinOrdenarEnLaEscena({ tablero, preguntas }, { recorrido }, "edu") }).find((a) => a.id === "ordenar");
+    // Lo que pediría una cifra nueva va apagado con su causa, dentro de su grupo: frente al total, con un filtro puesto.
+    const conFiltro = accionesDeLaEsfera({ nivel: "foco", fichas: enFoco({ ...SIN_VIVO, filtro: [{ variable: "E2_sex", codigo: "1" }] }), hacer: () => undefined, forma: null, mayor: { causa: CAUSA_SIN_MAYOR }, unSolo: null, escenaCompleta: () => undefined, guardar: null });
+    // Con el filtro puesto, Filtro, Dos gráficos y Más están encendidos. Comparar queda apagado (solo cabe un filtro y
+    // ninguna otra comparación viaja) y Forma, sin comparación ni orden posible, también, cada una con su causa.
+    expect(conFiltro.filter((a) => a.causa).map((a) => `${a.id}: ${a.causa}`)).toEqual([`comparar: ${CAUSA_SIN_GRUPOS}`, `forma: ${CAUSA_SIN_COMPARACION_FORMA}`]);
+    expect((conFiltro.find((a) => a.id === "otras")?.sub?.() ?? []).find((a) => a.id === "total")?.causa).toBe(CAUSA_TOTAL_PUBLICADO);
+    // Ordenar no pide cifras: en el publicado está encendido, dentro de Forma.
+    const conOrden = accionesDeLaEsfera({ nivel: "foco", fichas, hacer: () => undefined, forma: null, mayor: { causa: CAUSA_SIN_MAYOR }, unSolo: null, escenaCompleta: () => undefined, guardar: null, causaSinOrdenar: motivoSinOrdenarEnLaEscena({ tablero, preguntas }, { recorrido }, "edu") });
+    const ordenar = (conOrden.find((a) => a.id === "forma")?.sub?.() ?? []).find((a) => a.id === "ordenar");
     expect(ordenar?.causa).toBeNull();
   });
 });
@@ -217,7 +227,15 @@ describe("la sala del publicado", () => {
     expect(boton("Guardar como escena")).toBeUndefined();
     await tecla("z");
     expect(hilo()).not.toBeNull();
-    expect(document.querySelector(".tb-esc-conds")?.textContent).toContain("Filtro");
+    // Entre el título y el gráfico no hay mandos: están en la esfera, las mismas cinco de la app.
+    expect(document.querySelector(".tb-esc-conds, .tb-esc-cond")).toBeNull();
+    await abrirHerramientas();
+    expect(nombres()).toEqual(["Comparar", "Filtro", "Forma", "Dos gráficos", "Más"]);
+    // Más no ofrece guardar, y lo que el paquete no trae está apagado con su causa.
+    await deLaEsfera("Más");
+    expect(nombres()).toEqual(["Resaltar el mayor", "Frente al total", "Diferencias", "Volver al total", "Escena completa"]);
+    expect(herramienta("Diferencias")?.getAttribute("aria-label")).toBe("Diferencias. Las diferencias de una opción no vienen en el tablero publicado.");
+    await cerrarHerramientas();
     // Las cifras del foco son las del paquete.
     expect(document.querySelector(".tb-pres .tb-esc-capa:not(.is-saliendo)")?.textContent).toContain("Secundaria");
     await tecla("Backspace");
@@ -234,9 +252,11 @@ describe("la sala del publicado", () => {
     await tecla("z");
     await act(async () => new Promise((r) => setTimeout(r, 80)));
     await esperar(6);
-    const comparar = document.querySelector('.tb-pres-lamina .tb-esc-capa:not(.is-saliendo) .tb-esc-cond[data-ficha="comparar"]');
-    expect(comparar).not.toBeNull();
+    await abrirHerramientas();
+    const comparar = herramienta("Comparar");
+    expect(comparar).toBeDefined();
     expect(comparar?.getAttribute("aria-disabled")).toBeNull();
+    await cerrarHerramientas();
   });
 
   it("va a una escena por su número", async () => {

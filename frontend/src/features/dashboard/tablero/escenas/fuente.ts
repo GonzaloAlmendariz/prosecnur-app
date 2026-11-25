@@ -113,6 +113,12 @@ export type FuenteDeEscenas = {
 export type FormasDeLaFuente = {
   elecciones: Readonly<Record<string, EleccionDeForma>>;
   elegir: (clave: string, eleccion: EleccionDeForma | null) => void;
+  /**
+   * Por qué esa elección no se puede en esta fuente, o `null`. La da el tablero publicado, que no trae las cifras de una
+   * forma o de unos grupos que nadie guardó: con ella la herramienta se ve apagada con su causa antes de pulsarla. Ausente
+   * (la app, que pide las cifras al motor): todo lo que la regla ofrece se puede.
+   */
+  causaDe?: (clave: string, eleccion: EleccionDeForma | null) => string | null;
   /** Lo que cada gráfico comparado dice de sí (su forma y sus grupos): Armar lo lee para decir por qué no se ve lo guardado. */
   informar?: (clave: string, oferta: OfertaDeForma | null) => void;
   /**
@@ -167,7 +173,7 @@ export type FocoDeEscena = {
   repisa: readonly PiezaDeRepisa[];
 };
 
-/** El foco listo para dibujar: con su marco (hilo, título y fichas) y lo que hace una pieza de la repisa. */
+/** El foco listo para dibujar: con su marco (hilo, título y línea de estado) y lo que hace una pieza de la repisa. */
 export type FocoDibujado = FocoDeEscena & { marco: ReactNode; alFoco?: (clave: string) => void; alLado?: (clave: string) => void };
 
 /** El hilo de pasos de la escena: dónde se está y lo que se puede hacer desde ahí. */
@@ -179,7 +185,11 @@ export type ControlDeExploracion = {
   /** Claves de los gráficos que se pueden poner en foco, en el orden de la escena. */
   enfocables: readonly string[];
   puede: { atras: boolean; rehacer: boolean; retomar: boolean };
-  /** Las fichas de condición del marco, en su orden; vacías en la escena completa. */
+  /**
+   * Lo que el paso tiene puesto y lo que se puede cambiar (comparar, filtros, al lado, frente al total), con sus listas y
+   * sus causas; vacías en la escena completa. De ahí salen las herramientas de la esfera del gráfico y la línea de estado
+   * del marco: ya no se dibujan como una fila de botones.
+   */
   fichas: readonly FichaDeFoco[];
   /** Lo que hace una ficha o una acción de su lista. */
   hacer: (h: HechoDelMenu) => void;

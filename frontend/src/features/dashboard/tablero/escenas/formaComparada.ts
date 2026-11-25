@@ -18,6 +18,8 @@
 
 export const MAX_GRUPOS = 12;
 const MAX_DONAS = 3;
+/** Tope de respuestas de una dona (decisión del dueño del producto; tabla de capacidad, `91b6e72e1`). */
+const MAX_RESPUESTAS_EN_DONAS = 5;
 
 export type TipoDeComparar =
   | "cifra"
@@ -157,7 +159,7 @@ export const cabe = {
   pegadas: (c: ContextoDeForma): boolean => c.g <= 4 && c.k * (20 * c.g + 8) + 72 <= c.h,
   puntos: (c: ContextoDeForma): boolean => c.g <= 5 && c.w >= 436 + 56 * c.g && 34 * c.k + 72 <= c.h,
   apiladas: (c: ContextoDeForma): boolean => c.k <= 7 && (c.g + 1) * 28 + 72 <= c.h,
-  donas: (c: ContextoDeForma): boolean => c.g <= (c.w < 900 ? 2 : MAX_DONAS) && c.k <= 6 && diametroDeDonas(c) >= 150,
+  donas: (c: ContextoDeForma): boolean => c.g <= (c.w < 900 ? 2 : MAX_DONAS) && c.k <= MAX_RESPUESTAS_EN_DONAS && diametroDeDonas(c) >= 150,
   calor: (c: ContextoDeForma): boolean => c.g <= MAX_GRUPOS && columnaDeCalor(c) >= 50,
   paneles: (c: ContextoDeForma, min: MinimoDePanel): boolean => {
     const g = c.g;
@@ -273,7 +275,7 @@ export function causaDe(forma: Ofrecida, c: ContextoDeForma): string | null {
   const e = bat ? conItems(c) : c;
   const quien: [string, string] = c.tipo === "mapa" || c.tipo === "areas" ? ["área", "áreas"] : bat ? ["pregunta", "preguntas"] : ["respuesta", "respuestas"];
   if ((forma === "donas" || forma === "apiladas") && c.multiple) return "Cada persona pudo marcar varias respuestas: no suman 100 %.";
-  if (forma === "donas") return c.g > MAX_DONAS ? "Hasta 3 grupos." : c.k > 6 ? "Hasta 6 respuestas." : cabe.donas(c) ? null : "No caben en este ancho.";
+  if (forma === "donas") return c.g > MAX_DONAS ? "Hasta 3 grupos." : c.k > MAX_RESPUESTAS_EN_DONAS ? "Hasta 5 respuestas." : cabe.donas(c) ? null : "No caben en este ancho.";
   if (forma === "apiladas") {
     if (c.tipo === "bateria") return n(c.items) * c.g > 12 ? `Son ${n(c.items) * c.g} filas: hasta 12.` : c.w < 900 ? "No caben en este ancho." : null;
     return c.k > 7 ? "Hasta 7 respuestas." : cabe.apiladas(c) ? null : "No caben en este alto.";

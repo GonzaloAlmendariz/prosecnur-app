@@ -9,7 +9,8 @@
  * "Diferencias" abre la tarjeta de la opción mayor (o de la resaltada) como el menú de una opción; en el tablero
  * publicado se apaga con su causa: la tarjeta de otra opción pediría cifras que no viajan.
  *
- * Recuerda la última herramienta usada mientras dura la presentación y la ofrece primera.
+ * Las herramientas van en cinco grupos fijos (`accionesDeLaEsfera.ts`). Los grupos de una comparación se marcan uno tras
+ * otro con la esfera abierta: cada vez que la elección cambia, el menú vuelve a leer lo marcado (`version`).
  */
 
 import { useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
@@ -37,7 +38,7 @@ export const CAUSA_DIFERENCIAS_PUBLICADO = "Las diferencias de una opción no vi
 export const CAUSA_DIFERENCIAS_GUARDADA = "La tarjeta de diferencias de la escena ya está a la vista.";
 export const CAUSA_DIFERENCIAS_EN_DOS = "Con dos gráficos no cabe la tarjeta.";
 
-type Abierta = { apertura: AperturaDeEsfera; acciones: readonly AccionDeEsfera[]; origen: Element | null; desde: number };
+type Abierta = { apertura: AperturaDeEsfera; acciones: readonly AccionDeEsfera[]; origen: Element | null; desde: number; clave: string | null };
 
 export type EsferaDelFoco = {
   /** La fuente que se le da al escenario: la misma, escuchada. */
@@ -45,8 +46,11 @@ export type EsferaDelFoco = {
   abierta: () => boolean;
   /** Se abrió hace menos que un doble toque: otro toque fuera de ella es el segundo de un doble toque. */
   recienAbierta: () => boolean;
-  /** Abre sobre el gráfico `clave` en `punto` (con el teclado, `null`: el sitio más despejado). `false` si no pudo. */
-  abrir: (clave: string | null, punto: { x: number; y: number } | null, origen: Element | null) => boolean;
+  /**
+   * Abre sobre el gráfico `clave` en `punto` (con el teclado, `null`: el sitio más despejado). `false` si no pudo.
+   * `nivel`: la herramienta de primer nivel cuyo segundo nivel se abre de entrada ("comparar", con la tecla C).
+   */
+  abrir: (clave: string | null, punto: { x: number; y: number } | null, origen: Element | null, nivel?: string) => boolean;
   /** La cierra sin movimiento (otra escena, otro tamaño de ventana). */
   cerrar: () => void;
   nodo: ReactNode;
@@ -80,7 +84,6 @@ export function useEsferaDelFoco({
   const [abierta, setAbierta] = useState<Abierta | null>(null);
   const abiertaRef = useRef(abierta);
   abiertaRef.current = abierta;
-  const ultima = useRef<string | null>(null);
   const ofertas = useRef(new Map<string, OfertaDeForma>());
   const cargas = useRef(new Map<string, Readonly<Record<string, CargaDeEscena>>>());
   const guardarRef = useRef(guardar);
@@ -163,7 +166,13 @@ export function useEsferaDelFoco({
     };
   };
 
-  const abrir: EsferaDelFoco["abrir"] = (claveTocada, punto, origen) => {
+  /** La elección de forma y grupos del gráfico `clave` en este momento, si es de la pregunta con que se compara. */
+  const eleccionDe = (clave: string, variable: string) => {
+    const x = control.current.fuente.formas?.elecciones[clave];
+    return x && x.variable === variable ? x : null;
+  };
+
+  const abrir: EsferaDelFoco["abrir"] = (claveTocada, punto, origen, nivel) => {
     const k = control.current;
     const x = k.exploracion;
     if (!sala || !x.foco || (x.nivel !== "foco" && x.nivel !== "dos")) return false;
@@ -198,7 +207,16 @@ export function useEsferaDelFoco({
       nivel: x.nivel,
       fichas: x.fichas,
       hacer: (h) => control.current.exploracion.hacer(h),
-      forma: oferta && formas && clave ? { oferta, eleccion: e && e.variable === oferta.variable ? e : null, elegir: (el) => formas.elegir(clave, el) } : null,
+      forma:
+        oferta && formas && clave
+          ? {
+              oferta,
+              eleccion: e && e.variable === oferta.variable ? e : null,
+              elegir: (el) => control.current.fuente.formas?.elegir(clave, el),
+              ahora: () => eleccionDe(clave, oferta.variable),
+              ...(formas.causaDe ? { causaDe: (el) => control.current.fuente.formas?.causaDe?.(clave, el) ?? null } : {}),
+            }
+          : null,
       mayor,
       clave,
       comparaLaEscena: k.escenas[Math.max(0, Math.min(k.escenas.length - 1, indice))]?.estado.comparar ?? null,
@@ -209,13 +227,13 @@ export function useEsferaDelFoco({
       escenaCompleta: () => control.current.exploracion.escenaCompleta(),
       guardar: guardarRef.current ? { rotulo: guardarRef.current.rotulo, hacer: () => guardarRef.current?.hacer(), causa: k.causaSinGuardar } : null,
       lugarDe: (l) => lugarDe(sala, clave, l),
-      ultima: ultima.current,
     });
     setAbierta({
-      apertura: { x: p.x, y: p.y, caja, obstaculos, titulo: TITULO_DE_LA_ESFERA, tactil: sala.hasAttribute("data-tactil"), teclado: punto === null },
+      apertura: { x: p.x, y: p.y, caja, obstaculos, titulo: TITULO_DE_LA_ESFERA, tactil: sala.hasAttribute("data-tactil"), teclado: punto === null, ...(nivel ? { nivel } : {}) },
       acciones,
       origen,
       desde: performance.now(),
+      clave,
     });
     return true;
   };
@@ -232,6 +250,10 @@ export function useEsferaDelFoco({
     if ((motivo === "esc" || motivo === "esfera") && (o instanceof HTMLElement || o instanceof SVGElement) && o.isConnected) o.focus({ preventScroll: true });
   };
 
+  // Lo marcado en la esfera abierta: la forma y los grupos elegidos para su gráfico en este momento.
+  const elegida = abierta?.clave ? control.current.fuente.formas?.elecciones[abierta.clave] : undefined;
+  const version = elegida ? `${elegida.variable}|${elegida.forma ?? ""}|${elegida.grupos?.join(",") ?? ""}` : "";
+
   const nodo =
     abierta && sala
       ? createPortal(
@@ -242,9 +264,7 @@ export function useEsferaDelFoco({
             movimientoReducido={movimientoReducido}
             alCerrar={alCerrar}
             miniatura={(m) => <Miniatura forma={m as FormaDeComparar} />}
-            alUsar={(id) => {
-              ultima.current = id;
-            }}
+            version={version}
           />,
           sala,
         )

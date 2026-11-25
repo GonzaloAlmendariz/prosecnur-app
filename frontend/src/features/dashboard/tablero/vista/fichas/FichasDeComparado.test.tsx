@@ -1,15 +1,19 @@
 // @vitest-environment happy-dom
 /**
- * Las fichas de "Ver como" sobre un gráfico comparado (tanda 7): la de la forma abre la lista con las apagadas y su causa
- * a la vista, elegir pide la forma y cierra devolviendo el foco a la ficha; la de los grupos marca y desmarca sin
- * cerrarse. Las dos son botones enteros con su nombre accesible.
+ * Las fichas de "Ver como" sobre un gráfico comparado (tanda 7), donde el gráfico no tiene esfera (Armar y la escena
+ * completa del guion): la de la forma abre la lista con las apagadas y su causa a la vista, elegir pide la forma y cierra
+ * devolviendo el foco a la ficha; la de los grupos marca y desmarca sin cerrarse. Las dos son botones enteros con su nombre
+ * accesible.
+ *
+ * Con el gráfico en foco esto mismo va en la esfera: lo prueba `esfera/accionesDeLaEsfera.test.ts` (la forma, los grupos y
+ * el reparto en tres pasos, que hasta el 2026-11-25 iba al final de la fila de fichas del foco).
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ofertaDelComparado } from "../../escenas/BloqueDeEscena";
 import { formaEnLaApp, LUGARES } from "../../escenas/formaComparada";
-import { FichasDeComparado, RepartoDeComparado } from "./FichasDeComparado";
+import { FichasDeComparado } from "./FichasDeComparado";
 import { ContextoDeFormas, type FormasEnVivo } from "./formasEnVivo";
 import type { EleccionDeForma, OfertaDeForma } from "./modeloDeForma";
 
@@ -44,9 +48,9 @@ function pintar(o: OfertaDeForma, elegir: (clave: string, e: EleccionDeForma | n
   act(() =>
     root.render(
       <ContextoDeFormas.Provider value={valor}>
-        <div className="tb-esc-conds">
+        <span className="tb-esc-bloque-fichas">
           <FichasDeComparado clave={o.clave} />
-        </div>
+        </span>
       </ContextoDeFormas.Provider>,
     ),
   );
@@ -128,25 +132,5 @@ describe("fichas de Ver como", () => {
     expect(ficha("forma")).toBeNull();
     act(() => root.render(<FichasDeComparado clave="u~b1" />));
     expect(ficha("grupos")).toBeNull();
-  });
-
-  it("el reparto va en tres pasos con el pedido marcado; donde no hay tabla al lado, apagado con su causa", () => {
-    const elegir = vi.fn();
-    const pintarReparto = (o: OfertaDeForma) => {
-      const valor: FormasEnVivo = { elecciones: {}, elegir: vi.fn(), ofertas: { [o.clave]: o }, informar: () => undefined, foco: [o.clave], reparto: { pedido: "tabla", elegir } };
-      act(() => root.render(<ContextoDeFormas.Provider value={valor}><RepartoDeComparado clave={o.clave} /></ContextoDeFormas.Provider>));
-    };
-    pintarReparto(oferta({ dibujada: "puntos", grupos: BARRIOS.slice(0, 2), vistos: ["1", "2"] }));
-    const pasos = [...host.querySelectorAll<HTMLButtonElement>(".tb-reparto-paso")];
-    expect(pasos.map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([
-      ["Gráfico", "false"],
-      ["Ambos", "false"],
-      ["Tabla", "true"],
-    ]);
-    act(() => pasos[1].click());
-    expect(elegir).toHaveBeenCalledWith("ambos");
-    pintarReparto(oferta());
-    expect(host.querySelector(".tb-reparto-seg")?.getAttribute("title")).toBe("Las cifras ya están en sus celdas.");
-    expect(host.querySelector(".tb-reparto-paso")?.getAttribute("aria-disabled")).toBe("true");
   });
 });

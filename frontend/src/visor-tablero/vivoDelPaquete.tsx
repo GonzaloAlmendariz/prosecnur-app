@@ -272,21 +272,31 @@ export function crearVivoDelPaquete(d: DatosDelVivoDelPaquete): CapacidadEnVivo 
     const opciones = useMemo((): OpcionesDeEscena => ({ gruposDe, panelesPublicados, elecciones }), [gruposDe, panelesPublicados, elecciones]);
     const comparaPor = viva.escena.estado.comparar;
     const avisar = useCallback((texto: string) => cambiar((x) => conAviso(x, "aviso", texto)), [cambiar]);
-    const elegirForma = useCallback(
-      (clave: string, e: EleccionDeForma | null) => {
-        const nueva = e ?? (comparaPor ? { variable: comparaPor, forma: null, grupos: null } : null);
-        // Unos grupos que el paquete no guardó (un gráfico que se pide grupo por grupo) no se eligen: no hay sus cifras.
+    const eleccionPedida = useCallback((e: EleccionDeForma | null) => e ?? (comparaPor ? { variable: comparaPor, forma: null, grupos: null } : null), [comparaPor]);
+    // Unos grupos o una forma que el paquete no guardó (un gráfico que se pide grupo por grupo) no se eligen: no hay sus
+    // cifras. La esfera lo pregunta antes de ofrecerlo, para verse apagada con esta causa.
+    const causaDeLaForma = useCallback(
+      (clave: string, e: EleccionDeForma | null): string | null => {
+        const nueva = eleccionPedida(e);
         const con = { ...elecciones, ...(nueva ? { [clave]: nueva } : {}) };
         const falta = faltaDeLaEscena(catalogo, resolverEscena(viva.tablero, viva.recorrido, viva.escena, { ...opciones, elecciones: con }));
-        if (falta && falta !== "cargando") return avisar(falta === "comparar" ? CAUSA_GRUPO_PUBLICADO : causaDeLaFalta(falta));
+        return falta && falta !== "cargando" ? (falta === "comparar" ? CAUSA_GRUPO_PUBLICADO : causaDeLaFalta(falta)) : null;
+      },
+      [eleccionPedida, elecciones, viva, opciones, catalogo],
+    );
+    const elegirForma = useCallback(
+      (clave: string, e: EleccionDeForma | null) => {
+        const causa = causaDeLaForma(clave, e);
+        if (causa) return avisar(causa);
+        const nueva = eleccionPedida(e);
         cambiar((x) => {
           const { [clave]: _previa, ...resto } = x.formas[escena.id] ?? {};
           return { ...x, formas: { ...x.formas, [escena.id]: nueva ? { ...resto, [clave]: nueva } : resto } };
         });
       },
-      [comparaPor, elecciones, viva, opciones, avisar, cambiar, escena.id, catalogo],
+      [causaDeLaForma, eleccionPedida, avisar, cambiar, escena.id],
     );
-    const formas = useMemo(() => ({ elecciones, elegir: elegirForma }), [elecciones, elegirForma]);
+    const formas = useMemo(() => ({ elecciones, elegir: elegirForma, causaDe: causaDeLaForma }), [elecciones, elegirForma, causaDeLaForma]);
     const fuenteViva = useMemo(
       (): FuenteDeEscenas => ({ ...fuente, tablero: viva.tablero, recorrido: viva.recorrido, categorias, formas, useCargas, ...(useTarjeta ? { useTarjeta } : {}), gruposDe, panelesPublicados }),
       [fuente, viva.tablero, viva.recorrido, categorias, formas, useCargas, useTarjeta, gruposDe, panelesPublicados],

@@ -30,7 +30,7 @@ export type OpcionesDeGestos = {
 
 const CONTROL = "button, a[href], input, select, textarea, label, summary";
 /** Piezas de la lámina que no son ni gráfico ni lámina libre. */
-const PIEZAS = ".tb-tarj, .tb-esc-foco-cab, .tb-esc-conds, .tb-esc-repisa, .tb-resp, .tb-pres-final, .tb-menu, .tb-esf, .tb-vivo-buscador, .tb-vivo-declarar";
+const PIEZAS = ".tb-tarj, .tb-esc-foco-cab, .tb-esc-repisa, .tb-resp, .tb-pres-final, .tb-menu, .tb-esf, .tb-vivo-buscador, .tb-vivo-declarar";
 const LAMINA = ".tb-pres-lamina.is-escena";
 const SLOT = `${LAMINA} .tb-esc-capa:not(.is-saliendo) .tb-esc-bloque.is-enfocable`;
 const MARCA = '[data-marca="si"]';

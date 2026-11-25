@@ -18,7 +18,9 @@
  * - Gráfico en foco (botón "Foco", tecla Z, tocar el cuerpo del gráfico o pellizcar): el gráfico crece, los demás van a la
  *   repisa y arriba queda el hilo de pasos. Cada cosa hecha es un paso: se deshace, se rehace y se retoma.
  * - En foco y en dos gráficos, un toque en un vacío del gráfico (fondo, entre filas, pista) o Intro abren el menú de esfera
- *   con sus herramientas (`esfera/`); en el guion, ese toque sigue llevando al foco.
+ *   con sus herramientas (`esfera/`); en el guion, ese toque sigue llevando al foco. Los mandos del gráfico (comparar,
+ *   filtrar, cambiar de forma, traer otro) están ahí: entre el título y el gráfico solo hay una línea de estado
+ *   (`HiloDePasos.tsx`).
  * - La barra de la sala (`BarraDeSala.tsx`), el teclado (`useTecladoDeSala.ts`) y los gestos (`useGestos.ts`) son suyos:
  *   Presentar le deja el lugar de la barra y sus mandos.
  * - Un aviso dice que la escena se guardó o por qué el motor no pudo responder; la escena queda como estaba.
@@ -35,14 +37,11 @@ import { claveDeEntrada } from "../escenas/entradas";
 import { Escenario } from "../escenas/Escenario";
 import type { AccionesDeTarjeta, ControlDelVivo, FocoDibujado, OpcionDeEscena, PropsDelVivo } from "../escenas/fuente";
 import type { LateralDeEscena } from "../escenas/lateral";
-import type { Rect } from "./opcion/colocacion";
 import type { HechoDelMenu, ModeloDelMenu } from "./opcion/modeloDelMenu";
-import { MenuDeOpcion } from "./opcion/MenuDeOpcion";
 import type { RepartoEnVivo } from "../modelo/consultasEnVivo";
 import type { AccionDelBuscador } from "./accionesDelBuscador";
 import { BarraDeSala } from "./BarraDeSala";
 import type { BuscadorEnVivo } from "./BuscadorEnVivo";
-import { FichasDeFoco } from "./fichas/FichasDeFoco";
 import { CAUSA_COMPARACION_DE_LA_ESCENA, CAUSA_NO_SE_COMPARA, condicionesDeLasFichas } from "./fichas/modeloDeFichas";
 import { CAUSA_GEMELO_SIN_PREGUNTA } from "../modelo/exploracion";
 import { HiloDePasos } from "./HiloDePasos";
@@ -100,10 +99,6 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
   const deLaApp = piezas !== undefined;
   /** La pregunta antes de declarar un filtro y su acción al aceptarla. */
   const [declarar, setDeclarar] = useState<{ texto: string; hacer: () => void } | null>(null);
-  /** La ficha cuya lista está abierta. */
-  const [lista, setLista] = useState<string | null>(null);
-  const listaRef = useRef(lista);
-  listaRef.current = lista;
   const [panel, setPanel] = useState(false);
   const panelRef = useRef(panel);
   panelRef.current = panel;
@@ -194,7 +189,6 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     else enfocar(origen.current?.elemento ?? null);
   });
 
-  const fichaAbierta = lista === null ? null : (c.exploracion.fichas.find((f) => f.clave === lista) ?? null);
   // El menú de esfera: lo abre un vacío del gráfico en foco o Intro (`esfera/useEsferaDelFoco.tsx`).
   const guardarRef = useRef<() => void>(() => undefined);
   const esfera = useEsferaDelFoco({
@@ -208,12 +202,11 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     conDiferencias: deLaApp,
     antesDeAbrir: () => {
       control.current.cerrarMenu();
-      setLista(null);
       setPanel(false);
     },
   });
   const conEsfera = esfera.nodo !== null;
-  const menuAbierto = c.menu !== null || fichaAbierta !== null || conEsfera;
+  const menuAbierto = c.menu !== null || conEsfera;
   const cambiar = useRef(alCambiar);
   cambiar.current = alCambiar;
   useEffect(() => {
@@ -252,11 +245,9 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
       if (esferaRecien.current()) control.current.exploracion.escenaCompleta();
       tragar.current = esferaAbierta.current() || !t?.closest('.tb-esc-vivo [data-marca="si"]');
       control.current.cerrarMenu();
-      setLista(null);
     };
     const alCambiarTamano = () => {
       control.current.cerrarMenu();
-      setLista(null);
       cerrarEsfera.current();
     };
     document.addEventListener("pointerdown", alBajar, true);
@@ -273,7 +264,7 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
   }, [c.calculando]);
   useEffect(() => () => esperar.current(false), []);
 
-  // Otra escena: la pregunta de declarar un filtro, la lista y la esfera abiertas ya no valen.
+  // Otra escena: la pregunta de declarar un filtro y la esfera abierta ya no valen.
   const esferaAbierta = useRef(esfera.abierta);
   esferaAbierta.current = esfera.abierta;
   const esferaRecien = useRef(esfera.recienAbierta);
@@ -282,13 +273,11 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
   cerrarEsfera.current = esfera.cerrar;
   useEffect(() => {
     setDeclarar(null);
-    setLista(null);
     cerrarEsfera.current();
   }, [indice]);
-  // Con el menú de una opción o el buscador abiertos, la lista de una ficha se cierra.
+  // Con el menú de una opción o el buscador abiertos, el panel de respuestas se cierra.
   const hayOtro = c.menu !== null || c.buscador;
   useEffect(() => {
-    if (hayOtro) setLista(null);
     if (hayOtro) setPanel(false);
   }, [hayOtro]);
 
@@ -327,38 +316,6 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     }
   }, [claveEnFoco, sala]);
 
-  const fichaEnPantalla = (clave: string) => capa()?.querySelector<HTMLElement>(`.tb-esc-cond[data-ficha="${escaparAtributo(clave)}"]`) ?? null;
-  const cerrarLista = (devolverFoco: boolean) => {
-    const el = listaRef.current === null ? null : fichaEnPantalla(listaRef.current);
-    setLista(null);
-    if (devolverFoco) enfocar(el);
-  };
-  // Elegir en una lista la cierra; el teclado sigue en su ficha o, si ya no está, en la que ocupa su lugar.
-  const lugarDelFoco = useRef<number | null>(null);
-  const elegirDeLaLista = (h: HechoDelMenu) => {
-    lugarDelFoco.current = c.exploracion.fichas.findIndex((f) => f.clave === lista);
-    cerrarLista(true);
-    c.exploracion.hacer(h);
-  };
-  const { fichas: fichasVigentes } = exploracion;
-  useEffect(() => {
-    const i = lugarDelFoco.current;
-    if (i === null || c.calculando) return;
-    lugarDelFoco.current = null;
-    if (document.activeElement !== null && document.activeElement !== document.body) return;
-    const f = fichasVigentes[Math.max(0, Math.min(i, fichasVigentes.length - 1))];
-    enfocarRef.current(f ? fichaEnPantalla(f.clave) : null);
-  }, [fichasVigentes, c.calculando]);
-  const alPulsarFicha = useCallback((clave: string) => {
-    const k = control.current;
-    const f = k.exploracion.fichas.find((x) => x.clave === clave);
-    if (!f) return;
-    if (f.causa !== null && (!f.llena || f.lista === null)) k.avisar(f.causa);
-    else if (f.lista) {
-      k.cerrarMenu();
-      setLista((v) => (v === clave ? null : clave));
-    } else if (f.hecho) k.exploracion.hacer(f.hecho);
-  }, []);
   /** Cierra lo último abierto. `false` si no había nada que cerrar. */
   const cerrarCapa = (): boolean => {
     const k = control.current;
@@ -366,7 +323,6 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     const ya = k.ahora();
     if (masRef.current) setMas(false);
     else if (esferaAbierta.current()) cerrarEsfera.current();
-    else if (listaRef.current !== null) cerrarLista(true);
     else if (ya.menu) cerrarMenu(true);
     else if (declararRef.current) setDeclarar(null);
     else if (ya.buscador) k.cerrarBuscador();
@@ -399,7 +355,8 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     const clave = x.enfocables.find((k) => k.slice(k.indexOf("~") + 1) === b) ?? null;
     if (clave) x.enfocar(clave);
   }, [hayEnfocables]);
-  // C alterna comparar por la última pregunta con que se comparó en esta sala (prototipo de comparar, `Acciones.tecla`).
+  // C alterna comparar por la última pregunta con que se comparó en esta sala (prototipo de comparar, `Acciones.tecla`). Sin
+  // una pregunta anterior abre las herramientas del gráfico en "Comparar", donde del 1 al 9 eligen la pregunta.
   const ultimaPregunta = useRef<string | null>(null);
   const comparaAhora = condicionesDeLasFichas(exploracion.fichas)?.comparar ?? null;
   if (comparaAhora) ultimaPregunta.current = comparaAhora;
@@ -417,7 +374,10 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     }
     if (f.causa !== null || !lista) return k.avisar(f.causa ?? CAUSA_NO_SE_COMPARA);
     const v = ultimaPregunta.current;
-    if (!v) return k.avisar(CAUSA_GEMELO_SIN_PREGUNTA);
+    if (!v) {
+      if (!abrirEsfera.current(x.foco?.claves[0] ?? null, null, document.activeElement, "comparar")) k.avisar(CAUSA_GEMELO_SIN_PREGUNTA);
+      return;
+    }
     const a = lista.grupos.flatMap((g) => g.acciones).find((y) => y.hecho?.tipo === "estado" && y.hecho.estado.comparar === v);
     if (!a?.hecho) return k.avisar(CAUSA_GEMELO_SIN_PREGUNTA);
     if (a.causa !== null) return k.avisar(a.causa);
@@ -428,7 +388,7 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     ahora: () => {
       const m = mandosRef.current;
       const ya = control.current.ahora();
-      return { nivel: ya.nivel, negro: negroRef.current, capa: m.rejilla || m.mapa || ya.buscador || ya.menu || declararRef.current !== null || masRef.current || listaRef.current !== null || panelRef.current || esferaAbierta.current(), total: m.total };
+      return { nivel: ya.nivel, negro: negroRef.current, capa: m.rejilla || m.mapa || ya.buscador || ya.menu || declararRef.current !== null || masRef.current || panelRef.current || esferaAbierta.current(), total: m.total };
     },
     // Intro sobre el gráfico en foco: sus herramientas, en el sitio más despejado de su cuerpo.
     herramientas: (objetivo) => abrirEsfera.current(objetivo?.closest<HTMLElement>("[data-esc-clave]")?.dataset.escClave ?? null, null, objetivo ?? document.activeElement),
@@ -566,6 +526,7 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
   // El gráfico en foco, con su marco.
   const enFoco = exploracion.foco !== null;
   const { enfocar: ponerEnFoco, alLado, fichas, volverAlGuion, irAlPaso, pasos, foco: focoVigente } = exploracion;
+  // El marco del foco: el hilo, el título y la línea de estado. Los mandos del gráfico están en su esfera.
   const foco: FocoDibujado | null = useMemo(
     () =>
       focoVigente
@@ -573,15 +534,10 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
             ...focoVigente,
             alFoco: ponerEnFoco,
             alLado,
-            marco: (
-              <>
-                <HiloDePasos escena={indice + 1} pasos={pasos} titulo={focoVigente.titulo} alGuion={volverAlGuion} alPaso={irAlPaso} />
-                <FichasDeFoco fichas={fichas} abierta={lista} alPulsar={alPulsarFicha} />
-              </>
-            ),
+            marco: <HiloDePasos escena={indice + 1} pasos={pasos} titulo={focoVigente.titulo} fichas={fichas} alGuion={volverAlGuion} alPaso={irAlPaso} />,
           }
         : null,
-    [focoVigente, ponerEnFoco, alLado, indice, pasos, volverAlGuion, irAlPaso, fichas, lista, alPulsarFicha],
+    [focoVigente, ponerEnFoco, alLado, indice, pasos, volverAlGuion, irAlPaso, fichas],
   );
   const enfocables = useMemo(() => new Set(exploracion.enfocables), [exploracion.enfocables]);
   // El reparto entre gráfico y tabla va en las condiciones del paso (entra al hilo y se deshace) mientras hay un gráfico a
@@ -611,20 +567,6 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     [tarjeta, alFicha, enFoco, piezas],
   );
 
-  // La lista de una ficha, debajo de ella.
-  const lugarDeLaLista = (() => {
-    const el = fichaAbierta ? fichaEnPantalla(fichaAbierta.clave) : null;
-    const contenedor = el?.closest(".tb-pres-lamina");
-    const marco = el?.closest(".tb-esc-marco");
-    if (!el || !contenedor || !marco) return null;
-    const r = (e: Element): Rect => {
-      const x = e.getBoundingClientRect();
-      return { left: x.left, top: x.top, right: x.right, bottom: x.bottom };
-    };
-    return { ancla: r(el), limite: r(marco), contenedor: r(contenedor) };
-  })();
-  const modeloDeLaLista = useMemo(() => fichaAbierta?.lista?.() ?? null, [fichaAbierta]);
-
   return (
     <>
       <ProveedorDelSenalar activo={(exploracion.nivel === "foco" || exploracion.nivel === "dos") && !menuAbierto && !negro} sala={sala} minimo={fuenteConReparto.tablero.minimo_casos}>
@@ -649,19 +591,6 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
       </ProveedorDelSenalar>
       {esfera.nodo}
       {piezas && c.menu ? <piezas.MenuDeLaOpcion menu={c.menu} origen={origen.current} alElegir={elegirDelMenu} alCerrar={cerrarMenu} /> : null}
-      {modeloDeLaLista && lugarDeLaLista ? (
-        <MenuDeOpcion
-          key={lista}
-          modelo={modeloDeLaLista}
-          numerado={lista === "comparar"}
-          ancla={lugarDeLaLista.ancla}
-          limite={lugarDeLaLista.limite}
-          contenedor={lugarDeLaLista.contenedor}
-          punto={null}
-          alElegir={elegirDeLaLista}
-          alCerrar={cerrarLista}
-        />
-      ) : null}
       {piezas && panel && c.respuestas.total > 0 ? <piezas.Respuestas lista={c.respuestas.listar()} alAbrir={abrirRespuesta} alAnclar={c.respuestas.anclar} alCerrar={() => setPanel(false)} /> : null}
       {piezas && c.buscador ? <piezas.Buscador acciones={c.acciones} alElegir={elegir} alCerrar={c.cerrarBuscador} /> : null}
       {piezas && declarar ? <piezas.Declarar texto={declarar.texto} alAceptar={declarar.hacer} alCancelar={() => setDeclarar(null)} /> : null}

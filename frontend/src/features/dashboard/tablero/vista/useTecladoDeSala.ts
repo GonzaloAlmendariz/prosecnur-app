@@ -10,8 +10,9 @@
  *
  * Sobre el gráfico en foco (prototipo de comparar, `Acciones.tecla`): con el foco en el gráfico o en una de sus marcas, las
  * flechas recorren sus marcas en el orden de lectura (el dato al señalar las acompaña) y Esc vuelve de la marca al gráfico.
- * C alterna comparar por la última pregunta usada. Las teclas 1 a 9 con la lista de "Comparar por" abierta son de la lista
- * (`MenuDeOpcion`, `numerado`): el número de una escena solo se escribe con la lista cerrada.
+ * C alterna comparar por la última pregunta usada; sin una anterior, abre las herramientas en "Comparar". Con las
+ * herramientas abiertas, las teclas 1 a 9 son suyas (`esfera/MenuDeEsfera.tsx`): el número de una escena solo se escribe con
+ * ellas cerradas.
  */
 
 import { useEffect, useRef } from "react";

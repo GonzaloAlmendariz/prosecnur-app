@@ -32,12 +32,12 @@ const MUJER = { variable: "E_sex", codigo: "2" };
 const PUERTO = { variable: "E_dist", codigo: "3" };
 
 describe("qué fichas hay", () => {
-  it("en la escena completa ninguna; en foco, comparar, filtro, al lado y total, estas dos a la derecha", () => {
+  it("en la escena completa ninguna; en foco, comparar, filtro, al lado y total, en ese orden", () => {
     expect(fichas("s-vivienda", SIN_VIVO, { tipo: "escena" })).toEqual([]);
     const fs = fichas("s-vivienda");
-    expect(fs.map((f) => [f.clave, f.rotulo, f.derecha])).toEqual([["comparar", "Comparar por", false], ["filtro", "Filtro", false], ["lado", "Al lado", true], ["total", "Frente al total", true]]);
+    expect(fs.map((f) => [f.clave, f.rotulo])).toEqual([["comparar", "Comparar por"], ["filtro", "Filtro"], ["lado", "Al lado"], ["total", "Frente al total"]]);
   });
-  it("lo puesto no mueve las demás: comparar abre la fila y al lado y total la cierran", () => {
+  it("lo puesto no cambia el orden de las demás: comparar va primero y al lado y total, al final", () => {
     for (const c of [conFiltro(SIN_VIVO, MUJER), conFiltro(conFiltro(SIN_VIVO, MUJER), PUERTO), conComparar(SIN_VIVO, "E_niv")]) {
       const claves = fichas("s-vivienda", c).map((f) => f.clave);
       expect(claves[0]).toBe("comparar");

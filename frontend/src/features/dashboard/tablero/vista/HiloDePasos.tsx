@@ -1,15 +1,22 @@
 /**
- * Marco del gráfico en foco (diseño, sección 3; prototipo, `foco.js`, `crearMarco`): el hilo de pasos y el título. Va en la
- * lámina, en lugar de la ceja y el titular, que solo afirman en el guion; debajo, las fichas (`fichas/FichasDeFoco.tsx`).
+ * Marco del gráfico en foco (diseño, sección 3; prototipo, `foco.js`, `crearMarco`): el hilo de pasos, el título y una línea
+ * fina de estado. Va en la lámina, en lugar de la ceja y el titular, que solo afirman en el guion.
  *
  * El hilo empieza en la escena ("Escena 7", que vuelve al guion) y cada paso se alcanza con un clic. Los del medio que no
  * caben se pliegan en un botón con su cuenta. El título baja de letra hasta caber en su caja.
  *
+ * La línea de estado es texto, sin mandos (los mandos están en la esfera del gráfico): dice el filtro, la comparación y los
+ * grupos parciales que el hilo y el título no dicen ya (`estadoDelFoco.ts`). Sin nada que decir no se dibuja; su lugar queda.
+ * Sustituye a la fila de fichas que el dueño del producto retiró el 2026-11-25.
+ *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useContext, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { ChevronRight } from "../../../../vendor/lucide-react";
+import { estadoDelFoco } from "./estadoDelFoco";
+import { ContextoDeFormas } from "./fichas/formasEnVivo";
+import type { FichaDeFoco } from "./fichas/modeloDeFichas";
 
 export type PasoVisible = { indice: number; texto: string; actual: boolean };
 
@@ -18,6 +25,8 @@ export type HiloDePasosProps = {
   escena: number;
   pasos: readonly PasoVisible[];
   titulo: string;
+  /** Lo que el paso tiene puesto (`ControlDeExploracion.fichas`): de ahí sale la línea de estado. */
+  fichas?: readonly FichaDeFoco[];
   /** Sin estas acciones (la capa que sale) solo se ve. */
   alGuion?: () => void;
   alPaso?: (indice: number) => void;
@@ -35,7 +44,9 @@ const INTERLINEA = 1.18;
 /** Aire entre el hilo y el logo. */
 const AIRE_DEL_LOGO = 24;
 
-export function HiloDePasos({ escena, pasos, titulo, alGuion, alPaso }: HiloDePasosProps) {
+const SIN_FICHAS: readonly FichaDeFoco[] = [];
+
+export function HiloDePasos({ escena, pasos, titulo, fichas = SIN_FICHAS, alGuion, alPaso }: HiloDePasosProps) {
   const hilo = useRef<HTMLElement | null>(null);
   const h2 = useRef<HTMLHeadingElement | null>(null);
   const [plegados, setPlegados] = useState(0);
@@ -63,6 +74,10 @@ export function HiloDePasos({ escena, pasos, titulo, alGuion, alPaso }: HiloDePa
 
   const visibles = plegados > 0 ? pasos.slice(plegados) : pasos;
   const ultimoPlegado = plegados > 0 ? pasos[plegados - 1] : null;
+  // El gráfico comparado en foco dice cuántos de sus grupos se ven (el primero comparado, como en sus herramientas).
+  const formas = useContext(ContextoDeFormas);
+  const comparado = formas?.foco?.find((k) => formas.ofertas[k] !== undefined);
+  const estado = estadoDelFoco({ fichas, oferta: comparado ? formas?.ofertas[comparado] ?? null : null, dichos: [titulo, ...visibles.map((p) => p.texto)] });
   return (
     <div className="tb-esc-foco-cab">
       <nav ref={hilo} className="tb-esc-hilo" aria-label="Pasos">
@@ -89,6 +104,15 @@ export function HiloDePasos({ escena, pasos, titulo, alGuion, alPaso }: HiloDePa
       <h2 ref={h2} key={titulo} className="tb-esc-foco-titulo" style={{ "--foco-titulo": 34 } as CSSProperties}>
         <span>{titulo}</span>
       </h2>
+      {estado.length ? (
+        <p className="tb-esc-foco-estado">
+          {estado.map((d) => (
+            <span key={d.clave} data-estado={d.clave}>
+              {d.texto}
+            </span>
+          ))}
+        </p>
+      ) : null}
     </div>
   );
 }

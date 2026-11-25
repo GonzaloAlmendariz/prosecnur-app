@@ -2,12 +2,13 @@
 /**
  * El menú de esfera como componente: roles y nombres accesibles, el foco en la primera herramienta, las flechas en el orden
  * de la lista, del 1 al 9, el segundo nivel en el mismo sitio con la esfera como "Volver al menú", Esc un paso atrás, una
- * apagada que dice su causa y no hace nada, y un toque fuera que cierra. Sin movimiento (happy-dom no anima).
+ * apagada que dice su causa y no hace nada, un toque fuera que cierra, las casillas que no cierran, el grupo del resto que
+ * se une a "Más" y la apertura directa en un segundo nivel. Sin movimiento (happy-dom no anima).
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { CERRAR_LAS_HERRAMIENTAS, MenuDeEsfera, VOLVER_AL_MENU } from "./MenuDeEsfera";
+import { CERRAR_LAS_HERRAMIENTAS, MenuDeEsfera, restoParaMas, VOLVER_AL_MENU } from "./MenuDeEsfera";
 import { colocarOAgrupar, medidas, type Obstaculo } from "./posicionDeLaEsfera";
 import type { AccionDeEsfera, AperturaDeEsfera, MotivoDeCierre } from "./tiposDeLaEsfera";
 
@@ -29,9 +30,8 @@ const APERTURA: AperturaDeEsfera = { x: 500, y: 300, caja: { x: 0, y: 0, w: 1000
 
 function pintar(acciones: AccionDeEsfera[]) {
   const cerrar = vi.fn<(m: MotivoDeCierre) => void>();
-  const usar = vi.fn<(id: string) => void>();
-  act(() => root.render(<MenuDeEsfera apertura={APERTURA} acciones={acciones} movimientoReducido alCerrar={cerrar} alUsar={usar} />));
-  return { cerrar, usar };
+  act(() => root.render(<MenuDeEsfera apertura={APERTURA} acciones={acciones} movimientoReducido alCerrar={cerrar} />));
+  return { cerrar };
 }
 const items = () => [...host.querySelectorAll<HTMLButtonElement>(".tb-esf-menu .tb-esf-item")];
 const tecla = (key: string) => act(() => void document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true })));
@@ -76,7 +76,7 @@ describe("menú de esfera", () => {
 
   it("una apagada dice su causa y no hace nada; una que se puede, hace lo suyo y cierra por elección", () => {
     const hacer = vi.fn();
-    const { cerrar, usar } = pintar([
+    const { cerrar } = pintar([
       { id: "x", rotulo: "Forma", icono: "forma", causa: "Sin comparación no hay otra forma." },
       { id: "t", rotulo: "Frente al total", icono: "total", hacer },
     ]);
@@ -86,12 +86,11 @@ describe("menú de esfera", () => {
     act(() => items()[1].click());
     expect(hacer).toHaveBeenCalledOnce();
     expect(cerrar).toHaveBeenCalledWith("eleccion");
-    expect(usar).toHaveBeenCalledWith("t");
   });
 
   it("segundo nivel en el mismo sitio: la esfera es Volver al menú; Esc vuelve un paso y después cierra", () => {
     const elegir = vi.fn();
-    const { cerrar, usar } = pintar([
+    const { cerrar } = pintar([
       { id: "comparar", rotulo: "Comparar por", icono: "comparar", sub: () => [{ id: "sexo", rotulo: "Sexo", hacer: elegir }, { id: "zona", rotulo: "Zona", hacer: () => undefined }] },
       { id: "total", rotulo: "Frente al total", icono: "total", hacer: () => undefined },
     ]);
@@ -109,7 +108,6 @@ describe("menú de esfera", () => {
     tecla("1");
     tecla("1");
     expect(elegir).toHaveBeenCalledOnce();
-    expect(usar).toHaveBeenCalledWith("comparar");
     expect(cerrar).toHaveBeenCalledWith("eleccion");
   });
 
@@ -149,5 +147,61 @@ describe("menú de esfera", () => {
     expect(vistas[vistas.length - 1]).toBe("mas");
     act(() => items()[items().length - 1].click());
     expect(items().map((b) => b.dataset.esf)).toEqual(muchas.slice(vistas.length - 1).map((a) => a.id));
+  });
+
+  it("una casilla se marca sin cerrar la esfera; al cambiar la versión, el nivel abierto se vuelve a leer en su sitio", () => {
+    const vistos = new Set(["a", "b"]);
+    const cerrar = vi.fn<(m: MotivoDeCierre) => void>();
+    const acciones: AccionDeEsfera[] = [
+      {
+        id: "grupos",
+        rotulo: "Grupos",
+        icono: "grupos",
+        sub: () => ["a", "b", "c"].map((g) => ({ id: g, rotulo: `Grupo ${g}`, casilla: true, marcada: vistos.has(g), hacer: () => void (vistos.has(g) ? vistos.delete(g) : vistos.add(g)) })),
+      },
+    ];
+    const pintarCon = (version: string) => act(() => root.render(<MenuDeEsfera apertura={APERTURA} acciones={acciones} movimientoReducido alCerrar={cerrar} version={version} />));
+    pintarCon("1");
+    act(() => items()[0].click());
+    expect(items().map((b) => [b.getAttribute("role"), b.getAttribute("aria-checked")])).toEqual([
+      ["menuitemcheckbox", "true"],
+      ["menuitemcheckbox", "true"],
+      ["menuitemcheckbox", "false"],
+    ]);
+    const tercera = items()[2];
+    act(() => tercera.click());
+    expect(cerrar).not.toHaveBeenCalled();
+    expect(vistos.has("c")).toBe(true);
+    // Quien monta avisa que la elección cambió: la misma herramienta, en su sitio, ahora marcada.
+    pintarCon("2");
+    expect(items().map((b) => b.getAttribute("aria-checked"))).toEqual(["true", "true", "true"]);
+    expect(items()[2]).toBe(tercera);
+    expect(host.querySelector('[role="menu"]')?.getAttribute("aria-label")).toBe("Grupos");
+  });
+
+  it("se puede abrir de entrada en el segundo nivel de una herramienta; Esc vuelve al primero", () => {
+    const acciones: AccionDeEsfera[] = [
+      { id: "filtro", rotulo: "Filtro", icono: "filtro", hacer: () => undefined },
+      { id: "comparar", rotulo: "Comparar", icono: "comparar", sub: () => [{ id: "sexo", rotulo: "Sexo", hacer: () => undefined }] },
+    ];
+    act(() => root.render(<MenuDeEsfera apertura={{ ...APERTURA, nivel: "comparar" }} acciones={acciones} movimientoReducido alCerrar={vi.fn()} />));
+    expect(items().map((b) => b.getAttribute("aria-label"))).toEqual(["Sexo"]);
+    tecla("Escape");
+    expect(items().map((b) => b.getAttribute("aria-label"))).toEqual(["Filtro", "Comparar"]);
+    expect(document.activeElement).toBe(items()[1]);
+    // Una herramienta apagada no se abre de entrada: se ve el primer nivel.
+    act(() => root.unmount());
+    root = createRoot(host);
+    act(() => root.render(<MenuDeEsfera apertura={{ ...APERTURA, nivel: "comparar" }} acciones={[{ ...acciones[1], causa: "No se compara." }]} movimientoReducido alCerrar={vi.fn()} />));
+    expect(items().map((b) => b.dataset.esf)).toEqual(["comparar"]);
+  });
+
+  it("el grupo del resto se une a Más en vez de quedar un Más dentro de otro", () => {
+    const hoja = (id: string): AccionDeEsfera => ({ id, rotulo: id, hacer: () => undefined });
+    const resto: AccionDeEsfera = { id: "otras", rotulo: "Más", icono: "mas", resto: true, sub: () => [hoja("resaltar"), hoja("escena")] };
+    expect(restoParaMas([hoja("dos"), resto]).map((a) => a.id)).toEqual(["dos", "resaltar", "escena"]);
+    // Un grupo cualquiera no se abre: solo el del resto.
+    const grupo: AccionDeEsfera = { id: "forma", rotulo: "Forma", sub: () => [hoja("tabla")] };
+    expect(restoParaMas([grupo]).map((a) => a.id)).toEqual(["forma"]);
   });
 });

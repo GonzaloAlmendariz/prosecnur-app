@@ -63,7 +63,9 @@ const VARIANTES: readonly Fila[] = [
   ["lineasVarias", { series: 5 }, [N, N, N, _, _, _]],
   ["cobertura", { k: 6 }, [N, N, C, C, C, C]],
   ["areasCobertura", { k: 6 }, [P, U, U, U, C, C]],
-  ["dona", { k: 6 }, [D, D, A, A, A, A]],
+  ["dona", { k: 5 }, [D, D, A, A, A, A]],
+  // Una dona lleva hasta 5 respuestas: con 6 va apilada.
+  ["dona", { k: 6 }, [A, A, A, A, A, A]],
   ["dona", { k: 8 }, [P, U, U, U, C, C]],
   ["barras", { k: 9 }, [U, U, U, U, C, C]],
   ["barras", { k: 12 }, [C, C, C, C, C, C]],
@@ -106,7 +108,8 @@ describe("causas, rótulos largos, grupos elegidos y dos gráficos (comprobacion
     expect(causaDe("donas", c({ tipo: "dona", g: 4 }))).toBe("Hasta 3 grupos.");
   });
   it("causa de siete respuestas en donas", () => {
-    expect(causaDe("donas", c({ tipo: "dona", k: 7 }))).toBe("Hasta 6 respuestas.");
+    expect(causaDe("donas", c({ tipo: "dona", k: 7 }))).toBe("Hasta 5 respuestas.");
+    expect(causaDe("donas", c({ tipo: "dona", k: 6 }))).toBe("Hasta 5 respuestas.");
   });
   it("causa de barras pegadas que no caben", () => {
     expect(causaDe("pegadas", c({ tipo: "barras", k: 9, g: 4 }))).toBe("No caben las 9 respuestas con 4 grupos.");
@@ -185,7 +188,9 @@ describe("la forma en la app (tandas 1 a 6)", () => {
 
   it("tanda 2: una dona con 2 o 3 grupos se dibuja en donas, sin respaldo", () => {
     expect(formaEnLaApp(enFoco("dona", 2, { k: 3 }))).toMatchObject({ forma: "donas", dibujo: "donas", respaldo: false, enLaApp: true, motivo: null, tanda: null });
-    expect(formaEnLaApp(enFoco("dona", 3, { k: 6 }))).toMatchObject({ forma: "donas", dibujo: "donas", respaldo: false, tanda: null });
+    expect(formaEnLaApp(enFoco("dona", 3, { k: 5 }))).toMatchObject({ forma: "donas", dibujo: "donas", respaldo: false, tanda: null });
+    // Hasta 5 respuestas: con 6, barras apiladas.
+    expect(formaEnLaApp(enFoco("dona", 3, { k: 6 }))).toMatchObject({ forma: "apiladas", dibujo: "apiladas" });
     // En medio ancho caben dos donas, no tres: con tres grupos, barras apiladas.
     expect(formaEnLaApp({ ...enFoco("dona", 3, { k: 3 }), w: 548 })).toMatchObject({ dibujo: "apiladas" });
     expect(TIPOS_CON_RESPALDO.has("dona")).toBe(false);
@@ -261,9 +266,9 @@ describe("la forma en la app (tandas 1 a 6)", () => {
     }
     // Ninguna celda usa ya el respaldo: las donas (tanda 2) y la tabla (tanda 4) se dibujan con su forma.
     expect(respaldos).toBe(0);
-    // Tanda 6: de las 198 celdas solo quedan sin comparar las 7 que la regla deja sin forma (dispersión y líneas de
-    // varias series con demasiados grupos).
-    expect(todas).toHaveLength(198);
+    // Tanda 6: de las 204 celdas (198 y la fila de la dona con 6 respuestas) solo quedan sin comparar las 7 que la regla
+    // deja sin forma (dispersión y líneas de varias series con demasiados grupos).
+    expect(todas).toHaveLength(204);
     expect(sinComparar).toBe(7);
   });
 });

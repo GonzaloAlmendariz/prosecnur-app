@@ -44,7 +44,10 @@ export type IconoDeEsfera =
   | "preguntar"
   | "mapa"
   | "automatica"
-  | "explorar";
+  | "explorar"
+  | "grupos"
+  | "ajustes"
+  | "tema";
 
 export type AccionDeEsfera = {
   /** Estable entre aperturas: con él se recuerda la última herramienta usada. */
@@ -59,6 +62,18 @@ export type AccionDeEsfera = {
   causa?: string | null;
   /** Elegida en una lista de una sola opción (`menuitemradio`). `undefined`: no es una elección. */
   marcada?: boolean;
+  /**
+   * Con `marcada`, una casilla (`menuitemcheckbox`): elegirla la marca o la desmarca y la esfera sigue abierta, para marcar
+   * varias seguidas (los grupos de una comparación).
+   */
+  casilla?: boolean;
+  /** Un grupo con algo puesto (una comparación, un filtro): se ve con el borde del acento. */
+  puesta?: boolean;
+  /**
+   * El grupo del resto (el "Más" del gráfico). Si las herramientas no caben y las últimas pasan al "Más" de la esfera, su
+   * contenido se une al de ese "Más" en vez de quedar un "Más" dentro de otro.
+   */
+  resto?: boolean;
   /** Nombre accesible, si dice más que el rótulo. */
   nombre?: string;
   /** Abre un segundo nivel en el mismo sitio. */
@@ -81,6 +96,8 @@ export type AperturaDeEsfera = {
   tactil?: boolean;
   /** Se abrió con el teclado (Intro): los números de atajo se ven desde el principio. */
   teclado?: boolean;
+  /** La herramienta de primer nivel cuyo segundo nivel se abre de entrada (la tecla C abre "Comparar"). */
+  nivel?: string;
 };
 
 /** Por qué se cerró: Esc o la esfera (el foco vuelve a quien la abrió), un toque fuera, Tab o una herramienta elegida. */

@@ -21,7 +21,7 @@
 .tb-esc-foco-cab {
   position: absolute;
   inset: 0 0 auto 0;
-  height: calc(112 * var(--lam-u));
+  height: calc(132 * var(--lam-u));
   z-index: 2;
   pointer-events: none;
 }
@@ -98,6 +98,32 @@
   line-height: 1.18;
   color: var(--lam-tinta);
   text-wrap: balance;
+}
+
+/* La línea de estado: texto fino bajo el título, sin mandos (los mandos del gráfico están en su esfera). Cada dato en su
+   lugar, separado por aire. Su caja está siempre, diga algo o no: el gráfico empieza a la misma altura. */
+.tb-esc-foco-estado {
+  position: absolute;
+  left: calc(72 * var(--lam-u));
+  top: calc(110 * var(--lam-u));
+  width: calc(1136 * var(--lam-u));
+  height: calc(20 * var(--lam-u));
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: calc(24 * var(--lam-u));
+  font-size: var(--mando);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.2;
+  white-space: nowrap;
+  color: var(--lam-suave);
+}
+
+.tb-esc-foco-estado > span {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .tb-esc .tb-lam-logo {
@@ -385,13 +411,13 @@
   border-color: var(--lam-acento);
 }
 
-/* Con dos a la vista el botón va en la línea del enunciado y el contorno no llega a la fila de fichas. */
+/* Con dos a la vista el botón va en la línea del enunciado y el contorno no llega a la línea de estado. */
 .tb-esc[data-disposicion] .tb-esc-foco {
   top: calc(-6 * var(--lam-u));
 }
 
 .tb-esc[data-disposicion] .tb-esc-foco-caja::before {
-  inset: calc(-8 * var(--lam-u)) calc(-14 * var(--lam-u)) 0;
+  inset: calc(-5 * var(--lam-u)) calc(-14 * var(--lam-u)) 0;
 }
 
 /* En la vista general cada gráfico recorta lo que sale de su tarjeta: el contorno y el botón van dentro. */
@@ -769,8 +795,9 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
 
 /* --- Llegada ------------------------------------------------------------------------------- */
 
-/* El marco aparece por partes mientras el gráfico crece: el hilo desde 140 ms, el título desde 160 y las fichas desde 200. */
-.tb-esc-capa.is-a-foco :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-conds, .tb-esc-rep),
+/* El marco aparece por partes mientras el gráfico crece: el hilo desde 140 ms, el título desde 160 y la línea de estado desde
+   200. Las piezas solo se aclaran, sin deslizarse: la fila de fichas que el prototipo traía con 6 px de recorrido ya no está. */
+.tb-esc-capa.is-a-foco :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-estado, .tb-esc-rep),
 .tb-esc-capa.is-a-foco .tb-esc-silueta {
   animation: tb-esc-foco-hilo 340ms linear backwards;
 }
@@ -779,7 +806,7 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
   animation-name: tb-esc-foco-titulo;
 }
 
-.tb-esc-capa.is-a-foco .tb-esc-conds {
+.tb-esc-capa.is-a-foco .tb-esc-foco-estado {
   animation-name: tb-esc-foco-fichas;
   animation-duration: 400ms;
 }
@@ -796,7 +823,7 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
 
 /* Entre dos pasos en foco el marco ya está: solo cambia el título (la frase de una relación, al trazarse su línea). Con el
    mismo título (de un gráfico a "Mismo gráfico comparado"), tampoco él se apaga y vuelve. */
-.tb-esc-capa.is-a-foco[data-desde="foco"] :is(.tb-esc-hilo, .tb-esc-conds),
+.tb-esc-capa.is-a-foco[data-desde="foco"] :is(.tb-esc-hilo, .tb-esc-foco-estado),
 .tb-esc-capa.is-a-foco[data-desde="foco"][data-mismo-titulo] .tb-esc-foco-titulo {
   animation: none;
 }
@@ -806,8 +833,8 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
   animation-duration: 660ms;
 }
 
-.tb-esc-capa.is-saliendo[data-entre-focos] :is(.tb-esc-hilo, .tb-esc-conds),
-.tb-esc-capa.is-saliendo[data-llegada="estado"] :is(.tb-esc-foco-cab, .tb-esc-conds, .tb-esc-repisa) {
+.tb-esc-capa.is-saliendo[data-entre-focos] :is(.tb-esc-hilo, .tb-esc-foco-estado),
+.tb-esc-capa.is-saliendo[data-llegada="estado"] :is(.tb-esc-foco-cab, .tb-esc-repisa) {
   visibility: hidden;
 }
 
@@ -870,13 +897,13 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
   transition: none;
 }
 
-.tb-esc-marco[data-movimiento="reducido"] :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-conds, .tb-esc-rep, .tb-esc-silueta, .tb-esc-cab, .tb-lam-logo, .tb-esc-bloque) {
+.tb-esc-marco[data-movimiento="reducido"] :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-estado, .tb-esc-rep, .tb-esc-silueta, .tb-esc-cab, .tb-lam-logo, .tb-esc-bloque) {
   animation: none;
   transition: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tb-esc-marco :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-conds, .tb-esc-rep, .tb-esc-silueta, .tb-lam-logo, .tb-esc-bloque) {
+  .tb-esc-marco :is(.tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-foco-estado, .tb-esc-rep, .tb-esc-silueta, .tb-lam-logo, .tb-esc-bloque) {
     animation: none;
     transition: none;
   }

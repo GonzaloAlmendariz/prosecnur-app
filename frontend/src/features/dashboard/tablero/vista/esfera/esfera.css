@@ -220,6 +220,12 @@
   color: var(--pulso-brand-navy);
 }
 
+/* Un grupo con algo puesto (una comparación, un filtro): el borde del acento, sin más. */
+.tb-esf-item.is-puesta .tb-esf-circ {
+  border-color: var(--tb-esf-sel);
+  color: var(--tb-esf-sel);
+}
+
 .tb-esf-item:active .tb-esf-circ {
   transform: scale(var(--mov-press, 0.97));
 }
@@ -232,6 +238,13 @@
   border-color: var(--tb-esf-borde);
   background: var(--tb-esf-panel);
   color: var(--tb-esf-apagado);
+}
+
+/* Marcada y apagada a la vez (un grupo que no se puede quitar: quedarían menos de dos): se ve marcada, más tenue. */
+.tb-esf-item.is-apagada.is-marcada .tb-esf-circ {
+  border-color: transparent;
+  background: color-mix(in srgb, var(--tb-esf-sel) 46%, var(--tb-esf-panel));
+  color: var(--pulso-brand-navy);
 }
 
 .tb-esf-item.is-apagada .tb-esf-nom {
