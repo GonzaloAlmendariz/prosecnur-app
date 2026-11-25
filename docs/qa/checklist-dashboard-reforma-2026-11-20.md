@@ -673,6 +673,27 @@ Los seis tipos que esperaban al prototipo (cruce, dispersión, cobertura, línea
 
 Regla desde ahora: toda verificación de pantalla del tablero trae su comparación contra la captura del prototipo, vista por vista, y el lead no aprueba sin ella.
 
+- Segunda prueba con el estudio real, 2026-11-25 (mismo tablero de 6 páginas, 43 bloques y 11 escenas, con el código del día; reporte, zip, HTML y 24 capturas en la carpeta del estudio, `8. Procesamiento/tablero-prueba-2026-11-25/`, fuera del repo). De los 27 puntos de la primera prueba (N1 a N20 y V1 a V7): unos 16 resueltos, 7 a medias, 3 siguen y 1 sin comprobar. Las 9 cifras que coincidían con el informe siguen coincidiendo y una de las 4 que diferían quedó resuelta al fijar la opción del hallazgo. La estimación de peso del HTML pasó de 59 % por debajo a 1.8 % por encima. Comparar en el foco termina entre 1.5 y 6 segundos; ninguna comparación quedó colgada. Zip y HTML desde el disco: 0 peticiones fuera y 0 errores.
+
+| # | Defecto nuevo | Dónde | Estado |
+|---|---|---|---|
+| S1 | REGRESIÓN: el bloque de cruce de una página sale sin barras (pista de 0 px); en escenas se dibuja | `bloques/bloques.css`, regla que usa `--tb-paso` sin respaldo | en curso |
+| S2 | Mapa de calor sin columnas y sin aviso: el motor entrega las partes sin segmento | motor | en curso |
+| S3 | Una escala comparada dice "Sin cifra, menos de 5 casos" con cientos de casos | consulta comparada de batería | en curso (diagnóstico en el motor) |
+| S4 | La fila de cifras no se puede poner en foco | sala | pendiente |
+| S5 | La nota de la tarjeta escribe el código de la variable y "por aula" en un estudio sin aulas | motor | en curso |
+| S6 | CIFRA: una múltiple con cruce devuelve el total sin segmentar y sin aviso | motor | en curso |
+| S7 | En la lista del mapa un nombre de tres líneas se monta con la fila siguiente | `bloques/Mapa.tsx` | en curso |
+| S8 | El conmutador del mapa de resultado cambia de nombre según el ancho | `bloques/Mapa.tsx` | en curso |
+| S9 | En los paneles de mapa comparado los rótulos son diminutos y se pisan | `bloques/comparado/MapasPorGrupo.tsx` | pendiente |
+| S10 | La escena de un gráfico a todo el ancho, comparada, usa dos tercios | composición de la escena | pendiente |
+| S11 | Cambiar la escena en la dirección con la sala abierta no cambia de escena | Presentar | pendiente |
+| S12 | La ficha técnica como bloque se titula "Casos" y deja la caja vacía | `bloques/FichaTecnica.tsx` | en curso |
+| S13 | El resumen del paquete dice 0 recorridos y a la vez que viajan 2 | motor | en curso |
+| S14 | Error de página al ir y volver del foco ("La vista de armado se monta dentro de ProveedorDeArmado"), visto con trabajo ajeno a medias | `recorridos/` | por reproducir |
+
+  Siguen de la primera prueba: rótulos con el nombre de la variable cuando el analista no escribe los suyos (en curso: el motor ya entrega el texto y falta leerlo en los bloques); mapa a todo el ancho con el dibujo chico y los controles lejos; la lista del mapa escribe "100.0 %" con 1 caso. Huecos nuevos: un mapa no se compara con más de 3 grupos; la fila de cifras no se compara en la sala.
+
 - Recorridos dinámicos del prototipo, completos y mejorados (Gonzalo, 2026-11-25, textual: "debes asegurarte que los recorridos dinámicos con transformaciones animadas del prototipo con navaja suiza ya estén completamente implementados en la app y el html, no solo eso sino que mejorado, y más sofisticado"). Estado: sin medir. Lo construido el 2026-11-24 cubre las formas al comparar, tres animaciones al comparar, las fichas, el foco y las escenas; no se comprobó capacidad por capacidad contra los prototipos de recorridos, de foco y de comparar, y hay piezas del prototipo de comparar que ninguna tanda nombró (el menú de esfera de `menu-radial.js` y el reparto entre gráfico y tabla con divisor de `reparto.js`; buscado en `frontend/src/features/dashboard/tablero/`: "radial" y "esfera" solo aparecen en el mapa y en el menú de opción). En curso: inventario capacidad por capacidad (prototipo, app, publicado) con tiras de cuadros de las transformaciones, plan de lo que falta y propuestas para superar al prototipo; entrega en `qa/recorridos-navaja-2026-11-25/` de la carpeta de continuidad.
 
   Medido el 2026-11-25 (inventario de 115 capacidades de los tres prototipos; página congelada a 0, 90, 180, 300, 450 y 600 ms tras cada disparo; la app en su arnés en vivo y el publicado desde el disco; entrega en `qa/recorridos-navaja-2026-11-25/` de la carpeta de continuidad: `INVENTARIO.md`, `PLAN.md` y 16 tiras de cuadros). En la app: 72 iguales o mejores (63 %), 17 parciales (15 %), 26 que faltan (23 %). En el publicado: 31 iguales, 17 parciales, 67 ausentes; de esas 67, 37 no aplican porque el publicado no responde en vivo.
