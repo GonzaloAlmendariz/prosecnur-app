@@ -117,7 +117,8 @@ test_that("cuentas del territorio: las mismas en los tres bloques, con filtro y 
   esperado <- list(opciones = 6L, opciones_en_mapa = 6L, opciones_fuera = 0L, areas_territorio = 6L,
                    areas_dibujadas = 6L, areas_con_casos = 6L, areas_con_cifra = 6L, areas_base_pequena = 0L,
                    areas_excluidas = 0L, umbral_base_pequena = 30L)
-  for (id in c("cobertura", "resultado", "lista")) expect_identical(res[[id]]$territorio$cuentas, esperado, info = id)
+  # Los casos del territorio, que también van en las cuentas, se fijan en test-dashboard-tablero-geo-casos.R.
+  for (id in c("cobertura", "resultado", "lista")) expect_identical(res[[id]]$territorio$cuentas[names(esperado)], esperado, info = id)
   # Con un filtro chico (E2_sex = 3, dos casos) cambian las áreas con casos, no las dibujadas.
   chico <- .tga_resolver(sid, list(list(variable = "E2_sex", codigo = "3")))
   for (id in c("cobertura", "resultado", "lista")) {

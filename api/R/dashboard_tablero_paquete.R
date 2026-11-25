@@ -110,6 +110,9 @@ TABLERO_PAQUETE_CLAVES <- c(
   # `opciones` y, en recursos/geo.json, en `codigos` (dashboard_tablero_geo_areas.R)
   "orden", "cuentas", "opciones_en_mapa", "opciones_fuera", "areas_territorio", "areas_dibujadas",
   "areas_con_casos", "areas_con_cifra", "areas_base_pequena", "areas_excluidas", "umbral_base_pequena",
+  # casos del territorio de un mapa: los de la base, los que caen en un área y los que quedan fuera con su
+  # causa, cada uno `{motivo, casos, estado}` (dashboard_tablero_geo_casos.R)
+  "casos_total", "casos_en_mapa", "casos_fuera", "casos_fuera_por_motivo",
   # columna sin casos en modo aviso (dashboard_tablero_modo.R)
   "sin_casos",
   # lista de opciones de cada pregunta del tablero, en indice.json (`.tablero_paquete_listas`)

@@ -56,6 +56,14 @@ source("setup-load-all.R")
 
 .tco_aviso <- function(r) Filter(function(a) identical(a$codigo, TABLERO_AVISO_GRUPOS_OTRA_BASE), r$avisos)
 
+# El aviso con una cuenta dada. Su número de casos sin respuesta lo decide `.tablero_sin_respuesta_en_cruce`
+# (dashboard_tablero_sin_respuesta.R) y el aviso lo recibe: aquí se arma como lo hace el resolver.
+.tco_aviso_de <- function(f, var, cuenta, minimo) {
+  campo <- .tablero_sin_respuesta_en_cruce("grupos", cuenta, cuenta$base_cruce,
+                                           list(estricta = minimo$suprimir > 0L, minimo = minimo))
+  .tablero_cruce_aviso_otra_base(f, var, list(), cuenta, minimo, campo)
+}
+
 # Suma de las bases de los grupos que publica el cruce: el `denominador` de una celda de cada columna (sección 19).
 .tco_base_grupos <- function(r) {
   segs <- unique(vapply(r$celdas, function(c) as.character(c$segmento_codigo), ""))
@@ -146,9 +154,9 @@ test_that("comparar por una pregunta múltiple no lleva el aviso: la suma de sus
   minimo <- .tablero_modo(f, .tablero_minimo_normalizar(ctx$documento$minimo_casos))$minimo
   cuenta <- .tablero_medida_cruce(f, list(), "M4_employment", "E2_sex", minimo)$cuenta
   expect_false(cuenta$multiple_segmento)
-  expect_length(.tablero_cruce_aviso_otra_base(f, "M4_employment", list(), cuenta, minimo), 1L)
+  expect_length(.tco_aviso_de(f, "M4_employment", cuenta, minimo), 1L)
   cuenta$multiple_segmento <- TRUE
-  expect_length(.tablero_cruce_aviso_otra_base(f, "M4_employment", list(), cuenta, minimo), 0L)
+  expect_length(.tco_aviso_de(f, "M4_employment", cuenta, minimo), 0L)
   # La marca la decide el instrumento: D1_information es de respuesta múltiple.
   fc <- .tablero_fuente_cruces(f, "E2_sex")
   expect_true(.tablero_cruce_segmento_multiple("D1_information", fc$ctx$survey, fc$data))
@@ -223,8 +231,8 @@ test_that("en modo estricto una base menor que suprimir no se escribe en el avis
   ctx <- .tablero_ctx(sid)
   f <- .tablero_ctx_fuente(ctx)
   cuenta <- .tablero_medida_cruce(f, list(), "M4_employment", "E2_sex", list(suprimir = 0L, insuficiente = 0L))$cuenta
-  expect_length(.tablero_cruce_aviso_otra_base(f, "M4_employment", list(), cuenta, list(suprimir = 0L, insuficiente = 0L)), 1L)
-  expect_length(.tablero_cruce_aviso_otra_base(f, "M4_employment", list(), cuenta, list(suprimir = 1200L, insuficiente = 1200L)), 0L)
+  expect_length(.tco_aviso_de(f, "M4_employment", cuenta, list(suprimir = 0L, insuficiente = 0L)), 1L)
+  expect_length(.tco_aviso_de(f, "M4_employment", cuenta, list(suprimir = 1200L, insuficiente = 1200L)), 0L)
 })
 
 # --- 9. Varias bases --------------------------------------------------------------------------------------------
@@ -243,12 +251,12 @@ test_that("varias bases: el total del aviso es el de la base del bloque, no el d
   # Sin exclusiones, los grupos de la base activa suman su total: si el total saliera de la primera base, avisaría.
   r <- .tablero_medida_cruce(f, list(), "p1", "p3_recod", minimo)
   expect_identical(r$cuenta$base_cruce, r$base)
-  expect_length(.tablero_cruce_aviso_otra_base(f, "p1", list(), r$cuenta, minimo), 0L)
+  expect_length(.tco_aviso_de(f, "p1", r$cuenta, minimo), 0L)
   # Con los grupos vacíos el aviso va, y su total es el de la base del bloque.
   cuenta <- r$cuenta
   cuenta$base_grupos <- 0L
   cuenta$sin_respuesta <- 0L
-  a <- .tablero_cruce_aviso_otra_base(f, "p1", list(), cuenta, minimo)
+  a <- .tco_aviso_de(f, "p1", cuenta, minimo)
   expect_length(a, 1L)
   expect_identical(a[[1]]$base_total, base_de(f))
 })

@@ -25,6 +25,9 @@
 # Base y nivel: la base del cruce (la de `base` del resultado, con el corte efectivo); nivel, el resultado. Con
 # ponderación el número sigue siendo de casos sin ponderar, como la base y el `denominador` de cada grupo.
 # En modo aviso (umbrales en cero) siempre es publicable.
+#
+# Es el único lugar donde se decide si ese número se publica. El aviso `grupos_sobre_otra_base` del mismo cruce
+# (dashboard_tablero_cruce_otra_base.R) recibe este campo y escribe su `casos`: protegido aquí, protegido allí.
 
 TABLERO_SIN_RESPUESTA_CAMPO <- "sin_respuesta_en_cruce"
 TABLERO_SIN_RESPUESTA_ESTADOS <- c("publicable", "suprimida", "no_se_cuenta")

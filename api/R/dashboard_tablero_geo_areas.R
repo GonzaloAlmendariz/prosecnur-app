@@ -55,6 +55,9 @@
 #                       es otro campo: el del aviso, nulo en estricto. Con estas cuentas la vista
 #                       dice "22 de 23 áreas con menos de 30 casos" sin calcular: `areas_base_pequena`
 #                       de `areas_con_casos`, con `umbral_base_pequena` (N2 de la segunda prueba)
+#   casos_total, casos_en_mapa, casos_fuera y casos_fuera_por_motivo
+#                       casos de la base del mapa con su filtro, los que caen en un área dibujada y los que
+#                       quedan fuera con su causa: dashboard_tablero_geo_casos.R
 
 #' Áreas del territorio: las opciones emparejadas agrupadas por ubigeo
 #'

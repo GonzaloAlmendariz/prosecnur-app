@@ -1086,8 +1086,6 @@ TABLERO_TOPE_VARIABLES <- 2L
     res <- .tablero_medida_cruce(fuente, corte, var, consulta$cruce, minimo,
                                  complementaria = .tablero_complementaria_aplica(var, corte, filtros, consulta$cruce %||% ""),
                                  universo = universo)
-    # Grupos que no suman la base del total (dashboard_tablero_cruce_otra_base.R).
-    res$avisos <- c(res$avisos, .tablero_cruce_aviso_otra_base(fuente, var, corte, res$cuenta, minimo))
   } else {
     data <- .tablero_filtrar(fuente$data, corte)
     res <- switch(medida,
@@ -1109,6 +1107,14 @@ TABLERO_TOPE_VARIABLES <- 2L
   }
   if (modo$estricta && length(corte) && identical(medida, "media")) {
     res <- .tablero_proteger_media(fuente, consulta, var, res, corte, minimo, filtros)
+  }
+  # Casos sin respuesta en la pregunta que parte el cruce (dashboard_tablero_sin_respuesta.R): se deciden una vez,
+  # con la base ya protegida, y el aviso de grupos que no suman el total lee esa decisión
+  # (dashboard_tablero_cruce_otra_base.R).
+  sin_respuesta <- NULL
+  if (identical(medida, "cruce")) {
+    sin_respuesta <- .tablero_sin_respuesta_en_cruce(consulta$cruce, res$cuenta, as.integer(res$base), modo)
+    res$avisos <- c(res$avisos, .tablero_cruce_aviso_otra_base(fuente, var, corte, res$cuenta, minimo, sin_respuesta))
   }
   escala <- switch(medida, media = "media", promedio = "media", conteo = "conteo", "proporcion")
   suman_uno <- switch(medida,
@@ -1157,9 +1163,7 @@ TABLERO_TOPE_VARIABLES <- 2L
     out$base_tabla <- if (is.na(bt) || bt < minimo$suprimir) NA_integer_ else bt
   }
   if (isTRUE(res$base_oculta)) out$base <- NA_integer_
-  if (identical(medida, "cruce")) {   # dashboard_tablero_sin_respuesta.R
-    out[[TABLERO_SIN_RESPUESTA_CAMPO]] <- .tablero_sin_respuesta_en_cruce(consulta$cruce, res$cuenta, out$base, modo)
-  }
+  if (!is.null(sin_respuesta)) out[[TABLERO_SIN_RESPUESTA_CAMPO]] <- sin_respuesta
   out$avisos <- c(out$avisos, .tablero_base_de_cruces_aviso(fuente, consulta, corte, out, modo))   # dashboard_tablero_base_de_cruces.R
   .tablero_modo_resultado(out, modo)
 }

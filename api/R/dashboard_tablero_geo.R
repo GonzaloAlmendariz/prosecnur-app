@@ -442,7 +442,9 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
   res$avisos <- avisos
   res$territorio <- list(variable = var, nivel = emp$nivel, cifra = cifra, areas = areas, sin_area = emp$sin_area,
                          umbral = if (modo$estricta) NA_integer_ else as.integer(modo$umbral),
-                         cuentas = .tablero_geo_cuentas(fuente, territorio, emp, areas, ag$con_casos, modo))
+                         # Las cuentas de áreas y opciones, y los casos del territorio (dashboard_tablero_geo_casos.R).
+                         cuentas = c(.tablero_geo_cuentas(fuente, territorio, emp, areas, ag$con_casos, modo),
+                                     .tablero_geo_casos(con_casos, var, res$corte, grupos, emp, modo)))
   res
 }
 

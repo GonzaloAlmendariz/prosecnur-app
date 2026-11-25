@@ -575,7 +575,14 @@ test_that("la proyección publicable elige campos: sin p, p ajustado, regla, ok,
 
 .tdf_claves_todas <- function(x) if (is.list(x)) c(names(x), unlist(lapply(x, .tdf_claves_todas), use.names = FALSE)) else character(0)
 
-test_that("diferencias-publicada.json: la respuesta de la ruta y su proyección, escritas por R desde acnur_acg", {
+# El fixture está versionado y lo leen tres pruebas del frontend. Esta prueba lo compara con lo que la ruta produce
+# hoy y falla si difieren (K16 de la revisión de contratos del 2026-11-25: antes lo reescribía en cada corrida y lo
+# comparaba con la función que acababa de producirlo, así que no podía fallar). Solo se reescribe a propósito:
+#   TABLERO_REGENERAR_DIFERENCIAS_PUBLICADA=1 Rscript -e 'pkgload::load_all("api"); testthat::test_file("api/tests/testthat/test-dashboard-tablero-diferencias.R")'
+# y el cambio del archivo se revisa en el diff antes de versionarlo.
+.TDF_REGENERAR_FIXTURE <- "TABLERO_REGENERAR_DIFERENCIAS_PUBLICADA"
+
+test_that("diferencias-publicada.json: la respuesta de la ruta y su proyección son las del fixture guardado (acnur_acg)", {
   sid <- .tdf_abrir()
   doc <- .tdf_doc()
   doc$cortes$variables <- list("M5_district", "E2_sex", "M3_edu")
@@ -610,9 +617,25 @@ test_that("diferencias-publicada.json: la respuesta de la ruta y su proyección,
   expect_true(all(vapply(por_nombre$otra_respuesta$proyeccion$grupos, function(g) "valor_otra" %in% names(g), logical(1))))
   expect_identical(por_nombre$estricto$proyeccion$proteccion, "estricta")
   expect_true(any(vapply(por_nombre$estricto$proyeccion$grupos, function(g) is.null(g$valor), logical(1))))
-  json <- jsonlite::toJSON(list(origen = "acnur_acg; POST /api/dashboard/tablero/diferencias y .tablero_dif_publicable",
-                                casos = casos), auto_unbox = TRUE, null = "null", na = "null", digits = NA, pretty = TRUE)
-  writeLines(enc2utf8(as.character(json)), testthat::test_path("fixtures", "tablero", "diferencias-publicada.json"), useBytes = TRUE)
-  vuelta <- jsonlite::fromJSON(testthat::test_path("fixtures", "tablero", "diferencias-publicada.json"), simplifyVector = FALSE)
-  for (k in vuelta$casos) expect_identical(.tablero_dif_publicable(k$respuesta), k$proyeccion, info = k$nombre)
+  json <- enc2utf8(as.character(jsonlite::toJSON(
+    list(origen = "acnur_acg; POST /api/dashboard/tablero/diferencias y .tablero_dif_publicable", casos = casos),
+    auto_unbox = TRUE, null = "null", na = "null", digits = NA, pretty = TRUE)))
+  ruta <- testthat::test_path("fixtures", "tablero", "diferencias-publicada.json")
+  if (identical(Sys.getenv(.TDF_REGENERAR_FIXTURE), "1")) writeLines(json, ruta, useBytes = TRUE)
+  expect_true(file.exists(ruta))
+  guardado <- jsonlite::fromJSON(ruta, simplifyVector = FALSE)
+  # Lo que la ruta produce hoy, leído como lo lee el frontend, contra lo guardado: caso por caso y el archivo entero.
+  hoy <- jsonlite::fromJSON(json, simplifyVector = FALSE)
+  expect_identical(vapply(guardado$casos, `[[`, "", "nombre"), vapply(hoy$casos, `[[`, "", "nombre"))
+  for (i in seq_along(hoy$casos)) {
+    k <- hoy$casos[[i]]
+    expect_identical(guardado$casos[[i]]$respuesta, k$respuesta,
+                     info = paste0(k$nombre, ": la respuesta de la ruta ya no es la del fixture; si el cambio es el esperado, ",
+                                   "regenéralo con ", .TDF_REGENERAR_FIXTURE, "=1 y revisa su diff"))
+    expect_identical(guardado$casos[[i]]$proyeccion, k$proyeccion, info = k$nombre)
+  }
+  expect_identical(guardado, hoy)
+  expect_identical(paste(readLines(ruta, warn = FALSE, encoding = "UTF-8"), collapse = "\n"), json)
+  # La proyección de la respuesta guardada es la proyección guardada.
+  for (k in guardado$casos) expect_identical(.tablero_dif_publicable(k$respuesta), k$proyeccion, info = k$nombre)
 })

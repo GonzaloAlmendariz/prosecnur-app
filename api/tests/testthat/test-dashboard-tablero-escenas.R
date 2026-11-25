@@ -99,12 +99,21 @@ test_that("cada maqueta de lámina se lee como su escena, sin perder lo que la l
   expect_setequal(claves, .TABLERO_CLAVES_ESCENA)
 })
 
-test_that("un recorrido guardado con láminas se lee, se guarda y se vuelve a leer igual; su forma queda en un golden", {
+# El golden está versionado y lo lee el frontend: esta prueba lo compara con lo que el motor produce hoy y solo lo
+# reescribe a propósito, con TABLERO_REGENERAR_ESCENAS_LEGADO=1 (antes lo reescribía en cada corrida).
+.TES_REGENERAR_GOLDEN <- "TABLERO_REGENERAR_ESCENAS_LEGADO"
+
+test_that("un recorrido guardado con láminas se lee, se guarda y se vuelve a leer igual; su forma es la del golden guardado", {
   t <- .tablero_normalizar(.tes_leer("recorrido-laminas-legado.json"))
   expect_identical(.tablero_normalizar(t), t)
   cuerpo <- .tablero_cuerpo_json(list(ok = TRUE, documento = t))
   # Golden para el frontend: la escena esperada de cada lámina, tal como la devuelve el GET.
-  writeLines(cuerpo, testthat::test_path("fixtures", "tablero", "recorrido-laminas-legado.escenas.json"), useBytes = TRUE)
+  golden <- testthat::test_path("fixtures", "tablero", "recorrido-laminas-legado.escenas.json")
+  if (identical(Sys.getenv(.TES_REGENERAR_GOLDEN), "1")) writeLines(cuerpo, golden, useBytes = TRUE)
+  expect_identical(jsonlite::fromJSON(golden, simplifyVector = FALSE), jsonlite::fromJSON(cuerpo, simplifyVector = FALSE),
+                   info = paste0("la forma del GET ya no es la del golden; si el cambio es el esperado, regenéralo con ",
+                                 .TES_REGENERAR_GOLDEN, "=1 y revisa su diff"))
+  expect_identical(paste(readLines(golden, warn = FALSE, encoding = "UTF-8"), collapse = "\n"), enc2utf8(as.character(cuerpo)))
   vuelta <- jsonlite::fromJSON(cuerpo, simplifyVector = FALSE)$documento
   expect_identical(.tablero_normalizar(vuelta), t)
   # Por la sesión: el PUT guarda escenas y el GET las devuelve iguales.

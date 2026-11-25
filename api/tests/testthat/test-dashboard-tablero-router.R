@@ -327,13 +327,44 @@ test_that("GET paquete/resumen cuenta estados y estima sin escribir nada", {
 
 # --- Modo público -------------------------------------------------------------------
 
-test_that("las rutas del tablero no entran al modo público y se montan fuera de esa rama", {
+# Las rutas salen del router montado, no de una lista escrita a mano (K8 de la revisión de contratos del
+# 2026-11-25: la lista tenía 6 rutas y no traía /mapa/grupos ni /diferencias). Una ruta nueva entra sola.
+.tt_rutas_montadas <- function() {
+  endpoints <- unlist(mount_dashboard_tablero(plumber::pr())$endpoints, recursive = FALSE)
+  do.call(rbind, lapply(endpoints, function(e) data.frame(verbo = e$verbs, ruta = e$path, stringsAsFactors = FALSE)))
+}
+
+# Una petición como la recibe Plumber, sin cuerpo: pasa por los filtros antes de llegar a la ruta.
+.tt_peticion_publica <- function(pr, verbo, ruta) {
+  vacio <- raw(0)
+  entrada <- list(read = function(...) vacio, rewind = function() invisible(0), read_lines = function(...) "")
+  req <- as.environment(list(REQUEST_METHOD = verbo, PATH_INFO = ruta, QUERY_STRING = "", HTTP_X_PULSO_SESSION = "sin-sesion",
+                             HEADERS = c(`x-pulso-session` = "sin-sesion"), rook.input = entrada))
+  r <- pr$call(req)
+  list(status = as.integer(r$status), cuerpo = paste(as.character(r$body), collapse = ""))
+}
+
+test_that("ninguna ruta montada del tablero responde en modo público, y el tablero se monta fuera de esa rama", {
   withr::local_envvar(PULSO_PUBLIC_MODE = "1")
-  for (r in c("GET /api/dashboard/tablero", "PUT /api/dashboard/tablero",
-              "POST /api/dashboard/tablero/resolver", "GET /api/dashboard/tablero/fuente",
-              "POST /api/dashboard/tablero/paquete", "GET /api/dashboard/tablero/paquete/resumen")) {
-    partes <- strsplit(r, " ", fixed = TRUE)[[1]]
-    expect_false(public_request_allowed(partes[[1]], partes[[2]]), info = r)
+  rutas <- .tt_rutas_montadas()
+  # Todo lo que monta el router vive bajo su prefijo, y están las rutas que la lista de antes no traía.
+  expect_true(all(startsWith(rutas$ruta, "/api/dashboard/tablero")))
+  expect_gte(nrow(rutas), 20L)
+  expect_true(all(c("POST /api/dashboard/tablero/mapa/grupos", "POST /api/dashboard/tablero/diferencias",
+                    "GET /api/dashboard/tablero", "PUT /api/dashboard/tablero") %in% paste(rutas$verbo, rutas$ruta)))
+  # Ninguna entrada de la lista del modo público es del tablero, tampoco una que aún no esté montada.
+  expect_false(any(grepl(" /api/dashboard/tablero", PUBLIC_MODE_WHITELIST, fixed = TRUE)))
+  pr <- apply_public_mode_filter(mount_dashboard_tablero(plumber::pr()))
+  for (i in seq_len(nrow(rutas))) {
+    verbo <- rutas$verbo[[i]]
+    # Una ruta con parámetro se prueba como está declarada y con un valor en su lugar.
+    for (ruta in unique(c(rutas$ruta[[i]], gsub("<[^>]+>", "x", rutas$ruta[[i]])))) {
+      info <- paste(verbo, ruta)
+      expect_false(public_request_allowed(verbo, ruta), info = info)
+      r <- .tt_peticion_publica(pr, verbo, ruta)
+      expect_identical(r$status, 403L, info = info)
+      expect_match(r$cuerpo, "E_FORBIDDEN_PUBLIC", fixed = TRUE, info = info)
+    }
   }
   fuente <- readLines(testthat::test_path("..", "..", "R", "plumber_app.R"), warn = FALSE)
   inicio <- grep("if (is_public_mode())", fuente, fixed = TRUE)[[1]]

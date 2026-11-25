@@ -410,11 +410,20 @@ test_that("el documento completo del fixture entra y sale igual (lo lee también
   jsonlite::fromJSON(cuerpo, simplifyVector = FALSE)
 }
 
-test_that("el GET de las rutas del tablero escribe null como null; su forma exacta queda en un golden", {
+# El golden está versionado y lo lee el frontend: esta prueba lo compara con lo que el motor produce hoy y solo lo
+# reescribe a propósito, con TABLERO_REGENERAR_DOCUMENTO_GET=1 (antes lo reescribía en cada corrida).
+.TM_REGENERAR_GOLDEN <- "TABLERO_REGENERAR_DOCUMENTO_GET"
+
+test_that("el GET de las rutas del tablero escribe null como null; su forma exacta es la del golden guardado", {
   t <- .tablero_normalizar(.tm_fixture())
   cuerpo <- .tablero_cuerpo_json(list(ok = TRUE, documento = t))
   # Golden para el frontend: la forma EXACTA en que el GET devuelve el fixture.
-  writeLines(cuerpo, testthat::test_path("fixtures", "tablero", "documento-v1-completo.get.json"), useBytes = TRUE)
+  golden <- testthat::test_path("fixtures", "tablero", "documento-v1-completo.get.json")
+  if (identical(Sys.getenv(.TM_REGENERAR_GOLDEN), "1")) writeLines(cuerpo, golden, useBytes = TRUE)
+  expect_identical(jsonlite::fromJSON(golden, simplifyVector = FALSE), jsonlite::fromJSON(cuerpo, simplifyVector = FALSE),
+                   info = paste0("la forma del GET ya no es la del golden; si el cambio es el esperado, regenéralo con ",
+                                 .TM_REGENERAR_GOLDEN, "=1 y revisa su diff"))
+  expect_identical(paste(readLines(golden, warn = FALSE, encoding = "UTF-8"), collapse = "\n"), enc2utf8(as.character(cuerpo)))
   expect_match(cuerpo, '"fondo":null', fixed = TRUE)
   expect_match(cuerpo, '"referencia":null', fixed = TRUE)
   expect_match(cuerpo, '"territorio":{"Monitoreo territorial":{"variable"', fixed = TRUE)

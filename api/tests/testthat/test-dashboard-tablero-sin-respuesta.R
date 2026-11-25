@@ -12,6 +12,8 @@
 #   4. Protección estricta: bajo el mínimo va protegido sin el número; con la base suprimida, también.
 #   5. Cada parte de un cruce de varias preguntas trae el suyo.
 #   6. Viaja en el paquete: en el estado de página con cruce y en `escena~<escena>.json`, igual al de la app.
+#   7. El aviso de dos bases del mismo cruce (`grupos_sobre_otra_base`) no publica lo que el campo protege (K4 de la
+#      revisión de contratos del 2026-11-25): ni el número, ni la frase, ni cifras que lo den restando dentro del aviso.
 
 source("setup-load-all.R")
 
@@ -207,5 +209,100 @@ test_that("viaja en el paquete: en el estado de página con cruce y en escena~<e
   if (nzchar(ejemplos)) {
     file.copy(file.path(destino, "datos", "_recorridos", "r1", "escena~e1.json"), file.path(ejemplos, "escena-e1-con-sin-respuesta.json"),
               overwrite = TRUE)
+  }
+})
+
+# --- 7. El aviso de dos bases no publica lo que el campo protege ---------------------------------------------
+
+# Números enteros que escribe un texto ("1,283" es 1283).
+.tsr_numeros <- function(texto) {
+  as.integer(gsub(",", "", unlist(regmatches(texto, gregexpr("[0-9][0-9,]*", texto))), fixed = TRUE))
+}
+
+# El aviso de dos bases con la cuenta y el total dados, sin una sesión: el total se fija con un doble.
+.tsr_aviso_otra_base <- function(cuenta, base_total, modo) {
+  local_mocked_bindings(.has_var_or_dummies = function(...) TRUE, .tablero_filtrar = function(d, ...) d,
+                        .frecuencias_base_categorica = function(...) as.integer(base_total))
+  fuente <- list(data = data.frame(), survey = NULL, orders_list = NULL, mostrar_todo = FALSE, codigos_especiales = NULL)
+  campo <- .tablero_sin_respuesta_en_cruce("sexo", cuenta, cuenta$base_cruce, modo)
+  list(campo = campo, aviso = .tablero_cruce_aviso_otra_base(fuente, "p1", list(), cuenta, modo$minimo, campo))
+}
+
+test_that("con números: base 300, grupos 297, total 310 y mínimo 5; el aviso no escribe los 3 casos que el campo protege", {
+  x <- .tsr_aviso_otra_base(.tsr_cuenta(300L, c(100L, 100L, 97L)), 310L, .TSR_ESTRICTA)
+  expect_identical(x$campo, list(variable = "sexo", casos = NA_integer_, estado = "suprimida", motivo = "menos_del_minimo"))
+  expect_length(x$aviso, 1L)   # el aviso va: el total y los grupos son de dos bases
+  a <- x$aviso[[1]]
+  expect_identical(a$codigo, TABLERO_AVISO_GRUPOS_OTRA_BASE)
+  # El número del aviso es el del campo: protegido.
+  expect_true(is.na(a$sin_respuesta))
+  expect_identical(a$sin_respuesta, x$campo$casos)
+  # Las dos bases siguen: las publican la frecuencia sin comparar y cada grupo.
+  expect_identical(a[c("base_total", "base_grupos")], list(base_total = 310L, base_grupos = 297L))
+  # La frase nombra las causas sin su número: con 310, 297 y los 10 casos que Cruces quita se despejarían los 3.
+  expect_false(grepl("3 casos", a$mensaje, fixed = TRUE))
+  expect_setequal(.tsr_numeros(a$mensaje), c(297L, 310L, 5L))
+  expect_match(a$mensaje, "no respondieron la pregunta de los grupos", fixed = TRUE)
+  expect_match(a$mensaje, "menos de 5", fixed = TRUE)
+  # Publicado como JSON, el 3 no está en ningún campo.
+  expect_false(grepl("\"sin_respuesta\":3", jsonlite::toJSON(x$aviso, auto_unbox = TRUE, null = "null", na = "null"), fixed = TRUE))
+  # Con valores que no son ningún grupo tampoco se escribe su número: con él y las dos bases se despejaría.
+  y <- .tsr_aviso_otra_base(.tsr_cuenta(300L, c(100L, 100L, 91L), fuera = 6L), 300L, .TSR_ESTRICTA)$aviso[[1]]
+  expect_true(is.na(y$sin_respuesta))
+  expect_setequal(.tsr_numeros(y$mensaje), c(291L, 300L, 5L))
+  # Con 10 sin respuesta (pasa el mínimo) y en modo aviso con 3, el aviso sigue igual que antes: cada causa con su número.
+  diez <- .tsr_aviso_otra_base(.tsr_cuenta(300L, c(100L, 100L, 90L)), 310L, .TSR_ESTRICTA)$aviso[[1]]
+  expect_identical(diez$sin_respuesta, 10L)
+  expect_identical(diez$mensaje, paste0("Los grupos suman 290 casos y el total, 310: la base de Cruces tiene 10 casos menos, porque sus ",
+                                        "exclusiones de categorías quitan casos de toda la base y 10 casos no respondieron la pregunta de los grupos."))
+  tres <- .tsr_aviso_otra_base(.tsr_cuenta(300L, c(100L, 100L, 97L)), 310L, .TSR_AVISO)$aviso[[1]]
+  expect_identical(tres$sin_respuesta, 3L)
+  expect_match(tres$mensaje, "3 casos no respondieron la pregunta de los grupos", fixed = TRUE)
+  # Cero casos sin respuesta no se protege ni se nombra.
+  cero <- .tsr_aviso_otra_base(.tsr_cuenta(300L, c(150L, 150L)), 310L, .TSR_ESTRICTA)$aviso[[1]]
+  expect_identical(cero$sin_respuesta, 0L)
+  expect_false(grepl("no respond", cero$mensaje, fixed = TRUE))
+  # Si el campo no se publica porque la base del cruce no se publica, el aviso no va.
+  sin_base <- .tsr_cuenta(300L, c(100L, 100L, 97L))
+  campo <- .tablero_sin_respuesta_en_cruce("sexo", sin_base, NA_integer_, .TSR_ESTRICTA)
+  expect_identical(campo$motivo, "base_suprimida")
+  local_mocked_bindings(.has_var_or_dummies = function(...) TRUE, .tablero_filtrar = function(d, ...) d,
+                        .frecuencias_base_categorica = function(...) 310L)
+  fuente <- list(data = data.frame(), survey = NULL, orders_list = NULL, mostrar_todo = FALSE, codigos_especiales = NULL)
+  expect_length(.tablero_cruce_aviso_otra_base(fuente, "p1", list(), sin_base, .TSR_ESTRICTA$minimo, campo), 0L)
+})
+
+test_that("en protección estricta el aviso del cruce no publica el número que su campo oculta (acnur_acg, con una exclusión de Cruces)", {
+  sid <- .tsr_abrir()
+  # Con Ate excluido en Cruces, el Total y los grupos son de dos bases: el aviso va.
+  cfg <- .analitica_config_get(sid)
+  cfg$cruces$cruces_vars <- list(list(name = "M5_district", excluidas = list("ate")), list(name = "E6_impact"))
+  .analitica_config_set(sid, cfg)
+  .tsr_guardar(sid, .tsr_doc(proteccion = "aviso"))
+  libre <- .tsr_resolver(sid, .tsr_cruce("M4_employment", "E6_impact"))
+  n <- libre[[TABLERO_SIN_RESPUESTA_CAMPO]]$casos
+  a0 <- Filter(function(a) identical(a$codigo, TABLERO_AVISO_GRUPOS_OTRA_BASE), libre$avisos)
+  expect_length(a0, 1L)
+  expect_gt(n, 1000L)
+  expect_identical(a0[[1]]$sin_respuesta, n)   # en modo aviso el aviso lleva el número del campo
+  # Estricta, con un mínimo mayor que los casos sin respuesta y no mayor que la base: el campo va protegido.
+  .tsr_guardar(sid, .tsr_doc(proteccion = "estricta", minimo = list(suprimir = n + 1L, insuficiente = n + 1L)))
+  r <- .tsr_resolver(sid, .tsr_cruce("M4_employment", "E6_impact"))
+  expect_identical(r[[TABLERO_SIN_RESPUESTA_CAMPO]],
+                   list(variable = "E6_impact", casos = NA_integer_, estado = "suprimida", motivo = "menos_del_minimo"))
+  a <- Filter(function(a) identical(a$codigo, TABLERO_AVISO_GRUPOS_OTRA_BASE), r$avisos)
+  expect_length(a, 1L)
+  a <- a[[1]]
+  expect_true(is.na(a$sin_respuesta))
+  expect_false(n %in% .tsr_numeros(a$mensaje))
+  expect_setequal(.tsr_numeros(a$mensaje), c(a$base_total, a$base_grupos, n + 1L))
+  # En ningún aviso del resultado viaja el número protegido.
+  json <- as.character(jsonlite::toJSON(r$avisos, auto_unbox = TRUE, null = "null", na = "null"))
+  expect_false(n %in% .tsr_numeros(json))
+  ejemplos <- Sys.getenv("TABLERO_EJEMPLOS")
+  if (nzchar(ejemplos)) {
+    writeLines(jsonlite::toJSON(list(sin_respuesta_en_cruce = r[[TABLERO_SIN_RESPUESTA_CAMPO]], avisos = r$avisos, base = r$base),
+                                auto_unbox = TRUE, null = "null", na = "null", pretty = TRUE),
+               file.path(ejemplos, "k4-estricta-aviso-y-campo.json"))
   }
 })
