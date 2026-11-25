@@ -5,6 +5,9 @@
  *
  * `useMarcoSeleccion` pone el gesto en el área del lienzo; `MarcoSeleccion` dibuja el
  * rectángulo. Los bloques se miden por layout (`offsetLeft`, `offsetTop`) al tocar.
+ *
+ * La página se ve a escala: el puntero llega en píxeles de pantalla y se pasa a los de
+ * la página dividiendo por la escala, así el marco y los bloques se comparan en lo mismo.
  */
 
 import { useRef, useState, type PointerEvent as EventoDePuntero, type RefObject } from "react";
@@ -19,17 +22,19 @@ type Opciones = {
   rejilla: RefObject<HTMLElement | null>;
   /** Rectángulo de cada bloque en la rejilla, medido por layout. */
   rects: () => ReadonlyArray<{ id: string; rect: Rect }>;
+  /** Escala con que se ve la página (pantalla = página × escala). */
+  escala: () => number;
   seleccion: () => readonly string[];
   alSeleccionar: (ids: string[]) => void;
   /** Clic en el fondo: suelta la selección. */
   alSoltarSeleccion: () => void;
 };
 
-export function useMarcoSeleccion({ rejilla, rects, seleccion, alSeleccionar, alSoltarSeleccion }: Opciones) {
+export function useMarcoSeleccion({ rejilla, rects, escala, seleccion, alSeleccionar, alSoltarSeleccion }: Opciones) {
   const [marco, setMarco] = useState<Rect | null>(null);
-  const gesto = useRef<{ x0: number; y0: number; base: string[]; activo: boolean; origen: DOMRect } | null>(null);
+  const gesto = useRef<{ x0: number; y0: number; base: string[]; activo: boolean; origen: DOMRect; escala: number } | null>(null);
 
-  const punto = (e: { clientX: number; clientY: number }, origen: DOMRect) => ({ x: e.clientX - origen.left, y: e.clientY - origen.top });
+  const punto = (e: { clientX: number; clientY: number }, origen: DOMRect, s: number) => ({ x: (e.clientX - origen.left) / s, y: (e.clientY - origen.top) / s });
 
   const onPointerDown = (e: EventoDePuntero<HTMLElement>) => {
     if (e.button !== 0 || !rejilla.current) return;
@@ -39,7 +44,7 @@ export function useMarcoSeleccion({ rejilla, rects, seleccion, alSeleccionar, al
     const sumar = e.shiftKey || conModificador(e);
     // Sin esto el gesto selecciona el texto de la página (barra, bloques) mientras se dibuja el marco.
     e.preventDefault();
-    gesto.current = { x0: e.clientX, y0: e.clientY, base: sumar ? [...seleccion()] : [], activo: false, origen };
+    gesto.current = { x0: e.clientX, y0: e.clientY, base: sumar ? [...seleccion()] : [], activo: false, origen, escala: escala() || 1 };
     e.currentTarget.setPointerCapture?.(e.pointerId);
   };
 
@@ -48,7 +53,7 @@ export function useMarcoSeleccion({ rejilla, rects, seleccion, alSeleccionar, al
     if (!g) return;
     if (!g.activo && Math.abs(e.clientX - g.x0) + Math.abs(e.clientY - g.y0) < UMBRAL_PX) return;
     g.activo = true;
-    const r = rectEntre(punto({ clientX: g.x0, clientY: g.y0 }, g.origen), punto(e, g.origen));
+    const r = rectEntre(punto({ clientX: g.x0, clientY: g.y0 }, g.origen, g.escala), punto(e, g.origen, g.escala));
     setMarco(r);
     const tocados = rects().filter((b) => seTocan(r, b.rect)).map((b) => b.id);
     alSeleccionar([...new Set([...g.base, ...tocados])]);

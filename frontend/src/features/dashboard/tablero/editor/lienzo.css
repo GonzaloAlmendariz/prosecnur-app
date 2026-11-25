@@ -1,16 +1,14 @@
 /* --- Lienzo ------------------------------------------------------------------- */
 
 .tablero-lienzo {
+  /* La barra de la vista previa de Acomodar se coloca al pie del lienzo. */
+  position: relative;
   display: flex;
   flex-direction: column;
   min-width: 0;
 }
 
 .tablero-barra-lienzo {
-  position: sticky;
-  /* Un píxel más que las laterales: el borde de arriba del panel, que al bajar dibuja la sombra de la barra. */
-  top: calc(var(--tablero-pega) + 1px);
-  z-index: 5;
   border-radius: var(--pulso-radius-panel) var(--pulso-radius-panel) 0 0;
   background: var(--pulso-surface);
   display: flex;
@@ -57,28 +55,60 @@
 .tablero-lienzo-area {
   position: relative;
   /* Contexto de apilado propio: las capas con z-index alto de los bloques (cifras y filos de las barras apiladas,
-     z 60) se quedan dentro del lienzo y no pasan por encima de las pestañas ni de la barra del bloque, que están
-     pegadas arriba del dueño del scroll (z 6 y 5). */
+     z 60) se quedan dentro del lienzo y no pasan por encima de las pestañas ni de la barra del lienzo. */
   isolation: isolate;
   min-width: 0;
-  padding: var(--pulso-space-4) var(--pulso-space-4) var(--pulso-space-6);
+  /* Arriba, lugar para la regla de 12 columnas de un gesto. */
+  padding: var(--pulso-space-5) var(--pulso-space-4) var(--pulso-space-6);
   background: var(--pulso-bg);
   touch-action: none;
+  /* El carril de la barra se reserva: al aparecer la barra el ancho útil no cambia, y la escala al ancho no salta. */
+  scrollbar-gutter: stable;
 }
 
+/* La página a escala puede ser más ancha que el lienzo (al 100 %): el área desplaza en los dos ejes. Es el único dueño
+   del scroll del lienzo. */
+.tablero-lienzo-marco .tablero-lienzo-area[data-zoom] {
+  overflow: auto;
+}
+
+/* La hoja mide la página por la escala: es lo que desplaza el área. Centrada cuando es más angosta que el lienzo. */
+.tablero-lienzo-hoja {
+  position: relative;
+  flex: none;
+  margin-inline: auto;
+}
+
+/* La página, al ancho del lector y escalada desde su esquina. */
+.tablero-lienzo-pagina {
+  position: absolute;
+  top: 0;
+  left: 0;
+  transform-origin: 0 0;
+}
+
+/* C3: el vacío de una página sin bloques ocupa la hoja, a la letra de la interfaz. */
 .tablero-lienzo-vacio {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
   display: grid;
-  grid-column: 1 / -1;
-  grid-row: 1 / span 6;
   place-items: center;
+  pointer-events: none;
+}
+
+.tablero-lienzo-vacio > * {
+  pointer-events: auto;
 }
 
 .tablero-lienzo-rejilla {
   position: relative;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));
-  /* Como en la vista del lector: cada fila mide al menos lo declarado y crece si el contenido lo pide. */
-  grid-auto-rows: minmax(var(--tb-fila), auto);
+  /* Filas fijas (E3): no crecen con el contenido y la rejilla alinea siempre. Un bloque que no cabe degrada lo suyo
+     dentro de su celda; no empuja a sus vecinos. */
+  grid-auto-rows: var(--tb-fila);
+  align-content: start;
   gap: var(--tb-separacion);
 }
 
@@ -93,10 +123,9 @@
 
 .tablero-celda {
   position: relative;
-  /* Al llevar un bloque a la vista, no queda debajo de las pestañas ni de la barra del lienzo, que están pegadas. */
-  scroll-margin-top: calc(var(--tablero-pega) + 60px);
   display: flex;
   min-width: 0;
+  min-height: 0;
   border-radius: var(--tb-radio);
   cursor: grab;
   user-select: none;
@@ -107,6 +136,9 @@
   flex: 1 1 auto;
   min-width: 0;
   min-height: 0;
+  /* Con la fila fija, lo que no cabe queda dentro de la celda; la sombra del bloque se sigue viendo. */
+  overflow: clip;
+  overflow-clip-margin: 8px;
   pointer-events: none;
 }
 
@@ -123,7 +155,8 @@
    (el `outline` sigue el radio de la celda, que es el del bloque). Va con `outline`, que no cuenta para el desborde
    de la celda ni mueve el bloque. */
 .tablero-celda {
-  --tablero-trazo: 2px;
+  /* El trazo mide 2 px en la pantalla a cualquier escala de la página. */
+  --tablero-trazo: calc(2px / var(--tablero-escala, 1));
   outline: var(--tablero-trazo) solid transparent;
   outline-offset: calc(var(--tablero-trazo) / -2);
 }
@@ -137,11 +170,16 @@
   outline-color: var(--module-accent, var(--pulso-primary));
 }
 
-/* El tomado queda como hueco atenuado donde caería; el fantasma sigue al puntero. */
+/* El tomado queda como hueco punteado donde caería, con su medida (capa de pantalla); el fantasma sigue al puntero
+   (prototipo, `.tb-hueco`). */
 .tablero-celda.is-origen {
-  opacity: 0.35;
   outline-style: dashed;
   outline-color: var(--module-accent, var(--pulso-primary));
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.tablero-celda.is-origen > .tablero-celda-contenido {
+  visibility: hidden;
 }
 
 .tablero-celda.is-en-grupo {
@@ -153,14 +191,15 @@
    celda. Cada asa es una caja de agarre de 20 px, igual en las ocho; el dibujo (::before) es más chico. Las de
    esquina se asientan sobre el arco del radio de la tarjeta (a 45 grados), no en el vértice del rectángulo. */
 .tablero-asas {
-  --tablero-agarre: 20px;
+  /* La caja de agarre y el dibujo miden lo mismo en la pantalla a cualquier escala de la página. */
+  --tablero-agarre: calc(20px / var(--tablero-escala, 1));
   /* Cuánto se mete el arco respecto del vértice, por eje: r × (1 − cos 45°). */
   --tablero-arco: calc(var(--tb-radio) * 0.293);
   position: absolute;
   inset: 0;
   z-index: 2;
   overflow: clip;
-  overflow-clip-margin: 12px;
+  overflow-clip-margin: calc(12px / var(--tablero-escala, 1));
   border-radius: inherit;
   pointer-events: none;
 }
@@ -185,6 +224,7 @@
   box-shadow:
     inset 0 0 0 1.5px var(--module-accent, var(--pulso-primary)),
     0 1px 2px color-mix(in srgb, var(--pulso-text) 22%, transparent);
+  scale: calc(1 / var(--tablero-escala, 1));
   transition: transform var(--motion-dur-fast) var(--motion-ease-out);
 }
 
@@ -218,20 +258,6 @@
 .tablero-asa[data-asa="sw"] { bottom: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); left: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nesw-resize; }
 .tablero-asa[data-asa="nw"] { top: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); left: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nwse-resize; }
 .tablero-asa[data-asa="se"] { right: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); bottom: calc(var(--tablero-arco) - var(--tablero-agarre) / 2); cursor: nwse-resize; }
-
-.tablero-celda-medida {
-  position: absolute;
-  right: var(--pulso-space-3);
-  bottom: var(--pulso-space-3);
-  z-index: 2;
-  padding: 2px var(--pulso-space-2);
-  border-radius: var(--pulso-radius-chip);
-  background: var(--pulso-text);
-  color: var(--pulso-surface);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-  font-variant-numeric: tabular-nums;
-}
 
 /* Título en sitio: el campo se pone sobre la cabecera del bloque, con su misma letra. */
 .tablero-celda-titulo {
@@ -294,7 +320,14 @@
   transition: transform var(--motion-dur-press) var(--motion-ease-out);
 }
 
-.tablero-fantasma > .tb-bloque {
+/* El bloque del fantasma se arma al ancho de la página y se escala como el lienzo. */
+.tablero-fantasma-pagina {
+  display: flex;
+  flex: none;
+  transform-origin: 0 0;
+}
+
+.tablero-fantasma-pagina > .tb-bloque {
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;

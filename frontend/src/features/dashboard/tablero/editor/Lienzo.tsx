@@ -4,18 +4,21 @@
  * columnas donde los bloques se seleccionan, se arrastran, cambian de tamaño y se
  * editan con el teclado.
  *
- * En el editor la rejilla tiene siempre 12 columnas; el reacomodo a 6 y 1 columnas es
- * de la Vista previa. Las filas miden al menos `REJILLA.fila` y crecen con el
- * contenido, como en la vista del lector: un bloque nunca pisa su propio pie ni al
- * vecino. Por eso los gestos leen los altos de fila al empezar (`filasMedidas`).
+ * La página se arma al ancho del lector (`zoom/escala.ts`, 1,200 px) y se muestra a
+ * escala (auditoría del editor, E1 y E2): la forma de cada bloque en Diseño es la que
+ * se publica. La hoja (`.tablero-lienzo-hoja`) mide la página por la escala y es lo
+ * que desplaza el área; dentro, la página va con `transform: scale`. Los gestos
+ * reciben pasos de pantalla (`escalarPasos`), y lo que no es de la página (regla,
+ * guías, medida, avisos de límite) va en la capa de pantalla, sin escalar.
+ *
+ * Las filas miden siempre `REJILLA.fila` (E3): no crecen con el contenido, la rejilla
+ * alinea siempre y un bloque que no cabe degrada su contenido dentro de su celda.
  *
  * Nada se escribe en el documento durante un gesto: el lienzo pinta la previa y, al
- * soltar, `fijarPosiciones` deja un solo paso de deshacer. El dueño del scroll es la
- * página (`PageFrame`); el lienzo crece con sus bloques y deja aire al final.
+ * soltar, `fijarPosiciones` deja un solo paso de deshacer. Lo mismo con "Acomodar":
+ * vista previa y un paso al aplicar. El dueño del scroll es el área del lienzo.
  */
 
-import { CeldaFantasma } from "./arrastre/CeldaFantasma";
-import { useGuiaDelLienzo } from "./arrastre/useGuiaDelLienzo";
 import { DndContext, DragOverlay, MeasuringStrategy, type Modifier } from "@dnd-kit/core";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
@@ -33,8 +36,9 @@ import { usePestanaDelInspector } from "./inspector/usePestanaDelInspector";
 import { FichasDeClic } from "./FichasDeClic";
 import { contextosDePagina, type BasesDeLaVista, type CargaDeBloque, type EtiquetasDeCategorias, type ListasDePreguntas } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
+import { CATALOGO } from "../modelo/catalogo";
 import { fijarPosiciones } from "../modelo/operaciones";
-import { filasOcupadas, ordenDeLectura } from "../modelo/rejilla";
+import { acomodar, filasOcupadas, ordenDeLectura } from "../modelo/rejilla";
 import type { Bloque, Pagina, Tablero } from "../modelo/tipos";
 import {
   alinearSeleccion,
@@ -42,16 +46,26 @@ import {
   cambiarTipoDe,
   duplicarSeleccion,
   moverSeleccion,
+  pasarBloqueA,
   redimensionarSeleccion,
   titularBloque,
 } from "./accionesDelEditor";
+import { BotonAcomodar } from "./acomodar/BotonAcomodar";
+import { cancelarAcomodo, useAcomodo } from "./acomodar/useAcomodo";
+import { VistaPreviaAcomodo } from "./acomodar/VistaPreviaAcomodo";
+import { CeldaFantasma } from "./arrastre/CeldaFantasma";
+import { useGuiaDelLienzo } from "./arrastre/useGuiaDelLienzo";
+import { limiteGuardado, usePistaDelTirador } from "./limites/pistaDelTirador";
+import { CapaDePantalla, type AvisoEnPantalla, type GestoEnPantalla } from "./zoom/CapaDePantalla";
+import { ControlDeZoom } from "./zoom/ControlDeZoom";
+import { ANCHO_DEL_LECTOR, escalaDelLienzo } from "./zoom/escala";
+import { useZoomDelLienzo } from "./zoom/useZoomDelLienzo";
 import { useAtajosDelLienzo, type AccionDeTeclado } from "./atajos";
 import { buscarEnLaBiblioteca } from "./biblioteca/accionesBiblioteca";
 import { abrirPestanaDelInspector } from "./inspector/usePestanaDelInspector";
 import { BarraLienzo } from "./BarraLienzo";
 import { BloqueEditable } from "./BloqueEditable";
-import { altoDeRejilla, filasMedidas, pasosDeRejilla, type Pasos, type Rect } from "./geometriaLienzo";
-import { Guias } from "./Guias";
+import { altoDeRejilla, escalarPasos, pasosDeRejilla, rectDe, type Pasos, type Rect } from "./geometriaLienzo";
 import { MarcoSeleccion, useMarcoSeleccion } from "./MarcoSeleccion";
 import { MenuBloque } from "./MenuBloque";
 import { TextoEnSitio } from "./TextoEnSitio";
@@ -63,6 +77,14 @@ const CARGANDO: CargaDeBloque = { estado: "cargando" };
 const SIN_FILTRO: readonly never[] = [];
 /** Un clic que llega hasta este tiempo después de soltar un arrastre es parte del gesto. */
 const CLIC_TRAS_SOLTAR_MS = 250;
+/** La página se arma siempre al ancho del lector: sus pasos no cambian con la ventana. */
+const PASOS_DE_PAGINA = pasosDeRejilla(ANCHO_DEL_LECTOR);
+/** Filas libres al pie de la página: una en reposo, para soltar debajo; seis durante un gesto (prototipo). */
+const AIRE = { reposo: 1, gesto: 6 } as const;
+/** El bloque que ocupa el lugar de una pregunta en vuelo, mientras se acomoda la página a su alrededor. */
+const ID_GUIA = "__guia";
+const sinFilas = (): number[] => [];
+const medidaDe = (b: Pick<Bloque, "posicion">) => `${b.posicion.ancho} × ${b.posicion.alto}`;
 
 /** Rectángulo de un bloque en la rejilla, por layout: no incluye el transform de un vecino que se desliza. */
 function rectDeNodo(el: HTMLElement): Rect {
@@ -91,18 +113,26 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
   /** Lienzo entero (barra y área): ahí valen Supr, flechas y Cmd o Ctrl D. */
   const lienzo = useRef<HTMLDivElement | null>(null);
   const area = useRef<HTMLDivElement | null>(null);
+  const hoja = useRef<HTMLDivElement | null>(null);
   const nodos = useRef(new Map<string, HTMLElement>());
-  const [ancho, setAncho] = useState(0);
+  /** Lo que mide el área por dentro, sin su relleno: decide la escala. */
+  const [util, setUtil] = useState({ ancho: 0, alto: 0 });
   const [menu, setMenu] = useState<{ lugar: { x: number; y: number } | DOMRect } | null>(null);
   const [editando, setEditando] = useState<string | null>(null);
   const soltadoEn = useRef(0);
   const enfocarTras = useRef<string | null>(null);
 
-  // Ancho interior de la rejilla: decide el ancho de una columna. Se mide al cambiar la ventana, no durante un gesto.
+  // El área por dentro (sin relleno): decide la escala. Se mide al cambiar la ventana, no durante un gesto. El área
+  // reserva el carril de su barra (`scrollbar-gutter`), así su ancho no cambia cuando aparece la barra.
   useLayoutEffect(() => {
-    const el = rejilla.current;
+    const el = area.current;
     if (!el) return undefined;
-    const medir = () => setAncho(el.clientWidth);
+    const medir = () => {
+      const estilo = getComputedStyle(el);
+      const ancho = el.clientWidth - Number.parseFloat(estilo.paddingLeft) - Number.parseFloat(estilo.paddingRight);
+      const alto = el.clientHeight - Number.parseFloat(estilo.paddingTop) - Number.parseFloat(estilo.paddingBottom);
+      setUtil((u) => (u.ancho === ancho && u.alto === alto ? u : { ancho, alto }));
+    };
     medir();
     if (typeof ResizeObserver === "undefined") return undefined;
     const ro = new ResizeObserver(medir);
@@ -110,15 +140,23 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
     return () => ro.disconnect();
   }, []);
 
-  const pasos = useMemo(() => pasosDeRejilla(ancho || 1), [ancho]);
-  const pasosRef = useRef<Pasos>(pasos);
-  pasosRef.current = pasos;
+  const modoDeZoom = useZoomDelLienzo((s) => s.modo);
+  const nivelDeZoom = useZoomDelLienzo((s) => s.nivel);
+  const zoom = { modo: modoDeZoom, nivel: nivelDeZoom };
+  const filasDeLaPagina = filasOcupadas(pagina.bloques);
+  const escala = escalaDelLienzo(zoom, {
+    anchoUtil: util.ancho,
+    altoUtil: util.alto,
+    altoPagina: altoDeRejilla(Math.max(filasDeLaPagina, 1) + AIRE.reposo, PASOS_DE_PAGINA),
+  });
+  // Los gestos miden el puntero en la pantalla: reciben los pasos de la página a escala.
+  const pasosRef = useRef<Pasos>(escalarPasos(PASOS_DE_PAGINA, escala));
+  pasosRef.current = escalarPasos(PASOS_DE_PAGINA, escala);
+  const escalaRef = useRef(escala);
+  escalaRef.current = escala;
   const leerPasos = useCallback(() => pasosRef.current, []);
-  // Altos de fila resueltos por la rejilla: crecen con el contenido, como en la vista del lector.
-  const leerFilas = useCallback(
-    () => (rejilla.current ? filasMedidas(getComputedStyle(rejilla.current).gridTemplateRows) : []),
-    [],
-  );
+  // Las filas no crecen: todas miden lo que dicen los pasos.
+  const leerFilas = sinFilas;
   // Una pregunta que se arrastra desde la biblioteca: la celda donde caerá.
   const guiaDePregunta = useGuiaDelLienzo(rejilla, pagina.bloques, leerPasos, leerFilas);
   const leerRects = useCallback(() => [...nodos.current].map(([id, el]) => ({ id, rect: rectDeNodo(el) })), []);
@@ -185,13 +223,28 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
   const marcoSel = useMarcoSeleccion({
     rejilla,
     rects: leerRects,
+    escala: () => escalaRef.current,
     seleccion: () => useSeleccionStore.getState().ids,
     alSeleccionar: (ids) => useSeleccionStore.getState().seleccionarVarios(ids),
     alSoltarSeleccion: () => useSeleccionStore.getState().seleccionar(null),
   });
 
+  // La página con la pregunta en vuelo en su lugar: los vecinos ceden como al soltarla (`agregarBloque` acomoda igual).
+  const conGuia = useMemo(() => {
+    if (!guiaDePregunta) return null;
+    const lugares = new Map(
+      acomodar([...pagina.bloques.map((b) => ({ id: b.id, posicion: b.posicion })), { id: ID_GUIA, posicion: guiaDePregunta }], ID_GUIA).map((x) => [x.id, x.posicion]),
+    );
+    return {
+      guia: lugares.get(ID_GUIA) ?? guiaDePregunta,
+      bloques: pagina.bloques.map((b) => ({ ...b, posicion: lugares.get(b.id) ?? b.posicion })),
+    };
+  }, [guiaDePregunta, pagina.bloques]);
+  const acomodo = useAcomodo((s) => (s.previa && s.previa.paginaId === pagina.id ? s.previa.bloques : null));
+
   const activo = arrastre.arrastre?.principal ?? redim.redimension?.id ?? null;
-  const visibles = arrastre.arrastre?.previa ?? redim.redimension?.previa ?? pagina.bloques;
+  const visibles = arrastre.arrastre?.previa ?? redim.redimension?.previa ?? conGuia?.bloques ?? acomodo ?? pagina.bloques;
+  const enGesto = activo !== null || conGuia !== null;
   const porId = useMemo(() => new Map(visibles.map((b) => [b.id, b])), [visibles]);
   // El orden del DOM es el de lectura de la página guardada: no cambia durante un gesto, y el Tab sigue la lectura.
   const orden = useMemo(() => ordenDeLectura(pagina.bloques).map((b) => b.id), [pagina.bloques]);
@@ -199,17 +252,17 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
   const excluir = useMemo(() => new Set(activo ? [activo] : []), [activo]);
   useVecinosQueCeden(nodos, firma, excluir, movimientoReducido);
 
-  // Guías del gesto en curso, con los rectángulos ya acomodados de este cuadro.
-  const [guias, setGuias] = useState<{ activo: Rect; otros: Rect[] } | null>(null);
-  useLayoutEffect(() => {
-    const el = activo ? nodos.current.get(activo) : undefined;
-    if (!activo || !el) {
-      setGuias(null);
-      return;
-    }
-    const otros = [...nodos.current].filter(([id]) => id !== activo).map(([, n]) => rectDeNodo(n));
-    setGuias({ activo: rectDeNodo(el), otros });
-  }, [firma, activo]);
+  // Una vista previa de Acomodar se cierra si la página cambia (otra página, deshacer, un bloque nuevo).
+  useEffect(() => {
+    cancelarAcomodo();
+  }, [pagina.id, pagina.bloques]);
+  // Durante la vista previa la página no se edita: la hoja queda inerte y el foco está en la barra de Acomodar.
+  useEffect(() => {
+    const el = hoja.current;
+    if (!el) return;
+    if (acomodo) el.setAttribute("inert", "");
+    else el.removeAttribute("inert");
+  }, [acomodo]);
 
   // Tras un cambio con el teclado o al soltar, el foco vuelve al bloque y queda a la vista.
   useLayoutEffect(() => {
@@ -276,6 +329,48 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
   const declarando =
     pestanaDelInspector === "interaccion" && seleccionados.length === 1 && seleccionados[0].consulta && activo === null ? seleccionados[0] : null;
   const filas = filasOcupadas(visibles);
+  // Con las filas fijas, los rectángulos salen de las posiciones: la capa de pantalla no mide el DOM.
+  const rectDeBloque = (b: Pick<Bloque, "posicion">): Rect => rectDe(b.posicion, PASOS_DE_PAGINA);
+  const pistaVigente = usePistaDelTirador((s) => s.vigente);
+  const gesto = ((): GestoEnPantalla | null => {
+    const otrosQue = (fuera: ReadonlySet<string>) => visibles.filter((b) => !fuera.has(b.id)).map(rectDeBloque);
+    if (arrastre.arrastre) {
+      const b = porId.get(arrastre.arrastre.principal);
+      if (!b) return null;
+      return { rect: rectDeBloque(b), otros: otrosQue(new Set(arrastre.arrastre.ids)), medida: medidaDe(b), pista: null, forma: "hueco", conGuias: true };
+    }
+    if (redim.redimension) {
+      const b = porId.get(redim.redimension.id);
+      if (!b) return null;
+      return { rect: rectDeBloque(b), otros: otrosQue(new Set([b.id])), medida: medidaDe(b), pista: redim.redimension.pista, forma: "tamano", conGuias: true };
+    }
+    if (conGuia) {
+      return { rect: rectDeBloque({ posicion: conGuia.guia }), otros: otrosQue(new Set()), medida: medidaDe({ posicion: conGuia.guia }), pista: null, forma: "hueco", conGuias: true };
+    }
+    if (pistaVigente?.origen === "teclado") {
+      const b = porId.get(pistaVigente.id);
+      if (!b) return null;
+      return { rect: rectDeBloque(b), otros: [], medida: medidaDe(b), pista: pistaVigente.pista, forma: "tamano", conGuias: false };
+    }
+    return null;
+  })();
+  // Un bloque guardado fuera de su límite lo dice al pie y ofrece su alternativa (E31). En reposo: durante un gesto o
+  // una vista previa la página está en otro lugar.
+  const avisos = useMemo<AvisoEnPantalla[]>(() => {
+    if (enGesto || acomodo) return [];
+    return pagina.bloques.flatMap((b) => {
+      const l = limiteGuardado(b, cargas[b.id] ?? CARGANDO);
+      if (!l) return [];
+      return [{
+        id: b.id,
+        avisoId: `tablero-limite-${b.id}`,
+        rect: rectDe(b.posicion, PASOS_DE_PAGINA),
+        texto: l.texto,
+        alternativa: l.alternativa ? { tipo: l.alternativa, rotulo: CATALOGO[l.alternativa].nombre.toLowerCase() } : null,
+      }];
+    });
+  }, [enGesto, acomodo, pagina.bloques, cargas]);
+  const avisoDe = useMemo(() => new Map(avisos.map((a) => [a.id, a])), [avisos]);
   const anuncios = useMemo(
     () => anunciosDelArrastre((id) => {
       const b = pagina.bloques.find((x) => x.id === id);
@@ -283,12 +378,13 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
     }),
     [pagina.bloques, tituloDe],
   );
-  // El fantasma no sube por encima de la barra del lienzo (QA de E2, m9): su borde superior se queda bajo ella.
+  // El fantasma no sube por encima del área del lienzo (QA de E2, m9): su borde superior se queda en ella. Es el tope
+  // también con la barra fundida en la fila de pestañas, que ya no está encima del área.
   const bajoLaBarra = useMemo<Modifier>(
     () => ({ transform, draggingNodeRect }) => {
-      const barra = lienzo.current?.querySelector(".tablero-barra-lienzo");
-      if (!barra || !draggingNodeRect) return transform;
-      const limite = barra.getBoundingClientRect().bottom;
+      const tope = area.current;
+      if (!tope || !draggingNodeRect) return transform;
+      const limite = tope.getBoundingClientRect().top;
       const arriba = draggingNodeRect.top + transform.y;
       return arriba < limite ? { ...transform, y: transform.y + (limite - arriba) } : transform;
     },
@@ -308,6 +404,8 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
   }, [pagina.bloques, movimientoReducido]);
 
   const bloqueEditado = editando ? porId.get(editando) ?? null : null;
+  // La página mide sus filas y su aire al pie; vacía, lo justo para que su vacío se lea.
+  const altoDeHoja = altoDeRejilla(Math.max(filas + (enGesto ? AIRE.gesto : AIRE.reposo), pagina.bloques.length ? 4 : 10), PASOS_DE_PAGINA);
   const tomado = arrastre.arrastre ? pagina.bloques.find((b) => b.id === arrastre.arrastre?.principal) ?? null : null;
   const Fantasma = tomado ? componenteDe(tomado.tipo) : null;
 
@@ -324,22 +422,46 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
         alBorrar={() => borrarSeleccion(pagina.id)}
         alAlinear={(a) => alinearSeleccion(pagina.id, a)}
         alMenu={(lugar) => setMenu({ lugar })}
+        extremo={(
+          <>
+            <BotonAcomodar pagina={pagina} />
+            <span className="tablero-barra-lienzo-sep" aria-hidden="true" />
+            <ControlDeZoom escala={escala} />
+          </>
+        )}
       />
-      <div ref={area} className="tablero-lienzo-area" {...atributosDeTema(tablero.tema)} {...marcoSel.propsDelArea}>
+      <div
+        ref={area}
+        className="tablero-lienzo-area"
+        data-zoom={zoom.modo}
+        {...atributosDeTema(tablero.tema)}
+        {...marcoSel.propsDelArea}
+      >
+        <div
+          ref={hoja}
+          className="tablero-lienzo-hoja"
+          style={{ width: `${ANCHO_DEL_LECTOR * escala}px`, height: `${altoDeHoja * escala}px` }}
+        >
         <DndContext
           sensors={arrastre.sensores}
           accessibility={anuncios}
           measuring={{ droppable: { strategy: MeasuringStrategy.WhileDragging } }}
           {...arrastre.manejadores}
         >
-          <div className="tb-pagina" data-modo="editor" data-movimiento={movimientoReducido ? "reducido" : undefined}>
+          <div
+            className="tb-pagina tablero-lienzo-pagina"
+            data-modo="editor"
+            data-movimiento={movimientoReducido ? "reducido" : undefined}
+            style={{ width: `${ANCHO_DEL_LECTOR}px`, transform: `scale(${escala})` }}
+          >
             <div
               ref={rejilla}
-              className={`tablero-lienzo-rejilla${activo ? " is-arrastrando" : ""}${declarando ? " is-declarando" : ""}`}
+              className={`tablero-lienzo-rejilla${enGesto ? " is-arrastrando" : ""}${declarando ? " is-declarando" : ""}${acomodo ? " is-previa-acomodo" : ""}`}
               style={{
-                "--tablero-col": `${Math.max(0, pasos.col - pasos.separacion)}px`,
-                "--tablero-paso": `${pasos.col}px`,
-                minHeight: `${altoDeRejilla(Math.max(filas, 4), pasos)}px`,
+                "--tablero-col": `${PASOS_DE_PAGINA.col - PASOS_DE_PAGINA.separacion}px`,
+                "--tablero-paso": `${PASOS_DE_PAGINA.col}px`,
+                "--tablero-escala": String(escala),
+                height: `${altoDeHoja}px`,
               } as CSSProperties}
               data-qa-geometry-group={`lienzo-${pagina.id}`}
               data-qa-geometry-contract="intrinsic"
@@ -360,7 +482,9 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
                     conAsas={seleccion.length === 1 && seleccion[0] === id && !arrastre.arrastre}
                     origen={arrastre.arrastre?.principal === id}
                     enGrupo={arrastre.arrastre !== null && arrastre.arrastre.principal !== id && arrastre.arrastre.ids.includes(id)}
-                    medida={enRedimension ? `${b.posicion.ancho} × ${b.posicion.alto}` : null}
+                    redimensionando={enRedimension}
+                    descritoPor={avisoDe.get(id)?.texto ? avisoDe.get(id)?.avisoId : undefined}
+                    fueraDeLimite={avisoDe.has(id)}
                     editandoTitulo={editando === id}
                     registrar={registrar}
                     propsDeAsa={(asa) => redim.propsDeAsa(id, asa)}
@@ -378,22 +502,6 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
                 );
               })}
               {declarando ? <FichasDeClic origen={declarando} pagina={pagina} tablero={tablero} titulo={tituloDe} /> : null}
-              {pagina.bloques.length === 0 ? (
-                // C3: la página sin bloques tiene su vacío dentro del lienzo, con la acción que lo llena.
-                <div className="tablero-lienzo-vacio">
-                  <EmptyState
-                    icon={<LayoutGrid size={22} aria-hidden="true" />}
-                    title="Página sin bloques"
-                    hint="Cada pregunta de la biblioteca se añade como un gráfico."
-                    cta={(
-                      <PulsoButton variant="primary" size="sm" onClick={buscarEnLaBiblioteca}>
-                        <Search size={14} aria-hidden="true" />
-                        Buscar una pregunta
-                      </PulsoButton>
-                    )}
-                  />
-                </div>
-              ) : null}
               {bloqueEditado ? (
                 <div
                   className="tablero-celda-titulo"
@@ -413,15 +521,21 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
                   />
                 </div>
               ) : null}
-              <CeldaFantasma guia={guiaDePregunta} />
-              {activo && guias ? <Guias activo={guias.activo} otros={guias.otros} /> : null}
+              <CeldaFantasma guia={conGuia?.guia ?? null} />
               <MarcoSeleccion marco={marcoSel.marco} />
             </div>
           </div>
+          <CapaDePantalla escala={escala} pasos={PASOS_DE_PAGINA} gesto={gesto} avisos={avisos} alPasar={pasarBloqueA} />
           <DragOverlay dropAnimation={movimientoReducido ? null : undefined} zIndex={1600} modifiers={modificadores}>
             {tomado && Fantasma ? (
-              <div className="tb-pagina tablero-fantasma" aria-hidden="true">
-                <Fantasma bloque={tomado} carga={cargas[tomado.id] ?? CARGANDO} contexto={contextoDe(tomado)} resaltado={null} />
+              <div className="tablero-fantasma" aria-hidden="true">
+                {/* El fantasma se arma al ancho de la página y se ve a la misma escala que el bloque. */}
+                <div
+                  className="tb-pagina tablero-fantasma-pagina"
+                  style={{ width: `${rectDeBloque(tomado).width}px`, height: `${rectDeBloque(tomado).height}px`, transform: `scale(${escala})` }}
+                >
+                  <Fantasma bloque={tomado} carga={cargas[tomado.id] ?? CARGANDO} contexto={contextoDe(tomado)} resaltado={null} />
+                </div>
                 {arrastre.arrastre && arrastre.arrastre.ids.length > 1 ? (
                   <span className="tablero-fantasma-grupo">{`${arrastre.arrastre.ids.length} bloques`}</span>
                 ) : null}
@@ -429,7 +543,29 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
             ) : null}
           </DragOverlay>
         </DndContext>
+        {pagina.bloques.length === 0 && !conGuia ? (
+          // C3: la página sin bloques tiene su vacío dentro del lienzo, con la acción que lo llena. Va a la letra de la
+          // interfaz, fuera de la página a escala.
+          <div className="tablero-lienzo-vacio">
+            <EmptyState
+              icon={<LayoutGrid size={22} aria-hidden="true" />}
+              title="Página sin bloques"
+              hint="Cada pregunta de la biblioteca se añade como un gráfico."
+              cta={(
+                <PulsoButton variant="primary" size="sm" onClick={buscarEnLaBiblioteca}>
+                  <Search size={14} aria-hidden="true" />
+                  Buscar una pregunta
+                </PulsoButton>
+              )}
+            />
+          </div>
+        ) : null}
+        </div>
+        {pistaVigente?.origen === "teclado" && gesto ? (
+          <span className="pulso-sr-only" role="status">{gesto.pista ? `${gesto.medida}. ${gesto.pista}` : gesto.medida}</span>
+        ) : null}
       </div>
+      <VistaPreviaAcomodo paginaId={pagina.id} />
       {menu && seleccionados.length ? (
         <MenuBloque
           lugar={menu.lugar}

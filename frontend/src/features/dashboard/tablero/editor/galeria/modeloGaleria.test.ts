@@ -65,10 +65,12 @@ describe("límites de cada tipo", () => {
   });
 
   it("un tipo que agranda el bloque se ofrece diciendo a qué tamaño queda", () => {
-    const b = bloque("barras", 4, 6);
+    // Barras de 4 por 3: a la dona (6 filas de mínimo) no le alcanza y el bloque crece a su partida, 4 por 6. A la
+    // escala (4 por 3 de mínimo) le alcanza y el bloque no cambia (E11).
+    const b = bloque("barras", 4, 3);
     const g = galeria({ bloque: b, perfil: perfil("unica"), tablero: tablero(b) });
-    expect(g.disponibles.find((o) => o.tipo === "escala")).toMatchObject({ estado: "disponible", crece: { ancho: 8, alto: 6 }, nota: "El bloque crece a 8 por 6." });
-    expect(g.disponibles.find((o) => o.tipo === "dona")).toMatchObject({ estado: "disponible", crece: null, nota: null });
+    expect(g.disponibles.find((o) => o.tipo === "dona")).toMatchObject({ estado: "disponible", crece: { ancho: 4, alto: 6 }, nota: `${CAPACIDAD.dona.causaDeTamano} El bloque crece a 4 por 6.` });
+    expect(g.disponibles.find((o) => o.tipo === "escala")).toMatchObject({ estado: "disponible", crece: null, nota: null });
   });
 });
 
@@ -149,9 +151,10 @@ describe("textos", () => {
   });
 
   it("lo que oye el lector de pantalla junta recomendado, lo que falta, la causa y la nota", () => {
-    const b = bloque("tabla", 4, 6);
+    // Una tabla de 4 por 2 no llega al mínimo de la escala: crece a su partida, 8 por 6.
+    const b = bloque("tabla", 4, 2);
     const g = galeria({ bloque: b, perfil: perfil("escala"), tablero: tablero(b), candidatas: 4 });
-    expect(descripcionDeOpcion(g.disponibles.find((o) => o.tipo === "escala")!)).toBe("Recomendado. El bloque crece a 8 por 6.");
+    expect(descripcionDeOpcion(g.disponibles.find((o) => o.tipo === "escala")!)).toBe(`Recomendado. ${CAPACIDAD.escala.causaDeTamano} El bloque crece a 8 por 6.`);
     expect(descripcionDeOpcion(g.disponibles.find((o) => o.tipo === "radar")!)).toBe("Faltan 2 preguntas.");
   });
 });

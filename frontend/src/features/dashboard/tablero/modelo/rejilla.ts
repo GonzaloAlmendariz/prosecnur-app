@@ -193,6 +193,46 @@ export function cerrarHuecos<T extends ConPosicion>(bloques: readonly T[], cols:
   });
 }
 
+/**
+ * Acomodar (prototipo, `empacar`; auditoría del editor, E3): la página sin huecos y en su mismo orden de lectura.
+ * Los bloques, en orden de lectura, llenan filas de 12 columnas: cada uno entra en la fila en curso si cabe y, si no,
+ * abre la siguiente. El ancho que sobra en una fila se reparte entre sus bloques, de izquierda a derecha, y todos los
+ * de una fila toman el alto del más alto. Solo crece: ningún bloque queda más chico de lo que era ni por debajo de
+ * `minAncho` (el mínimo de su tipo, que pasa quien llama).
+ */
+export function empacar<T extends ConPosicion>(bloques: readonly T[], minAncho: (b: T) => number = () => 1, cols: number = 12): T[] {
+  const orden = ordenDeLectura(bloques);
+  const filas: { b: T; ancho: number }[][] = [];
+  let fila: { b: T; ancho: number }[] = [];
+  const usado = (f: readonly { ancho: number }[]) => f.reduce((s, x) => s + x.ancho, 0);
+  for (const b of orden) {
+    const ancho = Math.max(1, Math.min(cols, Math.max(minAncho(b), Math.round(b.posicion.ancho))));
+    if (fila.length && usado(fila) + ancho > cols) {
+      filas.push(fila);
+      fila = [];
+    }
+    fila.push({ b, ancho });
+  }
+  if (fila.length) filas.push(fila);
+  const porId = new Map<string, Posicion>();
+  let piso = 0;
+  for (const f of filas) {
+    let resto = cols - usado(f);
+    for (let i = 0; resto > 0; i += 1, resto -= 1) f[i % f.length].ancho += 1;
+    const alto = Math.max(...f.map((x) => Math.max(1, Math.round(x.b.posicion.alto))));
+    let col = 0;
+    for (const x of f) {
+      porId.set(x.b.id, { col, fila: piso, ancho: x.ancho, alto });
+      col += x.ancho;
+    }
+    piso += alto;
+  }
+  return bloques.map((b) => {
+    const p = porId.get(b.id);
+    return p ? conPosicion(b, p) : b;
+  });
+}
+
 /** Bloques en orden de lectura: fila y después columna. Es el orden del foco por teclado. */
 export function ordenDeLectura<T extends ConPosicion>(bloques: readonly T[]): T[] {
   return bloques

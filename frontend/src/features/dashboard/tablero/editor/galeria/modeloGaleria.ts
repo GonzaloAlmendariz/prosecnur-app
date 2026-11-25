@@ -13,7 +13,8 @@
  */
 
 import { cantidadesDe as cantidadesDelResultado } from "../../bloques/capacidadDelBloque";
-import { CATALOGO } from "../../modelo/catalogo";
+import { veredictoDeResumen } from "../../modelo/capacidadDeTipos";
+import { CATALOGO, resumenDe } from "../../modelo/catalogo";
 import { tiposParaPregunta, type PerfilDePregunta, type TipoCompatible } from "../../modelo/compatibles";
 import type { Bloque, Resultado, Tablero, TipoBloque } from "../../modelo/tipos";
 import { cabidaDelTipo, causaPorCantidad, notaDeEspacio, type Cantidades, type Tamano } from "./limitesDelTipo";
@@ -81,12 +82,20 @@ function cantidadesDe(e: EntradaDeGaleria, tipo: TipoBloque): Cantidades {
   return { ...desdeLaLista, ...desdeLasCifras };
 }
 
+/** El límite que ya pasa el bloque con su tipo: el de la tabla del tipo o, si es un gráfico de resumen, el suyo. */
+function notaDeLaElegida(e: EntradaDeGaleria, tipo: TipoBloque): string | null {
+  const resumen = resumenDe(e.bloque);
+  if (!resumen) return causaPorCantidad(tipo, cantidadesDe(e, tipo));
+  const v = veredictoDeResumen(resumen, null, cantidadesDe(e, tipo));
+  return v.cabe ? null : v.causa;
+}
+
 function opcion(t: TipoCompatible, e: EntradaDeGaleria): OpcionDeTipo {
   const nombre = CATALOGO[t.tipo].nombre;
   const elegida = t.tipo === e.bloque.tipo;
   const base = { tipo: t.tipo, nombre, faltan: null, crece: null, recomendado: false, causa: null, nota: null };
-  // El tipo que el bloque ya tiene no se retira: se dice el límite que pasa.
-  if (elegida) return { ...base, estado: "elegida", nota: causaPorCantidad(t.tipo, cantidadesDe(e, t.tipo)) };
+  // El tipo que el bloque ya tiene no se retira: se dice el límite que pasa. Un gráfico de resumen, con los suyos.
+  if (elegida) return { ...base, estado: "elegida", nota: notaDeLaElegida(e, t.tipo) };
   if (t.causa !== null && t.completar) {
     if ((e.candidatas ?? 0) < t.completar) return { ...base, estado: "apagada", causa: SIN_PREGUNTAS_PARA_COMPLETAR };
     return { ...base, estado: "incompleta", faltan: t.completar };

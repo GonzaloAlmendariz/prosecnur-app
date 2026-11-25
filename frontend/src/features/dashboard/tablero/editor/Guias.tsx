@@ -1,8 +1,9 @@
 /**
  * Guías de alineación mientras se arrastra o se redimensiona (prototipo, `guias`):
- * una línea donde el borde del bloque coincide con el borde de otro. Los
- * rectángulos se miden por layout (`offsetLeft`, `offsetTop`) en el lienzo. Solo
- * dibujan; no reciben el puntero ni las anuncia el lector.
+ * una línea donde el borde del bloque coincide con el borde de otro. Se dibujan en la
+ * capa de pantalla del lienzo (`zoom/CapaDePantalla.tsx`), con los rectángulos ya a
+ * escala: la línea mide un píxel a cualquier zoom. Solo dibujan; no reciben el
+ * puntero ni las anuncia el lector.
  */
 
 import { guiasDe, type Rect } from "./geometriaLienzo";

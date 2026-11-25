@@ -1,24 +1,7 @@
-/* Páginas: pestañas con su cuenta de bloques, página nueva y opciones. Al bajar por el lienzo no se van: quedan
-   pegadas arriba del dueño del scroll (el cuerpo de la página), con fondo sólido, junto con la barra del lienzo. */
+/* Páginas: pestañas con su cuenta de bloques, página nueva y opciones. En el marco de tres columnas la fila de
+   pestañas no desplaza (el que desplaza es el área del lienzo), así que no se pega ni pinta franja propia. */
 .tablero-diseno {
   --tablero-alto-pestanas: 44px;
-}
-
-.tablero-diseno[data-vista="edicion"] .tablero-paginas {
-  position: sticky;
-  top: 0;
-  z-index: 6;
-  background: var(--pulso-bg);
-}
-
-/* La franja entre las pestañas y las tres columnas: con la página bajada, los bloques no asoman por ella. */
-.tablero-diseno[data-vista="edicion"] .tablero-paginas::after {
-  content: "";
-  position: absolute;
-  inset: calc(100% + 1px) 0 auto;
-  height: var(--pulso-space-3);
-  background: var(--pulso-bg);
-  pointer-events: none;
 }
 
 .tablero-paginas {
@@ -26,7 +9,7 @@
   align-items: flex-end;
   gap: var(--pulso-space-2);
   min-width: 0;
-  /* Alto fijo: la barra del lienzo se pega justo debajo (`--tablero-alto-pestanas`). */
+  /* Alto fijo (`--tablero-alto-pestanas`): a poca altura la barra del lienzo se funde en esta fila. */
   height: var(--tablero-alto-pestanas);
   border-bottom: 1px solid var(--pulso-border);
   box-sizing: border-box;

@@ -7,7 +7,7 @@
  * Los límites de cada tipo salen de la tabla de capacidad (`limites/limitesDelTirador.ts`), no del catálogo: el bloque
  * se detiene en su mínimo con la frase de la tabla junto a la medida y, si el tipo tiene a qué pasar, más allá del
  * mínimo se dibuja como su alternativa ("A este tamaño pasa a ser barras."). Soltar ahí cambia el tipo con su aviso
- * de deshacer; soltar antes conserva el gráfico.
+ * de deshacer y el gráfico se transforma en el otro (`galeria/continuidadDeTipo.ts`); soltar antes conserva el gráfico.
  *
  * Con el teclado, el mismo cambio es Mayús y flechas (`atajos.ts`).
  */
@@ -17,6 +17,7 @@ import { useEffect, useRef, useState, type PointerEvent as EventoDePuntero } fro
 import { posicionesIguales, previaDeTamano, type Asa } from "../modelo/operaciones";
 import type { Bloque, TipoBloque } from "../modelo/tipos";
 import { filasRecorridas, type Pasos } from "./geometriaLienzo";
+import { cambiarConContinuidad } from "./galeria/continuidadDeTipo";
 import { tiradorConLimites } from "./limites/limitesDelTirador";
 import { pasarALaAlternativa } from "./limites/pasarALaAlternativa";
 import { mostrarPista } from "./limites/pistaDelTirador";
@@ -122,7 +123,9 @@ export function useRedimensionar({ bloques, pasos, filas, alEmpezar, alSoltar, a
       poner(null);
       if (r.previa && r.alternativa) {
         alTerminar();
-        pasarALaAlternativa(r.previa, r.id, r.alternativa);
+        // El gráfico se transforma en su alternativa (la metamorfosis de las escenas), no cambia de golpe.
+        const { previa, id, alternativa } = r;
+        cambiarConContinuidad(id, () => pasarALaAlternativa(previa, id, alternativa));
       } else if (r.previa && !posicionesIguales(r.previa, r.origen)) alSoltar(r.previa, r.id);
       else alTerminar();
     },

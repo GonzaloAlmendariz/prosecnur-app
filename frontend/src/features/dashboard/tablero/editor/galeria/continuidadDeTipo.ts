@@ -2,11 +2,15 @@
  * Cambio de tipo con continuidad (auditoría del editor, propuesta P5; prototipo aprobado, `galeria.js`, `morfar`): al
  * elegir otro tipo para el mismo bloque, cada marca del dibujo viaja a su sitio en el dibujo nuevo (la barra de una
  * respuesta se curva hasta ser su arco de la dona). Es el mismo gesto que ya hacen las escenas al comparar, con las
- * mismas piezas: se leen las marcas con `escenas/lecturaDelDibujo`, se emparejan por el código de su respuesta y se
- * transforman con `escenas/transformacion` en el tiempo del recorrido.
+ * mismas piezas: se leen las marcas con `escenas/lecturaDelDibujo`, se emparejan por el código de su respuesta
+ * (`emparejoPorCodigo`) y se transforman con la metamorfosis de `escenas/transformacion` (`metamorfosis`: un arco se
+ * recoge y pasa a ser su barra; la respuesta que solo está en un dibujo sale o entra en su sitio) en el tiempo del
+ * recorrido. Es la misma metamorfosis con que un límite cambia el tipo al achicar (`useRedimensionar`).
  *
- * - Si los dos dibujos no tienen las mismas respuestas, cada una con su código (una cifra, una tabla, un mapa), no
- *   hay transformación: el dibujo nuevo entra con un fundido corto.
+ * - Solo se transforma cuando la pregunta es la misma antes y después: si el cambio trae otra pregunta (completar un
+ *   tipo con otras variables), el dibujo nuevo entra con un fundido corto.
+ * - Si los dos dibujos no tienen ninguna respuesta en común, cada una con su código (una cifra, una tabla, un mapa),
+ *   tampoco hay transformación: fundido corto.
  * - Con movimiento reducido no se mueve nada: el bloque cambia y ya.
  * - El cambio del documento es uno solo y ocurre al empezar; la transformación solo se dibuja encima. Si algo falta
  *   (el bloque no está en el lienzo, el dibujo nuevo tarda), el bloque queda como lo dejó el cambio.
@@ -15,10 +19,11 @@
  * una escena (`.tb-lam-bloque`), y en el lienzo el bloque es un solo nodo que React vuelve a pintar.
  */
 
+import { useTableroStore } from "../../estado/useTableroStore";
 import { marcasDe } from "../../escenas/lecturaDelDibujo";
 import { DURACION_DEL_RECORRIDO_MS } from "../../escenas/movimientoDelRecorrido";
-import { estadoEn, type Marca } from "../../escenas/partir";
-import { desplazada, emparejadasPorCodigo, transformacionEntreTipos } from "../../escenas/transformacion";
+import { estadoEn, type Marca, type Transicion } from "../../escenas/partir";
+import { desplazada, emparejoPorCodigo, metamorfosis, TEXTOS_EN_LA_METAMORFOSIS } from "../../escenas/transformacion";
 import { pintar } from "../../escenas/usePartida";
 
 /** Lo más que se espera al dibujo nuevo antes de dejarlo entrar con el fundido. */
@@ -37,6 +42,28 @@ const tipoDibujado = (contenido: HTMLElement): string | null => contenido.queryS
 export function conMovimiento(): boolean {
   if (typeof window === "undefined" || typeof requestAnimationFrame === "undefined") return false;
   return !(window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false);
+}
+
+/** La pregunta del bloque en el documento: sus variables, en orden. `null` sin bloque o sin consulta. */
+function preguntaDe(bloqueId: string): string | null {
+  const doc = useTableroStore.getState().documento;
+  const b = doc?.paginas.flatMap((p) => p.bloques).find((x) => x.id === bloqueId);
+  return b?.consulta ? b.consulta.variables.join("|") : null;
+}
+
+/**
+ * Cómo entra el dibujo nuevo: la metamorfosis si la pregunta es la misma y los dos dibujos comparten alguna respuesta
+ * por su código; si no, el fundido corto. Pura: la prueba `continuidadDeTipo.test.ts`.
+ */
+export function formaDeLaContinuidad(
+  preguntas: { antes: string | null; despues: string | null },
+  A: readonly Marca[],
+  B: readonly Marca[],
+  dur = DURACION_DEL_RECORRIDO_MS,
+): { forma: "metamorfosis"; T: Transicion } | { forma: "fundido" } {
+  if (preguntas.antes !== preguntas.despues || !emparejoPorCodigo(A, B)) return { forma: "fundido" };
+  const T = metamorfosis(A, B, dur);
+  return T ? { forma: "metamorfosis", T } : { forma: "fundido" };
 }
 
 function fundir(contenido: HTMLElement): void {
@@ -58,7 +85,9 @@ export function cambiarConContinuidad(bloqueId: string, cambiar: () => void): vo
   const tipoAntes = tipoDibujado(contenido);
   const antes = celda.getBoundingClientRect();
   const A = marcasDe(celda, contenido).map((x) => x.m);
+  const preguntaAntes = preguntaDe(bloqueId);
   cambiar();
+  const preguntaDespues = preguntaDe(bloqueId);
 
   const desde = performance.now();
   const esperar = () => {
@@ -79,22 +108,30 @@ export function cambiarConContinuidad(bloqueId: string, cambiar: () => void): vo
       requestAnimationFrame(esperar);
       return;
     }
-    if (!emparejadasPorCodigo(A, B)) {
-      fundir(dibujo);
-      return;
-    }
-    transformar(nueva, dibujo, antes, A, nuevas);
+    transformar(nueva, dibujo, antes, A, nuevas, { antes: preguntaAntes, despues: preguntaDespues });
   };
   requestAnimationFrame(esperar);
 }
 
-function transformar(celda: HTMLElement, dibujo: HTMLElement, antes: DOMRect, A: readonly Marca[], nuevas: readonly { m: Marca; el: Element | null }[]): void {
+function transformar(
+  celda: HTMLElement,
+  dibujo: HTMLElement,
+  antes: DOMRect,
+  A: readonly Marca[],
+  nuevas: readonly { m: Marca; el: Element | null }[],
+  preguntas: { antes: string | null; despues: string | null },
+): void {
   const ahora = celda.getBoundingClientRect();
   // Las marcas se leen en píxeles de la celda sin la escala del lienzo; la capa se dibuja en esas mismas unidades.
   const k = celda.offsetWidth > 0 ? ahora.width / celda.offsetWidth || 1 : 1;
   const dx = (antes.left - ahora.left) / k;
   const dy = (antes.top - ahora.top) / k;
-  const T = transformacionEntreTipos(A.map((m) => desplazada(m, dx, dy)), nuevas.map((x) => x.m), DURACION_DEL_RECORRIDO_MS);
+  const forma = formaDeLaContinuidad(preguntas, A.map((m) => desplazada(m, dx, dy)), nuevas.map((x) => x.m));
+  if (forma.forma === "fundido") {
+    fundir(dibujo);
+    return;
+  }
+  const T = forma.T;
 
   const capa = document.createElementNS(SVG, "svg");
   capa.setAttribute("aria-hidden", "true");
@@ -108,8 +145,15 @@ function transformar(celda: HTMLElement, dibujo: HTMLElement, antes: DOMRect, A:
 
   const ocultas = nuevas.map((x) => x.el).filter((el): el is HTMLElement | SVGElement => el instanceof HTMLElement || el instanceof SVGElement);
   for (const el of ocultas) el.style.visibility = "hidden";
-  // Lo demás del dibujo nuevo (rótulos, cifras, leyenda) entra mientras las marcas viajan.
-  const entrada = typeof dibujo.animate === "function" ? dibujo.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: Math.round(T.dur * 0.8), easing: "ease-out" }) : null;
+  // Lo demás del dibujo nuevo (rótulos, cifras, leyenda) entra cuando las marcas ya llegaron a su largo y bajan a su
+  // fila (`TEXTOS_EN_LA_METAMORFOSIS`): antes, el gráfico pasaría casi entero sin nombres.
+  const { desde: tDesde, hasta: tHasta } = TEXTOS_EN_LA_METAMORFOSIS;
+  const entrada = typeof dibujo.animate === "function"
+    ? dibujo.animate(
+      [{ opacity: 0, offset: 0 }, { opacity: 0, offset: tDesde }, { opacity: 1, offset: tHasta }, { opacity: 1, offset: 1 }],
+      { duration: T.dur, easing: "linear" },
+    )
+    : null;
 
   let cuadro = 0;
   const terminar = () => {

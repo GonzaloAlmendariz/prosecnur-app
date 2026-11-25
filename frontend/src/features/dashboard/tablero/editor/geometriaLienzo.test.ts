@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { altoDeRejilla, filaBajoElPunto, filasMedidas, filasRecorridas, guiasDe, pasosDeRejilla, rectDe, rectEntre, seTocan, topDeFila } from "./geometriaLienzo";
+import { altoDeRejilla, escalarPasos, escalarRect, filaBajoElPunto, filasRecorridas, guiasDe, pasosDeRejilla, rectDe, rectEntre, separacionesDe, seTocan, topDeFila } from "./geometriaLienzo";
 
 // 12 columnas de 50 px con separación de 12: 12 * 50 + 11 * 12 = 732 px.
 const pasos = pasosDeRejilla(732);
@@ -40,9 +40,31 @@ describe("geometría del lienzo", () => {
     expect(seTocan(marco, rectDe({ col: 4, fila: 0, ancho: 1, alto: 1 }, pasos))).toBe(false);
   });
 
-  it("lee los altos de fila resueltos de la rejilla", () => {
-    expect(filasMedidas("36px 52.5px 36px")).toEqual([36, 52.5, 36]);
-    expect(filasMedidas("none")).toEqual([]);
+  it("a escala, los pasos y los rectángulos se multiplican por la escala", () => {
+    const pagina = pasosDeRejilla(1200);
+    expect(pagina.col).toBe(101);
+    expect(escalarPasos(pagina, 0.5)).toEqual({ col: 50.5, fila: 24, separacion: 6 });
+    expect(escalarRect({ left: 10, top: 20, width: 100, height: 40 }, 0.5)).toEqual({ left: 5, top: 10, width: 50, height: 20 });
+  });
+
+  it("con pasos de pantalla, el puntero cae en la misma celda que en la página", () => {
+    // La página a 0.5: una fila de pantalla son 24 px; bajar 50 px son dos filas, igual que bajar 100 en la página.
+    const pantalla = escalarPasos(pasosDeRejilla(1200), 0.5);
+    expect(filasRecorridas(50, 0, [], pantalla)).toBe(2);
+    expect(filaBajoElPunto(50, [], pantalla)).toBe(2);
+    expect(topDeFila(3, [], pantalla)).toBe(72);
+  });
+
+  it("marca la separación pareja con su medida, y nada si las distancias difieren", () => {
+    const izq = rectDe({ col: 0, fila: 0, ancho: 4, alto: 3 }, pasos);
+    const hueco = rectDe({ col: 4, fila: 0, ancho: 4, alto: 3 }, pasos);
+    const der = rectDe({ col: 8, fila: 0, ancho: 4, alto: 3 }, pasos);
+    const marcas = separacionesDe(hueco, [izq, der]);
+    expect(marcas.map((m) => [m.eje, m.medida])).toEqual([["x", 12], ["x", 12]]);
+    expect(marcas[0].x).toBe(izq.left + izq.width);
+    const lejos = rectDe({ col: 9, fila: 0, ancho: 3, alto: 3 }, pasos);
+    expect(separacionesDe(hueco, [izq, lejos])).toEqual([]);
+    expect(separacionesDe(hueco, [izq])).toEqual([]);
   });
 
   it("con filas de alto distinto, el borde salta al límite de fila más cercano", () => {

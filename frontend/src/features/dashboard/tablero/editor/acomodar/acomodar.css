@@ -1,0 +1,71 @@
+/* Acomodar: el botón de la barra del lienzo y la barra de su vista previa, al pie del lienzo
+   (prototipo, `.tb-maq-acomodo`). */
+
+.tablero-acomodar {
+  flex: none;
+}
+
+/* Fundida con las pestañas (a poca altura) la barra es angosta: queda el ícono, con su nombre para el lector. */
+.tablero-barra-lienzo.is-fundida .tablero-acomodar-texto {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tablero-acomodo {
+  position: absolute;
+  bottom: var(--pulso-space-4);
+  left: 50%;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  max-width: calc(100% - 2 * var(--pulso-space-4));
+  padding: var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-radius-panel);
+  background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 1px var(--pulso-border), var(--pulso-shadow-high);
+  translate: -50% 0;
+  animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) both;
+}
+
+.tablero-acomodo-icono {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  border-radius: var(--pulso-control-radius);
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-acomodo-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-right: var(--pulso-space-2);
+}
+
+.tablero-acomodo-texto > strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+}
+
+.tablero-acomodo-texto > small {
+  color: var(--pulso-text-muted);
+  white-space: nowrap;
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-acomodo {
+    animation: none;
+  }
+}

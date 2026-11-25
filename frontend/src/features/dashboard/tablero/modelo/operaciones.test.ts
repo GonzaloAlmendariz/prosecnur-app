@@ -10,6 +10,7 @@ import {
   borrarBloques,
   borrarPagina,
   cambiarTipo,
+  tamanoAlCambiarDeTipo,
   combinarDosFiltros,
   conExtremos,
   declararFiltro,
@@ -39,7 +40,9 @@ import {
   renombrarTablero,
 } from "./operaciones";
 import { choca } from "./rejilla";
-import type { Bloque, Consulta, Pagina, Posicion, Tablero, TipoBloque } from "./tipos";
+import { tamanoMinimo } from "./capacidadDeTipos";
+import { CATALOGO } from "./catalogo";
+import { TIPOS_BLOQUE, type Bloque, type Consulta, type Pagina, type Posicion, type Tablero, type TipoBloque } from "./tipos";
 
 const consulta = (variable: string): Consulta => ({
   medida: "frecuencia",
@@ -300,14 +303,32 @@ describe("cambiar un bloque", () => {
     expect(t.paginas[1].bloques[0].aspecto.titulo).toBe("Cifras");
   });
 
-  it("cambiarTipo conserva la consulta y crece hasta el tamaño del tipo nuevo", () => {
+  it("cambiarTipo conserva la consulta y, si el tamaño le alcanza al tipo nuevo, también el tamaño", () => {
+    // Barras de 4 por 6 a escala: el mínimo de la escala es 4 por 3, así que el bloque no cambia de tamaño.
     const t = cambiarTipo(tablero(), "a", "escala");
     const b = t.paginas[0].bloques.find((x) => x.id === "a")!;
     expect(b.tipo).toBe("escala");
     expect(b.consulta).toEqual(consulta("v_a"));
-    expect(b.posicion.ancho).toBe(8);
+    expect(b.posicion).toEqual({ col: 0, fila: 0, ancho: 4, alto: 6 });
     expect(sinSolapes(t)).toBe(true);
     valeParaR(t);
+  });
+
+  it("cambiarTipo: si el tamaño no le alcanza al tipo nuevo, toma su tamaño de partida sin achicar lo que ya era mayor (E11)", () => {
+    // Una fila de 12 por 3 que pasa a dona: la dona pide 6 filas; su partida es 4 por 6 y el ancho de 12 se queda.
+    expect(tamanoAlCambiarDeTipo({ col: 0, fila: 0, ancho: 12, alto: 3 }, "dona")).toEqual({ col: 0, fila: 0, ancho: 12, alto: CATALOGO.dona.alto });
+    // Barras de 4 por 3 que pasan a mapa: el mapa parte en 7 por 10.
+    expect(tamanoAlCambiarDeTipo({ col: 8, fila: 2, ancho: 4, alto: 3 }, "mapa_cobertura")).toEqual({ col: 5, fila: 2, ancho: CATALOGO.mapa_cobertura.ancho, alto: CATALOGO.mapa_cobertura.alto });
+    // Para todos los tipos: después del cambio el bloque llega al mínimo de la tabla.
+    for (const tipo of TIPOS_BLOQUE) {
+      const p = tamanoAlCambiarDeTipo({ col: 11, fila: 0, ancho: 1, alto: 1 }, tipo);
+      expect(p.ancho, tipo).toBeGreaterThanOrEqual(tamanoMinimo(tipo).ancho);
+      expect(p.alto, tipo).toBeGreaterThanOrEqual(tamanoMinimo(tipo).alto);
+      expect(p.col + p.ancho, tipo).toBeLessThanOrEqual(12);
+    }
+    const t = cambiarTipo(tablero(), "a", "mapa_cobertura");
+    expect(pos(t, "a")).toMatchObject({ ancho: 7, alto: 10 });
+    expect(sinSolapes(t)).toBe(true);
   });
 
   it("cambiarTipo a un tipo sin consulta la deja en null", () => {

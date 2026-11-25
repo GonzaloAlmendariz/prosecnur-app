@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acomodar, altoEnPixeles, cerrarHuecos, choca, columnasPorAncho, filasOcupadas, igualarFilas, ordenDeLectura, reflujo, type ConPosicion } from "./rejilla";
+import { acomodar, altoEnPixeles, cerrarHuecos, choca, columnasPorAncho, empacar, filasOcupadas, igualarFilas, ordenDeLectura, reflujo, type ConPosicion } from "./rejilla";
 
 const b = (id: string, col: number, fila: number, ancho: number, alto: number): ConPosicion => ({ id, posicion: { col, fila, ancho, alto } });
 const pos = (xs: ConPosicion[]) => Object.fromEntries(xs.map((x) => [x.id, [x.posicion.col, x.posicion.fila, x.posicion.ancho, x.posicion.alto]]));
@@ -132,5 +132,43 @@ describe("cerrarHuecos: ninguna columna queda vacía al lado de un bloque", () =
     const r = cerrarHuecos(pagina);
     expect(r[0]).toBe(pagina[0]);
     expect(r[1]).toBe(pagina[1]);
+  });
+});
+
+describe("empacar (Acomodar): sin huecos y en el mismo orden de lectura", () => {
+  // Una página con huecos: a la derecha de una tabla de 6 columnas, y bajo una cifra corta.
+  const pagina = [b("tabla", 0, 0, 6, 6), b("cifra", 0, 6, 3, 3), b("dona", 4, 6, 4, 6), b("barras", 0, 12, 4, 6)];
+
+  it("llena filas de 12 columnas, iguala el alto de cada fila y apila las filas sin aire", () => {
+    const e = empacar(pagina);
+    const p = Object.fromEntries(e.map((x) => [x.id, x.posicion]));
+    // tabla (6) y cifra (3) y... la dona (4) ya no cabe: abre fila con las barras.
+    expect(p.tabla).toEqual({ col: 0, fila: 0, ancho: 8, alto: 6 });
+    expect(p.cifra).toEqual({ col: 8, fila: 0, ancho: 4, alto: 6 });
+    expect(p.dona).toEqual({ col: 0, fila: 6, ancho: 6, alto: 6 });
+    expect(p.barras).toEqual({ col: 6, fila: 6, ancho: 6, alto: 6 });
+    expect(filasOcupadas(e)).toBe(12);
+    expect(filasOcupadas(pagina)).toBe(18);
+    for (const x of e) for (const y of e) if (x !== y) expect(choca(x.posicion, y.posicion)).toBe(false);
+  });
+
+  it("conserva el orden de lectura y solo crece", () => {
+    const e = empacar(pagina);
+    expect(ordenDeLectura(e).map((x) => x.id)).toEqual(ordenDeLectura(pagina).map((x) => x.id));
+    for (const x of e) {
+      const antes = pagina.find((y) => y.id === x.id)!.posicion;
+      expect(x.posicion.ancho).toBeGreaterThanOrEqual(antes.ancho);
+      expect(x.posicion.alto).toBeGreaterThanOrEqual(antes.alto);
+    }
+  });
+
+  it("respeta el mínimo de ancho que se le pasa, y una página ya acomodada no cambia", () => {
+    // "a" mide 2 y su tipo pide 4: con "b" de 8 llenan la fila; con "b" de 10, "b" baja a la fila siguiente.
+    const juntos = empacar([b("a", 0, 0, 2, 3), b("b", 2, 0, 8, 3)], (x) => (x.id === "a" ? 4 : 1));
+    expect(juntos.map((x) => x.posicion)).toEqual([{ col: 0, fila: 0, ancho: 4, alto: 3 }, { col: 4, fila: 0, ancho: 8, alto: 3 }]);
+    const separados = empacar([b("a", 0, 0, 2, 3), b("b", 2, 0, 10, 3)], (x) => (x.id === "a" ? 4 : 1));
+    expect(separados.find((x) => x.id === "b")!.posicion).toEqual({ col: 0, fila: 3, ancho: 12, alto: 3 });
+    const acomodada = empacar(pagina);
+    expect(empacar(acomodada)).toEqual(acomodada);
   });
 });

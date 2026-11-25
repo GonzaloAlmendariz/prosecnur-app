@@ -1,9 +1,12 @@
 /**
  * Geometría del lienzo de Diseño en píxeles: de celdas a rectángulos y de un
- * desplazamiento del puntero a celdas. Las columnas tienen ancho fijo; las filas
- * miden al menos `REJILLA.fila` y crecen con el contenido, como en la vista del
- * lector, así que su alto se lee de la rejilla al empezar un gesto
- * (`filasMedidas`, de `grid-template-rows` resuelto) y no durante él.
+ * desplazamiento del puntero a celdas. La página se arma al ancho del lector y se
+ * muestra a escala (`zoom/escala.ts`): los gestos trabajan con pasos de pantalla
+ * (`escalarPasos`), y lo que se dibuja dentro de la página, con los de la página.
+ *
+ * Las filas del lienzo miden siempre `REJILLA.fila` (E3: no crecen con el contenido).
+ * Las funciones aceptan aún una lista de altos de fila para el caso general; sin
+ * ella, cada fila mide lo que dicen los pasos.
  *
  * Puro: lo prueba `geometriaLienzo.test.ts`.
  */
@@ -28,6 +31,16 @@ export function pasosDeRejilla(anchoPx: number, columnas: number = TABLERO_COLUM
   return { col: anchoCol + separacion, fila: REJILLA.fila + separacion, separacion };
 }
 
+/** Los mismos pasos vistos a escala `s` (pantalla = página × s). */
+export function escalarPasos(p: Pasos, s: number): Pasos {
+  return { col: p.col * s, fila: p.fila * s, separacion: p.separacion * s };
+}
+
+/** Rectángulo a escala `s`. */
+export function escalarRect(r: Rect, s: number): Rect {
+  return { left: r.left * s, top: r.top * s, width: r.width * s, height: r.height * s };
+}
+
 /** Rectángulo de una posición, relativo a la esquina de la rejilla. */
 export function rectDe(p: Posicion, pasos: Pasos): Rect {
   return {
@@ -38,18 +51,11 @@ export function rectDe(p: Posicion, pasos: Pasos): Rect {
   };
 }
 
-/** Altos de las filas, leídos de `grid-template-rows` ya resuelto ("36px 52.5px 36px"). */
-export function filasMedidas(plantilla: string): number[] {
-  return plantilla
-    .split(/\s+/)
-    .map((v) => Number.parseFloat(v))
-    .filter((v) => Number.isFinite(v) && v >= 0);
-}
-
-/** Borde superior de la fila `n` (desde 0). Más allá de las medidas, filas del alto de partida. */
+/** Borde superior de la fila `n` (desde 0). Más allá de la lista, cada fila mide lo que dicen los pasos. */
 export function topDeFila(n: number, filas: readonly number[], pasos: Pasos): number {
+  const alto = pasos.fila - pasos.separacion;
   let y = 0;
-  for (let i = 0; i < n; i += 1) y += (filas[i] ?? REJILLA.fila) + pasos.separacion;
+  for (let i = 0; i < n; i += 1) y += (filas[i] ?? alto) + pasos.separacion;
   return y;
 }
 
@@ -57,7 +63,7 @@ export function topDeFila(n: number, filas: readonly number[], pasos: Pasos): nu
 export function filaBajoElPunto(y: number, filas: readonly number[], pasos: Pasos): number {
   if (y <= 0) return 0;
   let n = 0;
-  // Más allá de las filas medidas, las filas miden el alto de partida.
+  // Más allá de la lista, las filas miden lo que dicen los pasos.
   const tope = filas.length + Math.ceil(y / pasos.fila) + 1;
   while (n < tope && topDeFila(n + 1, filas, pasos) <= y) n += 1;
   return n;
@@ -101,6 +107,40 @@ export function guiasDe(rect: Rect, otros: readonly Rect[]): { x: number[]; y: n
   const x = [rect.left, rect.left + rect.width].filter((v) => cerca(bordesX, v));
   const y = [rect.top, rect.top + rect.height].filter((v) => cerca(bordesY, v));
   return { x: [...new Set(x)], y: [...new Set(y)] };
+}
+
+/** Una separación medida durante un gesto: la línea entre dos bordes y cuánto mide en la página. */
+export type Separacion = { eje: "x" | "y"; x: number; y: number; largo: number; medida: number };
+
+type Bordes = { l: number; t: number; r: number; b: number };
+const bordesDe = (r: Rect): Bordes => ({ l: r.left, t: r.top, r: r.left + r.width, b: r.top + r.height });
+
+/**
+ * Separación pareja (prototipo, `guias`): si el bloque queda a la misma distancia de su vecino de la izquierda y del
+ * de la derecha (o del de arriba y del de abajo), las dos separaciones se marcan con su medida. Con un solo vecino o
+ * con distancias distintas no se marca nada.
+ */
+export function separacionesDe(rect: Rect, otros: readonly Rect[]): Separacion[] {
+  const R = bordesDe(rect);
+  const os = otros.map(bordesDe);
+  const enFila = os.filter((o) => o.t < R.b && o.b > R.t);
+  const enCol = os.filter((o) => o.l < R.r && o.r > R.l);
+  const izq = enFila.filter((o) => o.r <= R.l + 1).sort((a, z) => z.r - a.r)[0];
+  const der = enFila.filter((o) => o.l >= R.r - 1).sort((a, z) => a.l - z.l)[0];
+  const arr = enCol.filter((o) => o.b <= R.t + 1).sort((a, z) => z.b - a.b)[0];
+  const aba = enCol.filter((o) => o.t >= R.b - 1).sort((a, z) => a.t - z.t)[0];
+  const salida: Separacion[] = [];
+  if (izq && der && R.l - izq.r > 0 && Math.abs(R.l - izq.r - (der.l - R.r)) <= 1) {
+    const y = R.t + rect.height / 2;
+    salida.push({ eje: "x", x: izq.r, y, largo: R.l - izq.r, medida: Math.round(R.l - izq.r) });
+    salida.push({ eje: "x", x: R.r, y, largo: der.l - R.r, medida: Math.round(der.l - R.r) });
+  }
+  if (arr && aba && R.t - arr.b > 0 && Math.abs(R.t - arr.b - (aba.t - R.b)) <= 1) {
+    const x = R.l + rect.width / 2;
+    salida.push({ eje: "y", x, y: arr.b, largo: R.t - arr.b, medida: Math.round(R.t - arr.b) });
+    salida.push({ eje: "y", x, y: R.b, largo: aba.t - R.b, medida: Math.round(aba.t - R.b) });
+  }
+  return salida;
 }
 
 /** Rectángulo entre dos puntos, en cualquier dirección. */

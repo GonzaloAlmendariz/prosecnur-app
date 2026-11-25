@@ -1,7 +1,8 @@
 /** El tirador de tamaño con los límites de la tabla de capacidad: se detiene, dice por qué o pasa a la alternativa. */
 import { describe, expect, it } from "vitest";
 
-import { CAPACIDAD, tamanoMinimo } from "../../modelo/capacidadDeTipos";
+import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
+import { CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo } from "../../modelo/capacidadDeTipos";
 import { CATALOGO } from "../../modelo/catalogo";
 import type { Bloque, TipoBloque } from "../../modelo/tipos";
 import { textoDeAlternativa, tiradorConLimites } from "./limitesDelTirador";
@@ -51,5 +52,17 @@ describe("tirador de tamaño", () => {
   it("la frase de la alternativa nombra el tipo como se escribe dentro de una frase", () => {
     expect(textoDeAlternativa("areas")).toBe("A este tamaño pasa a ser áreas ordenadas.");
     expect(textoDeAlternativa("escala")).toBe("A este tamaño pasa a ser escala.");
+  });
+});
+
+describe("tirador de un gráfico de resumen", () => {
+  it("una brecha entre grupos se detiene en su propio mínimo, con su frase y sin alternativa", () => {
+    const c = CAPACIDAD_DE_RESUMENES.brecha;
+    const brecha = { ...bloqueDePrueba("mapa_calor", { medida: "cruce", variables: ["A1", "A2"], cruce: "SEXO", brecha: true }), posicion: { col: 0, fila: 0, ancho: c.minAncho + 3, alto: c.minAlto + 2 } };
+    const r = tiradorConLimites(brecha, "e", -10, 0);
+    expect(brecha.posicion.ancho + r.dc).toBe(c.minAncho);
+    expect(r).toMatchObject({ alternativa: null, pista: c.causaDeTamano });
+    // Mientras cabe, pasa tal cual.
+    expect(tiradorConLimites(brecha, "s", 0, -1)).toEqual({ dc: 0, df: -1, alternativa: null, pista: null });
   });
 });

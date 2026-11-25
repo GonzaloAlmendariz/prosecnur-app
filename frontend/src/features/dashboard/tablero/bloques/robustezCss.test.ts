@@ -24,9 +24,11 @@ function regla(selector: string, css = hoja): string {
 }
 
 describe("el alto declarado es un mínimo", () => {
-  it("las filas de la página y del lienzo crecen con el contenido: el contenido habitual nunca se recorta", () => {
+  it("las filas de la página publicada crecen con el contenido; las del lienzo miden lo declarado (E3)", () => {
+    // En la página que se lee el contenido habitual nunca se recorta. En Diseño la fila no crece: lo que no cabe se ve
+    // recortado en su celda para que el analista le dé el tamaño que necesita (auditoría del editor, E3).
     expect(regla(".tb-rejilla")).toMatch(/grid-auto-rows:\s*minmax\(var\(--tb-fila\),\s*auto\)/);
-    expect(regla(".tablero-lienzo-rejilla", lienzo)).toMatch(/grid-auto-rows:\s*minmax\(var\(--tb-fila\),\s*auto\)/);
+    expect(regla(".tablero-lienzo-rejilla", lienzo)).toMatch(/grid-auto-rows:\s*var\(--tb-fila\);/);
     // Ninguna celda fija su alto con un contenedor de medida: eso impediría crecer.
     expect(hoja).not.toMatch(/container:\s*tbcelda|@container tbcelda/);
     expect(lienzo).not.toMatch(/tbcelda/);

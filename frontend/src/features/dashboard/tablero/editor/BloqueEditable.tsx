@@ -9,6 +9,10 @@
  * - Clic selecciona; Mayús o Cmd o Ctrl con clic suma o quita. Doble clic o Enter
  *   editan el título; clic derecho, la tecla de menú o Mayús F10 abren el menú.
  * - Con un solo bloque seleccionado aparecen sus ocho asas.
+ * - La medida de un gesto y el aviso de un bloque guardado fuera de su límite no van
+ *   dentro de la celda: los dibuja el lienzo en su capa de pantalla, a la letra de la
+ *   interfaz y sin tapar el contenido (`zoom/CapaDePantalla.tsx`). La celda los nombra
+ *   con `aria-describedby` y se marca con `data-fuera-de-limite`.
  */
 
 import { useDraggable } from "@dnd-kit/core";
@@ -34,8 +38,12 @@ export type BloqueEditableProps = {
   origen: boolean;
   /** Se mueve con el que se arrastra (selección múltiple). */
   enGrupo: boolean;
-  /** Tamaño en vivo mientras se redimensiona ("8 × 10"). */
-  medida: string | null;
+  /** Se está redimensionando: el lienzo dibuja su medida debajo. */
+  redimensionando: boolean;
+  /** Id del aviso de límite que describe al bloque (E31), si está guardado fuera de su límite. */
+  descritoPor?: string;
+  /** Está guardado fuera de su límite, diga o no una frase. */
+  fueraDeLimite?: boolean;
   /** Su título se está escribiendo en sitio: el título dibujado se oculta bajo el campo. */
   editandoTitulo: boolean;
   registrar: (id: string, el: HTMLElement | null) => void;
@@ -54,7 +62,7 @@ function inerte(el: HTMLDivElement | null) {
 }
 
 export function BloqueEditable(props: BloqueEditableProps) {
-  const { bloque, carga, contexto, titulo, seleccionado, conAsas, origen, enGrupo, medida, registrar } = props;
+  const { bloque, carga, contexto, titulo, seleccionado, conAsas, origen, enGrupo, redimensionando, registrar } = props;
   const { setNodeRef, listeners, attributes } = useDraggable({ id: bloque.id, attributes: { roleDescription: "bloque" } });
   const Componente = componenteDe(bloque.tipo);
   const p = bloque.posicion;
@@ -98,7 +106,7 @@ export function BloqueEditable(props: BloqueEditableProps) {
     seleccionado ? "is-seleccionada" : "",
     origen ? "is-origen" : "",
     enGrupo ? "is-en-grupo" : "",
-    medida ? "is-redimensionando" : "",
+    redimensionando ? "is-redimensionando" : "",
     props.editandoTitulo ? "is-editando-titulo" : "",
   ].filter(Boolean).join(" ");
 
@@ -111,8 +119,10 @@ export function BloqueEditable(props: BloqueEditableProps) {
       tabIndex={0}
       aria-pressed={seleccionado}
       aria-label={titulo}
+      aria-describedby={[attributes["aria-describedby"], props.descritoPor].filter(Boolean).join(" ") || undefined}
       className={clases}
       data-bloque={bloque.id}
+      data-fuera-de-limite={props.fueraDeLimite ? "" : undefined}
       style={{ gridColumn: `${p.col + 1} / span ${p.ancho}`, gridRow: `${p.fila + 1} / span ${p.alto}` } as CSSProperties}
       onClick={alClic}
       onDoubleClick={(e) => {
@@ -134,7 +144,6 @@ export function BloqueEditable(props: BloqueEditableProps) {
           {ASAS.map((asa) => <span key={asa} className="tablero-asa" data-asa={asa} data-qa-geometry-member {...props.propsDeAsa(asa)} />)}
         </span>
       ) : null}
-      {medida ? <span className="tablero-celda-medida" aria-hidden="true">{medida}</span> : null}
     </div>
   );
 }

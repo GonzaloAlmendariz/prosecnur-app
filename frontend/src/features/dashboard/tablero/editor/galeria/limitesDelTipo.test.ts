@@ -6,6 +6,7 @@ import { describe, expect, it } from "vitest";
 
 import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
 import { CAPACIDAD, tamanoMinimo } from "../../modelo/capacidadDeTipos";
+import { CATALOGO } from "../../modelo/catalogo";
 import { tableroVacio } from "../../modelo/normalizar";
 import { cambiarTipo } from "../../modelo/operaciones";
 import { TIPOS_BLOQUE, type Bloque, type Tablero } from "../../modelo/tipos";
@@ -46,19 +47,19 @@ describe("tamaño al cambiar de tipo", () => {
     expect(notaDeEspacio(c)).toBeNull();
   });
 
-  it("un tipo que agranda el bloque dice a qué tamaño queda", () => {
-    const c = cabidaDelTipo(tablero(barras), barras, "escala");
-    expect(c).toEqual({ estado: "crece", tamano: { ancho: 8, alto: 6 }, causa: null });
-    expect(notaDeEspacio(c)).toBe("El bloque crece a 8 por 6.");
+  it("un tipo al que el tamaño de ahora le alcanza no agranda el bloque (E11)", () => {
+    // Barras de 4 por 6 a escala: el mínimo de la escala es 4 por 3. El bloque conserva lo que eligió quien arma.
+    expect(cabidaDelTipo(tablero(barras), barras, "escala")).toEqual({ estado: "cabe" });
     expect(textoDeCrecimiento({ ancho: 8, alto: 6 })).toBe("Crece a 8 por 6");
   });
 
-  it("si el bloque de ahora no llega al mínimo del tipo, la frase de la tabla va delante", () => {
+  it("si el bloque de ahora no llega al mínimo del tipo, crece a su tamaño de partida y la frase de la tabla va delante", () => {
     const chico: Bloque = { ...barras, posicion: { col: 0, fila: 0, ancho: 4, alto: 3 } };
     const minimo = tamanoMinimo("radar");
+    const partida = { ancho: Math.max(4, CATALOGO.radar.ancho, minimo.ancho), alto: Math.max(3, CATALOGO.radar.alto, minimo.alto) };
     const c = cabidaDelTipo(tablero(chico), chico, "radar");
-    expect(c).toEqual({ estado: "crece", tamano: { ancho: Math.max(4, minimo.ancho), alto: Math.max(3, minimo.alto) }, causa: CAPACIDAD.radar.causaDeTamano });
-    expect(notaDeEspacio(c)).toBe(`${CAPACIDAD.radar.causaDeTamano} El bloque crece a 4 por 6.`);
+    expect(c).toEqual({ estado: "crece", tamano: partida, causa: CAPACIDAD.radar.causaDeTamano });
+    expect(notaDeEspacio(c)).toBe(`${CAPACIDAD.radar.causaDeTamano} El bloque crece a ${partida.ancho} por ${partida.alto}.`);
   });
 
   it("el tamaño que anuncia es el que deja la operación que cambia el tipo, para todos los tipos", () => {

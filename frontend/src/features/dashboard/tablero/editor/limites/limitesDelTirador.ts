@@ -17,8 +17,8 @@
  * Archivo puro: sin React ni stores.
  */
 
-import { alAchicar, CAPACIDAD, tamanoMinimo, type Cantidades, type Celda } from "../../modelo/capacidadDeTipos";
-import { CATALOGO } from "../../modelo/catalogo";
+import { alAchicar, CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo, veredictoDeResumen, type Cantidades, type Celda } from "../../modelo/capacidadDeTipos";
+import { CATALOGO, resumenDe, type Resumen } from "../../modelo/catalogo";
 import type { Asa } from "../../modelo/operaciones";
 import { TABLERO_COLUMNAS, type Bloque, type TipoBloque } from "../../modelo/tipos";
 
@@ -59,8 +59,35 @@ function gestoHasta(p: Bloque["posicion"], asa: Asa, celda: Celda, dc: number, d
   };
 }
 
-export function tiradorConLimites(bloque: Pick<Bloque, "tipo" | "posicion">, asa: Asa, dc: number, df: number, cantidades: Cantidades = {}): TiradorConLimites {
+/**
+ * Un gráfico de resumen (brecha entre grupos, pregunta filtro con su subpregunta) tiene sus propios límites
+ * (`CAPACIDAD_DE_RESUMENES`, `veredictoDeResumen`): se detiene en su mínimo con su frase. No tiene a qué pasar por
+ * tamaño.
+ */
+function tiradorDeResumen(resumen: Resumen, p: Bloque["posicion"], asa: Asa, dc: number, df: number, cantidades: Cantidades): TiradorConLimites {
+  const c = CAPACIDAD_DE_RESUMENES[resumen];
+  const ejes = ejesDe(asa);
+  const pedido = tamanoPedido(p, asa, dc, df);
+  const piso: Celda = { ancho: Math.min(c.minAncho, p.ancho), alto: Math.min(c.minAlto, p.alto) };
+  const pasa = (ejes.ancho && pedido.ancho < piso.ancho) || (ejes.alto && pedido.alto < piso.alto);
+  if (!pasa) return { dc, df, alternativa: null, pista: null };
+  const enLosEjes: Celda = { ancho: ejes.ancho ? pedido.ancho : Math.max(p.ancho, c.minAncho), alto: ejes.alto ? pedido.alto : Math.max(p.alto, c.minAlto) };
+  const v = veredictoDeResumen(resumen, enLosEjes, cantidades);
+  if (v.cabe) return { dc, df, alternativa: null, pista: null };
+  const celda = { ancho: Math.max(pedido.ancho, piso.ancho), alto: Math.max(pedido.alto, piso.alto) };
+  return { ...gestoHasta(p, asa, celda, dc, df), alternativa: null, pista: v.causa };
+}
+
+export function tiradorConLimites(
+  bloque: Pick<Bloque, "tipo" | "posicion"> & { consulta?: Bloque["consulta"] },
+  asa: Asa,
+  dc: number,
+  df: number,
+  cantidades: Cantidades = {},
+): TiradorConLimites {
   const p = bloque.posicion;
+  const resumen = bloque.consulta ? resumenDe({ consulta: bloque.consulta }) : null;
+  if (resumen) return tiradorDeResumen(resumen, p, asa, dc, df, cantidades);
   const ejes = ejesDe(asa);
   const minimo = tamanoMinimo(bloque.tipo);
   const pedido = tamanoPedido(p, asa, dc, df);

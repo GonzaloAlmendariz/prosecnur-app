@@ -1,14 +1,42 @@
-/* La pista del tirador de tamaño (pistaDelTirador.ts): la frase de la tabla de capacidad delante de la medida, en la
- * misma ficha oscura del bloque. Parte línea si el bloque es angosto; nunca sale de la celda. */
+/* La medida de un gesto con la pista del tirador (zoom/CapaDePantalla.tsx, pistaDelTirador.ts). Dentro del hueco de un
+   arrastre, que está vacío, la medida va en su esquina; al cambiar de tamaño va debajo del bloque, centrada, para no
+   tapar lo que el bloque dibuja. Letra de pantalla: no escala con la página. */
 
-.tablero-celda[data-pista-de-tamano] .tablero-celda-medida {
-  max-width: calc(100% - 2 * var(--pulso-space-3));
-  white-space: normal;
-  text-align: end;
+.tablero-medida {
+  position: absolute;
+  display: flex;
+  pointer-events: none;
 }
 
-.tablero-celda[data-pista-de-tamano] .tablero-celda-medida::before {
-  content: var(--tablero-pista-de-tamano);
-  margin-inline-end: var(--pulso-space-2);
-  font-weight: var(--pulso-weight-regular);
+.tablero-medida.is-dentro {
+  translate: calc(-100% - var(--pulso-space-2)) calc(-100% - var(--pulso-space-2));
+}
+
+.tablero-medida.is-debajo {
+  justify-content: center;
+  padding-top: var(--pulso-space-2);
+}
+
+.tablero-medida-ficha {
+  display: inline-flex;
+  flex: none;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  max-width: 32rem;
+  padding: 3px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--module-accent, var(--pulso-primary));
+  box-shadow: var(--pulso-shadow-low);
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+
+.tablero-medida-ficha > b {
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-medida-ficha > span {
+  font-weight: var(--pulso-weight-medium);
 }

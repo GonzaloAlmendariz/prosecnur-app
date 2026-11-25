@@ -2,7 +2,13 @@
 /** El cambio de tipo con continuidad nunca deja de aplicar el cambio, y con movimiento reducido no mueve nada. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { cambiarConContinuidad, conMovimiento } from "./continuidadDeTipo";
+import type { Marca } from "../../escenas/partir";
+import { cambiarConContinuidad, conMovimiento, formaDeLaContinuidad } from "./continuidadDeTipo";
+
+const BASE = { r: 0, cx: 0, cy: 0, r0: 0, r1: 0, a0: 0, a1: 0, op: 1 } as const;
+const gris = [120, 120, 120, 1] as const;
+const arco = (oc: string, a0: number, a1: number): Marca => ({ ...BASE, k: `o:${oc}|t`, oc, f: "arc", rol: "total", x: 40, y: 40, w: 120, h: 120, cx: 100, cy: 100, r0: 40, r1: 60, a0, a1, fill: gris });
+const barra = (oc: string, fila: number, w: number): Marca => ({ ...BASE, k: `o:${oc}|t`, oc, f: "rect", rol: "total", x: 300, y: 20 + fila * 30, w, h: 18, fill: gris });
 
 const conReducido = (si: boolean) => {
   vi.stubGlobal("matchMedia", (q: string) => ({ matches: si && q.includes("reduce"), media: q, addEventListener: () => undefined, removeEventListener: () => undefined }));
@@ -56,5 +62,26 @@ describe("cambio de tipo con continuidad", () => {
     cambiarConContinuidad("b1", cambiar);
     expect(cambiar).toHaveBeenCalledTimes(1);
     expect(cuadros).toHaveBeenCalledTimes(1);
+  });
+});
+
+describe("cómo entra el dibujo nuevo", () => {
+  const dona = [arco("1", 0, 2), arco("2", 2, 4), arco("3", 4, 6)];
+  const barras = [barra("1", 0, 120), barra("2", 1, 90), barra("3", 2, 60)];
+  const misma = { antes: "P1", despues: "P1" };
+
+  it("con la misma pregunta y las mismas respuestas, la metamorfosis: cada arco pasa a ser su barra", () => {
+    const f = formaDeLaContinuidad(misma, dona, barras);
+    expect(f.forma).toBe("metamorfosis");
+    if (f.forma === "metamorfosis") expect(f.T.pistas.map((p) => p.k).sort()).toEqual(barras.map((b) => b.k).sort());
+  });
+
+  it("con otra pregunta, el fundido corto aunque los códigos coincidan", () => {
+    expect(formaDeLaContinuidad({ antes: "P1", despues: "P2" }, dona, barras).forma).toBe("fundido");
+  });
+
+  it("sin ninguna respuesta en común, el fundido; con alguna, la metamorfosis (la que sobra sale en su sitio)", () => {
+    expect(formaDeLaContinuidad(misma, dona, [barra("9", 0, 80)]).forma).toBe("fundido");
+    expect(formaDeLaContinuidad(misma, dona, barras.slice(0, 2)).forma).toBe("metamorfosis");
   });
 });

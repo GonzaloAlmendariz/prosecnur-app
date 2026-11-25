@@ -157,12 +157,13 @@ describe("panel con todos los tipos", () => {
   });
 
   it("un tipo que agranda el bloque lo dice en su tarjeta, y entero a quien no ve", () => {
-    montar(bloque("barras", "sexo", "b1"));
+    // Barras de 4 por 3: la dona pide 6 filas, así que el bloque crece a su partida, 4 por 6 (E11).
+    montar({ ...bloque("barras", "sexo", "b1"), posicion: { col: 0, fila: 0, ancho: 4, alto: 3 } });
     abrir();
-    const escala = tarjeta("Escala");
-    expect(escala?.querySelector(".tablero-gal-tipo-nota")?.textContent).toBe("Crece a 8 por 6");
-    const radio = escala?.querySelector('[role="radio"]');
-    expect(document.getElementById(radio?.getAttribute("aria-describedby") ?? "")?.textContent).toBe("El bloque crece a 8 por 6.");
+    const dona = tarjeta("Dona");
+    expect(dona?.querySelector(".tablero-gal-tipo-nota")?.textContent).toBe("Crece a 4 por 6");
+    const radio = dona?.querySelector('[role="radio"]');
+    expect(document.getElementById(radio?.getAttribute("aria-describedby") ?? "")?.textContent).toContain("El bloque crece a 4 por 6.");
   });
 
   it("se abre también cuando lo pide el menú del bloque, y Esc lo cierra", () => {

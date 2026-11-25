@@ -1,0 +1,97 @@
+/* Capa de pantalla del lienzo (CapaDePantalla.tsx): va sobre la hoja a escala y no escala. Regla de 12 columnas,
+   guías y separación pareja durante un gesto (prototipo, `.tb-maq-regla`, `.tb-guia` y `.tb-maq-sep`), y los avisos
+   de un bloque guardado fuera de su límite. */
+
+.tablero-capa-pantalla {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+}
+
+.tablero-regla {
+  position: absolute;
+  top: -18px;
+  left: 0;
+  right: 0;
+  height: 14px;
+}
+
+.tablero-regla > span {
+  position: absolute;
+  top: 0;
+  height: 14px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--module-accent, var(--pulso-primary)) 12%, transparent);
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 14px;
+  text-align: center;
+}
+
+/* Separación pareja: una línea fina entre los dos bordes y su medida en la página, como en las herramientas de
+   diseño. */
+.tablero-separacion {
+  position: absolute;
+  font-style: normal;
+}
+
+.tablero-separacion.is-x {
+  height: 0;
+  border-top: 1px solid var(--pulso-danger-solid);
+}
+
+.tablero-separacion.is-y {
+  width: 0;
+  border-left: 1px solid var(--pulso-danger-solid);
+}
+
+.tablero-separacion::after {
+  content: attr(data-medida);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: var(--pulso-danger-solid);
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  translate: -50% -50%;
+}
+
+/* Aviso de un bloque guardado fuera de su límite: al pie del bloque, por dentro, en una fila, con la frase de la tabla
+   y el paso a su alternativa. No se cambia solo. Queda sobre el borde inferior sin tocarlo: el asa de abajo se sigue
+   agarrando. En un bloque angosto la frase cede (con su texto entero en la ayuda) y el botón queda entero. */
+.tablero-aviso-limite {
+  position: absolute;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  padding: 0 var(--pulso-space-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  pointer-events: auto;
+  translate: 0 calc(-100% - var(--pulso-space-3));
+}
+
+.tablero-aviso-limite > span {
+  min-width: 0;
+  overflow: hidden;
+  padding: 2px var(--pulso-space-2);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-warn-bg);
+  box-shadow: inset 0 0 0 1px var(--pulso-warn-border);
+  color: var(--pulso-warn-fg);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tablero-aviso-limite > .pulso-button {
+  flex: none;
+}

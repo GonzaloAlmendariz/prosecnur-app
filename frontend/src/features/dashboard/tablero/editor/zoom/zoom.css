@@ -1,0 +1,19 @@
+/* Zoom del lienzo (ControlDeZoom.tsx), en el extremo derecho de la barra: los mismos botones de ícono de la barra y
+   la escala en cifras de ancho fijo, para que el grupo no salte al pasar de 56 a 100 %. */
+
+.tablero-zoom {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+}
+
+.tablero-zoom-valor {
+  min-width: 4.5ch;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+  white-space: nowrap;
+}

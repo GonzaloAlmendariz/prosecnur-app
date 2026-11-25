@@ -16,6 +16,7 @@
  */
 
 import { capasDe, conCapa } from "./bases";
+import { tamanoMinimo } from "./capacidadDeTipos";
 import { CATALOGO, tamanoPermitido } from "./catalogo";
 import { acomodar, filasOcupadas, ordenDeLectura } from "./rejilla";
 import { recorridosSinBloques } from "./escenasSinBloques";
@@ -418,10 +419,23 @@ export function actualizarBloque(t: Tablero, bloqueId: string, parche: ParcheDeB
 }
 
 /**
- * Cambia el tipo del bloque conservando su consulta (prototipo, `cambiarA`). Crece
- * hasta el ancho de partida y el alto mínimo del tipo nuevo. Un tipo sin consulta
- * (texto, imagen) la deja en `null`. Qué cambios tienen sentido lo decide
- * `modelo/compatibles.ts`; aquí no se valida.
+ * El tamaño de un bloque que pasa a ser `tipo` (auditoría del editor, E11). Si el que tiene llega al mínimo del tipo
+ * nuevo (la tabla de capacidad, `tamanoMinimo`), se queda: quien arma ya lo eligió. Si no le alcanza, el bloque toma
+ * el tamaño de partida del tipo nuevo (el del catálogo, con el que entra desde la biblioteca), sin achicar el lado que
+ * ya era mayor.
+ */
+export function tamanoAlCambiarDeTipo(p: Posicion, tipo: TipoBloque): Posicion {
+  const minimo = tamanoMinimo(tipo);
+  if (p.ancho >= minimo.ancho && p.alto >= minimo.alto) return p;
+  const c = CATALOGO[tipo];
+  const ancho = Math.min(COLS, Math.max(p.ancho, c.ancho, minimo.ancho));
+  return { ...p, col: Math.min(p.col, COLS - ancho), ancho, alto: Math.max(p.alto, c.alto, minimo.alto) };
+}
+
+/**
+ * Cambia el tipo del bloque conservando su consulta (prototipo, `cambiarA`), con el
+ * tamaño de `tamanoAlCambiarDeTipo`. Un tipo sin consulta (texto, imagen) la deja en
+ * `null`. Qué cambios tienen sentido lo decide `modelo/compatibles.ts`; aquí no se valida.
  */
 export function cambiarTipo(t: Tablero, bloqueId: string, tipo: TipoBloque): Tablero {
   const pagina = paginaDelBloque(t, bloqueId);
@@ -431,7 +445,7 @@ export function cambiarTipo(t: Tablero, bloqueId: string, tipo: TipoBloque): Tab
   return actualizarBloque(t, bloqueId, {
     tipo,
     consulta: c.conConsulta ? b.consulta : null,
-    posicion: { ...b.posicion, ancho: Math.max(b.posicion.ancho, c.ancho), alto: Math.max(b.posicion.alto, c.minAlto) },
+    posicion: tamanoAlCambiarDeTipo(b.posicion, tipo),
   });
 }
 

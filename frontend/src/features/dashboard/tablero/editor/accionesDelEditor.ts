@@ -25,9 +25,17 @@ import {
   renombrarPagina,
   renombrarTablero,
   actualizarBloque,
+  previaDeTamano,
+  tamanoAlCambiarDeTipo,
   type Alineacion,
+  type Asa,
 } from "../modelo/operaciones";
+import { cambiarConContinuidad } from "./galeria/continuidadDeTipo";
+import { tiradorConLimites } from "./limites/limitesDelTirador";
+import { pasarALaAlternativa } from "./limites/pasarALaAlternativa";
+import { mostrarPistaDelTeclado } from "./limites/pistaDelTirador";
 import { avisoDeBorrarBloques, avisoDeBorrarPagina, efectoDeBorrarBloques, escenasDeLaPagina } from "../modelo/escenasSinBloques";
+import { acomodar } from "../modelo/rejilla";
 import { rotuloCorto } from "../modelo/rotulos";
 import type { Filtro, Tablero, TipoBloque } from "../modelo/tipos";
 
@@ -76,11 +84,51 @@ export function moverSeleccion(paginaId: string, dx: number, dy: number): boolea
   return editar(moverConTeclado(doc, paginaId, ids, dx, dy));
 }
 
+/**
+ * Mayús y flechas: una columna o una fila más o menos, desde el borde derecho o el inferior, con los mismos límites
+ * que el tirador (`limites/limitesDelTirador.ts`): se detiene en el mínimo de la tabla y lo dice, o pasa a la
+ * alternativa del tipo con su aviso de deshacer. La medida y la frase quedan un momento junto al bloque.
+ */
 export function redimensionarSeleccion(paginaId: string, dw: number, dh: number): boolean {
   const doc = documento();
   const ids = useSeleccionStore.getState().ids;
   if (!doc || ids.length !== 1) return false;
-  return editar(redimensionarConTeclado(doc, paginaId, ids[0], dw, dh));
+  const pagina = doc.paginas.find((p) => p.id === paginaId);
+  const b = pagina?.bloques.find((x) => x.id === ids[0]);
+  if (!pagina || !b) return false;
+  const asa: Asa = dw ? "e" : "s";
+  const limite = tiradorConLimites(b, asa, dw, dh);
+  mostrarPistaDelTeclado(b.id, limite.pista);
+  if (limite.alternativa) {
+    const tipo = limite.alternativa;
+    const conTipo = pagina.bloques.map((x) => (x.id === b.id ? { ...x, tipo } : x));
+    const previa = previaDeTamano(conTipo, b.id, asa, limite.dc, limite.df);
+    let paso = false;
+    cambiarConContinuidad(b.id, () => {
+      paso = pasarALaAlternativa(previa, b.id, tipo);
+    });
+    return paso;
+  }
+  if (!limite.dc && !limite.df) return false;
+  return editar(redimensionarConTeclado(doc, paginaId, b.id, limite.dc, limite.df));
+}
+
+/**
+ * "Pasar a barras" en un bloque guardado fuera de su límite (E31): el bloque pasa a la alternativa que le ofrece la
+ * tabla, con el tamaño de `tamanoAlCambiarDeTipo` (el suyo si le alcanza), en un paso de deshacer y con su aviso.
+ */
+export function pasarBloqueA(bloqueId: string, tipo: TipoBloque): boolean {
+  const doc = documento();
+  const pagina = doc?.paginas.find((p) => p.bloques.some((b) => b.id === bloqueId));
+  const b = pagina?.bloques.find((x) => x.id === bloqueId);
+  if (!pagina || !b) return false;
+  const posicion = tamanoAlCambiarDeTipo(b.posicion, tipo);
+  const previa = acomodar(pagina.bloques.map((x) => (x.id === bloqueId ? { ...x, posicion } : x)), bloqueId);
+  let paso = false;
+  cambiarConContinuidad(bloqueId, () => {
+    paso = pasarALaAlternativa(previa, bloqueId, tipo);
+  });
+  return paso;
 }
 
 export function alinearSeleccion(paginaId: string, accion: Alineacion): void {
