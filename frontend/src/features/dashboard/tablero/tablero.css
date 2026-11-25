@@ -178,7 +178,8 @@
   flex-direction: column;
   gap: var(--pulso-space-3);
   width: 100%;
-  /* Aire al final del scroll: el último bloque no queda al ras del borde (QA de E1, hallazgo 8). */
+  /* Aire al final del scroll: el último bloque no queda al ras del borde (QA de E1, hallazgo 8). En edición el marco
+     ocupa el alto del cuerpo y deja un margen corto (sección Marco del editor). */
   padding-bottom: var(--pulso-space-6);
 }
 
@@ -190,50 +191,203 @@
   font-size: var(--pulso-type-body-size);
 }
 
-/* Zonas de trabajo: biblioteca (carril B), lienzo e inspector (carril B). Un solo dueño de scroll, la página:
-   las zonas laterales quedan pegadas arriba mientras se baja por el lienzo. */
-.tablero-zonas {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  align-items: start;
-  gap: var(--pulso-space-3);
-  min-width: 0;
-  /* Dónde quedan pegadas las tres columnas al bajar: el mismo sitio en que empiezan, bajo las pestañas y su franja. */
-  --tablero-pega: calc(var(--tablero-alto-pestanas) + var(--pulso-space-3));
+/* --- Marco del editor (T1 de la auditoría del editor) ------------------------------------------------------------
+
+   En edición el cuerpo del módulo no desplaza: Diseño ocupa su alto y las tres columnas tienen desplazamiento propio
+   (la lista de la biblioteca, la página dentro del lienzo, el cuerpo del inspector). Quedan fijas la fila de pestañas,
+   la barra del lienzo, el buscador de la biblioteca y la cabecera y pestañas del inspector. Anchos fijos por régimen:
+   biblioteca 280, inspector 320 (296 bajo 1280); el lienzo toma el resto. Bajo `min-height` el cuerpo del módulo vuelve
+   a desplazar, para que nada quede fuera de alcance en una ventana muy baja (regla No Scroll Jail). */
+
+.tablero-diseno[data-vista="edicion"] {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 360px;
+  /* Lo justo para que la sombra de las columnas no se corte en el borde del cuerpo. */
+  padding-bottom: var(--pulso-space-1);
 }
 
-.tablero-zonas:has(> .tablero-zona-inspector) {
-  grid-template-columns: minmax(0, 1fr) minmax(280px, 320px);
+.tablero-zonas {
+  display: grid;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "fila fila"
+    "lienzo inspector";
+  gap: var(--pulso-space-3);
 }
 
 .tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca) {
-  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr);
-}
-
-.tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca):has(> .tablero-zona-inspector) {
-  grid-template-columns: minmax(240px, 280px) minmax(0, 1fr) minmax(280px, 320px);
+  grid-template-columns: 280px minmax(0, 1fr) 320px;
+  grid-template-areas:
+    "fila fila fila"
+    "biblioteca lienzo inspector";
 }
 
 .tablero-zona {
+  display: flex;
+  flex-direction: column;
   min-width: 0;
+  min-height: 0;
+}
+
+.tablero-zona-biblioteca {
+  grid-area: biblioteca;
+  /* La biblioteca llena su columna: el alto lo da la rejilla, no un tope calculado sobre la ventana. */
+  --tablero-alto-zona: none;
+}
+
+.tablero-zona-lienzo {
+  grid-area: lienzo;
+}
+
+.tablero-zona-inspector {
+  grid-area: inspector;
+}
+
+.tablero-zona-biblioteca > .tablero-bib.pulso-panel,
+.tablero-zona-lienzo > .tablero-lienzo-marco,
+.tablero-zona-lienzo > .tablero-lienzo-marco > .tablero-lienzo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-height: 0;
+}
+
+/* Un panel del kit lleva margen abajo para apilarse; en una columna de alto completo, no. */
+.tablero-zona-biblioteca > .tablero-bib.pulso-panel,
+.tablero-zona-lienzo > .tablero-lienzo-marco > .tablero-lienzo,
+.tablero-zona-inspector > .tablero-insp.pulso-panel {
+  margin-bottom: 0;
+}
+
+/* El lienzo: barra arriba y la página que desplaza debajo. La barra ya no se pega: no hay nada que la mueva. */
+.tablero-zona-lienzo .tablero-barra-lienzo {
+  position: static;
+  flex: none;
+}
+
+.tablero-zona-lienzo .tablero-lienzo-area {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-x: hidden;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border-radius: 0 0 var(--pulso-radius-panel) var(--pulso-radius-panel);
+}
+
+/* Al llevar un bloque a la vista dentro del lienzo, un margen corto: ya no hay barras pegadas encima. */
+.tablero-zona-lienzo .tablero-celda {
+  scroll-margin-top: var(--pulso-space-3);
+}
+
+/* Fila de pestañas de página dentro del marco: no se pega ni pinta la franja de cuando el cuerpo desplazaba. */
+.tablero-fila-paginas {
+  grid-area: fila;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+/* Las pestañas conservan su ancho; si la barra está en la fila, cede primero el título del bloque y las pestañas
+   desplazan solo cuando ni así caben. */
+.tablero-diseno[data-vista="edicion"] .tablero-fila-paginas > .tablero-paginas {
+  position: static;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tablero-diseno[data-vista="edicion"] .tablero-fila-paginas:has(> .tablero-fila-paginas-barra:not(:empty)) > .tablero-paginas {
+  flex: 0 1 auto;
+}
+
+.tablero-diseno[data-vista="edicion"] .tablero-fila-paginas > .tablero-paginas::after {
+  content: none;
+}
+
+.tablero-fila-paginas-barra {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  min-width: 0;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-fila-paginas-barra:empty {
+  display: none;
+}
+
+/* Barra del lienzo: controles un tamaño más chicos que los del módulo, sin tarjeta propia. */
+.tablero-zonas .tablero-barra-lienzo {
+  min-height: 40px;
+  gap: 2px;
+  padding: var(--pulso-space-1) var(--pulso-space-3);
+}
+
+.tablero-barra-lienzo-tipo {
+  display: inline-grid;
+  flex: none;
+  place-items: center;
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-barra-lienzo-extremo {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  gap: 2px;
+  margin-left: auto;
+}
+
+@media (hover: hover) {
+  .tablero-barra-lienzo .pulso-button.is-peligro:hover {
+    color: var(--pulso-danger-fg);
+  }
+}
+
+/* Fundida con las pestañas (a poca altura): la barra es parte de la fila, sin fondo ni filetes propios. */
+.tablero-barra-lienzo.is-fundida {
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+  margin-left: var(--pulso-space-2);
+  padding: 0 0 0 var(--pulso-space-3);
+  border-radius: 0;
+  background: none;
+  /* El filete que la separa de las pestañas, sin caja propia. */
+  box-shadow: inset 1px 0 0 var(--pulso-border);
+}
+
+/* A poca altura: las pestañas y la barra del lienzo comparten fila sobre el lienzo, y las columnas laterales empiezan
+   arriba. Lo que se gana es una fila entera de alto útil (E19). */
+@media (max-height: 720px) {
+  .tablero-zonas[data-barra="en-pestanas"] {
+    grid-template-areas:
+      "fila inspector"
+      "lienzo inspector";
+  }
+
+  .tablero-zonas[data-barra="en-pestanas"][data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca) {
+    grid-template-areas:
+      "biblioteca fila inspector"
+      "biblioteca lienzo inspector";
+  }
 }
 
 /* Escritorio compacto: la biblioteca se abre sobre el lienzo, como en el prototipo a 1024, en vez de quitarle
    una columna; el inspector se angosta. El lienzo conserva su ancho útil. */
 @media (max-width: 1279px) {
-  .tablero-zonas {
+  .tablero-zonas,
+  .tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca) {
     position: relative;
-  }
-
-  .tablero-zonas:has(> .tablero-zona-inspector),
-  .tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca),
-  .tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca):has(> .tablero-zona-inspector) {
     /* El inspector conserva un ancho en que su título no se parte palabra por palabra. */
-    grid-template-columns: minmax(0, 1fr) minmax(272px, 296px);
-  }
-
-  .tablero-zonas[data-biblioteca="abierta"]:not(:has(> .tablero-zona-inspector)) {
-    grid-template-columns: minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr) 296px;
+    grid-template-areas:
+      "fila fila"
+      "lienzo inspector";
   }
 
   /* Cajón: cabe en el alto de la ventana, con su propio scroll de punta a punta, y se cierra con su botón,
@@ -247,30 +401,20 @@
     display: flex;
     flex-direction: column;
     width: min(300px, 80vw);
-    /* El scroll es del cuerpo de la biblioteca (su hoja): aquí solo se le da todo el alto del cajón. */
-    --tablero-alto-zona: none;
     overflow: hidden;
     border-radius: var(--pulso-radius-panel);
     background: var(--pulso-surface);
     box-shadow: var(--pulso-shadow-high);
   }
-
-  .tablero-zonas > .tablero-zona-lienzo {
-    grid-column: 1;
-  }
-
-  .tablero-zonas > .tablero-zona-inspector {
-    grid-column: 2;
-  }
 }
 
-.tablero-zona-biblioteca,
-.tablero-zona-inspector {
-  position: sticky;
-  top: var(--tablero-pega);
-  /* Lo que queda bajo la columna pegada: la barra de la app, la del módulo, las pestañas y el margen de abajo. Con menos,
-     el final de la lista caía fuera de la ventana. */
-  --tablero-alto-zona: calc(100dvh - 232px);
+@media (max-width: 1279px) and (max-height: 720px) {
+  .tablero-zonas[data-barra="en-pestanas"],
+  .tablero-zonas[data-barra="en-pestanas"][data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca) {
+    grid-template-areas:
+      "fila inspector"
+      "lienzo inspector";
+  }
 }
 
 .tablero-cajon-velo {

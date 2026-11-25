@@ -16,6 +16,7 @@ import { useDestinoDeArrastre } from "./arrastre/useDestinoDeArrastre";
 import Biblioteca from "./biblioteca/Biblioteca";
 import { useBibliotecaADemanda } from "./biblioteca/useBibliotecaADemanda";
 import Inspector from "./inspector/Inspector";
+import { ALTURA_BAJA, RanuraDeLaBarra } from "./BarraLienzo";
 import { Lienzo } from "./Lienzo";
 import { ID_PANEL_PAGINA, idDePestana, PestanasDePagina } from "./PestanasDePagina";
 
@@ -66,35 +67,52 @@ export type EditorDisenoProps = {
  * Diseño: las páginas como pestañas (ADR 0151 §9) y, debajo, las zonas de trabajo del
  * prototipo aprobado: la biblioteca a la izquierda (se abre desde la barra), el lienzo
  * al centro y el inspector a la derecha. En Vista previa queda la página del lector.
+ *
+ * Marco (T1 de la auditoría del editor): en edición el cuerpo del módulo no desplaza; las
+ * tres columnas ocupan el alto que queda y cada una desplaza lo suyo (la lista de la
+ * biblioteca, la página dentro del lienzo, el cuerpo del inspector). A poca altura
+ * (`ALTURA_BAJA`) las pestañas van solo sobre el lienzo, con la barra del lienzo en su
+ * fila, y las columnas laterales suben hasta arriba.
  */
 /** Ancho desde el que la biblioteca deja de ser columna y se abre como cajón sobre el lienzo. */
 const CONSULTA_COMPACTA = "(max-width: 1279px)";
 
-function useCompacto(): boolean {
-  const [compacto, setCompacto] = useState(() => typeof window !== "undefined" && (window.matchMedia?.(CONSULTA_COMPACTA).matches ?? false));
+function useConsulta(consulta: string): boolean {
+  const [cumple, setCumple] = useState(() => typeof window !== "undefined" && (window.matchMedia?.(consulta).matches ?? false));
   useEffect(() => {
-    const consulta = window.matchMedia?.(CONSULTA_COMPACTA);
-    if (!consulta) return undefined;
-    const alCambiar = () => setCompacto(consulta.matches);
-    consulta.addEventListener?.("change", alCambiar);
-    return () => consulta.removeEventListener?.("change", alCambiar);
-  }, []);
-  return compacto;
+    const lista = window.matchMedia?.(consulta);
+    if (!lista) return undefined;
+    const alCambiar = () => setCumple(lista.matches);
+    alCambiar();
+    lista.addEventListener?.("change", alCambiar);
+    return () => lista.removeEventListener?.("change", alCambiar);
+  }, [consulta]);
+  return cumple;
 }
 
 export function EditorDiseno(props: EditorDisenoProps) {
   const { tablero, pagina, fuente, retirada, onPagina, vistaPrevia } = props;
   const bibliotecaAbierta = useSeleccionStore((s) => s.bibliotecaAbierta);
-  const compacto = useCompacto();
+  const compacto = useConsulta(CONSULTA_COMPACTA);
+  // A poca altura la barra del lienzo se dibuja en la fila de pestañas (E19): una fila menos sobre el lienzo.
+  const bajo = useConsulta(ALTURA_BAJA);
+  const [ranura, setRanura] = useState<HTMLDivElement | null>(null);
   useBibliotecaADemanda(compacto);
   const cajon = compacto && bibliotecaAbierta && !vistaPrevia;
   const cerrarBiblioteca = () => useSeleccionStore.getState().alternarBiblioteca(false);
   const zonas = useRef<HTMLDivElement | null>(null);
-  // El cajón empieza donde empiezan las zonas en pantalla y llega hasta abajo: cabe en el alto disponible.
+  // El cajón empieza donde empieza el inspector en pantalla y llega hasta abajo: cabe en el alto disponible.
   const [arribaDelCajon, setArribaDelCajon] = useState(0);
   useLayoutEffect(() => {
-    if (cajon && zonas.current) setArribaDelCajon(Math.max(12, Math.round(zonas.current.getBoundingClientRect().top)));
-  }, [cajon]);
+    const columna = zonas.current?.querySelector(".tablero-zona-inspector") ?? zonas.current;
+    if (cajon && columna) setArribaDelCajon(Math.max(12, Math.round(columna.getBoundingClientRect().top)));
+  }, [cajon, bajo]);
+
+  // Cada página abre arriba: el lienzo es quien desplaza la página, no el cuerpo del módulo.
+  useLayoutEffect(() => {
+    const area = zonas.current?.querySelector<HTMLElement>(".tablero-lienzo-area");
+    if (area) area.scrollTop = 0;
+  }, [pagina.id]);
 
   // Cajón abierto en escritorio compacto: Esc lo cierra (antes que los atajos del lienzo).
   useEffect(() => {
@@ -122,7 +140,7 @@ export function EditorDiseno(props: EditorDisenoProps) {
     <div className="tablero-diseno" data-vista={vistaPrevia ? "previa" : "edicion"} {...(vistaPrevia ? atributosDeTema(tablero.tema) : {})}>
       <ColoresPorLista tablero={tablero} fuente={fuente} />
       {props.cabecera}
-      <PestanasDePagina tablero={tablero} pagina={pagina} fuente={fuente} editable={!vistaPrevia} onPagina={onPagina} />
+      {vistaPrevia ? <PestanasDePagina tablero={tablero} pagina={pagina} fuente={fuente} editable={false} onPagina={onPagina} /> : null}
       {retirada ? (
         <p className="tablero-diseno-aviso" role="status">
           La página del enlace ya no existe en el tablero; se abrió la primera.
@@ -151,14 +169,21 @@ export function EditorDiseno(props: EditorDisenoProps) {
           ref={zonas}
           className="tablero-zonas"
           data-biblioteca={bibliotecaAbierta ? "abierta" : "cerrada"}
+          data-barra={bajo ? "en-pestanas" : "en-lienzo"}
+          data-qa-geometry-group="tablero/diseno/columnas"
+          data-qa-geometry-contract="intrinsic"
           style={cajon ? ({ "--tablero-cajon-arriba": `${arribaDelCajon}px` } as CSSProperties) : undefined}
         >
+          <div className="tablero-fila-paginas">
+            <PestanasDePagina tablero={tablero} pagina={pagina} fuente={fuente} editable onPagina={onPagina} />
+            <div ref={setRanura} className="tablero-fila-paginas-barra" />
+          </div>
           {cajon ? (
             // Tocar fuera del cajón lo cierra. Fuera del orden del Tab: con el teclado se cierra con Esc o con su botón.
             <button type="button" className="tablero-cajon-velo" aria-label="Cerrar biblioteca" tabIndex={-1} onClick={cerrarBiblioteca} />
           ) : null}
           {bibliotecaAbierta ? (
-            <aside className={`tablero-zona tablero-zona-biblioteca${cajon ? " is-cajon" : ""}`} aria-label="Biblioteca">
+            <aside className={`tablero-zona tablero-zona-biblioteca${cajon ? " is-cajon" : ""}`} aria-label="Biblioteca" data-qa-geometry-member>
               {cajon ? (
                 <div className="tablero-cajon-cabecera">
                   <BotonCerrar aria-label="Cerrar biblioteca" onClick={cerrarBiblioteca} />
@@ -167,7 +192,8 @@ export function EditorDiseno(props: EditorDisenoProps) {
               <Biblioteca tablero={tablero} pagina={pagina} fuente={fuente} />
             </aside>
           ) : null}
-          <ZonaDelLienzo {...panel} className="tablero-zona tablero-zona-lienzo">
+          <ZonaDelLienzo {...panel} className="tablero-zona tablero-zona-lienzo" data-qa-geometry-member>
+            <RanuraDeLaBarra.Provider value={bajo ? ranura : null}>
             <Lienzo
               tablero={tablero}
               pagina={pagina}
@@ -180,8 +206,9 @@ export function EditorDiseno(props: EditorDisenoProps) {
               bases={props.bases}
               movimientoReducido={props.movimientoReducido}
             />
+            </RanuraDeLaBarra.Provider>
           </ZonaDelLienzo>
-          <aside className="tablero-zona tablero-zona-inspector" aria-label="Inspector">
+          <aside className="tablero-zona tablero-zona-inspector" aria-label="Inspector" data-qa-geometry-member>
             <Inspector tablero={tablero} pagina={pagina} fuente={fuente} cargas={props.cargas} bases={props.bases} />
           </aside>
         </div>

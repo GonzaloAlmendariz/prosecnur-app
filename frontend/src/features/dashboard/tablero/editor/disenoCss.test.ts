@@ -1,5 +1,5 @@
 /**
- * Acabado de Diseño que se lee en la hoja: las tres columnas quedan pegadas en el mismo sitio en que empiezan, los
+ * Acabado de Diseño que se lee en la hoja: las tres columnas ocupan el alto y desplazan lo suyo, los
  * menús son rectos, las pestañas responden al puntero y el tono del módulo no llega al indicador de sección del shell.
  */
 import { readFileSync } from "node:fs";
@@ -10,7 +10,6 @@ import { describe, expect, it } from "vitest";
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const leer = (rel: string) => readFileSync(path.join(aqui, rel), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const tablero = leer("../tablero.css");
-const lienzo = leer("lienzo.css");
 const pestanas = leer("pestanas.css");
 const biblioteca = leer("biblioteca/biblioteca.css");
 const inspector = leer("inspector/inspector.css");
@@ -23,13 +22,40 @@ function regla(texto: string, inicio: string): string {
 }
 
 describe("las tres columnas de Diseño", () => {
-  it("la biblioteca, la barra del lienzo y el inspector se pegan en el mismo sitio", () => {
-    expect(regla(tablero, ".tablero-zona-biblioteca,\n.tablero-zona-inspector {")).toContain("top: var(--tablero-pega)");
-    expect(regla(lienzo, ".tablero-barra-lienzo {")).toContain("top: calc(var(--tablero-pega) + 1px)");
-    // El mismo sitio en que empiezan: las pestañas y la separación de la sección.
-    expect(regla(tablero, ".tablero-zonas {")).toContain("--tablero-pega: calc(var(--tablero-alto-pestanas) + var(--pulso-space-3))");
-    expect(regla(tablero, ".tablero-diseno {\n  display: flex")).toContain("gap: var(--pulso-space-3)");
-    expect(regla(pestanas, '.tablero-diseno[data-vista="edicion"] .tablero-paginas::after {')).toContain("height: var(--pulso-space-3)");
+  // Marco del editor (T1 de la auditoría del editor, E5 y E18): el cuerpo del módulo no desplaza en edición; las tres
+  // columnas ocupan el alto que queda y cada una desplaza lo suyo. Nada se pega, porque nada las mueve.
+  it("Diseño ocupa el alto del cuerpo y las columnas llenan su fila de la rejilla", () => {
+    const edicion = regla(tablero, '.tablero-diseno[data-vista="edicion"] {');
+    expect(edicion).toContain("height: 100%");
+    expect(edicion).toMatch(/min-height: \d+px/);
+    const zonas = regla(tablero, ".tablero-zonas {");
+    expect(zonas).toContain("grid-template-rows: auto minmax(0, 1fr)");
+    expect(zonas).toContain("min-height: 0");
+    expect(regla(tablero, ".tablero-zona {")).toMatch(/flex-direction: column[\s\S]*min-height: 0/);
+    expect(tablero).not.toMatch(/\.tablero-zona-(biblioteca|inspector)[^{]*\{[^}]*position: sticky/);
+  });
+
+  it("los anchos son fijos por régimen: 280, resto y 320; 296 bajo 1280", () => {
+    expect(regla(tablero, ".tablero-zonas {")).toContain("grid-template-columns: minmax(0, 1fr) 320px");
+    expect(regla(tablero, '.tablero-zonas[data-biblioteca="abierta"]:has(> .tablero-zona-biblioteca) {')).toContain(
+      "grid-template-columns: 280px minmax(0, 1fr) 320px",
+    );
+    expect(tablero).toMatch(/@media \(max-width: 1279px\)[\s\S]*grid-template-columns: minmax\(0, 1fr\) 296px/);
+  });
+
+  it("la página desplaza dentro del lienzo y el inspector ocupa siempre el alto completo", () => {
+    expect(regla(tablero, ".tablero-zona-lienzo .tablero-lienzo-area {")).toMatch(/min-height: 0[\s\S]*overflow-y: auto/);
+    expect(regla(tablero, ".tablero-zona-lienzo .tablero-barra-lienzo {")).toContain("position: static");
+    const insp = regla(inspector, ".tablero-zona-inspector > .tablero-insp.pulso-panel {");
+    expect(insp).toContain("flex: 1 1 auto");
+    expect(insp).toContain("max-height: none");
+    // La fila de pestañas no se pega ni pinta su franja dentro del marco.
+    expect(regla(tablero, '.tablero-diseno[data-vista="edicion"] .tablero-fila-paginas > .tablero-paginas::after {')).toContain("content: none");
+  });
+
+  it("a poca altura la barra comparte fila con las pestañas y las columnas laterales empiezan arriba", () => {
+    expect(tablero).toMatch(/@media \(max-height: 720px\)[\s\S]*"biblioteca fila inspector"/);
+    expect(tablero).toMatch(/@media \(max-height: 720px\)[\s\S]*"fila inspector"/);
   });
 
   it("la biblioteca y el inspector llevan 16 a los lados y 12 arriba", () => {
