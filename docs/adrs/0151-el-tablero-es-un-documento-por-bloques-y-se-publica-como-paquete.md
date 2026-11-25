@@ -449,10 +449,27 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
   como en la app. Los menús de la sala (esfera, "Más", opción) no son paneles direccionables: viven dentro del panel
   Presentar, y el visor no usa el enrutador de la app.
 - El paquete sigue en `paquete/v1` y gana dos campos, que un visor anterior ignora: `sin_respuesta_en_cruce`
-  `{variable, casos, estado, motivo}` en todo resultado de un cruce (casos sin ponderar; en protección estricta va
-  protegido con la regla de las celdas) y `base_datos`, como código, en cada entrada de `categorias_de_comparar`. Sin
-  el campo, el visor no escribe la nota de casos sin respuesta. En protección estricta ningún aviso debe publicar el
-  número que el campo oculta. Quedan fuera, porque pedirían ampliar más el paquete: "Frente al total" en un estado
+  `{variable, casos, estado, motivo}` en todo resultado de un cruce (casos sin ponderar; se publica con su número siempre que el cruce publique su base, también en protección estricta y
+  cuando son de 1 a 4 casos; va `suprimida` con el motivo `base_suprimida` si el cruce no publica su base, y `no_se_cuenta`
+  si la pregunta de los grupos es de respuesta múltiple) y `base_datos`, como código, en cada entrada de `categorias_de_comparar`. Sin
+  el campo, el visor no escribe la nota de casos sin respuesta. Decisión del dueño del producto del 2026-11-25: los casos sin respuesta de un cruce no
+  son una cifra protegida cuando el cruce publica su base. El número sale restando bases que el resultado publica por
+  diseño (la base del cruce menos las de sus grupos), y que alguien no haya respondido no dice la respuesta de nadie.
+  Medido antes de decidir, sobre la base analítica: tenían de 1 a 4 casos sin respuesta 0 de 484 cruces en un estudio
+  de referencia y 603 de 7,056 (8.5 %) en otro de 172 casos. El aviso `grupos_sobre_otra_base` escribe ese mismo número,
+  y con la misma regla van los casos con un valor que no es ningún grupo (`segmento_sin_columna`), los casos sin
+  respuesta de un mapa y, en una cifra sin filtro, los casos que quita una exclusión de Cruces. La regla no alcanza a
+  los conteos de quienes dieron una respuesta concreta, que siguen la regla de las celdas: la base de un grupo con
+  menos casos que el mínimo, los casos de una opción sin área del mapa y los casos que una exclusión de Cruces quita
+  dentro de un filtro. Si el campo no se publica, ningún aviso escribe su número. El motivo `menos_del_minimo` deja de
+  producirse; un paquete publicado antes puede traerlo y se lee por `estado`.
+- `territorio.cuentas` del resultado de un mapa (cobertura, resultado y áreas ordenadas) gana cuatro campos, iguales
+  en los tres para una misma variable territorial y un mismo estado, en casos sin ponderar con el filtro vigente:
+  `casos_total` (el mismo conteo del bloque Cifra de casos y de `indice.resumen.casos_por_estado`), `casos_en_mapa`,
+  `casos_fuera` y `casos_fuera_por_motivo` (tres entradas `{motivo, casos, estado}` en este orden: `sin_respuesta`,
+  `sin_ubigeo`, `sin_poligono`). Suman por construcción. En protección estricta, `sin_respuesta` sigue la decisión de
+  arriba; los demás cuentan a quienes respondieron y siguen la regla de las celdas. No son la base de la cifra de un
+  mapa de resultado, que cuenta además quién respondió su pregunta. Quedan fuera, porque pedirían ampliar más el paquete: "Frente al total" en un estado
   filtrado y comparar con un filtro puesto.
 - Precisión: las rutas del tablero y el paquete escriben los números con 15 cifras significativas
   (`TABLERO_JSON_DIGITOS`). El redondeo se hace una sola vez, al mostrar.
