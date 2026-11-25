@@ -677,18 +677,18 @@ Regla desde ahora: toda verificación de pantalla del tablero trae su comparaci�
 
 | # | Defecto nuevo | Dónde | Estado |
 |---|---|---|---|
-| S1 | REGRESIÓN: el bloque de cruce de una página sale sin barras (pista de 0 px); en escenas se dibuja | `bloques/bloques.css`, regla que usa `--tb-paso` sin respaldo | en curso |
-| S2 | Mapa de calor sin columnas y sin aviso: el motor entrega las partes sin segmento | motor y `bloques/MapaCalor.tsx` | motor hecho (`00536eef4`: cada parte llega cruzada); falta ver el bloque con la forma nueva |
-| S3 | Una escala comparada dice "Sin cifra, menos de 5 casos" con cientos de casos | `bloques/comparado/*` | en curso en bloques. No era del motor: con `partes`, el resultado de arriba lleva la base vacía por contrato y los dibujos comparados decidían sobre él |
+| S1 | REGRESIÓN: el bloque de cruce de una página sale sin barras (pista de 0 px); en escenas se dibuja | `bloques/bloques.css`, regla que usa `--tb-paso` sin respaldo | hecho (`131ea166c`): la regla usaba una medida sin respaldo; contrato y medidor nuevos lo detectan. Visto por el lead en el banco de pruebas |
+| S2 | Mapa de calor sin columnas y sin aviso: el motor entrega las partes sin segmento | motor y `bloques/MapaCalor.tsx` | motor hecho (`00536eef4`: cada parte llega cruzada); el bloque dibuja las columnas (`131ea166c`); falta el aviso por fila cuando solo algunas partes llegan sin grupos (en curso) |
+| S3 | Una escala comparada dice "Sin cifra, menos de 5 casos" con cientos de casos | `bloques/comparado/*` | hecho (`131ea166c`, `comparado/sinCifra.ts`). No era del motor: con `partes`, el resultado de arriba lleva la base vacía por contrato y los dibujos comparados decidían sobre él |
 | S4 | La fila de cifras no se puede poner en foco | sala | pendiente |
 | S5 | La nota de la tarjeta escribe el código de la variable y "por aula" en un estudio sin aulas | motor | hecho (`00536eef4`); sin ver en pantalla |
 | S6 | CIFRA: una múltiple con cruce devuelve el total sin segmentar y sin aviso | motor | hecho (`00536eef4`): frecuencia y múltiple con segmento se calculan como cruce; media y conteo con segmento fallan con su causa (`medida_sin_segmento`). Falta que el frontend escriba esa causa |
-| S7 | En la lista del mapa un nombre de tres líneas se monta con la fila siguiente | `bloques/Mapa.tsx` | en curso |
-| S8 | El conmutador del mapa de resultado cambia de nombre según el ancho | `bloques/Mapa.tsx` | en curso |
-| S9 | En los paneles de mapa comparado los rótulos son diminutos y se pisan | `bloques/comparado/MapasPorGrupo.tsx` | pendiente |
+| S7 | En la lista del mapa un nombre de tres líneas se monta con la fila siguiente | `bloques/Mapa.tsx` | hecho (`131ea166c`) según el agente; sin ver por el lead |
+| S8 | El conmutador del mapa de resultado cambia de nombre según el ancho | `bloques/Mapa.tsx` | hecho (`131ea166c`): "Casos" y "Porcentaje" o "Promedio" en cualquier ancho |
+| S9 | En los paneles de mapa comparado los rótulos son diminutos y se pisan | `bloques/comparado/MapasPorGrupo.tsx` | en curso |
 | S10 | La escena de un gráfico a todo el ancho, comparada, usa dos tercios | composición de la escena | pendiente |
 | S11 | Cambiar la escena en la dirección con la sala abierta no cambia de escena | Presentar | pendiente |
-| S12 | La ficha técnica como bloque se titula "Casos" y deja la caja vacía | `bloques/FichaTecnica.tsx` | en curso |
+| S12 | La ficha técnica como bloque se titula "Casos" y deja la caja vacía | `bloques/FichaTecnica.tsx` | hecho (`131ea166c`) según el agente; sin ver por el lead |
 | S13 | El resumen del paquete dice 0 recorridos y a la vez que viajan 2 | motor | hecho (`00536eef4`): `recorridos.avisos` aparte de la cuenta. Falta que Publicación lo lea |
 | S14 | Error de página al ir y volver del foco ("La vista de armado se monta dentro de ProveedorDeArmado"), visto con trabajo ajeno a medias | `recorridos/` | por reproducir |
 
