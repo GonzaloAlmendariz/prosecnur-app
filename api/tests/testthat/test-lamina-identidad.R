@@ -58,7 +58,7 @@ test_that("«Cómo leer este informe: Top Two Box» sale como la lámina 19, con
   x <- lam[[1]]
   expect_identical(.id_txt(x, "Titulo lamina"), "Top Two Box")
   expect_identical(.id_txt(x, "Antetitulo lamina"), "CÓMO LEER ESTE INFORME")
-  expect_match(.id_txt(x, "ttb:texto"), "^Es la suma de los dos valores superiores")         # el texto del recetario, no el viejo
+  expect_match(.id_txt(x, "ttb:texto"), "^El Top Two Box es la suma de los dos valores superiores")   # el texto del recetario, no el viejo
   expect_identical(.id_txt(x, "ttb:cifra"), "90%"); expect_identical(.id_txt(x, "ttb:suma"), "35% + 55%")
   expect_identical(.id_txt(x, "leyenda:texto"), paste0(1:4, "  ", .std_valor("ppt", "paletas", "likert", "rotulos")[1:4]))
   expect_identical(.id_txt(lam[[2]], "ttb:cifra"), "70%"); expect_identical(.id_txt(lam[[2]], "ttb:texto"), "Mi lectura propia.")
@@ -77,6 +77,14 @@ test_that("el redondeo sale en dos láminas como la 20 y la 21, con las mismas c
   expect_identical(.id_txt(lam[[2]], "Titulo lamina"), "Redondeo del resto mayor")
   expect_identical(.id_txt(lam[[1]], "Antetitulo lamina"), "CÓMO LEER ESTE INFORME")
   expect_true("101%" %in% .id_txt(lam[[1]], "redondeo:suma"))
+  # CCSS v7.38: las filas se nombran "Porcentaje exacto" y "Gráfico del informe", y la suma resaltada no lleva nota debajo.
+  expect_identical(.id_txt(lam[[1]], "redondeo:fila"), c("Porcentaje exacto", "Gráfico del informe"))
+  expect_identical(.id_txt(lam[[2]], "redondeo:fila")[c(1, 4)], c("Porcentaje exacto", "Gráfico del informe"))
+  expect_length(.id_txt(lam[[1]], "redondeo:nota"), 0L)
+  expect_false(any(grepl("muestra el gráfico", unlist(lapply(lam, function(l) xml2::xml_text(xml2::xml_find_all(l, "//a:t")))), fixed = TRUE)))
+  cuatro <- .id_mazo(list(a = p_slide_redondeo(casos = c(1, 7, 60, 110), etiquetas = c("Totalmente en desacuerdo", "En desacuerdo", "De acuerdo", "Totalmente de acuerdo"))))
+  expect_identical(.id_txt(cuatro[[1]], "redondeo:suma"), c("100%", "101%"))
+  expect_identical(.id_txt(cuatro[[1]], "redondeo:cifra")[5:8], c("1%", "4%", "34%", "62%"))
   expect_length(xml2::xml_find_all(lam[[2]], "//p:sp[p:nvSpPr/p:cNvPr[@name='redondeo:marca']]"), 6L)   # tres restos × dos filas
   expect_identical(.id_txt(lam[[2]], "Folio lamina"), "2"); expect_identical(.id_txt(lam[[4]], "redondeo:texto"), "Mi nota propia.")
   expect_identical(.id_txt(lam[[2]], "redondeo:nota"), "Faltan tres puntos: van a los tres restos más grandes. El 0.56% queda en 0%.")

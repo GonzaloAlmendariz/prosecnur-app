@@ -105,7 +105,7 @@
 
   if (lleva("top_two_box")) {
   doc <- sec(doc, "Top Two Box")
-  doc <- .word_cuerpo(doc, "Es la suma de los dos valores superiores de la escala. Resume en una cifra el acuerdo de cada grupo y permite compararlo entre públicos y con mediciones de otros años.", mantener = TRUE)
+  doc <- .word_cuerpo(doc, "El Top Two Box es la suma de los dos valores superiores de la escala. Permite comparar el acuerdo entre públicos y con mediciones de otros años.", mantener = TRUE)
   doc <- fig(doc, "Cómo se calcula el Top Two Box", .word_g_box_explica(c(5, 5, 35, 55), TRUE))
   }
   if (isTRUE(con_bottom) && lleva("bottom_two_box")) {
@@ -120,14 +120,14 @@
   doc <- .word_cuerpo(doc, "Las cifras se muestran en enteros. Hay dos maneras de redondear y el informe dice cuál usa. Las dos tablas usan el mismo ejemplo: 1, 7, 60, 110 y 0 casos de 178.", mantener = TRUE)
   n_r <- c(1, 7, 60, 110, 0); ex <- 100 * n_r / sum(n_r); std <- floor(ex + 0.5); ent <- floor(ex); rest <- ex - ent
   faltan <- 100 - sum(ent); suben <- order(-rest)[seq_len(faltan)]; res <- ent; res[suben] <- res[suben] + 1
-  t_std <- as.data.frame(rbind(c("Valor exacto", sprintf("%.2f%%", ex), "100%"), c("Redondeo estándar", paste0(std, "%"), paste0(sum(std), "%"))))
+  t_std <- as.data.frame(rbind(c("Porcentaje exacto", sprintf("%.2f%%", ex), "100%"), c("Gráfico del informe", paste0(std, "%"), paste0(sum(std), "%"))))
   names(t_std) <- c(" ", cab, "Suma")
-  doc <- .word_cuerpo(doc, "Redondeo estándar. Cada porcentaje se redondea por separado: desde 0.5 sube y por debajo baja. Cada cifra queda lo más cerca posible de su valor exacto, pero la suma puede dar 99% o 101%.", mantener = TRUE)
+  doc <- .word_cuerpo(doc, "Redondeo estándar. Cada porcentaje se redondea por separado al entero más cercano: desde 0.5 sube y por debajo baja. Por eso la suma de las cifras de un gráfico puede dar 99% o 101%.", mantener = TRUE)
   ft <- .word_ft_base(t_std, c(1.5, rep(0.85, 5), 0.6), size = 9) |> flextable::align(j = 2:7, align = "center", part = "all") |> flextable::bold(i = 2) |>
     flextable::color(i = 2, j = 7, color = coral) |> flextable::fontsize(size = 8.5, part = "header")
-  doc <- tab(doc, "Redondeo estándar", ft, sprintf("Base: ejemplo de 178 casos. La suma queda en %d%% porque cada cifra se redondeó por su cuenta.", sum(std)))
-  t_rm <- as.data.frame(rbind(c("Valor exacto", sprintf("%.2f%%", ex), "100%"), c("Parte entera", paste0(ent, "%"), paste0(sum(ent), "%")),
-                              c("Resto decimal", sprintf("%.2f", rest), ""), c("Resultado", paste0(res, "%"), paste0(sum(res), "%"))))
+  doc <- tab(doc, "Redondeo estándar", ft, "Base: ejemplo de 178 casos.")
+  t_rm <- as.data.frame(rbind(c("Porcentaje exacto", sprintf("%.2f%%", ex), "100%"), c("Parte entera", paste0(ent, "%"), paste0(sum(ent), "%")),
+                              c("Resto decimal", sprintf("%.2f", rest), ""), c("Gráfico del informe", paste0(res, "%"), paste0(sum(res), "%"))))
   names(t_rm) <- c(" ", cab, "Suma")
   ft <- .word_ft_base(t_rm, c(1.5, rep(0.85, 5), 0.6), size = 9) |> flextable::align(j = 2:7, align = "center", part = "all") |> flextable::bold(i = 4) |>
     flextable::fontsize(size = 8.5, part = "header") |> flextable::color(i = 2, j = 7, color = coral)

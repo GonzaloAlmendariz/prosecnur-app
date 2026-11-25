@@ -125,8 +125,8 @@
   bases <- paste(vapply(lectura$bases, function(b) sprintf("%s: %s", b$cruce, paste(sprintf("%s %s", b$grupos, format(b$n, big.mark = ",")), collapse = ", ")), ""),
                  collapse = ". ")
   list(
-    frase_ppt = sprintf(paste0("Las tarjetas muestran los grupos de %s que se diferencian del resto en una respuesta. ",
-                               "Aparecen solo si la diferencia es de al menos %s puntos y la prueba estadística la confirma."),
+    frase_ppt = sprintf(paste0("Los recuadros de diferencias presentan los grupos de %s que se diferencian del resto en al menos %s ",
+                               "puntos, siempre que la prueba estadística lo confirme."),
                         pub, format(umbral)),
     metodo_ppt = sprintf("%s con corrección de %s. Se muestran hasta %s diferencias por gráfico y las demás están en las tablas de cruces.",
                          if (rao) sprintf("Prueba de Rao-Scott por %s", aula) else "Prueba z de diferencia de proporciones",
@@ -135,8 +135,8 @@
     nivel_1 = "99% de confianza", nivel_2 = paste(.tarjetas_confianza(regla), "de confianza"),
     rotulo_total = paste("Total de", pub), rotulo_grupos = "Grupos que se diferencian del resto",
     parrafos_word = c(
-      sprintf(paste0("Junto a algunos gráficos se presentan tarjetas con las diferencias entre grupos de %s según %s. ",
-                     "Cada tarjeta muestra, en primer lugar, el resultado del total de %s y, debajo, los grupos cuyo ",
+      sprintf(paste0("Junto a algunos gráficos se presentan recuadros de diferencias entre grupos de %s según %s. ",
+                     "Cada recuadro presenta, en primer lugar, el resultado del total de %s y, debajo, los grupos cuyo ",
                      "resultado se diferencia del resto, como se muestra en la siguiente imagen."), pub, cruces_txt, pub),
       NA_character_,   # la imagen va aquí
       sprintf(paste0("El triángulo hacia arriba indica que el porcentaje del grupo es mayor que el del resto de %s, y el ",

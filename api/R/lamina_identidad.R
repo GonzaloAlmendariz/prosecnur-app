@@ -107,8 +107,8 @@
 .TTB_TEXTO_MOTOR <- paste("Con el fin de hacer la lectura de datos de forma más amigable, se plantea la suma de los dos valores superiores",
                           "de la escala, comúnmente llamada top two box. Esta suma permite comparar de manera más rápida y eficiente los",
                           "datos entre categorías o con mediciones de otros años.")
-.TTB_TEXTO_RECETARIO <- paste("Es la suma de los dos valores superiores de la escala. Resume en una cifra el acuerdo de cada grupo",
-                              "y permite compararlo entre actores y con mediciones de otros años.")
+.TTB_TEXTO_RECETARIO <- paste("El Top Two Box es la suma de los dos valores superiores de la escala. Permite comparar el acuerdo",
+                              "entre grupos y con mediciones de otros años.")
 
 #' Lámina «Top Two Box» del recetario
 #'
@@ -223,7 +223,7 @@
     lz <- .lam_lienzo()
     .lam_txt(lz, texto, ml, yt, ac, 0.75, .std_pt("cuerpo"), azul, nombre = "redondeo:texto")
     yf <- .lam_redondeo_matriz(lz, et, cols, filas, y0)
-    .lam_txt(lz, nota, ml, yf + 0.12, ac, 0.32, 13, coral, bold = TRUE, nombre = "redondeo:nota")
+    if (!is.null(nota)) .lam_txt(lz, nota, ml, yf + 0.12, ac, 0.32, 13, coral, bold = TRUE, nombre = "redondeo:nota")
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:redondeo")
     por_lamina(.lam_pie(doc, pie, fol))
   }
@@ -236,11 +236,11 @@
   if (metodo %in% c("ambos", "estandar")) {
     s <- sum(C$estandar)
     doc <- una(doc, t_propio %||% "Redondeo estándar",
-               propio %||% "Cada porcentaje se redondea por separado: desde 0.5 sube y por debajo baja. Cada cifra queda lo más cerca posible de su valor exacto, pero la suma puede dar 99% o 101%.",
-               list(list(t = "Valor exacto", d = dos(C$exacto), s = "100%"),
-                    list(t = "Redondeo estándar", d = pct(C$estandar), s = pct(s), negrita = TRUE)), yt + 1.35,
-               if (s != 100) sprintf("En este ejemplo la suma queda en %d%%: cada cifra se redondeó por su cuenta.", s)
-               else "En este ejemplo la suma da 100%, pero con otros casos puede dar 99% o 101%.", folio)
+               propio %||% "Cada porcentaje se redondea por separado al entero más cercano: desde 0.5 sube y por debajo baja. Por eso la suma de las cifras de un gráfico puede dar 99% o 101%.",
+               # Sin nota bajo la tabla: la suma resaltada ya dice cuánto da (CCSS v7.38, "evitemos ... AI slop").
+               list(list(t = "Porcentaje exacto", d = dos(C$exacto), s = "100%"),
+                    list(t = "Gráfico del informe", d = pct(C$estandar), s = pct(s), negrita = TRUE)), yt + 1.35,
+               NULL, folio)
     partes <- partes + 1L
   }
   if (metodo %in% c("ambos", "resto_mayor")) {
@@ -254,10 +254,10 @@
     if (length(cero)) nota <- paste(nota, sprintf("El %.2f%% queda en 0%%.", C$exacto[cero[1]]))
     doc <- una(doc, if (!is.null(t_propio) && partes == 0L) t_propio else "Redondeo del resto mayor",
                if (!is.null(propio) && partes == 0L) propio else "Primero se toma la parte entera de cada porcentaje. Los puntos que faltan para llegar a 100 se dan, uno por uno, a las categorías con el resto decimal más grande. La suma siempre da 100%.",
-               list(list(t = "Valor exacto", d = dos(C$exacto), s = "100%"),
+               list(list(t = "Porcentaje exacto", d = dos(C$exacto), s = "100%"),
                     list(t = "Parte entera", d = pct(C$entera), s = pct(sum(C$entera))),
                     list(t = "Resto decimal", d = sprintf("%.2f", C$resto), marcar = C$suben),
-                    list(t = "Resultado", d = pct(C$resultado), s = pct(sum(C$resultado)), negrita = TRUE, marcar = C$suben)), yt + 1.05,
+                    list(t = "Gráfico del informe", d = pct(C$resultado), s = pct(sum(C$resultado)), negrita = TRUE, marcar = C$suben)), yt + 1.05,
                nota, if (is.null(folio)) NULL else folio + partes)
     partes <- partes + 1L
   }
