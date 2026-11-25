@@ -73,7 +73,7 @@ function conBases(tipo: TipoBloque, Propio: ComponentType<BloqueProps>): Compone
   if (!envuelto) {
     const Envuelto = (props: BloqueProps) => {
       if (comparaBases(props.bloque)) return createElement(CompararBases, props);
-      // Un gráfico de resumen (brecha entre grupos, pregunta filtro y subpregunta) lo dibuja el suyo, con su capacidad.
+      // Un gráfico de resumen (brecha, filtro y subpregunta, panorama, fortalezas y alertas) lo dibuja el suyo, con su capacidad.
       const resumen = dibujoDelResumen(props);
       if (resumen?.dibujo === "propio") return createElement(resumen.componente, props);
       if (resumen?.dibujo === "alternativa") {

@@ -602,7 +602,7 @@ describe("normalizarTablero: catálogos y claves iguales a los de R, en los dos 
   it("ninguna lista de claves de TypeScript queda sin su par en R", () => {
     expect(Object.keys(CLAVES_DEL_MODELO).sort()).toEqual(
       ["agrupacion", "ambito", "anotacion", "bloque", "consulta", "cortes", "documento", "filtro", "identidad", "item",
-        "logo", "minimo", "pagina", "paso", "patron", "posicion", "recorrido", "territorio", "vista", "escalas", "bases", "baseComparada", "salto"].sort(),
+        "logo", "minimo", "pagina", "paso", "patron", "posicion", "recorrido", "territorio", "vista", "escalas", "bases", "baseComparada", "salto", "panorama", "extremos"].sort(),
     );
   });
 });

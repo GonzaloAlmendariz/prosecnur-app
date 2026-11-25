@@ -1,0 +1,155 @@
+# Panorama de públicos y fortalezas y alertas en el tablero (dashboard_tablero_panorama.R,
+# dashboard_tablero_fortalezas.R; diseño de los gráficos de resumen, 2026-11-25).
+#
+# Lo que fija este archivo:
+#   1. El indicador de cada pregunta es la celda que ya publica su parte: la misma cifra que unas barras de esa
+#      pregunta con la misma agrupación (definición única, Q1 y Q2).
+#   2. La mediana y el conteo bajo la referencia los publica el motor, sobre las cifras que se leen.
+#   3. Una cifra que no se publica no entra en la mediana, en el conteo ni en las columnas.
+#   4. Las fortalezas y alertas siguen la regla `extremos` de Gráficos, con su desempate.
+#   5. La consulta mal formada falla con su causa.
+
+source("setup-load-all.R")
+
+.tp_abrir <- function(slug = "acnur_acg", envir = parent.frame()) {
+  pulso <- system.file("reference_projects", slug, paste0(slug, ".pulso"), package = "prosecnurapp")
+  if (!nzchar(pulso)) pulso <- testthat::test_path("..", "..", "inst", "reference_projects", slug, paste0(slug, ".pulso"))
+  testthat::skip_if_not(file.exists(pulso), paste("sin el proyecto", slug))
+  copia <- withr::local_tempdir(.local_envir = envir)
+  file.copy(pulso, file.path(copia, "ref.pulso"))
+  ld <- suppressMessages(load_pulso(file.path(copia, "ref.pulso")))
+  withr::defer(session_delete(ld$session_id), envir = envir)
+  ld$session_id
+}
+
+.TP_VARS <- c("A1_leg", "A3_int", "A4_eco", "A7_trust")
+
+.tp_favorable <- function(vars = .TP_VARS) {
+  .tablero_norm_agrupaciones(stats::setNames(lapply(vars, function(v) {
+    list(list(id = "favorable", etiqueta = "De acuerdo", codigos = list("4", "5")))
+  }), vars))
+}
+
+# Las agrupaciones de extremos de escala exigen la lista confirmada como escala (dashboard_tablero_agrupaciones.R).
+.tp_fuente <- function(sid) {
+  f <- .tablero_fuente(sid)
+  f$escalas <- list(confirmadas = list("likert"), descartadas = list())
+  f
+}
+
+.tp_error <- function(expr) tryCatch({ force(expr); NULL }, api_error = function(e) e)
+
+.tp_consulta <- function(...) c(list(medida = "frecuencia", variables = as.list(.TP_VARS)), list(...))
+
+# --- Panorama -------------------------------------------------------------------------------------------------
+
+test_that("cada punto es la cifra de unas barras de su pregunta y la mediana y el conteo salen de las cifras leídas (acnur_acg)", {
+  sid <- .tp_abrir()
+  fuente <- .tp_fuente(sid)
+  ag <- .tp_favorable()
+  res <- .tablero_resolver_consulta(fuente, .tp_consulta(panorama = list(referencia = 30)), agrupaciones = ag)
+  p <- res$panorama
+  expect_identical(p$indicador$codigo, "favorable")
+  expect_identical(vapply(p$puntos, `[[`, "", "clave"), .TP_VARS)
+  # Por otro camino: la misma pregunta suelta, como la resolvería un bloque de barras.
+  esperados <- vapply(.TP_VARS, function(v) {
+    b <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list(v)), agrupaciones = ag)
+    .pulso_round_half_up(100 * Find(function(c) identical(c$codigo, "favorable"), b$grupos)$valor, 1L)
+  }, numeric(1))
+  expect_equal(vapply(p$puntos, function(x) x$valor, numeric(1)), unname(esperados))
+  expect_equal(p$mediana, .pulso_round_half_up(stats::median(esperados), 1L))
+  expect_identical(p$bajo, as.integer(sum(esperados < 30)))
+  expect_identical(p$preguntas, length(.TP_VARS))
+  expect_equal(p$referencia, 30)
+})
+
+test_that("una cifra que no se publica no entra en la mediana ni en el conteo", {
+  sid <- .tp_abrir()
+  fuente <- .tp_fuente(sid)
+  res <- .tablero_resolver_consulta(fuente, .tp_consulta(panorama = list(referencia = 60)), agrupaciones = .tp_favorable(),
+                                    minimo = list(suprimir = 5L, insuficiente = 100000L))
+  p <- res$panorama
+  expect_true(all(vapply(p$puntos, function(x) is.na(x$valor), logical(1))))
+  expect_true(is.na(p$mediana))
+  expect_identical(p$preguntas, 0L)
+  # A mano: una parte con su cifra oculta queda fuera de la mediana.
+  parte <- function(clave, valor, estado) list(clave = clave, etiqueta = clave, resultado = list(base = 100L, grupos = list(
+    list(codigo = "favorable", etiqueta = "De acuerdo", valor = valor, estado = estado))))
+  r <- list(partes = list(parte("a", 0.2, "publicable"), parte("b", 0.9, "base_insuficiente"), parte("c", 0.6, "publicable")))
+  out <- .tablero_panorama_agregar(list(survey = NULL), list(panorama = list(referencia = 60)), r)$panorama
+  expect_equal(out$mediana, 40)
+  expect_identical(out$bajo, 1L)
+  expect_identical(out$preguntas, 2L)
+  expect_identical(out$puntos[[2]]$estado, "base_insuficiente"); expect_true(is.na(out$puntos[[2]]$valor))
+})
+
+test_that("una pregunta sin la agrupación del indicador no lleva punto y se avisa", {
+  sid <- .tp_abrir()
+  fuente <- .tp_fuente(sid)
+  res <- .tablero_resolver_consulta(fuente, .tp_consulta(panorama = list(referencia = 60)), agrupaciones = .tp_favorable(.TP_VARS[1:3]))
+  ultimo <- res$panorama$puntos[[4]]
+  expect_identical(ultimo$estado, "sin_indicador")
+  expect_true(is.na(ultimo$valor))
+  expect_identical(res$panorama$preguntas, 3L)
+  expect_match(Find(function(a) identical(a$codigo, "sin_indicador"), res$avisos)$mensaje, "no tiene una agrupación de opciones declarada: no lleva punto")
+  # Con un código de opción como indicador, la celda de esa opción.
+  r5 <- .tablero_resolver_consulta(fuente, .tp_consulta(panorama = list(indicador = "5")), agrupaciones = .tp_favorable())
+  expect_identical(r5$panorama$indicador$tipo, "opcion")
+})
+
+test_that("la consulta del panorama falla con su causa", {
+  e <- function(...) .tp_error(.tablero_norm_consulta(.tp_consulta(...)))
+  expect_identical(e(panorama = "si")$code, "E_TABLERO_CONSULTA")
+  expect_identical(e(panorama = list(referencia = 120))$code, "E_TABLERO_CONSULTA")
+  expect_identical(e(panorama = list(color = "rojo"))$code, "E_TABLERO_CONSULTA")
+  expect_identical(e(panorama = list(referencia = 60), cruce = "E2_sex")$code, "E_TABLERO_CONSULTA")
+  expect_identical(.tp_error(.tablero_norm_consulta(list(medida = "frecuencia", variables = list("A1_leg"), panorama = list(referencia = 60))))$code,
+                   "E_TABLERO_CONSULTA")
+  expect_identical(.tp_error(.tablero_norm_consulta(list(medida = "media", variables = as.list(.TP_VARS), panorama = list(referencia = 60))))$code,
+                   "E_TABLERO_MEDIDA")
+  q <- .tablero_norm_consulta(.tp_consulta(panorama = list(referencia = 60)))
+  expect_identical(q$panorama, list(referencia = 60))
+  expect_true(all(c("panorama", "mediana", "bajo", "referencia", "extremos", "altas", "bajas") %in% TABLERO_PAQUETE_CLAVES))
+})
+
+# --- Fortalezas y alertas ---------------------------------------------------------------------------------------
+
+test_that("altas y bajas con la regla de Gráficos: n de cada lado, desempate por la cifra sin redondear y luego por el orden", {
+  v <- c(40, 40, 10, 70, 20, NA, 55)
+  f <- c(40.04, 40.01, 10, 70, 20, NA, 55)
+  e <- .tablero_extremos_elegir(v, f, 2L)
+  expect_identical(e$altas, c(4L, 7L))
+  expect_identical(e$bajas, c(3L, 5L))
+  # Empate leído: gana la cifra sin redondear mayor; empate completo, el orden de la consulta.
+  e1 <- .tablero_extremos_elegir(v, f, 3L)
+  expect_identical(e1$altas, c(4L, 7L, 1L))
+  e2 <- .tablero_extremos_elegir(c(5, 5, 5), c(5, 5, 5), 1L)
+  expect_identical(e2$altas, 1L); expect_identical(e2$bajas, 2L)
+  # Con menos de 2n preguntas, cada columna lleva la mitad: la más baja nunca queda entre las más altas.
+  e3 <- .tablero_extremos_elegir(c(1, 2, 3), c(1, 2, 3), 5L)
+  expect_identical(e3$altas, c(3L, 2L)); expect_identical(e3$bajas, 1L)
+  e4 <- .tablero_extremos_elegir(c(10, 20), c(10, 20), 5L)
+  expect_identical(e4$altas, 2L); expect_identical(e4$bajas, 1L)
+})
+
+test_that("las fortalezas y alertas de una batería, con la cifra de cada pregunta y nunca una oculta (acnur_acg)", {
+  sid <- .tp_abrir()
+  fuente <- .tp_fuente(sid)
+  res <- .tablero_resolver_consulta(fuente, .tp_consulta(extremos = list(n = 2)), agrupaciones = .tp_favorable())
+  x <- res$extremos
+  v <- stats::setNames(vapply(x$puntos, function(p) p$valor, numeric(1)), .TP_VARS)
+  expect_identical(unlist(x$altas), names(sort(v, decreasing = TRUE))[1:2])
+  expect_identical(unlist(x$bajas), names(sort(v))[1:2])
+  expect_identical(x$intermedias, 0L)
+  oculto <- .tablero_resolver_consulta(fuente, .tp_consulta(extremos = list(n = 2)), agrupaciones = .tp_favorable(),
+                                       minimo = list(suprimir = 5L, insuficiente = 100000L))$extremos
+  expect_length(oculto$altas, 0L); expect_length(oculto$bajas, 0L)
+})
+
+test_that("la consulta de fortalezas y alertas falla con su causa", {
+  e <- function(...) .tp_error(.tablero_norm_consulta(.tp_consulta(...)))
+  expect_identical(e(extremos = list(n = 7))$code, "E_TABLERO_CONSULTA")
+  expect_identical(e(extremos = list(n = 2.5))$code, "E_TABLERO_CONSULTA")
+  expect_identical(e(extremos = list(n = 5), panorama = list(referencia = 60))$code, "E_TABLERO_CONSULTA")
+  expect_identical(.tablero_norm_consulta(.tp_consulta(extremos = list(n = 5)))$extremos, list(n = 5L))
+})

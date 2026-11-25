@@ -27,6 +27,9 @@
 .tb-brecha-ley > b { font-weight: var(--pulso-weight-semibold); }
 .tb-brecha-ley > small { margin-left: -6px; font-size: inherit; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
 .tb-brecha-ley-marca { width: 0.95em; height: 0.95em; flex: none; }
+/* El total: una raya en la tinta del texto, como en los puntos comparados. */
+.tb-brecha-ley-total { display: inline-block; flex: none; width: 2.5px; height: 1.1em; border-radius: 1px; background: var(--tb-texto); }
+.tb-brecha-total { position: absolute; top: 50%; z-index: 1; width: 2.5px; height: 1.5em; margin: -0.75em 0 0 -1.25px; border-radius: 1px; background: var(--tb-texto); }
 
 /* Cabecera de la tabla: el nombre de cada grupo con sus casos y la columna de la diferencia. */
 .tb-brecha-cab { align-items: end; padding-bottom: 6px; margin-bottom: 2px; box-shadow: inset 0 -1px 0 var(--tb-borde); }
@@ -41,6 +44,8 @@
 }
 .tb-brecha-col > small { font-size: var(--pulso-type-caption-size); line-height: 1.2; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-brecha-col.is-dif .tb-brecha-col-nombre { max-width: 6.5em; color: var(--tb-texto-tenue); }
+.tb-brecha-col.is-dif > small { max-width: 8em; white-space: normal; text-align: right; }
+.tb-brecha-col.is-total .tb-brecha-col-nombre { color: var(--tb-texto-tenue); }
 
 /* Fila: el rótulo entero en dos líneas como mucho, el eje y las cifras. Una raya fina separa las filas. */
 .tb-brecha-fila { align-self: stretch; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--tb-borde) 70%, transparent); }
@@ -82,6 +87,20 @@
 }
 .tb-brecha-cifra.is-chica { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); }
 .tb-brecha-cifra.is-dif { font-size: calc(1.05 * var(--pulso-type-body-size)); font-weight: var(--pulso-weight-bold); }
+.tb-brecha-cifra.is-total { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); }
+/* Diferencia de una fila con un grupo chico: la muestra de la trama de base pequeña antes de la cifra (la misma de la
+   nota "Menos de 30 casos."), la cifra en peso normal. La trama no pasa por encima de los dígitos. */
+.tb-brecha-cifra.is-dif.is-trama { font-weight: var(--pulso-weight-semibold); }
+.tb-brecha-cifra.is-dif.is-trama::before {
+  content: "";
+  display: inline-block;
+  width: 12px;
+  height: 0.8em;
+  margin-right: 6px;
+  border-radius: 2px;
+  background-color: var(--tb-texto-tenue);
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
+}
 
 /* Marcas del eje bajo la última fila; la del techo termina en el borde del eje, la del cero empieza en él. */
 .tb-brecha-pie { align-self: start; }
@@ -105,6 +124,20 @@
 .tb-brecha.is-angosto .tb-brecha-eje { grid-column: 1; grid-row: 2; margin: 0 8px 0 0.5em; }
 .tb-brecha.is-angosto .tb-brecha-cifra.is-dif { grid-column: 2; grid-row: 1; align-self: start; }
 .tb-brecha.is-angosto .tb-brecha-marcas { grid-column: 1; margin: 0 8px 0 0.5em; }
+
+/* Solo el total (un tercio sin lugar para los grupos): rótulo y cifra en una línea, una pista con su barra debajo. */
+.tb-brecha-solo { display: flex; flex-direction: column; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
+.tb-brecha-solo-fila {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) max-content;
+  row-gap: 4px;
+  align-items: center;
+  padding: 6px 0;
+  box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--tb-borde) 70%, transparent);
+}
+.tb-brecha-solo-fila > .tb-brecha-rot { padding-right: 8px; }
+.tb-brecha-solo-pista { grid-column: 1 / -1; position: relative; display: block; height: 6px; border-radius: 3px; background: var(--tb-pista); overflow: hidden; }
+.tb-brecha-solo-pista > i { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--tb-texto-suave); }
 
 /* --- Pregunta filtro y subpregunta -------------------------------------------------------------------------------- */
 .tb-salto {
@@ -131,6 +164,7 @@
 .tb-salto-bases { display: flex; flex-direction: column; gap: 2px; }
 .tb-salto-base { margin: 0; display: flex; flex-wrap: wrap; gap: 0 8px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.35; color: var(--tb-acento); }
 .tb-salto-base-grupo { display: inline-flex; align-items: center; gap: 5px; color: var(--tb-texto-suave); }
+.tb-salto-base-sub { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); }
 
 /* Respuestas: el rótulo arriba y una barra por grupo con su cifra a la derecha. */
 .tb-salto-opciones { display: flex; flex-direction: column; gap: 10px; }
@@ -158,3 +192,98 @@
 .tb-salto-partida-barra > i.is-habilita { background: var(--tb-acento); }
 .tb-salto-partida-rot { display: flex; flex-wrap: wrap; gap: 2px 14px; font-variant-numeric: tabular-nums; color: var(--tb-texto-tenue); }
 .tb-salto-partida-rot > b { color: var(--tb-acento); font-weight: var(--pulso-weight-bold); }
+
+/* Angosta con grupos: el rótulo a la izquierda de las barras de sus grupos (una fila por grupo), barras más delgadas.
+   La letra no cambia. */
+.tb-salto.is-apilado.is-grupos .tb-salto-opciones { gap: 8px; }
+.tb-salto.is-apilado.is-grupos .tb-salto-op {
+  grid-template-columns: minmax(0, 42%) minmax(0, 1fr) minmax(3.8em, max-content);
+  grid-template-rows: repeat(var(--tb-grupos, 2), auto);
+  row-gap: 2px;
+}
+.tb-salto.is-apilado.is-grupos .tb-salto-op-rot { grid-column: 1; grid-row: 1 / -1; align-self: center; padding-right: 8px; }
+.tb-salto.is-apilado.is-grupos .tb-salto-barra { grid-column: 2 / -1; }
+.tb-salto.is-apilado.is-grupos .tb-salto-pista { height: 0.8em; }
+
+/* --- Panorama de públicos ----------------------------------------------------------------------------------------- */
+/* Como el prototipo (`R.D.panorama`): puntos de 0.72 em en el tono de la serie, la mediana como una raya en la tinta del
+   texto, la referencia punteada; la franja reparte los puntos en su alto para que no se encimen. */
+.tb-panorama {
+  flex: 100 1 auto;
+  display: grid;
+  grid-template-columns: minmax(8em, 22%) minmax(12em, 1fr) max-content max-content;
+  align-content: safe center;
+  row-gap: 4px;
+  font-size: var(--pulso-type-body-size);
+  color: var(--tb-texto);
+}
+.tb-panorama.sin-publico { grid-template-columns: minmax(12em, 1fr) max-content max-content; }
+.tb-panorama.is-angosto { grid-template-columns: minmax(0, 1fr); }
+.tb-panorama-leyenda,
+.tb-panorama-cab,
+.tb-panorama-fila,
+.tb-panorama-eje { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+.tb-panorama-leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 8px; color: var(--tb-texto-suave); }
+.tb-panorama-ley { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tb-panorama-ley-punto { width: 0.72em; height: 0.72em; border-radius: 50%; background: var(--tb-barra); }
+.tb-panorama-ley-mediana { width: 2.5px; height: 1.1em; border-radius: 1px; background: var(--tb-texto); }
+.tb-panorama-ley-ref { width: 0; height: 1.1em; border-left: 1.5px dashed var(--tb-texto-tenue); }
+.tb-panorama-cab > span { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-tenue); text-align: right; padding-left: 18px; white-space: nowrap; }
+.tb-panorama-fila { min-height: 6.2em; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--tb-borde) 70%, transparent); }
+.tb-panorama-rot { min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-right: 14px; line-height: 1.25; }
+.tb-panorama-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
+.tb-panorama-rot > small { font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
+.tb-panorama-franja { position: relative; align-self: stretch; min-width: 0; min-height: 5.4em; margin: 0 10px; }
+.tb-panorama.is-angosto .tb-panorama-fila { row-gap: 6px; padding-bottom: 6px; }
+.tb-panorama.is-angosto .tb-panorama-franja { min-height: 4.4em; margin: 0 6px; }
+.tb-panorama-guia { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--tb-borde); opacity: 0.6; }
+.tb-panorama-ref { position: absolute; top: 4px; bottom: 4px; width: 0; border-left: 1.5px dashed var(--tb-texto-tenue); }
+.tb-panorama-mediana { position: absolute; top: 50%; z-index: 2; width: 2.5px; height: 70%; margin-left: -1.25px; transform: translateY(-50%); border-radius: 1px; background: var(--tb-texto); }
+.tb-panorama-punto {
+  position: absolute;
+  top: calc(50% + var(--tb-dy, 0) * 62%);
+  z-index: 1;
+  width: 0.72em;
+  height: 0.72em;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--tb-barra);
+  opacity: 0.92;
+}
+.tb-panorama-punto.is-chica {
+  background-color: var(--tb-superficie);
+  border: 1.5px dashed var(--tb-barra);
+}
+.tb-panorama-cifra { padding-left: 18px; text-align: right; font-weight: var(--pulso-weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-panorama-cifra.is-mediana { font-weight: var(--pulso-weight-bold); }
+.tb-panorama-marcas { grid-column: -4 / -3; position: relative; height: 1.5em; margin: 0 10px; }
+.tb-panorama.sin-publico .tb-panorama-marcas { grid-column: 1 / 2; }
+.tb-panorama.is-angosto .tb-panorama-marcas { grid-column: 1; margin: 0 6px; }
+.tb-panorama-marcas > small { position: absolute; top: 4px; transform: translateX(-50%); font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-panorama-marcas > small.is-inicio { transform: none; }
+.tb-panorama-marcas > small.is-fin { transform: translateX(-100%); }
+
+/* --- Fortalezas y alertas ----------------------------------------------------------------------------------------- */
+/* Como el prototipo (`R.D.fortalezas`): dos columnas con la misma escala, separadas por una raya; cada pregunta con su
+   rótulo y una barra de 1.5 em en el tono alto o bajo del tablero, la cifra dentro si cabe. */
+.tb-fortalezas { flex: 100 1 auto; display: grid; align-content: safe center; gap: 12px 28px; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
+.tb-fortalezas.is-lado { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tb-fortalezas.is-lado > .tb-fortalezas-col + .tb-fortalezas-col { position: relative; }
+.tb-fortalezas.is-lado > .tb-fortalezas-col + .tb-fortalezas-col::before { content: ""; position: absolute; top: 0; bottom: 0; left: -14px; width: 1px; background: var(--tb-borde); }
+.tb-fortalezas.is-apilado { grid-template-columns: minmax(0, 1fr); }
+.tb-fortalezas-col { --tb-fortalezas-tono: var(--tb-tono-alto); min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.tb-fortalezas-col[data-tono="bajo"] { --tb-fortalezas-tono: var(--tb-tono-bajo); }
+.tb-fortalezas-titulo { margin: 0 0 2px; display: flex; align-items: center; gap: 8px; font-size: inherit; font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); }
+.tb-fortalezas-titulo > i { width: 0.9em; height: 0.9em; border-radius: 2px; background: var(--tb-fortalezas-tono); }
+.tb-fortalezas-item { display: flex; flex-direction: column; gap: 4px; }
+.tb-fortalezas-rot { line-height: 1.25; color: var(--tb-texto-suave); overflow-wrap: break-word; }
+.tb-fortalezas-pista { position: relative; display: block; height: 1.5em; border-radius: 3px; background: var(--tb-pista); }
+.tb-fortalezas-relleno { position: absolute; inset: 0 auto 0 0; font-style: normal; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; border-radius: inherit; background: var(--tb-fortalezas-tono); }
+.tb-fortalezas-relleno > b,
+.tb-fortalezas-fuera { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-fortalezas-relleno > b { color: var(--tb-superficie); }
+.tb-fortalezas-fuera { position: absolute; top: 50%; transform: translate(6px, -50%); color: var(--tb-texto); }
+.tb-fortalezas-item.is-chica .tb-fortalezas-relleno {
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
+}
+.tb-fortalezas-vacia { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); }

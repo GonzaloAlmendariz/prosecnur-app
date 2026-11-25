@@ -3,7 +3,8 @@
  * `R.D.filtro`): la pregunta que abre el salto a la izquierda y la subpregunta a la derecha, unidas por un puente que
  * sale de la respuesta que la habilita y llega a la base de la subpregunta, escrita por el motor bajo su enunciado
  * (una línea por grupo si el bloque compara). En una celda angosta, la filtro va arriba (sin grupos, como una barra
- * partida) y la subpregunta abajo.
+ * partida) y la subpregunta abajo; con grupos, el rótulo de cada respuesta va a la izquierda de sus barras para que las
+ * dos partes quepan sin desplazarse.
  *
  * Cada barra mide su porcentaje sobre una pista de 0 a 100 %. Las cifras son las que publica el motor
  * (`salto.ts`): no calcula ninguna. El dibujo es inerte para el lector de pantalla, que oye una tabla por pregunta.
@@ -96,7 +97,8 @@ function DibujoDelSalto({ d, contexto, segmento, nombre }: PropsDelDibujo) {
     <>
       <div
         ref={caja}
-        className={`tb-salto${ladoALado ? " is-lado" : " is-apilado"}`}
+        className={`tb-salto${ladoALado ? " is-lado" : " is-apilado"}${d.grupos.length ? " is-grupos" : ""}`}
+        style={{ "--tb-grupos": Math.max(1, d.grupos.length) } as CSSProperties}
         data-qa-geometry-group="resumen-salto"
         data-qa-geometry-contract="intrinsic"
         aria-hidden="true"
@@ -142,6 +144,7 @@ function DibujoDelSalto({ d, contexto, segmento, nombre }: PropsDelDibujo) {
                   </span>
                 ) : null}
                 <span>{b.texto}</span>
+                {b.textoBase ? <span className="tb-salto-base-sub">{b.textoBase}</span> : null}
               </p>
             ))}
           </div>

@@ -9,12 +9,14 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CLAVES_DEL_MODELO, ErrorDeTablero, normalizarConsulta, normalizarResultado } from "./normalizar";
-import { BRECHA_GRUPOS } from "./tipos";
+import { BRECHA_GRUPOS, EXTREMOS_N, PANORAMA_REFERENCIA } from "./tipos";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(aqui, "../../../../../..");
 const BRECHA_R = readFileSync(path.join(RAIZ, "api/R/dashboard_tablero_brecha.R"), "utf8");
 const SALTO_R = readFileSync(path.join(RAIZ, "api/R/dashboard_tablero_salto.R"), "utf8");
+const PANORAMA_R = readFileSync(path.join(RAIZ, "api/R/dashboard_tablero_panorama.R"), "utf8");
+const FORTALEZAS_R = readFileSync(path.join(RAIZ, "api/R/dashboard_tablero_fortalezas.R"), "utf8");
 
 const falla = (x: unknown, code: string, campo?: string) => {
   try {
@@ -131,7 +133,7 @@ const RESULTADO_BRECHA = {
         ...comun, medida: "cruce", variables: ["A7_trust"], cruce: "E5_unhcr", base: 1283, celdas: [],
         brecha: BRECHA_DE_PARTE([
           { codigo: "5", etiqueta: "Totalmente de acuerdo", tipo: "opcion", porcentajes: [0, 2.5], puntos: -2.5, estado: "publicable" },
-          { codigo: "favorable", etiqueta: "De acuerdo", tipo: "agrupacion", porcentajes: [35.1, 17.8], puntos: 17.3, estado: "publicable" },
+          { codigo: "favorable", etiqueta: "De acuerdo", tipo: "agrupacion", porcentajes: [35.1, 17.8], puntos: 17.3, total: 18.2, estado: "publicable" },
         ]),
       },
     },
@@ -150,7 +152,7 @@ describe("resultado: brecha", () => {
     expect(b?.calculo).toBe("primero_menos_segundo");
     expect(b?.sentido).toBe("Sí menos No");
     expect(b?.grupos).toEqual([{ codigo: "1", etiqueta: "Sí" }, { codigo: "0", etiqueta: "No" }]);
-    expect(b?.filas[1]).toEqual({ codigo: "favorable", etiqueta: "De acuerdo", tipo: "agrupacion", porcentajes: [35.1, 17.8], puntos: 17.3, estado: "publicable" });
+    expect(b?.filas[1]).toEqual({ codigo: "favorable", etiqueta: "De acuerdo", tipo: "agrupacion", porcentajes: [35.1, 17.8], puntos: 17.3, total: 18.2, estado: "publicable" });
     // Un cero publicado es una cifra, no un hueco.
     expect(b?.filas[0].porcentajes).toEqual([0, 2.5]);
   });
@@ -169,6 +171,32 @@ describe("resultado: brecha", () => {
     expect(filas[0]).toMatchObject({ estado: "suprimida", porcentajes: [10, null], puntos: null });
     expect(filas[1]).toMatchObject({ estado: "error", porcentajes: [null, null], puntos: null });
     expect(filas[2]).toMatchObject({ codigo: null, tipo: "opcion", estado: "sin_casos", puntos: null });
+  });
+
+  it("los estados de fila de R se leen todos; el grupo chico conserva su diferencia y el muy chico no", () => {
+    const estadosR = [...(BRECHA_R.match(/\n\.TABLERO_BRECHA_ESTADOS <- c\(([^)]*)\)/)?.[1] ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+    expect(estadosR.length).toBeGreaterThan(5);
+    const filas = normalizarResultado({
+      ...comun, medida: "cruce", variables: ["P1"], cruce: "S", base: 40, celdas: [],
+      brecha: BRECHA_DE_PARTE(estadosR.map((estado) => ({ codigo: "1", etiqueta: "Sí", tipo: "opcion", porcentajes: [50, 40], puntos: 10, total: 45, estado }))),
+    })?.brecha?.filas ?? [];
+    expect(filas.map((f) => f.estado)).toEqual(estadosR);
+    const de = (estado: string) => filas.find((f) => f.estado === estado);
+    expect(de("grupo_chico")).toMatchObject({ puntos: 10, total: 45 });
+    expect(de("base_pequena_grupo")).toMatchObject({ puntos: null, porcentajes: [50, 40] });
+    expect(de("publicable")?.puntos).toBe(10);
+  });
+
+  it("el total llega tal cual o null; un estado desconocido no conserva el total", () => {
+    const r = normalizarResultado({
+      ...comun, medida: "cruce", variables: ["P1"], cruce: "S", base: 40, celdas: [],
+      brecha: BRECHA_DE_PARTE([
+        { codigo: "1", etiqueta: "Sí", tipo: "opcion", porcentajes: [50, 40], puntos: 10, total: 44.6, estado: "publicable" },
+        { codigo: "2", etiqueta: "No", tipo: "opcion", porcentajes: [50, 40], puntos: 10, estado: "publicable" },
+        { codigo: "3", etiqueta: "NS", tipo: "opcion", porcentajes: [50, 40], puntos: 10, total: 44.6, estado: "raro" },
+      ]),
+    });
+    expect(r?.brecha?.filas.map((f) => f.total)).toEqual([44.6, null, null]);
   });
 
   it("un cálculo que esta versión no conoce se lee como null; sin brecha, la clave no aparece", () => {
@@ -196,7 +224,8 @@ describe("resultado: salto", () => {
       habilitan: [
         {
           codigo: "1", etiqueta: "Sí", segmento_codigo: null, segmento_etiqueta: null, valor: 0.0288386593920499, n: 37, denominador: 1283, estado: "publicable",
-          texto: "Solo quienes respondieron \"Sí\": 37 casos (2.9 % del total)",
+          texto: "Respondieron \"Sí\": 37 (2.9 % del total)",
+          texto_base: "Base de la subpregunta: 31 que la respondieron",
         },
       ],
       fuera_del_salto: 0,
@@ -206,15 +235,79 @@ describe("resultado: salto", () => {
   it("lee las celdas que habilitan con su texto y los casos fuera del salto", () => {
     const r = normalizarResultado(RESULTADO_SALTO);
     expect(r?.salto).toMatchObject({ variable: "E5_unhcr", subpregunta: "E6_impact", codigos: ["1"], etiquetas: ["Sí"], fuera_del_salto: 0 });
-    expect(r?.salto?.habilitan[0]).toMatchObject({ codigo: "1", n: 37, denominador: 1283, texto: "Solo quienes respondieron \"Sí\": 37 casos (2.9 % del total)" });
+    expect(r?.salto?.habilitan[0]).toMatchObject({
+      codigo: "1", n: 37, denominador: 1283, texto: "Respondieron \"Sí\": 37 (2.9 % del total)", texto_base: "Base de la subpregunta: 31 que la respondieron",
+    });
   });
 
   it("una celda suprimida que habilita no conserva su valor; los casos fuera del salto negativos o ausentes son null", () => {
     const r = normalizarResultado({
       ...RESULTADO_SALTO,
-      salto: { ...RESULTADO_SALTO.salto, fuera_del_salto: null, habilitan: [{ ...RESULTADO_SALTO.salto.habilitan[0], estado: "suprimida", texto: "Solo quienes respondieron \"Sí\"" }] },
+      salto: {
+        ...RESULTADO_SALTO.salto,
+        fuera_del_salto: null,
+        habilitan: [{ ...RESULTADO_SALTO.salto.habilitan[0], estado: "suprimida", texto: "Respondieron \"Sí\": sin cifra", texto_base: "Base de la subpregunta: no se publica" }],
+      },
     });
-    expect(r?.salto?.habilitan[0]).toMatchObject({ valor: null, n: null, estado: "suprimida", texto: "Solo quienes respondieron \"Sí\"" });
+    expect(r?.salto?.habilitan[0]).toMatchObject({ valor: null, n: null, estado: "suprimida", texto: "Respondieron \"Sí\": sin cifra", texto_base: "Base de la subpregunta: no se publica" });
     expect(r?.salto?.fuera_del_salto).toBeNull();
+  });
+});
+
+// --- Panorama de públicos y fortalezas y alertas ---------------------------------------------------------------
+
+const comillas = (texto: string | undefined) => [...(texto ?? "").matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+const BATERIA = { medida: "frecuencia", variables: ["A1_leg", "A3_int", "A4_eco"] };
+
+describe("consulta: panorama y extremos", () => {
+  it("claves, referencia y tope de n iguales a los de R", () => {
+    expect(comillas(PANORAMA_R.match(/\nTABLERO_PANORAMA_CAMPOS <- c\(([^)]*)\)/)?.[1]).sort()).toEqual([...CLAVES_DEL_MODELO.panorama].sort());
+    expect(comillas(FORTALEZAS_R.match(/\nTABLERO_EXTREMOS_CAMPOS <- c\(([^)]*)\)/)?.[1]).sort()).toEqual([...CLAVES_DEL_MODELO.extremos].sort());
+    expect(Number(PANORAMA_R.match(/\nTABLERO_PANORAMA_REFERENCIA <- (\d+)/)?.[1])).toBe(PANORAMA_REFERENCIA);
+    const n = FORTALEZAS_R.match(/\nTABLERO_EXTREMOS_N <- c\(defecto = (\d+)L, maximo = (\d+)L\)/);
+    expect([Number(n?.[1]), Number(n?.[2])]).toEqual([EXTREMOS_N.defecto, EXTREMOS_N.maximo]);
+  });
+
+  it("se escriben con sus valores por defecto; un objeto vacío no se escribe", () => {
+    expect(normalizarConsulta({ ...BATERIA, panorama: { referencia: 50, indicador: " favorable " } })?.panorama).toEqual({ referencia: 50, indicador: "favorable" });
+    expect(normalizarConsulta({ ...BATERIA, panorama: { indicador: null, referencia: null } })?.panorama).toEqual({ referencia: 60 });
+    expect(normalizarConsulta({ ...BATERIA, panorama: {} })).not.toHaveProperty("panorama");
+    expect(normalizarConsulta({ ...BATERIA, extremos: { n: [3] } })?.extremos).toEqual({ n: 3 });
+    expect(normalizarConsulta({ ...BATERIA, extremos: { n: null } })?.extremos).toEqual({ n: 5 });
+  });
+
+  it("fallan como R, con su código y su campo", () => {
+    falla({ ...BATERIA, panorama: "si" }, "E_TABLERO_CONSULTA", "panorama");
+    falla({ ...BATERIA, panorama: { referencia: 120 } }, "E_TABLERO_CONSULTA", "panorama.referencia");
+    falla({ ...BATERIA, panorama: { referencia: 60, color: "x" } }, "E_TABLERO_CONSULTA", "color");
+    falla({ ...BATERIA, panorama: { referencia: 60, indicador: " " } }, "E_TABLERO_CONSULTA", "panorama.indicador");
+    falla({ ...BATERIA, cruce: "E2_sex", panorama: { referencia: 60 } }, "E_TABLERO_CONSULTA", "cruce");
+    falla({ ...BATERIA, variables: ["A1_leg"], panorama: { referencia: 60 } }, "E_TABLERO_CONSULTA", "variables");
+    falla({ ...BATERIA, medida: "media", panorama: { referencia: 60 } }, "E_TABLERO_MEDIDA", "medida");
+    falla({ ...BATERIA, extremos: { n: 7 } }, "E_TABLERO_CONSULTA", "extremos.n");
+    falla({ ...BATERIA, extremos: { n: 2.5 } }, "E_TABLERO_CONSULTA", "extremos.n");
+    falla({ ...BATERIA, panorama: { referencia: 60 }, extremos: { n: 5 } }, "E_TABLERO_CONSULTA", "panorama");
+  });
+});
+
+describe("resultado: panorama y extremos", () => {
+  const punto = (clave: string, valor: number | null, estado = "publicable") => ({ clave, etiqueta: `Pregunta ${clave}`, valor, estado, base: 1283 });
+  const PUNTOS = [punto("A1_leg", 76.3), punto("A3_int", 41.2), punto("A4_eco", null, "suprimida"), punto("A7_trust", 18.2), punto("X", 9, "otro")];
+
+  it("lee la mediana y el conteo tal como llegan y solo un punto publicable lleva valor", () => {
+    const r = normalizarResultado({
+      ...comun, medida: "frecuencia", variables: [], base: null, celdas: [], partes: [],
+      panorama: { indicador: { codigo: "favorable", etiqueta: "De acuerdo", tipo: "agrupacion" }, referencia: 60, mediana: 41.2, bajo: 2, preguntas: 3, puntos: PUNTOS },
+    });
+    expect(r?.panorama).toMatchObject({ indicador: { codigo: "favorable", etiqueta: "De acuerdo", tipo: "agrupacion" }, referencia: 60, mediana: 41.2, bajo: 2, preguntas: 3 });
+    expect(r?.panorama?.puntos.map((p) => [p.estado, p.valor])).toEqual([["publicable", 76.3], ["publicable", 41.2], ["suprimida", null], ["publicable", 18.2], ["error", null]]);
+  });
+
+  it("una columna de extremos solo lleva preguntas con valor, sin repetir", () => {
+    const r = normalizarResultado({
+      ...comun, medida: "frecuencia", variables: [], base: null, celdas: [], partes: [],
+      extremos: { indicador: null, n: 2, altas: ["A1_leg", "A4_eco"], bajas: ["A7_trust", "A1_leg", "X"], intermedias: 0, puntos: PUNTOS },
+    });
+    expect(r?.extremos).toMatchObject({ n: 2, altas: ["A1_leg"], bajas: ["A7_trust"], indicador: null });
   });
 });

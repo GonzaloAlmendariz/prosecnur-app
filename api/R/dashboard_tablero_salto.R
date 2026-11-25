@@ -19,19 +19,34 @@
 #   habilitan          las celdas de la parte filtro con el código que habilita: el porcentaje de quienes
 #                      habilitan entre quienes respondieron la pregunta filtro (del total o de cada grupo).
 #   fuera_del_salto    `.fsub_fuera_del_salto` (graficos_filtro_subpregunta.R), la función de Gráficos: casos que
-#                      respondieron la subpregunta sin dar una respuesta que la habilita. Se cuenta en la base
-#                      analítica entera (casos con peso mayor que 0, sin ponderar y sin filtros): es un hecho
-#                      del estudio, no del estado. Esos casos no entran en la subpregunta y el aviso
-#                      `fuera_del_salto` lo dice.
+#                      respondieron la subpregunta sin dar una respuesta que la habilita; el 90 y los códigos
+#                      especiales del estudio no cuentan como respuesta. Se cuenta en los casos con peso mayor
+#                      que 0, sin ponderar, con el corte efectivo de la subpregunta sin el par del salto (los
+#                      filtros fijos y del lector). Esos casos no entran en la subpregunta y el aviso
+#                      `fuera_del_salto` lo dice. En modo estricto, de 1 a `suprimir` - 1 no se publica el número.
+#
+# Protección conjunta (revisión metodológica del 2026-11-25, hallazgo 1). La base de la subpregunta en un grupo
+# es casi el n de la respuesta que habilita en la filtro (le faltan solo quienes no respondieron la
+# subpregunta): las dos partes se protegen como una tabla. Si la celda que habilita no es publicable en la
+# filtro (en un grupo, o sin grupos), la subpregunta de ese grupo no publica base, n ni cifras (sus celdas
+# quedan "suprimida") y el aviso `salto_sin_publicar` lo dice; si alguno se oculta, tampoco se publica la base
+# total de la subpregunta, que restada de los grupos visibles lo despejaría. Invariante: ningún denominador
+# ni n de la subpregunta reconstruye una celda oculta de la filtro.
 #
 # Una sola respuesta que habilita: el filtro fijo de la subpregunta es un par variable y código. Con varias, la
 # consulta falla con su causa (pendiente: el tablero no filtra todavía por un conjunto de respuestas).
+# Subpregunta de otra base (un repeat): no admitido; falla con E_TABLERO_VARIABLE porque no está en la base de
+# la pregunta filtro.
 #
 # Forma: un resultado con partes (filtro y subpregunta, en ese orden, `clave` = su variable) y además
-#   salto: {variable, subpregunta, codigos, etiquetas, habilitan: [celda con `texto`], fuera_del_salto}
-# `texto` de cada celda de `habilitan`: "Solo quienes respondieron "Sí": 486 casos (39.2 % del total)"; con
-# grupos, "del grupo". Los casos son la base de la subpregunta en ese grupo; sin base publicada, sin casos, y
-# sin porcentaje publicado, sin paréntesis.
+#   salto: {variable, subpregunta, codigos, etiquetas, habilitan: [celda con `texto` y `texto_base`], fuera_del_salto}
+# Dos cifras distintas, dos textos (hallazgo 3):
+#   texto        quienes dieron la respuesta que habilita en la filtro: "Respondieron "Sí": 37 (2.9 % del total)".
+#                El número es el n de la celda (solo si viaja: modo estricto o `mostrar_casos`); el porcentaje,
+#                su valor. "del total" solo sin ningún corte; con grupos, "del grupo"; con un filtro, "con este
+#                filtro" ("del grupo con este filtro"). Sin cifra publicada: "Respondieron "Sí": sin cifra".
+#   texto_base   la base de la subpregunta en ese grupo: "Base de la subpregunta: 31 que la respondieron".
+#                Sin base publicada: "Base de la subpregunta: no se publica".
 
 TABLERO_SALTO_CAMPOS <- c("subpregunta", "habilita")
 
@@ -118,26 +133,33 @@ TABLERO_SALTO_CAMPOS <- c("subpregunta", "habilita")
   invisible(TRUE)
 }
 
-#' Casos que respondieron la subpregunta sin haberla habilitado (base analítica entera)
+#' Casos que respondieron la subpregunta sin haberla habilitado, en el corte dado
 #' @keywords internal
-.tablero_salto_fuera <- function(fuente, filtro, codigo, sub) {
-  data <- fuente$data[.peso_vec(fuente$data) > 0, , drop = FALSE]
+.tablero_salto_fuera <- function(fuente, filtro, codigo, sub, corte = list()) {
+  data <- .tablero_filtrar(fuente$data, corte)
+  data <- data[.peso_vec(data) > 0, , drop = FALSE]
   columnas <- if (sub %in% names(data)) sub else
     .freq_deteccion_variable(data, sub, fuente$survey, NULL, fuente$orders_list)$subvars_all
-  as.integer(.fsub_fuera_del_salto(data, filtro, codigo, columnas))   # graficos_filtro_subpregunta.R
+  as.integer(.fsub_fuera_del_salto(data, filtro, codigo, columnas, especiales = fuente$codigos_especiales))   # graficos_filtro_subpregunta.R
 }
 
-# Texto de la base de la subpregunta para una celda de `habilitan`.
-.tablero_salto_texto <- function(etiqueta, casos, valor, de) {
-  t <- sprintf("Solo quienes respondieron \"%s\"", etiqueta)
-  if (is.na(casos)) return(t)
-  t <- sprintf("%s: %s", t, .tablero_aviso_casos(casos))   # dashboard_tablero_avisos_texto.R
-  if (is.na(valor)) return(t)
-  sprintf("%s (%s %% %s)", t, .pulso_fmt_half_up(100 * valor, 1L), de)
+# Texto de quienes dieron la respuesta que habilita (cabecera, "texto").
+.tablero_salto_texto <- function(etiqueta, n, valor, de) {
+  t <- sprintf("Respondieron \"%s\"", etiqueta)
+  if (is.na(valor)) return(sprintf("%s: sin cifra", t))
+  pct <- sprintf("%s %% %s", .pulso_fmt_half_up(100 * valor, 1L), de)
+  if (is.na(n)) return(sprintf("%s: %s", t, pct))
+  sprintf("%s: %s (%s)", t, .tablero_aviso_cifra(n), pct)   # dashboard_tablero_avisos_texto.R
+}
+
+# Texto de la base de la subpregunta (cabecera, "texto_base").
+.tablero_salto_texto_base <- function(casos) {
+  if (is.na(casos)) return("Base de la subpregunta: no se publica")
+  sprintf("Base de la subpregunta: %s que la %s", .tablero_aviso_cifra(casos), if (casos == 1L) "respondió" else "respondieron")
 }
 
 # Celdas de `habilitan`: las de la parte filtro con el código, con la base de la subpregunta en su grupo.
-.tablero_salto_habilitan <- function(res_f, res_s, codigo) {
+.tablero_salto_habilitan <- function(res_f, res_s, codigo, con_corte) {
   celdas <- Filter(function(c) identical(as.character(c$codigo), codigo), res_f$celdas %||% list())
   base_de <- function(seg) {
     if (is.na(seg)) return(as.integer(res_s$base %||% NA_integer_))
@@ -146,11 +168,62 @@ TABLERO_SALTO_CAMPOS <- c("subpregunta", "habilita")
   }
   lapply(celdas, function(c) {
     seg <- as.character(c$segmento_codigo %||% NA_character_)
-    casos <- base_de(seg)
-    c$texto <- .tablero_salto_texto(c$etiqueta, casos, as.numeric(c$valor %||% NA_real_),
-                                    if (is.na(seg)) "del total" else "del grupo")
+    de <- if (is.na(seg)) (if (con_corte) "con este filtro" else "del total") else
+      (if (con_corte) "del grupo con este filtro" else "del grupo")
+    valor <- if (identical(c$estado, "publicable")) as.numeric(c$valor %||% NA_real_) else NA_real_
+    c$texto <- .tablero_salto_texto(c$etiqueta, as.integer(c$n %||% NA_integer_), valor, de)
+    c$texto_base <- .tablero_salto_texto_base(base_de(seg))
     c
   })
+}
+
+# Oculta lo de una celda de la subpregunta: valor, n y base.
+.tablero_salto_ocultar_celda <- function(c) {
+  c$valor <- NA_real_; c$n <- NA_integer_; c$denominador <- NA_integer_; c$estado <- "suprimida"
+  c
+}
+
+#' Protección conjunta de la filtro y la subpregunta (cabecera, "Protección conjunta")
+#' @return `res_s` con los grupos ocultos y su aviso.
+#' @keywords internal
+.tablero_salto_proteger <- function(fuente, res_f, res_s, filtro, codigo, segmento) {
+  habilita <- Filter(function(c) identical(as.character(c$codigo), codigo), res_f$celdas %||% list())
+  publicables <- vapply(Filter(function(c) identical(c$estado, "publicable"), habilita),
+                        function(c) as.character(c$segmento_codigo %||% NA_character_), character(1))
+  seg_de <- function(c) as.character(c$segmento_codigo %||% NA_character_)
+  if (is.null(segmento)) {
+    ocultos <- if (length(publicables)) character(0) else NA_character_
+  } else {
+    en_sub <- unique(vapply(c(res_s$celdas %||% list(), res_s$grupos %||% list()), seg_de, character(1)))
+    ocultos <- setdiff(en_sub[!is.na(en_sub)], publicables)
+  }
+  if (!length(ocultos)) return(res_s)
+  oculta <- function(c) if (seg_de(c) %in% ocultos || (is.na(seg_de(c)) && anyNA(ocultos))) .tablero_salto_ocultar_celda(c) else c
+  res_s$celdas <- lapply(res_s$celdas %||% list(), oculta)
+  if (!is.null(res_s$grupos)) res_s$grupos <- lapply(res_s$grupos, oculta)
+  res_s$base <- NA_integer_
+  res_s[[TABLERO_SIN_RESPUESTA_CAMPO]] <- NULL
+  # Ningún aviso de la subpregunta lleva la base que se acaba de ocultar.
+  res_s$avisos <- lapply(res_s$avisos %||% list(), function(a) { if (!is.null(a$base)) a$base <- NA_integer_; a })
+  entrada <- .freq_orders_entry(fuente$orders_list, filtro)
+  etiqueta <- if (is.null(entrada)) codigo else as.character(entrada$labels)[match(codigo, as.character(entrada$names))]
+  if (is.na(etiqueta)) etiqueta <- codigo
+  nombres <- vapply(Filter(function(c) seg_de(c) %in% ocultos, habilita),
+                    function(c) as.character(c$segmento_etiqueta %||% c$segmento_codigo), character(1))
+  mensaje <- if (is.null(segmento)) {
+    sprintf("La subpregunta no se publica: la respuesta \"%s\" de la pregunta filtro no se publica.", etiqueta)
+  } else if (length(nombres) == 1L) {
+    sprintf("La subpregunta no se publica en %s: la respuesta \"%s\" de la pregunta filtro no se publica en ese grupo.",
+            nombres, etiqueta)
+  } else {
+    sprintf("La subpregunta no se publica en %s: la respuesta \"%s\" de la pregunta filtro no se publica en esos grupos.",
+            if (length(nombres)) paste(unique(nombres), collapse = ", ") else "algunos grupos", etiqueta)
+  }
+  res_s$avisos[[length(res_s$avisos) + 1L]] <- list(
+    codigo = "salto_sin_publicar",
+    mensaje = mensaje,
+    grupos = as.list(ocultos[!is.na(ocultos)]))
+  res_s
 }
 
 # Una parte, sin el filtro de su propia pregunta (como las partes de dashboard_tablero_resolver_partes.R).
@@ -189,16 +262,24 @@ TABLERO_SALTO_CAMPOS <- c("subpregunta", "habilita")
   q_s <- .tablero_parte_consulta(.tablero_salto_medida(fuente, sub, segmento), list(sub), segmento)
   res_s <- .tablero_salto_parte(fuente, q_s, ef_s$corte, sub, minimo, filtros, agrupaciones)
   res_s$avisos <- c(res_s$avisos, ef_s$avisos)
-  fuera <- .tablero_salto_fuera(fuente, filtro, codigo, sub)
+  # Las dos partes se protegen como una tabla (cabecera, "Protección conjunta").
+  res_s <- .tablero_salto_proteger(fuente, res_f, res_s, filtro, codigo, segmento)
+  # Fuera del salto: con el corte de la subpregunta sin el par del salto.
+  corte_fuera <- Filter(function(p) !(identical(p$variable, filtro) && identical(as.character(p$codigo), codigo)), ef_s$corte)
+  fuera <- .tablero_salto_fuera(fuente, filtro, codigo, sub, corte_fuera)
+  m <- .tablero_minimo_normalizar(minimo)
+  chico <- .tablero_modo(fuente, m)$estricta && fuera > 0L && fuera < m$suprimir   # dashboard_tablero_modo.R
   avisos <- ef_f$avisos
   if (fuera > 0L) {
+    quien <- if (chico) sprintf("Menos de %d casos respondieron", m$suprimir) else
+      if (fuera == 1L) "1 caso respondió" else sprintf("%s casos respondieron", .tablero_aviso_cifra(fuera))
     avisos[[length(avisos) + 1L]] <- list(
       codigo = "fuera_del_salto",
-      mensaje = sprintf("%s la subpregunta sin haberla habilitado: no se %s.",
-                        if (fuera == 1L) "1 caso respondió" else sprintf("%s casos respondieron", .tablero_aviso_cifra(fuera)),
-                        if (fuera == 1L) "cuenta" else "cuentan"),
-      variable = filtro, subpregunta = sub, casos = fuera)
+      mensaje = sprintf("%s la subpregunta sin haberla habilitado: no se %s.", quien,
+                        if (fuera == 1L && !chico) "cuenta" else "cuentan"),
+      variable = filtro, subpregunta = sub, casos = if (chico) NA_integer_ else fuera)
   }
+  if (chico) fuera <- NA_integer_
   entrada <- .freq_orders_entry(fuente$orders_list, filtro)
   etiqueta <- if (is.null(entrada)) NA_character_ else as.character(entrada$labels)[match(codigo, as.character(entrada$names))]
   piezas <- list(list(clave = filtro, consulta = q_f), list(clave = sub, consulta = q_s))
@@ -218,7 +299,7 @@ TABLERO_SALTO_CAMPOS <- c("subpregunta", "habilita")
     partes = unname(partes),
     salto = list(variable = filtro, subpregunta = sub, codigos = list(codigo),
                  etiquetas = list(if (is.na(etiqueta)) codigo else etiqueta),
-                 habilitan = .tablero_salto_habilitan(res_f, res_s, codigo),
+                 habilitan = .tablero_salto_habilitan(res_f, res_s, codigo, length(res_f$corte %||% list()) > 0L),
                  fuera_del_salto = fuera)
   )
 }

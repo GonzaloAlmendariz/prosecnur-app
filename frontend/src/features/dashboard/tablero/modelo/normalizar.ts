@@ -147,6 +147,14 @@ import {
   type OrdenDeBrecha,
   type SaltoDeConsulta,
   type SaltoDelResultado,
+  type ExtremosDeConsulta,
+  type ExtremosDelResultado,
+  type IndicadorDelResultado,
+  type PanoramaDeConsulta,
+  type PanoramaDelResultado,
+  type PuntoDeIndicador,
+  EXTREMOS_N,
+  PANORAMA_REFERENCIA,
   type ListaDePublicados,
   type ListaDelIndice,
   type OrigenDelRotuloDeBase,
@@ -431,9 +439,12 @@ const CLAVES_MINIMO = ["suprimir", "insuficiente"] as const;
 const CLAVES_PAGINA = ["id", "nombre", "icono", "filtro", "bloques", "base_datos"] as const;
 const CLAVES_BLOQUE = ["id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion"] as const;
 const CLAVES_POSICION = ["col", "fila", "ancho", "alto"] as const;
-const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total", "base_datos", "comparar_bases", "brecha", "salto"] as const;
+const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total", "base_datos", "comparar_bases", "brecha", "salto", "panorama", "extremos"] as const;
 /** `TABLERO_SALTO_CAMPOS` (`dashboard_tablero_salto.R`). */
 const CLAVES_SALTO = ["subpregunta", "habilita"] as const;
+/** `TABLERO_PANORAMA_CAMPOS` (`dashboard_tablero_panorama.R`) y `TABLERO_EXTREMOS_CAMPOS` (`dashboard_tablero_fortalezas.R`). */
+const CLAVES_PANORAMA = ["indicador", "referencia"] as const;
+const CLAVES_EXTREMOS = ["n", "indicador"] as const;
 const CLAVES_ITEM = ["id", "medida", "variables", "codigo"] as const;
 const CLAVES_AGRUPACION = ["id", "etiqueta", "codigos"] as const;
 const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos"] as const;
@@ -499,6 +510,8 @@ export const CLAVES_DEL_MODELO = {
   bases: CLAVES_BASES,
   baseComparada: CLAVES_BASE_COMPARADA,
   salto: CLAVES_SALTO,
+  panorama: CLAVES_PANORAMA,
+  extremos: CLAVES_EXTREMOS,
 } as const satisfies Record<string, readonly string[]>;
 
 export const MINIMO_DEFECTO: MinimoCasos = { suprimir: 5, insuficiente: 30 };
@@ -955,7 +968,68 @@ export function normalizarConsulta(x: unknown, bloque = ""): Consulta | null {
   // Brecha entre grupos y pregunta filtro con su subpregunta, en el orden de R (`.tablero_norm_consulta`).
   const conBrecha: Consulta = normBrecha(x.brecha, conBases) ? { ...conBases, brecha: true } : conBases;
   const salto = normSalto(x.salto, conBrecha);
-  return salto ? { ...conBrecha, salto } : conBrecha;
+  const conSalto: Consulta = salto ? { ...conBrecha, salto } : conBrecha;
+  // Panorama de públicos y fortalezas y alertas, en el orden de R.
+  const panorama = normPanorama(x.panorama, conSalto);
+  const conPanorama: Consulta = panorama ? { ...conSalto, panorama } : conSalto;
+  const extremos = normExtremos(x.extremos, conPanorama);
+  return extremos ? { ...conPanorama, extremos } : conPanorama;
+}
+
+/** `.tablero_norm_bateria_indicador`: una batería de 2 o más preguntas, en frecuencia, sin nada que la parta. */
+function normBateriaIndicador(consulta: Consulta, campo: "panorama" | "extremos", nombre: string): void {
+  if (consulta.medida !== "frecuencia") throw new ErrorDeTablero("E_TABLERO_MEDIDA", `${nombre} se calcula con frecuencia; la medida '${consulta.medida}' no.`, "medida");
+  if (consulta.variables.length < 2) throw new ErrorDeTablero("E_TABLERO_CONSULTA", `${nombre} necesita al menos 2 preguntas y trae ${consulta.variables.length}.`, "variables");
+  const ajeno = (
+    [
+      ["cruce", consulta.cruce !== null],
+      ["items", consulta.items.length > 0],
+      ["comparar_bases", (consulta.comparar_bases?.length ?? 0) > 0],
+      ["comparar_total", consulta.comparar_total],
+      ["brecha", consulta.brecha === true],
+      ["salto", consulta.salto !== undefined],
+      ["panorama", consulta.panorama !== undefined],
+    ] as const
+  ).find(([k, hay]) => k !== campo && hay);
+  if (ajeno) throw new ErrorDeTablero("E_TABLERO_CONSULTA", `${nombre} no lleva '${ajeno[0]}'.`, ajeno[0]);
+}
+
+/** `.tablero_norm_indicador`: texto no vacío o nada. */
+function normIndicador(x: unknown, campo: string): string | undefined {
+  if (esNulo(x)) return undefined;
+  const v = desenvolver(x);
+  if (typeof v !== "string" || v.trim() === "") {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", `'${campo}.indicador' debe ser el id de una agrupación o el código de una opción.`, `${campo}.indicador`);
+  }
+  return v.trim();
+}
+
+/** `.tablero_norm_panorama`. */
+function normPanorama(x: unknown, consulta: Consulta): PanoramaDeConsulta | null {
+  if (esNulo(x)) return null;
+  if (!esObjeto(x)) throw new ErrorDeTablero("E_TABLERO_CONSULTA", "'panorama' debe ser un objeto con el indicador y la referencia.", "panorama");
+  rechazarAjenas(x, CLAVES_PANORAMA, "El panorama de la consulta", "E_TABLERO_CONSULTA");
+  normBateriaIndicador(consulta, "panorama", "El panorama de públicos");
+  const r = esNulo(x.referencia) ? PANORAMA_REFERENCIA : desenvolver(x.referencia);
+  if (typeof r !== "number" || !Number.isFinite(r) || r < 0 || r > 100) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", "'panorama.referencia' debe ser un porcentaje de 0 a 100.", "panorama.referencia");
+  }
+  const indicador = normIndicador(x.indicador, "panorama");
+  return indicador === undefined ? { referencia: r } : { referencia: r, indicador };
+}
+
+/** `.tablero_norm_extremos`. */
+function normExtremos(x: unknown, consulta: Consulta): ExtremosDeConsulta | null {
+  if (esNulo(x)) return null;
+  if (!esObjeto(x)) throw new ErrorDeTablero("E_TABLERO_CONSULTA", "'extremos' debe ser un objeto con cuántas preguntas van en cada columna.", "extremos");
+  rechazarAjenas(x, CLAVES_EXTREMOS, "Las fortalezas y alertas de la consulta", "E_TABLERO_CONSULTA");
+  normBateriaIndicador(consulta, "extremos", "Fortalezas y alertas");
+  const n = esNulo(x.n) ? EXTREMOS_N.defecto : desenvolver(x.n);
+  if (typeof n !== "number" || !Number.isInteger(n) || n < 1 || n > EXTREMOS_N.maximo) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", `'extremos.n' debe ser un número entero de 1 a ${EXTREMOS_N.maximo}.`, "extremos.n");
+  }
+  const indicador = normIndicador(x.indicador, "extremos");
+  return indicador === undefined ? { n } : { n, indicador };
 }
 
 /** `TABLERO_BRECHA_MEDIDAS` de R. */
@@ -1592,22 +1666,87 @@ export function normalizarResultado(x: unknown): Resultado | null {
     ...(esNulo(o.sin_respuesta_en_cruce) ? {} : { sin_respuesta_en_cruce: normSinRespuestaEnCruce(o.sin_respuesta_en_cruce) }),
     ...(esNulo(o.brecha) ? {} : { brecha: normBrechaDelResultado(o.brecha) }),
     ...(esNulo(o.salto) ? {} : { salto: normSaltoDelResultado(o.salto, avisos) }),
+    ...(esNulo(o.panorama) ? {} : { panorama: normPanoramaDelResultado(o.panorama) }),
+    ...(esNulo(o.extremos) ? {} : { extremos: normExtremosDelResultado(o.extremos) }),
+  };
+}
+
+const TIPOS_DE_INDICADOR = ["opcion", "agrupacion"] as const;
+const ESTADOS_DE_PUNTO = [...ESTADOS_CELDA, "sin_indicador"] as const;
+
+function normIndicadorDelResultado(x: unknown): IndicadorDelResultado | null {
+  if (esNulo(x)) return null;
+  const o = objeto(x, "indicador", forma);
+  const codigo = textoONulo(o.codigo);
+  return codigo === null ? null : { codigo, etiqueta: textoODefecto(o.etiqueta, codigo), tipo: deCatalogo(TIPOS_DE_INDICADOR, o.tipo) ?? "agrupacion" };
+}
+
+/** Un punto del indicador. Fail-closed: un estado desconocido queda en `error`, y solo un punto publicable lleva valor. */
+function normPuntoDeIndicador(x: unknown): PuntoDeIndicador {
+  const o = objeto(x, "puntos", forma);
+  const estado = deCatalogo(ESTADOS_DE_PUNTO, o.estado) ?? "error";
+  const base = numeroONulo(o.base);
+  return {
+    clave: textoODefecto(o.clave),
+    etiqueta: textoODefecto(o.etiqueta, textoODefecto(o.clave)),
+    valor: estado === "publicable" ? numeroONulo(o.valor) : null,
+    estado,
+    base: base !== null && base >= 0 ? base : null,
+  };
+}
+
+const enteroNoNegativo = (x: unknown): number | null => {
+  const v = numeroONulo(x);
+  return v !== null && Number.isInteger(v) && v >= 0 ? v : null;
+};
+
+/** `panorama` de un resultado (`dashboard_tablero_panorama.R`). La mediana y el conteo se leen, no se calculan. */
+function normPanoramaDelResultado(x: unknown): PanoramaDelResultado {
+  const o = objeto(x, "panorama", forma);
+  const puntos = lista(o.puntos, "panorama.puntos", forma).map(normPuntoDeIndicador);
+  return {
+    indicador: normIndicadorDelResultado(o.indicador),
+    referencia: numeroONulo(o.referencia) ?? PANORAMA_REFERENCIA,
+    mediana: numeroONulo(o.mediana),
+    bajo: enteroNoNegativo(o.bajo),
+    preguntas: enteroNoNegativo(o.preguntas) ?? 0,
+    puntos,
+  };
+}
+
+/** `extremos` de un resultado (`dashboard_tablero_fortalezas.R`). Una clave que no es de un punto con valor no se lee. */
+function normExtremosDelResultado(x: unknown): ExtremosDelResultado {
+  const o = objeto(x, "extremos", forma);
+  const puntos = lista(o.puntos, "extremos.puntos", forma).map(normPuntoDeIndicador);
+  const conValor = new Set(puntos.filter((p) => p.valor !== null).map((p) => p.clave));
+  const altas = listaDeTextos(o.altas).filter((k) => conValor.has(k));
+  const bajas = listaDeTextos(o.bajas).filter((k) => conValor.has(k) && !altas.includes(k));
+  return {
+    indicador: normIndicadorDelResultado(o.indicador),
+    n: enteroNoNegativo(o.n) ?? EXTREMOS_N.defecto,
+    altas,
+    bajas,
+    intermedias: enteroNoNegativo(o.intermedias) ?? 0,
+    puntos,
   };
 }
 
 const CALCULOS_DE_BRECHA = ["primero_menos_segundo", "mayor_menos_menor"] as const satisfies readonly CalculoDeBrecha[];
-const ESTADOS_DE_BRECHA = ["publicable", "suprimida", "base_insuficiente", "sin_casos"] as const satisfies readonly EstadoDeBrecha[];
+const ESTADOS_DE_BRECHA = ["publicable", "grupo_chico", "base_pequena_grupo", "suprimida", "base_insuficiente", "sin_casos"] as const satisfies readonly EstadoDeBrecha[];
+/** Estados de una fila de la brecha que llevan diferencia (`.tablero_brecha_filas`). */
+const CON_DIFERENCIA: readonly EstadoDeBrecha[] = ["publicable", "grupo_chico"];
 const TIPOS_DE_FILA_DE_BRECHA = ["opcion", "agrupacion"] as const;
 
 /**
  * Una fila de la brecha. Fail-closed, como una celda: un estado que esta versión no conoce queda en `error`, sin
- * ninguna cifra; solo una fila publicable conserva su diferencia. En las demás, cada porcentaje es el de la celda de su
- * grupo (R escribe nulo donde la celda no se publica). Las cifras no se redondean ni se recalculan.
+ * ninguna cifra (tampoco el total); solo una fila publicable o de grupo chico conserva su diferencia. En las demás, cada
+ * porcentaje es el de la celda de su grupo (R escribe nulo donde la celda no se publica). Las cifras no se redondean ni
+ * se recalculan.
  */
 function normFilaDeBrecha(x: unknown): FilaDeBrecha {
   const o = objeto(x, "brecha.filas", forma);
   const estado: EstadoDeBrecha = deCatalogo(ESTADOS_DE_BRECHA, o.estado) ?? "error";
-  const publicable = estado === "publicable";
+  const publicable = CON_DIFERENCIA.includes(estado);
   // `porcentajes` llega como lista; con un solo grupo R podría escribirlo suelto.
   const crudos = Array.isArray(o.porcentajes) ? o.porcentajes : esNulo(o.porcentajes) ? [] : [o.porcentajes];
   return {
@@ -1616,6 +1755,7 @@ function normFilaDeBrecha(x: unknown): FilaDeBrecha {
     tipo: deCatalogo(TIPOS_DE_FILA_DE_BRECHA, o.tipo) ?? "opcion",
     porcentajes: crudos.map((v) => (estado === "error" ? null : numeroONulo(v))),
     puntos: publicable ? numeroONulo(o.puntos) : null,
+    total: estado === "error" ? null : numeroONulo(o.total),
     estado,
   };
 }
@@ -1650,7 +1790,10 @@ function normBrechaDelResultado(x: unknown): BrechaDelResultado {
 /** `salto` de un resultado (`dashboard_tablero_salto.R`): las celdas que habilitan, con su texto, y los casos fuera del salto. */
 function normSaltoDelResultado(x: unknown, avisos: Aviso[]): SaltoDelResultado {
   const o = objeto(x, "salto", forma);
-  const habilitan = lista(o.habilitan, "salto.habilitan", forma).map((c): CeldaQueHabilita => ({ ...normCelda(c, avisos), texto: textoODefecto(objeto(c, "salto.habilitan", forma).texto) }));
+  const habilitan = lista(o.habilitan, "salto.habilitan", forma).map((c): CeldaQueHabilita => {
+    const co = objeto(c, "salto.habilitan", forma);
+    return { ...normCelda(c, avisos), texto: textoODefecto(co.texto), texto_base: textoODefecto(co.texto_base) };
+  });
   const fuera = numeroONulo(o.fuera_del_salto);
   return {
     variable: textoODefecto(o.variable),

@@ -1,13 +1,16 @@
 # Brecha entre grupos en el tablero (dashboard_tablero_brecha.R; diseño de los gráficos de resumen, 2026-11-25).
 #
 # Lo que fija este archivo:
-#   1. La cifra de cada grupo es la del cruce del resolver con la agrupación por código del documento, y es la
-#      misma que da Gráficos (`.radar_mb_pct`) con los mismos códigos: una sola definición (pregunta 1).
+#   1. La cifra de cada grupo es la del cruce del resolver con la agrupación por código del documento: la de
+#      Cruces (pregunta 1, opción A). Con un código fuera de la lista del instrumento (un 98 sin rótulo), Cruces
+#      no lo cuenta en la base y `.radar_mb_pct` (la opción descartada) sí: las cifras difieren.
 #   2. La diferencia se resta entre las cifras redondeadas a un decimal: dos grupos, primero menos segundo con
 #      signo; tres o cuatro, mayor menos menor.
 #   3. Sin todas las cifras de la fila no hay diferencia, y la fila dice por qué (su estado).
 #   4. Con menos de 2 o más de 4 grupos no hay diferencia y se avisa con la causa.
 #   5. Con varias preguntas, el orden de las partes por diferencia absoluta viaja en el resultado.
+#   6. La raya del total es la columna Total de Cruces y se protege como una celda más (modo estricto).
+#   7. Con un grupo de menos de 5 casos la fila va sin diferencia; con uno de 5 a 29, con trama y aviso.
 
 source("setup-load-all.R")
 
@@ -43,9 +46,30 @@ source("setup-load-all.R")
 
 # --- Cifra de cada grupo y diferencia ---------------------------------------------------------------------
 
-test_that("dos grupos: cada cifra es la de Gráficos con los mismos códigos y la diferencia es primero menos segundo, redondeado antes de restar (acnur_acg)", {
+# Fuente con un 98 sin rótulo en 200 respuestas de A7_trust del grupo "0" de E5_unhcr (el grupo "1" conserva sus
+# 37 casos), en la base analítica y en la de Cruces.
+.tb_con_98 <- function(fuente, var = "A7_trust", segmento = "E5_unhcr") {
+  fc <- .tablero_fuente_cruces(fuente, segmento)
+  i <- which(!is.na(fc$data[[var]]) & as.character(fc$data[[segmento]]) %in% "0")[1:200]
+  fc$data[[var]][i] <- 98
+  fuente$cache <- new.env(parent = emptyenv())
+  fuente$memoria <- NULL
+  assign(paste0("cruces::", segmento), fc, envir = fuente$cache)
+  j <- which(!is.na(fuente$data[[var]]) & as.character(fuente$data[[segmento]]) %in% "0")[1:200]
+  fuente$data[[var]][j] <- 98
+  fuente
+}
+
+# Porcentaje de códigos entre las respuestas de la lista del instrumento, con peso: lo que hace Cruces a mano.
+.tb_a_mano <- function(x, pesos, codigos, lista = c("1", "2", "3", "4", "5")) {
+  x <- as.character(x)
+  valido <- !is.na(x) & x %in% lista
+  100 * sum(pesos[valido & x %in% codigos]) / sum(pesos[valido])
+}
+
+test_that("dos grupos: cada cifra es la de Cruces y la diferencia es primero menos segundo, redondeado antes de restar, distinta de la de Gráficos con un 98 (acnur_acg)", {
   sid <- .tb_abrir()
-  fuente <- .tb_fuente(sid)
+  fuente <- .tb_con_98(.tb_fuente(sid))
   res <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A7_trust"), cruce = "E5_unhcr",
                                                  brecha = TRUE),
                                     agrupaciones = .tb_favorable("A7_trust"))
@@ -55,14 +79,22 @@ test_that("dos grupos: cada cifra es la de Gráficos con los mismos códigos y l
   expect_length(cods, 2L)
   fila <- .tb_fila(b, "favorable")
   expect_identical(fila$estado, "publicable")
-  # Por otro camino: la función de Gráficos sobre los casos de cada grupo.
-  g <- as.character(fuente$data$E5_unhcr)
+  # Por otro camino: a mano sobre los casos de cada grupo en la base de Cruces, sin el 98 en la base.
+  fc <- .tablero_fuente_cruces(fuente, "E5_unhcr")
+  g <- as.character(fc$data$E5_unhcr)
+  w <- .peso_vec(fc$data)
   esperados <- vapply(cods, function(k) {
     dentro <- !is.na(g) & g == k
-    .pulso_round_half_up(.radar_mb_pct(fuente$data$A7_trust[dentro], c("4", "5"), pesos = .peso_vec(fuente$data)[dentro])$valor, 1L)
+    .pulso_round_half_up(.tb_a_mano(fc$data$A7_trust[dentro], w[dentro], c("4", "5")), 1L)
   }, numeric(1))
   expect_equal(unlist(fila$porcentajes), unname(esperados))
   expect_equal(fila$puntos, .pulso_round_half_up(esperados[[1]] - esperados[[2]], 1L))
+  # La opción descartada (`.radar_mb_pct`, el 98 dentro de la base) da otra cifra.
+  radar <- vapply(cods, function(k) {
+    dentro <- !is.na(g) & g == k
+    .pulso_round_half_up(.radar_mb_pct(fc$data$A7_trust[dentro], c("4", "5"), pesos = w[dentro])$valor, 1L)
+  }, numeric(1))
+  expect_false(isTRUE(all.equal(unname(radar), unname(esperados))))
   # La misma cifra que la celda del grupo que publica el resolver.
   celda <- Find(function(c) identical(c$codigo, "favorable") && identical(c$segmento_codigo, cods[[1]]), res$grupos)
   expect_equal(fila$porcentajes[[1]], .pulso_round_half_up(100 * celda$valor, 1L))
@@ -124,6 +156,70 @@ test_that("con un grupo o con cinco no hay diferencia y se avisa con la causa", 
   # Sin celdas (base suprimida) no hay grupos ni aviso propio: el resultado ya dice por qué.
   r0 <- .tablero_brecha_de_cruce(list(survey = NULL), list(medida = "cruce", celdas = list()), "seg")
   expect_length(r0$avisos, 0L)
+})
+
+# --- Raya del total --------------------------------------------------------------------------------------
+
+test_that("el total de cada fila es la columna Total de Cruces, no la frecuencia suelta, con un 98 sin rótulo (acnur_acg)", {
+  sid <- .tb_abrir()
+  fuente <- .tb_con_98(.tb_fuente(sid))
+  ag <- .tb_favorable("A7_trust")
+  res <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A7_trust"), cruce = "E5_unhcr",
+                                                 brecha = TRUE), agrupaciones = ag)
+  fc <- .tablero_fuente_cruces(fuente, "E5_unhcr")
+  w <- .peso_vec(fc$data)
+  esperado <- .pulso_round_half_up(.tb_a_mano(fc$data$A7_trust, w, c("4", "5")), 1L)
+  expect_equal(.tb_fila(res$brecha, "favorable")$total, esperado)
+  expect_equal(.tb_fila(res$brecha, "4", "opcion")$total, .pulso_round_half_up(.tb_a_mano(fc$data$A7_trust, w, "4"), 1L))
+  # La frecuencia suelta cuenta el 98 en su base: es otra cifra y no es la raya.
+  barras <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A7_trust")), agrupaciones = ag)
+  fav <- Find(function(c) identical(c$codigo, "favorable"), barras$grupos)
+  expect_false(isTRUE(all.equal(.pulso_round_half_up(100 * fav$valor, 1L), esperado)))
+})
+
+test_that("en modo estricto el total no se publica si restar los grupos despeja una celda chica", {
+  f <- list(estado = "publicable")
+  m <- list(suprimir = 5L, insuficiente = 30L)
+  expect_true(.tablero_brecha_total_publica(f, 50, 100, c(20, 30), TRUE, m))      # nada fuera de los grupos
+  expect_true(.tablero_brecha_total_publica(f, 55, 100, c(20, 30), TRUE, m))      # 5 fuera: publicable
+  expect_false(.tablero_brecha_total_publica(f, 53, 100, c(20, 30), TRUE, m))     # 3 fuera: se despejan
+  expect_false(.tablero_brecha_total_publica(f, 3, 100, c(1, 2), TRUE, m))        # el total mismo es chico
+  expect_false(.tablero_brecha_total_publica(f, 50, 20, c(20, 30), TRUE, m))      # base del total chica
+  expect_false(.tablero_brecha_total_publica(list(estado = "suprimida"), 50, 100, c(20, 30), TRUE, m))
+  expect_false(.tablero_brecha_total_publica(f, 50, 100, c(20, NA), TRUE, m))     # un grupo sin n
+  expect_true(.tablero_brecha_total_publica(f, 53, 100, c(NA, NA), FALSE, m))     # modo aviso: todo se publica
+})
+
+# --- Grupos chicos -------------------------------------------------------------------------------------------
+
+test_that("con un grupo de menos de 5 casos la fila va sin diferencia, también en modo aviso (acnur_acg, E2_sex grupo 3)", {
+  sid <- .tb_abrir()
+  fuente <- .tb_fuente(sid)
+  fuente$proteccion <- "aviso"
+  fuente$mostrar_casos <- FALSE
+  res <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A7_trust"), cruce = "E2_sex", brecha = TRUE),
+                                    agrupaciones = .tb_favorable("A7_trust"))
+  bases <- vapply(Filter(function(c) identical(c$codigo, "favorable"), res$grupos), function(c) as.numeric(c$denominador), numeric(1))
+  expect_lt(min(bases), 5)
+  fila <- .tb_fila(res$brecha, "favorable")
+  expect_identical(fila$estado, "base_pequena_grupo")
+  expect_true(is.na(fila$puntos))
+  aviso <- Find(function(a) identical(a$codigo, "brecha_base_pequena_grupo"), res$avisos)
+  expect_match(aviso$mensaje, "un grupo tiene menos de 5 casos")
+})
+
+test_that("con el grupo más chico de 5 a 29 casos la diferencia se publica como grupo chico, con su aviso", {
+  celda <- function(seg, valor, base) list(codigo = "1", etiqueta = "Sí", segmento_codigo = seg, segmento_etiqueta = seg,
+                                           valor = valor, denominador = base, estado = "publicable")
+  f <- function(...) .tablero_brecha_de_cruce(list(survey = NULL), list(medida = "cruce", celdas = list(...)), "seg")$brecha$filas[[1]]
+  x <- f(celda("a", 0.5, 400), celda("b", 0.3, 12))
+  expect_identical(x$estado, "grupo_chico"); expect_equal(x$puntos, 20)
+  x <- f(celda("a", 0.5, 400), celda("b", 0.3, 4), celda("c", 0.2, 12))
+  expect_identical(x$estado, "base_pequena_grupo"); expect_true(is.na(x$puntos))
+  x <- f(celda("a", 0.5, 400), celda("b", 0.3, 30))
+  expect_identical(x$estado, "publicable")
+  av <- .tablero_brecha_avisos_grupo(list(list(estado = "grupo_chico"), list(estado = "grupo_chico")), TABLERO_MINIMO_DEFECTO)
+  expect_identical(av[[1]]$mensaje, "En 2 filas un grupo tiene menos de 30 casos: su diferencia va con trama.")
 })
 
 # --- Varias preguntas --------------------------------------------------------------------------------------

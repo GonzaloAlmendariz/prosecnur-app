@@ -59,6 +59,12 @@ export function brechaCruda(grupos: GrupoDeEjemplo[], preguntas = PREGUNTAS) {
     const celdas = celda("5", "Muy satisfecho", (j) => muy[j]);
     const agrupadas = celda("favorable", "Satisfecho o muy satisfecho", (j) => valores[j] ?? valores[0]).map((c) => ({ ...c, codigos: ["4", "5"] }));
     const porcentajesMuy = muy.map((v) => redondear(v));
+    // El estado por la base de cada grupo, como el motor: menos de 5, sin diferencia; de 5 a 29, grupo chico.
+    const menor = Math.min(...grupos.map((g) => g[2] - (i % 3)));
+    const estado = menor < 5 ? "base_pequena_grupo" : menor < 30 ? "grupo_chico" : "publicable";
+    const puntos = (v: number[]) => (estado === "base_pequena_grupo" ? null : restar(v));
+    // El total: la última columna de valores del prototipo (una cifra cercana a la de todos los casos).
+    const total = redondear(valores[valores.length - 1]);
     return {
       clave,
       etiqueta,
@@ -77,8 +83,8 @@ export function brechaCruda(grupos: GrupoDeEjemplo[], preguntas = PREGUNTAS) {
           sentido,
           filas: calcula
             ? [
-                { codigo: "5", etiqueta: "Muy satisfecho", tipo: "opcion", porcentajes: porcentajesMuy, puntos: restar(porcentajesMuy), estado: "publicable" },
-                { codigo: "favorable", etiqueta: "Satisfecho o muy satisfecho", tipo: "agrupacion", porcentajes, puntos: restar(porcentajes), estado: "publicable" },
+                { codigo: "5", etiqueta: "Muy satisfecho", tipo: "opcion", porcentajes: porcentajesMuy, puntos: puntos(porcentajesMuy), total: Math.round(total * 0.42 * 10) / 10, estado },
+                { codigo: "favorable", etiqueta: "Satisfecho o muy satisfecho", tipo: "agrupacion", porcentajes, puntos: puntos(porcentajes), total, estado },
               ]
             : [],
         },
@@ -86,7 +92,7 @@ export function brechaCruda(grupos: GrupoDeEjemplo[], preguntas = PREGUNTAS) {
     };
   });
   const orden = calcula
-    ? [{ tipo: "agrupacion", codigo: "favorable", etiqueta: "Satisfecho o muy satisfecho", claves: [...partes].sort((a, b) => Math.abs(b.resultado.brecha.filas[1].puntos) - Math.abs(a.resultado.brecha.filas[1].puntos)).map((p) => p.clave) }]
+    ? [{ tipo: "agrupacion", codigo: "favorable", etiqueta: "Satisfecho o muy satisfecho", claves: [...partes].sort((a, b) => Math.abs(b.resultado.brecha.filas[1].puntos ?? 0) - Math.abs(a.resultado.brecha.filas[1].puntos ?? 0)).map((p) => p.clave) }]
     : [];
   return { ...comun, medida: "cruce", variables: preguntas.map((p) => p[0]), cruce: "SEG", base: null, avisos: [], celdas: [], grupos: [], partes, brecha: { orden } };
 }
@@ -126,7 +132,9 @@ export function saltoCrudo(grupos: GrupoDeEjemplo[] | null, fuera = 4) {
     );
   const baseFiltro = (j: number) => (grupos?.[j]?.[2] ?? 1240);
   const resF = { ...comun, medida: conGrupos ? "cruce" : "frecuencia", variables: ["P20"], cruce: conGrupos ? "SEXO" : null, base: 1240, avisos: [], grupos: [], partes: [], celdas: celdas(FILTRO, baseFiltro) };
-  const resS = { ...comun, medida: conGrupos ? "cruce" : "frecuencia", variables: ["P21"], cruce: conGrupos ? "SEXO" : null, corte: [{ variable: "P20", codigo: "1" }], base: 486, avisos: [], grupos: [], partes: [], celdas: celdas(SUB, (j) => baseSub(j, baseFiltro(j))) };
+  // Tres de quienes dicen "Sí" en cada grupo no respondieron la subpregunta: su base es menor que el "Sí" de la filtro.
+  const baseDeLaSub = (j: number) => baseSub(j, baseFiltro(j)) - 3;
+  const resS = { ...comun, medida: conGrupos ? "cruce" : "frecuencia", variables: ["P21"], cruce: conGrupos ? "SEXO" : null, corte: [{ variable: "P20", codigo: "1" }], base: columnas.reduce((a, _g, j) => a + baseDeLaSub(j), 0), avisos: [], grupos: [], partes: [], celdas: celdas(SUB, baseDeLaSub) };
   const habilitan = columnas.map((g, j) => {
     const v = FILTRO[0][2][g ? j : 2];
     const casos = baseSub(j, baseFiltro(j));
@@ -139,7 +147,8 @@ export function saltoCrudo(grupos: GrupoDeEjemplo[] | null, fuera = 4) {
       n: casos,
       denominador: baseFiltro(j),
       estado: "publicable",
-      texto: `Solo quienes respondieron "Sí": ${casos} casos (${(Math.round(v * 1000) / 10).toFixed(1)} % ${g ? "del grupo" : "del total"})`,
+      texto: `Respondieron "Sí": ${casos} (${(Math.round(v * 1000) / 10).toFixed(1)} % ${g ? "del grupo" : "del total"})`,
+      texto_base: `Base de la subpregunta: ${baseDeLaSub(j)} que la respondieron`,
     };
   });
   return {
@@ -156,5 +165,36 @@ export function saltoCrudo(grupos: GrupoDeEjemplo[] | null, fuera = 4) {
       { clave: "P21", etiqueta: "¿Cuál fue el motivo de su última visita a la posta?", resultado: resS },
     ],
     salto: { variable: "P20", subpregunta: "P21", codigos: ["1"], etiquetas: ["Sí"], habilitan, fuera_del_salto: fuera },
+  };
+}
+
+/** Un punto del indicador por pregunta de `PREGUNTAS` (la última columna de valores: la cifra del público). */
+const puntosDeEjemplo = (preguntas = PREGUNTAS, base = 1240) =>
+  preguntas.map(([clave, etiqueta, valores], i) => ({ clave, etiqueta, valor: redondear(valores[valores.length - 1]), estado: "publicable", base: base - (i % 3) }));
+
+const partesDeEjemplo = (preguntas = PREGUNTAS) =>
+  preguntas.map(([clave, etiqueta]) => ({ clave, etiqueta, resultado: { ...comun, medida: "frecuencia", variables: [clave], cruce: null, base: 1240, avisos: [], celdas: [], grupos: [] } }));
+
+/** Panorama de un público, como lo publica el motor: la mediana y el conteo bajo la referencia los escribe el motor. */
+export function panoramaCrudo(referencia = 60, preguntas = PREGUNTAS) {
+  const puntos = puntosDeEjemplo(preguntas);
+  const v = puntos.map((p) => p.valor).sort((a, b) => a - b);
+  const k = v.length;
+  const mediana = k % 2 ? v[(k - 1) / 2] : Math.round(((v[k / 2 - 1] + v[k / 2]) / 2) * 10) / 10;
+  return {
+    ...comun, medida: "frecuencia", variables: preguntas.map((p) => p[0]), cruce: null, base: null, avisos: [], celdas: [], grupos: [], partes: partesDeEjemplo(preguntas),
+    panorama: { indicador: { codigo: "favorable", etiqueta: "Satisfecho o muy satisfecho", tipo: "agrupacion" }, referencia, mediana, bajo: v.filter((x) => x < referencia).length, preguntas: k, puntos },
+  };
+}
+
+/** Fortalezas y alertas, como las publica el motor: las `n` más altas y las `n` más bajas del resto. */
+export function fortalezasCrudo(n = 5, preguntas = PREGUNTAS) {
+  const puntos = puntosDeEjemplo(preguntas);
+  const desc = [...puntos].sort((a, b) => b.valor - a.valor);
+  const altas = desc.slice(0, Math.min(n, Math.ceil(puntos.length / 2))).map((p) => p.clave);
+  const bajas = [...puntos].sort((a, b) => a.valor - b.valor).filter((p) => !altas.includes(p.clave)).slice(0, n).map((p) => p.clave);
+  return {
+    ...comun, medida: "frecuencia", variables: preguntas.map((p) => p[0]), cruce: null, base: null, avisos: [], celdas: [], grupos: [], partes: partesDeEjemplo(preguntas),
+    extremos: { indicador: { codigo: "favorable", etiqueta: "Satisfecho o muy satisfecho", tipo: "agrupacion" }, n, altas, bajas, intermedias: puntos.length - altas.length - bajas.length, puntos },
   };
 }

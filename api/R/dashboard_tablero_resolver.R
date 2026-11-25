@@ -1059,7 +1059,8 @@ TABLERO_TOPE_VARIABLES <- 2L
     .tablero_calcular_comparando(fuente, consulta, corte, minimo, filtros, agrupaciones)
   }
   res$avisos <- c(res$avisos, efectivo$avisos)
-  .tablero_brecha_agregar(fuente, consulta, res)   # dashboard_tablero_brecha.R
+  res <- .tablero_brecha_agregar(fuente, consulta, res, minimo)   # dashboard_tablero_brecha.R
+  .tablero_indicadores_agregar(fuente, consulta, res)   # dashboard_tablero_panorama.R, dashboard_tablero_fortalezas.R
 }
 
 # Núcleo de `.tablero_resolver_consulta`: consulta, corte (efectivo) y mínimo ya

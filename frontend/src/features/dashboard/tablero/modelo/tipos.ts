@@ -233,7 +233,20 @@ export type Consulta = {
   brecha?: true;
   /** Pregunta filtro con su subpregunta (`dashboard_tablero_salto.R`). `variables` es solo la pregunta filtro. */
   salto?: SaltoDeConsulta;
+  /** Panorama de públicos (`dashboard_tablero_panorama.R`): la batería de `variables` con su mediana y su referencia. */
+  panorama?: PanoramaDeConsulta;
+  /** Fortalezas y alertas (`dashboard_tablero_fortalezas.R`): las `n` preguntas más altas y las `n` más bajas. */
+  extremos?: ExtremosDeConsulta;
 };
+
+/** `indicador`: id de una agrupación o código de una opción; sin él, la primera agrupación declarada que no es "Otros". */
+export type PanoramaDeConsulta = { referencia: number; indicador?: string };
+export type ExtremosDeConsulta = { n: number; indicador?: string };
+
+/** `TABLERO_EXTREMOS_N` de R: de 1 a 6 preguntas por columna; 5 si falta. */
+export const EXTREMOS_N = { defecto: 5, maximo: 6 } as const;
+/** `TABLERO_PANORAMA_REFERENCIA` de R. */
+export const PANORAMA_REFERENCIA = 60;
 
 /** La subpregunta y la respuesta de la pregunta filtro que la habilita (una sola, por ahora). */
 export type SaltoDeConsulta = {
@@ -636,16 +649,59 @@ export type Resultado = {
   brecha?: BrechaDelResultado;
   /** Con `salto` en la consulta (`dashboard_tablero_salto.R`): quiénes habilitan la subpregunta y los casos fuera del salto. */
   salto?: SaltoDelResultado;
+  /** Con `panorama` en la consulta (`dashboard_tablero_panorama.R`). */
+  panorama?: PanoramaDelResultado;
+  /** Con `extremos` en la consulta (`dashboard_tablero_fortalezas.R`). */
+  extremos?: ExtremosDelResultado;
+};
+
+/** El indicador que leyó el motor en cada pregunta: una agrupación por código o una opción. */
+export type IndicadorDelResultado = { codigo: string; etiqueta: string; tipo: "opcion" | "agrupacion" };
+
+/**
+ * Un punto por pregunta, en el orden de la consulta. `valor`: porcentaje de 0 a 100 ya redondeado, solo si su celda es
+ * publicable; `estado`: el de la celda o `sin_indicador`; `error` lo pone el normalizador ante un estado desconocido.
+ */
+export type PuntoDeIndicador = {
+  clave: string;
+  etiqueta: string;
+  valor: number | null;
+  estado: EstadoCelda | "sin_indicador" | "error";
+  base: number | null;
+};
+
+export type PanoramaDelResultado = {
+  indicador: IndicadorDelResultado | null;
+  referencia: number;
+  /** Mediana de los valores publicados, ya redondeada; `null` sin ninguno. */
+  mediana: number | null;
+  /** Preguntas bajo la referencia, sobre `preguntas` (las que tienen valor). */
+  bajo: number | null;
+  preguntas: number;
+  puntos: PuntoDeIndicador[];
+};
+
+export type ExtremosDelResultado = {
+  indicador: IndicadorDelResultado | null;
+  n: number;
+  /** Claves de las preguntas de cada columna, en el orden en que se leen (las altas de mayor a menor, las bajas de menor a mayor). */
+  altas: string[];
+  bajas: string[];
+  /** Preguntas con valor que no van en ninguna columna. */
+  intermedias: number;
+  puntos: PuntoDeIndicador[];
 };
 
 /** Cómo resta el motor: dos grupos, el primero menos el segundo (con signo); tres o cuatro, el mayor menos el menor. */
 export type CalculoDeBrecha = "primero_menos_segundo" | "mayor_menos_menor";
 
 /**
- * Estado de una fila de la brecha: el peor de sus celdas. Solo `publicable` lleva `puntos` y `porcentajes`; `error` lo
- * pone el normalizador ante un estado que esta versión no conoce.
+ * Estado de una fila de la brecha: el peor de sus celdas y, después, el de la base de sus grupos. Solo `publicable` y
+ * `grupo_chico` (el grupo más chico tiene de `suprimir` a `insuficiente` - 1 casos: la diferencia va con trama) llevan
+ * `puntos`; `base_pequena_grupo` (algún grupo con menos de `suprimir`) va sin diferencia. `error` lo pone el
+ * normalizador ante un estado que esta versión no conoce.
  */
-export type EstadoDeBrecha = "publicable" | "suprimida" | "base_insuficiente" | "sin_casos" | "error";
+export type EstadoDeBrecha = "publicable" | "grupo_chico" | "base_pequena_grupo" | "suprimida" | "base_insuficiente" | "sin_casos" | "error";
 
 /**
  * Una fila de la brecha: una opción o una agrupación de la pregunta. `porcentajes` (de 0 a 100, ya redondeados a un
@@ -659,6 +715,11 @@ export type FilaDeBrecha = {
   tipo: "opcion" | "agrupacion";
   porcentajes: (number | null)[];
   puntos: number | null;
+  /**
+   * La raya del total: la columna Total de la misma tabla de Cruces (de 0 a 100, ya redondeada). `null` si el motor no
+   * la publica (su protección) o si el paquete es anterior.
+   */
+  total: number | null;
   estado: EstadoDeBrecha;
 };
 
@@ -684,8 +745,10 @@ export type BrechaDelResultado = {
 
 /** Una celda de la pregunta filtro con la respuesta que habilita, con la base de la subpregunta escrita por el motor. */
 export type CeldaQueHabilita = Celda & {
-  /** "Solo quienes respondieron "Sí": 37 casos (2.9 % del total)"; con grupos, "del grupo". */
+  /** Quienes dieron la respuesta que habilita: "Respondieron "Sí": 37 (2.9 % del total)"; con grupos, "del grupo". */
   texto: string;
+  /** La base de la subpregunta en ese grupo: "Base de la subpregunta: 31 que la respondieron". Vacío en un paquete anterior. */
+  texto_base: string;
 };
 
 export type SaltoDelResultado = {

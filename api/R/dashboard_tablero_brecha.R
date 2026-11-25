@@ -22,13 +22,32 @@
 #                 alguna lo está, "sin_casos" si algún grupo no tiene casos (modo aviso, `sin_casos` de la
 #                 celda), si no "publicable". Sin todas las cifras no hay diferencia: restar cifras
 #                 publicadas no abre ningún despeje, pero completar una que falta sí.
+#                 Además, grupo por grupo y por el peor caso (diseño, sección 5; decisión del lead tras la
+#                 revisión metodológica del 2026-11-25), con la base de cada grupo (`denominador` de su
+#                 celda): si alguno tiene menos de `suprimir` casos la fila va sin diferencia
+#                 ("base_pequena_grupo"); si el más chico tiene de `suprimir` a `insuficiente` - 1, la
+#                 diferencia se publica con estado "grupo_chico" (se dibuja con trama). Las dos llevan su
+#                 aviso arriba (`brecha_base_pequena_grupo`, `brecha_grupo_chico`). En modo estricto esas
+#                 celdas ya no son publicables, así que solo cambia el modo aviso.
 #   grupos        de 2 a 4 (`TABLERO_BRECHA_GRUPOS`, pregunta 4). Con otro número no hay diferencia y el
 #                 resultado lo avisa (`brecha_no_calculada`) con su causa; las cifras de los grupos se
 #                 publican igual.
 #
+#   total         la raya del total de cada fila (`total`, de 0 a 100, redondeado a un decimal como las de los
+#                 grupos): la columna Total de la misma tabla de Cruces (`.cruces_tabla_archivo`, `total$pct`),
+#                 con la misma definición de las columnas de los grupos (sus códigos de fila, su peso y su
+#                 corte) y sobre todos los casos del cruce. En una agrupación, la suma de las filas de sus
+#                 códigos, como `.tablero_grupos_cruce`. No sale de la frecuencia suelta: con un código fuera de
+#                 la lista del instrumento (un 98 sin rótulo) Frecuencias lo cuenta en la base y Cruces no.
+#                 Sin múltiple agrupada (no se suman marcas). Protección: en modo aviso se publica; en modo
+#                 estricto solo si la fila es publicable, la base del total llega a `insuficiente`, su n es 0
+#                 o pasa de `suprimir` - 1, y lo que el total suma fuera de los grupos (casos sin grupo) en esa
+#                 fila es 0 o pasa de `suprimir` - 1, para que restar los grupos no despeje una celda chica.
+#                 Si no, NA.
+#
 # Forma: el resultado del cruce (o cada parte, con varias preguntas) trae `brecha`:
 #   {grupos: [{codigo, etiqueta}], calculo: "primero_menos_segundo" | "mayor_menos_menor", sentido,
-#    filas: [{codigo, etiqueta, tipo: "opcion" | "agrupacion", porcentajes, puntos, estado}]}
+#    filas: [{codigo, etiqueta, tipo: "opcion" | "agrupacion", porcentajes, puntos, total, estado}]}
 # Una fila sin código del instrumento se reconoce por su rótulo dentro de la misma tabla, como en
 # `.tablero_alinear_filas`. Con varias preguntas, el resultado de arriba trae además `brecha.orden`: por cada
 # fila (opción o agrupación), las claves de las partes de mayor a menor diferencia absoluta; un empate conserva
@@ -75,7 +94,7 @@ TABLERO_BRECHA_DECIMALES <- 1L
   .pulso_round_half_up(.contraste_diferencia(matrix(valores, nrow = 1L)), TABLERO_BRECHA_DECIMALES)
 }
 
-.TABLERO_BRECHA_ESTADOS <- c("suprimida", "base_insuficiente", "sin_casos", "publicable")
+.TABLERO_BRECHA_ESTADOS <- c("suprimida", "base_insuficiente", "sin_casos", "base_pequena_grupo", "grupo_chico", "publicable")
 
 .tablero_brecha_estado <- function(estados) .TABLERO_BRECHA_ESTADOS[[min(match(estados, .TABLERO_BRECHA_ESTADOS))]]
 
@@ -91,8 +110,16 @@ TABLERO_BRECHA_DECIMALES <- 1L
   paste0(tipo, "\001", ifelse(is.na(codigo), paste0("\001", etiqueta), codigo))
 }
 
+# Estado por la base de cada grupo (cabecera, "estado"): solo cambia una fila publicable.
+.tablero_brecha_estado_por_base <- function(estado, bases, minimo) {
+  if (!identical(estado, "publicable") || anyNA(bases)) return(estado)
+  if (any(bases < minimo$suprimir)) return("base_pequena_grupo")
+  if (any(bases < minimo$insuficiente)) return("grupo_chico")
+  estado
+}
+
 # Filas de unas celdas de cruce: clave de fila (código o rótulo) y celdas por grupo.
-.tablero_brecha_filas <- function(celdas, grupos, tipo) {
+.tablero_brecha_filas <- function(celdas, grupos, tipo, minimo = TABLERO_MINIMO_DEFECTO) {
   if (!length(celdas)) return(list())
   cod <- vapply(celdas, function(c) as.character(c$codigo %||% NA_character_), character(1))
   eti <- vapply(celdas, function(c) as.character(c$etiqueta %||% NA_character_), character(1))
@@ -102,11 +129,14 @@ TABLERO_BRECHA_DECIMALES <- 1L
     i <- match(grupos, seg[clave == k])
     fila <- celdas[clave == k][i]
     valor <- vapply(fila, function(c) if (is.null(c)) NA_real_ else as.numeric(c$valor %||% NA_real_), numeric(1))
+    bases <- vapply(fila, function(c) if (is.null(c)) NA_real_ else as.numeric(c$denominador %||% NA_real_), numeric(1))
     estado <- vapply(fila, .tablero_brecha_estado_celda, character(1))
     valores <- .pulso_round_half_up(100 * valor, TABLERO_BRECHA_DECIMALES)
+    estado <- .tablero_brecha_estado_por_base(.tablero_brecha_estado(estado), bases, minimo)
+    puntos <- if (estado %in% c("publicable", "grupo_chico")) .tablero_brecha_restar(valores) else NA_real_
     j <- which(clave == k)[[1]]
     list(codigo = cod[[j]], etiqueta = eti[[j]], tipo = tipo, porcentajes = as.list(valores),
-         puntos = .tablero_brecha_restar(valores), estado = .tablero_brecha_estado(estado))
+         puntos = puntos, estado = estado)
   })
 }
 
@@ -115,7 +145,7 @@ TABLERO_BRECHA_DECIMALES <- 1L
 #' @param res Resultado de `.tablero_calcular_consulta` con medida "cruce".
 #' @return `list(brecha, avisos)`.
 #' @keywords internal
-.tablero_brecha_de_cruce <- function(fuente, res, segmento) {
+.tablero_brecha_de_cruce <- function(fuente, res, segmento, minimo = TABLERO_MINIMO_DEFECTO) {
   celdas <- res$celdas %||% list()
   seg <- vapply(celdas, function(c) as.character(c$segmento_codigo %||% NA_character_), character(1))
   seg_eti <- vapply(celdas, function(c) as.character(c$segmento_etiqueta %||% NA_character_), character(1))
@@ -136,8 +166,8 @@ TABLERO_BRECHA_DECIMALES <- 1L
       variable = segmento, grupos = k))))
   }
   cod <- vapply(grupos, `[[`, "", "codigo")
-  out$filas <- c(.tablero_brecha_filas(celdas, cod, "opcion"),
-                 .tablero_brecha_filas(res$grupos %||% list(), cod, "agrupacion"))
+  out$filas <- c(.tablero_brecha_filas(celdas, cod, "opcion", minimo),
+                 .tablero_brecha_filas(res$grupos %||% list(), cod, "agrupacion", minimo))
   list(brecha = out, avisos = list())
 }
 
@@ -159,22 +189,111 @@ TABLERO_BRECHA_DECIMALES <- 1L
   })
 }
 
+# Columna Total de la tabla de Cruces de una pregunta, con el corte del resultado (los mismos pasos de
+# `.tablero_medida_cruce`): por fila, su proporción, su n sin ponderar (casos con peso > 0) y la base.
+.tablero_brecha_total_cruces <- function(fuente, var, segmento, corte) {
+  fc <- .tablero_fuente_cruces(fuente, segmento)
+  data <- .tablero_filtrar(fc$data, corte)
+  grano <- .cruces_grano_preparar(data, fc$repeat_design, unique(c(fc$cruzar_configurado, segmento)))
+  g <- .cruces_grano_tabla(grano, var, data, fc$repeat_design, fc$notas)
+  tdata <- g$data
+  col_sin_peso <- ".pulso_sin_peso"
+  while (col_sin_peso %in% names(tdata)) col_sin_peso <- paste0(col_sin_peso, "_")
+  tb <- .cruces_tabla_archivo(
+    data = tdata, var = var, CRUZAR_CON = segmento, survey = fc$ctx$survey,
+    orders_list = fc$ctx$orders_list, orden = fc$orden, ordinal_lists = fc$ordinal_lists,
+    dic_vars = fc$ctx$dic_vars, notas = g$notas, col_sin_peso = col_sin_peso,
+    repeat_design = g$repeat_design, casos_sin_ponderar = TRUE
+  )
+  if (isTRUE(tb$sin_datos) || is.null(tb$total)) return(NULL)
+  codigos <- as.character(tb$codes_row)
+  n <- contar_por_opcion(data = tdata, var = var, codes = codigos, tp = tb$tp,
+                         mask = get_pesos(tdata, "peso") > 0, weight_col = col_sin_peso)
+  list(codigos = codigos, etiquetas = as.character(tb$opciones), pct = as.numeric(tb$total$pct),
+       n = as.integer(round(n)), base = as.integer(tb$total$casos %||% NA_integer_), multiple = identical(tb$tp, "sm"))
+}
+
+# ¿Se publica el total de una fila? (cabecera, "total")
+.tablero_brecha_total_publica <- function(f, n_total, base, n_grupos, estricta, minimo) {
+  if (is.na(n_total) || is.na(base) || base <= 0) return(FALSE)
+  if (!estricta) return(TRUE)
+  if (!identical(f$estado, "publicable") || base < minimo$insuficiente) return(FALSE)
+  if (n_total > 0 && n_total < minimo$suprimir) return(FALSE)
+  if (anyNA(n_grupos)) return(FALSE)
+  fuera <- n_total - sum(n_grupos)
+  fuera <= 0 || fuera >= minimo$suprimir
+}
+
+# Total de cada fila (cabecera, "total").
+.tablero_brecha_totales <- function(fuente, r, filas, segmento, minimo) {
+  if (!length(filas)) return(filas)
+  var <- as.character(unlist(r$variables))[[1]]
+  tot <- .tablero_brecha_total_cruces(fuente, var, segmento, r$corte %||% list())
+  estricta <- .tablero_modo(fuente, minimo)$estricta   # dashboard_tablero_modo.R
+  lapply(filas, function(f) {
+    f$total <- NA_real_
+    if (is.null(tot)) return(f)
+    if (identical(f$tipo, "agrupacion")) {
+      g <- Find(function(c) identical(as.character(c$codigo), f$codigo), r$grupos %||% list())
+      codigos <- as.character(unlist(g$codigos))
+      if (tot$multiple || !length(codigos)) return(f)
+      i <- which(tot$codigos %in% codigos)
+      celdas <- Filter(function(c) identical(as.character(c$codigo), f$codigo), r$grupos %||% list())
+    } else {
+      i <- if (!is.na(f$codigo)) match(f$codigo, tot$codigos) else match(f$etiqueta, tot$etiquetas)
+      i <- i[!is.na(i)]
+      celdas <- Filter(function(c) identical(.tablero_brecha_clave("opcion", as.character(c$codigo %||% NA_character_),
+                                                                  as.character(c$etiqueta %||% NA_character_)),
+                                             .tablero_brecha_clave("opcion", f$codigo, f$etiqueta)), r$celdas %||% list())
+    }
+    if (!length(i)) return(f)
+    n_grupos <- vapply(celdas, function(c) as.numeric(c$n %||% NA_real_), numeric(1))
+    if (!.tablero_brecha_total_publica(f, sum(tot$n[i]), tot$base, n_grupos, estricta, minimo)) return(f)
+    f$total <- .pulso_round_half_up(100 * sum(tot$pct[i]), TABLERO_BRECHA_DECIMALES)
+    f
+  })
+}
+
+# Avisos de las filas con un grupo chico, una vez por resultado (cabecera, "estado").
+.tablero_brecha_avisos_grupo <- function(filas, minimo) {
+  estados <- vapply(filas, function(f) as.character(f$estado), character(1))
+  avisos <- list()
+  k <- sum(estados == "base_pequena_grupo")
+  if (k) avisos[[length(avisos) + 1L]] <- list(codigo = "brecha_base_pequena_grupo", filas = k,
+    mensaje = sprintf("En %d %s un grupo tiene menos de %d casos: %s sin diferencia.", k, if (k == 1L) "fila" else "filas",
+                      minimo$suprimir, if (k == 1L) "va" else "van"))
+  k <- sum(estados == "grupo_chico")
+  if (k) avisos[[length(avisos) + 1L]] <- list(codigo = "brecha_grupo_chico", filas = k,
+    mensaje = sprintf("En %d %s un grupo tiene menos de %d casos: su diferencia va con trama.", k,
+                      if (k == 1L) "fila" else "filas", minimo$insuficiente))
+  avisos
+}
+
 #' Agrega la brecha a un resultado resuelto, si la consulta la pide
 #'
 #' @param res Resultado de `.tablero_resolver_consulta` (con partes o sin ellas).
 #' @param consulta Consulta normalizada (ya segmentada).
+#' @param minimo Umbrales del documento (los del resolver), para el estado por grupo y el total.
 #' @keywords internal
-.tablero_brecha_agregar <- function(fuente, consulta, res) {
+.tablero_brecha_agregar <- function(fuente, consulta, res, minimo = TABLERO_MINIMO_DEFECTO) {
   if (!isTRUE(consulta$brecha)) return(res)
+  minimo <- .tablero_minimo_normalizar(minimo)
   una <- function(r) {
     if (!identical(r$medida, "cruce")) return(r)
-    b <- .tablero_brecha_de_cruce(fuente, r, consulta$cruce)
+    b <- .tablero_brecha_de_cruce(fuente, r, consulta$cruce, minimo)
+    b$brecha$filas <- .tablero_brecha_totales(fuente, r, b$brecha$filas, consulta$cruce, minimo)
     r$brecha <- b$brecha
     r$avisos <- c(r$avisos, b$avisos)
     r
   }
-  if (is.null(res$partes)) return(una(res))
+  if (is.null(res$partes)) {
+    res <- una(res)
+    res$avisos <- c(res$avisos, .tablero_brecha_avisos_grupo(res$brecha$filas %||% list(), minimo))
+    return(res)
+  }
   res$partes <- lapply(res$partes, function(p) { p$resultado <- una(p$resultado); p })
   res$brecha <- list(orden = .tablero_brecha_orden(res$partes))
+  filas <- unlist(lapply(res$partes, function(p) p$resultado$brecha$filas %||% list()), recursive = FALSE)
+  res$avisos <- c(res$avisos, .tablero_brecha_avisos_grupo(filas, minimo))
   res
 }

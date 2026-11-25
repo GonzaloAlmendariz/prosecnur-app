@@ -3,8 +3,9 @@
  * motor `dashboard_tablero_salto.R`): dos partes, la filtro y la subpregunta, en ese orden, cada una con sus celdas
  * (y sus grupos, si el bloque compara), más lo que el motor escribe del salto:
  *
- * - quiénes habilitan la subpregunta: una celda por grupo (o una sola) con su `texto` ya escrito por el motor
- *   ("Solo quienes respondieron "Sí": 37 casos (2.9 % del total)"), que es la base de la subpregunta;
+ * - quiénes habilitan la subpregunta: una celda por grupo (o una sola) con dos textos ya escritos por el motor, uno por
+ *   cifra: `texto` ("Respondieron "Sí": 37 (2.9 % del total)") y `texto_base` ("Base de la subpregunta: 31 que la
+ *   respondieron");
  * - los casos que respondieron la subpregunta sin haberla habilitado (`fuera_del_salto`), que no se cuentan.
  *
  * Aquí solo se eligen y ordenan celdas publicadas: no se calcula ninguna cifra. Archivo puro: lo prueba `salto.test.ts`.
@@ -32,7 +33,10 @@ export type ParteDelSalto = {
 export type BaseQueHabilita = {
   /** El grupo, o `null` sin grupos. */
   grupo: Segmento | null;
+  /** Quienes dieron la respuesta que habilita. */
   texto: string;
+  /** La base de la subpregunta; vacío en un paquete anterior. */
+  textoBase: string;
 };
 
 export type SaltoParaDibujar = {
@@ -79,6 +83,7 @@ export function armarSalto(r: Resultado): SaltoParaDibujar | null {
   const bases: BaseQueHabilita[] = s.habilitan.map((c) => ({
     grupo: c.segmento_codigo === null ? null : (grupos.find((g) => g.codigo === c.segmento_codigo) ?? { codigo: c.segmento_codigo, etiqueta: c.segmento_etiqueta ?? c.segmento_codigo, base: null }),
     texto: c.texto,
+    textoBase: c.texto_base,
   }));
   const gruposDeLaSub = segmentosDe(ps.resultado).length ? grupos : [];
   return {
@@ -95,14 +100,13 @@ export function armarSalto(r: Resultado): SaltoParaDibujar | null {
 /** Cuántos grupos tiene el salto, para la tabla de capacidad. */
 export const cantidadDeGruposDelSalto = (r: Resultado): number => (r.partes[0] ? segmentosDe(r.partes[0].resultado).length : 0);
 
-/** El pie: la base de cada parte, la de la subpregunta nombrando la respuesta que la habilita. */
+/**
+ * El pie: la base de la pregunta filtro. La de la subpregunta va bajo su enunciado (`texto_base` del motor), que es la
+ * única que dice cuántos la respondieron: quienes dieron la respuesta que habilita pueden no haberla respondido.
+ */
 export function pieDelSalto(d: SaltoParaDibujar): string[] {
   const bf = d.filtro.resultado.base;
-  const bs = d.sub.resultado.base;
-  return [
-    bf !== null ? `Base de la filtro: ${formatoCasos(bf)}.` : null,
-    bs !== null ? `Base de la subpregunta: ${formatoCasos(bs)} que ${bs === 1 ? "respondió" : "respondieron"} "${d.queHabilita}".` : null,
-  ].filter((x): x is string => x !== null);
+  return bf !== null ? [`Base de la filtro: ${formatoCasos(bf)}.`] : [];
 }
 
 /** Los casos que respondieron la subpregunta sin haberla habilitado; `null` si no hay (o no se contaron). */

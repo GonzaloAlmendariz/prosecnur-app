@@ -136,7 +136,9 @@ TABLERO_PAQUETE_CLAVES <- c(
   # brecha entre grupos (dashboard_tablero_brecha.R): consulta y resultado
   "brecha", "calculo", "sentido", "filas", "porcentajes",
   # pregunta filtro con su subpregunta (dashboard_tablero_salto.R): consulta y resultado
-  "salto", "subpregunta", "habilita", "habilitan", "fuera_del_salto"
+  "salto", "subpregunta", "habilita", "habilitan", "fuera_del_salto", "texto_base",
+  # panorama de públicos y fortalezas y alertas (dashboard_tablero_panorama.R, dashboard_tablero_fortalezas.R)
+  "panorama", "indicador", "referencia", "mediana", "bajo", "preguntas", "extremos", "altas", "bajas", "intermedias"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,

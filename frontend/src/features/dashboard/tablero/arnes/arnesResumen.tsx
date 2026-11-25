@@ -1,10 +1,12 @@
 /**
- * Arnés de los gráficos de resumen (solo desarrollo): Brecha entre grupos con 2, 4 y 5 grupos y Pregunta filtro y
- * subpregunta sin grupos y con 2, en todo el ancho y en un tercio, dibujados con las hojas reales, el registro de
- * bloques y resultados con la forma del motor (`bloques/resumen/ejemplosDeResumen.ts`), sin backend.
+ * Arnés de los gráficos de resumen (solo desarrollo): Brecha entre grupos con 2, 4 y 5 grupos, Pregunta filtro y
+ * subpregunta sin grupos y con 2, Panorama de públicos y Fortalezas y alertas, en todo el ancho, dos tercios y un
+ * tercio, dibujados con las hojas reales, el registro de bloques y resultados con la forma del motor
+ * (`bloques/resumen/ejemplosDeResumen.ts`), sin backend.
  *
  * Se abre con `vite` en `/src/features/dashboard/tablero/arnes/resumen.html`. Dirección: `?caso=brecha2` (o `brecha4`,
- * `brecha5`, `salto`, `salto2`), `?reparto=grafico` (o `ambos`, `tabla`) y `?modo=editor`.
+ * `brecha5`, `salto`, `salto2`, `panorama`, `panorama3`, `fortalezas`, `fortalezas3`), `?reparto=grafico` (o
+ * `ambos`, `tabla`) y `?modo=editor`. `panorama3` y `fortalezas3` traen 3 preguntas.
  */
 
 import { StrictMode, type CSSProperties, type ReactNode } from "react";
@@ -21,7 +23,7 @@ import "../tablero.css";
 import "./arnes.css";
 import { esReparto } from "../bloques/comparado/reparto/reparto";
 import { BrechaEntreGrupos } from "../bloques/resumen/BrechaEntreGrupos";
-import { brechaCruda, CINCO_GRUPOS, CUATRO_GRUPOS, DOS_GRUPOS, PREGUNTAS, saltoCrudo } from "../bloques/resumen/ejemplosDeResumen";
+import { brechaCruda, CINCO_GRUPOS, CUATRO_GRUPOS, DOS_GRUPOS, fortalezasCrudo, panoramaCrudo, PREGUNTAS, saltoCrudo } from "../bloques/resumen/ejemplosDeResumen";
 import { componenteDe } from "../bloques/registro";
 import { CATALOGO_DE_RESUMENES } from "../modelo/catalogo";
 import type { ModoDeVista } from "../modelo/contratoVista";
@@ -41,7 +43,7 @@ const norm = (x: unknown): Resultado => {
   return r;
 };
 
-function bloque(id: string, resumen: "brecha" | "salto", consulta: Partial<Consulta>, titulo: string): Bloque {
+function bloque(id: string, resumen: "brecha" | "salto" | "panorama" | "fortalezas", consulta: Partial<Consulta>, titulo: string): Bloque {
   const e = CATALOGO_DE_RESUMENES[resumen];
   return {
     id,
@@ -106,7 +108,35 @@ function Salto({ conGrupos }: { conGrupos: boolean }) {
   );
 }
 
+function Indicadores({ resumen, preguntas }: { resumen: "panorama" | "fortalezas"; preguntas: number }) {
+  const ps = PREGUNTAS.slice(0, preguntas);
+  const variables = ps.map((p) => p[0]);
+  const b =
+    resumen === "panorama"
+      ? bloque("panorama", "panorama", { variables, panorama: { referencia: 60 } }, "Satisfacción con los servicios en cada público")
+      : bloque("fortalezas", "fortalezas", { variables, extremos: { n: 5 } }, "Servicios mejor y peor valorados por los vecinos");
+  const r = norm(resumen === "panorama" ? panoramaCrudo(60, ps) : fortalezasCrudo(5, ps));
+  const alto = resumen === "panorama" ? [300, 300, 340] : [420, 460, 900];
+  return (
+    <div className="arnes-escenas">
+      <Celda titulo={`Todo el ancho, ${preguntas} preguntas`} ancho={1140} alto={alto[0]}>
+        <Dibujo b={b} r={r} />
+      </Celda>
+      <Celda titulo={`Dos tercios, ${preguntas} preguntas`} ancho={740} alto={alto[1]}>
+        <Dibujo b={b} r={r} />
+      </Celda>
+      <Celda titulo={`Un tercio, ${preguntas} preguntas`} ancho={380} alto={alto[2]}>
+        <Dibujo b={b} r={r} />
+      </Celda>
+    </div>
+  );
+}
+
 function Caso() {
+  if (caso === "panorama") return <Indicadores resumen="panorama" preguntas={12} />;
+  if (caso === "panorama3") return <Indicadores resumen="panorama" preguntas={3} />;
+  if (caso === "fortalezas") return <Indicadores resumen="fortalezas" preguntas={12} />;
+  if (caso === "fortalezas3") return <Indicadores resumen="fortalezas" preguntas={3} />;
   if (caso === "brecha4") return <Brecha grupos={CUATRO_GRUPOS} nombre="zona" />;
   if (caso === "brecha5") return <Brecha grupos={CINCO_GRUPOS} nombre="zona" />;
   if (caso === "salto") return <Salto conGrupos={false} />;

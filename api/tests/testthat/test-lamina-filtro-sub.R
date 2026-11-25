@@ -213,6 +213,15 @@ test_that("F4: el conteo lee filtros de selección múltiple y dependientes de v
   expect_equal(.fsub_fuera_del_salto(df, "f", "1", "no_existe"), 0L)
 })
 
+test_that("F4: el 90 y los códigos especiales del estudio no son una respuesta a la subpregunta", {
+  df <- data.frame(f = c("2", "2", "2", "2", "1"), a = c("90", "98", "x", NA, "x"), n = c(90, 98, NA, NA, 3),
+                   stringsAsFactors = FALSE)
+  expect_equal(.fsub_fuera_del_salto(df, "f", "1", "a"), 2L)                       # 98 y x: el 90 no cuenta
+  expect_equal(.fsub_fuera_del_salto(df, "f", "1", "a", especiales = c("98")), 1L)  # solo x
+  expect_equal(.fsub_fuera_del_salto(df, "f", "1", "n"), 1L)                       # 98 numérico; 90 numérico no
+  expect_equal(.fsub_fuera_del_salto(df, "f", "1", "n", especiales = 98L), 0L)
+})
+
 # F5 (checklist-poblacion-y-filtro-2026-10-14): como p192–p194 del recetario.
 .fsub_textos_de <- function(grafico, base = NULL) {
   fx <- .fsub_fixture(); out <- tempfile(fileext = ".pptx")

@@ -180,6 +180,9 @@ export function ofertaDeTipos(tipos: readonly TipoBloque[], celda: Celda | null,
  * - Pregunta filtro y subpregunta, hasta 3 grupos: con más, las dos partes en barras pegadas no se leen (diseño, ficha
  *   "Pregunta filtro y subpregunta"). Sin alternativa: lo dice en su marco. 4 columnas, con la filtro arriba como una
  *   barra partida y la subpregunta abajo; 6 filas de alto, porque son dos preguntas.
+ * - Panorama de públicos y Fortalezas y alertas, de 2 a 12 preguntas: el tope de partes del motor
+ *   (`TABLERO_MAX_PARTES`); con una sola no hay mediana ni dos columnas. 4 columnas: en un tercio el panorama lleva su
+ *   resumen sobre la franja de puntos, y las fortalezas una columna bajo la otra.
  */
 export const CAPACIDAD_DE_RESUMENES: Readonly<Record<Resumen, CapacidadDeTipo>> = {
   brecha: {
@@ -200,6 +203,24 @@ export const CAPACIDAD_DE_RESUMENES: Readonly<Record<Resumen, CapacidadDeTipo>> 
     siNoCabe: null,
     causaDeTamano: "La pregunta filtro y su subpregunta necesitan más espacio.",
   },
+  panorama: {
+    minAncho: CATALOGO_DE_RESUMENES.panorama.minAncho,
+    minAlto: CATALOGO_DE_RESUMENES.panorama.minAlto,
+    orientacion: "horizontal",
+    topes: { preguntas: { minimo: 2, maximo: 12, causa: "De 2 a 12 preguntas en un panorama." } },
+    siExcede: null,
+    siNoCabe: null,
+    causaDeTamano: "El panorama necesita más espacio.",
+  },
+  fortalezas: {
+    minAncho: CATALOGO_DE_RESUMENES.fortalezas.minAncho,
+    minAlto: CATALOGO_DE_RESUMENES.fortalezas.minAlto,
+    orientacion: "horizontal",
+    topes: { preguntas: { minimo: 2, maximo: 12, causa: "De 2 a 12 preguntas en fortalezas y alertas." } },
+    siExcede: null,
+    siNoCabe: null,
+    causaDeTamano: "Las fortalezas y alertas necesitan más espacio.",
+  },
 };
 
 /** El veredicto de un gráfico de resumen: primero la cantidad, después el tamaño, como `veredicto`. */
@@ -213,6 +234,41 @@ export function veredictoDeResumen(resumen: Resumen, celda: Celda | null, cantid
   }
   if (!celda || (celda.ancho >= c.minAncho && celda.alto >= c.minAlto)) return SI;
   return { cabe: false, por: "tamano", causa: c.causaDeTamano, alternativa: c.siNoCabe };
+}
+
+/** Paso de fila de la rejilla del tablero (`--tb-fila` 36 px y `--tb-separacion` 12 px, `bloques/bloques.css`). */
+const FILA_PX = 36;
+const SEPARACION_PX = 12;
+/** Título y pie del bloque (`--tb-tope-cuerpo`: 96 px). */
+const MARCO_PX = 96;
+
+const filasDeLaRejilla = (px: number): number => Math.max(1, Math.ceil((px + SEPARACION_PX) / (FILA_PX + SEPARACION_PX)));
+
+/**
+ * Alto mínimo de un gráfico de resumen según lo que dibuja, en filas de la rejilla, para que en su ancho mínimo (un
+ * tercio) nada se corte ni se desplace (regla del diseño, sección 5). Lo lee el tirador del editor junto con
+ * `CAPACIDAD_DE_RESUMENES`; nunca es menor que su `minAlto`. Medido en el arnés (`arnes/resumen.html`, 1366 por 768):
+ * - Brecha entre grupos: en un tercio, si las filas con sus grupos no caben, el bloque muestra el total
+ *   (`BrechaEntreGrupos.tsx`); cada fila del total pide 44 px, más 70 px de la leyenda y la nota. Con 12 preguntas, 15
+ *   filas de la rejilla.
+ * - Pregunta filtro y subpregunta: en un tercio con grupos, cada respuesta (de las dos preguntas) pide el mayor entre
+ *   dos líneas de rótulo (40 px) y una barra de 18 px por grupo, más 8 px; la base de cada grupo, 36 px; enunciados,
+ *   leyenda y puente, 110 px.
+ * `preguntas`: las de la brecha; `opciones`: las de la filtro y la subpregunta sumadas; `grupos`: los del cruce.
+ */
+export function altoMinimoDeResumen(resumen: Resumen, cantidades: Cantidades = {}): number {
+  const minimo = CAPACIDAD_DE_RESUMENES[resumen].minAlto;
+  if (resumen === "brecha") {
+    const filas = cantidades.preguntas ?? 0;
+    return Math.max(minimo, filasDeLaRejilla(MARCO_PX + 70 + 44 * filas));
+  }
+  // Un público (esta etapa): leyenda, una franja de 120 px en un tercio y el eje.
+  if (resumen === "panorama") return Math.max(minimo, filasDeLaRejilla(MARCO_PX + 60 + 120 + 30));
+  // En un tercio, las dos columnas una bajo la otra: cada pregunta pide 52 px y cada columna su título, 34 px.
+  if (resumen === "fortalezas") return Math.max(minimo, filasDeLaRejilla(MARCO_PX + 68 + 52 * Math.min(cantidades.preguntas ?? 0, 2 * 5)));
+  const g = Math.max(1, cantidades.grupos ?? 1);
+  const opciones = cantidades.opciones ?? 0;
+  return Math.max(minimo, filasDeLaRejilla(MARCO_PX + 110 + opciones * (Math.max(40, 18 * g) + 8) + 36 * g));
 }
 
 export type RespuestaAlAchicar =

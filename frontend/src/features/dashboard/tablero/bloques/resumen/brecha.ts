@@ -39,6 +39,8 @@ export type FilaDeLaBrecha = {
   etiqueta: string;
   porcentajes: (number | null)[];
   puntos: number | null;
+  /** La raya del total, de 0 a 100, como la publica el motor; `null` si no la publica. */
+  total: number | null;
   estado: EstadoDeBrecha;
 };
 
@@ -100,8 +102,8 @@ function filaDelIndicador(bloque: Bloque, r: Resultado): { tipo: "opcion" | "agr
 
 const comoFila = (clave: string, etiqueta: string, f: FilaDeBrecha | undefined, grupos: number): FilaDeLaBrecha =>
   f
-    ? { clave, etiqueta, porcentajes: f.porcentajes, puntos: f.puntos, estado: f.estado }
-    : { clave, etiqueta, porcentajes: Array.from({ length: grupos }, () => null), puntos: null, estado: "suprimida" };
+    ? { clave, etiqueta, porcentajes: f.porcentajes, puntos: f.puntos, total: f.total, estado: f.estado }
+    : { clave, etiqueta, porcentajes: Array.from({ length: grupos }, () => null), puntos: null, total: null, estado: "suprimida" };
 
 /**
  * Arma lo que se dibuja. `nombre`: el nombre de una pregunta por su clave (rótulo del documento o enunciado), el mismo
@@ -165,9 +167,24 @@ export function textoDePuntos(v: number | null, calculo: CalculoDeBrecha | null)
   return `${v > 0 ? "+" : v < 0 ? "−" : ""}${cifra}`;
 }
 
-/** Por qué una fila no tiene diferencia, en una frase corta. */
+/**
+ * Lo que dice la columna de la diferencia bajo su nombre: con dos grupos, el sentido del motor ("Mujer menos Hombre");
+ * con tres o cuatro, "Mayor menos menor".
+ */
+export function sentidoCorto(calculo: CalculoDeBrecha | null, sentido: string): string {
+  return calculo === "mayor_menos_menor" ? "Mayor menos menor" : sentido;
+}
+
+/** ¿Alguna fila trae la raya del total? */
+export const conTotal = (filas: readonly FilaDeLaBrecha[]): boolean => filas.some((f) => f.total !== null);
+
+/** Por qué una fila no tiene diferencia (o, con grupo chico, por qué va con trama), en una frase corta. */
 export function causaDeFila(estado: EstadoDeBrecha, minimo: Pick<MinimoCasos, "suprimir" | "insuficiente">): string {
   switch (estado) {
+    case "base_pequena_grupo":
+      return `Sin diferencia: un grupo tiene menos de ${minimo.suprimir} casos.`;
+    case "grupo_chico":
+      return `Un grupo tiene menos de ${minimo.insuficiente} casos.`;
     case "suprimida":
       return `Sin diferencia: un grupo tiene menos de ${minimo.suprimir} casos o su cifra no se publica.`;
     case "base_insuficiente":

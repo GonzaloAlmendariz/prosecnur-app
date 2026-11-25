@@ -71,7 +71,7 @@ TABLERO_MEDIDAS <- c("frecuencia", "multiple", "media", "conteo", "cruce", "prom
 TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .TABLERO_CLAVES_CONSULTA <- c("medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total",
-                              "base_datos", "comparar_bases", "brecha", "salto")
+                              "base_datos", "comparar_bases", "brecha", "salto", "panorama", "extremos")
 .TABLERO_CLAVES_DOCUMENTO <- c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
                                "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
                                "recorridos", "escalas", "proteccion", "mostrar_casos", "bases")
@@ -264,6 +264,11 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   if (isTRUE(.tablero_norm_brecha(x$brecha, out, bloque))) out$brecha <- TRUE
   salto <- .tablero_norm_salto(x$salto, out, bloque)
   if (!is.null(salto)) out$salto <- salto
+  # Panorama de públicos y fortalezas y alertas (dashboard_tablero_panorama.R, dashboard_tablero_fortalezas.R).
+  panorama <- .tablero_norm_panorama(x$panorama, out, bloque)
+  if (!is.null(panorama)) out$panorama <- panorama
+  extremos <- .tablero_norm_extremos(x$extremos, out, bloque)
+  if (!is.null(extremos)) out$extremos <- extremos
   out
 }
 

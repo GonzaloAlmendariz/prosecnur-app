@@ -7,7 +7,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, describe, expect, it } from "vitest";
-import { CAPACIDAD_DE_RESUMENES, veredictoDeResumen } from "../../modelo/capacidadDeTipos";
+import { altoMinimoDeResumen, CAPACIDAD_DE_RESUMENES, veredictoDeResumen } from "../../modelo/capacidadDeTipos";
 import { CATALOGO_DE_RESUMENES, resumenDe } from "../../modelo/catalogo";
 import type { ContextoDeBloque } from "../../modelo/contratoVista";
 import { ESPACIO_PORCENTAJE } from "../../modelo/formato";
@@ -15,8 +15,9 @@ import { normalizarResultado } from "../../modelo/normalizar";
 import type { Bloque, Resultado } from "../../modelo/tipos";
 import { bloqueDePrueba, contextoDePrueba } from "../pruebaDeBloques";
 import { componenteDe } from "../registro";
-import { armarBrecha, textoDePorcentaje, textoDePuntos } from "./brecha";
-import { brechaCruda, CINCO_GRUPOS, CUATRO_GRUPOS, DOS_GRUPOS, PREGUNTAS, saltoCrudo } from "./ejemplosDeResumen";
+import { armarBrecha, causaDeFila, sentidoCorto, textoDePorcentaje, textoDePuntos } from "./brecha";
+import { brechaCruda, CINCO_GRUPOS, CUATRO_GRUPOS, DOS_GRUPOS, fortalezasCrudo, panoramaCrudo, PREGUNTAS, saltoCrudo } from "./ejemplosDeResumen";
+import { armarFortalezas, armarPanorama, notaDeIntermedias, textoDeBajo } from "./indicadores";
 import { armarSalto, notaFueraDelSalto, pieDelSalto } from "./salto";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -64,6 +65,13 @@ describe("catálogo y capacidad de los gráficos de resumen", () => {
     expect(veredictoDeResumen("salto", { ancho: 4, alto: 6 }).cabe).toBe(true);
     expect(CAPACIDAD_DE_RESUMENES.brecha.minAncho).toBe(4);
   });
+
+  it("el alto mínimo crece con lo que se dibuja y nunca baja del de su catálogo", () => {
+    expect(altoMinimoDeResumen("brecha", { preguntas: 12 })).toBe(15);
+    expect(altoMinimoDeResumen("brecha", { preguntas: 0 })).toBe(CAPACIDAD_DE_RESUMENES.brecha.minAlto);
+    expect(altoMinimoDeResumen("salto", { opciones: 9, grupos: 2 })).toBeGreaterThan(altoMinimoDeResumen("salto", { opciones: 9 }));
+    expect(altoMinimoDeResumen("salto", {})).toBe(CAPACIDAD_DE_RESUMENES.salto.minAlto);
+  });
 });
 
 describe("Brecha entre grupos", () => {
@@ -104,17 +112,25 @@ describe("Brecha entre grupos", () => {
     expect(host.querySelector(".tb-brecha")).not.toBeNull();
     expect(host.querySelectorAll(".tb-brecha-fila")).toHaveLength(12);
     expect(textos(host, ".tb-brecha-cifra.is-dif")).toContain("+99.9");
-    expect(textos(host, ".tb-brecha-col.is-dif")).toEqual(["Diferencia en puntos"]);
+    expect(textos(host, ".tb-brecha-col.is-dif")).toEqual(["Diferencia en puntosMujer menos Hombre"]);
+    // La raya y la columna del total, con la cifra que publicó el motor.
+    expect(host.querySelectorAll(".tb-brecha-fila .tb-brecha-total")).toHaveLength(12);
+    expect(textos(host, ".tb-brecha-col.is-total")).toEqual(["Total"]);
+    expect(host.querySelector(".tb-solo-lector table")?.textContent).toContain("Total");
     expect(host.querySelector(".tb-bloque-pie")?.textContent).toContain("Diferencia en puntos: Mujer menos Hombre.");
     expect(host.querySelector(".tb-bloque-pie")?.textContent).toContain('Porcentaje de "Satisfecho o muy satisfecho".');
     // La tabla del lector de pantalla trae la misma cifra.
     expect(host.querySelector(".tb-solo-lector table")?.textContent).toContain("+99.9");
   });
 
-  it("cuatro grupos: sin signo, con trama en el grupo de base pequeña", () => {
+  it("cuatro grupos: sin signo, el sentido en la cabecera y la trama en el grupo y en la diferencia de grupo chico", () => {
     const host = dibujar(bloqueBrecha(), norm(brechaCruda(CUATRO_GRUPOS)));
     const difs = textos(host, ".tb-brecha-fila .tb-brecha-cifra.is-dif");
     expect(difs.every((t) => /^\d+\.\d$/.test(t))).toBe(true);
+    expect(textos(host, ".tb-brecha-col.is-dif")).toEqual(["Diferencia en puntosMayor menos menor"]);
+    // Callao tiene de 22 a 24 casos: cada diferencia va con trama y su causa.
+    expect(host.querySelectorAll(".tb-brecha-fila .tb-brecha-cifra.is-dif.is-trama")).toHaveLength(12);
+    expect(host.querySelector(".tb-brecha-cifra.is-dif.is-trama")?.getAttribute("title")).toBe("Un grupo tiene menos de 30 casos.");
     expect(host.querySelector(".tb-brecha-leyenda .tb-comparado-chica-casos")?.textContent).toContain("24");
     expect(host.querySelector(".tb-comparado-nota-chica")?.textContent).toBe("Menos de 30 casos.");
   });
@@ -130,6 +146,24 @@ describe("Brecha entre grupos", () => {
     expect(host.querySelector(".tb-bloque-sub")?.textContent).toBe("De 2 a 4 grupos en una brecha entre grupos. Se muestra en mapa de calor.");
   });
 
+  it("una fila con un grupo de menos de 5 casos va sin diferencia y dice por qué", () => {
+    const crudo = brechaCruda(DOS_GRUPOS);
+    const fila = crudo.partes[0].resultado.brecha.filas[1];
+    Object.assign(fila, { puntos: null, estado: "base_pequena_grupo" });
+    const r = norm(crudo);
+    const d = armarBrecha(bloqueBrecha(), r, { insuficiente: 30 }, (k) => k);
+    if (d.tipo !== "dibujo") throw new Error(d.tipo);
+    expect(d.filas.find((f) => f.clave === "S1")).toMatchObject({ puntos: null, estado: "base_pequena_grupo" });
+    expect(causaDeFila("base_pequena_grupo", { suprimir: 5, insuficiente: 30 })).toBe("Sin diferencia: un grupo tiene menos de 5 casos.");
+    const host = dibujar(bloqueBrecha(), r);
+    expect(host.querySelector(".tb-solo-lector table")?.textContent).toContain("Sin diferencia: un grupo tiene menos de 5 casos.");
+  });
+
+  it("el sentido corto de la columna: el del motor con dos grupos y mayor menos menor con más", () => {
+    expect(sentidoCorto("primero_menos_segundo", "Mujer menos Hombre")).toBe("Mujer menos Hombre");
+    expect(sentidoCorto("mayor_menos_menor", "El grupo mayor menos el menor")).toBe("Mayor menos menor");
+  });
+
   it("sin brecha en el resultado (un paquete anterior) lo dice en su marco", () => {
     const crudo = brechaCruda(DOS_GRUPOS);
     const sinBrecha = { ...crudo, brecha: undefined, partes: crudo.partes.map((p) => ({ ...p, resultado: { ...p.resultado, brecha: undefined } })) };
@@ -143,22 +177,25 @@ describe("Pregunta filtro y subpregunta", () => {
     const r = norm(saltoCrudo(null));
     const d = armarSalto(r);
     if (!d) throw new Error("sin salto");
-    expect(d.bases).toEqual([{ grupo: null, texto: 'Solo quienes respondieron "Sí": 486 casos (39.2 % del total)' }]);
+    expect(d.bases).toEqual([{ grupo: null, texto: 'Respondieron "Sí": 486 (39.2 % del total)', textoBase: "Base de la subpregunta: 483 que la respondieron" }]);
     expect(d.filtro.opciones.find((o) => o.habilita)?.etiqueta).toBe("Sí");
-    expect(pieDelSalto(d)).toEqual(["Base de la filtro: 1,240 casos.", 'Base de la subpregunta: 486 casos que respondieron "Sí".']);
+    expect(pieDelSalto(d)).toEqual(["Base de la filtro: 1,240 casos."]);
     expect(notaFueraDelSalto(d)).toBe('4 casos respondieron la subpregunta sin haber dicho "Sí": no se cuentan.');
     expect(notaFueraDelSalto({ ...d, fuera: 1 })).toBe('1 caso respondió la subpregunta sin haber dicho "Sí": no se cuenta.');
     expect(notaFueraDelSalto({ ...d, fuera: 0 })).toBeNull();
     const host = dibujar(bloqueSalto(), r);
     expect(textos(host, ".tb-salto-enunciado")).toEqual(["¿Usó la posta médica en los últimos 12 meses?", "¿Cuál fue el motivo de su última visita a la posta?"]);
-    expect(textos(host, ".tb-salto-base")).toEqual(['Solo quienes respondieron "Sí": 486 casos (39.2 % del total)']);
+    expect(textos(host, ".tb-salto-base")).toEqual(['Respondieron "Sí": 486 (39.2 % del total)Base de la subpregunta: 483 que la respondieron']);
     expect(host.querySelector(".tb-salto-op.is-habilita .tb-salto-cifra")?.textContent).toBe(`39.2${ESPACIO_PORCENTAJE}%`);
     expect(host.querySelector(".tb-bloque-pie")?.textContent).toContain("sin haber dicho \"Sí\": no se cuentan.");
   });
 
   it("con grupos: una base por grupo y una barra por grupo en cada respuesta de las dos preguntas", () => {
     const host = dibujar(bloqueSalto("SEXO"), norm(saltoCrudo(DOS_GRUPOS)));
-    expect(textos(host, ".tb-salto-base")).toEqual(['MujerSolo quienes respondieron "Sí": 258 casos (40.2 % del grupo)', 'HombreSolo quienes respondieron "Sí": 226 casos (37.8 % del grupo)']);
+    expect(textos(host, ".tb-salto-base")).toEqual([
+      'MujerRespondieron "Sí": 258 (40.2 % del grupo)Base de la subpregunta: 255 que la respondieron',
+      'HombreRespondieron "Sí": 226 (37.8 % del grupo)Base de la subpregunta: 223 que la respondieron',
+    ]);
     expect(host.querySelectorAll(".is-filtro .tb-salto-op")).toHaveLength(3);
     expect(host.querySelectorAll(".is-filtro .tb-salto-op .tb-salto-barra")).toHaveLength(6);
     expect(host.querySelectorAll(".is-sub .tb-salto-op .tb-salto-barra")).toHaveLength(12);
@@ -168,5 +205,66 @@ describe("Pregunta filtro y subpregunta", () => {
     const host = dibujar(bloqueSalto("SEXO"), norm(saltoCrudo(CUATRO_GRUPOS)));
     expect(host.querySelector(".tb-salto")).toBeNull();
     expect(host.textContent).toContain("Hasta 3 grupos en una pregunta filtro con su subpregunta.");
+  });
+});
+
+const VARIABLES = PREGUNTAS.map((p) => p[0]);
+const bloquePanorama = (n = 12): Bloque => bloqueDePrueba("escala", { medida: "frecuencia", variables: VARIABLES.slice(0, n), panorama: { referencia: 60 } });
+const bloqueFortalezas = (n = 12): Bloque => bloqueDePrueba("escala", { medida: "frecuencia", variables: VARIABLES.slice(0, n), extremos: { n: 5 } });
+
+describe("Panorama de públicos", () => {
+  it("se reconoce por su consulta y dibuja un punto por pregunta con la mediana y el conteo del motor", () => {
+    expect(resumenDe(bloquePanorama())).toBe("panorama");
+    const crudo = panoramaCrudo();
+    // El motor manda: una mediana que no es la de los puntos se escribe igual.
+    crudo.panorama.mediana = 99.9;
+    const r = norm(crudo);
+    const d = armarPanorama(r, { insuficiente: 30 });
+    expect(d?.puntos).toHaveLength(12);
+    expect(textoDeBajo(d?.bajo ?? null, d?.preguntas ?? 0)).toBe(`${crudo.panorama.bajo} de 12`);
+    const host = dibujar(bloquePanorama(), r);
+    expect(host.querySelectorAll(".tb-panorama-punto")).toHaveLength(12);
+    expect(textos(host, ".tb-panorama-cifra.is-mediana")).toEqual([`99.9${ESPACIO_PORCENTAJE}%`]);
+    expect(textos(host, ".tb-panorama-cab > span").slice(-2)).toEqual(["Mediana", `Bajo 60${ESPACIO_PORCENTAJE}%`]);
+    expect(host.querySelector(".tb-solo-lector table")?.textContent).toContain("Mediana");
+    expect(host.querySelector(".tb-bloque-pie")?.textContent).toContain('Cada punto es una pregunta: porcentaje de "Satisfecho o muy satisfecho"');
+  });
+
+  it("un punto sin cifra publicada no se dibuja; sin ninguna, el bloque lo dice", () => {
+    const crudo = panoramaCrudo();
+    crudo.panorama.puntos[0] = { ...crudo.panorama.puntos[0], estado: "suprimida" };
+    expect(dibujar(bloquePanorama(), norm(crudo)).querySelectorAll(".tb-panorama-punto")).toHaveLength(11);
+    const vacio = panoramaCrudo();
+    vacio.panorama.preguntas = 0;
+    expect(dibujar(bloquePanorama(), norm(vacio)).textContent).toContain("Ninguna pregunta tiene su porcentaje publicado.");
+  });
+
+  it("con una sola pregunta dice la causa en su marco", () => {
+    const host = dibujar(bloquePanorama(1), norm(panoramaCrudo(60, PREGUNTAS.slice(0, 1))));
+    expect(host.textContent).toContain("De 2 a 12 preguntas en un panorama.");
+  });
+});
+
+describe("Fortalezas y alertas", () => {
+  it("dos columnas en el orden del motor, con la nota de las intermedias", () => {
+    expect(resumenDe(bloqueFortalezas())).toBe("fortalezas");
+    const crudo = fortalezasCrudo();
+    const r = norm(crudo);
+    const d = armarFortalezas(r, { insuficiente: 30 });
+    expect(d?.altas.map((p) => p.clave)).toEqual(crudo.extremos.altas);
+    expect(d?.bajas.map((p) => p.clave)).toEqual(crudo.extremos.bajas);
+    const host = dibujar(bloqueFortalezas(), r);
+    expect(textos(host, ".tb-fortalezas-titulo")).toEqual(["Más altas", "Más bajas"]);
+    expect(host.querySelectorAll(".tb-fortalezas-item")).toHaveLength(10);
+    expect(host.querySelector(".tb-bloque-pie")?.textContent).toContain("Las 2 preguntas intermedias no se muestran.");
+    expect(notaDeIntermedias(1)).toBe("La pregunta intermedia no se muestra.");
+    expect(notaDeIntermedias(0)).toBeNull();
+  });
+
+  it("con pocas preguntas no inventa intermedias ni repite una pregunta", () => {
+    const host = dibujar(bloqueFortalezas(3), norm(fortalezasCrudo(5, PREGUNTAS.slice(0, 3))));
+    expect(host.querySelectorAll(".tb-fortalezas-item")).toHaveLength(3);
+    expect(host.querySelectorAll("[data-tono='bajo'] .tb-fortalezas-item")).toHaveLength(1);
+    expect(host.querySelector(".tb-bloque-pie")?.textContent).not.toContain("intermedia");
   });
 });

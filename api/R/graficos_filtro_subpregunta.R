@@ -83,11 +83,17 @@ p_filtro_subpregunta <- function(var = NULL, habilita, subpregunta = NULL, grafi
 #' F4: cuántos respondieron la subpregunta sin haber dado una respuesta que la habilita (el salto del formulario no cuadra)
 #' @param data La base donde viven el filtro y la subpregunta.
 #' @param var_filtro La columna del filtro. @param codigos Los códigos que habilitan. @param vars_sub Las columnas del dependiente.
+#' @param especiales Códigos especiales del estudio (los de Analítica): como el 90 ("No aplica"), no son una
+#'   respuesta a la subpregunta y no cuentan.
 #' @return El número de personas (0 si alguna columna no está en la base).
 #' @keywords internal
-.fsub_fuera_del_salto <- function(data, var_filtro, codigos, vars_sub) {
+.fsub_fuera_del_salto <- function(data, var_filtro, codigos, vars_sub, especiales = character(0)) {
   if (!is.data.frame(data) || !(var_filtro %in% names(data)) || !length(vars_sub) || !all(vars_sub %in% names(data))) return(0L)
-  lleno <- function(x) if (is.numeric(x)) !is.na(x) else { x <- trimws(as.character(x)); !is.na(x) & nzchar(x) }
+  no_cuenta <- unique(c("90", trimws(as.character(unlist(especiales)))))
+  lleno <- function(x) {
+    x <- trimws(as.character(x))
+    !is.na(x) & nzchar(x) & !(x %in% no_cuenta)
+  }
   respondio <- Reduce(`|`, lapply(vars_sub, function(v) lleno(data[[v]])))
   f <- trimws(as.character(data[[var_filtro]]))
   habilita <- vapply(strsplit(ifelse(is.na(f), "", f), "\\s+"), function(t) any(t %in% codigos), TRUE)
