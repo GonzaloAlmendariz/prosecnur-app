@@ -76,14 +76,19 @@ CF_TIPO_SIN_EXTENSION_CONOCIDA <- "application/null"
   substr(tolower(as.character(openssl::sha256(paste0(b64, ext)))), 1L, 32L)
 }
 
-#' Las copias `.js` gemelas del paquete: `x.js` cuando existe `x.json` en la misma carpeta
+#' Las copias `.js` gemelas del paquete
 #'
-#' El visor (`visor.js`) no tiene `visor.json` al lado, así que no cuenta como copia.
+#' Son dos: `x.js` cuando existe `x.json` en la misma carpeta (copia de un dato) y
+#' `x.png.js` o `x.jpg.js` cuando existe la imagen `x.png` o `x.jpg` (copia de una
+#' imagen, para abrir el tablero desde el disco). El visor (`visor.js`) no tiene
+#' `visor.json` al lado, así que no cuenta como copia.
 #' @keywords internal
 .cf_js_gemelos <- function(rutas) {
   es_js <- grepl("\\.js$", rutas)
-  hermano <- sub("\\.js$", ".json", rutas)
-  rutas[es_js & hermano %in% rutas]
+  de_dato <- sub("\\.js$", ".json", rutas) %in% rutas
+  sin_js <- sub("\\.js$", "", rutas)
+  de_imagen <- grepl("\\.(png|jpe?g)$", sin_js, ignore.case = TRUE) & sin_js %in% rutas
+  rutas[es_js & (de_dato | de_imagen)]
 }
 
 #' Manifiesto de subida de una carpeta del paquete

@@ -15,6 +15,14 @@ test_that("hash: los dos vectores de la documentación, 32 caracteres hex en min
   expect_false(identical(.cf_hash(charToRaw("x"), "json"), .cf_hash(charToRaw("x"), "js")))
 })
 
+test_that("copias .js: la de un dato tiene su .json al lado y la de una imagen, su imagen", {
+  # El paquete trae desde el 2026-11-24 una copia `recursos/<id>.png.js` de cada imagen, para abrirla desde el
+  # disco. No se sube: la imagen ya va. Una copia sin su imagen no es una copia y se sube como cualquier archivo.
+  rutas <- c("visor.js", "indice.json", "indice.js", "recursos/logo.png", "recursos/logo.png.js",
+             "recursos/foto.jpg", "recursos/foto.jpg.js", "recursos/suelto.png.js")
+  expect_identical(sort(.cf_js_gemelos(rutas)), sort(c("indice.js", "recursos/logo.png.js", "recursos/foto.jpg.js")))
+})
+
 test_that("manifiesto: rutas con / inicial, =, + y ~ sin codificar, sin copias .js ni _headers", {
   carpeta <- .cff_carpeta()
   m <- .cf_manifiesto_preparar(carpeta)
