@@ -3,7 +3,7 @@
 # =============================================================================
 #
 # Porta `g_apilada()` (recetario_word_graficos.R:39-76): barras de grosor 0.58 de la fila, cifra dentro sólo si el
-# segmento la contiene (≥ 7 %), las chicas encima con su guía en codo, la columna Top Two Box en verde a la derecha (y
+# segmento la contiene (≥ 7 % y el texto cabe en su ancho: reporte_word_escala_cabe.R), las chicas encima con su guía en codo, la columna Top Two Box en verde a la derecha (y
 # Bottom Two Box en naranja si se pide, en su propia columna: `.word_columnas_box()`), un filete bajo la fila Total y la
 # leyenda abajo. Lee la espec `escala/1`: las cifras, los anchos y el box ya vienen resueltos (redondeo de las láminas
 # 20-21, Top Two Box de la 19) y aquí no se recalcula nada.
@@ -119,18 +119,6 @@
   pt_rot <- .WORD_ESCALA_PT$rotulo_fila + .word_desplazo("rotulo")
   # Un rótulo mediano se parte para entrar en la columna común del capítulo, si cabe en dos líneas; una premisa no.
   if (.word_rotulo_in(lbw, pt_rot) > .WORD_ROTULO_CORTO_IN) lbw <- .word_rotulos_a_columna(gsub("\n", " ", lbw), pt_rot) %||% lbw
-  hay_chicas <- any(A * 100 > 0 & A * 100 < .WORD_ESCALA_CABE_PCT & Dw)
-  nl <- vapply(strsplit(lbw, "\n"), function(x) max(1L, length(x)), 1L)
-  esp <- pmax(if (hay_chicas) 1.3 else 1, 0.55 + 0.34 * nl); tot <- sum(esp); ys <- tot - (cumsum(esp) - esp / 2) + 0.5
-  grp <- .word_escala_grupos(F, esp, envolver = if (length(espec$box$cifras)) 60 else 80)   # W6: temas de «Un gráfico»
-  if (!is.null(grp)) { ys <- grp$ys; tot <- grp$tot }
-  d <- do.call(rbind, lapply(seq_len(nf), function(i) {
-    p <- as.numeric(A[i, ]) * 100; x1 <- cumsum(p); x0 <- x1 - p
-    data.frame(y = ys[i], cat = factor(cat$rotulo, levels = cat$rotulo), x0 = x0, x1 = x1, p = p, cifra = as.character(Ci[i, ]),
-               dibujar = as.logical(Dw[i, ]), stringsAsFactors = FALSE)
-  }))
-  d <- d[d$dibujar & d$p > 0, , drop = FALSE]
-  d$cabe <- d$p >= .WORD_ESCALA_CABE_PCT; d$xm <- (d$x0 + d$x1) / 2
   ttb <- !is.null(espec$box) && length(espec$box$cifras)
   b2b <- ttb && !is.null(espec$box2) && length(espec$box2$cifras)
   pt_de <- function(x, rol) .word_pt(x, rol) * ggplot2::.pt
@@ -145,6 +133,20 @@
   xmax <- if (ttb) col$xmax else 101
   xmin <- if (!con_rot) 0 else .word_xmin(lbw, pt_rot, xmax, -4, ancho_in = L_rot)
   k_in <- (xmax - xmin) / (.std_word("pagina", "ancho_util") - 0.3)   # unidades del eje por pulgada de figura
+  # La cifra va dentro si el segmento llega al 7 % y el texto cabe en su ancho real (reporte_word_escala_cabe.R).
+  Cabe <- .word_escala_cabe(A * 100, Ci, .word_escala_unidades_por_in(xmin, xmax), pt_de(.WORD_ESCALA_PT$cifra_dentro, "cifra"))
+  hay_chicas <- any(A * 100 > 0 & !Cabe & Dw)
+  nl <- vapply(strsplit(lbw, "\n"), function(x) max(1L, length(x)), 1L)
+  esp <- pmax(if (hay_chicas) 1.3 else 1, 0.55 + 0.34 * nl); tot <- sum(esp); ys <- tot - (cumsum(esp) - esp / 2) + 0.5
+  grp <- .word_escala_grupos(F, esp, envolver = if (length(espec$box$cifras)) 60 else 80)   # W6: temas de «Un gráfico»
+  if (!is.null(grp)) { ys <- grp$ys; tot <- grp$tot }
+  d <- do.call(rbind, lapply(seq_len(nf), function(i) {
+    p <- as.numeric(A[i, ]) * 100; x1 <- cumsum(p); x0 <- x1 - p
+    data.frame(y = ys[i], cat = factor(cat$rotulo, levels = cat$rotulo), x0 = x0, x1 = x1, p = p, cifra = as.character(Ci[i, ]),
+               dibujar = as.logical(Dw[i, ]), cabe = as.logical(Cabe[i, ]), stringsAsFactors = FALSE)
+  }))
+  d <- d[d$dibujar & d$p > 0, , drop = FALSE]
+  d$xm <- (d$x0 + d$x1) / 2
   chicas <- d[!d$cabe, , drop = FALSE]
   if (nrow(chicas)) chicas <- do.call(rbind, lapply(split(chicas, chicas$y), function(g) {
     g <- g[order(g$xm), ]
@@ -183,7 +185,7 @@
   g <- g + ggplot2::scale_x_continuous(limits = c(xmin, xmax), expand = c(0, 0)) +
     ggplot2::scale_y_continuous(limits = c(0.45, max(tot + 0.75, y_tit + 0.15)), expand = c(0, 0)) +   # el rótulo del box no se cae del eje
     ggplot2::theme_void(base_family = "Arial") +
-    ggplot2::theme(plot.background = ggplot2::element_blank(), panel.background = ggplot2::element_blank(), plot.margin = ggplot2::margin(6, 6, 4, 6),
+    ggplot2::theme(plot.background = ggplot2::element_blank(), panel.background = ggplot2::element_blank(), plot.margin = ggplot2::margin(6, .WORD_ESCALA_MARGEN_LATERAL_PT, 4, .WORD_ESCALA_MARGEN_LATERAL_PT),
                    legend.position = "bottom", legend.title = ggplot2::element_blank(),
                    legend.text = ggplot2::element_text(size = size_ley, colour = navy, face = .word_cara("leyenda", FALSE)),
                    legend.key.size = ggplot2::unit(.WORD_ESCALA_PT$leyenda_clave, "pt")) +

@@ -39,7 +39,8 @@
 #' @keywords internal
 .WORD_ESCALA_ENVOLTURA_MAX <- 48L
 
-#' Porcentaje del segmento desde el que la cifra va dentro; por debajo va encima con su guía (nunca se oculta)
+#' Porcentaje del segmento desde el que la cifra va dentro si además cabe en su ancho real (`.word_escala_cabe()`); si no,
+#' va encima con su guía (nunca se oculta)
 #' @keywords internal
 .WORD_ESCALA_CABE_PCT <- 7
 
@@ -92,8 +93,8 @@
     e("mostrar_n_en_etiquetas", "la cifra va sin frecuencia", FALSE),
     e("textos_negrita", "la negrita de cifras, rótulos, box y leyenda se elige para todo el informe en Identidad, Letra"),
     e("umbral_ocultar_etiqueta", "ninguna cifra se oculta", 0, "proporción"),
-    e("umbral_mostrar_etiqueta", paste0("la cifra va dentro desde el ", .WORD_ESCALA_CABE_PCT, " % y encima por debajo"), cabe, "proporción"),
-    e("umbral_etiqueta_normal", paste0("la cifra va dentro desde el ", .WORD_ESCALA_CABE_PCT, " % y encima por debajo"), cabe, "proporción"),
+    e("umbral_mostrar_etiqueta", paste0("la cifra va dentro desde el ", .WORD_ESCALA_CABE_PCT, " % si cabe en su segmento, y encima si no"), cabe, "proporción"),
+    e("umbral_etiqueta_normal", paste0("la cifra va dentro desde el ", .WORD_ESCALA_CABE_PCT, " % si cabe en su segmento, y encima si no"), cabe, "proporción"),
     # Rótulos de fila
     e("size_ejes", "el rótulo de cada fila sale a ese tamaño", pt("rotulo_fila"), "pt"),
     e("ancho_max_eje_y", paste0("el rótulo de fila se parte a ", .WORD_ESCALA_ENVOLTURA, " caracteres"), .WORD_ESCALA_ENVOLTURA, "caracteres"),
