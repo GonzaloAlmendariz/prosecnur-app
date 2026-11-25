@@ -3,6 +3,9 @@ import { ESPACIO_PORCENTAJE as E } from "../modelo/formato";
 import type { AreaDelResultado, TerritorioDelResultado } from "../modelo/tipos";
 import { claseDe, clasesDelMapa, cortesNaturales, esBasePequena, ordenDeLaLista, textoDeClase, tonosDeClases, umbralDeBasePequena } from "./mapaClases";
 
+/** Las clases sin los decimales del rótulo (M11, `clasesVecinas.test.ts`): aquí se mira el corte. */
+const clasesDe = (...a: Parameters<typeof clasesDelMapa>) => clasesDelMapa(...a).map((c) => ({ desde: c.desde, hasta: c.hasta, tono: c.tono }));
+
 const area = (codigo: string, valor: number | null, base: number, chica = false): AreaDelResultado => ({
   codigo,
   etiqueta: codigo,
@@ -25,7 +28,7 @@ const t = (areas: AreaDelResultado[], cobertura = false): TerritorioDelResultado
 describe("clases de color del mapa", () => {
   it("un área muy alta no aplana a las demás: las chicas quedan en clases distintas", () => {
     const valores = [0.635, 0.05, 0.043, 0.033, 0.028, 0.023, 0.018, 0.015, 0.013, 0.01, 0.008, 0.005, 0.003];
-    const clases = clasesDelMapa(valores);
+    const clases = clasesDe(valores);
     expect(clases).toHaveLength(5);
     // Las cifras de menos del 5 % reparten cuatro clases; con un degradado lineal hasta 63.5 % caerían en una sola.
     expect(new Set(valores.filter((v) => v < 0.05).map((v) => claseDe(v, clases))).size).toBeGreaterThanOrEqual(4);
@@ -39,7 +42,7 @@ describe("clases de color del mapa", () => {
   it("un área que se despega tiene su propia clase: nunca 33 a 815 casos", () => {
     // Con cuantiles (primera pasada) la última clase reunía 33 y 815: "33 a 815 casos".
     const casos = [815, 33, 25, 18, 12, 9, 6, 4, 2, 1];
-    const clases = clasesDelMapa(casos);
+    const clases = clasesDe(casos);
     expect(clases.map((c) => textoDeClase(c, true, false))).not.toContain("33 a 815 casos");
     expect(clases[clases.length - 1]).toEqual({ desde: 815, hasta: 815, tono: 5 });
     expect(claseDe(33, clases)).toBeLessThan(claseDe(815, clases));
@@ -48,7 +51,7 @@ describe("clases de color del mapa", () => {
   it("concentrado: una con más del 60 %, veinte con menos del 5 % y ceros en su clase propia", () => {
     const veinte = Array.from({ length: 20 }, (_, i) => Math.round((0.002 + i * 0.0022) * 1000) / 1000);
     const valores = [0.635, ...veinte, 0, 0, 0];
-    const clases = clasesDelMapa(valores);
+    const clases = clasesDe(valores);
     // Los ceros van en la clase de tono 0, antes de las demás, y no se mezclan con la más baja.
     expect(clases[0]).toEqual({ desde: 0, hasta: 0, tono: 0 });
     expect(claseDe(0, clases)).toBe(0);
@@ -63,7 +66,7 @@ describe("clases de color del mapa", () => {
 
   it("parejo: cinco clases contiguas que cubren todas las cifras, de la menor a la mayor", () => {
     const valores = [0.159, 0.1613, 0.1637, 0.1684, 0.173, 0.1746];
-    const clases = clasesDelMapa(valores);
+    const clases = clasesDe(valores);
     expect(clases).toHaveLength(5);
     expect(clases[0].desde).toBe(0.159);
     expect(clases[4].hasta).toBe(0.1746);
@@ -73,7 +76,7 @@ describe("clases de color del mapa", () => {
 
   it("con empates, una cifra nunca queda partida entre dos clases", () => {
     const valores = [0.2, 0.2, 0.2, 0.2, 0.21, 0.21, 0.5, 0.5, 0.52, 0.9, 0.9];
-    const clases = clasesDelMapa(valores, 3);
+    const clases = clasesDe(valores, 3);
     expect(clases).toEqual([
       { desde: 0.2, hasta: 0.21, tono: 1 },
       { desde: 0.5, hasta: 0.52, tono: 3 },
@@ -83,7 +86,7 @@ describe("clases de color del mapa", () => {
   });
 
   it("el promedio no tiene clase de ceros: un promedio de 0 es una cifra más", () => {
-    expect(clasesDelMapa([0, 1.5, 3], 5, false)).toEqual([
+    expect(clasesDe([0, 1.5, 3], 5, false)).toEqual([
       { desde: 0, hasta: 0, tono: 1 },
       { desde: 1.5, hasta: 1.5, tono: 3 },
       { desde: 3, hasta: 3, tono: 5 },
@@ -91,11 +94,11 @@ describe("clases de color del mapa", () => {
   });
 
   it("con menos cifras distintas que clases, una clase por cifra; sin cifras, ninguna", () => {
-    expect(clasesDelMapa([0.2, 0.2, 0.5])).toEqual([
+    expect(clasesDe([0.2, 0.2, 0.5])).toEqual([
       { desde: 0.2, hasta: 0.2, tono: 1 },
       { desde: 0.5, hasta: 0.5, tono: 5 },
     ]);
-    expect(clasesDelMapa([])).toEqual([]);
+    expect(clasesDe([])).toEqual([]);
     expect(tonosDeClases(3)).toEqual([1, 3, 5]);
   });
 

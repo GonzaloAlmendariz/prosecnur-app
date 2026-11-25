@@ -4,7 +4,8 @@
  *
  * - `grupos` (F): la consulta del gráfico una vez por grupo, con el filtro del grupo, todas en un solo pedido (ids
  *   `bloque@codigo`). La media y el conteo, las líneas, la dispersión y los paneles de un cruce o de un mapa de calor.
- * - `items` (C por ítem): una fila de cifras con cada ítem partido por la pregunta de comparar (ids `bloque#item`).
+ * - `items` (C por ítem): una fila de cifras con cada ítem partido por la pregunta de comparar (ids `bloque#item`). Sus
+ *   medias y conteos, si los trae, grupo por grupo con solo esos ítems (ids `bloque@codigo`, claves `@codigo`).
  * - `mapas` (M): el mapa o las áreas pedidos por id con el grupo como filtro declarado, un grupo de carga por grupo.
  *
  * Los grupos son los que enumera el motor para la pregunta de comparar (las categorías con casos de la fuente). Con
@@ -35,6 +36,11 @@ export type PedidoPorPartes = {
   /** La pregunta de comparar. */
   comparar: string;
   partes: ParteDelPedido[];
+  /**
+   * Fila de cifras mixta (`items`): los ítems de media o conteo, que se piden grupo por grupo (partes con clave
+   * `claveDeGrupoEnFila`). Ausente si todos salen del cruce.
+   */
+  itemsPorGrupo?: string[];
   /** Grupos que el motor enumera sin casos: se nombran una vez. */
   sinCasos: GrupoSinCasos[];
   /** Grupos con casos que no se piden por el tope de 12 o porque el lector no los eligió. */
@@ -49,13 +55,29 @@ export const GRUPO_POR_PARTES = "~por-partes";
 
 export const idDelGrupo = (bloque: string, codigo: string): string => `${bloque}@${codigo}`;
 export const idDelItem = (bloque: string, item: string): string => `${bloque}#${item}`;
+/** Clave de la parte de un grupo en una fila de cifras mixta: no choca con la de un ítem. */
+export const claveDeGrupoEnFila = (codigo: string): string => `@${codigo}`;
 
 const etiquetaDe = (g: GrupoEnumerado): string => (g.etiqueta ?? "").trim() || g.codigo;
 
 /**
  * Los grupos que se piden: los que tienen casos, hasta 12 de mayor base en el orden del cuestionario; y los sin casos.
  * `pedidos`: los que eligió el lector en la ficha de grupos (dos o más con casos); sin ellos, los de partida.
+ *
+ * Pendiente del motor (revisión metodológica del 2026-11-24, M9): la base de cada grupo es la de la fuente
+ * (`GET /fuente`, `categorias[].n`), sin el filtro de la escena, porque el motor no enumera los grupos con un corte. El
+ * cruce elige sus 12 con la base con filtro: con más de 12 grupos y un filtro, las dos vías pueden elegir grupos
+ * distintos. Cuando el motor acepte el corte al enumerar, `OpcionesEnVivo.gruposDe` lo pasa y esto no cambia.
  */
+/**
+ * El parámetro de consulta con que `GET /fuente` contará las categorías con el filtro de la escena (M9): el motor ya
+ * sabe contarlas (`.tablero_fuente_respuesta(filtro =)`), la ruta HTTP todavía no lo recibe. Vacío sin filtro, para
+ * que la llamada de hoy no cambie. Lo añade `apiTableroFuente` (`src/api/dashboardTablero.ts`) cuando la ruta exista.
+ */
+export function parametroDeFiltroDeLaFuente(filtro: readonly { variable: string; codigo: string }[]): string {
+  return filtro.length ? `filtro=${encodeURIComponent(JSON.stringify(filtro.map((f) => ({ variable: f.variable, codigo: f.codigo }))))}` : "";
+}
+
 export function gruposQueSePiden(enumerados: readonly GrupoEnumerado[], pedidos: readonly string[] | null = null): { elegidos: { codigo: string; etiqueta: string }[]; sinCasos: GrupoSinCasos[]; conCasos: number; todos: GrupoSinCasos[] } {
   const con = enumerados.filter((g) => g.n > 0);
   const dentro = new Set(gruposElegidos(con.map((g) => ({ cod: g.codigo, base: g.n })), pedidos).map((g) => g.cod));
@@ -138,7 +160,8 @@ export function comoCruce(grupos: readonly GrupoConResultado[], comparar: string
   };
 }
 
-const ESTADO_DEL_AREA = (a: AreaDelResultado): EstadoCelda => (a.estado === null || a.estado === "sin_casos" ? "base_insuficiente" : a.estado);
+// Un área excluida de los cruces (M4) no tiene cifra: va como estado desconocido, con su causa en `estado_crudo`.
+const ESTADO_DEL_AREA = (a: AreaDelResultado): EstadoCelda => (a.estado === null || a.estado === "sin_casos" ? "base_insuficiente" : a.estado === "excluida" ? "error" : a.estado);
 
 /** Las áreas de un territorio como celdas, por su código; con `grupo`, como las de ese grupo de un cruce. */
 export function celdasDelTerritorio(t: TerritorioDelResultado, grupo: { codigo: string; etiqueta: string } | null): Celda[] {
@@ -151,7 +174,7 @@ export function celdasDelTerritorio(t: TerritorioDelResultado, grupo: { codigo: 
     n: a.estado === "sin_casos" ? 0 : a.n,
     denominador: a.base,
     estado: ESTADO_DEL_AREA(a),
-    estado_crudo: null,
+    estado_crudo: a.estado === "excluida" ? "excluida" : null,
     valor_total: null,
     diferencia: null,
   }));
@@ -202,5 +225,9 @@ export function textoDeLaCausa(c: CausaSinComparar, rotulo: (variable: string) =
   }
 }
 
-/** "Partido por Sexo en lugar de Nivel educativo.": la sustitución nunca es silenciosa. */
-export const textoDeLaSustitucion = (s: { antes: string; ahora: string }, rotulo: (variable: string) => string): string => `Partido por ${rotulo(s.ahora)} en lugar de ${rotulo(s.antes)}.`;
+/**
+ * "Partido por Sexo en lugar de Nivel educativo.": la sustitución nunca es silenciosa. Con porcentajes, dice además
+ * de qué son ("Porcentaje de cada grupo."), como el mapa de calor girado.
+ */
+export const textoDeLaSustitucion = (s: { antes: string; ahora: string }, rotulo: (variable: string) => string, porcentajes = true): string =>
+  `Partido por ${rotulo(s.ahora)} en lugar de ${rotulo(s.antes)}.${porcentajes ? " Porcentaje de cada grupo." : ""}`;

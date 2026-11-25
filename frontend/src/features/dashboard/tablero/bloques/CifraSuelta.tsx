@@ -32,6 +32,8 @@ export type CifraSueltaProps = {
   enFila?: boolean;
   /** Se pidió "la opción con más casos" (sin código): si no se puede saber, la cifra lo dice. */
   buscabaLaMayor?: boolean;
+  /** La cifra no tiene opción (ya no existe, o sin fijarla no se sabe cuál): la causa, en lugar de la cifra (M8). */
+  causaSinOpcion?: string | null;
 };
 
 /** " (1,283 casos)": la base del total del estudio que trajo R (`total.base`), para que el total declare su base. */
@@ -40,8 +42,8 @@ export function baseDelTotal(r: Resultado): string {
   return b !== null && b !== undefined ? ` (${formatoCasos(b)})` : "";
 }
 
-export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, formato, nota, enFila = false, buscabaLaMayor = false }: CifraSueltaProps) {
-  const vista = vistaDeCelda(celda, r, decimales, contexto, buscabaLaMayor);
+export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, formato, nota, enFila = false, buscabaLaMayor = false, causaSinOpcion = null }: CifraSueltaProps) {
+  const vista = vistaDeCelda(celda, r, decimales, contexto, buscabaLaMayor, causaSinOpcion);
   const escala = r.medida === "conteo" ? "conteo" : r.medida === "promedio" || r.medida === "media" ? "media" : "proporcion";
   const publicada = vista.tipo === "cifra" && celda !== undefined;
   const dif = comparar && publicada && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, escala, decimales) : "";

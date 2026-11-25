@@ -52,7 +52,7 @@ export function ComparadoPorPartes(props: ComparadoPorPartesProps) {
     const t = territorioComoCruce(listo.grupos, listo.total, listo.pedido.comparar);
     if (!t) return SIN_FORMA;
     // Las filas, del Total; los grupos, con la base que publicó el mapa de cada uno (no la de un área).
-    const datos = { ...armarComparado(t.r, t.total, { ...original, tipo: "barras" }, contexto.minimo), grupos: listo.grupos, sinCasos: listo.sinCasos, fuera: listo.pedido.fuera, conCasos: listo.pedido.conCasos };
+    const datos = { ...armarComparado(t.r, t.total, { ...original, tipo: "barras" }, contexto.minimo), grupos: listo.grupos, sinCasos: listo.sinCasos, fuera: listo.pedido.fuera, conCasos: listo.pedido.conCasos, ...(listo.notas?.length ? { notas: listo.notas } : {}) };
     const carga = { estado: "listo" as const, resultado: t.r };
     if (forma === "puntos") return <PuntosPorGrupo {...base} carga={carga} datos={datos} />;
     if (forma === "pegadas" || forma === "calor" || forma === "calorGirado" || forma === "apiladas") return <CruceComparado {...base} carga={carga} datos={datos} forma={forma} />;

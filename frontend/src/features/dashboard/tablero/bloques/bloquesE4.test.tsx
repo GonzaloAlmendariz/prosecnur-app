@@ -284,10 +284,10 @@ describe("Hallazgo", () => {
     const sinOpcion = { ...b, aspecto: { titulo: "Confía en las decisiones del rectorado", texto: "confía en las decisiones del rectorado." } };
     pintar(Hallazgo, sinOpcion, escala);
     expect(host.querySelector(".tb-hallazgo-cifra")?.textContent).toBe(`38.5${E}%`);
-    expect(host.querySelector(".tb-hallazgo-opcion")?.textContent).toBe("Respuesta más frecuente: Ni de acuerdo ni en desacuerdo");
+    expect(host.querySelector(".tb-hallazgo-opcion")?.textContent).toBe("Respuesta más frecuente en el total: Ni de acuerdo ni en desacuerdo");
     // Con la cifra dentro de la frase, la opción va debajo.
     pintar(Hallazgo, { ...sinOpcion, aspecto: { ...sinOpcion.aspecto, texto: "El {cifra} confía." } }, escala);
-    expect(host.querySelector(".tb-hallazgo-opcion")?.textContent).toBe("Respuesta más frecuente: Ni de acuerdo ni en desacuerdo");
+    expect(host.querySelector(".tb-hallazgo-opcion")?.textContent).toBe("Respuesta más frecuente en el total: Ni de acuerdo ni en desacuerdo");
     // Con la opción elegida, su nombre.
     pintar(Hallazgo, { ...sinOpcion, aspecto: { ...sinOpcion.aspecto, codigo: "4" } }, escala);
     expect(host.querySelector(".tb-hallazgo-cifra")?.textContent).toBe(`27.0${E}%`);

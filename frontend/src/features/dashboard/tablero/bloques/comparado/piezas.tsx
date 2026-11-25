@@ -50,14 +50,21 @@ export function MarcaDeGrupo({ forma, trama, className = "", style }: { forma: F
   );
 }
 
-/** Notas al pie: "12 de 16 grupos", los grupos sin casos y la muestra de la trama. Nada si no hay ninguna. */
-export function NotasDelComparado({ datos, contexto, trama }: { datos: DatosComparados; contexto: ContextoDeBloque; trama: boolean }) {
+/**
+ * Notas al pie: "12 de 16 grupos", los grupos sin casos, la muestra de la trama y, en `extras`, las que el gráfico
+ * añade (qué se compara, bases distintas, casos sin respuesta en la pregunta de comparar). Nada si no hay ninguna.
+ */
+export function NotasDelComparado({ datos, contexto, trama, extras = [] }: { datos: DatosComparados; contexto: ContextoDeBloque; trama: boolean; extras?: readonly (string | null)[] }) {
   const de = gruposDeTodos(datos);
   const sin = textoDeGruposSinCasos({ con: datos.grupos, sin: datos.sinCasos });
   const chicas = datos.grupos.some((g) => g.chica);
-  if (!de && !sin && !chicas) return null;
+  const mas = [...(datos.notas ?? []), ...extras].filter((x, i, todas): x is string => !!x && todas.indexOf(x) === i);
+  if (!de && !sin && !chicas && !mas.length) return null;
   return (
     <p className="tb-comparado-notas">
+      {mas.map((x) => (
+        <span key={x} className="tb-comparado-extra">{x}</span>
+      ))}
       {de ? <span className="tb-comparado-de">{de}</span> : null}
       {sin ? <span>{sin}</span> : null}
       {chicas ? (

@@ -12,6 +12,9 @@
  * la medida puede ser un promedio (con su base en `denominador`), y con
  * `comparar_total` y un filtro se escribe la diferencia que calculó R.
  *
+ * La opción es fija (revisión metodológica del 2026-11-24, M8, `opcionDeLaCifra.ts`): la guardada o, sin ella, la
+ * más frecuente del total sin el filtro del lector, siempre nombrada; nunca la que más casos tenga con el filtro.
+ *
  * No calcula nada: escribe `valor`, `n` y `denominador` con `modelo/formato.ts`.
  */
 
@@ -35,6 +38,7 @@ import { CifraSuelta } from "./CifraSuelta";
 import { conRespuestas, pesoDeCelda } from "./valorDeCelda";
 import { EstadoVacio } from "./estados";
 import { comparaConTotal } from "./marcas/MarcaTotal";
+import { CAUSA_TOTAL_PROTEGIDO, celdaDeLaOpcion, etiquetaDeLaOpcion, nombreDeLaOpcion, opcionDeLaCifra, totalSinElFiltro, type OpcionDeLaCifra } from "./opcionDeLaCifra";
 
 /**
  * ¿"La opción con más casos" no se puede saber? (QA E3, G1b). Elegir entre las
@@ -55,7 +59,7 @@ export function mayorDesconocida(r: Resultado, minimo: { suprimir: number } = { 
   return mayor < minimo.suprimir;
 }
 
-export const CAUSA_MAYOR_DESCONOCIDA = "Hay opciones sin cifra: no se puede saber cuál tiene más casos.";
+export const CAUSA_MAYOR_DESCONOCIDA = CAUSA_TOTAL_PROTEGIDO;
 
 /**
  * Celda de un resultado por código, entre las opciones y las agrupaciones.
@@ -71,10 +75,28 @@ export function celdaPorCodigo(r: Resultado, codigo: string | null, minimo: { su
   return mayor && conRespuestas(mayor) ? mayor : undefined;
 }
 
-/** Celda que muestra la cifra destacada (`aspecto.codigo`). */
-export function celdaDeLaCifra(bloque: Bloque, r: Resultado, minimo: { suprimir: number } = { suprimir: 5 }): Celda | undefined {
-  return celdaPorCodigo(r, codigoDelAspecto(bloque), minimo);
+/**
+ * Celda que muestra la cifra destacada: la de su opción fija (`opcionDeLaCifra`). Sin el contexto del bloque (filtro
+ * de la página, listas), la regla se aplica con lo que el bloque trae.
+ */
+export function celdaDeLaCifra(bloque: Bloque, r: Resultado, minimo: { suprimir: number } = { suprimir: 5 }, contexto?: Pick<ContextoDeBloque, "listas" | "filtroDePagina" | "territorio">): Celda | undefined {
+  const opcion = opcionDeLaCifra(bloque, r, { minimo: { suprimir: minimo.suprimir, insuficiente: 0 }, listas: contexto?.listas, filtroDePagina: contexto?.filtroDePagina ?? null, territorio: contexto?.territorio ?? null });
+  return celdaDeLaOpcion(r, opcion);
 }
+
+/**
+ * Rótulo bajo la cifra de una opción: su nombre ("Respuesta más frecuente en el total: X" sin opción fijada, "% que
+ * mencionó X" en una múltiple); el de una opción fijada no se escribe si repite el título del bloque.
+ */
+export function rotuloDeLaOpcion(opcion: OpcionDeLaCifra, bloque: Bloque, r: Resultado, titulo: string, contexto: Pick<ContextoDeBloque, "filtroDePagina" | "territorio">): string | null {
+  if (r.base === null && opcion.tipo === "fija") return null;
+  const nombre = nombreDeLaOpcion(opcion, r, etiquetaDeLaOpcion(r, totalSinElFiltro(bloque, r, contexto) ?? r.total, opcion));
+  if (!nombre) return null;
+  return opcion.tipo === "fija" && comparable(nombre) === comparable(titulo) ? null : nombre;
+}
+
+/** Aviso del editor: un bloque guardado sin su opción la muestra, pero le falta fijarla. */
+export const AVISO_FALTA_FIJAR = "Falta fijar la opción en el panel.";
 
 const comparable = (t: string) => t.trim().toLocaleLowerCase("es").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 
@@ -111,7 +133,9 @@ export type VistaDeCifra =
 const esPromedio = (r: Resultado) => r.medida === "media" || r.medida === "promedio";
 
 /** Qué se escribe para una celda: la cifra, su conteo (base insuficiente) o su ausencia con la causa. */
-export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque, buscabaLaMayor = false): VistaDeCifra {
+export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque, buscabaLaMayor = false, causaSinOpcion: string | null = null): VistaDeCifra {
+  // Sin opción (ya no existe, o sin la fijada no se sabe cuál es): la causa, nunca la cifra de otra opción.
+  if (causaSinOpcion !== null) return { tipo: "sin", titulo: tituloSinCifra(r), causa: causaSinOpcion };
   if (celda && celda.estado === "publicable" && celda.valor !== null) {
     const valor = celda.valor;
     if (r.medida === "conteo") return { tipo: "cifra", texto: formatoEntero(valor), valor, formatear: (n) => formatoEntero(Math.round(n)), proporcion: null, base: "" };
@@ -164,25 +188,28 @@ export function decimalesDeLaCifra(bloque: Bloque, r: Resultado | null, medida?:
 export function Cifra({ bloque, carga, contexto }: BloqueProps) {
   const formato = leerFormato(bloque.aspecto);
   const r = carga.estado === "listo" ? carga.resultado : null;
+  const faltaFijar = contexto.modo === "editor" && codigoDelAspecto(bloque) === null && (r?.medida === "frecuencia" || r?.medida === "multiple");
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} avisos={r?.avisos}>
+    <BloqueMarco bloque={bloque} contexto={contexto} avisos={r?.avisos} aviso={faltaFijar ? AVISO_FALTA_FIJAR : null}>
       {segunCarga(
         carga,
         (res) => {
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          const celda = celdaDeLaCifra(bloque, res, contexto.minimo);
-          // Sin base publicada no se nombra la opción: el estado vale para la pregunta entera. Si el rótulo dice lo
-          // mismo que el título ("Casos" y "Casos"), se escribe una sola vez.
+          const opcion = opcionDeLaCifra(bloque, res, contexto);
+          const celda = celdaDeLaOpcion(res, opcion);
+          const titulo = tituloDelBloque(bloque, contexto.rotulos);
+          // Sin base publicada no se nombra la opción fijada: el estado vale para la pregunta entera. Si el rótulo dice
+          // lo mismo que el título ("Casos" y "Casos"), se escribe una sola vez.
           return (
             <CifraSuelta
               celda={celda}
               r={res}
               decimales={decimalesDeLaCifra(bloque, res)}
               contexto={contexto}
-              rotulo={rotuloDeLaCifra(celda, res, tituloDelBloque(bloque, contexto.rotulos), contexto.base)}
+              rotulo={opcion.tipo === "medida" ? rotuloDeLaCifra(celda, res, titulo, contexto.base) : rotuloDeLaOpcion(opcion, bloque, res, titulo, contexto)}
               comparar={comparaConTotal(!!bloque.consulta?.comparar_total, res.corte)}
               formato={formato}
-              buscabaLaMayor={codigoDelAspecto(bloque) === null}
+              causaSinOpcion={opcion.tipo === "sin_opcion" ? opcion.causa : null}
             />
           );
         },

@@ -12,6 +12,8 @@
  *   en la lista va después de las de base suficiente, aunque su cifra sea más alta. Si el motor publica `umbral`,
  *   manda su marca `base_pequena`; en un resultado anterior se compara la base con el mínimo del documento.
  * - El orden de la lista es el del motor (`orden`) cuando llega; si no, se ordena aquí con la misma regla.
+ * - Dos clases no se rotulan igual al redondear ("15.2 %" y "15.2 %"): se suma un decimal a todas hasta que se
+ *   distingan (revisión metodológica del 2026-11-24, M11).
  *
  * Puro: sin React. Lo prueba `mapaClases.test.ts`.
  */
@@ -24,7 +26,38 @@ import { enCasos, valorDelArea, type MedidaDelMapa } from "./territorio";
  * Una clase de color: las cifras que reúne (de la menor a la mayor) y su tono de la secuencia de datos (1 a 5). El
  * tono 0 es la clase de los ceros, sin color de dato.
  */
-export type ClaseDelMapa = { desde: number; hasta: number; tono: number };
+export type ClaseDelMapa = {
+  desde: number;
+  hasta: number;
+  tono: number;
+  /** Decimales con que se rotula la clase, en porcentaje y en promedio: los menos que distinguen a todas (M11). */
+  decimales?: { porcentaje: number; promedio: number };
+};
+
+/** Decimales de partida de cada rótulo y el tope al sumar: más de cuatro ya no distinguen nada que importe leer. */
+const DECIMALES_DE_PARTIDA = { porcentaje: 1, promedio: 2 } as const;
+const TOPE_DE_DECIMALES = 4;
+
+/** Los menos decimales (desde `desde`) con que todas las clases y los extremos de cada rango se escriben distinto. */
+function decimalesQueDistinguen(clases: readonly ClaseDelMapa[], escribir: (x: number, d: number) => string, desde: number): number {
+  for (let d = desde; d < TOPE_DE_DECIMALES; d += 1) {
+    const textos = clases.map((c) => (c.desde === c.hasta ? escribir(c.hasta, d) : `${escribir(c.desde, d)}|${escribir(c.hasta, d)}`));
+    const extremos = clases.every((c) => c.desde === c.hasta || escribir(c.desde, d) !== escribir(c.hasta, d));
+    const vecinas = clases.every((c, i) => i === 0 || escribir(clases[i - 1].hasta, d) !== escribir(c.desde, d) || clases[i - 1].hasta === c.desde);
+    if (extremos && vecinas && new Set(textos).size === textos.length) return d;
+  }
+  return TOPE_DE_DECIMALES;
+}
+
+/** Las clases con los decimales que las distinguen al rotularlas. */
+function conDecimales(clases: ClaseDelMapa[]): ClaseDelMapa[] {
+  const conCifra = clases.filter((c) => !esClaseCero(c));
+  const decimales = {
+    porcentaje: decimalesQueDistinguen(conCifra, (x, d) => formatoPorcentaje(x, d), DECIMALES_DE_PARTIDA.porcentaje),
+    promedio: decimalesQueDistinguen(conCifra, (x, d) => formatoDecimal(x, d), DECIMALES_DE_PARTIDA.promedio),
+  };
+  return clases.map((c) => ({ ...c, decimales }));
+}
 
 /**
  * Color de cada tono de clase, escrito entero para que el token se reconozca donde se usa. Va por la secuencia del
@@ -132,10 +165,10 @@ export function clasesDelMapa(valores: readonly number[], maximo = 5, cero = tru
   const k = Math.max(1, Math.min(maximo, distintos.length));
   const inicios = cortesNaturales(distintos, pesos, k);
   const tonos = tonosDeClases(inicios.length);
-  return [
+  return conDecimales([
     ...delCero,
     ...inicios.map((i, c) => ({ desde: distintos[i], hasta: distintos[(inicios[c + 1] ?? distintos.length) - 1], tono: tonos[c] })),
-  ];
+  ]);
 }
 
 /** Índice de la clase de una cifra, o `-1` si no cae en ninguna. */
@@ -177,7 +210,8 @@ export function ordenDeLaLista(areas: readonly AreaDelResultado[], medida: Medid
  */
 export function textoDeClase(c: ClaseDelMapa, casos: boolean, promedio: boolean, sinCasosEnCero = casos): string {
   if (esClaseCero(c)) return sinCasosEnCero ? "Sin casos" : promedio ? formatoDecimal(0, 2) : `0${ESPACIO_PORCENTAJE}%`;
-  const f = (x: number) => (casos ? formatoEntero(x) : promedio ? formatoDecimal(x, 2) : formatoPorcentaje(x));
+  const d = c.decimales ?? DECIMALES_DE_PARTIDA;
+  const f = (x: number) => (casos ? formatoEntero(x) : promedio ? formatoDecimal(x, d.promedio) : formatoPorcentaje(x, d.porcentaje));
   if (casos) return c.desde === c.hasta ? formatoCasos(c.hasta) : `${f(c.desde)} a ${formatoCasos(c.hasta)}`;
   return c.desde === c.hasta ? f(c.hasta) : `${f(c.desde)} a ${f(c.hasta)}`;
 }

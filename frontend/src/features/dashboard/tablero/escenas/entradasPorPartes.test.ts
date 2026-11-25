@@ -94,12 +94,13 @@ describe("comparar por partes en vivo", () => {
     const y = resolverEscena(t, r, escena(["b_cifras"], "E2_sex"), enVivo);
     const x = y.entradas[0];
     const items = t.paginas[0].bloques.find((b) => b.id === "b_cifras")?.consulta?.items ?? [];
-    if (items.every((it) => ["frecuencia", "multiple", "promedio"].includes(it.medida))) {
-      expect(x.porPartes?.via).toBe("items");
-      const g = y.grupos.find((k) => k.clave === x.porPartes?.partes[0]?.lugar.grupo);
-      const b = g?.pagina.bloques.find((k) => k.id === idDelItem("b_cifras", items[0].id));
-      expect(b?.consulta?.cruce).toBe("E2_sex");
-    } else expect(x.porPartes?.via).toBe("grupos");
+    // Con algún porcentaje la fila va por ítem; sus conteos y medias, grupo por grupo (M1, `filaMixta.test.ts`).
+    const porCruce = items.filter((it) => ["frecuencia", "multiple", "promedio"].includes(it.medida) && it.variables.length === 1);
+    expect(porCruce.length).toBeGreaterThan(0);
+    expect(x.porPartes?.via).toBe("items");
+    const g = y.grupos.find((k) => k.clave === x.porPartes?.partes[0]?.lugar.grupo);
+    const b = g?.pagina.bloques.find((k) => k.id === idDelItem("b_cifras", porCruce[0].id));
+    expect(b?.consulta?.cruce).toBe("E2_sex");
   });
 
   it("mapa: por id con el grupo como filtro declarado; sin declarar o sin sitio en el tope, sin comparar con su causa", () => {

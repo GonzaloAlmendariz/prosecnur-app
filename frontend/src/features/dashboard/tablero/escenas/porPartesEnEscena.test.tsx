@@ -79,7 +79,7 @@ describe("comparado por partes en la escena", () => {
     const contexto = { ...contextoDePrueba(), rotulos: { EDU: "Nivel educativo", ZONA: "Zona" } };
     const vista = { ...original, consulta: original.consulta ? { ...original.consulta, cruce: "ZONA" } : null };
     pintar(entrada(original, { vista, sustituida: { antes: "EDU", ahora: "ZONA" }, carga: { grupo: "c", bloque: "b1" }, total: null }), listo(res(1283, { medida: "cruce", cruce: "ZONA", celdas: [celda("1", 0.4, "n")] })), null, contexto);
-    expect(texto(host.querySelector(".tb-esc-nota"))).toBe("Partido por Zona en lugar de Nivel educativo.");
+    expect(texto(host.querySelector(".tb-esc-nota"))).toBe("Partido por Zona en lugar de Nivel educativo. Porcentaje de cada grupo.");
     expect(slot()?.dataset.formaComparada).toBe("sustitucion");
     pintar(entrada(original, { comparado: false, causaSinComparar: { tipo: "filtro" }, carga: { grupo: "s", bloque: "b1" }, total: null }), listo(res(1283, { medida: "cruce", cruce: "EDU" })), null, contexto);
     expect(texto(host.querySelector(".tb-esc-nota"))).toBe("Sin comparar: con el filtro puesto no cabe otra pregunta.");

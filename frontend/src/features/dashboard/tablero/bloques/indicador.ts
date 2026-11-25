@@ -87,13 +87,28 @@ export function celdaDelIndicador(r: Resultado, que: QueSeCompara, segmento: str
   return r.celdas.find((c) => c.codigo === que.codigo && delSegmento(c)) ?? r.grupos.find((g) => g.codigo === que.codigo && delSegmento(g));
 }
 
-/** Escala del indicador: proporción de 0 a 1, o promedio entre el menor y el mayor código que entró. */
-export type EscalaDelIndicador = { tipo: "proporcion"; min: 0; max: 1 } | { tipo: "promedio"; min: number; max: number };
+/**
+ * Escala del indicador: proporción de 0 a 1, o promedio entre el menor y el mayor código que entró. Sin los códigos
+ * (`origen: "valores"`), entre el menor y el mayor valor publicado, y el nombre lo dice: nunca una escala inventada
+ * (revisión metodológica del 2026-11-24, M10).
+ */
+export type EscalaDelIndicador = { tipo: "proporcion"; min: 0; max: 1 } | { tipo: "promedio"; min: number; max: number; origen?: "valores" };
+
+/** Los valores publicados de unos resultados (celdas y agrupaciones con cifra). */
+function valoresPublicados(partes: readonly Resultado[]): number[] {
+  return partes.flatMap((r) => [...r.celdas, ...r.grupos]).flatMap((c) => (c.estado === "publicable" && c.valor !== null && Number.isFinite(c.valor) ? [c.valor] : []));
+}
 
 export function escalaDelIndicador(partes: readonly Resultado[], que: QueSeCompara): EscalaDelIndicador {
   if (que?.tipo !== "promedio") return { tipo: "proporcion", min: 0, max: 1 };
   const nums = partes.flatMap((r) => r.codigos.map(Number)).filter((x) => Number.isFinite(x));
-  return nums.length >= 2 ? { tipo: "promedio", min: Math.min(...nums), max: Math.max(...nums) } : { tipo: "promedio", min: 1, max: 5 };
+  if (nums.length >= 2) return { tipo: "promedio", min: Math.min(...nums), max: Math.max(...nums) };
+  const valores = valoresPublicados(partes);
+  if (!valores.length) return { tipo: "promedio", min: 0, max: 1, origen: "valores" };
+  const min = Math.min(...valores);
+  const max = Math.max(...valores);
+  // Un solo valor: el eje va de 0 a él (o de él a 0), para que la marca no quede en un rango vacío.
+  return min === max ? { tipo: "promedio", min: Math.min(0, min), max: Math.max(0, max) || 1, origen: "valores" } : { tipo: "promedio", min, max, origen: "valores" };
 }
 
 /** Posición de 0 a 1 de un valor en la escala del indicador. Es geometría del dibujo, no se publica. */
@@ -112,6 +127,7 @@ export function nombreDelIndicador(partes: readonly Resultado[], que: QueSeCompa
   if (!que) return "";
   if (que.tipo === "promedio") {
     const e = escalaDelIndicador(partes, que);
+    if (e.tipo === "promedio" && e.origen === "valores") return "Promedio (eje del menor al mayor valor)";
     return `Promedio, de ${e.min} a ${e.max}`;
   }
   for (const r of partes) {
@@ -119,6 +135,24 @@ export function nombreDelIndicador(partes: readonly Resultado[], que: QueSeCompa
     if (c?.etiqueta) return c.etiqueta;
   }
   return "";
+}
+
+/**
+ * Qué se compara, dicho en la vista (revisión metodológica del 2026-11-24, M3): `Porcentaje de "Favorable"` o el
+ * promedio con su escala. Sin el rótulo de la opción en ninguna parte, no se nombra (`null`): el código no se muestra.
+ */
+export function textoDeLoQueSeCompara(partes: readonly Resultado[], que: QueSeCompara): string | null {
+  if (!que) return null;
+  const nombre = nombreDelIndicador(partes, que);
+  if (que.tipo === "promedio") return nombre || null;
+  return nombre ? `Porcentaje de "${nombre}"` : null;
+}
+
+/** ¿El resultado trae la opción o la agrupación que se compara? Un promedio siempre (si tiene celdas). */
+export function traeElIndicador(r: Resultado, que: QueSeCompara): boolean {
+  if (!que) return false;
+  if (que.tipo === "promedio") return r.celdas.length > 0;
+  return r.celdas.some((c) => c.codigo === que.codigo) || r.grupos.some((g) => g.codigo === que.codigo);
 }
 
 /**

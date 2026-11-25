@@ -317,9 +317,12 @@ export function CruceComparado({ bloque, carga, contexto, resaltado, alResaltar,
               ) : (
                 <CalorGirado r={res} datos={datos} contexto={contexto} ia={ia} />
               )}
-              {chicas || forma === "calorGirado" ? (
+              {chicas || forma === "calorGirado" || datos.notas?.length ? (
                 <p className="tb-comparado-notas">
                   {forma === "calorGirado" ? <span>Porcentaje de cada grupo.</span> : null}
+                  {(datos.notas ?? []).map((x) => (
+                    <span key={x} className="tb-comparado-extra">{x}</span>
+                  ))}
                   {chicas ? (
                     <span className="tb-comparado-nota-chica">
                       <i aria-hidden="true" />

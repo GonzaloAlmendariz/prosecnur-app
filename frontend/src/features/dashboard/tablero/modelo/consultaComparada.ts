@@ -67,7 +67,9 @@ function motivoDeVarias(bloque: Pick<Bloque, "tipo" | "consulta">): MotivoSinCom
  * - `cruce` (C, CB, P): la consulta del gráfico partida por la pregunta de comparar. Porcentajes y promedios.
  * - `grupos` (F): la consulta del gráfico una vez por grupo, con el filtro del grupo, en un solo pedido. Media y conteo,
  *   líneas, dispersión, y el cruce y el mapa de calor en paneles. Sin tarjeta de diferencias.
- * - `items` (C por ítem): una fila de cifras de porcentajes o promedios, cada ítem partido por la pregunta de comparar.
+ * - `items` (C por ítem): una fila de cifras con algún ítem de porcentaje o de promedio de escala, cada uno partido por
+ *   la pregunta de comparar. Si la fila trae además medias o conteos, solo esos ítems se piden grupo por grupo (F);
+ *   un porcentaje nunca sale de F si la fila tiene un cruce (revisión metodológica del 2026-11-24, M1).
  * - `mapas` (M): el mapa y las áreas ordenadas, pedidos por id con el grupo como filtro declarado (la consulta suelta no
  *   trae el territorio).
  * - `paneles_o_sustitucion`: un cruce o un mapa de calor. Con pocos grupos, paneles por `grupos`; si no, se parte por la
@@ -80,6 +82,9 @@ export type ViaDeComparar = "cruce" | "grupos" | "items" | "mapas" | "paneles_o_
 const MEDIDAS_DE_ITEMS: readonly Medida[] = ["frecuencia", "multiple", "promedio"];
 const TIPOS_DE_UNA_CIFRA: readonly string[] = ["cifra", "hallazgo"];
 
+/** ¿El ítem de una fila de cifras sale del cruce (porcentaje o promedio de escala de una pregunta)? Si no, grupo por grupo. */
+export const itemPorCruce = (it: Pick<ItemDeCifra, "medida" | "variables">): boolean => MEDIDAS_DE_ITEMS.includes(it.medida) && it.variables.length === 1;
+
 export function viaEnVivo(bloque: Pick<Bloque, "tipo" | "consulta">): ViaDeComparar | null {
   if (motivoDeVarias(bloque) === null) return "cruce";
   const q = bloque.consulta;
@@ -87,7 +92,7 @@ export function viaEnVivo(bloque: Pick<Bloque, "tipo" | "consulta">): ViaDeCompa
   if ((TIPOS_MAPA as readonly string[]).includes(bloque.tipo)) return q.cruce === null && !q.items.length ? "mapas" : null;
   if ((bloque.tipo === "cruce" || bloque.tipo === "mapa_calor") && q.cruce !== null && !q.items.length) return "paneles_o_sustitucion";
   if ((bloque.tipo === "lineas" || bloque.tipo === "dispersion") && q.cruce !== null && !q.items.length) return "grupos";
-  if (bloque.tipo === "fila_cifras" && q.items.length) return q.items.every((it) => MEDIDAS_DE_ITEMS.includes(it.medida) && it.variables.length === 1) ? "items" : "grupos";
+  if (bloque.tipo === "fila_cifras" && q.items.length) return q.items.some(itemPorCruce) ? "items" : "grupos";
   if (TIPOS_DE_UNA_CIFRA.includes(bloque.tipo) && (q.medida === "media" || q.medida === "conteo") && q.cruce === null && q.variables.length <= 1 && !q.items.length) return "grupos";
   return null;
 }

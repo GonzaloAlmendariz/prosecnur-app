@@ -85,7 +85,7 @@ export function causaDelResultado(r: Resultado | null, minimo: MinimoCasos): str
 export function causaDeCelda(celda: Celda | undefined, r: Resultado, minimo: MinimoCasos): string {
   if (r.base === null) return causaDelResultado(r, minimo);
   if (!celda) return "La opción elegida no figura en el resultado.";
-  if (celda.estado === "error") return ESTADO_DESCONOCIDO;
+  if (celda.estado === "error") return celda.estado_crudo === "excluida" ? `${TEXTO_AREA_EXCLUIDA}.` : ESTADO_DESCONOCIDO;
   return puedeProteger(r)
     ? `Una respuesta tiene menos de ${minimo.suprimir} casos y no se publican cifras que permitan deducirla.`
     : `Esta respuesta tiene menos de ${minimo.suprimir} casos.`;
@@ -94,7 +94,7 @@ export function causaDeCelda(celda: Celda | undefined, r: Resultado, minimo: Min
 /** Texto corto dentro de la pista de una barra sin cifra. */
 export function causaCortaDeFila(celda: Celda, r: Resultado, minimo: MinimoCasos): string {
   if (celdaSinCasos(celda)) return "Sin casos";
-  if (celda.estado === "error") return "Sin cifra";
+  if (celda.estado === "error") return celda.estado_crudo === "excluida" ? TEXTO_AREA_EXCLUIDA : "Sin cifra";
   return puedeProteger(r) ? "Sin cifra" : `Menos de ${minimo.suprimir} casos`;
 }
 
@@ -153,6 +153,21 @@ export function notaDeFiltroQueNoAplica(a: Aviso, nombres: NombresParaNotas = {}
   return destino ? `${sujeto} no aplica a ${destino}.` : `${sujeto} no aplica a esta base.`;
 }
 
+/** Un área cuya columna excluyó Cruces (M4): tiene casos, pero no entra en los cruces. Ni "Sin casos" ni sin dato. */
+export const TEXTO_AREA_EXCLUIDA = "Excluida de los cruces";
+
+/** Aviso del motor (M2): una cifra con filtro cuya base no es la de los grupos de un cruce, porque Cruces excluye casos. */
+export const AVISO_BASE_DE_CRUCES = "base_de_cruces_distinta";
+
+/**
+ * Las dos bases de una cifra cuando Cruces trabaja sobre menos filas (M2, `base_de_cruces_distinta`): la suya y la de
+ * los grupos de un cruce, en llano ("640 casos; en los grupos de un cruce, 538"). El mensaje del motor no se muestra.
+ * Vale también con otro código que traiga los dos números.
+ */
+export function notaDeDosBasesDelGrupo(a: Pick<Aviso, "base_analitica" | "base_cruces">): string | null {
+  return typeof a.base_analitica === "number" && typeof a.base_cruces === "number" ? `${formatoCasos(a.base_analitica)}; en los grupos de un cruce, ${formatoEntero(a.base_cruces)}` : null;
+}
+
 /**
  * Nota al pie que corresponde a un aviso, o `null` si el aviso no se dice en el pie. Regla de todas las notas:
  * la forma más corta que siga siendo exacta, sin explicar la mecánica ni repetir lo que el bloque ya muestra.
@@ -202,8 +217,15 @@ export function notaDeAviso(a: Aviso, nombres: NombresParaNotas = {}): string | 
     case "areas_sin_poligono":
       // La lista de categorías fuera del mapa, con su causa, la escribe el propio bloque.
       return null;
+    // Cruces excluye categorías de la pregunta de los grupos (M4): sus casos salen de toda la base y su grupo queda
+    // vacío. Se nombran por su rótulo; sin él, sin nombrarlas (el código no se muestra).
+    case AVISO_BASE_DE_CRUCES:
+      return notaDeDosBasesDelGrupo(a);
+    case "columnas_excluidas":
+      if (a.etiquetas.length) return `${enLista(a.etiquetas)}: ${a.etiquetas.length === 1 ? "excluida" : "excluidas"} de los cruces.`;
+      return "Hay categorías excluidas de los cruces.";
     default:
-      return null;
+      return notaDeDosBasesDelGrupo(a);
   }
 }
 

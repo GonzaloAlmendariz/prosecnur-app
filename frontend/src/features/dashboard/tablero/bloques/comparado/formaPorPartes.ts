@@ -30,6 +30,8 @@ export type ListoPorPartes = {
   sinCasos: GrupoSinCasos[];
   /** El gráfico sin comparar con el mismo filtro. */
   total: Resultado | null;
+  /** Notas que el gráfico añade bajo su dibujo (casos sin respuesta en la pregunta de comparar, M13). */
+  notas?: string[];
 };
 
 /** Con todas las cifras (las partes y el Total), lo que se dibuja; `null` mientras falte alguna. */
@@ -55,7 +57,7 @@ const SIEMPRE_EN_PANELES: ReadonlySet<TipoDeComparar> = new Set<TipoDeComparar>(
 /** Cuántos grupos tiene el gráfico: los dibujados o, en una fila por ítem, los del cruce del primer ítem. */
 function gruposDe(listo: ListoPorPartes): number {
   if (listo.pedido.via !== "items") return listo.grupos.length;
-  const primero = listo.junta.partes[0]?.resultado;
+  const primero = listo.junta.partes.find((p) => !p.clave.startsWith("@"))?.resultado;
   return primero ? new Set(primero.celdas.filter((c) => c.segmento_codigo !== null && c.denominador !== 0).map((c) => c.segmento_codigo)).size : 0;
 }
 
@@ -65,7 +67,8 @@ function filasDe(tipo: TipoDeComparar, listo: ListoPorPartes): number {
   if (!t) return 0;
   if (tipo === "lineas" || tipo === "lineasVarias" || tipo === "dispersion" || tipo === "mapaCalor") return columnasDelCalor(t.partes).length;
   if (tipo === "mapa" || tipo === "cobertura" || tipo === "areas" || tipo === "areasCobertura") return t.territorio?.areas.length ?? t.celdas.length;
-  if (tipo === "fila") return listo.pedido.partes.length;
+  // Una fila mixta pide además partes por grupo (`@codigo`): las filas son los ítems, no las partes.
+  if (tipo === "fila") return t.partes.length || listo.pedido.partes.filter((p) => !p.clave.startsWith("@")).length;
   return t.celdas.length;
 }
 
@@ -110,5 +113,6 @@ export function datosDePartes(listo: ListoPorPartes): DatosComparados {
     conCasos: listo.pedido.conCasos,
     total: listo.total ? { rotulo: rotuloDelTotal(listo.total), base: listo.total.base } : null,
     resultadoTotal: listo.total,
+    ...(listo.notas?.length ? { notas: listo.notas } : {}),
   };
 }

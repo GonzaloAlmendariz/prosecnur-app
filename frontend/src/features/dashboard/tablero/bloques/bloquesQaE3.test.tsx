@@ -94,7 +94,8 @@ describe("G1b: sin filtro, una opción oculta tiene menos casos que cualquier vi
   it("la mayor visible con el mínimo o más sí es la mayor", () => {
     const r = res({ base: 1283, celdas: [celda("1", "Hombre", 0.499, 640, "publicable", 1283), celda("2", "Mujer", 0.4996, 641, "publicable", 1283), celda("3", "Otros", null, null, "suprimida", 1283)] });
     pintar(Cifra, bloqueDePrueba("cifra", { variables: ["E2_sex"] }, { titulo: "Sexo" }), r);
-    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("Mujer");
+    // Sin opción fijada se nombra como la más frecuente del total (M8, 2026-11-24).
+    expect(host.querySelector(".tb-cifra-rot")?.textContent).toBe("Respuesta más frecuente en el total: Mujer");
   });
 });
 

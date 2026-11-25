@@ -76,7 +76,7 @@ describe("textos de la comparación por partes", () => {
     expect(textoDeLaCausa({ tipo: "un_grupo", grupo: "Sí" }, rot)).toBe("Sin comparar: solo hay casos en Sí.");
     expect(textoDeLaCausa({ tipo: "mapa_sin_declarar", variable: "SEXO" }, rot)).toBe("Sin comparar: declara Sexo como filtro en Datos para comparar el mapa.");
     expect(textoDeLaCausa({ tipo: "mapa_tope", maximo: 3 }, rot)).toBe("Sin comparar: un mapa se compara con hasta 3 grupos.");
-    expect(textoDeLaSustitucion({ antes: "EDU", ahora: "SEXO" }, rot)).toBe("Partido por Sexo en lugar de Nivel educativo.");
+    expect(textoDeLaSustitucion({ antes: "EDU", ahora: "SEXO" }, rot)).toBe("Partido por Sexo en lugar de Nivel educativo. Porcentaje de cada grupo.");
   });
 });
 

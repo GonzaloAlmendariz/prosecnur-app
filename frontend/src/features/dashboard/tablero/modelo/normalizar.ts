@@ -1386,6 +1386,8 @@ function normAviso(x: unknown): Aviso {
     ...(o.base_total !== undefined ? { base_total: numeroONulo(o.base_total) } : {}),
     ...(o.base_grupos !== undefined ? { base_grupos: numeroONulo(o.base_grupos) } : {}),
     ...(o.sin_respuesta !== undefined ? { sin_respuesta: numeroONulo(o.sin_respuesta) } : {}),
+    ...(o.base_analitica !== undefined ? { base_analitica: numeroONulo(o.base_analitica) } : {}),
+    ...(o.base_cruces !== undefined ? { base_cruces: numeroONulo(o.base_cruces) } : {}),
   };
 }
 
@@ -1465,10 +1467,14 @@ export function normalizarResultado(x: unknown): Resultado | null {
     const base = textoONulo(po.base_datos);
     const rotulo = textoONulo(po.rotulo_base);
     const variable = textoONulo(po.variable);
+    const etiqueta = textoONulo(po.etiqueta)?.trim() || null;
+    const etiquetaOpcion = textoONulo(po.etiqueta_opcion)?.trim() || null;
     return [
       {
         clave: textoODefecto(po.clave),
         resultado,
+        ...(etiqueta !== null ? { etiqueta } : {}),
+        ...(etiquetaOpcion !== null ? { etiqueta_opcion: etiquetaOpcion } : {}),
         ...(base !== null ? { base_datos: base } : {}),
         ...(rotulo !== null ? { rotulo_base: rotulo } : {}),
         ...(variable !== null ? { variable } : {}),
@@ -1519,7 +1525,7 @@ function normTerritorioDelResultado(x: unknown): TerritorioDelResultado {
     const ubigeo = textoONulo(ao.ubigeo);
     if (!cod || !ubigeo) return [];
     const crudo = textoONulo(ao.estado);
-    const estado: EstadoDelArea = crudo === null ? null : crudo === "sin_casos" ? "sin_casos" : (deCatalogo(ESTADOS_CELDA, crudo) ?? "error");
+    const estado: EstadoDelArea = crudo === null ? null : crudo === "sin_casos" || crudo === "excluida" ? crudo : (deCatalogo(ESTADOS_CELDA, crudo) ?? "error");
     const centro = Array.isArray(ao.centro) ? ao.centro.filter((n): n is number => typeof n === "number" && Number.isFinite(n)) : [];
     return [
       {
@@ -1575,6 +1581,7 @@ function cuentasDelTerritorio(x: unknown): CuentasDelTerritorio {
     areas_con_casos: numero(c.areas_con_casos),
     areas_con_cifra: numero(c.areas_con_cifra),
     areas_base_pequena: numero(c.areas_base_pequena),
+    ...(c.areas_excluidas !== undefined ? { areas_excluidas: numero(c.areas_excluidas) } : {}),
   };
 }
 

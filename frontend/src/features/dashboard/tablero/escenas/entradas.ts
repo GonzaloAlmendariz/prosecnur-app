@@ -19,9 +19,9 @@
  * Archivo puro: lo comparten la app y el visor publicado.
  */
 
-import { GRUPO_POR_PARTES, gruposQueSePiden, idDelGrupo, idDelItem, cargaJunta, type CausaSinComparar, type GrupoEnumerado, type ParteDelPedido, type PedidoPorPartes } from "../bloques/comparado/porPartes";
+import { GRUPO_POR_PARTES, claveDeGrupoEnFila, gruposQueSePiden, idDelGrupo, idDelItem, cargaJunta, type CausaSinComparar, type GrupoEnumerado, type ParteDelPedido, type PedidoPorPartes } from "../bloques/comparado/porPartes";
 import { TIPOS_CIFRA_PRINCIPAL } from "../modelo/composiciones";
-import { bloqueComparado, consultaDelGrupo, consultaDelItem, consultaSustituida, motivoSinComparar, motivoSinCompararEnVivo, viaEnVivo, type MotivoSinComparar } from "../modelo/consultaComparada";
+import { bloqueComparado, consultaDelGrupo, consultaDelItem, consultaSustituida, itemPorCruce, motivoSinComparar, motivoSinCompararEnVivo, viaEnVivo, type MotivoSinComparar } from "../modelo/consultaComparada";
 import { claveDeCorte, corteDelBloque, fijosDe, TOPE_DE_FILTROS, variablesPropias } from "../modelo/corteDeBloque";
 import { automatica, LUGARES } from "./formaComparada";
 import type { EleccionDeForma } from "../vista/fichas/modeloDeForma";
@@ -281,10 +281,26 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
         return { ...comun, vista: sustituido, carga: grupos.agregar(u.pagina, filtro, sustituido, true), sustituida: { antes: q.cruce ?? "", ahora: comparar } };
       }
       if (via === "items") {
-        const bloques = q.items.map((it) => ({ ...vista, id: idDelItem(u.bloque.id, it.id), consulta: consultaDelItem(q, it, comparar) }));
+        // Porcentajes y promedios de escala, del cruce de cada ítem; medias y conteos, grupo por grupo con solo esos
+        // ítems (M1): un porcentaje de la fila es el mismo de las barras y de la tarjeta.
+        const delCruce = q.items.filter(itemPorCruce);
+        const porGrupo = q.items.filter((it) => !itemPorCruce(it));
+        const bloques = delCruce.map((it) => ({ ...vista, id: idDelItem(u.bloque.id, it.id), consulta: consultaDelItem(q, it, comparar) }));
         if (!bloques.every((b) => cabeElPedido(b, u.pagina, filtro))) return sinCompararPor({ tipo: "filtro" });
-        const partes = bloques.map((b, i) => ({ clave: q.items[i].id, etiqueta: q.items[i].id, lugar: grupos.agregar(u.pagina, filtro, b, true) }));
-        return { ...comun, vista, carga: junta, porPartes: pedido("items", partes) };
+        let deGrupos: Bloque[] = [];
+        if (porGrupo.length) {
+          if (tablero.proteccion === "estricta") return sinCompararPor({ tipo: "estricta" });
+          if (q.filtro) return sinCompararPor({ tipo: "filtro" });
+          const soloEsos = { ...q, items: porGrupo };
+          deGrupos = elegidos.map((g) => ({ ...vista, id: idDelGrupo(u.bloque.id, g.codigo), consulta: consultaDelGrupo(soloEsos, { variable: comparar, codigo: g.codigo }) }));
+          if (!deGrupos.every((b) => cabeElPedido(b, u.pagina, filtro))) return sinCompararPor({ tipo: "filtro" });
+        }
+        const partes = [
+          ...bloques.map((b, i) => ({ clave: delCruce[i].id, etiqueta: delCruce[i].id, lugar: grupos.agregar(u.pagina, filtro, b, true) })),
+          ...deGrupos.map((b, i) => ({ clave: claveDeGrupoEnFila(elegidos[i].codigo), etiqueta: elegidos[i].etiqueta, lugar: grupos.agregar(u.pagina, filtro, b, true) })),
+        ];
+        const p = pedido("items", partes);
+        return { ...comun, vista, carga: junta, porPartes: porGrupo.length ? { ...p, itemsPorGrupo: porGrupo.map((it) => it.id) } : p };
       }
       // M: el mapa o las áreas por id con el grupo como filtro declarado; se piden al final, si caben en el tope.
       const filtros = (codigo: string): Filtro[] => [...filtro.filter((f) => f.variable !== comparar), { variable: comparar, codigo }];

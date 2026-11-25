@@ -16,7 +16,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { baseDePagina } from "../features/dashboard/tablero/modelo/bases";
 import type { FiltroActivo, OrigenDeResultados } from "../features/dashboard/tablero/modelo/contratoVista";
 import type { IndiceDelPaquete, Pagina, Tablero } from "../features/dashboard/tablero/modelo/tipos";
-import { casosDelFiltro, textoDeCasosDelLector } from "../features/dashboard/tablero/lector/publicado/casosDelLector";
+import { casosDelFiltro, esConteoDeCasos, textoDeCasosEnLaCabecera, type CasosConFiltro } from "../features/dashboard/tablero/lector/publicado/casosDelLector";
 import { rutaDeEstado } from "./origenPaquete";
 
 /** Una página reducida a su bloque de conteo, para leer solo ese resultado. */
@@ -42,14 +42,15 @@ export function fuentesDelConteo(
   for (const p of [abierta, ...otras]) {
     if (p.filtro || baseDePagina(tablero, p, activa) !== base) continue;
     if (p !== abierta && !listadas.has(rutaDeEstado(p.id, filtro, tablero.cortes.variables))) continue;
-    const conteo = p.bloques.find((b) => b.consulta?.medida === "conteo" && b.consulta.cortes && !b.consulta.filtro && !b.consulta.base_datos);
+    // Solo el conteo de casos (sin preguntas ni ítems, sin base propia): uno de una pregunta cuenta a los que la respondieron.
+    const conteo = p.bloques.find((b) => !!b.consulta?.cortes && !b.consulta.base_datos && esConteoDeCasos(b, p));
     if (conteo) fuentes.push({ ...p, bloques: [conteo] });
   }
   return fuentes;
 }
 
 /** Lo leído: mientras se busca, `cargando`; después, los casos o `null` si ninguna página del paquete los trae. */
-export type CasosConFiltro = { estado: "sin_filtro" } | { estado: "cargando" } | { estado: "listo"; casos: number | null };
+export type { CasosConFiltro };
 
 /** Lee, en orden, el conteo del filtro en cada fuente hasta dar con uno publicado. */
 export async function leerCasosConFiltro(origen: Pick<OrigenDeResultados, "resultadosDePagina">, fuentes: readonly FuenteDelConteo[], filtro: FiltroActivo, senal?: AbortSignal): Promise<number | null> {
@@ -92,7 +93,6 @@ export function useCasosConFiltro(origen: Pick<OrigenDeResultados, "resultadosDe
  * trae los casos de ese filtro, el filtro en palabras sin cifra ("Filtro: Distrito, Ate (Vitarte)").
  */
 export function textoDeCasosDelVisor(estudio: number, filtro: CasosConFiltro, base: string | null, filtroEnPalabras: readonly string[]): string {
-  if (filtro.estado === "sin_filtro" || filtro.estado === "cargando") return textoDeCasosDelLector(estudio, null, base);
-  if (filtro.casos !== null) return textoDeCasosDelLector(estudio, filtro.casos, base);
-  return `${filtroEnPalabras.length > 1 ? "Filtros" : "Filtro"}: ${filtroEnPalabras.join("; ")}`;
+  // El mismo texto que la cabecera de la app (`textoDeCasosEnLaCabecera`), en los cuatro casos.
+  return textoDeCasosEnLaCabecera(estudio, filtro, base, filtroEnPalabras);
 }

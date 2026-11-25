@@ -10,15 +10,20 @@
  * ("19 de 22 casos"); sin cifra, la frase no se muestra sola: el bloque dice
  * "Sin cifra" y su causa, para que el texto no afirme algo sin dato. Toda
  * cifra declara su base al pie. No calcula nada.
+ *
+ * La opción es fija (revisión metodológica del 2026-11-24, M8, `opcionDeLaCifra.ts`): la frase escrita no cambia con
+ * el filtro y la cifra tampoco salta a otra respuesta. Sin opción guardada, la más frecuente del total sin el filtro,
+ * nombrada; en el editor el bloque dice que le falta fijarla.
  */
 
 import type { BloqueProps } from "../modelo/contratoVista";
 import { leerFormato } from "../modelo/formatoBloque";
-import type { Bloque, Celda, Resultado } from "../modelo/tipos";
+import type { Bloque } from "../modelo/tipos";
 import { BloqueMarco, codigoDelAspecto, segunCarga, textoDelAspecto } from "./BloqueMarco";
 import { avisoDeConteos } from "./causas";
 import { CifraQueCuenta } from "./animacion/CifraQueCuenta";
-import { celdaPorCodigo, decimalesDeLaCifra, vistaDeCelda } from "./Cifra";
+import { AVISO_FALTA_FIJAR, decimalesDeLaCifra, rotuloDeLaOpcion, vistaDeCelda } from "./Cifra";
+import { celdaDeLaOpcion, opcionDeLaCifra } from "./opcionDeLaCifra";
 import { baseDelTotal } from "./CifraSuelta";
 import { EstadoPorCompletar, EstadoSinCifra, EstadoVacio } from "./estados";
 import { comparaConTotal } from "./marcas/MarcaTotal";
@@ -37,8 +42,10 @@ export function partesDeLaFrase(texto: string | null): { antes: string; despues:
 export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const frase = partesDeLaFrase(textoDelAspecto(bloque.aspecto, "texto"));
-  const celda = r ? celdaPorCodigo(r, codigoDelAspecto(bloque), contexto.minimo) : undefined;
-  const vista = r ? vistaDeCelda(celda, r, decimalesDeLaCifra(bloque, r), contexto, codigoDelAspecto(bloque) === null) : null;
+  const opcion = r ? opcionDeLaCifra(bloque, r, contexto) : null;
+  const celda = r && opcion ? celdaDeLaOpcion(r, opcion) : undefined;
+  const vista = r ? vistaDeCelda(celda, r, decimalesDeLaCifra(bloque, r), contexto, false, opcion?.tipo === "sin_opcion" ? opcion.causa : null) : null;
+  const faltaFijar = contexto.modo === "editor" && codigoDelAspecto(bloque) === null && (r?.medida === "frecuencia" || r?.medida === "multiple");
   const comparar = !!r && comparaConTotal(!!bloque.consulta?.comparar_total, r.corte) && vista?.tipo === "cifra" && celda?.diferencia !== null && celda?.diferencia !== undefined;
   const escala = r?.medida === "conteo" ? "conteo" : r?.medida === "promedio" || r?.medida === "media" ? "media" : "proporcion";
   const pie =
@@ -48,7 +55,7 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
           .join(". ")
       : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={r && vista?.tipo === "conteo" ? avisoDeConteos(r) : null} pie={pie} avisos={r?.avisos}>
+    <BloqueMarco bloque={bloque} contexto={contexto} aviso={r && vista?.tipo === "conteo" ? avisoDeConteos(r) : faltaFijar ? AVISO_FALTA_FIJAR : null} pie={pie} avisos={r?.avisos}>
       {segunCarga(
         carga,
         () => {
@@ -61,8 +68,9 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
               `${vista.n} ${vista.de}`
             );
           const cifra = <strong className={`tb-hallazgo-cifra${vista.tipo === "conteo" ? " is-conteo" : ""}`}>{numero}</strong>;
-          const opcion = opcionDelHallazgo(celda, r, codigoDelAspecto(bloque) !== null);
-          const deLaOpcion = opcion ? <span className="tb-hallazgo-opcion">{opcion}</span> : null;
+          // Un porcentaje nunca va sin decir de qué respuesta es; la opción fijada se nombra aunque repita el título.
+          const nombre = opcion && opcion.tipo !== "medida" ? rotuloDeLaOpcion(opcion, bloque, r, "", contexto) : null;
+          const deLaOpcion = nombre ? <span className="tb-hallazgo-opcion">{nombre}</span> : null;
           return frase.enLinea ? (
             <>
               <p className="tb-hallazgo is-en-linea">
@@ -85,18 +93,6 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
       )}
     </BloqueMarco>
   );
-}
-
-/**
- * La opción de la que es la cifra, para escribirla junto a ella: un porcentaje nunca va sin decir de qué respuesta es.
- * Sin opción elegida, el bloque muestra la respuesta con más casos y lo dice ("Respuesta más frecuente: De acuerdo").
- * Un conteo y un promedio no son de una opción: `null`.
- */
-export function opcionDelHallazgo(celda: Celda | undefined, r: Resultado, elegida: boolean): string | null {
-  if (!celda || r.medida === "conteo" || r.medida === "media" || r.medida === "promedio") return null;
-  const etiqueta = celda.etiqueta?.trim();
-  if (!etiqueta) return null;
-  return elegida ? etiqueta : `Respuesta más frecuente: ${etiqueta}`;
 }
 
 /** ¿El bloque tiene una frase escrita? */

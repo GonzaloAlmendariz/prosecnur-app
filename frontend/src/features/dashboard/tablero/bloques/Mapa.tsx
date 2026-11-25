@@ -52,6 +52,7 @@ import { useDetalleDelBloque, resaltada, type PropsDeMarca, type MarcaDelDetalle
 import { EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
 import { TablaEquivalente } from "./Tabla";
 import { claseDe, clasesDelMapa, colorDeTono, esBasePequena, esClaseCero, ordenDeLaLista, PRIMERAS_DEL_MAPA, textoDeClase, umbralDeBasePequena, type ClaseDelMapa } from "./mapaClases";
+import { TEXTO_AREA_EXCLUIDA } from "./causas";
 import {
   celdaDelArea,
   codigosDelArea,
@@ -62,7 +63,7 @@ import {
   notaDeBasePequena,
   puestoDelArea,
   textoDeAreas,
-  textoDelArea,
+  textoDelArea as textoDelAreaPublicada,
   ubicarRotulos,
   valorDelArea,
   bordeMasCercano,
@@ -73,6 +74,10 @@ import {
   type CajaDelLienzo,
   type MedidaDelMapa,
 } from "./territorio";
+
+/** La cifra del área en palabras; un área excluida de los cruces se nombra así, ni "Sin casos" ni sin dato (M4). */
+const textoDelArea = (a: AreaDelResultado, medida: MedidaDelMapa, t: TerritorioDelResultado, minimo: ContextoDeBloque["minimo"]): string =>
+  a.estado === "excluida" ? TEXTO_AREA_EXCLUIDA : textoDelAreaPublicada(a, medida, t, minimo);
 
 const W = ANCHO_DEL_MAPA;
 /** Alto de la franja de la escala y los botones, en píxeles de pantalla: la proyección la deja libre abajo. */
@@ -596,7 +601,8 @@ function Leyenda({ t, medida, contexto, burbujas, conContexto, clases, conFiltro
   const conValor = t.areas.filter((a) => valorDelArea(a, medida, t) !== null);
   const mayor = ordenDeLaLista(conValor, medida, t, insuficiente)[0];
   const sinCasos = t.areas.some((a) => a.estado === "sin_casos");
-  const sinDato = t.areas.some((a) => a.estado !== "sin_casos" && valorDelArea(a, medida, t) === null);
+  const sinDato = t.areas.some((a) => a.estado !== "sin_casos" && a.estado !== "excluida" && valorDelArea(a, medida, t) === null);
+  const excluidas = t.areas.some((a) => a.estado === "excluida");
   const chicas = t.areas.some((a) => esBasePequena(a, medida, t, insuficiente));
   const casos = enCasos(medida, t);
   // Los ceros de los casos o de la cobertura son áreas sin casos: una sola entrada con las áreas sin casos.
@@ -635,6 +641,12 @@ function Leyenda({ t, medida, contexto, burbujas, conContexto, clases, conFiltro
         <li>
           <i className="is-sin-casos" aria-hidden="true" />
           {textoSinCasos}
+        </li>
+      ) : null}
+      {excluidas ? (
+        <li>
+          <i className="is-sin-dato" aria-hidden="true" />
+          {TEXTO_AREA_EXCLUIDA}
         </li>
       ) : null}
       {sinDato ? (

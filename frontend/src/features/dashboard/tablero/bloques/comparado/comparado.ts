@@ -14,7 +14,7 @@
  */
 
 import { formatoCasos } from "../../modelo/formato";
-import type { Bloque, Celda, MinimoCasos, Resultado } from "../../modelo/tipos";
+import type { Aviso, Bloque, Celda, MinimoCasos, Resultado } from "../../modelo/tipos";
 import { filasDeBarras } from "../Barras";
 import { situacionDelResultado } from "../causas";
 import { filasConGrupos, ID_OTROS } from "../grupos";
@@ -53,6 +53,11 @@ export type DatosComparados = {
   escala?: EscalaDelIndicador;
   /** Todos los grupos de la pregunta de comparar, con y sin casos, en el orden del cuestionario ("Ver como", grupos). */
   todos?: Segmento[];
+  /**
+   * Notas que el gráfico dice bajo su dibujo, además de las de los grupos: qué se compara en una batería, un radar o
+   * una tabla de varias preguntas (M3) y los casos sin respuesta en la pregunta de comparar (M13).
+   */
+  notas?: string[];
 };
 
 const TIPOS_DE_OPCIONES = new Set<string>(["barras", "multiple", "ranking", "tabla"]);
@@ -143,6 +148,32 @@ export function armarComparado(r: Resultado, total: Resultado | null, original: 
     resultadoTotal: total,
     todos: segmentosDe(r),
   };
+}
+
+/**
+ * Casos que no respondieron la pregunta de comparar (revisión metodológica del 2026-11-24, M13): por eso los grupos
+ * no suman el Total. El número que trae el aviso de dos bases (`sin_respuesta`) o, sin él, el que se deduce de las
+ * bases que el gráfico ya muestra (Total menos la suma de los grupos). `null` cuando no se puede decir así:
+ * - el Total o algún grupo sin base, o un grupo con rango de bases (varias preguntas);
+ * - grupos con casos que no se dibujan (tope de 12 o elección del lector): la suma está incompleta;
+ * - un promedio de escala (su base cuenta solo respuestas sustantivas, con otra regla que el Total);
+ * - sin el aviso, si los grupos no suman el Total por otra causa que el motor avisa (otra base, valores sin columna).
+ * Resta dos bases publicadas para decir un hueco; no es una cifra del gráfico.
+ */
+export function casosSinRespuestaDeComparar(datos: Pick<DatosComparados, "grupos" | "total" | "fuera" | "escala">, avisos: readonly Aviso[]): number | null {
+  const dos = avisos.find((a) => a.codigo === "grupos_sobre_otra_base");
+  if (dos) return typeof dos.sin_respuesta === "number" && dos.sin_respuesta > 0 ? dos.sin_respuesta : null;
+  if (avisos.some((a) => a.codigo === "segmento_sin_columna")) return null;
+  const total = datos.total?.base;
+  if (typeof total !== "number" || datos.fuera > 0 || datos.escala?.tipo === "promedio" || !datos.grupos.length) return null;
+  if (datos.grupos.some((g) => g.base === null || (g.baseHasta !== undefined && g.baseHasta !== null))) return null;
+  const suma = datos.grupos.reduce((acc, g) => acc + (g.base ?? 0), 0);
+  return suma < total ? total - suma : null;
+}
+
+/** "12 casos no respondieron Sexo." */
+export function notaDeSinRespuesta(n: number, pregunta: string): string {
+  return `${formatoCasos(n)} no ${n === 1 ? "respondió" : "respondieron"} ${pregunta}.`;
 }
 
 const palabras = (s: string): number[] => s.split(/\s+/).map((p) => p.length);

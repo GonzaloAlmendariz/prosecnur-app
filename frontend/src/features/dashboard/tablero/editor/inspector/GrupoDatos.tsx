@@ -10,6 +10,7 @@
  * (`TOPE_DE_PREGUNTAS`, `TOPE_DE_CIFRAS`).
  */
 
+import { useEffect } from "react";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { PulsoField } from "../../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
@@ -30,6 +31,7 @@ import { Casilla } from "./Casilla";
 import { Estantes } from "./Estantes";
 import { TipoDeGrafico } from "./TipoDeGrafico";
 import { ES_MAPA, MedidaDelMapa } from "./MedidaDelMapa";
+import { opcionParaFijar } from "../../bloques/opcionDeLaCifra";
 import { useCapasVigentes } from "../../estado/baseVigente";
 import { CasillaDeBase } from "../bases/CasillaDeBase";
 
@@ -67,18 +69,18 @@ function enunciadosCon(b: Bloque, v: VariableDeFuente) {
 }
 
 /** Lo que acompaña a la pregunta de ciertos tipos: la cifra que se muestra y la frase del hallazgo. */
-function ExtrasDeLaPregunta({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloque" | "tablero" | "fuente">) {
+function ExtrasDeLaPregunta({ bloque, tablero, fuente, carga, contexto }: GrupoDatosProps) {
   const conCifra = bloque.tipo === "cifra" || bloque.tipo === "hallazgo" || DE_COMPARACION.has(bloque.tipo);
   if (!conCifra && bloque.tipo !== "hallazgo") return null;
   return (
     <>
-      {conCifra ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} /> : null}
+      {conCifra ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} carga={carga} contexto={contexto} /> : null}
       {bloque.tipo === "hallazgo" ? <FraseDelHallazgo bloque={bloque} /> : null}
     </>
   );
 }
 
-function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloque" | "tablero" | "fuente">) {
+function PreguntaUnica({ bloque, tablero, fuente, carga, contexto }: GrupoDatosProps) {
   const capas = useCapasVigentes(tablero);
   const acepta = CATALOGO[bloque.tipo].acepta;
   // Los mapas no aceptan un tipo de pregunta sino un papel: el de cobertura y las áreas, la pregunta territorial;
@@ -105,7 +107,7 @@ function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloqu
   }
   // Solo estos tipos llevan algo más bajo la pregunta; sin ellos la casilla no reserva espacio.
   const conExtras = elegida !== undefined && (bloque.tipo === "cifra" || bloque.tipo === "hallazgo" || DE_COMPARACION.has(bloque.tipo));
-  const extras = conExtras ? <ExtrasDeLaPregunta bloque={bloque} tablero={tablero} fuente={fuente} /> : null;
+  const extras = conExtras ? <ExtrasDeLaPregunta bloque={bloque} tablero={tablero} fuente={fuente} carga={carga} contexto={contexto} /> : null;
   const elegir = (nombre: string) => {
     const v = fuente.get(nombre);
     if (!v) return;
@@ -135,7 +137,7 @@ function PreguntaUnica({ bloque, tablero, fuente }: Pick<GrupoDatosProps, "bloqu
   );
 }
 
-function PreguntasVarias({ bloque, tablero, fuente, contexto }: Pick<GrupoDatosProps, "bloque" | "tablero" | "fuente" | "contexto">) {
+function PreguntasVarias({ bloque, tablero, fuente, carga, contexto }: GrupoDatosProps) {
   const capas = useCapasVigentes(tablero);
   const vars = bloque.consulta?.variables ?? [];
   const primera = vars.length ? (fuente.get(vars[0]) ?? null) : null;
@@ -185,7 +187,7 @@ function PreguntasVarias({ bloque, tablero, fuente, contexto }: Pick<GrupoDatosP
       <p className="tablero-insp-nota">
         {lleno ? `Un bloque admite hasta ${TOPE_DE_PREGUNTAS} preguntas.` : candidatas.length ? "Solo se suman preguntas con las mismas opciones." : "No quedan preguntas con las mismas opciones."}
       </p>
-      {DE_COMPARACION.has(bloque.tipo) ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} /> : null}
+      {DE_COMPARACION.has(bloque.tipo) ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} carga={carga} contexto={contexto} /> : null}
     </Casilla>
   );
 }
@@ -274,12 +276,30 @@ function CifrasDeLaFila({ bloque, tablero, fuente, carga, contexto }: GrupoDatos
 /** Bloques que comparan una misma cifra entre preguntas o categorías: la cifra hay que elegirla. */
 export const DE_COMPARACION = new Set(["radar", "mapa_calor", "lineas", "dispersion", "mapa_resultado"]);
 
-function OpcionDeLaCifra({ bloque, fuente, tablero }: Pick<GrupoDatosProps, "bloque" | "fuente" | "tablero">) {
+/**
+ * La opción de una cifra o un hallazgo es fija (revisión metodológica del 2026-11-24, M8): "La opción con más casos"
+ * se resuelve una vez, contra el total sin filtro, y se guarda su código. Un bloque que llega sin código (creado ahora
+ * o guardado antes) se fija en cuanto el inspector tiene sus cifras sin filtro.
+ */
+function useFijarLaOpcion(bloque: Bloque, carga: CargaDeBloque, contexto: ContextoDeBloque, aplica: boolean): string | null {
+  const r = carga.estado === "listo" ? carga.resultado : null;
+  const paraFijar = aplica ? opcionParaFijar(bloque, r, contexto) : null;
+  const id = bloque.id;
+  const aspecto = bloque.aspecto;
+  useEffect(() => {
+    if (paraFijar !== null) parcharBloque(id, { aspecto: conAspecto(aspecto, "codigo", paraFijar) });
+  }, [paraFijar, id, aspecto]);
+  return paraFijar;
+}
+
+function OpcionDeLaCifra({ bloque, fuente, tablero, carga, contexto }: GrupoDatosProps) {
   const capas = useCapasVigentes(tablero);
   const c = bloque.consulta;
   const v = c?.variables[0] ? fuente.get(c.variables[0]) : undefined;
-  if (!c || !v || !v.opciones.length || c.medida === "media" || c.medida === "conteo") return null;
   const comparacion = DE_COMPARACION.has(bloque.tipo);
+  const deUnaCifra = (bloque.tipo === "cifra" || bloque.tipo === "hallazgo") && !!c && (c.medida === "frecuencia" || c.medida === "multiple");
+  const paraFijar = useFijarLaOpcion(bloque, carga, contexto, deUnaCifra);
+  if (!c || !v || !v.opciones.length || c.medida === "media" || c.medida === "conteo") return null;
   const grupos = capas.agrupaciones[v.variable] ?? [];
   // En un bloque de varias preguntas, el promedio solo si todas lo admiten.
   const conPromedio = c.variables.every((x) => {
@@ -290,12 +310,22 @@ function OpcionDeLaCifra({ bloque, fuente, tablero }: Pick<GrupoDatosProps, "blo
   const elegir = (valor: string) => {
     if (valor === PROMEDIO) return parcharBloque(bloque.id, { consulta: { ...c, medida: "promedio" }, aspecto: conAspecto(bloque.aspecto, "codigo", null) });
     const consulta = c.medida === "promedio" ? { ...c, medida: medidaPara(bloque.tipo, v.tipo) } : c;
-    return parcharBloque(bloque.id, { consulta, aspecto: conAspecto(bloque.aspecto, "codigo", valor === LA_MAYOR ? null : valor) });
+    // "La opción con más casos" guarda la opción concreta; si todavía no llegan las cifras sin filtro, queda por fijar.
+    const codigo = valor === LA_MAYOR ? paraFijar : valor;
+    return parcharBloque(bloque.id, { consulta, aspecto: conAspecto(bloque.aspecto, "codigo", codigo) });
   };
   return (
     <PulsoField
       label={bloque.tipo === "mapa_resultado" ? "Opción que colorea el mapa" : comparacion ? "Cifra que se compara" : "Cifra"}
-      hint={actual === PROMEDIO ? "Promedio de los códigos numéricos de la escala." : actual === undefined ? undefined : "El porcentaje de esta opción o agrupación."}
+      hint={
+        actual === PROMEDIO
+          ? "Promedio de los códigos numéricos de la escala."
+          : actual === LA_MAYOR
+            ? "Falta fijar la opción: se guarda la más frecuente del total sin filtro."
+            : actual === undefined
+              ? undefined
+              : "El porcentaje de esta opción o agrupación."
+      }
     >
       <PulsoSelect
         size="sm"

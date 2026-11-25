@@ -22,7 +22,11 @@ import { useReordenFilas } from "./animacion/useReordenFilas";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { atenuada, resaltada, useDetalleDelBloque } from "./detalleDelBloque";
 import { EstadoPorCompletar, EstadoVacio } from "./estados";
-import { areaTieneCodigo, celdaDelArea, codigosDelArea, cuentasDelTerritorio, enCasos, nombreDelArea, notaDeBasePequena, puestoDelArea, textoDeAreas, textoDelArea, valorDelArea } from "./territorio";
+import { areaTieneCodigo, celdaDelArea, codigosDelArea, cuentasDelTerritorio, enCasos, nombreDelArea, notaDeBasePequena, puestoDelArea, textoDeAreas, textoDelArea as textoDelAreaPublicada, valorDelArea } from "./territorio";
+import { TEXTO_AREA_EXCLUIDA } from "./causas";
+
+/** La cifra del área en palabras; un área excluida de los cruces se nombra así, ni "Sin casos" ni sin dato (M4). */
+const textoDelArea: typeof textoDelAreaPublicada = (a, medida, t, minimo) => (a.estado === "excluida" ? TEXTO_AREA_EXCLUIDA : textoDelAreaPublicada(a, medida, t, minimo));
 import { esBasePequena, ordenDeLaLista, umbralDeBasePequena } from "./mapaClases";
 
 /**

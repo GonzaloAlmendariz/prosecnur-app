@@ -94,7 +94,9 @@ describe("comparar en vivo por partes (tanda 6): de dónde salen las cifras de c
     expect(viaEnVivo({ tipo: "areas", consulta: q })).toBe("mapas");
     const it1 = { id: "i1", medida: "frecuencia" as const, variables: ["A"], codigo: "1" };
     expect(viaEnVivo({ tipo: "fila_cifras", consulta: { ...q, medida: "conteo", variables: [], items: [it1, { ...it1, id: "i2", medida: "promedio" }] } })).toBe("items");
-    expect(viaEnVivo({ tipo: "fila_cifras", consulta: { ...q, medida: "conteo", variables: [], items: [it1, { ...it1, id: "i2", medida: "media" }] } })).toBe("grupos");
+    // Fila mixta (M1, 2026-11-24): el porcentaje sale del cruce; solo la media se pide grupo por grupo.
+    expect(viaEnVivo({ tipo: "fila_cifras", consulta: { ...q, medida: "conteo", variables: [], items: [it1, { ...it1, id: "i2", medida: "media" }] } })).toBe("items");
+    expect(viaEnVivo({ tipo: "fila_cifras", consulta: { ...q, medida: "conteo", variables: [], items: [{ ...it1, medida: "media" }, { ...it1, id: "i2", medida: "conteo", variables: [] }] } })).toBe("grupos");
     // Sin segmento no hay líneas que comparar; una base comparada no se compara.
     expect(viaEnVivo({ tipo: "lineas", consulta: varias })).toBeNull();
     expect(viaEnVivo({ tipo: "lineas", consulta: { ...varias, cruce: "EDAD", comparar_bases: [{ base_datos: "b2", variable: "S1" }] } })).toBeNull();

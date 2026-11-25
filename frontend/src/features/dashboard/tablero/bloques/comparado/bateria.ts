@@ -9,13 +9,17 @@
  * escribe la columna de resumen de la escala). Sin ninguno no se adivina: la batería apilada no lo necesita; las
  * demás formas quedan sin comparar y lo dicen.
  *
+ * Lo que se compara se dice siempre en la vista (revisión metodológica del 2026-11-24, M3): `notasDelIndicador` da
+ * `Porcentaje de "Favorable".` (o el promedio con su escala) y nombra las preguntas que no traen esa respuesta, que
+ * quedan sin cifra en su fila.
+ *
  * Aquí solo se eligen celdas que el motor publicó: no se resta, suma ni promedia nada. Archivo puro.
  */
 
 import type { Bloque, Celda, MinimoCasos, ParteDeResultado, Resultado } from "../../modelo/tipos";
 import { gruposElegidos } from "../../escenas/formaComparada";
 import { ID_OTROS } from "../grupos";
-import { celdaDelIndicador, escalaDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara, type Segmento } from "../indicador";
+import { celdaDelIndicador, escalaDelIndicador, queSeCompara, textoDeLoQueSeCompara, traeElIndicador, type EscalaDelIndicador, type QueSeCompara, type Segmento } from "../indicador";
 import { columnasDelCalor } from "../MapaCalor";
 import { nombreDePregunta } from "../partes";
 import type { DatosComparados, FilaComparada } from "./comparado";
@@ -32,7 +36,28 @@ export type BateriaComparada = {
   /** Las partes del cruce, una por pregunta, y las del Total (para las barras apiladas por pregunta). */
   partes: ParteDeResultado[];
   partesTotal: ParteDeResultado[];
+  /** Lo que se compara y las preguntas que no lo traen, dichos bajo el dibujo (`notasDelIndicador`). */
+  notas: string[];
 };
+
+const enLista = (xs: readonly string[]): string => (xs.length <= 1 ? (xs[0] ?? "") : `${xs.slice(0, -1).join(", ")} y ${xs[xs.length - 1]}`);
+
+/**
+ * Notas de lo que se compara en una batería, un radar o una tabla de varias preguntas: `Porcentaje de "Favorable".`
+ * y, si alguna pregunta no trae esa respuesta, `Sin "Favorable" en Confianza en la policía.` Vacío sin indicador.
+ */
+export function notasDelIndicador(partes: readonly ParteDeResultado[], partesTotal: readonly ParteDeResultado[], que: QueSeCompara, nombre: (clave: string) => string): string[] {
+  if (!que) return [];
+  const todas = [...partesTotal, ...partes].map((p) => p.resultado);
+  const texto = textoDeLoQueSeCompara(todas, que);
+  if (!texto) return [];
+  const faltan = partes.filter((p) => {
+    const t = partesTotal.find((x) => x.clave === p.clave)?.resultado;
+    return !traeElIndicador(p.resultado, que) && !(t && traeElIndicador(t, que));
+  });
+  const opcion = que.tipo === "codigo" ? texto.replace(/^Porcentaje de /, "") : "promedio";
+  return [`${texto}.`, ...(faltan.length ? [`Sin ${opcion} en ${enLista(faltan.map((p) => nombre(p.clave)))}.`] : [])];
+}
 
 /**
  * Qué se compara: la opción o el promedio del bloque (`queSeCompara`); sin él, el primer extremo que el motor
@@ -84,7 +109,7 @@ export function armarBateria(cruce: Resultado, total: Resultado | null, original
     escala,
     todos,
   };
-  return { datos, r, que, escala, partes, partesTotal };
+  return { datos, r, que, escala, partes, partesTotal, notas: notasDelIndicador(partes, partesTotal, que, nombre) };
 }
 
 /** Opciones de la escala de las preguntas, en el orden de la primera que las trae (la leyenda de la batería apilada). */

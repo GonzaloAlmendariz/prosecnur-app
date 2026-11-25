@@ -531,6 +531,12 @@ export type Aviso = {
   base_total?: number | null;
   base_grupos?: number | null;
   sin_respuesta?: number | null;
+  /**
+   * Aviso de dos bases de la consulta por grupo (revisión metodológica del 2026-11-24, M2; lo construye el motor): la
+   * base del grupo pedido por su cuenta y la de las tablas de Cruces. Ausentes mientras el motor no los mande.
+   */
+  base_analitica?: number | null;
+  base_cruces?: number | null;
 };
 
 export type Celda = {
@@ -589,8 +595,11 @@ export type Resultado = {
 /** Qué cifra ubica un mapa en cada área (contrato E6, 12.3). `null`: el mapa de resultado no tiene la opción elegida. */
 export type CifraDelMapa = { tipo: "cobertura" } | { tipo: "codigo"; codigo: string } | { tipo: "promedio"; codigo: "promedio" } | null;
 
-/** Estado de un área: el de su celda, `sin_casos` con base 0, o `null` si el mapa no tiene cifra elegida. */
-export type EstadoDelArea = EstadoCelda | "sin_casos" | null;
+/**
+ * Estado de un área: el de su celda, `sin_casos` con base 0, `excluida` si su columna la excluyó Cruces (tiene casos,
+ * pero no entra en los cruces; M4, lo construye el motor) o `null` si el mapa no tiene cifra elegida.
+ */
+export type EstadoDelArea = EstadoCelda | "sin_casos" | "excluida" | null;
 
 /** Una categoría territorial con su área, su cifra y su base, tal como la publica R. */
 export type AreaDelResultado = {
@@ -627,6 +636,8 @@ export type CuentasDelTerritorio = {
   areas_con_casos: number;
   areas_con_cifra: number;
   areas_base_pequena: number;
+  /** Áreas cuya columna excluyó Cruces (M4; 0 en cobertura). Ausente en un motor anterior. */
+  areas_excluidas?: number;
 };
 
 export type TerritorioDelResultado = {
@@ -690,6 +701,10 @@ export type MargenDeDiseno = { componente: string | null; valor: number };
 export type ParteDeResultado = {
   clave: string;
   resultado: Resultado;
+  /** Texto de la parte que entrega el motor (el enunciado del ítem o de la pregunta), si lo trae. */
+  etiqueta?: string;
+  /** En una cifra de la fila con código: el rótulo de su opción o agrupación que entrega el motor, si lo trae. */
+  etiqueta_opcion?: string;
   /** En un bloque que compara bases (15.5): la base de la parte, su rótulo visible y su pregunta. */
   base_datos?: string;
   rotulo_base?: string;

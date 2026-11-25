@@ -99,7 +99,8 @@ export const textoDeAreas = (n: number): string => `${n} ${n === 1 ? "área" : "
 export function celdaDelArea(a: AreaDelResultado, medida: MedidaDelMapa, t: TerritorioDelResultado, r: Resultado): { celda: Celda; resultado: Resultado } {
   const casos = enCasos(medida, t, a);
   const valor = valorDelArea(a, medida, t);
-  const estado = a.estado === "sin_casos" || a.estado === null ? "publicable" : a.estado;
+  // Un área excluida de los cruces (M4) no tiene cifra: estado desconocido, con su causa en `estado_crudo`.
+  const estado = a.estado === "sin_casos" || a.estado === null ? "publicable" : a.estado === "excluida" ? "error" : a.estado;
   const celda: Celda = {
     codigo: a.codigo,
     etiqueta: nombreDelArea(a),
@@ -109,7 +110,7 @@ export function celdaDelArea(a: AreaDelResultado, medida: MedidaDelMapa, t: Terr
     n: casos ? null : a.n,
     denominador: a.base,
     estado,
-    estado_crudo: null,
+    estado_crudo: a.estado === "excluida" ? "excluida" : null,
     valor_total: null,
     diferencia: null,
   };

@@ -38,10 +38,10 @@ import { olvidarTarjetas } from "./estado/useTarjetasDeEscena";
 import { EVENTOS_QUE_OLVIDAN_RESULTADOS, olvidarResultados, useResultados } from "./estado/useResultados";
 import { useTableroStore } from "./estado/useTableroStore";
 import { AccionesEnLaApp } from "./lector/AccionesEnLaApp";
-import { casosDelFiltro } from "./lector/publicado/casosDelLector";
+import { casosDelEstudioEnLaFuente, casosDelFiltro, textoDeCasosEnLaCabecera } from "./lector/publicado/casosDelLector";
 import { FichaDelResaltado } from "./lector/publicado/FichaDelResaltado";
 import { useInteraccionesEnLaApp } from "./lector/useInteraccionesEnLaApp";
-import { textoDeCasos, VistaPrevia } from "./lector/VistaPrevia";
+import { VistaPrevia } from "./lector/VistaPrevia";
 import { fijarLaBase } from "./lector/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
 import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
@@ -247,8 +247,15 @@ export default function TableroModulo() {
     guardado?.revision ?? null,
   );
   const fuenteDeLaCabecera = fuenteDePagina ?? fuente;
+  // Los casos del estudio con la definición del paquete (sin ponderar, peso mayor que 0) y, con un filtro, el mismo
+  // texto que el tablero publicado en sus cuatro casos (revisión metodológica del 2026-11-24, M5 y M7).
   const casosDeLaCabecera = fuenteDeLaCabecera
-    ? textoDeCasos(fuenteDeLaCabecera.casos.cuentan, conFiltroEnCabecera, basesDelEstudio.varias ? basesDelEstudio.rotulo(basePagina) : null)
+    ? textoDeCasosEnLaCabecera(
+        casosDelEstudioEnLaFuente(fuenteDeLaCabecera.casos),
+        conFiltroEnCabecera,
+        basesDelEstudio.varias ? basesDelEstudio.rotulo(basePagina) : null,
+        filtro.map((f) => [rotulo(f.variable), categoria(f.variable, f.codigo)].filter(Boolean).join(", ")),
+      )
     : null;
   // La entrada a un recorrido desde la Vista previa abre su lectura en Recorridos (la del tablero publicado).
   const abrirRecorrido = useCallback(
