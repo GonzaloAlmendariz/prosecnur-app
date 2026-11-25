@@ -23,7 +23,9 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type Ref, type RefObject } from "react";
+import { ContextoDeFormas, type FormasEnVivo } from "../vista/fichas/formasEnVivo";
+import { firmaDeLaOferta, type OfertaDeForma } from "../vista/fichas/modeloDeForma";
 import { pasoDeEscena, indiceDeEscenas } from "../modelo/escenas";
 import type { CargaDeTarjeta } from "../modelo/tarjetaDeDiferencias";
 import type { Escena } from "../modelo/tipos";
@@ -214,7 +216,8 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   // Con la app detrás (responder en vivo), las cifras las calcula el motor: se comparan también las de varias preguntas.
   const enVivo = fuente.vivo !== undefined;
   const { gruposDe } = fuente;
-  const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena, enVivo && { gruposDe }), [tablero, recorrido, escena, enVivo, gruposDe]);
+  const elecciones = fuente.formas?.elecciones;
+  const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena, enVivo && { gruposDe, elecciones }), [tablero, recorrido, escena, enVivo, gruposDe, elecciones]);
   const crudas = fuente.useCargas(resuelta.grupos);
   // Lo pedido por partes (grupo por grupo, por ítem o por mapa) se junta en el lugar de su entrada.
   const cargas = useMemo((): CargasDeGrupos => ({ ...crudas, porGrupo: conCargasPorPartes(resuelta, crudas.porGrupo) }), [crudas, resuelta]);
@@ -247,6 +250,26 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   const actual: Instantanea = useMemo(
     () => ({ resuelta, porGrupo: cargas.porGrupo, indice, lateral: lateralDeLaEscena, resaltados: marcas, foco: escena.clase ? null : foco }),
     [resuelta, cargas.porGrupo, indice, lateralDeLaEscena, marcas, foco, escena.clase],
+  );
+
+  // "Ver como": lo que cada gráfico comparado dice de sí (su forma, sus grupos) llega aquí y lo leen sus fichas.
+  const [ofertas, setOfertas] = useState<Readonly<Record<string, OfertaDeForma>>>({});
+  const informar = useCallback((clave: string, oferta: OfertaDeForma | null) => {
+    setOfertas((o) => {
+      const previa = o[clave];
+      if (!oferta) {
+        if (!previa) return o;
+        const { [clave]: _fuera, ...resto } = o;
+        return resto;
+      }
+      return previa && firmaDeLaOferta(previa) === firmaDeLaOferta(oferta) ? o : { ...o, [clave]: oferta };
+    });
+  }, []);
+  const formasDeLaFuente = mini ? undefined : fuente.formas;
+  const claves = foco?.claves.join("\n") ?? null;
+  const formas = useMemo(
+    (): FormasEnVivo | null => (formasDeLaFuente ? { elecciones: formasDeLaFuente.elecciones, elegir: formasDeLaFuente.elegir, ofertas, informar, foco: claves === null ? null : claves.split("\n") } : null),
+    [formasDeLaFuente, ofertas, informar, claves],
   );
 
   const marco = useRef<HTMLDivElement | null>(null);
@@ -390,22 +413,26 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
         data-desde={vigente?.foco?.desdeFoco ? "foco" : undefined}
         key={escena.clase ? `clase-${escena.id}` : "bloques"}
       >
-        <CapaDeEscena
-          fuente={fuente}
-          de={actual}
-          movimientoReducido={movimientoReducido}
-          mini={mini}
-          raiz={raiz}
-          mapa={mapa && !mini}
-          alOpcion={mini ? undefined : alOpcion}
-          esperan={mini ? undefined : esperan}
-          alFoco={mini ? undefined : alFoco}
-          enfocables={enfocables}
-        />
+        <ContextoDeFormas.Provider value={formas}>
+          <CapaDeEscena
+            fuente={fuente}
+            de={actual}
+            movimientoReducido={movimientoReducido}
+            mini={mini}
+            raiz={raiz}
+            mapa={mapa && !mini}
+            alOpcion={mini ? undefined : alOpcion}
+            esperan={mini ? undefined : esperan}
+            alFoco={mini ? undefined : alFoco}
+            enfocables={enfocables}
+          />
+        </ContextoDeFormas.Provider>
       </div>
       {salida && salida.id === turno.current ? (
         <div ref={capaQueSale} className={`tb-esc-capa is-saliendo${salida.foco ? " es-de-foco" : ""}`} data-llegada={salida.llegada} data-entre-focos={salida.foco?.aFoco && salida.foco.desdeFoco ? "" : undefined} aria-hidden="true" key={`salida-${salida.id}`}>
-          <CapaDeEscena fuente={fuente} de={salida.de} movimientoReducido mini ocultas={salida.ocultas} estatica />
+          <ContextoDeFormas.Provider value={null}>
+            <CapaDeEscena fuente={fuente} de={salida.de} movimientoReducido mini ocultas={salida.ocultas} estatica />
+          </ContextoDeFormas.Provider>
         </div>
       ) : null}
     </div>

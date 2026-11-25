@@ -29,11 +29,15 @@ export type PanelesPorGrupoProps = {
   paneles: readonly PanelDeGrupo[];
   /** Ancho del lugar, en unidades de lámina: decide si cuatro paneles van en una fila. */
   ancho: number;
+  /** Columnas fijas (los mapas, con el Total aparte); sin ellas, las de `rejillaDePaneles`. */
+  columnas?: number;
   className?: string;
 };
 
-export function PanelesPorGrupo({ paneles, ancho, className = "" }: PanelesPorGrupoProps) {
-  const { columnas, filas } = rejillaDePaneles(paneles.length, ancho);
+export function PanelesPorGrupo({ paneles, ancho, columnas: fijas, className = "" }: PanelesPorGrupoProps) {
+  const deLaRejilla = rejillaDePaneles(paneles.length, ancho);
+  const columnas = fijas ?? deLaRejilla.columnas;
+  const filas = fijas ? Math.ceil(Math.max(1, paneles.length) / fijas) : deLaRejilla.filas;
   return (
     <div
       className={`tb-paneles ${className}`}

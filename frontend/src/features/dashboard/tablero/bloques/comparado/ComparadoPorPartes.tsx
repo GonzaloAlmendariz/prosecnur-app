@@ -25,12 +25,12 @@ import { MapasPorGrupo } from "./MapasPorGrupo";
 import { comoCruce, territorioComoCruce } from "./porPartes";
 import { PuntosPorGrupo } from "./PuntosPorGrupo";
 
-export type ComparadoPorPartesProps = BloqueProps & { listo: ListoPorPartes; forma: FormaDibujada; original: Bloque; ancho: number };
+export type ComparadoPorPartesProps = BloqueProps & { listo: ListoPorPartes; forma: FormaDibujada; original: Bloque; ancho: number; alto?: number };
 
 const SIN_FORMA = <EstadoVacio titulo="Sin comparar" detalle="Este gráfico no tiene una forma para estos grupos." />;
 
 export function ComparadoPorPartes(props: ComparadoPorPartesProps) {
-  const { listo, forma, original, ancho, contexto } = props;
+  const { listo, forma, original, ancho, alto, contexto } = props;
   const tipo = tipoPorPartes(original);
   const base = { bloque: props.bloque, contexto, resaltado: props.resaltado, alResaltar: props.alResaltar };
   if (tipo === "media" && (forma === "cifras" || forma === "lista")) {
@@ -47,7 +47,7 @@ export function ComparadoPorPartes(props: ComparadoPorPartesProps) {
   }
   if (tipo === "dispersion" && (forma === "emparejados" || forma === "paneles")) return <DispersionPorGrupo {...base} carga={props.carga} listo={listo} forma={forma} ancho={ancho} />;
   if ((tipo === "cruce" || tipo === "mapaCalor") && forma === "paneles") return <BloquesEnPaneles {...base} carga={props.carga} listo={listo} ancho={ancho} />;
-  if ((tipo === "mapa" || tipo === "cobertura") && forma === "paneles") return <MapasPorGrupo {...base} carga={props.carga} listo={listo} ancho={ancho} />;
+  if ((tipo === "mapa" || tipo === "cobertura") && forma === "paneles") return <MapasPorGrupo {...base} carga={props.carga} listo={listo} ancho={ancho} alto={alto} />;
   if (tipo === "mapa" || tipo === "cobertura" || tipo === "areas" || tipo === "areasCobertura") {
     const t = territorioComoCruce(listo.grupos, listo.total, listo.pedido.comparar);
     if (!t) return SIN_FORMA;

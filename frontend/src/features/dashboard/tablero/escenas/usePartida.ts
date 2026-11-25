@@ -235,11 +235,19 @@ function instantanea(slot: HTMLElement, estado: string): Instantanea | null {
   const textos = textosDe(slot, lam);
   marcas.forEach((x, i) => (x.el as HTMLElement).setAttribute("data-pt", `m${i}`));
   textos.forEach((x, i) => x.el.setAttribute("data-pt", `t${i}`));
-  const copia = slot.cloneNode(false) as HTMLElement;
-  copia.appendChild(lam.cloneNode(true));
+  // La copia no es un lugar de la escena: sin `tb-esc-bloque` ni sus datos, nadie la cuenta ni la ajusta como bloque.
+  // Lleva el aire y la alineación del lugar escritos, para verse igual que el dibujo que se fue.
+  const copia = document.createElement("div");
+  copia.className = slot.className.replace(/\btb-esc-bloque\b/, "").trim();
+  const cs = getComputedStyle(slot);
+  Object.assign(copia.style, { position: "absolute", boxSizing: "border-box", display: "flex", flexDirection: "column", gap: cs.gap, padding: cs.padding });
+  const copiaDelDibujo = lam.cloneNode(true) as HTMLElement;
+  copiaDelDibujo.style.alignItems = getComputedStyle(lam).alignItems;
+  // Ningún estilo lee el tipo del lugar del dibujo; quien cuenta gráficos sí: la copia no dice el suyo.
+  copiaDelDibujo.removeAttribute("data-tipo");
+  copia.appendChild(copiaDelDibujo);
   lam.querySelectorAll("[data-pt]").forEach((el) => el.removeAttribute("data-pt"));
   copia.querySelectorAll("[id]").forEach((el) => el.removeAttribute("id"));
-  copia.removeAttribute("data-esc-clave");
   const forma = slot.dataset.formaComparada ? (FORMA_DE_LA_MARCA[slot.dataset.formaComparada] ?? null) : null;
   return { estado, marcas: marcas.map((x) => x.m), textos: textos.map((x) => x.t), copia, forma };
 }
@@ -280,7 +288,7 @@ function ponerCopia(slot: HTMLElement, a: Instantanea): HTMLElement {
  * Corre la partida de `a` (el dibujo anterior) al dibujo nuevo que ya está en el lugar. `ida`: de sin comparar a
  * comparado. Devuelve cómo terminarla antes de tiempo.
  */
-function correr(slot: HTMLElement, a: Instantanea, ida: boolean, pedida: AnimacionComparar, movimientoReducido: boolean, alTerminar: () => void): EnCurso {
+function correr(slot: HTMLElement, a: Instantanea, ida: boolean, pedida: AnimacionComparar, movimientoReducido: boolean, alTerminar: () => void, otraForma = false): EnCurso {
   const lam = lamDe(slot);
   const copia = ponerCopia(slot, a);
   if (lam) lam.style.visibility = "hidden";
@@ -303,7 +311,8 @@ function correr(slot: HTMLElement, a: Instantanea, ida: boolean, pedida: Animaci
     for (const x of finitas(lam, true)) x.finish();
     const nuevas = marcasDe(slot, lam);
     const textos = textosDe(slot, lam);
-    const forma = ida ? (slot.dataset.formaComparada ? (FORMA_DE_LA_MARCA[slot.dataset.formaComparada] ?? null) : null) : a.forma;
+    // Otra forma ("Ver como"): el dibujo anterior sale en 90 ms y el nuevo entra después (diseño, sección 4).
+    const forma = otraForma ? null : ida ? (slot.dataset.formaComparada ? (FORMA_DE_LA_MARCA[slot.dataset.formaComparada] ?? null) : null) : a.forma;
     const animacion = animacionQueToca(pedida, Math.max(a.marcas.length, nuevas.length), movimientoReducido);
     const T = forma ? transicion(a.marcas, nuevas.map((x) => x.m), animacion, forma, ida) : transicion([], [], "fundido", "pegadas", ida);
     const fundido = animacion === "fundido" || !forma;
@@ -311,6 +320,8 @@ function correr(slot: HTMLElement, a: Instantanea, ida: boolean, pedida: Animaci
     const anima = (el: Element, kf: Keyframe[], o: KeyframeAnimationOptions) => {
       if (typeof (el as HTMLElement).animate !== "function") return;
       const an = (el as HTMLElement).animate(kf, { fill: "backwards", ...o });
+      // Cancelarla al terminar antes de tiempo rechaza su `finished`: es lo pedido, no un error.
+      Promise.resolve(an.finished).catch(() => undefined);
       limpiezas.push(() => an.cancel());
     };
     if (fundido) {
@@ -410,11 +421,20 @@ export function usePartida(ref: RefObject<HTMLElement | null>, { estado, compara
     curso.current?.fin();
     const a = ultima.current;
     ultima.current = null;
-    // Solo entre sin comparar y comparado; otra variable u otra forma no tiene partida propia todavía.
-    if (!a || a.estado !== antes.estado || antes.comparado === comparado || volando(slot)) return;
-    curso.current = correr(slot, a, comparado, pedida, movimientoReducido, () => {
-      curso.current = null;
-    });
+    // Entre sin comparar y comparado, la partida; de una forma comparada a otra ("Ver como"), el fundido.
+    const otraForma = antes.comparado && comparado;
+    if (!a || a.estado !== antes.estado || (antes.comparado === comparado && !otraForma) || volando(slot)) return;
+    curso.current = correr(
+      slot,
+      a,
+      comparado,
+      pedida,
+      movimientoReducido,
+      () => {
+        curso.current = null;
+      },
+      otraForma,
+    );
   });
 
   // Después de cada pintura quieta, la instantánea del dibujo (cuando terminan sus animaciones).

@@ -52,7 +52,7 @@ const comoFila = (c: Celda | undefined, clave: string, nombre: string): Celda | 
  * Arma la batería comparada desde el cruce (cada pregunta partida por la de comparar) y el Total. `null` si el
  * cruce no trae partes.
  */
-export function armarBateria(cruce: Resultado, total: Resultado | null, original: Bloque, minimo: Pick<MinimoCasos, "insuficiente">, rotulos: Readonly<Record<string, string>>): BateriaComparada | null {
+export function armarBateria(cruce: Resultado, total: Resultado | null, original: Bloque, minimo: Pick<MinimoCasos, "insuficiente">, rotulos: Readonly<Record<string, string>>, pedidos: readonly string[] | null = null): BateriaComparada | null {
   const partes = cruce.partes;
   if (!partes.length) return null;
   const partesTotal = total?.partes ?? [];
@@ -62,7 +62,7 @@ export function armarBateria(cruce: Resultado, total: Resultado | null, original
   const todos = columnasDelCalor(partes);
   const sin = todos.filter((s) => s.base === 0);
   const con: Segmento[] = sin.length === todos.length ? todos : todos.filter((s) => s.base !== 0);
-  const elegidos = new Set(gruposElegidos(con.map((s) => ({ cod: s.codigo, base: s.base ?? 0.5 }))).map((x) => x.cod));
+  const elegidos = new Set(gruposElegidos(con.map((s) => ({ cod: s.codigo, base: s.base ?? 0.5 })), pedidos).map((x) => x.cod));
   const dibujados = elegidos.size ? con.filter((s) => elegidos.has(s.codigo)) : con;
   const nombre = (clave: string) => nombreDePregunta(original, clave, rotulos);
   const filas: FilaComparada[] = partes.map((p) => {
@@ -82,6 +82,7 @@ export function armarBateria(cruce: Resultado, total: Resultado | null, original
     total: total ? { rotulo: total.corte.length ? "Total con el filtro" : "Total del estudio", base: total.base } : null,
     resultadoTotal: total,
     escala,
+    todos,
   };
   return { datos, r, que, escala, partes, partesTotal };
 }

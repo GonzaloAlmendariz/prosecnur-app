@@ -351,12 +351,13 @@ export type FormaDibujada = "pegadas" | "apiladas" | "calor" | "calorGirado" | "
 export const FORMAS_EN_LA_APP: ReadonlySet<FormaDeComparar> = new Set<FormaDibujada>(["pegadas", "apiladas", "calor", "calorGirado", "puntos", "lista", "cifras", "donas", "tabla", "superpuestas", "paneles", "emparejados", "sustitucion"]);
 
 /**
- * Formas que la app dibuja solo en algunos tipos (las que la regla pide en ellos): superpuestas en el radar y en las
- * líneas; la tabla en una tabla, en una de varias preguntas y en una fila de cifras.
+ * Formas que la app dibuja solo en algunos tipos: superpuestas en el radar y en las líneas; la tabla en los que salen de
+ * un cruce (una pregunta o varias) y en una fila de cifras. "Ver como" la ofrece en la dona, las barras, la múltiple,
+ * el ranking, la escala, la batería y el radar (tanda 7): la tabla comparada lee el mismo cruce que sus barras.
  */
 const SOLO_EN: Readonly<Partial<Record<FormaDibujada, ReadonlySet<TipoDeComparar>>>> = {
   superpuestas: new Set<TipoDeComparar>(["radar", "lineas"]),
-  tabla: new Set<TipoDeComparar>(["tabla", "tablaBateria", "fila"]),
+  tabla: new Set<TipoDeComparar>(["tabla", "tablaBateria", "fila", "dona", "barras", "multiple", "ranking", "escala", "bateria", "radar"]),
 };
 
 /** ¿La app dibuja la forma `f` en este tipo? */

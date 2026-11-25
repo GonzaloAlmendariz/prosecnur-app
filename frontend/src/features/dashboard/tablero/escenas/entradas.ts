@@ -24,6 +24,7 @@ import { TIPOS_CIFRA_PRINCIPAL } from "../modelo/composiciones";
 import { bloqueComparado, consultaDelGrupo, consultaDelItem, consultaSustituida, motivoSinComparar, motivoSinCompararEnVivo, viaEnVivo, type MotivoSinComparar } from "../modelo/consultaComparada";
 import { claveDeCorte, corteDelBloque, fijosDe, TOPE_DE_FILTROS, variablesPropias } from "../modelo/corteDeBloque";
 import { automatica, LUGARES } from "./formaComparada";
+import type { EleccionDeForma } from "../vista/fichas/modeloDeForma";
 import { MAX_GRUPOS_DE_CARGA, type CargaDeEscena, type CargasDeGrupos } from "./fuente";
 import { escenaDePaso, indiceDeEscenas } from "../modelo/escenas";
 import { cifraPrincipalDe, conItems, filtrosDelLado, itemsDeTresCifras } from "../modelo/maquetas";
@@ -76,10 +77,15 @@ export type EntradaResuelta = {
   sustituida?: { antes: string; ahora: string } | null;
   /** La escena compara y este gráfico, que en vivo se compara, aquí no puede: por qué. */
   causaSinComparar?: CausaSinComparar | null;
+  /** Responder en vivo: la forma y los grupos que eligió el lector para este gráfico comparado ("Ver como"). */
+  eleccion?: EleccionDeForma | null;
 };
 
-/** Lo que la app sabe al resolver una escena en vivo: los grupos que el motor enumera para cada pregunta. */
-export type OpcionesEnVivo = { gruposDe?: (variable: string) => readonly GrupoEnumerado[] | null };
+/**
+ * Lo que la app sabe al resolver una escena en vivo: los grupos que el motor enumera para cada pregunta y, por la clave
+ * de cada entrada, la forma y los grupos que eligió el lector (solo valen con la misma pregunta de comparar).
+ */
+export type OpcionesEnVivo = { gruposDe?: (variable: string) => readonly GrupoEnumerado[] | null; elecciones?: Readonly<Record<string, EleccionDeForma>> };
 
 export type CifraResuelta = { elemento: ElementoCifra; entrada: EntradaResuelta | null; bloque: Bloque | null; carga: LugarDeCarga | null };
 
@@ -229,7 +235,10 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
   const resolver = (e: EntradaDeEncuadre, atenuada = false): EntradaResuelta => {
     const u = ubicar(tablero, recorrido, e.bloque);
     const filtro = filtrosDelLado(escena.estado.filtro, e.filtro);
-    const base = { clave: claveDeEntrada(e), entrada: e, filtro, tramo: e.tramo };
+    const clave = claveDeEntrada(e);
+    const propia = comparar ? opciones.elecciones?.[clave] : undefined;
+    const eleccion = propia && propia.variable === comparar ? propia : null;
+    const base = { clave, entrada: e, filtro, tramo: e.tramo, ...(eleccion ? { eleccion } : {}) };
     if (!u) return { ...base, pagina: null, original: null, vista: null, carga: null, comparado: false, sinComparar: null };
     const motivo = comparar ? motivoDe(u.bloque) : null;
     const via = comparar && motivo === null && enVivo ? viaEnVivo(u.bloque) : "cruce";
@@ -240,7 +249,7 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
       const sinCompararPor = (causa: CausaSinComparar): EntradaResuelta => ({ ...base, pagina: u.pagina, original: u.bloque, vista: vistaDeForma(u.bloque, e), carga: grupos.agregar(u.pagina, filtro, u.bloque, false), comparado: false, sinComparar: null, causaSinComparar: causa });
       const enumerados = opciones.gruposDe?.(comparar) ?? null;
       if (!enumerados) return sinCompararPor({ tipo: "sin_grupos" });
-      const { elegidos, sinCasos, conCasos } = gruposQueSePiden(enumerados);
+      const { elegidos, sinCasos, conCasos, todos } = gruposQueSePiden(enumerados, eleccion?.grupos ?? null);
       if (conCasos === 0) return sinCompararPor({ tipo: "sin_grupos" });
       if (conCasos === 1) return sinCompararPor({ tipo: "un_grupo", grupo: elegidos[0].etiqueta });
       if (q.cruce === comparar || q.variables.includes(comparar)) return sinCompararPor({ tipo: "misma", variable: comparar });
@@ -249,7 +258,7 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
       const vista = sinCompararConElTotal(u.bloque);
       const comun = { ...base, pagina: u.pagina, original: u.bloque, comparado: true, sinComparar: null, vistaSinComparar: vistaDeForma(u.bloque, e) } as const;
       const junta: LugarDeCarga = { grupo: GRUPO_POR_PARTES, bloque: base.clave };
-      const pedido = (v: PedidoPorPartes["via"], partes: ParteDelPedido[]): PedidoPorPartes => ({ via: v, comparar, partes, sinCasos, fuera: conCasos - elegidos.length, conCasos });
+      const pedido = (v: PedidoPorPartes["via"], partes: ParteDelPedido[]): PedidoPorPartes => ({ via: v, comparar, partes, sinCasos, fuera: conCasos - elegidos.length, conCasos, todos });
       // F: la consulta del gráfico una vez por grupo, en el grupo de carga de los comparados (un solo pedido).
       const deGrupos = (): EntradaResuelta => {
         if (tablero.proteccion === "estricta") return sinCompararPor({ tipo: "estricta" });

@@ -37,9 +37,11 @@ export type PedidoPorPartes = {
   partes: ParteDelPedido[];
   /** Grupos que el motor enumera sin casos: se nombran una vez. */
   sinCasos: GrupoSinCasos[];
-  /** Grupos con casos que no se piden por el tope de 12. */
+  /** Grupos con casos que no se piden por el tope de 12 o porque el lector no los eligió. */
   fuera: number;
   conCasos: number;
+  /** Todos los grupos que enumera el motor, con y sin casos, en el orden del cuestionario ("Ver como", grupos). */
+  todos?: GrupoSinCasos[];
 };
 
 /** Grupo de carga que reúne lo pedido por partes: no existe en el motor, lo arma quien junta las cargas. */
@@ -50,14 +52,18 @@ export const idDelItem = (bloque: string, item: string): string => `${bloque}#${
 
 const etiquetaDe = (g: GrupoEnumerado): string => (g.etiqueta ?? "").trim() || g.codigo;
 
-/** Los grupos que se piden: los que tienen casos, hasta 12 de mayor base en el orden del cuestionario; y los sin casos. */
-export function gruposQueSePiden(enumerados: readonly GrupoEnumerado[]): { elegidos: { codigo: string; etiqueta: string }[]; sinCasos: GrupoSinCasos[]; conCasos: number } {
+/**
+ * Los grupos que se piden: los que tienen casos, hasta 12 de mayor base en el orden del cuestionario; y los sin casos.
+ * `pedidos`: los que eligió el lector en la ficha de grupos (dos o más con casos); sin ellos, los de partida.
+ */
+export function gruposQueSePiden(enumerados: readonly GrupoEnumerado[], pedidos: readonly string[] | null = null): { elegidos: { codigo: string; etiqueta: string }[]; sinCasos: GrupoSinCasos[]; conCasos: number; todos: GrupoSinCasos[] } {
   const con = enumerados.filter((g) => g.n > 0);
-  const dentro = new Set(gruposElegidos(con.map((g) => ({ cod: g.codigo, base: g.n }))).map((g) => g.cod));
+  const dentro = new Set(gruposElegidos(con.map((g) => ({ cod: g.codigo, base: g.n })), pedidos).map((g) => g.cod));
   return {
     elegidos: con.filter((g) => dentro.has(g.codigo)).map((g) => ({ codigo: g.codigo, etiqueta: etiquetaDe(g) })),
     sinCasos: enumerados.filter((g) => g.n <= 0).map((g) => ({ codigo: g.codigo, etiqueta: etiquetaDe(g), base: 0 })),
     conCasos: con.length,
+    todos: enumerados.map((g) => ({ codigo: g.codigo, etiqueta: etiquetaDe(g), base: Math.max(0, g.n) })),
   };
 }
 

@@ -30,7 +30,7 @@ import type { DatosComparados, FilaComparada } from "./comparado";
 import { datosDePartes, rotuloDelTotal, type ListoPorPartes } from "./formaPorPartes";
 import { PanelesPorGrupo, type PanelDeGrupo } from "./PanelesPorGrupo";
 import { Cifra, DefinicionDeTrama, MarcaDeGrupo, NotasDelComparado } from "./piezas";
-import { formaDeGrupo } from "./puntos";
+import { formaDeGrupo, marcasDelRango, techoDelEje } from "./puntos";
 import "./lineas.css";
 
 type Serie = { clave: string; nombre: string; celdas: (Celda | undefined)[] };
@@ -40,9 +40,15 @@ export function seriesDe(r: Resultado, columnas: readonly Segmento[], que: QueSe
   return r.partes.map((p) => ({ clave: p.clave, nombre: nombre(p.clave), celdas: columnas.map((s) => celdaDelIndicador(p.resultado, que, s.codigo)) }));
 }
 
-/** El eje común: encierra las cifras del Total y de todos los grupos. Es geometría, no una cifra. */
-export function ejeComun(series: readonly Serie[], escala: EscalaDelIndicador) {
-  return marcasDelEje(series.flatMap((s) => s.celdas.filter(dibujable).map((c) => c.valor)), escala);
+/**
+ * El eje común del Total y de todos los grupos, como el del prototipo (`dibujo-plano.js`, `marcoLineas`, y `R.techo`):
+ * un porcentaje va de 0 al techo (el múltiplo de 10 puntos que deja aire sobre la mayor cifra) y un promedio, la
+ * escala entera; tres marcas, en el inicio, la mitad y el final. Es geometría, no una cifra.
+ */
+export function ejeComun(series: readonly Serie[], escala: EscalaDelIndicador): { lo: number; hi: number; marcas: number[] } {
+  const valores = series.flatMap((s) => s.celdas.filter(dibujable).map((c) => c.valor));
+  const [lo, hi] = escala.tipo === "promedio" ? [escala.min, escala.max] : techoDelEje(valores);
+  return { lo, hi, marcas: marcasDelRango([lo, hi], 3).map((m) => Math.round(m * 1000) / 1000) };
 }
 
 const texto = (v: number, e: EscalaDelIndicador) => (e.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v));

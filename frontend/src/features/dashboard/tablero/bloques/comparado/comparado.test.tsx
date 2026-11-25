@@ -90,6 +90,11 @@ describe("armar el comparado", () => {
     expect(d.grupos.map((g) => g.codigo)).toEqual(["5", "6", "7", "8", "9", "10", "11", "12", "13", "14", "15", "16"]);
     expect(gruposDeTodos(d)).toBe("12 de 16 grupos");
     expect(gruposDeTodos(armarComparado(cruceDe(SEXO), null, BARRAS, MINIMO))).toBeNull();
+    // Los que elige el lector en "Ver como" (dos o más con casos) mandan sobre los de partida; todos quedan a la vista.
+    const elegidos = armarComparado(cruceDe(barrios), null, BARRAS, MINIMO, ["1", "2", "3"]);
+    expect(elegidos.grupos.map((g) => g.codigo)).toEqual(["1", "2", "3"]);
+    expect(gruposDeTodos(elegidos)).toBe("3 de 16 grupos");
+    expect(elegidos.todos?.map((g) => g.codigo)).toHaveLength(16);
   });
 
   it("el contexto de la regla: grupos, filas y el largo de sus rótulos", () => {

@@ -76,7 +76,10 @@
 .tb-rpan-total > .tb-rsup-muestra { margin: 0; width: 1.8em; border-top-color: var(--tb-texto-tenue); }
 .tb-rpan { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
 .tb-rpan-dibujo { flex: 1 1 auto; min-height: 12em; display: grid; place-items: center; container: tbrpan / size; }
-.tb-rpan-dibujo > svg { display: block; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); overflow: visible; }
+/* El lienzo deja a los lados el aire de los nombres de los ejes (prototipo: el dibujo mide la mitad del panel y los rótulos van en la otra mitad, a los lados). */
+.tb-rpan-lienzo { position: relative; display: block; width: min(52cqw, 100cqh - 3em); aspect-ratio: 1; }
+.tb-rpan-lienzo > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tb-rpan-rot-eje { max-width: 7em; }
 .tb-rsup-serie.is-panel polygon,
 .tb-rsup-serie.is-panel polyline { stroke: var(--pulso-data-seq-5); stroke-width: 0.9; }
 .tb-rsup-serie.is-total.is-tenue polygon,

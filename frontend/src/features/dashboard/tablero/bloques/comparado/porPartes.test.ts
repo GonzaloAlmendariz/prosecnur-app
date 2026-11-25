@@ -24,6 +24,11 @@ describe("grupos que se piden", () => {
     const fuera = g.filter((e) => e.n > 0 && !x.elegidos.some((y) => y.codigo === e.codigo));
     expect(Math.max(...fuera.map((e) => e.n))).toBeLessThanOrEqual(Math.min(...g.filter((e) => x.elegidos.some((y) => y.codigo === e.codigo)).map((e) => e.n)));
     expect(x.sinCasos).toEqual([{ codigo: "4", etiqueta: "B4", base: 0 }]);
+    // Los que elige el lector en "Ver como": solo esos se piden; todos quedan nombrados con su base.
+    const pedidos = gruposQueSePiden(g, ["2", "5", "16"]);
+    expect(pedidos.elegidos.map((e) => e.codigo)).toEqual(["2", "5", "16"]);
+    expect(pedidos.todos).toHaveLength(16);
+    expect(pedidos.todos[3]).toEqual({ codigo: "4", etiqueta: "B4", base: 0 });
   });
 });
 

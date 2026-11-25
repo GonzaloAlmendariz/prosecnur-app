@@ -153,19 +153,20 @@
 .tb-lista-base { padding-right: 14px; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-lista-eje { position: relative; align-self: stretch; min-width: 0; }
 .tb-lista-guia { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--tb-borde); }
-/* Barra de un porcentaje: pista y relleno de un solo tono, de hasta 1.7 em de grueso (54 % del alto de la fila). */
+/* Barra de un porcentaje: pista y relleno de un solo tono, con el cuerpo de las barras sin comparar (`bloques.css`) o,
+   en una lámina, de hasta 1.7 em de grueso (54 % del alto de la fila). Su `--tb-filas` es el número de grupos. */
 .tb-lista-pista {
   position: absolute;
   left: 0;
   right: 0;
   top: 50%;
-  height: min(54%, 1.7em);
+  height: min(54%, var(--tb-barra-grosor, 1.7em));
   transform: translateY(-50%);
-  border-radius: 4px;
+  border-radius: var(--tb-barra-radio, 4px);
   background: var(--tb-pista);
 }
 .tb-lista-pista.is-linea { height: 1.5px; border-radius: 1px; }
-.tb-lista-barra { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 4px; background: var(--pulso-std-azul-2); }
+.tb-lista-barra { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--tb-barra-radio, 4px); background: var(--pulso-std-azul-2); }
 .tb-lista-fila.is-chica .tb-lista-barra {
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
 }
@@ -175,7 +176,7 @@
 .tb-lista-cifra {
   padding-left: 14px;
   text-align: right;
-  font-size: calc(1.1 * var(--pulso-type-body-size));
+  font-size: var(--tb-barra-cifra-tamano, calc(1.1 * var(--pulso-type-body-size)));
   font-weight: var(--pulso-weight-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;

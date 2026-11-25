@@ -8,7 +8,9 @@
   flex: 100 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: fit-content(34%) repeat(var(--tb-n, 5), minmax(0, 1fr));
+  /* La columna de nombres toma lo que pide el grupo con sus casos ("Primaria o menos, 308 casos"), hasta el 42 %: el
+     nombre no se corta mientras quepa. */
+  grid-template-columns: fit-content(42%) repeat(var(--tb-n, 5), minmax(0, 1fr));
   grid-template-rows: minmax(7em, 1fr) auto repeat(var(--tb-filas, 3), minmax(1.7em, auto));
   font-size: var(--pulso-type-body-size);
   color: var(--tb-texto);

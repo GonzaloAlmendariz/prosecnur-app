@@ -40,8 +40,21 @@
 .tb-paneles.is-de-bloques .tb-paneles-panel.is-copia .tb-calor-leyenda { visibility: hidden; }
 .tb-paneles.is-de-bloques .tb-paneles-panel.is-total .tb-paneles-cuerpo { opacity: 0.78; }
 
-/* --- Mapas: el Total separado de los grupos por un filete --- */
-.tb-paneles.is-mapas > .tb-paneles-panel.is-total { padding-right: 18px; box-shadow: inset -1px 0 0 var(--tb-borde); }
+/* --- Mapas (prototipo, `mapaPaneles`): el Total a la izquierda, más chico y separado por un filete, centrado en el alto
+   de los grupos; los grupos llenan el resto. El conjunto toma el alto del lugar (`--tb-mpan-alto`, en px de lámina, sin
+   la letra del bloque: se divide por su `--lam-zoom`), así los mapas llenan su caja a cualquier escala. --- */
+.tb-mpan {
+  flex: 1 1 auto;
+  min-height: 0;
+  height: max(12em, calc(var(--tb-mpan-alto, 0px) / var(--lam-zoom, 1)));
+  display: grid;
+  grid-template-columns: var(--tb-mpan-total, 21%) minmax(0, 1fr);
+  column-gap: 18px;
+}
+.tb-mpan > .tb-paneles { min-height: 0; }
+.tb-mpan-total { align-self: center; height: min(100%, 22em); padding-right: 18px; box-shadow: inset -1px 0 0 var(--tb-borde); }
+/* El Total es angosto: su nombre ("Total del estudio") va en dos líneas antes que cortado. */
+.tb-mpan-total .tb-paneles-nombre { color: var(--tb-texto-suave); white-space: normal; overflow: visible; text-wrap: balance; }
 .tb-mpan-marco { flex: 1 1 auto; min-height: 6em; display: grid; place-items: center; container: tbmpan / size; }
 .tb-mpan-dibujo { position: relative; width: min(100cqw, calc(100cqh * var(--tb-razon, 1.33))); }
 .tb-mpan-dibujo > svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -49,6 +62,8 @@
 .tb-mpan-area.is-sin-dato { fill: var(--tb-superficie); stroke: var(--tb-borde-fuerte); stroke-dasharray: 3 3; }
 .tb-mpan-cifra { fill: var(--tb-texto); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; pointer-events: none; }
 .tb-mpan-cifra.is-oscura { fill: var(--tb-superficie); }
+.tb-mpan-nombre { fill: var(--tb-texto-suave); font-weight: var(--pulso-weight-medium); pointer-events: none; }
+.tb-mpan-nombre.is-oscura { fill: color-mix(in srgb, var(--tb-superficie) 88%, transparent); }
 .tb-mpan-ley { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); font-variant-numeric: tabular-nums; }
 .tb-mpan-ley > li { display: inline-flex; align-items: center; gap: 6px; }
 .tb-mpan-ley > li > i { display: inline-block; width: 16px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--tb-borde); }

@@ -31,7 +31,7 @@ const resolver = vi.fn(async (p: PedidoResolver): Promise<RespuestaResolver> => 
   return { revision: t.revision, resultados: Object.fromEntries((p.bloques ?? []).map((id) => [id, RES])), consultas: Object.fromEntries(Object.keys(p.consultas ?? {}).map((id) => [id, RES])) };
 });
 
-function Prueba({ indice }: { indice: number }) {
+function Prueba({ indice, lista = escenas, reducido = true }: { indice: number; lista?: typeof escenas; reducido?: boolean }) {
   const fuente = useFuenteDeEscenasEnVivo({
     tablero: t,
     guardado: t,
@@ -41,7 +41,7 @@ function Prueba({ indice }: { indice: number }) {
     rotulo: (v) => v,
     resolver,
   });
-  return fuente ? <Escenario fuente={fuente} escenas={escenas} indice={indice} movimientoReducido /> : null;
+  return fuente ? <Escenario fuente={fuente} escenas={lista} indice={indice} movimientoReducido={reducido} /> : null;
 }
 
 let host: HTMLDivElement;
@@ -87,5 +87,29 @@ describe("cifras de la escena en la app", () => {
     expect(sueltas.length).toBeGreaterThanOrEqual(2);
     for (const c of sueltas) expect(c.cruce).toBe("M3_edu");
     expect(host.querySelectorAll(".tb-esc-bloque .tb-lam-bloque[data-tipo='cruce']")).toHaveLength(2);
+  });
+
+  it("al partir, la copia del dibujo anterior no se cuenta como gráfico ni deja una animación sin manejar", async () => {
+    // La misma escena, primero sin comparar y después comparada: cada gráfico parte desde su dibujo (con fundido, por
+    // el movimiento reducido) y su copia queda encima mientras dura.
+    const i = escenas.findIndex((e) => e.id === "e_dos_lado");
+    const sin = escenas.map((e, k) => (k === i ? { ...e, estado: { ...e.estado, comparar: null } } : e));
+    const rechazos: unknown[] = [];
+    const alRechazo = (e: PromiseRejectionEvent) => rechazos.push(e.reason);
+    window.addEventListener("unhandledrejection", alRechazo);
+    await act(async () => root.render(<Prueba indice={i} lista={sin} />));
+    await act(async () => new Promise((r) => setTimeout(r, 30)));
+    await act(async () => root.render(<Prueba indice={i} />));
+    await act(async () => new Promise((r) => setTimeout(r, 0)));
+    expect(host.querySelectorAll(".tb-partida-copia").length).toBeGreaterThan(0);
+    expect(host.querySelectorAll(".tb-esc-bloque")).toHaveLength(2);
+    // Un dibujo por gráfico dice su tipo: la copia no.
+    expect(host.querySelectorAll(".tb-lam-bloque[data-tipo]")).toHaveLength(2);
+    // Desmontar en plena partida la corta: sus animaciones se cancelan sin un rechazo sin manejar.
+    act(() => root.unmount());
+    root = createRoot(host);
+    await act(async () => new Promise((r) => setTimeout(r, 20)));
+    window.removeEventListener("unhandledrejection", alRechazo);
+    expect(rechazos).toEqual([]);
   });
 });

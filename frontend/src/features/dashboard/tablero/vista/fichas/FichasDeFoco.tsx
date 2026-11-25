@@ -2,13 +2,17 @@
  * Fila de fichas de condición del marco de un gráfico en foco (diseño, secciones 3 y 6; prototipo, `fichas.js` y `5-foco.css`).
  * Cada ficha es estado y mando: abre su lista o se conmuta. Apagada, dice su causa al pulsarla.
  *
- * Si los valores no caben, "Otro filtro" y "Al lado" quedan en su icono, con su nombre al pasar el puntero o enfocarlas. Sin
+ * Comparando, junto a "Comparar por" van la forma y los grupos del gráfico comparado (`FichasDeComparado.tsx`, "Ver como").
+ *
+ * Si los valores no caben, "Otro filtro" y "Al lado" quedan en su icono, con su nombre al pasar el puntero o enfocarlas; si
+ * ni así caben, también la forma y los grupos. Sin
  * `alPulsar` (la capa que sale) solo se ven. Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components` (lo
  * monta la capacidad en vivo de la app; el visor no lo carga).
  */
 
-import { useLayoutEffect, useRef } from "react";
+import { Fragment, useLayoutEffect, useRef } from "react";
 import { ArrowLeftRight, ChevronDown, Columns2, Filter, Plus, Sigma } from "../../../../../vendor/lucide-react";
+import { FichasDeComparado, useClaveEnFoco } from "./FichasDeComparado";
 import type { FichaDeFoco, IconoDeFicha } from "./modeloDeFichas";
 import "./fichas.css";
 
@@ -23,13 +27,18 @@ export type FichasDeFocoProps = {
 
 export function FichasDeFoco({ fichas, abierta, alPulsar }: FichasDeFocoProps) {
   const fila = useRef<HTMLDivElement | null>(null);
-  const firma = fichas.map((f) => `${f.clave}=${f.valor ?? f.rotulo}`).join("|");
+  const claveComparada = useClaveEnFoco();
+  const firma = `${fichas.map((f) => `${f.clave}=${f.valor ?? f.rotulo}`).join("|")}|${claveComparada ?? ""}`;
   useLayoutEffect(() => {
     const el = fila.current;
     if (!el) return undefined;
+    // La fila no se desborda: primero ceden "Otro filtro" y "Al lado"; si no basta, también la forma y los grupos.
+    const desborda = () => el.scrollWidth > el.clientWidth + 1 || [...el.querySelectorAll<HTMLElement>('.tb-esc-cond[data-ficha^="filtro:"] > .tb-esc-cond-txt')].some((t) => t.scrollWidth > t.clientWidth + 1);
     const medir = () => {
       el.removeAttribute("data-justa");
-      if ([...el.querySelectorAll<HTMLElement>('.tb-esc-cond[data-ficha^="filtro:"] > .tb-esc-cond-txt')].some((t) => t.scrollWidth > t.clientWidth + 1)) el.setAttribute("data-justa", "");
+      if (!desborda()) return;
+      el.setAttribute("data-justa", "");
+      if (desborda()) el.setAttribute("data-justa", "mucho");
     };
     medir();
     const marco = el.closest(".tb-esc-marco");
@@ -45,8 +54,8 @@ export function FichasDeFoco({ fichas, abierta, alPulsar }: FichasDeFocoProps) {
         const apagada = f.causa !== null && !f.llena;
         const texto = f.valor ?? f.rotulo;
         return (
+          <Fragment key={f.clave}>
           <button
-            key={f.clave}
             type="button"
             className="tb-esc-cond"
             data-ficha={f.clave}
@@ -66,6 +75,8 @@ export function FichasDeFoco({ fichas, abierta, alPulsar }: FichasDeFocoProps) {
             </span>
             {f.hecho ? <i className="tb-esc-cond-sw" aria-hidden="true" /> : f.lista ? <ChevronDown aria-hidden="true" className="is-fin" /> : null}
           </button>
+          {f.clave === "comparar" && f.llena ? <FichasDeComparado clave={claveComparada} /> : null}
+          </Fragment>
         );
       })}
     </div>

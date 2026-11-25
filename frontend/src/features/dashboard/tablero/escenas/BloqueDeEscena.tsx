@@ -17,7 +17,7 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { useEffect, useRef, type CSSProperties } from "react";
+import { useContext, useEffect, useRef, type CSSProperties } from "react";
 import { Maximize2 as Maximize } from "../../../../vendor/lucide-react";
 import { armarBateria, opcionesDeLaBateria, type BateriaComparada } from "../bloques/comparado/bateria";
 import { BateriaApilada } from "../bloques/comparado/BateriaApilada";
@@ -26,7 +26,7 @@ import { DonasPorGrupo } from "../bloques/comparado/DonasPorGrupo";
 import { RadarSuperpuesto } from "../bloques/comparado/RadarSuperpuesto";
 import { RadarPaneles } from "../bloques/comparado/RadarPaneles";
 import { ComparadoPorPartes } from "../bloques/comparado/ComparadoPorPartes";
-import { formaPorPartes, listoPorPartes } from "../bloques/comparado/formaPorPartes";
+import { formaPorPartes, listoPorPartes, type ListoPorPartes } from "../bloques/comparado/formaPorPartes";
 import { textoDeLaCausa, textoDeLaSustitucion } from "../bloques/comparado/porPartes";
 import { TablaComparada } from "../bloques/comparado/TablaComparada";
 import { cifrasPorGrupo, indicadorDeLaCifra, type CifrasPorGrupo as Cifras } from "../bloques/comparado/cifras";
@@ -35,7 +35,7 @@ import { CruceComparado } from "../bloques/comparado/CruceComparado";
 import { PuntosPorGrupo } from "../bloques/comparado/PuntosPorGrupo";
 import { EstadoVacio } from "../bloques/estados";
 import { componenteDe } from "../bloques/registro";
-import { conRespaldo, FAMILIA, formaEnLaApp, type FormaComparada, type FormaDibujada, type FormasDeLaEscena, type TipoDeComparar } from "./formaComparada";
+import { conRespaldo, FAMILIA, formaEnLaApp, type FormaComparada, type FormaDeComparar, type FormaDibujada, type FormasDeLaEscena, type TipoDeComparar } from "./formaComparada";
 import { usePartida } from "./usePartida";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import type { Bloque, Celda, MinimoCasos, Resultado } from "../modelo/tipos";
@@ -43,6 +43,9 @@ import type { EntradaResuelta } from "./entradas";
 import type { CargaDeEscena, OpcionDeEscena } from "./fuente";
 import { avisoNoPublicado } from "./fuente";
 import type { LugarDeBloque } from "./reparto";
+import { ContextoDeFormas } from "../vista/fichas/formasEnVivo";
+import { FichasDeComparado } from "../vista/fichas/FichasDeComparado";
+import { firmaDeLaOferta, type GrupoOfrecido, type OfertaDeForma } from "../vista/fichas/modeloDeForma";
 
 export type BloqueDeEscenaProps = {
   entrada: EntradaResuelta;
@@ -84,7 +87,7 @@ export type BloqueDeEscenaProps = {
 
 const CLASE_DE_FORMA = { cifra: " is-cifra", cifras: " is-tres", burbujas: " is-mapa" } as const;
 
-type EntradaComparada = Pick<EntradaResuelta, "comparado" | "vista" | "original"> & Partial<Pick<EntradaResuelta, "porPartes" | "sustituida">>;
+type EntradaComparada = Pick<EntradaResuelta, "comparado" | "vista" | "original"> & Partial<Pick<EntradaResuelta, "porPartes" | "sustituida" | "eleccion">>;
 
 /** Tipos de varias preguntas: una fila por pregunta con la cifra de lo que se compara (`bateria.ts`). */
 const DE_VARIAS: ReadonlySet<TipoDeComparar> = new Set<TipoDeComparar>(["bateria", "radar", "tablaBateria"]);
@@ -101,11 +104,13 @@ export function datosDelComparado(x: EntradaComparada, carga: CargaDeEscena, car
   if (cargaTotal?.estado === "cargando") return null;
   const total = cargaTotal?.estado === "listo" ? cargaTotal.resultado : null;
   const tipo = tipoDeComparar(x.original);
+  // Los grupos que eligió el lector ("Ver como"); sin ellos, los de partida.
+  const pedidos = x.eleccion?.grupos ?? null;
   if (tipo && DE_VARIAS.has(tipo)) {
-    const b = armarBateria(carga.resultado, total, x.original, minimo, rotulos);
+    const b = armarBateria(carga.resultado, total, x.original, minimo, rotulos, pedidos);
     return b ? { r: b.r, datos: b.datos, bateria: b } : null;
   }
-  return { r: carga.resultado, datos: armarComparado(carga.resultado, total, x.original, minimo), bateria: null };
+  return { r: carga.resultado, datos: armarComparado(carga.resultado, total, x.original, minimo, pedidos), bateria: null };
 }
 
 /**
@@ -114,7 +119,7 @@ export function datosDelComparado(x: EntradaComparada, carga: CargaDeEscena, car
  */
 export function formaQueCabe(x: EntradaComparada, carga: CargaDeEscena, lugar: Pick<LugarDeBloque, "w" | "h">, cargaTotal?: CargaDeEscena | null): FormaComparada | null {
   const listo = datosDelComparado(x, carga, cargaTotal, { insuficiente: 0 });
-  return listo ? formaDeLosDatos(x.original, listo, lugar) : null;
+  return listo ? formaDeLosDatos(x.original, listo, lugar, x.eleccion?.forma ?? null) : null;
 }
 
 /** Formas de una batería que necesitan saber qué se compara (la apilada no: dibuja todas las respuestas). */
@@ -123,12 +128,13 @@ const CON_INDICADOR: ReadonlySet<FormaDibujada> = new Set<FormaDibujada>(["punto
 /** Motivo de una batería que no sabe qué respuesta comparar: no se adivina. */
 export const SIN_INDICADOR = "Falta elegir la respuesta que se compara.";
 
-function formaDeLosDatos(original: Bloque | null, listo: Pick<ComparadoListo, "datos" | "bateria">, lugar: Pick<LugarDeBloque, "w" | "h">): FormaComparada | null {
+/** `pedida`: la forma que eligió el lector en "Ver como"; la regla la acepta si se puede (si no, la automática). */
+function formaDeLosDatos(original: Bloque | null, listo: Pick<ComparadoListo, "datos" | "bateria">, lugar: Pick<LugarDeBloque, "w" | "h">, pedida: FormaDeComparar | null = null): FormaComparada | null {
   const tipo = original ? tipoDeComparar(original) : null;
   if (!tipo || !original) return null;
   const multiple = original.tipo === "multiple" || original.consulta?.medida === "multiple";
   const respuestas = listo.bateria ? opcionesDeLaBateria(listo.bateria.partes).length : undefined;
-  const f = formaEnLaApp(contextoDeComparado(tipo, listo.datos, lugar, multiple, respuestas));
+  const f = formaEnLaApp(contextoDeComparado(tipo, listo.datos, lugar, multiple, respuestas), pedida);
   if (listo.bateria && !listo.bateria.que && f.dibujo && CON_INDICADOR.has(f.dibujo)) return { ...f, dibujo: null, enLaApp: false, motivo: SIN_INDICADOR };
   return f;
 }
@@ -138,6 +144,25 @@ export function formaConLaEscena(propia: FormaComparada, comun: FormasDeLaEscena
   const deLaFamilia = comun?.get(FAMILIA[propia.contexto.tipo]) ?? null;
   // Sin forma propia (una batería sin lo que compara), la de la escena tampoco se puede dibujar.
   return deLaFamilia && propia.enLaApp ? formaEnLaApp(propia.contexto, deLaFamilia) : propia;
+}
+
+/**
+ * Lo que un gráfico comparado dice de sí a sus fichas ("Ver como"): la forma que se ve, el contexto de la regla con los
+ * grupos que se ven y todos los grupos de la pregunta. `null` si no se dibuja comparado (o es una sustitución).
+ */
+export function ofertaDelComparado(
+  entrada: Pick<EntradaResuelta, "clave" | "vista" | "porPartes" | "sustituida">,
+  decision: FormaComparada | null,
+  dibujada: FormaDibujada | null,
+  listo: Pick<ComparadoListo, "datos"> | null,
+  porPartes: Pick<ListoPorPartes, "pedido" | "grupos"> | null,
+): OfertaDeForma | null {
+  if (!decision || !dibujada || dibujada === "sustitucion" || entrada.sustituida || !decision.enLaApp || decision.respaldo) return null;
+  const variable = porPartes?.pedido.comparar ?? entrada.vista?.consulta?.cruce ?? null;
+  if (!variable) return null;
+  const grupos: GrupoOfrecido[] = porPartes ? (porPartes.pedido.todos ?? []).map((g) => ({ codigo: g.codigo, etiqueta: g.etiqueta, base: g.base })) : (listo?.datos.todos ?? []).map((g) => ({ codigo: g.codigo, etiqueta: g.etiqueta, base: g.base }));
+  const vistos = porPartes ? porPartes.grupos.map((g) => g.codigo) : (listo?.datos.grupos ?? []).map((g) => g.codigo);
+  return { clave: entrada.clave, variable, contexto: decision.contexto, dibujada, porPartes: porPartes !== null, grupos, vistos };
 }
 
 /** Cómo se marca el lugar de un comparado para el ajuste y el vuelo de la escena. */
@@ -246,9 +271,11 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   const listo = entrada.comparado && contexto && !lugar.tenue ? datosDelComparado(entrada, carga, cargaTotal, contexto.minimo, contexto.rotulos) : null;
   // Lo pedido por partes (grupo por grupo, por ítem o por mapa), con todas sus cifras y su forma (`formaPorPartes.ts`).
   const porPartes = pedido && contexto && !lugar.tenue ? listoPorPartes(pedido, carga, cargaTotal, contexto.minimo) : null;
-  const decisionPorPartes = porPartes && entrada.original ? formaPorPartes(entrada.original, porPartes, lugar) : null;
-  const propia = listo ? formaDeLosDatos(entrada.original, listo, lugar) : null;
-  const conLaEscena = propia ? formaConLaEscena(propia, formaComun) : null;
+  const pedida = entrada.comparado ? (entrada.eleccion?.forma ?? null) : null;
+  const decisionPorPartes = porPartes && entrada.original ? formaPorPartes(entrada.original, porPartes, lugar, pedida) : null;
+  const propia = listo ? formaDeLosDatos(entrada.original, listo, lugar, pedida) : null;
+  // La forma que eligió el lector manda sobre la común de la escena.
+  const conLaEscena = propia ? (pedida && propia.forma === pedida ? propia : formaConLaEscena(propia, formaComun)) : null;
   const { decision: deCruce, cifras } = conLaEscena && listo && entrada.original && contexto ? decisionConCifras(conLaEscena, entrada.original, listo.datos, listo.r, contexto.minimo) : { decision: conLaEscena, cifras: null };
   const decision = decisionPorPartes ?? deCruce;
   const conDatos = sustituida ? carga.estado === "listo" : listo !== null || porPartes !== null;
@@ -265,14 +292,32 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
     movimientoReducido: contexto?.movimientoReducido ?? true,
     activa: !lugar.tenue && !oculto,
   });
+  // "Ver como": lo que este gráfico comparado dice de sí a sus fichas (su forma, su contexto y sus grupos).
+  const formas = useContext(ContextoDeFormas);
+  const oferta = formas && !lugar.tenue && !oculto && !sinDibujo && conDatos ? ofertaDelComparado(entrada, decision, formaDibujada, listo, porPartes) : null;
+  const ofertaRef = useRef(oferta);
+  ofertaRef.current = oferta;
+  const firma = oferta ? firmaDeLaOferta(oferta) : "";
+  const informar = formas?.informar;
+  const claveDeEntrada = entrada.clave;
+  useEffect(() => {
+    informar?.(claveDeEntrada, ofertaRef.current);
+  }, [informar, firma, claveDeEntrada]);
+  useEffect(() => () => informar?.(claveDeEntrada, null), [informar, claveDeEntrada]);
+  const fichas = oferta && formas?.foco === null ? (
+    <span className="tb-esc-bloque-fichas" role="group" aria-label="Forma y grupos">
+      <FichasDeComparado clave={entrada.clave} />
+    </span>
+  ) : null;
   // La pregunta por su rótulo corto; sin él, sin nombrarla (el nombre interno no se muestra).
   const rotuloDe = (v: string): string => contexto?.rotulos[v] ?? contexto?.rotulosDeFiltros?.[v] ?? "esa pregunta";
   const notaDeComparar = !entrada.comparado && entrada.causaSinComparar ? textoDeLaCausa(entrada.causaSinComparar, rotuloDe) : sustituida ? textoDeLaSustitucion(sustituida, rotuloDe) : null;
   const notaVisible = nota ?? notaDeComparar ?? (sinDibujo ? decision.motivo : null);
-  const cabeza = rotulo || notaVisible ? (
+  const cabeza = rotulo || notaVisible || fichas ? (
     <span className="tb-esc-bloque-cab">
       {rotulo ? <span className="tb-esc-rot">{rotulo}</span> : null}
       {notaVisible ? <span className="tb-esc-nota">{notaVisible}</span> : null}
+      {fichas}
     </span>
   ) : null;
   const { vista, original } = entrada;
@@ -335,7 +380,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       {cabeza}
       <div className="tb-lam-bloque" data-tipo={dibujo.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
         {formaDibujada && porPartes && !sinDibujo ? (
-          <ComparadoPorPartes bloque={dibujo} carga={cargaDibujo} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} listo={porPartes} forma={formaDibujada} original={original} ancho={lugar.w} />
+          <ComparadoPorPartes bloque={dibujo} carga={cargaDibujo} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} listo={porPartes} forma={formaDibujada} original={original} ancho={lugar.w} alto={lugar.h} />
         ) : formaDibujada && listo ? (
           <ComparadoDibujado forma={formaDibujada} props={{ bloque: dibujo, carga: cargaDibujo, contexto, resaltado: resaltadoDelBloque, alResaltar }} listo={listo} cifras={cifras} original={original} ancho={lugar.w} />
         ) : (

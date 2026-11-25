@@ -54,6 +54,7 @@ export function RadarPaneles({ bloque, carga, contexto, bateria, ancho }: RadarP
       contenido: (
         <span className="tb-rpan">
           <span className="tb-rpan-dibujo">
+            <span className="tb-rpan-lienzo">
             <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
               {[0.25, 0.5, 0.75, 1].map((f) => (
                 <polygon key={f} className="tb-rsup-anillo" points={datos.filas.map((_x, i) => punto(i, n, f)).map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")} />
@@ -65,6 +66,18 @@ export function RadarPaneles({ bloque, carga, contexto, bateria, ancho }: RadarP
               <Contorno vals={total} clase="tb-rsup-serie is-total is-tenue" />
               <Contorno vals={celdas.map(posicion)} clase={`tb-rsup-serie is-panel${s.chica ? " is-chica" : ""}`} />
             </svg>
+            {/* El nombre de cada eje alrededor del dibujo, como en el prototipo (`telar`, con rótulos). */}
+            {datos.filas.map((f, i) => {
+              const p = punto(i, n, 1.2);
+              const c = Math.cos(angulo(i, n));
+              const alinear = Math.abs(c) < 0.25 ? "centro" : c > 0 ? "izquierda" : "derecha";
+              return (
+                <span key={`${f.codigo ?? "x"}-${i}`} className="tb-rsup-rot tb-rpan-rot-eje" data-alinear={alinear} style={{ left: `${p.x}%`, top: `${p.y}%` }} title={f.etiqueta} aria-hidden="true">
+                  {f.etiqueta}
+                </span>
+              );
+            })}
+            </span>
           </span>
           <span className="tb-rpan-tabla">
             {datos.filas.map((f, i) => (

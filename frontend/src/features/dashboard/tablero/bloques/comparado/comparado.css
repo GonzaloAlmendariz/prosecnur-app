@@ -64,14 +64,16 @@
 .tb-comparado-nota-chica > i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; background-color: var(--tb-texto-tenue); }
 
 /* --- Cuerpo de las barras pegadas, como el prototipo (`dibujo-barras.js`, `D.pegadas`): la leyenda de grupos arriba,
-   barras gruesas de cada grupo una contra otra (1 u entre ellas) y su cifra en negrita al lado. --- */
+   barras gruesas de cada grupo una contra otra (1 u entre ellas) y su cifra en negrita al lado. El cuerpo es el de las
+   barras sin comparar (`bloques.css`, "Cuerpo de las barras"): donde un bloque fija su grosor, su radio o la letra de
+   su cifra, el comparado los lee con `var()`; en una lámina, que no los fija, valen los de aquí. Una sola definición. --- */
 .tb-comparado-ley[data-larga="si"] { order: 0; display: flex; margin: 0 0 12px; }
 .tb-lam-bloque .tb-comparado-pegadas { row-gap: 14px; }
 .tb-lam-bloque .tb-comparado-pegadas .tb-agrupada-barras { gap: 1px; }
-.tb-lam-bloque .tb-comparado-pegadas .tb-agrupada-fila > .tb-agrupada-pista { height: 1.35em; border-radius: 3px; }
-.tb-lam-bloque .tb-comparado-pegadas .tb-agrupada-fila .tb-agrupada-relleno { border-radius: 3px; }
+.tb-lam-bloque .tb-comparado-pegadas .tb-agrupada-fila > .tb-agrupada-pista { height: var(--tb-barra-grosor, 1.35em); border-radius: var(--tb-barra-radio, 3px); }
+.tb-lam-bloque .tb-comparado-pegadas .tb-agrupada-fila .tb-agrupada-relleno { border-radius: var(--tb-barra-radio, 3px); }
 .tb-lam-bloque .tb-comparado-pegadas .tb-agrupada-fila > small {
-  font-size: calc(1.05 * var(--pulso-type-body-size));
+  font-size: var(--tb-barra-cifra-tamano, calc(1.05 * var(--pulso-type-body-size)));
   font-weight: var(--pulso-weight-bold);
   line-height: 1.2;
   color: var(--tb-texto);

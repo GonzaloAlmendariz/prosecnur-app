@@ -19,7 +19,7 @@ import { filasDeBarras } from "../Barras";
 import { situacionDelResultado } from "../causas";
 import { filasConGrupos, ID_OTROS } from "../grupos";
 import { gruposConCasos } from "../gruposSinCasos";
-import { opcionesDe, type EscalaDelIndicador, type Segmento } from "../indicador";
+import { opcionesDe, segmentosDe, type EscalaDelIndicador, type Segmento } from "../indicador";
 import { gruposElegidos, type ContextoDeForma, type TipoDeComparar } from "../../escenas/formaComparada";
 
 export type GrupoComparado = Segmento & {
@@ -51,6 +51,8 @@ export type DatosComparados = {
   resultadoTotal?: Resultado | null;
   /** Escala de las cifras de las filas: proporción (de partida) o promedio, en una batería o un radar de promedios. */
   escala?: EscalaDelIndicador;
+  /** Todos los grupos de la pregunta de comparar, con y sin casos, en el orden del cuestionario ("Ver como", grupos). */
+  todos?: Segmento[];
 };
 
 const TIPOS_DE_OPCIONES = new Set<string>(["barras", "multiple", "ranking", "tabla"]);
@@ -123,10 +125,13 @@ function filasDelTotal(original: Bloque, total: Resultado): FilaComparada[] {
   return celdas.map((c) => ({ codigo: c.codigo, etiqueta: c.etiqueta || "Sin rótulo", total: c }));
 }
 
-export function armarComparado(r: Resultado, total: Resultado | null, original: Bloque, minimo: Pick<MinimoCasos, "insuficiente">): DatosComparados {
+/**
+ * `pedidos`: los grupos que eligió el lector en la ficha de grupos (dos o más con casos); sin ellos, los de partida.
+ */
+export function armarComparado(r: Resultado, total: Resultado | null, original: Bloque, minimo: Pick<MinimoCasos, "insuficiente">, pedidos: readonly string[] | null = null): DatosComparados {
   const { con, sin } = gruposConCasos(r);
   // Un grupo sin base conocida (paquete anterior) cuenta como con casos y queda al final al elegir.
-  const elegidos = new Set(gruposElegidos(con.map((s) => ({ cod: s.codigo, base: s.base ?? 0.5 }))).map((x) => x.cod));
+  const elegidos = new Set(gruposElegidos(con.map((s) => ({ cod: s.codigo, base: s.base ?? 0.5 })), pedidos).map((x) => x.cod));
   const dibujados = elegidos.size ? con.filter((s) => elegidos.has(s.codigo)) : con;
   return {
     filas: total ? filasDelTotal(original, total) : filasDelCruce(r),
@@ -136,6 +141,7 @@ export function armarComparado(r: Resultado, total: Resultado | null, original: 
     conCasos: con.length,
     total: total ? { rotulo: total.corte.length ? "Total con el filtro" : "Total del estudio", base: total.base } : null,
     resultadoTotal: total,
+    todos: segmentosDe(r),
   };
 }
 

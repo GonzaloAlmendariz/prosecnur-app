@@ -268,6 +268,18 @@ describe("la forma en la app (tandas 1 a 6)", () => {
   });
 });
 
+describe("la forma pedida en Ver como (tanda 7)", () => {
+  it("la pedida se dibuja si la regla la admite; si no, la automática", () => {
+    expect(formaEnLaApp(enFoco("barras", 2, { k: 5 }), "puntos")).toMatchObject({ forma: "puntos", dibujo: "puntos", enLaApp: true });
+    // La tabla comparada lee el mismo cruce que las barras: se dibuja también en barras, dona, escala y radar.
+    expect(formaEnLaApp(enFoco("barras", 2, { k: 5 }), "tabla")).toMatchObject({ forma: "tabla", dibujo: "tabla", respaldo: false });
+    expect(esDibujadaEn("tabla", "dona") && esDibujadaEn("tabla", "escala") && esDibujadaEn("tabla", "radar")).toBe(true);
+    expect(esDibujadaEn("tabla", "lineas")).toBe(false);
+    // Barras pegadas con 8 grupos: "Hasta 4 grupos."; se queda la automática.
+    expect(formaEnLaApp(enFoco("barras", 8, { k: 5 }), "pegadas")).toMatchObject({ forma: "calor", dibujo: "calor" });
+  });
+});
+
 describe("forma común de la escena", () => {
   const f = (c: ContextoDeForma) => formaEnLaApp(c);
   it("dos gráficos de la misma familia toman la misma forma; si uno necesita el mapa de calor, los dos", () => {

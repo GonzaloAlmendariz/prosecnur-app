@@ -13,7 +13,7 @@
 
 import type { CargaDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, MinimoCasos, Resultado } from "../../modelo/tipos";
-import { formaEnLaApp, type FormaComparada, type TipoDeComparar } from "../../escenas/formaComparada";
+import { formaEnLaApp, type FormaComparada, type FormaDeComparar, type TipoDeComparar } from "../../escenas/formaComparada";
 import { columnasDelCalor } from "../MapaCalor";
 import { tipoDeComparar, type DatosComparados } from "./comparado";
 import { gruposConSuResultado, type GrupoConResultado, type GrupoSinCasos, type PedidoPorPartes } from "./porPartes";
@@ -70,7 +70,8 @@ function filasDe(tipo: TipoDeComparar, listo: ListoPorPartes): number {
 }
 
 /** La forma del gráfico pedido por partes en su lugar. */
-export function formaPorPartes(original: Bloque, listo: ListoPorPartes, lugar: { w: number; h: number }): FormaComparada | null {
+/** `pedida`: la forma que eligió el lector en "Ver como"; la regla la acepta si se puede (si no, la automática). */
+export function formaPorPartes(original: Bloque, listo: ListoPorPartes, lugar: { w: number; h: number }, pedida: FormaDeComparar | null = null): FormaComparada | null {
   const tipo = tipoPorPartes(original);
   if (!tipo) return null;
   const g = gruposDe(listo);
@@ -90,7 +91,7 @@ export function formaPorPartes(original: Bloque, listo: ListoPorPartes, lugar: {
     columnas: k,
     items: tipo === "fila" ? k : undefined,
   };
-  const f = formaEnLaApp(contexto);
+  const f = formaEnLaApp(contexto, pedida);
   // El cruce y el mapa de calor se pidieron grupo por grupo porque caben en paneles (`entradas.ts`): se dibujan así.
   if (SIEMPRE_EN_PANELES.has(tipo) && f.dibujo !== "paneles") return { ...f, forma: "paneles", dibujo: "paneles", respaldo: false, enLaApp: true, motivo: null, tanda: null };
   return f;

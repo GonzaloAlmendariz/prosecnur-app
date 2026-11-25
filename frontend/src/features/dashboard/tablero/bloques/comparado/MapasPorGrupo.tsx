@@ -1,9 +1,10 @@
 /**
  * Mapa comparado en paneles (tanda 6 del diseño de comparar gráficos; prototipo `dibujo-plano.js`, `mapaPaneles`,
- * captura `01-hoja-mapa`): el Total primero, separado por un filete; a su derecha, un mapa por grupo, todos del mismo
- * tamaño, con la cifra de cada área (su nombre, en el detalle y en la tabla equivalente: en un panel no cabe junto a
- * la cifra). Una sola leyenda abajo: las clases de color salen de las cifras de todos los mapas juntos, así un mismo
- * tono es la misma cifra en cualquier panel.
+ * captura `01-hoja-mapa`): el Total primero, más chico y separado por un filete; a su derecha, un mapa por grupo, todos
+ * del mismo tamaño, que llenan el ancho y el alto del lugar (un bloque no deja vacío interior). Cada área lleva su
+ * nombre y su cifra cuando caben; si no, solo la cifra (el nombre va en el detalle y en la tabla equivalente). Una sola
+ * leyenda abajo: las clases de color salen de las cifras de todos los mapas juntos, así un mismo tono es la misma cifra
+ * en cualquier panel.
  *
  * Las cifras de cada grupo son las del mapa pedido por id con el grupo como filtro declarado (consulta M); en la
  * cobertura, la parte de la muestra del grupo en cada área. Un área con base pequeña va con trama.
@@ -37,8 +38,24 @@ const esPromedio = (t: TerritorioDelResultado) => t.cifra?.tipo === "promedio";
 const textoDe = (v: number, t: TerritorioDelResultado) => (esPromedio(t) ? formatoDecimal(v, 2) : formatoPorcentaje(v));
 const ANCHO = 600;
 
-/** Un mapa de un panel: las áreas del estudio con el tono de su clase común y su cifra; el nombre, en el detalle. */
-function MapaDePanel({ t, geo, clases, trama, insuficiente }: { t: TerritorioDelResultado; geo: GeoDelTablero; clases: readonly ClaseDelMapa[]; trama: string; insuficiente: number }) {
+/**
+ * Letra de los rótulos de un área, en unidades de lámina, como el prototipo (`unMapa`): crece con el mapa entre 14 y 22
+ * (la cifra) y entre 14 y 17 (el nombre). `ancho`: lo que mide el mapa en la lámina.
+ */
+export function letraDelMapa(ancho: number): { cifra: number; nombre: number } {
+  const esc = ancho / 534;
+  return { cifra: Math.max(14, Math.min(22, 24 * esc)), nombre: Math.max(14, Math.min(17, 20 * esc)) };
+}
+
+/** ¿Cabe el nombre del área sobre su cifra? En unidades del dibujo: su ancho y su alto, y la letra de cada rótulo. */
+export const cabeElNombre = (nombre: string, area: { w: number; h: number }, letra: { cifra: number; nombre: number }): boolean =>
+  nombre.length * 0.56 * letra.nombre <= area.w * 0.86 && area.h >= 2.3 * letra.cifra;
+
+/**
+ * Un mapa de un panel: las áreas del estudio con el tono de su clase común, su cifra y, si cabe, su nombre encima.
+ * `ancho`: lo que mide el mapa en la lámina (para su letra); `conNombres`: el Total chico va solo con cifras.
+ */
+function MapaDePanel({ t, geo, clases, trama, insuficiente, ancho: anchoEnLamina, conNombres }: { t: TerritorioDelResultado; geo: GeoDelTablero; clases: readonly ClaseDelMapa[]; trama: string; insuficiente: number; ancho: number; conNombres: boolean }) {
   const porUbigeo = useMemo(() => new Map(t.areas.map((a) => [a.ubigeo, a])), [t.areas]);
   const caja = vistaDelEstudio(geo, new Set(porUbigeo.keys()), 0.04) ?? cajaDeAnillos(geo.areas.flatMap((a) => a.anillos));
   if (!caja) return null;
@@ -68,15 +85,29 @@ function MapaDePanel({ t, geo, clases, trama, insuficiente }: { t: TerritorioDel
             const v = cifraDelArea(a, t);
             if (v === null) return null;
             const i = claseDe(v, clases);
-            // La cifra en unidades del dibujo: crece con el mapa y nunca pasa el ancho de su área.
-            const ancho = Math.abs(p.x(k[2]) - p.x(k[0]));
-            const letra = Math.max(9, Math.min(30, ancho * 0.24));
+            // Los rótulos en unidades del dibujo: la letra del prototipo para el tamaño del mapa en la lámina, sin pasar
+            // el ancho de su área.
+            const area = { w: Math.abs(p.x(k[2]) - p.x(k[0])), h: Math.abs(p.y(k[1]) - p.y(k[3])) };
+            const enLamina = letraDelMapa(anchoEnLamina);
+            const porUnidad = ANCHO / Math.max(1, anchoEnLamina);
+            const letra = { cifra: Math.min(enLamina.cifra * porUnidad, Math.max(9, area.w * 0.3)), nombre: enLamina.nombre * porUnidad };
             const nombre = (a.etiqueta ?? "").trim() || g.nombre;
+            const conNombre = conNombres && cabeElNombre(nombre, area, letra);
+            const oscura = i >= 0 && clases[i].tono >= 4 ? " is-oscura" : "";
+            const x = p.x(c[0]).toFixed(1);
+            const y = p.y(c[1]);
             return (
-              <text key={`c${g.ubigeo}`} className={`tb-mpan-cifra${i >= 0 && clases[i].tono >= 4 ? " is-oscura" : ""}`} x={p.x(c[0]).toFixed(1)} y={p.y(c[1]).toFixed(1)} fontSize={letra.toFixed(1)} textAnchor="middle" dominantBaseline="central">
+              <g key={`c${g.ubigeo}`}>
                 <title>{`${nombre}: ${textoDe(v, t)}`}</title>
-                {textoDe(v, t)}
-              </text>
+                {conNombre ? (
+                  <text className={`tb-mpan-nombre${oscura}`} x={x} y={(y - letra.cifra * 0.55).toFixed(1)} fontSize={letra.nombre.toFixed(1)} textAnchor="middle" dominantBaseline="central">
+                    {nombre}
+                  </text>
+                ) : null}
+                <text className={`tb-mpan-cifra${oscura}`} x={x} y={(conNombre ? y + letra.cifra * 0.6 : y).toFixed(1)} fontSize={letra.cifra.toFixed(1)} textAnchor="middle" dominantBaseline="central">
+                  {textoDe(v, t)}
+                </text>
+              </g>
             );
           })}
         </svg>
@@ -85,7 +116,22 @@ function MapaDePanel({ t, geo, clases, trama, insuficiente }: { t: TerritorioDel
   );
 }
 
-export type MapasPorGrupoProps = BloqueProps & { listo: ListoPorPartes; ancho: number };
+export type MapasPorGrupoProps = BloqueProps & { listo: ListoPorPartes; ancho: number; alto?: number };
+
+/**
+ * La rejilla de los mapas (prototipo, `mapaPaneles`): qué parte del ancho toma el Total (más chico, a la izquierda) y en
+ * cuántas columnas y filas van los grupos. Con 4 grupos, 2 x 2 y el Total más grande; con 2 o 3, en una fila.
+ */
+export function rejillaDeMapas(grupos: number, ancho: number): { total: number; columnas: number; filas: number } {
+  const columnas = grupos === 4 ? 2 : Math.max(1, Math.min(3, grupos));
+  const filas = Math.ceil(Math.max(1, grupos) / columnas);
+  const total = grupos === 4 ? 350 / 1136 : grupos === 3 ? 206 / 1136 : ancho > 1000 ? 240 / 1136 : 200 / 909;
+  return { total, columnas, filas };
+}
+
+/** Lo que ocupan en la lámina, fuera de los mapas: cabecera de cada panel, leyenda, notas y márgenes del bloque. */
+const RESTO_DEL_ALTO = 118;
+const CABECERA_DE_PANEL = 46;
 
 /** Las clases comunes: las de las cifras de todos los mapas (Total y grupos), sin las de base pequeña. */
 /** ¿El área tiene base pequeña? En la cobertura no aplica: su cifra es la parte de la muestra. */
@@ -102,7 +148,7 @@ export function clasesComunes(territorios: readonly TerritorioDelResultado[], in
   return clasesDelMapa(valores, 5, territorios[0]?.cifra?.tipo !== "promedio");
 }
 
-export function MapasPorGrupo({ bloque, contexto, listo, ancho }: MapasPorGrupoProps) {
+export function MapasPorGrupo({ bloque, contexto, listo, ancho, alto = 0 }: MapasPorGrupoProps) {
   const trama = `tb-trama-${useId().replace(/:/g, "")}`;
   const geo = contexto.geo ?? null;
   const total = listo.total;
@@ -111,12 +157,15 @@ export function MapasPorGrupo({ bloque, contexto, listo, ancho }: MapasPorGrupoP
   const clases = clasesComunes(territorios, contexto.minimo.insuficiente);
   const datos = datosDePartes(listo);
   const pie = total?.base != null ? `${rotuloDelTotal(total)}, ${formatoCasos(total.base)}` : null;
-  const panel = (t: TerritorioDelResultado | null | undefined) =>
-    t && geo ? <MapaDePanel t={t} geo={geo} clases={clases} trama={trama} insuficiente={contexto.minimo.insuficiente} /> : <EstadoVacio titulo="Sin mapa" detalle="Este grupo no trae sus áreas." />;
-  const paneles: PanelDeGrupo[] = [
-    ...(total && tTotal ? [{ clave: "total", nombre: rotuloDelTotal(total), base: total.base, chica: false, total: true, contenido: panel(tTotal) }] : []),
-    ...listo.grupos.map((g) => ({ clave: g.codigo, nombre: g.etiqueta, base: g.base, chica: g.chica, contenido: panel(g.r.territorio) })),
-  ];
+  const rejilla = rejillaDeMapas(listo.grupos.length, ancho);
+  // Lo que mide cada mapa en la lámina, para su letra: el ancho de su columna o lo que deja el alto, el menor.
+  const altoDeMapa = Math.max(120, (alto - RESTO_DEL_ALTO) / rejilla.filas - CABECERA_DE_PANEL);
+  const anchoDeGrupo = Math.min((ancho * (1 - rejilla.total) - 36 - 24 * (rejilla.columnas - 1)) / rejilla.columnas, alto > 0 ? altoDeMapa * 1.43 : Infinity);
+  const anchoDelTotal = ancho * rejilla.total - 18;
+  const panel = (t: TerritorioDelResultado | null | undefined, anchoDelMapa: number, conNombres: boolean) =>
+    t && geo ? <MapaDePanel t={t} geo={geo} clases={clases} trama={trama} insuficiente={contexto.minimo.insuficiente} ancho={anchoDelMapa} conNombres={conNombres} /> : <EstadoVacio titulo="Sin mapa" detalle="Este grupo no trae sus áreas." />;
+  const delTotal: PanelDeGrupo | null = total && tTotal ? { clave: "total", nombre: rotuloDelTotal(total), base: total.base, chica: false, total: true, contenido: panel(tTotal, anchoDelTotal, rejilla.filas > 1) } : null;
+  const paneles: PanelDeGrupo[] = listo.grupos.map((g) => ({ clave: g.codigo, nombre: g.etiqueta, base: g.base, chica: g.chica, contenido: panel(g.r.territorio, anchoDeGrupo, true) }));
   const promedio = tTotal ? esPromedio(tTotal) : false;
   const areas = tTotal?.areas ?? [];
   const eq = {
@@ -135,15 +184,33 @@ export function MapasPorGrupo({ bloque, contexto, listo, ancho }: MapasPorGrupoP
       {!geo ? (
         <EstadoVacio titulo="Sin mapa" detalle={contexto.errorDeGeo ?? "Faltan los contornos del territorio."} />
       ) : (
-        <div className="tb-paneles-marco is-mapas">
+        <div className="tb-paneles-marco is-mapas" style={alto > 0 ? ({ "--tb-mpan-alto": `${alto - RESTO_DEL_ALTO}px` } as CSSProperties) : undefined}>
           <DefinicionDeTrama id={trama} />
-          <PanelesPorGrupo paneles={paneles} ancho={ancho} className="is-mapas" />
+          <div className="tb-mpan" style={{ "--tb-mpan-total": `${(rejilla.total * 100).toFixed(2)}%` } as CSSProperties} data-qa-geometry-group="comparado-mapas" data-qa-geometry-contract="intrinsic">
+            {delTotal ? <PanelDelTotal panel={delTotal} /> : null}
+            <PanelesPorGrupo paneles={paneles} ancho={ancho} columnas={rejilla.columnas} className="is-mapas" />
+          </div>
           <Leyenda clases={clases} promedio={promedio} cobertura={tTotal?.cifra?.tipo === "cobertura"} contexto={contexto} conTrama={territorios.some((t) => t.areas.some((a) => areaChica(a, t, contexto.minimo.insuficiente)))} />
           <NotasDelComparado datos={datos} contexto={contexto} trama />
           <TablaEquivalente titulo="Cifras de los mapas comparados" columnas={eq.columnas} filas={eq.filas} />
         </div>
       )}
     </BloqueMarco>
+  );
+}
+
+/** El Total, a la izquierda y más chico, centrado en el alto de los grupos. */
+function PanelDelTotal({ panel }: { panel: PanelDeGrupo }) {
+  return (
+    <section className="tb-paneles-panel is-total tb-mpan-total" aria-label={panel.base !== null ? `${panel.nombre}, ${formatoCasos(panel.base)}` : panel.nombre} data-cmp-panel="total">
+      <header className="tb-paneles-cab">
+        <b className="tb-paneles-nombre" title={panel.nombre}>
+          {panel.nombre}
+        </b>
+        {panel.base !== null ? <small className="tb-paneles-casos">{formatoCasos(panel.base)}</small> : null}
+      </header>
+      <div className="tb-paneles-cuerpo">{panel.contenido}</div>
+    </section>
   );
 }
 

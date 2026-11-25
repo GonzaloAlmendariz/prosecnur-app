@@ -23,6 +23,7 @@ import type { Celda, Escena, Recorrido, Resultado, Tablero } from "../modelo/tip
 import type { DatosDelEstudio } from "../vista/maquetas/comun";
 import type { AccionDelBuscador, HechoEnVivo } from "../vista/accionesDelBuscador";
 import type { FichaDeFoco } from "../vista/fichas/modeloDeFichas";
+import type { EleccionDeForma } from "../vista/fichas/modeloDeForma";
 import type { HechoDelMenu, ModeloDelMenu } from "../vista/opcion/modeloDelMenu";
 import type { TarjetaParaDibujar } from "../modelo/tarjetaDeDiferencias";
 import type { NivelDePresentar } from "../modelo/exploracion";
@@ -89,10 +90,21 @@ export type FuenteDeEscenas = {
    */
   gruposDe?: (variable: string) => readonly { codigo: string; etiqueta: string | null; n: number }[] | null;
   /**
+   * Responder en vivo: la forma y los grupos que eligió el lector para cada gráfico comparado ("Ver como"), por la clave
+   * de su entrada, y cómo cambiarlos. Viven mientras dura la respuesta; no se guardan en la escena.
+   */
+  formas?: FormasDeLaFuente;
+  /**
    * La escena se dibuja para editarla (el escenario de la vista de armado): un elemento sin contenido todavía, como
    * una cita recién añadida, se muestra con su texto de sitio para poder elegirlo. Fuera de la edición no se dibuja.
    */
   edicion?: boolean;
+};
+
+/** Lo elegido en "Ver como" en la escena que está en pantalla, y cómo cambiarlo. */
+export type FormasDeLaFuente = {
+  elecciones: Readonly<Record<string, EleccionDeForma>>;
+  elegir: (clave: string, eleccion: EleccionDeForma | null) => void;
 };
 
 // --- Responder en vivo ---------------------------------------------------------------------------
