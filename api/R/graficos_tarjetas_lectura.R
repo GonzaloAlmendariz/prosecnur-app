@@ -169,9 +169,9 @@
       .lam_forma_borde(lz, ox + l * z, oy + t * z, w * z, h * z, fill = fill, borde = borde, borde_pt = pt * z, punteado = punteado,
                        geom = if (radio > 0) "roundRect" else "rect", radio = radio * z, nombre = nombre)
     },
-    txt = function(s, l, t, w, h, size, color, bold = FALSE, align = "left", nombre = "tarjeta:texto") {
+    txt = function(s, l, t, w, h, size, color, bold = FALSE, align = "left", nombre = "tarjeta:texto", una_linea = FALSE) {
       .lam_txt(lz, s, ox + l * z - 0.1, oy + t * z - 0.05, w * z + 0.2, h * z + 0.1, size * z, color, bold = bold, align = align,
-               nombre = nombre)
+               nombre = nombre, una_linea = una_linea)
     },
     tri = function(x, yc, dir, fragil) .lam_tarjeta_triangulo(lz, ox + x * z, oy + yc * z, dir, fragil, alto = 0.075 * z)
   )

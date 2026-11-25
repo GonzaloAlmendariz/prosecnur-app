@@ -127,8 +127,8 @@
       .lam_forma_borde(lz, l, t, w, h, fill = fill, borde = borde, borde_pt = pt, punteado = punteado,
                        geom = if (radio > 0) "roundRect" else "rect", radio = radio, nombre = nombre)
     },
-    txt = function(s, l, t, w, h, size, color, bold = FALSE, align = "left", nombre = "tarjeta:texto") {
-      .lam_txt(lz, s, l - 0.1, t - 0.05, w + 0.2, h + 0.1, size, color, bold = bold, align = align, nombre = nombre)
+    txt = function(s, l, t, w, h, size, color, bold = FALSE, align = "left", nombre = "tarjeta:texto", una_linea = FALSE) {
+      .lam_txt(lz, s, l - 0.1, t - 0.05, w + 0.2, h + 0.1, size, color, bold = bold, align = align, nombre = nombre, una_linea = una_linea)
     },
     tri = function(x, yc, dir, fragil) .lam_tarjeta_triangulo(lz, x, yc, dir, fragil)
   )
@@ -172,10 +172,15 @@
   renglon <- function(nombre, p, color_barra, color_txt, negrita, color_nombre, nombre_negrita, dir = NULL, fragil = FALSE,
                       alto = .lam_tarjeta_alto_renglon(nombre, m), clase = "grupo", cifra = NULL) {
     if (isTRUE(m$apilada)) {
-      # El nombre en su renglón, alineado a la izquierda; la barra y la cifra debajo.
+      # El nombre en su renglón, alineado a la izquierda; la barra y la cifra debajo. El nombre va ya partido en las
+      # líneas que se contaron y el cuadro no lo vuelve a partir: el conteo lleva una holgura del 5 % (PowerPoint compone
+      # más angosto que la tinta medida) y un nombre en la frontera salía con una línea más en LibreOffice, que caía
+      # sobre la barra (CCSS v7.35, láminas 44 y 54: "Algún padre o tutor con estudios universitarios").
       lin <- .lam_tarjeta_lineas_nombre(nombre, m)
-      b$txt(nombre, x0, y, wi, lin * m$pt_nombre * 1.2 / 72, m$pt_nombre, color_nombre, bold = nombre_negrita,
-            nombre = paste0("tarjeta:", clase, ":rotulo"))
+      partido <- .lam_partir_tinta(nombre, m$wi * .TARJETA_TINTA_TITULO + 0.22, m$pt_nombre, TRUE)
+      fiel <- length(strsplit(partido, "\n", fixed = TRUE)[[1]]) == lin   # con el tope de 3 líneas no siempre coincide
+      b$txt(if (fiel) partido else nombre, x0, y, wi, lin * m$pt_nombre * 1.2 / 72, m$pt_nombre, color_nombre, bold = nombre_negrita,
+            nombre = paste0("tarjeta:", clase, ":rotulo"), una_linea = fiel)
       y <<- y + lin * m$alto_nombre; alto <- alto - lin * m$alto_nombre
     } else {
       h_n <- m$pt_nombre * 1.2 / 72 * .lam_tarjeta_lineas_nombre(nombre, m)
@@ -328,7 +333,11 @@
   op <- options(prosecnur.lam_reserva_derecha = .lam_tarjetas_reserva(L, t$tipo))
   on.exit(options(op), add = TRUE)
   op_esc <- options(prosecnur.lam_escala_tarjetas = if (identical(t$tipo, "bateria"))
-    list(filas = vapply(t$tarjetas, function(tj) as.character(tj$fila %||% "")[1], ""), reserva = .lam_tarjetas_reserva(L, t$tipo), arriba = arriba))
+    list(filas = vapply(t$tarjetas, function(tj) as.character(tj$fila %||% "")[1], ""), reserva = .lam_tarjetas_reserva(L, t$tipo), arriba = arriba,
+         # Para partir la batería si sus tarjetas no caben (lamina_escala_partir_por_tarjetas.R): el alto de cada una
+         # anclada, con el ancho con que se dibujará, y el alto del panel.
+         partir = isTRUE(t$opcion$partir_lamina), alto_panel = y1 - y0,
+         altos = vapply(t$tarjetas, .lam_tarjeta_alto, numeric(1), w = L$wp, cortos = cortos, tipo = t$tipo, con_fila = FALSE)))
   on.exit(options(op_esc), add = TRUE)
   # La leyenda de la escala corre a todo el ancho, también bajo el panel: en el ancho acotado pedía dos renglones y
   # pisaba la última fila (CCSS, batería de gobierno).

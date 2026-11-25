@@ -21,7 +21,11 @@ test_that("el indicador se nombra con lo común de sus categorías, o con el dec
   expect_identical(.tarjetas_encabezado(t), "Claude: todos los días")   # Word y panel: fila e indicador, sin punto medio (registro formal, v7.23)
   expect_identical(.tarjetas_encabezado(list(fila = "Otras herramientas (Copilot, entre otros).", indicador = "Todos los días")),
                    "Otras herramientas (Copilot, entre otros): todos los días")   # sin «.:»
-  expect_identical(.tarjetas_encabezado(t, con_fila = FALSE), "Todos los días")            # anclada: la premisa ya está en el eje
+  # Anclada a su premisa, con indicador: el encabezado también la nombra. "Todos los días" a secas no decía de qué
+  # herramienta y la lámina de CCSS tenía tres tarjetas con ese mismo título (Gonzalo, 2026-11-25).
+  expect_identical(.tarjetas_encabezado(t, con_fila = FALSE), "Claude: todos los días")
+  # Sin indicador (la batería con columna de Top Two Box), la tarjeta anclada sigue sin encabezado.
+  expect_null(.tarjetas_encabezado(list(fila = "Claude"), con_fila = FALSE))
   expect_null(.tarjetas_encabezado(list(fila = "Claude"), con_fila = FALSE))               # con columna, como siempre
   expect_identical(.tarjetas_encabezado(list(fila = "Claude")), "Claude")
 })

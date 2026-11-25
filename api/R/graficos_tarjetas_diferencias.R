@@ -56,7 +56,9 @@
        cruces = cruces[nzchar(cruces)], rotulos = mapa(x$rotulos),
        cortos = mapa(x$cortos), publico = if (is.na(pub) || !nzchar(trimws(pub))) "personas encuestadas" else trimws(pub),
        indicador = if (is.na(ind) || !nzchar(trimws(ind))) NULL else trimws(ind),
-       modo = if (identical(modo, "en_linea")) "en_linea" else "panel")
+       modo = if (identical(modo, "en_linea")) "en_linea" else "panel",
+       # Una batería cuyas tarjetas no caben junto a sus premisas se parte en más láminas en vez de dejar tarjetas fuera.
+       partir_lamina = isTRUE(as.logical(unlist(x$partir_lamina %||% FALSE))[1]))
 }
 
 #' Tipo de la pregunta para la unidad de tarjeta
@@ -575,11 +577,15 @@
 }
 
 #' Encabezado de una tarjeta: la fila (si no la dice el eje ni el título) y, sin columna de Top Two Box, el indicador
-#' («Claude: todos los días»; anclada a su premisa, solo «Todos los días»). NULL si no lleva.
+#' («Claude: todos los días»). NULL si no lleva.
+#'
+#' Anclada a su premisa (`con_fila = FALSE`) la tarjeta no repite el enunciado, salvo que lleve indicador: un encabezado
+#' que solo dice "Todos los días" no dice de qué, y en una lámina con varias tarjetas iguales obligaba a seguir la guía
+#' para saber cuál era cuál (Gonzalo, 2026-11-25, CCSS láminas 30 y 31). Así el PPT y el Word titulan igual.
 #' @keywords internal
 .tarjetas_encabezado <- function(t, con_fila = TRUE, tipo = "multiple") {
-  fila <- if (isTRUE(con_fila) && !isTRUE(t$fila_es_titulo)) .tarjetas_rotulo_fila(t$fila, tipo) else NULL
   ind <- t$indicador %||% NULL
+  fila <- if ((isTRUE(con_fila) || !is.null(ind)) && !isTRUE(t$fila_es_titulo)) .tarjetas_rotulo_fila(t$fila, tipo) else NULL
   partes <- c(fila, ind)
   # Registro formal (revisión v7.23): sin punto medio; la premisa y su indicador se leen como una frase.
   if (!length(partes)) NULL else if (length(partes) == 1L) partes else paste0(sub("[.,;:[:space:]]+$", "", partes[1]), ": ", .tarjetas_minuscula_inicial(partes[2]))

@@ -76,7 +76,7 @@ test_that("PPT: los grupos sin diferencia van sin flecha y con barra neutra; la 
     rec <- new.env(); rec$nm <- character(0); rec$fill <- list()
     b <- list(rect = function(l, t, w, h, fill = NULL, borde = NULL, pt = 0.75, punteado = FALSE, radio = 0, nombre = "") {
                 rec$nm <- c(rec$nm, nombre); rec$fill[[length(rec$nm)]] <- fill %||% NA_character_ },
-              txt = function(s, l, t, w, h, size, color, bold = FALSE, align = "left", nombre = "") rec$nm <- c(rec$nm, nombre),
+              txt = function(s, l, t, w, h, size, color, bold = FALSE, align = "left", nombre = "", una_linea = FALSE) rec$nm <- c(rec$nm, nombre),
               tri = function(x, yc, dir, fragil) rec$nm <- c(rec$nm, paste0("flecha:", dir)))
     .lam_tarjeta_dibujar(b, tj, list(l = 9, t = 1.5, w = 2.6, h = 2.2), "Área", tipo = "bateria", con_fila = FALSE)
     list(nm = rec$nm, fill = rec$fill)

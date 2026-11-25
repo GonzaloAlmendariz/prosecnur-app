@@ -52,8 +52,8 @@
         grid::grid.rect(X(l), Y(t + h), L(w), L(h), just = c("left", "bottom"), gp = gp)
       }
     },
-    txt = function(s, l, t, w, h, size, color, bold = FALSE, align = "left", nombre = NULL) {
-      lineas <- .word_tarjetas_envolver(s, w, size, bold)
+    txt = function(s, l, t, w, h, size, color, bold = FALSE, align = "left", nombre = NULL, una_linea = FALSE) {
+      lineas <- if (isTRUE(una_linea)) strsplit(as.character(s), "\n", fixed = TRUE)[[1]] else .word_tarjetas_envolver(s, w, size, bold)   # ya partido por quien dibuja
       x <- switch(align, right = l + w, center = l + w / 2, l)
       for (i in seq_along(lineas)) {
         grid::grid.text(lineas[i], X(x), Y(t + (i - 1) * size * 1.2 / 72 + size * 0.1 / 72), just = c(align, "top"),

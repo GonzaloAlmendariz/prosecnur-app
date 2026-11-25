@@ -72,7 +72,7 @@
 #' Leyenda de los triángulos: mayor, menor, 99% y 95% de confianza, en una línea desde `x`
 #' @return Ancho usado (in).
 #' @keywords internal
-.lam_dif_leyenda <- function(lz, x, yc, regla = NULL, pt = 9) {
+.lam_dif_leyenda <- function(lz, x, yc, regla = NULL, pt = 9, con_fragiles = TRUE) {
   suave <- .std_color("texto_suave"); azul <- .std_color("azul"); nar <- .std_color("naranja_bottom_two_box")
   conf <- if (is.null(regla)) "95%" else .tarjetas_confianza(regla)
   x0 <- x; a <- 0.085 * 1.15
@@ -85,7 +85,8 @@
   item(function(xx) .lam_dif_triangulo(lz, xx, yc, "down", nar, nombre = "leyenda:menor"), "Menor que el resto")
   item(function(xx) { .lam_dif_triangulo(lz, xx, yc, "up", azul, nombre = "leyenda:99"); .lam_dif_triangulo(lz, xx + a + 0.03, yc, "down", azul, nombre = "leyenda:99"); 2 * a + 0.03 },
        "99% de confianza")
-  item(function(xx) { .lam_dif_triangulo(lz, xx, yc, "up", azul, lleno = FALSE, nombre = "leyenda:95"); .lam_dif_triangulo(lz, xx + a + 0.03, yc, "down", azul, lleno = FALSE, nombre = "leyenda:95"); 2 * a + 0.03 },
+  # Una lámina sin ninguna diferencia frágil no ofrece ese nivel en su leyenda (Gonzalo, 2026-11-25).
+  if (isTRUE(con_fragiles)) item(function(xx) { .lam_dif_triangulo(lz, xx, yc, "up", azul, lleno = FALSE, nombre = "leyenda:95"); .lam_dif_triangulo(lz, xx + a + 0.03, yc, "down", azul, lleno = FALSE, nombre = "leyenda:95"); 2 * a + 0.03 },
        paste(conf, "de confianza"))
   x - x0
 }
@@ -96,12 +97,12 @@
 
 #' Parte de abajo de la lámina: leyenda, nota fija y la base con el folio. Devuelve el documento y el límite de contenido
 #' @keywords internal
-.lam_dif_pie <- function(doc, espec, base, folio, leyenda = TRUE) {
+.lam_dif_pie <- function(doc, espec, base, folio, leyenda = TRUE, con_fragiles = TRUE) {
   alto_nota <- .lam_dif_alto_nota(espec$nota)
   y_ley <- .std_valor("ppt", "geometria", "base_y") - alto_nota - 0.2
   if (isTRUE(leyenda)) {
     lz <- .lam_lienzo()
-    .lam_dif_leyenda(lz, .std_geom("margen_izq"), y_ley, espec$regla)
+    .lam_dif_leyenda(lz, .std_geom("margen_izq"), y_ley, espec$regla, con_fragiles = con_fragiles)
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:leyenda_diferencias")
   }
   if (alto_nota > 0) doc <- .lam_nota_sig_dibujar(doc, espec$nota)

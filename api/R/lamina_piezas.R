@@ -80,22 +80,29 @@
 #' Cuadro de texto de un párrafo (`txt()` del recetario)
 #' @keywords internal
 .lam_txt <- function(lz, s, l, t, w, h, size = 12, color = .std_color("azul"), bold = FALSE,
-                     align = c("left", "center", "right"), nombre = "texto", anclaje = c("t", "ctr")) {
+                     align = c("left", "center", "right"), nombre = "texto", anclaje = c("t", "ctr"), una_linea = FALSE) {
   align <- match.arg(align); anclaje <- match.arg(anclaje)   # `ctr`: el texto se centra en el alto del cuadro
+  # `una_linea`: el cuadro no parte el texto; los saltos son los "\n" que trae. Para un texto cuyas líneas ya contó
+  # quien dibuja (`.lam_partir_tinta`): así lo que se midió y lo que compone PowerPoint o LibreOffice no pueden
+  # discrepar en una línea de más.
   algn <- c(left = "l", center = "ctr", right = "r")[[align]]
   bold <- .lam_negrita(nombre, bold)   # negrita por elemento (O8a): el rol sale del nombre de la pieza, estilo_negrita.R
   fuente <- .std_pt("fuente")
+  ajuste <- if (isTRUE(una_linea)) "none" else "square"
+  rpr <- paste0('<a:rPr lang="es-PE" sz="', round(size * 100), '" b="', if (isTRUE(bold)) 1 else 0, '" i="0" dirty="0">',
+                '<a:solidFill><a:srgbClr val="', .lam_hex(color), '"/></a:solidFill>',
+                '<a:latin typeface="', fuente, '"/><a:ea typeface="', fuente, '"/><a:cs typeface="', fuente, '"/></a:rPr>')
+  corridas <- if (isTRUE(una_linea)) strsplit(as.character(s), "\n", fixed = TRUE)[[1]] else as.character(s)
+  if (!length(corridas)) corridas <- ""
+  cuerpo <- paste0('<a:r>', rpr, '<a:t>', .lam_xml_esc(corridas), '</a:t></a:r>', collapse = paste0('<a:br>', rpr, '</a:br>'))
   xml <- paste0(
     '<p:sp><p:nvSpPr><p:cNvPr id="0" name="', .lam_xml_esc(nombre), '"/><p:cNvSpPr txBox="1"/><p:nvPr/></p:nvSpPr>',
     '<p:spPr>', .lam_xfrm(l, t, w, h), '<a:prstGeom prst="rect"><a:avLst/></a:prstGeom><a:noFill/></p:spPr>',
-    '<p:txBody><a:bodyPr wrap="square" lIns="91440" tIns="45720" rIns="91440" bIns="45720" anchor="', anclaje, '" anchorCtr="0">',
+    '<p:txBody><a:bodyPr wrap="', ajuste, '" lIns="91440" tIns="45720" rIns="91440" bIns="45720" anchor="', anclaje, '" anchorCtr="0">',
     '<a:noAutofit/></a:bodyPr><a:lstStyle/>',
     '<a:p><a:pPr algn="', algn, '" marL="0" marR="0" indent="0"><a:lnSpc><a:spcPct val="100000"/></a:lnSpc>',
     '<a:spcBef><a:spcPts val="0"/></a:spcBef><a:spcAft><a:spcPts val="0"/></a:spcAft><a:buNone/></a:pPr>',
-    '<a:r><a:rPr lang="es-PE" sz="', round(size * 100), '" b="', if (isTRUE(bold)) 1 else 0, '" i="0" dirty="0">',
-    '<a:solidFill><a:srgbClr val="', .lam_hex(color), '"/></a:solidFill>',
-    '<a:latin typeface="', fuente, '"/><a:ea typeface="', fuente, '"/><a:cs typeface="', fuente, '"/></a:rPr>',
-    '<a:t>', .lam_xml_esc(s), '</a:t></a:r></a:p></p:txBody></p:sp>'
+    cuerpo, '</a:p></p:txBody></p:sp>'
   )
   .lam_registrar(lz, xml, l, t, w, h)
 }
@@ -203,6 +210,28 @@
     }
     max(1L, total)
   }, 0L, USE.NAMES = FALSE)
+}
+
+#' El texto partido en líneas con la misma regla con que `.lam_lineas_tinta` las cuenta (por palabras, sobre la tinta)
+#'
+#' Devuelve el texto con un "\n" entre líneas, para dibujarlo con `.lam_txt(una_linea = TRUE)`: el cuadro no vuelve a
+#' partir y las líneas dibujadas son las contadas. Una palabra más ancha que la caja queda entera en su línea.
+#' @keywords internal
+.lam_partir_tinta <- function(s, w, size, bold = FALSE) {
+  util <- w - 0.2 - 0.02
+  lineas <- character(0)
+  for (parrafo in strsplit(as.character(s)[1], "\n", fixed = TRUE)[[1]]) {
+    pal <- strsplit(trimws(parrafo), "\\s+")[[1]]; pal <- pal[nzchar(pal)]
+    if (!length(pal)) { lineas <- c(lineas, ""); next }
+    a <- .lam_ancho_tinta(pal, size, bold); esp <- .lam_ancho_tinta(" ", size, bold)
+    actual <- pal[1]; cur <- a[1]
+    for (k in seq_along(pal)[-1]) {
+      if (a[k] <= util && cur + esp + a[k] <= util) { actual <- paste(actual, pal[k]); cur <- cur + esp + a[k] }
+      else { lineas <- c(lineas, actual); actual <- pal[k]; cur <- a[k] }
+    }
+    lineas <- c(lineas, actual)
+  }
+  paste(lineas, collapse = "\n")
 }
 
 #' Alto de un texto con las líneas contadas sobre el ancho real de su tinta (systemfonts), no por carácter

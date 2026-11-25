@@ -174,6 +174,14 @@
   invisible(y)
 }
 
+#' ¿La página del resumen muestra alguna diferencia frágil (la de menor confianza de la regla)? Decide si la leyenda la ofrece
+#' @keywords internal
+.lam_halla_res_hay_fragiles <- function(pagina) {
+  u <- unlist(pagina)
+  if (is.null(u) || is.null(names(u))) return(FALSE)
+  any(u[grepl("(^|\\.)fragil$", names(u))] %in% c("TRUE", TRUE))
+}
+
 #' Láminas del resumen ejecutivo: una por página del modelo, con su título, la leyenda, la nota y la base
 #' @return Lista con `doc` y `partes` (láminas agregadas).
 #' @keywords internal
@@ -195,7 +203,7 @@
     if (identical(espec$modo, "titulares")) .lam_halla_res_titulares(lz, paginas[[k]], x0, x1, y0 + 0.1, y1) else
       .lam_halla_res_tabla(lz, paginas[[k]], x0, x1, y0, y1)
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:grafico:resumen_ejecutivo")
-    doc <- .lam_dif_pie(doc, espec, base, if (is.null(folio)) NULL else folio + k - 1L)
+    doc <- .lam_dif_pie(doc, espec, base, if (is.null(folio)) NULL else folio + k - 1L, con_fragiles = .lam_halla_res_hay_fragiles(paginas[[k]]))
     doc <- por_lamina(doc)
   }
   list(doc = doc, partes = length(paginas))
