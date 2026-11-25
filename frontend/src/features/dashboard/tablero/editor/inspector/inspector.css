@@ -76,12 +76,13 @@
   overflow: hidden;
 }
 
-/* --- Pestañas de grupo: una fila de tres columnas iguales, nunca dos renglones ---- */
+/* --- Pestañas de grupo: una fila de cuatro columnas, nunca dos renglones --------- */
 
+/* Cada columna toma lo que mide su nombre y reparte el resto: "Interacción" no se corta a 296 px. */
 .tablero-seg.tablero-insp-pestanas {
   flex: none;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, auto);
   margin: var(--pulso-space-3) var(--pulso-space-4);
 }
 
@@ -256,6 +257,35 @@
 
 .tablero-insp-sec-tit {
   flex: none;
+}
+
+/* A qué se refiere la sección (el bloque, la página): junto al título, en una línea. */
+.tablero-insp-sec-detalle {
+  min-width: 0;
+  flex: 0 1 auto;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  color: var(--pulso-text-muted);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Acciones de la sección (restablecer): sobre la cabecera, a la derecha de la flecha y fuera de su botón. La flecha
+   cede su lugar para que no se monten. */
+.tablero-insp-sec {
+  position: relative;
+}
+
+.tablero-insp-sec.con-acciones > .tablero-insp-sec-cab > .tablero-insp-sec-flecha {
+  margin-right: 34px;
+}
+
+.tablero-insp-sec-acciones {
+  position: absolute;
+  top: calc((var(--pulso-panel-head-h, 44px) - 28px) / 2);
+  right: 0;
+  display: inline-flex;
 }
 
 .tablero-insp-sec-res {

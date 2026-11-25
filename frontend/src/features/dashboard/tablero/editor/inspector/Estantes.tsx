@@ -1,25 +1,22 @@
 /**
- * Los roles "Comparar por" y "Filtro" del bloque (etapa E3; contrato E3, D9):
- * el segmento de un cruce y el filtro fijo del bloque, con la regla del motor
- * de hasta dos preguntas entre filtros y segmento. Van como casillas junto a la
- * de la pregunta (`Casilla`), arriba del panel. Lo que no se puede elegir sale
- * apagado y con su causa.
- *
- * El filtro fijo se aplica por código antes de calcular y rige sobre el filtro
- * del lector en esa misma pregunta (aviso `filtro_fijo_prevalece`).
+ * El rol "Comparar por" del bloque (etapa E3; contrato E3, D9): el segmento de un
+ * cruce, con la regla del motor de hasta dos preguntas entre filtros y segmento.
+ * Va como casilla junto a la de la pregunta (`Casilla`), arriba del panel. Lo que
+ * no se puede elegir sale apagado y con su causa. El filtro fijo del bloque vive
+ * en la pestaña Filtros (`filtros/CasillaDeFiltroFijo.tsx`).
  */
 
-import { PulsoField } from "../../../../../components/PulsoField";
-import { PulsoSelect } from "../../../../../components/PulsoSelect";
-import { Filter, Split } from "../../../../../vendor/lucide-react";
+import { Split } from "../../../../../vendor/lucide-react";
 import type { ContextoDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, RotulosDeBase, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { opcionesDePreguntas, type OpcionDePregunta } from "../controles/modeloSelector";
 import { SelectorDePregunta } from "../controles/SelectorDePregunta";
-import { parcharBloque, reemplazarBloque } from "./accionesInspector";
+import { reemplazarBloque } from "./accionesInspector";
 import { Casilla } from "./Casilla";
-import { bloqueQueComparaPor, bloqueSinCompararPor, causaSinCompararPor, filtroFijoPosible, preguntasConCategorias, segmentoPosible } from "./modeloInspector";
+import { bloqueQueComparaPor, bloqueSinCompararPor, causaSinCompararPor, preguntasConCategorias, segmentoPosible } from "./modeloInspector";
 import { useCapasVigentes } from "../../estado/baseVigente";
+import { CAPACIDAD_DE_RESUMENES } from "../../modelo/capacidadDeTipos";
+import { resumenDe } from "../../modelo/catalogo";
 
 const SIN = "__sin";
 
@@ -31,14 +28,12 @@ export type EstantesProps = {
 };
 
 /** Las preguntas que no se pueden elegir salen apagadas, con su causa debajo. */
-function opciones(vs: readonly VariableDeFuente[], rotulos: RotulosDeBase, posible: (v: string) => { ok: boolean; causa: string | null }): OpcionDePregunta[] {
+export function opciones(vs: readonly VariableDeFuente[], rotulos: RotulosDeBase, posible: (v: string) => { ok: boolean; causa: string | null }): OpcionDePregunta[] {
   return opcionesDePreguntas(vs, rotulos, (v) => {
     const p = posible(v);
     return p.ok ? null : (p.causa ?? "No se puede elegir en este bloque.");
   });
 }
-
-const OPCION_SIN_FILTRO: OpcionDePregunta = { valor: SIN, rotulo: "Sin filtro" };
 
 const OPCION_SIN_COMPARAR: OpcionDePregunta = { valor: SIN, rotulo: "Sin comparar" };
 
@@ -47,29 +42,19 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
   const c = bloque.consulta;
   const pagina = contexto.filtroDePagina ?? null;
   const candidatas = preguntasConCategorias([...fuente.values()]).filter((v) => !capas.excluidas.includes(v.variable));
-  const deSegmento = c ? opciones(candidatas, capas.rotulos, (v) => segmentoPosible(bloque, pagina, v)) : [];
-  const deFiltro = c ? opciones(candidatas, capas.rotulos, (v) => filtroFijoPosible(bloque, pagina, v)) : [];
-  const filtro = c?.filtro ?? null;
-  const variableDelFiltro = filtro ? fuente.get(filtro.variable) : undefined;
-  const segmento = c?.cruce ? deSegmento.find((o) => o.valor === c.cruce) : undefined;
-  const delFiltro = filtro ? deFiltro.find((o) => o.valor === filtro.variable) : undefined;
-  const categoria = filtro ? (variableDelFiltro?.categorias.find((k) => k.codigo === filtro.codigo)?.etiqueta ?? filtro.codigo) : null;
-  const sinConsulta = !c || bloque.tipo === "fila_cifras";
-  const compararPor = (v: string) => reemplazarBloque(bloque, v === SIN ? bloqueSinCompararPor(bloque) : bloqueQueComparaPor(bloque, v));
-  const filtrarPor = (v: string) => {
-    if (!c) return undefined;
-    if (v === SIN) return parcharBloque(bloque.id, { consulta: { ...c, filtro: null } });
-    const elegida = fuente.get(v);
-    const primera = elegida?.categorias[0]?.codigo;
-    if (!elegida || primera === undefined) return undefined;
-    // El bloque guarda el enunciado del filtro: su pie lo nombra también en el visor, que no tiene la fuente.
-    const previos = bloque.aspecto.enunciados;
-    const base = previos && typeof previos === "object" && !Array.isArray(previos) ? previos : {};
-    return parcharBloque(bloque.id, {
-      consulta: { ...c, filtro: { variable: v, codigo: primera } },
-      aspecto: { ...bloque.aspecto, enunciados: { ...base, [v]: elegida.etiqueta } },
-    });
+  // Una brecha (2 a 4 grupos) o una pregunta filtro con su subpregunta (hasta 3) no se parten por más grupos de los que
+  // dibujan: la pregunta sale apagada con la frase de la tabla de capacidad.
+  const resumen = resumenDe(bloque);
+  const topeDeGrupos = resumen === "brecha" || resumen === "salto" ? CAPACIDAD_DE_RESUMENES[resumen].topes.grupos : undefined;
+  const posible = (v: string) => {
+    const p = segmentoPosible(bloque, pagina, v);
+    const n = fuente.get(v)?.categorias.length ?? 0;
+    if (p.ok && topeDeGrupos && ((topeDeGrupos.maximo !== undefined && n > topeDeGrupos.maximo) || (topeDeGrupos.minimo !== undefined && n < topeDeGrupos.minimo))) return { ok: false, causa: topeDeGrupos.causa };
+    return p;
   };
+  const deSegmento = c ? opciones(candidatas, capas.rotulos, posible) : [];
+  const segmento = c?.cruce ? deSegmento.find((o) => o.valor === c.cruce) : undefined;
+  const compararPor = (v: string) => reemplazarBloque(bloque, v === SIN ? bloqueSinCompararPor(bloque) : bloqueQueComparaPor(bloque, v));
   return (
     <>
       <Casilla
@@ -84,7 +69,7 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
             boton={segmento ? "Cambiar" : "Elegir"}
             ariaLabel="Comparar por"
             valor={c.cruce ?? SIN}
-            // "Sin comparar" va siempre primera, como "Sin filtro" en la casilla de al lado.
+            // "Sin comparar" va siempre primera, como "Sin filtro" en la casilla del filtro fijo.
             opciones={[OPCION_SIN_COMPARAR, ...deSegmento]}
             // Elegir la pregunta convierte el gráfico en Cruce (conserva pregunta, filtro y título); quitarla lo
             // devuelve al tipo que tenía.
@@ -93,35 +78,6 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
         ) : null}
         soltar={c ? { opciones: deSegmento, alSoltar: compararPor } : undefined}
       />
-      <Casilla
-        icono={Filter}
-        nombre="Filtro"
-        valor={filtro ? `${delFiltro?.rotulo ?? filtro.variable}: ${categoria}` : null}
-        titulo={delFiltro?.enunciado}
-        vacio="Sin filtro"
-        causa={sinConsulta ? (bloque.tipo === "fila_cifras" ? "No aplica a una fila de cifras." : "El bloque no tiene pregunta.") : c.comparar_bases?.length ? "No aplica a un gráfico que compara entre bases." : null}
-        accion={c ? (
-          <SelectorDePregunta
-            boton={filtro ? "Cambiar" : "Elegir"}
-            ariaLabel="Filtro del bloque"
-            valor={filtro?.variable ?? SIN}
-            opciones={[OPCION_SIN_FILTRO, ...deFiltro]}
-            alElegir={filtrarPor}
-          />
-        ) : null}
-        soltar={c && !sinConsulta ? { opciones: deFiltro, alSoltar: filtrarPor } : undefined}
-      >
-        {c && filtro && variableDelFiltro ? (
-          <PulsoField label="Categoría" hint={pagina ? "Se suma al filtro fijo de la página." : "El bloque muestra solo esta categoría."}>
-            <PulsoSelect
-              size="sm"
-              value={filtro.codigo}
-              options={variableDelFiltro.categorias.map((k) => ({ value: k.codigo, label: k.etiqueta ?? k.codigo }))}
-              onValueChange={(codigo) => parcharBloque(bloque.id, { consulta: { ...c, filtro: { variable: filtro.variable, codigo } } })}
-            />
-          </PulsoField>
-        ) : null}
-      </Casilla>
     </>
   );
 }

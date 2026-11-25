@@ -18,9 +18,11 @@ import { useCapasVigentes } from "../estado/baseVigente";
 import { useBasesDelEstudio, useFuenteDeBase } from "../estado/useBases";
 import { useTableroStore } from "../estado/useTableroStore";
 import { tiposParaPregunta, type PerfilDePregunta } from "../modelo/compatibles";
-import type { Bloque, Tablero, TipoBloque, VariableDeFuente } from "../modelo/tipos";
+import type { Bloque, Filtro, Tablero, TipoBloque, VariableDeFuente } from "../modelo/tipos";
 import { cambiarConContinuidad } from "./galeria/continuidadDeTipo";
-import { GaleriaFlotante } from "./galeria/GaleriaFlotante";
+import { GaleriaFlotante, type ResumenesDeLaGaleria } from "./galeria/GaleriaFlotante";
+import { ofertaDeResumenes, type EleccionDeResumen } from "./galeria/resumenes";
+import { rotuloEnBiblioteca } from "./biblioteca/modeloBiblioteca";
 import { galeriaDeTipos, sugeridos, type OpcionDeTipo } from "./galeria/modeloGaleria";
 import { alternarGaleriaDeTipos, ATAJO_DE_TIPOS } from "./galeria/panelDeTipos";
 import { useCargasDeLaGaleria } from "./galeria/useCargasDeLaGaleria";
@@ -35,6 +37,12 @@ export type GaleriaTiposProps = {
     yaTiene: number;
     tope: number;
     alCompletar: (tipo: TipoBloque, variables: string[]) => void;
+  };
+  /** Para los gráficos de resumen: las preguntas del estudio, el filtro de la página y qué hacer al aplicar. */
+  resumenes?: {
+    variables: readonly VariableDeFuente[];
+    filtroDePagina: Filtro | null;
+    alAplicar: (eleccion: EleccionDeResumen) => void;
   };
   bloque: Bloque;
   perfil: PerfilDePregunta;
@@ -67,7 +75,7 @@ export default function GaleriaTipos(props: GaleriaTiposProps) {
   return documento ? <TiposDelBloque {...props} tablero={documento} /> : null;
 }
 
-function TiposDelBloque({ bloque, perfil, alElegir, completar, tablero }: GaleriaTiposProps & { tablero: Tablero }) {
+function TiposDelBloque({ bloque, perfil, alElegir, completar, resumenes, tablero }: GaleriaTiposProps & { tablero: Tablero }) {
   const bases = useBasesDelEstudio();
   const capas = useCapasVigentes(tablero);
   const fuente = useFuenteDeBase(capas.base_datos);
@@ -80,6 +88,11 @@ function TiposDelBloque({ bloque, perfil, alElegir, completar, tablero }: Galeri
   const candidatas = completar?.candidatas.length ?? 0;
   const galeria = useMemo(() => galeriaDeTipos({ bloque, perfil, tablero, opciones, resultado, candidatas, conVista: tieneVista }), [bloque, perfil, tablero, opciones, resultado, candidatas]);
   const aLaVista = sugeridos(galeria);
+  const deResumen = useMemo((): ResumenesDeLaGaleria | undefined => {
+    if (!resumenes) return undefined;
+    const entrada = { bloque, variables: resumenes.variables, filtroDePagina: resumenes.filtroDePagina, candidatas: completar?.candidatas.length ?? 0 };
+    return { entrada, opciones: ofertaDeResumenes(entrada), rotulo: (v) => rotuloEnBiblioteca(v, capas.rotulos), alAplicar: resumenes.alAplicar };
+  }, [resumenes, bloque, capas.rotulos, completar]);
   const elegir = (o: OpcionDeTipo) => {
     if (o.estado === "disponible") cambiarConContinuidad(bloque.id, () => alElegir(o.tipo));
   };
@@ -114,6 +127,7 @@ function TiposDelBloque({ bloque, perfil, alElegir, completar, tablero }: Galeri
         base={bases.varias ? capas.base_datos : null}
         alElegir={alElegir}
         completar={completar}
+        resumenes={deResumen}
       />
     </div>
   );

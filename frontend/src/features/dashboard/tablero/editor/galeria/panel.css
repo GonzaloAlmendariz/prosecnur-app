@@ -269,6 +269,14 @@
   margin: 0;
 }
 
+/* Lo que pide un gráfico de resumen (los grupos, la subpregunta): campos del kit a todo el ancho, uno bajo otro. */
+.tablero-completar-campos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding-block: var(--pulso-space-2);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .tablero-gal-mini {
     transition: none;

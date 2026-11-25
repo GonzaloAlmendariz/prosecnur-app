@@ -17,7 +17,7 @@
  * Archivo puro: sin React ni stores.
  */
 
-import { alAchicar, CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo, veredictoDeResumen, type Cantidades, type Celda } from "../../modelo/capacidadDeTipos";
+import { alAchicar, altoMinimoDeResumen, CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo, veredictoDeResumen, type Cantidades, type Celda } from "../../modelo/capacidadDeTipos";
 import { CATALOGO, resumenDe, type Resumen } from "../../modelo/catalogo";
 import type { Asa } from "../../modelo/operaciones";
 import { TABLERO_COLUMNAS, type Bloque, type TipoBloque } from "../../modelo/tipos";
@@ -60,22 +60,34 @@ function gestoHasta(p: Bloque["posicion"], asa: Asa, celda: Celda, dc: number, d
 }
 
 /**
- * Un gráfico de resumen (brecha entre grupos, pregunta filtro con su subpregunta) tiene sus propios límites
- * (`CAPACIDAD_DE_RESUMENES`, `veredictoDeResumen`): se detiene en su mínimo con su frase. No tiene a qué pasar por
- * tamaño.
+ * Lo que el tirador sabe contar de un gráfico de resumen sin sus cifras: cuántas preguntas lleva. Lo que llegue de
+ * quien llama (opciones y grupos, que salen del resultado) manda.
+ */
+export function cantidadesDelResumen(consulta: Bloque["consulta"], cantidades: Cantidades): Cantidades {
+  return { preguntas: consulta?.variables.length ?? 0, ...cantidades };
+}
+
+/**
+ * Un gráfico de resumen (brecha entre grupos, pregunta filtro con su subpregunta, panorama, fortalezas) tiene sus
+ * propios límites (`CAPACIDAD_DE_RESUMENES`, `veredictoDeResumen`) y un alto mínimo que crece con lo que dibuja
+ * (`altoMinimoDeResumen`): se detiene en ese mínimo con su frase. No tiene a qué pasar por tamaño. Si sus cantidades
+ * no caben en sus topes, la pista dice esa causa.
  */
 function tiradorDeResumen(resumen: Resumen, p: Bloque["posicion"], asa: Asa, dc: number, df: number, cantidades: Cantidades): TiradorConLimites {
   const c = CAPACIDAD_DE_RESUMENES[resumen];
+  const minAlto = altoMinimoDeResumen(resumen, cantidades);
   const ejes = ejesDe(asa);
   const pedido = tamanoPedido(p, asa, dc, df);
-  const piso: Celda = { ancho: Math.min(c.minAncho, p.ancho), alto: Math.min(c.minAlto, p.alto) };
+  const piso: Celda = { ancho: Math.min(c.minAncho, p.ancho), alto: Math.min(minAlto, p.alto) };
   const pasa = (ejes.ancho && pedido.ancho < piso.ancho) || (ejes.alto && pedido.alto < piso.alto);
   if (!pasa) return { dc, df, alternativa: null, pista: null };
-  const enLosEjes: Celda = { ancho: ejes.ancho ? pedido.ancho : Math.max(p.ancho, c.minAncho), alto: ejes.alto ? pedido.alto : Math.max(p.alto, c.minAlto) };
+  const enLosEjes: Celda = { ancho: ejes.ancho ? pedido.ancho : Math.max(p.ancho, c.minAncho), alto: ejes.alto ? pedido.alto : Math.max(p.alto, minAlto) };
   const v = veredictoDeResumen(resumen, enLosEjes, cantidades);
-  if (v.cabe) return { dc, df, alternativa: null, pista: null };
+  // La tabla mide su alto fijo; lo que dibuja el resumen puede pedir más, y entonces la frase es la de su tamaño.
+  const pista = !v.cabe ? v.causa : enLosEjes.ancho < c.minAncho || enLosEjes.alto < minAlto ? c.causaDeTamano : null;
+  if (!pista) return { dc, df, alternativa: null, pista: null };
   const celda = { ancho: Math.max(pedido.ancho, piso.ancho), alto: Math.max(pedido.alto, piso.alto) };
-  return { ...gestoHasta(p, asa, celda, dc, df), alternativa: null, pista: v.causa };
+  return { ...gestoHasta(p, asa, celda, dc, df), alternativa: null, pista };
 }
 
 export function tiradorConLimites(
@@ -87,7 +99,7 @@ export function tiradorConLimites(
 ): TiradorConLimites {
   const p = bloque.posicion;
   const resumen = bloque.consulta ? resumenDe({ consulta: bloque.consulta }) : null;
-  if (resumen) return tiradorDeResumen(resumen, p, asa, dc, df, cantidades);
+  if (resumen) return tiradorDeResumen(resumen, p, asa, dc, df, cantidadesDelResumen(bloque.consulta ?? null, cantidades));
   const ejes = ejesDe(asa);
   const minimo = tamanoMinimo(bloque.tipo);
   const pedido = tamanoPedido(p, asa, dc, df);

@@ -17,6 +17,7 @@ import { veredictoDeResumen } from "../../modelo/capacidadDeTipos";
 import { CATALOGO, resumenDe } from "../../modelo/catalogo";
 import { tiposParaPregunta, type PerfilDePregunta, type TipoCompatible } from "../../modelo/compatibles";
 import type { Bloque, Resultado, Tablero, TipoBloque } from "../../modelo/tipos";
+import { TEXTO_DE_LO_QUE_PIDE, type ClaveDeResumen, type OpcionDeResumen } from "./resumenes";
 import { cabidaDelTipo, causaPorCantidad, notaDeEspacio, type Cantidades, type Tamano } from "./limitesDelTipo";
 
 export type EstadoDeOpcion = "elegida" | "disponible" | "incompleta" | "apagada";
@@ -34,6 +35,8 @@ export type OpcionDeTipo = {
   /** El tamaño al que crece el bloque al elegirla. */
   crece: Tamano | null;
   recomendado: boolean;
+  /** Un gráfico de resumen (`resumenes.ts`): `tipo` es el que dibuja su tarjeta. */
+  resumen?: ClaveDeResumen;
 };
 
 export type Galeria = {
@@ -144,4 +147,19 @@ export function totalDeTipos(galeria: Galeria): number {
 /** Lo que oye quien usa lector de pantalla al llegar a una tarjeta, después del nombre. */
 export function descripcionDeOpcion(o: OpcionDeTipo): string {
   return [o.recomendado ? "Recomendado." : null, o.estado === "incompleta" && o.faltan ? `${textoDeLoQueFalta(o.faltan)}.` : null, o.causa, o.nota].filter(Boolean).join(" ");
+}
+
+/** Un gráfico de resumen como tarjeta de la galería: el que pide algo abre su paso, como un tipo por completar. */
+export function opcionDeResumen(r: OpcionDeResumen): OpcionDeTipo {
+  return {
+    tipo: r.tipo,
+    nombre: r.nombre,
+    resumen: r.clave,
+    estado: r.estado === "disponible" ? "incompleta" : r.estado,
+    causa: r.causa,
+    nota: r.estado === "disponible" && r.pide ? TEXTO_DE_LO_QUE_PIDE[r.pide] : null,
+    faltan: null,
+    crece: null,
+    recomendado: false,
+  };
 }

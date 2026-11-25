@@ -1,9 +1,8 @@
 /**
  * Grupo Datos del inspector de un bloque. Arriba de todo, los roles del gráfico
- * en tres casillas con nombre (`Casilla`): "Pregunta" (qué muestra), "Comparar
- * por" (el segmento) y "Filtro" (el filtro fijo del bloque). Debajo, el tipo de
- * gráfico. Si el bloque responde a los filtros del lector se decide en
- * Interacción, no aquí.
+ * en casillas con nombre (`Casilla`): "Pregunta" (qué muestra) y "Comparar por"
+ * (el segmento). Debajo, el tipo de gráfico. Los filtros, del bloque, de la
+ * página y del lector, van en la pestaña Filtros.
  *
  * Cada casilla elige con un desplegable con buscador (`SelectorDePregunta`, en
  * forma de botón). Un bloque de varias preguntas no pasa del tope del motor
@@ -17,14 +16,17 @@ import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { Hash, MessageCircleQuestion, Trash2 } from "../../../../../vendor/lucide-react";
 import { nombreDePregunta } from "../../bloques/partes";
 import { rotuloDeItem } from "../../bloques/FilaCifras";
-import { CATALOGO } from "../../modelo/catalogo";
+import { CATALOGO, resumenDe } from "../../modelo/catalogo";
 import { admite, admitePromedio, medidaPara, perfilDe, preguntasQueSeSuman, TOPE_DE_CIFRAS, TOPE_DE_PREGUNTAS } from "../../modelo/compatibles";
 import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, ItemDeCifra, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { rotuloEnBiblioteca } from "../biblioteca/modeloBiblioteca";
 import { opcionesDePreguntas, type OpcionDePregunta } from "../controles/modeloSelector";
 import { SelectorDePregunta } from "../controles/SelectorDePregunta";
-import { cambiarTipoDelBloque, completarTipo, conAspecto, parcharBloque, ponerAspecto } from "./accionesInspector";
+import { cambiarTipoDelBloque, completarTipo, conAspecto, parcharBloque, ponerAspecto, reemplazarBloque } from "./accionesInspector";
+import { bloqueConResumen } from "../galeria/resumenes";
+import { BateriaDelResumen, DatosDelResumen } from "./DatosDelResumen";
+import { CAPACIDAD_DE_RESUMENES } from "../../modelo/capacidadDeTipos";
 import { DatosSinCifras, FraseDelHallazgo } from "./DatosSinCifras";
 import { bloqueConPreguntaQuitada, bloqueConPreguntaSumada, consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque, preguntasParaSumar } from "./modeloInspector";
 import { Casilla } from "./Casilla";
@@ -144,7 +146,11 @@ function PreguntasVarias({ bloque, tablero, fuente, carga, contexto }: GrupoDato
   const candidatas = preguntasQueSeSuman(primera, [...fuente.values()], vars, capas.excluidas);
   // Las que no se suman también se listan, apagadas y con su causa: así no desaparecen sin explicación.
   const ofrecidas = preguntasParaSumar(primera, [...fuente.values()], vars, capas.excluidas);
-  const lleno = vars.length >= TOPE_DE_PREGUNTAS;
+  // Un panorama o unas fortalezas llevan de 2 a 12 preguntas (tabla de capacidad): en el tope, la casilla dice su causa.
+  const resumen = resumenDe(bloque);
+  const topeDelResumen = resumen === "panorama" || resumen === "fortalezas" ? CAPACIDAD_DE_RESUMENES[resumen].topes.preguntas : undefined;
+  const minimo = topeDelResumen?.minimo ?? 1;
+  const lleno = vars.length >= (topeDelResumen?.maximo ?? TOPE_DE_PREGUNTAS);
   const quitar = (nombre: string) => {
     if (!bloque.consulta) return;
     parcharBloque(bloque.id, bloqueConPreguntaQuitada(bloque, nombre, fuente));
@@ -177,7 +183,7 @@ function PreguntasVarias({ bloque, tablero, fuente, carga, contexto }: GrupoDato
           return (
             <li key={nombre} className="tablero-insp-item" data-qa-geometry-member>
               <span className="tablero-insp-item-texto" title={fuente.get(nombre)?.etiqueta}>{rotulo}</span>
-              <PulsoButton variant="icon" size="sm" intent="remove" aria-label={`Quitar ${rotulo}`} ayuda="Quitar pregunta" disabled={vars.length <= 1} onClick={() => quitar(nombre)}>
+              <PulsoButton variant="icon" size="sm" intent="remove" aria-label={`Quitar ${rotulo}`} ayuda="Quitar pregunta" disabled={vars.length <= minimo} onClick={() => quitar(nombre)}>
                 <Trash2 size={14} aria-hidden="true" />
               </PulsoButton>
             </li>
@@ -185,7 +191,9 @@ function PreguntasVarias({ bloque, tablero, fuente, carga, contexto }: GrupoDato
         })}
       </ul>
       <p className="tablero-insp-nota">
-        {lleno ? `Un bloque admite hasta ${TOPE_DE_PREGUNTAS} preguntas.` : candidatas.length ? "Solo se suman preguntas con las mismas opciones." : "No quedan preguntas con las mismas opciones."}
+        {topeDelResumen && (lleno || vars.length <= minimo)
+          ? topeDelResumen.causa
+          : lleno ? `Un bloque admite hasta ${TOPE_DE_PREGUNTAS} preguntas.` : candidatas.length ? "Solo se suman preguntas con las mismas opciones." : "No quedan preguntas con las mismas opciones."}
       </p>
       {DE_COMPARACION.has(bloque.tipo) ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} carga={carga} contexto={contexto} /> : null}
     </Casilla>
@@ -306,6 +314,8 @@ function OpcionDeLaCifra({ bloque, fuente, tablero, carga, contexto }: GrupoDato
     const f = fuente.get(x);
     return !!f && admitePromedio(f);
   });
+  // La brecha compara porcentajes (frecuencia, múltiple o cruce): su indicador no es un promedio.
+  const brecha = resumenDe(bloque) === "brecha";
   const actual = c.medida === "promedio" ? PROMEDIO : typeof bloque.aspecto.codigo === "string" ? bloque.aspecto.codigo : comparacion ? undefined : LA_MAYOR;
   const elegir = (valor: string) => {
     if (valor === PROMEDIO) return parcharBloque(bloque.id, { consulta: { ...c, medida: "promedio" }, aspecto: conAspecto(bloque.aspecto, "codigo", null) });
@@ -316,7 +326,7 @@ function OpcionDeLaCifra({ bloque, fuente, tablero, carga, contexto }: GrupoDato
   };
   return (
     <PulsoField
-      label={bloque.tipo === "mapa_resultado" ? "Opción que colorea el mapa" : comparacion ? "Cifra que se compara" : "Cifra"}
+      label={brecha ? "Indicador" : bloque.tipo === "mapa_resultado" ? "Opción que colorea el mapa" : comparacion ? "Cifra que se compara" : "Cifra"}
       hint={
         actual === PROMEDIO
           ? "Promedio de los códigos numéricos de la escala."
@@ -335,7 +345,7 @@ function OpcionDeLaCifra({ bloque, fuente, tablero, carga, contexto }: GrupoDato
           ...(comparacion ? [] : [{ value: LA_MAYOR, label: "La opción con más casos" }]),
           ...grupos.map((g) => ({ value: g.id, label: g.etiqueta })),
           ...v.opciones.map((o) => ({ value: o.codigo, label: o.etiqueta || o.codigo })),
-          ...(conPromedio ? [{ value: PROMEDIO, label: "Promedio" }] : []),
+          ...(conPromedio && !brecha ? [{ value: PROMEDIO, label: "Promedio" }] : []),
         ]}
         onValueChange={elegir}
       />
@@ -369,6 +379,7 @@ export function GrupoDatos(props: GrupoDatosProps) {
           <PreguntaUnica {...props} />
         )}
         <Estantes bloque={bloque} tablero={tablero} fuente={fuente} contexto={contexto} />
+        <DatosDelResumen bloque={bloque} tablero={tablero} fuente={fuente} />
         {pagina ? <CasillaDeBase bloque={bloque} tablero={tablero} pagina={pagina} /> : null}
       </div>
       <TipoDeGrafico
@@ -382,7 +393,13 @@ export function GrupoDatos(props: GrupoDatosProps) {
           tope: TOPE_DE_PREGUNTAS,
           alCompletar: (t, sumar) => completarTipo(bloque, t, perfil?.tipo ?? null, sumar, enunciadosDe(fuente, [...vars, ...sumar]), TOPE_DE_PREGUNTAS),
         }}
+        resumenes={{
+          variables: [...fuente.values()].filter((v) => !capas.excluidas.includes(v.variable)),
+          filtroDePagina: contexto.filtroDePagina ?? null,
+          alAplicar: (eleccion) => reemplazarBloque(bloque, bloqueConResumen(bloque, eleccion)),
+        }}
       />
+      <BateriaDelResumen bloque={bloque} tablero={tablero} fuente={fuente} />
       {ES_MAPA.has(bloque.tipo) ? <MedidaDelMapa bloque={bloque} tablero={tablero} /> : null}
     </div>
   );

@@ -1,5 +1,5 @@
 /**
- * Pestaña abierta del inspector de un bloque: Datos, Formato o Interacción (E5). Estado de la
+ * Pestaña abierta del inspector de un bloque: Datos, Filtros, Formato o Interacción (E5, E13). Estado de la
  * interfaz, fuera del documento.
  *
  * API para quien abre el inspector desde fuera (el menú del bloque del lienzo,
@@ -10,7 +10,7 @@
 
 import { create } from "zustand";
 
-export const PESTANAS_DEL_INSPECTOR = ["datos", "formato", "interaccion"] as const;
+export const PESTANAS_DEL_INSPECTOR = ["datos", "filtros", "formato", "interaccion"] as const;
 export type PestanaDelInspector = (typeof PESTANAS_DEL_INSPECTOR)[number];
 
 type Estado = { pestana: PestanaDelInspector; abrir: (p: PestanaDelInspector) => void; reiniciar: () => void };

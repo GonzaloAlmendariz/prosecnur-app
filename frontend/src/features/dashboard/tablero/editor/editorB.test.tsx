@@ -168,7 +168,7 @@ describe("Inspector", () => {
     expect(host.querySelector("[role='switch']")?.getAttribute("aria-disabled") ?? host.querySelector<HTMLButtonElement>("[role='switch']")?.disabled).toBeTruthy();
   });
 
-  it("con un bloque: tres pestañas en una fila y las casillas de la pregunta, comparar y filtro", () => {
+  it("con un bloque: cuatro pestañas en una fila y las casillas de la pregunta y de comparar", () => {
     preparar();
     useSeleccionStore.getState().seleccionar("b_sexo");
     const r = resultadoDePrueba("frecuencia", 1283, [
@@ -177,24 +177,22 @@ describe("Inspector", () => {
     ]);
     act(() => root.render(<Zona Componente="inspector" cargas={{ b_sexo: { estado: "listo", resultado: r } }} />));
     const tabs = [...host.querySelectorAll("[role='tab']")].map((t) => t.textContent);
-    // E4: la pestaña Interacción (carril A) se suma a Datos y Formato.
-    expect(tabs).toEqual(["Datos", "Formato", "Interacción"]);
+    // E4: la pestaña Interacción (carril A) se suma a Datos y Formato; E13: Filtros, con sus tres niveles.
+    expect(tabs).toEqual(["Datos", "Filtros", "Formato", "Interacción"]);
     // La galería de tipos vive en su propio panel (`galeria/GaleriaFlotante.test.tsx` cubre sus tarjetas y el cambio de tipo).
-    // Arriba de todo, los tres roles del gráfico en casillas con nombre; debajo, el tipo.
+    // Arriba de todo, los roles del gráfico en casillas con nombre; debajo, el tipo. El filtro fijo va en Filtros.
     const casillas = [...host.querySelectorAll<HTMLElement>(".tablero-roles > .tablero-rol")];
-    expect(casillas.map((c) => c.querySelector(".tablero-rol-nombre")?.textContent)).toEqual(["Pregunta", "Comparar por", "Filtro"]);
+    expect(casillas.map((c) => c.querySelector(".tablero-rol-nombre")?.textContent)).toEqual(["Pregunta", "Comparar por"]);
     expect(casillas[0].querySelector(".tablero-rol-valor")?.getAttribute("title"), "el enunciado completo va en title").toBe("¿Cuál es su sexo?");
     expect(casillas[0].querySelector("button")?.textContent).toBe("Cambiar");
     // Comparar por se ofrece también fuera del Cruce: elegir la pregunta convierte el gráfico en Cruce.
     expect(casillas[1].dataset.estado).toBe("vacia");
     expect(casillas[1].querySelector(".tablero-rol-valor")?.textContent).toBe("Sin comparar");
     expect(casillas[1].querySelector("button")?.textContent).toBe("Elegir");
-    expect(casillas[2].querySelector(".tablero-rol-valor")?.textContent).toBe("Sin filtro");
-    expect(casillas[2].querySelector("button")?.textContent).toBe("Elegir");
     expect([...host.querySelectorAll(".tablero-insp-sec-tit")].map((t) => t.textContent)).toEqual(["Tipo de gráfico"]);
   });
 
-  it("Comparar por ofrece Sin comparar como primera opción, igual que Filtro ofrece Sin filtro", () => {
+  it("Comparar por ofrece Sin comparar como primera opción, igual que el filtro fijo ofrece Sin filtro", () => {
     preparar();
     useSeleccionStore.getState().seleccionar("b_sexo");
     act(() => root.render(<Zona Componente="inspector" />));
@@ -207,11 +205,12 @@ describe("Inspector", () => {
       act(() => { document.activeElement?.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true })); });
       return { texto, elegida };
     };
-    expect(primeraOpcionDe(2)).toEqual({ texto: "Sin filtro", elegida: "true" });
     expect(primeraOpcionDe(1)).toEqual({ texto: "Sin comparar", elegida: "true" });
+    abrir("filtros");
+    expect(primeraOpcionDe(0)).toEqual({ texto: "Sin filtro", elegida: "true" });
   });
 
-  it("Responde a los filtros vive en un solo lugar (Interacción) y escribe la consulta", () => {
+  it("Responde a los filtros del lector vive en un solo lugar (Filtros) y escribe la consulta", () => {
     preparar();
     useSeleccionStore.getState().seleccionar("b_sexo");
     act(() => root.render(<Zona Componente="inspector" />));
@@ -219,7 +218,7 @@ describe("Inspector", () => {
       abrir(pestana);
       return (texto().match(/Responde a los filtros/g) ?? []).length;
     };
-    expect([veces("datos"), veces("formato"), veces("interaccion")], "ningún control se repite entre pestañas").toEqual([0, 0, 1]);
+    expect([veces("datos"), veces("formato"), veces("interaccion"), veces("filtros")], "ningún control se repite entre pestañas").toEqual([0, 0, 0, 1]);
     const sw = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((s) => s.closest("section")?.textContent?.includes("Responde a los filtros"));
     expect(sw?.getAttribute("aria-checked")).toBe("true");
     act(() => sw?.click());
@@ -317,8 +316,9 @@ describe("inspector de E3: formato, color por valor, estantes y lo que el motor 
     act(() => abrirPestanaDelInspector("formato"));
     act(() => root.render(<Zona Componente="inspector" />));
     for (const r of ["Decimales", "Orden", "Opciones que se muestran", "Etiquetas de valor", "Línea de referencia", "Color por valor"]) expect(texto()).toContain(r);
-    // El orden tiene cuatro opciones largas: va en un desplegable del kit, no en un segmentado que parte renglón.
-    expect([...host.querySelectorAll("[role='radio']")].map((b) => b.textContent)).toEqual(["0", "1", "2"]);
+    // El orden va con un dibujo por opción, en dos por dos (E9); los decimales, en un segmentado.
+    expect([...host.querySelectorAll("[role='radiogroup'][aria-label='Decimales'] [role='radio']")].map((b) => b.textContent)).toEqual(["0", "1", "2"]);
+    expect([...host.querySelectorAll("[role='radiogroup'][aria-label='Orden'] [role='radio'] .tablero-orden > span")].map((b) => b.textContent)).toEqual(["Cuestionario", "Mayor a menor", "Menor a mayor", "Alfabético"]);
     expect(host.querySelectorAll("select"), "ningún desplegable nativo").toHaveLength(0);
     act(() => ponerFormato(bloque("b_sexo")!, { orden: "mayor" }));
     expect(bloque("b_sexo")?.aspecto.orden).toBe("mayor");
@@ -342,14 +342,15 @@ describe("inspector de E3: formato, color por valor, estantes y lo que el motor 
     expect(texto()).toContain("Bajo, hasta");
   });
 
-  it("Filtro: la casilla dice el filtro fijo con su categoría y deja cambiar la categoría", () => {
+  it("Filtros: la casilla dice el filtro fijo con su categoría y deja cambiar la categoría", () => {
     preparar();
     const doc = documento();
     doc.paginas[0].bloques.push({ ...bloqueDePrueba("barras", { variables: ["A1_leg"], filtro: { variable: "E2_sex", codigo: "2" } }, {}, "b_fil"), posicion: { col: 0, fila: 4, ancho: 6, alto: 4 } });
     useTableroStore.setState({ documento: doc });
     useSeleccionStore.getState().seleccionar("b_fil");
     act(() => root.render(<Zona Componente="inspector" />));
-    const filtro = [...host.querySelectorAll<HTMLElement>(".tablero-rol")].find((c) => c.querySelector(".tablero-rol-nombre")?.textContent === "Filtro");
+    abrir("filtros");
+    const filtro = [...host.querySelectorAll<HTMLElement>(".tablero-rol")].find((c) => c.querySelector(".tablero-rol-nombre")?.textContent === "Filtro fijo");
     expect(filtro?.dataset.estado).toBe("con-valor");
     expect(filtro?.querySelector(".tablero-rol-valor")?.textContent).toBe("Sexo: Mujer");
     expect(filtro?.querySelector("button")?.textContent).toBe("Cambiar");
@@ -363,7 +364,7 @@ describe("inspector de E3: formato, color por valor, estantes y lo que el motor 
     act(() => root.render(<Zona Componente="inspector" />));
     expect(texto()).toContain("Cifra");
     expect(texto()).not.toContain("Todavía no se calcula");
-    abrir("interaccion");
+    abrir("filtros");
     const comparar = [...host.querySelectorAll<HTMLButtonElement>("[role='switch']")].find((b) => b.closest("section")?.textContent?.includes("Comparar con el total") && b.getAttribute("aria-checked") === "false");
     act(() => comparar?.click());
     expect(bloque("b_cifra")?.consulta?.comparar_total).toBe(true);

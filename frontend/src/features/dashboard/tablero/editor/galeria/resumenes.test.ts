@@ -1,0 +1,98 @@
+import { describe, expect, it } from "vitest";
+import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
+import { resumenDe } from "../../modelo/catalogo";
+import type { VariableDeFuente } from "../../modelo/tipos";
+import { bloqueConResumen, CAUSA_PUNTOS, ofertaDeResumenes, type EntradaDeResumenes } from "./resumenes";
+
+const cats = (n: number) => Array.from({ length: n }, (_, i) => ({ codigo: String(i + 1), etiqueta: `G${i + 1}`, n: 10, menos_del_minimo: false }));
+const v = (variable: string, tipo: VariableDeFuente["tipo"], grupos = 0, opciones = 2): VariableDeFuente => ({
+  variable,
+  etiqueta: `Enunciado de ${variable}`,
+  tipo,
+  opciones: Array.from({ length: opciones }, (_, i) => ({ codigo: String(i + 1), etiqueta: i === 0 ? "Sí" : `O${i + 1}` })),
+  sirve_como_corte: grupos > 0,
+  categorias: cats(grupos),
+  seccion: null,
+  seccion_raiz: null,
+  lista: tipo === "escala" ? "acuerdo" : null,
+  ordinal: null,
+  contexto: null,
+  bateria: 1,
+});
+
+const variables = [v("ayuda", "unica", 2), v("sub", "unica"), v("A1", "escala"), v("sexo", "unica", 2), v("distrito", "unica", 7), v("edad", "numerica")];
+const entrada = (bloque: EntradaDeResumenes["bloque"]): EntradaDeResumenes => ({ bloque, variables, filtroDePagina: null });
+const por = (e: EntradaDeResumenes) => Object.fromEntries(ofertaDeResumenes(e).map((o) => [o.clave, o]));
+
+describe("oferta de gráficos de resumen", () => {
+  it("con una pregunta de una opción se ofrecen todos menos Puntos comparativos, que dice dónde se arma", () => {
+    const o = por(entrada(bloqueDePrueba("barras", { variables: ["ayuda"] })));
+    expect(o.brecha).toMatchObject({ estado: "disponible", pide: "grupo" });
+    expect(o.salto).toMatchObject({ estado: "disponible", pide: "salto" });
+    expect(o.agrupadas.estado).toBe("disponible");
+    expect(o.multiapiladas.estado).toBe("disponible");
+    expect(o.puntos).toMatchObject({ estado: "apagada", causa: CAUSA_PUNTOS });
+  });
+
+  it("lo que falta apaga la entrada con su causa", () => {
+    const numerica = por(entrada(bloqueDePrueba("cifra", { variables: ["edad"], medida: "media" })));
+    expect(numerica.brecha).toMatchObject({ estado: "apagada", causa: "Pide una pregunta de una opción o de escala." });
+    expect(numerica.salto.causa).toBe("La pregunta filtro tiene que ser una sola, de una opción.");
+    // Sin una pregunta de 2 a 4 grupos no hay brecha: los de 7 grupos no cuentan.
+    const sinGrupos = { bloque: bloqueDePrueba("barras", { variables: ["ayuda"] }), variables: [v("ayuda", "unica"), v("distrito", "unica", 7), v("sub", "unica")], filtroDePagina: null };
+    expect(por(sinGrupos).brecha.causa).toBe("El estudio no tiene una pregunta de 2 a 4 grupos.");
+  });
+
+  it("marca como elegido el resumen que el bloque ya es", () => {
+    const brecha = bloqueDePrueba("mapa_calor", { medida: "cruce", variables: ["A1"], cruce: "sexo", brecha: true });
+    expect(por(entrada(brecha)).brecha.estado).toBe("elegida");
+    const agrupadas = bloqueDePrueba("cruce", { medida: "cruce", variables: ["ayuda"], cruce: "sexo" }, { modo_cruce: "agrupadas" });
+    expect(por(entrada(agrupadas)).agrupadas.estado).toBe("elegida");
+    expect(por(entrada(agrupadas)).multiapiladas.estado).toBe("disponible");
+  });
+});
+
+describe("el bloque que queda", () => {
+  it("brecha: mapa de calor con cruce, varias preguntas y brecha", () => {
+    const b = bloqueConResumen(bloqueDePrueba("escala", { variables: ["A1"] }), { clave: "brecha", grupo: "sexo", preguntas: ["A2"], enunciados: { A2: "Otra" } });
+    expect(b.tipo).toBe("mapa_calor");
+    expect(b.consulta).toMatchObject({ medida: "cruce", variables: ["A1", "A2"], cruce: "sexo", brecha: true });
+    expect(b.aspecto.enunciados).toEqual({ A2: "Otra" });
+    expect(resumenDe(b)).toBe("brecha");
+  });
+
+  it("salto: barras de la filtro con la subpregunta y una sola respuesta que la habilita; sin filtro fijo ni comparar con el total", () => {
+    const antes = bloqueDePrueba("barras", { variables: ["ayuda"], filtro: { variable: "sexo", codigo: "1" }, comparar_total: true });
+    const b = bloqueConResumen(antes, { clave: "salto", subpregunta: "sub", habilita: "1", enunciado: "Enunciado de sub" });
+    expect(b.tipo).toBe("barras");
+    expect(b.consulta).toMatchObject({ medida: "frecuencia", variables: ["ayuda"], filtro: null, comparar_total: false, salto: { subpregunta: "sub", habilita: ["1"] } });
+    expect(resumenDe(b)).toBe("salto");
+  });
+
+  it("barras agrupadas y multiapiladas: el bloque comparado, agrupado o apilado", () => {
+    const barras = bloqueDePrueba("barras", { variables: ["ayuda"] });
+    const agrupadas = bloqueConResumen(barras, { clave: "agrupadas", grupo: "sexo" });
+    expect(agrupadas).toMatchObject({ tipo: "cruce", consulta: { medida: "cruce", cruce: "sexo" }, aspecto: { modo_cruce: "agrupadas", tipo_previo: "barras" } });
+    const apiladas = bloqueConResumen({ ...agrupadas, consulta: agrupadas.consulta }, { clave: "multiapiladas", grupo: "sexo" });
+    expect(apiladas.aspecto.modo_cruce).toBeUndefined();
+  });
+});
+
+describe("panorama y fortalezas", () => {
+  it("se guardan como escala en frecuencia con los valores de partida del motor", () => {
+    const antes = bloqueDePrueba("escala", { variables: ["A1"], cruce: "sexo", comparar_total: true });
+    const p = bloqueConResumen(antes, { clave: "panorama", preguntas: ["A2"], enunciados: {} });
+    expect(p).toMatchObject({ tipo: "escala", consulta: { medida: "frecuencia", variables: ["A1", "A2"], cruce: null, comparar_total: false, panorama: { referencia: 60 } } });
+    expect(resumenDe(p)).toBe("panorama");
+    const f = bloqueConResumen(p, { clave: "fortalezas", preguntas: [], enunciados: {} });
+    expect(f.consulta).toMatchObject({ extremos: { n: 5 } });
+    expect(f.consulta?.panorama).toBeUndefined();
+    expect(resumenDe(f)).toBe("fortalezas");
+  });
+
+  it("sin otra pregunta de la misma escala no hay batería", () => {
+    const o = por({ ...entrada(bloqueDePrueba("escala", { variables: ["A1"] })), candidatas: 0 });
+    expect(o.panorama.causa).toBe("El estudio no tiene otras preguntas de esta escala.");
+    expect(por({ ...entrada(bloqueDePrueba("escala", { variables: ["A1"] })), candidatas: 1 }).panorama.estado).toBe("disponible");
+  });
+});

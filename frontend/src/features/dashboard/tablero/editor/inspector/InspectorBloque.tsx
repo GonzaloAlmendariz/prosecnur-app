@@ -1,9 +1,9 @@
 /**
  * Inspector de un bloque: cabecera con la maqueta del tipo, su nombre, el tamaño
- * y el título, y tres grupos en pestañas reales, en una sola fila que no salta
- * de línea: Datos (qué muestra), Formato (cómo se ve) e Interacción (cómo
- * responde, con la animación). Prototipo aprobado,
- * `22-v14-maq-inspector-bloque-datos`.
+ * y el título, y cuatro grupos en pestañas reales, en una sola fila que no salta
+ * de línea: Datos (qué muestra), Filtros (a quién se limita, en sus tres niveles),
+ * Formato (cómo se ve) e Interacción (cómo responde, con la animación).
+ * Prototipo aprobado, `22-v14-maq-inspector-bloque-datos` y `lado/05`.
  */
 
 import { useId } from "react";
@@ -18,12 +18,14 @@ import { GrupoAspecto } from "./GrupoAspecto";
 import { Animacion } from "./Animacion";
 import { GrupoDatos } from "./GrupoDatos";
 import { Interaccion } from "./Interaccion";
+import { PestanaFiltros } from "./filtros/PestanaFiltros";
 import { usePestanaDelInspector, type PestanaDelInspector } from "./usePestanaDelInspector";
 import { useCapasVigentes } from "../../estado/baseVigente";
 
 type Grupo = PestanaDelInspector;
 const GRUPOS: { clave: Grupo; nombre: string }[] = [
   { clave: "datos", nombre: "Datos" },
+  { clave: "filtros", nombre: "Filtros" },
   { clave: "formato", nombre: "Formato" },
   { clave: "interaccion", nombre: "Interacción" },
 ];
@@ -81,6 +83,8 @@ export function InspectorBloque(props: InspectorBloqueProps) {
       <div className="tablero-insp-cuerpo" role="tabpanel" id={`${id}-panel`} aria-labelledby={`${id}-${grupo}`}>
         {grupo === "datos" ? (
           <GrupoDatos {...props} />
+        ) : grupo === "filtros" ? (
+          <PestanaFiltros bloque={bloque} tablero={tablero} fuente={props.fuente} />
         ) : grupo === "formato" ? (
           <GrupoAspecto bloque={bloque} tablero={tablero} />
         ) : (

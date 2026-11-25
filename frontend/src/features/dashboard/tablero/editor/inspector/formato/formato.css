@@ -1,0 +1,72 @@
+/* Pestaña Formato del inspector (prototipo aprobado, lado/03 y lado/27): el buscador de ajustes con copiar y pegar en
+ * una fila, y el orden de las barras con un dibujo por opción. Mismo buscador que la biblioteca. */
+
+.tablero-insp-buscar {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  padding-block: var(--pulso-space-3) var(--pulso-space-2);
+}
+
+.tablero-insp-buscar-campo {
+  position: relative;
+  display: block;
+  min-width: 0;
+}
+
+.tablero-insp-buscar-campo > svg {
+  position: absolute;
+  left: var(--pulso-space-2);
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--pulso-text-muted);
+  pointer-events: none;
+}
+
+.tablero-insp-buscar-campo .pulso-input {
+  width: 100%;
+  padding-left: var(--pulso-space-7);
+}
+
+.tablero-insp-sin-ajustes {
+  padding-block: var(--pulso-space-3);
+}
+
+/* Orden: dos por dos, cada opción con su dibujo arriba y su nombre debajo. */
+.tablero-seg.tablero-ordenes.pulso-gliding-tab-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.tablero-seg.tablero-ordenes.pulso-gliding-tab-list > button {
+  justify-content: flex-start;
+  min-height: 36px;
+}
+
+.tablero-orden {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.tablero-orden > span {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tablero-orden-dibujo {
+  flex: none;
+  display: block;
+  color: var(--pulso-text-faint);
+}
+
+.tablero-orden-barra {
+  fill: currentColor;
+}
+
+button[aria-checked="true"] .tablero-orden-dibujo {
+  color: var(--module-accent, var(--pulso-primary));
+}

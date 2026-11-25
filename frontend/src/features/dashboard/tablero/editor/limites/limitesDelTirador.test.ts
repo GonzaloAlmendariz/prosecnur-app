@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 
 import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
-import { CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo } from "../../modelo/capacidadDeTipos";
+import { altoMinimoDeResumen, CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo } from "../../modelo/capacidadDeTipos";
 import { CATALOGO } from "../../modelo/catalogo";
 import type { Bloque, TipoBloque } from "../../modelo/tipos";
 import { textoDeAlternativa, tiradorConLimites } from "./limitesDelTirador";
@@ -64,5 +64,23 @@ describe("tirador de un gráfico de resumen", () => {
     expect(r).toMatchObject({ alternativa: null, pista: c.causaDeTamano });
     // Mientras cabe, pasa tal cual.
     expect(tiradorConLimites(brecha, "s", 0, -1)).toEqual({ dc: 0, df: -1, alternativa: null, pista: null });
+  });
+});
+
+describe("tirador de un resumen que crece con lo que dibuja", () => {
+  it("una brecha con muchas preguntas se detiene en el alto que piden sus filas, no en el de la tabla", () => {
+    const variables = Array.from({ length: 10 }, (_, i) => `A${i + 1}`);
+    const brecha = { ...bloqueDePrueba("mapa_calor", { medida: "cruce", variables, cruce: "SEXO", brecha: true }), posicion: { col: 0, fila: 0, ancho: 8, alto: 20 } };
+    const minimo = altoMinimoDeResumen("brecha", { preguntas: variables.length });
+    expect(minimo, "con 10 filas pide más que el mínimo de la tabla").toBeGreaterThan(CAPACIDAD_DE_RESUMENES.brecha.minAlto);
+    const r = tiradorConLimites(brecha, "s", 0, -20);
+    expect(brecha.posicion.alto + r.df).toBe(minimo);
+    expect(r.pista).toBe(CAPACIDAD_DE_RESUMENES.brecha.causaDeTamano);
+  });
+
+  it("un panorama de una sola pregunta dice su tope al achicarse", () => {
+    const panorama = { ...bloqueDePrueba("escala", { variables: ["A1"], panorama: { referencia: 60 } }), posicion: { col: 0, fila: 0, ancho: 12, alto: 8 } };
+    const r = tiradorConLimites(panorama, "e", -11, 0);
+    expect(r.pista).toBe(CAPACIDAD_DE_RESUMENES.panorama.topes.preguntas?.causa);
   });
 });

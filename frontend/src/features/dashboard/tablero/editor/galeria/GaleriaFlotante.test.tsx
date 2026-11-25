@@ -120,12 +120,12 @@ describe("panel con todos los tipos", () => {
     expect(p.getAttribute("role")).toBe("dialog");
     expect(document.getElementById(p.getAttribute("aria-labelledby") ?? "")?.textContent).toBe("Tipo de gráfico");
     expect(document.getElementById(p.getAttribute("aria-describedby") ?? "")?.textContent).toBe("¿Cuál es su sexo?");
-    const elegibles = [...p.querySelectorAll<HTMLElement>('[role="radiogroup"] .tablero-gal-tipo')];
+    const elegibles = [...(p.querySelector('[role="radiogroup"]')?.querySelectorAll<HTMLElement>(".tablero-gal-tipo") ?? [])];
     expect(elegibles.map((t) => t.querySelector(".tablero-gal-tipo-nombre")?.textContent)).toEqual(["Barras", "Dona", "Ranking", "Escala", "Cruce", "Cifra destacada", "Hallazgo", "Tabla"]);
     expect(tarjeta("Barras")?.querySelector(".tablero-gal-recomendado")?.textContent).toBe("Recomendado");
     expect(p.querySelectorAll(".tablero-gal-recomendado")).toHaveLength(1);
     expect(tarjeta("Barras")?.querySelector('[role="radio"]')?.getAttribute("aria-checked")).toBe("true");
-    expect(p.querySelector(".tablero-gal-sub")?.textContent).toBe("No disponibles");
+    expect([...p.querySelectorAll(".tablero-gal-sub")].map((h) => h.textContent)).toEqual(["Gráficos de resumen", "No disponibles"]);
     const radar = tarjeta("Radar");
     expect(radar?.dataset.estado).toBe("apagada");
     expect(radar?.querySelector("button"), "un tipo no disponible no es un control").toBeNull();
@@ -267,5 +267,66 @@ describe("completar un tipo que pide más preguntas", () => {
     act(() => root.render(<Zona />));
     abrir();
     expect(tarjeta("Radar")?.querySelector(".tablero-gal-tipo-causa")?.textContent).toBe("El estudio no tiene otras preguntas de esta escala.");
+  });
+});
+
+describe("gráficos de resumen en el panel", () => {
+  it("en una pregunta de escala, Panorama abre su paso con las preguntas de la misma escala y la segunda ya encendida", () => {
+    montar(bloque("escala", "A1", "b1"));
+    abrir();
+    expect(tarjeta("Panorama de públicos")?.dataset.estado).toBe("incompleta");
+    act(() => tarjeta("Panorama de públicos")?.querySelector<HTMLButtonElement>("[role='radio']")?.click());
+    const paso = panel()?.querySelector<HTMLElement>(".tablero-completar[data-resumen='panorama']");
+    const encendidas = [...(paso?.querySelectorAll("[role='switch'][aria-checked='true']") ?? [])];
+    expect(encendidas).toHaveLength(1);
+    expect(paso?.querySelector("[role='status']")?.textContent).toBe("2 preguntas");
+    act(() => boton("Aplicar", paso ?? undefined)?.click());
+    expect(tipoDe("b1")?.consulta).toMatchObject({ medida: "frecuencia", variables: ["A1", "A2"], panorama: { referencia: 60 } });
+  });
+
+  const conGrupos = () => {
+    const zona = v("zona", "¿En qué zona vive?", "unica", { categorias: [{ codigo: "1", etiqueta: "Norte", n: 600, menos_del_minimo: false }, { codigo: "2", etiqueta: "Sur", n: 683, menos_del_minimo: false }] });
+    useTableroStore.setState({ fuente: { ...fuente, variables: [...variables, zona] } });
+  };
+
+  it("entran con su nombre de Gráficos; lo que falta los apaga con su causa", () => {
+    montar(bloque("barras", "sexo", "b1"));
+    abrir();
+    const nombres = [...(panel()?.querySelectorAll<HTMLElement>('[data-qa-geometry-group^="tablero/galeria/resumenes"] .tablero-gal-tipo-nombre') ?? [])].map((t) => t.textContent);
+    expect(nombres).toEqual(["Brecha entre grupos", "Pregunta filtro y subpregunta", "Panorama de públicos", "Fortalezas y alertas", "Barras agrupadas", "Multiapiladas", "Puntos comparativos"]);
+    // Panorama pide preguntas de escala; sexo es de una opción.
+    expect(tarjeta("Panorama de públicos")?.querySelector(".tablero-gal-tipo-causa")?.textContent).toBe("Pide preguntas de escala.");
+    // El estudio de prueba no tiene una pregunta con grupos.
+    expect(tarjeta("Brecha entre grupos")?.dataset.estado).toBe("apagada");
+    expect(tarjeta("Brecha entre grupos")?.querySelector(".tablero-gal-tipo-causa")?.textContent).toBe("El estudio no tiene una pregunta de 2 a 4 grupos.");
+    expect(tarjeta("Puntos comparativos")?.querySelector(".tablero-gal-tipo-causa")?.textContent).toBe("Se arma en Recorridos, al comparar una cifra.");
+    expect(tarjeta("Pregunta filtro y subpregunta")?.dataset.estado).toBe("incompleta");
+  });
+
+  it("Pregunta filtro y subpregunta abre su paso, que pide la subpregunta y la respuesta que la habilita", () => {
+    montar(bloque("barras", "sexo", "b1"));
+    abrir();
+    act(() => tarjeta("Pregunta filtro y subpregunta")?.querySelector<HTMLButtonElement>("[role='radio']")?.click());
+    const paso = panel()?.querySelector<HTMLElement>(".tablero-completar[data-resumen='salto']");
+    expect(paso).not.toBeNull();
+    expect(paso?.textContent).toContain("Subpregunta");
+    expect(paso?.textContent).toContain("Respuesta que la habilita");
+    expect(paso?.querySelector("[role='status']")?.textContent).toBe("Falta la subpregunta.");
+    expect(boton("Aplicar", paso ?? undefined)?.getAttribute("aria-disabled")).toBe("true");
+    act(() => boton("Tipos de gráfico", paso ?? undefined)?.click());
+    expect(panel()?.querySelector(".tablero-completar")).toBeNull();
+    expect(tipoDe("b1")?.consulta?.salto).toBeUndefined();
+  });
+
+  it("con una pregunta de grupos, Brecha entre grupos y Barras agrupadas piden los grupos", () => {
+    montar(bloque("barras", "sexo", "b1"));
+    conGrupos();
+    abrir();
+    expect(tarjeta("Brecha entre grupos")?.dataset.estado).toBe("incompleta");
+    expect(tarjeta("Barras agrupadas")?.querySelector(".tablero-gal-tipo-nota")?.textContent).toBe("Pide los grupos");
+    act(() => tarjeta("Brecha entre grupos")?.querySelector<HTMLButtonElement>("[role='radio']")?.click());
+    const paso = panel()?.querySelector<HTMLElement>(".tablero-completar[data-resumen='brecha']");
+    expect(paso?.textContent).toContain("Comparar por");
+    expect(paso?.querySelector("[role='status']")?.textContent).toBe("Falta la pregunta de los grupos.");
   });
 });

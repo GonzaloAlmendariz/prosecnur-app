@@ -6,8 +6,8 @@
 
 import { useTableroStore } from "../../estado/useTableroStore";
 import { adaptarAlTipo } from "../../modelo/compatibles";
-import { actualizarBloque, cambiarTipo, renombrarPagina, renombrarTablero, type ParcheDeBloque } from "../../modelo/operaciones";
-import type { Bloque, ObjetoLibre, Tablero, TipoBloque, TipoPregunta, ValorJson } from "../../modelo/tipos";
+import { actualizarBloque, cambiarTipo, fijarPosiciones, formaDeFiltro, renombrarPagina, renombrarTablero, type ParcheDeBloque } from "../../modelo/operaciones";
+import type { Bloque, Filtro, FormaDeCorte, ObjetoLibre, Posicion, Tablero, TipoBloque, TipoPregunta, ValorJson } from "../../modelo/tipos";
 import { conTituloDePartida } from "./modeloInspector";
 
 function documento(): Tablero | null {
@@ -88,6 +88,29 @@ export function subtitularTablero(subtitulo: string) {
 export function nombrarPagina(paginaId: string, nombre: string) {
   const doc = documento();
   if (doc) editar(renombrarPagina(doc, paginaId, nombre));
+}
+
+/** El filtro fijo de la página (ampliación, fila 6); `null` lo quita. Lo aplica el motor a todos sus bloques. */
+export function filtrarPagina(paginaId: string, filtro: Filtro | null) {
+  const doc = documento();
+  if (!doc) return;
+  const actual = doc.paginas.find((p) => p.id === paginaId);
+  if (!actual || (actual.filtro?.variable === filtro?.variable && actual.filtro?.codigo === filtro?.codigo)) return;
+  editar({ ...doc, paginas: doc.paginas.map((p) => (p.id === paginaId ? { ...p, filtro } : p)) });
+}
+
+/** Lleva el bloque a `posicion` en un solo paso de deshacer; los vecinos ceden lo justo, como al arrastrarlo. */
+export function ponerPosicion(b: Bloque, posicion: Posicion) {
+  const doc = documento();
+  if (!doc) return;
+  const pagina = doc.paginas.find((p) => p.bloques.some((x) => x.id === b.id));
+  if (pagina) editar(fijarPosiciones(doc, pagina.id, [{ ...b, posicion }], b.id));
+}
+
+/** La forma con que el lector ve un filtro declarado del tablero. */
+export function darFormaAlFiltro(variable: string, forma: FormaDeCorte) {
+  const doc = documento();
+  if (doc) editar(formaDeFiltro(doc, variable, forma));
 }
 
 export function cruzarDosFiltros(si: boolean) {

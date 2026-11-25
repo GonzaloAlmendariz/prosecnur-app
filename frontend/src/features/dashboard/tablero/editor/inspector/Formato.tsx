@@ -6,13 +6,15 @@
  * cifra, solo cómo se presenta.
  *
  * Cada control aparece solo donde tiene efecto: el orden y las etiquetas en
- * las barras; la referencia donde hay una barra que la puede marcar.
+ * las barras; la referencia donde hay una barra que la puede marcar. El orden
+ * se elige con un dibujo por opción (`formato/OrdenConDibujos`). Cada parte se
+ * restablece desde su cabecera.
  */
 
 import { PulsoField, PulsoFieldRow } from "../../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
-import { conFormato, leerFormato, type EtiquetaDeValor, type FormatoDeBloque, type OrdenDeFilas } from "../../modelo/formatoBloque";
+import { conFormato, leerFormato, type EtiquetaDeValor, type FormatoDeBloque } from "../../modelo/formatoBloque";
 import type { Bloque } from "../../modelo/tipos";
 import { useTableroStore } from "../../estado/useTableroStore";
 import { Segmentado } from "../controles/Segmentado";
@@ -20,6 +22,9 @@ import { parcharBloque, ponerAspecto } from "./accionesInspector";
 import { CampoDeNumero } from "./CampoDeNumero";
 import { CampoDeTexto } from "./CampoDeTexto";
 import { SeccionDelInspector } from "./SeccionDelInspector";
+import { conFormatoDeCifras, sinFormatoDeCifras } from "./formato/modeloFormato";
+import { OrdenConDibujos } from "./formato/OrdenConDibujos";
+import { Restablecer } from "./formato/Restablecer";
 import { ChartColumn, Hash } from "../../../../../vendor/lucide-react";
 
 const DECIMALES = [
@@ -27,12 +32,6 @@ const DECIMALES = [
   [1, "1"],
   [2, "2"],
 ] as const;
-const ORDENES: readonly [OrdenDeFilas, string][] = [
-  ["cuestionario", "Cuestionario"],
-  ["mayor", "Mayor a menor"],
-  ["menor", "Menor a mayor"],
-  ["alfabetico", "Alfabético"],
-];
 const ETIQUETAS: readonly [EtiquetaDeValor, string][] = [
   ["porcentaje", "Porcentaje"],
   ["ambos", "Casos y porcentaje"],
@@ -50,6 +49,10 @@ export function etiquetasOfrecidas(mostrarCasos: boolean, actual: EtiquetaDeValo
 
 const PRIMERAS = [3, 5, 8, 10, 15];
 const TODAS = "todas";
+
+/** Nombres de los ajustes de cada sección, para "Buscar ajuste". */
+export const AJUSTES_DE_CIFRAS = ["Cifras", "Decimales", "Orden", "Cuestionario", "Mayor a menor", "Menor a mayor", "Alfabético", "Opciones que se muestran", "Etiquetas de valor", "Línea de referencia", "Meta"] as const;
+export const AJUSTES_DE_BARRAS = ["Barras", "Forma", "Apiladas al 100 %", "Agrupadas"] as const;
 
 /** Tipos con barras: orden, primeras, etiquetas y referencia tienen efecto. */
 export const CON_BARRAS = new Set(["barras", "multiple", "ranking"]);
@@ -90,20 +93,11 @@ export function Formato({ bloque }: { bloque: Bloque }) {
   if (!CON_DECIMALES.has(bloque.tipo) && !barras) return null;
   const resumen = `${f.decimales} ${f.decimales === 1 ? "decimal" : "decimales"}`;
   return (
-    <SeccionDelInspector icono={Hash} titulo="Cifras" resumen={resumen}>
+    <SeccionDelInspector icono={Hash} titulo="Cifras" resumen={resumen} acciones={<Restablecer parte="Cifras" activo={conFormatoDeCifras(bloque.aspecto)} alRestablecer={() => parcharBloque(bloque.id, { aspecto: sinFormatoDeCifras(bloque.aspecto) })} />}>
       <PulsoField label="Decimales" group>
         <Segmentado valor={f.decimales} opciones={DECIMALES} alCambiar={(d) => ponerFormato(bloque, { decimales: d })} etiqueta="Decimales" />
       </PulsoField>
-      {barras && bloque.tipo !== "ranking" ? (
-        <PulsoField label="Orden">
-          <PulsoSelect
-            size="sm"
-            value={f.orden}
-            options={ORDENES.map(([value, label]) => ({ value, label }))}
-            onValueChange={(o) => ponerFormato(bloque, { orden: o as OrdenDeFilas })}
-          />
-        </PulsoField>
-      ) : null}
+      {barras && bloque.tipo !== "ranking" ? <OrdenConDibujos valor={f.orden} alCambiar={(o) => ponerFormato(bloque, { orden: o })} /> : null}
       {barras ? (
         <PulsoField label="Opciones que se muestran">
           <PulsoSelect
@@ -132,7 +126,6 @@ export function Formato({ bloque }: { bloque: Bloque }) {
           <PulsoSwitch
             size="sm"
             label="Línea de referencia"
-            description={f.referencia ? undefined : "Una meta o un estándar que el lector compara con cada barra."}
             checked={f.referencia !== null}
             onCheckedChange={(si) => ponerFormato(bloque, { referencia: si ? { valor: 0.5, rotulo: "" } : null })}
           />

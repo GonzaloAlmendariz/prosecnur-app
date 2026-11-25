@@ -23,11 +23,14 @@ import type { PerfilDePregunta } from "../../modelo/compatibles";
 import type { Bloque, TipoBloque, VariableDeFuente } from "../../modelo/tipos";
 import { escribeTexto } from "../atajos";
 import { CompletarTipo } from "../CompletarTipo";
+import { TOPE_DE_PREGUNTAS } from "../../modelo/compatibles";
+import { CompletarResumen } from "./CompletarResumen";
+import type { ClaveDeResumen, EleccionDeResumen, EntradaDeResumenes, OpcionDeResumen } from "./resumenes";
 import { claveDeDistribucion, pedirDistribuciones, useDistribucionesStore } from "../biblioteca/distribuciones";
 import { MiniDistribucion } from "../biblioteca/MiniDistribucion";
 import { cambiarConContinuidad } from "./continuidadDeTipo";
 import { CAJA_DE_LA_MINIATURA, MiniaturaDeTipo } from "./MiniaturaDeTipo";
-import type { Galeria, OpcionDeTipo } from "./modeloGaleria";
+import { opcionDeResumen, type Galeria, type OpcionDeTipo } from "./modeloGaleria";
 import { ATAJO_DE_TIPOS, PANEL_TIPOS_DE_GRAFICO, useGaleriaStore } from "./panelDeTipos";
 import { TarjetaDeTipo } from "./TarjetaDeTipo";
 import { useCargasDeLaGaleria } from "./useCargasDeLaGaleria";
@@ -41,6 +44,14 @@ export type CompletarDesdeLaGaleria = {
   alCompletar: (tipo: TipoBloque, variables: string[]) => void;
 };
 
+/** Los gráficos de resumen que ofrece el panel y lo que necesita su paso de completar (`resumenes.ts`). */
+export type ResumenesDeLaGaleria = {
+  entrada: EntradaDeResumenes;
+  opciones: readonly OpcionDeResumen[];
+  rotulo: (v: VariableDeFuente) => string;
+  alAplicar: (eleccion: EleccionDeResumen) => void;
+};
+
 export type GaleriaFlotanteProps = {
   bloque: Bloque;
   perfil: PerfilDePregunta;
@@ -51,6 +62,7 @@ export type GaleriaFlotanteProps = {
   base?: string | null;
   alElegir: (tipo: TipoBloque) => void;
   completar?: CompletarDesdeLaGaleria;
+  resumenes?: ResumenesDeLaGaleria;
 };
 
 type Control = { abierto: boolean; abrir: () => void; cerrar: () => void };
@@ -133,10 +145,14 @@ function AtenderPedidos({ control, children }: { control: Control; children: Rea
 
 const SELECTOR_DE_TIPO = "[data-gal-tipo]";
 
-function CuerpoDelPanel({ bloque, perfil, galeria, base = null, alElegir, completar, alCerrar }: GaleriaFlotanteProps & { alCerrar: () => void }) {
+function CuerpoDelPanel({ bloque, perfil, galeria, base = null, alElegir, completar, resumenes, alCerrar }: GaleriaFlotanteProps & { alCerrar: () => void }) {
   const caja = useRef<HTMLDivElement | null>(null);
   const [paso, setPaso] = useState<TipoBloque | null>(null);
+  const [pasoDeResumen, setPasoDeResumen] = useState<ClaveDeResumen | null>(null);
   const idNoDisponibles = useId();
+  const idResumenes = useId();
+  const deResumen = useMemo(() => (resumenes?.opciones ?? []).map(opcionDeResumen), [resumenes]);
+  const resumenEnPaso = pasoDeResumen ? resumenes?.opciones.find((o) => o.clave === pasoDeResumen && o.estado === "disponible") : undefined;
 
   const elegibles = useMemo(() => galeria.disponibles.filter((o) => o.estado !== "incompleta").map((o) => o.tipo), [galeria]);
   const { porTipo, contexto } = useCargasDeLaGaleria(bloque, elegibles, perfil.tipo, true);
@@ -147,7 +163,7 @@ function CuerpoDelPanel({ bloque, perfil, galeria, base = null, alElegir, comple
     const el = caja.current;
     const mini = el?.querySelector<HTMLElement>(".tablero-gal-mini");
     if (el && mini && mini.clientWidth > 0) el.style.setProperty("--tablero-gal-escala", String(mini.clientWidth / CAJA_DE_LA_MINIATURA.ancho));
-  }, [paso, galeria]);
+  }, [paso, pasoDeResumen, galeria]);
 
   // El foco entra en el tipo elegido (o en el primero) y, en el paso de completar, en su primer interruptor. Va en el
   // cuadro siguiente: el overlay del kit pone su foco inicial después de montar su contenido.
@@ -155,22 +171,26 @@ function CuerpoDelPanel({ bloque, perfil, galeria, base = null, alElegir, comple
     const cuadro = requestAnimationFrame(() => {
       const el = caja.current;
       if (!el) return;
-      const destino = paso ? el.querySelector<HTMLElement>('.tablero-completar [role="switch"]') : (el.querySelector<HTMLElement>(`${SELECTOR_DE_TIPO}[tabindex="0"]`) ?? el.querySelector<HTMLElement>(SELECTOR_DE_TIPO));
+      const destino =
+        paso || pasoDeResumen
+          ? el.querySelector<HTMLElement>('.tablero-completar [role="combobox"], .tablero-completar [role="switch"]')
+          : (el.querySelector<HTMLElement>(`${SELECTOR_DE_TIPO}[tabindex="0"]`) ?? el.querySelector<HTMLElement>(SELECTOR_DE_TIPO));
       destino?.focus({ preventScroll: true });
     });
     return () => cancelAnimationFrame(cuadro);
-  }, [paso]);
+  }, [paso, pasoDeResumen]);
 
   // Las preguntas que completan un tipo se dibujan con su distribución, como en la biblioteca.
   const candidatas = completar?.candidatas;
   useEffect(() => {
-    if (enPaso && candidatas?.length) pedirDistribuciones(base, candidatas.map((v) => ({ variable: v.variable, tipo: v.tipo })));
-  }, [enPaso, candidatas, base]);
+    if ((enPaso || resumenEnPaso?.pide === "preguntas" || resumenEnPaso?.clave === "brecha") && candidatas?.length) pedirDistribuciones(base, candidatas.map((v) => ({ variable: v.variable, tipo: v.tipo })));
+  }, [enPaso, resumenEnPaso, candidatas, base]);
   const leidas = useDistribucionesStore((s) => s.leidas);
 
   const elegir = (o: OpcionDeTipo) => {
     if (o.estado === "apagada") return;
     if (o.estado === "elegida") return alCerrar();
+    if (o.resumen) return setPasoDeResumen(o.resumen);
     if (o.estado === "incompleta") return setPaso(o.tipo);
     alCerrar();
     cambiarConContinuidad(bloque.id, () => alElegir(o.tipo));
@@ -207,8 +227,23 @@ function CuerpoDelPanel({ bloque, perfil, galeria, base = null, alElegir, comple
   };
 
   return (
-    <div ref={caja} className="tablero-gal-contenido" data-paso={paso ? "completar" : "tipos"} data-qa-geometry-capacity="owned" onKeyDown={alTeclear}>
-      {enPaso && completar ? (
+    <div ref={caja} className="tablero-gal-contenido" data-paso={paso || pasoDeResumen ? "completar" : "tipos"} data-qa-geometry-capacity="owned" onKeyDown={alTeclear}>
+      {resumenEnPaso && resumenes ? (
+        <CompletarResumen
+          key={resumenEnPaso.clave}
+          opcion={resumenEnPaso}
+          entrada={resumenes.entrada}
+          rotulo={resumenes.rotulo}
+          candidatas={completar?.candidatas ?? []}
+          tope={completar?.tope ?? TOPE_DE_PREGUNTAS}
+          distribucion={(v) => <MiniDistribucion tipo={v.tipo} leida={leidas[claveDeDistribucion(base, v.variable)]} />}
+          alCancelar={() => setPasoDeResumen(null)}
+          alAplicar={(eleccion) => {
+            alCerrar();
+            cambiarConContinuidad(bloque.id, () => resumenes.alAplicar(eleccion));
+          }}
+        />
+      ) : enPaso && completar ? (
         <CompletarTipo
           key={enPaso.tipo}
           tipo={enPaso.tipo}
@@ -231,6 +266,18 @@ function CuerpoDelPanel({ bloque, perfil, galeria, base = null, alElegir, comple
               <TarjetaDeTipo key={o.tipo} opcion={o} miniatura={miniatura(o)} conFoco={o.tipo === conFoco} alElegir={elegir} />
             ))}
           </div>
+          {deResumen.length ? (
+            <>
+              <h3 className="tablero-gal-sub" id={idResumenes}>
+                Gráficos de resumen
+              </h3>
+              <div className="tablero-gal-rejilla" role="radiogroup" aria-labelledby={idResumenes} data-qa-geometry-group={`tablero/galeria/resumenes/${bloque.id}`} data-qa-geometry-contract="equal">
+                {deResumen.map((o) => (
+                  <TarjetaDeTipo key={o.resumen} opcion={o} miniatura={<MiniaturaDeTipo tipo={o.tipo} bloque={bloque} carga={null} contexto={null} apagada={o.estado === "apagada"} />} conFoco={false} alElegir={elegir} />
+                ))}
+              </div>
+            </>
+          ) : null}
           {galeria.noDisponibles.length ? (
             <>
               <h3 className="tablero-gal-sub" id={idNoDisponibles}>

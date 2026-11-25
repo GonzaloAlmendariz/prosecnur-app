@@ -28,7 +28,7 @@ export function TarjetaDeTipo({ opcion: o, miniatura, conFoco, alElegir }: Tarje
   // No disponible: no es un control. Su nombre y su causa son texto que se lee.
   if (o.estado === "apagada") {
     return (
-      <div className="tablero-gal-tipo is-apagada" role="listitem" data-tipo={o.tipo} data-estado="apagada" data-qa-geometry-member>
+      <div className="tablero-gal-tipo is-apagada" role="listitem" data-tipo={o.resumen ?? o.tipo} data-estado="apagada" data-qa-geometry-member>
         {miniatura}
         <span className="tablero-gal-tipo-pie">
           <span className="tablero-gal-tipo-nombre">{o.nombre}</span>
@@ -39,7 +39,7 @@ export function TarjetaDeTipo({ opcion: o, miniatura, conFoco, alElegir }: Tarje
   }
   const crece = o.crece ? textoDeCrecimiento(o.crece) : null;
   return (
-    <TarjetaAccionable as="div" seleccionada={o.estado === "elegida"} className="tablero-gal-tipo" data-tipo={o.tipo} data-estado={o.estado} data-qa-geometry-member>
+    <TarjetaAccionable as="div" seleccionada={o.estado === "elegida"} className="tablero-gal-tipo" data-tipo={o.resumen ?? o.tipo} data-estado={o.estado} data-qa-geometry-member>
       {miniatura}
       <span className="tablero-gal-tipo-pie">
         <AccionPrincipal
@@ -48,7 +48,7 @@ export function TarjetaDeTipo({ opcion: o, miniatura, conFoco, alElegir }: Tarje
           aria-checked={o.estado === "elegida"}
           aria-describedby={detalle ? idDetalle : undefined}
           tabIndex={conFoco ? 0 : -1}
-          data-gal-tipo={o.tipo}
+          data-gal-tipo={o.resumen ?? o.tipo}
           onClick={() => alElegir(o)}
         >
           {o.nombre}

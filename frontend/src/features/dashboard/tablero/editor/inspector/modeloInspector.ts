@@ -201,7 +201,7 @@ export function filtroFijoPosible(b: Bloque, filtroDePagina: { variable: string 
 
 /** ¿Una pregunta puede ser el segmento del bloque? */
 export function segmentoPosible(b: Bloque, filtroDePagina: { variable: string } | null, variable: string): { ok: boolean; causa: string | null } {
-  if (b.consulta?.variables.includes(variable)) return { ok: false, causa: "El segmento no puede ser la misma pregunta del bloque." };
+  if (b.consulta?.variables.includes(variable)) return { ok: false, causa: "Es la pregunta del bloque." };
   const ocupadas = ocupadasDelBloque(b, filtroDePagina, "segmento");
   ocupadas.add(variable);
   return ocupadas.size > TOPE_DE_FILTROS_Y_SEGMENTO ? { ok: false, causa: CAUSA_TOPE_FILTROS } : { ok: true, causa: null };

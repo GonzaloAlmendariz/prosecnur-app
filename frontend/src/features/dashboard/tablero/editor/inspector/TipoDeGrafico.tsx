@@ -16,13 +16,14 @@ export type TipoDeGraficoProps = {
   perfil: PerfilDePregunta | null;
   alElegir: (tipo: TipoBloque) => void;
   completar?: GaleriaTiposProps["completar"];
+  resumenes?: GaleriaTiposProps["resumenes"];
 };
 
-export function TipoDeGrafico({ bloque, perfil, alElegir, completar }: TipoDeGraficoProps) {
+export function TipoDeGrafico({ bloque, perfil, alElegir, completar, resumenes }: TipoDeGraficoProps) {
   if (!perfil) return null;
   return (
     <SeccionDelInspector icono={ChartColumn} titulo="Tipo de gráfico" resumen={CATALOGO[bloque.tipo].nombre}>
-      <GaleriaTipos bloque={bloque} perfil={perfil} alElegir={alElegir} completar={completar} />
+      <GaleriaTipos bloque={bloque} perfil={perfil} alElegir={alElegir} completar={completar} resumenes={resumenes} />
     </SeccionDelInspector>
   );
 }

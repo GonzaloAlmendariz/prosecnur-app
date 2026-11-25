@@ -133,38 +133,15 @@ function DetalleDelPuntero({ bloque, tablero, carga }: InteraccionProps) {
   );
 }
 
-/** Bloques que dibujan la comparación con el total (marca en las barras, diferencia en la cifra). */
-const COMPARABLES = new Set(["barras", "multiple", "ranking", "cifra", "fila_cifras"]);
-
 /**
- * Qué puede hacer el lector con el bloque: si responde a los filtros, si con un filtro activo se compara con el
- * total, y sus permisos (`permisosDelLector.ts`). Es el único lugar del inspector donde se decide lo de los filtros.
+ * Qué puede hacer el lector con el bloque: sus permisos (`permisosDelLector.ts`). Si responde a los filtros y si
+ * compara con el total se decide en la pestaña Filtros.
  */
 function Lector({ bloque }: InteraccionProps) {
-  const consulta = bloque.consulta;
   const permisos = leerPermisos(bloque.interaccion);
-  const apagados = PERMISOS_DEL_LECTOR.filter(([k]) => !permisos[k]).length + (consulta && !consulta.cortes ? 1 : 0);
+  const apagados = PERMISOS_DEL_LECTOR.filter(([k]) => !permisos[k]).length;
   return (
     <SeccionDelInspector icono={Eye} titulo="Lector" resumen={apagados ? `${apagados} ${apagados === 1 ? "opción apagada" : "opciones apagadas"}` : "Todo activo"}>
-      {consulta ? (
-        <PulsoSwitch
-          size="sm"
-          label="Responde a los filtros"
-          description={consulta.cortes ? undefined : "El bloque muestra siempre el total del estudio."}
-          checked={consulta.cortes}
-          onCheckedChange={(on) => parcharBloque(bloque.id, { consulta: { ...consulta, cortes: on } })}
-        />
-      ) : null}
-      {consulta && COMPARABLES.has(bloque.tipo) ? (
-        <PulsoSwitch
-          size="sm"
-          label="Comparar con el total"
-          description="Con un filtro activo: marca del total del estudio y diferencia."
-          checked={consulta.comparar_total}
-          disabled={!consulta.cortes}
-          onCheckedChange={(on) => parcharBloque(bloque.id, { consulta: { ...consulta, comparar_total: on } })}
-        />
-      ) : null}
       {PERMISOS_DEL_LECTOR.map(([k, nombre, ayuda]) => (
         <PulsoSwitch
           key={k}
