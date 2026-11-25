@@ -105,7 +105,7 @@
   p <- suppressWarnings(as.numeric(p)); p[!is.finite(p)] <- 0
   s <- sum(p)
   cierra <- isTRUE(normalizada) || (s > 0 && abs(s - 1) <= 0.01)
-  u_est <- if (isTRUE(normalizada)) .pulso_pct_unidades(p, dec, "estandar") else floor(p * 100 * 10^dec + 0.5)
+  u_est <- if (isTRUE(normalizada)) .pulso_pct_unidades(p, dec, "estandar") else .pulso_round_half_up(p * 100 * 10^dec)
   u_rep <- if (cierra) .pulso_pct_unidades(p, dec, "reparto") else u_est
   list(lamina = .cifras_det_cifra(sum(u_lamina), dec),
        estandar = .cifras_det_cifra(sum(u_est), dec),

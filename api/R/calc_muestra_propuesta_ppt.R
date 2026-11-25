@@ -23,7 +23,7 @@
 # las horizontales, un decimal sin ".0" ("18.7%", "19%"). Mitad hacia arriba, como el motor.
 .cmp_fmt_pct_grafico <- function(x, n_categorias = Inf) {
   dec <- if (n_categorias > .CMG_MAX_VERTICALES) 1L else 0L
-  v <- floor(100 * x * 10^dec + 0.5) / 10^dec
+  v <- .pulso_round_half_up(100 * x, dec)
   txt <- sub("\\.0$", "", formatC(v, format = "f", digits = dec))
   ifelse(is.finite(x), paste0(txt, "%"), "")
 }

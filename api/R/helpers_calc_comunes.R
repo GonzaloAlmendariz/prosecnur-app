@@ -61,14 +61,23 @@
 # `format(x, nsmall = d)` iguala los decimales de TODO el vector (con
 # `nsmall = 1`, `c(12.5, 3.25)` sale como "12.50" "3.25"). El formateo va
 # elemento por elemento sobre el valor ya redondeado.
+#
+# La mitad se decide sobre `round(x * s, 6)` y no sobre `x * s` crudo: un
+# porcentaje que es una mitad exacta casi nunca lo es en binario. 114 de 400 es
+# 28.5 %, pero `114 / 400 * 100` vale 28.499999999999996 y `floor(x + 0.5)` lo
+# dejaba en 28, mientras 210 de 400 (52.5 exacto) subía a 53 en el mismo
+# gráfico. Seis decimales absorben ese error de representación y no mueven
+# ninguna cifra que no sea una mitad: para confundirse haría falta un valor a
+# menos de 0.0000005 de la mitad, que ningún conteo de encuesta produce.
 
 #' @keywords internal
 .pulso_round_half_up <- function(x, digits = 0L) {
   s <- 10^as.integer(digits)
+  u <- round(x * s, 6)
   out <- ifelse(
     is.na(x),
     NA_real_,
-    ifelse(x >= 0, floor(x * s + 0.5), ceiling(x * s - 0.5)) / s
+    ifelse(u >= 0, floor(u + 0.5), ceiling(u - 0.5)) / s
   )
   as.numeric(out)
 }

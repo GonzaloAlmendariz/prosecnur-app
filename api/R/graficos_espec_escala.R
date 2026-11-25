@@ -157,7 +157,7 @@ preparar_escala <- function(data, var_categoria, var_n, cols_porcentaje, etiquet
       rowSums(crudos)
     } else {
       sumas <- rowSums(prop); pn <- prop / ifelse(sumas > 0, sumas, 1)
-      floor(rowSums(pn[, cols, drop = FALSE]) * .espec_casos(filas) + 0.5)
+      .pulso_round_half_up(rowSums(pn[, cols, drop = FALSE]) * .espec_casos(filas))
     }
     list(preset = preset, rotulo = rotulo, cols = cols, unidades = u,
          cifras = .pulso_fmt_pct_unidades(u, dec), casos = unname(casos), motivo = NULL)

@@ -173,7 +173,7 @@
 #' @keywords internal
 .lam_redondeo_cifras <- function(casos) {
   n <- suppressWarnings(as.numeric(casos)); ex <- 100 * n / sum(n)
-  std <- floor(ex + 0.5); ent <- floor(ex); resto <- ex - ent
+  std <- .pulso_round_half_up(ex); ent <- floor(ex); resto <- ex - ent
   faltan <- 100 - sum(ent); suben <- order(-resto)[seq_len(max(0, faltan))]; res <- ent; res[suben] <- res[suben] + 1
   list(n = n, exacto = ex, estandar = std, entera = ent, resto = resto, faltan = faltan, suben = suben, resultado = res)
 }
