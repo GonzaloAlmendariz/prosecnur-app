@@ -49,6 +49,8 @@
 .tarjetas_lectura_figura_medidas <- function(lectura, forma = c("horizontal", "vertical")) {
   forma <- match.arg(forma); F <- .LECTURA_FIG
   ts <- Filter(Negate(is.null), list(lectura$tarjeta, lectura$tarjeta_95))
+  # Cada tarjeta con el rótulo de su cruce: la de 95% puede comparar otro cruce que la de 99%.
+  rotulos <- c(lectura$rotulo_cruce, if (!is.null(lectura$tarjeta_95)) lectura$rotulo_cruce_95 %||% lectura$rotulo_cruce)
   cab <- .tarjetas_lectura_cabeceras(lectura)
   hs <- vapply(ts, .lam_tarjeta_alto, numeric(1), w = F$cw, cortos = character(0), tipo = lectura$tipo)
   x_t <- F$anot + F$sep
@@ -63,7 +65,7 @@
     w <- x_t + F$cw
     h <- y - F$entre_filas
   }
-  list(w = w, h = h, tarjetas = lapply(seq_along(ts), function(k) list(t = ts[[k]], caja = cajas[[k]],
+  list(w = w, h = h, tarjetas = lapply(seq_along(ts), function(k) list(t = ts[[k]], caja = cajas[[k]], rotulo_cruce = rotulos[k],
                                                                         cabecera = if (isTRUE(ts[[k]]$fragil)) cab$fragil else cab$firme)))
 }
 
@@ -85,7 +87,7 @@
     col <- if (isTRUE(t$fragil)) .std_color("tarjeta_borde_95") else azul
     b$txt(it$cabecera[1], cj$l, cj$t - F$cab, cj$w, 0.24, 11, col, bold = TRUE, nombre = "lectura:cabecera")
     b$txt(it$cabecera[2], cj$l, cj$t - F$cab + 0.25, cj$w, 0.22, 10, suave, nombre = "lectura:cabecera:nivel")
-    .lam_tarjeta_dibujar(mk(Z, X0 + cj$l * Z, Y0 + cj$t * Z), t, list(l = 0, t = 0, w = cj$w, h = cj$h), lectura$rotulo_cruce,
+    .lam_tarjeta_dibujar(mk(Z, X0 + cj$l * Z, Y0 + cj$t * Z), t, list(l = 0, t = 0, w = cj$w, h = cj$h), it$rotulo_cruce,
                          cortos = character(0), tipo = lectura$tipo)
     # A la izquierda de la tarjeta, lo que dice cada fila; en la horizontal, solo junto a la primera.
     if (identical(forma, "horizontal") && k > 1L) next

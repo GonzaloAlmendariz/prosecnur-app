@@ -86,13 +86,15 @@
   # La de 95%: la principal con dos grupos marcados al 95% (graficos_tarjetas_lectura_figura.R la pone junto a la de 99%).
   ok95 <- vapply(candidatas, function(x) isTRUE(x$t$fragil) && !isTRUE(x$t$sin_diferencias) && nrow(x$t$grupos) == 2L &&
                    !anyNA(x$t$grupos$dir), logical(1))
-  t95 <- if (any(ok95)) candidatas[[which(ok95)[which.max(brecha[ok95])]]]$t else NULL
+  c95 <- if (any(ok95)) candidatas[[which(ok95)[which.max(brecha[ok95])]]] else NULL
+  t95 <- c95$t
   r <- elegida$r
   bases <- lapply(r$cruces, function(cr) {
     g <- r$grupos[r$grupos$cruce == cr, , drop = FALSE]
     list(cruce = unname(r$rotulos_cruce[cr]), grupos = g$etiqueta, n = g$n)
   })
-  .tarjetas_estado$lectura <- list(tarjeta = elegida$t, tarjeta_95 = t95, tipo = r$tipo, rotulo_cruce = unname(r$rotulos_cruce[elegida$t$cruce]),
+  .tarjetas_estado$lectura <- list(tarjeta = elegida$t, tarjeta_95 = t95,
+                                   rotulo_cruce_95 = if (is.null(c95)) NULL else unname(c95$r$rotulos_cruce[t95$cruce]), tipo = r$tipo, rotulo_cruce = unname(r$rotulos_cruce[elegida$t$cruce]),
                                    opcion = r$opcion, regla = sig$regla, cruces = unname(r$rotulos_cruce), bases = bases)
   invisible(NULL)
 }

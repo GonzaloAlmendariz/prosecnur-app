@@ -10,7 +10,7 @@ source("setup-load-all.R")
 .lf_lectura <- function(con_95 = TRUE) {
   r <- .sig_regla_fabrica(); r$prueba <- "rao_scott"; r$correccion <- "bh_informe"; r$conglomerado <- "aula"
   list(tarjeta = .lf_tarjeta("Trabajaré en una empresa privada", c(52, 13), FALSE),
-       tarjeta_95 = if (con_95) .lf_tarjeta("Trabajaré en el sector público", c(34, 15), TRUE),
+       tarjeta_95 = if (con_95) .lf_tarjeta("Trabajaré en el sector público", c(34, 15), TRUE), rotulo_cruce_95 = "Sexo",
        tipo = "multiple", rotulo_cruce = "Área", regla = r, cruces = "Área",
        opcion = .tarjetas_opcion(list(tarjetas_diferencias = list(publico = "estudiantes"))),
        bases = list(list(cruce = "Área", grupos = c("Economía y Finanzas", "CPRIAS"), n = c(224, 176))))
@@ -34,6 +34,9 @@ test_that("la figura dibuja una tarjeta de 99% y una de 95%, cada una con su enc
   .tarjetas_lectura_figura(r$mk, .lf_lectura(), "horizontal")
   textos <- vapply(r$env$txt, `[[`, "", "s")
   expect_true(all(c("Flecha llena y borde continuo", "99% de confianza", "Flecha solo con borde y borde punteado", "95% de confianza") %in% textos))
+  # Cada tarjeta con el rótulo de su propio cruce (CCSS v7.37: la de 95% compara por sexo y decía "ÁREA").
+  cruces <- vapply(Filter(function(x) identical(x$nombre, "tarjeta:cruce"), r$env$txt), `[[`, "", "s")
+  expect_identical(cruces, c("ÁREA", "SEXO"))
   cajas <- Filter(function(x) x$nombre %in% c("tarjeta:99", "tarjeta:95"), r$env$rect)
   expect_length(cajas, 2L)
   expect_identical(vapply(cajas, `[[`, logical(1), "punteado"), c(FALSE, TRUE))   # borde continuo y punteado
