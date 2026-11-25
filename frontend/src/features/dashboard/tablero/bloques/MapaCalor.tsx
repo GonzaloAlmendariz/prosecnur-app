@@ -21,7 +21,7 @@ import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../modelo/forma
 import type { Bloque, Celda, ParteDeResultado } from "../modelo/tipos";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila } from "./causas";
-import { EstadoPorCompletar, EstadoVacio, LeyendaDeEstados } from "./estados";
+import { EstadoVacio, LeyendaDeEstados } from "./estados";
 import {
   celdaDelIndicador,
   dibujable,
@@ -193,6 +193,26 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
   );
 }
 
+/**
+ * Lo que dice un mapa de calor al que le falta una elección del analista (C3): qué falta, en llano, también en la
+ * Vista previa y en el tablero publicado; en el editor, además, dónde se elige.
+ */
+export function textoDeLoQueFalta(falta: "segmento" | "cifra", modo: ContextoDeBloque["modo"]): { titulo: string; detalle: string } {
+  const editor = modo === "editor";
+  if (falta === "segmento") {
+    return {
+      titulo: "Mapa sin columnas",
+      detalle: editor ? "Elige en el panel, en Comparar por, la pregunta que forma las columnas." : "El bloque no tiene la pregunta que forma las columnas.",
+    };
+  }
+  return {
+    titulo: "Mapa sin cifra",
+    detalle: editor
+      ? "Elige en el panel la opción, la agrupación o el promedio que se compara."
+      : "El bloque no tiene elegida la cifra que se compara en cada celda.",
+  };
+}
+
 export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
@@ -217,10 +237,8 @@ export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: Bl
   const falta = enConsulta === "pregunta" ? null : enConsulta === "segmento" ? "segmento" : !que ? "cifra" : null;
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={falta ? null : pie || null} avisos={r ? [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)] : []} flotante={detalle}>
-      {falta === "segmento" ? (
-        <EstadoPorCompletar titulo="Sin segmento" instruccion="Elige en el panel, en Comparar por, la pregunta de las columnas." modo={contexto.modo} />
-      ) : falta === "cifra" ? (
-        <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />
+      {falta ? (
+        <EstadoVacio {...textoDeLoQueFalta(falta, contexto.modo)} />
       ) : (
         segunCarga(
           carga,

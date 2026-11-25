@@ -181,6 +181,14 @@ export function clavesDeFilas(filas: readonly Celda[]): string[] {
   });
 }
 
+/** Largo, en caracteres, del rótulo más largo que entra en una línea aunque su letra crezca. */
+export const ROTULO_CORTO = 18;
+
+/** ¿Todos los rótulos de la lista caben en una línea? */
+export function rotulosCortos(filas: readonly Pick<Celda, "etiqueta">[]): boolean {
+  return filas.every((c) => (c.etiqueta ?? "").trim().length <= ROTULO_CORTO);
+}
+
 function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Bloque; filas: Celda[]; resumen: Celda[]; ranking: boolean; comun: Comun }) {
   const nodos = useRef(new Map<string, HTMLElement>());
   const claves = clavesDeFilas(filas);
@@ -193,6 +201,8 @@ function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Blo
     <ol
       className={`tb-barras${ranking ? " is-ranking" : ""}${comun.situacion === "conteos" ? " is-conteo" : ""}`}
       data-filas={filas.length}
+      // Rótulos que caben en una línea: su letra puede crecer con el alto real de la celda sin partirse (`bloques.css`).
+      data-rotulos={rotulosCortos([...filas, ...resumen]) ? "cortos" : undefined}
       style={{ "--tb-filas": filas.length + resumen.length } as CSSProperties}
       data-qa-geometry-group={`barras-${bloque.id}`}
       data-qa-geometry-contract="intrinsic"

@@ -154,6 +154,14 @@ export function altoDeclarado(bloque: Pick<Bloque, "posicion">): number {
   return filas * 36 + (filas - 1) * 12;
 }
 
+/**
+ * Valor de `--tb-alto-px` del bloque: el alto real de su celda en la página (`--tb-alto-celda`, que pone
+ * `PaginaRender` cuando la fila creció sobre lo declarado) y, fuera de la página o sin medida, el declarado.
+ */
+export function altoDelMarco(bloque: Pick<Bloque, "posicion">): string {
+  return `var(--tb-alto-celda, ${altoDeclarado(bloque)}px)`;
+}
+
 /** La celda del bloque en la página: lo que va a la imagen y a pantalla completa. */
 const celdaDelBloque = (boton: HTMLElement) => boton.closest<HTMLElement>(".tb-celda");
 
@@ -227,8 +235,11 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
       ref={marco}
       className={`tb-bloque${sinCabecera ? " sin-cabecera" : ""}`}
       data-tipo={bloque.tipo}
-      // El alto que el analista declaró, en píxeles de la rejilla: la hoja reparte con él el aire del contenido.
-      style={{ "--tb-alto-px": `${altoDeclarado(bloque)}px` } as CSSProperties}
+      // El alto con que la hoja reparte el contenido: el real de la celda si la página lo midió y pasa del declarado
+      // (`--tb-alto-celda`, `PaginaRender`); si no, el que el analista declaró, en píxeles de la rejilla.
+      // `--tb-alto-min`, el declarado, da los mínimos que aportan alto propio (el marco de un dibujo, un rótulo que se
+      // parte en líneas): si salieran del alto real, el bloque agrandaría la fila que lo agranda a él.
+      style={{ "--tb-alto-px": altoDelMarco(bloque), "--tb-alto-min": `${altoDeclarado(bloque)}px` } as CSSProperties}
       aria-labelledby={sinCabecera ? undefined : idTitulo}
       aria-label={sinCabecera ? CATALOGO[bloque.tipo].nombre : undefined}
     >
@@ -300,11 +311,27 @@ export function segunCarga(carga: CargaDeBloque, listo: (resultado: Resultado | 
   return listo(carga.resultado);
 }
 
-/** Un tipo que aún no tiene vista: conserva su marco y lo dice. */
+/**
+ * Un tipo que no tiene vista (hoy, el control "Comparar con"): la biblioteca no lo ofrece (`tieneVista`), pero un
+ * tablero puede traerlo guardado. Conserva su marco, se titula con el nombre del tipo y no con el de su consulta
+ * ("Casos"), y dice en llano que no muestra nada; en el editor dice además qué hacer con él.
+ */
 export function BloqueSinVista({ bloque, contexto }: BloqueProps) {
+  const { titulo, instruccion } = textoSinVista(bloque);
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto}>
-      <EstadoVacio titulo={`${CATALOGO[bloque.tipo].nombre}: sin vista en esta versión`} />
+    <BloqueMarco bloque={bloque} contexto={contexto} tituloDePartida={CATALOGO[bloque.tipo].nombre}>
+      <EstadoPorCompletar titulo={titulo} instruccion={instruccion} modo={contexto.modo} />
     </BloqueMarco>
   );
+}
+
+/** Lo que dice un bloque de un tipo sin vista. */
+export function textoSinVista(bloque: Pick<Bloque, "tipo">): { titulo: string; instruccion: string } {
+  if (bloque.tipo === "comparar") {
+    return {
+      titulo: "Este control no muestra nada en el tablero",
+      instruccion: "Quítalo. Para comparar grupos, abre el menú de una opción del gráfico y elige Comparar por.",
+    };
+  }
+  return { titulo: "Este bloque no muestra nada en el tablero", instruccion: "Quítalo o cámbialo por otro tipo." };
 }

@@ -94,6 +94,35 @@ describe("PaginaRender", () => {
   });
 });
 
+describe("el bloque reparte el alto real de su celda (B4)", () => {
+  it("si la fila creció sobre lo declarado, la celda pasa su alto medido y el bloque lo prefiere al declarado", () => {
+    // happy-dom no calcula geometría: la celda de "sexo" mide 320 px, más que sus 4 filas (180 px); "casos", lo declarado.
+    const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
+    Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
+      configurable: true,
+      get(this: HTMLElement) {
+        return this.dataset.bloque === "sexo" ? 320 : this.dataset.bloque === "casos" ? 180 : 0;
+      },
+    });
+    try {
+      pintar({ casos: { estado: "listo", resultado: rCasos }, sexo: { estado: "listo", resultado: rSexo }, nota: { estado: "listo", resultado: null } });
+      const porId = Object.fromEntries(celdas().map((c) => [c.dataset.bloque, c.style.getPropertyValue("--tb-alto-celda")]));
+      expect(porId).toEqual({ casos: "", sexo: "320px", nota: "" });
+      const marco = celdas()[1].querySelector<HTMLElement>(".tb-bloque");
+      expect(marco?.style.getPropertyValue("--tb-alto-px")).toBe("var(--tb-alto-celda, 180px)");
+    } finally {
+      if (original) Object.defineProperty(HTMLElement.prototype, "offsetHeight", original);
+    }
+  });
+
+  it("ningún bloque deja columnas vacías a su lado: la cifra de tres columnas sobre una fila libre se ensancha", () => {
+    const sola = conPosicion(bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" }, "casos"), 0, 0, 4, 2);
+    const abajo = conPosicion(bloqueDePrueba("barras", { variables: ["E2_sex"] }, { titulo: "Sexo" }, "sexo"), 0, 2, 6, 4);
+    pintar({}, 12, { ...pagina, bloques: [sola, abajo] });
+    expect(celdas().map((c) => c.style.gridColumn)).toEqual(["1 / span 12", "1 / span 12"]);
+  });
+});
+
 describe("useCargasDeOrigen", () => {
   type Pedido = { filtro: FiltroActivo; resolver: (r: ResultadosPorBloque) => void; rechazar: (e: Error) => void; senal?: AbortSignal };
   const pedidos: Pedido[] = [];

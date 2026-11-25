@@ -77,7 +77,7 @@ const INCOMPLETOS: [nombre: string, C: (p: BloqueProps) => JSX.Element, bloque: 
   ["mapa sin territorio", Mapa, bMapa, listo(unaPregunta), "Sin territorio"],
   ["dona sin pregunta", Dona, { ...bloqueDePrueba("dona"), consulta: null }, { estado: "cargando" }, "Sin pregunta"],
   ["cruce sin segmento", Cruce, bloqueDePrueba("cruce", { medida: "cruce" }), listo(unaPregunta), "Sin segmento"],
-  ["mapa de calor sin segmento", MapaCalor, bloqueDePrueba("mapa_calor", { medida: "cruce", variables: ["A1", "A7"] }), listo(unaPregunta), "Sin segmento"],
+  ["mapa de calor sin segmento", MapaCalor, bloqueDePrueba("mapa_calor", { medida: "cruce", variables: ["A1", "A7"] }), listo(unaPregunta), "Mapa sin columnas"],
   ["texto vacío", Texto, { ...bloqueDePrueba("texto"), consulta: null }, listo(null), "Sin texto"],
   ["imagen sin elegir", Imagen, { ...bloqueDePrueba("imagen"), consulta: null }, listo(null), "Sin imagen"],
   ["filtro sin elegir", CorteBloque, { ...bloqueDePrueba("corte"), consulta: null }, listo(null), "Sin filtro"],

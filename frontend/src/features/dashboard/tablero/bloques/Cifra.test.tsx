@@ -174,3 +174,25 @@ describe("Cifra", () => {
     expect(host.querySelector("[role='alert']")?.textContent).toContain("El paquete no trae el archivo");
   });
 });
+
+describe("decimales de una cifra (R4)", () => {
+  it("la media de una numérica lleva uno, como el formato de partida; el promedio de una escala, dos; el formato propio manda", async () => {
+    const { decimalesDeLaCifra } = await import("./Cifra");
+    const edad = bloqueDePrueba("cifra", { medida: "media", variables: ["A4"] }, {});
+    expect(decimalesDeLaCifra(edad, null, "media")).toBe(1);
+    expect(decimalesDeLaCifra(edad, resultadoDePrueba("media", 1283, [["", "", 19.37, 1283, "publicable"]]))).toBe(1);
+    expect(decimalesDeLaCifra(edad, null, "promedio")).toBe(2);
+    expect(decimalesDeLaCifra({ ...edad, aspecto: { formato: { decimales: 2 } } }, null, "media")).toBe(2);
+  });
+});
+
+describe("conteo con varias bases (R16)", () => {
+  it("nombra la base principal sin repetir la palabra: casos en la base principal, nunca la base Base", async () => {
+    const { rotuloDeConteo } = await import("./Cifra");
+    const r = resultadoDePrueba("conteo", 1283, [["casos", "Casos", 1283, 1283, "publicable"]]);
+    const celda = r.celdas[0];
+    expect(rotuloDeConteo(celda, r, { base_datos: "principal", rotulo: "Base principal" })).toBe("casos en la base principal");
+    expect(rotuloDeConteo(celda, r, { base_datos: "principal", rotulo: "Base" })).toBe("casos en la base");
+    expect(rotuloDeConteo(celda, r, { base_datos: "docentes", rotulo: "Docentes" })).toBe("casos en la base Docentes");
+  });
+});

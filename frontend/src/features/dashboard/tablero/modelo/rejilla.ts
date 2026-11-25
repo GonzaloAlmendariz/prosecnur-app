@@ -166,6 +166,33 @@ export function igualarFilas<T extends ConPosicion>(bloques: readonly T[]): T[] 
   });
 }
 
+/**
+ * Sin columnas vacías al lado de un bloque: cada bloque se ensancha, primero a la derecha y después a la izquierda,
+ * sobre las columnas que nadie ocupa en ninguna de sus filas. Un bloque de cuatro columnas con dos libres a su lado
+ * pasa a seis; uno de media fila que quedó solo pasa al ancho entero. Solo crece y no se solapa con nadie; recorre en
+ * orden de lectura, así que el primero gana el hueco que comparten dos.
+ */
+export function cerrarHuecos<T extends ConPosicion>(bloques: readonly T[], cols: number = 12): T[] {
+  const puestos = bloques.map((b) => ({ ...b.posicion }));
+  const libre = (yo: number, col: number) => {
+    const p = puestos[yo];
+    const franja = { col, fila: p.fila, ancho: 1, alto: p.alto };
+    return col >= 0 && col < cols && puestos.every((q, i) => i === yo || !choca(franja, q));
+  };
+  const orden = puestos.map((p, i) => ({ p, i })).sort((x, y) => x.p.fila - y.p.fila || x.p.col - y.p.col || x.i - y.i);
+  for (const { p, i } of orden) {
+    while (libre(i, p.col + p.ancho)) p.ancho += 1;
+    while (libre(i, p.col - 1)) {
+      p.col -= 1;
+      p.ancho += 1;
+    }
+  }
+  return bloques.map((b, i) => {
+    const p = puestos[i];
+    return p.col === b.posicion.col && p.ancho === b.posicion.ancho ? b : conPosicion(b, p);
+  });
+}
+
 /** Bloques en orden de lectura: fila y después columna. Es el orden del foco por teclado. */
 export function ordenDeLectura<T extends ConPosicion>(bloques: readonly T[]): T[] {
   return bloques

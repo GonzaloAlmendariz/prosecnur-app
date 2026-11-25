@@ -14,7 +14,7 @@
 
 import type { BloqueProps } from "../modelo/contratoVista";
 import { leerFormato } from "../modelo/formatoBloque";
-import type { Bloque } from "../modelo/tipos";
+import type { Bloque, Celda, Resultado } from "../modelo/tipos";
 import { BloqueMarco, codigoDelAspecto, segunCarga, textoDelAspecto } from "./BloqueMarco";
 import { avisoDeConteos } from "./causas";
 import { CifraQueCuenta } from "./animacion/CifraQueCuenta";
@@ -61,15 +61,21 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
               `${vista.n} ${vista.de}`
             );
           const cifra = <strong className={`tb-hallazgo-cifra${vista.tipo === "conteo" ? " is-conteo" : ""}`}>{numero}</strong>;
+          const opcion = opcionDelHallazgo(celda, r, codigoDelAspecto(bloque) !== null);
+          const deLaOpcion = opcion ? <span className="tb-hallazgo-opcion">{opcion}</span> : null;
           return frase.enLinea ? (
-            <p className="tb-hallazgo is-en-linea">
-              {frase.antes}
-              {cifra}
-              {frase.despues}
-            </p>
+            <>
+              <p className="tb-hallazgo is-en-linea">
+                {frase.antes}
+                {cifra}
+                {frase.despues}
+              </p>
+              {deLaOpcion}
+            </>
           ) : (
             <div className="tb-hallazgo">
               {cifra}
+              {deLaOpcion}
               {frase.despues ? <p title={frase.despues}>{frase.despues}</p> : null}
             </div>
           );
@@ -79,6 +85,18 @@ export function Hallazgo({ bloque, carga, contexto }: BloqueProps) {
       )}
     </BloqueMarco>
   );
+}
+
+/**
+ * La opción de la que es la cifra, para escribirla junto a ella: un porcentaje nunca va sin decir de qué respuesta es.
+ * Sin opción elegida, el bloque muestra la respuesta con más casos y lo dice ("Respuesta más frecuente: De acuerdo").
+ * Un conteo y un promedio no son de una opción: `null`.
+ */
+export function opcionDelHallazgo(celda: Celda | undefined, r: Resultado, elegida: boolean): string | null {
+  if (!celda || r.medida === "conteo" || r.medida === "media" || r.medida === "promedio") return null;
+  const etiqueta = celda.etiqueta?.trim();
+  if (!etiqueta) return null;
+  return elegida ? etiqueta : `Respuesta más frecuente: ${etiqueta}`;
 }
 
 /** ¿El bloque tiene una frase escrita? */

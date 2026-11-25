@@ -19,7 +19,7 @@
  * Sin store.
  */
 
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
 import "../bloques/animacion/animacion.css";
 import { componenteDe } from "../bloques/registro";
 import { EstadoVacio } from "../bloques/estados";
@@ -32,7 +32,7 @@ import {
   type PaginaRenderProps,
 } from "../modelo/contratoVista";
 import { claveDeCorte } from "../modelo/corteDeBloque";
-import { igualarFilas, ordenDeLectura, reflujo } from "../modelo/rejilla";
+import { altoEnPixeles, cerrarHuecos, igualarFilas, ordenDeLectura, reflujo } from "../modelo/rejilla";
 import { escalonDe, sentidoDeCambio } from "../modelo/movimiento";
 import type { Bloque, Pagina } from "../modelo/tipos";
 
@@ -61,12 +61,14 @@ export function PaginaRender(props: PaginaRenderProps) {
       }),
     [props.tablero, props.filtro, modo, movimientoReducido, pagina, props.categorias, props.imagenes, props.entregarImagen, props.geo, props.errorDeGeo, props.listas, props.bases],
   );
-  // Las filas cierran: los bloques de una fila se estiran al más alto y, en 6 columnas, el que queda solo ocupa la
-  // fila entera (`modelo/rejilla.ts`). En una columna cada bloque mide lo suyo.
+  // Las filas cierran: ningún bloque deja columnas vacías a su lado, los bloques de una fila se estiran al más alto y,
+  // en 6 columnas, el que queda solo ocupa la fila entera (`modelo/rejilla.ts`). En una columna cada bloque mide lo suyo.
   const bloques = useMemo(() => {
     const puestos = reflujo(pagina.bloques, columnas, altoMinimo);
-    return ordenDeLectura(columnas === 1 ? puestos : igualarFilas(puestos));
+    return ordenDeLectura(columnas === 1 ? puestos : igualarFilas(cerrarHuecos(puestos, columnas)));
   }, [pagina.bloques, columnas]);
+  const rejilla = useRef<HTMLDivElement | null>(null);
+  const altos = useAltosDeCeldas(rejilla, [pagina, columnas, cargas, props.geo, props.imagenes]);
   // Cambio de página (diseño, sección 6): la rejilla entra con un fundido de 12 px en el sentido de la navegación,
   // y los bloques de la página nueva entran escalonados. La primera página no se desplaza.
   const paginaAnterior = useRef<string | null>(null);
@@ -88,6 +90,7 @@ export function PaginaRender(props: PaginaRenderProps) {
       {bloques.length ? (
         <div
           key={pagina.id}
+          ref={rejilla}
           className="tb-rejilla"
           data-cambio={sentido !== 0 ? "si" : undefined}
           style={{ "--tb-columnas": columnas, "--tb-dx": `${sentido * 12}px` } as CSSProperties}
@@ -99,6 +102,7 @@ export function PaginaRender(props: PaginaRenderProps) {
             const Componente = componenteDe(b.tipo);
             const p = b.posicion;
             const carga = cargas[b.id] ?? CARGANDO;
+            const medido = altos?.[b.id];
             return (
               <div
                 key={b.id}
@@ -111,6 +115,8 @@ export function PaginaRender(props: PaginaRenderProps) {
                     gridColumn: `${p.col + 1} / span ${p.ancho}`,
                     gridRow: `${p.fila + 1} / span ${p.alto}`,
                     "--i": escalonDe(i),
+                    // El alto que la celda tiene de verdad, si pasa del declarado (`altoDeLaCelda`).
+                    "--tb-alto-celda": medido !== undefined && medido > altoEnPixeles(p.alto) ? `${medido}px` : undefined,
                   } as CSSProperties
                 }
               >
@@ -133,6 +139,71 @@ export function PaginaRender(props: PaginaRenderProps) {
       )}
     </div>
   );
+}
+
+/** Tope de medidas por estado de la página (`useAltosDeCeldas`). */
+const PASADAS = 3;
+
+/**
+ * Alto real de cada celda, en píxeles de layout, por id de bloque (`null` mientras se mide).
+ *
+ * La rejilla toma el alto declarado como mínimo y la fila crece con el contenido más alto (rótulos de dos líneas,
+ * listas largas): una celda puede medir el doble de lo que su bloque declara. El bloque reparte su alto con
+ * `--tb-alto-px` (barras que engrosan, cifra que crece) y, si ese alto fuera el declarado, en la página real sus
+ * barras quedaban finas y su cifra chica dentro de una caja alta. Por eso la página mide cada celda con los bloques en
+ * su alto declarado y le pasa a cada una su alto real (`--tb-alto-celda`, que el marco del bloque prefiere al
+ * declarado).
+ *
+ * Se mide de nuevo al cambiar la página, las columnas, los resultados, los contornos, las imágenes, el ancho de la
+ * rejilla o al terminar de cargar la letra. Con el alto real aplicado, el contenido puede crecer un poco (en una celda
+ * angosta, un rótulo más grande se parte en una línea más) y agrandar la fila: se vuelve a medir hasta que ninguna
+ * celda difiere en más de 8 px de lo aplicado, con un tope de `PASADAS`, para que nunca quede un bucle. Todas las
+ * pasadas ocurren antes de pintar.
+ */
+function useAltosDeCeldas(rejilla: RefObject<HTMLDivElement | null>, dependencias: readonly unknown[]): Readonly<Record<string, number>> | null {
+  const previas = useRef<readonly unknown[]>([]);
+  const version = useRef(0);
+  if (dependencias.length !== previas.current.length || dependencias.some((d, i) => d !== previas.current[i])) {
+    previas.current = dependencias;
+    version.current += 1;
+  }
+  const [ancho, setAncho] = useState(0);
+  const [letra, setLetra] = useState(0);
+  const firma = `${version.current}|${ancho}|${letra}`;
+  const [medidas, setMedidas] = useState<{ firma: string; altos: Record<string, number>; pasada: number; estable: boolean } | null>(null);
+  const elemento = rejilla.current;
+  useEffect(() => {
+    if (!elemento || typeof ResizeObserver === "undefined") return;
+    const observador = new ResizeObserver((entradas) => {
+      const w = entradas[0]?.contentRect.width;
+      if (w !== undefined) setAncho(Math.round(w));
+    });
+    observador.observe(elemento);
+    return () => observador.disconnect();
+  }, [elemento]);
+  useEffect(() => {
+    let vigente = true;
+    document.fonts?.ready.then(() => {
+      if (vigente) setLetra(1);
+    });
+    return () => {
+      vigente = false;
+    };
+  }, []);
+  useLayoutEffect(() => {
+    if (!rejilla.current) return;
+    const vigente = medidas?.firma === firma ? medidas : null;
+    if (vigente && (vigente.estable || vigente.pasada >= PASADAS)) return;
+    const altos: Record<string, number> = {};
+    rejilla.current.querySelectorAll<HTMLElement>(":scope > .tb-celda").forEach((celda) => {
+      const id = celda.dataset.bloque;
+      if (id) altos[id] = celda.offsetHeight;
+    });
+    if (!vigente) return setMedidas({ firma, altos, pasada: 1, estable: false });
+    const cambia = Object.entries(altos).some(([id, h]) => Math.abs(h - (vigente.altos[id] ?? h)) > 8);
+    setMedidas(cambia ? { firma, altos, pasada: vigente.pasada + 1, estable: false } : { ...vigente, estable: true });
+  });
+  return medidas?.firma === firma ? medidas.altos : null;
 }
 
 /** ¿Todas las cargas de la página llegaron (con resultado o con error)? */

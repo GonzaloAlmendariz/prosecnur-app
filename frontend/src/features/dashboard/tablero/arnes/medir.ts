@@ -355,9 +355,9 @@ function medirRotulos(bloque: HTMLElement): Hallazgo[] {
   return out;
 }
 
-export function medirCelda(celda: HTMLElement): MedidaDeCelda {
-  const clave = celda.dataset.arnesClave ?? "";
-  const declarado = { ancho: Number(celda.dataset.arnesAncho), alto: Number(celda.dataset.arnesAlto) };
+export function medirCelda(celda: HTMLElement, deLaPagina?: { clave: string; declarado: { ancho: number; alto: number } }): MedidaDeCelda {
+  const clave = deLaPagina?.clave ?? celda.dataset.arnesClave ?? "";
+  const declarado = deLaPagina?.declarado ?? { ancho: Number(celda.dataset.arnesAncho), alto: Number(celda.dataset.arnesAlto) };
   const bloque = celda.querySelector<HTMLElement>(".tb-bloque");
   const hallazgos: Hallazgo[] = [];
   if (!bloque) return { clave, declarado, medido: { ancho: 0, alto: 0 }, desplaza: false, crecio: 0, estadoChico: false, quedan: 0, desvanece: false, hallazgos: [{ codigo: "sin_bloque", detalle: "" }] };
@@ -561,7 +561,44 @@ export function medirCelda(celda: HTMLElement): MedidaDeCelda {
 
 /** Mide todas las celdas de la hoja. */
 export function medirHoja(raiz: ParentNode = document): MedidaDeCelda[] {
-  return [...raiz.querySelectorAll<HTMLElement>("[data-arnes-clave]")].map(medirCelda);
+  return [...raiz.querySelectorAll<HTMLElement>("[data-arnes-clave]")].map((celda) => medirCelda(celda));
+}
+
+/** Filas que declara una celda de la página por su `grid-row` ("3 / span 4"). */
+function filasDeLaCelda(celda: HTMLElement): number {
+  const m = /span\s+(\d+)/.exec(celda.style.gridRow);
+  return m ? Number(m[1]) : 1;
+}
+
+/**
+ * La PÁGINA REAL (Vista previa de la app y tablero publicado), no el arnés: cada celda de `.tb-rejilla` que monta
+ * `PaginaRender`, con lo que declara su rejilla (filas de 36 px y separación de 12) como alto de partida, más la
+ * rejilla entera (`fila_abierta`, `celda_vacia`). Agrega un código que solo la página real puede dar:
+ * - `alto_no_repartido`: la celda mide más de 24 px por encima del alto con que el bloque reparte su contenido
+ *   (`--tb-alto-px`); las barras quedan finas y la cifra chica en una caja alta aunque el arnés diga que llenan.
+ */
+export function medirPagina(raiz: ParentNode = document): MedidaDeCelda[] {
+  const rejillas = [...raiz.querySelectorAll<HTMLElement>(".tb-pagina .tb-rejilla:not(.is-vacia)")];
+  const out: MedidaDeCelda[] = [];
+  for (const rejilla of rejillas) {
+    for (const celda of rejilla.querySelectorAll<HTMLElement>(":scope > .tb-celda")) {
+      const filas = filasDeLaCelda(celda);
+      const bloque = celda.querySelector<HTMLElement>(".tb-bloque");
+      const tipo = bloque?.dataset.tipo ?? "?";
+      const declarado = { ancho: Math.round(celda.getBoundingClientRect().width), alto: filas * 36 + (filas - 1) * 12 };
+      const medida = medirCelda(celda, { clave: `pagina|${celda.dataset.bloque ?? "?"}|${tipo}`, declarado });
+      // Las filas crecen con el contenido: medir más de lo declarado no es un fallo en la página.
+      medida.hallazgos = medida.hallazgos.filter((h) => h.codigo !== "crece");
+      const reparte = bloque ? parseFloat(getComputedStyle(bloque).getPropertyValue("--tb-alto-px")) : NaN;
+      if (Number.isFinite(reparte) && celda.offsetHeight - reparte > 24) {
+        medida.hallazgos.push({ codigo: "alto_no_repartido", detalle: `celda de ${celda.offsetHeight} px, reparte ${Math.round(reparte)} px` });
+      }
+      out.push(medida);
+    }
+    rejilla.dataset.arnesRejilla ??= `pagina|${rejilla.dataset.qaGeometryGroup ?? "?"}`;
+    for (const c of rejilla.querySelectorAll<HTMLElement>(":scope > .tb-celda")) c.dataset.arnesClave ??= `pagina|${c.dataset.bloque ?? "?"}`;
+  }
+  return [...out, ...medirRejillas(raiz)];
 }
 
 /**

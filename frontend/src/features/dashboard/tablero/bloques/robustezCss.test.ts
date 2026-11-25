@@ -96,7 +96,7 @@ describe("el contenido se acomoda en su marco", () => {
     expect(dona).toMatch(/align-self:\s*stretch;\s*justify-self:\s*stretch/);
     expect(dona).toMatch(/place-items:\s*center/);
     // Pide como mínimo el lado que cabe en el alto declarado, de 120 a 340 px, sin pasar del ancho del cuerpo.
-    expect(dona).toMatch(/min-height:\s*min\(100cqw, clamp\(120px, calc\(var\(--tb-alto-px, 276px\) - 120px\), 340px\)\)/);
+    expect(dona).toMatch(/min-height:\s*min\(100cqw, clamp\(120px, calc\(var\(--tb-alto-min, 276px\) - 120px\), 340px\)\)/);
     expect(regla(".tb-dona-dibujo")).toMatch(/width:\s*min\(100cqw,\s*100cqh,\s*340px\)/);
     const radar = regla(".tb-radar-marco");
     expect(radar).toMatch(/container-type:\s*size/);
@@ -119,7 +119,7 @@ describe("el contenido se acomoda en su marco", () => {
     const mapa = regla(".tb-mapa");
     // Toma el alto que le sobra al cuerpo antes que los separadores que centran.
     expect(mapa).toMatch(/flex:\s*100 1 auto/);
-    expect(mapa).toMatch(/--tb-mapa-min:\s*max\(200px, min\(85cqw, calc\(var\(--tb-alto-px, 468px\) - 170px\)\)\)/);
+    expect(mapa).toMatch(/--tb-mapa-min:\s*max\(200px, min\(85cqw, calc\(var\(--tb-alto-min, 468px\) - 170px\)\)\)/);
     // El marco no aporta alto propio más allá de su mínimo; el lienzo lo llena entero.
     expect(regla(".tb-mapa-marco")).toMatch(/min-height:\s*var\(--tb-mapa-min\)/);
     expect(regla(".tb-mapa-lienzo")).toMatch(/position:\s*absolute;\s*inset:\s*0/);
@@ -142,5 +142,33 @@ describe("el contenido se acomoda en su marco", () => {
     for (const tipo of TIPOS_CON_DIBUJO) expect(m![1]).toContain(`[data-tipo="${tipo}"]`);
     expect(m![1]).toMatch(/> \.tb-bloque-chico \{ display: flex; \}/);
     expect(regla(".tb-bloque-cuerpo > .tb-bloque-chico")).toMatch(/display:\s*none/);
+  });
+});
+
+describe("en la página nada se recorta con puntos suspensivos (R13, R20)", () => {
+  it("rótulos de barras, escala, dona, tabla, calor, radar, lista del mapa, fila de cifras y el pie se parten en líneas", () => {
+    const m = /\.tb-celda :is\(([^)]*(?:\)[^)]*)*?)\)\s*\{([^}]*)\}/.exec(hoja);
+    expect(m, "regla de la página sin recorte").not.toBeNull();
+    const [, selectores, cuerpo] = m!;
+    for (const s of [".tb-bloque-base", ".tb-barra-rot", ".tb-escala-rot", ".tb-dona-ley-rot", ".tb-tabla-rot", ".tb-calor-rot", ".tb-mapa-numeros > li > span:first-of-type", ".tb-cifra-rot"]) {
+      expect(selectores).toContain(s);
+    }
+    expect(cuerpo).toMatch(/-webkit-line-clamp:\s*unset/);
+    expect(cuerpo).toMatch(/overflow:\s*visible/);
+    expect(regla(".tb-celda .tb-escala-ley > li")).toMatch(/white-space:\s*normal/);
+  });
+});
+
+describe("el alto real no se realimenta (B4)", () => {
+  it("lo que aporta alto propio sale del alto declarado; lo que no, del real", () => {
+    // Mínimos de los dibujos y letra de lo que se parte en líneas: del declarado.
+    expect(regla(".tb-dona-marco")).toMatch(/var\(--tb-alto-min, 276px\)/);
+    expect(regla(".tb-radar-marco")).toMatch(/var\(--tb-alto-min, 276px\)/);
+    expect(hoja).toMatch(/--tb-paso-min:\s*calc\(\(var\(--tb-alto-min, 276px\) - 112px\)/);
+    expect(hoja).toMatch(/--tb-barra-rot-tamano:\s*clamp\(var\(--pulso-type-body-size\), calc\(var\(--tb-paso-min\) \* 0\.3\), 16px\)/);
+    expect(hoja).not.toMatch(/min-height:[^;]*--tb-alto-px/);
+    // Grosor de la barra y cifra, que no se parten: del real.
+    expect(hoja).toMatch(/--tb-paso:\s*calc\(\(var\(--tb-alto-px, 276px\) - 112px\)/);
+    expect(hoja).toMatch(/\.tb-barras\[data-rotulos="cortos"\] \{ --tb-paso-min: var\(--tb-paso\); \}/);
   });
 });

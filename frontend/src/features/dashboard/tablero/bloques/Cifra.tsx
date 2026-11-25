@@ -18,6 +18,7 @@
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import { leerFormato } from "../modelo/formatoBloque";
+import { enLaBase } from "../lector/nombreDeLaBase";
 import type { Bloque, Celda, Resultado } from "../modelo/tipos";
 import { BloqueMarco, codigoDelAspecto, segunCarga, tituloDelBloque } from "./BloqueMarco";
 import {
@@ -90,7 +91,7 @@ export function rotuloDePromedio(r: Resultado): string {
  */
 export function rotuloDeConteo(celda: Celda | undefined, r: Resultado, base?: ContextoDeBloque["base"]): string | null {
   if (!celda || celda.estado !== "publicable" || celda.valor === null) return null;
-  const quienes = r.corte.length ? "con el filtro" : base ? `en la base ${base.rotulo}` : "en el estudio";
+  const quienes = r.corte.length ? "con el filtro" : base ? enLaBase(base.rotulo) : "en el estudio";
   return `${celda.valor === 1 ? "caso" : "casos"} ${quienes}`;
 }
 
@@ -148,11 +149,16 @@ export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: 
   return { tipo: "sin", titulo: tituloSinCifra(r), causa };
 }
 
-/** Decimales de la cifra: los del formato o, en un promedio sin formato propio, dos. */
+/**
+ * Decimales de la cifra: los del formato del bloque o, sin formato propio, los de partida. El promedio de una escala
+ * lleva dos ("3.93", como en el mapa de calor, el radar y las líneas): entre 1 y 5 un decimal no distingue. La media
+ * de una pregunta numérica (edad, horas) está en sus unidades y lleva los de partida, uno ("19.4").
+ */
 export function decimalesDeLaCifra(bloque: Bloque, r: Resultado | null, medida?: string): number {
   const propio = leerFormato(bloque.aspecto);
   const declarado = bloque.aspecto.decimales !== undefined || (typeof bloque.aspecto.formato === "object" && bloque.aspecto.formato !== null && !Array.isArray(bloque.aspecto.formato) && "decimales" in bloque.aspecto.formato);
-  return !declarado && (medida === "promedio" || medida === "media" || (r && esPromedio(r))) ? 2 : propio.decimales;
+  const deEscala = medida === "promedio" || (medida === undefined && r?.medida === "promedio");
+  return !declarado && deEscala ? 2 : propio.decimales;
 }
 
 export function Cifra({ bloque, carga, contexto }: BloqueProps) {

@@ -24,7 +24,8 @@ import { ladosDeCifrasFinales, Lineas, marcasDelEje } from "./Lineas";
 import { MapaCalor } from "./MapaCalor";
 import { bloqueDePrueba, contextoDePrueba } from "./pruebaDeBloques";
 import { Radar, tramosDelContorno } from "./Radar";
-import { componenteDe } from "./registro";
+import { componenteDe, tieneVista } from "./registro";
+import { BloqueSinVista } from "./BloqueMarco";
 import { parrafos, Texto } from "./Texto";
 
 let host: HTMLDivElement;
@@ -114,6 +115,20 @@ const varias = (tipo: "mapa_calor" | "lineas" | "dispersion") =>
   bloqueDePrueba(tipo, { medida: "cruce", variables: ["A1", "A7"], cruce: "M3_edu" }, { titulo: "Acuerdo por nivel", codigo: "1", enunciados: { A1: "Huyen por violencia", A7: "Respetan las normas" } });
 
 describe("Mapa de calor", () => {
+  it("sin columnas o sin cifra elegida dice qué falta también en la Vista previa; con la elección hecha dibuja (R6)", () => {
+    const lector = ctx({ modo: "lector" });
+    pintar(MapaCalor, { ...varias("mapa_calor"), consulta: { ...varias("mapa_calor").consulta!, cruce: null } }, null, lector);
+    expect(texto()).toContain("Mapa sin columnas");
+    expect(texto()).toContain("El bloque no tiene la pregunta que forma las columnas.");
+    const sinCifra = { ...varias("mapa_calor"), aspecto: { titulo: "Acuerdo por nivel" } };
+    pintar(MapaCalor, sinCifra, dos, lector);
+    expect(texto()).toContain("Mapa sin cifra");
+    expect(texto()).toContain("El bloque no tiene elegida la cifra que se compara en cada celda.");
+    expect(host.querySelector(".tb-calor")).toBeNull();
+    pintar(MapaCalor, varias("mapa_calor"), dos, lector);
+    expect(host.querySelectorAll(".tb-calor-celda").length).toBe(6);
+  });
+
   it("pinta las cifras publicadas y deja en blanco, con su causa, la oculta y la de base de 5 a 29", () => {
     pintar(MapaCalor, varias("mapa_calor"), dos);
     const celdas = [...host.querySelectorAll(".tb-calor-celda")];
@@ -148,7 +163,7 @@ describe("Mapa de calor", () => {
 
   it("sin cifra elegida lo dice y, en el editor, dónde se elige", () => {
     pintar(MapaCalor, { ...varias("mapa_calor"), aspecto: {} }, dos);
-    expect(texto()).toContain("Sin cifra elegida");
+    expect(texto()).toContain("Mapa sin cifra");
     expect(texto()).not.toContain("en el panel");
     pintar(MapaCalor, { ...varias("mapa_calor"), aspecto: {} }, dos, { ...ctx(), modo: "editor" });
     expect(texto()).toContain("Elige en el panel la opción, la agrupación o el promedio que se compara.");
@@ -254,6 +269,30 @@ describe("Hallazgo", () => {
     expect(texto()).toContain("Sin cifra con este filtro");
     expect(texto()).not.toContain("se declara satisfecho");
   });
+
+  it("la cifra dice siempre de qué opción es; sin opción elegida, que es la respuesta más frecuente (R1)", () => {
+    // Confía en las decisiones: la moda es "Ni de acuerdo ni en desacuerdo" (38.5 %), no la opción del título.
+    const escala = res({
+      medida: "frecuencia",
+      cruce: null,
+      base: 200,
+      celdas: [
+        { codigo: "3", etiqueta: "Ni de acuerdo ni en desacuerdo", segmento_codigo: null, segmento_etiqueta: null, valor: 0.385, n: 77, denominador: 200, estado: "publicable" },
+        { codigo: "4", etiqueta: "De acuerdo", segmento_codigo: null, segmento_etiqueta: null, valor: 0.27, n: 54, denominador: 200, estado: "publicable" },
+      ],
+    });
+    const sinOpcion = { ...b, aspecto: { titulo: "Confía en las decisiones del rectorado", texto: "confía en las decisiones del rectorado." } };
+    pintar(Hallazgo, sinOpcion, escala);
+    expect(host.querySelector(".tb-hallazgo-cifra")?.textContent).toBe(`38.5${E}%`);
+    expect(host.querySelector(".tb-hallazgo-opcion")?.textContent).toBe("Respuesta más frecuente: Ni de acuerdo ni en desacuerdo");
+    // Con la cifra dentro de la frase, la opción va debajo.
+    pintar(Hallazgo, { ...sinOpcion, aspecto: { ...sinOpcion.aspecto, texto: "El {cifra} confía." } }, escala);
+    expect(host.querySelector(".tb-hallazgo-opcion")?.textContent).toBe("Respuesta más frecuente: Ni de acuerdo ni en desacuerdo");
+    // Con la opción elegida, su nombre.
+    pintar(Hallazgo, { ...sinOpcion, aspecto: { ...sinOpcion.aspecto, codigo: "4" } }, escala);
+    expect(host.querySelector(".tb-hallazgo-cifra")?.textContent).toBe(`27.0${E}%`);
+    expect(host.querySelector(".tb-hallazgo-opcion")?.textContent).toBe("De acuerdo");
+  });
 });
 
 describe("Texto, Ficha técnica, Filtro e Imagen", () => {
@@ -321,6 +360,20 @@ describe("Texto, Ficha técnica, Filtro e Imagen", () => {
     for (const t of ["cruce", "mapa_calor", "radar", "lineas", "dispersion", "hallazgo", "texto", "ficha_tecnica", "corte", "imagen"] as const) {
       expect(componenteDe(t).name).not.toBe("BloqueSinVista");
     }
+  });
+
+  it("Comparar con (R7): no se ofrece en la biblioteca y, guardado, se titula por su tipo y dice en llano que no muestra nada", () => {
+    expect(tieneVista("comparar")).toBe(false);
+    // Guardado con una consulta de conteo, como en el tablero del estudio real: el título no es "Casos".
+    const b = bloqueDePrueba("comparar", { medida: "conteo", variables: [] }, {});
+    expect(componenteDe("comparar")).toBe(BloqueSinVista);
+    pintar(BloqueSinVista, b, null, ctx({ modo: "lector" }));
+    expect(host.querySelector(".tb-bloque-titulo")?.textContent).toBe("Comparar con");
+    expect(texto()).toContain("Este control no muestra nada en el tablero");
+    expect(texto()).not.toContain("sin vista en esta versión");
+    expect(texto()).not.toContain("Quítalo");
+    pintar(BloqueSinVista, b, null, ctx({ modo: "editor" }));
+    expect(texto()).toContain("elige Comparar por");
   });
 });
 

@@ -121,7 +121,7 @@ describe("armar un mapa de calor desde Diseño", () => {
     const b = bloqueDePrueba("mapa_calor", { medida: "cruce", variables: ["A1_leg", "A2_eco"] }, { codigo: "4" });
     const rechazo = { estado: "error" as const, mensaje: "Esta cifra no se pudo calcular." };
     act(() => root.render(<MapaCalor bloque={b} carga={rechazo} contexto={{ ...contextoDePrueba(), modo: "editor" }} resaltado={null} />));
-    expect(host.textContent).toContain("Sin segmento");
+    expect(host.textContent).toContain("Mapa sin columnas");
     expect(host.textContent).toContain("Comparar por");
     expect(host.textContent).not.toContain("No se pudieron cargar las cifras");
   });
@@ -135,7 +135,7 @@ describe("armar un mapa de calor desde Diseño", () => {
   it("con segmento pero sin cifra elegida, pide la cifra antes de dibujar", () => {
     const b = bloqueDePrueba("mapa_calor", { medida: "cruce", variables: ["A1_leg", "A2_eco"], cruce: "E2_sex" });
     act(() => root.render(<MapaCalor bloque={b} carga={{ estado: "cargando" }} contexto={{ ...contextoDePrueba(), modo: "editor" }} resaltado={null} />));
-    expect(host.textContent).toContain("Sin cifra elegida");
+    expect(host.textContent).toContain("Mapa sin cifra");
   });
 });
 

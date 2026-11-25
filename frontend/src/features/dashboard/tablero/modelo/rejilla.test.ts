@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acomodar, altoEnPixeles, choca, columnasPorAncho, filasOcupadas, igualarFilas, ordenDeLectura, reflujo, type ConPosicion } from "./rejilla";
+import { acomodar, altoEnPixeles, cerrarHuecos, choca, columnasPorAncho, filasOcupadas, igualarFilas, ordenDeLectura, reflujo, type ConPosicion } from "./rejilla";
 
 const b = (id: string, col: number, fila: number, ancho: number, alto: number): ConPosicion => ({ id, posicion: { col, fila, ancho, alto } });
 const pos = (xs: ConPosicion[]) => Object.fromEntries(xs.map((x) => [x.id, [x.posicion.col, x.posicion.fila, x.posicion.ancho, x.posicion.alto]]));
@@ -101,5 +101,36 @@ describe("filas que cierran", () => {
     const r = igualarFilas(pagina);
     expect(r[0]).toBe(pagina[0]);
     expect(pos(r)).toEqual(pos(pagina));
+  });
+});
+
+describe("cerrarHuecos: ninguna columna queda vacía al lado de un bloque", () => {
+  it("la cifra de cuatro columnas con dos libres a su lado pasa a seis; el bloque de media fila que quedó solo, a doce", () => {
+    // La página del tablero de prueba: casos (4 columnas) sobre barras de media fila, junto a barras altas; abajo, unas barras solas.
+    const pagina = [b("casos", 0, 0, 4, 2), b("derecha", 6, 0, 6, 4), b("izquierda", 0, 2, 6, 4), b("sola", 0, 6, 6, 5), b("ancha", 0, 11, 12, 6)];
+    const r = cerrarHuecos(pagina);
+    expect(pos(r)).toEqual({ casos: [0, 0, 6, 2], derecha: [6, 0, 6, 4], izquierda: [0, 2, 6, 4], sola: [0, 6, 12, 5], ancha: [0, 11, 12, 6] });
+    expect(sinSolapes(r)).toBe(true);
+  });
+
+  it("solo ensancha sobre columnas libres en todas sus filas; un vecino escalonado lo frena", () => {
+    const pagina = [b("a", 0, 0, 4, 4), b("b", 8, 2, 4, 4)];
+    const r = cerrarHuecos(pagina);
+    // a tiene libres las columnas 4 a 7 en sus cuatro filas, y la 8 solo en dos: llega hasta la 7.
+    expect(pos(r).a).toEqual([0, 0, 8, 4]);
+    // b ya no tiene libres las columnas de a en sus filas 2 y 3.
+    expect(pos(r).b).toEqual([8, 2, 4, 4]);
+    expect(sinSolapes(r)).toBe(true);
+  });
+
+  it("ensancha hacia la izquierda si el hueco está antes del bloque, y respeta seis columnas", () => {
+    expect(pos(cerrarHuecos([b("a", 3, 0, 3, 2)], 6)).a).toEqual([0, 0, 6, 2]);
+  });
+
+  it("una página sin huecos sale igual, con los mismos objetos", () => {
+    const pagina = [b("a", 0, 0, 6, 6), b("b", 6, 0, 6, 6)];
+    const r = cerrarHuecos(pagina);
+    expect(r[0]).toBe(pagina[0]);
+    expect(r[1]).toBe(pagina[1]);
   });
 });
