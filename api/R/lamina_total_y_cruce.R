@@ -203,12 +203,29 @@
   # (lamina_lineas_nivel_leyenda.R); 3.2 in para que el chip de tendencia quepa en una línea junto a la muestra.
   ancho_panel <- 3.2
   x_panel <- xr - ancho_panel
-  caja <- list(l = x0, t = y + 0.1, r = x_panel - 0.3, b = .std_comp("pie", "base_y") - 0.12)
+  y_pie <- .std_comp("pie", "base_y") - 0.12
   prot <- .lam_tyc_protagonista(espec$protagonista)
-  res <- prot(lz, espec, caja)
-  sobra <- .lam_tyc_panel(lz, res$panel, espec$lectura, c(res$notas, espec$no_comparables), x_panel, ancho_panel,
-                          y_min = caja$t, y_max = caja$b)
-  if (sobra > 0.01) .lineas_nivel_aviso(sprintf("la lectura del panel baja %.2f in más de lo que cabe; acórtala.", sobra))
+  if (identical(espec$leyenda_series, "abajo")) {
+    # `leyenda_series = "abajo"` (Gonzalo, 2026-11-25, CCSS Gráfico 47: "la leyenda debería estar abajo y no al lado"):
+    # sin panel lateral. El gráfico usa todo el ancho; debajo, la leyenda de las series centrada y, si las hay, la
+    # lectura y las notas en gris, a todo el ancho.
+    textos <- c(espec$lectura, espec$no_comparables); textos <- textos[!is.na(textos) & nzchar(textos)]
+    lineas <- unlist(lapply(textos, function(t) .lam_tyc_envolver(t, xr - 0.25 - x0, 9.5)))
+    alto_textos <- length(lineas) * 9.5 * 1.25 / 72 + if (length(lineas)) 0.06 else 0
+    alto_ley <- .LAM_LN_LEYENDA_ABAJO_FILA
+    caja <- list(l = x0, t = y + 0.1, r = xr - 0.25, b = y_pie - alto_ley - alto_textos - 0.08)
+    res <- prot(lz, espec, caja)
+    usado <- .lam_ln_leyenda_abajo(lz, espec, caja$l, caja$r, caja$b + 0.08)
+    yt <- caja$b + 0.08 + usado + 0.06
+    for (l in lineas) { .lam_tyc_txt(lz, l, x0, yt + 9.5 * 1.25 / 144, caja$r - x0, 9.5, .std_color("texto_suave"), nombre = "panel:lectura"); yt <- yt + 9.5 * 1.25 / 72 }
+    if (yt > y_pie + 0.31) .lineas_nivel_aviso("la leyenda y la lectura bajo el gráfico no caben; acorta la lectura.")
+  } else {
+    caja <- list(l = x0, t = y + 0.1, r = x_panel - 0.3, b = y_pie)
+    res <- prot(lz, espec, caja)
+    sobra <- .lam_tyc_panel(lz, res$panel, espec$lectura, c(res$notas, espec$no_comparables), x_panel, ancho_panel,
+                            y_min = caja$t, y_max = caja$b)
+    if (sobra > 0.01) .lineas_nivel_aviso(sprintf("la lectura del panel baja %.2f in más de lo que cabe; acórtala.", sobra))
+  }
   doc <- .lam_agrupar(doc, lz, nombre = paste0("prosecnur:grafico:", espec$protagonista))
   doc <- .lam_pie(doc, base, folio)
   list(doc = por_lamina(doc), partes = 1L)

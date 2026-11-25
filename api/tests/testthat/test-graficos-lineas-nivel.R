@@ -302,3 +302,60 @@ test_that("sin familia del informe, o con otra corrección, la tendencia conserv
   e2 <- suppressMessages(.lineas_nivel_modelo(.ln_fuente(), .ln_el(), list(regla = r, familia = list(p = c(0, 0.5), q = c(0.03, 1), m = 2L))))
   expect_identical(.ln_serie(e2, "Medio tiempo o más")$tendencia$correccion, "bonferroni")
 })
+
+# ---- Leyenda abajo, sin recuadro de tendencia y sin leyenda de símbolos ---------------------------------------------
+
+# Comentario del coordinador al informe de CCSS (2026-11-25, Gráfico 47): "tiene notas en donde las notas debería ser la
+# base, la leyenda debería estar abajo y no al lado", y el informe no habla de la prueba de tendencia. Tres opciones del
+# gráfico, apagadas por defecto: la lámina de siempre no cambia.
+.ln_piezas <- function(...) {
+  old <- options(prosecnur.sig_informe = list(regla = .ln_regla(), familia = NULL)); on.exit(options(old), add = TRUE)
+  out <- tempfile(fileext = ".pptx")
+  suppressMessages(suppressWarnings(reporte_ppt_plan(data = .ln_base(), instrumento = .ln_inst(), plan = .ln_plan(...), path_ppt = out,
+                                                     mensajes_progreso = FALSE)))
+  xml <- xml2::read_xml(unz(out, "ppt/slides/slide1.xml"))
+  x_de <- function(n) as.numeric(xml2::xml_attr(xml2::xml_find_first(xml2::xml_find_all(xml, sprintf("//p:sp[p:nvSpPr/p:cNvPr[@name='%s']]", n)), ".//a:off"), "x"))
+  list(espec = .ln_modelo(.ln_el(...)), nombres = xml2::xml_attr(xml2::xml_find_all(xml, "//p:cNvPr"), "name"),
+       textos = xml2::xml_text(xml2::xml_find_all(xml, "//a:t")), x_niveles = x_de("lineas:nivel"))
+}
+
+test_that("por defecto la leyenda va a la derecha, con el recuadro de tendencia y la leyenda de símbolos", {
+  skip_if_not_installed("officer")
+  p <- .ln_piezas()
+  expect_identical(p$espec$leyenda_series, "derecha")
+  expect_true("panel:serie" %in% p$nombres)
+  expect_true(any(grepl("^chip:", p$nombres)))
+  expect_true("leyenda:texto" %in% p$nombres)
+  expect_false("leyenda:serie" %in% p$nombres)
+})
+
+test_that("con las tres opciones: leyenda de series centrada abajo, sin recuadros ni símbolos, y las marcas se conservan", {
+  skip_if_not_installed("officer")
+  p <- .ln_piezas(leyenda_series = "abajo", mostrar_tendencia = FALSE, leyenda_simbolos = FALSE)
+  expect_identical(p$espec$leyenda_series, "abajo")
+  expect_null(.ln_serie(p$espec, "Trabaja")$tendencia)                 # la tendencia ni se prueba
+  expect_false(any(grepl("^chip:", p$nombres)))
+  expect_false("panel:serie" %in% p$nombres)                           # sin panel lateral
+  expect_false("leyenda:texto" %in% p$nombres)                         # sin leyenda de símbolos
+  expect_false(any(grepl("significativamente", p$textos, fixed = TRUE)))
+  expect_identical(sum(p$nombres == "leyenda:serie"), 2L)              # una entrada por serie
+  expect_true(all(c("Trabaja", "Medio tiempo o más") %in% p$textos))
+  expect_true(any(!is.na(.ln_serie(p$espec, "Trabaja")$puntos$dir)))   # la marca del nivel 9 sigue
+  expect_true(any(grepl("^lineas:halo:", p$nombres)))
+  expect_true("panel:lectura" %in% p$nombres)                          # la lectura va bajo la leyenda, no se pierde
+  # El gráfico usa el ancho que antes ocupaba el panel: el último nivel queda más a la derecha que con la leyenda al lado.
+  expect_gt(max(p$x_niveles), max(.ln_piezas()$x_niveles))
+})
+
+test_that("cada opción es independiente y el Word las respeta", {
+  skip_if_not_installed("officer")
+  solo_tendencia <- .ln_piezas(mostrar_tendencia = FALSE)
+  expect_true("panel:serie" %in% solo_tendencia$nombres)               # la leyenda sigue a la derecha
+  expect_false(any(grepl("^chip:", solo_tendencia$nombres)))
+  e <- .ln_modelo(.ln_el(leyenda_series = "abajo", mostrar_tendencia = FALSE, leyenda_simbolos = FALSE))
+  expect_null(.lineas_nivel_word_simbolos(e))
+  expect_match(.lineas_nivel_word_simbolos(.ln_modelo(.ln_el())), "99% de confianza|95% de confianza")
+  g <- suppressWarnings(.lineas_nivel_ggplot(e))
+  expect_gt(attr(g, "alto_word"), 4.4)                                                    # la fila de la leyenda suma alto
+  expect_error(.ln_el(leyenda_series = "arriba"), "leyenda_series")
+})

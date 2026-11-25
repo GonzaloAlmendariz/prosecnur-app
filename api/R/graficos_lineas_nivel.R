@@ -78,6 +78,12 @@
 #' @param publico Cómo se nombran los casos bajo cada nivel («estudiantes»).
 #' @param nombre_nivel Qué crece en el chip de tendencia («nivel» → «Crece con el nivel»).
 #' @param grupos Códigos del cruce a mostrar; sin ellos, todos los que tienen casos, en orden de código.
+#' @param leyenda_series Dónde va la leyenda de las series: `"derecha"` (por defecto, en el panel lateral con la lectura) o
+#'   `"abajo"` (centrada bajo el gráfico, que entonces usa todo el ancho; la lectura, si la hay, va debajo).
+#' @param mostrar_tendencia Si cada serie lleva el recuadro «Crece (o Baja) significativamente con el nivel». Apagado, la
+#'   tendencia no se prueba ni se dibuja; las marcas de cada nivel frente al resto no cambian.
+#' @param leyenda_simbolos Si la figura explica al pie sus símbolos (mayor, menor, niveles de confianza). Apagada, quien
+#'   arma el informe los explica en la línea de base o en «Cómo leer».
 #' @export
 p_lineas_nivel <- function(
     var,
@@ -92,6 +98,9 @@ p_lineas_nivel <- function(
     publico = NULL,
     nombre_nivel = NULL,
     grupos = NULL,
+    leyenda_series = "derecha",
+    mostrar_tendencia = TRUE,
+    leyenda_simbolos = TRUE,
     titulo = NULL,
     overrides = list(),
     base = list(),
@@ -110,6 +119,8 @@ p_lineas_nivel <- function(
   if (!is.list(base)) .plan_spec_abort("`base` debe ser lista.")
   texto <- function(x) { x <- as.character(unlist(x %||% ""))[1]; if (is.na(x) || !nzchar(trimws(x))) NULL else trimws(x) }
   g <- if (is.null(grupos)) NULL else trimws(as.character(unlist(grupos)))
+  ley <- tolower(texto(leyenda_series) %||% "derecha")
+  if (!ley %in% c("derecha", "abajo")) .plan_spec_abort(sprintf("p_lineas_nivel(): `leyenda_series` es «%s»; los valores son «derecha» y «abajo».", ley))
   el <- list(
     .element_type   = "lineas_nivel",
     var             = var,
@@ -124,6 +135,9 @@ p_lineas_nivel <- function(
     publico         = texto(publico) %||% "casos",
     nombre_nivel    = texto(nombre_nivel) %||% "nivel",
     grupos          = if (length(g)) g else NULL,
+    leyenda_series  = ley,
+    mostrar_tendencia = !identical(as.logical(unlist(mostrar_tendencia))[1], FALSE),
+    leyenda_simbolos = !identical(as.logical(unlist(leyenda_simbolos))[1], FALSE),
     title_slide     = titulo,
     overrides       = overrides,
     base            = base,
@@ -287,7 +301,7 @@ p_lineas_nivel <- function(
     if (!is.null(motivo)) {
       avisa("no se marcan diferencias: ", motivo, ".")
     } else {
-      r1 <- regla; r1$max_letras <- 1L; r1$tendencia <- TRUE   # D7 forzado (frente al resto) y D6 encendida solo aquí
+      r1 <- regla; r1$max_letras <- 1L; r1$tendencia <- !identical(el$mostrar_tendencia, FALSE)   # D7 forzado (frente al resto); D6 solo aquí y si se pide
       ev <- .sig_evaluar(ind, g, niv, unname(etq[niv]), cluster = cl, estrato = st, regla = r1, filas = rot)
       ev <- .sig_veredictos(ev, r1, sig$familia)
       ev$tendencia <- .lineas_nivel_tendencia_ajustada(ev$tendencia, r1, sig$familia)
@@ -369,6 +383,7 @@ p_lineas_nivel <- function(
        niveles = data.frame(codigo = niv, etiqueta = unname(etq[niv]), n = unname(n_niv), comparable = unname(comparable),
                             stringsAsFactors = FALSE),
        series = series_out, anidadas = anidadas, bandas = bandas, lectura = el$lectura, publico = el$publico,
+       leyenda_series = el$leyenda_series %||% "derecha", leyenda_simbolos = !identical(el$leyenda_simbolos, FALSE),
        significancia = isTRUE(el$mostrar_significancia) && !is.null(ev),
        no_comparables = if (length(no_comp) && isTRUE(el$mostrar_significancia))
          sprintf("%s no se %s: menos de %d %s.", paste(unname(etq[no_comp]), collapse = " y "),

@@ -2608,7 +2608,14 @@
       list(name = "nombre_nivel", label = "Qué crece", tipo_input = "string", grupo = "textos",
            descripcion = "La palabra del aviso de cada línea. Ej. «nivel» escribe «Crece con el nivel»."),
       list(name = "lectura", label = "Lectura al margen", tipo_input = "textarea", grupo = "textos",
-           descripcion = "Texto en gris a la derecha, sin marcas. Sirve para un análisis complementario.")
+           descripcion = "Texto en gris a la derecha, sin marcas. Sirve para un análisis complementario."),
+      list(name = "leyenda_series", label = "Leyenda de las líneas", tipo_input = "select", grupo = "textos", default = "derecha",
+           opciones = list(list(value = "derecha", label = "A la derecha"), list(value = "abajo", label = "Abajo")),
+           descripcion = "A la derecha, junto a la lectura; o abajo, centrada, con el gráfico a todo el ancho."),
+      list(name = "mostrar_tendencia", label = "Aviso de tendencia", tipo_input = "bool", grupo = "datos", default = TRUE,
+           descripcion = "Recuadro que dice si la línea crece o baja con el nivel. Apagado, quedan solo las marcas de cada nivel."),
+      list(name = "leyenda_simbolos", label = "Explicar los símbolos", tipo_input = "bool", grupo = "textos", default = TRUE,
+           descripcion = "Línea al pie del gráfico que explica las marcas. Apagada, se explican en la base o en «Cómo leer».")
     ), .args_graf_comunes())
   )
 )

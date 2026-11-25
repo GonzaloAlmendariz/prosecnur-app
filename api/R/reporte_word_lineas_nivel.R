@@ -89,13 +89,15 @@
                              colour = ifelse(largo$comparable, azul, tenue), fontface = "bold", size = 3.3, family = fam)
   m <- largo[!is.na(largo$dir), , drop = FALSE]
   if (nrow(m)) {
-    g <- g + ggplot2::annotate("point", x = m$x + 0.2, y = m$p + ifelse(m$arriba, dy, -dy), shape = ifelse(m$dir == "up", 24, 25),
+    # Con la leyenda abajo el eje es más ancho por nivel: la marca se arrima para quedar junto a su cifra.
+    g <- g + ggplot2::annotate("point", x = m$x + if (identical(espec$leyenda_series, "abajo")) 0.13 else 0.2, y = m$p + ifelse(m$arriba, dy, -dy), shape = ifelse(m$dir == "up", 24, 25),
                                size = 2, colour = azul, fill = ifelse(m$fragil, "white", azul), stroke = 0.7)
   }
   # Revisión del PPT v7.23, ítem 10 (paridad con la lámina): la leyenda de las series va a la derecha del gráfico, apilada
   # desde arriba (muestra, rótulo, su parte del total y el chip), no al final de cada línea.
+  abajo <- identical(espec$leyenda_series, "abajo")   # la leyenda va en su propia fila bajo el gráfico (`.lineas_nivel_gg_leyenda`)
   xr <- K + 0.38; y <- tope * 0.97
-  for (it in .lam_ln_leyenda_items(espec, 0)) {
+  for (it in if (abajo) list() else .lam_ln_leyenda_items(espec, 0)) {
     g <- g + ggplot2::annotate("segment", x = xr, xend = xr + 0.22, y = y, yend = y, colour = it$muestra, linewidth = 1.1) +
       ggplot2::annotate("point", x = xr + 0.11, y = y, size = 2.2, shape = 21, stroke = 0.8, colour = "white", fill = it$muestra) +
       ggplot2::annotate("text", x = xr + 0.3, y = y, label = it$rotulo, hjust = 0, colour = it$color, fontface = "bold", size = 3.4, family = fam)
@@ -117,7 +119,7 @@
     y <- y - tope * 0.06
   }
   etq <- sprintf("%s\n%s %s", niv$etiqueta, format(niv$n, big.mark = ","), espec$publico %||% "casos")
-  g + ggplot2::scale_x_continuous(breaks = seq_len(K), labels = etq, limits = c(0.6, K + 2.35), expand = c(0, 0)) +
+  g + ggplot2::scale_x_continuous(breaks = seq_len(K), labels = etq, limits = c(0.6, if (abajo) K + 0.4 else K + 2.35), expand = c(0, 0)) +
     ggplot2::scale_y_continuous(limits = c(0, tope), labels = function(v) paste0(v, "%"), expand = c(0, 0)) +
     ggplot2::labs(subtitle = espec$seccion, x = NULL, y = NULL) +
     ggplot2::theme_minimal(base_family = fam) +
@@ -131,6 +133,7 @@
 #' Leyenda de los símbolos en texto (paridad con `.lam_ln_leyenda_simbolos`); NULL si la figura no usa símbolos
 #' @keywords internal
 .lineas_nivel_word_simbolos <- function(espec) {
+  if (identical(espec$leyenda_simbolos, FALSE)) return(NULL)   # la explican la base o «Cómo leer» (`leyenda_simbolos`)
   S <- espec$series %||% list()
   dirs <- unlist(lapply(S, function(s) s$puntos$dir)); fr <- unlist(lapply(S, function(s) s$puntos$fragil[!is.na(s$puntos$dir)]))
   chips <- Filter(Negate(is.null), lapply(S, `[[`, "tendencia"))
@@ -153,9 +156,45 @@
       ggplot2::theme(plot.caption = ggplot2::element_text(colour = .std_color("texto_suave"), size = 8, hjust = 0))
   }
   # Siempre dentro de un lienzo de cowplot: el marco del Word quita título y pie del gráfico de afuera, no la lectura.
-  p <- if (!is.null(espec$total)) {
-    cowplot::plot_grid(.lineas_nivel_gg_franja(espec$total, fam), abajo, ncol = 1, rel_heights = c(0.3, 1))
-  } else cowplot::plot_grid(abajo, ncol = 1)
-  attr(p, "alto_word") <- if (!is.null(espec$total)) 4.4 else 3.4
+  piezas <- c(if (!is.null(espec$total)) list(.lineas_nivel_gg_franja(espec$total, fam)), list(abajo))
+  altos <- c(if (!is.null(espec$total)) 0.3, 1)
+  if (identical(espec$leyenda_series, "abajo")) {
+    # La leyenda de las series va entre las líneas y la lectura: el pie de notas pasa a su propia pieza, debajo.
+    piezas[[length(piezas)]] <- abajo + ggplot2::labs(caption = NULL)
+    piezas <- c(piezas, list(.lineas_nivel_gg_leyenda(espec, fam)), if (length(notas)) list(.lineas_nivel_gg_notas(notas, fam)))
+    n_lineas <- if (length(notas)) length(strsplit(paste(stringr::str_wrap(notas, 110), collapse = "\n"), "\n", fixed = TRUE)[[1]]) else 0L
+    altos <- c(altos, 0.085, if (length(notas)) 0.03 + 0.04 * n_lineas)
+  }
+  p <- cowplot::plot_grid(plotlist = piezas, ncol = 1, rel_heights = altos)
+  attr(p, "alto_word") <- (if (!is.null(espec$total)) 4.4 else 3.4) * sum(altos) / (if (!is.null(espec$total)) 1.3 else 1)
   p
+}
+
+#' La leyenda de las series en una fila centrada (`leyenda_series = "abajo"`): muestra y rótulo en el color de la serie
+#' @keywords internal
+.lineas_nivel_gg_leyenda <- function(espec, fam) {
+  items <- .lam_ln_leyenda_items(espec, 0)
+  ancho_in <- .std_word("pagina", "ancho_util")
+  w <- vapply(items, function(it) 0.3 + .lam_ancho_tinta(it$rotulo, 9.5, TRUE), numeric(1)) / ancho_in
+  sep <- 0.35 / ancho_in
+  x <- (1 - (sum(w) + sep * (length(w) - 1L))) / 2
+  g <- ggplot2::ggplot()
+  for (k in seq_along(items)) {
+    it <- items[[k]]; m <- 0.22 / ancho_in
+    g <- g + ggplot2::annotate("segment", x = x, xend = x + m, y = 0.5, yend = 0.5, colour = it$muestra, linewidth = 1.1) +
+      ggplot2::annotate("point", x = x + m / 2, y = 0.5, size = 2.2, shape = 21, stroke = 0.8, colour = "white", fill = it$muestra) +
+      ggplot2::annotate("text", x = x + 0.3 / ancho_in, y = 0.5, label = it$rotulo, hjust = 0, colour = it$color, fontface = "bold", size = 3.4, family = fam)
+    x <- x + w[k] + sep
+  }
+  g + ggplot2::scale_x_continuous(limits = c(0, 1), expand = c(0, 0)) + ggplot2::scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
+    ggplot2::theme_void(base_family = fam)
+}
+
+#' La lectura y las notas en gris, a la izquierda, bajo la leyenda de las series
+#' @keywords internal
+.lineas_nivel_gg_notas <- function(notas, fam) {
+  ggplot2::ggplot() + ggplot2::annotate("text", x = 0, y = 1, label = paste(stringr::str_wrap(notas, 110), collapse = "\n"), hjust = 0, vjust = 1,
+                                        colour = .std_color("texto_suave"), size = 2.8, lineheight = 0.95, family = fam) +
+    ggplot2::scale_x_continuous(limits = c(0, 1), expand = c(0.01, 0)) + ggplot2::scale_y_continuous(limits = c(0, 1), expand = c(0, 0)) +
+    ggplot2::theme_void(base_family = fam)
 }

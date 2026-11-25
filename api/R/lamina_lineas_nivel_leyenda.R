@@ -97,7 +97,45 @@
 #' Alto que la leyenda de símbolos reserva al pie del gráfico (0 si no hay símbolos)
 #' @keywords internal
 .lam_ln_leyenda_simbolos_alto <- function(espec) {
+  if (identical(espec$leyenda_simbolos, FALSE)) return(0)   # la explican la base o «Cómo leer» (`leyenda_simbolos`)
   S <- espec$series %||% list()
   usa <- any(!is.na(unlist(lapply(S, function(s) s$puntos$dir)))) || any(!vapply(S, function(s) is.null(s$tendencia), logical(1)))
   if (usa) 0.3 else 0
 }
+
+#' Leyenda de las series en una fila centrada bajo el gráfico (`leyenda_series = "abajo"`)
+#'
+#' Cada serie con su muestra (tramo de línea y punto) y su rótulo en el color de la serie, en el orden del panel lateral.
+#' Si no caben en una fila, pasan a la siguiente.
+#' @param x0,x1 Bordes entre los que se centra. @param y Borde superior de la primera fila.
+#' @return Alto usado (in).
+#' @keywords internal
+.lam_ln_leyenda_abajo <- function(lz, espec, x0, x1, y, pt = 11) {
+  items <- .lam_ln_leyenda_items(espec, 0)
+  if (!length(items)) return(0)
+  s <- .LAM_LN_LEY_SANGRIA; sep <- 0.5; lh <- .LAM_LN_LEYENDA_ABAJO_FILA
+  w <- vapply(items, function(it) s + .lam_ancho_tinta(it$rotulo, pt, TRUE), numeric(1))
+  filas <- list(); actual <- integer(0); ancho <- 0
+  for (k in seq_along(items)) {
+    nuevo <- ancho + (if (length(actual)) sep else 0) + w[k]
+    if (length(actual) && nuevo > x1 - x0) { filas[[length(filas) + 1L]] <- actual; actual <- k; ancho <- w[k] }
+    else { actual <- c(actual, k); ancho <- nuevo }
+  }
+  filas[[length(filas) + 1L]] <- actual
+  for (f in seq_along(filas)) {
+    idx <- filas[[f]]; total <- sum(w[idx]) + sep * (length(idx) - 1L)
+    x <- x0 + max(0, (x1 - x0 - total) / 2); ym <- y + (f - 0.5) * lh
+    for (k in idx) {
+      it <- items[[k]]
+      .lam_ln_linea(lz, x, ym, x + 0.3, ym, it$muestra, pt = 2.6, nombre = "leyenda:serie:muestra")
+      .lam_ln_circulo(lz, x + 0.15, ym, 0.06, it$muestra, borde = .std_color("tarjeta_fondo"), pt = 1.2, nombre = "leyenda:serie:muestra")
+      .lam_tyc_txt(lz, it$rotulo, x + s, ym, w[k] - s + 0.04, pt, it$color, bold = TRUE, nombre = "leyenda:serie")
+      x <- x + w[k] + sep
+    }
+  }
+  length(filas) * lh
+}
+
+#' Alto de cada fila de la leyenda de series bajo el gráfico (in)
+#' @keywords internal
+.LAM_LN_LEYENDA_ABAJO_FILA <- 0.3
