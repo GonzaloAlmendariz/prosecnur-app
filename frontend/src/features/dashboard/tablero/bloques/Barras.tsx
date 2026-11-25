@@ -21,7 +21,7 @@
  */
 
 import { tituloDeGrupo } from "./baseDeGrupo";
-import { useRef } from "react";
+import { useLayoutEffect, useRef, useState, type RefObject } from "react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import { codigoElegido } from "../modelo/corteDeBloque";
 import { anchoDeDibujo, formatoCasos, formatoConteoYPorcentaje, formatoDiferencia, formatoPorcentaje } from "../modelo/formato";
@@ -98,9 +98,11 @@ type FilaProps = {
   marca?: (m: MarcaDelDetalle, teclado?: boolean) => PropsDeMarca;
   /** Registra el nodo de la fila para que el reorden la desplace desde su lugar anterior. */
   registrar?: (el: HTMLLIElement | null) => void;
+  /** En Presentar, tras un cambio de filtro: el largo anterior de la barra (fracción de la pista) y la vez del cambio. */
+  antes?: { largo: number; vez: number } | null;
 };
 
-function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar, elegido, variable, resaltado, alResaltar, marca, registrar }: FilaProps) {
+function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar, elegido, variable, resaltado, alResaltar, marca, registrar, antes }: FilaProps) {
   const vacia = sinCifra(celda);
   const conteo = situacion === "conteos" && !vacia;
   const clases = ["tb-barra"];
@@ -142,6 +144,7 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
         ) : (
           <>
             <RellenoAnimado proporcion={anchoDeDibujo(celda.valor, maximo) / 100} tono={tono} />
+            {antes ? <span key={antes.vez} className="tb-barra-antes" style={{ left: `${(antes.largo * 100).toFixed(2)}%` }} aria-hidden="true" /> : null}
             {conMarca ? <MarcaTotal izquierda={anchoDeDibujo(celda.valor_total, maximo)} /> : null}
             {formato.referencia && situacion === "publicable" ? <LineaReferencia izquierda={anchoDeDibujo(formato.referencia.valor, maximo)} /> : null}
           </>
@@ -169,7 +172,7 @@ export function notasDeBarras(r: Resultado, formato: FormatoDeBloque, comparar: 
   return notas;
 }
 
-type Comun = Omit<FilaProps, "celda" | "puesto" | "registrar">;
+type Comun = Omit<FilaProps, "celda" | "puesto" | "registrar" | "antes">;
 
 /** Clave estable de una fila: su código. Con la misma clave, un cambio de filtro anima la barra y el reorden la desplaza. */
 export function clavesDeFilas(filas: readonly Celda[]): string[] {
@@ -179,6 +182,46 @@ export function clavesDeFilas(filas: readonly Celda[]): string[] {
     vistas.add(clave);
     return clave;
   });
+}
+
+/** Rótulo de la raya que deja cada barra en su valor anterior al cambiar el filtro en Presentar. */
+export const ROTULO_ANTES = "Antes";
+
+/** Cuánto se queda la raya del valor anterior si no llega otro cambio, en ms (`animacion.css`, `tb-antes-se-va`). */
+export const RAYA_ANTES_MS = 4200;
+
+/**
+ * Las barras cuyo valor cambió con el último filtro, con su largo anterior. Solo en Presentar (la lista vive dentro de
+ * una escena, `.tb-esc`) y solo si el valor cambió: emparejadas por la clave de su opción, nunca por posición. Se van
+ * con el cambio siguiente o a los pocos segundos.
+ */
+export function largosAnteriores(antes: ReadonlyMap<string, number>, ahora: readonly (readonly [string, number])[]): Map<string, number> {
+  const salida = new Map<string, number>();
+  for (const [clave, largo] of ahora) {
+    const previo = antes.get(clave);
+    if (previo !== undefined && Math.abs(previo - largo) > 0.0005) salida.set(clave, previo);
+  }
+  return salida;
+}
+
+function useValoresAntes(lista: RefObject<HTMLElement | null>, largos: readonly (readonly [string, number])[]): { largos: ReadonlyMap<string, number>; vez: number } {
+  const [estado, setEstado] = useState<{ largos: ReadonlyMap<string, number>; vez: number }>({ largos: new Map(), vez: 0 });
+  const previos = useRef<ReadonlyMap<string, number> | null>(null);
+  const firma = largos.map(([c, v]) => `${c}:${v}`).join("|");
+  const actuales = useRef(largos);
+  actuales.current = largos;
+  useLayoutEffect(() => {
+    const ahora = new Map(actuales.current);
+    const antes = previos.current;
+    previos.current = ahora;
+    if (!antes || !lista.current?.closest(".tb-esc")) return undefined;
+    const cambiaron = largosAnteriores(antes, actuales.current);
+    setEstado((e) => (cambiaron.size || e.largos.size ? { largos: cambiaron, vez: e.vez + 1 } : e));
+    if (!cambiaron.size) return undefined;
+    const reloj = setTimeout(() => setEstado((e) => ({ largos: new Map(), vez: e.vez })), RAYA_ANTES_MS);
+    return () => clearTimeout(reloj);
+  }, [firma, lista]);
+  return estado;
 }
 
 /** Largo, en caracteres, del rótulo más largo que entra en una línea aunque su letra crezca. */
@@ -191,14 +234,21 @@ export function rotulosCortos(filas: readonly Pick<Celda, "etiqueta">[]): boolea
 
 function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Bloque; filas: Celda[]; resumen: Celda[]; ranking: boolean; comun: Comun }) {
   const nodos = useRef(new Map<string, HTMLElement>());
+  const lista = useRef<HTMLOListElement>(null);
   const claves = clavesDeFilas(filas);
   useReordenFilas(nodos, claves, comun.contexto.movimientoReducido);
+  const largos = comun.situacion === "publicable"
+    ? filas.flatMap((c, i) => (c.estado === "publicable" && c.valor !== null ? [[claves[i], anchoDeDibujo(c.valor, comun.maximo) / 100] as const] : []))
+    : [];
+  const antes = useValoresAntes(lista, largos);
   const registrar = (clave: string) => (el: HTMLLIElement | null) => {
     if (el) nodos.current.set(clave, el);
     else nodos.current.delete(clave);
   };
   return (
+    <>
     <ol
+      ref={lista}
       className={`tb-barras${ranking ? " is-ranking" : ""}${comun.situacion === "conteos" ? " is-conteo" : ""}`}
       data-filas={filas.length}
       // Rótulos que caben en una línea: su letra puede crecer con el alto real de la celda sin partirse (`bloques.css`).
@@ -208,13 +258,21 @@ function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Blo
       data-qa-geometry-contract="intrinsic"
     >
       {filas.map((c, i) => (
-        <Fila key={claves[i]} {...comun} celda={c} puesto={ranking ? i + 1 : null} registrar={registrar(claves[i])} />
+        <Fila key={claves[i]} {...comun} celda={c} puesto={ranking ? i + 1 : null} registrar={registrar(claves[i])} antes={antes.largos.has(claves[i]) ? { largo: antes.largos.get(claves[i]) ?? 0, vez: antes.vez } : null} />
       ))}
       {resumen.length ? <li className="tb-barras-separador" aria-hidden="true" /> : null}
       {clavesDeFilas(resumen).map((clave, i) => (
         <Fila key={`resumen-${clave}`} {...comun} celda={resumen[i]} puesto={null} />
       ))}
     </ol>
+    {antes.largos.size ? (
+      // Distinta de la marca del total (sólida, gruesa): la raya del valor anterior es fina y punteada (`animacion.css`).
+      <p key={antes.vez} className="tb-antes-ley" aria-hidden="true">
+        <i />
+        {ROTULO_ANTES}
+      </p>
+    ) : null}
+    </>
   );
 }
 

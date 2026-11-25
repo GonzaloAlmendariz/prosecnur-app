@@ -16,8 +16,8 @@
 import { useId, useMemo, type CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../../modelo/formato";
-import { vistaDelEstudio, type GeoDelTablero } from "../../modelo/geo";
-import { cajaDeAnillos, caminoDeAnillos, proyectar } from "../../modelo/proyeccion";
+import { vistaDelEstudio, type AreaDelMapa, type GeoDelTablero } from "../../modelo/geo";
+import { cajaDeAnillos, caminoDeAnillos, proyectar, type Proyeccion } from "../../modelo/proyeccion";
 import type { AreaDelResultado, TerritorioDelResultado } from "../../modelo/tipos";
 import { BloqueMarco } from "../BloqueMarco";
 import { EstadoVacio } from "../estados";
@@ -51,6 +51,70 @@ export function letraDelMapa(ancho: number): { cifra: number; nombre: number } {
 export const cabeElNombre = (nombre: string, area: { w: number; h: number }, letra: { cifra: number; nombre: number }): boolean =>
   nombre.length * 0.56 * letra.nombre <= area.w * 0.86 && area.h >= 2.3 * letra.cifra;
 
+/** Letra mínima, en píxeles, de un rótulo sobre un mapa de panel: por debajo no se lee y el área va sin rótulo. */
+export const LETRA_MINIMA_PX = 10;
+
+type Rotulo = { ubigeo: string; titulo: string; nombre: string | null; cifra: string; oscura: string; x: number; yNombre: number; yCifra: number; letra: { cifra: number; nombre: number } };
+
+/**
+ * Rótulos de un mapa de panel, legibles y sin pisarse: cada área lleva su cifra (y su nombre si cabe) solo si la letra
+ * llega a `LETRA_MINIMA_PX` en pantalla y su caja no pisa la de un rótulo ya puesto. Las áreas grandes van primero. Un
+ * área sin rótulo conserva su cifra en el detalle del puntero y en la tabla equivalente.
+ */
+export function rotulosDelPanel(
+  estudio: readonly AreaDelMapa[],
+  porUbigeo: ReadonlyMap<string, AreaDelResultado>,
+  t: TerritorioDelResultado,
+  clases: readonly ClaseDelMapa[],
+  p: Proyeccion,
+  anchoEnLamina: number,
+  conNombres: boolean,
+): Rotulo[] {
+  const porUnidad = ANCHO / Math.max(1, anchoEnLamina);
+  const minimo = LETRA_MINIMA_PX * porUnidad;
+  const enLamina = letraDelMapa(anchoEnLamina);
+  const candidatos = estudio.flatMap((g) => {
+    const a = porUbigeo.get(g.ubigeo);
+    const c = a ? (a.centro ?? g.centro) : null;
+    const k = cajaDeAnillos(g.anillos);
+    if (!a || !c || !k) return [];
+    const v = cifraDelArea(a, t);
+    if (v === null) return [];
+    const area = { w: Math.abs(p.x(k[2]) - p.x(k[0])), h: Math.abs(p.y(k[1]) - p.y(k[3])) };
+    const letra = { cifra: Math.min(enLamina.cifra * porUnidad, Math.max(9, area.w * 0.3)), nombre: enLamina.nombre * porUnidad };
+    if (letra.cifra < minimo) return [];
+    const nombre = (a.etiqueta ?? "").trim() || g.nombre;
+    const conNombre = conNombres && letra.nombre >= minimo && cabeElNombre(nombre, area, letra);
+    const i = claseDe(v, clases);
+    const x = p.x(c[0]);
+    const y = p.y(c[1]);
+    const cifra = textoDe(v, t);
+    const ancho = Math.max(cifra.length * 0.6 * letra.cifra, conNombre ? nombre.length * 0.56 * letra.nombre : 0);
+    const alto = conNombre ? letra.cifra * 1.2 + letra.nombre * 1.2 : letra.cifra * 1.2;
+    const rotulo: Rotulo = {
+      ubigeo: g.ubigeo,
+      titulo: `${nombre}: ${cifra}`,
+      nombre: conNombre ? nombre : null,
+      cifra,
+      oscura: i >= 0 && clases[i].tono >= 4 ? " is-oscura" : "",
+      x,
+      yNombre: y - letra.cifra * 0.55,
+      yCifra: conNombre ? y + letra.cifra * 0.6 : y,
+      letra,
+    };
+    return [{ rotulo, tam: area.w * area.h, caja: { x0: x - ancho / 2, x1: x + ancho / 2, y0: y - alto / 2, y1: y + alto / 2 } }];
+  });
+  const puestos: { x0: number; x1: number; y0: number; y1: number }[] = [];
+  const pisa = (b: { x0: number; x1: number; y0: number; y1: number }) => puestos.some((q) => b.x0 < q.x1 && q.x0 < b.x1 && b.y0 < q.y1 && q.y0 < b.y1);
+  return [...candidatos]
+    .sort((a, b) => b.tam - a.tam)
+    .flatMap((c) => {
+      if (pisa(c.caja)) return [];
+      puestos.push(c.caja);
+      return [c.rotulo];
+    });
+}
+
 /**
  * Un mapa de un panel: las áreas del estudio con el tono de su clase común, su cifra y, si cabe, su nombre encima.
  * `ancho`: lo que mide el mapa en la lámina (para su letra); `conNombres`: el Total chico va solo con cifras.
@@ -77,39 +141,19 @@ function MapaDePanel({ t, geo, clases, trama, insuficiente, ancho: anchoEnLamina
             const estilo: CSSProperties | undefined = chica ? { fill: `url(#${trama})` } : i >= 0 ? { fill: colorDeTono(clases[i].tono) } : undefined;
             return <path key={g.ubigeo} className={`tb-mpan-area${v === null ? " is-sin-dato" : ""}`} d={caminoDeAnillos(g.anillos, p)} style={estilo} vectorEffect="non-scaling-stroke" />;
           })}
-          {estudio.map((g) => {
-            const a = porUbigeo.get(g.ubigeo);
-            const c = a ? (a.centro ?? g.centro) : null;
-            const k = cajaDeAnillos(g.anillos);
-            if (!a || !c || !k) return null;
-            const v = cifraDelArea(a, t);
-            if (v === null) return null;
-            const i = claseDe(v, clases);
-            // Los rótulos en unidades del dibujo: la letra del prototipo para el tamaño del mapa en la lámina, sin pasar
-            // el ancho de su área.
-            const area = { w: Math.abs(p.x(k[2]) - p.x(k[0])), h: Math.abs(p.y(k[1]) - p.y(k[3])) };
-            const enLamina = letraDelMapa(anchoEnLamina);
-            const porUnidad = ANCHO / Math.max(1, anchoEnLamina);
-            const letra = { cifra: Math.min(enLamina.cifra * porUnidad, Math.max(9, area.w * 0.3)), nombre: enLamina.nombre * porUnidad };
-            const nombre = (a.etiqueta ?? "").trim() || g.nombre;
-            const conNombre = conNombres && cabeElNombre(nombre, area, letra);
-            const oscura = i >= 0 && clases[i].tono >= 4 ? " is-oscura" : "";
-            const x = p.x(c[0]).toFixed(1);
-            const y = p.y(c[1]);
-            return (
-              <g key={`c${g.ubigeo}`}>
-                <title>{`${nombre}: ${textoDe(v, t)}`}</title>
-                {conNombre ? (
-                  <text className={`tb-mpan-nombre${oscura}`} x={x} y={(y - letra.cifra * 0.55).toFixed(1)} fontSize={letra.nombre.toFixed(1)} textAnchor="middle" dominantBaseline="central">
-                    {nombre}
-                  </text>
-                ) : null}
-                <text className={`tb-mpan-cifra${oscura}`} x={x} y={(conNombre ? y + letra.cifra * 0.6 : y).toFixed(1)} fontSize={letra.cifra.toFixed(1)} textAnchor="middle" dominantBaseline="central">
-                  {textoDe(v, t)}
+          {rotulosDelPanel(estudio, porUbigeo, t, clases, p, anchoEnLamina, conNombres).map((r) => (
+            <g key={`c${r.ubigeo}`}>
+              <title>{r.titulo}</title>
+              {r.nombre ? (
+                <text className={`tb-mpan-nombre${r.oscura}`} x={r.x.toFixed(1)} y={r.yNombre.toFixed(1)} fontSize={r.letra.nombre.toFixed(1)} textAnchor="middle" dominantBaseline="central">
+                  {r.nombre}
                 </text>
-              </g>
-            );
-          })}
+              ) : null}
+              <text className={`tb-mpan-cifra${r.oscura}`} x={r.x.toFixed(1)} y={r.yCifra.toFixed(1)} fontSize={r.letra.cifra.toFixed(1)} textAnchor="middle" dominantBaseline="central">
+                {r.cifra}
+              </text>
+            </g>
+          ))}
         </svg>
       </span>
     </span>

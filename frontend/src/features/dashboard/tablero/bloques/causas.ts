@@ -276,3 +276,15 @@ export function conAviso(r: Resultado | null, codigo: string): boolean {
 export function sinCasos(r: Resultado | null): boolean {
   return !!r && (r.base === 0 || r.avisos.some((a) => a.codigo === "sin_casos"));
 }
+
+/**
+ * Causa en llano de una cifra que el motor no parte por grupos (400 `E_TABLERO_CONSULTA` con `motivo`
+ * "medida_sin_segmento", `dashboard_tablero_consulta_segmento.R`): un promedio o un conteo de casos con una pregunta que
+ * parte en grupos, o un mapa de cobertura partido por otra pregunta. Sin la medida, la frase general.
+ */
+export function causaDeMedidaSinSegmento(detalles: { medida?: unknown; variable?: unknown }): string {
+  if (detalles.medida === "media" || detalles.medida === "promedio") return "Un promedio no se parte por grupos en este bloque.";
+  if (detalles.medida === "conteo") return "Un conteo de casos no se parte por grupos en este bloque.";
+  if (detalles.medida === undefined && typeof detalles.variable === "string") return "El mapa de cobertura cuenta los casos por área y no se parte por grupos.";
+  return "Esta cifra no se parte por grupos en este bloque.";
+}

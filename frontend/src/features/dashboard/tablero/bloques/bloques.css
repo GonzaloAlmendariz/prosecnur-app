@@ -507,14 +507,16 @@
 .tb-calor-celda.is-oscura { color: var(--tb-superficie); }
 .tb-calor-celda.is-vacia { background: var(--tb-sin-cifra); color: var(--tb-texto-tenue); font-weight: var(--pulso-weight-medium); }
 .tb-calor-celda.is-vacia small { font-size: var(--pulso-type-caption-size); }
+.tb-calor-celda.is-sin-grupos { font-size: var(--pulso-type-caption-size); }
 
 /* Radar: dibujo cuadrado con los nombres de los ejes en HTML y la lista de valores al lado. */
 /* El dibujo es un cuadrado que cabe en el ancho de su columna y en el alto que el analista declaró, con una holgura
    alrededor para los nombres de los ejes; la lista de valores va a su lado. */
-.tb-radar { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(180px, 1.2fr) minmax(0, 1fr); grid-template-rows: minmax(0, 1fr); gap: 12px 24px; align-items: center; min-width: 0; }
+/* La lista cede: lleva los nombres cortos de cada eje y toma a lo sumo un tercio del ancho; el dibujo ocupa el resto. */
+.tb-radar { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(180px, 1fr) fit-content(min(34%, 300px)); grid-template-rows: minmax(0, 1fr); gap: 12px 24px; align-items: center; min-width: 0; }
 /* Como la dona: el marco ocupa toda su mitad y el dibujo va centrado dentro, entero, con el lado que deje el menor
    de los dos (hasta 400 px) menos la holgura de los nombres de los ejes. */
-.tb-radar-marco { --tb-radar-holgura: 84px; --tb-radar-aire: 26px; align-self: stretch; justify-self: stretch; min-width: 0; min-height: min(100cqw, clamp(240px, calc(var(--tb-alto-min, 276px) - 110px), 452px)); display: grid; place-items: center; container-type: size; }
+.tb-radar-marco { --tb-radar-holgura: 76px; --tb-radar-aire: 26px; align-self: stretch; justify-self: stretch; min-width: 0; min-height: min(100cqw, clamp(240px, calc(var(--tb-alto-min, 276px) - 110px), 452px)); display: grid; place-items: center; container-type: size; }
 .tb-radar-dibujo { position: relative; width: min(100cqw - 2 * var(--tb-radar-holgura), 100cqh - 2 * var(--tb-radar-aire), 400px); aspect-ratio: 1; }
 /* Con muchos ejes, o en un dibujo chico, cada eje lleva su número y el nombre queda en la lista. */
 .tb-radar[data-ejes="numerados"] .tb-radar-marco { --tb-radar-holgura: 22px; --tb-radar-aire: 22px; }
@@ -530,7 +532,7 @@
 polyline.tb-radar-serie { fill: none; }
 .tb-radar-serie.is-total { fill: none; stroke: var(--tb-texto-suave); stroke-dasharray: 1.6 1.2; }
 .tb-radar-punto { fill: var(--tb-barra); }
-.tb-radar-rot { position: absolute; width: max-content; max-width: 30%; max-height: 2.4em; overflow: hidden; min-width: min-content; overflow-wrap: normal; word-break: normal; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; color: var(--tb-texto-suave); transform: translate(-50%, -50%); text-align: center; }
+.tb-radar-rot { position: absolute; width: max-content; max-width: 30%; max-height: 3.6em; overflow: hidden; min-width: min-content; overflow-wrap: normal; word-break: normal; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.2; color: var(--tb-texto-suave); transform: translate(-50%, -50%); text-align: center; }
 .tb-radar-rot[data-alinear="izquierda"] { transform: translate(0, -50%); text-align: left; }
 .tb-radar-rot[data-alinear="derecha"] { transform: translate(-100%, -50%); text-align: right; }
 .tb-radar-valores { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; min-width: 0; max-height: 100%; }
@@ -548,15 +550,27 @@ polyline.tb-radar-serie { fill: none; }
 .tb-radar-grupos > b > i { width: 8px; height: 8px; border-radius: 2px; background: var(--tb-tono, var(--tb-barra)); }
 .tb-radar-grupos > b.is-sin-cifra { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); color: var(--tb-texto-tenue); }
 .tb-escala-ley > li.tb-radar-ley-total > i { height: 0; background: none; border-top: 2px dashed var(--tb-texto-suave); vertical-align: middle; }
-/* Bloque angosto: el dibujo arriba, con los ejes numerados, y la lista debajo. */
+/* Bloque angosto: el dibujo arriba, con los nombres de los ejes, y la lista debajo en columnas; ocupa solo lo que mide. */
 @container tbcuerpo (max-width: 560px) {
-  .tb-radar { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  .tb-radar { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(160px, 1fr) minmax(64px, max-content); align-items: stretch; }
+  /* La leyenda de muchos grupos con nombres largos va en columnas: en una sola se comía el alto del dibujo. */
+  .tb-escala-ley[data-larga="si"]:has(+ .tb-radar) { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); column-gap: 16px; }
+  .tb-radar .tb-radar-marco { --tb-radar-holgura: 64px; --tb-radar-aire: 22px; min-height: 0; }
+  /* En columnas, con el nombre corto del eje junto a sus cifras, para que el dibujo conserve el alto. */
+  .tb-radar .tb-radar-valores { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); align-content: start; column-gap: 16px; overflow-y: auto; }
+  .tb-radar .tb-radar-valores > li { padding: 3px 0; font-size: var(--pulso-type-caption-size); }
+  .tb-radar.is-por-grupo .tb-radar-grupos { gap: 0 10px; }
+}
+/* Muy angosto: cada eje lleva su número y el nombre queda en la lista. */
+@container tbcuerpo (max-width: 360px) {
   .tb-radar .tb-radar-marco { --tb-radar-holgura: 22px; --tb-radar-aire: 22px; }
   .tb-radar .tb-radar-rot > span { display: none; }
   .tb-radar .tb-radar-rot::before,
   .tb-radar .tb-radar-valores > li::before { content: attr(data-n); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); font-variant-numeric: tabular-nums; }
   .tb-radar .tb-radar-valores > li { grid-template-columns: 1.6em minmax(0, 1fr) auto; }
   .tb-radar .tb-radar-valores > li > small { grid-column: 3; }
+  .tb-radar.is-por-grupo .tb-radar-valores > li { grid-template-columns: 1.6em minmax(0, 1fr); }
+  .tb-radar.is-por-grupo .tb-radar-valores > li > .tb-radar-grupos { grid-column: 2; }
 }
 
 /* Líneas y dispersión: área de dibujo con guías HTML, líneas SVG sin texto y puntos HTML. */
@@ -907,7 +921,7 @@ polyline.tb-radar-serie { fill: none; }
 .tb-escala-pista.tb-tramos { position: relative; display: block; }
 .tb-tramo-capa { position: absolute; inset: 0; }
 .tb-tramo-relleno { border-radius: 0; background: var(--tb-tono); }
-.tb-tramo-filo, .tb-tramo-cifra { position: absolute; inset: 0; z-index: 60; pointer-events: none; transition: transform var(--motion-dur-panel) var(--motion-ease-out), opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-tramo-filo, .tb-tramo-cifra { position: absolute; inset: 0; z-index: 60; pointer-events: none; transition: transform var(--tb-mov-dur, var(--motion-dur-slow)) var(--tb-mov-curva, var(--motion-ease-in-out)), opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-tramo-filo::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 1px; background: var(--tb-superficie); }
 /* La tinta va sobre un color de datos, no sobre el fondo: no cambia con el tema (en el oscuro, la superficie y el
  * texto se invierten y la cifra desaparecía sobre su tramo). Tinta clara sobre los tonos oscuros, oscura sobre los claros. */
@@ -955,7 +969,7 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-contexto { fill: color-mix(in srgb, var(--tb-texto) 7%, var(--tb-superficie)); stroke: var(--tb-superficie); stroke-width: 0.9; }
 .tb-mapa-desvanecido { mask-type: alpha; }
 /* Color por clases: cada área lleva el tono de su clase (`--pulso-data-seq-1` a `-5`, de `mapaClases.ts`). */
-.tb-mapa-area { fill: var(--tb-mapa-tono, var(--tb-superficie)); stroke: var(--tb-superficie); stroke-width: 1.2; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-mapa-area { fill: var(--tb-mapa-tono, var(--tb-superficie)); stroke: var(--tb-superficie); stroke-width: 1.2; transition: fill var(--tb-mov-dur, var(--motion-dur-slow)) var(--tb-mov-curva, var(--motion-ease-in-out)), opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-mapa-area.is-bajo-burbuja { fill: var(--tb-hover); stroke: var(--tb-borde-fuerte); stroke-width: 0.8; }
 .tb-mapa-area.is-sin-casos, .tb-mapa-area.is-cero { fill: var(--tb-superficie); stroke: var(--tb-borde-fuerte); stroke-dasharray: 3 3; }
 .tb-mapa-area.is-sin-dato { fill: var(--tb-sin-cifra); stroke: var(--tb-borde-fuerte); }
@@ -1164,6 +1178,19 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
   grid-auto-rows: minmax(min-content, 1fr);
   align-content: stretch;
 }
+/* Cruce apilado (y el comparado, `.tb-comparado-apiladas`): como la escala, las filas se reparten el alto de la celda
+   con su ritmo hasta un tope por fila y la pista engrosa con el paso; pasado el tope el conjunto va centrado en el
+   cuerpo. Con dos grupos en una celda de 300 px las filas ya no quedan de 22 px con aire arriba y abajo. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-cruce {
+  --tb-paso: calc((var(--tb-alto-px, 276px) - 150px) / var(--tb-filas, 4));
+  flex: 100 1 auto;
+  min-height: min-content;
+  max-height: calc(var(--tb-filas, 4) * 80px);
+  grid-auto-rows: minmax(min-content, 1fr);
+  align-content: stretch;
+  margin-block: auto;
+}
+:where(.tb-celda, .tablero-celda-contenido) .tb-cruce .tb-tramo-cifra { font-size: clamp(var(--pulso-type-caption-size), calc(var(--tb-paso) * 0.2), var(--pulso-type-body-size)); }
 /* La pista del cruce y de la batería comparada no vive dentro de `.tb-escala` y no tiene `--tb-paso`: sin el respaldo la
    declaración quedaba inválida, pisaba el mínimo de 22 px y la pista medía 0 px (regresión del 2026-11-25). */
 :where(.tb-celda, .tablero-celda-contenido) .tb-escala-pista:not(.is-vacia, .is-conteo) { min-height: clamp(22px, calc(var(--tb-paso, 0px) * 0.46), 40px); }
@@ -1190,17 +1217,21 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 @container tbcuerpo (min-width: 341px) {
   :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-columns: minmax(96px, 440px) fit-content(440px); }
 }
-/* Bloque angosto: el dibujo arriba toma el alto que sobre y la leyenda va debajo, entera. La fila del dibujo no baja de
-   su mínimo: con `minmax(0, 1fr)` el anillo se salía de su fila y se montaba sobre la leyenda en una caja alta. */
+/* Bloque angosto: el dibujo arriba toma el alto que sobre y la leyenda va debajo. La fila del dibujo no baja de su
+   mínimo: con `minmax(0, 1fr)` el anillo se salía de su fila y se montaba sobre la leyenda en una caja alta. Si la
+   leyenda no cabe en lo que queda, se desplaza dentro de su caja con su barra a la vista: el bloque no sale de su celda
+   (tanda 5, B4). */
 @container tbcuerpo (max-width: 340px) {
-  :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-rows: minmax(min-content, 1fr) auto; }
+  :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-rows: minmax(min-content, 1fr) minmax(0, max-content); }
 }
 :where(.tb-celda, .tablero-celda-contenido) .tb-dona-dibujo { width: min(100cqw, 100cqh, 440px); }
 :where(.tb-celda, .tablero-celda-contenido) .tb-dona-marco { min-height: min(100cqw, clamp(120px, calc(var(--tb-alto-min, 276px) - 120px), 440px)); }
 
 /* En la página el bloque crece con su contenido: un rótulo, una leyenda o el pie no se recortan con puntos suspensivos,
-   se parten en las líneas que necesiten (R13, R20). En una lámina, que no crece, siguen recortados y enteros en title. */
-.tb-celda :is(.tb-bloque-base, .tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, .tb-tabla-rot, .tb-calor-rot, .tb-radar-valores > li > span, .tb-mapa-numeros > li > span:first-of-type, .tb-cifra-rot, .tb-escala-ley[data-larga="si"] > li) {
+   se parten en las líneas que necesiten (R13, R20). En una lámina, que no crece, siguen recortados y enteros en title.
+   La leyenda de la dona no entra aquí: con rótulos largos sacaba el bloque de su caja; va en dos líneas con el recorte
+   que distingue a cada opción (`cortePorPalabra.ts`) y el rótulo entero en title. */
+.tb-celda :is(.tb-bloque-base, .tb-barra-rot, .tb-escala-rot, .tb-tabla-rot, .tb-calor-rot, .tb-radar-valores > li > span, .tb-mapa-numeros > li > span:first-of-type, .tb-cifra-rot, .tb-escala-ley[data-larga="si"] > li) {
   display: block;
   -webkit-line-clamp: unset;
   line-clamp: none;

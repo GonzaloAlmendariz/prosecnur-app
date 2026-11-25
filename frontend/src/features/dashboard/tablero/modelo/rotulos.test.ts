@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esEnunciado, rotuloCorto, rotuloDePregunta, rotulosSinRepetir, tituloDePregunta } from "./rotulos";
+import { esEnunciado, rotuloCorto, rotuloDePregunta, rotulosQueDistinguen, rotulosSinRepetir, tituloDePregunta } from "./rotulos";
 
 describe("rótulo corto de una pregunta", () => {
   it("enunciados reales de acnur_acg y acrconta", () => {
@@ -77,5 +77,46 @@ describe("títulos y rótulos sin repetidos (QA E1, hallazgo 4)", () => {
     ]);
     expect(r.get("p1")).toBe("Sexo (p1)");
     expect(r.get("p2")).not.toBe(r.get("p3"));
+  });
+});
+
+describe("rótulos que distinguen preguntas con el mismo comienzo (radar, tanda 5)", () => {
+  const confianza = [
+    ["A1", "¿Cuánta confianza tiene usted en la policía nacional para atender una denuncia en la comisaría de su distrito?"],
+    ["A2", "¿Cuánta confianza tiene usted en la municipalidad de su distrito para resolver los problemas del barrio?"],
+    ["A3", "¿Cuánta confianza tiene usted en el poder judicial para resolver los conflictos de manera imparcial y oportuna?"],
+    ["A4", "¿Cuánta confianza tiene usted en las juntas vecinales para organizar la seguridad de las calles de noche?"],
+    ["A5", "¿Cuánta confianza tiene usted en los medios de comunicación locales para informar sin favorecer a nadie?"],
+    ["A6", "¿Cuánta confianza tiene usted en las organizaciones de la sociedad civil que trabajan en su comunidad?"],
+  ] as const;
+
+  it("cada eje lleva la parte que lo distingue, no el tronco que comparten", () => {
+    const r = rotulosQueDistinguen(confianza.map(([clave, enunciado]) => ({ clave, enunciado })));
+    expect([...r.values()]).toEqual([
+      "Policía nacional",
+      "Municipalidad de su distrito",
+      "Poder judicial",
+      "Juntas vecinales",
+      "Medios de comunicación locales",
+      "Organizaciones de la sociedad civil",
+    ]);
+    // El recorte de siempre repetía el tronco en todos.
+    expect(new Set(rotulosSinRepetir(confianza.map(([clave, enunciado]) => ({ clave, enunciado }))).values()).size).toBe(6);
+    expect([...rotulosSinRepetir(confianza.map(([clave, enunciado]) => ({ clave, enunciado }))).values()].every((t) => t.startsWith("Confianza tiene usted en"))).toBe(true);
+  });
+
+  it("el rótulo del analista manda y sin tronco común va el recorte de siempre", () => {
+    const r = rotulosQueDistinguen([
+      { clave: "A1", enunciado: confianza[0][1], propio: "Policía" },
+      { clave: "A2", enunciado: confianza[1][1] },
+      { clave: "A3", enunciado: confianza[2][1] },
+    ]);
+    expect(r.get("A1")).toBe("Policía");
+    expect(r.get("A2")).toBe("Municipalidad de su distrito");
+    const sinTronco = rotulosQueDistinguen([
+      { clave: "E2", enunciado: "¿Cuál es su sexo?" },
+      { clave: "M5", enunciado: "¿En qué distrito vive actualmente?" },
+    ]);
+    expect([...sinTronco.values()]).toEqual(["Sexo", "Distrito"]);
   });
 });

@@ -51,6 +51,7 @@ import { formatoCasos, formatoEntero } from "../modelo/formato";
 import { useDetalleDelBloque, resaltada, type PropsDeMarca, type MarcaDelDetalle } from "./detalleDelBloque";
 import { EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
 import { TablaEquivalente } from "./Tabla";
+import { useReordenFilas } from "./animacion/useReordenFilas";
 import { claseDe, clasesDelMapa, colorDeTono, esBasePequena, esClaseCero, ordenDeLaLista, PRIMERAS_DEL_MAPA, textoDeClase, umbralDeBasePequena, type ClaseDelMapa } from "./mapaClases";
 import { TEXTO_AREA_EXCLUIDA } from "./causas";
 import {
@@ -137,6 +138,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   const [elegida, setElegida] = useState<string | null>(null);
   const [abierta, setAbierta] = useState(false);
   const marco = useRef<HTMLDivElement>(null);
+  const filasDeLista = useRef(new Map<string, HTMLElement>());
   const arrastre = useRef<{ x: number; y: number } | null>(null);
   const [caja, setCaja] = useState({ w: 0, h: 0 });
   const idPropio = useId().replace(/[^a-zA-Z0-9_-]/g, "");
@@ -146,6 +148,9 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   const quieto = contexto.modo === "lamina";
   const insuficiente = contexto.minimo.insuficiente;
   const l: Lectura = { medida, t, contexto, clases, insuficiente };
+  // Sin escala de color, toda área con cifra va con la trama de la base pequeña.
+  const sinEscala = sinEscalaDeColor(t, medida, insuficiente) !== null;
+  const conTrama = (x: AreaDelResultado) => esBasePequena(x, medida, t, insuficiente) || (sinEscala && valorDelArea(x, medida, t) !== null);
   const porUbigeo = useMemo(() => new Map(t.areas.map((a) => [a.ubigeo, a])), [t.areas]);
 
   // Medidas del lienzo en pantalla: el dibujo toma su razón, así llena la celda a todo el ancho, en dos tercios o en mitad.
@@ -264,12 +269,11 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
     const x = porUbigeo.get(a.ubigeo);
     if (!x) return null;
     const v = valorDelArea(x, medida, t);
-    const chica = esBasePequena(x, medida, t, insuficiente);
+    const chica = conTrama(x);
     const tono = burbujas ? null : tonoDelArea(x, l);
     const { celda, resultado } = celdaDelArea(x, medida, t, r);
     const clasesCss = [
       "tb-mapa-area",
-      tono !== null ? "tb-aparece" : "",
       tono === 0 ? "is-cero" : "",
       burbujas ? "is-bajo-burbuja" : "",
       x.estado === "sin_casos" ? "is-sin-casos" : "",
@@ -283,8 +287,8 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
       tono !== null && tono > 0 ? ({ "--tb-mapa-tono": colorDeTono(tono) } as CSSProperties) : chica && !burbujas ? { fill: `url(#${idTrama})` } : undefined;
     return (
       <path
-        // La clave lleva la medida y el tono: el relleno nuevo aparece por opacidad (solo `opacity`).
-        key={`${a.ubigeo}-${medida}-${tono ?? "x"}`}
+        // Una sola clave por área: con otro filtro el nodo sigue y su color pasa del tono anterior al nuevo (`fill`).
+        key={a.ubigeo}
         className={clasesCss.join(" ")}
         d={caminos.get(a.ubigeo)}
         style={estilo}
@@ -392,8 +396,14 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   const largoDeEscala = caja.w > 0 ? `${((barra.largo / W) * caja.w).toFixed(1)}px` : pct(barra.largo);
   const primeras = lista.slice(0, PRIMERAS_DEL_MAPA);
   const otras = lista.slice(PRIMERAS_DEL_MAPA);
+  useReordenFilas(filasDeLista, (abierta ? lista : primeras).map((x) => x.ubigeo), contexto.movimientoReducido || quieto, { conEntradas: true });
+  // Con otro filtro las áreas cambian de puesto: cada fila se desplaza desde su lugar anterior (por layout).
+  const registrarFila = (ubigeo: string) => (el: HTMLLIElement | null) => {
+    if (el) filasDeLista.current.set(ubigeo, el);
+    else filasDeLista.current.delete(ubigeo);
+  };
   const filaDeLista = (x: AreaDelResultado, i: number) => {
-    const chica = esBasePequena(x, medida, t, insuficiente);
+    const chica = conTrama(x);
     const v = valorDelArea(x, medida, t);
     const tono = tonoDelArea(x, l);
     const { celda, resultado } = celdaDelArea(x, medida, t, r);
@@ -402,6 +412,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
     return (
       <li
         key={x.ubigeo}
+        ref={registrarFila(x.ubigeo)}
         className={[estaResaltada(x) ? "is-resaltado" : "", chica ? "is-base-pequena" : "", v === null ? "is-sin-cifra" : ""].filter(Boolean).join(" ") || undefined}
         data-ancla={x.codigo}
         onMouseEnter={() => setEnfocada(x.ubigeo)}
@@ -604,6 +615,7 @@ function Leyenda({ t, medida, contexto, burbujas, conContexto, clases, conFiltro
   const sinDato = t.areas.some((a) => a.estado !== "sin_casos" && a.estado !== "excluida" && valorDelArea(a, medida, t) === null);
   const excluidas = t.areas.some((a) => a.estado === "excluida");
   const chicas = t.areas.some((a) => esBasePequena(a, medida, t, insuficiente));
+  const suficientes = sinEscalaDeColor(t, medida, insuficiente);
   const cuantasChicas = t.areas.filter((a) => esBasePequena(a, medida, t, insuficiente)).length;
   const casos = enCasos(medida, t);
   // Los ceros de los casos o de la cobertura son áreas sin casos: una sola entrada con las áreas sin casos.
@@ -632,7 +644,12 @@ function Leyenda({ t, medida, contexto, burbujas, conContexto, clases, conFiltro
           ),
         )
       )}
-      {chicas ? (
+      {suficientes !== null ? (
+        <li className="tb-mapa-ley-sin-escala">
+          <i className="is-trama" aria-hidden="true" />
+          {textoSinEscala(suficientes, umbralDeBasePequena(t, insuficiente))}
+        </li>
+      ) : chicas ? (
         <li>
           <i className="is-trama" aria-hidden="true" />
           {textoDeBasesPequenas(t.cuentas?.areas_base_pequena ?? cuantasChicas, t.cuentas?.areas_con_casos ?? conValor.length, umbralDeBasePequena(t, insuficiente))}
@@ -681,8 +698,27 @@ export function notaSinArea(t: TerritorioDelResultado): string | null {
   return `Fuera del mapa: ${lista}`;
 }
 
-/** Clases de color de las áreas con cifra y base suficiente (`mapaClases.ts`). */
+/**
+ * Áreas con cifra y base suficiente, cuando son menos de dos y hay alguna con base pequeña: entonces no hay escala de
+ * color que comparar (decisión conservadora del 2026-11-25). El mapa va sin clases, todas las áreas con la trama de la
+ * base pequeña y la lista con sus casos; la leyenda lo dice. `null` si el mapa sí lleva clases.
+ */
+export function sinEscalaDeColor(t: TerritorioDelResultado, medida: MedidaDelMapa, insuficiente: number): number | null {
+  const conValor = t.areas.filter((a) => valorDelArea(a, medida, t) !== null);
+  if (!conValor.some((a) => esBasePequena(a, medida, t, insuficiente))) return null;
+  const suficientes = conValor.filter((a) => !esBasePequena(a, medida, t, insuficiente)).length;
+  return suficientes < 2 ? suficientes : null;
+}
+
+/** Lo que dice la leyenda de un mapa sin escala de color: cuántas áreas llegan al umbral. */
+export function textoSinEscala(suficientes: number, umbral: number): string {
+  const casos = `${formatoEntero(umbral)} casos`;
+  return suficientes === 0 ? `Sin escala de color: ningún área llega a ${casos}` : `Sin escala de color: solo 1 área llega a ${casos}`;
+}
+
+/** Clases de color de las áreas con cifra y base suficiente (`mapaClases.ts`); ninguna sin escala (`sinEscalaDeColor`). */
 export function clasesDelTerritorio(t: TerritorioDelResultado, medida: MedidaDelMapa, insuficiente: number): ClaseDelMapa[] {
+  if (sinEscalaDeColor(t, medida, insuficiente) !== null) return [];
   const valores = t.areas.filter((a) => !esBasePequena(a, medida, t, insuficiente)).map((a) => valorDelArea(a, medida, t)).filter((v): v is number => v !== null);
   // Un promedio de 0 es una cifra más: solo los conteos y los porcentajes llevan la clase de los ceros.
   return clasesDelMapa(valores, 5, medida === "casos" || t.cifra?.tipo !== "promedio");

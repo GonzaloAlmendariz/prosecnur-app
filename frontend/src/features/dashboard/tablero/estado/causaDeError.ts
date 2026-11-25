@@ -6,6 +6,7 @@
  * consola. Puro salvo ese aviso: lo prueba `causaDeError.test.ts`.
  */
 
+import { causaDeMedidaSinSegmento } from "../bloques/causas";
 import { rotuloDeNombre } from "../modelo/bases";
 import type { EnlaceDeCausa } from "../modelo/contratoVista";
 
@@ -81,6 +82,9 @@ export function causaEnLlano(error: unknown, rotulo: (variable: string) => strin
   const texto = mensaje.toLowerCase();
   if (typeof console !== "undefined") console.warn("[tablero] el motor no calculó un bloque:", mensaje);
   if (codigo === "E_TABLERO_CONSULTA") {
+    // Un promedio o un conteo con una pregunta de segmento: el motor no lo parte y lo dice con su motivo.
+    const { motivo, detalles } = detalleDe(error);
+    if (motivo === "medida_sin_segmento") return { mensaje: causaDeMedidaSinSegmento(detalles) };
     if (/escala|favorable|desfavorable|extremo/.test(texto)) {
       return { mensaje: "Los extremos de esta pregunta necesitan que su lista esté confirmada como escala en Datos.", enlace: A_PREGUNTAS };
     }

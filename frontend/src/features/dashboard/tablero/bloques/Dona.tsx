@@ -37,8 +37,9 @@ import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
 import { porcentajeDeCelda } from "./valorDeCelda";
 import { TONOS_CATEGORICOS, tonoCategorico } from "./partes";
 import { colorDeOpcion } from "./colorDeOpcion";
-import { agruparDona, ROTULO_OTRAS } from "./donaConOtras";
-import { CAJA_CON_LLAMADAS, GROSOR_CON_LLAMADAS, llamadasDeLaDona, RADIO_CON_LLAMADAS } from "./llamadasDeLaDona";
+import { agruparDona, ROTULO_OTRAS, type ArcoDibujado } from "./donaConOtras";
+import { CAJA_CON_LLAMADAS, GROSOR_CON_LLAMADAS, llamadasDeLaDona, MINIMO_CON_LLAMADA, RADIO_CON_LLAMADAS } from "./llamadasDeLaDona";
+import { useValoresQueViajan } from "./animacion/useValoresQueViajan";
 
 const RADIO = 40;
 const GROSOR = 16;
@@ -88,6 +89,43 @@ function useCaja(): [RefObject<HTMLDivElement>, { w: number; h: number }] {
   return [ref, caja];
 }
 
+/** Clave con que una porción viaja de un reparto al siguiente: el código de su opción, nunca su posición. */
+export function claveDeViaje(a: Pick<ArcoDibujado, "clave" | "celda">): string {
+  if (!a.celda) return "otras";
+  return a.celda.codigo !== null ? `c:${a.celda.codigo}` : `e:${a.celda.etiqueta}`;
+}
+
+/**
+ * Arcos que se dibujan en este cuadro: los del reparto nuevo y los que se van, con el largo que llevan en el viaje y
+ * seguidos unos de otros en el anillo. Un arco que ya llegó a cero no se dibuja.
+ */
+export function arcosDelCuadro(orden: readonly string[], largos: ReadonlyMap<string, number>, conocidos: ReadonlyMap<string, ArcoDibujado>): ArcoDibujado[] {
+  let acumulado = 0;
+  return orden.flatMap((clave) => {
+    const base = conocidos.get(clave);
+    const largo = Math.max(0, Math.min(100 - acumulado, largos.get(clave) ?? 0));
+    if (!base || largo <= 0.001) return [];
+    const arco = { ...base, clave, desde: acumulado, largo };
+    acumulado += largo;
+    return [arco];
+  });
+}
+
+/** El rótulo del centro solo se escribe si cabe entero en sus dos líneas; si no, el centro lleva solo la cifra. */
+function useCentroCabe(rotulo: string | null, w: number, h: number): [RefObject<HTMLElement>, boolean] {
+  const ref = useRef<HTMLElement>(null);
+  const [cabe, setCabe] = useState(true);
+  useLayoutEffect(() => {
+    setCabe(true);
+  }, [rotulo, w, h]);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || !cabe || el.clientHeight <= 0) return;
+    if (el.scrollHeight > el.clientHeight + 1 || el.scrollWidth > el.clientWidth + 1) setCabe(false);
+  });
+  return [ref, cabe];
+}
+
 export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const situacion = situacionDelResultado(r);
@@ -99,28 +137,49 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const trama = `tb-dona-trama-${useId().replace(/:/g, "")}`;
   const [marco, caja] = useCaja();
   const categoriaDe = (c: Celda): Resaltado => (alResaltar && variable && c.codigo !== null ? { variable, codigo: c.codigo } : null);
+  // El reparto que se dibuja y, con otro filtro, el viaje de cada porción desde su largo anterior (por su código).
+  const publicado = r && situacion === "publicable" ? r : null;
+  const grupo = publicado
+    ? agruparDona(arcosDeLaDona(publicado), tonoCategorico, filasConGrupos(publicado).opciones.some((c) => !!colorDeOpcion(contexto, variable, c.codigo)))
+    : null;
+  const conocidos = useRef(new Map<string, ArcoDibujado>());
+  const objetivo = (grupo?.arcos ?? []).map((a) => [claveDeViaje(a), a.largo] as const);
+  for (const a of grupo?.arcos ?? []) conocidos.current.set(claveDeViaje(a), a);
+  const viaje = useValoresQueViajan(objetivo, contexto.movimientoReducido, marco);
+  const finales = new Map(objetivo);
+  const centroDe = (res: Resultado) => {
+    const arcos = arcosDeLaDona(res);
+    const mayor = [...arcos].sort((a, b) => b.largo - a.largo)[0];
+    const enFoco = resaltado && variable && resaltado.variable === variable ? arcos.find((a) => a.celda.codigo === resaltado.codigo) : undefined;
+    return { enFoco, centro: enFoco ?? mayor };
+  };
+  const rotuloDelCentro = publicado ? (centroDe(publicado).centro?.celda.etiqueta ?? null) : null;
+  const [centroRef, centroCabe] = useCentroCabe(rotuloDelCentro, caja.w, caja.h);
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(carga, (res) => {
         if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
         if (situacion === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
-        const arcos = situacion === "publicable" ? arcosDeLaDona(res) : [];
-        const mayor = [...arcos].sort((a, b) => b.largo - a.largo)[0];
-        const enFoco = resaltado && variable && resaltado.variable === variable ? arcos.find((a) => a.celda.codigo === resaltado.codigo) : undefined;
-        const centro = enFoco ?? mayor;
+        const { enFoco, centro } = centroDe(res);
         const { opciones, resumen } = filasConGrupos(res);
         // Más opciones que tonos distintos: las menores se reúnen en un arco (solo el dibujo y su leyenda).
-        const grupo = agruparDona(arcos, tonoCategorico, opciones.some((c) => !!colorDeOpcion(contexto, variable, c.codigo)));
+        const g = grupo ?? agruparDona([], tonoCategorico, false);
         // Reunidas: las del arco "Otras opciones" y, si lo hay, las que no tienen arco (sin cifra o en cero).
-        const vaAOtras = (i: number) => grupo.reunidas.has(i) || (grupo.reunidas.size > 0 && !grupo.tonoDe.has(i));
+        const vaAOtras = (i: number) => g.reunidas.has(i) || (g.reunidas.size > 0 && !g.tonoDe.has(i));
         const conservadas = opciones.map((c, i) => ({ c, i })).filter((o) => !vaAOtras(o.i));
         const reunidas = opciones.map((c, i) => ({ c, i })).filter((o) => vaAOtras(o.i));
-        // Llamadas con la cifra de cada porción alrededor del anillo, cuando el marco deja sitio (prototipo).
-        const conLlamadas = caben(caja.w, caja.h) && grupo.arcos.length > 1;
+        // Lo que se ve en este cuadro: el reparto final o, mientras viaja, el largo que lleva cada porción.
+        const dibujados = arcosDelCuadro(viaje.orden, viaje.valores, conocidos.current);
+        // Llamadas con la cifra de cada porción alrededor del anillo, cuando el marco deja sitio (prototipo). Cuáles
+        // llevan llamada se decide sobre el reparto final; su lugar y su cifra, sobre el cuadro.
+        const conLlamadas = caben(caja.w, caja.h) && g.arcos.length > 1;
         const radio = conLlamadas ? RADIO_CON_LLAMADAS : RADIO;
         const grosor = conLlamadas ? GROSOR_CON_LLAMADAS : GROSOR;
-        const llamadas = conLlamadas ? llamadasDeLaDona(grupo.arcos) : [];
-        const atenuadaLlamada = (clave: string) => !!enFoco && grupo.arcos.find((x) => x.clave === clave)?.celda !== enFoco.celda;
+        const llamadas = conLlamadas ? llamadasDeLaDona(dibujados, (a) => (finales.get(a.clave) ?? 0) >= MINIMO_CON_LLAMADA) : [];
+        // Se comparan por la clave de su opción: las celdas del cuadro pueden venir de otro objeto del mismo resultado.
+        const conCifraAlrededor = new Set(llamadas.map((l) => l.clave));
+        const claveEnFoco = enFoco ? claveDeViaje({ clave: "", celda: enFoco.celda }) : null;
+        const atenuadaLlamada = (clave: string) => claveEnFoco !== null && clave !== claveEnFoco;
         const fila = (c: Celda, i: number, clase: string | null, indiceDeTono: number | null) => {
           const vacia = c.estado === "suprimida" || c.estado === "error";
           const valor = vacia
@@ -128,6 +187,8 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
             : situacion === "conteos" || c.valor === null
               ? formatoCasos(c.n)
               : porcentajeDeCelda(c, decimales);
+          // La cifra ya está junto a su porción: la leyenda no la repite a la vista, pero la sigue diciendo al lector.
+          const repetida = conCifraAlrededor.has(claveDeViaje({ clave: "", celda: c }));
           return (
             <li
               key={`${c.codigo ?? "x"}-${i}`}
@@ -141,18 +202,19 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
             >
               <i aria-hidden="true" />
               <span className="tb-dona-ley-rot" title={c.etiqueta || undefined}>{c.etiqueta || "Sin rótulo"}</span>
-              <b className={situacion === "conteos" || vacia ? "is-conteo" : undefined}>{valor}</b>
+              <b className={[situacion === "conteos" || vacia ? "is-conteo" : "", repetida ? "tb-solo-lector" : ""].filter(Boolean).join(" ") || undefined}>{valor}</b>
             </li>
           );
         };
+        const enCentro = centro ? viaje.valores.get(claveDeViaje({ clave: "", celda: centro.celda })) : undefined;
         return (
-          <div className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}`}>
+          <div className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}${llamadas.length ? " con-llamadas" : ""}`}>
             {situacion === "publicable" ? (
               // El marco cede ancho y alto; el dibujo conserva su proporción dentro (bloques.css).
               <div className="tb-dona-marco" ref={marco}>
               <div className={`tb-dona-dibujo${conLlamadas ? " con-llamadas" : ""}`}>
                 <svg viewBox={conLlamadas ? `${CAJA_CON_LLAMADAS.x} 0 ${CAJA_CON_LLAMADAS.ancho} ${CAJA_CON_LLAMADAS.alto}` : "0 0 100 100"} aria-hidden="true" focusable="false">
-                  {grupo.reunidas.size ? (
+                  {g.reunidas.size || dibujados.some((a) => !a.celda) ? (
                     <defs>
                       <pattern id={trama} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
                         <rect className="tb-dona-trama-fondo" width="3" height="3" />
@@ -161,11 +223,12 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                     </defs>
                   ) : null}
                   <circle className="tb-dona-pista" cx="50" cy="50" r={radio} fill="none" strokeWidth={grosor} />
-                  {grupo.arcos.map((a) =>
+                  {dibujados.map((a) =>
                     a.celda ? (
                       <circle
                         key={a.clave}
-                        className={`tb-dona-arco${enFoco && enFoco.celda !== a.celda ? " is-atenuado" : ""}`}
+                        className={`tb-dona-arco${claveEnFoco !== null && claveEnFoco !== a.clave ? " is-atenuado" : ""}`}
+                        data-clave={a.clave}
                         style={tono(contexto, variable, a.celda, a.tono ?? a.i)}
                         cx="50"
                         cy="50"
@@ -180,7 +243,8 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                     ) : (
                       <circle
                         key={a.clave}
-                        className={`tb-dona-arco is-otras${enFoco ? " is-atenuado" : ""}`}
+                        className={`tb-dona-arco is-otras${claveEnFoco !== null ? " is-atenuado" : ""}`}
+                        data-clave={a.clave}
                         style={{ stroke: `url(#${trama})` }}
                         cx="50"
                         cy="50"
@@ -198,12 +262,13 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                   ))}
                 </svg>
                 {llamadas.map((l) => {
-                  const a = grupo.arcos.find((x) => x.clave === l.clave);
+                  const a = dibujados.find((x) => x.clave === l.clave);
                   return a ? (
                     <span
                       key={l.clave}
                       className={`tb-dona-llamada${atenuadaLlamada(l.clave) ? " is-atenuado" : ""}`}
                       data-lado={l.lado}
+                      data-clave={l.clave}
                       aria-hidden="true"
                       style={{ left: `${(((l.x - CAJA_CON_LLAMADAS.x) / CAJA_CON_LLAMADAS.ancho) * 100).toFixed(2)}%`, top: `${l.y.toFixed(2)}%` }}
                     >
@@ -213,20 +278,22 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                 })}
                 {centro ? (
                   <span className="tb-dona-centro">
-                    <b>{formatoPorcentaje(centro.celda.valor, decimales)}</b>
-                    <small title={centro.celda.etiqueta || undefined}>{centro.celda.etiqueta}</small>
+                    <b>{formatoPorcentaje(viaje.enCurso && enCentro !== undefined ? enCentro / 100 : centro.celda.valor, decimales)}</b>
+                    {centroCabe && centro.celda.etiqueta ? (
+                      <small ref={centroRef} title={centro.celda.etiqueta || undefined}>{centro.celda.etiqueta}</small>
+                    ) : null}
                   </span>
                 ) : null}
               </div>
               </div>
             ) : null}
             <ul className="tb-dona-ley" aria-label="Opciones" data-tb-lista="">
-              {conservadas.map(({ c, i }) => fila(c, i, null, grupo.tonoDe.get(i) ?? i))}
+              {conservadas.map(({ c, i }) => fila(c, i, null, g.tonoDe.get(i) ?? i))}
               {reunidas.length ? (
                 <li className="tb-dona-otras" key="otras">
                   <i aria-hidden="true" />
                   <span className="tb-dona-ley-rot">{ROTULO_OTRAS}</span>
-                  <b>{formatoPorcentaje(grupo.largoReunido / 100, decimales)}</b>
+                  <b className={llamadas.some((l) => l.clave === "otras") ? "tb-solo-lector" : undefined}>{formatoPorcentaje(g.largoReunido / 100, decimales)}</b>
                 </li>
               ) : null}
               {reunidas.map(({ c, i }) => fila(c, i, "is-reunida", null))}

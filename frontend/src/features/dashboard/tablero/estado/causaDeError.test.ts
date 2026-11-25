@@ -18,6 +18,12 @@ describe("causa en llano de un error del motor", () => {
     expect(c.enlace?.href).toBe("/tablero?seccion=datos&pestana=agrupaciones");
   });
 
+  it("un promedio o un conteo con segmento dice que no se parte por grupos, no el texto general", () => {
+    const conMotivo = (medida: string) => Object.assign(error("E_TABLERO_CONSULTA", "El promedio no se calcula por grupos en el tablero."), { motivo: "medida_sin_segmento", detalles: { medida } });
+    expect(causaEnLlano(conMotivo("media"), rotulo).mensaje).toBe("Un promedio no se parte por grupos en este bloque.");
+    expect(causaEnLlano(conMotivo("conteo"), rotulo).mensaje).toBe("Un conteo de casos no se parte por grupos en este bloque.");
+  });
+
   it("tope de dos preguntas y promedio fuera de una escala", () => {
     expect(causaEnLlano(error("E_TABLERO_CORTE", "La cifra suma 3 variables entre filtros y segmento del cruce; el tope es 2."), rotulo).mensaje)
       .toBe("Esta cifra sumaría más de dos preguntas entre filtros y cruce.");

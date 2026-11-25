@@ -104,23 +104,33 @@ type Cuerpo = {
   marca: (m: MarcaDelDetalle, teclado?: boolean) => PropsDeMarca;
 };
 
+/** Lo que dice la fila de una pregunta que llegó sin partir por los grupos de las columnas. */
+export const FILA_SIN_GRUPOS = "Sin partir por grupos";
+
 function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marca }: Cuerpo) {
   const segmento = bloque.consulta?.cruce ?? null;
   const lector = contexto.modo === "lector";
   const columnas = columnasDelCalor(partes);
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
   const todas: (Celda | undefined)[] = [];
-  const filas = partes.map((p) => ({
-    nombre: nombreDePregunta(bloque, p, contexto.rotulos),
-    celdas: columnas.map((s) => {
-      const c = celdaDelIndicador(p.resultado, que, s.codigo);
-      todas.push(c);
-      return { s, c, r: p.resultado };
-    }),
-  }));
+  const filas = partes.map((p) => {
+    // Una pregunta que llegó sin partir por grupos no tiene celdas: su fila lo dice en lugar de quedar en blanco.
+    const sinGrupos = segmentosDe(p.resultado).length === 0;
+    return {
+      nombre: nombreDePregunta(bloque, p, contexto.rotulos),
+      sinGrupos,
+      celdas: sinGrupos
+        ? []
+        : columnas.map((s) => {
+            const c = celdaDelIndicador(p.resultado, que, s.codigo);
+            todas.push(c);
+            return { s, c, r: p.resultado };
+          }),
+    };
+  });
   const eq = {
     columnas: ["Pregunta", ...columnas.map(encabezadoDeGrupo)],
-    filas: filas.map((f) => [f.nombre, ...f.celdas.map(({ s, c, r }) => textoDeCelda(textoAccesible(c, escala, contexto.minimo, r), s, c))]),
+    filas: filas.map((f) => [f.nombre, ...(f.sinGrupos ? columnas.map(() => FILA_SIN_GRUPOS) : f.celdas.map(({ s, c, r }) => textoDeCelda(textoAccesible(c, escala, contexto.minimo, r), s, c)))]),
   };
   // Con colores elegidos para la lista, la intensidad va hacia el color de la opción que se compara.
   const variable = partes[0]?.clave ?? null;
@@ -147,6 +157,11 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
             <span className="tb-calor-rot" title={f.nombre}>
               {f.nombre}
             </span>
+            {f.sinGrupos ? (
+              <span className="tb-calor-celda is-vacia is-sin-grupos" style={{ gridColumn: `span ${columnas.length}` }}>
+                {FILA_SIN_GRUPOS}
+              </span>
+            ) : null}
             {f.celdas.map(({ s, c, r }) => {
               if (!dibujable(c)) {
                 return (

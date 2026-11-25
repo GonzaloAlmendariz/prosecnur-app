@@ -13,24 +13,53 @@
 import { useLayoutEffect, useRef, type MutableRefObject } from "react";
 
 import { curvaDeToken, duracionDeToken } from "../../modelo/movimiento";
+import { ritmoDe } from "./viaje";
 
-export function useReordenFilas(filas: MutableRefObject<Map<string, HTMLElement>>, orden: readonly string[], reducido: boolean): void {
-  const antes = useRef(new Map<string, number>());
+export type OpcionesDelReorden = {
+  /**
+   * También cuando entran o salen filas: las que siguen se desplazan desde su lugar anterior y las nuevas aparecen en el
+   * suyo (la lista del mapa, que muestra las primeras áreas y puede cambiar cuáles son). De partida, solo un reorden puro.
+   */
+  conEntradas?: boolean;
+};
+
+type Lugar = { x: number; y: number };
+
+export function useReordenFilas(filas: MutableRefObject<Map<string, HTMLElement>>, orden: readonly string[], reducido: boolean, opciones: OpcionesDelReorden = {}): void {
+  const antes = useRef(new Map<string, Lugar>());
   const firma = orden.join("\u0001");
+  const conEntradas = opciones.conEntradas === true;
   useLayoutEffect(() => {
-    const ahora = new Map<string, number>();
-    filas.current.forEach((el, clave) => ahora.set(clave, el.offsetTop));
+    const ahora = new Map<string, Lugar>();
+    // Por layout: `offsetLeft` y `offsetTop` no incluyen el desplazamiento de una animación en curso.
+    filas.current.forEach((el, clave) => ahora.set(clave, { x: el.offsetLeft, y: el.offsetTop }));
     const mismas = ahora.size === antes.current.size && [...ahora.keys()].every((k) => antes.current.has(k));
-    if (!reducido && mismas) {
-      const duracion = duracionDeToken("--motion-dur-base", 220) + 80;
-      const curva = curvaDeToken("--motion-ease-out");
+    const quieto = reducido || (typeof document !== "undefined" && filas.current.size > 0 && [...filas.current.values()][0].closest('[data-movimiento="reducido"]') !== null);
+    if (!quieto && (mismas || conEntradas)) {
+      // En Presentar, el ritmo del recorrido, el mismo de la barra y su cifra; en la página, el de siempre.
+      const primera = [...filas.current.values()][0] ?? null;
+      const enEscena = primera?.closest(".tb-esc") ?? null;
+      const ritmo = enEscena ? ritmoDe(enEscena) : null;
+      const duracion = ritmo ? ritmo.duracion : duracionDeToken("--motion-dur-base", 220) + 80;
+      const curva = ritmo ? `cubic-bezier(${ritmo.puntos.join(", ")})` : curvaDeToken("--motion-ease-out");
       filas.current.forEach((el, clave) => {
         const desde = antes.current.get(clave);
         const hasta = ahora.get(clave);
-        if (desde === undefined || hasta === undefined || Math.abs(desde - hasta) < 0.5 || typeof el.animate !== "function") return;
-        el.animate([{ transform: `translateY(${desde - hasta}px)` }, { transform: "translateY(0)" }], { duration: duracion, easing: curva });
+        if (typeof el.animate !== "function") return;
+        // Una fila que entra aparece en su lugar mientras las demás se acomodan: no se monta de golpe sobre la que pasa.
+        if (desde === undefined && conEntradas && antes.current.size > 0) {
+          el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: duracion, easing: curva });
+          return;
+        }
+        if (desde === undefined || hasta === undefined) return;
+        const dx = desde.x - hasta.x;
+        const dy = desde.y - hasta.y;
+        if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return;
+        // En una sola columna, solo vertical; en la lista de dos columnas, también de lado.
+        const marcos = Math.abs(dx) < 0.5 ? [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }] : [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }];
+        el.animate(marcos, { duration: duracion, easing: curva });
       });
     }
     antes.current = ahora;
-  }, [firma, filas, reducido]);
+  }, [firma, filas, reducido, conEntradas]);
 }

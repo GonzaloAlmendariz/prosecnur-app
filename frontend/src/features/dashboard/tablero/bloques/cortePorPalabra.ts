@@ -17,11 +17,11 @@ import { recortesDistintos } from "./recorteDistintivo";
 
 /** Rótulos que la hoja limita a un número de líneas. */
 export const ROTULOS_CON_LIMITE =
-  ".tb-bloque-titulo, .tb-barra-rot, .tb-escala-rot, .tb-cruce-nombre, .tb-agrupada-rot, .tb-calor-rot, .tb-calor-col, .tb-dona-ley-rot, .tb-radar-valores > li > span, .tb-tabla-rot, .tb-escala-ley > li, .tb-lineas-x > span, .tb-mapa-numeros > li > span:first-of-type, .tb-cifra-rot, .tb-dona-centro > small, .tb-dispersion-eje-x, .tb-dispersion-eje-y, .tb-tabla-cmp-rot, .tb-tabla-cmp-nombre, .tb-filacmp-rot, .tb-filacmp-nombre, .tb-bat-rot";
+  ".tb-bloque-titulo, .tb-barra-rot, .tb-escala-rot, .tb-cruce-nombre, .tb-agrupada-rot, .tb-calor-rot, .tb-calor-col, .tb-dona-ley-rot, .tb-radar-valores > li > span, .tb-tabla-rot, .tb-escala-ley > li, .tb-lineas-x > span, .tb-mapa-numeros > li > span:first-of-type, .tb-cifra-rot, .tb-dispersion-eje-x, .tb-dispersion-eje-y, .tb-tabla-cmp-rot, .tb-tabla-cmp-nombre, .tb-filacmp-rot, .tb-filacmp-nombre, .tb-bat-rot";
 
 /** Rótulos de fila que se leen juntos: si dos coinciden tras el recorte, se vuelven a recortar por el medio. */
 export const ROTULOS_DE_FILA =
-  ".tb-calor-rot, .tb-tabla-rot, .tb-escala-rot, .tb-agrupada-rot, .tb-barra-rot, .tb-radar-valores > li > span, .tb-tabla-cmp-rot, .tb-filacmp-rot, .tb-bat-rot";
+  ".tb-dona-ley-rot, .tb-calor-rot, .tb-tabla-rot, .tb-escala-rot, .tb-agrupada-rot, .tb-barra-rot, .tb-radar-valores > li > span, .tb-tabla-cmp-rot, .tb-filacmp-rot, .tb-bat-rot";
 
 /** Una entrada de leyenda con más caracteres que estos no cabe junto a otras en una línea. */
 export const LARGO_DE_LEYENDA_EN_LINEA = 26;

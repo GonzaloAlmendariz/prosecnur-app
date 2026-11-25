@@ -156,3 +156,50 @@ export function rotuloDePregunta(
   const corto = rotuloCorto(texto);
   return { rotulo: corto, completo: corto !== texto ? texto : null };
 }
+
+/** Palabras con que una parte distintiva no empieza: artículos y la preposición que quedó del tronco común. */
+const ENTRADA_DE_PARTE = new Set(["el", "la", "los", "las", "un", "una", "unos", "unas", "lo", "al", "del", "de", "en", "a", "con", "por", "para", "su", "sus"]);
+/** Palabras que abren lo que sigue a la parte distintiva ("policía nacional para atender…"): el rótulo termina antes. */
+const FIN_DE_PARTE = new Set([...CORTE, "para", "por", "sobre", "cuando", "como", "según", "durante", "desde", "hasta", "sin"]);
+
+/**
+ * La parte que distingue a cada pregunta de un conjunto que se lee junto y comparte el comienzo (los ejes de un radar,
+ * las filas de una batería): "¿Cuánta confianza tiene usted en la policía nacional para atender…?" y "…en la
+ * municipalidad de su distrito…" quedan en "Policía nacional" y "Municipalidad de su distrito". Se quita el tronco que
+ * comparten palabra a palabra, el artículo con que empieza lo que queda, y se corta antes de lo que abre una
+ * subordinada, hasta `maximo` palabras. Las entradas con rótulo del analista no cuentan y no se tocan.
+ *
+ * `null` si no hay tronco común de dos palabras o más, o si lo que queda se repite o se vacía: entonces cada quien
+ * decide su recorte de siempre.
+ */
+export function partesQueDistinguen(entradas: readonly EntradaDeRotulo[], maximo = 5): Map<string, string> | null {
+  const propias = entradas.filter((e) => !e.propio?.trim());
+  if (propias.length < 2) return null;
+  const palabras = propias.map((e) => palabrasDelEnunciado(e.enunciado));
+  const baja = (p: string) => p.toLocaleLowerCase("es");
+  const menor = Math.min(...palabras.map((p) => p.length));
+  let tronco = 0;
+  while (tronco < menor - 1 && palabras.every((p) => baja(p[tronco]) === baja(palabras[0][tronco]))) tronco += 1;
+  if (tronco < 2) return null;
+  const cortos = palabras.map((p) => {
+    const resto = p.slice(tronco);
+    while (resto.length > 1 && ENTRADA_DE_PARTE.has(baja(resto[0]))) resto.shift();
+    const fin = resto.findIndex((w, i) => i > 0 && FIN_DE_PARTE.has(baja(w)));
+    return capitalizar(sinColgantes(resto.slice(0, fin > 0 ? fin : resto.length).slice(0, maximo)).join(" "));
+  });
+  if (cortos.some((c) => !c) || new Set(cortos.map(baja)).size < cortos.length) return null;
+  return new Map(propias.map((e, i) => [e.clave, cortos[i]]));
+}
+
+/**
+ * Rótulos cortos sin repetidos para un conjunto que se lee junto: la parte que distingue a cada pregunta si comparten
+ * el comienzo (`partesQueDistinguen`); si no, el rótulo corto de siempre (`rotulosSinRepetir`). Manda el del analista.
+ */
+export function rotulosQueDistinguen(entradas: readonly EntradaDeRotulo[], maximo = 5): Map<string, string> {
+  const deSiempre = rotulosSinRepetir(entradas);
+  const partes = partesQueDistinguen(entradas, maximo);
+  if (!partes) return deSiempre;
+  const salida = new Map(deSiempre);
+  partes.forEach((t, clave) => salida.set(clave, t));
+  return salida;
+}

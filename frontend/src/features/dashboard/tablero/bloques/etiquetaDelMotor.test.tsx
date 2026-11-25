@@ -91,7 +91,12 @@ describe("el texto de cada pregunta, no su código", () => {
   ] as const)("%s: rotula con la etiqueta del motor", (_n, Componente, bloque, conSegmento) => {
     const texto = pintar(Componente, bloque, conPartes(true, conSegmento));
     expect(texto).not.toMatch(/A[123]_leg/);
-    expect(texto).toContain("confianza tiene usted en la municipalidad");
+    // El radar escribe en sus ejes y en su lista la parte que distingue a cada pregunta (tanda 5, B1); el enunciado
+    // entero del motor queda en el title.
+    if (Componente === Radar) {
+      expect(texto).toContain("Municipalidad de su distrito");
+      expect([...host.querySelectorAll(".tb-radar-valores > li > span")].map((e) => e.getAttribute("title")).join("|")).toContain("confianza tiene usted en la municipalidad");
+    } else expect(texto).toContain("confianza tiene usted en la municipalidad");
   });
 
   it("sin la etiqueta del motor se sigue leyendo (el código es el último recurso)", () => {

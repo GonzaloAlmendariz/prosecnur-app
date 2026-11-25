@@ -28,11 +28,19 @@ export type Llamada = {
   guia: [number, number][];
 };
 
-export function llamadasDeLaDona(arcos: readonly { clave: string; desde: number; largo: number }[]): Llamada[] {
+/**
+ * `conLlamada` decide qué porciones llevan llamada; de partida, las de `MINIMO_CON_LLAMADA` o más. Mientras la dona pasa
+ * de un reparto a otro se decide sobre el reparto final, para que una llamada no aparezca ni se vaya a medio camino; el
+ * lugar sale del arco que se ve en ese cuadro.
+ */
+export function llamadasDeLaDona(
+  arcos: readonly { clave: string; desde: number; largo: number }[],
+  conLlamada: (a: { clave: string; largo: number }) => boolean = (a) => a.largo >= MINIMO_CON_LLAMADA,
+): Llamada[] {
   const borde = RADIO_CON_LLAMADAS + GROSOR_CON_LLAMADAS / 2;
   const lados: Record<"izq" | "der", { clave: string; dx: number; dy: number; y: number }[]> = { izq: [], der: [] };
   for (const a of arcos) {
-    if (a.largo < MINIMO_CON_LLAMADA) continue;
+    if (!conLlamada(a)) continue;
     // El anillo empieza arriba y gira en el sentido del reloj.
     const medio = ((a.desde + a.largo / 2) / 100) * 2 * Math.PI - Math.PI / 2;
     const dx = Math.cos(medio);

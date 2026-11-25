@@ -150,9 +150,12 @@ describe("en la página nada se recorta con puntos suspensivos (R13, R20)", () =
     const m = /\.tb-celda :is\(([^)]*(?:\)[^)]*)*?)\)\s*\{([^}]*)\}/.exec(hoja);
     expect(m, "regla de la página sin recorte").not.toBeNull();
     const [, selectores, cuerpo] = m!;
-    for (const s of [".tb-bloque-base", ".tb-barra-rot", ".tb-escala-rot", ".tb-dona-ley-rot", ".tb-tabla-rot", ".tb-calor-rot", ".tb-mapa-numeros > li > span:first-of-type", ".tb-cifra-rot"]) {
+    for (const s of [".tb-bloque-base", ".tb-barra-rot", ".tb-escala-rot", ".tb-tabla-rot", ".tb-calor-rot", ".tb-mapa-numeros > li > span:first-of-type", ".tb-cifra-rot"]) {
       expect(selectores).toContain(s);
     }
+    // La leyenda de la dona sale de esta regla (tanda 5, B4): con rótulos largos sacaba el bloque de su caja. Va en dos
+    // líneas con el recorte que distingue a cada opción (`cortePorPalabra.ts`, `defectosTanda5.test.tsx`).
+    expect(selectores).not.toContain(".tb-dona-ley-rot");
     expect(cuerpo).toMatch(/-webkit-line-clamp:\s*unset/);
     expect(cuerpo).toMatch(/overflow:\s*visible/);
     expect(regla(".tb-celda .tb-escala-ley > li")).toMatch(/white-space:\s*normal/);

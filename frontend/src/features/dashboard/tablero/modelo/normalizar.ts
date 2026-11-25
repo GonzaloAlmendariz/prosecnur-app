@@ -1582,6 +1582,7 @@ function cuentasDelTerritorio(x: unknown): CuentasDelTerritorio {
     areas_con_cifra: numero(c.areas_con_cifra),
     areas_base_pequena: numero(c.areas_base_pequena),
     ...(c.areas_excluidas !== undefined ? { areas_excluidas: numero(c.areas_excluidas) } : {}),
+    ...(c.umbral_base_pequena !== undefined ? { umbral_base_pequena: numeroONulo(c.umbral_base_pequena) } : {}),
   };
 }
 

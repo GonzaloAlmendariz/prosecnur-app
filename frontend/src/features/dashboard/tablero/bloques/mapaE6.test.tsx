@@ -81,8 +81,9 @@ describe("mapa de resultado en el modo de partida", () => {
     pintar(Mapa, bMapa, resultado);
     expect(host.querySelectorAll("path.tb-mapa-area")).toHaveLength(3);
     expect(host.querySelectorAll("path.tb-mapa-contexto")).toHaveLength(1);
-    // Color por clases: el área toma el tono de su clase; la de base pequeña va con trama, fuera de las clases.
-    expect(area("Ate")?.getAttribute("style")).toContain("--tb-mapa-tono");
+    // Una sola área con base suficiente (Ate) y una con base pequeña: no hay escala de color que comparar (decisión del
+    // 2026-11-25, tanda 5, B9). Todas las áreas con cifra van con trama y la leyenda lo dice.
+    expect(area("Ate")?.getAttribute("style")).toContain("url(#");
     expect(area("San Martín")?.getAttribute("style")).toContain("url(#");
     expect(area("San Juan")?.classList.contains("is-sin-casos")).toBe(true);
     expect(area("San Juan")?.getAttribute("aria-label")).toBe("San Juan de Lurigancho: Sin casos");
@@ -90,9 +91,9 @@ describe("mapa de resultado en el modo de partida", () => {
     expect(pie()).toContain("Base pequeña en San Martín de Porres (menos de 30)");
     expect(pie()).toContain("Mensajes negativos, sobre la base de cada distrito");
     expect(texto()).not.toContain("Sin cifra");
-    // Leyenda por clases con las cifras que reúne cada una, la trama de base pequeña y los estados del mapa.
-    expect([...host.querySelectorAll(".tb-mapa-ley-clase")].map((x) => x.textContent)).toEqual([`52.4${E}%`]);
-    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Base de menos de 30 casos");
+    // Sin clases: la leyenda dice por qué, con el umbral, y conserva los estados del mapa.
+    expect(host.querySelectorAll(".tb-mapa-ley-clase")).toHaveLength(0);
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Sin escala de color: solo 1 área llega a 30 casos");
     // Sin filtro puesto, "Sin casos" a secas.
     expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Sin casos");
     expect(host.querySelector(".tb-mapa-leyenda")?.textContent).not.toContain("con este filtro");

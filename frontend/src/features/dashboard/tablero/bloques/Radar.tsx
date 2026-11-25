@@ -35,7 +35,7 @@ import {
   type QueSeCompara,
 } from "./indicador";
 import { comparaConTotal } from "./marcas/MarcaTotal";
-import { rotulosSinRepetir } from "../modelo/rotulos";
+import { partesQueDistinguen, rotulosQueDistinguen } from "../modelo/rotulos";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { colorDeLaCifra } from "./colorDeOpcion";
 import { tonoSegmento } from "./Cruce";
@@ -99,8 +99,12 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
       })
     : [];
   const nombres = partes.map((p) => nombreDePregunta(bloque, p, contexto.rotulos));
-  // En el dibujo, rótulos cortos que no se repiten entre ejes; el enunciado entero queda en la lista y al pasar el puntero.
-  const cortos = rotulosSinRepetir(partes.map((p, i) => ({ clave: p.clave, enunciado: nombres[i] })));
+  // En el dibujo y en la lista, la parte que distingue a cada pregunta (sin el comienzo que comparten); el enunciado
+  // entero queda al pasar el puntero y en el nombre accesible del dibujo.
+  const entradas = partes.map((p, i) => ({ clave: p.clave, enunciado: nombres[i] }));
+  const cortos = rotulosQueDistinguen(entradas);
+  // En la lista, la parte distintiva solo si las preguntas comparten el comienzo; si no, el nombre entero, como antes.
+  const enLista = partesQueDistinguen(entradas);
   const contorno = (vals: readonly (number | null)[], clase: string) => {
     const { cerrado, tramos } = tramosDelContorno(vals);
     return tramos.map((t, k) => {
@@ -200,7 +204,7 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
                 className={dibujable(c) ? undefined : "is-sin-cifra"}
                 {...(c ? marca({ celda: { ...c, etiqueta: nombres[i] }, resultado: p.resultado, categoria: null }) : {})}
               >
-                <span title={nombres[i]}>{nombres[i]}</span>
+                <span title={nombres[i]}>{enLista?.get(p.clave) ?? nombres[i]}</span>
                 <b>{textoDeValor(c, escala, contexto.minimo, p.resultado)}</b>
                 {dibujable(t) ? <small>{`Total ${escala.tipo === "promedio" ? formatoDecimal(t.valor, 2) : formatoPorcentaje(t.valor, 0)}`}</small> : null}
               </li>
@@ -233,7 +237,9 @@ function DibujoPorGrupo({ bloque, partes, que, contexto }: Omit<Cuerpo, "conTota
   const segmento = bloque.consulta?.cruce ?? null;
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
   const nombres = partes.map((p) => nombreDePregunta(bloque, p, contexto.rotulos));
-  const cortos = rotulosSinRepetir(partes.map((p, i) => ({ clave: p.clave, enunciado: nombres[i] })));
+  const entradas = partes.map((p, i) => ({ clave: p.clave, enunciado: nombres[i] }));
+  const cortos = rotulosQueDistinguen(entradas);
+  const enLista = partesQueDistinguen(entradas);
   const series = grupos.map((g, j) => {
     const celdas = partes.map((p) => celdaDelIndicador(p.resultado, que, g.codigo));
     return { g, j, celdas, valores: celdas.map((c) => (dibujable(c) ? posicionEnEscala(c.valor, escala) : null)) };
@@ -312,7 +318,7 @@ function DibujoPorGrupo({ bloque, partes, que, contexto }: Omit<Cuerpo, "conTota
         <ol className="tb-radar-valores" aria-label={nombre || "Valores"} data-tb-lista="">
           {partes.map((p, i) => (
             <li key={p.clave} data-n={i + 1}>
-              <span title={nombres[i]}>{nombres[i]}</span>
+              <span title={nombres[i]}>{enLista?.get(p.clave) ?? nombres[i]}</span>
               <div className="tb-radar-grupos">
                 {series.map((s) => (
                   <b key={s.g.codigo} style={tonoSegmento(contexto, segmento, s.g.codigo, s.j)} title={s.g.etiqueta} className={dibujable(s.celdas[i]) ? undefined : "is-sin-cifra"}>

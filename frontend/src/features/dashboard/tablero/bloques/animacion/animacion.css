@@ -5,6 +5,19 @@
  * estado final.
  */
 
+/* Un solo ritmo para todo lo que pasa del valor anterior al nuevo (barra, tramo, arco, área, cuadro del pictograma):
+   en la página, el de la barra de siempre; en Presentar, el del recorrido (`app/movimiento.css`,
+   `escenas/movimientoDelRecorrido.ts`). La dona y el pictograma lo leen de aquí para su viaje en JS
+   (`animacion/viaje.ts`, `ritmoDe`). */
+:root {
+  --tb-mov-dur: var(--motion-dur-slow, 420ms);
+  --tb-mov-curva: var(--motion-ease-in-out, cubic-bezier(0.77, 0, 0.175, 1));
+}
+.tb-esc {
+  --tb-mov-dur: var(--motion-recorrido, 520ms);
+  --tb-mov-curva: var(--motion-ease-recorrido, cubic-bezier(0.2, 0, 0, 1));
+}
+
 /* Relleno de barra por transform: pasa del valor anterior al nuevo sin desmontarse ni volver a cero. */
 .tb-barra-relleno.tb-relleno-animado {
   right: 0;
@@ -12,7 +25,61 @@
   transform: scaleX(var(--tb-relleno, 0));
   transform-origin: left center;
   /* Del valor anterior al nuevo en un recorrido que se alcanza a ver. */
-  transition: transform var(--motion-dur-slow) var(--motion-ease-in-out, var(--motion-ease-out));
+  transition: transform var(--tb-mov-dur) var(--tb-mov-curva);
+}
+
+/* Tramos de una barra apilada: el filo y la cifra viajan con su relleno, en el mismo tiempo y con la misma curva. Una
+   cifra que deja de caber se va al empezar; una que cabe al final aparece cuando el tramo ya llegó, nunca a medio
+   camino sobre un tramo todavía angosto. */
+.tb-tramos > :is(.tb-tramo-filo, .tb-tramo-cifra) {
+  transition: transform var(--tb-mov-dur) var(--tb-mov-curva), opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+.tb-tramos > .tb-tramo-cifra[data-visible="si"] {
+  transition-delay: 0s, var(--tb-mov-dur);
+}
+
+/* Áreas del mapa: el color pasa del tono anterior al nuevo. */
+.tb-mapa-area {
+  transition: fill var(--tb-mov-dur) var(--tb-mov-curva), opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+/* Pictograma de Presentar: los cuadros que cambian se encienden o apagan uno tras otro, del valor anterior al nuevo,
+   dentro del mismo tiempo (`--tb-picto-paso`, fracción del ritmo, lo pone `CapaDePresentacion.tsx`). */
+.tb-esc-picto-rejilla > i {
+  transition: background-color calc(var(--tb-mov-dur) * 0.4) var(--tb-mov-curva);
+  transition-delay: calc(var(--tb-mov-dur) * var(--tb-picto-paso, 0));
+}
+
+/* El valor anterior de una barra en Presentar, al cambiar el filtro: una raya fina y punteada, distinta de la marca
+   del total (sólida, gruesa y con halo). Se va sola o con el cambio siguiente. */
+.tb-barra-antes {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  z-index: 2;
+  width: 2px;
+  background: repeating-linear-gradient(to bottom, var(--tb-texto-suave) 0 3px, transparent 3px 5px);
+  transform: translateX(-1px);
+  pointer-events: none;
+  animation: tb-antes-se-va 4200ms linear forwards;
+}
+@keyframes tb-antes-se-va {
+  0%, 85% { opacity: 1; }
+  100% { opacity: 0; }
+}
+.tb-antes-ley {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 2px 0 0;
+  font-size: var(--pulso-type-caption-size);
+  color: var(--tb-texto-suave);
+  animation: tb-antes-se-va 4200ms linear forwards;
+}
+.tb-antes-ley > i {
+  width: 2px;
+  height: 14px;
+  background: repeating-linear-gradient(to bottom, var(--tb-texto-suave) 0 3px, transparent 3px 5px);
 }
 
 /* Mientras llegan las cifras de otro filtro, el bloque sigue mostrando las anteriores, atenuadas: sin espera ni
@@ -39,13 +106,16 @@
 
 @media (prefers-reduced-motion: reduce) {
   .tb-barra-relleno.tb-relleno-animado,
+  .tb-tramos > :is(.tb-tramo-filo, .tb-tramo-cifra),
+  .tb-mapa-area,
+  .tb-esc-picto-rejilla > i,
   .tb-rejilla[data-cambio="si"] {
     transition: none;
     animation: none;
   }
 }
 
-.tb-pagina[data-movimiento="reducido"] .tb-relleno-animado,
+:is(.tb-pagina, .tb-esc-marco)[data-movimiento="reducido"] :is(.tb-relleno-animado, .tb-tramo-filo, .tb-tramo-cifra, .tb-mapa-area, .tb-esc-picto-rejilla > i),
 .tb-pagina[data-movimiento="reducido"] .tb-rejilla {
   transition: none;
   animation: none;

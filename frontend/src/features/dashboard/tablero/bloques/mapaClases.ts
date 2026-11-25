@@ -185,8 +185,11 @@ export function esBasePequena(a: AreaDelResultado, medida: MedidaDelMapa, t: Ter
   return a.base_pequena || (a.base !== null && a.base < insuficiente);
 }
 
-/** Umbral de la base pequeña que se dice en la leyenda: el del motor si lo publica; si no, el mínimo del documento. */
-export const umbralDeBasePequena = (t: TerritorioDelResultado, insuficiente: number): number => t.umbral ?? insuficiente;
+/**
+ * Umbral de la base pequeña de un mapa: el que el motor usó al marcar las áreas (`cuentas.umbral_base_pequena`, también
+ * en estricto); en un motor anterior, el del aviso (`territorio.umbral`) o, sin él, el mínimo del documento.
+ */
+export const umbralDeBasePequena = (t: TerritorioDelResultado, insuficiente: number): number => t.cuentas?.umbral_base_pequena ?? t.umbral ?? insuficiente;
 
 /**
  * Orden de la lista del mapa y de las áreas ordenadas: primero las áreas con cifra y base suficiente, de mayor a

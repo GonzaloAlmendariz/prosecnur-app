@@ -21,6 +21,7 @@ import { repartirEnBloques, useTablaQueCabe } from "./anchoDeTabla";
 import { celdaDe, type DatosComparados, type GrupoComparado } from "./comparado";
 import { Cifra, NotasDelComparado, textoDeCifra } from "./piezas";
 import { interaccionDelComparado } from "./PuntosPorGrupo";
+import { partesQueDistinguen } from "../../modelo/rotulos";
 import "./comparado.css";
 import "./tabla.css";
 
@@ -45,6 +46,9 @@ export function TablaComparada({ bloque, carga, contexto, resaltado, alResaltar,
   const firma = `${datos.grupos.map((g) => g.etiqueta).join("|")}#${datos.filas.map((f) => f.etiqueta).join("|")}`;
   const ajuste = useTablaQueCabe(marco, firma, datos.grupos.length);
   const bloques = repartirEnBloques(datos.grupos, ajuste.bloques);
+  // Preguntas que comparten el comienzo ("¿Cuánta confianza tiene usted en…"): cada fila lleva la parte que la distingue,
+  // la misma en los dos bloques de una tabla partida; el enunciado entero queda en su title.
+  const rotulos = varias ? partesQueDistinguen(datos.filas.map((f, i) => ({ clave: String(i), enunciado: f.etiqueta }))) : null;
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={r ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
@@ -57,9 +61,11 @@ export function TablaComparada({ bloque, carga, contexto, resaltado, alResaltar,
           if (sinCifra) return <EstadoSinCifra titulo={tituloSinCifra(sinCifra)} causa={causaDelResultado(sinCifra, contexto.minimo)} />;
           return (
             <>
-              <div ref={marco} className="tb-tabla-cmp-marco" data-bloques={ajuste.bloques} style={{ "--tb-filas": datos.filas.length, "--tb-cols": (bloques[0]?.length ?? 0) + 1 } as CSSProperties}>
+              {/* Si las dos tablas no caben en el alto, el marco se desplaza a la vista (su propia barra): nada queda cortado. */}
+              <div ref={marco} className="tb-tabla-cmp-marco" data-tb-lista="" data-bloques={ajuste.bloques} style={{ "--tb-filas": datos.filas.length } as CSSProperties}>
                 {bloques.map((grupos: GrupoComparado[], b) => (
-                <table key={b} className="tb-tabla-cmp" data-qa-geometry-group={b === 0 ? "comparado-tabla" : `comparado-tabla-${b + 1}`} data-qa-geometry-contract="intrinsic">
+                // Cada tabla reparte su ancho entre sus propias columnas: la del segundo bloque no hereda las del primero.
+                <table key={b} className="tb-tabla-cmp" style={{ "--tb-cols": grupos.length + 1 } as CSSProperties} data-qa-geometry-group={b === 0 ? "comparado-tabla" : `comparado-tabla-${b + 1}`} data-qa-geometry-contract="intrinsic">
                   <thead>
                     <tr>
                       <th scope="col" className="tb-tabla-cmp-esquina">
@@ -84,7 +90,7 @@ export function TablaComparada({ bloque, carga, contexto, resaltado, alResaltar,
                         <tr key={`${f.codigo ?? "x"}-${i}`} className={atenuada(ia.resaltado, ia.variable, f.codigo) ? "is-atenuado" : undefined} data-ancla={f.codigo ?? undefined}>
                           <th scope="row">
                             <span className="tb-tabla-cmp-rot" title={f.etiqueta || undefined}>
-                              {f.etiqueta}
+                              {rotulos?.get(String(i)) ?? f.etiqueta}
                             </span>
                           </th>
                           <td className="is-num is-total" title={tt.causa ?? undefined}>

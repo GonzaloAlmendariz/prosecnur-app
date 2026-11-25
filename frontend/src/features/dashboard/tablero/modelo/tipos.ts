@@ -655,6 +655,11 @@ export type CuentasDelTerritorio = {
   areas_base_pequena: number;
   /** Áreas cuya columna excluyó Cruces (M4; 0 en cobertura). Ausente en un motor anterior. */
   areas_excluidas?: number;
+  /**
+   * Umbral con que el motor marcó `base_pequena`, en los dos modos (en estricto, `minimo_casos.insuficiente`; distinto
+   * de `territorio.umbral`, nulo en estricto). Ausente en un motor anterior.
+   */
+  umbral_base_pequena?: number | null;
 };
 
 export type TerritorioDelResultado = {

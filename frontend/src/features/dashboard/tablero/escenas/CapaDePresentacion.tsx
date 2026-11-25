@@ -15,7 +15,9 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import type { CSSProperties, ReactNode } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useValoresQueViajan } from "../bloques/animacion/useValoresQueViajan";
+import "../bloques/animacion/animacion.css";
 import { celdaDeLaCifra, decimalesDeLaCifra, vistaDeCelda } from "../bloques/Cifra";
 import { componenteDe } from "../bloques/registro";
 import type { CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
@@ -35,6 +37,50 @@ export type PiezaDeTexto =
   | { tipo: "cita"; elemento: ElementoCita }
   | { tipo: "imagen"; elemento: ElementoImagen };
 
+/**
+ * Retardo de cada cuadro que cambia, en fracción del ritmo del recorrido: del valor anterior al nuevo, uno tras otro,
+ * los que se encienden de menor a mayor y los que se apagan de mayor a menor. Los que no cambian no esperan.
+ */
+export function retardosDelPictograma(antes: number, ahora: number): Map<number, number> {
+  const cambian = Math.abs(ahora - antes);
+  const salida = new Map<number, number>();
+  for (let k = 0; k < cambian; k += 1) {
+    const i = ahora > antes ? antes + k : antes - 1 - k;
+    salida.set(i, cambian > 1 ? (0.6 * k) / (cambian - 1) : 0);
+  }
+  return salida;
+}
+
+/**
+ * Pictograma de 100 cuadros: el porcentaje publicado redondeado. Con otro filtro, los cuadros que cambian se encienden o
+ * apagan del valor anterior al nuevo y la cifra cuenta en el mismo tiempo (`animacion.css`, `--tb-mov-dur`).
+ */
+function Pictograma({ id, proporcion, cifra, formatear, nombre, rotulo, base, reducido }: { id: string; proporcion: number; cifra: string; formatear: (n: number) => string; nombre: string; rotulo: string; base: string; reducido: boolean }) {
+  const llenos = Math.max(0, Math.min(100, Math.round(proporcion * 100)));
+  const figura = useRef<HTMLElement>(null);
+  // Los retardos del último cambio se quedan hasta el siguiente: otro pintado sin cambio no los borra a medio camino.
+  const cambio = useRef({ llenos, retardos: new Map<number, number>() });
+  if (cambio.current.llenos !== llenos) cambio.current = { llenos, retardos: retardosDelPictograma(cambio.current.llenos, llenos) };
+  const retardos = cambio.current.retardos;
+  const viaje = useValoresQueViajan([["cifra", proporcion]], reducido, figura);
+  const enCurso = viaje.enCurso ? viaje.valores.get("cifra") : undefined;
+  return (
+    <figure ref={figura} className="tb-esc-picto" data-elemento={id}>
+      <div className="tb-esc-picto-rejilla" role="img" aria-label={nombre}>
+        {Array.from({ length: 100 }, (_, i) => {
+          const r = retardos.get(i);
+          return <i key={i} className={i < llenos ? "is-lleno" : undefined} style={r ? ({ "--tb-picto-paso": r.toFixed(3) } as CSSProperties) : undefined} />;
+        })}
+      </div>
+      <figcaption>
+        <b aria-label={enCurso !== undefined ? cifra : undefined}>{enCurso !== undefined ? formatear(enCurso) : cifra}</b>
+        <span>{rotulo}</span>
+        {base ? <small>{base}</small> : null}
+      </figcaption>
+    </figure>
+  );
+}
+
 function CifraDestacada({ cifra }: { cifra: CifraConCarga }) {
   const { elemento, bloque, carga, contexto } = cifra;
   if (!bloque || !contexto || !carga || carga.estado === "no_publicado") return null;
@@ -47,20 +93,17 @@ function CifraDestacada({ cifra }: { cifra: CifraConCarga }) {
     const celda = celdaDeLaCifra(bloque, r, contexto.minimo, contexto);
     const vista = vistaDeCelda(celda, r, decimalesDeLaCifra(bloque, r), contexto);
     if (vista.tipo === "cifra" && vista.proporcion !== null) {
-      const llenos = Math.max(0, Math.min(100, Math.round(vista.proporcion * 100)));
       return (
-        <figure className="tb-esc-picto" data-elemento={elemento.id}>
-          <div className="tb-esc-picto-rejilla" role="img" aria-label={`${vista.texto}${celda?.etiqueta ? `, ${celda.etiqueta}` : ""}`}>
-            {Array.from({ length: 100 }, (_, i) => (
-              <i key={i} className={i < llenos ? "is-lleno" : undefined} />
-            ))}
-          </div>
-          <figcaption>
-            <b>{vista.texto}</b>
-            <span>{texto || celda?.etiqueta || ""}</span>
-            {vista.base ? <small>{vista.base}</small> : null}
-          </figcaption>
-        </figure>
+        <Pictograma
+          id={elemento.id}
+          proporcion={vista.proporcion}
+          cifra={vista.texto}
+          formatear={vista.formatear}
+          nombre={`${vista.texto}${celda?.etiqueta ? `, ${celda.etiqueta}` : ""}`}
+          rotulo={texto || celda?.etiqueta || ""}
+          base={vista.base}
+          reducido={contexto.movimientoReducido}
+        />
       );
     }
   }
