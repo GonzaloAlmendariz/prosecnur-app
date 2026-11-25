@@ -3,9 +3,9 @@
  * pegar el rótulo del motor detrás de "la base".
  */
 import { describe, expect, it } from "vitest";
-import { textoDeCasosDelLector } from "./publicado/casosDelLector";
+import { textoDeCasosDelLector } from "./casosDelLector";
 import { enLaBase, fijarLaBase, laBase } from "./nombreDeLaBase";
-import { textoCasosDelEstudio } from "./VistaPrevia";
+import { textoCasosDelEstudio } from "../VistaPrevia";
 
 describe("nombre de la base en una frase", () => {
   it("un rótulo que empieza con Base se dice en minúscula tras la", () => {

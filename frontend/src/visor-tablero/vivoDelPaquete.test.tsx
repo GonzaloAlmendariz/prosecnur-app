@@ -222,7 +222,7 @@ describe("la sala del publicado", () => {
   it("pone el gráfico en foco con su hilo, deshace y vuelve al guion; la barra no pregunta ni guarda", async () => {
     await presentar("s1");
     expect(document.querySelector(".tb-pres-cuenta")?.textContent).toBe("1 de 3");
-    expect(boton("Paso atrás")).toBeDefined();
+    expect(boton("Atrás")).toBeDefined();
     expect(boton("Preguntar")).toBeUndefined();
     expect(boton("Guardar como escena")).toBeUndefined();
     await tecla("z");

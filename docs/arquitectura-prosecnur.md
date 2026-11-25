@@ -192,7 +192,11 @@ define el tablero publicado. El visor es un programa aparte de la app: vive en
   `escenas/` y `envoltura/`), las cuatro hojas de tokens de `app/` y `vendor/`.
   No importa `src/api`, `src/lib`, `src/components`, un store ni `theme.css`. La
   lista está en `features/dashboard/tablero/superficiePublicada.ts` y la vigila
-  `visor-tablero/visorSinApp.contract.test.ts`.
+  `visor-tablero/visorSinApp.contract.test.ts`. Además,
+  `features/dashboard/tablero/contratos/visorCierreSinApp.contract.test.ts` recorre
+  todo lo que el visor alcanza desde `main.tsx` y falla si llega un archivo de la
+  app, un paquete fuera de la lista cerrada o una llamada de red fuera de
+  `origenPaquete.ts`.
 - **Paquete `paquete/v1`.** Es una carpeta con `index.html`, `visor.js`,
   `visor.css`, `tablero.json`, `datos/` y `recursos/`. Se entrega como zip, como
   archivo HTML único (`html-unico/v1`) o se sube a Cloudflare. Se arma en

@@ -16,6 +16,7 @@
 //   GET  /api/dashboard/tablero/recorridos/revision  avisos de cada paso de los recorridos contra la base (etapa E7)
 //   GET  /api/dashboard/tablero/equivalencias?base_datos=&variable=  la misma pregunta en otras bases (sección 15.5)
 //   GET  /api/dashboard/tablero/publicados       paquetes armados en la sesión (sección 14.4)
+//   POST /api/dashboard/tablero/mapa/grupos      {bloque, comparar, corte?, grupos?}: el mapa de un bloque por cada grupo de una pregunta
 //
 // Varias bases (contrato E3, sección 15): `GET /tablero` dice además la base con que calcula el documento,
 // `/fuente` acepta `?bases=` y `/geo` `?base_datos=`. Los errores `E_TABLERO_BASE*` traen su motivo en
@@ -35,6 +36,7 @@ import {
   normalizarPublicados,
   normalizarTableroLeido,
   normalizarRespuestaResolver,
+  normalizarResultado,
   normalizarResumenDelPaquete,
   normalizarTablero,
 } from "../features/dashboard/tablero/modelo/normalizar";
@@ -49,6 +51,7 @@ import type {
   RespuestaResolver,
   ResumenDelPaquete,
   FormatoDelPaquete,
+  Resultado,
   Tablero,
 } from "../features/dashboard/tablero/modelo/tipos";
 import { tableroParaR } from "../features/dashboard/tablero/modelo/escenas";
@@ -553,4 +556,106 @@ export async function apiTableroGeo(nivel?: NivelTerritorio, baseDatos?: string 
   const territorio = await errorDeTerritorioDe(res);
   if (territorio) throw territorio;
   return normalizarGeo(await handle<unknown>(res));
+}
+
+// --- Mapa comparado por una pregunta (`POST /mapa/grupos`) ---------------------------------------------
+
+export type PedidoMapaPorGrupos = {
+  /** Id de un mapa de una página del documento guardado. */
+  bloque: string;
+  /** Pregunta por la que se parte el mapa. */
+  comparar: string;
+  /** Filtro de la escena (hasta dos pares). */
+  corte?: readonly Filtro[];
+  /** Códigos de los grupos guardados en la entrada. */
+  grupos?: readonly string[];
+};
+
+export type GrupoDelMapa = {
+  codigo: string;
+  etiqueta: string;
+  /** Casos del grupo; `null` si el motor no lo dice. */
+  n: number | null;
+  corte: Filtro[];
+  /** El resultado del mapa con el filtro del grupo (lleva `territorio`). */
+  resultado: Resultado | null;
+};
+
+export type RespuestaMapaPorGrupos = {
+  bloque: string;
+  comparar: string;
+  via: string | null;
+  /** Por qué el bloque no se compara (`tipo` si no es un mapa). Con motivo o causa, `grupos` va vacío. */
+  motivo: string | null;
+  causa: string | null;
+  elegidos: string[];
+  sin_casos: string[];
+  con_casos: number | null;
+  grupos: GrupoDelMapa[];
+};
+
+/** R escribe una lista vacía como `[]` o `{}` y un NULL como `{}`: ambos son "nada". */
+function listaDe(x: unknown): unknown[] {
+  return Array.isArray(x) ? x : [];
+}
+
+function textoONuloDe(x: unknown): string | null {
+  const t = texto(x).trim();
+  return t ? t : null;
+}
+
+function cortesDe(x: unknown): Filtro[] {
+  return listaDe(x).flatMap((f): Filtro[] => {
+    if (!esObjeto(f)) return [];
+    const variable = textoONuloDe(f.variable);
+    const codigo = textoONuloDe(f.codigo);
+    return variable !== null && codigo !== null ? [{ variable, codigo }] : [];
+  });
+}
+
+/**
+ * Normaliza la respuesta de `/mapa/grupos`. Un grupo sin código o con un resultado que esta versión no entiende
+ * se descarta (la tarjeta del grupo no se puede dibujar sin ellos); lo demás toma su valor vacío.
+ */
+export function normalizarMapaPorGrupos(body: unknown): RespuestaMapaPorGrupos {
+  const o = esObjeto(body) ? body : {};
+  const grupos = listaDe(o.grupos).flatMap((g): GrupoDelMapa[] => {
+    if (!esObjeto(g)) return [];
+    const codigo = textoONuloDe(g.codigo);
+    if (codigo === null) return [];
+    let resultado: Resultado | null = null;
+    try {
+      resultado = normalizarResultado(g.resultado);
+    } catch {
+      return [];
+    }
+    if (resultado === null) return [];
+    return [{ codigo, etiqueta: textoONuloDe(g.etiqueta) ?? codigo, n: conteo(g.n), corte: cortesDe(g.corte), resultado }];
+  });
+  const codigos = (x: unknown) => listaDe(x).flatMap((c) => (textoONuloDe(c) !== null ? [textoONuloDe(c) as string] : []));
+  return {
+    bloque: texto(o.bloque),
+    comparar: texto(o.comparar),
+    via: textoONuloDe(o.via),
+    motivo: textoONuloDe(o.motivo),
+    causa: textoONuloDe(o.causa),
+    elegidos: codigos(o.elegidos),
+    sin_casos: codigos(o.sin_casos),
+    con_casos: conteo(o.con_casos),
+    grupos,
+  };
+}
+
+/** El mapa de un bloque por cada grupo de una pregunta, en un solo pedido. Lectura pura. */
+export async function apiTableroMapaPorGrupos(pedido: PedidoMapaPorGrupos, opciones: { signal?: AbortSignal } = {}): Promise<RespuestaMapaPorGrupos> {
+  const cuerpo: Record<string, unknown> = { bloque: pedido.bloque, comparar: pedido.comparar };
+  if (pedido.corte !== undefined && pedido.corte.length) cuerpo.corte = [...pedido.corte];
+  if (pedido.grupos !== undefined && pedido.grupos.length) cuerpo.grupos = [...pedido.grupos];
+  const res = await apiFetch(`${RUTA}/mapa/grupos`, {
+    method: "POST",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify(cuerpo),
+    ...(opciones.signal ? { signal: opciones.signal } : {}),
+  });
+  return normalizarMapaPorGrupos(await manejar(res));
 }

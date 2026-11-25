@@ -19,7 +19,7 @@
 import type { CargaDeBloque, FiltroActivo } from "../../modelo/contratoVista";
 import { formatoCasos } from "../../modelo/formato";
 import type { Bloque, Filtro, Pagina, Resultado } from "../../modelo/tipos";
-import { enLaBase } from "../nombreDeLaBase";
+import { enLaBase } from "./nombreDeLaBase";
 
 const clave = (fs: readonly Filtro[]) =>
   fs

@@ -11,6 +11,8 @@ import {
   apiTableroPlantilla,
   apiTableroPlantillas,
   apiTableroResolver,
+  apiTableroMapaPorGrupos,
+  normalizarMapaPorGrupos,
   apiTableroGeo,
   apiTableroImagenes,
   apiTableroSubirImagen,
@@ -391,5 +393,58 @@ describe("fuente y paquete", () => {
     responde({ error: { code: "E_TABLERO_PAQUETE_VACIO", message: "El tablero no tiene páginas: no hay nada que publicar." } }, 409);
     const e = await apiTableroPaqueteLanzar().catch((x: unknown) => x);
     expect((e as ApiError).code).toBe("E_TABLERO_PAQUETE_VACIO");
+  });
+});
+
+describe("apiTableroMapaPorGrupos", () => {
+  const RESULTADO = { medida: "frecuencia", variables: ["p1"], cruce: null, corte: [], ponderado: false, escala: "proporcion", orden_filas: "cuestionario", proporciones_suman_uno: true, base: null, avisos: [], celdas: [] };
+
+  it("manda solo lo pedido y normaliza los grupos", async () => {
+    responde({
+      ok: true, bloque: "m1", comparar: "sexo", via: "mapas", motivo: {}, causa: {},
+      elegidos: ["1", "2"], sin_casos: [], con_casos: 2,
+      grupos: [
+        { codigo: "1", etiqueta: "Mujeres", n: 120, corte: [{ variable: "sexo", codigo: "1" }], resultado: RESULTADO },
+        { codigo: "2", etiqueta: "Hombres", n: 98, corte: [{ variable: "sexo", codigo: "2" }], resultado: RESULTADO },
+      ],
+    });
+    const r = await apiTableroMapaPorGrupos({ bloque: "m1", comparar: "sexo", corte: [{ variable: "edad", codigo: "3" }], grupos: ["1", "2"] });
+    const p = pedido();
+    expect(p.url).toBe("/api/dashboard/tablero/mapa/grupos");
+    expect(p.init.method).toBe("POST");
+    expect(p.cuerpo).toEqual({ bloque: "m1", comparar: "sexo", corte: [{ variable: "edad", codigo: "3" }], grupos: ["1", "2"] });
+    expect(r.via).toBe("mapas");
+    expect(r.motivo).toBeNull();
+    expect(r.con_casos).toBe(2);
+    expect(r.grupos.map((g) => [g.codigo, g.etiqueta, g.n])).toEqual([["1", "Mujeres", 120], ["2", "Hombres", 98]]);
+    expect(r.grupos[0].corte).toEqual([{ variable: "sexo", codigo: "1" }]);
+    expect(r.grupos[0].resultado?.base).toBeNull();
+  });
+
+  it("sin corte ni grupos manda solo bloque y pregunta", async () => {
+    responde({ ok: true, bloque: "m1", comparar: "sexo", motivo: "tipo", grupos: {} });
+    const r = await apiTableroMapaPorGrupos({ bloque: "m1", comparar: "sexo", corte: [], grupos: [] });
+    expect(pedido().cuerpo).toEqual({ bloque: "m1", comparar: "sexo" });
+    expect(r.motivo).toBe("tipo");
+    expect(r.grupos).toEqual([]);
+  });
+
+  it("el normalizador no se rompe con una respuesta torcida: descarta el grupo sin código o sin resultado y vacía lo demás", () => {
+    const r = normalizarMapaPorGrupos({
+      bloque: ["m1"], comparar: "sexo", con_casos: "tres", elegidos: "1", sin_casos: [3, "2"],
+      grupos: [null, { etiqueta: "sin código", resultado: RESULTADO }, { codigo: "5", resultado: {} }, { codigo: "6", resultado: { medida: "inventada" } }, { codigo: "7", n: "x", corte: [{ variable: "sexo" }], resultado: RESULTADO }],
+    });
+    expect(r.bloque).toBe("m1");
+    expect(r.con_casos).toBeNull();
+    expect(r.elegidos).toEqual([]);
+    expect(r.sin_casos).toEqual(["2"]);
+    expect(r.grupos.map((g) => g.codigo)).toEqual(["7"]);
+    expect(r.grupos[0]).toMatchObject({ etiqueta: "7", n: null, corte: [] });
+    expect(normalizarMapaPorGrupos(null).grupos).toEqual([]);
+  });
+
+  it("un error del motor llega como ApiError", async () => {
+    responde({ ok: false, error: { code: "E_BAD_REQUEST", message: "Falta 'comparar'." } }, 400);
+    await expect(apiTableroMapaPorGrupos({ bloque: "m1", comparar: "" })).rejects.toBeInstanceOf(ApiError);
   });
 });

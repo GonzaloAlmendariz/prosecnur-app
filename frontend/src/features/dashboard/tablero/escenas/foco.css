@@ -889,7 +889,7 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
 
 /* El gráfico en foco sigue al dedo mientras se desliza y regresa al soltar. */
 .tb-esc-vivo .tb-esc-bloque[data-esc-clave] {
-  transition: translate 220ms cubic-bezier(0.2, 0, 0, 1);
+  transition: translate var(--motion-dur-base) var(--motion-ease-standard);
 }
 
 .tb-esc-vivo .tb-esc-bloque[data-siguiendo] {

@@ -4,7 +4,7 @@ import type { FiltroActivo } from "../modelo/contratoVista";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { BarraFiltros, type FiltroDeLaBarra } from "../vista/BarraFiltros";
 import { baseDeLaFuente, baseDelFiltro, fuenteDeBase, rotuloPropioDelFiltro } from "../modelo/bases";
-import { enLaBase } from "./nombreDeLaBase";
+import { enLaBase } from "./publicado/nombreDeLaBase";
 
 export type VistaPreviaProps = {
   tablero: Tablero;

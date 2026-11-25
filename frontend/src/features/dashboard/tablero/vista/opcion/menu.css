@@ -13,7 +13,7 @@
   position: absolute;
   z-index: 7;
   width: 276px;
-  animation: tb-menu-entra 150ms var(--motion-ease-out);
+  animation: tb-menu-entra var(--motion-dur-fast) var(--motion-ease-out);
 }
 
 @keyframes tb-menu-entra {
