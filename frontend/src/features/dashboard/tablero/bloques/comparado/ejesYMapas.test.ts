@@ -19,11 +19,11 @@ describe("eje de las líneas comparadas", () => {
 });
 
 describe("mapas en paneles", () => {
-  it("el Total toma menos ancho que un grupo; con 4 grupos, 2 x 2", () => {
-    expect(rejillaDeMapas(2, 1136)).toEqual({ total: 240 / 1136, columnas: 2, filas: 1 });
-    expect(rejillaDeMapas(3, 1136)).toMatchObject({ columnas: 3, filas: 1 });
-    expect(rejillaDeMapas(4, 1136)).toMatchObject({ columnas: 2, filas: 2 });
-    expect(rejillaDeMapas(2, 1136).total).toBeLessThan((1 - rejillaDeMapas(2, 1136).total) / 2);
+  it("con 2 o 3 grupos el Total es un panel más, del mismo ancho, en una fila; con 4 grupos, 2 x 2", () => {
+    // Tercera pasada de los mapas (2026-11-25): el Total más chico dejaba paneles chicos y títulos cortados.
+    expect(rejillaDeMapas(2, 1136)).toEqual({ total: 1 / 3, columnas: 2, filas: 1, enFila: true });
+    expect(rejillaDeMapas(3, 1136)).toMatchObject({ columnas: 3, filas: 1, enFila: true, total: 1 / 4 });
+    expect(rejillaDeMapas(4, 1136)).toMatchObject({ columnas: 2, filas: 2, enFila: false });
   });
   it("la letra crece con el mapa entre sus topes; el nombre va si cabe en su área", () => {
     expect(letraDelMapa(200)).toEqual({ cifra: 14, nombre: 14 });

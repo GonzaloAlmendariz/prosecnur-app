@@ -19,7 +19,7 @@ import type { GeoDelTablero } from "../modelo/geo";
 import { normalizarGeo } from "../modelo/geo";
 import geoReal from "./geoReal.json";
 
-export const MAPAS_REALES = ["lima", "peru", "capital"] as const;
+export const MAPAS_REALES = ["lima", "peru", "capital", "metropoli"] as const;
 export type MapaReal = (typeof MAPAS_REALES)[number];
 
 type AreaCruda = {
@@ -87,14 +87,17 @@ function repartoPeru(clave: "peru" | "capital"): Record<string, number> {
 /** Cifra sintética de un resultado por área (de 0.2 a 0.8), estable por ubigeo. */
 const cifraDe = (ubigeo: string) => Math.round((0.2 + ((Number(ubigeo) * 37) % 60) / 100) * 1000) / 1000;
 
-function territorioPeru(clave: "peru" | "capital", cobertura: boolean, conCasos: boolean) {
+function territorioPeru(clave: "peru" | "capital", cobertura: boolean, conCasos: boolean, filtrado = false) {
   const reparto = repartoPeru(clave);
-  const areas: AreaCruda[] = Object.entries(reparto).map(([ubigeo, p]) => {
-    const n = Math.round(p * CASOS_PERU);
+  // Con el filtro del lector, algo menos de la mitad de los casos: las áreas chicas quedan en cero o en base pequeña.
+  const total = filtrado ? Math.round(CASOS_PERU * 0.44) : CASOS_PERU;
+  const areas: AreaCruda[] = Object.entries(reparto).map(([ubigeo, p], i) => {
+    const bruto = p * total;
+    const n = filtrado && bruto < 3 && i % 2 ? 0 : Math.round(bruto);
     const etiqueta = NOMBRE_DEPTO[ubigeo] ?? ubigeo;
     const opcion = { codigo: `d${ubigeo}`, etiqueta };
     if (cobertura) {
-      return { codigo: opcion.codigo, etiqueta, ubigeo, opciones: [opcion], valor: n / CASOS_PERU, n: conCasos ? n : null, base: CASOS_PERU, estado: "publicable", base_pequena: false, centro: null };
+      return { codigo: opcion.codigo, etiqueta, ubigeo, opciones: [opcion], valor: n / total, n: conCasos ? n : null, base: total, estado: "publicable", base_pequena: false, centro: null };
     }
     // El resultado se pregunta a una muestra diez veces mayor: la mayoría con base suficiente y las más chicas con
     // base pequeña.
@@ -192,10 +195,101 @@ function territorioLima(cobertura: boolean) {
   };
 }
 
+/**
+ * `metropoli` (tercera pasada de los mapas, 2026-11-25): los 43 distritos de Lima Metropolitana del estudio y los siete
+ * del Callao como contexto, porque el Callao vive en otra pregunta. Reparto sintético de 400 casos con 379 en Lima,
+ * concentrado en los distritos chicos del centro (Pueblo Libre, San Miguel, Lima, Jesús María), que es donde los
+ * contornos se vuelven ilegibles; varios distritos sin casos. El resultado lleva la base de cada distrito, la mayoría
+ * por debajo de 30 casos. Con `filtrado`, los casos bajan a algo menos de la mitad, como con un filtro del lector.
+ */
+const PESOS_METROPOLI: Readonly<Record<string, readonly [string, number]>> = {
+  "150121": ["Pueblo Libre", 52],
+  "150136": ["San Miguel", 47],
+  "150101": ["Lima", 38],
+  "150135": ["San Martín de Porres", 31],
+  "150140": ["Santiago de Surco", 24],
+  "150113": ["Jesús María", 21],
+  "150117": ["Los Olivos", 19],
+  "150120": ["Magdalena del Mar", 16],
+  "150130": ["San Borja", 14],
+  "150131": ["San Isidro", 13],
+  "150116": ["Lince", 12],
+  "150122": ["Miraflores", 11],
+  "150105": ["Breña", 10],
+  "150141": ["Surquillo", 9],
+  "150110": ["Comas", 8],
+  "150114": ["La Molina", 8],
+  "150132": ["San Juan de Lurigancho", 7],
+  "150103": ["Ate", 6],
+  "150104": ["Barranco", 5],
+  "150112": ["Independencia", 5],
+  "150115": ["La Victoria", 4],
+  "150128": ["Rímac", 4],
+  "150108": ["Chorrillos", 4],
+  "150133": ["San Juan de Miraflores", 3],
+  "150142": ["Villa El Salvador", 3],
+  "150143": ["Villa María del Triunfo", 2],
+  "150137": ["Santa Anita", 2],
+  "150134": ["San Luis", 2],
+  "150111": ["El Agustino", 2],
+  "150106": ["Carabayllo", 2],
+  "150125": ["Puente Piedra", 2],
+  "150102": ["Ancón", 1],
+  "150107": ["Chaclacayo", 1],
+  "150119": ["Lurín", 1],
+  "150123": ["Pachacámac", 1],
+  "150109": ["Cieneguilla", 0],
+  "150118": ["Lurigancho", 0],
+  "150126": ["Punta Hermosa", 0],
+  "150127": ["Punta Negra", 0],
+  "150139": ["Santa Rosa", 0],
+};
+const CASOS_METROPOLI = 400;
+const EN_LIMA_METROPOLI = 379;
+
+function geoMetropoli(): GeoDelTablero {
+  const g = geoDe("lima");
+  return { ...g, areas: g.areas.map((a) => (PESOS_METROPOLI[a.ubigeo] ? { ...a, estudio: true, codigo: `m${a.ubigeo}` } : { ...a, estudio: false, codigo: null })) };
+}
+
+function territorioMetropoli(cobertura: boolean, conCasos: boolean, filtrado: boolean) {
+  const suma = Object.values(PESOS_METROPOLI).reduce((s, [, p]) => s + p, 0);
+  const total = filtrado ? Math.round(EN_LIMA_METROPOLI * 0.44) : EN_LIMA_METROPOLI;
+  const areas: AreaCruda[] = Object.entries(PESOS_METROPOLI).map(([ubigeo, [etiqueta, peso]], i) => {
+    const bruto = (peso / suma) * total;
+    // Con el filtro, los distritos de pocos casos quedan en cero uno de cada dos.
+    const n = filtrado && bruto < 2 && i % 2 ? 0 : Math.round(bruto);
+    const codigo = `m${ubigeo}`;
+    const opcion = { codigo, etiqueta };
+    if (cobertura) {
+      return { codigo, etiqueta, ubigeo, opciones: [opcion], valor: n / total, n: conCasos ? n : null, base: total, estado: n === 0 ? "sin_casos" : "publicable", base_pequena: false, centro: null };
+    }
+    const sinCasos = n === 0;
+    return {
+      codigo,
+      etiqueta,
+      ubigeo,
+      opciones: [opcion],
+      valor: sinCasos ? null : Math.round((0.35 + ((Number(ubigeo) * 29) % 50) / 100) * 1000) / 1000,
+      n: null,
+      base: n,
+      estado: sinCasos ? "sin_casos" : "publicable",
+      base_pequena: !sinCasos && n < UMBRAL,
+      centro: null,
+    };
+  });
+  const { areas: ordenadas, cuentas } = ordenYCuentas(areas, 0);
+  return { variable: "DIST_LIMA", nivel: "distrito", cifra: cobertura ? { tipo: "cobertura" } : { tipo: "codigo", codigo: "1" }, areas: ordenadas, sin_area: [], umbral: UMBRAL, cuentas };
+}
+
 /** El resultado crudo (forma de R) de un mapa real y sus contornos. */
-export function mapaReal(clave: MapaReal, cobertura: boolean, conCasos: boolean): { territorio: unknown; base: number; geo: GeoDelTablero; variable: string } {
+export function mapaReal(clave: MapaReal, cobertura: boolean, conCasos: boolean, filtrado = false): { territorio: unknown; base: number; geo: GeoDelTablero; variable: string; casosDelEstudio?: number } {
   if (clave === "lima") {
     return { territorio: territorioLima(cobertura), base: geoReal.lima.cobertura.base, geo: geoDe("lima"), variable: "M5_district" };
   }
-  return { territorio: territorioPeru(clave, cobertura, conCasos), base: CASOS_PERU, geo: geoDe(clave), variable: "DEP" };
+  if (clave === "metropoli") {
+    const t = territorioMetropoli(cobertura, conCasos, filtrado);
+    return { territorio: t, base: filtrado ? Math.round(EN_LIMA_METROPOLI * 0.44) : EN_LIMA_METROPOLI, geo: geoMetropoli(), variable: "DIST_LIMA", casosDelEstudio: filtrado ? Math.round(CASOS_METROPOLI * 0.44) : CASOS_METROPOLI };
+  }
+  return { territorio: territorioPeru(clave, cobertura, conCasos, filtrado), base: filtrado ? Math.round(CASOS_PERU * 0.44) : CASOS_PERU, geo: geoDe(clave), variable: "DEP" };
 }

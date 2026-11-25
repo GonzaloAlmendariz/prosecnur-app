@@ -115,17 +115,19 @@ describe("el contenido se acomoda en su marco", () => {
     expect(plot).not.toMatch(/[^-]height:\s*200px/);
   });
 
-  it("el mapa es el protagonista: toma todo el alto que sobra, con un mínimo, y la lista va al lado alineada arriba", () => {
+  it("el mapa es el protagonista: toma todo el alto que sobra, con un mínimo, y la lista al lado no estira el bloque", () => {
     const mapa = regla(".tb-mapa");
     // Toma el alto que le sobra al cuerpo antes que los separadores que centran.
     expect(mapa).toMatch(/flex:\s*100 1 auto/);
-    expect(mapa).toMatch(/--tb-mapa-min:\s*max\(200px, min\(85cqw, calc\(var\(--tb-alto-min, 468px\) - 170px\)\)\)/);
+    // Con la lista debajo, el mínimo descuenta el alto que la lista pide (tercera pasada, 2026-11-25).
+    expect(mapa).toMatch(/--tb-mapa-min:\s*max\(160px, min\(85cqw, calc\(var\(--tb-alto-min, 468px\) - 210px - var\(--tb-mapa-lista-alto, 0px\)\)\)\)/);
     // El marco no aporta alto propio más allá de su mínimo; el lienzo lo llena entero.
     expect(regla(".tb-mapa-marco")).toMatch(/min-height:\s*var\(--tb-mapa-min\)/);
     expect(regla(".tb-mapa-lienzo")).toMatch(/position:\s*absolute;\s*inset:\s*0/);
-    // Cuerpo ancho: el mapa y la lista lado a lado; la lista alineada arriba, sin desplazamiento ni desvanecido.
-    expect(hoja).toMatch(/@container tbcuerpo \(min-width: 600px\) \{\s*\.tb-mapa:has\(> \.tb-mapa-lado\) \{ grid-template-columns: minmax\(0, 1fr\) minmax\(220px, clamp\(220px, 30%, 340px\)\)/);
-    expect(regla(".tb-mapa-lado")).toMatch(/align-self:\s*start/);
+    // Al lado, el dibujo toma el ancho que el territorio ocupa y la lista el resto.
+    expect(regla('.tb-mapa[data-lado="si"]')).toMatch(/grid-template-columns:\s*minmax\(0, var\(--tb-mapa-dibujo, 1fr\)\) minmax\(240px, 1fr\)/);
+    // La lista al lado no aporta alto: toma el de la fila (contención de tamaño); debajo, va a su alto.
+    expect(regla('.tb-mapa[data-lado="si"] > .tb-mapa-lado')).toMatch(/container-type:\s*size/);
     expect(regla(".tb-mapa-numeros")).not.toMatch(/max-height|overflow/);
   });
 

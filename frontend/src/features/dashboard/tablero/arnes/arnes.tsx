@@ -8,7 +8,8 @@
  * todos los números de categorías y los dos largos de rótulo; con `columnas=1`, la página de una columna del
  * teléfono, donde cada bloque mide lo que su contenido pide. Con `modo=lamina&escena=cierre`, la lámina de cierre con
  * la ficha técnica de 6, 10 y 14 filas (`cierre.tsx`). `window.__arnes.medir()` devuelve la medición de cada celda
- * (`medir.ts`). Con `geo=lima`, `peru` o `capital`, los mapas llevan contornos reales (`mapasReales.ts`).
+ * (`medir.ts`). Con `geo=lima`, `peru`, `capital` o `metropoli`, los mapas llevan contornos reales (`mapasReales.ts`), y con
+ * `filtro=si`, un filtro del lector.
  */
 
 import { StrictMode, useLayoutEffect, useRef, type CSSProperties } from "react";
@@ -70,16 +71,18 @@ const escenaDeFila = q.get("escena") === "fila" && modo === "lector";
 const columnasDeFila: ColumnasDeRejilla = q.get("columnas") === "6" ? 6 : 12;
 /** `igualar=no`: la página sin filas que cierran, para ver el medidor en rojo. */
 const sinIgualar = q.get("igualar") === "no";
+/** `filtro=si`: los mapas con contornos reales llevan un filtro del lector (menos casos y el filtro en el contexto). */
+const filtrado = q.get("filtro") === "si";
 
 function casos(): CasoDelArnes[] {
   const todos = q.get("n") === "todos";
   const ns = todos ? (varia(tipo) ? [...CATEGORIAS_DEL_ARNES] : [5]) : [Number(q.get("n")) || 5];
   const largos: LargoDeRotulo[] = todos ? ["corto", "largo"] : [q.get("largo") === "largo" ? "largo" : "corto"];
   const ss = todos && comparaSeries(tipo) ? [2, 6] : [series];
-  return ns.flatMap((n) => largos.flatMap((largo) => ss.map((s) => ({ tipo, categorias: n, largo, series: s, reparto, geo: geoReal }))));
+  return ns.flatMap((n) => largos.flatMap((largo) => ss.map((s) => ({ tipo, categorias: n, largo, series: s, reparto, geo: geoReal, filtrado }))));
 }
 
-const claveDe = (c: CasoDelArnes, lugar: string) => `${c.tipo}|${c.categorias}|${c.largo}|${c.series}|${lugar}|${modo}|${tema}|${modo === "lamina" ? 1280 : anchoDePagina}${c.reparto === "concentrado" ? "|concentrado" : ""}${c.geo ? `|${c.geo}` : ""}`;
+const claveDe = (c: CasoDelArnes, lugar: string) => `${c.tipo}|${c.categorias}|${c.largo}|${c.series}|${lugar}|${modo}|${tema}|${modo === "lamina" ? 1280 : anchoDePagina}${c.reparto === "concentrado" ? "|concentrado" : ""}${c.geo ? `|${c.geo}` : ""}${c.filtrado ? "|filtro" : ""}`;
 
 /** El bloque de un caso, con el contexto del modo. */
 function Pieza({ caso, ancho, alto }: { caso: CasoDelArnes; ancho?: number; alto?: number }) {

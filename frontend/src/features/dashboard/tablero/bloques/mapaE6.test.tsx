@@ -124,9 +124,10 @@ describe("mapa de resultado en el modo de partida", () => {
     expect(lienzo?.querySelector(".tb-mapa-norte")).not.toBeNull();
     expect(lienzo?.querySelector(".tb-mapa-controles button[aria-label='Acercar']")).not.toBeNull();
     // El geo de prueba trae un área de contexto: la leyenda la nombra.
-    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("Fuera del estudio");
+    // Con su causa (tercera pasada, 2026-11-25): el área no es una opción de la pregunta, aunque sí del estudio.
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("No es opción de la pregunta");
     pintar(Mapa, bMapa, resultado, ctx({ geo: { ...geo, areas: geo.areas.filter((a) => a.estudio) } }));
-    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).not.toContain("Fuera del estudio");
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).not.toContain("No es opción de la pregunta");
   });
 
   it("en una lámina no hay controles: ni la medida, ni acercar ni alejar", () => {
@@ -196,9 +197,10 @@ describe("mapa de resultado en el modo de partida", () => {
 });
 
 describe("rótulos que chocan", () => {
-  it("el que no cabe sin pisar a otro no se rotula ni lleva número: queda en la lista", () => {
+  it("la primera de la lista lleva rótulo aunque no quepa sin pisar a otra; las demás, si caben; ninguna lleva número", () => {
     // San Martín de Porres encima de Ate: ningún rótulo cabe dentro sin tapar el área vecina; el de Ate, más corto,
-    // cabe a un lado y el de San Martín de Porres no cabe en ningún lado.
+    // cabe a un lado y el de San Martín de Porres no cabe en ningún lado. Como es la primera de la lista, va igual, con
+    // fondo, en el lugar más cercano que no pisa otro rótulo (tercera pasada, 2026-11-25).
     const ate = geo.areas.find((a) => a.codigo === "ate");
     const juntos: GeoDelTablero = { ...geo, areas: geo.areas.map((a) => (a.codigo === "smp" && ate ? { ...a, centro: ate.centro, anillos: ate.anillos } : a)) };
     const r = mapa([
@@ -206,14 +208,15 @@ describe("rótulos que chocan", () => {
       ["smp", "San Martín de Porres", "150135", 0.617, 222, "publicable"],
     ]);
     pintar(Mapa, bMapa, r, ctx({ geo: juntos }));
-    expect([...host.querySelectorAll(".tb-mapa-rot")].map((x) => x.textContent)).toEqual([`Ate (Vitarte)52.4${E}%`]);
+    expect([...host.querySelectorAll(".tb-mapa-rot")].map((x) => x.textContent)).toEqual([`San Martín de Porres61.7${E}%`, `Ate (Vitarte)52.4${E}%`]);
+    expect(host.querySelector('.tb-mapa-rot[data-ancla="smp"]')?.classList.contains("is-sobre-area")).toBe(true);
     expect(host.querySelector(".tb-mapa-numero")).toBeNull();
     expect(host.querySelector(".tb-mapa-numeros")?.textContent).toBe(`1San Martín de Porres61.7${E}%2Ate (Vitarte)52.4${E}%`);
   });
 });
 
 describe("lista del mapa y pie", () => {
-  it("lista las 10 primeras y Otras (N) despliega el resto, sin desplazamiento ni desvanecido", () => {
+  it("lista las 10 primeras y Otras (N) despliega el resto, que se desplaza en la caja de la lista", () => {
     const muchas = mapa(Array.from({ length: 13 }, (_, i): A => [`a${i}`, `Área ${i + 1}`, `9${i}`, 0.9 - i * 0.05, 200, "publicable"]));
     pintar(Mapa, bMapa, muchas);
     expect(host.querySelectorAll(".tb-mapa-numeros > li")).toHaveLength(10);
@@ -223,7 +226,9 @@ describe("lista del mapa y pie", () => {
     act(() => otras?.click());
     expect(host.querySelectorAll(".tb-mapa-numeros > li")).toHaveLength(13);
     expect(otras?.getAttribute("aria-expanded")).toBe("true");
-    expect(host.querySelector(".tb-mapa-numeros")?.hasAttribute("data-tb-lista")).toBe(false);
+    expect(otras?.textContent).toBe("Ver menos");
+    // Desplegada, la lista no estira el bloque: se desplaza en su caja (tercera pasada, 2026-11-25).
+    expect(host.querySelector(".tb-mapa-numeros")?.hasAttribute("data-tb-lista")).toBe(true);
   });
 
   it("el pie nombra lo que queda fuera del mapa en llano, sin la causa del motor", () => {

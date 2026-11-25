@@ -55,6 +55,13 @@
 .tb-mpan-total { align-self: center; height: min(100%, 22em); padding-right: 18px; box-shadow: inset -1px 0 0 var(--tb-borde); }
 /* El Total es angosto: su nombre ("Total del estudio") va en dos líneas antes que cortado. */
 .tb-mpan-total .tb-paneles-nombre { color: var(--tb-texto-suave); white-space: normal; overflow: visible; text-wrap: balance; }
+/* En una fila (2 o 3 grupos): el Total es un panel más, del mismo ancho, separado de los grupos por un filete. */
+.tb-mpan.is-en-fila { grid-template-columns: minmax(0, 1fr); }
+.tb-paneles.is-mapas > .tb-paneles-panel.is-total:not(:last-child) { position: relative; }
+.tb-paneles.is-mapas > .tb-paneles-panel.is-total:not(:last-child)::after { content: ""; position: absolute; top: 0; bottom: 0; right: -12px; width: 1px; background: var(--tb-borde); }
+/* Títulos de panel en dos líneas antes que cortados; con uno largo, todos reservan las dos y los mapas quedan parejos. */
+.tb-paneles.is-mapas .tb-paneles-nombre { white-space: normal; text-overflow: clip; text-wrap: balance; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; line-height: 1.2; }
+.tb-mpan.is-dos-lineas .tb-paneles.is-mapas .tb-paneles-cab { justify-content: flex-end; min-height: calc(2.4em + 1.2 * var(--pulso-type-caption-size) + 1px); }
 .tb-mpan-marco { flex: 1 1 auto; min-height: 6em; display: grid; place-items: center; container: tbmpan / size; }
 .tb-mpan-dibujo { position: relative; width: min(100cqw, calc(100cqh * var(--tb-razon, 1.33))); }
 .tb-mpan-dibujo > svg { display: block; width: 100%; height: 100%; overflow: visible; }

@@ -54,6 +54,8 @@ export type CasoDelArnes = {
   reparto?: "parejo" | "concentrado";
   /** Contornos reales en lugar de la cuadrícula (`mapasReales.ts`): Lima por distrito, el Perú, el Perú con el Callao primero. */
   geo?: MapaReal;
+  /** Con un filtro del lector: los contornos reales con algo menos de la mitad de los casos y el filtro en el contexto. */
+  filtrado?: boolean;
 };
 
 export type PiezaDelArnes = {
@@ -345,12 +347,17 @@ export function piezaDelArnes(caso: CasoDelArnes): PiezaDelArnes {
       if (caso.geo) {
         // Las áreas ordenadas son la misma cifra que el mapa de cobertura.
         const deCobertura = cobertura || tipo === "areas";
-        const real = mapaReal(caso.geo, deCobertura, largo === "corto");
+        const real = mapaReal(caso.geo, deCobertura, largo === "corto", caso.filtrado === true);
         const crudo = { ...comun, medida: cobertura ? "conteo" : "cruce", variables: cobertura ? [] : ["P1"], cruce: real.variable, escala: cobertura ? "conteo" : "proporcion", orden_filas: "cruces_cuestionario", proporciones_suman_uno: null, base: real.base, celdas: [], territorio: real.territorio };
         return {
           bloque: bloque(tipo, deCobertura ? { medida: "conteo", variables: [] } : {}, deCobertura ? {} : { titulo, codigo: "1" }),
           resultado: normal(crudo),
-          contexto: { geo: real.geo, territorio: { variable: real.variable, nivel: real.geo.nivel, ambitos: [] }, rotulos: { P1: "Satisfacción", [real.variable]: real.geo.nivel === "distrito" ? "Distrito" : "Departamento" } },
+          contexto: {
+            geo: real.geo,
+            territorio: { variable: real.variable, nivel: real.geo.nivel, ambitos: [] },
+            rotulos: { P1: "Satisfacción", SEXO: "Sexo", [real.variable]: real.geo.nivel === "distrito" ? "Distrito" : "Departamento" },
+            ...(caso.filtrado ? { filtro: [{ variable: "SEXO", codigo: "2" }] } : {}),
+          },
         };
       }
       return {

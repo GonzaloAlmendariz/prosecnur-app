@@ -13,14 +13,14 @@ it("un solo nombre por medida, sin depender del título ni del ancho", () => {
   expect(rotuloDeLaMedida(null)).toBe("Porcentaje");
 });
 
-it("en la lista del mapa al lado, una fila crece con su nombre: no tiene tope de alto que la monte sobre la siguiente", async () => {
+it("en la lista del mapa al lado, una fila crece con su nombre (de 30 a 46 px): no tiene tope de alto que la monte sobre la siguiente", async () => {
   const { readFileSync } = await import("node:fs");
   const path = await import("node:path");
   const { fileURLToPath } = await import("node:url");
   const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "bloques.css"), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
-  const filas = [...hoja.matchAll(/\.tb-mapa-lado > \.tb-mapa-numeros > li \{([^}]*)\}/g)].map((m) => m[1]).join(" ");
+  const filas = [...hoja.matchAll(/\.tb-mapa\[data-lado="si"\] \.tb-mapa-numeros > li \{([^}]*)\}/g)].map((m) => m[1]).join(" ");
   expect(filas).not.toMatch(/max-height:\s*\d/);
-  expect(filas).toMatch(/min-height:\s*38px/);
+  expect(filas).toMatch(/min-height:\s*clamp\(30px,[^;]*46px\)/);
 });
 
 it("un área de base pequeña dice sus casos en la lista, no un porcentaje que se lee como resultado", async () => {

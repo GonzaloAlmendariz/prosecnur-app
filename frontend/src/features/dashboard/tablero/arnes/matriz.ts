@@ -9,7 +9,7 @@ import { CATALOGO } from "../modelo/catalogo";
 import type { TipoBloque } from "../modelo/tipos";
 import type { TipoDelArnes } from "./datosDelArnes";
 
-export const TAMANOS = ["minimo", "angosto_alto", "ancho_bajo", "mediano", "vecino", "pagina", "holgado", "todo_ancho", "dos_tercios", "mitad"] as const;
+export const TAMANOS = ["minimo", "angosto_alto", "ancho_bajo", "mediano", "vecino", "pagina", "holgado", "todo_ancho", "dos_tercios", "mitad", "tercio"] as const;
 export type Tamano = (typeof TAMANOS)[number];
 
 export const NOMBRE_DE_TAMANO: Readonly<Record<Tamano, string>> = {
@@ -23,6 +23,7 @@ export const NOMBRE_DE_TAMANO: Readonly<Record<Tamano, string>> = {
   todo_ancho: "Todo el ancho y alto",
   dos_tercios: "Dos tercios",
   mitad: "Mitad",
+  tercio: "Un tercio",
 };
 
 /** Fila y separación de la rejilla, en píxeles (`--tb-fila`, `--tb-separacion`). */
@@ -63,6 +64,8 @@ export function celdaDe(tipo: TipoDelArnes, tamano: Tamano): { ancho: number; al
       return { ancho: Math.max(e.minAncho, 8), alto: 12 };
     case "mitad":
       return { ancho: Math.max(e.minAncho, 6), alto: 12 };
+    case "tercio":
+      return { ancho: Math.max(e.minAncho, 4), alto: 12 };
   }
 }
 

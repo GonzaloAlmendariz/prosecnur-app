@@ -180,7 +180,8 @@ const LLENAN = '[data-tipo="barras"], [data-tipo="multiple"], [data-tipo="rankin
 /** Lo que ocupa el dibujo del mapa frente al espacio que el mapa tiene en el cuerpo. */
 function medirLlenadoDelMapa(bloque: HTMLElement, cuerpo: HTMLElement): Hallazgo | null {
   const mapa = bloque.querySelector<HTMLElement>(".tb-mapa");
-  const areas = [...bloque.querySelectorAll<SVGPathElement>(".tb-mapa-area")].map((p) => p.getBoundingClientRect()).filter((r) => r.width > 0);
+  // Las copias del recuadro de ampliación van recortadas por su marco: su caja sin recortar no es lo que se ve.
+  const areas = [...bloque.querySelectorAll<SVGPathElement>(".tb-mapa-area:not(.tb-mapa-recuadro *)")].map((p) => p.getBoundingClientRect()).filter((r) => r.width > 0);
   if (!mapa || !areas.length) return null;
   const rcu = cuerpo.getBoundingClientRect();
   const s = getComputedStyle(cuerpo);
@@ -312,7 +313,7 @@ function medirMapa(bloque: HTMLElement): Hallazgo[] {
     if (area?.dataset.ancla !== n.dataset.ancla) fuera.push(`${n.textContent ?? ""}${area ? " sobre otra área" : ""}`);
   });
   if (fuera.length) out.push({ codigo: "numero_fuera", detalle: `${fuera.length}: ${fuera.slice(0, 5).join(", ")}` });
-  const areas = [...svg.querySelectorAll<SVGPathElement>(".tb-mapa-area")].map((p) => p.getBoundingClientRect());
+  const areas = [...svg.querySelectorAll<SVGPathElement>(".tb-mapa-area:not(.tb-mapa-recuadro *)")].map((p) => p.getBoundingClientRect());
   const tapan: string[] = [];
   bloque.querySelectorAll<HTMLElement>(".tb-mapa-escala, .tb-mapa-controles > *").forEach((el) => {
     if (!visible(el)) return;

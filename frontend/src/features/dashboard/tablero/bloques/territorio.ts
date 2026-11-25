@@ -9,7 +9,7 @@
  * Archivo puro: sin React.
  */
 
-import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../modelo/formato";
+import { formatoCasos, formatoConteoYPorcentaje, formatoDecimal, formatoPorcentaje } from "../modelo/formato";
 import type { AreaDelResultado, Celda, CuentasDelTerritorio, MinimoCasos, Resultado, TerritorioDelResultado } from "../modelo/tipos";
 
 /** Qué muestra el mapa: la cifra del bloque o los casos de cada área. */
@@ -43,6 +43,22 @@ export function textoDelArea(a: AreaDelResultado, medida: MedidaDelMapa, t: Terr
   if (a.estado === "base_insuficiente") return a.n !== null ? `${formatoCasos(a.n)}, sin porcentaje` : "Sin porcentaje";
   if (a.estado === "suprimida") return `Menos de ${minimo.suprimir} casos`;
   return "Sin cifra";
+}
+
+/**
+ * Lo que la lista y la ficha del mapa dicen de un área (tercera pasada, 2026-11-25): conteo y porcentaje juntos,
+ * "254 (63.5 %)", cuando el área trae su conteo y su cifra se publica; en los casos, solo el conteo. Un área con base
+ * pequeña (`chica`) dice sus casos ("1 caso"), nunca un "100.0 %" que se leería como resultado. Lo demás, como el mapa
+ * (`textoDelArea`).
+ */
+export function textoDeLaLista(a: AreaDelResultado, medida: MedidaDelMapa, t: TerritorioDelResultado, minimo: MinimoCasos, chica: boolean): string {
+  if (a.estado === "sin_casos") return "Sin casos";
+  if (chica && a.base !== null) return formatoCasos(a.base);
+  if (medida === "cifra" && t.cifra?.tipo !== "promedio" && a.estado === "publicable" && a.n !== null && a.valor !== null) {
+    // En la cobertura con casos la cifra que se ve son los casos: el porcentaje es su parte de la muestra.
+    return a.n === 0 ? "Sin casos" : formatoConteoYPorcentaje(a.n, a.valor);
+  }
+  return textoDelArea(a, medida, t, minimo);
 }
 
 /** Áreas de mayor a menor cifra; las que no tienen van al final, en su orden. */
@@ -169,11 +185,16 @@ export function cajaDeRotulo(nombre: string, texto: string, anchoEnPantalla: num
 /** Caja en unidades del lienzo. */
 export type CajaDelLienzo = { x0: number; y0: number; x1: number; y1: number };
 
-/** Un área por rotular: su centro y su caja en el lienzo (con el zoom), su puesto en el orden y sus dos líneas. */
-export type AnclaDeRotulo = { clave: string; numero: number; centro: { x: number; y: number }; caja: CajaDelLienzo; nombre: string; texto: string };
+/**
+ * Un área por rotular: su centro y su caja en el lienzo (con el zoom), su puesto en el orden y sus dos líneas. Con
+ * `marco`, el rótulo va dentro de ese marco (el del recuadro de ampliación) y no en el resto del lienzo; con `obligado`
+ * (la primera de la lista), si no cabe sin pisar otra área, va igual en el lugar más cercano que no pise otro rótulo ni
+ * un control, con su guía.
+ */
+export type AnclaDeRotulo = { clave: string; numero: number; centro: { x: number; y: number }; caja: CajaDelLienzo; nombre: string; texto: string; marco?: CajaDelLienzo; obligado?: boolean };
 
 /** Dónde va cada área: su rótulo escrito (`numero: null`) o su número, con el centro de lo que se dibuja. */
-export type RotuloUbicado = { numero: number | null; x: number; y: number };
+export type RotuloUbicado = { numero: number | null; x: number; y: number; forzado?: boolean };
 
 /**
  * Formas de las áreas del estudio en el lienzo (anillos `[x, y, x, y, ...]` con el zoom ya aplicado), por clave. Con
@@ -284,7 +305,7 @@ export function ubicarRotulos(
     const abajo = en(centro.x, caja.y1 + hueco + h / 2);
     // Con contornos, además, alrededor del centro a distancias crecientes: primero a los lados, luego en diagonal.
     const alrededor = formas
-      ? [0.6, 1, 1.6, 2.4].flatMap((k) => {
+      ? [0.6, 1, 1.6, 2.4, ...(a.obligado ? [3.4, 4.6, 6] : [])].flatMap((k) => {
           const dx = w / 2 + hueco + k * 14 * u;
           const dy = h / 2 + hueco + k * 10 * u;
           return [
@@ -311,10 +332,13 @@ export function ubicarRotulos(
       }
       return false;
     };
+    const marco = a.marco ?? lienzo;
+    // El marco propio (el del recuadro) no cuenta como reservado para quien se rotula dentro de él.
+    const sinControl = (c: CajaDelLienzo) => !reservadas.some((r) => r !== a.marco && cruzan(c, r));
     const libre = (c: CajaDelLienzo, enSuArea: boolean) =>
-      contiene(lienzo, c) &&
+      contiene(marco, c) &&
       !escritos.some((e) => cruzan(c, e)) &&
-      !reservadas.some((r) => cruzan(c, r)) &&
+      sinControl(c) &&
       (formas
         ? // Contra los contornos: no pisa otra área del estudio (la suya, solo si cabe dentro) ni el número de otra, y
           // la guía que lo une a su área tampoco cruza otra área: un rótulo de la sierra no se lee en el mar.
@@ -322,11 +346,15 @@ export function ubicarRotulos(
           anclas.every((o) => o === a || conRotulo.has(o.clave) || !cruzan(c, numeroDe(o)))
         : // Dentro de su área el rótulo tapa su propio número, que ya no se dibuja.
           anclas.every((o) => (o === a ? enSuArea || !cruzan(c, o.caja) : !cruzan(c, o.caja) && (conRotulo.has(o.clave) || !cruzan(c, numeroDe(o))))));
-    const elegido = dentro.find((c) => libre(c, true)) ?? fuera.find((c) => libre(c, false));
+    // La primera de la lista siempre lleva rótulo: si no hay lugar sin pisar otra área, el más cercano que no pise otro
+    // rótulo ni un control (con su guía hasta el área).
+    const forzado = (c: CajaDelLienzo) => contiene(marco, c) && !escritos.some((e) => cruzan(c, e)) && sinControl(c);
+    const libreEnLugar = dentro.find((c) => libre(c, true)) ?? fuera.find((c) => libre(c, false));
+    const elegido = libreEnLugar ?? (a.obligado ? [...dentro, ...fuera].find(forzado) : undefined);
     if (elegido) {
       escritos.push(elegido);
       conRotulo.add(a.clave);
-      out.set(a.clave, { numero: null, x: (elegido.x0 + elegido.x1) / 2, y: (elegido.y0 + elegido.y1) / 2 });
+      out.set(a.clave, { numero: null, x: (elegido.x0 + elegido.x1) / 2, y: (elegido.y0 + elegido.y1) / 2, ...(libreEnLugar ? {} : { forzado: true }) });
     }
   }
   // Los números van en el centro de su área; si ahí tapan un rótulo, otro número o un control, al primer lugar libre de al

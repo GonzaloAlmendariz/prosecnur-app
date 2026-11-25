@@ -32,6 +32,8 @@ export type ClaseDelMapa = {
   tono: number;
   /** Decimales con que se rotula la clase, en porcentaje y en promedio: los menos que distinguen a todas (M11). */
   decimales?: { porcentaje: number; promedio: number };
+  /** En los casos, la última clase va abierta ("21 o más casos"): reúne todo conteo desde `desde`. */
+  abierta?: boolean;
 };
 
 /** Decimales de partida de cada rótulo y el tope al sumar: más de cuatro ya no distinguen nada que importe leer. */
@@ -171,6 +173,24 @@ export function clasesDelMapa(valores: readonly number[], maximo = 5, cero = tru
   ]);
 }
 
+/**
+ * Clases de conteos como las escribe un cartógrafo (tercera pasada, 2026-11-25): rangos enteros que se tocan, "1 a 2",
+ * "3 a 5", "6 a 20", y la última abierta, "21 o más". Cada clase empieza en el entero siguiente al tope de la anterior:
+ * ningún conteo queda entre dos clases y ninguna cifra cambia de clase (la clase la decide su tope, `claseDe`). Con
+ * conteos no enteros (casos ponderados) las clases quedan como llegan.
+ */
+export function enRangosDeCasos(clases: readonly ClaseDelMapa[]): ClaseDelMapa[] {
+  if (!clases.every((c) => Number.isInteger(c.desde) && Number.isInteger(c.hasta))) return clases.slice();
+  const conCifra = clases.filter((c) => !esClaseCero(c));
+  return clases.map((c) => {
+    if (esClaseCero(c)) return c;
+    const i = conCifra.indexOf(c);
+    const desde = i > 0 ? conCifra[i - 1].hasta + 1 : c.desde;
+    const ultima = i === conCifra.length - 1;
+    return { ...c, desde, ...(ultima && conCifra.length > 1 && desde < c.hasta ? { abierta: true } : {}) };
+  });
+}
+
 /** Índice de la clase de una cifra, o `-1` si no cae en ninguna. */
 export function claseDe(valor: number, clases: readonly ClaseDelMapa[]): number {
   return clases.findIndex((c) => valor <= c.hasta);
@@ -215,6 +235,6 @@ export function textoDeClase(c: ClaseDelMapa, casos: boolean, promedio: boolean,
   if (esClaseCero(c)) return sinCasosEnCero ? "Sin casos" : promedio ? formatoDecimal(0, 2) : `0${ESPACIO_PORCENTAJE}%`;
   const d = c.decimales ?? DECIMALES_DE_PARTIDA;
   const f = (x: number) => (casos ? formatoEntero(x) : promedio ? formatoDecimal(x, d.promedio) : formatoPorcentaje(x, d.porcentaje));
-  if (casos) return c.desde === c.hasta ? formatoCasos(c.hasta) : `${f(c.desde)} a ${formatoCasos(c.hasta)}`;
+  if (casos) return c.abierta ? `${f(c.desde)} o más casos` : c.desde === c.hasta ? formatoCasos(c.hasta) : `${f(c.desde)} a ${formatoCasos(c.hasta)}`;
   return c.desde === c.hasta ? f(c.hasta) : `${f(c.desde)} a ${f(c.hasta)}`;
 }
