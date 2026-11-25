@@ -180,6 +180,38 @@ viva, reprogramaciones, reemplazos, sincronización, respuestas, calidad y
 cierre. El detalle de transición, investigación y gates está en
 [Plan de Recopiladores 2026-07](plan-recopiladores-2026-07.md).
 
+### Frontera del visor del tablero publicado
+
+El [ADR 0151](adrs/0151-el-tablero-es-un-documento-por-bloques-y-se-publica-como-paquete.md)
+define el tablero publicado. El visor es un programa aparte de la app: vive en
+`frontend/src/visor-tablero/`, se compila con `frontend/vite.visor.config.ts` a
+`api/inst/visor/` (no se versiona) y dibuja un tablero publicado sin motor.
+
+- **Qué puede importar.** Del visor hacia la app solo pasa la superficie
+  publicada del tablero (`modelo/`, `bloques/`, `vista/`, `lector/publicado/`,
+  `escenas/` y `envoltura/`), las cuatro hojas de tokens de `app/` y `vendor/`.
+  No importa `src/api`, `src/lib`, `src/components`, un store ni `theme.css`. La
+  lista está en `features/dashboard/tablero/superficiePublicada.ts` y la vigila
+  `visor-tablero/visorSinApp.contract.test.ts`.
+- **Paquete `paquete/v1`.** Es una carpeta con `index.html`, `visor.js`,
+  `visor.css`, `tablero.json`, `datos/` y `recursos/`. Se entrega como zip, como
+  archivo HTML único (`html-unico/v1`) o se sube a Cloudflare. Se arma en
+  `api/R/dashboard_tablero_paquete*.R`; el HTML único, en
+  `dashboard_tablero_html_unico*.R`; el zip y la entrega, en
+  `dashboard_tablero_publicar.R`; la subida, en `publicar_cloudflare_*.R`. Antes
+  de entregarlo corren la lista cerrada de lo que puede viajar y el detector de
+  datos personales.
+- **Cifras.** El visor dibuja lo que el paquete trae calculado: no suma, no resta
+  ni recalcula un porcentaje. Puede elegir, ordenar, resaltar y animar entre
+  valores publicados. Las rutas del tablero y el paquete escriben los números
+  con la misma precisión (`TABLERO_JSON_DIGITOS`) y el redondeo se hace una sola
+  vez, al mostrar.
+- **Peso.** El visor tiene un tope de 360 kB comprimido (enmienda del 2026-11-25
+  del ADR). Lo mide `scripts/visor-peso.mjs`, que corre en `pnpm build` y en el
+  job de frontend de `.github/workflows/quality.yml`.
+- **Navegación.** El visor no usa el enrutador de la app. Los menús de la sala de
+  presentación no son paneles direccionables: viven dentro del panel Presentar.
+
 ## Caracteristicas Arquitectonicas Criticas
 
 | Caracteristica | Significado en Prosecnur | Tactica actual | Gobernanza |

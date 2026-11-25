@@ -185,7 +185,7 @@ El visor es un programa aparte de la app: vive en `frontend/src/visor-tablero/`,
 (`frontend/vite.visor.config.ts`) a `api/inst/visor/` y no importa nada de `src/api`, `src/lib` ni `src/components`.
 Comparte con el editor los componentes de bloque y el modelo. Los bloques se dibujan con HTML, CSS y SVG propios; el
 tablero nuevo no usa Plotly. El visor compilado no se versiona, se construye en `make build` y en el CI, y tiene un
-tope de 300 kB comprimido que se mide en cada compilación.
+tope de 300 kB comprimido que se mide en cada compilación. (La enmienda del 2026-11-25 lo reemplaza por 360 kB.)
 
 ### 12. Destinos y credenciales
 
@@ -358,7 +358,7 @@ Registro de lo construido en el loop de la noche del 22 al 23 de noviembre (comm
 - "Comparar por" también es una forma propia del mapa de calor, las líneas y la dispersión: cada uno elige la pregunta de sus columnas sin cambiar de tipo, y el bloque dice qué le falta antes de pedir cifras. Los demás tipos comparables pasan a Cruce.
 - Responder en vivo ocurre solo en Presentar, en la app. El estado vive en un store que no escribe el documento ni la dirección y no marca el proyecto. Todas las cifras salen del motor como consultas sueltas de `POST /resolver`; el navegador no calcula ninguna. El tope de dos preguntas por cifra se cuenta antes de pedir y lo que no cabe se muestra apagado con su causa. En modo estricto solo se ofrecen cortes declarados.
 - "Guardar como escena" es un guardado normal del documento. Si el filtro de la respuesta en vivo no está declarado, se ofrece declararlo, y con dos filtros se ofrece combinar dos filtros. Al aceptar, el tablero publicado ofrece ese filtro y el número de estados del paquete crece; el tope de estados sigue aplicando al publicar.
-- El tablero publicado dibuja el escenario, la rejilla de escenas y el mapa del tablero. El modo en vivo no entra al visor, y el cálculo de las páginas de prueba (`tablero/arnes/`) no se importa desde producto ni desde el visor. Tope del visor: 300 kB comprimido; última medición, 178.8 kB.
+- El tablero publicado dibuja el escenario, la rejilla de escenas y el mapa del tablero. El modo en vivo no entra al visor, y el cálculo de las páginas de prueba (`tablero/arnes/`) no se importa desde producto ni desde el visor. Tope del visor: 300 kB comprimido; última medición, 178.8 kB. (La enmienda del 2026-11-25 lo reemplaza por 360 kB.)
 - El paquete suma a cada lista de `indice.json` el enunciado de su pregunta (`etiqueta`), tomado del instrumento, para nombrar la pregunta de "comparar por" aunque no sea un filtro declarado. Pasa por la lista cerrada y por el detector de datos personales. La nota del expositor sigue sin viajar.
 - Dirección del tablero publicado: se escribe `escena=` y `lamina=` se lee solo como alias. En la app, `panel=maquetas` se retira y abre la sección sin panel.
 - Pendiente de decisión de Gonzalo: la base de cada grupo en un cruce o en "comparar por". Con la regla de cifras por defecto (P20) el motor no publica los casos de cada grupo y el aviso de base pequeña mira solo la base total: un grupo de 2 casos sale como porcentaje sin aviso. Opciones: dejarlo, publicar siempre la base de cada grupo, o avisar "Base pequeña" por grupo.

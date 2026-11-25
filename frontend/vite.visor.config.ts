@@ -8,7 +8,7 @@
  * - Formato IIFE y `<script defer>` clásico: un `type="module"` no corre cuando
  *   el paquete se abre desde el disco (el navegador lo bloquea por origen nulo).
  *
- * El peso comprimido se mide con `scripts/visor-peso.mjs` (tope de 300 kB).
+ * El peso comprimido se mide con `scripts/visor-peso.mjs` (tope de 360 kB, enmienda del 2026-11-25 del ADR 0151).
  */
 
 import path from "node:path";
