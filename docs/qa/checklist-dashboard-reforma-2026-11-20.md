@@ -707,7 +707,7 @@ Regla desde ahora: toda verificación de pantalla del tablero trae su comparaci�
 | T4 | Dona, escala apilada, mapa y pictograma saltan en vez de ir del valor anterior al nuevo | `bloques/` | en curso |
 | T5 | La base del pie no cuenta con sus cifras | `escenas/cifrasQueEsperan.ts` | hecho (`b64a48227`); los valores intermedios llevan separador de miles |
 | T6 | Cambiar de variable o de forma estando comparado no tiene transformación | `escenas/partir.ts` | en curso |
-| T7 | No hay menú de esfera ni sus acciones (Ordenar, Volver al total, Mismo gráfico comparado) | nuevo `vista/esfera/` | en curso |
+| T7 | No hay menú de esfera ni sus acciones (Ordenar, Volver al total, Mismo gráfico comparado) | nuevo `vista/esfera/` | hecho en la app (`4e1882790`): esfera en foco y en dos gráficos, segundo nivel, teclado, apagadas con su causa; visto por el lead junto al prototipo. Faltan Ordenar, Mismo gráfico comparado, Reparto y Diferencias dentro de la esfera, y la esfera de esquina. En el publicado: en curso |
 | T8 | No hay reparto entre gráfico y tabla con divisor | `bloques/comparado/` | pendiente |
 | T9 | Del tablero al foco y de vuelta, con el bloque que sale de su sitio en la página | `lector/`, `vista/` | pendiente |
 | T10 | Entradas propias de cifras, radar, batería y tabla al comparar | `escenas/partir.ts` | en curso |
