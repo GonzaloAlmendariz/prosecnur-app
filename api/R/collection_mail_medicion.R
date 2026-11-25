@@ -500,9 +500,14 @@ collection_mail_medicion_estado <- function(sid) {
 
 # ---- resultados --------------------------------------------------------------------------
 
+# Sin corte fijado, el corte es la última lectura: los datos no llegan más allá, y un recordatorio
+# leído a las pocas horas no se puede dar por cumplido solo porque ya pasó un día.
 .mmed_corte <- function(m, ahora = Sys.time()) {
   t <- .mph_programado_time(.mseg_chr(m$corte))
-  if (is.na(t)) as.POSIXct(ahora, tz = "UTC") else t
+  if (!is.na(t)) return(t)
+  leido <- .mmed_tiempos(.mseg_chr(m$leido_en))
+  ahora <- as.POSIXct(ahora, tz = "UTC")
+  if (length(leido) && !is.na(leido) && leido < ahora) leido else ahora
 }
 
 #' Todos los resultados: recordatorios, series, canal, hora del día y conclusiones.

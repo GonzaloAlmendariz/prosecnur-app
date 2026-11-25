@@ -459,3 +459,12 @@ test_that("lectura: además de las pedidas, lee todo envío del catálogo que no
   expect_true(all(.mmed_es_envio(c("R9 Profesores", "Recordatorio 3 Egresados", "Egresados, invitación"))))
   expect_false(.mmed_es_envio("Prueba interna"))
 })
+
+test_that("corte: sin uno fijado, es la última lectura y no la hora actual", {
+  m <- list(corte = "", leido_en = "2026-11-20T16:52:00Z")
+  expect_equal(.mmed_corte(m, ahora = t_utc("2026-11-25 14:00:00")), t_utc("2026-11-20 16:52:00"))
+  # Con corte fijado, manda el corte.
+  expect_equal(format(.mmed_corte(list(corte = "2026-11-20T09:19", leido_en = "2026-11-20T16:52:00Z")), "%H:%M", tz = "America/Lima"), "09:19")
+  # Sin lectura todavía, la hora actual.
+  expect_equal(.mmed_corte(list(corte = "", leido_en = ""), ahora = t_utc("2026-11-25 14:00:00")), t_utc("2026-11-25 14:00:00"))
+})
