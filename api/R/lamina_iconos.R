@@ -9,6 +9,10 @@
 #' @keywords internal
 .LAM_ICONOS_REGLAS <- list(
   capitulo = list(defecto = "list-checks", reglas = list(
+    # Temas habituales de una encuesta de estudiantes (CCSS Perfil 2026, v7.39: "cada capítulo debe tener un ícono diferente").
+    c("informacion general|datos generales|caracteristicas generales", "info"), c("crianza|familia|hogar", "house"),
+    c("gobierno|gestion", "landmark"), c("vida universitaria|vida estudiantil|campus", "backpack"),
+    c("educacion|ensenanza|aprendizaje", "graduation-cap"), c("perspectiva|futuro|expectativ", "route"),
     c("egreso", "award"), c("perfil|encuestad|actores|muestra", "users"), c("politica", "scroll-text"),
     c("institucion", "building-2"), c("organizac|administrativ|financ", "network"), c("docente|academico|cuerpo", "presentation"),
     c("estudiante|graduad|laboral|insercion", "briefcase"), c("infraestructura|recurso|instalacion", "library"),
@@ -44,6 +48,26 @@
     }
   }
   list(icono = def$defecto, palabra = NA_character_, motivo = "Ninguna palabra clave casó: va el ícono por defecto.")
+}
+
+#' Íconos de los capítulos de un índice, sin repetir
+#'
+#' Cada capítulo toma la primera regla que casa con su título y cuyo ícono no usó un capítulo anterior; si ninguna queda
+#' libre, el primero libre de una reserva genérica. Antes, cinco capítulos sin palabra clave salían todos con el ícono por
+#' defecto (CCSS Perfil 2026, v7.38).
+#' @keywords internal
+.lam_iconos_capitulos <- function(titulos) {
+  reglas <- .LAM_ICONOS_REGLAS$capitulo$reglas
+  reserva <- c(.LAM_ICONOS_REGLAS$capitulo$defecto, "layers", "notebook-pen", "file-text", "flag", "star", "sprout")
+  usados <- character(0)
+  vapply(as.character(titulos), function(t) {
+    k <- .lam_clave(t %||% "")
+    cand <- unique(c(vapply(Filter(function(r) grepl(r[1], k), reglas), `[[`, "", 2L), reserva))
+    ic <- setdiff(cand, usados)[1]
+    if (is.na(ic)) ic <- .LAM_ICONOS_REGLAS$capitulo$defecto
+    usados <<- c(usados, ic)
+    ic
+  }, "", USE.NAMES = FALSE)
 }
 
 #' Catálogo de la biblioteca del recetario empaquetada

@@ -79,7 +79,7 @@
 #' @keywords internal
 .lam_indice_iconos <- function(slots, meta = list(), secciones) {
   caps <- as.character(secciones); n <- length(caps); estilo <- slots[["estilo"]] %||% list()
-  auto <- vapply(caps, .lam_icono_capitulo, "", USE.NAMES = FALSE)
+  auto <- .lam_iconos_capitulos(caps)   # sin repetir dentro del índice (lamina_iconos.R)
   avisar <- function(...) message("[PULSO-AVISO] Índice: ", ...)
   lleno <- function(x) {
     if (is.logical(x)) return(isTRUE(any(x)))

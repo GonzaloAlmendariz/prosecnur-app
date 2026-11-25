@@ -33,3 +33,19 @@ test_that("el catálogo entrega las imágenes pedidas como data URI y rechaza un
   expect_match(u[["diana-flecha"]], "^data:image/png;base64,")
   expect_error(.lam_iconos_data_uri("rojo"))
 })
+
+test_that("los capítulos de un índice no repiten ícono y los temas de una encuesta de estudiantes tienen el suyo", {
+  # CCSS Perfil 2026, v7.39: "cada capítulo debe tener un ícono diferente"; en la v7.38 cinco de siete salían con list-checks.
+  caps <- c("Información general", "Personas responsables de la crianza", "Vida universitaria", "Experiencia laboral",
+            "Gobierno y gestión de la universidad", "Percepciones sobre la educación", "Perspectivas de futuro")
+  ic <- .lam_iconos_capitulos(caps)
+  expect_identical(ic, c("info", "house", "backpack", "briefcase", "landmark", "graduation-cap", "route"))
+  expect_false(anyDuplicated(ic) > 0)
+  # Sin palabra clave: el defecto y, después, la reserva, sin repetir.
+  sin <- .lam_iconos_capitulos(c("Uno", "Dos", "Tres"))
+  expect_identical(sin[1], "list-checks"); expect_false(anyDuplicated(sin) > 0)
+  # Dos capítulos que casan con la misma regla: el segundo toma su siguiente candidato.
+  dos <- .lam_iconos_capitulos(c("Experiencia laboral", "Inserción laboral"))
+  expect_false(anyDuplicated(dos) > 0)
+  expect_true(all(vapply(c(ic, sin, dos), function(n) !is.null(.lam_icono_ruta(n, "navy")), TRUE)))
+})

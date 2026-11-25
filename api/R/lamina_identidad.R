@@ -617,7 +617,7 @@
   caps <- as.character(secciones); n <- length(caps)
   subs <- .lam_indice_subs(caps, subindices)
   ns <- sum(lengths(subs)); G <- .lam_indice_geo(n, ns)
-  icos <- if (length(iconos) == n) as.character(iconos) else vapply(caps, .lam_icono_capitulo, "", USE.NAMES = FALSE)
+  icos <- if (length(iconos) == n) as.character(iconos) else .lam_iconos_capitulos(caps)
   doc <- officer::add_slide(doc, layout = layout, master = master)
   ilu <- system.file("ppt_assets", "indice_geometria", paste0(composicion, ".png"), package = "prosecnurapp")
   if (nzchar(ilu)) doc <- officer::ph_with(doc, officer::external_img(ilu, width = 6.2, height = 7.5),
