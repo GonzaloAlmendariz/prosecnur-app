@@ -700,19 +700,19 @@ Regla desde ahora: toda verificación de pantalla del tablero trae su comparaci�
 
 | # | Falta para igualar al prototipo | Dónde | Estado |
 |---|---|---|---|
-| T0 | La base desaparece en cada viaje y en cada filtro (pie vacío de 0 a 180 ms, hasta 450 ms cuando espera al motor) | `escenas/` | en curso |
-| T1 | Cuatro curvas en vez de una: el vuelo lleva 62 % del recorrido a los 90 ms (prototipo, 39 %) y las barras 29 % a los 180 ms (prototipo, 72 %) | `escenas/vuelo.ts`, tokens, `bloques.css` | en curso (decisión del lead: una curva y 520 ms) |
-| T2 | La letra salta a su tamaño final antes de volar | `escenas/` | en curso |
-| T3 | El cambio de página es un fundido; el prototipo muestra antes la vista general de la página | `escenas/vuelo.ts` | en curso |
-| T4 | Dona, escala apilada, mapa y pictograma saltan en vez de ir del valor anterior al nuevo | `bloques/` | pendiente |
-| T5 | La base del pie no cuenta con sus cifras | `escenas/cifrasQueEsperan.ts` | en curso |
-| T6 | Cambiar de variable o de forma estando comparado no tiene transformación | `escenas/partir.ts` | pendiente |
-| T7 | No hay menú de esfera ni sus acciones (Ordenar, Volver al total, Mismo gráfico comparado) | nuevo `vista/esfera/` | pendiente |
+| T0 | La base desaparece en cada viaje y en cada filtro (pie vacío de 0 a 180 ms, hasta 450 ms cuando espera al motor) | `escenas/` | hecho (`b64a48227`): el pie queda fijo con opacidad 1 a 0, 90 y 180 ms (antes 0, 0 y 0.02); mientras espera, la base anterior atenuada. Visto por el lead en las tiras |
+| T1 | Cuatro curvas en vez de una: el vuelo lleva 62 % del recorrido a los 90 ms (prototipo, 39 %) y las barras 29 % a los 180 ms (prototipo, 72 %) | `escenas/vuelo.ts`, tokens, `bloques.css` | hecho (`b64a48227`): una curva y 520 ms; avance a 90 y 180 ms de 43 y 76 % (prototipo 44 y 76). Falta la tarjeta de diferencias (en curso) |
+| T2 | La letra salta a su tamaño final antes de volar | `escenas/` | hecho (`b64a48227`) |
+| T3 | El cambio de página es un fundido; el prototipo muestra antes la vista general de la página | `escenas/vuelo.ts` | hecho (`b64a48227`): la página nueva con los gráficos de la escena encendidos y, a los 1,280 ms, el vuelo. Visto por el lead |
+| T4 | Dona, escala apilada, mapa y pictograma saltan en vez de ir del valor anterior al nuevo | `bloques/` | en curso |
+| T5 | La base del pie no cuenta con sus cifras | `escenas/cifrasQueEsperan.ts` | hecho (`b64a48227`); los valores intermedios llevan separador de miles |
+| T6 | Cambiar de variable o de forma estando comparado no tiene transformación | `escenas/partir.ts` | en curso |
+| T7 | No hay menú de esfera ni sus acciones (Ordenar, Volver al total, Mismo gráfico comparado) | nuevo `vista/esfera/` | en curso |
 | T8 | No hay reparto entre gráfico y tabla con divisor | `bloques/comparado/` | pendiente |
 | T9 | Del tablero al foco y de vuelta, con el bloque que sale de su sitio en la página | `lector/`, `vista/` | pendiente |
-| T10 | Entradas propias de cifras, radar, batería y tabla al comparar | `escenas/partir.ts` | pendiente |
+| T10 | Entradas propias de cifras, radar, batería y tabla al comparar | `escenas/partir.ts` | en curso |
 | T11 | Dato al señalar y teclado sobre el gráfico | `vista/` | pendiente |
-| T12 | Textos montados a media transición (foco, comparar, publicado) y detalles de la barra | `escenas/`, `vista/` | en curso |
+| T12 | Textos montados a media transición (foco, comparar, publicado) y detalles de la barra | `escenas/`, `vista/` | hecho (`b64a48227`) en el viaje y el foco; falta la copia al comparar (en curso) y el titular que queda en blanco un cuadro a los 90 ms (en curso) |
 
   En el publicado, con lo que el paquete ya trae, se podría ofrecer además: un buscador limitado a los filtros declarados y a los cortes guardados, traer un gráfico sin filtro, el foco con su repisa y su hilo, "Ver como" y elegir grupos sobre comparados guardados, el reparto, ordenar y resaltar. Propuestas para superar al prototipo, en el orden del plan: la base cuenta con su cifra; énfasis guiado a la opción del titular; el valor anterior como raya fina al filtrar; la rejilla de escenas como mapa navegable; continuidad de marcas entre tipos de gráfico; ensayo con cronómetro; capítulos; lo respondido en vivo como desvío de la escena; recorrido que se bifurca; exportar a presentación o PDF; el teléfono como control. Las cuatro últimas piden decisión de Gonzalo.
 
