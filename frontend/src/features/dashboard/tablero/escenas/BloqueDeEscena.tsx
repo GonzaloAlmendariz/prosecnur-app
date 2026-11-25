@@ -34,6 +34,8 @@ import { CifrasPorGrupo } from "../bloques/comparado/CifrasPorGrupo";
 import { CruceComparado } from "../bloques/comparado/CruceComparado";
 import { PuntosPorGrupo } from "../bloques/comparado/PuntosPorGrupo";
 import type { Reparto } from "../bloques/comparado/reparto/reparto";
+import { tipoDibujado } from "../bloques/capacidadDelBloque";
+import { comparaBases } from "../bloques/CompararBases";
 import { EstadoVacio } from "../bloques/estados";
 import { componenteDe } from "../bloques/registro";
 import { conRespaldo, FAMILIA, formaEnLaApp, type FormaComparada, type FormaDeComparar, type FormaDibujada, type FormasDeLaEscena, type TipoDeComparar } from "./formaComparada";
@@ -214,6 +216,19 @@ export function decisionConCifras(
 }
 
 /** Solo las partes de las preguntas del tramo de una escala (se eligen, no se calculan). */
+/**
+ * Lo que agrega al estado de la partida un gráfico sin comparar que no se dibuja con su tipo por un límite
+ * (`bloques/capacidadDelBloque.tsx`): `:barras` si una dona pasa a barras, `:-` si dice la causa; vacío si se dibuja con
+ * su tipo (un cambio de forma entre escenas no es un cambio por capacidad). Un bloque que compara bases lo dibuja
+ * `CompararBases` con su propia regla.
+ */
+export function tipoPorCapacidad(x: Pick<EntradaResuelta, "vista" | "original">, carga: CargaDeEscena): string {
+  const { vista, original } = x;
+  if (!vista || !original || carga.estado === "no_publicado" || comparaBases(vista)) return "";
+  const tipo = tipoDibujado({ bloque: vista, carga: cargaDelTramo(carga, vista, original) });
+  return tipo === vista.tipo ? "" : `:${tipo ?? "-"}`;
+}
+
 function cargaDelTramo(carga: CargaDeBloque, vista: Bloque, original: Bloque): CargaDeBloque {
   if (carga.estado !== "listo" || !carga.resultado || vista.tipo !== "escala" || vista === original) return carga;
   const propias = new Set(vista.consulta?.variables ?? []);
@@ -367,13 +382,18 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   // Los códigos de las respuestas de una pregunta comparada, en su orden: los tramos de unas apiladas no los marcan.
   const opcionesDibujadas = listo && !listo.bateria ? listo.datos.filas.map((f) => f.codigo ?? "") : [];
   const estadoComparado = `comparado:${formaDibujada}:${entrada.entrada.bloque}:${variableComparada}:${gruposDibujados.join("\u001f")}`;
+  // Sin comparar, el tipo que se ve si un límite lo cambia (una dona con más respuestas de las que dibuja pasa a barras):
+  // el estado lo nombra y la partida transforma el gráfico (metamorfosis) en lugar de cambiarlo de golpe.
+  const porCapacidad = entrada.comparado ? "" : tipoPorCapacidad(entrada, carga);
   // La partida: al comparar, el gráfico pasa a sus grupos con la animación del tablero, y vuelve (`partir.ts`).
   usePartida(lugarDelBloque, {
-    estado: reteniendo ? reteniendo.estado : formaDibujada && conDatos ? estadoComparado : `sin:${entrada.entrada.bloque}`,
+    estado: reteniendo ? reteniendo.estado : formaDibujada && conDatos ? estadoComparado : `sin:${entrada.entrada.bloque}${porCapacidad}`,
     comparado: reteniendo !== null || (formaDibujada !== null && conDatos),
     tema: contexto?.tema ?? null,
     movimientoReducido: contexto?.movimientoReducido ?? true,
     activa: !lugar.tenue && !oculto,
+    // Mientras el gráfico sin comparar espera sus cifras, la instantánea sigue siendo la del gráfico que se veía.
+    conCifras: entrada.comparado || carga.estado === "listo",
   });
   // "Ver como": lo que este gráfico comparado dice de sí a sus fichas (su forma, su contexto y sus grupos).
   const formas = useContext(ContextoDeFormas);

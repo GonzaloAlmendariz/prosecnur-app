@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import type { ModoDeVista } from "../modelo/contratoVista";
 import { formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Resultado } from "../modelo/tipos";
-import { cantidadesDe, dibujoPorCapacidad } from "./capacidadDelBloque";
+import { cantidadesDe, dibujoPorCapacidad, tipoDibujado } from "./capacidadDelBloque";
 import { bloqueDePrueba, contextoDePrueba, resultadoDePrueba } from "./pruebaDeBloques";
 import { componenteDe } from "./registro";
 
@@ -108,5 +108,20 @@ describe("lo que no pasa por la puerta", () => {
     expect(cantidadesDe(dona(), frecuencia(SEIS))).toEqual({ opciones: 6 });
     expect(cantidadesDe(dona(), null)).toEqual({});
     expect(cantidadesDe(bloqueDePrueba("barras", { variables: ["P1"] }), frecuencia(SEIS))).toEqual({});
+  });
+});
+
+describe("el tipo que se ve", () => {
+  // Con él sabe la escena que el tipo cambió por un límite y que el gráfico se transforma (`escenas/usePartida.ts`).
+  it("es el del bloque si cabe o espera sus cifras, su alternativa si no cabe y nada si tampoco ella alcanza", () => {
+    expect(tipoDibujado({ bloque: dona(), carga: { estado: "listo", resultado: frecuencia(CUATRO) } })).toBe("dona");
+    expect(tipoDibujado({ bloque: dona(), carga: { estado: "cargando" } })).toBe("dona");
+    expect(tipoDibujado({ bloque: dona(), carga: { estado: "listo", resultado: frecuencia(SEIS) } })).toBe("barras");
+    const lineas = en(bloqueDePrueba("lineas", { medida: "cruce", variables: ["A1", "A2"], cruce: "SEG" }, { titulo: "Confianza por zona", codigo: "1" }), 6, 7);
+    // 13 puntos por serie: las líneas no alcanzan y el mapa de calor tampoco (hasta 12 grupos).
+    const celda = resultadoDePrueba("cruce", 900, [["1", "De acuerdo", 0.4, 40, "publicable"]]).celdas[0];
+    const parte = (): Resultado => ({ ...resultadoDePrueba("cruce", 900, []), celdas: Array.from({ length: 13 }, (_, j) => ({ ...celda, segmento_codigo: String(j + 1), segmento_etiqueta: `Grupo ${j + 1}` })) });
+    const sinCabida: Resultado = { ...resultadoDePrueba("cruce", 900, []), partes: [1, 2].map((k) => ({ clave: `A${k}`, etiqueta: `Pregunta ${k}`, resultado: parte() })) };
+    expect(tipoDibujado({ bloque: lineas, carga: { estado: "listo", resultado: sinCabida } })).toBeNull();
   });
 });

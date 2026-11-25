@@ -53,8 +53,8 @@ export function centro(m: Marca): [number, number] {
 
 const ficha = (m: Marca, x: number, y: number, fill?: Color): Marca => con(m, { f: "rect", x: x - FW / 2, y: y - FH / 2, w: FW, h: FH, r: 4, fill: fill ?? m.trazo ?? m.fill, trazo: undefined, sw: undefined, pts: undefined, dash: undefined, op: 1 });
 
-/** Un anillo se recoge sobre su propia curva hasta un bloque corto; después ya es ficha. */
-const bloque = (m: Marca): Marca | null => {
+/** Un anillo se recoge sobre su propia curva hasta un bloque corto; después ya es ficha (o barra, en la metamorfosis de `transformacion.ts`). */
+export const bloque = (m: Marca): Marca | null => {
   if (m.f !== "arc") return null;
   const a = (m.a0 + m.a1) / 2;
   const r = (m.r0 + m.r1) / 2 || 1;

@@ -66,6 +66,16 @@ export function dibujoPorCapacidad({ bloque, carga }: Pick<BloqueProps, "bloque"
   return { tipo: cabeLaOtra ? otra : null, causa: v.causa };
 }
 
+/**
+ * El tipo que se ve: el del bloque, su alternativa o `null` si dice la causa. Mientras espera sus cifras, el suyo. Con él
+ * sabe quien dibuja que el tipo cambió por un límite y que el gráfico se transforma en lugar de cambiar de golpe
+ * (`escenas/usePartida.ts`, metamorfosis).
+ */
+export function tipoDibujado(p: Pick<BloqueProps, "bloque" | "carga">): TipoBloque | null {
+  const d = dibujoPorCapacidad(p);
+  return d ? d.tipo : p.bloque.tipo;
+}
+
 /** El bloque con otro tipo, para dibujarlo con su alternativa: en el editor, el subtítulo dice por qué cambió. */
 export function comoAlternativa(bloque: Bloque, tipo: TipoBloque, causa: string | null, enEditor: boolean): Bloque {
   const yaTiene = typeof bloque.aspecto.subtitulo === "string" && bloque.aspecto.subtitulo.trim() !== "";

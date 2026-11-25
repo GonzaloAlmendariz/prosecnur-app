@@ -14,6 +14,12 @@
  *   cada grupo nace de ella; los demás textos de la copia se apagan y los nuevos entran al final, las cifras ya finales y
  *   sin contar.
  *
+ * - Sin comparar, cuando el tipo que se dibuja cambia porque un límite lo exige (una dona que con otro filtro o en otra
+ *   escena trae más respuestas de las que dibuja pasa a barras, `bloques/capacidadDelBloque.tsx`), la metamorfosis: cada
+ *   marca se curva hasta la de su mismo código y la respuesta que no está en el otro dibujo sale o entra con un fundido
+ *   corto en su sitio (`transformacion.ts`, `metamorfosis`). Sin texto: el gráfico se acomoda solo. Mientras el dibujo
+ *   espera sus cifras no se toma instantánea, así la metamorfosis parte del gráfico que se veía y no del que esperaba.
+ *
  * Mide cajas con `getBoundingClientRect` relativas al lugar del gráfico y divididas por la escala del marco. No anima si
  * el lugar está volando (entre escenas): entonces la caja estaría cambiando. Con movimiento reducido, fundido.
  *
@@ -28,7 +34,7 @@ import { cifrasDe, formaDelLugar, lectorDe, marcasDe, textosDe, type Caja } from
 import { CURVA_DEL_RECORRIDO } from "./movimientoDelRecorrido";
 import { animacionQueToca, DUR, ESPERA, entradaDelTexto, esCifra, estadoEn, textosQueSiguen, transicion, trazoDeMarca, type FormaDeLaPartida, type Marca, type TextoDelDibujo, type Transicion } from "./partir";
 import { cifrasQueViajan, cuadrosDeLaCifra, transicionEntre, type CifraMarcada } from "./partirEntre";
-import { desplazada } from "./transformacion";
+import { desplazada, metamorfosis, TEXTOS_EN_LA_METAMORFOSIS } from "./transformacion";
 
 /** Lo que se guarda de un dibujo quieto para partir desde él. */
 type Instantanea = {
@@ -140,7 +146,9 @@ export function pintar(nodo: SVGPathElement, m: Marca): void {
 type Modo =
   | { tipo: "partida"; ida: boolean }
   | { tipo: "entre"; variableA: string; formaA: FormaDeLaPartida | null }
-  | { tipo: "retoma"; desde: Marca[] };
+  | { tipo: "retoma"; desde: Marca[] }
+  /** Sin comparar, el tipo que se dibuja cambió por un límite: cada marca pasa a la de su mismo código. */
+  | { tipo: "metamorfosis" };
 
 /**
  * Corre el cambio de `a` (el dibujo anterior; en una retoma, lo que se veía) al dibujo nuevo que ya está en el lugar.
@@ -182,10 +190,13 @@ function correr(slot: HTMLElement, previa: Instantanea | null, modo: Modo, pedid
     const cifras = cifrasDe(slot, lam);
     const formaB = formaDelLugar(slot);
     const antes = modo.tipo === "retoma" ? modo.desde : (a?.marcas ?? []);
-    const animacion = animacionQueToca(pedida, Math.max(antes.length, nuevas.length), movimientoReducido);
+    // La metamorfosis no es comparar: no sigue la animación elegida para comparar, solo el movimiento reducido.
+    const animacion = animacionQueToca(modo.tipo === "metamorfosis" ? "vuelo" : pedida, Math.max(antes.length, nuevas.length), movimientoReducido);
     const B = nuevas.map((x) => x.m);
     if (animacion !== "fundido") {
-      if (modo.tipo === "retoma") {
+      if (modo.tipo === "metamorfosis") {
+        T = metamorfosis(antes, B);
+      } else if (modo.tipo === "retoma") {
         T = transicionEntre(antes, B, { formaA: formaB ?? "pegadas", formaB: formaB ?? "pegadas", otraVariable: false, variableA: "", variableB: "", retoma: true });
       } else if (modo.tipo === "entre") {
         if (modo.formaA && formaB) {
@@ -239,10 +250,10 @@ function correr(slot: HTMLElement, previa: Instantanea | null, modo: Modo, pedid
     limpiezas.push(() => nuevas.forEach((x) => x.el && ((x.el as HTMLElement).style.visibility = "")));
     copia?.querySelectorAll<HTMLElement>('[data-pt^="m"]').forEach((el) => (el.style.visibility = "hidden"));
     const dur = transicionEnCurso.dur;
-    // Las marcas se mueven desde `t0` y hasta `t0 + mueven`: en la ida, desde el primer cuadro; en la vuelta, tras la
-    // espera; entre comparaciones y en la retoma, con espera antes y después.
-    const t0 = modo.tipo === "partida" && modo.ida ? 0 : ESPERA;
-    const mueven = modo.tipo === "partida" ? dur - ESPERA : dur - 2 * ESPERA;
+    // Las marcas se mueven desde `t0` y hasta `t0 + mueven`: en la ida y en la metamorfosis, desde el primer cuadro; en
+    // la vuelta, tras la espera; entre comparaciones y en la retoma, con espera antes y después.
+    const t0 = (modo.tipo === "partida" && modo.ida) || modo.tipo === "metamorfosis" ? 0 : ESPERA;
+    const mueven = modo.tipo === "metamorfosis" ? dur : modo.tipo === "partida" ? dur - ESPERA : dur - 2 * ESPERA;
     const conArcos = antes.some((m) => m.f === "arc") || B.some((m) => m.f === "arc");
     const conTexto = new Set<Element>();
     const marcarRama = (el: Element) => {
@@ -292,7 +303,8 @@ function correr(slot: HTMLElement, previa: Instantanea | null, modo: Modo, pedid
       }
       const texto = el.textContent?.trim() ?? "";
       if (modo.tipo === "retoma" && !esCifra(texto)) return;
-      const e = entradaDelTexto(texto, dur, conArcos);
+      // En la metamorfosis los textos entran cuando las barras ya tienen su largo (`TEXTOS_EN_LA_METAMORFOSIS`).
+      const e = modo.tipo === "metamorfosis" ? { desde: dur * TEXTOS_EN_LA_METAMORFOSIS.desde, hasta: dur * TEXTOS_EN_LA_METAMORFOSIS.hasta } : entradaDelTexto(texto, dur, conArcos);
       anima(el, [{ opacity: 0 }, { opacity: 1 }], { delay: e.desde, duration: e.hasta - e.desde, easing: "linear" });
     };
     for (const h of lam.children) entrar(h);
@@ -327,9 +339,14 @@ export type OpcionesDePartida = {
   movimientoReducido: boolean;
   /** El lugar se ve y dibuja su gráfico (no es un lugar atenuado ni está oculto). */
   activa: boolean;
+  /**
+   * El dibujo tiene sus cifras: su instantánea vale para partir. Mientras espera (`false`), se conserva la del gráfico
+   * que se veía. Sin el dato, siempre.
+   */
+  conCifras?: boolean;
 };
 
-export function usePartida(ref: RefObject<HTMLElement | null>, { estado, comparado, tema, movimientoReducido, activa }: OpcionesDePartida): void {
+export function usePartida(ref: RefObject<HTMLElement | null>, { estado, comparado, tema, movimientoReducido, activa, conCifras = true }: OpcionesDePartida): void {
   const ultima = useRef<Instantanea | null>(null);
   const previo = useRef<{ estado: string; comparado: boolean } | null>(null);
   const curso = useRef<EnCurso | null>(null);
@@ -358,12 +375,14 @@ export function usePartida(ref: RefObject<HTMLElement | null>, { estado, compara
     if (!a || a.estado !== antes.estado) return;
     if (antes.comparado !== comparado) curso.current = correr(slot, a, { tipo: "partida", ida: comparado }, pedida, movimientoReducido, alTerminar);
     else if (comparado) curso.current = correr(slot, a, { tipo: "entre", variableA: a.variable, formaA: a.forma }, pedida, movimientoReducido, alTerminar);
+    // Sin comparar, el estado solo cambia si cambió el tipo que se dibuja (`BloqueDeEscena`): la metamorfosis.
+    else curso.current = correr(slot, a, { tipo: "metamorfosis" }, pedida, movimientoReducido, alTerminar);
   });
 
   // Después de cada pintura quieta, la instantánea del dibujo (cuando terminan sus animaciones).
   useEffect(() => {
     const slot = ref.current;
-    if (!slot || !activa) return undefined;
+    if (!slot || !activa || !conCifras) return undefined;
     let vivo = true;
     let cuadro = 0;
     const tomar = () => {
