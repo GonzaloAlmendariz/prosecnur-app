@@ -88,15 +88,16 @@ monitoreo_aulas_veredicto_propio <- function(fila, criterio, meta = NA_real_) {
     # quitar.
     if (!is.finite(m) || m <= 0) return(vacio)
     # M2 (DECISION DEL LEAD, B3 2026-08-31): la vara se redondea ANTES de
-    # juzgar — `floor(alfa * meta + 0.5)`, espejo exacto de
-    # `monitoreo_aulas_control_meta()` (monitoreo_aulas_control.R:212). Una
+    # juzgar, a la mas cercana con la mitad hacia arriba, espejo exacto de
+    # `monitoreo_aulas_control_meta()` (monitoreo_aulas_control.R). Una
     # vara de 17,4 encuestas no existe en el mundo: se piden 17, y comparar
     # contra la fraccionaria decia FALSE (17 < 17,4) donde la hoja —y el
     # espejo— dicen que el aula llego: dos varas para la misma meta discrepan
-    # solas. `floor(x + 0.5)` y NO `round()`: R redondea al par
+    # solas. `.pulso_round_half_up()` y NO `round()`: R redondea al par
     # (`round(16.5)` es 16) y la mitad de los empates caeria hacia abajo sin
-    # avisar.
-    llega <- efectivas >= floor(criterio$alfa * m + 0.5)
+    # avisar. Tampoco `floor(x + 0.5)` a secas: 0.7 * 45 es 31.5, pero en
+    # binario vale 31.499999999999996 y daba una vara de 31.
+    llega <- efectivas >= .pulso_round_half_up(criterio$alfa * m)
     return(list(asistentes = NA, matriculados = NA, efectiva = llega))
   }
   enviadas <- .mca_num(fila$sent_total)

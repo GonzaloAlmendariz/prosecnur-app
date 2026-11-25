@@ -85,7 +85,7 @@
   # cubierto lo que no se consiguió) y lo que FALTA hacia arriba (no se le dice
   # al campo que falta menos de lo que falta). Media encuesta no existe, y la
   # cuota llega fraccionaria del cálculo.
-  meta_ent <- function(v) ifelse(is.finite(v), floor(v + 0.5), v)
+  meta_ent <- function(v) ifelse(is.finite(v), .pulso_round_half_up(v), v)
   abajo <- function(v) ifelse(is.finite(v), floor(v), v)
   arriba <- function(v) ifelse(is.finite(v), ceiling(v), v)
 

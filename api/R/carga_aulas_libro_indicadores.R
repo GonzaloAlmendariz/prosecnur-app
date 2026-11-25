@@ -84,14 +84,16 @@ aulas_libro_indicadores <- function(unidades, efectivas = NULL, responses = NULL
   # media encuesta no existe. Se redondea AQUI y no en los formateadores para
   # que el xlsx y la pestaña de Sheets hereden el mismo numero sin repetir la
   # regla —y su direccion, que es por cifra— en cada renderer:
-  #   · la META al entero mas proximo, mitades hacia ARRIBA: floor(x + 0.5).
-  #     NO round(): el de R es banquero y round(3158.5) da 3158;
+  #   · la META al entero mas proximo, mitades hacia ARRIBA, con
+  #     `.pulso_round_half_up()`. NO round(): el de R es banquero y
+  #     round(3158.5) da 3158. Tampoco floor(x + 0.5) a secas: 11.1 + 12.2 +
+  #     7.2 suma 30.499999999999996 en binario y daba 30;
   #   · lo CONSEGUIDO hacia abajo: no se declara cubierto lo que no se consiguio;
   #   · lo que FALTA hacia arriba, y mas abajo se dice desde que valor.
   # Los BRUTOS se conservan para las tasas y para las restas direccionales.
   meta_bruta <- sum(metas[is.finite(metas)])
   logrado_bruto <- if (is.null(efectivas)) NA_real_ else sum(efectivas, na.rm = TRUE)
-  meta_total <- if (is.finite(meta_bruta)) floor(meta_bruta + 0.5) else meta_bruta
+  meta_total <- if (is.finite(meta_bruta)) .pulso_round_half_up(meta_bruta) else meta_bruta
   logrado <- if (is.finite(logrado_bruto)) floor(logrado_bruto) else logrado_bruto
 
   # Cuantas aulas ya llegaron a SU meta, que no es lo mismo que el total: se

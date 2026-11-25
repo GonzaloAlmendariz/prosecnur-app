@@ -202,14 +202,15 @@ monitoreo_aulas_control_meta <- function(fila) {
   # diez de diferencia llegaron a su meta; una entrego 19 contra una meta de
   # 19,02 que la superficie mostraba como «19,0».
   #
-  # `floor(x + 0.5)` y NO `round()`: R redondea al par —`round(16.5)` es 16,
-  # `round(17.5)` es 18, `round(0.5)` es 0—, asi que la mitad de los empates
-  # caeria hacia abajo sin avisar.
+  # `.pulso_round_half_up()` y NO `round()`: R redondea al par —`round(16.5)`
+  # es 16, `round(17.5)` es 18, `round(0.5)` es 0—, asi que la mitad de los
+  # empates caeria hacia abajo sin avisar. Tampoco `floor(x + 0.5)` a secas:
+  # una meta de 45 * 0.7 vale 31.499999999999996 en binario y daba 31.
   #
   # Esto es la vara de UNA aula. Los agregados (balance del dia, cobertura de la
   # celda) suman metas CRUDAS: sumar metas ya redondeadas mueve el total sin que
   # nadie haya ido a ningun sitio.
-  logrado >= floor(meta + 0.5)
+  logrado >= .pulso_round_half_up(meta)
 }
 
 #' Filas de «Base de control» listas para publicar.
