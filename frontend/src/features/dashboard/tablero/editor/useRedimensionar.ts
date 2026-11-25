@@ -4,20 +4,32 @@
  * recorrida la página se acomoda con `previaDeTamano` y el bloque muestra su tamaño
  * en vivo ("8 × 10"). Se escribe al soltar; Esc cancela y deja todo como estaba.
  *
+ * Los límites de cada tipo salen de la tabla de capacidad (`limites/limitesDelTirador.ts`), no del catálogo: el bloque
+ * se detiene en su mínimo con la frase de la tabla junto a la medida y, si el tipo tiene a qué pasar, más allá del
+ * mínimo se dibuja como su alternativa ("A este tamaño pasa a ser barras."). Soltar ahí cambia el tipo con su aviso
+ * de deshacer; soltar antes conserva el gráfico.
+ *
  * Con el teclado, el mismo cambio es Mayús y flechas (`atajos.ts`).
  */
 
 import { useEffect, useRef, useState, type PointerEvent as EventoDePuntero } from "react";
 
 import { posicionesIguales, previaDeTamano, type Asa } from "../modelo/operaciones";
-import type { Bloque } from "../modelo/tipos";
+import type { Bloque, TipoBloque } from "../modelo/tipos";
 import { filasRecorridas, type Pasos } from "./geometriaLienzo";
+import { tiradorConLimites } from "./limites/limitesDelTirador";
+import { pasarALaAlternativa } from "./limites/pasarALaAlternativa";
+import { mostrarPista } from "./limites/pistaDelTirador";
 
 export type RedimensionEnCurso = {
   id: string;
   asa: Asa;
   origen: Bloque[];
   previa: Bloque[] | null;
+  /** El tipo al que pasa el bloque si se suelta aquí; `null` si conserva el suyo. */
+  alternativa: TipoBloque | null;
+  /** La frase junto a la medida; `null` mientras el tamaño cabe. */
+  pista: string | null;
 };
 
 type Opciones = {
@@ -44,8 +56,11 @@ export function useRedimensionar({ bloques, pasos, filas, alEmpezar, alSoltar, a
   const vigente = useRef<Interno | null>(null);
 
   const poner = (siguiente: Interno | null) => {
+    const antes = vigente.current;
     vigente.current = siguiente;
-    setRedimension(siguiente ? { id: siguiente.id, asa: siguiente.asa, origen: siguiente.origen, previa: siguiente.previa } : null);
+    if (antes && (!siguiente || antes.id !== siguiente.id || antes.pista !== siguiente.pista)) mostrarPista(antes.id, null);
+    if (siguiente?.pista) mostrarPista(siguiente.id, siguiente.pista);
+    setRedimension(siguiente ? { id: siguiente.id, asa: siguiente.asa, origen: siguiente.origen, previa: siguiente.previa, alternativa: siguiente.alternativa, pista: siguiente.pista } : null);
   };
 
   const cancelar = () => {
@@ -78,7 +93,7 @@ export function useRedimensionar({ bloques, pasos, filas, alEmpezar, alSoltar, a
       e.stopPropagation();
       e.preventDefault();
       e.currentTarget.setPointerCapture?.(e.pointerId);
-      poner({ id, asa, origen: [...bloques], previa: null, x0: e.clientX, y0: e.clientY, celda: "0:0", filas: filas() });
+      poner({ id, asa, origen: [...bloques], previa: null, alternativa: null, pista: null, x0: e.clientX, y0: e.clientY, celda: "0:0", filas: filas() });
       alEmpezar(id);
     },
     onPointerMove(e) {
@@ -93,14 +108,22 @@ export function useRedimensionar({ bloques, pasos, filas, alEmpezar, alSoltar, a
       const df = r.asa.includes("s") || r.asa.includes("n") ? filasRecorridas(e.clientY - r.y0, borde, r.filas, paso) : 0;
       const celda = `${dc}:${df}`;
       if (celda === r.celda) return;
-      poner({ ...r, celda, previa: dc === 0 && df === 0 ? null : previaDeTamano(r.origen, r.id, r.asa, dc, df) });
+      if (dc === 0 && df === 0) return poner({ ...r, celda, previa: null, alternativa: null, pista: null });
+      const limite = tiradorConLimites(b, r.asa, dc, df);
+      // Con alternativa, la página se acomoda y se dibuja con ella: el destino ya es el gráfico que quedaría.
+      const origen = limite.alternativa ? r.origen.map((x) => (x.id === r.id ? { ...x, tipo: limite.alternativa as TipoBloque } : x)) : r.origen;
+      const previa = limite.dc === 0 && limite.df === 0 && !limite.alternativa ? null : previaDeTamano(origen, r.id, r.asa, limite.dc, limite.df);
+      poner({ ...r, celda, previa, alternativa: limite.alternativa, pista: limite.pista });
     },
     onPointerUp(e) {
       const r = vigente.current;
       if (!r) return;
       e.currentTarget.releasePointerCapture?.(e.pointerId);
       poner(null);
-      if (r.previa && !posicionesIguales(r.previa, r.origen)) alSoltar(r.previa, r.id);
+      if (r.previa && r.alternativa) {
+        alTerminar();
+        pasarALaAlternativa(r.previa, r.id, r.alternativa);
+      } else if (r.previa && !posicionesIguales(r.previa, r.origen)) alSoltar(r.previa, r.id);
       else alTerminar();
     },
     onPointerCancel() {

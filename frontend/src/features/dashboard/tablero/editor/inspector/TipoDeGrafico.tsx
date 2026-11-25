@@ -1,7 +1,7 @@
 /**
- * Sección "Tipo de gráfico" del grupo Datos: la galería de tipos que sirven
- * para la pregunta del bloque. Un bloque sin pregunta no la muestra: todavía
- * no se sabe qué tipos le sirven.
+ * Sección "Tipo de gráfico" del grupo Datos: los tipos sugeridos para la pregunta del bloque y la entrada al panel
+ * con todos los tipos (`GaleriaTipos`). Un bloque sin pregunta no la muestra: todavía no se sabe qué tipos le
+ * sirven.
  */
 
 import { CATALOGO } from "../../modelo/catalogo";

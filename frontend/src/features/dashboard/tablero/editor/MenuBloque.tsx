@@ -3,6 +3,10 @@
  * gráfico, editar título, duplicar y borrar, con sus atajos a la vista. Con varios
  * bloques seleccionados ofrece lo que vale para todos: alinear, duplicar y borrar.
  *
+ * "Tipo de gráfico" abre el panel de tipos del bloque (`galeria/GaleriaFlotante`), el mismo
+ * del inspector y de la tecla T: ahí cada tipo se ve con las cifras del bloque, con el
+ * recomendado y con los límites de cada uno. Se ofrece en los bloques con pregunta.
+ *
  * Con más de una página ofrece copiar y mover a otra. Si en la otra cambia el filtro fijo
  * o la base, elegirla abre un paso más que lo dice y lo confirma. Un bloque que usa una
  * escena de un recorrido no se mueve: la acción sale apagada con su causa.
@@ -29,6 +33,7 @@ import { CATALOGO } from "../modelo/catalogo";
 import type { Alineacion } from "../modelo/operaciones";
 import type { Bloque, Tablero } from "../modelo/tipos";
 import { avisoDelDestino, causaDeNoMover, copiarAPagina, moverAPagina } from "./accionesDelEditor";
+import { abrirGaleriaDeTipos, ATAJO_DE_TIPOS } from "./galeria/panelDeTipos";
 import { MenuFlotante, type GrupoDeMenu, type OpcionDeMenu } from "./MenuFlotante";
 import "./menuOtraPagina.css";
 
@@ -56,7 +61,8 @@ export type MenuBloqueProps = {
   alEditarTitulo: (id: string) => void;
   /** Abre la pestaña Formato del inspector del bloque. */
   alFormato: () => void;
-  alCambiarTipo: (id: string, tipo: Bloque["tipo"]) => void;
+  /** El tipo se cambia en el panel de tipos; quien monta el menú puede seguir pasando esta acción, que ya no se usa. */
+  alCambiarTipo?: (id: string, tipo: Bloque["tipo"]) => void;
   alAlinear: (accion: Alineacion) => void;
   alDuplicar: () => void;
   alBorrar: () => void;
@@ -98,28 +104,24 @@ export function grupoDeOtraPagina(tablero: Tablero, ids: readonly string[], rotu
   };
 }
 
-export function MenuBloque({ lugar, bloques, alCerrar, alEditarTitulo, alFormato, alCambiarTipo, alAlinear, alDuplicar, alBorrar }: MenuBloqueProps) {
+/**
+ * ¿El bloque tiene panel de tipos? Los que muestran una pregunta (el mismo criterio de la sección "Tipo de gráfico"
+ * del inspector): con consulta, con al menos una pregunta y que no sea una fila de cifras.
+ */
+export function tieneGaleriaDeTipos(b: Pick<Bloque, "tipo" | "consulta">): boolean {
+  return CATALOGO[b.tipo].conConsulta && b.tipo !== "fila_cifras" && (b.consulta?.variables.length ?? 0) > 0;
+}
+
+export function MenuBloque({ lugar, bloques, alCerrar, alEditarTitulo, alFormato, alAlinear, alDuplicar, alBorrar }: MenuBloqueProps) {
   const solo = bloques.length === 1 ? bloques[0] : null;
   const tablero = useTableroStore((s) => s.documento);
   const bases = useBasesDelEstudio();
   const grupos: GrupoDeMenu[] = [];
   if (solo) {
-    const cambios = CATALOGO[solo.tipo].cambiaA;
-    if (cambios.length) {
+    if (tieneGaleriaDeTipos(solo)) {
       grupos.push({
         id: "tipo",
-        opciones: [{
-          id: "tipo",
-          texto: "Tipo de gráfico",
-          icono: LayoutGrid,
-          submenu: {
-            titulo: "Tipo de gráfico",
-            grupos: [{
-              id: "tipos",
-              opciones: cambios.map((t) => ({ id: t, texto: CATALOGO[t].nombre, alElegir: () => alCambiarTipo(solo.id, t) })),
-            }],
-          },
-        }],
+        opciones: [{ id: "tipo", texto: "Tipo de gráfico", icono: LayoutGrid, atajo: ATAJO_DE_TIPOS, alElegir: abrirGaleriaDeTipos }],
       });
     }
     grupos.push({

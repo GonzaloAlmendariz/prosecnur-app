@@ -11,8 +11,9 @@
  *
  * Escribe con `useTableroStore.editar` y `useSeleccionStore.seleccionar`
  * (`accionesBiblioteca.ts`). Pestañas reales (tablist y tabpanel) con
- * `GlidingTabList`. La búsqueda vale para las dos pestañas y se conserva al
- * cambiar desde el estado vacío ("Buscar en Bloques").
+ * `GlidingTabList`, sin cuentas: cuántas preguntas hay lo dice cada sección.
+ * La búsqueda vale para las dos pestañas y se conserva al cambiar desde el
+ * estado vacío ("Buscar en Bloques").
  */
 
 import { useId, useState } from "react";
@@ -21,13 +22,10 @@ import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import { LoadingBlock } from "../../../../../components/States";
 import { PulsoInput } from "../../../../../components/PulsoInput";
 import { Search } from "../../../../../vendor/lucide-react";
-import { tieneVista } from "../../bloques/registro";
 import { useTableroStore } from "../../estado/useTableroStore";
-import { tiposDisponibles } from "../../modelo/catalogo";
 import { anadirBloque, anadirPregunta, BUSCADOR_DE_LA_BIBLIOTECA } from "./accionesBiblioteca";
 import { BibliotecaBloques } from "./BibliotecaBloques";
 import { BibliotecaPreguntas } from "./BibliotecaPreguntas";
-import { totalDePreguntas } from "./modeloBiblioteca";
 import type { ZonaDelEditorProps } from "../EditorDiseno";
 import "../controles/controles.css";
 import "./biblioteca.css";
@@ -50,11 +48,9 @@ export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, 
   const [busqueda, setBusqueda] = useState("");
   const id = useId();
   const conTerritorio = capas.territorio !== null;
-  const nPreguntas = fuente ? totalDePreguntas(fuente.variables, capas.excluidas) : 0;
-  const nBloques = tiposDisponibles(conTerritorio).filter(tieneVista).length;
-  const pestanas: { clave: PestanaDeBiblioteca; nombre: string; n: number | null }[] = [
-    { clave: "preguntas", nombre: "Preguntas", n: fuente ? nPreguntas : null },
-    { clave: "bloques", nombre: "Bloques", n: nBloques },
+  const pestanas: { clave: PestanaDeBiblioteca; nombre: string }[] = [
+    { clave: "preguntas", nombre: "Preguntas" },
+    { clave: "bloques", nombre: "Bloques" },
   ];
   const idPanel = `${id}-panel`;
   return (
@@ -75,7 +71,6 @@ export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, 
               onClick={() => setPestana(p.clave)}
             >
               {p.nombre}
-              {p.n !== null ? <small>{p.n}</small> : null}
             </button>
           ))}
         </GlidingTabList>

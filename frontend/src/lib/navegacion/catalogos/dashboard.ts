@@ -149,6 +149,20 @@ export const PANELES_RECORRIDOS = [
   PANEL_PATRON_RECORRIDO,
 ] as const satisfies readonly PanelDeclarado[];
 
+// --- Diseño del tablero nuevo (ADR 0151) ----------------------------------------------------
+
+/**
+ * Diseño › todos los tipos de gráfico del bloque de `foco`, cada uno dibujado con sus cifras y los no disponibles con
+ * su causa. Lo abren "Todos los tipos" del inspector, el menú del bloque y la tecla T (`editor/galeria/`).
+ */
+export const PANEL_TIPOS_DE_GRAFICO: PanelDeclarado = {
+  id: "tipos",
+  label: "Tipo de gráfico",
+  clase: "sideover",
+};
+
+export const PANELES_DISENO = [PANEL_TIPOS_DE_GRAFICO] as const satisfies readonly PanelDeclarado[];
+
 // --- Publicación del tablero nuevo (ADR 0151, etapa E8) ------------------------------------
 
 export type TableroPublicacionPestanaId = "paquete" | "publicados";

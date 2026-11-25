@@ -1,8 +1,9 @@
 /* Biblioteca del editor de Diseño (prototipo aprobado: 22-v14-maq-despues-biblioteca-variables y -bloques).
  *
  * Una columna con su cabecera fija (pestañas y buscador) y su cuerpo, que es el dueño del scroll de la zona: la
- * lista de preguntas puede tener cientos de filas. Las tarjetas son TarjetaAccionable (el contenedor entero es el
- * botón Añadir); esta hoja no dibuja cajas propias. Colores solo con tokens. */
+ * lista de preguntas puede tener cientos de tarjetas. Las tarjetas son TarjetaAccionable (el contenedor entero es el
+ * botón Añadir) y no llevan recuadro: del prototipo se toma lo que informa (tipo, filtro, enunciado, distribución) y
+ * el marco es la propia biblioteca. Colores solo con tokens; el tipo de pregunta, con los suyos (--tipo-*). */
 
 /* La zona es un Panel del kit con alto tope: el cuerpo es el dueño del scroll de la zona y lo último queda
    alcanzable aunque la zona sea pegajosa (C4). Quien monta la zona puede fijar --tablero-alto-zona. */
@@ -59,23 +60,90 @@
 .tablero-bib-grupos {
   display: flex;
   flex-direction: column;
-  gap: var(--pulso-space-3);
+  gap: var(--pulso-space-2);
+}
+
+.tablero-bib-grupo {
+  min-width: 0;
 }
 
 .tablero-bib-grupo-tit {
   display: flex;
   align-items: baseline;
   gap: var(--pulso-space-2);
-  margin: var(--pulso-space-1) 0 var(--pulso-space-1);
+  min-width: 0;
+  margin: 0;
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-  color: var(--pulso-text-muted);
+  line-height: 1.3;
+  color: var(--pulso-text-soft);
 }
 
 .tablero-bib-grupo-tit small {
+  flex: none;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--pulso-text-muted);
+  font-weight: var(--pulso-weight-medium);
+  color: var(--pulso-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* Familias de la pestaña Bloques: su título no pliega ni se pega. */
+.tablero-bib-grupo > .tablero-bib-grupo-tit {
+  padding: var(--pulso-space-2) 0 var(--pulso-space-1);
+}
+
+/* El nombre de la sección pliega su lista. Es texto con su flecha, sin caja: la fila entera de la cabecera responde. */
+.tablero-bib-grupo-plegar {
+  appearance: none;
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tablero-bib-grupo-plegar:disabled {
+  cursor: default;
+}
+
+.tablero-bib-grupo-plegar:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+  border-radius: 2px;
+}
+
+.tablero-bib-grupo-flecha {
+  flex: none;
+  margin-top: 1px;
+  color: var(--pulso-text-faint);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-bib-grupo-plegar[aria-expanded="false"] > .tablero-bib-grupo-flecha {
+  transform: rotate(-90deg);
+}
+
+.tablero-bib-grupo-plegar:disabled > .tablero-bib-grupo-flecha {
+  visibility: hidden;
+}
+
+.tablero-bib-grupo-nombre {
+  min-width: 0;
+  overflow-wrap: break-word;
+}
+
+@media (hover: hover) {
+  .tablero-bib-grupo-plegar:not(:disabled):hover {
+    color: var(--pulso-text);
+  }
 }
 
 .tablero-bib-lista {
@@ -87,141 +155,307 @@
   gap: 2px;
 }
 
-/* Pregunta: una fila de lista de datos. El ícono del tipo, el enunciado en hasta dos renglones, la marca de filtro
-   y el signo de añadir, que aparece al pasar por la fila. Sin caja ni filete: la jerarquía la da la alineación. */
+/* --- Tarjeta de una pregunta ------------------------------------------------------ */
+
+/* Sin recuadro propio: la biblioteca ya es su marco. El cuerpo (tipo y marcas, enunciado y distribución) a la
+   izquierda y el asa a la derecha, centrada en el alto. Al pasar el puntero cambia el fondo, sin sombra ni salto;
+   el fondo sobresale del texto para que el texto quede alineado con la cabecera de la sección. */
 .tablero-bib-pregunta.pulso-tarjeta-accionable {
-  display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto 18px;
-  align-items: start;
+  display: flex;
+  align-items: center;
   gap: var(--pulso-space-2);
   margin-inline: calc(-1 * var(--pulso-space-2));
-  padding-block: var(--pulso-space-1);
-  padding-inline: var(--pulso-space-2);
+  padding: 6px var(--pulso-space-2) var(--pulso-space-2);
 }
 
-/* La fila también se arrastra al lienzo o a una casilla del panel. */
+.tablero-bib-pregunta-cuerpo {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 3px;
+  min-width: 0;
+}
+
+.tablero-bib-pregunta-marcas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 2px var(--pulso-space-3);
+  min-width: 0;
+}
+
+/* El tipo de la pregunta: su ícono y una línea fina de texto con el color de su tipo, sin relleno. Celeste una
+   opción y escala, verde varias opciones, morado numérica. */
+.tablero-bib-tipo {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-regular);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.tablero-bib-tipo > .tablero-icono-tipo {
+  width: 13px;
+  height: 13px;
+  border-radius: 0;
+  background: none;
+}
+
+.tablero-bib-tipo[data-tono="so"] { color: var(--tipo-so-fg); }
+.tablero-bib-tipo[data-tono="sm"] { color: var(--tipo-sm-fg); }
+.tablero-bib-tipo[data-tono="int"] { color: var(--tipo-int-fg); }
+.tablero-bib-tipo[data-tono="so"] > .tablero-icono-tipo { color: color-mix(in srgb, var(--tipo-so-fg) 55%, var(--tipo-so-border)); }
+.tablero-bib-tipo[data-tono="sm"] > .tablero-icono-tipo { color: color-mix(in srgb, var(--tipo-sm-fg) 55%, var(--tipo-sm-border)); }
+.tablero-bib-tipo[data-tono="int"] > .tablero-icono-tipo { color: color-mix(in srgb, var(--tipo-int-fg) 55%, var(--tipo-int-border)); }
+
+.tablero-bib-filtro,
+.tablero-bib-enpagina {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-regular);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.tablero-bib-filtro {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-bib-enpagina {
+  color: var(--pulso-text-faint);
+}
+
+/* La tarjeta se arrastra al lienzo o a una casilla del panel: toda ella lleva la mano. */
 .tablero-accion.tablero-bib-pregunta-accion {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.35;
+  color: var(--pulso-text);
   cursor: grab;
+}
+
+.tablero-bib-pregunta.is-arrastrando {
+  opacity: 0.45;
 }
 
 .tablero-bib-pregunta.is-arrastrando .tablero-bib-pregunta-accion {
   cursor: grabbing;
 }
 
-.tablero-bib-pregunta-accion {
-  grid-column: 2;
-  padding-top: 2px;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-medium);
-  line-height: 1.35;
-  color: var(--pulso-text);
-}
-
+/* Un enunciado largo ocupa hasta tres renglones y queda entero en `title`. */
 .tablero-bib-pregunta-rot {
   overflow-wrap: break-word;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 3;
   overflow: hidden;
 }
 
-.tablero-bib-filtro {
-  grid-column: 3;
-  display: inline-grid;
-  place-items: center;
-  height: 20px;
-  color: var(--module-accent, var(--pulso-primary));
+/* Con rótulo propio, el enunciado va debajo en una línea. */
+.tablero-bib-pregunta:has(.tablero-bib-pregunta-enun) .tablero-bib-pregunta-rot {
+  -webkit-line-clamp: 2;
 }
 
-.tablero-bib-anadir {
-  grid-column: 4;
+.tablero-bib-pregunta-enun {
+  overflow: hidden;
+  font-size: var(--pulso-type-eyebrow-size);
+  line-height: 1.3;
+  color: var(--pulso-text-faint);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* El asa aparece al pasar por la tarjeta o al enfocarla: en reposo la lista es solo texto y cifras. */
+.tablero-bib-asa {
   display: inline-grid;
+  flex: none;
   place-items: center;
-  width: 18px;
-  height: 20px;
-  color: var(--module-accent, var(--pulso-primary));
+  width: 14px;
+  color: var(--pulso-text-faint);
   opacity: 0;
   transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+  pointer-events: none;
 }
 
-:is(.tablero-bib-pregunta, .tablero-bib-tipo-tarjeta):has(.pulso-tarjeta-accionable__principal:hover) .tablero-bib-anadir,
-:is(.tablero-bib-pregunta, .tablero-bib-tipo-tarjeta):has(.pulso-tarjeta-accionable__principal:focus-visible) .tablero-bib-anadir {
+.tablero-bib-pregunta:has(.pulso-tarjeta-accionable__principal:hover) .tablero-bib-asa,
+.tablero-bib-pregunta:has(.pulso-tarjeta-accionable__principal:focus-visible) .tablero-bib-asa {
   opacity: 1;
 }
 
-/* Bloques: dos columnas de tarjetas pares, con la maqueta del tipo arriba y su nombre al pie. El alto es el mismo en
-   todas las familias y alcanza para un nombre de dos renglones. */
+/* --- Distribución de las respuestas ---------------------------------------------- */
+
+/* Tira apilada (una opción, escala): la pista existe siempre; los tramos llegan con las cifras. */
+.tablero-bib-dist {
+  display: flex;
+  gap: 1px;
+  min-width: 0;
+  height: 7px;
+  margin-top: 2px;
+  overflow: hidden;
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface-3);
+}
+
+.tablero-bib-dist > i {
+  display: block;
+  flex: 1 1 0;
+  min-width: 2px;
+  background: var(--pulso-data-seq-5);
+}
+
+.tablero-bib-dist > i[data-i="1"] { background: var(--pulso-data-seq-3); }
+.tablero-bib-dist > i[data-i="2"] { background: var(--pulso-data-seq-4); }
+.tablero-bib-dist > i[data-i="3"] { background: var(--pulso-data-seq-2); }
+.tablero-bib-dist > i[data-i="4"] { background: var(--pulso-data-seq-1); }
+.tablero-bib-dist > i[data-i="5"] { background: var(--pulso-data-seq-0); }
+
+/* Lo que el estudio no publica (opciones con pocos casos) queda en el tono de la pista. */
+.tablero-bib-dist > i.is-resto {
+  background: transparent;
+}
+
+/* Columnas ordenadas (varias opciones): cada opción con su alto; la pista es la línea de base. */
+.tablero-bib-dist[data-forma="columnas"] {
+  align-items: flex-end;
+  gap: 2px;
+  height: 18px;
+  border-radius: 0;
+  background: none;
+  box-shadow: inset 0 -1px 0 var(--pulso-border);
+}
+
+.tablero-bib-dist[data-forma="columnas"] > i,
+.tablero-bib-dist[data-forma="columnas"] > i[data-i] {
+  max-width: 14px;
+  border-radius: 2px 2px 0 0;
+  background: var(--module-accent, var(--pulso-primary));
+  opacity: 0.85;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .tablero-bib-dist[data-estado="lista"] > i {
+    animation: tablero-bib-dist-entra var(--motion-dur-fast) var(--motion-ease-out) both;
+  }
+}
+
+@keyframes tablero-bib-dist-entra {
+  from { opacity: 0; }
+}
+
+/* --- Bloques ---------------------------------------------------------------------- */
+
+/* Dos columnas de tarjetas pares: la maqueta del tipo en su caja y, debajo, su nombre y el tamaño con que nace. Un
+   solo marco por tarjeta (la caja de la maqueta). El alto es el mismo en todas las familias y alcanza para un nombre
+   de dos renglones. */
 .tablero-bib-tipos {
   list-style: none;
   margin: 0;
   padding: 0;
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  grid-auto-rows: 112px;
+  grid-auto-rows: 108px;
   gap: var(--pulso-space-2);
 }
 
 .tablero-bib-tipo-tarjeta.pulso-tarjeta-accionable {
   display: flex;
   flex-direction: column;
-  overflow: hidden;
-  border-radius: var(--pulso-control-radius);
+  gap: var(--pulso-space-1);
 }
 
-/* Fichas planas: al pasar el puntero cambia el borde, sin sombra ni salto. */
+/* La tarjeta responde en la caja de su maqueta, no con un fondo detrás de todo. */
 .tablero-bib-tipo-tarjeta.pulso-tarjeta-accionable:has(.pulso-tarjeta-accionable__principal:hover) {
-  box-shadow: none;
-  transform: none;
+  background-color: transparent;
 }
 
 .tablero-bib-tipo-vista {
   display: grid;
-  flex: 1 1 auto;
-  align-content: center;
-  min-height: 0;
-  padding: var(--pulso-space-2) var(--pulso-space-3) 0;
+  flex: none;
+  place-items: center;
+  height: 60px;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-control-radius);
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-bib-tipo-tarjeta:has(.pulso-tarjeta-accionable__principal:hover) > .tablero-bib-tipo-vista {
+  box-shadow: inset 0 0 0 1px var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-bib-tipo-vista > .tablero-maqueta {
+  width: auto;
+  height: 100%;
 }
 
 .tablero-bib-tipo-pie {
   display: flex;
-  padding: var(--pulso-space-1) var(--pulso-space-3) var(--pulso-space-2);
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+  padding: 0 2px;
   font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-weight-medium);
   line-height: 1.25;
   color: var(--pulso-text);
 }
 
-/* El signo de añadir, sobre la esquina de la tarjeta: aparece al pasar o con el foco, como en las preguntas. */
+.tablero-bib-tipo-tamano {
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-regular);
+  color: var(--pulso-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* El signo de añadir, sobre la esquina de la maqueta: aparece al pasar o con el foco. */
+.tablero-bib-anadir {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  color: var(--module-accent, var(--pulso-primary));
+  opacity: 0;
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
 .tablero-bib-tipo-tarjeta > .tablero-bib-anadir {
   position: absolute;
   top: var(--pulso-space-1);
   right: var(--pulso-space-1);
-  width: 20px;
-  border-radius: 4px;
-  background: var(--module-accent-soft, var(--pulso-primary-soft));
   pointer-events: none;
 }
 
-/* La que queda sola en su renglón ocupa las dos columnas: la maqueta en el ancho de una y el nombre al lado. */
-.tablero-bib-tipo-tarjeta.pulso-tarjeta-accionable.is-ancha {
-  grid-column: 1 / -1;
-  flex-direction: row;
-  align-items: center;
+.tablero-bib-tipo-tarjeta:has(.pulso-tarjeta-accionable__principal:hover) .tablero-bib-anadir,
+.tablero-bib-tipo-tarjeta:has(.pulso-tarjeta-accionable__principal:focus-visible) .tablero-bib-anadir {
+  opacity: 1;
 }
 
-.tablero-bib-tipo-tarjeta.is-ancha > .tablero-bib-tipo-vista {
-  flex: 0 0 calc((100% - var(--pulso-space-2)) / 2);
-  padding-bottom: var(--pulso-space-2);
+/* --- Búsqueda sin resultados ------------------------------------------------------ */
+
+/* El estado vacío del kit en columna, al ancho de la biblioteca: el texto parte línea entre palabras. */
+.tablero-bib-vacio.pulso-estado-vacio {
+  margin-top: var(--pulso-space-2);
+  padding-inline: var(--pulso-space-3);
 }
 
-.tablero-bib-tipo-tarjeta.is-ancha > .tablero-bib-tipo-pie {
-  padding-block: var(--pulso-space-2);
-  padding-inline-start: var(--pulso-space-2);
+.tablero-bib-vacio .pulso-estado-vacio-texto {
+  width: 100%;
+}
+
+.tablero-bib-vacio .pulso-estado-vacio-titulo {
+  overflow-wrap: anywhere;
 }
 
 .tablero-bib-vacio-acciones {
-  display: inline-flex;
-  flex-wrap: wrap;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
   gap: var(--pulso-space-1);
 }
 
@@ -229,4 +463,13 @@
   margin: 0;
   font-size: var(--pulso-type-body-size);
   color: var(--pulso-text-muted);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-bib-grupo-flecha,
+  .tablero-bib-asa,
+  .tablero-bib-anadir,
+  .tablero-bib-tipo-vista {
+    transition: none;
+  }
 }

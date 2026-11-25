@@ -1,0 +1,55 @@
+/** El tirador de tamaño con los límites de la tabla de capacidad: se detiene, dice por qué o pasa a la alternativa. */
+import { describe, expect, it } from "vitest";
+
+import { CAPACIDAD, tamanoMinimo } from "../../modelo/capacidadDeTipos";
+import { CATALOGO } from "../../modelo/catalogo";
+import type { Bloque, TipoBloque } from "../../modelo/tipos";
+import { textoDeAlternativa, tiradorConLimites } from "./limitesDelTirador";
+
+const bloque = (tipo: TipoBloque, ancho: number, alto: number, col = 0, fila = 0): Pick<Bloque, "tipo" | "posicion"> => ({ tipo, posicion: { col, fila, ancho, alto } });
+
+describe("tirador de tamaño", () => {
+  it("mientras el tamaño cabe, el gesto pasa tal cual y no hay pista", () => {
+    expect(tiradorConLimites(bloque("barras", 6, 8), "se", -2, -3)).toEqual({ dc: -2, df: -3, alternativa: null, pista: null });
+  });
+
+  it("se detiene en el mínimo de la tabla, no en el del catálogo, y dice la frase de la tabla", () => {
+    // Líneas: el catálogo deja 4 columnas; la tabla pide 5.
+    expect(CATALOGO.lineas.minAncho).toBeLessThan(tamanoMinimo("lineas").ancho);
+    const r = tiradorConLimites(bloque("lineas", 8, 7), "e", -6, 0);
+    expect(8 + r.dc).toBe(tamanoMinimo("lineas").ancho);
+    expect(r).toMatchObject({ alternativa: null, pista: CAPACIDAD.lineas.causaDeTamano });
+  });
+
+  it("con el asa izquierda y la superior también se detiene en el mínimo", () => {
+    const izquierda = tiradorConLimites(bloque("tabla", 8, 6, 2), "w", 7, 0);
+    expect(8 - izquierda.dc).toBe(tamanoMinimo("tabla").ancho);
+    const arriba = tiradorConLimites(bloque("tabla", 8, 6, 0, 4), "n", 0, 5);
+    expect(6 - arriba.df).toBe(tamanoMinimo("tabla").alto);
+    expect(arriba.pista).toBe(CAPACIDAD.tabla.causaDeTamano);
+  });
+
+  it("una dona pasa a barras más allá de su mínimo y se achica hasta el mínimo de las barras", () => {
+    const m = tamanoMinimo("dona");
+    const justo = tiradorConLimites(bloque("dona", 4, 8), "s", 0, m.alto - 8);
+    expect(justo).toMatchObject({ alternativa: null, pista: null });
+    const pasa = tiradorConLimites(bloque("dona", 4, 8), "s", 0, m.alto - 8 - 1);
+    expect(pasa).toMatchObject({ alternativa: "barras", pista: "A este tamaño pasa a ser barras." });
+    expect(8 + pasa.df).toBe(m.alto - 1);
+    const lejos = tiradorConLimites(bloque("dona", 4, 8), "s", 0, -20);
+    expect(lejos.alternativa).toBe("barras");
+    expect(8 + lejos.df).toBe(tamanoMinimo("barras").alto);
+  });
+
+  it("solo cuenta el lado que mueve el asa: un bloque guardado por debajo de su mínimo no cambia solo", () => {
+    // Una dona de 4 filas (menos que su mínimo) que se ensancha no pasa a barras ni crece en alto.
+    expect(tiradorConLimites(bloque("dona", 4, 4), "e", 2, 0)).toEqual({ dc: 2, df: 0, alternativa: null, pista: null });
+    // Y si se le alarga un poco, sigue siendo dona.
+    expect(tiradorConLimites(bloque("dona", 4, 4), "s", 0, 1)).toMatchObject({ alternativa: null, pista: null });
+  });
+
+  it("la frase de la alternativa nombra el tipo como se escribe dentro de una frase", () => {
+    expect(textoDeAlternativa("areas")).toBe("A este tamaño pasa a ser áreas ordenadas.");
+    expect(textoDeAlternativa("escala")).toBe("A este tamaño pasa a ser escala.");
+  });
+});

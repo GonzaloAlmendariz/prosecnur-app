@@ -9,7 +9,9 @@ import { useSeleccionStore } from "../estado/useSeleccionStore";
 import { useTableroStore } from "../estado/useTableroStore";
 import type { Tablero } from "../modelo/tipos";
 import { tableroDePrueba } from "../recorridos/recorridosDePrueba";
-import { MenuBloque } from "./MenuBloque";
+import { reiniciarGaleria, useGaleriaStore } from "./galeria/panelDeTipos";
+import { usePestanaDelInspector } from "./inspector/usePestanaDelInspector";
+import { MenuBloque, tieneGaleriaDeTipos } from "./MenuBloque";
 
 vi.mock("../../../../api/dashboardTablero", async (original) => ({
   ...(await original<typeof import("../../../../api/dashboardTablero")>()),
@@ -111,5 +113,33 @@ describe("menú del bloque: otra página", () => {
     elegir("Copiar");
     expect(useToasterStore.getState().toasts[0].mensaje).toBe('2 bloques copiados a "Comparaciones"');
     expect(documento().recorridos).toBe(t0.recorridos);
+  });
+});
+
+describe("menú del bloque: tipo de gráfico", () => {
+  afterEach(() => reiniciarGaleria());
+
+  it("en un bloque con pregunta es una sola opción, con su atajo, que pide abrir el panel de tipos", () => {
+    abrir(["b_sexo"]);
+    const tipo = opciones().find((b) => b.textContent?.startsWith("Tipo de gráfico"));
+    expect(tipo?.textContent).toBe("Tipo de gráficoT");
+    expect(useGaleriaStore.getState().pedido).toBeNull();
+    act(() => tipo?.click());
+    // Ya no hay una lista de tipos en texto: el tipo se elige en el panel, con sus cifras y sus límites.
+    expect(cerrar).toHaveBeenCalledWith(true);
+    expect(useGaleriaStore.getState().pedido).toBe("abrir");
+    expect(usePestanaDelInspector.getState().pestana).toBe("datos");
+  });
+
+  it("un bloque sin pregunta no la ofrece", () => {
+    abrir(["b_nota"]);
+    expect(opciones().some((b) => b.textContent?.startsWith("Tipo de gráfico"))).toBe(false);
+    expect(tieneGaleriaDeTipos({ tipo: "barras", consulta: null })).toBe(false);
+    expect(tieneGaleriaDeTipos({ tipo: "fila_cifras", consulta: t0.paginas.flatMap((p) => p.bloques).find((b) => b.id === "b_sexo")!.consulta })).toBe(false);
+  });
+
+  it("con varios bloques no se ofrece", () => {
+    abrir(["b_mapa", "b_sexo"]);
+    expect(opciones().some((b) => b.textContent?.startsWith("Tipo de gráfico"))).toBe(false);
   });
 });

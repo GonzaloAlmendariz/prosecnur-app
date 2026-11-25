@@ -1,0 +1,99 @@
+/**
+ * Los límites de cada tipo en el tirador de tamaño (decisión del dueño, 2026-11-25; auditoría del editor, E27, E28 y
+ * E30): el tirador lee el mínimo de la tabla de capacidad (`modelo/capacidadDeTipos.ts`, `tamanoMinimo` y
+ * `alAchicar`) y no el del catálogo.
+ *
+ * - Hasta el mínimo, el bloque toma el tamaño que pide el puntero.
+ * - Más allá del mínimo, si el tipo tiene a qué pasar (una dona pasa a barras, un radar a escala, un mapa a la lista de
+ *   áreas), el bloque sigue achicándose hasta el mínimo de esa alternativa y la pista dice a qué pasa. Soltar ahí
+ *   cambia el tipo; soltar antes conserva el gráfico.
+ * - Si no tiene alternativa, el bloque se detiene en el mínimo y la pista es la frase de la tabla.
+ * - Solo cuentan los lados que mueve el asa. Un bloque guardado por debajo de su mínimo no crece ni cambia solo: su
+ *   piso es el tamaño que ya tiene.
+ *
+ * Ningún número ni frase propia: los mínimos, las alternativas y las causas son los de la tabla. Lo único que se
+ * escribe aquí es "A este tamaño pasa a ser", que nombra el tipo que la tabla devuelve.
+ *
+ * Archivo puro: sin React ni stores.
+ */
+
+import { alAchicar, CAPACIDAD, tamanoMinimo, type Cantidades, type Celda } from "../../modelo/capacidadDeTipos";
+import { CATALOGO } from "../../modelo/catalogo";
+import type { Asa } from "../../modelo/operaciones";
+import { TABLERO_COLUMNAS, type Bloque, type TipoBloque } from "../../modelo/tipos";
+
+export type TiradorConLimites = {
+  /** El gesto ya acotado, en columnas y filas, listo para `previaDeTamano`. */
+  dc: number;
+  df: number;
+  /** El tipo al que pasa el bloque si se suelta aquí; `null` si conserva el suyo. */
+  alternativa: TipoBloque | null;
+  /** Frase junto a la medida; `null` mientras el tamaño pedido cabe. */
+  pista: string | null;
+};
+
+/** "A este tamaño pasa a ser barras.": el nombre del tipo, como se escribe dentro de una frase. */
+export function textoDeAlternativa(tipo: TipoBloque): string {
+  return `A este tamaño pasa a ser ${CATALOGO[tipo].nombre.toLowerCase()}.`;
+}
+
+type Ejes = { ancho: boolean; alto: boolean };
+
+const ejesDe = (asa: Asa): Ejes => ({ ancho: asa.includes("e") || asa.includes("w"), alto: asa.includes("n") || asa.includes("s") });
+
+/** El tamaño que pide el puntero, sin mínimos: solo los bordes de la página (12 columnas, fila 0) y una celda. */
+function tamanoPedido(p: Bloque["posicion"], asa: Asa, dc: number, df: number): Celda {
+  let { ancho, alto } = p;
+  if (asa.includes("e")) ancho = Math.min(TABLERO_COLUMNAS - p.col, p.ancho + dc);
+  if (asa.includes("w")) ancho = Math.min(p.col + p.ancho, p.ancho - dc);
+  if (asa.includes("s")) alto = p.alto + df;
+  if (asa.includes("n")) alto = Math.min(p.fila + p.alto, p.alto - df);
+  return { ancho: Math.max(1, ancho), alto: Math.max(1, alto) };
+}
+
+/** El gesto que deja el bloque en `celda`, en los lados que mueve el asa. */
+function gestoHasta(p: Bloque["posicion"], asa: Asa, celda: Celda, dc: number, df: number): { dc: number; df: number } {
+  return {
+    dc: asa.includes("e") ? celda.ancho - p.ancho : asa.includes("w") ? p.ancho - celda.ancho : dc,
+    df: asa.includes("s") ? celda.alto - p.alto : asa.includes("n") ? p.alto - celda.alto : df,
+  };
+}
+
+export function tiradorConLimites(bloque: Pick<Bloque, "tipo" | "posicion">, asa: Asa, dc: number, df: number, cantidades: Cantidades = {}): TiradorConLimites {
+  const p = bloque.posicion;
+  const ejes = ejesDe(asa);
+  const minimo = tamanoMinimo(bloque.tipo);
+  const pedido = tamanoPedido(p, asa, dc, df);
+  // El piso de cada lado: el mínimo del tipo, o el tamaño que ya tiene si se guardó por debajo.
+  const piso: Celda = { ancho: Math.min(minimo.ancho, p.ancho), alto: Math.min(minimo.alto, p.alto) };
+  const pasa = (ejes.ancho && pedido.ancho < piso.ancho) || (ejes.alto && pedido.alto < piso.alto);
+  if (!pasa) return { dc, df, alternativa: null, pista: null };
+
+  // El lado que no se mueve no decide: se mira como si cumpliera el mínimo.
+  const enLosEjes = (c: Celda): Celda => ({ ancho: ejes.ancho ? c.ancho : Math.max(p.ancho, minimo.ancho), alto: ejes.alto ? c.alto : Math.max(p.alto, minimo.alto) });
+  const respuesta = alAchicar(bloque.tipo, enLosEjes(pedido), cantidades);
+  if (respuesta.permitido) return { dc, df, alternativa: null, pista: null };
+
+  // Con alternativa, el bloque se achica hasta el mínimo de ella.
+  const conAlternativa = respuesta.alternativa ?? alternativaHastaSuMinimo(bloque.tipo, enLosEjes(pedido), cantidades);
+  if (conAlternativa) {
+    const suMinimo = tamanoMinimo(conAlternativa);
+    const celda = { ancho: Math.max(pedido.ancho, suMinimo.ancho), alto: Math.max(pedido.alto, suMinimo.alto) };
+    return { ...gestoHasta(p, asa, celda, dc, df), alternativa: conAlternativa, pista: textoDeAlternativa(conAlternativa) };
+  }
+
+  const celda = { ancho: Math.max(pedido.ancho, piso.ancho), alto: Math.max(pedido.alto, piso.alto) };
+  return { ...gestoHasta(p, asa, celda, dc, df), alternativa: null, pista: respuesta.causa };
+}
+
+/**
+ * Cuando el puntero baja incluso del mínimo de la alternativa, `alAchicar` ya no la devuelve (no cabe): se pregunta
+ * otra vez con la celda puesta en ese mínimo, para que el bloque se detenga ahí siendo la alternativa.
+ */
+function alternativaHastaSuMinimo(tipo: TipoBloque, celda: Celda, cantidades: Cantidades): TipoBloque | null {
+  const otra = CAPACIDAD[tipo].siNoCabe;
+  if (!otra) return null;
+  const suMinimo = tamanoMinimo(otra);
+  const respuesta = alAchicar(tipo, { ancho: Math.max(celda.ancho, suMinimo.ancho), alto: Math.max(celda.alto, suMinimo.alto) }, cantidades);
+  return respuesta.permitido ? null : respuesta.alternativa;
+}

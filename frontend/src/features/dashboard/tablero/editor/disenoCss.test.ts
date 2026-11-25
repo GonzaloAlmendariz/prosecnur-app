@@ -81,9 +81,9 @@ describe("controles de Diseño", () => {
     expect(regla(galeria, ".tablero-galeria-tipo.pulso-tarjeta-accionable.is-seleccionada {")).toMatch(/border-color: var\(--module-accent[\s\S]*box-shadow: inset 0 0 0 1px var\(--module-accent/);
   });
 
-  it("las tarjetas de bloques miden lo mismo en todas las familias y la impar ocupa el renglón", () => {
+  it("las tarjetas de bloques miden lo mismo en todas las familias, en una rejilla pareja", () => {
     expect(regla(biblioteca, ".tablero-bib-tipos {")).toMatch(/grid-auto-rows: \d+px/);
-    expect(regla(biblioteca, ".tablero-bib-tipo-tarjeta.pulso-tarjeta-accionable.is-ancha {")).toContain("grid-column: 1 / -1");
+    expect(biblioteca).not.toMatch(/\.is-ancha/);
   });
 });
 

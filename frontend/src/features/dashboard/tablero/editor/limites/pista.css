@@ -1,0 +1,14 @@
+/* La pista del tirador de tamaño (pistaDelTirador.ts): la frase de la tabla de capacidad delante de la medida, en la
+ * misma ficha oscura del bloque. Parte línea si el bloque es angosto; nunca sale de la celda. */
+
+.tablero-celda[data-pista-de-tamano] .tablero-celda-medida {
+  max-width: calc(100% - 2 * var(--pulso-space-3));
+  white-space: normal;
+  text-align: end;
+}
+
+.tablero-celda[data-pista-de-tamano] .tablero-celda-medida::before {
+  content: var(--tablero-pista-de-tamano);
+  margin-inline-end: var(--pulso-space-2);
+  font-weight: var(--pulso-weight-regular);
+}

@@ -1,21 +1,27 @@
-/* Encabezado de una sección de la biblioteca con el botón que añade todas sus preguntas. El nombre de la sección usa el
- * ancho que deja el botón y baja de renglón; si no caben los dos en la fila, el botón pasa abajo. */
+/* Cabecera de una sección de la biblioteca: su nombre (que pliega la lista), cuántas preguntas tiene y el botón que
+ * las añade todas. Queda pegada arriba del cuerpo mientras se recorre su lista, para saber siempre en qué sección se
+ * está. El nombre usa el ancho que deja el botón y baja de renglón; si no caben los dos, el botón pasa abajo. */
 
 .tablero-bib-grupo-cab {
+  position: sticky;
+  top: 0;
+  z-index: 2;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   column-gap: var(--pulso-space-2);
+  min-height: 32px;
+  padding: var(--pulso-space-1) 0;
+  background: var(--pulso-surface);
 }
 
 .tablero-bib-grupo-cab > .tablero-bib-grupo-tit {
   flex: 1 1 112px;
   min-width: 0;
-  overflow-wrap: break-word;
 }
 
-/* El botón se alinea con el texto de las filas, a la derecha del nombre o debajo: su relleno no lo mete hacia adentro. */
+/* El botón se alinea con el borde de las tarjetas, a la derecha del nombre o debajo: su relleno no lo mete hacia adentro. */
 .pulso-button.tablero-bib-grupo-anadir {
   flex: none;
   margin-inline: calc(-1 * var(--pulso-space-2));

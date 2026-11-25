@@ -168,7 +168,7 @@ describe("Inspector", () => {
     expect(host.querySelector("[role='switch']")?.getAttribute("aria-disabled") ?? host.querySelector<HTMLButtonElement>("[role='switch']")?.disabled).toBeTruthy();
   });
 
-  it("con un bloque: tres pestañas en una fila, galería de maquetas y cambio de tipo que conserva la pregunta", () => {
+  it("con un bloque: tres pestañas en una fila y las casillas de la pregunta, comparar y filtro", () => {
     preparar();
     useSeleccionStore.getState().seleccionar("b_sexo");
     const r = resultadoDePrueba("frecuencia", 1283, [
@@ -179,13 +179,7 @@ describe("Inspector", () => {
     const tabs = [...host.querySelectorAll("[role='tab']")].map((t) => t.textContent);
     // E4: la pestaña Interacción (carril A) se suma a Datos y Formato.
     expect(tabs).toEqual(["Datos", "Formato", "Interacción"]);
-    const opciones = [...host.querySelectorAll(".tablero-galeria-tipo")];
-    expect(opciones.length).toBeGreaterThan(3);
-    // Cada tipo lleva su maqueta dibujada, no el bloque real encogido: ni marco de bloque ni cifras del estudio.
-    const dona = opciones.find((o) => o.textContent?.includes("Dona"));
-    expect(dona?.querySelector('.tablero-maqueta[data-tipo="dona"] svg')).not.toBeNull();
-    expect(host.querySelector(".tablero-galeria .tb-bloque"), "la galería no monta bloques reales").toBeNull();
-    expect(host.querySelector(".tablero-galeria")?.textContent).not.toContain("50.0");
+    // La galería de tipos vive en su propio panel (`galeria/GaleriaFlotante.test.tsx` cubre sus tarjetas y el cambio de tipo).
     // Arriba de todo, los tres roles del gráfico en casillas con nombre; debajo, el tipo.
     const casillas = [...host.querySelectorAll<HTMLElement>(".tablero-roles > .tablero-rol")];
     expect(casillas.map((c) => c.querySelector(".tablero-rol-nombre")?.textContent)).toEqual(["Pregunta", "Comparar por", "Filtro"]);
@@ -198,14 +192,6 @@ describe("Inspector", () => {
     expect(casillas[2].querySelector(".tablero-rol-valor")?.textContent).toBe("Sin filtro");
     expect(casillas[2].querySelector("button")?.textContent).toBe("Elegir");
     expect([...host.querySelectorAll(".tablero-insp-sec-tit")].map((t) => t.textContent)).toEqual(["Tipo de gráfico"]);
-    const roles = host.querySelector(".tablero-roles")!;
-    expect(roles.compareDocumentPosition(host.querySelector(".tablero-galeria")!) & Node.DOCUMENT_POSITION_FOLLOWING, "las casillas van antes que la galería").toBeTruthy();
-    expect(host.querySelector(".tablero-galeria-tipo.is-seleccionada")?.textContent).toContain("Barras");
-    act(() => boton("Dona")?.click());
-    const b = useTableroStore.getState().documento?.paginas[0].bloques[0];
-    expect(b?.tipo).toBe("dona");
-    expect(b?.consulta?.variables).toEqual(["E2_sex"]);
-    expect(b?.aspecto.titulo).toBe("¿Cuál es su sexo?");
   });
 
   it("Comparar por ofrece Sin comparar como primera opción, igual que Filtro ofrece Sin filtro", () => {
@@ -313,28 +299,6 @@ describe("correcciones del QA de E2", () => {
     act(() => usePestanaDelInspector.getState().reiniciar());
   });
 
-  it("la galería muestra en la misma rejilla los tipos que no sirven, apagados, con su causa y sin poder elegirlos", () => {
-    preparar();
-    const doc = documento();
-    doc.paginas[0].bloques.push({ ...bloqueDePrueba("multiple", { medida: "multiple", variables: ["D1_information"] }, {}, "b_mul"), posicion: { col: 0, fila: 4, ancho: 4, alto: 8 } });
-    useTableroStore.setState({ documento: doc });
-    useSeleccionStore.getState().seleccionar("b_mul");
-    act(() => root.render(<Zona Componente="inspector" />));
-    expect(host.querySelector("[aria-label='Tipos que no sirven para esta pregunta']"), "no hay lista gris aparte").toBeNull();
-    const tarjetas = [...host.querySelectorAll<HTMLElement>(".tablero-galeria > .tablero-galeria-tipo")];
-    const dona = tarjetas.find((t) => t.textContent?.includes("Dona"));
-    expect(dona?.dataset.estado).toBe("apagada");
-    expect(dona?.querySelector('.tablero-maqueta')?.getAttribute("data-estado")).toBe("apagada");
-    expect(dona?.textContent, "la causa llega también al lector de pantalla").toContain("Las opciones suman más de 100 %");
-    const accion = dona?.querySelector<HTMLButtonElement>("button");
-    expect(accion?.getAttribute("aria-disabled")).toBe("true");
-    act(() => accion?.click());
-    expect(useTableroStore.getState().documento?.paginas[0].bloques.find((b) => b.id === "b_mul")?.tipo).toBe("multiple");
-    // Los que sí sirven van primero; los apagados, al final.
-    const estados = tarjetas.map((t) => t.dataset.estado === "apagada");
-    expect(estados.indexOf(true)).toBeGreaterThan(0);
-    expect(estados.slice(estados.indexOf(true)).every(Boolean)).toBe(true);
-  });
 });
 
 describe("inspector de E3: formato, color por valor, estantes y lo que el motor ya calcula", () => {
@@ -427,29 +391,6 @@ describe("QA de E3 en el inspector", () => {
     act(() => abrirPestanaDelInspector("formato"));
     expect((texto().match(/Color por valor/g) ?? []).length).toBe(1);
     act(() => usePestanaDelInspector.getState().reiniciar());
-  });
-});
-
-describe("E4: completar un radar desde la galería", () => {
-  it("con una escala, la tarjeta de Radar abre Completar; aplicar suma preguntas de la misma lista y cambia el tipo", () => {
-    preparar();
-    const doc = documento();
-    doc.paginas[0].bloques.push({ ...bloqueDePrueba("escala", { variables: ["A1_leg"] }, {}, "b_esc"), posicion: { col: 0, fila: 4, ancho: 8, alto: 6 } });
-    const f = { ...fuente, variables: [...fuente.variables.map((x) => (x.lista === "acuerdo" ? { ...x, tipo: "escala" as const } : x)), v("A3_int", "Pueden integrarse", "escala", "g2", { lista: "acuerdo" })] };
-    useTableroStore.setState({ documento: doc, fuente: f });
-    useSeleccionStore.getState().seleccionar("b_esc");
-    act(() => root.render(<Zona Componente="inspector" />));
-    const radar = [...host.querySelectorAll<HTMLElement>(".tablero-galeria-tipo")].find((t) => t.textContent?.startsWith("Radar"));
-    expect(radar?.dataset.estado).toBe("incompleta");
-    const completar = radar?.querySelector<HTMLButtonElement>("button");
-    expect(completar?.getAttribute("aria-expanded")).toBe("false");
-    act(() => completar?.click());
-    const switches = [...host.querySelectorAll<HTMLButtonElement>(".tablero-completar [role='switch']")];
-    expect(switches.length).toBe(2);
-    act(() => [...host.querySelectorAll<HTMLButtonElement>(".tablero-completar button")].find((b) => b.textContent === "Aplicar")?.click());
-    const b = useTableroStore.getState().documento?.paginas[0].bloques.find((x) => x.id === "b_esc");
-    expect(b?.tipo).toBe("radar");
-    expect(b?.consulta?.variables).toEqual(["A1_leg", "A7_trust", "A3_int"]);
   });
 });
 

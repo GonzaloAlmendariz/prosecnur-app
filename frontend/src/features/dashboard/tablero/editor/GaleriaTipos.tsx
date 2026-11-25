@@ -1,28 +1,29 @@
 /**
- * Galería de tipos de gráfico del bloque seleccionado (prototipo aprobado,
- * `galeria.js`; `22-v18-maq-hab-galeria`).
+ * Tipo de gráfico en el inspector (prototipo aprobado, `galeria.js`, `galeriaInspector`): los cuatro tipos que más
+ * sirven para la pregunta del bloque, en una fila, y "Todos los tipos", que abre el panel con todos, dibujados con
+ * las cifras del bloque (`galeria/GaleriaFlotante`).
  *
- * Cada opción es una maqueta dibujada para ese tipo (`maquetas/MaquetaDeTipo`),
- * no el bloque real encogido. Todas van en la misma rejilla de tres columnas,
- * con tres estados: elegida, disponible y no disponible. La que no sirve para
- * la pregunta se dibuja sin color y dice su causa al pasar el puntero o al
- * enfocarla (`modelo/compatibles.ts`); si le faltan preguntas de la misma
- * escala, su tarjeta abre "Completar". Solo se ofrecen los tipos que ya tienen
- * vista.
- *
- * La tarjeta entera es el botón (TarjetaAccionable); la elegida lleva
- * `aria-pressed`. La maqueta es decorativa: el nombre del tipo es el nombre
- * accesible.
+ * Aquí cada tipo lleva su pictograma (`maquetas/MaquetaDeTipo`): a este tamaño el bloque real reducido no se lee.
+ * La tarjeta entera es el botón; la elegida lleva `aria-pressed`. Qué se ofrece, qué se recomienda y qué límites
+ * tiene cada tipo lo decide `galeria/modeloGaleria.ts`; aquí solo se dibuja.
  */
 
-import { useId, useState } from "react";
+import { useMemo } from "react";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
-import { Tooltip } from "../../../../components/Tooltip";
+import { PulsoButton } from "../../../../components/PulsoButton";
+import { LayoutGrid } from "../../../../vendor/lucide-react";
+import { tituloDelBloque } from "../bloques/BloqueMarco";
 import { tieneVista } from "../bloques/registro";
-import { CATALOGO } from "../modelo/catalogo";
+import { useCapasVigentes } from "../estado/baseVigente";
+import { useBasesDelEstudio, useFuenteDeBase } from "../estado/useBases";
+import { useTableroStore } from "../estado/useTableroStore";
 import { tiposParaPregunta, type PerfilDePregunta } from "../modelo/compatibles";
-import type { Bloque, TipoBloque, VariableDeFuente } from "../modelo/tipos";
-import { CompletarTipo } from "./CompletarTipo";
+import type { Bloque, Tablero, TipoBloque, VariableDeFuente } from "../modelo/tipos";
+import { cambiarConContinuidad } from "./galeria/continuidadDeTipo";
+import { GaleriaFlotante } from "./galeria/GaleriaFlotante";
+import { galeriaDeTipos, sugeridos, type OpcionDeTipo } from "./galeria/modeloGaleria";
+import { alternarGaleriaDeTipos, ATAJO_DE_TIPOS } from "./galeria/panelDeTipos";
+import { useCargasDeLaGaleria } from "./galeria/useCargasDeLaGaleria";
 import { MaquetaDeTipo } from "./maquetas/MaquetaDeTipo";
 import "./galeria.css";
 
@@ -45,78 +46,75 @@ export function opcionesDeGaleria(perfil: PerfilDePregunta, conVista: (t: TipoBl
   return tiposParaPregunta(perfil).filter((t) => conVista(t.tipo));
 }
 
-/** Disponibles primero y, al final, los que no sirven para la pregunta: una sola rejilla. */
+/** Disponibles primero y, al final, los que no sirven para la pregunta. */
 export function ordenDeGaleria<T extends { causa: string | null }>(opciones: readonly T[]): T[] {
   return [...opciones.filter((o) => o.causa === null), ...opciones.filter((o) => o.causa !== null)];
 }
 
-export default function GaleriaTipos({ bloque, perfil, alElegir, completar }: GaleriaTiposProps) {
-  const opciones = ordenDeGaleria(opcionesDeGaleria(perfil));
-  const [completando, setCompletando] = useState<TipoBloque | null>(null);
-  const enCurso = completando ? opciones.find((o) => o.tipo === completando) : undefined;
-  const id = useId();
+/**
+ * Opciones de la pregunta del bloque, para los tipos con tope: las de la lista de su primera pregunta en la fuente
+ * (un bloque de varias preguntas las lleva todas con la misma lista). `null` si la fuente no trae la lista.
+ */
+export function opcionesDeLaPregunta(bloque: Pick<Bloque, "consulta">, variables: readonly VariableDeFuente[] | undefined): number | null {
+  const primera = bloque.consulta?.variables[0];
+  if (!primera) return null;
+  const n = variables?.find((v) => v.variable === primera)?.opciones.length ?? 0;
+  return n > 0 ? n : null;
+}
+
+export default function GaleriaTipos(props: GaleriaTiposProps) {
+  const documento = useTableroStore((s) => s.documento);
+  return documento ? <TiposDelBloque {...props} tablero={documento} /> : null;
+}
+
+function TiposDelBloque({ bloque, perfil, alElegir, completar, tablero }: GaleriaTiposProps & { tablero: Tablero }) {
+  const bases = useBasesDelEstudio();
+  const capas = useCapasVigentes(tablero);
+  const fuente = useFuenteDeBase(capas.base_datos);
+  // Mientras la fuente de la base no llega, la del estudio: la lista de opciones de una pregunta es la misma.
+  const delEstudio = useTableroStore((s) => s.fuente);
+  const opciones = opcionesDeLaPregunta(bloque, fuente?.variables ?? delEstudio?.variables);
+  // Las cifras del bloque, las mismas del lienzo (salen de su caché): lo que cada tipo dibujaría se cuenta en ellas.
+  const propias = useCargasDeLaGaleria(bloque, [bloque.tipo], perfil.tipo, true).porTipo.get(bloque.tipo)?.carga;
+  const resultado = propias?.estado === "listo" ? propias.resultado : null;
+  const candidatas = completar?.candidatas.length ?? 0;
+  const galeria = useMemo(() => galeriaDeTipos({ bloque, perfil, tablero, opciones, resultado, candidatas, conVista: tieneVista }), [bloque, perfil, tablero, opciones, resultado, candidatas]);
+  const aLaVista = sugeridos(galeria);
+  const elegir = (o: OpcionDeTipo) => {
+    if (o.estado === "disponible") cambiarConContinuidad(bloque.id, () => alElegir(o.tipo));
+  };
   return (
     <div className="tablero-galeria-marco">
       <ul className="tablero-galeria" data-qa-geometry-group={`tablero/galeria/${bloque.id}`} data-qa-geometry-contract="equal">
-        {opciones.map((o) => {
-          const elegido = o.tipo === bloque.tipo;
-          const nombre = CATALOGO[o.tipo].nombre;
-          const seCompleta = o.causa !== null && !!o.completar && !!completar && completar.candidatas.length > 0;
-          const apagada = o.causa !== null && !seCompleta;
-          const idCausa = `${id}-${o.tipo}`;
-          const accion = (
-            <AccionPrincipal
-              className="tablero-accion"
-              onClick={() => {
-                if (apagada) return;
-                if (seCompleta) setCompletando(o.tipo);
-                else alElegir(o.tipo);
-              }}
-              aria-pressed={seCompleta ? undefined : elegido}
-              aria-expanded={seCompleta ? completando === o.tipo : undefined}
-              aria-disabled={apagada || undefined}
-              aria-describedby={o.causa ? idCausa : undefined}
-            >
-              {nombre}
-            </AccionPrincipal>
-          );
+        {aLaVista.map((o) => {
+          const elegido = o.estado === "elegida";
           return (
-            <TarjetaAccionable
-              key={o.tipo}
-              as="li"
-              seleccionada={elegido}
-              deshabilitada={apagada}
-              className="tablero-galeria-tipo"
-              data-estado={elegido ? "elegida" : apagada ? "apagada" : seCompleta ? "incompleta" : "disponible"}
-              data-qa-geometry-member
-            >
+            <TarjetaAccionable key={o.tipo} as="li" seleccionada={elegido} className="tablero-galeria-tipo" data-estado={o.estado} data-qa-geometry-member>
               <span className="tablero-galeria-vista">
-                <MaquetaDeTipo tipo={o.tipo} estado={elegido ? "elegida" : o.causa !== null ? "apagada" : "disponible"} />
+                <MaquetaDeTipo tipo={o.tipo} estado={elegido ? "elegida" : "disponible"} />
               </span>
               <span className="tablero-galeria-pie">
-                {o.causa ? <Tooltip texto={o.causa} lado="top">{accion}</Tooltip> : accion}
-                {o.causa ? <span id={idCausa} className="pulso-sr-only">{o.causa}</span> : null}
+                <AccionPrincipal className="tablero-accion" onClick={() => elegir(o)} aria-pressed={elegido} title={o.nota ?? undefined}>
+                  {o.nombre}
+                </AccionPrincipal>
               </span>
             </TarjetaAccionable>
           );
         })}
       </ul>
-      {enCurso && enCurso.completar && completar ? (
-        <CompletarTipo
-          key={enCurso.tipo}
-          tipo={enCurso.tipo}
-          faltan={enCurso.completar}
-          yaTiene={completar.yaTiene}
-          tope={completar.tope}
-          candidatas={completar.candidatas}
-          rotulo={completar.rotulo}
-          alCancelar={() => setCompletando(null)}
-          alAplicar={(vars) => {
-            setCompletando(null);
-            completar.alCompletar(enCurso.tipo, vars);
-          }}
-        />
-      ) : null}
+      <PulsoButton variant="ghost" size="sm" className="tablero-galeria-todos" aria-haspopup="dialog" ayuda="Tipo de gráfico" atajo={ATAJO_DE_TIPOS} onClick={alternarGaleriaDeTipos}>
+        <LayoutGrid size={14} aria-hidden="true" />
+        Todos los tipos
+      </PulsoButton>
+      <GaleriaFlotante
+        bloque={bloque}
+        perfil={perfil}
+        galeria={galeria}
+        titulo={tituloDelBloque(bloque, capas.rotulos)}
+        base={bases.varias ? capas.base_datos : null}
+        alElegir={alElegir}
+        completar={completar}
+      />
     </div>
   );
 }

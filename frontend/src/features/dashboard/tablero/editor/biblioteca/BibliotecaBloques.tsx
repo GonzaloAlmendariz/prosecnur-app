@@ -1,18 +1,18 @@
 /**
- * Bloques de la biblioteca, por familia (prototipo aprobado,
- * `22-v14-maq-despues-biblioteca-bloques`). Solo los tipos que el estudio
- * ofrece y que ya tienen vista. La tarjeta entera es el botón "Añadir": crea
- * el bloque vacío al final de la página y la pregunta se elige en el inspector.
+ * Bloques de la biblioteca, por familia (prototipo aprobado, `22-v14-maq-despues-biblioteca-bloques`). Solo los tipos
+ * que el estudio ofrece y que ya tienen vista. Rejilla pareja de dos columnas: todas las tarjetas miden lo mismo, con
+ * la maqueta del tipo en su caja y, debajo, su nombre y el tamaño con que nace. Un solo marco por tarjeta: la caja de
+ * la maqueta. La tarjeta entera es el botón "Añadir":
+ * crea el bloque vacío al final de la página y la pregunta se elige en el inspector.
  */
 
 import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
-import { EstadoVacio } from "../../../../../components/EstadoVacio";
-import { PulsoButton } from "../../../../../components/PulsoButton";
-import { Plus, SearchX } from "../../../../../vendor/lucide-react";
+import { List, Plus } from "../../../../../vendor/lucide-react";
 import { tieneVista } from "../../bloques/registro";
 import type { TipoBloque } from "../../modelo/tipos";
 import { MaquetaDeTipo } from "../maquetas/MaquetaDeTipo";
 import { gruposDeBloques } from "./modeloBiblioteca";
+import { VacioDeBusqueda } from "./VacioDeBusqueda";
 
 export type BibliotecaBloquesProps = {
   conTerritorio: boolean;
@@ -26,15 +26,10 @@ export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alBorrarB
   const grupos = gruposDeBloques(conTerritorio, tieneVista, busqueda);
   if (!grupos.length) {
     return (
-      <EstadoVacio
-        icono={<SearchX size={18} />}
+      <VacioDeBusqueda
         titulo={`Ningún bloque coincide con "${busqueda.trim()}"`}
-        accion={
-          <span className="tablero-bib-vacio-acciones">
-            <PulsoButton size="sm" variant="secondary" onClick={alBorrarBusqueda}>Borrar búsqueda</PulsoButton>
-            <PulsoButton size="sm" variant="ghost" onClick={alBuscarEnPreguntas}>Buscar en Preguntas</PulsoButton>
-          </span>
-        }
+        alBorrar={alBorrarBusqueda}
+        otra={{ rotulo: "Buscar en Preguntas", icono: <List size={14} aria-hidden="true" />, alIr: alBuscarEnPreguntas }}
       />
     );
   }
@@ -44,11 +39,8 @@ export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alBorrarB
         <section key={g.familia} className="tablero-bib-grupo" aria-label={g.familia} data-qa-geometry-member>
           <h4 className="tablero-bib-grupo-tit">{g.familia}</h4>
           <ul className="tablero-bib-tipos" data-qa-geometry-group={`tablero/biblioteca/bloques/${g.familia}`} data-qa-geometry-contract="equal">
-            {g.tipos.map((e, i) => {
-              // Con cuenta impar, la última ocupa las dos columnas: es otra variante, fuera del grupo de tarjetas pares.
-              const ancha = i === g.tipos.length - 1 && i % 2 === 0;
-              return (
-              <TarjetaAccionable key={e.tipo} as="li" className={`tablero-bib-tipo-tarjeta${ancha ? " is-ancha" : ""}`} {...(ancha ? {} : { "data-qa-geometry-member": true })}>
+            {g.tipos.map((e) => (
+              <TarjetaAccionable key={e.tipo} as="li" variante="fila" className="tablero-bib-tipo-tarjeta" data-qa-geometry-member>
                 <span className="tablero-bib-tipo-vista">
                   <MaquetaDeTipo tipo={e.tipo} />
                 </span>
@@ -56,13 +48,16 @@ export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alBorrarB
                   <AccionPrincipal className="tablero-accion" onClick={() => alAnadir(e.tipo)} aria-label={`Añadir ${e.nombre}`}>
                     {e.nombre}
                   </AccionPrincipal>
+                  <small className="tablero-bib-tipo-tamano">
+                    <span aria-hidden="true">{`${e.ancho} × ${e.alto}`}</span>
+                    <span className="pulso-sr-only">{`${e.ancho} columnas por ${e.alto} filas`}</span>
+                  </small>
                 </span>
                 <span className="tablero-bib-anadir" aria-hidden="true">
                   <Plus size={14} />
                 </span>
               </TarjetaAccionable>
-              );
-            })}
+            ))}
           </ul>
         </section>
       ))}
