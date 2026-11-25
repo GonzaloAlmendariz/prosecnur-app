@@ -51,7 +51,7 @@ export function GaleriaMaquetas({ paso, indice, abierta, alCerrar, alElegir }: G
       alto="fijo"
       icon={<LayoutTemplate size={18} aria-hidden="true" />}
       title="Maqueta"
-      subtitle={modo === "nueva" ? `Lámina nueva después de la ${indice + 1}` : `Lámina ${indice + 1}`}
+      subtitle={modo === "nueva" ? `Escena nueva después de la ${indice + 1}` : `Escena ${indice + 1}`}
       closeLabel="Cerrar maquetas"
     >
       {abierta ? (

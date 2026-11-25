@@ -85,7 +85,7 @@ describe("revisión de los recorridos", () => {
     const rotulo = (v: string) => ({ M3_edu: "Nivel educativo", M4_employment: "Situación laboral" })[v] ?? v;
     const textos = avisos.map((a) => textoDelAviso(a, rotulo));
     expect(textos[0]).toBe("La cifra destacada toma una opción que el bloque ya no tiene.");
-    expect(textos[1]).toBe("La lámina compara por Nivel educativo, pero esa pregunta no es de respuesta única.");
+    expect(textos[1]).toBe("La escena compara por Nivel educativo, pero esa pregunta no es de respuesta única.");
     expect(textos[2]).toContain("comparar por Nivel educativo");
     expect(textos[3]).toContain("Nivel educativo");
     expect(textos[4]).toBe("Un gráfico propio del recorrido usa Situación laboral, que su base ya no tiene.");

@@ -139,7 +139,7 @@ export const PANEL_EXPOSITOR_RECORRIDO: PanelDeclarado = {
 /** Recorridos › el patrón de lámina del recorrido abierto (logo, pie, numeración y márgenes). */
 export const PANEL_PATRON_RECORRIDO: PanelDeclarado = {
   id: "patron",
-  label: "Patrón de lámina",
+  label: "Patrón de escena",
   clase: "popover",
 };
 

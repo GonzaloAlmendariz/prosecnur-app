@@ -151,7 +151,7 @@ describe("Publicación > Paquete", () => {
     // Los pasos de un recorrido son escenas, como en Recorridos y en el visor (QA desde el disco, 2026-11-24, defecto 6).
     expect(nodo.textContent).toContain("Resultados, escena 1");
     expect(nodo.textContent).not.toContain("Resultados, lámina");
-    expect(nodo.textContent).toContain("La imagen de la lámina ya no está en el proyecto.");
+    expect(nodo.textContent).toContain("La imagen de la escena ya no está en el proyecto.");
     act(() => boton("Ir a Recorridos")?.click());
     expect(onIrA).toHaveBeenCalledWith("recorridos");
   });

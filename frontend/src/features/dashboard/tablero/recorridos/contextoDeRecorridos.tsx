@@ -47,6 +47,6 @@ export function ProveedorDeRecorridos({ valor, children }: { valor: ContextoDeRe
 
 export function useContextoDeRecorridos(): ContextoDeRecorridos {
   const c = useContext(Contexto);
-  if (!c) throw new Error("Las láminas del editor se montan dentro de SeccionRecorridos.");
+  if (!c) throw new Error("Las escenas del editor se montan dentro de SeccionRecorridos.");
   return c;
 }

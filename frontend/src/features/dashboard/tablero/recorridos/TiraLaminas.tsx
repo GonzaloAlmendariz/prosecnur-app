@@ -73,7 +73,7 @@ function ItemDeTira({ recorrido, paso, indice, activa, alElegir }: { recorrido: 
         type="button"
         className="tablero-rec-tira-boton"
         aria-current={activa ? "true" : undefined}
-        aria-label={`Lámina ${indice + 1}: ${titular}${motivo ? `. ${motivo}` : ""}`}
+        aria-label={`Escena ${indice + 1}: ${titular}${motivo ? `. ${motivo}` : ""}`}
         title={motivo || undefined}
         onClick={alElegir}
         {...attributes}
@@ -116,14 +116,14 @@ export function TiraLaminas({ recorrido, elegida, alElegir, alMover, alDuplicar,
     }
   };
   return (
-    <nav className="tablero-rec-tira" aria-label="Láminas" onKeyDown={alTeclear}>
+    <nav className="tablero-rec-tira" aria-label="Escenas" onKeyDown={alTeclear}>
       <div className="tablero-rec-tira-cab">
-        <b>Láminas</b>
+        <b>Escenas</b>
         <span>
-          <PulsoButton variant="icon" size="sm" aria-label="Duplicar la lámina" ayuda="Duplicar la lámina" atajo={nombreDeAtajo("D")} onClick={alDuplicar}>
+          <PulsoButton variant="icon" size="sm" aria-label="Duplicar la escena" ayuda="Duplicar la escena" atajo={nombreDeAtajo("D")} onClick={alDuplicar}>
             <Copy size={15} aria-hidden="true" />
           </PulsoButton>
-          <PulsoButton variant="icon" size="sm" aria-label="Borrar la lámina" ayuda="Borrar la lámina" atajo="Supr" disabled={recorrido.pasos.length < 2} onClick={alBorrar}>
+          <PulsoButton variant="icon" size="sm" aria-label="Borrar la escena" ayuda="Borrar la escena" atajo="Supr" disabled={recorrido.pasos.length < 2} onClick={alBorrar}>
             <Trash2 size={15} aria-hidden="true" />
           </PulsoButton>
         </span>
@@ -140,7 +140,7 @@ export function TiraLaminas({ recorrido, elegida, alElegir, alMover, alDuplicar,
         </DndContext>
         <button type="button" className="tablero-rec-tira-nueva" onClick={alNueva}>
           <Plus size={16} aria-hidden="true" />
-          Nueva lámina
+          Nueva escena
         </button>
       </div>
     </nav>

@@ -9,7 +9,7 @@
  * tiene (contrato de escenas, 2.2). Mientras un paso tenga un aviso, el paquete no se arma
  * (`E_TABLERO_RECORRIDO`).
  *
- * El mensaje de R nombra variables y códigos internos; la tira y el panel de la lámina
+ * El mensaje de R nombra variables y códigos internos; la tira y el panel de la escena
  * lo dicen en llano con `textoDelAviso`, con el nombre de la pregunta que ve el usuario.
  *
  * Archivo puro: lo usan el cliente de la API y el editor.
@@ -133,7 +133,7 @@ export function textoDelAviso(aviso: AvisoDePaso, rotulo: (variable: string) => 
   const comparada = aviso.valor ? rotulo(aviso.valor) : "esa pregunta";
   switch (aviso.codigo) {
     case "filtro_sin_estado":
-      return `El filtro de ${pregunta} usa una categoría que la base ya no tiene: la lámina no tendría cifras.`;
+      return `El filtro de ${pregunta} usa una categoría que la base ya no tiene: la escena no tendría cifras.`;
     case "filtro_fuera_del_tope":
       return `El bloque ya combina dos preguntas: el filtro de ${pregunta} no se le aplica.`;
     case "filtro_fijo_prevalece":
@@ -145,18 +145,18 @@ export function textoDelAviso(aviso: AvisoDePaso, rotulo: (variable: string) => 
     case "enfasis_huerfano":
       return "La opción destacada ya no está en el bloque.";
     case "imagen_no_existe":
-      return "La imagen de la lámina ya no está en el proyecto.";
+      return "La imagen de la escena ya no está en el proyecto.";
     case "comparar_no_aplica":
-      if (aviso.motivo === "no_es_unica") return `La lámina compara por ${comparada}, pero esa pregunta no es de respuesta única.`;
-      if (aviso.motivo === "cruce_fuera_de_la_activa") return `La lámina compara por ${comparada}, pero el bloque es de otra base y las comparaciones se calculan en la base activa.`;
-      if (aviso.motivo === "estricta") return `La lámina compara por ${comparada}, pero la protección estricta de las cifras no pide este gráfico grupo por grupo.`;
-      if (aviso.motivo === "misma") return `La lámina compara por ${comparada}, pero el gráfico ya está partido por esa pregunta.`;
-      if (aviso.motivo === "mapa_sin_declarar") return `La lámina compara un mapa por ${comparada}, pero esa pregunta no está declarada como filtro en Datos.`;
-      return `La lámina compara por ${comparada}, pero esa pregunta no está en la base del bloque.`;
+      if (aviso.motivo === "no_es_unica") return `La escena compara por ${comparada}, pero esa pregunta no es de respuesta única.`;
+      if (aviso.motivo === "cruce_fuera_de_la_activa") return `La escena compara por ${comparada}, pero el bloque es de otra base y las comparaciones se calculan en la base activa.`;
+      if (aviso.motivo === "estricta") return `La escena compara por ${comparada}, pero la protección estricta de las cifras no pide este gráfico grupo por grupo.`;
+      if (aviso.motivo === "misma") return `La escena compara por ${comparada}, pero el gráfico ya está partido por esa pregunta.`;
+      if (aviso.motivo === "mapa_sin_declarar") return `La escena compara un mapa por ${comparada}, pero esa pregunta no está declarada como filtro en Datos.`;
+      return `La escena compara por ${comparada}, pero esa pregunta no está en la base del bloque.`;
     case "comparar_fuera_del_tope":
-      return `El bloque ya combina dos preguntas entre sus filtros y los de la lámina: no admite además comparar por ${comparada}.`;
+      return `El bloque ya combina dos preguntas entre sus filtros y los de la escena: no admite además comparar por ${comparada}.`;
     case "comparar_sin_bloque":
-      return `La lámina compara por ${comparada}, pero ninguno de sus bloques es de una sola pregunta.`;
+      return `La escena compara por ${comparada}, pero ninguno de sus bloques es de una sola pregunta.`;
     case "grafico_sin_variable":
       return `Un gráfico propio del recorrido usa ${pregunta}, que su base ya no tiene.`;
     case "diferencias_no_aplica":
@@ -170,7 +170,7 @@ export function textoDelAviso(aviso: AvisoDePaso, rotulo: (variable: string) => 
     case "comparar_no_calcula":
       return `Un gráfico comparado no se pudo calcular: ${CAUSAS_DE_NO_CALCULA[aviso.motivo ?? ""] ?? "su consulta falló al publicar"}.`;
     default:
-      return "La lámina tiene un problema que impide publicarla.";
+      return "La escena tiene un problema que impide publicarla.";
   }
 }
 

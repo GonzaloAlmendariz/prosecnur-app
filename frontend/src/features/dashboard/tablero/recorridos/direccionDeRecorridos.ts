@@ -11,7 +11,7 @@ import { panelAbiertoEn, searchSinPanel, type PanelDeclarado } from "../../../..
 import { comoEnLaDireccion } from "../estado/useRecorridosStore";
 
 /** El panel retirado, solo para reconocerlo en un enlace guardado (no se registra ni se abre). */
-const RETIRADO: PanelDeclarado = { id: PANEL_MAQUETAS_RETIRADO, label: "Maquetas de lámina", clase: "dialogo" };
+const RETIRADO: PanelDeclarado = { id: PANEL_MAQUETAS_RETIRADO, label: "Maquetas de escena", clase: "dialogo" };
 
 /** La dirección sin el panel retirado, o `null` si no lo pedía (nada que reescribir). */
 export function sinPanelRetirado(search: string): string | null {
