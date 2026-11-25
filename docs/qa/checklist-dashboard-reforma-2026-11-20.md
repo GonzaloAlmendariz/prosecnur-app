@@ -675,6 +675,26 @@ Regla desde ahora: toda verificación de pantalla del tablero trae su comparaci�
 
 - Recorridos dinámicos del prototipo, completos y mejorados (Gonzalo, 2026-11-25, textual: "debes asegurarte que los recorridos dinámicos con transformaciones animadas del prototipo con navaja suiza ya estén completamente implementados en la app y el html, no solo eso sino que mejorado, y más sofisticado"). Estado: sin medir. Lo construido el 2026-11-24 cubre las formas al comparar, tres animaciones al comparar, las fichas, el foco y las escenas; no se comprobó capacidad por capacidad contra los prototipos de recorridos, de foco y de comparar, y hay piezas del prototipo de comparar que ninguna tanda nombró (el menú de esfera de `menu-radial.js` y el reparto entre gráfico y tabla con divisor de `reparto.js`; buscado en `frontend/src/features/dashboard/tablero/`: "radial" y "esfera" solo aparecen en el mapa y en el menú de opción). En curso: inventario capacidad por capacidad (prototipo, app, publicado) con tiras de cuadros de las transformaciones, plan de lo que falta y propuestas para superar al prototipo; entrega en `qa/recorridos-navaja-2026-11-25/` de la carpeta de continuidad.
 
+  Medido el 2026-11-25 (inventario de 115 capacidades de los tres prototipos; página congelada a 0, 90, 180, 300, 450 y 600 ms tras cada disparo; la app en su arnés en vivo y el publicado desde el disco; entrega en `qa/recorridos-navaja-2026-11-25/` de la carpeta de continuidad: `INVENTARIO.md`, `PLAN.md` y 16 tiras de cuadros). En la app: 72 iguales o mejores (63 %), 17 parciales (15 %), 26 que faltan (23 %). En el publicado: 31 iguales, 17 parciales, 67 ausentes; de esas 67, 37 no aplican porque el publicado no responde en vivo.
+
+| # | Falta para igualar al prototipo | Dónde | Estado |
+|---|---|---|---|
+| T0 | La base desaparece en cada viaje y en cada filtro (pie vacío de 0 a 180 ms, hasta 450 ms cuando espera al motor) | `escenas/` | en curso |
+| T1 | Cuatro curvas en vez de una: el vuelo lleva 62 % del recorrido a los 90 ms (prototipo, 39 %) y las barras 29 % a los 180 ms (prototipo, 72 %) | `escenas/vuelo.ts`, tokens, `bloques.css` | en curso (decisión del lead: una curva y 520 ms) |
+| T2 | La letra salta a su tamaño final antes de volar | `escenas/` | en curso |
+| T3 | El cambio de página es un fundido; el prototipo muestra antes la vista general de la página | `escenas/vuelo.ts` | en curso |
+| T4 | Dona, escala apilada, mapa y pictograma saltan en vez de ir del valor anterior al nuevo | `bloques/` | pendiente |
+| T5 | La base del pie no cuenta con sus cifras | `escenas/cifrasQueEsperan.ts` | en curso |
+| T6 | Cambiar de variable o de forma estando comparado no tiene transformación | `escenas/partir.ts` | pendiente |
+| T7 | No hay menú de esfera ni sus acciones (Ordenar, Volver al total, Mismo gráfico comparado) | nuevo `vista/esfera/` | pendiente |
+| T8 | No hay reparto entre gráfico y tabla con divisor | `bloques/comparado/` | pendiente |
+| T9 | Del tablero al foco y de vuelta, con el bloque que sale de su sitio en la página | `lector/`, `vista/` | pendiente |
+| T10 | Entradas propias de cifras, radar, batería y tabla al comparar | `escenas/partir.ts` | pendiente |
+| T11 | Dato al señalar y teclado sobre el gráfico | `vista/` | pendiente |
+| T12 | Textos montados a media transición (foco, comparar, publicado) y detalles de la barra | `escenas/`, `vista/` | en curso |
+
+  En el publicado, con lo que el paquete ya trae, se podría ofrecer además: un buscador limitado a los filtros declarados y a los cortes guardados, traer un gráfico sin filtro, el foco con su repisa y su hilo, "Ver como" y elegir grupos sobre comparados guardados, el reparto, ordenar y resaltar. Propuestas para superar al prototipo, en el orden del plan: la base cuenta con su cifra; énfasis guiado a la opción del titular; el valor anterior como raya fina al filtrar; la rejilla de escenas como mapa navegable; continuidad de marcas entre tipos de gráfico; ensayo con cronómetro; capítulos; lo respondido en vivo como desvío de la escena; recorrido que se bifurca; exportar a presentación o PDF; el teléfono como control. Las cuatro últimas piden decisión de Gonzalo.
+
 - Revisión metodológica independiente de lo construido el 2026-11-24 (solo lectura; corrió R sobre el proyecto de referencia `acnur_acg` para C frente a F, el mapa ponderado de un área compartida, los casos de la cabecera con un peso que tiene ceros, una exclusión de Cruces sobre un área y el modo estricto; el resto es lectura de código). Scripts y salidas en `qa/revision-metodologica-2026-11-24/` de la carpeta de continuidad. Veredicto: casos con el filtro, NO APROBADO; comparar, dos sub-puntos NO APROBADOS; mapas, uno; HTML único, aprobado con supuestos. Comprobado a favor: sin exclusiones de Cruces, el cruce y la consulta por grupo dan la misma cifra y la misma base, con y sin peso (0.000 puntos de diferencia); dos opciones en un área suman numerador y base ponderados (0.18591 del motor, igual a la suma a mano; el promedio simple de los dos porcentajes daría 0.18763).
 
 | # | Hallazgo | Gravedad | Dónde | Estado |
