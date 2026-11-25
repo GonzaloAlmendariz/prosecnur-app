@@ -175,7 +175,7 @@
     pb <- if (is.na(b$abajo)) rep(0, K) else S[[b$abajo]]$puntos$p
     .lam_ln_poligono(lz, c(XS, rev(XS)), c(yv(pa), rev(yv(pb))), b$color, alfa = if (is.na(b$abajo)) 0.13 else 0.22,
                      nombre = "lineas:sombra")
-    if (!is.null(b$rotulo) && K >= 2L) banda_cajas <- c(banda_cajas, .lam_ln_rotulo_banda(lz, b$rotulo, XS, yv(pa), yv(pb)))
+    if (!is.null(b$rotulo) && K >= 2L && !identical(espec$rotular_bandas, FALSE)) banda_cajas <- c(banda_cajas, .lam_ln_rotulo_banda(lz, b$rotulo, XS, yv(pa), yv(pb)))
   }
 
   # Líneas: el tramo que toca un punto sin base va punteado.

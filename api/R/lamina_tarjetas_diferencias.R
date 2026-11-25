@@ -418,6 +418,7 @@
 
 .TARJETAS_JUNTO_AIRE <- 0.6    # del fin de la barra más larga (con su cifra) a la tarjeta de una categórica
 .TARJETAS_JUNTO_ANCHO <- 3.4   # ancho de esa tarjeta: la del panel estándar de un tercio
+.TARJETAS_JUNTO_AIRE_RIEL <- 0.35   # del final del riel de las barras al borde de esa tarjeta
 
 #' Filas de la categórica nativa en barras de la lámina en curso: rótulo, centro de su barra y fin de su cifra
 #'
@@ -511,7 +512,9 @@
     # ancho, en vez de quedar sola en el borde (ítem 9 de la v7.11 RV: «la tarjeta y las barras están tan distantes»).
     fin <- max(unlist(lapply(filas_de, `[[`, "x_fin")))
     escala <- suppressWarnings(max(unlist(lapply(filas_de, function(f) attr(f, "fin_escala"))), na.rm = TRUE))
-    if (is.finite(escala)) fin <- max(fin, escala + 0.15 - .TARJETAS_JUNTO_AIRE)   # nada pasa por debajo de la tarjeta
+    # Nada pasa por debajo de la tarjeta, y entre el final del riel y su borde queda aire: a 0.15 in se veía pegada al
+    # riel (CCSS v7.37, nivel educativo del padre y tiempo dedicado al trabajo).
+    if (is.finite(escala)) fin <- max(fin, escala + .TARJETAS_JUNTO_AIRE_RIEL - .TARJETAS_JUNTO_AIRE)
     xp <- min(xp, fin + .TARJETAS_JUNTO_AIRE)
     cw <- min(.TARJETAS_JUNTO_ANCHO, borde - xp)
   }

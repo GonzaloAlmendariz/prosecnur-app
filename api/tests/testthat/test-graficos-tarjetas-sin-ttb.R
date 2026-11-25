@@ -154,6 +154,8 @@ test_that("categórica: la tarjeta va junto a la barra de su categoría, con su 
   fin <- max(c(b$x + b$w, pista$x + pista$w))
   borde <- .std_valor("ppt", "geometria", "ancho") - .std_valor("ppt", "geometria", "margen_der")
   expect_lt(t$x - fin, 1.6)                                              # junto a las barras, no en el borde
+  # CCSS v7.37, nivel educativo del padre: a 0.15 in del fin del riel la tarjeta se veía encima de la pista.
+  expect_gte(t$x - fin, .TARJETAS_JUNTO_AIRE_RIEL - 1e-6)
   expect_lt(t$x + t$w, borde + 1e-6)
   punto <- caja("tarjeta:guia:punto")
   expect_identical(nrow(punto), 1L)

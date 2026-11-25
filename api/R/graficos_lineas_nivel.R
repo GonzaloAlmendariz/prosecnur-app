@@ -82,6 +82,8 @@
 #'   `"abajo"` (centrada bajo el gráfico, que entonces usa todo el ancho; la lectura, si la hay, va debajo).
 #' @param mostrar_tendencia Si cada serie lleva el recuadro «Crece (o Baja) significativamente con el nivel». Apagado, la
 #'   tendencia no se prueba ni se dibuja; las marcas de cada nivel frente al resto no cambian.
+#' @param rotular_bandas Si la banda sombreada entre dos series anidadas lleva su rótulo en gris ("por horas o fines de
+#'   semana"). Apagado, la banda va sin rótulo: la franja del total ya dice qué es.
 #' @param leyenda_simbolos Si la figura explica al pie sus símbolos (mayor, menor, niveles de confianza). Apagada, quien
 #'   arma el informe los explica en la línea de base o en «Cómo leer».
 #' @export
@@ -101,6 +103,7 @@ p_lineas_nivel <- function(
     leyenda_series = "derecha",
     mostrar_tendencia = TRUE,
     leyenda_simbolos = TRUE,
+    rotular_bandas = TRUE,
     titulo = NULL,
     overrides = list(),
     base = list(),
@@ -138,6 +141,7 @@ p_lineas_nivel <- function(
     leyenda_series  = ley,
     mostrar_tendencia = !identical(as.logical(unlist(mostrar_tendencia))[1], FALSE),
     leyenda_simbolos = !identical(as.logical(unlist(leyenda_simbolos))[1], FALSE),
+    rotular_bandas  = !identical(as.logical(unlist(rotular_bandas))[1], FALSE),
     title_slide     = titulo,
     overrides       = overrides,
     base            = base,
@@ -384,6 +388,7 @@ p_lineas_nivel <- function(
                             stringsAsFactors = FALSE),
        series = series_out, anidadas = anidadas, bandas = bandas, lectura = el$lectura, publico = el$publico,
        leyenda_series = el$leyenda_series %||% "derecha", leyenda_simbolos = !identical(el$leyenda_simbolos, FALSE),
+       rotular_bandas = !identical(el$rotular_bandas, FALSE),
        significancia = isTRUE(el$mostrar_significancia) && !is.null(ev),
        no_comparables = if (length(no_comp) && isTRUE(el$mostrar_significancia))
          sprintf("%s no se %s: menos de %d %s.", paste(unname(etq[no_comp]), collapse = " y "),

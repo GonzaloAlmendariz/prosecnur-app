@@ -347,6 +347,17 @@ test_that("con las tres opciones: leyenda de series centrada abajo, sin recuadro
   expect_gt(max(p$x_niveles), max(.ln_piezas()$x_niveles))
 })
 
+test_that("rotular_bandas = FALSE quita el rótulo gris de la banda y deja la sombra", {
+  # CCSS v7.37, lámina 47: "por horas o fines de semana" dentro de la banda repetía la leyenda.
+  skip_if_not_installed("officer")
+  con <- .ln_piezas()
+  expect_true("lineas:sombra:rotulo" %in% con$nombres)                 # control: por defecto el rótulo sale
+  sin <- .ln_piezas(rotular_bandas = FALSE)
+  expect_false(sin$espec$rotular_bandas)
+  expect_false("lineas:sombra:rotulo" %in% sin$nombres)
+  expect_true("lineas:sombra" %in% sin$nombres)
+})
+
 test_that("cada opción es independiente y el Word las respeta", {
   skip_if_not_installed("officer")
   solo_tendencia <- .ln_piezas(mostrar_tendencia = FALSE)

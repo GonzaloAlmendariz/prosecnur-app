@@ -2614,6 +2614,8 @@
            descripcion = "A la derecha, junto a la lectura; o abajo, centrada, con el gráfico a todo el ancho."),
       list(name = "mostrar_tendencia", label = "Aviso de tendencia", tipo_input = "bool", grupo = "datos", default = TRUE,
            descripcion = "Recuadro que dice si la línea crece o baja con el nivel. Apagado, quedan solo las marcas de cada nivel."),
+      list(name = "rotular_bandas", label = "Rótulo de la banda entre líneas", tipo_input = "bool", grupo = "textos", default = TRUE,
+           descripcion = "Texto en gris dentro de la banda sombreada entre dos líneas. Apagado, la banda va sin rótulo."),
       list(name = "leyenda_simbolos", label = "Explicar los símbolos", tipo_input = "bool", grupo = "textos", default = TRUE,
            descripcion = "Línea al pie del gráfico que explica las marcas. Apagada, se explican en la base o en «Cómo leer».")
     ), .args_graf_comunes())
