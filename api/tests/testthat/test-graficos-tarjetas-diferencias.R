@@ -295,8 +295,11 @@ test_that("la lectura (PPT y Word) sale de la regla del estudio, en prosa y sin 
   f <- tempfile(fileext = ".pptx"); print(o$doc, target = f)
   xml <- paste(readLines(unz(f, "ppt/slides/slide1.xml"), warn = FALSE), collapse = "")
   expect_match(xml, "CÓMO LEER ESTE INFORME", fixed = TRUE)
-  expect_match(xml, "DIFERENCIA ENTRE GRUPOS", fixed = TRUE)
-  expect_match(xml, ">39<", fixed = TRUE)
+  # Desde el 2026-11-25 la lámina lleva la figura de lectura (graficos_tarjetas_lectura_figura.R) en lugar de la
+  # diferencia en puntos: el encabezado del nivel y lo que dice cada fila.
+  expect_match(xml, "Flecha llena y borde continuo", fixed = TRUE)
+  expect_match(xml, "Mayor que el resto", fixed = TRUE)
+  expect_false(grepl("DIFERENCIA ENTRE GRUPOS", xml, fixed = TRUE))
 })
 
 test_that("el backend grid desplaza las posiciones pero no los anchos (la tarjeta de ejemplo va centrada)", {

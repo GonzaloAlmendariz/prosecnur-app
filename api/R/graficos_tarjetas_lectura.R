@@ -83,12 +83,16 @@
   brecha <- vapply(candidatas, function(x) x$t$brecha, numeric(1))
   orden <- order(!ok, -brecha)
   elegida <- candidatas[[orden[1]]]
+  # La de 95%: la principal con dos grupos marcados al 95% (graficos_tarjetas_lectura_figura.R la pone junto a la de 99%).
+  ok95 <- vapply(candidatas, function(x) isTRUE(x$t$fragil) && !isTRUE(x$t$sin_diferencias) && nrow(x$t$grupos) == 2L &&
+                   !anyNA(x$t$grupos$dir), logical(1))
+  t95 <- if (any(ok95)) candidatas[[which(ok95)[which.max(brecha[ok95])]]]$t else NULL
   r <- elegida$r
   bases <- lapply(r$cruces, function(cr) {
     g <- r$grupos[r$grupos$cruce == cr, , drop = FALSE]
     list(cruce = unname(r$rotulos_cruce[cr]), grupos = g$etiqueta, n = g$n)
   })
-  .tarjetas_estado$lectura <- list(tarjeta = elegida$t, tipo = r$tipo, rotulo_cruce = unname(r$rotulos_cruce[elegida$t$cruce]),
+  .tarjetas_estado$lectura <- list(tarjeta = elegida$t, tarjeta_95 = t95, tipo = r$tipo, rotulo_cruce = unname(r$rotulos_cruce[elegida$t$cruce]),
                                    opcion = r$opcion, regla = sig$regla, cruces = unname(r$rotulos_cruce), bases = bases)
   invisible(NULL)
 }
@@ -195,56 +199,15 @@
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = "Cómo leer este informe")
   lz <- .lam_lienzo()
-  # Ítem 1 de la v7.11 RV («aún se ve algo vacía»): la tarjeta de ejemplo ocupa la mitad izquierda a escala 1.75, la
-  # diferencia en puntos llena la derecha con su llave, y la leyenda va en una fila más grande; el conjunto se reparte en
-  # el alto que queda entre la definición y el método.
   W <- .std_geom("ancho"); ML <- .std_geom("margen_izq")
   .lam_txt(lz, tx$frase_ppt, ML - 0.02, 1.4, W - 2 * ML, 0.9, 16, azul, nombre = "lectura:definicion")
-  t <- lectura$tarjeta
-  Z <- 1.75; cw <- 4.1
-  ch <- .lam_tarjeta_alto(t, cw, character(0), lectura$tipo)   # ampliada: con los nombres completos, como se dibuja
-  alto_ley <- 0.42; aire <- 0.5
-  y_top <- 2.45; y_fin <- 6.2
-  bloque <- ch * Z + aire + alto_ley
-  cy <- y_top + max(0, (y_fin - y_top - bloque) / 2); cx <- ML + 0.15
-  .lam_tarjeta_dibujar(.lam_tarjeta_backend_zoom(lz, Z, cx, cy), t, list(l = 0, t = 0, w = cw, h = ch), lectura$rotulo_cruce,
-                       cortos = character(0), tipo = lectura$tipo)
-  # Llave sobre los grupos y la diferencia en puntos (como el «TOP TWO BOX 70%» de «Cómo leer las escalas»).
-  y_g <- .lam_tarjeta_y_grupos(t, cw, lectura$tipo)
-  yG1 <- cy + y_g[1] * Z; yG2 <- cy + y_g[2] * Z; xFin <- cx + cw * Z
-  .lam_linea(lz, xFin + 0.2, yG1, xFin + 0.45, yG1, azul, pt = 1.75, nombre = "lectura:llave")
-  .lam_linea(lz, xFin + 0.45, yG1, xFin + 0.45, yG2, azul, pt = 1.75, nombre = "lectura:llave")
-  .lam_linea(lz, xFin + 0.2, yG2, xFin + 0.45, yG2, azul, pt = 1.75, nombre = "lectura:llave")
-  .lam_linea(lz, xFin + 0.45, (yG1 + yG2) / 2, xFin + 0.95, (yG1 + yG2) / 2, azul, pt = 1.75, nombre = "lectura:llave")
-  g <- t$grupos
-  dif <- floor(round(g$p[1], 6) + 0.5) - floor(round(g$p[nrow(g)], 6) + 0.5)
-  xC <- xFin + 1.1; wC <- W - ML - xC; yC <- (yG1 + yG2) / 2
-  .lam_txt(lz, "DIFERENCIA ENTRE GRUPOS", xC, yC - 1.05, wC, 0.32, 14, azul, bold = TRUE, align = "center", nombre = "lectura:rotulo")
-  .lam_txt_tramos(lz, list(list(format(dif), TRUE)), xC + wC / 2 - 1.25, yC - 0.72, 1.45, 1.1, size = 66, color = azul, nombre = "lectura:puntos")
-  .lam_txt(lz, "puntos", xC + wC / 2 + 0.2, yC - 0.18, 1.6, 0.5, 26, azul, bold = TRUE, nombre = "lectura:puntos:unidad")
-  .lam_txt(lz, sprintf("%s − %s", .tarjetas_pct(g$p[1]), .tarjetas_pct(g$p[nrow(g)])), xC, yC + 0.42, wC, 0.36, 15, suave,
-           align = "center", nombre = "lectura:resta")
-  # Leyenda en una fila bajo el ejemplo, a lo ancho de la lámina.
-  yl <- cy + ch * Z + aire
-  items <- list(list("tri", "up", tx$mayor), list("tri", "down", tx$menor), list("muestra", FALSE, tx$nivel_1), list("muestra", TRUE, tx$nivel_2))
-  pt_ley <- 13
-  anchos <- vapply(items, function(it) (if (identical(it[[1]], "tri")) 0.15 else 0.55) + 0.1 + .lam_ancho_tinta(it[[3]], pt_ley) + 0.05, numeric(1))
-  calle <- (W - 2 * ML - sum(anchos)) / (length(items) - 1L)
-  calle <- min(max(calle, 0.42), 1.2)
-  total <- sum(anchos) + calle * (length(items) - 1L)
-  x <- (W - total) / 2
-  for (k in seq_along(items)) {
-    it <- items[[k]]
-    if (identical(it[[1]], "tri")) {
-      .lam_tarjeta_triangulo(lz, x, yl + 0.15, it[[2]], FALSE, alto = 0.13)
-      xt <- x + 0.15 + 0.1
-    } else {
-      .lam_tarjeta_muestra(lz, x, yl, it[[2]])
-      xt <- x + 0.55 + 0.1
-    }
-    .lam_txt(lz, it[[3]], xt - 0.1, yl - 0.04, .lam_ancho_tinta(it[[3]], pt_ley) + 0.3, 0.36, pt_ley, azul, nombre = "lectura:leyenda")
-    x <- x + anchos[k] + calle
-  }
+  # La figura de lectura (graficos_tarjetas_lectura_figura.R): la tarjeta de 99% y la de 95%, con lo que dice cada fila.
+  # Reemplaza a la tarjeta ampliada con la diferencia en puntos y la fila de leyenda (coordinador, 2026-11-25).
+  M <- .tarjetas_lectura_figura_medidas(lectura, "horizontal")
+  y_top <- 2.35; y_fin <- 6.2
+  Z <- min(1.4, (W - 2 * ML) / M$w, (y_fin - y_top) / M$h)
+  .tarjetas_lectura_figura(.tarjetas_lectura_mk_ppt(lz), lectura, "horizontal", Z = Z, X0 = (W - M$w * Z) / 2,
+                           Y0 = y_top + max(0, (y_fin - y_top - M$h * Z) / 2))
   .lam_txt(lz, tx$metodo_ppt, 0.48, 6.4, .std_geom("ancho") - 0.98, 0.3, 9.5, suave, align = "center", nombre = "lectura:metodo")
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:lectura_diferencias")
   list(doc = por_lamina(doc), partes = 1L)

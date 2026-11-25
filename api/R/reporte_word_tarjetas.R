@@ -213,7 +213,7 @@
   doc <- .word_seccion(doc, "Pautas para la lectura del informe", numero)
   for (p in tx$parrafos_word) {
     if (is.na(p)) {
-      png <- tryCatch(.word_tarjetas_ejemplo_png(lectura), error = function(e) {
+      png <- tryCatch(.word_tarjetas_lectura_png(lectura), error = function(e) {   # la misma figura de la lámina (graficos_tarjetas_lectura_figura.R)
         message("[word] la tarjeta de ejemplo no se pudo dibujar: ", conditionMessage(e)); NULL })
       if (!is.null(png)) {
         doc <- officer::body_add_fpar(doc, officer::fpar(officer::external_img(as.character(png), width = attr(png, "ancho"), height = attr(png, "alto")),
