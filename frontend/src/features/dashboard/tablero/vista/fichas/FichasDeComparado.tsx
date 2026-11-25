@@ -74,7 +74,8 @@ const MINIATURAS: Readonly<Partial<Record<FormaDeComparar, ReactNode>>> = {
   emparejados: [c(10, 8, 3), c(26, 18, 3, 0.5), l("M10 8 26 18", 0.4)],
 };
 
-function Miniatura({ forma }: { forma: FormaDeComparar }) {
+/** La miniatura de una forma (también la usa el menú de esfera en "Ver como"). */
+export function Miniatura({ forma }: { forma: FormaDeComparar }) {
   return (
     <svg className="tb-ficha-mini" viewBox="0 0 44 26" aria-hidden="true" focusable="false">
       {MINIATURAS[forma] ?? MINIATURAS.pegadas}

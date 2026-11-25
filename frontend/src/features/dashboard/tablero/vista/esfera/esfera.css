@@ -1,0 +1,260 @@
+/* Menú de esfera (prototipo aprobado, `8-esfera.css`). Tono del menú de una opción (`opcion/menu.css`): panel de sala;
+ * la esfera, el acento del módulo. Solo tokens de app/tokens.css, movimiento.css y tipografia.css. El movimiento va en
+ * `MenuDeEsfera.tsx` (Web Animations con los tokens de duración y curva): aquí no hay retardos ni animaciones infinitas. */
+
+.tb-esf {
+  --tb-esf-panel: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
+  --tb-esf-borde: color-mix(in srgb, var(--pulso-surface) 16%, transparent);
+  --tb-esf-activo: color-mix(in srgb, var(--pulso-surface) 26%, var(--tb-esf-panel));
+  --tb-esf-tinta: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
+  --tb-esf-tenue: color-mix(in srgb, var(--pulso-surface) 58%, transparent);
+  --tb-esf-apagado: color-mix(in srgb, var(--pulso-surface) 34%, transparent);
+  --tb-esf-sel: color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
+  --tb-esf-acento: var(--pulso-module-dashboard);
+  --tb-esf-sombra: 0 10px 28px -10px color-mix(in srgb, black 70%, transparent);
+  position: absolute;
+  inset: 0;
+  z-index: 30;
+  pointer-events: none;
+}
+
+.tb-esf-guia {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.tb-esf-guia > * {
+  fill: none;
+  stroke: var(--tb-esf-tenue);
+  stroke-opacity: 0.28;
+  stroke-width: 1;
+}
+
+.tb-esf-menu {
+  display: contents;
+}
+
+/* La esfera: el acento, con el pulso detrás */
+.tb-esf-centro {
+  position: absolute;
+  width: var(--tb-esf-esfera);
+  height: var(--tb-esf-esfera);
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: var(--tb-esf-acento);
+  color: var(--pulso-surface);
+  box-shadow: var(--tb-esf-sombra);
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.tb-esf-pulso {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: 50%;
+  background: var(--tb-esf-acento);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.tb-esf-centro-ico {
+  transition: transform var(--motion-dur-panel) var(--motion-ease-out);
+}
+
+.tb-esf.is-abierta .tb-esf-centro:not(.is-sub) .tb-esf-centro-ico {
+  transform: rotate(45deg);
+}
+
+/* Una herramienta: el círculo (blanco táctil de 44 px o más) y su nombre del lado de afuera */
+.tb-esf-item {
+  position: absolute;
+  width: var(--tb-esf-lado);
+  height: var(--tb-esf-lado);
+  margin: calc(var(--tb-esf-lado) / -2) 0 0 calc(var(--tb-esf-lado) / -2);
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  box-shadow: none;
+  font: inherit;
+  cursor: pointer;
+  pointer-events: auto;
+  will-change: transform, opacity;
+}
+
+.tb-esf-item:is(.is-saliendo, .is-entrando) {
+  pointer-events: none;
+}
+
+.tb-esf-circ {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  border: 1px solid var(--tb-esf-borde);
+  border-radius: 50%;
+  background: var(--tb-esf-panel);
+  color: var(--tb-esf-tinta);
+  box-shadow: var(--tb-esf-sombra);
+  transition:
+    background-color var(--motion-dur-press) var(--motion-ease-out),
+    border-color var(--motion-dur-press) var(--motion-ease-out),
+    color var(--motion-dur-press) var(--motion-ease-out),
+    transform var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tb-esf-circ b {
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-esf-circ .tb-ficha-mini {
+  width: 30px;
+  height: 18px;
+  fill: currentColor;
+}
+
+/* El número que la elige con el teclado, en el borde del círculo del lado contrario a su nombre */
+.tb-esf-atajo {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  display: grid;
+  place-items: center;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 0;
+  border-radius: 9px;
+  background: color-mix(in oklab, var(--pulso-surface) 18%, var(--tb-esf-panel));
+  box-shadow: 0 0 0 2px var(--tb-esf-panel);
+  color: var(--tb-esf-tinta);
+  font: inherit;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-esf-item.con-nombre-arriba .tb-esf-atajo {
+  top: auto;
+  bottom: -4px;
+}
+
+.tb-esf-item.is-apagada .tb-esf-atajo {
+  color: var(--tb-esf-apagado);
+}
+
+.tb-esf-nom {
+  position: absolute;
+  left: 50%;
+  top: calc(100% + 3px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  padding: 2px 6px;
+  border-radius: 7px;
+  transform: translateX(-50%);
+  background: var(--tb-esf-panel);
+  color: var(--tb-esf-tinta);
+  font-size: var(--tb-esf-letra);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: var(--tb-esf-linea);
+  white-space: nowrap;
+  pointer-events: none;
+}
+
+.tb-esf-nom.is-arriba {
+  top: auto;
+  bottom: calc(100% + 3px);
+}
+
+.tb-esf-item:is(:hover, :focus-visible) .tb-esf-circ {
+  border-color: var(--tb-esf-sel);
+  background: var(--tb-esf-activo);
+  color: var(--pulso-surface);
+}
+
+.tb-esf-item.is-marcada .tb-esf-circ {
+  border-color: var(--tb-esf-sel);
+  background: var(--tb-esf-sel);
+  color: var(--pulso-brand-navy);
+}
+
+.tb-esf-item:active .tb-esf-circ {
+  transform: scale(var(--mov-press, 0.97));
+}
+
+.tb-esf-item.is-apagada {
+  cursor: default;
+}
+
+.tb-esf-item.is-apagada .tb-esf-circ {
+  border-color: var(--tb-esf-borde);
+  background: var(--tb-esf-panel);
+  color: var(--tb-esf-apagado);
+}
+
+.tb-esf-item.is-apagada .tb-esf-nom {
+  color: var(--tb-esf-tenue);
+}
+
+/* Foco de teclado: el anillo único de la casa, sobre el círculo (el botón entero incluye el nombre) */
+.tb-esf-item:focus-visible {
+  outline: none;
+}
+
+.tb-esf-item:focus-visible .tb-esf-circ,
+.tb-esf-centro:focus-visible {
+  outline: var(--mov-foco);
+  outline-color: var(--tb-esf-sel);
+  outline-offset: 2px;
+}
+
+/* La causa de una apagada */
+.tb-esf-causa {
+  position: absolute;
+  z-index: 3;
+  max-width: 260px;
+  padding: 7px 11px;
+  border-radius: 9px;
+  background: var(--tb-esf-panel);
+  box-shadow:
+    inset 0 0 0 1px var(--tb-esf-borde),
+    var(--tb-esf-sombra);
+  color: var(--tb-esf-tinta);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.35;
+  pointer-events: none;
+}
+
+/* Esfera de esquina (los controles de la presentación): el fondo se atenúa un poco */
+.tb-esf.is-esquina::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--pulso-brand-navy);
+  opacity: 0.16;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-esf-centro-ico,
+  .tb-esf-circ {
+    transition: none;
+  }
+}
+
+.tb-pres[data-movimiento="reducido"] :is(.tb-esf-centro-ico, .tb-esf-circ) {
+  transition: none;
+}

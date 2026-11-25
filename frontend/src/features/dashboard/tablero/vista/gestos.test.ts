@@ -97,7 +97,7 @@ const pellizco = (abre: boolean): Gesto => ({ tipo: "pellizco", abre, x: 0, y: 0
 describe("qué hace cada gesto: tabla de la sección 5", () => {
   const FILAS: [string, Gesto, BajoElGesto, [AccionDeGesto, AccionDeGesto, AccionDeGesto, AccionDeGesto]][] = [
     ["toque en una opción", toque, "opcion", ["menu", "menu", "menu", "menu"]],
-    ["toque en el cuerpo", toque, "cuerpo", ["foco", "foco", "nada", "foco"]],
+    ["toque en el cuerpo (un vacío del gráfico)", toque, "cuerpo", ["foco", "foco", "esfera", "esfera"]],
     ["toque en lo libre", toque, "libre", ["escena-siguiente", "nada", "nada", "nada"]],
     ["toque fuera de la lámina", toque, "fuera", ["nada", "nada", "nada", "nada"]],
     ["deslizar a la izquierda", deslizar("izquierda"), "libre", ["escena-siguiente", "cede", "grafico-siguiente", "cede"]],
@@ -115,7 +115,7 @@ describe("qué hace cada gesto: tabla de la sección 5", () => {
   });
   it("doble toque en el cuerpo: en foco, escena completa; tras un cambio de pantalla el segundo se ignora", () => {
     expect(accionDelGesto(toque, ctx("foco", "cuerpo", { desdeElToque: 200 }))).toBe("escena-completa");
-    expect(accionDelGesto(toque, ctx("foco", "cuerpo", { desdeElToque: 600 }))).toBe("nada");
+    expect(accionDelGesto(toque, ctx("foco", "cuerpo", { desdeElToque: 600 }))).toBe("esfera");
     expect(accionDelGesto(toque, ctx("foco", "cuerpo", { desdeElCambio: 200, desdeElToque: 200 }))).toBe("nada");
     expect(accionDelGesto(toque, ctx("guion", "libre", { desdeElCambio: 200 }))).toBe("nada");
     expect(accionDelGesto(toque, ctx("foco", "opcion", { desdeElCambio: 200 }))).toBe("nada");

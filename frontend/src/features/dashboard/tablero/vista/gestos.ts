@@ -126,11 +126,13 @@ export function crearInterprete(): InterpreteDeGestos {
 
 // --- Qué hace cada gesto ----------------------------------------------------------------------------
 
-/** Qué hay bajo el gesto. `cuerpo`: la caja del gráfico fuera de una opción; `libre`: el resto de la lámina. */
+/** Qué hay bajo el gesto. `cuerpo`: la caja del gráfico fuera de una opción (sus vacíos); `libre`: el resto de la lámina. */
 export type BajoElGesto = "opcion" | "cuerpo" | "libre" | "fuera";
 
 export type AccionDeGesto =
   | "menu"
+  /** El menú de esfera en el punto tocado (un vacío del gráfico en foco o en dos gráficos). */
+  | "esfera"
   | "foco"
   | "escena-completa"
   | "escena-siguiente"
@@ -161,9 +163,10 @@ export function accionDelGesto(g: Gesto, c: ContextoDeGesto): AccionDeGesto {
       // El segundo de un doble toque no cuenta: la pantalla acaba de cambiar bajo el dedo.
       if (c.desdeElCambio < SEGUNDO_TOQUE_MS) return "nada";
       if (c.bajo === "opcion") return "menu";
+      // Un vacío del gráfico: en el guion lo pone en foco; en foco y en dos gráficos abre la esfera (prototipo de comparar).
       if (c.bajo === "cuerpo") {
-        if (c.nivel !== "foco") return "foco";
-        return c.desdeElToque !== null && c.desdeElToque < SEGUNDO_TOQUE_MS ? "escena-completa" : "nada";
+        if (c.nivel !== "foco" && c.nivel !== "dos") return "foco";
+        return c.desdeElToque !== null && c.desdeElToque < SEGUNDO_TOQUE_MS ? "escena-completa" : "esfera";
       }
       return c.nivel === "guion" ? "escena-siguiente" : "nada";
     }

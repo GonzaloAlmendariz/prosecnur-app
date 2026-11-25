@@ -296,6 +296,16 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
   return fichas;
 }
 
+/**
+ * Las condiciones del paso que se ve, leídas de sus fichas: "Frente al total" está en toda fila de fichas y lleva las
+ * condiciones con la raya conmutada (`alternandoTotal`), así que conmutarla otra vez las devuelve. `null` sin fichas (la
+ * escena completa). Lo usa el menú de esfera para "Resaltar el mayor" y "Volver al total".
+ */
+export function condicionesDeLasFichas(fichas: readonly FichaDeFoco[]): Condiciones | null {
+  const t = fichas.find((f) => f.clave === "total");
+  return t?.hecho?.tipo === "estado" ? alternandoTotal(t.hecho.estado) : null;
+}
+
 /** Las condiciones sin la tarjeta que se ve (la abierta en vivo o la guardada). */
 export const sinTarjetaDe = (c: Condiciones, escena: Pick<Escena, "estado">): Condiciones => (c.tarjeta || escena.estado.diferencias ? { ...c, ...sinTarjeta(c, escena), tarjeta: null } : c);
 

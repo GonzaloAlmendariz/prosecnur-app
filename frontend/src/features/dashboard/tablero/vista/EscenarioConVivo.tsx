@@ -8,6 +8,8 @@
  *   (`escenas/TarjetaDeDiferencias.tsx`) y los gráficos se reacomodan en lo que queda.
  * - Gráfico en foco (botón "Foco", tecla Z, tocar el cuerpo del gráfico o pellizcar): el gráfico crece, los demás van a la
  *   repisa y arriba queda el hilo de pasos. Cada cosa hecha es un paso: se deshace, se rehace y se retoma.
+ * - En foco y en dos gráficos, un toque en un vacío del gráfico (fondo, entre filas, pista) o Intro abren el menú de esfera
+ *   con sus herramientas (`esfera/`); en el guion, ese toque sigue llevando al foco.
  * - La barra de la sala (`BarraDeSala.tsx`), el teclado (`useTecladoDeSala.ts`) y los gestos (`useGestos.ts`) son suyos:
  *   Presentar le deja el lugar de la barra y sus mandos.
  * - Un aviso dice que la escena se guardó o por qué el motor no pudo responder; la escena queda como estaba.
@@ -35,6 +37,7 @@ import { BarraDeSala } from "./BarraDeSala";
 import { BuscadorEnVivo } from "./BuscadorEnVivo";
 import { FichasDeFoco } from "./fichas/FichasDeFoco";
 import { HiloDePasos } from "./HiloDePasos";
+import { useEsferaDelFoco } from "./esfera/useEsferaDelFoco";
 import { PanelDeRespuestas, RespuestasFinales } from "./respuestas/Respuestas";
 import { useGestos } from "./useGestos";
 import { useTecladoDeSala } from "./useTecladoDeSala";
@@ -149,7 +152,23 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
   });
 
   const fichaAbierta = lista === null ? null : (c.exploracion.fichas.find((f) => f.clave === lista) ?? null);
-  const menuAbierto = c.menu !== null || fichaAbierta !== null;
+  // El menú de esfera: lo abre un vacío del gráfico en foco o Intro (`esfera/useEsferaDelFoco.tsx`).
+  const guardarRef = useRef<() => void>(() => undefined);
+  const esfera = useEsferaDelFoco({
+    control,
+    fuente: c.fuente,
+    sala,
+    indice,
+    movimientoReducido,
+    guardar: () => guardarRef.current(),
+    antesDeAbrir: () => {
+      control.current.cerrarMenu();
+      setLista(null);
+      setPanel(false);
+    },
+  });
+  const conEsfera = esfera.nodo !== null;
+  const menuAbierto = c.menu !== null || fichaAbierta !== null || conEsfera;
   const cambiar = useRef(alCambiar);
   cambiar.current = alCambiar;
   useEffect(() => {
@@ -182,14 +201,18 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     if (!menuAbierto) return undefined;
     const alBajar = (e: PointerEvent) => {
       const t = e.target instanceof Element ? e.target : null;
-      if (e.button < 0 || t?.closest(".tb-menu")) return;
-      tragar.current = !t?.closest('.tb-esc-vivo [data-marca="si"]');
+      if (e.button < 0 || t?.closest(".tb-menu, .tb-esf")) return;
+      // Un toque fuera de la esfera la cierra (ella misma, con su salida) y no hace nada más; si llega justo después del
+      // toque que la abrió, es un doble toque: la escena completa, como antes de la esfera.
+      if (esferaRecien.current()) control.current.exploracion.escenaCompleta();
+      tragar.current = esferaAbierta.current() || !t?.closest('.tb-esc-vivo [data-marca="si"]');
       control.current.cerrarMenu();
       setLista(null);
     };
     const alCambiarTamano = () => {
       control.current.cerrarMenu();
       setLista(null);
+      cerrarEsfera.current();
     };
     document.addEventListener("pointerdown", alBajar, true);
     window.addEventListener("resize", alCambiarTamano);
@@ -205,10 +228,17 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
   }, [c.calculando]);
   useEffect(() => () => esperar.current(false), []);
 
-  // Otra escena: la pregunta de declarar un filtro y la lista abierta ya no valen.
+  // Otra escena: la pregunta de declarar un filtro, la lista y la esfera abiertas ya no valen.
+  const esferaAbierta = useRef(esfera.abierta);
+  esferaAbierta.current = esfera.abierta;
+  const esferaRecien = useRef(esfera.recienAbierta);
+  esferaRecien.current = esfera.recienAbierta;
+  const cerrarEsfera = useRef(esfera.cerrar);
+  cerrarEsfera.current = esfera.cerrar;
   useEffect(() => {
     setDeclarar(null);
     setLista(null);
+    cerrarEsfera.current();
   }, [indice]);
   // Con el menú de una opción o el buscador abiertos, la lista de una ficha se cierra.
   const hayOtro = c.menu !== null || c.buscador;
@@ -290,6 +320,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     const m = mandosRef.current;
     const ya = k.ahora();
     if (masRef.current) setMas(false);
+    else if (esferaAbierta.current()) cerrarEsfera.current();
     else if (listaRef.current !== null) cerrarLista(true);
     else if (ya.menu) cerrarMenu(true);
     else if (declararRef.current) setDeclarar(null);
@@ -316,8 +347,10 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     ahora: () => {
       const m = mandosRef.current;
       const ya = control.current.ahora();
-      return { nivel: ya.nivel, negro: negroRef.current, capa: m.rejilla || m.mapa || ya.buscador || ya.menu || declararRef.current !== null || masRef.current || listaRef.current !== null || panelRef.current, total: m.total };
+      return { nivel: ya.nivel, negro: negroRef.current, capa: m.rejilla || m.mapa || ya.buscador || ya.menu || declararRef.current !== null || masRef.current || listaRef.current !== null || panelRef.current || esferaAbierta.current(), total: m.total };
     },
+    // Intro sobre el gráfico en foco: sus herramientas, en el sitio más despejado de su cuerpo.
+    herramientas: (objetivo) => abrirEsfera.current(objetivo?.closest<HTMLElement>("[data-esc-clave]")?.dataset.escClave ?? null, null, objetivo ?? document.activeElement),
     quitarNegro: () => setNegro(false),
     cerrar: () => cerrarCapa() || pasoAtras(),
     terminar: () => mandosRef.current.terminar(),
@@ -391,7 +424,9 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
       tragar.current = true;
       return true;
     },
-    hacer: (a, clave) => {
+    hacer: (a, clave, punto) => {
+      // Abrir la esfera no cambia la pantalla: el toque que sigue puede ser el segundo de un doble toque.
+      if (a === "esfera") return void abrirEsfera.current(clave, punto, document.activeElement);
       // Desde ya: el segundo toque llega antes de que se dibuje el cambio.
       cambioEn.current = performance.now();
       const x = control.current.exploracion;
@@ -417,6 +452,8 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     };
   }, [abierta]);
 
+  const abrirEsfera = useRef(esfera.abrir);
+  abrirEsfera.current = esfera.abrir;
   const guardar = (conDeclarar = false) => {
     const r = c.guardar(conDeclarar);
     if (r.tipo === "declarar") {
@@ -440,6 +477,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
     if (r.tipo === "no_se_puede") c.avisar(r.causa);
     return r.tipo === "guardadas";
   };
+  guardarRef.current = () => guardar();
   const elegir = (a: AccionDelBuscador) => {
     if (a.hecho.tipo === "guardar") guardar();
     else c.hacer(a.hecho);
@@ -530,7 +568,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
   return (
     <>
       <Escenario
-        fuente={c.fuente}
+        fuente={esfera.fuente}
         escenas={c.escenas}
         indice={indice}
         movimientoReducido={movimientoReducido}
@@ -546,6 +584,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
         alListo={alListo}
         className="tb-esc-vivo"
       />
+      {esfera.nodo}
       {c.menu && lugarDelMenu ? (
         <MenuDeOpcion
           modelo={c.menu}

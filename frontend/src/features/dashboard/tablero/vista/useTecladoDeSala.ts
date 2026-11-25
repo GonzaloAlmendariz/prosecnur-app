@@ -4,6 +4,9 @@
  *
  * Esc cierra una cosa por vez, la última abierta. Con pantalla completa pide al navegador que le deje Esc; si sale de ella
  * por su cuenta, no se toma como un paso atrás. Con la pantalla en negro, cualquier tecla la devuelve y no hace nada más.
+ *
+ * Con un gráfico en foco o dos gráficos, Intro abre sus herramientas (el menú de esfera), salvo sobre un control que tiene
+ * su propio Intro; el paso actual del hilo, que es donde queda el teclado al entrar a foco, no lo tiene.
  */
 
 import { useEffect, useRef } from "react";
@@ -25,7 +28,12 @@ export type OpcionesDeTeclado = {
   terminar: () => void;
   hacer: (a: Exclude<AccionDeSala, "nada" | "esc" | "digito" | "ir-a-la-escena">, objetivo: Element | null) => void;
   irA: (indice: number) => void;
+  /** Intro con un gráfico en foco: abre sus herramientas. `false` si no se abrieron. */
+  herramientas?: (objetivo: Element | null) => boolean;
 };
+
+/** El paso del hilo que se ve: pulsarlo no hace nada, así que Intro sobre él abre las herramientas. */
+const PASO_ACTUAL = ".tb-esc-hilo-paso[aria-current]";
 
 const CONTROL = "button, a[href], summary, [role='button'], [role='option'], [role='tab'], [role='menuitem'], [role='menuitemradio'], [role='menuitemcheckbox'], [data-marca='si']";
 
@@ -53,10 +61,18 @@ export function useTecladoDeSala(opciones: OpcionesDeTeclado): void {
         return;
       }
       if (e.defaultPrevented) return;
-      // Dentro de un menú las teclas son suyas (también Esc, que cierra primero su lista).
-      if (t?.closest(".tb-menu")) {
+      // Dentro de un menú o de la esfera las teclas son suyas (también Esc, que cierra primero su lista).
+      if (t?.closest(".tb-menu, .tb-esf")) {
         if (e.key === "Escape") ultimaEsc.current = performance.now();
         return;
+      }
+      const enControl = t?.closest(CONTROL) != null && !t?.closest(PASO_ACTUAL);
+      if (e.key === "Enter" && !e.repeat && !a.capa && numero === "" && (a.nivel === "foco" || a.nivel === "dos") && !esCampo(t) && !enControl && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        if (o.current.herramientas?.(t)) {
+          e.preventDefault();
+          e.stopPropagation();
+          return;
+        }
       }
       const accion = accionDeSala({ key: e.key, metaKey: e.metaKey, ctrlKey: e.ctrlKey, altKey: e.altKey, shiftKey: e.shiftKey, enCampo: esCampo(t), enControl: t?.closest(CONTROL) != null }, a.nivel, numero !== "");
       if (accion === null) return;
