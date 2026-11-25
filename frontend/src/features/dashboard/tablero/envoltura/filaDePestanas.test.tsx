@@ -8,6 +8,7 @@ import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { ConExtremoDePestanas } from "./ExtremoDePestanas";
+import { recortarPorPalabra } from "./recortarNombre";
 import { PestanasDelTablero } from "./PestanasDelTablero";
 
 let host: HTMLDivElement;
@@ -39,7 +40,8 @@ describe("fila de las pestañas", () => {
   it("con el extremo del publicado, va al final de la misma fila", () => {
     act(() => root.render(<PestanasDelTablero {...props} extremo={<button type="button">Recorrido</button>} />));
     const fila = host.querySelector(".tb-env-nav");
-    expect(fila?.children[0].getAttribute("role")).toBe("tablist");
+    expect(fila?.children[0].className).toBe("tb-env-fila");
+    expect(fila?.children[0].querySelector("[role=tablist]")).not.toBeNull();
     expect(fila?.children[1].className).toBe("tb-env-nav-extremo");
     expect(fila?.children[1].textContent).toBe("Recorrido");
   });
@@ -54,5 +56,20 @@ describe("fila de las pestañas", () => {
     );
     expect(host.querySelector("[role=tablist]")).toBeNull();
     expect(host.querySelector(".tb-env-nav-extremo")?.textContent).toBe("Recorrido");
+  });
+
+  it("un nombre largo se recorta por palabra y conserva su nombre completo", () => {
+    const largo = "Actitudes centrales y percepción de las personas refugiadas";
+    act(() => root.render(<PestanasDelTablero {...props} paginas={[PAGINAS[0], { id: "p3", nombre: largo }]} />));
+    const pestana = host.querySelector<HTMLElement>("#t-p3");
+    expect(pestana?.getAttribute("aria-label")).toBe(largo);
+    expect(pestana?.textContent?.length).toBeLessThan(largo.length);
+    expect(largo.startsWith(pestana?.textContent ?? "x")).toBe(true);
+  });
+
+  it("recortarPorPalabra no parte palabras ni toca un nombre corto", () => {
+    expect(recortarPorPalabra("Panorama")).toEqual({ texto: "Panorama", recortado: false });
+    expect(recortarPorPalabra("Convivencia y contacto cotidiano con vecinos", 26)).toEqual({ texto: "Convivencia y contacto", recortado: true });
+    expect(recortarPorPalabra("Supercalifragilisticoespialidosoextra", 10).texto).toBe("Supercalif");
   });
 });

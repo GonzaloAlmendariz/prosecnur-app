@@ -117,6 +117,7 @@
 .tb-env-pestana,
 .tb-env-pagina-sola {
   display: inline-flex;
+  max-width: 30ch;
   flex: none;
   align-items: center;
   height: 40px;
@@ -173,6 +174,104 @@
   box-shadow: inset 0 -2px 0 var(--pulso-text);
 }
 
+/* La fila lleva la línea y el margen; la lista desplaza y, si no cabe, el botón abre todas las páginas. */
+.tb-env-fila {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  margin: var(--pulso-space-4) 0 0;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tb-env-fila > .tb-env-pestanas {
+  flex: 0 1 auto;
+  margin: 0;
+  border-bottom: 0;
+}
+
+.tb-env-pestana-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tb-env-pestana-nombre.es-recortado::after {
+  content: "\2026";
+}
+
+.tb-env-todas {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  align-self: center;
+  width: 28px;
+  height: 28px;
+  margin-left: var(--pulso-space-2);
+  padding: 0;
+  border: 0;
+  border-radius: var(--pulso-control-radius, 8px);
+  background: none;
+  color: var(--pulso-text-muted);
+  cursor: pointer;
+}
+
+.tb-env-todas:hover,
+.tb-env-todas[aria-expanded="true"] {
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+}
+
+.tb-env-todas:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: -2px;
+}
+
+.tb-env-todas-lista {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  width: 340px;
+  max-width: min(360px, calc(100vw - 16px));
+  max-height: min(60vh, 420px);
+  overflow-y: auto;
+  padding: var(--pulso-space-1);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-control-radius, 8px);
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-popover);
+}
+
+.tb-env-todas-opcion {
+  display: block;
+  width: 100%;
+  min-height: 0;
+  height: auto;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border: 0;
+  border-radius: calc(var(--pulso-control-radius, 8px) - 2px);
+  background: none;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  text-align: left;
+  cursor: pointer;
+}
+
+.tb-env-todas-opcion:hover,
+.tb-env-todas-opcion:focus-visible {
+  background: var(--pulso-surface-2);
+  outline: none;
+}
+
+.tb-env-todas-opcion[aria-checked="true"] {
+  background: var(--pulso-surface-2);
+  font-weight: var(--pulso-weight-semibold);
+}
+
 /* --- Fila de las pestañas con la entrada a los recorridos al final ---------------- */
 
 /* Las pestañas toman lo que haya y la entrada se queda al final de la misma fila; si no cabe, pasa debajo (cada pieza
@@ -186,6 +285,13 @@
   min-width: 0;
   margin: var(--pulso-space-4) 0 0;
   border-bottom: 1px solid var(--pulso-border);
+}
+
+.tb-env-nav > .tb-env-fila {
+  flex: 1 1 auto;
+  align-self: stretch;
+  margin: 0;
+  border-bottom: 0;
 }
 
 .tb-env-nav > .tb-env-pestanas {
@@ -368,10 +474,13 @@
   }
 
   .tb-env-nav,
+  .tb-env-fila,
   .tb-env-pestanas {
     margin-top: var(--pulso-space-2);
   }
 
+  .tb-env-nav > .tb-env-fila,
+  .tb-env-fila > .tb-env-pestanas,
   .tb-env-nav > .tb-env-pestanas {
     margin-top: 0;
   }

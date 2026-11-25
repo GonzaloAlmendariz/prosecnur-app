@@ -31,6 +31,9 @@ import { basarPagina, copiarPagina, paginaNueva, quitarPagina, titularPagina } f
 import { MenuPagina } from "./MenuPagina";
 import { PestanasDelTablero } from "../envoltura/PestanasDelTablero";
 import { TextoEnSitio } from "./TextoEnSitio";
+import { recortarPorPalabra } from "../envoltura/recortarNombre";
+import { TodasLasPestanas } from "../envoltura/TodasLasPestanas";
+import { useActivaALaVista, useDesborde } from "../envoltura/useFilaDePestanas";
 import "./pestanas.css";
 
 export const ID_PANEL_PAGINA = "tablero-pagina";
@@ -66,6 +69,9 @@ function PestanasDelEditor({ tablero, pagina, fuente, editable, onPagina }: Pest
   const [renombrando, setRenombrando] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ id: string; lugar: { x: number; y: number } | DOMRect } | null>(null);
   const opciones = useRef<HTMLButtonElement | null>(null);
+  const lista = useRef<HTMLDivElement | null>(null);
+  const desborda = useDesborde(lista, tablero.paginas);
+  useActivaALaVista(lista, pagina.id, ".tablero-pestana.is-activa");
   const variasPaginas = tablero.paginas.length > 1;
   const bases = useBasesDelEstudio();
   const basePagina = baseDePagina(tablero, pagina, bases.predeterminada);
@@ -119,6 +125,7 @@ function PestanasDelEditor({ tablero, pagina, fuente, editable, onPagina }: Pest
         etiqueta="Nombre de la página"
         largoMaximo={LARGO_NOMBRE_PAGINA}
         className="tablero-pestana-campo"
+        alAnchoDelTexto
         alGuardar={(t) => titularPagina(p.id, t)}
         alTerminar={() => {
           setRenombrando(null);
@@ -127,7 +134,7 @@ function PestanasDelEditor({ tablero, pagina, fuente, editable, onPagina }: Pest
       />
     ) : (
       <>
-        <span className="tablero-pestana-nombre">{nombre(p)}</span>
+        <span className={`tablero-pestana-nombre${recortarPorPalabra(nombre(p)).recortado ? " es-recortado" : ""}`}>{recortarPorPalabra(nombre(p)).texto}</span>
         <span className="tablero-pestana-cuenta" aria-label={`${p.bloques.length} ${p.bloques.length === 1 ? "bloque" : "bloques"}`}>
           {p.bloques.length}
         </span>
@@ -139,6 +146,7 @@ function PestanasDelEditor({ tablero, pagina, fuente, editable, onPagina }: Pest
     <div className="tablero-paginas">
       {variasPaginas ? (
         <GlidingTabList
+          ref={lista}
           className="tablero-pestanas"
           role="tablist"
           aria-label="Páginas del tablero"
@@ -155,7 +163,9 @@ function PestanasDelEditor({ tablero, pagina, fuente, editable, onPagina }: Pest
               aria-selected={p.id === pagina.id}
               aria-controls={ID_PANEL_PAGINA}
               tabIndex={p.id === pagina.id ? 0 : -1}
-              className={`tablero-pestana${p.id === pagina.id ? " is-activa" : ""}`}
+              title={nombre(p)}
+              aria-label={renombrando === p.id ? undefined : `${nombre(p)}, ${p.bloques.length} ${p.bloques.length === 1 ? "bloque" : "bloques"}`}
+              className={`tablero-pestana${p.id === pagina.id ? " is-activa" : ""}${renombrando === p.id ? " is-renombrando" : ""}`}
               onClick={() => onPagina(p.id)}
               onDoubleClick={() => editable && setRenombrando(p.id)}
               onContextMenu={alMenuContextual(p.id)}
@@ -175,6 +185,9 @@ function PestanasDelEditor({ tablero, pagina, fuente, editable, onPagina }: Pest
           {contenido(pagina)}
         </h2>
       )}
+      {variasPaginas && desborda ? (
+        <TodasLasPestanas elementos={tablero.paginas.map((p) => ({ id: p.id, nombre: nombre(p) }))} activa={pagina.id} alElegir={onPagina} etiqueta="Todas las páginas" />
+      ) : null}
       {editable && bases.varias ? (
         <div className="tablero-paginas-base">
           <Database size={14} aria-hidden="true" />

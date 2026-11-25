@@ -15,12 +15,14 @@ export type TextoEnSitioProps = {
   vacio?: string;
   largoMaximo?: number;
   className?: string;
+  /** El campo mide lo que el texto que lleva, con un tope en CSS, en vez de un ancho fijo. */
+  alAnchoDelTexto?: boolean;
   alGuardar: (texto: string) => void;
   /** Al terminar, se guarde o no; quien lo abrió devuelve el foco. */
   alTerminar: () => void;
 };
 
-export function TextoEnSitio({ valor, etiqueta, vacio, largoMaximo, className, alGuardar, alTerminar }: TextoEnSitioProps) {
+export function TextoEnSitio({ valor, etiqueta, vacio, largoMaximo, className, alAnchoDelTexto, alGuardar, alTerminar }: TextoEnSitioProps) {
   const [texto, setTexto] = useState(valor);
   const ref = useRef<HTMLInputElement | null>(null);
   const hecho = useRef(false);
@@ -58,6 +60,7 @@ export function TextoEnSitio({ valor, etiqueta, vacio, largoMaximo, className, a
       placeholder={vacio}
       value={texto}
       maxLength={largoMaximo}
+      style={alAnchoDelTexto ? { width: `${Math.max(texto.length, 8) + 2}ch` } : undefined}
       onChange={(e) => setTexto(e.target.value)}
       onKeyDown={alTeclear}
       onBlur={() => terminar(true)}

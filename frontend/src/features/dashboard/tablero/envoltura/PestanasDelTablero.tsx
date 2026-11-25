@@ -14,6 +14,9 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEve
 import type { Pagina } from "../modelo/tipos";
 import { useExtremoDePestanas } from "./ExtremoDePestanas";
 import { destinoDeTecla } from "./recorridos";
+import { recortarPorPalabra } from "./recortarNombre";
+import { TodasLasPestanas } from "./TodasLasPestanas";
+import { useActivaALaVista, useDesborde } from "./useFilaDePestanas";
 import "./envoltura.css";
 
 export type PestanasDelTableroProps = {
@@ -52,6 +55,8 @@ function Pestanas({ paginas, activa, alElegir, idDePestana, idDelPanel, nombreSo
   const lista = useRef<HTMLDivElement>(null);
   const [subrayado, setSubrayado] = useState<{ x: number; ancho: number } | null>(null);
   const varias = paginas.length > 1;
+  const desborda = useDesborde(lista, paginas);
+  useActivaALaVista(lista, activa, ".tb-env-pestana.is-activa");
   // El subrayado se mide por layout (offsetLeft), no con getBoundingClientRect: no lee una entrada en curso.
   useLayoutEffect(() => {
     const el = lista.current?.querySelector<HTMLElement>(".tb-env-pestana.is-activa");
@@ -79,6 +84,7 @@ function Pestanas({ paginas, activa, alElegir, idDePestana, idDelPanel, nombreSo
     lista.current?.querySelector<HTMLButtonElement>(`#${CSS.escape(idDePestana(id))}`)?.focus();
   };
   return (
+    <div className="tb-env-fila">
     <div
       ref={lista}
       className="tb-env-pestanas"
@@ -100,9 +106,11 @@ function Pestanas({ paginas, activa, alElegir, idDePestana, idDelPanel, nombreSo
             tabIndex={esActiva ? 0 : -1}
             className={`tb-env-pestana${esActiva ? " is-activa" : ""}`}
             onClick={() => alElegir(p.id)}
+            title={nombre(p)}
+            aria-label={nombre(p)}
             data-gliding-opt-out="Pestaña de página del lector; ver su lista."
           >
-            {nombre(p)}
+            <PestanaRecortada nombre={nombre(p)} />
           </button>
         );
       })}
@@ -114,5 +122,13 @@ function Pestanas({ paginas, activa, alElegir, idDePestana, idDelPanel, nombreSo
         />
       ) : null}
     </div>
+    {desborda ? <TodasLasPestanas elementos={paginas.map((p) => ({ id: p.id, nombre: nombre(p) }))} activa={activa} alElegir={alElegir} etiqueta="Todas las páginas" /> : null}
+    </div>
   );
+}
+
+/** Nombre recortado por palabra; el marcador de recorte lo pone el CSS y el nombre entero va en el botón. */
+function PestanaRecortada({ nombre }: { nombre: string }) {
+  const { texto, recortado } = recortarPorPalabra(nombre);
+  return <span className={`tb-env-pestana-nombre${recortado ? " es-recortado" : ""}`}>{texto}</span>;
 }

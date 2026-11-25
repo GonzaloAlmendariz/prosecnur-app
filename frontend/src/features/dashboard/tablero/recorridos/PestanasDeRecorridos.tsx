@@ -15,6 +15,10 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { Copy, MoreHorizontal, Pencil, Plus, Trash2 } from "../../../../vendor/lucide-react";
 import { MenuFlotante } from "../editor/MenuFlotante";
 import { TextoEnSitio } from "../editor/TextoEnSitio";
+import { recortarPorPalabra } from "../envoltura/recortarNombre";
+import { TodasLasPestanas } from "../envoltura/TodasLasPestanas";
+import { useActivaALaVista, useDesborde } from "../envoltura/useFilaDePestanas";
+import "../editor/pestanas.css";
 import type { Recorrido, Tablero } from "../modelo/tipos";
 import { copiarRecorrido, quitarRecorrido, titularRecorrido } from "./accionesDeRecorridos";
 
@@ -34,6 +38,9 @@ export function PestanasDeRecorridos({ tablero, recorrido, onRecorrido, onNuevo 
   const [renombrando, setRenombrando] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ id: string; lugar: { x: number; y: number } | DOMRect } | null>(null);
   const opciones = useRef<HTMLButtonElement | null>(null);
+  const lista = useRef<HTMLDivElement | null>(null);
+  const desborda = useDesborde(lista, tablero.recorridos);
+  useActivaALaVista(lista, recorrido.id, ".tablero-pestana.is-activa");
   const varios = tablero.recorridos.length > 1;
   const delMenu = menu ? tablero.recorridos.find((r) => r.id === menu.id) ?? null : null;
 
@@ -63,6 +70,7 @@ export function PestanasDeRecorridos({ tablero, recorrido, onRecorrido, onNuevo 
         etiqueta="Nombre del recorrido"
         largoMaximo={120}
         className="tablero-pestana-campo"
+        alAnchoDelTexto
         alGuardar={(t) => titularRecorrido(r.id, t)}
         alTerminar={() => {
           setRenombrando(null);
@@ -71,7 +79,7 @@ export function PestanasDeRecorridos({ tablero, recorrido, onRecorrido, onNuevo 
       />
     ) : (
       <>
-        <span className="tablero-pestana-nombre">{nombreDe(r)}</span>
+        <span className={`tablero-pestana-nombre${recortarPorPalabra(nombreDe(r)).recortado ? " es-recortado" : ""}`}>{recortarPorPalabra(nombreDe(r)).texto}</span>
         <span className="tablero-pestana-cuenta" aria-label={`${r.pasos.length} ${r.pasos.length === 1 ? "escena" : "escenas"}`}>
           {r.pasos.length}
         </span>
@@ -81,7 +89,7 @@ export function PestanasDeRecorridos({ tablero, recorrido, onRecorrido, onNuevo 
   return (
     <div className="tablero-paginas tablero-rec-pestanas">
       {varios ? (
-        <GlidingTabList className="tablero-pestanas" role="tablist" aria-label="Recorridos del tablero" activeKey={recorrido.id} onRovingKeyChange={onRecorrido}>
+        <GlidingTabList ref={lista} className="tablero-pestanas" role="tablist" aria-label="Recorridos del tablero" activeKey={recorrido.id} onRovingKeyChange={onRecorrido}>
           {tablero.recorridos.map((r) => (
             <button
               key={r.id}
@@ -92,7 +100,9 @@ export function PestanasDeRecorridos({ tablero, recorrido, onRecorrido, onNuevo 
               aria-selected={r.id === recorrido.id}
               aria-controls={ID_PANEL_RECORRIDO}
               tabIndex={r.id === recorrido.id ? 0 : -1}
-              className={`tablero-pestana${r.id === recorrido.id ? " is-activa" : ""}`}
+              title={nombreDe(r)}
+              aria-label={renombrando === r.id ? undefined : `${nombreDe(r)}, ${r.pasos.length} ${r.pasos.length === 1 ? "escena" : "escenas"}`}
+              className={`tablero-pestana${r.id === recorrido.id ? " is-activa" : ""}${renombrando === r.id ? " is-renombrando" : ""}`}
               onClick={() => onRecorrido(r.id)}
               onDoubleClick={() => setRenombrando(r.id)}
               onContextMenu={alMenuContextual(r.id)}
@@ -112,6 +122,9 @@ export function PestanasDeRecorridos({ tablero, recorrido, onRecorrido, onNuevo 
           {contenido(recorrido)}
         </h2>
       )}
+      {varios && desborda ? (
+        <TodasLasPestanas elementos={tablero.recorridos.map((r) => ({ id: r.id, nombre: nombreDe(r) }))} activa={recorrido.id} alElegir={onRecorrido} etiqueta="Todos los recorridos" />
+      ) : null}
       <div className="tablero-paginas-acciones">
         <PulsoButton variant="icon" size="sm" aria-label="Recorrido nuevo" ayuda="Recorrido nuevo" onClick={onNuevo}>
           <Plus size={16} aria-hidden="true" />

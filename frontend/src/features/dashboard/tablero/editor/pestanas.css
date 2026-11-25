@@ -38,6 +38,26 @@
   white-space: nowrap;
 }
 
+/* Tope de ancho: el nombre largo se recorta por palabra (en el componente) y el CSS cubre lo que aún no quepa. */
+.tablero-pestana {
+  max-width: 34ch;
+}
+
+.tablero-pestana-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tablero-pestana-nombre.es-recortado::after {
+  content: "\2026";
+}
+
+/* Con el campo de renombrar abierto la pestaña toma el ancho del nombre, sin tope. */
+.tablero-pestana.is-renombrando {
+  max-width: none;
+}
+
 /* Las pestañas se leen por su filete, recto de lado a lado: sin esquinas redondeadas. */
 .tablero-pestana {
   border-radius: 0;
@@ -91,7 +111,8 @@
 }
 
 .tablero-pestana-campo {
-  width: 18ch;
+  min-width: 12ch;
+  max-width: 60ch;
 }
 
 .tablero-paginas-acciones {
