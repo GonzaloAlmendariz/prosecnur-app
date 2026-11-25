@@ -76,7 +76,7 @@ export function FaltanteDiario({ modelo }: { modelo: CuotasFaltante }) {
   const rotulos = ejeDeFechas(fechas, pasoPx);
 
   return (
-    <section className="mon-tel-cuotas-diario" aria-label={`Faltante al cierre de cada día por ${rotuloEnFrase(modelo.segmento)}`}>
+    <section className="mon-tel-cuotas-diario" aria-label={modelo.metaUnica ? "Faltante al cierre de cada día" : `Faltante al cierre de cada día por ${rotuloEnFrase(modelo.segmento)}`}>
       <header className="mon-tel-cuotas-diario-cabecera">
         <span className="mon-tel-cuotas-antetitulo">Faltante al cierre de cada día</span>
       </header>

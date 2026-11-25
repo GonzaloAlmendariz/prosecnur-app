@@ -5,6 +5,7 @@ import { EstadoVacio } from "../../../../../components/EstadoVacio";
 import { fmt } from "../formato";
 import { pctConEspacio } from "../../../core/formatoComun";
 import { FaltanteDiario } from "./FaltanteDiario";
+import { FichaDeMetaUnica } from "./FichaDeMetaUnica";
 import type { CadenaDeLaCifra, CuotasFaltante as Modelo, FilaDeCuota, FilaReferencial } from "./cuotasFaltanteModel";
 import { fechaCorta, llevaFaltanteDiario } from "./cuotasFaltanteModel";
 import { BarraAlCierre, RitmoAlCierreCelda } from "./AvanceAlCierre";
@@ -176,6 +177,8 @@ export function CuotasFaltante({
     );
   }
   const sinMetas = total.meta == null;
+  // Meta única (`metaUnica.ts`): una ficha, sin categoría, Total ni referenciales.
+  const metaUnica = Boolean(modelo.metaUnica);
   const conDiario = llevaFaltanteDiario(modelo);
   // «Cumplió» sólo cuando alguna cuota llegó a su meta: una columna entera de
   // «—» no dice nada (Gonzalo, 2026-10-27).
@@ -205,7 +208,7 @@ export function CuotasFaltante({
 
   return (
     <div
-      className={`mon-tel-cuotas${conDiario ? " has-diario" : ""}${conCumplio ? "" : " sin-cumplio"}`}
+      className={`mon-tel-cuotas${conDiario ? " has-diario" : ""}${conCumplio ? "" : " sin-cumplio"}${metaUnica ? " es-meta-unica" : ""}`}
       data-qa-geometry-group="telefonico-avance-cuotas"
       data-qa-geometry-contract="intrinsic"
       style={{ "--mon-tel-cuotas-filas": filas.length } as CSSProperties}
@@ -213,11 +216,14 @@ export function CuotasFaltante({
       {/* ADR 0126: dos bloques fijos, cada uno en su tarjeta. Metas arriba
           (faltante, ritmo, veredicto); Referenciales debajo (composición). */}
       <div className="mon-tel-cuotas-principal">
-      <section className="mon-tel-cuotas-tabla-panel" aria-label={`Cuánto falta por ${segmentoMinuscula}`}>
+      <section className="mon-tel-cuotas-tabla-panel" aria-label={metaUnica ? "Avance de la meta" : `Cuánto falta por ${segmentoMinuscula}`}>
         {/* §2a-bis: el rótulo de la pestaña encabeza su primera tarjeta. */}
         <header className="mon-tel-cuotas-tabla-cabecera">
           {hayRotulo ? <RotuloDePestana /> : null}
-          <b>Metas: cuánto falta por {segmentoMinuscula}</b>
+          <b>{metaUnica ? "Avance de la meta" : `Metas: cuánto falta por ${segmentoMinuscula}`}</b>
+          {metaUnica && filas[0] ? (
+            hayAtrasadas ? <EstadoChip label="Atrasada" tone="danger" /> : <EstadoChip label={ESTADO[filas[0].estado]} tone={TONO[filas[0].estado]} />
+          ) : null}
           {hayAtrasadas && escala.ventana ? (
             <small className="mon-tel-cuotas-criterio">{`Atrasada: al ritmo actual no llega a su meta el ${fechaCorta(escala.ventana.cierre)}`}</small>
           ) : null}
@@ -244,7 +250,17 @@ export function CuotasFaltante({
         {modelo.otrasConMeta?.length && !(selector && onElegirVariable) ? (
           <NotaDelModo>También hay metas por {enumerar(modelo.otrasConMeta)}: no se muestran aquí.</NotaDelModo>
         ) : null}
-        {filas.length ? (
+        {metaUnica ? (
+          <FichaDeMetaUnica
+            total={total}
+            origen={modelo.origen}
+            tope={escala.tope}
+            ventana={escala.ventana}
+            ritmo={ritmoTotal}
+            proyeccion={proyeccionTotal}
+            conCumplio={conCumplio}
+          />
+        ) : filas.length ? (
         <div role="table" aria-label={`Cuotas por ${segmentoMinuscula}`} className="mon-tel-cuotas-tabla">
           <div role="row" className="mon-tel-cuotas-fila is-cabecera">
             <span role="columnheader">{segmento}</span>
@@ -292,7 +308,7 @@ export function CuotasFaltante({
         )}
         {conDiario ? <FaltanteDiario modelo={modelo} /> : null}
       </section>
-      <BloqueReferencial filas={modelo.referenciales} segmento={segmentoMinuscula} />
+      {metaUnica ? null : <BloqueReferencial filas={modelo.referenciales} segmento={segmentoMinuscula} />}
       </div>
 
       <div className="mon-tel-cuotas-lado">
@@ -316,7 +332,7 @@ export function CuotasFaltante({
             <Indicador
               etiqueta="Ritmo"
               valor={modelo.ritmo ? `${decimal(modelo.ritmo.porDia)} por día` : "—"}
-              detalle={modelo.ritmo ? `${fmt(total.efectivas)} en ${fmt(modelo.ritmo.dias)} días con envíos` : "Sin días con envíos"}
+              detalle={modelo.ritmo ? `${fmt(total.efectivas)} en ${fmt(modelo.ritmo.dias)} ${modelo.ritmo.dias === 1 ? "día" : "días"} con envíos` : "Sin días con envíos"}
             />
             <Indicador
               etiqueta="Rendimiento"
@@ -332,19 +348,22 @@ export function CuotasFaltante({
           </div>
         </section>
 
-        <section className="mon-tel-cuotas-panel mon-tel-cuotas-reparto" aria-label={`Listado por ${segmentoMinuscula}`}>
+        <section className="mon-tel-cuotas-panel mon-tel-cuotas-reparto" aria-label={metaUnica ? "Listado" : `Listado por ${segmentoMinuscula}`}>
           <span className="mon-tel-cuotas-titulo">
-            <span className="mon-tel-cuotas-antetitulo">Listado por {segmentoMinuscula}</span>
+            <span className="mon-tel-cuotas-antetitulo">{metaUnica ? "Listado" : `Listado por ${segmentoMinuscula}`}</span>
             <span className="is-num">{fmt(total.universo)} casos</span>
           </span>
           <div className="mon-tel-cuotas-reparto-lista">
             {modelo.todas.map((fila) => (
               <div key={fila.clave} className="mon-tel-cuotas-reparto-fila is-num">
-                <span className="mon-tel-cuotas-reparto-rotulo">
-                  <b>{fila.nombre}</b>
-                  <span>{fmt(fila.universo)} casos</span>
-                  <span className="is-derecha">{fmt(fila.sinLlamar)} sin llamar</span>
-                </span>
+                {/* Con meta única la barra es del listado entero: el título ya dice sus casos. */}
+                {metaUnica ? null : (
+                  <span className="mon-tel-cuotas-reparto-rotulo">
+                    <b>{fila.nombre}</b>
+                    <span>{fmt(fila.universo)} casos</span>
+                    <span className="is-derecha">{fmt(fila.sinLlamar)} sin llamar</span>
+                  </span>
+                )}
                 <span
                   className="mon-tel-cuotas-reparto-barra"
                   role="img"

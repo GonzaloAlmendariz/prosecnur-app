@@ -836,3 +836,43 @@
   padding: var(--pulso-space-1) var(--pulso-space-4) var(--pulso-space-3);
 }
 
+/* ---------- Meta única (`metaUnica.ts`) ----------
+ * Una ficha con las columnas de la tabla menos la de categoría: la cifra que
+ * falta pasa a ser la primera y se alinea a la izquierda, bajo su rótulo. Va al
+ * final para ganar a las plantillas de cada ancho y a `.sin-cumplio`. */
+.mon-tel-cuotas.es-meta-unica {
+  --mon-tel-cuotas-columnas: 72px minmax(180px, 1.6fr) 92px 68px minmax(190px, 1.1fr) 64px 84px;
+}
+
+.mon-tel-cuotas.es-meta-unica.sin-cumplio {
+  --mon-tel-cuotas-columnas: 72px minmax(180px, 1.6fr) 92px 68px minmax(190px, 1.1fr) 84px;
+}
+
+@media (max-width: 1400px) {
+  .mon-tel-cuotas.es-meta-unica {
+    --mon-tel-cuotas-columnas: 72px minmax(140px, 1.4fr) 84px 60px minmax(170px, 1fr) 56px 72px;
+  }
+
+  .mon-tel-cuotas.es-meta-unica.sin-cumplio {
+    --mon-tel-cuotas-columnas: 72px minmax(140px, 1.4fr) 84px 60px minmax(170px, 1fr) 72px;
+  }
+}
+
+@media (max-width: 1180px) {
+  .mon-tel-cuotas.es-meta-unica {
+    --mon-tel-cuotas-columnas: 72px minmax(0, 1fr) 84px 64px 144px 60px 72px;
+  }
+
+  .mon-tel-cuotas.es-meta-unica.sin-cumplio {
+    --mon-tel-cuotas-columnas: 72px minmax(0, 1fr) 84px 64px 144px 72px;
+  }
+}
+
+.mon-tel-cuotas.es-meta-unica .mon-tel-cuotas-fila > .is-num:first-child {
+  text-align: left;
+}
+
+/* La única fila cierra la ficha: la raya la pone el faltante diario, si va. */
+.mon-tel-cuotas.es-meta-unica .mon-tel-cuotas-cuerpo > .mon-tel-cuotas-fila {
+  border-bottom: 0;
+}

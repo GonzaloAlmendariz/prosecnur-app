@@ -280,6 +280,8 @@ monitoreo_client_snapshot_with_carga_universe <- function(snapshot, session_stat
   if (nrow(quotas) && !is.na(variable_col) && !is.na(value_col) && !is.na(actual_col)) {
     touched <- integer(0)
     for (dimension in unique(as.character(quotas[[variable_col]]))) {
+      # La meta única no es una columna de las respuestas: sus efectivas son las del motor.
+      if (.monitoreo_phone_meta_unica_dimension(dimension)) next
       data_col <- .mtpdf_match_data_column(responses, dimension, prefer_populated = TRUE)
       if (!nzchar(data_col)) next
       counts <- table(trimws(as.character(responses[[data_col]])))
@@ -388,7 +390,7 @@ build_monitoreo_telefonico_report_model <- function(snapshot, cfg, include_targe
     daily_actor = daily_actor[, intersect(c("Actor", "Fecha", "Efectivas"), names(daily_actor)), drop = FALSE],
     status = status,
     quotas = quotas,
-    quota_labels = .mtpdf_quota_labels(quotas, data),
+    quota_labels = .monitoreo_phone_meta_unica_rotulos(.mtpdf_quota_labels(quotas, data)), # monitoreo_telefonico_meta_unica.R
     sources = .mtpdf_safe_columns(sources),
     universe_filter = snapshot$report_universe_filter %||% list(applied = FALSE),
     methodology = c(
@@ -495,6 +497,9 @@ build_monitoreo_telefonico_report_model <- function(snapshot, cfg, include_targe
     has_actual = FALSE, has_category_coverage = FALSE
   )
   quota_rows <- primary$rows
+  # Meta única: una sola línea con el rótulo del documento, no la constante ni "Total". Ver monitoreo_telefonico_meta_unica.R.
+  meta_unica <- .monitoreo_phone_meta_unica_dimension(primary$label)
+  if (meta_unica && nrow(quota_rows)) quota_rows$segment <- rep(.MONITOREO_PHONE_META_UNICA_ROTULO, nrow(quota_rows))
   quota_target <- if (nrow(quota_rows) && any(is.finite(quota_rows$target))) sum(quota_rows$target, na.rm = TRUE) else NA_real_
   quota_actual <- if (nrow(quota_rows) && any(is.finite(quota_rows$actual))) sum(quota_rows$actual, na.rm = TRUE) else NA_real_
   quota_pct <- if (is.finite(quota_target) && quota_target > 0 && is.finite(quota_actual)) 100 * quota_actual / quota_target else NA_real_
@@ -550,6 +555,8 @@ build_monitoreo_telefonico_report_model <- function(snapshot, cfg, include_targe
     quota_dimension = primary$label,
     primary_quota_dimension = primary$label,
     quota_dimensions = quota_dimensions,
+    meta_unica = meta_unica,
+    quota_title = .monitoreo_phone_meta_unica_titulo(primary$label, model$quota_labels),
     quota_rows = quota_rows,
     quota_target = quota_target,
     quota_actual = quota_actual,

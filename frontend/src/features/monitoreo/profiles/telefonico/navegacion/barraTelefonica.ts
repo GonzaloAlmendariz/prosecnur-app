@@ -7,6 +7,7 @@ import type { BarraDelModo } from "../../../shell/BarraDelModo";
 import type { MetricaDeSeccion } from "../../../shell/metricaDeSeccion";
 import { fmt } from "../formato";
 import { rotuloDelSegmento, variableDeCuotas } from "../segmentoDeCuotas";
+import { ROTULO_DE_META_UNICA, esVariableDeMetaUnica } from "../metaUnica";
 import { origenDeEfectivas, sufijoDeOrigen, type OrigenDeEfectivas } from "../avance/origenDeEfectivas";
 import { useVariableDeCuotasElegida } from "../avance/variableElegida";
 import { filasDeBloque } from "./bloques";
@@ -70,7 +71,10 @@ export function resumenDelModo({
   const avance = avanceContraMetas(cuotas.map((item) => ({ efectivas: item.effective, meta: item.meta })));
   return {
     origen,
-    ejeDeCuota: segmento ? `${rotuloDelSegmento(segmento)}, ${fmt(cuotas.length)} ${cuotas.length === 1 ? "valor" : "valores"}` : null,
+    // Con meta única no hay valores que contar: el eje se nombra solo.
+    ejeDeCuota: !segmento ? null : esVariableDeMetaUnica(segmento)
+      ? ROTULO_DE_META_UNICA
+      : `${rotuloDelSegmento(segmento)}, ${fmt(cuotas.length)} ${cuotas.length === 1 ? "valor" : "valores"}`,
     meta: avance.meta,
     faltan: avance.faltan,
     efectivas: avance.efectivas,

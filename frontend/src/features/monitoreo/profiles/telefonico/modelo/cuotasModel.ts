@@ -112,6 +112,18 @@ export function validarMetas({
 }
 
 /**
+ * Lo que se valida con meta única (`metaUnica.ts`): que haya objetivo total y
+ * que el listado alcance para cubrirlo. Sin universo publicado no se compara.
+ */
+export function validarMetaUnica({ objetivoTotal, universo }: { objetivoTotal: number | null; universo: number | null }): Validacion[] {
+  if (objetivoTotal == null || objetivoTotal <= 0) return [{ tono: "aviso", texto: "Falta el objetivo total." }];
+  if (universo == null) return [{ tono: "ok", texto: `Objetivo total de ${fmt(objetivoTotal)}, sin reparto por categorías.` }];
+  return [universo >= objetivoTotal
+    ? { tono: "ok", texto: `El listado de ${fmt(universo)} ${universo === 1 ? "caso" : "casos"} cubre el objetivo total de ${fmt(objetivoTotal)}.` }
+    : { tono: "aviso", texto: `El objetivo total de ${fmt(objetivoTotal)} supera el listado de ${fmt(universo)} ${universo === 1 ? "caso" : "casos"}.` }];
+}
+
+/**
  * El objetivo total que deja el texto del campo: vacío es «sin objetivo»
  * (`null`); un número no negativo se redondea; lo demás no es un objetivo y
  * también deja `null`. El campo es de texto (`inputMode="numeric"`), sin las

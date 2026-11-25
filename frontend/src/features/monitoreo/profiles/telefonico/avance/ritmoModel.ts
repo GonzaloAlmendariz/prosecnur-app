@@ -15,6 +15,7 @@ import { fechaDeColumna } from "../control/barridoModel";
 import { clasificadorDeStatus, type FamiliaDelCliente } from "../control/familiasDelCliente";
 import { filasDeBloque } from "../navegacion/bloques";
 import { variableDeCuotas } from "../segmentoDeCuotas";
+import { ROTULO_DE_META_UNICA, esVariableDeMetaUnica } from "../metaUnica";
 import { formatoConteo } from "../../../../../lib/formatoNumero";
 
 type Fila = Record<string, unknown>;
@@ -279,6 +280,8 @@ export function serieDiariaDelCorte(reports: MonitoreoAcreditacionReports | null
   const sinFecha = Math.max(serie.sinFecha, sinFechaDelDiario - serie.fueraDeCuotaSinFecha);
   return {
     segmento,
+    /** El corte no reparte por cuotas (`metaUnica.ts`): la serie tiene una sola categoría, el total. */
+    metaUnica: esVariableDeMetaUnica(segmento),
     serie,
     totalDeKobo,
     /** Efectivas de Kobo sin fecha: no entran al eje de días. */
@@ -296,6 +299,11 @@ export function efectivasPorDia(reports: MonitoreoAcreditacionReports | null | u
   return serie.fechas.map((fecha) => ({ fecha, casos: serie.porFecha[fecha] ?? 0 }));
 }
 
+/** El segmento es la meta única, por clave o ya rotulado: no nombra una categoría. */
+function sinSegmento(segmento: string) {
+  return esVariableDeMetaUnica(segmento) || segmento.trim() === ROTULO_DE_META_UNICA;
+}
+
 /**
  * «1 efectiva de Kobo sin actor no entra a la serie», y las de valores sin
  * cuota («2 en Sin dato, sin cuota»); vacío si todo cae en un valor con cuota.
@@ -306,10 +314,11 @@ export function notaSinCategoria(
   fueraDeCuota: ReadonlyArray<{ nombre: string; casos: number }> = [],
   sinFecha = 0,
 ) {
-  const nombre = segmento.toLocaleLowerCase("es");
+  // Con meta única no hay categoría que le falte a la efectiva: se dice sólo que no entra.
+  const sinNombre = sinSegmento(segmento) ? "" : ` sin ${segmento.toLocaleLowerCase("es")}`;
   const fmt = (n: number) => formatoConteo(n);
   const partes = [
-    sinCategoria ? `${fmt(sinCategoria)} ${sinCategoria === 1 ? "efectiva" : "efectivas"} de la plataforma sin ${nombre}` : "",
+    sinCategoria ? `${fmt(sinCategoria)} ${sinCategoria === 1 ? "efectiva" : "efectivas"} de la plataforma${sinNombre}` : "",
     ...fueraDeCuota.map((item) => `${fmt(item.casos)} en "${item.nombre}", que no tiene cuota`),
     sinFecha ? `${fmt(sinFecha)} sin fecha` : "",
   ].filter(Boolean);
@@ -333,7 +342,7 @@ export function notaDeValidasTelefonica(reports: MonitoreoAcreditacionReports | 
     `${fmt(serie.total)} con cuota`,
     sinFecha ? `${fmt(sinFecha)} sin fecha` : "",
     fuera ? `${fmt(fuera)} en ${nombre} sin cuota` : "",
-    sinCategoria ? `${fmt(sinCategoria)} sin ${nombre}` : "",
+    sinCategoria ? (sinSegmento(segmento) ? `${fmt(sinCategoria)} fuera de la serie` : `${fmt(sinCategoria)} sin ${nombre}`) : "",
   ].filter(Boolean).join(", ").replace(/, ([^,]*)$/, " y $1");
 }
 

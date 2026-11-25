@@ -80,6 +80,7 @@ import { SubvistasDePestana } from "./navegacion/SubvistasDePestana";
 import { RotuloDePestana, RotuloDePestanaProvider } from "./navegacion/RotuloDePestana";
 import { formatoDecimal } from "../../../../lib/formatoNumero";
 import { CuotasFaltanteDelCorte } from "./avance/CuotasFaltanteDelCorte";
+import { metaUnicaDelEditor } from "./modelo/metaUnicaDelEditor";
 import { entradaDeCuotasFaltante } from "./avance/entradaDeCuotas";
 import { Insistencia } from "./control/Insistencia";
 import { BarridoDeLaHoja, RespuestasDelCorte } from "./control/montaje";
@@ -2362,14 +2363,13 @@ function AcreditacionPhoneQuotaEditor({
       onMeta={(value, meta) => setMetasPendientes((current) => ({ ...current, [value]: meta }))}
       cambiadas={metasCambiadas.length}
       etiquetaConfirmar={etiquetaDeConfirmacion(metasCambiadas.length)}
-      onConfirmar={confirmarMetas}
-      onDescartar={descartarMetas}
+      onConfirmar={confirmarMetas} onDescartar={descartarMetas}
       onQuitar={removeValue} onAgregar={addCategory}
       {...caracterDeCuotas(draft.goals, activeVariable, patchGoals)}
       objetivoTotal={draft.objetivo_total ?? (quotaTotal || null)}
       onObjetivoTotal={(valor) => onPatchConfig({ objetivo_total: valor })}
-      filtro={filtroTexto}
-      calendario={calendario}
+      filtro={filtroTexto} calendario={calendario}
+      {...metaUnicaDelEditor(draft, quotaRows, onPatchConfig)}
       estado={estado ? { tono: estado.tone, texto: estado.message } : null}
     />
   );

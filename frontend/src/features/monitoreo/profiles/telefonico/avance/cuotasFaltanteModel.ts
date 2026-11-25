@@ -90,6 +90,8 @@ export type CadenaDeLaCifra = Array<{ nombre: string; detalle: string; valor: nu
 
 export type CuotasFaltante = {
   segmento: string;
+  /** El estudio no reparte por cuotas: un objetivo total y una sola fila (`metaUnica.ts`). */
+  metaUnica?: boolean;
   /** Fechas del campo frente al corte (`ritmoAlCierre.ts`); `null` sin fechas declaradas. */
   ventana?: import("./ritmoAlCierre").VentanaDeCampo | null;
   /** De dónde salen las efectivas (`origenDeEfectivas.ts`); sin dato, la plataforma. */
@@ -169,9 +171,12 @@ export function construirCuotasFaltante({
   cuotas,
   segmento,
   sinAsignar,
+  metaUnica = false,
 }: {
   cuotas: readonly CuotaDeEntrada[];
   segmento: string;
+  /** El corte es de meta única (`esMetaUnica`): la vista pinta una ficha y no una tabla por categoría. */
+  metaUnica?: boolean;
   /** «No barrido» sin responsable (`no_barridos_responsable`); `null` si no viaja. */
   sinAsignar: number | null;
 }): CuotasFaltante {
@@ -253,6 +258,8 @@ export function construirCuotasFaltante({
   });
   return {
     segmento,
+    // Sólo con su única fila de meta: sin ella no hay ficha que pintar.
+    metaUnica: metaUnica && filas.length === 1 && todas.length === 1,
     filas,
     todas,
     referenciales,

@@ -150,6 +150,8 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
         </div>
         </section>
 
+        {/* Con meta única el listado no se reparte: sus cifras ya están en las cuatro tarjetas. */}
+        {modelo.metaUnica ? null : (
         <section className="mon-ctl-panel mon-barrido-matriz" aria-label={`Listado por ${segmentoMinuscula}`}>
           <header className="mon-ctl-panel-cabecera">
             <b>Listado por {segmentoMinuscula}</b>
@@ -184,6 +186,7 @@ export function Barrido({ modelo, segmento }: { modelo: Modelo; segmento: string
             </NotaDelModo>
           )}
         </section>
+        )}
 
         <div className="mon-barrido-pie">
           <section className="mon-ctl-panel mon-barrido-fechas" aria-label="Llamados por fecha del último intento">

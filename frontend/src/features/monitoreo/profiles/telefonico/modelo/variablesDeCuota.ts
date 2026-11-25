@@ -8,6 +8,8 @@
  * guardó como variable de control o le puso metas.
  */
 
+import { ROTULO_DE_META_UNICA, esVariableDeMetaUnica } from "../metaUnica";
+
 export type VariableCandidata = {
   name: string;
   label?: string;
@@ -52,6 +54,10 @@ export function variablesDeCuotaOfrecidas(
   const fijas = new Set(fijadas.map(normalizar));
   const porNombre = new Map(variables.map((variable) => [variable.name, variable]));
   const ofrecidas = nombres.filter((nombre) => {
+    // La meta única no es una columna de la base: se elige aparte, no entre los ejes.
+    if (esVariableDeMetaUnica(nombre)) return false;
+    // Las columnas con punto inicial las agrega el motor (`.source_kind`, `.source_id`): no son del estudio.
+    if (nombre.startsWith(".")) return false;
     if (fijas.has(normalizar(nombre)) || PREFERIDAS.includes(normalizar(nombre))) return true;
     const variable = porNombre.get(nombre);
     return !variable || !esColumnaDeIdentidad(variable);
@@ -83,6 +89,7 @@ export function capitalizarPalabras(texto: string) {
 export function rotuloDeVariable(valor: string) {
   const crudo = String(valor ?? "").trim();
   if (!crudo) return "Variable";
+  if (esVariableDeMetaUnica(crudo)) return ROTULO_DE_META_UNICA;
   const limpio = crudo.replace(/^(dim|dimension|variable|var|control)[_\s-]+/i, "").trim() || crudo;
   const esClave = /_/.test(limpio) || !/[\sA-ZÁÉÍÓÚÑ]/.test(limpio);
   if (!esClave) return limpio;

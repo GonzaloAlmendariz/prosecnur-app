@@ -9,7 +9,10 @@ import { pctConEspacio } from "../../../core/formatoComun";
 import { MetaCuotaInput } from "../MetaCuotaInput";
 import { PulsoInput } from "../../../../../components/PulsoInput";
 import { NotaDelModo } from "../../../core/NotaDelModo";
-import { metasConProporcion, objetivoDesdeTexto, validarMetas, type FilaDeMeta } from "./cuotasModel";
+import { metasConProporcion, objetivoDesdeTexto, validarMetaUnica, validarMetas, type FilaDeMeta } from "./cuotasModel";
+import { PanelDeMetaUnica } from "./PanelDeMetaUnica";
+import type { MetaUnicaDelEditor } from "./metaUnicaDelEditor";
+import { ROTULO_DE_META_UNICA } from "../metaUnica";
 import { RotuloDePestana } from "../navegacion/RotuloDePestana";
 import "../control/controlTelefonico.css";
 import "../insumos/insumosTelefonico.css";
@@ -67,6 +70,7 @@ export function Cuotas({
   estado,
   caracteres = {},
   onCaracter,
+  metaUnica,
 }: {
   variable: string;
   etiquetaDeVariable: string;
@@ -94,6 +98,8 @@ export function Cuotas({
   /** Lo declarado por categoría (ADR 0126); sin declarar, meta si hay número. */
   caracteres?: Record<string, CaracterDeCuota | null | undefined>;
   onCaracter?: (categoria: string, caracter: CaracterDeCuota) => void;
+  /** La meta única (`metaUnica.ts`): si es lo guardado y cómo guardarla. Sin ella, la opción no se ofrece. */
+  metaUnica?: MetaUnicaDelEditor;
 }) {
   const [nueva, setNueva] = useState("");
   // 19 nov 2026: el objetivo total guardaba con cada tecla (600 eran tres guardados: 6, 60 y 600) y cada
@@ -103,20 +109,83 @@ export function Cuotas({
   const objetivoBorrador = objetivoTexto == null ? objetivoTotal : objetivoDesdeTexto(objetivoTexto);
   const objetivoCambiado = objetivoTexto != null && objetivoBorrador !== objetivoTotal;
   const guardando = estado?.tono === "info";
-  const hayPendientes = cambiadas > 0 || objetivoCambiado;
+  // Lo que se está viendo: la meta única o un eje. Sin elegir, lo guardado.
+  const [modoElegido, setModoElegido] = useState<"meta-unica" | "eje" | null>(null);
+  const enMetaUnica = Boolean(metaUnica) && (modoElegido ?? (metaUnica?.guardada ? "meta-unica" : "eje")) === "meta-unica";
+  // Elegida y sin guardar: se confirma aparte porque quita el eje y sus metas.
+  const metaUnicaPorUsar = enMetaUnica && !metaUnica?.guardada;
+  const objetivoValido = objetivoBorrador != null && objetivoBorrador > 0;
+  const hayPendientes = enMetaUnica ? objetivoCambiado : cambiadas > 0 || objetivoCambiado;
   const confirmar = () => {
-    if (cambiadas > 0) onConfirmar(objetivoCambiado ? objetivoBorrador : undefined);
+    if (metaUnicaPorUsar) {
+      if (!objetivoValido) return;
+      metaUnica?.usar(objetivoBorrador);
+      onDescartar();
+    } else if (enMetaUnica) {
+      // Sin objetivo deja de ser meta única: la vista se queda donde estaba.
+      setModoElegido("meta-unica");
+      onObjetivoTotal(objetivoBorrador);
+    } else if (cambiadas > 0) onConfirmar(objetivoCambiado ? objetivoBorrador : undefined);
     else if (objetivoCambiado) onObjetivoTotal(objetivoBorrador);
     setObjetivoTexto(null);
   };
   const descartar = () => {
-    onDescartar();
+    if (metaUnicaPorUsar) setModoElegido(null);
+    else onDescartar();
     setObjetivoTexto(null);
   };
+  const puedeConfirmar = metaUnicaPorUsar ? objetivoValido : hayPendientes;
   const avisoPendiente = [
-    cambiadas ? (cambiadas === 1 ? "1 meta ajustada" : `${n(cambiadas)} metas ajustadas`) : "",
+    cambiadas && !enMetaUnica ? (cambiadas === 1 ? "1 meta ajustada" : `${n(cambiadas)} metas ajustadas`) : "",
     objetivoCambiado ? `objetivo total de ${objetivoTotal == null ? "sin definir" : n(objetivoTotal)} a ${objetivoBorrador == null ? "sin definir" : n(objetivoBorrador)}` : "",
   ].filter(Boolean).join(" y ");
+  const campoDeObjetivo = (
+    <label className="mon-metas-objetivo">
+      <span>Objetivo total</span>
+      <PulsoInput
+        size="sm"
+        numeric
+        inputMode="numeric"
+        value={objetivoTexto ?? (objetivoTotal ?? "")}
+        onChange={(event) => setObjetivoTexto(event.currentTarget.value)}
+        onKeyDown={(event) => {
+          if (event.key === "Enter" && puedeConfirmar && !guardando) confirmar();
+          if (event.key === "Escape") setObjetivoTexto(null);
+        }}
+        disabled={guardando}
+        aria-label="Objetivo total"
+      />
+    </label>
+  );
+  const quita = metaUnica?.metasQueSeQuitan ?? 0;
+  const franja = guardando ? (
+    <div className="mon-metas-confirmar is-guardando" role="status">
+      <span>{estado?.texto} El corte se recalcula con las nuevas metas; puede tardar unos segundos.</span>
+    </div>
+  ) : metaUnicaPorUsar ? (
+    <div className="mon-metas-confirmar" role="status">
+      <span>
+        {!objetivoValido
+          ? "Falta el objetivo total"
+          : quita
+            ? `${ROTULO_DE_META_UNICA} sin confirmar: se ${quita === 1 ? "quita la meta" : `quitan las ${n(quita)} metas`} por categoría`
+            : `${ROTULO_DE_META_UNICA} sin confirmar`}
+      </span>
+      <button type="button" className="mon-insumos-boton" onClick={descartar}>Descartar</button>
+      <button type="button" className="mon-insumos-boton is-primario" onClick={confirmar} disabled={!objetivoValido}>Usar meta única</button>
+    </div>
+  ) : hayPendientes ? (
+    <div className="mon-metas-confirmar" role="status">
+      <span>{`${avisoPendiente.charAt(0).toLocaleUpperCase("es")}${avisoPendiente.slice(1)}, sin confirmar`}</span>
+      <button type="button" className="mon-insumos-boton" onClick={descartar}>Descartar</button>
+      <button type="button" className="mon-insumos-boton is-primario" onClick={confirmar}>{cambiadas && !enMetaUnica ? etiquetaConfirmar : "Confirmar objetivo"}</button>
+    </div>
+  ) : null;
+  const notaDeEstado = estado && !guardando ? (
+    <NotaDelModo className="mon-metas-estado" estado tono={estado.tono === "error" ? "error" : estado.tono === "success" ? "exito" : "info"}>
+      {estado.texto}
+    </NotaDelModo>
+  ) : null;
   const panelCalendario = usePanelDireccionable(PANEL_CALENDARIO);
   const conPendientes = useMemo(
     () => filas.map((fila) => {
@@ -126,7 +195,9 @@ export function Cuotas({
     [filas, pendientes, caracteres],
   );
   const proporcion = useMemo(() => metasConProporcion(conPendientes), [conPendientes]);
-  const validaciones = validarMetas({ filas: proporcion, variable: etiquetaDeVariable, objetivoTotal: objetivoBorrador });
+  const validaciones = enMetaUnica
+    ? validarMetaUnica({ objetivoTotal: objetivoBorrador, universo: metaUnica?.universo ?? null })
+    : validarMetas({ filas: proporcion, variable: etiquetaDeVariable, objetivoTotal: objetivoBorrador });
   const deMeta = conPendientes.filter((fila) => fila.caracter === "meta");
   const totalUniverso = deMeta.reduce((suma, fila) => suma + fila.universe, 0);
   const totalMeta = deMeta.reduce((suma, fila) => suma + (fila.meta ?? 0), 0);
@@ -139,14 +210,15 @@ export function Cuotas({
 
   return (
     <div className="mon-metas-modelo" data-qa-geometry-group="telefonico-modelo-cuotas" data-qa-geometry-contract="intrinsic">
-      <div className="mon-metas-modelo-columna">
+      {/* Con meta única la columna no tiene tabla que la llene: es transparente y el alto que sobra es fondo, no un panel inflado. */}
+      <div className="mon-metas-modelo-columna" data-qa-geometry-capacity={enMetaUnica ? "owned" : undefined}>
         <section className="mon-ctl-panel mon-metas-eje" aria-label="Eje de cuota">
           {/* §2a-bis: el rótulo de la pestaña encabeza su primera tarjeta. */}
           <header>
             <RotuloDePestana />
             <strong>Eje de cuota</strong>
             <span>{candidatas.length > 1 ? "Una variable, como máximo dos" : ""}</span>
-            {variable && !variableGuardada ? (
+            {variable && !variableGuardada && !enMetaUnica ? (
               <button type="button" className="mon-insumos-boton" onClick={onUsar}>
                 <CheckCircle2 size={13} /> Usar {etiquetaDeVariable} para cuotas
               </button>
@@ -158,9 +230,12 @@ export function Cuotas({
                 key={candidata.name}
                 type="button"
                 role="radio"
-                aria-checked={candidata.name === variable}
-                className={candidata.name === variable ? "is-activa" : undefined}
-                onClick={() => onElegir(candidata.name)}
+                aria-checked={!enMetaUnica && candidata.name === variable}
+                className={!enMetaUnica && candidata.name === variable ? "is-activa" : undefined}
+                onClick={() => {
+                  setModoElegido("eje");
+                  onElegir(candidata.name);
+                }}
               >
                 <strong>{candidata.label}</strong>
                 <em>
@@ -169,41 +244,37 @@ export function Cuotas({
                 </em>
               </button>
             ))}
+            {metaUnica ? (
+              <button
+                type="button"
+                role="radio"
+                aria-checked={enMetaUnica}
+                className={enMetaUnica ? "is-activa" : undefined}
+                onClick={() => setModoElegido("meta-unica")}
+              >
+                <strong>{ROTULO_DE_META_UNICA}</strong>
+                <em>Solo objetivo total{metaUnica.guardada ? ", en uso" : ""}</em>
+              </button>
+            ) : null}
           </div>
         </section>
 
+        {enMetaUnica ? (
+          <PanelDeMetaUnica
+            campoDeObjetivo={campoDeObjetivo}
+            franja={franja}
+            estado={notaDeEstado}
+            objetivo={objetivoBorrador}
+            universo={metaUnica?.universo ?? null}
+          />
+        ) : (
         <section className="mon-ctl-panel mon-metas-metas" aria-label={`Metas por ${nombreDeCategoria}`} data-qa-geometry-capacity="owned">
           <header className="mon-insumos-cabecera">
             <strong>Metas por {nombreDeCategoria}</strong>
             <span>Meta frente al reparto proporcional al universo</span>
-            <label className="mon-metas-objetivo">
-              <span>Objetivo total</span>
-              <PulsoInput
-                size="sm"
-                numeric
-                inputMode="numeric"
-                value={objetivoTexto ?? (objetivoTotal ?? "")}
-                onChange={(event) => setObjetivoTexto(event.currentTarget.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && hayPendientes && !guardando) confirmar();
-                  if (event.key === "Escape") setObjetivoTexto(null);
-                }}
-                disabled={guardando}
-                aria-label="Objetivo total"
-              />
-            </label>
+            {campoDeObjetivo}
           </header>
-          {guardando ? (
-            <div className="mon-metas-confirmar is-guardando" role="status">
-              <span>{estado?.texto} El corte se recalcula con las nuevas metas; puede tardar unos segundos.</span>
-            </div>
-          ) : hayPendientes ? (
-            <div className="mon-metas-confirmar" role="status">
-              <span>{`${avisoPendiente.charAt(0).toLocaleUpperCase("es")}${avisoPendiente.slice(1)}, sin confirmar`}</span>
-              <button type="button" className="mon-insumos-boton" onClick={descartar}>Descartar</button>
-              <button type="button" className="mon-insumos-boton is-primario" onClick={confirmar}>{cambiadas ? etiquetaConfirmar : "Confirmar objetivo"}</button>
-            </div>
-          ) : null}
+          {franja}
           {universoPendiente ? (
             <NotaDelModo tono="info" className="mon-metas-sin-categorias">
               El universo de cada {nombreDeCategoria} se calcula al usar {etiquetaDeVariable} para cuotas y actualizar el corte.
@@ -305,12 +376,9 @@ export function Cuotas({
               <button type="submit" className="mon-insumos-boton" disabled={!nueva.trim()}><Plus size={13} /> Agregar</button>
             </form>
           </footer>
-          {estado && !guardando ? (
-            <NotaDelModo className="mon-metas-estado" estado tono={estado.tono === "error" ? "error" : estado.tono === "success" ? "exito" : "info"}>
-              {estado.texto}
-            </NotaDelModo>
-          ) : null}
+          {notaDeEstado}
         </section>
+        )}
       </div>
 
       <div className="mon-metas-modelo-lateral">
@@ -330,7 +398,7 @@ export function Cuotas({
           <header className="mon-ctl-panel-cabecera"><b>Qué cuenta para la meta</b></header>
           <p>{filtro ? `Efectivas de la plataforma con ${filtro}, una por código` : "Efectivas de la plataforma, una por código"}</p>
           {filtro ? null : <p>Filtro de efectiva sin declarar</p>}
-          <p title="No hay metas por enumerador">Metas por {nombreDeCategoria}</p>
+          <p title="No hay metas por enumerador">{enMetaUnica ? "Una meta para todo el listado" : `Metas por ${nombreDeCategoria}`}</p>
         </section>
 
         <section className="mon-ctl-panel mon-insumos-tarjeta mon-metas-calendario" aria-label="Calendario">

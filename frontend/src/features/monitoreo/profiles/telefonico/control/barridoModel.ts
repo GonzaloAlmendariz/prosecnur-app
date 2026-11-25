@@ -12,6 +12,7 @@
 
 import type { MonitoreoAcreditacionReports, MonitoreoStateRule } from "../../../../../api/client";
 import { filasDeBloque } from "../navegacion/bloques";
+import { esMetaUnica } from "../metaUnica";
 import { claveDeStatus, clasificadorDeStatus, esStatusSinLlamar, type FamiliaDelCliente } from "./familiasDelCliente";
 
 type Fila = Record<string, unknown>;
@@ -63,6 +64,8 @@ export type Barrido = {
   efectivasKobo: number;
   categorias: FilaDeCategoria[];
   total: FilaDeCategoria;
+  /** El estudio no reparte por cuotas (`metaUnica.ts`): la tabla por categoría repetiría las cifras de arriba. */
+  metaUnica: boolean;
   status: GrupoDeStatus[];
   maximoStatus: number;
   porFecha: Array<{ fecha: string; casos: number }>;
@@ -282,6 +285,7 @@ export function construirBarrido({
     efectivasKobo: total.efectivasKobo,
     categorias,
     total,
+    metaUnica: esMetaUnica(filasDeBloque(reports, ["cuotas_variable", "cuotas_telefonicas", "cuotas_por_variable"])),
     status,
     maximoStatus: Math.max(1, ...status.flatMap((grupo) => grupo.items.map((item) => item.casos))),
     porFecha,

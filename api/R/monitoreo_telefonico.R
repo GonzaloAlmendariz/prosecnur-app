@@ -471,7 +471,8 @@
                                              kobo_rows = NULL) {
   if (is.null(phone) || !is.data.frame(phone) || !nrow(phone)) return(data.frame())
   variables <- .monitoreo_report_phone_quota_vars(phone, cfg)
-  if (!length(variables)) return(data.frame())
+  meta_unica <- !length(variables) && .monitoreo_phone_meta_unica(phone, cfg, variables) # monitoreo_telefonico_meta_unica.R
+  if (!length(variables) && !meta_unica) return(data.frame())
 
   actors <- .monitoreo_report_trace_actor_values(phone, profile)
   actors[!.monitoreo_report_nonempty(actors)] <- "Sin actor"
@@ -494,6 +495,7 @@
   role_key <- if (".source_role" %in% names(phone)) .monitoreo_text_key(phone$.source_role %||% "") else rep("", nrow(phone))
   no_barrido_mask <- status_key %in% c("no barrido", "nobarrido", "sin status") |
     (role_key != "barrido" & states == "Sin respuesta")
+  if (meta_unica) return(.monitoreo_phone_meta_unica_quota_df(cfg, effective_mask, states, no_barrido_mask, origen_de(seq_len(nrow(phone)))))
   rows <- list()
 
   for (variable in variables) {
@@ -1001,9 +1003,11 @@
     }
   }
   quota_day_rows <- list()
-  if (length(quota_value_columns)) {
-    for (variable in names(quota_value_columns)) {
-      values <- quota_value_columns[[variable]]
+  # La meta única entra a la serie diaria sin sumarse a `quota_value_columns`: monitoreo_telefonico_meta_unica.R
+  quota_day_columns <- .monitoreo_phone_meta_unica_columnas_dia(quota_value_columns, quotas, nrow(phone))
+  if (length(quota_day_columns)) {
+    for (variable in names(quota_day_columns)) {
+      values <- quota_day_columns[[variable]]
       valid <- quota_day_mask &
         .monitoreo_report_nonempty(values) &
         values != "Sin dato" &
@@ -1767,7 +1771,7 @@
 }
 
 .monitoreo_publication_phone_internal_progress_df <- function(reports = list()) {
-  .monitoreo_workbook_bind(
+  .monitoreo_phone_meta_unica_rotular_df(.monitoreo_workbook_bind(
     .monitoreo_publication_phone_block_tag(
       reports,
       "cuotas_variable",
@@ -1792,7 +1796,7 @@
       "Producción por día",
       c("Fecha", "Casos")
     )
-  )
+  ))
 }
 
 .monitoreo_publication_phone_internal_reconciliation_df <- function(reports = list()) {

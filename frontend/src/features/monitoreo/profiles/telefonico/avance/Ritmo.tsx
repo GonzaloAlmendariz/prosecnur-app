@@ -82,7 +82,7 @@ export function Ritmo({
   const reglas = state?.config?.operational_model?.state_rules;
   // La misma serie que leen el calendario de Cuotas, la vista del PDF y los chips.
   const { elegida } = useVariableDeCuotasElegida();
-  const { segmento, serie: kobo, sinCategoria, fueraDeCuota, sinFecha } = useMemo(() => serieDiariaDelCorte(reports, elegida), [reports, elegida]);
+  const { segmento, metaUnica, serie: kobo, sinCategoria, fueraDeCuota, sinFecha } = useMemo(() => serieDiariaDelCorte(reports, elegida), [reports, elegida]);
   const notaDeSerie = notaSinCategoria(sinCategoria, rotuloDelSegmento(segmento), fueraDeCuota, sinFecha);
   // Lo que el conteo no suma o no asigna (llaves repetidas, completas sin caso), con la causa que da el motor.
   const avisos = useMemo(() => avisosDelNumerador(reports), [reports]);
@@ -162,11 +162,11 @@ export function Ritmo({
   return (
     <div className="mon-cadencia" data-qa-geometry-group="telefonico-avance-ritmo" data-qa-geometry-contract="intrinsic">
       <div className="mon-cadencia-columna">
-        <section className="mon-ctl-panel mon-cadencia-grafico" aria-label={`Efectivas ${deOrigen} por día y ${nombreDeSegmento}`}>
+        <section className="mon-ctl-panel mon-cadencia-grafico" aria-label={metaUnica ? `Efectivas ${deOrigen} por día` : `Efectivas ${deOrigen} por día y ${nombreDeSegmento}`}>
           {/* §2a-bis: el rótulo de la pestaña encabeza su primera tarjeta. */}
           <RotuloDeTarjeta />
           <header className="mon-cadencia-cabecera">
-            <strong>Efectivas {deOrigen} por día{enFoco ? `, ${enFoco}` : segmento ? ` y ${nombreDeSegmento}` : ""}</strong>
+            <strong>Efectivas {deOrigen} por día{enFoco ? `, ${enFoco}` : segmento && !metaUnica ? ` y ${nombreDeSegmento}` : ""}</strong>
             {/* La decisión que apoya: si el ritmo de hoy alcanza para cerrar en la fecha. */}
             {necesario != null && ventana && (alCierre.estado === "alcanza" || alCierre.estado === "no-alcanza") ? (
               <span className={`mon-cadencia-bajada${alCierre.estado === "no-alcanza" ? " is-alerta" : ""}`}>
@@ -235,6 +235,8 @@ export function Ritmo({
           </ul>
         </section>
 
+        {/* Con meta única la tabla por categoría sería una sola fila con las cifras del Día a día. */}
+        {metaUnica ? null : (
         <section className="mon-ctl-panel mon-cadencia-calor" aria-label={`Efectivas por ${nombreDeSegmento} y día`} data-qa-geometry-capacity="owned">
           <header className="mon-cadencia-cabecera">
             <strong>Efectivas por {nombreDeSegmento} y día</strong>
@@ -264,6 +266,7 @@ export function Ritmo({
             </table>
           </div>
         </section>
+        )}
       </div>
 
       <div className="mon-cadencia-lateral">

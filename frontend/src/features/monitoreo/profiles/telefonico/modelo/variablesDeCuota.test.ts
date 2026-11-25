@@ -32,6 +32,11 @@ describe("esColumnaDeIdentidad", () => {
 });
 
 describe("variablesDeCuotaOfrecidas", () => {
+  it("no ofrece como eje las columnas que agrega el motor (punto inicial)", () => {
+    const variables = [{ name: ".source_kind", n_unique: 2 }, { name: ".source_id", n_unique: 2 }, { name: "Sede", n_unique: 3 }];
+    expect(variablesDeCuotaOfrecidas(variables.map((v) => v.name), variables, [])).toEqual(["Sede"]);
+  });
+
   it("en RMS no ofrece el código ni el teléfono y pone primero lo que reparte", () => {
     const ofrecidas = variablesDeCuotaOfrecidas(RMS.map((v) => v.name), RMS, []);
     expect(ofrecidas).not.toContain("Código proGres");

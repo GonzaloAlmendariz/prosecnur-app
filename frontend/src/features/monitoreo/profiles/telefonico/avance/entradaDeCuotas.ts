@@ -7,6 +7,7 @@ import { caracterDeclarado, estadoDeCuotaDesde } from "../../../core/caracterDeC
 import { normalizeSourceMatch } from "../formato";
 import { cadenaDeLaCifra, construirCuotasFaltante, type CuotaDeEntrada } from "./cuotasFaltanteModel";
 import { ventanaDeCampo } from "./ritmoAlCierre";
+import { esMetaUnica, esVariableDeMetaUnica } from "../metaUnica";
 
 function numero(valor: unknown): number {
   const n = Number(String(valor ?? "").replace(/,/g, ""));
@@ -56,6 +57,24 @@ export function conCaracter(cuotas: readonly CuotaDeEntrada[], filas: ReadonlyAr
   });
 }
 
+/**
+ * Con meta única, la serie diaria de la única cuota sale de las filas
+ * `.meta_unica` de `avance_efectivo_variable_dia`, cruzadas por la variable:
+ * la lectura de la página empareja la serie por el rótulo de la variable, y el
+ * de la meta única ("Meta única") no es su clave.
+ */
+export function conSerieDeMetaUnica(
+  cuotas: readonly CuotaDeEntrada[],
+  filasDiarias: ReadonlyArray<Record<string, unknown>>,
+): CuotaDeEntrada[] {
+  const puntos = filasDiarias
+    .filter((fila) => esVariableDeMetaUnica(fila.Variable))
+    .map((fila) => ({ date: String(fila.Fecha ?? "").trim(), effective: numero(fila.Efectivas ?? fila["Efectivas Kobo"]) }))
+    .filter((punto) => punto.date && punto.effective > 0);
+  if (cuotas.length !== 1 || !puntos.length) return [...cuotas];
+  return [{ ...cuotas[0], dailyPoints: puntos }];
+}
+
 /** Lo que Avance › Cuotas necesita del corte, armado desde los bloques que ya existen. */
 export function entradaDeCuotasFaltante(
   reports: MonitoreoAcreditacionReports,
@@ -68,9 +87,11 @@ export function entradaDeCuotasFaltante(
   const segmento = variableDeCuotas(filasDeCuota.map((fila) => ({ variable: fila.Variable, meta: fila.Meta })), "Cuota", elegida);
   const conMeta = variablesConMeta(filasDeCuota.map((fila) => ({ variable: fila.Variable, meta: fila.Meta })));
   const porDefecto = variableDeCuotas(filasDeCuota.map((fila) => ({ variable: fila.Variable, meta: fila.Meta })), "Cuota");
+  const metaUnica = esVariableDeMetaUnica(segmento) && esMetaUnica(filasDeCuota);
   const modelo = {
     ...construirCuotasFaltante({
-      cuotas: conCaracter(cuotas, filasDeCuota),
+      metaUnica,
+      cuotas: conCaracter(metaUnica ? conSerieDeMetaUnica(cuotas, filasDeBloque(reports, ["avance_efectivo_variable_dia"])) : cuotas, filasDeCuota),
       segmento: rotuloDelSegmento(segmento),
       sinAsignar: sinAsignarDesdeBloque(filasDeBloque(reports, ["no_barridos_responsable"])),
     }),

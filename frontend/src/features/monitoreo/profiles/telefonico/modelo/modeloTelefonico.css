@@ -308,6 +308,11 @@
   background: var(--pulso-surface-2);
 }
 
+/* Meta única: sin tabla entre la cabecera y el pie, una sola raya. */
+.mon-metas-metas > .mon-insumos-cabecera + .mon-metas-pie {
+  border-top: 0;
+}
+
 .mon-metas-total {
   display: flex;
   gap: var(--pulso-space-5);
