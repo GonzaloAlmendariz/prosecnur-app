@@ -421,7 +421,8 @@ collection_mail_medicion_leer_submit <- function(sid, todas = FALSE) {
     encuestas <- encuestas[grepl("^[0-9]+$", encuestas)]
   }
   sm <- if (length(encuestas)) tryCatch(.connections_token_require("surveymonkey", sid), error = function(e) "") else ""
-  input <- list(key = key, list_id = list_id, campanas = pedir, encuestas = encuestas, sm_token = sm,
+  input <- list(key = key, list_id = list_id, campanas = pedir, leidas = leidas, todas = isTRUE(todas),
+                encuestas = encuestas, sm_token = sm,
                 variable = .mseg_chr(m$variable, .CMAIL_ENLACE_VARIABLE_DEFAULT))
   out <- .mc_job_submit(sid, "recopiladores.mail_medicion_leer", "collection_mail_medicion_leer_job", input,
                         on_complete = .mmed_leer_hook(sid))

@@ -17,6 +17,13 @@
 # =============================================================================
 
 .MMED_FRANJAS <- c("mañana", "mediodía", "tarde", "noche")
+
+# Un envío del estudio por su título: un recordatorio numerado ("R9 Profesores", "Recordatorio 9") o la
+# invitación. Lo usan la lectura (qué campañas leer) y el rendimiento (cómo agruparlas).
+.mmed_es_envio <- function(titulo) {
+  t <- as.character(titulo)
+  !is.na(.mmed_ronda_de_titulo(t)) | grepl("invitaci", t, ignore.case = TRUE)
+}
 .MMED_POTENCIA <- 0.80
 .MMED_ALFA <- 0.05
 

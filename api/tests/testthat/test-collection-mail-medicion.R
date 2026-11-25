@@ -439,3 +439,23 @@ test_that("informe sin pruebas: con solo envíos y completas leídos, sale el PD
     expect_false(grepl("p ajustado", txt, fixed = TRUE))
   }
 })
+
+test_that("lectura: además de las pedidas, lee todo envío del catálogo que no se leyó (invitación y recordatorios nuevos)", {
+  viejo <- format(Sys.time() - 30 * 86400, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  hoy <- format(Sys.time() - 3600, "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+  cat_fx <- list(
+    list(id = "inv0001", settings = list(title = "Profesores, invitación", subject_line = ""), send_time = viejo, emails_sent = 10),
+    list(id = "r10001", settings = list(title = "R1 Profesores (10:00 a. m.)", subject_line = ""), send_time = viejo, emails_sent = 10),
+    list(id = "r90001", settings = list(title = "R9 Profesores (8:00 p. m.)", subject_line = ""), send_time = hoy, emails_sent = 10),
+    list(id = "prueba01", settings = list(title = "Prueba interna", subject_line = ""), send_time = viejo, emails_sent = 2))
+  leidas_en_job <- character(0)
+  testthat::local_mocked_bindings(
+    .mcm_campanas_enviadas = function(key, list_id) cat_fx,
+    .mmed_leer_campana = function(key, id) { leidas_en_job <<- c(leidas_en_job, id); list(recibidos = data.frame(), clics = data.frame()) },
+    .package = "prosecnurapp")
+  .mmed_leer_run(list(key = "k", list_id = "l", campanas = character(0), leidas = "r10001", encuestas = character(0), sm_token = ""))
+  # La invitación (no leída) y el R9 (nuevo) se leen; el R1 ya leído y viejo no; una campaña que no es envío tampoco.
+  expect_setequal(leidas_en_job, c("inv0001", "r90001"))
+  expect_true(all(.mmed_es_envio(c("R9 Profesores", "Recordatorio 3 Egresados", "Egresados, invitación"))))
+  expect_false(.mmed_es_envio("Prueba interna"))
+})

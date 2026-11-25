@@ -90,7 +90,15 @@
   catalogo <- lapply(cat_raw, function(c) list(
     id = .mcm_chr(c$id), titulo = .mcm_chr(c$settings$title), asunto = .mcm_chr(c$settings$subject_line),
     enviado = .mcm_chr(c$send_time), enviados = .mcm_int(c$emails_sent)))
-  ids <- intersect(unlist(input$campanas), vapply(catalogo, function(c) c$id, ""))
+  ids_cat <- vapply(catalogo, function(c) c$id, "")
+  # Además de las pedidas, todo envío del catálogo (invitación o recordatorio, por su título) que no se
+  # leyó o que salió hace poco: así un recordatorio nuevo entra al rendimiento sin configurarlo.
+  envio <- .mmed_es_envio(vapply(catalogo, function(c) c$titulo, ""))
+  reciente <- vapply(catalogo, function(c) {
+    t <- .mmed_tiempos(c$enviado); !is.na(t) && difftime(Sys.time(), t, units = "days") < .MMED_RELEER_DIAS
+  }, TRUE)
+  extra <- ids_cat[envio & (isTRUE(input$todas) | reciente | !ids_cat %in% unlist(input$leidas))]
+  ids <- intersect(unique(c(unlist(input$campanas), extra)), ids_cat)
   campanas <- list()
   for (k in seq_along(ids)) {
     id <- ids[[k]]
