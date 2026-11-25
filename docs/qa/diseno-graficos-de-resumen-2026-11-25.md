@@ -189,6 +189,8 @@ Cada tanda cierra con `revisor-metodologico` (grano, base, denominador), captura
 - Barras agrupadas no lleva letras de significancia en la primera tanda; las diferencias siguen en las tarjetas del tablero, que ya usan las mismas funciones (`.tarjetas_evaluar_cruce`).
 - El reparto Gráfico, Ambos y Tabla se ofrece en Brecha entre grupos y en Puntos comparativos; en barras pegadas y en la filtro con subpregunta, no.
 - En un tercio de ancho, un bloque que no cabe con todos sus grupos muestra el total y lo dice, como manda la regla de comparar.
+- Fortalezas y alertas con menos de 2n preguntas: cada columna lleva la mitad (las más altas, la mitad redondeada hacia arriba), como el prototipo aprobado. Gráficos, con la regla `extremos` literal, pone todas en "Más altas"; el tablero se aparta a propósito para no mostrar como fortaleza una cifra baja (2026-11-25).
+- Brecha entre grupos con un grupo chico: con menos de 5 casos en algún grupo la fila va sin diferencia; con 5 a 29 la diferencia va con trama y aviso. La misma regla rige los puntos de Panorama y Fortalezas (2026-11-25).
 
 ## 6. Preguntas para el dueño
 
