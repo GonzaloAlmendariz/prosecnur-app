@@ -46,6 +46,9 @@ import { RejillaDeEscenas } from "./RejillaDeEscenas";
 import { partesDeLaLamina } from "./Lamina";
 import { usePresentacion } from "./usePresentacion";
 import { BarraDeSala } from "./BarraDeSala";
+import { bloqueDeLaClave, type PaginaBajoLaSala } from "./salaDesdeLaPagina";
+import { cajaDesdePantalla, FONDO_DE_LA_SALA_MS, RETIRO_DEL_FONDO, volarHaciaFuera, type VueloDesdeFuera } from "../escenas/vueloDeFoco";
+import { DURACION_DE_VUELO_MS } from "../escenas/vuelo";
 import "./presentacion.css";
 import "./sala.css";
 
@@ -69,7 +72,23 @@ export type PresentacionProps = {
   alExpositor?: (abierta: boolean) => void;
   /** "Explorar el tablero" desde la lámina actual. Sin él, no se ofrece. */
   alExplorar?: (indice: number) => void;
+  /**
+   * La sala se abre sobre la página del tablero, desde uno de sus bloques: el bloque vuela de la página a la lámina y, al
+   * terminar o al explorar el tablero, regresa a su lugar. Sin pantalla completa al abrir: la página se ve debajo.
+   */
+  pagina?: PaginaBajoLaSala;
 };
+
+/** Lo que no es la lámina: la barra, el progreso y los avisos. Aparecen con el fondo y salen antes que el bloque. */
+const MANDOS_DE_LA_SALA = ".tb-pres-ctl, .tb-pres-progreso, .tb-vivo-aviso, .tb-dato";
+const SALIDA_DE_LOS_MANDOS_MS = 160;
+
+/** El bloque de la escena que vuelve a la página: el que está en foco o el primero que la página tiene. */
+function bloqueQueVuelve(raiz: Element, pagina: PaginaBajoLaSala): HTMLElement | null {
+  const slots = [...raiz.querySelectorAll<HTMLElement>(".tb-esc-bloque[data-esc-clave]:not([data-oculto]):not([data-tenue])")];
+  const enLaPagina = slots.filter((s) => pagina.medir(bloqueDeLaClave(s.dataset.escClave ?? "")) !== null);
+  return enLaPagina.find((s) => s.hasAttribute("data-principal")) ?? enLaPagina[0] ?? null;
+}
 
 /**
  * Pausa del puntero tras la cual los controles se apartan, solo en el guion (fuera del guion se quedan: se está
@@ -113,7 +132,46 @@ export function vigilarLaBarra(ctl: HTMLElement, raiz: HTMLElement): () => void 
   };
 }
 
-export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, escenas: fuente, alSalir, alCambiar, notaDe, expositor: expositorInicial = false, alExpositor, alExplorar }: PresentacionProps) {
+export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, escenas: fuente, alSalir: alSalirSin, alCambiar, notaDe, expositor: expositorInicial = false, alExpositor, alExplorar: alExplorarSin, pagina }: PresentacionProps) {
+  // Desde la página, el bloque se lee una vez: la escena lo hace volar de su rectángulo al montarse.
+  const paginaRef = useRef(pagina);
+  paginaRef.current = pagina;
+  const [desdeFuera] = useState<VueloDesdeFuera | null>(() =>
+    pagina ? { bloque: pagina.desde.bloque, foco: pagina.desde.foco, medir: () => paginaRef.current?.medir(pagina.desde.bloque) ?? null } : null,
+  );
+  // De vuelta a la página: el bloque de la escena regresa a su lugar y recién entonces se cierra la sala.
+  const saliendo = useRef(false);
+  const volverALaPagina = (luego: () => void) => {
+    const p = paginaRef.current;
+    const sala = raiz.current;
+    if (!p || !sala || saliendo.current) return saliendo.current ? undefined : luego();
+    const esc = sala.querySelector<HTMLElement>(".tb-esc-capa:not(.is-saliendo) > .tb-esc");
+    const slot = esc && !movimientoReducido ? bloqueQueVuelve(esc, p) : null;
+    const bloque = slot ? bloqueDeLaClave(slot.dataset.escClave ?? "") : null;
+    if (bloque) p.situar(bloque);
+    const rect = bloque ? p.medir(bloque) : null;
+    saliendo.current = true;
+    sala.setAttribute("data-saliendo", "");
+    if (!esc || !slot || !bloque || !rect || typeof sala.animate !== "function") {
+      const a = typeof sala.animate === "function" ? sala.animate([{ opacity: 1 }, { opacity: 0 }], { duration: movimientoReducido ? 1 : 200, easing: "linear", fill: "forwards" }) : null;
+      if (a) a.onfinish = luego;
+      else luego();
+      return;
+    }
+    p.hueco(bloque);
+    // La barra, el progreso y los avisos salen en 160 ms (guía del foco, "Foco a tablero").
+    sala.querySelectorAll<HTMLElement>(MANDOS_DE_LA_SALA).forEach((el) => el.animate?.([{ opacity: 1 }, { opacity: 0 }], { duration: SALIDA_DE_LOS_MANDOS_MS, easing: "linear", fill: "forwards" }));
+    sala.setAttribute("data-vuelo-fuera", "sale");
+    sala.querySelector(".tb-esc-marco")?.setAttribute("data-vuelo-fuera", "");
+    sala.animate([{}, { backgroundColor: "transparent" }], { duration: RETIRO_DEL_FONDO.duracion, delay: RETIRO_DEL_FONDO.retraso, easing: "linear", fill: "forwards" });
+    const ms = volarHaciaFuera(esc, slot, cajaDesdePantalla(esc, rect), rect);
+    window.setTimeout(() => {
+      p.hueco(null);
+      luego();
+    }, ms + 10);
+  };
+  const alSalir = (i: number) => volverALaPagina(() => alSalirSin(i));
+  const alExplorar = alExplorarSin ? (i: number) => volverALaPagina(() => alExplorarSin(i)) : undefined;
   const raiz = useRef<HTMLElement | null>(null);
   const total = recorrido.pasos.length;
   const escenas = useMemo(() => (fuente ? escenasDelRecorrido(fuente.tablero, fuente.recorrido) : null), [fuente]);
@@ -240,10 +298,24 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   useEffect(() => {
     const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     raiz.current?.focus();
-    if (typeof navigator === "undefined" || !navigator.webdriver) void raiz.current?.requestFullscreen?.().catch(() => undefined);
+    // Desde la página no se pide pantalla completa: la página se ve bajo la sala mientras el bloque vuela.
+    const p = paginaRef.current;
+    if (!p && (typeof navigator === "undefined" || !navigator.webdriver)) void raiz.current?.requestFullscreen?.().catch(() => undefined);
+    let hueco = 0;
+    if (p) {
+      // El fondo de la sala aparece en 240 ms y el bloque deja su hueco en la página mientras vuela.
+      const sala = raiz.current;
+      if (sala && typeof sala.animate === "function" && !movimientoReducido) {
+        sala.animate([{ backgroundColor: "transparent" }, {}], { duration: FONDO_DE_LA_SALA_MS, easing: "linear" });
+        sala.querySelectorAll<HTMLElement>(MANDOS_DE_LA_SALA).forEach((el) => el.animate?.([{ opacity: 0 }, { opacity: 1 }], { duration: FONDO_DE_LA_SALA_MS, easing: "linear", fill: "backwards" }));
+      }
+      p.hueco(p.desde.bloque);
+      hueco = window.setTimeout(() => paginaRef.current?.hueco(null), DURACION_DE_VUELO_MS + 60);
+    }
     const cuerpo = document.body;
     cuerpo.classList.add("tb-pres-abierta");
     return () => {
+      window.clearTimeout(hueco);
       cuerpo.classList.remove("tb-pres-abierta");
       if (previo?.isConnected) previo.focus();
     };
@@ -318,6 +390,14 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     };
   }, [negro]);
   const ir = pres.ir;
+  // La escena sigue a la dirección (S11): otro `desde` con la sala abierta (un enlace, atrás o adelante del navegador)
+  // lleva a esa escena. El que llega de vuelta por lo que la presentación avisó (`alCambiar`) ya es la que se ve.
+  const desdeVisto = useRef(desde);
+  useEffect(() => {
+    if (desde === desdeVisto.current) return;
+    desdeVisto.current = desde;
+    if (desde >= 0 && desde < total && desde !== indiceVigente.current) ir(desde);
+  }, [desde, total, ir]);
   useEffect(() => {
     if (irA === null || irA >= total) return;
     ir(irA);
@@ -388,9 +468,10 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
                   alCambiar={setEnVivo}
                   alEsperar={setEsperando}
                   alListo={setLista}
+                  desdeFuera={desdeFuera}
                 />
               ) : (
-                <Escenario fuente={fuente} escenas={escenas} indice={pres.indice} movimientoReducido={movimientoReducido} mapa={mapa} alListo={setLista} />
+                <Escenario fuente={fuente} escenas={escenas} indice={pres.indice} movimientoReducido={movimientoReducido} mapa={mapa} alListo={setLista} desdeFuera={desdeFuera} />
               )}
             </div>
           ) : null}

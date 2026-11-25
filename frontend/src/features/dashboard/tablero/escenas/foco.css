@@ -222,9 +222,12 @@
   border-radius: 0.28em;
 }
 
+/* Las filas reparten el alto que hay, sin pedir más: con 7 grupos a 1024 x 600 la última fila de unas apiladas
+   ("Educación superior") quedaba bajo el pie. */
 .tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"] :is(.tb-escala, .tb-cruce, .tb-agrupadas) {
-  flex: 1 1 auto;
-  grid-auto-rows: 1fr;
+  flex: 1 1 0;
+  min-height: 0;
+  grid-auto-rows: minmax(0, 1fr);
   align-content: stretch;
 }
 
@@ -245,7 +248,7 @@
 }
 
 .tb-esc :is(.tb-esc-bloque, .tb-partida-copia)[data-ajuste="foco"]:not([data-foco-justo]) .tb-escala-pista {
-  min-height: 2.4em;
+  min-height: 1.4em;
 }
 
 /* Dona: el anillo y la leyenda, dos mitades centradas. */
@@ -878,3 +881,12 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
     transition: none;
   }
 }
+
+/* Del tablero a la sala y de vuelta (guía del foco, "Tablero a foco" y "Foco a tablero"): el bloque sale de su rectángulo
+   en la página, así que en ese vuelo nada lo recorta; mientras espera a estar dibujado, la escena no se ve. */
+.tb-esc-marco[data-espera-vuelo] > .tb-esc-capa { visibility: hidden; }
+.tb-esc-marco[data-vuelo-fuera],
+.tb-esc-marco[data-vuelo-fuera] > .tb-esc-capa > .tb-esc,
+.tb-pres[data-vuelo-fuera],
+.tb-pres[data-vuelo-fuera] :is(.tb-pres-cuerpo, .tb-pres-caja, .tb-pres-lamina) { overflow: visible; }
+.tb-pres-lamina.is-escena > .tb-esc-marco[data-vuelo-fuera] { box-shadow: none; }

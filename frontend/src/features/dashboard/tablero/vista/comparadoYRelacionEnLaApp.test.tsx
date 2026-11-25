@@ -5,7 +5,7 @@
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PedidoResolver } from "../../../../api/dashboardTablero";
 import { CASOS, FICHA_VIVA, FUENTE_VIVA, TABLERO_VIVO, crearResolverDelArnes } from "../arnes/vivoDelArnes";
@@ -18,6 +18,10 @@ import { escenasDelRecorrido } from "../escenas/entradas";
 import { CAUSA_SIN_FILTRO_TOTAL } from "../modelo/frenteAlTotal";
 import type { RespuestaResolver, Tablero } from "../modelo/tipos";
 import { Presentacion } from "./Presentacion";
+
+// Monta la sala entera con su fuente real: con la máquina cargada una prueba pasa de los 5 s por defecto, se corta a
+// medias y arrastra a las que siguen (rojo de la pausa del 2026-11-25). Con más tiempo termina y no deja nada pendiente.
+vi.setConfig({ testTimeout: 30_000 });
 
 const TABLERO: Tablero = { ...TABLERO_VIVO, cortes: { ...TABLERO_VIVO.cortes, variables: ["E_dist", "E_sex", "E_niv"] } };
 const recorrido = TABLERO.recorridos[0];

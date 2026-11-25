@@ -17,7 +17,7 @@ import type { Bloque, IndiceDelPaquete, Recorrido, Tablero } from "../features/d
 import { accionesDeLaEsfera, CAUSA_SIN_MAYOR } from "../features/dashboard/tablero/vista/esfera/accionesDeLaEsfera";
 import { modeloDeFichas } from "../features/dashboard/tablero/vista/fichas/modeloDeFichas";
 import type { ModeloDelMenu } from "../features/dashboard/tablero/vista/opcion/modeloDelMenu";
-import { CAUSA_COMPARAR_PUBLICADO, CAUSA_FILTRO_PUBLICADO, CAUSA_GUARDAR_PUBLICADO, CAUSA_TOTAL_PUBLICADO, crearCatalogo, gruposDelCatalogo, panelesDelCatalogo } from "./catalogoDelPaquete";
+import { CAUSA_COMPARAR_PUBLICADO, CAUSA_FILTRO_PUBLICADO, CAUSA_TOTAL_PUBLICADO, crearCatalogo, gruposDelCatalogo, panelesDelCatalogo } from "./catalogoDelPaquete";
 import { causaDelPaquete, fichasDelPaquete } from "./fichasDelPaquete";
 import { nombreDeEnLaSala, preguntasDelPaquete } from "./preguntasDelPaquete";
 import { VisorApp } from "./VisorApp";
@@ -147,15 +147,17 @@ describe("fichas y esfera del publicado", () => {
     expect(causaDe({ tipo: "estado", estado: SIN_VIVO, disposicion })).toBeNull();
   });
 
-  it("la esfera nombra la herramienta de formas como Forma y apaga Guardar con la causa del publicado", () => {
+  it("la esfera nombra la herramienta de formas como Forma y no ofrece guardar: el publicado no tiene documento", () => {
     const fichas = enFoco();
-    const l = accionesDeLaEsfera({ nivel: "foco", fichas, hacer: () => undefined, forma: null, mayor: { causa: CAUSA_SIN_MAYOR }, unSolo: null, escenaCompleta: () => undefined, guardar: { hacer: () => undefined, causa: CAUSA_GUARDAR_PUBLICADO } });
+    const l = accionesDeLaEsfera({ nivel: "foco", fichas, hacer: () => undefined, forma: null, mayor: { causa: CAUSA_SIN_MAYOR }, unSolo: null, escenaCompleta: () => undefined, guardar: null });
     expect(l.map((a) => a.rotulo)).toContain("Forma");
     expect(l.map((a) => a.rotulo)).not.toContain("Ver como");
-    expect(l.find((a) => a.id === "guardar")?.causa).toBe(CAUSA_GUARDAR_PUBLICADO);
+    // Guardar es de la app, con su nombre (`vista/piezasDeLaApp.tsx`): aquí no hay herramienta ni texto.
+    expect(l.find((a) => a.id === "guardar")).toBeUndefined();
+    expect(l.some((a) => /guardar/i.test(a.rotulo))).toBe(false);
     expect(l.find((a) => a.id === "comparar")?.causa).toBe(CAUSA_COMPARAR_PUBLICADO);
     // Ordenar no pide cifras: en el publicado está encendido.
-    const ordenar = accionesDeLaEsfera({ nivel: "foco", fichas, hacer: () => undefined, forma: null, mayor: { causa: CAUSA_SIN_MAYOR }, unSolo: null, escenaCompleta: () => undefined, guardar: { hacer: () => undefined, causa: null }, causaSinOrdenar: motivoSinOrdenarEnLaEscena({ tablero, preguntas }, { recorrido }, "edu") }).find((a) => a.id === "ordenar");
+    const ordenar = accionesDeLaEsfera({ nivel: "foco", fichas, hacer: () => undefined, forma: null, mayor: { causa: CAUSA_SIN_MAYOR }, unSolo: null, escenaCompleta: () => undefined, guardar: null, causaSinOrdenar: motivoSinOrdenarEnLaEscena({ tablero, preguntas }, { recorrido }, "edu") }).find((a) => a.id === "ordenar");
     expect(ordenar?.causa).toBeNull();
   });
 });

@@ -18,6 +18,7 @@ import { apiTableroDiferencias } from "../../../../api/dashboardTableroDiferenci
 import type { UsarTarjetaDeEscena } from "../escenas/fuente";
 import { baseDeBloque, baseDePagina, rotuloPropioDelFiltro } from "../modelo/bases";
 import { preguntasEnVivo, type ContextoEnVivo, type PreguntaEnVivo } from "../modelo/consultasEnVivo";
+import { graficoTraidoDeDiseno } from "./graficoTraido";
 import { tarjetaDibujable, type CargaDeTarjeta, type TarjetaDibujable, type TarjetaParaDibujar } from "../modelo/tarjetaDeDiferencias";
 import { fichasDeLaEscena, opcionDeLaEscena, pedidoDeLaEscena, type NombresDeLaTarjeta, type PedidoDeTarjeta } from "../modelo/tarjetaGuardada";
 import type { Escena, Recorrido, Tablero } from "../modelo/tipos";
@@ -165,7 +166,7 @@ export function crearUseTarjetaEnVivo(c: ContextoDeTarjetas): UsarTarjetaDeEscen
       const d = escena.estado.diferencias;
       if (!pedido || !d) return null;
       const preguntas = new Map<string, PreguntaEnVivo>(preguntasEnVivo(variables, (v) => rotuloPropioDelFiltro(tablero, v, activa) ?? "").map((p) => [p.variable, p]));
-      const ctx: ContextoEnVivo = { tablero, recorrido, activa, preguntas, nombreDe: () => "" };
+      const ctx: ContextoEnVivo = { tablero, recorrido, activa, preguntas, nombreDe: () => "", traer: graficoTraidoDeDiseno };
       const corte = variablesDelCorte(ctx, { escena, recorrido }, d.bloque, d.lado);
       const nombres: NombresDeLaTarjeta = {
         pregunta: (v) => preguntas.get(v)?.nombre ?? rotulo(v),

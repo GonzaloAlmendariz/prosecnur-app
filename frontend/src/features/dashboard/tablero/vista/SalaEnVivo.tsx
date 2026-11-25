@@ -3,9 +3,10 @@
  * vivo) y el tablero publicado (`visor-tablero/vivoDelPaquete.tsx`, sin ellas). Es un solo componente: lo que cambia es
  * de dónde salen las cifras y lo que cada uno ofrece (la capacidad en vivo de su fuente).
  *
- * Sin `piezas` (el publicado) no hay "Preguntar", ni menú de una opción, ni "Respuestas", ni "Guardar como escena": el
- * archivo publicado no tiene motor que calcule una cifra nueva ni documento donde guardar. Lo demás es lo mismo, con los
- * mismos componentes y el mismo movimiento.
+ * Sin `piezas` (el publicado) no hay "Preguntar", ni menú de una opción, ni tarjeta de diferencias abierta en vivo, ni
+ * "Respuestas", ni guardar: el archivo publicado no tiene motor que calcule una cifra nueva ni documento donde guardar. Esas
+ * piezas las trae la app (`piezasDeLaApp.tsx`) y aquí no se nombran. Lo demás es lo mismo, con los mismos componentes y el
+ * mismo movimiento.
  *
  * El escenario de Presentar cuando la app ofrece responder en vivo (contrato de escenas, 4.1; prototipo aprobado,
  * `presentar.js`; capturas `en-vivo/01` a `12`). Sobre la escena que está en pantalla y sin salir a otra vista:
@@ -28,26 +29,25 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { claveDeEntrada } from "../escenas/entradas";
 import { Escenario } from "../escenas/Escenario";
-import { ZONA_DE_FOCO } from "../escenas/disposicion";
 import type { AccionesDeTarjeta, ControlDelVivo, FocoDibujado, OpcionDeEscena, PropsDelVivo } from "../escenas/fuente";
-import { ANCHO_DE_LA_TARJETA, CLAVE_DE_LA_TARJETA, type LateralDeEscena } from "../escenas/lateral";
-import { ZONA } from "../escenas/reparto";
-import { TarjetaDeDiferencias } from "../escenas/TarjetaDeDiferencias";
-import { unirRects, type Rect } from "./opcion/colocacion";
-import type { HechoDelMenu } from "./opcion/modeloDelMenu";
+import type { LateralDeEscena } from "../escenas/lateral";
+import type { Rect } from "./opcion/colocacion";
+import type { HechoDelMenu, ModeloDelMenu } from "./opcion/modeloDelMenu";
 import { MenuDeOpcion } from "./opcion/MenuDeOpcion";
 import type { RepartoEnVivo } from "../modelo/consultasEnVivo";
 import type { AccionDelBuscador } from "./accionesDelBuscador";
 import { BarraDeSala } from "./BarraDeSala";
 import type { BuscadorEnVivo } from "./BuscadorEnVivo";
 import { FichasDeFoco } from "./fichas/FichasDeFoco";
-import { condicionesDeLasFichas } from "./fichas/modeloDeFichas";
+import { CAUSA_COMPARACION_DE_LA_ESCENA, CAUSA_NO_SE_COMPARA, condicionesDeLasFichas } from "./fichas/modeloDeFichas";
+import { CAUSA_GEMELO_SIN_PREGUNTA } from "../modelo/exploracion";
 import { HiloDePasos } from "./HiloDePasos";
 import { useEsferaDelFoco } from "./esfera/useEsferaDelFoco";
+import { ProveedorDelSenalar } from "./DatoAlSenalar";
 import type { PanelDeRespuestas, RespuestasFinales } from "./respuestas/Respuestas";
 import { useGestos } from "./useGestos";
 import { useTecladoDeSala } from "./useTecladoDeSala";
@@ -62,19 +62,39 @@ const AVISO_MS = { guardada: 3600, aviso: 3600, error: 6500 } as const;
 
 export const SIN_GRAFICO_EN_FOCO = "Esta escena no tiene un gráfico que se pueda poner en foco.";
 
+/** El menú de una opción del gráfico: su modelo, la opción pulsada y lo que hace. */
+export type PropsDelMenuDeLaOpcion = {
+  menu: ModeloDelMenu;
+  origen: { elemento: Element; punto: { x: number; y: number } | null } | null;
+  alElegir: (h: HechoDelMenu) => void;
+  alCerrar: (devolverFoco: boolean) => void;
+};
+
+/** La pregunta antes de declarar un filtro al guardar. */
+export type PropsDeDeclarar = { texto: string; alAceptar: () => void; alCancelar: () => void };
+
+/** La tarjeta de diferencias abierta en vivo y lo que hace falta para ponerla en la columna lateral de la escena. */
+export type TarjetaEnLaSala = { tarjeta: NonNullable<ControlDelVivo["tarjeta"]>; enFoco: boolean; alFicha: ControlDelVivo["alFicha"]; alCerrar: () => void };
+
 /**
- * Lo que solo la app trae a la sala: el buscador de "Preguntar" y el panel y la lista final de "Respuestas". Llegan como
- * componentes para que el tablero publicado, que no los ofrece, no los cargue.
+ * Lo que solo la app trae a la sala: el buscador de "Preguntar", el panel y la lista final de "Respuestas", el menú de una
+ * opción, la tarjeta de diferencias abierta en vivo, la pregunta de declarar un filtro y el nombre de la acción de guardar.
+ * Llegan como componentes para que el tablero publicado, que no los ofrece, no los cargue.
  */
 export type PiezasDeLaApp = {
   Buscador: typeof BuscadorEnVivo;
   Respuestas: typeof PanelDeRespuestas;
   RespuestasFinales: typeof RespuestasFinales;
+  MenuDeLaOpcion: (p: PropsDelMenuDeLaOpcion) => ReactNode;
+  Declarar: (p: PropsDeDeclarar) => ReactNode;
+  lateralDeLaTarjeta: (t: TarjetaEnLaSala) => LateralDeEscena;
+  /** El nombre de la acción que guarda lo que se ve como una escena. */
+  guardarComoEscena: string;
 };
 
 export type PropsDeLaSala = PropsDelVivo & { piezas?: PiezasDeLaApp };
 
-export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, mapa, sala, barra, ranuraFinal, mandos, alGuardada, alCambiar, alEsperar, alListo, piezas }: PropsDeLaSala) {
+export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, mapa, sala, barra, ranuraFinal, mandos, alGuardada, alCambiar, alEsperar, alListo, piezas, desdeFuera = null }: PropsDeLaSala) {
   const c = vivo.usar({ fuente, escenas, indice, activa: vivo.activa });
   // Sin las piezas de la app (el tablero publicado) no se pregunta, no se abre el menú de una opción ni se guarda.
   const deLaApp = piezas !== undefined;
@@ -99,7 +119,6 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
   masRef.current = mas;
   const declararRef = useRef(declarar);
   declararRef.current = declarar;
-  const confirmar = useRef<HTMLButtonElement | null>(null);
 
   // La opción pulsada (para colocar su menú y devolverle el foco) y la de la tarjeta abierta.
   const origen = useRef<{ elemento: Element; punto: { x: number; y: number } | null } | null>(null);
@@ -184,7 +203,7 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     sala,
     indice,
     movimientoReducido,
-    guardar: () => guardarRef.current(),
+    guardar: piezas ? { rotulo: piezas.guardarComoEscena, hacer: () => guardarRef.current() } : null,
     preguntas: c.preguntas ?? null,
     conDiferencias: deLaApp,
     antesDeAbrir: () => {
@@ -369,7 +388,43 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     if (k) poner(k);
     else control.current.avisar(SIN_GRAFICO_EN_FOCO);
   };
+  // "Foco" desde un bloque de la página: la sala entra con ese gráfico en foco (el vuelo sale de la página directo a él).
+  const focoAlAbrir = useRef(desdeFuera?.foco ? desdeFuera.bloque : null);
+  const hayEnfocables = exploracion.enfocables.length > 0;
+  useEffect(() => {
+    const b = focoAlAbrir.current;
+    if (b === null || !hayEnfocables) return;
+    focoAlAbrir.current = null;
+    const x = control.current.exploracion;
+    const clave = x.enfocables.find((k) => k.slice(k.indexOf("~") + 1) === b) ?? null;
+    if (clave) x.enfocar(clave);
+  }, [hayEnfocables]);
+  // C alterna comparar por la última pregunta con que se comparó en esta sala (prototipo de comparar, `Acciones.tecla`).
+  const ultimaPregunta = useRef<string | null>(null);
+  const comparaAhora = condicionesDeLasFichas(exploracion.fichas)?.comparar ?? null;
+  if (comparaAhora) ultimaPregunta.current = comparaAhora;
+  const alternarComparar = () => {
+    const k = control.current;
+    const x = k.exploracion;
+    const f = x.fichas.find((y) => y.clave === "comparar");
+    if (!f) return k.avisar(CAUSA_NO_SE_COMPARA);
+    const lista = f.lista?.() ?? null;
+    if (f.llena) {
+      const quitar = lista?.grupos.find((g) => g.clave === "quitar")?.acciones.find((a) => a.clave === "quitar");
+      if (quitar?.hecho && quitar.causa === null) x.hacer(quitar.hecho);
+      else k.avisar(quitar?.causa ?? CAUSA_COMPARACION_DE_LA_ESCENA);
+      return;
+    }
+    if (f.causa !== null || !lista) return k.avisar(f.causa ?? CAUSA_NO_SE_COMPARA);
+    const v = ultimaPregunta.current;
+    if (!v) return k.avisar(CAUSA_GEMELO_SIN_PREGUNTA);
+    const a = lista.grupos.flatMap((g) => g.acciones).find((y) => y.hecho?.tipo === "estado" && y.hecho.estado.comparar === v);
+    if (!a?.hecho) return k.avisar(CAUSA_GEMELO_SIN_PREGUNTA);
+    if (a.causa !== null) return k.avisar(a.causa);
+    x.hacer(a.hecho);
+  };
   useTecladoDeSala({
+    comparar: alternarComparar,
     ahora: () => {
       const m = mandosRef.current;
       const ya = control.current.ahora();
@@ -467,17 +522,6 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     },
   });
 
-  // La pregunta de declarar recibe el foco y, al cerrarse, lo devuelve a quien la abrió.
-  const abierta = declarar !== null;
-  useEffect(() => {
-    if (!abierta) return undefined;
-    const previo = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    confirmar.current?.focus();
-    return () => {
-      if (previo?.isConnected) previo.focus({ preventScroll: true });
-    };
-  }, [abierta]);
-
   const abrirEsfera = useRef(esfera.abrir);
   abrirEsfera.current = esfera.abrir;
   const guardar = (conDeclarar = false) => {
@@ -563,35 +607,9 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
   cerrarTarjetaRef.current = cerrarTarjeta;
   const { tarjeta, alFicha } = c;
   const lateral: LateralDeEscena | null = useMemo(
-    () =>
-      tarjeta
-        ? {
-            clave: CLAVE_DE_LA_TARJETA,
-            ancho: ANCHO_DE_LA_TARJETA,
-            nodo: <TarjetaDeDiferencias tarjeta={tarjeta.tarjeta} carga={tarjeta.carga} fichas={tarjeta.fichas} opcion={tarjeta.opcion} alto={enFoco ? ZONA_DE_FOCO.h : ZONA.h} enFoco={enFoco} alFicha={alFicha} alCerrar={() => cerrarTarjetaRef.current()} />,
-          }
-        : null,
-    [tarjeta, alFicha, enFoco],
+    () => (tarjeta && piezas ? piezas.lateralDeLaTarjeta({ tarjeta, enFoco, alFicha, alCerrar: () => cerrarTarjetaRef.current() }) : null),
+    [tarjeta, alFicha, enFoco, piezas],
   );
-
-  // Dónde va el menú: junto a la opción (sus formas en el gráfico: rótulo, barra y cifra; segmento y leyenda), dentro
-  // del escenario. Se mide al dibujar, con la escena quieta.
-  const lugarDelMenu = (() => {
-    const o = origen.current;
-    if (!c.menu || !o || !o.elemento.isConnected) return null;
-    const contenedor = o.elemento.closest(".tb-pres-lamina");
-    const marco = o.elemento.closest(".tb-esc-marco");
-    if (!contenedor || !marco) return null;
-    const slot = o.elemento.closest(".tb-esc-bloque");
-    const ancla = o.elemento.closest("[data-ancla]");
-    const formas = [o.elemento, ...(ancla && slot ? [...slot.querySelectorAll(`[data-ancla="${escaparAtributo((ancla as HTMLElement).dataset.ancla ?? "")}"]`)] : [])];
-    const rect = (e: Element): Rect => {
-      const r = e.getBoundingClientRect();
-      return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
-    };
-    const unida = unirRects(formas.map(rect));
-    return unida ? { ancla: unida, limite: rect(marco), contenedor: rect(contenedor), punto: o.punto } : null;
-  })();
 
   // La lista de una ficha, debajo de ella.
   const lugarDeLaLista = (() => {
@@ -609,6 +627,7 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
 
   return (
     <>
+      <ProveedorDelSenalar activo={(exploracion.nivel === "foco" || exploracion.nivel === "dos") && !menuAbierto && !negro} sala={sala} minimo={fuenteConReparto.tablero.minimo_casos}>
       <Escenario
         fuente={fuenteConReparto}
         escenas={c.escenas}
@@ -625,23 +644,16 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
         accionesDeTarjeta={accionesDeLaGuardada}
         alListo={alListo}
         className="tb-esc-vivo"
+        desdeFuera={desdeFuera}
       />
+      </ProveedorDelSenalar>
       {esfera.nodo}
-      {c.menu && lugarDelMenu ? (
-        <MenuDeOpcion
-          modelo={c.menu}
-          ancla={lugarDelMenu.ancla}
-          limite={lugarDelMenu.limite}
-          contenedor={lugarDelMenu.contenedor}
-          punto={lugarDelMenu.punto}
-          alElegir={elegirDelMenu}
-          alCerrar={cerrarMenu}
-        />
-      ) : null}
+      {piezas && c.menu ? <piezas.MenuDeLaOpcion menu={c.menu} origen={origen.current} alElegir={elegirDelMenu} alCerrar={cerrarMenu} /> : null}
       {modeloDeLaLista && lugarDeLaLista ? (
         <MenuDeOpcion
           key={lista}
           modelo={modeloDeLaLista}
+          numerado={lista === "comparar"}
           ancla={lugarDeLaLista.ancla}
           limite={lugarDeLaLista.limite}
           contenedor={lugarDeLaLista.contenedor}
@@ -652,37 +664,11 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
       ) : null}
       {piezas && panel && c.respuestas.total > 0 ? <piezas.Respuestas lista={c.respuestas.listar()} alAbrir={abrirRespuesta} alAnclar={c.respuestas.anclar} alCerrar={() => setPanel(false)} /> : null}
       {piezas && c.buscador ? <piezas.Buscador acciones={c.acciones} alElegir={elegir} alCerrar={c.cerrarBuscador} /> : null}
-      {declarar ? (
-        <div
-          className="tb-vivo-declarar"
-          role="alertdialog"
-          aria-label="Guardar como escena"
-          aria-describedby="tb-vivo-declarar-txt"
-          onKeyDown={(e) => {
-            // Tab da la vuelta entre sus dos botones.
-            if (e.key !== "Tab") return;
-            const botones = [...e.currentTarget.querySelectorAll<HTMLButtonElement>("button")];
-            const i = botones.findIndex((b) => b === document.activeElement);
-            const j = e.shiftKey ? (i <= 0 ? botones.length - 1 : i - 1) : i >= botones.length - 1 ? 0 : i + 1;
-            e.preventDefault();
-            botones[j]?.focus();
-          }}
-        >
-          <p id="tb-vivo-declarar-txt">{declarar.texto}</p>
-          <div className="tb-vivo-declarar-acciones">
-            <button type="button" className="tb-vivo-b is-primario" ref={confirmar} onClick={() => declarar.hacer()}>
-              Declarar y guardar
-            </button>
-            <button type="button" className="tb-vivo-b" onClick={() => setDeclarar(null)}>
-              Cancelar
-            </button>
-          </div>
-        </div>
-      ) : null}
+      {piezas && declarar ? <piezas.Declarar texto={declarar.texto} alAceptar={declarar.hacer} alCancelar={() => setDeclarar(null)} /> : null}
       <div className={`tb-vivo-aviso${c.mensaje ? " is-visible" : ""}${c.mensaje?.tipo === "error" ? " is-error" : ""}`} role="status" aria-live="polite">
         {c.mensaje?.texto ?? ""}
       </div>
-      {barra ? createPortal(<BarraDeSala mandos={mandos} alNegro={ponerNegro} mas={mas} alMas={setMas} sala={sala} vivo={deLaApp ? { control: c, alGuardar: () => guardar(), respuestas: panel, alRespuestas: setPanel } : { control: c }} />, barra) : null}
+      {barra ? createPortal(<BarraDeSala mandos={mandos} alNegro={ponerNegro} mas={mas} alMas={setMas} sala={sala} vivo={piezas ? { control: c, guardar: { rotulo: piezas.guardarComoEscena, hacer: () => guardar() }, respuestas: panel, alRespuestas: setPanel } : { control: c }} />, barra) : null}
       {piezas && ranuraFinal && c.respuestas.total > 0 ? createPortal(<piezas.RespuestasFinales lista={c.respuestas.listar()} alGuardar={guardarRespuestas} alAbrir={abrirRespuesta} />, ranuraFinal) : null}
       <p className="tb-pres-anuncio" aria-live="polite">{focoVigente?.titulo ?? ""}</p>
       {negro && sala ? createPortal(<div className="tb-pres-negro" role="status" aria-label="Pantalla en negro" />, sala) : null}

@@ -19,7 +19,7 @@
  * Sin store.
  */
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 import "../bloques/animacion/animacion.css";
 import { componenteDe } from "../bloques/registro";
 import { EstadoVacio } from "../bloques/estados";
@@ -35,13 +35,34 @@ import { claveDeCorte } from "../modelo/corteDeBloque";
 import { altoEnPixeles, cerrarHuecos, igualarFilas, ordenDeLectura, reflujo } from "../modelo/rejilla";
 import { escalonDe, sentidoDeCambio } from "../modelo/movimiento";
 import type { Bloque, Pagina } from "../modelo/tipos";
+import { tituloDelBloque } from "../bloques/BloqueMarco";
+import { rotulosDelBloque } from "../modelo/bases";
+import { AccionesDeSalaEnLaPagina } from "./AccionesDeSalaEnLaPagina";
+import type { SalidaALaSala } from "./salaDesdeLaPagina";
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
 
 /** Alto mínimo de cada tipo en una columna (teléfono). */
 const altoMinimo = (b: Bloque) => CATALOGO[b.tipo].minAlto;
 
-export function PaginaRender(props: PaginaRenderProps) {
+export type PropsDeLaPagina = PaginaRenderProps & {
+  /** Del tablero a la sala: "Foco" y "Presentar desde aquí" en cada bloque que una escena encuadra. */
+  aLaSala?: SalidaALaSala | null;
+};
+
+/** Una celda de la página, con su ref (la cabecera del bloque recibe las acciones de la sala). */
+function Celda({ bloque, children, aLaSala, nombre, ...resto }: { bloque: Bloque; children: ReactNode; aLaSala: SalidaALaSala | null; nombre: string } & HTMLAttributes<HTMLDivElement> & { "data-bloque": string; "data-espera"?: string }) {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const conSala = aLaSala !== null && aLaSala.ofrece(bloque);
+  return (
+    <div ref={ref} {...resto} data-fuera={aLaSala?.fuera === bloque.id ? "" : undefined}>
+      {children}
+      {conSala && aLaSala ? <AccionesDeSalaEnLaPagina celda={ref} nombre={nombre} alFoco={() => aLaSala.alFoco(bloque.id)} alPresentar={() => aLaSala.alPresentar(bloque.id)} /> : null}
+    </div>
+  );
+}
+
+export function PaginaRender(props: PropsDeLaPagina) {
   const { pagina, cargas, columnas, modo, movimientoReducido, resaltado, alResaltar, bloqueEnFoco } = props;
   const contextoDe = useMemo(
     () =>
@@ -104,8 +125,11 @@ export function PaginaRender(props: PaginaRenderProps) {
             const carga = cargas[b.id] ?? CARGANDO;
             const medido = altos?.[b.id];
             return (
-              <div
+              <Celda
                 key={b.id}
+                bloque={b}
+                aLaSala={props.aLaSala ?? null}
+                nombre={props.aLaSala ? tituloDelBloque(b, rotulosDelBloque(props.tablero, pagina, b)) : ""}
                 className={`tb-celda${bloqueEnFoco === b.id ? " is-foco" : ""}`}
                 data-bloque={b.id}
                 // La cifra a la vista es la del filtro anterior: la hoja atenúa el bloque hasta que llega la nueva.
@@ -128,7 +152,7 @@ export function PaginaRender(props: PaginaRenderProps) {
                   alResaltar={alResaltar}
                   alCambiarFiltro={props.alCambiarFiltro}
                 />
-              </div>
+              </Celda>
             );
           })}
         </div>

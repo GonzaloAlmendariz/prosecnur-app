@@ -196,6 +196,47 @@ export function ajustarLamina(raiz: HTMLElement): void {
   });
 }
 
+/** Lo que una lámina vigila para volver a medirse: sus lugares, lo que cada bloque dibuja y las cajas que recortan filas. */
+const LO_QUE_SE_VIGILA = `.tb-lam-slot, .tb-bloque-cuerpo > *, ${CAJAS_DE_FILAS}`;
+
+/**
+ * Vuelve a llamar a `ajustar` (una vez por cuadro) cuando algo de la lámina cambia de tamaño o cuando llega contenido
+ * después de dibujarla: la lista de áreas de un mapa aparece cuando llegan sus contornos, y medida una sola vez, antes, la
+ * nota decía "y 3 más" con las diez filas a la vista. Lo que llega después también se vigila. Devuelve cómo dejar de vigilar.
+ */
+export function vigilarLamina(el: HTMLElement, ajustar: () => void): () => void {
+  let cuadro = 0;
+  const pedir = () => {
+    cancelAnimationFrame(cuadro);
+    cuadro = requestAnimationFrame(ajustar);
+  };
+  const ro = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(pedir);
+  const vistos = new WeakSet<Element>();
+  const vigilar = () => {
+    if (!ro) return;
+    el.querySelectorAll(LO_QUE_SE_VIGILA).forEach((s) => {
+      if (vistos.has(s)) return;
+      vistos.add(s);
+      ro.observe(s);
+    });
+  };
+  vigilar();
+  // Solo lo que entra o sale: `ajustar` escribe atributos y estilos, que aquí no cuentan (no se llama a sí mismo).
+  const mo =
+    typeof MutationObserver === "undefined"
+      ? null
+      : new MutationObserver(() => {
+          vigilar();
+          pedir();
+        });
+  mo?.observe(el, { childList: true, subtree: true });
+  return () => {
+    cancelAnimationFrame(cuadro);
+    ro?.disconnect();
+    mo?.disconnect();
+  };
+}
+
 export function Lamina(props: LaminaProps) {
   const { tablero, recorrido, paso, indice, cargas, modo, movimientoReducido } = props;
   const estilo = props.estilo ?? recorrido.estilo;
@@ -235,22 +276,12 @@ export function Lamina(props: LaminaProps) {
     [tablero, categorias],
   );
 
-  // Se ajusta al cambiar las cifras y cuando el contenido cambia de tamaño (un mapa que termina de dibujarse).
+  // Se ajusta al cambiar las cifras y cuando el contenido cambia de tamaño o llega después (un mapa que termina de dibujarse).
   useEffect(() => {
     const el = lamina.current;
     if (!el) return undefined;
     ajustarLamina(el);
-    if (typeof ResizeObserver === "undefined") return undefined;
-    let cuadro = 0;
-    const ro = new ResizeObserver(() => {
-      cancelAnimationFrame(cuadro);
-      cuadro = requestAnimationFrame(() => ajustarLamina(el));
-    });
-    el.querySelectorAll(".tb-lam-slot").forEach((s) => ro.observe(s));
-    return () => {
-      cancelAnimationFrame(cuadro);
-      ro.disconnect();
-    };
+    return vigilarLamina(el, () => ajustarLamina(el));
   }, [cargas, paso, estilo]);
 
   const Maqueta = MAQUETAS[paso.maqueta];

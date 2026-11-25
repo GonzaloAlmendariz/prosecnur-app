@@ -74,6 +74,19 @@ describe("la mayor de Resaltar es la de la cifra", () => {
     expect(mayorDelGrafico(r, barras({ primeras: 1 }), "b", { minimo })).toEqual({ causa: CAUSA_MAYOR_SIN_DIBUJAR });
   });
 
+  it("con ponderación manda el valor publicado y no los casos sin ponderar: B tiene menos casos y más peso (K3)", () => {
+    const r = res({
+      ponderado: true,
+      celdas: [celda({ codigo: "1", etiqueta: "A", valor: 0.35, n: 40, denominador: 100 }), celda({ codigo: "2", etiqueta: "B", valor: 0.42, n: 38, denominador: 100 }), celda({ codigo: "3", etiqueta: "C", valor: 0.23, n: 22, denominador: 100 })],
+    });
+    // Por casos ganaría A (40 frente a 38): la esfera resaltaría una barra que no es la más larga del dibujo.
+    const m = mayorDelGrafico(r, barras(), "b", { minimo });
+    expect("causa" in m ? m.causa : m.resaltada.codigo).toBe("2");
+    expect("causa" in m ? null : m.etiqueta).toBe("B");
+    // Y es la misma que nombra la cifra de la app.
+    expect(masFrecuenteDelTotal(r, "v", { minimo })).toEqual({ codigo: "2" });
+  });
+
   it("comparado, la del total lo dice", () => {
     const r = res({ celdas: [celda({ codigo: "1", etiqueta: "A", valor: 0.6, n: 60 }), celda({ codigo: "2", etiqueta: "B", valor: 0.4, n: 40 })] });
     const m = mayorDelGrafico(r, barras(), "b", { minimo }, true);

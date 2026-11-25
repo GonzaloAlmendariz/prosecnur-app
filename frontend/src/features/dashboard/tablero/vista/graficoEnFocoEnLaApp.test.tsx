@@ -22,6 +22,10 @@ import type { RespuestaResolver, Tablero } from "../modelo/tipos";
 import { SIN_GRAFICO_EN_FOCO } from "./EscenarioConVivo";
 import { etiquetasQueCaben, Presentacion } from "./Presentacion";
 
+// Monta la sala entera con su fuente real: con la máquina cargada una prueba pasa de los 5 s por defecto, se corta a
+// medias y arrastra a las que siguen (rojo de la pausa del 2026-11-25). Con más tiempo termina y no deja nada pendiente.
+vi.setConfig({ testTimeout: 30_000 });
+
 const TABLERO: Tablero = { ...TABLERO_VIVO, cortes: { ...TABLERO_VIVO.cortes, variables: ["E_dist", "E_sex", "E_niv"] } };
 const recorrido = TABLERO.recorridos[0];
 const escenas = escenasDelRecorrido(TABLERO, recorrido);

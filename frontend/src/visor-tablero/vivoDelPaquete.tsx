@@ -86,11 +86,30 @@ export type DatosDelVivoDelPaquete = {
   /** Las cifras del paquete (`crearUseCargasDeOrigen`) y su tarjeta guardada (`crearUseTarjetaDeOrigen`). */
   useCargas: UsarCargasDeEscena;
   useTarjeta?: UsarTarjetaDeEscena;
+  /** Lo hecho en la sala sobrevive a cerrarla (explorar el tablero y volver); sin él, cada presentación empieza limpia. */
+  recuerdo?: RecuerdoDeLaSala;
 };
+
+/** Lo que la sala deja guardado al cerrarse: sus hilos de pasos. `olvidar` lo borra (terminar la presentación). */
+export type RecuerdoDeLaSala = { leer: () => Estado | null; guardar: (e: Estado) => void; olvidar: () => void };
+
+/** Un recuerdo en memoria, para quien abre y cierra la sala sobre la página. */
+export function crearRecuerdoDeLaSala(): RecuerdoDeLaSala {
+  let guardado: Estado | null = null;
+  return {
+    leer: () => guardado,
+    guardar: (e) => {
+      guardado = e;
+    },
+    olvidar: () => {
+      guardado = null;
+    },
+  };
+}
 
 // --- Estado de la sala -------------------------------------------------------------------------------------------------
 
-type Estado = {
+export type Estado = {
   escena: string | null;
   hilos: Readonly<Record<string, Hilo>>;
   /** Sube con cada respuesta que pasa a la vista: el escenario viaja cuando cambia. */
@@ -141,15 +160,17 @@ const conAviso = (s: Estado, tipo: MensajeDelVivo["tipo"], texto: string): Estad
 };
 
 /** Estado del componente que se lee sin esperar al próximo dibujo (el teclado y los gestos deciden con él). */
-function useEstadoDeLaSala(): [Estado, (f: (s: Estado) => Estado) => void, () => Estado] {
-  const [estado, setEstado] = useState<Estado>(INICIAL);
+function useEstadoDeLaSala(recuerdo?: RecuerdoDeLaSala): [Estado, (f: (s: Estado) => Estado) => void, () => Estado] {
+  // Al volver de explorar el tablero, la escena sigue en el paso donde quedó.
+  const [estado, setEstado] = useState<Estado>(() => recuerdo?.leer() ?? INICIAL);
   const ref = useRef(estado);
   const cambiar = useCallback((f: (s: Estado) => Estado) => {
     const n = f(ref.current);
     if (n === ref.current) return;
     ref.current = n;
+    recuerdo?.guardar(n);
     setEstado(n);
-  }, []);
+  }, [recuerdo]);
   const leer = useCallback(() => ref.current, []);
   return [estado, cambiar, leer];
 }
@@ -225,7 +246,7 @@ export function crearVivoDelPaquete(d: DatosDelVivoDelPaquete): CapacidadEnVivo 
   // lo lleva en sus dependencias, porque los memos de la sala sobreviven a ese cambio.
   function usarVivoDelPaquete({ fuente, escenas, indice }: EntradaDelVivo): ControlDelVivo {
     const escena = escenas[Math.max(0, Math.min(escenas.length - 1, indice))];
-    const [s, cambiar, leer] = useEstadoDeLaSala();
+    const [s, cambiar, leer] = useEstadoDeLaSala(d.recuerdo);
     useEffect(() => cambiar((x) => entrarEn(x, escena.id)), [escena.id, cambiar]);
     const propia = s.escena === escena.id;
     const clase = escena.clase !== null;

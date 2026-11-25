@@ -37,6 +37,7 @@ import type { Reparto } from "../bloques/comparado/reparto/reparto";
 import { EstadoVacio } from "../bloques/estados";
 import { componenteDe } from "../bloques/registro";
 import { conRespaldo, FAMILIA, formaEnLaApp, type FormaComparada, type FormaDeComparar, type FormaDibujada, type FormasDeLaEscena, type TipoDeComparar } from "./formaComparada";
+import { ContextoDelSenalar } from "./datoAlSenalar";
 import { usePartida } from "./usePartida";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
 import type { Bloque, Celda, MinimoCasos, Resultado } from "../modelo/tipos";
@@ -376,6 +377,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   });
   // "Ver como": lo que este gráfico comparado dice de sí a sus fichas (su forma, su contexto y sus grupos).
   const formas = useContext(ContextoDeFormas);
+  const senalar = useContext(ContextoDelSenalar);
   // El reparto: el que se pasa o el de la sala; sin ninguno, lo guarda el gráfico.
   const deLaSala = formas?.reparto ?? null;
   const reparto = repartoPedido !== undefined ? repartoPedido : deLaSala ? deLaSala.pedido : undefined;
@@ -448,9 +450,13 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   // dona la destaca y atenúa las demás, como las barras con la opción elegida).
   const preguntas = vista.consulta?.variables ?? [];
   const propio = entrada.filtro.find((f) => preguntas.length === 1 && preguntas[0] === f.variable) ?? null;
-  const alResaltar = alOpcion
+  // La marca señalada también la lee el dato al señalar de la sala (`escenas/datoAlSenalar.ts`), con su celda tal como llegó.
+  const alResaltar = alOpcion || senalar
     ? (r: Resaltado, celda?: Celda) => {
         encima.current = r ? { r, celda: celda ?? null } : null;
+        if (!senalar) return;
+        const c = cargaRef.current;
+        senalar(r && celda ? { celda, resultado: c.estado === "listo" ? c.resultado : null, comparado: !!entrada.comparado && !conElTotal, bloque: idDelBloque } : null);
       }
     : undefined;
   const resaltadoDelBloque: Resaltado = marca ?? (propio ? { variable: propio.variable, codigo: propio.codigo } : null);

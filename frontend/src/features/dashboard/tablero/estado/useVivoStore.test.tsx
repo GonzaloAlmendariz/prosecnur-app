@@ -14,6 +14,7 @@ import type { PedidoResolver } from "../../../../api/dashboardTablero";
 import { CASOS, FICHA_VIVA, FUENTE_VIVA, PEDIDOS, TABLERO_VIVO, crearResolverDelArnes } from "../arnes/vivoDelArnes";
 import { escenasDelRecorrido } from "../escenas/entradas";
 import type { ControlDelVivo } from "../escenas/fuente";
+import { CAUSA_ORDEN_ESCALA, motivoSinOrdenarEnLaEscena } from "../escenas/ordenEnVivo";
 import { conFiltro, conTraido, SIN_VIVO } from "../modelo/consultasEnVivo";
 import type { RespuestaResolver, Tablero } from "../modelo/tipos";
 import { AVISO_SIN_SEGUNDO_FILTRO } from "./resolverConTope";
@@ -193,5 +194,23 @@ describe("responder en vivo con el motor", () => {
     expect(doc.cortes.variables).toContain("E_sex");
     expect(useVivoStore.getState().mensaje?.texto).toBe(`Escena guardada en el guion, en el lugar ${iLaboral + 2}.`);
     expect(pasoVigente(useVivoStore.getState()).condiciones).toEqual(SIN_VIVO);
+  });
+});
+
+// "Ordenar" no reordena una escala: el control de la app entrega las preguntas de la fuente con su marca de escala, como
+// el del tablero publicado. Sin ellas se decidía solo por el tipo de gráfico y una escala en barras se ordenaba.
+describe("las preguntas de la sala en la app", () => {
+  it("el control las entrega, y con ellas una lista ordinal no se ordena y una nominal sí", async () => {
+    const variables = FUENTE_VIVA.variables.map((v) => (v.variable === "S_seg" ? { ...v, ordinal: true } : v));
+    useTableroStore.setState({ fuente: { ...FUENTE_VIVA, variables } });
+    await pintar(iLaboral);
+    const preguntas = control?.preguntas;
+    expect(preguntas?.get("S_seg")?.ordinal).toBe(true);
+    expect(preguntas?.get("L_sit")?.ordinal).toBeUndefined();
+    const ctx = { tablero: TABLERO_VIVO, ...(preguntas ? { preguntas } : {}) };
+    expect(motivoSinOrdenarEnLaEscena(ctx, { recorrido }, "b_seg")).toBe(CAUSA_ORDEN_ESCALA);
+    expect(motivoSinOrdenarEnLaEscena(ctx, { recorrido }, "b_lab")).toBeNull();
+    // Sin las preguntas, la escala en barras pasaba por ordenable: el defecto.
+    expect(motivoSinOrdenarEnLaEscena({ tablero: TABLERO_VIVO }, { recorrido }, "b_seg")).toBeNull();
   });
 });

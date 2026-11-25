@@ -1,0 +1,47 @@
+/* "Foco" y "Presentar desde aquí" en la cabecera de un bloque de la página, con la medida y el tono de Imagen y Pantalla
+   completa (`bloques/bloques.css`, `.tb-bloque-acciones`): tenues en reposo y plenos con el puntero o el foco en el bloque.
+   Superficie publicada: solo tokens y las variables del tablero (--tb-*). */
+.tb-bloque-sala { flex: none; order: 2; display: flex; align-items: center; gap: 2px; margin: -4px -6px 0 0; }
+.tb-bloque-sala .tb-lector-boton {
+  min-height: 28px;
+  width: 28px;
+  padding: 0;
+  justify-content: center;
+  border-color: transparent;
+  background: transparent;
+  color: var(--tb-texto-tenue);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
+}
+.tb-bloque:is(:hover, :focus-within) .tb-bloque-sala .tb-lector-boton { color: var(--tb-texto); }
+.tb-bloque-sala .tb-lector-boton:hover { background: var(--tb-hover); color: var(--tb-texto); }
+@media (pointer: coarse) {
+  .tb-bloque-sala .tb-lector-boton { min-height: 44px; width: 44px; }
+}
+
+/* El bloque que está en la sala deja su hueco: el filete de su caja, sin su contenido. */
+.tb-celda[data-fuera] { border-radius: var(--tb-radio); box-shadow: inset 0 0 0 1px var(--tb-borde-fuerte); }
+.tb-celda[data-fuera] > * { visibility: hidden; }
+
+/* Explorando el tablero desde la sala: al pie de la página, con la geometría de la barra de Recorridos
+   (`recorridos.css`, `.tablero-rec-explorando`). */
+.tb-vuelta {
+  position: fixed;
+  z-index: 40;
+  right: 0;
+  left: 0;
+  bottom: var(--pulso-space-4);
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  width: fit-content;
+  max-width: min(760px, calc(100vw - 2 * var(--pulso-space-3)));
+  margin-inline: auto;
+  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-2) var(--pulso-space-4);
+  border-radius: var(--pulso-radius-card);
+  background: var(--tb-superficie, var(--pulso-surface));
+  color: var(--tb-texto, var(--pulso-text));
+  box-shadow: 0 0 0 1px var(--tb-borde, var(--pulso-border)), var(--pulso-shadow-popover);
+  animation: pulso-mov-sube var(--motion-dur-base) var(--motion-ease-out);
+}
+.tb-vuelta-cuenta { font-size: var(--pulso-type-subtitle-size); font-weight: var(--pulso-weight-bold); white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: reduce) { .tb-vuelta { animation: none; } }

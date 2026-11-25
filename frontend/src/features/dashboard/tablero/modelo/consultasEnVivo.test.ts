@@ -14,6 +14,7 @@ import {
   escenaDelGuion,
   escenaEnVivo,
   excedeElTope,
+  graficoTraidoDePartida,
   hayVivo,
   preguntasEnVivo,
   puedeTraer,
@@ -21,6 +22,7 @@ import {
   titularEnVivo,
   type ContextoEnVivo,
 } from "./consultasEnVivo";
+import { graficoTraidoDeDiseno } from "../estado/graficoTraido";
 import { rotuloPropioDelFiltro } from "./bases";
 import type { Escena, Tablero } from "./tipos";
 
@@ -179,5 +181,45 @@ describe("la escena viva deja a sus gráficos el espacio que necesitan (revisió
     expect(soloFiltro.escena.elementos.some((el) => el.tipo === "anotacion")).toBe(true);
     const traida = escenaEnVivo(ctx, anotada, conTraido(SIN_VIVO, "S_seg"));
     expect(traida.escena.elementos.some((el) => el.tipo === "anotacion")).toBe(false);
+  });
+});
+
+// El gráfico de una pregunta traída lo arma la fábrica del contexto: la de Diseño en la app; sin ella, la de partida, que
+// no carga las reglas de Diseño (el tablero publicado no las lleva).
+describe("la fábrica del gráfico traído", () => {
+  const traido = { id: "envivo_1", variable: "S_seg" };
+  const multiple = { variable: "D1", nombre: "Medios", enunciado: "¿Dónde vio los mensajes?", tipo: "multiple" as const, opciones: [{ codigo: "1", etiqueta: "Radio" }], corte: false };
+
+  it("sin las reglas de Diseño, una pregunta de respuesta única se trae igual que con ellas", () => {
+    for (const p of preguntas.values()) {
+      expect(p.tipo, p.variable).toBe("unica");
+      expect(graficoTraidoDePartida({ id: "envivo_1", variable: p.variable }, p), p.variable).toEqual(graficoTraidoDeDiseno({ id: "envivo_1", variable: p.variable }, p));
+    }
+    const viva = escenaEnVivo(ctx, laboral, { ...SIN_VIVO, traidos: [traido] });
+    const conDiseno = escenaEnVivo({ ...ctx, traer: graficoTraidoDeDiseno }, laboral, { ...SIN_VIVO, traidos: [traido] });
+    expect(viva).toEqual(conDiseno);
+    expect(viva.recorrido.graficos.map((g) => g.id)).toEqual(["envivo_1"]);
+  });
+
+  it("de otro tipo no se adivina el gráfico: sin la fábrica de Diseño no se trae; con ella, sí", () => {
+    expect(graficoTraidoDePartida({ id: "envivo_1", variable: "D1" }, multiple)).toBeNull();
+    const conMultiple: ContextoEnVivo = { ...ctx, preguntas: new Map(preguntas).set("D1", multiple) };
+    const sin = escenaEnVivo(conMultiple, laboral, { ...SIN_VIVO, traidos: [{ id: "envivo_1", variable: "D1" }] });
+    expect(sin.recorrido.graficos).toEqual([]);
+    expect(sin.escena.encuadre.bloques.map((x) => x.bloque)).toEqual(["b_lab"]);
+    const con = escenaEnVivo({ ...conMultiple, traer: graficoTraidoDeDiseno }, laboral, { ...SIN_VIVO, traidos: [{ id: "envivo_1", variable: "D1" }] });
+    expect(con.recorrido.graficos).toHaveLength(1);
+    expect(con.recorrido.graficos[0]).toMatchObject({ id: "envivo_1", consulta: { medida: "multiple", variables: ["D1"] } });
+    expect(con.escena.encuadre.bloques.map((x) => x.bloque)).toEqual(["b_lab", "envivo_1"]);
+  });
+
+  it("un gráfico de una página del tablero entra con su id y no pasa por la fábrica (lo que trae el publicado)", () => {
+    let llamadas = 0;
+    const cuenta: ContextoEnVivo = { ...ctx, preguntas: new Map(), traer: () => ((llamadas += 1), null) };
+    const viva = escenaEnVivo(cuenta, laboral, { ...SIN_VIVO, traidos: [{ id: "b_viv", variable: "V_viv" }] });
+    expect(llamadas).toBe(0);
+    expect(viva.escena.encuadre.bloques.map((x) => x.bloque)).toEqual(["b_lab", "b_viv"]);
+    // No se inventa un gráfico propio con el id de un bloque de la página.
+    expect(viva.recorrido.graficos).toEqual([]);
   });
 });

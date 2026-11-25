@@ -3,11 +3,11 @@ import { describe, expect, it } from "vitest";
 
 import { ESCENAS_VIVAS, FUENTE_VIVA, TABLERO_VIVO } from "../arnes/vivoDelArnes";
 import { BASE_SIN_ESTUDIO, rotuloPropioDelFiltro } from "../modelo/bases";
-import { conFiltro, conTarjeta, conTraido, preguntasEnVivo, SIN_VIVO, type ContextoEnVivo } from "../modelo/consultasEnVivo";
+import { conFiltro, conOrden, conReparto, conTarjeta, conTraido, preguntasEnVivo, SIN_VIVO, type ContextoEnVivo } from "../modelo/consultasEnVivo";
 import { PASO_DEL_GUION, type Paso } from "../modelo/exploracion";
 import type { Escena, Tablero } from "../modelo/tipos";
 import { CAUSA_AGRUPACION_SIN_GUARDAR } from "../vista/opcion/modeloDelMenu";
-import { guardarPaso, SIN_NADA_QUE_GUARDAR } from "./guardarPaso";
+import { guardarPaso, notaDeLoQueNoSeGuarda, SIN_NADA_QUE_GUARDAR } from "./guardarPaso";
 
 const TABLERO: Tablero = { ...TABLERO_VIVO, cortes: { ...TABLERO_VIVO.cortes, variables: ["E_dist", "E_sex", "L_sit"] }, agrupaciones: { [BASE_SIN_ESTUDIO]: { L_sit: [{ id: "g_empleo", etiqueta: "Con empleo", codigos: ["1", "2"] }] } } };
 const preguntas = new Map(preguntasEnVivo(FUENTE_VIVA.variables, (v) => rotuloPropioDelFiltro(TABLERO, v) ?? "").map((p) => [p.variable, p]));
@@ -57,5 +57,62 @@ describe("guardar un paso", () => {
   it("la tarjeta de una agrupación no se guarda, con su causa", () => {
     const t = conTarjeta(SIN_VIVO, { bloque: "b_lab", lado: null, variable: "L_sit", codigo: "g_empleo", segmento: null });
     expect(guardar("s-vivienda", { condiciones: t, comparacion: { por: "E_sex", otra: null } })).toEqual({ tipo: "no_se_puede", causa: CAUSA_AGRUPACION_SIN_GUARDAR });
+  });
+});
+
+// Revisión de contratos, K9: "Guardar como escena" con solo "Ordenar" o solo el reparto creaba una escena sin ninguno de los
+// dos y no lo decía.
+describe("el orden y el reparto no se guardan", () => {
+  const ORDEN = conOrden(SIN_VIVO, true);
+  const comparada = (id: string): Escena => ({ ...escena(id), estado: { ...escena(id).estado, comparar: "E_sex" } });
+  const guardarLa = (e: Escena, paso: Partial<Paso>, con: ContextoEnVivo = ctx) => guardarPaso({ ctx: con, documento: TABLERO, escena: e, paso: { ...PASO_DEL_GUION, ...paso } });
+
+  it("con la escena completa y solo el orden no hay nada que guardar, y se dice que el orden no se guarda", () => {
+    expect(guardar("s-laboral", { condiciones: ORDEN })).toEqual({ tipo: "no_se_puede", causa: "No hay nada que guardar: el orden de mayor a menor no se guarda en una escena." });
+  });
+
+  it("con la escena completa y solo el reparto, tampoco", () => {
+    expect(guardarLa(comparada("s-laboral"), { condiciones: conReparto(SIN_VIVO, "tabla") })).toEqual({ tipo: "no_se_puede", causa: "No hay nada que guardar: el reparto entre gráfico y tabla no se guarda en una escena." });
+  });
+
+  it("con los dos, se nombran los dos", () => {
+    expect(guardarLa(comparada("s-laboral"), { condiciones: conReparto(ORDEN, "tabla") })).toEqual({
+      tipo: "no_se_puede",
+      causa: "No hay nada que guardar: el orden de mayor a menor y el reparto entre gráfico y tabla no se guardan en una escena.",
+    });
+  });
+
+  it("un orden que no ordena nada (una escala) no se nombra: no hay nada que guardar", () => {
+    const seguridad = preguntas.get("S_seg");
+    if (!seguridad) throw new Error("sin la pregunta");
+    const conEscala: ContextoEnVivo = { ...ctx, preguntas: new Map(preguntas).set("S_seg", { ...seguridad, ordinal: true }) };
+    expect(guardarLa(escena("s-seguridad"), { condiciones: ORDEN }, conEscala)).toEqual({ tipo: "no_se_puede", causa: SIN_NADA_QUE_GUARDAR });
+  });
+
+  it("con un gráfico en foco se guarda ese encuadre, sin el orden, y se dice", () => {
+    const r = guardar("s-vivienda", { condiciones: ORDEN, disposicion: { tipo: "foco", clave: "u~b_lab" } });
+    if (r.tipo !== "listo") throw new Error(JSON.stringify(r));
+    expect(r.sin).toEqual({ total: false, orden: true, reparto: false });
+    const e = r.documento.recorridos[0].pasos[r.indice].escena as Escena;
+    expect(e.encuadre.bloques.map((x) => x.bloque)).toEqual(["b_lab"]);
+    // El bloque del documento sigue en su orden: el de en vivo no se escribió en ninguna parte.
+    const b = r.documento.paginas.flatMap((p) => p.bloques).find((x) => x.id === "b_lab");
+    expect(b?.aspecto).toEqual(TABLERO.paginas.flatMap((p) => p.bloques).find((x) => x.id === "b_lab")?.aspecto);
+    expect(notaDeLoQueNoSeGuarda(r.sin ?? { total: false, orden: false, reparto: false })).toBe(" El orden de mayor a menor no se guarda.");
+  });
+
+  it("con un filtro además, se guarda el filtro y el aviso dice lo que no entró", () => {
+    const r = guardarLa(comparada("s-laboral"), { condiciones: { ...conReparto(conOrden(conFiltro(SIN_VIVO, MUJER), true), "tabla"), conTotal: false }, disposicion: { tipo: "foco", clave: "u~b_lab" } });
+    if (r.tipo !== "listo") throw new Error(JSON.stringify(r));
+    expect(r.sin).toEqual({ total: false, orden: true, reparto: true });
+    expect((r.documento.recorridos[0].pasos[r.indice].escena as Escena).estado.filtro).toEqual([MUJER]);
+  });
+
+  it("el aviso nombra una, dos o las tres cosas, y nada si todo entró", () => {
+    expect(notaDeLoQueNoSeGuarda({ total: false, orden: false, reparto: false })).toBe("");
+    expect(notaDeLoQueNoSeGuarda({ total: true, orden: false, reparto: false })).toBe(" La marca del total no se guarda.");
+    expect(notaDeLoQueNoSeGuarda({ total: false, orden: false, reparto: true })).toBe(" El reparto entre gráfico y tabla no se guarda.");
+    expect(notaDeLoQueNoSeGuarda({ total: true, orden: true, reparto: false })).toBe(" La marca del total y el orden de mayor a menor no se guardan.");
+    expect(notaDeLoQueNoSeGuarda({ total: true, orden: true, reparto: true })).toBe(" La marca del total, el orden de mayor a menor y el reparto entre gráfico y tabla no se guardan.");
   });
 });

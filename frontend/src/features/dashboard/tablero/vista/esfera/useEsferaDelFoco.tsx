@@ -68,7 +68,8 @@ export function useEsferaDelFoco({
   sala: HTMLElement | null;
   indice: number;
   movimientoReducido: boolean;
-  guardar: () => void;
+  /** Guardar como escena, con su nombre; `null` en el tablero publicado, que no guarda. */
+  guardar: { rotulo: string; hacer: () => void } | null;
   /** Cierra lo demás que esté abierto (el menú de una opción, la lista de una ficha). */
   antesDeAbrir: () => void;
   /** Las preguntas de la sala: con ellas "Ordenar" sabe si una lista es ordinal. */
@@ -206,12 +207,12 @@ export function useEsferaDelFoco({
       diferencias: diferenciasDe(k, entrada, mayor, slot ?? null),
       unSolo: x.nivel === "dos" && clave ? () => control.current.exploracion.enfocar(clave) : null,
       escenaCompleta: () => control.current.exploracion.escenaCompleta(),
-      guardar: { hacer: () => guardarRef.current(), causa: k.causaSinGuardar },
+      guardar: guardarRef.current ? { rotulo: guardarRef.current.rotulo, hacer: () => guardarRef.current?.hacer(), causa: k.causaSinGuardar } : null,
       lugarDe: (l) => lugarDe(sala, clave, l),
       ultima: ultima.current,
     });
     setAbierta({
-      apertura: { x: p.x, y: p.y, caja, obstaculos, titulo: TITULO_DE_LA_ESFERA, tactil: sala.hasAttribute("data-tactil") },
+      apertura: { x: p.x, y: p.y, caja, obstaculos, titulo: TITULO_DE_LA_ESFERA, tactil: sala.hasAttribute("data-tactil"), teclado: punto === null },
       acciones,
       origen,
       desde: performance.now(),

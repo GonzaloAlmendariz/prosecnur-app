@@ -7,7 +7,7 @@ import { describe, expect, it } from "vitest";
 
 import { tableroVacio } from "../features/dashboard/tablero/modelo/normalizar";
 import type { Bloque, IndiceDelPaquete, Pagina, Tablero } from "../features/dashboard/tablero/modelo/tipos";
-import type { GrupoDeCarga } from "../features/dashboard/tablero/escenas/entradas";
+import type { GrupoDeCarga, OrigenDeLaParte } from "../features/dashboard/tablero/escenas/entradas";
 import { FUERA_DEL_CORTE } from "../features/dashboard/tablero/escenas/pedidoComparado";
 import type { ComparacionPublicada } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import { normalizarGruposDeEscena } from "./origenPaquete";
@@ -67,6 +67,37 @@ describe("catálogo del paquete", () => {
     expect(comparacionDelPaquete(c, o, [{ variable: "M5_district", codigo: "ate" }])).toBeNull();
     expect(faltaDelGrupo(c, grupo([], true))).toBeNull();
     expect(faltaDelGrupo(c, grupo([{ variable: "M5_district", codigo: "ate" }], true))).toBe("comparar");
+  });
+
+  // Una comparación guardada es una cifra con su base: solo sirve a quien pide esa misma cifra (revisión de contratos, K10).
+  describe("una comparación guardada no se presta a otra cifra", () => {
+    const o: OrigenDeLaParte = { escena: "s5~vivo3", bloque: "edu", lado: null, comparar: "E2_sex", parte: null };
+    const otro: Bloque = { ...barras, id: "ocupacion", consulta: barras.consulta ? { ...barras.consulta, variables: ["L1_ocup"] } : null };
+    const deOtro = (b: Bloque, origen: OrigenDeLaParte): GrupoDeCarga => ({ clave: "g", pagina: { ...pagina, bloques: [b] }, filtro: [], propio: false, comparado: true, partes: { [b.id]: origen } });
+
+    it("otro bloque: la de Nivel educativo por sexo no es la de Ocupación por sexo", () => {
+      expect(comparacionDelPaquete(c, o, [])).toEqual({ escena: "s2", lado: null });
+      expect(comparacionDelPaquete(c, { ...o, bloque: "ocupacion" }, [])).toBeNull();
+      expect(faltaDelGrupo(c, deOtro(otro, { ...o, bloque: "ocupacion" }))).toBe("comparar");
+      // El origen no se cambia por el de otra escena: sigue apuntando a la suya, que no tiene archivo.
+      expect(gruposConSuOrigen(c, [deOtro(otro, { ...o, bloque: "ocupacion" })])[0].partes?.ocupacion.escena).toBe("s5~vivo3");
+    });
+
+    it("otra pregunta de comparar: la guardada por sexo no es la de por distrito", () => {
+      expect(comparacionDelPaquete(c, { ...o, comparar: "M5_district" }, [])).toBeNull();
+      expect(faltaDelGrupo(c, deOtro(barras, { ...o, comparar: "M5_district" }))).toBe("comparar");
+    });
+
+    it("otra parte: el cruce entero no es un grupo, ni un grupo es otro", () => {
+      // Guardada sin parte (el cruce): no sirve a quien pide el grupo 1.
+      expect(comparacionDelPaquete(c, { ...o, parte: "1" }, [])).toBeNull();
+      expect(faltaDelGrupo(c, deOtro(barras, { ...o, parte: "1" }))).toBe("comparar");
+      // Guardada grupo por grupo: cada una sirve a su grupo, no al otro ni a quien pide el cruce.
+      const porGrupos = crearCatalogo(tablero, "r1", indice(rutas), { s2: { comparaciones: [{ ...comparada([]), via: "grupos", parte: "1" }], grupos: null } }, ["s2"]);
+      expect(comparacionDelPaquete(porGrupos, { ...o, parte: "1" }, [])).toEqual({ escena: "s2", lado: null });
+      expect(comparacionDelPaquete(porGrupos, { ...o, parte: "2" }, [])).toBeNull();
+      expect(comparacionDelPaquete(porGrupos, o, [])).toBeNull();
+    });
   });
 
   it("la parte comparada de la escena viva se lee del archivo de la escena que la guardó", () => {

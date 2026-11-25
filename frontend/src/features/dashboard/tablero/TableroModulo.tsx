@@ -41,6 +41,7 @@ import { AccionesEnLaApp } from "./lector/AccionesEnLaApp";
 import { casosDelEstudioEnLaFuente, casosDelFiltro, textoDeCasosEnLaCabecera } from "./lector/publicado/casosDelLector";
 import { FichaDelResaltado } from "./lector/publicado/FichaDelResaltado";
 import { useInteraccionesEnLaApp } from "./lector/useInteraccionesEnLaApp";
+import { useSalaDeLaVistaPrevia } from "./lector/SalaDeLaVistaPrevia";
 import { VistaPrevia } from "./lector/VistaPrevia";
 import { fijarLaBase } from "./lector/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
@@ -205,6 +206,8 @@ export default function TableroModulo() {
     basesDelPedido,
   );
   const { columnas, movimientoReducido } = useAnchoDelTablero();
+  // Del tablero al foco y de vuelta: "Foco" y "Presentar desde aquí" en cada bloque de la Vista previa.
+  const salaDeLaPagina = useSalaDeLaVistaPrevia({ activo: vistaPrevia, tablero: documento, pagina, contenedor: interacciones.contenedor, movimientoReducido });
   // Contornos de los mapas, con el territorio guardado (el que lee el motor), solo si la página tiene un mapa.
   const { geo, errorDeGeo } = useGeoDelTablero(capasGuardadas?.territorio ?? null, seccion === "diseno" ? pagina : null, basePagina || null);
   // Lista de opciones de cada pregunta: con ella cada opción toma el color de su lista en todos los bloques.
@@ -457,9 +460,11 @@ export default function TableroModulo() {
               errorDeGeo={errorDeGeo}
               listas={listas}
               bases={basesDeLaVista}
+              aLaSala={salaDeLaPagina.aLaSala}
             />
           </div>
         ) : null}
+        {salaDeLaPagina.nodo}
       </EditorDiseno>
       </ConExtremoDePestanas>
     );

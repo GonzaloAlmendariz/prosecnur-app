@@ -4,14 +4,18 @@
 
 .tb-esf {
   --tb-esf-panel: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
-  --tb-esf-borde: color-mix(in srgb, var(--pulso-surface) 16%, transparent);
+  --tb-esf-borde: color-mix(in srgb, var(--pulso-surface) 11%, transparent);
   --tb-esf-activo: color-mix(in srgb, var(--pulso-surface) 26%, var(--tb-esf-panel));
   --tb-esf-tinta: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
   --tb-esf-tenue: color-mix(in srgb, var(--pulso-surface) 58%, transparent);
   --tb-esf-apagado: color-mix(in srgb, var(--pulso-surface) 34%, transparent);
   --tb-esf-sel: color-mix(in srgb, var(--pulso-module-dashboard) 45%, var(--pulso-surface));
   --tb-esf-acento: var(--pulso-module-dashboard);
-  --tb-esf-sombra: 0 10px 28px -10px color-mix(in srgb, black 70%, transparent);
+  /* Un escalón más suave que la del prototipo: la esfera es más chica y no necesita tanto peso. */
+  --tb-esf-sombra: 0 6px 18px -8px color-mix(in srgb, black 55%, transparent);
+  /* El nombre de una herramienta: texto chico con un halo del papel de la lámina, para leerse sobre el gráfico. */
+  --tb-esf-nombre: var(--pulso-brand-navy);
+  --tb-esf-halo: var(--pulso-surface);
   position: absolute;
   inset: 0;
   z-index: 30;
@@ -55,6 +59,14 @@
   pointer-events: auto;
 }
 
+/* El blanco táctil de la esfera: 44 px aunque se vea de 32. */
+.tb-esf-centro::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((var(--tb-esf-esfera) - 44px) / 2));
+  border-radius: 50%;
+}
+
 .tb-esf-pulso {
   position: absolute;
   inset: 0;
@@ -73,7 +85,7 @@
   transform: rotate(45deg);
 }
 
-/* Una herramienta: el círculo (blanco táctil de 44 px o más) y su nombre del lado de afuera */
+/* Una herramienta: el círculo de 36 px (blanco táctil de 44 px o más, invisible) y su nombre del lado de afuera */
 .tb-esf-item {
   position: absolute;
   width: var(--tb-esf-lado);
@@ -88,6 +100,14 @@
   cursor: pointer;
   pointer-events: auto;
   will-change: transform, opacity;
+}
+
+/* El blanco táctil: 44 px aunque el círculo se vea de 36. */
+.tb-esf-item::before {
+  content: "";
+  position: absolute;
+  inset: min(0px, calc((var(--tb-esf-lado) - 44px) / 2));
+  border-radius: 50%;
 }
 
 .tb-esf-item:is(.is-saliendo, .is-entrando) {
@@ -119,20 +139,25 @@
 }
 
 .tb-esf-circ .tb-ficha-mini {
-  width: 30px;
-  height: 18px;
+  width: 24px;
+  height: 14px;
   fill: currentColor;
 }
 
-/* El número que la elige con el teclado, en el borde del círculo del lado contrario a su nombre */
+/* El número que la elige con el teclado, en el borde del círculo del lado contrario a su nombre. Solo cuando se abrió con
+   el teclado o se usó una tecla (`data-teclado`): con un toque no se ven. */
+.tb-esf:not([data-teclado]) .tb-esf-atajo {
+  display: none;
+}
+
 .tb-esf-atajo {
   position: absolute;
   top: -4px;
   right: -4px;
   display: grid;
   place-items: center;
-  min-width: 17px;
-  height: 17px;
+  min-width: 15px;
+  height: 15px;
   padding: 0 4px;
   border: 0;
   border-radius: 9px;
@@ -158,17 +183,21 @@
 .tb-esf-nom {
   position: absolute;
   left: 50%;
-  top: calc(100% + 3px);
+  top: calc(100% + 2px);
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 2px 6px;
-  border-radius: 7px;
+  padding: 0 2px;
   transform: translateX(-50%);
-  background: var(--tb-esf-panel);
-  color: var(--tb-esf-tinta);
+  color: var(--tb-esf-nombre);
+  /* El halo: un contorno del color del papel bajo cada letra y un resplandor corto. Con él el nombre se lee igual sobre el
+     blanco de la lámina que sobre una barra oscura. */
+  -webkit-text-stroke: 3px var(--tb-esf-halo);
+  paint-order: stroke fill;
+  stroke-linejoin: round;
+  text-shadow: 0 0 3px var(--tb-esf-halo), 0 0 5px var(--tb-esf-halo);
   font-size: var(--tb-esf-letra);
-  font-weight: var(--pulso-weight-semibold);
+  font-weight: var(--pulso-weight-medium);
   line-height: var(--tb-esf-linea);
   white-space: nowrap;
   pointer-events: none;
@@ -176,7 +205,7 @@
 
 .tb-esf-nom.is-arriba {
   top: auto;
-  bottom: calc(100% + 3px);
+  bottom: calc(100% + 2px);
 }
 
 .tb-esf-item:is(:hover, :focus-visible) .tb-esf-circ {
@@ -206,7 +235,7 @@
 }
 
 .tb-esf-item.is-apagada .tb-esf-nom {
-  color: var(--tb-esf-tenue);
+  color: color-mix(in srgb, var(--tb-esf-nombre) 58%, transparent);
 }
 
 /* Foco de teclado: el anillo único de la casa, sobre el círculo (el botón entero incluye el nombre) */
@@ -221,13 +250,13 @@
   outline-offset: 2px;
 }
 
-/* La causa de una apagada */
+/* La causa de una apagada: una frase entera, en su recuadro (se lee sobre cualquier parte del gráfico) */
 .tb-esf-causa {
   position: absolute;
   z-index: 3;
-  max-width: 260px;
-  padding: 7px 11px;
-  border-radius: 9px;
+  max-width: 240px;
+  padding: 5px 9px;
+  border-radius: 8px;
   background: var(--tb-esf-panel);
   box-shadow:
     inset 0 0 0 1px var(--tb-esf-borde),
@@ -239,13 +268,19 @@
   pointer-events: none;
 }
 
-/* Esfera de esquina (los controles de la presentación): el fondo se atenúa un poco */
+/* Esfera de esquina (los controles de la presentación): un velo de sala sobre la lámina, para que el nombre de cada
+   control, claro y sin recuadro, se lea igual sobre el papel que sobre el fondo de la sala. */
+.tb-esf.is-esquina {
+  --tb-esf-nombre: var(--tb-esf-tinta);
+  --tb-esf-halo: var(--tb-esf-panel);
+}
+
 .tb-esf.is-esquina::before {
   content: "";
   position: absolute;
   inset: 0;
-  background: var(--pulso-brand-navy);
-  opacity: 0.16;
+  background: var(--tb-esf-panel);
+  opacity: 0.55;
 }
 
 @media (prefers-reduced-motion: reduce) {

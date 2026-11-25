@@ -30,7 +30,8 @@ import {
 } from "../modelo/consultasEnVivo";
 import { textoDeDeclarar } from "../modelo/escenaDeLoEnVivo";
 import { escenaDelPaso } from "../escenas/escenaDelPaso";
-import { eleccionesDeLaEscena, guardarPaso, SIN_NADA_QUE_GUARDAR } from "../escenas/guardarPaso";
+import { eleccionesDeLaEscena, guardarPaso, notaDeLoQueNoSeGuarda, SIN_NADA_QUE_GUARDAR } from "../escenas/guardarPaso";
+import { graficoTraidoDeDiseno } from "./graficoTraido";
 import { alGuion, alternarAncla, crearHilo, enElGuion, hiloCoherente, mismoPaso, nivelDelHilo, pasoActual, PASO_DEL_GUION, poner, type Condiciones, type Disposicion, type Hilo, type Paso } from "../modelo/exploracion";
 import { pedidoDeLaEscena } from "../modelo/tarjetaGuardada";
 import type { Bloque, Escena, Pagina } from "../modelo/tipos";
@@ -299,7 +300,7 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
       const propio = typeof b.aspecto.titulo === "string" ? b.aspecto.titulo : "";
       return (v ? rotuloPropioDelFiltro(tablero, v, activa) ?? preguntas.get(v)?.nombre : null) ?? propio;
     };
-    return { tablero, recorrido, activa, preguntas, nombreDe };
+    return { tablero, recorrido, activa, preguntas, nombreDe, traer: graficoTraidoDeDiseno };
   }, [tablero, recorrido, activa, preguntas]);
 
   // Todo paso entra al hilo coherente con su escena, y los que ya estaban lo siguen siendo si el tablero cambió mientras se
@@ -397,7 +398,7 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
       const suPedido = nueva ? pedidoDeLaEscena(nueva) : null;
       if (pedida && suPedido && pedida.pedido.bloque === suPedido.bloque) sembrarTarjeta(claveDeLaTarjeta(suPedido, r.documento, useTableroStore.getState().guardado, activa), pedida.tarjeta);
       volver();
-      avisar("guardada", `Escena guardada en el guion, en el lugar ${r.indice + 1}.${r.sinTotal ? " La marca del total no se guarda." : ""}`);
+      avisar("guardada", `Escena guardada en el guion, en el lugar ${r.indice + 1}.${r.sin ? notaDeLoQueNoSeGuarda(r.sin) : ""}`);
       return { tipo: "guardada", indice: r.indice };
     },
     [paso, recorrido.id, escena, preguntas, volver, avisar, pedida, activa, ctx],
@@ -436,5 +437,7 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     callar,
     esperan,
     ahora,
+    // Con ellas "Ordenar" sabe si una lista es ordinal (la escala no se ordena), como en el tablero publicado.
+    preguntas,
   };
 }

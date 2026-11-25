@@ -23,7 +23,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Check, FileCode2, Filter, FolderOpen, Globe2, Minus, Package, ShieldCheck } from "../../../../vendor/lucide-react";
 import type { FuenteDelTablero, ResumenDelPaquete, Tablero } from "../modelo/tipos";
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
-import { falloPrevisto, causaDelFallo, cifrasSinBaseFijada, combinacionesDeFiltros, NOTA_SIN_BASE_FIJADA, plural, tableroSinContenido, textoDelPeso, textoDelTiempo, VALOR_SIN_BASE_FIJADA } from "./modeloPublicacion";
+import { falloPrevisto, causaDelFallo, cifrasSinBaseFijada, combinacionesDeFiltros, NOTA_SIN_BASE_FIJADA, plural, tableroSinContenido, textoDeLosRecorridos, textoDelPeso, textoDelTiempo, VALOR_SIN_BASE_FIJADA } from "./modeloPublicacion";
 import { PanelEfecto } from "./PanelEfecto";
 import { conexionCompleta } from "../../../../api/publicacionCloudflare";
 import { KeyRound } from "../../../../vendor/lucide-react";
@@ -47,7 +47,7 @@ export type PestanaPaqueteProps = {
 /** Lo que viaja además de páginas y bloques. */
 function queMasViaja(r: ResumenDelPaquete): { id: string; texto: string; si: boolean }[] {
   return [
-    { id: "recorridos", texto: r.viaja.recorridos ? `${plural(r.viaja.recorridos, "recorrido")} con ${plural(r.viaja.pasos, "escena")}` : "Sin recorridos", si: r.viaja.recorridos > 0 },
+    { id: "recorridos", texto: textoDeLosRecorridos(r), si: r.viaja.recorridos > 0 },
     { id: "imagenes", texto: r.viaja.imagenes ? `${plural(r.viaja.imagenes, "imagen", "imágenes")} del tablero` : "Sin imágenes", si: r.viaja.imagenes > 0 },
     { id: "geo", texto: r.viaja.geo ? "Contornos de los mapas" : "Sin mapas", si: r.viaja.geo },
   ];

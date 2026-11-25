@@ -45,13 +45,18 @@ export type MenuDeOpcionProps = {
   alElegir: (h: HechoDelMenu) => void;
   /** Cierra el menú; `devolverFoco` pide volver a la opción (Esc), no un Tab. */
   alCerrar: (devolverFoco: boolean) => void;
+  /**
+   * Las acciones llevan su número y las teclas 1 a 9 eligen la de ese número (la lista de "Comparar por", prototipo de
+   * comparar, "Comparación, 1 a 9"). Con el menú abierto, el número no es el de una escena.
+   */
+  numerado?: boolean;
 };
 
 export const VOLVER_AL_MENU = "Volver al menú";
 
 const navegables = (raiz: HTMLElement | null): HTMLElement[] => (raiz ? [...raiz.querySelectorAll<HTMLElement>("[data-nav]")] : []);
 
-export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegir, alCerrar }: MenuDeOpcionProps) {
+export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegir, alCerrar, numerado = false }: MenuDeOpcionProps) {
   const id = useId();
   const menu = useRef<HTMLDivElement | null>(null);
   const panel = useRef<HTMLDivElement | null>(null);
@@ -93,6 +98,8 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
   };
   const actual = () => navegables(panel.current).findIndex((n) => n === document.activeElement);
 
+  /** Las acciones de la lista en su orden, las que llevan número con `numerado`. */
+  const numeradas = modelo.grupos.filter((g) => g.clave !== "quitar").flatMap((g) => g.acciones);
   const elegir = (a: AccionDelMenu) => {
     if (a.causa !== null && !a.pulsada) return;
     if (a.sub) {
@@ -113,7 +120,10 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
     else if (e.key === "ArrowLeft" && enFicha) enfocar(i - 1);
     else if (e.key === "ArrowLeft" && sub) setSub(null);
     else if (e.key === "ArrowRight" && activo?.getAttribute("aria-haspopup") === "menu") activo.click();
-    else if (e.key === "Home") enfocar(0);
+    else if (numerado && !sub && /^[1-9]$/.test(e.key) && !e.metaKey && !e.ctrlKey && !e.altKey) {
+      const a = numeradas[Number(e.key) - 1];
+      if (a) elegir(a);
+    } else if (e.key === "Home") enfocar(0);
     else if (e.key === "End") enfocar(-1);
     else if (e.key === "Escape") {
       if (sub) setSub(null);
@@ -129,6 +139,7 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
 
   const boton = (a: AccionDelMenu, clase: "tb-menu-item" | "tb-menu-ficha", yaDicha: string | null = null) => {
     const apagada = a.causa !== null && !a.pulsada;
+    const numero = numerado && !sub && clase === "tb-menu-item" ? numeradas.indexOf(a) + 1 : 0;
     const Icono = a.icono ? ICONOS[a.icono] : null;
     const radio = a.pulsada !== undefined;
     return (
@@ -143,6 +154,7 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
         title={a.causa ?? undefined}
         data-nav=""
         data-ficha={clase === "tb-menu-ficha" ? "si" : undefined}
+        aria-keyshortcuts={numero > 0 && numero <= 9 ? String(numero) : undefined}
         tabIndex={-1}
         onClick={() => elegir(a)}
       >
@@ -151,6 +163,7 @@ export function MenuDeOpcion({ modelo, ancla, limite, contenedor, punto, alElegi
         {apagada && a.causa ? <span className={clase === "tb-menu-item" && a.causa !== yaDicha ? "tb-menu-causa" : "tb-solo-lector"}>{clase === "tb-menu-item" && a.causa !== yaDicha ? a.causa : `, ${a.causa}`}</span> : null}
         {a.pulsada && clase === "tb-menu-item" ? <Check size={14} aria-hidden="true" className="tb-menu-ico is-elegida" /> : null}
         {a.sub && !apagada ? <ChevronRight size={14} aria-hidden="true" className="tb-menu-ico is-fin" /> : null}
+        {numero > 0 && numero <= 9 ? <kbd className="tb-menu-num" aria-hidden="true">{numero}</kbd> : null}
       </button>
     );
   };

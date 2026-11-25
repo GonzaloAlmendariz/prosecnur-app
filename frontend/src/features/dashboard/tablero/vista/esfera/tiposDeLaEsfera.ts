@@ -79,6 +79,8 @@ export type AperturaDeEsfera = {
   esquina?: Esquina;
   /** Herramientas de 48 px. */
   tactil?: boolean;
+  /** Se abrió con el teclado (Intro): los números de atajo se ven desde el principio. */
+  teclado?: boolean;
 };
 
 /** Por qué se cerró: Esc o la esfera (el foco vuelve a quien la abrió), un toque fuera, Tab o una herramienta elegida. */

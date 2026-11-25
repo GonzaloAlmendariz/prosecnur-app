@@ -64,7 +64,8 @@ export type EntradaDeAcciones = {
   /** En dos gráficos, volver a uno solo. */
   unSolo: (() => void) | null;
   escenaCompleta: () => void;
-  guardar: { hacer: () => void; causa: string | null };
+  /** Guardar lo que se ve como escena, con su nombre; `null` donde no se guarda (el tablero publicado). */
+  guardar: { rotulo: string; hacer: () => void; causa: string | null } | null;
   /** Dónde queda en pantalla lo que cambia (para el viaje de la herramienta elegida). */
   lugarDe?: (l: LugarDelCambio) => Rect | null;
   /** La última herramienta usada: va primero. */
@@ -352,7 +353,7 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
   });
 
   // Guardar como escena
-  lista.push({ id: "guardar", rotulo: "Guardar como escena", icono: "guardar", causa: e.guardar.causa, hacer: e.guardar.hacer });
+  if (e.guardar) lista.push({ id: "guardar", rotulo: e.guardar.rotulo, icono: "guardar", causa: e.guardar.causa, hacer: e.guardar.hacer });
 
   // Quitar la comparación
   if (comparar?.llena && comparar.lista) {

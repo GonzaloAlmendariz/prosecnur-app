@@ -1,0 +1,22 @@
+/* Dato al señalar (prototipo de comparar, `8-esfera.css`, `.dato`): una tarjeta chica con el material de la sala, que no
+   toma clics. Superficie publicada: solo tokens y las variables de la sala (--tb-sala-*). */
+.tb-dato {
+  position: fixed;
+  z-index: 60;
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  max-width: 260px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--tb-sala-fondo);
+  box-shadow: inset 0 0 0 1px var(--tb-sala-filete), var(--tb-sala-sombra);
+  color: var(--pulso-surface);
+  pointer-events: none;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.35;
+}
+.tb-dato-cifra { font-size: var(--pulso-type-title-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; }
+.tb-dato small { font-size: var(--pulso-type-caption-size); color: color-mix(in srgb, var(--pulso-surface) 72%, transparent); font-variant-numeric: tabular-nums; }
+.tb-dato .tb-dato-proteccion { color: color-mix(in oklab, var(--pulso-surface) 70%, var(--pulso-warn-accent)); }

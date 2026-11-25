@@ -4,8 +4,8 @@
  * lugar. Fuera del guion, Anterior deshace un paso y Siguiente vuelve al guion.
  *
  * Es la barra de la app y la del tablero publicado. Con `control` dibuja deshacer y rehacer y "Volver al guion" o
- * "Retomar" (el gráfico en foco existe en los dos); "Preguntar", "Respuestas" y "Guardar" solo con `alGuardar`, que solo
- * trae la app. Lo demás es lo mismo, en el mismo lugar y con los mismos estilos (`sala.css`).
+ * "Retomar" (el gráfico en foco existe en los dos); "Preguntar", "Respuestas" y "Guardar" solo con `guardar`, que solo
+ * trae la app, con su nombre. Lo demás es lo mismo, en el mismo lugar y con los mismos estilos (`sala.css`).
  *
  * Los controles pueden ir en la barra o en una esfera de esquina (prototipo aprobado, "barra y esfera de esquina"; fila
  * 3.31 del inventario): "Controles en esfera" del menú "Más" deja solo un botón "+" en la esquina, que abre los mismos
@@ -54,12 +54,12 @@ export const CONTROLES_EN_BARRA = "Controles en barra";
 
 /**
  * Lo hecho sobre la escena: el gráfico en foco con su hilo (la app y el tablero publicado) y, solo en la app, "Preguntar",
- * "Respuestas" y "Guardar" (`alGuardar`). Sin nada, la barra es la del guion publicado.
+ * "Respuestas" y "Guardar" (`guardar`). Sin nada, la barra es la del guion publicado.
  */
 export type EnVivoDeLaSala = {
   control: ControlDelVivo;
-  /** Ausente en el tablero publicado: no guarda, no pregunta ni junta respuestas. */
-  alGuardar?: () => void;
+  /** Ausente en el tablero publicado: no guarda, no pregunta ni junta respuestas. `rotulo`: el nombre de la acción. */
+  guardar?: { rotulo: string; hacer: () => void };
   /** El panel de respuestas, abierto. */
   respuestas?: boolean;
   alRespuestas?: (abierto: boolean) => void;
@@ -85,7 +85,7 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
   const guion = nivel === "guion";
   const soloEscena = nivel === "guion" || nivel === "escena";
   const disponible = c ? c.disponible : true;
-  const guardar = vivo?.alGuardar ?? null;
+  const guardar = vivo?.guardar ?? null;
   const acciones: AccionDeMas[] = [
     ...(m.explorar ? [{ clave: "explorar", texto: "Explorar el tablero", Icono: MousePointer2, causa: null, hacer: m.explorar }] : []),
     { clave: "mapa", texto: "Mapa del tablero", Icono: IconoMapa, tecla: "M", causa: soloEscena && disponible ? null : SOLO_CON_LA_ESCENA, pulsada: m.mapa, hacer: () => m.alternarMapa() },
@@ -170,10 +170,10 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null 
       <button
         type="button"
         className="tb-pres-b is-texto"
-        aria-label="Guardar como escena"
-        title={c.causaSinGuardar ?? "Guardar como escena"}
+        aria-label={guardar.rotulo}
+        title={c.causaSinGuardar ?? guardar.rotulo}
         disabled={guion || c.calculando || c.causaSinGuardar !== null}
-        onClick={guardar}
+        onClick={guardar.hacer}
       >
         <Bookmark size={16} aria-hidden="true" />
         <span className="tb-sala-txt tb-pres-b-txt" data-cede="5">Guardar</span>
@@ -233,7 +233,7 @@ function EsferaDeEsquina({
   const c = vivo?.control ?? null;
   const nivel = c?.exploracion.nivel ?? "guion";
   const guion = nivel === "guion";
-  const guardar = vivo?.alGuardar ?? null;
+  const guardar = vivo?.guardar ?? null;
   const donde = (): HTMLElement | null => sala ?? boton.current?.closest<HTMLElement>(".tb-pres") ?? null;
   const acciones = (): AccionDeEsfera[] => [
     // Fuera del guion, Anterior es Paso atrás (ya está entre las del hilo) y Siguiente vuelve al guion.
@@ -248,7 +248,7 @@ function EsferaDeEsquina({
     ...(c && guardar
       ? [
           { id: "preguntar", rotulo: "Preguntar", icono: "preguntar" as const, causa: m.fin || !c.disponible ? "Esta escena no responde en vivo." : null, hacer: () => c.abrirBuscador() },
-          { id: "guardar", rotulo: "Guardar como escena", icono: "guardar" as const, causa: guion ? "Solo fuera del guion." : (c.causaSinGuardar ?? null), hacer: guardar },
+          { id: "guardar", rotulo: guardar.rotulo, icono: "guardar" as const, causa: guion ? "Solo fuera del guion." : (c.causaSinGuardar ?? null), hacer: guardar.hacer },
         ]
       : []),
     { id: "escenas", rotulo: "Escenas", icono: "escenas", hacer: () => m.alternarRejilla() },

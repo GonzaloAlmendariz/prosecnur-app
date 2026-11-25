@@ -55,7 +55,8 @@ import {
   X,
 } from "../../../../../vendor/lucide-react";
 import { lugarDeLaPista } from "./pistaDeLaEsfera";
-import { colocarOAgrupar, medidas, ROTULO_MAS, type Caja, type Colocacion, type MedirTexto, type Puesto } from "./posicionDeLaEsfera";
+import { colocarSinTapar } from "./colocarSinTapar";
+import { medidas, ROTULO_MAS, type Caja, type Colocacion, type MedidasDeLaEsfera, type MedirTexto, type Puesto } from "./posicionDeLaEsfera";
 import type { AccionDeEsfera, AperturaDeEsfera, IconoDeEsfera, MotivoDeCierre } from "./tiposDeLaEsfera";
 import "./esfera.css";
 
@@ -145,6 +146,16 @@ const medirCon =
 
 const enCaja = (x: number, lo: number, hi: number) => Math.max(lo, Math.min(hi, x));
 
+/**
+ * La esfera de la app, un poco más fina que la del prototipo (indicación del dueño del 2026-11-25, "ligeramente más
+ * minimalista y pequeña"): el círculo de cada herramienta en 36 px, la esfera en 32 y el arco en proporción, con el nombre
+ * en texto chico. El blanco táctil sigue de 44 px o más (`esfera.css`). La colocación es la del prototipo con estas medidas.
+ */
+export function masSobria(m: MedidasDeLaEsfera): MedidasDeLaEsfera {
+  const k = 36 / m.lado;
+  return { ...m, lado: 36, esfera: 32, hueco: Math.max(6, Math.round(m.hueco * k)), letra: 11, maxNombre: Math.round(m.maxNombre * 0.9) };
+}
+
 export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar, miniatura, alUsar }: MenuDeEsferaProps) {
   const reducido = movimientoReducido || (typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches);
   const raizRef = useRef<HTMLDivElement | null>(null);
@@ -174,14 +185,27 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
     const r = raizRef.current?.getBoundingClientRect();
     if (r) setOrigen({ x: r.left, y: r.top });
   }, []);
+  // El nombre de cada herramienta lleva la tinta y el halo del papel de la lámina (claro u oscuro, según el estilo).
+  const esquina = apertura.esquina;
+  useLayoutEffect(() => {
+    const raiz = raizRef.current;
+    if (!raiz || esquina) return;
+    const papel = raiz.ownerDocument.querySelector<HTMLElement>(".tb-pres-lamina .tb-esc-capa:not(.is-saliendo) > .tb-esc");
+    if (!papel) return;
+    const cs = getComputedStyle(papel);
+    if (cs.backgroundColor && cs.backgroundColor !== "rgba(0, 0, 0, 0)") raiz.style.setProperty("--tb-esf-halo", cs.backgroundColor);
+    if (cs.color) raiz.style.setProperty("--tb-esf-nombre", cs.color);
+  }, [esquina]);
 
   const familia = useMemo(() => (typeof document !== "undefined" ? getComputedStyle(document.body).fontFamily : ""), []);
-  const M = useMemo(() => medidas(apertura.caja.w, apertura.tactil === true), [apertura.caja.w, apertura.tactil]);
+  const M = useMemo(() => masSobria(medidas(apertura.caja.w, apertura.tactil === true)), [apertura.caja.w, apertura.tactil]);
+  // Los números de atajo se ven si se abrió con el teclado o en cuanto se usa una tecla; con un toque, no.
+  const [conTeclado, setConTeclado] = useState(apertura.teclado === true);
 
   // El lugar de cada herramienta; con "Más" si no caben.
   const { colocacion, lista } = useMemo((): { colocacion: Colocacion | null; lista: readonly AccionDeEsfera[] } => {
     if (!lista0.length) return { colocacion: null, lista: lista0 };
-    const q = colocarOAgrupar({ centro: { x: apertura.x, y: apertura.y }, items: lista0.map((a) => ({ rotulo: a.rotulo })), caja: apertura.caja, obstaculos: apertura.obstaculos, ancho: medirCon(familia), esquina: apertura.esquina, unAnillo: true, ...M });
+    const q = colocarSinTapar({ centro: { x: apertura.x, y: apertura.y }, items: lista0.map((a) => ({ rotulo: a.rotulo })), caja: apertura.caja, obstaculos: apertura.obstaculos, ancho: medirCon(familia), esquina: apertura.esquina, unAnillo: true, ...M });
     if (!q) return { colocacion: null, lista: lista0 };
     if (q.visibles >= lista0.length) return { colocacion: q, lista: lista0 };
     const resto = lista0.slice(q.visibles);
@@ -392,6 +416,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
   };
   const tecla = (e: KeyboardEvent<HTMLDivElement>) => {
     e.stopPropagation();
+    if (!conTeclado) setConTeclado(true);
     if (cerrandoRef.current) return;
     const L = orden();
     const i = L.findIndex((n) => n === document.activeElement);
@@ -434,14 +459,14 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
 
   const sub = pila.length > 1;
   const titulo = sub ? (nivel.de?.rotulo ?? apertura.titulo) : apertura.titulo;
-  const lado = colocacion?.lado ?? 44;
+  const lado = colocacion?.lado ?? 36;
   const letra = colocacion?.letra ?? 11.5;
-  const estilo = { "--tb-esf-lado": `${lado}px`, "--tb-esf-esfera": `${colocacion?.esfera ?? 44}px`, "--tb-esf-letra": `${letra}px`, "--tb-esf-linea": `${Math.round(letra * 1.22)}px` } as CSSProperties;
+  const estilo = { "--tb-esf-lado": `${lado}px`, "--tb-esf-esfera": `${colocacion?.esfera ?? 32}px`, "--tb-esf-letra": `${letra}px`, "--tb-esf-linea": `${Math.round(letra * 1.22)}px` } as CSSProperties;
 
   const circulo = (a: AccionDeEsfera, numero: number | null) => {
     const I = a.icono ? ICONOS[a.icono] : null;
     if (a.mini && miniatura) return miniatura(a.mini);
-    if (I) return <I size={19} aria-hidden="true" />;
+    if (I) return <I size={16} aria-hidden="true" />;
     if (a.texto) return <b>{a.texto}</b>;
     return numero !== null ? <b>{numero}</b> : <Circle size={10} aria-hidden="true" />;
   };
@@ -495,7 +520,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
   };
 
   return (
-    <div ref={raizRef} className={`tb-esf${cerrando ? " is-cerrando" : " is-abierta"}${apertura.esquina ? " is-esquina" : ""}`} style={estilo} onKeyDown={tecla} data-qa-geometry-group="esfera" data-qa-geometry-contract="intrinsic">
+    <div ref={raizRef} className={`tb-esf${cerrando ? " is-cerrando" : " is-abierta"}${apertura.esquina ? " is-esquina" : ""}`} data-teclado={conTeclado ? "" : undefined} style={estilo} onKeyDown={tecla} data-qa-geometry-group="esfera" data-qa-geometry-contract="intrinsic">
       {origen ? (
         <>
           <svg ref={guiaRef} className="tb-esf-guia" aria-hidden="true" focusable="false">
@@ -510,7 +535,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
             onClick={() => (cerrandoRef.current ? undefined : atras())}
           >
             <span ref={pulsoRef} className="tb-esf-pulso" aria-hidden="true" />
-            {sub ? <ChevronLeft size={20} aria-hidden="true" className="tb-esf-centro-ico" /> : <Plus size={20} aria-hidden="true" className="tb-esf-centro-ico" />}
+            {sub ? <ChevronLeft size={17} aria-hidden="true" className="tb-esf-centro-ico" /> : <Plus size={17} aria-hidden="true" className="tb-esf-centro-ico" />}
           </button>
           <div className="tb-esf-menu" role="menu" aria-label={titulo} aria-orientation="horizontal">
             {cerrando ? null : dibujadas.map((d, i) => boton(d, i, null))}

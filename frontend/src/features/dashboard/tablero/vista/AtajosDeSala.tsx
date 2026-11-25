@@ -10,6 +10,9 @@ const FILAS: readonly (readonly [readonly string[], string])[] = [
   [["Z"], "Foco o escena completa"],
   [["↑", "↓"], "Gráfico anterior y siguiente en foco"],
   [["Intro"], "Herramientas del gráfico en foco"],
+  [["Flechas"], "Datos del gráfico, con el foco en él"],
+  [["C"], "Comparar por la última pregunta o quitar la comparación"],
+  [["1 a 9"], "Comparación de la lista abierta"],
   [["T"], "Frente al total"],
   [["V"], "Volver al guion"],
   [["R"], "Retomar"],
@@ -21,7 +24,7 @@ const FILAS: readonly (readonly [readonly string[], string])[] = [
   [["N"], "Vista del expositor"],
   [["F"], "Pantalla completa"],
   [["B"], "Pantalla en negro"],
-  [["Esc"], "Paso atrás o terminar la presentación"],
+  [["Esc"], "Del dato al gráfico, paso atrás o terminar la presentación"],
 ];
 
 export function AtajosDeSala({ conExpositor, publicado = false }: { conExpositor: boolean; publicado?: boolean }) {

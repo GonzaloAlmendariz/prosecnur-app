@@ -5,8 +5,9 @@
  * - **Filtrar**: un par pregunta y opción que se suma al filtro de la escena y lo reemplaza en la misma pregunta.
  * - **Comparar por**: cada bloque comparable pasa a su consulta comparada (`consultaComparada.ts`, 1.10).
  * - **Traer un gráfico**: una pregunta del estudio entra a la escena como gráfico propio provisional, con la consulta
- *   de partida que le daría Diseño (`bloqueDePregunta`). La composición se recompone (de uno a dos, de dos a tres,
- *   hasta cuatro).
+ *   de partida que le daría Diseño (la fábrica que la app inyecta en el contexto, `estado/graficoTraido.ts`). Un gráfico
+ *   de una página del tablero entra tal cual, con su id. La composición se recompone (de uno a dos, de dos a tres, hasta
+ *   cuatro).
  * - **Conectar gráficos**: un clic en la opción de un gráfico es un filtro más de la escena. El gráfico pulsado no se
  *   filtra a sí mismo: `corteDelBloque` quita del corte el filtro sobre su propia pregunta y marca la opción.
  *
@@ -23,7 +24,6 @@
  */
 
 import { baseDeBloque, baseDePagina, rotuloPropioDelFiltro, territorioDePagina } from "./bases";
-import { bloqueDePregunta } from "./compatibles";
 import { bloqueComparado, motivoSinComparar } from "./consultaComparada";
 import { corteDelBloque, TOPE_DE_FILTROS, variablesPropias } from "./corteDeBloque";
 import { filtrosDelLado } from "./maquetas";
@@ -143,13 +143,35 @@ export type ContextoEnVivo = {
   preguntas: ReadonlyMap<string, PreguntaEnVivo>;
   /** Nombre corto de un bloque, para el titular fuera del guion. */
   nombreDe: (bloque: Bloque, pagina: Pagina | null) => string;
+  /**
+   * Cómo se arma el gráfico de una pregunta traída. La app inyecta la fábrica de Diseño (`estado/graficoTraido.ts`), que
+   * sabe el tipo y la medida de partida de cualquier pregunta. Sin ella vale `graficoTraidoDePartida`, que no carga las
+   * reglas de Diseño: es la del tablero publicado (solo trae gráficos de su página, que no pasan por aquí).
+   */
+  traer?: FabricaDelTraido;
 };
 
-/** El gráfico propio provisional de una pregunta traída: la consulta de partida de Diseño. */
-export function graficoTraido(t: TraidoEnVivo, p: Pick<PreguntaEnVivo, "variable" | "tipo" | "enunciado">): GraficoPropio {
-  const b = bloqueDePregunta({ variable: p.variable, tipo: p.tipo, etiqueta: p.enunciado }, null);
-  return { id: t.id, tipo: b.tipo, consulta: b.consulta, aspecto: { titulo: b.titulo }, interaccion: {} };
-}
+/** Arma el gráfico propio provisional de una pregunta traída, o `null` si no sabe traerla. */
+export type FabricaDelTraido = (t: TraidoEnVivo, p: Pick<PreguntaEnVivo, "variable" | "tipo" | "enunciado">) => GraficoPropio | null;
+
+/**
+ * La fábrica de quien no tiene las reglas de Diseño: una pregunta de respuesta única se trae en barras con su frecuencia,
+ * que es lo mismo que arma Diseño para ella (lo comprueba `consultasEnVivo.test.ts`). De otro tipo no se sabe cuál es su
+ * gráfico de partida ni su medida, y no se adivina: no se trae.
+ */
+export const graficoTraidoDePartida: FabricaDelTraido = (t, p) =>
+  p.tipo === "unica"
+    ? {
+        id: t.id,
+        tipo: "barras",
+        consulta: { medida: "frecuencia", variables: [p.variable], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null },
+        aspecto: { titulo: p.enunciado.trim() || p.variable },
+        interaccion: {},
+      }
+    : null;
+
+/** ¿El id es el de un bloque de una página del tablero? */
+const esDeUnaPagina = (tablero: Tablero, id: string): boolean => tablero.paginas.some((p) => p.bloques.some((b) => b.id === id));
 
 /** El filtro de la escena con el de en vivo: el de en vivo reemplaza al de la escena en la misma pregunta. */
 export const filtroEnVivo = (escena: Pick<Escena, "estado">, vivo: Pick<EstadoEnVivo, "filtro">): Filtro[] => filtrosDelLado(escena.estado.filtro, vivo.filtro);
@@ -185,11 +207,17 @@ export type EscenaEnVivo = { escena: Escena; recorrido: Recorrido };
  */
 export function escenaEnVivo(ctx: ContextoEnVivo, escena: Escena, vivo: EstadoEnVivo, version = 1): EscenaEnVivo {
   if (escena.clase !== null || !hayVivo(vivo)) return { escena, recorrido: ctx.recorrido };
-  const traidos = vivo.traidos.flatMap((t) => {
+  // Lo traído: un gráfico de una página del tablero entra con su id (ya existe, con sus cifras); una pregunta, como
+  // gráfico propio provisional armado por la fábrica del contexto.
+  const traer = ctx.traer ?? graficoTraidoDePartida;
+  const traidos = vivo.traidos.flatMap((t): { id: string; propio: GraficoPropio | null }[] => {
+    if (esDeUnaPagina(ctx.tablero, t.id)) return [{ id: t.id, propio: null }];
     const p = ctx.preguntas.get(t.variable);
-    return p ? [graficoTraido(t, p)] : [];
+    const g = p ? traer(t, p) : null;
+    return g ? [{ id: t.id, propio: g }] : [];
   });
-  const recorrido: Recorrido = traidos.length ? { ...ctx.recorrido, graficos: [...ctx.recorrido.graficos, ...traidos] } : ctx.recorrido;
+  const propios = traidos.flatMap((x) => (x.propio ? [x.propio] : []));
+  const recorrido: Recorrido = propios.length ? { ...ctx.recorrido, graficos: [...ctx.recorrido.graficos, ...propios] } : ctx.recorrido;
   // El orden no cambia la escena: lo aplica quien la dibuja (`escenas/ordenEnVivo.ts`). Solo con él, el id cambia igual:
   // el escenario se queda en su sitio y las filas se reacomodan.
   // La tarjeta guardada sigue en la escena (con el filtro de en vivo) salvo que en vivo se abra otra, se cierre o se

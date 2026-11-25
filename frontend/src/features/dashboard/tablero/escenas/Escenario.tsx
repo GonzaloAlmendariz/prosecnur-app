@@ -51,7 +51,7 @@ import { alcanzarLoNuevo, mismaCaja, DURACION_DE_FUNDIDO_MS, DURACION_DE_SALIDA_
 import { apartarLoCruzado, firmaDelMarco, fundirLoQueCambia, piezasCruzadas, piezasIguales, piezasQueCambian, SIN_MARCO, type FirmaDelMarco, type PiezaDelMarco } from "./marcoQueCambia";
 import { letrasAnotadas } from "./letraAnotada";
 import { DURACION_DE_LA_VISTA_GENERAL_MS, vistaGeneralDe } from "./vistaGeneral";
-import { animarSalida, cambiosDeForma, cortarLetras, CURVA_DE_FOCO, leerRastro, SIN_RASTRO, volarLetras, volarPiezas, type Rastro } from "./vueloDeFoco";
+import { animarSalida, cajaDesdePantalla, cambiosDeForma, cortarLetras, CURVA_DE_FOCO, leerRastro, SIN_RASTRO, volarDesdeFuera, volarLetras, volarPiezas, type Rastro, type VueloDesdeFuera } from "./vueloDeFoco";
 import { paresQueSeTransforman, type ParDeTransformacion } from "./transformacion";
 import { transformarEntreEscenas } from "./transformarEntreEscenas";
 import "./escenario.css";
@@ -90,7 +90,16 @@ export type EscenarioProps = {
   /** Presentar en la app: pone un gráfico en foco (botón "Foco" de cada gráfico de `enfocables`). */
   alFoco?: (clave: string) => void;
   enfocables?: ReadonlySet<string>;
+  /**
+   * La sala se abrió desde un bloque de la página: al montarse, ese bloque sale de su rectángulo en la página y vuela a su
+   * lugar en la escena (o al foco, si `foco`). Se lee una vez, al montar.
+   */
+  desdeFuera?: VueloDesdeFuera | null;
 };
+
+/** Lo más que la escena espera, oculta, a que el bloque que llega de la página esté dibujado (y en foco, si se pidió). */
+const ESPERA_DEL_VUELO_DE_FUERA_MS = 700;
+const escaparClave = (v: string) => v.replace(/["\\]/g, "\\$&");
 
 /** Lo que se ve de una escena: su resolución y sus cifras. */
 type Instantanea = {
@@ -230,7 +239,7 @@ function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, est
   );
 }
 
-export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion, esperan, resaltados, lateral = null, accionesDeTarjeta = null, foco = null, alFoco, enfocables }: EscenarioProps) {
+export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion, esperan, resaltados, lateral = null, accionesDeTarjeta = null, foco = null, alFoco, enfocables, desdeFuera = null }: EscenarioProps) {
   const delGuion = escenas[Math.max(0, Math.min(escenas.length - 1, indice))];
   const { tablero, recorrido } = fuente;
   // La tarjeta guardada en la escena. Con ella a la vista se retira la capa de presentación, como con la abierta en vivo.
@@ -466,6 +475,52 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
     }
   }, [salida]);
   useEffect(() => () => transformaciones.current.splice(0).forEach((terminar) => terminar()), []);
+
+  // Desde la página: la escena espera oculta a que el bloque esté dibujado (y en foco, si se pidió) y entonces vuela desde
+  // su rectángulo de la página. El marco no recorta durante ese vuelo (`foco.css`, `data-vuelo-fuera`).
+  const deFuera = useRef<{ v: VueloDesdeFuera; hasta: number } | null>(desdeFuera && !mini && !quieto ? { v: desdeFuera, hasta: ahora() + ESPERA_DEL_VUELO_DE_FUERA_MS } : null);
+  const clavesEnFoco = actual.foco?.claves.join("\n") ?? "";
+  useLayoutEffect(() => {
+    const f = deFuera.current;
+    const m = marco.current;
+    if (!f || !m) return;
+    const soltar = () => {
+      deFuera.current = null;
+      m.removeAttribute("data-espera-vuelo");
+    };
+    if (movimientoReducido || sistemaReducido()) return soltar();
+    const el = raiz.current;
+    const slot = el?.querySelector<HTMLElement>(`.tb-esc-bloque[data-esc-clave$="~${escaparClave(f.v.bloque)}"]:not([data-oculto])`) ?? null;
+    const enFoco = !f.v.foco || clavesEnFoco.split("\n").some((k) => k.slice(k.indexOf("~") + 1) === f.v.bloque);
+    if (!el || !slot || !enFoco) {
+      if (ahora() > f.hasta) soltar();
+      else m.setAttribute("data-espera-vuelo", "");
+      return;
+    }
+    soltar();
+    const r = f.v.medir();
+    if (!r) return;
+    // Lo que salía (la escena del guion, antes del foco) no se ve: el bloque llega de la página.
+    setSalida(null);
+    const sala = m.closest<HTMLElement>(".tb-pres");
+    m.setAttribute("data-vuelo-fuera", "");
+    sala?.setAttribute("data-vuelo-fuera", "entra");
+    const ms = volarDesdeFuera(el, slot, cajaDesdePantalla(el, r), r);
+    window.setTimeout(() => {
+      m.removeAttribute("data-vuelo-fuera");
+      if (sala?.getAttribute("data-vuelo-fuera") === "entra") sala.removeAttribute("data-vuelo-fuera");
+    }, ms + 40);
+  });
+  // Si el bloque no llega a dibujarse, la escena se muestra igual al cumplirse la espera.
+  useEffect(() => {
+    if (!deFuera.current) return undefined;
+    const t = window.setTimeout(() => {
+      if (!deFuera.current) return;
+      deFuera.current = null;
+      marco.current?.removeAttribute("data-espera-vuelo");
+    }, ESPERA_DEL_VUELO_DE_FUERA_MS + 50);
+    return () => window.clearTimeout(t);
+  }, []);
 
   // Un bloque que termina de dibujarse después (un mapa) vuelve a ajustarse a su caja, salvo en pleno vuelo.
   useEffect(() => {

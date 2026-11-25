@@ -7,6 +7,11 @@
  *
  * Con un gráfico en foco o dos gráficos, Intro abre sus herramientas (el menú de esfera), salvo sobre un control que tiene
  * su propio Intro; el paso actual del hilo, que es donde queda el teclado al entrar a foco, no lo tiene.
+ *
+ * Sobre el gráfico en foco (prototipo de comparar, `Acciones.tecla`): con el foco en el gráfico o en una de sus marcas, las
+ * flechas recorren sus marcas en el orden de lectura (el dato al señalar las acompaña) y Esc vuelve de la marca al gráfico.
+ * C alterna comparar por la última pregunta usada. Las teclas 1 a 9 con la lista de "Comparar por" abierta son de la lista
+ * (`MenuDeOpcion`, `numerado`): el número de una escena solo se escribe con la lista cerrada.
  */
 
 import { useEffect, useRef } from "react";
@@ -30,7 +35,29 @@ export type OpcionesDeTeclado = {
   irA: (indice: number) => void;
   /** Intro con un gráfico en foco: abre sus herramientas. `false` si no se abrieron. */
   herramientas?: (objetivo: Element | null) => boolean;
+  /** C con un gráfico en foco: compara por la última pregunta usada, o quita la comparación. */
+  comparar?: () => void;
 };
+
+/** El gráfico a la vista que recibe el foco del teclado (`BloqueDeEscena`, `aLaVista`). */
+const GRAFICO = ".tb-esc-vivo .tb-esc-capa:not(.is-saliendo) .tb-esc-bloque.is-enfocable[tabindex]";
+const MARCA = '[data-marca="si"][tabindex]';
+
+/** Las marcas del gráfico que se pueden señalar, en el orden de lectura (el del dibujo), sin las que no se ven. */
+export function marcasDelGrafico(grafico: Element): HTMLElement[] {
+  return [...grafico.querySelectorAll<HTMLElement>(MARCA)].filter((m) => {
+    const r = m.getBoundingClientRect();
+    return r.width > 0 && r.height > 0 && !m.closest("[hidden], .tb-solo-lector");
+  });
+}
+
+/** La marca siguiente (`+1`) o anterior (`-1`) a la que tiene el foco; desde el gráfico, la primera o la última. */
+export function marcaVecina(marcas: readonly Element[], actual: Element | null, sentido: 1 | -1): number {
+  if (!marcas.length) return -1;
+  const i = actual ? marcas.indexOf(actual) : -1;
+  if (i < 0) return sentido > 0 ? 0 : marcas.length - 1;
+  return (i + sentido + marcas.length) % marcas.length;
+}
 
 /** El paso del hilo que se ve: pulsarlo no hace nada, así que Intro sobre él abre las herramientas. */
 const PASO_ACTUAL = ".tb-esc-hilo-paso[aria-current]";
@@ -64,6 +91,34 @@ export function useTecladoDeSala(opciones: OpcionesDeTeclado): void {
       // Dentro de un menú o de la esfera las teclas son suyas (también Esc, que cierra primero su lista).
       if (t?.closest(".tb-menu, .tb-esf")) {
         if (e.key === "Escape") ultimaEsc.current = performance.now();
+        return;
+      }
+      // Sobre el gráfico en foco: las flechas recorren sus marcas y Esc vuelve de la marca al gráfico.
+      const enFoco = a.nivel === "foco" || a.nivel === "dos";
+      const grafico = enFoco && !a.capa && !e.metaKey && !e.ctrlKey && !e.altKey ? (t?.closest<HTMLElement>(GRAFICO) ?? null) : null;
+      if (grafico && /^Arrow(Left|Right|Up|Down)$/.test(e.key)) {
+        const marcas = marcasDelGrafico(grafico);
+        const marca = t?.closest(MARCA) ?? null;
+        const j = marcaVecina(marcas, marca, e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : -1);
+        if (j >= 0) {
+          e.preventDefault();
+          e.stopPropagation();
+          marcas[j].focus({ preventScroll: true });
+          return;
+        }
+      }
+      if (grafico && e.key === "Escape" && t !== grafico && t?.closest(MARCA)) {
+        e.preventDefault();
+        e.stopPropagation();
+        ultimaEsc.current = performance.now();
+        grafico.focus({ preventScroll: true });
+        return;
+      }
+      if (enFoco && !a.capa && (e.key === "c" || e.key === "C") && !e.metaKey && !e.ctrlKey && !e.altKey && !esCampo(t) && o.current.comparar) {
+        e.preventDefault();
+        e.stopPropagation();
+        numero = "";
+        o.current.comparar();
         return;
       }
       const enControl = t?.closest(CONTROL) != null && !t?.closest(PASO_ACTUAL);

@@ -301,8 +301,28 @@ export function falloPrevisto(resumen: ResumenDelPaquete): string | null {
   if (resumen.bases?.sin_fijar) return "E_TABLERO_BASE_SIN_FIJAR";
   if (resumen.bases?.faltantes.length) return "E_TABLERO_BASE";
   if (resumen.pasa_tope) return "E_TABLERO_PAQUETE_TOPE";
-  if (resumen.recorridos.total > 0) return "E_TABLERO_RECORRIDO";
+  if (avisosDeRecorridos(resumen) > 0) return "E_TABLERO_RECORRIDO";
   return null;
+}
+
+/**
+ * Cuántos avisos tienen las escenas de los recorridos. El resumen los trae en `recorridos.avisos`, aparte de la cuenta de
+ * recorridos que viajan (`viaja.recorridos`); un motor anterior solo los trae como `total`, con el mismo valor. No es el
+ * número de recorridos: leerlo así hacía decir "0 recorridos" a la vez que viajaban dos (S13).
+ */
+export function avisosDeRecorridos(resumen: Pick<ResumenDelPaquete, "recorridos">): number {
+  const cuerpo = resumen.recorridos.cuerpo;
+  const avisos = cuerpo && typeof cuerpo === "object" && !Array.isArray(cuerpo) ? (cuerpo as Record<string, unknown>).avisos : undefined;
+  return typeof avisos === "number" && Number.isFinite(avisos) && avisos >= 0 ? avisos : resumen.recorridos.total;
+}
+
+/** La fila de los recorridos que viajan: cuántos, con cuántas escenas y, si los hay, los avisos por corregir. */
+export function textoDeLosRecorridos(resumen: Pick<ResumenDelPaquete, "recorridos" | "viaja">): string {
+  const { recorridos, pasos } = resumen.viaja;
+  if (!recorridos) return "Sin recorridos";
+  const avisos = avisosDeRecorridos(resumen);
+  const base = `${plural(recorridos, "recorrido")} con ${plural(pasos, "escena")}`;
+  return avisos > 0 ? `${base} y ${plural(avisos, "aviso")} por corregir` : base;
 }
 
 /** Causa de una línea de por qué no se puede publicar, para el botón apagado de la barra. */

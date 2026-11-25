@@ -70,6 +70,11 @@ import { leerPermisos } from "../features/dashboard/tablero/lector/publicado/per
 import { atributosDeTema } from "../features/dashboard/tablero/lector/publicado/temaDelTablero";
 import { casosDeLaBase, casosDelEstado } from "./estudioDelPaquete";
 import { RecorridoDelVisor } from "./RecorridoDelVisor";
+import { SalaDesdeLaPagina } from "./SalaDesdeLaPagina";
+import { crearRecuerdoDeLaSala } from "./vivoDelPaquete";
+import { bloqueParaLaSala, escenaDelBloque, type EscenaDeLaSala, type SalidaALaSala } from "../features/dashboard/tablero/vista/salaDesdeLaPagina";
+import { useSalaSobreLaPagina } from "../features/dashboard/tablero/vista/useSalaSobreLaPagina";
+import { VueltaALaEscena } from "../features/dashboard/tablero/vista/VueltaALaEscena";
 import { escribirRecorridoEnDireccion, leerRecorridoDeDireccion, resolverRecorrido, type DireccionDelRecorrido } from "./recorridosDelVisor";
 
 /** Id del panel de la página, que las pestañas controlan. */
@@ -343,6 +348,29 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const prestado = useCasosConFiltro(origen, fuentesDelFiltro, delEstado === undefined ? filtro : []);
   const conFiltro: CasosConFiltro = !filtro.length ? { estado: "sin_filtro" } : delEstado !== undefined ? { estado: "listo", casos: delEstado } : prestado;
 
+  // Del tablero a la sala (prototipo del foco, `tablero.js`): "Foco" y "Presentar desde aquí" en cada bloque que una
+  // escena encuadra. La sala se abre sobre la página; explorar el tablero vuelve a ella y conserva lo hecho.
+  const { fuera, bajoLaSala } = useSalaSobreLaPagina(paginaRef);
+  const [sala, setSala] = useState<(EscenaDeLaSala & { bloque: string; foco: boolean }) | null>(null);
+  const [explorando, setExplorando] = useState<(EscenaDeLaSala & { bloque: string }) | null>(null);
+  const [recuerdo] = useState(crearRecuerdoDeLaSala);
+  const conSala = useMemo(() => new Set((pagina?.bloques ?? []).filter((b) => bloqueParaLaSala(tablero, b)).map((b) => b.id)), [tablero, pagina]);
+  const abrirSala = useCallback(
+    (bloque: string, foco: boolean) => {
+      const desdeAqui = explorando && explorando.bloque === bloque ? explorando : null;
+      const e = desdeAqui ?? escenaDelBloque(tablero, bloque, explorando);
+      if (!e) return;
+      // Otro bloque u otra escena: lo hecho en la sala era de la anterior.
+      if (!desdeAqui) recuerdo.olvidar();
+      setExplorando(null);
+      setSala({ recorrido: e.recorrido, indice: e.indice, bloque, foco });
+    },
+    [tablero, explorando, recuerdo],
+  );
+  const aLaSala = useMemo((): SalidaALaSala | null => (conSala.size ? { ofrece: (b) => conSala.has(b.id), alFoco: (b) => abrirSala(b, true), alPresentar: (b) => abrirSala(b, false), fuera } : null), [conSala, abrirSala, fuera]);
+  const recorridoDeLaSala = sala ? tablero.recorridos.find((r) => r.id === sala.recorrido) ?? null : null;
+  const paginaBajoLaSala = useMemo(() => (sala ? bajoLaSala({ bloque: sala.bloque, foco: sala.foco }) : null), [sala, bajoLaSala]);
+
   if (!pagina) return <p className="visor-aviso">El tablero no tiene páginas.</p>;
   const ficha = fijado ? (
     <FichaDelResaltado
@@ -477,8 +505,30 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
               geo={leerGeo ? geo : null}
               listas={bases.listas?.[basePagina]}
               bases={bases}
+              aLaSala={aLaSala}
             />
           </main>
+          {sala && recorridoDeLaSala && paginaBajoLaSala ? (
+            <SalaDesdeLaPagina
+              paquete={paquete}
+              origen={origen}
+              leer={leer}
+              bases={bases}
+              recorrido={recorridoDeLaSala}
+              indice={sala.indice}
+              movimientoReducido={reducido}
+              casos={delIndicePredeterminada ?? casosPorBase[bases.activa ?? basePagina] ?? null}
+              pagina={paginaBajoLaSala}
+              recuerdo={recuerdo}
+              alCambiar={(i) => setSala((x) => (x && x.indice !== i ? { ...x, indice: i } : x))}
+              alExplorar={(i) => {
+                setExplorando({ recorrido: sala.recorrido, indice: i, bloque: sala.bloque });
+                setSala(null);
+              }}
+              alTerminar={() => setSala(null)}
+            />
+          ) : null}
+          {explorando && !sala ? <VueltaALaEscena escena={explorando.indice + 1} alVolver={() => abrirSala(explorando.bloque, false)} /> : null}
         </>
       )}
     </div>

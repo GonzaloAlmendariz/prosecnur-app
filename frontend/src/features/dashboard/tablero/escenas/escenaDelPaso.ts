@@ -114,6 +114,8 @@ export type EscenaDelPaso = EscenaEnVivo & {
   totales: TotalDeGrafico[];
   /** La raya del total está a la vista. */
   conTotal: boolean;
+  /** Los gráficos que se dibujan de mayor a menor por el orden puesto en vivo (ids de bloque); sin orden, ninguno. */
+  ordenados: string[];
 };
 
 /** Lo que hay que saber de la escena con las condiciones de un paso. */
@@ -146,7 +148,8 @@ export function escenaDelPaso(ctx: ContextoEnVivo, escena: Escena, paso: Paso, v
   const marcan = new Set(propio.condiciones.conTotal ? totales.filter((x) => x.causa === null).map((x) => x.bloque) : []);
   const pedido = pedirConTotal(ctx.tablero, viva.recorrido, marcan);
   // Ordenar no pide otra consulta: los gráficos se dibujan con su orden de mayor a menor (`ordenEnVivo.ts`).
-  const dibujo = propio.condiciones.orden && escena.clase === null ? dibujarOrdenados(pedido.tablero, pedido.recorrido, ordenablesDeLaEscena(ctx, viva)) : pedido;
+  const ordenados = propio.condiciones.orden && escena.clase === null ? ordenablesDeLaEscena(ctx, viva) : new Set<string>();
+  const dibujo = ordenados.size ? dibujarOrdenados(pedido.tablero, pedido.recorrido, ordenados) : pedido;
   return {
     escena: viva.escena,
     recorrido: dibujo.recorrido,
@@ -159,6 +162,7 @@ export function escenaDelPaso(ctx: ContextoEnVivo, escena: Escena, paso: Paso, v
     pareja: enEscena ? null : (pareja.find((k) => !visibles.includes(k)) ?? null),
     totales,
     conTotal: marcan.size > 0 || totales.some((x) => x.causa === null && x.siempre),
+    ordenados: [...ordenados],
   };
 }
 

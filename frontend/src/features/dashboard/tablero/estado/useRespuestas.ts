@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 
 import { escenaDelPaso } from "../escenas/escenaDelPaso";
-import { causaDeNoGuardarElPaso, guardarPaso } from "../escenas/guardarPaso";
+import { causaDeNoGuardarElPaso, guardarPaso, notaDeLoQueNoSeGuarda, type SinGuardar } from "../escenas/guardarPaso";
 import type { ControlDeRespuestas, RespuestaVista, ResultadoDeGuardarVarias } from "../escenas/fuente";
 import type { ContextoEnVivo } from "../modelo/consultasEnVivo";
 import { textoDeDeclarar } from "../modelo/escenaDeLoEnVivo";
@@ -86,7 +86,7 @@ export function useRespuestas({ ctx, escenas, escena, propia, cohere }: EntradaD
       const ultima = new Map<string, string>();
       const faltan = new Set<string>();
       let combinar = false;
-      let sinTotal = false;
+      const sin: SinGuardar = { total: false, orden: false, reparto: false };
       let hechas = 0;
       for (const r of ubicadas.filter((x) => claves.includes(x.clave))) {
         // La forma y los grupos elegidos en "Ver como" (solo los de la escena en pantalla) se guardan en sus entradas.
@@ -100,14 +100,14 @@ export function useRespuestas({ ctx, escenas, escena, propia, cohere }: EntradaD
         }
         doc = g.documento;
         ultima.set(r.delGuion.id, g.id);
-        sinTotal = sinTotal || g.sinTotal === true;
+        if (g.sin) for (const k of ["total", "orden", "reparto"] as const) sin[k] = sin[k] || g.sin[k];
         hechas += 1;
       }
       const { preguntas } = ctx;
       if (faltan.size || combinar) return { tipo: "declarar", texto: textoDeDeclarar([...faltan], combinar, (v) => preguntas.get(v)?.nombre ?? v, (v) => preguntas.get(v)?.opciones.length ?? 0) };
       if (!hechas) return { tipo: "no_se_puede", causa: "Ninguna respuesta elegida." };
       editar(doc);
-      useVivoStore.getState().avisar("guardada", `${hechas === 1 ? "1 escena guardada" : `${hechas} escenas guardadas`} en el guion.${sinTotal ? " La marca del total no se guarda." : ""}`);
+      useVivoStore.getState().avisar("guardada", `${hechas === 1 ? "1 escena guardada" : `${hechas} escenas guardadas`} en el guion.${notaDeLoQueNoSeGuarda(sin)}`);
       return { tipo: "guardadas", cuantas: hechas };
     },
     [ubicadas, ctx],

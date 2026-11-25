@@ -45,7 +45,7 @@ function armar(cambios: Partial<EntradaDeAcciones> = {}, condiciones: Condicione
     mayor: MAYOR,
     unSolo: null,
     escenaCompleta: otras.escena,
-    guardar: { hacer: otras.guardar, causa: null },
+    guardar: { rotulo: "Guardar como escena", hacer: otras.guardar, causa: null },
     clave: "u~b_lab",
     causaSinOrdenar: null,
     ...cambios,

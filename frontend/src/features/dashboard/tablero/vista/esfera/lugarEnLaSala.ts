@@ -12,8 +12,16 @@ type Rect = { left: number; top: number; right: number; bottom: number };
 
 /** Lo que es un mando en la sala: el hilo, el título del foco, las fichas, la repisa, la tarjeta, el pie y la barra. */
 export const CONTROLES_DE_LA_SALA = ".tb-esc-hilo, .tb-esc-foco-titulo, .tb-esc-cond, .tb-esc-bloque-fichas, .tb-esc-rep, .tb-tarj, .tb-esc-pie, .tb-esc-titular, .tb-pres-ctl";
-/** Textos de un gráfico que no son una opción: su nombre y sus leyendas. */
-const TEXTOS_DEL_GRAFICO = ".tb-esc-rot, .tb-esc-base";
+/**
+ * Dónde hay texto del gráfico: su cuerpo, su nombre y su base. Todo texto a la vista cuenta por su tinta (cada línea) y no
+ * se tapa, como un mando: los rótulos de las filas, las cifras, las celdas y cabeceras de una tabla, los ejes y las
+ * leyendas. El nombre de una herramienta es texto sin fondo: encima de otro texto no se lee ninguno de los dos, y un
+ * círculo encima de un rótulo lo esconde (indicación del dueño del 2026-11-25, con la esfera sobre los rótulos de las filas).
+ * El blanco entre textos y las marcas (barras, pistas, puntos, sectores) siguen libres para las herramientas.
+ */
+const CON_TEXTO = ".tb-esc-bloque, .tb-esc-rot, .tb-esc-base";
+/** Lo que solo oye el lector de pantalla o está plegado: no ocupa lugar en pantalla. */
+const SIN_LUGAR = ".tb-solo-lector, [hidden]";
 const MARCA = '[data-marca="si"]';
 const PISTA = ".tb-barra-pista";
 
@@ -34,15 +42,30 @@ export function cajaDeLaSala(sala: HTMLElement): Caja | null {
   return { x: Math.max(s.left + 4, c.left - 12), y: arriba, w: Math.min(s.right - 4, c.right + 12) - Math.max(s.left + 4, c.left - 12), h: abajo - arriba };
 }
 
-/**
- * El tipo de una parte de una opción: una barra, un sector o un punto es dato; su rótulo, texto. Su cifra se guarda como
- * un control: la esfera no la tapa nunca (en el prototipo pesaba como texto y podía quedar debajo de una herramienta).
- */
-function tipoDe(el: Element): TipoDeObstaculo {
-  if (el instanceof SVGElement) return "dato";
-  const t = (el.textContent ?? "").trim();
-  if (!t) return "dato";
-  return /\d/.test(t) ? "control" : "texto";
+/** ¿La parte de una opción es una marca de dato (una barra, un sector, un punto) y no un texto? */
+const esDato = (el: Element): boolean => el instanceof SVGElement || !(el.textContent ?? "").trim();
+
+/** ¿El elemento se ve? Con `checkVisibility` donde existe (cuenta `visibility` y la opacidad cero de un ancestro). */
+function seVe(el: Element): boolean {
+  const ver = (el as Element & { checkVisibility?: (o?: { opacityProperty?: boolean; visibilityProperty?: boolean }) => boolean }).checkVisibility;
+  return typeof ver === "function" ? ver.call(el, { opacityProperty: true, visibilityProperty: true }) : true;
+}
+
+/** La tinta de cada texto a la vista dentro de `raiz`: una caja por línea. Sin `Range` (las pruebas), la caja del elemento. */
+export function tintaDeLosTextos(raiz: Element): Caja[] {
+  const doc = raiz.ownerDocument;
+  const l: Caja[] = [];
+  if (typeof doc.createTreeWalker !== "function" || typeof doc.createRange !== "function") return l;
+  const nodos = doc.createTreeWalker(raiz, 4 /* NodeFilter.SHOW_TEXT */);
+  const rango = doc.createRange();
+  for (let n = nodos.nextNode(); n; n = nodos.nextNode()) {
+    const padre = n.parentElement;
+    if (!padre || !(n.nodeValue ?? "").trim() || padre.closest(SIN_LUGAR) || !seVe(padre)) continue;
+    rango.selectNodeContents(n);
+    const lineas = typeof rango.getClientRects === "function" ? [...rango.getClientRects()].filter(visible) : [];
+    for (const r of lineas) l.push(caja(r));
+  }
+  return l;
 }
 
 /** Lo que no conviene tapar en la escena a la vista. */
@@ -56,12 +79,16 @@ export function obstaculosDeLaSala(sala: HTMLElement): Obstaculo[] {
   sala.querySelectorAll(".tb-pres-ctl").forEach((n) => poner(n, "control"));
   if (!capa) return l;
   capa.querySelectorAll(CONTROLES_DE_LA_SALA).forEach((n) => poner(n, "control"));
-  capa.querySelectorAll(TEXTOS_DEL_GRAFICO).forEach((n) => poner(n, "texto"));
+  // Todo texto del gráfico, por su tinta: no se tapa.
+  capa.querySelectorAll(CON_TEXTO).forEach((n) => {
+    // Un bloque dentro de otro ya se recorrió con el de afuera.
+    if (n.parentElement?.closest(CON_TEXTO)) return;
+    for (const c of tintaDeLosTextos(n)) l.push({ ...c, tipo: "control" });
+  });
+  // Las marcas: una barra, un sector o un punto es dato (su texto ya se contó por su tinta).
   capa.querySelectorAll(`.tb-esc-bloque ${MARCA}`).forEach((m) => {
     const partes = [...m.querySelectorAll(`:scope > :not(${PISTA}), :scope > ${PISTA} > *`)];
-    if (!partes.length) return poner(m, tipoDe(m));
-    partes.forEach((p) => poner(p, tipoDe(p)));
-    return undefined;
+    for (const p of partes.length ? partes : [m]) if (esDato(p)) poner(p, "dato");
   });
   return l;
 }

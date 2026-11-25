@@ -25,6 +25,10 @@ import type { DiferenciasDeEscena, Escena, Tablero } from "../modelo/tipos";
 import { validarEscena } from "../modelo/validarEscena";
 import { Presentacion } from "./Presentacion";
 
+// Monta la sala entera con su fuente real: con la máquina cargada una prueba pasa de los 5 s por defecto, se corta a
+// medias y arrastra a las que siguen (rojo de la pausa del 2026-11-25). Con más tiempo termina y no deja nada pendiente.
+vi.setConfig({ testTimeout: 30_000 });
+
 const pedidos: PedidoDeDiferencias[] = [];
 /** Si está puesta, la consulta espera a que la prueba la resuelva. */
 let retener: { soltar: (() => void)[] } | null = null;

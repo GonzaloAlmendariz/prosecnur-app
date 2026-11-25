@@ -369,3 +369,20 @@
 .tb-pres[data-movimiento="reducido"] .tb-menu {
   animation: none;
 }
+
+/* El número con que se elige una comparación con el teclado (1 a 9): al final de su fila, antes de la causa. */
+.tb-menu-num {
+  order: 2;
+  flex: none;
+  min-width: 18px;
+  padding: 0 4px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px var(--tb-menu-borde);
+  color: var(--tb-menu-tenue);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  line-height: 18px;
+  text-align: center;
+}
+.tb-menu-item > .tb-menu-causa { order: 3; }

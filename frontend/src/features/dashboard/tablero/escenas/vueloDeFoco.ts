@@ -195,3 +195,128 @@ export function animarSalida(capa: HTMLElement, hacia: ReadonlyMap<string, Caja>
     }
   });
 }
+
+// --- Entre la página del tablero y la sala ---------------------------------------------------------------------------
+
+/** Un rectángulo en píxeles de pantalla, con la letra del cuerpo del bloque y el fondo de su tarjeta si se conocen. */
+export type RectExterno = { left: number; top: number; width: number; height: number; letra?: number; fondo?: string };
+
+/**
+ * El vuelo desde un bloque de la página (prototipo del foco, `entrarVolando`): `medir` da su rectángulo en pantalla
+ * cuando la escena ya está dibujada, y `foco` dice si la escena llega con él en foco (el vuelo espera a ese paso).
+ */
+export type VueloDesdeFuera = { bloque: string; foco: boolean; medir: () => RectExterno | null };
+
+/** Lo que tarda en aparecer el fondo de la sala y lo que espera el marco de la escena (guía del foco, "Tablero a foco"). */
+export const FONDO_DE_LA_SALA_MS = 240;
+export const PAPEL_DE_LA_LAMINA_MS = 140;
+/** "Foco a tablero": el marco sale en 180 y el fondo se retira de 150 a 410, para que la página se vea al llegar el bloque. */
+export const SALIDA_DEL_MARCO_MS = 180;
+export const RETIRO_DEL_FONDO = { retraso: 150, duracion: 260 } as const;
+
+/** La caja de un rectángulo de pantalla en píxeles de la escena (`raiz`, la escena de 1280 escalada por `--k`). */
+export function cajaDesdePantalla(raiz: HTMLElement, r: RectExterno): Caja {
+  const rr = raiz.getBoundingClientRect();
+  const k = raiz.offsetWidth > 0 ? rr.width / raiz.offsetWidth || 1 : 1;
+  return { x: (r.left - rr.left) / k, y: (r.top - rr.top) / k, w: r.width / k, h: r.height / k };
+}
+
+const cajaPx = (c: Caja): Keyframe => ({ left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px` });
+
+/** Corta lo que el bloque animaba (el vuelo de siempre, su letra): el vuelo de la página manda. */
+function cortarElBloque(slot: HTMLElement): void {
+  for (const el of [slot, ...slot.querySelectorAll<HTMLElement>("*")]) {
+    if (typeof el.getAnimations !== "function") continue;
+    for (const a of el.getAnimations()) {
+      if ((typeof CSSAnimation !== "undefined" && a instanceof CSSAnimation) || (typeof CSSTransition !== "undefined" && a instanceof CSSTransition)) continue;
+      Promise.resolve(a.finished).catch(() => undefined);
+      a.cancel();
+    }
+  }
+}
+
+/** La letra al tamaño de la caja de la página: crece o se achica con el bloque, sin verse ampliada como imagen. */
+const letraEnLaCaja = (z: number, en: Caja, fin: Caja): number => Math.max(0.2, Math.min(3, z * (fin.w > 0 ? en.w / fin.w : 1)));
+
+/** El rótulo de una opción del dibujo (el mismo que mide la página, `vista/useSalaSobreLaPagina.ts`). */
+const ROTULO_DE_OPCION = ".tb-barra-rot, .tb-escala-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-dona-ley-rot, .tb-puntos-rot, .tb-lista-rot";
+
+/**
+ * La escala de letra con que el bloque de la escena se ve con la letra que tiene en la página (`letra`, px de pantalla):
+ * la del cuerpo del bloque en la escena, en pantalla, va en proporción a su escala. Sin la de la página, por la caja.
+ */
+function letraDeLaPagina(slot: HTMLElement, z: number, en: Caja, fin: Caja, letra: number | undefined): number {
+  const rotulo = slot.querySelector<HTMLElement>(ROTULO_DE_OPCION);
+  // El alto de la línea en pantalla, con la escala y el `zoom` del bloque, a la escala de letra `z` de ahora.
+  const enEscena = rotulo ? altoDeLaTinta(rotulo) : NaN;
+  if (!letra || !Number.isFinite(letra) || !Number.isFinite(enEscena) || enEscena <= 0) return letraEnLaCaja(z, en, fin);
+  return Math.max(0.2, Math.min(3, (z * letra) / enEscena));
+}
+
+/** El alto de la primera línea del texto de un elemento, en pantalla (como `vista/useSalaSobreLaPagina.ts`). */
+function altoDeLaTinta(el: Element): number {
+  if (typeof document === "undefined" || typeof document.createRange !== "function") return NaN;
+  const r = document.createRange();
+  r.selectNodeContents(el);
+  const linea = typeof r.getClientRects === "function" ? [...r.getClientRects()].find((x) => x.height > 0) : undefined;
+  return linea ? linea.height : NaN;
+}
+
+/** El fondo del bloque en la página, para que salga y llegue como su tarjeta y se vuelva papel en el camino. */
+const fondoDeTarjeta = (r: RectExterno): string | null => (r.fondo && r.fondo !== "rgba(0, 0, 0, 0)" && r.fondo !== "transparent" ? r.fondo : null);
+
+/** Lo de la escena que no vuela (el marco, el pie, los demás gráficos). */
+const loQueNoVuela = (raiz: HTMLElement, slot: HTMLElement): HTMLElement[] =>
+  [...raiz.children].flatMap((h): HTMLElement[] => {
+    if (!(h instanceof HTMLElement)) return [];
+    if (!h.contains(slot)) return [h];
+    // La capa de los bloques lleva al que vuela: se apagan sus hermanos, no ella.
+    return [...h.children].filter((x): x is HTMLElement => x instanceof HTMLElement && x !== slot && !x.contains(slot));
+  });
+
+/**
+ * Tablero a foco: el bloque sale de su rectángulo en la página (`desde`, en píxeles de la escena) y vuela a su lugar;
+ * el papel de la lámina entra en 140 y el marco y lo demás, desde 240. Nada gira ni se escala como imagen: se anima la caja
+ * y la letra del bloque. Devuelve lo que dura.
+ */
+export function volarDesdeFuera(raiz: HTMLElement, slot: HTMLElement, desde: Caja, pagina: RectExterno | null = null): number {
+  cortarElBloque(slot);
+  const fin = cajaDeLayout(slot, raiz);
+  if (!puedeAnimar(slot)) return 0;
+  const opciones = { duration: DURACION_DE_VUELO_MS, easing: CURVA_DE_FOCO };
+  slot.animate([cajaPx(desde), cajaPx(fin)], opciones);
+  const l = lugarDe(slot);
+  const z = l ? Number.parseFloat(l.style.getPropertyValue("--lam-zoom")) : NaN;
+  if (puedeAnimar(l) && Number.isFinite(z)) l.animate([{ "--lam-zoom": String(letraDeLaPagina(slot, z, desde, fin, pagina?.letra)) }, { "--lam-zoom": String(z) }] as Keyframe[], opciones);
+  // Sale con el fondo de su tarjeta y se vuelve papel de la lámina en 166 ms (guía del foco): no deja ver la página.
+  const tarjeta = pagina ? fondoDeTarjeta(pagina) : null;
+  if (tarjeta) slot.animate([{ backgroundColor: tarjeta, borderRadius: "12px" }, { backgroundColor: "transparent", borderRadius: "12px" }], { duration: 166, easing: "linear" });
+  if (typeof raiz.animate === "function") raiz.animate([{ backgroundColor: "transparent" }, {}], { duration: PAPEL_DE_LA_LAMINA_MS, easing: "linear" });
+  for (const el of loQueNoVuela(raiz, slot)) {
+    if (puedeAnimar(el)) el.animate([{ opacity: 0 }, { opacity: 0, offset: FONDO_DE_LA_SALA_MS / (FONDO_DE_LA_SALA_MS + 220) }, { opacity: 1 }], { duration: FONDO_DE_LA_SALA_MS + 220, easing: "linear" });
+  }
+  return DURACION_DE_VUELO_MS;
+}
+
+/**
+ * Foco a tablero: el marco y lo demás salen en 180 y el bloque regresa a su rectángulo de la página (`hasta`) en el tiempo
+ * del vuelo. Queda donde llegó (`fill`): quien monta la sala la retira al terminar. Devuelve lo que dura.
+ */
+export function volarHaciaFuera(raiz: HTMLElement, slot: HTMLElement, hasta: Caja, pagina: RectExterno | null = null): number {
+  cortarElBloque(slot);
+  if (!puedeAnimar(slot)) return 0;
+  const de = cajaDeLayout(slot, raiz);
+  const opciones = { duration: DURACION_DE_VUELO_MS, easing: CURVA_DE_FOCO, fill: "forwards" as const };
+  slot.animate([cajaPx(de), cajaPx(hasta)], opciones);
+  const l = lugarDe(slot);
+  const z = l ? Number.parseFloat(l.style.getPropertyValue("--lam-zoom")) : NaN;
+  if (puedeAnimar(l) && Number.isFinite(z)) l.animate([{ "--lam-zoom": String(z) }, { "--lam-zoom": String(letraDeLaPagina(slot, z, hasta, de, pagina?.letra)) }] as Keyframe[], opciones);
+  // Se vuelve tarjeta de la página en el camino: llega como estaba.
+  const tarjeta = pagina ? fondoDeTarjeta(pagina) : null;
+  if (tarjeta) slot.animate([{ backgroundColor: "transparent", borderRadius: "12px" }, { backgroundColor: tarjeta, borderRadius: "12px" }], { ...opciones, duration: 260 });
+  if (typeof raiz.animate === "function") raiz.animate([{}, { backgroundColor: "transparent" }], { duration: SALIDA_DEL_MARCO_MS, easing: "linear", fill: "forwards" });
+  for (const el of loQueNoVuela(raiz, slot)) {
+    if (puedeAnimar(el)) el.animate([{ opacity: 1 }, { opacity: 0 }], { duration: SALIDA_DEL_MARCO_MS, easing: "linear", fill: "forwards" });
+  }
+  return DURACION_DE_VUELO_MS;
+}

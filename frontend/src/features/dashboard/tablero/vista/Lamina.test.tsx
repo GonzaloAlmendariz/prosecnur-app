@@ -2,7 +2,7 @@
 /** Láminas de los recorridos (etapa E7): las trece maquetas en los tres estilos, con bloques reales. */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { resultadoDePrueba } from "../bloques/pruebaDeBloques";
 import { basePredeterminada } from "../modelo/bases";
@@ -12,7 +12,7 @@ import type { PiezaDeLamina } from "../modelo/maquetas";
 import { pasoNuevo } from "../modelo/operacionesDeRecorridos";
 import { ESTILOS_RECORRIDO, MAQUETAS, type EstiloRecorrido, type Paso, type Recorrido, type Resultado } from "../modelo/tipos";
 import { tableroDePrueba } from "../recorridos/recorridosDePrueba";
-import { Lamina, type ModoDeLamina } from "./Lamina";
+import { Lamina, vigilarLamina, type ModoDeLamina } from "./Lamina";
 import { datoDelMapa } from "./maquetas/Mapa";
 import { itemsConCifra } from "./maquetas/TresCifras";
 
@@ -179,5 +179,48 @@ describe("cifras que la lámina elige (no calcula)", () => {
     const parte = (valor: number | null, estado: string) => resultadoDePrueba("frecuencia", 100, [["1", "Sí", valor, null, estado]]);
     const r: Resultado = { ...barras, partes: [{ clave: "i_casos", resultado: parte(1, "publicable") }, { clave: "i_mujeres", resultado: parte(null, "suprimida") }, { clave: "i_confianza", resultado: parte(0.4, "publicable") }] };
     expect(itemsConCifra(pieza, r)).toEqual(["i_casos", "i_confianza"]);
+  });
+});
+
+// La lista de áreas de un mapa aparece cuando llegan sus contornos: medida una sola vez, antes, la nota decía "y 3 más"
+// con las filas a la vista.
+describe("la lámina vuelve a medirse", () => {
+  const cuadro = () => new Promise((r) => requestAnimationFrame(() => r(null)));
+  const asentar = async () => {
+    await Promise.resolve();
+    await cuadro();
+    await cuadro();
+  };
+
+  it("cuando llega contenido después de dibujarla, y deja de hacerlo al soltarla", async () => {
+    const el = document.createElement("div");
+    el.innerHTML = '<div class="tb-lam-slot"><div class="tb-bloque-cuerpo"><div class="tb-mapa"></div></div></div>';
+    document.body.appendChild(el);
+    const ajustar = vi.fn();
+    const soltar = vigilarLamina(el, ajustar);
+    await asentar();
+    expect(ajustar).not.toHaveBeenCalled();
+    // Llegan los contornos: el mapa dibuja su lista.
+    const lista = document.createElement("ol");
+    lista.className = "tb-mapa-numeros";
+    lista.innerHTML = "<li>Uno</li><li>Dos</li>";
+    el.querySelector(".tb-mapa")?.appendChild(lista);
+    await asentar();
+    expect(ajustar).toHaveBeenCalledTimes(1);
+    // Lo que `ajustar` escribe (atributos, estilos) no la vuelve a llamar.
+    lista.setAttribute("data-quedan", "3");
+    lista.style.setProperty("--lam-zoom", "0.9");
+    await asentar();
+    expect(ajustar).toHaveBeenCalledTimes(1);
+    // Varias llegadas en el mismo cuadro miden una vez.
+    lista.appendChild(document.createElement("li"));
+    lista.appendChild(document.createElement("li"));
+    await asentar();
+    expect(ajustar).toHaveBeenCalledTimes(2);
+    soltar();
+    lista.appendChild(document.createElement("li"));
+    await asentar();
+    expect(ajustar).toHaveBeenCalledTimes(2);
+    el.remove();
   });
 });

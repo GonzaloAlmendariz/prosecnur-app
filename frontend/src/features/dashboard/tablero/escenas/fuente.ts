@@ -30,6 +30,7 @@ import type { PreguntaEnVivo, RepartoEnVivo } from "../modelo/consultasEnVivo";
 import type { GrupoDeCarga, OpcionesDeEscena } from "./entradas";
 import type { GruposDe } from "./pedidoComparado";
 import type { PiezaDeRepisa } from "./Repisa";
+import type { VueloDesdeFuera } from "./vueloDeFoco";
 
 /**
  * La carga de un bloque en una escena: la de siempre o "este origen no trae sus cifras". `causa: "filtro"`: el origen
@@ -333,6 +334,8 @@ export type PropsDelVivo = {
   alCambiar: (enVivo: boolean) => void;
   /** La escena a la vista tiene todas sus cifras y su tarjeta (o su causa): la reproducción automática cuenta desde ahí. */
   alListo: (listo: boolean) => void;
+  /** La sala se abrió desde un bloque de la página: vuela de ella (y entra en foco, si se pidió). */
+  desdeFuera?: VueloDesdeFuera | null;
 };
 
 export type CapacidadEnVivo = {
