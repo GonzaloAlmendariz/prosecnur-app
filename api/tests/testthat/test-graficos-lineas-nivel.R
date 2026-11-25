@@ -262,3 +262,43 @@ test_that("v7.23 ítem 10: el Word repite la leyenda a la derecha y la de símbo
   expect_match(.lineas_nivel_word_simbolos(e), "Tendencia significativa con el nivel|tendencia significativa con el nivel")
   expect_false(grepl("—|·", .lineas_nivel_word_simbolos(e)))
 })
+
+# ---- Tendencia contra la familia del informe -------------------------------------------------------------------------
+
+# Decisión de Gonzalo del 2026-11-25 ("Alinear a 95%"): la tendencia de cada serie se corrige como las demás marcas del
+# informe, contra la familia de comparaciones del estudio, y no con Bonferroni entre las series del gráfico. Con la regla
+# anterior una tendencia salía con 99% de confianza en un informe cuya regla, aplicada a todas las comparaciones, le da 95%.
+test_that("la tendencia se ajusta contra la familia del informe: firme, frágil o sin chip según esa familia", {
+  con_familia <- function(tabla) {
+    e <- suppressMessages(.lineas_nivel_modelo(.ln_fuente(), .ln_el(), list(regla = .ln_regla(), familia = tabla)))
+    .ln_serie(e, "Medio tiempo o más")$tendencia
+  }
+  sin <- con_familia(NULL)
+  p <- sin$p
+  expect_true(is.finite(p) && p > 0 && p < 0.005)
+  # La tabla de una familia (`.sig_bh_tabla`) es su vector ordenado de p con el q de cada uno; aquí se arma una en la
+  # que todo p menor que 0.5 recibe el q pedido, que es lo que haría una familia grande con muchas comparaciones débiles.
+  familia_de <- function(q) list(p = c(0, 0.5), q = c(q, 1), m = 2L)
+  fragil <- con_familia(familia_de(0.03))
+  expect_true(fragil$fragil)
+  expect_gte(fragil$p_ajustado, 0.01); expect_lt(fragil$p_ajustado, 0.05)
+  expect_equal(fragil$p_ajustado, .sig_bh_q(p, familia_de(0.03)))
+  expect_identical(fragil$correccion, "bh_informe")
+  expect_identical(fragil$texto, "Crece significativamente con el nivel")
+  # Si la familia deja el p ajustado sobre alfa, no hay chip.
+  expect_null(con_familia(familia_de(0.2)))
+  # Si la familia lo deja bajo 0.01, sigue firme.
+  firme <- con_familia(.sig_bh_tabla(c(p, 0.99)))   # una familia real de dos comparaciones: q = 2p
+  expect_equal(firme$p_ajustado, 2 * p)
+  expect_false(firme$fragil); expect_lt(firme$p_ajustado, 0.01)
+})
+
+test_that("sin familia del informe, o con otra corrección, la tendencia conserva Bonferroni entre las series", {
+  e <- .ln_modelo(.ln_el())
+  td <- .ln_serie(e, "Medio tiempo o más")$tendencia
+  expect_identical(td$correccion, "bonferroni")
+  expect_equal(td$p_ajustado, min(1, td$p * 2))   # dos series en el gráfico
+  r <- .ln_regla(); r$correccion <- "bonferroni"
+  e2 <- suppressMessages(.lineas_nivel_modelo(.ln_fuente(), .ln_el(), list(regla = r, familia = list(p = c(0, 0.5), q = c(0.03, 1), m = 2L))))
+  expect_identical(.ln_serie(e2, "Medio tiempo o más")$tendencia$correccion, "bonferroni")
+})

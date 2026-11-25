@@ -21,12 +21,27 @@
 #     `.sig_veredictos` con la familia de BH del informe. Las filas de esta lámina no están en la familia: su p se ajusta
 #     contra ella por interpolación monótona (`.sig_bh_q`, ADR 0129 §2). ▲▼ si es firme (p ajustado < 0.01), △▽ si es
 #     frágil (entre 0.01 y alfa). Un punto bajo la base mínima o con pocos conglomerados se dibuja pero no se marca;
-#   - por serie, la tendencia lineal entre niveles (`.sig_tendencia`, D6) con la corrección que el motor usa hoy
-#     (Bonferroni entre las filas de la evaluación). El chip «Crece con el nivel» o «Baja con el nivel» sale solo si es
-#     significativa; firme o frágil con el mismo corte de 0.01. Revisión del PPT v7.23, ítem 10: Gonzalo preguntó si
-#     «Crece con el nivel» era significativo; el chip ahora lo dice («Crece significativamente con el nivel»).
-#     PENDIENTE (fuera de este trabajo): ajustar el p de la tendencia contra la familia del informe con `.sig_bh_q`, como
-#     propone la maqueta (§1.3). Con eso «Medio tiempo o más» de CCSS pasaría de firme a frágil.
+#   - por serie, la tendencia lineal entre niveles (`.sig_tendencia`, D6). Con `bh_informe` y la familia del estudio, su
+#     p se ajusta contra esa familia con `.sig_bh_q`, igual que las marcas por punto (decisión de Gonzalo, 2026-11-25:
+#     una tendencia no puede salir con más confianza que la que la regla del informe da a las demás comparaciones; con
+#     Bonferroni entre las series del gráfico, "Medio tiempo o más" de CCSS salía firme). Sin familia, o con otra
+#     corrección, queda Bonferroni entre las series (`.lineas_nivel_tendencia_ajustada`). El chip «Crece
+#     significativamente con el nivel» o «Baja ...» sale solo si es significativa; firme o frágil con el corte de 0.01.
+
+#' El p de la tendencia de cada serie, ajustado con la corrección del informe
+#'
+#' Con `bh_informe` y la familia del estudio, el q de cada p se lee de esa familia (`.sig_bh_q`): la tendencia no está en
+#' ella y entra por interpolación monótona, como las marcas por punto de esta lámina. Sin familia, o con otra corrección,
+#' se conserva el ajuste de `.sig_tendencia()` (Bonferroni entre las series). `correccion` dice cuál se aplicó.
+#' @param tendencia data.frame de `.sig_tendencia()` o NULL.
+#' @keywords internal
+.lineas_nivel_tendencia_ajustada <- function(tendencia, regla, familia = NULL) {
+  if (is.null(tendencia) || !nrow(tendencia)) return(tendencia)
+  con_familia <- identical(regla$correccion, "bh_informe") && !is.null(familia) && isTRUE(familia$m > 0)
+  if (con_familia) tendencia$p_ajustado <- .sig_bh_q(tendencia$p, familia)
+  tendencia$correccion <- if (con_familia) "bh_informe" else "bonferroni"
+  tendencia
+}
 
 # Códigos especiales del estándar de la casa (dominio-prosecnur §5): no cuentan en el denominador.
 .LINEAS_NIVEL_ESPECIALES <- c("90", "94", "95", "96", "97", "98", "99")
@@ -275,6 +290,7 @@ p_lineas_nivel <- function(
       r1 <- regla; r1$max_letras <- 1L; r1$tendencia <- TRUE   # D7 forzado (frente al resto) y D6 encendida solo aquí
       ev <- .sig_evaluar(ind, g, niv, unname(etq[niv]), cluster = cl, estrato = st, regla = r1, filas = rot)
       ev <- .sig_veredictos(ev, r1, sig$familia)
+      ev$tendencia <- .lineas_nivel_tendencia_ajustada(ev$tendencia, r1, sig$familia)
     }
   }
 
@@ -306,6 +322,7 @@ p_lineas_nivel <- function(
       fragil_t <- t1$p_ajustado >= 0.01
       if (is.finite(t1$p_ajustado) && t1$p_ajustado < alfa && !(fragil_t && identical(regla$fragiles, "ocultar"))) {
         td <- list(dir = if (t1$estimado > 0) "up" else "down", fragil = fragil_t, p = t1$p, p_ajustado = t1$p_ajustado,
+                   correccion = t1$correccion,
                    texto = sprintf("%s significativamente con el %s", if (t1$estimado > 0) "Crece" else "Baja", el$nombre_nivel))
       }
     }
