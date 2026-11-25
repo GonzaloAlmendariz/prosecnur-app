@@ -146,6 +146,12 @@ export type PedidoDeReparto = {
    * bloques se reparten en lo que queda con la misma composición; un bloque solo toma todo ese ancho.
    */
   lateral?: number;
+  /**
+   * El gráfico se dibuja comparado: un gráfico solo a todo el ancho toma el ancho entero de la zona, sin los márgenes
+   * de lectura que lleva sin comparar (S10 de la prueba con un estudio real: comparado usaba cuatro quintos del ancho y,
+   * con sus columnas de grupos, quedaba apretado en el centro).
+   */
+  comparada?: boolean;
 };
 
 /** Hueco entre la zona de los bloques y la columna lateral. */
@@ -162,11 +168,12 @@ export function zonaConLateral(fraccion: number): { zona: Caja; lateral: Caja | 
 }
 
 /** El reparto de una composición de bloques. Las claves que sobran (más que celdas) no se colocan. */
-export function repartir({ composicion, claves, division, conFranja, anotadas, lateral = 0 }: PedidoDeReparto): RepartoDeEscena {
+export function repartir({ composicion, claves, division, conFranja, anotadas, lateral = 0, comparada = false }: PedidoDeReparto): RepartoDeEscena {
   const { zona: Z } = zonaConLateral(lateral);
   const conLateral = Z !== ZONA;
-  // Con la columna lateral, un bloque solo toma todo el ancho que queda, sin columna de texto ni márgenes.
-  const def = conLateral ? DEFINICIONES_CON_LATERAL[composicionConLateral(composicion)] : DEFINICIONES[composicion];
+  // Con la columna lateral, un bloque solo toma todo el ancho que queda, sin columna de texto ni márgenes; comparado, un
+  // gráfico solo a todo el ancho también.
+  const def = conLateral ? DEFINICIONES_CON_LATERAL[composicionConLateral(composicion)] : comparada && composicion === "uno-ancho" ? DEFINICIONES_CON_LATERAL["uno-ancho"] : DEFINICIONES[composicion];
   const columnas = def.columnas(division);
   const zoomMin = conLateral && claves.length > 1 ? ZOOM_MINIMO_CON_LATERAL : ZOOM_MINIMO;
   const altoZona = Z.h - (conFranja ? ALTO_DE_FRANJA + HUECO_V / 2 : 0);

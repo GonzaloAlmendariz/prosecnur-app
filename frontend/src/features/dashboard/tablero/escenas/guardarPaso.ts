@@ -27,7 +27,10 @@ export function diferenciasDeLoEnVivo(vivo: Pick<EstadoEnVivo, "tarjeta">, compa
 
 /** Por qué lo que se ve en un paso no se guarda, o `null`. */
 export const causaDeNoGuardarElPaso = (ctx: ContextoEnVivo, vista: EscenaDelPaso): string | null =>
-  causaDeNoGuardar(vista.escena, vista.paso.condiciones) ?? causaDeLaAgrupacion(ctx, vista.paso.condiciones, vista.paso.comparacion);
+  (vista.paso.disposicion.tipo === "gemelo" ? CAUSA_GEMELO_NO_SE_GUARDA : null) ?? causaDeNoGuardar(vista.escena, vista.paso.condiciones) ?? causaDeLaAgrupacion(ctx, vista.paso.condiciones, vista.paso.comparacion);
+
+/** Una escena guardada compara todos sus gráficos o ninguno: el mismo gráfico con y sin comparar no se guarda. */
+export const CAUSA_GEMELO_NO_SE_GUARDA = "El mismo gráfico con y sin comparar no se guarda como escena.";
 
 export const SIN_NADA_QUE_GUARDAR = "No hay nada respondido en vivo que guardar.";
 
@@ -76,7 +79,8 @@ export function eleccionesDeLaEscena(e: Escena): Record<string, EleccionDeForma>
 
 export function guardarPaso({ ctx, documento, escena, paso, declarar = false, despuesDe = escena.id, elecciones }: PedidoDeGuardar): PasoGuardado {
   if (!hayVivo(paso.condiciones) && paso.disposicion.tipo === "escena") return { tipo: "no_se_puede", causa: SIN_NADA_QUE_GUARDAR };
-  const vista = escenaDelPaso(ctx, escena, paso, 1);
+  // El orden puesto en vivo no se guarda, como la raya del total: la escena guardada usa el orden de cada gráfico.
+  const vista = escenaDelPaso(ctx, escena, paso.condiciones.orden ? { ...paso, condiciones: { ...paso.condiciones, orden: false } } : paso, 1);
   const causa = causaDeNoGuardarElPaso(ctx, vista);
   if (causa) return { tipo: "no_se_puede", causa };
   const { condiciones: c, comparacion } = vista.paso;

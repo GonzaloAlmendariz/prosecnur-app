@@ -28,6 +28,11 @@ export type Disposicion =
   | { tipo: "escena" }
   | { tipo: "foco"; clave: string }
   | { tipo: "dos"; a: string; b: string }
+  /**
+   * El mismo gráfico dos veces, lado a lado: a la izquierda sin comparar y a la derecha comparado por la pregunta de
+   * `condiciones.comparar` (prototipo, `segundo()`, "Mismo gráfico comparado"). Sin esa pregunta no hay gemelo.
+   */
+  | { tipo: "gemelo"; clave: string }
   | { tipo: "relacion"; origen: string; variable: string; codigo: string; destino: string };
 
 /** Grupo con que se compara la tarjeta abierta y la otra respuesta, si la hay. */
@@ -158,6 +163,8 @@ export function clavesDeLaDisposicion(d: Disposicion): string[] {
       return [d.clave];
     case "dos":
       return [d.a, d.b];
+    case "gemelo":
+      return [d.clave];
     case "relacion":
       return [d.origen, d.destino];
   }
@@ -172,6 +179,8 @@ export function disposicionAlLado(d: Disposicion, clave: string): Disposicion {
       return d.clave === clave ? d : { tipo: "dos", a: d.clave, b: clave };
     case "dos":
       return clave === d.a || clave === d.b ? d : { ...d, b: clave };
+    case "gemelo":
+      return clave === d.clave ? d : { tipo: "dos", a: d.clave, b: clave };
     case "relacion":
       return clave === d.origen || clave === d.destino ? d : { ...d, destino: clave };
   }
@@ -211,6 +220,8 @@ export function coherente(p: Paso, e: EscenaDelPaso): Paso {
     const f = c.filtro.find((x) => x.variable === variable);
     d = f ? { ...d, codigo: f.codigo } : { tipo: "dos", a: origen, b: destino };
   }
+  // Un gemelo sin pregunta con que comparar es el gráfico solo, en foco.
+  if (d.tipo === "gemelo" && !c.comparar) d = { tipo: "foco", clave: d.clave };
   if (clavesDeLaDisposicion(d).some((k) => !e.claves.includes(k))) d = ESCENA_COMPLETA;
   const visibles = clavesDeLaDisposicion(d);
   if (c.tarjeta && visibles.length && !visibles.includes(e.claveDeLaTarjeta(c.tarjeta))) c = { ...c, tarjeta: null };
@@ -263,6 +274,9 @@ export type NombresDelHilo = {
 
 const minuscula = (t: string): string => t.charAt(0).toLocaleLowerCase("es") + t.slice(1);
 
+/** Cómo se nombra el orden puesto en vivo, en el hilo y en "Respuestas". */
+export const ROTULO_DEL_ORDEN = "De mayor a menor";
+
 const mismoTraido = (a: TraidoEnVivo, b: TraidoEnVivo): boolean => a.id === b.id && a.variable === b.variable;
 
 /** El rótulo de un paso: qué cambió respecto del anterior. Un gráfico traído se nombra por su pregunta en ese paso. */
@@ -276,6 +290,7 @@ export function rotuloDelCambio(antes: Paso, ahora: Paso, n: NombresDelHilo): st
   };
   const cambioDeDisposicion = firma(antes.disposicion) !== firma(d);
   if (d.tipo === "relacion" && cambioDeDisposicion) return `Entre "${n.opcion(d.variable, d.codigo)}"`;
+  if (cambioDeDisposicion && d.tipo === "gemelo" && cn.comparar) return `Mismo gráfico por ${minuscula(n.pregunta(cn.comparar))}`;
   const entra = cn.filtro.find((f) => !ca.filtro.some((x) => x.variable === f.variable && x.codigo === f.codigo));
   if (entra) return `${n.pregunta(entra.variable)}: ${n.opcion(entra.variable, entra.codigo)}`;
   const traido = cn.traidos.find((t) => !ca.traidos.some((x) => mismoTraido(x, t)));
@@ -296,6 +311,7 @@ export function rotuloDelCambio(antes: Paso, ahora: Paso, n: NombresDelHilo): st
   if (ca.resaltada && !cn.resaltada) return "Sin resaltar";
   if ((ca.tarjeta && !cn.tarjeta) || (!ca.cerrada && cn.cerrada)) return "Sin la tarjeta";
   if (Boolean(ca.conTotal) !== Boolean(cn.conTotal)) return cn.conTotal ? "Frente al total" : "Sin el total";
+  if (Boolean(ca.orden) !== Boolean(cn.orden)) return cn.orden ? ROTULO_DEL_ORDEN : "Orden original";
   return "Escena completa";
 }
 
@@ -319,6 +335,7 @@ export function condicionesDelPaso(p: Paso, n: NombresDelHilo): string[] {
     ...(c.comparar ? [`Por ${minuscula(n.pregunta(c.comparar))}`] : []),
     ...(t ? [`${n.opcion(t.variable, t.codigo)}, ${grupo === null ? "con el total" : `por ${minuscula(grupo)}`}`] : []),
     ...(c.conTotal ? ["Frente al total"] : []),
+    ...(c.orden ? [ROTULO_DEL_ORDEN] : []),
     ...(c.resaltada ? [`${n.opcion(c.resaltada.variable, c.resaltada.codigo)}, resaltada`] : []),
   ];
 }
@@ -345,4 +362,40 @@ export function alternarAncla(h: Hilo, p: Paso): Hilo {
 export function reabrir(h: Hilo, p: Paso): Hilo {
   const i = h.pasos.findIndex((x, k) => k > 0 && mismoPaso(x, p));
   return i > 0 ? { ...h, cursor: i, retomar: i } : poner({ ...h, cursor: h.pasos.length - 1 }, p);
+}
+
+// --- Volver al total, gemelo ----------------------------------------------------------------------
+
+/**
+ * "Volver al total" (prototipo, `alTotal`): quita de una vez la comparación, los filtros, el resaltado, la tarjeta, el orden
+ * y la raya del total. Lo traído en vivo se queda: es otro gráfico, no una condición de este.
+ */
+export function condicionesAlTotal(c: Condiciones): Condiciones {
+  const { conTotal: _t, ...resto } = c;
+  return limpioDeVivo({ ...resto, comparar: null, filtro: [], resaltada: null, tarjeta: null, orden: false });
+}
+
+/** ¿Hay algo que "Volver al total" quite? */
+export const hayAlgoQueQuitar = (c: Condiciones): boolean => c.comparar !== null || c.filtro.length > 0 || !!c.resaltada || !!c.tarjeta || !!c.orden || c.conTotal === true;
+
+/** La última pregunta con que se comparó en el hilo, hasta el paso que se ve (la del gemelo cuando no se compara). */
+export function ultimaComparacion(h: Hilo): string | null {
+  for (let i = Math.min(h.cursor, h.pasos.length - 1); i >= 0; i -= 1) {
+    const v = h.pasos[i]?.condiciones.comparar;
+    if (v) return v;
+  }
+  return null;
+}
+
+/** Por qué no hay "Mismo gráfico comparado". */
+export const CAUSA_GEMELO_SIN_PREGUNTA = "Primero compara el gráfico por una pregunta.";
+
+/**
+ * El paso con el mismo gráfico comparado al lado del gráfico `clave`: con la pregunta que se compara o, si no se compara,
+ * con la última del hilo (prototipo, `ultima`). La tarjeta de diferencias se cierra: con dos gráficos no cabe.
+ */
+export function pasoGemelo(p: Paso, clave: string, ultima: string | null, cerrarTarjeta: (c: Condiciones) => Condiciones): Paso | { causa: string } {
+  const comparar = p.condiciones.comparar ?? ultima;
+  if (!comparar) return { causa: CAUSA_GEMELO_SIN_PREGUNTA };
+  return { disposicion: { tipo: "gemelo", clave }, condiciones: cerrarTarjeta({ ...p.condiciones, comparar }), comparacion: null };
 }

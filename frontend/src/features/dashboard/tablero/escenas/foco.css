@@ -125,6 +125,17 @@
 }
 
 /* El ángulo entre dos pasos va pegado a ellos: el anillo queda dentro. */
+/* El gráfico a la vista recibe el foco del teclado (Intro abre sus herramientas): anillo solo con teclado. */
+.tb-esc .tb-esc-bloque.is-enfocable[tabindex]:focus {
+  outline: none;
+}
+
+.tb-esc .tb-esc-bloque.is-enfocable[tabindex]:focus-visible {
+  outline: calc(2 * var(--lam-u)) solid var(--lam-acento);
+  outline-offset: calc(4 * var(--lam-u));
+  border-radius: calc(6 * var(--lam-u));
+}
+
 .tb-esc .tb-esc-hilo-paso:focus-visible {
   outline-offset: calc(-2 * var(--lam-u));
 }
@@ -780,8 +791,10 @@ g[fill="none"] > .tb-sil-tramo.is-3 {
   animation-duration: 400ms;
 }
 
-/* Entre dos pasos en foco el marco ya está: solo cambia el título (la frase de una relación, al trazarse su línea). */
-.tb-esc-capa.is-a-foco[data-desde="foco"] :is(.tb-esc-hilo, .tb-esc-conds) {
+/* Entre dos pasos en foco el marco ya está: solo cambia el título (la frase de una relación, al trazarse su línea). Con el
+   mismo título (de un gráfico a "Mismo gráfico comparado"), tampoco él se apaga y vuelve. */
+.tb-esc-capa.is-a-foco[data-desde="foco"] :is(.tb-esc-hilo, .tb-esc-conds),
+.tb-esc-capa.is-a-foco[data-desde="foco"][data-mismo-titulo] .tb-esc-foco-titulo {
   animation: none;
 }
 

@@ -15,7 +15,8 @@
  * Archivo puro: lo prueba `escenaDelPaso.test.ts`.
  */
 
-import { claveDeEntrada, ordenDeEntradas } from "./entradas";
+import { claveDeEntrada, ordenDeEntradas, type EntradaDelPaso } from "./entradas";
+import { dibujarOrdenados, ordenablesDeLaEscena } from "./ordenEnVivo";
 import { escenaEnVivo, MARCA_DE_ESCENA_VIVA, rotuloDeFiltroEnVivo, titularEnVivo, ubicar, type ContextoEnVivo, type EscenaEnVivo } from "../modelo/consultasEnVivo";
 import { clavesDeLaDisposicion, coherente, type Disposicion, type Paso } from "../modelo/exploracion";
 import { hayFiltroEnLaEscena, pedirConTotal, totalesDeLaEscena, type TotalDeGrafico } from "../modelo/frenteAlTotal";
@@ -24,8 +25,11 @@ import { consultaCompleta } from "../modelo/consultaIncompleta";
 import { filtrosDelLado } from "../modelo/maquetas";
 import type { Bloque, EntradaDeEncuadre, Escena, Tablero, TipoBloque } from "../modelo/tipos";
 
-/** Tipos sin un gráfico que crecer: una cifra, un texto, una imagen o un control del tablero. */
-const SIN_FOCO: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["cifra", "fila_cifras", "hallazgo", "texto", "imagen", "ficha_tecnica", "corte", "comparar"]);
+/**
+ * Tipos sin un gráfico que crecer: una cifra sola, un texto, una imagen o un control del tablero. La fila de cifras sí
+ * se pone en foco (S4 de la prueba con un estudio real): son varias cifras que se comparan, filtran y leen como un gráfico.
+ */
+const SIN_FOCO: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["cifra", "hallazgo", "texto", "imagen", "ficha_tecnica", "corte", "comparar"]);
 
 /** ¿La entrada dibuja un gráfico que se puede poner en foco? */
 export const esEnfocable = (b: Bloque | null, e: Pick<EntradaDeEncuadre, "forma">): boolean => b !== null && b.consulta !== null && !SIN_FOCO.has(b.tipo) && consultaCompleta(b) && e.forma !== "cifra" && e.forma !== "cifras";
@@ -52,20 +56,38 @@ export function graficosEnfocables(ctx: ContextoEnVivo, viva: EscenaEnVivo): Gra
 /** El título del marco: el nombre de los gráficos a la vista; en una relación, la frase que la lee. */
 export function tituloDelFoco(d: Disposicion, visibles: readonly string[], nombreDe: (clave: string) => string, frase: (origen: string, variable: string, codigo: string, destino: string) => string): string {
   if (d.tipo === "relacion") return frase(d.origen, d.variable, d.codigo, d.destino);
+  // El mismo gráfico dos veces: su nombre una vez.
+  if (d.tipo === "gemelo") return titularEnVivo([nombreDe(d.clave)], null);
   return titularEnVivo(visibles.map(nombreDe), null);
 }
 
-/** La escena con solo los gráficos de `claves`, en ese orden. El primero es el principal de dos. */
-export function escenaEnFoco(e: Escena, claves: readonly string[], titulo: string): Escena {
-  const bloques = claves.flatMap((k) => e.encuadre.bloques.filter((x) => claveDeEntrada(x) === k));
+/**
+ * La entrada gemela de `x`: el mismo gráfico, del otro lado, para dibujarlo comparado junto al original (que queda sin
+ * comparar). Lleva su propia clave para volar, pedir y dibujar aparte.
+ */
+export const entradaGemela = (x: EntradaDeEncuadre): EntradaDelPaso => ({ ...x, lado: x.lado === "b" ? "a" : "b" });
+
+/** La clave de la entrada gemela del gráfico `clave` (lado e id del bloque). */
+export function claveGemela(clave: string): string {
+  const i = clave.indexOf("~");
+  return `${clave.slice(0, i) === "b" ? "a" : "b"}${clave.slice(i)}`;
+}
+
+/**
+ * La escena con solo los gráficos de `claves`, en ese orden. El primero es el principal de dos. `gemelo`: el único gráfico
+ * se ve dos veces, sin comparar y comparado.
+ */
+export function escenaEnFoco(e: Escena, claves: readonly string[], titulo: string, gemelo = false): Escena {
+  const elegidos = claves.flatMap((k) => e.encuadre.bloques.filter((x) => claveDeEntrada(x) === k));
+  const bloques: EntradaDelPaso[] = gemelo && elegidos.length === 1 && e.estado.comparar ? [{ ...elegidos[0], sinComparar: true }, entradaGemela(elegidos[0])] : elegidos;
   const d = e.estado.diferencias;
   // Los dos lados de una comparación solo conviven en una comparación: son el mismo gráfico o llevan su propio filtro.
   const lados = e.composicion === "comparacion" && bloques.length > 1;
   return {
     ...e,
-    composicion: lados ? "comparacion" : bloques.length > 1 ? "dos-lado" : "uno-ancho",
+    composicion: lados && !gemelo ? "comparacion" : bloques.length > 1 ? "dos-lado" : "uno-ancho",
     division: null,
-    encuadre: { ...e.encuadre, bloques, principal: bloques.length > 1 && !lados ? bloques[0].bloque : null },
+    encuadre: { ...e.encuadre, bloques, principal: bloques.length > 1 && !lados && bloques[0].bloque !== bloques[1].bloque ? bloques[0].bloque : null },
     titular: titulo,
     apoyo: "",
     puntos: [],
@@ -106,7 +128,8 @@ export function escenaDelPaso(ctx: ContextoEnVivo, escena: Escena, paso: Paso, v
   const pareja = clavesDeLaDisposicion(propio.disposicion);
   const t = propio.condiciones.tarjeta ?? completa.escena.estado.diferencias;
   const deLaTarjeta = t ? claveDeEntrada(t) : null;
-  const visibles = deLaTarjeta && pareja.includes(deLaTarjeta) ? [deLaTarjeta] : pareja;
+  const gemelo = propio.disposicion.tipo === "gemelo" && completa.escena.estado.comparar !== null;
+  const visibles = gemelo ? [pareja[0], claveGemela(pareja[0])] : deLaTarjeta && pareja.includes(deLaTarjeta) ? [deLaTarjeta] : pareja;
   const enEscena = !visibles.length || escena.clase !== null;
   const nombreDe = (k: string) => enfocables.find((g) => g.clave === k)?.nombre ?? "";
   const titulo = enEscena
@@ -118,14 +141,16 @@ export function escenaDelPaso(ctx: ContextoEnVivo, escena: Escena, paso: Paso, v
       });
   const viva: EscenaEnVivo = enEscena
     ? completa
-    : { recorrido: completa.recorrido, escena: { ...escenaEnFoco(completa.escena, visibles, titulo), id: `${escena.id}${MARCA_DE_ESCENA_VIVA}${version}` } };
+    : { recorrido: completa.recorrido, escena: { ...escenaEnFoco(completa.escena, gemelo ? visibles.slice(0, 1) : visibles, titulo, gemelo), id: `${escena.id}${MARCA_DE_ESCENA_VIVA}${version}` } };
   const totales = escena.clase === null ? totalesDeLaEscena(ctx, viva) : [];
   const marcan = new Set(propio.condiciones.conTotal ? totales.filter((x) => x.causa === null).map((x) => x.bloque) : []);
   const pedido = pedirConTotal(ctx.tablero, viva.recorrido, marcan);
+  // Ordenar no pide otra consulta: los gráficos se dibujan con su orden de mayor a menor (`ordenEnVivo.ts`).
+  const dibujo = propio.condiciones.orden && escena.clase === null ? dibujarOrdenados(pedido.tablero, pedido.recorrido, ordenablesDeLaEscena(ctx, viva)) : pedido;
   return {
     escena: viva.escena,
-    recorrido: pedido.recorrido,
-    tablero: pedido.tablero,
+    recorrido: dibujo.recorrido,
+    tablero: dibujo.tablero,
     completa,
     enfocables,
     paso: propio,

@@ -28,6 +28,7 @@ import { cifrasDe, formaDelLugar, lectorDe, marcasDe, textosDe, type Caja } from
 import { CURVA_DEL_RECORRIDO } from "./movimientoDelRecorrido";
 import { animacionQueToca, DUR, ESPERA, entradaDelTexto, esCifra, estadoEn, textosQueSiguen, transicion, trazoDeMarca, type FormaDeLaPartida, type Marca, type TextoDelDibujo, type Transicion } from "./partir";
 import { cifrasQueViajan, cuadrosDeLaCifra, transicionEntre, type CifraMarcada } from "./partirEntre";
+import { desplazada } from "./transformacion";
 
 /** Lo que se guarda de un dibujo quieto para partir desde él. */
 type Instantanea = {
@@ -42,6 +43,8 @@ type Instantanea = {
   forma: FormaDeLaPartida | null;
   /** La pregunta de comparar (`data-cmp-variable` del lugar). */
   variable: string;
+  /** Dónde estaba el lugar (por layout): si el lugar cambia de caja al comparar, lo anterior sale de donde se veía. */
+  origen: { x: number; y: number };
 };
 
 // --- Lectura del dibujo -----------------------------------------------------------------------------------------
@@ -80,6 +83,25 @@ function instantanea(slot: HTMLElement, estado: string): Instantanea | null {
     caja: lectorDe(slot).caja(lam),
     forma: formaDelLugar(slot),
     variable: slot.dataset.cmpVariable ?? "",
+    origen: { x: slot.offsetLeft, y: slot.offsetTop },
+  };
+}
+
+/**
+ * La instantánea en el marco del lugar como está ahora: un gráfico solo que se compara pasa a todo el ancho (S10) y su
+ * lugar se corre; las marcas, los textos, las cifras y la copia anteriores salen de donde se veían.
+ */
+function enElLugar(a: Instantanea, slot: HTMLElement): Instantanea {
+  const dx = a.origen.x - slot.offsetLeft;
+  const dy = a.origen.y - slot.offsetTop;
+  if (Math.abs(dx) < 0.5 && Math.abs(dy) < 0.5) return a;
+  return {
+    ...a,
+    marcas: a.marcas.map((m) => desplazada(m, dx, dy)),
+    textos: a.textos.map((t) => ({ ...t, x: t.x + dx, y: t.y + dy })),
+    cifras: a.cifras.map((c) => ({ ...c, x: c.x + dx, y: c.y + dy })),
+    caja: { ...a.caja, x: a.caja.x + dx, y: a.caja.y + dy },
+    origen: { x: slot.offsetLeft, y: slot.offsetTop },
   };
 }
 
@@ -96,7 +118,7 @@ type EnCurso = {
 const rgb = (c: readonly number[]) => `rgb(${Math.round(c[0])} ${Math.round(c[1])} ${Math.round(c[2])})`;
 
 /** Pinta una marca en su nodo de la capa de dibujo. */
-function pintar(nodo: SVGPathElement, m: Marca): void {
+export function pintar(nodo: SVGPathElement, m: Marca): void {
   nodo.setAttribute("d", trazoDeMarca(m));
   const op = Math.max(0, Math.min(1, m.op));
   if (m.f === "poly" && m.trazo) {
@@ -124,10 +146,16 @@ type Modo =
  * Corre el cambio de `a` (el dibujo anterior; en una retoma, lo que se veía) al dibujo nuevo que ya está en el lugar.
  * Devuelve cómo terminarlo antes de tiempo y qué se ve en cada cuadro.
  */
-function correr(slot: HTMLElement, a: Instantanea | null, modo: Modo, pedida: AnimacionComparar, movimientoReducido: boolean, alTerminar: () => void): EnCurso {
+function correr(slot: HTMLElement, previa: Instantanea | null, modo: Modo, pedida: AnimacionComparar, movimientoReducido: boolean, alTerminar: () => void): EnCurso {
+  const a = previa ? enElLugar(previa, slot) : null;
   const lam = lamDe(slot);
   const copia = a ? ponerJuntoAlLugar(slot, a.copia, a.caja) : null;
   if (lam) lam.style.visibility = "hidden";
+  // Si el lugar se corrió al comparar (un gráfico solo pasa a todo el ancho), su cabeza (fichas de forma y grupos) no se ve
+  // hasta que la copia del dibujo anterior se apaga: no se monta sobre su primer rótulo.
+  const corrido = !!previa && Math.abs(previa.origen.x - slot.offsetLeft) > 0.5;
+  const cabeza = corrido ? [...slot.children].filter((h): h is HTMLElement => h instanceof HTMLElement && h !== lam) : [];
+  for (const h of cabeza) h.style.opacity = "0";
   let cuadro = 0;
   let listo = false;
   let T: Transicion | null = null;
@@ -136,6 +164,7 @@ function correr(slot: HTMLElement, a: Instantanea | null, modo: Modo, pedida: An
   const fin = () => {
     if (listo) return;
     listo = true;
+    for (const h of cabeza) h.style.opacity = "";
     cancelAnimationFrame(cuadro);
     for (const l of limpiezas.splice(0)) l();
     copia?.remove();
@@ -177,8 +206,12 @@ function correr(slot: HTMLElement, a: Instantanea | null, modo: Modo, pedida: An
       limpiezas.push(() => an.cancel());
     };
     if (!T) {
-      // Fundido: lo anterior se apaga en 90 ms y lo nuevo entra de 102 a 340 ms.
+      // Fundido: lo anterior se apaga en 90 ms y lo nuevo entra de 102 a 340 ms (también la cabeza de un lugar corrido).
       if (copia) anima(copia, [{ opacity: 1 }, { opacity: 0 }], { duration: 90, easing: "linear", fill: "forwards" });
+      for (const h of cabeza) {
+        h.style.opacity = "";
+        anima(h, [{ opacity: 0 }, { opacity: 1 }], { delay: 102, duration: DUR.fundido - 102, easing: "linear" });
+      }
       anima(lam, [{ opacity: 0 }, { opacity: 1 }], { delay: 102, duration: DUR.fundido - 102, easing: "linear" });
       const t = window.setTimeout(fin, DUR.fundido + 20);
       limpiezas.push(() => window.clearTimeout(t));
@@ -244,6 +277,11 @@ function correr(slot: HTMLElement, a: Instantanea | null, modo: Modo, pedida: An
       });
       // La copia se apaga en 120 ms, salvo la cifra que viaja (ya oculta) y lo que sigue.
       anima(copia, [{ opacity: 1 }, { opacity: 0 }], { duration: 120, easing: "linear", fill: "forwards" });
+      // La cabeza del lugar entra cuando la copia ya se apagó.
+      for (const h of cabeza) {
+        h.style.opacity = "";
+        anima(h, [{ opacity: 0 }, { opacity: 1 }], { delay: 100, duration: 200, easing: "linear" });
+      }
     }
     // Lo nuevo que no viaja entra al final: cada rama sin un texto que viaja, entera; las que tienen uno, por partes.
     // En una retoma, lo que se veía ya era el dibujo nuevo a medias: solo las cifras esperan a su marca.

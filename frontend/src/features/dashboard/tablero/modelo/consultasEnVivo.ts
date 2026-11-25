@@ -59,18 +59,26 @@ export type EstadoEnVivo = {
   cerrada?: boolean;
   /** Opción resaltada en un gráfico (ausente o `null`: ninguna). */
   resaltada?: ResaltadaEnVivo | null;
+  /**
+   * Los gráficos que se pueden ordenar se ven de mayor a menor (ausente o `false`: en su orden). Es presentación de
+   * cifras ya publicadas: no pide otra consulta (`escenas/ordenEnVivo.ts`).
+   */
+  orden?: boolean;
 };
 
 export const SIN_VIVO: EstadoEnVivo = { filtro: [], comparar: null, traidos: [] };
 
 export const hayVivo = (v: EstadoEnVivo & { conTotal?: boolean }): boolean =>
-  v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0 || !!v.tarjeta || !!v.resaltada || !!v.cerrada || v.conTotal === true;
+  v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0 || !!v.tarjeta || !!v.resaltada || !!v.cerrada || !!v.orden || v.conTotal === true;
 
 /** El estado sin las partes vacías opcionales: dos estados iguales se escriben igual (el store los compara así). */
 export function limpioDeVivo(v: EstadoEnVivo): EstadoEnVivo {
-  const { tarjeta, resaltada, cerrada, ...resto } = v;
-  return { ...resto, ...(tarjeta ? { tarjeta } : {}), ...(resaltada ? { resaltada } : {}), ...(cerrada ? { cerrada } : {}) };
+  const { tarjeta, resaltada, cerrada, orden, ...resto } = v;
+  return { ...resto, ...(tarjeta ? { tarjeta } : {}), ...(resaltada ? { resaltada } : {}), ...(cerrada ? { cerrada } : {}), ...(orden ? { orden } : {}) };
 }
+
+/** Ordena de mayor a menor los gráficos que lo admiten, o vuelve a su orden. */
+export const conOrden = (vivo: EstadoEnVivo, orden: boolean): EstadoEnVivo => limpioDeVivo({ ...vivo, orden });
 
 /** Prefijo de los gráficos traídos en vivo: no existe en el documento (los ids del documento llevan guion). */
 export const PREFIJO_TRAIDO = "envivo_";
@@ -91,6 +99,8 @@ export type PreguntaEnVivo = {
   opciones: { codigo: string; etiqueta: string }[];
   /** Pregunta de respuesta única: sirve para filtrar y comparar. */
   corte: boolean;
+  /** Sus opciones son una escala (lista ordenada o escala confirmada): su orden es el de la escala. */
+  ordinal?: boolean;
 };
 
 /** Las preguntas de la fuente con su rótulo corto y sus opciones (las categorías con casos o, sin ellas, las del instrumento). */
@@ -106,6 +116,7 @@ export function preguntasEnVivo(variables: readonly VariableDeFuente[], rotulo: 
       tipo: v.tipo,
       opciones: fuente.map((o) => ({ codigo: o.codigo, etiqueta: (o.etiqueta ?? "").trim() || o.codigo })),
       corte: v.sirve_como_corte,
+      ...(v.tipo === "escala" || v.ordinal === true || v.escala_confirmada === true ? { ordinal: true } : {}),
     };
   });
 }
@@ -168,6 +179,8 @@ export function escenaEnVivo(ctx: ContextoEnVivo, escena: Escena, vivo: EstadoEn
     return p ? [graficoTraido(t, p)] : [];
   });
   const recorrido: Recorrido = traidos.length ? { ...ctx.recorrido, graficos: [...ctx.recorrido.graficos, ...traidos] } : ctx.recorrido;
+  // El orden no cambia la escena: lo aplica quien la dibuja (`escenas/ordenEnVivo.ts`). Solo con él, el id cambia igual:
+  // el escenario se queda en su sitio y las filas se reacomodan.
   // La tarjeta guardada sigue en la escena (con el filtro de en vivo) salvo que en vivo se abra otra, se cierre o se
   // compare por una pregunta (las dos no conviven, contrato E3, D1). La abierta en vivo la dibuja quien monta.
   const diferencias = vivo.tarjeta || vivo.cerrada || vivo.comparar !== null ? null : escena.estado.diferencias;

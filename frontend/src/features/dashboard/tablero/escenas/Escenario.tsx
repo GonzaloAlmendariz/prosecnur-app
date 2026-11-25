@@ -13,6 +13,9 @@
  *   apaga: solo cuenta su número (`marcoQueCambia.ts`, `cifrasQueEsperan.ts`). A otra página, vista general de la
  *   página nueva y vuelo a su encuadre (`vistaGeneral.ts`). Fundido para una escena con clase, una escena que lo
  *   pide y el movimiento reducido. Quieto (miniatura, impresión): sin movimiento.
+ * - La misma pregunta con el mismo filtro dibujada con otro tipo en la escena que sigue (de barras a dona, a una apilada y
+ *   la vuelta): cada marca se transforma en la suya en lugar de salir y entrar (`transformacion.ts`,
+ *   `transformarEntreEscenas.ts`); sin códigos que emparejen todas las respuestas, el viaje de siempre.
  * - Todo con el ritmo único del recorrido (`movimientoDelRecorrido.ts`), contado desde el disparo: lo que tarda en
  *   dibujarse la escena no retrasa el vuelo.
  *
@@ -49,6 +52,8 @@ import { apartarLoCruzado, firmaDelMarco, fundirLoQueCambia, piezasCruzadas, pie
 import { letrasAnotadas } from "./letraAnotada";
 import { DURACION_DE_LA_VISTA_GENERAL_MS, vistaGeneralDe } from "./vistaGeneral";
 import { animarSalida, cambiosDeForma, cortarLetras, CURVA_DE_FOCO, leerRastro, SIN_RASTRO, volarLetras, volarPiezas, type Rastro } from "./vueloDeFoco";
+import { paresQueSeTransforman, type ParDeTransformacion } from "./transformacion";
+import { transformarEntreEscenas } from "./transformarEntreEscenas";
 import "./escenario.css";
 
 export type EscenarioProps = {
@@ -98,7 +103,8 @@ type Instantanea = {
 };
 /** Entre la escena y el foco (o entre dos gráficos en foco): a dónde bajan los que van a la repisa y cuáles cambian de forma. */
 type SalidaDeFoco = { hacia: ReadonlyMap<string, Caja>; cambiaron: ReadonlySet<string>; aFoco: boolean; desdeFoco: boolean };
-type Salida = { id: number; llegada: Llegada; de: Instantanea; ocultas: ReadonlySet<string>; foco: SalidaDeFoco | null; iguales: readonly PiezaDelMarco[]; cruzadas: readonly PiezaDelMarco[] };
+/** `pares`: los lugares que salen y llegan con lo mismo dibujado de otro tipo: se transforman (`transformacion.ts`). */
+type Salida = { id: number; llegada: Llegada; de: Instantanea; ocultas: ReadonlySet<string>; foco: SalidaDeFoco | null; iguales: readonly PiezaDelMarco[]; cruzadas: readonly PiezaDelMarco[]; pares: readonly ParDeTransformacion[] };
 /** La escena del guion que se está mostrando, si va primero su vista general y cuándo se pidió (el disparo). */
 type VistaDelPaso = { escena: Escena; general: boolean; disparo: number };
 /** El fundido con movimiento reducido: solo opacidad, más corto que el del recorrido. */
@@ -108,6 +114,8 @@ const DURACION_DE_FUNDIDO_REDUCIDO_MS = 240;
 const esLaSalida = (a: Animation): boolean => typeof CSSAnimation !== "undefined" && a instanceof CSSAnimation && (a.animationName === "tb-esc-sale" || a.animationName === "tb-esc-sale-titular");
 const blancoDe = (a: Animation): Element | null => (typeof KeyframeEffect !== "undefined" && a.effect instanceof KeyframeEffect ? a.effect.target : null);
 const ahora = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
+/** El sistema pide menos movimiento (aunque quien monta el escenario no lo diga). */
+const sistemaReducido = (): boolean => typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches === true;
 
 /** La escala de la escena de 1280 px al ancho de su marco (`--k`). */
 function useEscala(marco: RefObject<HTMLDivElement | null>) {
@@ -336,6 +344,8 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   const cajas = useRef(new Map<string, Caja>());
   const rastro = useRef<Rastro>(SIN_RASTRO);
   const firma = useRef<FirmaDelMarco>(SIN_MARCO);
+  /** Las transformaciones entre tipos en curso: un cambio de escena las termina. */
+  const transformaciones = useRef<(() => void)[]>([]);
   useLayoutEffect(() => {
     const previa = ultima.current;
     ultima.current = actual;
@@ -363,12 +373,16 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
     const anterior: Rastro = { ...rastro.current, letras: new Map([...rastro.current.letras, ...anotadas.letras, ...cortadas]), rotulos: new Map([...rastro.current.rotulos, ...anotadas.rotulos]) };
     let iguales: readonly PiezaDelMarco[] = [];
     let cruzadas: readonly PiezaDelMarco[] = [];
+    for (const terminar of transformaciones.current.splice(0)) terminar();
+    // La misma pregunta con el mismo filtro dibujada con otro tipo: cada marca se transforma en la suya (no en foco, ni
+    // quieto, ni con movimiento reducido, que llega con el fundido).
+    const pares = llegada === "viaje" && !deFoco && !quieto && !movimientoReducido && !sistemaReducido() ? paresQueSeTransforman(previa.resuelta.entradas, resuelta.entradas) : [];
     const salir = (deLaSalida: SalidaDeFoco | null) => {
       if (llegada === "corte") return setSalida(null);
       turno.current += 1;
       const siguen = [...resuelta.entradas.map((x) => x.clave), ...(claveLateral && previa.lateral?.clave === claveLateral ? [claveLateral] : [])];
       const fundidos = deLaSalida?.cambiaron ?? new Set<string>();
-      return setSalida({ id: turno.current, llegada, de: previa, ocultas: new Set(llegada === "fundido" ? [] : siguen.filter((k) => !fundidos.has(k))), foco: deLaSalida, iguales, cruzadas });
+      return setSalida({ id: turno.current, llegada, de: previa, ocultas: new Set(llegada === "fundido" ? [] : siguen.filter((k) => !fundidos.has(k))), foco: deLaSalida, iguales, cruzadas, pares });
     };
     if (!el) {
       salir(null);
@@ -440,7 +454,17 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       void capa.offsetWidth;
       alcanzarLoNuevo(capa, disparo.current, true);
     }
+    // Para cada par que se transforma, la salida y la entrada de siempre se apagan y las marcas pasan de un tipo al otro.
+    const el = raiz.current;
+    if (salida && capa && el) {
+      for (const par of salida.pares) {
+        const viejo = capa.querySelector<HTMLElement>(`[data-esc-clave="${par.de.replace(/["\\]/g, "\\$&")}"]`);
+        const nuevo = el.querySelector<HTMLElement>(`[data-esc-clave="${par.a.replace(/["\\]/g, "\\$&")}"]`);
+        if (viejo && nuevo) transformaciones.current.push(transformarEntreEscenas(viejo, nuevo));
+      }
+    }
   }, [salida]);
+  useEffect(() => () => transformaciones.current.splice(0).forEach((terminar) => terminar()), []);
 
   // Un bloque que termina de dibujarse después (un mapa) vuelve a ajustarse a su caja, salvo en pleno vuelo.
   useEffect(() => {
@@ -493,6 +517,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       <div
         className={`tb-esc-capa${vigente?.foco ? (vigente.foco.aFoco ? " is-a-foco" : " is-desde-foco") : llegada === "viaje" || llegada === "estado" ? " is-llegando" : llegada === "fundido" ? " is-fundiendo" : ""}`}
         data-desde={vigente?.foco?.desdeFoco ? "foco" : undefined}
+        data-mismo-titulo={vigente?.foco && vigente.de.foco && actual.foco && vigente.de.foco.titulo === actual.foco.titulo ? "" : undefined}
         key={escena.clase ? `clase-${escena.id}` : "bloques"}
       >
         <ContextoDeFormas.Provider value={formas}>

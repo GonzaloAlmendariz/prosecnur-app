@@ -137,6 +137,15 @@ export function bloqueDeGrafico(g: GraficoPropio): Bloque {
 
 export const claveDeEntrada = (e: Pick<EntradaDeEncuadre, "bloque" | "lado">): string => `${e.lado ?? "u"}~${e.bloque}`;
 
+/**
+ * Una entrada de la escena viva (`escenaDelPaso.ts`). `sinComparar`: en "Mismo gráfico comparado" el original se dibuja
+ * sin comparar junto a su gemelo comparado. Solo existe en vivo: el documento no lo guarda (`guardarPaso.ts`).
+ */
+export type EntradaDelPaso = EntradaDeEncuadre & { sinComparar?: boolean };
+
+/** ¿La entrada se dibuja sin comparar aunque la escena compare? */
+export const quedaSinComparar = (e: EntradaDelPaso): boolean => e.sinComparar === true;
+
 const incluye = (lista: readonly string[], v: string): boolean => lista.includes(v);
 
 /** El bloque que se dibuja para una entrada según su forma (se elige qué parte del resultado se ve). */
@@ -237,7 +246,7 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
       const tieneDatos = u.bloque.consulta !== null || u.bloque.tipo === "ficha_tecnica";
       return { ...base, pagina: u.pagina, original: u.bloque, vista: vistaDeForma(u.bloque, e), carga: tieneDatos ? grupos.agregar(u.pagina, filtro, u.bloque, false) : null, comparado: false, sinComparar: motivo };
     };
-    if (!comparar) return sinComparar(null);
+    if (!comparar || quedaSinComparar(e)) return sinComparar(null);
     const origen = (parte: string | null): OrigenDeLaParte => ({ escena: escena.id, bloque: u.bloque.id, lado: e.lado, comparar, parte });
     const porElCruce = (elegidos: readonly string[] | null): EntradaResuelta => {
       const comparado = sinCompararConElTotal(bloqueComparado(u.bloque, comparar));

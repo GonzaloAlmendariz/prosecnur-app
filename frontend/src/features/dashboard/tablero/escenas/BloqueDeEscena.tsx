@@ -79,6 +79,11 @@ export type BloqueDeEscenaProps = {
   enfocable?: boolean;
   /** Nombre del gráfico, para el botón "Foco". */
   nombre?: string;
+  /**
+   * En foco o en dos gráficos a la vista: el gráfico recibe el foco del teclado (Intro abre sus herramientas y Esc
+   * devuelve el foco a él). `pregunta` es su nombre accesible.
+   */
+  aLaVista?: { pregunta: string } | null;
   /** Comparado: la carga del gráfico sin comparar con el mismo filtro (`EntradaResuelta.total`). */
   cargaTotal?: CargaDeEscena | null;
   /** Forma común de los gráficos comparados de la escena, por familia (`formaDeLaEscena`); sin ella, la de cada uno. */
@@ -88,6 +93,12 @@ export type BloqueDeEscenaProps = {
 const CLASE_DE_FORMA = { cifra: " is-cifra", cifras: " is-tres", burbujas: " is-mapa" } as const;
 
 type EntradaComparada = Pick<EntradaResuelta, "comparado" | "vista" | "original"> & Partial<Pick<EntradaResuelta, "porPartes" | "sustituida" | "eleccion" | "elegidos">>;
+
+/** El nombre accesible de un gráfico a la vista que recibe el foco: su pregunta y qué hace Intro. */
+export function nombreDelGrafico(pregunta: string): string {
+  const p = pregunta.trim() || "Gráfico";
+  return `${p}${/[.?!:]$/.test(p) ? "" : "."} Intro abre sus herramientas.`;
+}
 
 /** Tipos de varias preguntas: una fila por pregunta con la cifra de lo que se compara (`bateria.ts`). */
 const DE_VARIAS: ReadonlySet<TipoDeComparar> = new Set<TipoDeComparar>(["bateria", "radar", "tablaBateria"]);
@@ -238,7 +249,7 @@ function ComparadoDibujado({ forma, props, listo: crudo, cifras, original, ancho
   return <CruceComparado {...props} datos={datos} forma={forma} r={r} />;
 }
 
-export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, marca = null, esperando = false, cargaTotal = null, formaComun = null, alFoco, enfocable = alFoco !== undefined, nombre = "" }: BloqueDeEscenaProps) {
+export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, marca = null, esperando = false, cargaTotal = null, formaComun = null, alFoco, enfocable = alFoco !== undefined, nombre = "", aLaVista = null }: BloqueDeEscenaProps) {
   // La opción bajo el puntero o con el foco, con su celda. El clic llega de la marca del gráfico (que tiene su propio foco
   // y responde a Intro y Espacio), así que se escucha en el lugar del bloque y no lo vuelve un control.
   const encima = useRef<{ r: NonNullable<Resaltado>; celda: Celda | null } | null>(null);
@@ -439,6 +450,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       data-cmp-opciones={entrada.comparado && delLugar.opciones.length ? JSON.stringify(delLugar.opciones) : undefined}
       data-esperando={esperando || esperandoGrupos ? "" : undefined}
       aria-busy={esperando || esperandoGrupos || undefined}
+      {...(aLaVista && enfocable && !oculto ? { tabIndex: 0, role: "group", "aria-label": nombreDelGrafico(aLaVista.pregunta), "aria-keyshortcuts": "Enter" } : {})}
       ref={lugarDelBloque}
     >
       {alFoco ? (

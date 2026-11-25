@@ -35,7 +35,7 @@ import { anotarLetras } from "./letraAnotada";
 import { BloqueDeEscena, formaQueCabe } from "./BloqueDeEscena";
 import { formaDeLaEscena, type FormaComparada } from "./formaComparada";
 import { CapaLibre, citaConTexto, PiezasDeTexto, type CifraConCarga, type PiezaDeTexto } from "./CapaDePresentacion";
-import type { EntradaResuelta, EscenaResuelta, LugarDeCarga } from "./entradas";
+import { quedaSinComparar, type EntradaResuelta, type EscenaResuelta, type LugarDeCarga } from "./entradas";
 import { CARGANDO, type CargaDeEscena, type CargasDeGrupos, type FocoDibujado, type FuenteDeEscenas, type OpcionDeEscena } from "./fuente";
 import { alinearLateral, vigilarLateral, type LateralDeEscena } from "./lateral";
 import { caberEnDosLineas, fichasDelEstado, sinCompararEnLlano, tamanoDelTitular, textoDeBaseDeEscena, textoDelTotal, type BaseDeBloque } from "./marco";
@@ -102,7 +102,11 @@ export function totalDeLaEscena(r: EscenaResuelta, porGrupo: CargasDeGrupos["por
  * Reparto de la escena: la vista general de la página o la composición de sus bloques. `composicion` es la que se dibuja
  * (`composicionDibujada`): sin ella, la guardada.
  */
-export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja: boolean, anotadas: ReadonlySet<string>, lateral = 0, composicion = r.escena.composicion): RepartoDeEscena {
+/**
+ * `dibujadaComparada`: algún gráfico ya se dibuja comparado (con sus cifras). Mientras espera las de sus grupos se ve sin
+ * comparar y conserva su lugar; al llegar, el lugar pasa a todo el ancho junto con la partida, que sale de donde se veía.
+ */
+export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja: boolean, anotadas: ReadonlySet<string>, lateral = 0, composicion = r.escena.composicion, dibujadaComparada = r.entradas.some((x) => x.comparado)): RepartoDeEscena {
   const e = r.escena;
   if (composicion === "pagina") {
     const pagina = fuente.tablero.paginas.find((p) => p.id === e.encuadre.pagina);
@@ -114,7 +118,7 @@ export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja:
     });
     return repartirPagina(enPagina, zonaConLateral(lateral).zona);
   }
-  return repartir({ composicion: composicion ?? "uno-ancho", claves: r.entradas.map((x) => x.clave), division: e.division, conFranja, anotadas, lateral });
+  return repartir({ composicion: composicion ?? "uno-ancho", claves: r.entradas.map((x) => x.clave), division: e.division, conFranja, anotadas, lateral, comparada: dibujadaComparada });
 }
 
 /**
@@ -320,7 +324,18 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
     const texto = v?.length === 1 ? (enunciados?.[v[0]] ?? "").trim() : "";
     return texto && texto !== foco?.titulo ? texto : null;
   };
+  // La pregunta de un gráfico, para su nombre accesible: su enunciado o, sin él, su nombre.
+  const preguntaDe = (x: EntradaResuelta): string => {
+    const v = x.original?.consulta?.variables;
+    return (v?.length === 1 ? (enunciados?.[v[0]] ?? "").trim() : "") || nombreDe(x);
+  };
   const rotuloDe = (x: EntradaResuelta): string | null => {
+    // El mismo gráfico sin comparar y comparado (`escenaDelPaso.ts`, gemelo): cada uno dice cuál es.
+    const gemelo = !comparacion && resuelta.entradas.some((y) => y !== x && y.entrada.bloque === x.entrada.bloque);
+    if (gemelo && e.estado.comparar) {
+      const v = rotuloDeVariable(e.estado.comparar);
+      return quedaSinComparar(x.entrada) ? "Sin comparar" : `Por ${v.charAt(0).toLocaleLowerCase("es")}${v.slice(1)}`;
+    }
     if (foco) return enunciadoDe(x);
     if (e.composicion === "pagina") return null;
     if (comparacion) {
@@ -364,7 +379,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const anotadas = new Set([...lugaresAnot.keys()].filter((k) => anotaciones.some((a) => a.tipo === "anotacion" && resuelta.entradas.find((x) => x.clave === k)?.entrada.bloque === a.bloque)));
   const reparto: RepartoDeEscena = foco
     ? { bloques: repartirEnFoco(foco.claves, lateral !== null, foco.relacion), texto: null, franja: null }
-    : repartoDe(fuente, resuelta, conFranja, anotadas, lateral?.ancho ?? 0, composicion);
+    : repartoDe(fuente, resuelta, conFranja, anotadas, lateral?.ancho ?? 0, composicion, resuelta.entradas.some((x) => x.comparado && cargaEn(porGrupo, x.carga).estado === "listo" && (!x.total || cargaEn(porGrupo, x.total).estado !== "cargando")));
   const cajaLateral = lateral ? (foco ? cajaDeLaTarjetaEnFoco() : zonaConLateral(lateral.ancho).lateral) : null;
   const anchoBase = foco ? anchoDeLaBase(foco.repisa.length) : null;
   const lugarDe = new Map(reparto.bloques.map((b) => [b.clave, b]));
@@ -487,6 +502,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       alFoco={alFoco && (!foco || foco.claves.length > 1) && !lugar.tenue && enfocables?.has(x.clave) ? () => alFoco(x.clave) : undefined}
       enfocable={alFoco !== undefined && !lugar.tenue && enfocables?.has(x.clave) === true}
       nombre={nombreDe(x)}
+      aLaVista={foco && !lugar.tenue && foco.claves.includes(x.clave) ? { pregunta: preguntaDe(x) } : null}
     />
   );
   // La línea de una relación: entre los dos en foco o, en una escena de dos gráficos lado a lado, la que se deduce.
