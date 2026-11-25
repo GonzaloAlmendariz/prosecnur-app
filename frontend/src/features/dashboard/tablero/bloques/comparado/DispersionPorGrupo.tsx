@@ -103,7 +103,7 @@ export function DispersionPorGrupo({ bloque, contexto, listo, forma, ancho }: Di
   const todos = [...deTotal, ...deGrupos.flatMap((x) => x.puntos)].filter((p): p is NonNullable<PuntoDeDispersion> => p !== null);
   const ex = marcasDelEje(todos.map((p) => p.x), escala);
   const ey = marcasDelEje(todos.map((p) => p.y), escala);
-  const nombres = { x: nombreDePregunta(bloque, total.partes[0].clave, contexto.rotulos), y: nombreDePregunta(bloque, total.partes[1].clave, contexto.rotulos) };
+  const nombres = { x: nombreDePregunta(bloque, total.partes[0], contexto.rotulos), y: nombreDePregunta(bloque, total.partes[1], contexto.rotulos) };
   const comparar = listo.pedido.comparar;
   const eq = {
     columnas: ["Categoría", "Grupo", nombres.x, nombres.y],

@@ -61,15 +61,6 @@ export const claveDeGrupoEnFila = (codigo: string): string => `@${codigo}`;
 const etiquetaDe = (g: GrupoEnumerado): string => (g.etiqueta ?? "").trim() || g.codigo;
 
 /**
- * El parámetro de la forma anterior, un JSON de filtros, que la ruta nunca recibió. La gramática vigente es
- * `filtro=variable:codigo[,variable:codigo]` y la escribe `parametroDeFiltro` (`src/api/dashboardTablero.ts`); este queda
- * hasta que su prueba (`bloques/esperaAlMotor.test.tsx`) se retire.
- */
-export function parametroDeFiltroDeLaFuente(filtro: readonly { variable: string; codigo: string }[]): string {
-  return filtro.length ? `filtro=${encodeURIComponent(JSON.stringify(filtro.map((f) => ({ variable: f.variable, codigo: f.codigo }))))}` : "";
-}
-
-/**
  * Los grupos que se piden: los que tienen casos, hasta 12 de mayor base en el orden del cuestionario; y los sin casos.
  * `pedidos`: los elegidos (en vivo o guardados en la entrada; dos o más con casos); sin ellos, los de partida. La base de
  * cada grupo es la que da quien monta con el corte del bloque (`GruposDe`, M9): los mismos 12 en toda vía.

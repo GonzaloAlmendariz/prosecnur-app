@@ -16,7 +16,7 @@
  * letra por rol de la superficie. No calcula nada.
  */
 
-import { useId, type CSSProperties } from "react";
+import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { BloqueProps, Resaltado } from "../modelo/contratoVista";
 import { formatoCasos, formatoPorcentaje } from "../modelo/formato";
 import type { Celda, Resultado } from "../modelo/tipos";
@@ -38,6 +38,7 @@ import { porcentajeDeCelda } from "./valorDeCelda";
 import { TONOS_CATEGORICOS, tonoCategorico } from "./partes";
 import { colorDeOpcion } from "./colorDeOpcion";
 import { agruparDona, ROTULO_OTRAS } from "./donaConOtras";
+import { CAJA_CON_LLAMADAS, GROSOR_CON_LLAMADAS, llamadasDeLaDona, RADIO_CON_LLAMADAS } from "./llamadasDeLaDona";
 
 const RADIO = 40;
 const GROSOR = 16;
@@ -58,6 +59,35 @@ export function arcosDeLaDona(r: Resultado): { celda: Celda; i: number; desde: n
   });
 }
 
+/**
+ * ¿El marco deja sitio para las llamadas? El dibujo con llamadas es 3 a 2: se ponen si con él el anillo conserva al
+ * menos el 55 % del tamaño que tendría sin ellas (el del prototipo ocupa algo menos de la mitad de su caja) y el dibujo
+ * mide 150 px de alto o más. Sin medida (DOM de pruebas), no.
+ */
+export function caben(ancho: number, alto: number, tope = 440): boolean {
+  if (ancho <= 0 || alto <= 0) return false;
+  const sin = Math.min(ancho, alto, tope) * ((RADIO + GROSOR / 2) / 50);
+  const lado = Math.min(alto, ancho / 1.5, tope);
+  const con = lado * ((RADIO_CON_LLAMADAS + GROSOR_CON_LLAMADAS / 2) / 50);
+  return con >= 0.55 * sin && lado >= 150;
+}
+
+/** Mide el marco de la dona. */
+function useCaja(): [RefObject<HTMLDivElement>, { w: number; h: number }] {
+  const ref = useRef<HTMLDivElement>(null);
+  const [caja, setCaja] = useState({ w: 0, h: 0 });
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === "undefined") return undefined;
+    const medir = () => setCaja((c) => (c.w === el.clientWidth && c.h === el.clientHeight ? c : { w: el.clientWidth, h: el.clientHeight }));
+    medir();
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+  return [ref, caja];
+}
+
 export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const situacion = situacionDelResultado(r);
@@ -67,6 +97,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar, decimales);
   // Trama del arco "Otras opciones": un tono neutro con rayas, distinto de todos los de la paleta.
   const trama = `tb-dona-trama-${useId().replace(/:/g, "")}`;
+  const [marco, caja] = useCaja();
   const categoriaDe = (c: Celda): Resaltado => (alResaltar && variable && c.codigo !== null ? { variable, codigo: c.codigo } : null);
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
@@ -84,6 +115,12 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         const vaAOtras = (i: number) => grupo.reunidas.has(i) || (grupo.reunidas.size > 0 && !grupo.tonoDe.has(i));
         const conservadas = opciones.map((c, i) => ({ c, i })).filter((o) => !vaAOtras(o.i));
         const reunidas = opciones.map((c, i) => ({ c, i })).filter((o) => vaAOtras(o.i));
+        // Llamadas con la cifra de cada porción alrededor del anillo, cuando el marco deja sitio (prototipo).
+        const conLlamadas = caben(caja.w, caja.h) && grupo.arcos.length > 1;
+        const radio = conLlamadas ? RADIO_CON_LLAMADAS : RADIO;
+        const grosor = conLlamadas ? GROSOR_CON_LLAMADAS : GROSOR;
+        const llamadas = conLlamadas ? llamadasDeLaDona(grupo.arcos) : [];
+        const atenuadaLlamada = (clave: string) => !!enFoco && grupo.arcos.find((x) => x.clave === clave)?.celda !== enFoco.celda;
         const fila = (c: Celda, i: number, clase: string | null, indiceDeTono: number | null) => {
           const vacia = c.estado === "suprimida" || c.estado === "error";
           const valor = vacia
@@ -112,9 +149,9 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
           <div className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}`}>
             {situacion === "publicable" ? (
               // El marco cede ancho y alto; el dibujo conserva su proporción dentro (bloques.css).
-              <div className="tb-dona-marco">
-              <div className="tb-dona-dibujo">
-                <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
+              <div className="tb-dona-marco" ref={marco}>
+              <div className={`tb-dona-dibujo${conLlamadas ? " con-llamadas" : ""}`}>
+                <svg viewBox={conLlamadas ? `${CAJA_CON_LLAMADAS.x} 0 ${CAJA_CON_LLAMADAS.ancho} ${CAJA_CON_LLAMADAS.alto}` : "0 0 100 100"} aria-hidden="true" focusable="false">
                   {grupo.reunidas.size ? (
                     <defs>
                       <pattern id={trama} width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
@@ -123,7 +160,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                       </pattern>
                     </defs>
                   ) : null}
-                  <circle className="tb-dona-pista" cx="50" cy="50" r={RADIO} fill="none" strokeWidth={GROSOR} />
+                  <circle className="tb-dona-pista" cx="50" cy="50" r={radio} fill="none" strokeWidth={grosor} />
                   {grupo.arcos.map((a) =>
                     a.celda ? (
                       <circle
@@ -132,9 +169,9 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                         style={tono(contexto, variable, a.celda, a.tono ?? a.i)}
                         cx="50"
                         cy="50"
-                        r={RADIO}
+                        r={radio}
                         fill="none"
-                        strokeWidth={GROSOR}
+                        strokeWidth={grosor}
                         pathLength={100}
                         strokeDasharray={`${a.largo.toFixed(3)} ${(100 - a.largo).toFixed(3)}`}
                         strokeDashoffset={(25 - a.desde).toFixed(3)}
@@ -147,16 +184,33 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                         style={{ stroke: `url(#${trama})` }}
                         cx="50"
                         cy="50"
-                        r={RADIO}
+                        r={radio}
                         fill="none"
-                        strokeWidth={GROSOR}
+                        strokeWidth={grosor}
                         pathLength={100}
                         strokeDasharray={`${a.largo.toFixed(3)} ${(100 - a.largo).toFixed(3)}`}
                         strokeDashoffset={(25 - a.desde).toFixed(3)}
                       />
                     ),
                   )}
+                  {llamadas.map((l) => (
+                    <polyline key={l.clave} className={`tb-dona-guia${atenuadaLlamada(l.clave) ? " is-atenuado" : ""}`} points={l.guia.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ")} />
+                  ))}
                 </svg>
+                {llamadas.map((l) => {
+                  const a = grupo.arcos.find((x) => x.clave === l.clave);
+                  return a ? (
+                    <span
+                      key={l.clave}
+                      className={`tb-dona-llamada${atenuadaLlamada(l.clave) ? " is-atenuado" : ""}`}
+                      data-lado={l.lado}
+                      aria-hidden="true"
+                      style={{ left: `${(((l.x - CAJA_CON_LLAMADAS.x) / CAJA_CON_LLAMADAS.ancho) * 100).toFixed(2)}%`, top: `${l.y.toFixed(2)}%` }}
+                    >
+                      {formatoPorcentaje(a.largo / 100, decimales)}
+                    </span>
+                  ) : null;
+                })}
                 {centro ? (
                   <span className="tb-dona-centro">
                     <b>{formatoPorcentaje(centro.celda.valor, decimales)}</b>

@@ -38,6 +38,8 @@ import { comparaConTotal } from "./marcas/MarcaTotal";
 import { rotulosSinRepetir } from "../modelo/rotulos";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { colorDeLaCifra } from "./colorDeOpcion";
+import { tonoSegmento } from "./Cruce";
+import { columnasDelCalor } from "./MapaCalor";
 
 export const MINIMO_DE_EJES = 3;
 const RADIO = 38;
@@ -96,7 +98,7 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
         return dibujable(t) ? posicionEnEscala(t.valor, escala) : null;
       })
     : [];
-  const nombres = partes.map((p) => nombreDePregunta(bloque, p.clave, contexto.rotulos));
+  const nombres = partes.map((p) => nombreDePregunta(bloque, p, contexto.rotulos));
   // En el dibujo, rótulos cortos que no se repiten entre ejes; el enunciado entero queda en la lista y al pasar el puntero.
   const cortos = rotulosSinRepetir(partes.map((p, i) => ({ clave: p.clave, enunciado: nombres[i] })));
   const contorno = (vals: readonly (number | null)[], clase: string) => {
@@ -221,6 +223,123 @@ function Dibujo({ bloque, partes, que, contexto, conTotal, marca }: Cuerpo) {
   );
 }
 
+/**
+ * Radar con un cruce (`consulta.cruce`): el motor parte cada pregunta por los grupos y no hay cifra sin grupo. Un
+ * contorno por grupo, en el color de su grupo, con la leyenda arriba y, en la lista, la cifra de cada grupo por eje.
+ */
+function DibujoPorGrupo({ bloque, partes, que, contexto }: Omit<Cuerpo, "conTotal" | "marca">) {
+  const n = partes.length;
+  const grupos = columnasDelCalor(partes);
+  const segmento = bloque.consulta?.cruce ?? null;
+  const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
+  const nombres = partes.map((p) => nombreDePregunta(bloque, p, contexto.rotulos));
+  const cortos = rotulosSinRepetir(partes.map((p, i) => ({ clave: p.clave, enunciado: nombres[i] })));
+  const series = grupos.map((g, j) => {
+    const celdas = partes.map((p) => celdaDelIndicador(p.resultado, que, g.codigo));
+    return { g, j, celdas, valores: celdas.map((c) => (dibujable(c) ? posicionEnEscala(c.valor, escala) : null)) };
+  });
+  const nombre = nombreDelIndicador(partes.map((p) => p.resultado), que);
+  const todas = series.flatMap((s) => s.celdas);
+  return (
+    <>
+      <ul className="tb-escala-ley" aria-hidden="true">
+        {grupos.map((g, j) => (
+          <li key={g.codigo} style={tonoSegmento(contexto, segmento, g.codigo, j)} title={g.base !== null ? `${g.etiqueta}: ${formatoCasos(g.base)}` : g.etiqueta}>
+            <i />
+            {g.etiqueta}
+          </li>
+        ))}
+      </ul>
+      <div className="tb-radar is-por-grupo" data-ejes={n > EJES_CON_NOMBRE ? "numerados" : "nombrados"} data-qa-geometry-group="radar" data-qa-geometry-contract="intrinsic">
+        <div className="tb-radar-marco">
+          <div
+            className="tb-radar-dibujo"
+            data-qa-geometry-group="radar-rotulos"
+            data-qa-geometry-contract="intrinsic"
+            role="img"
+            aria-label={nombreAccesibleDelGrafico(
+              "Radar",
+              nombre,
+              series.flatMap((s) => partes.map((p, i) => [`${nombres[i]}, ${s.g.etiqueta}`, textoDeValor(s.celdas[i], escala, contexto.minimo, p.resultado)] as const)),
+            )}
+          >
+            <svg viewBox="0 0 100 100" focusable="false">
+              {[0.25, 0.5, 0.75, 1].map((f) => (
+                <polygon key={f} className="tb-radar-anillo" points={partes.map((_, i) => punto(i, n, f)).map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ")} />
+              ))}
+              {partes.map((_, i) => {
+                const p = punto(i, n, 1);
+                return <line key={i} className="tb-radar-eje" x1="50" y1="50" x2={p.x.toFixed(2)} y2={p.y.toFixed(2)} />;
+              })}
+              {series.map((s) => {
+                const { cerrado, tramos } = tramosDelContorno(s.valores);
+                return (
+                  <g key={s.g.codigo} className="tb-radar-serie is-grupo" data-grupo={s.g.codigo} style={tonoSegmento(contexto, segmento, s.g.codigo, s.j)}>
+                    {tramos.map((t, k) => {
+                      const pts = t.map((i) => punto(i, n, s.valores[i] ?? 0)).map((p) => `${p.x.toFixed(2)},${p.y.toFixed(2)}`).join(" ");
+                      return cerrado ? <polygon key={k} points={pts} /> : <polyline key={k} points={pts} />;
+                    })}
+                    {s.valores.map((v, i) => {
+                      if (v === null) return null;
+                      const p = punto(i, n, v);
+                      return <circle key={i} className="tb-radar-punto" cx={p.x.toFixed(2)} cy={p.y.toFixed(2)} r="1.2" />;
+                    })}
+                  </g>
+                );
+              })}
+            </svg>
+            {nombres.map((completo, i) => {
+              const nm = cortos.get(partes[i].clave) || completo;
+              const p = punto(i, n, 1.18);
+              const c = Math.cos(angulo(i, n));
+              const alinear = Math.abs(c) < 0.25 ? "centro" : c > 0 ? "izquierda" : "derecha";
+              return (
+                <span
+                  key={i}
+                  className="tb-radar-rot"
+                  data-qa-geometry-member=""
+                  data-n={i + 1}
+                  data-alinear={alinear}
+                  style={{ left: `${p.x}%`, top: `${p.y}%`, maxWidth: alinear === "centro" ? "60%" : `calc(${(alinear === "derecha" ? p.x : 100 - p.x).toFixed(1)}% + var(--tb-radar-holgura, 84px))` } as CSSProperties}
+                  title={completo}
+                >
+                  <span>{nm}</span>
+                </span>
+              );
+            })}
+          </div>
+        </div>
+        <ol className="tb-radar-valores" aria-label={nombre || "Valores"} data-tb-lista="">
+          {partes.map((p, i) => (
+            <li key={p.clave} data-n={i + 1}>
+              <span title={nombres[i]}>{nombres[i]}</span>
+              <div className="tb-radar-grupos">
+                {series.map((s) => (
+                  <b key={s.g.codigo} style={tonoSegmento(contexto, segmento, s.g.codigo, s.j)} title={s.g.etiqueta} className={dibujable(s.celdas[i]) ? undefined : "is-sin-cifra"}>
+                    <i aria-hidden="true" />
+                    {textoDeValor(s.celdas[i], escala, contexto.minimo, p.resultado)}
+                  </b>
+                ))}
+              </div>
+            </li>
+          ))}
+        </ol>
+      </div>
+      <LeyendaDeEstados
+        texto={
+          todas.some((c) => !dibujable(c))
+            ? leyendaDeHuecos(
+                todas.filter((c) => !dibujable(c)),
+                `Sin vértice donde la cifra no se publica: menos de ${contexto.minimo.suprimir} casos, base de ${contexto.minimo.suprimir} a ${contexto.minimo.insuficiente - 1} casos o una cifra que permitiría deducir otra.`,
+                "Sin vértice en las preguntas sin casos con este filtro.",
+              )
+            : null
+        }
+      />
+    </>
+  );
+}
+
 export function Radar({ bloque, carga, contexto, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
@@ -246,6 +365,8 @@ export function Radar({ bloque, carga, contexto, alResaltar }: BloqueProps) {
             return <EstadoVacio titulo="Faltan preguntas" detalle={`El radar compara al menos ${MINIMO_DE_EJES} preguntas de la misma escala.`} />;
           }
           if (!que) return <EstadoPorCompletar titulo="Sin cifra elegida" instruccion="Elige en el panel la opción, la agrupación o el promedio que se compara." modo={contexto.modo} />;
+          // Con un cruce, el motor no publica cifra sin grupo: un contorno por grupo.
+          if (bloque.consulta?.cruce && columnasDelCalor(lectura.partes).length) return <DibujoPorGrupo bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} />;
           return <Dibujo bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} conTotal={conTotal} marca={marca} />;
         },
         bloque,

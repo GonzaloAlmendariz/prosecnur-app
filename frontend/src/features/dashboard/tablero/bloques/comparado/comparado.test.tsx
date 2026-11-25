@@ -111,6 +111,13 @@ describe("armar el comparado", () => {
     expect(tipoDeComparar(bloqueDePrueba("cifra", { medida: "promedio" }))).toBe("promedio");
     expect(tipoDeComparar(bloqueDePrueba("texto"))).toBeNull();
   });
+
+  it("unas líneas o una dispersión de promedios son líneas o dispersión: el tipo manda sobre la medida", () => {
+    expect(tipoDeComparar(bloqueDePrueba("lineas", { medida: "promedio" }))).toBe("lineas");
+    expect(tipoDeComparar(bloqueDePrueba("lineas", { medida: "media", variables: ["A", "B"] }))).toBe("lineas");
+    expect(tipoDeComparar(bloqueDePrueba("dispersion", { medida: "media", variables: ["A", "B"] }))).toBe("dispersion");
+    expect(tipoDeComparar(bloqueDePrueba("cifra", { medida: "media" }))).toBe("media");
+  });
 });
 
 let host: HTMLDivElement;

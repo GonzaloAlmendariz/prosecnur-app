@@ -66,8 +66,17 @@ export function recortesDistintos(
       const inicio = cabe(i, recortePorElMedio(p, 1, fin)) ? mayorQue(total - 1, (k) => cabe(i, recortePorElMedio(p, k, fin))) : 1;
       candidatos.set(i, recortePorElMedio(p, inicio, fin));
     }
-    const textos = coinciden.map((i) => (candidatos.get(i) ?? "").toLocaleLowerCase("es"));
-    if (new Set(textos).size === textos.length) {
+    // Dos filas con el mismo enunciado (la tabla partida en dos bloques repite sus filas) pueden quedar iguales: solo
+    // se distinguen las de enunciado distinto.
+    const deCadaTexto = new Map<string, string>();
+    const distintos = coinciden.every((i) => {
+      const t = (candidatos.get(i) ?? "").toLocaleLowerCase("es");
+      const entero = enteros[i].trim().toLocaleLowerCase("es");
+      const otro = deCadaTexto.get(t);
+      deCadaTexto.set(t, entero);
+      return otro === undefined || otro === entero;
+    });
+    if (distintos) {
       for (const i of coinciden) salida[i] = candidatos.get(i) ?? puestos[i];
       return salida;
     }

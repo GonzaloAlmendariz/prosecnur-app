@@ -18,14 +18,7 @@ import type { Aviso, Resultado } from "../modelo/tipos";
 import { AreasOrdenadas } from "./AreasOrdenadas";
 import { notaDeAviso, TEXTO_AREA_EXCLUIDA } from "./causas";
 import { Mapa } from "./Mapa";
-import { parametroDeFiltroDeLaFuente } from "./comparado/porPartes";
-
-describe("M9: los grupos contados con el filtro, cuando la ruta lo reciba", () => {
-  it("el parámetro de consulta, y nada sin filtro", () => {
-    expect(decodeURIComponent(parametroDeFiltroDeLaFuente([{ variable: "E2_sex", codigo: "2" }]))).toBe('filtro=[{"variable":"E2_sex","codigo":"2"}]');
-    expect(parametroDeFiltroDeLaFuente([])).toBe("");
-  });
-});
+// M9: el parámetro `filtro=variable:codigo` de `GET /fuente` lo escribe y lo prueba el cliente (`src/api/dashboardTablero.ts`).
 import { bloqueDePrueba, contextoDePrueba } from "./pruebaDeBloques";
 
 const aviso = (a: Partial<Aviso>): Aviso => ({ codigo: "", mensaje: "", etiquetas: [], codigos: [], casos: null, ...a });

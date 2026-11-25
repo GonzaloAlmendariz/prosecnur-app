@@ -124,7 +124,7 @@ function Grafico({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
   const series = partes.map((p, i) => ({
     clave: p.clave,
     i,
-    nombre: nombreDePregunta(bloque, p.clave, contexto.rotulos),
+    nombre: nombreDePregunta(bloque, p, contexto.rotulos),
     r: p.resultado,
     celdas: columnas.map((s) => celdaDelIndicador(p.resultado, que, s.codigo)),
   }));

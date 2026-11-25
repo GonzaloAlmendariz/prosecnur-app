@@ -20,16 +20,17 @@
   font-size: var(--pulso-type-body-size);
   color: var(--tb-texto);
 }
-.tb-bat-fila { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr); column-gap: 0.75em; align-items: center; }
+.tb-bat-fila { display: grid; grid-template-columns: minmax(0, max(13em, 24%)) minmax(0, 1fr); column-gap: 0.75em; align-items: center; }
 .tb-bat-rot {
   min-width: 0;
   font-weight: var(--pulso-weight-medium);
   line-height: 1.2;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
+  text-wrap: pretty;
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
 }
 .tb-bat-barras { min-width: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); row-gap: 2px; column-gap: 0.9em; }

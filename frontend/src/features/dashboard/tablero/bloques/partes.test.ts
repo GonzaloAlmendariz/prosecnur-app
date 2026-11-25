@@ -70,7 +70,7 @@ describe("etiqueta del motor en las partes", () => {
   it("la cifra de la fila se rotula con el texto del motor: pregunta y opción, o pregunta y promedio; nunca el código", () => {
     expect(rotuloDeCifraDelMotor({ etiqueta: "¿Cuál es su sexo?", etiqueta_opcion: "Mujer" }, "frecuencia")).toBe("¿Cuál es su sexo? Mujer");
     expect(rotuloDeCifraDelMotor({ etiqueta: "Confía en las normas.", etiqueta_opcion: "De acuerdo" }, "frecuencia")).toBe("Confía en las normas: De acuerdo");
-    expect(rotuloDeCifraDelMotor({ etiqueta: "¿Cuál es su edad?" }, "media")).toBe("¿Cuál es su edad?, promedio");
+    expect(rotuloDeCifraDelMotor({ etiqueta: "¿Cuál es su edad?" }, "media")).toBe("¿Cuál es su edad? (promedio)");
     expect(rotuloDeCifraDelMotor({ etiqueta: "Edad" }, "promedio")).toBe("Edad, promedio");
     expect(rotuloDeCifraDelMotor({ etiqueta: "Edad" }, "frecuencia")).toBe("Edad");
     // Sin etiqueta, quien llama rotula como siempre.

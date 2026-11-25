@@ -246,11 +246,12 @@ button.tb-tarj-ficha:hover:not(:disabled) {
   gap: 0.55em;
 }
 
-/* Una fila por grupo, en una sola línea: nombre y base, barra, cifra, diferencia y marca. */
+/* Una fila por grupo: nombre y base, barra, cifra, diferencia y marca. La columna del nombre le deja dos líneas a un
+   nombre largo ("Lima Metropolitana y Lima provincias (180 casos)"); las cifras van en columnas de ancho fijo. */
 .tb-tarj-cols,
 .tb-tarj-fila {
   display: grid;
-  grid-template-columns: minmax(5em, 9.2em) minmax(2.5em, 1fr) 3.9em 3.9em 1.5em;
+  grid-template-columns: minmax(8.5em, 10em) minmax(2.5em, 1fr) 3.7em 3.5em 1.3em;
   align-items: center;
   column-gap: 0.55em;
 }
@@ -272,7 +273,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
 }
 
 .tb-tarj-fila.is-doble {
-  grid-template-columns: minmax(5em, 9.2em) minmax(2.5em, 1fr) 3.9em;
+  grid-template-columns: minmax(8.5em, 10em) minmax(2.5em, 1fr) 3.7em;
   row-gap: 0.12em;
 }
 
@@ -292,10 +293,14 @@ button.tb-tarj-ficha:hover:not(:disabled) {
   grid-column: 3;
 }
 
+/* El nombre se parte en líneas parejas, sin cortar palabras ni recortar: el texto entero siempre se ve. */
 .tb-tarj-rot {
   min-width: 0;
   font-size: 0.86em;
   line-height: 1.2;
+  text-wrap: balance;
+  overflow-wrap: normal;
+  hyphens: manual;
 }
 
 .tb-tarj-rot b {

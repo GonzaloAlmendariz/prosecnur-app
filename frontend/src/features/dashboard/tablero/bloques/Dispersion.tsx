@@ -64,8 +64,8 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
   const ejeY = marcasDelEje([...dentro.map((d) => d.y), ...(dibujable(ty) ? [ty.valor] : [])], escala);
   const X = (v: number) => ((v - ejeX.lo) / Math.max(1e-6, ejeX.hi - ejeX.lo)) * 100;
   const Y = (v: number) => 100 - ((v - ejeY.lo) / Math.max(1e-6, ejeY.hi - ejeY.lo)) * 100;
-  const nx = nombreDePregunta(bloque, px.clave, contexto.rotulos);
-  const ny = nombreDePregunta(bloque, py.clave, contexto.rotulos);
+  const nx = nombreDePregunta(bloque, px, contexto.rotulos);
+  const ny = nombreDePregunta(bloque, py, contexto.rotulos);
   const unidad = escala.tipo === "promedio" ? "" : ", %";
   return (
     <>

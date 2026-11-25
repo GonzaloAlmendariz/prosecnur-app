@@ -12,7 +12,7 @@
  * dibujo, conservan el nombre y la cifra de cada tramo al pasar el puntero.
  */
 
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import type { PropsDeMarca } from "./detalleDelBloque";
 
@@ -41,12 +41,57 @@ export function acumulados(tramos: readonly Pick<Tramo, "proporcion">[]): { desd
   });
 }
 
+/** Aire mínimo, en píxeles, a cada lado de la cifra dentro de su tramo. */
+export const MARGEN_DE_CIFRA = 6;
+
+/**
+ * ¿La cifra entra en su tramo con su margen a cada lado? Sin medida (DOM de pruebas, o antes del primer pintado) se
+ * deja como la pidió quien dibuja: el primer corte es el porcentaje mínimo (`ANCHO_CON_CIFRA`).
+ */
+export function cifraCabeEnTramo(anchoTramo: number, anchoTexto: number, margen = MARGEN_DE_CIFRA): boolean {
+  if (anchoTramo <= 0 || anchoTexto <= 0) return true;
+  return anchoTexto + 2 * margen <= anchoTramo;
+}
+
+/**
+ * Las cifras que no caben en su tramo (por posición): mide la pista y el texto de cada cifra al montar, al cambiar
+ * los tramos y al cambiar el ancho de la pista. La cifra oculta sigue en el título del tramo y en la tabla equivalente.
+ */
+function useCifrasQueNoCaben(pista: RefObject<HTMLSpanElement | null>, textoDeCifras: string, lim: readonly { desde: number; hasta: number }[]): ReadonlySet<number> {
+  const [fuera, setFuera] = useState<ReadonlySet<number>>(() => new Set());
+  // Los tramos del último pintado: el observador mide siempre contra ellos.
+  const ultimos = useRef(lim);
+  ultimos.current = lim;
+  const firma = lim.map((l) => `${l.desde}:${l.hasta}`).join(",");
+  useLayoutEffect(() => {
+    const el = pista.current;
+    if (!el) return undefined;
+    const medir = () => {
+      const w = el.offsetWidth;
+      const textos = [...el.querySelectorAll<HTMLElement>(":scope > .tb-tramo-cifra")].map((c) => c.querySelector<HTMLElement>(".tb-tramo-cifra-txt")?.offsetWidth ?? 0);
+      const nuevo = new Set<number>();
+      ultimos.current.forEach((l, k) => {
+        if (!cifraCabeEnTramo(w * (l.hasta - l.desde), textos[k] ?? 0)) nuevo.add(k);
+      });
+      setFuera((antes) => (antes.size === nuevo.size && [...nuevo].every((k) => antes.has(k)) ? antes : nuevo));
+    };
+    medir();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [pista, firma, textoDeCifras]);
+  return fuera;
+}
+
 const desplazar = (x: number) => ({ transform: `translateX(${((x - 0.5) * 100).toFixed(3)}%)` });
 
 /** `grupoQa` declara la pista como grupo de geometría de contrato intrínseco: los tramos miden lo que vale cada opción (C1). */
 export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly Tramo[]; etiqueta?: string; grupoQa: string }) {
   const lim = acumulados(tramos);
   const n = tramos.length;
+  const pista = useRef<HTMLSpanElement | null>(null);
+  const fuera = useCifrasQueNoCaben(pista, tramos.map((t) => t.cifra ?? "").join("|"), lim);
   // Claves únicas aunque dos tramos repitan su opción (un resultado de cruce leído como reparto, en la galería):
   // la segunda aparición lleva su posición.
   const vistas = new Set<string>();
@@ -57,6 +102,7 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
   });
   return (
     <span
+      ref={pista}
       className="tb-escala-pista is-apilada tb-tramos"
       role={etiqueta ? "img" : undefined} aria-label={etiqueta} aria-hidden={etiqueta ? undefined : true}
       data-qa-geometry-group={grupoQa}
@@ -84,11 +130,11 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
         <span
           key={`cifra-${claves[k]}`}
           className={`tb-tramo-cifra${t.claro ? " is-claro" : ""}`}
-          data-visible={t.cifra ? "si" : "no"}
+          data-visible={t.cifra && !fuera.has(k) ? "si" : "no"}
           style={{ ...t.estilo, ...desplazar((lim[k].desde + lim[k].hasta) / 2) }}
           aria-hidden="true"
         >
-          {t.cifra}
+          {t.cifra ? <span className="tb-tramo-cifra-txt">{t.cifra}</span> : null}
         </span>
       ))}
       <span className="tb-tramos-tacto" aria-hidden="true">

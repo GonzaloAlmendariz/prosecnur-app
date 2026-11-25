@@ -33,6 +33,8 @@
  * - `cifra_chica`: una cifra destacada en un cuerpo de más de 300 px de alto que no pasa de 40 px de letra.
  * - `barra_fina`: en una lista de barras con filas de 48 px o más, la barra no pasa de 14 px o la cifra de 15 px de letra
  *   (cuerpo de las barras, N1: barra gruesa sobre su riel y cifra grande).
+ * - `pista_sin_alto`: una pista de barras (apilada, agrupada o simple) tiene ancho y no tiene alto: el gráfico sale sin
+ *   barras aunque se vean su leyenda y sus grupos (regresión del cruce en la página, 2026-11-25).
  * - `leyenda_cortada`: una entrada de leyenda sale por el borde del cuerpo, que la recorta sin aviso.
  * - `clase_perdida`: la clase más alta del mapa (la última muestra de su leyenda) no llega a 3 a 1 contra el fondo del
  *   bloque: el área que más pesa se pierde (pasaba en el tema oscuro con el azul marino de la secuencia de datos).
@@ -60,6 +62,19 @@ export type MedidaDeCelda = {
   desvanece: boolean;
   hallazgos: Hallazgo[];
 };
+
+/** Pistas de barras con ancho y sin alto (`pista_sin_alto`): la pista existe pero no se ve. */
+export function pistasSinAlto(bloque: ParentNode): string[] {
+  return [...bloque.querySelectorAll<HTMLElement>(".tb-escala-pista:not(.is-vacia, .is-conteo), .tb-barra-pista, .tb-agrupada-pista")]
+    .filter((p) => {
+      if (p.closest(".tb-solo-lector, .tb-ficha-oculto, [hidden]")) return false;
+      const s = getComputedStyle(p);
+      if (s.display === "none" || s.visibility === "hidden") return false;
+      const r = p.getBoundingClientRect();
+      return r.width > 20 && r.height < 4;
+    })
+    .map((p) => `${p.className.split(" ")[0]} de ${Math.round(p.getBoundingClientRect().width)} por ${Math.round(p.getBoundingClientRect().height)} px`);
+}
 
 const visible = (el: Element): boolean => {
   if (el.closest(".tb-solo-lector, .tb-ficha-oculto, [hidden]")) return false;
@@ -474,6 +489,8 @@ export function medirCelda(celda: HTMLElement, deLaPagina?: { clave: string; dec
     if (grosor < 14 || letra < 15) finas.push(`filas de ${Math.round(paso)} px con barra de ${Math.round(grosor)} px y cifra de ${letra} px`);
   });
   if (finas.length) hallazgos.push({ codigo: "barra_fina", detalle: finas[0] });
+  const sinAlto = pistasSinAlto(bloque);
+  if (sinAlto.length) hallazgos.push({ codigo: "pista_sin_alto", detalle: `${sinAlto.length}: ${sinAlto[0]}` });
   if (cuerpo) {
     const borde = cuerpo.getBoundingClientRect();
     const cortadas = [...bloque.querySelectorAll<HTMLElement>(".tb-mapa-leyenda > li, .tb-escala-ley > li")].filter((li) => {

@@ -21,7 +21,7 @@ import { gruposElegidos } from "../../escenas/formaComparada";
 import { ID_OTROS } from "../grupos";
 import { celdaDelIndicador, escalaDelIndicador, queSeCompara, textoDeLoQueSeCompara, traeElIndicador, type EscalaDelIndicador, type QueSeCompara, type Segmento } from "../indicador";
 import { columnasDelCalor } from "../MapaCalor";
-import { nombreDePregunta } from "../partes";
+import { conEtiquetaDe, nombreDePregunta } from "../partes";
 import type { DatosComparados, FilaComparada } from "./comparado";
 
 /** Lo que dibuja una batería, un radar o una tabla de varias preguntas comparados. */
@@ -89,7 +89,8 @@ export function armarBateria(cruce: Resultado, total: Resultado | null, original
   const con: Segmento[] = sin.length === todos.length ? todos : todos.filter((s) => s.base !== 0);
   const elegidos = new Set(gruposElegidos(con.map((s) => ({ cod: s.codigo, base: s.base ?? 0.5 })), pedidos).map((x) => x.cod));
   const dibujados = elegidos.size ? con.filter((s) => elegidos.has(s.codigo)) : con;
-  const nombre = (clave: string) => nombreDePregunta(original, clave, rotulos);
+  const conEtiqueta = conEtiquetaDe(partesTotal, partes);
+  const nombre = (clave: string) => nombreDePregunta(original, conEtiqueta(clave), rotulos);
   const filas: FilaComparada[] = partes.map((p) => {
     const t = partesTotal.find((x) => x.clave === p.clave)?.resultado;
     return { codigo: p.clave, etiqueta: nombre(p.clave), total: (t && que ? comoFila(celdaDelIndicador(t, que, null), p.clave, nombre(p.clave)) : null) ?? null };

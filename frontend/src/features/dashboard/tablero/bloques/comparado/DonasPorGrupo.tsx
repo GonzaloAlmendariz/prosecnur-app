@@ -20,7 +20,8 @@ import { formatoCasos, formatoPorcentaje } from "../../modelo/formato";
 import type { Celda, Resultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { encabezadoDeGrupo, tituloDeGrupo } from "../baseDeGrupo";
-import { causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "../causas";
+import { causaDelResultado, leyendaDeFilasSinCifra, textoDeBase, tituloSinCifra } from "../causas";
+import { resultadoSinCifra } from "./sinCifra";
 import { colorDeOpcion } from "../colorDeOpcion";
 import { categoriaDe, type Interaccion } from "../Cruce";
 import { TONOS_CATEGORICOS, tonoCategorico } from "../partes";
@@ -253,7 +254,9 @@ export function DonasPorGrupo({ bloque, carga, contexto, resaltado, alResaltar, 
         carga,
         (res) => {
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (situacionDelResultado(res) === "sin_cifra" && res.base === null) return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
+          // Con partes, la base y las celdas viajan en cada parte: la situación se decide sobre ellas.
+          const sinCifra = resultadoSinCifra(res);
+          if (sinCifra) return <EstadoSinCifra titulo={tituloSinCifra(sinCifra)} causa={causaDelResultado(sinCifra, contexto.minimo)} />;
           const eq = equivalente(res, datos, contexto);
           const cuerpo = { r: res, datos, contexto, ia, trama, disposicion };
           return (

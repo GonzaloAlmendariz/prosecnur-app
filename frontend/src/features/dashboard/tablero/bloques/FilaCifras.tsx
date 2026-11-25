@@ -13,41 +13,46 @@
  */
 
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
-import type { Bloque, ItemDeCifra, Resultado } from "../modelo/tipos";
+import type { Bloque, ItemDeCifra, ParteDeResultado, Resultado } from "../modelo/tipos";
 import { leerFormato, type FormatoDeBloque } from "../modelo/formatoBloque";
 import { BloqueMarco, etiquetaDeCategoria, rotuloCortoDe, segunCarga } from "./BloqueMarco";
 import { celdaPorCodigo, decimalesDeLaCifra, rotuloDePromedio } from "./Cifra";
 import { CifraSuelta } from "./CifraSuelta";
 import { comparaConTotal } from "./marcas/MarcaTotal";
 import { EstadoPorCompletar, EstadoVacio, GuionSinCifra } from "./estados";
-import { nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem } from "./partes";
+import { conPromedio, conSuOpcion, nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem } from "./partes";
 import { formatoCasos } from "../modelo/formato";
 
-/** Rótulo bajo la cifra: el que escribió el analista, "Casos" en un conteo, o la pregunta y la opción. */
+/**
+ * Rótulo bajo la cifra: el que escribió el analista, "Casos" en un conteo, o la pregunta y la opción. La pregunta se
+ * nombra en el orden de `nombreDePregunta` (rótulo del documento, enunciado guardado, texto del motor de la `parte`,
+ * enunciado de la fuente) y la opción, por la celda o, sin ella, por el texto que el motor entrega con la parte
+ * (`rotuloDeCifraDelMotor` sigue la misma regla). Nunca el código de la variable cuando hay texto.
+ */
 export function rotuloDeItem(
   bloque: Bloque,
   item: ItemDeCifra,
   r: Resultado | null,
   rotulos: Readonly<Record<string, string>>,
   enunciadoDeFuente?: (variable: string) => string | undefined,
+  parte?: Pick<ParteDeResultado, "etiqueta" | "etiqueta_opcion"> | null,
 ): string {
   const propio = rotuloPropioDeItem(bloque, item.id);
   if (propio) return propio;
   if (item.medida === "conteo" || !item.variables.length) return "Casos";
-  const pregunta = nombreDePregunta(bloque, item.variables[0], rotulos, enunciadoDeFuente);
-  if (item.medida === "media") return `${pregunta}, promedio`;
-  if (item.medida === "promedio") return r ? `${pregunta.replace(/[.:;,]+$/, "")}: ${rotuloDePromedio(r).toLocaleLowerCase("es")}` : `${pregunta}, promedio`;
+  const pregunta = nombreDePregunta(bloque, { clave: item.variables[0], etiqueta: parte?.etiqueta }, rotulos, enunciadoDeFuente);
+  if (item.medida === "media") return conPromedio(pregunta);
+  if (item.medida === "promedio") return r ? `${pregunta.replace(/[.:;,]+$/, "")}: ${rotuloDePromedio(r).toLocaleLowerCase("es")}` : conPromedio(pregunta);
   const celda = r ? celdaPorCodigo(r, item.codigo) : undefined;
-  if (!celda?.etiqueta || r?.base === null) return pregunta;
-  // "¿Cuál es su sexo? Mujer" y "Confía en las normas: De acuerdo", sin dos signos seguidos.
-  if (/[?!]$/.test(pregunta)) return `${pregunta} ${celda.etiqueta}`;
-  return `${pregunta.replace(/[.:;,]+$/, "")}: ${celda.etiqueta}`;
+  const opcion = r?.base === null ? null : celda?.etiqueta || parte?.etiqueta_opcion?.trim() || null;
+  return opcion ? conSuOpcion(pregunta, opcion) : pregunta;
 }
 
-type CifraDeFilaProps = { bloque: Bloque; item: ItemDeCifra; r: Resultado | undefined; contexto: ContextoDeBloque; formato: FormatoDeBloque };
+type CifraDeFilaProps = { bloque: Bloque; item: ItemDeCifra; parte: ParteDeResultado | undefined; contexto: ContextoDeBloque; formato: FormatoDeBloque };
 
-function CifraDeFila({ bloque, item, r, contexto, formato }: CifraDeFilaProps) {
-  const rotulo = rotuloDeItem(bloque, item, r ?? null, contexto.rotulos);
+function CifraDeFila({ bloque, item, parte, contexto, formato }: CifraDeFilaProps) {
+  const r = parte?.resultado;
+  const rotulo = rotuloDeItem(bloque, item, r ?? null, contexto.rotulos, undefined, parte);
   if (!r) {
     return (
       <div className="tb-cifra" data-estado="sin" data-qa-geometry-member>
@@ -98,12 +103,12 @@ export function FilaCifras({ bloque, carga, contexto }: BloqueProps) {
         if (lectura.estado === "sin_partes") {
           return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula una fila de cifras." />;
         }
-        const porClave = new Map(lectura.partes.map((p) => [p.clave, p.resultado]));
+        const porClave = new Map(lectura.partes.map((p) => [p.clave, p]));
         const formato = leerFormato(bloque.aspecto);
         return (
           <div className="tb-cifras" data-qa-geometry-group={`cifras-${bloque.id}`} data-qa-geometry-contract="equal" style={{ ["--tb-n" as string]: items.length }}>
             {items.map((it) => (
-              <CifraDeFila key={it.id} bloque={bloque} item={it} r={porClave.get(it.id)} contexto={contexto} formato={formato} />
+              <CifraDeFila key={it.id} bloque={bloque} item={it} parte={porClave.get(it.id)} contexto={contexto} formato={formato} />
             ))}
           </div>
         );

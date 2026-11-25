@@ -24,7 +24,7 @@ import { EstadoVacio } from "../estados";
 import { celdaDelIndicador, dibujable, escalaDelIndicador, queSeCompara, type EscalaDelIndicador, type QueSeCompara, type Segmento } from "../indicador";
 import { marcasDelEje } from "../Lineas";
 import { columnasDelCalor } from "../MapaCalor";
-import { nombreDePregunta, TONOS_CATEGORICOS, tonoCategorico } from "../partes";
+import { conEtiquetaDe, nombreDePregunta, TONOS_CATEGORICOS, tonoCategorico } from "../partes";
 import { TablaEquivalente } from "../Tabla";
 import type { DatosComparados, FilaComparada } from "./comparado";
 import { datosDePartes, rotuloDelTotal, type ListoPorPartes } from "./formaPorPartes";
@@ -97,7 +97,8 @@ export function LineasPorGrupo({ bloque, contexto, listo, forma, ancho }: Lineas
   const total = listo.total;
   const que = queSeCompara(bloque);
   const columnas = total ? columnasDelCalor(total.partes) : [];
-  const nombre = (v: string) => nombreDePregunta(bloque, v, contexto.rotulos);
+  const conEtiqueta = conEtiquetaDe(total?.partes, ...listo.grupos.map((g) => g.r.partes));
+  const nombre = (v: string) => nombreDePregunta(bloque, conEtiqueta(v), contexto.rotulos);
   const datos = datosDePartes(listo);
   const pie = total?.base != null ? `${rotuloDelTotal(total)}, ${formatoCasos(total.base)}` : null;
   if (!total || !que || !columnas.length) {

@@ -28,7 +28,7 @@
 .tb-lsup-punto > .tb-cmp-marca { width: 100%; height: 100%; }
 .tb-lsup-punto.is-total { width: 5px; height: 5px; border-radius: 50%; background: var(--tb-texto); }
 .tb-lsup-punto.is-serie { width: 8px; height: 8px; border-radius: 50%; background: var(--tb-tono); box-shadow: 0 0 0 1.5px var(--tb-superficie); }
-.tb-lsup-x { grid-row: 2; grid-column: calc(var(--tb-i) + 2); padding: 4px 2px 8px; text-align: center; font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-lsup-x { grid-row: 2; grid-column: calc(var(--tb-i, 0) + 2); padding: 4px 2px 8px; text-align: center; font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tb-lsup-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
 .tb-lsup-fila.is-total { box-shadow: inset 0 1px 0 var(--tb-borde-fuerte); }
 .tb-lsup-nombre { min-width: 0; display: flex; align-items: center; gap: 8px; padding-right: 12px; white-space: nowrap; overflow: hidden; }

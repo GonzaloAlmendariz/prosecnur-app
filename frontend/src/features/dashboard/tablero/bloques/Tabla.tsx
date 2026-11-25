@@ -118,7 +118,7 @@ function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque
             return (
               <tr key={p.clave}>
                 <th scope="row">
-                  <span className="tb-tabla-rot" title={nombreDePregunta(bloque, p.clave, contexto.rotulos)}>{nombreDePregunta(bloque, p.clave, contexto.rotulos)}</span>
+                  <span className="tb-tabla-rot" title={nombreDePregunta(bloque, p, contexto.rotulos)}>{nombreDePregunta(bloque, p, contexto.rotulos)}</span>
                 </th>
                 <td className="is-num">{r.base !== null ? formatoEntero(r.base) : ""}</td>
                 {sin ? (

@@ -118,6 +118,30 @@ export function nombreDePregunta(
 }
 
 /**
+ * La pregunta con la etiqueta del motor tomada de la primera lista que la trae: en un gráfico comparado el Total y
+ * cada grupo llegan en resultados distintos y no todos traen el texto de cada parte.
+ */
+export function conEtiquetaDe(...listas: readonly (readonly ParteDeResultado[] | null | undefined)[]): (clave: string) => PreguntaDeParte {
+  const etiquetas = new Map<string, string>();
+  for (const lista of listas)
+    for (const p of lista ?? []) {
+      const e = p.etiqueta?.trim();
+      if (e && !etiquetas.has(p.clave)) etiquetas.set(p.clave, e);
+    }
+  return (clave) => ({ clave, etiqueta: etiquetas.get(clave) });
+}
+
+/** "Edad, promedio"; tras un signo de pregunta, "¿Cuántos años tiene? (promedio)", sin una coma después del signo. */
+export function conPromedio(pregunta: string): string {
+  return /[?!]$/.test(pregunta) ? `${pregunta} (promedio)` : `${pregunta.replace(/[.:;,]+$/, "")}, promedio`;
+}
+
+/** "¿Cuál es su sexo? Mujer" y "Confía en las normas: De acuerdo", sin dos signos seguidos. */
+export function conSuOpcion(pregunta: string, opcion: string): string {
+  return /[?!]$/.test(pregunta) ? `${pregunta} ${opcion}` : `${pregunta.replace(/[.:;,]+$/, "")}: ${opcion}`;
+}
+
+/**
  * Rótulo de una cifra de la fila con el texto que entrega el motor (R4): "{etiqueta}: {etiqueta_opcion}", "{etiqueta},
  * promedio" en un promedio o media, o solo la pregunta. Sin un signo doble ("¿Cuál es su sexo? Mujer"). `null` si la
  * parte no trae `etiqueta`: entonces se rotula como siempre. El rótulo propio del analista va antes (lo decide quien llama).
@@ -125,10 +149,9 @@ export function nombreDePregunta(
 export function rotuloDeCifraDelMotor(parte: Pick<ParteDeResultado, "etiqueta" | "etiqueta_opcion"> | null | undefined, medida: string): string | null {
   const pregunta = parte?.etiqueta?.trim();
   if (!pregunta) return null;
-  if (medida === "media" || medida === "promedio") return `${pregunta.replace(/[.:;,]+$/, "")}, promedio`;
+  if (medida === "media" || medida === "promedio") return conPromedio(pregunta);
   const opcion = parte?.etiqueta_opcion?.trim();
-  if (!opcion) return pregunta;
-  return /[?!]$/.test(pregunta) ? `${pregunta} ${opcion}` : `${pregunta.replace(/[.:;,]+$/, "")}: ${opcion}`;
+  return opcion ? conSuOpcion(pregunta, opcion) : pregunta;
 }
 
 /** Enunciado que el editor guardó en el bloque para una pregunta (`aspecto.enunciados`), o `null`. */

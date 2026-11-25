@@ -111,7 +111,7 @@ function Rejilla({ bloque, partes, que, contexto, resaltado, puedeResaltar, marc
   const escala = escalaDelIndicador(partes.map((p) => p.resultado), que);
   const todas: (Celda | undefined)[] = [];
   const filas = partes.map((p) => ({
-    nombre: nombreDePregunta(bloque, p.clave, contexto.rotulos),
+    nombre: nombreDePregunta(bloque, p, contexto.rotulos),
     celdas: columnas.map((s) => {
       const c = celdaDelIndicador(p.resultado, que, s.codigo);
       todas.push(c);
@@ -245,6 +245,8 @@ export function MapaCalor({ bloque, carga, contexto, resaltado, alResaltar }: Bl
           (res) => {
             if (!res || !lectura || !que) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene preguntas elegidas." />;
             if (lectura.estado === "sin_partes") return <EstadoVacio titulo="Todavía no se calcula" detalle="Esta versión no calcula varias preguntas en un bloque." />;
+            // Las columnas son los grupos de cada parte: si ninguna llegó partida, se dice en lugar de dibujar una rejilla vacía.
+            if (!columnasDelCalor(lectura.partes).length) return <EstadoVacio titulo="Mapa sin columnas" detalle="Las preguntas llegaron sin partir por grupos." />;
             return <Rejilla bloque={bloque} partes={lectura.partes} que={que} contexto={contexto} resaltado={resaltado} puedeResaltar={!!alResaltar} marca={marca} />;
           },
           bloque,

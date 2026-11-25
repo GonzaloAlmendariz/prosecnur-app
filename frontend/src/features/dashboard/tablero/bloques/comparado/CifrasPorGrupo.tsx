@@ -18,7 +18,8 @@ import { formatoCasos } from "../../modelo/formato";
 import type { Bloque, Resultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga, textoDelAspecto, tituloDelBloque } from "../BloqueMarco";
 import { encabezadoDeGrupo, tituloDeGrupo } from "../baseDeGrupo";
-import { causaDelResultado, situacionDelResultado, textoDeBase, tituloSinCifra } from "../causas";
+import { causaDelResultado, textoDeBase, tituloSinCifra } from "../causas";
+import { resultadoSinCifra } from "./sinCifra";
 import { decimalesDeLaCifra, rotuloDeLaCifra } from "../Cifra";
 import { categoriaDe, tonoSegmento, type Interaccion } from "../Cruce";
 import { atenuada, useDetalleDelBloque } from "../detalleDelBloque";
@@ -125,7 +126,9 @@ export function CifrasPorGrupo({ bloque, carga, contexto, resaltado, alResaltar,
         carga,
         (res) => {
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (situacionDelResultado(res) === "sin_cifra" && res.base === null) return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
+          // Con partes, la base y las celdas viajan en cada parte: la situación se decide sobre ellas.
+          const sinCifra = resultadoSinCifra(res);
+          if (sinCifra) return <EstadoSinCifra titulo={tituloSinCifra(sinCifra)} causa={causaDelResultado(sinCifra, contexto.minimo)} />;
           const eq = equivalente(res, datos, cifras, decimales, contexto);
           const totalR = datos.resultadoTotal ?? null;
           return (

@@ -105,10 +105,8 @@ describe("las escenas guardadas se ven comparadas en el visor, como en la app", 
     expect(bloque()?.getAttribute("data-forma-comparada")).toBe(forma);
   });
 
-  // Unas líneas de promedio se piden grupo por grupo y llegan, pero `tipoDeComparar` (`bloques/comparado/comparado.ts`) las
-  // clasifica como "promedio" antes de mirar que son líneas: la forma sale cifras y el gráfico dice "Sin comparar". Pasa
-  // igual en vivo, en el guion y en el visor; es de la oleada de los bloques, que este trabajo no toca.
-  it.skip("c_lineas se dibuja comparada en líneas superpuestas", async () => {
+  // Unas líneas de promedio son líneas: el tipo del bloque manda sobre la medida (`tipoDeComparar`).
+  it("c_lineas se dibuja comparada en líneas superpuestas", async () => {
     await pintar("c_lineas");
     expect(bloque()?.getAttribute("data-forma-comparada")).toBe("por-partes-superpuestas");
   });

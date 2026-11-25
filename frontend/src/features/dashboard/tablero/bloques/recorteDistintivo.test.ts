@@ -45,3 +45,11 @@ describe("rótulos de fila que se recortan igual", () => {
     expect(recortePorElMedio(["Las", "personas", "huyen", "de", "su", "país"], 2, 1)).toBe("Las personas… país");
   });
 });
+
+it("una fila repetida (tabla partida en dos bloques) no impide distinguir las demás", () => {
+  const enteros = ["¿Cuánta confianza tiene usted en la policía?", "¿Cuánta confianza tiene usted en el juzgado?", "¿Cuánta confianza tiene usted en la policía?", "¿Cuánta confianza tiene usted en el juzgado?"];
+  const puestos = enteros.map(() => "¿Cuánta confianza…");
+  const out = recortesDistintos(enteros, puestos, (_i, t) => t.length <= 30);
+  expect(out[0]).not.toBe(out[1]);
+  expect(out[0]).toBe(out[2]);
+});

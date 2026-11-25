@@ -18,7 +18,8 @@ import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "
 import type { Celda, Resultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { encabezadoDeGrupo, tituloDeGrupo } from "../baseDeGrupo";
-import { causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "../causas";
+import { causaDelResultado, leyendaDeFilasSinCifra, textoDeBase, tituloSinCifra } from "../causas";
+import { resultadoSinCifra } from "./sinCifra";
 import { categoriaDe, tonoSegmento, type Interaccion } from "../Cruce";
 import { atenuada, useDetalleDelBloque } from "../detalleDelBloque";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "../estados";
@@ -239,7 +240,9 @@ export function PuntosPorGrupo({ bloque, carga, contexto, resaltado, alResaltar,
         carga,
         (crudo) => {
           if (!crudo) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (situacionDelResultado(crudo) === "sin_cifra" && crudo.base === null) return <EstadoSinCifra titulo={tituloSinCifra(crudo)} causa={causaDelResultado(crudo, contexto.minimo)} />;
+          // Con partes, la base y las celdas viajan en cada parte: la situación se decide sobre ellas.
+          const sinCifra = resultadoSinCifra(crudo);
+          if (sinCifra) return <EstadoSinCifra titulo={tituloSinCifra(sinCifra)} causa={causaDelResultado(sinCifra, contexto.minimo)} />;
           const res = propio ?? crudo;
           const eq = equivalenteDePuntos(res, datos, contexto);
           return (

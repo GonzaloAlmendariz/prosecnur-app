@@ -213,7 +213,7 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
         {partes.map((p) => (
           <FilaDeEscala
             key={p.clave}
-            nombre={sola ? null : nombreDePregunta(bloque, p.clave, contexto.rotulos)}
+            nombre={sola ? null : nombreDePregunta(bloque, p, contexto.rotulos)}
             r={p.resultado}
             contexto={contexto}
             opciones={opciones.length}

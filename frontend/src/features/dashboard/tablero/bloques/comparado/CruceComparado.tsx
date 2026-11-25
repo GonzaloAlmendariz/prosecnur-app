@@ -19,7 +19,8 @@ import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../../modelo/fo
 import type { Celda, Resultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { encabezadoDeGrupo, tituloDeGrupo } from "../baseDeGrupo";
-import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "../causas";
+import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, textoDeBase, tituloSinCifra } from "../causas";
+import { resultadoSinCifra } from "./sinCifra";
 import { ANCHO_CON_CIFRA, categoriaDe, tonoOpcion, tonoSegmento, type Interaccion } from "../Cruce";
 import { atenuada, useDetalleDelBloque } from "../detalleDelBloque";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "../estados";
@@ -284,7 +285,9 @@ export function CruceComparado({ bloque, carga, contexto, resaltado, alResaltar,
         carga,
         (crudo) => {
           if (!crudo) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (situacionDelResultado(crudo) === "sin_cifra" && crudo.base === null) return <EstadoSinCifra titulo={tituloSinCifra(crudo)} causa={causaDelResultado(crudo, contexto.minimo)} />;
+          // Con partes, la base y las celdas viajan en cada parte: la situación se decide sobre ellas.
+          const sinCifra = resultadoSinCifra(crudo);
+          if (sinCifra) return <EstadoSinCifra titulo={tituloSinCifra(sinCifra)} causa={causaDelResultado(sinCifra, contexto.minimo)} />;
           const res = propio ?? crudo;
           const eq = equivalente(res, datos, contexto);
           const k = datos.filas.length;

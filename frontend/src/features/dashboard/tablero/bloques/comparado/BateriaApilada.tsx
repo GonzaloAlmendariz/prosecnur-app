@@ -14,7 +14,8 @@ import { formatoCasos, formatoPorcentaje } from "../../modelo/formato";
 import type { Celda, ParteDeResultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { baseDeCelda, encabezadoDeGrupo } from "../baseDeGrupo";
-import { causaDelResultado, situacionDelResultado, textoDeBase, tituloSinCifra } from "../causas";
+import { causaDelResultado, textoDeBase, tituloSinCifra } from "../causas";
+import { resultadoSinCifra } from "./sinCifra";
 import { ANCHO_CON_CIFRA, tonoOpcion, type Interaccion } from "../Cruce";
 import { atenuada, useDetalleDelBloque } from "../detalleDelBloque";
 import { EstadoSinCifra, EstadoVacio } from "../estados";
@@ -89,7 +90,9 @@ export function BateriaApilada({ bloque, carga, contexto, resaltado, alResaltar,
         carga,
         (res) => {
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (situacionDelResultado(res) === "sin_cifra" && res.base === null) return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
+          // Con partes, la base y las celdas viajan en cada parte: la situación se decide sobre ellas.
+          const sinCifra = resultadoSinCifra(res);
+          if (sinCifra) return <EstadoSinCifra titulo={tituloSinCifra(sinCifra)} causa={causaDelResultado(sinCifra, contexto.minimo)} />;
           const filasEq = partes.flatMap((p, i) =>
             datos.grupos.map((s) => [
               `${datos.filas[i]?.etiqueta ?? p.clave}, ${s.etiqueta}`,

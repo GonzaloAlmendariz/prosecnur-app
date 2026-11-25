@@ -221,11 +221,10 @@
 .tb-cifra-mini { position: relative; display: block; width: min(160px, 100%); height: 4px; margin: 6px 0 4px; border-radius: 2px; background: var(--tb-pista); overflow: hidden; }
 .tb-cifra-mini > i { display: block; height: 100%; border-radius: 2px; background: var(--tb-barra); transform-origin: left center; }
 /* Con alto declarado de sobra, la cifra crece con su celda hasta el doble de su tamaño de partida. */
-/* En un cuerpo ancho la cifra va centrada, no arrinconada a la izquierda de una fila casi vacía. */
-@container tbcuerpo (min-width: 640px) {
-  :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra { align-self: center; align-items: center; text-align: center; }
-  :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-linea { justify-content: center; }
-}
+/* Una cifra sola compone centrada en su celda en cualquier ancho: la cifra, su barra de avance y su rótulo, sin quedar
+   arrinconada a la izquierda de una caja casi vacía (exhibición, 2026-11-24). */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra { align-self: center; align-items: center; text-align: center; max-width: 100%; }
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-linea { justify-content: center; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-num { font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 110px) * 0.24), 26cqw), calc(var(--pulso-type-display-size) * 3.2)); }
 /* La barra de avance y el rótulo crecen con la cifra: en una caja alta no queda un número grande sobre una raya fina. */
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-mini { width: min(100%, max(160px, 50%)); height: clamp(4px, calc((var(--tb-alto-px, 0px) - 110px) * 0.016), 8px); border-radius: 4px; }
@@ -423,6 +422,14 @@
 .tb-dona-ley b.is-conteo { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
 /* Dibujo chico: en el centro cabe la cifra, no el nombre de la opción (está en la leyenda). */
 @container tbdona (max-width: 132px) or (max-height: 132px) { .tb-dona-centro > small { display: none; } }
+/* Con llamadas (prototipo, `bloques.js`, `dona`): el dibujo es 3 a 2, con el anillo al centro y la cifra de cada
+   porción a los lados, unida por su guía. Lo decide `Dona.tsx` cuando el marco deja ese espacio. */
+.tb-dona-dibujo.con-llamadas { width: min(100cqw, 150cqh, 510px); aspect-ratio: 3 / 2; }
+.tb-dona-dibujo.con-llamadas > .tb-dona-centro { inset: 29% 37%; }
+.tb-dona-guia { fill: none; stroke: var(--tb-texto-tenue); stroke-width: 0.35; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-dona-llamada { position: absolute; transform: translate(0, -50%); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; color: var(--tb-texto); pointer-events: none; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-dona-llamada[data-lado="izq"] { transform: translate(-100%, -50%); }
+:is(.tb-dona-guia, .tb-dona-llamada).is-atenuado { opacity: 0.35; }
 /* Bloque angosto: el dibujo arriba y la leyenda debajo. */
 @container tbcuerpo (max-width: 340px) {
   .tb-dona { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
@@ -532,6 +539,14 @@ polyline.tb-radar-serie { fill: none; }
 .tb-radar-valores > li > b { text-align: right; font-variant-numeric: tabular-nums; }
 .tb-radar-valores > li > small { grid-column: 2; text-align: right; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); }
 .tb-radar-valores > li.is-sin-cifra > b { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); color: var(--tb-texto-tenue); }
+/* Radar con un cruce: un contorno por grupo en su color (`--tb-tono`), sin relleno para que se lean todos. */
+.tb-radar-serie.is-grupo :is(polygon, polyline) { fill: none; stroke: var(--tb-tono, var(--tb-barra)); stroke-width: 0.8; stroke-linejoin: round; }
+.tb-radar-serie.is-grupo .tb-radar-punto { fill: var(--tb-tono, var(--tb-barra)); }
+.tb-radar.is-por-grupo .tb-radar-valores > li { grid-template-columns: minmax(0, 1fr); row-gap: 2px; }
+.tb-radar-grupos { display: flex; flex-wrap: wrap; justify-content: flex-start; gap: 2px 16px; }
+.tb-radar-grupos > b { display: inline-flex; align-items: center; gap: 5px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-radar-grupos > b > i { width: 8px; height: 8px; border-radius: 2px; background: var(--tb-tono, var(--tb-barra)); }
+.tb-radar-grupos > b.is-sin-cifra { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); color: var(--tb-texto-tenue); }
 .tb-escala-ley > li.tb-radar-ley-total > i { height: 0; background: none; border-top: 2px dashed var(--tb-texto-suave); vertical-align: middle; }
 /* Bloque angosto: el dibujo arriba, con los ejes numerados, y la lista debajo. */
 @container tbcuerpo (max-width: 560px) {
@@ -1008,10 +1023,10 @@ polyline.tb-radar-serie { fill: none; }
 }
 @container tbcuerpo (min-width: 600px) {
   .tb-mapa:has(> .tb-mapa-lado) > .tb-mapa-lado { align-self: stretch; justify-content: center; }
-  /* La lista crece con el alto que el mapa le da (base 0: no agranda el bloque), hasta 40 px por fila; las filas
-     reparten ese alto sin encogerse por debajo de su texto. */
-  .tb-mapa-lado > .tb-mapa-numeros { flex: 1 1 0; max-height: calc(var(--tb-mapa-filas, 10) * 40px); justify-content: center; }
-  .tb-mapa-lado > .tb-mapa-numeros > li { flex: 1 0 auto; max-height: 38px; }
+  /* La lista va centrada en el alto que el mapa le da, con filas de 38 px que crecen con su nombre: un nombre largo
+     ("Lima Metropolitana y Lima provincias") en tres líneas agranda su fila y no se monta sobre la siguiente. */
+  .tb-mapa-lado > .tb-mapa-numeros { flex: 1 1 auto; justify-content: center; }
+  .tb-mapa-lado > .tb-mapa-numeros > li { flex: 0 0 auto; min-height: 38px; }
 }
 .tb-mapa-numeros > li[tabindex]:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
 .tb-mapa-numeros > li.is-resaltado { background: var(--tb-acento-suave); }
@@ -1051,6 +1066,10 @@ button.tb-mapa-otras:focus-visible { outline: var(--mov-foco); outline-offset: 2
 .tb-ficha-tecnica > div:last-child { border-bottom: 0; }
 .tb-ficha-tecnica dt { color: var(--tb-texto-suave); }
 .tb-ficha-tecnica dd { margin: 0; font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); overflow-wrap: break-word; font-variant-numeric: tabular-nums; }
+/* En una celda de la página, las filas de la ficha se reparten el alto de la caja hasta 56 px cada una y el conjunto
+   queda centrado: con pocas filas no queda una franja arriba y la caja vacía debajo (2026-11-25). */
+:where(.tb-celda, .tablero-celda-contenido) dl.tb-ficha-tecnica { flex: 1 1 auto; display: grid; grid-auto-rows: minmax(min-content, 56px); align-content: center; }
+:where(.tb-celda, .tablero-celda-contenido) dl.tb-ficha-tecnica > div { align-items: center; }
 .tb-ficha-linea { display: block; }
 .tb-ficha-linea + .tb-ficha-linea { margin-top: 4px; }
 .tb-ficha-detalle { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); }
@@ -1145,7 +1164,9 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
   grid-auto-rows: minmax(min-content, 1fr);
   align-content: stretch;
 }
-:where(.tb-celda, .tablero-celda-contenido) .tb-escala-pista:not(.is-vacia, .is-conteo) { min-height: clamp(22px, calc(var(--tb-paso) * 0.46), 40px); }
+/* La pista del cruce y de la batería comparada no vive dentro de `.tb-escala` y no tiene `--tb-paso`: sin el respaldo la
+   declaración quedaba inválida, pisaba el mínimo de 22 px y la pista medía 0 px (regresión del 2026-11-25). */
+:where(.tb-celda, .tablero-celda-contenido) .tb-escala-pista:not(.is-vacia, .is-conteo) { min-height: clamp(22px, calc(var(--tb-paso, 0px) * 0.46), 40px); }
 :where(.tb-celda, .tablero-celda-contenido) .tb-escala :is(.tb-seg, .tb-tramo-cifra) { font-size: clamp(var(--pulso-type-caption-size), calc(var(--tb-paso) * 0.2), var(--pulso-type-body-size)); }
 /* Tabla: se lee desde arriba; sus filas se reparten el alto de la caja hasta 56 px cada una. Pasado ese tope la tabla
    queda arriba con el resto de la caja debajo, dentro de su marco. */
@@ -1169,9 +1190,10 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 @container tbcuerpo (min-width: 341px) {
   :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-columns: minmax(96px, 440px) fit-content(440px); }
 }
-/* Bloque angosto: el dibujo arriba toma el alto que sobre y la leyenda va debajo, entera. */
+/* Bloque angosto: el dibujo arriba toma el alto que sobre y la leyenda va debajo, entera. La fila del dibujo no baja de
+   su mínimo: con `minmax(0, 1fr)` el anillo se salía de su fila y se montaba sobre la leyenda en una caja alta. */
 @container tbcuerpo (max-width: 340px) {
-  :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-rows: minmax(0, 1fr) auto; }
+  :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-rows: minmax(min-content, 1fr) auto; }
 }
 :where(.tb-celda, .tablero-celda-contenido) .tb-dona-dibujo { width: min(100cqw, 100cqh, 440px); }
 :where(.tb-celda, .tablero-celda-contenido) .tb-dona-marco { min-height: min(100cqw, clamp(120px, calc(var(--tb-alto-min, 276px) - 120px), 440px)); }

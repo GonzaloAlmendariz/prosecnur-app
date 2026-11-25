@@ -3,13 +3,15 @@
    casos, un filete bajo la cabecera y una línea fina entre filas que se reparten el alto. Solo variables del tablero
    (`--tb-*`) y tokens de la casa (`--pulso-*`). */
 
-.tb-tabla-cmp-marco { flex: 100 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
+.tb-tabla-cmp-marco { flex: 100 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 1.4em; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
 .tb-tabla-cmp { width: 100%; border-collapse: collapse; table-layout: auto; }
 .tb-tabla-cmp th,
 .tb-tabla-cmp td { padding: 0; font-weight: var(--pulso-weight-regular); text-align: left; vertical-align: middle; }
 .tb-tabla-cmp thead th { padding: 0 4px 6px; vertical-align: bottom; border-bottom: 1.5px solid var(--tb-borde-fuerte); }
 .tb-tabla-cmp thead th.is-num { width: min(8.2em, calc(70% / var(--tb-cols, 3))); text-align: right; }
-.tb-tabla-cmp-esquina { width: auto; }
+/* Los rótulos de fila guardan un ancho legible (hasta tres líneas, `.tb-tabla-cmp-rot`): con muchos grupos, lo que cede
+   es la letra de las cifras y, si aun así no cabe, la tabla se parte en dos bloques de columnas (`anchoDeTabla.ts`). */
+.tb-tabla-cmp-esquina { width: auto; min-width: min(10em, 34%); }
 .tb-tabla-cmp-nombre {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -29,43 +31,57 @@
 .tb-tabla-cmp tbody tr + tr > * { border-top: 1px solid var(--tb-borde); }
 .tb-tabla-cmp tbody tr.is-atenuado { opacity: 0.35; }
 .tb-tabla-cmp tbody th { padding-right: 18px; }
+/* Aire arriba y abajo de cada fila: un rótulo de tres líneas no toca las líneas que separan las filas. */
+.tb-tabla-cmp tbody :is(th, td) { padding-top: 5px; padding-bottom: 5px; }
 .tb-tabla-cmp-rot {
   display: -webkit-box;
   -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-  line-clamp: 2;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
   overflow: hidden;
   line-height: 1.2;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
+  text-wrap: pretty;
 }
 .tb-tabla-cmp td.is-num { padding: 0 4px; text-align: right; font-size: calc(1.05 * var(--pulso-type-body-size)); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-tabla-cmp td.is-num.is-total { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); }
 .tb-tabla-cmp td.is-num.is-chica { font-weight: var(--pulso-weight-regular); }
+/* Escalones de letra de las cifras con muchos grupos (`data-escalon`, `anchoDeTabla.ts`): de 1.05 a 0.95 y 0.86 del
+   cuerpo, con menos aire entre columnas. Los nombres de grupo bajan con ellas. */
+.tb-tabla-cmp-marco[data-escalon="1"] .tb-tabla-cmp td.is-num { font-size: calc(0.95 * var(--pulso-type-body-size)); padding: 0 3px; }
+.tb-tabla-cmp-marco[data-escalon="2"] .tb-tabla-cmp td.is-num { font-size: calc(0.86 * var(--pulso-type-body-size)); padding: 0 2px; }
+.tb-tabla-cmp-marco[data-escalon="2"] .tb-tabla-cmp thead th { padding-left: 2px; padding-right: 2px; }
 
 /* --- Fila de cifras comparada (`FilaComparada.tsx`, prototipo `dibujo-cifras.js`, captura `01-hoja-fila`): los ítems
    en filas con la cifra del cuerpo de la fila de cifras (28 u con hasta 4 grupos, 20 u con 5, la del texto con más),
    el Total en tenue y cada grupo en negrita. --- */
+.tb-filacmp-caja { flex: 100 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 1.4em; }
 .tb-filacmp {
   --tb-filacmp-cifra: calc(var(--pulso-type-body-size) * 1.55);
   flex: 100 1 auto;
   min-height: 0;
   display: grid;
-  grid-template-columns: minmax(8em, 1fr) repeat(var(--tb-cols, 3), minmax(4.2em, max-content));
-  grid-template-rows: auto repeat(var(--tb-filas, 4), minmax(2.2em, 1fr));
+  grid-template-columns: minmax(min(10em, 34%), 1fr) repeat(var(--tb-cols, 3), minmax(3.6em, max-content));
+  grid-template-rows: auto repeat(var(--tb-filas, 4), minmax(min-content, 1fr));
   align-content: center;
   max-height: 100%;
   font-size: var(--pulso-type-body-size);
   color: var(--tb-texto);
 }
+/* Partida en dos bloques de columnas, cada bloque mide lo suyo: el alto no se reparte entre ellos. */
+.tb-filacmp-caja[data-bloques="2"] > .tb-filacmp { flex: none; max-height: none; }
 .tb-filacmp.is-muchos { --tb-filacmp-cifra: calc(var(--pulso-type-body-size) * 1.15); }
+.tb-filacmp-caja[data-escalon="1"] .tb-filacmp { --tb-filacmp-cifra: calc(var(--pulso-type-body-size) * 1.05); }
+.tb-filacmp-caja[data-escalon="2"] .tb-filacmp { --tb-filacmp-cifra: calc(var(--pulso-type-body-size) * 0.92); }
+.tb-filacmp-caja[data-escalon="2"] :is(.tb-filacmp-col, .tb-filacmp-num) { padding-left: 8px; }
 .tb-filacmp-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
 .tb-filacmp-fila + .tb-filacmp-fila:not(.is-cab) { box-shadow: inset 0 1px 0 var(--tb-borde); }
 .tb-filacmp-fila.is-cab { align-items: end; padding-bottom: 6px; box-shadow: inset 0 -1.5px 0 var(--tb-borde-fuerte); }
 .tb-filacmp-col { min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 1px; padding: 0 0 0 14px; text-align: right; }
-.tb-filacmp-nombre { max-width: 7em; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.15; color: var(--tb-texto-suave); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+.tb-filacmp-nombre { max-width: 7.5em; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.15; color: var(--tb-texto-suave); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .tb-filacmp-col > small { font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-filacmp-col > small.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
-.tb-filacmp-rot { min-width: 0; padding-right: 16px; line-height: 1.25; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
-.tb-filacmp-num { padding-left: 14px; text-align: right; font-size: var(--tb-filacmp-cifra); font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: var(--pulso-weight-bold); }
+.tb-filacmp-rot { min-width: 0; padding-right: 16px; line-height: 1.25; overflow-wrap: normal; text-wrap: pretty; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
+.tb-filacmp-num { padding-left: 14px; text-align: right; font-size: var(--tb-filacmp-cifra, calc(var(--pulso-type-body-size) * 1.55)); font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: var(--pulso-weight-bold); }
 .tb-filacmp-num.is-total { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); }
 .tb-filacmp-num.is-chica { font-weight: var(--pulso-weight-regular); }

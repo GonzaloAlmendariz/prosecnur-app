@@ -44,10 +44,10 @@ import {
   type Proyeccion,
   type Zoom,
 } from "../modelo/proyeccion";
-import type { AreaDelResultado, Bloque, Resultado, TerritorioDelResultado } from "../modelo/tipos";
+import type { AreaDelResultado, Bloque, CifraDelMapa, Resultado, TerritorioDelResultado } from "../modelo/tipos";
 import { BloqueMarco, corteDesdeContexto, rotuloCortoDe, segunCarga, textoDelAspecto } from "./BloqueMarco";
 import { esEnunciado, rotuloCorto } from "../modelo/rotulos";
-import { formatoCasos } from "../modelo/formato";
+import { formatoCasos, formatoEntero } from "../modelo/formato";
 import { useDetalleDelBloque, resaltada, type PropsDeMarca, type MarcaDelDetalle } from "./detalleDelBloque";
 import { EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
 import { TablaEquivalente } from "./Tabla";
@@ -421,7 +421,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
         <b className="tb-mapa-puesto">{v === null ? "" : medida === "cifra" ? puestoDelArea(x, i) : i + 1}</b>
         <i className={`tb-mapa-muestra${chica ? " is-trama" : ""}${tono === 0 ? " is-cero" : ""}`} style={tono !== null && tono > 0 ? ({ "--tb-mapa-tono": colorDeTono(tono) } as CSSProperties) : undefined} aria-hidden="true" />
         <span title={nombreDelArea(x)}>{nombreDelArea(x)}</span>
-        {sinCifra ? null : <span>{cifraDe(x)}</span>}
+        {sinCifra ? null : <span>{cifraEnLaLista(chica, x.base, cifraDe(x))}</span>}
       </li>
     );
   };
@@ -604,6 +604,7 @@ function Leyenda({ t, medida, contexto, burbujas, conContexto, clases, conFiltro
   const sinDato = t.areas.some((a) => a.estado !== "sin_casos" && a.estado !== "excluida" && valorDelArea(a, medida, t) === null);
   const excluidas = t.areas.some((a) => a.estado === "excluida");
   const chicas = t.areas.some((a) => esBasePequena(a, medida, t, insuficiente));
+  const cuantasChicas = t.areas.filter((a) => esBasePequena(a, medida, t, insuficiente)).length;
   const casos = enCasos(medida, t);
   // Los ceros de los casos o de la cobertura son áreas sin casos: una sola entrada con las áreas sin casos.
   const ceroSinCasos = casos || t.cifra?.tipo === "cobertura";
@@ -634,7 +635,7 @@ function Leyenda({ t, medida, contexto, burbujas, conContexto, clases, conFiltro
       {chicas ? (
         <li>
           <i className="is-trama" aria-hidden="true" />
-          {`Base de menos de ${umbralDeBasePequena(t, insuficiente)} casos`}
+          {textoDeBasesPequenas(t.cuentas?.areas_base_pequena ?? cuantasChicas, t.cuentas?.areas_con_casos ?? conValor.length, umbralDeBasePequena(t, insuficiente))}
         </li>
       ) : null}
       {sinCasos && !(conCero && ceroSinCasos) ? (
@@ -685,6 +686,27 @@ export function clasesDelTerritorio(t: TerritorioDelResultado, medida: MedidaDel
   const valores = t.areas.filter((a) => !esBasePequena(a, medida, t, insuficiente)).map((a) => valorDelArea(a, medida, t)).filter((v): v is number => v !== null);
   // Un promedio de 0 es una cifra más: solo los conteos y los porcentajes llevan la clase de los ceros.
   return clasesDelMapa(valores, 5, medida === "casos" || t.cifra?.tipo !== "promedio");
+}
+
+/**
+ * Lo que la lista dice de un área: su cifra o, si su base es pequeña, sus casos ("1 caso"). Un "100.0 %" con 1 caso se
+ * leía como resultado; la trama de la muestra ya marca la base pequeña (2026-11-25).
+ */
+export function cifraEnLaLista(chica: boolean, base: number | null, cifra: string): string {
+  return chica && base !== null ? formatoCasos(base) : cifra;
+}
+
+/**
+ * Entrada de la leyenda para la base pequeña: con la cuenta cuando son más de la mitad de las áreas. Las cuentas salen
+ * de `territorio.cuentas` (`areas_base_pequena` sobre `areas_con_casos`) y, en un motor anterior, de las áreas que llegan.
+ */
+export function textoDeBasesPequenas(chicas: number, total: number, umbral: number): string {
+  return total > 0 && chicas * 2 > total ? `${formatoEntero(chicas)} de ${formatoEntero(total)} áreas con menos de ${formatoEntero(umbral)} casos` : `Base de menos de ${formatoEntero(umbral)} casos`;
+}
+
+/** Nombre del botón de la cifra en el conmutador del mapa: la medida, igual en cualquier ancho. */
+export function rotuloDeLaMedida(cifra: CifraDelMapa): string {
+  return cifra?.tipo === "promedio" ? "Promedio" : "Porcentaje";
 }
 
 export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
@@ -742,7 +764,7 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                     {(
                       [
                         ["casos", "Casos"],
-                        ["cifra", pregunta],
+                        ["cifra", rotuloDeLaMedida(t.cifra)],
                       ] as const
                     ).map(([k, l]) => (
                       <button key={k} type="button" role="radio" aria-checked={vigente === k} className={vigente === k ? "is-activo" : undefined} onClick={() => setMedida(k)}>

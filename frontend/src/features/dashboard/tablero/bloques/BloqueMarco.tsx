@@ -67,7 +67,8 @@ export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase):
   // El mapa de cobertura y las áreas ordenadas muestran, de partida, el porcentaje de la muestra de cada área:
   // "Casos" queda para cuando el resultado trae los casos (lo decide el bloque con `tituloDePartida`).
   if (bloque.tipo === "mapa_cobertura" || (bloque.tipo === "areas" && bloque.consulta?.medida === "conteo")) return { titulo: "Distribución de la muestra", completo: null };
-  if (bloque.consulta?.medida === "conteo") return { titulo: "Casos", completo: null };
+  // Un tipo sin consulta propia (la ficha técnica) se llama por su tipo aunque guarde una consulta de conteo.
+  if (bloque.consulta?.medida === "conteo" && CATALOGO[bloque.tipo].conConsulta) return { titulo: "Casos", completo: null };
   return { titulo: CATALOGO[bloque.tipo].nombre, completo: null };
 }
 

@@ -75,6 +75,9 @@ export function tipoDeComparar(b: Pick<Bloque, "tipo" | "consulta">): TipoDeComp
   if (varias && b.tipo === "radar") return "radar";
   if (varias && b.tipo === "escala") return "bateria";
   if (varias && b.tipo === "tabla") return "tablaBateria";
+  // Las líneas y la dispersión dibujan promedios o medias por naturaleza: son líneas y dispersión, no una cifra.
+  if (b.tipo === "lineas") return "lineas";
+  if (b.tipo === "dispersion") return "dispersion";
   if (q?.medida === "promedio") return "promedio";
   if (q?.medida === "media" || q?.medida === "conteo") return "media";
   switch (b.tipo) {
@@ -98,10 +101,6 @@ export function tipoDeComparar(b: Pick<Bloque, "tipo" | "consulta">): TipoDeComp
       return "radar";
     case "mapa_calor":
       return "mapaCalor";
-    case "lineas":
-      return "lineas";
-    case "dispersion":
-      return "dispersion";
     case "cruce":
       return "cruce";
     default:

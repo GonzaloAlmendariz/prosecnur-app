@@ -133,7 +133,7 @@ function Barra({ ancho, total, otra = false }: { ancho: number; total: number | 
 
 function Fila({ f }: { f: FilaDeTarjeta }) {
   const nombre = (
-    <span className="tb-tarj-rot">
+    <span className="tb-tarj-rot" title={f.base ? `${f.nombre} (${f.base})` : f.nombre}>
       <b>{f.nombre}</b>
       {f.base ? <small>{` (${f.base})`}</small> : null}
     </span>
