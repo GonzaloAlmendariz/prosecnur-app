@@ -737,6 +737,9 @@ Regla desde ahora: toda verificación de pantalla del tablero trae su comparaci�
 | G3 | Mejora completa y profesional del editor del tablero (Diseño) | `editor/` (lienzo, inspector, galería, biblioteca, temas, páginas) | auditoría contra el prototipo aprobado en curso; sin construir |
 | G4 | Diseño y Recorridos funcionan de forma continua entre ellos | costuras entre `editor/`, `recorridos/`, `vista/` y la barra del módulo | auditoría en curso; sin construir |
 | G5 | La esfera de herramientas, más pequeña y sobria ("Quizás la navaja pueda ser ligeramente más minimalista y pequeña", con una captura donde tapa los rótulos de las filas) | `vista/esfera/` (`MenuDeEsfera.tsx`, `esfera.css`, `lugarEnLaSala.ts`) | en curso: círculos de unos 36 px con blanco táctil de 44, rótulos como texto chico sin píldora, números de atajo solo al abrir con teclado, y más peso a los rótulos de fila al elegir el lugar |
+| G6 | La esfera tiene demasiados botones: debe ser más minimalista | `vista/esfera/accionesDeLaEsfera.ts` | en curso: como mucho cinco herramientas en el primer nivel (Comparar, Filtro, Forma, Dos gráficos, Más) y el resto en su segundo nivel |
+| G7 | En el recorrido, los botones entre el título y el gráfico no deben estar: ya están en la esfera | `vista/fichas/`, `vista/SalaEnVivo.tsx` | en curso: la fila de fichas sale del foco y el gráfico gana ese alto; el estado lo dice el hilo de pasos. Se aparta del prototipo por decisión del dueño |
+| G8 | Ajustes como el tema claro u oscuro del recorrido, en un ícono chico de ajustes en una esquina (lo dijo como idea, sin darle mucho peso) | `vista/` | en curso, con la menor prioridad de los tres |
 
   Criterio de Gonzalo del 2026-11-25, dictado: los gráficos tienen límites y la app no debe dejar hacer lo que es obviamente malo, ni se hacen malabares para encajar un gráfico donde no cabe.
 
