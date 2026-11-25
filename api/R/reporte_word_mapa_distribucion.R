@@ -15,9 +15,11 @@
   ex <- espec$leyenda_extras %||% data.frame(texto = "Sin encuestados", tipo = "vacio", stringsAsFactors = FALSE)
   ancho_extra <- vapply(ex$texto, function(t) max(0.9, .lam_ancho_tinta(t, pt) + 0.1), 0)
   n <- length(cl$colores); util <- w - 0.3 - sum(ancho_extra) - 0.12 * nrow(ex)
-  paso <- util / n
-  b <- data.frame(x0 = 0.15 + (seq_len(n) - 1) * paso, w = paso - 0.02, fill = cl$colores, t = cl$rotulos)
-  xe <- 0.15 + n * paso + cumsum(c(0.12, utils::head(ancho_extra, -1) + 0.12))
+  paso <- if (n) util / n else 0
+  b <- data.frame(x0 = 0.15 + (seq_len(n) - 1) * paso, w = rep(paso - 0.02, n), fill = cl$colores, t = cl$rotulos)
+  # Sin clases (mapa por zonas: la lista hace de leyenda) los extras van solos y centrados.
+  x_ini <- if (n) 0.15 + n * paso else (w - sum(ancho_extra) - 0.12 * (nrow(ex) - 1)) / 2 - 0.12
+  xe <- x_ini + cumsum(c(0.12, utils::head(ancho_extra, -1) + 0.12))
   otra <- ex$tipo == "otra"
   e <- data.frame(x0 = xe, w = ancho_extra, fill = ifelse(otra, M$otra, M$vacio), t = ex$texto,
                   borde = ifelse(otra, M$otra, M$vacio_borde))

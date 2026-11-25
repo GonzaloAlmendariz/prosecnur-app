@@ -2018,7 +2018,9 @@
       list(name = "ancho_mapa", label = "Ancho del mapa", tipo_input = "number", grupo = "estilo", min = 0.25, max = 0.8, step = 0.05,
            descripcion = "Fracción de la tarjeta que toma el mapa (0.25 a 0.8); el resto es de la lista. Vacío: automático, el mapa toma el ancho que su alto pide."),
       list(name = "agrupar_lista", label = "Agrupar en la lista", tipo_input = "textarea", grupo = "datos",
-           descripcion = "Una fila de la lista que suma todos los distritos de una pregunta del mapa, con su rótulo. Una línea por fila: Rótulo | preguntas. Ej.: Callao | A6_2. El mapa no cambia.")
+           descripcion = "Una fila de la lista que suma todos los distritos de una pregunta del mapa, con su rótulo. Una línea por fila: Rótulo | preguntas. Ej.: Callao | A6_2. El mapa no cambia."),
+      list(name = "zonas", label = "Zonas", tipo_input = "textarea", grupo = "datos",
+           descripcion = "Pinta cada distrito con el color de su zona y la lista muestra una fila por zona. Una línea por zona: Rótulo | distritos. Ej.: Lima Sur | Chorrillos, Lurín.")
     ), .args_graf_comunes())
   ),
 

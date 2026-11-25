@@ -69,12 +69,14 @@
 #' @param agrupar_lista Filas de la lista que suman todas las áreas de una o más preguntas del mapa (`var` o `juntar`), con
 #'   su rótulo: `list(Callao = "A6_2")` o texto «Callao | A6_2», una línea por grupo. El mapa no cambia
 #'   (graficos_mapa_distribucion_agrupar.R).
+#' @param zonas Zonas con sus distritos (`list("Lima Sur" = c("Chorrillos", "Lurín"))` o "Rótulo | distritos" por línea): cada
+#'   distrito se pinta con el color de su zona y la lista tiene una fila por zona (graficos_mapa_distribucion_zonas.R).
 #' @export
 p_mapa_distribucion <- function(var, area = c("lima_callao", "peru"), medida = c("conteo", "tasa"), titulo = NULL, filtros = list(),
                                 excluir_opciones = NULL, cortes = NULL, rotulo = NULL, encuadre = c("datos", "completo"), puntos = NULL,
                                 zona_lima = NULL, juntar = NULL, unidad = c("estudiantes", "personas"), otra_respuesta = NULL,
                                 otra_respuesta_rotulo = NULL, ancho_mapa = NULL, agrupar_lista = NULL, overrides = list(),
-                                base = list()) {
+                                base = list(), zonas = NULL) {
   var <- .puntos_comparativos_ref(var, "var")
   area <- match.arg(as.character(unlist(area %||% "lima_callao"))[1], .MAPA_DISTRIBUCION_AREAS)
   medida <- match.arg(as.character(unlist(medida %||% "conteo"))[1], c("conteo", "tasa"))
@@ -96,6 +98,7 @@ p_mapa_distribucion <- function(var, area = c("lima_callao", "peru"), medida = c
   }
   agrupar <- .mapa_dist_agrupar_normalizar(agrupar_lista)
   .mapa_dist_agrupar_validar(agrupar, var, juntar)
+  zonas <- .mapa_dist_zonas_normalizar(zonas)   # graficos_mapa_distribucion_zonas.R
   el <- list(.element_type = "mapa_distribucion", var = var, area = area, medida = medida, title_slide = .ppt_norm_text1(titulo, blank = NULL),
              juntar = if (length(juntar)) vapply(juntar, .puntos_comparativos_ref, "", argumento = "juntar", USE.NAMES = FALSE) else NULL,
              unidad = unidad, otra_respuesta = if (length(otra)) otra else NULL,   # grupos con su rótulo (.mapa_dist_otra_grupos)
@@ -104,7 +107,7 @@ p_mapa_distribucion <- function(var, area = c("lima_callao", "peru"), medida = c
              excluir_opciones = if (length(excluir_opciones)) .puntos_comparativos_codigos(excluir_opciones, "excluir_opciones") else NULL,
              cortes = cortes, rotulo = .ppt_norm_text1(rotulo, blank = NULL), encuadre = encuadre,
              puntos = .mapa_puntos_normalizar(puntos),
-             ancho_mapa = ancho_mapa, agrupar_lista = if (length(agrupar)) agrupar else NULL,
+             ancho_mapa = ancho_mapa, agrupar_lista = if (length(agrupar)) agrupar else NULL, zonas = if (length(zonas)) zonas else NULL,
              zona_lima = if (is.null(zona_lima) || !length(zona_lima)) NULL else isTRUE(as.logical(unlist(zona_lima))[1]),
              overrides = overrides, base = base)
   class(el) <- c("ppt_element", "list")
@@ -355,6 +358,9 @@ graficar_mapa_distribucion <- function(espec) {
                                     el$zona_lima, unidad = el$unidad %||% "estudiantes", otra_respuesta = el$otra_respuesta,
                                     otra_rotulo = el$otra_respuesta_rotulo)
   espec <- .mapa_dist_agrupar_lista(espec, filas, el$agrupar_lista)
+  espec <- .mapa_dist_zonas_aplicar(espec, filas, carto, area, el$zonas)
+  if (length(espec$sin_zona)) message("[PULSO-AVISO] Mapa por zonas: distritos sin zona (cuentan en el total, en la fila \"Sin zona\"): ",
+                                      paste(espec$sin_zona, collapse = ", "), ".")
   # La pregunta encima de la tarjeta (lamina_mapa_distribucion.R); el plan la guarda en `overrides$titulo`.
   espec$ancho_mapa <- el$ancho_mapa
   espec$pregunta <- .ppt_norm_text1((el$overrides %||% list())$titulo %||% el$title_slide, blank = NULL)

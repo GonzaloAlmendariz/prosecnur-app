@@ -60,19 +60,21 @@
   M <- .MAPA_DIST(); P <- .LAM_MAPA_PX; cl <- espec$clases
   ex <- espec$leyenda_extras %||% data.frame(texto = "Sin encuestados", tipo = "vacio", stringsAsFactors = FALSE)
   if (is.null(ex$grupo)) ex$grupo <- NA_integer_
-  .lam_txt(lz, espec$leyenda_titulo, x, y, w, 0.24, pt, .MAPA_DIST()$guia, bold = TRUE, align = "center", nombre = "mapa:leyenda_titulo")
+  if (nzchar(espec$leyenda_titulo %||% "")) .lam_txt(lz, espec$leyenda_titulo, x, y, w, 0.24, pt, .MAPA_DIST()$guia, bold = TRUE, align = "center", nombre = "mapa:leyenda_titulo")
   n <- length(cl$colores)
   w_ex <- pmax(0.75, .lam_ancho_tinta(ex$texto, pt) * 1.08 + 0.2)
   hueco <- 10 * P
   dos <- .lam_mapa_dist_leyenda_filas(espec, w, pt) == 2L
-  paso <- if (dos) w / n else (w - sum(w_ex) - nrow(ex) * hueco) / n
+  # Sin clases (mapa por zonas: la lista hace de leyenda) los extras van solos, centrados en la primera fila.
+  paso <- if (n == 0L) 0 else if (dos) w / n else (w - sum(w_ex) - nrow(ex) * hueco) / n
   yb <- y + 0.25; hb <- 0.16
   for (j in seq_len(n)) {
     xj <- x + (j - 1) * paso
     .lam_caja(lz, xj, yb, paso - 0.01, hb, cl$colores[j], nombre = "leyenda:clase")
     .lam_txt(lz, cl$rotulos[j], xj - 0.05, yb + hb + 0.02, paso + 0.1, 0.22, pt - 0.5, .MAPA_DIST()$guia, align = "center", nombre = "leyenda:rango")
   }
-  if (dos) { xe <- x + (w - sum(w_ex) - (nrow(ex) - 1) * hueco) / 2 - hueco; yb <- yb + hb + 0.25 } else xe <- x + n * paso
+  if (n == 0L) xe <- x + (w - sum(w_ex) - (nrow(ex) - 1) * hueco) / 2 - hueco
+  else if (dos) { xe <- x + (w - sum(w_ex) - (nrow(ex) - 1) * hueco) / 2 - hueco; yb <- yb + hb + 0.25 } else xe <- x + n * paso
   for (j in seq_len(nrow(ex))) {
     xe <- xe + hueco
     otra <- identical(ex$tipo[j], "otra")
@@ -150,15 +152,21 @@
   pide <- max(.lam_ancho_tinta(f$nombre, 1) + .lam_ancho_tinta(f$cifra, 1, TRUE) * 1.05)
   if (is.finite(pide) && pide > 0) pt <- max(7, min(pt, (w - 0.42) / pide))
   if (!nrow(f)) { .lam_txt(lz, "Ningún área tiene encuestados.", x, y, w, 0.3, pt, M$texto, nombre = "mapa:vacio"); return(invisible(lz)) }
-  fila <- min(54 * P, h / nrow(f)); hb <- 11 * P
+  fila <- min(54 * P, h / nrow(f)); hb <- 11 * P; dy_barra <- 0.21
+  if (length(espec$zonas)) {
+    # Mapa por zonas (graficos_mapa_distribucion_zonas.R): pocas filas; van más altas, a 11 pt y centradas en la tarjeta,
+    # en vez de cinco filas apretadas arriba y la tarjeta vacía abajo (CCSS v7.39).
+    pt <- max(pt, min(11, (w - 0.42) / max(1e-9, pide))); fila <- min(0.8, h / nrow(f)); hb <- 0.16; dy_barra <- 0.3
+    y <- y + (h - nrow(f) * fila) / 2
+  }
   for (k in seq_len(nrow(f))) {
     yk <- y + (k - 1) * fila
     col_t <- if (f$otros[k]) M$otros_texto else M$texto
     wc <- .lam_ancho_tinta(f$cifra[k], pt, TRUE) * 1.05 + 0.26   # con los 0.2 in de márgenes de la caja: no se parte
     .lam_txt(lz, f$nombre[k], x - 0.1, yk, w - wc + 0.15, 0.24, pt, col_t, nombre = if (f$otros[k]) "mapa:otros" else "mapa:distrito")
     .lam_txt(lz, f$cifra[k], x + w - wc + 0.1, yk, wc, 0.24, pt, col_t, bold = TRUE, align = "right", nombre = "mapa:valor")
-    .lam_caja(lz, x, yk + 0.21, w, hb, M$pista, nombre = "mapa:barra_fondo")
-    .lam_caja(lz, x, yk + 0.21, max(1.5 * P, w * min(1, f$frac[k])), hb, f$color[k], nombre = "mapa:barra")
+    .lam_caja(lz, x, yk + dy_barra, w, hb, M$pista, nombre = "mapa:barra_fondo")
+    .lam_caja(lz, x, yk + dy_barra, max(1.5 * P, w * min(1, f$frac[k])), hb, f$color[k], nombre = "mapa:barra")
   }
   invisible(lz)
 }
@@ -247,6 +255,9 @@
   force(folio)
   g_ <- .std_geom; P <- .LAM_MAPA_PX
   ml <- g_("margen_izq"); ancho <- g_("ancho") - ml - g_("margen_der")
+  # La pregunta sobre la tarjeta no repite el título de la lámina (CCSS v7.39, zona de residencia: el gráfico lleva el
+  # título para el Word y la lámina lo decía dos veces).
+  if (!is.null(espec$pregunta) && identical(.lam_clave(espec$pregunta), .lam_clave(titulo %||% ""))) espec$pregunta <- NULL
   fr <- .lam_mapa_franja(sub, titulo, con_pregunta = !is.null(espec$pregunta) && nzchar(espec$pregunta))
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante, sub = sub)

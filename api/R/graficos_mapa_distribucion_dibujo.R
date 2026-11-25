@@ -68,7 +68,9 @@
     bb <- sf::st_bbox(espec$carto$areas)
     return(list(lon = unname(bb[c("xmin", "xmax")]), lat = unname(bb[c("ymin", "ymax")])))
   }
-  sel <- a[a$n > 0, , drop = FALSE]
+  # Con zonas (graficos_mapa_distribucion_zonas.R) la ventana abarca las zonas enteras, no sólo los distritos con encuestados.
+  en_zona <- if ("zona" %in% names(a)) !is.na(a$zona) else rep(FALSE, nrow(a))
+  sel <- a[a$n > 0 | en_zona, , drop = FALSE]
   if (!nrow(sel)) sel <- a
   lon <- range(c(sel$cx, espec$puntos$lon)); lat <- range(c(sel$cy, espec$puntos$lat))
   pad <- max(0.025, 0.18 * max(diff(lon), diff(lat)))
