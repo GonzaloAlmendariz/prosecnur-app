@@ -140,11 +140,14 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
 #'   NULL las calcula.
 #' @param ctx Contexto de varias bases (`.tablero_ctx`): cada bloque se revisa con
 #'   la fuente y la proyección del documento de su base. NULL: una sola base.
-#' @return `list(total, recorridos = [{recorrido, pasos = [{paso, avisos}]}])`, solo
-#'   con las escenas que tienen algún aviso, en el orden del documento.
+#' @return `list(avisos, total, recorridos = [{recorrido, pasos = [{paso, avisos}]}])`, solo
+#'   con las escenas que tienen algún aviso, en el orden del documento. `avisos` cuenta los
+#'   avisos de todas las escenas; `total` es la misma cuenta con su nombre de antes, que el
+#'   frontend todavía lee (S13 de la segunda prueba: no es el número de recorridos, que el
+#'   resumen del paquete dice en `viaja.recorridos`).
 #' @keywords internal
 .tablero_recorridos_revisar <- function(fuente, documento, s = NULL, categorias = NULL, ctx = NULL) {
-  if (!length(documento$recorridos)) return(list(total = 0L, recorridos = list()))
+  if (!length(documento$recorridos)) return(.tablero_recorridos_sin_avisos())
   varias <- !is.null(ctx) && "bases" %in% names(documento)
   # Los gráficos propios de cada recorrido, como bloques de una página más (dashboard_tablero_escenas.R).
   documento <- .tablero_documento_con_graficos(documento)
@@ -193,8 +196,11 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
     }
     if (length(pasos)) out[[length(out) + 1L]] <- list(recorrido = r$id, pasos = pasos)
   }
-  list(total = as.integer(total), recorridos = out)
+  list(avisos = as.integer(total), total = as.integer(total), recorridos = out)
 }
+
+# Revisión sin ningún aviso, con la forma de `.tablero_recorridos_revisar`.
+.tablero_recorridos_sin_avisos <- function() list(avisos = 0L, total = 0L, recorridos = list())
 
 #' Falla con E_TABLERO_RECORRIDO si algún paso tiene avisos (antes de armar el paquete)
 #' @keywords internal
@@ -217,7 +223,7 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
 .tablero_recorridos_revision <- function(sid) {
   s <- session_get(sid)
   documento <- .tablero_leer(s)
-  if (!length(documento$recorridos)) return(list(total = 0L, recorridos = list()))
+  if (!length(documento$recorridos)) return(.tablero_recorridos_sin_avisos())
   ctx <- .tablero_ctx(sid, documento)
   .tablero_recorridos_revisar(.tablero_ctx_fuente(ctx), documento, s, ctx = ctx)
 }

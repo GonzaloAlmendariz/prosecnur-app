@@ -189,7 +189,7 @@
     stop_api(409, "E_TABLERO_RECORRIDO",
              sprintf("El gráfico comparado de la escena '%s' del recorrido '%s' no se puede calcular: %s Corrígelo antes de publicar.",
                      primero$paso, primero$recorrido, primero$aviso$mensaje),
-             details = list(total = length(fallos), recorridos = .tablero_paquete_fallos_por_recorrido(fallos)))
+             details = list(avisos = length(fallos), total = length(fallos), recorridos = .tablero_paquete_fallos_por_recorrido(fallos)))
   }
   out
 }

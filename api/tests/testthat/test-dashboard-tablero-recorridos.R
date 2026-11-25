@@ -179,6 +179,12 @@ test_that("referencias huérfanas: cada una se lista en su paso con su causa, si
   expect_false(dir.exists(destino))
   # El resumen previo lista lo mismo antes de lanzar.
   expect_identical(.tablero_publicar_resumen(sid)$recorridos$total, rev$total)
+  # S13 de la segunda prueba: la revisión cuenta avisos, no recorridos, y lo dice su nombre;
+  # cuántos recorridos viajan lo dice solo `viaja.recorridos`.
+  expect_identical(rev$avisos, length(avisos))
+  resumen <- .tablero_publicar_resumen(sid)
+  expect_identical(resumen$recorridos$avisos, rev$avisos)
+  expect_identical(resumen$viaja$recorridos, length(doc$recorridos))
 })
 
 test_that("una imagen de un paso que ya no está en el proyecto es un aviso, no un paquete con un logo roto (acnur_acg)", {
@@ -213,6 +219,7 @@ test_that("GET /recorridos/revision por la ruta: lista vacía sin recorridos y l
   r <- llamar()
   expect_identical(r$status, 200L)
   expect_identical(r$cuerpo$total, 0L)
+  expect_identical(r$cuerpo$avisos, 0L)
   expect_identical(r$cuerpo$recorridos, list())
   pasos <- .trc_pasos_validos()
   pasos[[2]]$anotaciones[[1]]$ancla <- "77"
@@ -220,5 +227,6 @@ test_that("GET /recorridos/revision por la ruta: lista vacía sin recorridos y l
   r <- llamar()
   expect_true(r$cuerpo$ok)
   expect_identical(r$cuerpo$total, 1L)
+  expect_identical(r$cuerpo$avisos, 1L)
   expect_identical(r$cuerpo$recorridos[[1]]$pasos[[1]]$avisos[[1]]$codigo, "ancla_huerfana")
 })

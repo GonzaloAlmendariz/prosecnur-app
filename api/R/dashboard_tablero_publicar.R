@@ -105,7 +105,7 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
                            pasos = pasos, imagenes = imagenes, geo = FALSE,
                            ficha = .tablero_paquete_ficha_pedida(documento),   # dashboard_tablero_paquete_estudio.R
                            visor = !is.null(.tablero_paquete_visor_origen())),
-              efecto = NULL, recorridos = list(total = 0L, recorridos = list()), omitidos = list(),
+              efecto = NULL, recorridos = .tablero_recorridos_sin_avisos(), omitidos = list(),
               # Peso del archivo HTML único por partes (dashboard_tablero_html_unico.R); null si no se puede armar.
               html = NULL)
   if (!paginas) return(out)

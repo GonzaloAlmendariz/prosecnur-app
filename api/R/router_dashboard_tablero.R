@@ -14,6 +14,8 @@
 #                                         resultados por id
 #   POST /api/dashboard/tablero/diferencias  {variable, codigo, por, otra?, corte?, bloque?, base_datos?}: la tarjeta
 #                                         de diferencias de una opción (dashboard_tablero_diferencias.R); lectura pura
+#   POST /api/dashboard/tablero/mapa/grupos  {bloque, comparar, corte?, grupos?}: el mapa de un bloque, un resultado
+#                                         por grupo de la pregunta de comparar (dashboard_tablero_mapa_por_grupos.R); lectura pura
 #   GET  /api/dashboard/tablero/fuente?bases=a,b  base, casos, peso y variables con sus cortes; `por_base` con
 #                                         cada base pedida (dashboard_tablero_bases_servicio.R)
 #   GET  /api/dashboard/tablero/equivalencias?base_datos=&variable=  preguntas de otras bases que la matriz
@@ -182,6 +184,13 @@ mount_dashboard_tablero <- function(pr) {
                      wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)
       c(list(ok = TRUE), .tablero_diferencias(sid, .tablero_dif_entrada(.tablero_parse_body(req))))
+    })) |>
+
+    # Lectura pura: el mapa de un bloque por cada grupo de una pregunta, en un solo pedido.
+    plumber::pr_post("/api/dashboard/tablero/mapa/grupos", serializer = .tablero_serializer(),
+                     wrap_endpoint(function(req, res, ...) {
+      sid <- session_header(req)
+      c(list(ok = TRUE), .tablero_mapa_por_grupos(sid, .tablero_mapa_grupos_entrada(.tablero_parse_body(req))))
     })) |>
 
     # Lanza el armado en segundo plano; el estado se consulta en /api/jobs/<job_id>.

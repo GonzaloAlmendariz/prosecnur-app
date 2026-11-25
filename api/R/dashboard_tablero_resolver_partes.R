@@ -158,6 +158,14 @@ TABLERO_MAX_PARTES <- 12L
   if (length(t) != 1L || is.na(t) || !nzchar(t)) NULL else t
 }
 
+#' La pregunta como la nombra un aviso: su texto en el instrumento entre comillas dobles o,
+#' sin texto, "esta pregunta". Nunca el nombre de la variable (S5 de la segunda prueba).
+#' @keywords internal
+.tablero_pregunta_en_aviso <- function(fuente, var) {
+  t <- .tablero_parte_texto_pregunta(fuente, var)
+  if (is.null(t)) "esta pregunta" else paste0("\"", t, "\"")
+}
+
 # Rótulo de una opción (instrumento) o de una agrupación del documento, o NULL.
 .tablero_parte_texto_opcion <- function(fuente, var, codigo, agrupaciones) {
   if (is.null(codigo)) return(NULL)

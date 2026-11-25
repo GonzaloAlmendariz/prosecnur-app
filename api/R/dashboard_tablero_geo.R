@@ -362,6 +362,11 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
       .tablero_consulta_error(sprintf("El mapa de cobertura cuenta los casos de la variable territorial '%s', no de otra pregunta.", var),
                               bloque = bloque$id, variable = var, variables = as.list(vars))
     }
+    # Un segmento que el mapa de cobertura no usa falla; no se descarta callado (S6 de la segunda prueba).
+    if (!is.null(q$cruce) && !identical(q$cruce, var)) {
+      .tablero_consulta_error("El mapa de cobertura cuenta los casos por área y no se parte por otra pregunta.",
+                              bloque = bloque$id, variable = var, cruce = q$cruce, motivo = "medida_sin_segmento")
+    }
     return(.tablero_norm_consulta(list(medida = "frecuencia", variables = list(var), comparar_total = isTRUE(q$comparar_total))))
   }
   if (length(vars) != 1L || !q$medida %in% c("frecuencia", "promedio", "cruce")) {
@@ -437,7 +442,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
   res$avisos <- avisos
   res$territorio <- list(variable = var, nivel = emp$nivel, cifra = cifra, areas = areas, sin_area = emp$sin_area,
                          umbral = if (modo$estricta) NA_integer_ else as.integer(modo$umbral),
-                         cuentas = .tablero_geo_cuentas(fuente, territorio, emp, areas, ag$con_casos))
+                         cuentas = .tablero_geo_cuentas(fuente, territorio, emp, areas, ag$con_casos, modo))
   res
 }
 

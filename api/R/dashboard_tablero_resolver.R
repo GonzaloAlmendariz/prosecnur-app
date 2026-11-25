@@ -724,7 +724,8 @@ TABLERO_TOPE_VARIABLES <- 2L
                          codigos_solo_si_presentes = fuente$codigos_especiales, casos = TRUE)
   avisos <- if (multiple) list(list(
     codigo = "multiple_no_suma_uno",
-    mensaje = sprintf("En '%s' una persona puede marcar varias opciones: las proporciones se calculan sobre quienes marcaron al menos una y no suman 1.", var)
+    mensaje = sprintf("En %s una persona puede marcar varias opciones: los porcentajes se calculan sobre quienes marcaron al menos una y no suman 100 %%.",
+                      .tablero_pregunta_en_aviso(fuente, var))
   )) else list()
   if (!nrow(tab)) return(list(base = 0L, celdas = list(), avisos = avisos, crudo = list(n = integer(0))))
   # El Total es siempre la última fila que agrega freq_table_spss (no se busca por rótulo).
@@ -747,14 +748,15 @@ TABLERO_TOPE_VARIABLES <- 2L
   if (length(cuerpo$fusionadas)) {
     avisos[[length(avisos) + 1L]] <- list(
       codigo = "filas_fusionadas",
-      mensaje = sprintf("En '%s' hay opciones con el mismo rótulo; se suman en una fila, como en el archivo de Frecuencias.", var),
+      mensaje = sprintf("En %s hay opciones con el mismo rótulo; se suman en una fila, como en el archivo de Frecuencias.",
+                        .tablero_pregunta_en_aviso(fuente, var)),
       etiquetas = as.list(cuerpo$fusionadas))
   }
   if (any(is.na(codigos))) {
     avisos[[length(avisos) + 1L]] <- list(
       codigo = "fila_sin_codigo",
-      mensaje = sprintf("%d fila(s) de '%s' no tienen un código único en el instrumento (dos opciones comparten rótulo o el valor no está en la lista); se publican con su rótulo.",
-                        sum(is.na(codigos)), var),
+      mensaje = sprintf("%d fila(s) de %s no tienen un código único en el instrumento (dos opciones comparten rótulo o el valor no está en la lista); se publican con su rótulo.",
+                        sum(is.na(codigos)), .tablero_pregunta_en_aviso(fuente, var)),
       etiquetas = as.list(etiquetas[is.na(codigos)]))
   }
   # `crudo`: las filas sin enmascarar, para agrupaciones y promedio. No sale del resolver.
@@ -924,7 +926,8 @@ TABLERO_TOPE_VARIABLES <- 2L
   if (multiple) {
     avisos[[1]] <- list(
       codigo = "multiple_no_suma_uno",
-      mensaje = sprintf("En '%s' una persona puede marcar varias opciones: las proporciones de cada columna no suman 1.", var))
+      mensaje = sprintf("En %s una persona puede marcar varias opciones: los porcentajes de cada columna no suman 100 %%.",
+                        .tablero_pregunta_en_aviso(fuente, var)))
   }
   if (isTRUE(fc$sin_configuracion)) {
     avisos[[length(avisos) + 1L]] <- list(
@@ -991,16 +994,16 @@ TABLERO_TOPE_VARIABLES <- 2L
   if (length(excluidas)) {
     out$avisos[[length(out$avisos) + 1L]] <- list(
       codigo = "columnas_excluidas",
-      mensaje = sprintf("En Cruces está excluida de '%s': %s. Sus casos salen de toda la base y la columna queda vacía.",
-                        segmento, paste(excluidas, collapse = ", ")),
+      mensaje = sprintf("En Cruces está excluida de %s: %s. Sus casos salen de toda la base y la columna queda vacía.",
+                        .tablero_pregunta_en_aviso(fuente, segmento), paste(excluidas, collapse = ", ")),
       codigos = as.list(excluidas))
   }
   fuera <- suppressWarnings(as.integer(e$valores_sin_columna))
   if (length(fuera) == 1L && !is.na(fuera) && fuera > 0L) {
     out$avisos[[length(out$avisos) + 1L]] <- list(
       codigo = "segmento_sin_columna",
-      mensaje = sprintf("%d caso(s) tienen en '%s' un valor que no es ninguna categoría del segmento y quedan fuera de las columnas.",
-                        fuera, segmento),
+      mensaje = sprintf("%d caso(s) tienen en %s un valor que no es ninguna categoría del segmento y quedan fuera de las columnas.",
+                        fuera, .tablero_pregunta_en_aviso(fuente, segmento)),
       casos = fuera)
   }
   out$celdas <- .tablero_celdas(cod, eti, pct, n, den, estado, segmento_codigo = seg_cod, segmento_etiqueta = seg_eti)
@@ -1039,6 +1042,9 @@ TABLERO_TOPE_VARIABLES <- 2L
     .tablero_consulta_error("La consulta está vacía.")
   }
   .tablero_exigir_consulta_calculable(consulta, bloque)
+  # Con `cruce`, se parte por él o falla (dashboard_tablero_consulta_segmento.R).
+  .tablero_exigir_segmento(fuente, consulta, bloque)
+  consulta <- .tablero_consulta_segmentada(consulta)
   minimo <- .tablero_minimo_normalizar(minimo)
   lector <- .tablero_corte_normalizar(fuente, corte)
   fijos <- lapply(Filter(Negate(is.null), list(filtro_pagina, consulta$filtro)),
@@ -1177,7 +1183,7 @@ TABLERO_TOPE_VARIABLES <- 2L
       q$cruce <- documento$territorio$variable
       q$medida <- if (identical(q$medida, "promedio")) "promedio" else "cruce"
     }
-    if (is.null(q) || is.null(q$cruce) || !q$medida %in% c("cruce", "promedio")) next
+    if (is.null(.tablero_segmento_de_consulta(q))) next   # dashboard_tablero_consulta_segmento.R
     for (v in unlist(q$variables)) segs[[v]] <- unique(c(segs[[v]], q$cruce))
   }
   fuente$segmentos <- segs

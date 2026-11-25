@@ -116,7 +116,7 @@ test_that("cuentas del territorio: las mismas en los tres bloques, con filtro y 
   res <- .tga_resolver(sid)
   esperado <- list(opciones = 6L, opciones_en_mapa = 6L, opciones_fuera = 0L, areas_territorio = 6L,
                    areas_dibujadas = 6L, areas_con_casos = 6L, areas_con_cifra = 6L, areas_base_pequena = 0L,
-                   areas_excluidas = 0L)
+                   areas_excluidas = 0L, umbral_base_pequena = 30L)
   for (id in c("cobertura", "resultado", "lista")) expect_identical(res[[id]]$territorio$cuentas, esperado, info = id)
   # Con un filtro chico (E2_sex = 3, dos casos) cambian las áreas con casos, no las dibujadas.
   chico <- .tga_resolver(sid, list(list(variable = "E2_sex", codigo = "3")))
@@ -131,6 +131,33 @@ test_that("cuentas del territorio: las mismas en los tres bloques, con filtro y 
   cu <- chico$resultado$territorio$cuentas
   expect_identical(cu$areas_con_casos, sum(vapply(chico$resultado$territorio$areas, function(a) isTRUE(a$base > 0L), logical(1))))
   expect_identical(cu$areas_base_pequena, cu$areas_con_casos)
+})
+
+test_that("casi todas las áreas con base pequeña: las cuentas dicen cuántas, de cuántas y con qué umbral (acnur_acg, N2)", {
+  sid <- .tga_abrir()
+  # Con insuficiente = 223 solo sjm (224) tiene base suficiente: 5 de 6 áreas con base pequeña.
+  .tga_guardar(sid, .tga_doc(minimo = list(suprimir = 5L, insuficiente = 223L)))
+  res <- .tga_resolver(sid)
+  for (id in c("resultado", "lista")) {
+    t <- res[[id]]$territorio
+    cu <- t$cuentas
+    expect_identical(cu$umbral_base_pequena, 223L, info = id)
+    expect_identical(cu$areas_con_casos, 6L, info = id)
+    expect_identical(cu$areas_con_cifra, 6L, info = id)
+    expect_identical(cu$areas_base_pequena, 5L, info = id)
+    expect_identical(cu$areas_base_pequena, as.integer(sum(vapply(t$areas, `[[`, logical(1), "base_pequena"))), info = id)
+    # La de base suficiente va primero; las cinco de base pequeña siguen con su cifra.
+    expect_identical(t$areas[[1]]$codigo, "sjm", info = id)
+    expect_false(t$areas[[1]]$base_pequena)
+    expect_true(all(!is.na(vapply(t$areas, `[[`, numeric(1), "valor"))), info = id)
+  }
+  # En estricto, `territorio.umbral` es nulo y el de las cuentas sigue siendo el que marcó las áreas.
+  .tga_guardar(sid, .tga_doc(proteccion = "estricta", minimo = list(suprimir = 5L, insuficiente = 223L)))
+  t <- .tga_resolver(sid)$resultado$territorio
+  expect_true(is.na(t$umbral))
+  expect_identical(t$cuentas$umbral_base_pequena, 223L)
+  expect_identical(t$cuentas$areas_base_pequena, as.integer(sum(vapply(t$areas, `[[`, logical(1), "base_pequena"))))
+  expect_true("umbral_base_pequena" %in% TABLERO_PAQUETE_CLAVES)
 })
 
 test_that("una opción sin ubigeo y un ubigeo sin contorno quedan fuera del mapa con su causa como código (acnur_acg)", {

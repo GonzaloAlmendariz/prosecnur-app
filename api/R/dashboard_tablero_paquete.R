@@ -109,7 +109,7 @@ TABLERO_PAQUETE_CLAVES <- c(
   # orden de la lista y cuentas del territorio de un mapa; las opciones de cada área van en
   # `opciones` y, en recursos/geo.json, en `codigos` (dashboard_tablero_geo_areas.R)
   "orden", "cuentas", "opciones_en_mapa", "opciones_fuera", "areas_territorio", "areas_dibujadas",
-  "areas_con_casos", "areas_con_cifra", "areas_base_pequena", "areas_excluidas",
+  "areas_con_casos", "areas_con_cifra", "areas_base_pequena", "areas_excluidas", "umbral_base_pequena",
   # columna sin casos en modo aviso (dashboard_tablero_modo.R)
   "sin_casos",
   # lista de opciones de cada pregunta del tablero, en indice.json (`.tablero_paquete_listas`)
@@ -513,7 +513,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   fijos <- unique(c(pagina$filtro$variable, q$filtro$variable))
   lect <- setdiff(vapply(lector, `[[`, "", "variable"), fijos)
   # Un bloque que compara bases cuenta la base como eje (decisión D3).
-  seg <- if (length(q$comparar_bases %||% list())) "base_datos" else if (q$medida %in% c("cruce", "promedio")) q$cruce else NULL
+  seg <- if (length(q$comparar_bases %||% list())) "base_datos" else .tablero_segmento_de_consulta(q)   # dashboard_tablero_consulta_segmento.R
   length(unique(c(fijos, lect))) + length(seg) <= TABLERO_TOPE_VARIABLES
 }
 

@@ -122,7 +122,7 @@
   stop_api(409, "E_TABLERO_RECORRIDO",
            sprintf("La tarjeta de diferencias de la escena '%s' del recorrido '%s' no se puede calcular: %s Corrígela antes de publicar.",
                    primero$paso, primero$recorrido, primero$aviso$mensaje),
-           details = list(total = length(fallos), recorridos = recorridos))
+           details = list(avisos = length(fallos), total = length(fallos), recorridos = recorridos))
 }
 
 #' Escribe las tarjetas ya calculadas

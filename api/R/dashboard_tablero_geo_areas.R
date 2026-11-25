@@ -50,6 +50,11 @@
 #   areas_con_cifra     dibujadas con una cifra publicada en este estado
 #   areas_base_pequena  dibujadas con `base_pequena`
 #   areas_excluidas     dibujadas con estado "excluida" (0 en un mapa de cobertura)
+#   umbral_base_pequena el umbral con que se marcó `base_pequena`, en los dos modos (en aviso, el
+#                       del aviso; en estricto, `minimo_casos.insuficiente`). `territorio.umbral`
+#                       es otro campo: el del aviso, nulo en estricto. Con estas cuentas la vista
+#                       dice "22 de 23 áreas con menos de 30 casos" sin calcular: `areas_base_pequena`
+#                       de `areas_con_casos`, con `umbral_base_pequena` (N2 de la segunda prueba)
 
 #' Áreas del territorio: las opciones emparejadas agrupadas por ubigeo
 #'
@@ -202,10 +207,14 @@
   list(areas = areas, con_casos = con_casos[orden])
 }
 
-# Base pequeña de un área, con el umbral de los demás bloques: en aviso, `modo$umbral`; en estricto,
+# Umbral de la base pequeña, el de los demás bloques: en aviso, `modo$umbral`; en estricto,
 # `minimo_casos.insuficiente` (las áreas con estado "base_insuficiente", que publican su base).
+.tablero_geo_umbral_base_pequena <- function(modo) {
+  as.integer(if (isTRUE(modo$estricta)) modo$minimo$insuficiente %||% NA_integer_ else modo$umbral %||% NA_integer_)
+}
+
 .tablero_geo_base_pequena <- function(base, modo) {
-  umbral <- if (isTRUE(modo$estricta)) as.integer(modo$minimo$insuficiente %||% NA_integer_) else modo$umbral
+  umbral <- .tablero_geo_umbral_base_pequena(modo)
   !is.na(base) && !is.na(umbral) && base > 0L && base < umbral
 }
 
@@ -242,7 +251,7 @@
 
 #' Cuentas del territorio de un mapa (forma en la cabecera del archivo)
 #' @keywords internal
-.tablero_geo_cuentas <- function(fuente, territorio, emp, areas, con_casos) {
+.tablero_geo_cuentas <- function(fuente, territorio, emp, areas, con_casos, modo) {
   opciones <- length(.tablero_ee_categorias(fuente, emp$variable))
   amb_ubi <- unique(vapply(territorio$ambitos, `[[`, "", "ubigeo"))
   list(opciones = as.integer(opciones),
@@ -253,7 +262,8 @@
        areas_con_casos = as.integer(sum(con_casos)),
        areas_con_cifra = as.integer(sum(vapply(areas, function(a) !is.na(a$valor), logical(1)))),
        areas_base_pequena = as.integer(sum(vapply(areas, function(a) isTRUE(a$base_pequena), logical(1)))),
-       areas_excluidas = as.integer(sum(vapply(areas, function(a) identical(a$estado, "excluida"), logical(1)))))
+       areas_excluidas = as.integer(sum(vapply(areas, function(a) identical(a$estado, "excluida"), logical(1)))),
+       umbral_base_pequena = .tablero_geo_umbral_base_pequena(modo))
 }
 
 # Un filtro fijo sobre la variable territorial con una opción de un área compartida
