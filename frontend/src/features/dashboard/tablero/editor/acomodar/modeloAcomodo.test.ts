@@ -1,11 +1,33 @@
 import { describe, expect, it } from "vitest";
 
-import { tamanoMinimo } from "../../modelo/capacidadDeTipos";
+import { CAPACIDAD_DE_RESUMENES, tamanoMinimo, veredictoDeResumen, veredictoDeTamano } from "../../modelo/capacidadDeTipos";
+import { resumenDe } from "../../modelo/catalogo";
 import { ordenDeLectura } from "../../modelo/rejilla";
-import type { Bloque, Posicion, TipoBloque } from "../../modelo/tipos";
-import { acomodoDe, textoDelAcomodo } from "./modeloAcomodo";
+import type { Bloque, Consulta, Posicion, TipoBloque } from "../../modelo/tipos";
+import { acomodoDe, minimoDelBloque, textoDelAcomodo } from "./modeloAcomodo";
 
-const bloque = (id: string, tipo: TipoBloque, posicion: Posicion): Bloque => ({ id, tipo, posicion, consulta: null, aspecto: {}, interaccion: {}, animacion: {} });
+const bloque = (id: string, tipo: TipoBloque, posicion: Posicion, consulta: Consulta | null = null): Bloque => ({ id, tipo, posicion, consulta, aspecto: {}, interaccion: {}, animacion: {} });
+
+const consultaDeBrecha: Consulta = {
+  medida: "cruce",
+  variables: ["p1", "p2"],
+  cruce: "sexo",
+  cortes: true,
+  filtro: null,
+  items: [],
+  comparar_total: false,
+  base_datos: null,
+  brecha: true,
+};
+
+/** Cada bloque de la página acomodada llega al tamaño mínimo de la tabla de capacidad. */
+function todosCaben(bloques: readonly Bloque[]): boolean {
+  return bloques.every((b) => {
+    const celda = { ancho: b.posicion.ancho, alto: b.posicion.alto };
+    const resumen = resumenDe(b);
+    return (resumen ? veredictoDeResumen(resumen, celda) : veredictoDeTamano(b.tipo, celda)).cabe;
+  });
+}
 
 describe("Acomodar", () => {
   const pagina = [
@@ -28,6 +50,38 @@ describe("Acomodar", () => {
     const angosta = [bloque("m", "mapa_cobertura", { col: 0, fila: 0, ancho: 3, alto: 10 }), bloque("t", "texto", { col: 3, fila: 0, ancho: 9, alto: 3 })];
     const a = acomodoDe(angosta)!;
     expect(a.bloques.find((b) => b.id === "m")!.posicion.ancho).toBeGreaterThanOrEqual(tamanoMinimo("mapa_cobertura").ancho);
+  });
+
+  it("el alto sube hasta el mínimo del tipo: ningún bloque queda bajo su límite después de aplicar", () => {
+    const mapa = tamanoMinimo("mapa_cobertura");
+    const dona = tamanoMinimo("dona");
+    const bajos = [
+      bloque("m", "mapa_cobertura", { col: 0, fila: 0, ancho: mapa.ancho, alto: mapa.alto - 2 }),
+      bloque("d", "dona", { col: 6, fila: 0, ancho: dona.ancho, alto: 1 }),
+    ];
+    expect(todosCaben(bajos)).toBe(false);
+    const a = acomodoDe(bajos)!;
+    expect(a).not.toBeNull();
+    expect(a.bloques.find((b) => b.id === "m")!.posicion.alto).toBeGreaterThanOrEqual(mapa.alto);
+    expect(a.bloques.find((b) => b.id === "d")!.posicion.alto).toBeGreaterThanOrEqual(dona.alto);
+    expect(todosCaben(a.bloques)).toBe(true);
+  });
+
+  it("un gráfico de resumen sube hasta el mínimo de su resumen, no el de su tipo", () => {
+    const min = CAPACIDAD_DE_RESUMENES.brecha;
+    const brecha = bloque("b", "mapa_calor", { col: 0, fila: 0, ancho: 3, alto: 2 }, consultaDeBrecha);
+    expect(minimoDelBloque(brecha)).toEqual({ ancho: min.minAncho, alto: min.minAlto });
+    const a = acomodoDe([brecha, bloque("t", "texto", { col: 3, fila: 0, ancho: 9, alto: 3 })])!;
+    const p = a.bloques.find((b) => b.id === "b")!.posicion;
+    expect(p.ancho).toBeGreaterThanOrEqual(min.minAncho);
+    expect(p.alto).toBeGreaterThanOrEqual(min.minAlto);
+    expect(todosCaben(a.bloques)).toBe(true);
+  });
+
+  it("un bloque que solo estaba bajo su alto mínimo también se propone", () => {
+    const dona = tamanoMinimo("dona");
+    const sola = [bloque("d", "dona", { col: 0, fila: 0, ancho: 12, alto: dona.alto - 1 })];
+    expect(acomodoDe(sola)?.bloques[0].posicion.alto).toBe(dona.alto);
   });
 
   it("una página ya acomodada o vacía no propone nada", () => {

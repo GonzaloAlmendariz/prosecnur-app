@@ -1,0 +1,73 @@
+/* El marco que comparten Diseño al editar y Recorridos al armar (auditoría del editor, K3 y T7): la misma fila de
+ * pestañas y las mismas columnas laterales, así que cambiar de sección no mueve nada. Los anchos de las columnas
+ * viven en `tablero.css` (Diseño) y `recorridos/armado.css` (Armar); `navegacion/mismoMarco.contract.test.ts` falla
+ * si dejan de coincidir.
+ *
+ * Movimiento: el cuerpo del módulo entra deslizándose 10 px al cambiar de sección (`app/movimiento.css`). Entre dos
+ * vistas con marco eso movía las columnas que se quedan en su sitio; aquí el marco no entra: queda quieto y cambia lo
+ * que llevan las columnas. Con movimiento reducido ya no hay entrada. */
+
+.tablero-modulo {
+  /* Alto de la fila de pestañas de página y de recorrido: el mismo en las dos secciones. */
+  --tablero-alto-pestanas: 44px;
+}
+
+.tablero-modulo--marco > .pulso-page-frame-body[data-cambio-vista] {
+  animation-name: none;
+}
+
+/* Armar ocupa el alto del cuerpo como Diseño (`tablero.css`, marco del editor): la misma regla y no una cuenta sobre la
+ * ventana medida al montar, que dejaba el pie de las columnas unos píxeles más arriba que en Diseño. El piso es el de
+ * Diseño; por debajo, el cuerpo vuelve a desplazar (No Scroll Jail). */
+.tablero-modulo--marco .tablero-recorridos {
+  box-sizing: border-box;
+  height: 100%;
+  min-height: 360px;
+  padding-bottom: var(--pulso-space-1);
+}
+
+/* Base 0: el marco toma lo que queda y la fila de pestañas conserva su alto. */
+.tablero-modulo--marco .tablero-rec-marco {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.tablero-modulo--marco .tablero-arm {
+  flex: 1 1 0;
+  height: auto;
+  min-height: 0;
+}
+
+/* Vista previa a otro ancho (E16): el lector de una tableta o un teléfono, centrado y con su borde. El ancho cambia
+ * de golpe: animar el ancho reacomoda la página en cada cuadro (`app/movimiento.contract.test.ts`, eje layout). */
+.tablero-ancho-lector {
+  min-width: 0;
+  margin-inline: auto;
+}
+
+.tablero-ancho-lector[data-ancho="escritorio"] {
+  max-width: 100%;
+}
+
+.tablero-ancho-lector[data-ancho="tableta"] {
+  max-width: 768px;
+}
+
+.tablero-ancho-lector[data-ancho="telefono"] {
+  max-width: 390px;
+}
+
+.tablero-ancho-lector:not([data-ancho="escritorio"]) {
+  /* El ancho elegido es el del lector, sin el relleno del marco. */
+  box-sizing: content-box;
+  margin-top: var(--pulso-space-2);
+  margin-bottom: var(--pulso-space-4);
+  padding: var(--pulso-space-3) var(--pulso-space-4) var(--pulso-space-4);
+  border-radius: var(--pulso-radius-panel);
+  background: var(--pulso-surface-2);
+  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-low);
+  /* Sin recorte: la cabecera y la fila de pestañas del lector responden al ancho de la ventana y no al del marco, y lo
+     que no quepa a 390 px tiene que seguir a la vista y al alcance. */
+}

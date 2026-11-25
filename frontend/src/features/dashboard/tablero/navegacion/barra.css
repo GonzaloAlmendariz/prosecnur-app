@@ -1,0 +1,127 @@
+/* Barra del tablero, lo que agregó T7 de la auditoría del editor: el modo de cada sección en el extremo derecho
+ * ("Vista previa" y "Presentar" en Diseño, "Armar, Leer, Presentar" en Recorridos), el ancho de la Vista previa, el
+ * estado único de guardado y la tarjeta de la escena grabada. El resto de la barra está en `tablero.css`. Los
+ * segmentados son el de la casa (`editor/controles/controles.css`, `.tablero-seg`): ficha blanca con el texto en el
+ * acento del módulo, para no competir con la píldora llena de la sección activa. Solo tokens de la casa. */
+
+.tablero-barra-modo-de-seccion {
+  display: inline-flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.tablero-seg.pulso-gliding-tab-list.tablero-barra-modo > button,
+.tablero-seg.pulso-gliding-tab-list.tablero-barra-ancho > button {
+  white-space: nowrap;
+}
+
+.tablero-seg.pulso-gliding-tab-list.tablero-barra-ancho > button {
+  padding: 0 var(--pulso-space-1);
+}
+
+.tablero-barra-ancho-icono {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+}
+
+/* El shim de íconos no trae una tableta: el teléfono, girado. */
+.tablero-barra-ancho-tableta svg {
+  transform: rotate(90deg);
+}
+
+.tablero-barra-guardado[data-estado="sin-guardar"] {
+  color: var(--pulso-text-muted);
+}
+
+/* La barra no crece de alto ni se recorta: bajo 1500 px la Biblioteca queda en su ícono y, en la Vista previa, Grabar
+ * escena también (el selector de ancho ocupa su lugar). Bajo 1180 px `tablero.css` deja en su ícono todos los rótulos. */
+@media (max-width: 1500px) {
+  .tablero-barra-biblioteca .tablero-barra-rotulo,
+  .tablero-barra-herramientas:has(.tablero-barra-ancho) .tablero-barra-grabar .tablero-barra-rotulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* --- Escena grabada ---------------------------------------------------------------------- */
+
+.tablero-grabada {
+  position: fixed;
+  z-index: var(--pulso-z-flyout);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  width: 288px;
+  padding: var(--pulso-space-3);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-popover), 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text);
+  animation: pulso-mov-sube var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tablero-grabada-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  min-height: 24px;
+}
+
+.tablero-grabada-titulo {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.tablero-grabada-titulo svg {
+  color: var(--pulso-success-fg);
+}
+
+.tablero-grabada-mini {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  overflow: hidden;
+  border-radius: 6px;
+  box-shadow: 0 0 0 1px var(--pulso-border);
+}
+
+.tablero-grabada-mini.is-esperando {
+  background: var(--pulso-surface-3);
+}
+
+.tablero-grabada-mini .tb-esc-marco {
+  border-radius: 6px;
+}
+
+.tablero-grabada-destino {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.tablero-grabada-acciones {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--pulso-space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-grabada {
+    animation: none;
+  }
+}

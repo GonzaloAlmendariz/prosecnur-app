@@ -8,18 +8,25 @@
 // lienzo e inspector. Un tablero sin páginas recibe la primera al entrar, vacía,
 // y el lienzo dice cómo se llena. Vista previa es un estado de Diseño
 // (`vista=previa`) con la barra de filtros y la página del lector.
+//
+// Una barra para todas las secciones (T7 de la auditoría del editor): un solo
+// estado de guardado, el mismo que la ficha del proyecto, y el modo de la sección
+// en el extremo derecho. Diseño al editar y Recorridos al armar tienen el mismo
+// marco de tres columnas; en ellos desplazan las columnas, no la página.
 // =============================================================================
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { Alert } from "../../../components/Alert";
 import { PageFrame } from "../../../components/PageFrame";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States";
-import { esSeccionTablero, type SeccionTableroId } from "../../../lib/navegacion/catalogos/dashboard";
+import { esSeccionTablero, PESTANA_RECORRIDO_NUEVO, type SeccionTableroId } from "../../../lib/navegacion/catalogos/dashboard";
 import { conFiltroTablero, conNivel, conVistaPreviaTablero } from "../../../lib/navegacion/direccion";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
+import { registerPendingFlush } from "../../../lib/pendingFlushRegistry";
+import { useOptionalProjectShell } from "../../project/ProjectShell";
 import { LayoutTemplate, Pin, RotateCcw } from "../../../vendor/lucide-react";
 import { barraDelModulo } from "./BarraDelModulo";
 import { pestanaDatos, SeccionDatos } from "./datos/SeccionDatos";
@@ -53,11 +60,13 @@ import { rotuloCorto } from "./modelo/rotulos";
 import { resolverPagina } from "./navegacion/pestanasTablero";
 import { useAlcanceTablero } from "./navegacion/useAlcanceTablero";
 import { useAnchoDelTablero } from "./navegacion/useAnchoDelTablero";
+import { columnasDelAncho, useAnchoDeLaVistaPrevia } from "./navegacion/anchoDeLaVistaPrevia";
+import { estadoEnLaBarra } from "./navegacion/estadoDeGuardado";
+import { HerramientasDeDiseno, ModoDeDiseno } from "./navegacion/HerramientasDeDiseno";
 import { BarraExplorando } from "./recorridos/BarraExplorando";
-import { BotonGrabarPaso } from "./recorridos/BotonGrabarPaso";
 import { HerramientasDeRecorridos } from "./recorridos/HerramientasDeRecorridos";
 import { SeccionRecorridos } from "./recorridos/SeccionRecorridos";
-import { useRecorridosStore } from "./estado/useRecorridosStore";
+import { recorridoElegido, useRecorridosStore } from "./estado/useRecorridosStore";
 import { PaginaRender } from "./vista/PaginaRender";
 import { BotonPublicar } from "./publicacion/BotonPublicar";
 import { pestanaPublicacion, SeccionPublicacion } from "./publicacion/SeccionPublicacion";
@@ -68,6 +77,7 @@ import "./lector/publicado/lector.css";
 import "./lector/publicado/tema.css";
 import "./estilos/botonBase.css";
 import "./tablero.css";
+import "./navegacion/marco.css";
 
 const SIN_FILTRO: readonly Filtro[] = [];
 
@@ -115,7 +125,6 @@ export default function TableroModulo() {
   const puedeDeshacer = useTableroStore((s) => s.historial.atras.length > 0);
   const puedeRehacer = useTableroStore((s) => s.historial.adelante.length > 0);
   const seleccion = useSeleccionStore((s) => s.ids);
-  const bibliotecaAbierta = useSeleccionStore((s) => s.bibliotecaAbierta);
   const navigate = useNavigate();
   const { pathname, search } = useLocation();
 
@@ -205,7 +214,10 @@ export default function TableroModulo() {
     interacciones.filtros.porBloque,
     basesDelPedido,
   );
-  const { columnas, movimientoReducido } = useAnchoDelTablero();
+  const { columnas: columnasDeLaVentana, movimientoReducido } = useAnchoDelTablero();
+  // Vista previa a otro ancho (E16): la rejilla se reacomoda como en una tableta o un teléfono.
+  const anchoDeLaVistaPrevia = useAnchoDeLaVistaPrevia((s) => s.ancho);
+  const columnas = vistaPrevia ? columnasDelAncho(anchoDeLaVistaPrevia, columnasDeLaVentana) : columnasDeLaVentana;
   // Del tablero al foco y de vuelta: "Foco" y "Presentar desde aquí" en cada bloque de la Vista previa.
   const salaDeLaPagina = useSalaDeLaVistaPrevia({ activo: vistaPrevia, tablero: documento, pagina, contenedor: interacciones.contenedor, movimientoReducido });
   // Contornos de los mapas, con el territorio guardado (el que lee el motor), solo si la página tiene un mapa.
@@ -297,6 +309,30 @@ export default function TableroModulo() {
         ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" && (seccion !== "recorridos" || !calculandoLaminas)
         : seccion !== "diseno" || (pagina !== null && !calculando && geo !== undefined && cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial"))));
 
+  // Un solo estado de guardado (E17): el de la ficha del proyecto. Un cambio del tablero hecho después del último
+  // guardado del proyecto cuenta como sin guardar aunque la ficha todavía no haya vuelto a preguntar.
+  const proyecto = useOptionalProjectShell()?.project ?? null;
+  const ultimoGuardado = proyecto?.status.last_saved_at ?? null;
+  const [cambioSinGuardar, setCambioSinGuardar] = useState(false);
+  useEffect(() => {
+    if (estadoDeGuardado === "pendiente" || estadoDeGuardado === "guardando") setCambioSinGuardar(true);
+  }, [estadoDeGuardado]);
+  useEffect(() => setCambioSinGuardar(false), [ultimoGuardado]);
+  const estadoVisible = estadoEnLaBarra(estadoDeGuardado, proyecto ? proyecto.status.dirty || cambioSinGuardar : null);
+  // Guardar el proyecto espera el cambio del tablero que todavía va camino de la sesión.
+  useEffect(() => registerPendingFlush(() => useTableroStore.getState().guardarAhora()), []);
+  // La ficha del proyecto se entera en cuanto el tablero escribió, sin esperar su consulta periódica.
+  const estadoAnterior = useRef(estadoDeGuardado);
+  useEffect(() => {
+    if (estadoAnterior.current === "guardando" && estadoDeGuardado !== "guardando") window.dispatchEvent(new Event("pulso:project-status-changed"));
+    estadoAnterior.current = estadoDeGuardado;
+  }, [estadoDeGuardado]);
+
+  // Diseño al editar y Recorridos al armar comparten el marco de tres columnas (K3): desplazan las columnas, no la
+  // página, y al pasar de uno al otro el marco se queda quieto (`navegacion/marco.css`).
+  const recorridoAbierto = seccion === "recorridos" && documento && pestana !== PESTANA_RECORRIDO_NUEVO ? recorridoElegido(documento, pestana).recorrido : null;
+  const enMarco = (seccion === "diseno" && pagina !== null && !vistaPrevia) || (!alcance.vistaPrevia && Boolean(recorridoAbierto?.pasos.length));
+
   const notices = estadoDeGuardado === "conflicto" ? (
     <Alert
       kind="warn"
@@ -307,11 +343,11 @@ export default function TableroModulo() {
         </PulsoButton>
       )}
     >
-      <strong>El tablero cambió.</strong> Otra ventana aplicó otra versión desde que lo abriste; lo que cambiaste aquí no se aplicó.
+      <strong>El tablero cambió.</strong> Otra ventana guardó otra versión desde que lo abriste; lo que cambiaste aquí no se guardó.
     </Alert>
   ) : estadoDeGuardado === "error" && errorDeGuardado && pagina ? (
     <Alert kind="error">
-      <strong>No se pudieron aplicar los cambios.</strong> {errorDeGuardado}
+      <strong>No se pudieron guardar los cambios.</strong> {errorDeGuardado}
     </Alert>
   ) : basesDelEstudio.sinFijar ? (
     // Varias bases y ninguna fijada: el tablero calcula con la que esté activa en Analítica y no se puede publicar.
@@ -385,7 +421,7 @@ export default function TableroModulo() {
     cuerpo = <LoadingBlock label="Abriendo el tablero" />;
   } else {
     // La entrada a los recorridos va al final de la fila de las pestañas, como en el tablero publicado.
-    cuerpo = (
+    const editor = (
       <ConExtremoDePestanas extremo={vistaPrevia ? <EntradaDeRecorridos recorridos={documento.recorridos} alAbrir={abrirRecorrido} /> : null}>
       <EditorDiseno
         tablero={documento}
@@ -468,37 +504,48 @@ export default function TableroModulo() {
       </EditorDiseno>
       </ConExtremoDePestanas>
     );
+    // La Vista previa a otro ancho (E16) va en un marco de ese ancho; al editar, el editor va directo en el cuerpo.
+    cuerpo = vistaPrevia ? <div className="tablero-ancho-lector" data-ancho={anchoDeLaVistaPrevia}>{editor}</div> : editor;
   }
 
+  const vistaDeLaMiniatura = { rotulo, activa: basesDeLaVista.activa ?? null, categorias, imagenes, geo, errorDeGeo, listas };
   return (
     <PageFrame
       title="Dashboard"
       headerMode="sr-only"
       layout="canvas"
-      scrollOwner="page"
-      className="tablero-modulo"
+      scrollOwner={enMarco ? "panels" : "page"}
+      className={enMarco ? "tablero-modulo tablero-modulo--marco" : "tablero-modulo"}
       resetScrollKey={`${seccion}/${pagina?.id ?? ""}`}
       auditReady={listo ? "tablero" : false}
       chrome={barraDelModulo({
         titulo: documento ? documento.identidad.titulo : null,
-        estadoDeGuardado,
-        enDiseno: seccion === "diseno" && pagina !== null,
+        estado: estadoVisible,
+        tituloEditable: seccion === "diseno" && pagina !== null,
         conHistorial: (seccion === "diseno" && pagina !== null) || ((seccion === "datos" || seccion === "recorridos") && documento !== null),
-        vistaPrevia,
-        onVistaPrevia: alcance.ponerVistaPrevia,
-        onGuardarDeNuevo: () => void useTableroStore.getState().guardarAhora(),
+        onReintentar: () => void useTableroStore.getState().guardarAhora(),
         onTitulo: titularTablero,
         puedeDeshacer,
         puedeRehacer,
         onDeshacer: () => useTableroStore.getState().deshacer(),
         onRehacer: () => useTableroStore.getState().rehacer(),
-        bibliotecaAbierta,
-        onBiblioteca: () => useSeleccionStore.getState().alternarBiblioteca(),
-        // La acción principal de la sección, en el mismo lugar: Presentar en Recorridos, Publicar en Publicación.
-        herramientasPropias: seccion === "recorridos" && documento?.paginas.length ? <HerramientasDeRecorridos /> : seccion === "publicacion" && documento ? <BotonPublicar /> : undefined,
-        // Grabar paso (E7): la vista actual, en Diseño o en Vista previa, pasa a ser una lámina del recorrido.
-        herramientasDeDiseno: seccion === "diseno" && pagina ? (
-          <BotonGrabarPaso pagina={pagina} filtro={filtro} foco={!vistaPrevia && seleccion.length === 1 ? seleccion[0] : null} />
+        // Grabar escena (K4): la vista actual, en Diseño o en Vista previa, pasa a ser una escena de un recorrido.
+        herramientas: seccion === "diseno" && pagina ? (
+          <HerramientasDeDiseno
+            pagina={pagina}
+            vistaPrevia={vistaPrevia}
+            filtro={filtro}
+            foco={!vistaPrevia && seleccion.length === 1 ? seleccion[0] : vistaPrevia ? foco : null}
+            vista={vistaDeLaMiniatura}
+          />
+        ) : undefined,
+        // El modo de la sección, en el extremo derecho: Presentar queda en el mismo sitio en Diseño y en Recorridos.
+        modo: seccion === "diseno" && pagina ? (
+          <ModoDeDiseno vistaPrevia={vistaPrevia} onVistaPrevia={alcance.ponerVistaPrevia} bloques={vistaPrevia ? (foco ? [foco] : []) : seleccion} />
+        ) : seccion === "recorridos" && documento?.paginas.length ? (
+          <HerramientasDeRecorridos />
+        ) : seccion === "publicacion" && documento ? (
+          <BotonPublicar />
         ) : undefined,
       })}
       notices={notices}

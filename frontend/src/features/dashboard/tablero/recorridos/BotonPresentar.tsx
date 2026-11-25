@@ -1,36 +1,48 @@
 /**
- * "Presentar" en la barra del módulo cuando la sección es Recorridos (prototipo aprobado,
- * captura `22-v16-rec-editor`): abre `?panel=presentar`, que presenta el recorrido abierto
- * desde la lámina elegida. Sin un recorrido con láminas, apagado.
+ * "Presentar" en la barra del módulo cuando la sección es Diseño (auditoría del editor, K1: "Presentar también en
+ * Diseño, desde la escena del bloque seleccionado"). Con un bloque elegido que está en una escena, la presentación
+ * empieza en esa escena; si no, en el recorrido abierto por última vez, desde la escena que se vio (como en
+ * Recorridos). La presentación es la de Recorridos (`?panel=presentar`); "Atrás" vuelve a Diseño. Sin escenas, apagado.
+ *
+ * En Recorridos, "Presentar" es la tercera posición del control "Armar, Leer, Presentar" (`ModoDeRecorridos`), en el
+ * mismo extremo de la barra.
  */
 
-import { useLocation, useNavigate } from "react-router-dom";
+import { useNavigate } from "react-router-dom";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { PANEL_PRESENTAR_RECORRIDO, PESTANA_RECORRIDO_NUEVO } from "../../../../lib/navegacion/catalogos/dashboard";
-import { searchConPanel } from "../../../../lib/navegacion/paneles";
-import { useSeccion } from "../../../../lib/navegacion/useDireccion";
 import { Play } from "../../../../vendor/lucide-react";
-import { recorridoElegido } from "../estado/useRecorridosStore";
+import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { useTableroStore } from "../estado/useTableroStore";
+import { direccionParaPresentar, dondePresentar } from "./presentarDesdeDiseno";
 
-export function BotonPresentar() {
+export function BotonPresentar({ bloques }: { bloques: readonly string[] }) {
   const documento = useTableroStore((s) => s.documento);
-  const { pestana } = useSeccion("dashboard");
-  const { pathname, search } = useLocation();
+  const ultimo = useRecorridosStore((s) => s.ultimoRecorrido);
+  const ultimaEscena = useRecorridosStore((s) => s.ultimaLamina);
   const navigate = useNavigate();
-  const recorrido = documento && pestana !== PESTANA_RECORRIDO_NUEVO ? recorridoElegido(documento, pestana).recorrido : null;
-  const puede = Boolean(recorrido && recorrido.pasos.length);
+  const donde = documento ? dondePresentar(documento, bloques, ultimo, ultimaEscena) : null;
+  const recorrido = donde ? documento?.recorridos.find((r) => r.id === donde.recorrido) : undefined;
+  const numero = donde && recorrido ? recorrido.pasos.findIndex((p) => p.id === donde.escena) + 1 : 0;
+  const ayuda = !donde || !recorrido
+    ? "Todavía no hay escenas que presentar"
+    : donde.porBloque || numero > 1
+      ? `Presentar ${recorrido.nombre} desde la escena ${numero}`
+      : `Presentar ${recorrido.nombre}`;
   return (
     <PulsoButton
-      variant="primary"
+      variant="secondary"
       size="sm"
-      className="tablero-barra-presentar"
-      disabled={!puede}
-      onClick={() => navigate(`${pathname}${searchConPanel(search, PANEL_PRESENTAR_RECORRIDO)}`, { replace: true })}
+      className="tablero-barra-herramienta tablero-barra-presentar"
+      aria-label="Presentar"
+      disabled={!donde}
+      ayuda={ayuda}
+      onClick={() => {
+        if (donde) navigate(direccionParaPresentar(donde));
+      }}
     >
       <Play size={15} aria-hidden="true" />
-      Presentar
+      <span className="tablero-barra-rotulo">Presentar</span>
     </PulsoButton>
   );
 }

@@ -1,14 +1,17 @@
 /* Vista de armado de un recorrido (recorridos por escenas). Geometría copiada del prototipo aprobado
  * (tmp/revamp-recorridos/css/3-vistas.css, `.armar*`, `.guion-*`, `.panel-cab`, `.grupo`, `.plano`, `.esquema*`,
- * `.elem*`): guion de 216 px, escenario al centro y panel de 316 px, separados por un hueco; el guion y el panel son
- * tarjetas que llegan al pie de la ventana y desplazan por dentro; el escenario se ajusta a su zona en 16:9.
+ * `.elem*`): guion a la izquierda, escenario al centro y panel a la derecha, separados por un hueco; el guion y el
+ * panel son tarjetas que llegan al pie de la ventana y desplazan por dentro; el escenario se ajusta a su zona en 16:9.
+ * Las columnas miden lo mismo que la biblioteca y el inspector de Diseño (280 y 320 px; el panel, 296 bajo 1280), con
+ * el mismo hueco, para que cambiar de sección no mueva nada (K3 de la auditoría del editor;
+ * `navegacion/mismoMarco.contract.test.ts`).
  * Los grupos del panel son las secciones del inspector de Diseño (`inspector.css`). Solo tokens de la casa. */
 
 .tablero-arm {
   /* Alto de las tres cabeceras (guion, escenario y panel, la única de dos líneas): comparten su borde inferior. */
   --arm-cab: 48px;
   display: grid;
-  grid-template-columns: 216px minmax(0, 1fr) 316px;
+  grid-template-columns: 280px minmax(0, 1fr) 320px;
   gap: var(--pulso-space-3);
   /* El piso es menor que el alto que queda a 1024x600 (unos 396 px): con 400 la vista pasaba 4 px el marco de la
      página y aparecía un tercer desplazamiento junto al del guion y el del panel. */
@@ -880,14 +883,13 @@
 
 @media (max-width: 1279px) {
   .tablero-arm {
-    grid-template-columns: 172px minmax(0, 1fr) 284px;
-    gap: var(--pulso-space-2);
+    grid-template-columns: 172px minmax(0, 1fr) 296px;
   }
 }
 
 @media (max-width: 1100px) {
   .tablero-arm {
-    grid-template-columns: 148px minmax(0, 1fr) 272px;
+    grid-template-columns: 148px minmax(0, 1fr) 296px;
   }
 
   .tablero-arm-esquemas,

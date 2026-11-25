@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
 /**
  * La lectura de un recorrido en la app es la del tablero publicado (inventario a tres bandas, A2): la misma barra
  * (`envoltura/BarraDelRecorrido`, "Volver al tablero" y "Presentar" en el mismo sitio) y el mismo texto, sin "Explorar el
- * tablero" bajo cada apartado. En la lectura, "Presentar" sale de la barra del módulo para no estar dos veces.
+ * tablero" bajo cada apartado. En la barra del módulo, Recorridos lleva el control "Armar, Leer, Presentar" (T7 de la
+ * auditoría del editor): "Presentar" es una posición del control, en el mismo sitio en las tres, y no un botón suelto.
  */
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -25,7 +26,10 @@ describe("lectura del recorrido en la app", () => {
     expect(lectura).not.toContain("alExplorar");
   });
 
-  it("la barra del módulo no repite Presentar en la lectura", () => {
-    expect(leer("HerramientasDeRecorridos.tsx")).toMatch(/vistaPrevia && conLaminas \? null : <BotonPresentar \/>/);
+  it("la barra del módulo lleva el control de modo y no un botón Presentar aparte", () => {
+    const herramientas = leer("HerramientasDeRecorridos.tsx");
+    expect(herramientas).toContain("<ModoDeRecorridos />");
+    expect(herramientas).not.toContain("BotonPresentar");
+    expect(leer("ModoDeRecorridos.tsx")).toMatch(/\["armar", "Armar"[\s\S]*\["leer", "Leer"[\s\S]*\["presentar", "Presentar"/);
   });
 });

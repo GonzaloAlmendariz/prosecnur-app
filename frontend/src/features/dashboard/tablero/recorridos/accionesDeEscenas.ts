@@ -132,31 +132,42 @@ export function graficoPropioQuitado(recorrido: string, paso: string, id: string
 // --- Grabar escena desde Diseño o Vista previa -----------------------------------------------------
 
 /** Lo que deja "Grabar escena": el recorrido (nuevo o el abierto), su nombre, la primera escena grabada y su número. */
-export type EscenaGrabada = { recorrido: string; nombre: string; escena: string; numero: number };
+export type EscenaGrabada = { recorrido: string; nombre: string; escena: string; numero: number; escenas: string[] };
+
+/** `destino` que pide un recorrido nuevo para la escena. */
+export const DESTINO_NUEVO = "nuevo";
+
+/** El recorrido al que va la escena: el pedido, el abierto por última vez o el primero; `null` si hay que crear uno. */
+export function destinoDeLaEscena(t: Pick<Tablero, "recorridos">, pedido: string | null, ultimo: string | null): Recorrido | null {
+  if (pedido === DESTINO_NUEVO) return null;
+  return t.recorridos.find((r) => r.id === pedido) ?? t.recorridos.find((r) => r.id === ultimo) ?? t.recorridos[0] ?? null;
+}
 
 /**
  * "Grabar escena": los bloques elegidos (uno o varios) y el filtro puesto pasan a ser una escena al final del
- * recorrido abierto por última vez; sin recorridos, se crea uno. Un solo paso de deshacer.
+ * recorrido `destino` (por omisión, el abierto por última vez); sin recorridos o con `DESTINO_NUEVO`, se crea uno. Un
+ * solo paso de deshacer.
  */
-export function grabarEscena(pagina: Pagina, filtro: readonly Filtro[], ids: readonly string[], datos: DatosParaProponer): EscenaGrabada | null {
+export function grabarEscena(pagina: Pagina, filtro: readonly Filtro[], ids: readonly string[], datos: DatosParaProponer, destino: string | null = null): EscenaGrabada | null {
   const ultimo = useRecorridosStore.getState().ultimoRecorrido;
   return conDocumento((doc0) => {
     let doc = doc0;
-    let destino: Recorrido | null = doc.recorridos.find((r) => r.id === ultimo) ?? doc.recorridos[0] ?? null;
-    if (!destino) {
+    let elegido = destinoDeLaEscena(doc, destino, ultimo);
+    if (!elegido) {
       const nuevo = crearRecorrido(doc, {});
       doc = nuevo.documento;
-      destino = doc.recorridos.find((r) => r.id === nuevo.id) ?? null;
+      elegido = doc.recorridos.find((r) => r.id === nuevo.id) ?? null;
     }
-    if (!destino) return { documento: doc0, valor: null };
-    let primera = "";
+    if (!elegido) return { documento: doc0, valor: null };
+    const escenas: string[] = [];
     for (const e of escenasGrabadas(doc, pagina, filtro, ids, datos)) {
-      const r = insertarEscena(doc, destino.id, e, null);
+      const r = insertarEscena(doc, elegido.id, e, null);
       doc = r.documento;
-      if (!primera) primera = r.id;
+      escenas.push(r.id);
     }
-    const final = doc.recorridos.find((r) => r.id === destino?.id);
+    const primera = escenas[0] ?? "";
+    const final = doc.recorridos.find((r) => r.id === elegido?.id);
     const numero = final ? final.pasos.findIndex((p) => p.id === primera) + 1 : 0;
-    return { documento: doc, valor: { recorrido: destino.id, nombre: destino.nombre, escena: primera, numero } };
+    return { documento: doc, valor: { recorrido: elegido.id, nombre: elegido.nombre, escena: primera, numero, escenas } };
   });
 }

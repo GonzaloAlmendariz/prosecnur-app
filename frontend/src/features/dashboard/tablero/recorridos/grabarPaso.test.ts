@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { bloqueDePrueba } from "../bloques/pruebaDeBloques";
 import type { Pagina } from "../modelo/tipos";
-import { bloqueQueSeGraba, escenasGrabadas, maquetaParaBloque, pasosGrabados } from "./grabarPaso";
+import { bloqueQueSeGraba, enumerar, escenasGrabadas, LARGO_DEL_TITULAR_DE_VARIOS, maquetaParaBloque, pasosGrabados, titularDeVarios } from "./grabarPaso";
 import { idsQueSeGraban } from "./BotonGrabarPaso";
 import { validarEscena } from "../modelo/validarEscena";
 import { insertarEscena } from "../modelo/operacionesDeEscenas";
@@ -72,7 +72,8 @@ describe("Grabar escena (recorridos por escenas)", () => {
     const dos = escenasGrabadas(t, panorama, [], ["b_informacion", "b_sexo"], datos)[0];
     expect(dos.composicion).toBe("dos-lado");
     expect(dos.encuadre.bloques.map((x) => x.bloque)).toEqual(["b_sexo", "b_informacion"]);
-    expect(dos.titular).toBe(panorama.nombre.trim());
+    expect(dos.titular).not.toBe(panorama.nombre.trim());
+    expect(dos.titular).toMatch(/^\S.* y \S/);
     const tres = escenasGrabadas(t, panorama, [], ["b_sexo", "b_confianza", "b_informacion"], datos)[0];
     expect(tres.composicion).toBe("tres-principal");
     const cuatro = escenasGrabadas(t, panorama, [], ["b_sexo", "b_confianza", "b_informacion", "b_mapa"], datos)[0];
@@ -80,6 +81,22 @@ describe("Grabar escena (recorridos por escenas)", () => {
     const cinco = escenasGrabadas(t, panorama, [], ["b_cifras", "b_sexo", "b_confianza", "b_informacion", "b_mapa"], datos)[0];
     expect(cinco.composicion).toBe("pagina");
     for (const e of [dos, tres, cuatro, cinco]) vale({ ...e, id: "s-nueva" });
+  });
+
+  it("el titular de dos o tres bloques nombra sus preguntas; con cuatro o más, la página (K4)", () => {
+    const de = (ids: string[]) => panorama.bloques.filter((b) => ids.includes(b.id));
+    const dos = titularDeVarios(t, panorama, de(["b_sexo", "b_informacion"]));
+    expect(dos).not.toBe(panorama.nombre.trim());
+    expect(dos.split(" y ")).toHaveLength(2);
+    expect(titularDeVarios(t, panorama, de(["b_sexo", "b_confianza", "b_informacion"]))).toMatch(/, .+ y /);
+    expect(titularDeVarios(t, panorama, de(["b_cifras", "b_sexo", "b_confianza", "b_informacion"]))).toBe(panorama.nombre.trim());
+    expect(dos.length).toBeLessThanOrEqual(LARGO_DEL_TITULAR_DE_VARIOS);
+  });
+
+  it("enumera con coma e y, con minúscula en medio salvo una sigla", () => {
+    expect(enumerar(["Sexo"])).toBe("Sexo");
+    expect(enumerar(["Sexo", "Nivel educativo"])).toBe("Sexo y nivel educativo");
+    expect(enumerar(["Sexo", "Edad", "NSE"])).toBe("Sexo, edad y NSE");
   });
 
   it("se agrega al final del recorrido con un id libre", () => {
