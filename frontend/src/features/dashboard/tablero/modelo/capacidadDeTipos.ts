@@ -33,8 +33,8 @@
  * Archivo puro: no calcula ninguna cifra ni mira el documento; recibe el tipo, la celda y las cantidades.
  */
 
-import { CATALOGO } from "./catalogo";
-import { TIPOS_BLOQUE, type TipoBloque } from "./tipos";
+import { CATALOGO, CATALOGO_DE_RESUMENES, type Resumen } from "./catalogo";
+import { BRECHA_GRUPOS, TIPOS_BLOQUE, type TipoBloque } from "./tipos";
 
 /**
  * Lo que un bloque dibuja en cantidad, contado en lo que publica el motor: `opciones` de respuesta de la pregunta (o de
@@ -168,6 +168,51 @@ export function ofertaDeTipos(tipos: readonly TipoBloque[], celda: Celda | null,
     const v = veredicto(tipo, celda, cantidades);
     return { tipo, causa: v.cabe ? null : v.causa };
   });
+}
+
+/**
+ * Capacidad de los gráficos de resumen (`CATALOGO_DE_RESUMENES`), aparte porque no son un tipo de R. De dónde sale cada
+ * límite:
+ * - Brecha entre grupos, de 2 a 4 grupos: `TABLERO_BRECHA_GRUPOS` del motor (pregunta 4 del diseño, opción A). Con más
+ *   o con menos el motor no calcula la diferencia (`brecha_no_calculada`) y el bloque pasa a mapa de calor con las
+ *   mismas cifras de cada grupo (o, sin varias preguntas, a cruce). 4 columnas: el prototipo la dibuja en un tercio de
+ *   página con el rótulo sobre el eje.
+ * - Pregunta filtro y subpregunta, hasta 3 grupos: con más, las dos partes en barras pegadas no se leen (diseño, ficha
+ *   "Pregunta filtro y subpregunta"). Sin alternativa: lo dice en su marco. 4 columnas, con la filtro arriba como una
+ *   barra partida y la subpregunta abajo; 6 filas de alto, porque son dos preguntas.
+ */
+export const CAPACIDAD_DE_RESUMENES: Readonly<Record<Resumen, CapacidadDeTipo>> = {
+  brecha: {
+    minAncho: CATALOGO_DE_RESUMENES.brecha.minAncho,
+    minAlto: CATALOGO_DE_RESUMENES.brecha.minAlto,
+    orientacion: "horizontal",
+    topes: { grupos: { minimo: BRECHA_GRUPOS.minimo, maximo: BRECHA_GRUPOS.maximo, causa: `De ${BRECHA_GRUPOS.minimo} a ${BRECHA_GRUPOS.maximo} grupos en una brecha entre grupos.` } },
+    siExcede: "mapa_calor",
+    siNoCabe: null,
+    causaDeTamano: "La brecha entre grupos necesita más espacio.",
+  },
+  salto: {
+    minAncho: CATALOGO_DE_RESUMENES.salto.minAncho,
+    minAlto: CATALOGO_DE_RESUMENES.salto.minAlto,
+    orientacion: "horizontal",
+    topes: { grupos: { maximo: 3, causa: "Hasta 3 grupos en una pregunta filtro con su subpregunta." } },
+    siExcede: null,
+    siNoCabe: null,
+    causaDeTamano: "La pregunta filtro y su subpregunta necesitan más espacio.",
+  },
+};
+
+/** El veredicto de un gráfico de resumen: primero la cantidad, después el tamaño, como `veredicto`. */
+export function veredictoDeResumen(resumen: Resumen, celda: Celda | null, cantidades: Cantidades = {}): Veredicto {
+  const c = CAPACIDAD_DE_RESUMENES[resumen];
+  for (const d of DIMENSIONES) {
+    const tope = c.topes[d];
+    const n = cantidades[d];
+    if (!tope || n === undefined) continue;
+    if ((tope.maximo !== undefined && n > tope.maximo) || (tope.minimo !== undefined && n < tope.minimo)) return { cabe: false, por: d, causa: tope.causa, alternativa: c.siExcede };
+  }
+  if (!celda || (celda.ancho >= c.minAncho && celda.alto >= c.minAlto)) return SI;
+  return { cabe: false, por: "tamano", causa: c.causaDeTamano, alternativa: c.siNoCabe };
 }
 
 export type RespuestaAlAchicar =

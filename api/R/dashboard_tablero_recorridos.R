@@ -78,7 +78,7 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
       vapply(info$opciones %||% list(), function(o) as.character(o$codigo), "")
     })), vapply(q$comparar_bases, `[[`, "", "base_datos"), if (identical(q$medida, "promedio")) "promedio")))
   }
-  vars <- unique(c(as.character(unlist(q$variables)),
+  vars <- unique(c(as.character(unlist(q$variables)), q$salto$subpregunta,
                    as.character(unlist(lapply(q$items %||% list(), `[[`, "variables")))))
   segmento <- q$cruce
   territorio <- documento$territorio

@@ -226,7 +226,23 @@ export type Consulta = {
   base_datos: string | null;
   /** La misma pregunta en varias bases, de 2 a 12 (15.5). Solo aparece si el bloque compara. */
   comparar_bases?: BaseComparada[];
+  /**
+   * Brecha entre grupos (`dashboard_tablero_brecha.R`): el motor publica la diferencia en puntos entre los grupos del
+   * cruce. Solo aparece si se pide, y exige `cruce`.
+   */
+  brecha?: true;
+  /** Pregunta filtro con su subpregunta (`dashboard_tablero_salto.R`). `variables` es solo la pregunta filtro. */
+  salto?: SaltoDeConsulta;
 };
+
+/** La subpregunta y la respuesta de la pregunta filtro que la habilita (una sola, por ahora). */
+export type SaltoDeConsulta = {
+  subpregunta: string;
+  habilita: string[];
+};
+
+/** `TABLERO_BRECHA_GRUPOS` de R: la diferencia entre grupos se calcula con 2 a 4 grupos. */
+export const BRECHA_GRUPOS = { minimo: 2, maximo: 4 } as const;
 
 export type Bloque = {
   id: string;
@@ -613,6 +629,76 @@ export type Resultado = {
    * un resultado anterior.
    */
   sin_respuesta_en_cruce?: SinRespuestaEnCruce;
+  /**
+   * Con `brecha` en la consulta (`dashboard_tablero_brecha.R`). En un cruce de una pregunta (o en cada parte), los
+   * grupos y las filas con su diferencia; arriba de un resultado con partes, solo `orden`. Ausente si no se pidió.
+   */
+  brecha?: BrechaDelResultado;
+  /** Con `salto` en la consulta (`dashboard_tablero_salto.R`): quiénes habilitan la subpregunta y los casos fuera del salto. */
+  salto?: SaltoDelResultado;
+};
+
+/** Cómo resta el motor: dos grupos, el primero menos el segundo (con signo); tres o cuatro, el mayor menos el menor. */
+export type CalculoDeBrecha = "primero_menos_segundo" | "mayor_menos_menor";
+
+/**
+ * Estado de una fila de la brecha: el peor de sus celdas. Solo `publicable` lleva `puntos` y `porcentajes`; `error` lo
+ * pone el normalizador ante un estado que esta versión no conoce.
+ */
+export type EstadoDeBrecha = "publicable" | "suprimida" | "base_insuficiente" | "sin_casos" | "error";
+
+/**
+ * Una fila de la brecha: una opción o una agrupación de la pregunta. `porcentajes` (de 0 a 100, ya redondeados a un
+ * decimal, uno por grupo en el orden de `grupos`) y `puntos` (diferencia en puntos porcentuales, ya redondeada) son
+ * los que restó el motor: se escriben tal como llegan. No es la escala de `Celda.valor` (de 0 a 1), y `puntos` no es
+ * la `diferencia` de una celda frente al total.
+ */
+export type FilaDeBrecha = {
+  codigo: string | null;
+  etiqueta: string;
+  tipo: "opcion" | "agrupacion";
+  porcentajes: (number | null)[];
+  puntos: number | null;
+  estado: EstadoDeBrecha;
+};
+
+/** Por cada fila (opción o agrupación), las claves de las partes de mayor a menor diferencia absoluta. */
+export type OrdenDeBrecha = {
+  tipo: "opcion" | "agrupacion";
+  codigo: string | null;
+  etiqueta: string;
+  claves: string[];
+};
+
+export type BrechaDelResultado = {
+  /** Los grupos del cruce, en su orden. Vacío arriba de un resultado con partes. */
+  grupos: { codigo: string; etiqueta: string }[];
+  /** `null`: un cálculo que esta versión no conoce (las cifras se escriben igual, con `sentido`). */
+  calculo: CalculoDeBrecha | null;
+  /** Qué se resta, en palabras: "Sí menos No", "El grupo mayor menos el menor". */
+  sentido: string;
+  filas: FilaDeBrecha[];
+  /** Solo arriba de un resultado con partes. */
+  orden: OrdenDeBrecha[];
+};
+
+/** Una celda de la pregunta filtro con la respuesta que habilita, con la base de la subpregunta escrita por el motor. */
+export type CeldaQueHabilita = Celda & {
+  /** "Solo quienes respondieron "Sí": 37 casos (2.9 % del total)"; con grupos, "del grupo". */
+  texto: string;
+};
+
+export type SaltoDelResultado = {
+  /** La pregunta filtro. */
+  variable: string;
+  subpregunta: string;
+  /** Las respuestas que habilitan la subpregunta y sus rótulos. */
+  codigos: string[];
+  etiquetas: string[];
+  /** Una celda por grupo (o una sola sin cruce). */
+  habilitan: CeldaQueHabilita[];
+  /** Casos que respondieron la subpregunta sin haberla habilitado: no se cuentan. `null` si no llegó. */
+  fuera_del_salto: number | null;
 };
 
 /** Estado de `sin_respuesta_en_cruce`: solo `publicable` trae `casos`. */

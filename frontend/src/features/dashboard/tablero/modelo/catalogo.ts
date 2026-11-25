@@ -101,6 +101,37 @@ export function puedeCambiar(desde: TipoBloque, hacia: TipoBloque): boolean {
   return CATALOGO[desde].cambiaA.includes(hacia);
 }
 
+/**
+ * Gráficos de resumen (diseño `docs/qa/diseno-graficos-de-resumen-2026-11-25.md`). No son un tipo de R: son un bloque de
+ * un tipo de la lista (`tipo`, con el que se guarda) cuya consulta pide al motor la diferencia entre grupos (`brecha`) o
+ * la subpregunta de un salto (`salto`). La galería los ofrece por su nombre; el bloque se reconoce por su consulta.
+ */
+export const RESUMENES = ["brecha", "salto"] as const;
+export type Resumen = (typeof RESUMENES)[number];
+
+export type EntradaDeResumen = Omit<EntradaDeCatalogo, "tipo" | "cambiaA" | "territorio" | "conConsulta"> & {
+  resumen: Resumen;
+  /** Tipo con que se guarda el bloque y medida de su consulta al crearlo. */
+  tipo: TipoBloque;
+  medida: Medida;
+};
+
+export const CATALOGO_DE_RESUMENES: Readonly<Record<Resumen, EntradaDeResumen>> = {
+  // Una fila por pregunta de la batería y un punto por grupo: la consulta de un mapa de calor (varias preguntas, `cruce`)
+  // con `brecha`. Con más grupos de los que admite pasa a mapa de calor con las mismas cifras.
+  brecha: { resumen: "brecha", tipo: "mapa_calor", medida: "cruce", familia: "Comparaciones", nombre: "Brecha entre grupos", ancho: 8, alto: 7, minAncho: 4, minAlto: 5, acepta: ["escala", "unica"] },
+  // La pregunta filtro (una opción) como unas barras, con `salto` para la subpregunta.
+  salto: { resumen: "salto", tipo: "barras", medida: "frecuencia", familia: "Distribuciones", nombre: "Pregunta filtro y subpregunta", ancho: 8, alto: 7, minAncho: 4, minAlto: 6, acepta: ["unica"] },
+};
+
+/** El gráfico de resumen de un bloque, por su consulta; `null` si es un bloque de su tipo sin más. */
+export function resumenDe(bloque: { consulta: { brecha?: true; salto?: unknown } | null }): Resumen | null {
+  const q = bloque.consulta;
+  if (!q) return null;
+  if (q.salto) return "salto";
+  return q.brecha === true ? "brecha" : null;
+}
+
 /** Ancho y alto dentro de los mínimos del tipo y de la rejilla. */
 export function tamanoPermitido(tipo: TipoBloque, ancho: number, alto: number): { ancho: number; alto: number } {
   const e = CATALOGO[tipo];

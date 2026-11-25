@@ -1,0 +1,160 @@
+/* Gráficos de resumen: Brecha entre grupos (`BrechaEntreGrupos.tsx`) y Pregunta filtro y subpregunta
+   (`FiltroYSubpregunta.tsx`), con la geometría del prototipo (`tmp/revamp-resumen/js/dibujos-prioritarios.js`): puntos
+   de 0.95 em, hilo de 4 px, pista de 1.5 px, filas que se reparten el alto hasta un tope; barras de 1.1 em sobre su pista
+   de 0 a 100 %. Solo variables del tablero (`--tb-*`) y tokens de la casa (`--pulso-*`). */
+
+/* --- Brecha entre grupos ------------------------------------------------------------------------------------------ */
+/* Se encoge hasta el mínimo de sus filas (más la leyenda, la cabecera y las marcas del eje) y no por debajo: si no
+   caben, la caja del bloque las recorre (C4) y nada se monta sobre ellas. */
+.tb-brecha {
+  flex: 100 1 auto;
+  min-height: calc(var(--tb-filas, 5) * clamp(1.9em, calc(22em / var(--tb-filas, 5)), 2.4em) + 7.5em);
+  display: grid;
+  grid-template-rows: auto auto repeat(var(--tb-filas, 5), minmax(clamp(1.9em, calc(22em / var(--tb-filas, 5)), 2.4em), 4.2em)) auto;
+  /* Centrado solo si cabe: si las filas pasan el alto, empiezan arriba y la caja del bloque las recorre (C4). */
+  align-content: safe center;
+  font-size: var(--pulso-type-body-size);
+  color: var(--tb-texto);
+}
+.tb-brecha-leyenda,
+.tb-brecha-cab,
+.tb-brecha-fila,
+.tb-brecha-pie { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+
+/* Leyenda: cada grupo con su forma, su nombre y sus casos, como en los puntos comparados. */
+.tb-brecha-leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 10px; }
+.tb-brecha-ley { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tb-brecha-ley > b { font-weight: var(--pulso-weight-semibold); }
+.tb-brecha-ley > small { margin-left: -6px; font-size: inherit; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
+.tb-brecha-ley-marca { width: 0.95em; height: 0.95em; flex: none; }
+
+/* Cabecera de la tabla: el nombre de cada grupo con sus casos y la columna de la diferencia. */
+.tb-brecha-cab { align-items: end; padding-bottom: 6px; margin-bottom: 2px; box-shadow: inset 0 -1px 0 var(--tb-borde); }
+.tb-brecha-col { min-width: 0; display: flex; flex-direction: column; align-items: flex-end; gap: 2px; padding: 0 0 0 10px; text-align: right; }
+.tb-brecha-col-nombre {
+  max-width: 7.5em;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.2;
+  color: var(--tb-texto-suave);
+  overflow-wrap: normal;
+}
+.tb-brecha-col > small { font-size: var(--pulso-type-caption-size); line-height: 1.2; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-brecha-col.is-dif .tb-brecha-col-nombre { max-width: 6.5em; color: var(--tb-texto-tenue); }
+
+/* Fila: el rótulo entero en dos líneas como mucho, el eje y las cifras. Una raya fina separa las filas. */
+.tb-brecha-fila { align-self: stretch; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--tb-borde) 70%, transparent); }
+.tb-brecha-rot {
+  min-width: 0;
+  padding-right: 18px;
+  line-height: 1.2;
+  color: var(--tb-texto-suave);
+  overflow-wrap: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.tb-brecha-eje { position: relative; align-self: stretch; min-width: 0; margin: 0 12px; }
+.tb-brecha-guia { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--tb-borde); opacity: 0.6; }
+.tb-brecha-pista { position: absolute; left: 0; right: 0; top: 50%; height: 1.5px; margin-top: -0.75px; border-radius: 1px; background: var(--tb-pista); }
+.tb-brecha-hilo { position: absolute; top: 50%; height: 4px; margin-top: -2px; border-radius: 2px; background: var(--tb-borde-fuerte); }
+.tb-brecha-punto { position: absolute; top: 50%; z-index: 2; width: 0.95em; height: 0.95em; transform: translate(-50%, -50%); }
+.tb-brecha-punto > .tb-cmp-marca { width: 100%; height: 100%; }
+/* Sin tabla y con dos grupos, la cifra va junto a su punto, del lado de afuera. */
+.tb-brecha-junto {
+  position: absolute;
+  top: 50%;
+  transform: translate(0.85em, -50%);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--tb-texto-suave);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-brecha-junto.is-antes { transform: translate(calc(-100% - 0.85em), -50%); }
+.tb-brecha-cifra {
+  padding-left: 10px;
+  text-align: right;
+  font-weight: var(--pulso-weight-semibold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-brecha-cifra.is-chica { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-suave); }
+.tb-brecha-cifra.is-dif { font-size: calc(1.05 * var(--pulso-type-body-size)); font-weight: var(--pulso-weight-bold); }
+
+/* Marcas del eje bajo la última fila; la del techo termina en el borde del eje, la del cero empieza en él. */
+.tb-brecha-pie { align-self: start; }
+.tb-brecha-marcas { grid-column: 2; position: relative; height: 1.5em; margin: 0 12px; }
+.tb-brecha-marcas > small {
+  position: absolute;
+  top: 4px;
+  transform: translateX(-50%);
+  font-size: var(--pulso-type-caption-size);
+  color: var(--tb-texto-tenue);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-brecha-marcas > small.is-inicio { transform: none; }
+.tb-brecha-marcas > small.is-fin { transform: translateX(-100%); }
+
+/* Angosta: el rótulo sobre su eje y la diferencia a la derecha, sin tabla de grupos. */
+.tb-brecha.is-angosto { min-height: min-content; grid-template-rows: auto auto repeat(var(--tb-filas, 5), auto) auto; }
+.tb-brecha.is-angosto .tb-brecha-fila { grid-template-rows: auto 1.6em; row-gap: 2px; padding: 6px 0 4px; }
+.tb-brecha.is-angosto .tb-brecha-rot { grid-column: 1; grid-row: 1; padding-right: 8px; }
+.tb-brecha.is-angosto .tb-brecha-eje { grid-column: 1; grid-row: 2; margin: 0 8px 0 0.5em; }
+.tb-brecha.is-angosto .tb-brecha-cifra.is-dif { grid-column: 2; grid-row: 1; align-self: start; }
+.tb-brecha.is-angosto .tb-brecha-marcas { grid-column: 1; margin: 0 8px 0 0.5em; }
+
+/* --- Pregunta filtro y subpregunta -------------------------------------------------------------------------------- */
+.tb-salto {
+  flex: 100 1 auto;
+  min-height: min-content;
+  position: relative;
+  display: grid;
+  align-content: start;
+  font-size: var(--pulso-type-body-size);
+  color: var(--tb-texto);
+}
+.tb-salto.is-lado { grid-template-columns: minmax(12em, 36%) 44px minmax(0, 1fr); column-gap: 0; }
+.tb-salto.is-apilado { grid-template-columns: minmax(0, 1fr); }
+.tb-salto-leyenda { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 12px; }
+.tb-salto-ley { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tb-salto-ley > b { font-weight: var(--pulso-weight-semibold); }
+.tb-salto-ley > small { margin-left: -6px; font-size: inherit; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
+.tb-salto-ley-marca { display: inline-block; flex: none; width: 0.8em; height: 0.8em; border-radius: 2px; background: var(--tb-tono, var(--tb-barra)); }
+
+.tb-salto-parte { min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+.tb-salto-enunciado { margin: 0; font-size: inherit; font-weight: var(--pulso-weight-semibold); line-height: 1.3; color: var(--tb-texto-suave); }
+
+/* La base de la subpregunta, escrita por el motor: en el tono del acento, una línea por grupo. */
+.tb-salto-bases { display: flex; flex-direction: column; gap: 2px; }
+.tb-salto-base { margin: 0; display: flex; flex-wrap: wrap; gap: 0 8px; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); line-height: 1.35; color: var(--tb-acento); }
+.tb-salto-base-grupo { display: inline-flex; align-items: center; gap: 5px; color: var(--tb-texto-suave); }
+
+/* Respuestas: el rótulo arriba y una barra por grupo con su cifra a la derecha. */
+.tb-salto-opciones { display: flex; flex-direction: column; gap: 10px; }
+.tb-salto-op { display: grid; grid-template-columns: minmax(0, 1fr) minmax(4.2em, max-content); row-gap: 3px; column-gap: 10px; align-items: center; }
+.tb-salto-op-rot { grid-column: 1 / -1; min-width: 0; line-height: 1.25; color: var(--tb-texto-suave); overflow-wrap: break-word; }
+.tb-salto-op.is-habilita > .tb-salto-op-rot { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); }
+.tb-salto-barra { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+.tb-salto-pista { position: relative; display: block; height: 1.1em; border-radius: var(--tb-barra-radio, 4px); background: var(--tb-pista); overflow: hidden; }
+.tb-salto-relleno { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--tb-tono, var(--tb-barra)); }
+.is-filtro .tb-salto-op:not(.is-habilita) .tb-salto-barra:not([style]) .tb-salto-relleno { background: var(--tb-borde-fuerte); }
+.is-filtro .tb-salto-op.is-habilita .tb-salto-barra:not([style]) .tb-salto-relleno { background: var(--tb-acento); }
+.tb-salto-cifra { font-size: inherit; font-weight: var(--pulso-weight-semibold); text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+/* El puente: de la respuesta que habilita a la base de la subpregunta. */
+.tb-salto-puente { grid-column: 2; align-self: stretch; position: relative; width: 44px; }
+.tb-salto-puente > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tb-salto-puente path { fill: none; stroke: var(--tb-acento); stroke-width: 1.6; }
+.tb-salto-puente circle { fill: var(--tb-acento); }
+.tb-salto-puente-vertical { display: block; width: 1.6px; height: 1.4em; margin: 6px 0 4px 0.55em; background: var(--tb-acento); border-radius: 1px; }
+
+/* La filtro sin grupos en angosto: una barra partida, la respuesta que habilita en el acento. */
+.tb-salto-partida { display: flex; flex-direction: column; gap: 6px; }
+.tb-salto-partida-barra { display: flex; gap: 2px; height: 1.6em; }
+.tb-salto-partida-barra > i { flex-basis: 0; min-width: 2px; border-radius: 2px; background: var(--tb-borde-fuerte); }
+.tb-salto-partida-barra > i.is-habilita { background: var(--tb-acento); }
+.tb-salto-partida-rot { display: flex; flex-wrap: wrap; gap: 2px 14px; font-variant-numeric: tabular-nums; color: var(--tb-texto-tenue); }
+.tb-salto-partida-rot > b { color: var(--tb-acento); font-weight: var(--pulso-weight-bold); }

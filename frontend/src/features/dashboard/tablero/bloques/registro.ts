@@ -17,6 +17,7 @@ import type { TipoBloque } from "../modelo/tipos";
 import { Barras } from "./Barras";
 import { BloqueSinVista } from "./BloqueMarco";
 import { BloqueSinCapacidad, comoAlternativa, dibujoPorCapacidad } from "./capacidadDelBloque";
+import { dibujoDelResumen } from "./resumen/dibujoDelResumen";
 import { Cifra } from "./Cifra";
 import { comparaBases, CompararBases } from "./CompararBases";
 import { CorteBloque } from "./CorteBloque";
@@ -72,6 +73,14 @@ function conBases(tipo: TipoBloque, Propio: ComponentType<BloqueProps>): Compone
   if (!envuelto) {
     const Envuelto = (props: BloqueProps) => {
       if (comparaBases(props.bloque)) return createElement(CompararBases, props);
+      // Un gráfico de resumen (brecha entre grupos, pregunta filtro y subpregunta) lo dibuja el suyo, con su capacidad.
+      const resumen = dibujoDelResumen(props);
+      if (resumen?.dibujo === "propio") return createElement(resumen.componente, props);
+      if (resumen?.dibujo === "alternativa") {
+        const Otro = COMPONENTES[resumen.bloque.tipo];
+        if (Otro) return createElement(Otro, { ...props, bloque: resumen.bloque });
+      }
+      if (resumen) return createElement(BloqueSinCapacidad, { bloque: props.bloque, carga: props.carga, contexto: props.contexto, causa: resumen.causa });
       // Lo que no cabe en su tipo se dibuja con su alternativa o dice la causa (`capacidadDelBloque.tsx`).
       const d = dibujoPorCapacidad(props);
       if (!d) return createElement(Propio, props);

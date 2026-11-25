@@ -132,7 +132,11 @@ TABLERO_PAQUETE_CLAVES <- c(
   "sin_respuesta_en_cruce",
   # animación al comparar (dashboard_tablero_animacion.R). Va dentro de `tema`, que es un contenedor
   # libre; se nombra aquí porque sus valores son cerrados y tiene que viajar aunque `tema` deje de serlo.
-  "animacion_comparar"
+  "animacion_comparar",
+  # brecha entre grupos (dashboard_tablero_brecha.R): consulta y resultado
+  "brecha", "calculo", "sentido", "filas", "porcentajes",
+  # pregunta filtro con su subpregunta (dashboard_tablero_salto.R): consulta y resultado
+  "salto", "subpregunta", "habilita", "habilitan", "fuera_del_salto"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,
@@ -275,7 +279,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       q <- b$consulta
       if (is.null(q)) next
       out <- c(out, as.character(unlist(q$variables)), q$cruce,
-               as.character(unlist(lapply(q$items, `[[`, "variables"))), q$filtro$variable)
+               as.character(unlist(lapply(q$items, `[[`, "variables"))), q$filtro$variable, q$salto$subpregunta)
     }
   }
   unique(as.character(out))
@@ -373,7 +377,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
       q <- b$consulta
       if (is.null(q)) next
       vars <- c(as.character(unlist(q$variables)), q$cruce,
-                as.character(unlist(lapply(q$items, `[[`, "variables"))), q$filtro$variable)
+                as.character(unlist(lapply(q$items, `[[`, "variables"))), q$filtro$variable, q$salto$subpregunta)
       exigir(unique(vars), sprintf("El bloque '%s'", b$id), bloque = b$id)
     }
   }
@@ -444,7 +448,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
 .tablero_visor_propias <- function(b, territorio) {
   q <- b$consulta
-  unique(c(as.character(unlist(q$variables)), .tablero_visor_segmento(b),
+  unique(c(as.character(unlist(q$variables)), q$salto$subpregunta, .tablero_visor_segmento(b),
            if (!is.null(territorio) && b$tipo %in% .TABLERO_VISOR_TERRITORIO) territorio$variable))
 }
 
@@ -517,7 +521,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 .tablero_paquete_cabe_en_r <- function(b, pagina, lector) {
   if (.tablero_geo_es_mapa(b)) return(TRUE)
   q <- b$consulta
-  fijos <- unique(c(pagina$filtro$variable, q$filtro$variable))
+  # La subpregunta de un salto lleva la respuesta que la habilita como fijo (dashboard_tablero_salto.R).
+  fijos <- unique(c(pagina$filtro$variable, q$filtro$variable, if (!is.null(q$salto)) unlist(q$variables)))
   lect <- setdiff(vapply(lector, `[[`, "", "variable"), fijos)
   # Un bloque que compara bases cuenta la base como eje (decisión D3).
   seg <- if (length(q$comparar_bases %||% list())) "base_datos" else .tablero_segmento_de_consulta(q)   # dashboard_tablero_consulta_segmento.R

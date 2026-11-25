@@ -71,7 +71,7 @@ TABLERO_MEDIDAS <- c("frecuencia", "multiple", "media", "conteo", "cruce", "prom
 TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .TABLERO_CLAVES_CONSULTA <- c("medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total",
-                              "base_datos", "comparar_bases")
+                              "base_datos", "comparar_bases", "brecha", "salto")
 .TABLERO_CLAVES_DOCUMENTO <- c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
                                "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
                                "recorridos", "escalas", "proteccion", "mostrar_casos", "bases")
@@ -260,6 +260,10 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   # La misma pregunta en varias bases (dashboard_tablero_comparar_bases.R). Sin bases comparadas no se escribe.
   comparar <- .tablero_norm_comparar_bases(x$comparar_bases, out, bloque)
   if (length(comparar)) out$comparar_bases <- comparar
+  # Brecha entre grupos y pregunta filtro con su subpregunta (dashboard_tablero_brecha.R, dashboard_tablero_salto.R).
+  if (isTRUE(.tablero_norm_brecha(x$brecha, out, bloque))) out$brecha <- TRUE
+  salto <- .tablero_norm_salto(x$salto, out, bloque)
+  if (!is.null(salto)) out$salto <- salto
   out
 }
 

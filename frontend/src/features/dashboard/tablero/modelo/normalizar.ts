@@ -139,6 +139,14 @@ import {
   type EquivalenciasDePregunta,
   type ErrorDeBloque,
   type FuenteDeBase,
+  type BrechaDelResultado,
+  type CalculoDeBrecha,
+  type CeldaQueHabilita,
+  type EstadoDeBrecha,
+  type FilaDeBrecha,
+  type OrdenDeBrecha,
+  type SaltoDeConsulta,
+  type SaltoDelResultado,
   type ListaDePublicados,
   type ListaDelIndice,
   type OrigenDelRotuloDeBase,
@@ -423,7 +431,9 @@ const CLAVES_MINIMO = ["suprimir", "insuficiente"] as const;
 const CLAVES_PAGINA = ["id", "nombre", "icono", "filtro", "bloques", "base_datos"] as const;
 const CLAVES_BLOQUE = ["id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion"] as const;
 const CLAVES_POSICION = ["col", "fila", "ancho", "alto"] as const;
-const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total", "base_datos", "comparar_bases"] as const;
+const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total", "base_datos", "comparar_bases", "brecha", "salto"] as const;
+/** `TABLERO_SALTO_CAMPOS` (`dashboard_tablero_salto.R`). */
+const CLAVES_SALTO = ["subpregunta", "habilita"] as const;
 const CLAVES_ITEM = ["id", "medida", "variables", "codigo"] as const;
 const CLAVES_AGRUPACION = ["id", "etiqueta", "codigos"] as const;
 const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos"] as const;
@@ -488,6 +498,7 @@ export const CLAVES_DEL_MODELO = {
   escalas: CLAVES_ESCALAS,
   bases: CLAVES_BASES,
   baseComparada: CLAVES_BASE_COMPARADA,
+  salto: CLAVES_SALTO,
 } as const satisfies Record<string, readonly string[]>;
 
 export const MINIMO_DEFECTO: MinimoCasos = { suprimir: 5, insuficiente: 30 };
@@ -940,7 +951,74 @@ export function normalizarConsulta(x: unknown, bloque = ""): Consulta | null {
     base_datos: nombreDeBase(x.base_datos, "consulta.base_datos"),
   };
   const comparadas = normCompararBases(x.comparar_bases, consulta);
-  return comparadas.length ? { ...consulta, comparar_bases: comparadas } : consulta;
+  const conBases: Consulta = comparadas.length ? { ...consulta, comparar_bases: comparadas } : consulta;
+  // Brecha entre grupos y pregunta filtro con su subpregunta, en el orden de R (`.tablero_norm_consulta`).
+  const conBrecha: Consulta = normBrecha(x.brecha, conBases) ? { ...conBases, brecha: true } : conBases;
+  const salto = normSalto(x.salto, conBrecha);
+  return salto ? { ...conBrecha, salto } : conBrecha;
+}
+
+/** `TABLERO_BRECHA_MEDIDAS` de R. */
+const MEDIDAS_DE_BRECHA: readonly Medida[] = ["frecuencia", "multiple", "cruce"];
+
+/** `.tablero_norm_brecha`: `true` si la pide; `false` si no (y la clave no se escribe). */
+function normBrecha(x: unknown, consulta: Consulta): boolean {
+  if (esNulo(x)) return false;
+  const v = desenvolver(x);
+  if (typeof v !== "boolean") throw new ErrorDeTablero("E_TABLERO_CONSULTA", "'brecha' de la consulta debe ser verdadero o falso.", "brecha");
+  if (!v) return false;
+  if (consulta.cruce === null || !MEDIDAS_DE_BRECHA.includes(consulta.medida)) {
+    throw new ErrorDeTablero(
+      "E_TABLERO_CONSULTA",
+      "La diferencia entre grupos necesita una pregunta que defina los grupos ('cruce') y una medida de porcentajes (frecuencia, múltiple o cruce).",
+      "brecha",
+    );
+  }
+  if (consulta.items.length || consulta.comparar_bases?.length) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", "La diferencia entre grupos se calcula entre los grupos de una pregunta, no en una fila de cifras ni entre bases.", "brecha");
+  }
+  return true;
+}
+
+/** `.tablero_norm_salto`: la subpregunta y la respuesta que la habilita, o `null` (y la clave no se escribe). */
+function normSalto(x: unknown, consulta: Consulta): SaltoDeConsulta | null {
+  if (esNulo(x)) return null;
+  const mal = (mensaje: string, campo: string, code = "E_TABLERO_CONSULTA"): never => {
+    throw new ErrorDeTablero(code, mensaje, campo);
+  };
+  if (!esObjeto(x)) return mal("'salto' debe ser un objeto con la subpregunta y la respuesta que la habilita.", "salto");
+  rechazarAjenas(x, CLAVES_SALTO, "El salto de la consulta", "E_TABLERO_CONSULTA");
+  const s = desenvolver(x.subpregunta);
+  const subpregunta = typeof s === "string" ? s.trim() : "";
+  if (subpregunta === "") return mal("El salto necesita la subpregunta.", "salto.subpregunta");
+  // `.tablero_arreglo`: un código suelto vale como lista de uno; un objeto, no.
+  const h = x.habilita;
+  const suelto = typeof h === "string" || typeof h === "number";
+  if (!esNulo(h) && !suelto && !Array.isArray(h)) return mal("'salto.habilita' debe ser una lista.", "salto.habilita", "E_TABLERO_INVALIDO");
+  const crudos: unknown[] = esNulo(h) ? [] : Array.isArray(h) ? h : [h];
+  const codigos = [...new Set(crudos.flatMap((c) => (typeof c === "string" || (typeof c === "number" && Number.isFinite(c)) ? [String(c).trim()] : [])))].filter((c) => c !== "");
+  if (codigos.length !== 1) {
+    return mal(
+      `El salto necesita una respuesta de la pregunta filtro que habilite la subpregunta y trae ${codigos.length}. Con varias respuestas, el tablero todavía no la calcula.`,
+      "salto.habilita",
+    );
+  }
+  if (consulta.variables.length !== 1) return mal("Con salto, 'variables' es solo la pregunta filtro.", "variables");
+  if (consulta.variables[0] === subpregunta) return mal("La subpregunta tiene que ser otra pregunta que la filtro.", "salto.subpregunta");
+  if (consulta.medida !== "frecuencia" && consulta.medida !== "cruce") {
+    return mal(`La pregunta filtro se calcula con frecuencia (o cruce con grupos); la medida '${consulta.medida}' no.`, "medida", "E_TABLERO_MEDIDA");
+  }
+  const ajeno = (
+    [
+      ["items", consulta.items.length > 0],
+      ["comparar_bases", (consulta.comparar_bases?.length ?? 0) > 0],
+      ["comparar_total", consulta.comparar_total],
+      ["filtro", consulta.filtro !== null],
+      ["brecha", consulta.brecha === true],
+    ] as const
+  ).find(([, hay]) => hay);
+  if (ajeno) return mal(`La pregunta filtro con su subpregunta no lleva '${ajeno[0]}'.`, ajeno[0]);
+  return { subpregunta, habilita: codigos };
 }
 
 function normPosicion(x: unknown, bloque: string): Posicion {
@@ -1512,6 +1590,75 @@ export function normalizarResultado(x: unknown): Resultado | null {
     ...(esFicha ? { ficha: normFicha(o.ficha) } : {}),
     ...(esNulo(o.territorio) ? {} : { territorio: normTerritorioDelResultado(o.territorio) }),
     ...(esNulo(o.sin_respuesta_en_cruce) ? {} : { sin_respuesta_en_cruce: normSinRespuestaEnCruce(o.sin_respuesta_en_cruce) }),
+    ...(esNulo(o.brecha) ? {} : { brecha: normBrechaDelResultado(o.brecha) }),
+    ...(esNulo(o.salto) ? {} : { salto: normSaltoDelResultado(o.salto, avisos) }),
+  };
+}
+
+const CALCULOS_DE_BRECHA = ["primero_menos_segundo", "mayor_menos_menor"] as const satisfies readonly CalculoDeBrecha[];
+const ESTADOS_DE_BRECHA = ["publicable", "suprimida", "base_insuficiente", "sin_casos"] as const satisfies readonly EstadoDeBrecha[];
+const TIPOS_DE_FILA_DE_BRECHA = ["opcion", "agrupacion"] as const;
+
+/**
+ * Una fila de la brecha. Fail-closed, como una celda: un estado que esta versión no conoce queda en `error`, sin
+ * ninguna cifra; solo una fila publicable conserva su diferencia. En las demás, cada porcentaje es el de la celda de su
+ * grupo (R escribe nulo donde la celda no se publica). Las cifras no se redondean ni se recalculan.
+ */
+function normFilaDeBrecha(x: unknown): FilaDeBrecha {
+  const o = objeto(x, "brecha.filas", forma);
+  const estado: EstadoDeBrecha = deCatalogo(ESTADOS_DE_BRECHA, o.estado) ?? "error";
+  const publicable = estado === "publicable";
+  // `porcentajes` llega como lista; con un solo grupo R podría escribirlo suelto.
+  const crudos = Array.isArray(o.porcentajes) ? o.porcentajes : esNulo(o.porcentajes) ? [] : [o.porcentajes];
+  return {
+    codigo: textoONulo(o.codigo),
+    etiqueta: textoODefecto(o.etiqueta),
+    tipo: deCatalogo(TIPOS_DE_FILA_DE_BRECHA, o.tipo) ?? "opcion",
+    porcentajes: crudos.map((v) => (estado === "error" ? null : numeroONulo(v))),
+    puntos: publicable ? numeroONulo(o.puntos) : null,
+    estado,
+  };
+}
+
+function normOrdenDeBrecha(x: unknown): OrdenDeBrecha {
+  const o = objeto(x, "brecha.orden", forma);
+  return {
+    tipo: deCatalogo(TIPOS_DE_FILA_DE_BRECHA, o.tipo) ?? "opcion",
+    codigo: textoONulo(o.codigo),
+    etiqueta: textoODefecto(o.etiqueta),
+    claves: listaDeTextos(o.claves),
+  };
+}
+
+/** `brecha` de un resultado (`dashboard_tablero_brecha.R`): de un cruce o de cada parte, o solo `orden` arriba de las partes. */
+function normBrechaDelResultado(x: unknown): BrechaDelResultado {
+  const o = objeto(x, "brecha", forma);
+  const grupos = lista(o.grupos, "brecha.grupos", forma).flatMap((g) => {
+    const go = objeto(g, "brecha.grupos", forma);
+    const codigo = textoONulo(go.codigo);
+    return codigo === null ? [] : [{ codigo, etiqueta: textoODefecto(go.etiqueta, codigo) }];
+  });
+  return {
+    grupos,
+    calculo: deCatalogo(CALCULOS_DE_BRECHA, o.calculo),
+    sentido: textoODefecto(o.sentido),
+    filas: lista(o.filas, "brecha.filas", forma).map(normFilaDeBrecha),
+    orden: lista(o.orden, "brecha.orden", forma).map(normOrdenDeBrecha),
+  };
+}
+
+/** `salto` de un resultado (`dashboard_tablero_salto.R`): las celdas que habilitan, con su texto, y los casos fuera del salto. */
+function normSaltoDelResultado(x: unknown, avisos: Aviso[]): SaltoDelResultado {
+  const o = objeto(x, "salto", forma);
+  const habilitan = lista(o.habilitan, "salto.habilitan", forma).map((c): CeldaQueHabilita => ({ ...normCelda(c, avisos), texto: textoODefecto(objeto(c, "salto.habilitan", forma).texto) }));
+  const fuera = numeroONulo(o.fuera_del_salto);
+  return {
+    variable: textoODefecto(o.variable),
+    subpregunta: textoODefecto(o.subpregunta),
+    codigos: listaDeTextos(o.codigos),
+    etiquetas: listaDeTextos(o.etiquetas),
+    habilitan,
+    fuera_del_salto: fuera !== null && fuera >= 0 ? fuera : null,
   };
 }
 
