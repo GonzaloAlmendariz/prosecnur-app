@@ -131,8 +131,8 @@ export async function verificar(op) {
     const raiz = document.querySelector("[data-visor-estado]");
     return {
       estado: raiz?.getAttribute("data-visor-estado"), vista: raiz?.getAttribute("data-visor-vista"), href: location.href,
-      titulo: document.querySelector(".visor-cabecera h1")?.textContent?.trim() ?? null,
-      casos: document.querySelector(".visor-casos")?.textContent?.trim() ?? null,
+      titulo: document.querySelector(".tb-env-cab h1")?.textContent?.trim() ?? null,
+      casos: document.querySelector(".tb-env-casos")?.textContent?.trim() ?? null,
       pestanaActiva: document.querySelector('[role="tab"][aria-selected="true"]')?.textContent?.trim() ?? null,
     };
   });
@@ -161,7 +161,7 @@ export async function verificar(op) {
 
       // Pantalla 1: página 1 sin filtro.
       if (op.modo !== "dos-filtros") {
-        const logos = await page.evaluate(() => [...document.querySelectorAll(".visor-logos img")].map((i) => ({ alt: i.alt, ancho: i.naturalWidth, data: i.src.startsWith("data:"), src: i.src.slice(0, 60) })));
+        const logos = await page.evaluate(() => [...document.querySelectorAll(".tb-env-logos img")].map((i) => ({ alt: i.alt, ancho: i.naturalWidth, data: i.src.startsWith("data:"), src: i.src.slice(0, 60) })));
         const e1 = await estado(page);
         if (!e1.titulo) hallazgo("Pantalla 1: el tablero no muestra título.");
         if (!logos.length || logos.some((l) => l.ancho === 0)) hallazgo(`Pantalla 1: logos sin dibujar (${JSON.stringify(logos)}).`);
@@ -331,13 +331,13 @@ export async function verificar(op) {
 
         // Pantalla 8: entrada de recorridos.
         await irAPagina(paginas[0]);
-        const entrada = page.locator(".visor-recorrido-entrada").first();
-        const nEntradas = await page.locator(".visor-recorrido-entrada").count();
+        const entrada = page.locator(".tb-env-recorrido").first();
+        const nEntradas = await page.locator(".tb-env-recorrido").count();
         if (!nEntradas) hallazgo("Pantalla 8: la cabecera no ofrece recorridos.");
-        if (op.modo === "completo") anota("08-entrada-recorridos", { recorridos: await page.locator(".visor-recorridos").innerText().catch(() => null), captura: await captura(page, "08-entrada-recorridos") });
+        if (op.modo === "completo") anota("08-entrada-recorridos", { recorridos: await page.locator(".tb-env-recorridos").innerText().catch(() => null), captura: await captura(page, "08-entrada-recorridos") });
         await entrada.click();
         await asentar(page);
-        await page.locator(".visor-recorrido-barra").getByRole("button", { name: /Presentar/ }).click();
+        await page.locator(".tb-env-recorrido-barra").getByRole("button", { name: /Presentar/ }).click();
         await page.waitForSelector(".tb-pres-cuenta", { timeout: 30000 });
         await asentar(page);
 
@@ -403,7 +403,7 @@ export async function verificar(op) {
         const recargada = await estado(page);
         const shot12 = await captura(page, "12-recarga-con-direccion");
         if (recargada.vista !== "recorrido") hallazgo(`Pantalla 12: la recarga con dirección no abre el recorrido (${recargada.vista}).`);
-        await page.locator(".visor-recorrido-barra").getByRole("button", { name: /Volver al tablero/ }).click();
+        await page.locator(".tb-env-recorrido-barra").getByRole("button", { name: /Volver al tablero/ }).click();
         await asentar(page);
         const alVolver = await estado(page);
         const filtroActivo = await page.evaluate(() => [...document.querySelectorAll(".tb-filtro.is-activo")].map((f) => f.innerText.split("\n")[0]));

@@ -214,6 +214,6 @@ describe("ficha técnica y casos del estudio que publica el paquete (contrato E3
     const t: Tablero = { ...tableroCon([]), cortes: { variables: ["E2_sex"], cruzar_dos: false, formas: {} } };
     servir(t, { "indice.json": indiceCon({ ficha: null }, { casos: 1283, casos_por_base: null }), "datos/p1/E2_sex=1.json": { ...todos, corte: [{ variable: "E2_sex", codigo: "1" }] } });
     await abrir("?pagina=p1&filtro=E2_sex:1");
-    expect(document.querySelector(".visor-casos")?.textContent).toBe("Filtro: Sexo");
+    expect(document.querySelector(".tb-env-casos")?.textContent).toBe("Filtro: Sexo");
   });
 });

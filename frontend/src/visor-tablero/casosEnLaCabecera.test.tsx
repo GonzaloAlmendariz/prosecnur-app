@@ -46,7 +46,7 @@ const estado = (pagina: string, corte: { variable: string; codigo: string }[], c
 const mujer = [{ variable: "E2_sex", codigo: "2" }];
 const hombre = [{ variable: "E2_sex", codigo: "1" }];
 
-function servir(sinConteoDeHombre = false) {
+function servir(sinConteoDeHombre = false, casosPorEstado: unknown = undefined) {
   const archivos: Record<string, unknown> = {
     "tablero.json": tablero,
     "datos/p1/todos.json": estado("p1", [], 1283),
@@ -62,6 +62,7 @@ function servir(sinConteoDeHombre = false) {
     visor: true,
     resumen: {
       paginas: 2, bloques: 3, filtros: { variables: ["E2_sex"], cruzar_dos: false }, estados: 3, completos: 3, base_insuficiente: 0, sin_publicar: 0, casos: 1283,
+      ...(casosPorEstado === undefined ? {} : { casos_por_estado: casosPorEstado }),
       categorias: [{ variable: "E2_sex", etiqueta: "Sexo", categorias: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "2", etiqueta: "Mujer" }] }],
     },
     carpetas: [],
@@ -101,7 +102,7 @@ async function abrir(busqueda: string) {
   await act(async () => root.render(<VisorApp base="http://localhost/visor/" />));
   for (let i = 0; i < 12; i += 1) await act(async () => new Promise((r) => setTimeout(r, 0)));
 }
-const cabecera = () => document.querySelector(".visor-casos")?.textContent ?? "";
+const cabecera = () => document.querySelector(".tb-env-casos")?.textContent ?? "";
 
 describe("casos con el filtro en la cabecera del visor", () => {
   it("en la página con bloque de conteo, los casos del filtro salen de ese bloque", async () => {
@@ -127,5 +128,26 @@ describe("casos con el filtro en la cabecera del visor", () => {
     servir();
     await abrir("?pagina=p2");
     expect(cabecera()).toBe("1,283 casos en el estudio");
+  });
+});
+
+describe("casos con el filtro desde el índice (`casos_por_estado`, motor del 2026-11-24)", () => {
+  it("una página sin bloque de conteo dice los casos del filtro aunque ninguna otra página los traiga", async () => {
+    // Sin el índice, este mismo paquete decía "Filtro: Sexo, Hombre" (caso de arriba): ahora la cifra sale del motor.
+    servir(true, [
+      { estado: "todos.json", corte: [], casos: 1283 },
+      { estado: "E2_sex=1.json", corte: [{ variable: "E2_sex", codigo: "1" }], casos: 640 },
+    ]);
+    await abrir("?pagina=p2&filtro=E2_sex:1");
+    expect(cabecera()).toBe("1,283 casos en el estudio, 640 casos con el filtro");
+  });
+
+  it("un estado que el índice publica sin cifra dice el filtro, sin pedir prestado otro número", async () => {
+    servir(false, [
+      { estado: "todos.json", corte: [], casos: 1283 },
+      { estado: "E2_sex=2.json", corte: [{ variable: "E2_sex", codigo: "2" }], casos: null },
+    ]);
+    await abrir("?pagina=p2&filtro=E2_sex:2");
+    expect(cabecera()).toBe("Filtro: Sexo, Mujer");
   });
 });

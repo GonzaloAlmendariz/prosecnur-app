@@ -601,7 +601,7 @@ export function EscenarioConVivo({ vivo, fuente, escenas, indice, movimientoRedu
       <div className={`tb-vivo-aviso${c.mensaje ? " is-visible" : ""}${c.mensaje?.tipo === "error" ? " is-error" : ""}`} role="status" aria-live="polite">
         {c.mensaje?.texto ?? ""}
       </div>
-      {barra ? createPortal(<BarraDeSala mandos={mandos} control={c} alGuardar={() => guardar()} alNegro={ponerNegro} mas={mas} alMas={setMas} respuestas={panel} alRespuestas={setPanel} />, barra) : null}
+      {barra ? createPortal(<BarraDeSala mandos={mandos} alNegro={ponerNegro} mas={mas} alMas={setMas} vivo={{ control: c, alGuardar: () => guardar(), respuestas: panel, alRespuestas: setPanel }} />, barra) : null}
       {ranuraFinal && c.respuestas.total > 0 ? createPortal(<RespuestasFinales lista={c.respuestas.listar()} alGuardar={guardarRespuestas} alAbrir={abrirRespuesta} />, ranuraFinal) : null}
       <p className="tb-pres-anuncio" aria-live="polite">{focoVigente?.titulo ?? ""}</p>
       {negro && sala ? createPortal(<div className="tb-pres-negro" role="status" aria-label="Pantalla en negro" />, sala) : null}

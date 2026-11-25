@@ -28,7 +28,9 @@
  * Con escenas, la barra ofrece además la rejilla de escenas (tecla G) y el mapa del tablero en el pie de la escena
  * (tecla M). Responder en vivo y el gráfico en foco solo aparecen si la fuente trae esa capacidad (`fuente.vivo`, la
  * app): Presentar dibuja su componente en lugar del escenario y le deja la barra, el teclado y los gestos. El visor no la
- * trae y conserva los de siempre.
+ * trae: con escenas su barra es la misma de la sala (`BarraDeSala`, sin lo que solo existe en vivo), con "Más" y la
+ * pantalla en negro (B), así que el tablero publicado y la app presentan con la misma barra. Las láminas sin escenas
+ * conservan la barra de siempre.
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
@@ -43,7 +45,9 @@ import { Expositor } from "./Expositor";
 import { RejillaDeEscenas } from "./RejillaDeEscenas";
 import { partesDeLaLamina } from "./Lamina";
 import { usePresentacion } from "./usePresentacion";
+import { BarraDeSala } from "./BarraDeSala";
 import "./presentacion.css";
+import "./sala.css";
 
 /** Cómo se dibuja una lámina: en la presentación con la parte de la construcción que se ve, o en miniatura. */
 export type OpcionesDeDibujo = { hasta?: number; mini?: boolean };
@@ -120,13 +124,16 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   const [rejilla, setRejilla] = useState(false);
   const [mapa, setMapa] = useState(false);
   const [enVivo, setEnVivo] = useState(false);
+  // Sin la sala en vivo (el tablero publicado): el menú "Más" y la pantalla en negro son de Presentar.
+  const [mas, setMas] = useState(false);
+  const [negro, setNegro] = useState(false);
   // La escena a la vista tiene todas sus cifras y su tarjeta (o su causa): la reproducción automática cuenta desde ahí.
   const [lista, setLista] = useState(false);
   // Se espera una respuesta del motor: la barra no se aparta mientras tanto.
   const [esperando, setEsperando] = useState(false);
   const enApp = fuente?.vivo !== undefined;
-  const capas = useRef({ atajos: false, rejilla: false, mapa: false });
-  capas.current = { atajos, rejilla, mapa };
+  const capas = useRef({ atajos: false, rejilla: false, mapa: false, mas: false });
+  capas.current = { atajos, rejilla, mapa, mas };
   const [sala, setSala] = useState<HTMLElement | null>(null);
   const [ranuraBarra, setRanuraBarra] = useState<HTMLDivElement | null>(null);
   const [ranuraFinal, setRanuraFinal] = useState<HTMLDivElement | null>(null);
@@ -146,7 +153,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
   const cambiarExpositorRef = useRef(cambiarExpositor);
   cambiarExpositorRef.current = cambiarExpositor;
   const barra = useRef<HTMLDivElement | null>(null);
-  const retenida = enVivo || rejilla || (escenas !== null && !lista);
+  const retenida = enVivo || rejilla || mas || negro || (escenas !== null && !lista);
   const pres = usePresentacion({
     total,
     desde,
@@ -166,6 +173,8 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     interceptar: (a) => {
       if (enApp) return "libre";
       const k = capas.current;
+      // Con "Más" abierto las teclas son del menú (Esc lo cierra él).
+      if (k.mas) return "libre";
       if (a === "salir") {
         if (k.atajos) setAtajos(false);
         else if (k.rejilla) setRejilla(false);
@@ -275,7 +284,10 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
       if (e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || ocupada.current) return;
       const t = e.target;
       if (t instanceof HTMLElement && (t.isContentEditable || t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.tagName === "SELECT")) return;
-      if (e.key === "g" || e.key === "G") {
+      if ((e.key === "b" || e.key === "B") && !capas.current.rejilla) {
+        e.preventDefault();
+        setNegro(true);
+      } else if (e.key === "g" || e.key === "G") {
         e.preventDefault();
         setRejilla((v) => !v);
       } else if ((e.key === "m" || e.key === "M") && !capas.current.rejilla) {
@@ -286,6 +298,22 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
     document.addEventListener("keydown", alTeclear);
     return () => document.removeEventListener("keydown", alTeclear);
   }, [conEscenas, enApp]);
+  // Con la pantalla en negro, cualquier tecla o toque la devuelve y no hace nada más (como en la sala en vivo).
+  useEffect(() => {
+    if (!negro) return undefined;
+    const alTeclear = (e: KeyboardEvent) => {
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      setNegro(false);
+    };
+    const alTocar = () => setNegro(false);
+    window.addEventListener("keydown", alTeclear, true);
+    window.addEventListener("pointerdown", alTocar, true);
+    return () => {
+      window.removeEventListener("keydown", alTeclear, true);
+      window.removeEventListener("pointerdown", alTocar, true);
+    };
+  }, [negro]);
   const ir = pres.ir;
   useEffect(() => {
     if (irA === null || irA >= total) return;
@@ -430,7 +458,13 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
         ) : null}
       </div>
       {enApp ? <div ref={setRanuraBarra} className="tb-pres-ctl is-sala" role="toolbar" aria-label="Controles de la presentación" /> : null}
-      {enApp ? null : (
+      {!enApp && conEscenas ? (
+        <div ref={barra} className="tb-pres-ctl is-sala" role="toolbar" aria-label="Controles de la presentación">
+          <BarraDeSala mandos={mandos} alNegro={() => setNegro(true)} mas={mas} alMas={setMas} />
+        </div>
+      ) : null}
+      {negro && !enApp ? <div className="tb-pres-negro" role="status" aria-label="Pantalla en negro" /> : null}
+      {enApp || conEscenas ? null : (
       <div ref={barra} className="tb-pres-ctl" role="toolbar" aria-label="Controles de la presentación">
         <button type="button" className="tb-pres-b" aria-label={`${Unidad} anterior`} disabled={pres.indice === 0 && !pres.fin} onClick={pres.anterior}>
           <ChevronLeft size={18} aria-hidden="true" />
@@ -514,6 +548,12 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
             <>
               <dt><kbd>N</kbd></dt>
               <dd>Vista del expositor</dd>
+            </>
+          ) : null}
+          {conEscenas ? (
+            <>
+              <dt><kbd>B</kbd></dt>
+              <dd>Pantalla en negro</dd>
             </>
           ) : null}
           <dt><kbd>F</kbd></dt>

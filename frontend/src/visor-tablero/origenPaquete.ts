@@ -38,7 +38,7 @@ import { desenvolver, esNulo, normalizarEstadoDelPaquete, normalizarIndiceDelPaq
 import type { ComparacionPublicada, OrigenDeEscenas, PropiosLeidos } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import type { TarjetaDibujable } from "../features/dashboard/tablero/modelo/tarjetaDeDiferencias";
 import { normalizarTarjetaPublicada } from "../features/dashboard/tablero/modelo/tarjetaGuardada";
-import type { Filtro, IndiceDelPaquete, Pagina, Resultado, ResultadosPorBloque, Tablero } from "../features/dashboard/tablero/modelo/tipos";
+import type { Filtro, IndiceDelPaquete, Pagina, RecursoDelPaquete, Resultado, ResultadosPorBloque, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 import { estudioDelIndice, type EstudioDelPaquete } from "./estudioDelPaquete";
 import { soltarReferenciasAusentes } from "./recorridosDelVisor";
 
@@ -210,6 +210,50 @@ export function recursosIncrustados(documento: Document): Readonly<Record<string
   return out;
 }
 
+type ConRecursos = { __TABLERO_RECURSOS?: Record<string, unknown> };
+
+const esImagen = (r: Pick<RecursoDelPaquete, "tipo" | "id" | "ext">) => !(r.tipo === "geo" || r.id === "geo" || r.ext === "json");
+
+/**
+ * Imágenes del paquete abierto desde el disco (carpeta o zip): cada `recursos/<id>.<png|jpg>` trae al lado su copia
+ * `<archivo>.js`, que deja el data URI en `window.__TABLERO_RECURSOS[<archivo>]`. Con el data URI la imagen se puede
+ * dibujar en "Imagen de la página", que con `file://` no lee los bytes de un archivo. Una imagen sin su copia (un
+ * paquete anterior) queda con su ruta: se ve en pantalla aunque no salga en la imagen exportada.
+ */
+export async function recursosDelDisco(
+  indice: IndiceDelPaquete | null,
+  base: string,
+  ventana: Window & ConRecursos = window,
+): Promise<Readonly<Record<string, string>>> {
+  const out: Record<string, string> = {};
+  const imagenes = (indice?.recursos ?? []).filter(esImagen);
+  await Promise.all(
+    imagenes.map(
+      (r) =>
+        new Promise<void>((listo) => {
+          const tabla = (ventana.__TABLERO_RECURSOS ??= {});
+          const tomar = () => {
+            const uri = tabla[r.archivo];
+            out[r.archivo] = typeof uri === "string" && /^data:image\/(?:png|jpeg);base64,/.test(uri) ? uri : r.archivo;
+            listo();
+          };
+          if (r.archivo in tabla) return tomar();
+          const s = ventana.document.createElement("script");
+          s.src = new URL(`${r.archivo}.js`, base).href;
+          s.onload = tomar;
+          s.onerror = tomar;
+          ventana.document.head.appendChild(s);
+        }),
+    ),
+  );
+  return out;
+}
+
+/** ¿El visor se abrió desde el disco (sin servidor)? */
+export function abiertoDesdeElDisco(base: string): boolean {
+  return new URL(base).protocol === "file:";
+}
+
 /**
  * Lector del paquete. Con bloques incrustados (archivo HTML único), solo ellos. Si no, `fetch` si el visor está
  * servido; si el navegador lo bloquea (disco), `<script>`.
@@ -218,7 +262,7 @@ export function lectorDelPaquete(base: string, ventana: Window & ConDatos = wind
   if (tieneBloquesIncrustados(ventana.document)) return lectorIncrustado(ventana.document);
   const porFetch = lectorPorFetch(base);
   const porScript = lectorPorScript(base, ventana);
-  const desdeDisco = new URL(base).protocol === "file:";
+  const desdeDisco = abiertoDesdeElDisco(base);
   return async (ruta, senal) => {
     if (desdeDisco) return porScript(ruta, senal);
     return porFetch(ruta, senal);

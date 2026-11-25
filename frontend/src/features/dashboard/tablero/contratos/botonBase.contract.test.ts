@@ -160,7 +160,8 @@ describe("base de los botones propios del tablero", () => {
       }
     }
     expect(total).toBeGreaterThan(70);
-    expect([...usadas], "se miran también los botones del tablero publicado").toContain("visor-pestana");
+    // La pestaña del tablero publicado es la de la envoltura que comparte con la Vista previa.
+    expect([...usadas], "se miran también los botones del tablero publicado").toContain("tb-env-pestana");
     expect(nuevos, "Usa PulsoButton o suma la clase a estilos/botonBase.css.").toEqual([]);
     for (const [rel, n] of Object.entries(sinClase)) expect(n, `${rel}: un <button> sin clase literal`).toBeLessThanOrEqual(SIN_CLASE_LITERAL[rel] ?? 0);
     const fuentes = archivos(TABLERO, /\.tsx$/).map((f) => readFileSync(f, "utf8")).join("\n");

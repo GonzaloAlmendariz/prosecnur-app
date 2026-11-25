@@ -10,7 +10,7 @@ import { describe, expect, it } from "vitest";
  * `api/inst/visor` y viaja en cada paquete. Ningún archivo de
  * `src/visor-tablero/` importa `src/api`, `src/lib`, `src/components` ni un
  * store; de `features/` solo puede usar la superficie publicada del tablero
- * (`modelo/`, `bloques/`, `vista/` y `lector/publicado/`), y de `app/` solo las cuatro hojas de
+ * (`modelo/`, `bloques/`, `vista/`, `lector/publicado/`, `escenas/` y `envoltura/`), y de `app/` solo las cuatro hojas de
  * tokens, nunca `theme.css` (612 kB, fuera del tope de 300 kB).
  *
  * Cuenta también los `import type` y los de hojas de estilo.
@@ -28,6 +28,8 @@ const FEATURES_PERMITIDAS = [
   "features/dashboard/tablero/vista/",
   "features/dashboard/tablero/lector/publicado/",
   "features/dashboard/tablero/escenas/",
+  // La envoltura que el lector ve en la app y en el publicado (cabecera, pestañas, entrada a recorridos).
+  "features/dashboard/tablero/envoltura/",
 ];
 const HOJAS_PERMITIDAS = ["app/tokens.css", "app/tokens-datos.css", "app/movimiento.css", "app/tipografia.css"];
 
@@ -96,6 +98,7 @@ describe("visor sin la app", () => {
       ["../features/dashboard/tablero/lector/VistaPrevia", "features fuera de la superficie publicada"],
       ["../features/dashboard/tablero/modelo/tipos", null],
       ["../features/dashboard/tablero/escenas/Escenario", null],
+      ["../features/dashboard/tablero/envoltura/CabeceraDelTablero", null],
       // Lo del escenario que pide cifras al motor vive en estado/: el visor no lo alcanza.
       ["../features/dashboard/tablero/estado/useCargasEnVivo", "store"],
       ["../app/tokens.css", null],

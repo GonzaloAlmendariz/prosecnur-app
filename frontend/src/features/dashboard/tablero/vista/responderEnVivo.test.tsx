@@ -85,14 +85,17 @@ afterEach(() => {
 });
 
 describe("Preguntar en Presentar", () => {
-  it("el tablero publicado (una fuente sin la capacidad en vivo) no ofrece Preguntar; sí la rejilla y el mapa", async () => {
+  it("el tablero publicado (una fuente sin la capacidad en vivo) no ofrece Preguntar ni Guardar; sí la rejilla y el mapa", async () => {
     const fuente = fuenteDelArnes();
     await act(async () => root.render(<Presentacion recorrido={fuente.recorrido} desde={1} movimientoReducido escenas={fuente} alSalir={() => undefined} />));
     await asentar();
     expect(fuente.vivo).toBeUndefined();
     expect(boton("Preguntar")).toBeUndefined();
     expect(boton("Escenas")).toBeDefined();
-    expect(boton("Mapa del tablero")).toBeDefined();
+    // La barra es la de la sala, sin lo que solo existe en vivo: el mapa está en "Más", como en la app.
+    expect(boton("Guardar como escena")).toBeUndefined();
+    await act(async () => boton("Más")?.click());
+    expect([...document.querySelectorAll(".tb-sala-mas [role='menuitem'], .tb-sala-mas button")].some((b) => (b.textContent ?? "").includes("Mapa del tablero"))).toBe(true);
   });
 
   it("en la app, P abre el buscador; escribir y elegir con el teclado filtra la escena; Esc vuelve al guion", async () => {

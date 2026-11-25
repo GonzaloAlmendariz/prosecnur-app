@@ -38,6 +38,8 @@ export const SUPERFICIE_PUBLICADA = [
   // El escenario de los recorridos (escenas): lo montan Presentar, la Lectura y la Impresión de la app y del visor.
   // Lo que pide cifras al motor en vivo vive en `estado/useCargasEnVivo.ts`, fuera de la superficie.
   "features/dashboard/tablero/escenas/",
+  // La envoltura del lector (cabecera, pestañas, entrada a los recorridos): la misma en la Vista previa y en el visor.
+  "features/dashboard/tablero/envoltura/",
   "visor-tablero/",
 ] as const;
 

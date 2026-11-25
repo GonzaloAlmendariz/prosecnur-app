@@ -1,0 +1,99 @@
+/**
+ * Páginas del tablero como pestañas, tal como las ve el lector (prototipo aprobado, `v14-lector.css`,
+ * `.tb-lector-paginas` y `.tb-mov-pestana-ind`): subrayado que pasa de la pestaña anterior a la nueva, sin
+ * cuenta de bloques ni menú. Son pestañas reales: cada una controla el panel de la página y se recorren con las
+ * flechas, Inicio y Fin. Con una sola página no hay lista de pestañas: queda su nombre si quien monta lo pide.
+ *
+ * Las usan la Vista previa de la app (con los id de su panel) y el tablero publicado. No usan `GlidingTabList`
+ * del kit: el tablero publicado no importa `src/components` (ADR 0151 §11).
+ *
+ * Superficie publicada: sin `src/api`, `src/lib` ni `src/components`.
+ */
+
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import type { Pagina } from "../modelo/tipos";
+import { destinoDeTecla } from "./recorridos";
+import "./envoltura.css";
+
+export type PestanasDelTableroProps = {
+  paginas: readonly Pick<Pagina, "id" | "nombre">[];
+  activa: string;
+  alElegir: (id: string) => void;
+  /** Id del botón de cada página: el panel de la página lo cita en `aria-labelledby`. */
+  idDePestana: (pagina: string) => string;
+  /** Id del panel que muestran las pestañas. */
+  idDelPanel: string;
+  /** Con una sola página, su nombre a la vista (si el título del tablero ya no es ese nombre). */
+  nombreSolo?: boolean;
+};
+
+const nombre = (p: Pick<Pagina, "nombre">) => p.nombre || "Página sin nombre";
+
+export function PestanasDelTablero({ paginas, activa, alElegir, idDePestana, idDelPanel, nombreSolo = false }: PestanasDelTableroProps) {
+  const lista = useRef<HTMLDivElement>(null);
+  const [subrayado, setSubrayado] = useState<{ x: number; ancho: number } | null>(null);
+  const varias = paginas.length > 1;
+  // El subrayado se mide por layout (offsetLeft), no con getBoundingClientRect: no lee una entrada en curso.
+  useLayoutEffect(() => {
+    const el = lista.current?.querySelector<HTMLElement>(".tb-env-pestana.is-activa");
+    if (!el) return;
+    const medido = { x: el.offsetLeft, ancho: el.offsetWidth };
+    setSubrayado((antes) => (antes && antes.x === medido.x && antes.ancho === medido.ancho ? antes : medido));
+  });
+  if (!varias) {
+    const sola = paginas[0];
+    return sola && nombreSolo ? (
+      <div className="tb-env-pestanas">
+        <h2 className="tb-env-pagina-sola" id={idDePestana(sola.id)}>
+          {nombre(sola)}
+        </h2>
+      </div>
+    ) : null;
+  }
+  const actual = Math.max(0, paginas.findIndex((p) => p.id === activa));
+  const alTeclear = (e: KeyboardEvent<HTMLDivElement>) => {
+    const destino = destinoDeTecla(e.key, actual, paginas.length);
+    if (destino === null) return;
+    e.preventDefault();
+    const id = paginas[destino].id;
+    alElegir(id);
+    lista.current?.querySelector<HTMLButtonElement>(`#${CSS.escape(idDePestana(id))}`)?.focus();
+  };
+  return (
+    <div
+      ref={lista}
+      className="tb-env-pestanas"
+      role="tablist"
+      aria-label="Páginas del tablero"
+      onKeyDown={alTeclear}
+      data-gliding-opt-out="Pestañas de página del lector: las dibuja la envoltura que comparten la Vista previa y el tablero publicado, que no importa el kit de la app (ADR 0151 §11)."
+    >
+      {paginas.map((p) => {
+        const esActiva = p.id === activa;
+        return (
+          <button
+            key={p.id}
+            type="button"
+            role="tab"
+            id={idDePestana(p.id)}
+            aria-selected={esActiva}
+            aria-controls={idDelPanel}
+            tabIndex={esActiva ? 0 : -1}
+            className={`tb-env-pestana${esActiva ? " is-activa" : ""}`}
+            onClick={() => alElegir(p.id)}
+            data-gliding-opt-out="Pestaña de página del lector; ver su lista."
+          >
+            {nombre(p)}
+          </button>
+        );
+      })}
+      {subrayado ? (
+        <i
+          className="tb-env-subrayado"
+          aria-hidden="true"
+          style={{ "--tb-env-x": `${subrayado.x}px`, "--tb-env-ancho-n": String(subrayado.ancho) } as CSSProperties}
+        />
+      ) : null}
+    </div>
+  );
+}

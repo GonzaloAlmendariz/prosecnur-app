@@ -8,6 +8,9 @@
  *   renombrar, duplicar, duplicar con otra categoría y borrar.
  * - Con una sola página no hay lista de pestañas (no hay entre qué elegir): queda su
  *   nombre, igual de editable.
+ *
+ * En Vista previa las páginas son las que ve el lector: las pestañas de la envoltura que comparte con el tablero
+ * publicado (`envoltura/PestanasDelTablero`), sin cuenta de bloques, base ni menú.
  */
 
 import { useRef, useState, type KeyboardEvent as EventoDeTeclado, type MouseEvent as EventoDeRaton } from "react";
@@ -26,6 +29,7 @@ import { LARGO_NOMBRE_PAGINA } from "../modelo/operaciones";
 import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
 import { basarPagina, copiarPagina, paginaNueva, quitarPagina, titularPagina } from "./accionesDelEditor";
 import { MenuPagina } from "./MenuPagina";
+import { PestanasDelTablero } from "../envoltura/PestanasDelTablero";
 import { TextoEnSitio } from "./TextoEnSitio";
 
 export const ID_PANEL_PAGINA = "tablero-pagina";
@@ -40,7 +44,24 @@ export type PestanasDePaginaProps = {
   onPagina: (id: string) => void;
 };
 
-export function PestanasDePagina({ tablero, pagina, fuente, editable, onPagina }: PestanasDePaginaProps) {
+export function PestanasDePagina(props: PestanasDePaginaProps) {
+  if (!props.editable) {
+    const { tablero, pagina, onPagina } = props;
+    return (
+      <PestanasDelTablero
+        paginas={tablero.paginas}
+        activa={pagina.id}
+        alElegir={onPagina}
+        idDePestana={idDePestana}
+        idDelPanel={ID_PANEL_PAGINA}
+        nombreSolo={tablero.identidad.titulo.trim() !== ""}
+      />
+    );
+  }
+  return <PestanasDelEditor {...props} />;
+}
+
+function PestanasDelEditor({ tablero, pagina, fuente, editable, onPagina }: PestanasDePaginaProps) {
   const [renombrando, setRenombrando] = useState<string | null>(null);
   const [menu, setMenu] = useState<{ id: string; lugar: { x: number; y: number } | DOMRect } | null>(null);
   const opciones = useRef<HTMLButtonElement | null>(null);

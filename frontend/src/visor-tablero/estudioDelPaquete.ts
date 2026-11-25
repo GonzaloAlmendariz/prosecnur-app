@@ -4,6 +4,9 @@
  *   indice.ficha                  "ficha.json" si el paquete trae la ficha del estudio; null si no
  *   indice.resumen.casos          casos de la base predeterminada, sin filtro
  *   indice.resumen.casos_por_base con varias bases, `{base_datos, casos}` por base (códigos b1, b2)
+ *   indice.resumen.casos_por_estado  los casos de cada estado del lector (sin filtro, cada categoría y cada par):
+ *                                 `{estado, corte, casos, casos_por_base?}`; `casos` es de la base predeterminada y
+ *                                 viaja `null` si no se publica. Un paquete anterior no lo trae.
  *   ficha.json                    `{resultado: <resultado del bloque Ficha técnica>}`; su `.js` hermano la deja
  *                                 en `window.__TABLERO_DATOS["ficha.json"]`, como los demás datos
  *
@@ -13,7 +16,7 @@
  */
 
 import { normalizarResultado } from "../features/dashboard/tablero/modelo/normalizar";
-import type { Resultado } from "../features/dashboard/tablero/modelo/tipos";
+import type { Filtro, Resultado } from "../features/dashboard/tablero/modelo/tipos";
 
 /** Lo que el paquete publica del estudio completo. */
 export type EstudioDelPaquete = {
@@ -23,6 +26,16 @@ export type EstudioDelPaquete = {
   casos: number | null;
   /** Casos por código de base (`b1`, `b2`); vacío con una sola base o en un paquete anterior. */
   casosPorBase: Readonly<Record<string, number>>;
+  /** Casos de cada estado del lector; ausente en un paquete anterior a `casos_por_estado`. */
+  casosPorEstado?: readonly CasosDeUnEstado[];
+};
+
+/** Un registro de `indice.resumen.casos_por_estado`. `null` en una cifra que el paquete no publica. */
+export type CasosDeUnEstado = {
+  corte: readonly Filtro[];
+  casos: number | null;
+  /** Con varias bases, los casos de cada base por su código. */
+  porBase: Readonly<Record<string, number | null>>;
 };
 
 /** Un paquete anterior a la sección 16: sin ficha propia ni casos en el índice. */
@@ -51,7 +64,54 @@ export function estudioDelIndice(crudo: unknown): EstudioDelPaquete {
     const n = casos(item.casos);
     if (base !== null && n !== null) porBase[base] = n;
   }
-  return { ficha: texto(crudo.ficha), casos: casos(resumen.casos), casosPorBase: porBase };
+  const porEstado = casosPorEstadoDe(resumen.casos_por_estado);
+  return { ficha: texto(crudo.ficha), casos: casos(resumen.casos), casosPorBase: porBase, ...(porEstado ? { casosPorEstado: porEstado } : {}) };
+}
+
+/** `casos_por_estado` del índice crudo; `null` si no está (paquete anterior). Un registro mal formado se descarta. */
+function casosPorEstadoDe(crudo: unknown): CasosDeUnEstado[] | null {
+  if (!Array.isArray(crudo)) return null;
+  const out: CasosDeUnEstado[] = [];
+  for (const item of crudo) {
+    if (!esObjeto(item) || !Array.isArray(item.corte)) continue;
+    const corte: Filtro[] = [];
+    for (const par of item.corte) {
+      const variable = esObjeto(par) ? texto(par.variable) : null;
+      // Un código numérico (R puede escribirlo sin comillas) se lee como su texto.
+      const crudoDelCodigo = esObjeto(par) ? escalar(par.codigo) : null;
+      const codigo = typeof crudoDelCodigo === "number" && Number.isFinite(crudoDelCodigo) ? String(crudoDelCodigo) : texto(crudoDelCodigo);
+      if (variable !== null && codigo !== null) corte.push({ variable, codigo });
+    }
+    if (corte.length !== item.corte.length) continue;
+    const porBase: Record<string, number | null> = {};
+    for (const b of Array.isArray(item.casos_por_base) ? item.casos_por_base : []) {
+      const base = esObjeto(b) ? texto(b.base_datos) : null;
+      if (base !== null && esObjeto(b)) porBase[base] = casos(b.casos);
+    }
+    out.push({ corte, casos: casos(item.casos), porBase });
+  }
+  return out;
+}
+
+const claveDelCorte = (corte: readonly Filtro[]) =>
+  corte
+    .map((f) => `${f.variable}=${f.codigo}`)
+    .sort()
+    .join("+");
+
+/**
+ * Casos con el filtro del lector según `casos_por_estado`: los del estado de ese corte en la base de la página.
+ * `undefined` si el paquete no trae `casos_por_estado` (paquete anterior: queda el préstamo entre páginas) o no
+ * tiene ese estado; `null` si el estado viaja sin cifra publicada.
+ */
+export function casosDelEstado(estudio: EstudioDelPaquete | undefined, filtro: readonly Filtro[], base: string, predeterminada: string): number | null | undefined {
+  const lista = estudio?.casosPorEstado;
+  if (!lista) return undefined;
+  const buscada = claveDelCorte(filtro);
+  const registro = lista.find((r) => claveDelCorte(r.corte) === buscada);
+  if (!registro) return undefined;
+  if (base in registro.porBase) return registro.porBase[base];
+  return base === predeterminada ? registro.casos : undefined;
 }
 
 /**

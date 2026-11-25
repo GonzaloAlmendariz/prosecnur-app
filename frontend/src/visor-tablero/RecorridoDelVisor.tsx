@@ -31,7 +31,7 @@ import type { FuenteDeEscenas } from "../features/dashboard/tablero/escenas/fuen
 import { crearUseCargasDeOrigen, type OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import { crearUseTarjetaDeOrigen } from "../features/dashboard/tablero/escenas/useTarjetaDeOrigen";
 import { Presentacion } from "../features/dashboard/tablero/vista/Presentacion";
-import { ArrowLeft, Play } from "../vendor/lucide-react";
+import { BarraDelRecorrido } from "../features/dashboard/tablero/envoltura/BarraDelRecorrido";
 import { resultadoDeLaFicha } from "./estudioDelPaquete";
 import type { ContextoDeLaminas } from "./LaminaDelPaquete";
 import { geoDelPaquete, imagenesDelPaquete, rutaDeGeo, type LectorDeArchivos, type PaqueteAbierto } from "./origenPaquete";
@@ -208,17 +208,8 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
   }, [presentando, alCambiar, dirDe]);
 
   return (
-    <div className="visor-recorrido">
-      <div className="visor-recorrido-barra" data-exportar="no">
-        <button type="button" className="tb-lector-boton" onClick={alVolver}>
-          <ArrowLeft size={16} aria-hidden="true" />
-          Volver al tablero
-        </button>
-        <button type="button" className="tb-lector-boton is-principal" onClick={() => alCambiar(dirDe(indice, true))}>
-          <Play size={15} aria-hidden="true" />
-          Presentar
-        </button>
-      </div>
+    <div className="tb-env-recorrido-abierto">
+      <BarraDelRecorrido alVolver={alVolver} alPresentar={() => alCambiar(dirDe(indice, true))} />
       <div ref={lectura}>
         <LecturaPorLaminas recorrido={recorrido} escenas={fuente} movimientoReducido={movimientoReducido} desde={indice} alListo={setTodasListas} />
       </div>

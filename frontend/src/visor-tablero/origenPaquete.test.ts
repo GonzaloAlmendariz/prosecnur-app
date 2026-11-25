@@ -220,3 +220,18 @@ describe("lector por fetch, con el paquete servido en Cloudflare", () => {
     await expect(lectorPorFetch("https://x.ejemplo.workers.dev/")("datos/p1/E2_sex=9.json")).rejects.toBeInstanceOf(ArchivoAusente);
   });
 });
+
+describe("imágenes del paquete abierto desde el disco (copias `.js` del motor)", () => {
+  it("usa el data URI que dejó la copia y, sin ella, la ruta de la imagen", async () => {
+    const { recursosDelDisco } = await import("./origenPaquete");
+    // Las dos copias ya cargadas: no hace falta un documento donde sumar el `<script>`.
+    const ventana = { __TABLERO_RECURSOS: { "recursos/logo.png": "data:image/png;base64,AAAA", "recursos/roto.png": "no es una imagen" } } as unknown as Parameters<typeof recursosDelDisco>[2];
+    const indice = { recursos: [
+      { id: "logo", archivo: "recursos/logo.png", tipo: "imagen", ext: "png" },
+      { id: "roto", archivo: "recursos/roto.png", tipo: "imagen", ext: "png" },
+      { id: "geo", archivo: "recursos/geo.json", tipo: "geo", ext: "json" },
+    ] } as unknown as Parameters<typeof recursosDelDisco>[0];
+    const out = await recursosDelDisco(indice, "file:///paquete/index.html", ventana);
+    expect(out).toEqual({ "recursos/logo.png": "data:image/png;base64,AAAA", "recursos/roto.png": "recursos/roto.png" });
+  });
+});

@@ -11,13 +11,14 @@
 // =============================================================================
 
 import { useCallback, useEffect, useMemo, useRef } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 
 import { Alert } from "../../../components/Alert";
 import { PageFrame } from "../../../components/PageFrame";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { EmptyState, ErrorBlock, LoadingBlock } from "../../../components/States";
 import { esSeccionTablero, type SeccionTableroId } from "../../../lib/navegacion/catalogos/dashboard";
+import { conFiltroTablero, conNivel, conVistaPreviaTablero } from "../../../lib/navegacion/direccion";
 import { useSeccion } from "../../../lib/navegacion/useDireccion";
 import { LayoutTemplate, Pin, RotateCcw } from "../../../vendor/lucide-react";
 import { barraDelModulo } from "./BarraDelModulo";
@@ -40,7 +41,10 @@ import { AccionesEnLaApp } from "./lector/AccionesEnLaApp";
 import { casosDelFiltro } from "./lector/publicado/casosDelLector";
 import { FichaDelResaltado } from "./lector/publicado/FichaDelResaltado";
 import { useInteraccionesEnLaApp } from "./lector/useInteraccionesEnLaApp";
-import { CabeceraDelLector, textoDeCasos, VistaPrevia } from "./lector/VistaPrevia";
+import { textoDeCasos, VistaPrevia } from "./lector/VistaPrevia";
+import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
+import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
+import { EntradaDeRecorridos } from "./envoltura/EntradaDeRecorridos";
 import type { Filtro, Tablero } from "./modelo/tipos";
 import { rotuloCorto } from "./modelo/rotulos";
 import { resolverPagina } from "./navegacion/pestanasTablero";
@@ -110,6 +114,7 @@ export default function TableroModulo() {
   const seleccion = useSeleccionStore((s) => s.ids);
   const bibliotecaAbierta = useSeleccionStore((s) => s.bibliotecaAbierta);
   const navigate = useNavigate();
+  const { pathname, search } = useLocation();
 
   // Primera lectura, y otra vez si cambia el proyecto o la sesión: el estado anterior no vale.
   useEffect(() => {
@@ -230,6 +235,31 @@ export default function TableroModulo() {
   const logos = documento?.identidad.logos;
   // Los logos del documento por su id, para el bloque Imagen (contrato E4, 10.5).
   const imagenes = useMemo(() => imagenesDelTablero(logos ?? []), [logos]);
+
+  // Casos con el filtro en la cabecera (D1): los del bloque de conteo de la página o, si no tiene, los del motor.
+  const casosDeLaPagina = vistaPrevia ? casosDelFiltro(pagina, cargas, filtro) : null;
+  const conFiltroEnCabecera = useCasosDelFiltro(
+    vistaPrevia ? filtro : SIN_FILTRO,
+    basesDelEstudio.varias ? basePagina || null : null,
+    casosDeLaPagina,
+    guardado?.revision ?? null,
+  );
+  const fuenteDeLaCabecera = fuenteDePagina ?? fuente;
+  const casosDeLaCabecera = fuenteDeLaCabecera
+    ? textoDeCasos(fuenteDeLaCabecera.casos.cuentan, conFiltroEnCabecera, basesDelEstudio.varias ? basesDelEstudio.rotulo(basePagina) : null)
+    : null;
+  // La entrada a un recorrido desde la Vista previa abre su lectura en Recorridos (la del tablero publicado).
+  const abrirRecorrido = useCallback(
+    (id: string) => {
+      let q = conVistaPreviaTablero(search, true);
+      q = conNivel(q, "seccion", "recorridos");
+      q = conNivel(q, "pestana", id);
+      q = conNivel(q, "panel", null);
+      q = conNivel(q, "foco", null);
+      navigate(`${pathname}${conFiltroTablero(q, [])}`);
+    },
+    [navigate, pathname, search],
+  );
 
   // Un tablero sin páginas recibe la primera al entrar a Diseño: no hay pantalla previa al lienzo.
   const sinPaginas = seccion === "diseno" && carga === "listo" && documento !== null && documento.paginas.length === 0;
@@ -359,11 +389,13 @@ export default function TableroModulo() {
         movimientoReducido={movimientoReducido}
         vistaPrevia={vistaPrevia}
         cabecera={vistaPrevia ? (
-          <CabeceraDelLector
-            tablero={documento}
-            fuente={fuenteDePagina ?? fuente}
-            base={basesDelEstudio.varias ? basesDelEstudio.rotulo(basePagina) : null}
-            casosConFiltro={casosDelFiltro(pagina, cargas, filtro)}
+          // La cabecera del lector es la del tablero publicado (`envoltura/`): mismos logos, título, casos y acciones.
+          <CabeceraDelTablero
+            nivel={2}
+            titulo={documento.identidad.titulo.trim() || pagina.nombre}
+            subtitulo={documento.identidad.subtitulo || null}
+            casos={casosDeLaCabecera}
+            logos={documento.identidad.logos.filter((l) => imagenes[l.id]).map((l) => ({ id: l.id, src: imagenes[l.id], alt: l.alt }))}
             acciones={(
               <AccionesEnLaApp
                 tablero={documento}
@@ -371,9 +403,10 @@ export default function TableroModulo() {
                 filtro={filtro}
                 rotulo={rotulo}
                 categoria={categoria}
-                casos={(fuenteDePagina ?? fuente) ? textoDeCasos((fuenteDePagina ?? fuente)!.casos.cuentan, casosDelFiltro(pagina, cargas, filtro), basesDelEstudio.varias ? basesDelEstudio.rotulo(basePagina) : null) : null}
+                casos={casosDeLaCabecera}
               />
             )}
+            debajo={<EntradaDeRecorridos recorridos={documento.recorridos} alAbrir={abrirRecorrido} />}
           />
         ) : null}
         sobreLaPagina={vistaPrevia ? (

@@ -1,9 +1,13 @@
 /**
- * Barra de Presentar en la app (diseño del gráfico en foco, sección 3, "Barra"; guía del prototipo): el mismo ancho en todo
- * nivel y la X siempre al final. Lo que no aplica queda apagado en su sitio; "Volver al guion" y "Retomar" comparten lugar.
- * Fuera del guion, Anterior deshace un paso y Siguiente vuelve al guion.
+ * Barra de Presentar con escenas (diseño del gráfico en foco, sección 3, "Barra"; guía del prototipo): el mismo ancho en
+ * todo nivel y la X siempre al final. Lo que no aplica queda apagado en su sitio; "Volver al guion" y "Retomar" comparten
+ * lugar. Fuera del guion, Anterior deshace un paso y Siguiente vuelve al guion.
  *
- * Solo dibuja: los mandos son de Presentar y lo hecho en vivo, de su control. El visor no la carga.
+ * Es la barra de la app y la del tablero publicado: sin `control` (el publicado no responde en vivo) no dibuja lo que solo
+ * existe en vivo (deshacer y rehacer, Preguntar, Respuestas, Guardar, Volver al guion o Retomar); lo demás es lo mismo,
+ * en el mismo lugar y con los mismos estilos (`sala.css`).
+ *
+ * Solo dibuja: los mandos son de Presentar y lo hecho en vivo, de su control.
  */
 
 import { useRef } from "react";
@@ -34,27 +38,35 @@ import { MenuDeMas, type AccionDeMas } from "./MenuDeMas";
 export const SOLO_EN_EL_GUION = "Solo en el guion.";
 export const SOLO_CON_LA_ESCENA = "Solo con la escena completa.";
 
-export type BarraDeSalaProps = {
-  mandos: MandosDePresentar;
+/** Lo que solo existe en vivo (la app): sin esto la barra es la del tablero publicado. */
+export type EnVivoDeLaSala = {
   control: ControlDelVivo;
   alGuardar: () => void;
-  alNegro: () => void;
-  /** El menú "Más", abierto (mientras tanto las teclas son suyas). */
-  mas: boolean;
-  alMas: (abierto: boolean) => void;
   /** El panel de respuestas, abierto. */
   respuestas: boolean;
   alRespuestas: (abierto: boolean) => void;
 };
 
-export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, alMas, respuestas, alRespuestas }: BarraDeSalaProps) {
+export type BarraDeSalaProps = {
+  mandos: MandosDePresentar;
+  alNegro: () => void;
+  /** El menú "Más", abierto (mientras tanto las teclas son suyas). */
+  mas: boolean;
+  alMas: (abierto: boolean) => void;
+  /** Ausente en el tablero publicado. */
+  vivo?: EnVivoDeLaSala;
+};
+
+export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo }: BarraDeSalaProps) {
   const botonMas = useRef<HTMLButtonElement | null>(null);
-  const { nivel } = c.exploracion;
+  const c = vivo?.control ?? null;
+  const nivel = c?.exploracion.nivel ?? "guion";
   const guion = nivel === "guion";
   const soloEscena = nivel === "guion" || nivel === "escena";
+  const disponible = c ? c.disponible : true;
   const acciones: AccionDeMas[] = [
     ...(m.explorar ? [{ clave: "explorar", texto: "Explorar el tablero", Icono: MousePointer2, causa: null, hacer: m.explorar }] : []),
-    { clave: "mapa", texto: "Mapa del tablero", Icono: IconoMapa, tecla: "M", causa: soloEscena && c.disponible ? null : SOLO_CON_LA_ESCENA, pulsada: m.mapa, hacer: () => m.alternarMapa() },
+    { clave: "mapa", texto: "Mapa del tablero", Icono: IconoMapa, tecla: "M", causa: soloEscena && disponible ? null : SOLO_CON_LA_ESCENA, pulsada: m.mapa, hacer: () => m.alternarMapa() },
     ...(m.alternarExpositor ? [{ clave: "expositor", texto: "Vista del expositor", Icono: Columns2, tecla: "N", causa: null, pulsada: m.expositor, hacer: m.alternarExpositor }] : []),
     { clave: "automatica", texto: m.enPausa ? "Automática, en pausa" : "Automática", Icono: Clock, tecla: "A", causa: guion ? null : SOLO_EN_EL_GUION, pulsada: m.automatica, hacer: m.alternarAutomatica },
     { clave: "negro", texto: "Pantalla en negro", Icono: Moon, tecla: "B", causa: null, hacer: alNegro },
@@ -63,16 +75,18 @@ export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, al
   return (
     <>
       {/* Todos los grupos de botones miden lo mismo en cada nivel: nada se mueve bajo el puntero. */}
-      <button type="button" className="tb-pres-b" aria-label={guion ? "Escena anterior" : "Anterior"} title={guion ? "Escena anterior" : "Paso atrás"} disabled={guion && m.indice === 0 && !m.fin} onClick={() => (guion ? m.anterior() : c.exploracion.atras())}>
+      <button type="button" className="tb-pres-b" aria-label={guion ? "Escena anterior" : "Anterior"} title={guion ? "Escena anterior" : "Paso atrás"} disabled={guion && m.indice === 0 && !m.fin} onClick={() => (guion || !c ? m.anterior() : c.exploracion.atras())}>
         <ChevronLeft size={18} aria-hidden="true" />
       </button>
       <span className="tb-pres-cuenta" aria-live="polite">
-        {c.calculando ? "Calculando" : `${m.indice + 1} de ${m.total}`}
+        {c?.calculando ? "Calculando" : `${m.indice + 1} de ${m.total}`}
       </span>
-      <button type="button" className="tb-pres-b" aria-label={guion ? "Escena siguiente" : "Siguiente"} title={guion ? "Escena siguiente" : "Volver al guion"} disabled={guion && m.fin} onClick={() => (guion ? m.siguiente() : c.exploracion.volverAlGuion())}>
+      <button type="button" className="tb-pres-b" aria-label={guion ? "Escena siguiente" : "Siguiente"} title={guion ? "Escena siguiente" : "Volver al guion"} disabled={guion && m.fin} onClick={() => (guion || !c ? m.siguiente() : c.exploracion.volverAlGuion())}>
         <ChevronRight size={18} aria-hidden="true" />
       </button>
       <span className="tb-pres-sep" aria-hidden="true" />
+      {c && vivo ? (
+      <>
       <button type="button" className="tb-pres-b" data-ctl="atras" aria-label="Paso atrás" title="Paso atrás (Retroceso)" disabled={!c.exploracion.puede.atras} onClick={() => c.exploracion.atras()}>
         <Undo2 size={16} aria-hidden="true" />
       </button>
@@ -88,10 +102,10 @@ export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, al
         type="button"
         className="tb-pres-b is-texto tb-sala-resp"
         aria-label={c.respuestas.total ? `Respuestas (${c.respuestas.total})` : "Respuestas"}
-        aria-pressed={respuestas}
+        aria-pressed={vivo.respuestas}
         title={c.respuestas.total ? `Respuestas (${c.respuestas.total})` : "Respuestas"}
         disabled={m.fin || c.respuestas.total === 0}
-        onClick={() => alRespuestas(!respuestas)}
+        onClick={() => vivo.alRespuestas(!vivo.respuestas)}
       >
         <ListChecks size={16} aria-hidden="true" />
         <span className="tb-sala-txt tb-pres-b-txt" data-cede="1">Respuestas</span>
@@ -100,6 +114,8 @@ export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, al
           {c.respuestas.total || ""}
         </span>
       </button>
+      </>
+      ) : null}
       <button type="button" className="tb-pres-b is-texto" aria-label="Escenas" aria-pressed={m.rejilla} aria-keyshortcuts="G" title="Escenas (G)" onClick={() => m.alternarRejilla()}>
         <LayoutGrid size={16} aria-hidden="true" />
         <span className="tb-sala-txt tb-pres-b-txt" data-cede="2">Escenas</span>
@@ -119,6 +135,8 @@ export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, al
           />
         ) : null}
       </span>
+      {c && vivo ? (
+      <>
       <span className="tb-pres-sep" aria-hidden="true" />
       <button
         type="button"
@@ -126,7 +144,7 @@ export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, al
         aria-label="Guardar como escena"
         title={c.causaSinGuardar ?? "Guardar como escena"}
         disabled={guion || c.calculando || c.causaSinGuardar !== null}
-        onClick={alGuardar}
+        onClick={vivo.alGuardar}
       >
         <Bookmark size={16} aria-hidden="true" />
         <span className="tb-sala-txt tb-pres-b-txt" data-cede="5">Guardar</span>
@@ -141,6 +159,8 @@ export function BarraDeSala({ mandos: m, control: c, alGuardar, alNegro, mas, al
         {volver ? <ArrowLeft size={16} aria-hidden="true" /> : <History size={16} aria-hidden="true" />}
         <span>{volver ? "Volver al guion" : "Retomar"}</span>
       </button>
+      </>
+      ) : null}
       <span className="tb-pres-sep" aria-hidden="true" />
       <button type="button" className="tb-pres-b" aria-label="Atajos de teclado" aria-expanded={m.atajos} aria-controls="tb-pres-atajos" title="Atajos (?)" onClick={() => m.alternarAtajos()}>
         <Keyboard size={16} aria-hidden="true" />

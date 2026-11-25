@@ -140,7 +140,7 @@ describe("visor del archivo HTML único con la dirección bloqueada", () => {
     expect(replaceState).toHaveBeenCalled();
     expect(host.querySelector("h1")?.textContent).toBe("Encuesta de prueba");
     expect(host.querySelector(".visor-pagina")).not.toBeNull();
-    expect(host.querySelector(".visor-logos img")?.getAttribute("src")).toBe(PNG);
+    expect(host.querySelector(".tb-env-logos img")?.getAttribute("src")).toBe(PNG);
     expect(host.querySelector('[role="alert"]')).toBeNull();
     expect(fetchFalso).not.toHaveBeenCalled();
   });

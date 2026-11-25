@@ -1,7 +1,8 @@
 /**
  * Acciones de la cabecera del lector en la Vista previa de la app (E5;
  * prototipo `22-v18-lec-hab-resaltado`): Vistas, Imagen de la página y Pantalla
- * completa. Las vistas se guardan en el documento (capa `vistas`) y su enlace se
+ * completa, en el orden y el contenedor de la envoltura (`envoltura/AccionesDelTablero`), los mismos del tablero
+ * publicado. Las vistas se guardan en el documento (capa `vistas`) y su enlace se
  * escribe con los parámetros canónicos de `lib/navegacion`. El panel de vistas es
  * direccionable (`?panel=vistas`).
  *
@@ -21,6 +22,7 @@ import { useLectorStore } from "../estado/useLectorStore";
 import { useTableroStore } from "../estado/useTableroStore";
 import type { FiltroActivo } from "../modelo/contratoVista";
 import type { Filtro, Pagina, Tablero, Vista } from "../modelo/tipos";
+import { AccionesDelTablero } from "../envoltura/AccionesDelTablero";
 import { BotonImagen } from "./publicado/BotonImagen";
 import { pieDeLaImagen } from "./publicado/ExportarImagen";
 import { useLogosDeLaImagen } from "./logosDeLaImagen";
@@ -68,56 +70,59 @@ export function AccionesEnLaApp({ tablero, pagina, filtro, rotulo, categoria, ca
   const documento = () => useTableroStore.getState().documento;
 
   return (
-    <div className="tb-lector-acciones" data-exportar="no">
-      <BotonImagen
-        rotulo="Imagen de la página"
-        conRotulo
-        objetivo={paginaDelLector}
-        entregar={descargarLocal}
-        encabezado={() => ({
-          titulo: pagina.nombre,
-          antetitulo: tablero.identidad.titulo.trim() || null,
-          logos: [...logos],
-          pie: pieDeLaImagen({
-            filtros: filtro.map(enPalabras),
-            filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,
-            base: casos ? `${casos}. Cada bloque dice su base en su pie.` : null,
-          }),
-        })}
-        alTerminar={(r) => (r.ok ? toast.exito("Imagen de la página descargada") : toast.error("No se pudo hacer la imagen", { detalle: r.causa }))}
-      />
-      <BotonPantallaCompleta objetivo={areaDelLector} conRotulo />
-      {/* Vistas va al final: su panel se abre bajo el botón, alineado a su borde derecho, que es el de la página. */}
-      <VistasGuardadas
-        vistas={tablero.vistas}
-        paginas={tablero.paginas}
-        activa={vistaActiva}
-        abierto={panel.abierto}
-        onAbierto={(abrir) => (abrir ? panel.abrir() : panel.cerrar())}
-        sugerido={nombreSugerido(pagina.nombre, filtro.map((f) => categoria(f.variable, f.codigo) ?? f.codigo))}
-        puedeGuardar
-        onGuardar={(nombre) => {
-          const doc = documento();
-          if (!doc) return;
-          const v = vistaNueva(doc.vistas, nombre, pagina.id, filtro);
-          editar({ ...doc, vistas: [...doc.vistas, v] });
-          useLectorStore.getState().abrirVista(v.id);
-          toast.exito(`Vista guardada: ${v.nombre}`);
-        }}
-        onAbrir={(v) => {
-          useLectorStore.getState().abrirVista(v.id);
-          navigate(`${pathname}${busquedaDe(v.pagina, v.filtro)}`);
-        }}
-        onQuitar={(v) => {
-          const doc = documento();
-          if (!doc) return;
-          editar({ ...doc, vistas: doc.vistas.filter((x) => x.id !== v.id) });
-          if (useLectorStore.getState().vistaActiva === v.id) useLectorStore.getState().abrirVista(null);
-        }}
-        enlaceDe={enlaceDe}
-        filtroEnPalabras={enPalabras}
-        copiar={copiarTexto}
-      />
-    </div>
+    <AccionesDelTablero
+      vistas={
+        <VistasGuardadas
+          vistas={tablero.vistas}
+          paginas={tablero.paginas}
+          activa={vistaActiva}
+          abierto={panel.abierto}
+          onAbierto={(abrir) => (abrir ? panel.abrir() : panel.cerrar())}
+          sugerido={nombreSugerido(pagina.nombre, filtro.map((f) => categoria(f.variable, f.codigo) ?? f.codigo))}
+          puedeGuardar
+          onGuardar={(nombre) => {
+            const doc = documento();
+            if (!doc) return;
+            const v = vistaNueva(doc.vistas, nombre, pagina.id, filtro);
+            editar({ ...doc, vistas: [...doc.vistas, v] });
+            useLectorStore.getState().abrirVista(v.id);
+            toast.exito(`Vista guardada: ${v.nombre}`);
+          }}
+          onAbrir={(v) => {
+            useLectorStore.getState().abrirVista(v.id);
+            navigate(`${pathname}${busquedaDe(v.pagina, v.filtro)}`);
+          }}
+          onQuitar={(v) => {
+            const doc = documento();
+            if (!doc) return;
+            editar({ ...doc, vistas: doc.vistas.filter((x) => x.id !== v.id) });
+            if (useLectorStore.getState().vistaActiva === v.id) useLectorStore.getState().abrirVista(null);
+          }}
+          enlaceDe={enlaceDe}
+          filtroEnPalabras={enPalabras}
+          copiar={copiarTexto}
+        />
+      }
+      imagen={
+        <BotonImagen
+          rotulo="Imagen de la página"
+          conRotulo
+          objetivo={paginaDelLector}
+          entregar={descargarLocal}
+          encabezado={() => ({
+            titulo: pagina.nombre,
+            antetitulo: tablero.identidad.titulo.trim() || null,
+            logos: [...logos],
+            pie: pieDeLaImagen({
+              filtros: filtro.map(enPalabras),
+              filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,
+              base: casos ? `${casos}. Cada bloque dice su base en su pie.` : "Cada bloque dice su base en su pie.",
+            }),
+          })}
+          alTerminar={(r) => (r.ok ? toast.exito("Imagen de la página descargada") : toast.error("No se pudo hacer la imagen", { detalle: r.causa }))}
+        />
+      }
+      pantalla={<BotonPantallaCompleta objetivo={areaDelLector} conRotulo />}
+    />
   );
 }

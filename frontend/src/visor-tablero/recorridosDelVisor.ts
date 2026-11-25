@@ -17,6 +17,7 @@
 import type { CargaDeBloque, EtiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
 import type { Bloque, IndiceDelPaquete, Pagina, Recorrido, Tablero } from "../features/dashboard/tablero/modelo/tipos";
+import { recorridosConEscenas } from "../features/dashboard/tablero/envoltura/recorridos";
 
 /** Recorrido abierto en el visor: su id, la escena (id del paso) y si se presenta. */
 export type DireccionDelRecorrido = { recorrido: string; escena: string | null; presentar: boolean };
@@ -41,7 +42,7 @@ export function escribirRecorridoEnDireccion(q: URLSearchParams, r: DireccionDel
 
 /** Recorridos que el lector puede abrir: los que tienen al menos una escena, en el orden del documento. */
 export function recorridosDelVisor(tablero: Pick<Tablero, "recorridos">): Recorrido[] {
-  return tablero.recorridos.filter((r) => r.pasos.length > 0);
+  return recorridosConEscenas(tablero);
 }
 
 /**
@@ -56,15 +57,8 @@ export function resolverRecorrido(tablero: Pick<Tablero, "recorridos">, dir: Dir
   return { recorrido, indice, direccion: { recorrido: recorrido.id, escena: recorrido.pasos[indice].id, presentar: dir.presentar } };
 }
 
-/** "1 escena", "5 escenas". */
-export function textoDeEscenas(n: number): string {
-  return `${n} ${n === 1 ? "escena" : "escenas"}`;
-}
-
-/** Nombre del recorrido para el lector. */
-export function nombreDelRecorrido(r: Pick<Recorrido, "nombre">): string {
-  return r.nombre.trim() || "Recorrido sin nombre";
-}
+// El nombre y la cuenta de escenas los dice la envoltura que comparten la app y el visor.
+export { nombreDelRecorrido, textoDeEscenas } from "../features/dashboard/tablero/envoltura/recorridos";
 
 /** El bloque Ficha técnica del tablero, con su página: su resultado viaja en `todos.json` de esa página. */
 export function fichaDelTablero(tablero: Pick<Tablero, "paginas">): { pagina: Pagina; bloque: Bloque } | null {

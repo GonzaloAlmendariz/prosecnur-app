@@ -872,60 +872,15 @@
   margin: 0;
 }
 
-.tablero-lector-cabecera {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-start;
-  justify-content: space-between;
-  gap: var(--pulso-space-3);
-}
-
-/* Cabecera del lector en la Vista previa: una franja con el título y los casos a la izquierda y las acciones a la
-   derecha; debajo las pestañas de página y la barra de filtros, pegadas, con el mismo paso vertical. Sin el
-   intervalo general de la sección, que dejaba tres filas sueltas. */
+/* Vista previa: la cabecera, las pestañas y la franja de los filtros son las del tablero publicado
+   (`envoltura/envoltura.css`), con sus propios pasos verticales. Sin el intervalo general de la sección. */
 .tablero-diseno[data-vista="previa"] {
   gap: 0;
   --tablero-alto-pestanas: 38px;
 }
 
-.tablero-diseno[data-vista="previa"] > .tablero-lector-cabecera {
-  align-items: center;
-  min-height: 32px;
-  margin-bottom: var(--pulso-space-1);
-}
-
 .tablero-diseno[data-vista="previa"] > .tablero-diseno-aviso {
   margin-top: var(--pulso-space-2);
-}
-
-.tablero-diseno[data-vista="previa"] > .tablero-lector-filtros .tb-filtros {
-  padding: var(--pulso-space-2) 0;
-}
-
-.tablero-diseno[data-vista="previa"] > .tablero-diseno-lienzo {
-  margin-top: var(--pulso-space-3);
-}
-
-.tablero-lector-cabecera-textos {
-  display: flex;
-  flex: 1 1 320px;
-  flex-direction: column;
-  gap: var(--pulso-space-1);
-  min-width: 0;
-}
-
-/* Ficha de lo fijado con un clic y barra de filtros en una sola fila que envuelve. */
-.tablero-lector-filtros {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: var(--pulso-space-3);
-  min-width: 0;
-}
-
-.tablero-lector-filtros > :last-child {
-  flex: 1 1 360px;
-  min-width: 0;
 }
 
 .tablero-lector-pagina {
@@ -987,21 +942,6 @@
   color: var(--pulso-text-muted);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-}
-
-.tablero-lector-titulo {
-  margin: 0;
-  color: var(--pulso-text);
-  font-size: var(--pulso-type-display-size);
-  font-weight: var(--pulso-type-display-weight);
-}
-
-.tablero-lector-casos {
-  display: inline-flex;
-  align-items: center;
-  gap: var(--pulso-space-1);
-  color: var(--pulso-text-muted);
-  font-size: var(--pulso-type-body-size);
 }
 
 .tablero-aviso-plantilla {

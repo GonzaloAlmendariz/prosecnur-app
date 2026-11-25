@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { casosDeLaBase, ESTUDIO_SIN_DATOS, estudioDelIndice, resultadoDeLaFicha } from "./estudioDelPaquete";
+import { casosDeLaBase, casosDelEstado, ESTUDIO_SIN_DATOS, estudioDelIndice, resultadoDeLaFicha } from "./estudioDelPaquete";
 
 describe("ficha y casos del estudio en el índice del paquete", () => {
   it("un paquete anterior, sin los campos, se lee como sin ficha ni casos", () => {
@@ -37,5 +37,45 @@ describe("ficha y casos del estudio en el índice del paquete", () => {
     expect(r?.ficha?.casos).toBe(172);
     expect(r?.ficha?.bases?.map((b) => b.casos)).toEqual([172, 52]);
     expect(() => resultadoDeLaFicha("x")).toThrow();
+  });
+});
+
+describe("casos de cada estado del lector en el índice (`casos_por_estado`)", () => {
+  const indice = {
+    resumen: {
+      casos: 1283,
+      casos_por_estado: [
+        { estado: "todos.json", corte: [], casos: 1283 },
+        { estado: "E2_sex=1.json", corte: [{ variable: "E2_sex", codigo: "1" }], casos: 640 },
+        { estado: "E2_sex=3.json", corte: [{ variable: "E2_sex", codigo: 3 }], casos: null },
+        { estado: "E2_sex=1+M3_edu=2.json", corte: [{ variable: "E2_sex", codigo: "1" }, { variable: "M3_edu", codigo: "2" }], casos: 101 },
+      ],
+    },
+  };
+
+  it("da los casos del estado del filtro, sin importar el orden de los pares", () => {
+    const e = estudioDelIndice(indice);
+    expect(casosDelEstado(e, [{ variable: "E2_sex", codigo: "1" }], "b1", "b1")).toBe(640);
+    expect(casosDelEstado(e, [{ variable: "M3_edu", codigo: "2" }, { variable: "E2_sex", codigo: "1" }], "b1", "b1")).toBe(101);
+  });
+
+  it("un estado que viaja sin cifra da null (no se inventa); uno que no está, o un paquete anterior, da undefined", () => {
+    const e = estudioDelIndice(indice);
+    expect(casosDelEstado(e, [{ variable: "E2_sex", codigo: "3" }], "b1", "b1")).toBeNull();
+    expect(casosDelEstado(e, [{ variable: "E2_sex", codigo: "9" }], "b1", "b1")).toBeUndefined();
+    expect(casosDelEstado(estudioDelIndice({ resumen: { casos: 1283 } }), [{ variable: "E2_sex", codigo: "1" }], "b1", "b1")).toBeUndefined();
+  });
+
+  it("con varias bases lee los casos de la base de la página", () => {
+    const e = estudioDelIndice({
+      resumen: {
+        casos: 172,
+        casos_por_estado: [
+          { estado: "E2_sex=1.json", corte: [{ variable: "E2_sex", codigo: "1" }], casos: 90, casos_por_base: [{ base_datos: "b1", casos: 90 }, { base_datos: "b2", casos: null, motivo: "filtro_no_aplica" }] },
+        ],
+      },
+    });
+    expect(casosDelEstado(e, [{ variable: "E2_sex", codigo: "1" }], "b1", "b1")).toBe(90);
+    expect(casosDelEstado(e, [{ variable: "E2_sex", codigo: "1" }], "b2", "b1")).toBeNull();
   });
 });

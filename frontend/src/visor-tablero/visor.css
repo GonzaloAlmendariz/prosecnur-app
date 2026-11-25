@@ -1,123 +1,37 @@
 /*
- * Piezas propias del visor publicado (plan de construcción, E8): pestañas de página y logos de la cabecera.
- * Solo usa tokens de tokens.css, tokens-datos.css, movimiento.css y tipografia.css: el visor no carga theme.css.
- * La pestaña activa copia la de la app (`.tablero-pestana.is-activa`): subrayado inferior del acento.
+ * Lo único propio del tablero publicado: el documento que lo contiene (fondo, letra y margen de la página) y el
+ * aviso mientras abre o si no abre. La cabecera, las pestañas, la entrada a los recorridos, la franja de los filtros
+ * y la barra de la lectura son la envoltura que comparte con la Vista previa de la app
+ * (`features/dashboard/tablero/envoltura/envoltura.css`); aquí no se declaran (contrato `envolturaUnica`).
+ * Solo tokens de tokens.css, tokens-datos.css, movimiento.css y tipografia.css: el visor no carga theme.css.
  */
 
-.visor-logos {
-  display: flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--pulso-space-3);
-}
-
-.visor-logos img {
-  display: block;
-  max-width: 160px;
-  height: 40px;
-  object-fit: contain;
-}
-
-.visor-pestanas {
-  display: flex;
-  gap: var(--pulso-space-1);
-  min-width: 0;
-  margin: var(--pulso-space-3) 0 0;
-  overflow-x: auto;
-  border-bottom: 1px solid var(--pulso-border);
-  scrollbar-width: thin;
-}
-
-.visor-pestana {
-  display: inline-flex;
-  flex: 0 0 auto;
-  align-items: center;
-  gap: var(--pulso-space-2);
+html,
+body {
   margin: 0;
-  padding: var(--pulso-space-2) var(--pulso-space-3);
-  border: 0;
-  border-radius: 0;
-  background: none;
-  box-shadow: none;
-  color: var(--pulso-text-muted);
-  font: inherit;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-type-subtitle-weight);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: color var(--motion-dur-fast) var(--motion-ease-out);
-}
-
-@media (hover: hover) {
-  .visor-pestana:not(.is-activa):hover {
-    color: var(--pulso-text);
-    box-shadow: inset 0 -2px 0 var(--pulso-border-strong);
-  }
-}
-
-.visor-pestana.is-activa {
+  background: var(--pulso-bg);
   color: var(--pulso-text);
-  box-shadow: inset 0 -2px 0 var(--module-accent, var(--pulso-primary));
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+  font-size: var(--pulso-type-body-size);
+  -webkit-font-smoothing: antialiased;
 }
 
-.visor-pestana:focus-visible {
-  border-radius: var(--pulso-control-radius, 8px);
-  outline: var(--mov-foco);
-  outline-offset: -2px;
+.visor {
+  box-sizing: border-box;
+  max-width: 1440px;
+  margin: 0 auto;
+  padding: 28px 32px 40px;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .visor-pestana {
-    transition: none;
-  }
+.visor-aviso {
+  max-width: 60ch;
+  margin: 48px auto;
+  padding: 0 24px;
+  color: var(--pulso-text-soft);
 }
 
 @media (max-width: 560px) {
-  .visor-logos img {
-    height: 32px;
+  .visor {
+    padding: 18px 14px 28px;
   }
-}
-
-/*
- * Recorridos (etapa E7): la entrada bajo la cabecera, un botón por recorrido con su número de láminas, y la
- * barra del recorrido abierto (volver al tablero, presentar) con el ancho de la lectura por escenas.
- */
-
-.visor-recorridos {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--pulso-space-2);
-  margin: var(--pulso-space-4) 0 0;
-}
-
-.visor-recorrido-entrada {
-  max-width: 100%;
-}
-
-.visor-recorrido-nombre {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.visor-recorrido-entrada small {
-  color: var(--pulso-text-soft);
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-regular);
-  font-variant-numeric: tabular-nums;
-}
-
-.visor-recorrido {
-  margin: var(--pulso-space-5) 0 0;
-}
-
-.visor-recorrido-barra {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--pulso-space-2);
-  margin: 0 0 var(--pulso-space-3);
-  padding-bottom: var(--pulso-space-3);
-  border-bottom: 1px solid var(--pulso-border);
 }

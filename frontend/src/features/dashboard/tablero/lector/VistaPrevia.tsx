@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
-import { Users } from "../../../../vendor/lucide-react";
 import type { FiltroActivo } from "../modelo/contratoVista";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { BarraFiltros, type FiltroDeLaBarra } from "../vista/BarraFiltros";
@@ -11,7 +10,7 @@ export type VistaPreviaProps = {
   fuente: FuenteDelTablero | null;
   filtro: FiltroActivo;
   onFiltro: (filtro: FiltroActivo) => void;
-  /** La ficha de lo fijado con un clic (`FichaDelResaltado`), junto a la barra. */
+  /** La ficha de lo fijado con un clic (`FichaDelResaltado`), junto a la barra. La franja es la de la envoltura. */
   resaltado?: ReactNode;
 };
 
@@ -43,18 +42,6 @@ export function filtrosDeLaBarra(tablero: Tablero, fuente: FuenteDelTablero | nu
   });
 }
 
-export type CabeceraDelLectorProps = Pick<VistaPreviaProps, "tablero" | "fuente"> & {
-  /**
-   * Casos del filtro activo si la página ya los trae (`casosDelFiltro`, en `casosDelLector.ts`). `null` o
-   * ausente: sin filtro, o ningún bloque los trae; la cabecera no los calcula.
-   */
-  casosConFiltro?: number | null;
-  /** Vistas, Imagen de la página y Pantalla completa, a la derecha del título. */
-  acciones?: ReactNode;
-  /** Rótulo de la base de la página, en un estudio con varias: los casos son los de esa base. */
-  base?: string | null;
-};
-
 /** "1,283 casos en el estudio": el contador no cambia con el filtro y lo dice (QA E1, hallazgo 7). */
 export function textoCasosDelEstudio(cuentan: number, base: string | null = null): string {
   // Con varias bases, los casos son los de la base de la página y lo dicen.
@@ -71,37 +58,14 @@ export function textoCasosDelFiltro(n: number): string {
   return `${formatoConteoDe(n, "caso")} con el filtro`;
 }
 
-/**
- * Lo que ve el lector arriba de la página, como en el prototipo aprobado: el nombre del estudio (si está
- * declarado) y los casos del estudio, rotulados como tales porque no cambian con el filtro; con un filtro
- * activo, los casos del filtro si la página ya los trae. La base de cada cifra la dice su bloque.
- */
-export function CabeceraDelLector({ tablero, fuente, casosConFiltro = null, acciones, base = null }: CabeceraDelLectorProps) {
-  const titulo = tablero.identidad.titulo.trim();
-  return (
-    <header className="tablero-lector-cabecera">
-      <div className="tablero-lector-cabecera-textos">
-        {titulo ? <h2 className="tablero-lector-titulo">{titulo}</h2> : null}
-        {fuente ? (
-          <span className="tablero-lector-casos">
-            <Users size={14} aria-hidden="true" />
-            <span>{textoDeCasos(fuente.casos.cuentan, casosConFiltro, base)}</span>
-          </span>
-        ) : null}
-      </div>
-      {acciones}
-    </header>
-  );
-}
-
 export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado }: VistaPreviaProps) {
   // Sin la fuente todavía, la barra no tiene los rótulos ni las categorías: mostraría el nombre interno de cada
   // filtro con solo "Todos". Espera a la fuente (la vista no se declara lista mientras tanto).
-  if (!fuente && tablero.cortes.variables.length) return <div className="tablero-lector-filtros" aria-busy="true">{resaltado}</div>;
+  if (!fuente && tablero.cortes.variables.length) return <div className="tb-env-filtros" aria-busy="true">{resaltado}</div>;
   // Sin filtros declarados no hay barra: el lector no lee una nota de autor.
-  if (!tablero.cortes.variables.length) return resaltado ? <div className="tablero-lector-filtros">{resaltado}</div> : null;
+  if (!tablero.cortes.variables.length) return resaltado ? <div className="tb-env-filtros">{resaltado}</div> : null;
   return (
-    <div className="tablero-lector-filtros">
+    <div className="tb-env-filtros">
       <BarraFiltros
         filtros={filtrosDeLaBarra(tablero, fuente)}
         activo={filtro}

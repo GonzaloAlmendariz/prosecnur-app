@@ -1,0 +1,276 @@
+/*
+ * Envoltura del tablero que ve el lector: cabecera, pestañas de página, entrada a los recorridos, franja de los
+ * filtros y barra de la lectura de un recorrido. Es la ÚNICA hoja de esas piezas: la cargan la Vista previa de la
+ * app y el tablero publicado (contrato `envolturaUnica.contract.test.ts`). Medidas del prototipo aprobado, versión
+ * 18 (`v14-lector.css`, `.tb-mov-cab`, `.tb-lector-paginas`, `.tb-cortes-marco`).
+ *
+ * Solo tokens de app/tokens.css, tokens-datos.css, movimiento.css y tipografia.css: el tablero publicado no carga
+ * theme.css. El movimiento es de `transform` y `opacity`.
+ */
+
+/* --- Cabecera ------------------------------------------------------------------- */
+
+.tb-env-cab {
+  container: tbenvcab / inline-size;
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+.tb-env-cab-sup {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--pulso-space-3) var(--pulso-space-6);
+  min-width: 0;
+}
+
+.tb-env-logos {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  padding-top: 2px;
+}
+
+.tb-env-logos img {
+  display: block;
+  max-width: 160px;
+  height: 40px;
+  object-fit: contain;
+}
+
+.tb-env-textos {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tb-env-titulo {
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-display-size);
+  font-weight: var(--pulso-weight-heavy);
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.tb-env-subtitulo {
+  margin: var(--pulso-space-1) 0 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.tb-env-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-5);
+  margin: var(--pulso-space-2) 0 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+}
+
+.tb-env-casos {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tb-env-casos svg {
+  flex: none;
+  color: var(--pulso-text-muted);
+}
+
+.tb-env-acciones {
+  display: flex;
+  flex: none;
+  align-items: center;
+  padding-top: 3px;
+}
+
+/* --- Pestañas de página --------------------------------------------------------- */
+
+.tb-env-pestanas {
+  position: relative;
+  display: flex;
+  flex-wrap: nowrap;
+  gap: var(--pulso-space-5);
+  min-width: 0;
+  margin: var(--pulso-space-4) 0 0;
+  overflow-x: auto;
+  border-bottom: 1px solid var(--pulso-border);
+  scrollbar-width: thin;
+}
+
+.tb-env-pestana,
+.tb-env-pagina-sola {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  height: 40px;
+  margin: 0;
+  padding: 0 2px;
+  color: var(--pulso-text-muted);
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-type-subtitle-weight);
+  white-space: nowrap;
+}
+
+.tb-env-pestana {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  cursor: pointer;
+  transition: color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+@media (hover: hover) {
+  .tb-env-pestana:not(.is-activa):hover {
+    color: var(--pulso-text);
+  }
+}
+
+.tb-env-pestana.is-activa {
+  color: var(--pulso-text);
+}
+
+.tb-env-pestana:focus-visible {
+  border-radius: var(--pulso-control-radius, 8px) var(--pulso-control-radius, 8px) 0 0;
+  outline: var(--mov-foco);
+  outline-offset: -2px;
+}
+
+/* El subrayado de la activa: un trazo que pasa de una pestaña a otra (ancho base de 1 px, escalado). */
+.tb-env-subrayado {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  width: 1px;
+  height: 2px;
+  background: var(--pulso-text);
+  pointer-events: none;
+  transform: translateX(var(--tb-env-x, 0)) scaleX(var(--tb-env-ancho-n, 1));
+  transform-origin: left center;
+  transition: transform var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tb-env-pagina-sola {
+  color: var(--pulso-text);
+  box-shadow: inset 0 -2px 0 var(--pulso-text);
+}
+
+/* --- Entrada a los recorridos --------------------------------------------------- */
+
+.tb-env-recorridos {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+.tb-env-recorrido {
+  max-width: 100%;
+}
+
+.tb-env-recorrido-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.tb-env-recorrido small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Franja de los filtros ------------------------------------------------------ */
+
+/* Bajo las pestañas, con la ficha de lo resaltado; la línea de abajo la separa de la página. */
+.tb-env-filtros {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  margin: 0 0 var(--pulso-space-4);
+}
+
+.tb-env-filtros > :last-child {
+  flex: 1 1 360px;
+  min-width: 0;
+}
+
+.tb-env-filtros .tb-filtros {
+  padding: 10px 0;
+}
+
+/* --- Lectura de un recorrido ---------------------------------------------------- */
+
+.tb-env-recorrido-abierto {
+  margin: var(--pulso-space-5) 0 0;
+}
+
+.tb-env-recorrido-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+  margin: 0 0 var(--pulso-space-3);
+  padding-bottom: var(--pulso-space-3);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+/* --- Ventanas angostas o bajas -------------------------------------------------- */
+
+@container tbenvcab (max-width: 720px) {
+  .tb-env-titulo {
+    font-size: var(--pulso-type-kpi-size);
+  }
+}
+
+/* Escritorio compacto (1024x600 y menos alto): la cabecera no se come la pantalla (prueba real, R18). */
+@media (max-height: 700px) {
+  .tb-env-cab {
+    gap: var(--pulso-space-3);
+  }
+
+  .tb-env-titulo {
+    font-size: var(--pulso-type-kpi-size);
+  }
+
+  .tb-env-meta {
+    margin-top: var(--pulso-space-1);
+  }
+
+  .tb-env-logos img {
+    height: 32px;
+  }
+
+  .tb-env-pestanas {
+    margin-top: var(--pulso-space-3);
+  }
+
+  .tb-env-pestana,
+  .tb-env-pagina-sola {
+    height: 36px;
+  }
+}
+
+@media (max-width: 560px) {
+  .tb-env-logos img {
+    height: 32px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-env-pestana,
+  .tb-env-subrayado {
+    transition: none;
+  }
+}
