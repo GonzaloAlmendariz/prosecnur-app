@@ -102,11 +102,11 @@ export function laminaAEscena(x: Lamina, indice: IndiceDeEscenas): Escena {
     const tramo = b?.tipo === "escala" ? x.tramo : null;
     if (composicion === "comparacion") {
       entradas = [
-        { bloque: foco, lado: "a", filtro: x.filtro_a, forma, item, tramo },
-        { bloque: x.foco_b ?? foco, lado: "b", filtro: x.filtro_b, forma: null, item: null, tramo: null },
+        { bloque: foco, lado: "a", filtro: x.filtro_a, forma, item, tramo, comparar_forma: null, comparar_grupos: null },
+        { bloque: x.foco_b ?? foco, lado: "b", filtro: x.filtro_b, forma: null, item: null, tramo: null, comparar_forma: null, comparar_grupos: null },
       ];
     } else {
-      entradas = [{ bloque: foco, lado: null, filtro: [], forma, item, tramo }];
+      entradas = [{ bloque: foco, lado: null, filtro: [], forma, item, tramo, comparar_forma: null, comparar_grupos: null }];
     }
   }
   const comparacion = composicion === "comparacion";

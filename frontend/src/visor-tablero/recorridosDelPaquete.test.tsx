@@ -85,7 +85,7 @@ describe("comparaciones guardadas (escena~e13.json real)", () => {
     expect(normalizarComparacionesDeEscena({ resultados: [{ comparar: "E2_sex", resultado: null }, { bloque: "b1", resultado: null }] })).toEqual([]);
     expect(normalizarComparacionesDeEscena({})).toEqual([]);
     expect(normalizarComparacionesDeEscena({ resultados: [{ bloque: "b1", lado: "x", comparar: "E2_sex", corte: [{ variable: "v" }], resultado: null }] })).toEqual([
-      { bloque: "b1", lado: null, comparar: "E2_sex", corte: [], resultado: null },
+      { bloque: "b1", lado: null, comparar: "E2_sex", via: "cruce", parte: null, corte: [], resultado: null },
     ]);
   });
 });

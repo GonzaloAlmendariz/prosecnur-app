@@ -1,0 +1,258 @@
+{
+ "recorrido": "rc",
+ "escena": "c_grupos",
+ "categorias_de_comparar": [
+  {
+   "comparar": "M3_edu",
+   "corte": [],
+   "categorias": [
+    {
+     "codigo": "1",
+     "etiqueta": "Primaria",
+     "n": 300
+    },
+    {
+     "codigo": "2",
+     "etiqueta": "Secundaria",
+     "n": 520
+    },
+    {
+     "codigo": "3",
+     "etiqueta": "Superior",
+     "n": 410
+    },
+    {
+     "codigo": "4",
+     "etiqueta": "Posgrado",
+     "n": 53
+    }
+   ]
+  }
+ ],
+ "resultados": [
+  {
+   "bloque": "bar",
+   "lado": null,
+   "comparar": "M3_edu",
+   "via": "cruce",
+   "parte": null,
+   "corte": [],
+   "resultado": {
+    "medida": "cruce",
+    "variables": [
+     "A1_leg"
+    ],
+    "cruce": "M3_edu",
+    "corte": [],
+    "ponderado": false,
+    "escala": "proporcion",
+    "orden_filas": "cuestionario",
+    "proporciones_suman_uno": null,
+    "base": 1283,
+    "avisos": [],
+    "celdas": [
+     {
+      "codigo": "1",
+      "etiqueta": "Nada",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "Primaria",
+      "valor": 0.375,
+      "n": null,
+      "denominador": 300,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "2",
+      "etiqueta": "Poco",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "Primaria",
+      "valor": 0.0625,
+      "n": null,
+      "denominador": 300,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "3",
+      "etiqueta": "Algo",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "Primaria",
+      "valor": 0.125,
+      "n": null,
+      "denominador": 300,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "4",
+      "etiqueta": "Bastante",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "Primaria",
+      "valor": 0.1875,
+      "n": null,
+      "denominador": 300,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "5",
+      "etiqueta": "Mucho",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "Primaria",
+      "valor": 0.25,
+      "n": null,
+      "denominador": 300,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "1",
+      "etiqueta": "Nada",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "Secundaria",
+      "valor": 0.29411764705882354,
+      "n": null,
+      "denominador": 520,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "2",
+      "etiqueta": "Poco",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "Secundaria",
+      "valor": 0.35294117647058826,
+      "n": null,
+      "denominador": 520,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "3",
+      "etiqueta": "Algo",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "Secundaria",
+      "valor": 0.058823529411764705,
+      "n": null,
+      "denominador": 520,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "4",
+      "etiqueta": "Bastante",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "Secundaria",
+      "valor": 0.11764705882352941,
+      "n": null,
+      "denominador": 520,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "5",
+      "etiqueta": "Mucho",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "Secundaria",
+      "valor": 0.17647058823529413,
+      "n": null,
+      "denominador": 520,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "1",
+      "etiqueta": "Nada",
+      "segmento_codigo": "3",
+      "segmento_etiqueta": "Superior",
+      "valor": 0.2222222222222222,
+      "n": null,
+      "denominador": 410,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "2",
+      "etiqueta": "Poco",
+      "segmento_codigo": "3",
+      "segmento_etiqueta": "Superior",
+      "valor": 0.2777777777777778,
+      "n": null,
+      "denominador": 410,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "3",
+      "etiqueta": "Algo",
+      "segmento_codigo": "3",
+      "segmento_etiqueta": "Superior",
+      "valor": 0.3333333333333333,
+      "n": null,
+      "denominador": 410,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "4",
+      "etiqueta": "Bastante",
+      "segmento_codigo": "3",
+      "segmento_etiqueta": "Superior",
+      "valor": 0.05555555555555555,
+      "n": null,
+      "denominador": 410,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "5",
+      "etiqueta": "Mucho",
+      "segmento_codigo": "3",
+      "segmento_etiqueta": "Superior",
+      "valor": 0.1111111111111111,
+      "n": null,
+      "denominador": 410,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "1",
+      "etiqueta": "Nada",
+      "segmento_codigo": "4",
+      "segmento_etiqueta": "Posgrado",
+      "valor": 0.15789473684210525,
+      "n": null,
+      "denominador": 53,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "2",
+      "etiqueta": "Poco",
+      "segmento_codigo": "4",
+      "segmento_etiqueta": "Posgrado",
+      "valor": 0.21052631578947367,
+      "n": null,
+      "denominador": 53,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "3",
+      "etiqueta": "Algo",
+      "segmento_codigo": "4",
+      "segmento_etiqueta": "Posgrado",
+      "valor": 0.2631578947368421,
+      "n": null,
+      "denominador": 53,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "4",
+      "etiqueta": "Bastante",
+      "segmento_codigo": "4",
+      "segmento_etiqueta": "Posgrado",
+      "valor": 0.3157894736842105,
+      "n": null,
+      "denominador": 53,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "5",
+      "etiqueta": "Mucho",
+      "segmento_codigo": "4",
+      "segmento_etiqueta": "Posgrado",
+      "valor": 0.05263157894736842,
+      "n": null,
+      "denominador": 53,
+      "estado": "publicable"
+     }
+    ]
+   }
+  }
+ ]
+}

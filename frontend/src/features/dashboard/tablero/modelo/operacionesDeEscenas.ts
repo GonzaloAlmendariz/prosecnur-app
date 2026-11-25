@@ -82,6 +82,8 @@ export const entradaDe = (bloque: string, extra: Partial<EntradaDeEncuadre> = {}
   forma: null,
   item: null,
   tramo: null,
+  comparar_forma: null,
+  comparar_grupos: null,
   ...extra,
 });
 
@@ -339,8 +341,19 @@ export function ponerResaltada(e: Escena, resaltada: string | null): Escena {
 }
 
 /** "Comparar por" y la tarjeta de diferencias no van juntos (contrato E3, decisión D1): comparar suelta la tarjeta. */
+/**
+ * "Comparar por" de la escena. Con otra pregunta (o sin comparar), cada entrada suelta la forma y los grupos guardados:
+ * sus códigos eran de la pregunta anterior (contrato comparar-guardar-publicar, 2.5).
+ */
 export function ponerComparar(e: Escena, comparar: string | null): Escena {
-  return { ...e, estado: { ...e.estado, comparar, diferencias: comparar === null ? e.estado.diferencias : null } };
+  const otra = comparar !== e.estado.comparar;
+  const bloques = otra ? e.encuadre.bloques.map(sinEleccionDeComparar) : e.encuadre.bloques;
+  return { ...e, encuadre: bloques === e.encuadre.bloques ? e.encuadre : { ...e.encuadre, bloques }, estado: { ...e.estado, comparar, diferencias: comparar === null ? e.estado.diferencias : null } };
+}
+
+/** La entrada sin la forma ni los grupos de comparar guardados. */
+export function sinEleccionDeComparar(x: EntradaDeEncuadre): EntradaDeEncuadre {
+  return (x.comparar_forma ?? null) === null && (x.comparar_grupos ?? null) === null ? x : { ...x, comparar_forma: null, comparar_grupos: null };
 }
 
 /** La tarjeta de diferencias de la escena; suelta "comparar por" (decisión D1). Que su entrada esté en el encuadre lo dice `validarEscena`. */

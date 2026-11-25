@@ -1,0 +1,92 @@
+{
+ "recorrido": "rc",
+ "escena": "c_media",
+ "categorias_de_comparar": [
+  {
+   "comparar": "E2_sex",
+   "corte": [],
+   "categorias": [
+    {
+     "codigo": "1",
+     "etiqueta": "Hombre",
+     "n": 640
+    },
+    {
+     "codigo": "2",
+     "etiqueta": "Mujer",
+     "n": 643
+    }
+   ]
+  }
+ ],
+ "resultados": [
+  {
+   "bloque": "med",
+   "lado": null,
+   "comparar": "E2_sex",
+   "via": "grupos",
+   "parte": "1",
+   "corte": [],
+   "resultado": {
+    "medida": "media",
+    "variables": [
+     "E1_edad"
+    ],
+    "cruce": null,
+    "corte": [],
+    "ponderado": false,
+    "escala": "media",
+    "orden_filas": "cuestionario",
+    "proporciones_suman_uno": null,
+    "base": 640,
+    "avisos": [],
+    "celdas": [
+     {
+      "codigo": null,
+      "etiqueta": "Media",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 41.2,
+      "n": null,
+      "denominador": 640,
+      "estado": "publicable"
+     }
+    ]
+   }
+  },
+  {
+   "bloque": "med",
+   "lado": null,
+   "comparar": "E2_sex",
+   "via": "grupos",
+   "parte": "2",
+   "corte": [],
+   "resultado": {
+    "medida": "media",
+    "variables": [
+     "E1_edad"
+    ],
+    "cruce": null,
+    "corte": [],
+    "ponderado": false,
+    "escala": "media",
+    "orden_filas": "cuestionario",
+    "proporciones_suman_uno": null,
+    "base": 643,
+    "avisos": [],
+    "celdas": [
+     {
+      "codigo": null,
+      "etiqueta": "Media",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 39,
+      "n": null,
+      "denominador": 643,
+      "estado": "publicable"
+     }
+    ]
+   }
+  }
+ ]
+}

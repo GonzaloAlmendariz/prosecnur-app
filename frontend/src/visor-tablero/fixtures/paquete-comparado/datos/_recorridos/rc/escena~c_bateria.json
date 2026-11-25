@@ -1,0 +1,507 @@
+{
+ "recorrido": "rc",
+ "escena": "c_bateria",
+ "categorias_de_comparar": [
+  {
+   "comparar": "E2_sex",
+   "corte": [],
+   "categorias": [
+    {
+     "codigo": "1",
+     "etiqueta": "Hombre",
+     "n": 640
+    },
+    {
+     "codigo": "2",
+     "etiqueta": "Mujer",
+     "n": 643
+    }
+   ]
+  }
+ ],
+ "resultados": [
+  {
+   "bloque": "bat",
+   "lado": null,
+   "comparar": "E2_sex",
+   "via": "cruce",
+   "parte": null,
+   "corte": [],
+   "resultado": {
+    "medida": "cruce",
+    "variables": [
+     "A1_leg"
+    ],
+    "cruce": "E2_sex",
+    "corte": [],
+    "ponderado": false,
+    "escala": "proporcion",
+    "orden_filas": "cuestionario",
+    "proporciones_suman_uno": null,
+    "base": 1283,
+    "avisos": [],
+    "celdas": [
+     {
+      "codigo": "1",
+      "etiqueta": "Nada",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "Hombre",
+      "valor": 0.375,
+      "n": null,
+      "denominador": 640,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "2",
+      "etiqueta": "Poco",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "Hombre",
+      "valor": 0.0625,
+      "n": null,
+      "denominador": 640,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "3",
+      "etiqueta": "Algo",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "Hombre",
+      "valor": 0.125,
+      "n": null,
+      "denominador": 640,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "4",
+      "etiqueta": "Bastante",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "Hombre",
+      "valor": 0.1875,
+      "n": null,
+      "denominador": 640,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "5",
+      "etiqueta": "Mucho",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "Hombre",
+      "valor": 0.25,
+      "n": null,
+      "denominador": 640,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "1",
+      "etiqueta": "Nada",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "Mujer",
+      "valor": 0.29411764705882354,
+      "n": null,
+      "denominador": 643,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "2",
+      "etiqueta": "Poco",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "Mujer",
+      "valor": 0.35294117647058826,
+      "n": null,
+      "denominador": 643,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "3",
+      "etiqueta": "Algo",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "Mujer",
+      "valor": 0.058823529411764705,
+      "n": null,
+      "denominador": 643,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "4",
+      "etiqueta": "Bastante",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "Mujer",
+      "valor": 0.11764705882352941,
+      "n": null,
+      "denominador": 643,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "5",
+      "etiqueta": "Mucho",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "Mujer",
+      "valor": 0.17647058823529413,
+      "n": null,
+      "denominador": 643,
+      "estado": "publicable"
+     }
+    ],
+    "partes": [
+     {
+      "clave": "A1_leg",
+      "resultado": {
+       "medida": "cruce",
+       "variables": [
+        "A1_leg"
+       ],
+       "cruce": "E2_sex",
+       "corte": [],
+       "ponderado": false,
+       "escala": "proporcion",
+       "orden_filas": "cuestionario",
+       "proporciones_suman_uno": null,
+       "base": 1283,
+       "avisos": [],
+       "celdas": [
+        {
+         "codigo": "1",
+         "etiqueta": "Nada",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.375,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "2",
+         "etiqueta": "Poco",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.0625,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "3",
+         "etiqueta": "Algo",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.125,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "4",
+         "etiqueta": "Bastante",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.1875,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "5",
+         "etiqueta": "Mucho",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.25,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "1",
+         "etiqueta": "Nada",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.29411764705882354,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "2",
+         "etiqueta": "Poco",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.35294117647058826,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "3",
+         "etiqueta": "Algo",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.058823529411764705,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "4",
+         "etiqueta": "Bastante",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.11764705882352941,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "5",
+         "etiqueta": "Mucho",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.17647058823529413,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        }
+       ]
+      }
+     },
+     {
+      "clave": "A2_leg",
+      "resultado": {
+       "medida": "cruce",
+       "variables": [
+        "A2_leg"
+       ],
+       "cruce": "E2_sex",
+       "corte": [],
+       "ponderado": false,
+       "escala": "proporcion",
+       "orden_filas": "cuestionario",
+       "proporciones_suman_uno": null,
+       "base": 1283,
+       "avisos": [],
+       "celdas": [
+        {
+         "codigo": "1",
+         "etiqueta": "Nada",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.15789473684210525,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "2",
+         "etiqueta": "Poco",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.21052631578947367,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "3",
+         "etiqueta": "Algo",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.2631578947368421,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "4",
+         "etiqueta": "Bastante",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.3157894736842105,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "5",
+         "etiqueta": "Mucho",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.05263157894736842,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "1",
+         "etiqueta": "Nada",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.1,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "2",
+         "etiqueta": "Poco",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.15,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "3",
+         "etiqueta": "Algo",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.2,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "4",
+         "etiqueta": "Bastante",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.25,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "5",
+         "etiqueta": "Mucho",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.3,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        }
+       ]
+      }
+     },
+     {
+      "clave": "A3_leg",
+      "resultado": {
+       "medida": "cruce",
+       "variables": [
+        "A3_leg"
+       ],
+       "cruce": "E2_sex",
+       "corte": [],
+       "ponderado": false,
+       "escala": "proporcion",
+       "orden_filas": "cuestionario",
+       "proporciones_suman_uno": null,
+       "base": 1283,
+       "avisos": [],
+       "celdas": [
+        {
+         "codigo": "1",
+         "etiqueta": "Nada",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.375,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "2",
+         "etiqueta": "Poco",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.0625,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "3",
+         "etiqueta": "Algo",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.125,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "4",
+         "etiqueta": "Bastante",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.1875,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "5",
+         "etiqueta": "Mucho",
+         "segmento_codigo": "1",
+         "segmento_etiqueta": "Hombre",
+         "valor": 0.25,
+         "n": null,
+         "denominador": 640,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "1",
+         "etiqueta": "Nada",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.29411764705882354,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "2",
+         "etiqueta": "Poco",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.35294117647058826,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "3",
+         "etiqueta": "Algo",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.058823529411764705,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "4",
+         "etiqueta": "Bastante",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.11764705882352941,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "5",
+         "etiqueta": "Mucho",
+         "segmento_codigo": "2",
+         "segmento_etiqueta": "Mujer",
+         "valor": 0.17647058823529413,
+         "n": null,
+         "denominador": 643,
+         "estado": "publicable"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  }
+ ]
+}

@@ -350,6 +350,16 @@ export type Paso = {
   escena?: Escena;
 };
 
+/**
+ * Formas de un gráfico comparado que una entrada guarda (`TABLERO_FORMAS_COMPARAR`; contrato comparar-guardar-publicar,
+ * 2.1): las que ofrece "Ver como". El mapa de calor girado se guarda como `calor` (la orientación sale del lugar).
+ */
+export const FORMAS_COMPARAR = ["donas", "pegadas", "puntos", "apiladas", "calor", "tabla", "cifras", "lista", "superpuestas", "paneles"] as const;
+export type FormaGuardadaDeComparar = (typeof FORMAS_COMPARAR)[number];
+
+/** Grupos que una entrada guarda para comparar: de 2 a 12. */
+export const GRUPOS_GUARDADOS = { minimo: 2, maximo: 12 } as const;
+
 /** Una entrada del encuadre de una escena (contrato de escenas, 1.3). */
 export type EntradaDeEncuadre = {
   bloque: string;
@@ -358,6 +368,13 @@ export type EntradaDeEncuadre = {
   forma: FormaDeEntrada | null;
   item: string | null;
   tramo: [number, number] | null;
+  /**
+   * La forma elegida para el gráfico comparado (contrato comparar-guardar-publicar, 2.1). Ausente o `null`: la
+   * automática. Un documento anterior no la trae y se lee igual que antes.
+   */
+  comparar_forma?: FormaGuardadaDeComparar | null;
+  /** Los grupos elegidos, en el orden del cuestionario, de 2 a 12 códigos de `estado.comparar`. Ausente o `null`: los de partida. */
+  comparar_grupos?: string[] | null;
 };
 
 export type Encuadre = {
@@ -796,6 +813,8 @@ export type FuenteDelTablero = {
   bases_estudio: BaseDelEstudio[];
   /** La fuente de cada base pedida, calculada con su configuración de Analítica. */
   por_base: Record<string, FuenteDeBase>;
+  /** Con `?filtro=`: el corte con que se contó `n` de cada categoría. Ausente sin filtro. */
+  filtro?: Filtro[];
 };
 
 export type OrigenDelRotuloDeBase = "tablero" | "graficos" | "carga" | "nombre";

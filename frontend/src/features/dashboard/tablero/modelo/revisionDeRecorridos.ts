@@ -29,6 +29,8 @@ export const CODIGOS_DE_AVISO_DE_PASO = [
   "diferencias_no_aplica",
   "diferencias_fuera_del_tope",
   "diferencias_no_calcula",
+  "comparar_grupos_no_aplica",
+  "comparar_no_calcula",
 ] as const;
 export type CodigoDeAvisoDePaso = (typeof CODIGOS_DE_AVISO_DE_PASO)[number] | "otro";
 
@@ -45,8 +47,9 @@ export type AvisoDePaso = {
   /** Elemento de la escena (cifra, anotación o imagen) que causa el aviso. */
   elemento: string | null;
   /**
-   * Causa de `comparar_no_aplica` (`no_esta`, `no_es_unica`, `cruce_fuera_de_la_activa`), de `diferencias_no_aplica`
-   * (contrato E3, 21.2) o, en `diferencias_no_calcula`, el código del error.
+   * Causa de `comparar_no_aplica` (`no_esta`, `no_es_unica`, `cruce_fuera_de_la_activa`, `excluida`, `estricta`, `misma`,
+   * `mapa_sin_declarar`), de `comparar_grupos_no_aplica` (`codigo_no_esta`), de `diferencias_no_aplica` (contrato E3,
+   * 21.2) o, en `diferencias_no_calcula` y `comparar_no_calcula`, el código del error.
    */
   motivo: string | null;
 };
@@ -146,6 +149,9 @@ export function textoDelAviso(aviso: AvisoDePaso, rotulo: (variable: string) => 
     case "comparar_no_aplica":
       if (aviso.motivo === "no_es_unica") return `La lámina compara por ${comparada}, pero esa pregunta no es de respuesta única.`;
       if (aviso.motivo === "cruce_fuera_de_la_activa") return `La lámina compara por ${comparada}, pero el bloque es de otra base y las comparaciones se calculan en la base activa.`;
+      if (aviso.motivo === "estricta") return `La lámina compara por ${comparada}, pero la protección estricta de las cifras no pide este gráfico grupo por grupo.`;
+      if (aviso.motivo === "misma") return `La lámina compara por ${comparada}, pero el gráfico ya está partido por esa pregunta.`;
+      if (aviso.motivo === "mapa_sin_declarar") return `La lámina compara un mapa por ${comparada}, pero esa pregunta no está declarada como filtro en Datos.`;
       return `La lámina compara por ${comparada}, pero esa pregunta no está en la base del bloque.`;
     case "comparar_fuera_del_tope":
       return `El bloque ya combina dos preguntas entre sus filtros y los de la lámina: no admite además comparar por ${comparada}.`;
@@ -159,6 +165,10 @@ export function textoDelAviso(aviso: AvisoDePaso, rotulo: (variable: string) => 
       return `Los filtros del gráfico y de la escena ya suman dos preguntas: la tarjeta de diferencias no admite además comparar por ${comparada}.`;
     case "diferencias_no_calcula":
       return `La tarjeta de diferencias no se pudo calcular: ${CAUSAS_DE_NO_CALCULA[aviso.motivo ?? ""] ?? "su consulta falló al publicar"}.`;
+    case "comparar_grupos_no_aplica":
+      return "Un grupo guardado para comparar ya no está en la pregunta de comparar: elige los grupos de nuevo.";
+    case "comparar_no_calcula":
+      return `Un gráfico comparado no se pudo calcular: ${CAUSAS_DE_NO_CALCULA[aviso.motivo ?? ""] ?? "su consulta falló al publicar"}.`;
     default:
       return "La lámina tiene un problema que impide publicarla.";
   }

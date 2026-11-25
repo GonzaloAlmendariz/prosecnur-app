@@ -3,13 +3,15 @@
  * el filtro con que se leen los bloques (solo los filtros que declara el tablero, hasta dos si el tablero permite
  * combinarlos), la opción resaltada en todos los bloques que la tengan y el "comparar por". Una cifra admite dos
  * preguntas entre filtros y comparación: con dos filtros no se compara. Si la escena guarda una tarjeta de diferencias,
- * dice cuál y deja quitarla; su grupo se cambia en Presentar.
+ * dice cuál y deja quitarla; su grupo se cambia en Presentar. Si la forma o los grupos guardados de un gráfico
+ * comparado ya no se pueden, lo dice: el gráfico se ve con la automática o con los de partida (contrato
+ * comparar-guardar-publicar, 2.4).
  */
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoField } from "../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
-import { GitCompare, SlidersHorizontal, Split } from "../../../../vendor/lucide-react";
+import { GitCompare, SlidersHorizontal, Split, TriangleAlert } from "../../../../vendor/lucide-react";
 import { opcionesDePreguntas, type OpcionDePregunta } from "../editor/controles/modeloSelector";
 import { SelectorDePregunta } from "../editor/controles/SelectorDePregunta";
 import { Casilla } from "../editor/inspector/Casilla";
@@ -22,6 +24,7 @@ import { useArmado } from "./armado";
 import { useContextoDeRecorridos } from "./contextoDeRecorridos";
 import { GrupoDelPanel } from "./GrupoDelPanel";
 import { filtroDeValor, opcionesDeFiltro, valorDeFiltro } from "./modeloDelArmado";
+import { avisosDeLoGuardado } from "../vista/fichas/modeloDeForma";
 
 const TOTAL = "__total";
 const NINGUNA = "__ninguna";
@@ -59,6 +62,8 @@ export function GrupoEstado() {
   const variables = [...(c.variables?.values() ?? [])];
   const deComparar = opcionesDePreguntas(preguntasConCategorias(variables), c.rotulos ?? {});
   const comparar = e.estado.comparar ? deComparar.find((o) => o.valor === e.estado.comparar) : undefined;
+  // Lo guardado en "Ver como" que el gráfico ya no admite: se dibuja la automática o los de partida, y aquí se dice.
+  const deLoGuardado = e.estado.comparar ? a.resuelta.entradas.flatMap((x) => avisosDeLoGuardado(x.entrada, a.ofertas[x.clave] ?? null, x.filtro.length > 0)) : [];
   const resumen = [filtro.length ? `${filtro.length} ${filtro.length === 1 ? "filtro" : "filtros"}` : null, comparar ? "comparado" : null, e.estado.diferencias ? "tarjeta" : null].filter(Boolean).join(" y ");
   return (
     <GrupoDelPanel grupo="estado" titulo="Estado" icono={SlidersHorizontal} resumen={resumen || undefined}>
@@ -108,6 +113,12 @@ export function GrupoEstado() {
             />
           }
         />
+        {deLoGuardado.map((texto) => (
+          <p key={texto} className="tablero-arm-aviso is-linea" role="status">
+            <TriangleAlert size={15} aria-hidden="true" />
+            <span>{texto}</span>
+          </p>
+        ))}
         {e.estado.diferencias ? (
           <Casilla
             icono={GitCompare}

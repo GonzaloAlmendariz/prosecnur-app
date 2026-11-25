@@ -64,11 +64,12 @@ describe("escena resuelta", () => {
       // El bloque que se pide es el comparado (su consulta, no la guardada).
       expect(grupo?.pagina.bloques.find((b) => b.id === y.entrada.bloque)?.consulta?.cruce).toBe("M3_edu");
     }
-    const conCifras = resolverEscena(t, r, { ...e, encuadre: { ...e.encuadre, bloques: [...e.encuadre.bloques.slice(0, 1), { bloque: "b_cifras", lado: null, filtro: [], forma: null, item: null, tramo: null }] } });
-    const cifras = conCifras.entradas.find((y) => y.entrada.bloque === "b_cifras");
-    expect(cifras?.comparado).toBe(false);
-    expect(cifras?.sinComparar).toBe("medida");
-    expect(cifras?.vista?.consulta?.cruce ?? null).toBeNull();
+    // Un gráfico que compara bases no se compara por una pregunta: se dibuja sin comparar y dice por qué.
+    const conOlas = resolverEscena(t, r, { ...e, encuadre: { ...e.encuadre, bloques: [...e.encuadre.bloques.slice(0, 1), { bloque: "b_dos_olas", lado: null, filtro: [], forma: null, item: null, tramo: null }] } });
+    const olas = conOlas.entradas.find((y) => y.entrada.bloque === "b_dos_olas");
+    expect(olas?.comparado).toBe(false);
+    expect(olas?.sinComparar).toBe("compara_bases");
+    expect(olas?.vista?.consulta?.cruce ?? null).toBeNull();
   });
 
   it("comparar: cada comparado pide además el gráfico sin comparar con su filtro (su Total) y apaga comparar con el total", () => {

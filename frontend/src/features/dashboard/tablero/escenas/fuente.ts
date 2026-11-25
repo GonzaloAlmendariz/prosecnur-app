@@ -7,13 +7,12 @@
  *
  * - en la app, `useCargasEnVivo` (`estado/useCargasEnVivo.ts`) los pide al motor con `useResultados`;
  * - en el visor publicado, `useCargasDelPaquete` (`visor-tablero/`) los lee del paquete. Lo que
- *   el paquete todavía no trae (gráficos propios, comparaciones) vuelve como `no_publicado` y el
- *   bloque lo dice en su lugar.
+ *   el paquete no trae vuelve como `no_publicado` y el bloque lo dice en su lugar.
  *
  * `useCargas` debe ser una función estable (definida a nivel de módulo): se llama como hook en
  * cada escena dibujada.
  *
- * Archivo puro: solo tipos y constantes.
+ * Archivo puro: tipos, constantes y funciones sin estado.
  */
 
 import type { ComponentType, ReactNode } from "react";
@@ -23,11 +22,12 @@ import type { Celda, Escena, Recorrido, Resultado, Tablero } from "../modelo/tip
 import type { DatosDelEstudio } from "../vista/maquetas/comun";
 import type { AccionDelBuscador, HechoEnVivo } from "../vista/accionesDelBuscador";
 import type { FichaDeFoco } from "../vista/fichas/modeloDeFichas";
-import type { EleccionDeForma } from "../vista/fichas/modeloDeForma";
+import type { EleccionDeForma, OfertaDeForma } from "../vista/fichas/modeloDeForma";
 import type { HechoDelMenu, ModeloDelMenu } from "../vista/opcion/modeloDelMenu";
 import type { TarjetaParaDibujar } from "../modelo/tarjetaDeDiferencias";
 import type { NivelDePresentar } from "../modelo/exploracion";
-import type { GrupoDeCarga } from "./entradas";
+import type { GrupoDeCarga, OpcionesDeEscena } from "./entradas";
+import type { GruposDe } from "./pedidoComparado";
 import type { PiezaDeRepisa } from "./Repisa";
 
 /**
@@ -85,15 +85,21 @@ export type FuenteDeEscenas = {
    */
   vivo?: CapacidadEnVivo;
   /**
-   * Responder en vivo: los grupos que el motor enumera para una pregunta (las categorías con casos de la fuente, en la
-   * base activa). Con ellos se piden por partes los gráficos comparados que no salen de un cruce (`entradas.ts`).
+   * Los grupos de una pregunta contados con un corte, en la base del bloque (`pedidoComparado.ts`): en la app, de
+   * `GET /fuente?filtro=`; en el visor, de `categorias_de_comparar` del archivo de la escena. Con ellos se eligen los
+   * 12 grupos de toda vía y se piden por partes los gráficos que no salen de un cruce.
    */
-  gruposDe?: (variable: string) => readonly { codigo: string; etiqueta: string | null; n: number }[] | null;
+  gruposDe?: GruposDe;
   /**
-   * Responder en vivo: la forma y los grupos que eligió el lector para cada gráfico comparado ("Ver como"), por la clave
-   * de su entrada, y cómo cambiarlos. Viven mientras dura la respuesta; no se guardan en la escena.
+   * La forma y los grupos de cada gráfico comparado ("Ver como"), por la clave de su entrada, y cómo cambiarlos: en vivo,
+   * los que elige el lector (se superponen a los guardados y "Guardar como escena" los escribe); en Armar, los de la
+   * entrada misma. El tablero publicado no la trae: dibuja lo guardado.
    */
   formas?: FormasDeLaFuente;
+  /** El visor con un paquete anterior a la tanda 8: se resuelve con la regla de entonces (`OpcionesDeEscena.reglaAnterior`). */
+  reglaAnterior?: boolean;
+  /** El visor: si un cruce se publicó en paneles o por sustitución (`OpcionesDeEscena.panelesPublicados`). */
+  panelesPublicados?: OpcionesDeEscena["panelesPublicados"];
   /**
    * La escena se dibuja para editarla (el escenario de la vista de armado): un elemento sin contenido todavía, como
    * una cita recién añadida, se muestra con su texto de sitio para poder elegirlo. Fuera de la edición no se dibuja.
@@ -105,6 +111,8 @@ export type FuenteDeEscenas = {
 export type FormasDeLaFuente = {
   elecciones: Readonly<Record<string, EleccionDeForma>>;
   elegir: (clave: string, eleccion: EleccionDeForma | null) => void;
+  /** Lo que cada gráfico comparado dice de sí (su forma y sus grupos): Armar lo lee para decir por qué no se ve lo guardado. */
+  informar?: (clave: string, oferta: OfertaDeForma | null) => void;
 };
 
 // --- Responder en vivo ---------------------------------------------------------------------------
@@ -326,6 +334,14 @@ export type CapacidadEnVivo = {
   activa: string | null;
 };
 
+/** Cómo resuelve el escenario (y quien pide sus mismas cifras, como Armar) las escenas de esta fuente. */
+export const opcionesDeLaFuente = (fuente: Pick<FuenteDeEscenas, "gruposDe" | "formas" | "reglaAnterior" | "panelesPublicados">): OpcionesDeEscena => ({
+  ...(fuente.gruposDe ? { gruposDe: fuente.gruposDe } : {}),
+  ...(fuente.formas ? { elecciones: fuente.formas.elecciones } : {}),
+  ...(fuente.reglaAnterior ? { reglaAnterior: true } : {}),
+  ...(fuente.panelesPublicados ? { panelesPublicados: fuente.panelesPublicados } : {}),
+});
+
 export const CARGANDO: CargaDeBloque = { estado: "cargando" };
 
 /** Lo que dice un bloque de un grupo que pasa el tope: nunca se queda esperando una cifra que no se pidió. */
@@ -341,6 +357,9 @@ export const AVISO_NO_PUBLICADO = { titulo: "Sin datos", detalle: "El tablero pu
 
 /** Lo que dice un bloque cuyo gráfico el origen trae, pero no con el filtro pedido. */
 export const AVISO_SIN_ESTE_FILTRO = { titulo: "Sin datos", detalle: "No disponible con este filtro" } as const;
+
+/** La carga de un gráfico comparado que el origen no trae con este corte: el gráfico entero, Total incluido, lo dice. */
+export const SIN_ESTE_CORTE: CargaDeEscena = { estado: "no_publicado", causa: "filtro" };
 
 /** El aviso de una carga que el origen no trae. */
 export const avisoNoPublicado = (c: { estado: "no_publicado"; causa?: "filtro" }) => (c.causa === "filtro" ? AVISO_SIN_ESTE_FILTRO : AVISO_NO_PUBLICADO);

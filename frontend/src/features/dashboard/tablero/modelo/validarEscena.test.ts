@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import { tableroDePrueba } from "../recorridos/recorridosDePrueba";
 import { tableroParaR } from "./escenas";
-import { editarEscena } from "./operacionesDeEscenas";
+import { editarEscena, ponerComparar } from "./operacionesDeEscenas";
 import type { ElementoDeEscena, Escena } from "./tipos";
 import { validarEscena } from "./validarEscena";
 
@@ -59,7 +59,9 @@ describe("validación del editor igual a la del motor (contrato de escenas, 2.1)
 
   it("dos filtros declarados pasan si el tablero los permite cruzar", () => {
     const e = de("e_dos_lado");
-    expect(causa({ ...e, estado: { ...e.estado, comparar: null, filtro: [{ variable: "E2_sex", codigo: "1" }, { variable: "M5_district", codigo: "sjl" }] } })).toBeNull();
+    // Sin comparar, la escena suelta la forma y los grupos que guardaba para comparar (`ponerComparar`).
+    const sinComparar = ponerComparar(e, null);
+    expect(causa({ ...sinComparar, estado: { ...sinComparar.estado, filtro: [{ variable: "E2_sex", codigo: "1" }, { variable: "M5_district", codigo: "sjl" }] } })).toBeNull();
     const sinCruzar = { ...t, cortes: { ...t.cortes, cruzar_dos: false } };
     expect(validarEscena({ ...e, estado: { ...e.estado, filtro: [{ variable: "E2_sex", codigo: "1" }, { variable: "M5_district", codigo: "sjl" }] } }, sinCruzar, r)?.mensaje).toBe("El tablero no permite combinar dos filtros.");
   });

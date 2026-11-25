@@ -3,8 +3,10 @@
  * `.tablero_bloque_comparable` y `.tablero_consulta_comparada` en
  * `api/R/dashboard_tablero_escenas.R`; `consultaComparada.test.ts` fija los mismos casos.
  *
- * - Un bloque es comparable si tiene una sola pregunta, sin segmento propio, sin ítems ni
- *   bases comparadas, de frecuencia, múltiple o promedio, y no es un mapa ni un tipo sin datos.
+ * - Un bloque es comparable si tiene una vía (`viaDeComparar`): el cruce de una pregunta o de una
+ *   batería, grupo por grupo, por ítem, por mapa, o paneles y sustitución. Una sola regla en vivo,
+ *   en el guion y en el publicado (contrato comparar-guardar-publicar, 3.1). Un bloque que compara
+ *   bases nunca se compara.
  * - Frecuencia y múltiple pasan a cruce por la pregunta de comparar; promedio sigue siendo
  *   promedio con ese cruce. El resto de la consulta (filtro fijo, base, cortes) se conserva.
  *
@@ -22,8 +24,13 @@ const MEDIDAS_COMPARABLES: readonly Medida[] = ["frecuencia", "multiple", "prome
 /** Por qué un bloque de la escena se dibuja sin comparar. */
 export type MotivoSinComparar = "sin_consulta" | "tipo" | "medida" | "varias_preguntas" | "con_segmento" | "con_items" | "compara_bases";
 
-/** ¿"Comparar por" se aplica al bloque? `null` si sí; si no, el motivo. */
-export function motivoSinComparar(bloque: Pick<Bloque, "tipo" | "consulta">): MotivoSinComparar | null {
+/**
+ * La regla que guardaba el tablero antes de la tanda 8 (y su gemela de entonces en R): una sola pregunta de frecuencia,
+ * múltiple o promedio, sin segmento, sin ítems y sin bases comparadas. Solo la usa el visor con un paquete armado antes
+ * de esa tanda, que no trae las partes ni los grupos de las vías nuevas (`OpcionesDeEscena.reglaAnterior`): así ese
+ * paquete se ve como se veía.
+ */
+export function motivoDelPaqueteAnterior(bloque: Pick<Bloque, "tipo" | "consulta">): MotivoSinComparar | null {
   const q = bloque.consulta;
   if (!q) return "sin_consulta";
   if ((TIPOS_SIN_DATOS as readonly string[]).includes(bloque.tipo) || (TIPOS_MAPA as readonly string[]).includes(bloque.tipo)) return "tipo";
@@ -36,32 +43,27 @@ export function motivoSinComparar(bloque: Pick<Bloque, "tipo" | "consulta">): Mo
   return null;
 }
 
-export function esComparable(bloque: Pick<Bloque, "tipo" | "consulta">): boolean {
-  return motivoSinComparar(bloque) === null;
-}
-
 /**
- * Tipos de varias preguntas que la app compara en vivo (tanda 4 del diseño de comparar gráficos): la escala de varias
- * preguntas (batería), el radar y la tabla de varias preguntas. El motor ya parte cada pregunta por la de comparar
- * (consulta CB o P: `.tablero_partes_de_variables` pasa el cruce a cada parte). La regla guardada y su gemela en R no
- * cambian hasta la tanda 8 (guardar y publicar): un tablero publicado sigue sin compararlos y lo dice.
+ * Tipos de varias preguntas que se comparan (tanda 4 del diseño de comparar gráficos): la escala de varias preguntas
+ * (batería), el radar y la tabla de varias preguntas. El motor parte cada pregunta por la de comparar (consulta CB o P:
+ * `.tablero_partes_de_variables` pasa el cruce a cada parte).
  */
-const VARIAS_EN_VIVO: readonly string[] = ["escala", "radar", "tabla"];
+const VARIAS: readonly string[] = ["escala", "radar", "tabla"];
 const MEDIDAS_DE_VARIAS: readonly Medida[] = ["frecuencia", "promedio"];
 
-/** La regla de la tanda 4: batería, radar y tabla de varias preguntas sin ítems. */
+/** Batería, radar y tabla de varias preguntas sin ítems; lo demás, como la regla de una pregunta. */
 function motivoDeVarias(bloque: Pick<Bloque, "tipo" | "consulta">): MotivoSinComparar | null {
-  const motivo = motivoSinComparar(bloque);
+  const motivo = motivoDelPaqueteAnterior(bloque);
   const q = bloque.consulta;
   if (motivo !== "varias_preguntas" || !q) return motivo;
-  if (!VARIAS_EN_VIVO.includes(bloque.tipo) || !MEDIDAS_DE_VARIAS.includes(q.medida) || q.variables.length < 2) return motivo;
+  if (!VARIAS.includes(bloque.tipo) || !MEDIDAS_DE_VARIAS.includes(q.medida) || q.variables.length < 2) return motivo;
   if (q.items.length) return "con_items";
   if (q.comparar_bases?.length) return "compara_bases";
   return null;
 }
 
 /**
- * De dónde salen las cifras de cada grupo de un gráfico comparado en vivo (diseño de comparar gráficos, 2.2 y 5, y la
+ * De dónde salen las cifras de cada grupo de un gráfico comparado (diseño de comparar gráficos, 2.2 y 5, y la
  * decisión de Gonzalo del 2026-11-24):
  *
  * - `cruce` (C, CB, P): la consulta del gráfico partida por la pregunta de comparar. Porcentajes y promedios.
@@ -75,7 +77,7 @@ function motivoDeVarias(bloque: Pick<Bloque, "tipo" | "consulta">): MotivoSinCom
  * - `paneles_o_sustitucion`: un cruce o un mapa de calor. Con pocos grupos, paneles por `grupos`; si no, se parte por la
  *   pregunta de comparar en lugar de la suya (C) y el gráfico lo dice.
  *
- * `null`: no se compara en vivo (lo dice `motivoSinComparar`). Archivo puro: lo prueba `consultaComparada.test.ts`.
+ * `null`: no se compara (lo dice `motivoSinComparar`). Archivo puro: lo prueba `consultaComparada.test.ts`.
  */
 export type ViaDeComparar = "cruce" | "grupos" | "items" | "mapas" | "paneles_o_sustitucion";
 
@@ -85,10 +87,10 @@ const TIPOS_DE_UNA_CIFRA: readonly string[] = ["cifra", "hallazgo"];
 /** ¿El ítem de una fila de cifras sale del cruce (porcentaje o promedio de escala de una pregunta)? Si no, grupo por grupo. */
 export const itemPorCruce = (it: Pick<ItemDeCifra, "medida" | "variables">): boolean => MEDIDAS_DE_ITEMS.includes(it.medida) && it.variables.length === 1;
 
-export function viaEnVivo(bloque: Pick<Bloque, "tipo" | "consulta">): ViaDeComparar | null {
-  if (motivoDeVarias(bloque) === null) return "cruce";
+export function viaDeComparar(bloque: Pick<Bloque, "tipo" | "consulta">): ViaDeComparar | null {
   const q = bloque.consulta;
   if (!q || q.comparar_bases?.length) return null;
+  if (motivoDeVarias(bloque) === null) return "cruce";
   if ((TIPOS_MAPA as readonly string[]).includes(bloque.tipo)) return q.cruce === null && !q.items.length ? "mapas" : null;
   if ((bloque.tipo === "cruce" || bloque.tipo === "mapa_calor") && q.cruce !== null && !q.items.length) return "paneles_o_sustitucion";
   if ((bloque.tipo === "lineas" || bloque.tipo === "dispersion") && q.cruce !== null && !q.items.length) return "grupos";
@@ -98,16 +100,25 @@ export function viaEnVivo(bloque: Pick<Bloque, "tipo" | "consulta">): ViaDeCompa
 }
 
 /**
- * ¿"Comparar por" se aplica al bloque cuando las cifras las pide la app al motor? La de `motivoSinComparar` y, además,
- * los de `viaEnVivo`: batería, radar y tabla de varias preguntas (tanda 4); media y conteo, fila de cifras, líneas,
- * dispersión, cruce, mapa de calor, mapas y áreas (tanda 6). `null` si sí; si no, el motivo.
+ * ¿"Comparar por" se aplica al bloque? Una sola regla para responder en vivo, el guion, Armar y el tablero publicado
+ * (contrato comparar-guardar-publicar, 3.1): solo cambia de dónde salen las cifras. Se compara todo bloque con una vía
+ * (`viaDeComparar`); un bloque que compara bases nunca, y lo dice antes que su medida. `null` si se compara; si no, el
+ * motivo. Gemela: `.tablero_motivo_sin_comparar` en R; la fijan los dos fixtures compartidos.
  */
-export function motivoSinCompararEnVivo(bloque: Pick<Bloque, "tipo" | "consulta">): MotivoSinComparar | null {
-  return viaEnVivo(bloque) !== null ? null : motivoDeVarias(bloque);
+export function motivoSinComparar(bloque: Pick<Bloque, "tipo" | "consulta">): MotivoSinComparar | null {
+  const q = bloque.consulta;
+  if (!q) return "sin_consulta";
+  if ((TIPOS_SIN_DATOS as readonly string[]).includes(bloque.tipo)) return "tipo";
+  if (q.comparar_bases?.length) return "compara_bases";
+  return viaDeComparar(bloque) !== null ? null : motivoDeVarias(bloque);
+}
+
+export function esComparable(bloque: Pick<Bloque, "tipo" | "consulta">): boolean {
+  return motivoSinComparar(bloque) === null;
 }
 
 /** ¿Las cifras de sus grupos salen del cruce (C)? Solo esas cuentan el segmento de comparar en el tope del pedido. */
-export const comparaPorCruce = (bloque: Pick<Bloque, "tipo" | "consulta">): boolean => viaEnVivo(bloque) === "cruce";
+export const comparaPorCruce = (bloque: Pick<Bloque, "tipo" | "consulta">): boolean => viaDeComparar(bloque) === "cruce";
 
 /** La consulta de un grupo (F): la misma del gráfico con el filtro del grupo, sin "comparar con el total". */
 export function consultaDelGrupo(consulta: Consulta, filtro: Filtro): Consulta {
@@ -137,9 +148,9 @@ export function consultaComparada(consulta: Consulta, comparar: string): Consult
 export function bloqueComparado(bloque: Bloque, comparar: string): Bloque {
   if (!bloque.consulta) return bloque;
   // Lo que no sale del cruce (grupos, ítems, mapas, paneles): se dibuja el mismo gráfico, con las cifras de cada grupo.
-  if (viaEnVivo(bloque) !== "cruce") return bloque;
+  if (viaDeComparar(bloque) !== "cruce") return bloque;
   const consulta = consultaComparada(bloque.consulta, comparar);
-  // Varias preguntas (en vivo): el mismo tipo con cada pregunta partida por la de comparar; lo dibuja la forma de la regla.
+  // Varias preguntas: el mismo tipo con cada pregunta partida por la de comparar; lo dibuja la forma de la regla.
   if (bloque.consulta.variables.length > 1) return { ...bloque, consulta };
   if (consulta.medida === "promedio") return { ...bloque, tipo: "barras", consulta };
   return { ...bloque, tipo: "cruce", consulta, aspecto: { ...bloque.aspecto, modo_cruce: "agrupadas" } };

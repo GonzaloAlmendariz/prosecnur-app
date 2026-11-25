@@ -11,7 +11,7 @@
  * Teclado: flechas arriba y abajo, Inicio y Fin recorren; Intro y Espacio eligen; Esc cierra y devuelve el foco a la
  * ficha; Tab cierra. Las teclas no llegan a la presentación.
  *
- * Lo monta la capacidad en vivo de la app (el visor no lo usa). Sin store, sin `src/lib`, `src/api` ni `src/components`.
+ * Lo montan la capacidad en vivo de la app y Armar, que escribe lo elegido en la entrada (el visor no lo usa). Sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
 import { useContext, useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";

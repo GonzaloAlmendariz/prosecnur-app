@@ -1,0 +1,431 @@
+{
+ "pagina": "panorama",
+ "corte": [],
+ "resultados": [
+  {
+   "bloque": "bat",
+   "resultado": {
+    "medida": "frecuencia",
+    "variables": [
+     "A1_leg"
+    ],
+    "cruce": null,
+    "corte": [],
+    "ponderado": false,
+    "escala": "proporcion",
+    "orden_filas": "cuestionario",
+    "proporciones_suman_uno": true,
+    "base": 1283,
+    "avisos": [],
+    "celdas": [
+     {
+      "codigo": "1",
+      "etiqueta": "Nada",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 0.06666666666666667,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "2",
+      "etiqueta": "Poco",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 0.13333333333333333,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "3",
+      "etiqueta": "Algo",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 0.2,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "4",
+      "etiqueta": "Bastante",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 0.26666666666666666,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "5",
+      "etiqueta": "Mucho",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 0.3333333333333333,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     }
+    ],
+    "partes": [
+     {
+      "clave": "A1_leg",
+      "resultado": {
+       "medida": "frecuencia",
+       "variables": [
+        "A1_leg"
+       ],
+       "cruce": null,
+       "corte": [],
+       "ponderado": false,
+       "escala": "proporcion",
+       "orden_filas": "cuestionario",
+       "proporciones_suman_uno": true,
+       "base": 1283,
+       "avisos": [],
+       "celdas": [
+        {
+         "codigo": "1",
+         "etiqueta": "Nada",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.06666666666666667,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "2",
+         "etiqueta": "Poco",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.13333333333333333,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "3",
+         "etiqueta": "Algo",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.2,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "4",
+         "etiqueta": "Bastante",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.26666666666666666,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "5",
+         "etiqueta": "Mucho",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.3333333333333333,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        }
+       ]
+      }
+     },
+     {
+      "clave": "A2_leg",
+      "resultado": {
+       "medida": "frecuencia",
+       "variables": [
+        "A2_leg"
+       ],
+       "cruce": null,
+       "corte": [],
+       "ponderado": false,
+       "escala": "proporcion",
+       "orden_filas": "cuestionario",
+       "proporciones_suman_uno": true,
+       "base": 1283,
+       "avisos": [],
+       "celdas": [
+        {
+         "codigo": "1",
+         "etiqueta": "Nada",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.2222222222222222,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "2",
+         "etiqueta": "Poco",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.2777777777777778,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "3",
+         "etiqueta": "Algo",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.3333333333333333,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "4",
+         "etiqueta": "Bastante",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.05555555555555555,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "5",
+         "etiqueta": "Mucho",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.1111111111111111,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        }
+       ]
+      }
+     },
+     {
+      "clave": "A3_leg",
+      "resultado": {
+       "medida": "frecuencia",
+       "variables": [
+        "A3_leg"
+       ],
+       "cruce": null,
+       "corte": [],
+       "ponderado": false,
+       "escala": "proporcion",
+       "orden_filas": "cuestionario",
+       "proporciones_suman_uno": true,
+       "base": 1283,
+       "avisos": [],
+       "celdas": [
+        {
+         "codigo": "1",
+         "etiqueta": "Nada",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.06666666666666667,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "2",
+         "etiqueta": "Poco",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.13333333333333333,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "3",
+         "etiqueta": "Algo",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.2,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "4",
+         "etiqueta": "Bastante",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.26666666666666666,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        },
+        {
+         "codigo": "5",
+         "etiqueta": "Mucho",
+         "segmento_codigo": null,
+         "segmento_etiqueta": null,
+         "valor": 0.3333333333333333,
+         "n": null,
+         "denominador": 1283,
+         "estado": "publicable"
+        }
+       ]
+      }
+     }
+    ]
+   }
+  },
+  {
+   "bloque": "med",
+   "resultado": {
+    "medida": "media",
+    "variables": [
+     "E1_edad"
+    ],
+    "cruce": null,
+    "corte": [],
+    "ponderado": false,
+    "escala": "media",
+    "orden_filas": "cuestionario",
+    "proporciones_suman_uno": null,
+    "base": 1283,
+    "avisos": [],
+    "celdas": [
+     {
+      "codigo": null,
+      "etiqueta": "Media",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 40.1,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     }
+    ]
+   }
+  },
+  {
+   "bloque": "lin",
+   "resultado": {
+    "medida": "promedio",
+    "variables": [
+     "A9_esc"
+    ],
+    "cruce": "E3_tramo",
+    "corte": [],
+    "ponderado": false,
+    "escala": "media",
+    "orden_filas": "cuestionario",
+    "proporciones_suman_uno": null,
+    "base": 1283,
+    "avisos": [],
+    "celdas": [
+     {
+      "codigo": null,
+      "etiqueta": "Promedio",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "18 a 29",
+      "valor": 3.1,
+      "n": null,
+      "denominador": 428,
+      "estado": "publicable"
+     },
+     {
+      "codigo": null,
+      "etiqueta": "Promedio",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "30 a 44",
+      "valor": 3.4,
+      "n": null,
+      "denominador": 428,
+      "estado": "publicable"
+     },
+     {
+      "codigo": null,
+      "etiqueta": "Promedio",
+      "segmento_codigo": "3",
+      "segmento_etiqueta": "45 a más",
+      "valor": 3.7,
+      "n": null,
+      "denominador": 428,
+      "estado": "publicable"
+     }
+    ]
+   }
+  },
+  {
+   "bloque": "bar",
+   "resultado": {
+    "medida": "frecuencia",
+    "variables": [
+     "A1_leg"
+    ],
+    "cruce": null,
+    "corte": [],
+    "ponderado": false,
+    "escala": "proporcion",
+    "orden_filas": "cuestionario",
+    "proporciones_suman_uno": true,
+    "base": 1283,
+    "avisos": [],
+    "celdas": [
+     {
+      "codigo": "1",
+      "etiqueta": "Nada",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 0.06666666666666667,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "2",
+      "etiqueta": "Poco",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 0.13333333333333333,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "3",
+      "etiqueta": "Algo",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 0.2,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "4",
+      "etiqueta": "Bastante",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 0.26666666666666666,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     },
+     {
+      "codigo": "5",
+      "etiqueta": "Mucho",
+      "segmento_codigo": null,
+      "segmento_etiqueta": null,
+      "valor": 0.3333333333333333,
+      "n": null,
+      "denominador": 1283,
+      "estado": "publicable"
+     }
+    ]
+   }
+  }
+ ]
+}

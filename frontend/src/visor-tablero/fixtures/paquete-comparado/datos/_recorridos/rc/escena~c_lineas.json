@@ -1,0 +1,132 @@
+{
+ "recorrido": "rc",
+ "escena": "c_lineas",
+ "categorias_de_comparar": [
+  {
+   "comparar": "E2_sex",
+   "corte": [],
+   "categorias": [
+    {
+     "codigo": "1",
+     "etiqueta": "Hombre",
+     "n": 640
+    },
+    {
+     "codigo": "2",
+     "etiqueta": "Mujer",
+     "n": 643
+    }
+   ]
+  }
+ ],
+ "resultados": [
+  {
+   "bloque": "lin",
+   "lado": null,
+   "comparar": "E2_sex",
+   "via": "grupos",
+   "parte": "1",
+   "corte": [],
+   "resultado": {
+    "medida": "promedio",
+    "variables": [
+     "A9_esc"
+    ],
+    "cruce": "E3_tramo",
+    "corte": [],
+    "ponderado": false,
+    "escala": "media",
+    "orden_filas": "cuestionario",
+    "proporciones_suman_uno": null,
+    "base": 640,
+    "avisos": [],
+    "celdas": [
+     {
+      "codigo": null,
+      "etiqueta": "Promedio",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "18 a 29",
+      "valor": 2.9,
+      "n": null,
+      "denominador": 213,
+      "estado": "publicable"
+     },
+     {
+      "codigo": null,
+      "etiqueta": "Promedio",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "30 a 44",
+      "valor": 3.1999999999999997,
+      "n": null,
+      "denominador": 213,
+      "estado": "publicable"
+     },
+     {
+      "codigo": null,
+      "etiqueta": "Promedio",
+      "segmento_codigo": "3",
+      "segmento_etiqueta": "45 a más",
+      "valor": 3.5,
+      "n": null,
+      "denominador": 213,
+      "estado": "publicable"
+     }
+    ]
+   }
+  },
+  {
+   "bloque": "lin",
+   "lado": null,
+   "comparar": "E2_sex",
+   "via": "grupos",
+   "parte": "2",
+   "corte": [],
+   "resultado": {
+    "medida": "promedio",
+    "variables": [
+     "A9_esc"
+    ],
+    "cruce": "E3_tramo",
+    "corte": [],
+    "ponderado": false,
+    "escala": "media",
+    "orden_filas": "cuestionario",
+    "proporciones_suman_uno": null,
+    "base": 643,
+    "avisos": [],
+    "celdas": [
+     {
+      "codigo": null,
+      "etiqueta": "Promedio",
+      "segmento_codigo": "1",
+      "segmento_etiqueta": "18 a 29",
+      "valor": 3.4,
+      "n": null,
+      "denominador": 214,
+      "estado": "publicable"
+     },
+     {
+      "codigo": null,
+      "etiqueta": "Promedio",
+      "segmento_codigo": "2",
+      "segmento_etiqueta": "30 a 44",
+      "valor": 3.6999999999999997,
+      "n": null,
+      "denominador": 214,
+      "estado": "publicable"
+     },
+     {
+      "codigo": null,
+      "etiqueta": "Promedio",
+      "segmento_codigo": "3",
+      "segmento_etiqueta": "45 a más",
+      "valor": 4,
+      "n": null,
+      "denominador": 214,
+      "estado": "publicable"
+     }
+    ]
+   }
+  }
+ ]
+}

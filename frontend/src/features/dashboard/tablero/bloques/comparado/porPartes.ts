@@ -61,23 +61,19 @@ export const claveDeGrupoEnFila = (codigo: string): string => `@${codigo}`;
 const etiquetaDe = (g: GrupoEnumerado): string => (g.etiqueta ?? "").trim() || g.codigo;
 
 /**
- * Los grupos que se piden: los que tienen casos, hasta 12 de mayor base en el orden del cuestionario; y los sin casos.
- * `pedidos`: los que eligió el lector en la ficha de grupos (dos o más con casos); sin ellos, los de partida.
- *
- * Pendiente del motor (revisión metodológica del 2026-11-24, M9): la base de cada grupo es la de la fuente
- * (`GET /fuente`, `categorias[].n`), sin el filtro de la escena, porque el motor no enumera los grupos con un corte. El
- * cruce elige sus 12 con la base con filtro: con más de 12 grupos y un filtro, las dos vías pueden elegir grupos
- * distintos. Cuando el motor acepte el corte al enumerar, `OpcionesEnVivo.gruposDe` lo pasa y esto no cambia.
- */
-/**
- * El parámetro de consulta con que `GET /fuente` contará las categorías con el filtro de la escena (M9): el motor ya
- * sabe contarlas (`.tablero_fuente_respuesta(filtro =)`), la ruta HTTP todavía no lo recibe. Vacío sin filtro, para
- * que la llamada de hoy no cambie. Lo añade `apiTableroFuente` (`src/api/dashboardTablero.ts`) cuando la ruta exista.
+ * El parámetro de la forma anterior, un JSON de filtros, que la ruta nunca recibió. La gramática vigente es
+ * `filtro=variable:codigo[,variable:codigo]` y la escribe `parametroDeFiltro` (`src/api/dashboardTablero.ts`); este queda
+ * hasta que su prueba (`bloques/esperaAlMotor.test.tsx`) se retire.
  */
 export function parametroDeFiltroDeLaFuente(filtro: readonly { variable: string; codigo: string }[]): string {
   return filtro.length ? `filtro=${encodeURIComponent(JSON.stringify(filtro.map((f) => ({ variable: f.variable, codigo: f.codigo }))))}` : "";
 }
 
+/**
+ * Los grupos que se piden: los que tienen casos, hasta 12 de mayor base en el orden del cuestionario; y los sin casos.
+ * `pedidos`: los elegidos (en vivo o guardados en la entrada; dos o más con casos); sin ellos, los de partida. La base de
+ * cada grupo es la que da quien monta con el corte del bloque (`GruposDe`, M9): los mismos 12 en toda vía.
+ */
 export function gruposQueSePiden(enumerados: readonly GrupoEnumerado[], pedidos: readonly string[] | null = null): { elegidos: { codigo: string; etiqueta: string }[]; sinCasos: GrupoSinCasos[]; conCasos: number; todos: GrupoSinCasos[] } {
   const con = enumerados.filter((g) => g.n > 0);
   const dentro = new Set(gruposElegidos(con.map((g) => ({ cod: g.codigo, base: g.n })), pedidos).map((g) => g.cod));

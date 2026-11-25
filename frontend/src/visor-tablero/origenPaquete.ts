@@ -35,12 +35,12 @@ import type { BasesDeLaVista, FiltroActivo, ListaDePregunta, ListasDePreguntas }
 import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
 import { corteDelBloque } from "../features/dashboard/tablero/modelo/corteDeBloque";
 import { desenvolver, esNulo, normalizarEstadoDelPaquete, normalizarIndiceDelPaquete, normalizarResultado, normalizarTablero } from "../features/dashboard/tablero/modelo/normalizar";
-import type { ComparacionPublicada, OrigenDeEscenas, PropiosLeidos } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
+import type { CategoriasDeComparar, ComparacionPublicada, OrigenDeEscenas, PropiosLeidos, ViaPublicada } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import type { TarjetaDibujable } from "../features/dashboard/tablero/modelo/tarjetaDeDiferencias";
 import { normalizarTarjetaPublicada } from "../features/dashboard/tablero/modelo/tarjetaGuardada";
 import type { Filtro, IndiceDelPaquete, Pagina, RecursoDelPaquete, Resultado, ResultadosPorBloque, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 import { estudioDelIndice, type EstudioDelPaquete } from "./estudioDelPaquete";
-import { soltarReferenciasAusentes } from "./recorridosDelVisor";
+import { esPaqueteAnteriorALaTanda8, soltarReferenciasAusentes } from "./recorridosDelVisor";
 
 /** Lee un archivo del paquete por su ruta relativa y devuelve su JSON sin interpretar. */
 export type LectorDeArchivos = (ruta: string, senal?: AbortSignal) => Promise<unknown>;
@@ -363,10 +363,14 @@ export type PaqueteAbierto = {
   estudio?: EstudioDelPaquete;
   /** Imágenes del archivo HTML único por su ruta (`recursosIncrustados`); ausente en carpeta, zip o servido. */
   incrustadas?: Readonly<Record<string, string>> | null;
+  /** Armado antes de la tanda 8: sus escenas comparan solo por el cruce de la regla de entonces (`esPaqueteAnteriorALaTanda8`). */
+  reglaAnterior?: boolean;
 };
 
 export async function abrirPaquete(leer: LectorDeArchivos): Promise<PaqueteAbierto> {
-  const { crudo, ausentes } = soltarReferenciasAusentes(await leer("tablero.json"));
+  const leido = await leer("tablero.json");
+  const reglaAnterior = esPaqueteAnteriorALaTanda8(leido);
+  const { crudo, ausentes } = soltarReferenciasAusentes(leido);
   const tablero = normalizarTablero(crudo);
   let indice: IndiceDelPaquete | null = null;
   let estudio: EstudioDelPaquete | undefined;
@@ -377,36 +381,66 @@ export async function abrirPaquete(leer: LectorDeArchivos): Promise<PaqueteAbier
   } catch (e) {
     if (!(e instanceof ArchivoAusente)) throw e;
   }
-  return { tablero, indice, laminasConAusentes: ausentes, ...(estudio ? { estudio } : {}) };
+  return { tablero, indice, laminasConAusentes: ausentes, ...(estudio ? { estudio } : {}), ...(reglaAnterior ? { reglaAnterior } : {}) };
+}
+
+const objetoDe = (x: unknown): Record<string, unknown> | null => (typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Record<string, unknown>) : null);
+const textoDe = (v: unknown): string | null => {
+  const d = esNulo(v) ? null : desenvolver(v);
+  return typeof d === "string" && d.trim() ? d.trim() : typeof d === "number" && Number.isFinite(d) ? String(d) : null;
+};
+const corteDe = (x: unknown): Filtro[] =>
+  (Array.isArray(x) ? x : []).flatMap((f): Filtro[] => {
+    const fo = objetoDe(f);
+    const variable = textoDe(fo?.variable);
+    const codigo = textoDe(fo?.codigo);
+    return variable === null || codigo === null ? [] : [{ variable, codigo }];
+  });
+const VIAS_PUBLICADAS: readonly ViaPublicada[] = ["cruce", "grupos", "items", "sustitucion"];
+
+/**
+ * `escena~<escena>.json`: `{recorrido, escena, categorias_de_comparar, resultados: [{bloque, lado, comparar, via, parte,
+ * corte, resultado}]}` (contrato comparar-guardar-publicar, 3.3). Sin `via` se lee `cruce` y sin `parte`, `null`: un
+ * paquete anterior sigue legible. Lo que no trae su bloque, su pregunta de comparar o una vía conocida no se inventa: se
+ * descarta y el bloque dice que no está.
+ */
+export function normalizarComparacionesDeEscena(x: unknown): ComparacionPublicada[] {
+  const o = objetoDe(x);
+  const lista = Array.isArray(o?.resultados) ? o.resultados : [];
+  const out: ComparacionPublicada[] = [];
+  for (const item of lista) {
+    const it = objetoDe(item);
+    const bloque = textoDe(it?.bloque);
+    const comparar = textoDe(it?.comparar);
+    if (!it || bloque === null || comparar === null) continue;
+    const lado = textoDe(it.lado);
+    const via = textoDe(it.via) ?? "cruce";
+    if (!(VIAS_PUBLICADAS as readonly string[]).includes(via)) continue;
+    out.push({ bloque, lado: lado === "a" || lado === "b" ? lado : null, comparar, via: via as ViaPublicada, parte: textoDe(it.parte), corte: corteDe(it.corte), resultado: normalizarResultado(it.resultado) });
+  }
+  return out;
 }
 
 /**
- * `escena~<escena>.json`: `{recorrido, escena, resultados: [{bloque, lado, comparar, corte, resultado}]}`. Lo que no
- * trae su bloque o su pregunta de comparar no se inventa: se descarta y el bloque dice que no está.
+ * `categorias_de_comparar` del mismo archivo: los grupos de cada pregunta de comparar con su corte, con los casos sin
+ * ponderar que contó el motor. `null` si el archivo no la trae (un paquete anterior o la protección estricta).
  */
-export function normalizarComparacionesDeEscena(x: unknown): ComparacionPublicada[] {
-  const o = typeof x === "object" && x !== null && !Array.isArray(x) ? (x as Record<string, unknown>) : null;
-  const lista = Array.isArray(o?.resultados) ? o.resultados : [];
-  const texto = (v: unknown): string | null => {
-    const d = esNulo(v) ? null : desenvolver(v);
-    return typeof d === "string" && d.trim() ? d.trim() : null;
-  };
-  const out: ComparacionPublicada[] = [];
-  for (const item of lista) {
-    const it = typeof item === "object" && item !== null && !Array.isArray(item) ? (item as Record<string, unknown>) : null;
-    const bloque = texto(it?.bloque);
-    const comparar = texto(it?.comparar);
-    if (!it || bloque === null || comparar === null) continue;
-    const lado = texto(it.lado);
-    const corte = (Array.isArray(it.corte) ? it.corte : []).flatMap((f): Filtro[] => {
-      const fo = typeof f === "object" && f !== null ? (f as Record<string, unknown>) : null;
-      const variable = texto(fo?.variable);
-      const codigo = texto(fo?.codigo);
-      return variable === null || codigo === null ? [] : [{ variable, codigo }];
+export function normalizarGruposDeEscena(x: unknown): CategoriasDeComparar[] | null {
+  const o = objetoDe(x);
+  if (!o || !Array.isArray(o.categorias_de_comparar)) return null;
+  return o.categorias_de_comparar.flatMap((c): CategoriasDeComparar[] => {
+    const co = objetoDe(c);
+    const comparar = textoDe(co?.comparar);
+    if (!co || comparar === null) return [];
+    const categorias = (Array.isArray(co.categorias) ? co.categorias : []).flatMap((g) => {
+      const go = objetoDe(g);
+      const codigo = textoDe(go?.codigo);
+      const n = desenvolver(go?.n);
+      if (!go || codigo === null || typeof n !== "number" || !Number.isFinite(n)) return [];
+      return [{ codigo, etiqueta: textoDe(go.etiqueta), n }];
     });
-    out.push({ bloque, lado: lado === "a" || lado === "b" ? lado : null, comparar, corte, resultado: normalizarResultado(it.resultado) });
-  }
-  return out;
+    return [{ comparar, corte: corteDe(co.corte), categorias }];
+  });
 }
 
 /** `diferencias~<escena>.json`: `{recorrido, escena, diferencias}`; `null` si la tarjeta no se puede leer. */
@@ -435,6 +469,7 @@ export function origenDelPaquete(leer: LectorDeArchivos, tablero: Tablero): Orig
     return p;
   };
   const comparaciones = new Map<string, Promise<ComparacionPublicada[] | null>>();
+  const gruposDeComparar = new Map<string, Promise<CategoriasDeComparar[] | null>>();
   const tarjetas = new Map<string, Promise<TarjetaDibujable | null>>();
   /** Un archivo de una escena, leído una sola vez; `null` si el paquete no lo trae. */
   const deEscena = <T>(cacheDe: Map<string, Promise<T | null>>, ruta: string, interpretar: (x: unknown) => T | null): Promise<T | null> => {
@@ -490,6 +525,9 @@ export function origenDelPaquete(leer: LectorDeArchivos, tablero: Tablero): Orig
     },
     diferenciasDeEscena(recorrido: string, escena: string) {
       return deEscena(tarjetas, rutaDeDiferencias(recorrido, escena), tarjetaDelArchivo);
+    },
+    gruposDeEscena(recorrido: string, escena: string) {
+      return deEscena(gruposDeComparar, rutaDeComparacionesDeEscena(recorrido, escena), normalizarGruposDeEscena);
     },
   };
 }

@@ -85,7 +85,7 @@ const grupoPropio = (filtro: Filtro[]): GrupoDeCarga => ({
 });
 
 const res = (base: number, corte: Filtro[] = []) => resultadoDePrueba("frecuencia", base, [["1", "Sí", 0.5, base / 2, "publicable"]], corte);
-const comparacion = (lado: "a" | "b" | null, base: number, comparar = "E2_sex", corte: Filtro[] = []): ComparacionPublicada => ({ bloque: "barras_3", lado, comparar, corte, resultado: res(base, corte) });
+const comparacion = (lado: "a" | "b" | null, base: number, comparar = "E2_sex", corte: Filtro[] = []): ComparacionPublicada => ({ bloque: "barras_3", lado, comparar, via: "cruce", parte: null, corte, resultado: res(base, corte) });
 
 describe("piezas puras de la lectura de recorridos", () => {
   it("el recorrido de un grupo de gráficos propios sale de su página; un grupo de página no tiene", () => {

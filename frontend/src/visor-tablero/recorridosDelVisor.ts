@@ -184,6 +184,24 @@ function escenaSinTarjetaAusente(paso: Record<string, unknown>): Record<string, 
   return esta ? paso : { ...paso, estado: { ...estado, diferencias: null } };
 }
 
+/**
+ * ¿El paquete se armó antes de la tanda 8 (contrato comparar-guardar-publicar)? El motor escribe desde entonces
+ * `comparar_forma` y `comparar_grupos` en cada entrada del encuadre, aunque sea en `null`. Si alguna escena compara y
+ * ninguna entrada trae esas claves, el paquete solo publicó el cruce de la regla de entonces: se dibuja como se dibujaba.
+ */
+export function esPaqueteAnteriorALaTanda8(crudo: unknown): boolean {
+  if (!esObjeto(crudo)) return false;
+  let compara = false;
+  for (const r of lista(crudo.recorridos)) {
+    for (const p of esObjeto(r) ? lista(r.pasos) : []) {
+      if (!esObjeto(p) || !esObjeto(p.encuadre)) continue;
+      if (esObjeto(p.estado) && texto(p.estado.comparar) !== null) compara = true;
+      if (lista(p.encuadre.bloques).some((e) => esObjeto(e) && ("comparar_forma" in e || "comparar_grupos" in e))) return false;
+    }
+  }
+  return compara;
+}
+
 export function soltarReferenciasAusentes(crudo: unknown): { crudo: unknown; ausentes: Set<string> } {
   const ausentes = new Set<string>();
   if (!esObjeto(crudo) || !Array.isArray(crudo.recorridos)) return { crudo, ausentes };

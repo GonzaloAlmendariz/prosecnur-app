@@ -1,0 +1,404 @@
+{
+ "schema": "tablero/v1",
+ "revision": 9,
+ "identidad": {
+  "titulo": "",
+  "subtitulo": "",
+  "logos": []
+ },
+ "bases": {
+  "predeterminada": "b1",
+  "rotulos": {
+   "b1": "Monitoreo Territorial"
+  }
+ },
+ "tema": {},
+ "paletas": {},
+ "rotulos": {},
+ "cortes": {
+  "variables": [
+   "M5_district",
+   "M3_edu",
+   "C1_negative"
+  ],
+  "cruzar_dos": false,
+  "formas": {}
+ },
+ "minimo_casos": {
+  "suprimir": 5,
+  "insuficiente": 30
+ },
+ "proteccion": "aviso",
+ "mostrar_casos": false,
+ "agrupaciones": {},
+ "escalas": {},
+ "territorio": {
+  "b1": {
+   "variable": "M5_district",
+   "nivel": "distrito",
+   "ambitos": [
+    {
+     "codigo": "smp",
+     "ubigeo": "150135"
+    },
+    {
+     "codigo": "sjl",
+     "ubigeo": "150132"
+    },
+    {
+     "codigo": "chorrillos",
+     "ubigeo": "150108"
+    },
+    {
+     "codigo": "olivos",
+     "ubigeo": "150117"
+    },
+    {
+     "codigo": "ate",
+     "ubigeo": "150103"
+    },
+    {
+     "codigo": "sjm",
+     "ubigeo": "150133"
+    }
+   ]
+  }
+ },
+ "paginas": [
+  {
+   "id": "panorama",
+   "nombre": "Panorama",
+   "icono": "",
+   "base_datos": null,
+   "filtro": null,
+   "bloques": [
+    {
+     "id": "bat",
+     "tipo": "escala",
+     "posicion": {
+      "col": 0,
+      "fila": 0,
+      "ancho": 12,
+      "alto": 5
+     },
+     "consulta": {
+      "medida": "frecuencia",
+      "variables": [
+       "A1_leg",
+       "A2_leg",
+       "A3_leg"
+      ],
+      "cruce": null,
+      "cortes": true,
+      "filtro": null,
+      "items": [],
+      "comparar_total": false,
+      "base_datos": null
+     },
+     "aspecto": {
+      "titulo": "Confianza en las instituciones"
+     },
+     "interaccion": {},
+     "animacion": {}
+    },
+    {
+     "id": "med",
+     "tipo": "cifra",
+     "posicion": {
+      "col": 0,
+      "fila": 5,
+      "ancho": 12,
+      "alto": 5
+     },
+     "consulta": {
+      "medida": "media",
+      "variables": [
+       "E1_edad"
+      ],
+      "cruce": null,
+      "cortes": true,
+      "filtro": null,
+      "items": [],
+      "comparar_total": false,
+      "base_datos": null
+     },
+     "aspecto": {
+      "titulo": "Edad promedio"
+     },
+     "interaccion": {},
+     "animacion": {}
+    },
+    {
+     "id": "lin",
+     "tipo": "lineas",
+     "posicion": {
+      "col": 0,
+      "fila": 10,
+      "ancho": 12,
+      "alto": 5
+     },
+     "consulta": {
+      "medida": "promedio",
+      "variables": [
+       "A9_esc"
+      ],
+      "cruce": "E3_tramo",
+      "cortes": true,
+      "filtro": null,
+      "items": [],
+      "comparar_total": false,
+      "base_datos": null
+     },
+     "aspecto": {
+      "titulo": "Satisfacción por tramo de edad"
+     },
+     "interaccion": {},
+     "animacion": {}
+    },
+    {
+     "id": "bar",
+     "tipo": "barras",
+     "posicion": {
+      "col": 0,
+      "fila": 15,
+      "ancho": 12,
+      "alto": 5
+     },
+     "consulta": {
+      "medida": "frecuencia",
+      "variables": [
+       "A1_leg"
+      ],
+      "cruce": null,
+      "cortes": true,
+      "filtro": null,
+      "items": [],
+      "comparar_total": false,
+      "base_datos": null
+     },
+     "aspecto": {
+      "titulo": "Confía en la municipalidad"
+     },
+     "interaccion": {},
+     "animacion": {}
+    }
+   ]
+  }
+ ],
+ "vistas": [],
+ "recorridos": [
+  {
+   "id": "rc",
+   "nombre": "Comparar guardado",
+   "estilo": "editorial",
+   "patron": {
+    "logo": "ninguno",
+    "estudio": true,
+    "fecha": false,
+    "numero": true,
+    "margen": "normal"
+   },
+   "graficos": [],
+   "pasos": [
+    {
+     "id": "c_bateria",
+     "clase": null,
+     "encuadre": {
+      "pagina": "panorama",
+      "bloques": [
+       {
+        "bloque": "bat",
+        "lado": null,
+        "filtro": [],
+        "forma": null,
+        "item": null,
+        "tramo": null,
+        "comparar_forma": null,
+        "comparar_grupos": null
+       }
+      ],
+      "principal": null
+     },
+     "composicion": "uno-ancho",
+     "division": null,
+     "titular": "Confianza según el sexo",
+     "apoyo": "",
+     "puntos": [],
+     "alinear": null,
+     "lectura": "",
+     "elementos": [],
+     "estado": {
+      "filtro": [],
+      "resaltada": null,
+      "comparar": "E2_sex"
+     },
+     "movimiento": {
+      "llegada": "viaje",
+      "por_partes": false,
+      "segundos": null
+     },
+     "saltar_sin_cifra": false
+    },
+    {
+     "id": "c_media",
+     "clase": null,
+     "encuadre": {
+      "pagina": "panorama",
+      "bloques": [
+       {
+        "bloque": "med",
+        "lado": null,
+        "filtro": [],
+        "forma": null,
+        "item": null,
+        "tramo": null,
+        "comparar_forma": "lista",
+        "comparar_grupos": null
+       }
+      ],
+      "principal": null
+     },
+     "composicion": "uno-ancho",
+     "division": null,
+     "titular": "Edad promedio según el sexo",
+     "apoyo": "",
+     "puntos": [],
+     "alinear": null,
+     "lectura": "",
+     "elementos": [],
+     "estado": {
+      "filtro": [],
+      "resaltada": null,
+      "comparar": "E2_sex"
+     },
+     "movimiento": {
+      "llegada": "viaje",
+      "por_partes": false,
+      "segundos": null
+     },
+     "saltar_sin_cifra": false
+    },
+    {
+     "id": "c_lineas",
+     "clase": null,
+     "encuadre": {
+      "pagina": "panorama",
+      "bloques": [
+       {
+        "bloque": "lin",
+        "lado": null,
+        "filtro": [],
+        "forma": null,
+        "item": null,
+        "tramo": null,
+        "comparar_forma": null,
+        "comparar_grupos": null
+       }
+      ],
+      "principal": null
+     },
+     "composicion": "uno-ancho",
+     "division": null,
+     "titular": "Satisfacción por edad según el sexo",
+     "apoyo": "",
+     "puntos": [],
+     "alinear": null,
+     "lectura": "",
+     "elementos": [],
+     "estado": {
+      "filtro": [],
+      "resaltada": null,
+      "comparar": "E2_sex"
+     },
+     "movimiento": {
+      "llegada": "viaje",
+      "por_partes": false,
+      "segundos": null
+     },
+     "saltar_sin_cifra": false
+    },
+    {
+     "id": "c_forma",
+     "clase": null,
+     "encuadre": {
+      "pagina": "panorama",
+      "bloques": [
+       {
+        "bloque": "bar",
+        "lado": null,
+        "filtro": [],
+        "forma": null,
+        "item": null,
+        "tramo": null,
+        "comparar_forma": "puntos",
+        "comparar_grupos": null
+       }
+      ],
+      "principal": null
+     },
+     "composicion": "uno-ancho",
+     "division": null,
+     "titular": "La municipalidad según el sexo",
+     "apoyo": "",
+     "puntos": [],
+     "alinear": null,
+     "lectura": "",
+     "elementos": [],
+     "estado": {
+      "filtro": [],
+      "resaltada": null,
+      "comparar": "E2_sex"
+     },
+     "movimiento": {
+      "llegada": "viaje",
+      "por_partes": false,
+      "segundos": null
+     },
+     "saltar_sin_cifra": false
+    },
+    {
+     "id": "c_grupos",
+     "clase": null,
+     "encuadre": {
+      "pagina": "panorama",
+      "bloques": [
+       {
+        "bloque": "bar",
+        "lado": null,
+        "filtro": [],
+        "forma": null,
+        "item": null,
+        "tramo": null,
+        "comparar_forma": null,
+        "comparar_grupos": [
+         "1",
+         "3"
+        ]
+       }
+      ],
+      "principal": null
+     },
+     "composicion": "uno-ancho",
+     "division": null,
+     "titular": "La municipalidad según el nivel educativo",
+     "apoyo": "",
+     "puntos": [],
+     "alinear": null,
+     "lectura": "",
+     "elementos": [],
+     "estado": {
+      "filtro": [],
+      "resaltada": null,
+      "comparar": "M3_edu"
+     },
+     "movimiento": {
+      "llegada": "viaje",
+      "por_partes": false,
+      "segundos": null
+     },
+     "saltar_sin_cifra": false
+    }
+   ]
+  }
+ ]
+}

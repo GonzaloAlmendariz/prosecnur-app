@@ -9,7 +9,7 @@ import { describe, expect, it } from "vitest";
 import { idDelGrupo, idDelItem, type GrupoEnumerado } from "../bloques/comparado/porPartes";
 import { filaComparada } from "../bloques/comparado/cifrasDeLaFila";
 import type { ListoPorPartes } from "../bloques/comparado/formaPorPartes";
-import { viaEnVivo } from "../modelo/consultaComparada";
+import { viaDeComparar } from "../modelo/consultaComparada";
 import type { Celda, EntradaDeEncuadre, Escena, Resultado, Tablero } from "../modelo/tipos";
 import { tableroDePrueba } from "../recorridos/recorridosDePrueba";
 import { escenasDelRecorrido, resolverEscena } from "./entradas";
@@ -29,7 +29,7 @@ const enVivo = { gruposDe: (v: string) => (v === "M2_sexo" ? SEXO : null) };
 describe("M1: la fila mixta pide cada ítem por su vía", () => {
   it("la fila con un conteo y dos porcentajes no va entera grupo por grupo", () => {
     const fila = t.paginas[0].bloques.find((b) => b.id === "b_cifras")!;
-    expect(viaEnVivo(fila)).toBe("items");
+    expect(viaDeComparar(fila)).toBe("items");
   });
 
   it("los porcentajes, del cruce del ítem; el conteo, una consulta por grupo con solo ese ítem", () => {

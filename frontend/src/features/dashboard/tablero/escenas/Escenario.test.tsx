@@ -194,12 +194,12 @@ describe("estado: comparar", () => {
     expect(host.querySelector(".tb-esc-ficha")?.textContent).toMatch(/^Comparado por: /);
     act(() => root.unmount());
     root = createRoot(host);
-    const mixta: Escena = { ...base, encuadre: { ...base.encuadre, bloques: [base.encuadre.bloques[0], { bloque: "b_cifras", lado: null, filtro: [], forma: null, item: null, tramo: null }] } };
+    const mixta: Escena = { ...base, encuadre: { ...base.encuadre, bloques: [base.encuadre.bloques[0], { bloque: "b_dos_olas", lado: null, filtro: [], forma: null, item: null, tramo: null }] } };
     pintar(indiceDe("e_dos_lado"), fuenteDePrueba(), { lista: escenas.map((e) => (e.id === base.id ? mixta : e)) });
     const [comparado, sin] = bloques();
     expect(comparado.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo")).toBe("cruce");
-    expect(sin.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo")).toBe("fila_cifras");
-    expect(sin.querySelector(".tb-esc-nota")?.textContent).toBe("Sin comparar: esta medida no se parte por grupos.");
+    expect(sin.querySelector(".tb-lam-bloque")?.getAttribute("data-tipo")).toBe("barras");
+    expect(sin.querySelector(".tb-esc-nota")?.textContent).toBe("Sin comparar: compara bases.");
   });
 });
 

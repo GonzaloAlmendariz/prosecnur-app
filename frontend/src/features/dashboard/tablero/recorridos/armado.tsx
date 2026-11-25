@@ -5,14 +5,16 @@
  * escenario recibe una fuente que devuelve esas mismas cargas, así no hay un segundo pedido al motor.
  */
 
-import { createContext, useCallback, useContext, useMemo, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
 
 import { resolverEscena, escenasDelRecorrido, type EscenaResuelta } from "../escenas/entradas";
 import { cargaEn } from "../escenas/EscenaDibujada";
-import type { CargasDeGrupos, FuenteDeEscenas, UsarCargasDeEscena } from "../escenas/fuente";
+import { opcionesDeLaFuente, type CargasDeGrupos, type FuenteDeEscenas, type UsarCargasDeEscena } from "../escenas/fuente";
 import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { rotulosDelBloque } from "../modelo/bases";
 import { conEnunciados } from "../modelo/maquetas";
+import { escenaConEleccion, eleccionesDeLaEscena } from "../escenas/guardarPaso";
+import type { EleccionDeForma, OfertaDeForma } from "../vista/fichas/modeloDeForma";
 import type { Escena, Paso, Recorrido, Tablero } from "../modelo/tipos";
 import { validarEscena, type ErrorDeEscena } from "../modelo/validarEscena";
 import { opcionesDeAncla, type OpcionDeAncla } from "../vista/anclas";
@@ -41,6 +43,8 @@ export type Armado = {
   anclas: ReadonlyMap<string, OpcionDeAncla[]>;
   /** Por qué el motor rechazaría la escena tal como llegó del documento, si la rechaza. */
   error: ErrorDeEscena | null;
+  /** Lo que cada gráfico comparado del escenario dice de sí ("Ver como"), por la clave de su entrada. */
+  ofertas: Readonly<Record<string, OfertaDeForma>>;
   editar: (cambiar: (e: Escena) => Escena) => boolean;
 };
 
@@ -82,12 +86,29 @@ function ProveedorListo({ fuente, recorrido, paso, enunciados, children }: Props
   const escena = guardadas[indice];
   const dibujada = useMemo(() => conBorrador(escena, borrador), [escena, borrador]);
   const escenas = useMemo(() => (dibujada === escena ? guardadas : guardadas.map((e, i) => (i === indice ? dibujada : e))), [guardadas, dibujada, escena, indice]);
-  const resuelta = useMemo(() => resolverEscena(tablero, recorrido, dibujada), [tablero, recorrido, dibujada]);
+  // Con las mismas opciones que el escenario: la escena guardada se ve comparada con la misma regla que en vivo, con la
+  // forma y los grupos guardados en sus entradas.
+  const opciones = useMemo(() => opcionesDeLaFuente(fuente), [fuente]);
+  const resuelta = useMemo(() => resolverEscena(tablero, recorrido, dibujada, opciones), [tablero, recorrido, dibujada, opciones]);
   const cargas = fuente.useCargas(resuelta.grupos);
+  // "Ver como" en Armar: las fichas eligen la forma y los grupos de la escena guardada y los escriben en su entrada.
+  const [ofertas, setOfertas] = useState<Readonly<Record<string, OfertaDeForma>>>({});
+  const informar = useCallback((clave: string, oferta: OfertaDeForma | null) => {
+    setOfertas((o) => {
+      if (!oferta) {
+        if (!(clave in o)) return o;
+        const { [clave]: _fuera, ...resto } = o;
+        return resto;
+      }
+      return o[clave] === oferta ? o : { ...o, [clave]: oferta };
+    });
+  }, []);
+  const elecciones = useMemo(() => eleccionesDeLaEscena(dibujada), [dibujada]);
+  const elegir = useCallback((clave: string, eleccion: EleccionDeForma | null) => editarLaEscena(recorrido.id, paso.id, (x) => escenaConEleccion(x, clave, eleccion)), [recorrido.id, paso.id]);
   const fuenteDelEscenario = useMemo((): FuenteDeEscenas => {
     const usarCargasFijas: UsarCargasDeEscena = () => cargas;
-    return { ...fuente, useCargas: usarCargasFijas, edicion: true };
-  }, [fuente, cargas]);
+    return { ...fuente, useCargas: usarCargasFijas, edicion: true, formas: { elecciones, elegir, informar } };
+  }, [fuente, cargas, elecciones, elegir, informar]);
   const anclas = useMemo(() => {
     const out = new Map<string, OpcionDeAncla[]>();
     for (const x of resuelta.entradas) {
@@ -107,8 +128,8 @@ function ProveedorListo({ fuente, recorrido, paso, enunciados, children }: Props
   const esPropio = useMemo(() => esPropioDe(recorrido), [recorrido]);
   const editar = useCallback((cambiar: (e: Escena) => Escena) => editarLaEscena(recorrido.id, paso.id, cambiar), [recorrido.id, paso.id]);
   const valor = useMemo(
-    (): Armado => ({ tablero, recorrido, paso, indice, escena, dibujada, escenas, resuelta, cargas, fuente, fuenteDelEscenario, esPropio, anclas, error, editar }),
-    [tablero, recorrido, paso, indice, escena, dibujada, escenas, resuelta, cargas, fuente, fuenteDelEscenario, esPropio, anclas, error, editar],
+    (): Armado => ({ tablero, recorrido, paso, indice, escena, dibujada, escenas, resuelta, cargas, fuente, fuenteDelEscenario, esPropio, anclas, error, editar, ofertas }),
+    [tablero, recorrido, paso, indice, escena, dibujada, escenas, resuelta, cargas, fuente, fuenteDelEscenario, esPropio, anclas, error, editar, ofertas],
   );
   return <Contexto.Provider value={valor}>{children}</Contexto.Provider>;
 }

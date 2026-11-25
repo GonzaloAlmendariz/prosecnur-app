@@ -56,6 +56,8 @@ import {
   textoODefecto,
 } from "./normalizar";
 import {
+  FORMAS_COMPARAR,
+  GRUPOS_GUARDADOS,
   TIPOS_ANOTACION,
   type CajaDeElemento,
   type Consulta,
@@ -90,7 +92,7 @@ export const CLAVES_ESCENA = [
   "nota",
 ] as const;
 export const CLAVES_ENCUADRE = ["pagina", "bloques", "principal"] as const;
-export const CLAVES_ENTRADA = ["bloque", "lado", "filtro", "forma", "item", "tramo"] as const;
+export const CLAVES_ENTRADA = ["bloque", "lado", "filtro", "forma", "item", "tramo", "comparar_forma", "comparar_grupos"] as const;
 export const CLAVES_ESTADO = ["filtro", "resaltada", "comparar", "diferencias"] as const;
 /** Tarjeta de diferencias de una escena (`.TABLERO_CLAVES_DIFERENCIAS`; contrato E3, 21.1). */
 export const CLAVES_DIFERENCIAS = ["bloque", "lado", "variable", "codigo", "por", "otra"] as const;
@@ -222,6 +224,25 @@ function tramo(x: unknown): [number, number] | null {
   return [desde, hasta];
 }
 
+const CAMPO_GRUPOS = "encuadre.bloques.comparar_grupos";
+
+/** `comparar_grupos` de una entrada: `null` o de 2 a 12 códigos distintos, cada uno con la regla de `codigo`. */
+function gruposDeComparar(x: unknown): string[] | null {
+  const v = desenvolver(x);
+  if (esNulo(v)) return null;
+  if (!Array.isArray(v)) return invalido("'comparar_grupos' debe ser una lista de códigos de la pregunta de comparar.", CAMPO_GRUPOS);
+  const codigos = v.map((c) => {
+    const d = desenvolver(c);
+    const t = typeof d === "string" || (typeof d === "number" && Number.isFinite(d)) ? String(d).trim() : "";
+    return t === "" ? invalido("'comparar_grupos' lleva un código vacío.", CAMPO_GRUPOS) : t;
+  });
+  if (new Set(codigos).size !== codigos.length) return invalido("'comparar_grupos' repite un código.", CAMPO_GRUPOS);
+  if (codigos.length < GRUPOS_GUARDADOS.minimo || codigos.length > GRUPOS_GUARDADOS.maximo) {
+    return invalido(`'comparar_grupos' lleva de ${GRUPOS_GUARDADOS.minimo} a ${GRUPOS_GUARDADOS.maximo} códigos.`, CAMPO_GRUPOS);
+  }
+  return codigos;
+}
+
 function tiposDeForma(forma: FormaDeEntrada): readonly string[] {
   if (forma === "cifra") return TIPOS_POR_FORMA_DE_CIFRA;
   if (forma === "cifras") return ["fila_cifras"];
@@ -265,7 +286,20 @@ function normEntrada(x: unknown, pagina: string | null, ref: ReferenciasDeEscena
   if (t !== null && info.tipo !== "escala") {
     return invalido(`'tramo' solo se usa en una escala y '${bloque}' es de tipo '${info.tipo}'.`, "tramo");
   }
-  return { bloque, lado: lado(x.lado), filtro: filtrosDeclarados(x.filtro, "filtro", ref.cortes), forma, item, tramo: t };
+  // La forma y los grupos de comparar (contrato comparar-guardar-publicar, 2.2). Sin la clave se leen null, como el GET
+  // del motor: un documento anterior se lee igual que antes.
+  const compararForma = opcion(FORMAS_COMPARAR, x.comparar_forma, "encuadre.bloques.comparar_forma", true);
+  const compararGrupos = gruposDeComparar(x.comparar_grupos);
+  return {
+    bloque,
+    lado: lado(x.lado),
+    filtro: filtrosDeclarados(x.filtro, "filtro", ref.cortes),
+    forma,
+    item,
+    tramo: t,
+    comparar_forma: compararForma,
+    comparar_grupos: compararGrupos,
+  };
 }
 
 function normEncuadre(x: unknown, ref: ReferenciasDeEscena, recorrido: string): Encuadre {
@@ -492,6 +526,13 @@ export function normEscena(x: unknown, ref: ReferenciasDeEscena, recorrido: stri
   const estado = normEstado(x.estado, ref.cortes);
   // La tarjeta de diferencias sale de una entrada del encuadre y no convive con "comparar por".
   exigirDiferencias(estado, encuadre, composicion);
+  // La forma y los grupos de comparar solo van si la escena compara (contrato comparar-guardar-publicar, 2.2).
+  if (estado.comparar === null) {
+    const conClave = encuadre.bloques.find((e) => (e.comparar_forma ?? null) !== null || (e.comparar_grupos ?? null) !== null);
+    if (conClave) {
+      invalido("La forma y los grupos de comparar solo van en una escena que compara por una pregunta.", (conClave.comparar_forma ?? null) !== null ? "encuadre.bloques.comparar_forma" : CAMPO_GRUPOS);
+    }
+  }
   for (const e of encuadre.bloques) {
     if (e.filtro.length) filtrosDeclarados(filtrosDelLado(estado.filtro, e.filtro), "encuadre.filtro", ref.cortes);
   }

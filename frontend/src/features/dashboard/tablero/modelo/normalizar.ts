@@ -1726,6 +1726,8 @@ export function normalizarFuente(x: unknown): FuenteDelTablero {
     avisos,
     ...(o.base_predeterminada !== undefined ? { base_predeterminada: textoONulo(o.base_predeterminada) } : {}),
     ...(o.base_sin_fijar !== undefined ? { base_sin_fijar: logico(o.base_sin_fijar) } : {}),
+    // Con `?filtro=`, el corte con que se contaron las categorías (contrato comparar-guardar-publicar, 6). Un par mal formado no se lee.
+    ...(Array.isArray(o.filtro) ? { filtro: o.filtro.flatMap((f): Filtro[] => (esObjeto(f) && textoONulo(f.variable) && textoONulo(f.codigo) !== null ? [{ variable: textoONulo(f.variable) as string, codigo: textoONulo(f.codigo) as string }] : [])) } : {}),
     bases_estudio: lista(o.bases_estudio, "bases_estudio", forma).flatMap((b): BaseDelEstudio[] => {
       const bo = objeto(b, "bases_estudio", forma);
       const base = textoONulo(bo.base_datos);

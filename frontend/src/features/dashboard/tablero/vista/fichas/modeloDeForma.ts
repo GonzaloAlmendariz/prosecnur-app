@@ -9,13 +9,15 @@
  * - Grupos: dice cuántos se ven ("2 grupos", "12 de 16 grupos") y abre la lista de todos, en el orden del cuestionario,
  *   para elegir cuáles se comparan. De partida, los 12 de mayor base, nunca por su cifra. Al menos 2 y hasta 12.
  *
- * Lo elegido vive mientras dura la respuesta en vivo; no se guarda en la escena (decisión 4 del dueño): al guardarla
- * vuelve a la forma y a los grupos de partida, y el aviso de guardar lo dice (`avisoAlGuardar`).
+ * Lo elegido se guarda en cada entrada del encuadre (`comparar_forma` y `comparar_grupos`; contrato comparar-guardar-
+ * publicar, 2): en vivo, la elección del lector se superpone a la guardada y "Guardar como escena" la escribe; en Armar,
+ * las fichas escriben en la entrada. El guion, Armar y el tablero publicado dibujan lo guardado.
  *
  * Archivo puro: no calcula ninguna cifra. Lo prueba `modeloDeForma.test.ts`.
  */
 
 import { formatoCasos } from "../../modelo/formato";
+import { FORMAS_COMPARAR, type EntradaDeEncuadre, type FormaGuardadaDeComparar } from "../../modelo/tipos";
 import { gruposElegidos, MAX_GRUPOS, NOMBRES, verComo, type ContextoDeForma, type FormaDeComparar, type TipoDeComparar } from "../../escenas/formaComparada";
 
 /** Lo que eligió el lector para un gráfico comparado. `null` en un campo: lo de partida. */
@@ -179,18 +181,61 @@ export function eleccionConGrupos(previa: EleccionDeForma | null | undefined, va
   return forma || grupos ? { variable, forma, grupos } : null;
 }
 
+/** La forma tal como se guarda: el mapa de calor girado es `calor` (la orientación sale del lugar); las que "Ver como" no ofrece, ninguna. */
+export function formaParaGuardar(f: FormaDeComparar | null): FormaGuardadaDeComparar | null {
+  if (f === null) return null;
+  const guardada = f === "calorGirado" ? "calor" : f;
+  return (FORMAS_COMPARAR as readonly string[]).includes(guardada) ? (guardada as FormaGuardadaDeComparar) : null;
+}
+
+/** La elección guardada en una entrada, si la escena compara; `null` si no guarda nada (la automática y los de partida). */
+export function eleccionDeLaEntrada(entrada: Pick<EntradaDeEncuadre, "comparar_forma" | "comparar_grupos">, comparar: string | null): EleccionDeForma | null {
+  if (comparar === null) return null;
+  const forma = entrada.comparar_forma ?? null;
+  const grupos = entrada.comparar_grupos ?? null;
+  return forma || grupos ? { variable: comparar, forma, grupos: grupos ? [...grupos] : null } : null;
+}
+
 /**
- * Lo que el aviso de "Guardar como escena" añade si se eligió una forma o unos grupos: la escena guardada usa los de
- * partida (decisión 4 del dueño). Vacío si no se eligió nada con la pregunta de comparar que se guarda.
+ * La entrada con la elección escrita: la forma como se guarda y los grupos en el orden en que llegan (el del
+ * cuestionario). Una elección de otra pregunta, la automática y los de partida se escriben `null`.
  */
-export function avisoAlGuardar(elecciones: readonly EleccionDeForma[], variable: string | null): string {
-  const vigentes = variable ? elecciones.filter((e) => e.variable === variable) : [];
-  const forma = vigentes.some((e) => e.forma !== null);
-  const grupos = vigentes.some((e) => e.grupos !== null);
-  if (forma && grupos) return "La forma y los grupos elegidos no se guardan: la escena queda con los de partida.";
-  if (forma) return "La forma elegida no se guarda: la escena queda con la automática.";
-  if (grupos) return "Los grupos elegidos no se guardan: la escena queda con los de partida.";
-  return "";
+export function entradaConEleccion<E extends EntradaDeEncuadre>(entrada: E, eleccion: EleccionDeForma | null, comparar: string | null): E {
+  const { comparar_forma: _forma, comparar_grupos: _grupos, ...resto } = entrada;
+  const vale = eleccion !== null && comparar !== null && eleccion.variable === comparar;
+  const forma = vale ? formaParaGuardar(eleccion.forma) : null;
+  const grupos = vale && eleccion.grupos && eleccion.grupos.length >= 2 ? [...eleccion.grupos].slice(0, MAX_GRUPOS) : null;
+  return { ...resto, comparar_forma: forma, comparar_grupos: grupos } as E;
+}
+
+/**
+ * Lo que Armar dice de la forma y los grupos guardados en una entrada que ya no se pueden (contrato comparar-guardar-
+ * publicar, 2.4): el gráfico se dibuja con la automática o con los de partida, y el editor dice por qué. Sin la oferta
+ * del gráfico (todavía sin cifras) no dice nada. Un código que ya no es grupo de la pregunta se avisa, no se descarta.
+ */
+export function avisosDeLoGuardado(entrada: Pick<EntradaDeEncuadre, "comparar_forma" | "comparar_grupos">, oferta: Pick<OfertaDeForma, "contexto" | "dibujada" | "porPartes" | "grupos"> | null, conFiltro: boolean): string[] {
+  if (!oferta) return [];
+  const avisos: string[] = [];
+  const forma = entrada.comparar_forma ?? null;
+  if (forma && !mismaForma(forma, oferta.dibujada)) {
+    const enLaLista = formasDeLaLista({ ...oferta, dibujada: oferta.dibujada }).find((x) => mismaForma(x.forma, forma));
+    const nombre = NOMBRES[forma];
+    avisos.push(enLaLista?.causa ? `La forma guardada (${nombre}) no se puede aquí: ${enLaLista.causa} Se ve la automática.` : `La forma guardada (${nombre}) no se ofrece en este gráfico. Se ve la automática.`);
+  }
+  const guardados = entrada.comparar_grupos ?? null;
+  if (guardados && oferta.grupos.length) {
+    const porCodigo = new Map(oferta.grupos.map((g) => [g.codigo, g]));
+    const ausentes = guardados.filter((c) => !porCodigo.has(c)).length;
+    if (ausentes) avisos.push(ausentes === 1 ? "Un grupo guardado ya no está en la pregunta de comparar." : `${ausentes} grupos guardados ya no están en la pregunta de comparar.`);
+    const conCasosGuardados = guardados.flatMap((c) => {
+      const g = porCodigo.get(c);
+      return g && conCasos(g) ? [g] : [];
+    });
+    const con = conFiltro ? " con este filtro" : "";
+    if (conCasosGuardados.length === 1) avisos.push(`De los grupos guardados solo ${conCasosGuardados[0].etiqueta} tiene casos${con}: se ven los de partida.`);
+    else if (conCasosGuardados.length === 0) avisos.push(`Ninguno de los grupos guardados tiene casos${con}: se ven los de partida.`);
+  }
+  return avisos;
 }
 
 /** Una firma de la oferta: dos iguales no vuelven a dibujar las fichas. */

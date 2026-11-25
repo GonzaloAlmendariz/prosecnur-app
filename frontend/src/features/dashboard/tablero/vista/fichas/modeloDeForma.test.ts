@@ -7,13 +7,16 @@ import { describe, expect, it } from "vitest";
 import { LUGARES, type ContextoDeForma } from "../../escenas/formaComparada";
 import {
   alternarGrupo,
-  avisoAlGuardar,
+  avisosDeLoGuardado,
   CAUSA_AL_MENOS_DOS,
   CAUSA_HASTA_DOCE,
   CAUSA_SIN_CASOS,
   eleccionConForma,
   eleccionConGrupos,
+  eleccionDeLaEntrada,
+  entradaConEleccion,
   formaLlena,
+  formaParaGuardar,
   formasDeLaLista,
   gruposDeLaLista,
   gruposDePartida,
@@ -129,12 +132,29 @@ describe("Ver como: lo elegido", () => {
     expect(eleccionConGrupos({ variable: "SEXO", forma: "puntos", grupos: null }, "SEXO", null)).toEqual({ variable: "SEXO", forma: "puntos", grupos: null });
   });
 
-  it("guardar avisa en llano que la forma o los grupos elegidos no se guardan", () => {
-    expect(avisoAlGuardar([], "SEXO")).toBe("");
-    expect(avisoAlGuardar([{ variable: "SEXO", forma: "puntos", grupos: null }], "SEXO")).toBe("La forma elegida no se guarda: la escena queda con la automática.");
-    expect(avisoAlGuardar([{ variable: "SEXO", forma: null, grupos: ["1", "2"] }], "SEXO")).toBe("Los grupos elegidos no se guardan: la escena queda con los de partida.");
-    expect(avisoAlGuardar([{ variable: "SEXO", forma: "puntos", grupos: ["1", "2"] }], "SEXO")).toBe("La forma y los grupos elegidos no se guardan: la escena queda con los de partida.");
-    // Con otra pregunta de comparar en lo que se guarda, lo elegido no aplica.
-    expect(avisoAlGuardar([{ variable: "ZONA", forma: "puntos", grupos: null }], "SEXO")).toBe("");
+  it("la forma y los grupos se guardan en la entrada: el mapa de calor girado como calor, la automática sin clave", () => {
+    const e = { bloque: "b1", lado: null, filtro: [], forma: null, item: null, tramo: null };
+    expect(formaParaGuardar("calorGirado")).toBe("calor");
+    expect(formaParaGuardar("emparejados")).toBeNull();
+    const nada = { ...e, comparar_forma: null, comparar_grupos: null };
+    expect(entradaConEleccion(e, { variable: "SEXO", forma: "calorGirado", grupos: ["1", "2"] }, "SEXO")).toEqual({ ...e, comparar_forma: "calor", comparar_grupos: ["1", "2"] });
+    expect(entradaConEleccion({ ...e, comparar_forma: "donas" }, { variable: "SEXO", forma: null, grupos: null }, "SEXO")).toEqual(nada);
+    // Una elección de otra pregunta no se escribe; tampoco sin comparar.
+    expect(entradaConEleccion(e, { variable: "ZONA", forma: "puntos", grupos: null }, "SEXO")).toEqual(nada);
+    expect(entradaConEleccion(e, { variable: "SEXO", forma: "puntos", grupos: null }, null)).toEqual(nada);
+    expect(eleccionDeLaEntrada({ comparar_forma: "puntos", comparar_grupos: null }, "SEXO")).toEqual({ variable: "SEXO", forma: "puntos", grupos: null });
+    expect(eleccionDeLaEntrada({}, "SEXO")).toBeNull();
+    expect(eleccionDeLaEntrada({ comparar_forma: "puntos" }, null)).toBeNull();
+  });
+
+  it("Armar dice en llano por qué no se ve lo guardado", () => {
+    const tres: GrupoOfrecido[] = [{ codigo: "1", etiqueta: "Hombre", base: 0 }, { codigo: "2", etiqueta: "Mujer", base: 655 }, { codigo: "3", etiqueta: "Otro", base: 40 }];
+    const o = oferta(ctx({ tipo: "dona", g: 4, k: 5 }), "puntos", { grupos: tres });
+    expect(avisosDeLoGuardado({ comparar_forma: "donas" }, o, false)).toEqual(["La forma guardada (Donas) no se puede aquí: Hasta 3 grupos. Se ve la automática."]);
+    expect(avisosDeLoGuardado({ comparar_forma: "puntos" }, o, false)).toEqual([]);
+    expect(avisosDeLoGuardado({ comparar_grupos: ["1", "2"] }, o, true)).toEqual(["De los grupos guardados solo Mujer tiene casos con este filtro: se ven los de partida."]);
+    expect(avisosDeLoGuardado({ comparar_grupos: ["2", "9"] }, o, false)).toEqual(["Un grupo guardado ya no está en la pregunta de comparar.", "De los grupos guardados solo Mujer tiene casos: se ven los de partida."]);
+    expect(avisosDeLoGuardado({ comparar_grupos: ["2", "3"] }, o, false)).toEqual([]);
+    expect(avisosDeLoGuardado({ comparar_forma: "donas" }, null, false)).toEqual([]);
   });
 });

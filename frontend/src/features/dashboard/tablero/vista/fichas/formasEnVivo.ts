@@ -1,8 +1,9 @@
 /**
  * Lo que "Ver como" comparte entre el escenario, los gráficos comparados y sus fichas (`FichasDeComparado.tsx`):
  *
- * - `elecciones` y `elegir`: la forma y los grupos que eligió el lector, por la clave de la entrada. Llegan por la fuente
- *   en vivo (`FuenteDeEscenas.formas`, `estado/useVivoStore.ts`); el tablero publicado no los trae.
+ * - `elecciones` y `elegir`: la forma y los grupos elegidos, por la clave de la entrada. Llegan por la fuente: en vivo,
+ *   los del lector (`estado/useVivoStore.ts`); en Armar, los guardados en la entrada (`recorridos/armado.tsx`). El tablero
+ *   publicado no los trae: dibuja lo guardado y no ofrece las fichas.
  * - `ofertas` e `informar`: lo que cada gráfico comparado dice de sí (su forma, su contexto, sus grupos), que solo él
  *   sabe con sus cifras a la vista (`BloqueDeEscena.tsx`).
  * - `foco`: las claves de los gráficos en foco; con ellas, las fichas van en la fila del foco y no sobre el gráfico.

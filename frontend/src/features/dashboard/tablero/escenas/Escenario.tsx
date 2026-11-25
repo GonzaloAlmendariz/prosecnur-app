@@ -35,7 +35,7 @@ import { ajustarEscena, cargaEn, EscenaDibujada } from "./EscenaDibujada";
 import type { Resaltado } from "../modelo/contratoVista";
 import { escenaDelGuion } from "../modelo/idDeEscenaViva";
 import { sinCapaDePresentacion } from "../modelo/tarjetaGuardada";
-import type { AccionesDeTarjeta, CargasDeGrupos, FocoDibujado, FuenteDeEscenas, OpcionDeEscena, UsarTarjetaDeEscena } from "./fuente";
+import { opcionesDeLaFuente, type AccionesDeTarjeta, type CargasDeGrupos, type FocoDibujado, type FuenteDeEscenas, type OpcionDeEscena, type UsarTarjetaDeEscena } from "./fuente";
 import { ANCHO_DE_LA_TARJETA, CLAVE_DE_LA_TARJETA, ENTRADA_DEL_LATERAL, type LateralDeEscena } from "./lateral";
 import { ESCALA_CHICA, ZONA_DE_FOCO } from "./disposicion";
 import { ANCHO_DE_ESCENA, ZONA, type Caja } from "./reparto";
@@ -133,6 +133,7 @@ function anterioresEnPagina(fuente: FuenteDeEscenas, r: EscenaResuelta): Caja[] 
 }
 
 const SIN_TARJETA: UsarTarjetaDeEscena = () => null;
+const SIN_ELEGIR = (): void => undefined;
 const SIN_RESALTADOS: Readonly<Record<string, Resaltado>> = {};
 
 /** Una escena tiene todas sus cifras (o su causa), también las de su tarjeta de diferencias: nada sigue esperando. */
@@ -213,11 +214,12 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   const tarjeta = useTarjeta(delGuion);
   const conTarjeta = tarjeta !== null && !delGuion.clase;
   const escena = useMemo(() => (conTarjeta ? sinCapaDePresentacion(delGuion) : delGuion), [conTarjeta, delGuion]);
-  // Con la app detrás (responder en vivo), las cifras las calcula el motor: se comparan también las de varias preguntas.
-  const enVivo = fuente.vivo !== undefined;
-  const { gruposDe } = fuente;
+  // Una sola regla para comparar, en vivo, en el guion, en Armar y en el publicado: solo cambia de dónde salen los grupos
+  // (la fuente) y la forma y los grupos elegidos (en vivo, del lector; si no, los guardados en cada entrada).
+  const { gruposDe, reglaAnterior, panelesPublicados } = fuente;
   const elecciones = fuente.formas?.elecciones;
-  const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena, enVivo && { gruposDe, elecciones }), [tablero, recorrido, escena, enVivo, gruposDe, elecciones]);
+  const opciones = useMemo(() => opcionesDeLaFuente({ gruposDe, reglaAnterior, panelesPublicados, formas: elecciones ? { elecciones, elegir: SIN_ELEGIR } : undefined }), [gruposDe, reglaAnterior, panelesPublicados, elecciones]);
+  const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena, opciones), [tablero, recorrido, escena, opciones]);
   const crudas = fuente.useCargas(resuelta.grupos);
   // Lo pedido por partes (grupo por grupo, por ítem o por mapa) se junta en el lugar de su entrada.
   const cargas = useMemo((): CargasDeGrupos => ({ ...crudas, porGrupo: conCargasPorPartes(resuelta, crudas.porGrupo) }), [crudas, resuelta]);
@@ -254,7 +256,10 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
 
   // "Ver como": lo que cada gráfico comparado dice de sí (su forma, sus grupos) llega aquí y lo leen sus fichas.
   const [ofertas, setOfertas] = useState<Readonly<Record<string, OfertaDeForma>>>({});
+  const avisarAFuera = useRef(fuente.formas?.informar);
+  avisarAFuera.current = mini ? undefined : fuente.formas?.informar;
   const informar = useCallback((clave: string, oferta: OfertaDeForma | null) => {
+    avisarAFuera.current?.(clave, oferta);
     setOfertas((o) => {
       const previa = o[clave];
       if (!oferta) {

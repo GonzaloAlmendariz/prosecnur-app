@@ -382,9 +382,19 @@ export const E_TABLERO_SIN_BASE = "E_TABLERO_SIN_BASE";
  * Base que usa el tablero y variables que ofrece, con sus categorías de filtro. Con `bases`, `por_base`
  * trae la fuente de cada una de esas; sin pedirlas, las que usa el documento más la predeterminada (15.3).
  */
-export async function apiTableroFuente(bases?: readonly string[]): Promise<FuenteDelTablero> {
-  const qs = bases?.length ? `?bases=${bases.map(encodeURIComponent).join(",")}` : "";
+export async function apiTableroFuente(bases?: readonly string[], filtro?: readonly Filtro[]): Promise<FuenteDelTablero> {
+  const partes = [bases?.length ? `bases=${bases.map(encodeURIComponent).join(",")}` : "", parametroDeFiltro(filtro ?? [])].filter(Boolean);
+  const qs = partes.length ? `?${partes.join("&")}` : "";
   return normalizarFuente(await manejar(await apiFetch(`${RUTA}/fuente${qs}`, { headers: headers() })));
+}
+
+/**
+ * `filtro=<variable>:<codigo>[,<variable>:<codigo>]` de `GET /fuente` (contrato comparar-guardar-publicar, 6): la misma
+ * gramática que el filtro de la dirección. Con él, `n` de cada categoría cuenta los casos con ese corte. Vacío sin filtro,
+ * así la llamada de siempre no cambia.
+ */
+export function parametroDeFiltro(filtro: readonly Filtro[]): string {
+  return filtro.length ? `filtro=${filtro.map((f) => encodeURIComponent(`${f.variable}:${f.codigo}`)).join(",")}` : "";
 }
 
 /**

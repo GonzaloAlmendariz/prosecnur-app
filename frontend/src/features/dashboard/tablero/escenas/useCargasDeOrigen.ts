@@ -6,8 +6,9 @@
  * - Gráficos propios del recorrido: `datos/_recorridos/<recorrido>/<estado>.json`, con el estado del filtro de la
  *   escena; responden al filtro igual que un bloque de página (`resultadosDePropios`).
  * - Comparaciones ("comparar por"): lo que la escena dejó guardado en `escena~<escena>.json`
- *   (`comparacionesDeEscena`). Se elige por bloque, lado y pregunta; nunca se ofrece otra y nunca se dibuja la
- *   cifra de otro filtro.
+ *   (`comparacionesDeEscena`): cada parte por el bloque y el lado de su entrada, la pregunta y la parte (contrato
+ *   comparar-guardar-publicar, 3.3); nunca se ofrece otra y nunca se dibuja la cifra de otro filtro. Los grupos de la
+ *   pregunta de comparar salen del mismo archivo (`categorias_de_comparar`, `useGruposDeOrigen`).
  *
  * Lo que el origen no trae vuelve declarado, sin romper la escena: `no_publicado` si el paquete no trae ese gráfico y
  * "No disponible con este filtro" si lo trae pero no con el filtro pedido. Un origen sin esos dos métodos (el de
@@ -16,7 +17,7 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import type { CargaDeBloque, FiltroActivo, OrigenDeResultados } from "../modelo/contratoVista";
 import { claveDeCorte, corteDelBloque } from "../modelo/corteDeBloque";
@@ -24,7 +25,9 @@ import { filtrosDelLado } from "../modelo/maquetas";
 import type { TarjetaDibujable } from "../modelo/tarjetaDeDiferencias";
 import type { Bloque, Escena, Filtro, Pagina, Resultado, ResultadosPorBloque } from "../modelo/tipos";
 import { useCargasDeOrigen } from "../vista/PaginaRender";
-import { PAGINA_DE_PROPIOS, type GrupoDeCarga } from "./entradas";
+import type { GrupoEnumerado } from "../bloques/comparado/porPartes";
+import { PAGINA_DE_PROPIOS, type GrupoDeCarga, type OpcionesDeEscena, type OrigenDeLaParte } from "./entradas";
+import { FUERA_DEL_CORTE, type GruposDe } from "./pedidoComparado";
 import { gruposFueraDelTope, MAX_GRUPOS_DE_CARGA, type CargaDeEscena, type CargasDeGrupos, type UsarCargasDeEscena } from "./fuente";
 
 // --- Lo que el origen del paquete ofrece además de las páginas ----------------------------------------------
@@ -36,14 +39,24 @@ export type PropiosLeidos = {
   faltan: ReadonlyMap<string, readonly Filtro[]>;
 };
 
-/** Una comparación guardada en el paquete (`escena~<escena>.json`). */
+/** De qué vía sale una parte publicada; ausente en un paquete anterior, que solo publicaba el cruce. */
+export type ViaPublicada = "cruce" | "grupos" | "items" | "sustitucion";
+
+/** Una comparación guardada en el paquete (`escena~<escena>.json`): una parte de un gráfico comparado. */
 export type ComparacionPublicada = {
+  /** El bloque de la entrada, nunca el id de una parte. */
   bloque: string;
   lado: "a" | "b" | null;
   comparar: string;
+  via: ViaPublicada;
+  /** `null` en el cruce y la sustitución; el código del grupo; el id del ítem; `@<codigo>` en una fila mixta. */
+  parte: string | null;
   corte: Filtro[];
   resultado: Resultado | null;
 };
+
+/** Los grupos de la pregunta de comparar con un corte, como los contó el motor al publicar (`categorias_de_comparar`). */
+export type CategoriasDeComparar = { comparar: string; corte: Filtro[]; categorias: GrupoEnumerado[] };
 
 export interface OrigenDeRecorridos {
   resultadosDePropios(recorrido: string, pagina: Pagina, filtro: FiltroActivo, senal?: AbortSignal): Promise<PropiosLeidos>;
@@ -51,6 +64,11 @@ export interface OrigenDeRecorridos {
   comparacionesDeEscena(recorrido: string, escena: string, senal?: AbortSignal): Promise<readonly ComparacionPublicada[] | null>;
   /** La tarjeta de diferencias de una escena; `null` si el paquete no trae su archivo o no se puede leer. */
   diferenciasDeEscena(recorrido: string, escena: string): Promise<TarjetaDibujable | null>;
+  /**
+   * Los grupos de las preguntas de comparar de una escena; `null` si el paquete no trae su archivo o el archivo no los
+   * trae (un paquete anterior o la protección estricta).
+   */
+  gruposDeEscena(recorrido: string, escena: string, senal?: AbortSignal): Promise<readonly CategoriasDeComparar[] | null>;
 }
 
 export type OrigenDeEscenas = OrigenDeResultados & Partial<OrigenDeRecorridos>;
@@ -94,9 +112,9 @@ export function ubicarComparacion(recorrido: PasosConEscena, filtro: readonly Fi
   return null;
 }
 
-/** El resultado guardado para un bloque, lado y pregunta de comparar; `undefined` si el archivo no lo trae. */
-export function elegirComparacion(lista: readonly ComparacionPublicada[], u: UbicacionDeComparacion, bloque: string): ComparacionPublicada | undefined {
-  return lista.find((c) => c.bloque === bloque && c.lado === u.lado && c.comparar === u.comparar);
+/** El resultado guardado para un bloque, lado, pregunta de comparar y parte; `undefined` si el archivo no lo trae. */
+export function elegirComparacion(lista: readonly ComparacionPublicada[], u: UbicacionDeComparacion, bloque: string, parte: string | null = null): ComparacionPublicada | undefined {
+  return lista.find((c) => c.bloque === bloque && c.lado === u.lado && c.comparar === u.comparar && c.parte === parte);
 }
 
 const NO_PUBLICADO: CargaDeEscena = { estado: "no_publicado" };
@@ -122,11 +140,21 @@ const mismoCorte = (a: readonly Filtro[], b: readonly Filtro[]): boolean => {
   return clave(a) === clave(b);
 };
 
+/** Dónde buscar un bloque pedido: por su origen (contrato 3.3) o, en un grupo sin él, por la escena que lo compara. */
+function ubicacionDe(grupo: Pick<GrupoDeCarga, "pagina" | "filtro" | "partes">, recorrido: PasosConEscena | null, b: Bloque): (UbicacionDeComparacion & { bloque: string; parte: string | null }) | null {
+  const o: OrigenDeLaParte | undefined = grupo.partes?.[b.id];
+  if (o) return { escena: o.escena, lado: o.lado, comparar: o.comparar, bloque: o.bloque, parte: o.parte };
+  const u = recorrido ? ubicarComparacion(recorrido, grupo.filtro, b) : null;
+  return u ? { ...u, bloque: b.id, parte: null } : null;
+}
+
+const sinLaDeComparar = (corte: readonly Filtro[], comparar: string): Filtro[] => corte.filter((f) => f.variable !== comparar);
+
 /** Cargas de los bloques de un grupo de comparación a partir del archivo de su escena. */
-export function cargasDeComparacion(grupo: Pick<GrupoDeCarga, "pagina" | "filtro">, recorrido: PasosConEscena | null, leer: (escena: string) => readonly ComparacionPublicada[] | null | undefined): Record<string, CargaDeEscena> {
+export function cargasDeComparacion(grupo: Pick<GrupoDeCarga, "pagina" | "filtro" | "partes">, recorrido: PasosConEscena | null, leer: (escena: string) => readonly ComparacionPublicada[] | null | undefined): Record<string, CargaDeEscena> {
   const out: Record<string, CargaDeEscena> = {};
   for (const b of grupo.pagina.bloques) {
-    const u = recorrido ? ubicarComparacion(recorrido, grupo.filtro, b) : null;
+    const u = ubicacionDe(grupo, recorrido, b);
     // Una combinación que ninguna escena guardó (el lector cambió el filtro) no tiene cifras publicadas.
     if (!u) {
       out[b.id] = SIN_ESTE_FILTRO;
@@ -136,10 +164,12 @@ export function cargasDeComparacion(grupo: Pick<GrupoDeCarga, "pagina" | "filtro
     if (lista === undefined) out[b.id] = { estado: "cargando" };
     else if (lista === null) out[b.id] = NO_PUBLICADO;
     else {
-      const c = elegirComparacion(lista, u, b.id);
-      // La cifra guardada vale para el corte con que se calculó: si no es el que este grupo pide, no se muestra.
+      const c = elegirComparacion(lista, u, u.bloque, u.parte);
+      // La cifra guardada vale para el corte con que se calculó: si no es el que este grupo pide, no se muestra. El filtro
+      // de un grupo (sobre la pregunta de comparar) no cuenta: el corte del lector nunca lo lleva.
       const pedido = corteDelBloque(b, grupo.pagina, grupo.filtro).aplica;
-      out[b.id] = c && mismoCorte(c.corte, pedido) ? { estado: "listo", resultado: c.resultado } : SIN_ESTE_FILTRO;
+      const vale = c && (mismoCorte(c.corte, pedido) || mismoCorte(sinLaDeComparar(c.corte, u.comparar), sinLaDeComparar(pedido, u.comparar)));
+      out[b.id] = c && vale ? { estado: "listo", resultado: c.resultado } : SIN_ESTE_FILTRO;
     }
   }
   return out;
@@ -168,7 +198,7 @@ type Lectura = { clave: string; cargas: Record<string, CargaDeEscena> };
  */
 function useGrupoDeRecorrido(origen: OrigenDeEscenas, recorrido: RecorridoDeEscenas | null, grupo: GrupoDeCarga | undefined): Record<string, CargaDeEscena> | null {
   const activo = grupo && (grupo.propio || grupo.comparado) ? grupo : undefined;
-  const clave = activo ? JSON.stringify([activo.clave, activo.propio, activo.pagina, recorrido?.id ?? null]) : "";
+  const clave = activo ? JSON.stringify([activo.clave, activo.propio, activo.pagina, activo.partes ?? null, recorrido?.id ?? null]) : "";
   const vigente = useRef(activo);
   vigente.current = activo;
   const [lectura, setLectura] = useState<Lectura | null>(null);
@@ -202,7 +232,7 @@ function useGrupoDeRecorrido(origen: OrigenDeEscenas, recorrido: RecorridoDeEsce
     }
     // Un archivo por escena que compara alguno de los bloques del grupo.
     const leer = origen.comparacionesDeEscena.bind(origen);
-    const ubicadas = g.pagina.bloques.map((b) => ubicarComparacion(recorrido, g.filtro, b));
+    const ubicadas = g.pagina.bloques.map((b) => ubicacionDe(g, recorrido, b));
     const escenas = [...new Set(ubicadas.flatMap((u) => (u ? [u.escena] : [])))];
     Promise.all(escenas.map(async (escena) => [escena, await leer(recorrido.id, escena, control.signal)] as const))
       .then((pares) => {
@@ -267,4 +297,67 @@ export function crearUseCargasDeOrigen(origen: OrigenDeEscenas, recorrido: Recor
       return { porGrupo, calculando };
     }, [firma, c0, c1, c2, c3]);
   };
+}
+
+// --- Los grupos de la pregunta de comparar en el paquete ------------------------------------------------------
+
+/** Los grupos de una pregunta con un corte en las listas de una escena: `undefined` si no los trae con ese corte. */
+export function gruposPublicados(lista: readonly CategoriasDeComparar[], variable: string, corte: readonly Filtro[]): GrupoEnumerado[] | undefined {
+  return lista.find((c) => c.comparar === variable && mismoCorte(c.corte, corte))?.categorias;
+}
+
+type ArchivosDeGrupos = Readonly<Record<string, readonly CategoriasDeComparar[] | null>>;
+
+/**
+ * `gruposDe` del visor y la vía que publicó el motor para paneles o sustitución, del archivo de cada escena. Mientras se
+ * lee, `undefined` (la entrada queda cargando). Con otro corte que el que guardó la escena, `FUERA_DEL_CORTE`: el gráfico
+ * entero dice que no está disponible con ese filtro. Sin la lista (paquete anterior o protección estricta), `null`.
+ */
+export function useGruposDeOrigen(origen: OrigenDeEscenas, recorrido: RecorridoDeEscenas | null): Pick<OpcionesDeEscena, "gruposDe" | "panelesPublicados"> {
+  const [leidos, setLeidos] = useState<{ grupos: ArchivosDeGrupos; partes: Readonly<Record<string, readonly ComparacionPublicada[] | null>> }>({ grupos: {}, partes: {} });
+  const pedidas = useRef(new Set<string>());
+  const vivo = useRef(true);
+  useEffect(() => {
+    vivo.current = true;
+    return () => {
+      vivo.current = false;
+    };
+  }, []);
+  const pedir = useCallback(
+    (escena: string) => {
+      if (!recorrido || pedidas.current.has(escena)) return;
+      pedidas.current.add(escena);
+      const grupos = origen.gruposDeEscena ? origen.gruposDeEscena(recorrido.id, escena).catch(() => null) : Promise.resolve(null);
+      const partes = origen.comparacionesDeEscena ? origen.comparacionesDeEscena(recorrido.id, escena).catch(() => null) : Promise.resolve(null);
+      void Promise.all([grupos, partes]).then(([g, p]) => {
+        if (vivo.current) setLeidos((l) => ({ grupos: { ...l.grupos, [escena]: g }, partes: { ...l.partes, [escena]: p } }));
+      });
+    },
+    [origen, recorrido],
+  );
+  const gruposDe = useCallback<GruposDe>(
+    (variable, corte, _base, escena) => {
+      if (!escena) return null;
+      if (!(escena in leidos.grupos)) {
+        pedir(escena);
+        return undefined;
+      }
+      const lista = leidos.grupos[escena];
+      if (!lista) return null;
+      return gruposPublicados(lista, variable, corte) ?? (lista.some((c) => c.comparar === variable) ? FUERA_DEL_CORTE : null);
+    },
+    [leidos.grupos, pedir],
+  );
+  const panelesPublicados = useCallback(
+    (o: Omit<OrigenDeLaParte, "parte">): boolean | undefined => {
+      const lista = leidos.partes[o.escena];
+      if (!lista) return undefined;
+      const suyas = lista.filter((c) => c.bloque === o.bloque && c.lado === o.lado && c.comparar === o.comparar);
+      if (suyas.some((c) => c.via === "grupos")) return true;
+      if (suyas.some((c) => c.via === "sustitucion")) return false;
+      return undefined;
+    },
+    [leidos.partes],
+  );
+  return useMemo(() => ({ gruposDe, panelesPublicados }), [gruposDe, panelesPublicados]);
 }

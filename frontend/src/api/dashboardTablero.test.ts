@@ -3,6 +3,7 @@ import {
   ConflictoDeRevision,
   esErrorAlGuardar,
   apiTableroFuente,
+  parametroDeFiltro,
   apiTableroGuardar,
   apiTableroLeer,
   apiTableroPaqueteLanzar,
@@ -331,6 +332,23 @@ describe("fuente y paquete", () => {
     const f = await apiTableroFuente();
     expect(pedido().url).toBe("/api/dashboard/tablero/fuente");
     expect(f.casos.cuentan).toBe(10);
+  });
+
+  it("fuente con el corte de un bloque: filtro=variable:codigo, dos pares separados por coma", async () => {
+    const cuerpo = { ok: true, base: "principal", bases: ["principal"], casos: { cuentan: 4, con_peso: 4 }, ponderado: false, variables: [], avisos: [] };
+    responde(cuerpo);
+    await apiTableroFuente(undefined, [{ variable: "E2_sex", codigo: "2" }]);
+    expect(pedido().url).toBe("/api/dashboard/tablero/fuente?filtro=E2_sex%3A2");
+    responde(cuerpo);
+    await apiTableroFuente(["hogares"], [{ variable: "E2_sex", codigo: "2" }, { variable: "M3_edu", codigo: "a:b" }]);
+    expect(pedido(1).url).toBe("/api/dashboard/tablero/fuente?bases=hogares&filtro=E2_sex%3A2,M3_edu%3Aa%3Ab");
+    expect(parametroDeFiltro([])).toBe("");
+  });
+
+  it("la fuente con filtro dice el corte con que contó; uno mal formado se ignora", async () => {
+    responde({ ok: true, base: "principal", bases: ["principal"], casos: { cuentan: 4, con_peso: 4 }, ponderado: false, variables: [], avisos: [], filtro: [{ variable: "E2_sex", codigo: 2 }, { variable: "" }, "x"] });
+    const f = await apiTableroFuente(undefined, [{ variable: "E2_sex", codigo: "2" }]);
+    expect(f.filtro).toEqual([{ variable: "E2_sex", codigo: "2" }]);
   });
 
   it("resumen del paquete", async () => {

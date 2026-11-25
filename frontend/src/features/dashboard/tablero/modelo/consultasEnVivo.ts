@@ -24,7 +24,7 @@
 
 import { baseDeBloque, baseDePagina, rotuloPropioDelFiltro, territorioDePagina } from "./bases";
 import { bloqueDePregunta } from "./compatibles";
-import { bloqueComparado, motivoSinCompararEnVivo } from "./consultaComparada";
+import { bloqueComparado, motivoSinComparar } from "./consultaComparada";
 import { corteDelBloque, TOPE_DE_FILTROS, variablesPropias } from "./corteDeBloque";
 import { filtrosDelLado } from "./maquetas";
 import { bloquesDistintos, entradaDe, recomponer } from "./operacionesDeEscenas";
@@ -251,7 +251,7 @@ function entradasDe(ctx: ContextoEnVivo, viva: EscenaEnVivo): { bloque: Bloque; 
     // Solo lo que sale del cruce suma el segmento de comparar al pedido (`bloqueComparado` deja los demás como están). Lo
     // que se pide grupo por grupo, por ítem o por mapa mide su propio tope al resolverse (`escenas/entradas.ts`): si no
     // cabe, ese gráfico queda sin comparar y lo dice, sin frenar la comparación de los demás.
-    const comparado = comparar !== null && motivoSinCompararEnVivo(u.bloque) === null;
+    const comparado = comparar !== null && motivoSinComparar(u.bloque) === null;
     return [{ bloque: comparado && comparar ? bloqueComparado(u.bloque, comparar) : u.bloque, pagina: u.pagina, filtro: filtrosDelLado(e.estado.filtro, x.filtro), comparado }];
   });
 }
@@ -287,7 +287,7 @@ export function compararFueraDeLaActiva(ctx: ContextoEnVivo, escena: Escena, rec
   if (!ctx.activa) return false;
   return escena.encuadre.bloques.some((x) => {
     const u = ubicar(ctx.tablero, recorrido.graficos, x.bloque);
-    if (!u || motivoSinCompararEnVivo(u.bloque) !== null) return false;
+    if (!u || motivoSinComparar(u.bloque) !== null) return false;
     const base = baseDeBloque(ctx.tablero, u.pagina, u.bloque, ctx.activa) ?? baseDePagina(ctx.tablero, u.pagina, ctx.activa);
     return base !== ctx.activa;
   });
@@ -297,7 +297,7 @@ export function compararFueraDeLaActiva(ctx: ContextoEnVivo, escena: Escena, rec
 export function hayComparables(ctx: ContextoEnVivo, escena: Escena, recorrido: Recorrido): boolean {
   return escena.encuadre.bloques.some((x) => {
     const u = ubicar(ctx.tablero, recorrido.graficos, x.bloque);
-    return !!u && motivoSinCompararEnVivo(u.bloque) === null;
+    return !!u && motivoSinComparar(u.bloque) === null;
   });
 }
 

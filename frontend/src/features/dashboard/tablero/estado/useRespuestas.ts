@@ -89,7 +89,9 @@ export function useRespuestas({ ctx, escenas, escena, propia, cohere }: EntradaD
       let sinTotal = false;
       let hechas = 0;
       for (const r of ubicadas.filter((x) => claves.includes(x.clave))) {
-        const g = guardarPaso({ ctx, documento: doc, escena: r.delGuion, paso: r.paso, declarar, despuesDe: ultima.get(r.delGuion.id) });
+        // La forma y los grupos elegidos en "Ver como" (solo los de la escena en pantalla) se guardan en sus entradas.
+        const elecciones = useVivoStore.getState().formas[r.delGuion.id];
+        const g = guardarPaso({ ctx, documento: doc, escena: r.delGuion, paso: r.paso, declarar, despuesDe: ultima.get(r.delGuion.id), elecciones });
         if (g.tipo === "no_se_puede") return { tipo: "no_se_puede", causa: `Escena ${r.indice + 1}: ${g.causa}` };
         if (g.tipo === "declarar") {
           g.variables.forEach((v) => faltan.add(v));

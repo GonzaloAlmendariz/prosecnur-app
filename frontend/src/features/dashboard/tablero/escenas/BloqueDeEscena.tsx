@@ -87,7 +87,7 @@ export type BloqueDeEscenaProps = {
 
 const CLASE_DE_FORMA = { cifra: " is-cifra", cifras: " is-tres", burbujas: " is-mapa" } as const;
 
-type EntradaComparada = Pick<EntradaResuelta, "comparado" | "vista" | "original"> & Partial<Pick<EntradaResuelta, "porPartes" | "sustituida" | "eleccion">>;
+type EntradaComparada = Pick<EntradaResuelta, "comparado" | "vista" | "original"> & Partial<Pick<EntradaResuelta, "porPartes" | "sustituida" | "eleccion" | "elegidos">>;
 
 /** Tipos de varias preguntas: una fila por pregunta con la cifra de lo que se compara (`bateria.ts`). */
 const DE_VARIAS: ReadonlySet<TipoDeComparar> = new Set<TipoDeComparar>(["bateria", "radar", "tablaBateria"]);
@@ -104,8 +104,9 @@ export function datosDelComparado(x: EntradaComparada, carga: CargaDeEscena, car
   if (cargaTotal?.estado === "cargando") return null;
   const total = cargaTotal?.estado === "listo" ? cargaTotal.resultado : null;
   const tipo = tipoDeComparar(x.original);
-  // Los grupos que eligió el lector ("Ver como"); sin ellos, los de partida.
-  const pedidos = x.eleccion?.grupos ?? null;
+  // Los grupos que se comparan: los que eligió el pedido con los casos de la pregunta de comparar contados con el corte
+  // del bloque (los mismos 12 que en las otras vías, M9) o, en estricta, los elegidos en "Ver como" o los de partida.
+  const pedidos = x.elegidos ?? x.eleccion?.grupos ?? null;
   if (tipo && DE_VARIAS.has(tipo)) {
     const b = armarBateria(carga.resultado, total, x.original, minimo, rotulos, pedidos);
     return b ? { r: b.r, datos: b.datos, bateria: b } : null;

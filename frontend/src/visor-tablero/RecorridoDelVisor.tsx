@@ -28,7 +28,7 @@ import type { Recorrido, Resultado } from "../features/dashboard/tablero/modelo/
 import { datosDelEstudio } from "../features/dashboard/tablero/vista/datosDelEstudio";
 import { LecturaPorLaminas } from "../features/dashboard/tablero/vista/LecturaPorLaminas";
 import type { FuenteDeEscenas } from "../features/dashboard/tablero/escenas/fuente";
-import { crearUseCargasDeOrigen, type OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
+import { crearUseCargasDeOrigen, useGruposDeOrigen, type OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import { crearUseTarjetaDeOrigen } from "../features/dashboard/tablero/escenas/useTarjetaDeOrigen";
 import { Presentacion } from "../features/dashboard/tablero/vista/Presentacion";
 import { BarraDelRecorrido } from "../features/dashboard/tablero/envoltura/BarraDelRecorrido";
@@ -142,6 +142,10 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
 
   // Las escenas con las cifras del paquete: la misma interfaz que la app alimenta con el motor.
   const useCargas = useMemo(() => crearUseCargasDeOrigen(origen, recorrido), [origen, recorrido]);
+  // Los grupos de comparar y la vía de cada cruce, del archivo de cada escena: la misma regla que en la app. Las fichas de
+  // forma y de grupos no se ofrecen: el publicado muestra lo que guardó cada escena (contrato comparar-guardar-publicar, 2.4).
+  const { gruposDe, panelesPublicados } = useGruposDeOrigen(origen, recorrido);
+  const reglaAnterior = paquete.reglaAnterior === true;
   const useTarjeta = useMemo(
     () => crearUseTarjetaDeOrigen({ origen, recorrido, tablero, categorias: contexto.categorias, enunciados: contexto.enunciados }),
     [origen, recorrido, tablero, contexto.categorias, contexto.enunciados],
@@ -161,8 +165,9 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
       enunciados: contexto.enunciados,
       avisoSinBloque: AVISO_BLOQUE_FUERA_DEL_PAQUETE,
       conAusentes: (e) => paquete.laminasConAusentes?.has(claveDeLamina(recorrido.id, e.id)) === true,
+      ...(reglaAnterior ? { reglaAnterior } : { gruposDe, panelesPublicados }),
     }),
-    [tablero, recorrido, contexto, ficha, useCargas, useTarjeta, paquete.laminasConAusentes],
+    [tablero, recorrido, contexto, ficha, useCargas, useTarjeta, paquete.laminasConAusentes, reglaAnterior, gruposDe, panelesPublicados],
   );
 
   // Readiness: la lectura está lista cuando la escena a la vista tiene sus cifras.
