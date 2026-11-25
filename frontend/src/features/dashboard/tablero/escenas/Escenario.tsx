@@ -211,7 +211,9 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   const tarjeta = useTarjeta(delGuion);
   const conTarjeta = tarjeta !== null && !delGuion.clase;
   const escena = useMemo(() => (conTarjeta ? sinCapaDePresentacion(delGuion) : delGuion), [conTarjeta, delGuion]);
-  const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena), [tablero, recorrido, escena]);
+  // Con la app detrás (responder en vivo), las cifras las calcula el motor: se comparan también las de varias preguntas.
+  const enVivo = fuente.vivo !== undefined;
+  const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena, enVivo), [tablero, recorrido, escena, enVivo]);
   const cargas = fuente.useCargas(resuelta.grupos);
   // Sin el rótulo de la opción (el tablero publicado no trae la tarjeta), el de su gráfico.
   const etiqueta = useMemo(() => {

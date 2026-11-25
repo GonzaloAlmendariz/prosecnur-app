@@ -19,7 +19,7 @@ import { filasDeBarras } from "../Barras";
 import { situacionDelResultado } from "../causas";
 import { filasConGrupos, ID_OTROS } from "../grupos";
 import { gruposConCasos } from "../gruposSinCasos";
-import { opcionesDe, type Segmento } from "../indicador";
+import { opcionesDe, type EscalaDelIndicador, type Segmento } from "../indicador";
 import { gruposElegidos, type ContextoDeForma, type TipoDeComparar } from "../../escenas/formaComparada";
 
 export type GrupoComparado = Segmento & {
@@ -49,6 +49,8 @@ export type DatosComparados = {
   total: TotalDelComparado | null;
   /** El gráfico sin comparar (el Total) tal como llegó: de él sale la cifra que compara una cifra o un hallazgo. */
   resultadoTotal?: Resultado | null;
+  /** Escala de las cifras de las filas: proporción (de partida) o promedio, en una batería o un radar de promedios. */
+  escala?: EscalaDelIndicador;
 };
 
 const TIPOS_DE_OPCIONES = new Set<string>(["barras", "multiple", "ranking", "tabla"]);
@@ -57,6 +59,10 @@ const TIPOS_DE_OPCIONES = new Set<string>(["barras", "multiple", "ranking", "tab
 export function tipoDeComparar(b: Pick<Bloque, "tipo" | "consulta">): TipoDeComparar | null {
   const q = b.consulta;
   const varias = (q?.variables.length ?? 0) > 1;
+  // Varias preguntas: su tipo manda sobre la medida (un radar de promedios es un radar).
+  if (varias && b.tipo === "radar") return "radar";
+  if (varias && b.tipo === "escala") return "bateria";
+  if (varias && b.tipo === "tabla") return "tablaBateria";
   if (q?.medida === "promedio") return "promedio";
   if (q?.medida === "media" || q?.medida === "conteo") return "media";
   switch (b.tipo) {
@@ -138,8 +144,11 @@ export function armarComparado(r: Resultado, total: Resultado | null, original: 
 
 const palabras = (s: string): number[] => s.split(/\s+/).map((p) => p.length);
 
-/** El contexto de la regla de formas: grupos, filas y largo de sus rótulos, en el lugar del gráfico. */
-export function contextoDeComparado(tipo: TipoDeComparar, d: Pick<DatosComparados, "filas" | "grupos">, lugar: { w: number; h: number }, multiple: boolean): ContextoDeForma {
+/**
+ * El contexto de la regla de formas: grupos, filas y largo de sus rótulos, en el lugar del gráfico. En una batería o
+ * un radar las filas son sus preguntas (`items`) y `k` el número de respuestas de su escala (`respuestas`).
+ */
+export function contextoDeComparado(tipo: TipoDeComparar, d: Pick<DatosComparados, "filas" | "grupos">, lugar: { w: number; h: number }, multiple: boolean, respuestas?: number): ContextoDeForma {
   const grupos = d.grupos.map((g) => g.etiqueta);
   const opciones = d.filas.map((f) => f.etiqueta);
   return {
@@ -153,6 +162,7 @@ export function contextoDeComparado(tipo: TipoDeComparar, d: Pick<DatosComparado
     palabra: Math.max(0, ...grupos.flatMap(palabras)),
     opLetras: Math.max(0, ...opciones.map((s) => s.length)),
     palabraOp: Math.max(0, ...opciones.flatMap(palabras)),
+    ...(tipo === "bateria" || tipo === "radar" ? { items: d.filas.length, k: respuestas ?? d.filas.length } : {}),
   };
 }
 

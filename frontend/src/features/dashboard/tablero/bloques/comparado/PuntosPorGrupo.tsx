@@ -14,7 +14,7 @@
 
 import { useId, type CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../../modelo/contratoVista";
-import { formatoCasos, formatoEntero, formatoPorcentaje } from "../../modelo/formato";
+import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../../modelo/formato";
 import type { Celda, Resultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { encabezadoDeGrupo, tituloDeGrupo } from "../baseDeGrupo";
@@ -33,6 +33,8 @@ import "./puntos.css";
 const publicable = (c: Celda | null | undefined): c is Celda & { valor: number } => !!c && c.estado === "publicable" && c.valor !== null;
 const pct = (x: number): string => `${x * 100}%`;
 const marcaDelEje = (v: number, promedio: boolean): string => (promedio ? formatoEntero(v) : `${Math.round(v * 100)} %`);
+/** La cifra de una fila: el porcentaje o, en una batería o un radar de promedios, el promedio con dos decimales. */
+const cifraDeFila = (datos: Pick<DatosComparados, "escala">) => (v: number): string => (datos.escala?.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v));
 
 /** Lo que cada marca necesita para el detalle y el resaltado (como en `CruceComparado.tsx`). */
 export function interaccionDelComparado(bloque: BloqueProps["bloque"], resaltado: BloqueProps["resaltado"], alResaltar: BloqueProps["alResaltar"], marca: Interaccion["marca"]): Interaccion {
@@ -52,8 +54,11 @@ function CabezaDeGrupo({ s, j, contexto, ia, trama }: { s: GrupoComparado; j: nu
 
 function Puntos({ r, datos, contexto, ia, trama }: { r: Resultado; datos: DatosComparados; contexto: ContextoDeBloque; ia: Interaccion; trama: string }) {
   const valores = datos.filas.flatMap((f) => [f.total, ...datos.grupos.map((s) => celdaDe(r, f.codigo, s.codigo, f.etiqueta))].filter(publicable).map((c) => c.valor));
-  const rango = techoDelEje(valores);
+  // En promedios, la escala entera (de 1 a 5); en porcentajes, de 0 al techo que deja aire sobre la mayor.
+  const promedio = datos.escala?.tipo === "promedio";
+  const rango = promedio && datos.escala ? rangoDeLista(datos.escala) : techoDelEje(valores);
   const marcas = marcasDelRango(rango, 3);
+  const fmt = cifraDeFila(datos);
   return (
     <div className="tb-puntos" style={{ "--tb-cols": datos.grupos.length + 1, "--tb-filas": datos.filas.length } as CSSProperties} data-qa-geometry-group="comparado-puntos" data-qa-geometry-contract="intrinsic">
       <div className="tb-puntos-cab">
@@ -94,8 +99,9 @@ function Puntos({ r, datos, contexto, ia, trama }: { r: Resultado; datos: DatosC
                   <span
                     key={s.codigo}
                     className={`tb-puntos-punto${atenuada(ia.resaltado, ia.segmento, s.codigo) ? " is-atenuado" : ""}`}
+                    data-cmp-g={j}
                     style={{ ...tonoSegmento(contexto, ia.segmento, s.codigo, j), left: pct(p), "--tb-desvio": desvios[j] } as CSSProperties}
-                    title={`${f.etiqueta}, ${s.etiqueta}: ${formatoPorcentaje(c.valor)}`}
+                    title={`${f.etiqueta}, ${s.etiqueta}: ${fmt(c.valor)}`}
                     {...ia.marca({ celda: { ...c, etiqueta: `${f.etiqueta}, ${s.etiqueta}` }, resultado: r, categoria: categoriaDe(ia, f.codigo) }, false)}
                   >
                     <MarcaDeGrupo forma={formaDeGrupo(j)} trama={s.chica ? trama : null} />
@@ -103,9 +109,10 @@ function Puntos({ r, datos, contexto, ia, trama }: { r: Resultado; datos: DatosC
                 );
               })}
             </span>
-            <span className="tb-puntos-cifra is-total">{publicable(f.total) ? formatoPorcentaje(f.total.valor) : ""}</span>
+            <span className="tb-puntos-cifra is-total">{publicable(f.total) ? fmt(f.total.valor) : ""}</span>
             {datos.grupos.map((s, j) => {
-              const t = textoDeCifra(celdas[j], r, 1, contexto);
+              const c = celdas[j];
+              const t = publicable(c) ? { texto: fmt(c.valor), causa: null } : textoDeCifra(c, r, 1, contexto);
               return (
                 <span key={s.codigo} className={`tb-puntos-cifra${s.chica ? " is-chica" : ""}`} title={t.causa ?? undefined}>
                   <Cifra texto={t.texto} />
@@ -120,7 +127,7 @@ function Puntos({ r, datos, contexto, ia, trama }: { r: Resultado; datos: DatosC
         <span className="tb-puntos-eje-marcas">
           {marcas.map((m) => (
             <small key={m} style={{ left: pct(posicionEnRango(m, rango)) }}>
-              {marcaDelEje(m, false)}
+              {marcaDelEje(m, promedio)}
             </small>
           ))}
         </span>
@@ -164,7 +171,7 @@ export function Lista({ r, datos, cifras, decimales, contexto, ia, trama }: List
         const fuera = atenuada(ia.resaltado, ia.segmento, s.codigo);
         const marca = c ? ia.marca({ celda: { ...c, etiqueta: s.etiqueta }, resultado: r, categoria: categoriaDe(ia, c.codigo) }, false) : {};
         return (
-          <div key={s.codigo} className={`tb-lista-fila${s.chica ? " is-chica" : ""}${fuera ? " is-atenuado" : ""}`}>
+          <div key={s.codigo} className={`tb-lista-fila${s.chica ? " is-chica" : ""}${fuera ? " is-atenuado" : ""}`} data-cmp-g={cifras.grupos.findIndex((x) => x.grupo.codigo === s.codigo)}>
             <span className="tb-lista-rot" title={tituloDeGrupo(s)}>
               {s.etiqueta}
             </span>
@@ -210,16 +217,18 @@ export function Lista({ r, datos, cifras, decimales, contexto, ia, trama }: List
 
 /** Las cifras de los puntos en una tabla para el lector de pantalla: el Total y cada grupo. */
 function equivalenteDePuntos(r: Resultado, datos: DatosComparados, contexto: ContextoDeBloque) {
-  const texto = (c: Celda | null | undefined) => (publicable(c) ? formatoPorcentaje(c.valor) : (textoDeCifra(c ?? undefined, r, 1, contexto).texto ?? "sin cifra"));
+  const fmt = cifraDeFila(datos);
+  const texto = (c: Celda | null | undefined) => (publicable(c) ? fmt(c.valor) : (textoDeCifra(c ?? undefined, r, 1, contexto).texto ?? "sin cifra"));
   const filas = datos.filas.map((f) => [f.etiqueta, ...(datos.total ? [texto(f.total)] : []), ...datos.grupos.map((s) => texto(celdaDe(r, f.codigo, s.codigo, f.etiqueta)))]);
   const total = datos.total ? [encabezadoDeGrupo({ etiqueta: datos.total.rotulo, base: datos.total.base })] : [];
   return { columnas: ["Opción", ...total, ...datos.grupos.map(encabezadoDeGrupo)], filas };
 }
 
-export type PuntosPorGrupoProps = BloqueProps & { datos: DatosComparados };
+/** `r`: las celdas que se comparan cuando no son las del resultado (una batería: las de su indicador por pregunta). */
+export type PuntosPorGrupoProps = BloqueProps & { datos: DatosComparados; r?: Resultado };
 
 /** El bloque comparado en puntos: el marco del bloque, los puntos, sus notas y la tabla equivalente. */
-export function PuntosPorGrupo({ bloque, carga, contexto, resaltado, alResaltar, datos }: PuntosPorGrupoProps) {
+export function PuntosPorGrupo({ bloque, carga, contexto, resaltado, alResaltar, datos, r: propio }: PuntosPorGrupoProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia = interaccionDelComparado(bloque, resaltado, alResaltar, marca);
@@ -228,9 +237,10 @@ export function PuntosPorGrupo({ bloque, carga, contexto, resaltado, alResaltar,
     <BloqueMarco bloque={bloque} contexto={contexto} pie={r ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
         carga,
-        (res) => {
-          if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (situacionDelResultado(res) === "sin_cifra" && res.base === null) return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
+        (crudo) => {
+          if (!crudo) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
+          if (situacionDelResultado(crudo) === "sin_cifra" && crudo.base === null) return <EstadoSinCifra titulo={tituloSinCifra(crudo)} causa={causaDelResultado(crudo, contexto.minimo)} />;
+          const res = propio ?? crudo;
           const eq = equivalenteDePuntos(res, datos, contexto);
           return (
             <>
@@ -238,7 +248,7 @@ export function PuntosPorGrupo({ bloque, carga, contexto, resaltado, alResaltar,
               <Puntos r={res} datos={datos} contexto={contexto} ia={ia} trama={trama} />
               <NotasDelComparado datos={datos} contexto={contexto} trama />
               <TablaEquivalente titulo="Cifras del gráfico comparado" columnas={eq.columnas} filas={eq.filas} />
-              <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
+              <LeyendaDeEstados texto={leyendaDeFilasSinCifra(crudo, contexto.minimo)} />
             </>
           );
         },

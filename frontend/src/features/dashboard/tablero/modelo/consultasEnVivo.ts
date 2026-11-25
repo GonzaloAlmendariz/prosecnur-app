@@ -24,7 +24,7 @@
 
 import { baseDeBloque, baseDePagina, rotuloPropioDelFiltro, territorioDePagina } from "./bases";
 import { bloqueDePregunta } from "./compatibles";
-import { bloqueComparado, motivoSinComparar } from "./consultaComparada";
+import { bloqueComparado, motivoSinCompararEnVivo } from "./consultaComparada";
 import { corteDelBloque, TOPE_DE_FILTROS, variablesPropias } from "./corteDeBloque";
 import { filtrosDelLado } from "./maquetas";
 import { bloquesDistintos, entradaDe, recomponer } from "./operacionesDeEscenas";
@@ -248,7 +248,7 @@ function entradasDe(ctx: ContextoEnVivo, viva: EscenaEnVivo): { bloque: Bloque; 
     const u = ubicar(ctx.tablero, viva.recorrido.graficos, x.bloque);
     if (!u || !u.bloque.consulta) return [];
     const comparar = e.estado.comparar;
-    const comparado = comparar !== null && motivoSinComparar(u.bloque) === null;
+    const comparado = comparar !== null && motivoSinCompararEnVivo(u.bloque) === null;
     return [{ bloque: comparado && comparar ? bloqueComparado(u.bloque, comparar) : u.bloque, pagina: u.pagina, filtro: filtrosDelLado(e.estado.filtro, x.filtro), comparado }];
   });
 }
@@ -284,7 +284,7 @@ export function compararFueraDeLaActiva(ctx: ContextoEnVivo, escena: Escena, rec
   if (!ctx.activa) return false;
   return escena.encuadre.bloques.some((x) => {
     const u = ubicar(ctx.tablero, recorrido.graficos, x.bloque);
-    if (!u || motivoSinComparar(u.bloque) !== null) return false;
+    if (!u || motivoSinCompararEnVivo(u.bloque) !== null) return false;
     const base = baseDeBloque(ctx.tablero, u.pagina, u.bloque, ctx.activa) ?? baseDePagina(ctx.tablero, u.pagina, ctx.activa);
     return base !== ctx.activa;
   });
@@ -294,7 +294,7 @@ export function compararFueraDeLaActiva(ctx: ContextoEnVivo, escena: Escena, rec
 export function hayComparables(ctx: ContextoEnVivo, escena: Escena, recorrido: Recorrido): boolean {
   return escena.encuadre.bloques.some((x) => {
     const u = ubicar(ctx.tablero, recorrido.graficos, x.bloque);
-    return !!u && motivoSinComparar(u.bloque) === null;
+    return !!u && motivoSinCompararEnVivo(u.bloque) === null;
   });
 }
 

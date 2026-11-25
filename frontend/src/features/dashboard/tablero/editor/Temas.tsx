@@ -1,8 +1,9 @@
 /**
  * Tema y colores del tablero en el inspector sin selección (prototipo `16-temas` y
  * `22-v14-maq-despues-inspector-temas`): el modo claro u oscuro, que se aplica en el
- * lienzo, en la Vista previa y en el tablero publicado, y la entrada a Colores por
- * lista con la franja de cada lista.
+ * lienzo, en la Vista previa y en el tablero publicado; la animación con que un gráfico
+ * pasa a sus grupos al comparar (`tema.animacion_comparar`, contrato E3, 22.2; la app y el
+ * tablero publicado animan igual), y la entrada a Colores por lista con la franja de cada lista.
  *
  * Los dos controles hablan como el resto del panel: el modo es un segmentado y la
  * entrada a los colores, una fila que abre su diálogo, como las de los filtros.
@@ -16,14 +17,28 @@ import { ChevronRight, Palette } from "../../../../vendor/lucide-react";
 import { PANEL_PALETAS } from "../../panelesDashboard";
 import { editarDocumento } from "../datos/editarDocumento";
 import { conModoDeTema, modoDelTema, MODOS_DE_TEMA, type ModoDeTema } from "../lector/publicado/temaDelTablero";
+import { animacionAlComparar } from "../modelo/normalizar";
 import { coloresDeLista, listasDeLaFuente } from "../modelo/paletas";
-import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
+import { ANIMACION_COMPARAR_DE_PARTIDA, type AnimacionComparar, type FuenteDelTablero, type Tablero } from "../modelo/tipos";
 import { Segmentado } from "./controles/Segmentado";
 import { SeccionDelInspector } from "./inspector/SeccionDelInspector";
 import type { CSSProperties } from "react";
 import { useCapasVigentes } from "../estado/baseVigente";
 
 const muestra = (token: string): CSSProperties => ({ "--tb-color": `var(${token})` }) as CSSProperties;
+
+/** Las tres animaciones al comparar, con su rótulo. El valor guardado no lleva tilde. */
+export const ANIMACIONES_AL_COMPARAR: readonly (readonly [AnimacionComparar, string])[] = [
+  ["vuelo", "Vuelo"],
+  ["division", "División"],
+  ["fundido", "Fundido"],
+];
+
+/** `tema` con otra animación al comparar. La de partida no se escribe: ausente vale "vuelo" (contrato E3, 22.2). */
+export function conAnimacionAlComparar(tema: Tablero["tema"], a: AnimacionComparar): Tablero["tema"] {
+  const { animacion_comparar: _anterior, ...resto } = tema;
+  return a === ANIMACION_COMPARAR_DE_PARTIDA ? resto : { ...resto, animacion_comparar: a };
+}
 
 /** Entrada a Colores por lista: abre el panel direccionable `?panel=paletas`. */
 function FilaDeColores({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDelTablero | null }) {
@@ -53,10 +68,15 @@ export function Temas({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDel
   const conDireccion = useInRouterContext();
   const modo = modoDelTema(tablero.tema);
   const poner = (m: ModoDeTema) => editarDocumento((d) => ({ ...d, tema: conModoDeTema(d.tema, m) }));
+  const animacion = animacionAlComparar(tablero.tema);
+  const ponerAnimacion = (a: AnimacionComparar) => editarDocumento((d) => ({ ...d, tema: conAnimacionAlComparar(d.tema, a) }));
   return (
     <SeccionDelInspector icono={Palette} titulo="Apariencia" resumen={modo === "oscuro" ? "Tema oscuro" : "Tema claro"}>
       <PulsoField label="Tema" group>
         <Segmentado valor={modo} opciones={MODOS_DE_TEMA} alCambiar={poner} etiqueta="Tema del tablero" />
+      </PulsoField>
+      <PulsoField label="Animación al comparar" group>
+        <Segmentado valor={animacion} opciones={ANIMACIONES_AL_COMPARAR} alCambiar={ponerAnimacion} etiqueta="Animación al comparar" />
       </PulsoField>
       {conDireccion ? <FilaDeColores tablero={tablero} fuente={fuente} /> : null}
     </SeccionDelInspector>

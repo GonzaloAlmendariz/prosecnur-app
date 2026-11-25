@@ -1,6 +1,6 @@
 // @vitest-environment happy-dom
 /**
- * Un gráfico comparado en su lugar de la escena (tandas 1, 3 y 5 del diseño de comparar gráficos): toma la forma de la
+ * Un gráfico comparado en su lugar de la escena (tandas 1 a 5 del diseño de comparar gráficos): toma la forma de la
  * regla (`formaComparada.ts`) con sus grupos, sus filas y su lugar; se dibuja con su Total si la forma ya se construyó
  * (pegadas, apiladas, mapa de calor, puntos, lista y cifras), y si no, con el respaldo de antes de la tanda 1, sin nota.
  * Nada se parte hasta tener el Total.
@@ -153,19 +153,55 @@ describe("gráfico comparado en la escena", () => {
     expect(textos(".tb-puntos-eje-marcas > small")).toEqual(["0 %", "20 %", "40 %"]);
   });
 
-  it("dona por dos grupos: van en donas (tanda 2); mientras, el respaldo de antes de la tanda 1, sin nota", () => {
+  it("dona por dos grupos: dos donas con el anillo fino del Total y la leyenda al centro (tanda 2)", () => {
     pintar(entradaDe("dona"), listo(cruceDe(SEXO, OPCIONES.slice(0, 3))), listo(totalDe(OPCIONES.slice(0, 3))));
-    expect(slot()?.dataset.formaComparada).toBe("agrupadas");
+    expect(slot()?.dataset.formaComparada).toBe("donas");
     expect(host.querySelector(".tb-esc-nota")).toBeNull();
-    // Con todo lo de la tanda 1: la leyenda con los casos y el Total.
-    expect(textos(".tb-comparado-ley > li")).toEqual(["Mujer, 655 casos", "Hombre, 628 casos", "Total del estudio, 1,283 casos"]);
+    expect(host.querySelector(".tb-donas.is-centro")).not.toBeNull();
+    expect(host.querySelectorAll("svg[data-cmp-anillo]")).toHaveLength(2);
+    // Cada dona: un arco por respuesta del grupo y el anillo fino del Total.
+    expect(host.querySelectorAll('svg[data-cmp-anillo="0"] .tb-donas-grupo .tb-donas-arco')).toHaveLength(3);
+    expect(host.querySelectorAll('svg[data-cmp-anillo="0"] .tb-donas-total .tb-donas-arco')).toHaveLength(3);
+    expect(textos(".tb-donas-pie > b")).toEqual(["Mujer", "Hombre"]);
+    expect(textos(".tb-donas-pie > small")).toEqual(["655 casos", "628 casos"]);
+    expect(textos(".tb-donas-op-total")).toEqual(["Total 30.0 %", "Total 25.0 %", "Total 20.0 %"]);
+    expect(texto(host.querySelector(".tb-donas-fino"))).toBe("Anillo fino: total del estudio, 1,283 casos");
+    expect(host.querySelector(".tb-comparado-ley, .tb-comparado-pegadas")).toBeNull();
   });
 
-  it("tabla por cinco grupos: va en tabla (tanda 4); mientras, mapa de calor de respaldo con la columna del Total", () => {
+  it("dona por tres grupos: tres donas en fila, el anillo del Total a la izquierda y la tabla de respuestas debajo", () => {
+    const tres: Grupo[] = [["1", "Primaria o menos", 308], ["2", "Secundaria", 588], ["3", "Superior", 387]];
+    pintar(entradaDe("dona"), listo(cruceDe(tres, OPCIONES.slice(0, 3))), listo(totalDe(OPCIONES.slice(0, 3))));
+    expect(slot()?.dataset.formaComparada).toBe("donas");
+    expect(host.querySelector(".tb-donas.is-fila:not(.is-angosta)")).not.toBeNull();
+    expect(host.querySelector('svg[data-cmp-anillo="total"]')).not.toBeNull();
+    expect(textos(".tb-donas-pie > b")).toEqual(["Total del estudio", "Primaria o menos", "Secundaria", "Superior"]);
+    expect(host.querySelectorAll(".tb-donas-tabla > .tb-donas-fila")).toHaveLength(3);
+    expect(textos(".tb-donas-tabla > .tb-donas-fila:first-child > .tb-donas-num")).toEqual(["30.0 %", "10.0 %", "10.0 %", "10.0 %"]);
+  });
+
+  it("dona por dos grupos en medio ancho: dos donas sin el anillo suelto, con la cabecera de la tabla", () => {
+    pintar(entradaDe("dona"), listo(cruceDe(SEXO, OPCIONES.slice(0, 3))), listo(totalDe(OPCIONES.slice(0, 3))), { ...LUGAR, w: 548 });
+    expect(host.querySelector(".tb-donas.is-angosta")).not.toBeNull();
+    expect(host.querySelector('svg[data-cmp-anillo="total"]')).toBeNull();
+    expect(textos(".tb-donas-fila.is-cab > .tb-donas-num")).toEqual(["Total, 1,283 casos", "Mujer", "Hombre"]);
+  });
+
+  it("tabla por cinco grupos: la columna del Total primero y una por grupo, con sus casos (tanda 4)", () => {
     pintar(entradaDe("tabla"), listo(cruceDe(ZONA.concat([["5", "Lima", 200]]))), listo(totalDe()));
-    expect(slot()?.dataset.formaComparada).toBe("calor");
-    expect(host.querySelector(".tb-calor-col.is-total")).not.toBeNull();
+    expect(slot()?.dataset.formaComparada).toBe("tabla");
     expect(host.querySelector(".tb-esc-nota")).toBeNull();
+    expect(textos(".tb-tabla-cmp thead .tb-tabla-cmp-nombre")).toEqual(["Total", "Norte", "Centro", "Costa", "Sur", "Lima"]);
+    expect(textos(".tb-tabla-cmp thead small")).toEqual(["1,283", "444", "357", "248", "234", "200"]);
+    expect(host.querySelectorAll(".tb-tabla-cmp tbody tr")).toHaveLength(5);
+    expect([...(host.querySelector(".tb-tabla-cmp tbody tr")?.querySelectorAll("td") ?? [])].map(texto)).toEqual(["30.0 %", "10.0 %", "10.0 %", "10.0 %", "10.0 %", "10.0 %"]);
+  });
+
+  it("mientras llegan las cifras de los grupos, el gráfico sigue sin comparar con las del Total", () => {
+    pintar(entradaDe("barras"), { estado: "cargando" }, listo(totalDe()));
+    expect(slot()?.dataset.formaComparada).toBeUndefined();
+    expect(slot()?.hasAttribute("data-esperando")).toBe(true);
+    expect(host.querySelectorAll(".tb-barras > .tb-barra")).toHaveLength(5);
   });
 
   it("cifra por dos grupos: el Total arriba y una cifra grande por grupo, con su nombre y sus casos (tanda 5)", () => {
@@ -254,5 +290,48 @@ describe("gráfico comparado en la escena", () => {
       ),
     );
     expect(slot()?.dataset.formaComparada).toBe("calor");
+  });
+
+  describe("varias preguntas (tanda 4)", () => {
+    const CLAVES = ["S1", "S2", "S3"];
+    const conPartes = (r: Resultado, de: (k: string) => Resultado): Resultado => ({ ...r, partes: CLAVES.map((k) => ({ clave: k, resultado: de(k) })) });
+    const entradaVarias = (tipo: TipoBloque, aspecto: Record<string, string>, medida: "frecuencia" | "promedio" = "frecuencia"): EntradaResuelta => {
+      const o = bloqueDePrueba(tipo, { medida, variables: CLAVES }, aspecto);
+      return { ...entradaDe(tipo), original: o, vista: bloqueComparado(o, "g"), vistaSinComparar: o };
+    };
+    it("batería por dos grupos con pocas preguntas: barras apiladas por pregunta con la barra fina del Total", () => {
+      pintar(entradaVarias("escala", { codigo: "1" }), listo(conPartes(cruceDe(SEXO, OPCIONES.slice(0, 3)), () => cruceDe(SEXO, OPCIONES.slice(0, 3)))), listo(conPartes(totalDe(OPCIONES.slice(0, 3)), () => totalDe(OPCIONES.slice(0, 3)))));
+      expect(slot()?.dataset.formaComparada).toBe("apiladas");
+      expect(host.querySelectorAll(".tb-bat-fila")).toHaveLength(3);
+      expect(host.querySelectorAll(".tb-bat-fila:first-child .tb-bat-grupo")).toHaveLength(2);
+      expect(host.querySelector(".tb-bat-fina")).not.toBeNull();
+      expect(texto(host.querySelector(".tb-bat-fina-rot"))).toBe("Barra fina: total del estudio, 1,283 casos");
+    });
+    const CINCO: Grupo[] = ZONA.concat([["5", "Lima", 200]]);
+    it("batería por cinco grupos (15 filas): puntos de la respuesta que se compara, una fila por pregunta", () => {
+      pintar(entradaVarias("escala", { codigo: "1" }), listo(conPartes(cruceDe(CINCO), () => cruceDe(CINCO))), listo(conPartes(totalDe(), () => totalDe())));
+      expect(slot()?.dataset.formaComparada).toBe("puntos");
+      expect(host.querySelectorAll(".tb-puntos-fila")).toHaveLength(3);
+      expect([...(host.querySelector(".tb-puntos-fila")?.querySelectorAll(".tb-puntos-cifra") ?? [])].map(texto)).toEqual(["30.0 %", "10.0 %", "10.0 %", "10.0 %", "10.0 %", "10.0 %"]);
+    });
+    it("batería sin la respuesta que se compara: no se adivina, queda sin comparar y lo dice", () => {
+      pintar(entradaVarias("escala", {}), listo(conPartes(cruceDe(CINCO), () => cruceDe(CINCO))), listo(conPartes(totalDe(), () => totalDe())));
+      expect(slot()?.dataset.formaComparada).toBeUndefined();
+      expect(texto(host.querySelector(".tb-esc-nota"))).toBe("Falta elegir la respuesta que se compara.");
+    });
+    it("radar de promedios por dos grupos: un contorno por grupo y el del Total punteado, con su tabla", () => {
+      const prom = (grupos: Grupo[]): Resultado => conPartes(promedioPorGrupos(grupos), () => promedioPorGrupos(grupos));
+      pintar(entradaVarias("radar", {}, "promedio"), listo(prom(SEXO)), listo(conPartes(promedioTotal(), () => promedioTotal())));
+      expect(slot()?.dataset.formaComparada).toBe("superpuestas");
+      expect(host.querySelectorAll("[data-cmp-poligono]")).toHaveLength(3);
+      expect(textos(".tb-rsup-fila.is-cab .tb-rsup-col-nombre")).toEqual(["Total", "Mujer", "Hombre"]);
+      expect([...(host.querySelectorAll(".tb-rsup-fila:not(.is-cab)")[0]?.querySelectorAll(".tb-rsup-num") ?? [])].map(texto)).toEqual(["3.57", "3.60", "3.70"]);
+    });
+    it("tabla de varias preguntas por dos grupos: una fila por pregunta con la cifra de lo que se compara", () => {
+      pintar(entradaVarias("tabla", { codigo: "2" }), listo(conPartes(cruceDe(SEXO), () => cruceDe(SEXO))), listo(conPartes(totalDe(), () => totalDe())));
+      expect(slot()?.dataset.formaComparada).toBe("tabla");
+      expect(host.querySelectorAll(".tb-tabla-cmp tbody tr")).toHaveLength(3);
+      expect([...(host.querySelector(".tb-tabla-cmp tbody tr")?.querySelectorAll("td") ?? [])].map(texto)).toEqual(["25.0 %", "15.0 %", "15.0 %"]);
+    });
   });
 });

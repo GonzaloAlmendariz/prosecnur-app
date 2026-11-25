@@ -15,7 +15,7 @@
 import { resolverEscena } from "../../escenas/entradas";
 import { escenaDelPaso, type EscenaDelPaso } from "../../escenas/escenaDelPaso";
 import { filtroEfectivo } from "../../escenas/marco";
-import { motivoSinComparar } from "../../modelo/consultaComparada";
+import { motivoSinCompararEnVivo } from "../../modelo/consultaComparada";
 import {
   compararFueraDeLaActiva,
   conFiltro,
@@ -139,7 +139,7 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
   const compara = vista.escena.estado.comparar;
   const delGuion = escena.estado.comparar;
   const comparables = cortables.filter((p) => !propias.has(p.variable) && !filtradas.has(p.variable));
-  const alguno = bloques.some((b) => motivoSinComparar(b) === null);
+  const alguno = bloques.some((b) => motivoSinCompararEnVivo(b) === null);
   const porQueNo = (p: PreguntaEnVivo): string | null => (excede(comparandoPor(c, p.variable)) ? CAUSA_DEL_TOPE : null);
   const causaComparar = compara
     ? null

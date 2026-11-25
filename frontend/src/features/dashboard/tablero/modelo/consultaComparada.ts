@@ -40,6 +40,29 @@ export function esComparable(bloque: Pick<Bloque, "tipo" | "consulta">): boolean
   return motivoSinComparar(bloque) === null;
 }
 
+/**
+ * Tipos de varias preguntas que la app compara en vivo (tanda 4 del diseño de comparar gráficos): la escala de varias
+ * preguntas (batería), el radar y la tabla de varias preguntas. El motor ya parte cada pregunta por la de comparar
+ * (consulta CB o P: `.tablero_partes_de_variables` pasa el cruce a cada parte). La regla guardada y su gemela en R no
+ * cambian hasta la tanda 8 (guardar y publicar): un tablero publicado sigue sin compararlos y lo dice.
+ */
+const VARIAS_EN_VIVO: readonly string[] = ["escala", "radar", "tabla"];
+const MEDIDAS_DE_VARIAS: readonly Medida[] = ["frecuencia", "promedio"];
+
+/**
+ * ¿"Comparar por" se aplica al bloque cuando las cifras las pide la app al motor? La de `motivoSinComparar` y, además,
+ * la batería, el radar y la tabla de varias preguntas sin ítems. `null` si sí; si no, el motivo.
+ */
+export function motivoSinCompararEnVivo(bloque: Pick<Bloque, "tipo" | "consulta">): MotivoSinComparar | null {
+  const motivo = motivoSinComparar(bloque);
+  const q = bloque.consulta;
+  if (motivo !== "varias_preguntas" || !q) return motivo;
+  if (!VARIAS_EN_VIVO.includes(bloque.tipo) || !MEDIDAS_DE_VARIAS.includes(q.medida) || q.variables.length < 2) return motivo;
+  if (q.items.length) return "con_items";
+  if (q.comparar_bases?.length) return "compara_bases";
+  return null;
+}
+
 /** La consulta del bloque partida por `comparar` (1.10). */
 export function consultaComparada(consulta: Consulta, comparar: string): Consulta {
   return { ...consulta, medida: consulta.medida === "promedio" ? "promedio" : "cruce", cruce: comparar };
@@ -53,6 +76,8 @@ export function consultaComparada(consulta: Consulta, comparar: string): Consult
 export function bloqueComparado(bloque: Bloque, comparar: string): Bloque {
   if (!bloque.consulta) return bloque;
   const consulta = consultaComparada(bloque.consulta, comparar);
+  // Varias preguntas (en vivo): el mismo tipo con cada pregunta partida por la de comparar; lo dibuja la forma de la regla.
+  if (bloque.consulta.variables.length > 1) return { ...bloque, consulta };
   if (consulta.medida === "promedio") return { ...bloque, tipo: "barras", consulta };
   return { ...bloque, tipo: "cruce", consulta, aspecto: { ...bloque.aspecto, modo_cruce: "agrupadas" } };
 }

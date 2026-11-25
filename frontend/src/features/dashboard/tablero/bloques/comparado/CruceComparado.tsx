@@ -15,7 +15,7 @@
 
 import type { CSSProperties, ReactNode } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../../modelo/contratoVista";
-import { formatoCasos, formatoPorcentaje } from "../../modelo/formato";
+import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../../modelo/formato";
 import type { Celda, Resultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { encabezadoDeGrupo, tituloDeGrupo } from "../baseDeGrupo";
@@ -33,9 +33,13 @@ import "./comparado.css";
 /** Formas que dibuja este bloque. */
 export type FormaDibujada = "pegadas" | "apiladas" | "calor" | "calorGirado";
 
-export type CruceComparadoProps = BloqueProps & { datos: DatosComparados; forma: FormaDibujada };
+/** `r`: las celdas que se comparan cuando no son las del resultado (una batería: las de su indicador por pregunta). */
+export type CruceComparadoProps = BloqueProps & { datos: DatosComparados; forma: FormaDibujada; r?: Resultado };
 
 const publicable = (c: Celda | null | undefined): c is Celda & { valor: number } => !!c && c.estado === "publicable" && c.valor !== null;
+
+/** La cifra de una celda: el porcentaje o, en una batería o un radar de promedios, el promedio con dos decimales. */
+const cifraDe = (datos: Pick<DatosComparados, "escala">) => (v: number): string => (datos.escala?.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v));
 
 /** Lo que se escribe en una celda sin porcentaje: los casos (base insuficiente) o la causa corta. */
 const sinPorcentaje = (c: Celda | null | undefined, r: Resultado, contexto: ContextoDeBloque): string => (!c ? "" : c.estado === "base_insuficiente" ? formatoCasos(c.n) : causaCortaDeFila(c, r, contexto.minimo));
@@ -173,7 +177,7 @@ function Apiladas({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCompar
 /** Intensidad de una celda del mapa de calor: la cifra contra la mayor del gráfico (geometría, como el largo de una barra). */
 const intensidad = (v: number, maximo: number): number => Math.round(12 + (maximo > 0 ? Math.min(1, v / maximo) : 0) * 88);
 
-function CeldaDeCalor({ c, maximo, r, contexto, ia, fila, grupo, clase = "" }: { c: Celda | null | undefined; maximo: number; r: Resultado | null; contexto: ContextoDeBloque; ia: Interaccion; fila: FilaComparada; grupo: GrupoComparado | null; clase?: string }) {
+function CeldaDeCalor({ c, maximo, r, contexto, ia, fila, grupo, clase = "", fmt = formatoPorcentaje }: { c: Celda | null | undefined; maximo: number; r: Resultado | null; contexto: ContextoDeBloque; ia: Interaccion; fila: FilaComparada; grupo: GrupoComparado | null; clase?: string; fmt?: (v: number) => string }) {
   const chica = grupo?.chica ? " is-chica" : "";
   if (!publicable(c)) {
     return <span className={`tb-calor-celda is-vacia${clase}${chica}`}>{c && r ? <small>{sinPorcentaje(c, r, contexto)}</small> : null}</span>;
@@ -183,7 +187,7 @@ function CeldaDeCalor({ c, maximo, r, contexto, ia, fila, grupo, clase = "" }: {
   const marca = r && grupo ? ia.marca({ celda: { ...c, etiqueta: `${fila.etiqueta}, ${grupo.etiqueta}` }, resultado: r, categoria: categoriaDe(ia, fila.codigo) }, false) : {};
   return (
     <span className={`tb-calor-celda${pct > 55 ? " is-oscura" : ""}${atenuado ? " is-atenuado" : ""}${clase}${chica}`} style={{ "--tb-calor": `${pct}%` } as CSSProperties} {...marca}>
-      {formatoPorcentaje(c.valor)}
+      {fmt(c.valor)}
     </span>
   );
 }
@@ -214,9 +218,9 @@ function Calor({ r, datos, contexto, ia }: { r: Resultado; datos: DatosComparado
           <span className="tb-calor-rot" title={f.etiqueta || undefined}>
             {f.etiqueta}
           </span>
-          {datos.total ? <CeldaDeCalor c={f.total} maximo={maximo} r={null} contexto={contexto} ia={ia} fila={f} grupo={null} clase=" is-total" /> : null}
+          {datos.total ? <CeldaDeCalor c={f.total} maximo={maximo} r={null} contexto={contexto} ia={ia} fila={f} grupo={null} clase=" is-total" fmt={cifraDe(datos)} /> : null}
           {datos.grupos.map((s) => (
-            <CeldaDeCalor key={s.codigo} c={celdaDe(r, f.codigo, s.codigo, f.etiqueta)} maximo={maximo} r={r} contexto={contexto} ia={ia} fila={f} grupo={s} />
+            <CeldaDeCalor key={s.codigo} c={celdaDe(r, f.codigo, s.codigo, f.etiqueta)} maximo={maximo} r={r} contexto={contexto} ia={ia} fila={f} grupo={s} fmt={cifraDe(datos)} />
           ))}
         </div>
       ))}
@@ -234,7 +238,7 @@ function CalorGirado({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCom
         <Casos base={base} chica={grupo?.chica ?? false} />
       </span>
       {datos.filas.map((f, i) => (
-        <CeldaDeCalor key={`${f.codigo ?? "x"}-${i}`} c={celdas[i]} maximo={maximo} r={grupo ? r : null} contexto={contexto} ia={ia} fila={f} grupo={grupo} clase={clase} />
+        <CeldaDeCalor key={`${f.codigo ?? "x"}-${i}`} c={celdas[i]} maximo={maximo} r={grupo ? r : null} contexto={contexto} ia={ia} fila={f} grupo={grupo} clase={clase} fmt={cifraDe(datos)} />
       ))}
     </div>
   );
@@ -263,13 +267,14 @@ function CalorGirado({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCom
 
 /** Las cifras del comparado en una tabla para el lector de pantalla: el Total y cada grupo. */
 function equivalente(r: Resultado, datos: DatosComparados, contexto: ContextoDeBloque) {
-  const texto = (c: Celda | null | undefined, conR: boolean) => (publicable(c) ? formatoPorcentaje(c.valor) : conR ? sinPorcentaje(c, r, contexto) : "");
+  const fmt = cifraDe(datos);
+  const texto = (c: Celda | null | undefined, conR: boolean) => (publicable(c) ? fmt(c.valor) : conR ? sinPorcentaje(c, r, contexto) : "");
   const filas = datos.filas.map((f) => [f.etiqueta, ...(datos.total ? [texto(f.total, false)] : []), ...datos.grupos.map((s) => texto(celdaDe(r, f.codigo, s.codigo, f.etiqueta), true))]);
   const total = datos.total ? [encabezadoDeGrupo({ etiqueta: datos.total.rotulo, base: datos.total.base })] : [];
   return { columnas: ["Opción", ...total, ...datos.grupos.map(encabezadoDeGrupo)], filas };
 }
 
-export function CruceComparado({ bloque, carga, contexto, resaltado, alResaltar, datos, forma }: CruceComparadoProps) {
+export function CruceComparado({ bloque, carga, contexto, resaltado, alResaltar, datos, forma, r: propio }: CruceComparadoProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia: Interaccion = { variable: bloque.consulta?.variables[0] ?? null, segmento: bloque.consulta?.cruce ?? null, resaltado, puedeResaltar: !!alResaltar, marca };
@@ -277,9 +282,10 @@ export function CruceComparado({ bloque, carga, contexto, resaltado, alResaltar,
     <BloqueMarco bloque={bloque} contexto={contexto} pie={r ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
         carga,
-        (res) => {
-          if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
-          if (situacionDelResultado(res) === "sin_cifra" && res.base === null) return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
+        (crudo) => {
+          if (!crudo) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
+          if (situacionDelResultado(crudo) === "sin_cifra" && crudo.base === null) return <EstadoSinCifra titulo={tituloSinCifra(crudo)} causa={causaDelResultado(crudo, contexto.minimo)} />;
+          const res = propio ?? crudo;
           const eq = equivalente(res, datos, contexto);
           const k = datos.filas.length;
           const chicas = datos.grupos.some((g) => g.chica);
@@ -323,7 +329,7 @@ export function CruceComparado({ bloque, carga, contexto, resaltado, alResaltar,
                 </p>
               ) : null}
               <TablaEquivalente titulo="Cifras del gráfico comparado" columnas={eq.columnas} filas={eq.filas} />
-              <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
+              <LeyendaDeEstados texto={leyendaDeFilasSinCifra(crudo, contexto.minimo)} />
             </>
           );
         },

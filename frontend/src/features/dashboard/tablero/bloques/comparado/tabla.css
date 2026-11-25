@@ -1,0 +1,43 @@
+/* Tabla comparada (`TablaComparada.tsx`), con la geometría del prototipo (`dibujo-cifras.js`, `D.tabla`): columnas de
+   hasta 132 u (88 u en un lugar angosto), la del Total primero y en tenue, el nombre de cada grupo arriba con sus
+   casos, un filete bajo la cabecera y una línea fina entre filas que se reparten el alto. Solo variables del tablero
+   (`--tb-*`) y tokens de la casa (`--pulso-*`). */
+
+.tb-tabla-cmp-marco { flex: 100 1 auto; min-height: 0; display: flex; flex-direction: column; justify-content: center; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
+.tb-tabla-cmp { width: 100%; border-collapse: collapse; table-layout: auto; }
+.tb-tabla-cmp th,
+.tb-tabla-cmp td { padding: 0; font-weight: var(--pulso-weight-regular); text-align: left; vertical-align: middle; }
+.tb-tabla-cmp thead th { padding: 0 4px 6px; vertical-align: bottom; border-bottom: 1.5px solid var(--tb-borde-fuerte); }
+.tb-tabla-cmp thead th.is-num { width: min(8.2em, calc(70% / var(--tb-cols, 3))); text-align: right; }
+.tb-tabla-cmp-esquina { width: auto; }
+.tb-tabla-cmp-nombre {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
+  overflow: hidden;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.15;
+  color: var(--tb-texto-suave);
+  overflow-wrap: normal;
+}
+.tb-tabla-cmp thead small { display: block; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-tabla-cmp thead small.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.tb-tabla-cmp thead th.is-total .tb-tabla-cmp-nombre { color: var(--tb-texto-suave); }
+.tb-tabla-cmp tbody tr { height: min(4.2em, max(2.2em, calc(15em / var(--tb-filas, 6)))); }
+.tb-tabla-cmp tbody tr + tr > * { border-top: 1px solid var(--tb-borde); }
+.tb-tabla-cmp tbody tr.is-atenuado { opacity: 0.35; }
+.tb-tabla-cmp tbody th { padding-right: 18px; }
+.tb-tabla-cmp-rot {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+  line-height: 1.2;
+  overflow-wrap: break-word;
+}
+.tb-tabla-cmp td.is-num { padding: 0 4px; text-align: right; font-size: calc(1.05 * var(--pulso-type-body-size)); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-tabla-cmp td.is-num.is-total { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); }
+.tb-tabla-cmp td.is-num.is-chica { font-weight: var(--pulso-weight-regular); }

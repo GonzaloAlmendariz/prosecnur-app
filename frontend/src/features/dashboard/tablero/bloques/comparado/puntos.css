@@ -17,7 +17,7 @@
   min-height: 0;
   display: grid;
   grid-template-columns: fit-content(26%) minmax(9em, 1fr) repeat(var(--tb-cols, 3), minmax(4.4em, max-content));
-  grid-template-rows: auto repeat(var(--tb-filas, 5), minmax(2.3em, 4.2em)) auto;
+  grid-template-rows: auto repeat(var(--tb-filas, 5), minmax(clamp(1.9em, calc(22em / var(--tb-filas, 5)), 2.3em), 4.2em)) auto;
   align-content: center;
   column-gap: 0;
   font-size: var(--pulso-type-body-size);

@@ -20,7 +20,7 @@
  */
 
 import { TIPOS_CIFRA_PRINCIPAL } from "../modelo/composiciones";
-import { bloqueComparado, motivoSinComparar, type MotivoSinComparar } from "../modelo/consultaComparada";
+import { bloqueComparado, motivoSinComparar, motivoSinCompararEnVivo, type MotivoSinComparar } from "../modelo/consultaComparada";
 import { claveDeCorte, TOPE_DE_FILTROS, variablesPropias } from "../modelo/corteDeBloque";
 import { escenaDePaso, indiceDeEscenas } from "../modelo/escenas";
 import { cifraPrincipalDe, conItems, filtrosDelLado, itemsDeTresCifras } from "../modelo/maquetas";
@@ -168,16 +168,21 @@ export function ordenDeEntradas(escena: Escena): EntradaDeEncuadre[] {
   return lista;
 }
 
-/** Lo que dibuja una escena y los grupos de cifras que pide. */
-export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id" | "graficos">, escena: Escena): EscenaResuelta {
+/**
+ * Lo que dibuja una escena y los grupos de cifras que pide. `enVivo`: las cifras las pide la app al motor; entonces
+ * también se comparan la batería, el radar y la tabla de varias preguntas (`motivoSinCompararEnVivo`). Sin él (el
+ * tablero publicado), la regla guardada, igual a la de R.
+ */
+export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id" | "graficos">, escena: Escena, enVivo = false): EscenaResuelta {
   const grupos = new Grupos(recorrido.id);
   const comparar = escena.estado.comparar;
+  const motivoDe = enVivo ? motivoSinCompararEnVivo : motivoSinComparar;
   const resolver = (e: EntradaDeEncuadre): EntradaResuelta => {
     const u = ubicar(tablero, recorrido, e.bloque);
     const filtro = filtrosDelLado(escena.estado.filtro, e.filtro);
     const base = { clave: claveDeEntrada(e), entrada: e, filtro, tramo: e.tramo };
     if (!u) return { ...base, pagina: null, original: null, vista: null, carga: null, comparado: false, sinComparar: null };
-    const motivo = comparar ? motivoSinComparar(u.bloque) : null;
+    const motivo = comparar ? motivoDe(u.bloque) : null;
     if (comparar && motivo === null) {
       const comparado = sinCompararConElTotal(bloqueComparado(u.bloque, comparar));
       return { ...base, pagina: u.pagina, original: u.bloque, vista: comparado, carga: grupos.agregar(u.pagina, filtro, comparado, true), comparado: true, sinComparar: null, vistaSinComparar: vistaDeForma(u.bloque, e) };

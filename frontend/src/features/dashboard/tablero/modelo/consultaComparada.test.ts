@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { bloqueComparado, consultaComparada, esComparable, motivoSinComparar } from "./consultaComparada";
+import { bloqueComparado, consultaComparada, esComparable, motivoSinComparar, motivoSinCompararEnVivo } from "./consultaComparada";
 import type { Bloque, Consulta } from "./tipos";
 
 const q: Consulta = {
@@ -53,5 +53,29 @@ describe("consulta comparada", () => {
     const p = bloqueComparado({ ...b, tipo: "cifra", consulta: { ...q, medida: "promedio" } }, "E2_sex");
     expect(p.tipo).toBe("barras");
     expect(p.consulta?.medida).toBe("promedio");
+  });
+});
+
+describe("comparar en vivo: la batería, el radar y la tabla de varias preguntas (tanda 4)", () => {
+  const varias: Consulta = { ...q, variables: ["S1", "S2", "S3"], filtro: null };
+  it("la regla guardada (gemela de R) no los compara; la de la app con el motor sí", () => {
+    for (const tipo of ["escala", "radar", "tabla"] as const) {
+      expect(motivoSinComparar({ tipo, consulta: varias })).toBe("varias_preguntas");
+      expect(motivoSinCompararEnVivo({ tipo, consulta: varias })).toBeNull();
+    }
+    expect(motivoSinCompararEnVivo({ tipo: "radar", consulta: { ...varias, medida: "promedio" } })).toBeNull();
+  });
+  it("lo demás sigue sin compararse en vivo, con su motivo", () => {
+    expect(motivoSinCompararEnVivo({ tipo: "lineas", consulta: varias })).toBe("varias_preguntas");
+    expect(motivoSinCompararEnVivo({ tipo: "escala", consulta: { ...varias, medida: "multiple" } })).toBe("varias_preguntas");
+    expect(motivoSinCompararEnVivo({ tipo: "escala", consulta: { ...varias, items: [{ id: "i1", medida: "frecuencia", variables: ["S1"], codigo: "1" }] } })).toBe("con_items");
+    expect(motivoSinCompararEnVivo({ tipo: "mapa_calor", consulta: { ...varias, cruce: "E2_sex" } })).toBe("con_segmento");
+    expect(motivoSinCompararEnVivo(b)).toBeNull();
+  });
+  it("el bloque comparado de varias preguntas conserva su tipo, con cada pregunta partida por la de comparar", () => {
+    const e: Bloque = { ...b, tipo: "escala", consulta: varias };
+    const c = bloqueComparado(e, "E2_sex");
+    expect(c.tipo).toBe("escala");
+    expect(c.consulta).toMatchObject({ medida: "cruce", cruce: "E2_sex", variables: ["S1", "S2", "S3"] });
   });
 });

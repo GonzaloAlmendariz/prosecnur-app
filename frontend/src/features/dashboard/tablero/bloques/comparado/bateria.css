@@ -1,0 +1,47 @@
+/* Batería comparada en barras apiladas por pregunta (`BateriaApilada.tsx`), con la geometría del prototipo
+   (`dibujo-partes.js`, `D.apiladasItems`): la pregunta en una columna de 220 u, a su derecha una barra fina de 6 u con el
+   Total y una barra de hasta 30 u por grupo, 2 u entre ellas, con el nombre del grupo y sus casos (15 u) a la izquierda.
+   Solo variables del tablero (`--tb-*`) y tokens de la casa (`--pulso-*`). */
+
+.tb-bat-cab { flex: none; display: flex; align-items: flex-start; justify-content: space-between; gap: 8px 24px; flex-wrap: wrap; margin-bottom: 10px; }
+.tb-bat-cab > .tb-escala-ley { margin: 0; }
+.tb-bat-fina-rot { margin: 0 0 0 auto; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; text-align: right; }
+
+.tb-bat {
+  flex: 100 1 auto;
+  min-height: 0;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-rows: repeat(var(--tb-filas, 4), minmax(min-content, 1fr));
+  align-content: center;
+  row-gap: 0.9em;
+  font-size: var(--pulso-type-body-size);
+  color: var(--tb-texto);
+}
+.tb-bat-fila { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr); column-gap: 0.75em; align-items: center; }
+.tb-bat-rot {
+  min-width: 0;
+  font-weight: var(--pulso-weight-medium);
+  line-height: 1.2;
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.tb-bat-barras { min-width: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); row-gap: 2px; column-gap: 0.9em; }
+/* La barra fina del Total va sobre la columna de las barras, sin rótulo. */
+.tb-bat-fina { grid-column: 2; }
+.tb-bat-fina > .tb-escala-pista { min-height: 0; height: 6px; border-radius: 1px; }
+.tb-bat-grupo { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+.tb-bat-grupo.is-atenuado { opacity: 0.35; }
+.tb-bat-grupo-rot { min-width: 0; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-bat-grupo-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
+.tb-bat-grupo-rot > .tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.tb-bat-grupo > .tb-escala-pista { min-height: 0; height: max(1.35em, min(1.9em, calc(12em / (var(--tb-filas, 4) * var(--tb-g, 2))))); border-radius: 2px; }
+.tb-bat-grupo.is-chica .tb-tramo-relleno {
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
+}

@@ -215,7 +215,7 @@ type VivaQueSePide = { escena: Escena; recorrido: FuenteDeEscenas["recorrido"]; 
 
 /** Bloques (por id) de la respuesta propuesta que todavía esperan sus cifras. */
 export function bloquesQueEsperan(fuente: FuenteDeEscenas, viva: VivaQueSePide, sonda: ReturnType<FuenteDeEscenas["useCargas"]>): Set<string> {
-  const r = resolverEscena(viva.tablero ?? fuente.tablero, viva.recorrido, viva.escena);
+  const r = resolverEscena(viva.tablero ?? fuente.tablero, viva.recorrido, viva.escena, true);
   const out = new Set<string>();
   for (const x of [...r.entradas, ...r.restoDePagina]) {
     if (!x.carga) continue;
@@ -233,7 +233,7 @@ export function bloquesQueEsperan(fuente: FuenteDeEscenas, viva: VivaQueSePide, 
 /** ¿La respuesta propuesta ya tiene todas sus cifras? `null` si todavía espera; si no, la causa del rechazo o "". */
 export function veredictoDeLaSonda(fuente: FuenteDeEscenas, viva: VivaQueSePide, sonda: ReturnType<FuenteDeEscenas["useCargas"]>): string | null {
   if (sonda.calculando) return null;
-  const r = resolverEscena(viva.tablero ?? fuente.tablero, viva.recorrido, viva.escena);
+  const r = resolverEscena(viva.tablero ?? fuente.tablero, viva.recorrido, viva.escena, true);
   const lugares = [...r.entradas, ...r.restoDePagina].map((x) => x.carga).concat(r.cifras.map((c) => c.carga));
   let causa = "";
   for (const l of lugares) {
@@ -301,7 +301,7 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
 
   // La respuesta propuesta pide sus cifras con la misma caché que el escenario; pasa a la vista cuando llegan todas.
   const vivaPropuesta = useMemo(() => (propuesta ? escenaDelPaso(ctx, escena, propuesta, s.version + 1) : null), [ctx, escena, propuesta, s.version]);
-  const grupos = useMemo(() => (vivaPropuesta ? resolverEscena(vivaPropuesta.tablero, vivaPropuesta.recorrido, vivaPropuesta.escena).grupos : SIN_GRUPOS), [vivaPropuesta]);
+  const grupos = useMemo(() => (vivaPropuesta ? resolverEscena(vivaPropuesta.tablero, vivaPropuesta.recorrido, vivaPropuesta.escena, true).grupos : SIN_GRUPOS), [vivaPropuesta]);
   const sonda = fuente.useCargas(grupos);
   const esperan = useMemo(() => (vivaPropuesta ? bloquesQueEsperan(fuente, vivaPropuesta, sonda) : NADA_ESPERA), [vivaPropuesta, fuente, sonda]);
   useEffect(() => {
