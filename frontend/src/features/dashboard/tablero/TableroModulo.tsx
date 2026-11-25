@@ -42,9 +42,11 @@ import { casosDelFiltro } from "./lector/publicado/casosDelLector";
 import { FichaDelResaltado } from "./lector/publicado/FichaDelResaltado";
 import { useInteraccionesEnLaApp } from "./lector/useInteraccionesEnLaApp";
 import { textoDeCasos, VistaPrevia } from "./lector/VistaPrevia";
+import { fijarLaBase } from "./lector/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
 import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
 import { EntradaDeRecorridos } from "./envoltura/EntradaDeRecorridos";
+import { ConExtremoDePestanas } from "./envoltura/ExtremoDePestanas";
 import type { Filtro, Tablero } from "./modelo/tipos";
 import { rotuloCorto } from "./modelo/rotulos";
 import { resolverPagina } from "./navegacion/pestanasTablero";
@@ -308,7 +310,7 @@ export default function TableroModulo() {
       acciones={(
         <PulsoButton variant="secondary" size="sm" onClick={() => useTableroStore.getState().fijarBase(basesDelEstudio.predeterminada)}>
           <Pin size={14} aria-hidden="true" />
-          {`Fijar la base ${basesDelEstudio.rotulo(basesDelEstudio.predeterminada)}`}
+          {fijarLaBase(basesDelEstudio.rotulo(basesDelEstudio.predeterminada))}
         </PulsoButton>
       )}
     >
@@ -372,7 +374,9 @@ export default function TableroModulo() {
     // El instante entre abrir un tablero sin páginas y su primera página.
     cuerpo = <LoadingBlock label="Abriendo el tablero" />;
   } else {
+    // La entrada a los recorridos va al final de la fila de las pestañas, como en el tablero publicado.
     cuerpo = (
+      <ConExtremoDePestanas extremo={vistaPrevia ? <EntradaDeRecorridos recorridos={documento.recorridos} alAbrir={abrirRecorrido} /> : null}>
       <EditorDiseno
         tablero={documento}
         pagina={pagina}
@@ -406,7 +410,6 @@ export default function TableroModulo() {
                 casos={casosDeLaCabecera}
               />
             )}
-            debajo={<EntradaDeRecorridos recorridos={documento.recorridos} alAbrir={abrirRecorrido} />}
           />
         ) : null}
         sobreLaPagina={vistaPrevia ? (
@@ -451,6 +454,7 @@ export default function TableroModulo() {
           </div>
         ) : null}
       </EditorDiseno>
+      </ConExtremoDePestanas>
     );
   }
 

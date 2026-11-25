@@ -140,10 +140,12 @@ export function VistasGuardadas(p: VistasGuardadasProps) {
         className="tb-lector-boton"
         aria-expanded={p.abierto}
         aria-controls={`${id}-panel`}
+        aria-label={p.vistas.length ? `Vistas (${p.vistas.length})` : "Vistas"}
+        title="Vistas"
         onClick={() => p.onAbierto(!p.abierto)}
       >
         <Bookmark size={14} aria-hidden="true" />
-        <span>Vistas</span>
+        <span className="tb-lector-boton-txt">Vistas</span>
         {p.vistas.length ? <span className="tb-vistas-cuenta">{p.vistas.length}</span> : null}
       </button>
       {p.abierto ? (

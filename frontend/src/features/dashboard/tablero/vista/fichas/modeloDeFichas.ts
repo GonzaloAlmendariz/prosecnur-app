@@ -33,6 +33,7 @@ import { disposicionAlLado, type Condiciones, type Disposicion } from "../../mod
 import { causaSinTotal } from "../../modelo/frenteAlTotal";
 import type { Bloque, Escena, Filtro } from "../../modelo/tipos";
 import { accionesDelBuscador, CAUSA_BASE, nombreEnElBuscador, preguntasParaCortar, textosDistintos } from "../accionesDelBuscador";
+import { nombresDistintos } from "./nombresDistintos";
 import { CAUSA_COMPARACION, CAUSA_CUATRO_GRAFICOS, CAUSA_DEL_TOPE, CAUSA_PAGINA, type AccionDelMenu, type GrupoDelMenu, type HechoDelMenu, type ModeloDelMenu } from "../opcion/modeloDelMenu";
 
 export type IconoDeFicha = "comparar" | "filtro" | "mas" | "lado" | "total";
@@ -118,13 +119,23 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
   const cortables = preguntasParaCortar(ctx);
   const declarada = (p: PreguntaEnVivo) => ctx.tablero.cortes.variables.includes(p.variable);
 
-  /** Los filtros del tablero primero; las demás preguntas, aparte. */
+  const paginaDe = paginaDondeSeUsa(ctx);
+  /** Lo que una pregunta muestra sola: el rótulo del filtro declarado o, si no, su nombre en el buscador. */
+  const textoSolo = (p: PreguntaEnVivo) => (declarada(p) ? p.nombre : nombreEnElBuscador(p));
+  /** El nombre de una pregunta distinto del de las demás que se pueden cortar (R15). */
+  const nombreDistinto = (v: string): string => {
+    const i = cortables.findIndex((p) => p.variable === v);
+    return i >= 0 ? nombresDistintos(cortables, textoSolo, paginaDe)[i] : nombre(v);
+  };
+
+  /** Los filtros del tablero primero; las demás preguntas, aparte. Ninguna se llama igual que otra de la lista. */
   const enGrupos = (ps: readonly PreguntaEnVivo[], accion: (p: PreguntaEnVivo, texto: string) => AccionDelMenu): GrupoDelMenu[] => {
     const suyas = ps.filter(declarada);
     const otras = ps.filter((p) => !declarada(p));
-    const textos = textosDistintos(otras.map(nombreEnElBuscador));
+    const todos = nombresDistintos([...suyas, ...otras], textoSolo, paginaDe);
+    const textos = textosDistintos(todos.slice(suyas.length));
     return [
-      ...(suyas.length ? [{ clave: "declaradas", acciones: suyas.map((p) => accion(p, p.nombre)) }] : []),
+      ...(suyas.length ? [{ clave: "declaradas", acciones: suyas.map((p, i) => accion(p, todos[i])) }] : []),
       ...(otras.length ? [{ clave: "otras", rotulo: suyas.length ? "Otras preguntas" : undefined, acciones: otras.map((p, i) => accion(p, textos[i])) }] : []),
     ];
   };
@@ -156,7 +167,7 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
     clave: "comparar",
     icono: "comparar",
     rotulo: "Comparar por",
-    valor: compara ? `Por ${minuscula(nombre(compara))}` : null,
+    valor: compara ? `Por ${minuscula(nombreDistinto(compara))}` : null,
     llena: compara !== null,
     reserva: cortables.map((p) => `Por ${minuscula(p.nombre)}`).reduce((a, b) => (b.length > a.length ? b : a), "Comparar por"),
     causa: causaComparar,
@@ -287,3 +298,14 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
 
 /** Las condiciones sin la tarjeta que se ve (la abierta en vivo o la guardada). */
 export const sinTarjetaDe = (c: Condiciones, escena: Pick<Escena, "estado">): Condiciones => (c.tarjeta || escena.estado.diferencias ? { ...c, ...sinTarjeta(c, escena), tarjeta: null } : c);
+
+/** La página del tablero donde se usa cada pregunta (la primera), para distinguir dos que se llaman igual. */
+function paginaDondeSeUsa(ctx: ContextoEnVivo): (variable: string) => string | null {
+  const donde = new Map<string, string>();
+  for (const p of ctx.tablero.paginas) {
+    const nombreDePagina = p.nombre.trim();
+    if (!nombreDePagina) continue;
+    for (const b of p.bloques) for (const v of variablesPropias(b)) if (!donde.has(v)) donde.set(v, nombreDePagina);
+  }
+  return (v) => donde.get(v) ?? null;
+}

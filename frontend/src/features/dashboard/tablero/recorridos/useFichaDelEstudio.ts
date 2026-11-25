@@ -11,10 +11,9 @@ import { useEffect, useMemo, useState } from "react";
 import { apiTableroResolver } from "../../../../api/dashboardTablero";
 import { causaEnLlano } from "../estado/causaDeError";
 import type { CargaDeBloque } from "../modelo/contratoVista";
-import type { FuenteDelTablero, Resultado, Tablero } from "../modelo/tipos";
+import type { FuenteDelTablero, Resultado } from "../modelo/tipos";
 import { datosDelEstudio } from "../vista/datosDelEstudio";
 import type { DatosDelEstudio } from "../vista/Lamina";
-import { capasPredeterminadas } from "../modelo/bases";
 
 let pedido: Promise<Resultado | null> | null = null;
 
@@ -23,10 +22,7 @@ export function olvidarFicha(): void {
   pedido = null;
 }
 
-/** El ámbito del territorio vive en `vista/datosDelEstudio.ts`: lo comparte el visor publicado. */
-export { ambitoDelTerritorio } from "../vista/datosDelEstudio";
-
-export function useFichaDelEstudio(tablero: Tablero | null, fuente: FuenteDelTablero | null): { ficha: CargaDeBloque; estudio: DatosDelEstudio } {
+export function useFichaDelEstudio(fuente: FuenteDelTablero | null): { ficha: CargaDeBloque; estudio: DatosDelEstudio } {
   const [carga, setCarga] = useState<CargaDeBloque>({ estado: "cargando" });
   useEffect(() => {
     let vigente = true;
@@ -44,7 +40,6 @@ export function useFichaDelEstudio(tablero: Tablero | null, fuente: FuenteDelTab
       vigente = false;
     };
   }, []);
-  const territorio = tablero ? capasPredeterminadas(tablero).territorio : null;
-  const estudio = useMemo((): DatosDelEstudio => datosDelEstudio(carga, territorio, fuente?.casos.cuentan ?? null), [carga, fuente, territorio]);
+  const estudio = useMemo((): DatosDelEstudio => datosDelEstudio(carga, fuente?.casos.cuentan ?? null), [carga, fuente]);
   return { ficha: carga, estudio };
 }

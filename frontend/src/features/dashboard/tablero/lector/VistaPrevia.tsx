@@ -4,6 +4,7 @@ import type { FiltroActivo } from "../modelo/contratoVista";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { BarraFiltros, type FiltroDeLaBarra } from "../vista/BarraFiltros";
 import { baseDeLaFuente, baseDelFiltro, fuenteDeBase, rotuloPropioDelFiltro } from "../modelo/bases";
+import { enLaBase } from "./nombreDeLaBase";
 
 export type VistaPreviaProps = {
   tablero: Tablero;
@@ -45,7 +46,7 @@ export function filtrosDeLaBarra(tablero: Tablero, fuente: FuenteDelTablero | nu
 /** "1,283 casos en el estudio": el contador no cambia con el filtro y lo dice (QA E1, hallazgo 7). */
 export function textoCasosDelEstudio(cuentan: number, base: string | null = null): string {
   // Con varias bases, los casos son los de la base de la página y lo dicen.
-  return base ? `${formatoConteoDe(cuentan, "caso")} en la base ${base}` : `${formatoConteoDe(cuentan, "caso")} en el estudio`;
+  return base ? `${formatoConteoDe(cuentan, "caso")} ${enLaBase(base)}` : `${formatoConteoDe(cuentan, "caso")} en el estudio`;
 }
 
 /** Una sola línea, sin hueco antes de la coma: "1,283 casos en el estudio, 597 casos con el filtro". */

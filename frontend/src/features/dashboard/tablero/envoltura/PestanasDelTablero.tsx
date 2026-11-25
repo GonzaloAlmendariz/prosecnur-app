@@ -10,8 +10,9 @@
  * Superficie publicada: sin `src/api`, `src/lib` ni `src/components`.
  */
 
-import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
 import type { Pagina } from "../modelo/tipos";
+import { useExtremoDePestanas } from "./ExtremoDePestanas";
 import { destinoDeTecla } from "./recorridos";
 import "./envoltura.css";
 
@@ -25,11 +26,29 @@ export type PestanasDelTableroProps = {
   idDelPanel: string;
   /** Con una sola página, su nombre a la vista (si el título del tablero ya no es ese nombre). */
   nombreSolo?: boolean;
+  /**
+   * Al final de la fila, si cabe (la entrada a los recorridos); si no, pasa debajo. Sin él, el del contexto
+   * (`ConExtremoDePestanas`).
+   */
+  extremo?: ReactNode;
 };
 
 const nombre = (p: Pick<Pagina, "nombre">) => p.nombre || "Página sin nombre";
 
-export function PestanasDelTablero({ paginas, activa, alElegir, idDePestana, idDelPanel, nombreSolo = false }: PestanasDelTableroProps) {
+export function PestanasDelTablero(props: PestanasDelTableroProps) {
+  const delContexto = useExtremoDePestanas();
+  const extremo = props.extremo ?? delContexto;
+  const pestanas = <Pestanas {...props} />;
+  if (!extremo) return pestanas;
+  return (
+    <div className="tb-env-nav">
+      {pestanas}
+      <div className="tb-env-nav-extremo">{extremo}</div>
+    </div>
+  );
+}
+
+function Pestanas({ paginas, activa, alElegir, idDePestana, idDelPanel, nombreSolo = false }: PestanasDelTableroProps) {
   const lista = useRef<HTMLDivElement>(null);
   const [subrayado, setSubrayado] = useState<{ x: number; ancho: number } | null>(null);
   const varias = paginas.length > 1;

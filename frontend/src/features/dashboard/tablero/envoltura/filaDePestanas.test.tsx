@@ -1,0 +1,58 @@
+// @vitest-environment happy-dom
+/**
+ * Cabecera compacta (R18): la entrada a los recorridos va al final de la fila de las pestañas, la pase quien monta (el
+ * tablero publicado) o el contexto (la Vista previa de la app, donde las pestañas las monta el editor). Y el título
+ * recortado conserva su texto entero para el lector de pantalla.
+ */
+import { act } from "react";
+import { createRoot, type Root } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { ConExtremoDePestanas } from "./ExtremoDePestanas";
+import { PestanasDelTablero } from "./PestanasDelTablero";
+
+let host: HTMLDivElement;
+let root: Root;
+beforeEach(() => {
+  (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+  host = document.createElement("div");
+  document.body.appendChild(host);
+  root = createRoot(host);
+});
+afterEach(() => {
+  act(() => root.unmount());
+  host.remove();
+});
+
+const PAGINAS = [
+  { id: "p1", nombre: "Panorama" },
+  { id: "p2", nombre: "Territorio" },
+];
+const props = { paginas: PAGINAS, activa: "p1", alElegir: () => undefined, idDePestana: (id: string) => `t-${id}`, idDelPanel: "panel" };
+
+describe("fila de las pestañas", () => {
+  it("sin extremo, solo la lista de pestañas", () => {
+    act(() => root.render(<PestanasDelTablero {...props} />));
+    expect(host.querySelector(".tb-env-nav")).toBeNull();
+    expect(host.querySelectorAll("[role=tab]")).toHaveLength(2);
+  });
+
+  it("con el extremo del publicado, va al final de la misma fila", () => {
+    act(() => root.render(<PestanasDelTablero {...props} extremo={<button type="button">Recorrido</button>} />));
+    const fila = host.querySelector(".tb-env-nav");
+    expect(fila?.children[0].getAttribute("role")).toBe("tablist");
+    expect(fila?.children[1].className).toBe("tb-env-nav-extremo");
+    expect(fila?.children[1].textContent).toBe("Recorrido");
+  });
+
+  it("en la app llega por el contexto; con una sola página la entrada sigue a la vista", () => {
+    act(() =>
+      root.render(
+        <ConExtremoDePestanas extremo={<button type="button">Recorrido</button>}>
+          <PestanasDelTablero {...props} paginas={[PAGINAS[0]]} />
+        </ConExtremoDePestanas>,
+      ),
+    );
+    expect(host.querySelector("[role=tablist]")).toBeNull();
+    expect(host.querySelector(".tb-env-nav-extremo")?.textContent).toBe("Recorrido");
+  });
+});

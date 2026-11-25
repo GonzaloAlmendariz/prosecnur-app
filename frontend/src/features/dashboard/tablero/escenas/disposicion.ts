@@ -135,3 +135,12 @@ export const altoDeLaPareja = (altos: readonly number[], filas: readonly number[
 
 /** Grueso de la barra, en em de la letra: un tercio del paso de fila, entre 0.8 y 1.5. */
 export const gruesoDeBarra = (alto: number, filas: number, letra: number): number => (filas > 0 && letra > 0 ? Math.round(Math.max(0.8, Math.min(1.5, (alto / filas / letra) * 0.34)) * 100) / 100 : 0.8);
+
+/**
+ * La composición que se dibuja (prueba con un estudio real, R17): "Gráfico y texto" sin nada que poner en su columna (ni
+ * cifra, ni apoyo, ni cita, ni imagen) dejaba un tercio de la lámina vacío; entonces el gráfico va a lo ancho, como "Gráfico
+ * a todo el ancho". Las demás composiciones no cambian. `piezasEnLaColumna` es lo que la escena pondría en la columna.
+ */
+export function composicionDibujada<C extends string>(composicion: C, piezasEnLaColumna: number): C | "uno-ancho" {
+  return composicion === "uno-texto" && piezasEnLaColumna <= 0 ? "uno-ancho" : composicion;
+}

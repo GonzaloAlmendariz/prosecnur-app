@@ -174,6 +174,56 @@ export function sinFuentesWeb(documento: Document): boolean {
   return fuentes !== undefined && fuentes.size === 0;
 }
 
+const DESPLAZA = /^(auto|scroll|overlay)$/;
+
+/**
+ * Despliega, mientras se dibuja la imagen, cada caja del nodo que se desplaza por dentro (el cuerpo de un bloque con una
+ * lista larga, la lista de un mapa): sin alto tope, sin desplazamiento y sin el desvanecido de su borde, para que la
+ * imagen muestre cada bloque entero y sin barras (prueba con un estudio real, R12: el PNG traía las barras grises y
+ * cortaba la última fila). La fila de la página crece con el bloque (`grid-auto-rows: minmax(..., auto)`). Una caja que
+ * se desplaza a lo ancho solo pierde la barra si su contenido cabe. Devuelve con qué dejarlo todo como estaba.
+ */
+export function desplegarParaLaImagen(nodo: HTMLElement): () => void {
+  const antes: [HTMLElement, string | null][] = [];
+  const cajas = [nodo, ...nodo.querySelectorAll<HTMLElement>("*")].filter((el) => {
+    const c = getComputedStyle(el);
+    return DESPLAZA.test(c.overflowY) || DESPLAZA.test(c.overflowX);
+  });
+  for (const el of cajas) {
+    const c = getComputedStyle(el);
+    const enAlto = DESPLAZA.test(c.overflowY);
+    const anchoCabe = el.scrollWidth <= el.clientWidth + 1;
+    antes.push([el, el.getAttribute("style")]);
+    if (enAlto) {
+      el.style.setProperty("overflow-y", "visible");
+      el.style.setProperty("max-height", "none");
+      if (el.scrollHeight > el.clientHeight + 1) el.style.setProperty("height", "auto");
+      el.style.setProperty("mask-image", "none");
+      el.style.setProperty("-webkit-mask-image", "none");
+    }
+    // Con `visible` en un eje, el otro tiene que ser `clip` o también se desplazaría.
+    if (enAlto) el.style.setProperty("overflow-x", "clip");
+    else if (anchoCabe) el.style.setProperty("overflow-x", "hidden");
+    el.style.setProperty("scrollbar-width", "none");
+  }
+  return () => {
+    for (const [el, estilo] of antes) {
+      if (estilo === null) el.removeAttribute("style");
+      else el.setAttribute("style", estilo);
+    }
+  };
+}
+
+/** Espera a que la página vuelva a pintarse con las cajas desplegadas (dos cuadros: el cambio de alto y lo que dispara). */
+const dosCuadros = (): Promise<void> =>
+  new Promise((listo) => {
+    if (typeof requestAnimationFrame !== "function") {
+      listo();
+      return;
+    }
+    requestAnimationFrame(() => requestAnimationFrame(() => listo()));
+  });
+
 function colorDe(nodo: HTMLElement, propiedad: string, respaldo: string): string {
   const v = getComputedStyle(nodo).getPropertyValue(propiedad).trim();
   return v || respaldo;
@@ -193,7 +243,14 @@ export async function imagenDeNodo(nodo: HTMLElement, encabezado: Encabezado): P
   const { toCanvas } = await import("html-to-image");
   const fondo = fondoDe(nodo);
   const opciones = { pixelRatio: ESCALA, backgroundColor: fondo, filter: entraEnLaImagen, cacheBust: true, skipFonts: sinFuentesWeb(document) };
-  const cuerpo = await conPinturaEnLinea(nodo, () => toCanvas(nodo, opciones));
+  const volver = desplegarParaLaImagen(nodo);
+  let cuerpo: HTMLCanvasElement;
+  try {
+    await dosCuadros();
+    cuerpo = await conPinturaEnLinea(nodo, () => toCanvas(nodo, opciones));
+  } finally {
+    volver();
+  }
   const w = cuerpo.width / ESCALA;
   const h = cuerpo.height / ESCALA;
   const familia = getComputedStyle(nodo).fontFamily || "sans-serif";

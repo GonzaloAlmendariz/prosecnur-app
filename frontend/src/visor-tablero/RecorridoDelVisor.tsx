@@ -18,7 +18,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { basePredeterminada, capasPredeterminadas } from "../features/dashboard/tablero/modelo/bases";
+import { basePredeterminada } from "../features/dashboard/tablero/modelo/bases";
 import type { CargaDeBloque } from "../features/dashboard/tablero/modelo/contratoVista";
 import type { BasesDeLaVista } from "../features/dashboard/tablero/modelo/contratoVista";
 import { CATALOGO } from "../features/dashboard/tablero/modelo/catalogo";
@@ -128,7 +128,7 @@ export function RecorridoDelVisor(props: RecorridoDelVisorProps) {
       tablero,
       origen,
       ficha,
-      estudio: datosDelEstudio(ficha, capasPredeterminadas(tablero, base).territorio, casos),
+      estudio: datosDelEstudio(ficha, casos),
       categorias: etiquetasDelIndice(paquete.indice),
       imagenes: imagenesDelPaquete(paquete.indice, paquete.incrustadas ?? null),
       geo,

@@ -186,13 +186,16 @@ describe("presentar escenas", () => {
 });
 
 describe("lectura por escenas", () => {
-  it("el texto avanza junto a un escenario fijo; cada escena con su número, su titular y Explorar el tablero", () => {
+  it("el texto avanza junto a un escenario fijo; la primera es la cabecera del informe y las demás llevan su número", () => {
     const alExplorar = vi.fn();
     act(() => root.render(<LecturaPorLaminas recorrido={recEsc} escenas={fuenteEsc()} movimientoReducido alExplorar={alExplorar} />));
     expect(host.querySelectorAll(".tb-lectura-rec-item")).toHaveLength(6);
     expect(host.querySelector(".tb-leer-fijo .tb-esc-marco")?.getAttribute("data-escena")).toBe(recEsc.pasos[0].id);
-    expect(host.textContent).toContain("6 escenas");
-    expect(host.querySelector(".tb-lectura-rec-item.is-activo .tb-leer-num")?.textContent).toBe("01");
+    expect(host.textContent).toContain("Escena 1 de 6");
+    const cabecera = host.querySelector(".tb-lectura-rec-item.is-activo.tb-leer-cabecera");
+    expect(cabecera?.querySelector(".tb-leer-ceja")?.textContent).toBe(recEsc.nombre);
+    expect(cabecera?.querySelector("h2")).not.toBeNull();
+    expect(host.querySelectorAll(".tb-leer-num")[0]?.textContent).toBe("02");
     act(() => host.querySelectorAll<HTMLButtonElement>(".tb-lectura-rec-explorar")[2].click());
     expect(alExplorar).toHaveBeenCalledWith(2);
   });

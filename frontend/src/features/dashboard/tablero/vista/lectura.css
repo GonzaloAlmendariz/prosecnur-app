@@ -2,7 +2,7 @@
  * app/tokens.css, tokens-datos.css, movimiento.css y tipografia.css.
  *
  * Prototipo aprobado, v14-recorridos.css `.tb-rec-lec*`: una columna de hasta 1120 px con
- * las láminas a todo su ancho, cada una con su número al pie. */
+ * las láminas a todo su ancho, cada una con su número al pie. Por escenas, `3-vistas.css` `.leer*`. */
 
 .tb-lectura-rec {
   width: min(1120px, 100%);
@@ -144,14 +144,50 @@
   color: var(--pulso-module-dashboard);
 }
 
+/* El primer apartado es la cabecera del informe (prototipo, `.leer-cabecera`): el nombre del recorrido en el acento, el
+   titular grande, la bajada y los datos del estudio. Sin línea arriba y un poco más bajo que los demás. */
+.tb-leer-apartado.tb-leer-cabecera {
+  min-height: 60vh;
+  padding-top: var(--pulso-space-3);
+  border-top: 0;
+}
+
+.tb-leer-apartado p.tb-leer-ceja {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.4;
+  color: var(--pulso-module-dashboard);
+}
+
+.tb-leer-apartado:not(.is-activo) > p.tb-leer-ceja {
+  color: var(--pulso-text-soft);
+}
+
+/* Titulares en la letra de la interfaz con la proporción del prototipo (40, 25 y 16 px): la cabecera, 1.3 veces el rol
+   de portada; cada apartado, 1.15 veces el de cifra. */
+.tb-leer-apartado h2 {
+  margin: 0;
+  font-size: calc(var(--pulso-type-display-size) * 1.3);
+  line-height: 1.08;
+  font-weight: var(--pulso-weight-bold);
+  letter-spacing: -0.015em;
+  color: var(--pulso-text);
+  text-wrap: balance;
+}
+
 .tb-leer-apartado h3 {
   margin: 0;
-  font-size: var(--pulso-type-display-size);
+  font-size: calc(var(--pulso-type-kpi-size) * 1.15);
   line-height: 1.2;
   font-weight: var(--pulso-weight-semibold);
   letter-spacing: -0.01em;
   color: var(--pulso-text);
   text-wrap: balance;
+}
+
+.tb-leer-apartado p.tb-leer-bajada {
+  font-size: calc(var(--pulso-type-title-size) * 1.125);
+  line-height: 1.4;
 }
 
 .tb-leer-apartado p {
@@ -236,8 +272,17 @@
   }
 
   /* El texto se ve por una franja baja bajo el escenario: titular y párrafo en la letra de la interfaz. */
-  .tb-leer-apartado h3 {
+  .tb-leer-apartado h3,
+  .tb-leer-apartado p.tb-leer-bajada {
     font-size: var(--pulso-type-subtitle-size);
+  }
+
+  .tb-leer-apartado h2 {
+    font-size: var(--pulso-type-kpi-size);
+  }
+
+  .tb-leer-apartado.tb-leer-cabecera {
+    min-height: max(96px, calc(var(--leer-ventana, 100dvh) - var(--leer-alto-fijo, 0px)));
   }
 
   .tb-leer-apartado p {

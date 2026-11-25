@@ -15,6 +15,7 @@
 import type { CargaDeBloque, FiltroActivo } from "../../modelo/contratoVista";
 import { formatoCasos } from "../../modelo/formato";
 import type { Filtro, Pagina } from "../../modelo/tipos";
+import { enLaBase } from "../nombreDeLaBase";
 
 const clave = (fs: readonly Filtro[]) =>
   fs
@@ -65,6 +66,6 @@ export function casosDelEstudioEnLaPagina(pagina: Pagina | null, cargas: Readonl
 
 /** "1,283 casos en el estudio" y, con un filtro que la página trae, ", 597 casos con el filtro". */
 export function textoDeCasosDelLector(estudio: number, conFiltro: number | null, base: string | null = null): string {
-  const total = `${formatoCasos(estudio)} ${base ? `en la base ${base}` : "en el estudio"}`;
+  const total = `${formatoCasos(estudio)} ${base ? enLaBase(base) : "en el estudio"}`;
   return conFiltro === null ? total : `${total}, ${formatoCasos(conFiltro)} con el filtro`;
 }

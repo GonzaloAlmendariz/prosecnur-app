@@ -23,7 +23,7 @@ import { formatoConteo } from "../../../../lib/formatoNumero";
 import { Check, FileCode2, Filter, FolderOpen, Globe2, Minus, Package, ShieldCheck } from "../../../../vendor/lucide-react";
 import type { FuenteDelTablero, ResumenDelPaquete, Tablero } from "../modelo/tipos";
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
-import { falloPrevisto, causaDelFallo, combinacionesDeFiltros, plural, tableroSinContenido, textoDelPeso, textoDelTiempo } from "./modeloPublicacion";
+import { falloPrevisto, causaDelFallo, cifrasSinBaseFijada, combinacionesDeFiltros, NOTA_SIN_BASE_FIJADA, plural, tableroSinContenido, textoDelPeso, textoDelTiempo, VALOR_SIN_BASE_FIJADA } from "./modeloPublicacion";
 import { PanelEfecto } from "./PanelEfecto";
 import { conexionCompleta } from "../../../../api/publicacionCloudflare";
 import { KeyRound } from "../../../../vendor/lucide-react";
@@ -87,7 +87,7 @@ function FilaDelHtml({ resumen }: { resumen: ResumenDelPaquete }) {
       <FileCode2 size={18} aria-hidden="true" />
       <span className="tablero-publicacion-destino-texto">
         <strong>Archivo HTML único</strong>
-        <small>{causa ?? (html ? `Junto al proyecto, unos ${textoDelPeso(html.peso_estimado_bytes)}` : "Junto al proyecto")}</small>
+        <small>{causa ?? (html && !cifrasSinBaseFijada(resumen) ? `Junto al proyecto, unos ${textoDelPeso(html.peso_estimado_bytes)}` : "Junto al proyecto")}</small>
       </span>
       {causa || !html ? null : html.nivel === "aviso" ? (
         <EstadoChip label={textoDelUmbral(html.umbral_aviso_bytes)} tone="warn" />
@@ -120,12 +120,21 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
   // "Efecto en el estudio" ya cuenta las combinaciones de filtros en su primera tarjeta: Contenido no la repite (y queda
   // con cuatro tarjetas, que se reparten parejas también en angosto).
   const conEfecto = !!resumen.efecto && resumen.efecto.grupos > 0;
+  const sinBase = cifrasSinBaseFijada(resumen);
   const cifras = [
     { id: "paginas", rotulo: resumen.paginas === 1 ? "Página" : "Páginas", valor: formatoConteo(resumen.paginas) },
     { id: "bloques", rotulo: resumen.bloques === 1 ? "Bloque" : "Bloques", valor: formatoConteo(resumen.bloques) },
     { id: "filtros", rotulo: filtros.length === 1 ? "Filtro" : "Filtros", valor: formatoConteo(filtros.length), nota: categorias ? plural(categorias, "categoría") : undefined },
-    ...(conEfecto ? [] : [{ id: "estados", rotulo: combinaciones === 1 ? "Combinación de filtros" : "Combinaciones de filtros", valor: formatoConteo(combinaciones), nota: filtros.length ? (resumen.filtros.cruzar_dos ? "Uno y dos filtros" : "Un filtro a la vez") : "Sin filtros" }]),
-    { id: "peso", rotulo: "Peso de los datos", valor: textoDelPeso(resumen.peso_estimado_bytes), nota: `Se arma en ${textoDelTiempo(resumen.segundos_estimados).toLowerCase()}` },
+    ...(conEfecto
+      ? []
+      : [
+          sinBase
+            ? { id: "estados", rotulo: "Combinaciones de filtros", valor: VALOR_SIN_BASE_FIJADA, nota: NOTA_SIN_BASE_FIJADA }
+            : { id: "estados", rotulo: combinaciones === 1 ? "Combinación de filtros" : "Combinaciones de filtros", valor: formatoConteo(combinaciones), nota: filtros.length ? (resumen.filtros.cruzar_dos ? "Uno y dos filtros" : "Un filtro a la vez") : "Sin filtros" },
+        ]),
+    sinBase
+      ? { id: "peso", rotulo: "Peso de los datos", valor: VALOR_SIN_BASE_FIJADA, nota: NOTA_SIN_BASE_FIJADA }
+      : { id: "peso", rotulo: "Peso de los datos", valor: textoDelPeso(resumen.peso_estimado_bytes), nota: `Se arma en ${textoDelTiempo(resumen.segundos_estimados).toLowerCase()}` },
   ];
   // Un bloque se omite en varios archivos (uno por combinación): se cuentan bloques, no archivos.
   const omitidos = new Set(resumen.omitidos.map((o) => `${o.pagina}/${o.bloque}`)).size;

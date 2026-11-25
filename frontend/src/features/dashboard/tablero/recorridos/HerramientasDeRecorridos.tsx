@@ -1,7 +1,8 @@
 /**
  * Herramientas de la barra del módulo en Recorridos (prototipo aprobado, capturas
  * `22-v16-rec-editor`, `22-v14-rec-lectura`): "Presentar" y el interruptor "Vista previa",
- * que en Recorridos muestra la lectura por láminas (`vista=previa`).
+ * que en Recorridos muestra la lectura por láminas (`vista=previa`). En la lectura, "Presentar"
+ * va en la barra de la lectura, como en el tablero publicado.
  */
 
 import { PulsoSwitch } from "../../../../components/PulsoSwitch";
@@ -20,7 +21,8 @@ export function HerramientasDeRecorridos() {
   const conLaminas = Boolean(recorrido && recorrido.pasos.length);
   return (
     <>
-      <BotonPresentar />
+      {/* En la lectura, Presentar va en su barra (la del tablero publicado), junto a "Volver al tablero". */}
+      {vistaPrevia && conLaminas ? null : <BotonPresentar />}
       <PulsoSwitch
         size="sm"
         className="tablero-barra-vista-previa"

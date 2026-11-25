@@ -39,6 +39,8 @@ import { useAlcanceTablero } from "../navegacion/useAlcanceTablero";
 import { filtroParaExplorar } from "./explorar";
 import { LecturaPorLaminas } from "../vista/LecturaPorLaminas";
 import { Presentacion } from "../vista/Presentacion";
+import { BarraDelRecorrido } from "../envoltura/BarraDelRecorrido";
+import { atributosDeTema } from "../lector/publicado/temaDelTablero";
 import { nuevoRecorrido } from "./accionesDeRecorridos";
 import { copiarEscena, escenaNueva, moverEscenaA, quitarEscena } from "./accionesDeEscenas";
 import { useDeshacerConTeclado } from "./deshacerConTeclado";
@@ -99,7 +101,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   const listas = bases.listas?.[bases.activa ?? ""];
   const logos = documento?.identidad.logos;
   const imagenes = useMemo(() => imagenesDelTablero(logos ?? []), [logos]);
-  const { ficha, estudio } = useFichaDelEstudio(documento, fuente);
+  const { ficha, estudio } = useFichaDelEstudio(fuente);
   const revision = useRevisionDeRecorridos(guardado);
   // Contornos del mapa solo si el tablero tiene un mapa: una página hecha de sus mapas.
   const paginas = documento?.paginas;
@@ -117,6 +119,8 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
   useEffect(() => {
     if (recorrido && paso) useRecorridosStore.getState().recordarLamina(recorrido.id, paso.id);
   }, [recorrido, paso]);
+  // La escena que la lectura tiene a la vista: Presentar parte de ella.
+  const enLaLectura = useRef<number | null>(null);
   // Las escenas que esta sesión ya mostró: un foco que era una de ellas lo borró un deshacer, no es un enlace viejo.
   const vistas = useRef(new Set<string>());
   for (const p of recorrido?.pasos ?? []) vistas.current.add(comoEnLaDireccion(p.id));
@@ -220,14 +224,25 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
 
   let cuerpo;
   if (enLectura && recorrido && recorrido.pasos.length && !enListos) {
+    // La lectura es la del tablero publicado: su barra (volver al tablero y presentar desde la escena a la vista) y el
+    // texto sin "Explorar el tablero", que queda en Presentar y en el armado (inventario a tres bandas, A2).
+    const desde = Math.max(0, indice);
     cuerpo = (
-      <LecturaPorLaminas
-        recorrido={recorrido}
-        escenas={escenas ?? undefined}
-        movimientoReducido={movimientoReducido}
-        desde={Math.max(0, indice)}
-        alExplorar={(i) => explorar(i, "lectura")}
-      />
+      <div className="tb-env-recorrido-abierto" {...atributosDeTema(documento.tema)}>
+        <BarraDelRecorrido
+          alVolver={() => navigate(`${pathname}${conVistaPreviaTablero(conNivel("", "seccion", "diseno"), true)}`)}
+          alPresentar={() => ir({ pestana: recorrido.id, foco: recorrido.pasos[enLaLectura.current ?? desde]?.id ?? null, presentar: true })}
+        />
+        <LecturaPorLaminas
+          recorrido={recorrido}
+          escenas={escenas ?? undefined}
+          movimientoReducido={movimientoReducido}
+          desde={desde}
+          alActiva={(i) => {
+            enLaLectura.current = i;
+          }}
+        />
+      </div>
     );
   } else if (enListos || !recorrido || !paso) {
     cuerpo = (

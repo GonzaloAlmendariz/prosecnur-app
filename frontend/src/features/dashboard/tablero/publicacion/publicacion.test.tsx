@@ -70,6 +70,17 @@ const montar = (r = resumen(), onIrA = vi.fn()) => {
 
 const boton = (texto: string) => [...nodo.querySelectorAll("button")].find((b) => b.textContent?.trim() === texto) as HTMLButtonElement | undefined;
 
+describe("Publicación > Paquete sin la base fijada", () => {
+  it("dice que falta fijar la base en vez de mostrar ceros (R16)", () => {
+    const r = resumen({ estados: 0, peso_estimado_bytes: 0, segundos_estimados: 0, efecto: null, bases: { usadas: ["default", "crianza"], sin_fijar: true, faltantes: [], predeterminada: null } });
+    montar(r);
+    const texto = nodo.textContent ?? "";
+    expect(texto.match(/Sin calcular/g)).toHaveLength(2);
+    expect(texto).toContain("Se calcula al fijar la base del tablero");
+    expect(texto).not.toContain("0 B");
+  });
+});
+
 describe("Publicación > Paquete", () => {
   it("muestra el contenido, el efecto en el estudio y el destino previsto sin botón", () => {
     montar();

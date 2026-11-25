@@ -69,12 +69,12 @@ export function BotonPantallaCompleta({ objetivo, conRotulo = false, className }
       className={className ?? "tb-lector-boton"}
       onClick={alternar}
       aria-pressed={activa}
-      aria-label={conRotulo ? undefined : rotulo}
-      title={conRotulo ? undefined : rotulo}
+      aria-label={rotulo}
+      title={rotulo}
       data-exportar="no"
     >
       <Icono size={14} aria-hidden="true" />
-      {conRotulo ? <span>{rotulo}</span> : null}
+      {conRotulo ? <span className="tb-lector-boton-txt">{rotulo}</span> : null}
     </button>
   );
 }

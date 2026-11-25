@@ -22,6 +22,7 @@ import { Escenario } from "../escenas/Escenario";
 import type { FuenteDeEscenas } from "../escenas/fuente";
 import type { Recorrido } from "../modelo/tipos";
 import { franjaDeLectura } from "./franjaDeLectura";
+import { textoDelApartado } from "./textoDeLaLectura";
 import { rotuloDeFiltroDe } from "./Lamina";
 import "./lectura.css";
 
@@ -38,6 +39,8 @@ export type LecturaPorLaminasProps = {
   desde?: number;
   /** La escena a la vista tiene todas sus cifras (la readiness). */
   alListo?: (listo: boolean) => void;
+  /** Avisa qué escena queda a la vista al leer (Presentar parte de ella). */
+  alActiva?: (indice: number) => void;
 };
 
 /** Ancho bajo el que el escenario va arriba del texto (`lectura.css`). */
@@ -51,7 +54,7 @@ function duenoDelDesplazamiento(desde: HTMLElement): HTMLElement | null {
   return null;
 }
 
-function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, desde = 0, alListo }: { recorrido: Recorrido; fuente: FuenteDeEscenas; movimientoReducido: boolean; alExplorar?: (i: number) => void; desde?: number; alListo?: (listo: boolean) => void }) {
+function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, desde = 0, alListo, alActiva }: { recorrido: Recorrido; fuente: FuenteDeEscenas; movimientoReducido: boolean; alExplorar?: (i: number) => void; desde?: number; alListo?: (listo: boolean) => void; alActiva?: (i: number) => void }) {
   const escenas = useMemo(() => escenasDelRecorrido(fuente.tablero, fuente.recorrido), [fuente]);
   const n = escenas.length;
   const [activa, setActiva] = useState(Math.max(0, Math.min(n - 1, desde)));
@@ -59,6 +62,11 @@ function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, d
   const fijo = useRef<HTMLDivElement | null>(null);
   const hoja = useRef<HTMLDivElement | null>(null);
   const rotuloDeFiltro = useMemo(() => rotuloDeFiltroDe(fuente.tablero, fuente.categorias), [fuente.tablero, fuente.categorias]);
+  const avisar = useRef(alActiva);
+  avisar.current = alActiva;
+  useEffect(() => {
+    avisar.current?.(activa);
+  }, [activa]);
 
   // Alto del escenario fijo y de la ventana en que se lee: con ellos la hoja centra el escenario y, cuando va arriba
   // del texto, los apartados lo descuentan (`lectura.css`).
@@ -112,23 +120,26 @@ function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, d
     };
   }, [n]);
 
+  const nombre = recorrido.nombre.trim() || "Recorrido sin nombre";
   return (
-    <section className="tb-lectura-rec is-escenas" aria-label={`Lectura de ${recorrido.nombre}`}>
-      <header className="tb-lectura-rec-cab">
-        <b>{recorrido.nombre.trim() || "Recorrido sin nombre"}</b>
-        <small>{`${n} ${n === 1 ? "escena" : "escenas"}`}</small>
-      </header>
+    <section className="tb-lectura-rec is-escenas" aria-label={`Lectura de ${nombre}`}>
       <div ref={hoja} className="tb-leer" data-estilo={fuente.recorrido.estilo}>
         <ol ref={texto} className="tb-leer-texto tb-lectura-rec-lista" data-qa-geometry-group="tablero/recorridos-lectura" data-qa-geometry-contract="intrinsic">
           {escenas.map((e, i) => {
-            const parrafo = (e.lectura.trim() || e.apoyo.trim());
-            const filtro = e.estado.filtro.map(rotuloDeFiltro).join(" y ");
+            const t = textoDelApartado(e, i, nombre, fuente.estudio, rotuloDeFiltro);
+            const Titular = t.cabecera ? "h2" : "h3";
             return (
-              <li key={e.id} className={`tb-lectura-rec-item tb-leer-apartado${i === activa ? " is-activo" : ""}`} data-i={i} aria-current={i === activa ? "step" : undefined}>
-                <span className="tb-leer-num">{String(i + 1).padStart(2, "0")}</span>
-                {e.titular.trim() ? <h3>{e.titular.trim()}</h3> : null}
-                {parrafo ? <p>{parrafo}</p> : null}
-                {filtro ? <p className="tb-leer-nota">{filtro}</p> : null}
+              <li
+                key={e.id}
+                className={`tb-lectura-rec-item tb-leer-apartado${t.cabecera ? " tb-leer-cabecera" : ""}${i === activa ? " is-activo" : ""}`}
+                data-i={i}
+                aria-current={i === activa ? "step" : undefined}
+              >
+                {t.ceja ? <p className="tb-leer-ceja">{t.ceja}</p> : <span className="tb-leer-num">{String(i + 1).padStart(2, "0")}</span>}
+                {t.titular ? <Titular>{t.titular}</Titular> : null}
+                {t.bajada ? <p className="tb-leer-bajada">{t.bajada}</p> : null}
+                {t.parrafo ? <p>{t.parrafo}</p> : null}
+                {t.nota ? <p className="tb-leer-nota">{t.nota}</p> : null}
                 {alExplorar ? (
                   <button type="button" className="tb-lectura-rec-explorar" onClick={() => alExplorar(i)}>
                     <MousePointer2 size={14} aria-hidden="true" />
@@ -148,8 +159,8 @@ function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, d
   );
 }
 
-export function LecturaPorLaminas({ recorrido, dibujar, escenas, movimientoReducido = false, alExplorar, desde, alListo }: LecturaPorLaminasProps) {
-  if (escenas) return <LecturaDeEscenas recorrido={recorrido} fuente={escenas} movimientoReducido={movimientoReducido} alExplorar={alExplorar} desde={desde} alListo={alListo} />;
+export function LecturaPorLaminas({ recorrido, dibujar, escenas, movimientoReducido = false, alExplorar, desde, alListo, alActiva }: LecturaPorLaminasProps) {
+  if (escenas) return <LecturaDeEscenas recorrido={recorrido} fuente={escenas} movimientoReducido={movimientoReducido} alExplorar={alExplorar} desde={desde} alListo={alListo} alActiva={alActiva} />;
   const n = recorrido.pasos.length;
   return (
     <section className="tb-lectura-rec" aria-label={`Lectura de ${recorrido.nombre}`}>

@@ -23,7 +23,7 @@ export type ModoDeLamina = "mini" | "escenario" | "presentar";
 export type DatosDelEstudio = {
   /** Casos del estudio sin filtro; `null` si no se conocen. */
   casos: number | null;
-  /** "6 distritos": las áreas del territorio declarado. */
+  /** El ámbito que la ficha del estudio declara; `null` si no lo declara (no se deduce de un mapa, R5). */
   ambito: string | null;
   /** "Del 3 de marzo al 20 de abril de 2026", si la Ficha del estudio declara el campo. */
   periodo: string | null;

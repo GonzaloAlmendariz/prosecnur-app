@@ -286,6 +286,14 @@ export function causaDelFallo(codigo: string | null, causaDelMotor: string, resu
   }
 }
 
+/**
+ * Sin la base del tablero fijada (varias bases, contrato E3, 15.7) el motor no calcula las combinaciones ni el peso y
+ * los manda en cero: la pantalla dice que faltan, nunca un cero (prueba con un estudio real, R16).
+ */
+export const cifrasSinBaseFijada = (resumen: Pick<ResumenDelPaquete, "bases">): boolean => resumen.bases?.sin_fijar === true;
+export const VALOR_SIN_BASE_FIJADA = "Sin calcular";
+export const NOTA_SIN_BASE_FIJADA = "Se calcula al fijar la base del tablero";
+
 /** ¿El resumen previo ya dice que el armado va a fallar? Devuelve el código del fallo previsto. */
 export function falloPrevisto(resumen: ResumenDelPaquete): string | null {
   if (tableroSinContenido(resumen)) return "E_TABLERO_PAQUETE_VACIO";

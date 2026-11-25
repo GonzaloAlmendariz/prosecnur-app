@@ -41,7 +41,8 @@ export function filtroEfectivo(entradas: readonly Pick<EntradaResuelta, "filtro"
 
 /** Largo del nombre de la pregunta en la ficha de comparar; más largo, se recorta por palabras. */
 export const LARGO_DE_LA_FICHA = 48;
-const COLGANTES = new Set(["a", "al", "con", "de", "del", "el", "en", "la", "las", "lo", "los", "o", "para", "por", "que", "su", "sus", "u", "un", "una", "y", "e"]);
+/** Palabras que no cierran un recorte por palabras: lo dejarían colgando ("Perfil del estudiante de"). */
+export const COLGANTES: ReadonlySet<string> = new Set(["a", "al", "con", "de", "del", "el", "en", "la", "las", "lo", "los", "o", "para", "por", "que", "su", "sus", "u", "un", "una", "y", "e"]);
 
 /**
  * El nombre de la pregunta en la ficha: entero si cabe; si no, las primeras palabras completas sin una palabra

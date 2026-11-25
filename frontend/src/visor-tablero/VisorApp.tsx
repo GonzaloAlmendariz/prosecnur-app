@@ -414,7 +414,6 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
             />
           )
         }
-        debajo={abierto ? null : <EntradaDeRecorridos recorridos={tablero.recorridos} alAbrir={abrirRecorrido} />}
       />
       {abierto ? (
         <RecorridoDelVisor
@@ -441,6 +440,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
             idDePestana={idDePestana}
             idDelPanel={ID_PANEL_DEL_VISOR}
             nombreSolo={titulo !== ""}
+            extremo={<EntradaDeRecorridos recorridos={tablero.recorridos} alAbrir={abrirRecorrido} />}
           />
           <div className="tb-env-filtros">
             <BarraFiltros

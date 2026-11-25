@@ -10,6 +10,7 @@ import {
   anchoDeLaBase,
   cajaDeLaTarjetaEnFoco,
   clavesDeLaRepisa,
+  composicionDibujada,
   FICHAS_DE_FOCO,
   gruesoDeBarra,
   HILO,
@@ -112,5 +113,13 @@ describe("alto de un gráfico en foco", () => {
     expect(gruesoDeBarra(464, 2, 26)).toBe(1.5);
     expect(gruesoDeBarra(464, 12, 20)).toBe(0.8);
     expect(gruesoDeBarra(464, 0, 20)).toBe(0.8);
+  });
+});
+
+describe("gráfico y texto sin texto (R17)", () => {
+  it("sin nada en la columna, el gráfico va a lo ancho; con algo, conserva su columna", () => {
+    expect(composicionDibujada("uno-texto", 0)).toBe("uno-ancho");
+    expect(composicionDibujada("uno-texto", 1)).toBe("uno-texto");
+    expect(composicionDibujada("dos-lado", 0)).toBe("dos-lado");
   });
 });
