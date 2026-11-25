@@ -80,17 +80,9 @@ describe("hoja de los bloques", () => {
     expect(regla(":is(.tb-segmentado, .tb-mapa-medida) > button.is-activo")).not.toMatch(/font/);
   });
 
-  it("la pestaña del tablero publicado mide y pesa lo mismo que la de la app", () => {
-    const aqui = path.dirname(fileURLToPath(import.meta.url));
-    const cuerpo = (css: string, sel: string) => [...css.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].filter((m) => m[1].split(",").some((x) => x.trim() === sel)).map((m) => m[2]).join(";");
-    const visor = cuerpo(readFileSync(path.join(aqui, "../../../../visor-tablero/visor.css"), "utf8"), ".visor-pestana");
-    const app = cuerpo(readFileSync(path.join(aqui, "../tablero.css"), "utf8"), ".tablero-pestana");
-    for (const p of ["padding", "gap", "font-size", "font-weight", "border-radius", "white-space"]) {
-      const de = (c: string) => new RegExp(`(?:^|[;\\s])${p}:\\s*([^;]+);`).exec(c)?.[1];
-      expect(de(app), p).toBeTruthy();
-      expect(de(visor), p).toBe(de(app));
-    }
-  });
+  // La igualdad entre la pestaña del publicado y la de la app ya no se mide aquí regla por regla: desde el
+  // 2026-11-24 las dos salen del mismo componente y la misma hoja (`envoltura/`), y lo vigila
+  // `contratos/envolturaUnica.contract.test.ts`, que falla si el visor vuelve a declarar una pestaña propia.
 
   it("la barra de filtros es fija arriba sin depender del ancho", () => {
     const r = regla(".tb-filtros");
