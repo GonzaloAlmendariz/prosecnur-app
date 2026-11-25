@@ -63,14 +63,14 @@ export const CAUSA_MAYOR_DESCONOCIDA = CAUSA_TOTAL_PROTEGIDO;
 
 /**
  * Celda de un resultado por código, entre las opciones y las agrupaciones.
- * Elegir no es calcular: sin código, la de más casos, solo si todas se
- * publican y la mayor tiene casos; si no, ninguna.
+ * Elegir no es calcular: sin código, la de mayor valor publicado, solo si
+ * todas se publican y la mayor tiene respuestas; si no, ninguna.
  */
 export function celdaPorCodigo(r: Resultado, codigo: string | null, minimo: { suprimir: number } = { suprimir: 5 }): Celda | undefined {
   if (r.medida === "conteo" || r.medida === "media" || r.medida === "promedio") return r.celdas[0];
   if (codigo !== null) return r.celdas.find((c) => c.codigo === codigo) ?? r.grupos.find((g) => g.codigo === codigo);
   if (mayorDesconocida(r, minimo)) return undefined;
-  // Sin casos por opción (modo aviso sin `mostrar_casos`), la de mayor porcentaje: todas comparten base.
+  // La de mayor valor publicado, el que se dibuja (`pesoDeCelda`), viajen o no los casos por opción.
   const mayor = r.celdas.filter((c) => c.estado === "publicable").sort((a, b) => pesoDeCelda(b) - pesoDeCelda(a))[0];
   return mayor && conRespuestas(mayor) ? mayor : undefined;
 }

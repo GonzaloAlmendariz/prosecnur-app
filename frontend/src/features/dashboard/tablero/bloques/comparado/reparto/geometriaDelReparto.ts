@@ -99,7 +99,12 @@ export function geometriaDePuntos({ ancho: W, u, columnas, anchoDelRotulo, emDeC
   // Los tres imanes: el borde izquierdo de la tabla en Gráfico (fuera de la caja), Ambos y Tabla.
   const xG = W + 28 * u;
   const xA = W - columnaEnAmbos * ng;
-  const xT = Math.min(xA, Math.max(rotulo + 28 * u + 130 * u, W - 132 * u * ng));
+  // Tabla: con muchas columnas, el gráfico es la tira del prototipo (130 u); con pocas, a lo sumo la mitad de su ancho
+  // en Ambos, y cada columna gana al menos 20 u, para que Tabla nunca se vea igual que Ambos. Nunca bajo el eje mínimo.
+  const tira = rotulo + 28 * u + 130 * u;
+  const mitad = rotulo + (xA - rotulo) * 0.5;
+  const minimo = rotulo + 68 * u;
+  const xT = Math.min(xA, Math.max(minimo, Math.min(xA - ng * 20 * u, mitad, Math.max(tira, W - 132 * u * ng))));
   const xC = t <= 1 ? entre(xG, xA, t) : entre(xA, xT, t - 1);
   const columna = Math.max(0, (W - xC) / ng);
   const eje = Math.max(40 * u, Math.min(W - 8 * u, xC - 28 * u) - rotulo);
@@ -230,10 +235,11 @@ export type GeometriaDeLista = {
   /** Cuánto sube el nombre para dejar la base debajo. */
   subeElNombre: number;
   /**
-   * Hacia Tabla, cuánto se corre la base hacia su nombre: queda pegada a él y el aire que deja la tira de la barra va
-   * entre la tabla y la tira, no entre el nombre y sus casos.
+   * Hacia Tabla, cuánto se corre la base hacia su nombre: queda pegada a él y no queda aire entre el nombre y sus casos.
    */
   corrimientoDeBase: number;
+  /** En Tabla y una caja ancha, lo que sobra después de la cifra: la tira va junto a la tabla, sin hueco entre ellas. */
+  resto: number;
   divisor: number;
   imanes: Imanes;
 };
@@ -247,18 +253,26 @@ export function geometriaDeLista({ ancho: W, u, anchoDeNombres, anchoDeBases, t:
   const nombreA = Math.min(W * 0.34, anchoDeNombres + 18 * u);
   const wb = anchoDeBases + 8 * u;
   const x0A = nombreA + wb + 18 * u;
-  // El imán de Tabla se mide con la columna de la cifra ya crecida: así el divisor va uno a uno entre imanes.
+  // El imán de Tabla se mide con la columna de la cifra ya crecida: así el divisor va uno a uno entre imanes. La tira
+  // empieza donde termina la tabla (los nombres con su letra crecida y su base); lo que sobra en una caja ancha queda
+  // después de la cifra, no entre la tabla y la tira.
   const cifraEnTabla = (angosto ? 92 : 98) * u + (angosto ? 14 : 34) * u;
-  const x0T = Math.max(x0A, W - cifraEnTabla - Math.min(220 * u, W * 0.26));
+  const tira = Math.min(220 * u, W * 0.26);
+  const tablaEnTabla = anchoDeNombres * 1.15 + 18 * u + wb + 18 * u;
+  const x0T = Math.max(x0A, Math.min(W - cifraEnTabla - tira, tablaEnTabla));
   const x0G = Math.max(nombreA, wb + 4 * u) + 12 * u;
   const x0 = aT > 0 ? entre(x0A, x0T, aT) : entre(x0A, x0G, aG);
   const nombre = aT > 0 ? x0 - wb - 18 * u : nombreA;
+  const ejeLleno = Math.max(0, W - x0 - cifra);
+  const ejeEnAmbos = Math.max(0, W - x0A - (angosto ? 92 : 98) * u);
+  const eje = aT > 0 ? Math.min(ejeLleno, entre(ejeEnAmbos, tira, aT)) : ejeLleno;
   // La tabla de la lista son los nombres y la cifra; con Tabla, las letras crecen un poco.
   return {
     t,
     nombre,
     base: Math.max(0, x0 - nombre),
-    eje: Math.max(0, W - x0 - cifra),
+    eje,
+    resto: Math.max(0, W - x0 - eje - cifra),
     cifra,
     escalaDeNombre: 1 + aT * 0.15,
     escalaDeCifra: 1 + aT * 0.3,

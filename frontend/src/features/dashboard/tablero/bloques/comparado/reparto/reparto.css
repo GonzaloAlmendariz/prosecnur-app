@@ -37,6 +37,7 @@
 /* La cifra partida en su separador decimal: la parte de después mide lo mismo en toda la tabla, así que la columna queda
    alineada por el punto (también el guion y el conteo, que no llevan decimal). */
 .tb-num-ent { white-space: nowrap; }
+.tb-num-ent > .tb-guion { display: inline-block; vertical-align: middle; }
 .tb-num-dec { display: inline-block; min-width: var(--tb-dec, 0); text-align: left; white-space: nowrap; }
 .tb-puntos.is-medido .tb-puntos-punto {
   width: calc(2 * var(--tb-radio));

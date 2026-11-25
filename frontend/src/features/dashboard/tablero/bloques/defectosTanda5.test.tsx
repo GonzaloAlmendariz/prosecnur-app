@@ -87,7 +87,7 @@ describe("B1, radar con cruce", () => {
 
   it("la hoja: la lista cede (a lo sumo un tercio) y en angosto va debajo con el dibujo primero", () => {
     const css = hoja("bloques.css");
-    expect(css).toMatch(/\.tb-radar \{[^}]*grid-template-columns: minmax\(180px, 1fr\) fit-content\(min\(34%, 300px\)\)/);
+    expect(css).toMatch(/\.tb-radar \{[^}]*grid-template-columns: minmax\(180px, 1fr\) fit-content\(min\(30%, 280px\)\)/);
     expect(css).toMatch(/@container tbcuerpo \(max-width: 560px\) \{\s*\.tb-radar \{ grid-template-columns: minmax\(0, 1fr\); grid-template-rows: minmax\(160px, 1fr\) minmax\(64px, max-content\)/);
   });
 });

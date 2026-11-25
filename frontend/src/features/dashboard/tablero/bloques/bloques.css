@@ -322,9 +322,10 @@
 .tb-bloque-cuerpo { container: tbcuerpo / inline-size; }
 /* ------------------------------------------------------------------ fila de cifras */
 /* Cifras pares: el mismo ancho y el mismo alto (C2), separadas por una línea fina; el vacío queda en cada celda. */
-/* Las columnas que quepan, todas del mismo ancho: seis cifras en una fila ancha, tres y tres o dos por fila en una
-   angosta. El filete es una sombra a la izquierda de cada cifra; la primera de cada fila la pierde en el recorte. */
-.tb-cifras { flex: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(132px, 100%), 1fr)); align-items: stretch; gap: 16px 0; min-width: 0; margin-left: -16px; overflow: clip; }
+/* Columnas del mismo ancho, en filas parejas: todas en una fila si caben; si no, 2 y 2, 3 y 2 o 3 y 3, nunca una sola
+   abajo (`--tb-cols`, de `columnasDeLaFila.ts`; sin medida, las que quepan). El filete es una sombra a la izquierda de
+   cada cifra; la primera de cada fila la pierde en el recorte. */
+.tb-cifras { flex: none; display: grid; grid-template-columns: repeat(var(--tb-cols, auto-fit), minmax(min(132px, 100%), 1fr)); align-items: stretch; gap: 16px 0; min-width: 0; margin-left: -16px; overflow: clip; }
 .tb-cifras > .tb-cifra { padding: 2px 16px; box-shadow: -1px 0 0 var(--tb-borde); }
 .tb-cifras .tb-cifra-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
 .tb-cifra-nota { margin-top: 2px; font-size: var(--pulso-type-caption-size); line-height: 1.4; color: var(--tb-texto-suave); }
@@ -519,11 +520,16 @@
 /* El dibujo es un cuadrado que cabe en el ancho de su columna y en el alto que el analista declaró, con una holgura
    alrededor para los nombres de los ejes; la lista de valores va a su lado. */
 /* La lista cede: lleva los nombres cortos de cada eje y toma a lo sumo un tercio del ancho; el dibujo ocupa el resto. */
-.tb-radar { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(180px, 1fr) fit-content(min(34%, 300px)); grid-template-rows: minmax(0, 1fr); gap: 12px 24px; align-items: center; min-width: 0; }
+.tb-radar { flex: 1 1 auto; min-height: 0; display: grid; grid-template-columns: minmax(180px, 1fr) fit-content(min(30%, 280px)); grid-template-rows: minmax(0, 1fr); gap: 12px 24px; align-items: center; min-width: 0; }
 /* Como la dona: el marco ocupa toda su mitad y el dibujo va centrado dentro, entero, con el lado que deje el menor
-   de los dos (hasta 400 px) menos la holgura de los nombres de los ejes. */
+   de los dos (hasta 400 px) menos la holgura de los nombres de los ejes. Con los nombres a la vista, la holgura sigue al
+   dibujo: el nombre de un eje lateral sale hasta un 28 % del lado (empieza al 94 %, mide un 24 % y su palabra más
+   larga puede pasarse), así que el lado es el ancho entre 1.56 y no un ancho menos 152 px fijos, que en media celda
+   dejaba el radar en 200 px. */
 .tb-radar-marco { --tb-radar-holgura: 76px; --tb-radar-aire: 26px; align-self: stretch; justify-self: stretch; min-width: 0; min-height: min(100cqw, clamp(240px, calc(var(--tb-alto-min, 276px) - 110px), 452px)); display: grid; place-items: center; container-type: size; }
 .tb-radar-dibujo { position: relative; width: min(100cqw - 2 * var(--tb-radar-holgura), 100cqh - 2 * var(--tb-radar-aire), 400px); aspect-ratio: 1; }
+.tb-radar[data-ejes="nombrados"] .tb-radar-dibujo { width: min(100cqw / 1.56, 100cqh - 2 * var(--tb-radar-aire), 400px); }
+.tb-radar[data-ejes="nombrados"] .tb-radar-rot { max-width: 24%; }
 /* Con muchos ejes, o en un dibujo chico, cada eje lleva su número y el nombre queda en la lista. */
 .tb-radar[data-ejes="numerados"] .tb-radar-marco { --tb-radar-holgura: 22px; --tb-radar-aire: 22px; }
 .tb-radar[data-ejes="numerados"] .tb-radar-rot > span { display: none; }

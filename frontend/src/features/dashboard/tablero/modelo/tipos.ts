@@ -607,6 +607,25 @@ export type Resultado = {
   ficha?: FichaDelEstudio;
   /** Solo en los bloques de mapa (`mapa_cobertura`, `mapa_resultado`, contrato E6, 12.3): la cifra de cada área. */
   territorio?: TerritorioDelResultado;
+  /**
+   * Solo en un cruce (revisión del tablero publicado, F3; `dashboard_tablero_sin_respuesta.R`): los casos que
+   * respondieron la pregunta y no la que parte el cruce, contados por el motor con la regla de protección. Ausente en
+   * un resultado anterior.
+   */
+  sin_respuesta_en_cruce?: SinRespuestaEnCruce;
+};
+
+/** Estado de `sin_respuesta_en_cruce`: solo `publicable` trae `casos`. */
+export type EstadoDeSinRespuesta = "publicable" | "suprimida" | "no_se_cuenta";
+
+export type SinRespuestaEnCruce = {
+  /** La pregunta que parte el cruce. */
+  variable: string;
+  /** Casos sin ponderar; `null` si no se publica. */
+  casos: number | null;
+  estado: EstadoDeSinRespuesta;
+  /** `base_suprimida`, `menos_del_minimo` o `comparar_multiple`; `null` si es publicable. */
+  motivo: string | null;
 };
 
 /** Qué cifra ubica un mapa en cada área (contrato E6, 12.3). `null`: el mapa de resultado no tiene la opción elegida. */

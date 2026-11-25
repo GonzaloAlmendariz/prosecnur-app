@@ -29,6 +29,7 @@ import { TablaEquivalente } from "../Tabla";
 import type { CifrasPorGrupo as Cifras } from "./cifras";
 import type { DatosComparados } from "./comparado";
 import { Cifra, DefinicionDeTrama, NotasDelComparado, textoDeCifra } from "./piezas";
+import { SIN_CIFRA } from "./escrituraDeCelda";
 import { interaccionDelComparado, Lista } from "./PuntosPorGrupo";
 import type { Reparto } from "./reparto/reparto";
 import "./comparado.css";
@@ -74,7 +75,7 @@ function TotalYGrupos({ r, datos, cifras, original, decimales, contexto, ia }: {
             <>
               {rotulo ? <span className="tb-cifras-grupo-rot">{rotulo}</span> : null}
               <b className="tb-cifras-grupo-total-num">
-                <Cifra texto={total.texto} />
+                <Cifra texto={total.texto} lector={total.lector} />
               </b>
             </>
           )}
@@ -94,7 +95,7 @@ function TotalYGrupos({ r, datos, cifras, original, decimales, contexto, ia }: {
             >
               <i className="tb-cifras-grupo-filete" aria-hidden="true" />
               <b className={`tb-cifras-grupo-num${t.publicada ? "" : " is-sin"}`} {...marca}>
-                <Cifra texto={t.texto} />
+                <Cifra texto={t.texto} lector={t.lector} />
               </b>
               <span className="tb-cifras-grupo-nombre">{s.etiqueta}</span>
               {s.base !== null ? <small className={`tb-cifras-grupo-casos${s.chica ? " tb-comparado-chica-casos" : ""}`}>{formatoCasos(s.base)}</small> : null}
@@ -112,8 +113,8 @@ function equivalente(r: Resultado, datos: DatosComparados, cifras: Cifras, decim
   const total = datos.total ? [encabezadoDeGrupo({ etiqueta: datos.total.rotulo, base: datos.total.base })] : [];
   const fila = [
     "Cifra",
-    ...(datos.total ? [totalR && cifras.total ? (textoDeCifra(cifras.total, totalR, decimales, contexto).texto ?? "sin cifra") : "sin cifra"] : []),
-    ...cifras.grupos.map(({ celda }) => textoDeCifra(celda, r, decimales, contexto).texto ?? "sin cifra"),
+    ...(datos.total ? [totalR && cifras.total ? textoDeCifra(cifras.total, totalR, decimales, contexto).lector : SIN_CIFRA] : []),
+    ...cifras.grupos.map(({ celda }) => textoDeCifra(celda, r, decimales, contexto).lector),
   ];
   return { columnas: ["", ...total, ...cifras.grupos.map(({ grupo }) => encabezadoDeGrupo(grupo))], filas: [fila] };
 }

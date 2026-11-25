@@ -12,6 +12,7 @@
  * no tenga cifra, y el vacío queda dentro de su celda (C3).
  */
 
+import { useLayoutEffect, useRef, useState } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import type { Bloque, ItemDeCifra, ParteDeResultado, Resultado } from "../modelo/tipos";
 import { leerFormato, type FormatoDeBloque } from "../modelo/formatoBloque";
@@ -22,6 +23,7 @@ import { comparaConTotal } from "./marcas/MarcaTotal";
 import { EstadoPorCompletar, EstadoVacio, GuionSinCifra } from "./estados";
 import { conPromedio, conSuOpcion, nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem } from "./partes";
 import { formatoCasos } from "../modelo/formato";
+import { cifrasQueCaben, columnasDeLaFila } from "./columnasDeLaFila";
 
 /**
  * Rótulo bajo la cifra: el que escribió el analista, "Casos" en un conteo, o la pregunta y la opción. La pregunta se
@@ -92,8 +94,32 @@ function avisosDePartes(carga: BloqueProps["carga"]) {
   return [...r.avisos, ...r.partes.flatMap((p) => p.resultado.avisos)];
 }
 
+/**
+ * Columnas de la fila (`columnasDeLaFila`): todas en una fila si caben, si no filas parejas. Mide el ancho de la fila
+ * al montar y cuando cambia; sin medida (antes del primer pintado), la rejilla reparte como siempre.
+ */
+function useColumnasParejas(n: number) {
+  const fila = useRef<HTMLDivElement | null>(null);
+  const [columnas, setColumnas] = useState<number | null>(null);
+  useLayoutEffect(() => {
+    const el = fila.current;
+    if (!el) return undefined;
+    const medir = () => {
+      const w = el.clientWidth;
+      setColumnas(w > 0 ? columnasDeLaFila(n, cifrasQueCaben(w)) : null);
+    };
+    medir();
+    if (typeof ResizeObserver === "undefined") return undefined;
+    const ro = new ResizeObserver(medir);
+    ro.observe(el);
+    return () => ro.disconnect();
+  });
+  return { fila, columnas };
+}
+
 export function FilaCifras({ bloque, carga, contexto }: BloqueProps) {
   const items = bloque.consulta?.items ?? [];
+  const { fila, columnas } = useColumnasParejas(items.length);
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} avisos={avisosDePartes(carga)}>
       {segunCarga(carga, (r) => {
@@ -106,7 +132,7 @@ export function FilaCifras({ bloque, carga, contexto }: BloqueProps) {
         const porClave = new Map(lectura.partes.map((p) => [p.clave, p]));
         const formato = leerFormato(bloque.aspecto);
         return (
-          <div className="tb-cifras" data-qa-geometry-group={`cifras-${bloque.id}`} data-qa-geometry-contract="equal" style={{ ["--tb-n" as string]: items.length }}>
+          <div ref={fila} className="tb-cifras" data-qa-geometry-group={`cifras-${bloque.id}`} data-qa-geometry-contract="equal" style={{ ["--tb-n" as string]: items.length, ...(columnas !== null ? { ["--tb-cols" as string]: String(columnas) } : {}) }}>
             {items.map((it) => (
               <CifraDeFila key={it.id} bloque={bloque} item={it} parte={porClave.get(it.id)} contexto={contexto} formato={formato} />
             ))}

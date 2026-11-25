@@ -3,7 +3,8 @@
  * 6: "las barras se reacomodan"). Mide por layout (`offsetTop` contra el contenedor),
  * nunca con `getBoundingClientRect`, que incluiría una animación en curso, y anima
  * con transform (Web Animations). Solo anima un reorden puro: si entran o salen
- * filas, las demás se acomodan sin animar. Con movimiento reducido, no anima.
+ * filas, las demás se acomodan sin animar. La fila que baja se atenúa durante el cruce para que sus rótulos no se
+ * monten sobre los de la que sube. Con movimiento reducido, no anima.
  *
  * Para el carril B: `const filas = useRef(new Map<string, HTMLElement>());`,
  * registra cada fila con `ref={(el) => el ? filas.current.set(codigo, el) : filas.current.delete(codigo)}`
@@ -24,6 +25,9 @@ export type OpcionesDelReorden = {
 };
 
 type Lugar = { x: number; y: number };
+
+/** Opacidad de una fila que baja mientras cruza a otra. */
+export const OPACIDAD_AL_BAJAR = 0.35;
 
 export function useReordenFilas(filas: MutableRefObject<Map<string, HTMLElement>>, orden: readonly string[], reducido: boolean, opciones: OpcionesDelReorden = {}): void {
   const antes = useRef(new Map<string, Lugar>());
@@ -58,6 +62,8 @@ export function useReordenFilas(filas: MutableRefObject<Map<string, HTMLElement>
         // En una sola columna, solo vertical; en la lista de dos columnas, también de lado.
         const marcos = Math.abs(dx) < 0.5 ? [{ transform: `translateY(${dy}px)` }, { transform: "translateY(0)" }] : [{ transform: `translate(${dx}px, ${dy}px)` }, { transform: "translate(0, 0)" }];
         el.animate(marcos, { duration: duracion, easing: curva });
+        // La que baja se atenúa durante el cruce: sus rótulos no se montan sobre los de la que sube, que queda entera.
+        if (dy < -0.5) el.animate([{ opacity: 1 }, { opacity: OPACIDAD_AL_BAJAR, offset: 0.35 }, { opacity: OPACIDAD_AL_BAJAR, offset: 0.65 }, { opacity: 1 }], { duration: duracion, easing: "linear" });
       });
     }
     antes.current = ahora;

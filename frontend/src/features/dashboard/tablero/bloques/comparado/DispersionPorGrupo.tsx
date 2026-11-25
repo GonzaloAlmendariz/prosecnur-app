@@ -26,6 +26,7 @@ import { TablaEquivalente } from "../Tabla";
 import { datosDePartes, rotuloDelTotal, type ListoPorPartes } from "./formaPorPartes";
 import { PanelesPorGrupo, type PanelDeGrupo } from "./PanelesPorGrupo";
 import { DefinicionDeTrama, MarcaDeGrupo, NotasDelComparado } from "./piezas";
+import { SIN_CIFRA } from "./escrituraDeCelda";
 import { formaDeGrupo } from "./puntos";
 import "./lineas.css";
 
@@ -164,7 +165,7 @@ export function DispersionPorGrupo({ bloque, contexto, listo, forma, ancho }: Di
   );
 }
 
-const par = (p: PuntoDeDispersion, e: EscalaDelIndicador): string[] => (p ? [texto(p.x, e), texto(p.y, e)] : ["sin cifra", "sin cifra"]);
+const par = (p: PuntoDeDispersion, e: EscalaDelIndicador): string[] => (p ? [texto(p.x, e), texto(p.y, e)] : [SIN_CIFRA, SIN_CIFRA]);
 
 function Panel({ puntos, ex, ey, escala, total = false }: { puntos: PuntoDeDispersion[]; ex: Eje; ey: Eje; escala: EscalaDelIndicador; total?: boolean }) {
   return (

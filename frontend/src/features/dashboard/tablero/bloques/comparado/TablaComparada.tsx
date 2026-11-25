@@ -28,10 +28,13 @@ import "./tabla.css";
 const publicable = (c: Celda | null | undefined): c is Celda & { valor: number } => !!c && c.estado === "publicable" && c.valor !== null;
 
 /** La cifra de una celda: un promedio con dos decimales o el porcentaje; sin cifra, lo que dice la cifra destacada. */
-export function textoDeLaFila(c: Celda | null | undefined, r: Resultado, datos: Pick<DatosComparados, "escala">, contexto: ContextoDeBloque): { texto: string | null; causa: string | null } {
-  if (publicable(c)) return { texto: datos.escala?.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoPorcentaje(c.valor), causa: null };
+export function textoDeLaFila(c: Celda | null | undefined, r: Resultado, datos: Pick<DatosComparados, "escala">, contexto: ContextoDeBloque): { texto: string | null; causa: string | null; lector: string } {
+  if (publicable(c)) {
+    const texto = datos.escala?.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoPorcentaje(c.valor);
+    return { texto, causa: null, lector: texto };
+  }
   const t = textoDeCifra(c ?? undefined, r, 1, contexto);
-  return { texto: t.texto, causa: t.causa };
+  return { texto: t.texto, causa: t.causa, lector: t.lector };
 }
 
 export type TablaComparadaProps = BloqueProps & { datos: DatosComparados; r?: Resultado };
@@ -94,7 +97,7 @@ export function TablaComparada({ bloque, carga, contexto, resaltado, alResaltar,
                             </span>
                           </th>
                           <td className="is-num is-total" title={tt.causa ?? undefined}>
-                            {f.total ? <Cifra texto={tt.texto} /> : null}
+                            <Cifra texto={tt.texto} lector={tt.lector} />
                           </td>
                           {grupos.map((s) => {
                             const c = celdaDe(res, f.codigo, s.codigo, f.etiqueta);
@@ -102,7 +105,7 @@ export function TablaComparada({ bloque, carga, contexto, resaltado, alResaltar,
                             const m = c && !varias ? ia.marca({ celda: { ...c, etiqueta: `${f.etiqueta}, ${s.etiqueta}` }, resultado: res, categoria: null }, false) : {};
                             return (
                               <td key={s.codigo} className={`is-num${s.chica ? " is-chica" : ""}`} title={t.causa ?? undefined} {...m}>
-                                <Cifra texto={t.texto} />
+                                <Cifra texto={t.texto} lector={t.lector} />
                               </td>
                             );
                           })}

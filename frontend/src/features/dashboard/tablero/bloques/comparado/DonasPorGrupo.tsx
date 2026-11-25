@@ -138,7 +138,7 @@ function AlCentro({ r, datos, contexto, ia, trama }: Cuerpo) {
     const t = textoDeCifra(c, r, 1, contexto);
     return (
       <b className={`tb-donas-cifra ${clase}`} title={t.causa ?? undefined}>
-        <Cifra texto={t.texto} />
+        <Cifra texto={t.texto} lector={t.lector} />
       </b>
     );
   };
@@ -221,7 +221,7 @@ function EnFila({ r, datos, contexto, ia, trama, disposicion }: Cuerpo) {
               const t = textoDeCifra(celdaDe(r, f.codigo, s.codigo, f.etiqueta), r, 1, contexto);
               return (
                 <b key={s.codigo} className={`tb-donas-num${s.chica ? " is-chica" : ""}`} title={t.causa ?? undefined}>
-                  <Cifra texto={t.texto} />
+                  <Cifra texto={t.texto} lector={t.lector} />
                 </b>
               );
             })}
@@ -234,7 +234,7 @@ function EnFila({ r, datos, contexto, ia, trama, disposicion }: Cuerpo) {
 
 /** Las cifras de las donas en una tabla para el lector de pantalla: el Total y cada grupo. */
 function equivalente(r: Resultado, datos: DatosComparados, contexto: ContextoDeBloque) {
-  const texto = (c: Celda | null | undefined) => (publicable(c) ? formatoPorcentaje(c.valor) : (textoDeCifra(c ?? undefined, r, 1, contexto).texto ?? "sin cifra"));
+  const texto = (c: Celda | null | undefined) => (publicable(c) ? formatoPorcentaje(c.valor) : textoDeCifra(c ?? undefined, r, 1, contexto).lector);
   const filas = datos.filas.map((f) => [f.etiqueta, ...(datos.total ? [texto(f.total)] : []), ...datos.grupos.map((s) => texto(celdaDe(r, f.codigo, s.codigo, f.etiqueta)))]);
   const total = datos.total ? [encabezadoDeGrupo({ etiqueta: datos.total.rotulo, base: datos.total.base })] : [];
   return { columnas: ["Opción", ...total, ...datos.grupos.map(encabezadoDeGrupo)], filas };

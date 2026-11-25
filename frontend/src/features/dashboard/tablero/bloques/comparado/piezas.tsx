@@ -13,6 +13,7 @@ import { vistaDeCelda } from "../Cifra";
 import { GuionSinCifra } from "../estados";
 import { textoDeGruposSinCasos } from "../gruposSinCasos";
 import { gruposDeTodos, type DatosComparados } from "./comparado";
+import { escrituraDeCelda } from "./escrituraDeCelda";
 import type { FormaDeGrupo } from "./puntos";
 
 /** Trazo de cada forma, en una caja de -1.3 a 1.3 (`marcas.js` del prototipo). */
@@ -78,17 +79,25 @@ export function NotasDelComparado({ datos, contexto, trama, extras = [] }: { dat
 }
 
 /**
- * La cifra de una celda tal como la escribe la cifra destacada. `texto`: la cifra o el conteo ("15 de 22 casos");
- * `null` si no se publica (se dibuja el guion de la casa y la causa queda en `causa`, para el `title` y la tabla).
+ * La cifra de una celda: la publicada como la escribe la cifra destacada (porcentaje, promedio o conteo) y, si no se
+ * publica, como la escriben todas las formas del comparado (`escrituraDeCelda`): sus casos con base insuficiente o el
+ * guion. `texto`: lo que va a la vista (`null`, el guion); `lector`: lo que lee el lector de pantalla, nunca vacío;
+ * `causa`: por qué no hay cifra, para el `title`.
  */
-export function textoDeCifra(c: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque): { texto: string | null; publicada: boolean; causa: string | null } {
+export function textoDeCifra(c: Celda | undefined, r: Resultado, decimales: number, contexto: ContextoDeBloque): { texto: string | null; publicada: boolean; causa: string | null; lector: string } {
   const v = vistaDeCelda(c, r, decimales, contexto);
-  if (v.tipo === "cifra") return { texto: v.texto, publicada: true, causa: null };
-  if (v.tipo === "conteo") return { texto: `${v.n} ${v.de}`, publicada: false, causa: null };
-  return { texto: null, publicada: false, causa: v.causa };
+  if (v.tipo === "cifra") return { texto: v.texto, publicada: true, causa: null, lector: v.texto };
+  const e = escrituraDeCelda(c, r, contexto.minimo, String);
+  return { texto: e.visible, publicada: false, causa: v.tipo === "sin" ? v.causa : e.causa, lector: e.lector };
 }
 
-/** La cifra escrita, o el guion si no se publica. */
-export function Cifra({ texto }: { texto: string | null }) {
-  return texto !== null ? <>{texto}</> : <GuionSinCifra />;
+/** La cifra escrita o, si no se publica, el guion a la vista y `lector` para el lector de pantalla. */
+export function Cifra({ texto, lector }: { texto: string | null; lector?: string | null }) {
+  if (texto !== null) return <>{texto}</>;
+  return (
+    <>
+      <GuionSinCifra />
+      {lector ? <span className="tb-solo-lector">{lector}</span> : null}
+    </>
+  );
 }

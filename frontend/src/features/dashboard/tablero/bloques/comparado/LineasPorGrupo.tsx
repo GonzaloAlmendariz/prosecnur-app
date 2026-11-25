@@ -30,6 +30,7 @@ import type { DatosComparados, FilaComparada } from "./comparado";
 import { datosDePartes, rotuloDelTotal, type ListoPorPartes } from "./formaPorPartes";
 import { PanelesPorGrupo, type PanelDeGrupo } from "./PanelesPorGrupo";
 import { Cifra, DefinicionDeTrama, MarcaDeGrupo, NotasDelComparado } from "./piezas";
+import { SIN_CIFRA } from "./escrituraDeCelda";
 import { formaDeGrupo, marcasDelRango, techoDelEje } from "./puntos";
 import "./lineas.css";
 
@@ -115,8 +116,8 @@ export function LineasPorGrupo({ bloque, contexto, listo, forma, ancho }: Lineas
   const eq = {
     columnas: ["Serie", ...columnas.map((s) => s.etiqueta)],
     filas: [
-      ...deTotal.map((s) => [`${rotuloDelTotal(total)}: ${s.nombre}`, ...s.celdas.map((c) => (dibujable(c) ? texto(c.valor, escala) : "sin cifra"))]),
-      ...deGrupos.flatMap(({ g, series }) => series.map((s) => [`${g.etiqueta}: ${s.nombre}`, ...s.celdas.map((c) => (dibujable(c) ? texto(c.valor, escala) : "sin cifra"))])),
+      ...deTotal.map((s) => [`${rotuloDelTotal(total)}: ${s.nombre}`, ...s.celdas.map((c) => (dibujable(c) ? texto(c.valor, escala) : SIN_CIFRA))]),
+      ...deGrupos.flatMap(({ g, series }) => series.map((s) => [`${g.etiqueta}: ${s.nombre}`, ...s.celdas.map((c) => (dibujable(c) ? texto(c.valor, escala) : SIN_CIFRA))])),
     ],
   };
   return (

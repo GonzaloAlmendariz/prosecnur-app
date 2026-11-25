@@ -120,7 +120,7 @@ export function PuntosRepartidos({ r, datos, contexto, ia, trama, reparto, alRep
   const filas = datos.filas.map((f) => {
     const celdas = datos.grupos.map((s) => celdaDe(r, f.codigo, s.codigo, f.etiqueta));
     const textos = celdas.map((c) => (publicable(c) ? fmt(c.valor) : textoDeCifra(c, r, 1, contexto).texto));
-    return { f, celdas, textos, total: publicable(f.total) ? fmt(f.total.valor) : null };
+    return { f, celdas, textos, total: publicable(f.total) ? fmt(f.total.valor) : f.total ? textoDeCifra(f.total, datos.resultadoTotal ?? r, 1, contexto).texto : null };
   });
   const medido = ancho > 0 && letra > 0;
   const u = unidadDeLetra(letra);
@@ -311,7 +311,7 @@ export function PuntosRepartidos({ r, datos, contexto, ia, trama, reparto, alRep
               })}
             </span>
             <span className="tb-puntos-cifra is-total" aria-hidden={conTabla ? undefined : true}>
-              {conTabla && textoTotal !== null ? <CifraAlineada texto={textoTotal} /> : null}
+              {conTabla && f.total ? <CifraAlineada texto={textoTotal} /> : null}
             </span>
             {datos.grupos.map((s, j) => {
               const c = celdas[j];

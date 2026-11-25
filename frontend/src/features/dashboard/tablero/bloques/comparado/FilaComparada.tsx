@@ -23,6 +23,7 @@ import { repartirEnBloques, useTablaQueCabe } from "./anchoDeTabla";
 import { filaComparada } from "./cifrasDeLaFila";
 import { datosDePartes, rotuloDelTotal, type ListoPorPartes } from "./formaPorPartes";
 import { Cifra, NotasDelComparado, textoDeCifra } from "./piezas";
+import { SIN_CIFRA } from "./escrituraDeCelda";
 import "./tabla.css";
 
 export { gruposDeLosItems } from "./cifrasDeLaFila";
@@ -37,10 +38,10 @@ export function FilaComparada({ bloque, contexto, listo }: FilaComparadaProps) {
   const grupos = lista.grupos;
   const filas = lista.filas.map((f) => ({ ...f, rotulo: rotuloDeItem(bloque, f.item, f.total?.r ?? null, contexto.rotulos, undefined, parteDelItem(f.item.id)) }));
   const datos = { ...datosDePartes(listo), grupos };
-  const texto = (x: { c: Celda | undefined; r: Resultado } | null, item: ItemDeCifra) => (x ? textoDeCifra(x.c, x.r, decimalesDeLaCifra(bloque, x.r, item.medida), contexto) : { texto: null, publicada: false, causa: null });
+  const texto = (x: { c: Celda | undefined; r: Resultado } | null, item: ItemDeCifra) => (x ? textoDeCifra(x.c, x.r, decimalesDeLaCifra(bloque, x.r, item.medida), contexto) : { texto: null, publicada: false, causa: null, lector: SIN_CIFRA });
   const eq = {
     columnas: ["Cifra", ...(total ? [rotuloDelTotal(total)] : []), ...grupos.map((g) => g.etiqueta)],
-    filas: filas.map((f) => [f.rotulo, ...(total ? [texto(f.total, f.item).texto ?? "sin cifra"] : []), ...f.grupos.map((x) => texto(x, f.item).texto ?? "sin cifra")]),
+    filas: filas.map((f) => [f.rotulo, ...(total ? [texto(f.total, f.item).lector] : []), ...f.grupos.map((x) => texto(x, f.item).lector)]),
   };
   const pie = total?.base != null ? `${rotuloDelTotal(total)}, ${formatoCasos(total.base)}` : null;
   // Con muchos grupos: columnas que ceden, letra por escalones y, si no cabe, dos bloques de columnas.
@@ -81,13 +82,13 @@ export function FilaComparada({ bloque, contexto, listo }: FilaComparadaProps) {
                   {f.rotulo}
                 </span>
                 <span className="tb-filacmp-num is-total">
-                  <Cifra texto={texto(f.total, f.item).texto} />
+                  <Cifra texto={texto(f.total, f.item).texto} lector={texto(f.total, f.item).lector} />
                 </span>
                 {js.map((j) => {
                   const t = texto(f.grupos[j], f.item);
                   return (
                     <b key={grupos[j].codigo} className={`tb-filacmp-num${grupos[j].chica ? " is-chica" : ""}`} title={t.causa ?? undefined}>
-                      <Cifra texto={t.texto} />
+                      <Cifra texto={t.texto} lector={t.lector} />
                     </b>
                   );
                 })}

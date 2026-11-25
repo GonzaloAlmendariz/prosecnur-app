@@ -4,8 +4,9 @@
  * cada una con su tono, y reúne las demás en un solo arco, "Otras opciones", con un tono neutro. La lista de cifras
  * sigue completa: las opciones reunidas van bajo "Otras opciones", sin color propio.
  *
- * Solo el dibujo y su leyenda cambian; ninguna cifra se calcula salvo la suma del arco reunido, que es la suma de
- * los porcentajes publicados de sus opciones (los mismos que ocupaban esos arcos).
+ * Solo el dibujo y su leyenda cambian. El arco reunido ocupa el largo que ocupaban sus opciones (geometría); no se
+ * escribe como porcentaje, porque sería una suma hecha en el navegador: su rótulo es "Otras opciones (N)" y cada
+ * opción reunida conserva su propia cifra en la leyenda.
  *
  * Archivo puro: sin React.
  */

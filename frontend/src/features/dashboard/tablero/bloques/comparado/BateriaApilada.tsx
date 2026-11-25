@@ -25,6 +25,7 @@ import type { BateriaComparada } from "./bateria";
 import { opcionesDeLaBateria } from "./bateria";
 import type { GrupoComparado } from "./comparado";
 import { NotasDelComparado } from "./piezas";
+import { escrituraDeCelda } from "./escrituraDeCelda";
 import { interaccionDelComparado } from "./PuntosPorGrupo";
 import "./comparado.css";
 import "./bateria.css";
@@ -99,7 +100,7 @@ export function BateriaApilada({ bloque, carga, contexto, resaltado, alResaltar,
               ...opciones.map((o) => {
                 const c = celdaDeLaParte(p, o, s.codigo);
                 const b = c ? baseDeCelda(s, c.denominador) : null;
-                return publicable(c) ? `${formatoPorcentaje(c.valor)}${b ? `, ${b}` : ""}` : "sin cifra";
+                return publicable(c) ? `${formatoPorcentaje(c.valor)}${b ? `, ${b}` : ""}` : escrituraDeCelda(c, p.resultado, contexto.minimo, formatoPorcentaje).lector;
               }),
             ]),
           );

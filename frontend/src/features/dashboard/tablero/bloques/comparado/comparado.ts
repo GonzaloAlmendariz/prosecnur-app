@@ -14,7 +14,7 @@
  */
 
 import { formatoCasos } from "../../modelo/formato";
-import type { Aviso, Bloque, Celda, MinimoCasos, Resultado } from "../../modelo/tipos";
+import type { Aviso, Bloque, Celda, MinimoCasos, Resultado, SinRespuestaEnCruce } from "../../modelo/tipos";
 import { filasDeBarras } from "../Barras";
 import { situacionDelResultado } from "../causas";
 import { filasConGrupos, ID_OTROS } from "../grupos";
@@ -58,6 +58,11 @@ export type DatosComparados = {
    * una tabla de varias preguntas (M3) y los casos sin respuesta en la pregunta de comparar (M13).
    */
   notas?: string[];
+  /**
+   * Los casos sin respuesta en la pregunta de comparar tal como los cuenta el motor (F3), copiados del cruce; ausente
+   * en un paquete anterior y en las comparaciones que se piden grupo por grupo.
+   */
+  sinRespuestaEnCruce?: SinRespuestaEnCruce;
 };
 
 const TIPOS_DE_OPCIONES = new Set<string>(["barras", "multiple", "ranking", "tabla"]);
@@ -146,20 +151,27 @@ export function armarComparado(r: Resultado, total: Resultado | null, original: 
     total: total ? { rotulo: total.corte.length ? "Total con el filtro" : "Total del estudio", base: total.base } : null,
     resultadoTotal: total,
     todos: segmentosDe(r),
+    ...(r.sin_respuesta_en_cruce ? { sinRespuestaEnCruce: r.sin_respuesta_en_cruce } : {}),
   };
 }
 
 /**
  * Casos que no respondieron la pregunta de comparar (revisión metodológica del 2026-11-24, M13): por eso los grupos
- * no suman el Total. El número que trae el aviso de dos bases (`sin_respuesta`) o, sin él, el que se deduce de las
- * bases que el gráfico ya muestra (Total menos la suma de los grupos). `null` cuando no se puede decir así:
+ * no suman el Total. Si el cruce trae `sin_respuesta_en_cruce` (F3), manda el motor: su número si es publicable y
+ * mayor que cero; si está suprimido o no se cuenta, ninguna nota, aunque las bases a la vista dieran otra cosa.
+ *
+ * Sin ese campo (un paquete anterior o una comparación pedida grupo por grupo), la regla de antes: el número que trae
+ * el aviso de dos bases (`sin_respuesta`) o, sin él, el que se deduce de las bases que el gráfico ya muestra (Total
+ * menos la suma de los grupos). `null` cuando no se puede decir así:
  * - el Total o algún grupo sin base, o un grupo con rango de bases (varias preguntas);
  * - grupos con casos que no se dibujan (tope de 12 o elección del lector): la suma está incompleta;
  * - un promedio de escala (su base cuenta solo respuestas sustantivas, con otra regla que el Total);
  * - sin el aviso, si los grupos no suman el Total por otra causa que el motor avisa (otra base, valores sin columna).
  * Resta dos bases publicadas para decir un hueco; no es una cifra del gráfico.
  */
-export function casosSinRespuestaDeComparar(datos: Pick<DatosComparados, "grupos" | "total" | "fuera" | "escala">, avisos: readonly Aviso[]): number | null {
+export function casosSinRespuestaDeComparar(datos: Pick<DatosComparados, "grupos" | "total" | "fuera" | "escala" | "sinRespuestaEnCruce">, avisos: readonly Aviso[]): number | null {
+  const motor = datos.sinRespuestaEnCruce;
+  if (motor) return motor.estado === "publicable" && motor.casos !== null && motor.casos > 0 ? motor.casos : null;
   const dos = avisos.find((a) => a.codigo === "grupos_sobre_otra_base");
   if (dos) return typeof dos.sin_respuesta === "number" && dos.sin_respuesta > 0 ? dos.sin_respuesta : null;
   if (avisos.some((a) => a.codigo === "segmento_sin_columna")) return null;

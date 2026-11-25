@@ -19,7 +19,8 @@ import { tonoSegmento, type Interaccion } from "../Cruce";
 import { atenuada, useDetalleDelBloque } from "../detalleDelBloque";
 import { EstadoVacio } from "../estados";
 import { dibujable, posicionEnEscala, type EscalaDelIndicador } from "../indicador";
-import { tramosDelContorno } from "../Radar";
+import { RotulosDeAnillos, tramosDelContorno } from "../Radar";
+import { escalaDelRadar } from "../topeDelRadar";
 import { TablaEquivalente } from "../Tabla";
 import type { BateriaComparada } from "./bateria";
 import { celdaDe, type DatosComparados } from "./comparado";
@@ -55,8 +56,12 @@ function Contorno({ vals, clase, estilo, grupo }: { vals: readonly (number | nul
   );
 }
 
-function Dibujo({ r, datos, contexto, ia, escala }: { r: Resultado; datos: DatosComparados; contexto: ContextoDeBloque; ia: Interaccion; escala: EscalaDelIndicador }) {
+function Dibujo({ r, datos, contexto, ia, escala: deLaPregunta }: { r: Resultado; datos: DatosComparados; contexto: ContextoDeBloque; ia: Interaccion; escala: EscalaDelIndicador }) {
   const n = datos.filas.length;
+  // En porcentaje, de 0 al escalón que alcanza a la mayor cifra del Total y de todos los grupos (`topeDelRadar.ts`):
+  // un solo tope para que los contornos se comparen sobre la misma escala.
+  const todas = [...datos.filas.map((f) => f.total), ...datos.grupos.flatMap((s) => datos.filas.map((f) => celdaDe(r, f.codigo, s.codigo, f.etiqueta)))];
+  const escala = escalaDelRadar(deLaPregunta, todas.filter((c): c is Celda => !!c && dibujable(c)).map((c) => c.valor ?? 0));
   const total = posiciones(datos.filas.map((f) => f.total), escala);
   return (
     <span className="tb-rsup-marco">
@@ -80,6 +85,7 @@ function Dibujo({ r, datos, contexto, ia, escala }: { r: Resultado; datos: Datos
           ))}
           <Contorno vals={total} clase="tb-rsup-serie is-total" grupo="total" />
         </svg>
+        <RotulosDeAnillos escala={escala} porcentaje={deLaPregunta.tipo === "proporcion"} n={n} radio={RADIO} />
         {datos.filas.map((f, i) => {
           const p = punto(i, n, 1.16);
           const c = Math.cos(angulo(i, n));
@@ -95,8 +101,6 @@ function Dibujo({ r, datos, contexto, ia, escala }: { r: Resultado; datos: Datos
   );
 }
 
-const textoDeValor = (c: Celda | null | undefined, escala: EscalaDelIndicador): string =>
-  c && dibujable(c) ? (escala.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoPorcentaje(c.valor)) : "sin cifra";
 
 export type RadarSuperpuestoProps = BloqueProps & { bateria: BateriaComparada };
 
@@ -113,7 +117,7 @@ export function RadarSuperpuesto({ bloque, carga, contexto, resaltado, alResalta
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
           const eq = {
             columnas: ["Eje", ...(datos.total ? [encabezadoDeGrupo({ etiqueta: datos.total.rotulo, base: datos.total.base })] : []), ...datos.grupos.map(encabezadoDeGrupo)],
-            filas: datos.filas.map((f) => [f.etiqueta, ...(datos.total ? [textoDeValor(f.total, escala)] : []), ...datos.grupos.map((s) => textoDeValor(celdaDe(r, f.codigo, s.codigo, f.etiqueta), escala))]),
+            filas: datos.filas.map((f) => [f.etiqueta, ...(datos.total ? [textoDeLaFila(f.total, datos.resultadoTotal ?? r, datos, contexto).lector] : []), ...datos.grupos.map((s) => textoDeLaFila(celdaDe(r, f.codigo, s.codigo, f.etiqueta), r, datos, contexto).lector)]),
           };
           return (
             <>
@@ -142,12 +146,12 @@ export function RadarSuperpuesto({ bloque, carga, contexto, resaltado, alResalta
                         <span className="tb-rsup-eje-rot" title={f.etiqueta}>
                           {f.etiqueta}
                         </span>
-                        <span className="tb-rsup-num is-total">{f.total ? <Cifra texto={tt.texto} /> : null}</span>
+                        <span className="tb-rsup-num is-total">{f.total ? <Cifra texto={tt.texto} lector={tt.lector} /> : null}</span>
                         {datos.grupos.map((s) => {
                           const t = textoDeLaFila(celdaDe(r, f.codigo, s.codigo, f.etiqueta), r, datos, contexto);
                           return (
                             <b key={s.codigo} className={`tb-rsup-num${s.chica ? " is-chica" : ""}`} title={t.causa ?? undefined}>
-                              <Cifra texto={t.texto} />
+                              <Cifra texto={t.texto} lector={t.lector} />
                             </b>
                           );
                         })}

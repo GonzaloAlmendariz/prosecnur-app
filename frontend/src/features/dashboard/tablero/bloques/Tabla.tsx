@@ -17,7 +17,7 @@
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos";
-import { leerFormato } from "../modelo/formatoBloque";
+import { leerFormato, ordenarCeldas, type OrdenDeFilas } from "../modelo/formatoBloque";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "./causas";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
@@ -41,10 +41,12 @@ export function porcentajeDeCelda(c: Celda | undefined, r: Resultado, decimales:
   return causaCortaDeFila(c, r, contexto.minimo);
 }
 
-function TablaDeUnaPregunta({ r, decimales, contexto, variable }: { r: Resultado; decimales: number; contexto: ContextoDeBloque; variable: string | null }) {
+function TablaDeUnaPregunta({ r, decimales, contexto, variable, orden }: { r: Resultado; decimales: number; contexto: ContextoDeBloque; variable: string | null; orden: OrdenDeFilas }) {
   const multiple = r.medida === "multiple";
-  // La columna de casos solo existe si R los manda (`mostrar_casos` o conteos de modo estricto; sección 11).
-  const filas = [...filasConGrupos(r).opciones, ...filasConGrupos(r).resumen];
+  // La columna de casos solo existe si R los manda (`mostrar_casos` o conteos de modo estricto; sección 11). Las
+  // opciones van en el orden del formato, como en las barras; los resúmenes, al final.
+  const { opciones, resumen } = filasConGrupos(r);
+  const filas = [...ordenarCeldas(opciones, orden, situacionDelResultado(r) === "conteos"), ...resumen];
   const conCasos = filas.some((c) => c.n !== null);
   return (
     // Filas del cuerpo más la cabecera y la base: con ellas la hoja reparte el alto de la caja hasta un tope por fila.
@@ -148,7 +150,7 @@ function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque
 }
 
 export function Tabla({ bloque, carga, contexto }: BloqueProps) {
-  const decimales = leerFormato(bloque.aspecto).decimales;
+  const { decimales, orden } = leerFormato(bloque.aspecto);
   const r = carga.estado === "listo" ? carga.resultado : null;
   const lectura = r ? partesDe(bloque, r) : null;
   // Varias preguntas: el rango de sus bases. Una sola: la misma base que llevan Barras y Dona al pie.
@@ -183,7 +185,7 @@ export function Tabla({ bloque, carga, contexto }: BloqueProps) {
         if (situacionDelResultado(una) === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(una)} causa={causaDelResultado(una, contexto.minimo)} />;
         return (
           <>
-            <TablaDeUnaPregunta r={una} decimales={decimales} contexto={contexto} variable={lectura.partes[0].clave || null} />
+            <TablaDeUnaPregunta r={una} decimales={decimales} contexto={contexto} variable={lectura.partes[0].clave || null} orden={orden} />
             <LeyendaDeEstados texto={leyenda || null} />
           </>
         );

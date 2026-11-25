@@ -10,24 +10,25 @@
 
 import type { CSSProperties } from "react";
 import type { BloqueProps } from "../../modelo/contratoVista";
-import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../../modelo/formato";
-import type { Celda } from "../../modelo/tipos";
+import { formatoCasos } from "../../modelo/formato";
+import type { Celda, Resultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { textoDeBase } from "../causas";
 import { EstadoVacio } from "../estados";
 import { dibujable, posicionEnEscala, type EscalaDelIndicador } from "../indicador";
-import { tramosDelContorno } from "../Radar";
+import { RotulosDeAnillos, tramosDelContorno } from "../Radar";
+import { escalaDelRadar } from "../topeDelRadar";
 import { TablaEquivalente } from "../Tabla";
 import type { BateriaComparada } from "./bateria";
 import { celdaDe } from "./comparado";
 import { PanelesPorGrupo, type PanelDeGrupo } from "./PanelesPorGrupo";
-import { NotasDelComparado } from "./piezas";
+import { Cifra, NotasDelComparado } from "./piezas";
+import { textoDeLaFila } from "./TablaComparada";
 import "./radar.css";
 
 const RADIO = 34;
 const angulo = (i: number, n: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
 const punto = (i: number, n: number, f: number) => ({ x: 50 + Math.cos(angulo(i, n)) * RADIO * f, y: 50 + Math.sin(angulo(i, n)) * RADIO * f });
-const texto = (c: Celda | null | undefined, e: EscalaDelIndicador): string => (c && dibujable(c) ? (e.tipo === "promedio" ? formatoDecimal(c.valor, 2) : formatoPorcentaje(c.valor)) : "");
 
 function Contorno({ vals, clase }: { vals: readonly (number | null)[]; clase: string }) {
   const n = vals.length;
@@ -40,10 +41,18 @@ export type RadarPanelesProps = BloqueProps & { bateria: BateriaComparada; ancho
 
 export function RadarPaneles({ bloque, carga, contexto, bateria, ancho }: RadarPanelesProps) {
   const crudo = carga.estado === "listo" ? carga.resultado : null;
-  const { datos, r, escala } = bateria;
+  const { datos, r, escala: deLaPregunta } = bateria;
   const n = datos.filas.length;
+  // Un solo tope para el Total y todos los paneles (`topeDelRadar.ts`): los radares se comparan sobre la misma escala.
+  const todas = [...datos.filas.map((f) => f.total), ...datos.grupos.flatMap((s) => datos.filas.map((f) => celdaDe(r, f.codigo, s.codigo, f.etiqueta)))];
+  const escala = escalaDelRadar(deLaPregunta, todas.filter((c): c is Celda => !!c && dibujable(c)).map((c) => c.valor ?? 0));
   const posicion = (c: Celda | null | undefined) => (c && dibujable(c) ? posicionEnEscala(c.valor, escala) : null);
   const total = datos.filas.map((f) => posicion(f.total));
+  /** La cifra de un eje como la escribe la tabla comparada: el guion y su causa si no se publica. */
+  const cifraDeFila = (c: Celda | null | undefined, de: Resultado) => {
+    const t = textoDeLaFila(c, de, datos, contexto);
+    return <Cifra texto={t.texto} lector={t.lector} />;
+  };
   const paneles: PanelDeGrupo[] = datos.grupos.map((s) => {
     const celdas = datos.filas.map((f) => celdaDe(r, f.codigo, s.codigo, f.etiqueta));
     return {
@@ -66,6 +75,7 @@ export function RadarPaneles({ bloque, carga, contexto, bateria, ancho }: RadarP
               <Contorno vals={total} clase="tb-rsup-serie is-total is-tenue" />
               <Contorno vals={celdas.map(posicion)} clase={`tb-rsup-serie is-panel${s.chica ? " is-chica" : ""}`} />
             </svg>
+            <RotulosDeAnillos escala={escala} porcentaje={deLaPregunta.tipo === "proporcion"} n={n} radio={RADIO} />
             {/* El nombre de cada eje alrededor del dibujo, como en el prototipo (`telar`, con rótulos). */}
             {datos.filas.map((f, i) => {
               const p = punto(i, n, 1.2);
@@ -85,8 +95,10 @@ export function RadarPaneles({ bloque, carga, contexto, bateria, ancho }: RadarP
                 <span className="tb-rpan-rot" title={f.etiqueta}>
                   {f.etiqueta}
                 </span>
-                <span className="tb-rpan-num is-total">{texto(f.total, escala)}</span>
-                <b className={`tb-rpan-num${s.chica ? " is-chica" : ""}`}>{texto(celdas[i], escala)}</b>
+                <span className="tb-rpan-num is-total">{f.total ? cifraDeFila(f.total, datos.resultadoTotal ?? r) : null}</span>
+                <b className={`tb-rpan-num${s.chica ? " is-chica" : ""}`}>
+                  {cifraDeFila(celdas[i], r)}
+                </b>
               </span>
             ))}
           </span>
@@ -96,7 +108,7 @@ export function RadarPaneles({ bloque, carga, contexto, bateria, ancho }: RadarP
   });
   const eq = {
     columnas: ["Eje", ...(datos.total ? [datos.total.rotulo] : []), ...datos.grupos.map((s) => s.etiqueta)],
-    filas: datos.filas.map((f) => [f.etiqueta, ...(datos.total ? [texto(f.total, escala) || "sin cifra"] : []), ...datos.grupos.map((s) => texto(celdaDe(r, f.codigo, s.codigo, f.etiqueta), escala) || "sin cifra")]),
+    filas: datos.filas.map((f) => [f.etiqueta, ...(datos.total ? [textoDeLaFila(f.total, datos.resultadoTotal ?? r, datos, contexto).lector] : []), ...datos.grupos.map((s) => textoDeLaFila(celdaDe(r, f.codigo, s.codigo, f.etiqueta), r, datos, contexto).lector)]),
   };
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={crudo ? textoDeBase(crudo) : null} avisos={crudo?.avisos}>

@@ -26,7 +26,11 @@ export function conRespuestas(c: Celda): boolean {
   return c.n !== null ? c.n > 0 : (c.valor ?? 0) > 0;
 }
 
-/** Peso de una celda publicada para elegir la mayor: sus casos si viajan, si no su porcentaje (misma base). */
+/**
+ * Peso de una celda publicada para elegir la mayor: su valor publicado, el que se dibuja (el porcentaje, ponderado si
+ * el estudio pondera). Los casos sin ponderar no deciden: con ponderación darían otra opción según viajen o no
+ * (revisión de contratos, K3).
+ */
 export function pesoDeCelda(c: Celda): number {
-  return c.n ?? c.valor ?? 0;
+  return c.valor ?? 0;
 }

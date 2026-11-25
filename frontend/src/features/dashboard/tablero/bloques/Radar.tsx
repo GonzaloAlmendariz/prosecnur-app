@@ -55,12 +55,13 @@ const punto = (i: number, n: number, f: number) => ({ x: 50 + Math.cos(angulo(i,
  * El valor de cada anillo, sobre el anillo, a medio camino entre el último eje y el primero (arriba a la izquierda,
  * lejos del nombre del eje de arriba): así se lee el tope del dibujo sin consultar la lista.
  */
-function RotulosDeAnillos({ escala, porcentaje, n }: { escala: EscalaDelIndicador; porcentaje: boolean; n: number }) {
+export function RotulosDeAnillos({ escala, porcentaje, n, radio = RADIO }: { escala: EscalaDelIndicador; porcentaje: boolean; n: number; radio?: number }) {
+  const en = (i: number, f: number) => ({ x: 50 + Math.cos(angulo(i, n)) * radio * f, y: 50 + Math.sin(angulo(i, n)) * radio * f });
   return (
     <>
       {rotulosDeLosAnillos(escala, porcentaje).map(({ f, texto }) => {
-        const a = punto(n - 1, n, f);
-        const b = punto(0, n, f);
+        const a = en(n - 1, f);
+        const b = en(0, f);
         const p = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
         return (
           <span key={f} className="tb-radar-anillo-rot" aria-hidden="true" style={{ left: `${p.x}%`, top: `${p.y}%` }}>

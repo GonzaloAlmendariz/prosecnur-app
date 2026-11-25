@@ -45,6 +45,8 @@
 }
 .tb-tabla-cmp td.is-num { padding: 0 4px; text-align: right; font-size: calc(1.05 * var(--pulso-type-body-size)); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-tabla-cmp td.is-num.is-total { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); }
+/* El guion de una celda sin cifra, alineado con las cifras de su columna. */
+.tb-tabla-cmp td.is-num > .tb-guion { display: inline-block; vertical-align: middle; }
 .tb-tabla-cmp td.is-num.is-chica { font-weight: var(--pulso-weight-regular); }
 /* Escalones de letra de las cifras con muchos grupos (`data-escalon`, `anchoDeTabla.ts`): de 1.05 a 0.95 y 0.86 del
    cuerpo, con menos aire entre columnas. Los nombres de grupo bajan con ellas. */

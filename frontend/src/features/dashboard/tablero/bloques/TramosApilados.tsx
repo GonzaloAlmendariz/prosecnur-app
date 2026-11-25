@@ -55,7 +55,9 @@ export function cifraCabeEnTramo(anchoTramo: number, anchoTexto: number, margen 
 
 /**
  * Las cifras que no caben en su tramo (por posición): mide la pista y el texto de cada cifra al montar, al cambiar
- * los tramos y al cambiar el ancho de la pista. La cifra oculta sigue en el título del tramo y en la tabla equivalente.
+ * los tramos, al cambiar el ancho de la pista y al cambiar el tamaño de una cifra (la letra sigue al alto de la fila,
+ * que cambia cuando entran o salen grupos sin volver a montar el gráfico). La cifra oculta sigue en el título del
+ * tramo y en la tabla equivalente.
  */
 function useCifrasQueNoCaben(pista: RefObject<HTMLSpanElement | null>, textoDeCifras: string, lim: readonly { desde: number; hasta: number }[]): ReadonlySet<number> {
   const [fuera, setFuera] = useState<ReadonlySet<number>>(() => new Set());
@@ -79,6 +81,7 @@ function useCifrasQueNoCaben(pista: RefObject<HTMLSpanElement | null>, textoDeCi
     if (typeof ResizeObserver === "undefined") return undefined;
     const ro = new ResizeObserver(medir);
     ro.observe(el);
+    el.querySelectorAll(":scope > .tb-tramo-cifra > .tb-tramo-cifra-txt").forEach((t) => ro.observe(t));
     return () => ro.disconnect();
   }, [pista, firma, textoDeCifras]);
   return fuera;

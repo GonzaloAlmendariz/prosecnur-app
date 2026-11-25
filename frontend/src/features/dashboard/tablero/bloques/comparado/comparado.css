@@ -21,8 +21,10 @@
 .tb-comparado-chica-casos,
 .tb-escala-ley > li > .tb-comparado-chica-casos,
 .tb-calor-col > .tb-calor-base.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
-/* Una celda de un grupo chico lleva su cifra en peso normal: nunca el énfasis del mayor. */
+/* Una celda de un grupo chico lleva su cifra en peso normal: nunca el énfasis del mayor. Sobre la trama, la cifra lleva
+   el fondo y la tinta del rótulo sobre un área del mapa: se lee con 4.5 a 1 en cualquier tono y en los dos temas. */
 .tb-calor-celda.is-chica { font-weight: var(--pulso-weight-regular); }
+.tb-calor-celda.is-chica > .tb-calor-cifra { padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--tb-superficie) 90%, transparent); color: var(--tb-texto); }
 
 /* --- Barras pegadas: "Total 34.2 %" bajo cada respuesta y la raya del Total sobre sus barras --- */
 .tb-agrupada-cab { min-width: 0; display: flex; flex-direction: column; gap: 2px; }

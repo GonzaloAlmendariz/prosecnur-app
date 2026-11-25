@@ -43,7 +43,7 @@ export function interaccionDelComparado(bloque: BloqueProps["bloque"], resaltado
 /** Las cifras de los puntos en una tabla para el lector de pantalla: el Total y cada grupo. */
 function equivalenteDePuntos(r: Resultado, datos: DatosComparados, contexto: ContextoDeBloque) {
   const fmt = cifraDeFila(datos);
-  const texto = (c: Celda | null | undefined) => (publicable(c) ? fmt(c.valor) : (textoDeCifra(c ?? undefined, r, 1, contexto).texto ?? "sin cifra"));
+  const texto = (c: Celda | null | undefined) => (publicable(c) ? fmt(c.valor) : textoDeCifra(c ?? undefined, r, 1, contexto).lector);
   const filas = datos.filas.map((f) => [f.etiqueta, ...(datos.total ? [texto(f.total)] : []), ...datos.grupos.map((s) => texto(celdaDe(r, f.codigo, s.codigo, f.etiqueta)))]);
   const total = datos.total ? [encabezadoDeGrupo({ etiqueta: datos.total.rotulo, base: datos.total.base })] : [];
   return { columnas: ["Opción", ...total, ...datos.grupos.map(encabezadoDeGrupo)], filas };

@@ -234,9 +234,10 @@ describe("Dona", () => {
     const tonos = arcos.filter((a) => !a.classList.contains("is-otras")).map((a) => a.style.getPropertyValue("--tb-tono"));
     expect(new Set(tonos).size).toBe(7);
     expect(host.querySelectorAll(".tb-dona-arco.is-otras")).toHaveLength(1);
-    // Arco reunido: las cinco menores (8, 9, 10, 11 y 12), que suman 19 %.
+    // Arco reunido: las cinco menores (8, 9, 10, 11 y 12). Ocupa lo que ocupaban (19 %), pero no escribe esa suma: el
+    // navegador no suma cifras (K2); dice cuántas reúne y cada una sigue abajo con su cifra.
     const otras = host.querySelector(".tb-dona-otras");
-    expect(otras?.textContent).toBe(`Otras opciones19.0${E}%`);
+    expect(otras?.textContent).toBe("Otras opciones (5)");
     const filas = [...host.querySelectorAll(".tb-dona-ley > li:not(.tb-dona-otras)")];
     expect(filas).toHaveLength(12);
     expect(host.querySelectorAll(".tb-dona-ley > li.is-reunida")).toHaveLength(5);

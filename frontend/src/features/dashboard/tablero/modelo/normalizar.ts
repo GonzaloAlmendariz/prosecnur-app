@@ -143,6 +143,8 @@ import {
   type PaletasDeBase,
   type PorBase,
   type TableroLeido,
+  type EstadoDeSinRespuesta,
+  type SinRespuestaEnCruce,
 } from "./tipos";
 import { BASE_SIN_ESTUDIO } from "./bases";
 import { indiceDeEscenas, pasoDeEscena } from "./escenas";
@@ -1507,6 +1509,25 @@ export function normalizarResultado(x: unknown): Resultado | null {
     ...(comparadas.length ? { comparar_bases: comparadas } : {}),
     ...(esFicha ? { ficha: normFicha(o.ficha) } : {}),
     ...(esNulo(o.territorio) ? {} : { territorio: normTerritorioDelResultado(o.territorio) }),
+    ...(esNulo(o.sin_respuesta_en_cruce) ? {} : { sin_respuesta_en_cruce: normSinRespuestaEnCruce(o.sin_respuesta_en_cruce) }),
+  };
+}
+
+const ESTADOS_SIN_RESPUESTA = ["publicable", "suprimida", "no_se_cuenta"] as const;
+
+/**
+ * `sin_respuesta_en_cruce` de un cruce (F3). Fail-closed: un estado que esta versión no conoce se lee como
+ * `no_se_cuenta`, y solo un número publicable conserva sus casos.
+ */
+function normSinRespuestaEnCruce(x: unknown): SinRespuestaEnCruce {
+  const o = objeto(x, "sin_respuesta_en_cruce", forma);
+  const estado: EstadoDeSinRespuesta = deCatalogo(ESTADOS_SIN_RESPUESTA, o.estado) ?? "no_se_cuenta";
+  const casos = numeroONulo(o.casos);
+  return {
+    variable: textoODefecto(o.variable),
+    casos: estado === "publicable" && casos !== null && casos >= 0 ? casos : null,
+    estado,
+    motivo: estado === "publicable" ? null : textoONulo(o.motivo),
   };
 }
 

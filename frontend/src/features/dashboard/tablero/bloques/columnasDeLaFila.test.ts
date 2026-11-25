@@ -1,0 +1,39 @@
+/** Fila de cifras pareja: nunca tres arriba y una sola abajo (pendiente de los recorridos). */
+import { describe, expect, it } from "vitest";
+import { cifrasQueCaben, columnasDeLaFila } from "./columnasDeLaFila";
+
+const filas = (n: number, cabe: number) => {
+  const c = columnasDeLaFila(n, cabe);
+  return Array.from({ length: Math.ceil(n / c) }, (_, i) => Math.min(c, n - i * c));
+};
+
+describe("columnasDeLaFila", () => {
+  it("todas en una fila si caben", () => {
+    expect(filas(4, 4)).toEqual([4]);
+    expect(filas(6, 7)).toEqual([6]);
+  });
+  it("cuatro que no caben: 2 y 2, nunca 3 y 1", () => {
+    expect(filas(4, 3)).toEqual([2, 2]);
+    expect(filas(4, 2)).toEqual([2, 2]);
+  });
+  it("cinco: 3 y 2; seis: 3 y 3; siete: 4 y 3", () => {
+    expect(filas(5, 4)).toEqual([3, 2]);
+    expect(filas(5, 3)).toEqual([3, 2]);
+    expect(filas(6, 5)).toEqual([3, 3]);
+    expect(filas(7, 6)).toEqual([4, 3]);
+  });
+  it("ninguna sola colgando: si no hay reparto parejo, una por fila", () => {
+    for (let n = 2; n <= 8; n++) {
+      for (let cabe = 1; cabe <= 9; cabe++) {
+        const f = filas(n, cabe);
+        if (f.length > 1) expect(f[f.length - 1]).toBeGreaterThan(1 === f[0] ? 0 : 1);
+      }
+    }
+    expect(filas(3, 2)).toEqual([1, 1, 1]);
+  });
+  it("cuántas caben con su ancho mínimo", () => {
+    expect(cifrasQueCaben(527)).toBe(3);
+    expect(cifrasQueCaben(528)).toBe(4);
+    expect(cifrasQueCaben(40)).toBe(1);
+  });
+});

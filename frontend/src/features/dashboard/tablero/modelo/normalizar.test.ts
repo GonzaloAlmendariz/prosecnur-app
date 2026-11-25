@@ -660,6 +660,14 @@ describe("normalizarResultado", () => {
     expect(r?.partes).toEqual([]);
   });
 
+  it("conserva sin_respuesta_en_cruce del motor y solo un número publicable lleva casos (F3)", () => {
+    const leer = (x: unknown) => normalizarResultado({ ...RESULTADO_R, sin_respuesta_en_cruce: x })?.sin_respuesta_en_cruce;
+    expect(leer({ variable: "zona", casos: 10, estado: "publicable", motivo: null })).toEqual({ variable: "zona", casos: 10, estado: "publicable", motivo: null });
+    expect(leer({ variable: "zona", casos: 3, estado: "suprimida", motivo: "menos_del_minimo" })).toEqual({ variable: "zona", casos: null, estado: "suprimida", motivo: "menos_del_minimo" });
+    expect(leer({ variable: "zona", casos: 3, estado: "nuevo" })).toMatchObject({ casos: null, estado: "no_se_cuenta" });
+    expect(normalizarResultado(RESULTADO_R)).not.toHaveProperty("sin_respuesta_en_cruce");
+  });
+
   it("un bloque sin consulta (NULL de R como {}) no tiene resultado", () => {
     expect(normalizarResultado({})).toBeNull();
     expect(normalizarResultado(null)).toBeNull();

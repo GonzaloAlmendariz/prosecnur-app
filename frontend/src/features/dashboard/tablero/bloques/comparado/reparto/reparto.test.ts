@@ -143,7 +143,8 @@ describe("cada t de la lista es una lámina completa", () => {
     for (let k = 0; k <= 40; k += 1) {
       const t = k / 20;
       const g = geometriaDeLista({ ancho: 1066, u, anchoDeNombres: 70, anchoDeBases: 52, t });
-      expect(g.nombre + g.base + g.eje + g.cifra).toBeCloseTo(1066, 6);
+      // Lo que sobra en Tabla queda después de la cifra (`resto`), no entre la tabla y la tira.
+      expect(g.nombre + g.base + g.eje + g.cifra + g.resto).toBeCloseTo(1066, 6);
       expect(Math.min(g.opacidadDeBaseAlLado, g.opacidadDeBaseAbajo)).toBeLessThan(0.01);
       expect(tDesdeX(g.imanes, g.divisor)).toBeCloseTo(t, 6);
     }

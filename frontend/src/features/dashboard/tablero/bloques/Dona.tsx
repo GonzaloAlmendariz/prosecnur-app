@@ -20,7 +20,7 @@ import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefO
 import type { BloqueProps, Resaltado } from "../modelo/contratoVista";
 import { formatoCasos, formatoPorcentaje } from "../modelo/formato";
 import type { Celda, Resultado } from "../modelo/tipos";
-import { leerFormato } from "../modelo/formatoBloque";
+import { leerFormato, ordenarCeldas, type OrdenDeFilas } from "../modelo/formatoBloque";
 import { atenuada, useDetalleDelBloque } from "./detalleDelBloque";
 import { BloqueMarco, segunCarga } from "./BloqueMarco";
 import {
@@ -48,10 +48,19 @@ const GROSOR = 16;
 const tono = (contexto: BloqueProps["contexto"], variable: string | null, c: Celda, indice: number) =>
   ({ "--tb-tono": colorDeOpcion(contexto, variable, c.codigo) ?? TONOS_CATEGORICOS[tonoCategorico(indice)] }) as CSSProperties;
 
-/** Arcos del anillo: inicio y largo en porcentaje del contorno, solo de las opciones con cifra mayor que cero. */
-export function arcosDeLaDona(r: Resultado): { celda: Celda; i: number; desde: number; largo: number }[] {
+/**
+ * Las opciones en el orden del formato del bloque (`leerFormato(...).orden`, como las barras), cada una con su posición
+ * en el cuestionario (`i`): de ella salen su color y su clave, así que ordenar no le cambia el color a ninguna.
+ */
+export function opcionesEnOrden(r: Resultado, orden: OrdenDeFilas = "cuestionario"): { c: Celda; i: number }[] {
+  const opciones = filasConGrupos(r).opciones;
+  return ordenarCeldas(opciones, orden).map((c) => ({ c, i: opciones.indexOf(c) }));
+}
+
+/** Arcos del anillo, en el orden del formato: inicio y largo en porcentaje del contorno, de las opciones con cifra mayor que cero. */
+export function arcosDeLaDona(r: Resultado, orden: OrdenDeFilas = "cuestionario"): { celda: Celda; i: number; desde: number; largo: number }[] {
   let acumulado = 0;
-  return filasConGrupos(r).opciones.flatMap((celda, i) => {
+  return opcionesEnOrden(r, orden).flatMap(({ c: celda, i }) => {
     if (celda.estado !== "publicable" || celda.valor === null || celda.valor <= 0) return [];
     const largo = Math.min(100 - acumulado, celda.valor * 100);
     const arco = { celda, i, desde: acumulado, largo };
@@ -130,7 +139,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const r = carga.estado === "listo" ? carga.resultado : null;
   const situacion = situacionDelResultado(r);
   const aviso = r && situacion === "conteos" ? avisoDeConteos(r) : null;
-  const decimales = leerFormato(bloque.aspecto).decimales;
+  const { decimales, orden } = leerFormato(bloque.aspecto);
   const variable = bloque.consulta?.variables[0] ?? null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar, decimales);
   // Trama del arco "Otras opciones": un tono neutro con rayas, distinto de todos los de la paleta.
@@ -140,7 +149,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   // El reparto que se dibuja y, con otro filtro, el viaje de cada porción desde su largo anterior (por su código).
   const publicado = r && situacion === "publicable" ? r : null;
   const grupo = publicado
-    ? agruparDona(arcosDeLaDona(publicado), tonoCategorico, filasConGrupos(publicado).opciones.some((c) => !!colorDeOpcion(contexto, variable, c.codigo)))
+    ? agruparDona(arcosDeLaDona(publicado, orden), tonoCategorico, filasConGrupos(publicado).opciones.some((c) => !!colorDeOpcion(contexto, variable, c.codigo)))
     : null;
   const conocidos = useRef(new Map<string, ArcoDibujado>());
   const objetivo = (grupo?.arcos ?? []).map((a) => [claveDeViaje(a), a.largo] as const);
@@ -148,7 +157,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const viaje = useValoresQueViajan(objetivo, contexto.movimientoReducido, marco);
   const finales = new Map(objetivo);
   const centroDe = (res: Resultado) => {
-    const arcos = arcosDeLaDona(res);
+    const arcos = arcosDeLaDona(res, orden);
     const mayor = [...arcos].sort((a, b) => b.largo - a.largo)[0];
     const enFoco = resaltado && variable && resaltado.variable === variable ? arcos.find((a) => a.celda.codigo === resaltado.codigo) : undefined;
     return { enFoco, centro: enFoco ?? mayor };
@@ -161,13 +170,14 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
         if (situacion === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
         const { enFoco, centro } = centroDe(res);
-        const { opciones, resumen } = filasConGrupos(res);
+        const { resumen } = filasConGrupos(res);
+        const enOrden = opcionesEnOrden(res, orden);
         // Más opciones que tonos distintos: las menores se reúnen en un arco (solo el dibujo y su leyenda).
         const g = grupo ?? agruparDona([], tonoCategorico, false);
         // Reunidas: las del arco "Otras opciones" y, si lo hay, las que no tienen arco (sin cifra o en cero).
         const vaAOtras = (i: number) => g.reunidas.has(i) || (g.reunidas.size > 0 && !g.tonoDe.has(i));
-        const conservadas = opciones.map((c, i) => ({ c, i })).filter((o) => !vaAOtras(o.i));
-        const reunidas = opciones.map((c, i) => ({ c, i })).filter((o) => vaAOtras(o.i));
+        const conservadas = enOrden.filter((o) => !vaAOtras(o.i));
+        const reunidas = enOrden.filter((o) => vaAOtras(o.i));
         // Lo que se ve en este cuadro: el reparto final o, mientras viaja, el largo que lleva cada porción.
         const dibujados = arcosDelCuadro(viaje.orden, viaje.valores, conocidos.current);
         // Llamadas con la cifra de cada porción alrededor del anillo, cuando el marco deja sitio (prototipo). Cuáles
@@ -175,7 +185,8 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         const conLlamadas = caben(caja.w, caja.h) && g.arcos.length > 1;
         const radio = conLlamadas ? RADIO_CON_LLAMADAS : RADIO;
         const grosor = conLlamadas ? GROSOR_CON_LLAMADAS : GROSOR;
-        const llamadas = conLlamadas ? llamadasDeLaDona(dibujados, (a) => (finales.get(a.clave) ?? 0) >= MINIMO_CON_LLAMADA) : [];
+        // El arco reunido no lleva llamada: su cifra sería la suma de las reunidas, que el navegador no escribe.
+        const llamadas = conLlamadas ? llamadasDeLaDona(dibujados, (a) => a.clave !== "otras" && (finales.get(a.clave) ?? 0) >= MINIMO_CON_LLAMADA) : [];
         // Se comparan por la clave de su opción: las celdas del cuadro pueden venir de otro objeto del mismo resultado.
         const conCifraAlrededor = new Set(llamadas.map((l) => l.clave));
         const claveEnFoco = enFoco ? claveDeViaje({ clave: "", celda: enFoco.celda }) : null;
@@ -292,12 +303,12 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
               {reunidas.length ? (
                 <li className="tb-dona-otras" key="otras">
                   <i aria-hidden="true" />
-                  <span className="tb-dona-ley-rot">{ROTULO_OTRAS}</span>
-                  <b className={llamadas.some((l) => l.clave === "otras") ? "tb-solo-lector" : undefined}>{formatoPorcentaje(g.largoReunido / 100, decimales)}</b>
+                  {/* Sin porcentaje: sería una suma hecha en el navegador. Cada opción reunida sigue abajo con su cifra. */}
+                  <span className="tb-dona-ley-rot">{`${ROTULO_OTRAS} (${reunidas.length})`}</span>
                 </li>
               ) : null}
               {reunidas.map(({ c, i }) => fila(c, i, "is-reunida", null))}
-              {resumen.map((c, j) => fila(c, opciones.length + j, null, opciones.length + j))}
+              {resumen.map((c, j) => fila(c, enOrden.length + j, null, enOrden.length + j))}
             </ul>
             <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
           </div>

@@ -19,16 +19,17 @@ import { formatoCasos, formatoDecimal, formatoPorcentaje } from "../../modelo/fo
 import type { Celda, Resultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { encabezadoDeGrupo, tituloDeGrupo } from "../baseDeGrupo";
-import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, textoDeBase, tituloSinCifra } from "../causas";
+import { causaDelResultado, leyendaDeFilasSinCifra, textoDeBase, tituloSinCifra } from "../causas";
 import { resultadoSinCifra } from "./sinCifra";
 import { ANCHO_CON_CIFRA, categoriaDe, tonoOpcion, tonoSegmento, type Interaccion } from "../Cruce";
 import { atenuada, useDetalleDelBloque } from "../detalleDelBloque";
-import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "../estados";
+import { EstadoSinCifra, EstadoVacio, GuionSinCifra, LeyendaDeEstados } from "../estados";
 import { textoDeGruposSinCasos } from "../gruposSinCasos";
 import { RellenoAnimado } from "../animacion/RellenoAnimado";
 import { TablaEquivalente } from "../Tabla";
 import { TramosApilados } from "../TramosApilados";
 import { celdaDe, gruposDeTodos, type DatosComparados, type FilaComparada, type GrupoComparado } from "./comparado";
+import { escrituraDeCelda, type EscrituraDeCelda } from "./escrituraDeCelda";
 import "./comparado.css";
 
 /** Formas que dibuja este bloque. */
@@ -42,8 +43,14 @@ const publicable = (c: Celda | null | undefined): c is Celda & { valor: number }
 /** La cifra de una celda: el porcentaje o, en una batería o un radar de promedios, el promedio con dos decimales. */
 const cifraDe = (datos: Pick<DatosComparados, "escala">) => (v: number): string => (datos.escala?.tipo === "promedio" ? formatoDecimal(v, 2) : formatoPorcentaje(v));
 
-/** Lo que se escribe en una celda sin porcentaje: los casos (base insuficiente) o la causa corta. */
-const sinPorcentaje = (c: Celda | null | undefined, r: Resultado, contexto: ContextoDeBloque): string => (!c ? "" : c.estado === "base_insuficiente" ? formatoCasos(c.n) : causaCortaDeFila(c, r, contexto.minimo));
+/** La celda escrita como en todas las formas del comparado (`escrituraDeCelda`): cifra, casos o guion con su causa. */
+const escrita = (c: Celda | null | undefined, r: Resultado | null, contexto: ContextoDeBloque, fmt: (v: number) => string = formatoPorcentaje): EscrituraDeCelda =>
+  escrituraDeCelda(c, r, contexto.minimo, fmt);
+
+/** Lo escrito a la vista: la cifra, los casos o el guion. */
+function CeldaEscrita({ e }: { e: EscrituraDeCelda }) {
+  return e.visible !== null ? <>{e.visible}</> : <GuionSinCifra />;
+}
 
 function Casos({ base, chica }: { base: number | null; chica: boolean }) {
   return base !== null ? <small className={`tb-escala-ley-base${chica ? " tb-comparado-chica-casos" : ""}`}>{formatoCasos(base)}</small> : null;
@@ -120,7 +127,9 @@ function Pegadas({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCompara
                   </span>
                   {/* La raya del Total: donde terminaba la barra sin comparar. */}
                   {publicable(f.total) ? <i className="tb-comparado-raya" style={{ "--tb-total": Math.min(1, f.total.valor) } as CSSProperties} /> : null}
-                  <small>{publicable(c) ? formatoPorcentaje(c.valor) : sinPorcentaje(c, r, contexto)}</small>
+                  <small>
+                    <CeldaEscrita e={escrita(c, r, contexto)} />
+                  </small>
                 </span>
               );
             })}
@@ -131,8 +140,11 @@ function Pegadas({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCompara
   );
 }
 
-function FilaApilada({ nombre, base, chica, celdas, filas, contexto, ia, r, clase }: { nombre: string; base: number | null; chica: boolean; celdas: readonly (Celda | null | undefined)[]; filas: readonly FilaComparada[]; contexto: ContextoDeBloque; ia: Interaccion; r: Resultado | null; clase: string }) {
+function FilaApilada({ nombre, base, chica, celdas, filas, contexto, ia, r, rTexto, clase }: { nombre: string; base: number | null; chica: boolean; celdas: readonly (Celda | null | undefined)[]; filas: readonly FilaComparada[]; contexto: ContextoDeBloque; ia: Interaccion; r: Resultado | null; rTexto: Resultado | null; clase: string }) {
   const k = filas.length;
+  // Sin ningún tramo que dibujar (un grupo con base insuficiente), sus casos por respuesta, como la escala.
+  const escritas = celdas.map((c) => escrita(c, rTexto, contexto));
+  const conteos = celdas.every((c) => !publicable(c) || c.valor <= 0) && escritas.some((e) => e.visible !== null);
   return (
     <li className={`tb-cruce-fila ${clase}${chica ? " is-chica" : ""}`}>
       <span className="tb-cruce-rot">
@@ -141,6 +153,18 @@ function FilaApilada({ nombre, base, chica, celdas, filas, contexto, ia, r, clas
         </span>
         <Casos base={base} chica={chica} />
       </span>
+      {conteos ? (
+        <span className="tb-escala-pista is-conteo" data-qa-geometry-group="cruce-conteos" data-qa-geometry-contract="intrinsic" aria-hidden="true">
+          {filas.map((f, i) =>
+            escritas[i].visible !== null ? (
+              <span key={`${f.codigo ?? "x"}-${i}`} className="tb-escala-conteo" style={tonoOpcion(contexto, ia.variable, f.codigo, i, k).estilo} title={`${f.etiqueta}: ${escritas[i].visible}`}>
+                <i />
+                {escritas[i].visible}
+              </span>
+            ) : null,
+          )}
+        </span>
+      ) : (
       <TramosApilados
         grupoQa="cruce-tramos"
         tramos={filas.map((f, i) => {
@@ -159,6 +183,7 @@ function FilaApilada({ nombre, base, chica, celdas, filas, contexto, ia, r, clas
           };
         })}
       />
+      )}
     </li>
   );
 }
@@ -167,9 +192,9 @@ function Apiladas({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCompar
   const comun = { filas: datos.filas, contexto, ia };
   return (
     <ol className="tb-cruce tb-comparado-apiladas" style={{ "--tb-filas": datos.grupos.length + (datos.total ? 1 : 0) } as CSSProperties} data-qa-geometry-group="cruce-segmentos" data-qa-geometry-contract="intrinsic">
-      {datos.total ? <FilaApilada {...comun} r={null} nombre="Total" base={datos.total.base} chica={false} celdas={datos.filas.map((f) => f.total)} clase="is-total" /> : null}
+      {datos.total ? <FilaApilada {...comun} r={null} rTexto={datos.resultadoTotal ?? null} nombre="Total" base={datos.total.base} chica={false} celdas={datos.filas.map((f) => f.total)} clase="is-total" /> : null}
       {datos.grupos.map((s) => (
-        <FilaApilada key={s.codigo} {...comun} r={r} nombre={s.etiqueta} base={s.base} chica={s.chica} celdas={datos.filas.map((f) => celdaDe(r, f.codigo, s.codigo, f.etiqueta))} clase={atenuada(ia.resaltado, ia.segmento, s.codigo) ? "is-atenuado" : ""} />
+        <FilaApilada key={s.codigo} {...comun} r={r} rTexto={r} nombre={s.etiqueta} base={s.base} chica={s.chica} celdas={datos.filas.map((f) => celdaDe(r, f.codigo, s.codigo, f.etiqueta))} clase={atenuada(ia.resaltado, ia.segmento, s.codigo) ? "is-atenuado" : ""} />
       ))}
     </ol>
   );
@@ -178,17 +203,25 @@ function Apiladas({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCompar
 /** Intensidad de una celda del mapa de calor: la cifra contra la mayor del gráfico (geometría, como el largo de una barra). */
 const intensidad = (v: number, maximo: number): number => Math.round(12 + (maximo > 0 ? Math.min(1, v / maximo) : 0) * 88);
 
-function CeldaDeCalor({ c, maximo, r, contexto, ia, fila, grupo, clase = "", fmt = formatoPorcentaje }: { c: Celda | null | undefined; maximo: number; r: Resultado | null; contexto: ContextoDeBloque; ia: Interaccion; fila: FilaComparada; grupo: GrupoComparado | null; clase?: string; fmt?: (v: number) => string }) {
+function CeldaDeCalor({ c, maximo, r, rTexto, contexto, ia, fila, grupo, clase = "", fmt = formatoPorcentaje }: { c: Celda | null | undefined; maximo: number; r: Resultado | null; rTexto: Resultado | null; contexto: ContextoDeBloque; ia: Interaccion; fila: FilaComparada; grupo: GrupoComparado | null; clase?: string; fmt?: (v: number) => string }) {
   const chica = grupo?.chica ? " is-chica" : "";
   if (!publicable(c)) {
-    return <span className={`tb-calor-celda is-vacia${clase}${chica}`}>{c && r ? <small>{sinPorcentaje(c, r, contexto)}</small> : null}</span>;
+    const e = escrita(c, rTexto, contexto, fmt);
+    return (
+      <span className={`tb-calor-celda is-vacia${clase}${chica}`} title={e.causa ?? undefined}>
+        <small>
+          <CeldaEscrita e={e} />
+        </small>
+      </span>
+    );
   }
   const pct = intensidad(c.valor, maximo);
   const atenuado = atenuada(ia.resaltado, ia.variable, fila.codigo) || (grupo ? atenuada(ia.resaltado, ia.segmento, grupo.codigo) : false);
   const marca = r && grupo ? ia.marca({ celda: { ...c, etiqueta: `${fila.etiqueta}, ${grupo.etiqueta}` }, resultado: r, categoria: categoriaDe(ia, fila.codigo) }, false) : {};
   return (
     <span className={`tb-calor-celda${pct > 55 ? " is-oscura" : ""}${atenuado ? " is-atenuado" : ""}${clase}${chica}`} style={{ "--tb-calor": `${pct}%` } as CSSProperties} {...marca}>
-      {fmt(c.valor)}
+      {/* En su propio elemento: sobre la trama de un grupo chico lleva fondo propio y se lee en cualquier tono. */}
+      <span className="tb-calor-cifra">{fmt(c.valor)}</span>
     </span>
   );
 }
@@ -219,9 +252,9 @@ function Calor({ r, datos, contexto, ia }: { r: Resultado; datos: DatosComparado
           <span className="tb-calor-rot" title={f.etiqueta || undefined}>
             {f.etiqueta}
           </span>
-          {datos.total ? <CeldaDeCalor c={f.total} maximo={maximo} r={null} contexto={contexto} ia={ia} fila={f} grupo={null} clase=" is-total" fmt={cifraDe(datos)} /> : null}
+          {datos.total ? <CeldaDeCalor c={f.total} maximo={maximo} r={null} rTexto={datos.resultadoTotal ?? null} contexto={contexto} ia={ia} fila={f} grupo={null} clase=" is-total" fmt={cifraDe(datos)} /> : null}
           {datos.grupos.map((s) => (
-            <CeldaDeCalor key={s.codigo} c={celdaDe(r, f.codigo, s.codigo, f.etiqueta)} maximo={maximo} r={r} contexto={contexto} ia={ia} fila={f} grupo={s} fmt={cifraDe(datos)} />
+            <CeldaDeCalor key={s.codigo} c={celdaDe(r, f.codigo, s.codigo, f.etiqueta)} maximo={maximo} r={r} rTexto={r} contexto={contexto} ia={ia} fila={f} grupo={s} fmt={cifraDe(datos)} />
           ))}
         </div>
       ))}
@@ -239,7 +272,7 @@ function CalorGirado({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCom
         <Casos base={base} chica={grupo?.chica ?? false} />
       </span>
       {datos.filas.map((f, i) => (
-        <CeldaDeCalor key={`${f.codigo ?? "x"}-${i}`} c={celdas[i]} maximo={maximo} r={grupo ? r : null} contexto={contexto} ia={ia} fila={f} grupo={grupo} clase={clase} fmt={cifraDe(datos)} />
+        <CeldaDeCalor key={`${f.codigo ?? "x"}-${i}`} c={celdas[i]} maximo={maximo} r={grupo ? r : null} rTexto={grupo ? r : (datos.resultadoTotal ?? null)} contexto={contexto} ia={ia} fila={f} grupo={grupo} clase={clase} fmt={cifraDe(datos)} />
       ))}
     </div>
   );
@@ -269,8 +302,8 @@ function CalorGirado({ r, datos, contexto, ia }: { r: Resultado; datos: DatosCom
 /** Las cifras del comparado en una tabla para el lector de pantalla: el Total y cada grupo. */
 function equivalente(r: Resultado, datos: DatosComparados, contexto: ContextoDeBloque) {
   const fmt = cifraDe(datos);
-  const texto = (c: Celda | null | undefined, conR: boolean) => (publicable(c) ? fmt(c.valor) : conR ? sinPorcentaje(c, r, contexto) : "");
-  const filas = datos.filas.map((f) => [f.etiqueta, ...(datos.total ? [texto(f.total, false)] : []), ...datos.grupos.map((s) => texto(celdaDe(r, f.codigo, s.codigo, f.etiqueta), true))]);
+  const texto = (c: Celda | null | undefined, de: Resultado | null) => escrita(c, de, contexto, fmt).lector;
+  const filas = datos.filas.map((f) => [f.etiqueta, ...(datos.total ? [texto(f.total, datos.resultadoTotal ?? null)] : []), ...datos.grupos.map((s) => texto(celdaDe(r, f.codigo, s.codigo, f.etiqueta), r))]);
   const total = datos.total ? [encabezadoDeGrupo({ etiqueta: datos.total.rotulo, base: datos.total.base })] : [];
   return { columnas: ["Opción", ...total, ...datos.grupos.map(encabezadoDeGrupo)], filas };
 }

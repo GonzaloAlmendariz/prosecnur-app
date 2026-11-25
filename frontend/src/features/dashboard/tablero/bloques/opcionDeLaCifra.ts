@@ -70,7 +70,7 @@ function mayorOculta(t: Resultado, suprimir: number): boolean {
 
 /**
  * La más frecuente de un total: entre las opciones publicadas con respuestas y que son respuesta (no las no
- * sustantivas), la de más casos; en un empate, la primera en el orden del cuestionario.
+ * sustantivas), la de mayor valor publicado (`pesoDeCelda`); en un empate, la primera en el orden del cuestionario.
  */
 export function masFrecuenteDelTotal(t: Resultado, variable: string | null, contexto: Pick<ContextoDeLaOpcion, "minimo" | "listas">): { codigo: string } | { causa: string } {
   if (mayorOculta(t, contexto.minimo.suprimir)) return { causa: CAUSA_TOTAL_PROTEGIDO };

@@ -257,8 +257,9 @@ describe("mapa del valor anterior al nuevo", () => {
       return li ? [...(li.parentElement?.children ?? [])].indexOf(li) * 30 : 0;
     });
     const rect = vi.spyOn(HTMLElement.prototype, "getBoundingClientRect");
-    (HTMLElement.prototype as unknown as { animate: unknown }).animate = function (this: HTMLElement) {
-      animadas.push(this.getAttribute("data-ancla") ?? "");
+    // Solo los desplazamientos: la fila que baja lleva además su atenuado durante el cruce (`reordenAtenua.test.tsx`).
+    (HTMLElement.prototype as unknown as { animate: unknown }).animate = function (this: HTMLElement, cuadros: Keyframe[]) {
+      if (cuadros.some((c) => c.transform !== undefined)) animadas.push(this.getAttribute("data-ancla") ?? "");
       return {} as Animation;
     };
     pintar(Mapa, bMapa, mapa([["ate", "150103", 0.2], ["smp", "150135", 0.5], ["sjl", "150132", 0.8]]), { ...ctx(), geo });

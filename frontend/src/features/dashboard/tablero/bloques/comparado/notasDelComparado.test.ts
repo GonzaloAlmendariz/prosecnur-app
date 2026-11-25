@@ -9,7 +9,8 @@ import { describe, expect, it } from "vitest";
 import { bloqueDePrueba } from "../pruebaDeBloques";
 import type { Aviso, Celda, ParteDeResultado, Resultado } from "../../modelo/tipos";
 import { armarBateria } from "./bateria";
-import { casosSinRespuestaDeComparar, notaDeSinRespuesta, type DatosComparados } from "./comparado";
+import { armarComparado, casosSinRespuestaDeComparar, notaDeSinRespuesta, type DatosComparados } from "./comparado";
+import { normalizarResultado } from "../../modelo/normalizar";
 import { textoDeLaSustitucion } from "./porPartes";
 
 const celda = (c: Partial<Celda>): Celda => ({ codigo: null, etiqueta: "", segmento_codigo: null, segmento_etiqueta: null, valor: null, n: null, denominador: null, estado: "publicable", estado_crudo: null, valor_total: null, diferencia: null, ...c });
@@ -87,5 +88,70 @@ describe("la sustitución del cruce dice de qué es el porcentaje", () => {
   });
   it("con un promedio, solo la sustitución", () => {
     expect(textoDeLaSustitucion({ antes: "EDU", ahora: "ZONA" }, rotulo, false)).toBe("Partido por Zona en lugar de Nivel educativo.");
+  });
+});
+
+describe("F3: los casos sin respuesta los cuenta el motor (`sin_respuesta_en_cruce`)", () => {
+  const original = bloqueDePrueba("barras", { variables: ["P1"], cruce: "ZONA" });
+  /** Un cruce por Zona con tres grupos de 100, 100 y `ultimo` casos y una base de 300, tal como lo manda R. */
+  const cruceDeR = (ultimo: number, sinRespuesta?: unknown) =>
+    normalizarResultado({
+      medida: "cruce",
+      variables: ["P1"],
+      cruce: "ZONA",
+      corte: [],
+      ponderado: false,
+      escala: "proporcion",
+      orden_filas: "cuestionario",
+      proporciones_suman_uno: null,
+      base: 300,
+      avisos: [],
+      grupos: [],
+      celdas: (
+        [
+          ["a", "Norte", 100],
+          ["b", "Sur", 100],
+          ["c", "Centro", ultimo],
+        ] as const
+      ).flatMap(([s, e, b]) => [
+        { codigo: "1", etiqueta: "Sí", segmento_codigo: s, segmento_etiqueta: e, valor: 0.5, n: b / 2, denominador: b, estado: "publicable" },
+        { codigo: "2", etiqueta: "No", segmento_codigo: s, segmento_etiqueta: e, valor: 0.5, n: b / 2, denominador: b, estado: "publicable" },
+      ]),
+      ...(sinRespuesta === undefined ? {} : { sin_respuesta_en_cruce: sinRespuesta }),
+    });
+  const total = res({ base: 300, celdas: [celda({ codigo: "1", etiqueta: "Sí", valor: 0.5, n: 150, denominador: 300 }), celda({ codigo: "2", etiqueta: "No", valor: 0.5, n: 150, denominador: 300 })] });
+  const notaDe = (r: Resultado | null, avisos: Aviso[] = []) => {
+    if (!r) throw new Error("sin resultado");
+    const d = armarComparado(r, total, original, { insuficiente: 30 });
+    return casosSinRespuestaDeComparar(d, avisos);
+  };
+
+  it("publicable con casos: el número del motor (base 300, grupos 100, 100 y 90: 10)", () => {
+    expect(notaDe(cruceDeR(90, { variable: "ZONA", casos: 10, estado: "publicable", motivo: null }))).toBe(10);
+  });
+
+  it("el número del motor manda aunque la resta no se pudiera hacer", () => {
+    const r = cruceDeR(90, { variable: "ZONA", casos: 10, estado: "publicable", motivo: null });
+    expect(notaDe(r, [aviso({ codigo: "segmento_sin_columna" })])).toBe(10);
+  });
+
+  it("suprimida o que no se cuenta: sin nota, aunque la resta daría 3", () => {
+    expect(notaDe(cruceDeR(97, { variable: "ZONA", casos: null, estado: "suprimida", motivo: "menos_del_minimo" }))).toBeNull();
+    expect(notaDe(cruceDeR(97, { variable: "ZONA", casos: null, estado: "no_se_cuenta", motivo: "comparar_multiple" }))).toBeNull();
+    expect(notaDe(cruceDeR(97, { variable: "ZONA", casos: 0, estado: "publicable", motivo: null }))).toBeNull();
+  });
+
+  it("con el campo, el aviso de dos bases no cuenta aunque traiga su número (K11)", () => {
+    const dos = aviso({ codigo: "grupos_sobre_otra_base", base_total: 300, base_grupos: 297, sin_respuesta: 3 });
+    expect(notaDe(cruceDeR(97, { variable: "ZONA", casos: null, estado: "suprimida", motivo: "menos_del_minimo" }), [dos])).toBeNull();
+    expect(notaDe(cruceDeR(97), [dos])).toBe(3);
+  });
+
+  it("un estado que esta versión no conoce no se publica", () => {
+    expect(notaDe(cruceDeR(97, { variable: "ZONA", casos: 3, estado: "otro", motivo: null }))).toBeNull();
+  });
+
+  it("sin el campo (paquete anterior), la regla de antes: 300 menos 297", () => {
+    expect(notaDe(cruceDeR(97))).toBe(3);
   });
 });

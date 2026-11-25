@@ -137,7 +137,7 @@ export function Lista({ r, datos, cifras, decimales, contexto, ia, trama, repart
               {xt !== null ? <i className="tb-lista-total" style={{ left: pct(xt) }} /> : null}
             </span>
             <b className="tb-lista-cifra" title={t.causa ?? undefined}>
-              <Cifra texto={t.texto} />
+              <Cifra texto={t.texto} lector={t.lector} />
             </b>
           </div>
         );
