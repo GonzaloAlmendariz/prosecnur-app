@@ -9,13 +9,13 @@
 import type {
   CampanaCatalogo,
   CriterioDeSeries,
+  EfectoDeRecordatorio,
   EstadoMedicion,
   RecordatorioDeMedicion,
   ResultadoDeRecordatorio,
   ResultadoDeSerie,
   ResultadosMedicion,
   Serie,
-  VentanaDeRecordatorio,
   ViaDeEntrada,
 } from "../../../api/mailMedicion";
 import { SIN_CIFRA, formatoConteo } from "../../../lib/formatoNumero";
@@ -36,10 +36,55 @@ export function formatoOr(or: number | null | undefined): string {
   return or == null || !Number.isFinite(or) ? SIN_CIFRA : DOS.format(or);
 }
 
-/** "Razón de odds 1.32 a favor de 9:30 a. m."; sin brazo a favor, sólo la cifra. */
-export function textoOr(or: number | null | undefined, favor: string): string {
-  if (or == null || !Number.isFinite(or)) return "";
-  return favor ? `Razón de odds ${formatoOr(or)} a favor de ${favor}` : `Razón de odds ${formatoOr(or)}`;
+/** Valor p: "0.001", "< 0.001", "0.45". */
+export function formatoP(p: number | null | undefined): string {
+  if (p == null || !Number.isFinite(p)) return SIN_CIFRA;
+  if (p < 0.001) return "< 0.001";
+  return p < 0.1 ? p.toFixed(3) : p.toFixed(2);
+}
+
+const conSigno = (x: number) => `${x < 0 ? "\u2212" : "+"}${DOS.format(Math.abs(x))}`;
+
+/** "IC 95 %: +0.22 a +0.84" */
+export function textoIntervalo(li: number | null | undefined, ls: number | null | undefined): string {
+  if (li == null || ls == null || !Number.isFinite(li) || !Number.isFinite(ls)) return "";
+  return `IC 95 %: ${conSigno(li)} a ${conSigno(ls)}`;
+}
+
+/** "p = 0.001; p ajustado = 0.007" */
+export function textoP(p: number | null | undefined, pHolm?: number | null): string {
+  const f = (x: number) => (x < 0.001 ? "< 0.001" : `= ${formatoP(x)}`);
+  return [p != null && Number.isFinite(p) ? `p ${f(p)}` : "", pHolm != null && Number.isFinite(pHolm) ? `p ajustado ${f(pHolm)}` : ""]
+    .filter(Boolean).join("; ");
+}
+
+/** La hora con mayor tasa de un efecto orientado y lo que la supera, en puntos y en relativo. */
+export function ladoMayor(e: EfectoDeRecordatorio): { alta: string; baja: string; puntos: number | null; relativo: number | null; li: number | null; ls: number | null } {
+  const arriba = (e.dif ?? 0) >= 0;
+  const rel = e.relativo == null ? null : arriba ? e.relativo : 100 * (1 / (1 + e.relativo / 100) - 1);
+  return {
+    alta: arriba ? e.tarde : e.temprana,
+    baja: arriba ? e.temprana : e.tarde,
+    puntos: e.dif == null ? null : Math.abs(e.dif),
+    relativo: rel,
+    li: arriba ? e.li : e.ls == null ? null : -e.ls,
+    ls: arriba ? e.ls : e.li == null ? null : -e.li,
+  };
+}
+
+/** "a favor de 8:00 p. m. (tasa 26 % mayor)" */
+export function textoAFavor(e: EfectoDeRecordatorio): string {
+  const m = ladoMayor(e);
+  if (m.puntos == null) return "";
+  const rel = m.relativo == null || !Number.isFinite(m.relativo) ? "" : ` (tasa ${Math.round(m.relativo)} % mayor)`;
+  return `a favor de ${m.alta}${rel}`;
+}
+
+/** "0.53 puntos a favor de 8:00 p. m. (tasa 26 % mayor)" */
+export function textoDiferencia(e: EfectoDeRecordatorio): string {
+  const m = ladoMayor(e);
+  if (m.puntos == null) return "";
+  return `${DOS.format(m.puntos)} puntos ${textoAFavor(e)}`;
 }
 
 /** Horas hasta completar: "3.5 h"; bajo una hora, en minutos ("40 min"). */
@@ -54,12 +99,15 @@ export function nombreDeBrazo(nombre: string, hora: string, i: 0 | 1): string {
   return nombre.trim() || hora.trim() || `Brazo ${i + 1}`;
 }
 
-/** El veredicto de una ventana, dicho con el nombre del brazo. */
-export function veredictoDeVentana(v: Pick<VentanaDeRecordatorio, "ganador" | "completa" | "total">): { texto: string; tono: "gana" | "neutro" | "tendencia" } {
-  if (!v.total || v.total.veredicto === "sin_datos") return { texto: "Sin datos", tono: "neutro" };
-  if (!v.ganador || v.total.veredicto === "empate") return { texto: "Sin diferencia clara", tono: "neutro" };
-  if (!v.completa) return { texto: `Va ganando ${v.ganador}`, tono: "tendencia" };
-  return { texto: v.total.pocos_casos ? `Gana ${v.ganador} (pocos casos)` : `Gana ${v.ganador}`, tono: v.total.pocos_casos ? "tendencia" : "gana" };
+/**
+ * La píldora de un recordatorio: la hora con mayor tasa a 24 horas. En verde sólo con p ajustado por
+ * Holm menor que 0.05; mientras no pasan 24 horas, "por ahora". La evidencia va en cifras, no en rótulos.
+ */
+export function pildoraDeEfecto(e: EfectoDeRecordatorio | null | undefined): { texto: string; tono: "gana" | "neutro" | "tendencia" } {
+  if (!e || e.dif == null) return { texto: "Sin datos", tono: "neutro" };
+  const { alta } = ladoMayor(e);
+  if (!e.completa) return { texto: `Mayor tasa por ahora: ${alta}`, tono: "tendencia" };
+  return { texto: `Mayor tasa: ${alta}`, tono: e.p_holm != null && e.p_holm < 0.05 ? "gana" : "neutro" };
 }
 
 // ---- Cabecera de las pestañas -----------------------------------------------------------
@@ -84,16 +132,21 @@ export function cifrasDeFlujo(estado: EstadoMedicion): CifrasDeFlujo {
   };
 }
 
-/** Recordatorios comparados y el veredicto del último a 24 horas, para la cabecera de la prueba. */
-export function cifrasDeRecordatorios(r: ResultadosMedicion | null): { comparados: number | null; total: number; ganador: string | null } {
-  if (!r) return { comparados: null, total: 0, ganador: null };
+/** Recordatorios comparados y cuántos tienen p ajustado por Holm menor que 0.05, para la cabecera. */
+export function cifrasDeRecordatorios(r: ResultadosMedicion | null): { comparados: number | null; total: number; conAjuste: number | null } {
+  if (!r) return { comparados: null, total: 0, conAjuste: null };
   const comparables = r.recordatorios.filter((x) => x.comparable);
-  const ultimo = comparables[comparables.length - 1];
   return {
     comparados: comparables.length,
     total: r.recordatorios.length,
-    ganador: ultimo ? veredictoDeVentana(ultimo.ventanas.h24).texto : null,
+    conAjuste: comparables.length ? r.analisis.efectos.filter((e) => e.p_holm != null && e.p_holm < 0.05).length : null,
   };
+}
+
+/** El efecto de un recordatorio en una ventana, por su etiqueta. */
+export function efectoDe(r: ResultadosMedicion | null, etiqueta: string, ventana: "h24" | "h2" = "h24"): EfectoDeRecordatorio | null {
+  if (!r) return null;
+  return (ventana === "h24" ? r.analisis.efectos : r.analisis.efectos_2h).find((e) => e.etiqueta === etiqueta) ?? null;
 }
 
 // ---- Qué falta ----------------------------------------------------------------------------

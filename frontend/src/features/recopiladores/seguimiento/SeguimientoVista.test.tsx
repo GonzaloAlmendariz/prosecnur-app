@@ -151,6 +151,14 @@ function resultados(series: number): ResultadosMedicion {
       completas_previas: 5,
     },
     hora_del_dia: {}, atribucion: {}, dominios: [], conclusiones: [],
+    // El análisis del backend: efecto orientado (tasa de la hora más tarde menos la de la más temprana).
+    analisis: {
+      efectos: [{ etiqueta: "R3", temprana: "9:30 a. m.", tarde: "8:00 p. m.", pct_temprana: 4.44, pct_tarde: 3.31,
+                  dif: -1.13, li: -1.7, ls: -0.6, relativo: -25.4, p: 0.0001, p_holm: 0.0001, dmd: 0.5, completa: false }],
+      efectos_2h: [{ etiqueta: "R3", temprana: "9:30 a. m.", tarde: "8:00 p. m.", pct_temprana: 1.33, pct_tarde: 1.1,
+                     dif: -0.23, li: -0.5, ls: 0.04, relativo: -17, p: 0.09, p_holm: null, dmd: null, completa: true }],
+      franjas: [], franjas_publico: [], rendimiento: [],
+    },
   });
 }
 
@@ -247,17 +255,21 @@ describe("Prueba de horarios", () => {
     expect(html).toContain('value="Noche"');
     expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/horarios/recordatorios"');
     expect(html).toContain('data-qa-geometry-group="material-campo/correo/seguimiento/horarios/brazos" data-qa-geometry-contract="equal"');
-    // La tarjeta: 24 horas en grande con su base, 2 horas secundaria, diferencia, razón de odds, p y método.
+    // La tarjeta: 24 horas en grande con su base, 2 horas secundaria, la diferencia a favor de la hora mayor,
+    // su intervalo, p y p ajustado; sin rótulos verbales.
     expect(t).toContain("R3, lunes 16 de noviembre");
     expect(t).toContain("9:30 a. m. frente a 8:00 p. m., lunes");
     expect(t).toContain("Todavía no pasan 24 horas desde el envío.");
-    expect(html).toMatch(/rec-seg-veredicto is-tendencia is-grande">Va ganando 9:30 a\. m\./);
+    expect(html).toMatch(/rec-seg-veredicto is-tendencia is-grande">Mayor tasa por ahora: 9:30 a\. m\./);
     expect(t).toContain("4.44 %");
     expect(t).toContain("400 de 9,000 a 24 horas");
     expect(t).toContain("A 2 horas: 1.33 % (120 de 9,000)");
     expect(t).toContain("Noche");
-    expect(t).toContain("Diferencia: +1.13 pp, Razón de odds 1.36 a favor de 9:30 a. m., p < 0.001.");
-    expect(t).toContain("Método: Cochran-Mantel-Haenszel por público.");
+    expect(t).toContain("1.13 puntos");
+    expect(t).toContain("a favor de 9:30 a. m. (tasa 34 % mayor)");
+    expect(t).toContain("IC 95 %: +0.60 a +1.70; p < 0.001; p ajustado < 0.001; diferencia mínima detectable: 0.50 puntos.");
+    expect(t).toContain("A 2 horas: 0.23 puntos a favor de 9:30 a. m.; p = 0.090.");
+    expect(t).not.toMatch(/Gana|Va ganando|Sin diferencia clara|Razón de odds/);
     expect(html).toContain("<summary>Por público (2)</summary>");
     expect(t).toContain("Fuera de la comparación: Administrativos (solo recibió en el brazo Noche).");
     expect(t).toContain("Personas que no cuentan: 3 en los dos brazos, 12 ya habían completado.");
@@ -326,9 +338,9 @@ describe("Correo personal", () => {
     expect(t).toContain("12.0 %");
     expect(t).toContain("96 de 800");
     expect(t).toContain("16 de 200");
-    expect(t).toContain("+4.00 pp");
-    expect(t).toContain("Razón de odds 1.57 a favor de Correo personal, p = 0.03.");
-    expect(t).toContain("Método: Cochran-Mantel-Haenszel por público.");
+    expect(t).toContain("+4.00 puntos");
+    expect(t).toContain("Correo personal menos control: IC 95 %: +0.10 a +0.90; p = 0.030.");
+    expect(t).not.toContain("Razón de odds");
     expect(t).toContain("Por público (2)");
     expect(t).toContain("Por dónde entraron las completas del grupo con correo personal");
     expect(t).toContain("Correo institucional: 50 (52.1 %)");
@@ -419,7 +431,9 @@ describe("Flujo de respuesta", () => {
     expect(html).toContain("más a las 9 h (120)");
     expect(t).toContain("Comparación descriptiva");
     expect(t).toContain(AVISO_DESCRIPTIVO);
-    expect(t).toContain("1.14 a favor de Institucional");
+    // Como en el informe PDF: diferencia y valor p, sin razón de odds.
+    expect(t).toContain("Institucional frente a Serie 2 +0.54 puntos p = 0.03");
+    expect(t).not.toContain("Razón de odds");
     // La paleta de las series sale de los tokens de datos.
     expect(html).toContain("var(--pulso-data-brazo-a)");
     expect(html).not.toMatch(/#[0-9a-f]{6}/i);

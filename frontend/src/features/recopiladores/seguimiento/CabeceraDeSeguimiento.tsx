@@ -63,7 +63,7 @@ export function CabeceraDeSeguimiento({ pestana, titulo, detalle, icono }: {
   if (estado && pestana === "horarios") {
     // Los recordatorios comparados y el resultado salen de la medición de envíos (la misma lectura del paso 6).
     const r = cifrasDeRecordatorios(resultadosMedicion);
-    const c = { ...cifrasDeHorarios(estado, null), comparados: r.comparados, ganador: r.ganador };
+    const c = { ...cifrasDeHorarios(estado, null), comparados: r.comparados };
     // Sin asignación en la app, la importada (hecha fuera de la app) es la que vale.
     const importadas = estado.horario.sorteado_en ? 0 : medicion?.resumen.personas_en_prueba ?? 0;
     cifras = [
@@ -80,8 +80,11 @@ export function CabeceraDeSeguimiento({ pestana, titulo, detalle, icono }: {
         ...(c.conHora ? { avance: { valor: c.borradores, total: c.conHora, etiqueta: "Borradores creados" } } : { nota: "el plan todavía no tiene horas" }),
       },
       {
-        id: "ganador", rotulo: "Resultado", valor: <Texto>{c.ganador ?? "Sin resultados"}</Texto>,
-        ...(c.ganador?.startsWith("Gana ") ? { tono: "listo" as const, nota: "último recordatorio comparado, a 24 horas" } : {}),
+        // Como en el informe PDF: cuántos recordatorios tienen p ajustado por Holm menor que 0.05.
+        id: "ajuste", rotulo: "Con p ajustado menor que 0.05",
+        ...(r.conAjuste == null
+          ? { valor: <Texto>Sin resultados</Texto> }
+          : { valor: formatoConteo(r.conAjuste), de: r.comparados ?? 0, nota: "a 24 horas, ajuste de Holm" }),
       },
     ];
   }

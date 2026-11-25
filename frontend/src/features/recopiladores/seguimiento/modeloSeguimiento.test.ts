@@ -18,7 +18,6 @@ import {
   resumenDeEtiquetas,
   semillaDeHoy,
   tasaConBase,
-  textoDeVeredicto,
 } from "./modeloSeguimiento";
 import { resolverPestanaDeSeguimiento } from "./navegacionSeguimiento";
 
@@ -41,17 +40,10 @@ describe("cifras", () => {
   });
 
   it("la diferencia lleva signo y su intervalo", () => {
-    expect(formatoPuntos(3.1)).toBe("+3.10 pp");
-    expect(formatoPuntos(-12.25)).toBe("−12.3 pp");
-    expect(diferenciaConIntervalo({ dif_pp: 3.1, dif_li: -0.8, dif_ls: 5.4 })).toBe("+3.10 pp (IC 95 %: −0.80 a +5.40 pp)");
-    expect(diferenciaConIntervalo({ dif_pp: 3.1, dif_li: null, dif_ls: null })).toBe("+3.10 pp");
-  });
-
-  it("el veredicto nombra al brazo que gana y avisa los pocos casos", () => {
-    expect(textoDeVeredicto("A", "el grupo A (9:30 a. m.)", "el grupo B", false)).toBe("Gana el grupo A (9:30 a. m.)");
-    expect(textoDeVeredicto("B", "el correo personal", "el control", true)).toBe("Gana el control (pocos casos)");
-    expect(textoDeVeredicto("empate", "a", "b")).toBe("Sin diferencia clara");
-    expect(textoDeVeredicto("sin_datos", "a", "b")).toBe("Sin datos");
+    expect(formatoPuntos(3.1)).toBe("+3.10 puntos");
+    expect(formatoPuntos(-12.25)).toBe("−12.3 puntos");
+    expect(diferenciaConIntervalo({ dif_pp: 3.1, dif_li: -0.8, dif_ls: 5.4 })).toBe("+3.10 puntos (IC 95 %: −0.80 a +5.40 puntos)");
+    expect(diferenciaConIntervalo({ dif_pp: 3.1, dif_li: null, dif_ls: null })).toBe("+3.10 puntos");
   });
 
   it("semilla de hoy y hora del plan en minutos", () => {

@@ -11,7 +11,6 @@ import type {
   EstadoSeguimiento,
   FilaDeComparacion,
   FilaDelPlan,
-  ResultadoDeRonda,
   ResultadosDeHorario,
 } from "../../../api/mailSeguimiento";
 import { formatoConteo } from "../../../lib/formatoNumero";
@@ -58,8 +57,6 @@ export type CifrasDeHorarios = {
   recordatorios: number;
   borradores: number;
   conHora: number;
-  /** "Ganó 8:00 p. m.", "Sin diferencia clara" o `null` sin resultados comparables. */
-  ganador: string | null;
 };
 
 export function cifrasDeHorarios(estado: EstadoSeguimiento, resultados: ResultadosDeHorario | null): CifrasDeHorarios {
@@ -67,14 +64,12 @@ export function cifrasDeHorarios(estado: EstadoSeguimiento, resultados: Resultad
   const enPrueba = estado.campanas.filter((c) => h.campanas.includes(c.campaign_id));
   const conHora = h.plan.filter((f) => f.programado);
   const comparables = resultados?.rondas.filter((r) => r.comparable) ?? [];
-  const ultima = comparables[comparables.length - 1];
   return {
     personas: suma(enPrueba.map((c) => c.grupos.A + c.grupos.B)),
     comparados: resultados ? comparables.length : null,
     recordatorios: h.rondas.length,
     borradores: conHora.filter((f) => f.mailchimp_id).length,
     conHora: conHora.length,
-    ganador: ultima ? veredictoDeRonda(ultima).texto : null,
   };
 }
 
@@ -156,19 +151,6 @@ export function faltaDelPaso(id: IdDePaso, estado: EstadoSeguimiento): string {
 }
 
 // ---- Resultados -------------------------------------------------------------------------
-
-export type VeredictoDeRonda = { texto: string; tono: "gana" | "neutro" };
-
-/** "Ganó 8:00 p. m." en verde semántico; si no hay ganador, "Sin diferencia clara". */
-export function veredictoDeRonda(r: Pick<ResultadoDeRonda, "ganador" | "horaA" | "horaB" | "comparable" | "en_curso">): VeredictoDeRonda {
-  if (!r.comparable) return { texto: "Sin comparación", tono: "neutro" };
-  if (r.ganador === "A" || r.ganador === "B") {
-    const hora = r.ganador === "A" ? r.horaA : r.horaB;
-    const verbo = r.en_curso ? "Va ganando" : "Ganó";
-    return { texto: hora ? `${verbo} ${hora}` : `${verbo} el grupo ${r.ganador}`, tono: "gana" };
-  }
-  return { texto: "Sin diferencia clara", tono: "neutro" };
-}
 
 /**
  * Escala simétrica de los intervalos de una tabla, en puntos: el mayor valor

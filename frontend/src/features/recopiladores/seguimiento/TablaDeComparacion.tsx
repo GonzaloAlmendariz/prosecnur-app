@@ -1,7 +1,7 @@
 // Comparación A contra B por público, más el total: la tasa de cada brazo en
-// grande con "x de n" subordinado, la diferencia en puntos con su intervalo
-// dibujado (barra con el cero marcado y un punto del color del brazo que gana) y
-// el veredicto como chip. La usan la prueba de horarios (grupo A contra grupo B)
+// grande con "x de n" subordinado y la diferencia en puntos con su intervalo
+// dibujado (barra con el cero marcado; el punto toma el color del brazo cuando el
+// intervalo no incluye el cero). Sin rótulos de veredicto: la evidencia va en cifras. La usan la prueba de horarios (grupo A contra grupo B)
 // y el correo personal (correo personal contra control).
 
 import type { CSSProperties } from "react";
@@ -9,7 +9,7 @@ import type { CSSProperties } from "react";
 import type { FilaDeComparacion } from "../../../api/mailSeguimiento";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { diferenciaConIntervalo, formatoPct, formatoPuntos, tasaConBase, textoDeVeredicto } from "./modeloSeguimiento";
+import { diferenciaConIntervalo, formatoPct, formatoPuntos, tasaConBase } from "./modeloSeguimiento";
 import { escalaDeIntervalos, posicionEnEscala } from "./modeloTablero";
 
 type Props = {
@@ -58,37 +58,25 @@ export function TablaDeComparacion({ filas, total, nombreA, nombreB, ariaLabel, 
   ];
   const escala = escalaDeIntervalos(todas);
   const columnas: PulsoTableColumna<Fila>[] = [
-    { id: "publico", encabezado: "Público", ancho: 185, celda: (f) => (f.esTotal ? <b>{f.publico}</b> : f.publico) },
+    { id: "publico", encabezado: "Público", ancho: 190, celda: (f) => (f.esTotal ? <b>{f.publico}</b> : f.publico) },
     ...(conHoras ? [{
       id: "horas", encabezado: "Horas (A y B)", ancho: 190,
       celda: (f: Fila) => (f.horaA && f.horaB ? `${f.horaA} y ${f.horaB}` : ""),
     }] : []),
-    { id: "a", encabezado: nombreA, ancho: 160, tipo: "cifra", celda: (f) => <Tasa x={f.xA} n={f.nA} pct={f.pctA} brazo="a" />, valor: (f) => tasaConBase(f.xA, f.nA, f.pctA) },
-    { id: "b", encabezado: nombreB, ancho: 160, tipo: "cifra", celda: (f) => <Tasa x={f.xB} n={f.nB} pct={f.pctB} brazo="b" />, valor: (f) => tasaConBase(f.xB, f.nB, f.pctB) },
+    { id: "a", encabezado: nombreA, ancho: 155, tipo: "cifra", celda: (f) => <Tasa x={f.xA} n={f.nA} pct={f.pctA} brazo="a" />, valor: (f) => tasaConBase(f.xA, f.nA, f.pctA) },
+    { id: "b", encabezado: nombreB, ancho: 155, tipo: "cifra", celda: (f) => <Tasa x={f.xB} n={f.nB} pct={f.pctB} brazo="b" />, valor: (f) => tasaConBase(f.xB, f.nB, f.pctB) },
     {
-      id: "dif", encabezado: rotuloDiferencia, ancho: 290,
+      // Sin la columna de veredicto, la diferencia toma su ancho: 800 px declarados en total.
+      id: "dif", encabezado: rotuloDiferencia, ancho: 300,
       celda: (f) => (
         <span className="rec-seg-dif" title={diferenciaConIntervalo(f)}>
           <IntervaloDibujado fila={f} escala={escala} />
           <span className="rec-seg-dif-texto">
             <b>{formatoPuntos(f.dif_pp)}</b>
-            {f.dif_li != null && f.dif_ls != null ? <small>{formatoPuntos(f.dif_li).replace(" pp", "")} a {formatoPuntos(f.dif_ls)}</small> : null}
+            {f.dif_li != null && f.dif_ls != null ? <small>{formatoPuntos(f.dif_li).replace(" puntos", "")} a {formatoPuntos(f.dif_ls).replace(" puntos", "")}</small> : null}
           </span>
         </span>
       ),
-    },
-    {
-      id: "veredicto", encabezado: "Veredicto", ancho: 200,
-      celda: (f) => {
-        const texto = textoDeVeredicto(
-          f.veredicto,
-          conHoras ? (f.horaA || "el grupo A") : `el ${nombreA.toLocaleLowerCase("es-PE")}`,
-          conHoras ? (f.horaB || "el grupo B") : `el ${nombreB.toLocaleLowerCase("es-PE")}`,
-          f.pocos_casos,
-        );
-        const tono = f.veredicto === "A" || f.veredicto === "B" ? (f.pocos_casos ? "tendencia" : "gana") : "neutro";
-        return <span className={`rec-seg-veredicto is-${tono}`}>{texto}</span>;
-      },
     },
   ];
   return (

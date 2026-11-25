@@ -16,7 +16,6 @@ import type {
   Grupo,
   HorarioSeguimiento,
   ResultadoDeActualizacion,
-  Veredicto,
 } from "../../../api/mailSeguimiento";
 import { SIN_CIFRA, formatoConteo } from "../../../lib/formatoNumero";
 
@@ -43,27 +42,18 @@ export function conteoConPct(x: number, n: number): string {
   return `${formatoConteo(x)} (${formatoPct((100 * x) / n)})`;
 }
 
-/** Diferencia en puntos: "+3.10 pp"; con signo siempre, para leer quién va arriba. */
+/** Diferencia en puntos porcentuales: "+3.10 puntos"; con signo siempre, para leer quién va arriba. */
 export function formatoPuntos(pp: number | null | undefined): string {
   if (pp == null || !Number.isFinite(pp)) return SIN_CIFRA;
   const signo = pp > 0 ? "+" : pp < 0 ? "−" : "";
-  return `${signo}${(Math.abs(pp) < 10 ? DOS : UNO).format(Math.abs(pp))} pp`;
+  return `${signo}${(Math.abs(pp) < 10 ? DOS : UNO).format(Math.abs(pp))} puntos`;
 }
 
-/** "+3.10 pp (IC 95 %: +0.80 a +5.40)". */
+/** "+3.10 puntos (IC 95 %: +0.80 a +5.40 puntos)". */
 export function diferenciaConIntervalo(f: Pick<FilaDeComparacion, "dif_pp" | "dif_li" | "dif_ls">): string {
   if (f.dif_pp == null) return SIN_CIFRA;
   if (f.dif_li == null || f.dif_ls == null) return formatoPuntos(f.dif_pp);
-  return `${formatoPuntos(f.dif_pp)} (IC 95 %: ${formatoPuntos(f.dif_li).replace(" pp", "")} a ${formatoPuntos(f.dif_ls)})`;
-}
-
-/** El veredicto de una fila; cada brazo se nombra con su artículo ("el grupo A (8:00 p. m.)", "el control"). */
-export function textoDeVeredicto(v: Veredicto, nombreA: string, nombreB: string, pocosCasos = false): string {
-  const tendencia = pocosCasos ? " (pocos casos)" : "";
-  if (v === "A") return `Gana ${nombreA}${tendencia}`;
-  if (v === "B") return `Gana ${nombreB}${tendencia}`;
-  if (v === "empate") return "Sin diferencia clara";
-  return "Sin datos";
+  return `${formatoPuntos(f.dif_pp)} (IC 95 %: ${formatoPuntos(f.dif_li).replace(" puntos", "")} a ${formatoPuntos(f.dif_ls)})`;
 }
 
 const n = (v: number) => formatoConteo(v);

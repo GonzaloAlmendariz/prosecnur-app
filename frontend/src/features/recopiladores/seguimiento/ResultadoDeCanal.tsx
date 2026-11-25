@@ -19,7 +19,7 @@ import { PulsoInput } from "../../../components/PulsoInput";
 import { LoadingBlock } from "../../../components/States";
 import { formatoConteo, formatoDecimal } from "../../../lib/formatoNumero";
 import { BarChart3, Loader2, RefreshCw } from "../../../vendor/lucide-react";
-import { campanasDesde, kDeN, textoOr, tramosDeVia } from "./modeloMedicion";
+import { campanasDesde, kDeN, textoIntervalo, textoP, tramosDeVia } from "./modeloMedicion";
 import { aProgramado, fechaHoraLegible, formatoPct, formatoPuntos } from "./modeloSeguimiento";
 import { aFilaDeComparacion } from "./ResultadosPorRecordatorio";
 import { TablaDeComparacion } from "./TablaDeComparacion";
@@ -143,7 +143,8 @@ export function PruebaDeCanalVista({ canal: c }: { canal: PruebaDeCanal }) {
     );
   }
   const t = c.total;
-  const linea = [textoOr(c.or, c.or_favor), c.p_txt].filter(Boolean).join(", ");
+  // Como en el informe PDF: intervalo del 95 % y valor p, sin razón de odds ni rótulos.
+  const linea = t ? [textoIntervalo(t.dif_li, t.dif_ls), textoP(c.p)].filter(Boolean).join("; ") : "";
   return (
     <>
       <p className="rec-seg-nota">
@@ -170,11 +171,7 @@ export function PruebaDeCanalVista({ canal: c }: { canal: PruebaDeCanal }) {
           </div>
         </dl>
       ) : null}
-      {linea || c.metodo_txt ? (
-        <p className="rec-seg-lectura">
-          {linea ? `${linea}.` : ""}{c.metodo_txt ? ` Método: ${c.metodo_txt.replace(/\.$/, "")}.` : ""}
-        </p>
-      ) : null}
+      {linea ? <p className="rec-seg-lectura">Correo personal menos control: {linea}.</p> : null}
       {c.publicos.length > 1 && t ? (
         <details className="rec-med-detalle">
           <summary>Por público ({formatoConteo(c.publicos.length)})</summary>

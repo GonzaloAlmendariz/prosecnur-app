@@ -1,16 +1,17 @@
 // Prueba de horarios > Resultados por recordatorio (medición de envíos): por
-// brazo, el porcentaje que completó a 24 horas del envío (cifra grande) y a 2
-// horas (secundaria), cada uno con "k de n"; la diferencia en puntos, la razón
-// de odds con a favor de quién, el valor p y el método. La tabla por público va
-// plegada y los públicos fuera de la comparación, con su motivo.
+// brazo, la tasa de completas a 24 horas del envío (cifra grande) y a 2 horas
+// (secundaria), cada una con "k de n"; la diferencia en puntos a favor de la hora
+// con mayor tasa, su intervalo del 95 %, el valor p y el ajustado por Holm, como
+// en el informe PDF. La tabla por público va plegada y los públicos fuera de la
+// comparación, con su motivo.
 //
 // Las cifras y las frases las calcula el backend; aquí sólo se escriben.
 
 import type { FilaDeComparacion } from "../../../api/mailSeguimiento";
-import type { FilaMedida, ResultadoDeRecordatorio, VentanaDeRecordatorio } from "../../../api/mailMedicion";
+import type { EfectoDeRecordatorio, FilaMedida, ResultadoDeRecordatorio } from "../../../api/mailMedicion";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { avisoDeVentana, kDeN, nombreDeBrazo, textoOr, veredictoDeVentana } from "./modeloMedicion";
-import { formatoPct, formatoPuntos } from "./modeloSeguimiento";
+import { avisoDeVentana, kDeN, ladoMayor, nombreDeBrazo, pildoraDeEfecto, textoAFavor, textoIntervalo, textoP } from "./modeloMedicion";
+import { formatoPct } from "./modeloSeguimiento";
 import { anchosComparados } from "./modeloTablero";
 import { Chip } from "./piezas";
 import { TablaDeComparacion } from "./TablaDeComparacion";
@@ -27,15 +28,23 @@ export function aFilaDeComparacion(f: FilaMedida, horaA = "", horaB = ""): FilaD
   };
 }
 
-/** La línea de la prueba: diferencia, razón de odds, valor p y método. */
-export function lineaDePrueba(v: Pick<VentanaDeRecordatorio, "total" | "or" | "or_favor" | "p_txt" | "metodo_txt">): string {
+/** La línea de la prueba: intervalo, p, p ajustado y la diferencia mínima detectable. */
+export function lineaDePrueba(e: EfectoDeRecordatorio | null | undefined): string {
+  if (!e) return "";
+  const m = ladoMayor(e);
   const partes = [
-    v.total?.dif_pp != null ? `Diferencia: ${formatoPuntos(v.total.dif_pp)}` : "",
-    textoOr(v.or, v.or_favor),
-    v.p_txt,
+    textoIntervalo(m.li, m.ls),
+    textoP(e.p, e.p_holm),
+    e.dmd != null ? `diferencia mínima detectable: ${e.dmd.toFixed(2)} puntos` : "",
   ].filter(Boolean);
-  const linea = partes.join(", ");
-  return [linea ? `${linea}.` : "", v.metodo_txt ? `Método: ${v.metodo_txt.replace(/\.$/, "")}.` : ""].filter(Boolean).join(" ");
+  return partes.length ? `${partes.join("; ")}.` : "";
+}
+
+/** "A 2 horas: 0.15 puntos a favor de 8:00 p. m.; p = 0.13." */
+export function lineaDeDosHoras(e: EfectoDeRecordatorio | null | undefined): string {
+  if (!e || e.dif == null) return "";
+  const m = ladoMayor(e);
+  return `A 2 horas: ${(m.puntos ?? 0).toFixed(2)} puntos a favor de ${m.alta}; ${textoP(e.p)}.`;
 }
 
 function Brazo({ lado, nombre, h24, h2, ancho }: {
@@ -56,7 +65,11 @@ function Brazo({ lado, nombre, h24, h2, ancho }: {
   );
 }
 
-export function TarjetaDeRecordatorio({ r }: { r: ResultadoDeRecordatorio }) {
+export function TarjetaDeRecordatorio({ r, efecto = null, efecto2h = null }: {
+  r: ResultadoDeRecordatorio;
+  efecto?: EfectoDeRecordatorio | null;
+  efecto2h?: EfectoDeRecordatorio | null;
+}) {
   const v24 = r.ventanas.h24;
   const v2 = r.ventanas.h2;
   const t = v24.total;
@@ -64,7 +77,8 @@ export function TarjetaDeRecordatorio({ r }: { r: ResultadoDeRecordatorio }) {
   const nombreA = nombreDeBrazo(r.brazoA, r.horaA, 0);
   const nombreB = nombreDeBrazo(r.brazoB, r.horaB, 1);
   const titulo = `${r.etiqueta}${r.fecha ? `, ${r.fecha}` : ""}`;
-  const veredicto = veredictoDeVentana(v24);
+  const veredicto = pildoraDeEfecto(efecto);
+  const mayor = efecto ? ladoMayor(efecto) : null;
   const anchos = anchosComparados(t?.pctA ?? null, t?.pctB ?? null);
   const aviso = avisoDeVentana(r);
   const comparadas = [r.horaA && r.horaB ? `${r.horaA} frente a ${r.horaB}` : "", r.dia].filter(Boolean).join(", ");
@@ -93,11 +107,12 @@ export function TarjetaDeRecordatorio({ r }: { r: ResultadoDeRecordatorio }) {
             <Brazo lado="b" nombre={nombreB} h24={{ pct: t.pctB, x: t.xB, n: t.nB }} h2={t2 ? { pct: t2.pctB, x: t2.xB, n: t2.nB } : null} ancho={anchos.B} />
             <div>
               <dt>Diferencia a 24 horas</dt>
-              <dd>{formatoPuntos(t.dif_pp)}</dd>
-              <small>{v24.p_txt}</small>
+              <dd>{mayor?.puntos != null ? `${mayor.puntos.toFixed(2)} puntos` : "Sin datos"}</dd>
+              {efecto ? <small>{textoAFavor(efecto)}</small> : null}
             </div>
           </dl>
-          {lineaDePrueba(v24) ? <p className="rec-seg-lectura">{lineaDePrueba(v24)}</p> : null}
+          {lineaDePrueba(efecto) ? <p className="rec-seg-lectura">{lineaDePrueba(efecto)}</p> : null}
+          {lineaDeDosHoras(efecto2h) ? <p className="rec-seg-nota">{lineaDeDosHoras(efecto2h)}</p> : null}
           {v24.publicos.length > 1 ? (
             <details className="rec-med-detalle">
               <summary>Por público ({formatoConteo(v24.publicos.length)})</summary>

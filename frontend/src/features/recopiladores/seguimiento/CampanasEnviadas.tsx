@@ -55,7 +55,8 @@ export function CampanasEnviadas() {
 
   const columnas: PulsoTableColumna<CampanaCatalogo>[] = [
     {
-      id: "elegida", encabezado: "Elegida", ancho: 96,
+      // 850 px declarados: la tabla entra entera en 1024 px, sin esconder columnas.
+      id: "elegida", encabezado: "Elegida", ancho: 80,
       celda: (c) => (
         <PulsoSwitch
           size="sm"
@@ -65,15 +66,18 @@ export function CampanasEnviadas() {
         />
       ),
     },
-    { id: "fecha", encabezado: "Fecha", ancho: 200, celda: (c) => c.fecha || fechaHoraLegible(c.enviado), valor: (c) => c.enviado },
-    { id: "hora", encabezado: "Hora", ancho: 110, celda: (c) => c.hora },
-    { id: "titulo", encabezado: "Título", ancho: 320, celda: (c) => c.titulo, valor: (c) => c.titulo },
-    { id: "enviados", encabezado: "Enviados", ancho: 110, tipo: "cifra", celda: (c) => formatoConteo(c.enviados), valor: (c) => c.enviados },
     {
-      id: "destinatarios", encabezado: "Destinatarios leídos", ancho: 170, tipo: "cifra",
+      id: "fecha", encabezado: "Envío", ancho: 190,
+      celda: (c) => <span className="rec-med-celda-doble">{c.fecha || fechaHoraLegible(c.enviado)}{c.hora ? <small>{c.hora}</small> : null}</span>,
+      valor: (c) => c.enviado,
+    },
+    { id: "titulo", encabezado: "Título", ancho: 260, celda: (c) => c.titulo, valor: (c) => c.titulo },
+    { id: "enviados", encabezado: "Enviados", ancho: 90, tipo: "cifra", celda: (c) => formatoConteo(c.enviados), valor: (c) => c.enviados },
+    {
+      id: "destinatarios", encabezado: "Destinatarios leídos", ancho: 150, tipo: "cifra",
       celda: (c) => (c.leida ? formatoConteo(c.destinatarios) : <span className="rec-seg-nota">Sin leer</span>), valor: (c) => (c.leida ? c.destinatarios : null),
     },
-    { id: "clics", encabezado: "Clics", ancho: 100, tipo: "cifra", celda: (c) => (c.leida ? formatoConteo(c.clics) : ""), valor: (c) => (c.leida ? c.clics : null) },
+    { id: "clics", encabezado: "Clics", ancho: 80, tipo: "cifra", celda: (c) => (c.leida ? formatoConteo(c.clics) : ""), valor: (c) => (c.leida ? c.clics : null) },
   ];
 
   return (

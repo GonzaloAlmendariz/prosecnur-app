@@ -9,6 +9,7 @@ import {
   apiRecordatoriosDesdePlan,
   apiResultadosMedicion,
   apiSeriesRapidas,
+  normalizeAnalisis,
   normalizeCanal,
   normalizeEstadoMedicion,
   normalizeImportacion,
@@ -213,5 +214,33 @@ describe("llamadas", () => {
   it("un error del backend llega con su código", async () => {
     conRespuesta({ error: { code: "E_MAIL_MEDICION_SIN_AUDIENCIA", message: "Elige la audiencia de Mailchimp en Quién respondió." } }, 409);
     await expect(apiLeerMedicion()).rejects.toMatchObject({ code: "E_MAIL_MEDICION_SIN_AUDIENCIA" });
+  });
+});
+
+describe("normalizeAnalisis", () => {
+  it("lee el análisis crudo del backend: escalares sueltos, null, NA y listas de recordatorios", () => {
+    const a = normalizeAnalisis({
+      efectos: [
+        { etiqueta: ["R2"], temprana: "12:30 p. m.", tarde: "8:00 p. m.", pct_temprana: 2.04, pct_tarde: 2.57, dif: 0.53, li: 0.22, ls: 0.84,
+          relativo: 26, p: 0.001, p_holm: 0.007, dmd: 0.45, completa: true },
+        { etiqueta: "R9", temprana: "9:30 a. m.", tarde: "8:00 p. m.", dif: null, li: "NA", ls: null, p: null, p_holm: null, completa: false },
+        { temprana: "sin etiqueta" },
+      ],
+      franjas: [{ franja_temprana: "mañana", franja_tarde: "noche", publico: "", recordatorios: ["R3", "R4"], dif: 0.08, li: -0.09, ls: 0.25, p: 0.37, p_holm: 0.73 }],
+      franjas_publico: null,
+      rendimiento: [{ etiqueta: "Invitación", fecha: "jueves 29 de octubre", destinatarios: 45120, completas_24: 1444, tasa_24: 3.2,
+                      completa_24: true, atribuidas: 1766, parte_atribuidas: 23, cambio_relativo: "NA" }],
+    });
+    expect(a.efectos.map((e) => e.etiqueta)).toEqual(["R2", "R9"]);
+    expect(a.efectos[0]).toMatchObject({ dif: 0.53, li: 0.22, ls: 0.84, p_holm: 0.007, completa: true });
+    expect(a.efectos[1]).toMatchObject({ dif: null, li: null, p_holm: null, completa: false });
+    expect(a.efectos_2h).toEqual([]);
+    expect(a.franjas[0].recordatorios).toEqual(["R3", "R4"]);
+    expect(a.franjas_publico).toEqual([]);
+    expect(a.rendimiento[0]).toMatchObject({ etiqueta: "Invitación", tasa_24: 3.2, cambio_relativo: null });
+  });
+
+  it("sin análisis, listas vacías", () => {
+    expect(normalizeAnalisis(undefined)).toEqual({ efectos: [], efectos_2h: [], franjas: [], franjas_publico: [], rendimiento: [] });
   });
 });

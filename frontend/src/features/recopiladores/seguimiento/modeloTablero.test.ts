@@ -13,7 +13,6 @@ import {
   pasoAbierto,
   posicionEnEscala,
   resumenDelPaso,
-  veredictoDeRonda,
 } from "./modeloTablero";
 
 const estado = normalizeEstadoSeguimiento({
@@ -42,14 +41,14 @@ describe("cifras de cabecera", () => {
 
   it("prueba de horarios: personas, borradores y el resultado del último recordatorio comparado", () => {
     const sin = cifrasDeHorarios(estado, null);
-    expect(sin).toMatchObject({ personas: 140, comparados: null, recordatorios: 2, borradores: 1, conHora: 2, ganador: null });
+    expect(sin).toMatchObject({ personas: 140, comparados: null, recordatorios: 2, borradores: 1, conHora: 2 });
     const r = normalizeResultadosDeHorario({
       rondas: [
         { ronda: 1, comparable: true, ganador: "B", horaA: "9:30 a. m.", horaB: "8:00 p. m." },
         { ronda: 2, comparable: false },
       ],
     });
-    expect(cifrasDeHorarios(estado, r)).toMatchObject({ comparados: 1, ganador: "Ganó 8:00 p. m." });
+    expect(cifrasDeHorarios(estado, r)).toMatchObject({ comparados: 1 });
   });
 
   it("correo personal suma por campaña", () => {
@@ -81,13 +80,7 @@ describe("pasos plegados y abiertos", () => {
   });
 });
 
-describe("veredicto e intervalos", () => {
-  it("la píldora dice la hora que ganó, o que va ganando si sigue en curso", () => {
-    expect(veredictoDeRonda({ comparable: true, ganador: "B", horaA: "9:30 a. m.", horaB: "8:00 p. m.", en_curso: false })).toEqual({ texto: "Ganó 8:00 p. m.", tono: "gana" });
-    expect(veredictoDeRonda({ comparable: true, ganador: "A", horaA: "9:30 a. m.", horaB: "", en_curso: true }).texto).toBe("Va ganando 9:30 a. m.");
-    expect(veredictoDeRonda({ comparable: true, ganador: "empate", horaA: "", horaB: "", en_curso: false })).toEqual({ texto: "Sin diferencia clara", tono: "neutro" });
-  });
-
+describe("intervalos", () => {
   it("la escala es simétrica y el cero va al medio", () => {
     const escala = escalaDeIntervalos([{ dif_pp: 1, dif_li: -0.5, dif_ls: 4 }, { dif_pp: null, dif_li: null, dif_ls: null }]);
     expect(escala).toBe(4);

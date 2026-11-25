@@ -13,23 +13,30 @@ import {
   faltaParaLeer,
   formatoHoras,
   formatoOr,
+  formatoP,
   kDeN,
+  ladoMayor,
   lineaDeLectura,
   nombreDeBrazo,
   recordatorioNuevo,
+  pildoraDeEfecto,
   serieNueva,
-  textoOr,
+  textoDiferencia,
+  textoIntervalo,
+  textoP,
   trazoDeCurva,
   tramosDeVia,
-  veredictoDeVentana,
 } from "./modeloMedicion";
+import type { EfectoDeRecordatorio } from "../../../api/mailMedicion";
 
 const campana = (id: string, extra: Partial<CampanaCatalogo> = {}): CampanaCatalogo => ({
   id, titulo: id, enviado: "2026-11-16T14:30:00Z", fecha: "", hora: "", enviados: null, leida: false, destinatarios: 0, clics: 0, ronda: null, ...extra,
 });
 
-const total = (veredicto: "A" | "B" | "empate" | "sin_datos", pocos_casos = false) => ({
-  publico: "", nA: 10, xA: 2, pctA: 20, nB: 10, xB: 1, pctB: 10, dif_pp: 10, dif_li: null, dif_ls: null, veredicto, pocos_casos,
+// Un efecto orientado: tasa de la hora más tarde menos la de la más temprana.
+const efecto = (extra: Partial<EfectoDeRecordatorio> = {}): EfectoDeRecordatorio => ({
+  etiqueta: "R2", temprana: "12:30 p. m.", tarde: "8:00 p. m.", pct_temprana: 2.04, pct_tarde: 2.57,
+  dif: 0.53, li: 0.22, ls: 0.84, relativo: 26, p: 0.001, p_holm: 0.007, dmd: 0.45, completa: true, ...extra,
 });
 
 describe("cifras", () => {
@@ -37,8 +44,13 @@ describe("cifras", () => {
     expect(kDeN(784, 18648)).toBe("784 de 18,648");
     expect(formatoOr(1.5)).toBe("1.50");
     expect(formatoOr(null)).toBe("—");
-    expect(textoOr(1.32, "9:30 a. m.")).toBe("Razón de odds 1.32 a favor de 9:30 a. m.");
-    expect(textoOr(null, "x")).toBe("");
+    expect(formatoP(0.0004)).toBe("< 0.001");
+    expect(formatoP(0.046)).toBe("0.046");
+    expect(formatoP(0.45)).toBe("0.45");
+    expect(textoIntervalo(0.22, 0.84)).toBe("IC 95 %: +0.22 a +0.84");
+    expect(textoIntervalo(-0.09, 0.25)).toBe("IC 95 %: −0.09 a +0.25");
+    expect(textoP(0.001, 0.007)).toBe("p = 0.001; p ajustado = 0.007");
+    expect(textoP(0.0001)).toBe("p < 0.001");
     expect(formatoHoras(3.46)).toBe("3.5 h");
     expect(formatoHoras(0.5)).toBe("30 min");
     expect(formatoHoras(null)).toBe("—");
@@ -50,20 +62,32 @@ describe("cifras", () => {
     expect(nombreDeBrazo("", "", 1)).toBe("Brazo 2");
   });
 
-  it("el veredicto dice si gana, va ganando con la ventana abierta o no hay diferencia", () => {
-    expect(veredictoDeVentana({ ganador: "9:30 a. m.", completa: true, total: total("A") })).toEqual({ texto: "Gana 9:30 a. m.", tono: "gana" });
-    expect(veredictoDeVentana({ ganador: "9:30 a. m.", completa: false, total: total("A") }).texto).toBe("Va ganando 9:30 a. m.");
-    expect(veredictoDeVentana({ ganador: "9:30 a. m.", completa: true, total: total("A", true) }).tono).toBe("tendencia");
-    expect(veredictoDeVentana({ ganador: "", completa: true, total: total("empate") }).texto).toBe("Sin diferencia clara");
-    expect(veredictoDeVentana({ ganador: "", completa: true, total: null }).texto).toBe("Sin datos");
+  it("la píldora nombra la hora con mayor tasa; verde solo con p ajustado menor que 0.05", () => {
+    expect(pildoraDeEfecto(efecto())).toEqual({ texto: "Mayor tasa: 8:00 p. m.", tono: "gana" });
+    expect(pildoraDeEfecto(efecto({ p_holm: 0.23 }))).toEqual({ texto: "Mayor tasa: 8:00 p. m.", tono: "neutro" });
+    expect(pildoraDeEfecto(efecto({ completa: false })).texto).toBe("Mayor tasa por ahora: 8:00 p. m.");
+    expect(pildoraDeEfecto(null).texto).toBe("Sin datos");
+    // Sin rótulos verbales.
+    expect(JSON.stringify(pildoraDeEfecto(efecto({ p_holm: 0.9 })))).not.toMatch(/Gana|diferencia clara|azar/);
   });
 
-  it("la cabecera cuenta los recordatorios comparables y lee el último a 24 horas", () => {
-    expect(cifrasDeRecordatorios(null)).toEqual({ comparados: null, total: 0, ganador: null });
-    const v = (ganador: string, completa: boolean) => ({ horas: 24, completa, total: total(ganador ? "A" : "empate"), publicos: [], metodo: "" as const, metodo_txt: "", or: null, or_li: null, or_ls: null, or_favor: "", p: null, p_txt: "", ganador });
-    const rec = (comparable: boolean, ganador: string) => ({ comparable, ventanas: { h2: v("", true), h24: v(ganador, true) } });
-    const r = { recordatorios: [rec(true, "8:00 p. m."), rec(false, ""), rec(true, "9:30 a. m.")] } as unknown as Parameters<typeof cifrasDeRecordatorios>[0];
-    expect(cifrasDeRecordatorios(r)).toEqual({ comparados: 2, total: 3, ganador: "Gana 9:30 a. m." });
+  it("la diferencia se dice a favor de la hora mayor, con su intervalo en ese sentido", () => {
+    expect(textoDiferencia(efecto())).toBe("0.53 puntos a favor de 8:00 p. m. (tasa 26 % mayor)");
+    // Cuando gana la temprana, el intervalo se da vuelta y el relativo es de la mayor sobre la menor.
+    const e = efecto({ temprana: "7:30 a. m.", tarde: "8:00 p. m.", dif: -0.35, li: -0.65, ls: -0.05, relativo: -25 });
+    const m = ladoMayor(e);
+    expect(m.alta).toBe("7:30 a. m.");
+    expect([m.li, m.ls]).toEqual([0.05, 0.65]);
+    expect(Math.round(m.relativo ?? 0)).toBe(33);
+  });
+
+  it("la cabecera cuenta los recordatorios comparables y cuántos tienen p ajustado menor que 0.05", () => {
+    expect(cifrasDeRecordatorios(null)).toEqual({ comparados: null, total: 0, conAjuste: null });
+    const r = {
+      recordatorios: [{ comparable: true }, { comparable: false }, { comparable: true }],
+      analisis: { efectos: [efecto(), efecto({ etiqueta: "R3", p_holm: 0.23 })], efectos_2h: [], franjas: [], franjas_publico: [], rendimiento: [] },
+    } as unknown as Parameters<typeof cifrasDeRecordatorios>[0];
+    expect(cifrasDeRecordatorios(r)).toEqual({ comparados: 2, total: 3, conAjuste: 1 });
   });
 });
 

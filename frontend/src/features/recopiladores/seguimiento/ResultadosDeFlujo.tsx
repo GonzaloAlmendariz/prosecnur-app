@@ -15,7 +15,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { BarChart3, Loader2, RefreshCw } from "../../../vendor/lucide-react";
 import { CurvasAcumuladas } from "./CurvasAcumuladas";
 import { HistogramaPorHora } from "./HistogramaPorHora";
-import { estiloDeSerie, formatoHoras, formatoOr, kDeN } from "./modeloMedicion";
+import { estiloDeSerie, formatoHoras, kDeN } from "./modeloMedicion";
 import { formatoPct, formatoPuntos } from "./modeloSeguimiento";
 import { useMedicionStore } from "./storeMedicion";
 
@@ -103,19 +103,13 @@ function TarjetaDeSerie({ serie: s, indice }: { serie: ResultadoDeSerie; indice:
 
 function ComparacionDeSeriesTabla({ filas }: { filas: readonly ComparacionDeSeries[] }) {
   const columnas: PulsoTableColumna<ComparacionDeSeries>[] = [
-    // Dos líneas por celda para que la tabla quepa en 1024 px (680 px de ancho declarado).
+    // Como en el informe PDF: diferencia y valor p, sin razón de odds. 680 px declarados (cabe en 1024 px).
     {
-      id: "a", encabezado: "Series comparadas", ancho: 270,
+      id: "a", encabezado: "Series comparadas", ancho: 380,
       celda: (c) => <span className="rec-med-celda-doble">{c.a}<small>frente a {c.b}</small></span>,
     },
-    { id: "dif", encabezado: "Diferencia a 24 horas", ancho: 120, tipo: "cifra", celda: (c) => formatoPuntos(c.dif_pp), valor: (c) => c.dif_pp },
-    {
-      id: "or", encabezado: "Razón de odds", ancho: 200,
-      celda: (c) => (c.or == null ? formatoOr(null) : (
-        <span className="rec-med-celda-doble">{formatoOr(c.or)}{c.or_favor ? <small>a favor de {c.or_favor}</small> : null}</span>
-      )),
-    },
-    { id: "p", encabezado: "Valor p", ancho: 90, celda: (c) => c.p_txt || "" },
+    { id: "dif", encabezado: "Diferencia a 24 horas", ancho: 180, tipo: "cifra", celda: (c) => formatoPuntos(c.dif_pp), valor: (c) => c.dif_pp },
+    { id: "p", encabezado: "Valor p", ancho: 120, celda: (c) => c.p_txt || "" },
   ];
   return (
     <div className="rec-med-comparacion">

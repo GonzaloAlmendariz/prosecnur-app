@@ -10,7 +10,7 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { CampanasPorRecordatorio } from "./CampanasPorRecordatorio";
 import { IrA, hrefDeSeguimiento } from "./enlacesDeSeguimiento";
-import { lineaDeLectura } from "./modeloMedicion";
+import { efectoDe, lineaDeLectura } from "./modeloMedicion";
 import { fechaHoraLegible } from "./modeloSeguimiento";
 import { TarjetaDeRecordatorio } from "./ResultadosPorRecordatorio";
 import { useMedicionStore } from "./storeMedicion";
@@ -42,7 +42,9 @@ export function MedicionDeHorarios() {
       {error ? <p className="rec-seg-error" role="alert">{error}</p> : null}
       {recordatorios.length ? (
         <div className="rec-seg" data-qa-geometry-group="material-campo/correo/seguimiento/horarios/resultados" data-qa-geometry-contract="intrinsic">
-          {recordatorios.map((x) => <TarjetaDeRecordatorio key={`${x.ronda}-${x.etiqueta}`} r={x} />)}
+          {recordatorios.map((x) => (
+            <TarjetaDeRecordatorio key={`${x.ronda}-${x.etiqueta}`} r={x} efecto={efectoDe(r, x.etiqueta)} efecto2h={efectoDe(r, x.etiqueta, "h2")} />
+          ))}
         </div>
       ) : (
         <div className="rec-seg-vacio-caja" data-qa-geometry-capacity="owned">

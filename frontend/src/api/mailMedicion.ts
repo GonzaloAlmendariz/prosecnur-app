@@ -498,6 +498,89 @@ export function normalizeCanal(raw: unknown): PruebaDeCanal {
   };
 }
 
+/** Efecto de un recordatorio, orientado: tasa de la hora más tarde menos la de la más temprana. */
+export type EfectoDeRecordatorio = {
+  etiqueta: string;
+  temprana: string;
+  tarde: string;
+  pct_temprana: number | null;
+  pct_tarde: number | null;
+  /** Puntos porcentuales, con su intervalo del 95 %. */
+  dif: number | null;
+  li: number | null;
+  ls: number | null;
+  /** Cambio porcentual de la tasa de la hora más tarde frente a la más temprana. */
+  relativo: number | null;
+  p: number | null;
+  /** Holm, sobre todos los recordatorios comparados. */
+  p_holm: number | null;
+  /** Diferencia mínima detectable, en puntos (80 % de potencia, 5 % de significación). */
+  dmd: number | null;
+  completa: boolean;
+};
+
+export type FranjaCombinada = {
+  franja_temprana: string;
+  franja_tarde: string;
+  publico: string;
+  recordatorios: string[];
+  pct_temprana: number | null;
+  pct_tarde: number | null;
+  dif: number | null;
+  li: number | null;
+  ls: number | null;
+  p: number | null;
+  p_holm: number | null;
+};
+
+export type RendimientoDeRecordatorio = {
+  etiqueta: string;
+  fecha: string;
+  destinatarios: number;
+  completas_24: number;
+  tasa_24: number | null;
+  completa_24: boolean;
+  atribuidas: number;
+  parte_atribuidas: number | null;
+  cambio_relativo: number | null;
+};
+
+export type AnalisisMedicion = {
+  efectos: EfectoDeRecordatorio[];
+  efectos_2h: EfectoDeRecordatorio[];
+  franjas: FranjaCombinada[];
+  franjas_publico: FranjaCombinada[];
+  rendimiento: RendimientoDeRecordatorio[];
+};
+
+const efectos = (v: unknown): EfectoDeRecordatorio[] => registros(v).map((e) => ({
+  etiqueta: str(e.etiqueta).trim(), temprana: str(e.temprana).trim(), tarde: str(e.tarde).trim(),
+  pct_temprana: numOrNull(e.pct_temprana), pct_tarde: numOrNull(e.pct_tarde),
+  dif: numOrNull(e.dif), li: numOrNull(e.li), ls: numOrNull(e.ls), relativo: numOrNull(e.relativo),
+  p: numOrNull(e.p), p_holm: numOrNull(e.p_holm), dmd: numOrNull(e.dmd), completa: bool(e.completa),
+})).filter((e) => e.etiqueta);
+
+const franjas = (v: unknown): FranjaCombinada[] => registros(v).map((f) => ({
+  franja_temprana: str(f.franja_temprana), franja_tarde: str(f.franja_tarde), publico: str(f.publico),
+  recordatorios: textos(f.recordatorios), pct_temprana: numOrNull(f.pct_temprana), pct_tarde: numOrNull(f.pct_tarde),
+  dif: numOrNull(f.dif), li: numOrNull(f.li), ls: numOrNull(f.ls), p: numOrNull(f.p), p_holm: numOrNull(f.p_holm),
+})).filter((f) => f.franja_temprana && f.franja_tarde);
+
+export function normalizeAnalisis(raw: unknown): AnalisisMedicion {
+  const a = isRecord(raw) ? raw : {};
+  return {
+    efectos: efectos(a.efectos),
+    efectos_2h: efectos(a.efectos_2h),
+    franjas: franjas(a.franjas),
+    franjas_publico: franjas(a.franjas_publico),
+    rendimiento: registros(a.rendimiento).map((r) => ({
+      etiqueta: str(r.etiqueta).trim(), fecha: str(r.fecha), destinatarios: num(r.destinatarios),
+      completas_24: num(r.completas_24), tasa_24: numOrNull(r.tasa_24), completa_24: bool(r.completa_24),
+      atribuidas: num(r.atribuidas), parte_atribuidas: numOrNull(r.parte_atribuidas), cambio_relativo: numOrNull(r.cambio_relativo),
+    })).filter((r) => r.etiqueta),
+  };
+}
+
 export type ResultadosMedicion = {
   corte: string;
   corte_txt: string;
@@ -508,6 +591,7 @@ export type ResultadosMedicion = {
   hora_del_dia: { total: number; por_hora: number[]; laborables: number[]; fin_de_semana: number[]; horas_de_envio: number[] };
   atribucion: { completas: number; por_clic: number; sin_clic: number; sin_envio: number };
   dominios: string[];
+  analisis: AnalisisMedicion;
   conclusiones: string[];
 };
 
@@ -534,6 +618,7 @@ export function normalizeResultadosMedicion(raw: unknown): ResultadosMedicion {
     },
     atribucion: { completas: num(a.completas), por_clic: num(a.por_clic), sin_clic: num(a.sin_clic), sin_envio: num(a.sin_envio) },
     dominios: textos(r.dominios),
+    analisis: normalizeAnalisis(r.analisis),
     conclusiones: textos(r.conclusiones),
   };
 }
