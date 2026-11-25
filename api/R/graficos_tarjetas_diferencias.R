@@ -58,7 +58,24 @@
        indicador = if (is.na(ind) || !nzchar(trimws(ind))) NULL else trimws(ind),
        modo = if (identical(modo, "en_linea")) "en_linea" else "panel",
        # Una batería cuyas tarjetas no caben junto a sus premisas se parte en más láminas en vez de dejar tarjetas fuera.
-       partir_lamina = isTRUE(as.logical(unlist(x$partir_lamina %||% FALSE))[1]))
+       partir_lamina = isTRUE(as.logical(unlist(x$partir_lamina %||% FALSE))[1]),
+       # Con `todas`, qué tarjetas entran cuando hay más que el tope: «cruces» (el orden declarado) o «brecha» (primero
+       # las de mayor distancia entre sus grupos, `.tarjetas_ordenar_por_brecha`).
+       orden = if (identical(tolower(as.character(unlist(x$orden %||% "cruces"))[1]), "brecha")) "brecha" else "cruces")
+}
+
+#' Tarjetas de la opción `todas` ordenadas por la distancia entre sus grupos, de mayor a menor
+#'
+#' En una batería, `todas` arma una tarjeta por afirmación y por cruce: veinte en una de cinco afirmaciones con cuatro
+#' cruces, y el tope dejaba las cuatro primeras, todas de la primera afirmación. Con `orden = "brecha"` entran las que
+#' muestran la mayor distancia entre el grupo más alto y el más bajo, sea o no significativa (CCSS, Gráfico 42: el
+#' coordinador pidió ver las brechas llamativas aunque la regla no las marque). La flecha sigue marcando solo lo que
+#' la regla prueba. Los empates conservan el orden declarado.
+#' @keywords internal
+.tarjetas_ordenar_por_brecha <- function(tarjetas) {
+  if (length(tarjetas) < 2L) return(tarjetas)
+  d <- vapply(tarjetas, function(t) { p <- t$grupos$p[is.finite(t$grupos$p)]; if (length(p) < 2L) 0 else max(p) - min(p) }, numeric(1))
+  tarjetas[order(-d, seq_along(d))]
 }
 
 #' Tipo de la pregunta para la unidad de tarjeta
@@ -418,6 +435,7 @@
   sel <- if (isTRUE(opt$todas)) .tarjetas_seleccionar_todas else .tarjetas_seleccionar
   todas <- sel(pruebas, celdas, grupos, totales, tipo, cruces,
                filas_visibles = if (identical(tipo, "dicotomica")) sustantivas else filas_vis)
+  if (isTRUE(opt$todas) && identical(opt$orden, "brecha")) todas <- .tarjetas_ordenar_por_brecha(todas)
   rotulos_cruce <- vapply(cruces, function(cr) if (cr %in% names(opt$rotulos)) unname(opt$rotulos[[cr]]) else .tarjetas_rotulo_var(cr, fuente$survey), character(1))
   # La fila «Total» de la tarjeta repite la cifra del gráfico (su redondeo), no una propia.
   cifras <- if (identical(tipo, "bateria") && !isTRUE(sin_columna)) stats::setNames(as.character(espec$box$cifras), filas_vis) else

@@ -42,3 +42,23 @@ test_that("una premisa sola con más tarjetas de las que caben no se parte: sigu
   expect_identical(unlist(.pt_textos(r)), c("A", "B"))
   expect_false(.lam_escala_tarjetas_caben(r[[1]], op))
 })
+
+# ---- Tarjetas con todos los grupos, ordenadas por brecha -------------------------------------------------------------
+
+# CCSS, Gráfico 42 (coordinador, 2026-11-25): mostrar las brechas llamativas entre grupos aunque la regla no las marque.
+# En una batería, `todas` arma una tarjeta por afirmación y por cruce y el tope dejaba las primeras, todas de la primera
+# afirmación. Con `orden = "brecha"` entran las de mayor distancia entre el grupo más alto y el más bajo.
+test_that("el orden por brecha se lee del plan y por defecto es el de los cruces", {
+  expect_identical(.tarjetas_opcion(list(tarjetas_diferencias = list(activo = TRUE)))$orden, "cruces")
+  expect_identical(.tarjetas_opcion(list(tarjetas_diferencias = list(activo = TRUE, todas = TRUE, orden = "brecha")))$orden, "brecha")
+  expect_identical(.tarjetas_opcion(list(tarjetas_diferencias = list(activo = TRUE, orden = "otra cosa")))$orden, "cruces")
+})
+
+test_that("por brecha, primero la tarjeta con más distancia entre sus grupos; los empates conservan el orden", {
+  tj <- function(fila, p) list(fila = fila, grupos = data.frame(p = p))
+  t <- list(tj("A", c(0.58, 0.56)), tj("B", c(0.69, 0.56, 0.49, 0.47)), tj("C", c(0.64, 0.48)), tj("D", c(0.50, 0.34)), tj("E", 0.4))
+  o <- .tarjetas_ordenar_por_brecha(t)
+  expect_identical(vapply(o, `[[`, "", "fila"), c("B", "C", "D", "A", "E"))   # 22, 16, 16, 2 y sin par
+  expect_identical(.tarjetas_ordenar_por_brecha(t[1]), t[1])
+  expect_identical(.tarjetas_ordenar_por_brecha(list()), list())
+})
