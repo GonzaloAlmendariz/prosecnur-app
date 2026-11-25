@@ -3,8 +3,8 @@
 # trae todas sus claves, que sus valores están en los vocabularios cerrados del contrato y que el esperado es coherente
 # con sus propias categorías (códigos que existen, de 2 a 12 grupos, orden del cuestionario). La regla la prueban
 # `test-dashboard-tablero-escenas-comparar.R` en R y `pedidoComparado.fixture.test.ts` en TypeScript.
-# También revisa los invariantes de `escenas-consultas-comparadas.nuevo.json`, la versión que reemplazará al fixture de
-# consultas comparadas cuando entren los escritores.
+# También revisa los invariantes de `escenas-consultas-comparadas.json`, que desde la tanda 8 lleva la vía de cada caso
+# (antes `escenas-consultas-comparadas.nuevo.json`).
 
 .fx_leer <- function(archivo) {
   ruta <- testthat::test_path("fixtures", "tablero", archivo)
@@ -157,13 +157,13 @@ test_that("la revisión de forma se pone roja con un caso mal escrito", {
   expect_true("en estricta el pedido no elige grupos" %in% .fx_problemas(estricto))
 })
 
-test_that("la versión nueva del fixture de consultas comparadas cumple sus invariantes", {
-  f <- .fx_leer("escenas-consultas-comparadas.nuevo.json")
+test_that("el fixture de consultas comparadas cumple sus invariantes", {
+  f <- .fx_leer("escenas-consultas-comparadas.json")
   casos <- f$casos
   expect_gte(length(casos), 25L)
-  hoy <- .fx_leer("escenas-consultas-comparadas.json")$casos
-  # El primer caso no cambia: lo usa el test de rojo de test-dashboard-tablero-escenas-paridad.R.
-  expect_identical(casos[[1]][c("nombre", "bloque", "comparar", "esperado", "motivo")], hoy[[1]][c("nombre", "bloque", "comparar", "esperado", "motivo")])
+  # El primer caso lo usa el test de rojo de test-dashboard-tablero-escenas-paridad.R: frecuencia que pasa a cruce.
+  expect_identical(casos[[1]]$nombre, "frecuencia pasa a cruce")
+  expect_identical(casos[[1]]$esperado$medida, "cruce")
   for (k in casos) {
     expect_true(is.null(k$motivo) || k$motivo %in% .FX_MOTIVOS, info = k$nombre)
     expect_true(is.null(k$via) || k$via %in% .FX_VIAS, info = k$nombre)

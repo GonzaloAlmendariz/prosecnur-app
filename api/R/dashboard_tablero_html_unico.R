@@ -29,8 +29,9 @@ TABLERO_HTML_ENTREGABLE <- "dashboard_tablero_html"
 TABLERO_HTML_UMBRAL_AVISO_BYTES <- 10L * 1024L * 1024L
 
 # Estimación antes de armar (contrato, 3.1 y 3.2), con el extremo alto de lo medido
-# en seis paquetes: de 0.91 a 1.53 kB por resultado de bloque; 2.2 kB por tarjeta o
-# comparación de escena. Por archivo listado en el índice van 250 bytes: la línea del
+# en seis paquetes: de 0.91 a 1.53 kB por resultado de bloque; 2.2 kB por tarjeta de
+# diferencias. Una comparación de escena se estima por sus partes y celdas
+# (`.tablero_paquete_comparar_bytes`, dashboard_tablero_paquete_comparar.R). Por archivo listado en el índice van 250 bytes: la línea del
 # índice mide de 115 a 150 y cada bloque incrustado suma unos 85 de etiqueta (medido
 # el 2026-11-24 sobre dos archivos reales; con 75 la parte de cifras quedaba hasta
 # 4.6 % por debajo del real, y el aviso tiene que saltar antes y no después). Sin geo
@@ -494,11 +495,12 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
 #' compara solo aquí; el frontend lo lee y no vuelve a comparar.
 #' @keywords internal
 .tablero_html_unico_estimar <- function(visor, resultados, escenas, documento_bytes, archivos_indice,
-                                        imagenes_bytes, mapas_bytes, resultados_mapa_bytes = 0) {
+                                        imagenes_bytes, mapas_bytes, resultados_mapa_bytes = 0, comparar_bytes = 0) {
   partes <- list(
     visor = .tablero_html_visor_bytes(visor),
     cifras = resultados * TABLERO_HTML_BYTES_POR_RESULTADO + escenas * TABLERO_HTML_BYTES_POR_ESCENA +
-      documento_bytes + archivos_indice * TABLERO_HTML_BYTES_POR_ARCHIVO_INDICE + as.numeric(resultados_mapa_bytes),
+      documento_bytes + archivos_indice * TABLERO_HTML_BYTES_POR_ARCHIVO_INDICE + as.numeric(resultados_mapa_bytes) +
+      as.numeric(comparar_bytes),
     imagenes = sum(as.numeric(imagenes_bytes)) * 4 / 3,
     mapas = as.numeric(mapas_bytes))
   partes <- lapply(partes, function(x) round(as.numeric(x)))
@@ -514,7 +516,7 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
 #' archivo ya no está no suma peso y se cuenta en `imagenes_sin_archivo`: el armado
 #' fallará con E_TABLERO_IMAGEN_NO_EXISTE.
 #' @keywords internal
-.tablero_html_unico_estimar_resumen <- function(s, documento, plan, categorias, activa, out) {
+.tablero_html_unico_estimar_resumen <- function(s, documento, plan, categorias, activa, out, comparar = list()) {
   resultados <- sum(vapply(plan$paginas, function(pg) sum(vapply(pg$archivos, function(a) length(a$ids), integer(1))),
                            integer(1)))
   # Los mapas pesan por sus áreas y opciones, no como un bloque común (dashboard_tablero_html_unico_mapas.R).
@@ -523,8 +525,10 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
   esc <- .tablero_paquete_escenas_plan(documento, categorias, activa)
   resultados <- resultados + sum(vapply(esc, function(pl) sum(vapply(pl$archivos, function(a) length(a$ids), integer(1))),
                                         integer(1)))
-  escenas <- length(.tablero_paquete_escenas_comparaciones(.tablero_documento_con_graficos(documento), activa)) +
-    length(.tablero_paquete_diferencias_rutas(documento))
+  # Las tarjetas de diferencias, 2.5 kB cada una; las comparaciones, por parte y por celda
+  # (`.tablero_paquete_comparar_bytes`, contrato comparar-guardar-publicar, 3.5).
+  escenas <- length(.tablero_paquete_diferencias_rutas(documento))
+  comparar_bytes <- .tablero_paquete_comparar_bytes(s, comparar, .tablero_documento_con_graficos(documento), activa)
   doc_bytes <- nchar(as.character(jsonlite::toJSON(.tablero_paquete_documento_publico(documento), auto_unbox = TRUE,
                                                    null = "null", na = "null", digits = NA)), type = "bytes")
   visor <- .tablero_paquete_visor_origen()
@@ -543,7 +547,7 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
     }
   }))))
   r <- .tablero_html_unico_estimar(visor, resultados, escenas, doc_bytes, archivos_indice, tam[!is.na(tam)],
-                                   length(bases_mapa) * TABLERO_HTML_BYTES_GEO_POR_BASE, mapas$bytes)
+                                   length(bases_mapa) * TABLERO_HTML_BYTES_GEO_POR_BASE, mapas$bytes, comparar_bytes)
   r$imagenes_sin_archivo <- sum(is.na(tam))
   r
 }

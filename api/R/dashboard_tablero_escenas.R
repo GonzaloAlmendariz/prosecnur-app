@@ -5,7 +5,11 @@
 #
 #   id, clase            clase de la lista cerrada (portada, separador, cierre,
 #                        metodología, texto, imagen) en una escena sin bloques, o null
-#   encuadre             {pagina, bloques[{bloque, lado, filtro[], forma, item, tramo}], principal}
+#   encuadre             {pagina, bloques[{bloque, lado, filtro[], forma, item, tramo,
+#                        comparar_forma, comparar_grupos}], principal}
+#                        `comparar_forma` y `comparar_grupos`: la forma y los grupos elegidos
+#                        del gráfico comparado, o null (la automática y los de partida;
+#                        dashboard_tablero_escenas_comparar.R)
 #   composicion          reparto de las entradas del encuadre (`TABLERO_COMPOSICIONES`)
 #   division, titular, apoyo, puntos, alinear, lectura
 #   elementos[]          capa de presentación: cifra, anotación, cita, imagen y forma
@@ -36,6 +40,10 @@ TABLERO_COMPOSICIONES_CON_DIVISION <- c("uno-texto", "dos-principal", "tres-prin
 TABLERO_ELEMENTOS_ESCENA <- c("cifra", "anotacion", "cita", "imagen", "forma")
 TABLERO_LLEGADAS <- c("viaje", "fundido")
 TABLERO_FORMAS_ENTRADA <- c("cifra", "cifras", "burbujas")
+# Formas que se guardan de un gráfico comparado ("Ver como", `FORMAS_COMPARAR` del editor).
+# `calorGirado` se guarda como "calor": la orientación sale de la geometría.
+TABLERO_FORMAS_COMPARAR <- c("donas", "pegadas", "puntos", "apiladas", "calor", "tabla", "cifras", "lista",
+                             "superpuestas", "paneles")
 TABLERO_VISTAS_CIFRA <- c("numero", "pictograma")
 TABLERO_LUGARES_ELEMENTO <- c("texto", "franja")
 TABLERO_FIGURAS <- c("rectangulo", "elipse", "linea", "flecha")
@@ -51,7 +59,7 @@ TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "graficos", "p
 .TABLERO_CLAVES_ESCENA <- c("id", "clase", "encuadre", "composicion", "division", "titular", "apoyo", "puntos",
                             "alinear", "lectura", "elementos", "estado", "movimiento", "saltar_sin_cifra", "nota")
 .TABLERO_CLAVES_ENCUADRE <- c("pagina", "bloques", "principal")
-.TABLERO_CLAVES_ENTRADA <- c("bloque", "lado", "filtro", "forma", "item", "tramo")
+.TABLERO_CLAVES_ENTRADA <- c("bloque", "lado", "filtro", "forma", "item", "tramo", "comparar_forma", "comparar_grupos")
 .TABLERO_CLAVES_ESTADO <- c("filtro", "resaltada", "comparar", "diferencias")
 # Tarjeta de diferencias de una escena (contrato E3, 21.1). La lee también el test de
 # paridad de TypeScript (`CLAVES_DIFERENCIAS` de normalizarEscena.ts).
@@ -210,7 +218,7 @@ TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "graficos", "p
     .tablero_falla("E_TABLERO_INVALIDO", "Cada bloque del encuadre debe ser un objeto con su id.", contexto)
   }
   .tablero_exigir_claves(x, .TABLERO_CLAVES_ENTRADA, "Un bloque del encuadre", contexto)
-  x <- .tablero_nulos_en(x, c("lado", "forma", "item", "tramo"))
+  x <- .tablero_nulos_en(x, c("lado", "forma", "item", "tramo", "comparar_forma", "comparar_grupos"))
   bloque <- .tablero_id(x$bloque, "el bloque del encuadre", contexto)
   info <- indice[[bloque]]
   propio <- !is.null(info) && identical(info$recorrido, recorrido)
@@ -245,7 +253,30 @@ TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "graficos", "p
   }
   list(bloque = bloque, lado = .tablero_opcion(x$lado, c("a", "b"), "lado", ctx),
        filtro = .tablero_norm_pares_declarados(x$filtro, "filtro", cortes, ctx),
-       forma = forma, item = item, tramo = tramo)
+       forma = forma, item = item, tramo = tramo,
+       comparar_forma = .tablero_opcion(x$comparar_forma, TABLERO_FORMAS_COMPARAR, "encuadre.bloques.comparar_forma", ctx),
+       comparar_grupos = .tablero_norm_comparar_grupos(x$comparar_grupos, ctx))
+}
+
+# Grupos guardados de un gráfico comparado: de 2 a 12 códigos distintos, o NULL. Si existen
+# en la pregunta de comparar lo dice la revisión (`comparar_grupos_no_aplica`).
+.tablero_norm_comparar_grupos <- function(x, contexto) {
+  x <- .tablero_nulo(x)
+  if (is.null(x)) return(NULL)
+  campo <- "encuadre.bloques.comparar_grupos"
+  falla <- function(m) .tablero_falla("E_TABLERO_INVALIDO", m, contexto, campo = campo)
+  if (!is.list(x) && !is.character(x) && !is.numeric(x)) falla("'comparar_grupos' debe ser una lista de códigos.")
+  if (is.list(x) && !is.null(names(x))) falla("'comparar_grupos' debe ser una lista de códigos.")
+  x <- as.list(x)
+  if (!all(vapply(x, .tablero_es_codigo_opcion, logical(1)))) {
+    falla("Cada grupo de 'comparar_grupos' debe ser el código de una opción.")
+  }
+  codigos <- vapply(x, function(v) trimws(as.character(v)), "")
+  if (anyDuplicated(codigos)) falla(sprintf("El grupo '%s' está dos veces en 'comparar_grupos'.", codigos[duplicated(codigos)][[1]]))
+  if (length(codigos) < 2L || length(codigos) > TABLERO_MAX_GRUPOS_COMPARAR) {
+    falla(sprintf("'comparar_grupos' lleva de 2 a %d grupos y trae %d.", TABLERO_MAX_GRUPOS_COMPARAR, length(codigos)))
+  }
+  as.list(codigos)
 }
 
 .tablero_norm_encuadre <- function(x, ids_paginas, indice, cortes, recorrido, contexto) {
@@ -435,6 +466,16 @@ TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "graficos", "p
   }
   .tablero_exigir_composicion(clase, composicion, encuadre, division, ctx)
   estado <- .tablero_norm_estado(x$estado, ref$cortes, ctx)
+  # La forma y los grupos de comparar solo van en una escena que compara.
+  if (is.null(estado$comparar)) {
+    for (e in encuadre$bloques) for (k in c("comparar_forma", "comparar_grupos")) {
+      if (!is.null(e[[k]])) {
+        .tablero_falla("E_TABLERO_INVALIDO",
+          "La forma y los grupos de comparar solo van en una escena que compara por una pregunta.", ctx,
+          campo = paste0("encuadre.bloques.", k), bloque = e$bloque)
+      }
+    }
+  }
   # La tarjeta de diferencias sale de una entrada del encuadre y no convive con "comparar por".
   .tablero_exigir_diferencias(estado, encuadre, composicion, ctx)   # dashboard_tablero_escenas_diferencias.R
   # El filtro de cada entrada se suma al de la escena: juntos, cortes declarados y a lo más dos.
@@ -514,15 +555,10 @@ TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "graficos", "p
 # Medidas que "comparar por" convierte en su cruce.
 .TABLERO_MEDIDAS_COMPARABLES <- c("frecuencia", "multiple", "promedio")
 
-#' ¿"Comparar por" se aplica a este bloque? Una sola pregunta, sin segmento propio,
-#' sin ítems ni bases comparadas, de frecuencia, múltiple o promedio, y no un mapa.
+#' ¿"Comparar por" se aplica a este bloque? La regla única de comparar
+#' (`.tablero_motivo_sin_comparar`, dashboard_tablero_escenas_comparar.R): sin motivo.
 #' @keywords internal
-.tablero_bloque_comparable <- function(b) {
-  q <- b$consulta
-  !is.null(q) && !b$tipo %in% c(.tablero_tipos_sin_datos(), TABLERO_TIPOS_MAPA) &&
-    isTRUE(q$medida %in% .TABLERO_MEDIDAS_COMPARABLES) && length(q$variables) == 1L && is.null(q$cruce) &&
-    !length(q$items %||% list()) && !length(q$comparar_bases %||% list())
-}
+.tablero_bloque_comparable <- function(b) is.null(.tablero_motivo_sin_comparar(b))
 
 #' Consulta comparada: frecuencia o múltiple pasan a cruce por `comparar`; promedio sigue
 #' siendo promedio con `cruce = comparar`. El resto de la consulta se conserva.

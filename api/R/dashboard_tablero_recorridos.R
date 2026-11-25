@@ -27,8 +27,18 @@
 #                              bloque, que no está en esa base, que no es de respuesta única
 #                              o el bloque es de otra base que la activa (`motivo`:
 #                              excluida, no_esta, no_es_unica, cruce_fuera_de_la_activa).
-#     comparar_fuera_del_tope  filtros fijos, filtro de la escena y segmento suman más de dos.
+#                              Y, con la regla de comparar (dashboard_tablero_escenas_comparar.R):
+#                              misma (el gráfico ya está partido por la pregunta de comparar),
+#                              estricta (la protección estricta no pide grupo por grupo) y
+#                              mapa_sin_declarar (el mapa necesita la pregunta como filtro declarado).
+#     comparar_fuera_del_tope  filtros fijos, filtro de la escena y segmento suman más de dos en
+#                              alguna de las consultas que pide el gráfico comparado.
 #     comparar_sin_bloque      "comparar por" en una escena sin ningún bloque comparable.
+#     comparar_grupos_no_aplica  un grupo guardado en la entrada (`comparar_grupos`) no es una
+#                              categoría de la pregunta de comparar en la base del bloque
+#                              (`motivo`: codigo_no_esta).
+#     comparar_no_calcula      solo en el armado: una consulta del gráfico comparado falló con un
+#                              error del motor (`motivo`: su código; dashboard_tablero_paquete_comparar.R).
 #     grafico_sin_variable     un gráfico propio del encuadre usa una pregunta que su base
 #                              no tiene.
 #     diferencias_no_aplica    la tarjeta de diferencias ya no se calcula en su bloque
@@ -49,7 +59,8 @@
 TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "filtro_fijo_prevalece",
                               "ancla_huerfana", "enfasis_huerfano", "imagen_no_existe", "comparar_no_aplica",
                               "comparar_fuera_del_tope", "comparar_sin_bloque", "grafico_sin_variable",
-                              "diferencias_no_aplica", "diferencias_fuera_del_tope", "diferencias_no_calcula")
+                              "diferencias_no_aplica", "diferencias_fuera_del_tope", "diferencias_no_calcula",
+                              "comparar_grupos_no_aplica", "comparar_no_calcula")
 
 # Códigos que una anotación o un énfasis pueden citar en un bloque: las opciones
 # (del instrumento y las observadas) de sus preguntas y de las de sus ítems, sus

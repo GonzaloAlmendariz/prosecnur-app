@@ -6,7 +6,8 @@
 # filtro_fijo_prevalece. Por elemento: ancla_huerfana (el código de una cifra o el ancla
 # de una anotación) e imagen_no_existe. Por escena: enfasis_huerfano (la opción
 # resaltada no es código de ningún bloque del encuadre), comparar_no_aplica,
-# comparar_fuera_del_tope y comparar_sin_bloque ("comparar por") y grafico_sin_variable
+# comparar_fuera_del_tope, comparar_sin_bloque y comparar_grupos_no_aplica ("comparar por",
+# dashboard_tablero_escenas_revision_comparar.R) y grafico_sin_variable
 # (un gráfico propio del encuadre usa una pregunta que su base no tiene), y
 # diferencias_no_aplica y diferencias_fuera_del_tope (la tarjeta de diferencias guardada,
 # dashboard_tablero_escenas_diferencias.R). Todo por código.
@@ -20,43 +21,7 @@
            q$filtro$variable))
 }
 
-# Avisos de "comparar por" en una entrada comparable.
-# Una pregunta que el analista excluyó en la base del bloque tampoco sirve para comparar
-# (motivo `excluida`): su enunciado y sus opciones viajarían en el paquete. Es aviso y no
-# error al guardar porque la exclusión es de la base y puede llegar después de la escena.
-.tablero_escena_avisos_comparar <- function(comparar, e, lado, pares, por_var, territorio, varias, activa,
-                                            excluidas = character(0)) {
-  b <- lado$bloque
-  info <- por_var[[comparar]]
-  motivo <- if (comparar %in% excluidas) "excluida"
-            else if (is.null(info)) "no_esta"
-            else if (!isTRUE(info$sirve_como_corte)) "no_es_unica"
-            else if (varias && !identical(lado$base, activa)) "cruce_fuera_de_la_activa"
-            else NULL
-  if (!is.null(motivo)) {
-    causa <- switch(motivo,
-      excluida = sprintf("'%s' está entre las preguntas excluidas de la base del bloque '%s'", comparar, b$id),
-      no_esta = sprintf("'%s' no es una pregunta de la base del bloque '%s'", comparar, b$id),
-      no_es_unica = sprintf("'%s' no es una pregunta de respuesta única", comparar),
-      cruce_fuera_de_la_activa = sprintf("el bloque '%s' es de otra base y los cruces se calculan en la base activa", b$id))
-    return(list(.tablero_recorridos_aviso("comparar_no_aplica",
-      sprintf("La escena compara por '%s', pero %s.", comparar, causa),
-      campo = "estado.comparar", bloque = b$id, lado = e$lado, valor = comparar, motivo = motivo)))
-  }
-  comparado <- b
-  comparado$consulta <- .tablero_consulta_comparada(b$consulta, comparar)   # dashboard_tablero_escenas.R
-  fijos <- .tablero_visor_fijos(comparado, lado$pagina, territorio)
-  propias <- .tablero_visor_propias(comparado, territorio)
-  lector <- if (isFALSE(b$consulta$cortes)) character(0) else vapply(pares, `[[`, "", "variable")
-  vars <- unique(c(vapply(fijos, `[[`, "", "variable"), setdiff(lector, propias)))
-  if (length(vars) + 1L > TABLERO_TOPE_VARIABLES) {
-    return(list(.tablero_recorridos_aviso("comparar_fuera_del_tope",
-      sprintf("El bloque '%s' ya suma %d %s entre sus filtros y los de la escena: no admite además comparar por '%s'.",
-              b$id, length(vars), if (length(vars) == 1L) "pregunta" else "preguntas", comparar),
-      campo = "estado.comparar", bloque = b$id, lado = e$lado, valor = comparar, variables = as.list(vars))))
-  }
-  list()
-}
+# Los avisos de "comparar por" están en dashboard_tablero_escenas_revision_comparar.R.
 
 #' Avisos de una escena
 #'
@@ -137,20 +102,6 @@
     agregar(.tablero_escena_avisos_diferencias(escena, bloques[[estado$diferencias$bloque]], por_var, documento,
                                                varias = varias, activa = activa))
   }
-  if (!is.null(estado$comparar)) {
-    comparables <- Filter(function(e) .tablero_bloque_comparable(bloques[[e$bloque]]$bloque), entradas)
-    if (!length(comparables)) {
-      agregar(list(.tablero_recorridos_aviso("comparar_sin_bloque",
-        sprintf("La escena compara por '%s', pero ningún bloque del encuadre es de una sola pregunta sin segmento.",
-                estado$comparar),
-        campo = "estado.comparar", valor = estado$comparar)))
-    }
-    for (e in comparables) {
-      l <- bloques[[e$bloque]]
-      agregar(.tablero_escena_avisos_comparar(estado$comparar, e, l, .tablero_filtros_del_lado(estado$filtro, e$filtro),
-                                              l$por_var %||% por_var, territorio_de(l), varias, activa,
-                                              .tablero_excluidas_de(l$documento %||% documento)))
-    }
-  }
+  agregar(.tablero_escena_avisos_comparar_escena(escena, bloques, por_var, documento, varias, activa))
   avisos
 }

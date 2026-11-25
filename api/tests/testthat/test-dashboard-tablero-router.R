@@ -465,3 +465,67 @@ test_that("POST /resolver con fila de cifras y escala devuelve partes por ítem 
   expect_identical(tope$json$error$code, "E_TABLERO_CONSULTA")
   expect_identical(tope$json$error$details$tope, TABLERO_MAX_ITEMS)
 })
+
+# --- GET /fuente con filtro (contrato comparar-guardar-publicar, sección 6) ----------------------
+
+# GET por el enrutador de Plumber, con la cadena de consulta tal como llega por HTTP: así se
+# prueba que la ruta lee `filtro` (un handler con `...` se tragaría un parámetro que no lee).
+.tt_get_http <- function(sid, path, query = "") {
+  pr <- mount_dashboard_tablero(plumber::pr())
+  req <- new.env(parent = emptyenv())
+  req$REQUEST_METHOD <- "GET"
+  req$PATH_INFO <- path
+  req$QUERY_STRING <- query
+  req$HTTP_X_PULSO_SESSION <- sid
+  req$rook.input <- local({ e <- new.env(); e$read <- function(...) raw(0); e$rewind <- function() invisible(0L)
+                            e$read_lines <- function(...) character(0); e })
+  out <- pr$call(req)
+  cuerpo <- if (is.raw(out$body)) rawToChar(out$body) else paste(as.character(out$body), collapse = "")
+  list(status = as.integer(out$status), json = jsonlite::fromJSON(cuerpo, simplifyVector = FALSE))
+}
+
+.tt_n_de <- function(variables, variable) {
+  v <- Filter(function(x) identical(x$variable, variable), variables)[[1]]
+  stats::setNames(vapply(v$categorias, function(c) as.integer(c$n), 0L), vapply(v$categorias, `[[`, "", "codigo"))
+}
+
+test_that("GET fuente?filtro=: los n de cada categoría cuentan los casos del filtro; sin él, la respuesta de hoy", {
+  sid <- .tt_abrir()
+  sin <- .tt_get_http(sid, "/api/dashboard/tablero/fuente")
+  expect_identical(sin$status, 200L)
+  expect_null(sin$json$filtro)
+  con <- .tt_get_http(sid, "/api/dashboard/tablero/fuente", "filtro=E2_sex%3A2")
+  expect_identical(con$status, 200L)
+  esperado <- .tablero_fuente_respuesta(sid, filtro = list(list(variable = "E2_sex", codigo = "2")))
+  n_con <- .tt_n_de(con$json$variables, "M3_edu")
+  expect_identical(n_con, .tt_n_de(esperado$variables, "M3_edu"))
+  expect_false(identical(n_con, .tt_n_de(sin$json$variables, "M3_edu")))
+  expect_identical(con$json$filtro, list(list(variable = "E2_sex", codigo = "2")))
+  # La lista de categorías no cambia con el filtro.
+  expect_identical(names(n_con), names(.tt_n_de(sin$json$variables, "M3_edu")))
+  # Dos pares separados por coma, con el `:` sin codificar.
+  dos <- .tt_get_http(sid, "/api/dashboard/tablero/fuente", "filtro=E2_sex:2,M3_edu:3")
+  expect_identical(dos$status, 200L)
+  expect_identical(length(dos$json$filtro), 2L)
+  # Sin el parámetro es lo mismo que la función sin filtro.
+  expect_identical(.tt_n_de(sin$json$variables, "M3_edu"), .tt_n_de(.tablero_fuente_respuesta(sid)$variables, "M3_edu"))
+})
+
+test_that("GET fuente?filtro= mal escrito responde 400 E_TABLERO_CORTE con su causa", {
+  sid <- .tt_abrir()
+  for (q in c("filtro=E2_sex", "filtro=E2_sex%3A", "filtro=%3A2", "filtro=E2_sex:1,M3_edu:2,M4_employment:1",
+              "filtro=E2_sex:1,E2_sex:2", "filtro=NO_EXISTE:1", "filtro=D1_information:1", "filtro=E2_sex:99")) {
+    r <- .tt_get_http(sid, "/api/dashboard/tablero/fuente", q)
+    expect_identical(r$status, 400L, info = q)
+    expect_identical(r$json$error$code %||% r$json$code, "E_TABLERO_CORTE", info = q)
+  }
+})
+
+test_that(".tablero_param_filtro parte cada par en el primer ':'", {
+  expect_null(.tablero_param_filtro(NULL))
+  expect_null(.tablero_param_filtro(""))
+  expect_identical(.tablero_param_filtro("E2_sex:2"), list(list(variable = "E2_sex", codigo = "2")))
+  expect_identical(.tablero_param_filtro("hora:10:30"), list(list(variable = "hora", codigo = "10:30")))
+  expect_identical(.tablero_param_filtro(" a : 1 , b:2 "),
+                   list(list(variable = "a", codigo = "1"), list(variable = "b", codigo = "2")))
+})

@@ -240,10 +240,14 @@ test_that("la consulta comparada: frecuencia y múltiple pasan a cruce, promedio
   expect_identical(.tablero_consulta_comparada(modifyList(q, list(medida = "multiple")), "E2_sex")$medida, "cruce")
   expect_identical(.tablero_consulta_comparada(modifyList(q, list(medida = "promedio")), "E2_sex")$medida, "promedio")
   b <- list(id = "b", tipo = "barras", consulta = q)
+  # La regla única de comparar (dashboard_tablero_escenas_comparar.R): la vía de cada uno.
   expect_true(.tablero_bloque_comparable(b))
-  expect_false(.tablero_bloque_comparable(modifyList(b, list(tipo = "mapa_resultado"))))
-  expect_false(.tablero_bloque_comparable(list(id = "b", tipo = "cruce", consulta = c1)))
+  expect_identical(.tablero_via_de_comparar(b), "cruce")
+  expect_identical(.tablero_via_de_comparar(modifyList(b, list(tipo = "mapa_resultado"))), "mapas")
+  expect_identical(.tablero_via_de_comparar(list(id = "b", tipo = "cruce", consulta = c1)), "paneles_o_sustitucion")
   expect_false(.tablero_bloque_comparable(list(id = "b", tipo = "barras", consulta = modifyList(q, list(medida = "conteo")))))
+  expect_identical(.tablero_motivo_sin_comparar(list(id = "b", tipo = "barras", consulta = modifyList(q, list(medida = "conteo")))),
+                   "medida")
 })
 
 # --- 4. Lectores del paso -------------------------------------------------------------------
@@ -315,7 +319,10 @@ test_that("la base de un gráfico propio viaja como código, nunca con su nombre
   paginas = list(list(id = "p1", nombre = "Panorama", bloques = list(
     .tes_bloque("confianza", 0L, "barras", list(medida = "frecuencia", variables = list("A7_trust"))),
     .tes_bloque("sexo", 4L, "dona", list(medida = "frecuencia", variables = list("E2_sex"))),
-    .tes_bloque("empleo", 8L, "cruce", list(medida = "cruce", variables = list("M4_employment"), cruce = "M3_edu"))))),
+    .tes_bloque("empleo", 8L, "cruce", list(medida = "cruce", variables = list("M4_employment"), cruce = "E2_sex")),
+    # Una media en barras no se compara por ninguna vía (motivo `medida`).
+    modifyList(.tes_bloque("edad", 0L, "barras", list(medida = "media", variables = list("E1_age"))),
+               list(posicion = list(fila = 3L)))))),
   recorridos = list(list(id = "r1", nombre = "Gerencia",
     graficos = list(list(id = "g_trabajo", tipo = "barras",
                          consulta = list(medida = "frecuencia", variables = list("M4_employment"), base_datos = base_grafico))),
@@ -346,7 +353,10 @@ test_that("revisión: cifra, anotación, resaltada y comparar se avisan con su c
   escenas[[5]] <- .tes_e("e_tope", composicion = "uno-ancho", bloques = list(.tes_en("confianza")),
                          estado = list(filtro = list(list(variable = "M5_district", codigo = "sjl"),
                                                      list(variable = "E2_sex", codigo = "1")), comparar = "M3_edu"))
-  escenas[[6]] <- .tes_e("e_sin_comparable", composicion = "uno-ancho", bloques = list(.tes_en("empleo")),
+  escenas[[6]] <- .tes_e("e_sin_comparable", composicion = "uno-ancho", bloques = list(.tes_en("edad")),
+                         estado = list(comparar = "E2_sex"))
+  # El cruce ya partido por la pregunta de comparar: causa del documento (`misma`), detiene el armado.
+  escenas[[8]] <- .tes_e("e_misma", composicion = "uno-ancho", bloques = list(.tes_en("empleo")),
                          estado = list(comparar = "E2_sex"))
   escenas[[7]] <- .tes_e("e_multiple", composicion = "uno-ancho", bloques = list(.tes_en("confianza")),
                          estado = list(comparar = "A7_trust_no_existe"))
@@ -359,6 +369,7 @@ test_that("revisión: cifra, anotación, resaltada y comparar se avisan con su c
   expect_true("e_lados|comparar_no_aplica|M5_district_texto" %in% avisos)
   expect_true("e_tope|comparar_fuera_del_tope|M3_edu" %in% avisos)
   expect_true("e_sin_comparable|comparar_sin_bloque|E2_sex" %in% avisos)
+  expect_true("e_misma|comparar_no_aplica|E2_sex" %in% avisos)
   expect_false(any(grepl("^e_propio", avisos)))
   expect_true(all(sub("^[^|]*\\|([^|]*)\\|.*$", "\\1", avisos) %in% TABLERO_RECORRIDO_AVISOS))
   expect_identical(rev$total, length(avisos))
@@ -407,7 +418,10 @@ test_that("paquete: gráficos propios en cada estado, la comparación de cada es
   # Comparación: un archivo por escena con "comparar por", con cada entrada comparable en su estado.
   cm <- .tablero_paquete_leer(file.path(destino, "datos", "_recorridos", "r1", "escena~e_comparar.json"))
   expect_identical(cm[c("recorrido", "escena")], list(recorrido = "r1", escena = "e_comparar"))
-  expect_identical(vapply(cm$resultados, `[[`, "", "bloque"), "confianza")   # el cruce "empleo" no es comparable
+  # El cruce "empleo" (partido por sexo) se compara por sustitución: con el filtro de la escena no
+  # caben los paneles (dashboard_tablero_escenas_comparar.R).
+  expect_identical(vapply(cm$resultados, `[[`, "", "bloque"), c("confianza", "empleo"))
+  expect_identical(vapply(cm$resultados, `[[`, "", "via"), c("cruce", "sustitucion"))
   r <- cm$resultados[[1]]
   expect_identical(r$comparar, "M3_edu")
   expect_identical(r$corte, list(list(variable = "M5_district", codigo = "sjl")))

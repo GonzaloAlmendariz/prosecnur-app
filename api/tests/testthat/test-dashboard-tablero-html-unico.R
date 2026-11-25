@@ -76,10 +76,10 @@ source("setup-load-all.R")
   list(id = id, tipo = "barras", posicion = list(col = col, fila = 0L, ancho = 6L, alto = 2L), consulta = consulta)
 }
 
-.th_escena <- function(bloque, nota = "Interno del expositor") {
+.th_escena <- function(bloque, nota = "Interno del expositor", comparar = NULL) {
   list(id = "e1", encuadre = list(pagina = "p1", bloques = list(list(bloque = bloque, lado = NULL, filtro = list())),
                                    principal = NULL),
-       composicion = "uno-ancho", elementos = list(), estado = list(), nota = nota)
+       composicion = "uno-ancho", elementos = list(), estado = list(comparar = comparar), nota = nota)
 }
 
 .th_doc <- function(identidad) list(
@@ -88,7 +88,8 @@ source("setup-load-all.R")
   paginas = list(list(id = "p1", nombre = "Resumen", bloques = list(
     .th_bloque("edu", 0L, list(medida = "frecuencia", variables = list("M3_edu"))),
     .th_bloque("info", 6L, list(medida = "multiple", variables = list("D1_information")))))),
-  recorridos = list(list(id = "r1", nombre = "Gerencia", pasos = list(.th_escena("edu")))))
+  # La escena compara por distrito: su escena~e1.json (partes, vía y grupos enumerados) también hace la ida y vuelta.
+  recorridos = list(list(id = "r1", nombre = "Gerencia", pasos = list(.th_escena("edu", comparar = "M5_district")))))
 
 # Arma una vez por archivo de test la carpeta verificada y su HTML.
 .th_fixture <- function(clave, slug, documento) {
@@ -189,6 +190,11 @@ test_that("ida y vuelta: la carpeta desarmada es idéntica a la verificada y el 
   json <- Filter(function(a) !identical(a$clase, "visor") && grepl("\\.json$", a$ruta), ix$archivos)
   expect_identical(d$ruta, c("indice.json", vapply(json, `[[`, "", "ruta")))
   expect_false(any(grepl("\\.js$", d$ruta)))
+  # La comparación de la escena viaja en su bloque, con las claves nuevas de la lista cerrada.
+  expect_true("datos/_recorridos/r1/escena~e1.json" %in% d$ruta)
+  esc <- .tablero_paquete_leer(file.path(fx$carpeta, "datos", "_recorridos", "r1", "escena~e1.json"))
+  expect_true(all(c("categorias_de_comparar", "resultados") %in% names(esc)))
+  expect_identical(esc$resultados[[1]][c("via", "parte")], list(via = "cruce", parte = NULL))
   # Cada imagen del índice en su bloque, con su data URI.
   r <- .tablero_html_capturas(txt, .TABLERO_HTML_RE_RECURSO)
   expect_identical(r$ruta, vapply(Filter(function(x) identical(x$tipo, "png"), ix$recursos), `[[`, "", "archivo"))

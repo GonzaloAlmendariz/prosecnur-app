@@ -67,8 +67,13 @@ TABLERO_PAQUETE_CLAVES <- c(
   "graficos", "clase", "encuadre", "principal", "composicion", "lectura", "elementos", "vista", "forma",
   "texto", "autor", "lugar", "figura", "color", "caja", "x", "y", "resaltada", "movimiento", "llegada",
   "por_partes", "segundos",
+  # forma y grupos guardados de un gráfico comparado, en cada entrada del encuadre
+  # (dashboard_tablero_escenas_comparar.R)
+  "comparar_forma", "comparar_grupos",
   # archivos de datos de los recorridos (dashboard_tablero_paquete_escenas.R)
   "recorrido", "escena",
+  # comparaciones de una escena por vía y grupos enumerados (dashboard_tablero_paquete_comparar.R)
+  "categorias_de_comparar", "via", "parte",
   # tarjeta de diferencias de una escena (documento y diferencias~<escena>.json; contrato E3, 21.3).
   # Sus líneas viajan como `lineas`; `p`, `p_ajustado` y `regla` no viajan.
   "diferencias", "otra", "etiqueta_otra", "por", "etiqueta_por", "omitidos", "estado_celda", "valor_otra",
@@ -907,6 +912,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   # Tarjetas de diferencias de las escenas, en memoria antes de crear la carpeta: una que el
   # motor no calcula detiene el armado sin dejar nada (dashboard_tablero_paquete_diferencias.R).
   tarjetas <- .tablero_paquete_diferencias_calcular(ctx, documento)
+  # Lo mismo con "comparar por": cada parte de cada gráfico comparado, con `comparar_no_calcula`
+  # si el motor no la calcula (dashboard_tablero_paquete_comparar.R).
+  comparaciones <- .tablero_paquete_comparar_calcular(ctx, .tablero_paquete_comparar_plan(ctx, documento), codigos)
 
   dir.create(destino, recursive = TRUE, showWarnings = FALSE)
   terminado <- FALSE
@@ -956,7 +964,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     }
   }
   # Gráficos propios, "comparar por" y tarjetas de las escenas (dashboard_tablero_paquete_escenas.R).
-  .tablero_paquete_escenas_escribir(ctx, documento, categorias, codigos, escribir, tarjetas)
+  .tablero_paquete_escenas_escribir(ctx, documento, categorias, codigos, escribir, tarjetas, comparaciones)
   # Clase de cada estado del lector: los resultados que lee en cada página.
   clases <- vapply(seq_along(estados), function(i) {
     res <- list()

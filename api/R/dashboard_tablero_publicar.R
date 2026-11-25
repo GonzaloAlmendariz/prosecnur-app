@@ -128,7 +128,10 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   if (out$pasa_tope) return(out)
   plan <- .tablero_paquete_plan(documento, categorias, activa)
   # Más los de `datos/_recorridos/` (dashboard_tablero_paquete_escenas.R).
-  archivos <- length(.tablero_paquete_plan_rutas(plan)) + length(.tablero_paquete_escenas_rutas(documento, categorias, activa))
+  # El plan de "comparar por" es el del armado (dashboard_tablero_paquete_comparar.R).
+  comparar <- .tablero_paquete_comparar_plan(ctx, documento)
+  archivos <- length(.tablero_paquete_plan_rutas(plan)) +
+    length(.tablero_paquete_escenas_rutas(documento, categorias, activa, comparar))
   out$archivos_de_datos <- as.integer(archivos)
   # Cada JSON que lee el visor (tablero, datos, geo y ficha del estudio) va también como .js.
   out$archivos_js <- as.integer(archivos + 1L + as.integer(out$viaja$geo) + as.integer(out$viaja$ficha))
@@ -139,7 +142,7 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   # El efecto se cuenta en la base predeterminada, con los filtros que se le aplican.
   out$efecto <- .tablero_publicar_efecto(fuente, .tablero_ctx_documento(ctx, fuente$base), plan$estados)
   out$omitidos <- plan$omitidos
-  out$html <- .tablero_html_unico_estimar_resumen(s, documento, plan, categorias, activa, out)
+  out$html <- .tablero_html_unico_estimar_resumen(s, documento, plan, categorias, activa, out, comparar)
   out
 }
 

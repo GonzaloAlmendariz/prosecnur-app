@@ -106,6 +106,23 @@
   if (is.character(x) && length(x) >= 1L && !is.na(x[[1]]) && nzchar(trimws(x[[1]]))) trimws(x[[1]]) else NULL
 }
 
+# Parámetro `filtro` de GET /fuente: `variable:codigo[,variable:codigo]`, la gramática del
+# parámetro `filtro` de la dirección. Cada par se parte en el primer `:` (un código puede
+# llevar `:`; uno con coma no se distingue). NULL sin el parámetro; si no, los pares con la
+# forma de `.tablero_corte_forma` (400 E_TABLERO_CORTE: par sin `:`, sin variable o sin
+# código, más de dos pares, la misma variable dos veces). Contra la base lo valida el servicio.
+.tablero_param_filtro <- function(x) {
+  txt <- .tablero_param(x)
+  if (is.null(txt)) return(NULL)
+  pares <- lapply(strsplit(txt, ",", fixed = TRUE)[[1]], function(p) {
+    i <- regexpr(":", p, fixed = TRUE)
+    if (i < 1L) .tablero_corte_error("Cada corte necesita la variable y el código de la categoría.", par = trimws(p))
+    list(variable = trimws(substr(p, 1L, i - 1L)), codigo = trimws(substring(p, i + 1L)))
+  })
+  if (!length(pares)) .tablero_corte_error("Cada corte necesita la variable y el código de la categoría.", par = txt)
+  .tablero_corte_forma(pares)
+}
+
 #' Serializador de las rutas del tablero: NA y NULL salen como null; un objeto
 #' vacío, como {}; una lista vacía, como [].
 #'
@@ -278,9 +295,11 @@ mount_dashboard_tablero <- function(pr) {
     })) |>
 
     plumber::pr_get("/api/dashboard/tablero/fuente", serializer = .tablero_serializer(),
-                    wrap_endpoint(function(req, res, bases = NULL, ...) {
+                    wrap_endpoint(function(req, res, bases = NULL, filtro = NULL, ...) {
       pedidas <- .tablero_param(bases)
       pedidas <- if (is.null(pedidas)) NULL else unique(trimws(strsplit(pedidas, ",", fixed = TRUE)[[1]]))
-      c(list(ok = TRUE), .tablero_fuente_respuesta(session_header(req), pedidas[nzchar(pedidas)]))
+      # `?filtro=E2_sex:2`: los `n` de las categorías cuentan solo los casos del filtro.
+      c(list(ok = TRUE), .tablero_fuente_respuesta(session_header(req), pedidas[nzchar(pedidas)],
+                                                   filtro = .tablero_param_filtro(filtro)))
     }))
 }

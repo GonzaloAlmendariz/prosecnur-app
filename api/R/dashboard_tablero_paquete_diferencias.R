@@ -117,15 +117,7 @@
 # E_TABLERO_RECORRIDO con la lista de las tarjetas que no se calculan, agrupadas por
 # recorrido y escena como en `.tablero_recorridos_revisar`.
 .tablero_paquete_diferencias_fallar <- function(fallos) {
-  recorridos <- list()
-  for (f in fallos) {
-    i <- Position(function(r) identical(r$recorrido, f$recorrido), recorridos)
-    if (is.na(i)) {
-      recorridos[[length(recorridos) + 1L]] <- list(recorrido = f$recorrido, pasos = list())
-      i <- length(recorridos)
-    }
-    recorridos[[i]]$pasos[[length(recorridos[[i]]$pasos) + 1L]] <- list(paso = f$paso, avisos = list(f$aviso))
-  }
+  recorridos <- .tablero_paquete_fallos_por_recorrido(fallos)   # dashboard_tablero_paquete_comparar.R
   primero <- fallos[[1]]
   stop_api(409, "E_TABLERO_RECORRIDO",
            sprintf("La tarjeta de diferencias de la escena '%s' del recorrido '%s' no se puede calcular: %s Corrígela antes de publicar.",
