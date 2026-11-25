@@ -4,11 +4,16 @@
  */
 import { describe, expect, it } from "vitest";
 import { animacionAlComparar } from "../modelo/normalizar";
-import { ANIMACIONES_AL_COMPARAR, conAnimacionAlComparar } from "./Temas";
+import { ANIMACIONES_AL_COMPARAR, conAnimacionAlComparar, DESCRIPCION_DE_ANIMACION } from "./Temas";
 
 describe("animación al comparar en el formato del tablero", () => {
   it("ofrece Vuelo, División y Fundido, con el valor sin tilde", () => {
     expect(ANIMACIONES_AL_COMPARAR).toEqual([["vuelo", "Vuelo"], ["division", "División"], ["fundido", "Fundido"]]);
+  });
+  it("cada animación dice qué hace, en una frase propia", () => {
+    const frases = ANIMACIONES_AL_COMPARAR.map(([a]) => DESCRIPCION_DE_ANIMACION[a]);
+    expect(new Set(frases).size).toBe(3);
+    frases.forEach((f) => expect(f).toMatch(/^[A-ZÁÉÍÓÚ].*\.$/));
   });
   it("escribe la elegida y conserva el resto del tema; la de partida borra la clave", () => {
     const tema = { modo: "oscuro" };

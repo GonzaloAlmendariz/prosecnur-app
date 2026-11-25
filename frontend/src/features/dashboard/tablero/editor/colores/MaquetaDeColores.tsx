@@ -2,15 +2,16 @@
  * Maqueta de un gráfico con los colores de una lista de opciones: cómo se verá la lista en el tablero. Una escala
  * se dibuja como barras apiladas al 100 % (el bloque Escala); una lista sin orden, como una dona con su leyenda.
  *
- * Es un dibujo: los tamaños son fijos y no salen del estudio. Los colores llegan por token.
+ * Es un dibujo: los tamaños son fijos y no salen del estudio. Los colores llegan ya como CSS (un `var(--token)` o el
+ * hex simulado de la vista para daltonismo).
  */
 
 /** Tamaños de muestra de las piezas: geometría del dibujo, no una cifra del estudio. */
 const PESOS = [22, 31, 17, 26, 12, 19, 9, 14] as const;
 const FILAS_DE_ESCALA = [0, 3, 5] as const;
 
-const tono = (token: string) => ({ fill: `var(${token})` });
-const trazo = (token: string) => ({ stroke: `var(${token})` });
+const tono = (color: string) => ({ fill: color });
+const trazo = (color: string) => ({ stroke: color });
 
 function Apiladas({ tokens }: { tokens: readonly string[] }) {
   const ancho = 232;
@@ -71,7 +72,7 @@ function Dona({ tokens }: { tokens: readonly string[] }) {
   );
 }
 
-export function MaquetaDeColores({ tokens, escala }: { tokens: readonly string[]; escala: boolean }) {
+export function MaquetaDeColores({ colores: tokens, escala }: { colores: readonly string[]; escala: boolean }) {
   return (
     <svg className="tablero-colores-maqueta" viewBox="0 0 320 120" role="img" aria-label={escala ? "Vista previa en un gráfico de escala" : "Vista previa en una dona"} data-forma={escala ? "escala" : "dona"}>
       {escala ? <Apiladas tokens={tokens} /> : <Dona tokens={tokens} />}

@@ -4,9 +4,10 @@
  * (capa `paletas`: lista, código y color), y la usan todos los bloques que muestran
  * una pregunta de esa lista.
  *
- * El documento guarda `#RRGGBB` (lo exige el modelo en R), pero la pantalla solo
- * ofrece los colores de datos de la casa (`app/tokens-datos.css`). Un color guardado
- * que no es de ese catálogo se ignora y vale el de partida. El catálogo copia los
+ * El documento guarda `#RRGGBB` (lo exige el modelo en R). Un color de datos de la casa
+ * (`app/tokens-datos.css`) se pinta con su token, que el tema oscuro ajusta; cualquier otro
+ * `#RRGGBB` es un color libre (el selector con HEX, el generador, el degradado) y se pinta
+ * tal cual. Un texto guardado que no es un color vale el de partida. El catálogo copia los
  * valores de la hoja, y `paletas.test.ts` falla si se separan.
  *
  * La paleta de PARTIDA sigue el criterio del módulo Gráficos de Procesamiento
@@ -129,6 +130,32 @@ export function colorDelCatalogo(hex: string | undefined): ColorDeDatos | null {
   return hex ? CATALOGO.get(hex.toLowerCase()) ?? null : null;
 }
 
+/** Lo que acepta el modelo en R (`.TABLERO_COLOR_REGEX`): `#RRGGBB` o `#RRGGBBAA`. */
+const COLOR_GUARDABLE = /^#[0-9a-f]{6}([0-9a-f]{2})?$/i;
+
+/**
+ * Propiedad que nadie declara: `var(--tb-color-libre, #hex)` cae siempre en el respaldo. Así un color libre se pinta
+ * por el mismo `var(${token})` que usan los bloques para los del catálogo, sin que cada uno distinga los dos casos.
+ */
+const SIN_TOKEN = "--tb-color-libre";
+
+/** Un color fuera del catálogo: se pinta con su hex y se nombra con él. */
+export function colorLibre(hex: string): ColorDeDatos {
+  const h = hex.toLowerCase();
+  return { token: `${SIN_TOKEN}, ${h}`, hex: h, nombre: h.toUpperCase() };
+}
+
+/** ¿Es un color libre (no del catálogo de la casa)? */
+export function esColorLibre(c: ColorDeDatos): boolean {
+  return c.token.startsWith(SIN_TOKEN);
+}
+
+/** El color de un hex guardado: el del catálogo si lo es, libre si es un color válido, `null` si no es un color. */
+export function colorGuardado(hex: string | undefined): ColorDeDatos | null {
+  if (!hex || !COLOR_GUARDABLE.test(hex)) return null;
+  return colorDelCatalogo(hex) ?? colorLibre(hex);
+}
+
 /** `k` colores de una paleta, repartidos de punta a punta (la categórica se repite en orden). */
 export function muestrasDePaleta(tipo: TipoDePaleta, k: number, invertida = false): ColorDeDatos[] {
   const base = PALETAS[tipo].colores;
@@ -192,17 +219,17 @@ export function coloresDeLista(
   const partida = muestrasDePaleta(tipoDePartida(esEscala, enRampa.length), enRampa.length);
   const deRampa = new Map(enRampa.map((o, i) => [o.codigo, partida[i]]));
   const guardados = paletas[lista] ?? {};
-  return Object.fromEntries(opciones.map((o) => [o.codigo, colorDelCatalogo(guardados[o.codigo]) ?? deRampa.get(o.codigo) ?? RESIDUAL]));
+  return Object.fromEntries(opciones.map((o) => [o.codigo, colorGuardado(guardados[o.codigo]) ?? deRampa.get(o.codigo) ?? RESIDUAL]));
 }
 
 /** ¿La lista tiene colores propios guardados? */
 export function tieneColoresPropios(paletas: PaletasDeBase, lista: string): boolean {
-  return Object.values(paletas[lista] ?? {}).some((hex) => colorDelCatalogo(hex) !== null);
+  return Object.values(paletas[lista] ?? {}).some((hex) => colorGuardado(hex) !== null);
 }
 
-/** `paletas` con el color de una opción cambiado. Un color fuera del catálogo no se guarda. */
+/** `paletas` con el color de una opción cambiado. Un texto que no es un color no se guarda. */
 export function conColorDeOpcion(paletas: PaletasDeBase, lista: string, codigo: string, hex: string): PaletasDeBase {
-  const color = colorDelCatalogo(hex);
+  const color = colorGuardado(hex);
   if (!color) return paletas;
   return { ...paletas, [lista]: { ...(paletas[lista] ?? {}), [codigo]: color.hex } };
 }
@@ -290,4 +317,63 @@ export function listasDePreguntas(
     out[v.variable] = { lista: l.lista, escala: l.escala, opciones: l.opciones.map((o) => o.codigo), ...(fuera.length ? { noSustantivas: fuera } : {}) };
   }
   return out;
+}
+
+// --- Aplicar una paleta a varias listas (alcance) ------------------------------------------------------------
+
+/** Una lista con lo que hace falta para pintarla: su nombre, sus opciones y si es escala. */
+export type ListaParaColor = Pick<ListaDeOpciones, "lista" | "opciones" | "escala">;
+
+/** Las opciones que ocupan un punto de la rampa: en una escala, sin las no sustantivas ("No sabe"), que van en gris. */
+export function opcionesEnRampa(l: ListaParaColor): OpcionDeVariable[] {
+  return l.opciones.filter((o) => !(l.escala && o.no_sustantiva === true));
+}
+
+/** Alcance de Colores por lista: la lista elegida, las de su mismo tipo o todas las de su clase. */
+export type AlcanceDeColor = "lista" | "tipo" | "tablero";
+
+/**
+ * Las listas del alcance, en el orden de la fuente. "Mismo tipo": escala o sin orden, como la elegida, y con el mismo
+ * número de opciones en la rampa. "Todo el tablero": todas las escalas o todas las listas sin orden; una paleta de
+ * escala no se reparte sobre una lista sin orden ni al revés.
+ */
+export function listasDelAlcance<L extends ListaParaColor>(listas: readonly L[], elegida: L, alcance: AlcanceDeColor): L[] {
+  if (alcance === "lista") return [elegida];
+  const puntos = opcionesEnRampa(elegida).length;
+  return listas.filter((l) => l.escala === elegida.escala && (alcance === "tablero" || opcionesEnRampa(l).length === puntos));
+}
+
+/**
+ * `paletas` con una paleta repartida en las listas: `muestras(k)` da los `k` colores de una lista de `k` opciones en la
+ * rampa. Las no sustantivas de una escala conservan su color. Un color que no se puede guardar se salta.
+ */
+export function conMuestrasEnListas(
+  paletas: PaletasDeBase,
+  listas: readonly ListaParaColor[],
+  muestras: (k: number) => readonly string[],
+  invertida = false,
+): PaletasDeBase {
+  let salida = paletas;
+  for (const l of listas) {
+    const enRampa = opcionesEnRampa(l);
+    const colores = [...muestras(enRampa.length)];
+    if (invertida) colores.reverse();
+    const nuevos: Record<string, string> = {};
+    enRampa.forEach((o, i) => {
+      const c = colorGuardado(colores[i]);
+      if (c) nuevos[o.codigo] = c.hex;
+    });
+    salida = { ...salida, [l.lista]: { ...(salida[l.lista] ?? {}), ...nuevos } };
+  }
+  return salida;
+}
+
+/** `paletas` con cada lista invertida (ver `conListaInvertida`). */
+export function conListasInvertidas(paletas: PaletasDeBase, listas: readonly ListaParaColor[]): PaletasDeBase {
+  return listas.reduce((p, l) => conListaInvertida(p, l.lista, l.opciones, l.escala), paletas);
+}
+
+/** `paletas` sin colores propios en esas listas. */
+export function sinColoresDeListas(paletas: PaletasDeBase, listas: readonly ListaParaColor[]): PaletasDeBase {
+  return listas.reduce((p, l) => sinColoresDeLista(p, l.lista), paletas);
 }

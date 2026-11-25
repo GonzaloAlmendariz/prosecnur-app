@@ -16,8 +16,12 @@ import {
   listasDePreguntas,
   conColorDeOpcion,
   conListaInvertida,
+  conMuestrasEnListas,
   conPaletaDeLista,
+  esColorLibre,
+  listasDelAlcance,
   muestrasDePaleta,
+  sinColoresDeListas,
   sinColoresDeLista,
   tieneColoresPropios,
 } from "./paletas";
@@ -80,13 +84,44 @@ describe("colores por lista", () => {
     expect(["1", "2", "3", "4"].map((k) => c[k].token)).toEqual(["--pulso-std-escala-1", "--pulso-std-escala-2", "--pulso-std-escala-3", "--pulso-std-escala-4"]);
   });
 
-  it("solo se guardan colores del catálogo; un color guardado que no es del catálogo vale el de partida", () => {
+  it("un color del catálogo se pinta con su token y uno libre con su hex; un texto que no es color no se guarda", () => {
     const p = conColorDeOpcion({}, "sexo", "2", "#88CCEE");
     expect(p).toEqual({ sexo: { "2": "#88ccee" } });
-    expect(conColorDeOpcion(p, "sexo", "1", "#123456")).toBe(p);
-    const ajeno = { sexo: { "1": "#123456" } };
-    expect(tieneColoresPropios(ajeno, "sexo")).toBe(false);
-    expect(coloresDeLista(ajeno, "sexo", opciones.slice(0, 2), false)["1"]).toEqual(DICOTOMICA[0]);
+    expect(coloresDeLista(p, "sexo", opciones.slice(0, 2), false)["2"].token).toBe("--pulso-mapa-tono-6");
+    const libre = conColorDeOpcion(p, "sexo", "1", "#BF3E26");
+    expect(libre).toEqual({ sexo: { "1": "#bf3e26", "2": "#88ccee" } });
+    const c = coloresDeLista(libre, "sexo", opciones.slice(0, 2), false)["1"];
+    expect(esColorLibre(c)).toBe(true);
+    // Los bloques pintan con `var(${token})`: el respaldo del var es el hex guardado.
+    expect(`var(${c.token})`).toBe("var(--tb-color-libre, #bf3e26)");
+    expect(c.nombre).toBe("#BF3E26");
+    expect(conColorDeOpcion(libre, "sexo", "1", "rojo")).toBe(libre);
+    const roto = { sexo: { "1": "rojo" } };
+    expect(tieneColoresPropios(roto, "sexo")).toBe(false);
+    expect(coloresDeLista(roto, "sexo", opciones.slice(0, 2), false)["1"]).toEqual(DICOTOMICA[0]);
+    expect(tieneColoresPropios({ sexo: { "1": "#123456" } }, "sexo")).toBe(true);
+  });
+
+  it("el alcance elige la lista, las de su mismo tipo o todas las de su clase", () => {
+    const l = (lista: string, n: number, escala: boolean, ns = false) => ({
+      lista, escala, opciones: [...Array.from({ length: n }, (_, i) => ({ codigo: String(i + 1), etiqueta: `O${i + 1}` })), ...(ns ? [{ codigo: "99", etiqueta: "No sabe", no_sustantiva: true }] : [])],
+    });
+    const listas = [l("acuerdo", 5, true), l("satisf", 5, true, true), l("frec", 4, true), l("sexo", 2, false), l("sino", 2, false), l("razon", 13, false)];
+    const nombres = (a: "lista" | "tipo" | "tablero", i: number) => listasDelAlcance(listas, listas[i], a).map((x) => x.lista);
+    expect(nombres("lista", 0)).toEqual(["acuerdo"]);
+    expect(nombres("tipo", 0), "el No sabe no cuenta como punto").toEqual(["acuerdo", "satisf"]);
+    expect(nombres("tablero", 0)).toEqual(["acuerdo", "satisf", "frec"]);
+    expect(nombres("tipo", 3)).toEqual(["sexo", "sino"]);
+    expect(nombres("tablero", 3)).toEqual(["sexo", "sino", "razon"]);
+    // Una paleta se reparte en cada lista con su propio número de colores; el No sabe de la escala queda en gris.
+    const rampaDe = (k: number) => Array.from({ length: k }, (_, i) => `#0000${(10 + i).toString(16).padStart(2, "0")}`);
+    const p = conMuestrasEnListas({}, listasDelAlcance(listas, listas[0], "tablero"), rampaDe);
+    expect(Object.keys(p.satisf)).toEqual(["1", "2", "3", "4", "5"]);
+    expect(Object.keys(p.frec)).toHaveLength(4);
+    expect(coloresDeLista(p, "satisf", listas[1].opciones, true)["99"]).toEqual(RESIDUAL);
+    expect(Object.values(conMuestrasEnListas({}, [listas[2]], rampaDe, true).frec)).toEqual(rampaDe(4).reverse());
+    expect(conMuestrasEnListas({}, [listas[3]], () => ["#zzzzzz", "#ABCDEF"]).sexo, "un color roto se salta").toEqual({ "2": "#abcdef" });
+    expect(sinColoresDeListas(p, [listas[0], listas[1]])).toEqual({ frec: p.frec });
   });
 
   it("una paleta se aplica en el orden de las opciones, se invierte y se restablece", () => {

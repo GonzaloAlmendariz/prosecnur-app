@@ -3,7 +3,8 @@
  * `22-v14-maq-despues-inspector-temas`): el modo claro u oscuro, que se aplica en el
  * lienzo, en la Vista previa y en el tablero publicado; la animación con que un gráfico
  * pasa a sus grupos al comparar (`tema.animacion_comparar`, contrato E3, 22.2; la app y el
- * tablero publicado animan igual), y la entrada a Colores por lista con la franja de cada lista.
+ * tablero publicado animan igual), con una línea que dice qué hace la elegida, y la entrada a
+ * Colores por lista con la franja de cada lista.
  *
  * Los dos controles hablan como el resto del panel: el modo es un segmentado y la
  * entrada a los colores, una fila que abre su diálogo, como las de los filtros.
@@ -33,6 +34,16 @@ export const ANIMACIONES_AL_COMPARAR: readonly (readonly [AnimacionComparar, str
   ["division", "División"],
   ["fundido", "Fundido"],
 ];
+
+/**
+ * Qué hace cada animación, bajo el selector: el movimiento no se ve desde el inspector (`escenas/partir.ts`). Con
+ * movimiento reducido del sistema o con muchas marcas, cualquiera se funde.
+ */
+export const DESCRIPCION_DE_ANIMACION: Readonly<Record<AnimacionComparar, string>> = {
+  vuelo: "El total se parte en piezas y cada una vuela a su grupo.",
+  division: "El total se corta en su sitio y cada parte va al largo de su grupo.",
+  fundido: "El gráfico sin comparar se apaga y aparece el comparado.",
+};
 
 /** `tema` con otra animación al comparar. La de partida no se escribe: ausente vale "vuelo" (contrato E3, 22.2). */
 export function conAnimacionAlComparar(tema: Tablero["tema"], a: AnimacionComparar): Tablero["tema"] {
@@ -76,7 +87,7 @@ export function Temas({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDel
         <PulsoField label="Tema" group>
           <Segmentado valor={modo} opciones={MODOS_DE_TEMA} alCambiar={poner} etiqueta="Tema del tablero" />
         </PulsoField>
-        <PulsoField label="Animación al comparar" group>
+        <PulsoField label="Animación al comparar" hint={DESCRIPCION_DE_ANIMACION[animacion]} group>
           <Segmentado valor={animacion} opciones={ANIMACIONES_AL_COMPARAR} alCambiar={ponerAnimacion} etiqueta="Animación al comparar" />
         </PulsoField>
       </PulsoFieldRow>
