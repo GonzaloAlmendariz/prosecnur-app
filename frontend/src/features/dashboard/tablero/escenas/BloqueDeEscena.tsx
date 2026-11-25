@@ -7,8 +7,10 @@
  * En una escena de varios bloques cada uno lleva su rótulo; en una comparación, el de su lado.
  * Un bloque que la escena no puede comparar lo dice. Uno comparado toma la forma de la regla
  * (`formaComparada.ts`) y se dibuja con su Total (`bloques/comparado/`: barras pegadas, apiladas y mapa de calor en
- * `CruceComparado.tsx`, puntos en `PuntosPorGrupo.tsx`, cifras y lista en `CifrasPorGrupo.tsx`); si esa forma es de una
- * tanda que la app todavía no dibuja, se compara con el respaldo de antes de la tanda 1 o, sin él, queda sin comparar
+ * `CruceComparado.tsx`, puntos en `PuntosPorGrupo.tsx`, cifras y lista en `CifrasPorGrupo.tsx`, radar en paneles en
+ * `RadarPaneles.tsx`). Lo que en vivo se pide por partes (grupo por grupo, por ítem o por mapa: líneas, dispersión,
+ * cruce y mapa de calor en paneles, mapas, áreas, fila de cifras, media y conteo) lo dibuja `ComparadoPorPartes.tsx`;
+ * la sustitución es el bloque de siempre partido por la pregunta de comparar, y lo dice. Sin forma, queda sin comparar
  * con el motivo a la vista. Lo que no está (bloque borrado, cifras que el
  * tablero publicado no trae) se dice dentro de su caja (C3).
  *
@@ -22,6 +24,10 @@ import { BateriaApilada } from "../bloques/comparado/BateriaApilada";
 import { armarComparado, contextoDeComparado, tipoDeComparar, type DatosComparados } from "../bloques/comparado/comparado";
 import { DonasPorGrupo } from "../bloques/comparado/DonasPorGrupo";
 import { RadarSuperpuesto } from "../bloques/comparado/RadarSuperpuesto";
+import { RadarPaneles } from "../bloques/comparado/RadarPaneles";
+import { ComparadoPorPartes } from "../bloques/comparado/ComparadoPorPartes";
+import { formaPorPartes, listoPorPartes } from "../bloques/comparado/formaPorPartes";
+import { textoDeLaCausa, textoDeLaSustitucion } from "../bloques/comparado/porPartes";
 import { TablaComparada } from "../bloques/comparado/TablaComparada";
 import { cifrasPorGrupo, indicadorDeLaCifra, type CifrasPorGrupo as Cifras } from "../bloques/comparado/cifras";
 import { CifrasPorGrupo } from "../bloques/comparado/CifrasPorGrupo";
@@ -78,7 +84,7 @@ export type BloqueDeEscenaProps = {
 
 const CLASE_DE_FORMA = { cifra: " is-cifra", cifras: " is-tres", burbujas: " is-mapa" } as const;
 
-type EntradaComparada = Pick<EntradaResuelta, "comparado" | "vista" | "original">;
+type EntradaComparada = Pick<EntradaResuelta, "comparado" | "vista" | "original"> & Partial<Pick<EntradaResuelta, "porPartes" | "sustituida">>;
 
 /** Tipos de varias preguntas: una fila por pregunta con la cifra de lo que se compara (`bateria.ts`). */
 const DE_VARIAS: ReadonlySet<TipoDeComparar> = new Set<TipoDeComparar>(["bateria", "radar", "tablaBateria"]);
@@ -89,6 +95,8 @@ export type ComparadoListo = { r: Resultado; datos: DatosComparados; bateria: Ba
 /** El gráfico comparado con todas sus cifras: sus filas, sus grupos y su Total. `null` mientras falte alguna. */
 export function datosDelComparado(x: EntradaComparada, carga: CargaDeEscena, cargaTotal: CargaDeEscena | null | undefined, minimo: Pick<MinimoCasos, "insuficiente">, rotulos: Readonly<Record<string, string>> = {}): ComparadoListo | null {
   if (!x.comparado || !x.vista || !x.original || carga.estado !== "listo" || !carga.resultado) return null;
+  // Lo pedido por partes y la sustitución no salen de un cruce: los dibuja `ComparadoPorPartes` o el bloque de siempre.
+  if (x.porPartes || x.sustituida) return null;
   // Nada se parte hasta tener todas las cifras: el Total se espera; si no llega (error, no publicado), se dibuja sin él.
   if (cargaTotal?.estado === "cargando") return null;
   const total = cargaTotal?.estado === "listo" ? cargaTotal.resultado : null;
@@ -110,7 +118,7 @@ export function formaQueCabe(x: EntradaComparada, carga: CargaDeEscena, lugar: P
 }
 
 /** Formas de una batería que necesitan saber qué se compara (la apilada no: dibuja todas las respuestas). */
-const CON_INDICADOR: ReadonlySet<FormaDibujada> = new Set<FormaDibujada>(["puntos", "calor", "calorGirado", "tabla", "superpuestas"]);
+const CON_INDICADOR: ReadonlySet<FormaDibujada> = new Set<FormaDibujada>(["puntos", "calor", "calorGirado", "tabla", "superpuestas", "paneles"]);
 
 /** Motivo de una batería que no sabe qué respuesta comparar: no se adivina. */
 export const SIN_INDICADOR = "Falta elegir la respuesta que se compara.";
@@ -133,7 +141,10 @@ export function formaConLaEscena(propia: FormaComparada, comun: FormasDeLaEscena
 }
 
 /** Cómo se marca el lugar de un comparado para el ajuste y el vuelo de la escena. */
-const MARCA_DE_FORMA: Readonly<Record<FormaDibujada, string>> = { pegadas: "agrupadas", apiladas: "apiladas", calor: "calor", calorGirado: "calor-girado", puntos: "puntos", lista: "lista", cifras: "cifras", donas: "donas", tabla: "tabla", superpuestas: "superpuestas" };
+const MARCA_DE_FORMA: Readonly<Record<FormaDibujada, string>> = { pegadas: "agrupadas", apiladas: "apiladas", calor: "calor", calorGirado: "calor-girado", puntos: "puntos", lista: "lista", cifras: "cifras", donas: "donas", tabla: "tabla", superpuestas: "superpuestas", paneles: "paneles", emparejados: "emparejados", sustitucion: "sustitucion" };
+
+/** Lo pedido por partes no tiene marcas que la partida sepa emparejar (`usePartida.ts`): entra con el fundido. */
+const marcaDe = (f: FormaDibujada, porPartes: boolean): string => (porPartes ? `por-partes-${MARCA_DE_FORMA[f]}` : MARCA_DE_FORMA[f]);
 
 /**
  * Una cifra, un hallazgo o un promedio en cifras o en lista: la cifra que se compara y la de cada grupo. Si no se puede
@@ -164,7 +175,10 @@ function ComparadoDibujado({ forma, props, listo, cifras, original, ancho }: { f
   if (forma === "donas") return <DonasPorGrupo {...props} datos={datos} ancho={ancho} />;
   if (forma === "tabla") return <TablaComparada {...props} datos={datos} r={r} />;
   if (forma === "superpuestas") return bateria ? <RadarSuperpuesto {...props} bateria={bateria} /> : null;
+  if (forma === "paneles") return bateria ? <RadarPaneles {...props} bateria={bateria} ancho={ancho} /> : null;
   if (forma === "apiladas" && bateria) return <BateriaApilada {...props} bateria={bateria} />;
+  // Puntos unidos y sustitución no salen de un cruce de una sola pregunta: no llegan aquí.
+  if (forma === "emparejados" || forma === "sustitucion") return null;
   return <CruceComparado {...props} datos={datos} forma={forma} r={r} />;
 }
 
@@ -227,24 +241,34 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   };
   // Comparado: la forma que le toca con todas sus cifras. Una forma que la app todavía no dibuja se compara con su
   // respaldo; sin él, deja el gráfico sin comparar y la nota dice por qué.
+  const sustituida = entrada.comparado ? (entrada.sustituida ?? null) : null;
+  const pedido = entrada.comparado && !sustituida ? (entrada.porPartes ?? null) : null;
   const listo = entrada.comparado && contexto && !lugar.tenue ? datosDelComparado(entrada, carga, cargaTotal, contexto.minimo, contexto.rotulos) : null;
+  // Lo pedido por partes (grupo por grupo, por ítem o por mapa), con todas sus cifras y su forma (`formaPorPartes.ts`).
+  const porPartes = pedido && contexto && !lugar.tenue ? listoPorPartes(pedido, carga, cargaTotal, contexto.minimo) : null;
+  const decisionPorPartes = porPartes && entrada.original ? formaPorPartes(entrada.original, porPartes, lugar) : null;
   const propia = listo ? formaDeLosDatos(entrada.original, listo, lugar) : null;
   const conLaEscena = propia ? formaConLaEscena(propia, formaComun) : null;
-  const { decision, cifras } = conLaEscena && listo && entrada.original && contexto ? decisionConCifras(conLaEscena, entrada.original, listo.datos, listo.r, contexto.minimo) : { decision: conLaEscena, cifras: null };
-  const formaDibujada = decision?.dibujo ?? null;
+  const { decision: deCruce, cifras } = conLaEscena && listo && entrada.original && contexto ? decisionConCifras(conLaEscena, entrada.original, listo.datos, listo.r, contexto.minimo) : { decision: conLaEscena, cifras: null };
+  const decision = decisionPorPartes ?? deCruce;
+  const conDatos = sustituida ? carga.estado === "listo" : listo !== null || porPartes !== null;
+  const formaDibujada: FormaDibujada | null = sustituida ? "sustitucion" : (decision?.dibujo ?? null);
   const sinDibujo = decision !== null && !decision.enLaApp;
   // Mientras llegan las cifras de los grupos, el gráfico sigue sin comparar con las del Total (nada se parte hasta
   // tenerlas todas): así la partida sale del gráfico que se veía.
-  const esperandoGrupos = entrada.comparado && !listo && !lugar.tenue && carga.estado === "cargando" && cargaTotal?.estado === "listo";
+  const esperandoGrupos = entrada.comparado && !sustituida && !conDatos && !lugar.tenue && carga.estado === "cargando" && cargaTotal?.estado === "listo";
   // La partida: al comparar, el gráfico pasa a sus grupos con la animación del tablero, y vuelve (`partir.ts`).
   usePartida(lugarDelBloque, {
-    estado: formaDibujada && listo ? `comparado:${formaDibujada}:${entrada.entrada.bloque}` : `sin:${entrada.entrada.bloque}`,
-    comparado: formaDibujada !== null && listo !== null,
+    estado: formaDibujada && conDatos ? `comparado:${formaDibujada}:${entrada.entrada.bloque}` : `sin:${entrada.entrada.bloque}`,
+    comparado: formaDibujada !== null && conDatos,
     tema: contexto?.tema ?? null,
     movimientoReducido: contexto?.movimientoReducido ?? true,
     activa: !lugar.tenue && !oculto,
   });
-  const notaVisible = nota ?? (sinDibujo ? decision.motivo : null);
+  // La pregunta por su rótulo corto; sin él, sin nombrarla (el nombre interno no se muestra).
+  const rotuloDe = (v: string): string => contexto?.rotulos[v] ?? contexto?.rotulosDeFiltros?.[v] ?? "esa pregunta";
+  const notaDeComparar = !entrada.comparado && entrada.causaSinComparar ? textoDeLaCausa(entrada.causaSinComparar, rotuloDe) : sustituida ? textoDeLaSustitucion(sustituida, rotuloDe) : null;
+  const notaVisible = nota ?? notaDeComparar ?? (sinDibujo ? decision.motivo : null);
   const cabeza = rotulo || notaVisible ? (
     <span className="tb-esc-bloque-cab">
       {rotulo ? <span className="tb-esc-rot">{rotulo}</span> : null}
@@ -262,7 +286,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   }
   // Sin dibujo comparado, el gráfico sin comparar con su propia carga (la del Total).
   const conElTotal = sinDibujo || esperandoGrupos;
-  const cargaDibujo: CargaDeEscena = conElTotal ? (cargaTotal ?? { estado: "cargando" }) : entrada.comparado && !listo && carga.estado === "listo" ? { estado: "cargando" } : carga;
+  const cargaDibujo: CargaDeEscena = conElTotal ? (cargaTotal ?? { estado: "cargando" }) : entrada.comparado && !sustituida && !conDatos && carga.estado === "listo" ? { estado: "cargando" } : carga;
   // El menú de una opción lee las cifras del gráfico que se ve.
   if (conElTotal) cargaRef.current = cargaDibujo;
   if (!vista || !original || !contexto || cargaDibujo.estado === "no_publicado") {
@@ -295,7 +319,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       data-zoom-min={lugar.zoomMin}
       data-zoom-preferido={lugar.zoomPreferido}
       data-prioridad={prioridad?.length ? JSON.stringify(prioridad) : undefined}
-      data-forma-comparada={formaDibujada ? MARCA_DE_FORMA[formaDibujada] : entrada.comparado && !sinDibujo && dibujo.tipo === "cruce" ? "agrupadas" : undefined}
+      data-forma-comparada={formaDibujada ? marcaDe(formaDibujada, pedido !== null) : entrada.comparado && !sinDibujo && dibujo.tipo === "cruce" ? "agrupadas" : undefined}
       data-esperando={esperando || esperandoGrupos ? "" : undefined}
       aria-busy={esperando || esperandoGrupos || undefined}
       ref={lugarDelBloque}
@@ -310,7 +334,9 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
       ) : null}
       {cabeza}
       <div className="tb-lam-bloque" data-tipo={dibujo.tipo} style={{ "--lam-zoom": lugar.zoom } as CSSProperties}>
-        {formaDibujada && listo ? (
+        {formaDibujada && porPartes && !sinDibujo ? (
+          <ComparadoPorPartes bloque={dibujo} carga={cargaDibujo} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} listo={porPartes} forma={formaDibujada} original={original} ancho={lugar.w} />
+        ) : formaDibujada && listo ? (
           <ComparadoDibujado forma={formaDibujada} props={{ bloque: dibujo, carga: cargaDibujo, contexto, resaltado: resaltadoDelBloque, alResaltar }} listo={listo} cifras={cifras} original={original} ancho={lugar.w} />
         ) : (
           <Componente bloque={dibujo} carga={cargaDelTramo(cargaDibujo, dibujo, original)} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} />

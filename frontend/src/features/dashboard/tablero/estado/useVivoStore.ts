@@ -19,7 +19,7 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { create } from "zustand";
 
-import { resolverEscena, type GrupoDeCarga } from "../escenas/entradas";
+import { conCargasPorPartes, resolverEscena, type GrupoDeCarga, type OpcionesEnVivo } from "../escenas/entradas";
 import type { ControlDelVivo, EntradaDelVivo, FuenteDeEscenas, MensajeDelVivo, ResultadoDeGuardar, UsarTarjetaDeEscena } from "../escenas/fuente";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
 import {
@@ -213,18 +213,22 @@ export const causaEnVivo = (mensaje: string | undefined): string => (!mensaje ||
 /** La escena que se pide, con el tablero de sus cifras (frente al total, una copia del documento). */
 type VivaQueSePide = { escena: Escena; recorrido: FuenteDeEscenas["recorrido"]; tablero?: FuenteDeEscenas["tablero"] };
 
+/** Cómo se resuelve la escena en vivo: con los grupos que el motor enumera, como la resuelve el escenario. */
+const enVivoDe = (fuente: FuenteDeEscenas): OpcionesEnVivo => ({ gruposDe: fuente.gruposDe });
+
 /** Bloques (por id) de la respuesta propuesta que todavía esperan sus cifras. */
 export function bloquesQueEsperan(fuente: FuenteDeEscenas, viva: VivaQueSePide, sonda: ReturnType<FuenteDeEscenas["useCargas"]>): Set<string> {
-  const r = resolverEscena(viva.tablero ?? fuente.tablero, viva.recorrido, viva.escena, true);
+  const r = resolverEscena(viva.tablero ?? fuente.tablero, viva.recorrido, viva.escena, enVivoDe(fuente));
+  const porGrupo = conCargasPorPartes(r, sonda.porGrupo);
   const out = new Set<string>();
   for (const x of [...r.entradas, ...r.restoDePagina]) {
     if (!x.carga) continue;
-    const c = sonda.porGrupo[x.carga.grupo]?.[x.carga.bloque];
+    const c = porGrupo[x.carga.grupo]?.[x.carga.bloque];
     if (!c || c.estado === "cargando" || (c.estado === "listo" && c.esperando)) out.add(x.entrada.bloque);
   }
   for (const c of r.cifras) {
     if (!c.carga || !c.entrada) continue;
-    const k = sonda.porGrupo[c.carga.grupo]?.[c.carga.bloque];
+    const k = porGrupo[c.carga.grupo]?.[c.carga.bloque];
     if (!k || k.estado === "cargando" || (k.estado === "listo" && k.esperando)) out.add(c.entrada.entrada.bloque);
   }
   return out;
@@ -233,12 +237,13 @@ export function bloquesQueEsperan(fuente: FuenteDeEscenas, viva: VivaQueSePide, 
 /** ¿La respuesta propuesta ya tiene todas sus cifras? `null` si todavía espera; si no, la causa del rechazo o "". */
 export function veredictoDeLaSonda(fuente: FuenteDeEscenas, viva: VivaQueSePide, sonda: ReturnType<FuenteDeEscenas["useCargas"]>): string | null {
   if (sonda.calculando) return null;
-  const r = resolverEscena(viva.tablero ?? fuente.tablero, viva.recorrido, viva.escena, true);
+  const r = resolverEscena(viva.tablero ?? fuente.tablero, viva.recorrido, viva.escena, enVivoDe(fuente));
+  const porGrupo = conCargasPorPartes(r, sonda.porGrupo);
   const lugares = [...r.entradas, ...r.restoDePagina].map((x) => x.carga).concat(r.cifras.map((c) => c.carga));
   let causa = "";
   for (const l of lugares) {
     if (!l) continue;
-    const c = sonda.porGrupo[l.grupo]?.[l.bloque];
+    const c = porGrupo[l.grupo]?.[l.bloque];
     if (!c || c.estado === "cargando" || (c.estado === "listo" && c.esperando)) return null;
     if (causa) continue;
     if (c.estado === "error") causa = causaEnVivo(c.mensaje);
@@ -297,20 +302,25 @@ export function usarVivo({ fuente, escenas, indice, activa }: EntradaDelVivo): C
     const deLaFuente = Object.fromEntries([...preguntas.values()].map((p) => [p.variable, Object.fromEntries(p.opciones.map((o) => [o.codigo, o.etiqueta]))]));
     return { ...deLaFuente, ...(fuente.categorias ?? {}) };
   }, [preguntas, fuente.categorias]);
-  const fuenteViva = useMemo((): FuenteDeEscenas => ({ ...fuente, tablero: viva.tablero, recorrido: viva.recorrido, categorias }), [viva.tablero, viva.recorrido, fuente, categorias]);
+  // Los grupos de cada pregunta, como los enumera el motor en la base activa: con ellos se pide por partes.
+  const gruposDe = useMemo(() => {
+    const porVariable = new Map(variables.map((v) => [v.variable, v.categorias.map((c) => ({ codigo: c.codigo, etiqueta: c.etiqueta, n: c.n }))]));
+    return (variable: string) => porVariable.get(variable) ?? null;
+  }, [variables]);
+  const fuenteViva = useMemo((): FuenteDeEscenas => ({ ...fuente, tablero: viva.tablero, recorrido: viva.recorrido, categorias, gruposDe }), [viva.tablero, viva.recorrido, fuente, categorias, gruposDe]);
 
   // La respuesta propuesta pide sus cifras con la misma caché que el escenario; pasa a la vista cuando llegan todas.
   const vivaPropuesta = useMemo(() => (propuesta ? escenaDelPaso(ctx, escena, propuesta, s.version + 1) : null), [ctx, escena, propuesta, s.version]);
-  const grupos = useMemo(() => (vivaPropuesta ? resolverEscena(vivaPropuesta.tablero, vivaPropuesta.recorrido, vivaPropuesta.escena, true).grupos : SIN_GRUPOS), [vivaPropuesta]);
+  const grupos = useMemo(() => (vivaPropuesta ? resolverEscena(vivaPropuesta.tablero, vivaPropuesta.recorrido, vivaPropuesta.escena, enVivoDe(fuenteViva)).grupos : SIN_GRUPOS), [vivaPropuesta, fuenteViva]);
   const sonda = fuente.useCargas(grupos);
-  const esperan = useMemo(() => (vivaPropuesta ? bloquesQueEsperan(fuente, vivaPropuesta, sonda) : NADA_ESPERA), [vivaPropuesta, fuente, sonda]);
+  const esperan = useMemo(() => (vivaPropuesta ? bloquesQueEsperan(fuenteViva, vivaPropuesta, sonda) : NADA_ESPERA), [vivaPropuesta, fuenteViva, sonda]);
   useEffect(() => {
     if (!vivaPropuesta) return;
-    const veredicto = veredictoDeLaSonda(fuente, vivaPropuesta, sonda);
+    const veredicto = veredictoDeLaSonda(fuenteViva, vivaPropuesta, sonda);
     if (veredicto === null) return;
     if (veredicto) rechazar(veredicto);
     else confirmar();
-  }, [vivaPropuesta, sonda, fuente, rechazar, confirmar]);
+  }, [vivaPropuesta, sonda, fuenteViva, rechazar, confirmar]);
 
   const acciones = useMemo(() => (s.buscador && propia ? accionesDelBuscador(ctx, escena, vigente, paso.disposicion) : []), [s.buscador, propia, ctx, escena, vigente, paso.disposicion]);
 

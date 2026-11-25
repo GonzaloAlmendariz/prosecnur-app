@@ -248,6 +248,9 @@ function entradasDe(ctx: ContextoEnVivo, viva: EscenaEnVivo): { bloque: Bloque; 
     const u = ubicar(ctx.tablero, viva.recorrido.graficos, x.bloque);
     if (!u || !u.bloque.consulta) return [];
     const comparar = e.estado.comparar;
+    // Solo lo que sale del cruce suma el segmento de comparar al pedido (`bloqueComparado` deja los demás como están). Lo
+    // que se pide grupo por grupo, por ítem o por mapa mide su propio tope al resolverse (`escenas/entradas.ts`): si no
+    // cabe, ese gráfico queda sin comparar y lo dice, sin frenar la comparación de los demás.
     const comparado = comparar !== null && motivoSinCompararEnVivo(u.bloque) === null;
     return [{ bloque: comparado && comparar ? bloqueComparado(u.bloque, comparar) : u.bloque, pagina: u.pagina, filtro: filtrosDelLado(e.estado.filtro, x.filtro), comparado }];
   });

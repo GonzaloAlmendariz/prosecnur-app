@@ -68,3 +68,23 @@
 .tb-rsup-num { padding: 0 6px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: var(--pulso-weight-bold); }
 .tb-rsup-num.is-total { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); }
 .tb-rsup-num.is-chica { font-weight: var(--pulso-weight-regular); }
+
+/* --- Radar en paneles (`RadarPaneles.tsx`, prototipo `radarPaneles`): un radar por grupo con su contorno en el tono
+   del gráfico (en paneles el grupo no lleva color: lo dice su título) y el del Total punteado en tenue; debajo, la
+   tabla de los ejes con el Total en tenue y la cifra del grupo en negrita. --- */
+.tb-rpan-total { flex: none; align-self: flex-end; display: inline-flex; align-items: center; gap: 8px; margin: 0; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
+.tb-rpan-total > .tb-rsup-muestra { margin: 0; width: 1.8em; border-top-color: var(--tb-texto-tenue); }
+.tb-rpan { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.tb-rpan-dibujo { flex: 1 1 auto; min-height: 12em; display: grid; place-items: center; container: tbrpan / size; }
+.tb-rpan-dibujo > svg { display: block; width: min(100cqw, 100cqh); height: min(100cqw, 100cqh); overflow: visible; }
+.tb-rsup-serie.is-panel polygon,
+.tb-rsup-serie.is-panel polyline { stroke: var(--pulso-data-seq-5); stroke-width: 0.9; }
+.tb-rsup-serie.is-total.is-tenue polygon,
+.tb-rsup-serie.is-total.is-tenue polyline { stroke: var(--tb-texto-tenue); }
+.tb-rpan-tabla { flex: none; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; column-gap: 10px; font-size: var(--pulso-type-caption-size); line-height: 1.35; }
+.tb-rpan-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: baseline; }
+.tb-rpan-rot { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--tb-texto-suave); }
+.tb-rpan-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-rpan-num.is-total { color: var(--tb-texto-tenue); }
+.tb-rpan-num:not(.is-total) { font-weight: var(--pulso-weight-bold); color: var(--tb-texto); }
+.tb-rpan-num.is-chica { font-weight: var(--pulso-weight-regular); }

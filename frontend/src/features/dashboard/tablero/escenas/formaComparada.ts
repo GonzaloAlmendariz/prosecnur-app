@@ -6,8 +6,8 @@
  *
  * La regla no sabe qué dibuja la app. `formaEnLaApp` la cruza con las formas ya construidas (sección 8: barras
  * pegadas, barras apiladas y mapa de calor en la tanda 1; donas en la 2; puntos y lista en la 3; tabla y radar
- * superpuesto en la 4; cifras en la 5). Una forma de una tanda posterior (paneles, puntos unidos, sustitución) deja el
- * gráfico sin comparar con su motivo y su tanda.
+ * superpuesto en la 4; cifras en la 5; paneles, puntos unidos, líneas superpuestas, sustitución y la tabla de una fila
+ * de cifras en la 6). Una forma que no se dibujara dejaría el gráfico sin comparar con su motivo.
  *
  * Dos o más gráficos comparados de la misma familia en una escena toman la misma forma: la del que admite menos
  * (`formaDeDos` del prototipo, generalizada en `formaDeLaEscena`).
@@ -343,19 +343,20 @@ export function formaDeDos(c1: ContextoDeForma, c2: ContextoDeForma): [FormaDeCo
 
 /**
  * Formas que la app ya dibuja: pegadas, apiladas y mapa de calor (tanda 1), donas (tanda 2), puntos y lista (tanda 3),
- * tabla y superpuestas (tanda 4) y cifras (tanda 5).
+ * tabla y superpuestas (tanda 4), cifras (tanda 5), y paneles, puntos unidos y sustitución (tanda 6). Con la tanda 6,
+ * toda celda de la regla con forma se dibuja; quedan sin comparar las que la regla deja sin forma, con su causa.
  */
-export type FormaDibujada = "pegadas" | "apiladas" | "calor" | "calorGirado" | "puntos" | "lista" | "cifras" | "donas" | "tabla" | "superpuestas";
+export type FormaDibujada = "pegadas" | "apiladas" | "calor" | "calorGirado" | "puntos" | "lista" | "cifras" | "donas" | "tabla" | "superpuestas" | "paneles" | "emparejados" | "sustitucion";
 
-export const FORMAS_EN_LA_APP: ReadonlySet<FormaDeComparar> = new Set<FormaDibujada>(["pegadas", "apiladas", "calor", "calorGirado", "puntos", "lista", "cifras", "donas", "tabla", "superpuestas"]);
+export const FORMAS_EN_LA_APP: ReadonlySet<FormaDeComparar> = new Set<FormaDibujada>(["pegadas", "apiladas", "calor", "calorGirado", "puntos", "lista", "cifras", "donas", "tabla", "superpuestas", "paneles", "emparejados", "sustitucion"]);
 
 /**
- * Formas que la app dibuja solo en algunos tipos: las superpuestas, en el radar (las líneas llegan en la tanda 6); la
- * tabla, en una tabla de una pregunta o de varias (la fila de cifras llega con las cifras de cada ítem).
+ * Formas que la app dibuja solo en algunos tipos (las que la regla pide en ellos): superpuestas en el radar y en las
+ * líneas; la tabla en una tabla, en una de varias preguntas y en una fila de cifras.
  */
 const SOLO_EN: Readonly<Partial<Record<FormaDibujada, ReadonlySet<TipoDeComparar>>>> = {
-  superpuestas: new Set<TipoDeComparar>(["radar"]),
-  tabla: new Set<TipoDeComparar>(["tabla", "tablaBateria"]),
+  superpuestas: new Set<TipoDeComparar>(["radar", "lineas"]),
+  tabla: new Set<TipoDeComparar>(["tabla", "tablaBateria", "fila"]),
 };
 
 /** ¿La app dibuja la forma `f` en este tipo? */
@@ -365,15 +366,11 @@ export const esDibujadaEn = (f: FormaDeComparar, tipo: TipoDeComparar): f is For
   return !solo || solo.has(tipo);
 };
 
-/** Tanda de la sección 8 en que llega cada forma que la app todavía no dibuja. */
-export const TANDA_DE_FORMA: Readonly<Partial<Record<FormaDeComparar, number>>> = {
-  paneles: 6,
-  emparejados: 6,
-  sustitucion: 6,
-};
+/** Tanda de la sección 8 en que llega cada forma que la app todavía no dibuja: ninguna, desde la tanda 6. */
+export const TANDA_DE_FORMA: Readonly<Partial<Record<FormaDeComparar, number>>> = {};
 
-/** Tanda de un tipo cuya forma ya existe en otro: las líneas superpuestas (6) y la tabla de una fila de cifras (5). */
-const TANDA_DEL_TIPO: Readonly<Partial<Record<TipoDeComparar, number>>> = { lineas: 6, fila: 5 };
+/** Tanda de un tipo cuya forma ya existe en otro: ninguno, desde la tanda 6. */
+const TANDA_DEL_TIPO: Readonly<Partial<Record<TipoDeComparar, number>>> = {};
 
 /** Cómo se nombra cada forma pendiente en la nota del gráfico que queda sin comparar. */
 const PENDIENTE: Readonly<Partial<Record<FormaDeComparar, string>>> = {

@@ -49,10 +49,13 @@ export const SUPERFICIE_PUBLICADA = [
  * - `Tabla.tsx`: el bloque Tabla del plan (sección 3.1).
  * - `FichaTecnica.tsx`: la ficha técnica con varias bases es una tabla de datos, una columna por
  *   base (`th scope`), y también se dibuja en el tablero publicado.
+ * - `comparado/TablaComparada.tsx`: la tabla de un gráfico comparado ("Comparar por") es la del bloque Tabla con
+ *   una columna por grupo y el Total (`th scope`); se dibuja en las escenas, que también viajan al visor.
  */
 export const TABLAS_DE_LA_SUPERFICIE = [
   "features/dashboard/tablero/bloques/Tabla.tsx",
   "features/dashboard/tablero/bloques/FichaTecnica.tsx",
+  "features/dashboard/tablero/bloques/comparado/TablaComparada.tsx",
 ] as const;
 
 function normalizarRuta(rutaDesdeSrc: string): string {

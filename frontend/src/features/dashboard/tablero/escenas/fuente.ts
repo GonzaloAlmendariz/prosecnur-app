@@ -84,6 +84,11 @@ export type FuenteDeEscenas = {
    */
   vivo?: CapacidadEnVivo;
   /**
+   * Responder en vivo: los grupos que el motor enumera para una pregunta (las categorías con casos de la fuente, en la
+   * base activa). Con ellos se piden por partes los gráficos comparados que no salen de un cruce (`entradas.ts`).
+   */
+  gruposDe?: (variable: string) => readonly { codigo: string; etiqueta: string | null; n: number }[] | null;
+  /**
    * La escena se dibuja para editarla (el escenario de la vista de armado): un elemento sin contenido todavía, como
    * una cita recién añadida, se muestra con su texto de sitio para poder elegirlo. Fuera de la edición no se dibuja.
    */

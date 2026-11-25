@@ -28,7 +28,7 @@ import { pasoDeEscena, indiceDeEscenas } from "../modelo/escenas";
 import type { CargaDeTarjeta } from "../modelo/tarjetaDeDiferencias";
 import type { Escena } from "../modelo/tipos";
 import { Lamina } from "../vista/Lamina";
-import { claveDeEntrada, resolverEscena, type EscenaResuelta } from "./entradas";
+import { claveDeEntrada, conCargasPorPartes, resolverEscena, type EscenaResuelta } from "./entradas";
 import { ajustarEscena, cargaEn, EscenaDibujada } from "./EscenaDibujada";
 import type { Resaltado } from "../modelo/contratoVista";
 import { escenaDelGuion } from "../modelo/idDeEscenaViva";
@@ -213,8 +213,11 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   const escena = useMemo(() => (conTarjeta ? sinCapaDePresentacion(delGuion) : delGuion), [conTarjeta, delGuion]);
   // Con la app detrás (responder en vivo), las cifras las calcula el motor: se comparan también las de varias preguntas.
   const enVivo = fuente.vivo !== undefined;
-  const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena, enVivo), [tablero, recorrido, escena, enVivo]);
-  const cargas = fuente.useCargas(resuelta.grupos);
+  const { gruposDe } = fuente;
+  const resuelta = useMemo(() => resolverEscena(tablero, recorrido, escena, enVivo && { gruposDe }), [tablero, recorrido, escena, enVivo, gruposDe]);
+  const crudas = fuente.useCargas(resuelta.grupos);
+  // Lo pedido por partes (grupo por grupo, por ítem o por mapa) se junta en el lugar de su entrada.
+  const cargas = useMemo((): CargasDeGrupos => ({ ...crudas, porGrupo: conCargasPorPartes(resuelta, crudas.porGrupo) }), [crudas, resuelta]);
   // Sin el rótulo de la opción (el tablero publicado no trae la tarjeta), el de su gráfico.
   const etiqueta = useMemo(() => {
     const d = conTarjeta ? escena.estado.diferencias : null;

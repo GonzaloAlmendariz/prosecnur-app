@@ -39,3 +39,16 @@ export function cifrasPorGrupo(r: Resultado, total: Resultado | null, grupos: re
     escala: escalaDelIndicador(total ? [total, r] : [r], que),
   };
 }
+
+/**
+ * La media numérica o el conteo de cada grupo (consulta F, una por grupo, juntas como cruce en `porPartes.comoCruce`):
+ * la única celda de cada resultado. La escala va de 0 al mayor valor del Total y los grupos (diseño, "media numérica
+ * desde 0"): es geometría de la lista, no una cifra.
+ */
+export function cifrasDeLaMedia(r: Resultado, total: Resultado | null, grupos: readonly GrupoComparado[]): CifrasPorGrupo {
+  const celdaTotal = total?.celdas.find((c) => c.segmento_codigo === null) ?? total?.celdas[0];
+  const deGrupos = grupos.map((grupo) => ({ grupo, celda: r.celdas.find((c) => c.segmento_codigo === grupo.codigo) }));
+  const valores = [celdaTotal, ...deGrupos.map((x) => x.celda)].flatMap((c) => (c && c.estado === "publicable" && c.valor !== null ? [c.valor] : []));
+  const max = valores.length ? Math.max(...valores) : 0;
+  return { total: celdaTotal, grupos: deGrupos, escala: { tipo: "promedio", min: 0, max: max > 0 ? max : 1 } };
+}

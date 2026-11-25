@@ -69,9 +69,9 @@ describe("comparar por", () => {
     expect(puesta).toMatchObject({ valor: "Por nivel educativo", llena: true });
     expect(accion(puesta, "quitar")).toMatchObject({ causa: null, hecho: { estado: { comparar: null } } });
   });
-  it("con dos filtros no cabe; un cruce no se compara", () => {
+  it("con dos filtros no cabe; un gráfico ya partido por otra pregunta se compara en vivo (tanda 6: paneles o sustitución)", () => {
     expect(ficha(fichas("s-vivienda", conFiltro(conFiltro(SIN_VIVO, MUJER), PUERTO)), "comparar").causa).toBe(CAUSA_DEL_TOPE);
-    expect(ficha(fichas("s-distritos", SIN_VIVO, { tipo: "foco", clave: "u~b_dseg" }), "comparar").causa).toBe(CAUSA_NO_SE_COMPARA);
+    expect(ficha(fichas("s-distritos", SIN_VIVO, { tipo: "foco", clave: "u~b_dseg" }), "comparar").causa).not.toBe(CAUSA_NO_SE_COMPARA);
   });
 });
 

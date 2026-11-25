@@ -1,0 +1,76 @@
+/* Líneas comparadas (`LineasPorGrupo.tsx`) y dispersión comparada (`DispersionPorGrupo.tsx`), con la geometría del
+   prototipo (`dibujo-plano.js`, `lineasSuperpuestas`): el plano arriba, con el rótulo de cada categoría centrado bajo
+   su punto; líneas de 3 u en el color del grupo y la del Total de 2 u punteada en tinta; la tabla debajo, con la
+   columna de nombres de 280 u (236 u en un lugar angosto) y una cifra por categoría alineada con su punto. Solo
+   variables del tablero (`--tb-*`) y tokens de la casa (`--pulso-*`). */
+
+.tb-lsup {
+  flex: 100 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: fit-content(34%) repeat(var(--tb-n, 5), minmax(0, 1fr));
+  grid-template-rows: minmax(7em, 1fr) auto repeat(var(--tb-filas, 3), minmax(1.7em, auto));
+  font-size: var(--pulso-type-body-size);
+  color: var(--tb-texto);
+}
+.tb-lsup-esquina { grid-column: 1; }
+.tb-lsup-plano { position: relative; grid-column: 2 / -1; min-height: 7em; margin: 0.7em 0 0.4em; }
+.tb-lsup-plano > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tb-lsup-guia { position: absolute; left: 0; right: 0; height: 0; border-top: 1px solid var(--tb-borde); }
+.tb-lsup-guia > small { position: absolute; right: calc(100% + 10px); top: -0.65em; white-space: nowrap; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
+.tb-lsup-linea { fill: none; stroke: var(--tb-tono); stroke-width: 3; stroke-linejoin: round; stroke-linecap: round; }
+.tb-lsup-linea.is-chica { stroke-dasharray: 9 6; }
+.tb-lsup-linea.is-total { stroke: var(--tb-texto); stroke-width: 2; stroke-dasharray: 2 5; }
+.tb-lsup-linea.is-serie { stroke-width: 2.5; }
+.tb-lsup-punto { position: absolute; width: 0.85em; height: 0.85em; transform: translate(-50%, -50%); }
+.tb-lsup-punto > .tb-cmp-marca { width: 100%; height: 100%; }
+.tb-lsup-punto.is-total { width: 5px; height: 5px; border-radius: 50%; background: var(--tb-texto); }
+.tb-lsup-punto.is-serie { width: 8px; height: 8px; border-radius: 50%; background: var(--tb-tono); box-shadow: 0 0 0 1.5px var(--tb-superficie); }
+.tb-lsup-x { grid-row: 2; grid-column: calc(var(--tb-i) + 2); padding: 4px 2px 8px; text-align: center; font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); line-height: 1.2; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-lsup-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+.tb-lsup-fila.is-total { box-shadow: inset 0 1px 0 var(--tb-borde-fuerte); }
+.tb-lsup-nombre { min-width: 0; display: flex; align-items: center; gap: 8px; padding-right: 12px; white-space: nowrap; overflow: hidden; }
+.tb-lsup-etiqueta { flex: 0 1 auto; min-width: 2.5em; overflow: hidden; text-overflow: ellipsis; font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
+.tb-lsup-nombre > small { flex: none; margin-left: -8px; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
+.tb-lsup-nombre > small.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.tb-lsup-fila.is-total .tb-lsup-nombre { color: var(--tb-texto-tenue); }
+.tb-lsup-muestra { flex: none; display: inline-block; width: 22px; height: 4px; border-radius: 2px; background: var(--tb-tono); }
+.tb-lsup-muestra.is-chica { background: repeating-linear-gradient(90deg, var(--tb-tono) 0 6px, transparent 6px 10px); }
+.tb-lsup-muestra.is-total { height: 0; border-top: 2px dotted var(--tb-texto); border-radius: 0; background: none; }
+.tb-lsup-num { text-align: center; font-variant-numeric: tabular-nums; white-space: nowrap; font-weight: var(--pulso-weight-bold); }
+.tb-lsup-num.is-total { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); }
+.tb-lsup-num.is-chica { font-weight: var(--pulso-weight-regular); }
+
+/* --- Paneles: el plano y las categorías de cada grupo, con el mismo eje --- */
+.tb-paneles-marco.is-lineas > .tb-escala-ley,
+.tb-paneles-marco.is-dispersion > .tb-escala-ley { flex: none; margin: 0; }
+.tb-lpan { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-left: 3.4em; }
+.tb-lpan > .tb-lsup-plano { flex: 1 1 auto; min-height: 4.5em; margin: 0.6em 0 0.3em; }
+.tb-lpan-x { flex: none; display: grid; grid-template-columns: repeat(var(--tb-n, 5), minmax(0, 1fr)); font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
+.tb-lpan-x > span { min-width: 0; padding: 0 2px; text-align: center; line-height: 1.1; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
+
+/* --- Dispersión: dos ejes comunes, el punto de cada categoría y, unidos, sus dos grupos --- */
+.tb-dcmp { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding: 0.6em 0.6em 0 3em; }
+.tb-dcmp-plano { position: relative; flex: 1 1 auto; min-height: 6em; border-left: 1px solid var(--tb-borde-fuerte); border-bottom: 1px solid var(--tb-borde-fuerte); }
+.tb-dcmp-plano > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.tb-dcmp-guia-x, .tb-dcmp-guia-y { position: absolute; }
+.tb-dcmp-guia-y { left: 0; right: 0; height: 0; border-top: 1px solid var(--tb-borde); }
+.tb-dcmp-guia-x { top: 0; bottom: 0; width: 0; border-left: 1px solid var(--tb-borde); }
+.tb-dcmp-guia-y > small { position: absolute; right: calc(100% + 8px); top: -0.65em; }
+.tb-dcmp-guia-x > small { position: absolute; top: calc(100% + 4px); transform: translateX(-50%); }
+.tb-dcmp-guia-x > small, .tb-dcmp-guia-y > small { font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-dcmp-hilo { stroke: var(--tb-texto-tenue); stroke-width: 1.5; }
+.tb-dcmp-punto { position: absolute; width: 0.85em; height: 0.85em; transform: translate(-50%, -50%); }
+.tb-dcmp-punto > .tb-cmp-marca { width: 100%; height: 100%; }
+.tb-dcmp-punto.is-total { width: 7px; height: 7px; border-radius: 50%; background: var(--tb-texto-tenue); }
+.tb-dcmp-nombre { position: absolute; transform: translate(calc(0.6em + 8px), -50%); max-width: 9em; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); line-height: 1.1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; pointer-events: none; }
+.tb-dcmp-ejes { flex: none; display: flex; justify-content: space-between; gap: 12px; padding: 1.6em 0 0; min-height: 1.6em; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
+.tb-dcmp-ejes > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-dcmp-ley { flex: none; display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 6px; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
+.tb-dcmp-ley > li { display: inline-flex; align-items: center; gap: 6px; font-weight: var(--pulso-weight-semibold); }
+.tb-dcmp-ley > li > .tb-cmp-marca { width: 0.95em; height: 0.95em; }
+.tb-dcmp-ley > li > small { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); }
+.tb-dcmp-ley > li > small.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.tb-paneles-marco.is-dispersion > .tb-dcmp-ejes { padding: 0 0 4px; justify-content: flex-start; gap: 4px 28px; flex-wrap: wrap; }
+.tb-paneles.is-dispersion .tb-dcmp { padding-left: 2.2em; }
+.tb-paneles.is-dispersion .tb-dcmp-ejes { padding-top: 1.3em; min-height: 0; }

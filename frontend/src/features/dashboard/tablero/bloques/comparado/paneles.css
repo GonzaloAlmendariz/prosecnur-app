@@ -1,0 +1,63 @@
+/* Paneles por grupo (`PanelesPorGrupo.tsx`), con la geometría del prototipo (`dibujo-plano.js`, `radarPaneles` y
+   `mapaPaneles`): rejilla pareja de 24 u entre columnas y 16 u entre filas, el nombre del grupo en semibold centrado
+   sobre sus casos, y el Total primero, en tenue. Mapa por grupo (`MapasPorGrupo.tsx`): el Total separado por un
+   filete y una sola leyenda abajo. Solo variables del tablero (`--tb-*`) y tokens de la casa (`--pulso-*`). */
+
+.tb-paneles-marco { flex: 100 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; justify-content: safe center; gap: 8px; }
+.tb-paneles {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--tb-paneles-cols, 2), minmax(0, 1fr));
+  grid-template-rows: repeat(var(--tb-paneles-filas, 1), minmax(0, 1fr));
+  gap: 16px 24px;
+  font-size: var(--pulso-type-body-size);
+  color: var(--tb-texto);
+}
+.tb-paneles-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; gap: 6px; }
+.tb-paneles-cab { flex: none; display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; line-height: 1.2; }
+.tb-paneles-nombre { max-width: 100%; font-weight: var(--pulso-weight-semibold); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-paneles-panel.is-total .tb-paneles-nombre { color: var(--tb-texto-suave); }
+.tb-paneles-casos { display: inline-flex; align-items: center; gap: 5px; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-paneles-casos.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
+.tb-paneles-trama {
+  display: inline-block;
+  width: 14px;
+  height: 10px;
+  border-radius: 2px;
+  background-color: var(--tb-texto-tenue);
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
+}
+.tb-paneles-cuerpo { flex: 1 1 auto; min-height: 0; min-width: 0; display: flex; flex-direction: column; }
+
+/* --- Paneles del bloque de siempre (cruce, mapa de calor): sin su cabecera ni su pie, que dice el marco de afuera;
+   la leyenda de las respuestas solo en el primero. --- */
+.tb-paneles.is-de-bloques .tb-paneles-cuerpo > .tb-bloque { flex: 1 1 auto; min-height: 0; padding: 0; border: 0; background: none; box-shadow: none; }
+.tb-paneles.is-de-bloques .tb-paneles-cuerpo .tb-bloque-cab,
+.tb-paneles.is-de-bloques .tb-paneles-cuerpo .tb-bloque-pie { display: none; }
+/* La leyenda guarda su lugar en las copias: así las filas de todos los paneles caen a la misma altura. */
+.tb-paneles.is-de-bloques .tb-paneles-panel.is-copia .tb-escala-ley,
+.tb-paneles.is-de-bloques .tb-paneles-panel.is-copia .tb-calor-leyenda { visibility: hidden; }
+.tb-paneles.is-de-bloques .tb-paneles-panel.is-total .tb-paneles-cuerpo { opacity: 0.78; }
+
+/* --- Mapas: el Total separado de los grupos por un filete --- */
+.tb-paneles.is-mapas > .tb-paneles-panel.is-total { padding-right: 18px; box-shadow: inset -1px 0 0 var(--tb-borde); }
+.tb-mpan-marco { flex: 1 1 auto; min-height: 6em; display: grid; place-items: center; container: tbmpan / size; }
+.tb-mpan-dibujo { position: relative; width: min(100cqw, calc(100cqh * var(--tb-razon, 1.33))); }
+.tb-mpan-dibujo > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.tb-mpan-area { fill: var(--tb-pista, var(--tb-superficie)); stroke: var(--tb-superficie); stroke-width: 1.5; }
+.tb-mpan-area.is-sin-dato { fill: var(--tb-superficie); stroke: var(--tb-borde-fuerte); stroke-dasharray: 3 3; }
+.tb-mpan-cifra { fill: var(--tb-texto); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; pointer-events: none; }
+.tb-mpan-cifra.is-oscura { fill: var(--tb-superficie); }
+.tb-mpan-ley { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); font-variant-numeric: tabular-nums; }
+.tb-mpan-ley > li { display: inline-flex; align-items: center; gap: 6px; }
+.tb-mpan-ley > li > i { display: inline-block; width: 16px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--tb-borde); }
+.tb-mpan-ley > li.is-trama::before {
+  content: "";
+  display: inline-block;
+  width: 16px;
+  height: 10px;
+  border-radius: 2px;
+  background-color: var(--tb-texto-tenue);
+  background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
+}

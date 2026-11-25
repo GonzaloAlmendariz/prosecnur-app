@@ -59,6 +59,11 @@ const TIPOS_DE_OPCIONES = new Set<string>(["barras", "multiple", "ranking", "tab
 export function tipoDeComparar(b: Pick<Bloque, "tipo" | "consulta">): TipoDeComparar | null {
   const q = b.consulta;
   const varias = (q?.variables.length ?? 0) > 1;
+  // Los mapas, las áreas y la fila de cifras son lo que son, sea cual sea su medida (la cobertura y la fila piden un conteo).
+  if (b.tipo === "mapa_resultado") return "mapa";
+  if (b.tipo === "mapa_cobertura") return "cobertura";
+  if (b.tipo === "areas") return "areas";
+  if (b.tipo === "fila_cifras") return "fila";
   // Varias preguntas: su tipo manda sobre la medida (un radar de promedios es un radar).
   if (varias && b.tipo === "radar") return "radar";
   if (varias && b.tipo === "escala") return "bateria";
@@ -70,8 +75,6 @@ export function tipoDeComparar(b: Pick<Bloque, "tipo" | "consulta">): TipoDeComp
       return "cifra";
     case "hallazgo":
       return "hallazgo";
-    case "fila_cifras":
-      return "fila";
     case "dona":
       return "dona";
     case "escala":
@@ -92,12 +95,6 @@ export function tipoDeComparar(b: Pick<Bloque, "tipo" | "consulta">): TipoDeComp
       return "lineas";
     case "dispersion":
       return "dispersion";
-    case "mapa_resultado":
-      return "mapa";
-    case "mapa_cobertura":
-      return "cobertura";
-    case "areas":
-      return "areas";
     case "cruce":
       return "cruce";
     default:

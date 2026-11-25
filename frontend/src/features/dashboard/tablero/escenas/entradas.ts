@@ -19,9 +19,12 @@
  * Archivo puro: lo comparten la app y el visor publicado.
  */
 
+import { GRUPO_POR_PARTES, gruposQueSePiden, idDelGrupo, idDelItem, cargaJunta, type CausaSinComparar, type GrupoEnumerado, type ParteDelPedido, type PedidoPorPartes } from "../bloques/comparado/porPartes";
 import { TIPOS_CIFRA_PRINCIPAL } from "../modelo/composiciones";
-import { bloqueComparado, motivoSinComparar, motivoSinCompararEnVivo, type MotivoSinComparar } from "../modelo/consultaComparada";
-import { claveDeCorte, TOPE_DE_FILTROS, variablesPropias } from "../modelo/corteDeBloque";
+import { bloqueComparado, consultaDelGrupo, consultaDelItem, consultaSustituida, motivoSinComparar, motivoSinCompararEnVivo, viaEnVivo, type MotivoSinComparar } from "../modelo/consultaComparada";
+import { claveDeCorte, corteDelBloque, fijosDe, TOPE_DE_FILTROS, variablesPropias } from "../modelo/corteDeBloque";
+import { automatica, LUGARES } from "./formaComparada";
+import { MAX_GRUPOS_DE_CARGA, type CargaDeEscena, type CargasDeGrupos } from "./fuente";
 import { escenaDePaso, indiceDeEscenas } from "../modelo/escenas";
 import { cifraPrincipalDe, conItems, filtrosDelLado, itemsDeTresCifras } from "../modelo/maquetas";
 import type { Bloque, ElementoCifra, EntradaDeEncuadre, Escena, Filtro, GraficoPropio, Pagina, Recorrido, Tablero } from "../modelo/tipos";
@@ -67,7 +70,16 @@ export type EntradaResuelta = {
   total?: LugarDeCarga | null;
   /** Comparado: el bloque sin comparar, tal como se dibujaría sin "Comparar por". */
   vistaSinComparar?: Bloque | null;
+  /** Comparado en vivo con las cifras pedidas por partes (grupo por grupo, por ítem o por mapa): qué se pidió. */
+  porPartes?: PedidoPorPartes | null;
+  /** Un cruce o un mapa de calor partido por la pregunta de comparar en lugar de la suya (`antes`). */
+  sustituida?: { antes: string; ahora: string } | null;
+  /** La escena compara y este gráfico, que en vivo se compara, aquí no puede: por qué. */
+  causaSinComparar?: CausaSinComparar | null;
 };
+
+/** Lo que la app sabe al resolver una escena en vivo: los grupos que el motor enumera para cada pregunta. */
+export type OpcionesEnVivo = { gruposDe?: (variable: string) => readonly GrupoEnumerado[] | null };
 
 export type CifraResuelta = { elemento: ElementoCifra; entrada: EntradaResuelta | null; bloque: Bloque | null; carga: LugarDeCarga | null };
 
@@ -140,10 +152,19 @@ export function filtroDeCarga(bloque: Bloque, filtro: readonly Filtro[]): Filtro
 class Grupos {
   private porClave = new Map<string, GrupoDeCarga>();
   constructor(private recorrido: string) {}
+  claveDe(pagina: Pagina | null, filtroDeLaEntrada: Filtro[], bloque: Bloque, comparado: boolean): string {
+    return `${pagina === null ? PAGINA_DE_PROPIOS : pagina.id}|${comparado ? "c" : "s"}|${claveDeCorte(filtroDeCarga(bloque, filtroDeLaEntrada))}`;
+  }
+  cuantos(): number {
+    return this.porClave.size;
+  }
+  tiene(clave: string): boolean {
+    return this.porClave.has(clave);
+  }
   agregar(pagina: Pagina | null, filtroDeLaEntrada: Filtro[], bloque: Bloque, comparado: boolean): LugarDeCarga {
     const filtro = filtroDeCarga(bloque, filtroDeLaEntrada);
     const propio = pagina === null;
-    const clave = `${propio ? PAGINA_DE_PROPIOS : pagina.id}|${comparado ? "c" : "s"}|${claveDeCorte(filtro)}`;
+    const clave = this.claveDe(pagina, filtroDeLaEntrada, bloque, comparado);
     let g = this.porClave.get(clave);
     if (!g) {
       const base: Pagina = pagina ?? { id: `${PAGINA_DE_PROPIOS}:${this.recorrido}`, nombre: "", icono: "", base_datos: null, filtro: null, bloques: [] };
@@ -173,16 +194,97 @@ export function ordenDeEntradas(escena: Escena): EntradaDeEncuadre[] {
  * también se comparan la batería, el radar y la tabla de varias preguntas (`motivoSinCompararEnVivo`). Sin él (el
  * tablero publicado), la regla guardada, igual a la de R.
  */
-export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id" | "graficos">, escena: Escena, enVivo = false): EscenaResuelta {
+/**
+ * ¿El pedido de `bloque` con `filtro` lleva todos sus filtros? Con uno de más, el corte dejaría uno fuera sin decirlo
+ * (un bloque partido admite un solo filtro además de su segmento; un filtro fijo cuenta).
+ */
+function cabeElPedido(bloque: Bloque, pagina: Pagina | null, filtro: readonly Filtro[]): boolean {
+  const lector = filtroDeCarga(bloque, filtro);
+  if (lector.length > TOPE_DE_FILTROS) return false;
+  const c = corteDelBloque(bloque, pagina, lector);
+  return !c.ignorados.some((f) => f.causa === "tope") && fijosDe(bloque, pagina).every((f) => c.aplica.some((a) => a.variable === f.variable));
+}
+
+/** ¿El motor acepta pedir un bloque por id con este filtro? Cada pregunta declarada y, con dos, cruzar dos. */
+function corteDeclarado(tablero: Tablero, filtro: readonly Filtro[]): boolean {
+  const cortes = tablero.cortes;
+  const variables = [...new Set(filtro.map((f) => f.variable))];
+  return !!cortes && variables.every((v) => cortes.variables.includes(v)) && (variables.length < 2 || cortes.cruzar_dos);
+}
+
+type MapaPorPedir = { x: EntradaResuelta; elegidos: { codigo: string; etiqueta: string }[]; filtros: (codigo: string) => Filtro[] };
+
+/**
+ * Lo que dibuja una escena y los grupos de cifras que pide. `enVivo`: las cifras las pide la app al motor; entonces
+ * también se comparan los gráficos de `motivoSinCompararEnVivo`, y los que no salen de un cruce se piden por partes
+ * (`porPartes.ts`) con los grupos que enumera el motor (`OpcionesEnVivo.gruposDe`). Sin él (el tablero publicado), la
+ * regla guardada, igual a la de R.
+ */
+export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id" | "graficos">, escena: Escena, enVivo: boolean | OpcionesEnVivo = false): EscenaResuelta {
   const grupos = new Grupos(recorrido.id);
   const comparar = escena.estado.comparar;
+  const opciones: OpcionesEnVivo = typeof enVivo === "object" ? enVivo : {};
   const motivoDe = enVivo ? motivoSinCompararEnVivo : motivoSinComparar;
-  const resolver = (e: EntradaDeEncuadre): EntradaResuelta => {
+  const mapas: MapaPorPedir[] = [];
+  const resolver = (e: EntradaDeEncuadre, atenuada = false): EntradaResuelta => {
     const u = ubicar(tablero, recorrido, e.bloque);
     const filtro = filtrosDelLado(escena.estado.filtro, e.filtro);
     const base = { clave: claveDeEntrada(e), entrada: e, filtro, tramo: e.tramo };
     if (!u) return { ...base, pagina: null, original: null, vista: null, carga: null, comparado: false, sinComparar: null };
     const motivo = comparar ? motivoDe(u.bloque) : null;
+    const via = comparar && motivo === null && enVivo ? viaEnVivo(u.bloque) : "cruce";
+    // Un bloque atenuado de la vista general no se dibuja: lo que se pide por partes no se pide para él.
+    if (comparar && motivo === null && via !== "cruce" && via !== null && atenuada) return { ...base, pagina: u.pagina, original: u.bloque, vista: vistaDeForma(u.bloque, e), carga: grupos.agregar(u.pagina, filtro, u.bloque, false), comparado: false, sinComparar: null };
+    if (comparar && motivo === null && via !== "cruce" && via !== null && u.bloque.consulta) {
+      const q = u.bloque.consulta;
+      const sinCompararPor = (causa: CausaSinComparar): EntradaResuelta => ({ ...base, pagina: u.pagina, original: u.bloque, vista: vistaDeForma(u.bloque, e), carga: grupos.agregar(u.pagina, filtro, u.bloque, false), comparado: false, sinComparar: null, causaSinComparar: causa });
+      const enumerados = opciones.gruposDe?.(comparar) ?? null;
+      if (!enumerados) return sinCompararPor({ tipo: "sin_grupos" });
+      const { elegidos, sinCasos, conCasos } = gruposQueSePiden(enumerados);
+      if (conCasos === 0) return sinCompararPor({ tipo: "sin_grupos" });
+      if (conCasos === 1) return sinCompararPor({ tipo: "un_grupo", grupo: elegidos[0].etiqueta });
+      if (q.cruce === comparar || q.variables.includes(comparar)) return sinCompararPor({ tipo: "misma", variable: comparar });
+      // Un filtro (de la escena o fijo) sobre la pregunta de comparar dejaría a cada grupo con dos códigos de ella.
+      if (filtro.some((f) => f.variable === comparar) || fijosDe(u.bloque, u.pagina).some((f) => f.variable === comparar)) return sinCompararPor({ tipo: "filtro" });
+      const vista = sinCompararConElTotal(u.bloque);
+      const comun = { ...base, pagina: u.pagina, original: u.bloque, comparado: true, sinComparar: null, vistaSinComparar: vistaDeForma(u.bloque, e) } as const;
+      const junta: LugarDeCarga = { grupo: GRUPO_POR_PARTES, bloque: base.clave };
+      const pedido = (v: PedidoPorPartes["via"], partes: ParteDelPedido[]): PedidoPorPartes => ({ via: v, comparar, partes, sinCasos, fuera: conCasos - elegidos.length, conCasos });
+      // F: la consulta del gráfico una vez por grupo, en el grupo de carga de los comparados (un solo pedido).
+      const deGrupos = (): EntradaResuelta => {
+        if (tablero.proteccion === "estricta") return sinCompararPor({ tipo: "estricta" });
+        if (q.filtro) return sinCompararPor({ tipo: "filtro" });
+        const bloques = elegidos.map((g) => ({ ...vista, id: idDelGrupo(u.bloque.id, g.codigo), consulta: consultaDelGrupo(q, { variable: comparar, codigo: g.codigo }) }));
+        if (!bloques.every((b) => cabeElPedido(b, u.pagina, filtro))) return sinCompararPor({ tipo: "filtro" });
+        const partes = bloques.map((b, i) => ({ clave: elegidos[i].codigo, etiqueta: elegidos[i].etiqueta, lugar: grupos.agregar(u.pagina, filtro, b, true) }));
+        return { ...comun, vista, carga: junta, porPartes: pedido("grupos", partes) };
+      };
+      if (via === "grupos") return deGrupos();
+      if (via === "paneles_o_sustitucion") {
+        // Paneles con pocos grupos y segmentos (la regla de `formaComparada.ts`); si no, o si no se pueden pedir grupo por
+        // grupo, el gráfico se parte por la pregunta de comparar en lugar de la suya, y lo dice.
+        const segmentos = (q.cruce ? (opciones.gruposDe?.(q.cruce) ?? []) : []).filter((g) => g.n > 0).length;
+        const forma = automatica({ tipo: u.bloque.tipo === "cruce" ? "cruce" : "mapaCalor", g: elegidos.length, k: segmentos, w: LUGARES.foco.w, h: LUGARES.foco.h, segmentos, columnas: segmentos }).forma;
+        const enPaneles = forma === "paneles" ? deGrupos() : null;
+        if (enPaneles?.comparado) return enPaneles;
+        const sustituido: Bloque = { ...vista, consulta: consultaSustituida(q, comparar) };
+        if (!cabeElPedido(sustituido, u.pagina, filtro)) return sinCompararPor({ tipo: "filtro" });
+        return { ...comun, vista: sustituido, carga: grupos.agregar(u.pagina, filtro, sustituido, true), sustituida: { antes: q.cruce ?? "", ahora: comparar } };
+      }
+      if (via === "items") {
+        const bloques = q.items.map((it) => ({ ...vista, id: idDelItem(u.bloque.id, it.id), consulta: consultaDelItem(q, it, comparar) }));
+        if (!bloques.every((b) => cabeElPedido(b, u.pagina, filtro))) return sinCompararPor({ tipo: "filtro" });
+        const partes = bloques.map((b, i) => ({ clave: q.items[i].id, etiqueta: q.items[i].id, lugar: grupos.agregar(u.pagina, filtro, b, true) }));
+        return { ...comun, vista, carga: junta, porPartes: pedido("items", partes) };
+      }
+      // M: el mapa o las áreas por id con el grupo como filtro declarado; se piden al final, si caben en el tope.
+      const filtros = (codigo: string): Filtro[] => [...filtro.filter((f) => f.variable !== comparar), { variable: comparar, codigo }];
+      if (!corteDeclarado(tablero, filtros(elegidos[0].codigo))) return sinCompararPor({ tipo: "mapa_sin_declarar", variable: comparar });
+      if (!cabeElPedido(u.bloque, u.pagina, filtros(elegidos[0].codigo))) return sinCompararPor({ tipo: "filtro" });
+      const x: EntradaResuelta = { ...comun, vista, carga: junta, porPartes: pedido("mapas", []) };
+      mapas.push({ x, elegidos, filtros });
+      return x;
+    }
     if (comparar && motivo === null) {
       const comparado = sinCompararConElTotal(bloqueComparado(u.bloque, comparar));
       return { ...base, pagina: u.pagina, original: u.bloque, vista: comparado, carga: grupos.agregar(u.pagina, filtro, comparado, true), comparado: true, sinComparar: null, vistaSinComparar: vistaDeForma(u.bloque, e) };
@@ -198,7 +300,7 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
       sinComparar: motivo,
     };
   };
-  const entradas = escena.clase ? [] : ordenDeEntradas(escena).map(resolver);
+  const entradas = escena.clase ? [] : ordenDeEntradas(escena).map((x) => resolver(x));
 
   // La vista general de la página muestra también los bloques que no lista, atenuados.
   let restoDePagina: EntradaResuelta[] = [];
@@ -207,7 +309,7 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
     const listados = new Set(escena.encuadre.bloques.map((e) => e.bloque));
     restoDePagina = (pagina?.bloques ?? [])
       .filter((b) => !listados.has(b.id))
-      .map((b) => resolver({ bloque: b.id, lado: null, filtro: [], forma: null, item: null, tramo: null }));
+      .map((b) => resolver({ bloque: b.id, lado: null, filtro: [], forma: null, item: null, tramo: null }, true));
   }
 
   // La cifra destacada se lee con el filtro de la escena y sin la comparación (1.5).
@@ -228,10 +330,39 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
   // El Total de cada gráfico comparado: el mismo gráfico sin comparar y con su filtro. Se pide al final, para que no
   // desplace a los grupos de siempre si la escena llega al tope de grupos.
   for (const x of entradas) {
-    if (x.comparado && x.original?.consulta) x.total = grupos.agregar(x.pagina, x.filtro, x.original, false);
+    if (x.comparado && x.original?.consulta && !x.sustituida) x.total = grupos.agregar(x.pagina, x.filtro, x.original, false);
+  }
+
+  // Los mapas por grupo, uno por grupo de carga, si caben en el tope de grupos de la escena; si no, sin comparar.
+  for (const m of mapas) {
+    const original = m.x.original;
+    if (!original) continue;
+    const nuevas = new Set(m.elegidos.map((g) => grupos.claveDe(m.x.pagina, m.filtros(g.codigo), original, false)).filter((k) => !grupos.tiene(k)));
+    const libres = MAX_GRUPOS_DE_CARGA - grupos.cuantos();
+    if (nuevas.size > libres) {
+      Object.assign(m.x, { comparado: false, vista: m.x.vistaSinComparar ?? original, carga: m.x.total ?? grupos.agregar(m.x.pagina, m.x.filtro, original, false), porPartes: null, total: null, causaSinComparar: { tipo: "mapa_tope", maximo: Math.max(0, libres) } });
+      continue;
+    }
+    const partes = m.elegidos.map((g) => ({ clave: g.codigo, etiqueta: g.etiqueta, lugar: grupos.agregar(m.x.pagina, m.filtros(g.codigo), original, false) }));
+    if (m.x.porPartes) m.x.porPartes = { ...m.x.porPartes, partes };
   }
 
   return { escena, entradas, restoDePagina, cifras, grupos: grupos.lista() };
+}
+
+/**
+ * Las cargas de la escena con las de cada gráfico pedido por partes ya juntas en su lugar (`GRUPO_POR_PARTES`): quien
+ * lee la carga de una entrada (el dibujo, la readiness, la respuesta en vivo) la encuentra como la de cualquier otra.
+ */
+export function conCargasPorPartes(r: Pick<EscenaResuelta, "entradas" | "restoDePagina">, porGrupo: CargasDeGrupos["porGrupo"]): CargasDeGrupos["porGrupo"] {
+  const juntas: Record<string, CargaDeEscena> = {};
+  for (const x of [...r.entradas, ...r.restoDePagina]) {
+    if (!x.porPartes || x.carga?.grupo !== GRUPO_POR_PARTES) continue;
+    const total = x.total ? porGrupo[x.total.grupo]?.[x.total.bloque] : undefined;
+    const baseDelTotal = total?.estado === "listo" ? (total.resultado?.base ?? null) : null;
+    juntas[x.carga.bloque] = cargaJunta(x.porPartes.partes.map((p) => ({ clave: p.clave, carga: porGrupo[p.lugar.grupo]?.[p.lugar.bloque] })), baseDelTotal);
+  }
+  return Object.keys(juntas).length ? { ...porGrupo, [GRUPO_POR_PARTES]: juntas } : porGrupo;
 }
 
 /** Las escenas de un recorrido: la que guarda el motor o, en un paso que se editó sin guardar, la que se guardaría. */

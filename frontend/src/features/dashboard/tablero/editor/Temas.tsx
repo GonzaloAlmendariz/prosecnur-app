@@ -10,7 +10,7 @@
  */
 
 import { useInRouterContext } from "react-router-dom";
-import { PulsoField } from "../../../../components/PulsoField";
+import { PulsoField, PulsoFieldRow } from "../../../../components/PulsoField";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../components/TarjetaAccionable";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
 import { ChevronRight, Palette } from "../../../../vendor/lucide-react";
@@ -72,12 +72,14 @@ export function Temas({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDel
   const ponerAnimacion = (a: AnimacionComparar) => editarDocumento((d) => ({ ...d, tema: conAnimacionAlComparar(d.tema, a) }));
   return (
     <SeccionDelInspector icono={Palette} titulo="Apariencia" resumen={modo === "oscuro" ? "Tema oscuro" : "Tema claro"}>
-      <PulsoField label="Tema" group>
-        <Segmentado valor={modo} opciones={MODOS_DE_TEMA} alCambiar={poner} etiqueta="Tema del tablero" />
-      </PulsoField>
-      <PulsoField label="Animación al comparar" group>
-        <Segmentado valor={animacion} opciones={ANIMACIONES_AL_COMPARAR} alCambiar={ponerAnimacion} etiqueta="Animación al comparar" />
-      </PulsoField>
+      <PulsoFieldRow geometryGroup="dashboard/tablero/editor/apariencia" ariaLabel="Apariencia del tablero" role="group">
+        <PulsoField label="Tema" group>
+          <Segmentado valor={modo} opciones={MODOS_DE_TEMA} alCambiar={poner} etiqueta="Tema del tablero" />
+        </PulsoField>
+        <PulsoField label="Animación al comparar" group>
+          <Segmentado valor={animacion} opciones={ANIMACIONES_AL_COMPARAR} alCambiar={ponerAnimacion} etiqueta="Animación al comparar" />
+        </PulsoField>
+      </PulsoFieldRow>
       {conDireccion ? <FilaDeColores tablero={tablero} fuente={fuente} /> : null}
     </SeccionDelInspector>
   );

@@ -5,7 +5,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { bloqueComparado, consultaComparada, esComparable, motivoSinComparar, motivoSinCompararEnVivo } from "./consultaComparada";
+import { bloqueComparado, consultaComparada, consultaDelGrupo, consultaDelItem, consultaSustituida, esComparable, motivoSinComparar, motivoSinCompararEnVivo, viaEnVivo } from "./consultaComparada";
 import type { Bloque, Consulta } from "./tipos";
 
 const q: Consulta = {
@@ -69,7 +69,6 @@ describe("comparar en vivo: la batería, el radar y la tabla de varias preguntas
     expect(motivoSinCompararEnVivo({ tipo: "lineas", consulta: varias })).toBe("varias_preguntas");
     expect(motivoSinCompararEnVivo({ tipo: "escala", consulta: { ...varias, medida: "multiple" } })).toBe("varias_preguntas");
     expect(motivoSinCompararEnVivo({ tipo: "escala", consulta: { ...varias, items: [{ id: "i1", medida: "frecuencia", variables: ["S1"], codigo: "1" }] } })).toBe("con_items");
-    expect(motivoSinCompararEnVivo({ tipo: "mapa_calor", consulta: { ...varias, cruce: "E2_sex" } })).toBe("con_segmento");
     expect(motivoSinCompararEnVivo(b)).toBeNull();
   });
   it("el bloque comparado de varias preguntas conserva su tipo, con cada pregunta partida por la de comparar", () => {
@@ -77,5 +76,45 @@ describe("comparar en vivo: la batería, el radar y la tabla de varias preguntas
     const c = bloqueComparado(e, "E2_sex");
     expect(c.tipo).toBe("escala");
     expect(c.consulta).toMatchObject({ medida: "cruce", cruce: "E2_sex", variables: ["S1", "S2", "S3"] });
+  });
+});
+
+describe("comparar en vivo por partes (tanda 6): de dónde salen las cifras de cada grupo", () => {
+  const varias: Consulta = { ...q, variables: ["S1", "S2"], filtro: null };
+  it("cada tipo con su vía: cruce (C), grupo por grupo (F), por ítem, por mapa (M) o paneles y sustitución", () => {
+    expect(viaEnVivo(b)).toBe("cruce");
+    expect(viaEnVivo({ tipo: "radar", consulta: { ...varias, variables: ["S1", "S2", "S3"] } })).toBe("cruce");
+    expect(viaEnVivo({ tipo: "cifra", consulta: { ...q, medida: "media" } })).toBe("grupos");
+    expect(viaEnVivo({ tipo: "cifra", consulta: { ...q, medida: "conteo", variables: [] } })).toBe("grupos");
+    expect(viaEnVivo({ tipo: "lineas", consulta: { ...varias, cruce: "EDAD" } })).toBe("grupos");
+    expect(viaEnVivo({ tipo: "dispersion", consulta: { ...varias, cruce: "DIST" } })).toBe("grupos");
+    expect(viaEnVivo({ tipo: "cruce", consulta: { ...q, medida: "cruce", cruce: "EDU" } })).toBe("paneles_o_sustitucion");
+    expect(viaEnVivo({ tipo: "mapa_calor", consulta: { ...varias, medida: "cruce", cruce: "EDU" } })).toBe("paneles_o_sustitucion");
+    expect(viaEnVivo({ tipo: "mapa_cobertura", consulta: { ...q, medida: "conteo", variables: [] } })).toBe("mapas");
+    expect(viaEnVivo({ tipo: "areas", consulta: q })).toBe("mapas");
+    const it1 = { id: "i1", medida: "frecuencia" as const, variables: ["A"], codigo: "1" };
+    expect(viaEnVivo({ tipo: "fila_cifras", consulta: { ...q, medida: "conteo", variables: [], items: [it1, { ...it1, id: "i2", medida: "promedio" }] } })).toBe("items");
+    expect(viaEnVivo({ tipo: "fila_cifras", consulta: { ...q, medida: "conteo", variables: [], items: [it1, { ...it1, id: "i2", medida: "media" }] } })).toBe("grupos");
+    // Sin segmento no hay líneas que comparar; una base comparada no se compara.
+    expect(viaEnVivo({ tipo: "lineas", consulta: varias })).toBeNull();
+    expect(viaEnVivo({ tipo: "lineas", consulta: { ...varias, cruce: "EDAD", comparar_bases: [{ base_datos: "b2", variable: "S1" }] } })).toBeNull();
+    expect(motivoSinCompararEnVivo({ tipo: "lineas", consulta: varias })).toBe("varias_preguntas");
+    expect(motivoSinCompararEnVivo({ tipo: "texto", consulta: null })).toBe("sin_consulta");
+  });
+
+  it("la regla guardada (gemela de R) no cambia: lo que se pide por partes se compara solo en vivo", () => {
+    expect(motivoSinComparar({ tipo: "lineas", consulta: { ...varias, cruce: "EDAD" } })).toBe("con_segmento");
+    expect(motivoSinComparar({ tipo: "mapa_cobertura", consulta: q })).toBe("tipo");
+    expect(motivoSinComparar({ tipo: "cifra", consulta: { ...q, medida: "media" } })).toBe("medida");
+  });
+
+  it("las consultas: la del grupo lleva su filtro y apaga comparar con el total; la del ítem se parte; la sustituida cambia el segmento", () => {
+    expect(consultaDelGrupo(q, { variable: "SEXO", codigo: "2" })).toMatchObject({ filtro: { variable: "SEXO", codigo: "2" }, comparar_total: false, medida: "frecuencia", cruce: null });
+    expect(consultaDelItem({ ...q, items: [] }, { id: "i1", medida: "promedio", variables: ["A"], codigo: null }, "SEXO")).toMatchObject({ medida: "promedio", variables: ["A"], cruce: "SEXO", items: [] });
+    expect(consultaDelItem(q, { id: "i1", medida: "frecuencia", variables: ["A"], codigo: "1" }, "SEXO").medida).toBe("cruce");
+    expect(consultaSustituida({ ...q, medida: "cruce", cruce: "EDU" }, "SEXO")).toMatchObject({ cruce: "SEXO", medida: "cruce" });
+    // El bloque que se dibuja de lo que no sale del cruce es el mismo, con su id.
+    const lineas: Bloque = { ...b, tipo: "lineas", consulta: { ...varias, cruce: "EDAD" } };
+    expect(bloqueComparado(lineas, "SEXO")).toBe(lineas);
   });
 });
