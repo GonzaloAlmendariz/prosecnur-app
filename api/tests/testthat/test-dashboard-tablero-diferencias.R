@@ -490,11 +490,12 @@ test_that("POST /diferencias: 200 con la tarjeta, errores con su código y un p 
   expect_true(ok$json$ok)
   expect_identical(ok$json$estado, "con_marcas")
   expect_identical(.tablero_leer(session_get(sid))$revision, rev)   # lectura pura: no guarda el documento
-  # Un p del orden de 1e-5 sale con sus cifras significativas, no como 0.
+  # Un p del orden de 1e-5 sale con sus cifras significativas, no como 0; el valor, con la precisión del paquete
+  # (TABLERO_JSON_DIGITOS, test-dashboard-tablero-precision.R), no redondeado a 4 cifras.
   res <- new.env(parent = emptyenv()); res$setHeader <- function(...) invisible(NULL)
   res$toResponse <- function() list(body = res$body)
   cuerpo <- ok$serializer(list(p = 1.5e-5, valor = 0.62068965), list(), res, function(req, res, err) stop(err))$body
-  expect_identical(as.character(cuerpo), '{"p":1.5e-05,"valor":0.6207}')
+  expect_identical(as.character(cuerpo), '{"p":1.5e-05,"valor":0.62068965}')
 
   no_es <- .tdf_llamar(sid, list(variable = "A1_leg", codigo = "77", por = "M5_district"))
   expect_identical(no_es$status, 400L)

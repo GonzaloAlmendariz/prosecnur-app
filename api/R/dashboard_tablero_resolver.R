@@ -1157,6 +1157,9 @@ TABLERO_TOPE_VARIABLES <- 2L
     out$base_tabla <- if (is.na(bt) || bt < minimo$suprimir) NA_integer_ else bt
   }
   if (isTRUE(res$base_oculta)) out$base <- NA_integer_
+  if (identical(medida, "cruce")) {   # dashboard_tablero_sin_respuesta.R
+    out[[TABLERO_SIN_RESPUESTA_CAMPO]] <- .tablero_sin_respuesta_en_cruce(consulta$cruce, res$cuenta, out$base, modo)
+  }
   out$avisos <- c(out$avisos, .tablero_base_de_cruces_aviso(fuente, consulta, corte, out, modo))   # dashboard_tablero_base_de_cruces.R
   .tablero_modo_resultado(out, modo)
 }

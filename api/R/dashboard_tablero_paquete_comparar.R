@@ -3,7 +3,7 @@
 #
 #   datos/_recorridos/<recorrido>/escena~<escena>.json
 #     {recorrido, escena,
-#      categorias_de_comparar: [{comparar, corte, categorias: [{codigo, etiqueta, n}]}],
+#      categorias_de_comparar: [{comparar, base_datos, corte, categorias: [{codigo, etiqueta, n}]}],
 #      resultados: [{bloque, lado, comparar, via, parte, corte, resultado}]}
 #
 # Cada entrada del encuadre se pide con la regla única (`.tablero_escena_pedido_comparado`,
@@ -23,7 +23,11 @@
 # ponderar con peso mayor que 0 de la categoría con ese corte; nivel, la categoría. Además de
 # la pregunta de comparar, trae el segmento de un cruce o de un mapa de calor cuando la regla
 # lo contó para decidir entre paneles y sustitución. En protección estricta no viaja: diría qué
-# categorías tienen casos en un estado (sección 8).
+# categorías tienen casos en un estado (sección 8). `base_datos`: el código de la base del gráfico
+# cuyos grupos se enumeraron (revisión del tablero publicado, F6). La entrada se identifica por
+# base, pregunta y corte; un visor que no conoce el campo la sigue leyendo por pregunta y corte,
+# que hoy basta porque la revisión no deja comparar fuera de la base activa
+# (dashboard_tablero_escenas_revision_comparar.R).
 #
 # Orden en el armado: todo se calcula en memoria antes de crear la carpeta. Una consulta que
 # falla con un error del motor (`api_error`) detiene el armado con E_TABLERO_RECORRIDO (409) y
@@ -88,8 +92,12 @@
       grupos_de <- function(variable, corte) {
         cats <- enumerar(variable, corte)
         orden <- .tablero_visor_ordenar_corte(corte, declaradas)
-        k <- paste(variable, vapply(orden, function(f) paste0(f$variable, "=", f$codigo), ""), collapse = "+")
-        if (!is.null(cats) && !k %in% names(vistas)) vistas[[k]] <<- list(comparar = variable, corte = orden, categorias = cats)
+        # La base entra en la clave: la misma pregunta y corte en dos bases son dos listas de grupos.
+        k <- paste(base, variable, paste(vapply(orden, function(f) paste0(f$variable, "=", f$codigo), ""), collapse = "+"),
+                   sep = "|")
+        if (!is.null(cats) && !k %in% names(vistas)) {
+          vistas[[k]] <<- list(comparar = variable, base_datos = base, corte = orden, categorias = cats)
+        }
         cats
       }
       territorio <- .tablero_territorio_del_bloque(calc, x$pagina, x$bloque, activa)
@@ -180,7 +188,13 @@
       resultados <- c(resultados, hechos)
     }
     contenido <- list(recorrido = cm$recorrido, escena = cm$escena)
-    if (!cm$estricta) contenido$categorias_de_comparar <- cm$categorias
+    if (!cm$estricta) {
+      # La base viaja como código, como en los resultados (dashboard_tablero_paquete_bases.R).
+      contenido$categorias_de_comparar <- lapply(cm$categorias, function(x) {
+        x$base_datos <- .tablero_paquete_codigo_de(x$base_datos, codigos)
+        x
+      })
+    }
     contenido$resultados <- resultados
     out[[length(out) + 1L]] <- list(ruta = cm$ruta, contenido = contenido)
   }

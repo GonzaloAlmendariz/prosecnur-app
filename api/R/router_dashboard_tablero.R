@@ -125,13 +125,25 @@
   .tablero_corte_forma(pares)
 }
 
+#' Precisión con que el tablero escribe sus cifras en JSON: la de las rutas y la del paquete
+#'
+#' `NA` es el `digits` de jsonlite que escribe 15 cifras significativas. Las rutas
+#' (`.tablero_serializer`) y el paquete (`.tablero_paquete_json`) usan esta misma constante: con 4 decimales en la
+#' app, 2/58 llegaba como 0.0345 y se leía "3.5 %", mientras el publicado leía 0.03448... como "3.4 %" (revisión
+#' metodológica del tablero publicado, F1). El redondeo de lo que se ve lo hace el formato de la app y del visor, una
+#' sola vez, sobre el mismo número. test-dashboard-tablero-precision.R lo fija para cada ruta.
+#' @keywords internal
+TABLERO_JSON_DIGITOS <- NA
+
 #' Serializador de las rutas del tablero: NA y NULL salen como null; un objeto
 #' vacío, como {}; una lista vacía, como [].
 #'
-#' `digits` es el de jsonlite: 4 decimales por defecto. La ruta de diferencias pide
-#' `I(4)` (cuatro cifras significativas) para que un p como 1.5e-05 no salga como 0.
+#' Todas las rutas escriben con `TABLERO_JSON_DIGITOS`, la precisión del paquete. Un p
+#' como 1.5e-05 de /diferencias sale entero (antes pedía `I(4)` para no salir como 0).
 #' @keywords internal
-.tablero_serializer <- function(digits = 4) plumber::serializer_unboxed_json(na = "null", null = "null", digits = digits)
+.tablero_serializer <- function() {
+  plumber::serializer_unboxed_json(na = "null", null = "null", digits = TABLERO_JSON_DIGITOS)
+}
 
 #' Cuerpo JSON que escriben las rutas del tablero para `x` (el mismo serializador)
 #' @keywords internal
@@ -180,7 +192,7 @@ mount_dashboard_tablero <- function(pr) {
     })) |>
 
     # Lectura pura: calcula con el documento guardado y no escribe nada.
-    plumber::pr_post("/api/dashboard/tablero/diferencias", serializer = .tablero_serializer(digits = I(4)),
+    plumber::pr_post("/api/dashboard/tablero/diferencias", serializer = .tablero_serializer(),
                      wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)
       c(list(ok = TRUE), .tablero_diferencias(sid, .tablero_dif_entrada(.tablero_parse_body(req))))

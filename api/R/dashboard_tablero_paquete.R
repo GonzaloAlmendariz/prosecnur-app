@@ -124,6 +124,9 @@ TABLERO_PAQUETE_CLAVES <- c(
   # avisos de dos bases: un cruce cuyos grupos no suman la base del total (dashboard_tablero_cruce_otra_base.R) y
   # una cifra con filtro cuya base no es la de Cruces (dashboard_tablero_base_de_cruces.R)
   "base_total", "base_grupos", "sin_respuesta", "base_analitica", "base_cruces",
+  # casos de un cruce sin respuesta en la pregunta que lo parte, con `variable`, `casos`, `estado` y `motivo`
+  # (dashboard_tablero_sin_respuesta.R)
+  "sin_respuesta_en_cruce",
   # animación al comparar (dashboard_tablero_animacion.R). Va dentro de `tema`, que es un contenedor
   # libre; se nombra aquí porque sus valores son cerrados y tiene que viajar aunque `tema` deje de serlo.
   "animacion_comparar"
@@ -179,7 +182,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
 .tablero_paquete_json <- function(x, path) {
   dir.create(dirname(path), recursive = TRUE, showWarnings = FALSE)
-  txt <- jsonlite::toJSON(x, auto_unbox = TRUE, null = "null", na = "null", digits = NA)
+  # La misma precisión que las rutas del tablero (router_dashboard_tablero.R).
+  txt <- jsonlite::toJSON(x, auto_unbox = TRUE, null = "null", na = "null", digits = TABLERO_JSON_DIGITOS)
   writeLines(enc2utf8(as.character(txt)), path, useBytes = TRUE)
   invisible(path)
 }

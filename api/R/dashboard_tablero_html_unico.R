@@ -530,7 +530,8 @@ TABLERO_HTML_BYTES_GEO_POR_BASE <- 100 * 1024
   escenas <- length(.tablero_paquete_diferencias_rutas(documento))
   comparar_bytes <- .tablero_paquete_comparar_bytes(s, comparar, .tablero_documento_con_graficos(documento), activa)
   doc_bytes <- nchar(as.character(jsonlite::toJSON(.tablero_paquete_documento_publico(documento), auto_unbox = TRUE,
-                                                   null = "null", na = "null", digits = NA)), type = "bytes")
+                                                   null = "null", na = "null", digits = TABLERO_JSON_DIGITOS)),
+                    type = "bytes")
   visor <- .tablero_paquete_visor_origen()
   # Cada imagen lista dos archivos: la imagen y su copia .js.
   archivos_indice <- 2L * out$archivos_js + 2L * out$viaja$imagenes + length(visor$archivos)
