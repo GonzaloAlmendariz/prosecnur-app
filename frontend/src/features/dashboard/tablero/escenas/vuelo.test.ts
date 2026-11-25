@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Escena } from "../modelo/tipos";
-import { cajaDeLayout, DURACION_DE_VUELO_MS, ESCALON_POR_PARTES_MS, ladoDeEntrada, llegadaEntre, RETRASO_DE_ENTRADA_MS, volar } from "./vuelo";
+import { DURACION_DE_SALIDA_DEL_TEXTO_MS, entradaDentroDeLaZona, adelantoDelDisparo, cajaDeLayout, CURVA_DE_VUELO, DURACION_DE_FUNDIDO_MS, DURACION_DE_SALIDA_MS, DURACION_DE_VUELO_MS, ESCALON_POR_PARTES_MS, ladoDeEntrada, llegadaEntre, RETRASO_DE_ENTRADA_MS, retrasoPorCruce, TOPE_DEL_ADELANTO_MS, volar } from "./vuelo";
 
 const escena = (id: string, cambios: Partial<Escena> = {}): Escena => ({
   id,
@@ -30,7 +30,7 @@ const escena = (id: string, cambios: Partial<Escena> = {}): Escena => ({
 const entrada = (bloque: string) => ({ bloque, lado: null, filtro: [], forma: null, item: null, tramo: null });
 
 describe("llegada entre escenas", () => {
-  it("vuelo dentro de la página; fundido con otra página, una clase, el pedido de la escena o el movimiento reducido", () => {
+  it("vuelo dentro de la página; a otra página, vista general; fundido con una clase, el pedido de la escena o el movimiento reducido", () => {
     const a = escena("a");
     const b = escena("b", { composicion: "dos-lado", encuadre: { pagina: "p1", bloques: [entrada("a"), entrada("b")], principal: null } });
     expect(llegadaEntre(null, a, false)).toBe("corte");
@@ -38,7 +38,10 @@ describe("llegada entre escenas", () => {
     expect(llegadaEntre(a, b, false)).toBe("viaje");
     expect(llegadaEntre(a, b, true)).toBe("fundido");
     expect(llegadaEntre(a, { ...b, movimiento: { llegada: "fundido", por_partes: null, segundos: null } }, false)).toBe("fundido");
-    expect(llegadaEntre(a, { ...b, encuadre: { ...b.encuadre, pagina: "p2" } }, false)).toBe("fundido");
+    expect(llegadaEntre(a, { ...b, encuadre: { ...b.encuadre, pagina: "p2" } }, false)).toBe("pagina");
+    // Con movimiento reducido, otra página también es fundido; si la escena nueva ya es la vista general, solo el vuelo.
+    expect(llegadaEntre(a, { ...b, encuadre: { ...b.encuadre, pagina: "p2" } }, true)).toBe("fundido");
+    expect(llegadaEntre(a, { ...b, composicion: "pagina", encuadre: { ...b.encuadre, pagina: "p2" } }, false)).toBe("viaje");
     expect(llegadaEntre(a, escena("c", { clase: "cierre", composicion: null, encuadre: { pagina: null, bloques: [], principal: null } }), false)).toBe("fundido");
   });
 
@@ -182,5 +185,67 @@ describe("vuelo medido por layout", () => {
     const [cuadros] = animate.mock.calls[0] as [Keyframe[]];
     expect(cuadros[0]).toMatchObject({ left: "350px", width: "700px" });
     expect(cuadros[1]).toMatchObject({ left: "72px", width: "1136px" });
+  });
+});
+
+describe("ritmo del recorrido", () => {
+  it("una curva y una duración para el vuelo, las entradas y el fundido: la del prototipo, 520 ms y 60 ms entre piezas", () => {
+    expect(CURVA_DE_VUELO).toBe("cubic-bezier(0.2, 0, 0, 1)");
+    expect(DURACION_DE_VUELO_MS).toBe(520);
+    expect(DURACION_DE_FUNDIDO_MS).toBe(520);
+    expect(ESCALON_POR_PARTES_MS).toBe(60);
+    // Lo que sale ya no se ve cuando el vuelo pasa por su lugar (a los 90 ms el vuelo lleva el 44 %).
+    expect(DURACION_DE_SALIDA_DEL_TEXTO_MS).toBeLessThanOrEqual(100);
+    expect(DURACION_DE_SALIDA_MS).toBeGreaterThan(RETRASO_DE_ENTRADA_MS);
+  });
+
+  it("el vuelo arranca en el instante del disparo: lo que tardó el dibujo se adelanta, con tope", () => {
+    expect(adelantoDelDisparo(37.4)).toBe(37);
+    expect(adelantoDelDisparo(-5)).toBe(0);
+    expect(adelantoDelDisparo(400)).toBe(TOPE_DEL_ADELANTO_MS);
+    expect(adelantoDelDisparo(Number.NaN)).toBe(0);
+    const raiz = escenario([{ clave: "u~a", l: 600, t: 200, w: 500, h: 400 }]);
+    const creada: { cancel: () => void; playState: string; startTime: number | null } = { cancel: vi.fn(), playState: "running", startTime: null };
+    animate.mockImplementation(() => creada);
+    const disparo = performance.now() - 40;
+    volar({ raiz, antes: new Map([["u~a", { x: 100, y: 200, w: 900, h: 400 }]]), llegada: "viaje", porPartes: false, entradaDe: () => [0, 28], disparo });
+    // Arranca como si hubiera empezado en el disparo (redondeo de 1 ms).
+    expect(Math.abs((creada.startTime ?? 0) - disparo)).toBeLessThanOrEqual(1.5);
+    creada.startTime = null;
+    volar({ raiz, antes: new Map([["u~a", { x: 100, y: 200, w: 900, h: 400 }]]), llegada: "viaje", porPartes: false, entradaDe: () => [0, 28], disparo: performance.now() - 900 });
+    // Con un dibujo muy lento no se salta a medio camino: el adelanto tiene tope.
+    expect(performance.now() - (creada.startTime ?? 0)).toBeLessThanOrEqual(TOPE_DEL_ADELANTO_MS + 5);
+  });
+});
+
+describe("lo que entra no se monta sobre lo que vuela", () => {
+  const sale = { desde: { x: 0, y: 0, w: 1000, h: 400 }, hasta: { x: 0, y: 0, w: 480, h: 400 } };
+  it("espera a que el bloque que se achica deje libre su lugar, con la curva del recorrido", () => {
+    const lugar = { x: 520, y: 0, w: 480, h: 400 };
+    const espera = retrasoPorCruce(lugar, new Map([["u~a", sale]]));
+    // A 0.35 del tiempo la curva lleva el 77 %: el bloque mide 600 y todavía pisa; libre poco después.
+    expect(espera).toBeGreaterThan(RETRASO_DE_ENTRADA_MS);
+    expect(espera).toBeLessThanOrEqual(Math.round(0.6 * DURACION_DE_VUELO_MS));
+    expect(retrasoPorCruce({ x: 0, y: 500, w: 480, h: 100 }, new Map([["u~a", sale]]))).toBe(0);
+  });
+
+  it("en el vuelo, la entrada toma la espera mayor entre la suya y la del cruce", () => {
+    const raiz = escenario([
+      { clave: "u~a", l: 0, t: 0, w: 480, h: 400 },
+      { clave: "u~b", l: 520, t: 0, w: 480, h: 400 },
+    ]);
+    volar({ raiz, antes: new Map([["u~a", sale.desde]]), llegada: "viaje", porPartes: false, entradaDe: () => [72, 0] });
+    const entra = animate.mock.calls.map((c) => c[1] as KeyframeAnimationOptions).find((o) => o.delay !== undefined);
+    expect(entra?.delay).toBe(retrasoPorCruce({ x: 520, y: 0, w: 480, h: 400 }, new Map([["u~a", { desde: sale.desde, hasta: { x: 0, y: 0, w: 480, h: 400 } }]])));
+    expect(entra?.delay).toBeGreaterThan(RETRASO_DE_ENTRADA_MS);
+  });
+});
+
+describe("la entrada no pasa por el pie", () => {
+  it("el desplazamiento desde abajo se acorta para arrancar dentro de la zona; los laterales no cambian", () => {
+    expect(entradaDentroDeLaZona([0, 56], { x: 0, y: 400, w: 500, h: 220 }, 640)).toEqual([0, 20]);
+    expect(entradaDentroDeLaZona([0, 56], { x: 0, y: 200, w: 500, h: 220 }, 640)).toEqual([0, 56]);
+    expect(entradaDentroDeLaZona([0, 56], { x: 0, y: 420, w: 500, h: 220 }, 640)).toEqual([0, 0]);
+    expect(entradaDentroDeLaZona([72, 0], { x: 0, y: 420, w: 500, h: 220 }, 640)).toEqual([72, 0]);
   });
 });

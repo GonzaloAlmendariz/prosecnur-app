@@ -71,8 +71,11 @@ export type PresentacionProps = {
   alExplorar?: (indice: number) => void;
 };
 
-/** Pausa del puntero tras la cual los controles se apartan. */
-const QUIETO_MS = 2600;
+/**
+ * Pausa del puntero tras la cual los controles se apartan, solo en el guion (fuera del guion se quedan: se está
+ * respondiendo). La del prototipo del foco, `despertarBarra`: con menos, la barra se iba mientras el expositor hablaba.
+ */
+export const QUIETO_MS = 5000;
 
 /** Escalones en que los botones de la barra ceden su nombre (`data-cede` en `presentacion.css`). */
 const ESCALONES_DE_LA_BARRA = 5;

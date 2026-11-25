@@ -12,10 +12,11 @@
  */
 
 import type { Caja } from "./reparto";
+import { CURVA_DEL_RECORRIDO } from "./movimientoDelRecorrido";
 import { cajaDeLayout, DURACION_DE_VUELO_MS, mismaCaja } from "./vuelo";
 
-/** La curva del foco (guía del prototipo). */
-export const CURVA_DE_FOCO = "cubic-bezier(0.2, 0, 0, 1)";
+/** La curva del foco: la única del recorrido (`movimientoDelRecorrido.ts`). */
+export const CURVA_DE_FOCO = CURVA_DEL_RECORRIDO;
 /** La letra de un gráfico reducido a su silueta, como escala de bloque. */
 const LETRA_DE_SILUETA = 0.16;
 
@@ -148,11 +149,16 @@ export function volarPiezas(raiz: HTMLElement, antes: Rastro): void {
 /** Los gráficos cuya forma cambió entre el rastro anterior y el de ahora. */
 export const cambiosDeForma = (antes: Rastro, ahora: Rastro): Set<string> => new Set([...ahora.formas].filter(([k, f]) => antes.formas.has(k) && antes.formas.get(k) !== f).map(([k]) => k));
 
-/** Piezas del marco que salen, con lo que tardan. */
-const SALEN: readonly (readonly [string, number])[] = [
+/**
+ * Piezas del marco que salen, con lo que tardan. Los textos que van sobre la zona del gráfico (la cifra destacada, la
+ * frase, la llamada de una anotación) salen antes de que el gráfico crezca bajo ellos: a los 180 ms del disparo la cifra
+ * de la escena todavía se leía montada sobre las barras (inventario del 2026-11-25, 3.14).
+ */
+export const SALEN: readonly (readonly [string, number])[] = [
   [".tb-esc-cab", 150],
   [".tb-esc-foco-cab", 140],
-  [".tb-esc-columna, .tb-esc-franja, .tb-esc-libre, .tb-lam-anots, .tb-esc-lateral, .tb-esc-repisa", 180],
+  [".tb-esc-columna, .tb-esc-franja, .tb-esc-libre, .tb-lam-anots", 60],
+  [".tb-esc-lateral, .tb-esc-repisa", 180],
 ];
 
 /**

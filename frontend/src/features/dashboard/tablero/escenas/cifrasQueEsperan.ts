@@ -1,9 +1,12 @@
 /**
- * Mismo encuadre con otro estado (otro filtro): la barra va del valor anterior al nuevo en su propia transición
- * (`bloques/animacion/animacion.css`, `--motion-dur-slow`), y la cifra escrita al lado cuenta del valor anterior al nuevo
- * en el mismo tiempo, como las cifras que cuentan de los bloques del tablero (`useCifraQueCuenta`, con su misma curva,
- * `valorEnElTiempo`). Así nunca se ve una etiqueta nueva junto a una barra vieja, y la cifra no desaparece mientras la
+ * Mismo encuadre con otro estado (otro filtro): la barra va del valor anterior al nuevo en su propia transición, que en la
+ * escena lleva el ritmo del recorrido (`escenario.css`, `--motion-recorrido` y `--motion-ease-recorrido`), y la cifra
+ * escrita al lado cuenta del valor anterior al nuevo en el mismo tiempo y con la misma curva (`movimientoDelRecorrido.ts`,
+ * `valorEnElRecorrido`). Así nunca se ve una etiqueta nueva junto a una barra vieja, y la cifra no desaparece mientras la
  * barra viaja (revisión del 2026-11-23: antes se ocultaba y reaparecía al final).
+ *
+ * La base del pie cuenta igual, junto con las cifras del gráfico (inventario del 2026-11-25, 2.3: la cifra que más cambia
+ * al filtrar era la única que saltaba).
  *
  * El texto lo escribe React; aquí solo se recorren los valores intermedios en el mismo nodo de texto y se termina
  * siempre en el texto exacto que puso React. Si React escribe otro valor a mitad de camino, la cuenta sigue desde el
@@ -16,13 +19,14 @@
  */
 
 import { useEffect, type RefObject } from "react";
-import { deberiaContar, duracionDeToken, valorEnElTiempo } from "../modelo/movimiento";
+import { deberiaContar, duracionDeToken } from "../modelo/movimiento";
+import { DURACION_DEL_RECORRIDO_MS, valorEnElRecorrido } from "./movimientoDelRecorrido";
 
-/** Cifras escritas junto a una marca que se anima. */
-export const CIFRAS_QUE_ESPERAN = ".tb-barra-valor, .tb-agrupada-fila small, .tb-dona-ley b, .tb-tramo-cifra, .tb-escala-total, .tb-calor-celda";
+/** Cifras escritas junto a una marca que se anima, y la base del pie de la escena. */
+export const CIFRAS_QUE_ESPERAN = ".tb-barra-valor, .tb-agrupada-fila small, .tb-dona-ley b, .tb-tramo-cifra, .tb-escala-total, .tb-calor-celda, .tb-esc-base";
 
-/** Lo que tarda la barra en llegar (`--motion-dur-slow`): la cifra cuenta en ese mismo tiempo. */
-export const DURACION_DE_LA_CUENTA_MS = 420;
+/** Lo que tarda la barra en llegar (`--motion-recorrido`): la cifra cuenta en ese mismo tiempo. */
+export const DURACION_DE_LA_CUENTA_MS = DURACION_DEL_RECORRIDO_MS;
 
 /** La primera cifra de un texto ("31.2 %", "1,283 casos"), con sus decimales y si separa miles. */
 export function cifraDelTexto(texto: string): { valor: number; inicio: number; fin: number; decimales: number; miles: boolean } | null {
@@ -35,13 +39,16 @@ export function cifraDelTexto(texto: string): { valor: number; inicio: number; f
   return { valor, inicio: m.index, fin: m.index + crudo.length, decimales: punto < 0 ? 0 : crudo.length - punto - 1, miles: crudo.includes(",") };
 }
 
-/** El texto nuevo con su cifra cambiada por `valor`, escrita con los mismos decimales y separador de miles. */
-export function textoConCifra(texto: string, valor: number): string {
+/**
+ * El texto nuevo con su cifra cambiada por `valor`, escrita con los mismos decimales y separador de miles. `miles` fuerza
+ * el separador: una base que cuenta de 1,283 a 224 pasa por 1,267 y no por 1267.
+ */
+export function textoConCifra(texto: string, valor: number, miles = false): string {
   const c = cifraDelTexto(texto);
   if (!c) return texto;
   const fijo = valor.toFixed(c.decimales);
   const [entera, dec] = fijo.split(".");
-  const conMiles = c.miles ? entera.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : entera;
+  const conMiles = c.miles || miles ? entera.replace(/\B(?=(\d{3})+(?!\d))/g, ",") : entera;
   return `${texto.slice(0, c.inicio)}${dec !== undefined ? `${conMiles}.${dec}` : conMiles}${texto.slice(c.fin)}`;
 }
 
@@ -88,14 +95,15 @@ export function contarHastaElNuevo(c: CambioDeCifra, duracion = DURACION_DE_LA_C
     return;
   }
   const final = c.ahora;
+  const miles = (cifraDelTexto(c.antes)?.miles ?? false) || (cifraDelTexto(c.ahora)?.miles ?? false);
   const inicio = typeof performance !== "undefined" ? performance.now() : Date.now();
   const estado = { cuadro: 0, mostrado: desde };
   enCurso.set(c.nodo, estado);
-  escribir(c.nodo, textoConCifra(final, desde));
+  escribir(c.nodo, textoConCifra(final, desde, miles));
   const paso = (ahora: number) => {
     const t = Math.min(1, (ahora - inicio) / duracion);
-    estado.mostrado = valorEnElTiempo(desde, hasta, t);
-    escribir(c.nodo, t >= 1 ? final : textoConCifra(final, estado.mostrado));
+    estado.mostrado = valorEnElRecorrido(desde, hasta, t);
+    escribir(c.nodo, t >= 1 ? final : textoConCifra(final, estado.mostrado, miles));
     if (t < 1) estado.cuadro = requestAnimationFrame(paso);
     else enCurso.delete(c.nodo);
   };
@@ -106,7 +114,7 @@ export function useCifrasQueEsperan(raiz: RefObject<HTMLElement | null>, activo:
   useEffect(() => {
     const el = raiz.current;
     if (!el || !activo || typeof MutationObserver === "undefined") return undefined;
-    const duracion = duracionDeToken("--motion-dur-slow", DURACION_DE_LA_CUENTA_MS);
+    const duracion = duracionDeToken("--motion-recorrido", DURACION_DE_LA_CUENTA_MS);
     const obs = new MutationObserver((ms) => {
       for (const c of cifrasQueCambiaron(ms)) contarHastaElNuevo(c, duracion);
     });

@@ -136,6 +136,14 @@
   min-width: 0;
   font-variant-numeric: tabular-nums;
   color: var(--lam-suave);
+  transition: opacity var(--motion-dur-base) linear;
+}
+
+/* La base no se apaga entre escenas: mientras la escena espera sus cifras se ve la anterior, atenuada, y al llegar la
+   nueva su número cuenta (`cifrasQueEsperan.ts`). La atenuación espera 90 ms: una respuesta inmediata no parpadea. */
+.tb-esc-base[data-esperando] {
+  opacity: 0.55;
+  transition-delay: 90ms;
 }
 
 .tb-esc-pie-der {
@@ -583,7 +591,7 @@
    dos tiempos dejaba la tarjeta en blanco unos 130 ms). */
 .tb-esc-capa.is-saliendo[data-llegada="fundido"] {
   animation-name: tb-esc-sale-cruzado;
-  animation-timing-function: var(--motion-ease-in-out);
+  animation-timing-function: var(--motion-ease-recorrido);
 }
 
 @keyframes tb-esc-sale-cruzado {
@@ -601,8 +609,22 @@
   visibility: hidden;
 }
 
-/* Lo que cambia de texto en el marco entra mientras lo anterior se desvanece encima. */
-.tb-esc-capa.is-llegando :is(.tb-esc-cab, .tb-esc-columna, .tb-esc-franja, .tb-esc-libre, .tb-esc-base, .tb-lam-anots) {
+/* Los textos del marco (ceja, titular, columna y franja) entran solo si cambiaron (`marcoQueCambia.ts`); los que siguen
+   iguales no se repiten en la capa que sale. La base del pie nunca se funde: solo cambia su número. Las anotaciones y la
+   capa libre siempre entran mientras lo anterior se desvanece encima. */
+/* En un viaje, los textos de la escena que sale se van antes que sus gráficos (`DURACION_DE_SALIDA_DEL_TEXTO_MS`). */
+.tb-esc-capa.is-saliendo:not([data-llegada="fundido"]) :is(.tb-esc-cab, .tb-esc-columna, .tb-esc-franja, .tb-esc-libre, .tb-lam-anots) {
+  animation: tb-esc-sale var(--esc-salida-texto, 100ms) linear forwards;
+}
+
+.tb-esc-capa.is-saliendo[data-iguales~="ceja"] .tb-esc-ceja,
+.tb-esc-capa.is-saliendo[data-iguales~="titular"] .tb-esc-titular,
+.tb-esc-capa.is-saliendo[data-iguales~="columna"] .tb-esc-columna,
+.tb-esc-capa.is-saliendo[data-iguales~="franja"] .tb-esc-franja {
+  visibility: hidden;
+}
+
+.tb-esc-capa.is-llegando :is(.tb-esc-libre, .tb-lam-anots) {
   animation: tb-esc-llega 460ms linear backwards;
 }
 
@@ -616,14 +638,22 @@
   100% { opacity: 1; }
 }
 
-.tb-esc-marco[data-movimiento="reducido"] .tb-esc-capa.is-llegando :is(.tb-esc-cab, .tb-esc-columna, .tb-esc-franja, .tb-esc-libre, .tb-esc-base, .tb-lam-anots) {
+.tb-esc-marco[data-movimiento="reducido"] .tb-esc-capa.is-llegando :is(.tb-esc-libre, .tb-lam-anots) {
   animation: none;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .tb-esc-capa.is-llegando :is(.tb-esc-cab, .tb-esc-columna, .tb-esc-franja, .tb-esc-libre, .tb-esc-base, .tb-lam-anots) {
+  .tb-esc-capa.is-llegando :is(.tb-esc-libre, .tb-lam-anots) {
     animation: none;
   }
+}
+
+/* En la escena, la barra va del valor anterior al nuevo con el ritmo del recorrido, el mismo de su cifra que cuenta
+   (`cifrasQueEsperan.ts`) y del vuelo. Solo cambia duración y curva: con el movimiento reducido la hoja de los bloques
+   ya la apaga. */
+.tb-esc .tb-barra-relleno.tb-relleno-animado {
+  transition-duration: var(--motion-recorrido);
+  transition-timing-function: var(--motion-ease-recorrido);
 }
 
 /* Comparar por: la base de cada grupo en la leyenda, después de su nombre. */
@@ -907,6 +937,5 @@
   pointer-events: auto;
 }
 
-/* La columna y los gráficos se alinean arriba (`lateral.ts`): se desplazan con `translate`, que no toca el layout que
-   mide el vuelo, con la misma curva y duración del vuelo. */
-.tb-esc-lateral >
+/* La columna y los gráficos se alinean arriba (`lateral.ts`) con `translate`, que no toca el layout que mide el vuelo:
+   la regla vive en `tarjeta.css`. */

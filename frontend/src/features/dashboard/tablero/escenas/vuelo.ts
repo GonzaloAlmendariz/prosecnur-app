@@ -4,13 +4,14 @@
  *
  * - Un bloque que sigue en la escena siguiente se desplaza y cambia de tamaño: se anima su caja
  *   (izquierda, arriba, ancho y alto), así el contenido se vuelve a dibujar en cada cuadro a su
- *   tamaño real y nunca se amplía como imagen.
- * - Los que salen se desvanecen; los que entran llegan desde el lado en que están en la página.
+ *   tamaño real y nunca se amplía como imagen. Su letra vuela con la caja (`vueloDeFoco.ts`, `volarLetras`).
+ * - Los que salen se desvanecen; los que entran llegan desde el lado en que están en la página y, si su lugar
+ *   todavía lo cruza un bloque que vuela, esperan a que lo deje libre (nunca un gráfico montado sobre otro).
  * - Mismo encuadre con otro estado: la cámara no se mueve (las barras van del valor anterior al
  *   nuevo con su propia animación).
- * - Otra página, una escena con clase, `movimiento.llegada = "fundido"` o el movimiento reducido
- *   del sistema: fundido.
- * - Una sola curva y de 450 a 600 ms; `por_partes` escalona las entradas 60 ms.
+ * - Otra página: vista general breve de la página nueva y vuelo a su encuadre (`"pagina"`, prototipo, `ir`).
+ * - Una escena con clase, `movimiento.llegada = "fundido"` o el movimiento reducido del sistema: fundido.
+ * - Una sola curva y una sola duración (`movimientoDelRecorrido.ts`); `por_partes` escalona las entradas 60 ms.
  *
  * Todo se mide por layout (`offsetLeft`/`offsetTop`/`offsetWidth`/`offsetHeight` por la cadena de
  * `offsetParent`), nunca con `getBoundingClientRect`, que incluye los transforms en curso: una
@@ -18,20 +19,31 @@
  */
 
 import type { Escena } from "../modelo/tipos";
-import type { Caja } from "./reparto";
+import { avanceDeLaCurva, CURVA_DEL_RECORRIDO, DESFASE_DEL_RECORRIDO_MS, DURACION_DEL_RECORRIDO_MS } from "./movimientoDelRecorrido";
+import { ZONA, type Caja } from "./reparto";
 
-export const DURACION_DE_VUELO_MS = 520;
+export const DURACION_DE_VUELO_MS = DURACION_DEL_RECORRIDO_MS;
+/** Los gráficos que salen se desvanecen en su sitio mientras entra lo nuevo (prototipo, `salir`). */
 export const DURACION_DE_SALIDA_MS = 180;
-/** Fundido en dos tiempos: primero sale la escena anterior y después entra la nueva (nunca dos titulares a la vez). */
-export const DURACION_DE_FUNDIDO_MS = 560;
+/**
+ * Los textos del marco que salen (titular, cifra destacada, frase, llamadas) se van antes: con 180 ms la cifra destacada
+ * de la escena anterior todavía se leía sobre las barras que llegaban a los 90 ms (inventario del 2026-11-25, falta 10),
+ * y el texto nuevo empieza a verse cuando el anterior ya no está (`marcoQueCambia.ts`).
+ */
+export const DURACION_DE_SALIDA_DEL_TEXTO_MS = 100;
+/** Fundido cruzado: la escena nueva está debajo y la anterior se desvanece encima, en el tiempo del recorrido. */
+export const DURACION_DE_FUNDIDO_MS = DURACION_DEL_RECORRIDO_MS;
 /** Las entradas esperan a que empiece el vuelo y, por partes, se escalonan. */
 export const RETRASO_DE_ENTRADA_MS = 140;
-export const ESCALON_POR_PARTES_MS = 60;
+export const ESCALON_POR_PARTES_MS = DESFASE_DEL_RECORRIDO_MS;
 const TOPE_DEL_ESCALON_MS = 300;
-/** La curva única del recorrido (`--motion-ease-out`). */
-export const CURVA_DE_VUELO = "cubic-bezier(0.23, 1, 0.32, 1)";
+/** La curva única del recorrido. */
+export const CURVA_DE_VUELO = CURVA_DEL_RECORRIDO;
+/** Lo más que una entrada espera a que su lugar quede libre: después entra aunque algo siga cruzando. */
+export const TOPE_DE_LA_ESPERA_POR_CRUCE = 0.6;
 
-export type Llegada = "corte" | "fundido" | "viaje" | "estado";
+/** `pagina`: a otra página, con la vista general de la página nueva antes del vuelo a su encuadre. */
+export type Llegada = "corte" | "fundido" | "viaje" | "estado" | "pagina";
 
 const claves = (e: Escena) => e.encuadre.bloques.map((b) => `${b.lado ?? "u"}~${b.bloque}`).sort().join("|");
 
@@ -41,7 +53,8 @@ export function llegadaEntre(previa: Escena | null, actual: Escena, movimientoRe
   if (movimientoReducido || actual.movimiento.llegada === "fundido" || previa.clase !== null || actual.clase !== null) return "fundido";
   const pa = previa.encuadre.pagina;
   const pb = actual.encuadre.pagina;
-  if (pa !== null && pb !== null && pa !== pb) return "fundido";
+  // A otra página: vista general de la página nueva y vuelo a su encuadre (si la escena ya es la vista general, solo el vuelo).
+  if (pa !== null && pb !== null && pa !== pb) return actual.composicion === "pagina" ? "viaje" : "pagina";
   if (previa.composicion === actual.composicion && claves(previa) === claves(actual) && previa.division === actual.division) return "estado";
   return "viaje";
 }
@@ -67,6 +80,15 @@ export function ladoDeEntrada(lugar: Caja | null, anteriores: readonly Caja[]): 
   const dy = c.y - ref.y;
   if (Math.abs(dx) < 1 && Math.abs(dy) < 1) return [0, 28];
   return Math.abs(dx) >= Math.abs(dy) * 1.2 ? [Math.sign(dx) * 72, 0] : [0, Math.sign(dy) * 56];
+}
+
+/**
+ * La entrada desde abajo no pasa por el pie: el desplazamiento vertical se acorta para que el bloque arranque dentro de
+ * la zona de evidencia (en el publicado, un gráfico que subía desde abajo pasaba sobre el texto del pie).
+ */
+export function entradaDentroDeLaZona([dx, dy]: [number, number], fin: Caja, fondo: number): [number, number] {
+  if (dy <= 0) return [dx, dy];
+  return [dx, Math.max(0, Math.min(dy, fondo - (fin.y + fin.h)))];
 }
 
 /** Caja de un elemento por layout, relativa a `hasta` (un ancestro posicionado). */
@@ -115,7 +137,74 @@ export function seCruzan(vuelos: ReadonlyMap<string, { desde: Caja; hasta: Caja 
   return out;
 }
 
+/**
+ * Cuánto espera un bloque que entra a que su lugar quede libre (en ms desde que empieza el vuelo): mientras la caja de
+ * algún bloque que vuela pisa la suya, entrar montaría un gráfico sobre otro (tira 01 del inventario del 2026-11-25, en
+ * el publicado). Se recorre el vuelo con la curva del recorrido en pasos de un veinteavo; 0 si nada la pisa. Si lo que
+ * vuela termina encima, la espera tiene tope (`TOPE_DE_LA_ESPERA_POR_CRUCE`).
+ */
+export function retrasoPorCruce(lugar: Caja, vuelos: ReadonlyMap<string, { desde: Caja; hasta: Caja }>, duracion = DURACION_DE_VUELO_MS): number {
+  let ultimo = -1;
+  for (let i = 0; i <= 20; i += 1) {
+    const t = i / 20;
+    const avance = avanceDeLaCurva(t);
+    for (const v of vuelos.values()) if (sePisan(entre(v.desde, v.hasta, avance), lugar)) ultimo = t;
+  }
+  if (ultimo < 0) return 0;
+  return Math.round(Math.min(ultimo + 1 / 20, TOPE_DE_LA_ESPERA_POR_CRUCE) * duracion);
+}
+
 const px = (c: Caja): Keyframe => ({ left: `${c.x}px`, top: `${c.y}px`, width: `${c.w}px`, height: `${c.h}px` });
+
+/**
+ * Lo más que un vuelo se adelanta para alcanzar el disparo. Dibujar una escena y llegar a su primer cuadro tarda de 25 a
+ * 40 ms (medido el 2026-11-25 en el arnés en vivo): sin adelanto, a los 90 ms del disparo el vuelo iba en su cuadro 60 y
+ * quedaba 11 puntos por detrás del prototipo. Un dibujo que tarda más no se salta: el vuelo empieza tarde antes que a
+ * medio camino.
+ */
+export const TOPE_DEL_ADELANTO_MS = 120;
+
+/** El adelanto de un vuelo que empieza `transcurrido` ms después del disparo. */
+export const adelantoDelDisparo = (transcurrido: number): number => (Number.isFinite(transcurrido) ? Math.round(Math.max(0, Math.min(TOPE_DEL_ADELANTO_MS, transcurrido))) : 0);
+
+/** Un cuadro a 60 Hz. */
+const MARGEN_DE_UN_CUADRO_MS = 17;
+
+const reloj = (): number => (typeof performance !== "undefined" ? performance.now() : Date.now());
+
+/**
+ * Lleva una animación recién creada al instante del disparo (`disparo`, en el reloj de `performance.now()`, el mismo de la
+ * línea de tiempo del documento): arranca como si hubiera empezado entonces, con tope, y no en el primer cuadro después
+ * de dibujar la escena.
+ */
+export function alcanzar(a: Animation, disparo: number | null): Animation {
+  if (disparo === null || !Number.isFinite(disparo)) return a;
+  const ahora = reloj();
+  if (ahora - disparo <= 1) return a;
+  // Nunca después de la hora del último cuadro: el cuadro siguiente puede llevar una hora anterior al disparo (la del
+  // pulso de pantalla) y, con el inicio en el futuro, el vuelo se dibujaría en su lugar final un cuadro. Si la página
+  // estaba quieta, esa hora es vieja: entonces basta un cuadro de margen.
+  const inicio = ahora - adelantoDelDisparo(ahora - disparo);
+  const cuadro = typeof document !== "undefined" && typeof document.timeline?.currentTime === "number" ? document.timeline.currentTime : inicio;
+  a.startTime = Math.min(inicio, Math.max(cuadro, inicio - MARGEN_DE_UN_CUADRO_MS));
+  return a;
+}
+
+const esDeLaHoja = (a: Animation): boolean =>
+  (typeof CSSAnimation !== "undefined" && a instanceof CSSAnimation) || (typeof CSSTransition !== "undefined" && a instanceof CSSTransition);
+
+/**
+ * Lleva al instante del disparo las animaciones de `raiz` que todavía no avanzaron (las creadas en este dibujo: la letra,
+ * el texto del marco, el énfasis). Las de la hoja solo si `conHoja` (la capa que sale); nunca una sin fin (la espera).
+ */
+export function alcanzarLoNuevo(raiz: HTMLElement, disparo: number | null, conHoja = false): void {
+  if (disparo === null || typeof raiz.getAnimations !== "function") return;
+  for (const a of raiz.getAnimations({ subtree: true })) {
+    if ((!conHoja && esDeLaHoja(a)) || a.effect?.getComputedTiming().endTime === Infinity) continue;
+    // Solo las que todavía no arrancaron (sin hora de inicio): las demás ya van en su camino.
+    if (a.startTime === null) alcanzar(a, disparo);
+  }
+}
 
 export type PasoDeVuelo = {
   /** Escenario (`.tb-esc`): los bloques se miden contra él. */
@@ -130,6 +219,8 @@ export type PasoDeVuelo = {
   antesDeAnimar?: () => void;
   /** Curva del vuelo (la del recorrido, si no se pide otra). */
   curva?: string;
+  /** Cuándo se pidió el cambio (`performance.now()`): el vuelo arranca desde ese instante (`alcanzar`). */
+  disparo?: number | null;
 };
 
 /**
@@ -137,7 +228,7 @@ export type PasoDeVuelo = {
  * escena siguiente usa como `antes`). Un bloque que ya volaba sale desde donde va (su caja de
  * layout en ese instante); uno quieto, desde la que tenía.
  */
-export function volar({ raiz, antes, llegada, porPartes, entradaDe, antesDeAnimar, curva = CURVA_DE_VUELO }: PasoDeVuelo): Map<string, Caja> {
+export function volar({ raiz, antes, llegada, porPartes, entradaDe, antesDeAnimar, curva = CURVA_DE_VUELO, disparo = null }: PasoDeVuelo): Map<string, Caja> {
   const nodos = [...raiz.querySelectorAll<HTMLElement>("[data-esc-clave]")];
   const desde = new Map<string, Caja>();
   for (const el of nodos) {
@@ -170,24 +261,28 @@ export function volar({ raiz, antes, llegada, porPartes, entradaDe, antesDeAnima
     if (typeof el.animate !== "function") continue;
     const inicio = desde.get(clave);
     if (llegada === "viaje" && inicio && !mismaCaja(inicio, fin)) {
-      el.animate([px(inicio), px(fin)], { duration: DURACION_DE_VUELO_MS, easing: curva });
+      alcanzar(el.animate([px(inicio), px(fin)], { duration: DURACION_DE_VUELO_MS, easing: curva }), disparo);
       if (cruzados.has(clave)) {
         // El contenido se funde a mitad de vuelo y reaparece al llegar: dos bloques que se cruzan no montan sus textos.
         const contenido = [...el.children].filter((c): c is HTMLElement => c instanceof HTMLElement);
         for (const c of contenido) {
           if (typeof c.animate === "function") {
-            c.animate([{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: DURACION_DE_VUELO_MS, easing: "linear" });
+            alcanzar(c.animate([{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: DURACION_DE_VUELO_MS, easing: "linear" }), disparo);
           }
         }
       }
     } else if (llegada === "viaje" && !inicio) {
-      const [dx, dy] = entradaDe(clave);
-      el.animate([{ opacity: 0, transform: `translate(${dx}px, ${dy}px)` }, { opacity: 1, transform: "none" }], {
-        duration: DURACION_DE_VUELO_MS,
-        delay: retrasoDeEntrada(orden, porPartes),
-        easing: CURVA_DE_VUELO,
-        fill: "backwards",
-      });
+      const [dx, dy] = entradaDentroDeLaZona(entradaDe(clave), fin, ZONA.y + ZONA.h);
+      const espera = Math.max(retrasoDeEntrada(orden, porPartes), retrasoPorCruce(fin, vuelos));
+      alcanzar(
+        el.animate([{ opacity: 0, transform: `translate(${dx}px, ${dy}px)` }, { opacity: 1, transform: "none" }], {
+          duration: DURACION_DE_VUELO_MS,
+          delay: espera,
+          easing: CURVA_DE_VUELO,
+          fill: "backwards",
+        }),
+        disparo,
+      );
       orden += 1;
     }
   }

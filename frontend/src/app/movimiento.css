@@ -252,3 +252,17 @@
     --motion-ease-resorte-suave: linear(0, 0.0518 4.17%, 0.1677 8.33%, 0.3065 12.5%, 0.4442 16.67%, 0.5684 20.83%, 0.674 25%, 0.76 29.17%, 0.8275 33.33%, 0.8791 37.5%, 0.9175 41.67%, 0.9454 45.83%, 0.9651 50%, 0.9787 54.17%, 0.9879 58.33%, 0.9938 62.5%, 0.9975 66.67%, 0.9997 70.83%, 1.0008 75%, 1.0014 79.17%, 1.0015 83.33%, 1.0015 83.83%, 1.0015 87.5%, 1.0013 91.67%, 1.0011 95.83%, 1);
   }
 }
+
+/* =============================================================================
+   Recorridos del tablero (25 nov 2026)
+   =============================================================================
+   Una curva y una duración para todo lo que se mueve al presentar un recorrido: el viaje entre escenas, las barras
+   y las cifras que cuentan al cambiar de filtro, el foco y comparar. Es la curva del prototipo aprobado y la
+   duración de su gráfico en foco; las piezas que entran por partes van 60 ms una tras otra. Los mismos valores están
+   en `features/dashboard/tablero/escenas/movimientoDelRecorrido.ts` (una prueba los mantiene iguales). El visor
+   publicado carga esta hoja. */
+:root {
+  --motion-recorrido: 520ms;
+  --motion-ease-recorrido: cubic-bezier(0.2, 0, 0, 1);
+  --motion-recorrido-desfase: 60ms;
+}

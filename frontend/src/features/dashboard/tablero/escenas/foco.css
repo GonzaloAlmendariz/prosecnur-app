@@ -101,7 +101,7 @@
 }
 
 .tb-esc .tb-lam-logo {
-  transition: translate 520ms cubic-bezier(0.2, 0, 0, 1);
+  transition: translate var(--motion-recorrido) var(--motion-ease-recorrido);
 }
 
 .tb-esc[data-disposicion] .tb-lam-logo[data-pos="arriba"] {

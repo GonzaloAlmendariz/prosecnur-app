@@ -30,6 +30,8 @@ import { ajustarEscenaEnFoco } from "./ajusteEnFoco";
 import { marcarCuerpos } from "./cuerpoDelGrafico";
 import { anchoDeLaBase, cajaDeLaTarjetaEnFoco, composicionDibujada, repartirEnFoco } from "./disposicion";
 import { useCifrasQueEsperan } from "./cifrasQueEsperan";
+import { marcarResaltada } from "./enfasisGuiado";
+import { anotarLetras } from "./letraAnotada";
 import { BloqueDeEscena, formaQueCabe } from "./BloqueDeEscena";
 import { formaDeLaEscena, type FormaComparada } from "./formaComparada";
 import { CapaLibre, citaConTexto, PiezasDeTexto, type CifraConCarga, type PiezaDeTexto } from "./CapaDePresentacion";
@@ -258,18 +260,8 @@ export function ajustarEscena(raiz: HTMLElement): void {
   trazarRelacion(raiz);
   // Dónde queda el cuerpo de cada gráfico que se puede poner en foco.
   marcarCuerpos(raiz);
-}
-
-/** Marca la opción resaltada en todos los bloques que tengan ese código; las demás se atenúan por CSS. */
-function marcarResaltada(raiz: HTMLElement, codigo: string | null): void {
-  raiz.querySelectorAll<HTMLElement>(".tb-esc-bloque").forEach((slot) => {
-    if (codigo) slot.setAttribute("data-con-enfasis", "");
-    else slot.removeAttribute("data-con-enfasis");
-    slot.querySelectorAll<HTMLElement>("[data-ancla]").forEach((el) => {
-      if (codigo && el.dataset.ancla === codigo) el.setAttribute("data-lam-enf", "");
-      else el.removeAttribute("data-lam-enf");
-    });
-  });
+  // La letra con que quedó cada gráfico: el vuelo siguiente sale de ella (`letraAnotada.ts`).
+  anotarLetras(raiz);
 }
 
 export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(function EscenaDibujada(
@@ -406,9 +398,10 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
     return { paso, piezas, cargas, rotulos: x ? rotulosDelBloque(tablero, x.pagina, x.original) : {} };
   })();
 
-  // La opción resaltada se marca tras cada pintura (los bloques vuelven a dibujar sus filas al llegar las cifras).
+  // La opción resaltada se marca tras cada pintura (los bloques vuelven a dibujar sus filas al llegar las cifras). Al
+  // llegar a la escena, las demás bajan un escalón durante el vuelo y después al atenuado (`enfasisGuiado.ts`).
   useLayoutEffect(() => {
-    if (propia.current) marcarResaltada(propia.current, e.estado.resaltada);
+    if (propia.current) marcarResaltada(propia.current, e.estado.resaltada, !movimientoReducido && !estatica);
   });
   useLayoutEffect(() => {
     if (estatica && propia.current) ajustarEscena(propia.current);
@@ -437,6 +430,18 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
     if (c.estado === "listo" && c.resultado && c.resultado.base !== null && x.carga) bases.push({ nombre: foco ? nombreDe(x) : (rotuloDe(x) ?? nombreDe(x)), base: c.resultado.base, pequena: c.resultado.avisos.some((a) => a.codigo === "base_pequena"), enSuPie });
   }
   const textoDeBase = textoDeBaseDeEscena(bases);
+  // La base no se apaga (inventario del 2026-11-25, 2.3b): mientras la escena espera sus cifras se ve la anterior,
+  // atenuada, y al llegar la nueva su número cuenta (`cifrasQueEsperan.ts`). Nunca el pie vacío entre dos escenas.
+  const esperaCifras = resuelta.entradas.some((x) => {
+    const c = cargaEn(porGrupo, x.carga);
+    return x.carga !== null && (c.estado === "cargando" || (c.estado === "listo" && c.esperando === true));
+  });
+  const baseAnterior = useRef<string | null>(null);
+  const baseVisible = textoDeBase ?? (esperaCifras ? baseAnterior.current : null);
+  const baseEnEspera = baseVisible !== null && (textoDeBase === null || esperaCifras || !!esperan?.size);
+  useLayoutEffect(() => {
+    if (textoDeBase !== null) baseAnterior.current = textoDeBase;
+  }, [textoDeBase]);
   // Una sola base para todos los bloques: va una vez, en el pie de la escena; los bloques no la repiten.
   const baseComun = bases.length > 0 && (foco !== null || new Set(bases.map((b) => b.base)).size === 1);
   const fichas = foco ? [] : fichasDelEstado(e, rotuloDeFiltro, rotuloDeVariable);
@@ -578,8 +583,8 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       ) : null}
       {foco ? <Repisa piezas={foco.repisa} alFoco={foco.alFoco} alLado={foco.alLado} /> : null}
       <footer className="tb-esc-pie">
-        <span className="tb-esc-base" style={anchoBase === null ? undefined : ({ "--base-ancho": `${anchoBase}px` } as CSSProperties)}>
-          {textoDeBase ?? ""}
+        <span className="tb-esc-base" data-esperando={baseEnEspera ? "" : undefined} style={anchoBase === null ? undefined : ({ "--base-ancho": `${anchoBase}px` } as CSSProperties)}>
+          {baseVisible ?? ""}
           {total !== null ? (
             <span className="tb-esc-base-total">
               <i aria-hidden="true" />
