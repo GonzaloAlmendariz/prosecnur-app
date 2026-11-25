@@ -402,6 +402,24 @@ Pedido de Gonzalo del 2026-11-24: "agrega el HTML único (opcional y con adverte
 - El visor lee primero los datos incrustados, con cualquier protocolo; la dirección del tablero no cambia. No toca el modo público ni las credenciales.
 - Criterio de cierre de toda salida que se abre desde el disco (zip y HTML único): un tablero con recorrido comparativo se exporta, se abre con `file://` sin servidor y sin red, y se recorre pantalla por pantalla con capturas. Lo que falle desde el disco es un defecto.
 
+## Enmienda del 2026-11-24 (tercera): gráfico comparado guardado y publicado
+
+Pedido de Gonzalo del 2026-11-24: que la app, el tablero publicado y el prototipo sean iguales. Reemplaza la decisión 4
+del diseño de comparar gráficos ("la forma elegida no se guarda en esta construcción"). Sigue en `tablero/v1`; el
+candado de versión no cambia y no hay migración.
+
+- Una sola regla decide qué se compara, en vivo, en el guion y en el publicado: la de responder en vivo. Solo cambia de
+  dónde salen las cifras: del motor en la app, del paquete en el visor.
+- Cada entrada del encuadre gana `comparar_forma` (null o una forma de una lista cerrada) y `comparar_grupos` (null o
+  de 2 a 12 códigos de la pregunta de comparar). Null es la automática y los de partida. Una forma que ya no cabe se
+  dibuja con la automática y Armar lo dice; un código que ya no existe detiene el armado.
+- `escena~<escena>.json` lleva, además de la consulta comparada, las consultas por grupo y por ítem que pide el
+  gráfico (`via`, `parte`) y la lista de grupos de la pregunta de comparar con el corte de la escena
+  (`categorias_de_comparar`). Los mapas por grupo leen estados que ya viajan. No se suma ningún estado.
+- Una comparación vale solo para el estado de su escena; con otro corte, el gráfico entero, Total incluido, dice que
+  no está disponible.
+- En modo estricto no se piden grupos uno por uno ni mapas por grupo. Fuera de la base activa no se compara.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
