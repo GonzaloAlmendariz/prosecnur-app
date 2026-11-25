@@ -292,7 +292,8 @@
 .tb-barra-pista { position: relative; display: block; height: var(--tb-barra-grosor, 10px); border-radius: var(--tb-barra-radio, 5px); background: var(--tb-pista); min-width: 0; }
 .tb-barra-relleno { position: absolute; left: 0; top: 0; bottom: 0; border-radius: var(--tb-barra-radio, 5px); background: var(--tb-barra); transform-origin: left center; }
 .tb-barra-pista.con-causa { display: flex; align-items: center; height: auto; min-height: 18px; padding: 1px 8px; background: var(--tb-sin-cifra); }
-.tb-barra-causa { min-width: 0; line-height: 1.3; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); color: var(--tb-texto-tenue); }
+/* La causa va en la pista de su barra, más oscura que la superficie: en tono suave, porque el tenue quedaba en 4.2 a 1. */
+.tb-barra-causa { min-width: 0; line-height: 1.3; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); color: var(--tb-texto-suave); }
 .tb-barra-pista.is-conteo { height: auto; background: none; }
 .tb-puntos { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 0; }
 .tb-puntos > i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--tb-barra); opacity: 0.85; }
@@ -464,13 +465,17 @@
 .tb-tabla { width: 100%; border-collapse: collapse; font-size: var(--pulso-type-body-size); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
 .tb-tabla th,
 .tb-tabla td { padding: 6px 8px; text-align: left; vertical-align: top; border-bottom: 1px solid var(--tb-borde); }
-.tb-tabla thead th { min-width: 5.5em; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); border-bottom-color: var(--tb-borde-fuerte); white-space: normal; overflow-wrap: normal; hyphens: manual; vertical-align: bottom; }
+.tb-tabla thead th { min-width: min(5.5em, 20cqw); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-texto-suave); border-bottom-color: var(--tb-borde-fuerte); white-space: normal; overflow-wrap: normal; hyphens: manual; vertical-align: bottom; }
 .tb-tabla thead th.is-num { white-space: normal; }
-.tb-tabla tbody th { min-width: min(12em, 46cqw); font-weight: var(--pulso-weight-medium); overflow-wrap: break-word; }
+.tb-tabla tbody th { min-width: min(12em, 40cqw); font-weight: var(--pulso-weight-medium); overflow-wrap: break-word; }
 /* Rótulo de fila largo: tres líneas con corte por palabra; entero en `title`. */
 .tb-tabla-rot { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; overflow: hidden; }
 .tb-tabla-muestra { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 3px; background: var(--tb-tono); vertical-align: -1px; }
 .tb-tabla .is-num { text-align: right; white-space: nowrap; }
+/* La causa de una celda sin cifra ("Menos de 5 casos") es texto, no un número: se parte en líneas. En una caja angosta,
+   de una sola línea ensanchaba la columna y la tabla salía de su marco; en una lámina, que no se desplaza, se cortaba
+   (barrido del 2026-11-25). Por lo mismo, los mínimos de las cabeceras y del rótulo de fila ceden al ancho del cuerpo. */
+.tb-tabla tr.is-sin-cifra td.is-num { white-space: normal; }
 .tb-tabla tr.is-sin-cifra td,
 .tb-tabla td.is-causa { color: var(--tb-texto-tenue); font-size: var(--pulso-type-caption-size); }
 .tb-tabla tfoot th,
@@ -549,7 +554,15 @@
 .tb-radar-dibujo > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .tb-radar-anillo { fill: none; stroke: var(--tb-borde); stroke-width: 0.3; }
 /* El valor de cada anillo, sobre su anillo (`topeDelRadar.ts`), con un halo del fondo para leerse sobre las líneas. */
-.tb-radar-anillo-rot { position: absolute; z-index: 1; transform: translate(-50%, -50%); font-size: var(--pulso-type-caption-size); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tb-texto-tenue); pointer-events: none; text-shadow: 0 0 2px var(--tb-superficie), 0 0 2px var(--tb-superficie), 0 0 3px var(--tb-superficie); }
+.tb-radar-anillo-rot { position: absolute; z-index: 1; transform: translate(-50%, -50%); font-size: var(--pulso-type-caption-size); line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--tb-texto-tenue); pointer-events: none; text-shadow: 0 0 2px var(--tb-superficie), 0 0 2px var(--tb-superficie), 0 0 3px var(--tb-superficie); padding: 0 2px; border-radius: 3px; background: color-mix(in srgb, var(--tb-superficie) 88%, transparent); }
+/* El rótulo de anillo lleva una placa de la superficie: cae sobre el relleno de la serie cuando una cifra llega al tope,
+   y ahí el texto tenue bajaba a 3.5 a 1 (barrido del 2026-11-25). */
+/* En un dibujo chico, los dos rótulos de anillo no caben uno junto al otro: queda el del anillo exterior, que dice el
+   tope de la escala. El dibujo es contenedor de su propio ancho (lo fija la hoja, no su contenido). */
+:is(.tb-radar-dibujo, .tb-rsup-dibujo, .tb-rpan-lienzo) { container: tbradar / inline-size; }
+@container tbradar (max-width: 170px) {
+  .tb-radar-anillo-rot[data-anillo="interior"] { display: none; }
+}
 .tb-radar-eje { stroke: var(--tb-borde); stroke-width: 0.3; }
 .tb-radar-serie { fill: color-mix(in srgb, var(--tb-barra) 18%, transparent); stroke: var(--tb-barra); stroke-width: 0.8; stroke-linejoin: round; }
 polyline.tb-radar-serie { fill: none; }
@@ -1265,8 +1278,10 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 :where(.tb-celda, .tablero-celda-contenido) .tb-tabla { flex: 1 1 auto; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-tabla :is(td, th) { vertical-align: middle; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-tabla thead th { vertical-align: bottom; }
-/* Fila de cifras: las cifras crecen con la caja, como la cifra destacada. */
-:where(.tb-celda, .tablero-celda-contenido) .tb-cifras .tb-cifra-num { font-size: clamp(var(--pulso-type-display-size), calc((var(--tb-alto-px, 0px) - 120px) * 0.16), calc(var(--pulso-type-display-size) * 1.6)); }
+/* Fila de cifras: las cifras crecen con la caja, como la cifra destacada, pero no más de lo que deja el ancho de su
+   columna (la cifra más ancha, "100.0 %", mide unos 3.6 em): en una caja alta y angosta crecían con el alto y se montaban sobre la
+   vecina (barrido del 2026-11-25, 6 cifras en 8 por 12). No bajan de la letra de partida. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-cifras .tb-cifra-num { font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 120px) * 0.16), calc((100cqw + 16px) / var(--tb-cols, var(--tb-n, 1)) / 3.6 - 9px)), calc(var(--pulso-type-display-size) * 1.6)); }
 /* Un texto corto en una caja alta: centrado en el alto y con letra que crece con la caja, sin pasar de 20 px. */
 .tb-bloque[data-tipo="texto"]:has(.tb-texto[data-corto="si"]) > .tb-bloque-cuerpo::before,
 .tb-bloque[data-tipo="texto"]:has(.tb-texto[data-corto="si"]) > .tb-bloque-cuerpo::after { content: ""; }

@@ -61,8 +61,9 @@ function Plano({ ex, ey, escala, children, nombres }: { ex: Eje; ey: Eje; escala
             {escritas(ey, pocas).includes(m) ? <small>{corto(m, escala)}</small> : null}
           </span>
         ))}
-        {ex.marcas.map((m) => (
-          <span key={`x${m}`} className="tb-dcmp-guia-x" style={{ left: `${pos(m, ex)}%` }}>
+        {ex.marcas.map((m, i) => (
+          // La última marca termina en el borde del plano, no lo cruza: centrada, la mitad quedaba fuera del bloque.
+          <span key={`x${m}`} className={`tb-dcmp-guia-x${i === ex.marcas.length - 1 ? " is-fin" : ""}`} style={{ left: `${pos(m, ex)}%` }}>
             {escritas(ex, pocas).includes(m) ? <small>{corto(m, escala)}</small> : null}
           </span>
         ))}

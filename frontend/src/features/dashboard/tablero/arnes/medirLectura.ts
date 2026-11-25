@@ -246,6 +246,12 @@ function medirAire(bloque: HTMLElement, cuerpo: HTMLElement, ocupados: { tinta: 
   return dichos.length ? { codigo: "aire", detalle: [...new Set(dichos)].slice(0, 4).join("; ") } : null;
 }
 
+/** ¿Es la marca escrita de una guía de eje (`tb-lineas-guia`, `tb-dcmp-guia-x`, `tb-lsup-guia`…)? */
+export function esMarcaDeEje(el: Element): boolean {
+  const padre = el.parentElement;
+  return !!padre && [...padre.classList].some((c) => /-guia(-[xy])?$/.test(c));
+}
+
 /** La caja con borde o fondo que contiene a un texto, hasta el cuerpo: la primera en la que el texto cabría. */
 function cajaDe(el: HTMLElement, cuerpo: HTMLElement, texto: Rect): HTMLElement {
   for (let p = el.parentElement; p && p !== cuerpo; p = p.parentElement) {
@@ -289,6 +295,8 @@ function medirContraste(bloque: HTMLElement, textos: readonly HTMLElement[]): Ha
     const linea = [...rango.getClientRects()].find((r) => r.width > 2 && r.height > 4);
     if (!linea) continue;
     const tinta: Rgba = { c: color.c, a: color.a * opacidadDe(el, null) };
+    const trazo = esSvg && s.paintOrder.startsWith("stroke") && s.stroke !== "none" && parseFloat(s.strokeWidth) >= 0.2 * (parseFloat(s.fontSize) || 13) ? aRgb(s.stroke) : null;
+    const halo: Rgba | null = trazo && trazo.a > 0.5 ? { c: trazo.c, a: trazo.a } : null;
     const y = (linea.top + linea.bottom) / 2;
     let peor = Infinity;
     let incierto = false;
@@ -320,6 +328,9 @@ function medirContraste(bloque: HTMLElement, textos: readonly HTMLElement[]): Ha
         if (p.a >= 0.995) break;
       }
       if (incierto) break;
+      // Un texto de SVG con halo (`paint-order: stroke`, un trazo de al menos un quinto de su letra) se lee contra su
+      // halo, que queda entre la letra y lo que tiene debajo: el halo es la capa de arriba.
+      if (halo) capas.unshift(halo);
       peor = Math.min(peor, contrasteDe(tinta, capas, fondo));
     }
     if (incierto || !Number.isFinite(peor)) continue;
@@ -381,7 +392,8 @@ export function medirLectura(bloque: HTMLElement, cuerpo: HTMLElement | null, pi
       if (!entero || !visto) continue;
       const caja = cajaDe(el, cuerpo, entero);
       const sale = saleDe(rectDe(visto), rectDe(caja.getBoundingClientRect()));
-      if (sale > 2) fuera.push(`${nombre(el)} sale ${sale} px de ${nombre(caja)}`);
+      // La marca de un eje (el "100" de una guía) va fuera del plano por diseño, junto a su línea: no sale de nada.
+      if (sale > 2 && !esMarcaDeEje(el)) fuera.push(`${nombre(el)} sale ${sale} px de ${nombre(caja)}`);
       // Recortado por un lado (el de abajo lo ven `partido` y `oculto`): la caja que lo corta no se desplaza ni desvanece.
       const perdido = perdidoPorRecorte(entero, rectDe(visto));
       if (perdido <= 2) continue;

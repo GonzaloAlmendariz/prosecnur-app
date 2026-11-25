@@ -73,7 +73,10 @@ function useCifrasQueNoCaben(pista: RefObject<HTMLSpanElement | null>, textoDeCi
       const textos = [...el.querySelectorAll<HTMLElement>(":scope > .tb-tramo-cifra")].map((c) => c.querySelector<HTMLElement>(".tb-tramo-cifra-txt")?.offsetWidth ?? 0);
       const nuevo = new Set<number>();
       ultimos.current.forEach((l, k) => {
-        if (!cifraCabeEnTramo(w * (l.hasta - l.desde), textos[k] ?? 0)) nuevo.add(k);
+        // Con la pista medida, un tramo sin ancho (su opción quedó fuera de la pista) no lleva cifra: se apilaría con
+        // las de sus vecinos en el borde.
+        const tramo = w * (l.hasta - l.desde);
+        if ((w > 0 && tramo <= 0) || !cifraCabeEnTramo(tramo, textos[k] ?? 0)) nuevo.add(k);
       });
       setFuera((antes) => (antes.size === nuevo.size && [...nuevo].every((k) => antes.has(k)) ? antes : nuevo));
     };

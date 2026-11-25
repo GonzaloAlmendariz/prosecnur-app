@@ -40,7 +40,10 @@
 /* La leyenda guarda su lugar en las copias: así las filas de todos los paneles caen a la misma altura. */
 .tb-paneles.is-de-bloques .tb-paneles-panel.is-copia .tb-escala-ley,
 .tb-paneles.is-de-bloques .tb-paneles-panel.is-copia .tb-calor-leyenda { visibility: hidden; }
-.tb-paneles.is-de-bloques .tb-paneles-panel.is-total .tb-paneles-cuerpo { opacity: 0.78; }
+/* El Total, en tono de referencia: se apagan las barras que no llevan texto encima, nunca un texto. Con el cuerpo entero
+   a 0.78, las bases y las cifras del Total bajaban de 4.5 a 1; un tramo apilado o una celda de calor llevan su cifra
+   encima, con la tinta calculada para su tono entero, y no se apagan (barrido del 2026-11-25). */
+.tb-paneles.is-de-bloques .tb-paneles-panel.is-total .tb-paneles-cuerpo .tb-barra-relleno:not(.tb-tramo-relleno) { opacity: 0.78; }
 
 /* --- Mapas (prototipo, `mapaPaneles`): el Total a la izquierda, más chico y separado por un filete, centrado en el alto
    de los grupos; los grupos llenan el resto. El conjunto toma el alto del lugar (`--tb-mpan-alto`, en px de lámina, sin
@@ -73,6 +76,10 @@
 .tb-mpan-cifra.is-oscura { fill: var(--tb-superficie); }
 .tb-mpan-nombre { fill: var(--tb-texto-suave); font-weight: var(--pulso-weight-medium); pointer-events: none; }
 .tb-mpan-nombre.is-oscura { fill: color-mix(in srgb, var(--tb-superficie) 88%, transparent); }
+/* Cada rótulo lleva un halo del tono contrario, pintado debajo de su letra: un nombre que pasa de su área a la vecina
+   (Cusco sobre un área sin casos, Ucayali sobre un azul medio) se sigue leyendo (barrido del 2026-11-25). */
+:is(.tb-mpan-cifra, .tb-mpan-nombre) { paint-order: stroke; stroke: color-mix(in srgb, var(--tb-superficie) 90%, transparent); stroke-width: 0.28em; stroke-linejoin: round; }
+:is(.tb-mpan-cifra, .tb-mpan-nombre).is-oscura { stroke: color-mix(in srgb, var(--tb-texto) 85%, transparent); }
 .tb-mpan-ley { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 14px; margin: 0; padding: 0; list-style: none; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); font-variant-numeric: tabular-nums; }
 .tb-mpan-ley > li { display: inline-flex; align-items: center; gap: 6px; }
 .tb-mpan-ley > li > i { display: inline-block; width: 16px; height: 10px; border-radius: 2px; box-shadow: inset 0 0 0 1px var(--tb-borde); }

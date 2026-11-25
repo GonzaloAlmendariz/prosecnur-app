@@ -131,10 +131,17 @@ export const TITULO_LARGO = "¿Qué tan de acuerdo está con la calidad de la at
 export const tituloDe = (c: Contenido): string => (c.largo ? TITULO_LARGO : TITULO_CORTO);
 
 /**
- * El contenido especial sobre el resultado de un tipo sin grupos: su primera cifra pasa a 100.0 % y la segunda queda
- * protegida, también en cada parte. No toca lo que ya viene partido por grupos (lo arma `cruceDe`).
+ * El contenido especial sobre el resultado de un tipo sin grupos: su primera cifra pasa a 100.0 %, la segunda queda
+ * protegida y las demás pasan a 0: lo publicado suma uno, como en una base real (una opción con el 100.0 % deja a las
+ * otras en cero; antes conservaban su cifra y una barra apilada sumaba 186 %). También en la primera parte. No toca lo
+ * que ya viene partido por grupos (lo arma `cruceDe`).
  */
 export function conEspeciales(r: Resultado): Resultado {
-  const celdas = r.celdas.map((x, i) => (x.segmento_codigo !== null ? x : i === 0 && x.valor !== null ? { ...x, valor: 1 } : i === 1 ? { ...x, valor: null, n: null, denominador: null, estado: "suprimida" as const } : x));
+  const celdas = r.celdas.map((x, i) => {
+    if (x.segmento_codigo !== null || x.valor === null) return x;
+    if (i === 0) return { ...x, valor: 1, n: x.denominador ?? x.n };
+    if (i === 1) return { ...x, valor: null, n: null, denominador: null, estado: "suprimida" as const };
+    return { ...x, valor: 0, n: x.n === null ? null : 0 };
+  });
   return { ...r, celdas, partes: r.partes.map((p, k) => (k === 0 ? { ...p, resultado: conEspeciales(p.resultado) } : p)) };
 }

@@ -21,7 +21,7 @@
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import { leerFormato } from "../modelo/formatoBloque";
-import { enLaBase } from "../lector/nombreDeLaBase";
+import { enLaBase } from "../lector/publicado/nombreDeLaBase";
 import type { Bloque, Celda, Resultado } from "../modelo/tipos";
 import { BloqueMarco, codigoDelAspecto, segunCarga, tituloDelBloque } from "./BloqueMarco";
 import {

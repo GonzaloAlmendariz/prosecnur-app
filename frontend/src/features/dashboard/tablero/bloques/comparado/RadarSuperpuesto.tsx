@@ -89,11 +89,14 @@ function Dibujo({ r, datos, contexto, ia, escala: deLaPregunta }: { r: Resultado
         </svg>
         <RotulosDeAnillos escala={escala} porcentaje={deLaPregunta.tipo === "proporcion"} n={n} radio={RADIO} />
         {datos.filas.map((f, i) => {
-          const p = punto(i, n, 1.16);
           const c = Math.cos(angulo(i, n));
           const alinear = Math.abs(c) < 0.25 ? "centro" : c > 0 ? "izquierda" : "derecha";
+          // El nombre del eje de arriba (o de abajo) crece hacia afuera desde su punto: en dos líneas, centrado, bajaba
+          // sobre el anillo exterior y su rótulo (barrido del 2026-11-25).
+          const vertical = alinear !== "centro" ? undefined : Math.sin(angulo(i, n)) < 0 ? "arriba" : "abajo";
+          const p = punto(i, n, vertical ? 1.08 : 1.16);
           return (
-            <span key={`${f.codigo ?? "x"}-${i}`} className="tb-rsup-rot" data-alinear={alinear} style={{ left: `${p.x}%`, top: `${p.y}%` }} title={f.etiqueta}>
+            <span key={`${f.codigo ?? "x"}-${i}`} className="tb-rsup-rot" data-alinear={alinear} data-vertical={vertical} style={{ left: `${p.x}%`, top: `${p.y}%` }} title={f.etiqueta}>
               {ejes[i]}
             </span>
           );

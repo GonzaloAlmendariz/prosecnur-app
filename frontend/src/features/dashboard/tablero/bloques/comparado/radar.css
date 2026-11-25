@@ -51,6 +51,8 @@
 .tb-rsup-rot[data-alinear="derecha"] { text-align: right; }
 .tb-rsup-rot[data-alinear="izquierda"] { transform: translate(0, -50%); }
 .tb-rsup-rot[data-alinear="derecha"] { transform: translate(-100%, -50%); }
+.tb-rsup-rot[data-vertical="arriba"] { transform: translate(-50%, -100%); }
+.tb-rsup-rot[data-vertical="abajo"] { transform: translate(-50%, 0); }
 
 /* La tabla de los ejes: nombre, Total en tenue y una columna por grupo. */
 .tb-rsup-tabla { min-width: 0; display: grid; grid-template-columns: minmax(6em, 1fr) repeat(var(--tb-cols, 3), minmax(3.6em, max-content)); }

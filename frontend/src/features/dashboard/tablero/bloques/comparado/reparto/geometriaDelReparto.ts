@@ -213,6 +213,11 @@ export type EntradaDeLista = {
   anchoDeNombres: number;
   /** Ancho de la base más larga ("444 casos"). */
   anchoDeBases: number;
+  /**
+   * Ancho de la cifra más larga en su letra de partida ("100.0 %"). La columna de la cifra no baja de ese ancho con la
+   * letra que tenga en `t` (crece hacia Tabla): con un ancho fijo, en una caja angosta la cifra salía del bloque.
+   */
+  anchoDeCifras?: number;
   t: number;
 };
 
@@ -244,19 +249,19 @@ export type GeometriaDeLista = {
   imanes: Imanes;
 };
 
-export function geometriaDeLista({ ancho: W, u, anchoDeNombres, anchoDeBases, t: tPedida }: EntradaDeLista): GeometriaDeLista {
+export function geometriaDeLista({ ancho: W, u, anchoDeNombres, anchoDeBases, anchoDeCifras = 0, t: tPedida }: EntradaDeLista): GeometriaDeLista {
   const t = acotar(tPedida, 0, 2);
   const aG = Math.max(0, 1 - t);
   const aT = Math.max(0, t - 1);
   const angosto = W < 700 * u;
-  const cifra = (angosto ? 92 : 98) * u + aT * (angosto ? 14 : 34) * u;
+  const cifra = Math.max((angosto ? 92 : 98) * u + aT * (angosto ? 14 : 34) * u, anchoDeCifras * (1 + aT * 0.3) + 16 * u);
   const nombreA = Math.min(W * 0.34, anchoDeNombres + 18 * u);
   const wb = anchoDeBases + 8 * u;
   const x0A = nombreA + wb + 18 * u;
   // El imán de Tabla se mide con la columna de la cifra ya crecida: así el divisor va uno a uno entre imanes. La tira
   // empieza donde termina la tabla (los nombres con su letra crecida y su base); lo que sobra en una caja ancha queda
   // después de la cifra, no entre la tabla y la tira.
-  const cifraEnTabla = (angosto ? 92 : 98) * u + (angosto ? 14 : 34) * u;
+  const cifraEnTabla = Math.max((angosto ? 92 : 98) * u + (angosto ? 14 : 34) * u, anchoDeCifras * 1.3 + 16 * u);
   const tira = Math.min(220 * u, W * 0.26);
   const tablaEnTabla = anchoDeNombres * 1.15 + 18 * u + wb + 18 * u;
   const x0T = Math.max(x0A, Math.min(W - cifraEnTabla - tira, tablaEnTabla));

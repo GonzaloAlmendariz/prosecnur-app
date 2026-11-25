@@ -46,7 +46,8 @@
 /* --- Paneles: el plano y las categorías de cada grupo, con el mismo eje --- */
 .tb-paneles-marco.is-lineas > .tb-escala-ley,
 .tb-paneles-marco.is-dispersion > .tb-escala-ley { flex: none; margin: 0; }
-.tb-lpan { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-left: 3.4em; }
+/* La izquierda guarda la marca más larga del eje ("100 %") y su separación de 10 px. */
+.tb-lpan { flex: 1 1 auto; min-height: 0; display: flex; flex-direction: column; padding-left: 3.8em; }
 .tb-lpan > .tb-lsup-plano { flex: 1 1 auto; min-height: 4.5em; margin: 0.6em 0 0.3em; }
 .tb-lpan-x { flex: none; display: grid; grid-template-columns: repeat(var(--tb-n, 5), minmax(0, 1fr)); font-size: var(--pulso-type-caption-size); color: var(--tb-texto-suave); }
 .tb-lpan-x > span { min-width: 0; padding: 0 2px; text-align: center; line-height: 1.1; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
@@ -60,6 +61,7 @@
 .tb-dcmp-guia-x { top: 0; bottom: 0; width: 0; border-left: 1px solid var(--tb-borde); }
 .tb-dcmp-guia-y > small { position: absolute; right: calc(100% + 8px); top: -0.65em; }
 .tb-dcmp-guia-x > small { position: absolute; top: calc(100% + 4px); transform: translateX(-50%); }
+.tb-dcmp-guia-x.is-fin > small { transform: translateX(-100%); }
 .tb-dcmp-guia-x > small, .tb-dcmp-guia-y > small { font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-dcmp-hilo { stroke: var(--tb-texto-tenue); stroke-width: 1.5; }
 .tb-dcmp-punto { position: absolute; width: 0.85em; height: 0.85em; transform: translate(-50%, -50%); }
@@ -74,5 +76,6 @@
 .tb-dcmp-ley > li > small { font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); }
 .tb-dcmp-ley > li > small.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
 .tb-paneles-marco.is-dispersion > .tb-dcmp-ejes { padding: 0 0 4px; justify-content: flex-start; gap: 4px 28px; flex-wrap: wrap; }
-.tb-paneles.is-dispersion .tb-dcmp { padding-left: 2.2em; }
+/* La izquierda guarda el ancho de la marca más larga del eje vertical ("100") más su separación de 8 px. */
+.tb-paneles.is-dispersion .tb-dcmp { padding-left: 2.8em; }
 .tb-paneles.is-dispersion .tb-dcmp-ejes { padding-top: 1.3em; min-height: 0; }

@@ -106,13 +106,16 @@ export function recortado(el: Element, tope: Element): DOMRect | null {
     const cy = s.overflowY !== "visible";
     if (cx || cy) {
       r = p.getBoundingClientRect();
+      // `overflow: clip` con `overflow-clip-margin` recorta más afuera que la caja (la cifra final de las líneas sale
+      // del plano por diseño y se ve entera): el margen se suma a la caja.
+      const m = (eje: string) => (eje === "clip" ? parseFloat(s.overflowClipMargin) || 0 : 0);
       if (cx) {
-        x1 = Math.max(x1, r.left);
-        x2 = Math.min(x2, r.right);
+        x1 = Math.max(x1, r.left - m(s.overflowX));
+        x2 = Math.min(x2, r.right + m(s.overflowX));
       }
       if (cy) {
-        y1 = Math.max(y1, r.top);
-        y2 = Math.min(y2, r.bottom);
+        y1 = Math.max(y1, r.top - m(s.overflowY));
+        y2 = Math.min(y2, r.bottom + m(s.overflowY));
       }
     }
     if (p === tope) break;
@@ -137,11 +140,24 @@ function recortadoDentro(el: Element, tope: Element): DOMRect | null {
   return new DOMRect(propio.left, y1, propio.width, y2 - y1);
 }
 
-/** Elementos con texto propio (un nodo de texto hijo con contenido). */
+/**
+ * ¿Lo apaga una caja que lo contiene? Opacidad 0 en un antepasado (la tabla del reparto cuando se ve solo el gráfico,
+ * la cifra de un tramo que no cabe) deja el texto montado pero invisible: no se lee ni pisa a nadie (barrido del
+ * 2026-11-25: los "montado" del reparto de puntos en gráfico eran los nombres de la tabla apagada, uno sobre otro).
+ */
+export function apagadoPorSuCaja(el: Element): boolean {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const o = parseFloat(getComputedStyle(p).opacity);
+    if (Number.isFinite(o) && o < 0.05) return true;
+  }
+  return false;
+}
+
+/** Elementos con texto propio (un nodo de texto hijo con contenido) que se ven: ni ocultos ni apagados por su caja. */
 export function conTexto(raiz: Element): HTMLElement[] {
   const out: HTMLElement[] = [];
   raiz.querySelectorAll<HTMLElement>("*").forEach((el) => {
-    if (!visible(el)) return;
+    if (!visible(el) || apagadoPorSuCaja(el)) return;
     for (const n of el.childNodes) {
       if (n.nodeType === Node.TEXT_NODE && (n.textContent ?? "").trim().length > 0) {
         out.push(el);

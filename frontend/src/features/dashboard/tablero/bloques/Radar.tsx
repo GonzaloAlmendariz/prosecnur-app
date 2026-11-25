@@ -52,19 +52,24 @@ const angulo = (i: number, n: number) => -Math.PI / 2 + (i * 2 * Math.PI) / n;
 const punto = (i: number, n: number, f: number) => ({ x: 50 + Math.cos(angulo(i, n)) * RADIO * f, y: 50 + Math.sin(angulo(i, n)) * RADIO * f });
 
 /**
- * El valor de cada anillo, sobre el anillo, a medio camino entre el último eje y el primero (arriba a la izquierda,
- * lejos del nombre del eje de arriba): así se lee el tope del dibujo sin consultar la lista.
+ * Dónde va el rótulo del anillo `f`, en % del dibujo: en la bisectriz entre el último eje y el primero (arriba a la
+ * izquierda, lejos del nombre del eje de arriba), a la distancia del vértice del anillo y no en el medio de su lado.
+ * En el medio del lado, con tres ejes, dos anillos quedaban a la mitad de distancia entre sí y sus rótulos se pisaban
+ * (barrido del 2026-11-25); en la bisectriz, cada rótulo dista del siguiente lo mismo con cualquier número de ejes.
  */
+export function lugarDelRotuloDeAnillo(n: number, f: number, radio = RADIO): { x: number; y: number } {
+  const a = angulo(n - 0.5, n);
+  return { x: 50 + Math.cos(a) * radio * f, y: 50 + Math.sin(a) * radio * f };
+}
+
+/** El valor de cada anillo junto al anillo: así se lee el tope del dibujo sin consultar la lista. */
 export function RotulosDeAnillos({ escala, porcentaje, n, radio = RADIO }: { escala: EscalaDelIndicador; porcentaje: boolean; n: number; radio?: number }) {
-  const en = (i: number, f: number) => ({ x: 50 + Math.cos(angulo(i, n)) * radio * f, y: 50 + Math.sin(angulo(i, n)) * radio * f });
   return (
     <>
       {rotulosDeLosAnillos(escala, porcentaje).map(({ f, texto }) => {
-        const a = en(n - 1, f);
-        const b = en(0, f);
-        const p = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+        const p = lugarDelRotuloDeAnillo(n, f, radio);
         return (
-          <span key={f} className="tb-radar-anillo-rot" aria-hidden="true" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
+          <span key={f} className="tb-radar-anillo-rot" data-anillo={f < 1 ? "interior" : "exterior"} aria-hidden="true" style={{ left: `${p.x}%`, top: `${p.y}%` }}>
             {texto}
           </span>
         );

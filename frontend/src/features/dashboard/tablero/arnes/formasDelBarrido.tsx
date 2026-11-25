@@ -82,10 +82,39 @@ export function tipoDeBloque(f: FormaDelBarrido): TipoBloque {
 
 const MINIMO = { suprimir: 5, insuficiente: 30 };
 
-/** Un resultado con sus cifras corridas `d` (dibujo de un grupo distinto del Total): no sale de 0.02 a 0.98. */
-function corrido(r: Resultado, d: number): Resultado {
-  const mover = (v: number | null) => (v === null ? null : Math.round(Math.max(0.02, Math.min(0.98, v + d)) * 1000) / 1000);
-  return { ...r, celdas: r.celdas.map((c) => ({ ...c, valor: mover(c.valor) })), partes: r.partes.map((p) => ({ ...p, resultado: corrido(p.resultado, d) })) };
+/**
+ * Un resultado distinto del Total para el grupo `j`: cada cifra se mezcla con la de otra opción de su misma fila (la
+ * fila de un segmento, o el resultado entero), así cada fila sigue sumando lo mismo que en el Total. Antes se corría
+ * cada cifra una cantidad fija y un grupo sumaba 60 % o 101 % en una barra apilada (barrido del 2026-11-25): el arnés
+ * no puede dibujar cifras que no cuadran.
+ */
+function corrido(r: Resultado, j: number, factor = 1): Resultado {
+  const mezcla = 0.25 + ((j * 7) % 5) / 10;
+  const filas = new Map<string, number[]>();
+  r.celdas.forEach((c, i) => {
+    if (c.valor === null) return;
+    const k = c.segmento_codigo ?? "";
+    filas.set(k, [...(filas.get(k) ?? []), i]);
+  });
+  const valor = new Map<number, number>();
+  for (const idx of filas.values()) {
+    idx.forEach((i, p) => {
+      const otro = r.celdas[idx[(p + j + 1) % idx.length]].valor ?? 0;
+      valor.set(i, Math.round(((1 - mezcla) * (r.celdas[i].valor ?? 0) + mezcla * otro) * 1000) / 1000);
+    });
+  }
+  // Las bases de cada fila son las del grupo, no las del Total: se escalan con el grupo (`factor`, su base sobre la del
+  // Total) y los casos salen de la cifra por su base, así las filas de un grupo no suman más casos que el grupo.
+  const escalar = (c: Resultado["celdas"][number], v: number | null): Resultado["celdas"][number] => {
+    const denominador = c.denominador === null ? null : Math.round(c.denominador * factor);
+    return { ...c, valor: v, denominador, n: c.n === null || v === null || denominador === null ? c.n === null ? null : Math.round(c.n * factor) : Math.round(v * denominador) };
+  };
+  return {
+    ...r,
+    base: r.base === null ? null : Math.round(r.base * factor),
+    celdas: r.celdas.map((c, i) => escalar(c, valor.has(i) ? (valor.get(i) ?? c.valor) : c.valor)),
+    partes: r.partes.map((p) => ({ ...p, resultado: corrido(p.resultado, j, factor) })),
+  };
 }
 
 /** Lo pedido por partes de un tipo del arnés: el Total y cada grupo con su resultado. */
@@ -94,7 +123,7 @@ function porPartes(total: Resultado, c: Contenido): ListoPorPartes {
   return {
     pedido: { via: "grupos", comparar: "GRUPO", partes: [], sinCasos: [], fuera: 0, conCasos: grupos.length },
     junta: total,
-    grupos: grupos.map(({ j, base }) => ({ codigo: String(j + 1), etiqueta: grupoDe(j, c), base, chica: base < MINIMO.insuficiente, r: { ...corrido(total, ((j * 7) % 5) / 25 - 0.08), base } })),
+    grupos: grupos.map(({ j, base }) => ({ codigo: String(j + 1), etiqueta: grupoDe(j, c), base, chica: base < MINIMO.insuficiente, r: { ...corrido(total, j, total.base ? base / total.base : 1), base } })),
     sinCasos: Array.from({ length: c.grupos }, (_, j) => j).filter((j) => baseDeGrupo(j, c) === 0).map((j) => ({ codigo: String(j + 1), etiqueta: grupoDe(j, c), base: 0 })),
     total,
   };
