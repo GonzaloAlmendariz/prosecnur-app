@@ -420,6 +420,29 @@ candado de versión no cambia y no hay migración.
   no está disponible.
 - En modo estricto no se piden grupos uno por uno ni mapas por grupo. Fuera de la base activa no se compara.
 
+## Enmienda del 2026-11-25: el tablero publicado lleva la sala del gráfico en foco
+
+Pedido del dueño del producto del 2026-11-25: los recorridos con sus transformaciones deben estar completos también en
+el archivo publicado. Decisión tomada por el loop de trabajo sin consulta, reversible, para su revisión.
+
+- El tablero publicado monta la misma sala que la app (`vista/SalaEnVivo.tsx`): gráfico en foco con su vuelo, hilo de
+  pasos, deshacer y rehacer, menú de esfera, fichas de forma y de grupos, dos gráficos con uno traído de la página,
+  filtros declarados e ir a una escena por su número. Esto reemplaza la frase "El modo en vivo no entra al visor" de la
+  enmienda del 2026-11-23.
+- Lo que sigue sin entrar al visor es lo que pide una cifra al motor: Preguntar, Respuestas, Guardar como escena, el
+  menú de una opción y la tarjeta de diferencias en vivo.
+- Regla que no se rompe: el publicado nunca calcula ni deriva una cifra. Su fuente (`visor-tablero/vivoDelPaquete.tsx`
+  y `catalogoDelPaquete.ts`) responde solo lo que el paquete trae calculado: los estados de página y de gráficos de
+  `indice.archivos`, las comparaciones guardadas en una escena cuando coinciden bloque, pregunta, parte y corte, y los
+  grupos de `categorias_de_comparar`. Una comparación guardada con un corte no sirve para otro corte. Lo que no viaja se
+  muestra apagado con su causa en llano.
+- El paquete (`paquete/v1`) no cambia. Quedan fuera, porque pedirían ampliarlo: "Frente al total" en un estado filtrado
+  y comparar con un filtro puesto.
+- Tope del visor: sube de 300 a 360 kB comprimido. Medición con la sala: 329.1 kB (sin la sala, 289.3 kB). El tope se
+  sigue midiendo en cada compilación (`scripts/visor-peso.mjs`) y existe para detectar código de la app que entra al
+  visor sin servirle, no para limitar lo que el lector puede hacer; el archivo HTML único pesa con el visor cerca de
+  1 MB antes de los datos, lejos de su aviso de 10 MB.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
