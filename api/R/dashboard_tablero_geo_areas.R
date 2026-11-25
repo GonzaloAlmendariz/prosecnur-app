@@ -19,17 +19,25 @@
 #   codigo, etiqueta, ubigeo   el área (codigo de su primera opción)
 #   opciones                   [{codigo, etiqueta}] de las opciones que la componen
 #   valor, n, base, estado     la cifra del resolver y su base (casos válidos del área en
-#                              un mapa de resultado; la base de la tabla en uno de cobertura)
-#   base_pequena               modo aviso: base mayor que 0 y menor que el umbral de los
-#                              demás bloques (`minimo_casos.insuficiente`); en estricto, FALSE
+#                              un mapa de resultado; la base de la tabla en uno de cobertura).
+#                              `estado` "sin_casos": el área no tiene ningún caso en este estado.
+#                              `estado` "excluida": en un mapa de resultado, Cruces excluye alguna
+#                              opción del área (sus casos salen de toda la base de Cruces); el
+#                              área no tiene cifra ni base (valor, n y base null), y no cuenta
+#                              como sin casos: sus casos se cuentan como en el de cobertura
+#   base_pequena               base publicada mayor que 0 y menor que `minimo_casos.insuficiente`,
+#                              el umbral de los demás bloques, en los dos modos (en estricto es el
+#                              área con estado "base_insuficiente"); FALSE si la base no se publica
 #   orden                      lugar en la lista (1 es el primero): primero las áreas con
 #                              cifra y base suficiente, luego las de base pequeña y al final las
 #                              que no tienen cifra; en cada grupo, de mayor a menor cifra y, a
 #                              igual cifra, en el orden de las categorías. `areas` ya viene así.
 #   centro                     punto de rótulo del área
 #
-# Cuentas (`territorio.cuentas`), las mismas en el mapa de cobertura, el de
-# resultado y las áreas ordenadas de una misma variable:
+# Cuentas (`territorio.cuentas`). Las del territorio (de `opciones` a `areas_con_casos`) son
+# las mismas en el mapa de cobertura, el de resultado y las áreas ordenadas de una misma
+# variable y un mismo estado; las de la cifra (`areas_con_cifra`, `areas_base_pequena` y
+# `areas_excluidas`) dependen de qué cifra muestra el bloque:
 #   opciones            categorías de la variable territorial
 #   opciones_en_mapa    las que tienen área (ubigeo declarado con contorno)
 #   opciones_fuera      las de `sin_area`, cada una con su causa en `motivo`:
@@ -37,9 +45,11 @@
 #                       "sin_poligono" (el ubigeo no tiene contorno en la cartografía)
 #   areas_territorio    ubigeos distintos que declara el territorio
 #   areas_dibujadas     las que tienen contorno: son las de `areas`
-#   areas_con_casos     dibujadas con al menos un caso en este estado
+#   areas_con_casos     dibujadas con al menos un caso en este estado, en la base analítica
+#                       (un área excluida de Cruces cuenta si tiene casos)
 #   areas_con_cifra     dibujadas con una cifra publicada en este estado
 #   areas_base_pequena  dibujadas con `base_pequena`
+#   areas_excluidas     dibujadas con estado "excluida" (0 en un mapa de cobertura)
 
 #' Áreas del territorio: las opciones emparejadas agrupadas por ubigeo
 #'
@@ -152,9 +162,11 @@
 #' @param grupos `.tablero_geo_grupos(emp)`.
 #' @param cifra `.tablero_geo_cifra`, o NULL si el mapa no eligió cifra.
 #' @param modo `.tablero_modo` de la fuente.
+#' @param excluidas `.tablero_geo_excluidas`: códigos que Cruces excluye y casos de cada área en la base
+#'   analítica, o NULL.
 #' @return `list(areas, con_casos)`: `con_casos` dice, por área, si tiene algún caso.
 #' @keywords internal
-.tablero_geo_areas_de_grupos <- function(res, grupos, emp, cifra, modo, catalogo) {
+.tablero_geo_areas_de_grupos <- function(res, grupos, emp, cifra, modo, catalogo, excluidas = NULL) {
   celdas <- c(res$celdas, res$grupos %||% list())
   etiqueta_de <- stats::setNames(vapply(emp$emparejadas, function(e) as.character(e$etiqueta %||% NA_character_), character(1)),
                                  vapply(emp$emparejadas, `[[`, "", "codigo"))
@@ -169,22 +181,49 @@
       c0 <- if (is.null(cifra)) list() else Filter(function(c) identical(c$codigo, cifra$codigo) && identical(c$segmento_codigo, g$codigo), celdas)
     }
     c0 <- if (length(c0)) c0[[1]] else NULL
+    # Un área con una opción que Cruces excluye no tiene cifra ni base en el cruce (su columna queda vacía).
+    excluida <- any(g$codigos %in% excluidas$codigos)
+    if (excluida) { c0 <- NULL; base <- NA_integer_ }
     base <- as.integer(base %||% NA_integer_)
     sin_casos <- !is.na(base) && base == 0L
-    estado <- if (sin_casos) "sin_casos" else if (is.null(cifra)) NA_character_ else (c0$estado %||% "suprimida")
-    casos <- if (identical(cifra$tipo, "cobertura")) as.integer(c0$n %||% NA_integer_) else base
+    estado <- if (excluida) "excluida" else if (sin_casos) "sin_casos" else if (is.null(cifra)) NA_character_ else (c0$estado %||% "suprimida")
+    casos <- if (excluida) as.integer(excluidas$casos[[g$codigo]] %||% NA_integer_) else if (identical(cifra$tipo, "cobertura")) as.integer(c0$n %||% NA_integer_) else base
     con_casos[[length(con_casos) + 1L]] <<- !is.na(casos) && casos > 0L
     list(codigo = g$codigo, etiqueta = .tablero_geo_rotulo_area(g), ubigeo = g$ubigeo,
          opciones = lapply(g$codigos, function(cod) list(codigo = cod, etiqueta = unname(etiqueta_de[[cod]]))),
          valor = if (!sin_casos && identical(estado, "publicable")) as.numeric(c0$valor %||% NA_real_) else NA_real_,
          n = if (modo$mostrar_casos && !is.null(c0)) as.integer(c0$n %||% NA_integer_) else NA_integer_,
          base = base, estado = estado,
-         base_pequena = !modo$estricta && !is.na(base) && base > 0L && base < modo$umbral,
+         base_pequena = .tablero_geo_base_pequena(base, modo),
          centro = catalogo[[g$ubigeo]]$centro)
   })
   orden <- .tablero_geo_orden(areas)
   areas <- lapply(seq_along(orden), function(k) c(areas[[orden[[k]]]], list(orden = k)))
   list(areas = areas, con_casos = con_casos[orden])
+}
+
+# Base pequeña de un área, con el umbral de los demás bloques: en aviso, `modo$umbral`; en estricto,
+# `minimo_casos.insuficiente` (las áreas con estado "base_insuficiente", que publican su base).
+.tablero_geo_base_pequena <- function(base, modo) {
+  umbral <- if (isTRUE(modo$estricta)) as.integer(modo$minimo$insuficiente %||% NA_integer_) else modo$umbral
+  !is.na(base) && !is.na(umbral) && base > 0L && base < umbral
+}
+
+#' Opciones de la variable territorial que Cruces excluye y casos de cada área en la base analítica
+#'
+#' Solo en un mapa de resultado (el cruce por la variable territorial). Los casos de cada área son los
+#' del mapa de cobertura con el mismo corte (la frecuencia de la variable territorial): así un área
+#' excluida cuenta igual en `areas_con_casos` de los dos mapas. NULL si Cruces no excluye ninguna.
+#' @param fuente Fuente fusionada del mapa, con los casos (`mostrar_casos` TRUE).
+#' @keywords internal
+.tablero_geo_excluidas <- function(fuente, consulta, var, corte, minimo, documento, filtro_pagina) {
+  if (is.null(consulta$cruce)) return(NULL)
+  codigos <- .tablero_fuente_cruces(fuente, var)$excluidas   # dashboard_tablero_resolver.R
+  if (!length(codigos)) return(NULL)
+  cob <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list(var)), corte, minimo,
+                                    filtros = documento$cortes, filtro_pagina = filtro_pagina)
+  n <- vapply(cob$celdas, function(c) as.integer(c$n %||% NA_integer_), integer(1))
+  list(codigos = as.character(codigos), casos = stats::setNames(as.list(n), vapply(cob$celdas, function(c) as.character(c$codigo %||% NA_character_), "")))
 }
 
 #' Orden de la lista de un mapa: índices de `areas`
@@ -213,7 +252,8 @@
        areas_dibujadas = length(areas),
        areas_con_casos = as.integer(sum(con_casos)),
        areas_con_cifra = as.integer(sum(vapply(areas, function(a) !is.na(a$valor), logical(1)))),
-       areas_base_pequena = as.integer(sum(vapply(areas, function(a) isTRUE(a$base_pequena), logical(1)))))
+       areas_base_pequena = as.integer(sum(vapply(areas, function(a) isTRUE(a$base_pequena), logical(1)))),
+       areas_excluidas = as.integer(sum(vapply(areas, function(a) identical(a$estado, "excluida"), logical(1)))))
 }
 
 # Un filtro fijo sobre la variable territorial con una opción de un área compartida

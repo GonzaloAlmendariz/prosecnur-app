@@ -61,3 +61,24 @@
   }
   invisible(TRUE)
 }
+
+#' Bytes que suman al paquete las imágenes que cita el documento y sus copias .js
+#'
+#' Para la estimación del resumen previo (`.tablero_publicar_resumen`, dashboard_tablero_publicar.R). Cada imagen
+#' cuenta su tamaño registrado y su copia .js, que es su data URI (4/3 de la imagen, redondeado a grupos de 4) más
+#' la envoltura del script, medida con `.tablero_paquete_recurso_js_texto` sobre la misma ruta. Una imagen que el
+#' paquete escribe sin metadatos pesa a lo más eso. Una imagen citada cuyo archivo ya no está no suma: el armado
+#' fallaría con E_TABLERO_IMAGEN_NO_EXISTE.
+#' @keywords internal
+.tablero_paquete_recursos_peso <- function(s, documento) {
+  total <- 0
+  for (id in .tablero_imagenes_del_documento(documento)) {   # dashboard_tablero_imagenes.R
+    meta <- (s$files %||% list())[[id]]
+    if (!is.list(meta) || is.null(meta$path) || !file.exists(meta$path)) next
+    bytes <- as.numeric(file.size(meta$path))
+    ruta <- file.path("recursos", sprintf("%s.%s", .tablero_paquete_segmento(id), meta$ext))
+    envoltura <- nchar(enc2utf8(.tablero_paquete_recurso_js_texto(ruta, raw(0))), type = "bytes")
+    total <- total + bytes + envoltura + 4 * ceiling(bytes / 3)
+  }
+  total
+}

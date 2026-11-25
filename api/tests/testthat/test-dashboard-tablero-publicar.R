@@ -355,3 +355,32 @@ test_that("GET /publicados lista el HTML único con su formato y sus cifras, y u
   expect_identical(r$json$avisos[[1]]$codigo, "paquete_sin_archivo")
   expect_identical(r$json$avisos[[1]]$file_id, html$publico$file_id)
 })
+
+test_that("la estimación de peso suma cada imagen y su copia .js, medidas como las escribe el paquete (acnur_acg)", {
+  sid <- .tpu_abrir()
+  doc <- .tpu_doc(cruzar_dos = FALSE)
+  .tablero_guardar(sid, doc, 0L)
+  sin <- .tablero_publicar_resumen(sid)
+  # Un PNG que se recorre trozo por trozo, de unos 30 kB (sin metadatos: el paquete lo escribe igual).
+  int32 <- function(x) writeBin(as.integer(x), raw(), size = 4L, endian = "big")
+  trozo <- function(tipo, datos = raw(0)) {
+    crc <- digest::digest(c(charToRaw(tipo), datos), algo = "crc32", serialize = FALSE)
+    c(int32(length(datos)), charToRaw(tipo), datos, as.raw(strtoi(substring(crc, c(1, 3, 5, 7), c(2, 4, 6, 8)), 16L)))
+  }
+  png <- c(as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)),
+           trozo("IHDR", c(int32(120L), int32(40L), as.raw(c(8, 6, 0, 0, 0)))),
+           trozo("IDAT", as.raw(seq_len(30000) %% 251L)), trozo("IEND"))
+  logo <- .tablero_imagen_registrar(sid, "logo.png", paste0("data:image/png;base64,", jsonlite::base64_enc(png)))$id
+  doc$identidad$logos <- list(list(id = logo, alt = "Logo"))
+  .tablero_guardar(sid, doc, 1L)
+  con <- .tablero_publicar_resumen(sid)
+  expect_identical(con$archivos_de_datos, sin$archivos_de_datos)
+  # Lo que suma es exactamente la imagen y su copia .js tal como quedan en la carpeta.
+  destino <- file.path(withr::local_tempdir(), "paquete")
+  indice <- .tablero_paquete_armar(sid, destino)
+  ruta <- indice$recursos[[1]]$archivo
+  real <- as.numeric(file.size(file.path(destino, ruta)) + file.size(file.path(destino, paste0(ruta, ".js"))))
+  # Solo difiere por el redondeo del total a bytes enteros.
+  expect_lte(abs(as.numeric(con$peso_estimado_bytes - sin$peso_estimado_bytes) - real), 1)
+  expect_gt(real, 4 / 3 * length(png))
+})

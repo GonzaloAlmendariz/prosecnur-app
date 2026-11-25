@@ -26,7 +26,7 @@
 #' Una base que no se puede preparar no rompe la respuesta: va con
 #' `preparada: false`, su `motivo` y el aviso `base_no_preparada`.
 #' @keywords internal
-.tablero_fuente_de_base_resumen <- function(ctx, base, minimo) {
+.tablero_fuente_de_base_resumen <- function(ctx, base, minimo, filtro = NULL) {
   info <- ctx$info
   rot <- .tablero_rotulo_base(ctx$s, ctx$documento, base)
   base_info <- list(rotulo = rot$rotulo, rotulo_origen = rot$origen,
@@ -40,8 +40,10 @@
                              avisos = list(list(codigo = "base_no_preparada", mensaje = f$message,
                                                 base_datos = base, rotulo_base = rot$rotulo)))))
   }
-  r <- .tablero_fuente_resumen(f, minimo)
-  c(base_info, list(preparada = TRUE, configurada = isTRUE(f$configurada), motivo = NA_character_,
+  # Un filtro cuya variable la base no trae no se aplica a sus categorías: la base va sin `filtro`.
+  aplica <- all(vapply(filtro %||% list(), function(p) p$variable %in% names(f$data), logical(1)))
+  r <- .tablero_fuente_resumen(f, minimo, filtro = if (aplica) filtro else NULL)
+  c(base_info, if (!is.null(r$filtro)) list(filtro = r$filtro), list(preparada = TRUE, configurada = isTRUE(f$configurada), motivo = NA_character_,
                     casos = r$casos, ponderado = r$ponderado, variables = r$variables, avisos = r$avisos))
 }
 
@@ -57,12 +59,15 @@
 #'                  pedidas en `bases` o, sin pedir, las que usa el documento más
 #'                  la predeterminada
 #' @param bases Bases pedidas (`?bases=a,b`) o NULL.
+#' @param filtro Filtro opcional, hasta dos pares `{variable, codigo}`: con él, los `n` de
+#'   `variables[].categorias` cuentan solo los casos del filtro y la respuesta trae `filtro`
+#'   (dashboard_tablero_categorias.R). Sin él, la respuesta de siempre.
 #' @keywords internal
-.tablero_fuente_respuesta <- function(sid, bases = NULL) {
+.tablero_fuente_respuesta <- function(sid, bases = NULL, filtro = NULL) {
   ctx <- .tablero_ctx(sid)
   documento <- ctx$documento
   predeterminada <- .tablero_ctx_predeterminada(ctx)
-  arriba <- .tablero_fuente_resumen(.tablero_ctx_fuente(ctx, predeterminada), documento$minimo_casos)
+  arriba <- .tablero_fuente_resumen(.tablero_ctx_fuente(ctx, predeterminada), documento$minimo_casos, filtro = filtro)
   todas <- if (length(ctx$info$nombres)) ctx$info$nombres else as.character(unlist(arriba$bases))
   pedidas <- bases %||% unique(c(predeterminada, .tablero_bases_usadas(documento, .tablero_ctx_activa(ctx))))
   desconocidas <- setdiff(pedidas, todas)
@@ -81,7 +86,7 @@
                             ponderado = NA, variables = list(), avisos = list())
       next
     }
-    por_base[[b]] <- .tablero_fuente_de_base_resumen(ctx, b, documento$minimo_casos)
+    por_base[[b]] <- .tablero_fuente_de_base_resumen(ctx, b, documento$minimo_casos, filtro)
   }
   estudio <- lapply(todas, function(b) {
     rot <- .tablero_rotulo_base(ctx$s, documento, b)

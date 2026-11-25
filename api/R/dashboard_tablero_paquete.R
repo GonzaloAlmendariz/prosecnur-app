@@ -79,8 +79,8 @@ TABLERO_PAQUETE_CLAVES <- c(
   "ponderado", "escala", "orden_filas", "proporciones_suman_uno", "base", "avisos", "celdas",
   "etiqueta", "segmento_codigo", "segmento_etiqueta", "valor", "n", "denominador", "estado",
   "mensaje", "etiquetas", "casos", "codigos",
-  # resultado con partes (dashboard_tablero_resolver_partes.R)
-  "partes", "clave",
+  # resultado con partes y sus rótulos (dashboard_tablero_resolver_partes.R)
+  "partes", "clave", "etiqueta_opcion",
   # agrupaciones, promedio y comparación con el total (etapa E3)
   "grupos", "total", "valor_total", "diferencia", "base_tabla",
   # escalas confirmadas (dashboard_tablero_modelo_capas.R)
@@ -104,7 +104,7 @@ TABLERO_PAQUETE_CLAVES <- c(
   # orden de la lista y cuentas del territorio de un mapa; las opciones de cada área van en
   # `opciones` y, en recursos/geo.json, en `codigos` (dashboard_tablero_geo_areas.R)
   "orden", "cuentas", "opciones_en_mapa", "opciones_fuera", "areas_territorio", "areas_dibujadas",
-  "areas_con_casos", "areas_con_cifra", "areas_base_pequena",
+  "areas_con_casos", "areas_con_cifra", "areas_base_pequena", "areas_excluidas",
   # columna sin casos en modo aviso (dashboard_tablero_modo.R)
   "sin_casos",
   # lista de opciones de cada pregunta del tablero, en indice.json (`.tablero_paquete_listas`)
@@ -116,8 +116,9 @@ TABLERO_PAQUETE_CLAVES <- c(
   "casos_por_base",
   # casos de cada estado del lector en indice.resumen (dashboard_tablero_paquete_casos.R)
   "casos_por_estado",
-  # aviso de un cruce cuyos grupos no suman la base del total (dashboard_tablero_cruce_otra_base.R)
-  "base_total", "base_grupos", "sin_respuesta",
+  # avisos de dos bases: un cruce cuyos grupos no suman la base del total (dashboard_tablero_cruce_otra_base.R) y
+  # una cifra con filtro cuya base no es la de Cruces (dashboard_tablero_base_de_cruces.R)
+  "base_total", "base_grupos", "sin_respuesta", "base_analitica", "base_cruces",
   # animación al comparar (dashboard_tablero_animacion.R). Va dentro de `tema`, que es un contenedor
   # libre; se nombra aquí porque sus valores son cerrados y tiene que viajar aunque `tema` deje de serlo.
   "animacion_comparar"
@@ -779,11 +780,8 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 .tablero_paquete_imagenes <- function(metas, destino, registrar) {
   lapply(metas, function(meta) {
     archivo <- file.path("recursos", sprintf("%s.%s", .tablero_paquete_segmento(meta$file_id), meta$ext))
-    if (!isTRUE(file.copy(meta$path, file.path(destino, archivo), overwrite = FALSE))) {
-      .tablero_paquete_error(409, "E_TABLERO_IMAGEN_NO_EXISTE",
-        sprintf("La imagen '%s' no se pudo copiar al paquete: vuelve a subirla.", meta$file_id),
-        id = meta$file_id, archivo = archivo)
-    }
+    # Sin sus metadatos (ubicación, autor, textos), con los mismos píxeles (dashboard_tablero_imagenes_metadatos.R).
+    .tablero_paquete_escribir_imagen(meta, destino, archivo)
     registrar(archivo, "recurso")
     # Su copia .js, para abrir el paquete desde el disco (dashboard_tablero_paquete_recursos_js.R).
     registrar(.tablero_paquete_escribir_js_recurso(destino, archivo), "js")

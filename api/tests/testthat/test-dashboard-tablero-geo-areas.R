@@ -4,13 +4,15 @@
 #   1. Orden de la lista (R2): primero las áreas con cifra y base suficiente, luego las de
 #      base pequeña y al final las que no tienen cifra; dentro de cada grupo, de mayor a
 #      menor cifra. Cada área lleva su `orden` y su `base_pequena`, con el mismo umbral de
-#      los demás bloques (`minimo_casos.insuficiente`). En estricto no hay base pequeña.
+#      los demás bloques (`minimo_casos.insuficiente`), en los dos modos y en los tres bloques.
 #   2. Cuentas explícitas (R8): opciones, opciones en el mapa y fuera, áreas del territorio,
 #      dibujadas, con casos y con cifra; las mismas en el mapa de cobertura, el de resultado y
 #      las áreas ordenadas, con filtro y sin él. La causa de lo que queda fuera es un código.
 #   3. Varias opciones en una misma área (R10): sus casos se suman en el área (numerador y
 #      base, con el cálculo de siempre sobre la variable con las opciones juntas) y el área
 #      dice qué opciones la componen. El mismo código dos veces sigue siendo un error.
+#   4. Un área cuya opción excluye Cruces (M4): estado "excluida", sin cifra ni base, no
+#      cuenta como sin casos y las cuentas del territorio siguen iguales a las de cobertura.
 
 source("setup-load-all.R")
 
@@ -77,11 +79,19 @@ test_that("la lista del mapa pone las áreas de base pequeña después de las de
   expect_identical(.tga_resolver(sid)$lista$territorio$areas, t$areas)
 })
 
-test_that("en modo estricto no hay base pequeña: primero las que tienen cifra, luego las suprimidas (acnur_acg)", {
+test_that("en modo estricto, base pequeña en las de base insuficiente; primero las que tienen cifra, luego las suprimidas (acnur_acg)", {
   sid <- .tga_abrir()
   .tga_guardar(sid, .tga_doc(proteccion = "estricta", minimo = list(suprimir = 5L, insuficiente = 215L)))
   t <- .tga_resolver(sid)$resultado$territorio
-  expect_false(any(vapply(t$areas, `[[`, logical(1), "base_pequena")))
+  # B6: una base publicada bajo `insuficiente` es base pequeña también en estricto (estado "base_insuficiente").
+  chica <- vapply(t$areas, `[[`, logical(1), "base_pequena")
+  estado <- vapply(t$areas, `[[`, "", "estado")
+  base <- vapply(t$areas, function(a) as.integer(a$base %||% NA_integer_), integer(1))
+  expect_identical(chica, !is.na(base) & base > 0L & base < 215L)
+  expect_true(all(chica[estado == "base_insuficiente"]))
+  expect_gt(sum(chica), 0L)
+  expect_false(any(chica[is.na(base)]))
+  expect_identical(t$cuentas$areas_base_pequena, as.integer(sum(chica)))
   expect_true(is.na(t$umbral))
   # La protección de estricto deja sin cifra a las de base insuficiente y, por la
   # complementaria, a alguna más: las que tienen cifra van primero, de mayor a menor.
@@ -105,7 +115,8 @@ test_that("cuentas del territorio: las mismas en los tres bloques, con filtro y 
   .tga_guardar(sid, .tga_doc())
   res <- .tga_resolver(sid)
   esperado <- list(opciones = 6L, opciones_en_mapa = 6L, opciones_fuera = 0L, areas_territorio = 6L,
-                   areas_dibujadas = 6L, areas_con_casos = 6L, areas_con_cifra = 6L, areas_base_pequena = 0L)
+                   areas_dibujadas = 6L, areas_con_casos = 6L, areas_con_cifra = 6L, areas_base_pequena = 0L,
+                   areas_excluidas = 0L)
   for (id in c("cobertura", "resultado", "lista")) expect_identical(res[[id]]$territorio$cuentas, esperado, info = id)
   # Con un filtro chico (E2_sex = 3, dos casos) cambian las áreas con casos, no las dibujadas.
   chico <- .tga_resolver(sid, list(list(variable = "E2_sex", codigo = "3")))
@@ -222,4 +233,82 @@ test_that("el paquete con un área compartida pasa la lista cerrada y trae las c
   expect_identical(t$cuentas$areas_dibujadas, 5L)
   expect_identical(vapply(t$areas, function(a) as.integer(a$orden), integer(1)), 1:5)
   expect_true(all(vapply(t$areas, function(a) length(a$opciones) >= 1L, logical(1))))
+})
+
+# --- 4. Base pequeña en cada modo y en cada bloque (B6) -----------------------------------------
+
+test_that("base pequeña por área en modo aviso: resultado, áreas ordenadas, cobertura y promedio (acnur_acg)", {
+  sid <- .tga_abrir()
+  doc <- .tga_doc(minimo = list(suprimir = 5L, insuficiente = 215L))
+  doc$escalas <- list(confirmadas = list("likert"), descartadas = list())
+  doc$paginas[[1]]$bloques[[4]] <- .tga_bloque("promedio", "mapa_resultado",
+    list(medida = "promedio", variables = list("A7_trust")), 12L)
+  .tga_guardar(sid, doc)
+  res <- .tga_resolver(sid)
+  for (id in c("resultado", "lista", "promedio")) {
+    a <- res[[id]]$territorio$areas
+    base <- vapply(a, function(x) as.integer(x$base %||% NA_integer_), integer(1))
+    expect_identical(vapply(a, `[[`, logical(1), "base_pequena"), base > 0L & base < 215L, info = id)
+    expect_gt(sum(base < 215L), 0L)
+  }
+  # Cobertura: la base del área es la de la tabla; con el filtro de dos casos, todas son de base pequeña.
+  chico <- .tga_resolver(sid, list(list(variable = "E2_sex", codigo = "3")))$cobertura$territorio$areas
+  b <- vapply(chico, function(x) as.integer(x$base %||% NA_integer_), integer(1))
+  expect_true(all(b == 2L))
+  expect_true(all(vapply(chico, `[[`, logical(1), "base_pequena")))
+  expect_false(any(vapply(res$cobertura$territorio$areas, `[[`, logical(1), "base_pequena")))
+})
+
+test_that("base pequeña por área en modo estricto: cobertura con base publicada bajo el umbral (acnur_acg)", {
+  sid <- .tga_abrir()
+  .tga_guardar(sid, .tga_doc(proteccion = "estricta", minimo = list(suprimir = 5L, insuficiente = 1300L)))
+  a <- .tga_resolver(sid)$cobertura$territorio$areas
+  base <- vapply(a, function(x) as.integer(x$base %||% NA_integer_), integer(1))
+  expect_true(all(base == 1283L))
+  expect_true(all(vapply(a, `[[`, logical(1), "base_pequena")))
+})
+
+# --- 5. Área excluida en Cruces (M4) ------------------------------------------------------------
+
+test_that("un área cuya opción excluye Cruces va como excluida, no sin casos, y las cuentas siguen iguales (acnur_acg)", {
+  sid <- .tga_abrir()
+  cfg <- .analitica_config_get(sid)
+  cfg$cruces$cruces_vars <- list(list(name = "M5_district", excluidas = list("sjm")), list(name = "E2_sex"))
+  .analitica_config_set(sid, cfg)
+  .tga_guardar(sid, .tga_doc(mostrar_casos = TRUE))
+  res <- .tga_resolver(sid)
+  t <- res$resultado$territorio
+  sjm <- Find(function(a) identical(a$codigo, "sjm"), t$areas)
+  expect_identical(sjm$estado, "excluida")
+  expect_true(is.na(sjm$base))
+  expect_true(is.na(sjm$valor))
+  expect_true(is.na(sjm$n))
+  expect_false(sjm$base_pequena)
+  # Las cuentas del territorio son las de cobertura (sjm tiene 224 casos en la base analítica).
+  cob <- res$cobertura$territorio
+  expect_identical(Find(function(a) identical(a$codigo, "sjm"), cob$areas)$n, 224L)
+  claves <- c("opciones", "opciones_en_mapa", "opciones_fuera", "areas_territorio", "areas_dibujadas", "areas_con_casos")
+  expect_identical(t$cuentas[claves], cob$cuentas[claves])
+  expect_identical(res$lista$territorio$cuentas, t$cuentas)
+  expect_identical(t$cuentas$areas_con_casos, 6L)
+  expect_identical(t$cuentas$areas_excluidas, 1L)
+  expect_identical(cob$cuentas$areas_excluidas, 0L)
+  expect_identical(t$cuentas$areas_con_cifra, 5L)
+  # Ninguna área de la lista dice "sin_casos", y el aviso de la columna excluida sigue.
+  expect_false(any(vapply(t$areas, function(a) identical(a$estado, "sin_casos"), logical(1))))
+  expect_true(any(vapply(res$resultado$avisos, function(a) identical(a$codigo, "columnas_excluidas"), logical(1))))
+  # La excluida va al final de la lista.
+  expect_identical(t$areas[[length(t$areas)]]$codigo, "sjm")
+})
+
+test_that("un área compartida con una opción excluida en Cruces va entera como excluida (acnur_acg)", {
+  sid <- .tga_abrir()
+  cfg <- .analitica_config_get(sid)
+  cfg$cruces$cruces_vars <- list(list(name = "M5_district", excluidas = list("chorrillos")), list(name = "E2_sex"))
+  .analitica_config_set(sid, cfg)
+  .tga_guardar(sid, .tga_doc(ambitos = .TGA_COMPARTIDA))
+  res <- .tga_resolver(sid)
+  a <- Find(function(x) identical(x$ubigeo, "150103"), res$resultado$territorio$areas)
+  expect_identical(a$estado, "excluida")
+  expect_identical(res$resultado$territorio$cuentas$areas_con_casos, res$cobertura$territorio$cuentas$areas_con_casos)
 })

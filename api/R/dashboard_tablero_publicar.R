@@ -132,7 +132,9 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
   out$archivos_de_datos <- as.integer(archivos)
   # Cada JSON que lee el visor (tablero, datos, geo y ficha del estudio) va también como .js.
   out$archivos_js <- as.integer(archivos + 1L + as.integer(out$viaja$geo) + as.integer(out$viaja$ficha))
-  out$peso_estimado_bytes <- as.integer(round(2 * archivos * TABLERO_PUBLICAR_BYTES_POR_ARCHIVO))
+  # Más cada imagen y su copia .js (dashboard_tablero_paquete_recursos_js.R).
+  out$peso_estimado_bytes <- as.integer(round(2 * archivos * TABLERO_PUBLICAR_BYTES_POR_ARCHIVO +
+                                                .tablero_paquete_recursos_peso(s, documento)))
   out$segundos_estimados <- round(TABLERO_PUBLICAR_SEG_BASE + archivos * TABLERO_PUBLICAR_SEG_POR_ARCHIVO, 1)
   # El efecto se cuenta en la base predeterminada, con los filtros que se le aplican.
   out$efecto <- .tablero_publicar_efecto(fuente, .tablero_ctx_documento(ctx, fuente$base), plan$estados)

@@ -417,7 +417,9 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
                                     filtro_pagina = .tablero_geo_filtro_fusionado(filtro_pagina, var, fus$mapa),
                                     bloque = bloque$id)
   cifra <- .tablero_geo_cifra(bloque, consulta, res)
-  ag <- .tablero_geo_areas_de_grupos(res, grupos, emp, cifra, modo, .tablero_geo_catalogo(emp$nivel))
+  excl <- .tablero_geo_excluidas(con_casos, consulta, var, gc$corte, minimo, documento,
+                                 .tablero_geo_filtro_fusionado(filtro_pagina, var, fus$mapa))   # dashboard_tablero_geo_areas.R
+  ag <- .tablero_geo_areas_de_grupos(res, grupos, emp, cifra, modo, .tablero_geo_catalogo(emp$nivel), excl)
   areas <- ag$areas
   if (!modo$mostrar_casos) {
     res$celdas <- .tablero_modo_sin_casos(res$celdas)

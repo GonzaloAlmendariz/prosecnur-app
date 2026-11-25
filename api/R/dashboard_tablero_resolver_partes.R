@@ -11,9 +11,16 @@
 # complementaria (P11, P12), las filas del total bajo filtro y la base
 # suprimida son las mismas. Aquí no se calcula ninguna cifra.
 #
+# Rótulo de cada parte (hallazgos R3 y R4 de la prueba con un estudio real): `etiqueta` es el texto de
+# la pregunta de la parte en el instrumento (`survey.label` de su variable, el mismo que GET /fuente
+# publica en `variables[].etiqueta`); en un ítem de la fila de cifras con `codigo`, `etiqueta_opcion`
+# es el rótulo de esa opción en el instrumento o el de la agrupación del documento con ese id. Si la
+# fuente no tiene el texto (sin rótulo en el instrumento, o un conteo de casos, que no tiene pregunta),
+# el campo no va: la app no recibe el nombre de la variable en su lugar.
+#
 # Forma del resultado con partes: los campos de siempre (medida, variables,
 # cruce, corte, ponderado, escala, orden_filas, proporciones_suman_uno, base,
-# avisos, celdas) más `partes[{clave, resultado}]`. Arriba no viaja ninguna
+# avisos, celdas) más `partes[{clave, etiqueta, etiqueta_opcion, resultado}]`. Arriba no viaja ninguna
 # cifra: `celdas` vacío, `base` NA y `proporciones_suman_uno` NA; cada parte
 # trae su base, sus celdas y sus avisos. `orden_filas` vale "consulta": las
 # partes van en el orden de `variables` o de `items`. Un resultado sin partes
@@ -131,8 +138,8 @@ TABLERO_MAX_PARTES <- 12L
           item = it$id, variable = var, codigo = it$codigo, agrupaciones = as.list(ids_grupos))
       }
     }
-    list(clave = it$id, consulta = .tablero_parte_consulta(it$medida, it$variables,
-                                                           comparar_total = consulta$comparar_total))
+    list(clave = it$id, codigo = it$codigo, consulta = .tablero_parte_consulta(it$medida, it$variables,
+                                                                             comparar_total = consulta$comparar_total))
   })
 }
 
@@ -141,6 +148,37 @@ TABLERO_MAX_PARTES <- 12L
     list(clave = v, consulta = .tablero_parte_consulta(consulta$medida, list(v), consulta$cruce,
                                                        comparar_total = consulta$comparar_total))
   })
+}
+
+# Texto de una pregunta en el instrumento, o NULL si no lo tiene.
+.tablero_parte_texto_pregunta <- function(fuente, var) {
+  sv <- fuente$survey
+  i <- match(var, as.character(sv$name %||% character(0)))
+  t <- if (is.na(i) || is.null(sv$label)) NA_character_ else trimws(as.character(sv$label[[i]]))
+  if (length(t) != 1L || is.na(t) || !nzchar(t)) NULL else t
+}
+
+# Rótulo de una opción (instrumento) o de una agrupación del documento, o NULL.
+.tablero_parte_texto_opcion <- function(fuente, var, codigo, agrupaciones) {
+  if (is.null(codigo)) return(NULL)
+  g <- Find(function(x) identical(x$id, codigo), .tablero_grupos_de(agrupaciones, var))   # dashboard_tablero_agrupaciones.R
+  entrada <- .freq_orders_entry(fuente$orders_list, var)
+  t <- if (!is.null(g)) as.character(g$etiqueta %||% NA_character_) else if (is.null(entrada)) NA_character_ else
+    as.character(entrada$labels)[match(codigo, as.character(entrada$names))]
+  t <- trimws(t)
+  if (length(t) != 1L || is.na(t) || !nzchar(t)) NULL else t
+}
+
+# Parte con sus rótulos: los campos van solo si la fuente tiene el texto.
+.tablero_parte_con_rotulos <- function(fuente, pz, res, agrupaciones) {
+  var <- unlist(pz$consulta$variables)
+  var <- if (length(var) == 1L) var else NULL
+  out <- list(clave = pz$clave)
+  if (!is.null(var)) {
+    out$etiqueta <- .tablero_parte_texto_pregunta(fuente, var)
+    out$etiqueta_opcion <- .tablero_parte_texto_opcion(fuente, var, pz$codigo, agrupaciones)
+  }
+  c(out, list(resultado = res))
 }
 
 # Corte de una parte: sin el par de su propia variable.
@@ -194,7 +232,7 @@ TABLERO_MAX_PARTES <- 12L
         mensaje = sprintf("La cifra de '%s' se calcula sin el filtro de esa misma pregunta.", p$variable),
         variables = list(p$variable), filtro = p, corte = pc$corte, base = res$base)
     }
-    list(clave = pz$clave, resultado = res)
+    .tablero_parte_con_rotulos(fuente, pz, res, agrupaciones)
   })
   avisos <- list()
   aviso_listas <- if (hay_items) NULL else .tablero_partes_aviso_listas(fuente, consulta)

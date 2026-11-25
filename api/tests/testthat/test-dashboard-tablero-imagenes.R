@@ -21,10 +21,16 @@ source("setup-load-all.R")
 
 .ti_int32 <- function(x) as.raw(c(x %/% 16777216, (x %/% 65536) %% 256, (x %/% 256) %% 256, x %% 256))
 
-# Cabecera PNG con su IHDR: lo que leen el tipo y las medidas.
+# PNG con su IHDR (lo que leen el tipo y las medidas), un IDAT de `relleno` bytes y su IEND: un archivo
+# que se puede recorrer trozo por trozo, como exige el paquete (dashboard_tablero_imagenes_metadatos.R).
+.ti_trozo <- function(tipo, datos = raw(0)) {
+  crc <- digest::digest(c(charToRaw(tipo), datos), algo = "crc32", serialize = FALSE)
+  c(.ti_int32(length(datos)), charToRaw(tipo), datos, as.raw(strtoi(substring(crc, c(1, 3, 5, 7), c(2, 4, 6, 8)), 16L)))
+}
 .ti_png <- function(ancho = 120L, alto = 40L, relleno = 64L) {
-  c(as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)), .ti_int32(13L), charToRaw("IHDR"),
-    .ti_int32(ancho), .ti_int32(alto), as.raw(c(8, 6, 0, 0, 0)), as.raw(rep(0L, relleno)))
+  c(as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)),
+    .ti_trozo("IHDR", c(.ti_int32(ancho), .ti_int32(alto), as.raw(c(8, 6, 0, 0, 0)))),
+    .ti_trozo("IDAT", as.raw(rep(0L, relleno))), .ti_trozo("IEND"))
 }
 
 .ti_jpeg <- function(ancho = 200L, alto = 100L) {

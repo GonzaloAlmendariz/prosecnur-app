@@ -30,9 +30,18 @@ source("setup-load-all.R")
 .th_error <- function(expr) tryCatch({ force(expr); NULL }, api_error = function(e) e)
 
 .th_int32 <- function(x) writeBin(as.integer(x), raw(), size = 4L, endian = "big")
-.th_png <- function(ancho = 120L, alto = 40L, relleno = 64L) {
-  c(as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)), .th_int32(13L), charToRaw("IHDR"),
-    .th_int32(ancho), .th_int32(alto), as.raw(c(8, 6, 0, 0, 0)), as.raw(seq_len(relleno) %% 251L))
+# PNG que se recorre trozo por trozo (IHDR, IDAT, IEND). Con `texto`, lleva además un trozo tEXt con un autor,
+# que el paquete quita (dashboard_tablero_imagenes_metadatos.R).
+.th_trozo <- function(tipo, datos = raw(0)) {
+  crc <- digest::digest(c(charToRaw(tipo), datos), algo = "crc32", serialize = FALSE)
+  c(.th_int32(length(datos)), charToRaw(tipo), datos, as.raw(strtoi(substring(crc, c(1, 3, 5, 7), c(2, 4, 6, 8)), 16L)))
+}
+.TH_AUTOR <- c(charToRaw("Author"), as.raw(0), charToRaw("Ana Quispe, Lima"))
+.th_png <- function(ancho = 120L, alto = 40L, relleno = 64L, texto = FALSE) {
+  c(as.raw(c(0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a)),
+    .th_trozo("IHDR", c(.th_int32(ancho), .th_int32(alto), as.raw(c(8, 6, 0, 0, 0)))),
+    if (texto) .th_trozo("tEXt", .TH_AUTOR),
+    .th_trozo("IDAT", as.raw(seq_len(relleno) %% 251L)), .th_trozo("IEND"))
 }
 
 .TH <- new.env(parent = emptyenv())
@@ -101,7 +110,7 @@ source("setup-load-all.R")
 
 .th_base <- function() .th_fixture("base", "acnur_acg", function(sid) {
   logo <- .tablero_imagen_registrar(sid, "logo.png",
-                                    paste0("data:image/png;base64,", jsonlite::base64_enc(.th_png())))$id
+                                    paste0("data:image/png;base64,", jsonlite::base64_enc(.th_png(texto = TRUE))))$id
   .th_doc(list(titulo = "Resultados", logos = list(list(id = logo, alt = "Logo del estudio"))))
 })
 
@@ -196,6 +205,10 @@ test_that("ida y vuelta: la carpeta desarmada es idéntica a la verificada y el 
   expect_equal(sum(unlist(fx$info$partes)), fx$info$peso_bytes)
   expect_identical(fx$info$imagenes, 1L)
   expect_identical(fx$info$nivel, "normal")
+  # El logo se subió con un trozo tEXt (un autor): en la carpeta y en el HTML va sin él, con los mismos píxeles.
+  logo <- vapply(Filter(function(x) identical(x$tipo, "png"), ix$recursos), `[[`, "", "archivo")
+  expect_identical(.tablero_html_bytes(file.path(fx$carpeta, logo)), .th_png())
+  expect_identical(jsonlite::base64_dec(sub('^"data:image/png;base64,(.*)"$', "\\1", r$contenido[[1]])), .th_png())
 })
 
 # --- Sabotajes sobre un HTML ya armado ----------------------------------------------------------

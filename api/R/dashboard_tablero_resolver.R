@@ -1151,6 +1151,7 @@ TABLERO_TOPE_VARIABLES <- 2L
     out$base_tabla <- if (is.na(bt) || bt < minimo$suprimir) NA_integer_ else bt
   }
   if (isTRUE(res$base_oculta)) out$base <- NA_integer_
+  out$avisos <- c(out$avisos, .tablero_base_de_cruces_aviso(fuente, consulta, corte, out, modo))   # dashboard_tablero_base_de_cruces.R
   .tablero_modo_resultado(out, modo)
 }
 
@@ -1380,12 +1381,17 @@ TABLERO_TOPE_VARIABLES <- 2L
 #'   más es como se ve una escala.
 #' - `contexto`: el texto de la nota que abre una batería (dos o más preguntas
 #'   seguidas con la misma lista dentro del mismo grupo), o NA.
+#' - `casos`: `cuentan` y `con_peso`, los dos con la definición del bloque de
+#'   conteo y del paquete (`.frecuencias_base_con_peso`: sin ponderar, peso > 0).
+#' Con `filtro`, los `n` de `categorias` son los del filtro (dashboard_tablero_categorias.R)
+#' y el resultado trae `filtro`; los casos siguen siendo los del estudio.
 #' @keywords internal
-.tablero_fuente_resumen <- function(fuente, minimo = TABLERO_MINIMO_DEFECTO, escalas = NULL) {
+.tablero_fuente_resumen <- function(fuente, minimo = TABLERO_MINIMO_DEFECTO, escalas = NULL, filtro = NULL) {
   if (!is.null(escalas)) fuente$escalas <- escalas
   data <- fuente$data
   sv <- fuente$survey
-  con_peso <- .peso_vec(data) > 0
+  fc <- .tablero_categorias_filtro(fuente, filtro)   # dashboard_tablero_categorias.R
+  con_peso <- .peso_vec(fc$data) > 0
   # En modo aviso una categoría chica se puede elegir y solo se avisa (dashboard_tablero_modo.R).
   umbral_categoria <- .tablero_modo_umbral_categoria(fuente, minimo)
   nombres <- as.character(sv$name %||% character(0))
@@ -1449,18 +1455,7 @@ TABLERO_TOPE_VARIABLES <- 2L
            no_sustantiva = no_sust[[k]])
     })
     corte <- identical(tipo, "unica") && v %in% names(data)
-    categorias <- list()
-    if (corte) {
-      valores <- as.character(data[[v]])
-      codigos <- unique(c(vapply(opciones, `[[`, "", "codigo"),
-                          sort(unique(valores[!is.na(valores) & nzchar(valores) & valores != "NA"]))))
-      rotulos <- stats::setNames(vapply(opciones, `[[`, "", "etiqueta"), vapply(opciones, `[[`, "", "codigo"))
-      categorias <- lapply(codigos, function(cod) {
-        n <- as.integer(sum(con_peso & !is.na(valores) & valores == cod))
-        list(codigo = cod, etiqueta = if (cod %in% names(rotulos)) unname(rotulos[[cod]]) else NA_character_,
-             n = n, menos_del_minimo = n < umbral_categoria)
-      })
-    }
+    categorias <- if (corte) .tablero_categorias_de(data, v, opciones, fc$data, con_peso, umbral_categoria) else list()
     lista <- listas[[i]]
     variables[[length(variables) + 1L]] <- list(
       variable = v, etiqueta = if (is.na(etiquetas[[i]])) v else etiquetas[[i]], tipo = tipo,
@@ -1477,12 +1472,10 @@ TABLERO_TOPE_VARIABLES <- 2L
       admite_promedio = identical(tipo, "unica") && .tablero_admite_promedio(fuente, lista),
       contexto = if (en_bateria[[i]] && !is.na(contexto_de[[i]]) && nzchar(contexto_de[[i]])) contexto_de[[i]] else NA_character_)
   }
-  list(
-    base = fuente$base,
-    bases = fuente$bases,
-    casos = list(cuentan = nrow(data), con_peso = as.integer(sum(con_peso))),
-    ponderado = isTRUE(fuente$ponderado),
-    variables = variables,
-    avisos = fuente$avisos
-  )
+  # Una sola definición de los casos del estudio: la del bloque de conteo y del paquete (hallazgo M5).
+  casos <- .frecuencias_base_con_peso(data)
+  out <- list(base = fuente$base, bases = fuente$bases, casos = list(cuentan = casos, con_peso = casos),
+              ponderado = isTRUE(fuente$ponderado), variables = variables, avisos = fuente$avisos)
+  if (!is.null(fc$filtro)) out$filtro <- fc$filtro
+  out
 }
