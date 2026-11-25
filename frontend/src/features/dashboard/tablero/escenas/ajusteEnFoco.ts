@@ -3,13 +3,13 @@
  * entra, su alto es el natural más un aire por fila y las filas se reparten ese alto por igual. El grueso de la barra crece
  * con el paso de fila. La letra la elige el mismo ajuste de las escenas (`ajuste.ts`).
  *
- * Solo mide y escribe en el lugar del gráfico: su alto, el grueso de la barra (`--foco-pista`) y que es un ajuste de foco
+ * Solo mide y escribe en el lugar del gráfico: su alto, el paso de fila de las barras (`--esc-paso`) y que es un ajuste de foco
  * (`data-ajuste="foco"`, que lee `foco.css`). Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
 import { rotulosEnteros } from "../bloques/cortePorPalabra";
 import { ajustarBloque, sinRepetirMovimientos } from "./ajuste";
-import { altoDeLaPareja, altoEnFoco, gruesoDeBarra } from "./disposicion";
+import { altoDeLaPareja, altoEnFoco, pasoDeFila } from "./disposicion";
 
 /** Letra de cuerpo de un bloque, en píxeles antes de su escala. */
 const LETRA_DEL_BLOQUE = 13;
@@ -56,14 +56,15 @@ function ponerAlto(slot: HTMLElement, alto: number, filas: number, letra: number
   const lugar = slot.querySelector<HTMLElement>(".tb-lam-bloque");
   const k = slot.getBoundingClientRect().height / (slot.offsetHeight || 1) || 1;
   const cabecera = lugar && altoDeLaCabeza(slot) ? (lugar.getBoundingClientRect().top - slot.getBoundingClientRect().top) / k : 0;
-  if (filas) slot.style.setProperty("--foco-pista", String(gruesoDeBarra(alto - cabecera, filas, letra)));
+  if (filas) slot.style.setProperty("--esc-paso", `${pasoDeFila(alto - cabecera, filas, letra)}em`);
+  else slot.style.removeProperty("--esc-paso");
 }
 
 /** Ajusta un gráfico en foco a su lugar, con un alto mínimo para su enunciado (`cabeza`, en unidades de lámina). */
 export function ajustarEnFoco(slot: HTMLElement, conTarjeta: boolean, cabeza = 0): Ajustado | null {
   const tope = Number(slot.dataset.alto) || slot.offsetHeight;
   slot.style.height = `${tope}px`;
-  slot.style.removeProperty("--foco-pista");
+  slot.style.removeProperty("--esc-paso");
   if (cabeza > 0) slot.style.setProperty("--foco-cab", `${cabeza}px`);
   else slot.style.removeProperty("--foco-cab");
   // El enunciado va a 0.8 de la letra del gráfico: se mide con la mayor y después toma la que quedó.
@@ -84,7 +85,8 @@ export function ajustarEnFoco(slot: HTMLElement, conTarjeta: boolean, cabeza = 0
   const lugar = slot.querySelector<HTMLElement>(".tb-lam-bloque");
   const articulo = lugar?.querySelector<HTMLElement>(".tb-bloque");
   if (!lugar || !articulo) return { zoom: r.zoom, alto: tope, filas: 0, lleno: true };
-  slot.style.removeProperty("--esc-aire");
+  // El alto natural se mide con el paso de partida: el foco pone después el suyo.
+  slot.style.removeProperty("--esc-paso");
   const k = slot.getBoundingClientRect().height / (slot.offsetHeight || 1) || 1;
   const cab = slot.querySelector<HTMLElement>(":scope > .tb-esc-bloque-cab");
   const cabecera = cab ? lugar.getBoundingClientRect().top - slot.getBoundingClientRect().top : 0;

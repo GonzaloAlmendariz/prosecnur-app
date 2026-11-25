@@ -40,6 +40,8 @@ const DEFS: readonly DefDeBloque[] = [
   { id: "b_calor", caso: caso("mapa_calor", 5, "corto", 3), posicion: { col: 6, fila: 8, ancho: 6, alto: 5 } },
   { id: "b_mapa", caso: caso("mapa_resultado", 5), posicion: { col: 0, fila: 13, ancho: 6, alto: 5 } },
   { id: "b_multiple", caso: caso("multiple", 5), posicion: { col: 6, fila: 13, ancho: 6, alto: 5 } },
+  { id: "b_barras_6", caso: caso("barras", 6), posicion: { col: 0, fila: 18, ancho: 6, alto: 4 } },
+  { id: "b_multiple_largo", caso: caso("multiple", 9, "largo"), posicion: { col: 6, fila: 18, ancho: 6, alto: 5 } },
 ];
 
 const PIEZAS = new Map(DEFS.map((d) => [d.id, piezaDelArnes(d.caso)]));
@@ -118,6 +120,11 @@ export const ESCENAS_DEL_ARNES: readonly Escena[] = [
     estado: { filtro: [], resaltada: "1", comparar: null, diferencias: null },
   }),
   escena("uno_ancho", "Acuerdo con cada afirmación sobre el servicio", con("uno-ancho", [entrada("b_escala")])),
+  // "Gráfico y texto" sin nada para su columna: se dibuja a todo el ancho (R17), con su pregunta encima.
+  escena("uno_solo", "Casi la mitad trabaja en un empleo formal", con("uno-texto", [entrada("b_barras_6")])),
+  // Rótulos largos en dos gráficos lado a lado (R20): la letra baja, después tres líneas, después corte por palabra.
+  escena("rotulos_largos", "Opiniones con rótulos largos", con("dos-lado", [entrada("b_barras_largo"), entrada("b_multiple_largo")])),
+  escena("tres_barras", "Tres preguntas de barras en fila", con("tres-fila", [entrada("b_barras"), entrada("b_barras_6"), entrada("b_multiple")])),
   CLASE("separador", "Opinión por grupos"),
   escena("dos_lado", "Dos lecturas de la misma pregunta", con("dos-lado", [entrada("b_dona"), entrada("b_tabla")])),
   escena("dos_sobre", "Una pregunta larga sobre otra partida por grupos", con("dos-sobre", [entrada("b_barras_largo"), entrada("b_calor")])),

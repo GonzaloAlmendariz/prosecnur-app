@@ -12,7 +12,7 @@ import {
   clavesDeLaRepisa,
   composicionDibujada,
   FICHAS_DE_FOCO,
-  gruesoDeBarra,
+  pasoDeFila,
   HILO,
   lugarEnRepisa,
   repartirEnFoco,
@@ -108,11 +108,12 @@ describe("alto de un gráfico en foco", () => {
     expect(altoDeLaPareja([200, 420], [2, 6])).toBeNull();
     expect(altoDeLaPareja([300], [4])).toBeNull();
   });
-  it("el grueso de la barra, entre 0.8 y 1.5", () => {
-    expect(gruesoDeBarra(464, 5, 26)).toBeCloseTo(1.21, 1);
-    expect(gruesoDeBarra(464, 2, 26)).toBe(1.5);
-    expect(gruesoDeBarra(464, 12, 20)).toBe(0.8);
-    expect(gruesoDeBarra(464, 0, 20)).toBe(0.8);
+  it("el paso de fila en em, del que la hoja saca la barra con la proporción de la página (entre 0.8 y 1.5 en foco)", () => {
+    expect(pasoDeFila(464, 5, 26)).toBeCloseTo(3.57, 2);
+    expect(pasoDeFila(464, 12, 20)).toBeCloseTo(1.93, 2);
+    // Sin filas o sin letra, el de partida de la escena.
+    expect(pasoDeFila(464, 0, 20)).toBe(1.9);
+    expect(pasoDeFila(464, 4, 0)).toBe(1.9);
   });
 });
 

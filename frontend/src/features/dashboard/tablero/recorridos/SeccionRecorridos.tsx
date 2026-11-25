@@ -186,6 +186,26 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
 
   const listos = useMemo(() => (documento && enListos ? recorridosListos(documento, datos) : []), [documento, enListos, datos]);
 
+  // Al abrir la lectura (y al volver de presentar), el texto baja a la escena de la dirección (`foco`), como en el
+  // tablero publicado (`visor-tablero/RecorridoDelVisor.tsx`). Una vez por apertura, con las escenas ya dibujadas; en un
+  // efecto pasivo, después de que la presentación devuelve el foco a su botón.
+  const lectura = useRef<HTMLDivElement | null>(null);
+  const bajada = useRef(false);
+  const lecturaAbierta = enLectura && !!recorrido && !!recorrido.pasos.length && !enListos && !presentando;
+  const desdeLaDireccion = Math.max(0, indice);
+  const conEscenas = !!escenas;
+  useEffect(() => {
+    if (!lecturaAbierta) {
+      bajada.current = false;
+      return;
+    }
+    if (bajada.current || !conEscenas) return;
+    const item = lectura.current?.querySelectorAll<HTMLElement>(".tb-lectura-rec-item")[desdeLaDireccion];
+    if (!item) return;
+    bajada.current = true;
+    if (desdeLaDireccion > 0) item.scrollIntoView?.({ block: "start" });
+  }, [lecturaAbierta, desdeLaDireccion, conEscenas]);
+
   /**
    * "Explorar el tablero" desde una lámina: abre la Vista previa de su página con su filtro y deja dicho a dónde
    * se vuelve (la lámina y, si se presentaba, la presentación). La barra "Volver a la lámina" lo dice en Diseño.
@@ -228,7 +248,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     // texto sin "Explorar el tablero", que queda en Presentar y en el armado (inventario a tres bandas, A2).
     const desde = Math.max(0, indice);
     cuerpo = (
-      <div className="tb-env-recorrido-abierto" {...atributosDeTema(documento.tema)}>
+      <div ref={lectura} className="tb-env-recorrido-abierto" {...atributosDeTema(documento.tema)}>
         <BarraDelRecorrido
           alVolver={() => navigate(`${pathname}${conVistaPreviaTablero(conNivel("", "seccion", "diseno"), true)}`)}
           alPresentar={() => ir({ pestana: recorrido.id, foco: recorrido.pasos[enLaLectura.current ?? desde]?.id ?? null, presentar: true })}

@@ -16,6 +16,7 @@ import "../bloques/bloques.css";
 import "../lector/publicado/tema.css";
 import "../vista/laminas.css";
 import { tituloDelBloque } from "../bloques/BloqueMarco";
+import { mayorQueCabe, primerasPalabras } from "../bloques/cortePorPalabra";
 import { rotuloPropioDelFiltro, rotulosDelBloque } from "../modelo/bases";
 import { contextoDeBloque, type CargaDeBloque, type ContextoDeBloque, type Resaltado } from "../modelo/contratoVista";
 import { indiceDeEscenas, pasoDeEscena } from "../modelo/escenas";
@@ -24,10 +25,10 @@ import { rotuloCorto } from "../modelo/rotulos";
 import type { Anotacion, ElementoForma, ElementoImagen, Filtro, Pagina, Paso } from "../modelo/tipos";
 import { Anotaciones, EVENTO_DE_AJUSTE } from "../vista/Anotaciones";
 import { ajustarLamina, rotuloDeFiltroDe } from "../vista/Lamina";
-import { ajustarBloquesDeEscena } from "./ajuste";
+import { ajustarBloquesDeEscena, CENTRO, vigilarDesbordes } from "./ajuste";
 import { ajustarEscenaEnFoco } from "./ajusteEnFoco";
 import { marcarCuerpos } from "./cuerpoDelGrafico";
-import { anchoDeLaBase, cajaDeLaTarjetaEnFoco, repartirEnFoco } from "./disposicion";
+import { anchoDeLaBase, cajaDeLaTarjetaEnFoco, composicionDibujada, repartirEnFoco } from "./disposicion";
 import { useCifrasQueEsperan } from "./cifrasQueEsperan";
 import { BloqueDeEscena, formaQueCabe } from "./BloqueDeEscena";
 import { formaDeLaEscena, type FormaComparada } from "./formaComparada";
@@ -95,10 +96,13 @@ export function totalDeLaEscena(r: EscenaResuelta, porGrupo: CargasDeGrupos["por
   return unicas.size === 1 ? (bases[0] ?? null) : null;
 }
 
-/** Reparto de la escena: la vista general de la página o la composición de sus bloques. */
-export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja: boolean, anotadas: ReadonlySet<string>, lateral = 0): RepartoDeEscena {
+/**
+ * Reparto de la escena: la vista general de la página o la composición de sus bloques. `composicion` es la que se dibuja
+ * (`composicionDibujada`): sin ella, la guardada.
+ */
+export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja: boolean, anotadas: ReadonlySet<string>, lateral = 0, composicion = r.escena.composicion): RepartoDeEscena {
   const e = r.escena;
-  if (e.composicion === "pagina") {
+  if (composicion === "pagina") {
     const pagina = fuente.tablero.paginas.find((p) => p.id === e.encuadre.pagina);
     const listadas = new Set(r.entradas.map((x) => x.clave));
     const todas = [...r.entradas, ...r.restoDePagina];
@@ -108,8 +112,24 @@ export function repartoDe(fuente: FuenteDeEscenas, r: EscenaResuelta, conFranja:
     });
     return repartirPagina(enPagina, zonaConLateral(lateral).zona);
   }
-  return repartir({ composicion: e.composicion ?? "uno-ancho", claves: r.entradas.map((x) => x.clave), division: e.division, conFranja, anotadas, lateral });
+  return repartir({ composicion: composicion ?? "uno-ancho", claves: r.entradas.map((x) => x.clave), division: e.division, conFranja, anotadas, lateral });
 }
+
+/**
+ * Cuántas piezas iría a la columna de texto de "Gráfico y texto": las cifras destacadas y las citas que no piden la franja,
+ * el texto de apoyo y las imágenes sin caja propia. Una cita sin texto solo cuenta al editar (fuera de ahí no se dibuja).
+ */
+export function piezasEnLaColumna(r: EscenaResuelta, apoyo: string, edicion: boolean): number {
+  const cifras = r.cifras.filter((c) => (c.elemento.vista === "numero" || c.elemento.vista === "pictograma") && c.elemento.lugar !== "franja").length;
+  const otras = r.escena.elementos.filter((el) => (el.tipo === "imagen" && el.caja === null) || (el.tipo === "cita" && el.lugar !== "franja" && (edicion || citaConTexto(el)))).length;
+  return cifras + otras + (apoyo ? 1 : 0);
+}
+
+/** ¿Dos textos dicen lo mismo, sin contar mayúsculas, espacios ni el signo final? */
+export const mismoTexto = (a: string, b: string): boolean => {
+  const n = (t: string) => t.trim().toLocaleLowerCase("es").replace(/\s+/g, " ").replace(/[.:;?!¿¡]+$/u, "").replace(/^[¿¡]+/u, "");
+  return n(a) === n(b);
+};
 
 /** Lugar de anotaciones de cada entrada: en una comparación, su lado; si no, las dos primeras anotadas. */
 export function lugaresDeAnotacion(r: EscenaResuelta): Map<string, "a" | "b"> {
@@ -146,6 +166,63 @@ export function prioridadDeFilas(r: EscenaResuelta, x: EntradaResuelta, carga: C
   return [...new Set([...primeras, ...senaladas, ...porValor])];
 }
 
+/** El texto entero de cada rótulo de gráfico de la escena, por su nodo (lo que React escribió). */
+const rotulosEnteros = new WeakMap<Text, { entero: string; puesto: string }>();
+
+/**
+ * La pregunta sobre cada gráfico va en dos líneas como mucho; si no cabe, se corta por palabra entera con los puntos al
+ * final (nunca a media palabra) y el texto entero queda en su `title`. Mide por layout.
+ */
+export function cortarRotulosDeEscena(raiz: HTMLElement): void {
+  raiz.querySelectorAll<HTMLElement>(".tb-esc-rot").forEach((el) => {
+    const nodo = [...el.childNodes].find((n): n is Text => n.nodeType === Node.TEXT_NODE && !!(n.nodeValue ?? "").trim());
+    if (!nodo) return;
+    const antes = rotulosEnteros.get(nodo);
+    const entero = antes && nodo.nodeValue === antes.puesto ? antes.entero : (nodo.nodeValue ?? "");
+    nodo.nodeValue = entero;
+    const cortado = () => el.scrollHeight > el.clientHeight + 1;
+    let puesto = entero;
+    const palabras = entero.trim().split(/\s+/);
+    if (cortado() && palabras.length > 1) {
+      const k = mayorQueCabe(palabras.length, (n) => {
+        nodo.nodeValue = primerasPalabras(palabras, n);
+        return !cortado();
+      });
+      puesto = primerasPalabras(palabras, k);
+    }
+    nodo.nodeValue = puesto;
+    rotulosEnteros.set(nodo, { entero, puesto });
+    if (puesto !== entero) el.title = entero;
+    else el.removeAttribute("title");
+  });
+}
+
+/**
+ * "Gráfico y texto" (prototipo, `componer` con la columna): la cifra y la frase de la columna arrancan a la altura de la
+ * pregunta del gráfico y el conjunto de los dos va algo por encima del centro de la zona, según el más alto de los dos.
+ * Mide en proporción a la escala de la escena (`--k`): sus cajas en pantalla entre su caja de layout.
+ */
+export function alinearColumna(raiz: HTMLElement): void {
+  const col = raiz.querySelector<HTMLElement>(":scope > .tb-esc-columna");
+  if (!col) return;
+  col.removeAttribute("data-arriba");
+  col.style.removeProperty("--esc-desfase");
+  const slot = raiz.querySelector<HTMLElement>(".tb-esc-bloque[data-arriba][data-principal]");
+  const articulo = slot?.querySelector<HTMLElement>(".tb-lam-bloque > .tb-bloque");
+  const hijos = [...col.children].filter((h): h is HTMLElement => h instanceof HTMLElement);
+  if (!slot || !articulo || slot.dataset.ajuste === "lleno" || !hijos.length) return;
+  const k = raiz.getBoundingClientRect().height / (raiz.offsetHeight || 1) || 1;
+  const cab = slot.querySelector<HTMLElement>(":scope > .tb-esc-bloque-cab") ?? articulo;
+  const altoDelGrafico = (articulo.getBoundingClientRect().bottom - cab.getBoundingClientRect().top) / k;
+  const altoDelTexto = (hijos[hijos.length - 1].getBoundingClientRect().bottom - hijos[0].getBoundingClientRect().top) / k;
+  const libre = slot.offsetHeight - Math.max(altoDelGrafico, altoDelTexto);
+  if (libre <= 0) return;
+  const arriba = `${Math.round(libre * CENTRO)}px`;
+  slot.style.setProperty("--esc-desfase", arriba);
+  col.style.setProperty("--esc-desfase", arriba);
+  col.setAttribute("data-arriba", "");
+}
+
 /** Titular a dos líneas como mucho (por escalones) y cada bloque a su caja. Mide por layout. */
 export function ajustarEscena(raiz: HTMLElement): void {
   const titular = raiz.querySelector<HTMLElement>(".tb-esc-titular");
@@ -158,8 +235,19 @@ export function ajustarEscena(raiz: HTMLElement): void {
     });
     if (t === null) raiz.classList.add("is-titular-largo");
   }
-  if (raiz.dataset.disposicion) ajustarEscenaEnFoco(raiz);
-  else ajustarBloquesDeEscena(raiz);
+  // La pregunta sobre cada gráfico, antes que los gráficos: su alto es el que les deja a ellos.
+  cortarRotulosDeEscena(raiz);
+  if (raiz.dataset.disposicion) {
+    // El mismo lugar que llega de la escena trae su alineación de fila: en foco no aplica.
+    raiz.querySelectorAll<HTMLElement>(".tb-esc-bloque[data-arriba]").forEach((s) => {
+      s.removeAttribute("data-arriba");
+      s.style.removeProperty("--esc-desfase");
+    });
+    ajustarEscenaEnFoco(raiz);
+  } else {
+    ajustarBloquesDeEscena(raiz);
+    alinearColumna(raiz);
+  }
   // La cifra grande de una cifra destacada (o de una entrada en forma de cifra) baja su letra hasta entrar entera.
   ajustarLamina(raiz);
   // Las anotaciones se vuelven a medir sobre el dibujo ya ajustado (en pantalla y en la copia para imprimir).
@@ -248,18 +336,23 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       if (otra && otra.entrada.bloque === x.entrada.bloque) return x.filtro.length ? x.filtro.map(rotuloDeFiltro).join(" y ") : "Total del estudio";
       return nombreDe(x) || null;
     }
-    return varios ? nombreDe(x) || null : null;
+    // Un gráfico solo también lleva su pregunta encima (prototipo, `bq-titulo`), salvo que el titular ya la diga.
+    const nombre = nombreDe(x).trim();
+    if (!nombre || (!varios && mismoTexto(nombre, e.titular))) return null;
+    return nombre;
   };
 
   // Capa de presentación: columna junto al gráfico (si la composición la tiene) o franja al pie.
   // Con la columna lateral (la tarjeta de diferencias) no hay columna de texto: el gráfico toma el ancho que queda.
-  const conColumna = e.composicion === "uno-texto" && !lateral;
+  // "Gráfico y texto" sin nada que poner en su columna se dibuja a todo el ancho (R17, `composicionDibujada`).
+  const apoyo = e.apoyo.trim();
+  const composicion = e.composicion ? composicionDibujada(e.composicion, piezasEnLaColumna(resuelta, apoyo, fuente.edicion === true)) : e.composicion;
+  const conColumna = composicion === "uno-texto" && !lateral;
   const cifras: CifraConCarga[] = resuelta.cifras.map((c) => ({ ...c, carga: c.carga ? cargaEn(porGrupo, c.carga) : null, contexto: c.entrada ? contextoDe(c.entrada) : null }));
   const columna: PiezaDeTexto[] = [];
   const franja: PiezaDeTexto[] = [];
   const destino = (lugar: "texto" | "franja" | null): PiezaDeTexto[] => (conColumna && lugar !== "franja" ? columna : franja);
   for (const c of cifras) if (c.elemento.vista === "numero") destino(c.elemento.lugar).push({ tipo: "cifra", cifra: c });
-  const apoyo = e.apoyo.trim();
   if (apoyo) (conColumna ? columna : franja).push({ tipo: "apoyo", texto: apoyo });
   for (const c of cifras) if (c.elemento.vista === "pictograma") destino(c.elemento.lugar).push({ tipo: "cifra", cifra: c });
   const formas: ElementoForma[] = [];
@@ -279,7 +372,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const anotadas = new Set([...lugaresAnot.keys()].filter((k) => anotaciones.some((a) => a.tipo === "anotacion" && resuelta.entradas.find((x) => x.clave === k)?.entrada.bloque === a.bloque)));
   const reparto: RepartoDeEscena = foco
     ? { bloques: repartirEnFoco(foco.claves, lateral !== null, foco.relacion), texto: null, franja: null }
-    : repartoDe(fuente, resuelta, conFranja, anotadas, lateral?.ancho ?? 0);
+    : repartoDe(fuente, resuelta, conFranja, anotadas, lateral?.ancho ?? 0, composicion);
   const cajaLateral = lateral ? (foco ? cajaDeLaTarjetaEnFoco() : zonaConLateral(lateral.ancho).lateral) : null;
   const anchoBase = foco ? anchoDeLaBase(foco.repisa.length) : null;
   const lugarDe = new Map(reparto.bloques.map((b) => [b.clave, b]));
@@ -320,6 +413,14 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   useLayoutEffect(() => {
     if (estatica && propia.current) ajustarEscena(propia.current);
   }, [estatica, resuelta, porGrupo]);
+  // D4: un bloque cuyo dibujo cambió después de su ajuste (sus cifras llegaron en pleno vuelo y el vuelo terminó entre
+  // la pintura y el efecto que debía reajustarlo) quedaba con la escala de su señal de carga y pisaba el titular y el
+  // pie. Al terminar los movimientos en curso, si algún bloque pide más que su lugar, la escena se vuelve a ajustar.
+  useEffect(() => {
+    const el = propia.current;
+    if (!el || estatica) return undefined;
+    return vigilarDesbordes(el, () => ajustarEscena(el));
+  }, [estatica, resuelta, porGrupo, foco, lateral]);
   // La columna lateral y los gráficos se vuelven a alinear cuando cambia el alto de la tarjeta o el del dibujo de un
   // gráfico (que termina de ajustarse después del vuelo y de la llegada de sus cifras).
   const conLateral = cajaLateral !== null;
@@ -403,7 +504,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
       }}
       className="tb-tablero tb-lam tb-esc"
       data-escena={e.id}
-      data-composicion={e.composicion ?? undefined}
+      data-composicion={composicion ?? undefined}
       data-estilo={recorrido.estilo}
       data-margen={patron.margen}
       data-tb-tema={recorrido.estilo === "sala" ? "oscuro" : undefined}

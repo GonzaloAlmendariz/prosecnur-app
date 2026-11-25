@@ -178,13 +178,16 @@
   content: none;
 }
 
-/* Las filas se reparten el alto por igual. */
+/* Las filas se reparten el alto por igual. La barra sale del paso de fila con el cálculo de la escena
+   (`escenario.css`); el paso lo pone `ajusteEnFoco.ts` (`--esc-paso`) y el foco tiene sus topes. */
 .tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barras {
   flex: 1 1 auto;
   max-height: none;
   grid-auto-rows: 1fr;
   align-content: stretch;
   row-gap: 0.4em;
+  --esc-grosor-min: 0.8em;
+  --esc-grosor-max: 1.5em;
 }
 
 .tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barra {
@@ -201,7 +204,6 @@
 }
 
 .tb-esc .tb-esc-bloque[data-ajuste="foco"] .tb-barra-pista:not(.con-causa):not(.is-conteo) {
-  height: calc(var(--foco-pista, 0.85) * 1em);
   border-radius: 0.28em;
 }
 

@@ -11,6 +11,8 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
+import { mayorQueCabe, primerasPalabras, rotulosEnteros } from "../bloques/cortePorPalabra";
+
 /** Filas de un bloque que la escena puede dejar fuera, enteras. */
 const FILAS =
   ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila";
@@ -29,6 +31,18 @@ const PASO = 0.05;
  * línea (el entero va en `title`) y, al final, lo mínimo que todavía separa una fila de otra.
  */
 const COMPACTOS = ["si", "linea", "minimo"] as const;
+/** Líneas que se prueban para los rótulos de fila en una lámina, en orden (`escenario.css`, `data-lineas`). */
+export const LINEAS_DE_ROTULO = [2, 3] as const;
+/** Hasta qué parte de su letra mayor baja un bloque para dejar sus rótulos en dos líneas antes de probar tres. */
+export const CEDE_LA_LETRA = 0.8;
+/** Rótulos de fila que no deben quedar cortados en una lámina mientras la letra pueda bajar. */
+const ROTULOS_QUE_NO_SE_CORTAN = ".tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-calor-rot, .tb-tabla-rot";
+
+/** ¿Algún rótulo de fila visible queda cortado en sus líneas? Mide por layout (alto de su caja frente a su contenido). */
+export function rotulosCortados(articulo: HTMLElement): boolean {
+  return [...articulo.querySelectorAll<HTMLElement>(ROTULOS_QUE_NO_SE_CORTAN)].some((r) => r.closest('[data-fuera="si"]') === null && r.scrollHeight > r.clientHeight + 1);
+}
+
 /** Rótulo de una fila, en cualquiera de sus formas. */
 const ROTULO_DE_FILA = ".tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, th, [class$='-rot']";
 /**
@@ -86,6 +100,35 @@ function nombreDeFila(f: HTMLElement): string {
   return propio || (rotulo.textContent ?? "").trim();
 }
 
+/**
+ * Los nombres de las filas que quedaron fuera, tal como van tras "y N más" en la nota del pie: enteros si caben en una
+ * línea del ancho del cuerpo; si no, cortados por palabra entera con los puntos al final; si ni una palabra cabe, nada
+ * (la nota dice solo cuántas). Se mide con un texto oculto de la misma letra (`.tb-quedan-medida`, `laminas.css`). Las
+ * filas que faltan siguen enteras en la tabla equivalente del bloque, para quien lee con lector de pantalla.
+ */
+export function cualesQueCaben(cuerpo: HTMLElement, quedan: number, nombres: readonly string[]): string {
+  const entero = `: ${nombres.join(", ")}`;
+  const medida = document.createElement("span");
+  medida.className = "tb-quedan-medida";
+  medida.setAttribute("aria-hidden", "true");
+  cuerpo.appendChild(medida);
+  const ancho = cuerpo.clientWidth;
+  const cabe = (cuales: string) => {
+    medida.textContent = `y ${quedan} más${cuales}`;
+    return medida.scrollWidth <= ancho + 1;
+  };
+  let puesto = "";
+  if (!ancho || cabe(entero)) puesto = entero;
+  else {
+    const palabras = nombres.join(", ").split(/\s+/);
+    if (palabras.length > 1 && cabe(`: ${primerasPalabras(palabras, 1)}`)) {
+      puesto = `: ${primerasPalabras(palabras, mayorQueCabe(palabras.length, (k) => cabe(`: ${primerasPalabras(palabras, k)}`)))}`;
+    }
+  }
+  medida.remove();
+  return puesto;
+}
+
 /** ¿Lo que se ve del cuerpo cabe, con el lugar de la nota al pie si dejó filas fuera? */
 function cabe(cuerpo: HTMLElement, filas: readonly HTMLElement[], conNota: boolean): boolean {
   const rc = cuerpo.getBoundingClientRect();
@@ -119,7 +162,10 @@ export function dejarFueraLoQueNoCabe(cuerpo: HTMLElement, prioridad: readonly s
   if (fuera) {
     cuerpo.dataset.quedan = String(fuera);
     const nombres = filas.filter((f) => f.dataset.fuera === "si").map(nombreDeFila).filter(Boolean);
-    if (nombres.length === fuera) cuerpo.dataset.cuales = `: ${nombres.join(", ")}`;
+    if (nombres.length === fuera) {
+      const cuales = cualesQueCaben(cuerpo, fuera, nombres);
+      if (cuales) cuerpo.dataset.cuales = cuales;
+    }
   }
   if (!cabe(cuerpo, filas, fuera > 0)) cuerpo.dataset.recorta = "si";
 }
@@ -135,26 +181,45 @@ function entra(lugar: HTMLElement, articulo: HTMLElement, cuerpo: HTMLElement | 
   return [...articulo.querySelectorAll<HTMLElement>(CAJAS_DE_FILAS)].every((c) => c.scrollHeight <= c.clientHeight + 2);
 }
 
-/** Aire de partida y tope entre filas, en em del bloque (`--esc-aire`, que leen las barras en `escenario.css`). */
-const AIRE_DE_PARTIDA = 0.7;
-const AIRE_MAXIMO = 2.2;
+/**
+ * Paso de fila de las barras, en em del bloque (`--esc-paso`, que lee `escenario.css`): de él salen el grueso de la barra
+ * y el aire entre filas, con el cálculo de la página. El de partida es el del prototipo; el mayor deja la barra y el aire
+ * en sus topes de lámina (1.2em y 1em).
+ */
+export const PASO_DE_PARTIDA = 1.9;
+export const PASO_MAXIMO = 3;
+const ESCALON_DE_PASO = 0.1;
 
 /**
- * Un bloque que entra con su escala mayor y aún deja mucho alto libre gana aire entre filas (y con él, alto), antes
- * de centrarse: un gráfico solo a todo el ancho no queda flotando entre dos franjas vacías.
+ * Un bloque de barras que entra con su escala mayor y aún deja alto libre lo da al cuerpo de las barras: el paso de fila
+ * crece (barra más gruesa y algo más de aire, los dos con tope) mientras el bloque entre. Lo que sobra después queda
+ * repartido arriba y abajo: las filas no se separan para llenar la caja.
  */
-function crecerElAire(slot: HTMLElement, lugar: HTMLElement, articulo: HTMLElement, cuerpo: HTMLElement | null): void {
-  const libre = () => 1 - articulo.getBoundingClientRect().height / (lugar.getBoundingClientRect().height || 1);
-  if (libre() < 0.2) return;
-  let aire = AIRE_DE_PARTIDA;
-  for (let a = AIRE_DE_PARTIDA + 0.15; a <= AIRE_MAXIMO + 1e-6 && libre() > 0.12; a = Math.round((a + 0.15) * 100) / 100) {
-    slot.style.setProperty("--esc-aire", `${a}em`);
-    if (!entra(lugar, articulo, cuerpo)) break;
-    aire = a;
+export function crecerElCuerpo(slot: HTMLElement, cabe: () => boolean, libre: () => number): number {
+  slot.style.removeProperty("--esc-paso");
+  if (!slot.querySelector(".tb-barras") || libre() < 0.08) return PASO_DE_PARTIDA;
+  let paso = PASO_DE_PARTIDA;
+  for (let p = PASO_DE_PARTIDA + ESCALON_DE_PASO; p <= PASO_MAXIMO + 1e-6 && libre() > 0.04; p = Math.round((p + ESCALON_DE_PASO) * 100) / 100) {
+    slot.style.setProperty("--esc-paso", `${p}em`);
+    if (!cabe()) break;
+    paso = p;
   }
-  if (aire === AIRE_DE_PARTIDA) slot.style.removeProperty("--esc-aire");
-  else slot.style.setProperty("--esc-aire", `${aire}em`);
+  if (paso === PASO_DE_PARTIDA) slot.style.removeProperty("--esc-paso");
+  else slot.style.setProperty("--esc-paso", `${paso}em`);
+  return paso;
 }
+
+/** `crecerElCuerpo` sobre un bloque de la escena, medido contra su lugar. */
+function crecerEnSuLugar(slot: HTMLElement, lugar: HTMLElement, articulo: HTMLElement, cuerpo: HTMLElement | null): void {
+  crecerElCuerpo(
+    slot,
+    () => entra(lugar, articulo, cuerpo),
+    () => 1 - articulo.getBoundingClientRect().height / (lugar.getBoundingClientRect().height || 1),
+  );
+}
+
+/** Tope del aire entre filas de un bloque apretado, en em. */
+const AIRE_COMPACTO_MAXIMO = 0.7;
 
 /**
  * Un bloque apretado que entra y aún deja unos píxeles los reparte entre sus filas (`--esc-aire-compacto`): la separación
@@ -162,7 +227,7 @@ function crecerElAire(slot: HTMLElement, lugar: HTMLElement, articulo: HTMLEleme
  */
 function repartirElAire(slot: HTMLElement, cabeConEste: () => boolean): void {
   let aire = "";
-  for (let a = slot.dataset.compacto === "minimo" ? 0.24 : 0.54; a <= AIRE_DE_PARTIDA + 1e-6; a = Math.round((a + 0.04) * 100) / 100) {
+  for (let a = slot.dataset.compacto === "minimo" ? 0.24 : 0.54; a <= AIRE_COMPACTO_MAXIMO + 1e-6; a = Math.round((a + 0.04) * 100) / 100) {
     slot.style.setProperty("--esc-aire-compacto", `${a}em`);
     if (!cabeConEste()) break;
     aire = `${a}em`;
@@ -211,6 +276,18 @@ export function sinRepetirMovimientos<T>(slot: HTMLElement, medir: () => T): T {
   return r;
 }
 
+/** Letra de cuerpo de un bloque, en píxeles antes de su escala. */
+const LETRA_DEL_BLOQUE = 13;
+
+/**
+ * Pone la escala del dibujo y, en el lugar, su letra (`--esc-letra`, sin unidad): la pregunta sobre el gráfico va a 0.84
+ * de esa letra (prototipo, `bq-titulo`), así crece con el gráfico y su alto se mide con cada escala que se prueba.
+ */
+export function ponerZoom(slot: HTMLElement, lugar: HTMLElement, z: number): void {
+  lugar.style.setProperty("--lam-zoom", String(z));
+  slot.style.setProperty("--esc-letra", String(Math.round(z * LETRA_DEL_BLOQUE * 10) / 10));
+}
+
 /** Ajusta un bloque de la escena a su lugar. Devuelve la escala elegida y si tuvo que dejar filas fuera. */
 export function ajustarBloque(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
   return sinRepetirMovimientos(slot, () => ajustarA(slot));
@@ -238,16 +315,32 @@ function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
   }
   slot.dataset.ajuste = "natural";
   slot.removeAttribute("data-compacto");
-  slot.style.removeProperty("--esc-aire");
+  slot.style.removeProperty("--esc-paso");
   slot.style.removeProperty("--esc-aire-compacto");
+  // Los rótulos se miden enteros (el corte por palabra de la pasada anterior se vuelve a hacer después, sobre la caja final).
+  rotulosEnteros(articulo);
+  // Un rótulo largo en una lámina (R20): primero baja la letra por escalones con los rótulos en dos líneas; si ni con
+  // la menor entran, se prueban tres líneas; solo si tampoco, el bloque entra con sus rótulos cortados por palabra.
+  for (const lineas of LINEAS_DE_ROTULO) {
+    slot.dataset.lineas = String(lineas);
+    // En dos líneas la letra cede por escalones hasta una parte de la mayor; más abajo rinde más una línea más.
+    const piso = lineas === LINEAS_DE_ROTULO[0] ? Math.max(min, Math.round(max * CEDE_LA_LETRA * 100) / 100) : min;
+    for (let z = max; z >= piso - 1e-6; z = Math.round((z - PASO) * 100) / 100) {
+      ponerZoom(slot, lugar, z);
+      if (entra(lugar, articulo, cuerpo) && !rotulosCortados(articulo)) {
+        crecerEnSuLugar(slot, lugar, articulo, cuerpo);
+        return { zoom: z, lleno: false };
+      }
+    }
+  }
   for (let z = max; z >= min - 1e-6; z = Math.round((z - PASO) * 100) / 100) {
-    lugar.style.setProperty("--lam-zoom", String(z));
+    ponerZoom(slot, lugar, z);
     if (entra(lugar, articulo, cuerpo)) {
-      crecerElAire(slot, lugar, articulo, cuerpo);
+      crecerEnSuLugar(slot, lugar, articulo, cuerpo);
       return { zoom: z, lleno: false };
     }
   }
-  lugar.style.setProperty("--lam-zoom", String(min));
+  ponerZoom(slot, lugar, min);
   // Antes de dejar filas fuera, se aprieta por escalones el aire entre filas y su alto (la letra sigue en la menor legible).
   for (const c of COMPACTOS) {
     slot.dataset.compacto = c;
@@ -270,20 +363,52 @@ function ajustarA(slot: HTMLElement): { zoom: number; lleno: boolean } | null {
 export function ajustarBloquesDeEscena(raiz: HTMLElement): void {
   const comparados: { slot: HTMLElement; zoom: number }[] = [];
   const todos: { slot: HTMLElement; zoom: number; lleno: boolean }[] = [];
+  const arriba = conBloquesArriba(raiz);
   raiz.querySelectorAll<HTMLElement>(".tb-esc-bloque[data-zoom-max]").forEach((s) => {
     s.style.removeProperty("--esc-desfase");
+    if (arriba) s.setAttribute("data-arriba", "");
+    else s.removeAttribute("data-arriba");
     const r = ajustarBloque(s);
     if (r && !s.hasAttribute("data-tenue")) todos.push({ slot: s, ...r });
     if (r && !r.lleno && s.dataset.formaComparada !== undefined) comparados.push({ slot: s, zoom: r.zoom });
   });
+  // Los gráficos en lugares del mismo tamaño llevan la misma letra (prototipo: "misma letra para los bloques del mismo
+  // rango"), con la tarjeta de diferencias y sin ella.
   if (raiz.hasAttribute("data-lateral")) igualarPorTamano(todos);
-  if (comparados.length < 2) return;
-  const menor = Math.min(...comparados.map((c) => c.zoom));
-  for (const c of comparados) {
-    if (c.zoom <= menor) continue;
-    c.slot.querySelector<HTMLElement>(".tb-lam-bloque")?.style.setProperty("--lam-zoom", String(menor));
+  // Sin la tarjeta, se igualan los gráficos de filas que entraron enteros: una cifra o una tabla que toma su caja no
+  // arrastran a sus vecinos a la letra menor.
+  else if (arriba) igualarPorTamano(todos.filter((b) => !b.lleno && CON_FORMA_ANGOSTA.has(b.slot.querySelector<HTMLElement>(".tb-lam-bloque")?.dataset.tipo ?? "")));
+  if (comparados.length >= 2) {
+    const menor = Math.min(...comparados.map((c) => c.zoom));
+    for (const c of comparados) {
+      if (c.zoom <= menor) continue;
+      const lugar = c.slot.querySelector<HTMLElement>(".tb-lam-bloque");
+      if (lugar) ponerZoom(c.slot, lugar, menor);
+    }
   }
-  centrarJuntos(comparados.map((c) => c.slot));
+  if (!arriba) return;
+  // Cada fila de lugares iguales baja junta: los gráficos arrancan a la misma altura, bajo su pregunta, y el conjunto va
+  // algo por encima del centro de su lugar (prototipo, `componer`, `CENTRO`).
+  for (const fila of filasDeLugares(todos.filter((b) => !b.lleno).map((b) => b.slot))) centrarJuntos(fila, CENTRO);
+}
+
+/** Parte del alto libre que queda arriba del conjunto de gráficos (prototipo, `CENTRO`): algo por encima del centro. */
+export const CENTRO = 0.4;
+
+/**
+ * ¿Los gráficos de la escena arrancan arriba de su lugar y bajan juntos (`data-arriba`)? En toda escena de gráficos menos
+ * la vista general de la página y la escena con la tarjeta de diferencias, que tiene su propia alineación (`lateral.ts`).
+ */
+export const conBloquesArriba = (raiz: HTMLElement): boolean => raiz.dataset.composicion !== "pagina" && !raiz.hasAttribute("data-lateral") && !raiz.dataset.disposicion;
+
+/** Los lugares agrupados por fila: mismo borde de arriba, mismo alto y mismo ancho (los de un mismo rango). */
+export function filasDeLugares(slots: readonly HTMLElement[]): HTMLElement[][] {
+  const filas = new Map<string, HTMLElement[]>();
+  for (const s of slots) {
+    const k = `${Math.round(s.offsetTop)}|${Math.round(s.offsetHeight)}|${Math.round(s.offsetWidth)}`;
+    filas.set(k, [...(filas.get(k) ?? []), s]);
+  }
+  return [...filas.values()];
 }
 
 /**
@@ -303,18 +428,18 @@ export function igualarPorTamano(bloques: readonly { slot: HTMLElement; zoom: nu
       const lugar = b.slot.querySelector<HTMLElement>(".tb-lam-bloque");
       const articulo = lugar?.querySelector<HTMLElement>(".tb-bloque");
       if (b.lleno || b.zoom <= menor || !lugar || !articulo) continue;
-      lugar.style.setProperty("--lam-zoom", String(menor));
-      b.slot.style.removeProperty("--esc-aire");
-      crecerElAire(b.slot, lugar, articulo, articulo.querySelector<HTMLElement>(".tb-bloque-cuerpo"));
+      ponerZoom(b.slot, lugar, menor);
+      crecerEnSuLugar(b.slot, lugar, articulo, articulo.querySelector<HTMLElement>(".tb-bloque-cuerpo"));
     }
   }
 }
 
 /**
- * Gráficos comparados lado a lado: arrancan a la misma altura (`escenario.css`) y el conjunto queda centrado en
- * vertical: todos bajan la mitad del alto que le sobra al más alto, así ni se desalinean ni dejan vacío solo abajo.
+ * Gráficos de una fila: arrancan a la misma altura (`escenario.css`, `data-arriba`) y el conjunto baja junto la parte
+ * `parte` del alto que le sobra al más alto (la mitad, o algo menos para quedar por encima del centro): ni se
+ * desalinean ni dejan el vacío solo abajo.
  */
-export function centrarJuntos(slots: readonly HTMLElement[]): void {
+export function centrarJuntos(slots: readonly HTMLElement[], parte = 0.5): void {
   const medidas = slots.flatMap((slot) => {
     const lugar = slot.querySelector<HTMLElement>(".tb-lam-bloque");
     const articulo = lugar?.querySelector<HTMLElement>(".tb-bloque");
@@ -322,11 +447,76 @@ export function centrarJuntos(slots: readonly HTMLElement[]): void {
     const rs = slot.getBoundingClientRect();
     return [{ slot, libre: lugar.getBoundingClientRect().height - articulo.getBoundingClientRect().height, k: rs.height / (slot.offsetHeight || rs.height || 1) || 1 }];
   });
-  if (medidas.length < 2) return;
+  if (!medidas.length) return;
   const libre = Math.min(...medidas.map((m) => m.libre));
   if (libre <= 2) return;
-  for (const m of medidas) m.slot.style.setProperty("--esc-desfase", `${Math.round(libre / 2 / m.k)}px`);
+  for (const m of medidas) m.slot.style.setProperty("--esc-desfase", `${Math.round((libre * parte) / m.k)}px`);
 }
 
 /** Filas que se pueden dejar fuera, para quien mide (el arnés busca filas cortadas a la mitad). */
 export const SELECTOR_DE_FILAS = FILAS;
+
+/**
+ * ¿El dibujo de un bloque ya ajustado pide más que su lugar? Pasa cuando su contenido cambió después del ajuste (las
+ * cifras llegaron con el bloque ya medido sobre su señal de carga) y nadie lo volvió a ajustar: el bloque queda con la
+ * escala que eligió para la señal y, centrado en su lugar, pisa el titular y el pie (D4). Un bloque que toma su caja
+ * entera (`lleno`) ya recorta lo que no cabe.
+ */
+export function desbordaSuLugar(slot: HTMLElement): boolean {
+  if (slot.dataset.ajuste === "lleno") return false;
+  const lugar = slot.querySelector<HTMLElement>(".tb-lam-bloque");
+  const articulo = lugar?.querySelector<HTMLElement>(".tb-bloque");
+  if (!lugar || !articulo) return false;
+  const rl = lugar.getBoundingClientRect();
+  const ra = articulo.getBoundingClientRect();
+  return ra.height > rl.height + 2 || ra.width > rl.width + 2;
+}
+
+/** Movimientos con fin en curso dentro de los bloques de la escena (vuelos, entradas, filas que se reordenan). */
+export function movimientosDeLosBloques(raiz: HTMLElement): Animation[] {
+  return [...raiz.querySelectorAll<HTMLElement>("[data-esc-clave]")].flatMap((el) =>
+    typeof el.getAnimations === "function"
+      ? el.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && a.effect?.getComputedTiming().endTime !== Infinity)
+      : [],
+  );
+}
+
+/**
+ * Vigila que ningún bloque de la escena quede más grande que su lugar (D4). Revisa al montar, cuando cambia el tamaño
+ * del dibujo de un bloque y cuando terminan los movimientos en curso: nunca mide en pleno movimiento (con un bloque
+ * que entra desplazado o filas que se reordenan, las cajas en pantalla no son las de su lugar), sino que espera a que
+ * terminen. Si un bloque desborda, vuelve a ajustar la escena entera. Devuelve con qué dejar de vigilar.
+ */
+export function vigilarDesbordes(raiz: HTMLElement, ajustar: () => void): () => void {
+  let vivo = true;
+  let cuadro = 0;
+  let esperando = false;
+  const revisar = (): void => {
+    if (!vivo || esperando) return;
+    const enCurso = movimientosDeLosBloques(raiz);
+    if (enCurso.length) {
+      esperando = true;
+      // `finished` se rechaza si el movimiento se cancela (un vuelo que se corta para empezar otro): igual se revisa.
+      void Promise.allSettled(enCurso.map((a) => a.finished)).then(() => {
+        esperando = false;
+        programar();
+      });
+      return;
+    }
+    if ([...raiz.querySelectorAll<HTMLElement>(".tb-esc-bloque[data-zoom-max]")].some(desbordaSuLugar)) ajustar();
+  };
+  const programar = (): void => {
+    if (!vivo) return;
+    if (typeof requestAnimationFrame !== "function") return revisar();
+    cancelAnimationFrame(cuadro);
+    cuadro = requestAnimationFrame(revisar);
+  };
+  const ro = typeof ResizeObserver === "function" ? new ResizeObserver(programar) : null;
+  raiz.querySelectorAll(".tb-esc-bloque > .tb-lam-bloque > .tb-bloque").forEach((a) => ro?.observe(a));
+  programar();
+  return () => {
+    vivo = false;
+    if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(cuadro);
+    ro?.disconnect();
+  };
+}

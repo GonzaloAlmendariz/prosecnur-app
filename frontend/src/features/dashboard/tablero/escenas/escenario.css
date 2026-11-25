@@ -278,6 +278,16 @@
   overflow: hidden;
 }
 
+/* La pregunta sobre un gráfico crece con él (prototipo, `bq-titulo`: 0.84 de la letra del bloque, con su aire debajo).
+   La letra la escribe el ajuste en cada escala que prueba (`ponerZoom`, `--esc-letra`); nunca baja de 15. */
+.tb-esc:not([data-disposicion]):not([data-lateral]):not([data-composicion="pagina"]) .tb-esc-bloque.is-grafico {
+  gap: calc(0.55 * var(--esc-letra, 11) * var(--lam-u));
+}
+
+.tb-esc:not([data-disposicion]):not([data-lateral]):not([data-composicion="pagina"]) .tb-esc-bloque.is-grafico > .tb-esc-bloque-cab .tb-esc-rot {
+  font-size: max(calc(15 * var(--lam-u)), calc(0.84 * var(--esc-letra, 18) * var(--lam-u)));
+}
+
 .tb-esc-nota {
   font-size: calc(12.5 * var(--lam-u));
   font-weight: var(--pulso-weight-semibold);
@@ -319,6 +329,13 @@
   justify-content: center;
   gap: calc(26 * var(--lam-u));
   overflow: hidden;
+}
+
+/* Junto a un gráfico que arranca arriba, la columna arranca a la altura de su pregunta (`alinearColumna`). */
+.tb-esc-columna[data-arriba] {
+  box-sizing: border-box;
+  justify-content: flex-start;
+  padding-top: var(--esc-desfase, 0px);
 }
 
 .tb-esc-franja {
@@ -617,21 +634,34 @@
   color: var(--lam-tenue);
 }
 
-/* Barras en escena (prototipo, `.fila-pista` de 0.8em y filas a 0.66em): pista gruesa y aire entre filas, en em para
-   que crezcan con la letra del bloque. */
+/* Barras en escena: el mismo cálculo que en la página (`bloques.css`): la barra es una proporción del paso de fila
+   (`--tb-barra-grosor-proporcion`), entre los topes de una lámina, y el aire entre filas sale del mismo paso con su
+   propio tope. El paso parte del prototipo (pista de 0.8em y 0.66em entre filas) y crece con el alto que le sobra al
+   bloque (`ajuste.ts`, `crecerElCuerpo`): las filas no se separan de más, lo que sobra lo toman la barra y la letra.
+   Todo en em, para que crezca con la letra del bloque. El foco y los escalones apretados cambian el paso y los topes. */
 .tb-esc .tb-barras {
-  row-gap: var(--esc-aire, 0.7em);
+  --tb-paso: var(--esc-paso, 1.9em);
+  --tb-barra-grosor: clamp(var(--esc-grosor-min, 0.45em), calc(var(--tb-paso) * var(--tb-barra-grosor-proporcion, 0.42)), var(--esc-grosor-max, 1.2em));
+  row-gap: clamp(0.3em, calc(var(--tb-paso) * 0.34), var(--esc-aire-tope, 1em));
   --tb-ritmo-tope: 4.6em;
 }
 
 /* Bloque apretado (antes de dejar filas fuera): menos aire entre filas y pistas más finas, misma letra. */
 .tb-esc-bloque[data-compacto] .tb-barras {
+  --tb-paso: 1.45em;
   row-gap: var(--esc-aire-compacto, 0.5em);
   align-content: start;
 }
 
 .tb-esc-bloque[data-compacto] .tb-barra {
   padding-block: 0;
+}
+
+/* Rótulos largos en una lámina (R20, `ajuste.ts`): primero baja la letra con los rótulos en dos líneas; si ni con la menor
+   entran, pasan a tres. Lo que aún no cabe se corta por palabra entera (`cortePorPalabra.ts`), nunca a media palabra. */
+.tb-esc-bloque[data-lineas="3"] :is(.tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, .tb-agrupada-rot, .tb-cruce-nombre, .tb-calor-rot) {
+  -webkit-line-clamp: 3;
+  line-clamp: 3;
 }
 
 /* Segundo escalón: los rótulos a una línea (el entero va en el título de la fila). */
@@ -643,6 +673,7 @@
 
 /* Último escalón: menos aire, y el rótulo más cerca de su barra que de la fila de arriba. */
 .tb-esc-bloque[data-compacto="minimo"] .tb-barras {
+  --tb-paso: 1.1em;
   row-gap: var(--esc-aire-compacto, 0.32em);
 }
 
@@ -705,10 +736,6 @@
   row-gap: 1px;
 }
 
-.tb-esc[data-lateral][data-composicion="pagina"] .tb-esc-bloque[data-compacto="minimo"] .tb-barra-pista:not(.con-causa):not(.is-conteo) {
-  height: 0.45em;
-}
-
 /* Con la tarjeta de diferencias, los gráficos arrancan arriba, bajo su título, a la altura de la tarjeta; en dos o más
    filas el título es más chico para dejar el alto a las opciones. */
 .tb-esc[data-lateral] .tb-esc-bloque:not([data-ajuste="lleno"]) > .tb-lam-bloque {
@@ -718,10 +745,6 @@
 .tb-esc[data-lateral="4"] .tb-esc-rot,
 .tb-esc[data-lateral="3"] .tb-esc-bloque:not([data-principal]) .tb-esc-rot {
   font-size: calc(13 * var(--lam-u));
-}
-
-.tb-esc-bloque[data-compacto] .tb-barra-pista:not(.con-causa):not(.is-conteo) {
-  height: 0.6em;
 }
 
 .tb-esc-bloque[data-compacto] :is(.tb-dona-ley, .tb-escala, .tb-agrupadas) {
@@ -734,7 +757,6 @@
 }
 
 .tb-esc .tb-barra-pista:not(.con-causa):not(.is-conteo) {
-  height: 0.85em;
   border-radius: 0.24em;
 }
 
@@ -798,14 +820,15 @@
   white-space: nowrap;
 }
 
-/* Gráficos comparados lado a lado: arrancan a la misma altura bajo su título, así la fila de grupos de uno queda a la
-   par de la del otro (centrados cada uno por su cuenta, quedaban desalineados). */
-.tb-esc:is([data-composicion="dos-lado"], [data-composicion="cuatro-rejilla"]) .tb-esc-bloque[data-forma-comparada] > .tb-lam-bloque {
+/* Gráficos de una escena (prototipo, `componer`): cada uno arranca arriba de su lugar, bajo su pregunta, y los de una
+   misma fila bajan juntos algo por encima del centro (`centrarJuntos` en `ajuste.ts`). Así la pregunta queda pegada a
+   su gráfico y dos gráficos lado a lado arrancan a la par (centrados cada uno por su cuenta, quedaban desalineados y con
+   media caja vacía entre la pregunta y las barras). */
+.tb-esc-bloque[data-arriba]:not([data-ajuste="lleno"]) > .tb-lam-bloque {
   align-items: flex-start;
 }
 
-/* El conjunto queda centrado en vertical: todos bajan lo mismo (`centrarJuntos` en `ajuste.ts`). */
-.tb-esc:is([data-composicion="dos-lado"], [data-composicion="cuatro-rejilla"]) .tb-esc-bloque[data-forma-comparada] {
+.tb-esc-bloque[data-arriba] {
   padding-top: var(--esc-desfase, 0px);
 }
 

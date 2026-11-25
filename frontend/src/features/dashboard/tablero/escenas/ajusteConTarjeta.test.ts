@@ -178,9 +178,10 @@ describe("gráficos del mismo tamaño junto a la tarjeta", () => {
     expect(l.principal).toBe("2");
   });
 
-  it("sin la tarjeta cada uno conserva la suya", () => {
+  it("sin la tarjeta también: misma letra para los gráficos de filas del mismo tamaño (prototipo, mismo rango)", () => {
     const l = escena(false);
-    expect(l.grande).not.toBe(l.chico);
+    expect(l.grande).toBe(l.chico);
+    expect(l.principal).toBe("2");
   });
 
   it("con varios gráficos la letra menor es la del prototipo (12); con uno, la de siempre", () => {

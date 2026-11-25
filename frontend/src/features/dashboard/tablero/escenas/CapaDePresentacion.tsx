@@ -42,7 +42,9 @@ function CifraDestacada({ cifra }: { cifra: CifraConCarga }) {
   const texto = elemento.texto.trim();
   if (elemento.vista === "pictograma" && c.estado === "listo" && c.resultado) {
     const r = c.resultado;
-    const celda = celdaDeLaCifra(bloque, r, contexto.minimo);
+    // La opción fija de la cifra (sin código, la más frecuente del total sin filtro) necesita el filtro de la página y
+    // las listas: sin ellos, una escena con el filtro fijo de su página se quedaba sin cifra.
+    const celda = celdaDeLaCifra(bloque, r, contexto.minimo, contexto);
     const vista = vistaDeCelda(celda, r, decimalesDeLaCifra(bloque, r), contexto);
     if (vista.tipo === "cifra" && vista.proporcion !== null) {
       const llenos = Math.max(0, Math.min(100, Math.round(vista.proporcion * 100)));

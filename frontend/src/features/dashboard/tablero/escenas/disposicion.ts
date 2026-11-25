@@ -133,8 +133,11 @@ export function altoEnFoco(m: MedidaDeFoco): number {
 /** Dos gráficos a la vista terminan a la misma altura, salvo que uno tenga solo dos filas: estirado quedaría hueco. */
 export const altoDeLaPareja = (altos: readonly number[], filas: readonly number[]): number | null => (altos.length === 2 && filas.every((n) => n !== 2) ? Math.max(...altos) : null);
 
-/** Grueso de la barra, en em de la letra: un tercio del paso de fila, entre 0.8 y 1.5. */
-export const gruesoDeBarra = (alto: number, filas: number, letra: number): number => (filas > 0 && letra > 0 ? Math.round(Math.max(0.8, Math.min(1.5, (alto / filas / letra) * 0.34)) * 100) / 100 : 0.8);
+/**
+ * Paso de fila, en em de la letra: el alto que le toca a cada fila. La barra sale de él con el cálculo de la página
+ * (`--tb-barra-grosor-proporcion`, `escenario.css`) entre los topes del foco (`foco.css`). Sin filas, el de partida.
+ */
+export const pasoDeFila = (alto: number, filas: number, letra: number): number => (filas > 0 && letra > 0 && alto > 0 ? Math.round((alto / filas / letra) * 100) / 100 : 1.9);
 
 /**
  * La composición que se dibuja (prueba con un estudio real, R17): "Gráfico y texto" sin nada que poner en su columna (ni

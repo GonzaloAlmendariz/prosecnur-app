@@ -95,19 +95,40 @@ function textoAnidado(aspecto: ObjetoLibre, clave: string, subclave: string): st
   return typeof v === "string" && v.trim() ? v.trim() : null;
 }
 
+/** Una pregunta por su nombre interno, o la parte del resultado que la trae (con la etiqueta del motor, si vino). */
+export type PreguntaDeParte = string | Pick<ParteDeResultado, "clave" | "etiqueta">;
+
 /**
- * Nombre de una pregunta dentro de un bloque de varias: el rótulo del
- * documento, el enunciado que el editor guardó en el bloque al añadirla
- * (`aspecto.enunciados`) o, sin ninguno, el nombre de la variable.
+ * Nombre de una pregunta dentro de un bloque de varias, en este orden: el rótulo
+ * del documento, el enunciado que el editor guardó en el bloque al añadirla
+ * (`aspecto.enunciados`), el texto que el motor entrega con la parte
+ * (`etiqueta`, R3 y R4), el enunciado de la fuente y, sin ninguno, el nombre de
+ * la variable. Para que se use la etiqueta del motor se pasa la parte entera.
  */
 export function nombreDePregunta(
   bloque: Bloque,
-  variable: string,
+  pregunta: PreguntaDeParte,
   rotulos: Readonly<Record<string, string>>,
   /** Enunciado de la fuente, en el editor: así el nombre interno no se ve aunque el bloque no lo guarde. */
   enunciadoDeFuente?: (variable: string) => string | undefined,
 ): string {
-  return rotulos[variable] ?? textoAnidado(bloque.aspecto, "enunciados", variable) ?? enunciadoDeFuente?.(variable) ?? variable;
+  const variable = typeof pregunta === "string" ? pregunta : pregunta.clave;
+  const etiqueta = typeof pregunta === "string" ? null : pregunta.etiqueta?.trim() || null;
+  return rotulos[variable] ?? textoAnidado(bloque.aspecto, "enunciados", variable) ?? etiqueta ?? enunciadoDeFuente?.(variable) ?? variable;
+}
+
+/**
+ * Rótulo de una cifra de la fila con el texto que entrega el motor (R4): "{etiqueta}: {etiqueta_opcion}", "{etiqueta},
+ * promedio" en un promedio o media, o solo la pregunta. Sin un signo doble ("¿Cuál es su sexo? Mujer"). `null` si la
+ * parte no trae `etiqueta`: entonces se rotula como siempre. El rótulo propio del analista va antes (lo decide quien llama).
+ */
+export function rotuloDeCifraDelMotor(parte: Pick<ParteDeResultado, "etiqueta" | "etiqueta_opcion"> | null | undefined, medida: string): string | null {
+  const pregunta = parte?.etiqueta?.trim();
+  if (!pregunta) return null;
+  if (medida === "media" || medida === "promedio") return `${pregunta.replace(/[.:;,]+$/, "")}, promedio`;
+  const opcion = parte?.etiqueta_opcion?.trim();
+  if (!opcion) return pregunta;
+  return /[?!]$/.test(pregunta) ? `${pregunta} ${opcion}` : `${pregunta.replace(/[.:;,]+$/, "")}: ${opcion}`;
 }
 
 /** Enunciado que el editor guardó en el bloque para una pregunta (`aspecto.enunciados`), o `null`. */

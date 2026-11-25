@@ -399,6 +399,17 @@
   mask-image: linear-gradient(to bottom, black calc(100% - 32px), transparent);
 }
 
+/* "y 4 más: ..." al pie de un cuerpo con filas fuera. Los nombres los recorta `ajuste.ts` por palabra entera, con la medida
+   de `.tb-quedan-medida` (la misma letra): la nota nunca termina a media palabra. */
+.tb-lam .tb-lam-bloque .tb-bloque-cuerpo[data-quedan]::after,
+.tb-lam .tb-lam-bloque .tb-quedan-medida {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .tb-lam .tb-lam-bloque .tb-bloque-cuerpo[data-quedan]::after {
   content: "y " attr(data-quedan) " más" attr(data-cuales);
   position: absolute;
@@ -406,16 +417,18 @@
   right: 0;
   overflow: hidden;
   text-align: right;
-  text-overflow: ellipsis;
-  white-space: nowrap;
   bottom: 0;
   flex: none;
   min-height: 0;
-  font-size: var(--pulso-type-caption-size);
-  font-weight: var(--pulso-weight-semibold);
-  line-height: 1.4;
   color: var(--lam-suave);
-  font-variant-numeric: tabular-nums;
+}
+
+.tb-lam .tb-lam-bloque .tb-quedan-medida {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
 }
 
 .tb-lam .tb-lam-bloque .tb-bloque-pie {

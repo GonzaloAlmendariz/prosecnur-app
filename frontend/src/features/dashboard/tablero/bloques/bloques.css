@@ -30,6 +30,8 @@
      rótulo y de la cifra. Cada bloque los ajusta a su paso de fila; el comparado puede leerlos con `var()`. */
   --tb-barra-grosor-min: 10px;
   --tb-barra-grosor-max: 30px;
+  /* Proporción del paso de fila que es barra: la misma en la página y en una escena (`escenas/escenario.css`). */
+  --tb-barra-grosor-proporcion: 0.42;
   --tb-barra-radio: 4px;
   --tb-radio: 12px;
   --tb-fila: 36px;
@@ -1096,7 +1098,7 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
    su escala. */
 :where(.tb-celda, .tablero-celda-contenido) .tb-barras {
   --tb-paso: calc((var(--tb-alto-px, 276px) - 112px) / var(--tb-filas, 6));
-  --tb-barra-grosor: clamp(var(--tb-barra-grosor-min), calc(var(--tb-paso) * 0.42), var(--tb-barra-grosor-max));
+  --tb-barra-grosor: clamp(var(--tb-barra-grosor-min), calc(var(--tb-paso) * var(--tb-barra-grosor-proporcion)), var(--tb-barra-grosor-max));
   /* Cuerpo de las barras (N1, prototipo de Comparar gráficos): rótulo legible y cifra destacada, alineada a la derecha.
      Topes del prototipo (lámina de barras por sexo a 1280 px): rótulo hasta 16 px y cifra hasta 18 px. */
   /* El rótulo se parte en líneas: crece con el paso del alto declarado (`--tb-paso-min`), que no depende de la fila;
