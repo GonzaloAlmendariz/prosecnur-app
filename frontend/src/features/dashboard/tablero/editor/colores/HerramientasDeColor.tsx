@@ -80,6 +80,7 @@ export function HerramientasDeColor({ lista, colores, aplicar }: HerramientasDeC
             key={clave}
             type="button"
             role="tab"
+            className={`tablero-insp-pestana${herramienta === clave ? " is-activa" : ""}`}
             id={`${id}-${clave}`}
             data-gliding-key={clave}
             aria-selected={herramienta === clave}

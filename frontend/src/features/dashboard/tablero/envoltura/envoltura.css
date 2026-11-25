@@ -212,6 +212,8 @@
   border: 0;
   border-radius: var(--pulso-control-radius, 8px);
   background: none;
+  box-shadow: none;
+  transform: none;
   color: var(--pulso-text-muted);
   cursor: pointer;
 }
@@ -254,6 +256,9 @@
   border: 0;
   border-radius: calc(var(--pulso-control-radius, 8px) - 2px);
   background: none;
+  box-shadow: none;
+  transform: none;
+  justify-content: flex-start;
   color: var(--pulso-text);
   font: inherit;
   font-size: var(--pulso-type-body-size);
