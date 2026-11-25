@@ -140,6 +140,15 @@ jobs:
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: pnpm -C frontend exec vite build --outDir /tmp/prosecnur-vite-build --emptyOutDir
 
+      # El visor del tablero publicado es una segunda compilación con su tope de
+      # peso (ADR 0151). Se compila fuera del árbol y se mide ahí, para no dejar
+      # `api/inst/visor/` escrito por el CI.
+      - name: Published dashboard viewer build and weight
+        if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
+        run: |
+          pnpm -C frontend exec vite build --config vite.visor.config.ts --outDir /tmp/prosecnur-visor-build --emptyOutDir
+          node scripts/visor-peso.mjs /tmp/prosecnur-visor-build
+
       - name: Frontend audit
         if: ${{ !cancelled() && steps.deps.outcome == 'success' }}
         run: pnpm -C frontend audit --audit-level=high

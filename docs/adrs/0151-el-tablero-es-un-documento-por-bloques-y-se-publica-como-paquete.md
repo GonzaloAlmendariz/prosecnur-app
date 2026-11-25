@@ -423,23 +423,43 @@ candado de versión no cambia y no hay migración.
 ## Enmienda del 2026-11-25: el tablero publicado lleva la sala del gráfico en foco
 
 Pedido del dueño del producto del 2026-11-25: los recorridos con sus transformaciones deben estar completos también en
-el archivo publicado. Decisión tomada por el loop de trabajo sin consulta, reversible, para su revisión.
+el archivo publicado. Estado de esta enmienda: propuesta del loop de trabajo, pendiente de ratificación del dueño del
+producto; corregida el mismo día tras una revisión de contratos independiente. Reemplaza, en la sección 11, "tope de
+300 kB" y, en la enmienda del 2026-11-23, "El modo en vivo no entra al visor" y "Tope del visor: 300 kB".
 
 - El tablero publicado monta la misma sala que la app (`vista/SalaEnVivo.tsx`): gráfico en foco con su vuelo, hilo de
   pasos, deshacer y rehacer, menú de esfera, fichas de forma y de grupos, dos gráficos con uno traído de la página,
   filtros declarados e ir a una escena por su número. Esto reemplaza la frase "El modo en vivo no entra al visor" de la
   enmienda del 2026-11-23.
-- Lo que sigue sin entrar al visor es lo que pide una cifra al motor: Preguntar, Respuestas, Guardar como escena, el
-  menú de una opción y la tarjeta de diferencias en vivo.
-- Regla que no se rompe: el publicado nunca calcula ni deriva una cifra. Su fuente (`visor-tablero/vivoDelPaquete.tsx`
+- Lo que el tablero publicado no ofrece es lo que pide una cifra al motor: Preguntar, Respuestas, Guardar como escena,
+  el menú de una opción y la tarjeta de diferencias en vivo. "Diferencias" y "Guardar" se ven apagadas con su causa.
+  El código de esas piezas no debe viajar en el visor; hoy viaja parte (`vista/opcion/` y `vista/accionesDelBuscador.ts`
+  por `vista/SalaEnVivo.tsx`) y queda como deuda por retirar.
+- Regla: el publicado no calcula ni deriva una cifra. Qué puede hacer el navegador con cifras publicadas: elegir entre
+  ellas (la mayor, con la regla de la cifra destacada), ordenarlas, resaltarlas, repartir el espacio entre gráfico y
+  tabla y animar de un valor publicado a otro. No suma, resta, promedia ni recalcula un porcentaje. Dos excepciones
+  existen hoy, en la app y en el publicado, y se retiran: la suma de "Otras opciones" de la dona
+  (`bloques/donaConOtras.ts`) y la resta de casos sin respuesta al comparar (`bloques/comparado/comparado.ts`). Su fuente (`visor-tablero/vivoDelPaquete.tsx`
   y `catalogoDelPaquete.ts`) responde solo lo que el paquete trae calculado: los estados de página y de gráficos de
   `indice.archivos`, las comparaciones guardadas en una escena cuando coinciden bloque, pregunta, parte y corte, y los
   grupos de `categorias_de_comparar`. Una comparación guardada con un corte no sirve para otro corte. Lo que no viaja se
   muestra apagado con su causa en llano.
-- El paquete (`paquete/v1`) no cambia. Quedan fuera, porque pedirían ampliarlo: "Frente al total" en un estado filtrado
-  y comparar con un filtro puesto.
-- Tope del visor: sube de 300 a 360 kB comprimido. Medición con la sala: 329.1 kB (sin la sala, 289.3 kB). El tope se
-  sigue midiendo en cada compilación (`scripts/visor-peso.mjs`) y existe para detectar código de la app que entra al
+- El publicado ofrece además Ordenar y Orden original, el reparto entre gráfico y tabla, "Mismo gráfico comparado" y
+  la esfera de esquina. Ninguno se guarda en una escena ni viaja en la dirección: el hilo de pasos vive en memoria,
+  como en la app. Los menús de la sala (esfera, "Más", opción) no son paneles direccionables: viven dentro del panel
+  Presentar, y el visor no usa el enrutador de la app.
+- El paquete sigue en `paquete/v1` y gana dos campos, que un visor anterior ignora: `sin_respuesta_en_cruce`
+  `{variable, casos, estado, motivo}` en todo resultado de un cruce (casos sin ponderar; en protección estricta va
+  protegido con la regla de las celdas) y `base_datos`, como código, en cada entrada de `categorias_de_comparar`. Sin
+  el campo, el visor no escribe la nota de casos sin respuesta. En protección estricta ningún aviso debe publicar el
+  número que el campo oculta. Quedan fuera, porque pedirían ampliar más el paquete: "Frente al total" en un estado
+  filtrado y comparar con un filtro puesto.
+- Precisión: las rutas del tablero y el paquete escriben los números con 15 cifras significativas
+  (`TABLERO_JSON_DIGITOS`). El redondeo se hace una sola vez, al mostrar.
+- El visor puede guardar en el navegador del lector preferencias de interfaz (hoy, dónde van los controles de
+  Presentar). Nunca guarda datos del tablero y funciona igual si el navegador no deja guardar.
+- Tope del visor: sube de 300 a 360 kB comprimido. Mediciones: 329.1 kB al subir el tope (sin la sala, 289.3 kB) y
+  338.5 kB en `cc2fc0092`. Se mide en `pnpm build` y en el CI de cada push (`scripts/visor-peso.mjs`) y existe para detectar código de la app que entra al
   visor sin servirle, no para limitar lo que el lector puede hacer; el archivo HTML único pesa con el visor cerca de
   1 MB antes de los datos, lejos de su aviso de 10 MB.
 
