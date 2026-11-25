@@ -7,7 +7,8 @@
  * - Una pregunta del filtro cuyas opciones están todas apagadas queda apagada con la misma causa.
  * - Una ficha cuya lista no ofrece nada queda apagada con la causa de lo que falta.
  * - "Al lado" trae, en lugar de una pregunta nueva (que pediría cifras al motor), los gráficos de la página de la escena:
- *   viajan con sus cifras.
+ *   viajan con sus cifras. Los de la escena también se preguntan.
+ * - Un paquete sin índice no dice qué filtros viajan: no ofrece ninguno.
  * - "Frente al total" pide al motor la raya y la diferencia: no viene en el paquete.
  *
  * Archivo puro: lo prueba `vivoDelPaquete.test.ts`.
@@ -23,7 +24,7 @@ import type { Escena } from "../features/dashboard/tablero/modelo/tipos";
 import { CAUSA_SIN_OTRO, sinTarjetaDe, type FichaDeFoco } from "../features/dashboard/tablero/vista/fichas/modeloDeFichas";
 import { CAUSA_COMPARACION, CAUSA_CUATRO_GRAFICOS, CAUSA_PAGINA, type AccionDelMenu, type HechoDelMenu, type ModeloDelMenu } from "../features/dashboard/tablero/vista/opcion/modeloDelMenu";
 import { tituloEnteroDelBloque } from "./preguntasDelPaquete";
-import { CAUSA_TOTAL_PUBLICADO, causaDeLaFalta, faltaDeLaEscena, type CatalogoDelPaquete } from "./catalogoDelPaquete";
+import { CAUSA_FILTRO_PUBLICADO, CAUSA_TOTAL_PUBLICADO, causaDeLaFalta, faltaDeLaEscena, type CatalogoDelPaquete } from "./catalogoDelPaquete";
 
 /** Por qué el paquete no trae lo que hace una acción, o `null` si lo trae. */
 export type CausaDelPaquete = (h: HechoDelMenu) => string | null;
@@ -36,6 +37,8 @@ export type CausaDelPaquete = (h: HechoDelMenu) => string | null;
 export function causaDelPaquete(ctx: ContextoEnVivo, escena: Escena, catalogo: CatalogoDelPaquete, opciones: OpcionesDeEscena, disposicion: Disposicion): CausaDelPaquete {
   return (h) => {
     if (h.tipo !== "estado") return null;
+    // Sin índice no se sabe qué filtros viajan: no se ofrece ninguno (revisión metodológica, F9).
+    if (catalogo.archivos === null && h.estado.filtro.length > 0) return CAUSA_FILTRO_PUBLICADO;
     const v = escenaDelPaso(ctx, escena, { disposicion: h.disposicion ?? disposicion, condiciones: h.estado, comparacion: null }, 1);
     if (v.paso.condiciones.conTotal && v.totales.some((t) => t.causa === null && !t.siempre)) return CAUSA_TOTAL_PUBLICADO;
     const falta = faltaDeLaEscena(catalogo, resolverEscena(v.tablero, v.recorrido, v.escena, opciones));
@@ -110,7 +113,8 @@ export function fichasDelPaquete(fichas: readonly FichaDeFoco[], e: EntradaDeFic
       const aviso = traer === "lleno" ? CAUSA_CUATRO_GRAFICOS : traer === "pagina" ? CAUSA_PAGINA : traer === "comparacion" ? CAUSA_COMPARACION : null;
       const lista = (): ModeloDelMenu => {
         const m = deLaApp();
-        const escena = m.grupos.filter((g) => g.clave === "escena");
+        // Los gráficos de la escena también se preguntan: con este filtro pueden no viajar.
+        const escena = listaDelPaquete({ ...m, grupos: m.grupos.filter((g) => g.clave === "escena") }, e.causaDe).grupos;
         const traibles = aviso ? [] : traiblesDeLaPagina(e);
         const otros = { clave: "otros", rotulo: escena.length ? "Otros gráficos" : undefined, aviso, acciones: traibles };
         return { ...m, grupos: [...escena, ...(traibles.length || aviso ? [otros] : [])] };

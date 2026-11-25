@@ -25,7 +25,9 @@ export function cajaDeLaSala(sala: HTMLElement): Caja | null {
   const c = sala.querySelector(".tb-pres-caja")?.getBoundingClientRect();
   if (!c || !visible(c)) return null;
   const s = sala.getBoundingClientRect();
-  const barra = sala.querySelector(".tb-pres-ctl")?.getBoundingClientRect();
+  // Con la esfera de esquina no hay barra que dejar libre: su botón es un obstáculo más.
+  const ctl = sala.querySelector(".tb-pres-ctl");
+  const barra = ctl && !ctl.querySelector(".tb-sala-esquina") ? ctl.getBoundingClientRect() : undefined;
   // El aire de la sala alrededor de la caja también vale (como en el prototipo), hasta 4 px del borde.
   const arriba = Math.max(s.top + 4, c.top - 12);
   const abajo = barra && visible(barra) ? Math.min(s.bottom - 4, barra.top - 6) : Math.min(s.bottom - 4, c.bottom + 12);

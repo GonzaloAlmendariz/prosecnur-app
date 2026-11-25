@@ -7,10 +7,16 @@
  * "Retomar" (el gráfico en foco existe en los dos); "Preguntar", "Respuestas" y "Guardar" solo con `alGuardar`, que solo
  * trae la app. Lo demás es lo mismo, en el mismo lugar y con los mismos estilos (`sala.css`).
  *
+ * Los controles pueden ir en la barra o en una esfera de esquina (prototipo aprobado, "barra y esfera de esquina"; fila
+ * 3.31 del inventario): "Controles en esfera" del menú "Más" deja solo un botón "+" en la esquina, que abre los mismos
+ * controles en arco (`esfera/MenuDeEsfera.tsx`); "Controles en barra", entre ellos, vuelve a la barra. La elección se
+ * recuerda en el navegador (`controlesDeSala.ts`).
+ *
  * Solo dibuja: los mandos son de Presentar y lo hecho en vivo, de su control.
  */
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import {
   ArrowLeft,
   Bookmark,
@@ -28,15 +34,23 @@ import {
   Moon,
   MoreHorizontal,
   MousePointer2,
+  Plus,
   Redo2,
+  SlidersHorizontal,
   Undo2,
   X,
 } from "../../../../vendor/lucide-react";
 import type { ControlDelVivo, MandosDePresentar } from "../escenas/fuente";
+import { useControlesDeSala } from "./controlesDeSala";
+import { MenuDeEsfera } from "./esfera/MenuDeEsfera";
+import type { AccionDeEsfera, AperturaDeEsfera, IconoDeEsfera, MotivoDeCierre } from "./esfera/tiposDeLaEsfera";
 import { MenuDeMas, type AccionDeMas } from "./MenuDeMas";
 
 export const SOLO_EN_EL_GUION = "Solo en el guion.";
 export const SOLO_CON_LA_ESCENA = "Solo con la escena completa.";
+export const CONTROLES_DE_LA_PRESENTACION = "Controles de la presentación";
+export const CONTROLES_EN_ESFERA = "Controles en esfera";
+export const CONTROLES_EN_BARRA = "Controles en barra";
 
 /**
  * Lo hecho sobre la escena: el gráfico en foco con su hilo (la app y el tablero publicado) y, solo en la app, "Preguntar",
@@ -59,10 +73,13 @@ export type BarraDeSalaProps = {
   alMas: (abierto: boolean) => void;
   /** Ausente en el tablero publicado. */
   vivo?: EnVivoDeLaSala;
+  /** La sala: donde se abre la esfera de esquina. Sin ella, la que contiene la barra. */
+  sala?: HTMLElement | null;
 };
 
-export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo }: BarraDeSalaProps) {
+export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo, sala = null }: BarraDeSalaProps) {
   const botonMas = useRef<HTMLButtonElement | null>(null);
+  const [controles, ponerControles] = useControlesDeSala();
   const c = vivo?.control ?? null;
   const nivel = c?.exploracion.nivel ?? "guion";
   const guion = nivel === "guion";
@@ -77,6 +94,8 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo }: BarraDeSal
     { clave: "negro", texto: "Pantalla en negro", Icono: Moon, tecla: "B", causa: null, hacer: alNegro },
   ];
   const volver = !guion;
+  if (controles === "esfera") return <EsferaDeEsquina mandos={m} alNegro={alNegro} vivo={vivo} sala={sala} mas={acciones.filter((a) => a.clave !== "negro")} alBarra={() => ponerControles("barra")} />;
+  const conEsfera: AccionDeMas = { clave: "controles", texto: CONTROLES_EN_ESFERA, Icono: SlidersHorizontal, causa: null, pulsada: false, hacer: () => ponerControles("esfera") };
   return (
     <>
       {/* Todos los grupos de botones miden lo mismo en cada nivel: nada se mueve bajo el puntero. */}
@@ -136,7 +155,7 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo }: BarraDeSal
         </button>
         {mas ? (
           <MenuDeMas
-            acciones={acciones}
+            acciones={[...acciones, conEsfera]}
             alCerrar={(devolver) => {
               alMas(false);
               if (devolver) botonMas.current?.focus({ preventScroll: true });
@@ -187,6 +206,88 @@ export function BarraDeSala({ mandos: m, alNegro, mas, alMas, vivo }: BarraDeSal
           <i style={{ animationDuration: `${m.espera()}ms` }} />
         </span>
       ) : null}
+    </>
+  );
+}
+
+const ICONO_DE_MAS: Readonly<Record<string, IconoDeEsfera>> = { explorar: "explorar", mapa: "mapa", expositor: "lado", automatica: "automatica" };
+
+/** La esfera de esquina: un botón "+" abajo a la derecha que abre los controles de la barra en arco. */
+function EsferaDeEsquina({
+  mandos: m,
+  alNegro,
+  vivo,
+  sala,
+  mas,
+  alBarra,
+}: {
+  mandos: MandosDePresentar;
+  alNegro: () => void;
+  vivo: EnVivoDeLaSala | undefined;
+  sala: HTMLElement | null;
+  mas: readonly AccionDeMas[];
+  alBarra: () => void;
+}) {
+  const boton = useRef<HTMLButtonElement | null>(null);
+  const [apertura, setApertura] = useState<AperturaDeEsfera | null>(null);
+  const c = vivo?.control ?? null;
+  const nivel = c?.exploracion.nivel ?? "guion";
+  const guion = nivel === "guion";
+  const guardar = vivo?.alGuardar ?? null;
+  const donde = (): HTMLElement | null => sala ?? boton.current?.closest<HTMLElement>(".tb-pres") ?? null;
+  const acciones = (): AccionDeEsfera[] => [
+    // Fuera del guion, Anterior es Paso atrás (ya está entre las del hilo) y Siguiente vuelve al guion.
+    ...(guion || !c ? [{ id: "anterior", rotulo: "Escena anterior", icono: "anterior" as const, causa: m.indice === 0 && !m.fin ? "Es la primera escena." : null, hacer: () => m.anterior() }] : []),
+    { id: "siguiente", rotulo: guion ? "Escena siguiente" : "Volver al guion", icono: "siguiente", causa: guion && m.fin ? "Es el final del recorrido." : null, hacer: () => (guion || !c ? m.siguiente() : c.exploracion.volverAlGuion()) },
+    ...(c
+      ? [
+          { id: "atras", rotulo: "Paso atrás", icono: "atras" as const, causa: c.exploracion.puede.atras ? null : "No hay pasos anteriores.", hacer: () => void c.exploracion.atras() },
+          { id: "rehacer", rotulo: "Rehacer", icono: "rehacer" as const, causa: !m.fin && c.exploracion.puede.rehacer ? null : "No hay pasos que rehacer.", hacer: () => c.exploracion.rehacer() },
+        ]
+      : []),
+    ...(c && guardar
+      ? [
+          { id: "preguntar", rotulo: "Preguntar", icono: "preguntar" as const, causa: m.fin || !c.disponible ? "Esta escena no responde en vivo." : null, hacer: () => c.abrirBuscador() },
+          { id: "guardar", rotulo: "Guardar como escena", icono: "guardar" as const, causa: guion ? "Solo fuera del guion." : (c.causaSinGuardar ?? null), hacer: guardar },
+        ]
+      : []),
+    { id: "escenas", rotulo: "Escenas", icono: "escenas", hacer: () => m.alternarRejilla() },
+    { id: "completa", rotulo: "Pantalla completa", icono: "completa", hacer: m.alternarPantallaCompleta },
+    { id: "negro", rotulo: "Pantalla en negro", icono: "negro", hacer: alNegro },
+    { id: "atajos", rotulo: "Atajos", icono: "atajos", hacer: () => m.alternarAtajos() },
+    // Lo de "Más" de la barra, en su propio segundo nivel.
+    { id: "mas-de-la-barra", rotulo: "Más", icono: "mas", sub: () => mas.map((a): AccionDeEsfera => ({ id: `mas:${a.clave}`, rotulo: a.texto, icono: ICONO_DE_MAS[a.clave] ?? "punto", causa: a.causa, ...(a.pulsada !== undefined ? { marcada: a.pulsada } : {}), hacer: a.hacer })) },
+    { id: "controles", rotulo: CONTROLES_EN_BARRA, icono: "controles", hacer: alBarra },
+    { id: "terminar", rotulo: "Terminar la presentación", icono: "terminar", hacer: m.terminar },
+  ];
+  const abrir = () => {
+    const s = donde();
+    const b = boton.current?.getBoundingClientRect();
+    if (!s || !b) return;
+    const r = s.getBoundingClientRect();
+    setApertura({ x: b.left + b.width / 2, y: b.top + b.height / 2, caja: { x: r.left + 4, y: r.top + 4, w: r.width - 8, h: r.height - 8 }, obstaculos: [], titulo: CONTROLES_DE_LA_PRESENTACION, esquina: "abajo-derecha", tactil: s.hasAttribute("data-tactil") });
+  };
+  const alCerrar = (motivo: MotivoDeCierre) => {
+    setApertura(null);
+    if (motivo === "esc" || motivo === "esfera") boton.current?.focus({ preventScroll: true });
+  };
+  const s = apertura ? donde() : null;
+  return (
+    <>
+      <button
+        ref={boton}
+        type="button"
+        className="tb-pres-b tb-sala-esquina"
+        aria-label={CONTROLES_DE_LA_PRESENTACION}
+        aria-haspopup="menu"
+        aria-expanded={apertura !== null}
+        title={CONTROLES_DE_LA_PRESENTACION}
+        data-oculto={apertura ? "" : undefined}
+        onClick={() => (apertura ? setApertura(null) : abrir())}
+      >
+        <Plus size={22} aria-hidden="true" />
+      </button>
+      {apertura && s ? createPortal(<MenuDeEsfera apertura={apertura} acciones={acciones()} movimientoReducido={false} alCerrar={alCerrar} />, s) : null}
     </>
   );
 }

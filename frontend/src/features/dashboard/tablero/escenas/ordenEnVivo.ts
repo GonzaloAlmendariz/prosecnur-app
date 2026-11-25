@@ -41,7 +41,8 @@ export function motivoSinOrdenar(b: Pick<Bloque, "tipo" | "consulta" | "aspecto"
   if (!ORDENABLES.has(b.tipo) || b.consulta.variables.length !== 1) return CAUSA_ORDEN_TIPO;
   if (leerFormato(b.aspecto).orden === "mayor") return CAUSA_ORDEN_YA;
   if (pregunta?.ordinal) return CAUSA_ORDEN_ESCALA;
-  if (pregunta && pregunta.opciones.length < 2) return CAUSA_ORDEN_UNA_RESPUESTA;
+  // Sin opciones conocidas (una pregunta del tablero publicado que no trae su lista) no se sabe: se decide por el tipo.
+  if (pregunta && pregunta.opciones.length === 1) return CAUSA_ORDEN_UNA_RESPUESTA;
   return null;
 }
 

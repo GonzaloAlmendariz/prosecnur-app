@@ -320,3 +320,21 @@ describe("lo que un paso tiene puesto", () => {
     expect(condicionesDelPaso(con({ filtro: [{ variable: "seg", codigo: "4" }, MUJER] }, relacion("4")), n)).toEqual(["P sexo: op 2"]);
   });
 });
+
+describe("el reparto entre gráfico y tabla en el hilo", () => {
+  const n: NombresDelHilo = { grafico: (k) => k, pregunta: (v) => `P ${v}`, opcion: (_v, c) => `op ${c}`, grupo: () => null };
+  const comparando = (reparto?: "grafico" | "ambos" | "tabla") => con({ comparar: "sexo", ...(reparto ? { reparto } : {}) }, foco("u~a"));
+  it("es un paso con su nombre, se deshace y otro reparto reemplaza al anterior", () => {
+    const h = varios(comparando(), comparando("tabla"));
+    expect(pasosDelHilo(h, n).map((p) => p.texto)).toEqual(["Por p sexo", "Solo tabla"]);
+    const otro = poner(h, comparando("grafico"));
+    expect(otro.pasos).toHaveLength(h.pasos.length);
+    expect(rotuloDelCambio(comparando("tabla"), comparando("ambos"), n)).toBe("Gráfico y tabla");
+    expect(pasoActual(pasoAtras(h)).condiciones.reparto ?? null).toBeNull();
+  });
+  it("se conserva al comparar por otra pregunta y se dice en lo que el paso tiene puesto", () => {
+    const c = con({ comparar: "nivel", reparto: "tabla" }, foco("u~a"));
+    expect(condicionesDelPaso(c, n)).toEqual(["Por p nivel", "Solo tabla"]);
+    expect(mismoPaso(comparando("tabla"), comparando())).toBe(false);
+  });
+});

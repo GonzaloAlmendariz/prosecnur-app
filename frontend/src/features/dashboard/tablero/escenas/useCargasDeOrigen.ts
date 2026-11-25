@@ -56,7 +56,14 @@ export type ComparacionPublicada = {
 };
 
 /** Los grupos de la pregunta de comparar con un corte, como los contó el motor al publicar (`categorias_de_comparar`). */
-export type CategoriasDeComparar = { comparar: string; corte: Filtro[]; categorias: GrupoEnumerado[] };
+/**
+ * Los grupos de una pregunta de comparar con un corte, en una base (`base_datos`, el código de la base). Un paquete
+ * anterior no trae la base: se buscan sin ella.
+ */
+export type CategoriasDeComparar = { comparar: string; base_datos?: string | null; corte: Filtro[]; categorias: GrupoEnumerado[] };
+
+/** ¿Los grupos guardados son de esta base? Sin la base de un lado (paquete anterior o pedido sin base), sí. */
+export const deLaBase = (c: Pick<CategoriasDeComparar, "base_datos">, base: string | null | undefined): boolean => !c.base_datos || !base || c.base_datos === base;
 
 export interface OrigenDeRecorridos {
   resultadosDePropios(recorrido: string, pagina: Pagina, filtro: FiltroActivo, senal?: AbortSignal): Promise<PropiosLeidos>;
@@ -302,8 +309,8 @@ export function crearUseCargasDeOrigen(origen: OrigenDeEscenas, recorrido: Recor
 // --- Los grupos de la pregunta de comparar en el paquete ------------------------------------------------------
 
 /** Los grupos de una pregunta con un corte en las listas de una escena: `undefined` si no los trae con ese corte. */
-export function gruposPublicados(lista: readonly CategoriasDeComparar[], variable: string, corte: readonly Filtro[]): GrupoEnumerado[] | undefined {
-  return lista.find((c) => c.comparar === variable && mismoCorte(c.corte, corte))?.categorias;
+export function gruposPublicados(lista: readonly CategoriasDeComparar[], variable: string, corte: readonly Filtro[], base: string | null = null): GrupoEnumerado[] | undefined {
+  return lista.find((c) => c.comparar === variable && deLaBase(c, base) && mismoCorte(c.corte, corte))?.categorias;
 }
 
 type ArchivosDeGrupos = Readonly<Record<string, readonly CategoriasDeComparar[] | null>>;
@@ -336,7 +343,7 @@ export function useGruposDeOrigen(origen: OrigenDeEscenas, recorrido: RecorridoD
     [origen, recorrido],
   );
   const gruposDe = useCallback<GruposDe>(
-    (variable, corte, _base, escena) => {
+    (variable, corte, base, escena) => {
       if (!escena) return null;
       if (!(escena in leidos.grupos)) {
         pedir(escena);
@@ -344,15 +351,17 @@ export function useGruposDeOrigen(origen: OrigenDeEscenas, recorrido: RecorridoD
       }
       const lista = leidos.grupos[escena];
       if (!lista) return null;
-      return gruposPublicados(lista, variable, corte) ?? (lista.some((c) => c.comparar === variable) ? FUERA_DEL_CORTE : null);
+      return gruposPublicados(lista, variable, corte, base) ?? (lista.some((c) => c.comparar === variable && deLaBase(c, base)) ? FUERA_DEL_CORTE : null);
     },
     [leidos.grupos, pedir],
   );
   const panelesPublicados = useCallback(
-    (o: Omit<OrigenDeLaParte, "parte">): boolean | undefined => {
+    (o: Omit<OrigenDeLaParte, "parte">, corte?: readonly Filtro[]): boolean | undefined => {
       const lista = leidos.partes[o.escena];
       if (!lista) return undefined;
-      const suyas = lista.filter((c) => c.bloque === o.bloque && c.lado === o.lado && c.comparar === o.comparar);
+      // Solo la guardada con este corte dice cómo viaja (revisión metodológica, F7).
+      const conCorte = (c: ComparacionPublicada) => corte === undefined || mismoCorte(c.corte, corte) || mismoCorte(sinLaDeComparar(c.corte, o.comparar), sinLaDeComparar(corte, o.comparar));
+      const suyas = lista.filter((c) => c.bloque === o.bloque && c.lado === o.lado && c.comparar === o.comparar && conCorte(c));
       if (suyas.some((c) => c.via === "grupos")) return true;
       if (suyas.some((c) => c.via === "sustitucion")) return false;
       return undefined;

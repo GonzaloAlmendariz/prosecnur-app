@@ -2,7 +2,8 @@
  * Fila de fichas de condición del marco de un gráfico en foco (diseño, secciones 3 y 6; prototipo, `fichas.js` y `5-foco.css`).
  * Cada ficha es estado y mando: abre su lista o se conmuta. Apagada, dice su causa al pulsarla.
  *
- * Comparando, junto a "Comparar por" van la forma y los grupos del gráfico comparado (`FichasDeComparado.tsx`, "Ver como").
+ * Comparando, junto a "Comparar por" van la forma y los grupos del gráfico comparado (`FichasDeComparado.tsx`, "Ver como"),
+ * y al final de la fila el reparto entre gráfico y tabla (Gráfico, Ambos, Tabla).
  *
  * Si los valores no caben, "Otro filtro" y "Al lado" quedan en su icono, con su nombre al pasar el puntero o enfocarlas; si
  * ni así caben, también la forma y los grupos. Sin
@@ -12,7 +13,7 @@
 
 import { Fragment, useLayoutEffect, useRef } from "react";
 import { ArrowLeftRight, ChevronDown, Columns2, Filter, Plus, Sigma } from "../../../../../vendor/lucide-react";
-import { FichasDeComparado, useClaveEnFoco } from "./FichasDeComparado";
+import { FichasDeComparado, RepartoDeComparado, useClaveEnFoco } from "./FichasDeComparado";
 import type { FichaDeFoco, IconoDeFicha } from "./modeloDeFichas";
 import "./fichas.css";
 
@@ -79,6 +80,7 @@ export function FichasDeFoco({ fichas, abierta, alPulsar }: FichasDeFocoProps) {
           </Fragment>
         );
       })}
+      <RepartoDeComparado clave={claveComparada} />
     </div>
   );
 }

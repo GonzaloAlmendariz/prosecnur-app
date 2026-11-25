@@ -213,3 +213,47 @@
     display: none;
   }
 }
+
+/* Esfera de esquina (prototipo, `.esf-boton`): sin la barra, solo un botón "+" abajo a la derecha que abre los controles
+   en arco. Es la misma esfera que la del gráfico: el mismo acento, la misma sombra y el mismo tamaño táctil. */
+.tb-pres-ctl.is-sala:has(> .tb-sala-esquina) {
+  left: auto;
+  right: var(--pulso-space-5);
+  height: auto;
+  padding: 0;
+  transform: none;
+  background: none;
+  box-shadow: none;
+  backdrop-filter: none;
+}
+
+.tb-pres-ctl.is-sala .tb-pres-b.tb-sala-esquina {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border-radius: 50%;
+  background: var(--pulso-module-dashboard);
+  color: var(--pulso-surface);
+  box-shadow: 0 10px 28px -10px color-mix(in srgb, black 70%, transparent);
+  transition: transform var(--motion-dur-press) var(--motion-ease-out);
+}
+
+.tb-pres-ctl.is-sala .tb-pres-b.tb-sala-esquina:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--pulso-module-dashboard) 88%, var(--pulso-surface));
+}
+
+.tb-pres-ctl.is-sala .tb-pres-b.tb-sala-esquina:active {
+  transform: scale(var(--mov-press, 0.97));
+}
+
+/* Abierta, la esfera ocupa su lugar: el botón no se ve debajo. */
+.tb-pres-ctl.is-sala .tb-pres-b.tb-sala-esquina[data-oculto] {
+  visibility: hidden;
+}
+
+@media (max-width: 1199px) {
+  .tb-pres-ctl.is-sala:has(> .tb-sala-esquina) {
+    right: 14px;
+    bottom: 12px;
+  }
+}

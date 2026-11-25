@@ -13,6 +13,9 @@
  * valor que se ve hacia el nuevo. Solo mira cambios de texto en su sitio (la misma cifra con otro valor): un bloque que
  * entra o se vuelve a dibujar entero no cuenta. Con el movimiento reducido no hace nada.
  *
+ * Solo cuenta entre dos textos de la misma unidad: de "12 casos" a "45.2 %" cambia de una vez, porque una cifra
+ * intermedia como "12.0 %" mezclaría casos con porcentaje (revisión metodológica del 2026-11-25, F5).
+ *
  * Ninguna cifra se calcula: los valores intermedios son movimiento entre dos cifras publicadas por el motor.
  *
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
@@ -40,6 +43,23 @@ export function cifraDelTexto(texto: string): { valor: number; inicio: number; f
 }
 
 /**
+ * La unidad de una cifra escrita: la primera palabra o signo después del número ("%", "casos"), sin el plural, para que
+ * "1 caso" y "12 casos" sean la misma unidad. Sin nada después, la unidad vacía.
+ */
+export function unidadDelTexto(texto: string): string | null {
+  const c = cifraDelTexto(texto);
+  if (!c) return null;
+  const despues = texto.slice(c.fin).trim().split(/\s+/)[0] ?? "";
+  return despues.toLocaleLowerCase("es").replace(/(?<=\p{L})e?s$/u, "");
+}
+
+/** ¿Las dos cifras se escriben en la misma unidad? Solo entonces se cuenta de una a la otra. */
+export const mismaUnidad = (antes: string, ahora: string): boolean => {
+  const a = unidadDelTexto(antes);
+  return a !== null && a === unidadDelTexto(ahora);
+};
+
+/**
  * El texto nuevo con su cifra cambiada por `valor`, escrita con los mismos decimales y separador de miles. `miles` fuerza
  * el separador: una base que cuenta de 1,283 a 224 pasa por 1,267 y no por 1267.
  */
@@ -56,7 +76,7 @@ export function textoConCifra(texto: string, valor: number, miles = false): stri
 export type CambioDeCifra = { nodo: Text; antes: string; ahora: string };
 
 /** Cuenta en curso por nodo: el cuadro pedido y el valor que se ve. */
-const enCurso = new WeakMap<Text, { cuadro: number; mostrado: number }>();
+const enCurso = new WeakMap<Text, { cuadro: number; mostrado: number; texto?: string }>();
 /**
  * Escrituras de la propia cuenta que el observador todavía no vio, por nodo. Lo demás lo escribió React, aunque el texto sea
  * el mismo que la cuenta acababa de poner: comparar textos dejaba la cuenta anterior corriendo hacia una cifra vieja.
@@ -90,6 +110,11 @@ export function contarHastaElNuevo(c: CambioDeCifra, duracion = DURACION_DE_LA_C
   if (previa) cancelAnimationFrame(previa.cuadro);
   const desde = previa ? previa.mostrado : cifraDelTexto(c.antes)?.valor ?? null;
   const hasta = cifraDelTexto(c.ahora)?.valor ?? null;
+  // De otra unidad no se cuenta: el texto nuevo queda como lo escribió React.
+  if (!mismaUnidad(previa ? (previa.texto ?? c.antes) : c.antes, c.ahora)) {
+    enCurso.delete(c.nodo);
+    return;
+  }
   if (desde === null || hasta === null || !deberiaContar(desde, hasta, false) || typeof requestAnimationFrame !== "function") {
     enCurso.delete(c.nodo);
     return;
@@ -97,7 +122,7 @@ export function contarHastaElNuevo(c: CambioDeCifra, duracion = DURACION_DE_LA_C
   const final = c.ahora;
   const miles = (cifraDelTexto(c.antes)?.miles ?? false) || (cifraDelTexto(c.ahora)?.miles ?? false);
   const inicio = typeof performance !== "undefined" ? performance.now() : Date.now();
-  const estado = { cuadro: 0, mostrado: desde };
+  const estado: { cuadro: number; mostrado: number; texto?: string } = { cuadro: 0, mostrado: desde, texto: final };
   enCurso.set(c.nodo, estado);
   escribir(c.nodo, textoConCifra(final, desde, miles));
   const paso = (ahora: number) => {

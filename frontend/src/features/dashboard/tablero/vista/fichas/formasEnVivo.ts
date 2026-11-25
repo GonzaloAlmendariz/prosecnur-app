@@ -7,12 +7,15 @@
  * - `ofertas` e `informar`: lo que cada gráfico comparado dice de sí (su forma, su contexto, sus grupos), que solo él
  *   sabe con sus cifras a la vista (`BloqueDeEscena.tsx`).
  * - `foco`: las claves de los gráficos en foco; con ellas, las fichas van en la fila del foco y no sobre el gráfico.
+ * - `reparto`: el reparto entre gráfico y tabla del paso que se ve, si la sala lo lleva (entra al hilo); `null`, lo
+ *   guarda cada gráfico.
  *
  * Lo provee `Escenario.tsx`; la capa que sale y las miniaturas quedan fuera. Sin store, sin `src/lib`, `src/api` ni
  * `src/components`.
  */
 
 import { createContext } from "react";
+import type { RepartoDeLaFuente } from "../../escenas/fuente";
 import type { EleccionDeForma, OfertaDeForma } from "./modeloDeForma";
 
 export type FormasEnVivo = {
@@ -21,6 +24,7 @@ export type FormasEnVivo = {
   ofertas: Readonly<Record<string, OfertaDeForma>>;
   informar: (clave: string, oferta: OfertaDeForma | null) => void;
   foco: readonly string[] | null;
+  reparto?: RepartoDeLaFuente | null;
 };
 
 export const ContextoDeFormas = createContext<FormasEnVivo | null>(null);

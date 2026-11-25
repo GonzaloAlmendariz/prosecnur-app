@@ -20,8 +20,42 @@
  */
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react";
-import { ArrowLeftRight, BarChartHorizontal, Bookmark, ChevronLeft, Circle, Columns2, Filter, LayoutGrid, MoreHorizontal, PencilLine, Plus, RotateCcw, Sigma, Square, X } from "../../../../../vendor/lucide-react";
-import { colocarOAgrupar, medidas, ROTULO_MAS, type Colocacion, type MedirTexto, type Puesto } from "./posicionDeLaEsfera";
+import {
+  ArrowDownNarrowWide,
+  ArrowLeft,
+  ArrowLeftRight,
+  BarChartHorizontal,
+  Bookmark,
+  ChevronLeft,
+  ChevronRight,
+  Circle,
+  CircleHelp,
+  Clock,
+  Columns2,
+  Filter,
+  GitCompare,
+  Home,
+  Keyboard,
+  LayoutGrid,
+  Map as IconoMapa,
+  Maximize2,
+  Moon,
+  MoreHorizontal,
+  MousePointer2,
+  PanelLeft,
+  PencilLine,
+  Plus,
+  Redo2,
+  RotateCcw,
+  Sigma,
+  SlidersHorizontal,
+  Square,
+  Table2,
+  Undo2,
+  X,
+} from "../../../../../vendor/lucide-react";
+import { lugarDeLaPista } from "./pistaDeLaEsfera";
+import { colocarOAgrupar, medidas, ROTULO_MAS, type Caja, type Colocacion, type MedirTexto, type Puesto } from "./posicionDeLaEsfera";
 import type { AccionDeEsfera, AperturaDeEsfera, IconoDeEsfera, MotivoDeCierre } from "./tiposDeLaEsfera";
 import "./esfera.css";
 
@@ -42,6 +76,26 @@ const ICONOS: Readonly<Record<IconoDeEsfera, Icono>> = {
   mas: MoreHorizontal,
   grafico: BarChartHorizontal,
   punto: Circle,
+  ordenar: ArrowDownNarrowWide,
+  reparto: PanelLeft,
+  tabla: Table2,
+  diferencias: GitCompare,
+  anterior: ChevronLeft,
+  siguiente: ChevronRight,
+  inicio: Home,
+  atras: Undo2,
+  rehacer: Redo2,
+  escenas: LayoutGrid,
+  completa: Maximize2,
+  negro: Moon,
+  atajos: Keyboard,
+  guion: ArrowLeft,
+  terminar: X,
+  controles: SlidersHorizontal,
+  preguntar: CircleHelp,
+  mapa: IconoMapa,
+  automatica: Clock,
+  explorar: MousePointer2,
 };
 
 /** Tiempos del prototipo que la app no tiene como token: el escalonado y el pulso. */
@@ -103,7 +157,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
   const [salientes, setSalientes] = useState<Saliente[]>([]);
   const [cerrando, setCerrando] = useState(false);
   const [origen, setOrigen] = useState<{ x: number; y: number } | null>(null);
-  const [pista, setPista] = useState<{ texto: string; x: number; y: number; arriba: boolean } | null>(null);
+  const [pista, setPista] = useState<{ texto: string; id: string; arriba: boolean } | null>(null);
   /** A quién se enfoca al dibujar el nivel: el primero o la herramienta de la que se volvió. */
   const enfocarAl = useRef<string | null>(null);
   const cerrandoRef = useRef(false);
@@ -127,7 +181,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
   // El lugar de cada herramienta; con "Más" si no caben.
   const { colocacion, lista } = useMemo((): { colocacion: Colocacion | null; lista: readonly AccionDeEsfera[] } => {
     if (!lista0.length) return { colocacion: null, lista: lista0 };
-    const q = colocarOAgrupar({ centro: { x: apertura.x, y: apertura.y }, items: lista0.map((a) => ({ rotulo: a.rotulo })), caja: apertura.caja, obstaculos: apertura.obstaculos, ancho: medirCon(familia), esquina: apertura.esquina, ...M });
+    const q = colocarOAgrupar({ centro: { x: apertura.x, y: apertura.y }, items: lista0.map((a) => ({ rotulo: a.rotulo })), caja: apertura.caja, obstaculos: apertura.obstaculos, ancho: medirCon(familia), esquina: apertura.esquina, unAnillo: true, ...M });
     if (!q) return { colocacion: null, lista: lista0 };
     if (q.visibles >= lista0.length) return { colocacion: q, lista: lista0 };
     const resto = lista0.slice(q.visibles);
@@ -288,20 +342,28 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
     return undefined;
   };
 
-  // La causa de una apagada, junto a ella y del lado contrario a su nombre, dentro del contenedor.
-  const ver = (d: Dibujada) => setPista(d.a.causa ? { texto: d.a.causa, x: d.p.x, y: d.p.arriba ? d.p.y + (colocacion?.lado ?? 44) / 2 + 8 : d.p.y - (colocacion?.lado ?? 44) / 2 - 8, arriba: !d.p.arriba } : null);
+  // La causa de una apagada, junto a ella y del lado contrario a su nombre, sin tapar el nombre de otra herramienta.
+  const ver = (d: Dibujada) => setPista(d.a.causa ? { texto: d.a.causa, id: d.a.id, arriba: d.p.arriba } : null);
   const pistaRef = useRef<HTMLDivElement | null>(null);
   useLayoutEffect(() => {
     const el = pistaRef.current;
     if (!el || !pista) return;
-    const K = apertura.caja;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
-    const x = enCaja(pista.x - w / 2, K.x + 6, K.x + K.w - w - 6);
-    const y = enCaja(pista.arriba ? pista.y - h : pista.y, K.y + 4, K.y + K.h - h - 4);
-    el.style.left = `${x - ox}px`;
-    el.style.top = `${y - oy}px`;
-  }, [pista, apertura.caja, ox, oy]);
+    const caja = (r: DOMRect): Caja => ({ x: r.left, y: r.top, w: r.width, h: r.height });
+    const suya = nodos.current.get(`${gen}:${pista.id}`);
+    const circulo = suya?.querySelector(".tb-esf-circ")?.getBoundingClientRect();
+    if (!suya || !circulo) return;
+    const ocupados: Caja[] = [];
+    nodos.current.forEach((n, k) => {
+      if (!k.startsWith(`${gen}:`) || n === suya) return;
+      n.querySelectorAll(".tb-esf-circ, .tb-esf-nom > span").forEach((x) => ocupados.push(caja(x.getBoundingClientRect())));
+    });
+    suya.querySelectorAll(".tb-esf-nom > span").forEach((x) => ocupados.push(caja(x.getBoundingClientRect())));
+    const c = centroRef.current?.getBoundingClientRect();
+    if (c) ocupados.push(caja(c));
+    const p = lugarDeLaPista({ w: el.offsetWidth, h: el.offsetHeight }, caja(circulo), pista.arriba, apertura.caja, ocupados);
+    el.style.left = `${p.x - ox}px`;
+    el.style.top = `${p.y - oy}px`;
+  }, [pista, apertura.caja, ox, oy, gen]);
 
   // Un toque fuera la cierra y no hace nada más: el clic que le sigue no llega a nadie.
   useEffect(() => {

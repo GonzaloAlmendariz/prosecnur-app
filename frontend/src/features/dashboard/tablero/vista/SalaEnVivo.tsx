@@ -40,10 +40,12 @@ import { TarjetaDeDiferencias } from "../escenas/TarjetaDeDiferencias";
 import { unirRects, type Rect } from "./opcion/colocacion";
 import type { HechoDelMenu } from "./opcion/modeloDelMenu";
 import { MenuDeOpcion } from "./opcion/MenuDeOpcion";
+import type { RepartoEnVivo } from "../modelo/consultasEnVivo";
 import type { AccionDelBuscador } from "./accionesDelBuscador";
 import { BarraDeSala } from "./BarraDeSala";
 import type { BuscadorEnVivo } from "./BuscadorEnVivo";
 import { FichasDeFoco } from "./fichas/FichasDeFoco";
+import { condicionesDeLasFichas } from "./fichas/modeloDeFichas";
 import { HiloDePasos } from "./HiloDePasos";
 import { useEsferaDelFoco } from "./esfera/useEsferaDelFoco";
 import type { PanelDeRespuestas, RespuestasFinales } from "./respuestas/Respuestas";
@@ -183,6 +185,8 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     indice,
     movimientoReducido,
     guardar: () => guardarRef.current(),
+    preguntas: c.preguntas ?? null,
+    conDiferencias: deLaApp,
     antesDeAbrir: () => {
       control.current.cerrarMenu();
       setLista(null);
@@ -536,6 +540,22 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
     [focoVigente, ponerEnFoco, alLado, indice, pasos, volverAlGuion, irAlPaso, fichas, lista, alPulsarFicha],
   );
   const enfocables = useMemo(() => new Set(exploracion.enfocables), [exploracion.enfocables]);
+  // El reparto entre gráfico y tabla va en las condiciones del paso (entra al hilo y se deshace) mientras hay un gráfico a
+  // la vista; en la escena completa lo guarda cada gráfico.
+  const condiciones = useMemo(() => condicionesDeLasFichas(fichas), [fichas]);
+  const pedidoDeReparto = condiciones?.reparto ?? null;
+  const conReparto = condiciones !== null;
+  const fuenteDeLaSala = esfera.fuente;
+  const fuenteConReparto = useMemo(() => {
+    const formas = fuenteDeLaSala.formas;
+    if (!formas || !conReparto) return fuenteDeLaSala;
+    const elegir = (r: RepartoEnVivo) => {
+      const x = control.current.exploracion;
+      const cc = condicionesDeLasFichas(x.fichas);
+      if (cc && (cc.reparto ?? null) !== r) x.hacer({ tipo: "estado", estado: { ...cc, reparto: r } });
+    };
+    return { ...fuenteDeLaSala, formas: { ...formas, reparto: { pedido: pedidoDeReparto, elegir } } };
+  }, [fuenteDeLaSala, conReparto, pedidoDeReparto]);
   const ponerNegro = useCallback(() => setNegro(true), []);
 
   // La tarjeta abierta, en la columna lateral de la escena.
@@ -590,7 +610,7 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
   return (
     <>
       <Escenario
-        fuente={esfera.fuente}
+        fuente={fuenteConReparto}
         escenas={c.escenas}
         indice={indice}
         movimientoReducido={movimientoReducido}
@@ -662,7 +682,7 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
       <div className={`tb-vivo-aviso${c.mensaje ? " is-visible" : ""}${c.mensaje?.tipo === "error" ? " is-error" : ""}`} role="status" aria-live="polite">
         {c.mensaje?.texto ?? ""}
       </div>
-      {barra ? createPortal(<BarraDeSala mandos={mandos} alNegro={ponerNegro} mas={mas} alMas={setMas} vivo={deLaApp ? { control: c, alGuardar: () => guardar(), respuestas: panel, alRespuestas: setPanel } : { control: c }} />, barra) : null}
+      {barra ? createPortal(<BarraDeSala mandos={mandos} alNegro={ponerNegro} mas={mas} alMas={setMas} sala={sala} vivo={deLaApp ? { control: c, alGuardar: () => guardar(), respuestas: panel, alRespuestas: setPanel } : { control: c }} />, barra) : null}
       {piezas && ranuraFinal && c.respuestas.total > 0 ? createPortal(<piezas.RespuestasFinales lista={c.respuestas.listar()} alGuardar={guardarRespuestas} alAbrir={abrirRespuesta} />, ranuraFinal) : null}
       <p className="tb-pres-anuncio" aria-live="polite">{focoVigente?.titulo ?? ""}</p>
       {negro && sala ? createPortal(<div className="tb-pres-negro" role="status" aria-label="Pantalla en negro" />, sala) : null}

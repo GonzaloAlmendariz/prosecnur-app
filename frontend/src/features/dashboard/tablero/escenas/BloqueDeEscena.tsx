@@ -33,6 +33,7 @@ import { cifrasPorGrupo, indicadorDeLaCifra, type CifrasPorGrupo as Cifras } fro
 import { CifrasPorGrupo } from "../bloques/comparado/CifrasPorGrupo";
 import { CruceComparado } from "../bloques/comparado/CruceComparado";
 import { PuntosPorGrupo } from "../bloques/comparado/PuntosPorGrupo";
+import type { Reparto } from "../bloques/comparado/reparto/reparto";
 import { EstadoVacio } from "../bloques/estados";
 import { componenteDe } from "../bloques/registro";
 import { conRespaldo, FAMILIA, formaEnLaApp, type FormaComparada, type FormaDeComparar, type FormaDibujada, type FormasDeLaEscena, type TipoDeComparar } from "./formaComparada";
@@ -84,6 +85,12 @@ export type BloqueDeEscenaProps = {
    * devuelve el foco a él). `pregunta` es su nombre accesible.
    */
   aLaVista?: { pregunta: string } | null;
+  /**
+   * El reparto entre gráfico y tabla de un gráfico comparado de puntos o de lista, y cómo pedir otro. Sin ellos, el de la
+   * sala si lo lleva (`ContextoDeFormas`, `reparto`) y, si no, lo guarda el propio gráfico.
+   */
+  reparto?: Reparto | null;
+  alReparto?: (r: Reparto) => void;
   /** Comparado: la carga del gráfico sin comparar con el mismo filtro (`EntradaResuelta.total`). */
   cargaTotal?: CargaDeEscena | null;
   /** Forma común de los gráficos comparados de la escena, por familia (`formaDeLaEscena`); sin ella, la de cada uno. */
@@ -229,7 +236,27 @@ export function notasDelComparado(
 }
 
 /** El gráfico comparado en la forma que le toca. Cifras y lista sin su cifra no llegan aquí: pasan a su respaldo. */
-function ComparadoDibujado({ forma, props, listo: crudo, cifras, original, ancho, pregunta }: { forma: FormaDibujada; props: BloqueProps; listo: ComparadoListo; cifras: Cifras | null; original: Bloque; ancho: number; pregunta: string }) {
+function ComparadoDibujado({
+  forma,
+  props,
+  listo: crudo,
+  cifras,
+  original,
+  ancho,
+  pregunta,
+  reparto,
+  alReparto,
+}: {
+  forma: FormaDibujada;
+  props: BloqueProps;
+  listo: ComparadoListo;
+  cifras: Cifras | null;
+  original: Bloque;
+  ancho: number;
+  pregunta: string;
+  reparto?: Reparto | null;
+  alReparto?: (r: Reparto) => void;
+}) {
   const indicador = crudo.bateria && CON_INDICADOR.has(forma) ? crudo.bateria.notas : [];
   const avisos = [...crudo.r.avisos, ...(crudo.datos.resultadoTotal?.avisos ?? [])];
   const notas = notasDelComparado(crudo.datos, avisos, pregunta, indicador);
@@ -237,8 +264,9 @@ function ComparadoDibujado({ forma, props, listo: crudo, cifras, original, ancho
   const { datos, bateria } = listo;
   // En una batería, las cifras que se comparan son las de su indicador por pregunta.
   const r = bateria ? bateria.r : undefined;
-  if (forma === "puntos") return <PuntosPorGrupo {...props} datos={datos} r={r} />;
-  if (forma === "cifras" || forma === "lista") return cifras ? <CifrasPorGrupo {...props} datos={datos} cifras={cifras} original={original} forma={forma} /> : null;
+  const delReparto = reparto !== undefined ? { reparto, ...(alReparto ? { alReparto } : {}) } : {};
+  if (forma === "puntos") return <PuntosPorGrupo {...props} datos={datos} r={r} {...delReparto} />;
+  if (forma === "cifras" || forma === "lista") return cifras ? <CifrasPorGrupo {...props} datos={datos} cifras={cifras} original={original} forma={forma} {...delReparto} /> : null;
   if (forma === "donas") return <DonasPorGrupo {...props} datos={datos} ancho={ancho} />;
   if (forma === "tabla") return <TablaComparada {...props} datos={datos} r={r} />;
   if (forma === "superpuestas") return bateria ? <RadarSuperpuesto {...props} bateria={bateria} /> : null;
@@ -249,7 +277,7 @@ function ComparadoDibujado({ forma, props, listo: crudo, cifras, original, ancho
   return <CruceComparado {...props} datos={datos} forma={forma} r={r} />;
 }
 
-export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, marca = null, esperando = false, cargaTotal = null, formaComun = null, alFoco, enfocable = alFoco !== undefined, nombre = "", aLaVista = null }: BloqueDeEscenaProps) {
+export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, claveDeAnotacion, avisoSinBloque, oculto, prioridad, alOpcion, marca = null, esperando = false, cargaTotal = null, formaComun = null, alFoco, enfocable = alFoco !== undefined, nombre = "", aLaVista = null, reparto: repartoPedido, alReparto: alRepartoPedido }: BloqueDeEscenaProps) {
   // La opción bajo el puntero o con el foco, con su celda. El clic llega de la marca del gráfico (que tiene su propio foco
   // y responde a Intro y Espacio), así que se escucha en el lugar del bloque y no lo vuelve un control.
   const encima = useRef<{ r: NonNullable<Resaltado>; celda: Celda | null } | null>(null);
@@ -348,6 +376,10 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   });
   // "Ver como": lo que este gráfico comparado dice de sí a sus fichas (su forma, su contexto y sus grupos).
   const formas = useContext(ContextoDeFormas);
+  // El reparto: el que se pasa o el de la sala; sin ninguno, lo guarda el gráfico.
+  const deLaSala = formas?.reparto ?? null;
+  const reparto = repartoPedido !== undefined ? repartoPedido : deLaSala ? deLaSala.pedido : undefined;
+  const alReparto = alRepartoPedido ?? deLaSala?.elegir;
   const oferta = formas && !lugar.tenue && !oculto && !sinDibujo && conDatos ? ofertaDelComparado(entrada, decision, formaDibujada, listo, porPartes) : null;
   const ofertaRef = useRef(oferta);
   ofertaRef.current = oferta;
@@ -428,7 +460,17 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   ) : formaDibujada && porPartes && !sinDibujo ? (
     <ComparadoPorPartes bloque={dibujo} carga={cargaDibujo} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} listo={porPartesConNotas ?? porPartes} forma={formaDibujada} original={original} ancho={lugar.w} alto={lugar.h} />
   ) : formaDibujada && listo ? (
-    <ComparadoDibujado forma={formaDibujada} props={{ bloque: dibujo, carga: cargaDibujo, contexto, resaltado: resaltadoDelBloque, alResaltar }} listo={listo} cifras={cifras} original={original} ancho={lugar.w} pregunta={preguntaDeComparar} />
+    <ComparadoDibujado
+      forma={formaDibujada}
+      props={{ bloque: dibujo, carga: cargaDibujo, contexto, resaltado: resaltadoDelBloque, alResaltar }}
+      listo={listo}
+      cifras={cifras}
+      original={original}
+      ancho={lugar.w}
+      pregunta={preguntaDeComparar}
+      reparto={reparto}
+      {...(alReparto ? { alReparto } : {})}
+    />
   ) : (
     <Componente bloque={dibujo} carga={cargaDelTramo(cargaDibujo, dibujo, original)} contexto={contexto} resaltado={resaltadoDelBloque} alResaltar={alResaltar} />
   );

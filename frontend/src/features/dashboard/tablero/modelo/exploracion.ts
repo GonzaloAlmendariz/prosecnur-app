@@ -18,7 +18,7 @@
  * Archivo puro, sin store: lo comparten la app y el visor publicado. Lo prueba `exploracion.test.ts`.
  */
 
-import { hayVivo, limpioDeVivo, SIN_VIVO, type EstadoEnVivo, type TraidoEnVivo } from "./consultasEnVivo";
+import { hayVivo, limpioDeVivo, SIN_VIVO, type EstadoEnVivo, type RepartoEnVivo, type TraidoEnVivo } from "./consultasEnVivo";
 import type { Filtro } from "./tipos";
 
 // --- Pasos -----------------------------------------------------------------------------------------
@@ -148,6 +148,8 @@ export function reemplaza(actual: Paso, nuevo: Paso): boolean {
   if (ca.comparar && cn.comparar && ca.comparar !== cn.comparar && igualesSin(actual, nuevo, (p) => ({ ...p, condiciones: { ...p.condiciones, comparar: null } }))) return true;
   // Otro grupo u otra respuesta en la misma tarjeta.
   if (ca.tarjeta && cn.tarjeta && firma(actual.comparacion) !== firma(nuevo.comparacion) && igualesSin(actual, nuevo, (p) => ({ ...p, comparacion: null }))) return true;
+  // Otro reparto entre gráfico y tabla.
+  if (ca.reparto && cn.reparto && ca.reparto !== cn.reparto && igualesSin(actual, nuevo, (p) => ({ ...p, condiciones: { ...p.condiciones, reparto: null } }))) return true;
   // Otra opción resaltada en el mismo gráfico.
   return !!ca.resaltada && !!cn.resaltada && ca.resaltada.bloque === cn.resaltada.bloque && firma(ca.resaltada) !== firma(cn.resaltada) && igualesSin(actual, nuevo, (p) => ({ ...p, condiciones: { ...p.condiciones, resaltada: null } }));
 }
@@ -277,6 +279,9 @@ const minuscula = (t: string): string => t.charAt(0).toLocaleLowerCase("es") + t
 /** Cómo se nombra el orden puesto en vivo, en el hilo y en "Respuestas". */
 export const ROTULO_DEL_ORDEN = "De mayor a menor";
 
+/** Cómo se nombra cada reparto entre gráfico y tabla en el hilo y en "Respuestas". */
+export const ROTULO_DEL_REPARTO: Readonly<Record<RepartoEnVivo, string>> = { grafico: "Solo gráfico", ambos: "Gráfico y tabla", tabla: "Solo tabla" };
+
 const mismoTraido = (a: TraidoEnVivo, b: TraidoEnVivo): boolean => a.id === b.id && a.variable === b.variable;
 
 /** El rótulo de un paso: qué cambió respecto del anterior. Un gráfico traído se nombra por su pregunta en ese paso. */
@@ -312,6 +317,7 @@ export function rotuloDelCambio(antes: Paso, ahora: Paso, n: NombresDelHilo): st
   if ((ca.tarjeta && !cn.tarjeta) || (!ca.cerrada && cn.cerrada)) return "Sin la tarjeta";
   if (Boolean(ca.conTotal) !== Boolean(cn.conTotal)) return cn.conTotal ? "Frente al total" : "Sin el total";
   if (Boolean(ca.orden) !== Boolean(cn.orden)) return cn.orden ? ROTULO_DEL_ORDEN : "Orden original";
+  if ((ca.reparto ?? null) !== (cn.reparto ?? null)) return ROTULO_DEL_REPARTO[cn.reparto ?? "ambos"];
   return "Escena completa";
 }
 
@@ -336,6 +342,7 @@ export function condicionesDelPaso(p: Paso, n: NombresDelHilo): string[] {
     ...(t ? [`${n.opcion(t.variable, t.codigo)}, ${grupo === null ? "con el total" : `por ${minuscula(grupo)}`}`] : []),
     ...(c.conTotal ? ["Frente al total"] : []),
     ...(c.orden ? [ROTULO_DEL_ORDEN] : []),
+    ...(c.reparto ? [ROTULO_DEL_REPARTO[c.reparto]] : []),
     ...(c.resaltada ? [`${n.opcion(c.resaltada.variable, c.resaltada.codigo)}, resaltada`] : []),
   ];
 }
@@ -367,12 +374,13 @@ export function reabrir(h: Hilo, p: Paso): Hilo {
 // --- Volver al total, gemelo ----------------------------------------------------------------------
 
 /**
- * "Volver al total" (prototipo, `alTotal`): quita de una vez la comparación, los filtros, el resaltado, la tarjeta, el orden
- * y la raya del total. Lo traído en vivo se queda: es otro gráfico, no una condición de este.
+ * "Volver al total" (prototipo, `alTotal`): quita de una vez la comparación, los filtros, el resaltado, la tarjeta, el orden,
+ * el reparto (sin comparación no hay tabla al lado) y la raya del total. Lo traído en vivo se queda: es otro gráfico, no
+ * una condición de este.
  */
 export function condicionesAlTotal(c: Condiciones): Condiciones {
   const { conTotal: _t, ...resto } = c;
-  return limpioDeVivo({ ...resto, comparar: null, filtro: [], resaltada: null, tarjeta: null, orden: false });
+  return limpioDeVivo({ ...resto, comparar: null, filtro: [], resaltada: null, tarjeta: null, orden: false, reparto: null });
 }
 
 /** ¿Hay algo que "Volver al total" quite? */

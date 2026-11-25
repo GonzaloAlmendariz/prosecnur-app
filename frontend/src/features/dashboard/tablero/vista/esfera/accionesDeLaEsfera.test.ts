@@ -12,12 +12,14 @@ import { PASO_DEL_GUION, type Condiciones, type Disposicion } from "../../modelo
 import type { Celda, Escena, Resultado, Tablero } from "../../modelo/tipos";
 import { condicionesDeLasFichas, modeloDeFichas, type FichaDeFoco } from "../fichas/modeloDeFichas";
 import type { HechoDelMenu } from "../opcion/modeloDelMenu";
+import { CAUSA_GEMELO_SIN_PREGUNTA } from "../../modelo/exploracion";
 import {
   accionesDeLaEsfera,
   CAUSA_NADA_QUE_QUITAR,
   CAUSA_SIN_COMPARACION_FORMA,
-  mayorDelResultado,
+  CAUSA_SIN_REPARTO,
   opcionesDelResultado,
+  ROTULO_MAYOR_DEL_TOTAL,
   type EntradaDeAcciones,
 } from "./accionesDeLaEsfera";
 import type { AccionDeEsfera } from "./tiposDeLaEsfera";
@@ -44,6 +46,8 @@ function armar(cambios: Partial<EntradaDeAcciones> = {}, condiciones: Condicione
     unSolo: null,
     escenaCompleta: otras.escena,
     guardar: { hacer: otras.guardar, causa: null },
+    clave: "u~b_lab",
+    causaSinOrdenar: null,
     ...cambios,
   });
   return { l, hechos, otras };
@@ -61,8 +65,9 @@ const estadoDe = (h: HechoDelMenu | undefined): Condiciones => {
 describe("qué herramientas hay", () => {
   it("en el orden del prototipo; las que no se pueden, apagadas con su causa", () => {
     const { l } = armar();
-    expect(l.map((a) => a.id)).toEqual(["comparar", "forma", "dos", "total", "filtro", "resaltar", "guardar", "alTotal", "escena"]);
-    expect(l.map((a) => a.rotulo)).toEqual(["Comparar por", "Forma", "Dos gráficos", "Frente al total", "Filtro", "Resaltar el mayor", "Guardar como escena", "Volver al total", "Escena completa"]);
+    expect(l.map((a) => a.id)).toEqual(["comparar", "forma", "dos", "reparto", "total", "filtro", "resaltar", "ordenar", "diferencias", "guardar", "alTotal", "escena"]);
+    expect(l.map((a) => a.rotulo)).toEqual(["Comparar por", "Forma", "Dos gráficos", "Reparto", "Frente al total", "Filtro", "Resaltar el mayor", "Ordenar", "Diferencias", "Guardar como escena", "Volver al total", "Escena completa"]);
+    expect(de(l, "reparto").causa).toBe(CAUSA_SIN_REPARTO);
     expect(de(l, "forma").causa).toBe(CAUSA_SIN_COMPARACION_FORMA);
     expect(de(l, "alTotal").causa).toBe(CAUSA_NADA_QUE_QUITAR);
     expect(de(l, "alTotal").hacer).toBeUndefined();
@@ -70,7 +75,7 @@ describe("qué herramientas hay", () => {
   });
   it("la última usada va primero; las demás conservan su orden", () => {
     const { l } = armar({ ultima: "filtro" });
-    expect(l.map((a) => a.id)).toEqual(["filtro", "comparar", "forma", "dos", "total", "resaltar", "guardar", "alTotal", "escena"]);
+    expect(l.map((a) => a.id)).toEqual(["filtro", "comparar", "forma", "dos", "reparto", "total", "resaltar", "ordenar", "diferencias", "guardar", "alTotal", "escena"]);
   });
   it("en dos gráficos, Un solo gráfico en lugar de Dos gráficos", () => {
     const uno = vi.fn();
@@ -154,7 +159,73 @@ describe("las condiciones del paso, leídas de las fichas", () => {
   });
 });
 
-describe("la opción mayor de un resultado", () => {
+describe("las herramientas nuevas del prototipo", () => {
+  it("Ordenar pone el orden y, ordenado, Orden original lo quita; apagado, dice su causa", () => {
+    const { l, hechos } = armar();
+    expect(de(l, "ordenar").rotulo).toBe("Ordenar");
+    de(l, "ordenar").hacer?.();
+    expect(estadoDe(hechos[0]).orden).toBe(true);
+    const ordenado = armar({}, { ...SIN_VIVO, orden: true });
+    expect(de(ordenado.l, "ordenar").rotulo).toBe("Orden original");
+    de(ordenado.l, "ordenar").hacer?.();
+    expect(estadoDe(ordenado.hechos[0]).orden ?? false).toBe(false);
+    const apagado = armar({ causaSinOrdenar: "El orden es el de la escala." });
+    expect(de(apagado.l, "ordenar").causa).toBe("El orden es el de la escala.");
+    expect(de(apagado.l, "ordenar").hacer).toBeUndefined();
+  });
+  it("Dos gráficos ofrece primero el mismo gráfico comparado; sin comparación, apagado con su causa", () => {
+    const sin = armar();
+    const gemelo = (de(sin.l, "dos").sub?.() ?? [])[0];
+    expect([gemelo.rotulo, gemelo.causa]).toEqual(["Mismo gráfico comparado", CAUSA_GEMELO_SIN_PREGUNTA]);
+    const con = armar({}, conComparar(SIN_VIVO, "E_niv"));
+    const g = (de(con.l, "dos").sub?.() ?? [])[0];
+    expect(g.causa).toBeNull();
+    g.hacer?.();
+    const h = con.hechos[0];
+    expect(h?.tipo === "estado" ? h.disposicion : null).toEqual({ tipo: "gemelo", clave: "u~b_lab" });
+  });
+  it("Volver al total quita también el orden y el reparto; en dos gráficos vuelve a uno", () => {
+    const c: Condiciones = { ...conComparar(SIN_VIVO, "E_niv"), orden: true, reparto: "tabla" };
+    const { l, hechos } = armar({}, c);
+    de(l, "alTotal").hacer?.();
+    const fin = estadoDe(hechos[0]);
+    expect([fin.comparar, fin.orden ?? false, fin.reparto ?? null]).toEqual([null, false, null]);
+    const soloOrden = armar({}, { ...SIN_VIVO, orden: true });
+    expect(de(soloOrden.l, "alTotal").causa).toBeNull();
+    const dos = armar({ nivel: "dos", unSolo: vi.fn() }, c);
+    de(dos.l, "alTotal").hacer?.();
+    const h = dos.hechos[0];
+    expect(h?.tipo === "estado" ? h.disposicion : null).toEqual({ tipo: "foco", clave: "u~b_lab" });
+  });
+  it("Reparto abre Gráfico, Ambos y Tabla con el pedido marcado; apagado, la causa del gráfico", () => {
+    const elegir = vi.fn();
+    const { l } = armar({ reparto: { pedido: "tabla", motivo: null, elegir } });
+    const sub = de(l, "reparto").sub?.() ?? [];
+    expect(sub.map((a) => [a.rotulo, a.marcada])).toEqual([
+      ["Gráfico", false],
+      ["Ambos", false],
+      ["Tabla", true],
+    ]);
+    sub[1].hacer?.();
+    expect(elegir).toHaveBeenCalledWith("ambos");
+    const apagado = armar({ reparto: { pedido: null, motivo: "Las cifras ya están en sus celdas.", elegir } });
+    expect(de(apagado.l, "reparto").causa).toBe("Las cifras ya están en sus celdas.");
+    expect(de(apagado.l, "reparto").sub).toBeUndefined();
+  });
+  it("comparado, la mayor es la del total y el rótulo lo dice", () => {
+    const { l } = armar({ mayor: { ...MAYOR, delTotal: true } });
+    expect(de(l, "resaltar").rotulo).toBe(ROTULO_MAYOR_DEL_TOTAL);
+  });
+  it("Diferencias abre la tarjeta; abierta, la cierra; sin capacidad, apagada con su causa", () => {
+    const abrir = vi.fn();
+    expect(de(armar({ diferencias: { abierta: false, causa: null, hacer: abrir } }).l, "diferencias").hacer).toBe(abrir);
+    expect(de(armar({ diferencias: { abierta: true, causa: null, hacer: abrir } }).l, "diferencias").rotulo).toBe("Cerrar las diferencias");
+    const apagada = de(armar({ diferencias: { abierta: false, causa: "No viene.", hacer: null } }).l, "diferencias");
+    expect([apagada.causa, apagada.hacer]).toEqual(["No viene.", undefined]);
+  });
+});
+
+describe("cuántas opciones tiene un resultado", () => {
   const celda = (codigo: string | null, valor: number | null, cambios: Partial<Celda> = {}): Celda => ({
     codigo,
     etiqueta: `op ${codigo}`,
@@ -170,11 +241,8 @@ describe("la opción mayor de un resultado", () => {
     ...cambios,
   });
   const res = (celdas: Celda[]) => ({ celdas }) as unknown as Resultado;
-  it("la de cifra mayor entre las publicables sin grupo; sin ninguna, nada", () => {
+  it("cuenta las publicables sin grupo", () => {
     const r = res([celda("1", 0.2), celda("2", 0.5), celda("3", 0.7, { segmento_codigo: "x" }), celda("4", 0.9, { estado: "suprimida" }), celda(null, 0.95)]);
-    expect(mayorDelResultado(r)?.codigo).toBe("2");
     expect(opcionesDelResultado(r)).toBe(2);
-    expect(mayorDelResultado(res([]))).toBeNull();
-    expect(mayorDelResultado(null)).toBeNull();
   });
 });

@@ -6,7 +6,7 @@
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { PedidoResolver } from "../../../../api/dashboardTablero";
 import { CASOS, FICHA_VIVA, FUENTE_VIVA, TABLERO_VIVO, crearResolverDelArnes } from "../arnes/vivoDelArnes";
@@ -318,7 +318,7 @@ describe("protección y teclado", () => {
     await tecla("z");
     await pulsar(boton("Más"));
     const items = [...document.querySelectorAll<HTMLElement>(".tb-sala-mas [data-nav]")];
-    expect(items.map((x) => x.querySelector(".tb-menu-txt")?.firstChild?.textContent)).toEqual(["Explorar el tablero", "Mapa del tablero", "Vista del expositor", "Automática", "Pantalla en negro"]);
+    expect(items.map((x) => x.querySelector(".tb-menu-txt")?.firstChild?.textContent)).toEqual(["Explorar el tablero", "Mapa del tablero", "Vista del expositor", "Automática", "Pantalla en negro", "Controles en esfera"]);
     expect(items.filter((x) => x.getAttribute("aria-disabled")).map((x) => x.querySelector(".tb-sala-causa")?.textContent)).toEqual(["Solo con la escena completa.", "Solo en el guion."]);
     expect(document.activeElement).toBe(items[0]);
     await tecla("Escape", items[0]);
@@ -581,5 +581,21 @@ describe("pedidos", () => {
     await tecla("ArrowDown");
     await tecla("z");
     expect(idsPedidos(antes)).toEqual([]);
+  });
+});
+
+describe("controles en esfera de esquina", () => {
+  it("Más los pasa a un botón en la esquina, la elección se recuerda y la barra vuelve desde la esfera", async () => {
+    const guardado = new Map<string, string>();
+    vi.stubGlobal("localStorage", { getItem: (k: string) => guardado.get(k) ?? null, setItem: (k: string, v: string) => void guardado.set(k, v), removeItem: (k: string) => void guardado.delete(k) });
+    await montar(i("s-vivienda"));
+    await pulsar(boton("Más"));
+    const item = [...document.querySelectorAll<HTMLElement>(".tb-sala-mas [data-nav]")].find((x) => x.textContent?.includes("Controles en esfera"));
+    await pulsar(item);
+    const esquina = document.querySelector<HTMLButtonElement>(".tb-pres-ctl .tb-sala-esquina");
+    expect(esquina?.getAttribute("aria-label")).toBe("Controles de la presentación");
+    expect(boton("Más")).toBeUndefined();
+    expect(guardado.get("prosecnur.presentar.controles")).toBe("esfera");
+    vi.unstubAllGlobals();
   });
 });

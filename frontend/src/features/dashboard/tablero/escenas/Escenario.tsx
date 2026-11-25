@@ -314,7 +314,8 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
   const formasDeLaFuente = mini ? undefined : fuente.formas;
   const claves = foco?.claves.join("\n") ?? null;
   const formas = useMemo(
-    (): FormasEnVivo | null => (formasDeLaFuente ? { elecciones: formasDeLaFuente.elecciones, elegir: formasDeLaFuente.elegir, ofertas, informar, foco: claves === null ? null : claves.split("\n") } : null),
+    (): FormasEnVivo | null =>
+      formasDeLaFuente ? { elecciones: formasDeLaFuente.elecciones, elegir: formasDeLaFuente.elegir, ofertas, informar, foco: claves === null ? null : claves.split("\n"), reparto: formasDeLaFuente.reparto ?? null } : null,
     [formasDeLaFuente, ofertas, informar, claves],
   );
 

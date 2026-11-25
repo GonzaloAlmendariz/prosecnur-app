@@ -64,21 +64,32 @@ export type EstadoEnVivo = {
    * cifras ya publicadas: no pide otra consulta (`escenas/ordenEnVivo.ts`).
    */
   orden?: boolean;
+  /**
+   * Cuánto sitio tienen el gráfico comparado y su tabla (ausente: el reparto con que empieza cada gráfico en su ancho).
+   * Es presentación: no pide otra consulta ni cambia una cifra (`bloques/comparado/reparto/reparto.ts`).
+   */
+  reparto?: RepartoEnVivo | null;
 };
+
+/** El reparto entre gráfico y tabla (el mismo valor que `Reparto` de `bloques/comparado/reparto/reparto.ts`). */
+export type RepartoEnVivo = "grafico" | "ambos" | "tabla";
 
 export const SIN_VIVO: EstadoEnVivo = { filtro: [], comparar: null, traidos: [] };
 
 export const hayVivo = (v: EstadoEnVivo & { conTotal?: boolean }): boolean =>
-  v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0 || !!v.tarjeta || !!v.resaltada || !!v.cerrada || !!v.orden || v.conTotal === true;
+  v.filtro.length > 0 || v.comparar !== null || v.traidos.length > 0 || !!v.tarjeta || !!v.resaltada || !!v.cerrada || !!v.orden || !!v.reparto || v.conTotal === true;
 
 /** El estado sin las partes vacías opcionales: dos estados iguales se escriben igual (el store los compara así). */
 export function limpioDeVivo(v: EstadoEnVivo): EstadoEnVivo {
-  const { tarjeta, resaltada, cerrada, orden, ...resto } = v;
-  return { ...resto, ...(tarjeta ? { tarjeta } : {}), ...(resaltada ? { resaltada } : {}), ...(cerrada ? { cerrada } : {}), ...(orden ? { orden } : {}) };
+  const { tarjeta, resaltada, cerrada, orden, reparto, ...resto } = v;
+  return { ...resto, ...(tarjeta ? { tarjeta } : {}), ...(resaltada ? { resaltada } : {}), ...(cerrada ? { cerrada } : {}), ...(orden ? { orden } : {}), ...(reparto ? { reparto } : {}) };
 }
 
 /** Ordena de mayor a menor los gráficos que lo admiten, o vuelve a su orden. */
 export const conOrden = (vivo: EstadoEnVivo, orden: boolean): EstadoEnVivo => limpioDeVivo({ ...vivo, orden });
+
+/** Otro reparto entre gráfico y tabla. */
+export const conReparto = (vivo: EstadoEnVivo, reparto: RepartoEnVivo | null): EstadoEnVivo => limpioDeVivo({ ...vivo, reparto });
 
 /** Prefijo de los gráficos traídos en vivo: no existe en el documento (los ids del documento llevan guion). */
 export const PREFIJO_TRAIDO = "envivo_";

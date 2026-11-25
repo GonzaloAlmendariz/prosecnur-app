@@ -9,7 +9,7 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ofertaDelComparado } from "../../escenas/BloqueDeEscena";
 import { formaEnLaApp, LUGARES } from "../../escenas/formaComparada";
-import { FichasDeComparado } from "./FichasDeComparado";
+import { FichasDeComparado, RepartoDeComparado } from "./FichasDeComparado";
 import { ContextoDeFormas, type FormasEnVivo } from "./formasEnVivo";
 import type { EleccionDeForma, OfertaDeForma } from "./modeloDeForma";
 
@@ -128,5 +128,25 @@ describe("fichas de Ver como", () => {
     expect(ficha("forma")).toBeNull();
     act(() => root.render(<FichasDeComparado clave="u~b1" />));
     expect(ficha("grupos")).toBeNull();
+  });
+
+  it("el reparto va en tres pasos con el pedido marcado; donde no hay tabla al lado, apagado con su causa", () => {
+    const elegir = vi.fn();
+    const pintarReparto = (o: OfertaDeForma) => {
+      const valor: FormasEnVivo = { elecciones: {}, elegir: vi.fn(), ofertas: { [o.clave]: o }, informar: () => undefined, foco: [o.clave], reparto: { pedido: "tabla", elegir } };
+      act(() => root.render(<ContextoDeFormas.Provider value={valor}><RepartoDeComparado clave={o.clave} /></ContextoDeFormas.Provider>));
+    };
+    pintarReparto(oferta({ dibujada: "puntos", grupos: BARRIOS.slice(0, 2), vistos: ["1", "2"] }));
+    const pasos = [...host.querySelectorAll<HTMLButtonElement>(".tb-reparto-paso")];
+    expect(pasos.map((b) => [b.textContent, b.getAttribute("aria-pressed")])).toEqual([
+      ["Gráfico", "false"],
+      ["Ambos", "false"],
+      ["Tabla", "true"],
+    ]);
+    act(() => pasos[1].click());
+    expect(elegir).toHaveBeenCalledWith("ambos");
+    pintarReparto(oferta());
+    expect(host.querySelector(".tb-reparto-seg")?.getAttribute("title")).toBe("Las cifras ya están en sus celdas.");
+    expect(host.querySelector(".tb-reparto-paso")?.getAttribute("aria-disabled")).toBe("true");
   });
 });

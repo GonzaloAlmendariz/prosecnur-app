@@ -18,8 +18,10 @@ import { useContext, useEffect, useLayoutEffect, useRef, useState, type Keyboard
 import { createPortal } from "react-dom";
 import { BarChartHorizontal, Check, ChevronDown, Users } from "../../../../../vendor/lucide-react";
 import type { FormaDeComparar } from "../../escenas/formaComparada";
+import { ControlDeReparto } from "../../bloques/comparado/reparto/ControlDeReparto";
 import { colocarMenu, type Rect } from "../opcion/colocacion";
 import { ContextoDeFormas } from "./formasEnVivo";
+import { motivoDelReparto } from "./repartoDeLaSala";
 import {
   alternarGrupo,
   eleccionConForma,
@@ -317,6 +319,18 @@ export function FichasDeComparado({ clave }: { clave: string | null }) {
       <FichaDeGrupos oferta={oferta} eleccion={eleccion} elegir={elegir} />
     </>
   );
+}
+
+/**
+ * El control de tres pasos del reparto (Gráfico, Ambos, Tabla) del gráfico comparado en foco, al final de la fila de
+ * fichas. Solo si la sala lleva el reparto en su paso; donde el gráfico no tiene tabla al lado, apagado con su causa.
+ */
+export function RepartoDeComparado({ clave }: { clave: string | null }) {
+  const formas = useContext(ContextoDeFormas);
+  const oferta = clave ? formas?.ofertas[clave] : undefined;
+  const reparto = formas?.reparto ?? null;
+  if (!oferta || !reparto) return null;
+  return <ControlDeReparto pedido={reparto.pedido ?? "ambos"} alElegir={reparto.elegir} motivo={motivoDelReparto(oferta)} />;
 }
 
 /** La clave del gráfico en foco cuyas fichas van en la fila del foco: el primero comparado. */

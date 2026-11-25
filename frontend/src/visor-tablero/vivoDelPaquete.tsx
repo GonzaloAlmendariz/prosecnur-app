@@ -183,7 +183,8 @@ function veredicto(r: ReturnType<typeof resolverEscena>, sonda: ReturnType<UsarC
     if (!l) continue;
     const c = porGrupo[l.grupo]?.[l.bloque];
     if (!c || c.estado === "cargando" || (c.estado === "listo" && c.esperando)) return null;
-    if (c.estado === "error") causa = CAUSA_SIN_LEER;
+    // Un gráfico que el paquete no trae con este estado tampoco es una respuesta (revisión metodológica, F9).
+    if (c.estado === "error" || c.estado === "no_publicado") causa = CAUSA_SIN_LEER;
   }
   return causa;
 }
@@ -359,7 +360,13 @@ export function crearVivoDelPaquete(d: DatosDelVivoDelPaquete): CapacidadEnVivo 
         return causa;
       },
       alLado: (clave) => {
-        if (!clase && claves.includes(clave)) proponerPaso(sinTarjetaDe(paso.condiciones, escena), disposicionAlLado(paso.disposicion, clave));
+        if (clase || !claves.includes(clave)) return;
+        // Desde la repisa también se pregunta al paquete: el gráfico puede no viajar con este filtro.
+        const estado = sinTarjetaDe(paso.condiciones, escena);
+        const disposicion = disposicionAlLado(paso.disposicion, clave);
+        const causa = causaDe({ tipo: "estado", estado, disposicion });
+        if (causa) avisar(causa);
+        else proponerPaso(estado, disposicion);
       },
       puede: propuesto ? { atras: true, rehacer: false, retomar: false } : { atras: hilo.cursor > 0, rehacer: puedeRehacer(hilo), retomar: puedeRetomar(hilo) },
       enfocar,
@@ -422,6 +429,7 @@ export function crearVivoDelPaquete(d: DatosDelVivoDelPaquete): CapacidadEnVivo 
       opcionDeLaTarjeta: null,
       resaltados,
       causaSinGuardar: CAUSA_GUARDAR_PUBLICADO,
+      preguntas,
       volver,
       guardar: () => ({ tipo: "no_se_puede", causa: CAUSA_GUARDAR_PUBLICADO }),
       mensaje: s.mensaje,

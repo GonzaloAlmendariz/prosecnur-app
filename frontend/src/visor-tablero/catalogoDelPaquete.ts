@@ -19,7 +19,7 @@ import type { Bloque, Filtro, IndiceDelPaquete, Pagina, Tablero } from "../featu
 import type { GrupoEnumerado } from "../features/dashboard/tablero/bloques/comparado/porPartes";
 import type { EscenaResuelta, GrupoDeCarga, OrigenDeLaParte } from "../features/dashboard/tablero/escenas/entradas";
 import { FUERA_DEL_CORTE, type GruposDe } from "../features/dashboard/tablero/escenas/pedidoComparado";
-import { recorridoDeGrupoPropio, type CategoriasDeComparar, type ComparacionPublicada } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
+import { deLaBase, recorridoDeGrupoPropio, type CategoriasDeComparar, type ComparacionPublicada } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import { rutaDeComparacionesDeEscena, rutaDeEstado, rutaDeEstadoDeRecorrido } from "./origenPaquete";
 
 /** Lo que cada escena guardó: sus comparaciones y los grupos de sus preguntas de comparar. `null`: no lo trae. */
@@ -96,13 +96,14 @@ export function comparacionDelPaquete(c: CatalogoDelPaquete, o: OrigenDeLaParte,
   return otroLado;
 }
 
-/** `gruposDe` sobre el paquete: los grupos de la pregunta con ese corte, de la escena o de cualquier otra que los guardó. */
+/** `gruposDe` sobre el paquete: los grupos de la pregunta en esa base y con ese corte, de la escena o de otra que los guardó. */
 export function gruposDelCatalogo(c: CatalogoDelPaquete): GruposDe {
-  return (variable, corte, _base, escena) => {
+  return (variable, corte, base, escena) => {
     let deOtroCorte = false;
     for (const e of enOrden(c, escena)) {
       for (const g of c.escenas[e]?.grupos ?? []) {
-        if (g.comparar !== variable) continue;
+        // Los grupos de otra base son otros casos (revisión metodológica, F6); un paquete anterior no trae la base.
+        if (g.comparar !== variable || !deLaBase(g, base)) continue;
         if (mismoCorte(g.corte, corte)) return g.categorias as readonly GrupoEnumerado[];
         deOtroCorte = true;
       }
@@ -112,15 +113,24 @@ export function gruposDelCatalogo(c: CatalogoDelPaquete): GruposDe {
   };
 }
 
-/** Si un cruce se publicó en paneles (`true`) o por sustitución (`false`), en la escena o en otra; `undefined` si no se sabe. */
-export function panelesDelCatalogo(c: CatalogoDelPaquete): (o: Omit<OrigenDeLaParte, "parte">) => boolean | undefined {
-  return (o) => {
+/**
+ * Si un cruce se publicó en paneles (`true`) o por sustitución (`false`), en la escena o en otra; `undefined` si no se
+ * sabe. Cuenta solo una comparación guardada con el mismo bloque, pregunta y corte que la que se pide (la misma que
+ * leería `comparacionDelPaquete`), y del mismo lado si la hay: la de otro corte no dice cómo viaja esta.
+ */
+export function panelesDelCatalogo(c: CatalogoDelPaquete): (o: Omit<OrigenDeLaParte, "parte">, corte?: readonly Filtro[]) => boolean | undefined {
+  return (o, corte) => {
+    const sirve = (x: ComparacionPublicada) =>
+      x.bloque === o.bloque && x.comparar === o.comparar && (corte === undefined || mismoCorte(x.corte, corte) || mismoCorte(sinLa(x.corte, o.comparar), sinLa(corte, o.comparar)));
+    const via = (l: readonly ComparacionPublicada[]): boolean | undefined => (l.some((x) => x.via === "grupos") ? true : l.some((x) => x.via === "sustitucion") ? false : undefined);
+    let deOtroLado: boolean | undefined;
     for (const e of enOrden(c, o.escena)) {
-      const suyas = (c.escenas[e]?.comparaciones ?? []).filter((x) => x.bloque === o.bloque && x.comparar === o.comparar);
-      if (suyas.some((x) => x.via === "grupos")) return true;
-      if (suyas.some((x) => x.via === "sustitucion")) return false;
+      const suyas = (c.escenas[e]?.comparaciones ?? []).filter(sirve);
+      const delLado = via(suyas.filter((x) => x.lado === o.lado));
+      if (delLado !== undefined) return delLado;
+      deOtroLado ??= via(suyas);
     }
-    return undefined;
+    return deOtroLado;
   };
 }
 

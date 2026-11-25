@@ -9,6 +9,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { escenaDelPaso } from "../features/dashboard/tablero/escenas/escenaDelPaso";
 import { escenasDelRecorrido } from "../features/dashboard/tablero/escenas/entradas";
+import { motivoSinOrdenarEnLaEscena } from "../features/dashboard/tablero/escenas/ordenEnVivo";
 import { SIN_VIVO, type ContextoEnVivo } from "../features/dashboard/tablero/modelo/consultasEnVivo";
 import { tableroVacio } from "../features/dashboard/tablero/modelo/normalizar";
 import { pasoNuevo } from "../features/dashboard/tablero/modelo/operacionesDeRecorridos";
@@ -138,6 +139,14 @@ describe("fichas y esfera del publicado", () => {
     expect(otros?.acciones.map((a) => [a.texto, a.causa])).toEqual([["Distrito", null]]);
   });
 
+  it("un paquete sin índice no ofrece ningún filtro: no se sabe cuáles viajan (F9)", () => {
+    const sinIndice = crearCatalogo(tablero, "r1", null, {}, []);
+    const disposicion = { tipo: "foco", clave: "u~edu" } as const;
+    const causaDe = causaDelPaquete(ctx, escena, sinIndice, opciones, disposicion);
+    expect(causaDe({ tipo: "estado", estado: { ...SIN_VIVO, filtro: [{ variable: "E2_sex", codigo: "1" }] }, disposicion })).toBe(CAUSA_FILTRO_PUBLICADO);
+    expect(causaDe({ tipo: "estado", estado: SIN_VIVO, disposicion })).toBeNull();
+  });
+
   it("la esfera nombra la herramienta de formas como Forma y apaga Guardar con la causa del publicado", () => {
     const fichas = enFoco();
     const l = accionesDeLaEsfera({ nivel: "foco", fichas, hacer: () => undefined, forma: null, mayor: { causa: CAUSA_SIN_MAYOR }, unSolo: null, escenaCompleta: () => undefined, guardar: { hacer: () => undefined, causa: CAUSA_GUARDAR_PUBLICADO } });
@@ -145,6 +154,9 @@ describe("fichas y esfera del publicado", () => {
     expect(l.map((a) => a.rotulo)).not.toContain("Ver como");
     expect(l.find((a) => a.id === "guardar")?.causa).toBe(CAUSA_GUARDAR_PUBLICADO);
     expect(l.find((a) => a.id === "comparar")?.causa).toBe(CAUSA_COMPARAR_PUBLICADO);
+    // Ordenar no pide cifras: en el publicado está encendido.
+    const ordenar = accionesDeLaEsfera({ nivel: "foco", fichas, hacer: () => undefined, forma: null, mayor: { causa: CAUSA_SIN_MAYOR }, unSolo: null, escenaCompleta: () => undefined, guardar: { hacer: () => undefined, causa: null }, causaSinOrdenar: motivoSinOrdenarEnLaEscena({ tablero, preguntas }, { recorrido }, "edu") }).find((a) => a.id === "ordenar");
+    expect(ordenar?.causa).toBeNull();
   });
 });
 

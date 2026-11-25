@@ -24,7 +24,27 @@ export type IconoDeEsfera =
   | "escena"
   | "mas"
   | "grafico"
-  | "punto";
+  | "punto"
+  | "ordenar"
+  | "reparto"
+  | "tabla"
+  | "diferencias"
+  | "anterior"
+  | "siguiente"
+  | "inicio"
+  | "atras"
+  | "rehacer"
+  | "escenas"
+  | "completa"
+  | "negro"
+  | "atajos"
+  | "guion"
+  | "terminar"
+  | "controles"
+  | "preguntar"
+  | "mapa"
+  | "automatica"
+  | "explorar";
 
 export type AccionDeEsfera = {
   /** Estable entre aperturas: con él se recuerda la última herramienta usada. */

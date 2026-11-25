@@ -10,7 +10,8 @@ import type { Bloque, IndiceDelPaquete, Pagina, Tablero } from "../features/dash
 import type { GrupoDeCarga } from "../features/dashboard/tablero/escenas/entradas";
 import { FUERA_DEL_CORTE } from "../features/dashboard/tablero/escenas/pedidoComparado";
 import type { ComparacionPublicada } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
-import { comparacionDelPaquete, crearCatalogo, escenasConArchivo, faltaDelGrupo, gruposConSuOrigen, gruposDelCatalogo } from "./catalogoDelPaquete";
+import { normalizarGruposDeEscena } from "./origenPaquete";
+import { comparacionDelPaquete, crearCatalogo, escenasConArchivo, faltaDelGrupo, gruposConSuOrigen, gruposDelCatalogo, panelesDelCatalogo } from "./catalogoDelPaquete";
 
 const barras: Bloque = {
   id: "edu",
@@ -80,5 +81,40 @@ describe("catálogo del paquete", () => {
     expect(gruposDe("M3_edu", [], null, "s9")).toBeNull();
     // Mientras se leen los archivos de las escenas, se espera.
     expect(gruposDelCatalogo(crearCatalogo(tablero, "r1", indice(rutas), {}, ["s2"]))("M3_edu", [], null, "s9")).toBeUndefined();
+  });
+
+  it("paneles o sustitución se deciden con la comparación del mismo corte y del mismo lado (F7)", () => {
+    const via = (v: ComparacionPublicada["via"], corte: { variable: string; codigo: string }[], lado: "a" | "b" | null = null): ComparacionPublicada => ({ ...comparada(corte, lado), via: v });
+    const otro = { variable: "M5_district", codigo: "ate" };
+    // Con otro corte se guardó por sustitución; con este, en paneles: manda la de este corte.
+    const conDos = crearCatalogo(tablero, "r1", indice(rutas), { s2: { comparaciones: [via("sustitucion", [otro]), via("grupos", [])], grupos: null } }, ["s2"]);
+    const paneles = panelesDelCatalogo(conDos);
+    const o = { escena: "s5", bloque: "edu", lado: null, comparar: "E2_sex" };
+    expect(paneles(o, [])).toBe(true);
+    expect(paneles(o, [otro])).toBe(false);
+    // Un corte que ninguna guardó no se sabe.
+    expect(paneles(o, [{ variable: "M5_district", codigo: "sjl" }])).toBeUndefined();
+    // Al revés: la de otro corte en paneles no hace paneles a la de este.
+    const alReves = crearCatalogo(tablero, "r1", indice(rutas), { s2: { comparaciones: [via("grupos", [otro]), via("sustitucion", [])], grupos: null } }, ["s2"]);
+    expect(panelesDelCatalogo(alReves)(o, [])).toBe(false);
+    // El mismo lado va primero.
+    const lados = crearCatalogo(tablero, "r1", indice(rutas), { s2: { comparaciones: [via("sustitucion", [], "a"), via("grupos", [], "b")], grupos: null } }, ["s2"]);
+    expect(panelesDelCatalogo(lados)({ ...o, lado: "b" }, [])).toBe(true);
+    expect(panelesDelCatalogo(lados)({ ...o, lado: "a" }, [])).toBe(false);
+  });
+
+  it("los grupos se buscan también por su base; un paquete anterior sin base se busca como antes (F6)", () => {
+    const grupos = [{ comparar: "E2_sex", base_datos: "b1", corte: [], categorias: [{ codigo: "1", etiqueta: "Hombre", n: 640 }] }];
+    const conBase = gruposDelCatalogo(crearCatalogo(tablero, "r1", indice(rutas), { s2: { comparaciones: null, grupos } }, ["s2"]));
+    expect(conBase("E2_sex", [], "b1", "s9")).toHaveLength(1);
+    expect(conBase("E2_sex", [], "b2", "s9")).toBeNull();
+    expect(conBase("E2_sex", [], null, "s9")).toHaveLength(1);
+    // Sin base guardada (paquete anterior), cualquier base.
+    const anterior = gruposDelCatalogo(crearCatalogo(tablero, "r1", indice(rutas), { s2: { comparaciones: null, grupos: [{ ...grupos[0], base_datos: null }] } }, ["s2"]));
+    expect(anterior("E2_sex", [], "b2", "s9")).toHaveLength(1);
+    // El lector del paquete lee la base de cada entrada (ejemplo real del motor).
+    const leido = normalizarGruposDeEscena({ categorias_de_comparar: [{ comparar: "E2_sex", base_datos: "b1", corte: [], categorias: [{ codigo: "1", etiqueta: "Hombre", n: 640 }, { codigo: "2", etiqueta: "Mujer", n: 641 }, { codigo: "3", etiqueta: "Otro", n: 2 }] }] });
+    expect(leido?.[0].base_datos).toBe("b1");
+    expect(normalizarGruposDeEscena({ categorias_de_comparar: [{ comparar: "E2_sex", corte: [], categorias: [] }] })?.[0].base_datos).toBeUndefined();
   });
 });

@@ -3,30 +3,39 @@
  * abre un toque en un vacío del gráfico o Intro, arma sus herramientas con lo que el foco sabe hacer
  * (`accionesDeLaEsfera.ts`), la coloca en la sala (`lugarEnLaSala.ts`) y la cierra.
  *
- * Para "Ver como" y "Resaltar el mayor" escucha a la fuente sin cambiarla: lo que cada gráfico comparado dice de sí
- * (`formas.informar`) y las cifras que el escenario ya pidió (`useCargas`, la misma caché, sin pedir nada nuevo).
+ * Para "Ver como", "Reparto" y "Resaltar el mayor" escucha a la fuente sin cambiarla: lo que cada gráfico comparado dice
+ * de sí (`formas.informar`) y las cifras que el escenario ya pidió (`useCargas`, la misma caché, sin pedir nada nuevo).
+ * "Ordenar" pregunta a `escenas/ordenEnVivo.ts` con las preguntas de la sala (una lista ordinal no se ordena).
+ * "Diferencias" abre la tarjeta de la opción mayor (o de la resaltada) como el menú de una opción; en el tablero
+ * publicado se apaga con su causa: la tarjeta de otra opción pediría cifras que no viajan.
  *
  * Recuerda la última herramienta usada mientras dura la presentación y la ofrece primera.
  */
 
 import { useMemo, useRef, useState, type MutableRefObject, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { resolverEscena } from "../../escenas/entradas";
+import { resolverEscena, type EntradaResuelta } from "../../escenas/entradas";
 import type { FormaDeComparar } from "../../escenas/formaComparada";
 import { opcionesDeLaFuente, type CargaDeEscena, type ControlDelVivo, type FuenteDeEscenas, type UsarCargasDeEscena } from "../../escenas/fuente";
+import { motivoSinOrdenarEnLaEscena } from "../../escenas/ordenEnVivo";
+import type { PreguntaEnVivo } from "../../modelo/consultasEnVivo";
+import { POR_EL_TOTAL } from "../../modelo/tarjetaDeDiferencias";
+import type { Resultado } from "../../modelo/tipos";
 import { Miniatura } from "../fichas/FichasDeComparado";
+import { condicionesDeLasFichas } from "../fichas/modeloDeFichas";
 import type { OfertaDeForma } from "../fichas/modeloDeForma";
+import { motivoDelReparto } from "../fichas/repartoDeLaSala";
 import { SEGUNDO_TOQUE_MS } from "../gestos";
-import { accionesDeLaEsfera, CAUSA_CIFRAS_EN_CAMINO, CAUSA_SIN_MAYOR, CAUSA_UNA_RESPUESTA, mayorDelResultado, opcionesDelResultado, type MayorDelGrafico } from "./accionesDeLaEsfera";
+import { accionesDeLaEsfera, CAUSA_CIFRAS_EN_CAMINO, CAUSA_SIN_MAYOR, mayorDelGrafico, type DiferenciasDeLaEsfera, type MayorDelGrafico, type RepartoDeLaEsfera } from "./accionesDeLaEsfera";
 import { cajaDeLaSala, cajaDelGrafico, lugarDe, obstaculosDeLaSala } from "./lugarEnLaSala";
 import { MenuDeEsfera } from "./MenuDeEsfera";
 import { despejado } from "./posicionDeLaEsfera";
 import type { AccionDeEsfera, AperturaDeEsfera, MotivoDeCierre } from "./tiposDeLaEsfera";
 
 export const TITULO_DE_LA_ESFERA = "Herramientas del gráfico";
-
-/** Medidas que dicen opciones de una pregunta (las que tienen una mayor). */
-const CON_OPCIONES = new Set(["frecuencia", "multiple"]);
+export const CAUSA_DIFERENCIAS_PUBLICADO = "Las diferencias de una opción no vienen en el tablero publicado.";
+export const CAUSA_DIFERENCIAS_GUARDADA = "La tarjeta de diferencias de la escena ya está a la vista.";
+export const CAUSA_DIFERENCIAS_EN_DOS = "Con dos gráficos no cabe la tarjeta.";
 
 type Abierta = { apertura: AperturaDeEsfera; acciones: readonly AccionDeEsfera[]; origen: Element | null; desde: number };
 
@@ -51,6 +60,8 @@ export function useEsferaDelFoco({
   movimientoReducido,
   guardar,
   antesDeAbrir,
+  preguntas = null,
+  conDiferencias = false,
 }: {
   control: MutableRefObject<ControlDelVivo>;
   fuente: FuenteDeEscenas;
@@ -60,6 +71,10 @@ export function useEsferaDelFoco({
   guardar: () => void;
   /** Cierra lo demás que esté abierto (el menú de una opción, la lista de una ficha). */
   antesDeAbrir: () => void;
+  /** Las preguntas de la sala: con ellas "Ordenar" sabe si una lista es ordinal. */
+  preguntas?: ReadonlyMap<string, PreguntaEnVivo> | null;
+  /** La sala abre la tarjeta de diferencias de una opción (la app; el tablero publicado, no). */
+  conDiferencias?: boolean;
 }): EsferaDelFoco {
   const [abierta, setAbierta] = useState<Abierta | null>(null);
   const abiertaRef = useRef(abierta);
@@ -97,21 +112,54 @@ export function useEsferaDelFoco({
     };
   }, [fuente]);
 
-  const mayorDe = (k: ControlDelVivo, clave: string): MayorDelGrafico => {
+  /** La entrada resuelta del gráfico `clave` en la escena que se ve. */
+  const entradaDe = (k: ControlDelVivo, clave: string): EntradaResuelta | null => {
     const viva = k.escenas[Math.max(0, Math.min(k.escenas.length - 1, indice))];
-    if (!viva) return { causa: CAUSA_SIN_MAYOR };
-    const e = resolverEscena(k.fuente.tablero, k.fuente.recorrido, viva, opcionesDeLaFuente(k.fuente)).entradas.find((x) => x.clave === clave);
-    if (!e) return { causa: CAUSA_SIN_MAYOR };
+    if (!viva) return null;
+    return resolverEscena(k.fuente.tablero, k.fuente.recorrido, viva, opcionesDeLaFuente(k.fuente)).entradas.find((x) => x.clave === clave) ?? null;
+  };
+
+  /** El resultado del gráfico (comparado, el de su total) ya llegado, o la causa de que no esté. */
+  const resultadoDe = (e: EntradaResuelta): Resultado | { causa: string } => {
     const lugar = e.comparado ? (e.total ?? null) : e.carga;
     if (!lugar) return { causa: CAUSA_SIN_MAYOR };
     const carga = cargas.current.get(lugar.grupo)?.[lugar.bloque];
     if (!carga || carga.estado === "cargando" || (carga.estado === "listo" && carga.esperando)) return { causa: CAUSA_CIFRAS_EN_CAMINO };
-    if (carga.estado !== "listo" || !carga.resultado || !CON_OPCIONES.has(carga.resultado.medida)) return { causa: CAUSA_SIN_MAYOR };
-    if (opcionesDelResultado(carga.resultado) < 2) return { causa: CAUSA_UNA_RESPUESTA };
-    const m = mayorDelResultado(carga.resultado);
-    const variable = carga.resultado.variables[0];
-    if (!m || m.codigo === null || !variable) return { causa: CAUSA_SIN_MAYOR };
-    return { resaltada: { bloque: e.entrada.bloque, variable, codigo: m.codigo }, etiqueta: m.etiqueta };
+    if (carga.estado !== "listo" || !carga.resultado) return { causa: CAUSA_SIN_MAYOR };
+    return carga.resultado;
+  };
+
+  // La regla de la cifra de la app (`mayorDelGrafico`), sobre lo que el gráfico ya tiene: nada se pide ni se calcula.
+  const mayorDe = (k: ControlDelVivo, e: EntradaResuelta | null): MayorDelGrafico => {
+    if (!e) return { causa: CAUSA_SIN_MAYOR };
+    const r = resultadoDe(e);
+    if ("causa" in r) return r;
+    const bloque = e.comparado ? e.original : (e.vista ?? e.original);
+    return mayorDelGrafico(r, bloque, e.entrada.bloque, { minimo: k.fuente.tablero.minimo_casos, listas: k.fuente.listas }, e.comparado);
+  };
+
+  // La tarjeta de diferencias de la opción resaltada o de la mayor, como la abre el menú de una opción (con el total).
+  const diferenciasDe = (k: ControlDelVivo, e: EntradaResuelta | null, mayor: MayorDelGrafico, slot: Element | null): DiferenciasDeLaEsfera => {
+    if (k.opcionDeLaTarjeta !== null) return { abierta: true, causa: null, hacer: () => control.current.cerrarTarjeta() };
+    if (!conDiferencias) return { abierta: false, causa: k.escenas[indice]?.estado.diferencias ? CAUSA_DIFERENCIAS_GUARDADA : CAUSA_DIFERENCIAS_PUBLICADO, hacer: null };
+    if (k.exploracion.nivel === "dos") return { abierta: false, causa: CAUSA_DIFERENCIAS_EN_DOS, hacer: null };
+    if (!e || !slot) return { abierta: false, causa: CAUSA_SIN_MAYOR, hacer: null };
+    const resaltada = condicionesDeLasFichas(k.exploracion.fichas)?.resaltada ?? null;
+    const opcion = resaltada && resaltada.bloque === e.entrada.bloque ? resaltada : "causa" in mayor ? null : mayor.resaltada;
+    if (!opcion) return { abierta: false, causa: "causa" in mayor ? mayor.causa : CAUSA_SIN_MAYOR, hacer: null };
+    const r = resultadoDe(e);
+    if ("causa" in r) return { abierta: false, causa: r.causa, hacer: null };
+    const celda = r.celdas.find((x) => x.codigo === opcion.codigo && x.segmento_codigo === null) ?? null;
+    const marca = slot.querySelector(`[data-ancla="${opcion.codigo.replace(/["\\]/g, "\\$&")}"]`) ?? slot;
+    return {
+      abierta: false,
+      causa: null,
+      hacer: () => {
+        const c = control.current;
+        c.alOpcion({ bloque: e.entrada.bloque, lado: e.entrada.lado, categoria: { variable: opcion.variable, codigo: opcion.codigo }, celda, resultado: r, elemento: marca, punto: null });
+        c.elegirDelMenu({ tipo: "tarjeta", por: POR_EL_TOTAL, otra: null });
+      },
+    };
   };
 
   const abrir: EsferaDelFoco["abrir"] = (claveTocada, punto, origen) => {
@@ -131,12 +179,31 @@ export function useEsferaDelFoco({
     const oferta = clave ? ofertas.current.get(clave) : undefined;
     const formas = k.fuente.formas;
     const e = clave && formas ? formas.elecciones[clave] : undefined;
+    const entrada = clave ? entradaDe(k, clave) : null;
+    const mayor = mayorDe(k, entrada);
+    const viva = k.escenas[Math.max(0, Math.min(k.escenas.length - 1, indice))];
+    const condiciones = condicionesDeLasFichas(x.fichas);
+    const reparto: RepartoDeLaEsfera | null = oferta && condiciones
+      ? {
+          pedido: condiciones.reparto ?? null,
+          motivo: motivoDelReparto(oferta),
+          elegir: (r) => {
+            const c = condicionesDeLasFichas(control.current.exploracion.fichas);
+            if (c) control.current.exploracion.hacer({ tipo: "estado", estado: { ...c, reparto: r } });
+          },
+        }
+      : null;
     const acciones = accionesDeLaEsfera({
       nivel: x.nivel,
       fichas: x.fichas,
       hacer: (h) => control.current.exploracion.hacer(h),
       forma: oferta && formas && clave ? { oferta, eleccion: e && e.variable === oferta.variable ? e : null, elegir: (el) => formas.elegir(clave, el) } : null,
-      mayor: clave ? mayorDe(k, clave) : { causa: CAUSA_SIN_MAYOR },
+      mayor,
+      clave,
+      comparaLaEscena: k.escenas[Math.max(0, Math.min(k.escenas.length - 1, indice))]?.estado.comparar ?? null,
+      causaSinOrdenar: entrada && viva ? motivoSinOrdenarEnLaEscena({ tablero: k.fuente.tablero, ...(preguntas ? { preguntas } : {}) }, { recorrido: k.fuente.recorrido }, entrada.entrada.bloque) : CAUSA_SIN_MAYOR,
+      reparto,
+      diferencias: diferenciasDe(k, entrada, mayor, slot ?? null),
       unSolo: x.nivel === "dos" && clave ? () => control.current.exploracion.enfocar(clave) : null,
       escenaCompleta: () => control.current.exploracion.escenaCompleta(),
       guardar: { hacer: () => guardarRef.current(), causa: k.causaSinGuardar },

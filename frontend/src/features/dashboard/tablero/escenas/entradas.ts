@@ -22,7 +22,7 @@
 import { GRUPO_POR_PARTES, cargaJunta, type CausaSinComparar, type ParteDelPedido, type PedidoPorPartes } from "../bloques/comparado/porPartes";
 import { TIPOS_CIFRA_PRINCIPAL } from "../modelo/composiciones";
 import { bloqueComparado, motivoDelPaqueteAnterior, type MotivoSinComparar } from "../modelo/consultaComparada";
-import { claveDeCorte } from "../modelo/corteDeBloque";
+import { claveDeCorte, corteDelBloque } from "../modelo/corteDeBloque";
 import { eleccionDeLaEntrada, type EleccionDeForma } from "../vista/fichas/modeloDeForma";
 import { MAX_GRUPOS_DE_CARGA, SIN_ESTE_CORTE, type CargaDeEscena, type CargasDeGrupos } from "./fuente";
 import { filtroDeCarga, pedidoComparado, sinCompararConElTotal, type GruposDe, type ParteComparada } from "./pedidoComparado";
@@ -116,7 +116,7 @@ export type OpcionesDeEscena = {
    * El visor: si un cruce o un mapa de calor se publicó en paneles (`true`) o por sustitución (`false`), como lo decidió
    * el motor al armar el paquete con sus segmentos; `undefined` si no se sabe y se decide aquí.
    */
-  panelesPublicados?: (o: Omit<OrigenDeLaParte, "parte">) => boolean | undefined;
+  panelesPublicados?: (o: Omit<OrigenDeLaParte, "parte">, corte?: readonly Filtro[]) => boolean | undefined;
 };
 
 export type CifraResuelta = { elemento: ElementoCifra; entrada: EntradaResuelta | null; bloque: Bloque | null; carga: LugarDeCarga | null };
@@ -266,7 +266,7 @@ export function resolverEscena(tablero: Tablero, recorrido: Pick<Recorrido, "id"
       filtro,
       gruposDe: gruposDe ? (v, corte, b) => gruposDe(v, corte, b, escena.id) : undefined,
       pedidos: eleccion?.grupos ?? null,
-      paneles: opciones.panelesPublicados?.({ escena: escena.id, bloque: u.bloque.id, lado: e.lado, comparar }),
+      paneles: opciones.panelesPublicados?.({ escena: escena.id, bloque: u.bloque.id, lado: e.lado, comparar }, corteDelBloque(u.bloque, u.pagina, filtro).aplica),
     });
     if (p.estado === "sin_comparar") return sinComparar(p.motivo);
     // Un bloque atenuado de la vista general no se dibuja: lo que se pide por partes no se pide para él.

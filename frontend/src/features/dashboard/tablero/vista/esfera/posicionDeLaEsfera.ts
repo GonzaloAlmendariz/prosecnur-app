@@ -29,6 +29,13 @@ export type EntradaDeLaEsfera = Partial<MedidasDeLaEsfera> & {
   ancho: MedirTexto;
   /** Esfera de esquina: las herramientas se abren en el cuarto de círculo hacia adentro. */
   esquina?: Esquina;
+  /**
+   * Antes que dos anillos, un solo arco con "Más" (la app: con muchas herramientas, dos anillos se leen como un zigzag).
+   * Sin ella, la regla del prototipo.
+   */
+  unAnillo?: boolean;
+  /** Tope de anillos que se prueban (uso interno de `unAnillo`). */
+  maxAnillos?: number;
 };
 
 export type Huella = { c: Caja; n: Caja; u: Caja };
@@ -309,7 +316,7 @@ export function colocar(entrada: EntradaDeLaEsfera): Omit<Colocacion, "visibles"
     o.tramos = new Map();
     o.anillos = new Map();
     const RTOPE = entrada.esquina ? 420 : 330;
-    for (let k = 1; k <= (n > 4 ? 3 : 1); k++) {
+    for (let k = 1; k <= Math.min(n > 4 ? 3 : 1, entrada.maxAnillos ?? 3); k++) {
       for (const partes of repartos(n, k)) {
         let hallado: number | null = null;
         for (let r1 = rMin; r1 + entre * (k - 1) <= RTOPE; r1 += 14) {
@@ -387,7 +394,15 @@ export function despejado(zona: Caja, obst: readonly Obstaculo[], lado: number):
 export function colocarOAgrupar(entrada: EntradaDeLaEsfera): Colocacion | null {
   const r = colocar({ ...entrada });
   const n = entrada.items.length;
-  if (r && r.puntaje.fuera < 1 && r.puntaje.control < 1 && (r.anillos < 3 || entrada.esquina)) return { ...r, visibles: n };
+  const limpia = <Q extends Pick<Colocacion, "puntaje">>(q: Q | null): q is Q => !!q && q.puntaje.fuera < 1 && q.puntaje.control < 1;
+  // Un solo arco con "Más", con tantas herramientas como quepan, antes que dos anillos.
+  if (entrada.unAnillo && !entrada.esquina && !(limpia(r) && r.anillos === 1)) {
+    for (let v = n - 2; v >= 5; v -= 1) {
+      const q = colocar({ ...entrada, maxAnillos: 1, items: entrada.items.slice(0, v).concat([{ rotulo: ROTULO_MAS }]) });
+      if (limpia(q) && q.anillos === 1) return { ...q, visibles: v };
+    }
+  }
+  if (limpia(r) && (r.anillos < 3 || entrada.esquina)) return { ...r, visibles: n };
   for (const v of [n - 2, 7, 6, 5].filter((x, i, l) => x < n - 1 && x >= 4 && l.indexOf(x) === i)) {
     const q = colocar({ ...entrada, items: entrada.items.slice(0, v).concat([{ rotulo: ROTULO_MAS }]) });
     if (q && q.puntaje.fuera < 1 && q.puntaje.control < 1 && q.anillos < 3) return { ...q, visibles: v };

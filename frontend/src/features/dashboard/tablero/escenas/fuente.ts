@@ -26,6 +26,7 @@ import type { EleccionDeForma, OfertaDeForma } from "../vista/fichas/modeloDeFor
 import type { HechoDelMenu, ModeloDelMenu } from "../vista/opcion/modeloDelMenu";
 import type { TarjetaParaDibujar } from "../modelo/tarjetaDeDiferencias";
 import type { NivelDePresentar } from "../modelo/exploracion";
+import type { PreguntaEnVivo, RepartoEnVivo } from "../modelo/consultasEnVivo";
 import type { GrupoDeCarga, OpcionesDeEscena } from "./entradas";
 import type { GruposDe } from "./pedidoComparado";
 import type { PiezaDeRepisa } from "./Repisa";
@@ -113,7 +114,15 @@ export type FormasDeLaFuente = {
   elegir: (clave: string, eleccion: EleccionDeForma | null) => void;
   /** Lo que cada gráfico comparado dice de sí (su forma y sus grupos): Armar lo lee para decir por qué no se ve lo guardado. */
   informar?: (clave: string, oferta: OfertaDeForma | null) => void;
+  /**
+   * El reparto entre gráfico y tabla del paso que se ve (la sala lo lleva en sus condiciones, entra al hilo y se
+   * deshace). Ausente: cada gráfico guarda el suyo.
+   */
+  reparto?: RepartoDeLaFuente;
 };
+
+/** El reparto pedido (`null`: el inicial de cada gráfico en su ancho) y cómo pedir otro. */
+export type RepartoDeLaFuente = { pedido: RepartoEnVivo | null; elegir: (r: RepartoEnVivo) => void };
 
 // --- Responder en vivo ---------------------------------------------------------------------------
 
@@ -284,6 +293,8 @@ export type ControlDelVivo = {
   resaltados: Readonly<Record<string, Resaltado>>;
   /** Por qué no se puede guardar lo que se ve como escena, o `null`. */
   causaSinGuardar: string | null;
+  /** Las preguntas de la sala (con ellas "Ordenar" sabe si una lista es ordinal); ausente, se decide por el tipo. */
+  preguntas?: ReadonlyMap<string, PreguntaEnVivo>;
   volver: () => void;
   guardar: (declarar?: boolean) => ResultadoDeGuardar;
   mensaje: MensajeDelVivo | null;

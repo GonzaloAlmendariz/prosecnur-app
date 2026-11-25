@@ -439,7 +439,9 @@ export function normalizarGruposDeEscena(x: unknown): CategoriasDeComparar[] | n
       if (!go || codigo === null || typeof n !== "number" || !Number.isFinite(n)) return [];
       return [{ codigo, etiqueta: textoDe(go.etiqueta), n }];
     });
-    return [{ comparar, corte: corteDe(co.corte), categorias }];
+    // Desde la revisión F6 cada entrada trae su base; un paquete anterior, no.
+    const base = textoDe(co.base_datos);
+    return [{ comparar, ...(base ? { base_datos: base } : {}), corte: corteDe(co.corte), categorias }];
   });
 }
 
