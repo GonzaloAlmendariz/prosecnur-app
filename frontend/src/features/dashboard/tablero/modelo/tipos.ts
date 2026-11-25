@@ -624,7 +624,10 @@ export type SinRespuestaEnCruce = {
   /** Casos sin ponderar; `null` si no se publica. */
   casos: number | null;
   estado: EstadoDeSinRespuesta;
-  /** `base_suprimida`, `menos_del_minimo` o `comparar_multiple`; `null` si es publicable. */
+  /**
+   * `base_suprimida` o `comparar_multiple`; `null` si es publicable. `menos_del_minimo` solo llega en paquetes
+   * publicados antes del 2026-11-25.
+   */
   motivo: string | null;
 };
 
@@ -679,7 +682,27 @@ export type CuentasDelTerritorio = {
    * de `territorio.umbral`, nulo en estricto). Ausente en un motor anterior.
    */
   umbral_base_pequena?: number | null;
+  /**
+   * Casos de la base del mapa con su filtro vigente, sin ponderar, y cuántos de ellos están en el mapa y fuera de él
+   * (los mismos en cobertura, resultado y áreas ordenadas). `null`: el motor no publica el número (protección
+   * estricta). Ausentes en un motor o un paquete anterior.
+   */
+  casos_total?: number | null;
+  casos_en_mapa?: number | null;
+  casos_fuera?: number | null;
+  /** Los casos fuera del mapa por su causa, siempre en este orden: sin respuesta, sin ubigeo y sin polígono. */
+  casos_fuera_por_motivo?: CasosFueraDelMapa[];
 };
+
+/**
+ * Por qué un caso no está en el mapa: no respondió la pregunta del territorio (`sin_respuesta`), respondió una opción
+ * que no tiene área (`sin_ubigeo`) o un área que el contorno no trae (`sin_poligono`). `otro`: una causa que este
+ * frontend no conoce; se dice, no se descarta.
+ */
+export const MOTIVOS_FUERA_DEL_MAPA = ["sin_respuesta", "sin_ubigeo", "sin_poligono"] as const;
+export type MotivoFueraDelMapa = (typeof MOTIVOS_FUERA_DEL_MAPA)[number] | "otro";
+/** `suprimida`: el motor no publica el número de esa causa (`casos` nulo). */
+export type CasosFueraDelMapa = { motivo: MotivoFueraDelMapa; casos: number | null; estado: "publicable" | "suprimida" };
 
 export type TerritorioDelResultado = {
   variable: string;

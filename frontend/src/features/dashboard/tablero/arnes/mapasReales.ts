@@ -278,7 +278,21 @@ function territorioMetropoli(cobertura: boolean, conCasos: boolean, filtrado: bo
       centro: null,
     };
   });
-  const { areas: ordenadas, cuentas } = ordenYCuentas(areas, 0);
+  const { areas: ordenadas, cuentas: deAreas } = ordenYCuentas(areas, 0);
+  // Los casos del mapa como los publica el motor: 400 en la base, 379 en Lima Metropolitana y 21 sin respuesta en la
+  // pregunta del distrito (con el filtro, su parte). Aquí se escriben; el bloque no los calcula.
+  const deLaBase = filtrado ? Math.round(CASOS_METROPOLI * 0.44) : CASOS_METROPOLI;
+  const cuentas = {
+    ...deAreas,
+    casos_total: deLaBase,
+    casos_en_mapa: total,
+    casos_fuera: deLaBase - total,
+    casos_fuera_por_motivo: [
+      { motivo: "sin_respuesta", casos: deLaBase - total, estado: "publicable" },
+      { motivo: "sin_ubigeo", casos: 0, estado: "publicable" },
+      { motivo: "sin_poligono", casos: 0, estado: "publicable" },
+    ],
+  };
   return { variable: "DIST_LIMA", nivel: "distrito", cifra: cobertura ? { tipo: "cobertura" } : { tipo: "codigo", codigo: "1" }, areas: ordenadas, sin_area: [], umbral: UMBRAL, cuentas };
 }
 

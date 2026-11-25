@@ -53,6 +53,7 @@ import {
   ESCALAS,
   ESTADOS_CELDA,
   ESTILOS_RECORRIDO,
+  MOTIVOS_FUERA_DEL_MAPA,
   PROTECCIONES,
   FORMAS_DE_CORTE,
   MAQUETAS,
@@ -83,6 +84,7 @@ import {
   type MargenDeDiseno,
   type AreaDelResultado,
   type CuentasDelTerritorio,
+  type CasosFueraDelMapa,
   type CifraDelMapa,
   type EstadoDelArea,
   type TerritorioDelResultado,
@@ -1604,7 +1606,26 @@ function cuentasDelTerritorio(x: unknown): CuentasDelTerritorio {
     areas_base_pequena: numero(c.areas_base_pequena),
     ...(c.areas_excluidas !== undefined ? { areas_excluidas: numero(c.areas_excluidas) } : {}),
     ...(c.umbral_base_pequena !== undefined ? { umbral_base_pequena: numeroONulo(c.umbral_base_pequena) } : {}),
+    ...(c.casos_total !== undefined ? { casos_total: numeroONulo(c.casos_total) } : {}),
+    ...(c.casos_en_mapa !== undefined ? { casos_en_mapa: numeroONulo(c.casos_en_mapa) } : {}),
+    ...(c.casos_fuera !== undefined ? { casos_fuera: numeroONulo(c.casos_fuera) } : {}),
+    ...(c.casos_fuera_por_motivo !== undefined ? { casos_fuera_por_motivo: casosFueraDelMapa(c.casos_fuera_por_motivo) } : {}),
   };
+}
+
+/**
+ * Los casos fuera del mapa por causa. Un estado que no es `publicable` se lee como suprimido, y un suprimido no lleva
+ * número aunque llegue; una causa desconocida queda como `otro`. Lo que no es un objeto no es una causa.
+ */
+function casosFueraDelMapa(x: unknown): CasosFueraDelMapa[] {
+  const crudos: unknown[] = Array.isArray(x) ? x : esObjeto(x) ? [x] : [];
+  return crudos.flatMap((m): CasosFueraDelMapa[] => {
+    if (!esObjeto(m)) return [];
+    const motivo = textoONulo(m.motivo);
+    const publicable = textoONulo(m.estado) === "publicable";
+    const casos = publicable ? numeroONulo(m.casos) : null;
+    return [{ motivo: (MOTIVOS_FUERA_DEL_MAPA as readonly string[]).includes(motivo ?? "") ? (motivo as CasosFueraDelMapa["motivo"]) : "otro", casos, estado: publicable && casos !== null ? "publicable" : "suprimida" }];
+  });
 }
 
 const ESTADOS_PONDERACION = ["aplicada", "no_aplicada", "sin_config"] as const;

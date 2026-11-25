@@ -9,7 +9,9 @@
   min-height: 0;
   display: grid;
   grid-template-columns: repeat(var(--tb-paneles-cols, 2), minmax(0, 1fr));
-  grid-template-rows: repeat(var(--tb-paneles-filas, 1), minmax(0, 1fr));
+  /* Cada fila mide al menos lo que pide su panel más alto: dos filas de paneles nunca se montan. Si no caben en el
+     alto del lugar, el bloque pide más (la celda crece; la escena baja su escala), como cualquier otro contenido. */
+  grid-template-rows: repeat(var(--tb-paneles-filas, 1), minmax(min-content, 1fr));
   gap: 16px 24px;
   font-size: var(--pulso-type-body-size);
   color: var(--tb-texto);

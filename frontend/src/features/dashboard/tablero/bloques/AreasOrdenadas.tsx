@@ -12,6 +12,7 @@
  * No calcula nada. Sin store.
  */
 
+import { notasDeCasosDelMapa } from "./casosDelMapa";
 import { useRef, type CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { codigoElegido } from "../modelo/corteDeBloque";
@@ -74,7 +75,7 @@ export function AreasOrdenadas({ bloque, carga, contexto, resaltado, alResaltar 
   const maximo = !t ? 0 : enCasos("cifra", t) ? Math.max(0, ...filas.map((a) => valorDelArea(a, "cifra", t) ?? 0)) : 1;
   const nombre = t ? NOMBRE_DEL_NIVEL[t.nivel].toLowerCase() : "área";
   const pie = t
-    ? [enCasos("cifra", t) ? `Casos por ${nombre}` : t.cifra?.tipo === "cobertura" ? `Porcentaje de la muestra por ${nombre}` : `Sobre la base de cada ${nombre}`, notaDeBasePequena(t.areas.filter((a) => a.base !== r?.base), umbralDeBasePequena(t, contexto.minimo.insuficiente))]
+    ? [enCasos("cifra", t) ? `Casos por ${nombre}` : t.cifra?.tipo === "cobertura" ? `Porcentaje de la muestra por ${nombre}` : `Sobre la base de cada ${nombre}`, (notasDeCasosDelMapa(t.cuentas, nombre, t.cifra?.tipo === "cobertura") ?? []).join(". ") || null, notaDeBasePequena(t.areas.filter((a) => a.base !== r?.base), umbralDeBasePequena(t, contexto.minimo.insuficiente))]
         .filter(Boolean)
         .join(". ")
     : null;

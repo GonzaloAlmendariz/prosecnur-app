@@ -22,6 +22,7 @@ import { ID_OTROS } from "../grupos";
 import { celdaDelIndicador, escalaDelIndicador, queSeCompara, textoDeLoQueSeCompara, traeElIndicador, type EscalaDelIndicador, type QueSeCompara, type Segmento } from "../indicador";
 import { columnasDelCalor } from "../MapaCalor";
 import { conEtiquetaDe, nombreDePregunta } from "../partes";
+import { partesQueDistinguen } from "../../modelo/rotulos";
 import type { DatosComparados, FilaComparada } from "./comparado";
 
 /** Lo que dibuja una batería, un radar o una tabla de varias preguntas comparados. */
@@ -125,4 +126,24 @@ export function opcionesDeLaBateria(partes: readonly ParteDeResultado[]): { codi
       out.push({ codigo: c.codigo, etiqueta: c.etiqueta || "Sin rótulo" });
     }
   return out;
+}
+
+/**
+ * El rótulo de cada pregunta de una batería que se lee junta (los ejes de un radar y las filas de su tabla): la parte que
+ * la distingue de las demás si comparten el comienzo ("Policía nacional" y no "¿Cuánta confianza tiene…") o, si no, su
+ * nombre de siempre. El enunciado entero queda en el `title` de quien lo escribe.
+ */
+export function rotulosDeLasFilas(filas: readonly Pick<FilaComparada, "etiqueta">[]): string[] {
+  const partes = partesQueDistinguen(filas.map((f, i) => ({ clave: String(i), enunciado: f.etiqueta })));
+  return filas.map((f, i) => partes?.get(String(i)) ?? f.etiqueta);
+}
+
+/**
+ * Ancho que se reserva a cada lado de un radar para el nombre de sus ejes, en em de ese rótulo: el del nombre más largo
+ * en una línea, hasta el tope en que el nombre pasa a dos líneas. Es una estimación por letras (0.52 em por letra): no
+ * mide en pantalla, así el dibujo no cambia de tamaño al llegar la letra.
+ */
+export function anchoDeLosEjes(rotulos: readonly string[], tope = 7): number {
+  const letras = Math.max(0, ...rotulos.map((r) => r.length));
+  return Math.round(Math.min(tope, letras * 0.52 + 0.4) * 10) / 10;
 }

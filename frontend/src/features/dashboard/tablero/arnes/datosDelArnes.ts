@@ -5,6 +5,7 @@
  * Solo lo importa el arnés de desarrollo (`arnes/index.html`) y sus pruebas. No entra en la app ni en el visor.
  */
 
+import { CATALOGO } from "../modelo/catalogo";
 import type { ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
 import { normalizarResultado } from "../modelo/normalizar";
@@ -170,7 +171,8 @@ function consulta(parcial: Partial<Consulta>): Consulta {
 }
 
 function bloque(tipo: TipoBloque, c: Partial<Consulta> | null, aspecto: ObjetoLibre): Bloque {
-  return { id: "b", tipo, posicion: { col: 0, fila: 0, ancho: 4, alto: 4 }, consulta: c ? consulta(c) : null, aspecto, interaccion: {}, animacion: {} };
+  // El tamaño de partida del tipo en el catálogo: un bloque del arnés nunca nace por debajo de su mínimo.
+  return { id: "b", tipo, posicion: { col: 0, fila: 0, ancho: CATALOGO[tipo].ancho, alto: CATALOGO[tipo].alto }, consulta: c ? consulta(c) : null, aspecto, interaccion: {}, animacion: {} };
 }
 
 function normal(crudo: unknown): Resultado {

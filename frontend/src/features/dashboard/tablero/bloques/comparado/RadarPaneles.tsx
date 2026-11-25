@@ -19,7 +19,7 @@ import { dibujable, posicionEnEscala, type EscalaDelIndicador } from "../indicad
 import { RotulosDeAnillos, tramosDelContorno } from "../Radar";
 import { escalaDelRadar } from "../topeDelRadar";
 import { TablaEquivalente } from "../Tabla";
-import type { BateriaComparada } from "./bateria";
+import { rotulosDeLasFilas, type BateriaComparada } from "./bateria";
 import { celdaDe } from "./comparado";
 import { PanelesPorGrupo, type PanelDeGrupo } from "./PanelesPorGrupo";
 import { Cifra, NotasDelComparado } from "./piezas";
@@ -48,6 +48,8 @@ export function RadarPaneles({ bloque, carga, contexto, bateria, ancho }: RadarP
   const escala = escalaDelRadar(deLaPregunta, todas.filter((c): c is Celda => !!c && dibujable(c)).map((c) => c.valor ?? 0));
   const posicion = (c: Celda | null | undefined) => (c && dibujable(c) ? posicionEnEscala(c.valor, escala) : null);
   const total = datos.filas.map((f) => posicion(f.total));
+  // El nombre de cada eje y de cada fila es la parte que lo distingue; el enunciado entero queda en su `title`.
+  const ejes = rotulosDeLasFilas(datos.filas);
   /** La cifra de un eje como la escribe la tabla comparada: el guion y su causa si no se publica. */
   const cifraDeFila = (c: Celda | null | undefined, de: Resultado) => {
     const t = textoDeLaFila(c, de, datos, contexto);
@@ -83,7 +85,7 @@ export function RadarPaneles({ bloque, carga, contexto, bateria, ancho }: RadarP
               const alinear = Math.abs(c) < 0.25 ? "centro" : c > 0 ? "izquierda" : "derecha";
               return (
                 <span key={`${f.codigo ?? "x"}-${i}`} className="tb-rsup-rot tb-rpan-rot-eje" data-alinear={alinear} style={{ left: `${p.x}%`, top: `${p.y}%` }} title={f.etiqueta} aria-hidden="true">
-                  {f.etiqueta}
+                  {ejes[i]}
                 </span>
               );
             })}
@@ -93,7 +95,7 @@ export function RadarPaneles({ bloque, carga, contexto, bateria, ancho }: RadarP
             {datos.filas.map((f, i) => (
               <span key={`${f.codigo ?? "x"}-${i}`} className="tb-rpan-fila">
                 <span className="tb-rpan-rot" title={f.etiqueta}>
-                  {f.etiqueta}
+                  {ejes[i]}
                 </span>
                 <span className="tb-rpan-num is-total">{f.total ? cifraDeFila(f.total, datos.resultadoTotal ?? r) : null}</span>
                 <b className={`tb-rpan-num${s.chica ? " is-chica" : ""}`}>

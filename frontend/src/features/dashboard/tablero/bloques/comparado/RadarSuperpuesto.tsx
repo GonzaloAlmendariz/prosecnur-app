@@ -22,7 +22,7 @@ import { dibujable, posicionEnEscala, type EscalaDelIndicador } from "../indicad
 import { RotulosDeAnillos, tramosDelContorno } from "../Radar";
 import { escalaDelRadar } from "../topeDelRadar";
 import { TablaEquivalente } from "../Tabla";
-import type { BateriaComparada } from "./bateria";
+import { anchoDeLosEjes, rotulosDeLasFilas, type BateriaComparada } from "./bateria";
 import { celdaDe, type DatosComparados } from "./comparado";
 import { Cifra, NotasDelComparado } from "./piezas";
 import { interaccionDelComparado } from "./PuntosPorGrupo";
@@ -63,8 +63,10 @@ function Dibujo({ r, datos, contexto, ia, escala: deLaPregunta }: { r: Resultado
   const todas = [...datos.filas.map((f) => f.total), ...datos.grupos.flatMap((s) => datos.filas.map((f) => celdaDe(r, f.codigo, s.codigo, f.etiqueta)))];
   const escala = escalaDelRadar(deLaPregunta, todas.filter((c): c is Celda => !!c && dibujable(c)).map((c) => c.valor ?? 0));
   const total = posiciones(datos.filas.map((f) => f.total), escala);
+  // El nombre de cada eje es la parte que lo distingue, y el dibujo deja a cada lado el ancho del más largo.
+  const ejes = rotulosDeLasFilas(datos.filas);
   return (
-    <span className="tb-rsup-marco">
+    <span className="tb-rsup-marco" style={{ "--tb-rsup-rot": `${anchoDeLosEjes(ejes)}em` } as CSSProperties}>
       <span className="tb-rsup-dibujo">
         <svg viewBox="0 0 100 100" aria-hidden="true" focusable="false">
           {[0.25, 0.5, 0.75, 1].map((f) => (
@@ -92,7 +94,7 @@ function Dibujo({ r, datos, contexto, ia, escala: deLaPregunta }: { r: Resultado
           const alinear = Math.abs(c) < 0.25 ? "centro" : c > 0 ? "izquierda" : "derecha";
           return (
             <span key={`${f.codigo ?? "x"}-${i}`} className="tb-rsup-rot" data-alinear={alinear} style={{ left: `${p.x}%`, top: `${p.y}%` }} title={f.etiqueta}>
-              {f.etiqueta}
+              {ejes[i]}
             </span>
           );
         })}
@@ -109,6 +111,7 @@ export function RadarSuperpuesto({ bloque, carga, contexto, resaltado, alResalta
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia = interaccionDelComparado(bloque, resaltado, alResaltar, marca);
   const { datos, r, escala } = bateria;
+  const ejes = rotulosDeLasFilas(datos.filas);
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={crudo ? textoDeBase(crudo) : null} avisos={crudo?.avisos} flotante={detalle}>
       {segunCarga(
@@ -144,7 +147,7 @@ export function RadarSuperpuesto({ bloque, carga, contexto, resaltado, alResalta
                     return (
                       <div key={`${f.codigo ?? "x"}-${i}`} className="tb-rsup-fila" data-ancla={f.codigo ?? undefined}>
                         <span className="tb-rsup-eje-rot" title={f.etiqueta}>
-                          {f.etiqueta}
+                          {ejes[i]}
                         </span>
                         <span className="tb-rsup-num is-total">{f.total ? <Cifra texto={tt.texto} lector={tt.lector} /> : null}</span>
                         {datos.grupos.map((s) => {

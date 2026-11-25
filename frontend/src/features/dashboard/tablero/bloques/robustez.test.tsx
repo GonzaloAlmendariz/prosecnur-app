@@ -9,9 +9,11 @@ import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { CATEGORIAS_DEL_ARNES, contextoDelArnes, piezaDelArnes, rotuloDelArnes, TIPOS_DEL_ARNES, type CasoDelArnes, type TipoDelArnes } from "../arnes/datosDelArnes";
 import { celdaDe, TAMANOS, tipoDeCatalogo } from "../arnes/matriz";
+import { CAPACIDAD } from "../modelo/capacidadDeTipos";
 import { CATALOGO } from "../modelo/catalogo";
 import type { ModoDeVista } from "../modelo/contratoVista";
 import { marcarLoQueNoCabe } from "../vista/Lamina";
+import { dibujoPorCapacidad } from "./capacidadDelBloque";
 import { TIPOS_CON_DIBUJO } from "./CuerpoDelBloque";
 import { cifrasFinalesVisibles, pasoDeNombres } from "./Lineas";
 import { componenteDe } from "./registro";
@@ -44,11 +46,32 @@ describe("la matriz dibuja todos los tipos", () => {
     expect(LARGO.endsWith("hogar")).toBe(true);
   });
 
-  it.each(TIPOS_DEL_ARNES.flatMap((tipo) => CATEGORIAS_DEL_ARNES.map((n) => [tipo, n] as const)))("%s con %i categorías se dibuja con su contenido, no con un estado de espera o de falta", (tipo, n) => {
+  // Lo que la tabla de capacidad deja dibujar se dibuja con su contenido; lo que excede un tope pasa a su alternativa
+  // o dice la causa en una frase (decisión del dueño, 2026-11-25). Nunca queda en espera ni en error.
+  it.each(TIPOS_DEL_ARNES.flatMap((tipo) => CATEGORIAS_DEL_ARNES.map((n) => [tipo, n] as const)))("%s con %i categorías se dibuja con su contenido, con su alternativa o con la causa de su tope", (tipo, n) => {
+    const pieza = piezaDelArnes({ tipo, categorias: n, largo: "largo", series: 6 });
+    const porCapacidad = dibujoPorCapacidad({ bloque: pieza.bloque, carga: { estado: "listo", resultado: pieza.resultado } });
     pintar({ tipo, categorias: n, largo: "largo", series: 6 });
     expect(host.querySelector(".tb-bloque")).not.toBeNull();
     expect(host.querySelector(".tb-estado-espera, .tb-estado-error")).toBeNull();
-    expect(todos(".tb-bloque-cuerpo > .tb-estado:not(.tb-bloque-chico)")).toHaveLength(0);
+    const estados = todos(".tb-bloque-cuerpo > .tb-estado:not(.tb-bloque-chico)");
+    if (porCapacidad && porCapacidad.tipo === null) {
+      expect(estados.map((e) => e.textContent)).toEqual([porCapacidad.causa]);
+    } else {
+      expect(estados).toHaveLength(0);
+      expect(host.querySelector(".tb-bloque")?.getAttribute("data-tipo")).toBe(porCapacidad?.tipo ?? pieza.bloque.tipo);
+    }
+  });
+
+  it("de toda la matriz, solo exceden un tope la dona y el radar con 12 y 25 y las líneas con 25", () => {
+    const fuera = TIPOS_DEL_ARNES.flatMap((tipo) =>
+      CATEGORIAS_DEL_ARNES.flatMap((n) => {
+        const pieza = piezaDelArnes({ tipo, categorias: n, largo: "corto", series: 6 });
+        const d = dibujoPorCapacidad({ bloque: pieza.bloque, carga: { estado: "listo", resultado: pieza.resultado } });
+        return d ? [`${tipo} ${n}: ${d.tipo ?? d.causa}`] : [];
+      }),
+    );
+    expect(fuera).toEqual(["dona 12: barras", "dona 25: barras", "radar 12: escala", "radar 25: escala", "lineas 25: Hasta 12 puntos por serie."]);
   });
 
   it("los tamaños de la matriz respetan los mínimos del catálogo", () => {
@@ -88,30 +111,45 @@ describe("25 categorías", () => {
     expect(host.querySelector<HTMLElement>(".tb-barras")?.style.getPropertyValue("--tb-filas")).toBe("25");
   });
 
-  it("dona: la leyenda trae las 25 opciones y el dibujo va en su marco", () => {
+  // Hasta el 2026-11-25 la dona dibujaba las 25 opciones reuniendo las menores en "Otras opciones". Por decisión del
+  // dueño una dona lleva hasta 5: con más se dibuja en barras, con una fila por opción y cada cifra publicada.
+  it("dona: con 25 opciones se dibuja en barras, una fila por opción; con 5 sigue siendo una dona con su leyenda", () => {
     pintar({ tipo: "dona", categorias: 25 });
-    // Las 25 opciones siguen en la lista; "Otras opciones" encabeza las que el dibujo reúne.
-    expect(todos(".tb-dona-ley > li:not(.tb-dona-otras)")).toHaveLength(25);
-    expect(todos(".tb-dona-ley > li.tb-dona-otras")).toHaveLength(1);
+    expect(host.querySelector(".tb-bloque")?.getAttribute("data-tipo")).toBe("barras");
+    expect(host.querySelector(".tb-dona")).toBeNull();
+    expect(todos(".tb-barra")).toHaveLength(25);
+    pintar({ tipo: "dona", categorias: 5 });
+    expect(host.querySelector(".tb-bloque")?.getAttribute("data-tipo")).toBe("dona");
+    expect(todos(".tb-dona-ley > li")).toHaveLength(5);
+    expect(todos(".tb-dona-ley > li.tb-dona-otras")).toHaveLength(0);
     expect(host.querySelector(".tb-dona-marco > .tb-dona-dibujo")).not.toBeNull();
   });
 
-  it("radar: con más de 8 ejes cada eje lleva su número y el nombre queda en la lista", () => {
+  // Hasta el 2026-11-25 el radar con más de 8 ejes numeraba cada eje y dejaba el nombre en la lista. Un radar lleva
+  // de 3 a 8 preguntas (medido: desde 9 el eje pierde su nombre): con más se dibuja como escala, una fila por pregunta.
+  it("radar: con más de 8 preguntas se dibuja como escala; hasta 8, cada eje lleva su nombre", () => {
     pintar({ tipo: "radar", categorias: 25, largo: "largo" });
-    expect(host.querySelector(".tb-radar")?.getAttribute("data-ejes")).toBe("numerados");
-    expect(todos(".tb-radar-rot").map((e) => e.dataset.n)).toEqual(Array.from({ length: 25 }, (_, i) => String(i + 1)));
-    expect(todos(".tb-radar-valores > li").map((e) => e.dataset.n)).toEqual(Array.from({ length: 25 }, (_, i) => String(i + 1)));
-    expect(host.querySelector(".tb-radar-marco > .tb-radar-dibujo")).not.toBeNull();
-    pintar({ tipo: "radar", categorias: 5 });
+    expect(host.querySelector(".tb-bloque")?.getAttribute("data-tipo")).toBe("escala");
+    expect(host.querySelector(".tb-radar")).toBeNull();
+    expect(todos(".tb-escala > li")).toHaveLength(25);
+    pintar({ tipo: "radar", categorias: 8 });
     expect(host.querySelector(".tb-radar")?.getAttribute("data-ejes")).toBe("nombrados");
+    expect(todos(".tb-radar-rot")).toHaveLength(8);
+    expect(host.querySelector(".tb-radar-marco > .tb-radar-dibujo")).not.toBeNull();
   });
 
-  it("líneas: con 25 categorías se nombra una de cada cinco en el eje", () => {
+  // Hasta el 2026-11-25 las líneas con 25 categorías nombraban una de cada cinco en el eje. Llevan hasta 12 puntos por
+  // serie: con más, su alternativa (el mapa de calor) tampoco alcanza y el bloque dice la causa en una frase.
+  it("líneas: con 12 categorías se nombra una de cada dos en el eje; con 25 el bloque dice la causa", () => {
     expect([2, 8, 9, 14, 15, 20, 21, 25].map(pasoDeNombres)).toEqual([1, 1, 2, 2, 3, 3, 5, 5]);
-    pintar({ tipo: "lineas", categorias: 25, series: 6 });
-    expect(host.querySelector(".tb-lineas-x")?.getAttribute("data-paso")).toBe("5");
-    expect(todos(".tb-lineas-x > span")).toHaveLength(25);
+    pintar({ tipo: "lineas", categorias: 12, series: 6 });
+    expect(host.querySelector(".tb-lineas-x")?.getAttribute("data-paso")).toBe("2");
+    expect(todos(".tb-lineas-x > span")).toHaveLength(12);
     expect(todos(".tb-lineas-x > span").every((e) => !!e.title)).toBe(true);
+    pintar({ tipo: "lineas", categorias: 25, series: 6 });
+    expect(host.querySelector(".tb-lineas")).toBeNull();
+    expect(host.querySelector(".tb-bloque")?.getAttribute("data-tipo")).toBe("lineas");
+    expect(host.querySelector(".tb-bloque-cuerpo > .tb-estado-vacio:not(.tb-bloque-chico)")?.textContent).toBe("Hasta 12 puntos por serie.");
   });
 
   it("dispersión: con más de 12 puntos los nombres quedan en el detalle de cada punto", () => {
@@ -182,12 +220,13 @@ describe("cifras finales de las líneas", () => {
 });
 
 describe("celda demasiado chica", () => {
-  it.each(TIPOS_CON_DIBUJO)("%s lleva el aviso de espacio insuficiente; dónde se arregla solo se dice en el editor", (tipo) => {
+  it.each(TIPOS_CON_DIBUJO)("%s lleva la frase de su tabla de capacidad, la misma para quien lee y para quien arma", (tipo) => {
     pintar({ tipo: tipo as TipoDelArnes }, "lector");
     const aviso = host.querySelector(".tb-bloque-cuerpo > .tb-bloque-chico");
-    expect(aviso?.textContent).toBe("Espacio insuficiente");
+    expect(aviso?.textContent).toBe(CAPACIDAD[tipo].causaDeTamano);
+    expect(aviso?.textContent).toMatch(/ necesitan? más (espacio|ancho)\.$/);
     pintar({ tipo: tipo as TipoDelArnes }, "editor");
-    expect(host.querySelector(".tb-bloque-cuerpo > .tb-bloque-chico")?.textContent).toBe("Espacio insuficienteAgranda el bloque para ver el gráfico.");
+    expect(host.querySelector(".tb-bloque-cuerpo > .tb-bloque-chico")?.textContent).toBe(CAPACIDAD[tipo].causaDeTamano);
   });
 
   it.each(["barras", "tabla", "cifra", "texto", "escala"] as const)("%s no lo lleva: su contenido se desplaza", (tipo) => {

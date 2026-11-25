@@ -14,7 +14,10 @@
   color: var(--tb-texto);
 }
 .tb-rsup-marco { align-self: stretch; min-width: 0; min-height: 14em; display: grid; place-items: center; container: tbrsup / size; }
-.tb-rsup-dibujo { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; }
+/* El dibujo deja a cada lado el ancho del nombre de eje más largo (`--tb-rsup-rot`, en em del rótulo; `bateria.ts`,
+   `anchoDeLosEjes`): un nombre nunca sale del marco ni pisa la tabla. El anillo exterior queda a un 12 % del borde del
+   dibujo, y ese margen ya es del rótulo: por eso se descuenta un em. */
+.tb-rsup-dibujo { position: relative; width: min(100cqw - 2 * (var(--tb-rsup-rot, 7em) * 0.92 - 1em), 100cqh - 1.2em); aspect-ratio: 1; }
 .tb-rsup-dibujo > svg { display: block; width: 100%; height: 100%; overflow: visible; }
 .tb-rsup-anillo { fill: none; stroke: var(--tb-borde); stroke-width: 0.25; }
 .tb-rsup-eje { stroke: var(--tb-borde); stroke-width: 0.25; }
@@ -27,17 +30,25 @@
 .tb-rsup-serie.is-total polygon,
 .tb-rsup-serie.is-total polyline { stroke: var(--tb-texto); stroke-width: 0.5; stroke-dasharray: 0.5 1.25; stroke-linecap: round; }
 .tb-rsup-serie.is-total .tb-rsup-vertice { fill: var(--tb-texto); stroke: none; }
+/* El nombre del eje: en una línea si cabe en su ancho y, si no, en dos, cortado entre palabras (nunca dentro de una). */
 .tb-rsup-rot {
   position: absolute;
-  max-width: 9em;
+  width: max-content;
+  max-width: 7em;
   font-size: var(--pulso-type-caption-size);
   line-height: 1.15;
-  color: var(--tb-texto-tenue);
+  color: var(--tb-texto-suave);
   transform: translate(-50%, -50%);
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  overflow-wrap: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  text-align: center;
 }
+.tb-rsup-rot[data-alinear="izquierda"] { text-align: left; }
+.tb-rsup-rot[data-alinear="derecha"] { text-align: right; }
 .tb-rsup-rot[data-alinear="izquierda"] { transform: translate(0, -50%); }
 .tb-rsup-rot[data-alinear="derecha"] { transform: translate(-100%, -50%); }
 

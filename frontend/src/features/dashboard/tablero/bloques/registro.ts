@@ -16,6 +16,7 @@ import type { BloqueProps } from "../modelo/contratoVista";
 import type { TipoBloque } from "../modelo/tipos";
 import { Barras } from "./Barras";
 import { BloqueSinVista } from "./BloqueMarco";
+import { BloqueSinCapacidad, comoAlternativa, dibujoPorCapacidad } from "./capacidadDelBloque";
 import { Cifra } from "./Cifra";
 import { comparaBases, CompararBases } from "./CompararBases";
 import { CorteBloque } from "./CorteBloque";
@@ -60,15 +61,24 @@ export const COMPONENTES: Partial<Record<TipoBloque, ComponentType<BloqueProps>>
 };
 
 /**
- * El componente del tipo que, si el bloque compara bases (contrato E3, 15.5), dibuja una serie por base. Uno por
- * tipo, siempre el mismo: React no desmonta el bloque al volver a pintar.
+ * El componente del tipo que, si el bloque compara bases (contrato E3, 15.5), dibuja una serie por base, y que, si el
+ * bloque no cabe en su tipo, dibuja su alternativa o dice la causa (`modelo/capacidadDeTipos.ts`). Uno por tipo,
+ * siempre el mismo: React no desmonta el bloque al volver a pintar.
  */
 const CON_BASES = new Map<TipoBloque, ComponentType<BloqueProps>>();
 
 function conBases(tipo: TipoBloque, Propio: ComponentType<BloqueProps>): ComponentType<BloqueProps> {
   let envuelto = CON_BASES.get(tipo);
   if (!envuelto) {
-    const Envuelto = (props: BloqueProps) => (comparaBases(props.bloque) ? createElement(CompararBases, props) : createElement(Propio, props));
+    const Envuelto = (props: BloqueProps) => {
+      if (comparaBases(props.bloque)) return createElement(CompararBases, props);
+      // Lo que no cabe en su tipo se dibuja con su alternativa o dice la causa (`capacidadDelBloque.tsx`).
+      const d = dibujoPorCapacidad(props);
+      if (!d) return createElement(Propio, props);
+      const Otro = d.tipo ? COMPONENTES[d.tipo] : undefined;
+      if (d.tipo && Otro) return createElement(Otro, { ...props, bloque: comoAlternativa(props.bloque, d.tipo, d.causa, props.contexto.modo === "editor") });
+      return createElement(BloqueSinCapacidad, { bloque: props.bloque, carga: props.carga, contexto: props.contexto, causa: d.causa ?? "" });
+    };
     Envuelto.displayName = `ConBases(${tipo})`;
     envuelto = Envuelto;
     CON_BASES.set(tipo, envuelto);

@@ -12,7 +12,7 @@ import { TIPOS_CON_DIBUJO } from "./CuerpoDelBloque";
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const leer = (ruta: string) => readFileSync(path.join(aqui, ruta), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
 const hoja = leer("bloques.css");
-const lienzo = leer("../tablero.css");
+const lienzo = leer("../editor/lienzo.css");
 const laminas = leer("../vista/laminas.css");
 
 /** Cuerpo de la primera regla cuyo selector es exactamente `selector` en `css`. */

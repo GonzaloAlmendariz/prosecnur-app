@@ -24,6 +24,7 @@
  * No calcula ninguna cifra. Sin store: lo comparten la app y el visor.
  */
 
+import { notasDeCasosDelMapa } from "./casosDelMapa";
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type FocusEvent as EventoDeFoco, type KeyboardEvent, type PointerEvent as EventoDePuntero } from "react";
 import { Minus, Plus } from "../../../../vendor/lucide-react";
 import type { BloqueProps, ContextoDeBloque, Resaltado } from "../modelo/contratoVista";
@@ -844,7 +845,11 @@ export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const sinCifraElegida = !!t && t.cifra === null && vigente === "cifra";
   // En la cobertura, cuántos casos suman las áreas del mapa (prototipo: "Casos por distrito. Suman 1,567 casos."): la
   // base de la pregunta territorial, que puede ser menor que la del estudio si parte de él responde otra pregunta.
-  const suman = t && t.cifra?.tipo === "cobertura" && r?.base != null && r.base > 0 ? `Suman ${formatoCasos(r.base)}` : null;
+  // Con las cuentas del motor (`casosDelMapa.ts`): cuántos de los casos de la base están en el mapa y por qué quedan
+  // fuera los demás, con los números que el motor publica. Con un motor anterior, la base de la pregunta, como antes.
+  const deCobertura = !!t && t.cifra?.tipo === "cobertura";
+  const delMotor = t ? notasDeCasosDelMapa(t.cuentas, nombre, deCobertura) : null;
+  const suman = delMotor ? delMotor.join(". ") || null : deCobertura && r?.base != null && r.base > 0 ? `Suman ${formatoCasos(r.base)}` : null;
   const pie = t
     ? [
         sinCifraElegida

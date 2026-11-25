@@ -52,11 +52,14 @@
 .tb-puntos-fila { align-self: stretch; }
 .tb-puntos-fila.is-atenuado > :not(.tb-puntos-eje),
 .tb-puntos-fila.is-atenuado .tb-puntos-punto { opacity: 0.35; }
+/* Una palabra no se parte por dentro: si la columna queda un par de píxeles corta (la medida del rótulo es de lienzo y
+   la de pantalla puede pasarla), la palabra entra en el margen derecho de su propia caja, que para eso está. Con
+   `break-word` salía "Bastant" y "e" (barrido del 2026-11-25). */
 .tb-puntos-rot {
   min-width: 0;
   padding-right: 18px;
   line-height: 1.2;
-  overflow-wrap: break-word;
+  overflow-wrap: normal;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;

@@ -5,7 +5,7 @@
  * forma de partida.
  */
 
-import { useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from "react";
 
 export type MedidaDeLaCaja = { ancho: number; letra: number; familia: string };
 
@@ -33,9 +33,38 @@ export function useMedidaDeLaCaja(caja: RefObject<HTMLElement | null>): MedidaDe
 
 export type Medidor = (texto: string, peso: number, tamano: number) => number;
 
-/** Mide textos con un lienzo en la familia de la caja; sin lienzo, una estimación por letras. */
+/**
+ * Cuántas veces terminó de cargar una letra del documento. Una medida tomada antes mide con la letra de respaldo, que
+ * es más angosta: quien mide textos la lleva en sus dependencias para volver a medir con la letra ya puesta.
+ */
+export function useLetrasCargadas(): number {
+  const [veces, setVeces] = useState(0);
+  useEffect(() => {
+    const letras = typeof document !== "undefined" ? document.fonts : undefined;
+    if (!letras) return;
+    let vivo = true;
+    const otra = () => {
+      if (vivo) setVeces((v) => v + 1);
+    };
+    // Si al montar todavía hay letras en camino, se vuelve a medir cuando lleguen.
+    if (letras.status !== "loaded") void letras.ready.then(otra);
+    letras.addEventListener?.("loadingdone", otra);
+    return () => {
+      vivo = false;
+      letras.removeEventListener?.("loadingdone", otra);
+    };
+  }, []);
+  return veces;
+}
+
+/**
+ * Mide textos con un lienzo en la familia de la caja; sin lienzo, una estimación por letras. Las medidas se guardan, y
+ * se descartan cuando termina de cargar una letra: guardadas de antes, dejaban la columna de los rótulos más angosta
+ * que su texto y una palabra partida por dentro ("Bastant" y "e", barrido del 2026-11-25).
+ */
 export function useMedidor(familia: string): Medidor {
   const lienzo = useRef<CanvasRenderingContext2D | null | undefined>(undefined);
+  const letras = useLetrasCargadas();
   return useMemo(() => {
     const cache = new Map<string, number>();
     return (texto: string, peso: number, tamano: number) => {
@@ -63,7 +92,8 @@ export function useMedidor(familia: string): Medidor {
       cache.set(clave, ancho);
       return ancho;
     };
-  }, [familia]);
+    // `letras` no se lee: cambia para que el medidor y su memoria se rehagan con la letra ya cargada.
+  }, [familia, letras]);
 }
 
 export type MedidaDeFilas = { arriba: number; alto: number; centros: number[]; paso: number };

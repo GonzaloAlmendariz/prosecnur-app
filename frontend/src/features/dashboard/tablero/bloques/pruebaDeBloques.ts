@@ -7,6 +7,7 @@
  * Solo lo importan los tests (`*.test.tsx`).
  */
 
+import { CATALOGO } from "../modelo/catalogo";
 import type { ContextoDeBloque, FiltroActivo } from "../modelo/contratoVista";
 import { normalizarResultado } from "../modelo/normalizar";
 import type { Bloque, Consulta, Filtro, Medida, ObjetoLibre, Resultado, TipoBloque } from "../modelo/tipos";
@@ -20,7 +21,8 @@ export function bloqueDePrueba(
   return {
     id,
     tipo,
-    posicion: { col: 0, fila: 0, ancho: 4, alto: 4 },
+    // El tamaño de partida del tipo: un bloque de prueba no nace por debajo de su mínimo (`modelo/capacidadDeTipos.ts`).
+    posicion: { col: 0, fila: 0, ancho: CATALOGO[tipo].ancho, alto: CATALOGO[tipo].alto },
     consulta: { medida: "frecuencia", variables: ["P1"], cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null, ...consulta },
     aspecto,
     interaccion: {},

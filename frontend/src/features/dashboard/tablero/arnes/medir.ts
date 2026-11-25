@@ -40,9 +40,13 @@
  *   bloque: el área que más pesa se pierde (pasaba en el tema oscuro con el azul marino de la secuencia de datos).
  * - `mapa_chico`: el dibujo de las áreas del estudio no llega al 80 % del espacio que el mapa tiene (ni a lo ancho
  *   ni a lo alto).
+ * - `palabra_partida`, `aire`, `bajo_el_pie`, `fuera_de_caja`, `recortado` y `contraste`: las medidas de lectura que
+ *   valen para cualquier bloque (`medirLectura.ts`, barrido del 2026-11-25).
  * - `fila_abierta` y `celda_vacia` (rejilla de la página): un bloque no baja hasta el borde de su fila, o la fila deja
  *   columnas sin bloque.
  */
+
+import { medirLectura, sePisan } from "./medirLectura";
 
 export type Hallazgo = { codigo: string; detalle: string };
 
@@ -60,6 +64,11 @@ export type MedidaDeCelda = {
   quedan: number;
   /** Una lámina desvanece al pie lo que no cabe y no es una fila. */
   desvanece: boolean;
+  /** Forma comparada en una escena: si la regla de formas la admite en ese lugar (`si`, `no`); sin regla, ausente. */
+  regla?: string;
+  /** Tipo que quedó dibujado (`data-tipo` del bloque) y si el bloque dice que no cabe con su causa. */
+  dibujado?: string;
+  sinCapacidad?: string;
   hallazgos: Hallazgo[];
 };
 
@@ -76,7 +85,7 @@ export function pistasSinAlto(bloque: ParentNode): string[] {
     .map((p) => `${p.className.split(" ")[0]} de ${Math.round(p.getBoundingClientRect().width)} por ${Math.round(p.getBoundingClientRect().height)} px`);
 }
 
-const visible = (el: Element): boolean => {
+export const visible = (el: Element): boolean => {
   if (el.closest(".tb-solo-lector, .tb-ficha-oculto, [hidden]")) return false;
   const s = getComputedStyle(el);
   if (s.display === "none" || s.visibility === "hidden" || Number(s.opacity) === 0) return false;
@@ -85,7 +94,7 @@ const visible = (el: Element): boolean => {
 };
 
 /** Rectángulo visible de un elemento: el suyo recortado por los antepasados que recortan, hasta `tope`. */
-function recortado(el: Element, tope: Element): DOMRect | null {
+export function recortado(el: Element, tope: Element): DOMRect | null {
   let r = el.getBoundingClientRect();
   let x1 = r.left;
   let y1 = r.top;
@@ -129,7 +138,7 @@ function recortadoDentro(el: Element, tope: Element): DOMRect | null {
 }
 
 /** Elementos con texto propio (un nodo de texto hijo con contenido). */
-function conTexto(raiz: Element): HTMLElement[] {
+export function conTexto(raiz: Element): HTMLElement[] {
   const out: HTMLElement[] = [];
   raiz.querySelectorAll<HTMLElement>("*").forEach((el) => {
     if (!visible(el)) return;
@@ -144,7 +153,7 @@ function conTexto(raiz: Element): HTMLElement[] {
 }
 
 /** Rectángulo del texto de un elemento (sus líneas, no su caja), recortado por lo que recorta. */
-function rectDeTexto(el: HTMLElement, tope: Element): DOMRect | null {
+export function rectDeTexto(el: HTMLElement, tope: Element): DOMRect | null {
   const rango = document.createRange();
   rango.selectNodeContents(el);
   const rs = [...rango.getClientRects()].filter((r) => r.width > 0.5 && r.height > 0.5);
@@ -163,7 +172,7 @@ function rectDeTexto(el: HTMLElement, tope: Element): DOMRect | null {
   return new DOMRect(a, b, c - a, d - b);
 }
 
-const nombre = (el: Element) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`;
+export const nombre = (el: Element) => `${el.tagName.toLowerCase()}.${[...el.classList].join(".")}`;
 
 /** Dibujos de un bloque: lo que nunca se recorta ni queda en una esquina. */
 const DIBUJOS = ".tb-dona-dibujo, .tb-radar-dibujo, .tb-mapa-lienzo, .tb-lineas-plot, .tb-dispersion-plot, .tb-imagen > img";
@@ -259,10 +268,19 @@ function medirDibujos(bloque: HTMLElement, cuerpo: HTMLElement | null): Hallazgo
   return out;
 }
 
-/** Un color calculado (`rgb()`, `rgba()` o `color(srgb …)`) en canales de 0 a 255 y su opacidad. */
-function aRgb(css: string): { c: [number, number, number]; a: number } | null {
-  const n = css.match(/-?[\d.]+(?:e-?\d+)?/g)?.map(Number);
-  if (!n || n.length < 3) return null;
+const aGamma = (v: number): number => 255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055));
+
+/**
+ * Un color calculado en canales sRGB de 0 a 255 y su opacidad: `rgb()`, `rgba()`, `oklab()` y `color()` en sRGB, sRGB
+ * lineal o XYZ (D65). El espacio se lee por su nombre: en `color(xyz-d65 0.95 1 1.09)` el "65" no es un canal (así leía
+ * este medidor la tinta que la hoja calcula con color relativo, y la daba por ilegible).
+ */
+export function aRgb(css: string): { c: [number, number, number]; a: number } | null {
+  const numeros = (t: string) => t.match(/-?(?:\d+\.?\d*|\.\d+)(?:e-?\d+)?/g)?.map(Number) ?? [];
+  const deColor = /^color\(\s*([a-z0-9-]+)\s+([^)]*)\)/i.exec(css.trim());
+  const n = deColor ? numeros(deColor[2]) : numeros(css.replace(/^[a-z-]+\(/i, ""));
+  if (n.length < 3) return null;
+  const a = n.length > 3 ? n[3] : 1;
   // `color-mix()` puede quedar en oklab: se pasa a sRGB (fórmulas de Björn Ottosson).
   if (css.startsWith("oklab(")) {
     const [L, A, B] = n;
@@ -270,12 +288,20 @@ function aRgb(css: string): { c: [number, number, number]; a: number } | null {
     const m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3;
     const k = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
     const lineal = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * k, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * k, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * k];
-    const c = lineal.map((v) => 255 * Math.min(1, Math.max(0, v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055))) as [number, number, number];
-    return { c, a: n.length > 3 ? n[3] : 1 };
+    return { c: lineal.map(aGamma) as [number, number, number], a };
   }
-  const srgb = css.startsWith("color(");
-  const c = (srgb ? n.slice(0, 3).map((v) => v * 255) : n.slice(0, 3)) as [number, number, number];
-  return { c, a: n.length > 3 ? n[3] : 1 };
+  if (deColor) {
+    const espacio = deColor[1].toLowerCase();
+    const [x, y, z] = n;
+    if (espacio === "xyz-d65" || espacio === "xyz") {
+      const lineal = [3.2404542 * x - 1.5371385 * y - 0.4985314 * z, -0.969266 * x + 1.8760108 * y + 0.041556 * z, 0.0556434 * x - 0.2040259 * y + 1.0572252 * z];
+      return { c: lineal.map(aGamma) as [number, number, number], a };
+    }
+    if (espacio === "srgb-linear") return { c: [x, y, z].map(aGamma) as [number, number, number], a };
+    // sRGB y, por aproximación, los demás espacios RGB (display-p3): canales de 0 a 1.
+    return { c: [x * 255, y * 255, z * 255], a };
+  }
+  return { c: n.slice(0, 3) as [number, number, number], a };
 }
 function luz(c: readonly number[]): number {
   const f = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
@@ -564,22 +590,46 @@ export function medirCelda(celda: HTMLElement, deLaPagina?: { clave: string; dec
       const a = cajas[i];
       const b = cajas[j];
       if (a.el.contains(b.el) || b.el.contains(a.el)) continue;
-      const w = Math.min(a.r.right, b.r.right) - Math.max(a.r.left, b.r.left);
-      const h = Math.min(a.r.bottom, b.r.bottom) - Math.max(a.r.top, b.r.top);
-      if (w > 3 && h > 3) {
+      if (sePisan(a.r, b.r)) {
         pisados.push(`${nombre(a.el)} con ${nombre(b.el)}`);
         break;
       }
     }
   }
   if (pisados.length) hallazgos.push({ codigo: "montado", detalle: [...new Set(pisados)].slice(0, 3).join("; ") });
+  hallazgos.push(...conTodoAlPuntero(() => medirLectura(bloque, cuerpo, pie)));
 
-  return { clave, declarado, medido, desplaza, crecio: Math.max(0, Math.round(rc.height - declarado.alto)), quedan: Number(cuerpo?.dataset.quedan ?? 0), desvanece: cuerpo?.dataset.recorta === "si", estadoChico: [...bloque.querySelectorAll("[data-tb-chico]")].some(visible), hallazgos };
+  const estado = cuerpo?.querySelector<HTMLElement>(":scope > .tb-estado-vacio:not(.tb-bloque-chico) > .tb-estado-titulo");
+  return {
+    clave, declarado, medido, desplaza, crecio: Math.max(0, Math.round(rc.height - declarado.alto)), quedan: Number(cuerpo?.dataset.quedan ?? 0), desvanece: cuerpo?.dataset.recorta === "si", estadoChico: [...bloque.querySelectorAll("[data-tb-chico]")].some(visible), hallazgos,
+    ...(celda.dataset.arnesRegla ? { regla: celda.dataset.arnesRegla } : {}),
+    dibujado: bloque.dataset.tipo,
+    ...(estado ? { sinCapacidad: (estado.textContent ?? "").trim() } : {}),
+  }; // prettier-ignore
 }
 
 /** Mide todas las celdas de la hoja. */
 export function medirHoja(raiz: ParentNode = document): MedidaDeCelda[] {
-  return [...raiz.querySelectorAll<HTMLElement>("[data-arnes-clave]")].map((celda) => medirCelda(celda));
+  return [...raiz.querySelectorAll<HTMLElement>("[data-arnes-clave]")].map((celda) => {
+    // El contraste mira qué hay bajo cada texto (`elementsFromPoint`), que solo ve lo que está en la ventana.
+    celda.scrollIntoView({ block: "start" });
+    return medirCelda(celda);
+  });
+}
+
+/**
+ * Mide con todo al alcance del puntero: `elementsFromPoint` salta lo que lleva `pointer-events: none` (un relleno, una
+ * trama), y eso es justo lo que queda bajo un texto. La regla se quita al terminar.
+ */
+export function conTodoAlPuntero<T>(medir: () => T): T {
+  const regla = document.createElement("style");
+  regla.textContent = "* { pointer-events: auto !important; }";
+  document.head.append(regla);
+  try {
+    return medir();
+  } finally {
+    regla.remove();
+  }
 }
 
 /** Filas que declara una celda de la página por su `grid-row` ("3 / span 4"). */

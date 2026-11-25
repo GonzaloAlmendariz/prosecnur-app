@@ -510,8 +510,17 @@
 .tb-calor-col > .tb-calor-base { display: block; margin-top: 1px; font-weight: var(--pulso-weight-regular); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-calor-col > .tb-calor-base[data-rango] { white-space: normal; }
 .tb-calor-rot { min-width: 72px; padding-right: 8px; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; align-self: center; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); }
-.tb-calor-celda { display: grid; place-items: center; min-height: 34px; border-radius: 6px; background: color-mix(in srgb, var(--tb-calor-tono, var(--pulso-data-seq-4)) var(--tb-calor, 0%), var(--tb-superficie)); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
+.tb-calor-celda { display: grid; place-items: center; min-height: 34px; border-radius: 6px; --tb-calor-fondo: color-mix(in srgb, var(--tb-calor-tono, var(--pulso-data-seq-4)) var(--tb-calor, 0%), var(--tb-superficie)); background: var(--tb-calor-fondo); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
 .tb-calor-celda.is-oscura { color: var(--tb-superficie); }
+/* La tinta de la cifra sale de la luminancia de su propia celda (`y`), no de su intensidad: blanca bajo el corte y
+   oscura sobre él, tan oscura como haga falta para 4.5 a 1 en cualquier tono y tema (`tintaDelCalor.ts`, que lleva las
+   mismas constantes). Un navegador sin color relativo se queda con la clase `is-oscura` de arriba. */
+@supports (color: color(from white xyz-d65 x y z)) {
+  .tb-calor-celda:not(.is-vacia) {
+    --tb-calor-tinta-y: calc(clamp(0, (0.179 - y) * 100000, 1) + (1 - clamp(0, (0.179 - y) * 100000, 1)) * clamp(0, (y + 0.05) / 4.7 - 0.05, 0.0145));
+    color: color(from var(--tb-calor-fondo) xyz-d65 calc(0.9505 * var(--tb-calor-tinta-y)) var(--tb-calor-tinta-y) calc(1.089 * var(--tb-calor-tinta-y)));
+  }
+}
 .tb-calor-celda.is-vacia { background: var(--tb-sin-cifra); color: var(--tb-texto-tenue); font-weight: var(--pulso-weight-medium); }
 .tb-calor-celda.is-vacia small { font-size: var(--pulso-type-caption-size); }
 .tb-calor-celda.is-sin-grupos { font-size: var(--pulso-type-caption-size); }
@@ -598,7 +607,9 @@ polyline.tb-radar-serie { fill: none; }
 .tb-lineas-guia > small { position: absolute; right: calc(100% + 6px); top: -0.7em; white-space: nowrap; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
 .tb-linea { fill: none; stroke: var(--tb-tono); stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .tb-lineas-punto { position: absolute; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border: 2px solid var(--tb-tono); border-radius: 50%; background: var(--tb-superficie); box-sizing: border-box; }
-.tb-lineas-punto > b { position: absolute; left: 12px; top: -0.55em; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: var(--tb-tono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+/* La cifra final lleva el tono de su serie mezclado con la tinta del texto (40 y 60): se sigue leyendo de qué serie es
+   y llega a 4.5 a 1 también con los tonos claros de la secuencia (con el tono solo quedaba en 4.2, y menos en los claros). */
+.tb-lineas-punto > b { position: absolute; left: 12px; top: -0.55em; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); color: color-mix(in srgb, var(--tb-tono) 40%, var(--tb-texto)); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-lineas-x { display: grid; grid-template-columns: repeat(var(--tb-n, 3), minmax(0, 1fr)); margin: 0 12px 0 32px; }
 /* Nombres del eje: dos líneas con corte por palabra. Con muchas categorías se nombra una de cada tantas, en una
    línea que puede pasar de su columna, para que ningún nombre se parta a media palabra. */
@@ -941,6 +952,17 @@ polyline.tb-radar-serie { fill: none; }
  * texto se invierten y la cifra desaparecía sobre su tramo). Tinta clara sobre los tonos oscuros, oscura sobre los claros. */
 .tb-tramo-cifra { display: grid; place-items: center; color: var(--pulso-data-seq-0); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-tramo-cifra.is-claro { color: var(--pulso-data-seq-5); }
+/* La tinta de la cifra sale de la luminancia de su propio tramo, como en el mapa de calor (`tintaDelCalor.ts`, mismas
+   constantes): blanca bajo el corte y oscura sobre él, 4.5 a 1 en cualquier tono y tema. Con la clase `is-claro` sola,
+   los tonos intermedios de la secuencia quedaban en 3.2 a 1 (barrido del 2026-11-25). El selector lleva la pista entera
+   para ganarle a la regla del tema oscuro, que ponía tinta oscura a todos los tramos. Un navegador sin color relativo
+   se queda con las dos clases de arriba. */
+@supports (color: color(from white xyz-d65 x y z)) {
+  .tb-escala-pista.is-apilada.tb-tramos > .tb-tramo-cifra {
+    --tb-tramo-tinta-y: calc(clamp(0, (0.179 - y) * 100000, 1) + (1 - clamp(0, (0.179 - y) * 100000, 1)) * clamp(0, (y + 0.05) / 4.7 - 0.05, 0.0145));
+    color: color(from var(--tb-tono) xyz-d65 calc(0.9505 * var(--tb-tramo-tinta-y)) var(--tb-tramo-tinta-y) calc(1.089 * var(--tb-tramo-tinta-y)));
+  }
+}
 .tb-tramo-filo[data-visible="no"], .tb-tramo-cifra[data-visible="no"] { opacity: 0; }
 .tb-tramos-tacto { position: absolute; inset: 0; z-index: 61; display: flex; }
 .tb-tramos-tacto > span { flex: 0 0 auto; }
@@ -1253,15 +1275,19 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 @container tbcuerpo (min-width: 341px) {
   :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-columns: minmax(96px, 440px) fit-content(440px); }
 }
-/* Bloque angosto: el dibujo arriba toma el alto que sobre y la leyenda va debajo. La fila del dibujo no baja de su
-   mínimo: con `minmax(0, 1fr)` el anillo se salía de su fila y se montaba sobre la leyenda en una caja alta. Si la
-   leyenda no cabe en lo que queda, se desplaza dentro de su caja con su barra a la vista: el bloque no sale de su celda
-   (tanda 5, B4). */
-@container tbcuerpo (max-width: 340px) {
-  :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-rows: minmax(min-content, 1fr) minmax(0, max-content); }
-}
+/* Bloque angosto: el dibujo arriba y la leyenda debajo. El dibujo cede primero: baja hasta 72 px antes de que la
+   leyenda pierda una fila, y la leyenda aprieta su paso, así las 5 opciones que dibuja una dona (`capacidadDeTipos.ts`)
+   se leen enteras desde 6 filas de alto. Antes el dibujo pedía casi todo el alto y la leyenda quedaba en una franja desvanecida: en 3 y 4 columnas de
+   una página de 944 px no se sabía qué opción era cada color (barrido del 2026-11-25). Si aun así la leyenda no cabe
+   (rótulos de dos líneas en una celda baja), se desplaza dentro de su caja con su barra a la vista; el dibujo no se
+   mueve y el bloque no sale de su celda (tanda 5, B4). */
 :where(.tb-celda, .tablero-celda-contenido) .tb-dona-dibujo { width: min(100cqw, 100cqh, 440px); }
 :where(.tb-celda, .tablero-celda-contenido) .tb-dona-marco { min-height: min(100cqw, clamp(120px, calc(var(--tb-alto-min, 276px) - 120px), 440px)); }
+@container tbcuerpo (max-width: 340px) {
+  :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-rows: minmax(72px, 1fr) minmax(0, max-content); row-gap: 6px; }
+  :where(.tb-celda, .tablero-celda-contenido) .tb-dona-marco { min-height: 72px; }
+  :where(.tb-celda, .tablero-celda-contenido) .tb-dona-ley { gap: 3px; }
+}
 
 /* En la página el bloque crece con su contenido: un rótulo, una leyenda o el pie no se recortan con puntos suspensivos,
    se parten en las líneas que necesiten (R13, R20). En una lámina, que no crece, siguen recortados y enteros en title.
