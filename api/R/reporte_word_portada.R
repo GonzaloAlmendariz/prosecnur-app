@@ -31,10 +31,29 @@
   flextable::body_add_flextable(doc, ft, align = "left")
 }
 
-#' Portada del informe en una de sus tres variantes del recetario
+#' Fecha de la portada en mes y año ("Noviembre de 2026")
 #'
-#' A: tipográfica (antetítulo, título de 28 pt, filete coral, subtítulo, quién y cuándo). B: banda navy a la izquierda y el
-#' texto abajo. C: como A con la ficha del encargo (para quién, por quién, fecha y versión).
+#' Gonzalo, 2026-11-25: la portada del Word lleva sólo mes y año. Si el texto trae una fecha con día ("30 de noviembre de
+#' 2026", también dentro de "Semestre 2026-II, 30 de noviembre de 2026") se toma su mes y su año; vacía, el mes y el año
+#' de hoy; otro texto se respeta.
+#' @keywords internal
+.word_fecha_mes_anio <- function(x = "", hoy = Sys.Date()) {
+  meses <- c("enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "setiembre", "octubre", "noviembre", "diciembre")
+  cap <- function(m) paste0(toupper(substr(m, 1, 1)), substr(m, 2, nchar(m)))
+  x <- trimws(as.character(x %||% "")[1]); if (is.na(x)) x <- ""
+  if (!nzchar(x)) return(sprintf("%s de %s", cap(meses[as.integer(format(hoy, "%m"))]), format(hoy, "%Y")))
+  m <- regmatches(tolower(x), regexec(paste0("(", paste(c(meses, "septiembre"), collapse = "|"), ")\\s+(de|del)\\s+([0-9]{4})"), tolower(x)))[[1]]
+  if (length(m) == 4L) return(sprintf("%s de %s", cap(if (m[2] == "septiembre") "setiembre" else m[2]), m[4]))
+  x
+}
+
+#' Portada del informe en una de sus tres variantes
+#'
+#' A (por defecto): la de los informes de PULSO PUCP (Gonzalo, 2026-11-25: "la portada de Word sí debe por defecto parecerse
+#' más a la de otros Word de referencia"): los logos en el encabezado, el título centrado a media página en Arial 22 azul
+#' sin negrita con un filete debajo, el subtítulo centrado y la fecha a la derecha en cursiva, en mes y año.
+#' B: banda navy a la izquierda y el texto abajo. C: tipográfica con la ficha del encargo (para quién, por quién, fecha y
+#' versión).
 #' @param meta Lista con `ante`, `titulo`, `sub`, `para`, `por`, `fecha`, `version` (lo que falte se omite).
 #' @keywords internal
 .word_portada <- function(doc, meta, variante = c("A", "B", "C")) {
@@ -52,16 +71,22 @@
       flextable::padding(j = 2, padding.left = 28, padding.bottom = 10) |> flextable::line_spacing(space = 1.05)
     return(flextable::body_add_flextable(doc, ft, align = "left"))
   }
-  grande <- if (identical(variante, "A")) 28 else 26
-  for (k in seq_len(if (identical(variante, "A")) 6L else 5L)) doc <- officer::body_add_par(doc, "")
+  if (identical(variante, "A")) {
+    f <- .std_word("tipografia", "fuente")
+    tx <- function(t, pt, cursiva = FALSE) officer::ftext(t, officer::fp_text(font.family = f, font.size = pt, color = navy, italic = cursiva))
+    doc <- officer::body_add_fpar(doc, officer::fpar(tx(m$titulo, 22), fp_p = officer::fp_par(
+      text.align = "center", padding.top = 200, padding.bottom = 6, line_spacing = 1.15,
+      border.bottom = officer::fp_border(color = navy, width = 1))))
+    if (nzchar(m$sub)) doc <- officer::body_add_fpar(doc, officer::fpar(tx(m$sub, 14), fp_p = officer::fp_par(text.align = "center", padding.top = 12)))
+    return(officer::body_add_fpar(doc, officer::fpar(tx(.word_fecha_mes_anio(m$fecha), 12, cursiva = TRUE),
+                                                     fp_p = officer::fp_par(text.align = "right", padding.top = 12))))
+  }
+  grande <- 26
+  for (k in seq_len(5L)) doc <- officer::body_add_par(doc, "")
   if (nzchar(m$ante)) doc <- .word_parr(doc, list(m$ante, 9, suave, TRUE), despues = 10)
   doc <- .word_parr(doc, list(m$titulo, grande, navy, TRUE), despues = 14)
   doc <- .word_filete_coral(doc)
-  if (nzchar(m$sub)) doc <- .word_parr(doc, list(m$sub, if (identical(variante, "A")) 13 else 12, txt), antes = 10, despues = if (identical(variante, "A")) 120 else 90)
-  if (identical(variante, "A")) {
-    doc <- .word_parr(doc, list(m$por, 9.5, navy, TRUE), despues = 2)
-    return(if (nzchar(m$fecha)) .word_parr(doc, list(m$fecha, 9.5, suave), despues = 2) else doc)
-  }
+  if (nzchar(m$sub)) doc <- .word_parr(doc, list(m$sub, 12, txt), antes = 10, despues = 90)
   fic <- data.frame(k = c("Elaborado para", "Elaborado por", "Fecha", "Versión"), v = c(m$para, m$por, m$fecha, m$version))
   fic <- fic[nzchar(fic$v), , drop = FALSE]
   ft <- flextable::flextable(fic) |> flextable::delete_part("header") |> flextable::border_remove() |>
@@ -125,7 +150,7 @@
 
 #' Ruta de un logo del estándar (recortados de la plantilla: image1 = PUCP, image8 = PULSO PUCP, como `logo_tinta()`)
 #' @keywords internal
-.word_logo <- function(nombre = c("pucp", "pulso")) {
+.word_logo <- function(nombre = c("pucp", "pulso", "pulso_relleno")) {
   nombre <- match.arg(nombre)
   # Al lado del JSON del estándar: `.std_ruta()` ya resuelve el paquete instalado, load_all y la raíz del repo.
   file.path(dirname(.std_ruta()), "logos", paste0("logo_", nombre, ".png"))
@@ -154,7 +179,8 @@
 .word_logos <- function(h = 0.5, logos = list()) {
   # Rutas con nombres que no sean columnas: compose() evalúa `value` dentro de los datos de la tabla (columnas a y b).
   logo_izq <- .word_logo_o_recetario(logos$portada_izquierda, "pucp")
-  logo_der <- .word_logo_o_recetario(logos$portada_derecha, "pulso"); w <- .std_word("pagina", "ancho_util") / 2
+  # El de PULSO PUCP va relleno, como en los informes de referencia (CCSS v7.39); el de contorno queda para la contraportada.
+  logo_der <- .word_logo_o_recetario(logos$portada_derecha, "pulso_relleno"); w <- .std_word("pagina", "ancho_util") / 2
   ft <- flextable::flextable(data.frame(a = "", b = "")) |> flextable::delete_part("header") |> flextable::border_remove() |>
     flextable::width(j = 1, width = w) |> flextable::width(j = 2, width = w) |>
     flextable::compose(j = 1, value = flextable::as_paragraph(flextable::as_image(src = logo_izq, width = h * .word_png_aspecto(logo_izq), height = h))) |>
