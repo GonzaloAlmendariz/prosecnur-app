@@ -478,7 +478,11 @@ function warmupScopeSteps(task: BootWarmupTask): WarmupDisplayStep[] {
       id: `backend:${task.id || task.module}:scope:${scope}`,
       label: warmupScopeLabel(scope, family),
       status,
-      detail: warmupStepDetail(status, elapsedMs, error),
+      // Un alcance aplazado (Consultas sin corte guardado, project_warmup_acr_consultas.R)
+      // trae su motivo: "No aplica a este proyecto" diría lo contrario.
+      detail: status === "skipped" && typeof item.message === "string" && item.message
+        ? item.message
+        : warmupStepDetail(status, elapsedMs, error),
     };
   });
 }

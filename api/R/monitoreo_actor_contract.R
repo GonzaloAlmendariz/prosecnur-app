@@ -116,11 +116,16 @@
     if (!nzchar(source_id)) next
     enabled_by_id[[source_id]] <- .monitoreo_bool(source$enabled %||% source$activo, TRUE)
   }
+  if (!length(enabled_by_id)) return(enabled)
+  # Vectorizado: el bucle por fila costaba segundos por llamada en un snapshot
+  # de 54 mil filas, y `monitoreo_normalize_config` lo paga en cada capa del
+  # armado del tablero (medido al abrir Acreditación Institucional, 2026-11-26).
   source_ids <- trimws(as.character(data$.source_id %||% ""))
-  for (i in which(nzchar(source_ids))) {
-    source_id <- source_ids[[i]]
-    if (source_id %in% names(enabled_by_id)) enabled[[i]] <- isTRUE(enabled_by_id[[source_id]])
-  }
+  source_ids[is.na(source_ids)] <- ""
+  flags <- vapply(enabled_by_id, isTRUE, logical(1))
+  idx <- match(source_ids, names(enabled_by_id))
+  hit <- nzchar(source_ids) & !is.na(idx)
+  enabled[hit] <- flags[idx[hit]]
   enabled
 }
 
@@ -176,7 +181,13 @@
   channels <- first_values(c("dim_canal", ".dim_canal", ".source_channel", "source_channel"))
   enabled_rows <- .monitoreo_source_rows_enabled(data, sources)
   if (length(actors)) {
-    for (i in which(enabled_rows)) add_declaration(actors[[i]], channels[[i]])
+    # Una declaración por par (actor, canal) distinto, en orden de aparición:
+    # `add_declaration` es idempotente para un mismo par, así que el resultado
+    # es el mismo que recorrer las filas, sin pagar una llamada por fila.
+    rows <- which(enabled_rows & nzchar(actors))
+    pares <- paste(actors[rows], channels[rows], sep = "\r")
+    rows <- rows[!duplicated(pares)]
+    for (i in rows) add_declaration(actors[[i]], channels[[i]])
   }
 
   strategies <- .monitoreo_normalize_model_units(strategy_units)

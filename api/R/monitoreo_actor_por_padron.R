@@ -14,9 +14,35 @@
 # mismo criterio de Cuotas: «la categoría de cada persona sale de SU FILA EN LA
 # BASE». Si la llave casa con filas de dos públicos, o con ninguna, la respuesta
 # conserva el suyo y el cruce decide como siempre.
+#
+# Memoizada por contenido (data exacta + perfil): el tablero la llama en cada
+# alcance (liviano, fuentes, avance, consultas) y la reconciliación otra vez,
+# siempre sobre el mismo corte. Medido al abrir Acreditación Institucional
+# (2026-11-26, 54.663 filas): unos 10 s por llamada, contra 0.3 s del digest.
+# La clave es el digest EXACTO y no la huella barata del snapshot, por la misma
+# razón que la reconciliación (monitoreo_reconciliacion_memo.R): dos cortes con
+# las mismas dimensiones no pueden compartir resultado.
+.monitoreo_heredar_actor_memo <- new.env(parent = emptyenv())
+
 monitoreo_heredar_actor_del_padron <- function(data, profile = list()) {
   if (is.null(data) || !is.data.frame(data) || !nrow(data)) return(data)
   if (!all(c(".actor_por_padron", "dim_actor") %in% names(data))) return(data)
+  if (!requireNamespace("digest", quietly = TRUE)) return(.monitoreo_heredar_actor_del_padron_impl(data, profile))
+  key <- paste(
+    digest::digest(data, algo = "xxhash64"),
+    digest::digest(profile %||% list(), algo = "xxhash64"),
+    sep = "|"
+  )
+  hit <- .monitoreo_heredar_actor_memo$entry
+  if (is.list(hit) && identical(hit$key, key)) return(hit$value)
+  value <- .monitoreo_heredar_actor_del_padron_impl(data, profile)
+  # Una sola entrada: el proceso trabaja sobre un corte a la vez y cada entrada
+  # es un data.frame del tamaño del snapshot.
+  assign("entry", list(key = key, value = value), envir = .monitoreo_heredar_actor_memo)
+  value
+}
+
+.monitoreo_heredar_actor_del_padron_impl <- function(data, profile = list()) {
   marca <- as.logical(data$.actor_por_padron)
   marca[is.na(marca)] <- FALSE
   respuestas <- which(.monitoreo_report_role_mask(data, "respuestas") & marca)

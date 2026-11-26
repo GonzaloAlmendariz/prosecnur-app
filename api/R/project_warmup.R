@@ -605,6 +605,9 @@
         )
       }
       scope_started <- Sys.time()
+      if (identical(scope, "queries_summary") && .project_warmup_acr_consultas_diferir(sid)) {
+        return(.project_warmup_acr_consultas_aplazada(scope)) # project_warmup_acr_consultas.R
+      }
       remaining_scope_ms <- remaining_ms - .project_warmup_elapsed_ms(started_at)
       if (!is.finite(remaining_scope_ms) || remaining_scope_ms <= 2000L) {
         return(list(
@@ -643,7 +646,7 @@
       })
     })
     scope_status <- vapply(scope_results, function(item) as.character(item$status %||% ""), character(1))
-    ready <- all(scope_status == "ready")
+    ready <- all(scope_status %in% c("ready", "skipped"))
     if (is.function(progress)) {
       progress(
         phase = if (isTRUE(ready)) "done" else "running",

@@ -32,6 +32,13 @@
 #   v2 -> v3: el reporte del cliente trae `estado_marco` (Avance › Por segmento).
 .MONITOREO_ACR_CACHE_SCHEMA <- "monitoreo_acreditacion_report_cache_v3"
 
+# Versiones anteriores cuyo corte se puede mostrar al abrir mientras no cambien
+# los datos ni la configuración (`.monitoreo_acr_cache_lookup_previo`). Se
+# eligen una por una al subir la versión: entra la anterior solo si sus números
+# siguen siendo correctos y la nueva solo AGREGA. v2 entra (v3 sumó
+# `estado_marco`); v1 no, porque sus controles ignoraban `interest_variables`.
+.MONITOREO_ACR_CACHE_SCHEMAS_LEGIBLES <- c("monitoreo_acreditacion_report_cache_v2")
+
 # Tope de seguridad: la poda deja una entrada por scope (cuatro por familia),
 # así que en uso normal no se alcanza.
 .MONITOREO_ACR_CACHE_LIMIT <- 12L
@@ -67,10 +74,35 @@
 .monitoreo_acr_cache_get <- function(snapshot) {
   cache <- snapshot$acreditacion_report_cache
   if (!is.list(cache) || !identical(.monitoreo_scalar(cache$schema, ""), .MONITOREO_ACR_CACHE_SCHEMA)) {
+    # Lo de una versión anterior se aparta en `previas` en lugar de perderse:
+    # el primer alcance que se recalcula guarda su entrada y, si esto lo
+    # descartaba todo, los demás alcances ya no encontraban su corte guardado
+    # (`.monitoreo_acr_cache_lookup_previo`).
+    previas <- .monitoreo_acr_cache_previas(cache)
     cache <- list(schema = .MONITOREO_ACR_CACHE_SCHEMA, entries = list())
+    if (!is.null(previas)) cache$previas <- previas
   }
   if (!is.list(cache$entries)) cache$entries <- list()
   cache
+}
+
+#' Entradas de una versión anterior del esquema, si las hay.
+#'
+#' Vienen del cache crudo de un `.pulso` guardado antes de subir la versión, o
+#' de `previas` cuando ese cache ya se convirtió. Un esquema que no es de este
+#' cache no cuenta.
+#' @keywords internal
+.monitoreo_acr_cache_previas <- function(cache) {
+  if (!is.list(cache)) return(NULL)
+  schema <- .monitoreo_scalar(cache$schema, "")
+  if (identical(schema, .MONITOREO_ACR_CACHE_SCHEMA)) {
+    previas <- cache$previas
+    if (!is.list(previas) || !is.list(previas$entries) || !length(previas$entries)) return(NULL)
+    return(previas)
+  }
+  if (!schema %in% .MONITOREO_ACR_CACHE_SCHEMAS_LEGIBLES) return(NULL)
+  if (!is.list(cache$entries) || !length(cache$entries)) return(NULL)
+  list(schema = schema, entries = cache$entries)
 }
 
 #' Busca una entrada válida.
@@ -78,20 +110,65 @@
 #' No basta con que la clave coincida: se revalidan los tres componentes. La
 #' clave es un digest y un digest puede colisionar; servir el reporte de otro
 #' corte por una colisión sería invisible y catastrófico.
+#'
+#' Si no hay entrada de esta versión, se acepta la de una versión anterior del
+#' esquema con los MISMOS datos y la MISMA configuración
+#' (`.monitoreo_acr_cache_lookup_previo`).
 .monitoreo_acr_cache_lookup <- function(snapshot, key_info) {
   if (!is.list(snapshot) || !is.list(key_info) || !nzchar(.monitoreo_scalar(key_info$key, ""))) {
     return(NULL)
   }
   cache <- .monitoreo_acr_cache_get(snapshot)
   entry <- cache$entries[[key_info$key]]
-  if (!is.list(entry) || !is.list(entry$dashboard)) return(NULL)
+  if (!is.list(entry) || !is.list(entry$dashboard)) return(.monitoreo_acr_cache_lookup_previo(snapshot, key_info))
   if (!identical(entry$key, key_info$key) ||
       !identical(entry$report_scope, key_info$report_scope) ||
       !identical(entry$snapshot_hash, key_info$snapshot_hash) ||
       !identical(entry$config_hash, key_info$config_hash)) {
-    return(NULL)
+    return(.monitoreo_acr_cache_lookup_previo(snapshot, key_info))
   }
   entry
+}
+
+#' Corte guardado por una versión anterior del motor, con los mismos datos y la
+#' misma configuración.
+#'
+#' Subir `.MONITOREO_ACR_CACHE_SCHEMA` invalidaba el corte guardado en todos los
+#' `.pulso` y la apertura siguiente lo rearmaba entero dentro del warm start.
+#' Medido el 2026-11-26 con Acreditación Institucional PUCP (54.663 filas, 9
+#' públicos): el `.pulso` traía el corte de `advance_summary` con la versión v2,
+#' datos y configuración idénticos a los de la apertura, y el paso tardaba 219 s
+#' en lugar de leerse.
+#'
+#' Al abrir se muestra ese corte, porque sus números son los del último corte
+#' guardado: los datos y la configuración son los mismos. Lo que puede faltarle
+#' es lo que agregó la versión nueva (v3: `estado_marco`). Por eso el reporte
+#' lleva `corte_guardado` con la versión que lo calculó, y se recalcula con la
+#' versión actual en cuanto cambian los datos (Actualizar cambia `synced_at`) o
+#' la configuración. Un cambio de configuración no encuentra entrada previa con
+#' su `config_hash` y se rearma como siempre.
+#' @keywords internal
+.monitoreo_acr_cache_lookup_previo <- function(snapshot, key_info) {
+  previas <- .monitoreo_acr_cache_previas(if (is.list(snapshot)) snapshot$acreditacion_report_cache else NULL)
+  if (is.null(previas)) return(NULL)
+  schema <- .monitoreo_scalar(previas$schema, "")
+  for (entry in previas$entries) {
+    if (!is.list(entry) || !is.list(entry$dashboard)) next
+    if (!identical(entry$report_scope, key_info$report_scope) ||
+        !identical(entry$snapshot_hash, key_info$snapshot_hash) ||
+        !identical(entry$config_hash, key_info$config_hash)) {
+      next
+    }
+    if (is.list(entry$dashboard$acreditacion_reports)) {
+      entry$dashboard$acreditacion_reports$corte_guardado <- list(
+        version_anterior = TRUE,
+        schema = schema,
+        stored_at = .monitoreo_scalar(entry$stored_at, "")
+      )
+    }
+    return(entry)
+  }
+  NULL
 }
 
 #' Deja la entrada más reciente de cada scope, dentro del límite.
@@ -131,6 +208,12 @@
     stored_at = .monitoreo_now_iso()
   )
   cache$entries <- .monitoreo_acr_cache_prune(cache$entries)
+  # Recalculado este alcance, su corte de la versión anterior ya no se sirve.
+  if (is.list(cache$previas)) {
+    scopes_previos <- vapply(cache$previas$entries, function(entry) .monitoreo_scalar(entry$report_scope, ""), character(1))
+    cache$previas$entries <- cache$previas$entries[scopes_previos != key_info$report_scope]
+    if (!length(cache$previas$entries)) cache$previas <- NULL
+  }
   snapshot$acreditacion_report_cache <- cache
   snapshot
 }
