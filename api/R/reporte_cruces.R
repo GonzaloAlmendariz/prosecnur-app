@@ -394,12 +394,18 @@ get_list_name <- function(var, survey = NULL) {
   obs <- as.character(observed %||% character(0))
   obs <- obs[!is.na(obs) & nzchar(obs)]
 
-  # reporte_data() guarda labels como code -> label; haven/read_sav suele
-  # guardarlos como label -> code. Elegimos la dirección que calza con la data.
-  names_match_values <- length(obs) > 0 && any(obs %in% nm)
-  values_match_values <- length(obs) > 0 && any(obs %in% val)
+  # reporte_data() guarda labels como code -> label (valores de texto); haven
+  # guarda label -> code con valores numéricos. Un vector numérico es siempre
+  # haven: en una escala con los puntos 2 a 9 rotulados con su número
+  # (2 = "2") los nombres también calzan con la data y la dirección se invertía.
+  if (is.numeric(lab_attr) && !is.null(names(lab_attr))) {
+    return(list(codes = val, labels = nm))
+  }
+  # Si no, la dirección que más calza con la data.
+  names_match_values <- sum(unique(obs) %in% nm)
+  values_match_values <- sum(unique(obs) %in% val)
 
-  if (values_match_values && !names_match_values) {
+  if (values_match_values > names_match_values) {
     list(codes = val, labels = nm)
   } else {
     list(codes = nm, labels = val)

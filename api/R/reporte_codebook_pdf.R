@@ -180,10 +180,6 @@
   gap_bottom = 0.016
 )
 
-# Caracteres por linea: calibrado para LLENAR el ancho disponible (antes se
-# cortaba muy temprano y dejaba blanco a la derecha). ~150 char/npc a 7.9pt.
-.codebook_pdf_label_chars <- function(w) max(14L, floor(w * 150))
-
 # Ancho de la columna "Codigo": crece con el codigo mas largo del bloque
 # (p. ej. slugs de SurveyMonkey como "Se_mantienen_igual"), acotado para no
 # comerse la columna de Etiqueta. Se mide igual en la simulacion y en el
@@ -196,21 +192,38 @@
   needed <- max(c(cw, .codebook_pdf_npc_width("Código", gp_hdr)), 0) + 0.014  # padding L+R
   min(max(needed, tb$code_w), tb$code_w_max * w)
 }
-.codebook_pdf_val_chars   <- function(w, code_w) {
-  max(8L, floor((w - code_w - 0.010) * 150))
+# Lineas de la pregunta y de cada etiqueta, cortadas por ANCHO REAL del texto
+# (no por conteo de caracteres): en mayusculas ("MUY DESFAVORABLE") el conteo
+# dejaba lineas mas anchas que la columna. La medicion de altura y el dibujo
+# usan estas mismas lineas. Requieren el device abierto (lo esta: la simulacion
+# corre despues de grDevices::pdf()).
+.codebook_pdf_question_lines <- function(label, w) {
+  .form_pdf_wrap_fit(label, w, fontsize = 7.9)
+}
+.codebook_pdf_value_lines <- function(lab, w, code_w) {
+  .form_pdf_wrap_fit(lab, w - code_w - 0.008, fontsize = 7.8)
 }
 .codebook_pdf_val_lines <- function(lab, w, code_w) {
-  max(1L, length(.form_pdf_wrap(lab, .codebook_pdf_val_chars(w, code_w))))
+  max(1L, length(.codebook_pdf_value_lines(lab, w, code_w)))
 }
 .codebook_pdf_row_h <- function(lab, w, code_w) {
   tb <- .CODEBOOK_TBL
   .codebook_pdf_val_lines(lab, w, code_w) * tb$row_lh + tb$row_pad
 }
 
+# Inicio del nombre de variable: el correlativo se mide (con tres cifras, "115",
+# el desplazamiento fijo de 0.024 lo pegaba al nombre).
+.codebook_pdf_name_x <- function(x, idx) {
+  if (!length(idx) || !is.finite(idx)) return(x)
+  counter <- sprintf("%02d", as.integer(idx))
+  gp <- grid::gpar(fontsize = 8.7, fontface = "bold")
+  x + max(0.024, .codebook_pdf_npc_width(counter, gp) + 0.007)
+}
+
 .codebook_pdf_block_height <- function(block, w) {
   tb <- .CODEBOOK_TBL
   code_w <- .codebook_pdf_code_w(block$codes, w)
-  q_h    <- .form_pdf_lines_height(.form_pdf_wrap(block$label, .codebook_pdf_label_chars(w)), tb$q_lh, 0.0)
+  q_h    <- .form_pdf_lines_height(.codebook_pdf_question_lines(block$label, w), tb$q_lh, 0.0)
   rows_h <- sum(vapply(block$labels, function(l) .codebook_pdf_row_h(l, w, code_w), numeric(1)))
   tb$name_h + q_h + tb$gap_q + tb$hdr_h + rows_h + tb$gap_bottom
 }
@@ -242,7 +255,7 @@
     grid::grid.text(counter, x = grid::unit(x, "npc"), y = grid::unit(y, "npc"),
                     just = c("left", "top"),
                     gp = grid::gpar(fontsize = 8.7, fontface = "bold", col = "#8792a2"))
-    name_x <- x + 0.024
+    name_x <- .codebook_pdf_name_x(x, block$idx)
   }
   .form_pdf_text(block$name, name_x, y, w - (name_x - x), chars = max(14L, floor((w - (name_x - x)) * 150)),
                  fontsize = 8.7, fontface = "bold", col = pal$navy, line_h = tb$name_h)
@@ -250,7 +263,7 @@
 
   # 2) pregunta (alineada a la izquierda; sin justificar para evitar "rios")
   y <- .form_pdf_text(block$label, x, y, w,
-                      chars = .codebook_pdf_label_chars(w),
+                      lines = .codebook_pdf_question_lines(block$label, w),
                       fontsize = 7.9, col = pal$ink, line_h = tb$q_lh)
   y <- y - tb$gap_q
 
@@ -283,7 +296,7 @@
                     y = grid::unit(y - tb$row_pad * 0.8, "npc"), just = c("center", "top"),
                     gp = grid::gpar(fontsize = 7.8, col = pal$ink))
     .form_pdf_text(block$labels[[i]], x_div + 0.006, y - tb$row_pad * 0.8, w - code_w - 0.008,
-                   chars = .codebook_pdf_val_chars(w, code_w),
+                   lines = .codebook_pdf_value_lines(block$labels[[i]], w, code_w),
                    fontsize = 7.8, col = pal$ink, line_h = tb$row_lh)
     y <- y - rh
   }
