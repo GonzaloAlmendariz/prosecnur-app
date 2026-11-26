@@ -210,7 +210,7 @@ define el tablero publicado. El visor es un programa aparte de la app: vive en
   valores publicados. Las rutas del tablero y el paquete escriben los números
   con la misma precisión (`TABLERO_JSON_DIGITOS`) y el redondeo se hace una sola
   vez, al mostrar.
-- **Peso.** El visor tiene un tope de 360 kB comprimido (enmienda del 2026-11-25
+- **Peso.** El visor tiene un tope de 380 kB comprimido (enmienda del 2026-11-25
   del ADR). Lo mide `scripts/visor-peso.mjs`, que corre en `pnpm build` y en el
   job de frontend de `.github/workflows/quality.yml`.
 - **Navegación.** El visor no usa el enrutador de la app. Los menús de la sala de

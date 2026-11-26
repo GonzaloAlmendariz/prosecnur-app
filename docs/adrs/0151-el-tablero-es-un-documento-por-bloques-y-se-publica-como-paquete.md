@@ -479,6 +479,10 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
   338.5 kB en `cc2fc0092`. Se mide en `pnpm build` y en el CI de cada push (`scripts/visor-peso.mjs`) y existe para detectar código de la app que entra al
   visor sin servirle, no para limitar lo que el lector puede hacer; el archivo HTML único pesa con el visor cerca de
   1 MB antes de los datos, lejos de su aviso de 10 MB.
+- Tope del visor, segunda subida el mismo día: de 360 a 380 kB comprimido, decidida por el dueño ("Sí, sube a 380").
+  Con los gráficos de resumen, la esfera completa y la metamorfosis el visor pesaba 367.3 kB; el recorte del CSS de
+  pantallas de la app y de las fuentes web lo dejó en 363.9 kB (`5089025ae`). Lo que queda es función viva del visor
+  (React, lector del paquete, esfera, exportación de imagen, mapa).
 
 ## Notas
 
