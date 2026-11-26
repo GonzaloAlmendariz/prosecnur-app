@@ -168,7 +168,7 @@ test_that("sin base analítica, resolver y fuente responden 409 E_TABLERO_SIN_BA
   cuenta
 }
 
-test_that("la caché: una resolución idéntica no recalcula, guardar y cambiar la base invalidan", {
+test_that("la caché: una resolución idéntica no recalcula; cambiar lo que decide cifras o la base, sí", {
   sid <- .tt_abrir()
   .tt_guardar(sid, 0L)
   cuenta <- .tt_contador()
@@ -184,9 +184,15 @@ test_that("la caché: una resolución idéntica no recalcula, guardar y cambiar 
   .tablero_resolver_documento(sid, "edu", corte)
   expect_identical(cuenta$n, 3L)
 
-  # Guardar el documento invalida.
+  # Guardar sin cambiar nada que decida cifras no recalcula: la revisión no entra en la clave.
   .tt_guardar(sid, 1L)
-  expect_null(.tablero_cache_estado[[sid]])
+  expect_false(is.null(.tablero_cache_estado[[sid]]))
+  .tablero_resolver_documento(sid, "edu", corte)
+  expect_identical(cuenta$n, 3L)
+  # Guardar con otro mínimo de casos, sí: decide cifras.
+  otro <- .tt_documento()
+  otro$minimo_casos <- list(suprimir = 6L, insuficiente = 30L)
+  .tt_guardar(sid, 2L, otro)
   .tablero_resolver_documento(sid, "edu", corte)
   expect_identical(cuenta$n, 4L)
 

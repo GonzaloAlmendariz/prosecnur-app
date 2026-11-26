@@ -492,6 +492,24 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
 - Reemplaza la regla del 2026-11-24 que hacía del alto declarado un mínimo (filas `minmax(36px, auto)` en la página y
   bloques de una fila estirados al más alto con `igualarFilas`).
 
+## Enmienda del 2026-11-26 (segunda): la caché se invalida por contenido, no al guardar
+
+- La sección 5 decía que los resultados resueltos "se invalidan al guardar el documento y cuando cambia la base
+  analítica". Se cambia la primera mitad. Cada resultado se guarda bajo una clave con solo lo que decide sus cifras: la
+  consulta del bloque, si es ficha técnica o mapa, la opción que ubica un mapa, el filtro fijo y la base de su página, la
+  base con que se calcula, el filtro del lector, la base activa y, del documento, las bases y sus rótulos, los filtros
+  declarados, el mínimo de casos, la protección de cifras, mostrar casos, las agrupaciones, las escalas y el territorio.
+  Con protección estricta entran además los segmentos con que el documento cruza las preguntas de esa base. La revisión
+  del documento no entra. Guardar no vacía los resultados: mover un bloque, cambiar su tamaño, título, tipo de gráfico o
+  aspecto, o cambiar el tema, los logos o el nombre de una página reusa lo calculado. Las familias de estados se vacían al
+  guardar solo si cambió algo de esa lista.
+- La base preparada de cada base del estudio, el resumen de la fuente y la preparación de Cruces de cada segmento también
+  son caché derivable: viven en memoria por sesión, fuera de `state.rds`, y se descartan cuando cambia la base preparada
+  de Analítica, sus archivos, la configuración de Analítica, Codificación, el estudio, las etiquetas propias o las
+  revisiones del instrumento. La invalidación por cambio de la base analítica sigue igual.
+- Un campo nuevo del documento entra en la clave mientras no se declare fuera. `test-dashboard-tablero-cache-clave.R`
+  tiene un caso por cada campo que decide cifras y comprueba que lo que queda fuera no cambia el resultado del motor.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

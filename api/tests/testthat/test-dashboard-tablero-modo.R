@@ -143,10 +143,15 @@ test_that("sin mostrar_casos, n va null y denominador solo viaja como base de un
   }
   expect_identical(sum(vapply(con$trust$celdas, `[[`, integer(1), "n")), 1283L)
   # Mismo documento salvo el modo: la clave de caché no los mezcla.
-  expect_false(identical(.tablero_cache_clave(1L, "b", list(), TABLERO_MINIMO_DEFECTO, "aviso", FALSE),
-                         .tablero_cache_clave(1L, "b", list(), TABLERO_MINIMO_DEFECTO, "aviso", TRUE)))
-  expect_false(identical(.tablero_cache_clave(1L, "b", list(), TABLERO_MINIMO_DEFECTO, "aviso", FALSE),
-                         .tablero_cache_clave(1L, "b", list(), TABLERO_MINIMO_DEFECTO, "estricta", FALSE)))
+  clave <- function(...) {
+    d <- .tablero_normalizar(.tmo_doc(...))
+    b <- d$paginas[[1]]$bloques[1]
+    .tablero_cache_claves(d, b, "default", list("default"), list(), .tablero_paginas_por_bloque(d), "default",
+                          list(nombres = character(0), madre = character(0), nombres_comparables = FALSE,
+                               activa = NA_character_))
+  }
+  expect_false(identical(clave(), clave(mostrar_casos = TRUE)))
+  expect_false(identical(clave(), clave(proteccion = "estricta")))
 })
 
 test_that("base de 2 casos: todo publicable y aviso base_pequena con base y umbral (acnur_acg)", {

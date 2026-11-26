@@ -348,8 +348,8 @@
 # Las familias de estados y las filas del total se guardan por sesión, con la
 # misma firma de la base que la caché de resultados (`.tablero_cache_firma`,
 # dashboard_tablero_cache.R): si la base o la configuración de Analítica cambian,
-# la memoria se descarta; al guardar el documento, `.tablero_cache_invalidar` la
-# vacía. La clave de cada entrada lleva todo lo que el documento le aporta
+# la memoria se descarta; al guardar el documento, `.tablero_cache_al_guardar` la
+# vacía solo si cambió algo que decide cifras. La clave de cada entrada lleva todo lo que el documento le aporta
 # (medida, variables, corte, mínimo, filtros declarados, agrupaciones), así que
 # dos revisiones con lo mismo comparten la entrada. Vive en memoria, fuera del
 # estado de la sesión: no viaja al .pulso.

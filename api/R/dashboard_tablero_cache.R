@@ -1,18 +1,55 @@
 # Caché de resultados del tablero (ADR 0151 §5).
 #
-# Los resultados resueltos son derivables: se guardan por (revisión del
-# documento, id de bloque, corte, mínimo de casos) y nunca entran al .pulso.
+# Los resultados resueltos son derivables y nunca entran al .pulso. Cada uno se
+# guarda bajo una clave que junta SOLO lo que decide sus cifras
+# (`.tablero_cache_claves`); la revisión del documento no entra. Mover un
+# bloque, cambiarle el tamaño, el título o el aspecto, o cambiar el tema o los
+# logos deja la clave igual y el resultado se reusa.
+#
+# Qué entra en la clave de un bloque, y dónde lo lee el motor:
+#   del bloque     `id`, del `tipo` solo si es la ficha técnica o un mapa y cuál
+#                  (`.tablero_es_ficha`, `.tablero_geo_es_mapa`, `.tablero_geo_forma`;
+#                  barras, ranking o dona calculan igual), `consulta` entera y, de `aspecto`, solo
+#                  `.TABLERO_CLAVE_ASPECTO` (`codigo`: la opción que ubica un mapa
+#                  de resultado, `.tablero_geo_cifra`);
+#   de su página   `filtro` (filtro fijo, `.tablero_filtro_pagina_de`) y
+#                  `base_datos` (de qué base es ese filtro,
+#                  `.tablero_avisos_filtro_pagina`);
+#   del documento  todo salvo `.TABLERO_CLAVE_DOCUMENTO_FUERA`: `bases`
+#                  (predeterminada y rótulos de base, que van en los avisos),
+#                  `cortes` (variables, `cruzar_dos`, formas y origen: supresión
+#                  complementaria y filtros que aplican a cada base),
+#                  `minimo_casos`, `proteccion`, `mostrar_casos`, `agrupaciones`,
+#                  `escalas`, `territorio`, y `rotulos` y `excluidas`, que el
+#                  motor no lee hoy y se dejan dentro por prudencia;
+#   del pedido     la base (o las bases que compara), el corte del lector que le
+#                  toca (ninguno si la consulta declara `cortes = FALSE`) y la
+#                  base activa (decide bajo qué base se leen las capas de un
+#                  documento que no fija la suya);
+#   de los demás   solo en modo "estricta": los segmentos con que el documento
+#   bloques        cruza cada pregunta de esa base (`fuente$segmentos`), que arman
+#                  la red entre estados (`.tablero_red_ejes`). En modo "aviso" no
+#                  hay red y un bloque no depende de los otros.
+# Lo que queda fuera (`posicion`, el tipo de gráfico, el resto de `aspecto`, `interaccion`,
+# `animacion`, nombre e icono de la página, `identidad`, `tema`, `paletas`,
+# `vistas`, `recorridos`, `revision`) no lo lee el resolver; el test
+# test-dashboard-tablero-cache-clave.R lo comprueba comparando resultados y
+# vigila que el motor no lea de `aspecto` un campo que la clave no tenga.
 #
 # Dónde viven: en memoria, en un entorno de este archivo indexado por sesión, y
 # NO en el estado de sesión. Una clave de sesión censada `cache_stripped` exige
 # que `.pulso_strip_caches` (project_pulso.R) la resetee al guardar (lo vigila
 # test-session-schema.R); fuera del estado, la caché no llega a `state.rds` por
 # construcción y no necesita ese reset. Tampoco marca el proyecto como
-# modificado. Las entradas de sesiones que ya no existen se purgan al escribir.
+# modificado. Las entradas de sesiones que ya no existen se purgan al escribir, y
+# cada grupo guarda como máximo `.TABLERO_CACHE_ENTRADAS_MAX` resultados (los
+# más viejos se descartan).
 #
 # Invalidación:
-#   - al guardar el documento (`.tablero_guardar` llama a `.tablero_cache_invalidar`),
-#     además de que la revisión forma parte de la clave;
+#   - guardar el documento NO vacía los resultados: los que ya no corresponden
+#     quedan bajo una clave que nadie vuelve a pedir. Sí vacía las familias de
+#     estados (dashboard_tablero_entre_estados.R) cuando cambia algo que decide
+#     cifras, porque sus claves no llevan los segmentos ni las escalas;
 #   - cuando cambia una base: la firma es POR BASE (varias bases, contrato E3 §15)
 #     y junta la configuración de Analítica de esa base (peso, códigos especiales,
 #     exclusiones, recodificaciones), su metadata del estudio (archivos, madre) y
@@ -26,6 +63,8 @@
 #     la activa en Analítica ya no cambia en silencio de qué base es un tablero
 #     que fijó la suya. Si la firma de una base no coincide, se descarta lo de esa
 #     base.
+#   - `.tablero_cache_invalidar` vacía todo lo derivado de la sesión: resultados,
+#     familias de estados y base preparada (dashboard_tablero_memo_base.R).
 
 .tablero_cache_estado <- new.env(parent = emptyenv())
 
@@ -55,15 +94,90 @@
   ))
 }
 
-# El modo de las cifras (dashboard_tablero_modo.R) entra en la clave aunque la
-# revisión ya cambie al guardarlo: un resultado de un modo nunca sirve para el otro.
-# La base del bloque también: un documento que no fija su base calcula con la activa.
-.tablero_cache_clave <- function(revision, bloque, corte, minimo, proteccion = TABLERO_PROTECCION_DEFECTO,
-                                 mostrar_casos = FALSE, base = NULL) {
-  digest::digest(list(revision = as.integer(revision), bloque = bloque, corte = corte,
-                      minimo = list(as.integer(minimo$suprimir), as.integer(minimo$insuficiente)),
-                      proteccion = as.character(proteccion), mostrar_casos = isTRUE(mostrar_casos),
-                      base = base))
+.TABLERO_CACHE_ENTRADAS_MAX <- 600L
+
+# Del documento, lo que el resolver no lee. Todo lo demás entra en la clave, así
+# que un campo nuevo del documento cambia la clave hasta que se decida aquí.
+.TABLERO_CLAVE_DOCUMENTO_FUERA <- c("schema", "revision", "identidad", "tema", "paletas", "paginas", "vistas",
+                                    "recorridos")
+# Del bloque, lo que el resolver no lee; de `aspecto`, lo único que sí lee.
+.TABLERO_CLAVE_BLOQUE_FUERA <- c("posicion", "aspecto", "interaccion", "animacion")
+.TABLERO_CLAVE_ASPECTO <- c("codigo")
+
+# Lo del documento que decide cifras, sin páginas ni bloques.
+.tablero_cache_parte_documento <- function(documento) {
+  documento[sort(setdiff(names(documento), .TABLERO_CLAVE_DOCUMENTO_FUERA))]
+}
+
+# Lo del bloque que decide sus cifras. Del tipo solo cuenta si el bloque es la
+# ficha técnica o un mapa (y cuál): entre los demás tipos el cálculo es el mismo.
+.tablero_cache_parte_bloque <- function(bloque) {
+  parte <- bloque[sort(setdiff(names(bloque), .TABLERO_CLAVE_BLOQUE_FUERA))]
+  parte$tipo <- if (.tablero_es_ficha(bloque) || .tablero_geo_es_mapa(bloque)) bloque$tipo else "otro"
+  aspecto <- bloque$aspecto %||% list()
+  parte$aspecto <- aspecto[sort(intersect(names(aspecto), .TABLERO_CLAVE_ASPECTO))]
+  parte
+}
+
+# Lo de la página que decide las cifras de sus bloques.
+.tablero_cache_parte_pagina <- function(pagina) {
+  list(filtro = pagina$filtro, base_datos = pagina$base_datos)
+}
+
+# Segmentos con que el documento cruza cada pregunta de una base, como los lee la red
+# entre estados (`.tablero_fuente_con_documento`).
+.tablero_cache_segmentos <- function(documento, base, info, activa) {
+  proyectado <- .tablero_documento_de_base(documento, base, info, activa)
+  segs <- .tablero_fuente_con_documento(list(base = base), proyectado)$segmentos
+  segs <- lapply(segs, sort)
+  segs[sort(names(segs))]
+}
+
+#' Clave de caché de cada bloque: solo lo que decide sus cifras
+#'
+#' La cabecera del archivo dice qué entra y dónde lo lee el motor.
+#' @param documento Documento normalizado.
+#' @param bloques Bloques a resolver.
+#' @param grupo_de Grupo de cada bloque: su base o `comparar:<bases>`.
+#' @param bases_de Bases de cada bloque (una, o las que compara).
+#' @param corte Corte del lector ya declarado.
+#' @param pagina_de Página de cada bloque, por id (`.tablero_paginas_por_bloque`).
+#' @param activa Base activa.
+#' @param info `.tablero_bases_info()`.
+#' @return Vector de claves, una por bloque.
+#' @keywords internal
+.tablero_cache_claves <- function(documento, bloques, grupo_de, bases_de, corte, pagina_de, activa, info) {
+  doc <- digest::digest(.tablero_cache_parte_documento(documento))
+  estricta <- identical(documento$proteccion %||% TABLERO_PROTECCION_DEFECTO, "estricta")
+  segmentos <- list()
+  segmentos_de <- function(base) {
+    if (is.null(segmentos[[base]])) segmentos[[base]] <<- list(.tablero_cache_segmentos(documento, base, info, activa))
+    segmentos[[base]][[1]]
+  }
+  vapply(seq_along(bloques), function(i) {
+    b <- bloques[[i]]
+    corte_b <- if (!is.null(b$consulta) && isFALSE(b$consulta$cortes)) list() else corte
+    digest::digest(list(
+      documento = doc,
+      pagina = .tablero_cache_parte_pagina(pagina_de[[b$id]]),
+      bloque = .tablero_cache_parte_bloque(b),
+      grupo = grupo_de[[i]],
+      corte = corte_b,
+      activa = activa,
+      segmentos = if (estricta) lapply(stats::setNames(nm = sort(bases_de[[i]])), segmentos_de)))
+  }, character(1))
+}
+
+#' Firma de todo lo del documento que decide cifras, de cualquier bloque
+#'
+#' Si no cambia entre dos guardados, las familias de estados siguen valiendo.
+#' @keywords internal
+.tablero_cache_firma_calculo <- function(documento) {
+  digest::digest(list(
+    .tablero_cache_parte_documento(documento),
+    lapply(documento$paginas, function(p) {
+      list(.tablero_cache_parte_pagina(p), lapply(p$bloques, .tablero_cache_parte_bloque))
+    })))
 }
 
 # Entradas vigentes de un grupo (una base, o las bases de un bloque que compara)
@@ -85,17 +199,33 @@
   .tablero_cache_purgar()
   entradas <- .tablero_cache_entradas(sid, firma, grupo)
   for (k in names(nuevas)) entradas[k] <- list(nuevas[[k]])
+  # Los resultados de claves que nadie vuelve a pedir no se acumulan sin tope.
+  entradas <- utils::tail(entradas, .TABLERO_CACHE_ENTRADAS_MAX)
   todo <- .tablero_cache_estado[[sid]] %||% list()
   todo[[grupo]] <- list(firma = firma, entradas = entradas)
   assign(sid, todo, envir = .tablero_cache_estado)
   invisible(NULL)
 }
 
-#' Descarta los resultados guardados de la sesión
+#' Descarta todo lo derivado de la sesión: resultados, familias de estados y base preparada
 #' @keywords internal
 .tablero_cache_invalidar <- function(sid) {
   if (exists(sid, envir = .tablero_cache_estado, inherits = FALSE)) rm(list = sid, envir = .tablero_cache_estado)
   .tablero_ee_memoria_invalidar(sid)   # familias de estados (dashboard_tablero_entre_estados.R)
+  .tablero_memo_invalidar(sid)         # base preparada (dashboard_tablero_memo_base.R)
+  invisible(NULL)
+}
+
+#' Lo que se descarta al guardar el documento
+#'
+#' Los resultados de los bloques se quedan: su clave ya lleva lo que decide sus
+#' cifras. Las familias de estados se vacían si entre el documento anterior y el
+#' nuevo cambió algo que decide cifras.
+#' @keywords internal
+.tablero_cache_al_guardar <- function(sid, anterior, nuevo) {
+  if (!identical(.tablero_cache_firma_calculo(anterior), .tablero_cache_firma_calculo(nuevo))) {
+    .tablero_ee_memoria_invalidar(sid)
+  }
   invisible(NULL)
 }
 
@@ -183,12 +313,7 @@
                                                     details = e$details)
     }
   }
-  claves <- vapply(seq_along(bloques), function(i) {
-    b <- bloques[[i]]
-    corte_b <- if (!is.null(b$consulta) && isFALSE(b$consulta$cortes)) list() else corte
-    .tablero_cache_clave(documento$revision, b$id, corte_b, minimo, documento$proteccion, documento$mostrar_casos,
-                         base = grupo_de[[i]])
-  }, character(1))
+  claves <- .tablero_cache_claves(documento, bloques, grupo_de, bases_de, corte, pagina_de, activa, ctx$info)
   # La ficha técnica lee la Ficha del estudio y Cálculo de muestra, que la firma de
   # la base no cubre: se resuelve siempre y no se guarda (dashboard_tablero_ficha.R).
   # La cobertura también: lee todas las bases y el padrón de Cálculo de muestra o de

@@ -86,9 +86,16 @@
 #' Las mismas fuentes que la vista previa de Frecuencias
 #' (`.frecuencias_preview_fuentes`): `.load_rp_sources()` y, como base activa, la
 #' que Analítica elige entre las de su recorte. Sin base analítica, 409.
+#'
+#' Se leen una vez mientras no cambie nada de lo que las produce
+#' (dashboard_tablero_memo_base.R).
 #' @return `list(data_sources, inst_sources, activa, nombres)`.
 #' @keywords internal
 .tablero_fuentes_preparadas <- function(sid) {
+  .tablero_memo_preparadas(sid, function() .tablero_fuentes_preparadas_leer(sid))
+}
+
+.tablero_fuentes_preparadas_leer <- function(sid) {
   src <- tryCatch(.load_rp_sources(sid), api_error = function(e) {
     if (identical(e$code, "E_NO_RP_DATA")) {
       stop_api(409, "E_TABLERO_SIN_BASE",
@@ -187,17 +194,13 @@
   }
   cb <- .tablero_cfg_de_base(sid, base, preparadas$activa)
   cfg <- cb$cfg
-  par <- .tablero_par_de_base(sid, base, preparadas, cfg)
-  avisos <- list()
-  args <- withCallingHandlers(
-    .analitica_frecuencias_args_fn(sid, cfg)(par$data, par$inst, base),
-    warning = function(w) {
-      avisos[[length(avisos) + 1L]] <<- list(codigo = "motor", mensaje = conditionMessage(w))
-      invokeRestart("muffleWarning")
-    }
-  )
-  # Una hija de repeats: las columnas de su madre, para filtrarla por ellas (dashboard_tablero_bases.R).
-  args$data <- .tablero_hija_con_madre(sid, base, args$data, par$data, preparadas)
+  # La base preparada no depende del documento: se prepara una vez y se reusa entre
+  # pedidos (dashboard_tablero_memo_base.R). Una base que Analítica no tiene preparada
+  # se lee en cada pedido y su lectura entra en lo que distingue la entrada.
+  par <- if (base %in% names(preparadas$data_sources)) NULL else .tablero_par_de_base(sid, base, preparadas, cfg)
+  prep <- .tablero_memo_fuente(sid, base, list(cfg, par, preparadas$activa),
+                               function() .tablero_fuente_preparar(sid, base, preparadas, cfg, par))
+  avisos <- prep$avisos
   s <- session_get(sid)
   rotulo <- .tablero_rotulo_base(s, .tablero_leer(s), base)$rotulo
   if (!cb$propia) {
@@ -207,12 +210,8 @@
                         rotulo),
       base_datos = base, rotulo_base = rotulo)
   }
-  # Mismo completado de listas de respuestas que `.freq_reporte_contexto`.
-  inst <- args$instrumento
-  orders_freq <- .freq_augment_orders_list_from_choices(
-    orders_list = inst$orders_list, survey = inst$survey, choices = inst$choices
-  )
-  peso <- if ("peso" %in% names(args$data)) "peso" else NULL
+  inst <- prep$instrumento
+  peso <- prep$peso
   list(
     sid = sid,
     base = base,
@@ -220,24 +219,57 @@
     bases = as.list(preparadas$nombres),
     activa = preparadas$activa,
     configurada = isTRUE(cb$propia),
-    data = args$data,
+    data = prep$data,
     instrumento = inst,
     survey = inst$survey,
-    orders_list = orders_freq,
-    codigos_especiales = args$codigos_solo_si_presentes,
-    mostrar_todo = isTRUE(args$mostrar_todo),
+    orders_list = prep$orders_list,
+    codigos_especiales = prep$codigos_especiales,
+    mostrar_todo = prep$mostrar_todo,
     ponderado = !is.null(peso),
     peso = peso,
     avisos = avisos,
     # Listas ordinales efectivas de Analítica (las declaradas y, sin declarar, las
     # que Analítica detecta): solo en ellas se calcula el promedio de escala.
-    ordinal_lists = as.character(unlist(args$ordinal_lists %||% character(0))),
+    ordinal_lists = prep$ordinal_lists,
+    # Qué preparación de la base es esta (dashboard_tablero_memo_base.R).
+    preparada = prep$preparada,
     cache = new.env(parent = emptyenv()),
     # Familias de estados y filas del total, por sesión, base y firma de la base
     # (dashboard_tablero_entre_estados.R). Se toma al final: preparar la fuente
     # pudo poblar la caché de Analítica, que entra en la firma.
     memoria = .tablero_ee_memoria_sesion(sid, base)
   )
+}
+
+#' La parte de la fuente que no depende del documento ni del pedido
+#'
+#' Data e instrumento como los deja Analítica para Frecuencias, las listas de
+#' respuestas completas, los códigos especiales, las listas ordinales y los
+#' avisos del motor. Es lo que guarda `.tablero_memo_fuente`.
+#' @param par Lectura de la base si Analítica no la tiene preparada; `NULL` la toma de `preparadas`.
+#' @keywords internal
+.tablero_fuente_preparar <- function(sid, base, preparadas, cfg, par = NULL) {
+  par <- par %||% .tablero_par_de_base(sid, base, preparadas, cfg)
+  avisos <- list()
+  args <- withCallingHandlers(
+    .analitica_frecuencias_args_fn(sid, cfg)(par$data, par$inst, base),
+    warning = function(w) {
+      avisos[[length(avisos) + 1L]] <<- list(codigo = "motor", mensaje = conditionMessage(w))
+      invokeRestart("muffleWarning")
+    }
+  )
+  # Una hija de repeats: las columnas de su madre, para filtrarla por ellas (dashboard_tablero_bases.R).
+  data <- .tablero_hija_con_madre(sid, base, args$data, par$data, preparadas)
+  # Mismo completado de listas de respuestas que `.freq_reporte_contexto`.
+  inst <- args$instrumento
+  list(data = data, instrumento = inst,
+       orders_list = .freq_augment_orders_list_from_choices(
+         orders_list = inst$orders_list, survey = inst$survey, choices = inst$choices),
+       codigos_especiales = args$codigos_solo_si_presentes,
+       mostrar_todo = isTRUE(args$mostrar_todo),
+       ordinal_lists = as.character(unlist(args$ordinal_lists %||% character(0))),
+       peso = if ("peso" %in% names(data)) "peso" else NULL,
+       avisos = avisos)
 }
 
 # Preparación de Cruces para la base activa, la de `analitica_cruces_preview()`.
@@ -248,8 +280,15 @@
 .tablero_fuente_cruces <- function(fuente, segmento) {
   clave <- paste0("cruces::", segmento)
   if (!is.null(fuente$cache[[clave]])) return(fuente$cache[[clave]])
-  sid <- fuente$sid
   .tablero_exigir_cruce_en_la_activa(fuente, segmento)
+  # Entre pedidos se reusa mientras la base preparada sea la misma (dashboard_tablero_memo_base.R).
+  out <- .tablero_memo_cruces(fuente, segmento, function() .tablero_fuente_cruces_preparar(fuente, segmento))
+  assign(clave, out, envir = fuente$cache)
+  out
+}
+
+.tablero_fuente_cruces_preparar <- function(fuente, segmento) {
+  sid <- fuente$sid
   p <- .analitica_cruces_preparar(sid, modo = "estandar")
   sin_configuracion <- !is.null(p$vacio) || !fuente$base %in% names(p$data_sources)
   if (sin_configuracion) {
@@ -278,7 +317,7 @@
       sprintf("'%s' no sirve como segmento: Cruces solo parte por variables de selección única o múltiple.", segmento),
       variable = segmento)
   }
-  out <- list(
+  list(
     data = data,
     sin_configuracion = sin_configuracion,
     ctx = .cruces_contexto_instrumento(inst),
@@ -289,8 +328,6 @@
     ordinal_lists = p$ordinal_lists_by_base[[fuente$base]] %||% character(0),
     notas = .notas_pie_normalizar(p$notas)
   )
-  assign(clave, out, envir = fuente$cache)
-  out
 }
 
 #' Un cruce se calcula con la configuración de Analítica de la base activa
@@ -1414,6 +1451,20 @@ TABLERO_TOPE_VARIABLES <- 2L
 #' @keywords internal
 .tablero_fuente_resumen <- function(fuente, minimo = TABLERO_MINIMO_DEFECTO, escalas = NULL, filtro = NULL) {
   if (!is.null(escalas)) fuente$escalas <- escalas
+  # Se arma una vez por base preparada y por lo que la fuente trae del documento y
+  # del pedido (dashboard_tablero_memo_base.R): todo lo liviano de la fuente va en la clave.
+  liviano <- fuente[setdiff(names(fuente), .TABLERO_FUENTE_PESADO)]
+  .tablero_memo_resumen(fuente, list(liviano, minimo, filtro),
+                        function() .tablero_fuente_resumen_armar(fuente, minimo, filtro))
+}
+
+# Lo que no entra en la clave del resumen: lo que la base preparada ya identifica
+# (`preparada`), las memorias del pedido y los segmentos de los cruces del
+# documento, que solo lee la red entre estados (`.tablero_red_ejes`) y el resumen
+# no usa. Todo lo demás de la fuente, sí.
+.TABLERO_FUENTE_PESADO <- c("data", "instrumento", "survey", "orders_list", "cache", "memoria", "segmentos")
+
+.tablero_fuente_resumen_armar <- function(fuente, minimo, filtro) {
   data <- fuente$data
   sv <- fuente$survey
   fc <- .tablero_categorias_filtro(fuente, filtro)   # dashboard_tablero_categorias.R
