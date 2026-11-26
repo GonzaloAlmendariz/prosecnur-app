@@ -4,9 +4,9 @@
  * grupo, su base, la diferencia con el resto y la marca de las significativas.
  *
  * Vive en la lámina, en la columna lateral de la escena, y todas sus medidas van en `em`: busca la letra más grande con
- * la que entra en el alto de la zona (de 18 px de lámina al piso de 10 px de pantalla, `letraEnFoco.ts`) sin que ninguna
- * fila pida más ancho del que tiene. Si con el piso no entra, suelta su nota; si ni así, su cuerpo se desplaza dentro de la
- * tarjeta.
+ * la que entra en el alto de la zona (de 18 px de lámina al piso de 10 px de pantalla a tamaño de lectura y de 11 px de
+ * lámina en una miniatura o en Armar, `letraEnFoco.ts`) sin que ninguna fila pida más ancho del que tiene. Si con el piso
+ * no entra, suelta su nota; si ni así, su cuerpo se desplaza dentro de la tarjeta.
  *
  * Recibe todo por props. Sin `alFicha`, las fichas son texto marcado (sin botón ni foco) y no hay "Con otra
  * respuesta" que elegir; sin `alCerrar`, no hay botón de cerrar. Su marco se mantiene con cualquier estado (C2) y dice
@@ -79,6 +79,12 @@ const sePasaDeAlto = (el: HTMLElement) => {
 /** La escala del escenario (`--k`) donde está la tarjeta. */
 const escalaDe = (el: HTMLElement): number => Number(el.closest<HTMLElement>(".tb-esc-marco")?.style.getPropertyValue("--k")) || 1;
 
+/**
+ * ¿El escenario de la tarjeta se ve a tamaño de lectura (`lectura` del escenario: Presentar, Leer, el publicado)? Solo
+ * entonces rige el piso de pantalla; en una miniatura o en la vista previa de Armar la tarjeta escala con la escena.
+ */
+const enLectura = (el: HTMLElement): boolean => el.closest(".tb-esc-marco")?.hasAttribute("data-lectura") === true;
+
 /** Escala bajo la que las fichas de grupo quedan muy chicas para un dedo o un puntero. */
 const ESCALA_COMPACTA = 0.9;
 
@@ -107,12 +113,13 @@ const conNota = (el: HTMLElement, si: boolean) => (si ? el.removeAttribute("data
 
 /**
  * La letra más grande con que la tarjeta entra en `alto` (mide por layout, en píxeles de lámina), sin bajar del piso de
- * pantalla (`pisoDeLetra`, con la escala del escenario). Si con el piso no entra, suelta la nota y vuelve a buscar. Si ni así
+ * pantalla (`pisoDeLetra`, con la escala del escenario) cuando la escena se ve a tamaño de lectura. Si con el piso no entra, suelta la nota y vuelve a buscar. Si ni así
  * entra, lo marca (`data-no-cabe`): el cuerpo se desplaza dentro de la tarjeta y ninguna fila queda recortada.
  */
 export function letraQueCabe(el: HTMLElement, alto: number): number {
   conNota(el, true);
   const r = letraEnEscena(escalaDe(el), LETRA_MAYOR, PASO, {
+    lectura: enLectura(el),
     poner: (u) => el.style.setProperty("--tarj-letra", String(u)),
     cabe: () => el.offsetHeight <= alto && !sePasaDeAlto(el) && !sePasaDeAncho(el),
     soltarNota: () => conNota(el, false),
@@ -225,6 +232,7 @@ export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, enF
     }
     conNota(el, true);
     const r = letraEnFoco(escalaDe(el), {
+      lectura: enLectura(el),
       cabe: () => el.scrollHeight <= el.clientHeight + 1 && !sePasaDeAlto(el) && !sePasaDeAncho(el),
       poner: (letra, cuerpo) => {
         el.style.setProperty("--tarj-letra", String(letra));

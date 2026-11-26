@@ -483,7 +483,7 @@ export function Presentacion({ recorrido, desde, movimientoReducido, dibujar, es
                   desdeFuera={desdeFuera}
                 />
               ) : (
-                <Escenario fuente={fuente} escenas={escenas} indice={pres.indice} movimientoReducido={movimientoReducido} mapa={mapa} alListo={setLista} desdeFuera={desdeFuera} />
+                <Escenario fuente={fuente} escenas={escenas} indice={pres.indice} movimientoReducido={movimientoReducido} lectura mapa={mapa} alListo={setLista} desdeFuera={desdeFuera} />
               )}
             </div>
           ) : null}

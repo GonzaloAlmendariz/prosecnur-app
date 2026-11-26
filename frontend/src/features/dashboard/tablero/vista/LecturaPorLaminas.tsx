@@ -151,7 +151,7 @@ function LecturaDeEscenas({ recorrido, fuente, movimientoReducido, alExplorar, d
           })}
         </ol>
         <div ref={fijo} className="tb-leer-fijo">
-          <Escenario fuente={fuente} escenas={escenas} indice={activa} movimientoReducido={movimientoReducido} alListo={alListo} />
+          <Escenario fuente={fuente} escenas={escenas} indice={activa} movimientoReducido={movimientoReducido} lectura alListo={alListo} />
           <span className="tb-leer-cuenta" aria-live="polite">{`Escena ${activa + 1} de ${n}`}</span>
         </div>
       </div>

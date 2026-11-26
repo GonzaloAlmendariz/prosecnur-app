@@ -16,9 +16,10 @@
  * - Si alguna escena lo muestra, lleva su marca de escenas (`EscenasDelBloque`), vecina de la celda en la rejilla. Al
  *   cambiar su tipo o su pregunta, Diseño avisa en cuántas escenas se ve el cambio (`guion/useAvisoDeBloqueCitado`).
  * - Al llegar desde "Ver en la página" (Armar) se lleva a la vista dentro del lienzo y late una vez.
- * - Mientras llegan las cifras de otra pregunta, la celda sigue con el dibujo anterior, atenuado y sin esqueleto; al
- *   llegar, ese dibujo se transforma en el nuevo (`galeria/continuidadDeTipo.ts`, `transformarAlLlegar`), también si un
- *   límite lo dibuja con otro tipo (una dona de 6 opciones pasa a barras).
+ * - Mientras llegan las cifras de otra pregunta, la celda sigue con el dibujo anterior, atenuado y sin esqueleto, y con
+ *   su marco (la reserva del aviso de límite es la de ese dibujo); al llegar, ese dibujo se transforma en el nuevo
+ *   (`galeria/continuidadDeTipo.ts`, `transformarAlLlegar`), también si un límite lo dibuja con otro tipo (una dona de 6
+ *   opciones pasa a barras).
  */
 
 import { useDraggable } from "@dnd-kit/core";
@@ -140,11 +141,24 @@ export function useDibujoQueEspera(bloque: Bloque, carga: CargaDeBloque, nodo: {
   return { ...dibujo, esperando };
 }
 
+/**
+ * Si la celda reserva al pie el lugar del aviso de límite (`data-fuera-de-limite`): la del dibujo que muestra. Mientras
+ * llegan las cifras de otra pregunta muestra el dibujo anterior, y la reserva del bloque nuevo lo apretaba (QA de cierre del
+ * 2026-11-26: de 6 opciones a la dona, el cuerpo cedía alto, cuatro filas quedaban fuera de él y la base del pie caía sobre
+ * la segunda). La reserva cambia cuando entra el dibujo nuevo, en el mismo cuadro.
+ */
+export function useMarcoDelDibujo(fueraDeLimite: boolean, esperando: boolean): boolean {
+  const delDibujo = useRef(fueraDeLimite);
+  if (!esperando) delDibujo.current = fueraDeLimite;
+  return esperando ? delDibujo.current : fueraDeLimite;
+}
+
 export function BloqueEditable(props: BloqueEditableProps) {
   const { bloque, carga: cargaDelBloque, contexto, titulo, seleccionado, conAsas, origen, enGrupo, redimensionando, registrar } = props;
   const { setNodeRef, listeners, attributes } = useDraggable({ id: bloque.id, attributes: { roleDescription: "bloque" } });
   const nodo = useRef<HTMLDivElement | null>(null);
   const { bloque: dibujado, carga, esperando } = useDibujoQueEspera(bloque, cargaDelBloque, nodo);
+  const fueraDeLimite = useMarcoDelDibujo(props.fueraDeLimite === true, esperando);
   const Componente = componenteDe(dibujado.tipo);
   const p = bloque.posicion;
   const latiendo = useLlegada(bloque.id, nodo, contexto.movimientoReducido);
@@ -208,7 +222,7 @@ export function BloqueEditable(props: BloqueEditableProps) {
       aria-describedby={[attributes["aria-describedby"], props.descritoPor].filter(Boolean).join(" ") || undefined}
       className={clases}
       data-bloque={bloque.id}
-      data-fuera-de-limite={props.fueraDeLimite ? "" : undefined}
+      data-fuera-de-limite={fueraDeLimite ? "" : undefined}
       data-esperando={esperando ? "" : undefined}
       aria-busy={esperando || undefined}
       style={{ gridColumn: `${p.col + 1} / span ${p.ancho}`, gridRow: `${p.fila + 1} / span ${p.alto}` } as CSSProperties}

@@ -38,4 +38,9 @@ describe("la letra de la tarjeta en foco", () => {
     // Sin la nota vuelve a la letra de partida, que ahora entra.
     expect(r).toMatchObject({ letra: 17.5, cabe: true, sinNota: true });
   });
+  it("fuera del tamaño de lectura (miniatura, Armar) el piso es el de lámina, con cualquier escala", () => {
+    expect(pisoDeLetra(0.095, false)).toBe(11);
+    expect(pisoDeLetra(0.39, false)).toBe(11);
+    expect(pisoDeLetra(0.095)).toBe(105.3);
+  });
 });

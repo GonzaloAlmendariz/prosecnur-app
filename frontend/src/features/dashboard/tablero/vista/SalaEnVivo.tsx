@@ -575,6 +575,7 @@ export function SalaEnVivo({ vivo, fuente, escenas, indice, movimientoReducido, 
         escenas={c.escenas}
         indice={indice}
         movimientoReducido={movimientoReducido}
+        lectura
         mapa={mapa}
         alOpcion={c.disponible && deLaApp ? alOpcion : undefined}
         esperan={c.calculando ? c.esperan : undefined}

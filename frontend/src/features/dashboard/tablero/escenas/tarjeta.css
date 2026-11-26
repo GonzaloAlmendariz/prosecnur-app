@@ -23,11 +23,22 @@
   }
 }
 
+/* El piso de pantalla rige con la escena a tamaño de lectura (`lectura` del escenario: Presentar, foco, Leer, el
+   publicado), con su escala (`--k`). En una miniatura o en la vista previa de Armar no hay piso: la tarjeta escala con la
+   escena entera. Cada marco lo declara, así uno reducido dentro de otro no hereda el piso del de fuera. */
+.tb-esc-marco {
+  --tarj-piso-de-lectura: 0px;
+}
+
+.tb-esc-marco[data-lectura] {
+  --tarj-piso-de-lectura: calc(10px / var(--k, 1));
+}
+
 .tb-tarj {
   --tarj-letra: 16;
-  /* Ningún texto de la tarjeta baja de 10 px de pantalla, con la escala del escenario (`--k`): los que van en una fracción
-     de su letra (la nota, las columnas, los grupos) tienen este piso. La letra entera tiene el suyo (`letraEnFoco.ts`). */
-  --tarj-piso: calc(10px / var(--k, 1));
+  /* A tamaño de lectura, ningún texto de la tarjeta baja de 10 px de pantalla: los que van en una fracción de su letra (la
+     nota, las columnas, los grupos) tienen este piso. La letra entera tiene el suyo (`letraEnFoco.ts`). */
+  --tarj-piso: var(--tarj-piso-de-lectura, 0px);
   --tarj-otra: color-mix(in oklab, var(--tb-barra) 42%, var(--tb-superficie));
   position: relative;
   box-sizing: border-box;

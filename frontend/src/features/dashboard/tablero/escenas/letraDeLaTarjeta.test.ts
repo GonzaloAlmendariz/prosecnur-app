@@ -40,11 +40,15 @@ describe("la letra de la tarjeta de diferencias", () => {
 });
 
 describe("el piso de la letra en pantalla", () => {
-  /** La tarjeta dentro de un escenario con escala `k`, con una nota que pide `nota` px de cuerpo mientras se ve. */
-  function enSala(k: number, porLetra: number, altoDelCuerpo: number, nota: number): HTMLElement {
+  /**
+   * La tarjeta dentro de un escenario con escala `k`, con una nota que pide `nota` px de cuerpo mientras se ve. `lectura`:
+   * el escenario se ve a tamaño de lectura (Presentar, Leer, el publicado); sin él, es una miniatura o la vista de Armar.
+   */
+  function enSala(k: number, porLetra: number, altoDelCuerpo: number, nota: number, lectura = true): HTMLElement {
     const marco = document.createElement("div");
     marco.className = "tb-esc-marco";
     marco.style.setProperty("--k", String(k));
+    if (lectura) marco.setAttribute("data-lectura", "");
     const el = tarjeta(porLetra, 0);
     const cuerpo = el.querySelector(".tb-tarj-cuerpo") as HTMLElement;
     Object.defineProperty(cuerpo, "clientHeight", { get: () => altoDelCuerpo - (el.hasAttribute("data-sin-nota") ? 0 : nota) });
@@ -74,10 +78,44 @@ describe("el piso de la letra en pantalla", () => {
     expect(el.hasAttribute("data-no-cabe")).toBe(true);
   });
 
-  it("ningún texto chico de la tarjeta baja de 10 px de pantalla", () => {
+  it("ningún texto chico de la tarjeta baja de 10 px de pantalla a tamaño de lectura", () => {
     const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "tarjeta.css"), "utf8");
-    expect(hoja).toContain("--tarj-piso: calc(10px / var(--k, 1));");
+    expect(hoja).toMatch(/\.tb-esc-marco\[data-lectura\] \{\s*--tarj-piso-de-lectura: calc\(10px \/ var\(--k, 1\)\);/);
+    expect(hoja).toContain("--tarj-piso: var(--tarj-piso-de-lectura, 0px);");
     expect(hoja.match(/font-size: 0\.\d+em;/g) ?? []).toEqual([]);
+  });
+});
+
+describe("la tarjeta en una escena reducida (miniatura del guion, vista previa de Armar)", () => {
+  /** La misma tarjeta, en un escenario sin `lectura`, con escala `k`. */
+  function enMiniatura(k: number, porLetra: number, altoDelCuerpo: number, nota = 0): HTMLElement {
+    const marco = document.createElement("div");
+    marco.className = "tb-esc-marco";
+    marco.style.setProperty("--k", String(k));
+    const el = tarjeta(porLetra, 0);
+    const cuerpo = el.querySelector(".tb-tarj-cuerpo") as HTMLElement;
+    Object.defineProperty(cuerpo, "clientHeight", { get: () => altoDelCuerpo - (el.hasAttribute("data-sin-nota") ? 0 : nota) });
+    marco.append(el);
+    return el;
+  }
+
+  it("en una miniatura de 122 px (escala 0.095) no pide 105 px de lámina: escala con la escena, de 18 a 11", () => {
+    // Con el piso de pantalla, 10 px a escala 0.095 eran 105.3 de lámina y la tarjeta decía "D / if".
+    expect(letraQueCabe(enMiniatura(0.095, 5, 200), 463)).toBe(LETRA_MAYOR);
+    expect(letraQueCabe(enMiniatura(0.095, 14, 200), 463)).toBe(14);
+  });
+
+  it("en la vista previa de Armar a 1024 (escala 0.39) baja como en la lámina y conserva su nota si con ella entra", () => {
+    const el = enMiniatura(0.39, 13, 200, 20);
+    expect(letraQueCabe(el, 463)).toBeLessThan(16.2);
+    expect(el.hasAttribute("data-sin-nota")).toBe(false);
+    expect(el.hasAttribute("data-no-cabe")).toBe(false);
+  });
+
+  it("si en el tamaño de Armar no entra ni con 11, suelta la nota como a tamaño de lectura", () => {
+    const el = enMiniatura(0.39, 17, 200, 40);
+    expect(letraQueCabe(el, 463)).toBeGreaterThanOrEqual(LETRA_MENOR);
+    expect(el.hasAttribute("data-sin-nota")).toBe(true);
   });
 });
 

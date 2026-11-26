@@ -66,6 +66,11 @@ export type EscenarioProps = {
   quieto?: boolean;
   /** Miniatura: no recibe foco ni clics. */
   mini?: boolean;
+  /**
+   * La escena se ve a tamaño de lectura (Presentar, Leer, el publicado): la tarjeta de diferencias no baja de 10 px de
+   * pantalla. Sin esto (miniatura, vista previa de Armar, impresión), la escena se ve reducida entera y la tarjeta con ella.
+   */
+  lectura?: boolean;
   /** Avisa si la escena ya tiene todas sus cifras (la readiness). */
   alListo?: (listo: boolean) => void;
   className?: string;
@@ -239,7 +244,7 @@ function CapaDeEscena({ fuente, de, movimientoReducido, mini, ocultas, raiz, est
   );
 }
 
-export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, alListo, className, mapa = false, alOpcion, esperan, resaltados, lateral = null, accionesDeTarjeta = null, foco = null, alFoco, enfocables, desdeFuera = null }: EscenarioProps) {
+export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto = false, mini = false, lectura = false, alListo, className, mapa = false, alOpcion, esperan, resaltados, lateral = null, accionesDeTarjeta = null, foco = null, alFoco, enfocables, desdeFuera = null }: EscenarioProps) {
   const delGuion = escenas[Math.max(0, Math.min(escenas.length - 1, indice))];
   const { tablero, recorrido } = fuente;
   // La tarjeta guardada en la escena. Con ella a la vista se retira la capa de presentación, como con la abierta en vivo.
@@ -567,6 +572,7 @@ export function Escenario({ fuente, escenas, indice, movimientoReducido, quieto 
       data-vista-general={general ? "" : undefined}
       data-llegada={llegada}
       data-movimiento={movimientoReducido || quieto ? "reducido" : undefined}
+      data-lectura={lectura && !mini ? "" : undefined}
       aria-hidden={mini ? true : undefined}
       style={{ "--esc-salida": `${llegada === "fundido" ? DURACION_DE_FUNDIDO_MS : DURACION_DE_SALIDA_MS}ms`, "--esc-salida-texto": `${DURACION_DE_SALIDA_DEL_TEXTO_MS}ms` } as CSSProperties}
     >

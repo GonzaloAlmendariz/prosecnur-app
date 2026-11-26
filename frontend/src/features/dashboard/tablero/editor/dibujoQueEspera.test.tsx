@@ -2,7 +2,7 @@
 /**
  * QA de la metamorfosis en la app (D2 y D7): mientras llegan las cifras de otra pregunta, la celda de Diseño sigue con el
  * dibujo anterior (sin esqueleto) y lo dice ocupada; el aviso de límite de esa celda, que ya habla del bloque nuevo, se
- * guarda hasta que llegan.
+ * guarda hasta que llegan, y también la reserva de su lugar al pie (QA de cierre del 2026-11-26).
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -11,7 +11,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { bloqueDePrueba, resultadoDePrueba } from "../bloques/pruebaDeBloques";
 import type { CargaDeBloque } from "../modelo/contratoVista";
 import type { Bloque } from "../modelo/tipos";
-import { useDibujoQueEspera } from "./BloqueEditable";
+import { useDibujoQueEspera, useMarcoDelDibujo } from "./BloqueEditable";
 import { CapaDePantalla } from "./zoom/CapaDePantalla";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -86,5 +86,38 @@ describe("el aviso de límite de una celda que espera", () => {
     const host = lienzo(false);
     dibujar();
     expect(host.querySelector<HTMLElement>(".tablero-aviso-limite")?.hidden).toBe(false);
+  });
+});
+
+describe("la reserva del aviso de límite en una celda que espera", () => {
+  /** Una celda con la reserva (`data-fuera-de-limite`) que decide `useMarcoDelDibujo`. */
+  function Marco({ fuera, bloque, carga }: { fuera: boolean; bloque: Bloque; carga: CargaDeBloque }) {
+    const d = useDibujoQueEspera(bloque, carga, { current: null });
+    const reserva = useMarcoDelDibujo(fuera, d.esperando);
+    return <div className="celda" data-variable={d.bloque.consulta?.variables[0]} data-fuera-de-limite={reserva ? "" : undefined} />;
+  }
+  const marcar = (fuera: boolean, bloque: Bloque, carga: CargaDeBloque) => act(() => raiz?.render(<Marco fuera={fuera} bloque={bloque} carga={carga} />));
+
+  it("es la del dibujo que muestra: el anterior no se aprieta con la del bloque nuevo, que entra con su dibujo", () => {
+    // De 6 opciones (barras, sin aviso) a una dona que no cabe: la reserva del aviso apretaba las barras que esperaban.
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    raiz = createRoot(host);
+    marcar(false, laboral, { estado: "listo", resultado });
+    marcar(true, sexo, { estado: "cargando" });
+    expect(celda(host)?.dataset.variable).toBe("laboral");
+    expect(celda(host)?.hasAttribute("data-fuera-de-limite")).toBe(false);
+    marcar(true, sexo, { estado: "listo", resultado });
+    expect(celda(host)?.dataset.variable).toBe("sexo");
+    expect(celda(host)?.hasAttribute("data-fuera-de-limite")).toBe(true);
+  });
+
+  it("sin espera, sigue al bloque", () => {
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    raiz = createRoot(host);
+    marcar(false, sexo, { estado: "listo", resultado });
+    marcar(true, sexo, { estado: "listo", resultado });
+    expect(celda(host)?.hasAttribute("data-fuera-de-limite")).toBe(true);
   });
 });
