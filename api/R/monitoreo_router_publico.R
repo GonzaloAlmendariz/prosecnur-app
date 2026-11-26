@@ -15,7 +15,7 @@
     inconsistencies = .monitoreo_df_records(dashboard$inconsistencies)
   )
   if (isTRUE(include_reports) && !is.null(dashboard$acreditacion_reports)) {
-    out$acreditacion_reports <- dashboard$acreditacion_reports
+    out$acreditacion_reports <- .monitoreo_sin_estado_marco(dashboard$acreditacion_reports)
   }
   if (isTRUE(include_reports) && !is.null(dashboard$territorial_reports)) {
     # Cap de payload en la frontera HTTP (unidad 3.5, monitoreo_perf.R).
@@ -57,7 +57,7 @@
   reports <- if (identical(family, "territorial")) {
     dashboard$territorial_reports %||% list()
   } else {
-    dashboard$acreditacion_reports %||% list()
+    .monitoreo_sin_estado_marco(dashboard$acreditacion_reports %||% list())
   }
   base$internal <- list(
     schema = "monitoreo_internal_full_report_v1",
@@ -75,7 +75,9 @@
     )
   )
   if (identical(family, "acreditacion")) {
+    reports <- .monitoreo_sin_estado_marco(reports)
     client <- reports$client_report %||% monitoreo_acreditacion_client_report_model(data, cfg)
+    client$estado_marco <- NULL
     base$accreditation <- list(
       schema = "monitoreo_internal_accreditation_report_v1",
       title = .monitoreo_scalar(client$title, "Reporte interno de monitoreo"),

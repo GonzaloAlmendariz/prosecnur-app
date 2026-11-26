@@ -61,8 +61,13 @@
   cfg_json <- .monitoreo_dashboard_config_json(monitoreo_perf_config_for_cache_token(cfg))
   # Fingerprint barato en vez de sha256 de la data (ver monitoreo_perf.R).
   data_hash <- tryCatch(monitoreo_data_fingerprint(data, snapshot$synced_at %||% ""), error = function(e) "")
-  report_schema <- if (identical(cfg$monitoreo_profile$family %||% "", "territorial")) {
+  # Cada familia con caché de reportes propia mete su versión en el token: al
+  # subirla, el tablero guardado en el .pulso deja de servirse y se rearma.
+  family <- cfg$monitoreo_profile$family %||% ""
+  report_schema <- if (identical(family, "territorial")) {
     get0(".monitoreo_territorial_report_cache_schema", ifnotfound = "")
+  } else if (family %in% .monitoreo_acr_cache_families) {
+    .MONITOREO_ACR_CACHE_SCHEMA
   } else {
     ""
   }

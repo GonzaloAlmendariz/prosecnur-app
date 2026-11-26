@@ -55,7 +55,7 @@ monitoreo_cuotas_universo <- function(data, campos_llave = character(0)) {
 # tiene 16 «categorías». «Casi» es el 90 %: el celular de reemplazo de
 # Egresados traía 21 números con uno repetido. Con 5 valores o menos no se
 # puede distinguir de una categoría que no se repite, y se deja.
-.mcu_variables <- function(filas, columna_llave = "") {
+.mcu_variables <- function(filas, columna_llave = "", max_categorias = .MCU_MAX_CATEGORIAS) {
   tecnicas <- grepl("^\\.|^dim_|^cv_", names(filas)) | names(filas) %in% c(columna_llave, "Token", "token")
   out <- list()
   for (col in names(filas)[!tecnicas]) {
@@ -64,7 +64,7 @@ monitoreo_cuotas_universo <- function(data, campos_llave = character(0)) {
     if (!length(valores)) next
     n <- length(unique(valores))
     if (length(valores) > 5L && n >= 0.9 * length(valores)) next
-    if (n >= 2L && n <= .MCU_MAX_CATEGORIAS) out[[length(out) + 1L]] <- list(variable = col, categorias = n)
+    if (n >= 2L && n <= max_categorias) out[[length(out) + 1L]] <- list(variable = col, categorias = n)
   }
   out
 }

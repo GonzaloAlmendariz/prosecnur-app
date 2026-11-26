@@ -3162,6 +3162,7 @@ mount_monitoreo <- function(pr) {
       }
       model <- .monitoreo_client_report_model_for_snapshot(snapshot, cfg, include_targets = include_targets,
                                                           padron = s[["monitoreo_aulas_padron"]])
+      if (identical(model$report_kind, "acreditacion_client_report_pdf")) model$segmentos <- monitoreo_segmentos_para_informe(sid, parsed$segmentos)
       portada <- monitoreo_aulas_portada_desde_body(parsed)
       model_path <- job_save_rds(sid, "monitoreo_client_report_model", model)
       is_territorial_pdf <- identical(.monitoreo_scalar(model$report_kind, ""), "territorial_advance_pdf") ||

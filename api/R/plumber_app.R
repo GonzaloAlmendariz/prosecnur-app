@@ -157,6 +157,7 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
     pr <- mount_monitoreo_equipo_padron(pr)          # el padrón del equipo, del que asigna Material
     pr <- mount_monitoreo_mailchimp(pr)
     pr <- mount_monitoreo_cuotas(pr)
+    pr <- mount_monitoreo_segmentos(pr)   # avance por segmento del marco (Avance › Por segmento)
     pr <- mount_monitoreo_acreditacion_pool(pr)   # personas asignables bajo demanda (Por resolver)
     pr <- mount_monitoreo_publicar_ensayo(pr)
     pr <- mount_monitoreo_territorial_mapeo(pr)

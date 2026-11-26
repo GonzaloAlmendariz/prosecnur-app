@@ -29,7 +29,8 @@
 # con el motor ya arreglado.
 #
 #   v1 -> v2: los controles del reporte pasan a respetar `interest_variables`.
-.MONITOREO_ACR_CACHE_SCHEMA <- "monitoreo_acreditacion_report_cache_v2"
+#   v2 -> v3: el reporte del cliente trae `estado_marco` (Avance › Por segmento).
+.MONITOREO_ACR_CACHE_SCHEMA <- "monitoreo_acreditacion_report_cache_v3"
 
 # Tope de seguridad: la poda deja una entrada por scope (cuatro por familia),
 # así que en uso normal no se alcanza.

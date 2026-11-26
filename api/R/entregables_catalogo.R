@@ -104,6 +104,7 @@
   "avance_telefonico_monitoreo|Avance telefónico|mo|0|1",
   "avance_aulas_monitoreo|Avance de aulas|mo|0|1",
   "reporte_cliente_monitoreo|Reporte de avance para el cliente|mo|0|1",
+  "monitoreo_avance_segmentos|Avance por segmento|mo|0|1",
   "produccion_responsable_monitoreo|Producción por responsable|mo|0|1",
   # Procesamiento: carga y validación
   "data_normalizada|Base normalizada|pr|1|1",

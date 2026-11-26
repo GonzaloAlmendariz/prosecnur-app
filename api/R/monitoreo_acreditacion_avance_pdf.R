@@ -233,6 +233,8 @@
 #' @param include_targets si el documento publica el mínimo esperado por público
 #'   («Incluir metas» en Salidas). El avance se lee siempre contra el universo.
 #' @param title título del documento.
+#' @details Con `model$segmentos` (de `monitoreo_segmentos_para_informe()`) el
+#'   documento cierra con el avance por segmento de cada corte elegido.
 #' @return `output_file`, invisible.
 monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include_targets = FALSE, title = NULL) {
   tk <- pulso_pdf_tokens()
@@ -318,6 +320,14 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
   filas_tabla <- max(1L, ceiling(n_dias / n_hojas_tabla))
   hojas_tabla <- if (n_dias) split(seq_len(n_dias), ceiling(seq_len(n_dias) / filas_tabla)) else list(integer())
   total_paginas <- 1L + (if (n_dias) 1L else 0L) + length(hojas_paneles) + length(hojas_tabla)
+  # Avance por segmento: sección opcional con los cortes elegidos en Salidas
+  # (`model$segmentos`, `monitoreo_acreditacion_segmentos_salidas.R`).
+  # La tabla arranca bajo el título, sin franja, y con filas compactas: un corte
+  # de 170 categorías cabe en 6 hojas y no en 9.
+  seg_geo <- list(hy = 0.800, hh = 0.036, alto_fila = 0.0205, chars = pulso_pdf_chars(0.55, factor = 155))
+  hojas_seg <- .acav_segmentos_plan(model$segmentos, alto_disponible = seg_geo$hy - seg_geo$hh / 2 - suelo - 0.020,
+                                    alto_fila = seg_geo$alto_fila, chars = seg_geo$chars)
+  total_paginas <- total_paginas + length(hojas_seg)
 
   corte_corto <- if (!is.na(corte$fecha)) paste("Corte", format(corte$fecha, "%d/%m/%Y"), corte$hora) else ""
   pag <- 0L
@@ -327,7 +337,8 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
     pulso_pdf_cromo(antetitulo, sec_titulo, sec_subtitulo, tokens = tk, ty = ty, geo = geo,
                     derecha = corte_corto)
   }
-  pie <- function() pulso_pdf_pie(pag, total_paginas, corte$periodo, tokens = tk, ty = ty, geo = geo)
+  # El folio es la página del archivo: la portada cuenta aunque no lleve pie.
+  pie <- function() pulso_pdf_pie(pag + 1L, total_paginas + 1L, corte$periodo, tokens = tk, ty = ty, geo = geo)
 
   dir.create(dirname(output_file), recursive = TRUE, showWarnings = FALSE)
   pulso_pdf_abrir(output_file, geo)
@@ -593,6 +604,9 @@ monitoreo_acreditacion_client_report_pdf <- function(model, output_file, include
     }
     pie()
   }
+
+  .acav_segmentos_dibujar(hojas_seg, c(seg_geo, list(tk = tk, ty = ty, m = m, right = right, ancho = ancho, pesos = pesos,
+                                                     tx = tx, caja = caja, regla = regla, nueva = nueva, pie = pie)))
 
   grDevices::dev.off(dev)
   invisible(output_file)

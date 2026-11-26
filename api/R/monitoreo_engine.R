@@ -16790,50 +16790,9 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
   units <- .monitoreo_report_units(profile, data)
   if (!length(units)) return(data.frame())
   specs <- .monitoreo_report_control_specs(data, profile, interest_variables)
-  rollup <- .monitoreo_workbook_df(case_rollup %||% list())
-  if (!nrow(rollup)) rollup <- .monitoreo_acreditacion_case_rollup_df(data, profile)
-  if (!nrow(rollup)) {
-    rollup <- data.frame(
-      actor = character(),
-      case_key = character(),
-      base_record = character(),
-      platform_state = character(),
-      advancement = character(),
-      counts_in_advance = logical(),
-      stringsAsFactors = FALSE
-    )
-  }
-  rollup_actor_key <- vapply(as.character(rollup$actor %||% ""), .monitoreo_report_unit_key, character(1))
-  rollup_case_key <- trimws(as.character(rollup$case_key %||% ""))
-  rollup_base_record <- trimws(as.character(rollup$base_record %||% ""))
-  rollup_lookup <- c(
-    paste(rollup_actor_key, "case", rollup_case_key, sep = "\r"),
-    paste(rollup_actor_key, "record", rollup_base_record, sep = "\r")
-  )
-  rollup_rows <- c(seq_len(nrow(rollup)), seq_len(nrow(rollup)))
-  rollup_positions <- list2env(split(seq_along(rollup_lookup), rollup_lookup), hash = TRUE, parent = emptyenv())
-  rollup_rank <- function(idx) {
-    advancement <- as.character(rollup$advancement[idx] %||% "")
-    state <- .monitoreo_text_key(rollup$platform_state[idx] %||% "")
-    if (advancement %in% c("effective", "included_review")) return(4L)
-    if (identical(advancement, "partial")) return(3L)
-    if (identical(advancement, "refusal")) return(2L)
-    if (state %in% c("completa", "parcial", "rechazo")) return(1L)
-    0L
-  }
-  rollup_match_row <- function(actor, case_key, base_record) {
-    actor_key <- .monitoreo_report_unit_key(actor)
-    keys <- c(
-      paste(actor_key, "case", trimws(as.character(case_key)), sep = "\r"),
-      paste(actor_key, "record", trimws(as.character(base_record)), sep = "\r")
-    )
-    keys <- unique(keys[nzchar(sub("^[^\r]+\r[^\r]+\r", "", keys))])
-    idx <- rollup_rows[sort(unlist(mget(keys, envir = rollup_positions, ifnotfound = list(NULL)), use.names = FALSE))]
-    if (!length(idx)) return(NA_integer_)
-    counts <- vapply(rollup$counts_in_advance[idx] %||% rep(FALSE, length(idx)), .monitoreo_bool, logical(1), default = FALSE)
-    ranks <- vapply(idx, rollup_rank, integer(1))
-    idx[order(counts, ranks, decreasing = TRUE)[[1L]]]
-  }
+  # El emparejamiento base-rollup es el de los segmentos (`monitoreo_acreditacion_segmentos.R`).
+  rollup <- .monitoreo_marco_rollup_df(case_rollup, data, profile)
+  match_row <- .monitoreo_marco_indice_rollup(rollup)
   rows <- list()
 
   for (unit in units) {
@@ -16843,42 +16802,12 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
       !nzchar(actor) || identical(actor, unit_key)
     }, specs)
     if (!length(unit_spec)) next
-
-    universe_mask <- .monitoreo_report_unit_mask(data, unit, roles = "universo")
-    barrido_mask <- .monitoreo_report_unit_mask(data, unit, roles = "barrido")
-    base_mask <- if (any(universe_mask, na.rm = TRUE)) universe_mask else barrido_mask
-    if (!any(base_mask, na.rm = TRUE)) next
-
-    base <- data[base_mask, , drop = FALSE]
-    base_idx <- which(base_mask)
-    base_details <- .monitoreo_report_key_details(base, profile, "universo")
-    base_ids <- .monitoreo_report_first_values(base, c(
-      "CodPulso", "Cod Pulso", "Cód Pulso", "Codigo Pulso", "Código Pulso", "Código PUCP", "Codigo PUCP",
-      "Código", "Codigo", "ID", "id", "correo", "email", "E-mail", "CORREO PUCP",
-      "Nombre", "Nombres", "Apellidos"
-    ))
-    missing_ids <- !nzchar(trimws(base_ids)) | is.na(base_ids)
-    base_ids[missing_ids] <- paste0("Fila base ", base_idx[missing_ids])
-    base_case_keys <- vapply(seq_along(base_details), function(i) {
-      .monitoreo_publication_accreditation_actor_advance_case_key(base_details[[i]], base_idx[[i]], base_ids[[i]])
-    }, character(1))
-    base_actors <- .monitoreo_report_trace_actor_values(base, profile)
-    matched_rows <- vapply(seq_along(base_case_keys), function(i) {
-      rollup_match_row(base_actors[[i]], base_case_keys[[i]], base_ids[[i]])
-    }, integer(1))
-    matched <- !is.na(matched_rows)
-    matched_advancement <- rep("pending", length(matched_rows))
-    matched_advancement[matched] <- as.character(rollup$advancement[matched_rows[matched]] %||% "")
-    matched_counts <- rep(FALSE, length(matched_rows))
-    matched_counts[matched] <- vapply(rollup$counts_in_advance[matched_rows[matched]] %||% rep(FALSE, sum(matched)), .monitoreo_bool, logical(1), default = FALSE)
-    is_phone_profile <- identical((monitoreo_normalize_profile(profile)$family %||% ""), "telefonico")
-    base_effective <- if (isTRUE(is_phone_profile)) {
-      matched_counts
-    } else {
-      matched_advancement %in% c("effective", "included_review")
-    }
-    base_partial <- !base_effective & matched_advancement == "partial"
-    base_refusal <- !base_effective & !base_partial & matched_advancement == "refusal"
+    st <- .monitoreo_marco_estado_unidad(data, unit, profile, match_row, rollup)
+    if (is.null(st)) next
+    base <- st$base
+    base_effective <- st$efectiva
+    base_partial <- st$parcial
+    base_refusal <- st$rechazo
 
     for (spec in unit_spec) {
       col <- .monitoreo_report_col(base, spec$aliases %||% character(0))
@@ -19079,7 +19008,9 @@ monitoreo_build_dashboard <- function(data, config = list(), include_reports = T
     controls = .monitoreo_report_records(controls_df),
     client_report = cfg$client_report %||% .monitoreo_client_report_config(list()),
     has_targets = any(!is.na(actor_df$Meta)),
-    sheets = list()
+    sheets = list(),
+    # Estado por persona del marco para Avance › Por segmento; no sale al navegador.
+    estado_marco = .monitoreo_marco_estado_df(data, profile, case_rollup)
   )
 }
 

@@ -153,6 +153,10 @@ errores_registrados <- function() {
     "E_MONITOREO_MAILCHIMP_AUDIENCIA",                       "router_monitoreo_mailchimp.R",      "400,409",
     # Monitoreo › Avance › Cuotas (T2).
     "E_MONITOREO_CUOTA_VARIABLE",                            "monitoreo_acreditacion_cuotas.R",   "400",
+    # Monitoreo › Avance › Por segmento.
+    "E_MONITOREO_SEGMENTO",                                  "router_monitoreo_segmentos.R",      "400",
+    "E_MONITOREO_SEGMENTO_PREPARANDO",                       "router_monitoreo_segmentos.R",      "409",
+    "E_MONITOREO_SEGMENTO_SIN_CORTES",                       "router_monitoreo_segmentos.R",      "409",
     "E_COLLECTION_MAIL_SYNC_PLATFORM",                       "collection_mail_mailchimp_audiencia.R", "409",
     "E_COLLECTION_MAIL_SYNC_CAMPAIGN_INPUT",                 "collection_mail_mailchimp_borrador.R", "422",
     "E_COLLECTION_MAIL_SYNC_NO_AUDIENCE_TAG",                "collection_mail_mailchimp_borrador.R", "409",

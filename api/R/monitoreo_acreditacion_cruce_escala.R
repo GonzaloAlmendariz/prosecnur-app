@@ -545,6 +545,7 @@
 .monitoreo_acreditacion_dashboard_para_cliente <- function(dashboard, family) {
   dashboard <- .monitoreo_acreditacion_repair_cached_dashboard(dashboard)
   if (!is.list(dashboard) || !is.list(dashboard$acreditacion_reports)) return(dashboard)
+  dashboard$acreditacion_reports <- .monitoreo_sin_estado_marco(dashboard$acreditacion_reports)
   dashboard$acreditacion_reports$internal_queries <- .monitoreo_internal_queries_para_cliente(
     dashboard$acreditacion_reports$internal_queries,
     con_pool = !identical(.monitoreo_scalar(family, ""), "acreditacion")
@@ -560,6 +561,7 @@
 # telefónico, 2026-11-16). El frente ya lee los dos formatos
 # (`normalizeInternalQueries`). Sólo la respuesta: el corte guardado no cambia.
 .monitoreo_reports_para_cliente <- function(reports, family) {
+  reports <- .monitoreo_sin_estado_marco(reports)
   if (!is.list(reports) || !is.list(reports$internal_queries)) return(reports)
   reports$internal_queries <- .monitoreo_internal_queries_para_cliente(
     reports$internal_queries,
