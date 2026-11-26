@@ -129,7 +129,7 @@ describe("Publicación > Paquete", () => {
     montar(resumen({ filtros: { variables: [], cruzar_dos: false }, estados: 1, efecto: { modo: "aviso", grupos: 0, umbral: 30, base_pequena: 0, sin_casos: 0 } }));
     const texto = nodo.textContent ?? "";
     expect(texto).toContain("El tablero no declara filtros: cada cifra es del estudio completo.");
-    expect(texto).not.toMatch(/Con base pequeña|Sin casos|No muestran cifras/);
+    expect(texto).not.toMatch(/Combinaciones con base pequeña|Sin casos|No muestran cifras/);
     expect(texto).toContain("Porcentajes del estudio completo, con la base de cada cifra");
   });
 

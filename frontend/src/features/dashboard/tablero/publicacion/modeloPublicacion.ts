@@ -210,7 +210,7 @@ export function cifrasDelEfecto(efecto: EfectoEnElEstudio): CifraDelEfecto[] {
   }
   return [
     grupos,
-    { id: "base_pequena", valor: efecto.base_pequena ?? 0, rotulo: "Con base pequeña", nota: `De 1 a ${efecto.umbral - 1} casos: sus cifras llevan la nota de base pequeña`, tono: (efecto.base_pequena ?? 0) > 0 ? "aviso" : null },
+    { id: "base_pequena", valor: efecto.base_pequena ?? 0, rotulo: "Combinaciones con base pequeña", nota: `La combinación tiene de 1 a ${efecto.umbral - 1} casos: sus cifras llevan la nota de base pequeña`, tono: (efecto.base_pequena ?? 0) > 0 ? "aviso" : null },
     { id: "sin_casos", valor: efecto.sin_casos ?? 0, rotulo: "Sin casos", nota: "No muestran cifras", tono: (efecto.sin_casos ?? 0) > 0 ? "aviso" : null },
   ];
 }
