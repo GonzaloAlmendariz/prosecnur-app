@@ -16,22 +16,7 @@ const VETADOS = /\b(l[aá]minas?|pasos?)\b/i;
 const ATRIBUTOS_VISIBLES = new Set(["aria-label", "title", "placeholder", "alt", "aria-description", "label"]);
 
 /** Hallazgos vigentes en archivos de otra tanda; el lead los reparte y la lista debe quedar vacía. */
-export const PENDIENTES: readonly { archivo: string; cadena: string }[] = [
-  { archivo: "features/dashboard/tablero/modelo/maquetas.ts", cadena: "Gráfico a toda lámina" },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "anotaciones del paso" },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "Cada paso del recorrido debe ser un objeto con su id y su maqueta." },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "Cada recorrido debe ser un objeto con su id y sus pasos." },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "el bloque del paso" },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "el ítem del paso" },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "El patrón de lámina" },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "el segundo bloque del paso" },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "la imagen del paso" },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "la página del paso" },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "pasos del recorrido" },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "un paso" },
-  { archivo: "features/dashboard/tablero/modelo/normalizar.ts", cadena: "Un paso del recorrido" },
-  { archivo: "features/dashboard/tablero/modelo/normalizarEscena.ts", cadena: "El paso mezcla la forma de una lámina ('" },
-];
+export const PENDIENTES: readonly { archivo: string; cadena: string }[] = [];
 
 function archivos(dir: string, out: string[] = []): string[] {
   for (const e of fs.readdirSync(dir, { withFileTypes: true })) {

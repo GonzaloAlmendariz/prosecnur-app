@@ -46,7 +46,7 @@ export const MAQUETAS_DE_LAMINA: Readonly<Record<Maqueta, EntradaDeMaqueta>> = {
   cifra: { nombre: "Cifra grande", grupo: "cifras", fuente: "cifra", conFiltro: true, construye: true },
   "tres-cifras": { nombre: "Tres cifras", grupo: "cifras", fuente: "cifras", conFiltro: true, construye: true },
   cita: { nombre: "Hallazgo", grupo: "cifras", fuente: "hallazgo", conFiltro: true, construye: false },
-  grafico: { nombre: "Gráfico a toda lámina", grupo: "graficos", fuente: "grafico", conFiltro: true, construye: true },
+  grafico: { nombre: "Gráfico solo", grupo: "graficos", fuente: "grafico", conFiltro: true, construye: true },
   "grafico-texto": { nombre: "Gráfico y texto", grupo: "graficos", fuente: "grafico", conFiltro: true, construye: true },
   comparacion: { nombre: "Comparación", grupo: "graficos", fuente: "grafico", conFiltro: true, construye: true },
   mapa: { nombre: "Mapa con hallazgo", grupo: "territorio", fuente: "mapa", conFiltro: true, construye: true },

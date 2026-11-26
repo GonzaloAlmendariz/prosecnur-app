@@ -157,6 +157,11 @@ export type BasesDelTablero = {
 export type BaseComparada = {
   base_datos: string;
   variable: string;
+  /**
+   * Solo en un panorama de varios públicos (`dashboard_tablero_comparar_bases.R`): la batería de la base, de 2 a 12
+   * preguntas, con `variable` como la primera.
+   */
+  variables?: string[];
 };
 
 /** Una capa del documento que va por base: `{base_datos: <la capa>}`. Una base con la capa vacía no aparece. */
@@ -237,7 +242,17 @@ export type Consulta = {
   panorama?: PanoramaDeConsulta;
   /** Fortalezas y alertas (`dashboard_tablero_fortalezas.R`): las `n` preguntas más altas y las `n` más bajas. */
   extremos?: ExtremosDeConsulta;
+  /** Total y línea por nivel (`dashboard_tablero_lineas_nivel.R`): una pregunta a lo largo de los niveles de `cruce`. */
+  lineas_nivel?: LineasNivelDeConsulta;
+  /** Cobertura y participación (`dashboard_tablero_cobertura.R`): las bases del estudio con su padrón. */
+  cobertura?: true;
 };
+
+/** `series`: ids de agrupación o códigos de opción, de 0 a 3; sin ninguna, el motor toma la primera agrupación. */
+export type LineasNivelDeConsulta = { series: string[] };
+
+/** `TABLERO_LINEAS_NIVEL_SERIES` de R. */
+export const LINEAS_NIVEL_SERIES = 3;
 
 /** `indicador`: id de una agrupación o código de una opción; sin él, la primera agrupación declarada que no es "Otros". */
 export type PanoramaDeConsulta = { referencia: number; indicador?: string };
@@ -653,6 +668,10 @@ export type Resultado = {
   panorama?: PanoramaDelResultado;
   /** Con `extremos` en la consulta (`dashboard_tablero_fortalezas.R`). */
   extremos?: ExtremosDelResultado;
+  /** Con `lineas_nivel` en la consulta (`dashboard_tablero_lineas_nivel.R`). */
+  lineas_nivel?: LineasNivelDelResultado;
+  /** Con `cobertura` en la consulta (`dashboard_tablero_cobertura.R`). */
+  cobertura?: CoberturaDelResultado;
 };
 
 /** El indicador que leyó el motor en cada pregunta: una agrupación por código o una opción. */
@@ -666,8 +685,19 @@ export type PuntoDeIndicador = {
   clave: string;
   etiqueta: string;
   valor: number | null;
-  estado: EstadoCelda | "sin_indicador" | "error";
+  /** `grupo_chico` (base de `suprimir` a `insuficiente` - 1) lleva valor con trama; `base_pequena_grupo` va sin valor. */
+  estado: EstadoCelda | "grupo_chico" | "base_pequena_grupo" | "sin_indicador" | "error";
   base: number | null;
+};
+
+/** Un público del panorama de varios públicos: su base, su rótulo y sus cifras, como el panorama de un público. */
+export type PublicoDelPanorama = {
+  base_datos: string;
+  rotulo_base: string;
+  mediana: number | null;
+  bajo: number | null;
+  preguntas: number;
+  puntos: PuntoDeIndicador[];
 };
 
 export type PanoramaDelResultado = {
@@ -679,7 +709,49 @@ export type PanoramaDelResultado = {
   bajo: number | null;
   preguntas: number;
   puntos: PuntoDeIndicador[];
+  /** Con varios públicos (bases comparadas): uno por base, en el orden de la consulta. Arriba quedan vacíos. */
+  publicos?: PublicoDelPanorama[];
 };
+
+/** Estado de un punto de la línea por nivel: el de su celda y, después, el de la base de su nivel (como la brecha). */
+export type EstadoDePuntoDeNivel = EstadoCelda | "grupo_chico" | "base_pequena_grupo" | "sin_casos" | "error";
+
+export type PuntoDeNivel = { nivel: string; valor: number | null; estado: EstadoDePuntoDeNivel };
+
+export type SerieDeNivel = {
+  codigo: string;
+  etiqueta: string;
+  tipo: "opcion" | "agrupacion";
+  /** La barra del total: la columna Total de Cruces, de 0 a 100 ya redondeada; `null` si el motor no la publica. */
+  total: number | null;
+  estado: EstadoDePuntoDeNivel;
+  puntos: PuntoDeNivel[];
+};
+
+export type LineasNivelDelResultado = {
+  niveles: { codigo: string; etiqueta: string; base: number | null }[];
+  series: SerieDeNivel[];
+};
+
+/** Estado de un público de la cobertura: sin padrón o con más casos que padrón no hay tasa; suprimido, ni casos. */
+export type EstadoDePublico = "publicable" | "suprimida" | "sin_padron" | "sobre_padron" | "error";
+
+export type PublicoDeCobertura = {
+  clave: string;
+  rotulo_base: string;
+  casos: number | null;
+  padron: number | null;
+  padron_origen: string;
+  /** Tasa de respuesta, de 0 a 100 ya redondeada. */
+  tasa: number | null;
+  /** Meta en porcentaje del padrón, ya calculada por el motor. */
+  meta: number | null;
+  meta_origen: string;
+  estado: EstadoDePublico;
+  motivo: string;
+};
+
+export type CoberturaDelResultado = { con_tasa: boolean; con_meta: boolean; publicos: PublicoDeCobertura[] };
 
 export type ExtremosDelResultado = {
   indicador: IndicadorDelResultado | null;

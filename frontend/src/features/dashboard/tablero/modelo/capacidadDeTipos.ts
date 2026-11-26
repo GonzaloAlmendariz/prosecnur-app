@@ -13,6 +13,11 @@
  *     no cabe bajo el dibujo y hay que desplazarla.
  *   - Líneas, 5 columnas: en 4 (307 px) la base de cada punto se corta bajo el eje ("180 c…").
  *   - Mapas, 5 columnas: en 4 (307 px) el dibujo del país baja a 76 por 111 px; desde 5 conserva 114 por 167 px.
+ *   - Mapa de resultado, 10 filas, y mapa de cobertura, 9 (barrido 8 de los bloques, 2026-11-25, commit 4f7429b65): en
+ *     una celda de 5 por 6 el de resultado crecía de 108 a 158 px por encima de su celda y el de cobertura de 70 a 104
+ *     px; con 9 filas el de resultado aún sobresalía hasta 14 px y el de cobertura ya no.
+ *   - Escala, un alto que crece con las preguntas (`altoMinimoDeTipo`): con 5 preguntas en 4 por 3 y en 6 por 3 crecía
+ *     hasta unas 3 veces su celda.
  * - Dona, 5 opciones: indicación directa del dueño.
  * - Radar, de 3 a 8 preguntas: con 9 los ejes dejan de llevar su nombre y pasan a un número que hay que buscar en la
  *   lista; con menos de 3 no hay polígono.
@@ -34,7 +39,7 @@
  */
 
 import { CATALOGO, CATALOGO_DE_RESUMENES, type Resumen } from "./catalogo";
-import { BRECHA_GRUPOS, TIPOS_BLOQUE, type TipoBloque } from "./tipos";
+import { BRECHA_GRUPOS, LINEAS_NIVEL_SERIES, TIPOS_BLOQUE, type TipoBloque } from "./tipos";
 
 /**
  * Lo que un bloque dibuja en cantidad, contado en lo que publica el motor: `opciones` de respuesta de la pregunta (o de
@@ -84,8 +89,8 @@ const DATOS: Record<TipoBloque, Datos> = {
   radar: dibujo("El radar necesita más espacio.", { topes: { preguntas: { minimo: 3, maximo: 8, causa: "De 3 a 8 preguntas en un radar." } }, siExcede: "escala", siNoCabe: "escala" }),
   lineas: dibujo("Las líneas necesitan más ancho.", { minAncho: 5, orientacion: "horizontal", topes: { series: { maximo: 6, causa: "Hasta 6 series en un gráfico de líneas." }, grupos: { maximo: 12, causa: "Hasta 12 puntos por serie." } }, siExcede: "mapa_calor" }),
   dispersion: dibujo("La dispersión necesita más espacio."),
-  mapa_cobertura: dibujo("El mapa necesita más espacio.", { minAncho: 5, orientacion: "libre", siNoCabe: "areas" }),
-  mapa_resultado: dibujo("El mapa necesita más espacio.", { minAncho: 5, orientacion: "libre", siNoCabe: "areas" }),
+  mapa_cobertura: dibujo("El mapa necesita más espacio.", { minAncho: 5, minAlto: 9, orientacion: "libre", siNoCabe: "areas" }),
+  mapa_resultado: dibujo("El mapa necesita más espacio.", { minAncho: 5, minAlto: 10, orientacion: "libre", siNoCabe: "areas" }),
   areas: lista("La lista de áreas necesita más espacio."),
   texto: lista("El texto necesita más espacio.", { orientacion: "libre" }),
   hallazgo: lista("El hallazgo necesita más espacio.", { orientacion: "libre" }),
@@ -180,6 +185,10 @@ export function ofertaDeTipos(tipos: readonly TipoBloque[], celda: Celda | null,
  * - Pregunta filtro y subpregunta, hasta 3 grupos: con más, las dos partes en barras pegadas no se leen (diseño, ficha
  *   "Pregunta filtro y subpregunta"). Sin alternativa: lo dice en su marco. 4 columnas, con la filtro arriba como una
  *   barra partida y la subpregunta abajo; 6 filas de alto, porque son dos preguntas.
+ * - Total y línea por nivel, de 1 a 3 series (`TABLERO_LINEAS_NIVEL_SERIES`) y de 2 a 12 niveles: con un nivel no hay
+ *   línea y con más de 12 los nombres del eje no se leen. 4 columnas: en un tercio la barra del total va sobre el
+ *   dibujo y las cifras finales a la derecha.
+ * - Cobertura y participación, hasta 12 bases (`TABLERO_MAX_PARTES`): una fila por público. 4 columnas.
  * - Panorama de públicos y Fortalezas y alertas, de 2 a 12 preguntas: el tope de partes del motor
  *   (`TABLERO_MAX_PARTES`); con una sola no hay mediana ni dos columnas. 4 columnas: en un tercio el panorama lleva su
  *   resumen sobre la franja de puntos, y las fortalezas una columna bajo la otra.
@@ -221,6 +230,27 @@ export const CAPACIDAD_DE_RESUMENES: Readonly<Record<Resumen, CapacidadDeTipo>> 
     siNoCabe: null,
     causaDeTamano: "Las fortalezas y alertas necesitan más espacio.",
   },
+  lineas_nivel: {
+    minAncho: CATALOGO_DE_RESUMENES.lineas_nivel.minAncho,
+    minAlto: CATALOGO_DE_RESUMENES.lineas_nivel.minAlto,
+    orientacion: "horizontal",
+    topes: {
+      series: { minimo: 1, maximo: LINEAS_NIVEL_SERIES, causa: `De 1 a ${LINEAS_NIVEL_SERIES} series en una línea por nivel.` },
+      grupos: { minimo: 2, maximo: 12, causa: "De 2 a 12 niveles en una línea por nivel." },
+    },
+    siExcede: null,
+    siNoCabe: null,
+    causaDeTamano: "La línea por nivel necesita más espacio.",
+  },
+  cobertura: {
+    minAncho: CATALOGO_DE_RESUMENES.cobertura.minAncho,
+    minAlto: CATALOGO_DE_RESUMENES.cobertura.minAlto,
+    orientacion: "horizontal",
+    topes: { grupos: { maximo: 12, causa: "Hasta 12 bases en una cobertura." } },
+    siExcede: null,
+    siNoCabe: null,
+    causaDeTamano: "La cobertura necesita más espacio.",
+  },
 };
 
 /** El veredicto de un gráfico de resumen: primero la cantidad, después el tamaño, como `veredicto`. */
@@ -235,6 +265,37 @@ export function veredictoDeResumen(resumen: Resumen, celda: Celda | null, cantid
   if (!celda || (celda.ancho >= c.minAncho && celda.alto >= c.minAlto)) return SI;
   return { cabe: false, por: "tamano", causa: c.causaDeTamano, alternativa: c.siNoCabe };
 }
+
+/**
+ * Alto que pide cada pregunta de una escala apilada, medido en el barrido 8 (`qa/bloques-8-2026-11-25/pares/
+ * escala-especial-1440.png`, 5 preguntas de 5 respuestas, página de 1440 px):
+ * - hasta 5 columnas (439 px en 4) el rótulo va sobre su barra: 34 px por pregunta y 130 px de título, leyenda de las
+ *   respuestas, nota y base. 5 preguntas: 300 px, frente a 132 de su celda de 3 filas.
+ * - desde 6 columnas (664 px) el rótulo va a la izquierda: 22 px por pregunta y 112 px de lo demás (la leyenda en dos
+ *   columnas). 5 preguntas: 222 px.
+ */
+export const ALTO_DE_ESCALA = {
+  angosta: { porPregunta: 34, resto: 130 },
+  ancha: { porPregunta: 22, resto: 112 },
+  /** Columnas desde las que el rótulo de cada pregunta va a la izquierda de su barra. */
+  columnasAnchas: 6,
+} as const;
+
+/**
+ * Alto mínimo de un tipo en filas de la rejilla para una celda de `ancho` columnas: el de su capacidad y, en una escala,
+ * el que piden sus preguntas (`ALTO_DE_ESCALA`), para que no crezca por encima de su celda. Lo lee el tirador del
+ * editor junto con `tamanoMinimo`.
+ */
+export function altoMinimoDeTipo(tipo: TipoBloque, ancho: number, cantidades: Cantidades = {}): number {
+  const minimo = CAPACIDAD[tipo].minAlto;
+  const n = cantidades.preguntas ?? 0;
+  if (tipo !== "escala" || n <= 0) return minimo;
+  const e = ancho >= ALTO_DE_ESCALA.columnasAnchas ? ALTO_DE_ESCALA.ancha : ALTO_DE_ESCALA.angosta;
+  return Math.max(minimo, filasDeLaRejilla(e.resto + e.porPregunta * n));
+}
+
+/** Alto en px de `filas` filas de la rejilla, con sus separaciones. */
+export const pxDeFilas = (filas: number): number => filas * FILA_PX + (filas - 1) * SEPARACION_PX;
 
 /** Paso de fila de la rejilla del tablero (`--tb-fila` 36 px y `--tb-separacion` 12 px, `bloques/bloques.css`). */
 const FILA_PX = 36;
@@ -266,6 +327,10 @@ export function altoMinimoDeResumen(resumen: Resumen, cantidades: Cantidades = {
   if (resumen === "panorama") return Math.max(minimo, filasDeLaRejilla(MARCO_PX + 60 + 120 + 30));
   // En un tercio, las dos columnas una bajo la otra: cada pregunta pide 52 px y cada columna su título, 34 px.
   if (resumen === "fortalezas") return Math.max(minimo, filasDeLaRejilla(MARCO_PX + 68 + 52 * Math.min(cantidades.preguntas ?? 0, 2 * 5)));
+  // Línea por nivel: la barra del total (una fila de 28 px por serie y su rótulo, 40 px) y un dibujo de 220 px con su eje.
+  if (resumen === "lineas_nivel") return Math.max(minimo, filasDeLaRejilla(MARCO_PX + 40 + 28 * Math.max(1, cantidades.series ?? 1) + 220));
+  // Cobertura: la leyenda (40 px) y una fila de 52 px por público (rótulo y barra; en un tercio, una debajo del otro).
+  if (resumen === "cobertura") return Math.max(minimo, filasDeLaRejilla(MARCO_PX + 40 + 52 * Math.max(1, cantidades.grupos ?? 1)));
   const g = Math.max(1, cantidades.grupos ?? 1);
   const opciones = cantidades.opciones ?? 0;
   return Math.max(minimo, filasDeLaRejilla(MARCO_PX + 110 + opciones * (Math.max(40, 18 * g) + 8) + 36 * g));

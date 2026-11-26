@@ -71,7 +71,8 @@ TABLERO_MEDIDAS <- c("frecuencia", "multiple", "media", "conteo", "cruce", "prom
 TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .TABLERO_CLAVES_CONSULTA <- c("medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total",
-                              "base_datos", "comparar_bases", "brecha", "salto", "panorama", "extremos")
+                              "base_datos", "comparar_bases", "brecha", "salto", "panorama", "extremos",
+                              "lineas_nivel", "cobertura")
 .TABLERO_CLAVES_DOCUMENTO <- c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
                                "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
                                "recorridos", "escalas", "proteccion", "mostrar_casos", "bases")
@@ -269,6 +270,12 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   if (!is.null(panorama)) out$panorama <- panorama
   extremos <- .tablero_norm_extremos(x$extremos, out, bloque)
   if (!is.null(extremos)) out$extremos <- extremos
+  # Total y línea por nivel y cobertura y participación (dashboard_tablero_lineas_nivel.R, dashboard_tablero_cobertura.R).
+  lineas <- .tablero_norm_lineas_nivel(x$lineas_nivel, out, bloque)
+  if (!is.null(lineas)) out$lineas_nivel <- lineas
+  if (isTRUE(.tablero_norm_cobertura(x$cobertura, out, bloque))) out$cobertura <- TRUE
+  # Una batería por base solo con el panorama (dashboard_tablero_comparar_bases.R).
+  .tablero_comparar_exigir_baterias(out, bloque)
   out
 }
 

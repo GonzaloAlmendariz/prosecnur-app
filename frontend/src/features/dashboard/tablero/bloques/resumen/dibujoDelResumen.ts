@@ -7,7 +7,8 @@
  * pasa a mapa de calor (varias preguntas) o a cruce (una), sin `brecha` en su consulta y con el indicador elegido. En
  * el editor, el subtítulo dice por qué cambió.
  *
- * Panorama de públicos y Fortalezas y alertas, de 2 a 12 preguntas: con otro número dicen la causa en su marco.
+ * Panorama de públicos y Fortalezas y alertas, de 2 a 12 preguntas (en cada público, con varios): con otro número dicen
+ * la causa en su marco. Total y línea por nivel, de 1 a 3 series y de 2 a 12 niveles; Cobertura, hasta 12 bases.
  *
  * Sin store: lo comparten la app y el visor publicado.
  */
@@ -21,7 +22,9 @@ import { comoAlternativa } from "../capacidadDelBloque";
 import { armarBrecha, brechaNoCalculada, cantidadDeGruposDeBrecha, consultaSinBrecha } from "./brecha";
 import { BrechaEntreGrupos } from "./BrechaEntreGrupos";
 import { FiltroYSubpregunta } from "./FiltroYSubpregunta";
+import { CoberturaYParticipacion } from "./CoberturaYParticipacion";
 import { FortalezasYAlertas } from "./FortalezasYAlertas";
+import { LineaPorNivel } from "./LineaPorNivel";
 import { PanoramaDePublicos } from "./PanoramaDePublicos";
 import { cantidadDeGruposDelSalto } from "./salto";
 
@@ -30,6 +33,8 @@ const COMPONENTES: Readonly<Record<Resumen, ComponentType<BloqueProps>>> = {
   salto: FiltroYSubpregunta,
   panorama: PanoramaDePublicos,
   fortalezas: FortalezasYAlertas,
+  lineas_nivel: LineaPorNivel,
+  cobertura: CoberturaYParticipacion,
 };
 
 export type DibujoDelResumen =
@@ -45,7 +50,19 @@ export function dibujoDelResumen({ bloque, carga, contexto }: Pick<BloqueProps, 
   const r = carga.estado === "listo" ? carga.resultado : null;
   if (!r) return { dibujo: "propio", componente };
   if (resumen === "panorama" || resumen === "fortalezas") {
-    const v = veredictoDeResumen(resumen, null, { preguntas: r.partes.length });
+    const publicos = r.panorama?.publicos;
+    const preguntas = publicos ? Math.max(0, ...publicos.map((p) => p.puntos.length)) : r.partes.length;
+    const v = veredictoDeResumen(resumen, null, { preguntas });
+    return v.cabe ? { dibujo: "propio", componente } : { dibujo: "causa", causa: v.causa };
+  }
+  if (resumen === "lineas_nivel") {
+    // Sin la línea en el resultado (un paquete anterior) el bloque lo dice en su marco.
+    const x = r.lineas_nivel;
+    const v = x ? veredictoDeResumen("lineas_nivel", null, { series: x.series.length || 1, grupos: x.niveles.length }) : { cabe: true as const };
+    return v.cabe ? { dibujo: "propio", componente } : { dibujo: "causa", causa: v.causa };
+  }
+  if (resumen === "cobertura") {
+    const v = veredictoDeResumen("cobertura", null, { grupos: r.cobertura?.publicos.length ?? 0 });
     return v.cabe ? { dibujo: "propio", componente } : { dibujo: "causa", causa: v.causa };
   }
   if (resumen === "salto") {

@@ -43,7 +43,14 @@
 #                 estricto solo si la fila es publicable, la base del total llega a `insuficiente`, su n es 0
 #                 o pasa de `suprimir` - 1, y lo que el total suma fuera de los grupos (casos sin grupo) en esa
 #                 fila es 0 o pasa de `suprimir` - 1, para que restar los grupos no despeje una celda chica.
-#                 Si no, NA.
+#                 Todos o ninguno (revisión metodológica 2, 2026-11-25): ocultar el total de una sola fila no
+#                 protege nada, porque se despeja con 100 menos los visibles. En modo estricto, si una fila no
+#                 pasa o si los casos fuera de los grupos en toda la columna (base del total menos la suma de
+#                 las bases de los grupos) quedan entre 1 y `suprimir` - 1, ningún total de la parte se publica
+#                 (`.tablero_brecha_totales_todos`).
+#   códigos fuera de la lista: Cruces deja fuera de sus cifras las respuestas con un código que no está en la
+#                 lista de la pregunta; Frecuencias las cuenta. Hasta que se alineen (decisión del dueño), el
+#                 resultado lo avisa con cuántas son (`codigos_fuera_de_lista`, `.tablero_codigos_fuera_de_lista`).
 #
 # Forma: el resultado del cruce (o cada parte, con varias preguntas) trae `brecha`:
 #   {grupos: [{codigo, etiqueta}], calculo: "primero_menos_segundo" | "mayor_menos_menor", sentido,
@@ -210,7 +217,51 @@ TABLERO_BRECHA_DECIMALES <- 1L
   n <- contar_por_opcion(data = tdata, var = var, codes = codigos, tp = tb$tp,
                          mask = get_pesos(tdata, "peso") > 0, weight_col = col_sin_peso)
   list(codigos = codigos, etiquetas = as.character(tb$opciones), pct = as.numeric(tb$total$pct),
-       n = as.integer(round(n)), base = as.integer(tb$total$casos %||% NA_integer_), multiple = identical(tb$tp, "sm"))
+       n = as.integer(round(n)), base = as.integer(tb$total$casos %||% NA_integer_), multiple = identical(tb$tp, "sm"),
+       fuera_de_lista = .tablero_codigos_fuera_de_lista(tdata, var, codigos, identical(tb$tp, "sm")))
+}
+
+#' Respuestas con un código que no está en la lista de la tabla de Cruces (sin ponderar, peso > 0)
+#'
+#' Cruces no las cuenta en ninguna cifra; Frecuencias sí (cabecera, "códigos fuera de la lista"). Una múltiple se
+#' lee por sus columnas de marca: no tiene códigos sueltos que contar.
+#' @keywords internal
+.tablero_codigos_fuera_de_lista <- function(data, var, codigos, multiple = FALSE) {
+  if (isTRUE(multiple) || !var %in% names(data)) return(0L)
+  v <- trimws(as.character(data[[var]]))
+  as.integer(sum(!is.na(v) & nzchar(v) & !v %in% as.character(codigos) & get_pesos(data, "peso") > 0))
+}
+
+#' Aviso de las respuestas con un código fuera de la lista
+#' @keywords internal
+.tablero_aviso_codigos_fuera <- function(k) {
+  k <- as.integer(k)
+  list(codigo = "codigos_fuera_de_lista", casos = k,
+       mensaje = sprintf("%s %s con un código fuera de la lista no %s en estas cifras.", .tablero_aviso_cifra(k),
+                         if (k == 1L) "respuesta" else "respuestas", if (k == 1L) "entra" else "entran"))
+}
+
+#' ¿Se publican los totales de la parte? Todos o ninguno en modo estricto (cabecera, "total")
+#'
+#' @param publica Lo que decide cada fila (`.tablero_brecha_total_publica`).
+#' @param base_total Base del total de la columna (casos que respondieron la pregunta).
+#' @param bases_grupos Base de cada grupo (casos del grupo que respondieron).
+#' @keywords internal
+.tablero_brecha_totales_todos <- function(publica, base_total, bases_grupos, estricta, minimo) {
+  if (!estricta) return(TRUE)
+  if (!length(publica) || !all(publica) || is.na(base_total) || anyNA(bases_grupos)) return(FALSE)
+  fuera <- base_total - sum(bases_grupos)
+  fuera <= 0 || fuera >= minimo$suprimir
+}
+
+# Base de cada grupo de un cruce: el `denominador` de cualquier celda del grupo que lo tenga.
+.tablero_brecha_bases_grupos <- function(celdas, grupos) {
+  vapply(grupos, function(g) {
+    d <- vapply(Filter(function(c) identical(as.character(c$segmento_codigo %||% NA_character_), g), celdas),
+                function(c) as.numeric(c$denominador %||% NA_real_), numeric(1))
+    d <- d[!is.na(d)]
+    if (length(d)) d[[1]] else NA_real_
+  }, numeric(1))
 }
 
 # ¿Se publica el total de una fila? (cabecera, "total")
@@ -230,9 +281,10 @@ TABLERO_BRECHA_DECIMALES <- 1L
   var <- as.character(unlist(r$variables))[[1]]
   tot <- .tablero_brecha_total_cruces(fuente, var, segmento, r$corte %||% list())
   estricta <- .tablero_modo(fuente, minimo)$estricta   # dashboard_tablero_modo.R
-  lapply(filas, function(f) {
+  publica <- logical(0)
+  filas <- lapply(filas, function(f) {
     f$total <- NA_real_
-    if (is.null(tot)) return(f)
+    if (is.null(tot)) { publica <<- c(publica, FALSE); return(f) }
     if (identical(f$tipo, "agrupacion")) {
       g <- Find(function(c) identical(as.character(c$codigo), f$codigo), r$grupos %||% list())
       codigos <- as.character(unlist(g$codigos))
@@ -246,12 +298,21 @@ TABLERO_BRECHA_DECIMALES <- 1L
                                                                   as.character(c$etiqueta %||% NA_character_)),
                                              .tablero_brecha_clave("opcion", f$codigo, f$etiqueta)), r$celdas %||% list())
     }
-    if (!length(i)) return(f)
+    if (!length(i)) { publica <<- c(publica, FALSE); return(f) }
     n_grupos <- vapply(celdas, function(c) as.numeric(c$n %||% NA_real_), numeric(1))
-    if (!.tablero_brecha_total_publica(f, sum(tot$n[i]), tot$base, n_grupos, estricta, minimo)) return(f)
-    f$total <- .pulso_round_half_up(100 * sum(tot$pct[i]), TABLERO_BRECHA_DECIMALES)
+    ok <- .tablero_brecha_total_publica(f, sum(tot$n[i]), tot$base, n_grupos, estricta, minimo)
+    publica <<- c(publica, ok)
+    if (ok) f$total <- .pulso_round_half_up(100 * sum(tot$pct[i]), TABLERO_BRECHA_DECIMALES)
     f
   })
+  # Todos o ninguno: un total oculto entre visibles se despeja restando (cabecera, "total").
+  grupos <- unique(stats::na.omit(vapply(r$celdas %||% list(), function(c) as.character(c$segmento_codigo %||% NA_character_), character(1))))
+  bases <- .tablero_brecha_bases_grupos(r$celdas %||% list(), grupos)
+  if (!.tablero_brecha_totales_todos(publica, tot$base %||% NA_integer_, bases, estricta, minimo)) {
+    filas <- lapply(filas, function(f) { f$total <- NA_real_; f })
+  }
+  attr(filas, "fuera_de_lista") <- tot$fuera_de_lista %||% 0L
+  filas
 }
 
 # Avisos de las filas con un grupo chico, una vez por resultado (cabecera, "estado").
@@ -278,22 +339,30 @@ TABLERO_BRECHA_DECIMALES <- 1L
 .tablero_brecha_agregar <- function(fuente, consulta, res, minimo = TABLERO_MINIMO_DEFECTO) {
   if (!isTRUE(consulta$brecha)) return(res)
   minimo <- .tablero_minimo_normalizar(minimo)
+  fuera_total <- 0L
   una <- function(r) {
     if (!identical(r$medida, "cruce")) return(r)
     b <- .tablero_brecha_de_cruce(fuente, r, consulta$cruce, minimo)
-    b$brecha$filas <- .tablero_brecha_totales(fuente, r, b$brecha$filas, consulta$cruce, minimo)
+    filas <- .tablero_brecha_totales(fuente, r, b$brecha$filas, consulta$cruce, minimo)
+    fuera <- attr(filas, "fuera_de_lista") %||% 0L
+    attr(filas, "fuera_de_lista") <- NULL
+    b$brecha$filas <- filas
     r$brecha <- b$brecha
+    fuera_total <<- fuera_total + as.integer(fuera)
     r$avisos <- c(r$avisos, b$avisos)
     r
   }
   if (is.null(res$partes)) {
     res <- una(res)
-    res$avisos <- c(res$avisos, .tablero_brecha_avisos_grupo(res$brecha$filas %||% list(), minimo))
+    res$avisos <- c(res$avisos, .tablero_brecha_avisos_grupo(res$brecha$filas %||% list(), minimo),
+                    if (fuera_total > 0L) list(.tablero_aviso_codigos_fuera(fuera_total)))
     return(res)
   }
   res$partes <- lapply(res$partes, function(p) { p$resultado <- una(p$resultado); p })
   res$brecha <- list(orden = .tablero_brecha_orden(res$partes))
   filas <- unlist(lapply(res$partes, function(p) p$resultado$brecha$filas %||% list()), recursive = FALSE)
-  res$avisos <- c(res$avisos, .tablero_brecha_avisos_grupo(filas, minimo))
+  # Una vez por bloque, con las de todas sus preguntas.
+  res$avisos <- c(res$avisos, .tablero_brecha_avisos_grupo(filas, minimo),
+                  if (fuera_total > 0L) list(.tablero_aviso_codigos_fuera(fuera_total)))
   res
 }

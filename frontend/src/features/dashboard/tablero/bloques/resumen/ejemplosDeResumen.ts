@@ -198,3 +198,79 @@ export function fortalezasCrudo(n = 5, preguntas = PREGUNTAS) {
     extremos: { indicador: { codigo: "favorable", etiqueta: "Satisfecho o muy satisfecho", tipo: "agrupacion" }, n, altas, bajas, intermedias: puntos.length - altas.length - bajas.length, puntos },
   };
 }
+
+/** Tres públicos del estudio ficticio: el de la batería completa y dos con menos preguntas. */
+export const PUBLICOS: [base: string, rotulo: string, preguntas: number, columna: number][] = [
+  ["b1", "Vecinos", 12, 4],
+  ["b2", "Comerciantes", 8, 1],
+  ["b3", "Funcionarios", 6, 3],
+];
+
+/** Panorama de varios públicos, como lo publica el motor: cada público con su mediana y su conteo, arriba. */
+export function panoramaVariosCrudo(referencia = 60, publicos = PUBLICOS) {
+  const filas = publicos.map(([base, rotulo, k, columna]) => {
+    const puntos = PREGUNTAS.slice(0, k).map(([clave, etiqueta, valores], i) => ({ clave, etiqueta, valor: redondear(valores[columna] ?? valores[0]), estado: "publicable", base: 300 - i }));
+    const v = puntos.map((p) => p.valor).sort((a, b) => a - b);
+    const mediana = v.length % 2 ? v[(v.length - 1) / 2] : Math.round(((v[v.length / 2 - 1] + v[v.length / 2]) / 2) * 10) / 10;
+    return { base_datos: base, rotulo_base: rotulo, mediana, bajo: v.filter((x) => x < referencia).length, preguntas: v.length, puntos };
+  });
+  return {
+    ...comun, medida: "frecuencia", variables: [], cruce: null, base: null, avisos: [], celdas: [], grupos: [],
+    comparar_bases: publicos.map(([base]) => ({ base_datos: base, variable: "S1", variables: PREGUNTAS.slice(0, 2).map((p) => p[0]) })),
+    partes: publicos.map(([base, rotulo]) => ({ clave: base, base_datos: base, rotulo_base: rotulo, variable: "S1", resultado: { ...comun, medida: "frecuencia", variables: [], cruce: null, base: null, avisos: [], celdas: [], grupos: [], partes: [] } })),
+    panorama: { indicador: { codigo: "favorable", etiqueta: "Satisfecho o muy satisfecho", tipo: "agrupacion" }, referencia, publicos: filas },
+  };
+}
+
+/** Niveles de la pregunta ordenada (edad) y el porcentaje de cada serie por nivel, con el total de Cruces. */
+export const NIVELES: [codigo: string, etiqueta: string, base: number][] = [
+  ["1", "18 a 29 años", 312],
+  ["2", "30 a 44 años", 401],
+  ["3", "45 a 59 años", 288],
+  ["4", "60 a más", 19],
+];
+const SERIES: [codigo: string, etiqueta: string, tipo: "agrupacion" | "opcion", valores: number[], total: number][] = [
+  ["favorable", "Satisfecho o muy satisfecho", "agrupacion", [0.412, 0.468, 0.523, 0.579], 0.471],
+  ["1", "Muy insatisfecho", "opcion", [0.184, 0.151, 0.122, 0.105], 0.152],
+  ["3", "Ni satisfecho ni insatisfecho", "opcion", [0.231, 0.205, 0.198, 0.158], 0.209],
+];
+
+/** Total y línea por nivel, como la publica el motor: el último nivel tiene de 5 a 29 casos y va con trama. */
+export function lineasNivelCrudo(series = 3, niveles = NIVELES) {
+  const estadoDe = (base: number) => (base < 5 ? "base_pequena_grupo" : base < 30 ? "grupo_chico" : "publicable");
+  return {
+    ...comun, medida: "cruce", variables: ["P30"], cruce: "EDAD", base: niveles.reduce((a, n) => a + n[2], 0), avisos: [], celdas: [], grupos: [], partes: [],
+    lineas_nivel: {
+      niveles: niveles.map(([codigo, etiqueta, base]) => ({ codigo, etiqueta, base })),
+      series: SERIES.slice(0, series).map(([codigo, etiqueta, tipo, valores, total]) => ({
+        codigo, etiqueta, tipo, total: redondear(total), estado: "publicable",
+        puntos: niveles.map(([nivel, , base], j) => ({ nivel, valor: estadoDe(base) === "base_pequena_grupo" ? null : redondear(valores[j] ?? 0), estado: estadoDe(base) })),
+      })),
+    },
+  };
+}
+
+/** Cobertura y participación, como la publica el motor: un público sin padrón y uno con más casos que padrón. */
+export function coberturaCruda(conPadron = true) {
+  const filas: [rotulo: string, casos: number, padron: number | null, meta: number | null][] = [
+    ["Estudiantes", 412, conPadron ? 640 : null, conPadron ? 60 : null],
+    ["Docentes", 52, conPadron ? 80 : null, conPadron ? 75 : null],
+    ["Egresados", 178, null, null],
+    ["Administrativos", 45, conPadron ? 40 : null, null],
+  ];
+  const publicos = filas.map(([rotulo, casos, padron, meta], i) => {
+    const sobre = padron !== null && casos > padron;
+    return {
+      clave: String(i + 1), rotulo_base: rotulo, casos, padron, padron_origen: padron !== null ? `Cálculo de muestra: marco validado (${rotulo})` : "",
+      tasa: padron !== null && !sobre ? Math.round((1000 * casos) / padron) / 10 : null, meta, meta_origen: meta !== null ? `Cálculo de muestra: meta (${rotulo})` : "",
+      estado: padron === null ? "sin_padron" : sobre ? "sobre_padron" : "publicable", motivo: padron === null ? "Sin padrón declarado." : "",
+    };
+  });
+  return {
+    ...comun, medida: "conteo", variables: [], cruce: null, base: null, celdas: [], grupos: [], partes: [], escala: "conteo",
+    avisos: conPadron
+      ? [{ codigo: "cobertura_sobre_padron", mensaje: "Administrativos tiene más casos que su padrón (45 de 40): no se calcula su tasa." }, { codigo: "cobertura_sin_padron", mensaje: "1 de 4 bases no tiene padrón declarado en Cálculo de muestra ni en Monitoreo: va sin tasa de respuesta." }]
+      : [{ codigo: "cobertura_sin_padron", mensaje: "Ninguna base tiene padrón declarado en Cálculo de muestra ni en Monitoreo: no hay tasa de respuesta." }],
+    cobertura: { con_tasa: publicos.some((p) => p.tasa !== null), con_meta: publicos.some((p) => p.meta !== null), publicos },
+  };
+}

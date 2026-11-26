@@ -73,10 +73,11 @@ TABLERO_EXTREMOS_N <- c(defecto = 5L, maximo = 6L)
 
 #' Agrega las fortalezas y alertas a un resultado resuelto, si la consulta las pide
 #' @keywords internal
-.tablero_extremos_agregar <- function(fuente, consulta, res) {
+.tablero_extremos_agregar <- function(fuente, consulta, res, minimo = TABLERO_MINIMO_DEFECTO) {
   if (is.null(consulta$extremos) || is.null(res$partes)) return(res)
   n <- as.integer(consulta$extremos$n %||% TABLERO_EXTREMOS_N[["defecto"]])
-  x <- .tablero_indicador_puntos(fuente, res, consulta$extremos$indicador)   # dashboard_tablero_panorama.R
+  # Indicador y base pequeña como en el panorama: un punto sin valor no entra en ninguna columna.
+  x <- .tablero_indicador_puntos(fuente, res, consulta$extremos$indicador, minimo)   # dashboard_tablero_panorama.R
   valores <- vapply(x$puntos, function(p) as.numeric(p$valor), numeric(1))
   e <- .tablero_extremos_elegir(valores, x$finos, n)
   claves <- vapply(x$puntos, `[[`, "", "clave")

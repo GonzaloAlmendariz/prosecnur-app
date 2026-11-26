@@ -163,8 +163,9 @@ TABLERO_SALTO_CAMPOS <- c("subpregunta", "habilita")
   celdas <- Filter(function(c) identical(as.character(c$codigo), codigo), res_f$celdas %||% list())
   base_de <- function(seg) {
     if (is.na(seg)) return(as.integer(res_s$base %||% NA_integer_))
-    c <- Find(function(c) identical(as.character(c$segmento_codigo), seg), res_s$celdas %||% list())
-    if (is.null(c)) NA_integer_ else as.integer(c$denominador %||% NA_integer_)
+    # La base del segmento: la de cualquier celda del grupo que la tenga (una suprimida no la lleva).
+    b <- .tablero_brecha_bases_grupos(res_s$celdas %||% list(), seg)   # dashboard_tablero_brecha.R
+    if (is.na(b)) NA_integer_ else as.integer(b)
   }
   lapply(celdas, function(c) {
     seg <- as.character(c$segmento_codigo %||% NA_character_)

@@ -65,9 +65,9 @@ function Columna({ titulo, tono, puntos }: { titulo: string; tono: "alto" | "baj
                 {p.etiqueta}
               </span>
               <span className="tb-fortalezas-pista">
-                <i className="tb-fortalezas-relleno" style={{ width: `${v}%` }}>
+                <span className="tb-fortalezas-relleno" style={{ width: `${v}%` }}>
                   {dentro ? <b>{t}</b> : null}
-                </i>
+                </span>
                 {dentro ? null : (
                   <b className="tb-fortalezas-fuera" style={{ left: `${v}%` }}>
                     {t}

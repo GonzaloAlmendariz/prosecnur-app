@@ -191,7 +191,9 @@
   }, character(1))
   # La ficha técnica lee la Ficha del estudio y Cálculo de muestra, que la firma de
   # la base no cubre: se resuelve siempre y no se guarda (dashboard_tablero_ficha.R).
-  es_ficha <- vapply(bloques, .tablero_es_ficha, logical(1))
+  # La cobertura también: lee todas las bases y el padrón de Cálculo de muestra o de
+  # Monitoreo (dashboard_tablero_cobertura.R).
+  es_ficha <- vapply(bloques, function(b) .tablero_es_ficha(b) || isTRUE(b$consulta$cobertura), logical(1))
   firma_de <- function(g, bs) {
     if (!startsWith(g, "comparar:")) return(.tablero_cache_firma(sid, g))
     digest::digest(lapply(bs, function(b) .tablero_cache_firma(sid, b)))

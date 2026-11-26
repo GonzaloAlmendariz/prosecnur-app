@@ -1035,6 +1035,8 @@ TABLERO_TOPE_VARIABLES <- 2L
   if (is.null(consulta)) {
     .tablero_consulta_error("La consulta está vacía.")
   }
+  # Cobertura y participación: las bases del estudio, sin preguntas ni filtros (dashboard_tablero_cobertura.R).
+  if (isTRUE(consulta$cobertura)) return(.tablero_cobertura_resolver(fuente, consulta, minimo))
   .tablero_exigir_consulta_calculable(consulta, bloque)
   # Con `cruce`, se parte por él o falla (dashboard_tablero_consulta_segmento.R).
   .tablero_exigir_segmento(fuente, consulta, bloque)
@@ -1060,7 +1062,8 @@ TABLERO_TOPE_VARIABLES <- 2L
   }
   res$avisos <- c(res$avisos, efectivo$avisos)
   res <- .tablero_brecha_agregar(fuente, consulta, res, minimo)   # dashboard_tablero_brecha.R
-  .tablero_indicadores_agregar(fuente, consulta, res)   # dashboard_tablero_panorama.R, dashboard_tablero_fortalezas.R
+  res <- .tablero_lineas_nivel_agregar(fuente, consulta, res, minimo)   # dashboard_tablero_lineas_nivel.R
+  .tablero_indicadores_agregar(fuente, consulta, res, minimo)   # dashboard_tablero_panorama.R, dashboard_tablero_fortalezas.R
 }
 
 # Núcleo de `.tablero_resolver_consulta`: consulta, corte (efectivo) y mínimo ya

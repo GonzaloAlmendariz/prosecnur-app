@@ -6,18 +6,26 @@
 # sin bases comparadas) con
 #   panorama: {indicador: "<id de agrupación o código>", referencia: 60}
 # `referencia` es el porcentaje de la línea de referencia (60 si falta; de 0 a 100). `indicador` es opcional.
-# Esta etapa cubre un público (la base del bloque). Varios públicos necesitan que comparar bases admita una batería
-# por base (dashboard_tablero_comparar_bases.R y sus tres despachos): queda pendiente.
+# Un público es la base del bloque. Varios públicos: `comparar_bases` con la batería de cada base en `variables`
+# (dashboard_tablero_comparar_bases.R); cada público se resuelve aquí, en su base, y el resultado lleva arriba
+# `panorama.publicos` (`.tablero_comparar_panorama`).
 #
 # Indicador de cada pregunta (`.tablero_indicador_de_parte`): no se calcula aquí. Es la celda que ya publica la parte
 # de esa pregunta (`.tablero_resolver_partes`, la frecuencia de Analítica con la regla de códigos del estudio):
 #   - la agrupación por código del documento con id `indicador` o, si no es una agrupación, la opción con ese código;
-#   - sin `indicador`, la primera agrupación declarada de la pregunta que no es "Otros".
+#   - sin `indicador`, el id de la primera agrupación declarada que no es "Otros" de la primera pregunta que tiene una,
+#     buscado en todas: cada punto es la misma agrupación y una pregunta que no la tiene va sin punto
+#     ("sin_indicador"). Nunca la primera agrupación de cada pregunta: dos preguntas leerían cosas distintas bajo el
+#     mismo rótulo (revisión metodológica 2, 2026-11-25).
 # Es la definición única del tablero (Q1, A): la misma cifra que una barra de esa pregunta, no `.radar_mb_pct`.
 #   valor   porcentaje de 0 a 100 redondeado a un decimal (`.pulso_round_half_up`), el que se lee.
 #   estado  el de la celda; "sin_indicador" si la pregunta no tiene la agrupación o la opción. Solo un punto
 #           publicable lleva valor (en modo estricto la protección de la parte ya decidió).
 #   base    la de la parte (casos que respondieron la pregunta).
+# Base pequeña, como la brecha (`.tablero_brecha_estado_por_base`) y en los dos modos: un punto con base menor que
+# `suprimir` va sin valor ("base_pequena_grupo") y no entra en la mediana, el conteo ni las columnas; de `suprimir` a
+# `insuficiente` - 1 lleva su valor con estado "grupo_chico" (se dibuja con trama). Las dos llevan su aviso
+# (`indicador_base_pequena`, `indicador_grupo_chico`).
 #
 # Lo que publica el motor y no el dibujo (como `.espec_panorama` de graficador_panorama.R, sobre las cifras que se
 # leen):
@@ -40,7 +48,13 @@ TABLERO_INDICADOR_DECIMALES <- 1L
     .tablero_falla("E_TABLERO_MEDIDA", sprintf("%s se calcula con frecuencia; la medida '%s' no.", nombre, consulta$medida),
                    ctx, medida = consulta$medida)
   }
-  if (length(vars) < 2L) {
+  # El panorama de varios públicos lleva la batería de cada base en `comparar_bases` (`.tablero_comparar_exigir_baterias`).
+  varios <- identical(campo, "panorama") && length(consulta$comparar_bases %||% list()) > 0L
+  if (varios && length(vars)) {
+    .tablero_falla("E_TABLERO_CONSULTA", sprintf("%s de varios públicos toma las preguntas de cada base: la consulta no lleva 'variables'.", nombre),
+                   ctx, campo = "variables")
+  }
+  if (!varios && length(vars) < 2L) {
     .tablero_falla("E_TABLERO_CONSULTA", sprintf("%s necesita al menos 2 preguntas y trae %d.", nombre, length(vars)),
                    ctx, campo = "variables", recibidos = length(vars))
   }
@@ -48,7 +62,7 @@ TABLERO_INDICADOR_DECIMALES <- 1L
               comparar_bases = length(consulta$comparar_bases %||% list()) > 0L,
               comparar_total = isTRUE(consulta$comparar_total), brecha = isTRUE(consulta$brecha),
               salto = !is.null(consulta$salto), panorama = !is.null(consulta$panorama))
-  ajenos <- ajenos[names(ajenos) != campo]
+  ajenos <- ajenos[names(ajenos) != campo & !(varios & names(ajenos) == "comparar_bases")]
   if (any(ajenos)) {
     .tablero_falla("E_TABLERO_CONSULTA", sprintf("%s no lleva '%s'.", nombre, names(ajenos)[ajenos][[1]]), ctx,
                    campo = names(ajenos)[ajenos][[1]])
@@ -117,21 +131,35 @@ TABLERO_INDICADOR_DECIMALES <- 1L
 #' Puntos del indicador: uno por parte, en el orden de la consulta
 #' @return `list(indicador, puntos, finos, avisos)`.
 #' @keywords internal
-.tablero_indicador_puntos <- function(fuente, res, indicador = NULL) {
+.tablero_indicador_puntos <- function(fuente, res, indicador = NULL, minimo = TABLERO_MINIMO_DEFECTO) {
+  minimo <- .tablero_minimo_normalizar(minimo)
+  partes <- res$partes %||% list()
+  # Sin indicador, el id de la primera agrupación de la primera pregunta que tiene una, el mismo en todas (cabecera).
+  pedido <- indicador
+  if (is.null(indicador)) {
+    for (p in partes) {
+      g <- .tablero_indicador_de_parte(p$resultado, NULL)
+      if (!is.null(g)) { indicador <- g$codigo; break }
+    }
+  }
   ind <- NULL
   finos <- numeric(0)
   sin <- character(0)
-  puntos <- lapply(res$partes %||% list(), function(p) {
-    x <- .tablero_indicador_de_parte(p$resultado, indicador)
+  puntos <- lapply(partes, function(p) {
+    x <- if (is.null(indicador)) NULL else .tablero_indicador_de_parte(p$resultado, indicador)
     if (is.null(x)) sin <<- c(sin, as.character(p$clave))
     if (is.null(ind) && !is.null(x)) ind <<- x[c("codigo", "etiqueta", "tipo")]
-    finos <<- c(finos, if (is.null(x)) NA_real_ else x$fino)
+    base <- as.integer(p$resultado$base %||% NA_integer_)
+    estado <- if (is.null(x)) "sin_indicador" else .tablero_brecha_estado_por_base(x$estado, base, minimo)   # dashboard_tablero_brecha.R
+    valor <- if (!is.null(x) && estado %in% c("publicable", "grupo_chico")) x$valor else NA_real_
+    finos <<- c(finos, if (is.na(valor)) NA_real_ else x$fino)
     list(clave = as.character(p$clave), etiqueta = as.character(p$etiqueta %||% p$clave),
-         valor = if (is.null(x)) NA_real_ else x$valor, estado = if (is.null(x)) "sin_indicador" else x$estado,
-         base = as.integer(p$resultado$base %||% NA_integer_))
+         valor = valor, estado = estado, base = base)
   })
   avisos <- list()
-  que <- if (is.null(indicador)) "una agrupación de opciones declarada" else sprintf("la agrupación o la opción \"%s\"", indicador)
+  que <- if (is.null(indicador)) "una agrupación de opciones declarada" else if (is.null(pedido)) {
+    sprintf("la agrupación \"%s\"", indicador)
+  } else sprintf("la agrupación o la opción \"%s\"", indicador)
   if (length(sin)) {
     avisos[[1]] <- list(
       codigo = "sin_indicador",
@@ -140,15 +168,24 @@ TABLERO_INDICADOR_DECIMALES <- 1L
       } else sprintf("%d preguntas no tienen %s: no llevan punto.", length(sin), que),
       variables = as.list(sin))
   }
+  estados <- vapply(puntos, `[[`, "", "estado")
+  k <- sum(estados == "base_pequena_grupo")
+  if (k) avisos[[length(avisos) + 1L]] <- list(codigo = "indicador_base_pequena", preguntas = k,
+    mensaje = sprintf("En %d %s la base tiene menos de %d casos: %s sin cifra.", k, if (k == 1L) "pregunta" else "preguntas",
+                      minimo$suprimir, if (k == 1L) "va" else "van"))
+  k <- sum(estados == "grupo_chico")
+  if (k) avisos[[length(avisos) + 1L]] <- list(codigo = "indicador_grupo_chico", preguntas = k,
+    mensaje = sprintf("En %d %s la base tiene menos de %d casos: %s con trama.", k, if (k == 1L) "pregunta" else "preguntas",
+                      minimo$insuficiente, if (k == 1L) "va" else "van"))
   list(indicador = ind, puntos = puntos, finos = finos, avisos = avisos)
 }
 
 #' Agrega el panorama a un resultado resuelto, si la consulta lo pide
 #' @keywords internal
-.tablero_panorama_agregar <- function(fuente, consulta, res) {
+.tablero_panorama_agregar <- function(fuente, consulta, res, minimo = TABLERO_MINIMO_DEFECTO) {
   if (is.null(consulta$panorama) || is.null(res$partes)) return(res)
   ref <- as.numeric(consulta$panorama$referencia %||% TABLERO_PANORAMA_REFERENCIA)
-  x <- .tablero_indicador_puntos(fuente, res, consulta$panorama$indicador)
+  x <- .tablero_indicador_puntos(fuente, res, consulta$panorama$indicador, minimo)
   v <- vapply(x$puntos, function(p) as.numeric(p$valor), numeric(1))
   v <- v[is.finite(v)]
   res$panorama <- list(
@@ -163,7 +200,7 @@ TABLERO_INDICADOR_DECIMALES <- 1L
 
 #' Indicadores por pregunta: panorama y extremos (gancho del resolver)
 #' @keywords internal
-.tablero_indicadores_agregar <- function(fuente, consulta, res) {
-  res <- .tablero_panorama_agregar(fuente, consulta, res)
-  .tablero_extremos_agregar(fuente, consulta, res)   # dashboard_tablero_fortalezas.R
+.tablero_indicadores_agregar <- function(fuente, consulta, res, minimo = TABLERO_MINIMO_DEFECTO) {
+  res <- .tablero_panorama_agregar(fuente, consulta, res, minimo)
+  .tablero_extremos_agregar(fuente, consulta, res, minimo)   # dashboard_tablero_fortalezas.R
 }

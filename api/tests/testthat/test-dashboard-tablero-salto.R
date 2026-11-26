@@ -295,3 +295,21 @@ test_that("el paquete cuenta la respuesta que habilita como un filtro fijo de la
   expect_true(.tablero_paquete_cabe_en_r(b, list(filtro = NULL), list(list(variable = "E5_unhcr", codigo = "2"),
                                                                       list(variable = "E2_sex", codigo = "1"))))
 })
+
+test_that("la base de la subpregunta en un grupo es la de su segmento aunque la primera celda esté suprimida (acnur_acg estricto por M3_edu)", {
+  sid <- .ts_abrir()
+  fuente <- .tablero_fuente(sid)
+  res <- .tablero_resolver_consulta(fuente, .ts_consulta(cruce = "M3_edu"))
+  sub <- .ts_parte(res, "E6_impact")
+  base_seg <- function(seg) {
+    d <- vapply(Filter(function(c) identical(c$segmento_codigo, seg), sub$celdas), function(c) as.numeric(c$denominador %||% NA), numeric(1))
+    d <- d[!is.na(d)]
+    if (length(d)) d[[1]] else NA_real_
+  }
+  for (seg in c("2", "3")) {
+    expect_false(is.na(base_seg(seg)), info = seg)
+    h <- Find(function(c) identical(c$segmento_codigo, seg), res$salto$habilitan)
+    esperado <- sprintf("Base de la subpregunta: %s que la respondieron", .tablero_aviso_cifra(as.integer(base_seg(seg))))
+    expect_identical(h$texto_base, esperado, info = seg)
+  }
+})

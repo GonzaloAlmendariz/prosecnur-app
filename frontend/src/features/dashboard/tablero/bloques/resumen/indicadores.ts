@@ -23,7 +23,21 @@ export type PuntoParaDibujar = PuntoDeIndicador & {
   dy: number;
 };
 
+/** Una fila del panorama: un público con sus puntos, su mediana y su conteo, todos del motor. */
+export type FilaDelPanorama = {
+  clave: string;
+  /** El nombre del público; `null` con un público sin rótulo (la base del bloque). */
+  publico: string | null;
+  puntos: PuntoParaDibujar[];
+  mediana: number | null;
+  bajo: number | null;
+  preguntas: number;
+  bases: number[];
+};
+
 export type PanoramaParaDibujar = {
+  /** Una por público: con bases comparadas, una por base en el orden del motor; si no, la de la base del bloque. */
+  filas: FilaDelPanorama[];
   puntos: PuntoParaDibujar[];
   referencia: number;
   mediana: number | null;
@@ -57,16 +71,29 @@ function desplazamientos(puntos: readonly PuntoDeIndicador[]): number[] {
 
 const conDibujo = (puntos: readonly PuntoDeIndicador[], minimo: Pick<MinimoCasos, "insuficiente">): PuntoParaDibujar[] => {
   const dy = desplazamientos(puntos);
-  return puntos.map((p, i) => ({ ...p, chica: p.base !== null && p.base > 0 && p.base < minimo.insuficiente, dy: dy[i] ?? 0 }));
+  return puntos.map((p, i) => ({ ...p, chica: p.estado === "grupo_chico" || (p.base !== null && p.base > 0 && p.base < minimo.insuficiente), dy: dy[i] ?? 0 }));
 };
 
 const basesDe = (puntos: readonly PuntoDeIndicador[]): number[] => puntos.flatMap((p) => (p.base !== null ? [p.base] : []));
 
 /** `null` si el resultado no trae panorama (un paquete anterior al motor). */
-export function armarPanorama(r: Resultado, minimo: Pick<MinimoCasos, "insuficiente">): PanoramaParaDibujar | null {
+export function armarPanorama(r: Resultado, minimo: Pick<MinimoCasos, "insuficiente">, publico: string | null = null): PanoramaParaDibujar | null {
   const p = r.panorama;
   if (!p) return null;
-  return { puntos: conDibujo(p.puntos, minimo), referencia: p.referencia, mediana: p.mediana, bajo: p.bajo, preguntas: p.preguntas, indicador: p.indicador?.etiqueta ?? null, bases: basesDe(p.puntos) };
+  const filas: FilaDelPanorama[] = p.publicos
+    ? p.publicos.map((x) => ({ clave: x.base_datos, publico: x.rotulo_base, puntos: conDibujo(x.puntos, minimo), mediana: x.mediana, bajo: x.bajo, preguntas: x.preguntas, bases: basesDe(x.puntos) }))
+    : [{ clave: "publico", publico, puntos: conDibujo(p.puntos, minimo), mediana: p.mediana, bajo: p.bajo, preguntas: p.preguntas, bases: basesDe(p.puntos) }];
+  const primera = filas[0];
+  return {
+    filas,
+    puntos: primera?.puntos ?? [],
+    referencia: p.referencia,
+    mediana: primera?.mediana ?? null,
+    bajo: primera?.bajo ?? null,
+    preguntas: filas.reduce((a, f) => a + f.preguntas, 0),
+    indicador: p.indicador?.etiqueta ?? null,
+    bases: filas.flatMap((f) => f.bases),
+  };
 }
 
 /** `null` si el resultado no trae las columnas (un paquete anterior al motor). */

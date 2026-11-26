@@ -21,6 +21,12 @@
 #   - Un filtro se aplica a cada parte según su base (`.tablero_corte_de_base`); la
 #     parte que no lo tiene lo avisa con `filtro_no_aplica`.
 #
+# Panorama de públicos (dashboard_tablero_panorama.R): con `panorama`, cada base lleva su batería en `variables` (de 2
+# a 12 preguntas) y `variable` es la primera de ellas. Cada público se resuelve solo, con su batería, su mediana y su
+# conteo bajo la referencia: no se empareja ninguna pregunta entre bases (ni por posición ni por rótulo), así que la
+# regla D4 no se aplica. El resultado lleva arriba `panorama.publicos`, uno por base en el orden de la consulta
+# (`.tablero_comparar_panorama`).
+#
 # La matriz de equivalencias del proyecto sugiere las preguntas equivalentes
 # (`.tablero_equivalencias_sugeridas`, solo lectura); el documento guarda las
 # referencias explícitas (ADR 0103, "la matriz sugiere, el gráfico decide").
@@ -44,13 +50,28 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
     if (!.tablero_es_objeto(p) || !length(p)) {
       .tablero_falla("E_TABLERO_CONSULTA", "Cada base comparada debe ser un objeto con su base y su pregunta.", ctx)
     }
-    .tablero_exigir_claves(p, c("base_datos", "variable"), "Una base comparada", ctx, code = "E_TABLERO_CONSULTA")
+    .tablero_exigir_claves(p, c("base_datos", "variable", "variables"), "Una base comparada", ctx, code = "E_TABLERO_CONSULTA")
     var <- if (.tablero_es_texto1(p$variable)) trimws(p$variable) else ""
     if (!nzchar(var)) {
       .tablero_falla("E_TABLERO_CONSULTA", "Cada base comparada necesita su pregunta.", ctx, campo = "comparar_bases")
     }
-    list(base_datos = .tablero_base_nombre(p$base_datos, "comparar_bases.base_datos", ctx, nulo = FALSE),
-         variable = var)
+    out <- list(base_datos = .tablero_base_nombre(p$base_datos, "comparar_bases.base_datos", ctx, nulo = FALSE),
+                variable = var)
+    bateria <- .tablero_nulo(p$variables)
+    if (!is.null(bateria)) {
+      vars <- .tablero_nombres_variable(bateria, "comparar_bases.variables", ctx)
+      if (length(vars) < 2L || length(vars) > TABLERO_MAX_PARTES) {
+        .tablero_falla("E_TABLERO_CONSULTA",
+          sprintf("La batería de una base comparada lleva de 2 a %d preguntas y trae %d.", TABLERO_MAX_PARTES, length(vars)),
+          ctx, campo = "comparar_bases.variables", recibidos = length(vars))
+      }
+      if (!identical(vars[[1]], var)) {
+        .tablero_falla("E_TABLERO_CONSULTA", "La pregunta de una base comparada con batería es la primera de su batería.",
+                       ctx, campo = "comparar_bases.variable")
+      }
+      out$variables <- vars
+    }
+    out
   })
   bases <- vapply(out, `[[`, "", "base_datos")
   if (anyDuplicated(bases)) {
@@ -76,6 +97,47 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
               names(ajenos)[ajenos][[1]]), ctx, campo = names(ajenos)[ajenos][[1]])
   }
   out
+}
+
+#' Una batería por base solo va con el panorama, y el panorama que compara bases la exige en todas
+#' @keywords internal
+.tablero_comparar_exigir_baterias <- function(consulta, bloque = NA_character_) {
+  partes <- consulta$comparar_bases %||% list()
+  if (!length(partes)) return(invisible(TRUE))
+  con <- vapply(partes, function(p) length(p$variables %||% list()) > 0L, logical(1))
+  if (is.null(consulta$panorama) && any(con)) {
+    .tablero_falla("E_TABLERO_CONSULTA", "Una batería por base solo va en un panorama de públicos.", list(bloque = bloque),
+                   campo = "comparar_bases.variables")
+  }
+  if (!is.null(consulta$panorama) && !all(con)) {
+    .tablero_falla("E_TABLERO_CONSULTA", "El panorama de públicos lleva la batería de cada base.", list(bloque = bloque),
+                   campo = "comparar_bases.variables")
+  }
+  invisible(TRUE)
+}
+
+#' Panorama de varios públicos: el de cada parte, arriba y en el orden de la consulta
+#'
+#' Las cifras son las de cada público (`.tablero_panorama_agregar` dentro de su base); aquí solo se juntan. Los avisos
+#' de cada base suben con el nombre de su público.
+#' @keywords internal
+.tablero_comparar_panorama <- function(consulta, resultados) {
+  primero <- Find(function(x) !is.null(x$resultado$panorama$indicador), resultados)
+  avisos <- list()
+  publicos <- lapply(resultados, function(x) {
+    p <- x$resultado$panorama %||% list()
+    for (a in Filter(function(a) identical(a$codigo, "sin_indicador"), x$resultado$avisos %||% list())) {
+      a$mensaje <- sprintf("%s: %s%s", x$rotulo_base, tolower(substr(a$mensaje, 1L, 1L)), substring(a$mensaje, 2L))
+      a$base_datos <- x$base_datos
+      avisos[[length(avisos) + 1L]] <<- a
+    }
+    list(base_datos = x$base_datos, rotulo_base = x$rotulo_base, mediana = p$mediana %||% NA_real_,
+         bajo = p$bajo %||% NA_integer_, preguntas = p$preguntas %||% 0L, puntos = p$puntos %||% list())
+  })
+  list(panorama = list(indicador = primero$resultado$panorama$indicador,
+                       referencia = as.numeric(consulta$panorama$referencia %||% TABLERO_PANORAMA_REFERENCIA),
+                       publicos = publicos),
+       avisos = avisos)
 }
 
 #' Códigos de la lista de opciones de una pregunta en una fuente (NULL si no tiene lista)
@@ -142,7 +204,8 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
       bloque = bloque, variables = as.list(c(vars, "base_datos")), tope = TABLERO_TOPE_VARIABLES)
   }
   fuentes <- lapply(partes, function(p) .tablero_ctx_fuente(ctx, p$base_datos))
-  .tablero_comparar_exigir_listas(partes, fuentes, consulta$medida, bloque)
+  # Con el panorama cada público va solo: no se empareja ninguna pregunta entre bases (cabecera).
+  if (is.null(consulta$panorama)) .tablero_comparar_exigir_listas(partes, fuentes, consulta$medida, bloque)
   activa <- .tablero_ctx_activa(ctx)
   resultados <- lapply(seq_along(partes), function(i) {
     p <- partes[[i]]
@@ -153,7 +216,7 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
     fp <- if (!is.null(pagina$filtro) && .tablero_filtro_aplica(pb, p$base_datos, ctx$info)) pagina$filtro else NULL
     q <- consulta
     q$comparar_bases <- NULL
-    q$variables <- list(p$variable)
+    q$variables <- p$variables %||% list(p$variable)
     res <- .tablero_resolver_consulta(f, q, cb$aplica, minimo, filtros = proy$cortes,
                                       agrupaciones = proy$agrupaciones, filtro_pagina = fp, bloque = bloque)
     res$avisos <- c(res$avisos, cb$avisos,
@@ -161,7 +224,11 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
     list(clave = p$base_datos, base_datos = p$base_datos, rotulo_base = f$rotulo_base, variable = p$variable,
          resultado = res)
   })
-  list(
+  pano <- if (!is.null(consulta$panorama)) .tablero_comparar_panorama(consulta, resultados) else NULL
+  if (!is.null(pano)) {
+    resultados <- lapply(resultados, function(x) { x$resultado$panorama <- NULL; x })
+  }
+  out <- list(
     medida = consulta$medida,
     variables = list(),
     comparar_bases = partes,
@@ -176,6 +243,11 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
     celdas = list(),
     partes = resultados
   )
+  if (!is.null(pano)) {
+    out$panorama <- pano$panorama
+    out$avisos <- pano$avisos
+  }
+  out
 }
 
 #' Preguntas equivalentes de otras bases que propone la matriz del proyecto

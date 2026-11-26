@@ -259,3 +259,64 @@ test_that("la consulta con brecha necesita grupos y se escribe solo si se pide",
   expect_identical(e$code, "E_TABLERO_CONSULTA")
   expect_true(all(c("brecha", "calculo", "sentido", "filas", "porcentajes", "puntos") %in% TABLERO_PAQUETE_CLAVES))
 })
+
+# --- Revisión metodológica 2 ------------------------------------------------------------------------------
+
+# Fuente con unos casos de A7_trust = 1 del grupo "0" sacados de todo grupo de E5_unhcr (caso del revisor, c_total4).
+.tb_sin_grupo <- function(fuente, k) {
+  quitar <- function(x) {
+    i <- which(as.character(x$A7_trust) == "1" & as.character(x$E5_unhcr) == "0")[seq_len(k)]
+    x$E5_unhcr[i] <- NA
+    x
+  }
+  fc <- .tablero_fuente_cruces(fuente, "E5_unhcr")
+  fc$data <- quitar(fc$data)
+  fuente$cache <- new.env(parent = emptyenv())
+  fuente$memoria <- NULL
+  assign("cruces::E5_unhcr", fc, envir = fuente$cache)
+  fuente$data <- quitar(fuente$data)
+  fuente
+}
+
+test_that("en modo estricto, con 1 a 4 casos fuera de los grupos, ningún total de la parte se publica: ninguno se despeja restando (acnur_acg, 3 sin grupo)", {
+  sid <- .tb_abrir()
+  fuente <- .tb_sin_grupo(.tb_fuente(sid), 3L)
+  res <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A7_trust"), cruce = "E5_unhcr", brecha = TRUE),
+                                    agrupaciones = .tb_favorable("A7_trust"))
+  totales <- vapply(res$brecha$filas, function(f) as.numeric(f$total), numeric(1))
+  expect_true(all(is.na(totales)))
+  # Con 6 fuera de los grupos la columna ya no despeja una celda chica: los totales vuelven.
+  res6 <- .tablero_resolver_consulta(.tb_sin_grupo(.tb_fuente(sid), 6L),
+                                     list(medida = "frecuencia", variables = list("A7_trust"), cruce = "E5_unhcr", brecha = TRUE),
+                                     agrupaciones = .tb_favorable("A7_trust"))
+  expect_false(all(is.na(vapply(res6$brecha$filas, function(f) as.numeric(f$total), numeric(1)))))
+})
+
+test_that("en modo estricto los totales de una parte van todos o ninguno", {
+  m <- list(suprimir = 5L, insuficiente = 30L)
+  expect_true(.tablero_brecha_totales_todos(c(TRUE, TRUE), base_total = 100, bases_grupos = c(60, 40), estricta = TRUE, minimo = m))
+  expect_false(.tablero_brecha_totales_todos(c(TRUE, TRUE), base_total = 103, bases_grupos = c(60, 40), estricta = TRUE, minimo = m))
+  expect_true(.tablero_brecha_totales_todos(c(TRUE, TRUE), base_total = 105, bases_grupos = c(60, 40), estricta = TRUE, minimo = m))
+  expect_false(.tablero_brecha_totales_todos(c(TRUE, FALSE), base_total = 100, bases_grupos = c(60, 40), estricta = TRUE, minimo = m))
+  expect_false(.tablero_brecha_totales_todos(c(TRUE, TRUE), base_total = 100, bases_grupos = c(60, NA), estricta = TRUE, minimo = m))
+  expect_true(.tablero_brecha_totales_todos(c(TRUE, FALSE), base_total = 103, bases_grupos = c(60, 40), estricta = FALSE, minimo = m))
+})
+
+test_that("las respuestas con un código fuera de la lista se avisan: no entran en estas cifras (acnur_acg, 98 sin rótulo)", {
+  sid <- .tb_abrir()
+  fuente <- .tb_con_98(.tb_fuente(sid))
+  res <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A7_trust"), cruce = "E5_unhcr", brecha = TRUE),
+                                    agrupaciones = .tb_favorable("A7_trust"))
+  fc <- .tablero_fuente_cruces(fuente, "E5_unhcr")
+  v <- as.character(fc$data$A7_trust)
+  k <- sum(!is.na(v) & nzchar(v) & !v %in% c("1", "2", "3", "4", "5") & .peso_vec(fc$data) > 0)
+  expect_gt(k, 0L)
+  a <- Find(function(a) identical(a$codigo, "codigos_fuera_de_lista"), res$avisos)
+  expect_identical(a$mensaje, sprintf("%s respuestas con un código fuera de la lista no entran en estas cifras.", .tablero_aviso_cifra(k)))
+  expect_identical(a$casos, as.integer(k))
+  # Sin códigos fuera de la lista no hay aviso.
+  limpio <- .tablero_resolver_consulta(.tb_fuente(sid), list(medida = "frecuencia", variables = list("A7_trust"), cruce = "E5_unhcr", brecha = TRUE),
+                                       agrupaciones = .tb_favorable("A7_trust"))
+  expect_null(Find(function(a) identical(a$codigo, "codigos_fuera_de_lista"), limpio$avisos))
+  expect_identical(.tablero_aviso_codigos_fuera(1L)$mensaje, "1 respuesta con un código fuera de la lista no entra en estas cifras.")
+})

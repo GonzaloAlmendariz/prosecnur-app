@@ -155,6 +155,16 @@ import {
   type PuntoDeIndicador,
   EXTREMOS_N,
   PANORAMA_REFERENCIA,
+  LINEAS_NIVEL_SERIES,
+  type LineasNivelDeConsulta,
+  type LineasNivelDelResultado,
+  type SerieDeNivel,
+  type PuntoDeNivel,
+  type EstadoDePuntoDeNivel,
+  type CoberturaDelResultado,
+  type PublicoDeCobertura,
+  type EstadoDePublico,
+  type PublicoDelPanorama,
   type ListaDePublicados,
   type ListaDelIndice,
   type OrigenDelRotuloDeBase,
@@ -430,7 +440,7 @@ const CLAVES_TABLERO = [
   "bases",
 ] as const;
 const CLAVES_BASES = ["predeterminada", "rotulos"] as const;
-const CLAVES_BASE_COMPARADA = ["base_datos", "variable"] as const;
+const CLAVES_BASE_COMPARADA = ["base_datos", "variable", "variables"] as const;
 const CLAVES_ESCALAS = ["confirmadas", "descartadas"] as const;
 const CLAVES_IDENTIDAD = ["titulo", "subtitulo", "logos"] as const;
 const CLAVES_LOGO = ["id", "alt"] as const;
@@ -439,12 +449,14 @@ const CLAVES_MINIMO = ["suprimir", "insuficiente"] as const;
 const CLAVES_PAGINA = ["id", "nombre", "icono", "filtro", "bloques", "base_datos"] as const;
 const CLAVES_BLOQUE = ["id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion"] as const;
 const CLAVES_POSICION = ["col", "fila", "ancho", "alto"] as const;
-const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total", "base_datos", "comparar_bases", "brecha", "salto", "panorama", "extremos"] as const;
+const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total", "base_datos", "comparar_bases", "brecha", "salto", "panorama", "extremos", "lineas_nivel", "cobertura"] as const;
 /** `TABLERO_SALTO_CAMPOS` (`dashboard_tablero_salto.R`). */
 const CLAVES_SALTO = ["subpregunta", "habilita"] as const;
 /** `TABLERO_PANORAMA_CAMPOS` (`dashboard_tablero_panorama.R`) y `TABLERO_EXTREMOS_CAMPOS` (`dashboard_tablero_fortalezas.R`). */
 const CLAVES_PANORAMA = ["indicador", "referencia"] as const;
 const CLAVES_EXTREMOS = ["n", "indicador"] as const;
+/** `TABLERO_LINEAS_NIVEL_CAMPOS` (`dashboard_tablero_lineas_nivel.R`). */
+const CLAVES_LINEAS_NIVEL = ["series"] as const;
 const CLAVES_ITEM = ["id", "medida", "variables", "codigo"] as const;
 const CLAVES_AGRUPACION = ["id", "etiqueta", "codigos"] as const;
 const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos"] as const;
@@ -512,6 +524,7 @@ export const CLAVES_DEL_MODELO = {
   salto: CLAVES_SALTO,
   panorama: CLAVES_PANORAMA,
   extremos: CLAVES_EXTREMOS,
+  lineasNivel: CLAVES_LINEAS_NIVEL,
 } as const satisfies Record<string, readonly string[]>;
 
 export const MINIMO_DEFECTO: MinimoCasos = { suprimir: 5, insuficiente: 30 };
@@ -780,7 +793,15 @@ function normCompararBases(x: unknown, consulta: Omit<Consulta, "comparar_bases"
     rechazarAjenas(p, CLAVES_BASE_COMPARADA, "Una base comparada", "E_TABLERO_CONSULTA");
     const variable = nombreDeVariable(p.variable);
     if (variable === null) return mal("Cada base comparada necesita su pregunta.");
-    return { base_datos: nombreDeBase(p.base_datos, "comparar_bases.base_datos", false) as string, variable };
+    const base_datos = nombreDeBase(p.base_datos, "comparar_bases.base_datos", false) as string;
+    if (esNulo(p.variables)) return { base_datos, variable };
+    // Una batería por base (panorama de varios públicos): de 2 a 12, con `variable` como la primera.
+    const variables = nombresDeVariable(p.variables, "comparar_bases.variables");
+    if (variables.length < 2 || variables.length > MAX_BASES_COMPARADAS) {
+      return mal(`La batería de una base comparada lleva de 2 a ${MAX_BASES_COMPARADAS} preguntas y trae ${variables.length}.`, "comparar_bases.variables");
+    }
+    if (variables[0] !== variable) return mal("La pregunta de una base comparada con batería es la primera de su batería.", "comparar_bases.variable");
+    return { base_datos, variable, variables };
   });
   const bases = out.map((p) => p.base_datos);
   if (repetidos(bases).length) return mal("Una base aparece dos veces entre las comparadas.");
@@ -973,13 +994,96 @@ export function normalizarConsulta(x: unknown, bloque = ""): Consulta | null {
   const panorama = normPanorama(x.panorama, conSalto);
   const conPanorama: Consulta = panorama ? { ...conSalto, panorama } : conSalto;
   const extremos = normExtremos(x.extremos, conPanorama);
-  return extremos ? { ...conPanorama, extremos } : conPanorama;
+  const conExtremos: Consulta = extremos ? { ...conPanorama, extremos } : conPanorama;
+  // Total y línea por nivel y cobertura, en el orden de R.
+  const lineas = normLineasNivel(x.lineas_nivel, conExtremos);
+  const conLineas: Consulta = lineas ? { ...conExtremos, lineas_nivel: lineas } : conExtremos;
+  const conCobertura: Consulta = normCobertura(x.cobertura, conLineas) ? { ...conLineas, cobertura: true } : conLineas;
+  exigirBaterias(conCobertura);
+  return conCobertura;
+}
+
+/** `.tablero_comparar_exigir_baterias`: una batería por base solo va en un panorama, y el panorama la exige en todas. */
+function exigirBaterias(consulta: Consulta): void {
+  const partes = consulta.comparar_bases ?? [];
+  if (!partes.length) return;
+  const con = partes.map((p) => (p.variables?.length ?? 0) > 0);
+  if (consulta.panorama === undefined && con.some(Boolean)) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", "Una batería por base solo va en un panorama de públicos.", "comparar_bases.variables");
+  }
+  if (consulta.panorama !== undefined && !con.every(Boolean)) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", "El panorama de públicos lleva la batería de cada base.", "comparar_bases.variables");
+  }
+}
+
+/** `.tablero_norm_lineas_nivel`. */
+function normLineasNivel(x: unknown, consulta: Consulta): LineasNivelDeConsulta | null {
+  if (esNulo(x)) return null;
+  const mal = (mensaje: string, campo = "lineas_nivel"): never => {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", mensaje, campo);
+  };
+  if (!esObjeto(x)) return mal("'lineas_nivel' debe ser un objeto con sus series.");
+  rechazarAjenas(x, CLAVES_LINEAS_NIVEL, "La línea por nivel de la consulta", "E_TABLERO_CONSULTA");
+  if (consulta.medida !== "cruce" || consulta.cruce === null) return mal("La línea por nivel necesita la pregunta de niveles ('cruce') y la medida cruce.");
+  if (consulta.variables.length !== 1) return mal(`La línea por nivel lleva una pregunta y trae ${consulta.variables.length}.`, "variables");
+  const ajeno = (
+    [
+      ["items", consulta.items.length > 0],
+      ["comparar_bases", (consulta.comparar_bases?.length ?? 0) > 0],
+      ["comparar_total", consulta.comparar_total],
+      ["brecha", consulta.brecha === true],
+      ["salto", consulta.salto !== undefined],
+      ["panorama", consulta.panorama !== undefined],
+      ["extremos", consulta.extremos !== undefined],
+    ] as const
+  ).find(([, hay]) => hay);
+  if (ajeno) return mal(`La línea por nivel no lleva '${ajeno[0]}'.`, ajeno[0]);
+  const crudas = esNulo(x.series) ? [] : Array.isArray(x.series) ? x.series : [x.series];
+  const series = crudas.map((v) => {
+    const t = desenvolver(v);
+    if (typeof t !== "string" || t.trim() === "") return mal("Cada serie de la línea por nivel es el id de una agrupación o el código de una opción.", "lineas_nivel.series");
+    return t.trim();
+  });
+  if (series.length > LINEAS_NIVEL_SERIES) return mal(`La línea por nivel lleva hasta ${LINEAS_NIVEL_SERIES} series y trae ${series.length}.`, "lineas_nivel.series");
+  if (repetidos(series).length) return mal("Una serie aparece dos veces en la línea por nivel.", "lineas_nivel.series");
+  return { series };
+}
+
+/** `.tablero_norm_cobertura`. */
+function normCobertura(x: unknown, consulta: Consulta): boolean {
+  if (esNulo(x)) return false;
+  const v = desenvolver(x);
+  if (typeof v !== "boolean") throw new ErrorDeTablero("E_TABLERO_CONSULTA", "'cobertura' de la consulta debe ser verdadero o falso.", "cobertura");
+  if (!v) return false;
+  if (consulta.medida !== "conteo") throw new ErrorDeTablero("E_TABLERO_MEDIDA", `La cobertura se calcula con conteo; la medida '${consulta.medida}' no.`, "medida");
+  const ajeno = (
+    [
+      ["variables", consulta.variables.length > 0],
+      ["cruce", consulta.cruce !== null],
+      ["filtro", consulta.filtro !== null],
+      ["items", consulta.items.length > 0],
+      ["comparar_bases", (consulta.comparar_bases?.length ?? 0) > 0],
+      ["comparar_total", consulta.comparar_total],
+      ["brecha", consulta.brecha === true],
+      ["salto", consulta.salto !== undefined],
+      ["panorama", consulta.panorama !== undefined],
+      ["extremos", consulta.extremos !== undefined],
+      ["lineas_nivel", consulta.lineas_nivel !== undefined],
+    ] as const
+  ).find(([, hay]) => hay);
+  if (ajeno) throw new ErrorDeTablero("E_TABLERO_CONSULTA", `La cobertura toma las bases del estudio: la consulta no lleva '${ajeno[0]}'.`, ajeno[0]);
+  return true;
 }
 
 /** `.tablero_norm_bateria_indicador`: una batería de 2 o más preguntas, en frecuencia, sin nada que la parta. */
 function normBateriaIndicador(consulta: Consulta, campo: "panorama" | "extremos", nombre: string): void {
   if (consulta.medida !== "frecuencia") throw new ErrorDeTablero("E_TABLERO_MEDIDA", `${nombre} se calcula con frecuencia; la medida '${consulta.medida}' no.`, "medida");
-  if (consulta.variables.length < 2) throw new ErrorDeTablero("E_TABLERO_CONSULTA", `${nombre} necesita al menos 2 preguntas y trae ${consulta.variables.length}.`, "variables");
+  // El panorama de varios públicos lleva la batería de cada base en `comparar_bases` (`exigirBaterias`).
+  const varios = campo === "panorama" && (consulta.comparar_bases?.length ?? 0) > 0;
+  if (varios && consulta.variables.length) {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", `${nombre} de varios públicos toma las preguntas de cada base: la consulta no lleva 'variables'.`, "variables");
+  }
+  if (!varios && consulta.variables.length < 2) throw new ErrorDeTablero("E_TABLERO_CONSULTA", `${nombre} necesita al menos 2 preguntas y trae ${consulta.variables.length}.`, "variables");
   const ajeno = (
     [
       ["cruce", consulta.cruce !== null],
@@ -990,7 +1094,7 @@ function normBateriaIndicador(consulta: Consulta, campo: "panorama" | "extremos"
       ["salto", consulta.salto !== undefined],
       ["panorama", consulta.panorama !== undefined],
     ] as const
-  ).find(([k, hay]) => k !== campo && hay);
+  ).find(([k, hay]) => k !== campo && !(varios && k === "comparar_bases") && hay);
   if (ajeno) throw new ErrorDeTablero("E_TABLERO_CONSULTA", `${nombre} no lleva '${ajeno[0]}'.`, ajeno[0]);
 }
 
@@ -1193,7 +1297,7 @@ function normVistas(x: unknown, paginas: readonly Pagina[], cortes: Cortes): Vis
 function normPatron(x: unknown): PatronDeLamina {
   if (x === undefined || x === null) return { ...PATRON_DEFECTO };
   const o = objeto(x, "patron");
-  rechazarAjenas(o, CLAVES_PATRON, "El patrón de lámina");
+  rechazarAjenas(o, CLAVES_PATRON, "El patrón de escena");
   const d = PATRON_DEFECTO;
   return {
     logo: opcionRequerida(["arriba", "abajo", "ninguno"] as const, o.logo ?? d.logo, "patron.logo"),
@@ -1255,17 +1359,17 @@ function exigirBloqueDePaso(bloque: string | null, pagina: string | null, indice
 /** `.tablero_norm_paso`: forma de la lámina y sus referencias al documento. */
 function normPaso(x: unknown, indice: IndiceDeBloques, idsPaginas: readonly string[], cortes: Cortes): Paso {
   if (!esObjeto(x) || !Object.keys(x).length) {
-    return invalido("Cada paso del recorrido debe ser un objeto con su id y su maqueta.", "pasos");
+    return invalido("Cada escena del recorrido debe ser un objeto con su id y su maqueta.", "pasos");
   }
-  const sid = id(x.id, "un paso");
-  rechazarAjenas(x, [...CLAVES_PASO, "escena"], "Un paso del recorrido");
-  const pagina = idONulo(x.pagina, "la página del paso");
+  const sid = id(x.id, "una escena");
+  rechazarAjenas(x, [...CLAVES_PASO, "escena"], "Una escena del recorrido");
+  const pagina = idONulo(x.pagina, "la página de la escena");
   exigirPagina(pagina, idsPaginas);
-  const foco = idONulo(x.foco, "el bloque del paso");
-  const focoB = idONulo(x.foco_b, "el segundo bloque del paso");
+  const foco = idONulo(x.foco, "el bloque de la escena");
+  const focoB = idONulo(x.foco_b, "el segundo bloque de la escena");
   exigirBloqueDePaso(foco, pagina, indice);
   exigirBloqueDePaso(focoB, pagina, indice);
-  const item = idONulo(x.item, "el ítem del paso");
+  const item = idONulo(x.item, "el ítem de la escena");
   if (item !== null && (foco === null || !(indice.get(foco)?.items ?? []).includes(item))) {
     invalido(`El ítem '${item}' no es una cifra del bloque '${foco ?? ""}'.`, "item");
   }
@@ -1300,7 +1404,7 @@ function normPaso(x: unknown, indice: IndiceDeBloques, idsPaginas: readonly stri
   const anotaciones = lista(x.anotaciones, "anotaciones").map(normAnotacion);
   exigirUnicos(
     anotaciones.map((a) => a.id),
-    "anotaciones del paso",
+    "anotaciones de la escena",
   );
   const construir = desenvolver(x.construir);
   if (!esNulo(construir) && typeof construir !== "boolean") invalido("'construir' debe ser verdadero o falso.", "construir");
@@ -1326,7 +1430,7 @@ function normPaso(x: unknown, indice: IndiceDeBloques, idsPaginas: readonly stri
     transicion: opcion(TRANSICIONES, x.transicion, "transicion", true),
     duracion: enteroEnRango(x.duracion, "duracion", 2, 120),
     tramo,
-    imagen: idONulo(x.imagen, "la imagen del paso"),
+    imagen: idONulo(x.imagen, "la imagen de la escena"),
     imagen_alt: textoLibre(x.imagen_alt, 300),
     division,
     mapa_modo: opcion(["coropleta", "burbujas"] as const, x.mapa_modo, "mapa_modo", true),
@@ -1347,7 +1451,7 @@ function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes, 
   }
   const crudos = lista(x, "recorridos").map((r) => {
     if (!esObjeto(r) || !Object.keys(r).length) {
-      return invalido("Cada recorrido debe ser un objeto con su id y sus pasos.", "recorridos");
+      return invalido("Cada recorrido debe ser un objeto con su id y sus escenas.", "recorridos");
     }
     const rid = id(r.id, "un recorrido");
     rechazarAjenas(r, CLAVES_RECORRIDO, "Un recorrido");
@@ -1371,7 +1475,7 @@ function normRecorridos(x: unknown, paginas: readonly Pagina[], cortes: Cortes, 
     });
     exigirUnicos(
       pasos.map((p) => p.id),
-      "pasos del recorrido",
+      "escenas del recorrido",
     );
     return {
       id: rid,
@@ -1641,7 +1745,8 @@ export function normalizarResultado(x: unknown): Resultado | null {
     const co = objeto(c, "comparar_bases", forma);
     const base = textoONulo(co.base_datos);
     const variable = textoONulo(co.variable);
-    return base === null || variable === null ? [] : [{ base_datos: base, variable }];
+    const variables = listaDeTextos(co.variables);
+    return base === null || variable === null ? [] : [{ base_datos: base, variable, ...(variables.length ? { variables } : {}) }];
   });
   return {
     medida,
@@ -1668,11 +1773,70 @@ export function normalizarResultado(x: unknown): Resultado | null {
     ...(esNulo(o.salto) ? {} : { salto: normSaltoDelResultado(o.salto, avisos) }),
     ...(esNulo(o.panorama) ? {} : { panorama: normPanoramaDelResultado(o.panorama) }),
     ...(esNulo(o.extremos) ? {} : { extremos: normExtremosDelResultado(o.extremos) }),
+    ...(esNulo(o.lineas_nivel) ? {} : { lineas_nivel: normLineasNivelDelResultado(o.lineas_nivel) }),
+    ...(esNulo(o.cobertura) ? {} : { cobertura: normCoberturaDelResultado(o.cobertura) }),
   };
 }
 
+/** Estados de un punto de la línea por nivel (`.tablero_lineas_nivel_serie`); solo los dos primeros llevan valor. */
+const ESTADOS_DE_PUNTO_DE_NIVEL = ["publicable", "grupo_chico", "base_pequena_grupo", "sin_casos", ...ESTADOS_CELDA] as const;
+const CON_VALOR_DE_NIVEL: readonly EstadoDePuntoDeNivel[] = ["publicable", "grupo_chico"];
+
+/** `lineas_nivel` de un resultado. Fail-closed: un estado desconocido queda en `error`, sin cifra; un punto de un nivel que no está no se lee. */
+function normLineasNivelDelResultado(x: unknown): LineasNivelDelResultado {
+  const o = objeto(x, "lineas_nivel", forma);
+  const niveles = lista(o.niveles, "lineas_nivel.niveles", forma).flatMap((n) => {
+    const no = objeto(n, "lineas_nivel.niveles", forma);
+    const codigo = textoONulo(no.codigo);
+    return codigo === null ? [] : [{ codigo, etiqueta: textoODefecto(no.etiqueta, codigo), base: enteroNoNegativo(no.base) }];
+  });
+  const codigos = new Set(niveles.map((n) => n.codigo));
+  const series = lista(o.series, "lineas_nivel.series", forma).flatMap((sx): SerieDeNivel[] => {
+    const so = objeto(sx, "lineas_nivel.series", forma);
+    const codigo = textoONulo(so.codigo);
+    if (codigo === null) return [];
+    const estado: EstadoDePuntoDeNivel = deCatalogo(ESTADOS_DE_PUNTO_DE_NIVEL, so.estado) ?? "error";
+    const puntos = lista(so.puntos, "lineas_nivel.series.puntos", forma).flatMap((px): PuntoDeNivel[] => {
+      const po = objeto(px, "lineas_nivel.series.puntos", forma);
+      const nivel = textoONulo(po.nivel);
+      if (nivel === null || !codigos.has(nivel)) return [];
+      const e: EstadoDePuntoDeNivel = deCatalogo(ESTADOS_DE_PUNTO_DE_NIVEL, po.estado) ?? "error";
+      return [{ nivel, valor: CON_VALOR_DE_NIVEL.includes(e) ? numeroONulo(po.valor) : null, estado: e }];
+    });
+    return [{ codigo, etiqueta: textoODefecto(so.etiqueta, codigo), tipo: deCatalogo(TIPOS_DE_INDICADOR, so.tipo) ?? "opcion", total: estado === "error" ? null : numeroONulo(so.total), estado, puntos }];
+  });
+  return { niveles, series };
+}
+
+const ESTADOS_DE_PUBLICO = ["publicable", "suprimida", "sin_padron", "sobre_padron"] as const;
+
+/** `cobertura` de un resultado. Las cifras se leen: un público suprimido no conserva casos ni tasa y solo uno publicable lleva tasa. */
+function normCoberturaDelResultado(x: unknown): CoberturaDelResultado {
+  const o = objeto(x, "cobertura", forma);
+  const publicos = lista(o.publicos, "cobertura.publicos", forma).map((px): PublicoDeCobertura => {
+    const po = objeto(px, "cobertura.publicos", forma);
+    const estado: EstadoDePublico = deCatalogo(ESTADOS_DE_PUBLICO, po.estado) ?? "error";
+    const oculto = estado === "suprimida" || estado === "error";
+    return {
+      clave: textoODefecto(po.clave),
+      rotulo_base: textoODefecto(po.rotulo_base, textoODefecto(po.clave)),
+      casos: oculto ? null : enteroNoNegativo(po.casos),
+      padron: estado === "error" ? null : enteroNoNegativo(po.padron),
+      padron_origen: textoODefecto(po.padron_origen),
+      tasa: estado === "publicable" ? numeroONulo(po.tasa) : null,
+      meta: estado === "error" ? null : numeroONulo(po.meta),
+      meta_origen: textoODefecto(po.meta_origen),
+      estado,
+      motivo: textoODefecto(po.motivo),
+    };
+  });
+  return { con_tasa: publicos.some((p) => p.tasa !== null), con_meta: publicos.some((p) => p.meta !== null), publicos };
+}
+
 const TIPOS_DE_INDICADOR = ["opcion", "agrupacion"] as const;
-const ESTADOS_DE_PUNTO = [...ESTADOS_CELDA, "sin_indicador"] as const;
+const ESTADOS_DE_PUNTO = [...ESTADOS_CELDA, "grupo_chico", "base_pequena_grupo", "sin_indicador"] as const;
+/** Estados de un punto del indicador que llevan valor (`.tablero_indicador_puntos`). */
+const CON_VALOR_DE_INDICADOR: readonly PuntoDeIndicador["estado"][] = ["publicable", "grupo_chico"];
 
 function normIndicadorDelResultado(x: unknown): IndicadorDelResultado | null {
   if (esNulo(x)) return null;
@@ -1689,7 +1853,7 @@ function normPuntoDeIndicador(x: unknown): PuntoDeIndicador {
   return {
     clave: textoODefecto(o.clave),
     etiqueta: textoODefecto(o.etiqueta, textoODefecto(o.clave)),
-    valor: estado === "publicable" ? numeroONulo(o.valor) : null,
+    valor: CON_VALOR_DE_INDICADOR.includes(estado) ? numeroONulo(o.valor) : null,
     estado,
     base: base !== null && base >= 0 ? base : null,
   };
@@ -1711,7 +1875,25 @@ function normPanoramaDelResultado(x: unknown): PanoramaDelResultado {
     bajo: enteroNoNegativo(o.bajo),
     preguntas: enteroNoNegativo(o.preguntas) ?? 0,
     puntos,
+    ...(esNulo(o.publicos) ? {} : { publicos: lista(o.publicos, "panorama.publicos", forma).flatMap(normPublicoDelPanorama) }),
   };
+}
+
+/** Un público del panorama de varios públicos (`.tablero_comparar_panorama`): sus cifras se leen, no se calculan. */
+function normPublicoDelPanorama(x: unknown): PublicoDelPanorama[] {
+  const o = objeto(x, "panorama.publicos", forma);
+  const base = textoONulo(o.base_datos);
+  if (base === null) return [];
+  return [
+    {
+      base_datos: base,
+      rotulo_base: textoODefecto(o.rotulo_base, base),
+      mediana: numeroONulo(o.mediana),
+      bajo: enteroNoNegativo(o.bajo),
+      preguntas: enteroNoNegativo(o.preguntas) ?? 0,
+      puntos: lista(o.puntos, "panorama.publicos.puntos", forma).map(normPuntoDeIndicador),
+    },
+  ];
 }
 
 /** `extremos` de un resultado (`dashboard_tablero_fortalezas.R`). Una clave que no es de un punto con valor no se lee. */

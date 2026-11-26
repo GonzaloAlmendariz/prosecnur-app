@@ -138,7 +138,13 @@ TABLERO_PAQUETE_CLAVES <- c(
   # pregunta filtro con su subpregunta (dashboard_tablero_salto.R): consulta y resultado
   "salto", "subpregunta", "habilita", "habilitan", "fuera_del_salto", "texto_base",
   # panorama de públicos y fortalezas y alertas (dashboard_tablero_panorama.R, dashboard_tablero_fortalezas.R)
-  "panorama", "indicador", "referencia", "mediana", "bajo", "preguntas", "extremos", "altas", "bajas", "intermedias"
+  "panorama", "indicador", "referencia", "mediana", "bajo", "preguntas", "extremos", "altas", "bajas", "intermedias",
+  # panorama de varios públicos (dashboard_tablero_comparar_bases.R)
+  "publicos",
+  # total y línea por nivel (dashboard_tablero_lineas_nivel.R): consulta y resultado
+  "lineas_nivel", "series", "niveles",
+  # cobertura y participación (dashboard_tablero_cobertura.R): consulta y resultado
+  "cobertura", "con_tasa", "con_meta", "padron", "padron_origen", "tasa", "meta", "meta_origen"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,

@@ -106,7 +106,7 @@ export function puedeCambiar(desde: TipoBloque, hacia: TipoBloque): boolean {
  * un tipo de la lista (`tipo`, con el que se guarda) cuya consulta pide al motor la diferencia entre grupos (`brecha`) o
  * la subpregunta de un salto (`salto`). La galería los ofrece por su nombre; el bloque se reconoce por su consulta.
  */
-export const RESUMENES = ["brecha", "salto", "panorama", "fortalezas"] as const;
+export const RESUMENES = ["brecha", "salto", "panorama", "fortalezas", "lineas_nivel", "cobertura"] as const;
 export type Resumen = (typeof RESUMENES)[number];
 
 export type EntradaDeResumen = Omit<EntradaDeCatalogo, "tipo" | "cambiaA" | "territorio" | "conConsulta"> & {
@@ -126,12 +126,19 @@ export const CATALOGO_DE_RESUMENES: Readonly<Record<Resumen, EntradaDeResumen>> 
   panorama: { resumen: "panorama", tipo: "escala", medida: "frecuencia", familia: "Comparaciones", nombre: "Panorama de públicos", ancho: 12, alto: 4, minAncho: 4, minAlto: 4, acepta: ["escala"] },
   // Una batería con `extremos`: el ranking partido en las más altas y las más bajas. Sin la marca, una escala.
   fortalezas: { resumen: "fortalezas", tipo: "escala", medida: "frecuencia", familia: "Distribuciones", nombre: "Fortalezas y alertas", ancho: 8, alto: 6, minAncho: 4, minAlto: 5, acepta: ["escala", "unica"] },
+  // Una pregunta de opción única partida por una de niveles ordenados (`cruce`), con `lineas_nivel`: la barra del total
+  // arriba y una línea por serie. Sin la marca, unas líneas.
+  lineas_nivel: { resumen: "lineas_nivel", tipo: "lineas", medida: "cruce", familia: "Comparaciones", nombre: "Total y línea por nivel", ancho: 8, alto: 7, minAncho: 4, minAlto: 6, acepta: ["unica", "escala"] },
+  // Las bases del estudio con su padrón, con `cobertura` y sin preguntas. Sin la marca, unas barras sin datos.
+  cobertura: { resumen: "cobertura", tipo: "barras", medida: "conteo", familia: "Datos", nombre: "Cobertura y participación", ancho: 8, alto: 5, minAncho: 4, minAlto: 4, acepta: [] },
 };
 
 /** El gráfico de resumen de un bloque, por su consulta; `null` si es un bloque de su tipo sin más. */
-export function resumenDe(bloque: { consulta: { brecha?: true; salto?: unknown; panorama?: unknown; extremos?: unknown } | null }): Resumen | null {
+export function resumenDe(bloque: { consulta: { brecha?: true; salto?: unknown; panorama?: unknown; extremos?: unknown; lineas_nivel?: unknown; cobertura?: true } | null }): Resumen | null {
   const q = bloque.consulta;
   if (!q) return null;
+  if (q.cobertura === true) return "cobertura";
+  if (q.lineas_nivel) return "lineas_nivel";
   if (q.salto) return "salto";
   if (q.panorama) return "panorama";
   if (q.extremos) return "fortalezas";

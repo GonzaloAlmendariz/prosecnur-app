@@ -60,9 +60,9 @@ describe("la dona", () => {
 });
 
 describe("el mapa", () => {
-  it("no baja de 5 columnas por 6 filas: es donde el dibujo del país deja de leerse", () => {
-    expect(tamanoMinimo("mapa_resultado")).toEqual({ ancho: 5, alto: 6 });
-    expect(tamanoMinimo("mapa_cobertura")).toEqual({ ancho: 5, alto: 6 });
+  it("no baja de 5 columnas, ni de 10 filas el de resultado y 9 el de cobertura: es donde dejan de crecer sobre su celda", () => {
+    expect(tamanoMinimo("mapa_resultado")).toEqual({ ancho: 5, alto: 10 });
+    expect(tamanoMinimo("mapa_cobertura")).toEqual({ ancho: 5, alto: 9 });
     expect(veredictoDeTamano("mapa_resultado", { ancho: 2, alto: 2 })).toEqual({ cabe: false, por: "tamano", causa: "El mapa necesita más espacio.", alternativa: "areas" });
     expect(tipoQueSeDibuja("mapa_resultado", tamanoMinimo("mapa_resultado"), {})).toEqual({ tipo: "mapa_resultado", causa: null, por: null });
   });

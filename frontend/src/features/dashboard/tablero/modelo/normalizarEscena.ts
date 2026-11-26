@@ -150,7 +150,7 @@ export function pasoEsLamina(x: unknown): boolean {
   const lamina = claves.filter((k) => (CLAVES_SOLO_LAMINA as readonly string[]).includes(k));
   const escena = claves.filter((k) => (CLAVES_SOLO_ESCENA as readonly string[]).includes(k));
   if (lamina.length && escena.length) {
-    return invalido(`El paso mezcla la forma de una lámina ('${lamina[0]}') y la de una escena ('${escena[0]}').`, lamina[0]);
+    return invalido(`La escena mezcla campos de dos formatos: '${lamina[0]}' y '${escena[0]}'.`, lamina[0]);
   }
   return lamina.length > 0;
 }

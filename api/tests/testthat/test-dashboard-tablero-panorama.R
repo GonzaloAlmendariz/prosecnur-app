@@ -91,7 +91,7 @@ test_that("una pregunta sin la agrupación del indicador no lleva punto y se avi
   expect_identical(ultimo$estado, "sin_indicador")
   expect_true(is.na(ultimo$valor))
   expect_identical(res$panorama$preguntas, 3L)
-  expect_match(Find(function(a) identical(a$codigo, "sin_indicador"), res$avisos)$mensaje, "no tiene una agrupación de opciones declarada: no lleva punto")
+  expect_match(Find(function(a) identical(a$codigo, "sin_indicador"), res$avisos)$mensaje, "no tiene la agrupación \"favorable\": no lleva punto")
   # Con un código de opción como indicador, la celda de esa opción.
   r5 <- .tablero_resolver_consulta(fuente, .tp_consulta(panorama = list(indicador = "5")), agrupaciones = .tp_favorable())
   expect_identical(r5$panorama$indicador$tipo, "opcion")
@@ -152,4 +152,124 @@ test_that("la consulta de fortalezas y alertas falla con su causa", {
   expect_identical(e(extremos = list(n = 2.5))$code, "E_TABLERO_CONSULTA")
   expect_identical(e(extremos = list(n = 5), panorama = list(referencia = 60))$code, "E_TABLERO_CONSULTA")
   expect_identical(.tablero_norm_consulta(.tp_consulta(extremos = list(n = 5)))$extremos, list(n = 5L))
+})
+
+# --- Varios públicos --------------------------------------------------------------------------------------
+
+.tp_varios <- function(docentes = list("p15_1", "p15_2", "p15_3"), estudiantes = list("p13_1", "p13_2", "p13_3", "p13_4"),
+                       indicador = "4") {
+  list(medida = "frecuencia", panorama = list(referencia = 60, indicador = indicador), comparar_bases = list(
+    list(base_datos = "docentes", variable = docentes[[1]], variables = docentes),
+    list(base_datos = "estudiantes", variable = estudiantes[[1]], variables = estudiantes)))
+}
+
+test_that("varios públicos: cada uno es el panorama de su batería en su base, arriba y en el orden de la consulta (acrconta_mazo)", {
+  sid <- .tp_abrir("acrconta_mazo")
+  ctx <- .tablero_ctx(sid)
+  q <- .tablero_norm_consulta(.tp_varios())
+  res <- .tablero_resolver_comparar_bases(ctx, q, list(), ctx$documento$minimo_casos)
+  p <- res$panorama
+  expect_identical(vapply(p$publicos, `[[`, "", "base_datos"), c("docentes", "estudiantes"))
+  expect_identical(vapply(p$publicos, `[[`, "", "rotulo_base"), c("Docentes", "Estudiantes"))
+  expect_identical(p$indicador$codigo, "4")
+  expect_equal(p$referencia, 60)
+  # Por otro camino: el panorama de un público con su batería, resuelto en su base.
+  for (i in seq_along(q$comparar_bases)) {
+    cb <- q$comparar_bases[[i]]
+    solo <- .tablero_resolver_consulta(.tablero_ctx_fuente(ctx, cb$base_datos),
+                                       list(medida = "frecuencia", variables = cb$variables, panorama = list(referencia = 60, indicador = "4")),
+                                       minimo = ctx$documento$minimo_casos)$panorama
+    expect_identical(p$publicos[[i]]$mediana, solo$mediana, info = cb$base_datos)
+    expect_identical(p$publicos[[i]]$bajo, solo$bajo, info = cb$base_datos)
+    expect_identical(p$publicos[[i]]$preguntas, solo$preguntas, info = cb$base_datos)
+    expect_identical(p$publicos[[i]]$puntos, solo$puntos, info = cb$base_datos)
+  }
+  # Una sola fuente de las cifras: las partes no repiten el panorama.
+  expect_true(all(vapply(res$partes, function(x) is.null(x$resultado$panorama), logical(1))))
+  # Una pregunta sin el indicador se avisa con el nombre de su público.
+  r2 <- .tablero_resolver_comparar_bases(ctx, .tablero_norm_consulta(.tp_varios(indicador = "9")), list(), ctx$documento$minimo_casos)
+  av <- Filter(function(a) identical(a$codigo, "sin_indicador"), r2$avisos)
+  expect_length(av, 2L)
+  expect_match(av[[1]]$mensaje, "^Docentes: ")
+})
+
+test_that("el paquete escribe la base de cada público como código", {
+  r <- list(comparar_bases = list(list(base_datos = "docentes", variable = "p15_1")),
+            partes = list(list(clave = "docentes", base_datos = "docentes", resultado = list())),
+            panorama = list(publicos = list(list(base_datos = "docentes", rotulo_base = "Docentes"))))
+  out <- .tablero_paquete_resultado_codificado(r, c(docentes = "b1"))
+  expect_identical(out$panorama$publicos[[1]]$base_datos, "b1")
+})
+
+test_that("una batería por base va solo en un panorama, en todas sus bases y con su primera pregunta como pregunta", {
+  e <- function(q) .tp_error(.tablero_norm_consulta(q))
+  sin_panorama <- .tp_varios(); sin_panorama$panorama <- NULL
+  expect_identical(e(sin_panorama)$code, "E_TABLERO_CONSULTA")
+  mezcla <- .tp_varios(); mezcla$comparar_bases[[2]]$variables <- NULL
+  expect_identical(e(mezcla)$code, "E_TABLERO_CONSULTA")
+  corta <- .tp_varios(docentes = list("p15_1"))
+  expect_identical(e(corta)$code, "E_TABLERO_CONSULTA")
+  otra <- .tp_varios(); otra$comparar_bases[[1]]$variable <- "p15_2"
+  expect_identical(e(otra)$code, "E_TABLERO_CONSULTA")
+  con_vars <- .tp_varios(); con_vars$variables <- list("p15_1", "p15_2")
+  expect_identical(e(con_vars)$code, "E_TABLERO_CONSULTA")
+  extremos <- .tp_varios(); extremos$panorama <- NULL; extremos$extremos <- list(n = 2)
+  expect_identical(e(extremos)$code, "E_TABLERO_CONSULTA")
+  q <- .tablero_norm_consulta(.tp_varios())
+  expect_identical(q$comparar_bases[[1]]$variables, list("p15_1", "p15_2", "p15_3"))
+})
+
+# --- Revisión metodológica 2 ------------------------------------------------------------------------------
+
+test_that("sin indicador, todas las preguntas toman el id de la agrupación de la primera; la que no lo tiene va sin punto (acnur_acg, A3_int con desfavorable primero)", {
+  sid <- .tp_abrir()
+  fuente <- .tp_fuente(sid)
+  ag <- .tp_favorable()
+  ag$A3_int <- .tablero_norm_agrupaciones(list(A3_int = list(
+    list(id = "desfavorable", etiqueta = "En desacuerdo", codigos = list("1", "2")),
+    list(id = "favorable", etiqueta = "De acuerdo", codigos = list("4", "5")))))$A3_int
+  con <- .tablero_resolver_consulta(fuente, .tp_consulta(panorama = list(referencia = 60)), agrupaciones = ag)$panorama
+  pedido <- .tablero_resolver_consulta(fuente, .tp_consulta(panorama = list(referencia = 60, indicador = "favorable")), agrupaciones = ag)$panorama
+  expect_identical(con$indicador$codigo, "favorable")
+  expect_identical(vapply(con$puntos, function(p) p$valor, numeric(1)), vapply(pedido$puntos, function(p) p$valor, numeric(1)))
+  expect_identical(con$mediana, pedido$mediana)
+  # Una pregunta sin ese id queda sin punto.
+  ag2 <- .tp_favorable(c("A1_leg", "A4_eco", "A7_trust"))
+  ag2$A3_int <- .tablero_norm_agrupaciones(list(A3_int = list(list(id = "desfavorable", etiqueta = "En desacuerdo", codigos = list("1", "2")))))$A3_int
+  p2 <- .tablero_resolver_consulta(fuente, .tp_consulta(panorama = list(referencia = 60)), agrupaciones = ag2)$panorama
+  a3 <- Find(function(p) identical(p$clave, "A3_int"), p2$puntos)
+  expect_identical(a3$estado, "sin_indicador")
+  expect_true(is.na(a3$valor))
+  # Lo mismo en fortalezas y alertas.
+  x <- .tablero_resolver_consulta(fuente, .tp_consulta(extremos = list(n = 2)), agrupaciones = ag2)$extremos
+  expect_identical(x$indicador$codigo, "favorable")
+  expect_false("A3_int" %in% c(unlist(x$altas), unlist(x$bajas)))
+})
+
+test_that("en modo aviso un punto con menos de 5 casos no entra en la mediana, el conteo ni las columnas; de 5 a 29 va con trama y aviso (acnur_acg, E2_sex = 3)", {
+  sid <- .tp_abrir()
+  fuente <- .tp_fuente(sid)
+  fuente$proteccion <- "aviso"
+  corte <- list(list(variable = "E2_sex", codigo = "3"))
+  res <- .tablero_resolver_consulta(fuente, .tp_consulta(panorama = list(referencia = 60)), corte = corte, agrupaciones = .tp_favorable())
+  p <- res$panorama
+  expect_true(all(vapply(p$puntos, function(x) x$base < 5, logical(1))))
+  expect_true(all(vapply(p$puntos, function(x) is.na(x$valor), logical(1))))
+  expect_true(all(vapply(p$puntos, `[[`, "", "estado") == "base_pequena_grupo"))
+  expect_true(is.na(p$mediana))
+  expect_identical(p$preguntas, 0L)
+  expect_match(Find(function(a) identical(a$codigo, "indicador_base_pequena"), res$avisos)$mensaje, "menos de 5 casos")
+  x <- .tablero_resolver_consulta(fuente, .tp_consulta(extremos = list(n = 2)), corte = corte, agrupaciones = .tp_favorable())$extremos
+  expect_length(x$altas, 0L); expect_length(x$bajas, 0L)
+  # De 5 a 29: con cifra, en la mediana, con estado de grupo chico y su aviso.
+  parte <- function(clave, valor, base) list(clave = clave, etiqueta = clave, resultado = list(base = base, grupos = list(
+    list(codigo = "favorable", etiqueta = "De acuerdo", valor = valor, estado = "publicable"))))
+  r <- list(partes = list(parte("a", 0.2, 12L), parte("b", 0.9, 3L), parte("c", 0.6, 300L)), avisos = list())
+  out <- .tablero_panorama_agregar(list(survey = NULL), list(panorama = list(referencia = 60)), r)
+  estados <- vapply(out$panorama$puntos, `[[`, "", "estado")
+  expect_identical(estados, c("grupo_chico", "base_pequena_grupo", "publicable"))
+  expect_equal(out$panorama$mediana, 40)
+  expect_identical(out$panorama$preguntas, 2L)
+  codigos <- vapply(out$avisos, `[[`, "", "codigo")
+  expect_true(all(c("indicador_base_pequena", "indicador_grupo_chico") %in% codigos))
 })

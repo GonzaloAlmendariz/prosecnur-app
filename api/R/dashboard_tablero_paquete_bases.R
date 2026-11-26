@@ -73,6 +73,8 @@
   cod <- function(b) .tablero_paquete_codigo_de(b, codigos)
   compara <- length(r$comparar_bases %||% list()) > 0L
   if (compara) r$comparar_bases <- lapply(r$comparar_bases, function(cb) { cb$base_datos <- cod(cb$base_datos); cb })
+  # El panorama de varios públicos nombra la base de cada uno (dashboard_tablero_comparar_bases.R).
+  if (length(r$panorama$publicos)) r$panorama$publicos <- lapply(r$panorama$publicos, function(p) { p$base_datos <- cod(p$base_datos); p })
   if (!is.null(r$base_datos)) r$base_datos <- cod(r$base_datos)
   r$avisos <- lapply(r$avisos %||% list(), function(a) { if (!is.null(a$base_datos)) a$base_datos <- cod(a$base_datos); a })
   if (!is.null(r$partes)) {

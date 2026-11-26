@@ -74,8 +74,11 @@ TABLERO_RECORRIDO_AVISOS <- c("filtro_sin_estado", "filtro_fuera_del_tope", "fil
   # las bases mismas, que son las claves de sus partes (dashboard_tablero_comparar_bases.R).
   if (length(q$comparar_bases %||% list()) && is.function(por_var_de)) {
     return(unique(c(unlist(lapply(q$comparar_bases, function(cb) {
-      info <- por_var_de(cb$base_datos)[[cb$variable]]
-      vapply(info$opciones %||% list(), function(o) as.character(o$codigo), "")
+      # Con una batería por base (panorama de varios públicos), las de todas sus preguntas.
+      unlist(lapply(unique(c(cb$variable, as.character(unlist(cb$variables)))), function(v) {
+        info <- por_var_de(cb$base_datos)[[v]]
+        vapply(info$opciones %||% list(), function(o) as.character(o$codigo), "")
+      }))
     })), vapply(q$comparar_bases, `[[`, "", "base_datos"), if (identical(q$medida, "promedio")) "promedio")))
   }
   vars <- unique(c(as.character(unlist(q$variables)), q$salto$subpregunta,

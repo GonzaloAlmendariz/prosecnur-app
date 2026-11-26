@@ -9,7 +9,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { CLAVES_DEL_MODELO, ErrorDeTablero, normalizarConsulta, normalizarResultado } from "./normalizar";
-import { BRECHA_GRUPOS, EXTREMOS_N, PANORAMA_REFERENCIA } from "./tipos";
+import { BRECHA_GRUPOS, EXTREMOS_N, LINEAS_NIVEL_SERIES, PANORAMA_REFERENCIA } from "./tipos";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const RAIZ = path.resolve(aqui, "../../../../../..");
@@ -17,6 +17,7 @@ const BRECHA_R = readFileSync(path.join(RAIZ, "api/R/dashboard_tablero_brecha.R"
 const SALTO_R = readFileSync(path.join(RAIZ, "api/R/dashboard_tablero_salto.R"), "utf8");
 const PANORAMA_R = readFileSync(path.join(RAIZ, "api/R/dashboard_tablero_panorama.R"), "utf8");
 const FORTALEZAS_R = readFileSync(path.join(RAIZ, "api/R/dashboard_tablero_fortalezas.R"), "utf8");
+const LINEAS_R = readFileSync(path.join(RAIZ, "api/R/dashboard_tablero_lineas_nivel.R"), "utf8");
 
 const falla = (x: unknown, code: string, campo?: string) => {
   try {
@@ -309,5 +310,92 @@ describe("resultado: panorama y extremos", () => {
       extremos: { indicador: null, n: 2, altas: ["A1_leg", "A4_eco"], bajas: ["A7_trust", "A1_leg", "X"], intermedias: 0, puntos: PUNTOS },
     });
     expect(r?.extremos).toMatchObject({ n: 2, altas: ["A1_leg"], bajas: ["A7_trust"], indicador: null });
+  });
+});
+
+describe("consulta: línea por nivel, cobertura y panorama de varios públicos", () => {
+  const LINEAS = { medida: "cruce", variables: ["A7_trust"], cruce: "M3_edu" };
+  const VARIOS = {
+    medida: "frecuencia",
+    panorama: { referencia: 60 },
+    comparar_bases: [
+      { base_datos: "docentes", variable: "p15_1", variables: ["p15_1", "p15_2"] },
+      { base_datos: "estudiantes", variable: "p13_1", variables: ["p13_1", "p13_2", "p13_3"] },
+    ],
+  };
+
+  it("claves y tope de series iguales a los de R", () => {
+    expect(comillas(LINEAS_R.match(/\nTABLERO_LINEAS_NIVEL_CAMPOS <- c\(([^)]*)\)/)?.[1]).sort()).toEqual([...CLAVES_DEL_MODELO.lineasNivel].sort());
+    expect(Number(LINEAS_R.match(/\nTABLERO_LINEAS_NIVEL_SERIES <- (\d+)L/)?.[1])).toBe(LINEAS_NIVEL_SERIES);
+  });
+
+  it("se escriben como en R", () => {
+    expect(normalizarConsulta({ ...LINEAS, lineas_nivel: { series: [" favorable ", "1"] } })?.lineas_nivel).toEqual({ series: ["favorable", "1"] });
+    expect(normalizarConsulta({ ...LINEAS, lineas_nivel: { series: [] } })?.lineas_nivel).toEqual({ series: [] });
+    expect(normalizarConsulta({ medida: "conteo", variables: [], cobertura: true })?.cobertura).toBe(true);
+    expect(normalizarConsulta({ medida: "conteo", variables: [], cobertura: false })).not.toHaveProperty("cobertura");
+    expect(normalizarConsulta(VARIOS)?.comparar_bases?.[1]).toEqual({ base_datos: "estudiantes", variable: "p13_1", variables: ["p13_1", "p13_2", "p13_3"] });
+  });
+
+  it("fallan como R, con su código y su campo", () => {
+    falla({ ...LINEAS, lineas_nivel: { series: ["1", "2", "3", "4"] } }, "E_TABLERO_CONSULTA", "lineas_nivel.series");
+    falla({ ...LINEAS, lineas_nivel: { series: ["1", "1"] } }, "E_TABLERO_CONSULTA", "lineas_nivel.series");
+    falla({ ...LINEAS, variables: ["A7_trust", "A1_leg"], lineas_nivel: { series: [] } }, "E_TABLERO_CONSULTA", "variables");
+    falla({ ...LINEAS, cruce: null, lineas_nivel: { series: [] } }, "E_TABLERO_CONSULTA", "lineas_nivel");
+    falla({ ...LINEAS, brecha: true, lineas_nivel: { series: [] } }, "E_TABLERO_CONSULTA", "brecha");
+    falla({ ...LINEAS, lineas_nivel: { series: [], otra: 1 } }, "E_TABLERO_CONSULTA", "otra");
+    falla({ medida: "frecuencia", variables: [], cobertura: true }, "E_TABLERO_MEDIDA", "medida");
+    falla({ medida: "conteo", variables: ["p5"], cobertura: true }, "E_TABLERO_CONSULTA", "variables");
+    falla({ medida: "conteo", variables: [], filtro: { variable: "p5", codigo: "1" }, cobertura: true }, "E_TABLERO_CONSULTA", "filtro");
+    falla({ ...VARIOS, panorama: undefined }, "E_TABLERO_CONSULTA", "comparar_bases.variables");
+    falla({ ...VARIOS, comparar_bases: [VARIOS.comparar_bases[0], { base_datos: "estudiantes", variable: "p13_1" }] }, "E_TABLERO_CONSULTA", "comparar_bases.variables");
+    falla({ ...VARIOS, comparar_bases: [{ ...VARIOS.comparar_bases[0], variable: "p15_2" }, VARIOS.comparar_bases[1]] }, "E_TABLERO_CONSULTA", "comparar_bases.variable");
+    falla({ ...VARIOS, variables: ["p15_1", "p15_2"] }, "E_TABLERO_CONSULTA", "variables");
+  });
+});
+
+describe("resultado: línea por nivel, cobertura, panorama de varios públicos y puntos de base pequeña", () => {
+  it("la línea por nivel se lee tal como llega; solo un punto publicable o de grupo chico lleva valor", () => {
+    const r = normalizarResultado({
+      ...comun, medida: "cruce", variables: ["A7_trust"], base: 1283, celdas: [], partes: [],
+      lineas_nivel: {
+        niveles: [{ codigo: "1", etiqueta: "Primaria", base: 58 }, { codigo: "2", etiqueta: "Secundaria", base: 12 }, { codigo: "3", etiqueta: "Superior", base: 3 }],
+        series: [
+          { codigo: "favorable", etiqueta: "De acuerdo", tipo: "agrupacion", total: 18.3, estado: "base_pequena_grupo", puntos: [
+            { nivel: "1", valor: 22.4, estado: "publicable" }, { nivel: "2", valor: 18.4, estado: "grupo_chico" }, { nivel: "3", valor: 50, estado: "base_pequena_grupo" }, { nivel: "9", valor: 1, estado: "publicable" }] },
+          { codigo: "1", etiqueta: "No", tipo: "opcion", total: 5, estado: "otro", puntos: [{ nivel: "1", valor: 3, estado: "otro" }] },
+        ],
+      },
+    });
+    const ln = r?.lineas_nivel;
+    expect(ln?.niveles.map((n) => n.base)).toEqual([58, 12, 3]);
+    expect(ln?.series[0].puntos.map((p) => [p.nivel, p.valor, p.estado])).toEqual([["1", 22.4, "publicable"], ["2", 18.4, "grupo_chico"], ["3", null, "base_pequena_grupo"]]);
+    expect(ln?.series[0].total).toBe(18.3);
+    expect(ln?.series[1]).toMatchObject({ estado: "error", total: null, puntos: [{ nivel: "1", valor: null, estado: "error" }] });
+  });
+
+  it("la cobertura se lee tal como llega; un público suprimido no lleva casos ni tasa y solo uno publicable lleva tasa", () => {
+    const pub = (clave: string, estado: string, casos: number | null, padron: number | null, tasa: number | null) => ({ clave, rotulo_base: `P${clave}`, casos, padron, padron_origen: "", tasa, meta: 60, meta_origen: "", estado, motivo: "" });
+    const r = normalizarResultado({
+      ...comun, medida: "conteo", variables: [], base: null, celdas: [], partes: [],
+      cobertura: { con_tasa: true, con_meta: true, publicos: [pub("1", "publicable", 52, 80, 65), pub("2", "suprimida", 3, 40, 7.5), pub("3", "sin_padron", 178, null, 12), pub("4", "raro", 9, 10, 90)] },
+    });
+    expect(r?.cobertura?.publicos.map((p) => [p.estado, p.casos, p.padron, p.tasa])).toEqual([["publicable", 52, 80, 65], ["suprimida", null, 40, null], ["sin_padron", 178, null, null], ["error", null, null, null]]);
+    expect(r?.cobertura?.con_tasa).toBe(true);
+  });
+
+  it("el panorama de varios públicos trae un público por base, con sus cifras tal como llegan", () => {
+    const punto = (clave: string, valor: number | null, estado: string) => ({ clave, etiqueta: clave, valor, estado, base: 30 });
+    const r = normalizarResultado({
+      ...comun, medida: "frecuencia", variables: [], base: null, celdas: [], partes: [],
+      panorama: { indicador: null, referencia: 60, mediana: null, bajo: null, preguntas: 0, puntos: [], publicos: [
+        { base_datos: "b1", rotulo_base: "Docentes", mediana: 45.5, bajo: 3, preguntas: 3, puntos: [punto("p15_1", 33.3, "publicable"), punto("p15_2", 20, "grupo_chico"), punto("p15_3", 80, "base_pequena_grupo")] },
+        { rotulo_base: "Sin base", mediana: 1, bajo: 0, preguntas: 1, puntos: [] },
+      ] },
+    });
+    const p = r?.panorama?.publicos;
+    expect(p).toHaveLength(1);
+    expect(p?.[0]).toMatchObject({ base_datos: "b1", rotulo_base: "Docentes", mediana: 45.5, bajo: 3, preguntas: 3 });
+    expect(p?.[0].puntos.map((x) => [x.estado, x.valor])).toEqual([["publicable", 33.3], ["grupo_chico", 20], ["base_pequena_grupo", null]]);
   });
 });

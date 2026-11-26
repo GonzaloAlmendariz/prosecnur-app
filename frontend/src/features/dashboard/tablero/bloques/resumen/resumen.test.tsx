@@ -16,7 +16,22 @@ import type { Bloque, Resultado } from "../../modelo/tipos";
 import { bloqueDePrueba, contextoDePrueba } from "../pruebaDeBloques";
 import { componenteDe } from "../registro";
 import { armarBrecha, causaDeFila, sentidoCorto, textoDePorcentaje, textoDePuntos } from "./brecha";
-import { brechaCruda, CINCO_GRUPOS, CUATRO_GRUPOS, DOS_GRUPOS, fortalezasCrudo, panoramaCrudo, PREGUNTAS, saltoCrudo } from "./ejemplosDeResumen";
+import {
+  brechaCruda,
+  CINCO_GRUPOS,
+  coberturaCruda,
+  CUATRO_GRUPOS,
+  DOS_GRUPOS,
+  fortalezasCrudo,
+  lineasNivelCrudo,
+  NIVELES,
+  panoramaCrudo,
+  panoramaVariosCrudo,
+  PREGUNTAS,
+  PUBLICOS,
+  saltoCrudo,
+} from "./ejemplosDeResumen";
+import { armarCobertura, armarLineasNivel, causaSinTasa, textoDeCasos } from "./lineasYCobertura";
 import { armarFortalezas, armarPanorama, notaDeIntermedias, textoDeBajo } from "./indicadores";
 import { armarSalto, notaFueraDelSalto, pieDelSalto } from "./salto";
 
@@ -266,5 +281,110 @@ describe("Fortalezas y alertas", () => {
     expect(host.querySelectorAll(".tb-fortalezas-item")).toHaveLength(3);
     expect(host.querySelectorAll("[data-tono='bajo'] .tb-fortalezas-item")).toHaveLength(1);
     expect(host.querySelector(".tb-bloque-pie")?.textContent).not.toContain("intermedia");
+  });
+});
+
+describe("Fortalezas y alertas: acabado", () => {
+  it("la cifra dentro de la barra no va en un elemento de cursiva", () => {
+    const host = dibujar(bloqueFortalezas(), norm(fortalezasCrudo()));
+    expect(host.querySelectorAll("i.tb-fortalezas-relleno")).toHaveLength(0);
+    expect(host.querySelectorAll("span.tb-fortalezas-relleno > b").length).toBeGreaterThan(0);
+  });
+});
+
+describe("Panorama de varios públicos", () => {
+  const bloqueVarios = (): Bloque =>
+    bloqueDePrueba("escala", {
+      medida: "frecuencia",
+      variables: [],
+      comparar_bases: PUBLICOS.map(([base, , k]) => ({ base_datos: base, variable: "S1", variables: PREGUNTAS.slice(0, k).map((p) => p[0]) })),
+      panorama: { referencia: 60 },
+    });
+
+  it("una fila por público con su mediana y su conteo, los del motor, y no el dibujo de comparar bases", () => {
+    const crudo = panoramaVariosCrudo();
+    crudo.panorama.publicos[1].mediana = 88.8;
+    const r = norm(crudo);
+    expect(resumenDe(bloqueVarios())).toBe("panorama");
+    const d = armarPanorama(r, { insuficiente: 30 });
+    expect(d?.filas.map((f) => f.publico)).toEqual(PUBLICOS.map((p) => p[1]));
+    const host = dibujar(bloqueVarios(), r);
+    expect(host.querySelectorAll(".tb-panorama-fila")).toHaveLength(3);
+    expect(textos(host, ".tb-panorama-rot > b")).toEqual(PUBLICOS.map((p) => p[1]));
+    expect(textos(host, ".tb-panorama-cifra.is-mediana")[1]).toBe(`88.8${ESPACIO_PORCENTAJE}%`);
+    expect(host.querySelectorAll(".tb-panorama-punto")).toHaveLength(PUBLICOS.reduce((a, p) => a + p[2], 0));
+    expect(host.querySelector(".tb-panorama")?.getAttribute("data-qa-geometry-contract")).toBe("equal");
+  });
+
+  it("un punto de grupo chico va con trama y uno de base pequeña no se dibuja", () => {
+    const crudo = panoramaVariosCrudo();
+    crudo.panorama.publicos[0].puntos[0] = { ...crudo.panorama.publicos[0].puntos[0], estado: "grupo_chico", base: 12 };
+    crudo.panorama.publicos[0].puntos[1] = { ...crudo.panorama.publicos[0].puntos[1], estado: "base_pequena_grupo", base: 3 };
+    const host = dibujar(bloqueVarios(), norm(crudo));
+    expect(host.querySelectorAll(".tb-panorama-punto.is-chica")).toHaveLength(1);
+    expect(host.querySelectorAll(".tb-panorama-punto")).toHaveLength(PUBLICOS.reduce((a, p) => a + p[2], 0) - 1);
+  });
+});
+
+describe("Total y línea por nivel", () => {
+  const bloqueLineas = (): Bloque => bloqueDePrueba("lineas", { medida: "cruce", variables: ["P30"], cruce: "EDAD", lineas_nivel: { series: [] } });
+
+  it("la barra del total y una línea por serie con las cifras del motor; el nivel chico con trama", () => {
+    const crudo = lineasNivelCrudo();
+    crudo.lineas_nivel.series[0].total = 77.7;
+    const r = norm(crudo);
+    expect(resumenDe(bloqueLineas())).toBe("lineas_nivel");
+    const d = armarLineasNivel(r);
+    expect(d?.niveles.map((n) => n.codigo)).toEqual(NIVELES.map((n) => n[0]));
+    expect(d?.chicos).toBe(true);
+    const host = dibujar(bloqueLineas(), r);
+    expect(textos(host, ".tb-lnivel-total-cifra")[0]).toBe(`77.7${ESPACIO_PORCENTAJE}%`);
+    expect(host.querySelectorAll(".tb-lnivel-total-fila")).toHaveLength(3);
+    expect(host.querySelectorAll(".tb-linea")).toHaveLength(3);
+    expect(host.querySelectorAll(".tb-lineas-punto.is-chica")).toHaveLength(3);
+    expect(host.textContent).toContain("Con trama, un nivel de 5 a 29 casos.");
+  });
+
+  it("un nivel sin cifra corta la línea y la tabla dice por qué", () => {
+    const niveles = NIVELES.map((n, i): [string, string, number] => (i === 1 ? [n[0], n[1], 3] : n));
+    const host = dibujar(bloqueLineas(), norm(lineasNivelCrudo(1, niveles)));
+    expect(host.querySelectorAll(".tb-linea")).toHaveLength(2);
+    expect(host.querySelector("table")?.textContent).toContain("Menos de 5 casos");
+    expect(host.textContent).toContain("La línea se corta donde la cifra no se publica");
+  });
+
+  it("capacidad: de 1 a 3 series y de 2 a 12 niveles", () => {
+    expect(veredictoDeResumen("lineas_nivel", null, { series: 3, grupos: 4 }).cabe).toBe(true);
+    expect(veredictoDeResumen("lineas_nivel", null, { series: 4, grupos: 4 }).cabe).toBe(false);
+    expect(veredictoDeResumen("lineas_nivel", null, { series: 1, grupos: 1 }).cabe).toBe(false);
+    expect(altoMinimoDeResumen("lineas_nivel", { series: 3 })).toBeGreaterThanOrEqual(CAPACIDAD_DE_RESUMENES.lineas_nivel.minAlto);
+  });
+});
+
+describe("Cobertura y participación", () => {
+  const bloqueCobertura = (): Bloque => bloqueDePrueba("barras", { medida: "conteo", variables: [], cobertura: true });
+
+  it("una fila por público con casos sobre padrón, la tasa y la meta del motor; sin tasa, la causa", () => {
+    const crudo = coberturaCruda();
+    crudo.cobertura.publicos[0].tasa = 99.9;
+    const r = norm(crudo);
+    expect(resumenDe(bloqueCobertura())).toBe("cobertura");
+    const d = armarCobertura(r);
+    expect(d?.publicos.map((p) => textoDeCasos(p))).toEqual(["412 de 640", "52 de 80", "178", "45 de 40"]);
+    const host = dibujar(bloqueCobertura(), r);
+    expect(host.querySelectorAll(".tb-cobertura-fila")).toHaveLength(4);
+    expect(textos(host, ".tb-cobertura-cifra")[0]).toBe(`99.9${ESPACIO_PORCENTAJE}%`);
+    expect(textos(host, ".tb-cobertura-causa")).toEqual(["Sin padrón", "Más casos que padrón"]);
+    expect(host.querySelectorAll(".tb-cobertura-meta")).toHaveLength(2);
+    expect(host.querySelector(".tb-cobertura-filas")?.getAttribute("data-qa-geometry-contract")).toBe("equal");
+  });
+
+  it("sin padrón no hay tasa ni barra y cada fila lo dice", () => {
+    const host = dibujar(bloqueCobertura(), norm(coberturaCruda(false)));
+    expect(host.querySelectorAll(".tb-cobertura-relleno")).toHaveLength(0);
+    expect(textos(host, ".tb-cobertura-causa")).toEqual(["Sin padrón", "Sin padrón", "Sin padrón", "Sin padrón"]);
+    expect(host.querySelector(".tb-cobertura-leyenda")).toBeNull();
+    const suprimido = norm(coberturaCruda()).cobertura?.publicos[0];
+    if (suprimido) expect(causaSinTasa({ ...suprimido, tasa: null, estado: "suprimida" }, 5)).toBe("Menos de 5 casos");
   });
 });

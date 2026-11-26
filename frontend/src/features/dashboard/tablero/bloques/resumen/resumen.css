@@ -102,6 +102,11 @@
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
 }
 
+/* La marca de un grupo chico: la trama aclara el tono del grupo y, en un tono claro (el cuarto grupo), la forma casi
+   desaparecía. Lleva su contorno en el tono del grupo, oscurecido, para que se lea la forma con la trama encima. */
+.tb-brecha .tb-cmp-marca-trama,
+.tb-brecha-leyenda .tb-cmp-marca-trama { stroke: color-mix(in srgb, var(--tb-tono, var(--tb-barra)) 35%, var(--tb-texto)); stroke-width: 0.36; }
+
 /* Marcas del eje bajo la última fila; la del techo termina en el borde del eje, la del cero empieza en él. */
 .tb-brecha-pie { align-self: start; }
 .tb-brecha-marcas { grid-column: 2; position: relative; height: 1.5em; margin: 0 12px; }
@@ -212,7 +217,8 @@
   flex: 100 1 auto;
   display: grid;
   grid-template-columns: minmax(8em, 22%) minmax(12em, 1fr) max-content max-content;
-  align-content: safe center;
+  /* Se lee desde arriba: el alto que sobra queda bajo el eje, dentro del bloque. */
+  align-content: start;
   row-gap: 4px;
   font-size: var(--pulso-type-body-size);
   color: var(--tb-texto);
@@ -223,7 +229,7 @@
 .tb-panorama-cab,
 .tb-panorama-fila,
 .tb-panorama-eje { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
-.tb-panorama-leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 8px; color: var(--tb-texto-suave); }
+.tb-panorama-leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 2px; color: var(--tb-texto-suave); }
 .tb-panorama-ley { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
 .tb-panorama-ley-punto { width: 0.72em; height: 0.72em; border-radius: 50%; background: var(--tb-barra); }
 .tb-panorama-ley-mediana { width: 2.5px; height: 1.1em; border-radius: 1px; background: var(--tb-texto); }
@@ -234,7 +240,7 @@
 .tb-panorama-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
 .tb-panorama-rot > small { font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
 .tb-panorama-franja { position: relative; align-self: stretch; min-width: 0; min-height: 5.4em; margin: 0 10px; }
-.tb-panorama.is-angosto .tb-panorama-fila { row-gap: 6px; padding-bottom: 6px; }
+.tb-panorama.is-angosto .tb-panorama-fila { row-gap: 6px; padding: 6px 0; }
 .tb-panorama.is-angosto .tb-panorama-franja { min-height: 4.4em; margin: 0 6px; }
 .tb-panorama-guia { position: absolute; top: 0; bottom: 0; width: 1px; margin-left: -0.5px; background: var(--tb-borde); opacity: 0.6; }
 .tb-panorama-ref { position: absolute; top: 4px; bottom: 4px; width: 0; border-left: 1.5px dashed var(--tb-texto-tenue); }
@@ -266,7 +272,7 @@
 /* --- Fortalezas y alertas ----------------------------------------------------------------------------------------- */
 /* Como el prototipo (`R.D.fortalezas`): dos columnas con la misma escala, separadas por una raya; cada pregunta con su
    rótulo y una barra de 1.5 em en el tono alto o bajo del tablero, la cifra dentro si cabe. */
-.tb-fortalezas { flex: 100 1 auto; display: grid; align-content: safe center; gap: 12px 28px; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
+.tb-fortalezas { flex: 100 1 auto; display: grid; align-content: start; gap: 12px 28px; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
 .tb-fortalezas.is-lado { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .tb-fortalezas.is-lado > .tb-fortalezas-col + .tb-fortalezas-col { position: relative; }
 .tb-fortalezas.is-lado > .tb-fortalezas-col + .tb-fortalezas-col::before { content: ""; position: absolute; top: 0; bottom: 0; left: -14px; width: 1px; background: var(--tb-borde); }
@@ -280,10 +286,54 @@
 .tb-fortalezas-pista { position: relative; display: block; height: 1.5em; border-radius: 3px; background: var(--tb-pista); }
 .tb-fortalezas-relleno { position: absolute; inset: 0 auto 0 0; font-style: normal; display: flex; align-items: center; justify-content: flex-end; padding-right: 6px; border-radius: inherit; background: var(--tb-fortalezas-tono); }
 .tb-fortalezas-relleno > b,
-.tb-fortalezas-fuera { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-fortalezas-fuera { font-size: var(--pulso-type-caption-size); font-style: normal; font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-fortalezas-relleno > b { color: var(--tb-superficie); }
 .tb-fortalezas-fuera { position: absolute; top: 50%; transform: translate(6px, -50%); color: var(--tb-texto); }
 .tb-fortalezas-item.is-chica .tb-fortalezas-relleno {
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
 }
 .tb-fortalezas-vacia { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); }
+
+/* --- Total y línea por nivel -------------------------------------------------------------------------------------- */
+/* La barra del total de cada serie arriba (la geometría de las barras de Fortalezas: pista de 1.1 em, cifra a la
+   derecha) y debajo las líneas con la geometría del bloque Líneas (`bloques.css`, `.tb-lineas`). Se lee desde arriba. */
+.tb-lnivel { flex: 100 1 auto; min-height: 0; display: flex; flex-direction: column; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
+.tb-lnivel-total { flex: none; display: grid; grid-template-columns: minmax(8em, 26%) minmax(0, 1fr) minmax(4.2em, max-content); row-gap: 6px; column-gap: 12px; align-items: center; padding-bottom: 10px; margin-bottom: 4px; box-shadow: inset 0 -1px 0 var(--tb-borde); }
+.tb-lnivel-total-tit { grid-column: 1 / -1; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-tenue); }
+.tb-lnivel-total-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; }
+.tb-lnivel-total-rot { min-width: 0; line-height: 1.25; color: var(--tb-texto-suave); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tb-lnivel-total-pista { position: relative; display: block; height: 1.1em; border-radius: var(--tb-barra-radio, 4px); background: var(--tb-pista); overflow: hidden; }
+.tb-lnivel-total-relleno { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--tb-tono, var(--tb-barra)); }
+.tb-lnivel-total-cifra { text-align: right; font-weight: var(--pulso-weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-lnivel.is-angosto .tb-lnivel-total { grid-template-columns: minmax(0, 1fr) minmax(4.2em, max-content); row-gap: 2px; }
+.tb-lnivel.is-angosto .tb-lnivel-total-rot { grid-column: 1 / -1; }
+.tb-lnivel.is-angosto .tb-lnivel-total-fila { row-gap: 2px; margin-bottom: 4px; }
+.tb-lnivel-lineas { flex: 1 1 220px; justify-content: flex-start; }
+/* Un punto de un nivel con pocos casos: anillo punteado, como el punto chico del panorama. */
+.tb-lineas-punto.is-chica { border-style: dashed; }
+
+/* --- Cobertura y participación ------------------------------------------------------------------------------------ */
+/* Una fila por público: el público y sus casos sobre el padrón, la pista de 0 a 100 % con la tasa y la marca de la meta,
+   y la tasa a la derecha. Sin tasa, la causa en el lugar de la barra. */
+.tb-cobertura { flex: 100 1 auto; display: flex; flex-direction: column; font-size: var(--pulso-type-body-size); color: var(--tb-texto); }
+.tb-cobertura-leyenda { display: flex; flex-wrap: wrap; gap: 4px 20px; margin-bottom: 10px; color: var(--tb-texto-suave); }
+.tb-cobertura-ley { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+.tb-cobertura-ley-tasa { width: 0.9em; height: 0.9em; border-radius: 2px; background: var(--tb-barra); }
+.tb-cobertura-ley-meta { width: 2.5px; height: 1.1em; border-radius: 1px; background: var(--tb-texto); }
+.tb-cobertura-filas { display: grid; grid-template-columns: minmax(9em, 30%) minmax(0, 1fr) minmax(4.2em, max-content); row-gap: 0; column-gap: 14px; align-content: start; }
+.tb-cobertura-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 3em; box-shadow: inset 0 -1px 0 color-mix(in srgb, var(--tb-borde) 70%, transparent); }
+.tb-cobertura-rot { min-width: 0; display: flex; flex-direction: column; gap: 1px; line-height: 1.25; }
+.tb-cobertura-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); overflow-wrap: break-word; }
+.tb-cobertura-rot > small { font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; }
+.tb-cobertura-pista { position: relative; display: block; height: 1.1em; border-radius: var(--tb-barra-radio, 4px); background: var(--tb-pista); }
+.tb-cobertura-relleno { position: absolute; inset: 0 auto 0 0; border-radius: inherit; background: var(--tb-barra); }
+.tb-cobertura-meta { position: absolute; top: -3px; bottom: -3px; width: 2.5px; margin-left: -1.25px; border-radius: 1px; background: var(--tb-texto); box-shadow: 0 0 0 1.5px var(--tb-superficie); }
+.tb-cobertura-causa { position: absolute; left: 8px; top: 50%; transform: translateY(-50%); font-size: var(--pulso-type-caption-size); color: var(--tb-texto-tenue); white-space: nowrap; }
+.tb-cobertura-cifra { text-align: right; font-weight: var(--pulso-weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-cobertura.is-angosto .tb-cobertura-filas { grid-template-columns: minmax(0, 1fr) minmax(4.2em, max-content); }
+.tb-cobertura.is-angosto .tb-cobertura-rot { grid-column: 1 / -1; padding-top: 6px; }
+.tb-cobertura.is-angosto .tb-cobertura-fila { row-gap: 4px; padding-bottom: 8px; }
+/* El recorte del dibujo deja 30 px a cada lado para las marcas y la cifra final (`bloques.css`); con 16 px de margen a la
+   derecha no pasa del cuerpo. */
+.tb-lnivel-lineas > .tb-lineas-plot { margin-right: 16px; }
+.tb-lnivel-lineas > .tb-lineas-x { margin-right: 16px; }

@@ -6,7 +6,8 @@
  *
  * Se abre con `vite` en `/src/features/dashboard/tablero/arnes/resumen.html`. Dirección: `?caso=brecha2` (o `brecha4`,
  * `brecha5`, `salto`, `salto2`, `panorama`, `panorama3`, `fortalezas`, `fortalezas3`), `?reparto=grafico` (o
- * `ambos`, `tabla`) y `?modo=editor`. `panorama3` y `fortalezas3` traen 3 preguntas.
+ * `ambos`, `tabla`) y `?modo=editor`. `panorama3` y `fortalezas3` traen 3 preguntas; `panoramas`, tres públicos;
+ * `lineas` y `lineas1`, Total y línea por nivel con 3 series y con 1; `cobertura` y `cobertura0`, con padrón y sin él.
  */
 
 import { StrictMode, type CSSProperties, type ReactNode } from "react";
@@ -23,7 +24,20 @@ import "../tablero.css";
 import "./arnes.css";
 import { esReparto } from "../bloques/comparado/reparto/reparto";
 import { BrechaEntreGrupos } from "../bloques/resumen/BrechaEntreGrupos";
-import { brechaCruda, CINCO_GRUPOS, CUATRO_GRUPOS, DOS_GRUPOS, fortalezasCrudo, panoramaCrudo, PREGUNTAS, saltoCrudo } from "../bloques/resumen/ejemplosDeResumen";
+import {
+  brechaCruda,
+  CINCO_GRUPOS,
+  coberturaCruda,
+  CUATRO_GRUPOS,
+  DOS_GRUPOS,
+  fortalezasCrudo,
+  lineasNivelCrudo,
+  panoramaCrudo,
+  panoramaVariosCrudo,
+  PREGUNTAS,
+  PUBLICOS,
+  saltoCrudo,
+} from "../bloques/resumen/ejemplosDeResumen";
 import { componenteDe } from "../bloques/registro";
 import { CATALOGO_DE_RESUMENES } from "../modelo/catalogo";
 import type { ModoDeVista } from "../modelo/contratoVista";
@@ -43,7 +57,7 @@ const norm = (x: unknown): Resultado => {
   return r;
 };
 
-function bloque(id: string, resumen: "brecha" | "salto" | "panorama" | "fortalezas", consulta: Partial<Consulta>, titulo: string): Bloque {
+function bloque(id: string, resumen: "brecha" | "salto" | "panorama" | "fortalezas" | "lineas_nivel" | "cobertura", consulta: Partial<Consulta>, titulo: string): Bloque {
   const e = CATALOGO_DE_RESUMENES[resumen];
   return {
     id,
@@ -132,7 +146,48 @@ function Indicadores({ resumen, preguntas }: { resumen: "panorama" | "fortalezas
   );
 }
 
+function Tres({ b, r, altos }: { b: Bloque; r: Resultado; altos: [number, number, number] }) {
+  return (
+    <div className="arnes-escenas">
+      <Celda titulo="Todo el ancho" ancho={1140} alto={altos[0]}>
+        <Dibujo b={b} r={r} />
+      </Celda>
+      <Celda titulo="Dos tercios" ancho={740} alto={altos[1]}>
+        <Dibujo b={b} r={r} />
+      </Celda>
+      <Celda titulo="Un tercio" ancho={380} alto={altos[2]}>
+        <Dibujo b={b} r={r} />
+      </Celda>
+    </div>
+  );
+}
+
+function PanoramaVarios() {
+  const b = bloque(
+    "panoramas",
+    "panorama",
+    { variables: [], comparar_bases: PUBLICOS.map(([base, , k]) => ({ base_datos: base, variable: "S1", variables: PREGUNTAS.slice(0, k).map((p) => p[0]) })), panorama: { referencia: 60 } },
+    "Satisfacción con los servicios en cada público",
+  );
+  return <Tres b={b} r={norm(panoramaVariosCrudo())} altos={[420, 420, 560]} />;
+}
+
+function LineasNivel({ series }: { series: number }) {
+  const b = bloque("lineas", "lineas_nivel", { variables: ["P30"], cruce: "EDAD", lineas_nivel: { series: [] } }, "Satisfacción con el servicio, por edad");
+  return <Tres b={b} r={norm(lineasNivelCrudo(series))} altos={[480, 480, 620]} />;
+}
+
+function Cobertura({ conPadron }: { conPadron: boolean }) {
+  const b = bloque("cobertura", "cobertura", { variables: [], cobertura: true }, "Cobertura y participación por público");
+  return <Tres b={b} r={norm(coberturaCruda(conPadron))} altos={[360, 360, 520]} />;
+}
+
 function Caso() {
+  if (caso === "panoramas") return <PanoramaVarios />;
+  if (caso === "lineas") return <LineasNivel series={3} />;
+  if (caso === "lineas1") return <LineasNivel series={1} />;
+  if (caso === "cobertura") return <Cobertura conPadron />;
+  if (caso === "cobertura0") return <Cobertura conPadron={false} />;
   if (caso === "panorama") return <Indicadores resumen="panorama" preguntas={12} />;
   if (caso === "panorama3") return <Indicadores resumen="panorama" preguntas={3} />;
   if (caso === "fortalezas") return <Indicadores resumen="fortalezas" preguntas={12} />;
