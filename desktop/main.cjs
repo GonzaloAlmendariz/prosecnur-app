@@ -203,7 +203,7 @@ function writeLog(line) {
 // que ya no existen al leerlos. El frontend los muestra en el StartModal y
 // en el submenú "Abrir reciente".
 
-const RECENT_LIMIT = 6;
+const RECENT_LIMIT = 12;
 
 function recentProjectsPath() {
   return path.join(app.getPath("userData"), "recent-projects.json");

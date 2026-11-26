@@ -18,6 +18,8 @@
   box-sizing: border-box;
   width: min(1440px, 100%);
   min-height: min(860px, calc(100vh - 2 * clamp(16px, 2.6vw, 32px)));
+  /* Mismo tope que el mínimo: con 12 recientes el panel no crece más allá de la ventana; la lista scrollea sola. */
+  max-height: min(860px, calc(100vh - 2 * clamp(16px, 2.6vw, 32px)));
   display: flex;
   flex-direction: column;
   padding: clamp(24px, 3vw, 44px);
@@ -26,6 +28,8 @@
 
 .boot-shell:not(.is-warmup) .boot-welcome {
   flex: 1 1 auto;
+  min-height: 0;
+  grid-template-rows: minmax(0, 1fr);
   grid-template-columns: minmax(0, 0.82fr) minmax(0, 1.18fr);
   gap: clamp(28px, 4vw, 64px);
 }
@@ -83,6 +87,73 @@
   max-height: none;
   min-height: 0;
   grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
+}
+
+/* Contenedores: panel de recientes liso y tarjetas de superficie plana con borde fino y sombra en dos capas. */
+.boot-shell:not(.is-warmup) .boot-recents {
+  border-radius: 18px;
+  border-color: color-mix(in srgb, var(--pulso-border) 70%, transparent);
+  background: color-mix(in srgb, var(--pulso-surface-2) 42%, var(--pulso-surface));
+}
+
+.boot-shell:not(.is-warmup) .boot-project-open {
+  border-radius: 12px;
+  border-color: color-mix(in srgb, var(--pulso-border) 75%, transparent);
+  background: var(--pulso-surface);
+  box-shadow:
+    0 0 0 0.5px rgba(0, 36, 87, 0.03),
+    0 1px 2px rgba(0, 36, 87, 0.04),
+    0 4px 10px -4px rgba(0, 36, 87, 0.06);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .boot-shell:not(.is-warmup) .boot-recent-row:not(.is-managing) .boot-project-open:hover:not(:disabled) {
+    transform: none;
+    border-color: color-mix(in srgb, var(--pulso-primary) 26%, var(--pulso-border));
+    background: var(--pulso-surface);
+    box-shadow:
+      0 0 0 3px color-mix(in srgb, var(--pulso-primary) 7%, transparent),
+      0 1px 2px rgba(0, 36, 87, 0.05),
+      0 8px 18px -8px rgba(0, 36, 87, 0.14);
+  }
+}
+
+/* Más de 6 recientes: tarjetas más compactas para que quepan más filas antes de scrollear. */
+.boot-shell:not(.is-warmup) .boot-recent-list:has(.boot-recent-row:nth-child(7)) {
+  gap: 8px;
+  /* Las filas reparten el alto de la columna: ni vacío debajo ni tarjetas más bajas de lo necesario. */
+  grid-auto-rows: minmax(64px, 1fr);
+  align-content: stretch;
+}
+
+.boot-shell:not(.is-warmup) .boot-recent-list:has(.boot-recent-row:nth-child(7)) .boot-recent-row {
+  max-height: 124px;
+}
+
+.boot-shell:not(.is-warmup) .boot-recent-list:has(.boot-recent-row:nth-child(7)) .boot-project-open {
+  justify-content: center;
+}
+
+.boot-shell:not(.is-warmup) .boot-recent-list:has(.boot-recent-row:nth-child(7)) .boot-project-open {
+  min-height: 0;
+  gap: 6px;
+  padding: 8px 12px;
+}
+
+.boot-shell:not(.is-warmup) .boot-recent-list:has(.boot-recent-row:nth-child(7)) .boot-project-icon {
+  width: 22px;
+  height: 22px;
+}
+
+.boot-shell:not(.is-warmup) .boot-recent-list:has(.boot-recent-row:nth-child(7)) .boot-project-modules {
+  gap: 5px;
+  margin-top: 0;
+}
+
+.boot-shell:not(.is-warmup) .boot-recent-list:has(.boot-recent-row:nth-child(7)) .boot-project-module {
+  width: 18px;
+  height: 18px;
+  border-radius: 5px;
 }
 
 /* Vacío: la silueta de las tarjetas que van a llegar, con el mensaje encima. */
