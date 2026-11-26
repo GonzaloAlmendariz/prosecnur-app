@@ -8,6 +8,8 @@
  * - Se cierra sola al cabo de `DURACION_CON_ACCION`, salvo con el puntero o el foco dentro; con su botón; con Esc
  *   desde dentro; al salir de Diseño (la monta el botón de la barra); y en cuanto el último paso de deshacer deja de
  *   ser la grabación, para que "Deshacer" nunca deshaga otra cosa.
+ * - Al abrirse por una grabación, la copia del bloque grabado viaja del lienzo a la miniatura y queda en ella
+ *   (`editor/guion/viajeAlGuion.ts`, K8 de la auditoría).
  * - No toma el foco al abrirse: quien graba sigue en el lienzo con su selección. El texto se anuncia en una región
  *   viva. No es un diálogo (no atrapa el foco ni es modal): es un grupo con nombre, como la vista previa de Acomodar.
  */
@@ -28,6 +30,7 @@ import { useTableroStore } from "../estado/useTableroStore";
 import type { EtiquetasDeCategorias, ListasDePreguntas } from "../modelo/contratoVista";
 import type { GeoDelTablero } from "../modelo/geo";
 import { tableroVacio } from "../modelo/normalizar";
+import { volarAlGuion } from "../editor/guion/viajeAlGuion";
 import { DESTINO_NUEVO } from "./accionesDeEscenas";
 import { direccionDeLaEscena } from "./presentarDesdeDiseno";
 import { useFichaDelEstudio } from "./useFichaDelEstudio";
@@ -119,6 +122,16 @@ export function EscenaGrabada({ ancla, vista }: { ancla: RefObject<HTMLElement |
 
   // Se cierra al salir de Diseño (el botón que la monta se desmonta).
   useEffect(() => () => cerrarGrabacion(), []);
+  // Recién colocada, el bloque grabado viaja a su miniatura. La caja se mide por layout: la tarjeta entra subiendo.
+  const vez = g?.vez ?? null;
+  const colocada = posicion !== null;
+  useLayoutEffect(() => {
+    if (vez === null || !colocada) return;
+    const tarjeta = caja.current;
+    const mini = tarjeta?.querySelector<HTMLElement>(".tablero-grabada-mini");
+    if (!tarjeta || !mini) return;
+    volarAlGuion({ left: tarjeta.offsetLeft + mini.offsetLeft, top: tarjeta.offsetTop + mini.offsetTop, width: mini.offsetWidth, height: mini.offsetHeight });
+  }, [vez, colocada]);
   // Otro cambio o un deshacer por otro camino: "Deshacer" ya no sería esta grabación.
   useEffect(() => {
     if (g && !sigueVigente(g, cima)) cerrarGrabacion();

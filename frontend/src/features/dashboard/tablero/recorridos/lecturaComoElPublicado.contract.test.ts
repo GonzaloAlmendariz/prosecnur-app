@@ -5,9 +5,10 @@ import { describe, expect, it } from "vitest";
 
 /**
  * La lectura de un recorrido en la app es la del tablero publicado (inventario a tres bandas, A2): la misma barra
- * (`envoltura/BarraDelRecorrido`, "Volver al tablero" y "Presentar" en el mismo sitio) y el mismo texto, sin "Explorar el
- * tablero" bajo cada apartado. En la barra del módulo, Recorridos lleva el control "Armar, Leer, Presentar" (T7 de la
- * auditoría del editor): "Presentar" es una posición del control, en el mismo sitio en las tres, y no un botón suelto.
+ * (`envoltura/BarraDelRecorrido`, "Volver al tablero") y el mismo texto, sin "Explorar el tablero" bajo cada apartado. En
+ * la barra del módulo, Recorridos lleva el control "Armar, Leer, Presentar" (T7 de la auditoría del editor): "Presentar"
+ * es una posición del control, en el mismo sitio en las tres, y no un botón suelto ni un segundo botón en la barra de la
+ * lectura (T8). La escena a la vista se escribe en `foco`, y de ella parte el control.
  */
 
 const AQUI = path.dirname(fileURLToPath(import.meta.url));
@@ -18,6 +19,12 @@ describe("lectura del recorrido en la app", () => {
     const seccion = leer("SeccionRecorridos.tsx");
     expect(seccion).toContain('from "../envoltura/BarraDelRecorrido"');
     expect(seccion).toMatch(/<BarraDelRecorrido[\s\S]*?<LecturaPorLaminas/);
+  });
+
+  it("la barra de la lectura no repite Presentar: lo tiene el control de modo (T8)", () => {
+    const barra = /<BarraDelRecorrido[\s\S]*?\/>/.exec(leer("SeccionRecorridos.tsx"))?.[0] ?? "";
+    expect(barra, "centinela: se encontró la barra").toContain("alVolver");
+    expect(barra).not.toContain("alPresentar");
   });
 
   it("la lectura no ofrece Explorar el tablero bajo el texto", () => {

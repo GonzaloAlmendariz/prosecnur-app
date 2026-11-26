@@ -2,18 +2,15 @@
  * Selector de ancho de la Vista previa en la barra del módulo (auditoría del editor, E16; prototipo aprobado,
  * `app.js`, "Ancho de pantalla"): escritorio, tableta y teléfono, como íconos con su nombre accesible y su ayuda.
  * Ocupa el lugar de "Biblioteca", que en la Vista previa no aplica.
- *
- * El ícono de tableta es el del teléfono girado: el shim de íconos (`src/vendor/lucide-react.ts`) todavía no trae
- * `Tablet`.
  */
 
 import { GlidingRadioGroup } from "../../../../components/GlidingRadioGroup";
 import { Tooltip } from "../../../../components/Tooltip";
-import { Monitor, Smartphone, type LucideIcon } from "../../../../vendor/lucide-react";
+import { Monitor, Smartphone, Tablet, type LucideIcon } from "../../../../vendor/lucide-react";
 import { ANCHOS_DE_LA_VISTA_PREVIA, NOMBRE_DEL_ANCHO, useAnchoDeLaVistaPrevia, type AnchoDeLaVistaPrevia } from "./anchoDeLaVistaPrevia";
 import "../editor/controles/controles.css";
 
-const ICONO: Readonly<Record<AnchoDeLaVistaPrevia, LucideIcon>> = { escritorio: Monitor, tableta: Smartphone, telefono: Smartphone };
+const ICONO: Readonly<Record<AnchoDeLaVistaPrevia, LucideIcon>> = { escritorio: Monitor, tableta: Tablet, telefono: Smartphone };
 
 export function SelectorDeAncho() {
   const ancho = useAnchoDeLaVistaPrevia((s) => s.ancho);

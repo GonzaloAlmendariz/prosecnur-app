@@ -27,11 +27,6 @@
   height: 22px;
 }
 
-/* El shim de íconos no trae una tableta: el teléfono, girado. */
-.tablero-barra-ancho-tableta svg {
-  transform: rotate(90deg);
-}
-
 .tablero-barra-guardado[data-estado="sin-guardar"] {
   color: var(--pulso-text-muted);
 }

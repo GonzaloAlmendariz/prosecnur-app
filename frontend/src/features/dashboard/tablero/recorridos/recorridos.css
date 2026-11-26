@@ -727,33 +727,39 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Explorando el tablero desde una lámina: barra al pie de la Vista previa (prototipo, `.tb-rec-barra--explora`). */
+/* Explorando el tablero desde una escena: banda en los avisos del módulo, bajo su barra y fuera del contenido (K9 de la
+   auditoría del editor; antes flotaba al pie y tapaba el título de la última fila de bloques). Material de superficie,
+   sin franja de color: el texto a la izquierda y "Volver a la escena" al extremo. */
 .tablero-rec-explorando {
-  position: fixed;
-  z-index: var(--pulso-z-flyout);
-  /* Centrada por márgenes y no con un desplazamiento: la entrada anima `transform` y solo debe subir. */
-  right: 0;
-  left: 0;
-  bottom: var(--pulso-space-4);
   display: flex;
   align-items: center;
-  gap: var(--pulso-space-3);
-  width: fit-content;
-  max-width: min(760px, calc(100vw - 2 * var(--pulso-space-3)));
-  margin-inline: auto;
-  padding: var(--pulso-space-2) var(--pulso-space-3) var(--pulso-space-2) var(--pulso-space-4);
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: var(--pulso-space-1) var(--pulso-space-2) var(--pulso-space-1) var(--pulso-space-3);
   border-radius: var(--pulso-radius-card);
   background: var(--pulso-surface);
-  box-shadow: 0 0 0 1px var(--pulso-border), var(--pulso-shadow-popover);
-  animation: pulso-mov-sube var(--motion-dur-base) var(--motion-ease-out);
+  box-shadow: 0 0 0 1px var(--pulso-border);
+  animation: pulso-mov-sube-corto var(--motion-dur-base) var(--motion-ease-out);
+}
+
+.tablero-rec-explorando-icono {
+  flex: none;
+  color: var(--module-accent, var(--pulso-primary));
 }
 
 .tablero-rec-explorando-cuenta {
+  flex: 1 1 auto;
+  min-width: 0;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-subtitle-size);
-  font-weight: var(--pulso-weight-bold);
-  white-space: nowrap;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
   font-variant-numeric: tabular-nums;
+}
+
+.tablero-rec-explorando > .pulso-button {
+  flex: none;
 }
 
 /* --- Escritorio compacto ---------------------------------------------------------------- */

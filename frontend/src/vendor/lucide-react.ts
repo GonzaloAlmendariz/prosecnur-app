@@ -262,6 +262,7 @@ export { default as Stethoscope } from "lucide-react/dist/esm/icons/stethoscope.
 export { default as Strikethrough } from "lucide-react/dist/esm/icons/strikethrough.mjs";
 export { default as Table } from "lucide-react/dist/esm/icons/table.mjs";
 export { default as Table2 } from "lucide-react/dist/esm/icons/table-2.mjs";
+export { default as Tablet } from "lucide-react/dist/esm/icons/tablet.mjs";
 export { default as Tag } from "lucide-react/dist/esm/icons/tag.mjs";
 export { default as Tags } from "lucide-react/dist/esm/icons/tags.mjs";
 export { default as Target } from "lucide-react/dist/esm/icons/target.mjs";

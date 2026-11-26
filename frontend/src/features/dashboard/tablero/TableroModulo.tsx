@@ -50,7 +50,7 @@ import { FichaDelResaltado } from "./lector/publicado/FichaDelResaltado";
 import { useInteraccionesEnLaApp } from "./lector/useInteraccionesEnLaApp";
 import { useSalaDeLaVistaPrevia } from "./lector/SalaDeLaVistaPrevia";
 import { VistaPrevia } from "./lector/VistaPrevia";
-import { fijarLaBase } from "./lector/nombreDeLaBase";
+import { fijarLaBase } from "./lector/publicado/nombreDeLaBase";
 import { useCasosDelFiltro } from "./lector/useCasosDelFiltro";
 import { CabeceraDelTablero } from "./envoltura/CabeceraDelTablero";
 import { EntradaDeRecorridos } from "./envoltura/EntradaDeRecorridos";
@@ -230,10 +230,14 @@ export default function TableroModulo() {
     if (seccion === "diseno" && pagina) useSeleccionStore.getState().recordarPagina(pagina.id);
   }, [seccion, pagina]);
 
-  // `foco` de la dirección: un enlace abre el bloque seleccionado, y seleccionar uno lo escribe (con replace).
+  // `foco` de la dirección: un enlace abre el bloque seleccionado, y seleccionar uno lo escribe (con replace). Se lee al
+  // entrar a Diseño, también al volver de otra sección: "Ver en la página" (Armar) llega con la página y el bloque.
   const focoLeido = useRef(false);
   const focoVigente = useRef(foco);
   focoVigente.current = foco;
+  useEffect(() => {
+    if (seccion !== "diseno") focoLeido.current = false;
+  }, [seccion]);
   useEffect(() => {
     if (focoLeido.current || !pagina || seccion !== "diseno") return;
     focoLeido.current = true;
@@ -333,7 +337,7 @@ export default function TableroModulo() {
   const recorridoAbierto = seccion === "recorridos" && documento && pestana !== PESTANA_RECORRIDO_NUEVO ? recorridoElegido(documento, pestana).recorrido : null;
   const enMarco = (seccion === "diseno" && pagina !== null && !vistaPrevia) || (!alcance.vistaPrevia && Boolean(recorridoAbierto?.pasos.length));
 
-  const notices = estadoDeGuardado === "conflicto" ? (
+  const alerta = estadoDeGuardado === "conflicto" ? (
     <Alert
       kind="warn"
       acciones={(
@@ -371,6 +375,15 @@ export default function TableroModulo() {
     >
       <strong>Falta preparar la base.</strong> {errorDeFuente ?? "El estudio todavía no tiene base analítica preparada."}
     </Alert>
+  ) : null;
+  // Explorando el tablero desde una escena: la barra de vuelta va en los avisos, fuera del contenido (K9).
+  const explorando = useRecorridosStore((s) => s.explorando !== null);
+  const conBarraExplorando = seccion === "diseno" && explorando;
+  const notices = alerta || conBarraExplorando ? (
+    <>
+      {alerta}
+      {conBarraExplorando ? <BarraExplorando /> : null}
+    </>
   ) : null;
 
   let cuerpo;
@@ -551,7 +564,6 @@ export default function TableroModulo() {
       notices={notices}
     >
       {cuerpo}
-      {seccion === "diseno" ? <BarraExplorando /> : null}
     </PageFrame>
   );
 }

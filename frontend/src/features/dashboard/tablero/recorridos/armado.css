@@ -12,11 +12,55 @@
   --arm-cab: 48px;
   display: grid;
   grid-template-columns: 280px minmax(0, 1fr) 320px;
+  grid-template-rows: minmax(0, 1fr);
+  grid-template-areas: "guion centro panel";
   gap: var(--pulso-space-3);
   /* El piso es menor que el alto que queda a 1024x600 (unos 396 px): con 400 la vista pasaba 4 px el marco de la
      página y aparecía un tercer desplazamiento junto al del guion y el del panel. */
   height: max(340px, calc(100dvh - var(--tablero-rec-arriba, 220px) - var(--pulso-space-4)));
   min-width: 0;
+}
+
+/* Con la fila de pestañas de los recorridos dentro de la rejilla, como en Diseño (`tablero.css`, `.tablero-zonas`): sobre
+   las tres columnas y, a poca altura, solo sobre el escenario, con el guion y el panel desde arriba. Así Armar y Diseño
+   empiezan sus columnas a la misma altura en las dos alturas de ventana (`navegacion/mismoMarco.contract.test.ts`). */
+.tablero-arm:has(> .tablero-arm-fila) {
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    "fila fila fila"
+    "guion centro panel";
+}
+
+.tablero-arm-fila {
+  grid-area: fila;
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+}
+
+.tablero-arm-fila > .tablero-paginas {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tablero-arm > .tablero-arm-guion {
+  grid-area: guion;
+}
+
+.tablero-arm > .tablero-arm-centro {
+  grid-area: centro;
+}
+
+.tablero-arm > .tablero-arm-panel {
+  grid-area: panel;
+}
+
+@media (max-height: 720px) {
+  .tablero-arm:has(> .tablero-arm-fila) {
+    grid-template-areas:
+      "guion fila panel"
+      "guion centro panel";
+  }
 }
 
 /* --- Tarjetas laterales ------------------------------------------------------------------- */
@@ -563,10 +607,21 @@
 }
 
 .tablero-arm-cuenta {
-  margin: calc(-1 * var(--pulso-space-1)) 0 0;
+  margin: 0;
   color: var(--pulso-text-faint);
   font-size: var(--pulso-type-caption-size);
   font-variant-numeric: tabular-nums;
+}
+
+/* La cuenta y "Ver en la página" en un renglón bajo el plano: el botón al extremo, sin sumar una fila. */
+.tablero-arm-cuenta-fila {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-1) var(--pulso-space-2);
+  min-width: 0;
+  margin-top: calc(-1 * var(--pulso-space-1));
 }
 
 .tablero-arm-aviso {

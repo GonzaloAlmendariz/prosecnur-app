@@ -4,7 +4,8 @@
  * puesto, la vista actual pasa a ser una escena al final del recorrido abierto por última vez, en la composición
  * de partida de su número de bloques. La cifra al lado cuenta sus escenas. Lo confirma la tarjeta `EscenaGrabada`,
  * bajo el botón: la miniatura de la escena, el recorrido de destino (se puede cambiar), "Deshacer" y "Ver recorrido"
- * (K4 de la auditoría del editor). La selección del lienzo se conserva.
+ * (K4 de la auditoría del editor). La selección del lienzo se conserva y una copia de cada bloque grabado viaja del
+ * lienzo a la miniatura de la tarjeta (`editor/guion/viajeAlGuion.ts`, K8).
  *
  * En Diseño los bloques elegidos son la selección del lienzo (uno o varios); en Vista previa, el que llega en `foco`.
  */
@@ -18,6 +19,7 @@ import { useSeleccionStore } from "../estado/useSeleccionStore";
 import { useTableroStore } from "../estado/useTableroStore";
 import type { Filtro, Pagina } from "../modelo/tipos";
 import { useAlcanceTablero } from "../navegacion/useAlcanceTablero";
+import { descartarOrigenes, tomarOrigenes } from "../editor/guion/viajeAlGuion";
 import { destinoDeLaEscena } from "./accionesDeEscenas";
 import { EscenaGrabada, type VistaDeLaMiniatura } from "./EscenaGrabada";
 import { datosDeLaFuente } from "./laminasDePartida";
@@ -62,7 +64,11 @@ export function BotonGrabarPaso({ pagina, filtro, foco, vista }: BotonGrabarPaso
       className="tablero-barra-herramienta tablero-barra-grabar"
       aria-label="Grabar escena"
       ayuda={destino ? `Agregar ${que} como escena de ${destino.nombre}` : `Agregar ${que} como escena de un recorrido nuevo`}
-      onClick={() => void grabarYMostrar(pagina, filtro, ids, datos)}
+      onClick={() => {
+        // La copia se toma antes de grabar: después el lienzo puede volver a dibujarse.
+        tomarOrigenes(ids);
+        if (!grabarYMostrar(pagina, filtro, ids, datos)) descartarOrigenes();
+      }}
     >
       <CircleDot size={15} aria-hidden="true" />
       <span className="tablero-barra-rotulo">Grabar escena</span>

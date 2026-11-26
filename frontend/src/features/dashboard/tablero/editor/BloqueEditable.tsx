@@ -13,16 +13,22 @@
  *   dentro de la celda: los dibuja el lienzo en su capa de pantalla, a la letra de la
  *   interfaz y sin tapar el contenido (`zoom/CapaDePantalla.tsx`). La celda los nombra
  *   con `aria-describedby` y se marca con `data-fuera-de-limite`.
+ * - Si alguna escena lo muestra, lleva su marca de escenas (`EscenasDelBloque`), vecina de la celda en la rejilla. Al
+ *   cambiar su tipo o su pregunta, Diseño avisa en cuántas escenas se ve el cambio (`guion/useAvisoDeBloqueCitado`).
+ * - Al llegar desde "Ver en la página" (Armar) se lleva a la vista dentro del lienzo y late una vez.
  */
 
 import { useDraggable } from "@dnd-kit/core";
-import { useCallback, type CSSProperties, type KeyboardEvent as EventoDeTeclado, type MouseEvent as EventoDeRaton } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTeclado, type MouseEvent as EventoDeRaton } from "react";
 
 import { conModificador } from "../../../../lib/teclado";
 import { componenteDe } from "../bloques/registro";
 import type { CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
 import { ASAS, type Asa } from "../modelo/operaciones";
 import type { Bloque } from "../modelo/tipos";
+import { EscenasDelBloque } from "./EscenasDelBloque";
+import { desplazamientoParaCentrar, tomarLlegada, useLlegadaAlBloque } from "./guion/llegadaAlBloque";
+import { useAvisoDeBloqueCitado } from "./guion/useAvisoDeBloqueCitado";
 import type { PropsDeAsa } from "./useRedimensionar";
 
 export type BloqueEditableProps = {
@@ -61,14 +67,56 @@ function inerte(el: HTMLDivElement | null) {
   el?.setAttribute("inert", "");
 }
 
+/** Lo que dura el latido de llegada: dos vueltas de `--motion-dur-slow` (420 ms) y un margen. */
+const LATIDO_MS = 1000;
+
+/**
+ * Llegada desde "Ver en la página": si el bloque es el pedido, se centra en el área del lienzo (sin mover el cuerpo del
+ * módulo) cuando la escala ya se asentó, y late una vez. Se toma al montar: la llegada siempre abre Diseño de nuevo.
+ */
+function useLlegada(id: string, nodo: { current: HTMLDivElement | null }, movimientoReducido: boolean): boolean {
+  const [latiendo, setLatiendo] = useState(false);
+  useEffect(() => {
+    if (useLlegadaAlBloque.getState().llegada?.bloque !== id) return undefined;
+    let cuadro = 0;
+    let fin = 0;
+    // Dos cuadros: el lienzo mide su área y fija la escala antes de que se mida el bloque. Se toma recién ahí: el modo
+    // estricto monta, desmonta y vuelve a montar, y una llegada tomada en el primer montaje se perdería.
+    cuadro = window.requestAnimationFrame(() => {
+      cuadro = window.requestAnimationFrame(() => {
+        if (!tomarLlegada(id)) return;
+        const el = nodo.current;
+        const area = el?.closest<HTMLElement>(".tablero-lienzo-area");
+        if (el && area) {
+          const a = area.getBoundingClientRect();
+          const c = el.getBoundingClientRect();
+          const top = desplazamientoParaCentrar({ scrollTop: area.scrollTop, clientHeight: area.clientHeight, scrollHeight: area.scrollHeight, top: a.top }, { top: c.top, height: c.height });
+          area.scrollTo({ top, behavior: movimientoReducido ? "auto" : "smooth" });
+        }
+        setLatiendo(true);
+        fin = window.setTimeout(() => setLatiendo(false), LATIDO_MS);
+      });
+    });
+    return () => {
+      window.cancelAnimationFrame(cuadro);
+      window.clearTimeout(fin);
+    };
+  }, [id, nodo, movimientoReducido]);
+  return latiendo;
+}
+
 export function BloqueEditable(props: BloqueEditableProps) {
   const { bloque, carga, contexto, titulo, seleccionado, conAsas, origen, enGrupo, redimensionando, registrar } = props;
   const { setNodeRef, listeners, attributes } = useDraggable({ id: bloque.id, attributes: { roleDescription: "bloque" } });
   const Componente = componenteDe(bloque.tipo);
   const p = bloque.posicion;
+  const nodo = useRef<HTMLDivElement | null>(null);
+  const latiendo = useLlegada(bloque.id, nodo, contexto.movimientoReducido);
+  useAvisoDeBloqueCitado(bloque);
 
   const ref = useCallback(
     (el: HTMLDivElement | null) => {
+      nodo.current = el;
       setNodeRef(el);
       registrar(bloque.id, el);
     },
@@ -108,9 +156,11 @@ export function BloqueEditable(props: BloqueEditableProps) {
     enGrupo ? "is-en-grupo" : "",
     redimensionando ? "is-redimensionando" : "",
     props.editandoTitulo ? "is-editando-titulo" : "",
+    latiendo ? "is-llegada" : "",
   ].filter(Boolean).join(" ");
 
   return (
+    <>
     <div
       ref={ref}
       {...attributes}
@@ -145,5 +195,7 @@ export function BloqueEditable(props: BloqueEditableProps) {
         </span>
       ) : null}
     </div>
+    <EscenasDelBloque bloque={bloque} />
+    </>
   );
 }

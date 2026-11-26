@@ -39,7 +39,6 @@ const PROHIBIDAS = ["api/", "lib/", "components/", "features/dashboard/tablero/e
  * `lector/publicado/nombreDeLaBase.ts`. Es el único archivo fuera de lo publicable que se tolera; el último test lo
  * obliga a borrarse cuando `Cifra.tsx` apunte a la ruta nueva.
  */
-const REEXPORT_PENDIENTE = "features/dashboard/tablero/lector/nombreDeLaBase.ts";
 const UNICO_CON_FETCH = "visor-tablero/origenPaquete.ts";
 
 const sinComentarios = (fuente: string) => fuente.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
@@ -110,7 +109,7 @@ function recorrerDesde(entrada: string, leer: Lector = leerDelDisco): Recorrido 
     const f = cola.pop() as string;
     if (vistos.has(f)) continue;
     vistos.add(f);
-    const motivo = f === REEXPORT_PENDIENTE ? null : motivoDeArchivo(f);
+    const motivo = motivoDeArchivo(f);
     if (motivo) hallazgos.push(`${f}: ${motivo}`);
     if (!/\.tsx?$/.test(f)) continue;
     const fuente = leer(f) ?? "";
@@ -190,10 +189,5 @@ describe("el visor alcanza solo lo publicable", () => {
   it("nada de lo que el visor alcanza es de la app, de un paquete fuera de la lista ni habla con un servidor", () => {
     const { hallazgos } = recorrerDesde("visor-tablero/main.tsx");
     expect(hallazgos, "El visor dibuja cifras publicadas: no importa la app, no calcula y solo origenPaquete usa fetch.").toEqual([]);
-  });
-
-  it("el reexport pendiente sigue haciendo falta: si nadie lo alcanza ya, se borra con su excepción", () => {
-    const { alcanzados } = recorrerDesde("visor-tablero/main.tsx");
-    expect(alcanzados, "Nadie importa ya lector/nombreDeLaBase.ts: bórralo y quita REEXPORT_PENDIENTE.").toContain(REEXPORT_PENDIENTE);
   });
 });

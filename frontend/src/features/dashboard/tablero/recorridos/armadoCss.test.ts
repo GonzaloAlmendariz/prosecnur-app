@@ -57,10 +57,10 @@ describe("hoja de la vista de armado", () => {
     expect(regla(".tablero-arm-escenario-pie")).toMatch(/width:\s*var\(--arm-escenario\)/);
   });
 
-  it("la barra Explorando se centra por márgenes y queda en la escala de capas", () => {
+  it("la barra Explorando va en el flujo, fuera del contenido: no flota sobre la página (K9)", () => {
     const barra = regla(".tablero-rec-explorando", leer("recorridos.css"));
-    expect(barra).not.toMatch(/transform/);
-    expect(barra).toMatch(/margin-inline:\s*auto/);
-    expect(barra).toMatch(/z-index:\s*var\(--pulso-z-flyout\)/);
+    expect(barra, "centinela: se encontró la regla").toMatch(/display:\s*flex/);
+    expect(barra).not.toMatch(/position:\s*(fixed|absolute|sticky)/);
+    expect(barra).not.toMatch(/z-index/);
   });
 });

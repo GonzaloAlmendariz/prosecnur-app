@@ -52,6 +52,7 @@ import { PestanasDeRecorridos } from "./PestanasDeRecorridos";
 import { RecorridosListos } from "./RecorridosListos";
 import { olvidarFicha, useFichaDelEstudio } from "./useFichaDelEstudio";
 import { useRevisionDeRecorridos } from "./useRevisionDeRecorridos";
+import { olvidarVuelta, tomarVuelta } from "./vueltaDeLaPresentacion";
 import "./recorridos.css";
 import { useBasesDeLaVista } from "../estado/useBases";
 import { useFuenteDeEscenasEnVivo } from "../estado/useCargasEnVivo";
@@ -130,6 +131,10 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
     useRecorridosStore.getState().explorar(null);
   }, []);
   useLimpiarLoEnVivo(presentando);
+  // La vuelta a Diseño vale para la presentación que la pidió: cerrada por otro camino, se olvida.
+  useEffect(() => {
+    if (!presentando) olvidarVuelta();
+  }, [presentando]);
   // Otro proyecto o sesión: lo recordado de los recorridos y la ficha del estudio ya no valen.
   useEffect(() => {
     const alCambiar = () => {
@@ -244,22 +249,24 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
 
   let cuerpo;
   if (enLectura && recorrido && recorrido.pasos.length && !enListos) {
-    // La lectura es la del tablero publicado: su barra (volver al tablero y presentar desde la escena a la vista) y el
-    // texto sin "Explorar el tablero", que queda en Presentar y en el armado (inventario a tres bandas, A2).
+    // La lectura es la del tablero publicado: su barra (volver al tablero) y el texto sin "Explorar el tablero", que queda
+    // en Presentar y en el armado (inventario a tres bandas, A2). "Presentar" no se repite en la barra de la lectura: es
+    // una posición del control de modo y parte de la escena a la vista, que se escribe en `foco` al leer.
     const desde = Math.max(0, indice);
     cuerpo = (
       <div ref={lectura} className="tb-env-recorrido-abierto" {...atributosDeTema(documento.tema)}>
-        <BarraDelRecorrido
-          alVolver={() => navigate(`${pathname}${conVistaPreviaTablero(conNivel("", "seccion", "diseno"), true)}`)}
-          alPresentar={() => ir({ pestana: recorrido.id, foco: recorrido.pasos[enLaLectura.current ?? desde]?.id ?? null, presentar: true })}
-        />
+        <BarraDelRecorrido alVolver={() => navigate(`${pathname}${conVistaPreviaTablero(conNivel("", "seccion", "diseno"), true)}`)} />
         <LecturaPorLaminas
           recorrido={recorrido}
           escenas={escenas ?? undefined}
           movimientoReducido={movimientoReducido}
           desde={desde}
           alActiva={(i) => {
+            if (enLaLectura.current === i) return;
             enLaLectura.current = i;
+            // La escena a la vista queda en la dirección: "Presentar" del control de modo parte de ella.
+            const id = recorrido.pasos[i]?.id;
+            if (id) ir({ pestana: recorrido.id, foco: id });
           }}
         />
       </div>
@@ -281,14 +288,18 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
       }
       return "";
     };
+    // La fila de pestañas va dentro de la rejilla del armado, como la de las páginas en Diseño (mismo marco).
+    const pestanas = (
+      <PestanasDeRecorridos
+        tablero={documento}
+        recorrido={recorrido}
+        onRecorrido={(id) => ir({ pestana: id, foco: null }, false)}
+        onNuevo={() => ir({ pestana: PESTANA_RECORRIDO_NUEVO, foco: null }, false)}
+      />
+    );
     cuerpo = (
       <>
-        <PestanasDeRecorridos
-          tablero={documento}
-          recorrido={recorrido}
-          onRecorrido={(id) => ir({ pestana: id, foco: null }, false)}
-          onNuevo={() => ir({ pestana: PESTANA_RECORRIDO_NUEVO, foco: null }, false)}
-        />
+        {escenas ? null : pestanas}
         {retirado ? <p className="tablero-diseno-aviso" role="status">El recorrido del enlace ya no existe en el tablero; se abrió el primero.</p> : null}
         {!retirado && sinEscena ? <p className="tablero-diseno-aviso" role="status">{`La escena del enlace ya no existe en el recorrido; se abrió la escena ${indice + 1}.`}</p> : null}
         {escenas ? (
@@ -297,6 +308,7 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
             paso={paso}
             fuente={escenas}
             conPestanas={documento.recorridos.length > 1}
+            fila={pestanas}
             alElegir={(id) => ir({ pestana: recorrido.id, foco: id })}
             alMover={(id, hacia) => moverEscenaA(recorrido.id, id, hacia)}
             alDuplicar={() => {
@@ -329,7 +341,12 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
               desde={Math.max(0, indice)}
               movimientoReducido={movimientoReducido}
               escenas={escenas ?? undefined}
-              alSalir={(i) => ir({ pestana: recorrido.id, foco: recorrido.pasos[i]?.id ?? null, presentar: false })}
+              alSalir={(i) => {
+                // Empezó en Diseño: se vuelve a Diseño, como de "Explorar el tablero".
+                const vuelta = tomarVuelta();
+                if (vuelta) navigate(vuelta, { replace: true });
+                else ir({ pestana: recorrido.id, foco: recorrido.pasos[i]?.id ?? null, presentar: false });
+              }}
               alCambiar={(i) => {
                 const id = recorrido.pasos[i]?.id;
                 if (id) useRecorridosStore.getState().recordarLamina(recorrido.id, id);

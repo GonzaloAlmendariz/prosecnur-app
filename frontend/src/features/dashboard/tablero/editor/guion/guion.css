@@ -1,0 +1,143 @@
+/* Del bloque a la escena y de vuelta (auditoría del editor, T8: K2, K8 y K10). Solo tokens de la casa.
+ *
+ * - La marca de escenas de un bloque en el lienzo (`EscenasDelBloque`): fina, sin número, sobre el borde superior del
+ *   bloque hacia la derecha. Vive en la página a escala y se dibuja a la medida de la interfaz con `--tablero-escala`,
+ *   como las asas.
+ * - La llegada desde "Ver en la página": el bloque late una vez con un anillo que se cierra sobre su borde.
+ * - La copia del bloque que viaja a la escena grabada (`viajeAlGuion.ts`): una capa fija, sin eventos.
+ *
+ * Tiempos: la marca y el latido son gestos de la interfaz (`--motion-dur-*`); el viaje cambia de superficie y lo anima
+ * `viajeAlGuion.ts` con `--motion-recorrido`. Con movimiento reducido el latido queda en un anillo que se apaga y no
+ * viaja nada. */
+
+/* --- Marca de escenas -------------------------------------------------------------------- */
+
+.tablero-celda-escenas {
+  /* 16 px centrados sobre el borde: 8 px caen en el relleno superior del bloque, antes de la primera línea del título,
+     y 8 px en el hueco con el bloque de arriba. */
+  --escenas-marca: 16px;
+  position: relative;
+  /* Bajo las asas del bloque elegido, sobre el contenido de los vecinos. */
+  z-index: 1;
+  align-self: start;
+  justify-self: end;
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  width: var(--escenas-marca);
+  height: var(--escenas-marca);
+  min-width: 0;
+  min-height: 0;
+  line-height: 0;
+  /* Lejos del asa de la esquina (agarre de 20 px sobre el arco). */
+  margin: 0 calc(32px / var(--tablero-escala, 1)) 0 0;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--pulso-surface);
+  box-shadow:
+    0 0 0 1px var(--pulso-border-strong),
+    0 1px 2px color-mix(in srgb, var(--pulso-text) 14%, transparent);
+  color: var(--module-accent, var(--pulso-primary));
+  cursor: pointer;
+  /* A la medida de la interfaz y con su centro sobre el borde superior del bloque. */
+  transform-origin: 100% 0;
+  scale: calc(1 / var(--tablero-escala, 1));
+  translate: 0 calc(var(--escenas-marca) / -2 / var(--tablero-escala, 1));
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+@media (hover: hover) {
+  .tablero-celda-escenas:hover {
+    background: var(--module-accent-soft, var(--pulso-primary-soft));
+    box-shadow:
+      0 0 0 1px var(--module-accent, var(--pulso-primary)),
+      0 1px 2px color-mix(in srgb, var(--pulso-text) 14%, transparent);
+  }
+}
+
+.tablero-celda-escenas:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.tablero-celda-escenas[aria-expanded="true"] {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+/* Durante un gesto o la vista previa de Acomodar las celdas se mueven y la marca no las sigue. */
+.tablero-lienzo-rejilla:is(.is-arrastrando, .is-previa-acomodo) .tablero-celda-escenas {
+  visibility: hidden;
+}
+
+/* --- Llegada desde "Ver en la página" ------------------------------------------------------ */
+
+.tablero-celda.is-llegada::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  border-radius: inherit;
+  box-shadow: 0 0 0 calc(3px / var(--tablero-escala, 1)) var(--module-accent, var(--pulso-primary));
+  pointer-events: none;
+  animation: tablero-llegada var(--motion-dur-slow) var(--motion-ease-out) 2 both;
+}
+
+@keyframes tablero-llegada {
+  0% {
+    opacity: 0;
+    transform: scale(1.04);
+  }
+
+  45% {
+    opacity: 1;
+  }
+
+  100% {
+    opacity: 0;
+    transform: scale(1);
+  }
+}
+
+/* --- Copia que viaja a la escena grabada ---------------------------------------------------- */
+
+.tablero-viaje {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: calc(var(--pulso-z-flyout) + 1);
+  overflow: hidden;
+  border-radius: var(--pulso-radius-card);
+  box-shadow: var(--pulso-shadow-popover);
+  transform-origin: 0 0;
+  pointer-events: none;
+}
+
+.tablero-viaje-pagina {
+  display: flex;
+  width: 100%;
+  height: 100%;
+}
+
+.tablero-viaje-pagina > .tb-bloque {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-celda-escenas {
+    transition: none;
+  }
+
+  .tablero-celda.is-llegada::after {
+    transform: none;
+    animation-name: pulso-mov-aparece;
+    animation-direction: reverse;
+    animation-iteration-count: 1;
+    animation-duration: var(--motion-dur-slow);
+  }
+
+  .tablero-viaje {
+    display: none;
+  }
+}

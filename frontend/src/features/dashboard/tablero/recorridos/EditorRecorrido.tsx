@@ -7,9 +7,13 @@
  * El editor edita la ESCENA (`modelo/operacionesDeEscenas.ts`): nada de lo que guarda una escena se pierde al
  * editarla. Ocupa el alto de la ventana desde donde empieza; el guion y el panel desplazan por dentro y el escenario
  * se ajusta a su zona, nunca queda debajo del panel.
+ *
+ * La fila de pestañas de los recorridos (`fila`) va dentro de la rejilla, como la de las páginas en Diseño: sobre las
+ * tres columnas y, a poca altura, solo sobre el escenario (`armado.css`). El panel de la pestaña es el escenario, como
+ * en Diseño lo es el lienzo.
  */
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { Play } from "../../../../vendor/lucide-react";
@@ -45,6 +49,8 @@ export type EditorRecorridoProps = {
   alExplorar: () => void;
   /** Sin la impresión ni el patrón (el arnés de desarrollo, que no tiene enrutador de la app). */
   sinHerramientas?: boolean;
+  /** La fila de pestañas de los recorridos: va en la rejilla para que las columnas empiecen donde en Diseño. */
+  fila?: ReactNode;
 };
 
 export function EditorRecorrido(p: EditorRecorridoProps) {
@@ -67,16 +73,15 @@ export function EditorRecorrido(p: EditorRecorridoProps) {
   return (
     <div ref={marco} className="tablero-rec-marco" style={arriba !== null ? ({ "--tablero-rec-arriba": `${arriba}px` } as CSSProperties) : undefined}>
       <ProveedorDeArmado fuente={p.fuente} recorrido={recorrido} paso={paso} enunciados={c.enunciados}>
-        <div
-          className="tablero-arm"
-          id={ID_PANEL_RECORRIDO}
-          role={p.conPestanas ? "tabpanel" : undefined}
-          aria-labelledby={p.conPestanas ? idDePestanaDeRecorrido(recorrido.id) : undefined}
-          data-qa-geometry-group="tablero/armado"
-          data-qa-geometry-contract="intrinsic"
-        >
+        <div className="tablero-arm" data-qa-geometry-group="tablero/armado" data-qa-geometry-contract="intrinsic">
+          {p.fila ? <div className="tablero-arm-fila">{p.fila}</div> : null}
           <GuionDeEscenas alElegir={p.alElegir} alMover={p.alMover} alDuplicar={p.alDuplicar} alBorrar={p.alBorrar} alNueva={p.alNueva} />
-          <div className="tablero-arm-centro">
+          <div
+            className="tablero-arm-centro"
+            id={ID_PANEL_RECORRIDO}
+            role={p.conPestanas ? "tabpanel" : undefined}
+            aria-labelledby={p.conPestanas ? idDePestanaDeRecorrido(recorrido.id) : undefined}
+          >
             <header className="tablero-arm-cab">
               <SelectorDeEstilo recorrido={recorrido} alCambiar={(e) => estiloRecorrido(recorrido.id, e)} />
               <span className="tablero-arm-cab-acciones">
