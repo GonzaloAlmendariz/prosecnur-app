@@ -1,6 +1,7 @@
 # ADR 0152: El informe Word sale por defecto en el formato Original de Pulso
 
-- **Estado**: Propuesto (cuatro decisiones de contenido pendientes de confirmar, abajo)
+- **Estado**: Aceptado
+- **Ratificado**: 2026-11-26 (Gonzalo: "Sí, confírmalas")
 - **Ámbito**: Procesamiento › Gráficos, Word del motor (`reporte_word_*.R`) y selector de Documento
 - **Fecha**: 2026-11-26
 - **Implementación**: commit `603252aea` (formato) y `f135b1681` (figuras de las pautas)
@@ -31,7 +32,7 @@ anterior quede como opción con el nombre "Moderno".
 4. Las figuras de ejemplo de las pautas usan cifras ficticias y fijas, no resultados del estudio, y van centradas
    (título, gráfico, recuadros, leyenda y base sobre el mismo eje).
 
-## Decisiones de contenido por confirmar
+## Decisiones de contenido
 
 - Si el plan no tiene un capítulo de Metodología, el Word abre uno antes de los resultados y las pautas son su
   apartado.
