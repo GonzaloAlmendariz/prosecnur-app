@@ -12,7 +12,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { apiTableroGeo, ErrorDeTerritorio } from "../../../../api/dashboardTablero";
-import type { GeoDelTablero } from "../modelo/geo";
+import { normalizarSugeridas, type CodigoSugerido, type GeoDelTablero } from "../modelo/geo";
 import { causaDeTerritorio } from "./causaDeError";
 import type { Pagina, Tablero, Territorio } from "../modelo/tipos";
 
@@ -50,6 +50,16 @@ export function olvidarGeo(): void {
 export function causaDelMapa(e: unknown): string {
   if (e instanceof ErrorDeTerritorio) return causaDeTerritorio(e.motivo, e.detalles) ?? e.message;
   return e instanceof Error && e.message ? e.message : "No se pudo leer el mapa.";
+}
+
+/** ¿El motor no arma el mapa solo porque ninguna opción tiene código todavía? Ahí no es un error: faltan los códigos. */
+export function faltanTodosLosCodigos(e: unknown): boolean {
+  return e instanceof ErrorDeTerritorio && e.motivo === "sin_cartografia" && Array.isArray(e.detalles.ubigeos) && e.detalles.ubigeos.length === 0;
+}
+
+/** Códigos que el motor propone por nombre cuando no arma el mapa (detalle del 409 de `/geo`). */
+export function sugeridasDelError(e: unknown): CodigoSugerido[] {
+  return e instanceof ErrorDeTerritorio ? normalizarSugeridas(e.detalles.sugeridas) : [];
 }
 
 /** ¿La página tiene un mapa? Solo entonces la vista pide los contornos. */

@@ -169,10 +169,12 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
 #'
 #' @param fuente Fuente del tablero (base analítica activa).
 #' @param territorio `documento$territorio` ya normalizado, o NULL.
+#' @param sugerir Con TRUE (`GET /geo`), `sugeridas`: el ubigeo propuesto por nombre para las
+#'   opciones sin código (dashboard_tablero_geo_sugerencias.R), también en el detalle del 409.
 #' @return `list(variable, nivel, emparejadas = [{codigo, etiqueta, ubigeo}], sin_area =
-#'   [{codigo, etiqueta, ubigeo, motivo}], avisos)`.
+#'   [{codigo, etiqueta, ubigeo, motivo}], avisos, sugeridas)`.
 #' @keywords internal
-.tablero_geo_emparejar <- function(fuente, territorio) {
+.tablero_geo_emparejar <- function(fuente, territorio, sugerir = FALSE) {
   if (is.null(territorio)) {
     .tablero_geo_error(409, "El tablero no declara su variable territorial: el mapa necesita la variable, su nivel y el ubigeo de cada categoría (Datos, Territorio).",
                        motivo = "sin_territorio")
@@ -205,6 +207,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
                        motivo = "ubigeo", nivel = nivel, ubigeos = as.list(fuera))
   }
   catalogo <- .tablero_geo_catalogo(nivel)
+  sugeridas <- if (sugerir) .tablero_geo_sugeridas(fuente, var, nivel, amb_cod) else list()
   emparejadas <- list(); sin_area <- list()
   for (cod in codigos) {
     j <- match(cod, amb_cod)
@@ -220,7 +223,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
     .tablero_geo_error(409, sprintf("Ninguna categoría de '%s' tiene un área que dibujar en el nivel %s: la cartografía del repositorio no cubre sus ubigeos.",
                                     var, nivel),
                        motivo = "sin_cartografia", variable = var, nivel = nivel,
-                       ubigeos = as.list(unique(amb_ubi)))
+                       ubigeos = as.list(unique(amb_ubi)), sugeridas = sugeridas)
   }
   avisos <- list()
   sin_ubigeo <- Filter(function(x) identical(x$motivo, "sin_ubigeo"), sin_area)
@@ -240,7 +243,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
                         if (length(ubis) == 1L) "1 área" else sprintf("%d áreas", length(ubis)), nivel, paste(ubis, collapse = ", ")),
       ubigeos = as.list(ubis), codigos = as.list(vapply(sin_poligono, `[[`, "", "codigo")))
   }
-  list(variable = var, nivel = nivel, emparejadas = emparejadas, sin_area = sin_area, avisos = avisos)
+  list(variable = var, nivel = nivel, emparejadas = emparejadas, sin_area = sin_area, avisos = avisos, sugeridas = sugeridas)
 }
 
 # --- Geometría para dibujar ------------------------------------------------------------------
@@ -274,10 +277,11 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
 #' tocan la vista (la caja de las áreas del estudio con un margen). En un nivel
 #' más grueso que el declarado, un área es del estudio si contiene alguna.
 #' @param nivel NULL (el declarado) o uno de `names(TABLERO_NIVELES_TERRITORIO)`.
+#' @param sugerir Con TRUE (`GET /geo`) el territorio trae `sugeridas`; el paquete no las lleva.
 #' @return `list(nivel, procedencia, vista, areas, territorio, avisos)` (forma de la sección 12 del contrato).
 #' @keywords internal
-.tablero_geo_mapa <- function(fuente, territorio, nivel = NULL) {
-  emp <- .tablero_geo_emparejar(fuente, territorio)
+.tablero_geo_mapa <- function(fuente, territorio, nivel = NULL, sugerir = TRUE) {
+  emp <- .tablero_geo_emparejar(fuente, territorio, sugerir = sugerir)
   nivel <- nivel %||% emp$nivel
   if (!(is.character(nivel) && length(nivel) == 1L && nivel %in% names(TABLERO_NIVELES_TERRITORIO))) {
     .tablero_geo_error(400, "El nivel del mapa debe ser departamento, provincia o distrito.", motivo = "nivel",
@@ -323,8 +327,9 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
        procedencia = list(fuente = fuente_geo$fuente, licencia = fuente_geo$licencia, archivo = fuente_geo$archivo),
        vista = round(vista, decimales),
        areas = areas,
-       territorio = list(variable = emp$variable, nivel = emp$nivel,
-                         emparejadas = emp$emparejadas, sin_area = emp$sin_area),
+       territorio = c(list(variable = emp$variable, nivel = emp$nivel, emparejadas = emp$emparejadas, sin_area = emp$sin_area),
+                      # Lo que el editor propone por nombre; el paquete no lo lleva.
+                      if (sugerir) list(sugeridas = emp$sugeridas)),
        avisos = emp$avisos)
 }
 
@@ -457,5 +462,5 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
   if (is.null(documento$territorio)) return(NULL)
   hay_mapa <- any(vapply(unlist(lapply(documento$paginas, `[[`, "bloques"), recursive = FALSE), .tablero_geo_es_mapa, logical(1)))
   if (!hay_mapa) return(NULL)
-  .tablero_geo_mapa(fuente, documento$territorio)
+  .tablero_geo_mapa(fuente, documento$territorio, sugerir = FALSE)
 }

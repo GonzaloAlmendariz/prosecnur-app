@@ -86,8 +86,9 @@ describe("Datos > Territorio", () => {
     poner({ ...tableroVacio(), revision: 1, territorio: { default: { variable: "dist", nivel: "distrito", ambitos: [] } } });
     geo.mockRejectedValue(new ErrorDeTerritorio("Ninguna categoría de 'dist' tiene un área que dibujar", "sin_cartografia", { motivo: "sin_cartografia", variable: "dist", ubigeos: [] }));
     await pintar();
-    expect(host.textContent).toContain("No se puede armar el mapa.");
-    expect(host.textContent).toContain("Ninguna opción de la pregunta territorial tiene su código de área.");
+    // El aviso habla de las que faltan, no de "ninguna" (prueba con un estudio real, 2026-11-26).
+    expect(host.textContent).toContain("2 opciones sin área: Ate y San Juan de Lurigancho");
+    expect(host.textContent).not.toContain("Ninguna");
     expect(host.textContent).not.toContain("cartografía disponible");
     const campo = (nombre: string) => host.querySelector<HTMLInputElement>(`input[aria-label='Código del área de ${nombre}']`)!;
     const escribir = (nombre: string, v: string) => act(() => {
@@ -100,8 +101,49 @@ describe("Datos > Territorio", () => {
     // El guardado no ha vuelto (el simulacro nunca responde): el aviso de antes ya no vale para lo escrito.
     await pintar();
     expect(host.textContent).toContain("2 de 2 con área");
-    expect(host.textContent).not.toContain("No se puede armar el mapa.");
+    expect(host.textContent).not.toContain("opciones sin área");
     expect(host.textContent).toContain("Calculando");
+  });
+
+  it("propone el código de cada departamento por su nombre; se usa con un clic y el extranjero queda sin área sin bloquear el resto", async () => {
+    const nacimiento: VariableDeFuente = {
+      ...distrito, variable: "nac", etiqueta: "Lugar de nacimiento", lista: "lugar_nacimiento",
+      opciones: [{ codigo: "1", etiqueta: "Amazonas" }, { codigo: "2", etiqueta: "Áncash" }, { codigo: "7", etiqueta: "Callao" }, { codigo: "15", etiqueta: "Lima" }, { codigo: "99", etiqueta: "En el extranjero" }],
+    };
+    const conNacimiento: FuenteDelTablero = { ...fuente, variables: [nacimiento] };
+    poner({ ...tableroVacio(), revision: 1, territorio: { default: { variable: "nac", nivel: "departamento", ambitos: [] } } });
+    const sugeridas = [{ codigo: "1", ubigeo: "01", nombre: "AMAZONAS" }, { codigo: "2", ubigeo: "02", nombre: "ANCASH" }, { codigo: "7", ubigeo: "07", nombre: "CALLAO" }, { codigo: "15", ubigeo: "15", nombre: "LIMA" }];
+    geo.mockRejectedValue(new ErrorDeTerritorio("Ninguna categoría", "sin_cartografia", { motivo: "sin_cartografia", variable: "nac", ubigeos: [], sugeridas }));
+    await act(async () => root.render(<PestanaTerritorio tablero={useTableroStore.getState().documento!} fuente={conNacimiento} />));
+    expect(host.textContent).toContain("0 de 5 con área");
+    expect(host.textContent).toContain("5 opciones sin área: Amazonas, Áncash, Callao y 2 más");
+    expect(host.textContent).not.toContain("Ninguna");
+    // Cada fila dice su propuesta; nada se guarda hasta confirmarla.
+    expect(host.textContent).toContain("Código sugerido: 15");
+    expect(useTableroStore.getState().documento?.territorio.default?.ambitos).toEqual([]);
+    const usar = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Usar los códigos sugeridos"));
+    expect(usar).toBeDefined();
+    await act(async () => usar!.click());
+    expect(useTableroStore.getState().documento?.territorio.default?.ambitos).toEqual([
+      { codigo: "1", ubigeo: "01" }, { codigo: "2", ubigeo: "02" }, { codigo: "7", ubigeo: "07" }, { codigo: "15", ubigeo: "15" },
+    ]);
+    // Con lo guardado el motor arma el mapa: el aviso nombra la que falta.
+    const guardado = useTableroStore.getState().documento!;
+    geo.mockResolvedValue({
+      nivel: "departamento", procedencia: null, vista: null, avisos: [{ codigo: "categorias_sin_area", mensaje: "x" }],
+      areas: [{ ubigeo: "15", nombre: "Lima", estudio: true, codigo: "15", contorno: "limite", centro: null, anillos: [] }],
+      territorio: {
+        variable: "nac", nivel: "departamento", sugeridas: [],
+        emparejadas: sugeridas.map((x) => ({ codigo: x.codigo, etiqueta: null, ubigeo: x.ubigeo })),
+        sin_area: [{ codigo: "99", etiqueta: "En el extranjero", ubigeo: null, motivo: "sin_ubigeo" }],
+      },
+    });
+    useTableroStore.setState({ guardado });
+    await act(async () => root.render(<PestanaTerritorio tablero={guardado} fuente={conNacimiento} />));
+    await act(async () => undefined);
+    expect(host.textContent).toContain("4 de 5 con área");
+    expect(host.textContent).toContain("1 opción sin área: En el extranjero");
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent?.includes("Usar los códigos sugeridos"))).toBe(false);
   });
 
   it("dice por qué el motor no puede armar el mapa", () => {

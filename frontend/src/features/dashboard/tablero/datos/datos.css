@@ -492,6 +492,20 @@ input.tablero-datos-rotulo.is-sugerido {
   margin-top: var(--pulso-space-3);
 }
 
+/* Las opciones sin área, con el botón que usa los códigos sugeridos al final de la misma línea. */
+.tablero-territorio-faltan {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.tablero-territorio-faltan > strong {
+  flex: 1 1 260px;
+  min-width: 0;
+}
+
 .tablero-territorio-areas {
   display: flex;
   flex-direction: column;

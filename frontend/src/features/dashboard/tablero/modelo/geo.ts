@@ -26,6 +26,9 @@ export type MotivoSinArea = "sin_ubigeo" | "sin_poligono" | "otro";
 
 export type CategoriaSinArea = { codigo: string; etiqueta: string | null; ubigeo: string | null; motivo: MotivoSinArea };
 
+/** Código de área que el motor propone para una opción por su nombre (`dashboard_tablero_geo_sugerencias.R`). */
+export type CodigoSugerido = { codigo: string; ubigeo: string; nombre: string };
+
 export type GeoDelTablero = {
   nivel: NivelTerritorio;
   procedencia: { fuente: string; licencia: string } | null;
@@ -36,6 +39,8 @@ export type GeoDelTablero = {
     nivel: NivelTerritorio;
     emparejadas: { codigo: string; etiqueta: string | null; ubigeo: string }[];
     sin_area: CategoriaSinArea[];
+    /** Propuestas por nombre para las opciones sin código; se usan solo si el analista las confirma. */
+    sugeridas: CodigoSugerido[];
   } | null;
   avisos: { codigo: string; mensaje: string }[];
 };
@@ -150,6 +155,7 @@ export function normalizarGeo(body: unknown): GeoDelTablero {
           const m = texto(e.motivo);
           return [{ codigo, etiqueta: texto(e.etiqueta), ubigeo: texto(e.ubigeo), motivo: m === "sin_ubigeo" || m === "sin_poligono" ? m : "otro" }];
         }),
+        sugeridas: normalizarSugeridas(t.sugeridas),
       };
     }
   }
@@ -159,6 +165,42 @@ export function normalizarGeo(body: unknown): GeoDelTablero {
     return mensaje ? [{ codigo: texto(a.codigo) ?? "aviso", mensaje }] : [];
   });
   return { nivel, procedencia, vista: v.length === 4 ? [v[0], v[1], v[2], v[3]] : null, areas, territorio, avisos };
+}
+
+/**
+ * Propuestas de código por nombre, de `territorio.sugeridas` de `/geo` o del detalle del 409 cuando ninguna opción
+ * tiene código. Una propuesta sin código de opción o sin ubigeo no se lee.
+ */
+export function normalizarSugeridas(x: unknown): CodigoSugerido[] {
+  return lista(x).flatMap((e) => {
+    if (!esObjeto(e)) return [];
+    const codigo = texto(e.codigo);
+    const ubigeo = texto(e.ubigeo);
+    return codigo && ubigeo ? [{ codigo, ubigeo, nombre: texto(e.nombre) ?? ubigeo }] : [];
+  });
+}
+
+/** Las propuestas que se pueden usar: de opciones que no tienen código y con los dígitos del nivel. */
+export function sugeridasPorUsar(
+  sugeridas: readonly CodigoSugerido[],
+  ambitos: readonly { codigo: string }[],
+  nivel: NivelTerritorio,
+): CodigoSugerido[] {
+  const conCodigo = new Set(ambitos.map((a) => a.codigo));
+  return sugeridas.filter((s) => !conCodigo.has(s.codigo) && ubigeoValido(s.ubigeo, nivel));
+}
+
+/** Cuántos nombres se listan en el aviso de opciones sin área antes de decir cuántas más. */
+const NOMBRES_EN_EL_AVISO = 3;
+
+/** "1 opción sin área: En el extranjero"; con muchas, las primeras y cuántas más. `null` si no falta ninguna. */
+export function resumenDeOpcionesSinArea(nombres: readonly string[]): string | null {
+  const n = nombres.length;
+  if (!n) return null;
+  const cabeza = `${n} ${n === 1 ? "opción" : "opciones"} sin área`;
+  if (n === 1) return `${cabeza}: ${nombres[0]}`;
+  if (n <= NOMBRES_EN_EL_AVISO + 1) return `${cabeza}: ${nombres.slice(0, -1).join(", ")} y ${nombres[n - 1]}`;
+  return `${cabeza}: ${nombres.slice(0, NOMBRES_EN_EL_AVISO).join(", ")} y ${n - NOMBRES_EN_EL_AVISO} más`;
 }
 
 /** Por qué una categoría no tiene área, en llano. */

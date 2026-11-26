@@ -17,10 +17,21 @@ import { SelectorDePregunta } from "../editor/controles/SelectorDePregunta";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { LoadingBlock } from "../../../../components/States";
-import { Map as IconoMapa, MapPin, X } from "../../../../vendor/lucide-react";
-import { causaDelMapa, claveDelTerritorio, pedirGeo } from "../estado/geoDelTablero";
+import { Map as IconoMapa, MapPin, Wand2, X } from "../../../../vendor/lucide-react";
+import { causaDelMapa, claveDelTerritorio, faltanTodosLosCodigos, pedirGeo, sugeridasDelError } from "../estado/geoDelTablero";
 import { useTableroStore } from "../estado/useTableroStore";
-import { causaSinArea, DIGITOS_DEL_NIVEL, NOMBRE_DEL_NIVEL, nivelPorOpciones, nombreDeLugar, ubigeoValido, type GeoDelTablero } from "../modelo/geo";
+import {
+  causaSinArea,
+  DIGITOS_DEL_NIVEL,
+  NOMBRE_DEL_NIVEL,
+  nivelPorOpciones,
+  nombreDeLugar,
+  resumenDeOpcionesSinArea,
+  sugeridasPorUsar,
+  ubigeoValido,
+  type CodigoSugerido,
+  type GeoDelTablero,
+} from "../modelo/geo";
 import { declararTerritorio, emparejarArea } from "../modelo/operaciones";
 import { NIVELES_TERRITORIO, type FuenteDelTablero, type NivelTerritorio, type Tablero, type VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
@@ -31,7 +42,8 @@ type CargaDelMapa =
   | { estado: "sin" }
   | { estado: "cargando" }
   | { estado: "listo"; geo: GeoDelTablero }
-  | { estado: "error"; mensaje: string };
+  // `sinCodigos`: el motor no arma el mapa solo porque ninguna opción tiene código; lo dice el aviso de las que faltan.
+  | { estado: "error"; mensaje: string; sinCodigos: boolean; sugeridas: CodigoSugerido[] };
 
 export { causaDelMapa };
 
@@ -57,10 +69,13 @@ function textoDeEstado(
   nivel: NivelTerritorio,
   guardado: string | null,
   carga: CargaDelMapa,
+  sugerido: CodigoSugerido | undefined,
 ): { texto: string; tono: "bien" | "falta" | "neutro" } {
   if (borrador !== undefined && borrador !== "" && !ubigeoValido(borrador, nivel)) {
     return { texto: `El código tiene ${DIGITOS_DEL_NIVEL[nivel]} dígitos en ${NOMBRE_DEL_NIVEL[nivel].toLowerCase()}`, tono: "falta" };
   }
+  // Sin código la fila dice el que se propone por su nombre, si hay uno; si no, lo que le falta.
+  if (!guardado && (borrador === undefined || borrador === "") && sugerido) return { texto: `Código sugerido: ${sugerido.ubigeo}`, tono: "neutro" };
   // Sin código la fila ya sabe lo que le falta, se haya leído el mapa o no.
   if (carga.estado !== "listo") {
     if (!guardado) return { texto: "Sin área: falta su código", tono: "falta" };
@@ -102,7 +117,9 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
     setLeida({ clave: claveGuardada, carga: { estado: "cargando" } });
     pedirGeo(territorioGuardado, base).then(
       (geo) => { if (vigente) setLeida({ clave: claveGuardada, carga: { estado: "listo", geo } }); },
-      (e: unknown) => { if (vigente) setLeida({ clave: claveGuardada, carga: { estado: "error", mensaje: causaDelMapa(e) } }); },
+      (e: unknown) => {
+        if (vigente) setLeida({ clave: claveGuardada, carga: { estado: "error", mensaje: causaDelMapa(e), sinCodigos: faltanTodosLosCodigos(e), sugeridas: sugeridasDelError(e) } });
+      },
     );
     return () => { vigente = false; };
   }, [claveGuardada]);
@@ -114,6 +131,20 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
   const nivel: NivelTerritorio = terr?.nivel ?? "distrito";
   const sugerencias = carga.estado === "listo" ? carga.geo.areas.filter((a) => !a.estudio) : [];
   const conArea = terr ? pregunta?.opciones.filter((o) => terr.ambitos.some((a) => a.codigo === o.codigo)).length ?? 0 : 0;
+  // Las opciones sin área: sin código o, leído el mapa, con un código sin contorno.
+  const sinPoligono = new Set(carga.estado === "listo" ? carga.geo.territorio?.sin_area.map((x) => x.codigo) ?? [] : []);
+  const opcionesSinArea = terr && pregunta
+    ? pregunta.opciones.filter((o) => !terr.ambitos.some((a) => a.codigo === o.codigo) || sinPoligono.has(o.codigo)).map((o) => o.etiqueta || o.codigo)
+    : [];
+  const resumenSinArea = resumenDeOpcionesSinArea(opcionesSinArea);
+  // Propuestas por nombre del motor, solo para las opciones que siguen sin código; se usan con un clic.
+  const propuestas = carga.estado === "listo" ? carga.geo.territorio?.sugeridas ?? [] : carga.estado === "error" ? carga.sugeridas : [];
+  const porUsar = terr ? sugeridasPorUsar(propuestas, terr.ambitos, nivel).filter((p) => !borradores[p.codigo]) : [];
+  const sugeridaDe = new Map(porUsar.map((p) => [p.codigo, p]));
+  const usarSugeridas = () => {
+    setBorradores({});
+    editarDocumento((d) => porUsar.reduce((t, p) => emparejarArea(t, base, p.codigo, p.ubigeo), d));
+  };
 
   const escribir = (codigo: string, valor: string) => {
     const limpio = valor.replace(/\s+/g, "");
@@ -160,7 +191,20 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
 
       {terr && pregunta ? (
         <SeccionDeHoja titulo="Áreas" icono={IconoMapa} cuenta={`${conArea} de ${pregunta.opciones.length} con área`}>
-          {carga.estado === "error" ? <Alert kind="warn"><strong>No se puede armar el mapa.</strong> {carga.mensaje}</Alert> : null}
+          {carga.estado === "error" && !carga.sinCodigos ? <Alert kind="warn"><strong>No se puede armar el mapa.</strong> {carga.mensaje}</Alert> : null}
+          {resumenSinArea ? (
+            <Alert kind={conArea ? "info" : "warn"}>
+              <span className="tablero-territorio-faltan">
+                <strong>{`${resumenSinArea}.`}</strong>
+                {porUsar.length ? (
+                  <PulsoButton variant="secondary" size="sm" onClick={usarSugeridas}>
+                    <Wand2 size={14} aria-hidden="true" />
+                    {`Usar los códigos sugeridos (${porUsar.length})`}
+                  </PulsoButton>
+                ) : null}
+              </span>
+            </Alert>
+          ) : null}
           {/* Las opciones sin área ya lo dicen en su fila; los demás avisos del motor van aquí. */}
           {carga.estado === "listo" && avisosAparte(carga.geo).length ? (
             <Alert kind="info">{avisosAparte(carga.geo).map((a) => <span key={a.codigo} className="tablero-aviso-plantilla">{a.mensaje}</span>)}</Alert>
@@ -170,7 +214,7 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
             {pregunta.opciones.map((o) => {
               const ubigeo = terr.ambitos.find((a) => a.codigo === o.codigo)?.ubigeo ?? null;
               const valor = borradores[o.codigo] ?? ubigeo ?? "";
-              const estado = textoDeEstado(o.codigo, borradores[o.codigo], nivel, ubigeo, carga);
+              const estado = textoDeEstado(o.codigo, borradores[o.codigo], nivel, ubigeo, carga, sugeridaDe.get(o.codigo));
               return (
                 <li key={o.codigo} className="tablero-territorio-area">
                   <span className="tablero-territorio-opcion">{o.etiqueta || o.codigo}</span>

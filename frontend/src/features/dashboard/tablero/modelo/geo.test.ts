@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { causaSinArea, nivelPorOpciones, nombreDeLugar, normalizarGeo, ubigeoValido, vistaDelEstudio } from "./geo";
+import { causaSinArea, nivelPorOpciones, nombreDeLugar, normalizarGeo, normalizarSugeridas, resumenDeOpcionesSinArea, sugeridasPorUsar, ubigeoValido, vistaDelEstudio } from "./geo";
 
 describe("mapa del tablero", () => {
   it("sin nivel la respuesta no se lee", () => {
@@ -53,5 +53,26 @@ describe("territorio de una pregunta real (D8)", () => {
     expect(nombreDeLugar("SAN JUAN DE LURIGANCHO")).toBe("San Juan de Lurigancho");
     expect(nombreDeLugar("ÁNCASH")).toBe("Áncash");
     expect(nombreDeLugar("La Molina")).toBe("La Molina");
+  });
+});
+
+describe("opciones sin área y códigos sugeridos", () => {
+  it("el aviso nombra las que faltan, con su número y sin decir ninguna", () => {
+    expect(resumenDeOpcionesSinArea(["En el extranjero"])).toBe("1 opción sin área: En el extranjero");
+    expect(resumenDeOpcionesSinArea(["Ate", "Comas"])).toBe("2 opciones sin área: Ate y Comas");
+    expect(resumenDeOpcionesSinArea(["A", "B", "C", "D"])).toBe("4 opciones sin área: A, B, C y D");
+    expect(resumenDeOpcionesSinArea(["A", "B", "C", "D", "E", "F"])).toBe("6 opciones sin área: A, B, C y 3 más");
+    expect(resumenDeOpcionesSinArea([])).toBeNull();
+  });
+  it("lee las propuestas del motor y descarta las que no traen código y ubigeo", () => {
+    expect(normalizarSugeridas([{ codigo: "15", ubigeo: "15", nombre: "LIMA" }, { codigo: "x" }, "basura"])).toEqual([{ codigo: "15", ubigeo: "15", nombre: "LIMA" }]);
+    expect(normalizarSugeridas(undefined)).toEqual([]);
+    const g = normalizarGeo({ nivel: "departamento", areas: [], avisos: [], territorio: { variable: "v", nivel: "departamento", emparejadas: [], sin_area: [], sugeridas: [{ codigo: "1", ubigeo: "01", nombre: "AMAZONAS" }] } });
+    expect(g.territorio?.sugeridas).toEqual([{ codigo: "1", ubigeo: "01", nombre: "AMAZONAS" }]);
+  });
+  it("solo se proponen las opciones que no tienen código, y con el nivel que pide el código", () => {
+    const s = [{ codigo: "1", ubigeo: "01", nombre: "AMAZONAS" }, { codigo: "15", ubigeo: "15", nombre: "LIMA" }, { codigo: "9", ubigeo: "1501", nombre: "LIMA" }];
+    const ambitos = [{ codigo: "1", ubigeo: "01" }];
+    expect(sugeridasPorUsar(s, ambitos, "departamento")).toEqual([{ codigo: "15", ubigeo: "15", nombre: "LIMA" }]);
   });
 });
