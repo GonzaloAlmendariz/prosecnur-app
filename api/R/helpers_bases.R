@@ -512,17 +512,23 @@
 
 .bases_normalize_select_multiple_other <- function(parent, other, choices, other_code) {
   raw <- as.character(parent)
+  if (!length(raw)) return(character(0))
   other_txt <- trimws(as.character(other))
   other_txt[is.na(other_txt)] <- ""
   codes <- as.character(choices$name)
   # Invariantes de la variable: normaliza las etiquetas una sola vez (antes se
   # re-normalizaban por fila dentro de .bases_code_from_value).
   labels_norm <- .bases_norm_text(choices$label)
-  vapply(seq_along(raw), function(i) {
-    raw_i <- trimws(raw[[i]] %||% "")
-    if (is.na(raw_i)) raw_i <- ""
-    other_i <- other_txt[[i]] %||% ""
-    has_other <- nzchar(other_i)
+  # Cada fila depende solo de su texto en la madre y de si trae texto de "Otro":
+  # se resuelve una vez por par distinto y se reparte a las filas.
+  raw_t <- trimws(raw)
+  raw_t[is.na(raw_t)] <- ""
+  has_other_v <- nzchar(other_txt)
+  par <- paste0(as.integer(has_other_v), "\r", raw_t)
+  uniq <- !duplicated(par)
+  resuelto <- vapply(which(uniq), function(i) {
+    raw_i <- raw_t[[i]]
+    has_other <- has_other_v[[i]]
     if (!nzchar(raw_i) && !has_other) return(NA_character_)
 
     direct <- .bases_code_from_value(raw_i, choices, codes = codes, labels_norm = labels_norm)
@@ -539,6 +545,7 @@
     selected <- unique(selected[nzchar(selected)])
     if (length(selected)) paste(selected, collapse = " ") else if (nzchar(raw_i)) raw_i else NA_character_
   }, character(1), USE.NAMES = FALSE)
+  resuelto[match(par, par[uniq])]
 }
 
 .bases_restore_vector_attrs <- function(x, template) {

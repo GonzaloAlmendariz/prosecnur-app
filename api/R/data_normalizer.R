@@ -31,6 +31,28 @@
   NA_character_
 }
 
+# `.dn_survey_list_name()` de cada fila del survey, sin partir el data frame por
+# fila (ese corte era el costo de llamarla en bucle). Mismo resultado fila a fila.
+.dn_survey_list_names <- function(survey) {
+  n <- if (is.null(survey)) 0L else nrow(survey)
+  if (!n) return(character(0))
+  ln <- survey$list_name
+  ln <- if (is.null(ln)) rep(NA_character_, n) else as.character(ln)
+  tp <- survey$type
+  tp <- if (is.null(tp)) rep("", n) else as.character(tp)
+  tp[is.na(tp)] <- ""
+  tp <- trimws(tp)
+  out <- rep(NA_character_, n)
+  ln_t <- trimws(ln)
+  usa_ln <- !is.na(ln) & nzchar(ln_t)
+  out[usa_ln] <- ln_t[usa_ln]
+  for (i in which(!usa_ln & grepl("^select_(one|multiple)\\b", tp))) {
+    m <- regmatches(tp[i], regexec("^select_(?:one|multiple)\\s+(\\S+)", tp[i], perl = TRUE))[[1]]
+    if (length(m) >= 2L && nzchar(m[2])) out[i] <- m[2]
+  }
+  out
+}
+
 .dn_choice_label_col <- function(choices) {
   candidates <- c("label", "label::es", "label::Spanish (ES)", "label_spanish_es")
   hit <- candidates[candidates %in% names(choices)][1]
@@ -163,11 +185,12 @@
   survey_names <- .dn_survey_names(survey)
   type_raw <- .dn_survey_type_raw(survey)
   type_base <- .dn_survey_type_base(survey)
+  list_names <- .dn_survey_list_names(survey)
 
   for (i in seq_len(nrow(survey))) {
     parent <- survey_names[i]
     if (!nzchar(parent)) next
-    ln <- .dn_survey_list_name(survey[i, , drop = FALSE])
+    ln <- list_names[i]
     if (is.na(ln) || !nzchar(ln)) next
     ch <- choices[as.character(choices$list_name) == ln, c("name", "label"), drop = FALSE]
     if (!nrow(ch)) next
@@ -315,11 +338,12 @@
   }
 
   rows <- which(type_base == "select_one" | grepl("^select_one\\b", type_raw, perl = TRUE))
+  list_names <- .dn_survey_list_names(survey)
   for (i in rows) {
     parent <- survey_names[i]
     if (!nzchar(parent) || !(parent %in% names(out))) next
 
-    ln <- .dn_survey_list_name(survey[i, , drop = FALSE])
+    ln <- list_names[i]
     if (is.na(ln) || !nzchar(ln)) next
     ch <- choices[as.character(choices$list_name) == ln, c("name", "label"), drop = FALSE]
     if (!nrow(ch)) next
@@ -764,9 +788,7 @@
     type_base[seq_len(n_type)] <- type_base_all[seq_len(n_type)]
   }
   type_base <- type_base[keep]
-  row_list_names_all <- vapply(seq_len(nrow(survey)), function(i) {
-    .dn_survey_list_name(survey[i, , drop = FALSE])
-  }, character(1))
+  row_list_names_all <- .dn_survey_list_names(survey)
   row_list_names <- row_list_names_all[keep]
   row_list_names[is.na(row_list_names)] <- ""
   prefix_pat <- paste0("^", .dn_escape_regex(parent), "([_/.])(.+)$")
@@ -981,10 +1003,11 @@ normalize_data_for_xlsform <- function(data,
     sm_rows <- sm_rows[0, , drop = FALSE]
   }
 
+  sm_list_names <- .dn_survey_list_names(sm_rows)
   for (i in seq_len(nrow(sm_rows))) {
     parent <- as.character(sm_rows$name[i])
     if (is.na(parent) || !nzchar(parent)) next
-    ln <- .dn_survey_list_name(sm_rows[i, , drop = FALSE])
+    ln <- sm_list_names[i]
     if (is.na(ln) || !nzchar(ln)) next
     ch <- choices[as.character(choices$list_name) == ln, c("name", "label"), drop = FALSE]
     if (!nrow(ch)) next

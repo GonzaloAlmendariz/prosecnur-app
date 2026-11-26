@@ -321,19 +321,13 @@ read_data_preview <- function(path, ext, n_preview = 100L, instrumento = NULL, c
   # NA al comienzo y texto más abajo (caso típico en encuestas con
   # preguntas condicionales) imprime "Expecting logical in ..." ruidoso.
   # readxl igual devuelve NAs en las celdas que no puede convertir, así
-  # que no perdemos datos, solo silencio.
-  df <- switch(
-    ext,
-    xlsx = suppressWarnings(.read_excel_data(path)),
-    xls  = suppressWarnings(.read_excel_data(path)),
-    csv  = .read_csv_data(path),
-    sav  = haven::read_sav(path),
-    stop_api(400, "E_UNSUPPORTED_EXT", sprintf("Extensión de datos no soportada: %s. Usa CSV, XLSX, XLS o SAV.", ext))
-  )
+  # que no perdemos datos, solo silencio. Lectura y normalización con memoria
+  # por archivo y formulario (carga_lectura_memoria.R).
+  df <- .carga_leer_respuestas(path, ext, "vista_previa")
   normalized_info <- NULL
   compatibility_info <- .carga_compatibility_payload(df, NULL)
   if (!is.null(instrumento)) {
-    df <- normalize_data_for_xlsform(df, instrumento, choice_code_maps = choice_code_maps)
+    df <- .carga_normalizar_respuestas(path, ext, instrumento, choice_code_maps, "vista_previa")
     norm_attr <- attr(df, "xlsform_normalized")
     df <- .carga_reorder_data_columns(df, instrumento)
     compatibility_info <- .carga_compatibility_payload(df, instrumento)
@@ -347,9 +341,9 @@ read_data_preview <- function(path, ext, n_preview = 100L, instrumento = NULL, c
         dropped_columns = as.integer(length(norm_attr$dropped_columns %||% character(0))),
         xlsform_columns = as.integer(length(survey_cols)),
         extra_columns = as.integer(ncol(df) - length(survey_cols)),
-        alias_columns = norm_attr$aliases %||% character(0),
+        alias_columns = .carga_pares_con_nombre(norm_attr$aliases),
         select_multiple_columns = norm_attr$select_multiple %||% list(),
-        single_child_collapse_columns = norm_attr$single_child_collapses %||% character(0),
+        single_child_collapse_columns = .carga_pares_con_nombre(norm_attr$single_child_collapses),
         choice_code_maps = .carga_choice_code_maps_payload(norm_attr)
       )
     }
@@ -555,16 +549,12 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
   dat_meta <- dat_metas[[length(dat_metas)]]
 
   # Computar reportes (caros: parsea xlsform + lee data completa).
-  rp_inst <- reporte_instrumento(path = xls_meta$path)
-  data_df <- .read_data_any_path(dat_meta$path, dat_meta$ext)
+  # Con memoria por archivo, formulario y mapas (carga_lectura_memoria.R).
+  rp_inst <- .carga_reporte_instrumento(xls_meta$path)
   # Los imports de plataforma pasan los mapas resueltos por procedencia (N4);
   # la carga manual sigue usando los del editor / confirmados de sesión.
   if (missing(choice_code_maps)) choice_code_maps <- .carga_editor_choice_code_maps(sid)
-  data_df <- normalize_data_for_xlsform(
-    data_df,
-    rp_inst,
-    choice_code_maps = choice_code_maps
-  )
+  data_df <- .carga_normalizar_respuestas(dat_meta$path, dat_meta$ext, rp_inst, choice_code_maps, "alta")
   norm_attr <- attr(data_df, "xlsform_normalized")
   maps_payload <- .carga_choice_code_maps_payload(norm_attr %||% list())
   s_current <- session_get(sid, required = FALSE)
@@ -649,12 +639,10 @@ estudio_init_default_base <- function(sid, choice_code_maps) {
 
 .carga_normalized_data_for_export <- function(sid, base_nombre = NULL) {
   files <- .carga_resolve_export_files(sid, base_nombre)
-  inst <- reporte_instrumento(path = files$xlsform$path)
-  df <- .read_data_any_path(files$data$path, files$data_ext %||% files$data$ext)
-  df <- normalize_data_for_xlsform(
-    df,
-    inst,
-    choice_code_maps = .carga_editor_choice_code_maps(sid, files$base_nombre)
+  inst <- .carga_reporte_instrumento(files$xlsform$path)
+  df <- .carga_normalizar_respuestas(
+    files$data$path, files$data_ext %||% files$data$ext, inst,
+    .carga_editor_choice_code_maps(sid, files$base_nombre), "alta"
   )
   normalized_attr <- attr(df, "xlsform_normalized", exact = TRUE)
   # CURA (frente B): "Ver base" lee del archivo persistido. Las bases traídas por
