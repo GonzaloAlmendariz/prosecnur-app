@@ -180,6 +180,10 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   "username", "start", "end", "today", "datos_base", "filas", "data", "respuestas"
 )
 
+# Claves prohibidas que viajan solo debajo de un padre del resultado: "filas" son las de la brecha
+# (dashboard_tablero_brecha.R, `brecha.filas`). En cualquier otro lugar siguen prohibidas.
+.TABLERO_PAQUETE_PERMITIDAS_BAJO <- c(filas = "brecha")
+
 # --- Datos personales ------------------------------------------------------------------
 
 # Mismos patrones que `pulso_detectar_pii` (pulso_anonimizar_proyecto.R). Allí
@@ -669,28 +673,60 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
 # `libre`: dentro de un contenedor libre (todo nivel). `niveles`: cuántos
 # niveles de claves del estudio quedan abiertos debajo de un contenedor de claves.
-.tablero_paquete_claves_json <- function(x, ruta, libre = FALSE, niveles = 0L) {
+# `padre`: la clave que contiene a `x` (`.TABLERO_PAQUETE_PERMITIDAS_BAJO`). `bloque`: el id del bloque cuyo resultado
+# se recorre (un elemento `{bloque, resultado}` de un archivo de datos), para que el error lo nombre (`nombrar`).
+.tablero_paquete_claves_json <- function(x, ruta, libre = FALSE, niveles = 0L, padre = NA_character_,
+                                         bloque = NA_character_, nombrar = NULL) {
   if (!is.list(x)) return(invisible(TRUE))
   nms <- names(x)
   if (!is.null(nms)) {
+    if (is.na(bloque) && "resultado" %in% nms && is.character(x$bloque) && length(x$bloque) == 1L) bloque <- x$bloque
     for (k in nms) {
       abierta <- libre || niveles > 0L
-      if (k %in% TABLERO_PAQUETE_CLAVES_PROHIBIDAS || (!abierta && !k %in% TABLERO_PAQUETE_CLAVES)) {
-        .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA",
-          sprintf("El paquete trae la clave '%s' en '%s', que no está en la lista de lo que puede viajar.", k, ruta),
-          archivo = ruta, clave = k)
+      bajo_su_padre <- k %in% names(.TABLERO_PAQUETE_PERMITIDAS_BAJO) &&
+        identical(padre, unname(.TABLERO_PAQUETE_PERMITIDAS_BAJO[[k]]))
+      prohibida <- k %in% TABLERO_PAQUETE_CLAVES_PROHIBIDAS && !bajo_su_padre
+      if (prohibida || (!abierta && !k %in% TABLERO_PAQUETE_CLAVES)) {
+        .tablero_paquete_error_clave(k, ruta, bloque, nombrar)
       }
       hijo_niveles <- if (niveles > 0L) niveles - 1L
                       else if (!libre && k %in% names(.TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES))
                         .TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES[[k]]
                       else 0L
       hijo_libre <- libre || (niveles == 0L && k %in% .TABLERO_PAQUETE_CONTENEDORES_LIBRES)
-      .tablero_paquete_claves_json(x[[k]], ruta, hijo_libre, hijo_niveles)
+      .tablero_paquete_claves_json(x[[k]], ruta, hijo_libre, hijo_niveles, padre = k, bloque = bloque, nombrar = nombrar)
     }
   } else {
-    for (el in x) .tablero_paquete_claves_json(el, ruta, libre, niveles)
+    for (el in x) .tablero_paquete_claves_json(el, ruta, libre, niveles, padre = padre, bloque = bloque, nombrar = nombrar)
   }
   invisible(TRUE)
+}
+
+# Una clave que no cabe en la lista. Dentro del resultado de un bloque, el mensaje nombra el bloque y su página (lo
+# que ve quien publica); la clave y el archivo van en los detalles. Fuera de un bloque, la clave y el archivo.
+.tablero_paquete_error_clave <- function(k, ruta, bloque, nombrar) {
+  nombre <- if (!is.na(bloque) && is.function(nombrar)) nombrar(bloque) else NA_character_
+  mensaje <- if (!is.na(nombre)) sprintf("El bloque %s trae un dato que la publicación no admite.", nombre)
+             else sprintf("El paquete trae la clave '%s' en '%s', que no está en la lista de lo que puede viajar.", k, ruta)
+  .tablero_paquete_error(422, "E_TABLERO_PAQUETE_LISTA", mensaje, archivo = ruta, clave = k, bloque = bloque)
+}
+
+# Nombre de cada bloque del documento publicado: su título y su página o, sin título, su posición en la página
+# ('"Diferencia por apoyo" de la página "Resumen"', '2 de la página "Resumen"').
+.tablero_paquete_nombres_de_bloques <- function(documento) {
+  out <- character(0)
+  for (pg in documento$paginas %||% list()) {
+    pagina <- trimws(as.character(pg$nombre %||% "")[1])
+    de <- if (!is.na(pagina) && nzchar(pagina)) sprintf(" de la página \"%s\"", pagina) else ""
+    bloques <- pg$bloques %||% list()
+    for (i in seq_along(bloques)) {
+      b <- bloques[[i]]
+      titulo <- b$aspecto$titulo
+      titulo <- if (is.character(titulo) && length(titulo) == 1L && nzchar(trimws(titulo))) trimws(titulo) else NA_character_
+      out[[as.character(b$id)]] <- paste0(if (is.na(titulo)) as.character(i) else sprintf("\"%s\"", titulo), de)
+    }
+  }
+  function(id) if (id %in% names(out)) out[[id]] else NA_character_
 }
 
 #' Comprueba que la carpeta solo tenga lo que el índice declara y que cada JSON
@@ -732,8 +768,10 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   visor <- vapply(Filter(function(a) identical(a$clase, "visor"), indice$archivos), `[[`, "", "ruta")
   .tablero_paquete_verificar_js(destino, presentes, visor)
   .tablero_paquete_verificar_casos_por_estado(indice)   # dashboard_tablero_paquete_casos.R
+  documento <- if ("tablero.json" %in% presentes) .tablero_paquete_leer(file.path(destino, "tablero.json")) else list()
+  nombrar <- .tablero_paquete_nombres_de_bloques(documento)
   for (f in setdiff(presentes[grepl("\\.json$", presentes)], visor)) {
-    .tablero_paquete_claves_json(.tablero_paquete_leer(file.path(destino, f)), f)
+    .tablero_paquete_claves_json(.tablero_paquete_leer(file.path(destino, f)), f, nombrar = nombrar)
   }
   invisible(TRUE)
 }

@@ -32,7 +32,7 @@ import {
   saltoCrudo,
 } from "./ejemplosDeResumen";
 import { armarCobertura, armarLineasNivel, causaSinTasa, textoDeCasos } from "./lineasYCobertura";
-import { armarFortalezas, armarPanorama, notaDeIntermedias, textoDeBajo } from "./indicadores";
+import { armarFortalezas, armarPanorama, notaDeIntermedias, textoDeBajo, textoDeIndicador } from "./indicadores";
 import { armarSalto, notaFueraDelSalto, pieDelSalto } from "./salto";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -252,6 +252,19 @@ describe("Panorama de públicos", () => {
     const vacio = panoramaCrudo();
     vacio.panorama.preguntas = 0;
     expect(dibujar(bloquePanorama(), norm(vacio)).textContent).toContain("Ninguna pregunta tiene su porcentaje publicado.");
+  });
+
+  it("cada punto nombra su pregunta y su cifra al señalarlo, también en la lámina de una escena (QA desde el disco, defecto 10)", () => {
+    const r = norm(panoramaCrudo());
+    for (const modo of ["lector", "lamina"] as const) {
+      const host = dibujar(bloquePanorama(), r, { ...contextoDePrueba(), modo });
+      const puntos = [...host.querySelectorAll(".tb-panorama-punto")];
+      expect(puntos).toHaveLength(12);
+      const d = armarPanorama(r, { insuficiente: 30 });
+      expect(puntos.map((p) => p.querySelector(".tb-panorama-punto-rot")?.textContent)).toEqual(
+        (d?.puntos ?? []).map((p) => `${p.etiqueta}: ${textoDeIndicador(p.valor)}`),
+      );
+    }
   });
 
   it("con una sola pregunta dice la causa en su marco", () => {

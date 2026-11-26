@@ -341,7 +341,7 @@
           },
           {
             "codigo": "3",
-            "etiqueta": "Otro",
+            "etiqueta": "Otros",
             "base": 2,
             "valor": 0.5,
             "estado_celda": "publicable",
@@ -432,7 +432,7 @@
           },
           {
             "codigo": "3",
-            "etiqueta": "Otro",
+            "etiqueta": "Otros",
             "base": 2,
             "valor": 0.5,
             "estado_celda": "publicable",
@@ -655,7 +655,7 @@
               },
               {
                 "codigo": "3",
-                "etiqueta": "Otro",
+                "etiqueta": "Otros",
                 "base": 2,
                 "valor": 0.5,
                 "estado_celda": "publicable",
@@ -954,7 +954,7 @@
               },
               {
                 "codigo": "3",
-                "etiqueta": "Otro",
+                "etiqueta": "Otros",
                 "base": 2,
                 "valor": 0.5,
                 "estado_celda": "publicable",
@@ -1119,7 +1119,7 @@
           },
           {
             "codigo": "3",
-            "etiqueta": "Otro",
+            "etiqueta": "Otros",
             "base": 2,
             "valor": 0.5,
             "estado_celda": "publicable",
@@ -1212,7 +1212,7 @@
           },
           {
             "codigo": "3",
-            "etiqueta": "Otro",
+            "etiqueta": "Otros",
             "base": 2,
             "valor": 0.5,
             "estado_celda": "publicable",
@@ -1296,7 +1296,7 @@
           },
           {
             "codigo": "3",
-            "etiqueta": "Otro",
+            "etiqueta": "Otros",
             "base": null,
             "valor": null,
             "estado_celda": "suprimida",
@@ -1391,7 +1391,7 @@
           },
           {
             "codigo": "3",
-            "etiqueta": "Otro",
+            "etiqueta": "Otros",
             "base": null,
             "valor": null,
             "estado_celda": "suprimida",

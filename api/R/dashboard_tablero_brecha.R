@@ -198,7 +198,9 @@ TABLERO_BRECHA_DECIMALES <- 1L
 
 # Columna Total de la tabla de Cruces de una pregunta, con el corte del resultado (los mismos pasos de
 # `.tablero_medida_cruce`): por fila, su proporción, su n sin ponderar (casos con peso > 0) y la base.
-.tablero_brecha_total_cruces <- function(fuente, var, segmento, corte) {
+# Con `niveles` (códigos de columnas del cruce), además `n_fuera`: por fila, los casos que no están en ninguna de esas
+# columnas (sin grupo o en otra), contados como las celdas (`contar_por_opcion` con la clave de cada columna).
+.tablero_brecha_total_cruces <- function(fuente, var, segmento, corte, niveles = NULL) {
   fc <- .tablero_fuente_cruces(fuente, segmento)
   data <- .tablero_filtrar(fc$data, corte)
   grano <- .cruces_grano_preparar(data, fc$repeat_design, unique(c(fc$cruzar_configurado, segmento)))
@@ -216,9 +218,19 @@ TABLERO_BRECHA_DECIMALES <- 1L
   codigos <- as.character(tb$codes_row)
   n <- contar_por_opcion(data = tdata, var = var, codes = codigos, tp = tb$tp,
                          mask = get_pesos(tdata, "peso") > 0, weight_col = col_sin_peso)
-  list(codigos = codigos, etiquetas = as.character(tb$opciones), pct = as.numeric(tb$total$pct),
-       n = as.integer(round(n)), base = as.integer(tb$total$casos %||% NA_integer_), multiple = identical(tb$tp, "sm"),
-       fuera_de_lista = .tablero_codigos_fuera_de_lista(tdata, var, codigos, identical(tb$tp, "sm")))
+  out <- list(codigos = codigos, etiquetas = as.character(tb$opciones), pct = as.numeric(tb$total$pct),
+              n = as.integer(round(n)), base = as.integer(tb$total$casos %||% NA_integer_), multiple = identical(tb$tp, "sm"),
+              fuera_de_lista = .tablero_codigos_fuera_de_lista(tdata, var, codigos, identical(tb$tp, "sm")))
+  e <- tb$estratos[[segmento]]
+  if (!is.null(niveles) && !is.null(e)) {
+    claves <- if (identical(e$clave, "codigo")) e$codes else e$labels
+    j <- match(as.character(niveles), as.character(e$codes))
+    v <- as.character(tdata[[segmento]])
+    dentro <- !is.na(v) & v %in% as.character(claves[j[!is.na(j)]])
+    out$n_fuera <- as.integer(round(contar_por_opcion(data = tdata, var = var, codes = codigos, tp = tb$tp,
+                                                      mask = !dentro & get_pesos(tdata, "peso") > 0, weight_col = col_sin_peso)))
+  }
+  out
 }
 
 #' Respuestas con un código que no está en la lista de la tabla de Cruces (sin ponderar, peso > 0)
@@ -315,16 +327,17 @@ TABLERO_BRECHA_DECIMALES <- 1L
   filas
 }
 
-# Avisos de las filas con un grupo chico, una vez por resultado (cabecera, "estado").
+# Avisos de las filas con un grupo chico, una vez por resultado (cabecera, "estado"). Cuántas filas va en `opciones`:
+# "filas" solo viaja al paquete como `brecha.filas` (dashboard_tablero_paquete.R).
 .tablero_brecha_avisos_grupo <- function(filas, minimo) {
   estados <- vapply(filas, function(f) as.character(f$estado), character(1))
   avisos <- list()
   k <- sum(estados == "base_pequena_grupo")
-  if (k) avisos[[length(avisos) + 1L]] <- list(codigo = "brecha_base_pequena_grupo", filas = k,
+  if (k) avisos[[length(avisos) + 1L]] <- list(codigo = "brecha_base_pequena_grupo", opciones = k,
     mensaje = sprintf("En %d %s un grupo tiene menos de %d casos: %s sin diferencia.", k, if (k == 1L) "fila" else "filas",
                       minimo$suprimir, if (k == 1L) "va" else "van"))
   k <- sum(estados == "grupo_chico")
-  if (k) avisos[[length(avisos) + 1L]] <- list(codigo = "brecha_grupo_chico", filas = k,
+  if (k) avisos[[length(avisos) + 1L]] <- list(codigo = "brecha_grupo_chico", opciones = k,
     mensaje = sprintf("En %d %s un grupo tiene menos de %d casos: su diferencia va con trama.", k,
                       if (k == 1L) "fila" else "filas", minimo$insuficiente))
   avisos

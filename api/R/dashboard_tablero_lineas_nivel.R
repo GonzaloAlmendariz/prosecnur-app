@@ -30,7 +30,12 @@
 #   total       la barra del total de cada serie: la columna Total de la misma tabla de Cruces
 #               (`.tablero_brecha_total_cruces`), con la protección de la brecha (`.tablero_brecha_total_publica` y
 #               `.tablero_brecha_totales_todos`): en modo estricto no se publica ninguno si restar los niveles
-#               despeja una celda chica en alguna serie o en la columna.
+#               despeja una celda chica en alguna serie o en la columna. Como en la brecha, se revisan TODOS los
+#               códigos de la columna Total y no solo las series pedidas (revisión metodológica 3): con dos series a
+#               la vista, el total de una tercera opción sale de 100 menos las otras. Si en algún código el total
+#               tiene de 1 a `suprimir` - 1 casos, o sus casos fuera de los niveles (sin nivel o en un nivel no
+#               sustantivo) quedan en ese rango, no se publica ningún total (`.tablero_lineas_nivel_fuera_seguro`,
+#               con los casos sin ponderar de `.tablero_brecha_total_cruces`, contados como las celdas).
 #   códigos fuera de la lista: las respuestas con un código que no está en la lista no entran en estas cifras y se
 #               avisa cuántas son (`codigos_fuera_de_lista`, como en la brecha).
 #   significancia y tendencia (`.sig_evaluar`, `.sig_tendencia` en Gráficos): no viajan en esta etapa.
@@ -172,6 +177,16 @@ TABLERO_LINEAS_NIVEL_DECIMALES <- 1L
             publica = publica)
 }
 
+# ¿Ningún código de la columna Total despeja una celda chica al restar los niveles? (cabecera, "total")
+# Casos sin ponderar con peso > 0: los del total (`tot$n`) y los de fuera de los niveles (`tot$n_fuera`).
+.tablero_lineas_nivel_fuera_seguro <- function(tot, minimo) {
+  if (is.null(tot) || is.null(tot$n_fuera) || length(tot$n_fuera) != length(tot$n)) return(FALSE)
+  n <- as.numeric(tot$n); fuera <- as.numeric(tot$n_fuera)
+  if (anyNA(n) || anyNA(fuera)) return(FALSE)
+  chico <- function(x) x > 0 & x < minimo$suprimir
+  !any(chico(n)) && !any(chico(fuera))
+}
+
 # Avisos de los niveles chicos, una vez por resultado.
 .tablero_lineas_nivel_avisos <- function(niveles, minimo, estricta) {
   if (estricta) return(list())
@@ -202,7 +217,9 @@ TABLERO_LINEAS_NIVEL_DECIMALES <- 1L
   pedidas <- as.character(unlist(consulta$lineas_nivel$series))
   if (!length(pedidas)) pedidas <- .tablero_lineas_nivel_defecto(res)
   var <- as.character(unlist(res$variables))[[1]]
-  tot <- if (length(niveles)) .tablero_brecha_total_cruces(fuente, var, segmento, res$corte %||% list()) else NULL
+  tot <- if (length(niveles)) {
+    .tablero_brecha_total_cruces(fuente, var, segmento, res$corte %||% list(), niveles = vapply(niveles, `[[`, "", "codigo"))
+  } else NULL
   sin <- character(0)
   series <- list()
   publica <- logical(0)
@@ -216,10 +233,11 @@ TABLERO_LINEAS_NIVEL_DECIMALES <- 1L
     s$n <- NULL
     series[[length(series) + 1L]] <- s
   }
-  # Todos o ninguno: con un total oculto o pocos casos fuera de los niveles, ninguno (dashboard_tablero_brecha.R).
-  todas <- unique(stats::na.omit(vapply(res$celdas %||% list(), function(c) as.character(c$segmento_codigo %||% NA_character_), character(1))))
-  bases <- .tablero_brecha_bases_grupos(res$celdas %||% list(), todas)
-  if (length(series) && !.tablero_brecha_totales_todos(publica, tot$base %||% NA_integer_, bases, estricta, minimo)) {
+  # Todos o ninguno: con un total oculto o pocos casos fuera de los niveles, en la columna o en cualquier código de
+  # ella, ninguno (dashboard_tablero_brecha.R). Un nivel no sustantivo cuenta como fuera.
+  bases <- vapply(niveles, function(nv) as.numeric(nv$base %||% NA_real_), numeric(1))
+  seguro <- !estricta || .tablero_lineas_nivel_fuera_seguro(tot, minimo)
+  if (length(series) && (!seguro || !.tablero_brecha_totales_todos(publica, tot$base %||% NA_integer_, bases, estricta, minimo))) {
     series <- lapply(series, function(s) { s$total <- NA_real_; s })
   }
   res$lineas_nivel <- list(niveles = niveles, series = series)

@@ -159,3 +159,55 @@ test_that("la línea por nivel avisa una sola vez las respuestas con un código 
   expect_length(avisos, 1L)
   expect_gt(avisos[[1]]$casos, 0L)
 })
+
+# --- Revisión metodológica 3 ------------------------------------------------------------------------------
+
+# A7_trust en {1, 2, 3} con al menos 5 casos por nivel; 12 casos sin nivel: 5 con opción 1, 5 con 2 y 2 con 3.
+.tl_densa <- function(fuente, segmento = "M3_edu") {
+  fn <- function(x) {
+    ok <- !is.na(x$A7_trust)
+    set.seed(1); x$A7_trust[ok] <- sample(c(1, 2, 3), sum(ok), replace = TRUE)
+    m <- as.character(x$M3_edu)
+    for (o in 1:3) { i <- which(ok & m == "2" & x$A7_trust == o)[seq_len(c(5L, 5L, 2L)[o])]; x$M3_edu[i] <- NA }
+    x
+  }
+  fc <- .tablero_fuente_cruces(fuente, segmento)
+  fc$data <- fn(fc$data)
+  fuente$cache <- new.env(parent = emptyenv())
+  fuente$memoria <- NULL
+  assign(paste0("cruces::", segmento), fc, envir = fuente$cache)
+  fuente$data <- fn(fuente$data)
+  fuente
+}
+
+test_that("en modo estricto ningún total se publica si una opción no pedida tiene de 1 a 4 casos sin nivel (acnur_acg, 2 casos de la opción 3)", {
+  sid <- .tl_abrir()
+  fuente <- .tl_densa(.tl_fuente(sid, "estricta"))
+  res <- .tablero_resolver_consulta(fuente, .tl_consulta(series = list("1", "2")), agrupaciones = .tl_favorable())
+  # A mano: la opción 3 tiene 2 casos sin nivel. 100 menos los dos totales menos sus niveles los despejaría.
+  tot <- .tablero_brecha_total_cruces(fuente, "A7_trust", "M3_edu", list())
+  fc <- .tablero_fuente_cruces(fuente, "M3_edu")
+  sin_nivel <- sum(as.character(fc$data$A7_trust) %in% "3" & is.na(fc$data$M3_edu) & .peso_vec(fc$data) > 0)
+  expect_identical(as.integer(sin_nivel), 2L)
+  expect_identical(tot$n[match("3", tot$codigos)] - 2L,
+                   as.integer(sum(as.character(fc$data$A7_trust) %in% "3" & !is.na(fc$data$M3_edu) & .peso_vec(fc$data) > 0)))
+  for (s in res$lineas_nivel$series) expect_true(is.na(s$total), info = s$codigo)
+  # Con 5 casos de cada opción sin nivel, los totales se publican.
+  fuente5 <- .tl_fuente(sid, "estricta")
+  fn5 <- function(x) {
+    ok <- !is.na(x$A7_trust)
+    set.seed(1); x$A7_trust[ok] <- sample(c(1, 2, 3), sum(ok), replace = TRUE)
+    m <- as.character(x$M3_edu)
+    for (o in 1:3) { i <- which(ok & m == "2" & x$A7_trust == o)[1:5]; x$M3_edu[i] <- NA }
+    x
+  }
+  fc5 <- .tablero_fuente_cruces(fuente5, "M3_edu"); fc5$data <- fn5(fc5$data)
+  fuente5$cache <- new.env(parent = emptyenv()); fuente5$memoria <- NULL
+  assign("cruces::M3_edu", fc5, envir = fuente5$cache); fuente5$data <- fn5(fuente5$data)
+  r5 <- .tablero_resolver_consulta(fuente5, .tl_consulta(series = list("1", "2")), agrupaciones = .tl_favorable())
+  for (s in r5$lineas_nivel$series) expect_false(is.na(s$total), info = s$codigo)
+  # En modo aviso se publican.
+  fa <- .tl_densa(.tl_fuente(sid, "aviso"))
+  ra <- .tablero_resolver_consulta(fa, .tl_consulta(series = list("1", "2")), agrupaciones = .tl_favorable())
+  for (s in ra$lineas_nivel$series) expect_false(is.na(s$total), info = s$codigo)
+})

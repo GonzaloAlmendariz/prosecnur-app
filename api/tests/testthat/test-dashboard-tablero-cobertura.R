@@ -124,3 +124,57 @@ test_that("la cobertura no se guarda en la caché: un padrón nuevo en Cálculo 
   despues <- .tablero_resolver_documento(sid, "cob")$resultados$cob
   expect_identical(.tc_publico(despues, "Docentes")$padron, 80L)
 })
+
+# --- Revisión metodológica 3 ------------------------------------------------------------------------------
+
+test_that("la base hija de un grupo repetido no cuenta como público y se avisa (acnur_pdm, 667 evaluaciones de 426 personas)", {
+  sid <- .tc_abrir("acnur_pdm")
+  fuente <- .tablero_fuente(sid)
+  res <- .tablero_resolver_consulta(fuente, .TC_CONSULTA)
+  expect_length(res$cobertura$publicos, 1L)
+  expect_identical(res$cobertura$publicos[[1]]$casos, 426L)
+  aviso <- Find(function(a) identical(a$codigo, "cobertura_base_repeticion"), res$avisos)
+  expect_identical(aviso$mensaje,
+                   "Evaluación del servicio recibido no cuenta como público: cada fila es un registro de un grupo repetido.")
+  sin <- Find(function(a) identical(a$codigo, "cobertura_sin_padron"), res$avisos)
+  expect_identical(sin$mensaje, "Ninguna base tiene padrón declarado en Cálculo de muestra ni en Monitoreo: no hay tasa de respuesta.")
+})
+
+test_that("en modo estricto un público suprimido no deja ver sus casos en el aviso de más casos que padrón (acnur_acg, 4 casos y padrón 3)", {
+  sid <- .tc_abrir("acnur_acg")
+  fuente <- .tablero_fuente(sid)
+  src <- .graficos_processing_sources(sid)
+  b <- names(src$data_sources)[[1]]
+  session_set(sid, "calc_muestra_estudio", list(componentes = list(list(actor = b, marco = list(marco_validado = 3)))))
+  src$data_sources[[b]] <- src$data_sources[[b]][1:4, ]
+  assign("cobertura::fuentes", src, envir = fuente$cache)
+  res <- .tablero_resolver_consulta(fuente, .TC_CONSULTA)
+  p <- res$cobertura$publicos[[1]]
+  expect_identical(p$estado, "suprimida")
+  expect_true(is.na(p$casos))
+  expect_false(any(vapply(res$avisos, function(a) identical(a$codigo, "cobertura_sobre_padron"), logical(1))))
+  expect_false(grepl("4 de 3", jsonlite::toJSON(res, auto_unbox = TRUE), fixed = TRUE))
+  # En modo aviso el público se publica y el aviso lleva sus cifras.
+  fuente$proteccion <- "aviso"
+  r2 <- .tablero_resolver_consulta(fuente, .TC_CONSULTA)
+  expect_match(Find(function(a) identical(a$codigo, "cobertura_sobre_padron"), r2$avisos)$mensaje, "(4 de 3)", fixed = TRUE)
+})
+
+test_that("con dos bases del mismo rótulo los avisos nombran su posición y ningún nombre interno viaja (acrconta_mazo)", {
+  sid <- .tc_abrir()
+  testthat::local_mocked_bindings(.tablero_rotulo_base = function(s, documento, base) list(rotulo = "Público", origen = "tablero"))
+  session_set(sid, "calc_muestra_estudio", list(componentes = list(
+    list(actor = "Docentes", marco = list(marco_validado = 10)),
+    list(actor = "Egresados", meta = list(valor = 20, tipo = "casos")))))
+  fuente <- .tablero_fuente(sid, "estudiantes")
+  res <- .tablero_resolver_consulta(fuente, .TC_CONSULTA)
+  bases <- .cobertura_bases_publico(names(.graficos_processing_sources(sid)$data_sources))
+  i_doc <- match("docentes", bases); i_egr <- match("egresados", bases)
+  mensajes <- vapply(res$avisos, `[[`, "", "mensaje")
+  expect_true(any(startsWith(mensajes, sprintf("Público %d tiene más casos que su padrón", i_doc))))
+  expect_true(any(grepl(sprintf("La meta de Público %d está en casos", i_egr), mensajes, fixed = TRUE)))
+  # El origen dice la fuente, sin el actor.
+  expect_identical(res$cobertura$publicos[[i_doc]]$padron_origen, "Cálculo de muestra: marco validado")
+  json <- jsonlite::toJSON(res, auto_unbox = TRUE)
+  for (b in bases) expect_false(grepl(b, json, fixed = TRUE), info = b)
+})

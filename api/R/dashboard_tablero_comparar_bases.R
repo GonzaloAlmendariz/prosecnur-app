@@ -25,7 +25,12 @@
 # a 12 preguntas) y `variable` es la primera de ellas. Cada público se resuelve solo, con su batería, su mediana y su
 # conteo bajo la referencia: no se empareja ninguna pregunta entre bases (ni por posición ni por rótulo), así que la
 # regla D4 no se aplica. El resultado lleva arriba `panorama.publicos`, uno por base en el orden de la consulta
-# (`.tablero_comparar_panorama`).
+# (`.tablero_comparar_panorama`). Revisión metodológica 3 (2026-11-25):
+#   - el indicador es uno para el bloque: el pedido o, sin él, el id de la primera agrupación de la primera pregunta
+#     del primer público que tiene una (`.tablero_indicador_defecto`), buscado en todos los públicos; el que no lo
+#     tiene va sin punto ("sin_indicador"). Se cruza por id o por código, y la etiqueta tiene que coincidir en todas
+#     las bases (`.tablero_comparar_indicador_coincide`); si no, E_TABLERO_COMPARAR_BASES con las dos etiquetas.
+#   - los avisos de cada público suben arriba con su nombre ("Docentes: ..."), una vez, y la parte queda sin ellos.
 #
 # La matriz de equivalencias del proyecto sugiere las preguntas equivalentes
 # (`.tablero_equivalencias_sugeridas`, solo lectura); el documento guarda las
@@ -116,28 +121,91 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
   invisible(TRUE)
 }
 
-#' Panorama de varios públicos: el de cada parte, arriba y en el orden de la consulta
+#' Mensaje de un aviso con el nombre de su público delante ("Docentes: la pregunta ...")
 #'
-#' Las cifras son las de cada público (`.tablero_panorama_agregar` dentro de su base); aquí solo se juntan. Los avisos
-#' de cada base suben con el nombre de su público.
+#' La primera letra va en minúscula, salvo que el aviso empiece por el nombre de una sección de la app.
 #' @keywords internal
-.tablero_comparar_panorama <- function(consulta, resultados) {
-  primero <- Find(function(x) !is.null(x$resultado$panorama$indicador), resultados)
-  avisos <- list()
-  publicos <- lapply(resultados, function(x) {
-    p <- x$resultado$panorama %||% list()
-    for (a in Filter(function(a) identical(a$codigo, "sin_indicador"), x$resultado$avisos %||% list())) {
-      a$mensaje <- sprintf("%s: %s%s", x$rotulo_base, tolower(substr(a$mensaje, 1L, 1L)), substring(a$mensaje, 2L))
-      a$base_datos <- x$base_datos
-      avisos[[length(avisos) + 1L]] <<- a
+.tablero_comparar_aviso_de_publico <- function(a, rotulo) {
+  m <- as.character(a$mensaje %||% "")
+  if (!grepl("^(Cruces|Analítica|Gráficos|Monitoreo|Cálculo de muestra|Carga)\\b", m, perl = TRUE)) {
+    m <- paste0(tolower(substr(m, 1L, 1L)), substring(m, 2L))
+  }
+  a$mensaje <- sprintf("%s: %s", rotulo, m)
+  a
+}
+
+#' El indicador significa lo mismo en todos los públicos: mismo tipo y misma etiqueta
+#'
+#' @param publicos Lista de `{rotulo_base, indicador = {codigo, etiqueta, tipo}}`; el que no tiene indicador no cuenta.
+#' @keywords internal
+.tablero_comparar_indicador_coincide <- function(publicos, bloque = NA_character_) {
+  con <- Filter(function(p) !is.null(p$indicador), publicos)
+  if (length(con) < 2L) return(invisible(TRUE))
+  ref <- con[[1]]
+  eti <- function(p) trimws(as.character(p$indicador$etiqueta %||% ""))
+  tipo <- function(p) if (identical(p$indicador$tipo, "opcion")) "una opción" else "una agrupación"
+  for (p in con[-1]) {
+    if (!identical(p$indicador$tipo, ref$indicador$tipo)) {
+      .tablero_comparar_error(
+        sprintf("El indicador \"%s\" es %s en %s y %s en %s: los públicos se comparan con la misma respuesta en todas las bases.",
+                ref$indicador$codigo, tipo(ref), ref$rotulo_base, tipo(p), p$rotulo_base),
+        bloque = bloque, motivo = "indicador_distinto", indicador = ref$indicador$codigo)
     }
-    list(base_datos = x$base_datos, rotulo_base = x$rotulo_base, mediana = p$mediana %||% NA_real_,
-         bajo = p$bajo %||% NA_integer_, preguntas = p$preguntas %||% 0L, puntos = p$puntos %||% list())
-  })
-  list(panorama = list(indicador = primero$resultado$panorama$indicador,
+    if (!identical(eti(p), eti(ref))) {
+      .tablero_comparar_error(
+        sprintf("El indicador \"%s\" se llama \"%s\" en %s y \"%s\" en %s: los públicos se comparan con la misma respuesta en todas las bases.",
+                ref$indicador$codigo, eti(ref), ref$rotulo_base, eti(p), p$rotulo_base),
+        bloque = bloque, motivo = "indicador_distinto", indicador = ref$indicador$codigo,
+        etiquetas = list(eti(ref), eti(p)))
+    }
+  }
+  invisible(TRUE)
+}
+
+#' Panorama de varios públicos: el de cada parte, con un solo indicador, arriba y en el orden de la consulta
+#'
+#' Las cifras son las de cada público (`.tablero_panorama_agregar` sobre las partes de su base); aquí solo se elige el
+#' indicador del bloque y se juntan. Los avisos de cada base suben con el nombre de su público y la parte queda sin
+#' ellos (cabecera).
+#' @param resultados Una entrada por público, resuelta sin el panorama.
+#' @param fuentes Fuente de cada público, en el mismo orden.
+#' @return `list(panorama, avisos, resultados)`.
+#' @keywords internal
+.tablero_comparar_panorama <- function(consulta, resultados, fuentes, minimo, bloque = NA_character_) {
+  defecto <- NULL
+  if (is.null(consulta$panorama$indicador)) {
+    for (x in resultados) {
+      defecto <- .tablero_indicador_defecto(x$resultado$partes)   # dashboard_tablero_panorama.R
+      if (!is.null(defecto)) break
+    }
+  }
+  avisos <- list()
+  vistos <- character(0)
+  publicos <- vector("list", length(resultados))
+  for (i in seq_along(resultados)) {
+    x <- resultados[[i]]
+    r <- .tablero_panorama_agregar(fuentes[[i]], consulta, x$resultado, minimo, defecto = defecto)
+    p <- r$panorama %||% list()
+    for (a in r$avisos %||% list()) {
+      a <- .tablero_comparar_aviso_de_publico(a, x$rotulo_base)
+      if (is.null(a$base_datos)) a$base_datos <- x$base_datos
+      clave <- paste(a$codigo %||% "", a$mensaje, sep = "\001")
+      if (clave %in% vistos) next
+      vistos <- c(vistos, clave)
+      avisos[[length(avisos) + 1L]] <- a
+    }
+    resultados[[i]]$resultado$avisos <- list()
+    publicos[[i]] <- list(base_datos = x$base_datos, rotulo_base = x$rotulo_base, indicador = p$indicador,
+                          mediana = p$mediana %||% NA_real_, bajo = p$bajo %||% NA_integer_,
+                          preguntas = p$preguntas %||% 0L, puntos = p$puntos %||% list())
+  }
+  .tablero_comparar_indicador_coincide(publicos, bloque)
+  primero <- Find(function(p) !is.null(p$indicador), publicos)
+  publicos <- lapply(publicos, function(p) { p$indicador <- NULL; p })
+  list(panorama = list(indicador = primero$indicador,
                        referencia = as.numeric(consulta$panorama$referencia %||% TABLERO_PANORAMA_REFERENCIA),
                        publicos = publicos),
-       avisos = avisos)
+       avisos = avisos, resultados = resultados)
 }
 
 #' Códigos de la lista de opciones de una pregunta en una fuente (NULL si no tiene lista)
@@ -216,6 +284,7 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
     fp <- if (!is.null(pagina$filtro) && .tablero_filtro_aplica(pb, p$base_datos, ctx$info)) pagina$filtro else NULL
     q <- consulta
     q$comparar_bases <- NULL
+    q$panorama <- NULL   # el panorama se arma después, con un solo indicador para el bloque (cabecera)
     q$variables <- p$variables %||% list(p$variable)
     res <- .tablero_resolver_consulta(f, q, cb$aplica, minimo, filtros = proy$cortes,
                                       agrupaciones = proy$agrupaciones, filtro_pagina = fp, bloque = bloque)
@@ -224,10 +293,8 @@ TABLERO_COMPARAR_MEDIDAS <- c("frecuencia", "multiple", "promedio", "media")
     list(clave = p$base_datos, base_datos = p$base_datos, rotulo_base = f$rotulo_base, variable = p$variable,
          resultado = res)
   })
-  pano <- if (!is.null(consulta$panorama)) .tablero_comparar_panorama(consulta, resultados) else NULL
-  if (!is.null(pano)) {
-    resultados <- lapply(resultados, function(x) { x$resultado$panorama <- NULL; x })
-  }
+  pano <- if (!is.null(consulta$panorama)) .tablero_comparar_panorama(consulta, resultados, fuentes, minimo, bloque) else NULL
+  if (!is.null(pano)) resultados <- pano$resultados
   out <- list(
     medida = consulta$medida,
     variables = list(),

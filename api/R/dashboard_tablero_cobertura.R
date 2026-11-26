@@ -3,7 +3,9 @@
 #
 # Consulta: `cobertura: true` con medida "conteo", sin preguntas, sin cruce, sin ítems, sin bases comparadas y sin
 # filtro fijo. Los públicos son las bases del estudio, como la lámina de Gráficos sin `bases` (`.render_cobertura`:
-# todas, en su orden, sin las ediciones de una serie, `.cobertura_bases_publico`).
+# todas, en su orden, sin las ediciones de una serie ni las hijas de un grupo repetido, `.cobertura_bases_publico`).
+# Una hija de un grupo repetido tiene una fila por registro, no por persona; queda fuera con su aviso
+# (`cobertura_base_repeticion`).
 #
 # Ninguna cifra se calcula aquí con una regla propia. Todo sale de las funciones de Gráficos:
 #   casos      filas de cada base de Gráficos (`.graficos_processing_sources`), sin ponderar: `.cobertura_casos`, la de
@@ -11,7 +13,9 @@
 #              y el del lector no se aplican.
 #   padrón     el que Gráficos declara para la base (`.graficos_padron_por_base`, la misma propuesta del inventario y de
 #              la tarjeta de cobertura): el marco validado de Cálculo de muestra o, si no, el universo de Monitoreo, con
-#              su origen. Sin padrón no hay tasa y el público dice por qué (`motivo`).
+#              su origen. Sin padrón no hay tasa y el público dice por qué (`motivo`). Las dos fuentes pueden mezclarse
+#              en un mismo público, como en Gráficos: el padrón de Cálculo de muestra y la meta de Monitoreo cuando
+#              Cálculo de muestra no declara meta. `padron_origen` y `meta_origen` dicen cada una, sin el actor.
 #   tasa       casos sobre padrón, de 0 a 100, redondeada a un decimal (`.espec_cobertura`, la misma de la lámina). Con
 #              más casos que padrón no hay tasa (aviso de `.espec_cobertura`).
 #   meta       la meta declarada con el padrón, en porcentaje del padrón (`.espec_cobertura`, que pasa a porcentaje una
@@ -19,12 +23,14 @@
 # Protección: los casos son una cuenta, como la medida conteo, y siguen su regla. En modo estricto un público con
 # menos de `suprimir` casos no publica casos ni tasa (estado "suprimida"); con el padrón a la vista, publicar la tasa
 # despejaría los casos. La tasa no es una estimación (es la proporción exacta de quienes respondieron), así que no
-# lleva trama de base pequeña. En modo aviso todo se publica.
+# lleva trama de base pequeña. Sus casos tampoco van en los avisos: un público suprimido no entra en el aviso de más
+# casos que padrón (`.espec_cobertura` lo recibe sin casos). En modo aviso todo se publica.
 #
 # Forma:
 #   cobertura: {con_tasa, con_meta, publicos: [{clave, rotulo_base, casos, padron, padron_origen, tasa, meta,
 #              meta_origen, estado, motivo}]}
-# `clave` es la posición del público ("1", "2"...), no el nombre interno de la base, que no viaja en el paquete.
+# `clave` es la posición del público ("1", "2"...), no el nombre interno de la base, que no viaja en el paquete. Si dos
+# bases tienen el mismo rótulo, los avisos las nombran con el rótulo y su posición ("Público 1", "Público 2").
 # `estado`: "publicable", "suprimida", "sin_padron" o "sobre_padron".
 
 TABLERO_COBERTURA_DECIMALES <- 1L
@@ -73,6 +79,25 @@ TABLERO_COBERTURA_DECIMALES <- 1L
   if (identical(p$meta_unidad, "porcentaje")) paste0(format(p$meta, scientific = FALSE), "%") else format(p$meta, scientific = FALSE)
 }
 
+# Nombre de cada público en `.espec_cobertura`, que empareja padrón y meta por nombre: su rótulo o, si dos bases tienen
+# el mismo, el rótulo con su posición ("Público 1"). Nunca el nombre interno de la base.
+.tablero_cobertura_nombres <- function(rotulos) {
+  repetido <- .contraste_clave(rotulos) %in% .contraste_clave(rotulos)[duplicated(.contraste_clave(rotulos))]
+  out <- ifelse(repetido, paste(rotulos, seq_along(rotulos)), rotulos)
+  if (anyDuplicated(.contraste_clave(out))) out <- paste("Público", seq_along(rotulos))
+  out
+}
+
+# Aviso de las bases hijas de un grupo repetido que no cuentan como públicos (cabecera).
+.tablero_cobertura_aviso_hijas <- function(s, documento, hijas) {
+  if (!length(hijas)) return(list())
+  r <- vapply(hijas, function(b) .tablero_rotulo_base(s, documento, b)$rotulo, character(1), USE.NAMES = FALSE)
+  list(list(codigo = "cobertura_base_repeticion", publicos = length(hijas),
+    mensaje = if (length(hijas) == 1L) sprintf("%s no cuenta como público: cada fila es un registro de un grupo repetido.", r)
+              else sprintf("%s no cuentan como públicos: cada fila es un registro de un grupo repetido.",
+                           paste0(paste(r[-length(r)], collapse = ", "), " y ", r[length(r)]))))
+}
+
 #' Resuelve un bloque de cobertura y participación
 #'
 #' @param fuente Fuente del bloque (`.tablero_fuente`): de ella salen la sesión y el modo de las cifras.
@@ -83,26 +108,31 @@ TABLERO_COBERTURA_DECIMALES <- 1L
   estricta <- .tablero_modo(fuente, minimo)$estricta   # dashboard_tablero_modo.R
   s <- session_get(fuente$sid)
   src <- .tablero_cobertura_fuentes(fuente)
-  bases <- .cobertura_bases_publico(names(src$data_sources %||% list()))   # graficos_cobertura_publicos.R
+  todas <- names(src$data_sources %||% list())
+  bases <- .cobertura_bases_publico(todas, src$inst_sources %||% list())   # graficos_cobertura_publicos.R
+  hijas <- .cobertura_bases_hijas_repeat(todas, src$inst_sources %||% list())
   documento <- .tablero_leer(s)
   vacio <- list(medida = "conteo", variables = list(), cruce = NA_character_, corte = list(), ponderado = FALSE,
                 escala = "conteo", orden_filas = "consulta", proporciones_suman_uno = NA, base = NA_integer_,
                 avisos = list(), celdas = list(), cobertura = list(con_tasa = FALSE, con_meta = FALSE, publicos = list()))
-  if (!length(bases)) return(vacio)
+  avisos_hijas <- .tablero_cobertura_aviso_hijas(s, documento, hijas)
+  if (!length(bases)) { vacio$avisos <- avisos_hijas; return(vacio) }
   rotulos <- vapply(bases, function(b) .tablero_rotulo_base(s, documento, b)$rotulo, character(1), USE.NAMES = FALSE)
-  # Dos bases con el mismo rótulo se distinguen por su nombre: `.espec_cobertura` empareja padrón y meta por público.
-  publicos <- if (anyDuplicated(.contraste_clave(rotulos))) bases else rotulos
+  publicos <- .tablero_cobertura_nombres(rotulos)
   casos <- .cobertura_casos(bases, src$data_sources, list())   # graficos_cobertura_plan.R
   padrones <- .graficos_padron_por_base(s, bases)   # graficos_padron_por_base.R
   padron <- vapply(padrones, function(p) as.numeric(p$padron %||% NA_real_), numeric(1))
   metas <- vapply(padrones, .tablero_cobertura_meta_texto, character(1))
-  e <- .espec_cobertura(publicos, casos,
+  # Un público suprimido va sin casos a la especificación: así ni su tasa ni el aviso de más casos que padrón los
+  # dejan ver (cabecera, "Protección").
+  suprimida <- estricta & casos < minimo$suprimir
+  e <- .espec_cobertura(publicos, ifelse(suprimida, NA_real_, casos),
                         universos = if (any(is.finite(padron))) stats::setNames(as.list(padron[is.finite(padron)]), publicos[is.finite(padron)]) else NULL,
                         metas = if (any(!is.na(metas))) stats::setNames(as.list(metas[!is.na(metas)]), publicos[!is.na(metas)]) else NULL)
   t <- e$publicos
   redondo <- function(v) if (is.finite(v)) .pulso_round_half_up(v, TABLERO_COBERTURA_DECIMALES) else NA_real_
   filas <- lapply(seq_along(bases), function(i) {
-    estado <- if (estricta && casos[[i]] < minimo$suprimir) "suprimida"
+    estado <- if (suprimida[[i]]) "suprimida"
               else if (!is.finite(padron[[i]])) "sin_padron"
               else if (!is.finite(t$tasa[[i]])) "sobre_padron"
               else "publicable"
@@ -117,7 +147,7 @@ TABLERO_COBERTURA_DECIMALES <- 1L
          estado = estado,
          motivo = if (oculta) sprintf("Menos de %d casos.", minimo$suprimir) else as.character(padrones[[i]]$motivo %||% ""))
   })
-  avisos <- lapply(e$avisos, function(m) list(codigo = "cobertura_sobre_padron", mensaje = m))
+  avisos <- c(avisos_hijas, lapply(e$avisos, function(m) list(codigo = "cobertura_sobre_padron", mensaje = m)))
   sin <- sum(!is.finite(padron))
   if (sin) {
     avisos[[length(avisos) + 1L]] <- list(codigo = "cobertura_sin_padron", publicos = sin,

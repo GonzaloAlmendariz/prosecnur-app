@@ -155,3 +155,38 @@ test_that("el registro ofrece cobertura y participación, y el endpoint queda mo
   src <- paste(readLines(test_path("..", "..", "R", "plumber_app.R"), warn = FALSE), collapse = "\n")
   expect_match(src, "mount_graficos_regla(pr)", fixed = TRUE)
 })
+
+# Revisión metodológica 3 del tablero (2026-11-25): la base hija de un grupo repetido tiene una fila por registro, no
+# por persona. No es un público de la cobertura.
+test_that("la cobertura sin bases declaradas no cuenta como público la base hija de un grupo repetido", {
+  skip_if_not_installed("officer")
+  src <- .co_fuentes()
+  hija <- src$inst_sources$docentes
+  attr(hija, "repeat_grain") <- list(kind = "instancia", parent_base = "estudiantes", repeat_group = "servicios")
+  src$data_sources$servicios <- src$data_sources$docentes
+  src$inst_sources$servicios <- hija
+  expect_identical(.cobertura_bases_publico(names(src$data_sources), src$inst_sources),
+                   c("estudiantes", "docentes", "administrativos"))
+  expect_identical(.cobertura_bases_hijas_repeat(names(src$data_sources), src$inst_sources), "servicios")
+  # Sin instrumentos a mano no hay cómo saberlo: quedan todas.
+  expect_identical(.cobertura_bases_publico(names(src$data_sources)), names(src$data_sources))
+  # La lámina sin `bases` hereda la regla.
+  plan <- p_plan(slides = list(p_slide_1_grafico(p_cobertura(), titulo = "Cobertura")))
+  salida <- suppressWarnings(reporte_ppt_plan(data = src$data_sources, instrumento = src$inst_sources, plan = plan,
+                                              solo_lista = TRUE, mensajes_progreso = FALSE))
+  expect_identical(attr(salida$rendered[[1]], "pulso_espec")$publicos$publico, c("Estudiantes", "Docentes", "Administrativos"))
+})
+
+test_that("el origen del padrón y de la meta dice la fuente, sin el nombre del actor", {
+  s <- list(calc_muestra_estudio = list(componentes = list(
+    list(actor = "Docentes", marco = list(marco_validado = 123L), meta = list(tipo = "cobertura", valor = 60L)))),
+    monitoreo_snapshot = list(dashboard = list(acreditacion_reports = list(client_report = list(actors = data.frame(
+      Actor = "Docentes", Universo = 130, Meta = 82, stringsAsFactors = FALSE))))))
+  r <- .graficos_padron_por_base(s, c("docentes", "estudiantes"))
+  expect_identical(r[[1]]$padron_origen, "Cálculo de muestra: marco validado")
+  expect_identical(r[[1]]$meta_origen, "Cálculo de muestra: meta")
+  s$calc_muestra_estudio <- NULL
+  r2 <- .graficos_padron_por_base(s, "docentes")
+  expect_identical(r2[[1]]$padron_origen, "Monitoreo: universo")
+  expect_identical(r2[[1]]$meta_origen, "Monitoreo: meta")
+})

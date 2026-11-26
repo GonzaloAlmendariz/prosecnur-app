@@ -84,9 +84,11 @@
       e <- .padron_elegir(f$cands, b, f$nombre)
       if (is.null(e$fila)) { motivos <- c(motivos, e$motivo); next }
       fila <- e$fila
-      if (!is.finite(out$padron) && is.finite(fila$padron)) { out$padron <- fila$padron; out$padron_origen <- sprintf("%s (%s)", f$origen_padron, fila$actor) }
+      # El origen dice la fuente, sin el actor: el actor se llama como la base y su nombre interno no viaja (revisión
+      # metodológica 3 del tablero, 2026-11-25).
+      if (!is.finite(out$padron) && is.finite(fila$padron)) { out$padron <- fila$padron; out$padron_origen <- f$origen_padron }
       if (!is.finite(out$meta) && is.finite(fila$meta)) {
-        out$meta <- fila$meta; out$meta_unidad <- fila$meta_unidad; out$meta_origen <- sprintf("%s (%s)", f$origen_meta, fila$actor)
+        out$meta <- fila$meta; out$meta_unidad <- fila$meta_unidad; out$meta_origen <- f$origen_meta
       }
       if (is.finite(out$padron) && is.finite(out$meta)) break
     }

@@ -6,7 +6,8 @@
  *
  * En una celda angosta, el nombre y el resumen van sobre la franja de puntos. Las cifras son las del motor
  * (`indicadores.ts`): aquí no se calcula ninguna. El dibujo es inerte para el lector de pantalla, que oye la tabla
- * equivalente con el valor de cada pregunta, la mediana y el conteo.
+ * equivalente con el valor de cada pregunta, la mediana y el conteo. Al señalar un punto aparece el nombre de su pregunta
+ * con su cifra (`.tb-panorama-punto-rot`), en cualquier modo.
  */
 
 import { useRef, type CSSProperties } from "react";
@@ -73,12 +74,15 @@ function FilaDibujada({ f, angosto, conPublico, referencia }: { f: FilaDelPanora
         {f.mediana !== null ? <i className="tb-panorama-mediana" style={{ left: pct(f.mediana) }} title={`Mediana: ${mediana ?? ""}`} /> : null}
         {f.puntos.map((p) =>
           p.valor === null ? null : (
-            <i
+            <span
               key={p.clave}
               className={`tb-panorama-punto${p.chica ? " is-chica" : ""}`}
               style={{ left: pct(p.valor), "--tb-dy": p.dy } as CSSProperties}
-              title={`${p.etiqueta}: ${textoDeIndicador(p.valor) ?? ""}`}
-            />
+            >
+              {/* Al señalar el punto aparece su pregunta y su cifra, en el lector, en el foco y en la lámina del guion: un
+                  `title` no se ve en una escena. */}
+              <span className="tb-panorama-punto-rot">{`${p.etiqueta}: ${textoDeIndicador(p.valor) ?? ""}`}</span>
+            </span>
           ),
         )}
       </span>

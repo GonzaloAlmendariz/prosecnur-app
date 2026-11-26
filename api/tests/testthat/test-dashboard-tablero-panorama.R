@@ -273,3 +273,79 @@ test_that("en modo aviso un punto con menos de 5 casos no entra en la mediana, e
   codigos <- vapply(out$avisos, `[[`, "", "codigo")
   expect_true(all(c("indicador_base_pequena", "indicador_grupo_chico") %in% codigos))
 })
+
+# --- Revisión metodológica 3 ------------------------------------------------------------------------------
+
+# Docentes declara primero "sat" y Estudiantes primero "ins": el bloque lee una sola agrupación.
+.tp_doc_sat_ins <- function(sid, etiqueta_sat_estudiantes = "Satisfecho") {
+  doc <- .tablero_leer(session_get(sid))
+  g <- function(id, et, cods) list(id = id, etiqueta = et, codigos = as.list(cods))
+  doc$agrupaciones <- list(
+    docentes = stats::setNames(rep(list(list(g("sat", "Satisfecho", "3"), g("ins", "Insatisfecho", c("1", "2")))), 3),
+                               c("p15_1", "p15_2", "p15_3")),
+    estudiantes = stats::setNames(rep(list(list(g("ins", "Insatisfecho", c("1", "2")), g("sat", etiqueta_sat_estudiantes, "3"))), 4),
+                                  c("p13_1", "p13_2", "p13_3", "p13_4")))
+  doc
+}
+
+test_that("varios públicos sin indicador: todos leen la agrupación de la primera pregunta del primer público (acrconta_mazo, Docentes sat y Estudiantes ins)", {
+  sid <- .tp_abrir("acrconta_mazo")
+  doc <- .tp_doc_sat_ins(sid)
+  ctx <- .tablero_ctx(sid, doc)
+  res <- .tablero_resolver_comparar_bases(ctx, .tablero_norm_consulta(.tp_varios(indicador = NULL)), list(), doc$minimo_casos)
+  p <- res$panorama
+  expect_identical(p$indicador$codigo, "sat")
+  est <- p$publicos[[2]]
+  # A mano: el porcentaje de 3 ("Satisfecho") en cada pregunta de Estudiantes, con peso, sobre las respuestas de su lista.
+  expect_equal(vapply(est$puntos, function(x) x$valor, numeric(1)), c(61.7, 52.1, 61.3, 60.8))
+  # Lo mismo que pedir "sat" por su id.
+  pedido <- .tablero_resolver_comparar_bases(ctx, .tablero_norm_consulta(.tp_varios(indicador = "sat")), list(), doc$minimo_casos)$panorama
+  expect_identical(lapply(p$publicos, `[[`, "puntos"), lapply(pedido$publicos, `[[`, "puntos"))
+  # Un público sin esa agrupación va sin punto, con su aviso.
+  doc2 <- doc
+  doc2$agrupaciones$estudiantes <- lapply(doc2$agrupaciones$estudiantes, function(a) a[1])
+  ctx2 <- .tablero_ctx(sid, doc2)
+  r2 <- .tablero_resolver_comparar_bases(ctx2, .tablero_norm_consulta(.tp_varios(indicador = NULL)), list(), doc2$minimo_casos)
+  expect_true(all(vapply(r2$panorama$publicos[[2]]$puntos, `[[`, "", "estado") == "sin_indicador"))
+  expect_match(Find(function(a) identical(a$codigo, "sin_indicador"), r2$avisos)$mensaje, "^Estudiantes: ")
+})
+
+test_that("un indicador con otra etiqueta en otra base falla con su causa", {
+  sid <- .tp_abrir("acrconta_mazo")
+  doc <- .tp_doc_sat_ins(sid, etiqueta_sat_estudiantes = "Muy satisfecho")
+  ctx <- .tablero_ctx(sid, doc)
+  e <- .tp_error(.tablero_resolver_comparar_bases(ctx, .tablero_norm_consulta(.tp_varios(indicador = "sat")), list(), doc$minimo_casos))
+  expect_identical(e$code, "E_TABLERO_COMPARAR_BASES")
+  expect_match(e$message, "\"Satisfecho\" en Docentes y \"Muy satisfecho\" en Estudiantes", fixed = TRUE)
+  # Por código de opción: la misma regla.
+  pub <- function(rotulo, etiqueta) list(rotulo_base = rotulo, indicador = list(codigo = "4", etiqueta = etiqueta, tipo = "opcion"))
+  expect_null(.tp_error(.tablero_comparar_indicador_coincide(list(pub("Docentes", "Muy satisfecho"), pub("Estudiantes", "Muy satisfecho")))))
+  e2 <- .tp_error(.tablero_comparar_indicador_coincide(list(pub("Docentes", "Muy satisfecho"), pub("Estudiantes", "Totalmente satisfecho"))))
+  expect_identical(e2$code, "E_TABLERO_COMPARAR_BASES")
+})
+
+test_that("varios públicos: los avisos de cada público suben con su nombre, una vez (acrconta_mazo, filtro de Estudiantes y mínimos)", {
+  sid <- .tp_abrir("acrconta_mazo")
+  doc <- .tp_doc_sat_ins(sid)
+  doc$cortes <- list(variables = list("p5"), origen = list(p5 = "estudiantes"))
+  ctx <- .tablero_ctx(sid, doc)
+  fe <- .tablero_ctx_fuente(ctx, "estudiantes")
+  c5 <- names(sort(table(fe$data$p5), decreasing = TRUE))[1]
+  res <- .tablero_resolver_comparar_bases(ctx, .tablero_norm_consulta(.tp_varios(indicador = "sat")), list(list(variable = "p5", codigo = c5)),
+                                          doc$minimo_casos)
+  codigos <- vapply(res$avisos, `[[`, "", "codigo")
+  filtro <- Filter(function(a) identical(a$codigo, "filtro_no_aplica"), res$avisos)
+  expect_length(filtro, 1L)
+  expect_match(filtro[[1]]$mensaje, "^Docentes: ")
+  chico <- Filter(function(a) identical(a$codigo, "indicador_grupo_chico"), res$avisos)
+  expect_identical(vapply(chico, function(a) sub(":.*", "", a$mensaje), ""), c("Docentes", "Estudiantes"))
+  # Sin duplicar: las partes no repiten lo que ya va arriba.
+  expect_true(all(vapply(res$partes, function(x) length(x$resultado$avisos) == 0L, logical(1))))
+  expect_false(anyDuplicated(vapply(res$avisos, function(a) paste(a$codigo, a$mensaje), "")) > 0)
+  # Base pequeña: el mínimo del documento.
+  doc2 <- doc; doc2$minimo_casos <- list(suprimir = 150L, insuficiente = 100000L)
+  ctx2 <- .tablero_ctx(sid, doc2)
+  r2 <- .tablero_resolver_comparar_bases(ctx2, .tablero_norm_consulta(.tp_varios(indicador = "sat")), list(), doc2$minimo_casos)
+  pequena <- Filter(function(a) identical(a$codigo, "indicador_base_pequena"), r2$avisos)
+  expect_identical(vapply(pequena, function(a) sub(":.*", "", a$mensaje), ""), c("Docentes", "Estudiantes"))
+})

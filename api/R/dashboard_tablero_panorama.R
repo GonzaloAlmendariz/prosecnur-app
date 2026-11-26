@@ -14,9 +14,10 @@
 # de esa pregunta (`.tablero_resolver_partes`, la frecuencia de Analítica con la regla de códigos del estudio):
 #   - la agrupación por código del documento con id `indicador` o, si no es una agrupación, la opción con ese código;
 #   - sin `indicador`, el id de la primera agrupación declarada que no es "Otros" de la primera pregunta que tiene una,
-#     buscado en todas: cada punto es la misma agrupación y una pregunta que no la tiene va sin punto
-#     ("sin_indicador"). Nunca la primera agrupación de cada pregunta: dos preguntas leerían cosas distintas bajo el
-#     mismo rótulo (revisión metodológica 2, 2026-11-25).
+#     buscado como agrupación en todas (`.tablero_indicador_defecto`): cada punto es la misma agrupación y una pregunta
+#     que no la tiene va sin punto ("sin_indicador"). Nunca la primera agrupación de cada pregunta: dos preguntas
+#     leerían cosas distintas bajo el mismo rótulo (revisión metodológica 2, 2026-11-25). Con varios públicos, el id se
+#     elige una vez para el bloque, en el primer público que tiene una (revisión metodológica 3).
 # Es la definición única del tablero (Q1, A): la misma cifra que una barra de esa pregunta, no `.radar_mb_pct`.
 #   valor   porcentaje de 0 a 100 redondeado a un decimal (`.pulso_round_half_up`), el que se lee.
 #   estado  el de la celda; "sin_indicador" si la pregunta no tiene la agrupación o la opción. Solo un punto
@@ -109,7 +110,7 @@ TABLERO_INDICADOR_DECIMALES <- 1L
 #' Indicador de una parte: la celda que ya publica, por id de agrupación o por código (ver la cabecera)
 #' @return `list(codigo, etiqueta, tipo, valor, estado, fino)` o NULL si la pregunta no lo tiene.
 #' @keywords internal
-.tablero_indicador_de_parte <- function(r, indicador = NULL) {
+.tablero_indicador_de_parte <- function(r, indicador = NULL, solo_agrupacion = FALSE) {
   grupos <- r$grupos %||% list()
   celdas <- r$celdas %||% list()
   cod <- function(c) as.character(c$codigo %||% NA_character_)
@@ -118,7 +119,7 @@ TABLERO_INDICADOR_DECIMALES <- 1L
     c <- Find(function(g) !identical(cod(g), TABLERO_AGRUPACION_OTROS), grupos)
   } else {
     c <- Find(function(g) identical(cod(g), indicador), grupos)
-    if (is.null(c)) { c <- Find(function(x) identical(cod(x), indicador), celdas); tipo <- "opcion" }
+    if (is.null(c) && !solo_agrupacion) { c <- Find(function(x) identical(cod(x), indicador), celdas); tipo <- "opcion" }
   }
   if (is.null(c)) return(NULL)
   publica <- identical(c$estado, "publicable") && !is.null(c$valor) && !is.na(c$valor) && !isTRUE(c$sin_casos)
@@ -128,25 +129,34 @@ TABLERO_INDICADOR_DECIMALES <- 1L
        estado = as.character(c$estado), fino = fino)
 }
 
+#' Id de la agrupación por defecto: la primera que no es "Otros" de la primera parte que tiene una (cabecera)
+#' @return El id, o NULL si ninguna parte tiene agrupaciones.
+#' @keywords internal
+.tablero_indicador_defecto <- function(partes) {
+  for (p in partes %||% list()) {
+    g <- .tablero_indicador_de_parte(p$resultado, NULL)
+    if (!is.null(g)) return(g$codigo)
+  }
+  NULL
+}
+
 #' Puntos del indicador: uno por parte, en el orden de la consulta
+#' @param defecto Id de agrupación elegido fuera (el del bloque, con varios públicos); solo cuenta sin `indicador`.
 #' @return `list(indicador, puntos, finos, avisos)`.
 #' @keywords internal
-.tablero_indicador_puntos <- function(fuente, res, indicador = NULL, minimo = TABLERO_MINIMO_DEFECTO) {
+.tablero_indicador_puntos <- function(fuente, res, indicador = NULL, minimo = TABLERO_MINIMO_DEFECTO, defecto = NULL) {
   minimo <- .tablero_minimo_normalizar(minimo)
   partes <- res$partes %||% list()
-  # Sin indicador, el id de la primera agrupación de la primera pregunta que tiene una, el mismo en todas (cabecera).
+  # Sin indicador, el id de la primera agrupación de la primera pregunta que tiene una, el mismo en todas y buscado
+  # solo entre las agrupaciones (cabecera).
   pedido <- indicador
-  if (is.null(indicador)) {
-    for (p in partes) {
-      g <- .tablero_indicador_de_parte(p$resultado, NULL)
-      if (!is.null(g)) { indicador <- g$codigo; break }
-    }
-  }
+  if (is.null(indicador)) indicador <- defecto %||% .tablero_indicador_defecto(partes)
+  solo_agrupacion <- is.null(pedido)
   ind <- NULL
   finos <- numeric(0)
   sin <- character(0)
   puntos <- lapply(partes, function(p) {
-    x <- if (is.null(indicador)) NULL else .tablero_indicador_de_parte(p$resultado, indicador)
+    x <- if (is.null(indicador)) NULL else .tablero_indicador_de_parte(p$resultado, indicador, solo_agrupacion)
     if (is.null(x)) sin <<- c(sin, as.character(p$clave))
     if (is.null(ind) && !is.null(x)) ind <<- x[c("codigo", "etiqueta", "tipo")]
     base <- as.integer(p$resultado$base %||% NA_integer_)
@@ -182,10 +192,10 @@ TABLERO_INDICADOR_DECIMALES <- 1L
 
 #' Agrega el panorama a un resultado resuelto, si la consulta lo pide
 #' @keywords internal
-.tablero_panorama_agregar <- function(fuente, consulta, res, minimo = TABLERO_MINIMO_DEFECTO) {
+.tablero_panorama_agregar <- function(fuente, consulta, res, minimo = TABLERO_MINIMO_DEFECTO, defecto = NULL) {
   if (is.null(consulta$panorama) || is.null(res$partes)) return(res)
   ref <- as.numeric(consulta$panorama$referencia %||% TABLERO_PANORAMA_REFERENCIA)
-  x <- .tablero_indicador_puntos(fuente, res, consulta$panorama$indicador, minimo)
+  x <- .tablero_indicador_puntos(fuente, res, consulta$panorama$indicador, minimo, defecto)
   v <- vapply(x$puntos, function(p) as.numeric(p$valor), numeric(1))
   v <- v[is.finite(v)]
   res$panorama <- list(
