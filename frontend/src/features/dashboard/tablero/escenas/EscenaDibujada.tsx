@@ -381,7 +381,7 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
   const lugaresAnot = lugaresDeAnotacion(resuelta);
   const anotadas = new Set([...lugaresAnot.keys()].filter((k) => anotaciones.some((a) => a.tipo === "anotacion" && resuelta.entradas.find((x) => x.clave === k)?.entrada.bloque === a.bloque)));
   const reparto: RepartoDeEscena = foco
-    ? { bloques: repartirEnFoco(foco.claves, lateral !== null, foco.relacion), texto: null, franja: null }
+    ? { bloques: repartirEnFoco(foco.claves, lateral !== null, foco.relacion, foco.repisa.length > 0), texto: null, franja: null }
     : repartoDe(fuente, resuelta, conFranja, anotadas, lateral?.ancho ?? 0, composicion, resuelta.entradas.some((x) => x.comparado && cargaEn(porGrupo, x.carga).estado === "listo" && (!x.total || cargaEn(porGrupo, x.total).estado !== "cargando")));
   const cajaLateral = lateral ? (foco ? cajaDeLaTarjetaEnFoco() : zonaConLateral(lateral.ancho).lateral) : null;
   const anchoBase = foco ? anchoDeLaBase(foco.repisa.length) : null;

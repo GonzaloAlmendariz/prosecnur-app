@@ -86,7 +86,7 @@ export function AvisoDeConteos({ children }: { children: ReactNode }) {
 export function HileraDePuntos({ n }: { n: number }) {
   const k = Math.max(0, Math.min(200, Math.round(n)));
   return (
-    <span className="tb-puntos" aria-hidden="true">
+    <span className="tb-hilera-puntos" aria-hidden="true">
       {Array.from({ length: k }, (_, i) => (
         <i key={i} />
       ))}

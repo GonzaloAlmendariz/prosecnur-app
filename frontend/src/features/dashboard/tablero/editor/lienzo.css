@@ -146,6 +146,43 @@
   flex: 1 1 auto;
 }
 
+/* Barras que la celda recorta (`bloques/BarrasEnLaCelda.ts`): las filas que no caben salen enteras y el cuerpo dice
+   cuántas y cuáles, como la escena ("y 2 más: No sabe, Prefiere no responder"). La nota toma el lugar del separador de
+   abajo del cuerpo (`bloques.css`); el de arriba deja de empujar, para que las filas no bajen. */
+.tablero-celda-contenido .tb-barras > [data-fuera="si"] {
+  display: none;
+}
+
+.tablero-celda-contenido .tb-bloque-cuerpo[data-quedan]::before {
+  flex: none;
+}
+
+.tablero-celda-contenido .tb-bloque-cuerpo[data-quedan]::after,
+.tablero-celda-contenido .tb-quedan-medida {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tablero-celda-contenido .tb-bloque-cuerpo[data-quedan]::after {
+  content: "y " attr(data-quedan) " más" attr(data-cuales);
+  flex: none;
+  margin-top: 4px;
+  overflow: hidden;
+  text-align: right;
+  color: var(--tb-texto-suave);
+}
+
+.tablero-celda-contenido .tb-quedan-medida {
+  position: absolute;
+  left: 0;
+  top: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+
 /* Mientras se escribe el título en sitio, el dibujado no asoma bajo el campo. */
 .tablero-celda.is-editando-titulo .tb-bloque-titulo {
   visibility: hidden;

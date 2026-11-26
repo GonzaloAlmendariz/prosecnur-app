@@ -295,8 +295,10 @@
 /* La causa va en la pista de su barra, más oscura que la superficie: en tono suave, porque el tenue quedaba en 4.2 a 1. */
 .tb-barra-causa { min-width: 0; line-height: 1.3; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); color: var(--tb-texto-suave); }
 .tb-barra-pista.is-conteo { height: auto; background: none; }
-.tb-puntos { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 0; }
-.tb-puntos > i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--tb-barra); opacity: 0.85; }
+/* La hilera de un conteo no se llama `.tb-puntos`: esa es la rejilla del gráfico comparado de puntos (`comparado/puntos.css`).
+   Con el mismo nombre, en la app la hoja que cargaba después ponía la rejilla en flex y el comparado salía roto. */
+.tb-hilera-puntos { display: flex; flex-wrap: wrap; gap: 2px; padding: 2px 0; }
+.tb-hilera-puntos > i { display: block; width: 6px; height: 6px; border-radius: 50%; background: var(--tb-barra); opacity: 0.85; }
 .tb-barra-valor { text-align: right; white-space: nowrap; font-size: var(--tb-barra-cifra-tamano, var(--pulso-type-body-size)); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
 .tb-barra-valor.is-conteo { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
 .tb-rank {

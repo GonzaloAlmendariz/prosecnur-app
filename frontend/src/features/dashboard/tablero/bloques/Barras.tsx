@@ -47,6 +47,7 @@ import { LineaReferencia } from "./marcas/LineaReferencia";
 import { conRespuestas, porcentajeDeCelda } from "./valorDeCelda";
 import { comparaConTotal, MarcaTotal } from "./marcas/MarcaTotal";
 import { colorDeOpcion, conColoresElegidos } from "./colorDeOpcion";
+import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import type { CSSProperties } from "react";
 
 const sinCifra = (c: Celda) => c.estado === "suprimida" || c.estado === "error";
@@ -241,6 +242,8 @@ function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Blo
     ? filas.flatMap((c, i) => (c.estado === "publicable" && c.valor !== null ? [[claves[i], anchoDeDibujo(c.valor, comun.maximo) / 100] as const] : []))
     : [];
   const antes = useValoresAntes(lista, largos);
+  // En el lienzo las filas de la rejilla son fijas: las que la celda recorta salen enteras y el cuerpo dice cuántas.
+  useBarrasEnLaCelda(lista, comun.contexto.modo === "editor");
   const registrar = (clave: string) => (el: HTMLLIElement | null) => {
     if (el) nodos.current.set(clave, el);
     else nodos.current.delete(clave);

@@ -69,7 +69,10 @@
    barras gruesas de cada grupo una contra otra (1 u entre ellas) y su cifra en negrita al lado. El cuerpo es el de las
    barras sin comparar (`bloques.css`, "Cuerpo de las barras"): donde un bloque fija su grosor, su radio o la letra de
    su cifra, el comparado los lee con `var()`; en una lámina, que no los fija, valen los de aquí. Una sola definición. --- */
-.tb-comparado-ley[data-larga="si"] { order: 0; display: flex; margin: 0 0 12px; }
+/* Con la clase de la escala en el selector: `.tb-escala-ley[data-larga="si"]` (`bloques.css`) pesa lo mismo que una regla de
+   dos partes, así que ganaba la hoja que cargaba después. En la app la leyenda bajaba bajo las barras, en rejilla de dos
+   líneas, y en el visor publicado (una sola hoja) iba arriba: el mismo gráfico con dos altos (verificación del 2026-11-25). */
+.tb-escala-ley.tb-comparado-ley[data-larga="si"] { order: 0; display: flex; margin: 0 0 12px; }
 .tb-lam-bloque .tb-comparado-pegadas { row-gap: 14px; }
 .tb-lam-bloque .tb-comparado-pegadas .tb-agrupada-barras { gap: 1px; }
 .tb-lam-bloque .tb-comparado-pegadas .tb-agrupada-fila > .tb-agrupada-pista { height: var(--tb-barra-grosor, 1.35em); border-radius: var(--tb-barra-radio, 3px); }

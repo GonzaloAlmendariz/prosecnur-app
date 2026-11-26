@@ -92,7 +92,8 @@ export function ajustarEnFoco(slot: HTMLElement, conTarjeta: boolean, cabeza = 0
   const cabecera = cab ? lugar.getBoundingClientRect().top - slot.getBoundingClientRect().top : 0;
   const natural = (articulo.getBoundingClientRect().height + cabecera) / k;
   const filas = slot.querySelectorAll(FILAS_DE_FOCO).length;
-  const alto = altoEnFoco({ tipo: lugar.dataset.tipo ?? "", comparado: slot.dataset.formaComparada !== undefined, filas, natural, letra, conTarjeta });
+  // El tope es el alto de su lugar: sin repisa la zona llega hasta el pie (`zonaDeFoco`) y el gráfico no se queda en 448.
+  const alto = altoEnFoco({ tipo: lugar.dataset.tipo ?? "", comparado: slot.dataset.formaComparada !== undefined, filas, natural, letra, conTarjeta, tope });
   slot.dataset.ajuste = "foco";
   ponerAlto(slot, alto, filas, letra);
   // Las barras apiladas crecen si hay sitio; si con ellas la leyenda no entra, quedan de su alto natural.

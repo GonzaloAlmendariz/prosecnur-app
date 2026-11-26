@@ -19,6 +19,7 @@ import {
   repartirEnFoco,
   TITULO_DE_FOCO,
   ZONA_DE_FOCO,
+  zonaDeFoco,
 } from "./disposicion";
 import { ALTO_DE_ESCENA, ANCHO_DE_ESCENA, dentroDe, sePisan, type Caja } from "./reparto";
 
@@ -26,8 +27,10 @@ const LAMINA: Caja = { x: 0, y: 0, w: ANCHO_DE_ESCENA, h: ALTO_DE_ESCENA };
 const orden = (n: number) => Array.from({ length: n }, (_, i) => `u~${i + 1}`);
 
 function cajas(n: number, visibles: string[], conTarjeta: boolean, relacion = false): [string, Caja][] {
-  const bloques = repartirEnFoco(visibles, conTarjeta, relacion);
-  const repisa = clavesDeLaRepisa(orden(n), bloques.map((b) => b.clave));
+  // Los que se ven no dependen de la repisa: con ellos se sabe si la hay, y con eso el alto de la zona.
+  const vistos = repartirEnFoco(visibles, conTarjeta, relacion).map((b) => b.clave);
+  const repisa = clavesDeLaRepisa(orden(n), vistos);
+  const bloques = repartirEnFoco(visibles, conTarjeta, relacion, repisa.length > 0);
   const base = anchoDeLaBase(repisa.length);
   return [
     ["hilo", HILO],
@@ -70,6 +73,22 @@ describe("geometría del foco", () => {
     expect(repartirEnFoco(["a", "b"], true)).toHaveLength(1);
   });
 
+  it("sin repisa ni tarjeta la franja de la repisa no se resta: la zona llega a 20 unidades del pie", () => {
+    // Verificación final del 2026-11-25: con la franja siempre reservada, el foco comparado de una escala de cinco dejaba
+    // fuera su primera opción con unos 110 px libres bajo el gráfico.
+    expect(zonaDeFoco(false)).toEqual({ x: 72, y: 136, w: 1136, h: 496 });
+    expect(repartirEnFoco(["a"], false, false, false)[0]).toMatchObject({ y: 136, h: 496 });
+    expect(repartirEnFoco(["a", "b"], false, false, false).map((b) => b.h)).toEqual([496, 496]);
+    expect(repartirEnFoco(["a", "b"], false, true, false).map((b) => b.h)).toEqual([496, 496]);
+    const z = zonaDeFoco(false);
+    expect(LINEA_DEL_PIE - (z.y + z.h)).toBe(20);
+    // Con repisa, o con la tarjeta (que mide la zona de siempre), la franja queda.
+    expect(zonaDeFoco(true)).toEqual(ZONA_DE_FOCO);
+    expect(zonaDeFoco(false, true)).toEqual(ZONA_DE_FOCO);
+    expect(repartirEnFoco(["a"], true, false, false)[0].h).toBe(448);
+    expect(repartirEnFoco(["a"], false)[0].h).toBe(448);
+  });
+
   it("la repisa: los demás gráficos, alineada a la derecha, más ancha con menos piezas", () => {
     expect(clavesDeLaRepisa(orden(4), ["u~2"])).toEqual(["u~1", "u~3", "u~4"]);
     expect(clavesDeLaRepisa(orden(1), ["u~1"])).toEqual([]);
@@ -101,6 +120,13 @@ describe("alto de un gráfico en foco", () => {
     expect(m({ filas: 2, natural: 120 })).toBeCloseTo(120 + 2 * 2.8 * 26);
     expect(m({ filas: 4, natural: 100, letra: 18 })).toBeCloseTo(100 + 4 * 2.4 * 18);
     expect(m({ filas: 2, natural: 120, comparado: true })).toBeCloseTo(120 + 2 * 1.5 * 26);
+  });
+  it("el tope es el alto real del lugar: sin repisa, un gráfico largo llega a 496 y no se queda en 448", () => {
+    expect(m({ filas: 6, natural: 400, comparado: true, tope: 496 })).toBe(496);
+    expect(m({ filas: 2, natural: 120, comparado: true, tope: 496 })).toBeCloseTo(120 + 2 * 1.5 * 26);
+    expect(m({ tipo: "dona", filas: 3, tope: 496 })).toBe(496);
+    // Sin tope, el de la zona con repisa.
+    expect(m({ filas: 6, natural: 400 })).toBe(448);
   });
   it("una dona o un mapa toman el alto entero; junto a la tarjeta, también las filas de más de dos", () => {
     expect(m({ tipo: "dona", filas: 3 })).toBe(ZONA_DE_FOCO.h);

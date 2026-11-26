@@ -8,9 +8,11 @@
  * contenido.
  *
  * Hasta el 2026-11-25 la repisa iba dentro del pie y la zona medía 496: la repisa pisaba el nombre del estudio y el número
- * de la escena (verificación desde el disco, 1366 y 1024). La franja de la repisa está siempre en el foco, haya piezas o
- * no: el marco del foco no cambia con cuántos gráficos tiene la escena (C2), y el gráfico tampoco salta de alto al pasar de
- * una escena con repisa a otra sin ella.
+ * de la escena (verificación desde el disco, 1366 y 1024). La franja de la repisa se reserva solo si la escena tiene repisa
+ * o tarjeta de diferencias: sin ninguna de las dos la zona llega hasta 20 unidades sobre la línea del pie (496 de alto).
+ * Con la franja siempre reservada, el foco comparado de una escala de cinco dejaba fuera "Totalmente en desacuerdo" con
+ * unos 110 px libres bajo el gráfico (verificación final del 2026-11-25, 1366 y 1024). La tarjeta conserva la zona de 448:
+ * su alto lo fija quien la dibuja y el gráfico a su lado termina a su misma altura.
  *
  * Hasta el 2026-11-25 bajo el título iba una fila de fichas con mandos (y 112, alto 36) y la zona empezaba en 168 con 464 de
  * alto, como en el prototipo. El dueño del producto la retiró: esos mandos ya están en la esfera del gráfico
@@ -25,6 +27,17 @@ import { LETRA_MINIMA, type Caja, type LugarDeBloque } from "./reparto";
 export const ZONA_DE_FOCO: Caja = { x: 72, y: 136, w: 1136, h: 448 };
 /** La línea del pie de la escena (su borde de arriba). */
 export const LINEA_DEL_PIE = 652;
+/** Aire entre el fondo de la zona y la línea del pie cuando no hay franja de repisa que reservar. */
+export const AIRE_SOBRE_EL_PIE = 20;
+
+/**
+ * La zona del foco de una escena: con repisa o con la tarjeta de diferencias, la de siempre (448, la franja de la repisa
+ * queda reservada); sin ninguna de las dos, hasta `AIRE_SOBRE_EL_PIE` sobre la línea del pie. La franja vacía no se resta.
+ */
+export function zonaDeFoco(conRepisa: boolean, conTarjeta = false): Caja {
+  if (conRepisa || conTarjeta) return ZONA_DE_FOCO;
+  return { ...ZONA_DE_FOCO, h: LINEA_DEL_PIE - AIRE_SOBRE_EL_PIE - ZONA_DE_FOCO.y };
+}
 /** Ancho de la tarjeta de diferencias en foco y hueco entre columnas. */
 export const TARJETA_EN_FOCO = 432;
 export const HUECO_EN_FOCO = 40;
@@ -71,14 +84,18 @@ export function columnasDeFoco(claves: readonly string[], conTarjeta: boolean, r
   ];
 }
 
-/** El lugar de cada gráfico a la vista. */
-export function repartirEnFoco(claves: readonly string[], conTarjeta: boolean, relacion = false): LugarDeBloque[] {
+/**
+ * El lugar de cada gráfico a la vista. `conRepisa`: si la escena tiene otros gráficos en la repisa; sin ella el alto llega
+ * hasta el pie (`zonaDeFoco`). Por omisión se reserva la franja, como antes.
+ */
+export function repartirEnFoco(claves: readonly string[], conTarjeta: boolean, relacion = false, conRepisa = true): LugarDeBloque[] {
+  const zona = zonaDeFoco(conRepisa, conTarjeta);
   return columnasDeFoco(claves, conTarjeta, relacion).map((c, i) => ({
     clave: c.clave,
     x: c.x,
-    y: ZONA_DE_FOCO.y,
+    y: zona.y,
     w: c.w,
-    h: ZONA_DE_FOCO.h,
+    h: zona.h,
     zoom: escalaDe(c.letra),
     zoomMin: escalaDe(LETRA_MINIMA),
     principal: i === 0,
@@ -125,6 +142,8 @@ export type MedidaDeFoco = {
   /** Letra del bloque, en unidades de lámina. */
   letra: number;
   conTarjeta: boolean;
+  /** Alto del lugar del gráfico, en unidades de lámina (el de `repartirEnFoco`); sin él, el de la zona con repisa. */
+  tope?: number;
 };
 
 /** Tipos que ocupan el alto entero: su dibujo crece con su caja. */
@@ -135,7 +154,7 @@ const A_TODO_EL_ALTO = new Set(["dona", "mapa_cobertura", "mapa_resultado", "rad
  * uno largo no se aprieta. Junto a la tarjeta, con más de dos filas, llega a su misma altura.
  */
 export function altoEnFoco(m: MedidaDeFoco): number {
-  const tope = ZONA_DE_FOCO.h;
+  const tope = m.tope && m.tope > 0 ? m.tope : ZONA_DE_FOCO.h;
   if (A_TODO_EL_ALTO.has(m.tipo) && !m.comparado) return tope;
   if (!m.filas) return Math.min(tope, m.natural);
   if (m.conTarjeta && m.filas > 2) return tope;

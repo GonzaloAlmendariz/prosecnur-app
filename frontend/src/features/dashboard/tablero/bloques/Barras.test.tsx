@@ -72,7 +72,7 @@ describe("Barras", () => {
     );
     pintar(genero, { estado: "listo", resultado: r }, ciclo1);
     expect(host.querySelector(".tb-aviso-conteos")?.textContent).toBe("22 casos: se muestran conteos, sin porcentajes");
-    expect(filas().map((f) => f.querySelectorAll(".tb-puntos > i").length)).toEqual([13, 9, 0]);
+    expect(filas().map((f) => f.querySelectorAll(".tb-hilera-puntos > i").length)).toEqual([13, 9, 0]);
     expect(filas().map((f) => f.querySelector(".tb-barra-valor")?.textContent)).toEqual(["13 casos", "9 casos", "0 casos"]);
     expect(host.querySelector(".tb-barra-relleno")).toBeNull();
     expect(texto()).not.toContain("%");
