@@ -469,6 +469,11 @@ mount_recopiladores <- function(pr) {
     plumber::pr_get("/api/recopiladores/mail-contacts/kobo-forms", wrap_endpoint(function(req, res, ...) {
       collection_mail_kobo_forms(session_header(req))
     })) |>
+    # Revisión del formulario de Kobo elegido, antes de generar los enlaces (solo lectura).
+    plumber::pr_get("/api/recopiladores/mail-contacts/kobo-form-check", wrap_endpoint(function(req, res, formulario = NULL,
+                                                                                    perfil = NULL, variable = NULL, ...) {
+      collection_mail_kobo_form_check(session_header(req), formulario = formulario, perfil = perfil, variable = variable)
+    })) |>
     plumber::pr_handle("PUT", "/api/recopiladores/mail-contacts/enlace", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
       collection_mail_enlace_put(session_header(req), campaign_id = body$campaign_id, url = body$url,

@@ -333,3 +333,42 @@ test_that("con el formulario y sin perfil, se usa la conexión que lo lista", {
   expect_identical(pedido, list(perfil = "pulsoeu", base_url = "https://eu.kobotoolbox.org"))
   expect_identical(e$plataforma, "kobo")
 })
+
+# ---- revisión en Contactos ---------------------------------------------------
+
+test_that("revisar el formulario elegido dice si sirve, sin tocar la campaña", {
+  sid <- .cmail_fx_session(logos = FALSE); on.exit(session_delete(sid), add = TRUE)
+  .cmail_fx_import(sid, csv = .mk_csv())
+  info <- .mk_info()
+  local_mocked_bindings(
+    .connections_token_require = .mk_tokens,
+    .connections_profile_base_url = function(...) "https://eu.kobotoolbox.org",
+    .cmail_kobo_formulario = function(...) info
+  )
+  antes <- .mk_tokens_de(sid)
+  r <- collection_mail_kobo_form_check(sid, formulario = .mk_raiz, perfil = "pulsoeu")
+  expect_true(r$listo)
+  expect_identical(r$nombre, "Encuesta de egresados")
+  expect_match(r$mensaje, "se sabrá quién respondió")
+  expect_identical(.mk_tokens_de(sid), antes)
+
+  info <- .mk_info(anonimo = FALSE)
+  r <- collection_mail_kobo_form_check(sid, formulario = .mk_raiz, perfil = "pulsoeu")
+  expect_false(r$listo)
+  expect_match(r$mensaje, "pide usuario y contraseña")
+
+  # El campo se revisa con el nombre que declara la campaña, no siempre "t".
+  info <- .mk_info()
+  r <- collection_mail_kobo_form_check(sid, formulario = .mk_raiz, perfil = "pulsoeu", variable = "id")
+  expect_false(r$listo)
+  expect_match(r$mensaje, "no tiene el campo \"id\"")
+})
+
+test_that("revisar sin formulario o con un id que no es de Kobo responde 422", {
+  sid <- .cmail_fx_session(logos = FALSE); on.exit(session_delete(sid), add = TRUE)
+  err <- tryCatch(collection_mail_kobo_form_check(sid, formulario = ""), api_error = function(e) e)
+  expect_equal(err$status, 422)
+  err <- tryCatch(collection_mail_kobo_form_check(sid, formulario = "123456"), api_error = function(e) e)
+  expect_equal(err$status, 422)
+  expect_match(conditionMessage(err), "uid")
+})

@@ -150,6 +150,9 @@ export type EncuestaGuardada = {
 };
 
 export type FormularioDeKobo = { uid: string; nombre: string; url: string; envios: number };
+/** Revisión del formulario de Kobo elegido (ADR 0150 §4): `listo = false` trae la causa y el arreglo. */
+export type RevisionDeFormularioKobo = { listo: boolean; mensaje: string; formulario: string; nombre: string };
+
 export type PerfilDeKobo = {
   perfil: string;
   alias: string;
@@ -464,6 +467,17 @@ export function normalizarFormulariosDeKobo(valor: unknown): PerfilDeKobo[] {
   }));
 }
 
+export function normalizarRevisionDeFormularioKobo(valor: unknown): RevisionDeFormularioKobo {
+  const r = esRegistro(valor) ? valor : {};
+  return {
+    // Sin dato no se da por bueno: solo un `true` explícito es "listo".
+    listo: booleanoONulo(r.listo) === true,
+    mensaje: texto(r.mensaje).trim(),
+    formulario: texto(r.formulario).trim(),
+    nombre: texto(r.nombre).trim(),
+  };
+}
+
 export function normalizarEnlacesGenerados(valor: unknown): EnlacesGenerados {
   const r = esRegistro(valor) ? valor : {};
   const generados = entero(r.generados);
@@ -575,4 +589,17 @@ export async function apiMailContactosEnlace(campaignId: string, pedido: PedidoD
 export async function apiMailContactosFormulariosKobo(): Promise<PerfilDeKobo[]> {
   const res = await apiFetch(`${BASE}/kobo-forms`, { headers: headers() });
   return normalizarFormulariosDeKobo(await handle<unknown>(res));
+}
+
+/** Revisa el formulario de Kobo elegido antes de generar los enlaces. Solo lee. */
+export async function apiMailContactosRevisarFormularioKobo(
+  formulario: string,
+  perfil: string,
+  variable: string,
+  signal?: AbortSignal,
+): Promise<RevisionDeFormularioKobo> {
+  const q = new URLSearchParams({ formulario, variable });
+  if (perfil) q.set("perfil", perfil);
+  const res = await apiFetch(`${BASE}/kobo-form-check?${q.toString()}`, { headers: headers(), signal });
+  return normalizarRevisionDeFormularioKobo(await handle<unknown>(res));
 }

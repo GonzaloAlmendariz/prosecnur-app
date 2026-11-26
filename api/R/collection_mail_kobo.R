@@ -275,6 +275,28 @@
   NULL
 }
 
+#' Lee un formulario de Kobo por su uid con la conexión que lo lista: sin
+#' perfil, el de la cuenta donde aparece (hay varias cuentas de Kobo, cada una
+#' en su servidor, y el perfil por defecto puede ser otro).
+#' @return list(conn, info) con `info` de `.cmail_kobo_formulario`.
+#' @keywords internal
+.cmail_kobo_leer <- function(sid, formulario, perfil = "", base_url = NULL) {
+  bad <- function(msg) stop_api(422, "E_COLLECTION_MAIL_ENLACE_KOBO", msg)
+  if (!grepl(.CMAIL_KOBO_UID_RE, formulario)) bad("El formulario de Kobo se identifica por su uid (empieza con \"a\").")
+  if (!nzchar(perfil) && is.null(base_url)) {
+    for (p in .cmail_kobo_formularios(sid)) {
+      if (any(vapply(p$formularios, function(f) identical(f$uid, formulario), logical(1)))) {
+        perfil <- p$perfil; base_url <- p$base_url; break
+      }
+    }
+  }
+  conn <- .cmail_kobo_conexion(sid, if (nzchar(perfil)) perfil else NULL, base_url)
+  info <- tryCatch(.cmail_kobo_formulario(formulario, conn$token, conn$base_url),
+                   error = .cmail_kobo_error("E_COLLECTION_MAIL_ENLACE_KOBO", 502, "No se pudo leer el formulario en Kobo:"))
+  if (!nzchar(info$raiz)) bad("No pude leer la estructura del formulario en Kobo. Revisa que esté publicado.")
+  list(conn = conn, info = info)
+}
+
 #' Resuelve el formulario de Kobo de la campaña al declarar el enlace: uid,
 #' perfil, raíz del XForm, enlace (el pegado o el del formulario) y el aviso
 #' del veredicto si algo impide saber quién respondió.
@@ -292,20 +314,8 @@
     }
     formulario <- hit$formulario; perfil <- hit$perfil; base_url <- hit$base_url
   }
-  if (!grepl(.CMAIL_KOBO_UID_RE, formulario)) bad("El formulario de Kobo se identifica por su uid (empieza con \"a\").")
-  # Sin perfil: el de la conexión que lista ese formulario (hay varias cuentas
-  # de Kobo, cada una en su servidor, y el perfil por defecto puede ser otro).
-  if (!nzchar(perfil) && is.null(base_url)) {
-    for (p in .cmail_kobo_formularios(sid)) {
-      if (any(vapply(p$formularios, function(f) identical(f$uid, formulario), logical(1)))) {
-        perfil <- p$perfil; base_url <- p$base_url; break
-      }
-    }
-  }
-  conn <- .cmail_kobo_conexion(sid, if (nzchar(perfil)) perfil else NULL, base_url)
-  info <- tryCatch(.cmail_kobo_formulario(formulario, conn$token, conn$base_url),
-                   error = .cmail_kobo_error("E_COLLECTION_MAIL_ENLACE_KOBO", 502, "No se pudo leer el formulario en Kobo:"))
-  if (!nzchar(info$raiz)) bad("No pude leer la estructura del formulario en Kobo. Revisa que esté publicado.")
+  leido <- .cmail_kobo_leer(sid, formulario, perfil, base_url)
+  conn <- leido$conn; info <- leido$info
   verdict <- .cmail_kobo_veredicto(variable, info)
   list(
     url = if (!is.null(url) && nzchar(trimws(as.character(url)[1]))) url else info$url,
@@ -321,4 +331,21 @@
 collection_mail_kobo_forms <- function(sid) {
   .cmail_contactos_assert_local()
   list(ok = TRUE, perfiles = .cmail_kobo_formularios(sid))
+}
+
+#' `GET /api/recopiladores/mail-contacts/kobo-form-check`: revisa el formulario
+#' de Kobo elegido en Contactos › Enlace personal antes de generar los enlaces.
+#' Solo lee: no cambia la campaña ni el formulario.
+#' @return list(ok, listo, mensaje, formulario, nombre); `listo = FALSE` trae la
+#'   causa y el arreglo en `mensaje`.
+#' @keywords internal
+collection_mail_kobo_form_check <- function(sid, formulario = NULL, perfil = NULL, variable = NULL) {
+  .cmail_contactos_assert_local()
+  limpio <- function(x) { x <- trimws(as.character(x %||% "")[1]); if (is.na(x)) "" else x }
+  formulario <- limpio(formulario); perfil <- limpio(perfil)
+  variable <- limpio(variable); if (!nzchar(variable)) variable <- .CMAIL_ENLACE_VARIABLE_DEFAULT
+  if (!nzchar(formulario)) stop_api(422, "E_COLLECTION_MAIL_ENLACE_KOBO", "Elige el formulario de Kobo de la campaña.")
+  info <- .cmail_kobo_leer(sid, formulario, perfil)$info
+  verdict <- .cmail_kobo_veredicto(variable, info)
+  list(ok = TRUE, listo = isTRUE(verdict$ok), mensaje = verdict$mensaje, formulario = formulario, nombre = info$nombre)
 }

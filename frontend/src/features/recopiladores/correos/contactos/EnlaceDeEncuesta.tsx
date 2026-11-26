@@ -23,6 +23,7 @@ import { CheckCircle2, Link2, Loader2 } from "../../../../vendor/lucide-react";
 import { opcionesDeFormularios } from "./modeloEnlaceKobo";
 import { textoDelResultado } from "./modeloContactos";
 import { useContactosStore } from "./store";
+import { useRevisionDelFormularioKobo } from "./useRevisionDelFormularioKobo";
 
 type Props = {
   efectivos: number;
@@ -63,6 +64,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
   const kobo = enlace.plataforma === "kobo";
   const formularios = useFormulariosDeKobo(kobo);
   const opciones = formularios?.estado === "listo" ? opcionesDeFormularios(formularios.perfiles, enlace.formulario) : null;
+  const revision = useRevisionDelFormularioKobo(kobo, enlace.formulario, enlace.perfil, enlace.variable);
   const sinEfectivos = efectivos === 0;
   const enviar = (event: FormEvent) => {
     event.preventDefault();
@@ -149,11 +151,26 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
             {enlace.generando ? "Generando…" : "Generar enlaces"}
           </PulsoButton>
         </div>
-        <p id="rec-contactos-enlace-ayuda" className="rec-contactos-enlace-ayuda">
-          {kobo
-            ? `El formulario necesita un campo oculto (hidden) llamado "${enlace.variable.trim() || "t"}", fuera de grupos, y aceptar respuestas sin iniciar sesión.`
-            : 'La variable se llama igual que en la encuesta de SurveyMonkey ("t" si no se cambió).'}
-        </p>
+        {/* Con el formulario elegido, lo que dice Kobo reemplaza al requisito escrito. */}
+        {revision?.estado === "listo" ? (
+          <p id="rec-contactos-enlace-ayuda" className="rec-contactos-listo" role="status" data-testid="contactos-revision-kobo">
+            <CheckCircle2 size={14} aria-hidden />
+            <span>{revision.mensaje}</span>
+          </p>
+        ) : revision?.estado === "falta" || revision?.estado === "error" ? (
+          <p id="rec-contactos-enlace-ayuda" className="rec-contactos-aviso" role="status" data-testid="contactos-revision-kobo">
+            {revision.mensaje}
+          </p>
+        ) : (
+          <p id="rec-contactos-enlace-ayuda" className="rec-contactos-enlace-ayuda" role={revision ? "status" : undefined}>
+            {revision?.estado === "revisando" ? <Loader2 size={12} className="pulso-spin" aria-hidden /> : null}
+            {revision?.estado === "revisando"
+              ? " Revisando el formulario en Kobo"
+              : kobo
+                ? `El formulario necesita un campo oculto (hidden) llamado "${enlace.variable.trim() || "t"}", fuera de grupos, y aceptar respuestas sin iniciar sesión.`
+                : 'La variable se llama igual que en la encuesta de SurveyMonkey ("t" si no se cambió).'}
+          </p>
+        )}
         {kobo && opciones?.aviso ? <p className="rec-contactos-aviso" role="status">{opciones.aviso}</p> : null}
         {kobo && formularios?.estado === "error" ? <p className="rec-contactos-error" role="alert">{formularios.mensaje}</p> : null}
       </form>
@@ -167,7 +184,7 @@ export function EnlaceDeEncuesta({ efectivos, conEnlace, onGenerar }: Props) {
           </span>
         </p>
       ) : null}
-      {!enlace.error && enlace.resultado?.aviso ? (
+      {!enlace.error && enlace.resultado?.aviso && !(kobo && revision && revision.estado !== "revisando") ? (
         <p className="rec-contactos-aviso" role="status">{enlace.resultado.aviso}</p>
       ) : null}
       {enlace.error || enlace.resultado ? null : sinEfectivos ? (

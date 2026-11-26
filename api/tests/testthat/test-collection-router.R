@@ -67,12 +67,14 @@ test_that("router de Recopiladores declara exactamente las rutas V1 (diecinueve 
     # expected_revision), su salida en Excel o en un Sheets propio, y los documentos que Monitoreo
     # lee. Se montaron en c070da965, ca7e5052b y bb86b0252 sin actualizar esta lista cerrada.
     "/api/recopiladores/campaigns/telefonica/sheets",
+    "/api/recopiladores/campaigns/telefonica/base-barrido",
     "/api/recopiladores/campaigns/supervision/columnas",
     "/api/recopiladores/campaigns/supervision/excel",
     "/api/recopiladores/campaigns/supervision/sheets",
     "/api/recopiladores/campaigns/supervision/documentos",
     "/api/recopiladores/campaigns/territorial/plan",
     "/api/recopiladores/campaigns/territorial/hoja-dia",
+    "/api/recopiladores/campaigns/territorial/cuota-hoja",
     "/api/recopiladores/campaigns/territorial/formatos",
     "/api/recopiladores/campaigns/territorial/papel",
     # Campañas (E1h): lista, crear, duplicar, renombrar y borrar (POST con
@@ -108,6 +110,7 @@ test_that("router de Recopiladores declara exactamente las rutas V1 (diecinueve 
     "/api/recopiladores/mail-contacts/control",
     "/api/recopiladores/mail-contacts/enlace",
     "/api/recopiladores/mail-contacts/kobo-forms",
+    "/api/recopiladores/mail-contacts/kobo-form-check",
     # «Mis secciones» del correo viven en el estudio y se importan de otro .pulso (ADR 0113).
     "/api/recopiladores/mail-sections",
     "/api/recopiladores/mail-sections/delete",
