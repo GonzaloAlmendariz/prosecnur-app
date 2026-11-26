@@ -90,9 +90,11 @@ function TiposDelBloque({ bloque, perfil, alElegir, completar, resumenes, tabler
   const aLaVista = sugeridos(galeria);
   const deResumen = useMemo((): ResumenesDeLaGaleria | undefined => {
     if (!resumenes) return undefined;
-    const entrada = { bloque, variables: resumenes.variables, filtroDePagina: resumenes.filtroDePagina, candidatas: completar?.candidatas.length ?? 0 };
+    const entrada = { bloque, variables: resumenes.variables, filtroDePagina: resumenes.filtroDePagina, candidatas: completar?.candidatas.length ?? 0,
+      // Sin la lista todavía cargada no se sabe cuántas hay: la cobertura no se apaga por eso.
+      bases: bases.lista.length || undefined };
     return { entrada, opciones: ofertaDeResumenes(entrada), rotulo: (v) => rotuloEnBiblioteca(v, capas.rotulos), alAplicar: resumenes.alAplicar };
-  }, [resumenes, bloque, capas.rotulos, completar]);
+  }, [resumenes, bloque, capas.rotulos, completar, bases.lista.length]);
   const elegir = (o: OpcionDeTipo) => {
     if (o.estado === "disponible") cambiarConContinuidad(bloque.id, () => alElegir(o.tipo));
   };
