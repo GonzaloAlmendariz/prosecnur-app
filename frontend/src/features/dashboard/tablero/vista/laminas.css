@@ -377,6 +377,12 @@
   overflow: hidden;
 }
 
+/* En una escena la tabla no se desplaza: sus degradados de desplazamiento (blancos, del color de la superficie de la
+   hoja) quedaban como dos bandas sobre el fondo crema. */
+.tb-lam .tb-lam-bloque .tb-tabla-marco {
+  background: none;
+}
+
 /* El mapa toma el alto que le deja la lámina, al menos algo más de la mitad; la lista, lo que quede. */
 .tb-lam .tb-lam-bloque .tb-mapa { flex: 100 1 0; min-height: 0; grid-template-rows: minmax(58%, 1fr) fit-content(42%); }
 .tb-lam .tb-lam-bloque .tb-mapa-marco { height: auto; min-height: 0; align-self: stretch; }
@@ -393,6 +399,11 @@
 
 .tb-lam .tb-lam-bloque [data-fuera="si"] {
   visibility: hidden;
+}
+
+/* Un panel entero que no cabe se quita de la rejilla (no solo se oculta): las filas que quedan reparten su alto. */
+.tb-lam .tb-lam-bloque .tb-paneles-panel[data-fuera="si"] {
+  display: none;
 }
 
 .tb-lam .tb-lam-bloque .tb-bloque-cuerpo[data-recorta="si"] {

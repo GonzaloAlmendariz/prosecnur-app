@@ -15,7 +15,10 @@ import { mayorQueCabe, primerasPalabras, rotulosEnteros } from "../bloques/corte
 
 /** Filas de un bloque que la escena puede dejar fuera, enteras. */
 const FILAS =
-  ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila";
+  ".tb-barras > .tb-barra, .tb-escala > li, .tb-cruce > li, .tb-agrupadas > li, .tb-dona-ley > li:not(.tb-dona-otras), .tb-radar-valores > li, .tb-mapa-numeros > li, .tb-tabla tbody > tr, .tb-calor > .tb-calor-fila, .tb-paneles.is-de-bloques > .tb-paneles-panel";
+/** Un panel comparado no se vacía: las filas de su cuerpo no se dejan fuera, el panel sale entero o se queda. */
+const filasDe = (cuerpo: HTMLElement): HTMLElement[] => [...cuerpo.querySelectorAll<HTMLElement>(FILAS)].filter((f) => f.closest(".tb-paneles-cuerpo") === null);
+
 /** Cajas que recortan sus propias filas dentro del cuerpo. */
 const CAJAS_DE_FILAS = ".tb-dona-ley, .tb-radar-valores, .tb-mapa-numeros, .tb-tabla-marco";
 /**
@@ -44,7 +47,7 @@ export function rotulosCortados(articulo: HTMLElement): boolean {
 }
 
 /** Rótulo de una fila, en cualquiera de sus formas. */
-const ROTULO_DE_FILA = ".tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, th, [class$='-rot']";
+const ROTULO_DE_FILA = ".tb-paneles-nombre, .tb-barra-rot, .tb-escala-rot, .tb-dona-ley-rot, th, [class$='-rot']";
 /**
  * Ancho de cuerpo, en píxeles del bloque, desde el que un bloque se dibuja en su forma ancha (las barras con rótulo,
  * pista y cifra en una fila; la dona con la leyenda al lado): los bloques pasan a su forma angosta por debajo de
@@ -97,7 +100,11 @@ function nombreDeFila(f: HTMLElement): string {
   const rotulo = f.querySelector<HTMLElement>(ROTULO_DE_FILA);
   if (!rotulo) return "";
   const propio = [...rotulo.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? "").join("").trim();
-  return propio || (rotulo.textContent ?? "").trim();
+  if (propio) return propio;
+  // Un rótulo con nombre y base en hijos (el cruce): el nombre solo, nunca los dos pegados.
+  const nombre = rotulo.querySelector<HTMLElement>("[class$='-nombre']");
+  if (nombre) return (nombre.textContent ?? "").trim();
+  return [...rotulo.children].map((h) => (h.textContent ?? "").trim()).filter(Boolean).join(" ") || (rotulo.textContent ?? "").trim();
 }
 
 /**
@@ -149,7 +156,7 @@ export function dejarFueraLoQueNoCabe(cuerpo: HTMLElement, prioridad: readonly s
   cuerpo.removeAttribute("data-quedan");
   cuerpo.removeAttribute("data-cuales");
   cuerpo.removeAttribute("data-recorta");
-  const filas = [...cuerpo.querySelectorAll<HTMLElement>(FILAS)];
+  const filas = filasDe(cuerpo);
   for (const f of filas) f.removeAttribute("data-fuera");
   if (cabe(cuerpo, filas, false)) return;
   let fuera = 0;
@@ -256,7 +263,7 @@ function dejarFueraLasMenos(slot: HTMLElement, cuerpo: HTMLElement): void {
   if (!mejor?.salen) return;
   slot.dataset.compacto = mejor.escalon;
   salen();
-  const filas = [...cuerpo.querySelectorAll<HTMLElement>(FILAS)];
+  const filas = filasDe(cuerpo);
   repartirElAire(slot, () => cabe(cuerpo, filas, true));
 }
 

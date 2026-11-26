@@ -149,6 +149,23 @@ export function mediana(l: readonly number[] | undefined): number {
   return o[Math.floor((o.length - 1) / 2)] + (o.length % 2 ? 0 : (o[o.length / 2] - o[o.length / 2 - 1]) / 2);
 }
 
+/** Ancho mínimo de líneas superpuestas: por debajo, las cifras de su tabla se pisan (en "Tres en fila", 361). */
+const ANCHO_MINIMO_DE_LINEAS = 500;
+/** Diámetro mínimo con que un radar superpuesto se lee, en unidades de lámina. */
+const DIAMETRO_MINIMO_DE_RADAR = 120;
+
+/**
+ * Diámetro estimado del radar superpuesto: el marco ocupa un 42 % del lugar y deja a cada lado el ancho del nombre de eje
+ * más largo (`anchoDeLosEjes`, hasta 7 em de 19); en un lugar angosto (menos de 1000), con pocos ejes la tabla es baja y el marco también (unos 40 por eje); en el foco la escena agranda la letra y no se acota.
+ * Medido en el arnés (2026-11-25): un gráfico con 3 ejes largos, 93; con 5, 186; el foco con 3, 202.
+ */
+export const diametroDeRadar = (c: ContextoDeForma): number => {
+  const rot = Math.min(7, (c.opLetras ?? 0) * 0.52 + 0.4);
+  const ancho = c.w * 0.42 - 2 * Math.max(0, rot * 0.92 - 1) * 19;
+  const alto = Number.isFinite(c.items) && c.w < 1000 ? 40 * (c.items as number) - 27 : Infinity;
+  return Math.min(ancho, alto, c.h - 16);
+};
+
 const columnaDeCalor = (c: ContextoDeForma): number => (c.w - Math.min(260, c.w * (c.g > 8 ? 0.2 : 0.28))) / (c.g + 1);
 
 type MinimoDePanel = readonly [number, number, boolean?];
@@ -219,11 +236,11 @@ function matriz(c: ContextoDeForma): FormaElegida {
   if (t === "bateria") return { forma: n(c.items) * c.g <= 12 && c.w >= 900 ? "apiladas" : cabe.puntos(conItems(c)) ? "puntos" : calorDe(conItems(c)) };
   if (t === "radar") {
     const e = conItems(c);
-    if (c.g <= 3 && n(c.items) <= 8 && c.w >= 900) return { forma: "superpuestas" };
+    if (c.g <= 3 && n(c.items) <= 8 && c.w >= 900 && diametroDeRadar(c) >= DIAMETRO_MINIMO_DE_RADAR) return { forma: "superpuestas" };
     if (c.g === 4 && cabe.paneles(c, MIN_PANEL.radar)) return { forma: "paneles" };
     return { forma: c.g <= 5 && cabe.puntos(e) ? "puntos" : calorDe(e) };
   }
-  if (t === "lineas") return { forma: c.g <= 5 ? "superpuestas" : calorDe(c) };
+  if (t === "lineas") return { forma: c.g <= 5 && c.w >= ANCHO_MINIMO_DE_LINEAS ? "superpuestas" : calorDe(c) };
   if (t === "lineasVarias") {
     const max = n(c.series) <= 3 ? 6 : 4;
     return c.g <= max ? { forma: "paneles" } : { forma: null, causa: `Hasta ${max} grupos.` };
@@ -283,7 +300,7 @@ export function causaDe(forma: Ofrecida, c: ContextoDeForma): string | null {
   if (forma === "pegadas") return cabe.pegadas(e) && !bat ? null : c.g > 4 ? "Hasta 4 grupos." : `No caben las ${num(e.k, ...quien)} con ${num(c.g, "grupo", "grupos")}.`;
   if (forma === "puntos") return cabe.puntos(e) ? null : c.g > 5 ? "Hasta 5 grupos." : c.w < 436 + 56 * c.g ? "No caben en este ancho." : `No caben las ${num(e.k, ...quien)}.`;
   if (forma === "cifras") return c.g > 4 ? "Hasta 4 grupos." : null;
-  if (forma === "superpuestas") return c.tipo === "radar" ? (c.g > 3 ? "Hasta 3 grupos." : c.w < 900 ? "No caben en este ancho." : null) : c.g > 5 ? "Hasta 5 grupos." : null;
+  if (forma === "superpuestas") return c.tipo === "radar" ? (c.g > 3 ? "Hasta 3 grupos." : c.w < 900 || diametroDeRadar(c) < DIAMETRO_MINIMO_DE_RADAR ? "No caben en este ancho." : null) : c.g > 5 ? "Hasta 5 grupos." : c.w < ANCHO_MINIMO_DE_LINEAS ? "No caben en este ancho." : null;
   if (forma === "paneles") return automatica(c).forma === "paneles" ? null : c.tipo === "mapa" ? (c.g > 4 ? "Hasta 4 grupos." : "No caben en este ancho.") : "Hasta 4 grupos.";
   if (forma === "calor") return calorCabe(e) ? null : `No caben los ${c.g} grupos.`;
   if (forma === "tabla") return !tablaDe(e) ? `No caben los ${c.g} grupos.` : c.g > 12 ? "Hasta 12 grupos." : null;
