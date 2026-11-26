@@ -65,5 +65,6 @@ describe("hoja de la escena", () => {
   it("el marco de la tabla no lleva degradados de desplazamiento y el panel que sale deja la rejilla", () => {
     expect(hoja).toMatch(/\.tb-lam \.tb-lam-bloque \.tb-tabla-marco \{\s*background: none;/);
     expect(hoja).toMatch(/\.tb-paneles-panel\[data-fuera="si"\] \{\s*display: none;/);
+    expect(hoja).toMatch(/\[data-quedan\]:has\(\.tb-paneles-panel\[data-fuera="si"\]\)::after \{\s*position: static;/);
   });
 });

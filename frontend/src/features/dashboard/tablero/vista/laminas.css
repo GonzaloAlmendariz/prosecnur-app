@@ -434,6 +434,13 @@
   color: var(--lam-suave);
 }
 
+/* Con paneles fuera, la nota "y N más" va en su propio renglón bajo las notas del gráfico, no sobre ellas: los paneles
+   ceden ese alto. */
+.tb-lam .tb-lam-bloque .tb-bloque-cuerpo[data-quedan]:has(.tb-paneles-panel[data-fuera="si"])::after {
+  position: static;
+  margin-top: 4px;
+}
+
 .tb-lam .tb-lam-bloque .tb-quedan-medida {
   position: absolute;
   left: 0;
