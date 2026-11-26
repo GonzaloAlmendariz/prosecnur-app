@@ -484,6 +484,14 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
   pantallas de la app y de las fuentes web lo dejó en 363.9 kB (`5089025ae`). Lo que queda es función viva del visor
   (React, lector del paquete, esfera, exportación de imagen, mapa).
 
+## Enmienda del 2026-11-26: el bloque mide lo que se declara en Diseño
+
+- Decisión de Gonzalo: el tamaño que el analista fija en Diseño se respeta en Vista previa, en el tablero publicado y al
+  presentar. Ninguna fila crece por un bloque ni estira a su vecino. Lo que no cabe se resuelve como en Diseño ("y N
+  más") y se ve completo en pantalla completa.
+- Reemplaza la regla del 2026-11-24 que hacía del alto declarado un mínimo (filas `minmax(36px, auto)` en la página y
+  bloques de una fila estirados al más alto con `igualarFilas`).
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

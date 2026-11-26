@@ -244,8 +244,9 @@ function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Blo
     ? filas.flatMap((c, i) => (c.estado === "publicable" && c.valor !== null ? [[claves[i], anchoDeDibujo(c.valor, comun.maximo) / 100] as const] : []))
     : [];
   const antes = useValoresAntes(lista, largos);
-  // En el lienzo las filas de la rejilla son fijas: las que la celda recorta salen enteras y el cuerpo dice cuántas.
-  useBarrasEnLaCelda(lista, comun.contexto.modo === "editor");
+  // En el lienzo y en la página las filas de la rejilla son fijas: las que la celda recorta salen enteras y el cuerpo dice
+  // cuántas. Una lámina tiene su propio ajuste (`vista/laminas.css`).
+  useBarrasEnLaCelda(lista, comun.contexto.modo !== "lamina");
   const registrar = (clave: string) => (el: HTMLLIElement | null) => {
     if (el) nodos.current.set(clave, el);
     else nodos.current.delete(clave);

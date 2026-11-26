@@ -7,6 +7,9 @@
  * cuáles ("y 2 más: No sabe, Prefiere no responder"), con la base del pie a la vista. La nota la escribe la hoja del lienzo
  * (`editor/lienzo.css`, `data-quedan` y `data-cuales`). No toca ninguna cifra: solo qué filas se ven.
  *
+ * Desde el 2026-11-26 vale también en la celda de la página que se lee (Vista previa, visor publicado): sus filas son fijas
+ * como las del lienzo (enmienda al ADR 0151), y la nota la escribe `bloques.css`. En pantalla completa no se marca nada.
+ *
  * Mide por layout dentro del marco del bloque, que recorta: en el DOM de pruebas no hay geometría y nada se marca.
  */
 
@@ -52,6 +55,17 @@ function fondoVisible(marco: HTMLElement): number {
   return r.bottom - (Number.parseFloat(getComputedStyle(marco).borderBottomWidth) || 0) * k;
 }
 
+/** ¿La lista vive en una celda de filas fijas (lienzo o página que se lee)? Una lámina y una escena tienen su ajuste. */
+export function recortaEnSuCelda(lista: HTMLElement): boolean {
+  return lista.closest(".tablero-celda-contenido, .tb-celda") !== null;
+}
+
+/** ¿La celda de la lista está en pantalla completa? Ahí se ve todo. */
+function enPantallaCompleta(lista: HTMLElement): boolean {
+  const celda = lista.closest(".tb-celda");
+  return celda !== null && typeof document !== "undefined" && document.fullscreenElement === celda;
+}
+
 /**
  * Deja fuera, enteras y desde abajo, las filas de la lista que el marco del bloque recorta, y dice cuántas
  * (`data-quedan` en el cuerpo) y cuáles (`data-cuales`). Solo actúa si alguna fila queda cortada; entonces quita filas hasta
@@ -66,24 +80,47 @@ export function dejarFueraEnLaCelda(lista: HTMLElement): number {
   separador?.removeAttribute("data-fuera");
   cuerpo?.removeAttribute("data-quedan");
   cuerpo?.removeAttribute("data-cuales");
-  if (!cuerpo || !marco || !filas.length || marco.offsetHeight <= 0) return 0;
+  if (!cuerpo || !marco || !filas.length || marco.offsetHeight <= 0 || enPantallaCompleta(lista)) return 0;
   const fondo = fondoVisible(marco);
   const ultima = filas[filas.length - 1];
   if (ultima.getBoundingClientRect().bottom <= fondo + 1) return 0;
   const pie = marco.querySelector<HTMLElement>(":scope > .tb-bloque-pie");
-  const entra = (): boolean => {
-    const vistas = filas.filter((f) => f.dataset.fuera !== "si");
-    const filaAbajo = Math.max(...vistas.map((f) => f.getBoundingClientRect().bottom));
-    const cuerpoAbajo = cuerpo.getBoundingClientRect().bottom;
-    const pieAbajo = pie ? pie.getBoundingClientRect().bottom : cuerpoAbajo;
+  // Cuántas filas se ven: la mayor cantidad que entra, por búsqueda binaria. Cada prueba escribe una vez las marcas y
+  // lee dos bordes (la última fila a la vista y el pie), así que el navegador rehace el diseño unas pocas veces y no
+  // una por fila: con 43 filas eran 937 lecturas, cada una tras una escritura (editor lento, 2026-11-26).
+  const n = filas.length;
+  const mostrar = (vistas: number) => {
+    for (let i = 0; i < n; i += 1) {
+      if (i < vistas) filas[i].removeAttribute("data-fuera");
+      else filas[i].dataset.fuera = "si";
+    }
+    cuerpo.dataset.quedan = String(n - vistas);
+  };
+  const entra = (vistas: number): boolean => {
+    mostrar(vistas);
+    const filaAbajo = filas[vistas - 1].getBoundingClientRect().bottom;
+    const pieAbajo = (pie ?? cuerpo).getBoundingClientRect().bottom;
     return filaAbajo <= fondo + 1 && pieAbajo <= fondo + 1;
   };
-  let fuera = 0;
-  for (let i = filas.length - 1; i > 0; i -= 1) {
-    filas[i].dataset.fuera = "si";
-    fuera += 1;
-    cuerpo.dataset.quedan = String(fuera);
-    if (entra()) break;
+  // Al menos una fila queda; con todas no entra (ya se vio arriba).
+  let vistas = 1;
+  let desde = 1;
+  let hasta = n - 1;
+  while (desde <= hasta) {
+    const medio = (desde + hasta) >> 1;
+    if (entra(medio)) {
+      vistas = medio;
+      desde = medio + 1;
+    } else {
+      hasta = medio - 1;
+    }
+  }
+  mostrar(vistas);
+  const fuera = n - vistas;
+  if (!fuera) {
+    // Una sola fila que no entra: se queda, y no hay nota de "y 0 más".
+    cuerpo.removeAttribute("data-quedan");
+    return 0;
   }
   // Sin filas de resumen a la vista, su separador tampoco queda colgando bajo la última opción.
   if (separador) {
@@ -100,8 +137,8 @@ export function dejarFueraEnLaCelda(lista: HTMLElement): number {
 }
 
 /**
- * Vigila la lista en el lienzo: vuelve a decidir qué filas se ven cuando cambia el tamaño del marco o de la lista, y
- * cuando cambian sus filas. Fuera del lienzo (`activo` en falso) no marca nada.
+ * Vigila la lista en su celda (lienzo o página): vuelve a decidir qué filas se ven cuando cambia el tamaño del marco o de
+ * la lista, cuando cambian sus filas y al entrar o salir de pantalla completa. Con `activo` en falso no marca nada.
  */
 export function useBarrasEnLaCelda(lista: RefObject<HTMLElement | null>, activo: boolean): void {
   useLayoutEffect(() => {
@@ -112,12 +149,28 @@ export function useBarrasEnLaCelda(lista: RefObject<HTMLElement | null>, activo:
       el.querySelectorAll<HTMLElement>(":scope > [data-fuera]").forEach((f) => f.removeAttribute("data-fuera"));
       return undefined;
     }
-    // Solo en una celda del lienzo, que es donde la hoja oculta las filas y escribe la nota (`editor/lienzo.css`).
-    if (!el.closest(".tablero-celda-contenido")) return undefined;
+    // Solo en una celda de filas fijas, que es donde la hoja oculta las filas y escribe la nota (`editor/lienzo.css`,
+    // `bloques.css`).
+    if (!recortaEnSuCelda(el)) return undefined;
     const marco = el.closest<HTMLElement>(".tb-bloque");
+    // Mientras el analista redimensiona el bloque no se mide: se mide al soltar (la celda deja `is-redimensionando`).
+    const celda = el.closest<HTMLElement>(".tablero-celda");
+    const enGesto = () => celda?.classList.contains("is-redimensionando") === true;
+    let pendiente = false;
     let cuadro = 0;
-    const medir = () => dejarFueraEnLaCelda(el);
+    const medir = () => {
+      if (enGesto()) {
+        pendiente = true;
+        return 0;
+      }
+      pendiente = false;
+      return dejarFueraEnLaCelda(el);
+    };
     const pedir = () => {
+      if (enGesto()) {
+        pendiente = true;
+        return undefined;
+      }
       if (typeof requestAnimationFrame !== "function") return medir();
       cancelAnimationFrame(cuadro);
       cuadro = requestAnimationFrame(medir);
@@ -129,12 +182,20 @@ export function useBarrasEnLaCelda(lista: RefObject<HTMLElement | null>, activo:
     // Las filas llegan con las cifras y cambian con el filtro; los atributos que escribe la medida no cuentan.
     const mo = typeof MutationObserver === "undefined" ? null : new MutationObserver(pedir);
     mo?.observe(el, { childList: true });
+    // Al soltar el gesto, la medida que quedó pendiente.
+    const alSoltar = typeof MutationObserver === "undefined" || !celda ? null : new MutationObserver(() => {
+      if (pendiente && !enGesto()) pedir();
+    });
+    if (celda) alSoltar?.observe(celda, { attributes: true, attributeFilter: ["class"] });
     const letras = typeof document !== "undefined" ? document.fonts : undefined;
     letras?.addEventListener?.("loadingdone", pedir);
+    if (typeof document !== "undefined") document.addEventListener("fullscreenchange", pedir);
     return () => {
+      if (typeof document !== "undefined") document.removeEventListener("fullscreenchange", pedir);
       if (typeof cancelAnimationFrame === "function") cancelAnimationFrame(cuadro);
       ro?.disconnect();
       mo?.disconnect();
+      alSoltar?.disconnect();
       letras?.removeEventListener?.("loadingdone", pedir);
       const cuerpo = el.closest<HTMLElement>(".tb-bloque-cuerpo");
       cuerpo?.removeAttribute("data-quedan");

@@ -52,14 +52,32 @@
 .tb-rejilla {
   display: grid;
   grid-template-columns: repeat(var(--tb-columnas, 12), minmax(0, 1fr));
-  /* El alto que el analista declara es un mínimo: la fila crece si el contenido de un bloque lo pide, así que el
-     contenido habitual nunca se recorta. Un bloque más alto que su contenido (por su vecino o por decisión del
-     analista) lo centra y le da aire; solo pasado un tope duro el cuerpo se desplaza (`.tb-bloque-cuerpo`). */
-  grid-auto-rows: minmax(var(--tb-fila), auto);
+  /* Filas fijas, como el lienzo de Diseño (enmienda del 2026-11-26 al ADR 0151): el bloque mide en Vista previa, en el
+     visor y al presentar lo que el analista declaró, y ninguna fila crece por un bloque ni estira a su vecino. Lo que no
+     cabe se resuelve dentro de la celda: las barras dejan filas enteras fuera con "y N más" (`BarrasEnLaCelda.ts`) y
+     los demás cuerpos se desplazan; en pantalla completa se ve todo. */
+  grid-auto-rows: var(--tb-fila);
   gap: var(--tb-separacion);
 }
 .tb-rejilla.is-vacia { display: flex; align-items: center; justify-content: center; min-height: 240px; border: 1px dashed var(--tb-borde-fuerte); border-radius: var(--tb-radio); }
 .tb-celda { display: flex; min-width: 0; min-height: 0; }
+/* Barras que la celda de la página recorta: lo mismo que en el lienzo (`editor/lienzo.css`). Las filas fuera salen
+   enteras y el cuerpo dice cuántas y cuáles. En pantalla completa la celda muestra todo y no se marca nada. */
+.tb-celda:not(:fullscreen) .tb-barras > [data-fuera="si"] { display: none; }
+.tb-celda:not(:fullscreen) .tb-bloque-cuerpo[data-quedan]::before { flex: none; }
+.tb-celda:not(:fullscreen) .tb-bloque-cuerpo[data-quedan]::after,
+.tb-celda .tb-quedan-medida {
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.4;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.tb-celda:not(:fullscreen) .tb-bloque-cuerpo[data-quedan]::after { content: "y " attr(data-quedan) " más" attr(data-cuales); flex: none; margin-top: 4px; overflow: hidden; text-align: right; color: var(--tb-texto-suave); }
+.tb-celda .tb-quedan-medida { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
+/* Como en el lienzo, el cuerpo de unas barras no se desplaza ni se encoge: el marco del bloque recorta y la medida deja
+   fuera las filas enteras que no entran, con la nota a la vista. Si la medida no corre, se ve hasta donde cabe. */
+.tb-celda:not(:fullscreen) .tb-bloque-cuerpo:has(> .tb-barras) { overflow: visible; min-height: auto; flex-shrink: 0; }
 .tb-celda > .tb-bloque { flex: 1 1 auto; }
 .tb-celda.is-foco > .tb-bloque { border-color: var(--tb-acento); }
 
@@ -146,8 +164,8 @@
 /* Con 140 px de piso: en la celda mínima (3 por 4) el anillo no cabe entero y el bloque sigue creciendo hasta él. */
 .tb-celda .tb-bloque[data-tipo="dona"] { --tb-tope-cuerpo: max(140px, calc(var(--tb-alto-px, 0px) - 100px)); }
 .tb-celda .tb-bloque[data-tipo="dona"] .tb-dona { min-height: 0; }
-/* Las listas no se cortan con desplazamiento interno: crecen con sus filas (la fila de la página crece con ellas). El
-   tope duro de filas queda donde el analista lo pide (`primeras`, con su nota al pie). */
+/* Las listas no se cortan con desplazamiento interno: las barras dejan filas enteras fuera con "y N más" y las demás
+   listas van a su alto dentro de la celda. El tope de filas queda donde el analista lo pide (`primeras`, con su nota). */
 .tb-celda .tb-bloque:is([data-tipo="barras"], [data-tipo="multiple"], [data-tipo="ranking"], [data-tipo="areas"], [data-tipo="tabla"], [data-tipo="escala"], [data-tipo="mapa_resultado"], [data-tipo="mapa_cobertura"]) { --tb-tope-cuerpo: none; }
 /* Cuando el cuerpo se desplaza, se nota: la barra de desplazamiento queda a la vista y el borde inferior se desvanece
    mientras queda contenido debajo (`data-fin` lo quita al llegar al final). Nunca una fila partida en seco. */
@@ -1197,9 +1215,8 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 .tb-aparece { animation: tb-aparece var(--motion-dur-base) var(--motion-ease-out) backwards; }
 
 /* ------------------------------------------------------------------ bloques que llenan su caja */
-/* Regla de producto (2026-11-24): el alto declarado es el mínimo, nada se corta y, además, el contenido crece hasta
-   ocupar su caja. La página iguala los bloques de cada fila (`modelo/rejilla.ts`, `igualarFilas`), así que el alto de
-   la celda (`--tb-alto-px`) ya es el de su fila. Con él y con el número de filas del bloque (`--tb-filas`) sale el paso
+/* Regla de producto (2026-11-24, enmendada el 2026-11-26): el contenido crece hasta ocupar su caja, que mide lo que el
+   analista declaró (las filas de la página son fijas). El alto de la celda es `--tb-alto-px`. Con él y con el número de filas del bloque (`--tb-filas`) sale el paso
    de cada fila: las filas se reparten el alto y, con el paso, engrosan las barras y crece su letra, hasta un tope.
    Pasado el tope, el conjunto va centrado en el cuerpo. Solo en una celda de la página o del lienzo: una lámina baja
    su escala. */

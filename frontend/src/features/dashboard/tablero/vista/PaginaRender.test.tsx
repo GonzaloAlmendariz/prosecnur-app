@@ -55,9 +55,10 @@ describe("PaginaRender", () => {
   it("pinta cada bloque en su lugar de la rejilla, en orden de lectura, con el grupo declarado (C1)", () => {
     pintar({ casos: { estado: "listo", resultado: rCasos }, sexo: { estado: "listo", resultado: rSexo }, nota: { estado: "listo", resultado: null } });
     expect(celdas().map((c) => c.dataset.bloque)).toEqual(["casos", "sexo", "nota"]);
-    // La fila cierra: "casos" (3 filas) se estira a las 4 de "sexo", su vecino de fila (`igualarFilas`).
+    // En 12 columnas cada bloque mide lo que declara en Diseño: "casos" (3 filas) no se estira a las 4 de "sexo", su
+    // vecino de fila (enmienda del 2026-11-26 al ADR 0151: ningún bloque estira la fila de su vecino).
     expect(celdas().map((c) => [c.style.gridColumn, c.style.gridRow])).toEqual([
-      ["1 / span 3", "1 / span 4"],
+      ["1 / span 3", "1 / span 3"],
       ["4 / span 9", "1 / span 4"],
       ["1 / span 12", "5 / span 2"],
     ]);
@@ -96,12 +97,13 @@ describe("PaginaRender", () => {
 
 describe("el bloque reparte el alto real de su celda (B4)", () => {
   it("si la fila creció sobre lo declarado, la celda pasa su alto medido y el bloque lo prefiere al declarado", () => {
-    // happy-dom no calcula geometría: la celda de "sexo" mide 320 px, más que sus 4 filas (180 px); "casos", lo declarado.
+    // happy-dom no calcula geometría: la celda de "sexo" mide 320 px, más que sus 4 filas (180 px); "casos", lo declarado
+    // (3 filas, 132 px). Con las filas fijas no debería pasar; si pasa, el bloque reparte el alto que tiene.
     const original = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetHeight");
     Object.defineProperty(HTMLElement.prototype, "offsetHeight", {
       configurable: true,
       get(this: HTMLElement) {
-        return this.dataset.bloque === "sexo" ? 320 : this.dataset.bloque === "casos" ? 180 : 0;
+        return this.dataset.bloque === "sexo" ? 320 : this.dataset.bloque === "casos" ? 132 : 0;
       },
     });
     try {
@@ -115,11 +117,21 @@ describe("el bloque reparte el alto real de su celda (B4)", () => {
     }
   });
 
-  it("ningún bloque deja columnas vacías a su lado: la cifra de tres columnas sobre una fila libre se ensancha", () => {
+  it("en 12 columnas cada bloque guarda el ancho y el alto de Diseño", () => {
     const sola = conPosicion(bloqueDePrueba("cifra", { medida: "conteo", variables: [] }, { titulo: "Casos" }, "casos"), 0, 0, 4, 2);
     const abajo = conPosicion(bloqueDePrueba("barras", { variables: ["E2_sex"] }, { titulo: "Sexo" }, "sexo"), 0, 2, 6, 4);
     pintar({}, 12, { ...pagina, bloques: [sola, abajo] });
-    expect(celdas().map((c) => c.style.gridColumn)).toEqual(["1 / span 12", "1 / span 12"]);
+    expect(celdas().map((c) => [c.style.gridColumn, c.style.gridRow])).toEqual([["1 / span 4", "1 / span 2"], ["1 / span 6", "3 / span 4"]]);
+  });
+
+  it("un Distrito de 6 por 7 junto a una Vivienda de 6 por 6 que empieza una fila antes: ninguno estira al otro", () => {
+    const vivienda = conPosicion(bloqueDePrueba("barras", { variables: ["E2_sex"] }, { titulo: "Vivienda" }, "vivienda"), 6, 9, 6, 6);
+    const distrito = conPosicion(bloqueDePrueba("barras", { variables: ["E2_sex"] }, { titulo: "Distrito" }, "distrito"), 0, 10, 6, 7);
+    pintar({}, 12, { ...pagina, bloques: [vivienda, distrito] });
+    expect(Object.fromEntries(celdas().map((c) => [c.dataset.bloque, c.style.gridRow]))).toEqual({ vivienda: "10 / span 6", distrito: "11 / span 7" });
+    // Al refluir a 6 columnas (ventana angosta) tampoco: cada uno conserva su alto.
+    pintar({}, 6, { ...pagina, bloques: [vivienda, distrito] });
+    expect(celdas().map((c) => c.style.gridRow.split(" / ")[1])).toEqual(["span 6", "span 7"]);
   });
 });
 

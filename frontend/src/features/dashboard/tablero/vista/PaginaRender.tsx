@@ -32,7 +32,7 @@ import {
   type PaginaRenderProps,
 } from "../modelo/contratoVista";
 import { claveDeCorte } from "../modelo/corteDeBloque";
-import { altoEnPixeles, cerrarHuecos, igualarFilas, ordenDeLectura, reflujo } from "../modelo/rejilla";
+import { altoEnPixeles, cerrarHuecos, ordenDeLectura, reflujo } from "../modelo/rejilla";
 import { escalonDe, sentidoDeCambio } from "../modelo/movimiento";
 import type { Bloque, Pagina } from "../modelo/tipos";
 import { tituloDelBloque } from "../bloques/BloqueMarco";
@@ -82,11 +82,13 @@ export function PaginaRender(props: PropsDeLaPagina) {
       }),
     [props.tablero, props.filtro, modo, movimientoReducido, pagina, props.categorias, props.imagenes, props.entregarImagen, props.geo, props.errorDeGeo, props.listas, props.bases],
   );
-  // Las filas cierran: ningún bloque deja columnas vacías a su lado, los bloques de una fila se estiran al más alto y,
-  // en 6 columnas, el que queda solo ocupa la fila entera (`modelo/rejilla.ts`). En una columna cada bloque mide lo suyo.
+  // Cada bloque mide el alto que el analista declaró en Diseño y ninguno estira la fila de su vecino (enmienda del
+  // 2026-11-26 al ADR 0151). En 12 columnas, además, cada uno va donde se puso y con su ancho. Al refluir a 6 columnas la
+  // página es otra disposición: ningún bloque deja columnas vacías a su lado (`modelo/rejilla.ts`). En una columna cada
+  // bloque mide lo suyo.
   const bloques = useMemo(() => {
     const puestos = reflujo(pagina.bloques, columnas, altoMinimo);
-    return ordenDeLectura(columnas === 1 ? puestos : igualarFilas(cerrarHuecos(puestos, columnas)));
+    return ordenDeLectura(columnas === 6 ? cerrarHuecos(puestos, columnas) : puestos);
   }, [pagina.bloques, columnas]);
   const rejilla = useRef<HTMLDivElement | null>(null);
   const altos = useAltosDeCeldas(rejilla, [pagina, columnas, cargas, props.geo, props.imagenes]);

@@ -7,7 +7,9 @@
  * se ven, como en el lienzo (el cuerpo no se encoge y el pie va después de él).
  */
 import { afterEach, describe, expect, it } from "vitest";
-import { dejarFueraEnLaCelda } from "./BarrasEnLaCelda";
+import { act, createElement } from "react";
+import { createRoot } from "react-dom/client";
+import { dejarFueraEnLaCelda, recortaEnSuCelda, useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 
 const ALTO_DE_FILA = 30;
 const NOTA = 20;
@@ -99,9 +101,66 @@ describe("barras en una celda fija del lienzo", () => {
     expect(sep2.dataset.fuera).toBeUndefined();
   });
 
+  it("con 43 filas lee pocas veces la geometría: no alterna una escritura y una lectura por fila (editor lento, 2026-11-26)", () => {
+    // Un Distrito de 43 opciones hacía 14,889 lecturas en un trazo de redimensionar: cada fila que salía releía todas.
+    const nombres = Array.from({ length: 43 }, (_, i) => `Distrito ${i + 1}`);
+    const { cuerpo, lista, lis } = bloque(nombres, 40 + 9 * ALTO_DE_FILA + NOTA + 8 + 20);
+    const marcos = [document.querySelector<HTMLElement>(".tb-bloque")!, cuerpo, document.querySelector<HTMLElement>(".tb-bloque-pie")!, ...lis];
+    let lecturas = 0;
+    for (const el of marcos) {
+      const leer = el.getBoundingClientRect.bind(el);
+      el.getBoundingClientRect = () => { lecturas += 1; return leer(); };
+    }
+    expect(dejarFueraEnLaCelda(lista)).toBe(34);
+    expect(lis.filter((l) => l.dataset.fuera !== "si")).toHaveLength(9);
+    expect(cuerpo.dataset.quedan).toBe("34");
+    expect(lecturas).toBeLessThanOrEqual(30);
+  });
+
   it("sin geometría (un marco sin alto) no marca nada", () => {
     const { cuerpo, lista } = bloque(SEIS, 0);
     expect(dejarFueraEnLaCelda(lista)).toBe(0);
     expect(cuerpo.dataset.quedan).toBeUndefined();
+  });
+});
+
+describe("dónde se recorta la lista", () => {
+  const lista = (html: string) => {
+    document.body.innerHTML = html;
+    return document.querySelector<HTMLElement>(".tb-barras")!;
+  };
+  it("en la celda del lienzo y en la de la página que se lee (Vista previa, visor): las dos miden lo declarado", () => {
+    expect(recortaEnSuCelda(lista(`<div class="tablero-celda-contenido"><article class="tb-bloque"><ol class="tb-barras"></ol></article></div>`))).toBe(true);
+    expect(recortaEnSuCelda(lista(`<div class="tb-celda"><article class="tb-bloque"><ol class="tb-barras"></ol></article></div>`))).toBe(true);
+  });
+  it("fuera de una celda (una lámina, una escena) no: cada una tiene su propio ajuste", () => {
+    expect(recortaEnSuCelda(lista(`<div class="tb-lam-bloque"><article class="tb-bloque"><ol class="tb-barras"></ol></article></div>`))).toBe(false);
+  });
+});
+
+describe("no se mide durante el gesto de redimensionar", () => {
+  it("con la celda en gesto no marca nada; al soltar, mide", async () => {
+    (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
+    const { cuerpo, lista } = bloque(SEIS, 210);
+    const contenido = document.querySelector<HTMLElement>(".tablero-celda-contenido")!;
+    const celda = document.createElement("div");
+    celda.className = "tablero-celda is-redimensionando";
+    contenido.replaceWith(celda);
+    celda.appendChild(contenido);
+    const host = document.createElement("div");
+    document.body.appendChild(host);
+    const root = createRoot(host);
+    function Prueba() {
+      useBarrasEnLaCelda({ current: lista }, true);
+      return null;
+    }
+    await act(async () => root.render(createElement(Prueba)));
+    expect(cuerpo.dataset.quedan).toBeUndefined();
+    await act(async () => {
+      celda.classList.remove("is-redimensionando");
+      await new Promise((r) => setTimeout(r, 30));
+    });
+    expect(cuerpo.dataset.quedan).toBe("2");
+    act(() => root.unmount());
   });
 });

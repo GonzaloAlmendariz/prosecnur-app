@@ -23,12 +23,19 @@ function regla(selector: string, css = hoja): string {
   return m[2];
 }
 
-describe("el alto declarado es un mínimo", () => {
-  it("las filas de la página publicada crecen con el contenido; las del lienzo miden lo declarado (E3)", () => {
-    // En la página que se lee el contenido habitual nunca se recorta. En Diseño la fila no crece: lo que no cabe se ve
-    // recortado en su celda para que el analista le dé el tamaño que necesita (auditoría del editor, E3).
-    expect(regla(".tb-rejilla")).toMatch(/grid-auto-rows:\s*minmax\(var\(--tb-fila\),\s*auto\)/);
+describe("el alto declarado es el que se ve", () => {
+  it("las filas de la página que se lee miden lo declarado, como las del lienzo (enmienda del 2026-11-26 al ADR 0151)", () => {
+    // Un Distrito de 6 por 7 en Diseño medía en Vista previa más de 1.100 px y estiraba a su vecino: el tamaño que el
+    // analista fija se respeta en Vista previa, en el visor y al presentar, y ninguna fila crece por un bloque.
+    expect(regla(".tb-rejilla")).toMatch(/grid-auto-rows:\s*var\(--tb-fila\);/);
+    expect(regla(".tb-rejilla")).not.toMatch(/minmax\(var\(--tb-fila\),\s*auto\)/);
     expect(regla(".tablero-lienzo-rejilla", lienzo)).toMatch(/grid-auto-rows:\s*var\(--tb-fila\);/);
+    // Lo que no cabe se resuelve como en Diseño: filas enteras fuera y "y N más" (`BarrasEnLaCelda.ts`), salvo en
+    // pantalla completa, que muestra todo.
+    expect(regla('.tb-celda:not(:fullscreen) .tb-barras > [data-fuera="si"]')).toMatch(/display:\s*none/);
+    expect(regla(".tb-celda:not(:fullscreen) .tb-bloque-cuerpo[data-quedan]::after")).toMatch(/content:\s*"y " attr\(data-quedan\) " más" attr\(data-cuales\)/);
+    // El cuerpo de las barras no se desplaza: si se desplazara, la nota quedaría debajo, fuera de la vista.
+    expect(regla(".tb-celda:not(:fullscreen) .tb-bloque-cuerpo:has(> .tb-barras)")).toMatch(/overflow:\s*visible;\s*min-height:\s*auto;\s*flex-shrink:\s*0/);
     // Ninguna celda fija su alto con un contenedor de medida: eso impediría crecer.
     expect(hoja).not.toMatch(/container:\s*tbcelda|@container tbcelda/);
     expect(lienzo).not.toMatch(/tbcelda/);
