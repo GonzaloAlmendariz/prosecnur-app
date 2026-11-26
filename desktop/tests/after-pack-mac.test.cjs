@@ -93,3 +93,25 @@ test("package.json engancha el afterPack y lleva el aviso de LibreOffice junto a
 test("no corre fuera de macOS más allá de la limpieza de atributos", async () => {
   await afterPack({ electronPlatformName: "win32" });
 });
+
+test("firma ad-hoc el .app entero y lo verifica en modo estricto, en ese orden", () => {
+  const llamadas = [];
+  const context = { appOutDir: "/out/mac-arm64", packager: { appInfo: { productFilename: "Prosecnur" } } };
+  const bundle = afterPack.macAppBundle(context);
+  assert.equal(bundle, path.join("/out/mac-arm64", "Prosecnur.app"));
+  afterPack.adhocSignApp({ appBundle: bundle, run: (cmd, args) => llamadas.push([cmd, ...args]), log: () => {} });
+  assert.deepEqual(llamadas, [
+    ["codesign", "--force", "--deep", "--sign", "-", bundle],
+    ["codesign", "--verify", "--deep", "--strict", bundle]
+  ]);
+});
+
+test("la firma ad-hoc es lo último del afterPack, después de copiar LibreOffice", () => {
+  const fuente = fs.readFileSync(path.join(__dirname, "..", "scripts", "after-pack-mac.cjs"), "utf8");
+  const cuerpo = fuente.slice(fuente.indexOf("module.exports = async function afterPackMac"));
+  const copia = cuerpo.indexOf("embedPreviewRenderer(");
+  const firma = cuerpo.indexOf("adhocSignApp(");
+  assert.ok(copia > 0 && firma > copia, "adhocSignApp debe correr después de embedPreviewRenderer");
+  // Sin certificado (ADR 0056) electron-builder no firma; la firma la pone este hook.
+  assert.equal(pkg.build.mac.identity, null);
+});

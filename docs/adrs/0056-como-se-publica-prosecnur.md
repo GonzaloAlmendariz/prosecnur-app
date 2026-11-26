@@ -95,6 +95,17 @@ diecinueve releases anteriores a `32aa1ec5`. Windows conserva su `latest.yml` y
 su auto-updater; macOS se distribuye por DMG y se actualiza a mano, porque sin
 ZIP no hay `latest-mac.yml` ni blockmaps que publicar.
 
+Sin firma de distribucion no quiere decir sin firma. El `.app` de macOS se firma
+ad-hoc (`codesign --force --deep --sign -`) al final de
+`desktop/scripts/after-pack-mac.cjs`, y `build-mac` monta cada DMG y exige
+`codesign --verify --deep --strict` sobre el `.app`. Hasta la 0.10.0 el `.app`
+salia con la firma de enlazador de Electron y sin recursos sellados: macOS 15 o
+posterior, al abrirlo desde una descarga del navegador, decia que la app "esta
+danada" y no ofrecia abrirla. Con la firma ad-hoc valida el aviso es "Apple no
+pudo verificar" y se abre desde Ajustes del Sistema, Privacidad y seguridad,
+"Abrir de todos modos". Comprobado el 2026-11-26 con el DMG arm64 de la 0.10.0
+en macOS 27.
+
 ### Windows bloquea, macOS es best-effort
 
 `publish` exige exito de `build-windows` y **no** de `build-mac`. El DMG se

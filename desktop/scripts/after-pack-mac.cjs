@@ -9,6 +9,14 @@
 //    frameworks con symlinks (LibreOfficePython.framework) y la firma de TDF sólo verifica si llegan
 //    intactos. La copia va DESPUÉS de limpiar atributos para no tocar lo que firmó TDF.
 // 3. Verifica la copia anidada con `codesign --verify --deep --strict`.
+// 4. Firma ad-hoc el .app entero (`codesign --force --deep --sign -`) y lo verifica en modo estricto.
+//    Sin certificado (ADR 0056) electron-builder no firma (`identity: null`), pero empaqueta los
+//    binarios de Electron con su firma de enlazador y sin recursos sellados. Esa firma queda rota:
+//    macOS 15 o posterior, al abrir un .app bajado del navegador, dice que la app "está dañada" y no
+//    ofrece abrirla. Con la firma ad-hoc válida Gatekeeper muestra "Apple no pudo verificar" y el
+//    usuario la abre desde Ajustes, Privacidad y seguridad, "Abrir de todos modos". LibreOffice está
+//    en Resources, fuera de los lugares de código anidado que --deep vuelve a firmar, así que
+//    conserva la firma de TDF y queda sellado como recurso.
 //
 // Falla cerrado: sin staging no hay build, porque un .app sin renderer deja la vista previa de
 // láminas vacía sin aviso. Para un smoke del shell que no lo necesita, PROSECNUR_SKIP_PREVIEW_RENDERER=1
@@ -63,17 +71,32 @@ function embedPreviewRenderer({ resourcesDir, stagedApp, run = execFileSync, exi
   return target;
 }
 
+function macAppBundle(context) {
+  const productFilename = context.packager.appInfo.productFilename;
+  return path.join(context.appOutDir, `${productFilename}.app`);
+}
+
+function adhocSignApp({ appBundle, run = execFileSync, log = console.log }) {
+  log(`[firma] codesign --force --deep --sign - ${appBundle}`);
+  run("codesign", ["--force", "--deep", "--sign", "-", appBundle], { stdio: "inherit" });
+  run("codesign", ["--verify", "--deep", "--strict", appBundle], { stdio: "inherit" });
+  log("[firma] firma ad-hoc del .app verificada en modo estricto");
+  return appBundle;
+}
+
 module.exports = async function afterPackMac(context) {
   await cleanMacExtendedAttributes(context);
   if (!context || context.electronPlatformName !== "darwin") return;
   if (process.env.PROSECNUR_SKIP_PREVIEW_RENDERER === "1") {
     console.warn("[preview-renderer] ADVERTENCIA: PROSECNUR_SKIP_PREVIEW_RENDERER=1, el .app sale SIN vista previa real.");
-    return;
+  } else {
+    embedPreviewRenderer({
+      resourcesDir: macResourcesDir(context),
+      stagedApp: stagedPreviewRendererApp(context.arch)
+    });
   }
-  embedPreviewRenderer({
-    resourcesDir: macResourcesDir(context),
-    stagedApp: stagedPreviewRendererApp(context.arch)
-  });
+  // Va al final: cualquier archivo que se agregue al .app después de firmar rompe el sello.
+  adhocSignApp({ appBundle: macAppBundle(context) });
 };
 
 module.exports.archName = archName;
@@ -81,3 +104,5 @@ module.exports.stagedPreviewRendererApp = stagedPreviewRendererApp;
 module.exports.macResourcesDir = macResourcesDir;
 module.exports.embeddedPreviewRendererApp = embeddedPreviewRendererApp;
 module.exports.embedPreviewRenderer = embedPreviewRenderer;
+module.exports.macAppBundle = macAppBundle;
+module.exports.adhocSignApp = adhocSignApp;

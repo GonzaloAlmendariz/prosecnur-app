@@ -345,7 +345,11 @@ test('el workflow separa preview interno de publicación stable y falla cerrado'
   // contraria, para que reintroducirlos sin certificados vuelva a romper aqui
   // en vez de romper a los veinte minutos dentro del runner de macOS.
   assert.doesNotMatch(workflow, /osslsigncode/)
-  assert.doesNotMatch(workflow, /codesign --verify/)
+  // `codesign --verify` sí se permite, pero solo sobre la firma ad-hoc del
+  // afterPack, que no necesita certificado: la 0.10.0 salió con la firma de
+  // enlazador rota y macOS declaraba la app "dañada". Lo que sigue vetado es
+  // exigir una autoridad Developer ID.
+  assert.match(workflow, /hdiutil attach -nobrowse -readonly[\s\S]*codesign --verify --deep --strict "\$app"/)
   assert.doesNotMatch(workflow, /Authority=Developer ID Application/)
   assert.match(workflow, /ADR 0056/)
   // macOS ausente avisa pero no falla: es best-effort. Se exige que AVISE, para

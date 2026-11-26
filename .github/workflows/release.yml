@@ -323,13 +323,34 @@ jobs:
             echo "::error::Falta el DMG arm64"
             exit 1
           fi
-          if [ ! -s dist.nosync/mac-builder-output/*-x64.dmg ]; then
+          # electron-builder nombra el x64 sin sufijo (Prosecnur-X.Y.Z.dmg). Un
+          # glob `*-x64.dmg` con nullglob deja `[ ! -s ]` vacio y el chequeo
+          # pasaba sin encontrar nada; se cuenta el que no es arm64.
+          x64=()
+          for dmg in "${dmgs[@]}"; do
+            case "$dmg" in *-arm64.dmg) ;; *) x64+=("$dmg") ;; esac
+          done
+          if [ "${#x64[@]}" -ne 1 ] || [ ! -s "${x64[0]}" ]; then
             echo "::error::Falta el DMG x64"
             exit 1
           fi
 
+          # La 0.10.0 salio con la firma de enlazador de Electron sin recursos
+          # sellados: macOS la declaraba "danada" y no dejaba abrirla. Se monta
+          # cada DMG y se exige que el .app verifique en modo estricto (firma
+          # ad-hoc del afterPack; sin Developer ID, ADR 0056).
           for dmg in "${dmgs[@]}"; do
             hdiutil verify "$dmg"
+            mnt="$(mktemp -d)"
+            hdiutil attach -nobrowse -readonly -mountpoint "$mnt" "$dmg" >/dev/null
+            app="$mnt/Prosecnur.app"
+            if ! codesign --verify --deep --strict "$app"; then
+              hdiutil detach "$mnt" -quiet || true
+              echo "::error::La firma del .app en $(basename "$dmg") no verifica; macOS lo mostraria como danado"
+              exit 1
+            fi
+            codesign -dv "$app" 2>&1 | grep -E "Signature|Sealed Resources"
+            hdiutil detach "$mnt" -quiet
           done
 
       # Sin firma Developer ID ni payloads de updater en macOS (ADR 0056).
