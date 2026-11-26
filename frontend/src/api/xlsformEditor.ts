@@ -2465,7 +2465,7 @@ function reviewBoolean(value: unknown): boolean {
 }
 
 function reviewStrings(value: unknown): string[] {
-  return normalizeShareArray<unknown>(value)
+  return normalizeShareArray<unknown>(typeof value === "string" ? [value] : value)
     .filter((entry): entry is string => typeof entry === "string")
     .map((entry) => entry.trim())
     .filter(Boolean);

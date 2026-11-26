@@ -602,8 +602,8 @@ function volcado(): string {
 }
 
 export const ORIGEN = "button.pulso-carga-origin-tab";
-export const ARCHIVO_FORMULARIO = '.pulso-upload-card input[type="file"][accept=".xlsx,.xls"]';
-export const ARCHIVO_RESPUESTAS = '.pulso-upload-card input[type="file"]:not([accept=".xlsx,.xls"])';
+export const ARCHIVO_FORMULARIO = '.pulso-subida[data-insumo="xlsform"] input[type="file"]';
+export const ARCHIVO_RESPUESTAS = '.pulso-subida[data-insumo="data"] input[type="file"]';
 
 // ── Huellas ──────────────────────────────────────────────────────────────────
 

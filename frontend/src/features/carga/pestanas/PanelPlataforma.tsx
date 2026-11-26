@@ -1,22 +1,90 @@
-import type { ReactNode } from "react";
-import { CloudDownload, Database, Loader2, RefreshCw, Search } from "../../../vendor/lucide-react";
+// El paso de elegir la fuente de una plataforma (SurveyMonkey o KoboToolbox) en
+// "Agregar base" y "Agregar una fuente". El origen ya dijo qué plataforma es:
+// el panel no la vuelve a preguntar. El catálogo se lee solo al entrar y se
+// filtra aquí mismo; la acción va al pie del diálogo.
+
+import { useEffect, useId, useRef } from "react";
+import { createPortal } from "react-dom";
+import { useLocation, useNavigate } from "react-router-dom";
+import { CloudDownload, Link2, RefreshCw, Search } from "../../../vendor/lucide-react";
 import type {
   CargaPlatformProvider,
   ConnectionTokenState,
   MonitoreoKoboAssetItem,
   SurveyMonkeyMultibaseListItem,
 } from "../../../api/client";
+import { Alert } from "../../../components/Alert";
+import { CargaDeBloque } from "../../../components/CargaDeBloque";
+import { EstadoChip } from "../../../components/EstadoChip";
 import { EstadoVacio } from "../../../components/EstadoVacio";
-import { GlidingTabList } from "../../../components/GlidingTabList";
-import { Switch } from "../../../components/Switch";
+import { Panel } from "../../../components/Panel";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { PulsoInput } from "../../../components/PulsoInput";
+import { PulsoSelect } from "../../../components/PulsoSelect";
+import { PulsoSwitch } from "../../../components/PulsoSwitch";
+import { ErrorBlock } from "../../../components/States";
+import { conNivel } from "../../../lib/navegacion/direccion";
 import { DetectedKoboSourceCallout } from "./AvisoKoboDetectado";
-import { formatoConteoDe, numeroFinito } from "../../../lib/formatoNumero";
 import { providerLabel, type DetectedKoboSource } from "./cargaPaginaModelo";
-import { rotulosDeConexiones } from "../plataforma/modeloPlataforma";
+import { conteoDelCatalogo, filtrarCatalogo, FUENTE_DE, modificadoEl, respuestasDe } from "./catalogoPlataforma";
+import { mensajeSinCodigo } from "./mensajeSinCodigo";
+import {
+  normalizarAssetKobo,
+  normalizarEncuestaSurveyMonkey,
+  rotulosDeConexiones,
+  type ItemCatalogo,
+} from "../plataforma/modeloPlataforma";
+import "./panelPlataforma.css";
+
+type Perfil = { id: string; alias: string; base_url?: string; is_default?: boolean };
+
+export type PlatformImportPanelProps = {
+  provider: CargaPlatformProvider;
+  connectionsLoading: boolean;
+  smConnection?: ConnectionTokenState;
+  koboConnection?: ConnectionTokenState;
+  smProfiles: Perfil[];
+  koboProfiles: Perfil[];
+  selectedSmProfileId: string;
+  selectedKoboProfileId: string;
+  onSmProfileChange: (profileId: string) => void;
+  onKoboProfileChange: (profileId: string) => void;
+  query: string;
+  onQueryChange: (query: string) => void;
+  catalogLoading: boolean;
+  /** El catálogo de esta plataforma y conexión ya se pidió (aunque haya fallado). */
+  catalogoPedido: boolean;
+  onLoadCatalog: (forceRefresh: boolean) => void;
+  /** Sin conexión, vuelve a leerlas al entrar: pudo conectarse en Configuración. */
+  onRevisarConexiones: () => void;
+  smSurveys: SurveyMonkeyMultibaseListItem[];
+  koboAssets: MonitoreoKoboAssetItem[];
+  selectedSurveyId: string;
+  selectedAssetUid: string;
+  onSurveySelect: (surveyId: string) => void;
+  onAssetSelect: (assetUid: string) => void;
+  includePartials: boolean;
+  onIncludePartialsChange: (value: boolean) => void;
+  busy: boolean;
+  /** Hay una importación corriendo: la acción lo dice. */
+  importando: boolean;
+  error: string;
+  message: string;
+  detectedKoboSource: DetectedKoboSource | null;
+  onImportDetectedKoboSource: () => void;
+  onImport: () => void;
+  /** El pie del diálogo, donde va la acción. Sin él, va debajo de la lista. */
+  destinoAccion?: HTMLElement | null;
+  rotuloAccion?: string;
+  /** "Respuestas parciales" solo cuenta al importar una base, no al sumar una fuente a otra. */
+  conParciales?: boolean;
+};
+
+/** Lo que la página entrega; el pie y el rótulo los pone cada diálogo. */
+export type PlataformaDeLaPagina = Omit<PlatformImportPanelProps, "destinoAccion" | "rotuloAccion" | "conParciales">;
 
 export function PlatformImportPanel({
   provider,
-  onProviderChange,
   connectionsLoading,
   smConnection,
   koboConnection,
@@ -29,7 +97,9 @@ export function PlatformImportPanel({
   query,
   onQueryChange,
   catalogLoading,
+  catalogoPedido,
   onLoadCatalog,
+  onRevisarConexiones,
   smSurveys,
   koboAssets,
   selectedSurveyId,
@@ -39,175 +109,156 @@ export function PlatformImportPanel({
   includePartials,
   onIncludePartialsChange,
   busy,
+  importando,
   error,
   message,
-  importador,
   detectedKoboSource,
   onImportDetectedKoboSource,
   onImport,
-}: {
-  provider: CargaPlatformProvider;
-  onProviderChange: (provider: CargaPlatformProvider) => void;
-  connectionsLoading: boolean;
-  smConnection?: ConnectionTokenState;
-  koboConnection?: ConnectionTokenState;
-  smProfiles: Array<{ id: string; alias: string; base_url?: string; is_default?: boolean }>;
-  koboProfiles: Array<{ id: string; alias: string; base_url?: string; is_default?: boolean }>;
-  selectedSmProfileId: string;
-  selectedKoboProfileId: string;
-  onSmProfileChange: (profileId: string) => void;
-  onKoboProfileChange: (profileId: string) => void;
-  query: string;
-  onQueryChange: (query: string) => void;
-  catalogLoading: boolean;
-  onLoadCatalog: (forceRefresh: boolean) => void;
-  smSurveys: SurveyMonkeyMultibaseListItem[];
-  koboAssets: MonitoreoKoboAssetItem[];
-  selectedSurveyId: string;
-  selectedAssetUid: string;
-  onSurveySelect: (surveyId: string) => void;
-  onAssetSelect: (assetUid: string) => void;
-  includePartials: boolean;
-  onIncludePartialsChange: (value: boolean) => void;
-  busy: boolean;
-  error: string;
-  message: string;
-  /** L5b: la tarjeta del import en curso o del último desenlace. */
-  importador?: ReactNode;
-  detectedKoboSource: DetectedKoboSource | null;
-  onImportDetectedKoboSource: () => void;
-  onImport: () => void;
-}) {
-  const isSurveyMonkey = provider === "surveymonkey";
-  const connection = isSurveyMonkey ? smConnection : koboConnection;
-  const profiles = isSurveyMonkey ? smProfiles : koboProfiles;
-  const selectedProfileId = isSurveyMonkey ? selectedSmProfileId : selectedKoboProfileId;
-  const selectedProfile = profiles.find((profile) => profile.id === selectedProfileId) ?? profiles[0] ?? null;
-  const rotulos = rotulosDeConexiones(profiles);
-  const tituloElegido = selectedProfile ? rotulos[profiles.indexOf(selectedProfile)]?.titulo : undefined;
-  const hasConnection = connection?.has_token === true;
-  const selectedSurvey = smSurveys.find((survey) => survey.id === selectedSurveyId) ?? null;
-  const selectedAsset = koboAssets.find((asset) => asset.uid === selectedAssetUid) ?? null;
-  const selectedReady = isSurveyMonkey ? Boolean(selectedSurvey) : Boolean(selectedAsset);
-  const rowsCount = isSurveyMonkey ? smSurveys.length : koboAssets.length;
-  const providerName = providerLabel(provider);
-  const providerOptions: CargaPlatformProvider[] = ["surveymonkey", "kobo"];
+  destinoAccion = null,
+  rotuloAccion = "Importar",
+  conParciales = true,
+}: PlatformImportPanelProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+  const grupo = useId();
+  const idMotivo = useId();
+  const esSm = provider === "surveymonkey";
+  const perfiles = esSm ? smProfiles : koboProfiles;
+  const perfilElegido = esSm ? selectedSmProfileId : selectedKoboProfileId;
+  const cambiarPerfil = esSm ? onSmProfileChange : onKoboProfileChange;
+  const rotulos = rotulosDeConexiones(perfiles);
+  const perfil = Math.max(0, perfiles.findIndex((p) => p.id === perfilElegido));
+  const conectada = (esSm ? smConnection : koboConnection)?.has_token === true;
+  const plataforma = providerLabel(provider);
+  const fuente = FUENTE_DE[provider];
+  const items = (esSm ? smSurveys.map(normalizarEncuestaSurveyMonkey) : koboAssets.map(normalizarAssetKobo))
+    .filter((item): item is ItemCatalogo => item !== null);
+  const visibles = filtrarCatalogo(items, query);
+  const elegidoId = esSm ? selectedSurveyId : selectedAssetUid;
+  const elegir = esSm ? onSurveySelect : onAssetSelect;
+  const elegido = items.find((item) => item.id === elegidoId) ?? null;
+  const leyendo = catalogLoading || (conectada && !catalogoPedido);
+
+  // El catálogo se lee al entrar; un fallo no lo vuelve a pedir solo: queda "Actualizar".
+  const leer = useRef(onLoadCatalog);
+  leer.current = onLoadCatalog;
+  const pedirAlEntrar = conectada && !catalogoPedido && !catalogLoading;
+  useEffect(() => {
+    if (pedirAlEntrar) leer.current(false);
+  }, [pedirAlEntrar]);
+  const revisar = useRef(onRevisarConexiones);
+  revisar.current = onRevisarConexiones;
+  useEffect(() => { revisar.current(); }, []);
+
+  const abrirConexiones = () => navigate({
+    pathname: location.pathname,
+    search: conNivel(conNivel(location.search, "panel", "configuracion"), "foco", "conexiones"),
+  });
+
+  const motivo = importando
+    ? "Hay una importación en curso"
+    : !conectada
+      ? connectionsLoading ? null : "Falta la conexión"
+      : leyendo || elegido ? null : `Elige ${fuente.una}`;
+  const accion = (
+    <span className="pulso-bases-crear">
+      {/* La elegida se nombra junto a la acción: la búsqueda puede haberla sacado de la vista. */}
+      {motivo
+        ? <small id={idMotivo} className="pulso-bases-crear-motivo">{motivo}</small>
+        : elegido ? <small className="pulso-bases-crear-motivo pulso-catalogo-elegida" title={elegido.titulo}>{elegido.titulo}</small> : null}
+      <PulsoButton
+        variant="primary"
+        size="md"
+        disabled={busy || leyendo || !conectada || !elegido}
+        aria-describedby={motivo ? idMotivo : undefined}
+        onClick={onImport}
+      >
+        <CloudDownload size={14} aria-hidden="true" />{rotuloAccion}
+      </PulsoButton>
+    </span>
+  );
+
+  if (!conectada) {
+    return (
+      <div className="pulso-catalogo">
+        {connectionsLoading ? <div className="pulso-catalogo-leyendo"><CargaDeBloque label="Revisando la conexión" /></div> : (
+          <>
+            {error ? <ErrorBlock label="No se pudo completar" detail={mensajeSinCodigo(error)} /> : null}
+            <EstadoVacio
+              tamano="normal"
+              className="pulso-catalogo-hueco"
+              icono={<Link2 size={18} aria-hidden="true" />}
+              titulo={`${plataforma} sin conexión`}
+              descripcion="Se conecta una vez en Configuración."
+              accion={<PulsoButton variant="secondary" size="md" onClick={abrirConexiones}>Abrir conexiones</PulsoButton>}
+            />
+          </>
+        )}
+        {destinoAccion ? createPortal(accion, destinoAccion) : null}
+      </div>
+    );
+  }
 
   return (
-    <section className="pulso-platform-import" aria-label="Carga desde plataforma">
-      <div className="pulso-platform-topbar">
-        <GlidingTabList
-          activeKey={provider}
-          mode="tabs"
-          className="pulso-platform-provider-tabs pulso-compact-tabs"
-          role="radiogroup"
-          aria-label="Proveedor"
-        >
-          {providerOptions.map((item, index) => (
-            <button
-              key={item}
-              type="button"
-              className={`pulso-compact-tab${provider === item ? " is-active" : ""}`}
-              onClick={() => onProviderChange(item)}
-              onKeyDown={(event) => {
-                const targetIndex = event.key === "Home"
-                  ? 0
-                  : event.key === "End"
-                    ? providerOptions.length - 1
-                    : event.key === "ArrowRight"
-                      ? (index + 1) % providerOptions.length
-                      : event.key === "ArrowLeft"
-                        ? (index - 1 + providerOptions.length) % providerOptions.length
-                        : -1;
-                if (targetIndex < 0) return;
-                onProviderChange(providerOptions[targetIndex]);
-              }}
-              role="radio"
-              aria-checked={provider === item}
-              data-gliding-key={item}
-              title={`${providerLabel(item)} - seleccionar proveedor de origen`}
-            >
-              {item === "surveymonkey" ? <CloudDownload size={14} /> : <Database size={14} />}
-              <span className="pulso-platform-provider-label">{providerLabel(item)}</span>
-            </button>
-          ))}
-        </GlidingTabList>
-        <div className="pulso-platform-topbar-actions">
-          <div className={`pulso-platform-status${hasConnection ? " is-ready" : ""}`}>
-            <span aria-hidden="true" />
-            {connectionsLoading ? "Verificando conexiones" : hasConnection ? "Conectado" : "Sin conexión"}
-          </div>
-          {isSurveyMonkey && (
-            <label className="pulso-platform-check">
-              <Switch
-                className="pulso-carga-switch"
-                checked={includePartials}
-                onToggle={() => onIncludePartialsChange(!includePartials)}
-                disabled={busy}
-                ariaLabel="Incluir respuestas parciales"
-              />
-              <span>Parciales</span>
-            </label>
-          )}
-        </div>
-      </div>
-
-      <div className="pulso-platform-controls">
-        <label className="pulso-platform-field">
-          <span>Conexión</span>
-          <select
-            value={selectedProfile?.id || ""}
-            onChange={(event) => {
-              if (isSurveyMonkey) onSmProfileChange(event.target.value);
-              else onKoboProfileChange(event.target.value);
-            }}
-            disabled={busy || catalogLoading || profiles.length <= 1}
-            title={tituloElegido}
-          >
-            {profiles.length > 0 ? profiles.map((profile, i) => (
-              <option key={profile.id || profile.alias} value={profile.id} title={rotulos[i]?.titulo}>
-                {rotulos[i]?.rotulo ?? profile.alias}
-              </option>
-            )) : (
-              <option value="">Sin perfil conectado</option>
-            )}
-          </select>
-        </label>
-        <label className="pulso-platform-search">
-          <Search size={14} />
-          <input
+    <section className="pulso-catalogo" aria-label={`Catálogo de ${plataforma}`}>
+      <div className="pulso-catalogo-controles">
+        <span className="pulso-catalogo-buscar">
+          <Search size={14} aria-hidden="true" />
+          <PulsoInput
+            size="md"
+            type="search"
             value={query}
-            onChange={(event) => onQueryChange(event.target.value)}
-            placeholder={isSurveyMonkey ? "Filtrar encuestas" : "Filtrar proyectos"}
-            disabled={busy || catalogLoading || !hasConnection}
+            aria-label={`Buscar ${fuente.singular}`}
+            placeholder={`Buscar ${fuente.singular}`}
+            disabled={busy}
+            onChange={(e) => onQueryChange(e.target.value)}
           />
-        </label>
-        <button
-          type="button"
-          className="pulso-platform-load"
-          onClick={() => onLoadCatalog(false)}
-          disabled={busy || catalogLoading || !hasConnection}
-        >
-          {catalogLoading ? <Loader2 size={14} className="pulso-spin" /> : <CloudDownload size={14} />}
-          Actualizar catálogo
-        </button>
-        <button
-          type="button"
-          className="pulso-platform-refresh"
-          title={`Forzar actualización del catálogo de ${providerName}`}
-          aria-label={`Forzar actualización del catálogo de ${providerName}`}
+        </span>
+        {perfiles.length > 1 ? (
+          <span className="pulso-catalogo-conexion">
+            <PulsoSelect
+              size="md"
+              ariaLabel="Conexión"
+              value={perfiles[perfil]?.id}
+              disabled={busy || catalogLoading}
+              onValueChange={cambiarPerfil}
+              options={perfiles.map((p, i) => ({ value: p.id, label: rotulos[i]?.rotulo ?? p.alias, textValue: rotulos[i]?.titulo ?? p.alias }))}
+            />
+          </span>
+        ) : null}
+        <PulsoButton
+          variant="secondary"
+          size="md"
+          className="pulso-catalogo-actualizar"
+          disabled={busy || catalogLoading}
           onClick={() => onLoadCatalog(true)}
-          disabled={busy || catalogLoading || !hasConnection}
         >
-          <RefreshCw size={14} />
-        </button>
+          <RefreshCw size={14} aria-hidden="true" />Actualizar
+        </PulsoButton>
+        <span className="pulso-catalogo-conteo">
+          {leyendo ? null : conteoDelCatalogo(provider, visibles.length, items.length)}
+          {perfiles.length === 1 ? <span title={rotulos[0]?.titulo}>Conexión {rotulos[0]?.rotulo}</span> : null}
+        </span>
+        {esSm && conParciales ? (
+          <PulsoSwitch
+            size="sm"
+            className="pulso-catalogo-parciales"
+            label="Incluir respuestas parciales"
+            checked={includePartials}
+            disabled={busy}
+            onCheckedChange={onIncludePartialsChange}
+          />
+        ) : null}
       </div>
 
-      {!isSurveyMonkey && detectedKoboSource && (
+      {error ? <ErrorBlock label="No se pudo completar" detail={mensajeSinCodigo(error)} /> : null}
+      {message && !error ? <Alert>{message}</Alert> : null}
+      {!esSm && detectedKoboSource ? (
         <DetectedKoboSourceCallout
           source={detectedKoboSource}
           busy={busy}
-          hasConnection={hasConnection}
+          hasConnection={conectada}
           compact
           onImport={onImportDetectedKoboSource}
           onReview={() => {
@@ -215,87 +266,65 @@ export function PlatformImportPanel({
             onAssetSelect(detectedKoboSource.asset_uid);
           }}
         />
-      )}
+      ) : null}
 
-      {importador}
-      {error && <div className="pulso-platform-alert is-error">{error}</div>}
-      {message && !error && <div className="pulso-platform-alert">{message}</div>}
-
-      <div className="pulso-platform-list" aria-label={`Catálogo ${providerName}`}>
-        {rowsCount === 0 ? (
+      {leyendo ? (
+        <div className="pulso-catalogo-leyendo"><CargaDeBloque label={`Leyendo ${fuente.plural} de ${plataforma}`} /></div>
+      ) : items.length === 0 ? (
+        error ? null : (
           <EstadoVacio
-            icono={<Search size={15} />}
-            titulo={hasConnection ? "Catálogo pendiente" : `Sin conexión con ${providerName}`}
-            descripcion={hasConnection ? "Actualiza el catálogo para ver fuentes disponibles." : "Elige una conexión antes de importar."}
+            tamano="normal"
+            className="pulso-catalogo-hueco"
+            icono={<Search size={18} aria-hidden="true" />}
+            titulo={`La cuenta no tiene ${fuente.plural}`}
+            descripcion={esSm ? "Se listan las modificadas en los últimos 3 años." : "Se listan los proyectos a los que la conexión tiene acceso."}
           />
-        ) : isSurveyMonkey ? (
-          smSurveys.map((survey) => (
-            <button
-              key={survey.id}
-              type="button"
-              className={`pulso-platform-row${selectedSurveyId === survey.id ? " is-selected" : ""}`}
-              onClick={() => onSurveySelect(survey.id)}
-              aria-pressed={selectedSurveyId === survey.id}
-            >
-              <span className="pulso-platform-row-main">
-                <strong>{survey.title}</strong>
-                <small>
-                  Survey ID {survey.id}
-                  {survey.nickname ? `, ${survey.nickname}` : ""}
-                  {survey.date_modified ? `, ${survey.date_modified.slice(0, 10)}` : ""}
-                </small>
-              </span>
-              <span className="pulso-platform-row-count">
-                {numeroFinito(survey.response_count) == null ? "Sin conteo de respuestas" : formatoConteoDe(survey.response_count, "respuesta")}
-              </span>
-            </button>
-          ))
-        ) : (
-          koboAssets.map((asset) => (
-            <button
-              key={asset.uid}
-              type="button"
-              className={`pulso-platform-row${selectedAssetUid === asset.uid ? " is-selected" : ""}`}
-              onClick={() => onAssetSelect(asset.uid)}
-              aria-pressed={selectedAssetUid === asset.uid}
-            >
-              <span className="pulso-platform-row-main">
-                <strong>{asset.name}</strong>
-                <small>
-                  Asset {asset.uid}
-                  {asset.date_modified ? `, ${asset.date_modified.slice(0, 10)}` : ""}
-                </small>
-              </span>
-              <span className={`pulso-platform-row-count${asset.deployment_active ? " is-live" : ""}`}>
-                {asset.deployment_active ? "activo" : "borrador"}
-              </span>
-            </button>
-          ))
-        )}
-      </div>
-
-      <div className={`pulso-platform-footer${selectedReady ? " is-ready" : " is-waiting"}`}>
-        <span>
-          {selectedReady
-            ? isSurveyMonkey
-              ? selectedSurvey?.title
-              : selectedAsset?.name
-            : hasConnection
-              ? rowsCount > 0
-                ? "Elige una fuente para importar."
-                : "Actualiza el catálogo y elige una fuente."
-              : `Conecta ${providerName} para importar fuentes.`}
-        </span>
-        <button
-          type="button"
-          className={`pulso-platform-import-button${selectedReady ? " is-ready" : " is-unavailable"}${busy ? " is-busy" : ""}`}
-          onClick={onImport}
-          disabled={busy || catalogLoading || !hasConnection || !selectedReady}
-        >
-          {busy ? <Loader2 size={15} className="pulso-spin" /> : <CloudDownload size={15} />}
-          Importar seleccionada
-        </button>
-      </div>
+        )
+      ) : visibles.length === 0 ? (
+        <EstadoVacio
+          tamano="normal"
+          className="pulso-catalogo-hueco"
+          icono={<Search size={18} aria-hidden="true" />}
+          titulo={`Sin ${fuente.plural} con "${query.trim()}"`}
+          accion={<PulsoButton variant="secondary" size="sm" onClick={() => onQueryChange("")}>Borrar la búsqueda</PulsoButton>}
+        />
+      ) : (
+        <Panel noPadding className="pulso-catalogo-marco">
+          <ul className="pulso-catalogo-lista" role="radiogroup" aria-label={`${fuente.paso} a importar`}>
+            {visibles.map((item) => {
+              const fecha = modificadoEl(provider, item.modificado);
+              return (
+                <li key={item.id} role="presentation">
+                  <label className="pulso-catalogo-fila" title={`${item.titulo} (${item.id})`}>
+                    <input
+                      type="radio"
+                      name={grupo}
+                      value={item.id}
+                      checked={item.id === elegidoId}
+                      disabled={busy}
+                      onChange={() => elegir(item.id)}
+                    />
+                    <span className="pulso-catalogo-fila-texto">
+                      <strong>{item.titulo}</strong>
+                      {item.alias || fecha ? (
+                        <small>
+                          {item.alias ? <span>{item.alias}</span> : null}
+                          {fecha ? <span>{fecha}</span> : null}
+                        </small>
+                      ) : null}
+                    </span>
+                    <span className="pulso-catalogo-fila-dato">{respuestasDe(item)}</span>
+                    {item.activo === null ? null : (
+                      <EstadoChip label={item.activo ? "Activo" : "Borrador"} tone={item.activo ? "success" : "neutral"} />
+                    )}
+                  </label>
+                </li>
+              );
+            })}
+          </ul>
+        </Panel>
+      )}
+      {destinoAccion ? createPortal(accion, destinoAccion) : <div className="pulso-bases-acciones">{accion}</div>}
     </section>
   );
 }

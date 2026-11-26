@@ -3,23 +3,29 @@
 // esa decisión ocupaba todo el alto útil a 1024x600 y la lista de bases quedaba
 // fuera de la vista.
 
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState, type ComponentProps } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { EstudioPayload } from "../../../../api/estudio";
+import { Dialog } from "../../../../components/Dialog";
 import { EstadoChip } from "../../../../components/EstadoChip";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { Sideover } from "../../../../components/Sideover";
+import { ErrorBlock } from "../../../../components/States";
 import { Database, GitMerge, Layers, Network, Split } from "../../../../vendor/lucide-react";
 import { CargaTopologyDecision } from "../../CargaTopologyDecision";
-import { CargaTopologyPlanBanner } from "../../CargaTopologyPlanBanner";
 import { panelAbiertoEn } from "../../../../lib/navegacion/paneles";
-import type { CargaTopologyIntent } from "../../CargaTopologyModel";
 import { PANEL_RELACION } from "../../panelesCarga";
 import type { MultiBaseStrategy } from "../../store";
-import { searchConRelacion } from "./agregarBaseModel";
+import { mensajeSinCodigo } from "../mensajeSinCodigo";
+import {
+  altaPedidaEnLaRelacion,
+  searchConRelacion,
+  searchSinFocoParaAgregar,
+  searchTrasPrepararParaAgregar,
+} from "./agregarBaseModel";
 import { AccionesDelEstudio, type EstudioDeVariasBases } from "./AccionesDelEstudio";
 import { lineaDeRelacion, textoDeRelacion } from "./basesModel";
-import { hayCambioPorAplicar, resolucionConBorrador } from "./relacionBorrador";
+import { accionDeAplicar, resolucionConBorrador } from "./relacionBorrador";
+import type { CargaTopologyIntent } from "../../CargaTopologyModel";
 
 type Decision = ComponentProps<typeof CargaTopologyDecision>;
 
@@ -28,10 +34,19 @@ export type RelacionDeBases = {
   intencion: Decision["intent"];
   ocupado: boolean;
   onCambiarIntencion: Decision["onIntentChange"];
+  /** El estudio ya está preparado para varias bases (o ya las tiene). */
+  preparado: boolean;
   /** Varias bases elegidas y el estudio todavía sin preparar para ellas. */
   porActivar: boolean;
   estrategiaPorActivar: MultiBaseStrategy | null;
-  onActivarVariasBases: (estrategia: MultiBaseStrategy) => void | Promise<void>;
+  /**
+   * Prepara el estudio para varias bases con esa relación. Con `despues`, la
+   * dirección a la que se sigue si sale bien (el recorrido "Agregar base");
+   * sin ella, la pestaña Bases. Devuelve si salió bien.
+   */
+  onActivarVariasBases: (estrategia: MultiBaseStrategy, despues?: string) => Promise<boolean>;
+  /** El error de la última operación de carga, para decir dentro del diálogo por qué no se preparó. */
+  error: string;
   /** El estudio de varias bases, con sus acciones; `null` con una base. */
   estudio: EstudioDeVariasBases | null;
   onEstudioCambiado: (payload: EstudioPayload) => Promise<void>;
@@ -90,52 +105,91 @@ export function LineaDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
 }
 
 /**
- * `panel=relacion`: la decisión completa, con su causa cuando está fijada.
- * Lo elegido queda en borrador hasta "Aplicar" (pie, siempre a la vista:
- * deshabilitado mientras no hay nada que aplicar o la relación está fijada,
- * cuya causa dice el cuerpo); cerrar sin aplicar lo descarta. Activar varias bases, volver a una o quitar todas cambia de
- * pestaña (`pestana=bases`), y eso cierra el panel: no hace falta cerrarlo aquí.
+ * `panel=relacion`: la decisión completa en un diálogo centrado, con su causa
+ * cuando está fijada. Lo elegido queda en borrador hasta "Aplicar" (pie,
+ * siempre a la vista: deshabilitado mientras no hay nada que aplicar o la
+ * relación está fijada, cuya causa dice el cuerpo); cerrar sin aplicar lo
+ * descarta. Una relación de varias bases sobre un estudio que todavía no está
+ * preparado para ellas se aplica preparándolo: no hay un segundo paso.
+ *
+ * Abierto para agregar otra base (`foco=~agregar`, desde "Agregar base" o un
+ * origen con una base que ya tiene archivos), dice por qué se pide la relación,
+ * trae "Varias bases" marcada y, al preparar el estudio, sigue al recorrido
+ * "Agregar base" en el origen pedido. Desde "Cambiar" no hay causa ni
+ * continuación. Volver a una base o quitar todas cambia de pestaña, y eso
+ * cierra el diálogo.
  */
 export function PanelDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
   const location = useLocation();
+  const navigate = useNavigate();
   const abierto = panelAbiertoEn(location.search, PANEL_RELACION);
+  // Al cerrar, la dirección pierde el panel; el diálogo sigue en pantalla mientras sale. Se retiene la última
+  // dirección abierta para que la línea de causa no desaparezca durante la salida.
+  const retenida = useRef(location.search);
+  if (abierto) retenida.current = location.search;
+  const pedida = altaPedidaEnLaRelacion(retenida.current);
+  // Con el estudio ya preparado, o con una base fijada, no hay relación que elegir para agregar.
+  const alta = relacion.preparado || relacion.topologia.modeLocked ? null : pedida;
   const [borrador, setBorrador] = useState<CargaTopologyIntent>(null);
+  const [fallo, setFallo] = useState(false);
   useEffect(() => {
-    if (!abierto) setBorrador(null);
+    if (!abierto) {
+      setBorrador(null);
+      setFallo(false);
+    }
   }, [abierto]);
-  const porAplicar = hayCambioPorAplicar(relacion.topologia, relacion.intencion, borrador);
-  const aplicar = () => {
-    if (!porAplicar) return;
-    relacion.onCambiarIntencion(borrador);
-    setBorrador(null);
+  // Para agregar otra base el estudio pasa a tener varias: "Varias bases" ya viene marcada.
+  const visible: CargaTopologyIntent = borrador ?? (alta ? "multi" : null);
+  const accion = accionDeAplicar({
+    resolucion: relacion.topologia,
+    intencion: relacion.intencion,
+    borrador: visible,
+    preparado: relacion.preparado,
+    porActivar: relacion.porActivar,
+    estrategiaPorActivar: relacion.estrategiaPorActivar,
+  });
+  const sinFoco = searchSinFocoParaAgregar(location.search);
+  useEffect(() => {
+    if (sinFoco !== null) navigate({ pathname: location.pathname, search: sinFoco }, { replace: true });
+  }, [sinFoco, navigate, location.pathname]);
+  const aplicar = async () => {
+    if (accion.tipo === "ninguna") return;
+    if (accion.tipo === "relacion") {
+      relacion.onCambiarIntencion(accion.intencion);
+      setBorrador(null);
+      return;
+    }
+    setFallo(false);
+    const despues = alta ? searchTrasPrepararParaAgregar(location.search, alta.origen, accion.estrategia) : undefined;
+    const listo = await relacion.onActivarVariasBases(accion.estrategia, despues);
+    if (!listo) setFallo(true);
   };
   return (
-    <Sideover
+    <Dialog
       panel={PANEL_RELACION}
+      size="md"
       alto="contenido"
       title="Relación entre las bases"
+      subtitle={alta ? "Para agregar otra base, el estudio pasa a tener varias. Elige cómo se relacionan." : undefined}
       icon={<Network size={16} aria-hidden="true" />}
+      closeLabel="Cerrar la relación entre las bases"
       className="pulso-bases-relacion-panel"
       footer={(
-        <PulsoButton variant="primary" size="sm" disabled={relacion.ocupado || !porAplicar} onClick={aplicar}>
+        <PulsoButton variant="primary" size="md" disabled={relacion.ocupado || accion.tipo === "ninguna"} onClick={() => void aplicar()}>
           Aplicar
         </PulsoButton>
       )}
     >
       <div className="pulso-bases-relacion-cuerpo">
+        {fallo && relacion.error ? (
+          <ErrorBlock label="No se pudo preparar el estudio para varias bases" detail={mensajeSinCodigo(relacion.error)} />
+        ) : null}
         <CargaTopologyDecision
-          resolution={resolucionConBorrador(relacion.topologia, borrador)}
-          intent={borrador ?? relacion.intencion}
+          resolution={resolucionConBorrador(relacion.topologia, visible)}
+          intent={visible ?? relacion.intencion}
           disabled={relacion.ocupado}
           onIntentChange={setBorrador}
         />
-        {relacion.porActivar && !porAplicar ? (
-          <CargaTopologyPlanBanner
-            strategy={relacion.estrategiaPorActivar}
-            disabled={relacion.ocupado}
-            onEnableMultiBase={relacion.onActivarVariasBases}
-          />
-        ) : null}
         {relacion.estudio ? (
           <AccionesDelEstudio
             estudio={relacion.estudio}
@@ -144,6 +198,6 @@ export function PanelDeRelacion({ relacion }: { relacion: RelacionDeBases }) {
           />
         ) : null}
       </div>
-    </Sideover>
+    </Dialog>
   );
 }

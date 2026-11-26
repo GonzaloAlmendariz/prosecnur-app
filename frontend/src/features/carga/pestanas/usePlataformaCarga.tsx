@@ -1,4 +1,4 @@
-import { useEffect, useState, type ComponentProps } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   apiCargaKoboAssets,
   apiConnectionsList,
@@ -13,9 +13,11 @@ import { apiCargaAgregarFuenteSm, apiCargaVistaPreviaFuenteSm, type VistaPreviaF
 import { nombreCortoDeEncuesta, nombreLibreDeBase } from "../importSeparadoModel";
 import type { MultiBaseStrategy } from "../store";
 import { ImportadorPlataforma } from "../plataforma/ImportadorPlataforma";
-import type { UseImportsDeCarga } from "../plataforma/useImportsDeCarga";
+import { exitoDe, type UseImportsDeCarga } from "../plataforma/useImportsDeCarga";
 import { connectedProfiles, type DetectedKoboSource } from "./cargaPaginaModelo";
-import type { PlatformImportPanel } from "./PanelPlataforma";
+import { pedirConfirmacionDeCarga } from "./ConfirmarAccionDeCarga";
+import type { ImportacionDelRecorrido } from "./bases/AgregarBase";
+import type { PlataformaDeLaPagina } from "./PanelPlataforma";
 
 /** Lo que el import necesita saber del estudio en el momento de pulsar, no al montar. */
 export type ContextoImportPlataforma = {
@@ -23,6 +25,8 @@ export type ContextoImportPlataforma = {
   /** La topología resuelta es de varias bases. */
   esVarias: boolean;
   estrategia: MultiBaseStrategy;
+  /** Con una base: ya tiene formulario o respuestas, y lo importado los reemplaza. */
+  tieneBase: boolean;
 };
 
 /**
@@ -63,6 +67,8 @@ export function usePlataformaCarga({
   const [selectedKoboProfileId, setSelectedKoboProfileId] = useState("");
   const [includePartials, setIncludePartials] = useState(false);
   const [catalogLoading, setCatalogLoading] = useState(false);
+  // La conexión cuyo catálogo ya se pidió en cada plataforma: se pide una vez al entrar y después con "Actualizar".
+  const [catalogoPedido, setCatalogoPedido] = useState<Record<CargaPlatformProvider, string | null>>({ surveymonkey: null, kobo: null });
   const [platformError, setPlatformError] = useState("");
   const [platformMessage, setPlatformMessage] = useState("");
   const [detectedKoboSource] = useState<DetectedKoboSource | null>(null);
@@ -74,6 +80,9 @@ export function usePlataformaCarga({
   const activeSmProfile = smProfiles.find((profile) => profile.id === selectedSmProfileId) ?? smProfiles.find((profile) => profile.is_default) ?? smProfiles[0] ?? null;
   const activeKoboProfile = koboProfiles.find((profile) => profile.id === selectedKoboProfileId) ?? koboProfiles.find((profile) => profile.is_default) ?? koboProfiles[0] ?? null;
 
+  // `vuelta` 0 es la lectura al montar; las siguientes, al volver al panel sin conexión.
+  const [vuelta, setVuelta] = useState(0);
+  const [vueltaLeida, setVueltaLeida] = useState(-1);
   useEffect(() => {
     let alive = true;
     setConnectionsLoading(true);
@@ -86,20 +95,27 @@ export function usePlataformaCarga({
         if (alive) setPlatformError((e as Error).message);
       })
       .finally(() => {
-        if (alive) setConnectionsLoading(false);
+        if (!alive) return;
+        setConnectionsLoading(false);
+        setVueltaLeida(vuelta);
       });
     return () => { alive = false; };
-  }, []);
+  }, [vuelta]);
 
   useEffect(() => {
     if (!selectedSmProfileId && activeSmProfile?.id) setSelectedSmProfileId(activeSmProfile.id);
     if (!selectedKoboProfileId && activeKoboProfile?.id) setSelectedKoboProfileId(activeKoboProfile.id);
   }, [activeKoboProfile?.id, activeSmProfile?.id, selectedKoboProfileId, selectedSmProfileId]);
 
+  // Leer el catálogo de SurveyMonkey ocupa el backend varios segundos: mientras hay uno en vuelo no se pide otro.
+  const catalogoEnVuelo = useRef(false);
   async function loadPlatformCatalog(forceRefresh = false) {
+    if (catalogoEnVuelo.current) return;
+    catalogoEnVuelo.current = true;
     setPlatformError("");
     setPlatformMessage("");
     setCatalogLoading(true);
+    const pedido = claveDeCatalogo(platformProvider);
     try {
       if (platformProvider === "surveymonkey") {
         if (!smConnection?.has_token) {
@@ -107,15 +123,13 @@ export function usePlataformaCarga({
           setPlatformError("Conecta SurveyMonkey en Configuración para leer encuestas.");
           return;
         }
-        const result = await apiSurveyMonkeyMultibaseListSurveys(platformQuery, 80, 36, {
+        // Todo el catálogo reciente en un pedido: la búsqueda filtra lo leído.
+        const result = await apiSurveyMonkeyMultibaseListSurveys("", 1000, 36, {
           forceRefresh,
           profile_id: activeSmProfile?.id || "",
         });
         setSmSurveys(result.surveys);
-        if (result.surveys.length && !result.surveys.some((survey) => survey.id === selectedSurveyId)) {
-          setSelectedSurveyId(result.surveys[0].id);
-        }
-        setPlatformMessage(`${result.surveys.length} encuesta${result.surveys.length === 1 ? "" : "s"} disponibles.`);
+        if (result.refresh_error) setPlatformMessage("SurveyMonkey no respondió: se muestra el catálogo leído antes.");
       } else {
         if (!koboConnection?.has_token) {
           setKoboAssets([]);
@@ -126,25 +140,34 @@ export function usePlataformaCarga({
         const result = await apiCargaKoboAssets(baseUrl, 100, {
           profile_id: activeKoboProfile?.id || "",
         });
-        const query = platformQuery.trim().toLowerCase();
-        const assets = query
-          ? result.assets.filter((asset) => `${asset.name} ${asset.uid}`.toLowerCase().includes(query))
-          : result.assets;
-        setKoboAssets(assets);
-        if (assets.length && !assets.some((asset) => asset.uid === selectedAssetUid)) {
-          setSelectedAssetUid(assets[0].uid);
-        }
-        setPlatformMessage(`${assets.length} proyecto${assets.length === 1 ? "" : "s"} disponibles.`);
+        setKoboAssets(result.assets);
       }
     } catch (e: unknown) {
       setPlatformError((e as Error).message);
     } finally {
+      catalogoEnVuelo.current = false;
       setCatalogLoading(false);
+      setCatalogoPedido((previos) => ({ ...previos, [platformProvider]: pedido }));
     }
   }
 
+  /** La conexión vigente de una plataforma, que identifica de qué catálogo se habla. */
+  function claveDeCatalogo(provider: CargaPlatformProvider): string {
+    return (provider === "surveymonkey" ? activeSmProfile?.id : activeKoboProfile?.id) || "predeterminada";
+  }
+
+  /** Con una base que ya tiene archivos, importar la reemplaza: se confirma antes (como traer desde Monitoreo). */
+  function confirmarReemplazo(titulo: string): Promise<boolean> {
+    return pedirConfirmacionDeCarga({
+      titulo: "Reemplazar la base",
+      causa: `El formulario y las respuestas de la base se reemplazan por los de "${titulo}".`,
+      accion: "Reemplazar la base",
+      icono: "reemplazar",
+    });
+  }
+
   async function onPlatformImport() {
-    const { estudio, esVarias, estrategia } = leerContexto();
+    const { estudio, esVarias, estrategia, tieneBase } = leerContexto();
     setError("");
     setPlatformError("");
     setPlatformMessage("");
@@ -197,6 +220,7 @@ export function usePlataformaCarga({
           });
           return;
         }
+        if (tieneBase && !(await confirmarReemplazo(survey.title))) return;
         await importsPlataforma.lanzar("surveymonkey", "unica", {
           id: survey.id,
           titulo: survey.title,
@@ -227,6 +251,7 @@ export function usePlataformaCarga({
           });
           return;
         }
+        if (tieneBase && !(await confirmarReemplazo(asset.name))) return;
         await importsPlataforma.lanzar("kobo", "unica", {
           id: asset.uid,
           titulo: asset.name,
@@ -291,13 +316,17 @@ export function usePlataformaCarga({
     }
   }
 
-  const plataforma: ComponentProps<typeof PlatformImportPanel> = {
+  /** El origen elegido dice la plataforma; lo dicho y lo buscado en la otra no pasa a esta. */
+  function elegirPlataforma(provider: CargaPlatformProvider) {
+    if (provider === platformProvider) return;
+    setPlatformProvider(provider);
+    setPlatformQuery("");
+    setPlatformError("");
+    setPlatformMessage("");
+  }
+
+  const plataforma: PlataformaDeLaPagina = {
     provider: platformProvider,
-    onProviderChange: (provider) => {
-      setPlatformProvider(provider);
-      setPlatformError("");
-      setPlatformMessage("");
-    },
     connectionsLoading,
     smConnection,
     koboConnection,
@@ -318,7 +347,13 @@ export function usePlataformaCarga({
     query: platformQuery,
     onQueryChange: setPlatformQuery,
     catalogLoading,
+    catalogoPedido: catalogoPedido[platformProvider] === claveDeCatalogo(platformProvider),
     onLoadCatalog: (force) => void loadPlatformCatalog(force),
+    onRevisarConexiones: () => {
+      const conexion = platformProvider === "surveymonkey" ? smConnection : koboConnection;
+      // La lectura del montaje sigue en curso: no se repite.
+      if (conexion?.has_token !== true && vueltaLeida === vuelta) setVuelta(vuelta + 1);
+    },
     smSurveys,
     koboAssets,
     selectedSurveyId,
@@ -328,23 +363,27 @@ export function usePlataformaCarga({
     includePartials,
     onIncludePartialsChange: setIncludePartials,
     busy: ocupado || importsPlataforma.jobEnCurso,
+    importando: importsPlataforma.jobEnCurso,
     error: platformError,
     message: platformMessage,
-    importador: importsPlataforma.activo ? (
-      <ImportadorPlataforma
-        proveedor={importsPlataforma.activo.proveedor}
-        estrategia={importsPlataforma.activo.estrategia}
-        importacion={importsPlataforma.activo.importacion}
-      />
-    ) : null,
     detectedKoboSource,
     onImportDetectedKoboSource: () => void onImportDetectedKoboSource(),
     onImport: () => void onPlatformImport(),
   };
 
+  const activo = importsPlataforma.activo;
+  const importacion: ImportacionDelRecorrido | null = activo ? {
+    proveedor: activo.proveedor,
+    terminada: activo.importacion.estado === "terminado",
+    lograda: activo.importacion.terminado ? exitoDe(activo.importacion.terminado) !== null : false,
+    descartar: activo.importacion.descartar,
+    tarjeta: <ImportadorPlataforma proveedor={activo.proveedor} estrategia={activo.estrategia} importacion={activo.importacion} />,
+  } : null;
+
   return {
     plataforma,
-    setPlatformProvider,
+    importacion,
+    setPlatformProvider: elegirPlataforma,
     setFuenteDestino,
     vistaPreviaFuente,
     setVistaPreviaFuente,

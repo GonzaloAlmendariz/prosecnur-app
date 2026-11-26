@@ -12,8 +12,9 @@ import type {
 } from "./CargaTopologyModel";
 import type { MultiBaseStrategy } from "./store";
 
-// Una línea por opción (C-06): el nombre y lo que significa. La marca de
-// elegida es el radio y el borde de la opción; no lleva chip aparte.
+// Una línea por opción (C-06): el nombre y cuándo corresponde. Los nombres son
+// los de la franja (`textoDeRelacion`). La marca de elegida es el radio y el
+// borde de la opción; no lleva chip aparte.
 type StrategyCopy = {
   label: string;
   meaning: string;
@@ -25,17 +26,17 @@ const STRATEGIES: Array<MultiBaseStrategy> = ["separate", "integrated", "indepen
 const STRATEGY_COPY: Record<MultiBaseStrategy, StrategyCopy> = {
   separate: {
     label: "Bases separadas",
-    meaning: "Cada fuente conserva su formulario y sus respuestas, y se reportan por base o en conjunto.",
+    meaning: "Cada base tiene su propio formulario, por ejemplo estudiantes, docentes y egresados. Se reportan por base o en conjunto.",
     Icon: Layers,
   },
   integrated: {
-    label: "Base integrada",
-    meaning: "Fuentes compatibles se reúnen en una base con un formulario guía común.",
+    label: "Una base con varias fuentes",
+    meaning: "Las respuestas de formularios iguales o parecidos se reúnen en una sola base, por ejemplo las de correo y las de teléfono.",
     Icon: GitMerge,
   },
   independent: {
-    label: "Hermanas independientes",
-    meaning: "Encuestas distintas comparten reglas, pero sus datos no se mezclan.",
+    label: "Bases independientes",
+    meaning: "Encuestas distintas que comparten reglas de trabajo. Sus datos no se mezclan.",
     Icon: Split,
   },
 };
@@ -60,6 +61,8 @@ export function CargaTopologyDecision({
   const strategyDisabled = disabled || resolution.strategyLocked;
   const strategy = selectedStrategy(resolution, intent);
   const showStrategies = resolution.mode === "multi" || intent === "multi" || strategy !== null;
+  // Sin nada decidido rige una base, como dice la franja: el radio la trae marcada.
+  const single = resolution.mode === "single" || (resolution.mode === "undecided" && intent === null);
 
   return (
     <div className="pulso-carga-topology-decision">
@@ -70,12 +73,12 @@ export function CargaTopologyDecision({
       >
         <legend>¿Cuántas bases organizará el estudio?</legend>
         <div className="pulso-carga-topology-mode-gallery">
-          <label className={resolution.mode === "single" ? "is-selected" : ""}>
+          <label className={single ? "is-selected" : ""}>
             <input
               type="radio"
               name="carga-topology-mode"
               value="single"
-              checked={resolution.mode === "single"}
+              checked={single}
               onChange={() => onIntentChange("single")}
             />
             <span className="pulso-carga-topology-option-icon" aria-hidden="true">
@@ -83,7 +86,7 @@ export function CargaTopologyDecision({
             </span>
             <span className="pulso-carga-topology-option-copy">
               <strong>Una base</strong>
-              <small>Un formulario y un conjunto de respuestas.</small>
+              <small>Un formulario con una sola fuente de respuestas.</small>
             </span>
           </label>
           <label className={resolution.mode === "multi" ? "is-selected" : ""}>
@@ -99,7 +102,7 @@ export function CargaTopologyDecision({
             </span>
             <span className="pulso-carga-topology-option-copy">
               <strong>Varias bases</strong>
-              <small>Dos o más fuentes con una organización explícita.</small>
+              <small>Más de un formulario, o respuestas del mismo formulario que llegan de varias fuentes.</small>
             </span>
           </label>
         </div>

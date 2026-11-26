@@ -1,0 +1,169 @@
+/* El catálogo de una plataforma dentro de "Agregar base": los controles quedan
+   arriba al desplazar la lista, y el cuerpo del diálogo es el único dueño del
+   scroll (C4). La lista es un solo marco con filas pares separadas por un filete. */
+.pulso-catalogo {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.pulso-catalogo-hueco,
+.pulso-catalogo-leyendo {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+.pulso-catalogo-controles {
+  position: sticky;
+  top: calc(-1 * var(--pulso-space-4));
+  z-index: 1;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  margin-top: calc(-1 * var(--pulso-space-4));
+  padding-block: var(--pulso-space-4) var(--pulso-space-2);
+  background: var(--pulso-surface);
+}
+
+.pulso-catalogo-buscar {
+  position: relative;
+  display: block;
+  grid-column: 1;
+  min-width: 0;
+}
+
+.pulso-catalogo-buscar > svg {
+  position: absolute;
+  top: 50%;
+  left: var(--pulso-space-3);
+  color: var(--pulso-text-faint);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.pulso-catalogo-buscar > .pulso-input {
+  width: 100%;
+  padding-inline-start: calc(var(--pulso-space-3) + 22px);
+}
+
+.pulso-catalogo-conexion {
+  grid-column: 2;
+  min-width: 160px;
+  max-width: 240px;
+}
+
+.pulso-catalogo-actualizar {
+  grid-column: 3;
+}
+
+.pulso-catalogo-conteo {
+  display: flex;
+  flex-wrap: wrap;
+  grid-column: 1;
+  grid-row: 2;
+  gap: var(--pulso-space-1) var(--pulso-space-4);
+  min-height: 20px;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.pulso-catalogo-parciales {
+  grid-column: 2 / -1;
+  grid-row: 2;
+  justify-self: end;
+}
+
+.pulso-catalogo-lista {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-catalogo-lista > li + li {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.pulso-catalogo-fila {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-height: 52px;
+  padding: var(--pulso-space-2) var(--pulso-space-4);
+  cursor: pointer;
+}
+
+.pulso-catalogo-marco {
+  flex: none;
+  overflow: clip;
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pulso-catalogo-fila:hover {
+    background: var(--pulso-surface-2);
+  }
+}
+
+.pulso-catalogo-fila:has(input:checked) {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.pulso-catalogo-fila:has(input:focus-visible) {
+  outline: 2px solid var(--module-accent, var(--pulso-primary));
+  outline-offset: -2px;
+}
+
+.pulso-catalogo-fila:has(input:disabled) {
+  cursor: default;
+}
+
+.pulso-catalogo-fila > input {
+  margin: 0;
+  accent-color: var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-catalogo-fila-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.pulso-catalogo-fila-texto > strong {
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-catalogo-fila-texto > small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 var(--pulso-space-4);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-catalogo-fila-dato {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.pulso-catalogo-elegida {
+  max-width: 260px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

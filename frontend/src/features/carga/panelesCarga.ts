@@ -42,7 +42,7 @@ export const PANEL_AGREGAR_BASE: PanelDeclarado = {
 export const PANEL_RELACION: PanelDeclarado = {
   id: "relacion",
   label: "Relación entre las bases",
-  clase: "sideover",
+  clase: "dialogo",
 };
 
 /** Carga › Bases: otra encuesta de SurveyMonkey unida a una base existente (`foco=<base>`). */

@@ -22,7 +22,8 @@ import type { ColeccionDeBases } from "./basesModel";
 export type AgregarFuenteProps = {
   coleccion: ColeccionDeBases;
   ocupado: boolean;
-  panelPlataforma: ReactNode;
+  /** Recibe el pie del diálogo, donde va la acción. */
+  panelPlataforma: (destinoAccion: HTMLElement | null) => ReactNode;
   /** La página dirige el próximo import del catálogo a esa base con esa vía. */
   onDestinoFuente: (destino: { base: string; canal: string } | null) => void;
   vistaPrevia: VistaPreviaFuente | null;
@@ -35,6 +36,7 @@ export function AgregarFuente(props: AgregarFuenteProps) {
   const { foco } = useSeccion("procesamiento");
   const location = useLocation();
   const navigate = useNavigate();
+  const [destinoAccion, setDestinoAccion] = useState<HTMLElement | null>(null);
   const base = panel.abierto ? props.coleccion.bases.find((b) => b.nombre === foco && b.puedeAgregarFuente) ?? null : null;
   // Al cerrar queda abierto el inspector de la misma base.
   const cerrar = () => navigate({ pathname: location.pathname, search: searchConInspector(conNivel(location.search, "panel", null), foco) }, { replace: true });
@@ -42,14 +44,15 @@ export function AgregarFuente(props: AgregarFuenteProps) {
     <Dialog
       open={panel.abierto}
       onOpenChange={(abierto) => { if (!abierto) cerrar(); }}
-      size="lg"
+      size="md"
       alto="fijo"
       title={base ? `Agregar una fuente a ${base.etiqueta}` : "Agregar una fuente"}
       icon={<GitMerge size={16} aria-hidden="true" />}
       closeLabel="Cerrar el recorrido para agregar una fuente"
+      footer={base ? <span ref={setDestinoAccion} className="pulso-bases-agregar-accion" /> : undefined}
     >
       {panel.abierto ? (
-        base ? <Flujo {...props} base={base.nombre} /> : (
+        base ? <Flujo {...props} base={base.nombre} destinoAccion={destinoAccion} /> : (
           <p className="pulso-bases-causa">Esta base no recibe otra fuente desde aquí: solo las bases de SurveyMonkey la reciben.</p>
         )
       ) : null}
@@ -57,7 +60,7 @@ export function AgregarFuente(props: AgregarFuenteProps) {
   );
 }
 
-function Flujo({ base, ocupado, panelPlataforma, onDestinoFuente, vistaPrevia, onConfirmar, onDescartarVistaPrevia }: AgregarFuenteProps & { base: string }) {
+function Flujo({ base, ocupado, panelPlataforma, onDestinoFuente, vistaPrevia, onConfirmar, onDescartarVistaPrevia, destinoAccion }: AgregarFuenteProps & { base: string; destinoAccion: HTMLElement | null }) {
   const [canal, setCanal] = useState("");
   const destino = useRef(onDestinoFuente);
   destino.current = onDestinoFuente;
@@ -93,7 +96,7 @@ function Flujo({ base, ocupado, panelPlataforma, onDestinoFuente, vistaPrevia, o
           </div>
         </div>
       ) : (
-        panelPlataforma
+        panelPlataforma(destinoAccion)
       )}
     </div>
   );

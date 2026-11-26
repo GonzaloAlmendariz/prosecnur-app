@@ -50,4 +50,13 @@ describe("ArchivoEnUnaLinea", () => {
     expect(`${inicio}${final}`.replace(/ /g, " ")).toBe(nombre);
     expect(/(^ | $)/.test(inicio) || /(^ | $)/.test(final)).toBe(false);
   });
+
+  test("un comienzo corto no lleva el ancho mínimo que dejaba un hueco (5.4 del checklist de la subida)", () => {
+    act(() => root.render(<ArchivoEnUnaLinea nombre="demo_instrumento.xlsx" />));
+    const inicio = host.querySelector(".pulso-bases-archivo-inicio");
+    expect(inicio?.textContent).toBe("demo");
+    expect(inicio?.hasAttribute("data-corto")).toBe(true);
+    act(() => root.render(<ArchivoEnUnaLinea nombre={NOMBRE} />));
+    expect(host.querySelector(".pulso-bases-archivo-inicio")?.hasAttribute("data-corto")).toBe(false);
+  });
 });

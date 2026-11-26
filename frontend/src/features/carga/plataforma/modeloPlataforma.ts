@@ -505,7 +505,7 @@ export const CODIGO_SESION_OBSOLETA = "E_CARGA_JOB_STALE_SESSION";
 const TITULOS_ERROR: Record<string, string> = {
   E_SM_SURVEY_REQUIRED: "Falta elegir la encuesta de SurveyMonkey",
   E_KOBO_ASSET_REQUIRED: "Falta elegir el proyecto de Kobo",
-  E_ESTUDIO_MODE_CONFLICT: "El estudio usa bases hermanas independientes",
+  E_ESTUDIO_MODE_CONFLICT: "El estudio usa bases independientes",
   E_BASE_DUP: "Ya existe una base con ese nombre",
   E_BASE_NOMBRE_INVALIDO: "El nombre de la base no es válido",
   E_BASE_LIMITE: "El estudio llegó al límite de bases",

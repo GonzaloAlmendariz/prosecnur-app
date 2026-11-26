@@ -1,0 +1,324 @@
+/* El paso de un archivo en la carga de una base (Carga, "Agregar base" desde
+   Archivos). El diálogo tiene alto fijo: la zona de arrastre llena el paso y,
+   con el archivo leído, su fila y su resumen parten del mismo borde (C2). El
+   cuerpo del diálogo es el único dueño del scroll (C4). */
+.pulso-subida {
+  position: relative;
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+.pulso-subida-zona {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  min-height: 200px;
+  padding: var(--pulso-space-6) var(--pulso-space-5);
+  border: 1.5px dashed var(--pulso-border-strong);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-body-size);
+  text-align: center;
+  cursor: pointer;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-subida-zona:hover,
+.pulso-subida-zona[data-encima] {
+  border-color: var(--module-accent, var(--pulso-primary));
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+}
+
+.pulso-subida > input:focus-visible ~ .pulso-subida-zona {
+  outline: 2px solid var(--module-accent, var(--pulso-primary));
+  outline-offset: 2px;
+}
+
+.pulso-subida-zona[aria-disabled] {
+  border-color: var(--pulso-border);
+  background: var(--pulso-surface-2);
+  cursor: not-allowed;
+}
+
+.pulso-subida-zona[data-en-curso] {
+  border-style: solid;
+  border-color: var(--module-accent-border, var(--pulso-primary-border));
+  cursor: progress;
+}
+
+.pulso-subida-zona-icono {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  margin-bottom: var(--pulso-space-1);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+  box-shadow: var(--pulso-shadow-soft);
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-subida-zona-titulo {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.pulso-subida-zona-accion {
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+
+.pulso-subida-zona > small {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* ---------- El archivo leído ---------- */
+
+.pulso-subida-archivo {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-success-bg);
+}
+
+.pulso-subida-archivo-acciones {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+}
+
+/* Sin cifras que mostrar (el proyecto se reabrió), el archivo ocupa el paso como la zona de arrastre. */
+.pulso-subida-archivo[data-solo] {
+  flex: 1 0 auto;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  justify-items: center;
+  min-height: 200px;
+  text-align: center;
+}
+
+.pulso-subida-archivo[data-encima] {
+  outline: 2px solid var(--module-accent, var(--pulso-primary));
+}
+
+.pulso-subida-archivo-icono {
+  display: grid;
+  place-items: center;
+  color: var(--pulso-success-fg);
+}
+
+.pulso-subida-archivo-texto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.pulso-subida-archivo-texto > strong {
+  overflow: hidden;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.pulso-subida-archivo-texto > small {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-subida-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+/* Lo que cambió va primero, porque es lo que la persona acaba de hacer; antes, solo lo que no calza. */
+.pulso-subida-resumen > .pulso-bde-version-resultado {
+  order: -1;
+}
+
+.pulso-subida-resumen > .pulso-alert-error {
+  order: -2;
+}
+
+/* ---------- Lo encontrado en el archivo ---------- */
+
+/* Filas de un mismo marco: los plegables y las descargas. */
+.pulso-subida-filas {
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+
+.pulso-subida-filas > * + * {
+  border-top: 1px solid var(--pulso-border);
+}
+
+.pulso-subida-filas summary,
+.pulso-subida-filas > .pulso-resp-descargas {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-height: 44px;
+  margin: 0;
+  padding: var(--pulso-space-1) var(--pulso-space-4);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+
+.pulso-subida-filas summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.pulso-subida-filas summary::-webkit-details-marker {
+  display: none;
+}
+
+.pulso-subida-filas summary:focus-visible {
+  border-radius: var(--pulso-radius-card);
+  outline: 2px solid var(--module-accent, var(--pulso-primary));
+  outline-offset: -2px;
+}
+
+.pulso-subida-filas summary > :nth-child(2),
+.pulso-subida-filas > .pulso-resp-descargas > span {
+  margin-inline-end: auto;
+}
+
+.pulso-subida-filas summary > b {
+  color: var(--pulso-text-soft);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-bold);
+}
+
+.pulso-subida-chevron {
+  color: var(--pulso-text-faint);
+  transition: transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.pulso-subida-filas details[open] .pulso-subida-chevron {
+  transform: rotate(90deg);
+}
+
+.pulso-subida-detalle {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  padding: var(--pulso-space-1) var(--pulso-space-4) var(--pulso-space-4);
+}
+
+.pulso-subida-grupo h4 {
+  margin: 0 0 var(--pulso-space-1);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.pulso-subida-grupo dl {
+  margin: 0;
+}
+
+.pulso-subida-grupo dl > div {
+  display: grid;
+  grid-template-columns: minmax(96px, 30%) minmax(0, 1fr);
+  gap: var(--pulso-space-3);
+  padding-block: var(--pulso-space-1);
+  border-top: 1px solid var(--pulso-border);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-subida-grupo dt {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-bold);
+  overflow-wrap: anywhere;
+}
+
+.pulso-subida-grupo dd {
+  margin: 0;
+  color: var(--pulso-text-soft);
+  overflow-wrap: anywhere;
+}
+
+.pulso-subida-columnas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  column-gap: var(--pulso-space-5);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.pulso-subida-columnas > li {
+  display: flex;
+  align-items: baseline;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding-block: 3px;
+  border-top: 1px solid var(--pulso-border);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.pulso-subida-columnas > li > span {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.pulso-subida-columnas > li > small {
+  flex: none;
+  color: var(--pulso-text-faint);
+  font-size: inherit;
+}
+
+.pulso-subida-columnas > li[data-ajena] > small {
+  color: var(--pulso-warn-fg);
+}
+
+.pulso-subida .pulso-cifra-tarjeta {
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  box-shadow: none;
+}
+
+/* El diálogo mide 720 px también con la ventana angosta: las cifras siguen en una fila. */
+@media (min-width: 760px) {
+  .pulso-subida .pulso-cifras-tarjeta {
+    grid-template-columns: repeat(var(--pulso-cifras-columnas, 4), minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .pulso-subida-archivo {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+
+  .pulso-subida-archivo-acciones {
+    grid-column: 1 / -1;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pulso-subida-zona,
+  .pulso-subida-chevron {
+    transition: none;
+  }
+
+  .pulso-subida-zona .pulso-spin {
+    animation-duration: 3s;
+  }
+}

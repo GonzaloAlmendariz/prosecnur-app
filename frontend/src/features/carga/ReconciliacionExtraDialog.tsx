@@ -62,7 +62,7 @@ export function ReconciliacionExtraDialog({
         if (!abierto) onClose();
       }}
       size="md"
-      alto="fijo"
+      alto="contenido"
       tono="aviso"
       icon={<AlertTriangle size={18} />}
       title={dialogTitle(info.n_extra)}

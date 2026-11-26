@@ -397,11 +397,16 @@ function numeroOpcional(x: unknown): number | undefined {
   return Number.isFinite(n) ? n : undefined;
 }
 
-/** Normaliza `cambios` de los dos reemplazos (una base y varias); `null` si no vino. */
+/**
+ * Normaliza `cambios` de los dos reemplazos (una base y varias); `null` si no vino.
+ * Sin `casos` no hubo reemplazo: la primera subida responde `cambios: {}`, y
+ * leerlo como un cambio con ceros dibujaba "Sigue con 0 respuestas".
+ */
 export function normalizarCambiosDeRespuestas(raw: unknown): CambiosDeRespuestas | null {
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return null;
   const c = raw as Record<string, unknown>;
-  const casos = (c.casos && typeof c.casos === "object" ? c.casos : {}) as Record<string, unknown>;
+  if (!c.casos || typeof c.casos !== "object" || Array.isArray(c.casos)) return null;
+  const casos = c.casos as Record<string, unknown>;
   const lista = (x: unknown): string[] => (Array.isArray(x) ? x.map(String) : x == null ? [] : [String(x)]);
   return {
     casos: {

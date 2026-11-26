@@ -45,7 +45,8 @@ export function ArchivoEnUnaLinea({ nombre }: { nombre: string }) {
   return (
     <span className="pulso-bases-archivo">
       <span className="pulso-bases-archivo-nombre" title={nombre}>
-        <span className="pulso-bases-archivo-inicio">{inicio}</span>
+        {/* Un comienzo corto no cede: con el ancho mínimo de 5ch quedaba un hueco ("demo  _instrumento"). */}
+        <span className="pulso-bases-archivo-inicio" data-corto={inicio.length <= 8 ? "" : undefined}>{inicio}</span>
         {final ? <span className="pulso-bases-archivo-final">{final}</span> : null}
       </span>
       <PulsoButton

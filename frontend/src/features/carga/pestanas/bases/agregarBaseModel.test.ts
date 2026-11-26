@@ -6,12 +6,17 @@ import {
   entradasPrevistasDe,
   focoDelInspector,
   origenDeLaDireccion,
+  pasoAlEntrar,
+  pasoDeLaDireccion,
   origenesDeAlta,
   searchConAgregarBase,
   searchConAgregarFuente,
   searchConInspector,
   searchConRelacion,
   searchSinPanelNiFoco,
+  altaPedidaEnLaRelacion,
+  searchConRelacionParaAgregar,
+  searchTrasPrepararParaAgregar,
 } from "./agregarBaseModel";
 
 const ids = (o: { id: string }[]) => o.map((x) => x.id);
@@ -96,5 +101,46 @@ describe("número previsto coherente con lo que se ve (oleada 15-B)", () => {
     expect(ayudaDeEntradas("separate", 2, 16, 1)).toBe("Entre 2 y 16; 1 base ya está en el estudio.");
     expect(ayudaDeEntradas("separate", 4, 16, 3)).toBe("Entre 4 y 16; 3 bases ya están en el estudio.");
     expect(ayudaDeEntradas("independent", 1, 10, 0)).toBe("Entre 1 y 10.");
+  });
+});
+
+describe("la relación abierta para agregar otra base (2.5)", () => {
+  it("lleva el origen pedido en el foco y se lee de vuelta; desde Cambiar no hay alta", () => {
+    const search = searchConRelacionParaAgregar("?pestana=bases&foco=default", "kobo");
+    expect(search).toBe("?pestana=bases&foco=%7Eagregar%7Ekobo&panel=relacion");
+    expect(altaPedidaEnLaRelacion(search)).toEqual({ origen: "kobo" });
+    expect(altaPedidaEnLaRelacion(searchConRelacionParaAgregar("?pestana=bases", null))).toEqual({ origen: null });
+    expect(altaPedidaEnLaRelacion(searchConRelacion("?pestana=bases&foco=default"))).toBeNull();
+  });
+
+  it("el foco del alta no se toma por la base del inspector", () => {
+    expect(focoDelInspector("relacion", "~agregar~kobo")).toBeNull();
+    expect(focoDelInspector("relacion", "~agregar")).toBeNull();
+    expect(focoDelInspector("relacion", "docentes")).toBe("docentes");
+  });
+
+  it("tras preparar sigue al origen pedido si la relación lo ofrece; si no, al paso Origen", () => {
+    const desde = searchConRelacionParaAgregar("?pestana=bases", "archivos");
+    expect(searchTrasPrepararParaAgregar(desde, "archivos", "separate")).toBe("?pestana=bases&panel=agregar-base&foco=archivos");
+    expect(searchTrasPrepararParaAgregar(desde, "archivos", "integrated")).toBe("?pestana=bases&panel=agregar-base");
+    expect(searchTrasPrepararParaAgregar(desde, null, "separate")).toBe("?pestana=bases&panel=agregar-base");
+  });
+});
+
+describe("pasos de los archivos de una base", () => {
+  it("el paso va en el foco y no cambia el origen", () => {
+    const search = searchConAgregarBase("?pestana=bases", "archivos", "respuestas");
+    expect(search).toBe("?pestana=bases&panel=agregar-base&foco=archivos%7Erespuestas");
+    expect(origenDeLaDireccion(search)).toBe("archivos");
+    expect(pasoDeLaDireccion(search)).toBe("respuestas");
+    expect(pasoDeLaDireccion("?panel=agregar-base&foco=archivos")).toBeNull();
+    expect(pasoDeLaDireccion("?panel=agregar-base&foco=archivos~otro")).toBeNull();
+    expect(pasoDeLaDireccion("?panel=agregar-base&foco=kobo~respuestas")).toBeNull();
+  });
+
+  it("se entra a las respuestas solo si falta cargarlas y el formulario ya está", () => {
+    expect(pasoAlEntrar({ tieneFormulario: false, tieneRespuestas: false })).toBe("formulario");
+    expect(pasoAlEntrar({ tieneFormulario: true, tieneRespuestas: false })).toBe("respuestas");
+    expect(pasoAlEntrar({ tieneFormulario: true, tieneRespuestas: true })).toBe("formulario");
   });
 });

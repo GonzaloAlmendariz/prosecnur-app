@@ -91,11 +91,26 @@ describe("CargaTopologyDecision", () => {
     expect(accessibleGroupCount(multiHtml)).toBeGreaterThanOrEqual(2);
     expect(radioTags(multiHtml)).toHaveLength(5);
     expect(multiHtml).toContain("Bases separadas");
-    expect(multiHtml).toMatch(/conserva su formulario y sus respuestas/iu);
-    expect(multiHtml).toContain("Base integrada");
-    expect(multiHtml).toMatch(/formulario guía común/iu);
-    expect(multiHtml).toContain("Hermanas independientes");
+    expect(multiHtml).toMatch(/tiene su propio formulario/iu);
+    expect(multiHtml).toContain("Una base con varias fuentes");
+    expect(multiHtml).toMatch(/se reúnen en una sola base/iu);
+    expect(multiHtml).toContain("Bases independientes");
     expect(multiHtml).toMatch(/datos no se mezclan/iu);
+  });
+
+  it("las relaciones llevan los nombres de la franja y ninguna dice Hermanas ni Base integrada (2.1)", () => {
+    const html = renderDecision({ input: topologyInput({ intent: "multi" }), intent: "multi" });
+    for (const nombre of ["Una base", "Bases separadas", "Una base con varias fuentes", "Bases independientes"]) {
+      expect(html).toContain(`<strong>${nombre}</strong>`);
+    }
+    expect(html).not.toMatch(/hermana|Base integrada/iu);
+  });
+
+  it("sin nada decidido la franja dice Una base y el radio Una base viene marcado (2.2)", () => {
+    const html = renderDecision();
+    expect(radioByValue(html, "single")).toContain("checked");
+    expect(radioByValue(html, "multi")).not.toContain("checked");
+    expect(optionMarkup(html, "single")).toContain("is-selected");
   });
 
   it("cada opción lleva una sola línea de descripción, sin Úsala ni Resultado (C-06)", () => {

@@ -3,7 +3,7 @@ import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 
 /**
- * Un ajuste que QUEDA PUESTO es un interruptor (`components/Switch`) y la
+ * Un ajuste que QUEDA PUESTO es un interruptor (`components/Switch` o `PulsoSwitch`) y la
  * selección dentro de una lista también (`PulsoSwitch` por fila). El usuario
  * volvió a encontrar casillas en Carga, así que el inventario se fija aquí: una
  * casilla nueva en estos archivos hace caer el test.
@@ -50,9 +50,10 @@ describe("Carga: ajustes con interruptor, selección con casilla", () => {
 
   it.each(INTERRUPTORES)('%s: "%s" es un interruptor', (archivo, rotulo) => {
     const src = leer(archivo);
-    const i = src.indexOf(`ariaLabel="${rotulo}"`);
+    // `Switch` lo nombra con `ariaLabel`; `PulsoSwitch` (kit) con su `label` visible.
+    const i = Math.max(src.indexOf(`ariaLabel="${rotulo}"`), src.indexOf(`label="${rotulo}"`));
     expect(i, `no se encontró el interruptor "${rotulo}"`).toBeGreaterThan(-1);
-    expect(src.lastIndexOf("<Switch", i)).toBeGreaterThan(src.lastIndexOf("/>", i));
+    expect(Math.max(src.lastIndexOf("<Switch", i), src.lastIndexOf("<PulsoSwitch", i))).toBeGreaterThan(src.lastIndexOf("/>", i));
   });
 
   it("la piel del interruptor no reimplementa la geometría de la casa", () => {

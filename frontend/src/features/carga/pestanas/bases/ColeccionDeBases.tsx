@@ -1,7 +1,8 @@
 // La colección de bases (Carga › Bases, prototipo "carga-bases"): una fila por
 // base a todo el ancho, con las hijas de grupo repetido dentro de su madre, y
-// debajo los orígenes para agregar otra. Sin bases, los orígenes son la
-// pantalla y el vacío lo dice dentro de la misma caja.
+// debajo los orígenes para agregar otra. Sin bases, el vacío y los orígenes
+// son un solo bloque centrado en la caja: primero qué falta, debajo de dónde
+// puede venir la primera (3.7 del checklist de la subida).
 
 import type { ReactNode } from "react";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
@@ -24,14 +25,14 @@ export function ColeccionDeBases({
   if (coleccion.bases.length === 0) {
     return (
       <div className="pulso-bases-sin-bases">
-        {origenes}
-        <div className="pulso-bases-sin-bases-centro">
+        <div className="pulso-bases-sin-bases-bloque">
           <EstadoVacio
             tamano="normal"
             icono={<Database size={20} />}
             titulo="El estudio todavía no tiene bases"
             descripcion="Elige de dónde viene la primera."
           />
+          {origenes}
         </div>
       </div>
     );

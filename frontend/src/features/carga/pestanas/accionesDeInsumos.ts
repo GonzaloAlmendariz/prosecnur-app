@@ -79,24 +79,27 @@ export async function quitarInsumo(kind: "xlsform" | "data", efectos: EfectosDeI
   }
 }
 
+/** Devuelve si el archivo quedó cargado, para que el paso diga su nombre. */
 export async function subirInsumo(
   kind: "xlsform" | "data",
   file: File | undefined,
   efectos: EfectosDeInsumos & { tieneFormulario: boolean },
-) {
+): Promise<boolean> {
   const { setError, setBusy, setInstrumento, setEstructura, refresh, tieneFormulario } = efectos;
-  if (!file) return;
+  if (!file) return false;
   if (kind === "data" && !tieneFormulario) {
     setError("Primero carga el formulario. Las respuestas se preparan y validan usando esa estructura.");
-    return;
+    return false;
   }
   setError("");
+  // El aviso del reemplazo anterior no describe lo que se sube ahora.
+  efectos.setCambiosRespuestas(null);
   useEmparejamientoTexto.getState().limpiar();
   setBusy(`Subiendo ${file.name}`);
   const uploadKind = kind === "data" ? uploadKindForDataFile(file) : kind;
   try {
     const up = await apiUpload(file, uploadKind);
-    setBusy(`Procesando ${file.name}`);
+    setBusy(`Leyendo ${file.name}`);
     if (kind === "xlsform") {
       const r = await apiCargaInstrumento(up.file_id);
       setInstrumento(r.resumen);
@@ -105,6 +108,7 @@ export async function subirInsumo(
     } else {
       await aplicarRespuestasCargadas(await apiCargaData(up.file_id), efectos);
     }
+    return true;
   } catch (e: unknown) {
     setError((e as Error).message);
     // Una base de Excel o CSV que no calza puede traer el texto de las
@@ -115,6 +119,7 @@ export async function subirInsumo(
         await aplicarRespuestasCargadas(r, efectos);
       });
     }
+    return false;
   } finally {
     setBusy("");
   }
@@ -137,18 +142,21 @@ async function aplicarRespuestasCargadas(
 /** El formulario hecho en el editor del proyecto pasa a ser el formulario de la base. */
 export async function usarFormularioDelEditor(
   formulario: { id: string; nombre: string },
-  efectos: Pick<EfectosDeInsumos, "setError" | "setBusy" | "setInstrumento" | "setEstructura" | "refresh">,
-) {
+  efectos: Pick<EfectosDeInsumos, "setError" | "setBusy" | "setInstrumento" | "setEstructura" | "setCambiosRespuestas" | "refresh">,
+): Promise<boolean> {
   const { setError, setBusy, setInstrumento, setEstructura, refresh } = efectos;
   setError("");
+  efectos.setCambiosRespuestas(null);
   setBusy(`Usando el formulario "${formulario.nombre}" del editor`);
   try {
     const r = await apiCargaInstrumentoDelEditor(formulario.id);
     setInstrumento(r.resumen);
     setEstructura(null);
     await refresh();
+    return true;
   } catch (e: unknown) {
     setError((e as Error).message);
+    return false;
   } finally {
     setBusy("");
   }

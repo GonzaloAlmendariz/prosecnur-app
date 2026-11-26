@@ -1788,7 +1788,7 @@ export function IndependentSiblingsSurveyMonkeyWizard({
             )}
           </div>
           <SavBundleImportPanel bases={existingBases} disabled={disabled || !!busy} onImported={onImported} />
-          <div className="pulso-sm-family-table" role="table" aria-label="Bases hermanas independientes cargadas">
+          <div className="pulso-sm-family-table" role="table" aria-label="Bases independientes cargadas">
             <div className="pulso-sm-family-row is-head" role="row">
               <span>#</span>
               <span>Base visible</span>
@@ -2234,7 +2234,7 @@ export function IndependentSiblingsSurveyMonkeyWizard({
                 {selectedMergeCampaignCount ? `, ${selectedMergeCampaignCount} campaña${selectedMergeCampaignCount === 1 ? "" : "s"} a bases existentes` : ""}
               </span>
             </div>
-            <div className="pulso-sm-family-table" role="table" aria-label="Bases hermanas independientes seleccionadas">
+            <div className="pulso-sm-family-table" role="table" aria-label="Bases independientes seleccionadas">
               <div className="pulso-sm-family-row is-head" role="row">
                 <span>#</span>
                 <span>Destino</span>

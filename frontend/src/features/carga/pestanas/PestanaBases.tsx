@@ -1,4 +1,3 @@
-import type { ComponentProps } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 import type { EstudioPayload } from "../../../api/estudio";
 import type { VistaPreviaFuente } from "../../../api/xlsformEditor";
@@ -17,7 +16,7 @@ import type { MultiBaseStrategy } from "../store";
 import type { SessionState } from "../../../api/core";
 import { ActualizarFuente } from "../actualizar/ActualizarFuente";
 import { searchConActualizarFuente } from "../actualizar/actualizarFuenteModel";
-import { AgregarBase } from "./bases/AgregarBase";
+import { AgregarBase, type ImportacionDelRecorrido } from "./bases/AgregarBase";
 import { AgregarFuente } from "./bases/AgregarFuente";
 import { BitacoraDeIntegracion } from "./bases/BitacoraDeIntegracion";
 import {
@@ -26,8 +25,9 @@ import {
   searchConAgregarBase,
   searchConAgregarFuente,
   searchConInspector,
-  searchConRelacion,
+  searchConRelacionParaAgregar,
   type OrigenDeAlta,
+  type PasoDeArchivos,
 } from "./bases/agregarBaseModel";
 import { baseDelInspector, cifrasDeLaColeccion, coleccionDelEstudio, coleccionDeUnaBase } from "./bases/basesModel";
 import { CabeceraDeBases } from "./bases/CabeceraDeBases";
@@ -39,7 +39,7 @@ import { SubidaDeUnaBase, type SubidaDeUnaBaseProps } from "./bases/SubidaDeUnaB
 import type { EtiquetasDeGrupos } from "../../analitica/basesDelEstudio";
 import type { BaseUnicaRegistrada } from "./bases/useBaseUnicaRegistrada";
 import { PanelMonitoreoCarga, type PanelMonitoreoCargaProps } from "./PanelMonitoreoCarga";
-import { PlatformImportPanel } from "./PanelPlataforma";
+import { PlatformImportPanel, type PlataformaDeLaPagina } from "./PanelPlataforma";
 import "./bases/bases.css";
 
 export type PestanaBasesProps = {
@@ -58,9 +58,11 @@ export type PestanaBasesProps = {
   entradasPrevistas: number;
   entradasMinimas: number;
   onEntradasPrevistas: (valor: number) => void;
-  plataforma: ComponentProps<typeof PlatformImportPanel>;
+  plataforma: PlataformaDeLaPagina;
+  /** La importación de plataforma que corre o la última que terminó. */
+  importacion: ImportacionDelRecorrido | null;
   monitoreo: PanelMonitoreoCargaProps;
-  unaBase: SubidaDeUnaBaseProps & {
+  unaBase: Omit<SubidaDeUnaBaseProps, "paso" | "registro"> & {
     enlaceConRevision: SessionState["instrument_revision_binding"];
   };
   variasBases: {
@@ -97,6 +99,7 @@ export function PestanaBases({
   entradasMinimas,
   onEntradasPrevistas,
   plataforma,
+  importacion,
   monitoreo,
   unaBase,
   variasBases,
@@ -131,19 +134,30 @@ export function PestanaBases({
   const publicados = useFormulariosPublicados(varias);
   const origenes = origenesDeAlta({ varias, estrategia, hayPublicados: publicados.formularios.length > 0 });
 
-  const panelPlataforma = <PlatformImportPanel {...plataforma} />;
   const panelMonitoreo = <PanelMonitoreoCarga {...monitoreo} />;
-  const subidaDeUnaBase = <SubidaDeUnaBase {...unaBase} />;
+  const subidaDeUnaBase = (paso: PasoDeArchivos) => (
+    <SubidaDeUnaBase
+      {...unaBase}
+      paso={paso}
+      registro={{
+        formulario: registrada?.xlsform_file_name || null,
+        respuestas: registrada?.data_file_name || null,
+        filas: registrada?.n_filas ?? null,
+        columnas: registrada?.n_columnas ?? null,
+      }}
+    />
+  );
 
   // "Agregar base" en la cabecera. Con una base que ya tiene archivos, otra base
-  // exige antes elegir cómo se relacionan: abre la relación entre las bases.
+  // exige antes elegir cómo se relacionan: abre la relación entre las bases para
+  // agregar, que dice por qué y, al aplicar, sigue al recorrido "Agregar base".
   const accionDeCabecera = sinBases ? null : unaBaseConArchivos ? (
     <PulsoButton
       variant="secondary"
       size="md"
       aria-haspopup="dialog"
       data-plf-abrir="relacion"
-      onClick={() => ir(searchConRelacion(location.search))}
+      onClick={() => ir(searchConRelacionParaAgregar(location.search, null))}
     >
       <Plus size={14} aria-hidden="true" />Agregar base
     </PulsoButton>
@@ -163,13 +177,14 @@ export function PestanaBases({
   // ya en ese origen. Con una base que ya tiene archivos, la segunda base exige
   // elegir antes cómo se relacionan (prototipo "carga-bases-una": "Al agregar
   // otra base se elige cómo se relacionan"): se muestran los orígenes de varias
-  // bases y cada uno abre la relación entre las bases.
+  // bases y cada uno abre la relación entre las bases con ese origen, que sigue
+  // al recorrido en él si la relación elegida lo ofrece.
   const origenesALaVista = unaBaseConArchivos ? (
     <OrigenesALaVista
       titulo="Agregar otra base desde"
       opciones={origenesDeAlta({ varias: true, estrategia: "separate", hayPublicados: false })}
       grandes={false}
-      onElegir={() => ir(searchConRelacion(location.search))}
+      onElegir={(o) => ir(searchConRelacionParaAgregar(location.search, o))}
     />
   ) : (
     <OrigenesALaVista
@@ -257,9 +272,16 @@ export function PestanaBases({
         estrategia={estrategia}
         estudio={estudio}
         cambiaFuente={unaBaseConArchivos}
+        unaBase={{
+          tieneFormulario: unaBase.tieneFormulario,
+          tieneRespuestas: unaBase.tieneRespuestas,
+          preguntas: unaBase.formulario?.n_preguntas ?? null,
+          respuestas: unaBase.vistaPrevia?.n_filas ?? registrada?.n_filas ?? null,
+        }}
         ocupado={ocupado}
         onOrigen={onOrigen}
-        panelPlataforma={panelPlataforma}
+        panelPlataforma={(destino) => <PlatformImportPanel {...plataforma} destinoAccion={destino} />}
+        importacion={importacion}
         panelMonitoreo={panelMonitoreo}
         subidaDeUnaBase={subidaDeUnaBase}
         onEstudioCambiado={variasBases.onEstudioCambiado}
@@ -274,7 +296,9 @@ export function PestanaBases({
         <AgregarFuente
           coleccion={coleccion}
           ocupado={ocupado}
-          panelPlataforma={panelPlataforma}
+          panelPlataforma={(destino) => (
+            <PlatformImportPanel {...plataforma} destinoAccion={destino} rotuloAccion="Comparar con la base" conParciales={false} />
+          )}
           onDestinoFuente={variasBases.onDestinoFuente}
           vistaPrevia={variasBases.vistaPreviaFuente}
           onConfirmar={variasBases.onConfirmarFuente}

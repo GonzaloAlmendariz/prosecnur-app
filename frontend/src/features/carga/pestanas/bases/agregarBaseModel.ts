@@ -108,8 +108,28 @@ function params(search: string): URLSearchParams {
 export function origenDeLaDireccion(search: string): OrigenDeAlta | null {
   const p = params(search);
   if (p.get("panel") !== PANEL_AGREGAR_BASE.id) return null;
-  const foco = (p.get("foco") ?? "").trim();
+  const foco = (p.get("foco") ?? "").trim().split(SEPARADOR_DE_PASO)[0];
   return (ORIGENES_DE_ALTA as readonly string[]).includes(foco) ? (foco as OrigenDeAlta) : null;
+}
+
+/**
+ * Con una base, "Archivos" tiene un paso por archivo, y el paso también vive en
+ * la dirección: `foco=archivos~respuestas`. Sin paso (`foco=archivos`) se entra
+ * al que corresponde según lo que la base ya tiene (`pasoAlEntrar`).
+ */
+export type PasoDeArchivos = "formulario" | "respuestas";
+const SEPARADOR_DE_PASO = "~";
+
+/** El paso que pide la dirección; `null` si no lo dice. */
+export function pasoDeLaDireccion(search: string): PasoDeArchivos | null {
+  if (origenDeLaDireccion(search) !== "archivos") return null;
+  const paso = (params(search).get("foco") ?? "").trim().split(SEPARADOR_DE_PASO)[1];
+  return paso === "formulario" || paso === "respuestas" ? paso : null;
+}
+
+/** El paso al entrar sin uno en la dirección: con solo el formulario cargado, las respuestas; si no, el formulario. */
+export function pasoAlEntrar(estado: { tieneFormulario: boolean; tieneRespuestas: boolean }): PasoDeArchivos {
+  return estado.tieneFormulario && !estado.tieneRespuestas ? "respuestas" : "formulario";
 }
 
 /**
@@ -120,13 +140,15 @@ export function origenDeLaDireccion(search: string): OrigenDeAlta | null {
  */
 export function focoDelInspector(panel: string | null, foco: string | null, estado?: unknown): string | null {
   if (panel === PANEL_AGREGAR_BASE.id) return null;
+  if (esFocoParaAgregar(foco)) return null;
   if (panel === PANEL_COMPARAR_FUENTES.id) return focoAlCerrar(estado);
   return foco?.trim() || null;
 }
 
 /** Abre el recorrido de alta, en el primer paso o en un origen. */
-export function searchConAgregarBase(search: string, origen: OrigenDeAlta | null): string {
-  return conNivel(conNivel(search, "panel", PANEL_AGREGAR_BASE.id), "foco", origen);
+export function searchConAgregarBase(search: string, origen: OrigenDeAlta | null, paso?: PasoDeArchivos): string {
+  const foco = origen && paso ? `${origen}${SEPARADOR_DE_PASO}${paso}` : origen;
+  return conNivel(conNivel(search, "panel", PANEL_AGREGAR_BASE.id), "foco", foco);
 }
 
 /** Abre el inspector de una base (o lo cierra con `null`). */
@@ -149,4 +171,52 @@ export function searchConAgregarFuente(search: string, base: string): string {
 /** Abre la relación entre las bases sin tocar la base enfocada. */
 export function searchConRelacion(search: string): string {
   return conNivel(search, "panel", PANEL_RELACION.id);
+}
+
+/**
+ * El `foco` de la relación abierta para agregar otra base (2.5 del checklist de
+ * la subida): `~agregar`, o `~agregar~<origen>` si se pidió desde un origen.
+ * Empieza con `~`, que un nombre de base no lleva (es el separador del par de
+ * "Comparar fuentes"), para no confundirse con la base enfocada.
+ */
+const FOCO_PARA_AGREGAR = "~agregar";
+
+function esFocoParaAgregar(foco: string | null): boolean {
+  const limpio = (foco ?? "").trim();
+  return limpio === FOCO_PARA_AGREGAR || limpio.startsWith(`${FOCO_PARA_AGREGAR}~`);
+}
+
+/** Cerrada la relación, su `foco` para agregar no queda en la dirección; `null` si no hay nada que limpiar. */
+export function searchSinFocoParaAgregar(search: string): string | null {
+  const p = params(search);
+  if (p.get("panel") === PANEL_RELACION.id || !esFocoParaAgregar(p.get("foco"))) return null;
+  return conNivel(search, "foco", null);
+}
+
+/** Abre la relación para agregar otra base, con el origen pedido si lo hay. */
+export function searchConRelacionParaAgregar(search: string, origen: OrigenDeAlta | null): string {
+  return conNivel(searchConRelacion(search), "foco", origen ? `${FOCO_PARA_AGREGAR}~${origen}` : FOCO_PARA_AGREGAR);
+}
+
+/**
+ * Si la relación se abrió para agregar otra base: `{ origen }` (el origen pedido
+ * o `null`). Abierta desde "Cambiar", `null`: sin línea de causa ni continuación.
+ */
+export function altaPedidaEnLaRelacion(search: string): { origen: OrigenDeAlta | null } | null {
+  const p = params(search);
+  if (p.get("panel") !== PANEL_RELACION.id) return null;
+  const foco = (p.get("foco") ?? "").trim();
+  if (!esFocoParaAgregar(foco)) return null;
+  const pedido = foco.slice(FOCO_PARA_AGREGAR.length + 1);
+  return { origen: (ORIGENES_DE_ALTA as readonly string[]).includes(pedido) ? (pedido as OrigenDeAlta) : null };
+}
+
+/**
+ * Tras preparar el estudio para varias bases desde la relación abierta para
+ * agregar: el recorrido "Agregar base", en el origen pedido si la relación
+ * elegida lo ofrece y, si no, en el paso Origen.
+ */
+export function searchTrasPrepararParaAgregar(search: string, origen: OrigenDeAlta | null, estrategia: MultiBaseStrategy): string {
+  const ofrecido = origen !== null && origenesDeAlta({ varias: true, estrategia, hayPublicados: false }).some((o) => o.id === origen);
+  return searchConAgregarBase(search, ofrecido ? origen : null);
 }

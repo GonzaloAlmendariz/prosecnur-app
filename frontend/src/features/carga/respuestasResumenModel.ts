@@ -1,57 +1,107 @@
-// Los textos del resumen de «Respuestas» (modo de una base): qué preparó la app
-// sobre el archivo y cómo calza con el formulario. Plurales escritos, sin «(s)»,
-// y sin mencionar lo que vale cero.
+// Los textos del resumen de "Respuestas" (modo de una base): cómo calza el
+// archivo con el formulario y qué ajustó la app al leerlo. Plurales escritos,
+// sin "(s)", y sin mencionar lo que vale cero.
 
-import { formatoConteo, formatoConteoDe } from "../../lib/formatoNumero";
-
-type Normalizacion = {
-  applied: boolean;
-  aliases: number;
-  select_multiple: number;
-  single_child_collapses?: number;
-  extra_columns?: number;
-  choice_code_maps?: { applied?: boolean; n_questions?: number } | null;
-};
+import { formatoConteo } from "../../lib/formatoNumero";
+import type { DataPreview } from "./RespuestasResumen";
 
 type Compatibilidad = {
   applied: boolean;
   ok: boolean | null;
   expected_columns?: number;
   matched_columns: number;
-  missing_columns: string[];
-  extra_columns: string[];
+  // Con un solo elemento el backend lo manda como texto, no como lista.
+  missing_columns: string[] | string;
+  extra_columns: string[] | string;
   n_missing?: number;
   n_extra?: number;
 };
 
-/** «10 selecciones múltiples reconstruidas · 18 columnas auxiliares al final». */
-export function partesPreparacion(n: Normalizacion | null | undefined): string[] {
-  if (!n?.applied) return [];
-  const partes: string[] = [];
-  if (n.aliases > 0) partes.push(formatoConteoDe(n.aliases, "nombre ajustado", "nombres ajustados"));
-  if (n.select_multiple > 0) partes.push(formatoConteoDe(n.select_multiple, "selección múltiple reconstruida", "selecciones múltiples reconstruidas"));
-  if ((n.single_child_collapses ?? 0) > 0) partes.push(formatoConteoDe(n.single_child_collapses, "escala unida", "escalas unidas"));
-  if ((n.extra_columns ?? 0) > 0) partes.push(formatoConteoDe(n.extra_columns, "columna auxiliar al final", "columnas auxiliares al final"));
-  if (n.choice_code_maps?.applied && (n.choice_code_maps.n_questions ?? 0) > 0) {
-    partes.push(formatoConteoDe(n.choice_code_maps.n_questions, "pregunta con códigos ajustados", "preguntas con códigos ajustados"));
-  }
-  return partes;
+function comoLista(valor: string[] | string | null | undefined): string[] {
+  if (Array.isArray(valor)) return valor;
+  return typeof valor === "string" && valor ? [valor] : [];
 }
 
-/** «Calza con el formulario: 118 de 118 preguntas · 20 columnas que no son del formulario». */
-export function textoCompatibilidad(c: Compatibilidad | null | undefined): { ok: boolean; texto: string } | null {
+export type LecturaDeCompatibilidad = {
+  ok: boolean;
+  /** Preguntas del formulario que trae la base; `null` si el motor no dice el total. */
+  preguntas: { leidas: number; total: number } | null;
+  /** Columnas de la base que no son del formulario. */
+  ajenas: number;
+  /** "Faltan 2 preguntas del formulario: p3, p7"; `null` si no falta ninguna. */
+  faltantes: string | null;
+};
+
+/** Cómo calza la base con el formulario; `null` si no se comparó. */
+export function lecturaDeCompatibilidad(c: Compatibilidad | null | undefined): LecturaDeCompatibilidad | null {
   if (!c?.applied) return null;
-  const ok = !!c.ok;
-  const partes: string[] = [ok ? "Calza con el formulario" : "No calza con el formulario"];
-  if (typeof c.expected_columns === "number") {
-    partes.push(`${formatoConteo(c.matched_columns)} de ${formatoConteoDe(c.expected_columns, "pregunta")}`);
-  }
-  const faltan = c.n_missing ?? c.missing_columns.length;
-  if (faltan > 0) {
-    const muestra = c.missing_columns.slice(0, 6).join(", ");
-    partes.push(`faltan ${muestra}${faltan > 6 ? ` y ${formatoConteo(faltan - 6)} más` : ""}`);
-  }
-  const extra = c.n_extra ?? c.extra_columns.length;
-  if (extra > 0) partes.push(formatoConteoDe(extra, "columna que no es del formulario", "columnas que no son del formulario"));
-  return { ok, texto: partes.join(", ") };
+  const nombres = comoLista(c.missing_columns);
+  const faltan = c.n_missing ?? nombres.length;
+  const muestra = nombres.slice(0, 6).join(", ");
+  const resto = faltan > 6 ? ` y ${formatoConteo(faltan - 6)} más` : "";
+  const cuantas = faltan === 1 ? "Falta 1 pregunta del formulario" : `Faltan ${formatoConteo(faltan)} preguntas del formulario`;
+  return {
+    ok: !!c.ok,
+    preguntas: typeof c.expected_columns === "number" ? { leidas: c.matched_columns, total: c.expected_columns } : null,
+    ajenas: c.n_extra ?? comoLista(c.extra_columns).length,
+    faltantes: faltan > 0 ? `${cuantas}${muestra ? `: ${muestra}${resto}` : ""}` : null,
+  };
+}
+
+/**
+ * Los pares de un mapa por nombre. Un vector sin nombres llega como texto o
+ * lista, y recorrerlo con `Object.entries` escribía "alias i -> 0" letra por
+ * letra: sin nombres no hay par que mostrar.
+ */
+function paresPorNombre(mapa: unknown): Array<[string, unknown]> {
+  return mapa !== null && typeof mapa === "object" && !Array.isArray(mapa) ? Object.entries(mapa) : [];
+}
+
+export type GrupoDeAjustes = { id: string; titulo: string; filas: { variable: string; detalle: string }[] };
+
+/** Lo que la app ajustó al leer las respuestas, por tipo de ajuste. Sin ajustes, lista vacía. */
+export function gruposDeAjustes(n: DataPreview["normalizacion"] | null): GrupoDeAjustes[] {
+  if (!n) return [];
+  const mapas = n.choice_code_maps?.applied && Array.isArray(n.choice_code_maps.maps) ? n.choice_code_maps.maps : [];
+  const grupos: GrupoDeAjustes[] = [
+    {
+      id: "nombres",
+      titulo: "Nombres de columna ajustados",
+      filas: paresPorNombre(n.alias_columns).map(([variable, enElArchivo]) => ({ variable, detalle: `${String(enElArchivo)} en el archivo` })),
+    },
+    {
+      id: "multiples",
+      titulo: "Preguntas de selección múltiple reunidas",
+      filas: paresPorNombre(n.select_multiple_columns).map(([variable, fuentes]) => ({
+        variable,
+        detalle: (Array.isArray(fuentes) ? fuentes : [String(fuentes)]).join(", "),
+      })),
+    },
+    {
+      id: "escalas",
+      titulo: "Columnas reunidas en una pregunta",
+      filas: paresPorNombre(n.single_child_collapse_columns).map(([variable, enElArchivo]) => ({ variable, detalle: String(enElArchivo) })),
+    },
+    {
+      id: "codigos",
+      titulo: "Códigos ajustados por su etiqueta",
+      filas: mapas.map((m) => ({ variable: m.variable, detalle: m.mappings.length === 1 ? "1 opción" : `${formatoConteo(m.mappings.length)} opciones` })),
+    },
+  ];
+  return grupos.filter((g) => g.filas.length > 0);
+}
+
+const TIPO_LEGIBLE: Record<string, string> = {
+  character: "texto",
+  numeric: "número",
+  double: "número",
+  integer: "número",
+  logical: "sí o no",
+  Date: "fecha",
+  POSIXct: "fecha y hora",
+};
+
+/** El tipo de una columna en palabras; uno que no se conoce se deja como llega. */
+export function tipoLegible(tipo: string): string {
+  return TIPO_LEGIBLE[tipo] ?? tipo;
 }

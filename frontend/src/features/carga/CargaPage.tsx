@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate } from "react-router-dom";
 import type { CambiosDeRespuestas } from "../../api/estudio";
 import type { DataPreview } from "./RespuestasResumen";
 import {
@@ -56,7 +57,6 @@ import { exitoDe, useImportsDeCarga } from "./plataforma/useImportsDeCarga";
 import {
   cargaSourceModes,
   choiceMappingReviewFromPreview,
-  dataPreviewNormalizationDetails,
   markChoiceMappingConfirmed,
   reviewReconciliationInfo,
   type InstrumentoResumen,
@@ -100,6 +100,8 @@ export type { SourceMode };
 export default function CargaPage() {
   const { sessionId, state, refresh, error: errorSesion } = useSession();
   const cargaDireccion = useSeccion("procesamiento");
+  const location = useLocation();
+  const navigate = useNavigate();
   const elegirBaseDeVariables = useElegirBaseDeVariables();
   const topologyIntent = useCargaStore((store) => store.topologyIntent);
   const setTopologyIntent = useCargaStore((store) => store.setTopologyIntent);
@@ -118,7 +120,6 @@ export default function CargaPage() {
   const agregarBaseAbierto = usePanelDireccionable(PANEL_AGREGAR_BASE).abierto;
   const [busy, setBusy] = useState<string>("");
   const feedbackRef = useRef<HTMLDivElement | null>(null);
-  const normalizationDetails = dataPreviewNormalizationDetails(dataPreview);
   const [forceMultiBase, setForceMultiBase] = useState(false);
   const [preferredMultiStrategy, setPreferredMultiStrategy] = useState<MultiBaseStrategy | undefined>(undefined);
   const monitoringReviewActionLabel = "Revisar Monitoreo";
@@ -134,6 +135,7 @@ export default function CargaPage() {
   });
   const {
     plataforma,
+    importacion: importacionDePlataforma,
     setPlatformProvider,
     setFuenteDestino,
     vistaPreviaFuente,
@@ -141,7 +143,7 @@ export default function CargaPage() {
     onPlatformImport,
   } = usePlataformaCarga({
     importsPlataforma,
-    leerContexto: () => ({ estudio, esVarias: topologyResolution.mode === "multi", estrategia: sourceStrategy }),
+    leerContexto: () => ({ estudio, esVarias: topologyResolution.mode === "multi", estrategia: sourceStrategy, tieneBase: hasXlsform || hasData }),
     ocupado: !!busy,
     setBusy,
     setError,
@@ -523,7 +525,9 @@ export default function CargaPage() {
     }
   }
 
-  async function onEnableMultiBase(strategy: MultiBaseStrategy) {
+  // `despues`: la dirección a la que se sigue si sale bien (el recorrido "Agregar base", cuando la relación se
+  // eligió para agregar otra base); sin ella, la pestaña Bases. Devuelve si salió bien.
+  async function onEnableMultiBase(strategy: MultiBaseStrategy, despues?: string): Promise<boolean> {
     setError("");
     setBusy("Activando modo de varias bases");
     setTopologyIntent(strategy);
@@ -543,9 +547,12 @@ export default function CargaPage() {
       // cerrar el proyecto y volver a abrirlo lo devolvía a la carga simple.
       await apiEstudioSetTopology(strategy);
       await refresh();
-      goCargaWorkspaceTab("bases");
+      if (despues !== undefined) navigate({ pathname: location.pathname, search: despues }, { replace: true });
+      else goCargaWorkspaceTab("bases");
+      return true;
     } catch (reason) {
       setError((reason as Error).message);
+      return false;
     } finally {
       setBusy("");
     }
@@ -672,9 +679,11 @@ export default function CargaPage() {
         intencion: resolvedTopologyIntent,
         ocupado: !!busy,
         onCambiarIntencion: onTopologyIntentChange,
+        preparado: isMultiBase || topologyHasStudy,
         porActivar: !isMultiBase && (resolvedTopologyIntent === "multi" || topologyIntentStrategy !== null) && !topologyHasStudy,
         estrategiaPorActivar: topologyIntentStrategy,
         onActivarVariasBases: onEnableMultiBase,
+        error,
         estudio: isMultiBase && estudio
           ? { nombre: typeof estudio.nombre === "string" ? estudio.nombre : "", bases: cargaBaseOptions.map((b) => b.nombre), nGruposRepetidos: cargaBaseOptions.length - topologyBases.length }
           : null,
@@ -685,6 +694,7 @@ export default function CargaPage() {
         if (o === "surveymonkey" || o === "kobo") setPlatformProvider(o);
       }}
       plataforma={plataforma}
+      importacion={importacionDePlataforma}
       monitoreo={{
         sessionId,
         etiquetaRevisar: monitoringReviewActionLabel,
@@ -719,13 +729,13 @@ export default function CargaPage() {
       }}
       unaBase={{
         ocupado: !!busy,
+        fase: busy,
         tieneFormulario: hasXlsform,
         tieneRespuestas: hasData,
         mapeoPendiente: pendingChoiceMapping,
         formulario: instrumento,
         vistaPrevia: dataPreview,
         cambios: cambiosRespuestas,
-        detallesNormalizacion: normalizationDetails,
         onCerrarCambios: () => setCambiosRespuestas(null),
         onRevisarMapeo: setChoiceMappingReview,
         onSubir: onPick,
@@ -811,7 +821,8 @@ export default function CargaPage() {
         <AvisosDeCarga ocupado={busy} error={agregarBaseAbierto ? "" : error} avisoDeTraspaso={handoffMessage} refAvisos={feedbackRef} />
       )}
 
-      {reconDialogOpen && reconInfo && (
+      {/* Con "Agregar base" abierto espera a que se cierre: dos diálogos apilados tapaban el resultado de la carga. */}
+      {reconDialogOpen && reconInfo && !agregarBaseAbierto && (
         <ReconciliacionExtraDialog
           info={reconInfo}
           onSave={onSaveReconciliacion}

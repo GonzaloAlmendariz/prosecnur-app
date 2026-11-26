@@ -24,6 +24,7 @@ import {
   ARCHIVO_RESPUESTAS,
   Fallo,
   BASES_DOS,
+  EN_VUELO,
   MADRE_E_HIJA,
   SUBIDA,
   UNA_BASE_COMPLETA,
@@ -61,6 +62,11 @@ const origen = (id: string) => `button.pulso-bases-origen[data-origen="${id}"]`;
 /** El origen a la vista bajo las bases (o, sin bases, en la pantalla). */
 const origenALaVista = (id: string) => `.pulso-bases-origenes-vista button[data-origen="${id}"]`;
 const agregarEn = (origenId: string) => `/carga?pestana=bases&panel=agregar-base&foco=${origenId}`;
+
+/** Una fuente del catálogo de plataforma. */
+const FUENTE = "label.pulso-catalogo-fila";
+const textoDelDialogo = () => document.querySelector('[role="dialog"]')?.textContent ?? "";
+const CAUSA_DE_AGREGAR = "Para agregar otra base, el estudio pasa a tener varias. Elige cómo se relacionan.";
 
 /** La base `default` que deja la carga simple en el estudio. */
 const BASE_UNICA = base("default", {
@@ -106,30 +112,29 @@ describe("CargaPage, una base: Agregar base por origen y en curso", () => {
     fijar("una-base_bases_agregar");
   });
 
-  escenario("una-base_bases_plataforma", "SurveyMonkey desde los orígenes a la vista, antes de leer el catálogo", async () => {
+  escenario("una-base_bases_plataforma", "SurveyMonkey desde los orígenes a la vista, con el catálogo leído al entrar", async () => {
     await montar({ estado: UNA_BASE_VACIA, pestana: "bases" });
     await pulsar(origenALaVista("surveymonkey"));
     expect(direccionActual()).toBe("/carga?pestana=bases&panel=agregar-base&foco=surveymonkey");
     fijar("una-base_bases_plataforma");
   });
 
-  escenario("una-base_bases_plataforma-catalogo-sm", "SurveyMonkey, catálogo leído", async () => {
+  escenario("una-base_bases_plataforma-catalogo-sm", "SurveyMonkey, encuesta elegida", async () => {
     await montar({ estado: UNA_BASE_VACIA, entrada: agregarEn("surveymonkey") });
-    await pulsar("button.pulso-platform-load");
+    await pulsar(FUENTE, "Encuesta a docentes");
     fijar("una-base_bases_plataforma-catalogo-sm");
   });
 
   escenario("una-base_bases_plataforma-catalogo-kobo", "KoboToolbox, catálogo leído y segundo proyecto elegido", async () => {
     await montar({ estado: UNA_BASE_VACIA, entrada: agregarEn("kobo") });
-    await pulsar("button.pulso-platform-load");
-    await pulsar("button.pulso-platform-row", "Piloto de hogares");
+    await pulsar(FUENTE, "Piloto de hogares");
     fijar("una-base_bases_plataforma-catalogo-kobo");
   });
 
   escenario("una-base_bases_plataforma-importando", "SurveyMonkey, importando la encuesta elegida", async () => {
     await montar({ estado: UNA_BASE_VACIA, entrada: agregarEn("surveymonkey") });
-    await pulsar("button.pulso-platform-load");
-    await pulsar("button.pulso-platform-import-button");
+    await pulsar(FUENTE, "Encuesta a docentes");
+    await pulsar('[role="dialog"] footer button', "Importar");
     fijar("una-base_bases_plataforma-importando");
   });
 
@@ -195,13 +200,14 @@ describe("CargaPage, una base: Agregar base por origen y en curso", () => {
       trasRefrescar: [estado({ xlsform: true, instrumento_parsed: true }), UNA_BASE_COMPLETA],
     });
     await elegirArchivo(ARCHIVO_FORMULARIO, "formulario.xlsx");
+    await pulsar('[role="dialog"] footer button', "Siguiente");
     await elegirArchivo(ARCHIVO_RESPUESTAS, "respuestas.xlsx");
     fijar("una-base_bases_respuestas-subidas");
   });
 
   escenario("una-base_bases_respuestas-sin-formulario", "Archivos: respuestas elegidas sin formulario, aviso de orden", async () => {
-    await montar({ estado: estado({ data: true }), entrada: agregarEn("archivos") });
-    // La tarjeta de respuestas está deshabilitada; se fuerza el cambio para ver el aviso.
+    await montar({ estado: estado({ data: true }), entrada: agregarEn("archivos~respuestas") });
+    // El paso de las respuestas está deshabilitado; se fuerza el cambio para ver el aviso.
     await elegirArchivo(ARCHIVO_RESPUESTAS, "respuestas.xlsx");
     fijar("una-base_bases_respuestas-sin-formulario");
   });
@@ -293,8 +299,8 @@ describe("CargaPage, varias bases: colección, inspector y Agregar base", () => 
 
   escenario("varias_separadas_bases_importando", "bases separadas, importando una encuesta como base nueva", async () => {
     await montar({ ...VARIAS_SEPARADAS, entrada: agregarEn("surveymonkey") });
-    await pulsar("button.pulso-platform-load");
-    await pulsar("button.pulso-platform-import-button");
+    await pulsar(FUENTE, "Encuesta a docentes");
+    await pulsar('[role="dialog"] footer button', "Importar");
     fijar("varias_separadas_bases_importando");
   });
 
@@ -452,7 +458,76 @@ describe("CargaPage › Bases: interacción por dirección", () => {
     await montar({ estado: UNA_BASE_COMPLETA, pestana: "bases", rutas: [ESTUDIO_UNA_BASE] });
     expect(control(".pulso-bases-agregar-desde-titulo").textContent).toBe("Agregar otra base desde");
     await pulsar(origenALaVista("kobo"));
+    expect(direccionActual()).toBe("/carga?pestana=bases&panel=relacion&foco=%7Eagregar%7Ekobo");
+    expect(textoDelDialogo()).toContain(CAUSA_DE_AGREGAR);
+    await pulsar('[role="dialog"] button[aria-label="Cerrar la relación entre las bases"]');
+    expect(direccionActual()).toBe("/carga?pestana=bases");
+  });
+
+  it("importar de una plataforma sobre una base con archivos se confirma antes de pedirlo", async () => {
+    await montar({ estado: UNA_BASE_COMPLETA, entrada: agregarEn("surveymonkey"), rutas: [ESTUDIO_UNA_BASE] });
+    await pulsar(FUENTE, "Encuesta a docentes");
+    await pulsar('[role="dialog"] footer button', "Importar");
+    const importaciones = () => pedidosHechos().filter((p) => p.includes("/platform/surveymonkey/import"));
+    expect(importaciones()).toHaveLength(0);
+    expect(document.querySelector(".pulso-confirmar-carga")?.textContent).toContain('se reemplazan por los de "Encuesta a docentes"');
+    await pulsar(".pulso-confirmar-carga button", "Reemplazar la base");
+    expect(importaciones()).toHaveLength(1);
+  });
+
+  it("desde Cambiar no hay línea de causa y Varias bases sin relación no se aplica (2.3, 2.5)", async () => {
+    await montar({ estado: UNA_BASE_COMPLETA, pestana: "bases", rutas: [ESTUDIO_UNA_BASE] });
+    await pulsar('.pulso-bases-relacion button[data-plf-abrir="relacion"]');
     expect(direccionActual()).toBe("/carga?pestana=bases&panel=relacion");
+    expect(textoDelDialogo()).not.toContain(CAUSA_DE_AGREGAR);
+    await pulsar('[role="dialog"] input[value="multi"]');
+    expect((control('[role="dialog"] footer button', "Aplicar") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("Aplicar prepara el estudio en el mismo paso y sigue al origen pedido (2.4, 2.5)", async () => {
+    await montar({ estado: UNA_BASE_COMPLETA, pestana: "bases", rutas: [ESTUDIO_UNA_BASE, ["PATCH", "/api/estudio", estudio([BASE_UNICA], { topology_declared: "separate" })]] });
+    await pulsar(origenALaVista("archivos"));
+    await pulsar('[role="dialog"] input[value="separate"]');
+    await pulsar('[role="dialog"] footer button', "Aplicar");
+    expect(pedidosHechos()).toContain("PATCH /api/estudio");
+    expect(direccionActual()).toBe("/carga?pestana=bases&panel=agregar-base&foco=archivos");
+    expect(textoDelDialogo()).toContain("Agregar base");
+  });
+
+  it("si la preparación falla, el diálogo dice la causa y sigue abierto", async () => {
+    await montar({ estado: UNA_BASE_VACIA, entrada: "/carga?pestana=bases&panel=relacion", rutas: [["POST", "/api/estudio/init", new Fallo("E_ESTUDIO", "No se pudo crear el estudio.")]] });
+    await pulsar('[role="dialog"] input[value="multi"]');
+    await pulsar('[role="dialog"] input[value="separate"]');
+    await pulsar('[role="dialog"] footer button', "Aplicar");
+    expect(textoDelDialogo()).toContain("No se pudo crear el estudio.");
+    expect((control('[role="dialog"] footer button', "Aplicar") as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("subir el primer formulario no convierte Agregar base en Cambiar la fuente (3.1)", async () => {
+    await montar({ estado: UNA_BASE_VACIA, entrada: agregarEn("archivos"), rutas: SUBIDA, trasRefrescar: [estado({ xlsform: true, instrumento_parsed: true })] });
+    await elegirArchivo(ARCHIVO_FORMULARIO, "formulario.xlsx");
+    expect(textoDelDialogo()).toContain("Reemplazar");
+    expect(textoDelDialogo()).toContain("formulario.xlsx");
+    expect(textoDelDialogo()).toContain("Agregar base");
+    expect(textoDelDialogo()).not.toContain("Cambiar la fuente");
+    expect(textoDelDialogo()).not.toContain("Lo que traigas reemplaza");
+  });
+
+  it("el paso en lectura lo dice dentro de sí y no pide el formulario ya cargado (3.2, 3.3)", async () => {
+    const enLectura: Ruta = ["POST", "/api/carga/data", EN_VUELO];
+    await montar({ estado: estado({ xlsform: true, instrumento_parsed: true }), entrada: agregarEn("archivos"), rutas: [enLectura, ...SUBIDA] });
+    await elegirArchivo(ARCHIVO_RESPUESTAS, "respuestas.xlsx");
+    // Con el formulario ya cargado se entra directo a las respuestas.
+    const paso = control('.pulso-subida[data-insumo="data"]');
+    expect(paso.querySelector('[role="status"]')?.textContent).toBe("Leyendo respuestas.xlsx");
+    expect(paso.textContent).not.toContain("Carga primero el formulario");
+  });
+
+  it("con los dos archivos, Listo cierra el diálogo (3.4)", async () => {
+    await montar({ estado: UNA_BASE_COMPLETA, entrada: agregarEn("archivos"), rutas: [ESTUDIO_UNA_BASE] });
+    await pulsar('[role="dialog"] footer button', "Siguiente");
+    await pulsar('[role="dialog"] footer button', "Listo");
+    expect(direccionActual()).toBe("/carga?pestana=bases");
   });
 });
 
@@ -620,7 +695,7 @@ describe("CargaPage › Bases: funciones que no se pierden (verificación R2)", 
     expect(dialogo()?.textContent).toContain("Revisar Monitoreo");
     await pulsar('[role="dialog"] .pulso-stepper button', "Origen");
     await pulsar(origen("surveymonkey"));
-    expect(document.querySelector('[role="dialog"] button.pulso-platform-load')).not.toBeNull();
+    expect(document.querySelector('[role="dialog"] .pulso-catalogo')).not.toBeNull();
     // Con una base no se ofrece "Formulario publicado": no se pide su catálogo.
     expect(pedidosHechos().some((p) => p.includes("formularios-publicados"))).toBe(false);
   });

@@ -122,10 +122,8 @@ export function NuevaBaseArchivos({ estudio, onCambio, destinoAccion = null }: {
       const xls = await apiUpload(formulario, "xlsform");
       const data = await apiUpload(respuestas, uploadKindForDataFile(respuestas));
       await apiEstudioAddBase({ nombre: nombre.trim() || undefined, xlsform_file_id: xls.file_id, data_file_id: data.file_id });
+      // El recorrido se cierra aquí: lo elegido no se vacía, para que el diálogo no quede en blanco mientras sale.
       await onCambio(await apiEstudioGet());
-      setNombre("");
-      setFormulario(null);
-      setRespuestas(null);
     } catch (e) {
       setError(e instanceof Error ? e.message : "No se pudo crear la base.");
     } finally {
@@ -151,7 +149,7 @@ export function NuevaBaseArchivos({ estudio, onCambio, destinoAccion = null }: {
   return (
     <div className="pulso-bases-nueva">
       <div className="pulso-bases-nueva-nombre">
-        <PulsoField label="Nombre de la base" hint="Si lo dejas vacío, se toma del formulario." error={problema ?? undefined}>
+        <PulsoField label="Nombre de la base" hint="Si lo dejas vacío, las bases se numeran: Base 1, Base 2." error={problema ?? undefined}>
           <PulsoInput size="md" value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Por ejemplo, egresados" />
         </PulsoField>
       </div>

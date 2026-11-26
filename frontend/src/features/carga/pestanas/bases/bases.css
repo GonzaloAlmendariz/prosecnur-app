@@ -784,22 +784,30 @@
   }
 }
 
-/* Sin bases: los orígenes son la pantalla y el vacío lo dice debajo, en la misma caja. */
+/* Sin bases: el vacío y los orígenes, un solo bloque centrado en la caja. El
+   hueco alrededor es de la caja del panel, que tiene borde (C3). */
 .pulso-bases-sin-bases {
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
-  gap: var(--pulso-space-6);
+  justify-content: center;
   min-width: 0;
   min-height: 100%;
 }
 
-/* El vacío, centrado en el alto que dejan los orígenes. */
-.pulso-bases-sin-bases-centro {
-  display: grid;
-  flex: 1 1 auto;
-  place-items: center;
-  min-height: 0;
+.pulso-bases-sin-bases-bloque {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-5);
+  width: 100%;
+  max-width: 1040px;
+  min-width: 0;
+  margin-inline: auto;
+}
+
+/* Las cuatro teselas en una fila desde unos 900 px de caja (1024 de ventana). */
+.pulso-bases-sin-bases-bloque .pulso-bases-agregar-desde[data-grandes] .pulso-bases-origenes-vista {
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
 }
 
 /* ---------- Inspector ---------- */
@@ -1054,9 +1062,9 @@
   min-width: 0;
 }
 
-/* La decisión completa en el panel lateral: una opción por fila, para que
-   el nombre, la marca de elegida y la descripción no se pisen en 520 px. */
-.pulso-bases-relacion-cuerpo .pulso-carga-topology-mode-gallery,
+/* La decisión completa en el diálogo (720 px): una base y varias bases lado a
+   lado; cada relación en su fila, porque su línea dice cuándo corresponde y en
+   tres columnas se partía en cinco renglones. */
 .pulso-bases-relacion-cuerpo .pulso-carga-topology-strategy-gallery {
   grid-template-columns: minmax(0, 1fr);
 }
@@ -1085,6 +1093,7 @@
 
 .pulso-bases-recorrido {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: var(--pulso-space-5);
   min-width: 0;
@@ -1165,13 +1174,122 @@
   font-size: var(--pulso-type-caption-size);
 }
 
-/* Las tarjetas de subida sin la franja lateral de acento. */
-.pulso-bases-recorrido .pulso-upload-card::before {
-  content: none;
+/* La importación de una plataforma: una tarjeta al centro del paso. */
+.pulso-bases-importacion {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  justify-content: center;
+  min-width: 0;
+}
+
+.pulso-bases-importacion .pulso-importador-plataforma__copy strong {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+/* El alto de los pasos de una base (C2): el mismo en los dos, con o sin archivo. */
+.pulso-dialog--alto-fijo.pulso-bases-agregar--archivos {
+  --pulso-dialog-tope: 572px;
+}
+
+/* Los pasos, centrados en la banda del diálogo: el círculo arriba, el nombre
+   debajo y la línea de un círculo al siguiente. */
+.pulso-stepper.pulso-bases-pasos {
+  display: flex;
+  justify-content: safe center;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+}
+
+.pulso-bases-pasos .pulso-stepper-list,
+.pulso-bases-pasos .pulso-stepper-node {
+  align-items: flex-start;
+}
+
+.pulso-bases-pasos .pulso-step-chip,
+.pulso-bases-pasos .pulso-step-chip.is-active,
+.pulso-bases-pasos .pulso-step-chip.is-done,
+.pulso-bases-pasos .pulso-step-chip:hover:not(.is-active):not(.is-disabled),
+.pulso-bases-pasos .pulso-step-chip.is-active:hover:not(:disabled),
+.pulso-bases-pasos .pulso-step-chip.is-done:hover:not(.is-active):not(.is-disabled) {
+  flex-direction: column;
+  justify-content: flex-start;
+  gap: var(--pulso-space-1);
+  width: 140px;
+  height: 64px;
+  padding: 2px var(--pulso-space-2);
+  border-color: transparent;
+  background: none;
+  box-shadow: none;
+  color: var(--pulso-text);
+}
+
+.pulso-bases-pasos .pulso-step-chip.is-disabled {
+  color: var(--pulso-text-faint);
+  opacity: 1;
+}
+
+.pulso-bases-pasos .pulso-step-chip .pulso-step-icon {
+  border: 1.5px solid var(--pulso-border-strong);
+  border-radius: 999px;
+  background: var(--pulso-surface);
+  color: inherit;
+}
+
+.pulso-bases-pasos .pulso-step-chip.is-done .pulso-step-icon,
+.pulso-bases-pasos .pulso-step-chip.is-active .pulso-step-icon {
+  border-color: var(--pulso-stepper-accent);
+  background: var(--pulso-stepper-accent);
+  color: var(--pulso-surface);
+}
+
+.pulso-bases-pasos .pulso-step-chip.is-active .pulso-step-icon {
+  box-shadow: 0 0 0 3px var(--pulso-stepper-accent-soft);
+}
+
+.pulso-bases-pasos .pulso-step-chip:hover:not(.is-active):not(.is-disabled) .pulso-step-label {
+  color: var(--pulso-stepper-accent);
+}
+
+.pulso-bases-pasos .pulso-step-copy {
+  align-items: center;
+  gap: 2px;
+}
+
+.pulso-bases-pasos .pulso-step-number {
+  display: none;
+}
+
+.pulso-bases-pasos .pulso-step-hint,
+.pulso-bases-pasos .pulso-step-chip.is-active .pulso-step-hint {
+  max-inline-size: 18ch;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  text-align: center;
+}
+
+/* Con `.pulso-stepper` gana a la compactación por ancho de stage-stepper.css. */
+.pulso-stepper.pulso-bases-pasos .pulso-step-connector {
+  flex: 0 0 120px;
+  margin: 15px -46px 0;
+  pointer-events: none;
+}
+
+.pulso-bases-pasos .pulso-step-connector span {
+  display: none;
+}
+
+.pulso-bases-recorrido > .pulso-bases-dato {
+  justify-content: center;
 }
 
 .pulso-bases-recorrido-datos {
   display: flex;
+  flex: 1 0 auto;
   flex-direction: column;
   gap: var(--pulso-space-4);
   min-width: 0;
@@ -1302,6 +1420,12 @@ body:has(.pulso-bases-inspector-pie) .pulso-toaster {
   text-overflow: ellipsis;
 }
 
+/* Más corto que el mínimo, el ancho de 5ch dejaba un hueco antes del final. */
+.pulso-bases-archivo-inicio[data-corto] {
+  flex: none;
+  min-width: 0;
+}
+
 .pulso-bases-archivo-final {
   flex: none;
 }
@@ -1387,10 +1511,6 @@ body:has(.pulso-bases-inspector-pie) .pulso-toaster {
   flex-direction: column;
   gap: var(--pulso-space-4);
   min-width: 0;
-}
-
-.pulso-bases-nueva-nombre {
-  max-width: 420px;
 }
 
 /* Las dos zonas son pares (C1 equal): mismo marco con y sin archivo elegido. */

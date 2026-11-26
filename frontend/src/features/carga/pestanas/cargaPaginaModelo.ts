@@ -57,29 +57,6 @@ export function connectedProfiles(connection?: ConnectionTokenState): Array<{ id
   return [];
 }
 
-export function dataPreviewNormalizationDetails(preview: DataPreview | null): string[] {
-  const normalizacion = preview?.normalizacion;
-  if (!normalizacion) return [];
-  const rows: string[] = [];
-  Object.entries(normalizacion.alias_columns ?? {}).forEach(([target, source]) => {
-    rows.push(`alias ${source} -> ${target}`);
-  });
-  Object.entries(normalizacion.single_child_collapse_columns ?? {}).forEach(([target, source]) => {
-    rows.push(`colapso ${source} -> ${target}`);
-  });
-  Object.entries(normalizacion.select_multiple_columns ?? {}).forEach(([target, sources]) => {
-    const sourceList = Array.isArray(sources) ? sources : [String(sources)];
-    rows.push(`selección múltiple ${target}: ${sourceList.join(", ")}`);
-  });
-  const choiceMaps = normalizacion.choice_code_maps;
-  if (choiceMaps?.applied && choiceMaps.maps.length > 0) {
-    choiceMaps.maps.forEach((map) => {
-      rows.push(`mapeo de códigos ${map.variable}: ${map.mappings.length} opción(es) por etiqueta`);
-    });
-  }
-  return rows;
-}
-
 export function choiceMappingReviewFromPreview(preview: DataPreview | null): ChoiceCodeMapReview | null {
   const review = preview?.normalizacion?.choice_code_maps;
   if (!review?.applied) return null;

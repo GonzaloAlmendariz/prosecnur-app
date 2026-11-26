@@ -83,7 +83,7 @@ describe("bloque: la base preparada del resumen de respuestas", () => {
     const generar = vi.fn(() => new Promise<unknown>((res) => { resolver = res; }));
     await act(async () => {
       root.render(
-        <RespuestasResumen preview={PREVIEW} cambios={null} onCerrarCambios={() => undefined} mapeo={null} detallesNormalizacion={[]} exportar={{ disabled: false, generar }} />,
+        <RespuestasResumen preview={PREVIEW} cambios={null} onCerrarCambios={() => undefined} mapeo={null} exportar={{ disabled: false, generar }} />,
       );
     });
     await act(async () => { boton(".sav").click(); });
