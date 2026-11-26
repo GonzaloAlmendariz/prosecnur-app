@@ -349,7 +349,10 @@ export function SeccionRecorridos({ onIrADiseno }: { onIrADiseno: () => void }) 
               }}
               alCambiar={(i) => {
                 const id = recorrido.pasos[i]?.id;
-                if (id) useRecorridosStore.getState().recordarLamina(recorrido.id, id);
+                if (!id) return;
+                useRecorridosStore.getState().recordarLamina(recorrido.id, id);
+                // La dirección sigue a la escena a la vista: un enlace o una recarga vuelven a esta escena.
+                ir({ pestana: recorrido.id, foco: id });
               }}
               notaDe={(i) => recorrido.pasos[i]?.nota ?? ""}
               expositor={conExpositor}

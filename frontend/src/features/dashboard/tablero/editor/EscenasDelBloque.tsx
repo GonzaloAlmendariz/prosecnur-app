@@ -34,7 +34,7 @@ export function EscenasDelBloque({ bloque }: { bloque: Pick<Bloque, "id" | "posi
   const p = bloque.posicion;
   return (
     <>
-      <Tooltip texto={textoDeLaMarca(escenas)} lado="top">
+      <Tooltip texto={textoDeLaMarca(escenas)} lado="bottom">
         <button
           ref={boton}
           type="button"
