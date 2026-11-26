@@ -313,12 +313,34 @@ export function cifrasDe(slot: HTMLElement, lam: HTMLElement): { c: CifraMarcada
   return out;
 }
 
+/**
+ * ¿El elemento se ve? No si él o un antecesor hasta `hasta` (incluido) está oculto por la hoja: `visibility: hidden`,
+ * `display: none` u opacidad 0 (la cifra de un tramo angosto, un rótulo que no cabe). Una transición no lo dibuja: si
+ * viajara o entrara con su propia opacidad, se vería a media escena y después desaparecería (prueba con un estudio
+ * real, D10).
+ */
+export function estaALaVista(el: Element, hasta: Element): boolean {
+  for (let e: Element | null = el; e; e = e.parentElement) {
+    const cs = getComputedStyle(e);
+    if (cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0") return false;
+    if (e === hasta) break;
+  }
+  return true;
+}
+
+/** ¿El elemento está oculto por su propia hoja? Lo que entra con un fundido no se anima si lo está (`estaALaVista`). */
+export function ocultoPorSuHoja(el: Element): boolean {
+  const cs = getComputedStyle(el);
+  return cs.display === "none" || cs.visibility === "hidden" || cs.opacity === "0";
+}
+
 /** Los textos del dibujo: cada elemento con texto propio a la vista, fuera de los dibujos SVG y de lo que es solo para el lector. */
 export function textosDe(slot: HTMLElement, lam: HTMLElement): { t: TextoDelDibujo; el: HTMLElement }[] {
   const L = lectorDe(slot);
   const out: { t: TextoDelDibujo; el: HTMLElement }[] = [];
   lam.querySelectorAll<HTMLElement>("*").forEach((el) => {
     if (el instanceof SVGElement || el.closest("svg, .tb-solo-lector, [hidden]")) return;
+    if (!estaALaVista(el, lam)) return;
     const propio = [...el.childNodes].filter((n) => n.nodeType === Node.TEXT_NODE).map((n) => n.textContent ?? "").join("").trim();
     if (!propio) return;
     const c = L.caja(el);

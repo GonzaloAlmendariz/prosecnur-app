@@ -20,9 +20,9 @@ import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperti
 import type { BloqueProps, Resaltado } from "../modelo/contratoVista";
 import { formatoCasos, formatoPorcentaje } from "../modelo/formato";
 import type { Celda, Resultado } from "../modelo/tipos";
-import { leerFormato, ordenarCeldas, type OrdenDeFilas } from "../modelo/formatoBloque";
+import { ordenarCeldas, type OrdenDeFilas } from "../modelo/formatoBloque";
 import { atenuada, useDetalleDelBloque } from "./detalleDelBloque";
-import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { BloqueMarco, formatoDelBloque, segunCarga } from "./BloqueMarco";
 import {
   avisoDeConteos,
   causaCortaDeFila,
@@ -156,7 +156,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const r = carga.estado === "listo" ? carga.resultado : null;
   const situacion = situacionDelResultado(r);
   const aviso = r && situacion === "conteos" ? avisoDeConteos(r) : null;
-  const { decimales, orden } = leerFormato(bloque.aspecto);
+  const { decimales, orden } = formatoDelBloque(bloque, contexto);
   const variable = bloque.consulta?.variables[0] ?? null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar, decimales);
   // Trama del arco "Otras opciones": un tono neutro con rayas, distinto de todos los de la paleta.

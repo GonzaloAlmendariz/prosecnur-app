@@ -70,6 +70,91 @@ export function rotuloCorto(enunciado: string, maximo = PALABRAS_DEL_ROTULO): st
   return capitalizar(final.join(" ") || limpio.split(" ").slice(0, maximo).join(" "));
 }
 
+/** Interrogativo de lugar, tiempo o modo al inicio: lo que queda tras quitarlo empieza por el verbo ("Vives actualmente"). */
+const ADVERBIAL = /^(?:(?:en|de|desde|hasta|hacia|para|por|con|a)\s+)?(?:d[oó]nde|ad[oó]nde|cu[aá]ndo|c[oó]mo|por\s+qu[eé])(?=\s|$)/i;
+
+/**
+ * El rótulo corto si se lee como una frase entera; `null` si deja la frase cortada (prueba con un estudio real, D5). Se
+ * corta cuando:
+ *
+ * - el recorte llega al tope de palabras antes del verbo o de la subordinada ("Además de tus estudios universitarios
+ *   ¿trabajas…?" daba "Además de tus estudios");
+ * - termina en una preposición o un artículo que hubo que quitar ("Confío en que…" daba "Confío");
+ * - lo que va antes del signo de pregunta es una entrada sin coma ("En el último mes ¿qué medios…?");
+ * - el enunciado pregunta dónde, cuándo, cómo o por qué: sin el interrogativo queda el verbo ("Vives actualmente").
+ *
+ * Un texto que ya es un rótulo (no es enunciado) se devuelve tal cual. Lo usa el titular de una escena: ahí un rótulo
+ * cortado no sirve y va el enunciado (`titularDeEnunciado`).
+ */
+export function rotuloCortoEntero(enunciado: string, maximo = PALABRAS_DEL_ROTULO): string | null {
+  const limpio = enunciado.replace(/\s+/g, " ").trim();
+  if (!limpio) return null;
+  if (!esEnunciado(limpio)) return limpio;
+  let t = limpio.replace(SIGNOS, "").trim();
+  const m = /^[^,:]{3,60}[,:]\s*(.+)$/.exec(t);
+  const conEntrada = !!(m && m[1].split(" ").length >= 2);
+  if (conEntrada && m) t = m[1];
+  // Una pregunta que empieza a media frase, tras una entrada sin coma.
+  if (!conEntrada && limpio.indexOf("¿") > 0) return null;
+  if (ADVERBIAL.test(t)) return null;
+  t = t.replace(ENTRADA, "").replace(OPINION, "").replace(ARTICULO, "").trim();
+  const palabras = t.split(" ").filter(Boolean);
+  const interrogativo = /^(?:qu[eé]|cu[aá]l(?:es)?|c[oó]mo|d[oó]nde|qui[eé]n(?:es)?)$/i;
+  const corte = palabras.findIndex((p, i) => i > 0 && CORTE.has(p.toLocaleLowerCase("es").replace(/[.,;:]$/, "")) && !interrogativo.test(palabras[i - 1]));
+  const hastaElCorte = corte > 0 ? corte : palabras.length;
+  if (hastaElCorte > maximo) return null;
+  const hasta = palabras.slice(0, hastaElCorte).map((p) => p.replace(/[.,;:]$/, ""));
+  if (sinColgantes(hasta).length !== hasta.length) return null;
+  const corto = rotuloCorto(limpio, maximo);
+  return corto || null;
+}
+
+/** Titular de una pregunta sin rótulo del analista: su rótulo corto si se lee entero; si no, el enunciado (D5). */
+export function titularDeEnunciado(enunciado: string): string {
+  return rotuloCortoEntero(enunciado) ?? enunciado.replace(/\s+/g, " ").trim();
+}
+
+/** Palabras con que un enunciado común no termina: lo que seguía se cortó. */
+const COLGANTES_DEL_COMUN = new Set([...COLGANTES, "se"]);
+
+/**
+ * Lo que comparten al inicio los enunciados de varias preguntas, palabra a palabra, sin terminar en preposición, artículo
+ * ni conjunción y sin signos al final; `null` si comparten menos de tres palabras. Es el título de partida de un bloque de
+ * varias preguntas (D5); el motor usa la misma regla en la plantilla (`dashboard_tablero_secciones.R`).
+ */
+export function enunciadoComun(enunciados: readonly string[]): string | null {
+  const textos = enunciados.map((e) => e.replace(/\s+/g, " ").trim()).filter(Boolean);
+  if (textos.length < 2) return null;
+  const palabras = textos.map((t) => t.split(" "));
+  const menor = Math.min(...palabras.map((p) => p.length));
+  let k = 0;
+  while (k < menor && new Set(palabras.map((p) => p[k].toLocaleLowerCase("es"))).size === 1) k += 1;
+  const comun = palabras[0].slice(0, k);
+  while (comun.length && COLGANTES_DEL_COMUN.has(comun[comun.length - 1].toLocaleLowerCase("es").replace(/[^\p{L}]+$/u, ""))) comun.pop();
+  if (comun.length < 3) return null;
+  return comun.join(" ").replace(/[\s\p{P}]+$/u, "");
+}
+
+/** Lo que hace falta de una pregunta de la fuente para nombrar un bloque de varias. */
+export type PreguntaDeVarias = { etiqueta: string; seccion: { id: string; etiqueta: string } | null; contexto: string | null };
+
+/**
+ * Título de partida de un bloque de varias preguntas (D5), con la regla de la plantilla (`dashboard_tablero_secciones.R`,
+ * `.tablero_titulo_de_bateria`): el nombre de la sección del instrumento si todas están en la misma; si no, la nota que
+ * abre su batería; sin ninguno, el enunciado que comparten. `null` si nada las nombra: el bloque se llama por su tipo.
+ * Es para quien arma el bloque con la fuente a mano (el inspector al sumar preguntas).
+ */
+export function tituloDeVariasPreguntas(preguntas: readonly PreguntaDeVarias[]): string | null {
+  if (preguntas.length < 2) return null;
+  const secciones = new Set(preguntas.map((p) => p.seccion?.id ?? ""));
+  const seccion = secciones.size === 1 ? preguntas[0].seccion?.etiqueta?.trim() : "";
+  if (seccion) return seccion;
+  const notas = new Set(preguntas.map((p) => p.contexto?.trim() ?? ""));
+  const nota = notas.size === 1 ? [...notas][0] : "";
+  if (nota) return nota;
+  return enunciadoComun(preguntas.map((p) => p.etiqueta));
+}
+
 /** Enunciado sin signos ni fórmula de entrada, en palabras. Base del recorte largo. */
 function palabrasDelEnunciado(enunciado: string): string[] {
   let t = enunciado.replace(/\s+/g, " ").replace(SIGNOS, "").trim();

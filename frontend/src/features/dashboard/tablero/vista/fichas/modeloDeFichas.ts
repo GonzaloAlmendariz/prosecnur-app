@@ -23,6 +23,7 @@ import { motivoSinComparar } from "../../modelo/consultaComparada";
 import {
   compararFueraDeLaActiva,
   conFiltro,
+  daGrupos,
   excedeElTope,
   puedeTraer,
   rotuloDeFiltroEnVivo,
@@ -37,7 +38,7 @@ import { disposicionAlLado, type Condiciones, type Disposicion } from "../../mod
 import { causaSinTotal } from "../../modelo/frenteAlTotal";
 import type { Bloque, Escena, Filtro } from "../../modelo/tipos";
 import { accionesDeTraer, CAUSA_BASE, nombreEnElBuscador, preguntasParaCortar, textosDistintos, vecinosPrimero } from "../preguntasParaCortar";
-import { nombresDistintos } from "./nombresDistintos";
+import { nombresDistintos, recodificadasPrimero } from "./nombresDistintos";
 import { CAUSA_COMPARACION, CAUSA_CUATRO_GRAFICOS, CAUSA_DEL_TOPE, CAUSA_PAGINA, type AccionDelMenu, type GrupoDelMenu, type HechoDelMenu, type ModeloDelMenu } from "../opcion/modeloDelMenu";
 
 export type IconoDeFicha = "comparar" | "filtro" | "mas" | "lado" | "total";
@@ -128,10 +129,14 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
     return i >= 0 ? nombresDistintos(cortables, textoSolo, paginaDe)[i] : nombre(v);
   };
 
-  /** Los filtros del tablero primero; las demás preguntas, aparte. Ninguna se llama igual que otra de la lista. */
+  /**
+   * Los filtros del tablero primero; las demás preguntas, aparte. Ninguna se llama igual que otra de la lista, y la
+   * recodificada va delante de la que se llama igual (D2).
+   */
   const enGrupos = (ps: readonly PreguntaEnVivo[], accion: (p: PreguntaEnVivo, texto: string) => AccionDelMenu): GrupoDelMenu[] => {
-    const suyas = ps.filter(declarada);
-    const otras = ps.filter((p) => !declarada(p));
+    const ordenadas = recodificadasPrimero(ps, textoSolo);
+    const suyas = ordenadas.filter(declarada);
+    const otras = ordenadas.filter((p) => !declarada(p));
     const todos = nombresDistintos([...suyas, ...otras], textoSolo, paginaDe);
     const textos = textosDistintos(todos.slice(suyas.length));
     return [
@@ -146,10 +151,10 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
   const puestos = filtroEfectivo(resolverEscena(vista.tablero, vista.recorrido, vista.escena).entradas).sort((a, b) => orden(a) - orden(b));
   const filtradas = new Set(puestos.map((f) => f.variable));
 
-  // Comparar por: ni la propia pregunta ni una ya filtrada (sería un solo grupo).
+  // Comparar por: ni la propia pregunta, ni una ya filtrada, ni una con todos sus casos en una opción (sería un solo grupo).
   const compara = vista.escena.estado.comparar;
   const delGuion = escena.estado.comparar;
-  const comparables = cortables.filter((p) => !propias.has(p.variable) && !filtradas.has(p.variable));
+  const comparables = cortables.filter((p) => !propias.has(p.variable) && !filtradas.has(p.variable) && (daGrupos(p) || p.variable === compara));
   const alguno = bloques.some((b) => motivoSinComparar(b) === null);
   const porQueNo = (p: PreguntaEnVivo): string | null => (excede(comparandoPor(c, p.variable)) ? CAUSA_DEL_TOPE : null);
   const causaComparar = compara

@@ -17,8 +17,8 @@
 import type { BloqueProps, ContextoDeBloque } from "../modelo/contratoVista";
 import { formatoCasos, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import type { Bloque, Celda, ParteDeResultado, Resultado } from "../modelo/tipos";
-import { leerFormato, ordenarCeldas, type OrdenDeFilas } from "../modelo/formatoBloque";
-import { BloqueMarco, segunCarga } from "./BloqueMarco";
+import { ordenarCeldas, type OrdenDeFilas } from "../modelo/formatoBloque";
+import { BloqueMarco, formatoDelBloque, segunCarga } from "./BloqueMarco";
 import { causaCortaDeFila, causaDelResultado, leyendaDeFilasSinCifra, situacionDelResultado, textoDeBase, tituloSinCifra } from "./causas";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { esGrupo, filasConGrupos, ID_OTROS } from "./grupos";
@@ -150,7 +150,7 @@ function TablaDePartes({ bloque, partes, decimales, contexto }: { bloque: Bloque
 }
 
 export function Tabla({ bloque, carga, contexto }: BloqueProps) {
-  const { decimales, orden } = leerFormato(bloque.aspecto);
+  const { decimales, orden } = formatoDelBloque(bloque, contexto);
   const r = carga.estado === "listo" ? carga.resultado : null;
   const lectura = r ? partesDe(bloque, r) : null;
   // Varias preguntas: el rango de sus bases. Una sola: la misma base que llevan Barras y Dona al pie.

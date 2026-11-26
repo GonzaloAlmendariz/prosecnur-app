@@ -16,7 +16,7 @@
  */
 
 import { copiaDelLugar, ponerJuntoAlLugar } from "./copiaDeLaPartida";
-import { lectorDe, marcasDe, textosDe } from "./lecturaDelDibujo";
+import { lectorDe, marcasDe, ocultoPorSuHoja, textosDe } from "./lecturaDelDibujo";
 import { CURVA_DEL_RECORRIDO } from "./movimientoDelRecorrido";
 import { entradaDelTexto, estadoEn, textosQueSiguen, type Marca } from "./partir";
 import { desplazada, emparejadasPorCodigo, transformacionEntreTipos } from "./transformacion";
@@ -149,6 +149,8 @@ export function transformarEntreEscenas(viejo: HTMLElement, nuevo: HTMLElement):
         for (const h of el.children) entrar(h);
         return;
       }
+      // Lo que la hoja oculta sigue oculto: animar su opacidad lo mostraría a media escena (D10).
+      if (ocultoPorSuHoja(el)) return;
       const texto = el.textContent?.trim() ?? "";
       const e = entradaDelTexto(texto, dur, conArcos);
       anima(el, [{ opacity: 0 }, { opacity: 1 }], { delay: e.desde, duration: e.hasta - e.desde, easing: "linear" }, limpiezas);

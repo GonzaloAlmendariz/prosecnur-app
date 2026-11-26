@@ -440,8 +440,9 @@
 .tb-dona-llamada { position: absolute; transform: translate(0, -50%); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; line-height: 1; white-space: nowrap; color: var(--tb-texto); pointer-events: none; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-dona-llamada[data-lado="izq"] { transform: translate(-100%, -50%); }
 :is(.tb-dona-guia, .tb-dona-llamada).is-atenuado { opacity: 0.35; }
-/* Bloque angosto: el dibujo arriba y la leyenda debajo. */
-@container tbcuerpo (max-width: 340px) {
+/* Bloque angosto: el dibujo arriba y la leyenda debajo, a todo el ancho. Hasta 460 px: al lado, la leyenda quedaba con
+   unos 50 px para el rótulo y "En Lima Metropolitana y Callao" se leía "En Lima…" (prueba con un estudio real, D12). */
+@container tbcuerpo (max-width: 460px) {
   .tb-dona { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
 }
 
@@ -1261,8 +1262,12 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
   max-height: calc(var(--tb-filas, 4) * 80px);
   grid-auto-rows: minmax(min-content, 1fr);
   align-content: stretch;
-  margin-block: auto;
+  margin-block: 0 auto;
 }
+/* El cruce se lee desde arriba, como una tabla: estirado por un vecino de fila más alto, su cuerpo quedaba centrado con
+   150 px en blanco arriba y abajo (prueba con un estudio real, D11). El aire que sobra queda debajo. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cruce"] > .tb-bloque-cuerpo::before,
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cruce"] > .tb-bloque-cuerpo::after { content: none; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-cruce .tb-tramo-cifra { font-size: clamp(var(--pulso-type-caption-size), calc(var(--tb-paso) * 0.2), var(--pulso-type-body-size)); }
 /* La pista del cruce y de la batería comparada no vive dentro de `.tb-escala` y no tiene `--tb-paso`: sin el respaldo la
    declaración quedaba inválida, pisaba el mínimo de 22 px y la pista medía 0 px (regresión del 2026-11-25). */
@@ -1289,7 +1294,7 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
 .tb-bloque[data-tipo="texto"]:has(.tb-texto[data-corto="si"]) > .tb-bloque-cuerpo::after { content: ""; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-texto[data-corto="si"] { font-size: clamp(var(--pulso-type-body-size), calc((var(--tb-alto-min, 0px) - 60px) * 0.07), 20px); line-height: 1.45; }
 /* Dona: el diámetro sale del lado menor de su mitad, hasta 440 px. */
-@container tbcuerpo (min-width: 341px) {
+@container tbcuerpo (min-width: 461px) {
   :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-columns: minmax(96px, 440px) fit-content(440px); }
 }
 /* Bloque angosto: el dibujo arriba y la leyenda debajo. El dibujo cede primero: baja hasta 72 px antes de que la
@@ -1300,7 +1305,7 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
    mueve y el bloque no sale de su celda (tanda 5, B4). */
 :where(.tb-celda, .tablero-celda-contenido) .tb-dona-dibujo { width: min(100cqw, 100cqh, 440px); }
 :where(.tb-celda, .tablero-celda-contenido) .tb-dona-marco { min-height: min(100cqw, clamp(120px, calc(var(--tb-alto-min, 276px) - 120px), 440px)); }
-@container tbcuerpo (max-width: 340px) {
+@container tbcuerpo (max-width: 460px) {
   :where(.tb-celda, .tablero-celda-contenido) .tb-dona { grid-template-rows: minmax(72px, 1fr) minmax(0, max-content); row-gap: 6px; }
   :where(.tb-celda, .tablero-celda-contenido) .tb-dona-marco { min-height: 72px; }
   :where(.tb-celda, .tablero-celda-contenido) .tb-dona-ley { gap: 3px; }

@@ -30,7 +30,7 @@ import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { animacionAlComparar } from "../modelo/normalizar";
 import type { AnimacionComparar, ValorDeTema } from "../modelo/tipos";
 import { copiaDelLugar, ponerJuntoAlLugar } from "./copiaDeLaPartida";
-import { cifrasDe, formaDelLugar, lectorDe, marcasDe, textosDe, type Caja } from "./lecturaDelDibujo";
+import { cifrasDe, formaDelLugar, lectorDe, marcasDe, ocultoPorSuHoja, textosDe, type Caja } from "./lecturaDelDibujo";
 import { CURVA_DEL_RECORRIDO } from "./movimientoDelRecorrido";
 import { animacionQueToca, DUR, ESPERA, entradaDelTexto, esCifra, estadoEn, textosQueSiguen, transicion, trazoDeMarca, type FormaDeLaPartida, type Marca, type TextoDelDibujo, type Transicion } from "./partir";
 import { cifrasQueViajan, cuadrosDeLaCifra, transicionEntre, type CifraMarcada } from "./partirEntre";
@@ -301,6 +301,8 @@ function correr(slot: HTMLElement, previa: Instantanea | null, modo: Modo, pedid
         for (const h of el.children) entrar(h);
         return;
       }
+      // Lo que la hoja oculta (un rótulo que no cabe) sigue oculto: animar su opacidad lo mostraría a media escena (D10).
+      if (ocultoPorSuHoja(el)) return;
       const texto = el.textContent?.trim() ?? "";
       if (modo.tipo === "retoma" && !esCifra(texto)) return;
       // En la metamorfosis los textos entran cuando las barras ya tienen su largo (`TEXTOS_EN_LA_METAMORFOSIS`).

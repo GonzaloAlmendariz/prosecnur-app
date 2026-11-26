@@ -45,7 +45,7 @@ const fuente: FuenteDelTablero = {
 describe("lecturas de la sección Datos", () => {
   it("las preguntas van por sección y la búsqueda mira enunciado, rótulo y sección sin tildes", () => {
     const grupos = preguntasPorSeccion(fuente, { rotulos: { A7: "Huyen" } }, "");
-    expect(grupos.map((g) => [g.seccion, g.preguntas.length])).toEqual([["Datos Generales", 2], ["Actitudes", 2], ["Sin sección", 1]]);
+    expect(grupos.map((g) => [g.seccion, g.preguntas.length])).toEqual([["Datos Generales", 2], ["Actitudes", 2], ["Preguntas sin sección", 1]]);
     expect(preguntasPorSeccion(fuente, { rotulos: {} }, "actitudes")[0].preguntas.map((v) => v.variable)).toEqual(["A7", "A8"]);
   });
 

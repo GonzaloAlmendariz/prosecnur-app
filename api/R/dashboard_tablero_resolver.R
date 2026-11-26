@@ -1389,7 +1389,9 @@ TABLERO_TOPE_VARIABLES <- 2L
 #'
 #' Además, por la estructura del instrumento y sin leer rótulos:
 #' - `seccion`: el grupo (`begin_group` o `begin_repeat`) más cercano que la
-#'   contiene, `{id, etiqueta}`, o NULL fuera de todo grupo.
+#'   contiene, `{id, etiqueta}`, o NULL fuera de todo grupo. La etiqueta va sin la
+#'   marca de Markdown y, si el grupo no tiene, es su nombre en llano
+#'   (`.tablero_nombre_de_grupo`).
 #' - `seccion_raiz`: el grupo de primer nivel que la contiene, con la misma forma.
 #' - `opciones[].no_sustantiva`: TRUE/FALSE en toda lista, si la opción es una
 #'   no respuesta o queda fuera de la escala (`.tablero_opciones_no_sustantivas`).
@@ -1434,7 +1436,8 @@ TABLERO_TOPE_VARIABLES <- 2L
     t <- tipos[[i]]
     if (is.na(t)) next
     if (t %in% c("begin_group", "begin_repeat")) {
-      pila[[length(pila) + 1L]] <- list(id = nombres[[i]], etiqueta = etiquetas[[i]])
+      # Sin la marca de Markdown del formulario; sin etiqueta, su nombre en llano (dashboard_tablero_secciones.R).
+      pila[[length(pila) + 1L]] <- list(id = nombres[[i]], etiqueta = .tablero_nombre_de_grupo(etiquetas[[i]], nombres[[i]]))
       nota <- NA_character_
       next
     }
@@ -1443,7 +1446,7 @@ TABLERO_TOPE_VARIABLES <- 2L
       nota <- NA_character_
       next
     }
-    if (identical(t, "note")) { nota <- etiquetas[[i]]; next }
+    if (identical(t, "note")) { nota <- .tablero_sin_markdown(etiquetas[[i]]); next }
     if (length(pila)) {
       seccion_de[i] <- list(pila[[length(pila)]])
       raiz_de[i] <- list(pila[[1]])

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { normalizarResultado } from "./normalizar";
-import { FORMATO_DE_PARTIDA, conFormato, leerFormato, ordenarCeldas, reglaValida, tonoCondicional } from "./formatoBloque";
+import { FORMATO_DE_PARTIDA, conFormato, leerFormato, ordenDePartida, ordenarCeldas, reglaValida, tonoCondicional } from "./formatoBloque";
 import type { Celda } from "./tipos";
 
 const celda = (codigo: string, etiqueta: string, valor: number | null, n: number | null, estado = "publicable"): Celda => ({
@@ -62,5 +62,29 @@ describe("resultado de E3 en el normalizador (campos aditivos)", () => {
     expect(r?.celdas[0].valor_total).toBe(0.1652);
     const sinE3 = normalizarResultado({ medida: "conteo", variables: [], cruce: null, corte: [], ponderado: false, escala: "conteo", orden_filas: "cuestionario", proporciones_suman_uno: null, base: 5, avisos: [], celdas: [] });
     expect(sinE3).toMatchObject({ grupos: [], total: null, codigos: [] });
+  });
+});
+
+describe("orden de partida de una pregunta nominal larga (prueba con un estudio real, D12)", () => {
+  const lista = (escala: boolean, n: number) => ({ escala, opciones: Array.from({ length: n }, (_, i) => String(i + 1)) });
+
+  it("más de 8 opciones sin escala: de mayor a menor; una escala o una lista corta, en el orden del cuestionario", () => {
+    expect(ordenDePartida(lista(false, 27))).toBe("mayor");
+    expect(ordenDePartida(lista(false, 8))).toBe("cuestionario");
+    expect(ordenDePartida(lista(true, 11))).toBe("cuestionario");
+    expect(ordenDePartida(undefined)).toBe("cuestionario");
+  });
+
+  it("el orden que guarda el bloque manda; sin él, el de partida", () => {
+    expect(leerFormato({}, "mayor").orden).toBe("mayor");
+    expect(leerFormato({ orden: "alfabetico" }, "mayor").orden).toBe("alfabetico");
+    expect(leerFormato({}).orden).toBe("cuestionario");
+  });
+
+  it("elegir el del cuestionario donde la partida es de mayor a menor se guarda; volver a la partida lo quita", () => {
+    const a = conFormato({}, { orden: "cuestionario" }, "mayor");
+    expect(a).toEqual({ orden: "cuestionario" });
+    expect(leerFormato(a, "mayor").orden).toBe("cuestionario");
+    expect(conFormato(a, { orden: "mayor" }, "mayor")).toEqual({});
   });
 });

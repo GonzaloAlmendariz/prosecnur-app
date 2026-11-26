@@ -49,6 +49,38 @@ export const NOMBRE_DEL_NIVEL: Readonly<Record<NivelTerritorio, string>> = {
   distrito: "Distrito",
 };
 
+/**
+ * Cuántas opciones tiene una pregunta por departamento: el Perú tiene 24 departamentos y el Callao, y una lista suele
+ * partir Lima en Metropolitana y provincias o sumar el extranjero.
+ */
+export const OPCIONES_DE_DEPARTAMENTO: readonly [number, number] = [24, 30];
+
+/**
+ * Nivel del mapa que se propone para una pregunta territorial por su número de opciones (prueba con un estudio real,
+ * D8): de 24 a 30, departamento ("Lugar de nacimiento" con 27 opciones nacía en distrito); con otro número, distrito,
+ * como antes (los distritos de una ciudad son 6 o 43). Es una propuesta: el analista la cambia en "Nivel del mapa".
+ */
+export function nivelPorOpciones(opciones: number): NivelTerritorio {
+  return opciones >= OPCIONES_DE_DEPARTAMENTO[0] && opciones <= OPCIONES_DE_DEPARTAMENTO[1] ? "departamento" : "distrito";
+}
+
+/** Palabras que en el nombre de un lugar van en minúscula, salvo al inicio ("San Juan de Lurigancho"). */
+const MENORES_DEL_LUGAR = new Set(["de", "del", "la", "las", "los", "el", "y", "e"]);
+
+/**
+ * El nombre de un área como se escribe un lugar: la cartografía del INEI lo trae en mayúsculas ("LIMA", "SAN JUAN DE
+ * LURIGANCHO") y la pantalla lo mostraba así (D8). Un nombre que ya trae minúsculas se deja como viene.
+ */
+export function nombreDeLugar(nombre: string): string {
+  const t = nombre.replace(/\s+/g, " ").trim();
+  if (!/\p{Lu}/u.test(t) || t !== t.toLocaleUpperCase("es")) return t;
+  return t
+    .toLocaleLowerCase("es")
+    .split(" ")
+    .map((p, i) => (i > 0 && MENORES_DEL_LUGAR.has(p) ? p : p.charAt(0).toLocaleUpperCase("es") + p.slice(1)))
+    .join(" ");
+}
+
 /** ¿El texto es un código de área completo para el nivel? */
 export function ubigeoValido(ubigeo: string, nivel: NivelTerritorio): boolean {
   return new RegExp(`^[0-9]{${DIGITOS_DEL_NIVEL[nivel]}}$`).test(ubigeo);

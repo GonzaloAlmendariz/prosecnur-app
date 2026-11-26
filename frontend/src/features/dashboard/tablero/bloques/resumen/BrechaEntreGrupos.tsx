@@ -21,7 +21,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { BloqueProps } from "../../modelo/contratoVista";
 import { ESPACIO_PORCENTAJE, formatoCasos, formatoEntero } from "../../modelo/formato";
-import { BloqueMarco, segunCarga, unirNotas } from "../BloqueMarco";
+import { BloqueMarco, rotuloCortoDe, segunCarga, unirNotas } from "../BloqueMarco";
 import { casosDelGrupo, encabezadoDeGrupo, tituloDeGrupo } from "../baseDeGrupo";
 import { causaDelResultado, tituloSinCifra } from "../causas";
 import { DefinicionDeTrama, MarcaDeGrupo } from "../comparado/piezas";
@@ -33,7 +33,7 @@ import { tonoSegmento } from "../Cruce";
 import { EstadoPorCompletar, EstadoSinCifra, EstadoVacio, GuionSinCifra } from "../estados";
 import { baseDePartes, conEtiquetaDe, nombreDePregunta } from "../partes";
 import { TablaEquivalente } from "../Tabla";
-import { armarBrecha, causaDeFila, conTotal, sentidoCorto, textoDePorcentaje, textoDePuntos, type BrechaParaDibujar } from "./brecha";
+import { armarBrecha, causaDeFila, conTotal, sentidoCorto, textoDePorcentaje, textoDePuntos, tituloDeLaBrecha, type BrechaParaDibujar } from "./brecha";
 import "../comparado/comparado.css";
 import "../comparado/puntos.css";
 import "./resumen.css";
@@ -110,8 +110,13 @@ export function BrechaEntreGrupos({ bloque, carga, contexto, reparto }: BrechaEn
           d.indicador ? `Porcentaje de "${d.indicador}"` : null,
         ])
       : null;
+  // Sin título del analista: "<indicador> por <grupo>" (D5). Con una sola pregunta, el indicador es la pregunta.
+  const cruce = bloque.consulta?.cruce ?? null;
+  const grupo = cruce ? (rotuloCortoDe(bloque, contexto, cruce) ?? contexto.rotulosDeFiltros?.[cruce] ?? null) : null;
+  const unica = bloque.consulta?.variables.length === 1 ? bloque.consulta.variables[0] : null;
+  const indicador = d?.tipo === "dibujo" ? (d.indicador ?? (unica ? rotuloCortoDe(bloque, contexto, unica) : null)) : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos}>
+    <BloqueMarco bloque={bloque} contexto={contexto} pie={pie} avisos={r?.avisos} tituloDePartida={tituloDeLaBrecha(indicador, grupo)}>
       {segunCarga(
         carga,
         (crudo) => {

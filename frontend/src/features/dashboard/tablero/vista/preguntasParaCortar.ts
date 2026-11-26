@@ -13,6 +13,7 @@ import { claveDeEntrada } from "../escenas/entradas";
 import { disposicionAlLado, ESCENA_COMPLETA, type Disposicion } from "../modelo/exploracion";
 import type { Escena } from "../modelo/tipos";
 import { recortesDistintos } from "../bloques/recorteDistintivo";
+import { nombresDistintos, recodificadasPrimero } from "./fichas/nombresDistintos";
 
 /** Largo que entra en dos líneas del buscador: más largo, la hoja lo corta con puntos suspensivos al final. */
 export const LARGO_EN_DOS_LINEAS = 110;
@@ -73,8 +74,9 @@ export function accionesDeTraer(ctx: ContextoEnVivo, escena: Escena, vivo: Estad
       return b?.consulta?.variables.length === 1 ? [b.consulta.variables[0]] : [];
     }),
   );
-  const paraTraer = [...ctx.preguntas.values()].filter((p) => !enEscena.has(p.variable));
-  const textos = textosDistintos(paraTraer.map(nombreEnElBuscador));
+  // La recodificada delante de la que se llama igual, y cada una con lo que la distingue (D2).
+  const paraTraer = recodificadasPrimero([...ctx.preguntas.values()].filter((p) => !enEscena.has(p.variable)), nombreEnElBuscador);
+  const textos = textosDistintos(nombresDistintos(paraTraer, nombreEnElBuscador));
   return paraTraer.map((p, i) => {
     const v = conTraido(enFoco && vivo.tarjeta ? sinTarjeta(vivo, escena) : vivo, p.variable);
     const suya = enFoco ? disposicionAlLado(disposicion, claveDeEntrada({ bloque: v.traidos[v.traidos.length - 1].id, lado: null })) : undefined;

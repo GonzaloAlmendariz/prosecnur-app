@@ -112,7 +112,15 @@ export type PreguntaEnVivo = {
   corte: boolean;
   /** Sus opciones son una escala (lista ordenada o escala confirmada): su orden es el de la escala. */
   ordinal?: boolean;
+  /**
+   * Cuántas de sus opciones tienen casos en la base, si la fuente las cuenta. Con una sola, comparar por ella daría un
+   * solo grupo (la pregunta de consentimiento en una base limpia: todos aceptaron). Ausente: no se sabe.
+   */
+  conCasos?: number;
 };
+
+/** ¿Se puede comparar por la pregunta? No si todos sus casos están en una sola opción. */
+export const daGrupos = (p: Pick<PreguntaEnVivo, "conCasos">): boolean => p.conCasos === undefined || p.conCasos >= 2;
 
 /** Las preguntas de la fuente con su rótulo corto y sus opciones (las categorías con casos o, sin ellas, las del instrumento). */
 export function preguntasEnVivo(variables: readonly VariableDeFuente[], rotulo: (variable: string) => string): PreguntaEnVivo[] {
@@ -128,6 +136,7 @@ export function preguntasEnVivo(variables: readonly VariableDeFuente[], rotulo: 
       opciones: fuente.map((o) => ({ codigo: o.codigo, etiqueta: (o.etiqueta ?? "").trim() || o.codigo })),
       corte: v.sirve_como_corte,
       ...(v.tipo === "escala" || v.ordinal === true || v.escala_confirmada === true ? { ordinal: true } : {}),
+      ...(v.categorias.length ? { conCasos: v.categorias.filter((c) => c.n > 0).length } : {}),
     };
   });
 }

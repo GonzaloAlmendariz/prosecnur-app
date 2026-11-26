@@ -411,6 +411,15 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
   // "Ver como": lo que este gráfico comparado dice de sí a sus fichas (su forma, su contexto y sus grupos).
   const formas = useContext(ContextoDeFormas);
   const senalar = useContext(ContextoDelSenalar);
+  // El dato que señaló este gráfico se cierra con él: al cambiar de controles o de escena, la marca se va sin que el
+  // puntero salga de ella y el dato quedaba fijo en la sala (D10).
+  const senaloEste = useRef(false);
+  useEffect(
+    () => () => {
+      if (senaloEste.current) senalar?.(null);
+    },
+    [senalar],
+  );
   // El reparto: el que se pasa o el de la sala; sin ninguno, lo guarda el gráfico.
   const deLaSala = formas?.reparto ?? null;
   const reparto = repartoPedido !== undefined ? repartoPedido : deLaSala ? deLaSala.pedido : undefined;
@@ -488,6 +497,7 @@ export function BloqueDeEscena({ entrada, lugar, carga, contexto, rotulo, nota, 
     ? (r: Resaltado, celda?: Celda) => {
         encima.current = r ? { r, celda: celda ?? null } : null;
         if (!senalar) return;
+        senaloEste.current = !!(r && celda);
         const c = cargaRef.current;
         senalar(r && celda ? { celda, resultado: c.estado === "listo" ? c.resultado : null, comparado: !!entrada.comparado && !conElTotal, bloque: idDelBloque } : null);
       }

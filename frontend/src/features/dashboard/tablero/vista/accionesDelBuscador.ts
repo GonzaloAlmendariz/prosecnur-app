@@ -18,6 +18,7 @@ import {
   conComparar,
   conFiltro,
   conTraido,
+  daGrupos,
   escenaEnVivo,
   excedeElTope,
   hayComparables,
@@ -38,6 +39,7 @@ import { claveDeEntrada } from "../escenas/entradas";
 import { disposicionAlLado, ESCENA_COMPLETA, type Condiciones, type Disposicion } from "../modelo/exploracion";
 import type { Escena, Filtro } from "../modelo/tipos";
 import { accionesDeTraer, CAUSA_BASE, causaDelTope, nombreEnElBuscador, preguntasParaCortar, textosDistintos } from "./preguntasParaCortar";
+import { nombresDistintos, recodificadasPrimero } from "./fichas/nombresDistintos";
 
 export type GrupoDelBuscador = "Guion" | "Filtrar" | "Comparar por" | "Traer un gráfico";
 
@@ -112,13 +114,16 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
 
   // Filtrar: una opción de una pregunta de respuesta única. La causa del tope es la misma para todas sus opciones.
   const filtroActual = actual.escena.estado.filtro;
+  // Dos preguntas con el mismo enunciado se distinguen en la segunda línea (D2).
+  const distintos = new Map(nombresDistintos(cortables, nombreEnElBuscador).map((t, i) => [cortables[i].variable, t]));
   for (const p of cortables) {
     const prueba = p.opciones.find((o) => !filtroActual.some((f) => f.variable === p.variable && f.codigo === o.codigo));
     if (!prueba) continue;
     const fuera = excede(conFiltro(vivo, { variable: p.variable, codigo: prueba.codigo }));
     const causa = fuera ? causaDelTope("filtrar", vivo.comparar !== null) : null;
     // Sin rótulo propio, el recorte del enunciado puede quedar a media frase: el enunciado completo va debajo.
-    const detalle = !p.propio && p.enunciado.trim() && p.enunciado.trim() !== p.nombre ? p.enunciado.trim() : undefined;
+    const distinto = distintos.get(p.variable) ?? nombreEnElBuscador(p);
+    const detalle = distinto !== nombreEnElBuscador(p) ? distinto : !p.propio && p.enunciado.trim() && p.enunciado.trim() !== p.nombre ? p.enunciado.trim() : undefined;
     for (const o of p.opciones) {
       if (filtroActual.some((f) => f.variable === p.variable && f.codigo === o.codigo)) continue;
       const f = { variable: p.variable, codigo: o.codigo };
@@ -135,8 +140,13 @@ export function accionesDelBuscador(ctx: ContextoEnVivo, escena: Escena, vivo: E
         return b?.consulta?.variables ?? [];
       }),
     );
-    const paraComparar = cortables.filter((p) => p.variable !== actual.escena.estado.comparar && !(propias.size === 1 && propias.has(p.variable)));
-    const nombres = textosDistintos(paraComparar.map(nombreEnElBuscador));
+    // Sin la que ya compara, la propia pregunta ni una con todos sus casos en una opción (sería un solo grupo). La
+    // recodificada va delante de la que se llama igual y cada una dice lo que la distingue (D2).
+    const paraComparar = recodificadasPrimero(
+      cortables.filter((p) => p.variable !== actual.escena.estado.comparar && !(propias.size === 1 && propias.has(p.variable)) && daGrupos(p)),
+      nombreEnElBuscador,
+    );
+    const nombres = textosDistintos(nombresDistintos(paraComparar, nombreEnElBuscador));
     paraComparar.forEach((p, i) => {
       // En foco comparar quita la tarjeta y la raya del total, como su ficha.
       const v: Condiciones = enFoco ? { ...conComparar(vivo, p.variable), tarjeta: null, conTotal: false } : conComparar(vivo, p.variable);

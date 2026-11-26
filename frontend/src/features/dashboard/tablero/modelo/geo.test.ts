@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { causaSinArea, normalizarGeo, ubigeoValido, vistaDelEstudio } from "./geo";
+import { causaSinArea, nivelPorOpciones, nombreDeLugar, normalizarGeo, ubigeoValido, vistaDelEstudio } from "./geo";
 
 describe("mapa del tablero", () => {
   it("sin nivel la respuesta no se lee", () => {
@@ -37,5 +37,21 @@ describe("mapa del tablero", () => {
     const v = vistaDelEstudio(g, new Set(["150135", "150132"]), 0.1);
     expect(v?.map((x) => Number(x.toFixed(2)))).toEqual([-77.12, -12.12, -76.88, -11.88]);
     expect(vistaDelEstudio(g, new Set())).toEqual([-78, -13, -76, -11]);
+  });
+});
+
+describe("territorio de una pregunta real (D8)", () => {
+  it("el nivel se propone por el número de opciones", () => {
+    expect(nivelPorOpciones(27)).toBe("departamento");
+    expect(nivelPorOpciones(25)).toBe("departamento");
+    expect(nivelPorOpciones(43)).toBe("distrito");
+    expect(nivelPorOpciones(6)).toBe("distrito");
+  });
+
+  it("el nombre de la cartografía se escribe como un lugar, no en mayúsculas", () => {
+    expect(nombreDeLugar("LIMA")).toBe("Lima");
+    expect(nombreDeLugar("SAN JUAN DE LURIGANCHO")).toBe("San Juan de Lurigancho");
+    expect(nombreDeLugar("ÁNCASH")).toBe("Áncash");
+    expect(nombreDeLugar("La Molina")).toBe("La Molina");
   });
 });

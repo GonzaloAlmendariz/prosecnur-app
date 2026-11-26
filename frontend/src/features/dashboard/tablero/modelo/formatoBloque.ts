@@ -55,8 +55,24 @@ const numero = (x: ValorJson | undefined): number | null => (typeof x === "numbe
 const deLista = <T extends string>(lista: readonly T[], x: ValorJson | undefined, partida: T): T =>
   typeof x === "string" && (lista as readonly string[]).includes(x) ? (x as T) : partida;
 
-/** Formato del bloque con los valores de partida donde el documento no dice nada o dice algo que no se conoce. */
-export function leerFormato(aspecto: ObjetoLibre): FormatoDeBloque {
+/** Más opciones que esto en una pregunta sin orden propio: de partida se lee de mayor a menor (D12). */
+export const OPCIONES_PARA_ORDENAR = 8;
+
+/**
+ * El orden de partida de las filas de una pregunta (prueba con un estudio real, D12): una pregunta nominal (su lista no
+ * es una escala) con más de 8 opciones se lee de mayor a menor; "Lugar de nacimiento" con 27 departamentos salía en el
+ * orden del cuestionario, que era el alfabético. Las demás, en el orden del cuestionario. Sin saber si la lista es una
+ * escala (un paquete anterior sin listas), en el del cuestionario: una escala de 0 a 10 nunca se reordena por error.
+ */
+export function ordenDePartida(lista: { escala: boolean; opciones: readonly unknown[] } | null | undefined): OrdenDeFilas {
+  return lista && lista.escala === false && lista.opciones.length > OPCIONES_PARA_ORDENAR ? "mayor" : "cuestionario";
+}
+
+/**
+ * Formato del bloque con los valores de partida donde el documento no dice nada o dice algo que no se conoce. `partida`
+ * es el orden cuando el bloque no guarda uno (`ordenDePartida`).
+ */
+export function leerFormato(aspecto: ObjetoLibre, partida: OrdenDeFilas = "cuestionario"): FormatoDeBloque {
   const f = esObjeto(aspecto.formato) ? aspecto.formato : {};
   const dec = numero(f.decimales) ?? numero(aspecto.decimales);
   const primeras = numero(aspecto.primeras);
@@ -67,7 +83,7 @@ export function leerFormato(aspecto: ObjetoLibre): FormatoDeBloque {
   const alto = cond ? (numero(cond.alto_desde) ?? numero(cond.desde)) : null;
   return {
     decimales: dec === null ? FORMATO_DE_PARTIDA.decimales : Math.max(0, Math.min(3, Math.round(dec))),
-    orden: deLista(ORDENES, aspecto.orden, "cuestionario"),
+    orden: deLista(ORDENES, aspecto.orden, partida),
     primeras: primeras === null ? null : Math.max(1, Math.min(50, Math.round(primeras))),
     etiquetas: deLista(ETIQUETAS, f.etiquetas ?? f.mostrar, "porcentaje"),
     referencia: refValor === null ? null : { valor: refValor, rotulo: typeof ref?.rotulo === "string" ? ref.rotulo.trim() : "" },
@@ -78,9 +94,11 @@ export function leerFormato(aspecto: ObjetoLibre): FormatoDeBloque {
 /**
  * El aspecto con el formato cambiado. Lo que vuelve al valor de partida se
  * quita, para no guardar ruido; `decimales` sueltos de E2 se pasan a `formato`.
+ * `partida` es el orden de partida del bloque (`ordenDePartida`): elegir el del
+ * cuestionario en una pregunta que de partida va de mayor a menor se guarda.
  */
-export function conFormato(aspecto: ObjetoLibre, parche: Partial<FormatoDeBloque>): ObjetoLibre {
-  const actual = { ...leerFormato(aspecto), ...parche };
+export function conFormato(aspecto: ObjetoLibre, parche: Partial<FormatoDeBloque>, partida: OrdenDeFilas = "cuestionario"): ObjetoLibre {
+  const actual = { ...leerFormato(aspecto, partida), ...parche };
   const siguiente: ObjetoLibre = { ...aspecto };
   delete siguiente.decimales;
   const previo = esObjeto(aspecto.formato) ? { ...aspecto.formato } : {};
@@ -103,7 +121,7 @@ export function conFormato(aspecto: ObjetoLibre, parche: Partial<FormatoDeBloque
   } else delete formato.condicional;
   if (Object.keys(formato).length) siguiente.formato = formato;
   else delete siguiente.formato;
-  if (actual.orden === "cuestionario") delete siguiente.orden;
+  if (actual.orden === partida) delete siguiente.orden;
   else siguiente.orden = actual.orden;
   if (actual.primeras === null) delete siguiente.primeras;
   else siguiente.primeras = actual.primeras;

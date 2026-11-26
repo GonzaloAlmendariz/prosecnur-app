@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { esEnunciado, rotuloCorto, rotuloDePregunta, rotulosQueDistinguen, rotulosSinRepetir, tituloDePregunta } from "./rotulos";
+import { enunciadoComun, esEnunciado, rotuloCorto, rotuloCortoEntero, rotuloDePregunta, rotulosQueDistinguen, rotulosSinRepetir, titularDeEnunciado, tituloDePregunta, tituloDeVariasPreguntas } from "./rotulos";
 
 describe("rótulo corto de una pregunta", () => {
   it("enunciados reales de acnur_acg y acrconta", () => {
@@ -118,5 +118,55 @@ describe("rótulos que distinguen preguntas con el mismo comienzo (radar, tanda 
       { clave: "M5", enunciado: "¿En qué distrito vive actualmente?" },
     ]);
     expect([...sinTronco.values()]).toEqual(["Sexo", "Distrito"]);
+  });
+});
+
+describe("rótulo corto entero y titular (prueba con un estudio real, D5)", () => {
+  it("un recorte que deja la frase cortada no sirve de titular: va el enunciado", () => {
+    const casos = [
+      "Además de tus estudios universitarios ¿trabajas de forma remunerada?",
+      "¿En dónde vives actualmente?",
+      "Confío en que las decisiones que toma el rectorado favorecen el buen funcionamiento de la universidad",
+      "En el último mes ¿qué medios de transporte utilizas con mayor frecuencia?",
+      "¿Cómo consideras que es la calidad de la educación en la Facultad?",
+    ];
+    for (const c of casos) {
+      expect(rotuloCortoEntero(c), c).toBeNull();
+      expect(titularDeEnunciado(c), c).toBe(c);
+    }
+  });
+
+  it("un recorte que se lee entero sí: el mismo de rotuloCorto", () => {
+    const casos: [string, string][] = [
+      ["¿Cuál es el nivel educativo más alto que ha completado?", "Nivel educativo más alto"],
+      ["¿En qué distrito vive actualmente?", "Distrito"],
+      ["¿Cuál es su sexo?", "Sexo"],
+      ["¿Qué ciclo de la carrera está cursando actualmente? Si está matriculado en dos, el más alto", "Ciclo de la carrera"],
+      ["¿Cuál describe mejor su situación laboral actual?", "Situación laboral actual"],
+      ["Lugar de nacimiento", "Lugar de nacimiento"],
+    ];
+    for (const [e, r] of casos) {
+      expect(rotuloCortoEntero(e), e).toBe(r);
+      expect(titularDeEnunciado(e), e).toBe(r);
+    }
+  });
+
+  it("el enunciado común de varias preguntas, sin colgar de una preposición", () => {
+    expect(enunciadoComun(["Nivel de confianza en la policía", "Nivel de confianza en el municipio"])).toBe("Nivel de confianza");
+    expect(enunciadoComun(["¿Con qué frecuencia usas WhatsApp?", "¿Con qué frecuencia usas Instagram?"])).toBe("¿Con qué frecuencia usas");
+    expect(enunciadoComun(["Confío en que las decisiones", "Los cargos de las autoridades"])).toBeNull();
+    expect(enunciadoComun(["Una sola"])).toBeNull();
+  });
+});
+
+describe("título de partida de un bloque de varias preguntas (D5)", () => {
+  const p = (etiqueta: string, seccion: string | null, contexto: string | null = null) => ({ etiqueta, seccion: seccion ? { id: seccion, etiqueta: seccion.toUpperCase() } : null, contexto });
+
+  it("la sección del instrumento si todas están en ella; si no, la nota común; si no, el enunciado común", () => {
+    expect(tituloDeVariasPreguntas([p("Confío en el rectorado", "Módulo C"), p("Los cargos se otorgan", "Módulo C")])).toBe("MÓDULO C");
+    expect(tituloDeVariasPreguntas([p("A", "Módulo B", "¿Qué tan de acuerdo estás?"), p("B", "Laboral", "¿Qué tan de acuerdo estás?")])).toBe("¿Qué tan de acuerdo estás?");
+    expect(tituloDeVariasPreguntas([p("Nivel de confianza en la policía", "x"), p("Nivel de confianza en el municipio", "y")])).toBe("Nivel de confianza");
+    expect(tituloDeVariasPreguntas([p("Confío", "x"), p("Los cargos", "y")])).toBeNull();
+    expect(tituloDeVariasPreguntas([p("Sola", "x")])).toBeNull();
   });
 });

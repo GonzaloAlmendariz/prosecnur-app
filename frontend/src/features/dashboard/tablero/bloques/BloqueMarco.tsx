@@ -10,10 +10,11 @@
  */
 
 import { useId, useRef, type CSSProperties, type ReactNode } from "react";
-import { CATALOGO } from "../modelo/catalogo";
+import { CATALOGO, nombreDelTipoDeBloque } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";
 import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
-import { esEnunciado, rotuloCorto, tituloDePregunta } from "../modelo/rotulos";
+import { leerFormato, ordenDePartida, type FormatoDeBloque } from "../modelo/formatoBloque";
+import { enunciadoComun, esEnunciado, rotuloCorto, tituloDePregunta } from "../modelo/rotulos";
 import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero, RotulosDeBase } from "../modelo/tipos";
 import { avisosParaElModo, baseYAvisos } from "./causas";
 import { enunciadoGuardado } from "./partes";
@@ -50,7 +51,7 @@ export function enteroDelAspecto(aspecto: ObjetoLibre, clave: string, partida: n
  * `completo` es el enunciado cuando el título es otro texto (el rótulo).
  */
 export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase): { titulo: string; completo: string | null } {
-  const propio = textoDelAspecto(bloque.aspecto, "titulo");
+  const propio = tituloPropioDelBloque(bloque);
   const variables = bloque.consulta?.variables ?? [];
   const variable = variables.length === 1 ? variables[0] : null;
   // Un título escrito por el analista se respeta siempre, largo o corto. Solo cede al rótulo corto el que es el
@@ -69,6 +70,12 @@ export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase):
     if (rotulos[variable] || guardado) return tituloDePregunta(variable, guardado ?? "", rotulos);
     return { titulo: CATALOGO[bloque.tipo].nombre, completo: null };
   }
+  // Varias preguntas (D5): el enunciado que comparten las que el bloque guardó; sin él, el nombre de lo que el bloque
+  // es ("Brecha entre grupos", no "Mapa de calor").
+  if (variables.length > 1) {
+    const comun = enunciadoComun(variables.map((v) => enunciadoGuardado(bloque, v) ?? ""));
+    return { titulo: comun ?? nombreDelTipoDeBloque(bloque), completo: null };
+  }
   // Una fila reúne varias cifras: su título de partida no es el de la primera ("Casos").
   if (bloque.tipo === "fila_cifras") return { titulo: "Cifras clave", completo: null };
   // El mapa de cobertura y las áreas ordenadas muestran, de partida, el porcentaje de la muestra de cada área:
@@ -79,8 +86,37 @@ export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase):
   return { titulo: CATALOGO[bloque.tipo].nombre, completo: null };
 }
 
+/**
+ * El título que escribió el analista, o `null`. En un bloque de varias preguntas no cuenta el que es el enunciado de una
+ * de ellas: lo dejó el editor al pasar de una pregunta a varias (una brecha que se titulaba con su primera pregunta,
+ * D5). Es la regla de la galería (`editor/galeria/resumenes.ts`, `tituloDePartida`): el enunciado que el bloque guardó
+ * o, si no lo guardó, un texto con forma de enunciado.
+ */
+export function tituloPropioDelBloque(bloque: Pick<Bloque, "aspecto" | "consulta">): string | null {
+  const propio = textoDelAspecto(bloque.aspecto, "titulo");
+  const variables = bloque.consulta?.variables ?? [];
+  if (!propio || variables.length < 2) return propio;
+  const normal = (t: string) => t.replace(/\s+/g, " ").trim();
+  const dePartida = variables.some((v) => {
+    const guardado = enunciadoGuardado(bloque as Bloque, v);
+    return guardado == null ? esEnunciado(propio) : normal(guardado) === normal(propio);
+  });
+  return dePartida ? null : propio;
+}
+
 export function tituloDelBloque(bloque: Bloque, rotulos: RotulosDeBase): string {
   return tituloCompletoDelBloque(bloque, rotulos).titulo;
+}
+
+/**
+ * Formato del bloque con el orden de partida de su pregunta (D12): una pregunta nominal de más de 8 opciones va de
+ * mayor a menor si el bloque no guarda otro orden. La lista sale del contexto (la fuente en la app, el índice en el
+ * paquete publicado), así que la app y el tablero publicado ordenan igual.
+ */
+export function formatoDelBloque(bloque: Pick<Bloque, "aspecto" | "consulta">, contexto: Pick<ContextoDeBloque, "listas">): FormatoDeBloque {
+  const variables = bloque.consulta?.variables ?? [];
+  const lista = variables.length === 1 ? contexto.listas?.[variables[0]] : undefined;
+  return leerFormato(bloque.aspecto, ordenDePartida(lista));
 }
 
 /** Opción que muestra una cifra destacada (`aspecto.codigo`). Elegir una celda por su código no calcula nada. */
@@ -216,7 +252,7 @@ function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: B
 export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, tituloDePartida = null, flotante, children }: BloqueMarcoProps) {
   const idTitulo = useId();
   const delDocumento = tituloCompletoDelBloque(bloque, contexto.rotulos);
-  const sinNombrePropio = !textoDelAspecto(bloque.aspecto, "titulo") && (bloque.consulta?.variables ?? []).length !== 1;
+  const sinNombrePropio = !tituloPropioDelBloque(bloque) && (bloque.consulta?.variables ?? []).length !== 1;
   const { titulo, completo } = tituloDePartida && sinNombrePropio ? { titulo: tituloDePartida, completo: null } : delDocumento;
   const subtitulo = textoDelAspecto(bloque.aspecto, "subtitulo");
   const corte = corteDesdeContexto(bloque, contexto);

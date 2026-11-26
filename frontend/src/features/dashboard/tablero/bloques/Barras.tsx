@@ -27,7 +27,7 @@ import { codigoElegido } from "../modelo/corteDeBloque";
 import { anchoDeDibujo, formatoCasos, formatoConteoYPorcentaje, formatoDiferencia, formatoPorcentaje } from "../modelo/formato";
 import { leerFormato, ordenarCeldas, tonoCondicional, type FormatoDeBloque } from "../modelo/formatoBloque";
 import type { Bloque, Celda, Resultado } from "../modelo/tipos";
-import { BloqueMarco, enteroDelAspecto, segunCarga } from "./BloqueMarco";
+import { BloqueMarco, enteroDelAspecto, formatoDelBloque, segunCarga } from "./BloqueMarco";
 import {
   avisoDeConteos,
   causaCortaDeFila,
@@ -283,7 +283,7 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
   const r = carga.estado === "listo" ? carga.resultado : null;
   const situacion = situacionDelResultado(r);
   const aviso = r && situacion === "conteos" ? avisoDeConteos(r) : null;
-  const formato = leerFormato(bloque.aspecto);
+  const formato = formatoDelBloque(bloque, contexto);
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar, formato.decimales);
   const comparar = !!r && comparaConTotal(!!bloque.consulta?.comparar_total, r.corte);
   const filasPie = r && situacion !== "sin_cifra" ? filasDeBarras(bloque, r, situacion, formato) : [];

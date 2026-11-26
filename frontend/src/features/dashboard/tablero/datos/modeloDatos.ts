@@ -22,12 +22,15 @@ export type GrupoDePreguntas = { id: string; seccion: string; preguntas: Variabl
 
 const sinTildes = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+/** Nombre del grupo de las preguntas que no están en ninguna sección del cuestionario (D6). */
+export const PREGUNTAS_SIN_SECCION = "Preguntas sin sección";
+
 /** Preguntas por sección del cuestionario, en el orden de la fuente, filtradas por la búsqueda. */
 export function preguntasPorSeccion(fuente: FuenteDelTablero, tablero: Pick<CapasDeBase, "rotulos">, busqueda: string): GrupoDePreguntas[] {
   const q = sinTildes(busqueda.trim());
   const grupos = new Map<string, GrupoDePreguntas>();
   for (const v of fuente.variables) {
-    const seccion = v.seccion_raiz?.etiqueta ?? "Sin sección";
+    const seccion = v.seccion_raiz?.etiqueta?.trim() || PREGUNTAS_SIN_SECCION;
     const texto = sinTildes([v.etiqueta, tablero.rotulos[v.variable] ?? "", seccion, NOMBRE_TIPO[v.tipo]].join(" "));
     if (q && !texto.includes(q)) continue;
     const id = v.seccion_raiz?.id ?? "";

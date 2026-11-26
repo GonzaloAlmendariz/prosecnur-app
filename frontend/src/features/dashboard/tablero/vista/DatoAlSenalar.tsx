@@ -19,6 +19,9 @@ const BORDE = 6;
 export function ProveedorDelSenalar({ activo, sala, minimo, children }: { activo: boolean; sala: HTMLElement | null; minimo: MinimoCasos; children: ReactNode }) {
   const [senalado, setSenalado] = useState<Senalado | null>(null);
   const puntero = useRef<{ x: number; y: number; teclado: boolean }>({ x: 0, y: 0, teclado: false });
+  // Sin una posición del puntero ni una marca con el foco del teclado, el dato no tiene dónde ir: no se muestra (D10, el
+  // dato quedaba fijo en la esquina de la sala al pasar los controles a la esfera).
+  const [conLugar, setConLugar] = useState(false);
   const senaladoRef = useRef(senalado);
   senaladoRef.current = senalado;
   const caja = useRef<HTMLDivElement | null>(null);
@@ -45,23 +48,35 @@ export function ProveedorDelSenalar({ activo, sala, minimo, children }: { activo
     const mover = (e: PointerEvent) => {
       if (e.pointerType === "touch") return;
       puntero.current = { x: e.clientX, y: e.clientY, teclado: false };
+      setConLugar(true);
       if (caja.current && senaladoRef.current) colocar();
     };
     const tecla = () => {
       puntero.current = { ...puntero.current, teclado: true };
+      setConLugar(true);
     };
+    // Tocar fuera de una marca (un control de la sala, la esfera) cierra el dato: la marca que lo abrió pudo irse sin
+    // avisar al salir.
+    const tocar = (e: PointerEvent) => {
+      if (!(e.target instanceof Element) || !e.target.closest('[data-marca="si"]')) setSenalado(null);
+    };
+    const salir = () => setSenalado(null);
     window.addEventListener("pointermove", mover, true);
     window.addEventListener("keydown", tecla, true);
+    window.addEventListener("pointerdown", tocar, true);
+    window.addEventListener("blur", salir);
     return () => {
       window.removeEventListener("pointermove", mover, true);
       window.removeEventListener("keydown", tecla, true);
+      window.removeEventListener("pointerdown", tocar, true);
+      window.removeEventListener("blur", salir);
     };
   }, []);
   const senalar = useCallback((s: Senalado | null) => setSenalado(s), []);
   useEffect(() => {
     if (!activo) setSenalado(null);
   }, [activo]);
-  const dato = activo && senalado ? datoSenalado(senalado, minimo) : null;
+  const dato = activo && senalado && conLugar ? datoSenalado(senalado, minimo) : null;
   useLayoutEffect(() => {
     if (dato) colocar();
   });

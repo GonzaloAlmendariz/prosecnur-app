@@ -145,6 +145,15 @@ export function resumenDe(bloque: { consulta: { brecha?: true; salto?: unknown; 
   return q.brecha === true ? "brecha" : null;
 }
 
+/**
+ * Nombre de lo que el bloque es: el del gráfico de resumen si lo es ("Brecha entre grupos" y no "Mapa de calor", que es
+ * el tipo con que se guarda) o el de su tipo.
+ */
+export function nombreDelTipoDeBloque(bloque: { tipo: TipoBloque; consulta: Parameters<typeof resumenDe>[0]["consulta"] }): string {
+  const r = resumenDe(bloque);
+  return r ? CATALOGO_DE_RESUMENES[r].nombre : CATALOGO[bloque.tipo].nombre;
+}
+
 /** Ancho y alto dentro de los mínimos del tipo y de la rejilla. */
 export function tamanoPermitido(tipo: TipoBloque, ancho: number, alto: number): { ancho: number; alto: number } {
   const e = CATALOGO[tipo];

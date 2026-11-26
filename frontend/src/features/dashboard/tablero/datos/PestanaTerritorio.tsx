@@ -20,7 +20,7 @@ import { LoadingBlock } from "../../../../components/States";
 import { Map as IconoMapa, MapPin, X } from "../../../../vendor/lucide-react";
 import { causaDelMapa, pedirGeo } from "../estado/geoDelTablero";
 import { useTableroStore } from "../estado/useTableroStore";
-import { causaSinArea, DIGITOS_DEL_NIVEL, NOMBRE_DEL_NIVEL, ubigeoValido, type GeoDelTablero } from "../modelo/geo";
+import { causaSinArea, DIGITOS_DEL_NIVEL, NOMBRE_DEL_NIVEL, nivelPorOpciones, nombreDeLugar, ubigeoValido, type GeoDelTablero } from "../modelo/geo";
 import { declararTerritorio, emparejarArea } from "../modelo/operaciones";
 import { NIVELES_TERRITORIO, type FuenteDelTablero, type NivelTerritorio, type Tablero, type VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
@@ -66,7 +66,7 @@ function textoDeEstado(
   const par = t?.emparejadas.find((e) => e.codigo === codigo);
   if (par && par.ubigeo === guardado) {
     const area = carga.geo.areas.find((a) => a.ubigeo === par.ubigeo);
-    const nombre = area ? `Área: ${area.nombre}` : "Con área";
+    const nombre = area ? `Área: ${nombreDeLugar(area.nombre)}` : "Con área";
     // Varias opciones con el mismo código: el motor suma sus casos en esa área.
     const juntas = t?.emparejadas.filter((e) => e.ubigeo === par.ubigeo).length ?? 1;
     return { texto: juntas > 1 ? `${nombre}. ${textoDeAreaCompartida(juntas)}` : nombre, tono: "bien" };
@@ -123,7 +123,12 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
             valor={terr?.variable}
             placeholder="Elegir la pregunta"
             opciones={opcionesDePreguntas(preguntas, capas.rotulos)}
-            alElegir={(v) => { setBorradores({}); editarDocumento((d) => declararTerritorio(d, base, v, capasDe(d, base).territorio?.nivel ?? "distrito")); }}
+            alElegir={(v) => {
+              setBorradores({});
+              // El nivel se propone por el número de opciones de la pregunta elegida (D8); el analista lo cambia.
+              const opciones = fuente.variables.find((x) => x.variable === v)?.opciones.length ?? 0;
+              editarDocumento((d) => declararTerritorio(d, base, v, nivelPorOpciones(opciones)));
+            }}
           />
           {/* El nivel del mapa aparece con la pregunta: apagado no dice nada. */}
           {terr ? (
@@ -179,7 +184,7 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
           </ul>
           {sugerencias.length ? (
             <datalist id="tablero-territorio-sugerencias">
-              {sugerencias.map((a) => <option key={a.ubigeo} value={a.ubigeo}>{a.nombre}</option>)}
+              {sugerencias.map((a) => <option key={a.ubigeo} value={a.ubigeo}>{nombreDeLugar(a.nombre)}</option>)}
             </datalist>
           ) : null}
           {carga.estado === "listo" && carga.geo.procedencia?.fuente ? (

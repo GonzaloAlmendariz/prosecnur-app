@@ -23,6 +23,17 @@ import { queSeCompara } from "../indicador";
 
 export const AVISO_BRECHA_NO_CALCULADA = "brecha_no_calculada";
 
+/**
+ * Título de partida de la brecha (D5): "<indicador> por <grupo>" ("De acuerdo por área"); con una sola pregunta, la
+ * pregunta por el grupo. `null` si falta uno de los dos: el bloque se llama "Brecha entre grupos".
+ */
+export function tituloDeLaBrecha(indicador: string | null, grupo: string | null): string | null {
+  const i = indicador?.trim();
+  const g = grupo?.trim();
+  if (!i || !g) return null;
+  return `${i} por ${g.charAt(0).toLocaleLowerCase("es")}${g.slice(1)}`;
+}
+
 export type GrupoDeLaBrecha = {
   codigo: string;
   etiqueta: string;

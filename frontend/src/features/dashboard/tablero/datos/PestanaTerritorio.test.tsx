@@ -63,7 +63,9 @@ describe("Datos > Territorio", () => {
     });
     await pintar();
     expect(host.textContent).toContain("1 de 2 con área");
-    expect(host.textContent).toContain("Área: ATE");
+    expect(host.textContent).toContain("Área: Ate");
+    expect(host.textContent).not.toContain("ATE");
+    expect(host.querySelector("datalist option")?.textContent).toBe("San Juan de Lurigancho");
     expect(host.textContent).toContain("Sin área: falta su código");
     expect(host.querySelectorAll("datalist option")).toHaveLength(1);
     const campo = host.querySelector<HTMLInputElement>("input[aria-label='Código del área de San Juan de Lurigancho']")!;

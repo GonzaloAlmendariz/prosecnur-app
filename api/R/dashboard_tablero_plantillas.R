@@ -241,10 +241,10 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
 }
 
 # Bloque Escala de una batería (frecuencia por pregunta, una parte por pregunta),
-# titulado con la nota que abre la batería si la tiene.
-.tablero_plantilla_bloque_escala <- function(vars, id, contexto = NA_character_) {
+# titulado con el nombre de su sección o de su batería (`.tablero_titulo_de_bateria`).
+.tablero_plantilla_bloque_escala <- function(vars, id, titulo = NA_character_) {
   .tablero_plantilla_bloque(id, "escala", list(ancho = 12L, alto = as.integer(min(12L, 2L + length(vars)))),
-                            list(medida = "frecuencia", variables = as.list(vars)), titulo = contexto)
+                            list(medida = "frecuencia", variables = as.list(vars)), titulo = titulo)
 }
 
 # ¿La pregunta de una opción tiene casos en la base? Sin casos, sus barras no
@@ -294,13 +294,18 @@ TABLERO_PLANTILLAS <- c("blanco", "panorama", "preguntas", "comparaciones", "per
     } else trimws(etiqueta)
     id_base <- .tablero_plantilla_id(if (nzchar(r)) r else "sin_seccion", usados)
     bloques <- list()
-    for (tramo in .tablero_plantilla_tramos(vars)) {
+    tramos <- .tablero_plantilla_tramos(vars)
+    # Cuántas baterías tiene cada sección: con una sola, la batería toma el nombre de la sección.
+    seccion_de <- function(tr) as.character(tr[[1]]$seccion$id %||% "")
+    baterias <- table(vapply(Filter(function(tr) length(tr) >= 2L, tramos), seccion_de, ""))
+    for (tramo in tramos) {
       if (length(tramo) >= 2L) {
+        titulo <- .tablero_titulo_de_bateria(tramo, as.integer(baterias[[seccion_de(tramo)]]))
         # Tope de partes de un bloque: una batería de más de 12 preguntas va en varios.
         trozos <- split(tramo, ceiling(seq_along(tramo) / TABLERO_MAX_PARTES))
         for (tz in trozos) {
           bloques[[length(bloques) + 1L]] <- if (length(tz) == 1L) .tablero_plantilla_bloque_de(fuente, tz[[1]], "") else
-            .tablero_plantilla_bloque_escala(vapply(tz, `[[`, "", "variable"), "", tz[[1]]$contexto %||% NA_character_)
+            .tablero_plantilla_bloque_escala(vapply(tz, `[[`, "", "variable"), "", titulo)
         }
       } else {
         b <- .tablero_plantilla_bloque_de(fuente, tramo[[1]], "")
