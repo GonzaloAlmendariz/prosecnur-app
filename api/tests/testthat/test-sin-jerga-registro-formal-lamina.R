@@ -69,7 +69,7 @@ test_that("tarjetas: la nota de la opción `todas` y la lámina de lectura van e
     bases = list(list(cruce = "Sexo", grupos = c("Hombre", "Mujer"), n = c(200, 200)),
                  list(cruce = "Nivel", grupos = c("Sexto", "Noveno"), n = c(150, 250))))
   tx <- .tarjetas_textos_lectura(lectura)
-  expect_identical(tx$metodo_ppt, paste0("Prueba de Rao-Scott por aula con corrección de Benjamini-Hochberg. ",
+  expect_identical(tx$metodo_ppt, paste0("Diferencias de al menos 10 puntos. Prueba de Rao-Scott por aula con corrección de Benjamini-Hochberg. ",
                                          "Se muestran hasta cuatro diferencias por gráfico y las demás están en las tablas de cruces."))
   visibles <- c(tx$frase_ppt, tx$metodo_ppt, tx$mayor, tx$menor, tx$nivel_1, tx$nivel_2, tx$rotulo_total, tx$rotulo_grupos,
                 stats::na.omit(tx$parrafos_word))

@@ -1,8 +1,9 @@
 source("setup-load-all.R")
 
 # La figura que explica las tarjetas de diferencias (coordinador, CCSS, 2026-11-25): una tarjeta de 99% y una de 95%,
-# cada una con su encabezado, y junto a la primera lo que dice cada fila (el total y la flecha hacia arriba y hacia
-# abajo). Se dibuja una vez con primitivas y sale igual en la lámina "Cómo leer las diferencias" y en el Word.
+# cada una con su encabezado. Se dibuja una vez con primitivas y sale igual en la lámina "Cómo leer las diferencias" y en
+# el Word. Desde el 2026-11-26 el encabezado dice el nivel de confianza y no la forma, las tarjetas van lado a lado en
+# las dos formas y lo que indican las flechas va en una fila debajo (test-como-leer-ejemplos.R cubre el gráfico de ejemplo).
 
 .lf_tarjeta <- function(fila, p, fragil) list(cruce = "area", fila = fila, total = mean(p), cifra_total = paste0(round(mean(p)), "%"),
   fragil = fragil, brecha = abs(diff(p)), grupos = data.frame(codigo = c("1", "2"), etiqueta = c("Economía y Finanzas", "CP, RR. II., Antropología y Sociología"),
@@ -24,8 +25,7 @@ source("setup-load-all.R")
     txt = function(s, l, t, w, h, size, color, bold = FALSE, align = "left", nombre = "", una_linea = FALSE)
       env$txt[[length(env$txt) + 1L]] <- list(s = s, l = ox + l * z, t = oy + t * z, size = size * z, nombre = nombre),
     tri = function(x, yc, dir, fragil, alto = 0.075)
-      env$tri[[length(env$tri) + 1L]] <- list(x = ox + x * z, y = oy + yc * z, dir = dir, fragil = fragil),
-    lin = function(x1, y1, x2, y2, color, pt = 0.75) env$lin[[length(env$lin) + 1L]] <- c(ox + x1 * z, oy + y1 * z, ox + x2 * z, oy + y2 * z))
+      env$tri[[length(env$tri) + 1L]] <- list(x = ox + x * z, y = oy + yc * z, dir = dir, fragil = fragil))
   list(env = env, mk = mk)
 }
 
@@ -33,7 +33,8 @@ test_that("la figura dibuja una tarjeta de 99% y una de 95%, cada una con su enc
   r <- .lf_registro()
   .tarjetas_lectura_figura(r$mk, .lf_lectura(), "horizontal")
   textos <- vapply(r$env$txt, `[[`, "", "s")
-  expect_true(all(c("Flecha llena y borde continuo", "99% de confianza", "Flecha solo con borde y borde punteado", "95% de confianza") %in% textos))
+  expect_true(all(c("Diferencia con 99% de confianza", "Diferencia con 95% de confianza") %in% textos))
+  expect_false(any(grepl("[Ff]lecha|[Bb]orde", textos)))
   # Cada tarjeta con el rótulo de su propio cruce (CCSS v7.37: la de 95% compara por sexo y decía "ÁREA").
   cruces <- vapply(Filter(function(x) identical(x$nombre, "tarjeta:cruce"), r$env$txt), `[[`, "", "s")
   expect_identical(cruces, c("ÁREA", "SEXO"))
@@ -46,33 +47,28 @@ test_that("la figura dibuja una tarjeta de 99% y una de 95%, cada una con su enc
   expect_true(all(c("up", "down") %in% tri$dir[tri$fragil]))
 })
 
-test_that("junto a la primera tarjeta, cada anotación queda a la altura de su fila y con su guía hasta el borde", {
+test_that("bajo las tarjetas, una fila dice lo que indica cada flecha; sin anotaciones ni guías junto a las filas", {
   r <- .lf_registro()
   M <- .tarjetas_lectura_figura(r$mk, .lf_lectura(), "horizontal")
-  anot <- Filter(function(x) identical(x$nombre, "lectura:anotacion"), r$env$txt)
-  expect_identical(vapply(anot, `[[`, "", "s"), c("Total de estudiantes", "Mayor que el resto", "Menor que el resto"))
-  caja <- M$tarjetas[[1]]$caja
-  fy <- .tarjetas_lectura_filas_y(M$tarjetas[[1]]$t, caja$w, "multiple")
-  # Cada anotación está a la izquierda de la tarjeta, en el orden de las filas.
-  expect_true(all(vapply(anot, `[[`, numeric(1), "l") < caja$l))
-  # En la forma vertical, la segunda tarjeta explica sus flechas sin repetir la nota del total.
-  rv <- .lf_registro(); .tarjetas_lectura_figura(rv$mk, .lf_lectura(), "vertical")
-  av <- vapply(Filter(function(x) identical(x$nombre, "lectura:anotacion"), rv$env$txt), `[[`, "", "s")
-  expect_identical(av, c("Total de estudiantes", "Mayor que el resto", "Menor que el resto", "Mayor que el resto", "Menor que el resto"))
-  ys <- vapply(anot, `[[`, numeric(1), "t")
-  expect_true(all(diff(ys) > 0))
-  expect_equal(ys + 0.09, caja$t + c(fy$total, fy$grupos), tolerance = 1e-9)
-  # Cada guía termina en el borde izquierdo de la tarjeta, a la altura de su fila.
-  fin <- vapply(r$env$lin, `[[`, numeric(1), 3)
-  expect_equal(fin, rep(caja$l - 0.02, 3), tolerance = 1e-9)
+  ley <- Filter(function(x) identical(x$nombre, "lectura:leyenda"), r$env$txt)
+  expect_identical(vapply(ley, `[[`, "", "s"), c("Mayor que el resto", "Menor que el resto"))
+  fin_tarjetas <- max(vapply(M$tarjetas, function(it) it$caja$t + it$caja$h, numeric(1)))
+  expect_true(all(vapply(ley, `[[`, numeric(1), "t") >= fin_tarjetas))
+  expect_length(Filter(function(x) identical(x$nombre, "lectura:anotacion"), r$env$txt), 0L)
+  # La flecha de la fila es llena (dice la dirección, no el nivel) y va antes de su texto.
+  n <- length(r$env$tri); fila <- r$env$tri[(n - 1L):n]
+  expect_identical(vapply(fila, `[[`, "", "dir"), c("up", "down"))
+  expect_false(any(vapply(fila, `[[`, logical(1), "fragil")))
+  expect_true(all(vapply(fila, `[[`, numeric(1), "x") < vapply(ley, `[[`, numeric(1), "l")))
 })
 
-test_that("las dos formas: lado a lado en la lámina, una debajo de la otra en el Word; sin ejemplo de 95%, una sola", {
+test_that("las tarjetas van lado a lado en la lámina y en el Word; sin ejemplo de 95%, una sola", {
   h <- .tarjetas_lectura_figura_medidas(.lf_lectura(), "horizontal")
   v <- .tarjetas_lectura_figura_medidas(.lf_lectura(), "vertical")
-  expect_gt(h$w, v$w); expect_gt(v$h, h$h)
-  expect_equal(h$tarjetas[[1]]$caja$t, h$tarjetas[[2]]$caja$t)
-  expect_gt(v$tarjetas[[2]]$caja$t, v$tarjetas[[1]]$caja$t + v$tarjetas[[1]]$caja$h)
+  for (m in list(h, v)) {
+    expect_equal(m$tarjetas[[1]]$caja$t, m$tarjetas[[2]]$caja$t)
+    expect_gte(m$tarjetas[[2]]$caja$l, m$tarjetas[[1]]$caja$l + m$tarjetas[[1]]$caja$w)
+  }
   uno <- .tarjetas_lectura_figura_medidas(.lf_lectura(con_95 = FALSE), "horizontal")
   expect_length(uno$tarjetas, 1L)
 })
@@ -86,7 +82,7 @@ test_that("el Word recibe la figura como imagen del ancho del texto y la lámina
   o <- .lam_laminas_tarjetas_lectura(doc, "Cómo leer las diferencias entre grupos", .lf_lectura(), "Graficos2", "Office Theme")
   f <- tempfile(fileext = ".pptx"); print(o$doc, target = f)
   xml <- paste(readLines(unz(f, "ppt/slides/slide1.xml"), warn = FALSE), collapse = "")
-  for (s in c("Flecha llena y borde continuo", "Flecha solo con borde y borde punteado", "Mayor que el resto", "Menor que el resto"))
+  for (s in c("Diferencia con 99% de confianza", "Diferencia con 95% de confianza", "Mayor que el resto", "Menor que el resto"))
     expect_match(xml, s, fixed = TRUE)
   expect_identical(lengths(regmatches(xml, gregexpr('name="tarjeta:9[59]"', xml))), 2L)
 })

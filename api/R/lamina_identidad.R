@@ -112,9 +112,10 @@
 
 #' Lámina «Top Two Box» del recetario
 #'
-#' Una barra de ejemplo de 8.9 in con sus cifras, la llave verde sobre los dos valores superiores con «Los dos valores
-#' superiores», y a la derecha la cifra del Top Two Box a 44 pt con su suma; la leyenda numerada debajo. El texto del
-#' motor por defecto se cambia por el del recetario; uno escrito por el analista se respeta.
+#' Una barra de ejemplo de 8.9 in con sus cifras, la llave verde sobre los dos valores superiores con "Los dos valores
+#' superiores", y a la derecha la columna Top Two Box como la de cualquier gráfico de escala: el rótulo, la cifra al cuerpo
+#' de las cifras de la barra y su suma; la leyenda numerada debajo. El texto del motor por defecto se cambia por el del
+#' recetario; uno escrito por el analista se respeta.
 #' @keywords internal
 .lam_laminas_top_two_box <- function(doc, slots, folio = NULL, ante = "Cómo leer este informe", layout = "Graficos",
                                      master = "Office Theme", por_lamina = function(doc) doc) {
@@ -138,7 +139,12 @@
   doc <- .lam_titulo(doc, titulo, ante = ante)
   lz <- .lam_lienzo()
   .lam_txt_tramos(lz, .lam_narrativa_tramos(texto), ml, yt + 0.05, W - ml - mr - 0.5, 0.9, 17, azul, nombre = "ttb:texto")
-  xb <- ml + 0.4; wb <- 8.9; yb <- 4.0; g <- 0.8
+  # La cifra del Top Two Box va como en la columna de cualquier gráfico de escala del informe (`.lam_etiqueta_box`): el
+  # rótulo sobre la fila, la cifra al cuerpo de las cifras de la barra y, debajo, la suma en el cuerpo de los casos. Iba
+  # a 44 pt, como una cifra de portada (coordinación de CCSS, 2026-11-26).
+  rot_box <- .lam_rotulo_box("Top Two Box"); pt_rot <- .std_pt("rotulo_top_two_box")
+  wcol <- max(.std_comp("escala", "columna_box"), .lam_ancho_tinta(rot_box, pt_rot, TRUE) + 0.25)
+  wb <- 8.9; yb <- 4.0; g <- 0.72; xb <- max(ml, (W - (wb + 0.2 + wcol)) / 2)   # la barra con su columna, centradas
   seg <- data.frame(ancho = v / sum(v), cifra = paste0(.pulso_fmt_half_up(v, 0), "%"), color = pal, dibujar = v > 0, stringsAsFactors = FALSE)
   .lam_barra_apilada(lz, xb, yb, wb, seg, g)
   x3 <- xb + wb * sum(v[seq_len(min(idx) - 1L)]) / sum(v); x4 <- xb + wb * sum(v[seq_len(max(idx))]) / sum(v)
@@ -149,10 +155,12 @@
            else if (max(idx) == k) "Los dos valores superiores" else if (min(idx) == 1L) "Los dos valores inferiores" else "Los valores que se suman"
   if (length(idx) > 2L) llave <- sub("dos ", "", llave, fixed = TRUE)
   .lam_txt(lz, llave, (x3 + x4) / 2 - 2, yb - 0.85, 4, 0.3, 12, verde, bold = TRUE, align = "center", nombre = "ttb:llave_rotulo")
-  xt <- xb + wb + 0.35; wt <- W - mr - xt
-  .lam_txt(lz, .lam_rotulo_box("Top Two Box"), xt, yb - 0.5, wt, 0.3, 13, verde, bold = TRUE, align = "center", nombre = "ttb:rotulo")
-  .lam_txt(lz, paste0(.pulso_fmt_half_up(sum(v[idx]), 0), "%"), xt, yb - 0.12, wt, 0.75, 44, verde, bold = TRUE, align = "center", nombre = "ttb:cifra")
-  .lam_txt(lz, paste(paste0(.pulso_fmt_half_up(v[idx], 0), "%"), collapse = " + "), xt, yb + 0.7, wt, 0.32, 14, verde, align = "center", nombre = "ttb:suma")
+  xt <- xb + wb + 0.2
+  .lam_txt(lz, rot_box, xt, yb - 0.45, wcol, 0.26, pt_rot, verde, bold = TRUE, align = "center", nombre = "ttb:rotulo")
+  .lam_txt(lz, paste0(.pulso_fmt_half_up(sum(v[idx]), 0), "%"), xt, yb + (g - 0.32) / 2 - 0.1, wcol, 0.32, .std_pt("cifra"), verde, bold = TRUE,
+           align = "center", nombre = "ttb:cifra")
+  .lam_txt(lz, paste(paste0(.pulso_fmt_half_up(v[idx], 0), "%"), collapse = " + "), xt, yb + g / 2 + 0.06, wcol, 0.24, .std_pt("n"), verde,
+           align = "center", nombre = "ttb:suma")
   .lam_leyenda(lz, yb + g + 0.45, trimws(paste0(et, "  ", rot)), pal, centrar_en = xb + wb / 2)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:top_two_box")
   doc <- .lam_pie(doc, NULL, folio)

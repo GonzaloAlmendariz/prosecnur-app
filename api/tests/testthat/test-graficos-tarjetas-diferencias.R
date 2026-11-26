@@ -283,7 +283,8 @@ test_that("la lectura (PPT y Word) sale de la regla del estudio, en prosa y sin 
               opcion = .tarjetas_opcion(list(tarjetas_diferencias = list(publico = "estudiantes"))),
               bases = list(list(cruce = "Área", grupos = c("Economía y Finanzas", "Ciencias políticas y sociales"), n = c(224, 176))))
   tx <- .tarjetas_textos_lectura(lec)
-  expect_match(tx$frase_ppt, "al menos 10 puntos", fixed = TRUE)
+  expect_match(tx$frase_ppt, "Además del gráfico general", fixed = TRUE)
+  expect_match(tx$metodo_ppt, "al menos 10 puntos", fixed = TRUE)   # el umbral va con el método desde el 2026-11-26
   expect_match(tx$metodo_ppt, "Rao-Scott por aula", fixed = TRUE)
   expect_identical(tx$nivel_2, "95% de confianza")
   prosa <- paste(stats::na.omit(tx$parrafos_word), collapse = " ")
@@ -296,8 +297,9 @@ test_that("la lectura (PPT y Word) sale de la regla del estudio, en prosa y sin 
   xml <- paste(readLines(unz(f, "ppt/slides/slide1.xml"), warn = FALSE), collapse = "")
   expect_match(xml, "CÓMO LEER ESTE INFORME", fixed = TRUE)
   # Desde el 2026-11-25 la lámina lleva la figura de lectura (graficos_tarjetas_lectura_figura.R) en lugar de la
-  # diferencia en puntos: el encabezado del nivel y lo que dice cada fila.
-  expect_match(xml, "Flecha llena y borde continuo", fixed = TRUE)
+  # diferencia en puntos; desde el 2026-11-26 el encabezado dice el nivel de confianza, no la forma.
+  expect_match(xml, "Diferencia con 99% de confianza", fixed = TRUE)
+  expect_false(grepl("Flecha", xml, fixed = TRUE))
   expect_match(xml, "Mayor que el resto", fixed = TRUE)
   expect_false(grepl("DIFERENCIA ENTRE GRUPOS", xml, fixed = TRUE))
 })

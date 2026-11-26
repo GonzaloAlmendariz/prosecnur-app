@@ -31,25 +31,32 @@
 }
 
 #' Barra de ejemplo del Top Two Box o del Bottom Two Box con su llave, el nombre, la suma y cómo se forma (`g_box_explica`)
+#'
+#' La columna del box va como la de cualquier gráfico de escala del Word (`.word_g_escala`): el rótulo y la cifra en los
+#' cuerpos de `.WORD_ESCALA_PT`, con la suma debajo. La cifra iba a 24 pt, como una cifra de portada (coordinación de
+#' CCSS, 2026-11-26).
+#' @param rotulos Rótulos de la escala (3 a 5); por defecto, la de acuerdo de cuatro puntos numerada.
 #' @keywords internal
-.word_g_box_explica <- function(pct = c(5, 5, 35, 55), arriba = TRUE) {
-  navy <- .std_word("colores", "titulos")
-  rot <- c("1  Totalmente en desacuerdo", "2  En desacuerdo", "3  De acuerdo", "4  Totalmente de acuerdo")
+.word_g_box_explica <- function(pct = c(5, 5, 35, 55), arriba = TRUE, rotulos = NULL) {
+  navy <- .std_word("colores", "titulos"); k <- length(pct)
+  rot <- as.character(rotulos %||% c("1  Totalmente en desacuerdo", "2  En desacuerdo", "3  De acuerdo", "4  Totalmente de acuerdo"))
+  stopifnot(length(rot) == k, k >= 3L, k <= 5L)
+  pal <- unname(if (k == 5L) .std_paleta("likert_neutro") else if (k == 3L) .std_paleta("likert")[c(1, 3, 4)] else .std_paleta("likert")[seq_len(k)])
   x1 <- cumsum(pct); x0 <- x1 - pct; d <- data.frame(x0 = x0, x1 = x1, k = factor(rot, levels = rot), p = pct)
-  idx <- if (arriba) 3:4 else 1:2; col <- if (arriba) .WORD_TINTA$verde else .std_color("naranja_bottom_two_box"); nom <- if (arriba) "Top Two Box" else "Bottom Two Box"
+  idx <- if (arriba) (k - 1L):k else 1:2; col <- if (arriba) .WORD_TINTA$verde else .std_color("naranja_bottom_two_box"); nom <- if (arriba) "Top Two Box" else "Bottom Two Box"
   a <- x0[idx[1]]; b <- x1[idx[2]]; s <- sum(pct[idx])
   g <- ggplot2::ggplot(d) + ggplot2::geom_rect(ggplot2::aes(xmin = .data$x0, xmax = .data$x1 + 0.05, ymin = 0, ymax = 1, fill = .data$k)) +
-    ggplot2::scale_fill_manual(values = stats::setNames(unname(.std_paleta("likert"))[1:4], rot)) +
+    ggplot2::scale_fill_manual(values = stats::setNames(pal, rot)) +
     ggplot2::geom_text(ggplot2::aes(x = (.data$x0 + .data$x1) / 2, y = 0.5, label = paste0(.data$p, "%")), size = .word_pt(9.5), fontface = "bold",
                        colour = navy, family = "Arial") +
     ggplot2::annotate("segment", x = c(a, a, b, (a + b) / 2), xend = c(b, a, b, (a + b) / 2), y = rep(1.35, 4), yend = c(1.35, 1.2, 1.2, 1.5), colour = col, linewidth = 0.7) +
     ggplot2::annotate("text", x = if (arriba) (a + b) / 2 else a, y = 1.72, label = if (arriba) "Las dos respuestas de acuerdo" else "Las dos respuestas de desacuerdo",
                       hjust = if (arriba) 0.5 else 0, size = .word_pt(9), fontface = "bold", colour = col, family = "Arial") +
-    ggplot2::annotate("text", x = 121, y = 1.25, label = nom, size = .word_pt(9), fontface = "bold", colour = col, family = "Arial") +
-    ggplot2::annotate("text", x = 121, y = 0.55, label = paste0(s, "%"), size = .word_pt(24), fontface = "bold", colour = col, family = "Arial") +
-    ggplot2::annotate("text", x = 121, y = -0.05, label = paste0(pct[idx[1]], "% + ", pct[idx[2]], "%"), size = .word_pt(9), colour = col, family = "Arial") +
-    ggplot2::scale_x_continuous(limits = c(-2, 134), expand = c(0, 0)) + ggplot2::scale_y_continuous(limits = c(-0.35, 2.0)) +
-    .word_tema() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = 1))
+    ggplot2::annotate("text", x = 113, y = 1.3, label = .lam_rotulo_box(nom), size = .word_pt(.WORD_ESCALA_PT$box_rotulo), fontface = "bold", colour = col, family = "Arial") +
+    ggplot2::annotate("text", x = 113, y = 0.66, label = paste0(s, "%"), size = .word_pt(.WORD_ESCALA_PT$box_cifra), fontface = "bold", colour = col, family = "Arial") +
+    ggplot2::annotate("text", x = 113, y = 0.26, label = paste0(pct[idx[1]], "% + ", pct[idx[2]], "%"), size = .word_pt(.WORD_ESCALA_PT$cifra_chica), colour = col, family = "Arial") +
+    ggplot2::scale_x_continuous(limits = c(-2, 126), expand = c(0, 0)) + ggplot2::scale_y_continuous(limits = c(-0.35, 2.0)) +
+    .word_tema() + ggplot2::guides(fill = ggplot2::guide_legend(nrow = if (k > 4L) 2L else 1L, byrow = TRUE))
   attr(g, "alto") <- 1.9 - 0.22; g
 }
 
