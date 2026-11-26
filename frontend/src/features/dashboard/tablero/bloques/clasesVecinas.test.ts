@@ -32,4 +32,11 @@ describe("M11: clases vecinas con el mismo rótulo", () => {
   it("sin coincidencias, los decimales de siempre", () => {
     expect(clasesDelMapa([0.1, 0.5, 0.9]).map((c) => textoDeClase(c, false, false))).toEqual([`10.0${E}%`, `50.0${E}%`, `90.0${E}%`]);
   });
+
+  it("un tramo cuyos extremos se escriben igual con un decimal lleva una sola cifra", () => {
+    const clases = clasesDelMapa([0.3235, 0.3237, 0.3236, 0.5, 0.52, 0.9], 3);
+    const tramo = clases.find((c) => c.desde === 0.3235 && c.hasta === 0.3237);
+    expect(tramo).toBeDefined();
+    expect(textoDeClase(tramo!, false, false)).toBe(`32.4${E}%`);
+  });
 });

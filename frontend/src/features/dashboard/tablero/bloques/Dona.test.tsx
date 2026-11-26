@@ -79,4 +79,15 @@ describe("la dona en foco se dibuja igual llegue como llegue", () => {
     expect(cifrasAlrededor(["c:1", "c:2", "c:3"], new Set(["c:1", "c:2"]))).toBe(false);
     expect(cifrasAlrededor(["c:1"], new Set(["c:1"]))).toBe(false);
   });
+
+  it("en foco, la cifra del centro no se repite en la llamada de su porción", () => {
+    const en = (resaltado: { variable: string; codigo: string } | null) =>
+      act(() => raiz.render(<Dona bloque={bloqueDePrueba("dona", { variables: ["P1"] })} carga={{ estado: "listo", resultado: DOS }} contexto={contextoDePrueba()} resaltado={resaltado} />));
+    en(null);
+    expect(llamadas()).toHaveLength(2);
+    en({ variable: "P1", codigo: "2" });
+    const centro = host.querySelector(".tb-dona-centro b")?.textContent;
+    expect(llamadas()).toHaveLength(1);
+    expect(llamadas()).not.toContain(centro);
+  });
 });

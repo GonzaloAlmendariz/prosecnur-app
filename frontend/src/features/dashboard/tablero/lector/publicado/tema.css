@@ -54,3 +54,16 @@
 [data-tb-tema="oscuro"] .tb-tramo-cifra,
 [data-tb-tema="oscuro"] .tb-tramo-cifra.is-claro { color: var(--pulso-data-seq-5); }
 [data-tb-tema="oscuro"] .tb-seg.is-claro { color: var(--tb-superficie); }
+
+/* El logo del estudio se sube para fondo claro: en este tema va sobre una placa clara, la tinta más clara de los
+   datos, para que no se pierda en el fondo. Vale en la cabecera y en la lámina; sin colores propios. */
+[data-tb-tema="oscuro"] :is(.tb-env-logos img, .tb-lam-logo img) {
+  box-sizing: border-box;
+  padding: var(--pulso-space-1) var(--pulso-space-2);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-data-seq-0);
+}
+[data-tb-tema="oscuro"] .tb-lam-logo img {
+  padding: calc(4 * var(--lam-u)) calc(8 * var(--lam-u));
+  border-radius: calc(8 * var(--lam-u));
+}

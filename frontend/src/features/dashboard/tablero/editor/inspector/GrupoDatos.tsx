@@ -30,7 +30,7 @@ import { BateriaPorBase } from "./BateriaPorBase";
 import { LineaPorNivel } from "./LineaPorNivel";
 import { CAPACIDAD_DE_RESUMENES } from "../../modelo/capacidadDeTipos";
 import { DatosSinCifras, FraseDelHallazgo } from "./DatosSinCifras";
-import { bloqueConPreguntaQuitada, bloqueConPreguntaSumada, consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque, preguntasParaSumar } from "./modeloInspector";
+import { bloqueConPreguntaQuitada, bloqueConPreguntaSumada, conEnunciado, consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque, preguntasParaSumar } from "./modeloInspector";
 import { Casilla } from "./Casilla";
 import { Estantes } from "./Estantes";
 import { TipoDeGrafico } from "./TipoDeGrafico";
@@ -116,7 +116,7 @@ function PreguntaUnica({ bloque, tablero, fuente, carga, contexto }: GrupoDatosP
   const elegir = (nombre: string) => {
     const v = fuente.get(nombre);
     if (!v) return;
-    parcharBloque(bloque.id, { consulta: consultaConPregunta(bloque, v), aspecto: conAspecto(bloque.aspecto, "titulo", v.etiqueta) });
+    parcharBloque(bloque.id, { consulta: consultaConPregunta(bloque, v), aspecto: conAspecto(conEnunciado(bloque.aspecto, v), "titulo", v.etiqueta) });
   };
   return (
     <Casilla

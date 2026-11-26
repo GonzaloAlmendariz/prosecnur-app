@@ -40,13 +40,16 @@ export type ClaseDelMapa = {
 const DECIMALES_DE_PARTIDA = { porcentaje: 1, promedio: 2 } as const;
 const TOPE_DE_DECIMALES = 4;
 
-/** Los menos decimales (desde `desde`) con que todas las clases y los extremos de cada rango se escriben distinto. */
+/**
+ * Los menos decimales (desde `desde`) con que las clases se escriben distinto entre sí. Un rango cuyos extremos se
+ * escriben igual con esos decimales no pide más: se rotula con una sola cifra ("32.4 %", no "32.35 % a 32.37 %"), con
+ * los decimales de la lista del mismo bloque.
+ */
 function decimalesQueDistinguen(clases: readonly ClaseDelMapa[], escribir: (x: number, d: number) => string, desde: number): number {
   for (let d = desde; d < TOPE_DE_DECIMALES; d += 1) {
-    const textos = clases.map((c) => (c.desde === c.hasta ? escribir(c.hasta, d) : `${escribir(c.desde, d)}|${escribir(c.hasta, d)}`));
-    const extremos = clases.every((c) => c.desde === c.hasta || escribir(c.desde, d) !== escribir(c.hasta, d));
+    const textos = clases.map((c) => (c.desde === c.hasta || escribir(c.desde, d) === escribir(c.hasta, d) ? escribir(c.hasta, d) : `${escribir(c.desde, d)}|${escribir(c.hasta, d)}`));
     const vecinas = clases.every((c, i) => i === 0 || escribir(clases[i - 1].hasta, d) !== escribir(c.desde, d) || clases[i - 1].hasta === c.desde);
-    if (extremos && vecinas && new Set(textos).size === textos.length) return d;
+    if (vecinas && new Set(textos).size === textos.length) return d;
   }
   return TOPE_DE_DECIMALES;
 }
@@ -236,5 +239,6 @@ export function textoDeClase(c: ClaseDelMapa, casos: boolean, promedio: boolean,
   const d = c.decimales ?? DECIMALES_DE_PARTIDA;
   const f = (x: number) => (casos ? formatoEntero(x) : promedio ? formatoDecimal(x, d.promedio) : formatoPorcentaje(x, d.porcentaje));
   if (casos) return c.abierta ? `${f(c.desde)} o más casos` : c.desde === c.hasta ? formatoCasos(c.hasta) : `${f(c.desde)} a ${formatoCasos(c.hasta)}`;
-  return c.desde === c.hasta ? f(c.hasta) : `${f(c.desde)} a ${f(c.hasta)}`;
+  // Con los decimales del rótulo, un rango cuyos extremos se escriben igual lleva una sola cifra.
+  return c.desde === c.hasta || f(c.desde) === f(c.hasta) ? f(c.hasta) : `${f(c.desde)} a ${f(c.hasta)}`;
 }

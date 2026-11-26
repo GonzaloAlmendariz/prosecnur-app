@@ -142,14 +142,14 @@ describe("Cifra", () => {
 
   it("el título es el rótulo del documento o el enunciado completo, nunca un recorte ni el nombre interno (QA E1, hallazgo 4)", () => {
     const r = resultadoDePrueba("frecuencia", 1283, [["1", "Sí", 0.0288, 37, "publicable"]]);
-    pintar(bloqueDePrueba("cifra", { variables: ["E5_unhcr"] }, { titulo: "¿Sabe qué es ACNUR?", codigo: "1" }), { estado: "listo", resultado: r });
+    pintar(bloqueDePrueba("cifra", { variables: ["E5_unhcr"] }, { titulo: "¿Sabe qué es ACNUR?", codigo: "1", enunciados: { E5_unhcr: "¿Sabe qué es ACNUR?" } }), { estado: "listo", resultado: r });
     const h3 = host.querySelector("h3");
     expect(h3?.textContent).toBe("¿Sabe qué es ACNUR?");
     expect(h3?.getAttribute("title")).toBe("¿Sabe qué es ACNUR?");
     act(() =>
       root.render(
         <Cifra
-          bloque={bloqueDePrueba("cifra", { variables: ["E5_unhcr"] }, { titulo: "¿Sabe qué es ACNUR?", codigo: "1" })}
+          bloque={bloqueDePrueba("cifra", { variables: ["E5_unhcr"] }, { titulo: "¿Sabe qué es ACNUR?", codigo: "1", enunciados: { E5_unhcr: "¿Sabe qué es ACNUR?" } })}
           carga={{ estado: "listo", resultado: r }}
           contexto={contextoDePrueba([], { E5_unhcr: "Conoce ACNUR" })}
           resaltado={null}

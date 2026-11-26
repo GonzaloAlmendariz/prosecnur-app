@@ -53,7 +53,14 @@ export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase):
   const propio = textoDelAspecto(bloque.aspecto, "titulo");
   const variables = bloque.consulta?.variables ?? [];
   const variable = variables.length === 1 ? variables[0] : null;
-  if (propio && !esEnunciado(propio)) return { titulo: propio, completo: null };
+  // Un título escrito por el analista se respeta siempre, largo o corto. Solo cede al rótulo corto el que es el
+  // enunciado de la pregunta que el editor puso de partida (el que el bloque guardó), o uno sin variable que lo explique.
+  const normal = (t: string) => t.replace(/\s+/g, " ").trim();
+  // Un bloque que no guardó el enunciado (anterior a este cambio) sigue con la regla de siempre: así ningún tablero
+  // ya armado cambia de título.
+  const guardado = variable ? enunciadoGuardado(bloque, variable) : undefined;
+  const deLaPregunta = !!propio && !!variable && esEnunciado(propio) && (guardado == null || normal(propio) === normal(guardado));
+  if (propio && !deLaPregunta) return { titulo: propio, completo: null };
   if (propio) return tituloDePregunta(variable, propio, rotulos);
   if (variable) {
     // Un bloque guardado antes de que el editor pusiera el enunciado de partida: el que el bloque guardó, y solo

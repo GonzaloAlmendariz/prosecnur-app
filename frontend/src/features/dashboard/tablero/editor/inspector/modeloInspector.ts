@@ -71,7 +71,8 @@ export function enunciadosDelBloque(b: Bloque, fuente: ReadonlyMap<string, Varia
   return out;
 }
 
-function conEnunciado(aspecto: ObjetoLibre, v: VariableDeFuente): ObjetoLibre {
+/** Guarda el enunciado de la pregunta en el aspecto: el título que coincide con él es el de partida, no uno propio. */
+export function conEnunciado(aspecto: ObjetoLibre, v: VariableDeFuente): ObjetoLibre {
   const previos = aspecto.enunciados;
   const base = previos && typeof previos === "object" && !Array.isArray(previos) ? previos : {};
   return v.etiqueta ? { ...aspecto, enunciados: { ...base, [v.variable]: v.etiqueta } } : aspecto;

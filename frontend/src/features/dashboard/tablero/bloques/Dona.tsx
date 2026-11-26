@@ -209,6 +209,8 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         // Se comparan por la clave de su opción: las celdas del cuadro pueden venir de otro objeto del mismo resultado.
         const conCifraAlrededor = new Set(llamadas.map((l) => l.clave));
         const claveEnFoco = enFoco ? claveDeViaje({ clave: "", celda: enFoco.celda }) : null;
+        // En foco, el centro dice la cifra de la porción: esa porción no la repite en su llamada ni en su guía.
+        const llamadasVisibles = llamadas.filter((l) => l.clave !== claveEnFoco);
         const atenuadaLlamada = (clave: string) => claveEnFoco !== null && clave !== claveEnFoco;
         const fila = (c: Celda, i: number, clase: string | null, indiceDeTono: number | null) => {
           const vacia = c.estado === "suprimida" || c.estado === "error";
@@ -287,11 +289,11 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                       />
                     ),
                   )}
-                  {llamadas.map((l) => (
+                  {llamadasVisibles.map((l) => (
                     <polyline key={l.clave} className={`tb-dona-guia${atenuadaLlamada(l.clave) ? " is-atenuado" : ""}`} points={l.guia.map(([x, y]) => `${x.toFixed(2)},${y.toFixed(2)}`).join(" ")} />
                   ))}
                 </svg>
-                {llamadas.map((l) => {
+                {llamadasVisibles.map((l) => {
                   const a = dibujados.find((x) => x.clave === l.clave);
                   return a ? (
                     <span
