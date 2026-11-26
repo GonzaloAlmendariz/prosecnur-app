@@ -39,6 +39,19 @@ describe("gráficos de resumen en Bloques de la biblioteca", () => {
     expect(preguntasDePartida("cobertura", variables)).toEqual([]);
   });
 
+  it("no ofrece como pregunta de partida la que tiene todos sus casos en una opción ni la que no tiene casos (QA de cierre, defecto 3)", () => {
+    // El consentimiento de una base limpia: todos dijeron que sí. La razón de no participar: nadie la respondió.
+    const consentimiento = { ...v("consiente", "unica", 2), categorias: [{ codigo: "1", etiqueta: "Sí", n: 1283, menos_del_minimo: false }, { codigo: "2", etiqueta: "No", n: 0, menos_del_minimo: true }] };
+    const razon = { ...v("razon", "unica", 3), categorias: cats(3).map((c) => ({ ...c, n: 0, menos_del_minimo: true })) };
+    const conVacias = [consentimiento, razon, ...variables];
+    for (const clave of ["brecha", "salto", "fortalezas", "lineas_nivel"] as const) {
+      const ofrecidas = preguntasDePartida(clave, conVacias).map((x) => x.variable);
+      expect(ofrecidas).not.toContain("consiente");
+      expect(ofrecidas).not.toContain("razon");
+    }
+    expect(preguntasDePartida("salto", conVacias).map((x) => x.variable)).toEqual(["ayuda", "sub", "sexo", "nivel"]);
+  });
+
   it("con la pregunta de partida, la galería dice si se puede armar o por qué no", () => {
     expect(opcionDePartida("brecha", entrada("brecha", "A1"))).toMatchObject({ estado: "disponible", pide: "grupo" });
     expect(opcionDePartida("salto", entrada("salto", "ayuda"))).toMatchObject({ estado: "disponible", pide: "salto" });

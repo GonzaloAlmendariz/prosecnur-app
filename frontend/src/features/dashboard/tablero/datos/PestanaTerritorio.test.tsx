@@ -81,6 +81,29 @@ describe("Datos > Territorio", () => {
     expect(useTableroStore.getState().documento?.territorio.default?.ambitos).toEqual([{ codigo: "ate", ubigeo: "150103" }, { codigo: "sjl", ubigeo: "150132" }]);
   });
 
+  it("al escribir los códigos el aviso del mapa anterior se va mientras se guarda y se vuelve a leer (QA de cierre, defecto 2)", async () => {
+    // Recién declarada la pregunta: ninguna opción tiene código y el motor no arma el mapa.
+    poner({ ...tableroVacio(), revision: 1, territorio: { default: { variable: "dist", nivel: "distrito", ambitos: [] } } });
+    geo.mockRejectedValue(new ErrorDeTerritorio("Ninguna categoría de 'dist' tiene un área que dibujar", "sin_cartografia", { motivo: "sin_cartografia", variable: "dist", ubigeos: [] }));
+    await pintar();
+    expect(host.textContent).toContain("No se puede armar el mapa.");
+    expect(host.textContent).toContain("Ninguna opción de la pregunta territorial tiene su código de área.");
+    expect(host.textContent).not.toContain("cartografía disponible");
+    const campo = (nombre: string) => host.querySelector<HTMLInputElement>(`input[aria-label='Código del área de ${nombre}']`)!;
+    const escribir = (nombre: string, v: string) => act(() => {
+      const fijar = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+      fijar?.call(campo(nombre), v);
+      campo(nombre).dispatchEvent(new Event("input", { bubbles: true }));
+    });
+    escribir("Ate", "150103");
+    escribir("San Juan de Lurigancho", "150132");
+    // El guardado no ha vuelto (el simulacro nunca responde): el aviso de antes ya no vale para lo escrito.
+    await pintar();
+    expect(host.textContent).toContain("2 de 2 con área");
+    expect(host.textContent).not.toContain("No se puede armar el mapa.");
+    expect(host.textContent).toContain("Calculando");
+  });
+
   it("dice por qué el motor no puede armar el mapa", () => {
     expect(causaDelMapa(new ErrorDeTerritorio("x", "ubigeo", { ubigeos: ["999999"] }))).toBe("Estos códigos no están en el catálogo del INEI para el nivel elegido: 999999.");
     expect(causaDelMapa(new ErrorDeTerritorio("x", "sin_cartografia", {}))).toBe("Ninguna opción tiene contorno en la cartografía disponible para este nivel.");

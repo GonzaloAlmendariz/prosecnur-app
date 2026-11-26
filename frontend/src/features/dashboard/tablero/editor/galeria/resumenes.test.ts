@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
 import { resumenDe } from "../../modelo/catalogo";
 import type { VariableDeFuente } from "../../modelo/tipos";
-import { bloqueConResumen, CAUSA_PUNTOS, ofertaDeResumenes, type EntradaDeResumenes } from "./resumenes";
+import { bloqueConResumen, CAUSA_PUNTOS, gruposDeBrecha, gruposDelCruce, nivelesDeLinea, ofertaDeResumenes, type EntradaDeResumenes } from "./resumenes";
 
 const cats = (n: number) => Array.from({ length: n }, (_, i) => ({ codigo: String(i + 1), etiqueta: `G${i + 1}`, n: 10, menos_del_minimo: false }));
 const v = (variable: string, tipo: VariableDeFuente["tipo"], grupos = 0, opciones = 2): VariableDeFuente => ({
@@ -41,6 +41,21 @@ describe("oferta de gráficos de resumen", () => {
     // Sin una pregunta de 2 a 4 grupos no hay brecha: los de 7 grupos no cuentan.
     const sinGrupos = { bloque: bloqueDePrueba("barras", { variables: ["ayuda"] }), variables: [v("ayuda", "unica"), v("distrito", "unica", 7), v("sub", "unica")], filtroDePagina: null };
     expect(por(sinGrupos).brecha.causa).toBe("El estudio no tiene una pregunta de 2 a 4 grupos.");
+  });
+
+  it("Comparar por y Niveles no ofrecen una pregunta con todos sus casos en una opción ni una sin casos (QA de cierre, defecto 3)", () => {
+    const consentimiento = { ...v("consiente", "unica", 2), categorias: [{ codigo: "1", etiqueta: "Sí", n: 1283, menos_del_minimo: false }, { codigo: "2", etiqueta: "No", n: 0, menos_del_minimo: true }] };
+    const razon = { ...v("razon", "unica", 3), categorias: cats(3).map((c) => ({ ...c, n: 0, menos_del_minimo: true })) };
+    const e: EntradaDeResumenes = { bloque: bloqueDePrueba("barras", { variables: ["ayuda"] }), variables: [consentimiento, razon, ...variables], filtroDePagina: null };
+    for (const lista of [gruposDeBrecha(e), gruposDelCruce(e), nivelesDeLinea(e)]) {
+      const ofrecidas = lista.map((x) => x.variable);
+      expect(ofrecidas).not.toContain("consiente");
+      expect(ofrecidas).not.toContain("razon");
+    }
+    expect(gruposDeBrecha(e).map((x) => x.variable)).toEqual(["sexo"]);
+    // Solo el consentimiento como pregunta de grupos: la brecha dice que no hay con qué partir.
+    const soloConsentimiento = { ...e, variables: [v("ayuda", "unica"), consentimiento] };
+    expect(por(soloConsentimiento).brecha.causa).toBe("El estudio no tiene una pregunta de 2 a 4 grupos.");
   });
 
   it("marca como elegido el resumen que el bloque ya es", () => {

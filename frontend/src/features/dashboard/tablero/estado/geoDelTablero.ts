@@ -13,13 +13,18 @@
 import { useEffect, useRef, useState } from "react";
 import { apiTableroGeo, ErrorDeTerritorio } from "../../../../api/dashboardTablero";
 import type { GeoDelTablero } from "../modelo/geo";
+import { causaDeTerritorio } from "./causaDeError";
 import type { Pagina, Tablero, Territorio } from "../modelo/tipos";
 
 const leidos = new Map<string, Promise<GeoDelTablero>>();
 
-/** Clave de un territorio guardado: cambia si cambia la pregunta, el nivel o alguna área. */
+/**
+ * Clave de un territorio: cambia si cambia la pregunta, el nivel o alguna área. No depende del orden de las áreas ni de
+ * sus campos, así que el documento que se edita y el que devolvió R se comparan por ella.
+ */
 export function claveDelTerritorio(territorio: Territorio): string {
-  return JSON.stringify(territorio);
+  const areas = territorio.ambitos.map((a) => `${a.codigo}=${a.ubigeo}`).sort();
+  return JSON.stringify([territorio.variable, territorio.nivel, areas]);
 }
 
 /** Contornos del territorio guardado. Dos pedidos con el mismo territorio comparten la lectura. */
@@ -43,15 +48,7 @@ export function olvidarGeo(): void {
 
 /** Lo que dice la pantalla cuando el motor no puede armar el mapa, por su motivo. */
 export function causaDelMapa(e: unknown): string {
-  if (e instanceof ErrorDeTerritorio) {
-    const lista = (k: string) => (Array.isArray(e.detalles[k]) ? (e.detalles[k] as unknown[]).map(String).join(", ") : "");
-    if (e.motivo === "variable") return "La pregunta territorial no está en la base del estudio.";
-    if (e.motivo === "codigo") return `Hay áreas para opciones que la pregunta no tiene: ${lista("codigos")}.`;
-    if (e.motivo === "ubigeo") return `Estos códigos no están en el catálogo del INEI para el nivel elegido: ${lista("ubigeos")}.`;
-    if (e.motivo === "sin_cartografia") return "Ninguna opción tiene contorno en la cartografía disponible para este nivel.";
-    if (e.motivo === "nivel") return "El nivel pedido no existe o es más fino que el declarado.";
-    return e.message;
-  }
+  if (e instanceof ErrorDeTerritorio) return causaDeTerritorio(e.motivo, e.detalles) ?? e.message;
   return e instanceof Error && e.message ? e.message : "No se pudo leer el mapa.";
 }
 

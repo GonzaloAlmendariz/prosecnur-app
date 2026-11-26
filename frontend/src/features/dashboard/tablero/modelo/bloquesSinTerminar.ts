@@ -8,7 +8,7 @@
  * Puro: sin React.
  */
 
-import { CATALOGO } from "./catalogo";
+import { CATALOGO, resumenDe } from "./catalogo";
 import type { Bloque, Pagina, Tablero, TipoBloque } from "./tipos";
 
 export type BloqueSinTerminar = { id: string; titulo: string; pagina: string; falta: string };
@@ -22,6 +22,10 @@ const texto = (v: unknown) => (typeof v === "string" && v.trim() !== "" ? v.trim
 
 function cifraElegida(bloque: Bloque): boolean {
   if (bloque.consulta?.medida === "promedio") return true;
+  // Los gráficos de resumen eligen su cifra sin `aspecto.codigo`: la línea por nivel por sus series (sin ninguna, la
+  // primera agrupación del motor) y la brecha por su indicador o, sin él, la primera agrupación (`brecha.ts`).
+  const resumen = resumenDe(bloque);
+  if (resumen === "lineas_nivel" || resumen === "brecha") return true;
   const c = bloque.aspecto.codigo;
   return texto(c) !== null || (typeof c === "number" && Number.isFinite(c));
 }
@@ -34,7 +38,9 @@ export function loQueFalta(bloque: Bloque): string | null {
   if (bloque.tipo === "corte") return texto(bloque.aspecto.variable) ? null : "Sin filtro";
   if (!CATALOGO[bloque.tipo].conConsulta) return null;
   if (bloque.tipo === "fila_cifras") return c && c.items.length ? null : "Sin cifras";
-  if (!c || (c.variables.length === 0 && c.items.length === 0 && c.medida !== "conteo")) return "Sin pregunta";
+  // Un bloque que compara bases (un panorama de varios públicos) lleva sus preguntas en cada base, no en `variables`.
+  const comparaBases = (c?.comparar_bases?.length ?? 0) > 0;
+  if (!c || (c.variables.length === 0 && c.items.length === 0 && c.medida !== "conteo" && !comparaBases)) return "Sin pregunta";
   if (CON_SEGMENTO.has(bloque.tipo) && !c.cruce) return bloque.tipo === "lineas" ? "Sin eje" : "Sin segmento";
   if (CON_CIFRA_ELEGIDA.has(bloque.tipo) && !cifraElegida(bloque)) return "Sin cifra elegida";
   return null;

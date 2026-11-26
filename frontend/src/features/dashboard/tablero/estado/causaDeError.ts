@@ -36,6 +36,24 @@ function detalleDe(error: unknown): { motivo: string | null; detalles: Record<st
   return { motivo, detalles };
 }
 
+const A_TERRITORIO: EnlaceDeCausa = { texto: "Ir a Datos", href: "/tablero?seccion=datos&pestana=territorio" };
+
+/**
+ * Por qué el motor no arma el mapa (`E_TABLERO_TERRITORIO`, `dashboard_tablero_geo.R`), por su motivo. La dicen igual
+ * Datos > Territorio (`causaDelMapa`) y los bloques de mapa y de áreas. `null` con un motivo que no se conoce.
+ */
+export function causaDeTerritorio(motivo: string | null, detalles: Record<string, unknown>): string | null {
+  const lista = (k: string) => (Array.isArray(detalles[k]) ? (detalles[k] as unknown[]).map(String) : null);
+  if (motivo === "sin_territorio") return "El estudio no declara su pregunta territorial.";
+  if (motivo === "variable") return "La pregunta territorial no está en la base del estudio.";
+  if (motivo === "codigo") return `Hay áreas para opciones que la pregunta no tiene: ${(lista("codigos") ?? []).join(", ")}.`;
+  if (motivo === "ubigeo") return `Estos códigos no están en el catálogo del INEI para el nivel elegido: ${(lista("ubigeos") ?? []).join(", ")}.`;
+  // Sin ningún código declarado el motor dice lo mismo que sin contornos: lo distingue la lista vacía de códigos.
+  if (motivo === "sin_cartografia") return lista("ubigeos")?.length === 0 ? "Ninguna opción de la pregunta territorial tiene su código de área." : "Ninguna opción tiene contorno en la cartografía disponible para este nivel.";
+  if (motivo === "nivel") return "El nivel pedido no existe o es más fino que el declarado.";
+  return null;
+}
+
 const texto = (x: unknown): string | null => (typeof x === "string" && x.trim() ? x : Array.isArray(x) && typeof x[0] === "string" ? x[0] : null);
 
 /**
@@ -96,6 +114,10 @@ export function causaEnLlano(error: unknown, rotulo: (variable: string) => strin
         enlace: A_AGRUPACIONES,
       };
     }
+  }
+  if (codigo === "E_TABLERO_TERRITORIO") {
+    const { motivo, detalles } = detalleDe(error);
+    return { mensaje: causaDeTerritorio(motivo, detalles) ?? "El mapa no se puede armar con la pregunta territorial declarada.", enlace: A_TERRITORIO };
   }
   if (codigo === "E_TABLERO_CORTE") return { mensaje: "Esta cifra sumaría más de dos preguntas entre filtros y cruce." };
   if (codigo === "E_TABLERO_MEDIDA" && /promedio|escala/.test(texto)) {

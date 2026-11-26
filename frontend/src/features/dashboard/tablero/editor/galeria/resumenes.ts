@@ -25,6 +25,7 @@
 
 import { enunciadoGuardado } from "../../bloques/partes";
 import { CAPACIDAD_DE_RESUMENES } from "../../modelo/capacidadDeTipos";
+import { variableDaGrupos } from "../../modelo/consultasEnVivo";
 import { esEnunciado } from "../../modelo/rotulos";
 import { CATALOGO_DE_RESUMENES, resumenDe } from "../../modelo/catalogo";
 import { BRECHA_GRUPOS, EXTREMOS_N, PANORAMA_REFERENCIA, type Bloque, type Filtro, type ObjetoLibre, type TipoBloque, type VariableDeFuente } from "../../modelo/tipos";
@@ -88,19 +89,25 @@ function primeraDe(e: EntradaDeResumenes): VariableDeFuente | null {
   return v ? (e.variables.find((x) => x.variable === v) ?? null) : null;
 }
 
-/** Las preguntas que definen los grupos de una brecha: con 2 a 4 categorías y que el bloque admite como segmento. */
+/**
+ * Las preguntas que definen los grupos de una brecha: con 2 a 4 categorías, con casos en al menos dos (`variableDaGrupos`,
+ * la regla de "Comparar por" en vivo) y que el bloque admite como segmento.
+ */
 export function gruposDeBrecha(e: EntradaDeResumenes): VariableDeFuente[] {
   const b = e.bloque;
-  return preguntasConCategorias(e.variables).filter(
+  return preguntasConGrupos(e.variables).filter(
     (v) => v.categorias.length >= BRECHA_GRUPOS.minimo && v.categorias.length <= BRECHA_GRUPOS.maximo && segmentoPosible(b as Bloque, e.filtroDePagina, v.variable).ok,
   );
 }
+
+/** Las preguntas con categorías que parten la base en dos grupos o más: sin la que tiene todos sus casos en una opción. */
+const preguntasConGrupos = (variables: readonly VariableDeFuente[]): VariableDeFuente[] => preguntasConCategorias(variables).filter(variableDaGrupos);
 
 const NIVELES_DE_LINEA = { minimo: CAPACIDAD_DE_RESUMENES.lineas_nivel.topes.grupos?.minimo ?? 2, maximo: CAPACIDAD_DE_RESUMENES.lineas_nivel.topes.grupos?.maximo ?? 12 };
 
 /** Las preguntas que pueden partir el bloque en grupos (Barras agrupadas, Multiapiladas). */
 export function gruposDelCruce(e: EntradaDeResumenes): VariableDeFuente[] {
-  return preguntasConCategorias(e.variables).filter((v) => segmentoPosible(e.bloque as Bloque, e.filtroDePagina, v.variable).ok);
+  return preguntasConGrupos(e.variables).filter((v) => segmentoPosible(e.bloque as Bloque, e.filtroDePagina, v.variable).ok);
 }
 
 /**
@@ -109,7 +116,7 @@ export function gruposDelCruce(e: EntradaDeResumenes): VariableDeFuente[] {
  * falso en muchos estudios) y el motor ordena las columnas como el instrumento.
  */
 export function nivelesDeLinea(e: EntradaDeResumenes): VariableDeFuente[] {
-  return preguntasConCategorias(e.variables).filter(
+  return preguntasConGrupos(e.variables).filter(
     (v) =>
       v.categorias.length >= NIVELES_DE_LINEA.minimo &&
       v.categorias.length <= NIVELES_DE_LINEA.maximo &&

@@ -143,6 +143,105 @@ export function rotuloDelPunto(etiqueta: string, valor: number, mediana: number 
   };
 }
 
+/** Medidas en px de la franja de un público y del rótulo de un punto, tomadas del dibujo. */
+export type MedidasDelRotulo = {
+  /** Ancho y alto de la franja: los puntos van de 0 a `ancho` y su altura sale de `dy` sobre `alto`. */
+  ancho: number;
+  alto: number;
+  /** Diámetro del punto. */
+  punto: number;
+  /** Ancho de la pregunta entera, de la cifra con sus dos puntos y del relleno horizontal del rótulo. */
+  pregunta: number;
+  cifra: number;
+  relleno: number;
+  /** Alto del rótulo. */
+  altoRotulo: number;
+};
+
+export type LadoDelRotulo = "izquierda" | "derecha" | "arriba" | "abajo";
+
+/** Dónde va el rótulo: su esquina de arriba a la izquierda respecto del centro del punto, su ancho y si cabe la pregunta. */
+export type UbicacionDelRotulo = { lado: LadoDelRotulo; x: number; y: number; ancho: number; entera: boolean };
+
+/** Lo que el punto ocupa de alto en la franja: `.tb-panorama-punto`, `top: calc(50% + dy * 62%)`. */
+const ALTURA_DEL_DESPLAZAMIENTO = 0.62;
+/** Separación entre el punto y su rótulo, y aire alrededor de otro punto. */
+const SEPARACION = 6;
+const AIRE = 2;
+/** Lo mínimo que se deja de la pregunta cuando se acorta (unas letras y sus puntos suspensivos). */
+const PREGUNTA_MINIMA = 40;
+
+/**
+ * Dónde va el rótulo de un punto (`.tb-panorama-punto-rot`) con las medidas reales de la franja: nunca pasa su borde, la
+ * cifra va siempre entera y no tapa otro punto. Cada lugar (a un lado, encima o debajo) tiene el ancho libre entre los
+ * puntos que quedan a su altura y el borde. Gana, en orden: la pregunta entera hacia el lado libre (`rotuloDelPunto`, sin
+ * cruzar la mediana), entera encima o debajo, entera cruzando la mediana y, al final, la que deja ver más de la pregunta.
+ * Encima o debajo fuera de la franja pisa la fila vecina o el eje: solo si no queda otro lugar. Geometría del dibujo.
+ */
+export function ubicarRotulo(i: number, puntos: readonly { valor: number; dy: number }[], mediana: number | null, m: MedidasDelRotulo): UbicacionDelRotulo {
+  const W = Math.max(0, m.ancho);
+  const H = Math.max(0, m.alto);
+  const r = m.punto / 2;
+  const h = m.altoRotulo;
+  const centro = (p: { valor: number; dy: number }) => ({ cx: (Math.max(0, Math.min(100, p.valor)) / 100) * W, cy: H * (0.5 + p.dy * ALTURA_DEL_DESPLAZAMIENTO) });
+  const yo = centro(puntos[i] ?? { valor: 0, dy: 0 });
+  const otros = puntos.filter((_, j) => j !== i).map(centro);
+  const completo = m.pregunta + m.cifra + m.relleno;
+  const minimo = Math.min(completo, m.cifra + m.relleno + Math.min(m.pregunta, PREGUNTA_MINIMA));
+  const xMediana = mediana === null ? null : (Math.max(0, Math.min(100, mediana)) / 100) * W;
+  const preferido = rotuloDelPunto("", puntos[i]?.valor ?? 0, mediana).lado;
+  const lados: ("izquierda" | "derecha")[] = preferido === "derecha" ? ["derecha", "izquierda"] : ["izquierda", "derecha"];
+  const verticales: ("arriba" | "abajo")[] = yo.cy > H / 2 ? ["arriba", "abajo"] : ["abajo", "arriba"];
+  // Lo que se ve de la pregunta: entera vale 0; acortada, más castigo cuanto menos se ve.
+  const acortada = (ancho: number) => (ancho >= completo ? 0 : 4 + 4 * (1 - Math.max(0, ancho - m.cifra - m.relleno) / Math.max(1, m.pregunta)));
+  /** Los tramos de x que ocupan los otros puntos a la altura `[arr, arr + h]` y, si se pide, la mediana. */
+  const ocupado = (arr: number, conMediana: boolean): [number, number][] => [
+    ...otros.filter((o) => o.cy + r + AIRE > arr && o.cy - r - AIRE < arr + h).map((o): [number, number] => [o.cx - r - AIRE, o.cx + r + AIRE]),
+    ...(conMediana && xMediana !== null ? [[xMediana - AIRE, xMediana + AIRE] as [number, number]] : []),
+  ];
+
+  type Caja = { lado: LadoDelRotulo; izq: number; arr: number; ancho: number; castigo: number };
+  const candidatos: Caja[] = [];
+  for (const conMediana of [true, false]) {
+    for (const lado of lados) {
+      // A un lado: desde el punto hasta el primer obstáculo de ese lado o el borde.
+      const arr = yo.cy - h / 2;
+      const desde = lado === "derecha" ? yo.cx + r + SEPARACION : yo.cx - r - SEPARACION;
+      const tramos = ocupado(arr, conMediana);
+      const hasta = lado === "derecha" ? Math.min(W, ...tramos.filter(([a, b]) => b > desde).map(([a]) => a)) : Math.max(0, ...tramos.filter(([a]) => a < desde).map(([, b]) => b));
+      const ancho = Math.min(completo, lado === "derecha" ? hasta - desde : desde - hasta);
+      if (ancho >= minimo) candidatos.push({ lado, izq: lado === "derecha" ? desde : desde - ancho, arr, ancho, castigo: acortada(ancho) + (conMediana ? 0 : 3) });
+    }
+  }
+  for (const lado of verticales) {
+    // Encima o debajo: el tramo libre a esa altura que contiene el punto, con el rótulo centrado en él.
+    const arr = lado === "arriba" ? yo.cy - r - SEPARACION - h : yo.cy + r + SEPARACION;
+    const tramos = ocupado(arr, false);
+    if (tramos.some(([a, b]) => a < yo.cx && b > yo.cx)) continue;
+    const lo = Math.max(0, ...tramos.filter(([, b]) => b <= yo.cx).map(([, b]) => b));
+    const hi = Math.min(W, ...tramos.filter(([a]) => a >= yo.cx).map(([a]) => a));
+    const ancho = Math.min(completo, hi - lo);
+    if (ancho < minimo) continue;
+    const fuera = arr < 0 || arr + h > H ? 30 : 0;
+    candidatos.push({ lado, izq: Math.max(lo, Math.min(hi - ancho, yo.cx - ancho / 2)), arr, ancho, castigo: 2 + acortada(ancho) + fuera });
+  }
+
+  const tapa = (c: Caja) =>
+    otros.filter((o) => o.cx + r + AIRE > c.izq && o.cx - r - AIRE < c.izq + c.ancho && o.cy + r + AIRE > c.arr && o.cy - r - AIRE < c.arr + h).length;
+  let mejor: Caja | null = null;
+  let puntaje = Number.POSITIVE_INFINITY;
+  for (const c of candidatos) {
+    const p = tapa(c) * 100 + c.castigo;
+    if (p < puntaje) {
+      mejor = c;
+      puntaje = p;
+    }
+  }
+  // Sin lugar libre (una franja más angosta que la cifra): encima, a lo ancho de la franja.
+  const elegido = mejor ?? { lado: verticales[0], izq: 0, arr: yo.cy - r - SEPARACION - h, ancho: W, castigo: 0 };
+  return { lado: elegido.lado, x: unDecimal(elegido.izq - yo.cx), y: unDecimal(elegido.arr - yo.cy), ancho: Math.floor(elegido.ancho), entera: elegido.ancho >= completo };
+}
+
 /** "3 de 12": las preguntas bajo la referencia sobre las que tienen valor. */
 export const textoDeBajo = (bajo: number | null, preguntas: number): string | null => (bajo === null || preguntas === 0 ? null : `${bajo} de ${preguntas}`);
 

@@ -18,7 +18,7 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { LoadingBlock } from "../../../../components/States";
 import { Map as IconoMapa, MapPin, X } from "../../../../vendor/lucide-react";
-import { causaDelMapa, pedirGeo } from "../estado/geoDelTablero";
+import { causaDelMapa, claveDelTerritorio, pedirGeo } from "../estado/geoDelTablero";
 import { useTableroStore } from "../estado/useTableroStore";
 import { causaSinArea, DIGITOS_DEL_NIVEL, NOMBRE_DEL_NIVEL, nivelPorOpciones, nombreDeLugar, ubigeoValido, type GeoDelTablero } from "../modelo/geo";
 import { declararTerritorio, emparejarArea } from "../modelo/operaciones";
@@ -61,7 +61,11 @@ function textoDeEstado(
   if (borrador !== undefined && borrador !== "" && !ubigeoValido(borrador, nivel)) {
     return { texto: `El código tiene ${DIGITOS_DEL_NIVEL[nivel]} dígitos en ${NOMBRE_DEL_NIVEL[nivel].toLowerCase()}`, tono: "falta" };
   }
-  if (carga.estado !== "listo") return { texto: carga.estado === "cargando" ? "Calculando" : "", tono: "neutro" };
+  // Sin código la fila ya sabe lo que le falta, se haya leído el mapa o no.
+  if (carga.estado !== "listo") {
+    if (!guardado) return { texto: "Sin área: falta su código", tono: "falta" };
+    return { texto: carga.estado === "cargando" ? "Calculando" : "", tono: "neutro" };
+  }
   const t = carga.geo.territorio;
   const par = t?.emparejadas.find((e) => e.codigo === codigo);
   if (par && par.ubigeo === guardado) {
@@ -83,25 +87,29 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
   const preguntas = useMemo(() => candidatas(fuente, capas.excluidas), [fuente, capas.excluidas]);
   const pregunta = terr ? fuente.variables.find((v) => v.variable === terr.variable) ?? null : null;
   const [borradores, setBorradores] = useState<Record<string, string>>({});
-  const [carga, setCarga] = useState<CargaDelMapa>({ estado: "sin" });
+  const [leida, setLeida] = useState<{ clave: string | null; carga: CargaDelMapa }>({ clave: null, carga: { estado: "sin" } });
 
   // El mapa se pide al motor con lo guardado: cuando cambia el territorio guardado, se vuelve a pedir.
   const base = capas.base_datos;
   const territorioGuardado = guardado ? capasDe(guardado, base).territorio : null;
-  const claveGuardada = territorioGuardado ? `${base}|${JSON.stringify(territorioGuardado)}` : null;
+  const claveGuardada = territorioGuardado ? `${base}|${claveDelTerritorio(territorioGuardado)}` : null;
   useEffect(() => {
     if (claveGuardada === null || !territorioGuardado) {
-      setCarga({ estado: "sin" });
+      setLeida({ clave: null, carga: { estado: "sin" } });
       return;
     }
     let vigente = true;
-    setCarga({ estado: "cargando" });
+    setLeida({ clave: claveGuardada, carga: { estado: "cargando" } });
     pedirGeo(territorioGuardado, base).then(
-      (geo) => { if (vigente) setCarga({ estado: "listo", geo }); },
-      (e: unknown) => { if (vigente) setCarga({ estado: "error", mensaje: causaDelMapa(e) }); },
+      (geo) => { if (vigente) setLeida({ clave: claveGuardada, carga: { estado: "listo", geo } }); },
+      (e: unknown) => { if (vigente) setLeida({ clave: claveGuardada, carga: { estado: "error", mensaje: causaDelMapa(e) } }); },
     );
     return () => { vigente = false; };
   }, [claveGuardada]);
+  // Lo leído vale para el territorio con que se pidió: con códigos escritos que todavía no se guardaron (o no se
+  // volvieron a leer), el aviso de antes ya no dice nada de ellos y cada fila espera su cálculo.
+  const claveEscrita = terr ? `${base}|${claveDelTerritorio(terr)}` : null;
+  const carga: CargaDelMapa = claveEscrita !== null && leida.clave !== claveEscrita ? { estado: "cargando" } : leida.carga;
 
   const nivel: NivelTerritorio = terr?.nivel ?? "distrito";
   const sugerencias = carga.estado === "listo" ? carga.geo.areas.filter((a) => !a.estudio) : [];

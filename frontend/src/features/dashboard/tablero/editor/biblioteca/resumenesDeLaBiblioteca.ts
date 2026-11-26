@@ -8,6 +8,7 @@
  */
 
 import { CATALOGO_DE_RESUMENES, type Resumen } from "../../modelo/catalogo";
+import { variableDaGrupos } from "../../modelo/consultasEnVivo";
 import type { Bloque, Consulta, VariableDeFuente } from "../../modelo/tipos";
 import { NOMBRES_DE_RESUMEN, ofertaDeResumenes, type EntradaDeResumenes, type OpcionDeResumen } from "../galeria/resumenes";
 import { normalizarBusqueda } from "./modeloBiblioteca";
@@ -40,11 +41,14 @@ export function resumenesDeLaBiblioteca(busqueda: string): EntradaDeLaBiblioteca
   }).filter((e) => !b || normalizarBusqueda(`${e.nombre} ${FAMILIA_DE_RESUMENES}`).includes(b));
 }
 
-/** Las preguntas que pueden ser la de partida: las del tipo que el resumen acepta, con opciones. */
+/**
+ * Las preguntas que pueden ser la de partida: las del tipo que el resumen acepta, con opciones y con casos en dos o más
+ * de ellas (`variableDaGrupos`): la que tiene todos sus casos en una opción, o ninguno, no tiene nada que comparar.
+ */
 export function preguntasDePartida(clave: ResumenDeLaBiblioteca, variables: readonly VariableDeFuente[]): VariableDeFuente[] {
   const acepta = CATALOGO_DE_RESUMENES[clave].acepta;
   if (!acepta.length) return [];
-  return variables.filter((v) => acepta.includes(v.tipo) && v.opciones.length > 0);
+  return variables.filter((v) => acepta.includes(v.tipo) && v.opciones.length > 0 && variableDaGrupos(v));
 }
 
 /** El bloque de partida, sin id ni lugar: el tipo del resumen con la pregunta elegida (o sin preguntas, la cobertura). */

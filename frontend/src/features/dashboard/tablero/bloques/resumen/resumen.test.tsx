@@ -32,7 +32,7 @@ import {
   saltoCrudo,
 } from "./ejemplosDeResumen";
 import { armarCobertura, armarLineasNivel, causaSinTasa, textoDeCasos } from "./lineasYCobertura";
-import { armarFortalezas, armarPanorama, notaDeIntermedias, rotuloDelPunto, textoDeBajo, textoDeIndicador } from "./indicadores";
+import { armarFortalezas, armarPanorama, notaDeIntermedias, rotuloDelPunto, textoDeBajo, textoDeIndicador, ubicarRotulo, type UbicacionDelRotulo } from "./indicadores";
 import { armarSalto, notaFueraDelSalto, pieDelSalto } from "./salto";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -325,6 +325,65 @@ describe("Panorama de públicos", () => {
     expect(rot?.querySelector(".tb-panorama-punto-preg")?.textContent).toBe(largo.slice(0, -1));
     expect(rot?.dataset.lado).toMatch(/^(izquierda|derecha)$/);
     expect(rot?.style.getPropertyValue("--tb-rot-espacio")).not.toBe("");
+  });
+
+  describe("dónde va el rótulo del punto, con el ancho real de la franja (QA de cierre, defecto 1)", () => {
+    // El caso del HTML publicado a 1366: cuatro afirmaciones (45, 52, 77 y 87 %), mediana 64.2 %, franja de 805 px.
+    const valores = [45, 52, 77, 87];
+    const puntos = (() => {
+      const crudo = panoramaCrudo(60, PREGUNTAS.slice(0, 4));
+      crudo.panorama.puntos = crudo.panorama.puntos.map((p, i) => ({ ...p, valor: valores[i] }));
+      const r = norm(crudo);
+      return (armarPanorama(r, { insuficiente: 30 })?.puntos ?? []).map((p) => ({ valor: p.valor ?? 0, dy: p.dy }));
+    })();
+    const medidas = { ancho: 805, alto: 99, punto: 11.5, pregunta: 330, cifra: 62, relleno: 16, altoRotulo: 23 };
+    const caja = (u: UbicacionDelRotulo, i: number, m = medidas) => {
+      const cx = (puntos[i].valor / 100) * m.ancho;
+      const cy = m.alto * (0.5 + puntos[i].dy * 0.62);
+      return { izq: cx + u.x, der: cx + u.x + u.ancho, arr: cy + u.y, aba: cy + u.y + m.altoRotulo };
+    };
+    const tapa = (u: UbicacionDelRotulo, i: number, m = medidas) => {
+      const c = caja(u, i, m);
+      return puntos.some((p, j) => {
+        if (j === i) return false;
+        const cx = (p.valor / 100) * m.ancho;
+        const cy = m.alto * (0.5 + p.dy * 0.62);
+        const r = m.punto / 2;
+        return cx + r > c.izq && cx - r < c.der && cy + r > c.arr && cy - r < c.aba;
+      });
+    };
+
+    it("el rótulo del 77 % no pasa el borde de la franja, deja la cifra entera y no tapa el punto del 87 %", () => {
+      const u = ubicarRotulo(2, puntos, 64.2, medidas);
+      const c = caja(u, 2);
+      expect(c.izq).toBeGreaterThanOrEqual(0);
+      expect(c.der).toBeLessThanOrEqual(medidas.ancho);
+      expect(u.ancho).toBeGreaterThanOrEqual(medidas.cifra + medidas.relleno);
+      expect(tapa(u, 2)).toBe(false);
+    });
+
+    it("ningún rótulo pasa el borde ni tapa otro punto, en una franja ancha y en una angosta", () => {
+      for (const m of [medidas, { ...medidas, ancho: 560, alto: 86 }, { ...medidas, ancho: 300, alto: 70, pregunta: 520 }]) {
+        puntos.forEach((_, i) => {
+          const u = ubicarRotulo(i, puntos, 64.2, m);
+          const c = caja(u, i, m);
+          expect(c.izq).toBeGreaterThanOrEqual(0);
+          expect(c.der).toBeLessThanOrEqual(m.ancho + 0.01);
+          expect(u.ancho).toBeGreaterThanOrEqual(m.cifra + m.relleno);
+          expect(tapa(u, i, m)).toBe(false);
+        });
+      }
+    });
+
+    it("con espacio a un lado va entero hacia ese lado; si no cabe la pregunta, arriba o abajo antes que cortarla", () => {
+      // El 45 % tiene 350 px libres a su izquierda, sin la mediana: una pregunta de 250 px va entera.
+      expect(ubicarRotulo(0, puntos, 64.2, { ...medidas, pregunta: 250 })).toMatchObject({ lado: "izquierda", entera: true });
+      // Un punto solo, en medio de una franja alta: no cabe a ningún lado y va encima o debajo, entero.
+      const solo = [{ valor: 50, dy: 0 }];
+      const u = ubicarRotulo(0, solo, null, { ...medidas, ancho: 500, pregunta: 300 });
+      expect(u.lado === "arriba" || u.lado === "abajo").toBe(true);
+      expect(u.entera).toBe(true);
+    });
   });
 
   it("con una sola pregunta dice la causa en su marco", () => {

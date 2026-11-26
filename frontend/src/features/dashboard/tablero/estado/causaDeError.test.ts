@@ -40,6 +40,23 @@ describe("causa en llano de un error del motor", () => {
     expect(causaEnLlano(new Error("red caída"), rotulo).mensaje).toBe("Esta cifra no se pudo calcular.");
   });
 
+  it("un mapa sin áreas dice la causa del motor, no el texto general (QA de cierre, defecto 2)", () => {
+    const deTerritorio = (motivo: string, detalles: Record<string, unknown>) =>
+      Object.assign(error("E_TABLERO_TERRITORIO", "Ninguna categoría de 'P_DIST' tiene un área que dibujar en el nivel distrito: la cartografía del repositorio no cubre sus ubigeos."), { motivo, detalles: { motivo, ...detalles } });
+    // Recién declarada la pregunta, ninguna opción tiene su código de área todavía.
+    const sinCodigos = causaEnLlano(deTerritorio("sin_cartografia", { variable: "P_DIST", nivel: "distrito", ubigeos: [] }), rotulo);
+    expect(sinCodigos.mensaje).toBe("Ninguna opción de la pregunta territorial tiene su código de área.");
+    expect(sinCodigos.enlace).toEqual({ texto: "Ir a Datos", href: "/tablero?seccion=datos&pestana=territorio" });
+    // Con códigos que la cartografía no cubre.
+    expect(causaEnLlano(deTerritorio("sin_cartografia", { ubigeos: ["150199"] }), rotulo).mensaje).toBe("Ninguna opción tiene contorno en la cartografía disponible para este nivel.");
+    expect(causaEnLlano(deTerritorio("sin_territorio", {}), rotulo).mensaje).toBe("El estudio no declara su pregunta territorial.");
+    expect(causaEnLlano(deTerritorio("variable", { variable: "P_DIST" }), rotulo).mensaje).toBe("La pregunta territorial no está en la base del estudio.");
+    // Lo que llega en `errores` del resolver (`errorDeBloque`) trae el motivo en `detalles`, igual que el error de la API.
+    const comoBloque = Object.assign(new Error("Ninguna categoría de 'P_DIST' tiene un área"), { code: "E_TABLERO_TERRITORIO", motivo: null, detalles: { motivo: "sin_cartografia", ubigeos: [] } });
+    expect(causaEnLlano(comoBloque, rotulo).mensaje).toBe("Ninguna opción de la pregunta territorial tiene su código de área.");
+    for (const c of [sinCodigos.mensaje]) expect(c).not.toMatch(/P_DIST|E_TABLERO/);
+  });
+
   it("errores de bases: cada base se nombra con su rótulo, nunca con su nombre interno", () => {
     const deBase = (code: string, motivo: string | null, detalles: Record<string, unknown>) => Object.assign(error(code, "mensaje del motor con 'docentes_2026'"), { motivo, detalles });
     const base = (b: string) => ({ docentes_2026: "Docentes", estudiantes: "Estudiantes" })[b] ?? b;

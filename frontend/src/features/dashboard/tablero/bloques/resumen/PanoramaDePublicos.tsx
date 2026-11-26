@@ -7,10 +7,11 @@
  * En una celda angosta, el nombre y el resumen van sobre la franja de puntos. Las cifras son las del motor
  * (`indicadores.ts`): aquí no se calcula ninguna. El dibujo es inerte para el lector de pantalla, que oye la tabla
  * equivalente con el valor de cada pregunta, la mediana y el conteo. Al señalar un punto aparece el nombre de su pregunta
- * con su cifra (`.tb-panorama-punto-rot`), en cualquier modo.
+ * con su cifra (`.tb-panorama-punto-rot`), en cualquier modo, donde el ancho y el alto reales de la franja dejan verlo sin
+ * pasar su borde ni tapar otro punto (`useRotulosDelPanorama.ts`).
  */
 
-import { useRef, type CSSProperties } from "react";
+import { useMemo, useRef, type CSSProperties } from "react";
 import type { BloqueProps } from "../../modelo/contratoVista";
 import { formatoCasos, formatoEntero } from "../../modelo/formato";
 import { BloqueMarco, segunCarga, unirNotas } from "../BloqueMarco";
@@ -19,6 +20,7 @@ import { EstadoVacio } from "../estados";
 import { baseDePartes } from "../partes";
 import { TablaEquivalente } from "../Tabla";
 import { armarPanorama, rotuloDelPunto, textoDeBajo, textoDeIndicador, textoDeReferencia, type FilaDelPanorama, type PanoramaParaDibujar } from "./indicadores";
+import { useRotulosDelPanorama, type PuntoConRotulo } from "./useRotulosDelPanorama";
 import "./resumen.css";
 
 /** Ancho desde el que el nombre del público va a la izquierda de su franja. */
@@ -54,6 +56,9 @@ function FilaDibujada({ f, angosto, conPublico, referencia }: { f: FilaDelPanora
   const mediana = textoDeIndicador(f.mediana);
   const bajo = textoDeBajo(f.bajo, f.preguntas);
   const casos = f.bases.length ? baseDePartes(f.bases, formatoCasos, formatoEntero).replace(/^Base: /, "") : null;
+  const franja = useRef<HTMLSpanElement | null>(null);
+  const conValor = useMemo(() => f.puntos.flatMap((p): PuntoConRotulo[] => (p.valor === null ? [] : [{ clave: p.clave, etiqueta: p.etiqueta, valor: p.valor, dy: p.dy }])), [f.puntos]);
+  const ubicaciones = useRotulosDelPanorama(franja, conValor, f.mediana);
   return (
     <div className="tb-panorama-fila" data-qa-geometry-member="">
       {conPublico || angosto ? (
@@ -66,7 +71,7 @@ function FilaDibujada({ f, angosto, conPublico, referencia }: { f: FilaDelPanora
           ) : null}
         </span>
       ) : null}
-      <span className="tb-panorama-franja" data-qa-geometry-group="resumen-panorama/puntos" data-qa-geometry-contract="equal">
+      <span ref={franja} className="tb-panorama-franja" data-qa-geometry-group="resumen-panorama/puntos" data-qa-geometry-contract="equal">
         {MARCAS.map((m) => (
           <i key={m} className="tb-panorama-guia" style={{ left: pct(m) }} />
         ))}
@@ -75,6 +80,10 @@ function FilaDibujada({ f, angosto, conPublico, referencia }: { f: FilaDelPanora
         {f.puntos.map((p) => {
           if (p.valor === null) return null;
           const rot = rotuloDelPunto(p.etiqueta, p.valor, f.mediana);
+          // Con la franja medida, el rótulo va donde cabe sin pasar el borde ni tapar otro punto (`ubicarRotulo`); sin
+          // medida, hacia el lado libre de la mediana.
+          const u = ubicaciones?.get(p.clave);
+          const estilo = u ? ({ "--tb-rot-x": u.x, "--tb-rot-y": u.y, "--tb-rot-ancho": u.ancho } as CSSProperties) : ({ "--tb-rot-espacio": rot.espacio } as CSSProperties);
           return (
             <span
               key={p.clave}
@@ -83,8 +92,8 @@ function FilaDibujada({ f, angosto, conPublico, referencia }: { f: FilaDelPanora
               style={{ left: pct(p.valor), "--tb-dy": p.dy } as CSSProperties}
             >
               {/* Al señalar el punto aparece su pregunta y su cifra, en el lector, en el foco y en la lámina del guion: un
-                  `title` no se ve en una escena. Se abre hacia el lado libre; si no cabe, se acorta la pregunta. */}
-              <span className="tb-panorama-punto-rot" data-lado={rot.lado} style={{ "--tb-rot-espacio": rot.espacio } as CSSProperties}>
+                  `title` no se ve en una escena. La cifra va entera; si no cabe la pregunta, se acorta. */}
+              <span className="tb-panorama-punto-rot" data-lado={u?.lado ?? rot.lado} data-ubicado={u ? "" : undefined} style={estilo}>
                 <span className="tb-panorama-punto-preg">{rot.pregunta}</span>
                 <b className="tb-panorama-punto-cifra">{`: ${rot.cifra}`}</b>
               </span>

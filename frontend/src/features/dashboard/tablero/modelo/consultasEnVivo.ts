@@ -122,6 +122,16 @@ export type PreguntaEnVivo = {
 /** ¿Se puede comparar por la pregunta? No si todos sus casos están en una sola opción. */
 export const daGrupos = (p: Pick<PreguntaEnVivo, "conCasos">): boolean => p.conCasos === undefined || p.conCasos >= 2;
 
+/** Cuántas opciones de la pregunta tienen casos en la base; `undefined` si la fuente no las cuenta (sin categorías). */
+export const opcionesConCasos = (v: Pick<VariableDeFuente, "categorias">): number | undefined => (v.categorias.length ? v.categorias.filter((c) => c.n > 0).length : undefined);
+
+/**
+ * La misma regla que `daGrupos`, sobre una pregunta de la fuente: la usan las listas del editor (Comparar por, Niveles, la
+ * pregunta de partida de un resumen) para no ofrecer la que tiene todos sus casos en una opción (el consentimiento de una
+ * base limpia) ni la que no tiene casos (la que solo responde quien no aceptó).
+ */
+export const variableDaGrupos = (v: Pick<VariableDeFuente, "categorias">): boolean => daGrupos({ conCasos: opcionesConCasos(v) });
+
 /** Las preguntas de la fuente con su rótulo corto y sus opciones (las categorías con casos o, sin ellas, las del instrumento). */
 export function preguntasEnVivo(variables: readonly VariableDeFuente[], rotulo: (variable: string) => string): PreguntaEnVivo[] {
   return variables.map((v) => {
@@ -136,7 +146,7 @@ export function preguntasEnVivo(variables: readonly VariableDeFuente[], rotulo: 
       opciones: fuente.map((o) => ({ codigo: o.codigo, etiqueta: (o.etiqueta ?? "").trim() || o.codigo })),
       corte: v.sirve_como_corte,
       ...(v.tipo === "escala" || v.ordinal === true || v.escala_confirmada === true ? { ordinal: true } : {}),
-      ...(v.categorias.length ? { conCasos: v.categorias.filter((c) => c.n > 0).length } : {}),
+      ...(v.categorias.length ? { conCasos: opcionesConCasos(v) } : {}),
     };
   });
 }

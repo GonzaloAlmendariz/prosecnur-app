@@ -42,6 +42,29 @@ describe("lo que le falta a un bloque", () => {
     expect(loQueFalta(bloque("texto", null, { texto: "Nota" }))).toBeNull();
     expect(loQueFalta(bloque("ficha_tecnica", null))).toBeNull();
   });
+
+  it("los gráficos de resumen completos no faltan: la línea por nivel elige sus series y la brecha su indicador (QA de cierre, defecto 4)", () => {
+    // "Comprar en su negocio": una línea por nivel con sus series y sin `aspecto.codigo` se dibuja entera.
+    expect(loQueFalta(bloque("lineas", { medida: "cruce", variables: ["P1"], cruce: "EDU", lineas_nivel: { series: ["1", "2"] } }))).toBeNull();
+    // Sin series el motor toma la primera agrupación: tampoco le falta nada.
+    expect(loQueFalta(bloque("lineas", { medida: "cruce", variables: ["P1"], cruce: "EDU", lineas_nivel: { series: [] } }))).toBeNull();
+    // Sin la pregunta de niveles sí le falta el eje.
+    expect(loQueFalta(bloque("lineas", { medida: "cruce", variables: ["P1"], lineas_nivel: { series: [] } }))).toBe("Sin eje");
+    // La brecha compara la primera agrupación del motor si no se elige indicador.
+    expect(loQueFalta(bloque("mapa_calor", { medida: "cruce", variables: ["P1", "P2"], cruce: "SEXO", brecha: true }))).toBeNull();
+    expect(loQueFalta(bloque("mapa_calor", { medida: "cruce", variables: ["P1", "P2"], brecha: true }))).toBe("Sin segmento");
+    // Panorama, fortalezas, filtro y subpregunta y cobertura, completos.
+    expect(loQueFalta(bloque("escala", { variables: ["P1", "P2"], panorama: { referencia: 60 } }))).toBeNull();
+    expect(loQueFalta(bloque("escala", { variables: ["P1", "P2"], extremos: { n: 3 } }))).toBeNull();
+    expect(loQueFalta(bloque("barras", { variables: ["P1"], salto: { subpregunta: "P2", habilita: ["1"] } }))).toBeNull();
+    expect(loQueFalta(bloque("barras", { medida: "conteo", cobertura: true }))).toBeNull();
+    // Un panorama de varios públicos lleva sus preguntas en cada base, no en `variables`.
+    expect(
+      loQueFalta(bloque("escala", { variables: [], panorama: { referencia: 60 }, comparar_bases: [{ base_datos: "a", variable: "P1", variables: ["P1", "P2"] }, { base_datos: "b", variable: "Q1", variables: ["Q1", "Q2"] }] })),
+    ).toBeNull();
+    // Unas líneas de siempre siguen pidiendo su cifra.
+    expect(loQueFalta(bloque("lineas", { medida: "cruce", variables: ["P1"], cruce: "EDU" }))).toBe("Sin cifra elegida");
+  });
 });
 
 describe("aviso de bloques sin terminar", () => {

@@ -285,6 +285,18 @@
 }
 .tb-panorama-punto-rot[data-lado="derecha"] { left: calc(100% + 6px); }
 .tb-panorama-punto-rot[data-lado="izquierda"] { right: calc(100% + 6px); }
+/* Con la franja medida (`useRotulosDelPanorama.ts`): la esquina y el ancho en px desde el centro del punto, a un lado, encima
+   o debajo, dentro de la franja y sin tapar otro punto. El ancho incluye el relleno también en el tablero publicado. */
+.tb-panorama-punto-rot[data-ubicado] {
+  box-sizing: border-box;
+  left: calc(50% + var(--tb-rot-x, 0) * 1px);
+  right: auto;
+  top: calc(50% + var(--tb-rot-y, 0) * 1px);
+  width: calc(var(--tb-rot-ancho, 0) * 1px);
+  min-width: 0;
+  max-width: none;
+  transform: none;
+}
 .tb-panorama-punto-preg { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .tb-panorama-punto-cifra { font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; }
 .tb-panorama-punto:hover > .tb-panorama-punto-rot { display: grid; }
