@@ -13,7 +13,8 @@ import type { PedidoResolver } from "../../../../api/dashboardTablero";
 import { tableroVacio } from "../modelo/normalizar";
 import type { Bloque, Consulta, Pagina, Recorrido, RespuestaResolver, Resultado, Tablero } from "../modelo/tipos";
 import type { CargaDeBloque } from "../modelo/contratoVista";
-import { firmaDeCifras, olvidarResultados, useResultados } from "./useResultados";
+import { firmaDeCalculo } from "./claveDeCifras";
+import { olvidarResultados, useResultados } from "./useResultados";
 
 const consulta = (variables: string[], extra: Partial<Consulta> = {}): Consulta => ({
   medida: "frecuencia", variables, cruce: null, cortes: true, filtro: null, items: [], comparar_total: false, base_datos: null, ...extra,
@@ -73,10 +74,11 @@ afterEach(() => {
 });
 
 describe("presupuesto de pedidos al editar una escena", () => {
-  it("la firma de las cifras no cambia con los recorridos ni con la revisión; sí con una página", () => {
+  it("la firma de lo que el documento declara para el cálculo no cambia con los recorridos ni con la revisión; sí con el mínimo de casos", () => {
     const p = pagina([bloque("b1", consulta(["p1"]))]);
-    expect(firmaDeCifras(tablero(p, 2, "Uno"))).toBe(firmaDeCifras(tablero(p, 3, "Otro titular")));
-    expect(firmaDeCifras(tablero(pagina([bloque("b1", consulta(["p2"]))]), 3, "Uno"))).not.toBe(firmaDeCifras(tablero(p, 3, "Uno")));
+    const uno = tablero(p, 2, "Uno");
+    expect(firmaDeCalculo(uno)).toBe(firmaDeCalculo(tablero(p, 3, "Otro titular")));
+    expect(firmaDeCalculo({ ...uno, minimo_casos: { ...uno.minimo_casos, suprimir: uno.minimo_casos.suprimir + 1 } })).not.toBe(firmaDeCalculo(uno));
   });
 
   it("guardar el titular o la composición de una escena no vuelve a pedir las cifras ya mostradas", async () => {

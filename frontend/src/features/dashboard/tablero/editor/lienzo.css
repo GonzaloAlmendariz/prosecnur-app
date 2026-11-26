@@ -370,6 +370,17 @@
   overflow: hidden;
 }
 
+/* El fantasma es una copia del bloque que ya estaba dibujado: sus barras no vuelven a crecer desde el eje al tomarlo. */
+.tablero-fantasma :is(.tb-barra-relleno, .tb-cifra-mini > i, .tb-seg) {
+  animation: none;
+}
+
+/* En el lienzo, la primera pintura de un bloque (agregarlo, cambiarle la pregunta) es un gesto corto: las barras
+   crecen en 160 ms. El relleno largo y la subida escalonada son de la página que ve el lector. */
+.tablero-lienzo-pagina :is(.tb-barra-relleno, .tb-cifra-mini > i, .tb-seg) {
+  animation-duration: var(--motion-dur-fast);
+}
+
 @starting-style {
   .tablero-fantasma {
     transform: none;

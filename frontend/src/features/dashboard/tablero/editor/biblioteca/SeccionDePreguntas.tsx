@@ -2,23 +2,28 @@
  * Una sección del cuestionario en la biblioteca: su nombre con cuántas preguntas lista, el botón que añade a la
  * página las que faltan y sus tarjetas. La cabecera queda pegada arriba mientras se recorre la sección y pliega la
  * lista. Las distribuciones de sus preguntas se piden cuando la sección entra a la vista.
+ *
+ * Con `memo`: una sección se vuelve a pintar cuando cambia algo suyo (sus preguntas, las que ya están en la página, una
+ * distribución leída), no con cada cambio del documento.
  */
 
-import { useEffect, useId, useRef } from "react";
+import { memo, useEffect, useId, useMemo, useRef } from "react";
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { ChevronDown, ListPlus } from "../../../../../vendor/lucide-react";
-import type { VariableDeFuente } from "../../modelo/tipos";
+import { tieneVista } from "../../bloques/registro";
+import type { RotulosDeBase, VariableDeFuente } from "../../modelo/tipos";
 import { claveDeDistribucion, pedirDistribuciones, useDistribucionesStore } from "./distribuciones";
-import { rotuloDeAnadirSeccion, type GrupoDePreguntas, type SeccionALaPagina } from "./modeloBiblioteca";
+import { rotuloDeAnadirSeccion, seccionALaPagina, type GrupoDePreguntas, type SeccionALaPagina } from "./modeloBiblioteca";
 import { TarjetaDePregunta } from "./TarjetaDePregunta";
 import { useBibliotecaStore } from "./useBibliotecaStore";
 
 export type SeccionDePreguntasProps = {
   grupo: GrupoDePreguntas;
-  /** Qué entra a la página al añadir la sección; `null` si no se sabe qué página está abierta. */
-  seccion: SeccionALaPagina | null;
+  /** Las preguntas de la base, las capas que lee la lista y la búsqueda: con ellas se sabe qué entra al añadir la sección. */
+  variables: readonly VariableDeFuente[];
+  capas: { excluidas: readonly string[]; rotulos: RotulosDeBase; territorio: { variable: string } | null };
   /** La búsqueda abre todas las secciones: lo que coincide se ve. */
-  buscando: boolean;
+  busqueda: string;
   /** Base en la que se piden las distribuciones; `null` en un estudio de una sola base. */
   base: string | null;
   rotuloDe: (v: VariableDeFuente) => string;
@@ -29,8 +34,16 @@ export type SeccionDePreguntasProps = {
   alAnadirSeccion: (s: SeccionALaPagina) => void;
 };
 
-export function SeccionDePreguntas({ grupo, seccion, buscando, base, rotuloDe, esFiltro, enLaPagina, colorDe, alAnadir, alAnadirSeccion }: SeccionDePreguntasProps) {
+export const SeccionDePreguntas = memo(SeccionDePreguntasSinMemo);
+
+function SeccionDePreguntasSinMemo({ grupo, variables, capas, busqueda, base, rotuloDe, esFiltro, enLaPagina, colorDe, alAnadir, alAnadirSeccion }: SeccionDePreguntasProps) {
   const clave = grupo.id || "sin";
+  const buscando = busqueda.trim() !== "";
+  // Qué entra a la página al añadir la sección; `null` si no se sabe qué página está abierta.
+  const seccion = useMemo(
+    () => (enLaPagina ? seccionALaPagina(grupo, variables, capas, busqueda, enLaPagina, tieneVista) : null),
+    [grupo, variables, capas, busqueda, enLaPagina],
+  );
   const plegada = useBibliotecaStore((s) => s.plegadas[clave] === true) && !buscando;
   const leidas = useDistribucionesStore((s) => s.leidas);
   const raiz = useRef<HTMLElement | null>(null);
@@ -90,7 +103,7 @@ export function SeccionDePreguntas({ grupo, seccion, buscando, base, rotuloDe, e
                 filtro={esFiltro(v.variable)}
                 enLaPagina={enLaPagina?.has(v.variable) ?? false}
                 leida={leidas[claveDeDistribucion(base, v.variable)]}
-                colorDe={(codigo) => colorDe(v.variable, codigo)}
+                colorDe={colorDe}
                 alAnadir={alAnadir}
               />
             ))}

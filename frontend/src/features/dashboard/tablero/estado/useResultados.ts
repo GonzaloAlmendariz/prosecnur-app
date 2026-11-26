@@ -15,15 +15,15 @@
  * página, así que el fijo de la página viaja en su corte (el del bloque ya va dentro
  * de la consulta).
  *
- * La caché de aquí es por firma de las cifras guardadas (`firmaDeCifras`: el documento
- * sin sus recorridos), bloque y corte: cambiar de página y volver no vuelve a pedir
- * nada, guardar una escena tampoco, y guardar un cambio de página invalida lo viejo
- * porque la clave cambia. Un bloque con la consulta a medio armar no se pide
- * (`faltaEnLaConsulta`), y dos vistas que piden lo mismo a la vez comparten el pedido. La parte que decide (qué pedir y por dónde) es pura y la prueba
- * `useResultados.test.ts`.
+ * La caché de aquí es por bloque y solo con lo que decide sus cifras (`claveDeCifras.ts`): su consulta, su base, el
+ * filtro de su página y lo que el documento guardado declara para el cálculo, más el corte. Mover un bloque, cambiarle
+ * el tamaño o el título, cambiar el tema o guardar una escena no vuelve a pedir nada; cambiar de página y volver,
+ * tampoco. Un bloque con la consulta a medio armar no se pide (`faltaEnLaConsulta`). Dos vistas que necesitan la misma
+ * cifra comparten el pedido, y el que ya nadie espera se cancela (`pedidosEnVuelo.ts`). La parte que decide (qué pedir
+ * y por dónde) es pura y la prueba `useResultados.test.ts`.
  *
- * Lo que la revisión no ve: la base activa o la configuración de Analítica cambian
- * sin tocar el documento, y la misma revisión pasa a dar otras cifras. El motor no
+ * Lo que la clave no ve: la base o la configuración de Analítica cambian
+ * sin tocar el documento, y la misma clave pasa a dar otras cifras. El motor no
  * manda la firma de la base en sus respuestas, así que la caché se vacía con los
  * avisos que la app ya emite (`EVENTOS_QUE_OLVIDAN_RESULTADOS`) y lo que llega de
  * un pedido anterior al aviso se descarta.
@@ -40,9 +40,14 @@ import type { CargaDeBloque, FiltroActivo } from "../modelo/contratoVista";
 import { baseDeBloque, baseDePagina, basesComparadas } from "../modelo/bases";
 import { claveDeCorte, corteDelBloque } from "../modelo/corteDeBloque";
 import { faltaEnLaConsulta } from "../modelo/consultaIncompleta";
-import type { Consulta, Filtro, Pagina, RespuestaResolver, Resultado, Tablero, Territorio } from "../modelo/tipos";
+import type { Bloque, Consulta, Filtro, Pagina, RespuestaResolver, Resultado, Tablero, Territorio } from "../modelo/tipos";
 import { causaEnLlano, type CausaDeError } from "./causaDeError";
+import { calculaIgualSuelto, consultaSuelta, estable, firmaDeCalculo, parteDeBloque } from "./claveDeCifras";
+import { despegar, soltar, sumarse, vueloDe, type FinDeVuelo, type Vuelo } from "./pedidosEnVuelo";
 import { resolverConTope } from "./resolverConTope";
+
+/** Quien resuelve un pedido. Con `signal` el pedido se cancela cuando ya nadie lo espera. */
+export type Resolver = (pedido: PedidoResolver, opciones?: { signal?: AbortSignal }) => Promise<RespuestaResolver>;
 
 /** Qué pedir para una página: por id lo guardado tal cual, como consulta suelta lo demás. */
 export type PedidoDePagina = {
@@ -72,26 +77,42 @@ function mismaConsulta(a: Consulta, b: Consulta | null | undefined): boolean {
   return b !== null && b !== undefined && JSON.stringify(a) === JSON.stringify(b);
 }
 
+/**
+ * La parte de la clave de caché de cada bloque de un pedido (sin la firma del documento ni el corte): la deja
+ * `pedidoDePagina` y la lee `claveDeResultado`. Va aparte del pedido para que este siga siendo lo que se manda.
+ */
+const PARTES = new WeakMap<PedidoDePagina, Record<string, string>>();
+
+const parteSuelta = (id: string, consulta: Consulta | null): string => `c|${id}|${estable(consulta)}`;
+
 export function pedidoDePagina(pagina: Pagina, guardado: Tablero | null, bases: BasesDelPedido = {}): PedidoDePagina {
   const { documento = null, activa = null } = bases;
-  const guardados = new Map<string, Consulta | null>();
+  const guardados = new Map<string, { pagina: Pagina; bloque: Bloque }>();
   const basesGuardadas = new Map<string, string | null>();
-  const fichasGuardadas = new Set<string>();
   for (const p of guardado?.paginas ?? []) {
     for (const b of p.bloques) {
-      guardados.set(b.id, b.consulta);
-      if (guardado && documento) basesGuardadas.set(b.id, baseDeBloque(guardado, p, b, activa) ?? baseDePagina(guardado, p, activa));
-      if (esFicha(b)) fichasGuardadas.add(b.id);
+      guardados.set(b.id, { pagina: p, bloque: b });
+      if (guardado) basesGuardadas.set(b.id, baseDeBloque(guardado, p, b, activa) ?? baseDePagina(guardado, p, activa));
     }
   }
   const basePagina = documento ? baseDePagina(documento, pagina, activa) : null;
   const salida: PedidoDePagina = { bloques: [], consultas: {}, ...(basePagina ? { base: basePagina } : {}) };
+  const partes: Record<string, string> = {};
+  PARTES.set(salida, partes);
   for (const b of pagina.bloques) {
     // La base con que se ve el bloque ahora; si la guardada es otra, lo guardado ya no sirve.
     const base = documento ? baseDeBloque(documento, pagina, b, activa) ?? basePagina : null;
     const mismaBase = !documento || basesGuardadas.get(b.id) === base;
+    const previo = guardados.get(b.id);
+    // Por su id el motor calcula el bloque guardado, con su página guardada: de ahí sale su clave.
+    const porId = () => {
+      if (!guardado || !previo) return;
+      salida.bloques.push(b.id);
+      const suelta = b.consulta && calculaIgualSuelto(previo.bloque, previo.pagina) ? consultaSuelta(b.consulta, base) : null;
+      partes[b.id] = suelta ? parteSuelta(b.id, suelta) : `b|${b.id}|${parteDeBloque(guardado, previo.pagina, previo.bloque, base ?? basesGuardadas.get(b.id) ?? null)}`;
+    };
     if (esFicha(b)) {
-      if (fichasGuardadas.has(b.id) && mismaBase) salida.bloques.push(b.id);
+      if (previo && esFicha(previo.bloque) && mismaBase) porId();
       else salida.fichas = [...(salida.fichas ?? []), b.id];
       continue;
     }
@@ -100,9 +121,12 @@ export function pedidoDePagina(pagina: Pagina, guardado: Tablero | null, bases: 
       salida.incompletos = [...(salida.incompletos ?? []), b.id];
       continue;
     }
-    if (mismaConsulta(b.consulta, guardados.get(b.id)) && mismaBase) salida.bloques.push(b.id);
-    // Una consulta suelta no tiene página en el motor: lleva escrita la base que hereda.
-    else salida.consultas[b.id] = base && !b.consulta.base_datos && !basesComparadas(b).length ? { ...b.consulta, base_datos: base } : b.consulta;
+    if (previo && mismaConsulta(b.consulta, previo.bloque.consulta) && mismaBase) porId();
+    else {
+      // Una consulta suelta no tiene página en el motor: lleva escrita la base que hereda.
+      salida.consultas[b.id] = consultaSuelta(b.consulta, base);
+      partes[b.id] = parteSuelta(b.id, salida.consultas[b.id]);
+    }
   }
   return salida;
 }
@@ -135,46 +159,29 @@ export function cortesDePagina(
 }
 
 /**
- * Lo que decide las cifras de un bloque guardado, como firma corta: el documento guardado sin sus recorridos ni su
- * número de revisión. Editar una escena (titular, composición, encuadre, elementos) guarda el tablero y sube la
- * revisión, pero no cambia ninguna cifra de las páginas: con la revisión en la clave, cada guardado de una escena
- * volvía a pedir todo lo que el guion y el escenario mostraban. Cambiar una página, una agrupación, un rótulo o la
- * base sí cambia la firma. Se calcula una vez por documento.
+ * Firma de lo que decide las cifras de cualquier bloque: lo que el documento guardado declara para el cálculo
+ * (`firmaDeCalculo`) y la base activa, que decide la base de un documento que no fija la suya.
  */
-const FIRMAS = new WeakMap<Tablero, string>();
-export function firmaDeCifras(guardado: Tablero | null): string {
-  if (!guardado) return "0";
-  const hecha = FIRMAS.get(guardado);
-  if (hecha !== undefined) return hecha;
-  const resto: Partial<Tablero> = { ...guardado };
-  delete resto.recorridos;
-  delete resto.revision;
-  const texto = JSON.stringify(resto);
-  // djb2 en dos mitades de 32 bits: corta y suficiente para distinguir documentos de una misma sesión.
-  let a = 5381;
-  let b = 52711;
-  for (let i = 0; i < texto.length; i += 1) {
-    const c = texto.charCodeAt(i);
-    a = ((a << 5) + a + c) | 0;
-    b = ((b << 5) + b + (c ^ 0x5f)) | 0;
-  }
-  const firma = `${(a >>> 0).toString(36)}${(b >>> 0).toString(36)}${texto.length.toString(36)}`;
-  FIRMAS.set(guardado, firma);
-  return firma;
+export function firmaDelPedido(guardado: Tablero | null, activa: string | null | undefined): string {
+  return `${firmaDeCalculo(guardado)}~${activa ?? ""}`;
 }
 
 /**
- * Clave de caché de un bloque: lo guardado por la firma de sus cifras; lo suelto por su consulta. Con su corte. Lo
- * suelto también lleva la firma de lo guardado: el motor lo resuelve con el documento guardado (el territorio de la
- * base, los rótulos, las agrupaciones), y declarar el territorio en Datos dejaba un mapa nuevo en "Sin territorio"
- * hasta recargar.
+ * Clave de caché de un bloque: lo que decide sus cifras (`claveDeCifras.ts`) y su corte. `firma` es la del pedido
+ * (`firmaDelPedido`). Lo suelto también la lleva: el motor lo resuelve con el documento guardado (el territorio de la
+ * base, las agrupaciones), y declarar el territorio en Datos dejaba un mapa nuevo en "Sin territorio" hasta recargar.
+ * Un bloque guardado que el motor calcula igual suelto (`calculaIgualSuelto`) lleva la clave de su consulta suelta:
+ * lo pedido antes de guardar sirve después.
  */
-export function claveDeResultado(bloque: string, pedido: PedidoDePagina, revision: number | string, corte: readonly Filtro[]): string {
+export function claveDeResultado(bloque: string, pedido: PedidoDePagina, firma: number | string, corte: readonly Filtro[]): string {
   const deCorte = claveDeCorte(corte);
-  // La ficha sin guardar describe el estudio entero: no depende del bloque, de la revisión ni del filtro.
+  // La ficha sin guardar describe el estudio entero: no depende del bloque, del documento ni del filtro.
   if (pedido.fichas?.includes(bloque)) return claveDeFicha(pedido);
-  if (pedido.bloques.includes(bloque)) return `b|${revision}|${bloque}|${deCorte}`;
-  return `c|${revision}|${bloque}|${JSON.stringify(pedido.consultas[bloque] ?? null)}|${deCorte}`;
+  const parte = PARTES.get(pedido)?.[bloque];
+  if (parte !== undefined) return `${parte}|${firma}|${deCorte}`;
+  // Un pedido que no armó `pedidoDePagina`: por su id o por su consulta.
+  if (pedido.bloques.includes(bloque)) return `b|${bloque}|${firma}|${deCorte}`;
+  return `${parteSuelta(bloque, pedido.consultas[bloque] ?? null)}|${firma}|${deCorte}`;
 }
 
 /** La ficha sin guardar es del estudio en la base de su página. */
@@ -224,31 +231,6 @@ export function resultadosDeRespuesta(respuesta: RespuestaResolver): Record<stri
 
 const CACHE = new Map<string, Resultado | null>();
 
-/**
- * Pedidos en camino, por quien resuelve y por su cuerpo: el escenario y la miniatura de la escena elegida piden lo
- * mismo a la vez, y el segundo espera la respuesta del primero en lugar de mandar otro igual.
- */
-type Tope = Awaited<ReturnType<typeof resolverConTope>>;
-const EN_CAMINO = new WeakMap<(pedido: PedidoResolver) => Promise<RespuestaResolver>, Map<string, Promise<Tope>>>();
-
-function resolverUnaVez(
-  resolver: (pedido: PedidoResolver) => Promise<RespuestaResolver>,
-  falta: PedidoResolver,
-  rotulo: (variable: string) => string,
-): Promise<Tope> {
-  let mapa = EN_CAMINO.get(resolver);
-  if (!mapa) {
-    mapa = new Map();
-    EN_CAMINO.set(resolver, mapa);
-  }
-  const clave = `${epoca}|${JSON.stringify(falta)}`;
-  const ya = mapa.get(clave);
-  if (ya) return ya;
-  const camino = mapa;
-  const promesa = resolverConTope(resolver, falta, rotulo).finally(() => camino.delete(clave));
-  camino.set(clave, promesa);
-  return promesa;
-}
 const TOPE_CACHE = 400;
 
 function guardarEnCache(clave: string, resultado: Resultado | null): void {
@@ -314,13 +296,22 @@ const SIN_FILTRO_POR_BLOQUE: Readonly<Record<string, FiltroActivo>> = {};
 const SIN_BASES: BasesDelPedido = {};
 const SIN_ERRORES: Record<string, CausaDeError> = {};
 
+/** La misma carga de antes si no cambió: un bloque con `memo` no se vuelve a dibujar por un cambio ajeno. */
+function mismaCarga(antes: CargaDeBloque | undefined, ahora: CargaDeBloque): CargaDeBloque {
+  if (!antes || antes.estado !== ahora.estado) return ahora;
+  if (antes.estado === "cargando") return antes;
+  if (antes.estado === "listo" && ahora.estado === "listo") return antes.resultado === ahora.resultado && (antes.esperando ?? false) === (ahora.esperando ?? false) ? antes : ahora;
+  if (antes.estado === "error" && ahora.estado === "error") return antes.mensaje === ahora.mensaje && antes.enlace === ahora.enlace ? antes : ahora;
+  return ahora;
+}
+
 /** Cifras de los bloques de la página, pedidas a R. */
 export function useResultados(
   pagina: Pagina | null,
   guardado: Tablero | null,
   filtro: FiltroActivo,
   territorio: Territorio | null = null,
-  resolver: (pedido: PedidoResolver) => Promise<RespuestaResolver> = apiTableroResolver,
+  resolver: Resolver = apiTableroResolver,
   /** Nombre de una pregunta para el lector (el aviso de un bloque pedido sin el segundo filtro lo usa). */
   rotulo: (variable: string) => string = (v) => v,
   /** Filtro propio de los bloques que un clic filtra (E5). Memorizado por quien llama. */
@@ -330,8 +321,8 @@ export function useResultados(
 ): ResultadosDePagina {
   const rotuloRef = useRef(rotulo);
   rotuloRef.current = rotulo;
-  const revision = useMemo(() => firmaDeCifras(guardado), [guardado]);
   const { documento, activa } = bases;
+  const revision = useMemo(() => firmaDelPedido(guardado, activa), [guardado, activa]);
   const pedido = useMemo(() => (pagina ? pedidoDePagina(pagina, guardado, { documento, activa }) : null), [pagina, guardado, documento, activa]);
   // Vaciar la caché (otra base activa, otra configuración de Analítica) vuelve a pedir.
   const vigencia = useSyncExternalStore(suscribir, leerEpoca, leerEpoca);
@@ -345,58 +336,76 @@ export function useResultados(
   // Lo último que se mostró de cada bloque: mientras llega la cifra de otro filtro se sigue viendo la anterior, atenuada y con
   // su base, en vez de pasar por la espera en cada cambio. Con otra consulta (`firmaDeDibujo`) se espera.
   const anteriores = useRef<Record<string, { carga: CargaDeBloque; firma: string }>>({});
+  // Las claves del pedido, como texto: el efecto se repite cuando cambia lo que hay que tener, no con cada documento
+  // nuevo (un arrastre trae uno por cuadro y no cambia ninguna cifra).
+  const claves = useMemo(() => {
+    if (!pedido) return "";
+    const ids = [...pedido.bloques, ...Object.keys(pedido.consultas), ...(pedido.fichas ?? [])];
+    return ids.map((id) => claveDeResultado(id, pedido, revision, cortes[id] ?? [])).join("\n");
+  }, [pedido, revision, cortes]);
+  const vigentes = useRef({ pedido, cortes });
+  vigentes.current = { pedido, cortes };
+  // Con algo fallido, cualquier cambio del documento lo vuelve a intentar, como antes de la clave por bloque.
+  const reintento = errores === SIN_ERRORES ? null : pedido;
 
   useEffect(() => {
     // También sin pedido: volver a pedir lo que falló empieza sin la causa anterior.
     setErrores(SIN_ERRORES);
-    if (!pedido) return;
-    const pedidos = loQueFalta(pedido, revision, cortes, (c) => CACHE.has(c));
-    const conClave = (ids: readonly string[], causaDe: (id: string) => CausaDeError) => Object.fromEntries(ids.map((id) => [claveDeResultado(id, pedido, revision, cortes[id] ?? []), causaDe(id)]));
-    if (!pedidos.length) return;
-    let vigente = true;
+    const { pedido: p, cortes: c } = vigentes.current;
+    if (!p) return;
+    const claveDe = (id: string) => claveDeResultado(id, p, revision, c[id] ?? []);
     // Lo que llegue después de vaciar la caché es de la base o la configuración anterior: no se guarda.
     const alPedir = epoca;
-    for (const falta of pedidos) {
+    const enVuelo = (clave: string) => vueloDe(resolver, `${alPedir}|${clave}`);
+    const ids = [...p.bloques, ...Object.keys(p.consultas), ...(p.fichas ?? [])];
+    // Lo que ya está en camino, lo pidiera esta vista u otra, no se vuelve a pedir: se espera.
+    const vuelos = new Set<Vuelo>();
+    for (const id of ids) {
+      const v = enVuelo(claveDe(id));
+      if (v) vuelos.add(v);
+    }
+    for (const falta of loQueFalta(p, revision, c, (clave) => CACHE.has(clave) || enVuelo(clave) !== undefined)) {
       if (falta.ficha) {
         // La Ficha técnica sin guardar: R manda solo el objeto `ficha`, que vale para todas las de la página.
-        resolver(falta)
-          .then((r) => {
-            if (alPedir !== epoca) return;
-            guardarEnCache(claveDeFicha(pedido), r.ficha ?? null);
-            if (vigente) setVersion((v) => v + 1);
-          })
-          .catch((error: unknown) => {
-            if (!vigente) return;
-            const causa = causaEnLlano(error, rotuloRef.current);
-            setErrores((previos) => ({ ...previos, [claveDeFicha(pedido)]: causa }));
-          });
+        const clave = claveDeFicha(p);
+        vuelos.add(despegar(resolver, [`${alPedir}|${clave}`], async (signal) => {
+          const r = await resolver(falta, { signal });
+          if (alPedir === epoca) guardarEnCache(clave, r.ficha ?? null);
+          return { errores: {} };
+        }));
         continue;
       }
+      const deFalta = [...(falta.bloques ?? []), ...Object.keys(falta.consultas ?? {})];
+      const clavePorId = Object.fromEntries(deFalta.map((id) => [id, claveDe(id)]));
       // Un E_TABLERO_CORTE no rompe la página: el bloque que pasa el tope va sin el segundo filtro (resolverConTope).
-      resolverUnaVez(resolver, falta, (v) => rotuloRef.current(v))
-        .then(({ resultados, errores: fallidos }) => {
-          if (alPedir !== epoca) return;
-          for (const [id, resultado] of Object.entries(resultados)) {
-            guardarEnCache(claveDeResultado(id, pedido, revision, cortes[id] ?? []), resultado);
-          }
-          if (!vigente) return;
-          if (Object.keys(fallidos).length) {
-            const causas = conClave(Object.keys(fallidos), (id) => causaEnLlano(fallidos[id], rotuloRef.current));
-            setErrores((previos) => ({ ...previos, ...causas }));
-          }
-          setVersion((v) => v + 1);
-        })
-        .catch((error: unknown) => {
-          if (!vigente) return;
-          const causa = causaEnLlano(error, rotuloRef.current);
-          const ids = [...(falta.bloques ?? []), ...Object.keys(falta.consultas ?? {})];
-          setErrores((previos) => ({ ...previos, ...conClave(ids, () => causa) }));
-        });
+      vuelos.add(despegar(resolver, deFalta.map((id) => `${alPedir}|${clavePorId[id]}`), async (signal): Promise<FinDeVuelo> => {
+        const { resultados, errores: fallidos } = await resolverConTope((pedidoAlMotor) => resolver(pedidoAlMotor, { signal }), falta, (v) => rotuloRef.current(v));
+        if (alPedir === epoca && !signal.aborted) {
+          for (const [id, resultado] of Object.entries(resultados)) if (clavePorId[id] !== undefined) guardarEnCache(clavePorId[id], resultado);
+        }
+        return { errores: Object.fromEntries(Object.entries(fallidos).map(([id, error]) => [`${alPedir}|${clavePorId[id] ?? id}`, error])) };
+      }));
+    }
+    if (!vuelos.size) return;
+    let vigente = true;
+    const mias = new Set(ids.map((id) => `${alPedir}|${claveDe(id)}`));
+    for (const vuelo of vuelos) {
+      sumarse(vuelo);
+      void vuelo.promesa.then((fin) => {
+        if (!vigente) return;
+        const causas: Record<string, CausaDeError> = {};
+        for (const [clave, error] of Object.entries(fin.errores)) {
+          if (mias.has(clave)) causas[clave.slice(`${alPedir}|`.length)] = causaEnLlano(error, rotuloRef.current);
+        }
+        if (Object.keys(causas).length) setErrores((previos) => ({ ...previos, ...causas }));
+        setVersion((v) => v + 1);
+      });
     }
     return () => {
       vigente = false;
+      for (const vuelo of vuelos) soltar(vuelo);
     };
-  }, [pedido, revision, cortes, resolver, vigencia]);
+  }, [claves, revision, resolver, vigencia, reintento]);
 
   return useMemo(() => {
     const salida: Record<string, CargaDeBloque> = {};
@@ -407,23 +416,24 @@ export function useResultados(
     const incompletos = new Set(pedido.incompletos ?? []);
     for (const b of pagina.bloques) {
       if (!b.consulta && !esFicha(b)) continue;
-      // A medio armar: no se pidió y no se espera nada; el bloque dibuja lo que le falta.
-      if (incompletos.has(b.id)) {
-        salida[b.id] = { estado: "listo", resultado: null };
-        continue;
-      }
-      const c = claveDeResultado(b.id, pedido, revision, cortes[b.id] ?? []);
       const firma = firmaDeDibujo(b);
       const anterior = anteriores.current[b.id];
       const previa = anterior?.firma === firma ? anterior.carga : undefined;
-      const causa = errores[c];
-      if (causa) salida[b.id] = { estado: "error", mensaje: causa.mensaje, ...(causa.enlace ? { enlace: causa.enlace } : {}) };
-      else if (CACHE.has(c)) salida[b.id] = { estado: "listo", resultado: CACHE.get(c) ?? null };
+      let carga: CargaDeBloque;
+      // A medio armar: no se pidió y no se espera nada; el bloque dibuja lo que le falta.
+      if (incompletos.has(b.id)) carga = { estado: "listo", resultado: null };
       else {
-        calculando = true;
-        // La cifra anterior sigue a la vista, marcada como en espera: el bloque se atenúa hasta que llega la nueva.
-        salida[b.id] = previa?.estado === "listo" ? (previa.esperando ? previa : { ...previa, esperando: true }) : { estado: "cargando" };
+        const c = claveDeResultado(b.id, pedido, revision, cortes[b.id] ?? []);
+        const causa = errores[c];
+        if (causa) carga = { estado: "error", mensaje: causa.mensaje, ...(causa.enlace ? { enlace: causa.enlace } : {}) };
+        else if (CACHE.has(c)) carga = { estado: "listo", resultado: CACHE.get(c) ?? null };
+        else {
+          calculando = true;
+          // La cifra anterior sigue a la vista, marcada como en espera: el bloque se atenúa hasta que llega la nueva.
+          carga = previa?.estado === "listo" ? { ...previa, esperando: true } : { estado: "cargando" };
+        }
       }
+      salida[b.id] = mismaCarga(anterior?.carga, carga);
       firmas[b.id] = { carga: salida[b.id], firma };
     }
     anteriores.current = firmas;

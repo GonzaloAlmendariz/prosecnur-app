@@ -24,7 +24,8 @@ import { fichasDeLaEscena, opcionDeLaEscena, pedidoDeLaEscena, type NombresDeLaT
 import type { Escena, Recorrido, Tablero } from "../modelo/tipos";
 import { causaDelGrupo, gruposDeComparar, variablesDelCorte } from "../vista/opcion/modeloDelMenu";
 import { causaDeLaTarjeta, registrarAnomalias, type PedirDiferencias } from "./useDiferencias";
-import { epocaDeResultados, firmaDeCifras } from "./useResultados";
+import { firmaDeCalculo } from "./claveDeCifras";
+import { epocaDeResultados } from "./useResultados";
 import { useTableroStore } from "./useTableroStore";
 
 /** Lo que dice la tarjeta de un gráfico que el tablero no pudo guardar. */
@@ -108,7 +109,7 @@ export function claveDeLaTarjeta(pedido: PedidoDeTarjeta, tablero: Tablero, guar
   if (delGuardado === null || delGuardado !== loDelBloque(tablero, pedido.bloque, activa)) return null;
   return JSON.stringify([
     epocaDeResultados(),
-    firmaDeCifras(guardado),
+    firmaDeCalculo(guardado),
     delGuardado,
     pedido.bloque,
     pedido.variable,

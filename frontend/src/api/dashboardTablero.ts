@@ -251,9 +251,10 @@ export type PedidoResolver = {
 
 /**
  * Resuelve bloques guardados y consultas sueltas. Sin `bloques` ni `consultas`,
- * R resuelve todos los bloques del documento guardado.
+ * R resuelve todos los bloques del documento guardado. Con `signal`, quien pide puede cancelar el pedido
+ * cuando ya no espera su respuesta (el motor atiende de a uno y lo reemplazado haría cola).
  */
-export async function apiTableroResolver(pedido: PedidoResolver = {}): Promise<RespuestaResolver> {
+export async function apiTableroResolver(pedido: PedidoResolver = {}, opciones: { signal?: AbortSignal } = {}): Promise<RespuestaResolver> {
   const cuerpo: Record<string, unknown> = {};
   if (pedido.bloques !== undefined) cuerpo.bloques = [...pedido.bloques];
   if (pedido.consultas !== undefined && Object.keys(pedido.consultas).length) cuerpo.consultas = pedido.consultas;
@@ -267,6 +268,7 @@ export async function apiTableroResolver(pedido: PedidoResolver = {}): Promise<R
         method: "POST",
         headers: headers({ "Content-Type": "application/json" }),
         body: JSON.stringify(cuerpo),
+        ...(opciones.signal ? { signal: opciones.signal } : {}),
       }),
     ),
   );

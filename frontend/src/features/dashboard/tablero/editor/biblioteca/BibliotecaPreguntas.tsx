@@ -6,12 +6,15 @@
  *
  * Teclado: Tab llega a cada tarjeta; flecha abajo y arriba, Inicio y Fin recorren las tarjetas sin pasar por los
  * botones de sección; Enter o Espacio añaden la pregunta.
+ *
+ * Lee del documento solo lo que usa (preguntas excluidas, rótulos, filtros, colores y las preguntas de la página
+ * abierta) y lo pasa con la identidad de antes cuando no cambió: mover o retitular un bloque no vuelve a pintar las
+ * tarjetas (`SeccionDePreguntas` y `TarjetaDePregunta` van con `memo`).
  */
 
-import { useCallback, useEffect, useMemo, type KeyboardEvent as EventoDeTeclado } from "react";
+import { memo, useCallback, useEffect, useMemo, type KeyboardEvent as EventoDeTeclado } from "react";
 import { LayoutGrid } from "../../../../../vendor/lucide-react";
 import { colorDeOpcion } from "../../bloques/colorDeOpcion";
-import { tieneVista } from "../../bloques/registro";
 import { useCapasVigentes } from "../../estado/baseVigente";
 import { useBasesDeLaVista } from "../../estado/useBases";
 import { EVENTOS_QUE_OLVIDAN_RESULTADOS } from "../../estado/useResultados";
@@ -21,7 +24,7 @@ import { contextoDeBloque } from "../../modelo/contratoVista";
 import type { Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { anadirSeccion } from "./accionesBiblioteca";
 import { olvidarDistribuciones } from "./distribuciones";
-import { gruposDePreguntas, preguntasDeLaPagina, rotuloEnBiblioteca, rotulosDistintosEnBiblioteca, seccionALaPagina } from "./modeloBiblioteca";
+import { gruposDePreguntas, preguntasDeLaPagina, rotuloEnBiblioteca, rotulosDistintosEnBiblioteca, type SeccionALaPagina } from "./modeloBiblioteca";
 import { SeccionDePreguntas } from "./SeccionDePreguntas";
 import { VacioDeBusqueda } from "./VacioDeBusqueda";
 import "./seccionEntera.css";
@@ -52,15 +55,22 @@ function recorrerTarjetas(e: EventoDeTeclado<HTMLDivElement>): void {
   siguiente.focus();
 }
 
-export function BibliotecaPreguntas({ tablero, variables, busqueda, alAnadir, alBorrarBusqueda, alBuscarEnBloques }: BibliotecaPreguntasProps) {
-  const capas = useCapasVigentes(tablero);
+export const BibliotecaPreguntas = memo(BibliotecaPreguntasSinMemo);
+
+function BibliotecaPreguntasSinMemo({ tablero, variables, busqueda, alAnadir, alBorrarBusqueda, alBuscarEnBloques }: BibliotecaPreguntasProps) {
+  const { excluidas, rotulos, territorio, base_datos } = useCapasVigentes(tablero);
+  // Las capas que lee la lista: el objeto solo cambia si cambia alguna de ellas.
+  const capas = useMemo(() => ({ excluidas, rotulos, territorio }), [excluidas, rotulos, territorio]);
   const bases = useBasesDeLaVista(tablero);
   const grupos = useMemo(() => gruposDePreguntas(variables, capas, busqueda), [variables, capas, busqueda]);
   const activa = useTableroStore(baseActivaDe);
   // La página abierta en Diseño (la recuerda `TableroModulo`): sin ella no se sabe qué preguntas ya están.
   const abierta = useSeleccionStore((s) => s.ultimaPagina);
   const pagina = tablero.paginas.find((p) => p.id === abierta) ?? null;
-  const enLaPagina = useMemo(() => (pagina ? preguntasDeLaPagina(tablero, pagina, activa) : null), [tablero, pagina, activa]);
+  const leidasDeLaPagina = useMemo(() => (pagina ? preguntasDeLaPagina(tablero, pagina, activa) : null), [tablero, pagina, activa]);
+  // El mismo conjunto mientras la página tenga las mismas preguntas: mover un bloque no lo cambia.
+  const claveDeLaPagina = leidasDeLaPagina ? [...leidasDeLaPagina].sort().join("\n") : null;
+  const enLaPagina = useMemo(() => leidasDeLaPagina, [claveDeLaPagina]);
   const buscado = busqueda.trim();
 
   // El color de cada opción es el que tendrá en sus gráficos (colores por lista).
@@ -68,9 +78,12 @@ export function BibliotecaPreguntas({ tablero, variables, busqueda, alAnadir, al
     () => contextoDeBloque({ tablero, filtro: SIN_FILTRO, modo: "editor", movimientoReducido: true, pagina: pagina ?? undefined, bases }),
     [tablero, pagina, bases],
   );
-  const colorDe = useCallback((variable: string, codigo: string | null) => colorDeOpcion(contexto, variable, codigo), [contexto]);
+  const { listas, paletas } = contexto;
+  const colorDe = useCallback((variable: string, codigo: string | null) => colorDeOpcion({ listas, paletas }, variable, codigo), [listas, paletas]);
   const distintos = useMemo(() => rotulosDistintosEnBiblioteca(variables, capas), [variables, capas]);
-  const rotuloDe = useCallback((v: VariableDeFuente) => distintos.get(v.variable) ?? rotuloEnBiblioteca(v, capas.rotulos), [distintos, capas.rotulos]);
+  const rotuloDe = useCallback((v: VariableDeFuente) => distintos.get(v.variable) ?? rotuloEnBiblioteca(v, rotulos), [distintos, rotulos]);
+  const paginaId = pagina?.id ?? null;
+  const alAnadirSeccion = useCallback((s: SeccionALaPagina) => void (paginaId && anadirSeccion(paginaId, s)), [paginaId]);
   const filtros = tablero.cortes.variables;
   const esFiltro = useCallback((variable: string) => filtros.includes(variable), [filtros]);
 
@@ -102,15 +115,16 @@ export function BibliotecaPreguntas({ tablero, variables, busqueda, alAnadir, al
         <SeccionDePreguntas
           key={g.id || "sin"}
           grupo={g}
-          seccion={enLaPagina ? seccionALaPagina(g, variables, capas, busqueda, enLaPagina, tieneVista) : null}
-          buscando={buscado !== ""}
-          base={bases.varias ? capas.base_datos : null}
+          variables={variables}
+          capas={capas}
+          busqueda={busqueda}
+          base={bases.varias ? base_datos : null}
           rotuloDe={rotuloDe}
           esFiltro={esFiltro}
           enLaPagina={enLaPagina}
           colorDe={colorDe}
           alAnadir={alAnadir}
-          alAnadirSeccion={(s) => pagina && anadirSeccion(pagina.id, s)}
+          alAnadirSeccion={alAnadirSeccion}
         />
       ))}
     </div>

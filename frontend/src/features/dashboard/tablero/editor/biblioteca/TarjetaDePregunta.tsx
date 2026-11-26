@@ -8,7 +8,7 @@
  * Una pregunta que ya está en la página lo dice y se puede añadir otra vez.
  */
 
-import { useId } from "react";
+import { memo, useCallback, useId } from "react";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
 import { Check, Filter, GripVertical } from "../../../../../vendor/lucide-react";
 import { NOMBRE_DE_PREGUNTA } from "../../modelo/catalogo";
@@ -31,11 +31,17 @@ export type TarjetaDePreguntaProps = {
   /** Ya está en la página abierta. */
   enLaPagina: boolean;
   leida: DistribucionLeida | undefined;
-  colorDe?: (codigo: string | null) => string | null;
+  /** Color de una opción de una pregunta: el mismo para todas las tarjetas, así la tarjeta no se repinta por él. */
+  colorDe?: (variable: string, codigo: string | null) => string | null;
   alAnadir: (v: VariableDeFuente) => void;
 };
 
-export function TarjetaDePregunta({ pregunta: v, rotulo, filtro, enLaPagina, leida, colorDe, alAnadir }: TarjetaDePreguntaProps) {
+/** Con `memo`: una biblioteca de cientos de preguntas solo vuelve a pintar la tarjeta que cambió. */
+export const TarjetaDePregunta = memo(TarjetaDePreguntaSinMemo);
+
+function TarjetaDePreguntaSinMemo({ pregunta: v, rotulo, filtro, enLaPagina, leida, colorDe: colorDeLaPregunta, alAnadir }: TarjetaDePreguntaProps) {
+  const variable = v.variable;
+  const colorDe = useCallback((codigo: string | null) => colorDeLaPregunta?.(variable, codigo) ?? null, [colorDeLaPregunta, variable]);
   const arrastre = useArrastreDePregunta({ variable: v.variable, rotulo, tipo: v.tipo });
   const idDetalle = useId();
   const enunciado = v.etiqueta.trim();

@@ -11,7 +11,7 @@
  * Sin store: lo comparten la app y el visor publicado.
  */
 
-import { createElement, type ComponentType } from "react";
+import { createElement, memo, type ComponentType } from "react";
 import type { BloqueProps } from "../modelo/contratoVista";
 import type { TipoBloque } from "../modelo/tipos";
 import { Barras } from "./Barras";
@@ -90,7 +90,8 @@ function conBases(tipo: TipoBloque, Propio: ComponentType<BloqueProps>): Compone
       return createElement(BloqueSinCapacidad, { bloque: props.bloque, carga: props.carga, contexto: props.contexto, causa: d.causa ?? "" });
     };
     Envuelto.displayName = `ConBases(${tipo})`;
-    envuelto = Envuelto;
+    // Con las mismas props dibuja lo mismo: seleccionar o mover otro bloque no lo vuelve a dibujar.
+    envuelto = memo(Envuelto);
     CON_BASES.set(tipo, envuelto);
   }
   return envuelto;

@@ -4,7 +4,8 @@
  * nunca con `getBoundingClientRect`, que incluiría una animación en curso, y anima
  * con transform (Web Animations). Solo anima un reorden puro: si entran o salen
  * filas, las demás se acomodan sin animar. La fila que baja se atenúa durante el cruce para que sus rótulos no se
- * monten sobre los de la que sube. Con movimiento reducido, no anima.
+ * monten sobre los de la que sube. Con movimiento reducido no anima ni mide: leer el lugar de cada fila obliga al
+ * navegador a componer la página en ese instante, y el panel de tipos monta una docena de miniaturas a la vez.
  *
  * Para el carril B: `const filas = useRef(new Map<string, HTMLElement>());`,
  * registra cada fila con `ref={(el) => el ? filas.current.set(codigo, el) : filas.current.delete(codigo)}`
@@ -34,6 +35,11 @@ export function useReordenFilas(filas: MutableRefObject<Map<string, HTMLElement>
   const firma = orden.join("\u0001");
   const conEntradas = opciones.conEntradas === true;
   useLayoutEffect(() => {
+    if (reducido) {
+      // Sin lugares anteriores: si el movimiento vuelve, el primer orden se pinta sin animar.
+      antes.current = new Map();
+      return;
+    }
     const ahora = new Map<string, Lugar>();
     // Por layout: `offsetLeft` y `offsetTop` no incluyen el desplazamiento de una animación en curso.
     filas.current.forEach((el, clave) => ahora.set(clave, { x: el.offsetLeft, y: el.offsetTop }));

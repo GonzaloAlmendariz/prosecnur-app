@@ -27,7 +27,7 @@ import {
   type KeyboardCoordinateGetter,
   type ScreenReaderInstructions,
 } from "@dnd-kit/core";
-import { useCallback, useLayoutEffect, useRef, useState, type MutableRefObject } from "react";
+import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 
 import { posicionesIguales, previaDeMovimiento } from "../modelo/operaciones";
 import type { Bloque } from "../modelo/tipos";
@@ -58,6 +58,9 @@ type Opciones = {
   alTerminar: () => void;
 };
 
+const SENSOR_DE_PUNTERO = { activationConstraint: { distance: 4 } } as const;
+const TECLAS_DEL_ARRASTRE = { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] };
+
 export function useArrastreLienzo({ bloques, seleccion, pasos, filas, alEmpezar, alSoltar, alTerminar }: Opciones) {
   const [arrastre, setArrastre] = useState<ArrastreEnCurso | null>(null);
   const vigente = useRef<ArrastreEnCurso | null>(null);
@@ -77,13 +80,10 @@ export function useArrastreLienzo({ bloques, seleccion, pasos, filas, alEmpezar,
     }
   }, []);
 
-  const sensores = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 4 } }),
-    useSensor(KeyboardSensor, {
-      coordinateGetter: coordenadas,
-      keyboardCodes: { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] },
-    }),
-  );
+  // Opciones con la misma identidad en cada render: con objetos nuevos dnd-kit rehace sus sensores y vuelve a pintar
+  // todos los bloques arrastrables con cada render del lienzo.
+  const deTeclado = useMemo(() => ({ coordinateGetter: coordenadas, keyboardCodes: TECLAS_DEL_ARRASTRE }), [coordenadas]);
+  const sensores = useSensors(useSensor(PointerSensor, SENSOR_DE_PUNTERO), useSensor(KeyboardSensor, deTeclado));
 
   const poner = (siguiente: ArrastreEnCurso | null) => {
     vigente.current = siguiente;

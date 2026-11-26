@@ -6,7 +6,7 @@
  * única que hay. Con varias, la base de trabajo es la de la página (Diseño) o la elegida en Datos.
  */
 
-import { useEffect, useMemo } from "react";
+import { useEffect, useMemo, useRef } from "react";
 
 import {
   baseDelFiltro,
@@ -20,6 +20,7 @@ import {
   type CapasDeBase,
 } from "../modelo/bases";
 import type { BasesDeLaVista, ListasDePreguntas } from "../modelo/contratoVista";
+import { elDeAntes } from "../modelo/estables";
 import { listasDePreguntas } from "../modelo/paletas";
 import { rotuloCorto } from "../modelo/rotulos";
 import type { FuenteDelTablero, Pagina, Tablero } from "../modelo/tipos";
@@ -115,11 +116,15 @@ export function useFuenteDeBase(base: string): FuenteDelTablero | null {
  * Lo que la vista (lienzo, Vista previa, láminas) necesita de las bases: la activa, si hay varias, sus rótulos
  * y la lista de opciones de cada pregunta por base.
  */
+/** Hasta dónde se comparan dos juegos de bases: base, pregunta, su lista y cada opción. */
+const PROFUNDIDAD_DE_LAS_LISTAS = 7;
+
 export function useBasesDeLaVista(tablero: Tablero | null): BasesDeLaVista {
   const fuente = useTableroStore((s) => s.fuente);
   const bases = useBasesDelEstudio();
   const escalas = tablero?.escalas;
-  return useMemo(() => {
+  const previas = useRef<BasesDeLaVista[]>([]);
+  const armadas = useMemo(() => {
     const listas: Record<string, ListasDePreguntas> = {};
     if (fuente && escalas) {
       const nombres = new Set([bases.predeterminada, ...Object.keys(fuente.por_base)]);
@@ -136,4 +141,6 @@ export function useBasesDeLaVista(tablero: Tablero | null): BasesDeLaVista {
     }
     return { activa: bases.predeterminada, varias: bases.varias, rotulos: bases.delMotor, listas, filtros };
   }, [fuente, escalas, tablero, bases.predeterminada, bases.varias, bases.delMotor]);
+  // Se arma con cada cambio del documento y casi nunca cambia: con el objeto de antes, los bloques no se repintan.
+  return elDeAntes(previas.current, armadas, PROFUNDIDAD_DE_LAS_LISTAS, 2);
 }

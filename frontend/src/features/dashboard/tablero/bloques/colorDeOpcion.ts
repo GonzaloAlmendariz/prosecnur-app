@@ -13,6 +13,9 @@
 import type { ContextoDeBloque } from "../modelo/contratoVista";
 import { coloresDeLista, tieneColoresPropios } from "../modelo/paletas";
 
+/** Lo que el color de una opción lee del contexto: la lista de cada pregunta y los colores guardados. */
+export type ColoresDelContexto = Pick<ContextoDeBloque, "listas" | "paletas">;
+
 /** Luminancia relativa de un `#RRGGBB` (WCAG), de 0 a 1. */
 function luminancia(hex: string): number {
   const canal = (i: number) => {
@@ -28,7 +31,7 @@ function luminancia(hex: string): number {
  * pregunta no trae su lista o la opción no está en ella.
  */
 export function opcionConColor(
-  contexto: ContextoDeBloque,
+  contexto: ColoresDelContexto,
   variable: string | null | undefined,
   codigo: string | null | undefined,
 ): { tono: string; claro: boolean } | null {
@@ -41,7 +44,7 @@ export function opcionConColor(
 }
 
 /** `var(--token)` del color de la opción, o `null` (ver `opcionConColor`). */
-export function colorDeOpcion(contexto: ContextoDeBloque, variable: string | null | undefined, codigo: string | null | undefined): string | null {
+export function colorDeOpcion(contexto: ColoresDelContexto, variable: string | null | undefined, codigo: string | null | undefined): string | null {
   return opcionConColor(contexto, variable, codigo)?.tono ?? null;
 }
 

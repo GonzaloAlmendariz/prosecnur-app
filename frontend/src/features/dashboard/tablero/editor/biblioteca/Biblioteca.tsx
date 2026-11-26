@@ -16,7 +16,7 @@
  * estado vacío ("Buscar en Bloques").
  */
 
-import { useId, useState } from "react";
+import { memo, useCallback, useId, useState } from "react";
 import { Panel } from "../../../../../components/Panel";
 import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import { LoadingBlock } from "../../../../../components/States";
@@ -30,6 +30,7 @@ import { rotuloEnBiblioteca } from "./modeloBiblioteca";
 import { ResumenEnLaBiblioteca } from "./ResumenEnLaBiblioteca";
 import type { ResumenDeLaBiblioteca } from "./resumenesDeLaBiblioteca";
 import type { ZonaDelEditorProps } from "../EditorDiseno";
+import type { VariableDeFuente } from "../../modelo/tipos";
 import "../controles/controles.css";
 import "./biblioteca.css";
 import { useCapasVigentes } from "../../estado/baseVigente";
@@ -41,7 +42,13 @@ export type PestanaDeBiblioteca = "preguntas" | "bloques";
 
 export type BibliotecaProps = ZonaDelEditorProps;
 
-export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, fuente }: BibliotecaProps) {
+/**
+ * Con `memo`: seleccionar un bloque no cambia el documento, la página ni la fuente, y la biblioteca (cientos de
+ * tarjetas) no se vuelve a pintar.
+ */
+export default memo(Biblioteca);
+
+function Biblioteca({ tablero: documento, pagina: paginaAbierta, fuente }: BibliotecaProps) {
   const capas = useCapasVigentes(documento);
   const pagina = paginaAbierta.id;
   const bases = useBasesDelEstudio();
@@ -53,6 +60,9 @@ export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, 
   const [resumen, setResumen] = useState<ResumenDeLaBiblioteca | null>(null);
   const id = useId();
   const conTerritorio = capas.territorio !== null;
+  const alAnadirPregunta = useCallback((v: VariableDeFuente) => anadirPregunta(pagina, v), [pagina]);
+  const alBorrarBusqueda = useCallback(() => setBusqueda(""), []);
+  const alBuscarEnBloques = useCallback(() => setPestana("bloques"), []);
   const pestanas: { clave: PestanaDeBiblioteca; nombre: string }[] = [
     { clave: "preguntas", nombre: "Preguntas" },
     { clave: "bloques", nombre: "Bloques" },
@@ -136,9 +146,9 @@ export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, 
             tablero={documento}
             variables={fuente.variables}
             busqueda={busqueda}
-            alAnadir={(v) => anadirPregunta(pagina, v)}
-            alBorrarBusqueda={() => setBusqueda("")}
-            alBuscarEnBloques={() => setPestana("bloques")}
+            alAnadir={alAnadirPregunta}
+            alBorrarBusqueda={alBorrarBusqueda}
+            alBuscarEnBloques={alBuscarEnBloques}
           />
         ) : cargaDeFuente === "error" ? (
           <p className="tablero-bib-nota" role="status">{errorDeFuente ?? "No se pudo leer la base del tablero."}</p>

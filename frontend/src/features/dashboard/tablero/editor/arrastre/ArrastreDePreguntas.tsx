@@ -19,6 +19,11 @@ import "./arrastre.css";
 type PreguntaArrastrada = { variable: string; rotulo: string; tipo: TipoPregunta };
 
 const ID_LIENZO = "tablero-arrastre-lienzo";
+/**
+ * El arrastre empieza al mover 8 px. Constante: con un objeto nuevo en cada render dnd-kit rehace sus sensores y
+ * vuelve a pintar cada tarjeta de la biblioteca.
+ */
+const SENSOR_DE_PUNTERO = { activationConstraint: { distance: 8 } } as const;
 
 /** Dónde está el puntero de un arrastre: donde empezó más lo que se movió. `null` si no empezó con un puntero. */
 function punteroDe(e: DragMoveEvent | DragEndEvent): { x: number; y: number } | null {
@@ -38,7 +43,7 @@ export type ArrastreDePreguntasProps = {
 
 export function ArrastreDePreguntas({ alSoltarEnLienzo, alApuntar, alTerminarArrastre, children }: ArrastreDePreguntasProps) {
   const [enVuelo, setEnVuelo] = useState<PreguntaArrastrada | null>(null);
-  const sensores = useSensors(useSensor(PointerSensor, { activationConstraint: { distance: 8 } }));
+  const sensores = useSensors(useSensor(PointerSensor, SENSOR_DE_PUNTERO));
   const alEmpezar = (e: DragStartEvent) => setEnVuelo((e.active.data.current as PreguntaArrastrada | undefined) ?? null);
   const alMover = (e: DragMoveEvent) => {
     const pregunta = e.active.data.current as PreguntaArrastrada | undefined;

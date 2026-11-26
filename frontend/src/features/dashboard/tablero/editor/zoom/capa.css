@@ -131,3 +131,10 @@
   opacity: 0.62;
   transition: opacity var(--motion-dur-base) var(--motion-ease-out);
 }
+
+/* Las cifras del mismo dibujo se están volviendo a calcular: la misma atenuación, con 90 ms de demora para que una
+   respuesta inmediata no parpadee (como en la Vista previa, `animacion.css`). */
+.tablero-celda[data-recalculando] > .tablero-celda-contenido {
+  opacity: 0.62;
+  transition: opacity var(--motion-dur-base) var(--motion-ease-out) 90ms;
+}

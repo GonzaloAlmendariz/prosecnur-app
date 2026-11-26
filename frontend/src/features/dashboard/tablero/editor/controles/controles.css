@@ -198,6 +198,9 @@
   line-height: 1.35;
   cursor: pointer;
   user-select: none;
+  /* Una lista de cientos de preguntas: el navegador no compone ni pinta las opciones que no están a la vista. */
+  content-visibility: auto;
+  contain-intrinsic-size: auto 32px;
 }
 
 .tablero-selpreg-opcion[data-activa] {

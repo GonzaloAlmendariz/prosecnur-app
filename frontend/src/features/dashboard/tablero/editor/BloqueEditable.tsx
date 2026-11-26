@@ -20,15 +20,17 @@
  *   su marco (la reserva del aviso de límite es la de ese dibujo); al llegar, ese dibujo se transforma en el nuevo
  *   (`galeria/continuidadDeTipo.ts`, `transformarAlLlegar`), también si un límite lo dibuja con otro tipo (una dona de 6
  *   opciones pasa a barras).
+ * - Mientras se vuelven a calcular las cifras del mismo dibujo, la celda se atenúa igual (`data-recalculando`).
  */
 
 import { useDraggable } from "@dnd-kit/core";
-import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTeclado, type MouseEvent as EventoDeRaton } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTeclado, type MouseEvent as EventoDeRaton } from "react";
 
 import { conModificador } from "../../../../lib/teclado";
 import { componenteDe } from "../bloques/registro";
 import type { CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
 import { ASAS, type Asa } from "../modelo/operaciones";
+import { mismoBloque, mismoDibujo } from "../modelo/estables";
 import type { Bloque } from "../modelo/tipos";
 import type { Marca } from "../escenas/partir";
 import { EscenasDelBloque } from "./EscenasDelBloque";
@@ -59,7 +61,8 @@ export type BloqueEditableProps = {
   /** Su título se está escribiendo en sitio: el título dibujado se oculta bajo el campo. */
   editandoTitulo: boolean;
   registrar: (id: string, el: HTMLElement | null) => void;
-  propsDeAsa: (asa: Asa) => PropsDeAsa;
+  /** Estable entre renders del lienzo: resuelve el gesto al usarse. */
+  propsDeAsa: (id: string, asa: Asa) => PropsDeAsa;
   alSeleccionar: (id: string, sumar: boolean) => void;
   alEnfocar: (id: string) => void;
   alMenu: (id: string, lugar: { x: number; y: number } | DOMRect) => void;
@@ -153,12 +156,35 @@ export function useMarcoDelDibujo(fueraDeLimite: boolean, esperando: boolean): b
   return esperando ? delDibujo.current : fueraDeLimite;
 }
 
-export function BloqueEditable(props: BloqueEditableProps) {
+/** Las mismas props para la celda: el bloque por sus partes (un gesto arma objetos nuevos) y lo demás por identidad. */
+function mismasProps(a: BloqueEditableProps, b: BloqueEditableProps): boolean {
+  const claves = Object.keys(a) as (keyof BloqueEditableProps)[];
+  if (claves.length !== Object.keys(b).length) return false;
+  for (const k of claves) {
+    if (k === "bloque") {
+      if (!mismoBloque(a.bloque, b.bloque)) return false;
+    } else if (!Object.is(a[k], b[k])) return false;
+  }
+  return true;
+}
+
+/**
+ * Con `memo`: seleccionar, mover o retitular un bloque vuelve a dibujar ese bloque, no todos. El lienzo le pasa
+ * manejadores estables y el contexto de antes cuando no cambió.
+ */
+export const BloqueEditable = memo(BloqueEditableSinMemo, mismasProps);
+
+function BloqueEditableSinMemo(props: BloqueEditableProps) {
   const { bloque, carga: cargaDelBloque, contexto, titulo, seleccionado, conAsas, origen, enGrupo, redimensionando, registrar } = props;
   const { setNodeRef, listeners, attributes } = useDraggable({ id: bloque.id, attributes: { roleDescription: "bloque" } });
   const nodo = useRef<HTMLDivElement | null>(null);
   const { bloque: dibujado, carga, esperando } = useDibujoQueEspera(bloque, cargaDelBloque, nodo);
   const fueraDeLimite = useMarcoDelDibujo(props.fueraDeLimite === true, esperando);
+  // El mismo dibujo con cifras que se están volviendo a calcular (otro filtro fijo, otra base, otro mínimo de casos).
+  const recalculando = carga.estado === "listo" && carga.esperando === true;
+  // El gráfico recibe el bloque de antes si solo cambió de lugar: moverlo, o ceder ante un vecino, no lo vuelve a dibujar.
+  const paraDibujar = useRef(dibujado);
+  if (!mismoDibujo(paraDibujar.current, dibujado)) paraDibujar.current = dibujado;
   const Componente = componenteDe(dibujado.tipo);
   const p = bloque.posicion;
   const latiendo = useLlegada(bloque.id, nodo, contexto.movimientoReducido);
@@ -224,7 +250,8 @@ export function BloqueEditable(props: BloqueEditableProps) {
       data-bloque={bloque.id}
       data-fuera-de-limite={fueraDeLimite ? "" : undefined}
       data-esperando={esperando ? "" : undefined}
-      aria-busy={esperando || undefined}
+      data-recalculando={recalculando ? "" : undefined}
+      aria-busy={esperando || recalculando || undefined}
       style={{ gridColumn: `${p.col + 1} / span ${p.ancho}`, gridRow: `${p.fila + 1} / span ${p.alto}` } as CSSProperties}
       onClick={alClic}
       onDoubleClick={(e) => {
@@ -238,12 +265,12 @@ export function BloqueEditable(props: BloqueEditableProps) {
       }}
     >
       <div ref={inerte} className="tablero-celda-contenido">
-        <Componente bloque={dibujado} carga={carga} contexto={contexto} resaltado={null} />
+        <Componente bloque={paraDibujar.current} carga={carga} contexto={contexto} resaltado={null} />
       </div>
       {conAsas && !origen ? (
         // Las ocho asas comparten caja de agarre (C2); el dibujo, más chico, va centrado sobre el trazo del marco.
         <span className="tablero-asas" aria-hidden="true" data-qa-geometry-group="tablero/lienzo/asas" data-qa-geometry-contract="equal">
-          {ASAS.map((asa) => <span key={asa} className="tablero-asa" data-asa={asa} data-qa-geometry-member {...props.propsDeAsa(asa)} />)}
+          {ASAS.map((asa) => <span key={asa} className="tablero-asa" data-asa={asa} data-qa-geometry-member {...props.propsDeAsa(bloque.id, asa)} />)}
         </span>
       ) : null}
     </div>

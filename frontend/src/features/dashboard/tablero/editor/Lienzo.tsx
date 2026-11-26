@@ -20,7 +20,7 @@
  */
 
 import { DndContext, DragOverlay, MeasuringStrategy, type Modifier } from "@dnd-kit/core";
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { memo, useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { Panel } from "../../../../components/Panel";
 import { PulsoButton } from "../../../../components/PulsoButton";
@@ -34,10 +34,11 @@ import { useTableroStore } from "../estado/useTableroStore";
 import { atributosDeTema } from "../lector/publicado/temaDelTablero";
 import { usePestanaDelInspector } from "./inspector/usePestanaDelInspector";
 import { FichasDeClic } from "./FichasDeClic";
-import { contextosDePagina, type BasesDeLaVista, type CargaDeBloque, type EtiquetasDeCategorias, type ListasDePreguntas } from "../modelo/contratoVista";
+import { contextosDePagina, type BasesDeLaVista, type CargaDeBloque, type ContextoDeBloque, type EtiquetasDeCategorias, type ListasDePreguntas } from "../modelo/contratoVista";
+import { elDeAntes } from "../modelo/estables";
 import type { GeoDelTablero } from "../modelo/geo";
 import { CATALOGO } from "../modelo/catalogo";
-import { fijarPosiciones } from "../modelo/operaciones";
+import { fijarPosiciones, type Asa } from "../modelo/operaciones";
 import { acomodar, filasOcupadas, ordenDeLectura } from "../modelo/rejilla";
 import type { Bloque, Pagina, Tablero } from "../modelo/tipos";
 import {
@@ -70,7 +71,7 @@ import { MarcoSeleccion, useMarcoSeleccion } from "./MarcoSeleccion";
 import { MenuBloque } from "./MenuBloque";
 import { TextoEnSitio } from "./TextoEnSitio";
 import { anunciosDelArrastre, useArrastreLienzo, useVecinosQueCeden } from "./useArrastreLienzo";
-import { useRedimensionar } from "./useRedimensionar";
+import { useRedimensionar, type PropsDeAsa } from "./useRedimensionar";
 import "./lienzo.css";
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
@@ -84,6 +85,10 @@ const AIRE = { reposo: 1, gesto: 6 } as const;
 /** El bloque que ocupa el lugar de una pregunta en vuelo, mientras se acomoda la página a su alrededor. */
 const ID_GUIA = "__guia";
 const sinFilas = (): number[] => [];
+/** Al soltar, el fantasma llega a su celda en un gesto corto (el valor de partida de dnd-kit es 250 ms). */
+const AL_SOLTAR = { duration: 140, easing: "cubic-bezier(0.2, 0, 0, 1)" } as const;
+/** Constante: con un objeto nuevo en cada render dnd-kit vuelve a pintar todos los bloques arrastrables. */
+const MEDICION = { droppable: { strategy: MeasuringStrategy.WhileDragging } } as const;
 const medidaDe = (b: Pick<Bloque, "posicion">) => `${b.posicion.ancho} × ${b.posicion.alto}`;
 
 /** Rectángulo de un bloque en la rejilla, por layout: no incluye el transform de un vecino que se desliza. */
@@ -107,7 +112,10 @@ export type LienzoProps = {
   movimientoReducido: boolean;
 };
 
-export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, errorDeGeo, listas, bases, movimientoReducido }: LienzoProps) {
+/** Con `memo`: lo que cambia fuera del lienzo (la selección la lee él mismo) no lo vuelve a pintar. */
+export const Lienzo = memo(LienzoSinMemo);
+
+function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, errorDeGeo, listas, bases, movimientoReducido }: LienzoProps) {
   const seleccion = useSeleccionStore((s) => s.ids);
   const rejilla = useRef<HTMLDivElement | null>(null);
   /** Lienzo entero (barra y área): ahí valen Supr, flechas y Cmd o Ctrl D. */
@@ -161,10 +169,13 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
   const guiaDePregunta = useGuiaDelLienzo(rejilla, pagina.bloques, leerPasos, leerFilas);
   const leerRects = useCallback(() => [...nodos.current].map(([id, el]) => ({ id, rect: rectDeNodo(el) })), []);
 
-  const contextoDe = useMemo(
-    () => contextosDePagina({ tablero, filtro: SIN_FILTRO, modo: "editor", movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas, bases }),
-    [tablero, movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas, bases],
-  );
+  // El contexto se arma con cada cambio del documento y casi nunca cambia: cada bloque recibe el de antes si es igual,
+  // y así un bloque no se vuelve a dibujar porque se movió o se retituló otro.
+  const contextosPrevios = useRef<ContextoDeBloque[]>([]);
+  const contextoDe = useMemo(() => {
+    const crear = contextosDePagina({ tablero, filtro: SIN_FILTRO, modo: "editor", movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas, bases });
+    return (b: Bloque) => elDeAntes(contextosPrevios.current, crear(b), 2);
+  }, [tablero, movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas, bases]);
   const tituloDe = useCallback((b: Bloque) => tituloDelBloque(b, contextoDe(b).rotulos), [contextoDe]);
 
   // Lo seleccionado que ya no está en la página (borrado, deshecho, otra página) sale de la selección.
@@ -279,6 +290,28 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
     if (el) nodos.current.set(id, el);
     else nodos.current.delete(id);
   }, []);
+  // Manejadores estables para cada bloque: con ellos `BloqueEditable` (memo) no se repinta con cada render del lienzo.
+  const alSeleccionarBloque = useCallback((id: string, sumar: boolean) => {
+    setMenu(null);
+    useSeleccionStore.getState().seleccionar(id, { sumar });
+  }, []);
+  const alEnfocarBloque = useCallback((id: string) => {
+    if (!useSeleccionStore.getState().ids.includes(id)) useSeleccionStore.getState().seleccionar(id);
+  }, []);
+  const alMenuDeBloque = useCallback((_id: string, lugar: { x: number; y: number } | DOMRect) => setMenu({ lugar }), []);
+  const ignorarClic = useCallback(() => Date.now() - soltadoEn.current < CLIC_TRAS_SOLTAR_MS, []);
+  // El gesto del asa se resuelve al usarla, con los bloques de ese momento.
+  const asaVigente = useRef(redim.propsDeAsa);
+  asaVigente.current = redim.propsDeAsa;
+  const propsDeAsa = useCallback(
+    (id: string, asa: Asa): PropsDeAsa => ({
+      onPointerDown: (e) => asaVigente.current(id, asa).onPointerDown(e),
+      onPointerMove: (e) => asaVigente.current(id, asa).onPointerMove(e),
+      onPointerUp: (e) => asaVigente.current(id, asa).onPointerUp(e),
+      onPointerCancel: (e) => asaVigente.current(id, asa).onPointerCancel(e),
+    }),
+    [],
+  );
 
   const alAccion = (accion: AccionDeTeclado) => {
     const ids = useSeleccionStore.getState().ids;
@@ -445,7 +478,7 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
         <DndContext
           sensors={arrastre.sensores}
           accessibility={anuncios}
-          measuring={{ droppable: { strategy: MeasuringStrategy.WhileDragging } }}
+          measuring={MEDICION}
           {...arrastre.manejadores}
         >
           <div
@@ -487,17 +520,12 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
                     fueraDeLimite={avisoDe.has(id)}
                     editandoTitulo={editando === id}
                     registrar={registrar}
-                    propsDeAsa={(asa) => redim.propsDeAsa(id, asa)}
-                    alSeleccionar={(bid, sumar) => {
-                      setMenu(null);
-                      useSeleccionStore.getState().seleccionar(bid, { sumar });
-                    }}
-                    alEnfocar={(bid) => {
-                      if (!useSeleccionStore.getState().ids.includes(bid)) useSeleccionStore.getState().seleccionar(bid);
-                    }}
-                    alMenu={(_id, lugar) => setMenu({ lugar })}
+                    propsDeAsa={propsDeAsa}
+                    alSeleccionar={alSeleccionarBloque}
+                    alEnfocar={alEnfocarBloque}
+                    alMenu={alMenuDeBloque}
                     alEditarTitulo={setEditando}
-                    ignorarClic={() => Date.now() - soltadoEn.current < CLIC_TRAS_SOLTAR_MS}
+                    ignorarClic={ignorarClic}
                   />
                 );
               })}
@@ -522,11 +550,11 @@ export function Lienzo({ tablero, pagina, cargas, categorias, imagenes, geo, err
                 </div>
               ) : null}
               <CeldaFantasma guia={conGuia?.guia ?? null} />
-              <MarcoSeleccion marco={marcoSel.marco} />
+              <MarcoSeleccion nodo={marcoSel.nodo} />
             </div>
           </div>
           <CapaDePantalla escala={escala} pasos={PASOS_DE_PAGINA} gesto={gesto} avisos={avisos} alPasar={pasarBloqueA} />
-          <DragOverlay dropAnimation={movimientoReducido ? null : undefined} zIndex={1600} modifiers={modificadores}>
+          <DragOverlay dropAnimation={movimientoReducido ? null : AL_SOLTAR} zIndex={1600} modifiers={modificadores}>
             {tomado && Fantasma ? (
               <div className="tablero-fantasma" aria-hidden="true">
                 {/* El fantasma se arma al ancho de la página y se ve a la misma escala que el bloque. */}

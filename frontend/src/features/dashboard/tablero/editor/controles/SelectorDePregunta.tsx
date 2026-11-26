@@ -21,9 +21,9 @@ import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useSta
 import { createPortal } from "react-dom";
 import { usePulsoFieldControl } from "../../../../../components/PulsoField";
 import { PulsoInput } from "../../../../../components/PulsoInput";
-import { Check, ChevronDown, Search } from "../../../../../vendor/lucide-react";
+import { ChevronDown, Search } from "../../../../../vendor/lucide-react";
 import { PulsoButton } from "../../../../../components/PulsoButton";
-import { IconoDeTipo } from "./IconoDeTipo";
+import { OpcionDelSelector } from "./OpcionDelSelector";
 import { filasDeLista, filtrarOpciones, OPCIONES_CON_BUSCADOR, siguienteElegible, type OpcionDePregunta } from "./modeloSelector";
 import "./controles.css";
 
@@ -112,6 +112,10 @@ export function SelectorDePregunta({ valor, opciones, alElegir, placeholder = "E
     cerrar(true);
     if (o.valor !== valor) alElegir(o.valor);
   };
+  // Para las opciones (`OpcionDelSelector`, con memo): la misma función en cada render, con lo vigente al usarla.
+  const elegirVigente = useRef(elegir);
+  elegirVigente.current = elegir;
+  const elegirOpcion = useCallback((o: OpcionDePregunta) => elegirVigente.current(o), []);
 
   useLayoutEffect(() => {
     if (abierto) colocar();
@@ -273,32 +277,16 @@ export function SelectorDePregunta({ valor, opciones, alElegir, placeholder = "E
                       {f.seccion}
                     </li>
                   ) : (
-                    <li
+                    <OpcionDelSelector
                       key={f.opcion.valor}
                       id={idOpcion(f.indice)}
-                      role="option"
-                      aria-selected={f.opcion.valor === valor}
-                      aria-disabled={f.opcion.causa ? true : undefined}
-                      data-indice={f.indice}
-                      data-activa={f.indice === cursor ? "" : undefined}
-                      className="tablero-selpreg-opcion"
-                      onMouseDown={(e) => e.preventDefault()}
-                      onMouseMove={() => {
-                        if (f.indice !== cursor && !f.opcion.causa) setCursor(f.indice);
-                      }}
-                      onClick={() => elegir(f.opcion)}
-                    >
-                      {f.opcion.tipo ? <IconoDeTipo tipo={f.opcion.tipo} /> : null}
-                      <span className="tablero-selpreg-textos">
-                        <span className="tablero-selpreg-rotulo">{f.opcion.enunciado ?? f.opcion.rotulo}</span>
-                        {f.opcion.causa ? (
-                          <span className="tablero-selpreg-causa">{f.opcion.causa}</span>
-                        ) : f.opcion.detalle ? (
-                          <span className="tablero-selpreg-causa">{f.opcion.detalle}</span>
-                        ) : null}
-                      </span>
-                      <Check className="tablero-selpreg-marca" size={14} aria-hidden="true" />
-                    </li>
+                      indice={f.indice}
+                      opcion={f.opcion}
+                      activa={f.indice === cursor}
+                      elegida={f.opcion.valor === valor}
+                      alApuntar={setCursor}
+                      alElegir={elegirOpcion}
+                    />
                   ),
                 )}
                 {!visibles.length ? (
