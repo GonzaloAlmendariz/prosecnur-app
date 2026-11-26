@@ -1,7 +1,9 @@
-// Ajustes del formulario en la columna de la ficha: identidad (título, ID, versión, idioma) y calidad de campo.
+// Ajustes del formulario en la columna de la ficha: identidad (título, ID, versión, idioma), calidad de campo y
+// enlace personal por correo (ADR 0150).
 // Movido sin cambios de comportamiento desde canvas/FocusedWorkspace.tsx (rediseño del Constructor, 2026-10-17).
 
 import { CalidadCampo } from "../../ajustes/CalidadCampo";
+import { EnlacePersonal } from "../../ajustes/EnlacePersonal";
 import type { XlsformEditorWorkbook } from "../../types";
 import { BloqueFicha, CampoTexto } from "./piezasFicha";
 
@@ -33,6 +35,7 @@ export function FichaAjustes({ values, onChange, workbook, onEditar }: {
       </section>
       <section className="xfh-caja xfh-ajustes-calidad">
         <CalidadCampo workbook={workbook} onEditar={onEditar} />
+        <EnlacePersonal workbook={workbook} onEditar={onEditar} />
       </section>
     </>
   );
