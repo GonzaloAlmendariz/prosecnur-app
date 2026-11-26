@@ -293,7 +293,7 @@ describe("gráficos de resumen en el panel", () => {
     montar(bloque("barras", "sexo", "b1"));
     abrir();
     const nombres = [...(panel()?.querySelectorAll<HTMLElement>('[data-qa-geometry-group^="tablero/galeria/resumenes"] .tablero-gal-tipo-nombre') ?? [])].map((t) => t.textContent);
-    expect(nombres).toEqual(["Brecha entre grupos", "Pregunta filtro y subpregunta", "Panorama de públicos", "Fortalezas y alertas", "Barras agrupadas", "Multiapiladas", "Puntos comparativos"]);
+    expect(nombres).toEqual(["Brecha entre grupos", "Pregunta filtro y subpregunta", "Panorama de públicos", "Fortalezas y alertas", "Total y línea por nivel", "Cobertura y participación", "Barras agrupadas", "Multiapiladas", "Puntos comparativos"]);
     // Panorama pide preguntas de escala; sexo es de una opción.
     expect(tarjeta("Panorama de públicos")?.querySelector(".tablero-gal-tipo-causa")?.textContent).toBe("Pide preguntas de escala.");
     // El estudio de prueba no tiene una pregunta con grupos.
@@ -328,5 +328,24 @@ describe("gráficos de resumen en el panel", () => {
     const paso = panel()?.querySelector<HTMLElement>(".tablero-completar[data-resumen='brecha']");
     expect(paso?.textContent).toContain("Comparar por");
     expect(paso?.querySelector("[role='status']")?.textContent).toBe("Falta la pregunta de los grupos.");
+  });
+
+  it("Cobertura y participación no pide nada: su paso aplica y deja el bloque sin pregunta", () => {
+    montar(bloque("barras", "sexo", "b1"));
+    abrir();
+    expect(tarjeta("Cobertura y participación")?.querySelector(".tablero-gal-tipo-nota")?.textContent).toBe("Usa las bases del estudio");
+    act(() => tarjeta("Cobertura y participación")?.querySelector<HTMLButtonElement>("[role='radio']")?.click());
+    const paso = panel()?.querySelector<HTMLElement>(".tablero-completar[data-resumen='cobertura']");
+    expect(paso?.textContent).toContain("El bloque deja su pregunta y sus filtros.");
+    expect(boton("Aplicar", paso ?? undefined)?.getAttribute("aria-disabled")).toBeNull();
+    act(() => boton("Aplicar", paso ?? undefined)?.click());
+    expect(tipoDe("b1")?.consulta).toMatchObject({ medida: "conteo", variables: [], cobertura: true });
+  });
+
+  it("Total y línea por nivel pide la pregunta de niveles y se apaga si el estudio no tiene una", () => {
+    montar(bloque("barras", "sexo", "b1"));
+    abrir();
+    expect(tarjeta("Total y línea por nivel")?.dataset.estado).toBe("apagada");
+    expect(tarjeta("Total y línea por nivel")?.querySelector(".tablero-gal-tipo-causa")?.textContent).toBe("El estudio no tiene una pregunta de 2 a 12 niveles.");
   });
 });

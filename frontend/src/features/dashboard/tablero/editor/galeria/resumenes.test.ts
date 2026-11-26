@@ -96,3 +96,42 @@ describe("panorama y fortalezas", () => {
     expect(por({ ...entrada(bloqueDePrueba("escala", { variables: ["A1"] })), candidatas: 1 }).panorama.estado).toBe("disponible");
   });
 });
+
+describe("total y línea por nivel y cobertura", () => {
+  const nivel = v("curso", "unica", 4);
+  const conNivel = [...variables, nivel];
+  const pedida = (bloque: EntradaDeResumenes["bloque"], vs = conNivel) => por({ bloque, variables: vs, filtroDePagina: null });
+
+  it("la línea por nivel pide una pregunta con niveles y dice su causa si falta", () => {
+    expect(pedida(bloqueDePrueba("barras", { variables: ["ayuda"] })).lineas_nivel).toMatchObject({ estado: "disponible", pide: "niveles" });
+    expect(pedida(bloqueDePrueba("barras", { variables: ["ayuda"] }), [v("ayuda", "unica"), v("sub", "unica")]).lineas_nivel).toMatchObject({ estado: "apagada", causa: "El estudio no tiene una pregunta de 2 a 12 niveles." });
+    // Una pregunta de 13 niveles pasa el tope de la tabla.
+    expect(pedida(bloqueDePrueba("barras", { variables: ["ayuda"] }), [v("ayuda", "unica"), v("muchos", "unica", 13)]).lineas_nivel.estado).toBe("apagada");
+    expect(pedida(bloqueDePrueba("cifra", { variables: ["edad"], medida: "media" })).lineas_nivel.causa).toBe("Pide una sola pregunta de una opción o de escala.");
+  });
+
+  it("la cobertura se ofrece sin pedir nada y se apaga solo sin bases", () => {
+    const b = bloqueDePrueba("barras", { variables: ["ayuda"] });
+    expect(pedida(b).cobertura).toMatchObject({ estado: "disponible", pide: "bases" });
+    expect(por({ bloque: b, variables, filtroDePagina: null, bases: 0 }).cobertura).toMatchObject({ estado: "apagada", causa: "El estudio no tiene bases cargadas." });
+  });
+
+  it("línea por nivel: líneas con la pregunta, sus niveles y sin series; se reconoce como tal", () => {
+    const antes = bloqueDePrueba("barras", { variables: ["ayuda"], comparar_total: true });
+    const b = bloqueConResumen(antes, { clave: "lineas_nivel", niveles: "curso" });
+    expect(b).toMatchObject({ tipo: "lineas", consulta: { medida: "cruce", variables: ["ayuda"], cruce: "curso", items: [], comparar_total: false, lineas_nivel: { series: [] } } });
+    expect(resumenDe(b)).toBe("lineas_nivel");
+    expect(pedida(b).lineas_nivel.estado).toBe("elegida");
+  });
+
+  it("cobertura: conteo sin preguntas, filtros ni comparación; pasar a otro resumen limpia la marca", () => {
+    const antes = bloqueDePrueba("barras", { variables: ["ayuda"], cruce: "sexo", filtro: { variable: "sexo", codigo: "1" } });
+    const b = bloqueConResumen(antes, { clave: "cobertura" });
+    expect(b).toMatchObject({ tipo: "barras", consulta: { medida: "conteo", variables: [], cruce: null, filtro: null, items: [], cobertura: true } });
+    expect(b.consulta?.comparar_bases).toBeUndefined();
+    expect(resumenDe(b)).toBe("cobertura");
+    const luego = bloqueConResumen({ ...b, consulta: b.consulta && { ...b.consulta, variables: ["ayuda"] } }, { clave: "brecha", grupo: "sexo", preguntas: [], enunciados: {} });
+    expect(luego.consulta?.cobertura).toBeUndefined();
+    expect(resumenDe(luego)).toBe("brecha");
+  });
+});

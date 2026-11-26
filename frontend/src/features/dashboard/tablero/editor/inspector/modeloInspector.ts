@@ -96,9 +96,9 @@ export function bloqueConPreguntaQuitada(b: Bloque, variable: string, fuente: Re
   return { consulta: { ...b.consulta, variables }, aspecto: conTituloDePartida(b.aspecto, antes, variables, enunciadosDelBloque(b, fuente, antes)) };
 }
 
-/** ¿El bloque lleva varias preguntas? */
+/** ¿El bloque lleva varias preguntas? Una línea por nivel lleva una sola: su pregunta partida por los niveles. */
 export function esDeVarias(b: Bloque): boolean {
-  return DE_VARIAS_PREGUNTAS.has(b.tipo);
+  return DE_VARIAS_PREGUNTAS.has(b.tipo) && b.consulta?.lineas_nivel === undefined;
 }
 
 /** Id de una cifra nueva que no repite las del bloque. */

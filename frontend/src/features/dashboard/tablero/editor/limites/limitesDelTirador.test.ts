@@ -2,10 +2,10 @@
 import { describe, expect, it } from "vitest";
 
 import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
-import { altoMinimoDeResumen, CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo } from "../../modelo/capacidadDeTipos";
+import { altoMinimoDeResumen, altoMinimoDeTipo, CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo } from "../../modelo/capacidadDeTipos";
 import { CATALOGO } from "../../modelo/catalogo";
 import type { Bloque, TipoBloque } from "../../modelo/tipos";
-import { textoDeAlternativa, tiradorConLimites } from "./limitesDelTirador";
+import { CAUSA_ALTO_DE_PREGUNTAS, cantidadesDelResumen, textoDeAlternativa, tiradorConLimites } from "./limitesDelTirador";
 
 const bloque = (tipo: TipoBloque, ancho: number, alto: number, col = 0, fila = 0): Pick<Bloque, "tipo" | "posicion"> => ({ tipo, posicion: { col, fila, ancho, alto } });
 
@@ -82,5 +82,38 @@ describe("tirador de un resumen que crece con lo que dibuja", () => {
     const panorama = { ...bloqueDePrueba("escala", { variables: ["A1"], panorama: { referencia: 60 } }), posicion: { col: 0, fila: 0, ancho: 12, alto: 8 } };
     const r = tiradorConLimites(panorama, "e", -11, 0);
     expect(r.pista).toBe(CAPACIDAD_DE_RESUMENES.panorama.topes.preguntas?.causa);
+  });
+});
+
+describe("tirador de la línea por nivel, la cobertura y la escala", () => {
+  it("la línea por nivel cuenta sus series y se detiene en el alto que piden", () => {
+    const c = bloqueDePrueba("lineas", { medida: "cruce", variables: ["A1"], cruce: "curso", lineas_nivel: { series: ["a", "b", "c"] } }).consulta;
+    expect(cantidadesDelResumen(c, {}).series).toBe(3);
+    const minimo = altoMinimoDeResumen("lineas_nivel", { series: 3 });
+    const b = { ...bloqueDePrueba("lineas", { medida: "cruce", variables: ["A1"], cruce: "curso", lineas_nivel: { series: ["a", "b", "c"] } }), posicion: { col: 0, fila: 0, ancho: 8, alto: 20 } };
+    const r = tiradorConLimites(b, "s", 0, -20);
+    expect(b.posicion.alto + r.df).toBe(minimo);
+    expect(r.pista).toBe(CAPACIDAD_DE_RESUMENES.lineas_nivel.causaDeTamano);
+  });
+
+  it("la cobertura se detiene en su mínimo y sin cifras no inventa públicos", () => {
+    const b = { ...bloqueDePrueba("barras", { medida: "conteo", variables: [], cobertura: true }), posicion: { col: 0, fila: 0, ancho: 8, alto: 14 } };
+    const r = tiradorConLimites(b, "s", 0, -14, { grupos: 6 });
+    expect(b.posicion.alto + r.df).toBe(altoMinimoDeResumen("cobertura", { grupos: 6 }));
+    expect(r.pista).toBe(CAPACIDAD_DE_RESUMENES.cobertura.causaDeTamano);
+  });
+
+  it("una escala de varias preguntas se detiene en el alto que piden y dice la causa", () => {
+    const variables = ["A1", "A2", "A3", "A4", "A5"];
+    const b = { ...bloqueDePrueba("escala", { variables }), posicion: { col: 0, fila: 0, ancho: 4, alto: 10 } };
+    const minimo = altoMinimoDeTipo("escala", 4, { preguntas: variables.length });
+    expect(minimo).toBeGreaterThan(CAPACIDAD.escala.minAlto);
+    const r = tiradorConLimites(b, "s", 0, -10);
+    expect(b.posicion.alto + r.df).toBe(minimo);
+    expect(r).toMatchObject({ alternativa: null, pista: CAUSA_ALTO_DE_PREGUNTAS });
+    // Con una sola pregunta pide menos alto.
+    const una = { ...bloqueDePrueba("escala", { variables: ["A1"] }), posicion: { col: 0, fila: 0, ancho: 4, alto: 10 } };
+    expect(una.posicion.alto + tiradorConLimites(una, "s", 0, -10).df).toBe(altoMinimoDeTipo("escala", 4, { preguntas: 1 }));
+    expect(altoMinimoDeTipo("escala", 4, { preguntas: 1 })).toBeLessThan(minimo);
   });
 });

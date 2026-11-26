@@ -26,6 +26,8 @@ import { SelectorDePregunta } from "../controles/SelectorDePregunta";
 import { cambiarTipoDelBloque, completarTipo, conAspecto, parcharBloque, ponerAspecto, reemplazarBloque } from "./accionesInspector";
 import { bloqueConResumen } from "../galeria/resumenes";
 import { BateriaDelResumen, DatosDelResumen } from "./DatosDelResumen";
+import { BateriaPorBase } from "./BateriaPorBase";
+import { LineaPorNivel } from "./LineaPorNivel";
 import { CAPACIDAD_DE_RESUMENES } from "../../modelo/capacidadDeTipos";
 import { DatosSinCifras, FraseDelHallazgo } from "./DatosSinCifras";
 import { bloqueConPreguntaQuitada, bloqueConPreguntaSumada, consultaConPregunta, esDeVarias, itemNuevo, perfilDelBloque, preguntasParaSumar } from "./modeloInspector";
@@ -72,7 +74,8 @@ function enunciadosCon(b: Bloque, v: VariableDeFuente) {
 
 /** Lo que acompaña a la pregunta de ciertos tipos: la cifra que se muestra y la frase del hallazgo. */
 function ExtrasDeLaPregunta({ bloque, tablero, fuente, carga, contexto }: GrupoDatosProps) {
-  const conCifra = bloque.tipo === "cifra" || bloque.tipo === "hallazgo" || DE_COMPARACION.has(bloque.tipo);
+  // Total y línea por nivel elige sus series en su propia sección: no lleva "Cifra que se compara".
+  const conCifra = bloque.tipo === "cifra" || bloque.tipo === "hallazgo" || (DE_COMPARACION.has(bloque.tipo) && resumenDe(bloque) !== "lineas_nivel");
   if (!conCifra && bloque.tipo !== "hallazgo") return null;
   return (
     <>
@@ -195,7 +198,7 @@ function PreguntasVarias({ bloque, tablero, fuente, carga, contexto }: GrupoDato
           ? topeDelResumen.causa
           : lleno ? `Un bloque admite hasta ${TOPE_DE_PREGUNTAS} preguntas.` : candidatas.length ? "Solo se suman preguntas con las mismas opciones." : "No quedan preguntas con las mismas opciones."}
       </p>
-      {DE_COMPARACION.has(bloque.tipo) ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} carga={carga} contexto={contexto} /> : null}
+      {DE_COMPARACION.has(bloque.tipo) && resumenDe(bloque) !== "lineas_nivel" ? <OpcionDeLaCifra bloque={bloque} fuente={fuente} tablero={tablero} carga={carga} contexto={contexto} /> : null}
     </Casilla>
   );
 }
@@ -371,6 +374,8 @@ export function GrupoDatos(props: GrupoDatosProps) {
       <div className="tablero-roles" role="group" aria-label="Roles del gráfico" data-qa-geometry-group="tablero/inspector/roles" data-qa-geometry-contract="intrinsic">
         {bloque.tipo === "mapa_cobertura" ? (
           <Casilla icono={MessageCircleQuestion} nombre="Pregunta" vacio="" causa="Cuenta los casos por área del territorio." />
+        ) : bloque.consulta?.cobertura ? (
+          <Casilla icono={MessageCircleQuestion} nombre="Pregunta" vacio="" causa="Cuenta los casos de cada base del estudio." />
         ) : bloque.tipo === "fila_cifras" ? (
           <CifrasDeLaFila {...props} />
         ) : deVarias ? (
@@ -380,6 +385,7 @@ export function GrupoDatos(props: GrupoDatosProps) {
         )}
         <Estantes bloque={bloque} tablero={tablero} fuente={fuente} contexto={contexto} />
         <DatosDelResumen bloque={bloque} tablero={tablero} fuente={fuente} />
+        <LineaPorNivel bloque={bloque} tablero={tablero} fuente={fuente} filtroDePagina={contexto.filtroDePagina ?? null} />
         {pagina ? <CasillaDeBase bloque={bloque} tablero={tablero} pagina={pagina} /> : null}
       </div>
       <TipoDeGrafico
@@ -400,6 +406,7 @@ export function GrupoDatos(props: GrupoDatosProps) {
         }}
       />
       <BateriaDelResumen bloque={bloque} tablero={tablero} fuente={fuente} />
+      <BateriaPorBase bloque={bloque} tablero={tablero} />
       {ES_MAPA.has(bloque.tipo) ? <MedidaDelMapa bloque={bloque} tablero={tablero} /> : null}
     </div>
   );

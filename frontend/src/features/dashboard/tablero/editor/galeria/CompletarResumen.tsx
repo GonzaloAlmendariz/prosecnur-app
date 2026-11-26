@@ -6,6 +6,8 @@
  * - Pregunta filtro y subpregunta: la subpregunta y la respuesta de la filtro que la habilita (una sola).
  * - Panorama de públicos y Fortalezas y alertas: las preguntas de la batería, de la misma escala (al menos las del
  *   mínimo de la tabla de capacidad, que vienen encendidas).
+ * - Total y línea por nivel: la pregunta de niveles ordenados.
+ * - Cobertura y participación: nada que elegir; dice qué deja de lado el bloque.
  * - Barras agrupadas y Multiapiladas: la pregunta que define los grupos.
  *
  * "Aplicar" se apaga hasta que está lo necesario y el pie dice qué falta. "Tipos de gráfico" vuelve a la galería sin
@@ -20,7 +22,7 @@ import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
 import { Check, ChevronLeft } from "../../../../../vendor/lucide-react";
 import { CAPACIDAD_DE_RESUMENES } from "../../modelo/capacidadDeTipos";
 import type { VariableDeFuente } from "../../modelo/tipos";
-import { gruposDeBrecha, gruposDelCruce, subpreguntas, type EleccionDeResumen, type EntradaDeResumenes, type OpcionDeResumen } from "./resumenes";
+import { gruposDeBrecha, gruposDelCruce, nivelesDeLinea, subpreguntas, type EleccionDeResumen, type EntradaDeResumenes, type OpcionDeResumen } from "./resumenes";
 
 export type CompletarResumenProps = {
   opcion: OpcionDeResumen;
@@ -35,8 +37,8 @@ export type CompletarResumenProps = {
   alCancelar: () => void;
 };
 
-const opcionesDe = (vs: readonly VariableDeFuente[], rotulo: (v: VariableDeFuente) => string) =>
-  vs.map((v) => ({ value: v.variable, label: `${rotulo(v)} (${v.categorias.length} grupos)`, textValue: rotulo(v) }));
+const opcionesDe = (vs: readonly VariableDeFuente[], rotulo: (v: VariableDeFuente) => string, unidad = "grupos") =>
+  vs.map((v) => ({ value: v.variable, label: `${rotulo(v)} (${v.categorias.length} ${unidad})`, textValue: rotulo(v) }));
 
 export function CompletarResumen({ opcion, entrada, rotulo, candidatas, tope, distribucion, alAplicar, alCancelar }: CompletarResumenProps) {
   const idTitulo = useId();
@@ -59,6 +61,14 @@ export function CompletarResumen({ opcion, entrada, rotulo, candidatas, tope, di
     pide = "Subpregunta y respuesta que la habilita";
     falta = !subpregunta ? "Falta la subpregunta." : !habilita ? "Falta la respuesta que la habilita." : null;
     eleccion = subpregunta && habilita ? { clave: "salto", subpregunta, habilita, enunciado: sub?.etiqueta ?? "" } : null;
+  } else if (opcion.clave === "cobertura") {
+    pide = "Bases del estudio";
+    falta = null;
+    eleccion = { clave: "cobertura" };
+  } else if (opcion.clave === "lineas_nivel") {
+    pide = "Pregunta de niveles";
+    falta = grupo ? null : "Falta la pregunta de los niveles.";
+    eleccion = grupo ? { clave: "lineas_nivel", niveles: grupo } : null;
   } else if (opcion.clave === "panorama" || opcion.clave === "fortalezas") {
     pide = "Preguntas que se comparan";
     const resto = minimo - (yaTiene + sumadas.length);
@@ -105,10 +115,18 @@ export function CompletarResumen({ opcion, entrada, rotulo, candidatas, tope, di
             />
           </PulsoField>
         </PulsoFieldRow>
+      ) : opcion.clave === "cobertura" ? (
+        <p className="tablero-completar-nota">El bloque deja su pregunta y sus filtros.</p>
       ) : bateria ? null : (
         <div className="tablero-completar-campos">
-          <PulsoField label="Comparar por">
-            <PulsoSelect size="sm" value={grupo} placeholder="Elegir una pregunta" options={opcionesDe(grupos, rotulo)} onValueChange={setGrupo} />
+          <PulsoField label={opcion.clave === "lineas_nivel" ? "Niveles" : "Comparar por"}>
+            <PulsoSelect
+              size="sm"
+              value={grupo}
+              placeholder="Elegir una pregunta"
+              options={opcion.clave === "lineas_nivel" ? opcionesDe(nivelesDeLinea(entrada), rotulo, "niveles") : opcionesDe(grupos, rotulo)}
+              onValueChange={setGrupo}
+            />
           </PulsoField>
         </div>
       )}
@@ -133,7 +151,7 @@ export function CompletarResumen({ opcion, entrada, rotulo, candidatas, tope, di
       ) : null}
       <div className="tablero-completar-acciones">
         <small id={idEstado} role="status">
-          {falta ?? (opcion.clave !== "brecha" && !bateria ? null : lleno ? (bateria ? (CAPACIDAD_DE_RESUMENES[opcion.clave as "panorama" | "fortalezas"].topes.preguntas?.causa ?? "") : `Un bloque admite hasta ${tope} preguntas.`) : `${yaTiene + sumadas.length} ${yaTiene + sumadas.length === 1 ? "pregunta" : "preguntas"}`)}
+          {falta ?? (opcion.clave === "cobertura" && entrada.bases ? `${entrada.bases} ${entrada.bases === 1 ? "base" : "bases"}` : opcion.clave !== "brecha" && !bateria ? null : lleno ? (bateria ? (CAPACIDAD_DE_RESUMENES[opcion.clave as "panorama" | "fortalezas"].topes.preguntas?.causa ?? "") : `Un bloque admite hasta ${tope} preguntas.`) : `${yaTiene + sumadas.length} ${yaTiene + sumadas.length === 1 ? "pregunta" : "preguntas"}`)}
         </small>
         <PulsoButton variant="primary" size="sm" aria-disabled={eleccion ? undefined : true} aria-describedby={idEstado} onClick={() => eleccion && alAplicar(eleccion)}>
           <Check size={14} aria-hidden="true" />

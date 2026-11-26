@@ -45,6 +45,9 @@ export function Estantes({ bloque, tablero, fuente, contexto }: EstantesProps) {
   // Una brecha (2 a 4 grupos) o una pregunta filtro con su subpregunta (hasta 3) no se parten por más grupos de los que
   // dibujan: la pregunta sale apagada con la frase de la tabla de capacidad.
   const resumen = resumenDe(bloque);
+  // Total y línea por nivel parte la pregunta por sus niveles: los elige su propia casilla y no se quitan.
+  // La cobertura toma las bases del estudio y no se parte por ninguna pregunta.
+  if (resumen === "lineas_nivel" || resumen === "cobertura") return null;
   const topeDeGrupos = resumen === "brecha" || resumen === "salto" ? CAPACIDAD_DE_RESUMENES[resumen].topes.grupos : undefined;
   const posible = (v: string) => {
     const p = segmentoPosible(bloque, pagina, v);

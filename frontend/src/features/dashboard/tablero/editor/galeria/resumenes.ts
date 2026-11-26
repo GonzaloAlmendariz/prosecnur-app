@@ -9,6 +9,10 @@
  * - Panorama de públicos y Fortalezas y alertas: una batería de 2 a 12 preguntas (la de la tabla de capacidad). Se
  *   guardan como escala en frecuencia con `panorama: {referencia}` o `extremos: {n}`, con los valores de partida del
  *   motor (`PANORAMA_REFERENCIA`, `EXTREMOS_N`); se cambian después en el inspector.
+ * - Total y línea por nivel: la pregunta de niveles (`cruce`). Se guarda como líneas con `lineas_nivel` y sin
+ *   series (el motor toma la primera agrupación); las series se eligen después en el inspector.
+ * - Cobertura y participación: no pide nada. Deja sin preguntas, sin filtros y sin comparar el bloque, con `cobertura`
+ *   y medida conteo; las bases son las del estudio.
  * - Barras agrupadas y Multiapiladas: ya existen en el tablero como el bloque comparado por otra pregunta (un Cruce,
  *   agrupado o apilado al 100 %); piden la variable de grupo.
  * - Puntos comparativos: en el tablero es la lista de una cifra comparada, que se arma en Recorridos. Aquí se dice.
@@ -24,11 +28,11 @@ import { CATALOGO_DE_RESUMENES, resumenDe } from "../../modelo/catalogo";
 import { BRECHA_GRUPOS, EXTREMOS_N, PANORAMA_REFERENCIA, type Bloque, type Filtro, type ObjetoLibre, type TipoBloque, type VariableDeFuente } from "../../modelo/tipos";
 import { bloqueQueComparaPor, preguntasConCategorias, segmentoPosible, TIPO_ANTES_DEL_CRUCE, TIPOS_QUE_PASAN_A_CRUCE } from "../inspector/modeloInspector";
 
-export const CLAVES_DE_RESUMEN = ["brecha", "salto", "panorama", "fortalezas", "agrupadas", "multiapiladas", "puntos"] as const;
+export const CLAVES_DE_RESUMEN = ["brecha", "salto", "panorama", "fortalezas", "lineas_nivel", "cobertura", "agrupadas", "multiapiladas", "puntos"] as const;
 export type ClaveDeResumen = (typeof CLAVES_DE_RESUMEN)[number];
 
 /** Lo que pide el paso de completar. */
-export type LoQuePide = "grupo" | "salto" | "preguntas";
+export type LoQuePide = "grupo" | "salto" | "preguntas" | "niveles" | "bases";
 
 export type OpcionDeResumen = {
   clave: ClaveDeResumen;
@@ -45,6 +49,8 @@ export const NOMBRES_DE_RESUMEN: Readonly<Record<ClaveDeResumen, string>> = {
   salto: CATALOGO_DE_RESUMENES.salto.nombre,
   panorama: CATALOGO_DE_RESUMENES.panorama.nombre,
   fortalezas: CATALOGO_DE_RESUMENES.fortalezas.nombre,
+  lineas_nivel: CATALOGO_DE_RESUMENES.lineas_nivel.nombre,
+  cobertura: CATALOGO_DE_RESUMENES.cobertura.nombre,
   agrupadas: "Barras agrupadas",
   multiapiladas: "Multiapiladas",
   puntos: "Puntos comparativos",
@@ -55,6 +61,8 @@ export const TEXTO_DE_LO_QUE_PIDE: Readonly<Record<LoQuePide, string>> = {
   grupo: "Pide los grupos",
   salto: "Pide la subpregunta",
   preguntas: "Pide las preguntas",
+  niveles: "Pide los niveles",
+  bases: "Usa las bases del estudio",
 };
 
 export type EntradaDeResumenes = {
@@ -64,6 +72,8 @@ export type EntradaDeResumenes = {
   filtroDePagina: Filtro | null;
   /** Preguntas de la misma escala que el estudio tiene para sumar al bloque (una batería). */
   candidatas?: number;
+  /** Cuántas bases tiene el estudio; sin el dato, la cobertura se ofrece. */
+  bases?: number;
 };
 
 const CAUSA_ENTRE_BASES = "No aplica a un gráfico que compara entre bases.";
@@ -84,9 +94,25 @@ export function gruposDeBrecha(e: EntradaDeResumenes): VariableDeFuente[] {
   );
 }
 
+const NIVELES_DE_LINEA = { minimo: CAPACIDAD_DE_RESUMENES.lineas_nivel.topes.grupos?.minimo ?? 2, maximo: CAPACIDAD_DE_RESUMENES.lineas_nivel.topes.grupos?.maximo ?? 12 };
+
 /** Las preguntas que pueden partir el bloque en grupos (Barras agrupadas, Multiapiladas). */
 export function gruposDelCruce(e: EntradaDeResumenes): VariableDeFuente[] {
   return preguntasConCategorias(e.variables).filter((v) => segmentoPosible(e.bloque as Bloque, e.filtroDePagina, v.variable).ok);
+}
+
+/**
+ * Las preguntas que pueden ser los niveles de una línea: con los niveles que admite la tabla de capacidad. Que estén
+ * ordenados lo decide quien arma el gráfico: la lista de una pregunta no siempre declara su orden (`ordinal` nulo o
+ * falso en muchos estudios) y el motor ordena las columnas como el instrumento.
+ */
+export function nivelesDeLinea(e: EntradaDeResumenes): VariableDeFuente[] {
+  return preguntasConCategorias(e.variables).filter(
+    (v) =>
+      v.categorias.length >= NIVELES_DE_LINEA.minimo &&
+      v.categorias.length <= NIVELES_DE_LINEA.maximo &&
+      segmentoPosible(e.bloque as Bloque, e.filtroDePagina, v.variable).ok,
+  );
 }
 
 /** Las preguntas que pueden ser la subpregunta de un salto: cualquier otra que no sea numérica. */
@@ -97,7 +123,7 @@ export function subpreguntas(e: EntradaDeResumenes): VariableDeFuente[] {
 
 function estadoDe(clave: ClaveDeResumen, b: EntradaDeResumenes["bloque"]): "elegida" | null {
   const r = resumenDe(b);
-  if (clave === "brecha" || clave === "salto" || clave === "panorama" || clave === "fortalezas") return r === clave ? "elegida" : null;
+  if (clave === "brecha" || clave === "salto" || clave === "panorama" || clave === "fortalezas" || clave === "lineas_nivel" || clave === "cobertura") return r === clave ? "elegida" : null;
   if (r || b.tipo !== "cruce") return null;
   const agrupadas = b.aspecto.modo_cruce === "agrupadas";
   if (clave === "agrupadas") return agrupadas ? "elegida" : null;
@@ -155,11 +181,23 @@ export function ofertaDeResumenes(e: EntradaDeResumenes): OpcionDeResumen[] {
     return null;
   };
 
+  const causaLinea = entreBases
+    ? CAUSA_ENTRE_BASES
+    : !deUna || !primera || !CATALOGO_DE_RESUMENES.lineas_nivel.acepta.includes(primera.tipo)
+      ? "Pide una sola pregunta de una opción o de escala."
+      : !nivelesDeLinea(e).length
+        ? `El estudio no tiene una pregunta de ${NIVELES_DE_LINEA.minimo} a ${NIVELES_DE_LINEA.maximo} niveles.`
+        : null;
+
+  const causaCobertura = e.bases === 0 ? "El estudio no tiene bases cargadas." : null;
+
   return [
     opcion("brecha", CATALOGO_DE_RESUMENES.brecha.tipo, b, causaBrecha, "grupo"),
     opcion("salto", CATALOGO_DE_RESUMENES.salto.tipo, b, causaSalto, "salto"),
     opcion("panorama", CATALOGO_DE_RESUMENES.panorama.tipo, b, causaBateria("panorama"), "preguntas"),
     opcion("fortalezas", CATALOGO_DE_RESUMENES.fortalezas.tipo, b, causaBateria("fortalezas"), "preguntas"),
+    opcion("lineas_nivel", CATALOGO_DE_RESUMENES.lineas_nivel.tipo, b, causaLinea, "niveles"),
+    opcion("cobertura", CATALOGO_DE_RESUMENES.cobertura.tipo, b, causaCobertura, "bases"),
     opcion("agrupadas", "cruce", b, causaCruce, "grupo"),
     opcion("multiapiladas", "cruce", b, causaCruce, "grupo"),
     opcion("puntos", "dispersion", b, CAUSA_PUNTOS, null),
@@ -171,6 +209,8 @@ export type EleccionDeResumen =
   | { clave: "brecha"; grupo: string; preguntas: readonly string[]; enunciados: Readonly<Record<string, string>> }
   | { clave: "salto"; subpregunta: string; habilita: string; enunciado: string }
   | { clave: "panorama" | "fortalezas"; preguntas: readonly string[]; enunciados: Readonly<Record<string, string>> }
+  | { clave: "lineas_nivel"; niveles: string }
+  | { clave: "cobertura" }
   | { clave: "agrupadas" | "multiapiladas"; grupo: string };
 
 function conEnunciados(aspecto: ObjetoLibre, nuevos: Readonly<Record<string, string>>): ObjetoLibre {
@@ -187,7 +227,7 @@ function conEnunciados(aspecto: ObjetoLibre, nuevos: Readonly<Record<string, str
 export function bloqueConResumen(b: Pick<Bloque, "tipo" | "consulta" | "aspecto">, e: EleccionDeResumen): Pick<Bloque, "tipo" | "consulta" | "aspecto"> {
   const c = b.consulta;
   if (!c) return { tipo: b.tipo, consulta: c, aspecto: b.aspecto };
-  const { brecha: _b, salto: _s, panorama: _p, extremos: _x, ...limpia } = c;
+  const { brecha: _b, salto: _s, panorama: _p, extremos: _x, lineas_nivel: _l, cobertura: _c, ...limpia } = c;
   const { [TIPO_ANTES_DEL_CRUCE]: _previo, modo_cruce: _modo, ...aspectoLimpio } = b.aspecto;
   if (e.clave === "brecha") {
     const variables = [...new Set([...c.variables, ...e.preguntas])];
@@ -210,6 +250,24 @@ export function bloqueConResumen(b: Pick<Bloque, "tipo" | "consulta" | "aspecto"
         salto: { subpregunta: e.subpregunta, habilita: [e.habilita] },
       },
       aspecto: conEnunciados(aspectoLimpio, { [e.subpregunta]: e.enunciado }),
+    };
+  }
+  if (e.clave === "lineas_nivel") {
+    const entrada = CATALOGO_DE_RESUMENES.lineas_nivel;
+    const { comparar_bases: _cb, ...sinBases } = limpia;
+    return {
+      tipo: entrada.tipo,
+      consulta: { ...sinBases, medida: entrada.medida, variables: c.variables.slice(0, 1), cruce: e.niveles, items: [], comparar_total: false, lineas_nivel: { series: [] } },
+      aspecto: aspectoLimpio,
+    };
+  }
+  if (e.clave === "cobertura") {
+    const entrada = CATALOGO_DE_RESUMENES.cobertura;
+    const { comparar_bases: _cb, ...sinBases } = limpia;
+    return {
+      tipo: entrada.tipo,
+      consulta: { ...sinBases, medida: entrada.medida, variables: [], cruce: null, filtro: null, items: [], comparar_total: false, cobertura: true },
+      aspecto: aspectoLimpio,
     };
   }
   if (e.clave === "panorama" || e.clave === "fortalezas") {
