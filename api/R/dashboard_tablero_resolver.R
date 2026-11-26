@@ -1430,6 +1430,8 @@ TABLERO_TOPE_VARIABLES <- 2L
 #'   marca de Markdown y, si el grupo no tiene, es su nombre en llano
 #'   (`.tablero_nombre_de_grupo`).
 #' - `seccion_raiz`: el grupo de primer nivel que la contiene, con la misma forma.
+#' - `territorial`: `{nivel, coinciden, opciones}` si las opciones de una pregunta de
+#'   una opción nombran áreas del INEI (`.tablero_fuente_territorial`), o NULL.
 #' - `opciones[].no_sustantiva`: TRUE/FALSE en toda lista, si la opción es una
 #'   no respuesta o queda fuera de la escala (`.tablero_opciones_no_sustantivas`).
 #' - `lista`: el `list_name` de sus opciones, o NA.
@@ -1540,6 +1542,8 @@ TABLERO_TOPE_VARIABLES <- 2L
       opciones = opciones, sirve_como_corte = corte, categorias = categorias,
       seccion = seccion_de[[i]],
       seccion_raiz = raiz_de[[i]],
+      # Nivel del mapa si sus opciones nombran áreas del INEI (dashboard_tablero_fuente_territorial.R); NULL si no.
+      territorial = if (identical(tipo, "unica")) .tablero_fuente_territorial(opciones) else NULL,
       bateria = bateria[[i]],
       lista = lista,
       # Lo que propone Analítica (sus listas ordinales efectivas) y lo que confirmó el

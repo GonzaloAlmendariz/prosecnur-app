@@ -136,8 +136,8 @@ describe("tarjeta de pregunta", () => {
     montarTarjetas();
     for (const li of host.querySelectorAll(".tablero-bib-pregunta")) expect(li.querySelectorAll("button, a, [tabindex]")).toHaveLength(1);
     const detalle = (variable: string) => document.getElementById(accion(variable).getAttribute("aria-describedby") ?? "")?.textContent;
-    expect(detalle("sexo")).toBe("Una opción. Filtro del tablero");
-    expect(detalle("medios")).toBe("Varias opciones. Ya está en la página");
+    expect(detalle("sexo")).toBe("Una opción. Se añade como Barras. Filtro del tablero");
+    expect(detalle("medios")).toBe("Varias opciones. Se añade como Múltiple. Ya está en la página");
   });
 
   it("un enunciado de más de cien caracteres queda entero en el botón y en title, sin recortarse en el texto", () => {

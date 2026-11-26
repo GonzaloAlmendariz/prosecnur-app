@@ -26,6 +26,8 @@ import { useTableroStore } from "../../estado/useTableroStore";
 import { anadirBloque, anadirPregunta, BUSCADOR_DE_LA_BIBLIOTECA } from "./accionesBiblioteca";
 import { BibliotecaBloques } from "./BibliotecaBloques";
 import { BibliotecaPreguntas } from "./BibliotecaPreguntas";
+import { ClasesActivas, MenuDeClases } from "./FiltrosDeClase";
+import { IndiceDeSecciones } from "./IndiceDeSecciones";
 import { rotuloEnBiblioteca } from "./modeloBiblioteca";
 import { ResumenEnLaBiblioteca } from "./ResumenEnLaBiblioteca";
 import type { ResumenDeLaBiblioteca } from "./resumenesDeLaBiblioteca";
@@ -33,6 +35,7 @@ import type { ZonaDelEditorProps } from "../EditorDiseno";
 import type { VariableDeFuente } from "../../modelo/tipos";
 import "../controles/controles.css";
 import "./biblioteca.css";
+import "./guia.css";
 import { useCapasVigentes } from "../../estado/baseVigente";
 import { Database } from "../../../../../vendor/lucide-react";
 import { useBasesDelEstudio } from "../../estado/useBases";
@@ -68,6 +71,8 @@ function Biblioteca({ tablero: documento, pagina: paginaAbierta, fuente }: Bibli
     { clave: "bloques", nombre: "Bloques" },
   ];
   const idPanel = `${id}-panel`;
+  // El índice de secciones y los filtros por clase guían la lista de preguntas: van con ella.
+  const conGuia = pestana === "preguntas" && fuente !== null;
   return (
     <Panel noPadding className="tablero-bib">
       <div className="tablero-bib-cab">
@@ -101,19 +106,24 @@ function Biblioteca({ tablero: documento, pagina: paginaAbierta, fuente }: Bibli
             </strong>
           </div>
         ) : null}
-        <label className="tablero-bib-buscar">
-          <Search size={15} aria-hidden="true" />
-          <PulsoInput
-            type="search"
-            size="sm"
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder={pestana === "preguntas" ? "Buscar pregunta o sección" : "Buscar bloque"}
-            aria-label="Buscar en la biblioteca"
-            {...{ [BUSCADOR_DE_LA_BIBLIOTECA]: "" }}
-            autoComplete="off"
-          />
-        </label>
+        <div className="tablero-bib-fila-buscar">
+          <label className="tablero-bib-buscar">
+            <Search size={15} aria-hidden="true" />
+            <PulsoInput
+              type="search"
+              size="sm"
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder={pestana === "preguntas" ? "Buscar" : "Buscar bloque"}
+              aria-label={pestana === "preguntas" ? "Buscar pregunta por texto, código o sección" : "Buscar en la biblioteca"}
+              {...{ [BUSCADOR_DE_LA_BIBLIOTECA]: "" }}
+              autoComplete="off"
+            />
+          </label>
+          {conGuia ? <MenuDeClases variables={fuente.variables} excluidas={capas.excluidas} territorio={capas.territorio} /> : null}
+          {conGuia ? <IndiceDeSecciones variables={fuente.variables} excluidas={capas.excluidas} rotulos={capas.rotulos} territorio={capas.territorio} busqueda={busqueda} /> : null}
+        </div>
+        {conGuia ? <ClasesActivas variables={fuente.variables} excluidas={capas.excluidas} territorio={capas.territorio} /> : null}
       </div>
       <div className="tablero-bib-cuerpo" id={idPanel} role="tabpanel" aria-labelledby={`${id}-${pestana}`} data-qa-geometry-capacity="owned">
         {pestana === "bloques" && resumen ? (

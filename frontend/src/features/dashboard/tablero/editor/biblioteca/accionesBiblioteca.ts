@@ -12,12 +12,12 @@ import { DURACION_CON_ACCION } from "../../estado/avisos";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
 import { bloqueDePregunta } from "../../modelo/compatibles";
-import { agregarBloque, bloqueNuevo } from "../../modelo/operaciones";
+import { agregarBloque, bloqueNuevo, declararTerritorio } from "../../modelo/operaciones";
 import { CATALOGO, CATALOGO_DE_RESUMENES, tamanoPermitido } from "../../modelo/catalogo";
 import { lugarLibre } from "../../modelo/lugarDeBloque";
 import { NOMBRE_DEL_NIVEL } from "../../modelo/geo";
-import { territorioDePagina } from "../../modelo/bases";
-import type { Bloque, Tablero, Territorio, TipoBloque, VariableDeFuente } from "../../modelo/tipos";
+import { baseDePagina, territorioDePagina } from "../../modelo/bases";
+import type { Bloque, NivelTerritorio, Tablero, Territorio, TipoBloque, VariableDeFuente } from "../../modelo/tipos";
 import { bloqueConResumen, type EleccionDeResumen } from "../galeria/resumenes";
 import { textoDeLasQueNoEntran, type SeccionALaPagina } from "./modeloBiblioteca";
 import type { ResumenDeLaBiblioteca } from "./resumenesDeLaBiblioteca";
@@ -134,6 +134,28 @@ export function anadirResumen(paginaId: string, clave: ResumenDeLaBiblioteca, pa
 /** Añade un bloque vacío del tipo; la pregunta se elige después en el inspector. */
 export function anadirBloque(paginaId: string, tipo: TipoBloque): string | null {
   return agregar(paginaId, (doc, territorio) => bloqueDeTipo(doc, tipo, territorio));
+}
+
+/** Dónde se declara la pregunta territorial y se empareja cada opción con su área. */
+export const RUTA_DE_TERRITORIO = "/tablero?seccion=datos&pestana=territorio";
+
+/**
+ * El documento con la pregunta declarada como territorial de la base de la página, si esa base aún no tiene una
+ * (puro). Con otra ya declarada no cambia nada: reemplazarla borraría sus áreas emparejadas, y eso se decide en Datos.
+ */
+export function conTerritorioSiFalta(doc: Tablero, paginaId: string, activa: string | null, variable: string, nivel: NivelTerritorio): Tablero {
+  const pagina = doc.paginas.find((p) => p.id === paginaId);
+  if (!pagina || territorioDePagina(doc, pagina, activa)) return doc;
+  return declararTerritorio(doc, baseDePagina(doc, pagina, activa), variable, nivel);
+}
+
+/** Antes de ir a Datos, Territorio desde una pregunta territorial: la deja declarada si el estudio no tenía ninguna. */
+export function declararTerritorioSiFalta(paginaId: string, variable: string, nivel: NivelTerritorio): void {
+  const estado = useTableroStore.getState();
+  const doc = estado.documento;
+  if (!doc) return;
+  const con = conTerritorioSiFalta(doc, paginaId, baseActivaDe(estado), variable, nivel);
+  if (con !== doc) estado.editar(con);
 }
 
 /** Marca del buscador de la biblioteca, para llevarle el foco desde el vacío del lienzo. */

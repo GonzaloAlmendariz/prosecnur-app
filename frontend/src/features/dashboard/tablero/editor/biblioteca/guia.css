@@ -1,0 +1,114 @@
+/* Lo que guía la elección de una pregunta en la biblioteca: el índice de secciones y el filtro por clase junto al buscador, las marcas de cada tarjeta (gráfico con que nace, nivel territorial, recodificada, ya en el tablero), la
+ * acción de mapa de una pregunta territorial y el nombre de un grupo dentro de su sección. Colores solo con tokens. */
+
+/* El buscador usa el ancho que deja el botón del índice. */
+.tablero-bib-fila-buscar {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+}
+
+.tablero-bib-fila-buscar > .tablero-bib-buscar {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+/* Los dos botones de la guía, quietos como los de una cabecera: filtro por clase e índice de secciones. */
+.pulso-button.tablero-bib-boton-guia {
+  flex: none;
+}
+
+/* Con un filtro puesto el botón lo dice con el acento del módulo. */
+.pulso-button.tablero-bib-boton-guia[data-activo="si"] {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+/* La lista de clases: las filas del menú del editor, con la cuenta a la derecha y el visto bueno de la marcada. */
+.tablero-bib-opcion-cuenta {
+  flex: none;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+.tablero-bib-opcion-marca {
+  flex: none;
+  color: var(--module-accent, var(--pulso-primary));
+  visibility: hidden;
+}
+
+.tablero-bib-opcion-clase[aria-pressed="true"] .tablero-bib-opcion-marca {
+  visibility: visible;
+}
+
+.tablero-bib-opcion-clase[aria-pressed="true"] {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+/* Los filtros puestos: una ficha del kit por clase, con su x. */
+.tablero-bib-clases {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+}
+
+/* --- Marcas de la tarjeta --------------------------------------------------------- */
+
+.tablero-bib-grafico,
+.tablero-bib-territorial,
+.tablero-bib-recodificada {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-regular);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+/* El gráfico con que nace va pegado a su tipo: "Una opción, Barras" se lee de corrido. */
+.tablero-bib-grafico {
+  margin-inline-start: calc(var(--pulso-space-1) - var(--pulso-space-3));
+  color: var(--pulso-text-faint);
+}
+
+.tablero-bib-territorial {
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.tablero-bib-territorial > svg {
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+.tablero-bib-recodificada {
+  color: var(--pulso-text-soft);
+}
+
+/* Lo que ya está en el tablero se reconoce por su visto bueno. */
+.tablero-bib-enpagina > svg {
+  color: var(--pulso-success-fg);
+}
+
+/* La acción de mapa de una pregunta territorial: un enlace del kit, alineado con el texto de la tarjeta. */
+.pulso-button.tablero-bib-mapa {
+  align-self: flex-start;
+  min-height: 22px;
+  margin-top: 2px;
+  margin-inline-start: calc(-1 * var(--pulso-space-2));
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+/* Un grupo dentro de la sección: su nombre antes de su primera pregunta. */
+.tablero-bib-subseccion {
+  padding: var(--pulso-space-2) 0 2px;
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.3;
+  color: var(--pulso-text-faint);
+  overflow-wrap: anywhere;
+}

@@ -13,7 +13,7 @@
  */
 
 import { memo, useCallback, useEffect, useMemo, type KeyboardEvent as EventoDeTeclado } from "react";
-import { LayoutGrid } from "../../../../../vendor/lucide-react";
+import { LayoutGrid, X } from "../../../../../vendor/lucide-react";
 import { colorDeOpcion } from "../../bloques/colorDeOpcion";
 import { useCapasVigentes } from "../../estado/baseVigente";
 import { useBasesDeLaVista } from "../../estado/useBases";
@@ -21,11 +21,14 @@ import { EVENTOS_QUE_OLVIDAN_RESULTADOS } from "../../estado/useResultados";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
 import { contextoDeBloque } from "../../modelo/contratoVista";
-import type { Tablero, VariableDeFuente } from "../../modelo/tipos";
-import { anadirSeccion } from "./accionesBiblioteca";
+import type { NivelTerritorio, Tablero, VariableDeFuente } from "../../modelo/tipos";
+import { anadirBloque, anadirSeccion, declararTerritorioSiFalta } from "./accionesBiblioteca";
+import { contextoDeClases, NOMBRE_DE_CLASE, preguntasEnOtrasPaginas } from "./clasesDePregunta";
 import { olvidarDistribuciones } from "./distribuciones";
 import { gruposDePreguntas, preguntasDeLaPagina, rotuloEnBiblioteca, rotulosDistintosEnBiblioteca, type SeccionALaPagina } from "./modeloBiblioteca";
+import { claveDeSeccion } from "./IndiceDeSecciones";
 import { SeccionDePreguntas } from "./SeccionDePreguntas";
+import { useBibliotecaStore } from "./useBibliotecaStore";
 import { VacioDeBusqueda } from "./VacioDeBusqueda";
 import "./seccionEntera.css";
 
@@ -39,6 +42,7 @@ export type BibliotecaPreguntasProps = {
 };
 
 const SIN_FILTRO: readonly never[] = [];
+const EN_NINGUNA: ReadonlyMap<string, string> = new Map();
 const TECLAS = new Set(["ArrowDown", "ArrowUp", "Home", "End"]);
 
 /** Flechas, Inicio y Fin llevan el foco de una tarjeta a otra, también entre secciones. */
@@ -62,7 +66,11 @@ function BibliotecaPreguntasSinMemo({ tablero, variables, busqueda, alAnadir, al
   // Las capas que lee la lista: el objeto solo cambia si cambia alguna de ellas.
   const capas = useMemo(() => ({ excluidas, rotulos, territorio }), [excluidas, rotulos, territorio]);
   const bases = useBasesDeLaVista(tablero);
-  const grupos = useMemo(() => gruposDePreguntas(variables, capas, busqueda), [variables, capas, busqueda]);
+  // Las clases que se listan (los filtros de la cabecera) y lo que se lee de la base para reconocerlas.
+  const clases = useBibliotecaStore((s) => s.clases);
+  const contexto = useMemo(() => contextoDeClases(variables, territorio), [variables, territorio]);
+  const filtroDeClase = useMemo(() => ({ clases, contexto }), [clases, contexto]);
+  const grupos = useMemo(() => gruposDePreguntas(variables, capas, busqueda, filtroDeClase), [variables, capas, busqueda, filtroDeClase]);
   const activa = useTableroStore(baseActivaDe);
   // La página abierta en Diseño (la recuerda `TableroModulo`): sin ella no se sabe qué preguntas ya están.
   const abierta = useSeleccionStore((s) => s.ultimaPagina);
@@ -71,19 +79,33 @@ function BibliotecaPreguntasSinMemo({ tablero, variables, busqueda, alAnadir, al
   // El mismo conjunto mientras la página tenga las mismas preguntas: mover un bloque no lo cambia.
   const claveDeLaPagina = leidasDeLaPagina ? [...leidasDeLaPagina].sort().join("\n") : null;
   const enLaPagina = useMemo(() => leidasDeLaPagina, [claveDeLaPagina]);
+  // Lo que ya usan las otras páginas: el mismo mapa mientras no cambie qué pregunta está en qué página.
+  const leidasDeOtras = useMemo(() => (pagina ? preguntasEnOtrasPaginas(tablero, pagina, activa, preguntasDeLaPagina) : EN_NINGUNA), [tablero, pagina, activa]);
+  const claveDeOtras = [...leidasDeOtras].map(([variable, nombre]) => `${variable}\t${nombre}`).sort().join("\n");
+  const enOtrasPaginas = useMemo(() => leidasDeOtras, [claveDeOtras]);
   const buscado = busqueda.trim();
 
   // El color de cada opción es el que tendrá en sus gráficos (colores por lista).
-  const contexto = useMemo(
+  const contextoDeColor = useMemo(
     () => contextoDeBloque({ tablero, filtro: SIN_FILTRO, modo: "editor", movimientoReducido: true, pagina: pagina ?? undefined, bases }),
     [tablero, pagina, bases],
   );
-  const { listas, paletas } = contexto;
+  const { listas, paletas } = contextoDeColor;
   const colorDe = useCallback((variable: string, codigo: string | null) => colorDeOpcion({ listas, paletas }, variable, codigo), [listas, paletas]);
   const distintos = useMemo(() => rotulosDistintosEnBiblioteca(variables, capas), [variables, capas]);
   const rotuloDe = useCallback((v: VariableDeFuente) => distintos.get(v.variable) ?? rotuloEnBiblioteca(v, rotulos), [distintos, rotulos]);
   const paginaId = pagina?.id ?? null;
   const alAnadirSeccion = useCallback((s: SeccionALaPagina) => void (paginaId && anadirSeccion(paginaId, s)), [paginaId]);
+  // La pregunta territorial del estudio añade su mapa; otra pregunta territorial queda declarada si el estudio no
+  // tenía ninguna, y la tarjeta lleva a Datos, Territorio.
+  const alMapa = useCallback(
+    (v: VariableDeFuente, nivel: NivelTerritorio, declarada: boolean) => {
+      if (!paginaId) return;
+      if (declarada) anadirBloque(paginaId, "mapa_cobertura");
+      else declararTerritorioSiFalta(paginaId, v.variable, nivel);
+    },
+    [paginaId],
+  );
   const filtros = tablero.cortes.variables;
   const esFiltro = useCallback((variable: string) => filtros.includes(variable), [filtros]);
 
@@ -97,13 +119,20 @@ function BibliotecaPreguntasSinMemo({ tablero, variables, busqueda, alAnadir, al
   }, []);
 
   if (!grupos.length) {
-    return buscado ? (
-      <VacioDeBusqueda
-        titulo={`Ninguna pregunta coincide con "${buscado}"`}
-        descripcion="La búsqueda mira el enunciado, la sección y el tipo."
-        alBorrar={alBorrarBusqueda}
-        otra={{ rotulo: "Buscar en Bloques", icono: <LayoutGrid size={14} aria-hidden="true" />, alIr: alBuscarEnBloques }}
-      />
+    const conClase = clases.length > 0;
+    const quitarFiltro = { rotulo: clases.length === 1 ? "Quitar filtro" : "Quitar filtros", icono: <X size={14} aria-hidden="true" />, alIr: () => useBibliotecaStore.getState().quitarFiltros() };
+    if (buscado) {
+      return (
+        <VacioDeBusqueda
+          titulo={`Ninguna pregunta coincide con "${buscado}"`}
+          descripcion={conClase ? `Filtro puesto: ${clases.map((c) => NOMBRE_DE_CLASE[c]).join(", ")}.` : "La búsqueda mira el rótulo, el enunciado, el código y la sección."}
+          alBorrar={alBorrarBusqueda}
+          otra={conClase ? quitarFiltro : { rotulo: "Buscar en Bloques", icono: <LayoutGrid size={14} aria-hidden="true" />, alIr: alBuscarEnBloques }}
+        />
+      );
+    }
+    return conClase ? (
+      <VacioDeBusqueda titulo="Ninguna pregunta de esa clase" descripcion="Las preguntas excluidas en Datos no se listan." otra={quitarFiltro} />
     ) : (
       <VacioDeBusqueda titulo="El estudio no tiene preguntas para el tablero" descripcion="Revisa las preguntas excluidas en Datos." />
     );
@@ -113,18 +142,21 @@ function BibliotecaPreguntasSinMemo({ tablero, variables, busqueda, alAnadir, al
     <div className="tablero-bib-grupos" data-qa-geometry-group="tablero/biblioteca/secciones" data-qa-geometry-contract="intrinsic" onKeyDown={recorrerTarjetas}>
       {grupos.map((g) => (
         <SeccionDePreguntas
-          key={g.id || "sin"}
+          key={claveDeSeccion(g.id)}
           grupo={g}
           variables={variables}
           capas={capas}
+          filtro={filtroDeClase}
           busqueda={busqueda}
           base={bases.varias ? base_datos : null}
           rotuloDe={rotuloDe}
           esFiltro={esFiltro}
           enLaPagina={enLaPagina}
+          enOtrasPaginas={enOtrasPaginas}
           colorDe={colorDe}
           alAnadir={alAnadir}
           alAnadirSeccion={alAnadirSeccion}
+          alMapa={paginaId ? alMapa : undefined}
         />
       ))}
     </div>

@@ -128,7 +128,8 @@ describe("Biblioteca", () => {
     preparar();
     act(() => root.render(<Zona Componente="biblioteca" />));
     const input = host.querySelector<HTMLInputElement>("input[type='search']");
-    expect(input?.placeholder).toBe("Buscar pregunta o sección");
+    expect(input?.placeholder).toBe("Buscar");
+    expect(input?.getAttribute("aria-label")).toBe("Buscar pregunta por texto, código o sección");
     act(() => {
       const set = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
       set?.call(input, "zzz");

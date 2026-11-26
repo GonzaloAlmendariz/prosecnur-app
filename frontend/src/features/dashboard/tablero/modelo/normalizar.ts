@@ -2282,6 +2282,12 @@ function variablesDeFuente(o: Crudo): { variables: VariableDeFuente[]; avisos: A
       const id = o ? textoONulo(o.id) : null;
       return o && id ? { id, etiqueta: textoODefecto(o.etiqueta, id) } : null;
     };
+    // Nivel del mapa que reconocen sus opciones; sin nivel conocido la pregunta no se marca territorial.
+    const territorialDe = (crudo: unknown) => {
+      const o = esObjeto(desenvolver(crudo)) ? (desenvolver(crudo) as Crudo) : null;
+      const nivel = o ? deCatalogo(NIVELES_TERRITORIO, o.nivel) : null;
+      return o && nivel ? { nivel, coinciden: Math.max(0, Math.round(numero(o.coinciden))), opciones: Math.max(0, Math.round(numero(o.opciones))) } : null;
+    };
     return [
       {
         variable: nombre,
@@ -2304,6 +2310,7 @@ function variablesDeFuente(o: Crudo): { variables: VariableDeFuente[]; avisos: A
         categorias: lista(vo.categorias, "categorias", forma).map(normCategoria),
         seccion: seccionDe(vo.seccion),
         seccion_raiz: seccionDe(vo.seccion_raiz),
+        ...(vo.territorial !== undefined ? { territorial: territorialDe(vo.territorial) } : {}),
         lista: textoONulo(vo.lista),
         ordinal,
         contexto: textoONulo(vo.contexto),

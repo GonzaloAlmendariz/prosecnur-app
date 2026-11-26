@@ -8,8 +8,9 @@
  * - Bloques: el catálogo por familia, solo los tipos que se ofrecen en el
  *   estudio y que ya tienen vista.
  *
- * La búsqueda no distingue tildes ni mayúsculas y mira el enunciado, el
- * nombre corto, la sección y el tipo de pregunta.
+ * La búsqueda no distingue tildes ni mayúsculas y mira el rótulo, el enunciado,
+ * el código de la pregunta, la sección y el tipo. Un filtro de clase
+ * (`clasesDePregunta.ts`) deja solo las preguntas de esa clase.
  *
  * Archivo puro: sin React.
  */
@@ -17,8 +18,9 @@
 import { CATALOGO, FAMILIAS, NOMBRE_DE_PREGUNTA, tiposDisponibles, type EntradaDeCatalogo, type Familia } from "../../modelo/catalogo";
 import { baseDeBloque, baseDePagina, basesComparadas } from "../../modelo/bases";
 import { perfilDe, tipoDePartida } from "../../modelo/compatibles";
-import type { Pagina, Tablero, TipoBloque, VariableDeFuente, RotulosDeBase } from "../../modelo/tipos";
+import type { NivelTerritorio, Pagina, Tablero, TipoBloque, VariableDeFuente, RotulosDeBase } from "../../modelo/tipos";
 import { nombresDistintos, recodificadasPrimero } from "../../vista/fichas/nombresDistintos";
+import { contextoDeClases, esDeLaClase, nombreDeSeccion, VARIABLES_CONSTRUIDAS, type ClaseDePregunta, type ContextoDeClases } from "./clasesDePregunta";
 
 export const SIN_SECCION = "Preguntas sin sección";
 
@@ -26,7 +28,14 @@ export function normalizarBusqueda(t: string): string {
   return t.toLocaleLowerCase("es").normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
 }
 
+/** `id` vacío: preguntas sin sección; `construidas`: las variables sin sección que van al final de la base. */
 export type GrupoDePreguntas = { id: string; seccion: string; preguntas: VariableDeFuente[] };
+
+/** Identificador del grupo de variables construidas sin sección; ninguna sección del instrumento puede llamarse así. */
+export const ID_DE_CONSTRUIDAS = " construidas";
+
+/** Lo que estrecha la lista además de la búsqueda. */
+export type FiltroDeBiblioteca = { clases: readonly ClaseDePregunta[]; contexto: ContextoDeClases };
 
 /**
  * Rótulo de la pregunta en la biblioteca: el del documento o, sin él, el
@@ -54,15 +63,24 @@ export function rotulosDistintosEnBiblioteca(variables: readonly VariableDeFuent
   return new Map(conNombre.map((p, i) => [p.variable, textos[i]]));
 }
 
-export function gruposDePreguntas(variables: readonly VariableDeFuente[], capas: { excluidas: readonly string[]; rotulos: RotulosDeBase }, busqueda: string): GrupoDePreguntas[] {
+export function gruposDePreguntas(
+  variables: readonly VariableDeFuente[],
+  capas: { excluidas: readonly string[]; rotulos: RotulosDeBase; territorio?: { variable: string; nivel: NivelTerritorio } | null },
+  busqueda: string,
+  filtro?: FiltroDeBiblioteca,
+): GrupoDePreguntas[] {
   const b = normalizarBusqueda(busqueda);
+  const ctx = filtro?.contexto ?? contextoDeClases(variables, capas.territorio ?? null);
+  const clases = filtro?.clases ?? [];
   const grupos = new Map<string, GrupoDePreguntas>();
   for (const v of variables) {
     if (capas.excluidas.includes(v.variable)) continue;
-    const seccion = v.seccion_raiz?.etiqueta?.trim() || SIN_SECCION;
-    const id = v.seccion_raiz?.id ?? "";
+    if (clases.length && !clases.some((c) => esDeLaClase(v, c, ctx))) continue;
+    const construida = !v.seccion_raiz && ctx.alFinal.has(v.variable);
+    const seccion = v.seccion_raiz ? nombreDeSeccion(v.seccion_raiz.etiqueta, ctx.siglas) || SIN_SECCION : construida ? VARIABLES_CONSTRUIDAS : SIN_SECCION;
+    const id = v.seccion_raiz?.id ?? (construida ? ID_DE_CONSTRUIDAS : "");
     if (b) {
-      const pajar = normalizarBusqueda(`${v.etiqueta} ${rotuloEnBiblioteca(v, capas.rotulos)} ${seccion} ${NOMBRE_DE_PREGUNTA[v.tipo]}`);
+      const pajar = normalizarBusqueda(`${v.etiqueta} ${rotuloEnBiblioteca(v, capas.rotulos)} ${v.variable} ${seccion} ${v.seccion?.etiqueta ?? ""} ${NOMBRE_DE_PREGUNTA[v.tipo]}`);
       if (!pajar.includes(b)) continue;
     }
     const g = grupos.get(id) ?? { id, seccion, preguntas: [] };
@@ -71,7 +89,9 @@ export function gruposDePreguntas(variables: readonly VariableDeFuente[], capas:
   }
   // En cada sección, la recodificada va delante de la pregunta que se llama igual.
   const lista = [...grupos.values()].map((g) => ({ ...g, preguntas: recodificadasPrimero(g.preguntas, (v) => rotuloEnBiblioteca(v, capas.rotulos)) }));
-  return [...lista.filter((g) => g.id !== ""), ...lista.filter((g) => g.id === "")];
+  const sinSeccion = (g: GrupoDePreguntas) => g.id === "" || g.id === ID_DE_CONSTRUIDAS;
+  // Las secciones del cuestionario en su orden; después las preguntas sin sección y, al final, las variables construidas.
+  return [...lista.filter((g) => !sinSeccion(g)), ...lista.filter((g) => g.id === ""), ...lista.filter((g) => g.id === ID_DE_CONSTRUIDAS)];
 }
 
 // --- La sección entera a la página --------------------------------------------------------
@@ -108,10 +128,11 @@ export function seccionALaPagina(
   busqueda: string,
   enLaPagina: ReadonlySet<string>,
   conVista: (t: TipoBloque) => boolean,
+  filtro?: FiltroDeBiblioteca,
 ): SeccionALaPagina {
   const faltan = grupo.preguntas.filter((v) => !enLaPagina.has(v.variable));
   const entran = faltan.filter((v) => conVista(tipoDePartida(perfilDe(v, capas.territorio?.variable ?? null))));
-  const deLaSeccion = gruposDePreguntas(variables, { excluidas: [], rotulos: capas.rotulos }, busqueda).find((g) => g.id === grupo.id)?.preguntas ?? [];
+  const deLaSeccion = gruposDePreguntas(variables, { excluidas: [], rotulos: capas.rotulos }, busqueda, filtro).find((g) => g.id === grupo.id)?.preguntas ?? [];
   return {
     entran,
     yaEstan: grupo.preguntas.length - faltan.length,

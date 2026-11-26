@@ -1040,6 +1040,9 @@ export type CategoriaDeCorte = {
 /** Sección del cuestionario de una pregunta, por su id (`GET /fuente`, etapa E1). */
 export type SeccionDeFuente = { id: string; etiqueta: string };
 
+/** Lo que el motor reconoce de una pregunta territorial por los nombres de sus opciones. */
+export type TerritorialDeFuente = { nivel: NivelTerritorio; coinciden: number; opciones: number };
+
 export type VariableDeFuente = {
   variable: string;
   etiqueta: string;
@@ -1051,6 +1054,11 @@ export type VariableDeFuente = {
   seccion: SeccionDeFuente | null;
   /** El grupo de primer nivel que la contiene: la sección del cuestionario. `null`: fuera de todo grupo. */
   seccion_raiz: SeccionDeFuente | null;
+  /**
+   * Las opciones nombran áreas del INEI: el nivel con que se armaría su mapa y cuántas opciones lo llevan
+   * (`dashboard_tablero_fuente_territorial.R`). `null`: no es territorial. Ausente en fuentes anteriores.
+   */
+  territorial?: TerritorialDeFuente | null;
   lista: string | null;
   /** `null`: la lista no declara si es ordenada. */
   ordinal: boolean | null;
