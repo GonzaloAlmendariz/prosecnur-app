@@ -564,3 +564,19 @@ test_that("el consentimiento dentro de un grupo con guarda técnica no repite su
   nombres <- unlist(lapply(m$blocks, function(b) b$name))
   expect_false(any(c("start", "end") %in% nombres))
 })
+
+test_that("el Word que termina a dos columnas cierra ese tramo con su salto y reparte las columnas", {
+  # CCSS 2026: el Módulo E quedaba en la columna izquierda con la derecha vacía,
+  # porque la última sección de dos columnas no se equilibra en Word.
+  skip_if_not_installed("officer"); skip_if_not_installed("flextable")
+  sv <- data.frame(type = rep("select_one sn", 4), name = paste0("p", 1:4),
+                   label = paste("Pregunta", 1:4), stringsAsFactors = FALSE)
+  m <- formulario_pdf_build_model(sv, .t3_sn(), list(form_title = "C"), options = list(columns = 2L))
+  out <- tempfile(fileext = ".docx")
+  formulario_word_render(m, out)
+  xml <- paste(readLines(unz(out, "word/document.xml"), warn = FALSE), collapse = "")
+  secciones <- regmatches(xml, gregexpr("<w:sectPr.*?</w:sectPr>", xml))[[1]]
+  expect_gte(length(secciones), 2L)
+  expect_match(secciones[length(secciones) - 1L], 'w:num="2"')
+  expect_false(grepl('w:num="2"', secciones[length(secciones)]))
+})

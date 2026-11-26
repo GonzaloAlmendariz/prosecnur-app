@@ -991,6 +991,15 @@ formulario_word_render <- function(model, output_file) {
   # pagina, para paridad con el PDF. La seccion por defecto cierra el ultimo
   # tramo, asi que hereda SU numero de columnas.
   last_cols <- if (emit_sections) plan[[length(plan)]]$columns else 1L
+  # Un tramo de dos columnas al final del documento no se reparte: Word solo
+  # equilibra las columnas de una seccion que cierra un salto continuo, y la
+  # ultima llenaba la columna izquierda y dejaba la derecha vacia (CCSS 2026,
+  # Modulo E). Se cierra con su propio salto y el documento termina en una.
+  if (emit_sections && identical(as.integer(last_cols), 2L)) {
+    doc <- officer::body_end_block_section(
+      doc, officer::block_section(.form_word_section_prop(2L, furniture)))
+    last_cols <- 1L
+  }
   doc <- .form_word_apply_furniture(doc, columns = last_cols, furniture = furniture)
   print(doc, target = output_file)
   .docx_conformar(output_file)   # XML conforme al esquema de Word (docx_conformar.R)
