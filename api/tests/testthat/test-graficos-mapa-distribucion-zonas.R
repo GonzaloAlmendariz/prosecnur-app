@@ -83,10 +83,19 @@ test_that("la lámina y el Word dibujan el mapa por zonas sin clases en la leyen
   nombres <- xml2::xml_attr(xml2::xml_find_all(sl, "//p:cNvPr"), "name"); textos <- xml2::xml_text(xml2::xml_find_all(sl, "//a:t"))
   expect_false("leyenda:clase" %in% nombres)
   expect_true(all(names(.mdz_zonas) %in% textos))
-  expect_true("Distrito fuera de las zonas" %in% textos)
+  # Sin leyenda bajo el mapa: solo tendría "Distrito fuera de las zonas", y un único ítem no se dibuja (CCSS, 2026-11-26).
+  expect_false("Distrito fuera de las zonas" %in% textos)
+  expect_false(any(c("leyenda:extra", "leyenda:texto", "leyenda:otra") %in% nombres))
+  expect_true(.mapa_dist_sin_leyenda(e)); expect_identical(nrow(e$leyenda_extras), 0L)
   g <- .word_g_mapa_distribucion(e)
   expect_s3_class(g, "ggplot")
   expect_gt(attr(g, "alto"), 1)
+  png <- .word_png(g, attr(g, "alto")); expect_gt(file.size(png), 1000)
+  # El mapa de distribución de siempre conserva su leyenda: con clases o con más de un ítem se dibuja.
+  normal <- suppressMessages(.mdz_render(fx, p_mapa_distribucion("dl", juntar = "dc")))
+  expect_false(.mapa_dist_sin_leyenda(normal))
+  con_franja <- e; con_franja$leyenda_extras <- data.frame(texto = "Distrito fuera de las zonas", tipo = "vacio", grupo = NA_integer_, stringsAsFactors = FALSE)
+  expect_equal(attr(.word_g_mapa_distribucion(con_franja), "alto") - attr(g, "alto"), 0.52, tolerance = 1e-6)   # la franja de la leyenda cede su alto
 })
 
 test_that("la pregunta sobre la tarjeta no repite el título de la lámina", {

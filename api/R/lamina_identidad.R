@@ -161,7 +161,8 @@
            align = "center", nombre = "ttb:cifra")
   .lam_txt(lz, paste(paste0(.pulso_fmt_half_up(v[idx], 0), "%"), collapse = " + "), xt, yb + g / 2 + 0.06, wcol, 0.24, .std_pt("n"), verde,
            align = "center", nombre = "ttb:suma")
-  .lam_leyenda(lz, yb + g + 0.45, trimws(paste0(et, "  ", rot)), pal, centrar_en = xb + wb / 2)
+  # La leyenda va centrada en el eje del conjunto (la barra con su columna), que es el centro de la lámina.
+  .lam_leyenda(lz, yb + g + 0.45, trimws(paste0(et, "  ", rot)), pal, centrar_en = (xb + xt + wcol) / 2)
   doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:top_two_box")
   doc <- .lam_pie(doc, NULL, folio)
   list(doc = por_lamina(doc), partes = 1L)

@@ -100,7 +100,10 @@
 #' @keywords internal
 .word_g_mapa_distribucion <- function(espec) {
   pt <- .mapa_dist_pt("word")
-  w <- min(16 / 2.54, .std_word("pagina", "ancho_util")); h_ley <- 0.62
+  w <- min(16 / 2.54, .std_word("pagina", "ancho_util"))
+  # Sin leyenda (mapa por zonas) su franja se reduce a un respiro y no se dibuja nada en ella.
+  sin_leyenda <- .mapa_dist_sin_leyenda(espec); h_ley <- if (sin_leyenda) 0.1 else 0.62
+  leyenda <- function() if (sin_leyenda) NULL else .word_mapa_dist_leyenda(espec, w, pt$leyenda)
   h_full <- .mapa_dist_alto_natural(espec, w, pt)   # el alto que pide el mapa al ancho de texto
   if (h_full <= .WORD_MAPA_ALTO_MAX) {
     w_map <- w; h_map <- max(w * 0.5, h_full)
@@ -117,14 +120,14 @@
     h_rk <- attr(rk, "alto"); h_fila <- max(h_map, h_rk)
     lista <- cowplot::plot_grid(rk, NULL, ncol = 1, rel_heights = c(h_rk, max(0.001, h_fila - h_rk)))
     arriba <- cowplot::plot_grid(panel, NULL, lista, nrow = 1, rel_widths = c(w_map, gap, w_lista))
-    g <- cowplot::plot_grid(arriba, .word_mapa_dist_leyenda(espec, w, pt$leyenda), ncol = 1, rel_heights = c(h_fila, h_ley))
+    g <- cowplot::plot_grid(arriba, leyenda(), ncol = 1, rel_heights = c(h_fila, h_ley))
     attr(g, "alto") <- h_fila + h_ley
   } else {
     lado <- (w - w_map) / 2
     fila_mapa <- if (lado > 0.01) cowplot::plot_grid(NULL, panel, NULL, nrow = 1, rel_widths = c(lado, w_map, lado)) else panel
     rk <- .word_mapa_dist_ranking(espec, w, pt$leyenda)
     h_rk <- attr(rk, "alto")
-    g <- cowplot::plot_grid(fila_mapa, .word_mapa_dist_leyenda(espec, w, pt$leyenda), rk, ncol = 1, rel_heights = c(h_map, h_ley, h_rk + 0.1))
+    g <- cowplot::plot_grid(fila_mapa, leyenda(), rk, ncol = 1, rel_heights = c(h_map, h_ley, h_rk + 0.1))
     attr(g, "alto") <- h_map + h_ley + h_rk + 0.1
   }
   attr(g, "ancho") <- w

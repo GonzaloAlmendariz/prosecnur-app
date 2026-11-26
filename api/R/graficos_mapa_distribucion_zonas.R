@@ -83,11 +83,18 @@
   espec$otros_rotulo <- "Sin zona"
   espec$ranking <- data.frame(nombre = names(zonas), barra = n_z / max(c(1e-9, n_z)), color = cols, valor = as.character(n_z),
                               detalle = paste0("(", espec$lista$pct, ")"), stringsAsFactors = FALSE)
-  # La lista, con el color de cada zona, hace de leyenda; bajo el mapa sólo va el blanco de los distritos fuera de las zonas.
+  # La lista, con el color de cada zona, hace de leyenda. Bajo el mapa no va nada: la leyenda solo tendría el blanco de
+  # "Distrito fuera de las zonas" y un único ítem no se dibuja (Gonzalo, CCSS, 2026-11-26: "aquí no hace falta leyenda").
   espec$clases <- list(colores = character(0), rotulos = character(0), cortes = numeric(0))
   espec$leyenda_titulo <- ""
-  espec$leyenda_extras <- data.frame(texto = "Distrito fuera de las zonas", tipo = "vacio", grupo = NA_integer_, stringsAsFactors = FALSE)
+  espec$leyenda_extras <- data.frame(texto = character(0), tipo = character(0), grupo = integer(0), stringsAsFactors = FALSE)
   espec$zonas <- names(zonas)
   espec$sin_zona <- fuera$etiqueta
   espec
+}
+
+#' ¿El mapa va sin leyenda? Sin clases ni ítems extra no hay nada que dibujar bajo el mapa (el mapa por zonas)
+#' @keywords internal
+.mapa_dist_sin_leyenda <- function(espec) {
+  !length((espec$clases %||% list())$colores) && !is.null(espec$leyenda_extras) && !NROW(espec$leyenda_extras)
 }
