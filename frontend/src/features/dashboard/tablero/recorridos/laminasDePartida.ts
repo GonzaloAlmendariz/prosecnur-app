@@ -18,7 +18,7 @@ import { tituloCompletoDelBloque } from "../bloques/BloqueMarco";
 import { rotuloDeItem } from "../bloques/FilaCifras";
 import { bloquesParaFuente, buscarBloque, encaja, MAQUETAS_DE_LAMINA, type BloqueDelTablero, type FuenteDeMaqueta } from "../modelo/maquetas";
 import { pasoNuevo } from "../modelo/operacionesDeRecorridos";
-import { esEnunciado, rotuloCorto } from "../modelo/rotulos";
+import { esEnunciado, titularDeEnunciado } from "../modelo/rotulos";
 import type { Bloque, Filtro, FuenteDelTablero, Maqueta, Paso, Recorrido, Tablero, TipoBloque, RotulosDeBase } from "../modelo/tipos";
 import { rotulosDelBloque, territorioDePagina } from "../modelo/bases";
 
@@ -119,8 +119,8 @@ export function tituloCortoDelBloque(x: BloqueDelTablero, rotulos: RotulosDeBase
   const { titulo } = tituloCompletoDelBloque(x.bloque, rotulos);
   if (!esEnunciado(titulo)) return titulo;
   const variables = x.bloque.consulta?.variables ?? [];
-  if (variables.length === 1) return rotulos[variables[0]] ?? rotuloCorto(titulo);
-  return x.pagina.nombre.trim() || rotuloCorto(titulo);
+  if (variables.length === 1) return rotulos[variables[0]] ?? titularDeEnunciado(titulo);
+  return x.pagina.nombre.trim() || titularDeEnunciado(titulo);
 }
 
 /** Titular que se propone para la lámina; el analista lo edita. */

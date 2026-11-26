@@ -25,7 +25,7 @@ import {
 } from "../modelo/operacionesDeEscenas";
 import { crearRecorrido } from "../modelo/operacionesDeRecorridos";
 import type { Escena, Filtro, GraficoPropio, Pagina, Recorrido, Tablero, VariableDeFuente } from "../modelo/tipos";
-import { escenasGrabadas } from "./grabarPaso";
+import { escenasGrabadas, insertarAntesDelCierre } from "./grabarPaso";
 import type { DatosParaProponer } from "./laminasDePartida";
 
 const deshacer = () => useTableroStore.getState().deshacer();
@@ -145,8 +145,8 @@ export function destinoDeLaEscena(t: Pick<Tablero, "recorridos">, pedido: string
 
 /**
  * "Grabar escena": los bloques elegidos (uno o varios) y el filtro puesto pasan a ser una escena al final del
- * recorrido `destino` (por omisión, el abierto por última vez); sin recorridos o con `DESTINO_NUEVO`, se crea uno. Un
- * solo paso de deshacer.
+ * recorrido `destino` (por omisión, el abierto por última vez), antes de su cierre; sin recorridos o con
+ * `DESTINO_NUEVO`, se crea uno. Un solo paso de deshacer.
  */
 export function grabarEscena(pagina: Pagina, filtro: readonly Filtro[], ids: readonly string[], datos: DatosParaProponer, destino: string | null = null): EscenaGrabada | null {
   const ultimo = useRecorridosStore.getState().ultimoRecorrido;
@@ -159,12 +159,18 @@ export function grabarEscena(pagina: Pagina, filtro: readonly Filtro[], ids: rea
       elegido = doc.recorridos.find((r) => r.id === nuevo.id) ?? null;
     }
     if (!elegido) return { documento: doc0, valor: null };
-    const escenas: string[] = [];
-    for (const e of escenasGrabadas(doc, pagina, filtro, ids, datos)) {
-      const r = insertarEscena(doc, elegido.id, e, null);
-      doc = r.documento;
-      escenas.push(r.id);
-    }
+    const id = elegido.id;
+    const nuevas = escenasGrabadas(doc, pagina, filtro, ids, datos);
+    const pasosDe = (d: Tablero) => d.recorridos.find((r) => r.id === id)?.pasos ?? [];
+    const insertadas = insertarAntesDelCierre(
+      doc,
+      pasosDe,
+      nuevas.length,
+      (d, k, despuesDe) => insertarEscena(d, id, nuevas[k], despuesDe),
+      (d, paso, hacia) => moverEscena(d, id, paso, hacia),
+    );
+    doc = insertadas.documento;
+    const escenas = insertadas.ids;
     const primera = escenas[0] ?? "";
     const final = doc.recorridos.find((r) => r.id === elegido?.id);
     const numero = final ? final.pasos.findIndex((p) => p.id === primera) + 1 : 0;

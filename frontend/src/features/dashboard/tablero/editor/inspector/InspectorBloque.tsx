@@ -9,7 +9,7 @@
 import { useId } from "react";
 import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
-import { CATALOGO } from "../../modelo/catalogo";
+import { nombreDelTipoDeBloque } from "../../modelo/catalogo";
 import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { MaquetaDeTipo } from "../maquetas/MaquetaDeTipo";
@@ -44,7 +44,7 @@ export function InspectorBloque(props: InspectorBloqueProps) {
   const grupo = usePestanaDelInspector((s) => s.pestana);
   const setGrupo = usePestanaDelInspector((s) => s.abrir);
   const id = useId();
-  const c = CATALOGO[bloque.tipo];
+  const nombreDelTipo = nombreDelTipoDeBloque(bloque);
   const titulo = tituloDelBloque(bloque, capas.rotulos);
   return (
     <>
@@ -54,7 +54,7 @@ export function InspectorBloque(props: InspectorBloqueProps) {
         </span>
         <span className="tablero-insp-cab-textos">
           <span className="tablero-insp-cab-meta">
-            {c.nombre}
+            {nombreDelTipo}
             <span className="tablero-insp-cab-tam">{`${bloque.posicion.ancho} × ${bloque.posicion.alto}`}</span>
           </span>
           <strong className="tablero-insp-cab-tit" title={titulo}>

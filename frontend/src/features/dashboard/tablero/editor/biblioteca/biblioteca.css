@@ -473,3 +473,12 @@
     transition: none;
   }
 }
+
+/* Un gráfico de resumen que se arma desde Bloques: la vuelta, su nombre, la pregunta de partida y el paso de completar
+   de la galería, a todo el ancho de la biblioteca. */
+.tablero-bib-resumen {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  padding-top: var(--pulso-space-2);
+}

@@ -71,6 +71,42 @@ export function pasosGrabados(
   return partirEscalasLargas(t, [paso], idNuevo);
 }
 
+/**
+ * Dónde entra lo grabado: al final del recorrido, pero antes de su cierre. Las escenas de cierre que lo terminan (la
+ * ficha técnica) siguen siendo las últimas; una escena de cierre en medio del recorrido no cuenta.
+ */
+export function lugarDeLaGrabacion(pasos: readonly Pick<Paso, "maqueta">[]): number {
+  let i = pasos.length;
+  while (i > 0 && pasos[i - 1].maqueta === "cierre") i -= 1;
+  return i;
+}
+
+/**
+ * Inserta en orden los pasos grabados en el lugar de la grabación (`lugarDeLaGrabacion`). `insertar` pone el paso `k`
+ * después de otro (al final con `null`); `mover` lleva un paso a una posición, y solo hace falta cuando el recorrido
+ * empieza por su cierre y no hay paso anterior al que seguir.
+ */
+export function insertarAntesDelCierre<T>(
+  doc: T,
+  pasosDe: (doc: T) => readonly Pick<Paso, "id" | "maqueta">[],
+  nuevos: number,
+  insertar: (doc: T, k: number, despuesDe: string | null) => { documento: T; id: string },
+  mover: (doc: T, id: string, hacia: number) => T,
+): { documento: T; ids: string[] } {
+  const lugar = lugarDeLaGrabacion(pasosDe(doc));
+  let anterior: string | null = lugar > 0 ? pasosDe(doc)[lugar - 1].id : null;
+  const ids: string[] = [];
+  for (let k = 0; k < nuevos; k += 1) {
+    const r = insertar(doc, k, anterior);
+    doc = r.documento;
+    // Sin paso anterior el nuevo quedó al final: si hay cierre detrás, va delante de él.
+    if (anterior === null && pasosDe(doc).length > 1) doc = mover(doc, r.id, lugar);
+    ids.push(r.id);
+    anterior = r.id;
+  }
+  return { documento: doc, ids };
+}
+
 /** El filtro de la vista que puede ir en una escena: solo los cortes declarados, hasta dos (y dos si se cruzan). */
 export function filtroQueSeGraba(t: Pick<Tablero, "cortes">, filtro: readonly Filtro[]): Filtro[] {
   const declarados = filtro.filter((f) => t.cortes.variables.includes(f.variable)).map((f) => ({ variable: f.variable, codigo: f.codigo }));

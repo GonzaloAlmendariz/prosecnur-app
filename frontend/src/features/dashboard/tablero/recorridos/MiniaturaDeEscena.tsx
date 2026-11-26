@@ -6,11 +6,13 @@
  *   tiene las cifras de la escena elegida, así su primer pedido ya encuentra en caché lo que comparte con ella;
  * - recibe su escena guardada con retardo (`RETARDO_MS`) y comparada por contenido: mientras se edita no cambia,
  *   y al cambiar pide solo los grupos de cifras que la caché de `useResultados` todavía no tiene.
- * Mientras tanto ocupa la misma caja 16:9 (C2).
+ * Mientras tanto ocupa la misma caja 16:9 (C2), y hasta que la escena tiene sus cifras la cubre un esqueleto de
+ * lámina (un titular y unas barras grises): sin él, la miniatura quedaba en blanco unos segundos y parecía vacía.
  */
 
-import { useEffect, useMemo, useRef, useState, type RefObject } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 
+import { Skeleton } from "../../../../components/Skeleton";
 import { Escenario } from "../escenas/Escenario";
 import type { FuenteDeEscenas } from "../escenas/fuente";
 import type { Escena } from "../modelo/tipos";
@@ -64,9 +66,27 @@ export function MiniaturaDeEscena({ fuente, escena, indice, pedir }: MiniaturaDe
   }, [firma, indice]);
   const montada = useRef(false);
   if (visto && pedir) montada.current = true;
+  const [conCifras, setConCifras] = useState(false);
+  const alListo = useCallback((listo: boolean) => setConCifras(listo), []);
   return (
-    <span ref={caja} className="tablero-arm-mini">
-      {montada.current ? <Escenario fuente={fuente} escenas={lista} indice={indice} movimientoReducido quieto mini /> : <span className="tablero-arm-mini-espera" aria-hidden="true" />}
+    <span ref={caja} className="tablero-arm-mini" aria-busy={conCifras ? undefined : true}>
+      {montada.current ? <Escenario fuente={fuente} escenas={lista} indice={indice} movimientoReducido quieto mini alListo={alListo} /> : null}
+      {conCifras ? null : <EsqueletoDeEscena />}
+    </span>
+  );
+}
+
+/** Esqueleto de una lámina mientras llegan sus cifras: el titular y unas barras, con las piezas del kit. */
+export function EsqueletoDeEscena() {
+  return (
+    <span className="tablero-arm-mini-espera" aria-hidden="true">
+      <Skeleton forma="titulo" ancho="46%" alto="9%" />
+      <span className="tablero-arm-esq-barras">
+        <Skeleton forma="texto" ancho="78%" alto="10%" />
+        <Skeleton forma="texto" ancho="56%" alto="10%" />
+        <Skeleton forma="texto" ancho="64%" alto="10%" />
+        <Skeleton forma="texto" ancho="38%" alto="10%" />
+      </span>
     </span>
   );
 }

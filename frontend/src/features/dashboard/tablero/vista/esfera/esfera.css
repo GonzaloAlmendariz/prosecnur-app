@@ -357,3 +357,43 @@
 .tb-pres[data-movimiento="reducido"] :is(.tb-esf-centro-ico, .tb-esf-circ) {
   transition: none;
 }
+
+/* --- Esfera de esquina calculando ----------------------------------------------------------------------------------
+   Con los controles en la esfera no hay contador que diga "Calculando": lo dice la esfera, con un arco claro dentro
+   del botón y su rótulo al lado. Sin animación infinita (contrato de movimiento): el rótulo es el que informa. */
+.tb-pres-ctl.is-sala .tb-pres-b.tb-sala-esquina {
+  position: relative;
+}
+
+.tb-sala-esquina-anillo {
+  position: absolute;
+  inset: 4px;
+  border-radius: 50%;
+  background: conic-gradient(from 0deg, transparent 12%, color-mix(in srgb, var(--pulso-surface) 35%, transparent) 45%, var(--pulso-surface) 96%);
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), black calc(100% - 2px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), black calc(100% - 2px));
+  pointer-events: none;
+}
+
+/* El rótulo: oculto a la vista mientras no calcula (sigue siendo la región que lo anuncia). */
+.tb-sala-esquina-estado:not([data-visible]) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.tb-sala-esquina-estado[data-visible] {
+  order: -1;
+  margin-right: var(--pulso-space-2);
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--pulso-brand-navy), black 30%);
+  color: color-mix(in srgb, var(--pulso-surface) 92%, transparent);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+  box-shadow: 0 6px 18px -8px color-mix(in srgb, black 55%, transparent);
+}

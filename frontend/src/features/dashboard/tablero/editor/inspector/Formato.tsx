@@ -14,7 +14,7 @@
 import { PulsoField, PulsoFieldRow } from "../../../../../components/PulsoField";
 import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
-import { conFormato, leerFormato, type EtiquetaDeValor, type FormatoDeBloque } from "../../modelo/formatoBloque";
+import { conFormato, leerFormato, type EtiquetaDeValor, type FormatoDeBloque, type OrdenDeFilas } from "../../modelo/formatoBloque";
 import type { Bloque } from "../../modelo/tipos";
 import { useTableroStore } from "../../estado/useTableroStore";
 import { Segmentado } from "../controles/Segmentado";
@@ -64,9 +64,12 @@ export function esDePromedio(b: Bloque): boolean {
   return b.consulta?.medida === "promedio" || b.consulta?.medida === "media";
 }
 
-/** Escribe un parche del formato en el bloque. */
-export function ponerFormato(b: Bloque, parche: Partial<FormatoDeBloque>) {
-  parcharBloque(b.id, { aspecto: conFormato(b.aspecto, parche) });
+/**
+ * Escribe un parche del formato en el bloque. `orden` es el de partida de su pregunta (`ordenDePartida`): elegir el
+ * del cuestionario en una que de partida va de mayor a menor se guarda.
+ */
+export function ponerFormato(b: Bloque, parche: Partial<FormatoDeBloque>, orden: OrdenDeFilas = "cuestionario") {
+  parcharBloque(b.id, { aspecto: conFormato(b.aspecto, parche, orden) });
 }
 
 const MODOS_DE_CRUCE = [
@@ -74,9 +77,9 @@ const MODOS_DE_CRUCE = [
   ["agrupadas", "Agrupadas"],
 ] as const;
 
-export function Formato({ bloque }: { bloque: Bloque }) {
+export function Formato({ bloque, orden = "cuestionario" }: { bloque: Bloque; orden?: OrdenDeFilas }) {
   const mostrarCasos = useTableroStore((s) => s.documento?.mostrar_casos === true);
-  const f = leerFormato(bloque.aspecto);
+  const f = leerFormato(bloque.aspecto, orden);
   const etiquetas = etiquetasOfrecidas(mostrarCasos, f.etiquetas);
   if (bloque.tipo === "cruce") {
     const modo = bloque.aspecto.modo_cruce === "agrupadas" ? "agrupadas" : "apiladas";
@@ -93,11 +96,11 @@ export function Formato({ bloque }: { bloque: Bloque }) {
   if (!CON_DECIMALES.has(bloque.tipo) && !barras) return null;
   const resumen = `${f.decimales} ${f.decimales === 1 ? "decimal" : "decimales"}`;
   return (
-    <SeccionDelInspector icono={Hash} titulo="Cifras" resumen={resumen} acciones={<Restablecer parte="Cifras" activo={conFormatoDeCifras(bloque.aspecto)} alRestablecer={() => parcharBloque(bloque.id, { aspecto: sinFormatoDeCifras(bloque.aspecto) })} />}>
+    <SeccionDelInspector icono={Hash} titulo="Cifras" resumen={resumen} acciones={<Restablecer parte="Cifras" activo={conFormatoDeCifras(bloque.aspecto, orden)} alRestablecer={() => parcharBloque(bloque.id, { aspecto: sinFormatoDeCifras(bloque.aspecto, orden) })} />}>
       <PulsoField label="Decimales" group>
-        <Segmentado valor={f.decimales} opciones={DECIMALES} alCambiar={(d) => ponerFormato(bloque, { decimales: d })} etiqueta="Decimales" />
+        <Segmentado valor={f.decimales} opciones={DECIMALES} alCambiar={(d) => ponerFormato(bloque, { decimales: d }, orden)} etiqueta="Decimales" />
       </PulsoField>
-      {barras && bloque.tipo !== "ranking" ? <OrdenConDibujos valor={f.orden} alCambiar={(o) => ponerFormato(bloque, { orden: o })} /> : null}
+      {barras && bloque.tipo !== "ranking" ? <OrdenConDibujos valor={f.orden} alCambiar={(o) => ponerFormato(bloque, { orden: o }, orden)} /> : null}
       {barras ? (
         <PulsoField label="Opciones que se muestran">
           <PulsoSelect
@@ -107,7 +110,7 @@ export function Formato({ bloque }: { bloque: Bloque }) {
               ...(bloque.tipo === "ranking" ? [] : [{ value: TODAS, label: "Todas" }]),
               ...PRIMERAS.map((n) => ({ value: String(n), label: `Las primeras ${n}` })),
             ]}
-            onValueChange={(v) => ponerFormato(bloque, { primeras: v === TODAS ? null : Number(v) })}
+            onValueChange={(v) => ponerFormato(bloque, { primeras: v === TODAS ? null : Number(v) }, orden)}
           />
         </PulsoField>
       ) : null}
@@ -117,7 +120,7 @@ export function Formato({ bloque }: { bloque: Bloque }) {
             size="sm"
             value={etiquetas.valor}
             options={etiquetas.opciones.map(([value, label]) => ({ value, label }))}
-            onValueChange={(v) => ponerFormato(bloque, { etiquetas: v as EtiquetaDeValor })}
+            onValueChange={(v) => ponerFormato(bloque, { etiquetas: v as EtiquetaDeValor }, orden)}
           />
         </PulsoField>
       ) : null}
@@ -127,7 +130,7 @@ export function Formato({ bloque }: { bloque: Bloque }) {
             size="sm"
             label="Línea de referencia"
             checked={f.referencia !== null}
-            onCheckedChange={(si) => ponerFormato(bloque, { referencia: si ? { valor: 0.5, rotulo: "" } : null })}
+            onCheckedChange={(si) => ponerFormato(bloque, { referencia: si ? { valor: 0.5, rotulo: "" } : null }, orden)}
           />
           {f.referencia ? (
             <PulsoFieldRow geometryGroup={`tablero/inspector/referencia/${bloque.id}`}>
@@ -135,13 +138,13 @@ export function Formato({ bloque }: { bloque: Bloque }) {
                 rotulo="Valor"
                 unidad="%"
                 valor={f.referencia.valor * 100}
-                alCambiar={(v) => ponerFormato(bloque, { referencia: { valor: Math.max(0, Math.min(100, v ?? 50)) / 100, rotulo: f.referencia?.rotulo ?? "" } })}
+                alCambiar={(v) => ponerFormato(bloque, { referencia: { valor: Math.max(0, Math.min(100, v ?? 50)) / 100, rotulo: f.referencia?.rotulo ?? "" } }, orden)}
               />
               <CampoDeTexto
                 rotulo="Nombre"
                 valor={f.referencia.rotulo}
                 partida="la meta"
-                alCambiar={(t) => ponerFormato(bloque, { referencia: { valor: f.referencia?.valor ?? 0.5, rotulo: t.trim() } })}
+                alCambiar={(t) => ponerFormato(bloque, { referencia: { valor: f.referencia?.valor ?? 0.5, rotulo: t.trim() } }, orden)}
               />
             </PulsoFieldRow>
           ) : null}

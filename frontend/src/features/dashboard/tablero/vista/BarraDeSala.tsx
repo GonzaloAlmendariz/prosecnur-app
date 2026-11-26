@@ -325,6 +325,8 @@ function EsferaDeEsquina({
     if (motivo === "esc" || motivo === "esfera") boton.current?.focus({ preventScroll: true });
   };
   const s = apertura ? donde() : null;
+  // Sin la barra no hay contador que diga "Calculando": lo dice la esfera, con un arco claro y su rótulo al lado.
+  const calculando = c?.calculando === true;
   return (
     <>
       <button
@@ -334,12 +336,18 @@ function EsferaDeEsquina({
         aria-label={CONTROLES_DE_LA_PRESENTACION}
         aria-haspopup="menu"
         aria-expanded={apertura !== null}
-        title={CONTROLES_DE_LA_PRESENTACION}
+        aria-busy={calculando || undefined}
+        title={calculando ? `${CONTROLES_DE_LA_PRESENTACION} (calculando)` : CONTROLES_DE_LA_PRESENTACION}
         data-oculto={apertura ? "" : undefined}
+        data-calculando={calculando ? "" : undefined}
         onClick={() => (apertura ? setApertura(null) : abrir())}
       >
         <Plus size={22} aria-hidden="true" />
+        {calculando ? <span className="tb-sala-esquina-anillo" aria-hidden="true" /> : null}
       </button>
+      <span className="tb-sala-esquina-estado" role="status" aria-live="polite" data-visible={calculando && !apertura ? "" : undefined}>
+        {calculando ? "Calculando" : ""}
+      </span>
       {apertura && s ? createPortal(<MenuDeEsfera apertura={apertura} acciones={acciones()} movimientoReducido={false} alCerrar={alCerrar} />, s) : null}
     </>
   );

@@ -10,7 +10,7 @@
 
 import { CATALOGO } from "../../../modelo/catalogo";
 import { tamanoMinimo } from "../../../modelo/capacidadDeTipos";
-import { conFormato, FORMATO_DE_PARTIDA } from "../../../modelo/formatoBloque";
+import { conFormato, FORMATO_DE_PARTIDA, type OrdenDeFilas } from "../../../modelo/formatoBloque";
 import { TABLERO_COLUMNAS, type ObjetoLibre, type Posicion, type TipoBloque, type ValorJson } from "../../../modelo/tipos";
 
 /** Claves del aspecto que son formato, y los tipos donde cada una tiene efecto (`null`: en todos). */
@@ -59,14 +59,17 @@ export function conTextosPropios(aspecto: ObjetoLibre): boolean {
   return aspecto.titulo !== undefined || aspecto.subtitulo !== undefined;
 }
 
-/** Cifras de vuelta a las de partida. El color por valor tiene su propia sección y se conserva. */
-export function sinFormatoDeCifras(aspecto: ObjetoLibre): ObjetoLibre {
+/**
+ * Cifras de vuelta a las de partida. El color por valor tiene su propia sección y se conserva. `orden` es el de
+ * partida de la pregunta (`ordenDePartida`): una nominal de más de 8 opciones vuelve a ir de mayor a menor.
+ */
+export function sinFormatoDeCifras(aspecto: ObjetoLibre, orden: OrdenDeFilas = "cuestionario"): ObjetoLibre {
   const { condicional: _c, ...partida } = FORMATO_DE_PARTIDA;
-  return conFormato(aspecto, partida);
+  return conFormato(aspecto, { ...partida, orden }, orden);
 }
 
-export function conFormatoDeCifras(aspecto: ObjetoLibre): boolean {
-  return JSON.stringify(sinFormatoDeCifras(aspecto)) !== JSON.stringify(aspecto);
+export function conFormatoDeCifras(aspecto: ObjetoLibre, orden: OrdenDeFilas = "cuestionario"): boolean {
+  return JSON.stringify(sinFormatoDeCifras(aspecto, orden)) !== JSON.stringify(aspecto);
 }
 
 const normal = (s: string) =>

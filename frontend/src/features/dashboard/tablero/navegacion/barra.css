@@ -45,6 +45,67 @@
   }
 }
 
+/* Las tres pistas de la barra son simétricas (`chrome.css`): la de la derecha mide lo mismo que la del documento, así
+ * que en una barra de escritorio compacto "Grabar escena" con su cuenta no cabía junto a "Presentar" (se salía por el
+ * borde a 1280 px). Bajo 1340 px de barra queda en su ícono y su cuenta, con su nombre accesible y su ayuda. */
+@container pulso-chrome (max-width: 1340px) {
+  .tablero-barra-grabar .tablero-barra-rotulo {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+}
+
+/* El ancho de la Vista previa en menú: se muestra solo en una barra angosta, donde va en lugar de los tres íconos. */
+.pulso-button.tablero-barra-ancho-menu {
+  display: none;
+  gap: 2px;
+}
+
+.tablero-menu.tablero-barra-ancho-lista {
+  z-index: var(--pulso-z-flyout);
+  min-width: 176px;
+}
+
+.tablero-barra-ancho-marca {
+  margin-left: auto;
+  color: var(--module-accent, var(--pulso-primary));
+}
+
+/* Barra angosta (escritorio compacto, bajo 1080 px de barra): el ancho pasa a su menú, el filete se va y las
+ * herramientas se juntan. Así "Grabar escena" y su cuenta no se montan sobre el selector de ancho. */
+@container pulso-chrome (max-width: 1080px) {
+  .tablero-barra .tablero-seg.pulso-gliding-tab-list.tablero-barra-ancho {
+    display: none;
+  }
+
+  .tablero-barra .pulso-button.tablero-barra-ancho-menu {
+    display: inline-flex;
+  }
+
+  .tablero-barra .tablero-barra-herramientas {
+    gap: var(--pulso-space-1);
+    padding-right: 0;
+  }
+
+  .tablero-barra .tablero-barra-separador {
+    display: none;
+  }
+
+  /* El título cede antes que "Presentar": con una cuenta de dos cifras, el botón se salía 5 px por el borde. */
+  .tablero-barra .tablero-barra-documento {
+    gap: var(--pulso-space-2);
+  }
+
+  .tablero-barra .tablero-barra-textos {
+    min-width: 9rem;
+    max-width: 11rem;
+  }
+}
+
 /* --- Escena grabada ---------------------------------------------------------------------- */
 
 .tablero-grabada {

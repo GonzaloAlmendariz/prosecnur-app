@@ -13,12 +13,14 @@ import { useSeleccionStore } from "../../estado/useSeleccionStore";
 import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
 import { bloqueDePregunta } from "../../modelo/compatibles";
 import { agregarBloque, bloqueNuevo } from "../../modelo/operaciones";
-import { CATALOGO, tamanoPermitido } from "../../modelo/catalogo";
+import { CATALOGO, CATALOGO_DE_RESUMENES, tamanoPermitido } from "../../modelo/catalogo";
 import { lugarLibre } from "../../modelo/lugarDeBloque";
 import { NOMBRE_DEL_NIVEL } from "../../modelo/geo";
 import { territorioDePagina } from "../../modelo/bases";
 import type { Bloque, Tablero, Territorio, TipoBloque, VariableDeFuente } from "../../modelo/tipos";
+import { bloqueConResumen, type EleccionDeResumen } from "../galeria/resumenes";
 import { textoDeLasQueNoEntran, type SeccionALaPagina } from "./modeloBiblioteca";
+import type { ResumenDeLaBiblioteca } from "./resumenesDeLaBiblioteca";
 
 /** El bloque que crea una pregunta, con id nuevo y su título (puro, para probarlo sin store). */
 export function bloqueParaPregunta(doc: Tablero, v: VariableDeFuente, territorio: Territorio | null = null): Bloque {
@@ -111,6 +113,22 @@ export function bloqueDeTipo(doc: Tablero, tipo: TipoBloque, terr: Territorio | 
     return { ...b, aspecto: { titulo: tipo === "mapa_cobertura" ? delMapa : deLaLista } };
   }
   return bloqueNuevo(doc, tipo, null);
+}
+
+/**
+ * El bloque de un gráfico de resumen armado en la biblioteca (puro): el de partida con lo elegido en el paso de
+ * completar (`bloqueConResumen`, el mismo de la galería) y el tamaño con que nace ese resumen.
+ */
+export function bloqueDeResumen(doc: Tablero, clave: ResumenDeLaBiblioteca, partida: Pick<Bloque, "tipo" | "consulta" | "aspecto">, eleccion: EleccionDeResumen): Bloque {
+  const b = bloqueNuevo(doc, partida.tipo, partida.consulta);
+  const armado = bloqueConResumen({ ...partida, consulta: b.consulta }, eleccion);
+  const e = CATALOGO_DE_RESUMENES[clave];
+  return { ...b, ...armado, posicion: { ...b.posicion, ancho: e.ancho, alto: e.alto } };
+}
+
+/** Añade el gráfico de resumen armado en la biblioteca al final de la página. */
+export function anadirResumen(paginaId: string, clave: ResumenDeLaBiblioteca, partida: Pick<Bloque, "tipo" | "consulta" | "aspecto">, eleccion: EleccionDeResumen): string | null {
+  return agregar(paginaId, (doc) => bloqueDeResumen(doc, clave, partida, eleccion));
 }
 
 /** Añade un bloque vacío del tipo; la pregunta se elige después en el inspector. */

@@ -163,13 +163,18 @@ export function firmaDeCifras(guardado: Tablero | null): string {
   return firma;
 }
 
-/** Clave de caché de un bloque: lo guardado por la firma de sus cifras; lo suelto por su consulta. Con su corte. */
+/**
+ * Clave de caché de un bloque: lo guardado por la firma de sus cifras; lo suelto por su consulta. Con su corte. Lo
+ * suelto también lleva la firma de lo guardado: el motor lo resuelve con el documento guardado (el territorio de la
+ * base, los rótulos, las agrupaciones), y declarar el territorio en Datos dejaba un mapa nuevo en "Sin territorio"
+ * hasta recargar.
+ */
 export function claveDeResultado(bloque: string, pedido: PedidoDePagina, revision: number | string, corte: readonly Filtro[]): string {
   const deCorte = claveDeCorte(corte);
   // La ficha sin guardar describe el estudio entero: no depende del bloque, de la revisión ni del filtro.
   if (pedido.fichas?.includes(bloque)) return claveDeFicha(pedido);
   if (pedido.bloques.includes(bloque)) return `b|${revision}|${bloque}|${deCorte}`;
-  return `c|${bloque}|${JSON.stringify(pedido.consultas[bloque] ?? null)}|${deCorte}`;
+  return `c|${revision}|${bloque}|${JSON.stringify(pedido.consultas[bloque] ?? null)}|${deCorte}`;
 }
 
 /** La ficha sin guardar es del estudio en la base de su página. */

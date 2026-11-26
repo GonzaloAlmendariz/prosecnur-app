@@ -10,7 +10,9 @@
  *
  * A poca altura (`ALTURA_BAJA`) la barra se funde con la fila de pestañas de página:
  * `EditorDiseno` le da una ranura en esa fila (`RanuraDeLaBarra`) y la barra se dibuja
- * allí. Sin selección no repite la página, que ya nombra la pestaña activa.
+ * allí. Sin selección no repite la página, que ya nombra la pestaña activa. Bajo 1280 px
+ * de ancho no se funde: la columna del lienzo no tiene sitio para las pestañas y la
+ * barra de un bloque elegido juntas, y la barra se pintaba sobre el inspector.
  */
 
 import { createContext, useContext, useRef, type ReactNode } from "react";
@@ -57,8 +59,11 @@ import type { Bloque, Pagina, TipoBloque } from "../modelo/tipos";
 import { abrirGaleriaDeTipos, ATAJO_DE_TIPOS } from "./galeria/panelDeTipos";
 import { ICONO_ALINEACION, ROTULO_ALINEACION, tieneGaleriaDeTipos } from "./MenuBloque";
 
-/** Alto de ventana desde el que la barra del lienzo se funde con la fila de pestañas (E19). Lo lee también la hoja. */
-export const ALTURA_BAJA = "(max-height: 720px)";
+/**
+ * Ventana en que la barra del lienzo se funde con la fila de pestañas (E19): baja, y con ancho para las dos. La hoja
+ * sigue a `data-barra`, que sale de esta consulta.
+ */
+export const ALTURA_BAJA = "(max-height: 720px) and (min-width: 1280px)";
 
 /** La ranura de la fila de pestañas donde se dibuja la barra a poca altura. `null`: la barra va en el lienzo. */
 export const RanuraDeLaBarra = createContext<HTMLElement | null>(null);

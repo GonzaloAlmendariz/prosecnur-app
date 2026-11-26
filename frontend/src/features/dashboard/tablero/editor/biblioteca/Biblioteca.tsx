@@ -26,6 +26,9 @@ import { useTableroStore } from "../../estado/useTableroStore";
 import { anadirBloque, anadirPregunta, BUSCADOR_DE_LA_BIBLIOTECA } from "./accionesBiblioteca";
 import { BibliotecaBloques } from "./BibliotecaBloques";
 import { BibliotecaPreguntas } from "./BibliotecaPreguntas";
+import { rotuloEnBiblioteca } from "./modeloBiblioteca";
+import { ResumenEnLaBiblioteca } from "./ResumenEnLaBiblioteca";
+import type { ResumenDeLaBiblioteca } from "./resumenesDeLaBiblioteca";
 import type { ZonaDelEditorProps } from "../EditorDiseno";
 import "../controles/controles.css";
 import "./biblioteca.css";
@@ -46,6 +49,8 @@ export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, 
   const errorDeFuente = useTableroStore((s) => s.errorDeFuente);
   const [pestana, setPestana] = useState<PestanaDeBiblioteca>("preguntas");
   const [busqueda, setBusqueda] = useState("");
+  // El gráfico de resumen que se arma en Bloques: su paso ocupa el cuerpo de la biblioteca hasta aplicar o volver.
+  const [resumen, setResumen] = useState<ResumenDeLaBiblioteca | null>(null);
   const id = useId();
   const conTerritorio = capas.territorio !== null;
   const pestanas: { clave: PestanaDeBiblioteca; nombre: string }[] = [
@@ -101,11 +106,28 @@ export default function Biblioteca({ tablero: documento, pagina: paginaAbierta, 
         </label>
       </div>
       <div className="tablero-bib-cuerpo" id={idPanel} role="tabpanel" aria-labelledby={`${id}-${pestana}`} data-qa-geometry-capacity="owned">
-        {pestana === "bloques" ? (
+        {pestana === "bloques" && resumen ? (
+          fuente ? (
+            <ResumenEnLaBiblioteca
+              clave={resumen}
+              pagina={pagina}
+              filtroDePagina={paginaAbierta.filtro}
+              variables={fuente.variables.filter((v) => !capas.excluidas.includes(v.variable))}
+              excluidas={capas.excluidas}
+              rotulo={(v) => rotuloEnBiblioteca(v, capas.rotulos)}
+              base={bases.varias ? capas.base_datos : null}
+              bases={bases.lista.length || undefined}
+              alVolver={() => setResumen(null)}
+            />
+          ) : (
+            <LoadingBlock label="Leyendo las preguntas" variant="inline" />
+          )
+        ) : pestana === "bloques" ? (
           <BibliotecaBloques
             conTerritorio={conTerritorio}
             busqueda={busqueda}
             alAnadir={(tipo) => anadirBloque(pagina, tipo)}
+            alResumen={setResumen}
             alBorrarBusqueda={() => setBusqueda("")}
             alBuscarEnPreguntas={() => setPestana("preguntas")}
           />

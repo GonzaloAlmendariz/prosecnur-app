@@ -21,7 +21,7 @@ import { contextoDeBloque } from "../../modelo/contratoVista";
 import type { Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { anadirSeccion } from "./accionesBiblioteca";
 import { olvidarDistribuciones } from "./distribuciones";
-import { gruposDePreguntas, preguntasDeLaPagina, rotuloEnBiblioteca, seccionALaPagina } from "./modeloBiblioteca";
+import { gruposDePreguntas, preguntasDeLaPagina, rotuloEnBiblioteca, rotulosDistintosEnBiblioteca, seccionALaPagina } from "./modeloBiblioteca";
 import { SeccionDePreguntas } from "./SeccionDePreguntas";
 import { VacioDeBusqueda } from "./VacioDeBusqueda";
 import "./seccionEntera.css";
@@ -69,7 +69,8 @@ export function BibliotecaPreguntas({ tablero, variables, busqueda, alAnadir, al
     [tablero, pagina, bases],
   );
   const colorDe = useCallback((variable: string, codigo: string | null) => colorDeOpcion(contexto, variable, codigo), [contexto]);
-  const rotuloDe = useCallback((v: VariableDeFuente) => rotuloEnBiblioteca(v, capas.rotulos), [capas.rotulos]);
+  const distintos = useMemo(() => rotulosDistintosEnBiblioteca(variables, capas), [variables, capas]);
+  const rotuloDe = useCallback((v: VariableDeFuente) => distintos.get(v.variable) ?? rotuloEnBiblioteca(v, capas.rotulos), [distintos, capas.rotulos]);
   const filtros = tablero.cortes.variables;
   const esFiltro = useCallback((variable: string) => filtros.includes(variable), [filtros]);
 

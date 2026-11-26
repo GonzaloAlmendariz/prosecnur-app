@@ -259,6 +259,22 @@
   margin-top: var(--pulso-space-1);
 }
 
+/* El interruptor del kit mide lo que su rótulo en una línea: en el panel toma el ancho de la fila, el enunciado largo
+   baja de renglón y la barra de su distribución queda dentro del panel. */
+.tablero-completar-opcion > .pulso-switch-field {
+  display: flex;
+  width: 100%;
+}
+
+.tablero-completar-opcion > .pulso-switch-field > .pulso-switch-field-copy {
+  flex: 1 1 auto;
+}
+
+.tablero-completar-opcion .pulso-switch-field-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
 .tablero-completar-acciones {
   display: flex;
   align-items: center;

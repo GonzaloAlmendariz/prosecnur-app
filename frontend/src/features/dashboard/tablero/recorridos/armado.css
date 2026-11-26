@@ -199,9 +199,31 @@
   border-radius: 6px;
 }
 
-.tablero-arm-mini-espera {
-  background: var(--pulso-surface-3);
+/* La caja de la miniatura sostiene el esqueleto encima del escenario mientras llegan sus cifras. */
+.tablero-arm-mini {
+  position: relative;
 }
+
+/* Esqueleto de lámina: el papel, un titular y cuatro barras con las piezas del kit (`Skeleton`, su brillo). */
+.tablero-arm-mini-espera {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 9%;
+  padding: 7% 8%;
+  box-sizing: border-box;
+  background: var(--pulso-surface);
+  pointer-events: none;
+}
+
+.tablero-arm-esq-barras {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  justify-content: space-evenly;
+}
+
 
 .tablero-arm-mini .tb-esc-marco {
   border-radius: 6px;

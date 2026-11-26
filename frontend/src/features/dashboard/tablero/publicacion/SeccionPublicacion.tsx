@@ -11,12 +11,13 @@ import { useCallback, useEffect, useMemo } from "react";
 
 import { GlidingTabList } from "../../../../components/GlidingTabList";
 import { PulsoButton } from "../../../../components/PulsoButton";
-import { ErrorBlock, LoadingBlock } from "../../../../components/States";
+import { ErrorBlock } from "../../../../components/States";
 import { TABLERO_PESTANAS_PUBLICACION, type TableroPublicacionPestanaId } from "../../../../lib/navegacion/catalogos/dashboard";
 import { rotuloCorto } from "../modelo/rotulos";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
 import { laminasConAvisos } from "./AvisosDeRecorridos";
 import { DialogoPublicar } from "./DialogoPublicar";
+import { EsqueletoDelPaquete } from "./EsqueletoDelPaquete";
 import { PestanaPaquete } from "./PestanaPaquete";
 import { PestanaPublicados } from "./PestanaPublicados";
 import { useArmadoDelPaquete } from "./useArmadoDelPaquete";
@@ -115,7 +116,7 @@ export function SeccionPublicacion({ tablero, revision, fuente, pestana, onPesta
         acciones={<PulsoButton variant="secondary" size="sm" onClick={() => void usePublicacionStore.getState().cargarResumen()}>Reintentar</PulsoButton>}
       />
     );
-  } else if (!resumen) cuerpo = <LoadingBlock label="Calculando lo que tendría el tablero publicado" />;
+  } else if (!resumen) cuerpo = <EsqueletoDelPaquete />;
   else {
     cuerpo = (
       <PestanaPaquete

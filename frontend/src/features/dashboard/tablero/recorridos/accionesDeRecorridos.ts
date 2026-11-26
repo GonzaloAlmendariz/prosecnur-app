@@ -25,7 +25,7 @@ import {
 import { useRecorridosStore } from "../estado/useRecorridosStore";
 import type { Anotacion, EstiloRecorrido, Filtro, Maqueta, Pagina, Paso, PatronDeLamina, Recorrido, Tablero, TipoAnotacion } from "../modelo/tipos";
 import { idDeRecorrido, idsDeRecorridos } from "../modelo/operacionesDeRecorridos";
-import { pasosGrabados } from "./grabarPaso";
+import { insertarAntesDelCierre, pasosGrabados } from "./grabarPaso";
 import { completarPaso, laminaDePartida, textoDePartida, titularDePartida, type DatosParaProponer } from "./laminasDePartida";
 
 /** Corre una operación que además devuelve un id; el documento solo cambia si hay uno abierto. */
@@ -140,12 +140,16 @@ export function grabarPaso(pagina: Pagina, filtro: readonly Filtro[], foco: stri
     }
     if (!destino) return { documento: doc0, valor: null };
     const pasos = pasosGrabados(doc, pagina, filtro, foco, datos);
-    let primera = "";
-    for (const p of pasos) {
-      const r = insertarLamina(doc, destino.id, p, null);
-      doc = r.documento;
-      if (!primera) primera = r.id;
-    }
+    const id = destino.id;
+    const insertadas = insertarAntesDelCierre(
+      doc,
+      (d) => d.recorridos.find((r) => r.id === id)?.pasos ?? [],
+      pasos.length,
+      (d, k, despuesDe) => insertarLamina(d, id, pasos[k], despuesDe),
+      (d, paso, hacia) => moverLamina(d, id, paso, hacia),
+    );
+    doc = insertadas.documento;
+    const primera = insertadas.ids[0] ?? "";
     const final = doc.recorridos.find((r) => r.id === destino?.id);
     const numero = final ? final.pasos.findIndex((p) => p.id === primera) + 1 : 0;
     return { documento: doc, valor: { recorrido: destino.id, nombre: destino.nombre, lamina: primera, numero } };

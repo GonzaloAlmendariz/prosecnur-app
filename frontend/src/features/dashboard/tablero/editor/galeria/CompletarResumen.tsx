@@ -35,12 +35,14 @@ export type CompletarResumenProps = {
   distribucion?: (v: VariableDeFuente) => ReactNode;
   alAplicar: (eleccion: EleccionDeResumen) => void;
   alCancelar: () => void;
+  /** Sin la vuelta ni el título: los pone quien lo monta (la biblioteca, que antes pide la pregunta de partida). */
+  sinEncabezado?: boolean;
 };
 
 const opcionesDe = (vs: readonly VariableDeFuente[], rotulo: (v: VariableDeFuente) => string, unidad = "grupos") =>
   vs.map((v) => ({ value: v.variable, label: `${rotulo(v)} (${v.categorias.length} ${unidad})`, textValue: rotulo(v) }));
 
-export function CompletarResumen({ opcion, entrada, rotulo, candidatas, tope, distribucion, alAplicar, alCancelar }: CompletarResumenProps) {
+export function CompletarResumen({ opcion, entrada, rotulo, candidatas, tope, distribucion, alAplicar, alCancelar, sinEncabezado = false }: CompletarResumenProps) {
   const idTitulo = useId();
   const idEstado = useId();
   const [grupo, setGrupo] = useState<string | undefined>(undefined);
@@ -85,15 +87,19 @@ export function CompletarResumen({ opcion, entrada, rotulo, candidatas, tope, di
   const lleno = yaTiene + sumadas.length >= tope;
 
   return (
-    <div className="tablero-completar" role="group" aria-labelledby={idTitulo} data-resumen={opcion.clave}>
-      <PulsoButton variant="ghost" size="sm" className="tablero-completar-volver" onClick={alCancelar}>
-        <ChevronLeft size={14} aria-hidden="true" />
-        Tipos de gráfico
-      </PulsoButton>
-      <p className="tablero-completar-tit" id={idTitulo}>
-        <b>{opcion.nombre}</b>
-        <span>{pide}</span>
-      </p>
+    <div className="tablero-completar" role="group" aria-labelledby={sinEncabezado ? undefined : idTitulo} aria-label={sinEncabezado ? opcion.nombre : undefined} data-resumen={opcion.clave}>
+      {sinEncabezado ? null : (
+        <>
+          <PulsoButton variant="ghost" size="sm" className="tablero-completar-volver" onClick={alCancelar}>
+            <ChevronLeft size={14} aria-hidden="true" />
+            Tipos de gráfico
+          </PulsoButton>
+          <p className="tablero-completar-tit" id={idTitulo}>
+            <b>{opcion.nombre}</b>
+            <span>{pide}</span>
+          </p>
+        </>
+      )}
       {opcion.clave === "salto" ? (
         <PulsoFieldRow geometryGroup="tablero/galeria/completar/salto/campos">
           <PulsoField label="Subpregunta">

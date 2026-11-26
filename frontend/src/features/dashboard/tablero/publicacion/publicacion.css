@@ -536,3 +536,25 @@
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
+
+/* Esqueleto del Paquete mientras llega el resumen previo: las tarjetas de cifras y las filas en gris, con las mismas
+   pistas y separaciones que la hoja que viene. */
+.tablero-paquete-esq-cifras {
+  display: grid;
+  gap: var(--pulso-space-3);
+}
+
+.tablero-paquete-esq-filas {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  margin: var(--pulso-space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-paquete-esq-filas > li {
+  display: flex;
+  justify-content: space-between;
+  gap: var(--pulso-space-4);
+}

@@ -63,6 +63,17 @@ describe("qué pide una página y por dónde", () => {
     expect(claveDeResultado("b1", pedido, 2, [])).toBe(a);
   });
 
+  it("una consulta suelta se vuelve a pedir cuando cambia lo guardado: el motor la resuelve con el territorio guardado (D7)", () => {
+    // Un mapa recién creado que todavía no está guardado tal cual: va como consulta suelta. Declarar el territorio en
+    // Datos cambia lo guardado; con la misma clave, el mapa seguía diciendo "Sin territorio" hasta recargar.
+    const nueva = pagina([bloque("b1", consulta("p1")), bloque("m1", consulta("distrito"), 3)]);
+    const pedido = pedidoDePagina(nueva, conPagina(guardada));
+    expect(Object.keys(pedido.consultas)).toEqual(["m1"]);
+    const antes = claveDeResultado("m1", pedido, "sin-territorio", []);
+    expect(claveDeResultado("m1", pedido, "con-territorio", [])).not.toBe(antes);
+    expect(claveDeResultado("m1", pedido, "sin-territorio", [])).toBe(antes);
+  });
+
   it("pide solo lo que falta, un pedido por corte; con todo en caché no pide nada (R resolvería todo el documento)", () => {
     const pedido = pedidoDePagina(guardada, conPagina(guardada));
     const filtro = [{ variable: "zona", codigo: "2" }];

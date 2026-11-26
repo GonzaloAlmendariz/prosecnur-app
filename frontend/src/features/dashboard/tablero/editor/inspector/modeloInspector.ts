@@ -7,6 +7,7 @@
 
 import { DE_VARIAS_PREGUNTAS, medidaPara, perfilDe, preguntasQueSeSuman, type PerfilDePregunta } from "../../modelo/compatibles";
 import type { Bloque, Consulta, ItemDeCifra, ObjetoLibre, VariableDeFuente, Escalas, Territorio } from "../../modelo/tipos";
+import { tituloDeVariasPreguntas } from "../../modelo/rotulos";
 
 export function porNombre(variables: readonly VariableDeFuente[]): Map<string, VariableDeFuente> {
   return new Map(variables.map((v) => [v.variable, v]));
@@ -38,20 +39,29 @@ export function consultaConPregunta(b: Bloque, v: VariableDeFuente): Consulta {
 
 /**
  * El aspecto con el título de partida que corresponde a las preguntas `despues` del bloque. Con una sola
- * pregunta, su enunciado: sin él, la vista mostraría el nombre interno de la pregunta. Con varias, ninguno: el
- * bloque se nombra por su tipo hasta que el analista le escriba uno. Solo se toca un título de partida (ninguno,
- * o el enunciado de una de las preguntas `antes`); el que escribió el analista se conserva.
+ * pregunta, su enunciado: sin él, la vista mostraría el nombre interno de la pregunta. Con varias y la fuente a
+ * mano, el de la plantilla (`tituloDeVariasPreguntas`: su sección, la nota de su batería o el enunciado que
+ * comparten), para que una escala armada en el editor no se llame "Escala"; sin nada que las nombre, ninguno y el
+ * bloque se nombra por su tipo. Solo se toca un título de partida (ninguno, el enunciado de una de las preguntas
+ * `antes` o el de partida de varias); el que escribió el analista se conserva.
  */
 export function conTituloDePartida(
   aspecto: ObjetoLibre,
   antes: readonly string[],
   despues: readonly string[],
   enunciados: Readonly<Record<string, string>>,
+  fuente?: ReadonlyMap<string, VariableDeFuente>,
 ): ObjetoLibre {
+  const deVarias = (vars: readonly string[]): string => {
+    if (!fuente || vars.length < 2) return "";
+    const preguntas = vars.map((v) => fuente.get(v)).filter((v): v is VariableDeFuente => v !== undefined);
+    return preguntas.length === vars.length ? (tituloDeVariasPreguntas(preguntas) ?? "").trim() : "";
+  };
   const actual = typeof aspecto.titulo === "string" ? aspecto.titulo.trim() : "";
-  const dePartida = !actual || antes.some((v) => (enunciados[v] ?? "").trim() === actual);
+  const previo = deVarias(antes);
+  const dePartida = !actual || antes.some((v) => (enunciados[v] ?? "").trim() === actual) || (previo !== "" && previo === actual);
   if (!dePartida) return aspecto;
-  const nuevo = despues.length === 1 ? (enunciados[despues[0]] ?? "").trim() : "";
+  const nuevo = despues.length === 1 ? (enunciados[despues[0]] ?? "").trim() : deVarias(despues);
   if (nuevo === actual) return aspecto;
   const { titulo: _titulo, ...resto } = aspecto;
   return nuevo ? { ...resto, titulo: nuevo } : resto;
@@ -85,7 +95,7 @@ export function conEnunciado(aspecto: ObjetoLibre, v: VariableDeFuente): ObjetoL
 export function bloqueConPreguntaSumada(b: Bloque, v: VariableDeFuente, fuente: ReadonlyMap<string, VariableDeFuente>): Pick<Bloque, "consulta" | "aspecto"> {
   const antes = b.consulta?.variables ?? [];
   const consulta = b.consulta ? { ...b.consulta, variables: [...antes, v.variable] } : consultaConPregunta(b, v);
-  const aspecto = conTituloDePartida(conEnunciado(b.aspecto, v), antes, consulta.variables, enunciadosDelBloque(b, fuente, consulta.variables));
+  const aspecto = conTituloDePartida(conEnunciado(b.aspecto, v), antes, consulta.variables, enunciadosDelBloque(b, fuente, consulta.variables), fuente);
   return { consulta, aspecto };
 }
 
@@ -94,7 +104,7 @@ export function bloqueConPreguntaQuitada(b: Bloque, variable: string, fuente: Re
   if (!b.consulta) return { consulta: b.consulta, aspecto: b.aspecto };
   const antes = b.consulta.variables;
   const variables = antes.filter((x) => x !== variable);
-  return { consulta: { ...b.consulta, variables }, aspecto: conTituloDePartida(b.aspecto, antes, variables, enunciadosDelBloque(b, fuente, antes)) };
+  return { consulta: { ...b.consulta, variables }, aspecto: conTituloDePartida(b.aspecto, antes, variables, enunciadosDelBloque(b, fuente, antes), fuente) };
 }
 
 /** ¿El bloque lleva varias preguntas? Una línea por nivel lleva una sola: su pregunta partida por los niveles. */

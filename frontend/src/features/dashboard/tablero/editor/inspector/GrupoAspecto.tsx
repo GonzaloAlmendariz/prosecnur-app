@@ -15,6 +15,8 @@ import { useState } from "react";
 import { PulsoInput } from "../../../../../components/PulsoInput";
 import { Search, Type } from "../../../../../vendor/lucide-react";
 import { textoDelAspecto, tituloDelBloque } from "../../bloques/BloqueMarco";
+import { useBasesDeLaVista } from "../../estado/useBases";
+import { ordenDePartida } from "../../modelo/formatoBloque";
 import { useCapasVigentes } from "../../estado/baseVigente";
 import type { Bloque, Tablero } from "../../modelo/tipos";
 import { parcharBloque, ponerAspecto } from "./accionesInspector";
@@ -34,6 +36,10 @@ const AJUSTES_DE_COLOR = ["Color por valor", "Por tramos", "Bajo", "Alto", "Umbr
 
 export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tablero }) {
   const capas = useCapasVigentes(tablero);
+  const listas = useBasesDeLaVista(tablero).listas;
+  // El orden de partida de la pregunta (una nominal de más de 8 opciones va de mayor a menor): el mismo del lienzo.
+  const variables = bloque.consulta?.variables ?? [];
+  const orden = ordenDePartida(variables.length === 1 ? listas?.[capas.base_datos]?.[variables[0]] : undefined);
   const [consulta, setConsulta] = useState("");
   const sinTitulo = { ...bloque, aspecto: { ...bloque.aspecto, titulo: null } };
   const titulo = tituloDelBloque(bloque, capas.rotulos);
@@ -81,7 +87,7 @@ export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tab
             <CampoDeTexto rotulo="Subtítulo" valor={textoDelAspecto(bloque.aspecto, "subtitulo") ?? ""} alCambiar={(t) => ponerAspecto(bloque, "subtitulo", t)} />
           </SeccionDelInspector>
         ) : null}
-        {partes.cifras ? <Formato bloque={bloque} /> : null}
+        {partes.cifras ? <Formato bloque={bloque} orden={orden} /> : null}
         {partes.color ? <FormatoCondicional bloque={bloque} /> : null}
         {partes.posicion ? <PosicionYTamano bloque={bloque} /> : null}
         {ninguna ? <p className="tablero-insp-nota tablero-insp-sin-ajustes">Ningún ajuste coincide con la búsqueda.</p> : null}

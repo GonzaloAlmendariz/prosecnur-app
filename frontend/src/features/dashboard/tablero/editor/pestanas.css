@@ -122,3 +122,55 @@
   gap: var(--pulso-space-1);
   padding-bottom: var(--pulso-space-1);
 }
+
+/* --- Fila de pestañas con la barra del lienzo (a poca altura) --------------------------------------------------------
+
+   La barra del lienzo, fundida en la fila, queda dentro de su columna: nunca se pinta sobre el inspector. Su mínimo
+   son sus controles (el zoom y las acciones del bloque); lo que cede, en orden, es el título del bloque elegido y
+   después las pestañas, que desplazan y ofrecen "Todas las páginas". */
+.tablero-diseno[data-vista="edicion"] .tablero-fila-paginas > .tablero-fila-paginas-barra {
+  flex: 1 1 0;
+  min-width: min-content;
+}
+
+.tablero-fila-paginas-barra > .tablero-barra-lienzo.is-fundida {
+  flex: 1 1 auto;
+  min-width: min-content;
+}
+
+/* El título del bloque elegido no fija el ancho de la barra: toma lo que sobra y se recorta con elipsis. */
+.tablero-barra-lienzo.is-fundida > .tablero-barra-lienzo-sel {
+  flex: 1 1 auto;
+}
+
+.tablero-barra-lienzo.is-fundida > .tablero-barra-lienzo-sel > strong {
+  flex: 1 1 auto;
+  min-width: 4ch;
+  contain: inline-size;
+}
+
+/* La base de la página no se parte: su rótulo va en una línea. Con la barra del lienzo en la fila queda en su ícono (el
+   desplegable ya nombra la base y lleva su nombre accesible) y la pestaña abierta no repite su base. */
+.tablero-paginas > .tablero-paginas-base {
+  flex: none;
+}
+
+.tablero-paginas > .tablero-paginas-base > span {
+  white-space: nowrap;
+}
+
+.tablero-zonas[data-barra="en-pestanas"] .tablero-paginas > .tablero-paginas-base > span {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.tablero-zonas[data-barra="en-pestanas"] .tablero-paginas > .tablero-paginas-base .tablero-selpreg-disparador {
+  width: 14ch;
+}
+
+.tablero-zonas[data-barra="en-pestanas"] .tablero-pestana.is-activa .tablero-base-pastilla {
+  display: none;
+}

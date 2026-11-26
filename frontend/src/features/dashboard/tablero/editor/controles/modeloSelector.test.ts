@@ -49,7 +49,7 @@ describe("búsqueda y filas de la lista", () => {
   it("pone una cabecera cada vez que cambia la sección y numera solo las opciones", () => {
     const filas = filasDeLista(o);
     expect(filas.map((f) => (f.clase === "cabecera" ? `# ${f.seccion}` : f.opcion.valor))).toEqual([
-      "# Datos generales", "E2_sex", "# Actitudes", "A1", "A2", "# Sin sección", "consent",
+      "# Datos generales", "E2_sex", "# Actitudes", "A1", "A2", "# Preguntas sin sección", "consent",
     ]);
     expect(filas.flatMap((f) => (f.clase === "opcion" ? [f.indice] : []))).toEqual([0, 1, 2, 3]);
   });

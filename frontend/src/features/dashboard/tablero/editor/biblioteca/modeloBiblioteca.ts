@@ -18,8 +18,9 @@ import { CATALOGO, FAMILIAS, NOMBRE_DE_PREGUNTA, tiposDisponibles, type EntradaD
 import { baseDeBloque, baseDePagina, basesComparadas } from "../../modelo/bases";
 import { perfilDe, tipoDePartida } from "../../modelo/compatibles";
 import type { Pagina, Tablero, TipoBloque, VariableDeFuente, RotulosDeBase } from "../../modelo/tipos";
+import { nombresDistintos, recodificadasPrimero } from "../../vista/fichas/nombresDistintos";
 
-export const SIN_SECCION = "Sin sección";
+export const SIN_SECCION = "Preguntas sin sección";
 
 export function normalizarBusqueda(t: string): string {
   return t.toLocaleLowerCase("es").normalize("NFD").replace(/[̀-ͯ]/g, "").trim();
@@ -34,6 +35,23 @@ export type GrupoDePreguntas = { id: string; seccion: string; preguntas: Variabl
  */
 export function rotuloEnBiblioteca(v: VariableDeFuente, rotulos: RotulosDeBase): string {
   return rotulos[v.variable] ?? (v.etiqueta.trim() || v.variable);
+}
+
+/**
+ * Rótulos de la biblioteca sin dos iguales (`nombresDistintos`): dos preguntas que se llamarían igual (la pregunta y su
+ * recodificada, dos con el mismo enunciado) suman entre paréntesis lo que las distingue. Por variable.
+ */
+export function rotulosDistintosEnBiblioteca(variables: readonly VariableDeFuente[], capas: { excluidas: readonly string[]; rotulos: RotulosDeBase }): Map<string, string> {
+  const ofrecidas = variables.filter((v) => !capas.excluidas.includes(v.variable));
+  const conNombre = ofrecidas.map((v) => ({
+    variable: v.variable,
+    nombre: rotuloEnBiblioteca(v, capas.rotulos),
+    propio: capas.rotulos[v.variable] !== undefined,
+    enunciado: v.etiqueta,
+    opciones: v.opciones,
+  }));
+  const textos = nombresDistintos(conNombre, (p) => p.nombre);
+  return new Map(conNombre.map((p, i) => [p.variable, textos[i]]));
 }
 
 export function gruposDePreguntas(variables: readonly VariableDeFuente[], capas: { excluidas: readonly string[]; rotulos: RotulosDeBase }, busqueda: string): GrupoDePreguntas[] {
@@ -51,7 +69,8 @@ export function gruposDePreguntas(variables: readonly VariableDeFuente[], capas:
     g.preguntas.push(v);
     grupos.set(id, g);
   }
-  const lista = [...grupos.values()];
+  // En cada sección, la recodificada va delante de la pregunta que se llama igual.
+  const lista = [...grupos.values()].map((g) => ({ ...g, preguntas: recodificadasPrimero(g.preguntas, (v) => rotuloEnBiblioteca(v, capas.rotulos)) }));
   return [...lista.filter((g) => g.id !== ""), ...lista.filter((g) => g.id === "")];
 }
 

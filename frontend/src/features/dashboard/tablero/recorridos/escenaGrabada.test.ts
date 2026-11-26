@@ -4,6 +4,8 @@ import { useRecorridosStore } from "../estado/useRecorridosStore";
 import { useTableroStore } from "../estado/useTableroStore";
 import { DESTINO_NUEVO, destinoDeLaEscena } from "./accionesDeEscenas";
 import { opcionesDeDestino, tituloDeLaGrabacion } from "./EscenaGrabada";
+import type { Paso } from "../modelo/tipos";
+import { lugarDeLaGrabacion } from "./grabarPaso";
 import type { DatosParaProponer } from "./laminasDePartida";
 import { modoDeLaDireccion, searchDelModo } from "./ModoDeRecorridos";
 import { tableroDePrueba } from "./recorridosDePrueba";
@@ -73,6 +75,35 @@ describe("Grabar escena con su tarjeta (K4)", () => {
     expect(destinoDeLaEscena(conDos, null, null)?.id).toBe("r_gerencia");
     expect(destinoDeLaEscena(conDos, DESTINO_NUEVO, "r_otro")).toBeNull();
     expect(opcionesDeDestino(conDos.recorridos).map((o) => o.label)).toEqual(["Para la gerencia", "Para el comité", "Recorrido nuevo"]);
+  });
+
+  it("la escena grabada entra antes del cierre con la ficha técnica, que sigue siendo la última", () => {
+    const pasos = () => useTableroStore.getState().documento!.recorridos.find((r) => r.id === "r_gerencia")!.pasos.map((p) => p.id);
+    expect(pasos().at(-1)).toBe("e_cierre");
+    const r = grabarYMostrar(panorama, [], ["b_sexo"], datos)!;
+    const r2 = grabarYMostrar(panorama, [], ["b_confianza"], datos)!;
+    const ids = pasos();
+    expect(ids.at(-1)).toBe("e_cierre");
+    expect(ids.slice(-3, -1)).toEqual([r.escena, r2.escena]);
+    expect(r2.numero).toBe(ids.length - 1);
+  });
+
+  it("un recorrido que solo tiene su cierre recibe la escena delante", () => {
+    const soloCierre = { ...otro, pasos: conDos.recorridos[0].pasos.filter((p) => p.id === "e_cierre") };
+    const doc = { ...conDos, recorridos: [conDos.recorridos[0], soloCierre] };
+    useTableroStore.setState({ documento: doc, guardado: doc });
+    const r = grabarYMostrar(panorama, [], ["b_sexo"], datos, "r_otro")!;
+    expect(useTableroStore.getState().documento!.recorridos[1].pasos.map((p) => p.id)).toEqual([r.escena, "e_cierre"]);
+    expect(r.numero).toBe(1);
+  });
+
+  it("el lugar de la grabación: antes de los cierres del final, no de uno en medio", () => {
+    const m = (...x: string[]) => x.map((maqueta) => ({ maqueta }) as Pick<Paso, "maqueta">);
+    expect(lugarDeLaGrabacion(m())).toBe(0);
+    expect(lugarDeLaGrabacion(m("portada", "grafico"))).toBe(2);
+    expect(lugarDeLaGrabacion(m("portada", "grafico", "cierre"))).toBe(2);
+    expect(lugarDeLaGrabacion(m("portada", "cierre", "grafico"))).toBe(3);
+    expect(lugarDeLaGrabacion(m("cierre"))).toBe(0);
   });
 
   it("una escala partida en dos dice las dos escenas", () => {

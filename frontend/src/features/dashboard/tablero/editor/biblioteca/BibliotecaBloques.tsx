@@ -4,6 +4,9 @@
  * la maqueta del tipo en su caja y, debajo, su nombre y el tamaño con que nace. Un solo marco por tarjeta: la caja de
  * la maqueta. La tarjeta entera es el botón "Añadir":
  * crea el bloque vacío al final de la página y la pregunta se elige en el inspector.
+ *
+ * Al final van los gráficos de resumen (`resumenesDeLaBiblioteca.ts`): su tarjeta no añade de una vez, abre el paso que
+ * pide la pregunta de partida y lo que el resumen necesita, el mismo de la galería de tipos.
  */
 
 import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
@@ -12,19 +15,23 @@ import { tieneVista } from "../../bloques/registro";
 import type { TipoBloque } from "../../modelo/tipos";
 import { MaquetaDeTipo } from "../maquetas/MaquetaDeTipo";
 import { gruposDeBloques } from "./modeloBiblioteca";
+import { FAMILIA_DE_RESUMENES, resumenesDeLaBiblioteca, type ResumenDeLaBiblioteca } from "./resumenesDeLaBiblioteca";
 import { VacioDeBusqueda } from "./VacioDeBusqueda";
 
 export type BibliotecaBloquesProps = {
   conTerritorio: boolean;
   busqueda: string;
   alAnadir: (tipo: TipoBloque) => void;
+  /** Abre el paso de un gráfico de resumen: pide su pregunta de partida y lo que el resumen necesita. */
+  alResumen: (clave: ResumenDeLaBiblioteca) => void;
   alBorrarBusqueda: () => void;
   alBuscarEnPreguntas: () => void;
 };
 
-export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alBorrarBusqueda, alBuscarEnPreguntas }: BibliotecaBloquesProps) {
+export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alResumen, alBorrarBusqueda, alBuscarEnPreguntas }: BibliotecaBloquesProps) {
   const grupos = gruposDeBloques(conTerritorio, tieneVista, busqueda);
-  if (!grupos.length) {
+  const resumenes = resumenesDeLaBiblioteca(busqueda);
+  if (!grupos.length && !resumenes.length) {
     return (
       <VacioDeBusqueda
         titulo={`Ningún bloque coincide con "${busqueda.trim()}"`}
@@ -61,6 +68,32 @@ export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alBorrarB
           </ul>
         </section>
       ))}
+      {resumenes.length ? (
+        <section className="tablero-bib-grupo" aria-label={FAMILIA_DE_RESUMENES} data-qa-geometry-member>
+          <h4 className="tablero-bib-grupo-tit">{FAMILIA_DE_RESUMENES}</h4>
+          <ul className="tablero-bib-tipos" data-qa-geometry-group="tablero/biblioteca/bloques/resumenes" data-qa-geometry-contract="equal">
+            {resumenes.map((e) => (
+              <TarjetaAccionable key={e.clave} as="li" variante="fila" className="tablero-bib-tipo-tarjeta" data-qa-geometry-member>
+                <span className="tablero-bib-tipo-vista">
+                  <MaquetaDeTipo tipo={e.tipo} />
+                </span>
+                <span className="tablero-bib-tipo-pie">
+                  <AccionPrincipal className="tablero-accion" onClick={() => alResumen(e.clave)} aria-label={`Añadir ${e.nombre}`}>
+                    {e.nombre}
+                  </AccionPrincipal>
+                  <small className="tablero-bib-tipo-tamano">
+                    <span aria-hidden="true">{`${e.ancho} × ${e.alto}`}</span>
+                    <span className="pulso-sr-only">{`${e.ancho} columnas por ${e.alto} filas`}</span>
+                  </small>
+                </span>
+                <span className="tablero-bib-anadir" aria-hidden="true">
+                  <Plus size={14} />
+                </span>
+              </TarjetaAccionable>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }
