@@ -1,5 +1,10 @@
 # Checklist: pregunta de orden con tabla de lugares (2026-11-24)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-24
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Pedido: un tipo de pregunta de orden que funcione en Kobo web. El `rank` nativo filtrado a lo marcado no deja
 arrastrar en Enketo (enketo/enketo#32); el patrón de marcar y luego ubicar cada opción en una tabla de lugares sí
 funciona (probado en Enketo, servidor EU, 2026-11-24). Plan aprobado por Gonzalo el 2026-11-24, incluida Carga.

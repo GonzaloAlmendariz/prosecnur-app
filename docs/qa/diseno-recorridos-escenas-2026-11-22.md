@@ -1,6 +1,11 @@
 # Diseño: recorridos por escenas
 
-Versión 2, 2026-11-22. En diseño, sin construir en la app. Prototipo publicado: https://claude.ai/artifact/4aoKSspZ2AVJNmZX3c4Csm. El prototipo navegable vive en `tmp/revamp-recorridos/` (no versionado).
+Tipo: Diseño de funcionalidad
+Estado: En curso
+Fecha: 2026-11-22
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
+Versión 2, 2026-11-22. En diseño, sin construir en la app. Prototipo publicado: https://claude.ai/artifact/4aoKSspZ2AVJNmZX3c4Csm. El prototipo navegable vive en `<prototipos locales>/revamp-recorridos/` (no versionado).
 
 ## Pedido
 

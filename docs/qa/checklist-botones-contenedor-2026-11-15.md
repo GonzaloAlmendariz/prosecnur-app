@@ -1,8 +1,13 @@
 # Checklist: botones que no engloban su contenedor
 
-Versión 4, 2026-11-16
-Estado: tanda 2 cerrada en código (contrato, typecheck y gates por área). Las capturas de después quedaron pendientes por decisión de costo (uso semanal al 87 %); el estado de cada una de las 46 filas está en "Estado por fila".
+Tipo: Checklist de pedido con varias indicaciones
+Fecha: 2026-11-15
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
 
+Versión 4, 2026-11-16
+Estado: En curso
+
+Avance: tanda 2 cerrada en código (contrato, typecheck y gates por área). Las capturas de después quedaron pendientes por decisión de costo (uso semanal al 87 %); el estado de cada una de las 46 filas está en "Estado por fila".
 Pedido de Gonzalo: "muchas veces los botones que tú creas no engloban al contenedor. O sea, yo puedo tener un contenedor donde todo el contenedor es un botón, pero en vez de poner todo el contenedor como botón, pones solo el texto como botón y pones un borde medio raro. Entonces, a veces uno aprieta intuitivamente en el bloque o el contenedor pensando de que va a llevarlo a algún sitio y resulta que no lo lleva a ninguna parte... Y se ve raro, se ve clunky, se ve poco sofisticado. Y creo que en realidad eso es algo que aplica a varias cosas." Pidió además botones "más sofisticados y elegantes respetando la identidad de la marca".
 
 ## Ítems
@@ -22,8 +27,8 @@ Pedido de Gonzalo: "muchas veces los botones que tú creas no engloban al conten
 - Estático, sobre todo `frontend/src` (sin tests). Dos barridos con el AST de TypeScript del propio repo:
   1. JSX: elementos no nativos con `onClick` (rol, `tabIndex`, `onKeyDown`) e interactivos dentro de otro interactivo (`button`, `a`, `role="button"`, `onClick` real). 689 coincidencias brutas, 59 anidados reales tras quitar `select > option` e íconos lucide con nombre `*Link`; 86 `onClick` en no nativos, 57 sin rol o sin foco.
   2. Cruce CSS con JSX: 1.217 clases con `:hover` que pinta (fondo, borde, sombra, `transform`) o `cursor: pointer`; 209 elementos JSX no accionables llevan una de esas clases (82 con interactivos dentro y hover, 17 con interactivos dentro y cursor, 110 sin interactivo). El barrido trae falsos positivos conocidos: reglas calificadas por etiqueta (`button.x { cursor: pointer }`) se cuentan sobre el `span.x` hermano. Cada fila de abajo se revisó a mano contra su regla; las que resultaron calificadas por etiqueta quedaron fuera.
-- Runtime: detector propio inyectado (lee `__reactProps$` para ver `onClick`, recorre las reglas `:hover` de las hojas cargadas, mide con `getBoundingClientRect` contenedor contra interactivo y excluye `details:not([open])`, `hidden`, `display:none` y `visibility:hidden`). Pila propia: API `pkgload::load_all` + `run_app` en 18798 (no `launch.R`) y Vite en 15798, proyecto `territorial_cuotas` copiado al scratchpad. Corrió bajo `/private/tmp/claude-501/maquina-pesado.sh`.
-  - Home (`territorial_cuotas`, 1440x1000, readiness `home` tras 350 s de warm start): 214 reglas `:hover` cargadas, 0 hallazgos. Captura: `/private/tmp/claude-501/-Users-gonzaloalmendariz-repos-Pulso-prosecnur-app/85119400-e9a6-4070-b430-777ea09a4d33/scratchpad/qa/out_terr/home_1440x1000.png`. Las tarjetas de módulo (`ModuleStatusCard`) son el patrón correcto (ver "Referencias buenas").
+- Runtime: detector propio inyectado (lee `__reactProps$` para ver `onClick`, recorre las reglas `:hover` de las hojas cargadas, mide con `getBoundingClientRect` contenedor contra interactivo y excluye `details:not([open])`, `hidden`, `display:none` y `visibility:hidden`). Pila propia: API `pkgload::load_all` + `run_app` en 18798 (no `launch.R`) y Vite en 15798, proyecto `territorial_cuotas` copiado al scratchpad. Corrió bajo `<carpeta temporal>/maquina-pesado.sh`.
+  - Home (`territorial_cuotas`, 1440x1000, readiness `home` tras 350 s de warm start): 214 reglas `:hover` cargadas, 0 hallazgos. Captura: `<scratchpad de la sesión>/qa/out_terr/home_1440x1000.png`. Las tarjetas de módulo (`ModuleStatusCard`) son el patrón correcto (ver "Referencias buenas").
   - El resto del recorrido (260 claves del manifiesto) no se midió: la máquina subió de carga 11 a 60 durante el warm start y el coordinador pidió cerrar el Chromium. Queda como deuda de evidencia, no como pase. `acnur_acg` tampoco llegó a medirse (su apertura tardó más de 5 min con carga 30).
 - Recuento runtime: PASS 1 (Home), FAIL 0, DEBT el resto de vistas, INVALID 0.
 
@@ -181,7 +186,7 @@ Dos piezas, cada una con su caso rojo identificado.
    - R2, clic con teclado: todo `onClick` en un elemento no nativo lleva `role` y `tabIndex`, salvo `role="option"` dentro de listbox, backdrops (`role="presentation"`) y manejadores que solo hacen `stopPropagation`. Un clic delegado deliberado se declara con `data-clic-delegado="<motivo>"`. Caso rojo: `features/xlsformEditor/resumen/TablaSecciones.tsx:145`; también `MapaTab.tsx:424`.
    - R3, sin falsa promesa: una clase CSS cuyo `:hover` cambia `transform`, `box-shadow` o `border-color`, o que lleva `cursor: pointer`, solo puede ir en un elemento interactivo, en una `TarjetaAccionable` o en un contenedor que tenga un `::after` estirado. Caso rojo: `.pulso-panel:hover` (`app/theme.css:6622`) sobre `components/Panel.tsx`; también `.mon-acr-requirement-card:hover` (`profilePage.css:13473`). Lo existente entra como línea base que solo puede bajar (ratchet), igual que otros contratos del kit.
    Se agrega a la lista de transversales de `scripts/gate-front.mjs` porque escanea todo el árbol.
-2. **Regla del `ui-quick-check`** (`--require-tarjetas` o dentro de `--require-geometry`): el detector usado en esta revisión (`/private/tmp/claude-501/-Users-gonzaloalmendariz-repos-Pulso-prosecnur-app/85119400-e9a6-4070-b430-777ea09a4d33/scratchpad/qa/detector.js`) produce `clickTargetIssues` con cinco tipos: `interactivo-anidado`, `onclick-sin-rol-o-foco`, `hover-contenedor-no-accionable` (contenedor con regla `:hover` que pinta, sin acción propia, con 1 a 3 interactivos que suman menos del 60 % de su área), `cursor-sin-accion` y `tarjeta-con-area-chica` (tarjeta con borde o sombra y radio, un solo interactivo con menos del 45 % del área y señal de tarjeta: nombre `card|tarjeta|fila|item`, título dentro del interactivo o flecha). Con `--fail-on-issues` falla. Caso rojo esperado: `/monitoreo?modo=telefonico&seccion=insumos` (`TarjetaDeFuente`); caso verde ya medido: Home de `territorial_cuotas` con 0 hallazgos.
+2. **Regla del `ui-quick-check`** (`--require-tarjetas` o dentro de `--require-geometry`): el detector usado en esta revisión (`<scratchpad de la sesión>/qa/detector.js`) produce `clickTargetIssues` con cinco tipos: `interactivo-anidado`, `onclick-sin-rol-o-foco`, `hover-contenedor-no-accionable` (contenedor con regla `:hover` que pinta, sin acción propia, con 1 a 3 interactivos que suman menos del 60 % de su área), `cursor-sin-accion` y `tarjeta-con-area-chica` (tarjeta con borde o sombra y radio, un solo interactivo con menos del 45 % del área y señal de tarjeta: nombre `card|tarjeta|fila|item`, título dentro del interactivo o flecha). Con `--fail-on-issues` falla. Caso rojo esperado: `/monitoreo?modo=telefonico&seccion=insumos` (`TarjetaDeFuente`); caso verde ya medido: Home de `territorial_cuotas` con 0 hallazgos.
 
 ## Plan
 
@@ -223,7 +228,7 @@ Revertido a HEAD: `frontend/src/features/monitoreo/profiles/profilePage.css` (B3
 
 ### Evidencia tomada antes de la pausa
 
-Capturas de antes (HEAD `dfa1ef08e`, Vite sobre una copia exportada, misma API), en `/private/tmp/claude-501/-Users-gonzaloalmendariz-repos-Pulso-prosecnur-app/85119400-e9a6-4070-b430-777ea09a4d33/scratchpad/qa/b2/`: `antes_tel/` (`ACNUR_PDM.pulso`, Insumos > Llave y Fuentes), `antes_acg/` (`acnur_acg`, Ponderación, Datos, Reglas) y `antes_acr/` (`acrconta`, Insumos > Fuentes), cada una a 1440x1000 y 1024x600, con `resultados.json` (detector y medida por rejilla). No hay capturas de después.
+Capturas de antes (HEAD `dfa1ef08e`, Vite sobre una copia exportada, misma API), en `<scratchpad de la sesión>/qa/b2/`: `antes_tel/` (`ACNUR_PDM.pulso`, Insumos > Llave y Fuentes), `antes_acg/` (`acnur_acg`, Ponderación, Datos, Reglas) y `antes_acr/` (`acrconta`, Insumos > Fuentes), cada una a 1440x1000 y 1024x600, con `resultados.json` (detector y medida por rejilla). No hay capturas de después.
 
 ## Implementación, tanda 1 (2026-11-15)
 

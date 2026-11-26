@@ -1,5 +1,10 @@
 # Oleada 3b: diez pestañas de aulas
 
+Tipo: Plan de implementación
+Estado: Vigente
+Fecha: 2026-11-14
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Versión 2026-11-14. Parte del plan `docs/qa/plan-implementacion-maquetas-calc-muestra-2026-11-13.md` (ítems 5.5 a 5.15,
 decisión D4). Maqueta de aulas: `https://claude.ai/artifact/WDmzFwBYtNq6r4N745HkAf`.
 

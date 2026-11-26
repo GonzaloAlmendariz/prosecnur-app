@@ -7,6 +7,18 @@ canónica. Vuelva al [índice general](../README.md) para consultar la precedenc
 
 ## Vigentes
 
+- [Auditoría del editor del tablero y de su unión con Recorridos](auditoria-editor-y-recorridos-2026-11-25.md): auditoría QA, 2026-11-25.
+- [Checklist: Cálculo de zonas (Hojas de ruta) y Monitoreo territorial](checklist-zonas-monitoreo-territorial-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
+- [En qué se convierte cada gráfico al comparar: especificación del prototipo](diseno-comparar-graficos-2026-11-24.md): diseño de funcionalidad, 2026-11-24.
+- [Diseño del nuevo módulo Dashboard](diseno-dashboard-2026-11-20.md): diseño de funcionalidad, 2026-11-20.
+- [Gráfico en foco y lenguaje común del Dashboard: especificación de interacción](diseno-grafico-en-foco-2026-11-24.md): diseño de funcionalidad, 2026-11-24.
+- [Gráficos de resumen y agrupadores en el tablero](diseno-graficos-de-resumen-2026-11-25.md): diseño de funcionalidad, 2026-11-25.
+- [Fidelidad visual de las maquetas de Cálculo de muestra](fidelidad-maquetas-calc-muestra-2026-11-13.md): comparación de fidelidad visual, 2026-11-13.
+- [Fidelidad visual de las maquetas de Cálculo de muestra (oleada 4)](fidelidad-maquetas-calc-muestra-final-2026-11-15.md): comparación de fidelidad visual, 2026-11-15.
+- [Lógica del embudo de cursos-horario (modo aulas)](logica-embudo-cursos-horario-2026-11-15.md): estudio de lógica, 2026-11-15.
+- [Plan de construcción del nuevo módulo Dashboard](plan-construccion-dashboard-2026-11-20.md): plan de implementación, 2026-11-20.
+- [Plan de implementación de las maquetas de Cálculo de muestra](plan-implementacion-maquetas-calc-muestra-2026-11-13.md): plan de implementación, 2026-11-13.
+- [Oleada 3b: diez pestañas de aulas](plan-oleada-3b-aulas-2026-11-14.md): plan de implementación, 2026-11-14.
 - [Baseline canónico de deuda](deuda-baseline.md): referencia comparativa para
   las auditorías periódicas.
 - [Medición estructural de deuda de Monitoreo](deuda-monitoreo.md): corte
@@ -142,6 +154,28 @@ canónica. Vuelva al [índice general](../README.md) para consultar la precedenc
 
 ## En curso
 
+- [Checklist: análisis del informe de pruebas de envío (2026-11-20)](checklist-analisis-pruebas-envio-2026-11-20.md): checklist QA fechado, 2026-11-20.
+- [Checklist: avance por segmento en Monitoreo de acreditación (2026-11-24)](checklist-avance-por-segmento-2026-11-24.md): checklist de pedido con varias indicaciones, 2026-11-24.
+- [Checklist: botones que no engloban su contenedor](checklist-botones-contenedor-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
+- [Checklist: duración de las entrevistas en Control › Calidad (2026-11-19)](checklist-calidad-duracion-2026-11-19.md): checklist de pedido con varias indicaciones, 2026-11-19.
+- [Checklist: subida de archivos en Carga](checklist-carga-subida-2026-11-23.md): checklist de pedido con varias indicaciones, 2026-11-23.
+- [Checklist: reforma del módulo Dashboard](checklist-dashboard-reforma-2026-11-20.md): checklist de pedido con varias indicaciones, 2026-11-20.
+- [Datos de aulas: Explorador, Variables, Fuentes y solicitud de la base](checklist-datos-aulas-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
+- [Checklist: preguntas de orden con filtro y claridad de Filtros de opciones (2026-11-19)](checklist-filtros-de-opciones-2026-11-19.md): checklist de pedido con varias indicaciones, 2026-11-19.
+- [Checklist: mejoras de Kobo en campañas de correo (2026-11-18)](checklist-kobo-correo-mejoras-2026-11-18.md): checklist de pedido con varias indicaciones, 2026-11-18.
+- [Checklist del loop de estética y movimiento (2026-11-17)](checklist-loop-estetica-movimiento-2026-11-17.md): checklist de loop indefinido, 2026-11-17.
+- [Checklist Monitoreo telefónico (ACNUR EDP), 2026-11-19](checklist-monitoreo-telefonico-2026-11-19.md): checklist de pedido con varias indicaciones, 2026-11-19.
+- [Checklist: pregunta de orden con tabla de lugares (2026-11-24)](checklist-orden-tabla-lugares-2026-11-24.md): checklist de pedido con varias indicaciones, 2026-11-24.
+- [Checklist: panel del distrito por capa y calles de las ciudades](checklist-panel-distrito-por-capa-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
+- [Checklist: paridad del PPT de Gráficos con Analítica y el tablero (2026-11-22)](checklist-paridad-ppt-ponderacion-2026-11-22.md): checklist de pedido con varias indicaciones, 2026-11-22.
+- [Checklist: proyectos demo de campo territorial y telefónico (2026-11-16)](checklist-proyectos-demo-campo-2026-11-16.md): checklist de pedido con varias indicaciones, 2026-11-16.
+- [Checklist: Material de campo › Correo, flujo de respuesta y pruebas A/B de recordatorios (2026-11-20)](checklist-pruebas-ab-correo-2026-11-20.md): checklist QA fechado, 2026-11-20.
+- [QA visual final de aulas: segunda tanda de correcciones](checklist-qa-aulas-final-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
+- [Correcciones del QA visual de aulas (oleada 3b)](checklist-qa-aulas-o3b-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
+- [Checklist: Recorrido por GPS (Monitoreo territorial, Avance)](checklist-recorrido-gps-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
+- [Telefónico con meta única (sin eje de cuota), 2026-11-25](checklist-telefonico-meta-unica-2026-11-25.md): checklist de pedido con varias indicaciones, 2026-11-25.
+- [Diseño: menú de una opción y tarjeta de diferencias en los recorridos](diseno-menu-de-opcion-2026-11-23.md): diseño de funcionalidad, 2026-11-23.
+- [Diseño: recorridos por escenas](diseno-recorridos-escenas-2026-11-22.md): diseño de funcionalidad, 2026-11-22.
 - [Plan: rediseño de Procesamiento (2026-11-10)](plan-revamp-procesamiento-2026-11-10.md):
   diagnóstico, mapa de pestañas de Carga, Validación, Codificación y Analítica, escenarios, decisiones y fases.
 - [Goal loop de Cálculo de muestra](goal-loop-calc-muestra-2026-07-31.md):
@@ -359,6 +393,8 @@ canónica. Vuelva al [índice general](../README.md) para consultar la precedenc
   reemplazada por la auditoría del ADR 0019; conserva su evidencia histórica.
 
 ## Histórico
+
+- [Encargo del loop de reforma del Dashboard (copia rescatada)](encargo-loop-dashboard-2026-11-20.md): encargo de loop, 2026-11-20.
 
 El [índice histórico de QA](historico/README.md) organiza treinta fuentes
 fechadas en seis síntesis. Los originales permanecen enlazados desde allí para

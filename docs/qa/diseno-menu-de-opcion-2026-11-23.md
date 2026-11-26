@@ -1,6 +1,11 @@
 # Diseño: menú de una opción y tarjeta de diferencias en los recorridos
 
-Versión 1, 2026-11-23. En diseño, sin construir en la app. Prototipo navegable en `tmp/revamp-recorridos/artefacto.html` (no versionado; un solo archivo que se abre sin servidor). Amplía la sección "Responder en vivo" de `diseno-recorridos-escenas-2026-11-22.md`.
+Tipo: Diseño de funcionalidad
+Estado: En curso
+Fecha: 2026-11-23
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
+Versión 1, 2026-11-23. En diseño, sin construir en la app. Prototipo navegable en `<prototipos locales>/revamp-recorridos/artefacto.html` (no versionado; un solo archivo que se abre sin servidor). Amplía la sección "Responder en vivo" de `diseno-recorridos-escenas-2026-11-22.md`.
 
 ## Pedido
 

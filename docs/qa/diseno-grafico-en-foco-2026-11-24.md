@@ -1,5 +1,10 @@
 # Gráfico en foco y lenguaje común del Dashboard: especificación de interacción
 
+Tipo: Diseño de funcionalidad
+Estado: Vigente
+Fecha: 2026-11-24
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Propuesta del 2026-11-24. Gonzalo pidió construirla guiándose del prototipo, sin esperar su visto bueno, y seguir mejorándola; las decisiones de la sección 8 se tomaron por la opción recomendada y quedan para su revisión. Pedido textual y desglose en `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
 
 **Resumen**
@@ -11,10 +16,10 @@ Propuesta del 2026-11-24. Gonzalo pidió construirla guiándose del prototipo, s
 6. Corrijo al lead: Retroceso ya es "escena anterior", el filtro por gráfico solo se guarda en una comparación, y el mapa sí se acerca hoy.
 7. Riesgo táctil leído, no probado: la segunda vez que se toca la misma opción, su menú puede no abrir.
 8. Esc con pantalla completa la atiende el navegador: hacen falta otras tres vías de retroceso.
-9. Prototipo en `tmp/revamp-foco/`, con el guion de la sección 1 y cifras sacadas de sus microdatos. En la app, nueve tandas.
+9. Prototipo en `<prototipos locales>/revamp-foco/`, con el guion de la sección 1 y cifras sacadas de sus microdatos. En la app, nueve tandas.
 10. Siete decisiones del dueño. Las tres primeras cambian algo que él ya aprobó.
 
-Rutas: `T/` = `/Users/gonzaloalmendariz/repos/Pulso/prosecnur-app/frontend/src/features/dashboard/tablero/`, `V/` = `/Users/gonzaloalmendariz/repos/Pulso/prosecnur-app/frontend/src/visor-tablero/`.
+Rutas: `T/` = `frontend/src/features/dashboard/tablero/`, `V/` = `frontend/src/visor-tablero/`.
 
 ## 0. Hechos comprobados y correcciones
 
@@ -296,7 +301,7 @@ La vista va en la dirección y no en el documento. Si el dueño quiere que una V
 
 ## 7. Encargo del prototipo
 
-Carpeta nueva `tmp/revamp-foco/`, copia de `tmp/revamp-recorridos/` sin `respaldo-antes-de-navaja/` ni `cap-navaja/`. No tocar el original.
+Carpeta nueva `<prototipos locales>/revamp-foco/`, copia de `<prototipos locales>/revamp-recorridos/` sin `respaldo-antes-de-navaja/` ni `cap-navaja/`. No tocar el original.
 
 | Archivo | Qué hace |
 |---|---|

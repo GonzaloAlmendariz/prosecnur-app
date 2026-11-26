@@ -1,5 +1,10 @@
 # Fidelidad visual de las maquetas de Cálculo de muestra (oleada 4)
 
+Tipo: Comparación de fidelidad visual
+Estado: Vigente
+Fecha: 2026-11-15
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Versión 2026-11-15. Comparación final de la app contra las cuatro maquetas, pestaña por pestaña, a 1440x1000 y 1024x600, recorriendo el dueño de scroll hasta el final. Sigue el formato de `docs/qa/fidelidad-maquetas-calc-muestra-2026-11-13.md` (oleada 0). Lo que se encontró se anota como pendiente; no se tocó código.
 
 Capturas en `<scratchpad de la sesión>/oleada4/final/` (nombre `<modo>__<pestana>__app__<viewport>.png`, cada una es la página completa del dueño de scroll unida desde sus segmentos; los segmentos sueltos están en `oleada4/cap/`). Las maquetas a 1440 son las de la oleada 0 (`capturas/oleada0/*__maqueta__*.png`): los cuatro archivos de maqueta no cambiaron desde entonces (fecha 2026-11-13 23:11). Reportes de `ui-quick-check --require-geometry` en `oleada4/uiqc/{aulas,general,barr}/report.json`.

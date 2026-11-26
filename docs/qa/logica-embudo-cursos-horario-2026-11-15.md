@@ -1,5 +1,10 @@
 # Lógica del embudo de cursos-horario (modo aulas)
 
+Tipo: Estudio de lógica
+Estado: Vigente
+Fecha: 2026-11-15
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Versión 1, 2026-11-15. Estudio de solo lectura previo a rediseñar la pestaña "Cursos-horario: criterios + radiografía" de Cálculo de muestra.
 
 Rutas: `R/` = `api/R/`, `U/` = `frontend/src/features/calcMuestra/universidad/`, `CAT` = `frontend/src/lib/navegacion/catalogos/calcMuestra.ts`. Datos reales: `qa_final.pulso` (copia en el scratchpad de la sesión; frame `3c270e86…`, construido el 2026-11-15 08:52 UTC). Ese proyecto está anonimizado: las facultades llevan nombres de persona ("Andres", "Karina E Karina"). Se citan así.

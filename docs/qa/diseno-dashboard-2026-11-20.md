@@ -1,5 +1,10 @@
 # Diseño del nuevo módulo Dashboard
 
+Tipo: Diseño de funcionalidad
+Estado: Vigente
+Fecha: 2026-11-20
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Versión 3, 2026-11-20 (incorpora la revisión contra los ADR vigentes y las decisiones de Gonzalo de la ronda de preguntas, que están en el checklist). Documento de trabajo del loop de reforma; el estado y los pendientes viven en `docs/qa/checklist-dashboard-reforma-2026-11-20.md`. Lo que aquí se decide queda como revisable por Gonzalo hasta que exista el ADR (etapa D4).
 
 ## 1. Qué cambia

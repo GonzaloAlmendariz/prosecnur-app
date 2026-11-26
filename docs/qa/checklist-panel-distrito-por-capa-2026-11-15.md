@@ -1,5 +1,10 @@
 # Checklist: panel del distrito por capa y calles de las ciudades
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-15
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Pedido de Gonzalo del 2026-11-15 sobre Territorio de Hojas de ruta (vista de un distrito). Diseño aprobado con
 comentarios: `docs/qa/sidebar-distrito-por-capa-2026-11-15/diseno.html` (artefacto
 https://claude.ai/artifact/XL6wWpFWpGHyZJopQughQm).

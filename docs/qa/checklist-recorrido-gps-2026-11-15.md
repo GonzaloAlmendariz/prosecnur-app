@@ -1,7 +1,12 @@
 # Checklist: Recorrido por GPS (Monitoreo territorial, Avance)
 
+Tipo: Checklist de pedido con varias indicaciones
+Fecha: 2026-11-15
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Versión 2, 2026-11-15
-Estado: diseño aprobado por Gonzalo el 2026-11-16 (versión 14, con D1 A y D2 A); implementado y commiteado (4e2028087, d76e80816, 0cad5a307, a682655f6, ecf6ca098). Solo Gonzalo lo da por terminado.
+Estado: En curso
+Avance: diseño aprobado por Gonzalo el 2026-11-16 (versión 14, con D1 A y D2 A); implementado y commiteado (4e2028087, d76e80816, 0cad5a307, a682655f6, ecf6ca098). Solo Gonzalo lo da por terminado.
 Diseño: https://claude.ai/artifact/FjUkK9LMoTMGWxfRtkwWfd (privado; no se versiona porque lleva el GPS de la UMP 67, aunque movido unos metros).
 
 Pedido de Gonzalo: Avance › UMP (tabla, exploración "UMP N, formulario por formulario", capas Recorrido, Estado y Cuota, panel del caso, cuota por variable e "Historia de la UMP") y Avance › Mapa (UMP numeradas sobre las manzanas del distrito) muestran casi lo mismo. Deben ser una sola vista, "Recorrido por GPS", que conserve todo lo que hoy muestran las dos. Proyecto de verificación: `ACNURCG.pulso` (perfil territorial, UMP 67 de Los Olivos con calles INEI).

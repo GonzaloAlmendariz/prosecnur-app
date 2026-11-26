@@ -1,5 +1,10 @@
 # Datos de aulas: Explorador, Variables, Fuentes y solicitud de la base
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-15
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Versión 2026-11-15. Pedido de Gonzalo con tres capturas de Cálculo de muestra en modo aulas (Explorador, Variables y
 Fuentes).
 

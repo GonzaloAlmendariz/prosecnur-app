@@ -1,5 +1,10 @@
 # En qué se convierte cada gráfico al comparar: especificación del prototipo
 
+Tipo: Diseño de funcionalidad
+Estado: Vigente
+Fecha: 2026-11-24
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Propuesta del 2026-11-24, por lectura de código, sin probar. Pedido textual en `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.
 
 **Resumen**
@@ -11,10 +16,10 @@ Propuesta del 2026-11-24, por lectura de código, sin probar. Pedido textual en 
 6. Faltan en el motor: total dentro del cruce (se sustituye pidiendo el gráfico sin comparar), marcas de varias opciones a la vez y mapa por un grupo no declarado como filtro.
 7. Transición: "se parte en su sitio". La barra original se divide, su final queda como raya del total y las cifras entran ya finales, sin contar.
 8. Más de 12 grupos: se eligen hasta 12 y se dice cuántos quedan fuera.
-9. Prototipo en `tmp/revamp-comparar/` (copia de `tmp/revamp-foco/`), con un navegador de 17 gráficos por 6 tamaños de comparación.
+9. Prototipo en `<prototipos locales>/revamp-comparar/` (copia de `<prototipos locales>/revamp-foco/`), con un navegador de 17 gráficos por 6 tamaños de comparación.
 10. Siete decisiones del dueño y doce revisiones metodológicas. Todo es lectura de código: no se corrió nada.
 
-Rutas: `T/` = `/Users/gonzaloalmendariz/repos/Pulso/prosecnur-app/frontend/src/features/dashboard/tablero/`, `R/` = `/Users/gonzaloalmendariz/repos/Pulso/prosecnur-app/api/R/`. "u" es unidad de lámina (1280 x 720).
+Rutas: `T/` = `frontend/src/features/dashboard/tablero/`, `R/` = `api/R/`. "u" es unidad de lámina (1280 x 720).
 
 ## 0. Hechos del lead: comprobados y afinados
 
@@ -269,7 +274,7 @@ Reglas para quien construya:
 
 ## 7. Encargo del prototipo
 
-**Carpeta** `tmp/revamp-comparar/`, copia de `tmp/revamp-foco/`, sin tocar el original. `tmp/` está ignorado por git: al cerrar, copiar a la carpeta de continuidad.
+**Carpeta** `<prototipos locales>/revamp-comparar/`, copia de `<prototipos locales>/revamp-foco/`, sin tocar el original. `<prototipos locales>/` está ignorado por git: al cerrar, copiar a la carpeta de continuidad.
 
 | Archivo | Qué hace |
 |---|---|

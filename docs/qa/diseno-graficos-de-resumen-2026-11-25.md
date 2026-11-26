@@ -1,6 +1,11 @@
 # Gráficos de resumen y agrupadores en el tablero
 
-Versión 1, 25 de noviembre de 2026. Prototipo en `tmp/revamp-resumen/` (estudio ficticio, cifras sintéticas).
+Tipo: Diseño de funcionalidad
+Estado: Vigente
+Fecha: 2026-11-25
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
+Versión 1, 25 de noviembre de 2026. Prototipo en `<prototipos locales>/revamp-resumen/` (estudio ficticio, cifras sintéticas).
 
 Pedido: traer al tablero (ADR 0151, `tablero/v1`) los diez tipos de resumen del editor de Gráficos que el tablero no tiene, con la cifra salida del mismo cálculo y sin una segunda definición. Los tres que más faltan son Brecha entre grupos, Barras agrupadas y Pregunta filtro y subpregunta.
 

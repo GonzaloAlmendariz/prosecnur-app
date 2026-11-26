@@ -1,5 +1,10 @@
 # Checklist Monitoreo telefónico (ACNUR EDP), 2026-11-19
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-19
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Proyecto de prueba: `ACNUREDP.pulso` (ACNUR PDM Espacios de Protección).
 
 | # | Indicación | Dónde vive | Estado |

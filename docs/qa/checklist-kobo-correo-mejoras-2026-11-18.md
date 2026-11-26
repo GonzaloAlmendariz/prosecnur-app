@@ -1,5 +1,10 @@
 # Checklist: mejoras de Kobo en campañas de correo (2026-11-18)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-18
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Pedido de Gonzalo, sobre el ADR 0150: "Chequeo en Contactos" y "Campo t desde Formularios".
 
 | # | Indicación | Dónde vive | Estado |

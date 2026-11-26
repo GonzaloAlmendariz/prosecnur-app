@@ -1,5 +1,10 @@
 # Checklist: subida de archivos en Carga
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-23
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Versión 1, 2026-11-23. Pedido de Gonzalo: la ventana de subir archivos de Procesamiento se demora, no deja claro qué hacer, no dice cuándo corresponde una sola base y el panel de una o varias bases sale en la esquina superior derecha.
 
 Reproducido en una copia propia de la app (backend 8973, frontend 5293) con un proyecto vacío y los archivos de muestra `api/inst/samples/demo_instrumento.xlsx` (35 KB) y `demo_data.xlsx` (700 KB, 1,631 filas y 72 columnas), a 1440x1000.

@@ -1,5 +1,10 @@
 # Telefónico con meta única (sin eje de cuota), 2026-11-25
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-25
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Pedido de Gonzalo: el modo telefónico no se ve bien cuando el estudio tiene una sola meta y no tiene cuotas (caso PDM InfoACNUR 2026 Q4, 400 entrevistas sin estratos). Decisión: "Meta única sin eje".
 
 Hoy el estudio tiene que inventar un eje (el canal, con un solo valor) para que Avance muestre algo, y entonces se ven tablas de una fila más su Total, un bloque de Referenciales vacío y tablas "por canal".

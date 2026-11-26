@@ -1,5 +1,10 @@
 # Checklist: preguntas de orden con filtro y claridad de Filtros de opciones (2026-11-19)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-19
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Pedido de Gonzalo en dos partes: (1) que el editor de Formularios pueda crear preguntas de orden que dependan de lo marcado en una pregunta anterior, y (2) que todo el apartado de Filtros de opciones quede muy claro y dinámico.
 
 Revisado en la app con un formulario de demostración que tiene las seis formas de filtro (cascada, marcadas en otra pregunta, comparación numérica, por opción, subconjunto fijo y expresión) y con el formulario de prueba de DCI (elegir 3 y ordenar).

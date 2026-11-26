@@ -1,5 +1,10 @@
 # Checklist: paridad del PPT de Gráficos con Analítica y el tablero (2026-11-22)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-22
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Origen: revisión de paridad del 2026-11-22 sobre copias de `acnur_acg` y `acrconta`. Regla de fondo: una cifra con el mismo nombre sale de la misma definición en el tablero, Analítica y el PPT. Solo Gonzalo da el checklist por terminado.
 
 | # | Indicación | Dónde vive | Estado |

@@ -1,12 +1,17 @@
 # Auditoría del editor del tablero y de su unión con Recorridos
 
+Tipo: Auditoría QA
+Estado: Vigente
+Fecha: 2026-11-25
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Versión del 2026-11-25. Cubre los puntos G3 y G4 de `docs/qa/checklist-dashboard-reforma-2026-11-20.md` y una comprobación independiente de G1 y G2 en la app real. En esta tanda no se editó código de producto.
 
 ## Cómo se comprobó
 
 - App real con pila propia: backend con `pkgload::load_all` y Vite sin recarga en caliente, sobre copias temporales del proyecto de referencia `acnur_acg`. Tres estados: tablero nuevo (armado a mano en la interfaz hasta 8 páginas y 13 bloques), tablero con 2 páginas y 12 bloques con mapas, y tablero con un recorrido de 16 escenas.
 - Capturas con Chromium sin ventana a 1440x1000, 1366x768 y 1024x600. Las medidas salen de `getBoundingClientRect` sobre la página abierta.
-- Prototipo aprobado: `tmp/revamp-dashboard/` (versión 18) y sus capturas de `cap/`; prototipo de recorridos por escenas `tmp/revamp-recorridos/`; prototipo del gráfico en foco. Donde no había captura del prototipo a un tamaño, se tomó abriendo el prototipo con `file://`.
+- Prototipo aprobado: `<prototipos locales>/revamp-dashboard/` (versión 18) y sus capturas de `cap/`; prototipo de recorridos por escenas `<prototipos locales>/revamp-recorridos/`; prototipo del gráfico en foco. Donde no había captura del prototipo a un tamaño, se tomó abriendo el archivo local del prototipo en el navegador.
 - Evidencia en la carpeta de artefactos de la reforma, `qa/editor-2026-11-25/`: `base/` (181 capturas de la app, con la superficie en el nombre) y `lado/` (54 imágenes de prototipo frente a app). Las 54 se abrieron.
 - Lectura de código para lo que no se ve en una captura (qué guarda una escena, qué dirección escribe cada botón, duraciones). Cada fila dice si se vio en pantalla o se leyó en el código.
 

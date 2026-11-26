@@ -1,5 +1,10 @@
 # Checklist: avance por segmento en Monitoreo de acreditación (2026-11-24)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-24
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Pedido: seguir el avance de campo por segmentos de control dentro de cada público (Acreditación Institucional PUCP
 2026, pedido de la DAA), operable desde la app y entregable en PDF y Excel. Maqueta del resultado: el Excel
 "Avance por segmentos 24 NOV.xlsx" armado a mano con un script R.

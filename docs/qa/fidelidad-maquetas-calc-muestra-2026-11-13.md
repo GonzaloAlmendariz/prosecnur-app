@@ -1,5 +1,10 @@
 # Fidelidad visual de las maquetas de Cálculo de muestra
 
+Tipo: Comparación de fidelidad visual
+Estado: Vigente
+Fecha: 2026-11-13
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Versión 2026-11-13 (oleada 0). Capturas en `<scratchpad de la sesión>/capturas/oleada0/` (nombre `<modo>__<pestana>__<maqueta|app>__<viewport>.png`; las partes de un mismo scroll llevan `__p2`, `__p3`). Pares lado a lado en `.../capturas/pares/`.
 
 ## Cómo se obtuvo cada modo

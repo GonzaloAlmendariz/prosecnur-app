@@ -1,5 +1,10 @@
 # QA visual final de aulas: segunda tanda de correcciones
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-15
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Versión 2026-11-15. Sale del QA visual hecho después de commitear las correcciones de
 `docs/qa/checklist-qa-aulas-o3b-2026-11-15.md`, con una copia de hsvg2026 reconstruida con el motor nuevo, calculada y
 con titulares seleccionados (197 titulares, semilla 20260619). Capturas en el scratchpad de la sesión

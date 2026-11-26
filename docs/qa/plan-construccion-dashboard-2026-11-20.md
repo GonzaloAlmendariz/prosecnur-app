@@ -1,5 +1,10 @@
 # Plan de construcción del nuevo módulo Dashboard
 
+Tipo: Plan de implementación
+Estado: Vigente
+Fecha: 2026-11-20
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Versión 1, 2026-11-20. Va con el ADR 0151, `docs/qa/diseno-dashboard-2026-11-20.md` y `docs/qa/checklist-dashboard-reforma-2026-11-20.md` (indicación 27: prototipo aprobado).
 
 ## 1. Punto de partida
@@ -199,7 +204,7 @@ Reglas comunes:
   - `make gate-area AREA=dashboard GATE_ARGS='--patron "dashboard-tablero"'`
   - `node agentic/sync-agentic-os.mjs --audit`
   - `node scripts/revisar-redaccion.mjs`
-- Revisión visual con `/ver-ui` sobre `acnur_acg` (más `acrconta` y `acnur_pdm` donde aplica), en 1440x1000, 1280x720 y 1024x600, comparando con la captura del prototipo nombrada (`tmp/revamp-dashboard/cap/<nombre>-1440.png`).
+- Revisión visual con `/ver-ui` sobre `acnur_acg` (más `acrconta` y `acnur_pdm` donde aplica), en 1440x1000, 1280x720 y 1024x600, comparando con la captura del prototipo nombrada (`<prototipos locales>/revamp-dashboard/cap/<nombre>-1440.png`).
 - Toda etapa termina en `verificador`.
 - Más de un escritor se coordina con `/orquestar-trabajo` (decisión 2).
 

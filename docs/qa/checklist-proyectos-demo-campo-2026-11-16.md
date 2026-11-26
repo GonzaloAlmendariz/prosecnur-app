@@ -1,8 +1,10 @@
 # Checklist: proyectos demo de campo territorial y telefónico (2026-11-16)
 
 Tipo: Checklist de pedido con varias indicaciones
-Estado: En curso (solo Gonzalo lo da por terminado)
-Fecha: 2026-11-16, actualizado el 2026-11-17 a las 10:40
+Estado: En curso
+Avance: En curso (solo Gonzalo lo da por terminado)
+Fecha: 2026-11-16
+Actualización: 2026-11-16, actualizado el 2026-11-17 a las 10:40
 Autoridad: encargo de Gonzalo del 2026-11-16 (dictado), para la presentación del 2026-11-17 a un especialista
 de consultoría
 
@@ -23,7 +25,7 @@ punta a punta: el diseño muestral, Hojas de ruta, Material de campo y Monitoreo
 | 9 | Material de campo territorial | Sesión de Material (47d843772, aa326eeb2, ff5d035d5, ba6cfc4e7) | en curso en esa sesión |
 | 10 | Material de campo telefónico: bases de barrido y de monitoreo | `api/R/collection_barrido_base.R`: base de barrido llena con la selección de Cálculo (bfb6236c1) | hecho; falta verla en la app |
 | 11 | Subida de los elementos a Drive | `collection_drive_publicar` solo sube fichas de aulas; el telefónico siembra Sheets con una cuenta conectada | bloqueado: exige conectar una cuenta de Google y decidir qué se sube; no se hizo de noche |
-| 12 | Pulido de las superficies de la demo, con la vara de Monitoreo territorial | Superficies de los ítems 5 a 11 | en curso: dos pasadas de QA y cinco tandas de arreglos; guía de la demo en `outputs/demo-campo/` (no versionada) |
+| 12 | Pulido de las superficies de la demo, con la vara de Monitoreo territorial | Superficies de los ítems 5 a 11 | en curso: dos pasadas de QA y cinco tandas de arreglos; guía de la demo en `<salidas locales>/demo-campo/` (no versionada) |
 
 ## Decisiones tomadas en el loop (para revisión de Gonzalo)
 

@@ -1,5 +1,10 @@
 # Correcciones del QA visual de aulas (oleada 3b)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-15
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Versión 2026-11-15. Sale del QA visual de las diez pestañas de aulas a 1440x1000 y 1024x600, con el proyecto
 hsvg2026 calculado (marco construido, alumnos por CH confirmados, cálculo de 2,500 encuestas y 197 titulares).
 Parte del plan `docs/qa/plan-implementacion-maquetas-calc-muestra-2026-11-13.md`, ítems 5.5 a 5.15.

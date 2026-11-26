@@ -1,5 +1,10 @@
 # Plan de implementación de las maquetas de Cálculo de muestra
 
+Tipo: Plan de implementación
+Estado: Vigente
+Fecha: 2026-11-13
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Versión 2026-11-13.
 
 ## Maquetas de referencia

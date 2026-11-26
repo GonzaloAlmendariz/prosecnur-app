@@ -1,5 +1,11 @@
 # Encargo del loop de reforma del Dashboard (copia rescatada)
 
+Tipo: Encargo de loop
+Estado: Histórico
+Consolidado en: [checklist-dashboard-reforma-2026-11-20.md](checklist-dashboard-reforma-2026-11-20.md)
+Fecha: 2026-11-20
+Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
+
 Copia del 2026-11-20 del archivo `ENCARGO_LOOP.md` que el loop original reescribía en el scratchpad de su sesión (`7c03c65b-374f-42d7-85a5-5fd36260cf12`), rescatada para que no se pierda si esa carpeta temporal se borra. Su reloj se detuvo a las 10:46 y la sesión no siguió. Se quitaron el nombre, la carpeta, el enlace y las cifras del estudio presencial de cliente; la copia completa está en la carpeta de continuidad (`Documents/Pulso/04_Herramientas/prosecnur/artefactos/reforma-dashboard-continuar/`). Las reglas de reloj y los identificadores de agentes son de esa sesión y ya no rigen.
 
 ```text
@@ -7,7 +13,7 @@ TICK DEL LOOP: lo dispara el fin de una tarea de fondo `sleep 300` lanzada con B
 CADENCIA ELEGIDA POR GONZALO: 300 s, "Cada 5 minutos"; solo él la cambia.
 MODO: SIN CONSULTAS (elegido por Gonzalo el 2026-11-20; a las ~04:15 pidió "Hazme todas las preguntas ahora antes de que me vaya a dormir" y ya las respondió: ESTÁ DURMIENDO, no preguntar nada más). TOPE DE CONSUMO: 85 % del uso semanal "all models" (no lanzar agentes nuevos desde 82 %; en 85 % se detiene todo y se le avisa).
 AL CERRAR CADA TURNO, como última llamada antes del cierre: reescribe este archivo y relanza el ticker con ESE MISMO `sleep 300` y el description
-"TICK DEL LOOP dashboard: retoma /private/tmp/claude-501/-Users-gonzaloalmendariz-repos-Pulso-prosecnur-app/7c03c65b-374f-42d7-85a5-5fd36260cf12/scratchpad/ENCARGO_LOOP.md".
+"TICK DEL LOOP dashboard: retoma <scratchpad de la sesión>/ENCARGO_LOOP.md".
 Un solo TICK corriendo: comprobar con `pgrep -x sleep | wc -l` (0 = no hay reloj; no existe TaskList en esta sesión). NO montes el reloj en ScheduleWakeup ni CronCreate. Un turno abierto por la llegada de un reporte de agente NO relanza el reloj si `pgrep -x sleep` muestra uno vivo; si muestra 0, lo relanza al cerrar. Solo Gonzalo detiene el loop.
 [HISTÓRICO, YA NO RIGE: el tick volvió a correr a las 08:55] TICK DE 300 s EN PAUSA DESDE LAS 05:42 (decisión del lead, revisable): la ventana de 5 horas va en 84 % y cada tick sin trabajo gasta cerca de 1 punto que el agente de la versión 3 necesita para terminar. No hay nada que lanzar hasta las 08:40. El loop NO está detenido: lo despiertan (a) el reporte del agente de la v3 y (b) el RELOJ DE REINICIO de las 08:42 (tarea de fondo bnbz1zc86, `sleep` largo). `pgrep -x sleep` debe mostrar 1. Al llegar el reporte de la v3 ANTES de las 08:40: hacer SOLO lo imprescindible y barato (revisar datos personales, armar, republicar, rsync, fila en el checklist, commit) y cerrar SIN relanzar el tick de 300 s. Al disparar el RELOJ DE REINICIO: get_usage, request_keep_awake, relanzar el tick de 300 s y seguir con el SIGUIENTE (segunda QA del prototipo, motor segunda parte, D8).
 DOS RELOJES A PROPÓSITO DESDE LAS 05:37 (no es un error): además del tick de 300 s hay un RELOJ DE REINICIO, una tarea de fondo `sleep` que termina a las 08:42 hora local (description "RELOJ DE REINICIO del loop dashboard (08:42)"). Existe porque la ventana de 5 horas va en 82 % con un agente opus vivo: si un tick cae con la ventana llena, ese turno muere sin rearmar y nada retoma solo. Con `pgrep -x sleep | wc -l` ahora se ven 2. REGLAS: (1) mientras get_usage muestre menos de 90 %, el tick de 300 s se sigue relanzando como siempre; (2) con 90 % o más, NO se relanza el tick de 300 s y el turno se cierra diciendo que el loop queda en pausa hasta las 08:42; (3) cuando dispare el RELOJ DE REINICIO: leer get_usage, volver a pedir request_keep_awake, comprobar con `ps -axo etime,command | grep "[s]leep"` que no quede otro reloj vivo, relanzar el tick de 300 s y seguir con el SIGUIENTE; (4) si a las 08:42 el tick de 300 s seguía vivo, NO lanzar otro.
@@ -52,7 +58,7 @@ VARA:
 
 SIGUIENTE (lo que no dependa de un agente pendiente se hace en el mismo tick):
 RITMO DESDE 04:40: MÁXIMO DOS AGENTES A LA VEZ. La ventana de 5 horas pasó de 13 % (04:03) a 48 % (04:38) con tres a cinco agentes y turnos largos del lead; reinicia 08:40 hora local. Con dos agentes vivos NO se lanza un tercero. Si get_usage muestra 70 % o más: un solo agente. 85 % o más: ninguno nuevo y el último reloj es un sleep hasta 2 minutos después del reinicio. Turnos del lead CORTOS: nada de reescribir este archivo entero salvo necesidad; usar ediciones puntuales.
-PROTOTIPO, ESTADO: VERSIÓN 2 PUBLICADA 05:22 en https://claude.ai/artifact/P9sRp24siNwdfy4odE3zek (privado; el mismo enlace para todas las versiones: se republica con Artifact publish del MISMO file_path /Users/gonzaloalmendariz/repos/Pulso/prosecnur-app/tmp/revamp-dashboard/artefacto.html, sin `url`). artefacto.html (1.43 MB) lo arma `python3 armar-artefacto.py` dentro de tmp/revamp-dashboard/. Copia sincronizada en /Users/gonzaloalmendariz/Documents/Pulso/04_Herramientas/prosecnur/artefactos/rediseno-dashboard-2026-11-20/ y fila al día en su README.md. Datos: datos/estudios.js (440 kB, cuatro estudios; revisado por el lead: sin correos, sin números de 8 a 11 dígitos, sin identificadores). SIN VERIFICAR: que el artefacto cargue en el visor de claude.ai (navegador de la sesión sin sesión iniciada; NO iniciar sesión).
+PROTOTIPO, ESTADO: VERSIÓN 2 PUBLICADA 05:22 en https://claude.ai/artifact/P9sRp24siNwdfy4odE3zek (privado; el mismo enlace para todas las versiones: se republica con Artifact publish del MISMO file_path <prototipos locales>/revamp-dashboard/artefacto.html, sin `url`). artefacto.html (1.43 MB) lo arma `python3 armar-artefacto.py` dentro de <prototipos locales>/revamp-dashboard/. Copia sincronizada en /Users/gonzaloalmendariz/Documents/Pulso/04_Herramientas/prosecnur/artefactos/rediseno-dashboard-2026-11-20/ y fila al día en su README.md. Datos: datos/estudios.js (440 kB, cuatro estudios; revisado por el lead: sin correos, sin números de 8 a 11 dígitos, sin identificadores). SIN VERIFICAR: que el artefacto cargue en el visor de claude.ai (navegador de la sesión sin sesión iniciada; NO iniciar sesión).
 V2 TRAE: selector de cuatro estudios (acnur_acg 1,283; acrconta 172; acnur_pdm 426; presencial), página Territorio (mapa de cobertura, mapa de resultado, áreas ordenadas, SVG, hasta distrito, dos ciudades en el presencial), comparar con el total, ranking animado, zoom de foco, paleta por lista, mínimo con la regla del ADR.
 DEFECTOS DE LA V2 VISTOS POR EL LEAD (capturas 5-territorio-puntero-1440 y 6-presencial-panorama-1440), YA EN EL CHECKLIST: 1) el mapa no encuadra todos los distritos del estudio (San Juan de Miraflores cortado abajo, Chorrillos fuera; Ate toca el borde en el presencial); 2) rótulos del mapa grandes y montados sobre las áreas; 3) clases de la leyenda con un solo valor ("102 casos", "104 casos"); 4) el título del tablero muestra el identificador del proyecto (acnur_acg, <carpeta del estudio presencial>) en vez del nombre del estudio; 5) el periodo de campo del presencial sale de relojes de equipos ("Del 7 de diciembre de 2019 al 9 de marzo de 2026"): el periodo debe salir de la Ficha del estudio o decir "Sin dato"; 6) hueco en la rejilla junto a la Ficha técnica; 7) columna derecha de Territorio con mucho vacío bajo las dos listas.
 QA DE LA V2: RECIBIDA 05:34, RECHAZA para mostrar al dueño hasta cerrar los graves. Hallazgos Q1 a Q13 en el checklist (sección "Hallazgos de la QA de la versión 2 del prototipo"). NO LA REPITAS. Corrección al lead: el mapa SÍ encuadra todos los distritos; el defecto es que el bloque mide 948 a 1332 px de alto. Hallazgo delicado: Q2, el corte Servicio del presencial muestra 2 de 5 servicios, posible descarte silencioso en extraer.R.
@@ -90,7 +96,7 @@ SE DETIENE SIEMPRE Y QUEDA COMO PENDIENTE DE GONZALO: el OK del prototipo antes 
 TABLERO, DIBÚJALO ENTERO SIEMPRE:
 D1 Descubrimiento: HECHO. NO LO REHAGAS. (Se amplió con mapas y el estudio presencial por las indicaciones 10 a 14: el estudio presencial recibido, mapas pendiente.)
 D2 Documento de diseño: HECHO, versión 3 con las decisiones de Gonzalo, commits f86022d59, 110cca63b, a4b2912cc, 98ea96abc; checklist al día en e0def3f7a
-D3 Prototipo navegable (tmp/revamp-dashboard/): v10 PUBLICADA (correcciones de la segunda QA sobre la v9); falta la tercera QA y la segunda tanda de edición profesional; sin OK se mejora versión tras versión
+D3 Prototipo navegable (<prototipos locales>/revamp-dashboard/): v10 PUBLICADA (correcciones de la segunda QA sobre la v9); falta la tercera QA y la segunda tanda de edición profesional; sin OK se mejora versión tras versión
 D4 Contrato congelado y ADR: HECHO (regla del mínimo de casos precisada en ead4fcdf9). ADR 0151 aceptado, docs/adrs/0151-el-tablero-es-un-documento-por-bloques-y-se-publica-como-paquete.md, commit 98ea96abc. NO LO REHAGAS
 D5 Motor: HECHO en dos partes (ead4fcdf9 y 1e3b8a182); gate del área 2032 en verde
 D6 Editor en la app: pendiente, depende del OK del prototipo
@@ -133,7 +139,7 @@ HERRAMIENTAS:
 - /ver-ui para ver la UI detrás de un proyecto. Proyectos de referencia en api/inst/reference_projects/ (acnur_acg, acnur_pdm, acrconta, acrconta_mazo, demo_lima, demo_nacional, demo_telefonico, hsvg2026, territorial_cuotas).
 - Redacción: node scripts/revisar-redaccion.mjs <archivos>.
 - Consumo: mcp__ccd_session_mgmt__get_usage en CADA tick.
-- Precedente de prototipo: tmp/revamp-procesamiento/. Copias de artefactos: /Users/gonzaloalmendariz/Documents/Pulso/04_Herramientas/prosecnur/artefactos/ (README.md es el índice).
+- Precedente de prototipo: <prototipos locales>/revamp-procesamiento/. Copias de artefactos: /Users/gonzaloalmendariz/Documents/Pulso/04_Herramientas/prosecnur/artefactos/ (README.md es el índice).
 - Patrones del .pulso ya comprobados: censo en api/R/session_schema.R (dashboard_config ~366); `requiere` en api/R/pulso_version_minima.R (.pulso_requiere_de ~52, PULSO_CAPACIDADES); .pulso_strip_caches en project_pulso.R ~522; revision y expected_revision en api/R/planner_modelo.R.
 - Memorias guardadas esta sesión: project_reforma_dashboard_alcance_y_decisiones.md y una de referencia sobre los tableros publicados.
 
@@ -150,7 +156,7 @@ NO TOQUES:
 - NUNCA git add -A, git commit -a ni git stash sin ruta. git status y git diff antes de commitear. SIN PUSH.
 - Archivos congelados a crecimiento: node agentic/sync-agentic-os.mjs --audit antes de crecer uno.
 - .codex/ y .agents/ se generan. NUNCA R CMD INSTALL concurrente ni interrumpido.
-- El prototipo y las capturas van a tmp/. Datos de cliente NUNCA al repo ni a un artefacto; solo agregados.
+- El prototipo y las capturas van a <prototipos locales>/. Datos de cliente NUNCA al repo ni a un artefacto; solo agregados.
 - El módulo actual (features/dashboard/ existente, dashboard_*.R) NO se modifica ni se borra. Dimensiones NO se toca.
 
 GATE: suites del área tocada. LÍNEA BASE 2026-11-20 04:10: `make gate-front AREA=dashboard` exit 0, 8 s, 50 archivos, 1002 tests. `make gate-area AREA=dashboard` exit 0, 147 s, 23 suites, 657 tests, 0 fallan. Una oleada que deje MENOS de 1002 o de 657 sin explicarlo no pasa. No existe `timeout` ni `gtimeout`: usar `perl -e 'alarm N; exec @ARGV' comando`.

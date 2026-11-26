@@ -1,5 +1,10 @@
 # Checklist: duración de las entrevistas en Control › Calidad (2026-11-19)
 
+Tipo: Checklist de pedido con varias indicaciones
+Estado: En curso
+Fecha: 2026-11-19
+Autoridad: Pedido de Gonzalo; sólo él da por terminado un ítem
+
 Pedido de Gonzalo: "no veo que en Monitoreo haya alguna vista en Control sobre el tiempo, la duración, la distribución
 de tiempo (los casos que por temas de Kobo se extienden horas), pero lo que nos importa principalmente son los que
 duran menos de X minutos".
