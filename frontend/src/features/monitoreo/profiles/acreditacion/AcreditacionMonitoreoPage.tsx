@@ -88,6 +88,7 @@ import { Reglas } from "./insumos/reglas/Reglas";
 import { Ritmo } from "./avance/Ritmo";
 import { Salidas } from "./avance/Salidas";
 import { PorCuota } from "./avance/PorCuota";
+import { PorSegmento } from "./avance/PorSegmento";
 import { VariablesDeControl } from "./avance/VariablesDeControl";
 import { VacioDeBloque } from "./piezas/AvisoDeTarjeta";
 import { estudioUsaTelefono } from "./sync/estudioUsaTelefono";
@@ -13502,6 +13503,7 @@ function renderAcreditacionView(
     // Avance › Por cuota (A8): lectura de cuotas y variables de control; se edita en Modelo › Cuotas.
     return <PorCuota controles={(reports?.client_report?.controls ?? []) as Array<Record<string, unknown>>} />;
   }
+  if (view === "avance" && options.activeAdvanceTab === "segmentos") return <PorSegmento />; // Avance › Por segmento: lee su endpoint, no espera los reportes.
   if (view === "avance" && options.activeAdvanceTab === "salidas") {
     const outputState = options.state;
     const isPhoneOutputs = isTelefonicoMonitoreoState(outputState);

@@ -13,6 +13,7 @@ import { formatoConteo } from "../../../../../lib/formatoNumero";
 import { ChevronDown, Download, UsersRound } from "../../../../../vendor/lucide-react";
 import { EntregaEnBloque } from "../../../entregas/EntregaEnBloque";
 import { CAMPOS_DE_PORTADA } from "../../TarjetaPdfDeAvance";
+import { OpcionDeSegmentos, useSegmentosDelPdf } from "./OpcionDeSegmentos";
 import type { MotorDeSalidas } from "./useMotorDeSalidas";
 
 /** "Incluir metas": gobierna las secciones de cuotas de los PDF y de los Sheets; es uno solo para todas las salidas. */
@@ -47,9 +48,13 @@ export function AccionDelPdfDeAvance({ motor, portada, alCambiarPortada }: {
   const { pdf } = motor;
   const escritos = Object.values(portada).filter((v) => (v ?? "").trim() !== "").length;
   const motivo = motor.canGeneratePdf ? undefined : motor.motivoPdfBloqueado;
+  // Acreditación: los cortes de Avance › Por segmento, como sección opcional del PDF.
+  const conSegmentos = motor.family === "acreditacion";
+  const segmentos = useSegmentosDelPdf(conSegmentos && motor.hasSnapshot);
   return (
     <div className="mon-sal-acc" data-salida-accion="pdf-cliente">
       {motor.ofreceMetasOpcionales ? <div className="mon-sal-acc-opciones"><InterruptorDeMetas motor={motor} /></div> : null}
+      {conSegmentos ? <OpcionDeSegmentos segmentos={segmentos} deshabilitado={!motor.hasSnapshot || pdf.enCurso} /> : null}
       {motor.ofrecePortada ? (
         <div className="mon-sal-acc-portada">
           <button
@@ -94,7 +99,7 @@ export function AccionDelPdfDeAvance({ motor, portada, alCambiarPortada }: {
           size="sm"
           disabled={!motor.canGeneratePdf || pdf.enCurso}
           aria-describedby={motivo ? idMotivo : undefined}
-          onClick={() => { void pdf.ejecutar(() => motor.generatePdf(motor.ofrecePortada ? portada : undefined)); }}
+          onClick={() => { void pdf.ejecutar(() => motor.generatePdf(motor.ofrecePortada ? portada : undefined, conSegmentos ? segmentos.elegidos : [])); }}
         >
           <Download size={14} aria-hidden="true" /> Generar PDF
         </PulsoButton>

@@ -1,0 +1,75 @@
+import { describe, expect, it } from "vitest";
+import { normalizarSegmentosEstado, type SegmentoCorte, type SegmentoFila } from "../../../../../api/monitoreoSegmentos";
+import { columnasLibres, corteElegido, cortesPorPublico, ordenarFilas, segmentoMasBajo } from "./porSegmentoModelo";
+
+function fila(segmento: string, marco: number, completas: number, agrupa = 1): SegmentoFila {
+  return { segmento, marco, completas, parciales: 0, sinRespuesta: marco - completas, pctCompletas: completas / marco, agrupa };
+}
+
+const unidad: SegmentoCorte = {
+  id: "seg-u",
+  actor: "Administrativos",
+  variable: "Unidad",
+  rotulo: "Unidad",
+  filas: [fila("DTI", 60, 22), fila("DECANATO", 16, 11), fila("Sin dato", 7, 1), fila("Otras unidades", 558, 227, 241)],
+  total: { marco: 641, completas: 261, parciales: 0, sinRespuesta: 380, pctCompletas: 261 / 641 },
+  agrupadas: 241,
+  chicas: 241,
+  aviso: null,
+};
+
+describe("Avance por segmento: modelo de la vista", () => {
+  it("la fila agrupada y Sin dato quedan al final con cualquier orden", () => {
+    for (const orden of ["marco", "avance", "nombre"] as const) {
+      const filas = ordenarFilas(unidad.filas, orden);
+      expect(filas.slice(-2).map((f) => f.segmento)).toEqual(["Sin dato", "Otras unidades"]);
+    }
+    expect(ordenarFilas(unidad.filas, "avance")[0].segmento).toBe("DTI");
+    expect(ordenarFilas(unidad.filas, "marco")[0].segmento).toBe("DTI");
+    expect(ordenarFilas(unidad.filas, "motor").map((f) => f.segmento)).toEqual(unidad.filas.map((f) => f.segmento));
+  });
+
+  it("el más bajo no es la fila agrupada ni Sin dato", () => {
+    expect(segmentoMasBajo(unidad)?.segmento).toBe("DTI");
+    expect(segmentoMasBajo({ ...unidad, filas: [fila("Otras unidades", 9, 0, 3)] })).toBeNull();
+  });
+
+  it("agrupa los cortes por público en el orden del marco y elige el del foco", () => {
+    const otro: SegmentoCorte = { ...unidad, id: "seg-f", variable: "Familia" };
+    const docentes: SegmentoCorte = { ...unidad, id: "seg-d", actor: "Docentes Campus", variable: "Departamento académico" };
+    const publicos = [
+      { actor: "Docentes Campus", marco: 2599, completas: 643, parciales: 57, sinRespuesta: 1899, pctCompletas: 0.247, columnas: [] },
+      { actor: "Administrativos", marco: 2194, completas: 852, parciales: 126, sinRespuesta: 1216, pctCompletas: 0.388, columnas: [{ variable: "Unidad", categorias: 412 }, { variable: "Familia", categorias: 7 }, { variable: "Sexo", categorias: 2 }] },
+    ];
+    const grupos = cortesPorPublico({ publicos, cortes: [unidad, otro, docentes] });
+    expect(grupos.map((g) => g.actor)).toEqual(["Docentes Campus", "Administrativos"]);
+    expect(grupos[1].cortes.map((c) => c.variable)).toEqual(["Unidad", "Familia"]);
+    expect(columnasLibres(publicos[1], [unidad, otro]).map((c) => c.variable)).toEqual(["Sexo"]);
+    expect(corteElegido([unidad, otro], "seg-f")?.variable).toBe("Familia");
+    expect(corteElegido([unidad, otro], "no-existe")?.variable).toBe("Unidad");
+  });
+});
+
+describe("Avance por segmento: normalizador", () => {
+  it("lee la forma de Plumber (lista de uno suelta, NA como null) sin inventar ceros", () => {
+    const estado = normalizarSegmentosEstado({
+      preparando: [false],
+      corte: ["2026-11-24T14:08:00Z"],
+      min_celda: [5],
+      publicos: { actor: "Administrativos", marco: 2194, completas: 852, parciales: 126, sin_respuesta: 1216, pct_completas: 0.388, columnas: { variable: "Unidad", categorias: 412 } },
+      cortes: [
+        { id: "seg-u", actor: "Administrativos", variable: "Unidad", rotulo: "Unidad", filas: { segmento: "DTI", marco: 60, completas: 22, parciales: 2, sin_respuesta: 36, pct_completas: null, agrupa: 1 }, total: { marco: 2194, completas: 852, parciales: 126, sin_respuesta: 1216, pct_completas: 0.388 }, agrupadas: 241, chicas: 241 },
+        { id: "seg-x", actor: "Administrativos", variable: "Puesto", aviso: "La columna Puesto ya no está en el marco de Administrativos." },
+      ],
+      avisos: {},
+    });
+    expect(estado.preparando).toBe(false);
+    expect(estado.publicos[0].columnas).toEqual([{ variable: "Unidad", categorias: 412 }]);
+    expect(estado.cortes[0].filas[0].pctCompletas).toBeNull();
+    expect(estado.cortes[0].agrupadas).toBe(241);
+    expect(estado.cortes[1].aviso).toMatch(/ya no está/);
+    expect(estado.cortes[0].rotulo).toBe("Unidad");
+    expect(estado.cortes[1].total).toBeNull();
+    expect(estado.avisos).toEqual([]);
+  });
+});

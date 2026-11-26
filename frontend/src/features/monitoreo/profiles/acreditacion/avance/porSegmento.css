@@ -1,0 +1,171 @@
+/* Avance › Por segmento: la geometría de Por cuota (lista a 300 px, a la
+ * derecha la franja de cifras y la tabla del corte). La tabla es dueña de su
+ * scroll: "Unidad" de Administrativos trae más de 170 filas. */
+
+.acr-pr-grupo h3.acr-sg-publico {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 6px;
+  text-align: left;
+}
+
+.acr-sg-agregar {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  padding-top: var(--pulso-space-3);
+  border-top: 1px solid color-mix(in srgb, var(--pulso-border) 60%, var(--pulso-surface));
+}
+
+.acr-sg-agregar > button {
+  align-self: flex-start;
+}
+
+/* La franja mantiene su alto: es la tabla la que cede y desplaza. */
+.acr-sg-franja {
+  flex-shrink: 0;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+
+@media (max-width: 1200px), (max-height: 720px) {
+  .acr-sg-franja { grid-template-columns: repeat(2, minmax(0, 1fr)); grid-auto-rows: 1fr; }
+}
+
+.acr-sg-franja .acr-res-kpi b {
+  overflow-wrap: anywhere;
+}
+
+/* El marco de la tabla es el único dueño del scroll: así la cabecera queda
+ * fija sobre él y el encaje de filas funciona. La tarjeta no desplaza. */
+.acr-ps .acr-sg-tabla {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.acr-sg-tabla .acr-av-panel-cabecera {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+}
+
+.acr-sg-acciones {
+  display: flex;
+  flex-shrink: 0;
+  gap: var(--pulso-space-2);
+}
+
+/* Al soltar el scroll, la primera fila que asoma queda entera bajo la
+ * cabecera pegajosa, nunca cortada por ella (el encaje de la cola de
+ * insistencia). */
+.acr-sg-tabla .acr-pub-tabla-marco {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  scroll-padding-top: 52px; /* el alto de la cabecera de la tabla */
+  scroll-snap-type: y proximity;
+}
+
+.acr-sg-tabla-cuerpo tbody > tr,
+.acr-sg-tabla-cuerpo tfoot > tr {
+  scroll-snap-align: start;
+}
+
+.acr-sg-tabla-cuerpo thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--pulso-surface-2);
+}
+
+/* Un nombre largo envuelve en sus espacios y guiones, nunca a media palabra. */
+.acr-sg-tabla-cuerpo th[scope="row"] {
+  font-weight: var(--pulso-weight-regular);
+  text-align: left;
+  overflow-wrap: normal;
+  word-break: normal;
+}
+
+.acr-sg-tabla-cuerpo tfoot th[scope="row"],
+.acr-sg-tabla-cuerpo tr.is-agrupada th[scope="row"] {
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.acr-sg-col-avance {
+  width: 220px;
+}
+
+.acr-sg-avance {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 56px;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.acr-sg-avance .acr-av-pista {
+  height: 8px;
+}
+
+.acr-sg-avance b {
+  text-align: right;
+}
+
+.acr-sg-orden {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-transform: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+}
+
+.acr-sg-orden.is-activo {
+  color: var(--pulso-module-monitoring);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.acr-sg-renombrar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.acr-sg-renombrar-rotulo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.acr-sg-vacio {
+  padding: var(--pulso-space-4);
+}
+
+.acr-sg-cuenta {
+  margin-left: var(--pulso-space-2);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-regular);
+}
+
+/* A diferencia de Por cuota, aquí se viene a leer la tabla: las dos columnas
+ * se mantienen hasta 900 px (lista a 248 px) y sólo debajo se apilan. */
+@media (max-width: 1200px), (max-height: 720px) {
+  .acr-ps.acr-pc.acr-sg { grid-template-columns: 248px minmax(0, 1fr); }
+}
+
+@media (max-width: 900px) {
+  .acr-ps.acr-pc.acr-sg { grid-template-columns: minmax(0, 1fr); }
+}
+
+/* En anchos chicos la columna de avance se queda con la cifra y una barra
+ * corta: así las seis columnas caben sin desplazar en horizontal. */
+@media (max-width: 1200px), (max-height: 720px) {
+  .acr-sg-col-avance { width: 128px; }
+  .acr-sg-avance { grid-template-columns: minmax(0, 1fr) 52px; }
+  .acr-sg-tabla-cuerpo th,
+  .acr-sg-tabla-cuerpo td { padding-inline: 7px; }
+}

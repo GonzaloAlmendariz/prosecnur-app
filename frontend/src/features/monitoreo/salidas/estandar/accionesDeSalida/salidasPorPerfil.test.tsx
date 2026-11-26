@@ -209,7 +209,7 @@ describe("acreditación", () => {
     expect(accion()).toBe("pdf-cliente");
     expect(panel().textContent).not.toContain("Portada del PDF");
     await pulsar(boton("Generar PDF"));
-    expect(api.pdf).toHaveBeenCalledWith({ includeTargets: false, config: CONFIG });
+    expect(api.pdf).toHaveBeenCalledWith({ includeTargets: true, config: CONFIG });
   });
 });
 

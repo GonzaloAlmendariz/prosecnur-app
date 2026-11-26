@@ -5340,6 +5340,8 @@ export async function apiMonitoreoClientReportPdf(
     includeTargets?: boolean;
     config?: Partial<MonitoreoConfig>;
     portada?: MonitoreoPortadaPdf;
+    /** Acreditación: públicos cuyos cortes de Avance › Por segmento van al PDF. */
+    segmentos?: readonly string[];
   } = {},
 ) {
   const portada = portadaConTexto(options.portada);
@@ -5351,6 +5353,7 @@ export async function apiMonitoreoClientReportPdf(
         include_targets: !!options.includeTargets,
         ...(options.config ? { config: options.config } : {}),
         ...(portada ? { portada } : {}),
+        ...(options.segmentos?.length ? { segmentos: options.segmentos } : {}),
       }),
     }),
   );

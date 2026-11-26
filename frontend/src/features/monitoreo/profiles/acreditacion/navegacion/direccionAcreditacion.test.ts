@@ -14,12 +14,12 @@ import { readinessDeAcreditacion } from "./useNavegacionAcreditacion";
 const pedida = (seccion: string | null, pestana: string | null = null, panel: string | null = null) => ({ seccion, pestana, panel });
 
 describe("dirección pública de Acreditación", () => {
-  it("la tabla cubre exactamente las 20 pestañas del catálogo, en su orden", () => {
+  it("la tabla cubre exactamente las 21 pestañas del catálogo, en su orden", () => {
     for (const seccion of SECCIONES_ACREDITACION) {
       expect(pestanasDeSeccion(seccion)).toEqual(MONITOREO_PESTANAS.acreditacion[seccion].map((tab) => tab.key));
     }
     const total = SECCIONES_ACREDITACION.reduce((suma, seccion) => suma + pestanasDeSeccion(seccion).length, 0);
-    expect(total).toBe(20);
+    expect(total).toBe(21); // 20 del revamp más Avance › Por segmento.
   });
 
   it("sin dirección aterriza en Avance › Por público (D2)", () => {

@@ -51,6 +51,7 @@ const TABLA: readonly EntradaDeTabla<SeccionAcreditacion>[] = [
   entrada("avance", "publicos", null, { seccion: "avance", pestana: "actores" }),
   entrada("avance", "cuotas", null, { seccion: "avance", pestana: "cuotas" }, "Cuotas"),
   entrada("avance", "cuotas", "detalle", { seccion: "avance", pestana: "detalle" }, "Variables de control"),
+  entrada("avance", "segmentos", null, { seccion: "avance", pestana: "segmentos" }),
   entrada("avance", "ritmo", null, { seccion: "avance", pestana: "encuestas" }),
   entrada("avance", "salidas", null, { seccion: "avance", pestana: "salidas" }),
 ];

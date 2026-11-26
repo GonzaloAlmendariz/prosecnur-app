@@ -113,7 +113,8 @@ export function useMotorDeSalidas(entrada: EntradaDelMotor, opciones: { audienci
     [defaultTitle, family, routeLabel],
   );
 
-  const [includeTargets, setIncludeTargets] = useState(false);
+  // Acreditación envía el avance siempre con el mínimo esperado (Gonzalo, 24/11/2026): parte encendido.
+  const [includeTargets, setIncludeTargets] = useState(family === "acreditacion");
   const [audienciaElegida, setActiveAudience] = useState<OutputAudience>("client");
   const activeAudience = opciones.audiencia ?? audienciaElegida;
   const [internalConfirmed, setInternalConfirmed] = useState(false);
@@ -343,10 +344,12 @@ export function useMotorDeSalidas(entrada: EntradaDelMotor, opciones: { audienci
 
   // Entre el clic y el job, el servidor arma el modelo del reporte (~15 s en
   // Acreditación): el contenedor ya está en curso desde el clic.
-  const generatePdf = (portada: MonitoreoPortadaPdf | undefined) => apiMonitoreoClientReportPdf({
+  // `segmentos`: en acreditación, los públicos cuyos cortes de Avance › Por segmento van al PDF.
+  const generatePdf = (portada: MonitoreoPortadaPdf | undefined, segmentos: readonly string[] = []) => apiMonitoreoClientReportPdf({
     includeTargets,
     ...(config ? { config } : {}),
     ...(portada ? { portada } : {}),
+    ...(segmentos.length ? { segmentos } : {}),
   });
 
   const generateProductionPdf = (title: string) => apiMonitoreoProductionReportPdf({
