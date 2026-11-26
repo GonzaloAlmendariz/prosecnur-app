@@ -85,9 +85,11 @@ test_that("paper model skips metadata rows and collapses long catalogs", {
   # Item 39: el numero (1) no coincide con la variable (`p1_pais` -> 1.pais no
   # sigue el esquema), asi que el rotulo lleva la etiqueta `[var]`.
   expect_identical(question$label, "Pais de nacimiento [p1_pais]")
-  # Item 44: `start`/`end` son campos de control que se anotan a mano.
+  # `start`/`end` son metadatos de la plataforma: no van en el papel (CCSS 2026).
   ctrl <- Filter(function(b) isTRUE(b$control), model$blocks)
-  expect_identical(vapply(ctrl, `[[`, "", "name"), c("start", "end"))
+  expect_length(ctrl, 0L)
+  nombres <- vapply(model$blocks, function(b) b$name %||% "", "")
+  expect_false(any(c("start", "end") %in% nombres))
   expect_true(isTRUE(question$coded_list))
   expect_length(question$options, 0L)
   expect_match(paste(model$warnings, collapse = " "), "campo codificado")

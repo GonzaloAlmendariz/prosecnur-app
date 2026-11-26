@@ -582,12 +582,18 @@
 # TRUE si toda vez que el papel llega a la fila `i` ya paso por `s` preguntandola:
 # `s` sin condicion propia y sus grupos condicionados envuelven tambien a `i`.
 .form_logica_siempre_preguntada <- function(ctx, s, i) {
-  if (!is.null(ctx$asts[[s]])) return(FALSE)
+  # Una condicion hecha solo de guardas tecnicas (collectorID, metadatos) se
+  # asume cumplida en el papel: no cuenta como condicion (CCSS 2026, el
+  # consentimiento dentro de un grupo condicionado a collectorID).
+  condicionada <- function(k) {
+    !is.null(ctx$asts[[k]]) && !isTRUE(.form_logica_reducir(ctx$asts[[k]], ctx))
+  }
+  if (condicionada(s)) return(FALSE)
   anc_i <- integer(0); g <- ctx$padre[i]
   while (!is.na(g)) { anc_i <- c(anc_i, g); g <- ctx$padre[g] }
   g <- ctx$padre[s]
   while (!is.na(g)) {
-    if (!is.null(ctx$asts[[g]]) && !g %in% anc_i) return(FALSE)
+    if (condicionada(g) && !g %in% anc_i) return(FALSE)
     g <- ctx$padre[g]
   }
   TRUE

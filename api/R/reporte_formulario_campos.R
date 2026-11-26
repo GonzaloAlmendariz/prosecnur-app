@@ -83,16 +83,18 @@
   calc <- if ("calculation" %in% names(survey)) as.character(survey$calculation) else rep("", n)
   calc[is.na(calc)] <- ""
   apar <- tolower(as.character(survey$appearance)); apar[is.na(apar)] <- ""
-  omit_geo <- character(0); omit_proc <- character(0); vinc <- character(0)
+  omit_geo <- character(0); omit_proc <- character(0); vinc <- character(0); omit_meta <- character(0)
 
   for (i in seq_len(n)) {
     t <- tipo[i]; nm <- nombres[i]; lab <- survey$label[i]
-    if (t %in% c("start", "end", "today") ||
-        (identical(t, "date") && grepl("today\\(\\)", calc[i]))) {
-      rol[i] <- "control"
-      control[i] <- if (identical(t, "start")) "Hora de inicio"
-        else if (identical(t, "end")) "Hora de término" else "Fecha de entrevista"
-      next
+    # Metadatos que la plataforma registra sola (hora de inicio y de término,
+    # fecha del día): no se preguntan ni se anotan en el papel, se omiten.
+    if (t %in% c("start", "end", "today")) {
+      rol[i] <- "omitida"; omit_meta <- c(omit_meta, nm); next
+    }
+    # Una pregunta de fecha visible que solo trae el día por defecto sí se anota.
+    if (identical(t, "date") && grepl("today\\(\\)", calc[i])) {
+      rol[i] <- "control"; control[i] <- "Fecha de entrevista"; next
     }
     if (t %in% .FORM_CAMPOS_GEO) { rol[i] <- "omitida"; omit_geo <- c(omit_geo, nm); next }
     if (!t %in% .form_pdf_question_bases()) next
@@ -163,6 +165,8 @@
   avisos <- character(0)
   if (length(omit_plat)) avisos <- c(avisos, sprintf(
     "Bloques de la plataforma que no se preguntan en papel (se omiten): %s.", paste(unique(omit_plat), collapse = ", ")))
+  if (length(omit_meta)) avisos <- c(avisos, sprintf(
+    "Metadatos que registra la plataforma y no van en el papel (se omiten): %s.", paste(unique(omit_meta), collapse = ", ")))
   if (length(omit_geo)) avisos <- c(avisos, sprintf(
     "Campos de ubicación que no tienen lugar en el papel (se omiten): %s.", paste(unique(omit_geo), collapse = ", ")))
   if (length(omit_proc)) avisos <- c(avisos, sprintf(

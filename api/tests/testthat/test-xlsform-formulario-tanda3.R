@@ -419,10 +419,12 @@ test_that("item 44: campos de control, cabecera de table-list, geopunto, proceso
   m <- formulario_pdf_build_model(sv, ch, list(form_title = "C"),
                                   options = list(matrix_groups = list(list(members = c("m1", "m2"), tenor = "Bateria"))))
   ctrl <- Filter(function(b) isTRUE(b$control), m$blocks)
-  expect_identical(vapply(ctrl, `[[`, "", "label"), c("Hora de inicio: [start]", "Fecha de entrevista: [fecha]"))
+  # `start` es un metadato de la plataforma: no va en el papel (CCSS 2026).
+  expect_identical(vapply(ctrl, `[[`, "", "label"), "Fecha de entrevista: [fecha]")
+  expect_true(any(grepl("Metadatos.*start", m$warnings)))
   expect_true(all(vapply(ctrl, function(b) b$number, "") == ""))
   nombres <- unlist(lapply(m$blocks, function(b) c(b$name, vapply(b$items %||% list(), `[[`, "", "name"))))
-  for (fuera in c("n_cuestionario", "gps", "hdr", "m2_cod", "nivel_otro")) expect_false(fuera %in% nombres, info = fuera)
+  for (fuera in c("start", "n_cuestionario", "gps", "hdr", "m2_cod", "nivel_otro")) expect_false(fuera %in% nombres, info = fuera)
   expect_true(any(grepl("ubicación.*gps", m$warnings)))
   expect_true(any(grepl("proceso.*m2_cod", m$warnings)))
   expect_true(any(grepl("cabecera", m$warnings)))
@@ -540,4 +542,25 @@ test_that("una etiqueta [var] mas ancha que la linea se parte y no sale del marc
   reporte_formulario_pdf(sv, ch, list(form_title = "Var larga"), output_file = pdf, options = list(columns = 2))
   inv <- .corpus_invariantes_pdf(pdf)
   expect_identical(as.integer(inv$n_fuera_marco), 0L, info = inv$fuera_marco)
+})
+
+test_that("el consentimiento dentro de un grupo con guarda técnica no repite su filtro en cada módulo", {
+  # CCSS 2026: el grupo del consentimiento se abre con `${collectorID} != ''`
+  # (guarda técnica, se asume cumplida). La opción "No deseo participar" ya
+  # lleva a Fin de la encuesta, así que los módulos no enuncian el filtro.
+  sv <- data.frame(
+    type = c("start", "end", "hidden", "begin_group", "select_one sn", "end_group",
+             "begin_group", "text", "end_group", "begin_group", "text", "end_group"),
+    name = c("start", "end", "collectorID", "consent", "acepta", "consent",
+             "mod_a", "a1", "mod_a", "mod_b", "b1", "mod_b"),
+    label = c("", "", "Collector ID", "", "Aceptas", "", "Módulo A", "A uno", "", "Módulo B", "B uno", ""),
+    relevant = c("", "", "", "${collectorID} != ''", "", "", "${acepta} = '1'", "", "",
+                 "${acepta} = '1'", "", ""),
+    stringsAsFactors = FALSE)
+  m <- formulario_pdf_build_model(sv, .t3_sn(), list(form_title = "C"))
+  conds <- unlist(lapply(m$blocks, function(b) b$opening_condition %||% ""))
+  expect_false(any(grepl("acepta|Aceptas|P1", conds)))
+  expect_identical(.t3_salto(.t3_bloque(m, "acepta"), "2"), "Fin de la encuesta")
+  nombres <- unlist(lapply(m$blocks, function(b) b$name))
+  expect_false(any(c("start", "end") %in% nombres))
 })
