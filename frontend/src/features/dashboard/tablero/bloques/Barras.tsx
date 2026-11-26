@@ -130,6 +130,8 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
       className={clases.join(" ")}
       // Código de la opción: las anotaciones y el énfasis de una lámina la encuentran por él (vista/Anotaciones.tsx).
       data-ancla={celda.codigo ?? undefined}
+      // En una celda de la página las filas se reparten el alto de la caja (`bloques.css`, "bloques que llenan su caja"): el aire de cada fila es suyo.
+      data-qa-geometry-capacity="owned"
       {...(marca ? marca({ celda, resultado: r, categoria }) : {})}
     >
       {puesto !== null ? <span className="tb-rank">{puesto}</span> : null}

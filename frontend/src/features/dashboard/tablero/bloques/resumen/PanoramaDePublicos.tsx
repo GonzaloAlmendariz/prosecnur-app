@@ -66,7 +66,7 @@ function FilaDibujada({ f, angosto, conPublico, referencia }: { f: FilaDelPanora
           ) : null}
         </span>
       ) : null}
-      <span className="tb-panorama-franja">
+      <span className="tb-panorama-franja" data-qa-geometry-group="resumen-panorama/puntos" data-qa-geometry-contract="equal">
         {MARCAS.map((m) => (
           <i key={m} className="tb-panorama-guia" style={{ left: pct(m) }} />
         ))}
@@ -79,6 +79,7 @@ function FilaDibujada({ f, angosto, conPublico, referencia }: { f: FilaDelPanora
             <span
               key={p.clave}
               className={`tb-panorama-punto${p.chica ? " is-chica" : ""}`}
+              data-qa-geometry-member=""
               style={{ left: pct(p.valor), "--tb-dy": p.dy } as CSSProperties}
             >
               {/* Al señalar el punto aparece su pregunta y su cifra, en el lector, en el foco y en la lámina del guion: un
