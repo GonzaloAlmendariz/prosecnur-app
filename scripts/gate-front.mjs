@@ -74,6 +74,9 @@ const TRANSVERSALES = [
   // El contenedor entero es el botón (2026-11-15): un interactivo dentro de otro, un onClick sin teclado o un
   // hover que promete clic en un bloque sin acción. Escanea todo src/ (tsx y css) y se rompe desde cualquier feature.
   "src/components/tarjetaAccionable.contract.test.ts",
+  // La fila que elige es toda ella el botón (2026-11-19): cuenta por archivo las tablas con el botón en la primera
+  // celda sin reenvío de clic. Escanea todo src/ y se rompe desde cualquier feature.
+  "src/components/filaQueReenvia.contract.test.ts",
 ];
 
 const area = process.argv[2] ?? "";

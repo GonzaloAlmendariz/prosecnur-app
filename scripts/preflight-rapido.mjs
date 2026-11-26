@@ -98,6 +98,8 @@ export const FUERA_DEL_PREFLIGHT = {
   'pnpm -C frontend exec tsc --noEmit --pretty false': 'typecheck: minutos, no segundos',
   'pnpm -C frontend test': 'vitest completo: minutos, no segundos',
   'pnpm -C frontend exec vite build --outDir /tmp/prosecnur-vite-build --emptyOutDir': 'build de producción: minutos y mucha memoria',
+  'pnpm -C frontend exec vite build --config vite.visor.config.ts --outDir /tmp/prosecnur-visor-build --emptyOutDir\nnode scripts/visor-peso.mjs /tmp/prosecnur-visor-build':
+    'build de producción del visor del tablero y su peso: minutos; va en el gate completo',
   'pnpm -C frontend audit --audit-level=high': 'depende del servicio de advisories; va en el gate completo',
   'pnpm -C desktop audit --audit-level=high': 'depende del servicio de advisories; va en el gate completo',
 }

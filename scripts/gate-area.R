@@ -40,7 +40,8 @@ TRANSVERSALES <- c(
   "test-sin-rutas-personales.R",                # una ruta de usuario (/Users/<nombre>/) en código de producto
   "test-descargas-entrega.R",                   # un Content-Disposition a mano o un entregable escrito relativo al cwd
   "test-entregables-catalogo.R",                # un kind registrado en cualquier módulo sin entrada en el catálogo (ADR 0133)
-  "test-ceros-izq-portable.R"                   # un sprintf("%0Ns") que en Linux y Windows rellena con espacios
+  "test-ceros-izq-portable.R",                  # un sprintf("%0Ns") que en Linux y Windows rellena con espacios
+  "test-analitica-config-lectura.R"             # un s$analitica_config en cualquier archivo, que por coincidencia parcial lee el contenedor por base
 )
 
 # Recorren todo api/R pero lo que vigilan es de UN área, y su área ya los corre: no son transversales.
