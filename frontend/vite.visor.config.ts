@@ -15,6 +15,7 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import react from "@vitejs/plugin-react";
 import { defineConfig, type Plugin } from "vite";
+import { podarHojaDelVisor } from "./vite.visor.purga";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 
@@ -31,11 +32,27 @@ function scriptClasico(): Plugin {
   };
 }
 
+/**
+ * El visor no trae fuentes web (ninguna hoja declara `@font-face`), así que `html-to-image` nunca incrusta fuentes:
+ * `ExportarImagen` ya pasa `skipFonts` cuando el documento no tiene ninguna. Se sustituye su lector de hojas de estilo
+ * por uno vacío, que es lo que devolvería.
+ */
+function sinLectorDeFuentesWeb(): Plugin {
+  const VIRTUAL = "\0visor-sin-fuentes-web";
+  return {
+    name: "visor-sin-lector-de-fuentes-web",
+    apply: "build",
+    enforce: "pre",
+    resolveId: (id, importer) => (/embed-webfonts(\.js)?$/.test(id) && importer?.includes("html-to-image") ? VIRTUAL : null),
+    load: (id) => (id === VIRTUAL ? "export async function getWebFontCSS() { return ''; }\nexport async function embedWebFonts() { return undefined; }\n" : null),
+  };
+}
+
 export default defineConfig({
   root: path.resolve(aqui, "src/visor-tablero"),
   base: "./",
   publicDir: false,
-  plugins: [react(), scriptClasico()],
+  plugins: [react(), sinLectorDeFuentesWeb(), scriptClasico(), podarHojaDelVisor()],
   build: {
     outDir: path.resolve(aqui, "../api/inst/visor"),
     emptyOutDir: true,
