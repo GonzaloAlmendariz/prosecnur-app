@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
-import { bateriaDeLaBase, conPreguntaDeLaBateria, consultaConBateriaDeBase, consultaConNiveles, consultaConSeries, conSerie, seriesOfrecidas } from "./modeloDelResumen";
+import type { Celda } from "../../modelo/tipos";
+import { bateriaDeLaBase, conPreguntaDeLaBateria, consultaConBateriaDeBase, consultaConNiveles, consultaConSeries, conSerie, seriesDelInspector, seriesOfrecidas } from "./modeloDelResumen";
 
 describe("series de la línea por nivel", () => {
   it("ofrece primero las agrupaciones y después las opciones", () => {
@@ -12,6 +13,34 @@ describe("series de la línea por nivel", () => {
     expect(conSerie(["a", "b", "c"], "d", true)).toEqual(["a", "b", "c"]);
     expect(conSerie(["a", "b"], "c", true)).toEqual(["a", "b", "c"]);
     expect(conSerie(["a"], "a", false)).toEqual([]);
+  });
+
+  it("sin series elegidas se ven encendidas las que dibuja el motor, con los rótulos de su resultado (QA final, defecto 4)", () => {
+    const ofrecidas = seriesOfrecidas({ opciones: [{ codigo: "1", etiqueta: "Hombre" }, { codigo: "2", etiqueta: "Mujer" }, { codigo: "3", etiqueta: "Otro" }] }, []);
+    const serie = (codigo: string, etiqueta: string) => ({ codigo, etiqueta, tipo: "opcion" as const, total: 49.9, estado: "publicable" as const, puntos: [] });
+    const celda = (codigo: string, etiqueta: string): Celda => ({
+      codigo,
+      etiqueta,
+      segmento_codigo: "1",
+      segmento_etiqueta: "Primaria",
+      valor: 0.5,
+      n: null,
+      denominador: 100,
+      estado: "publicable",
+      estado_crudo: null,
+      valor_total: null,
+      diferencia: null,
+    });
+    const resultado = { celdas: [celda("1", "Hombre"), celda("2", "Mujer"), celda("3", "Otros")], grupos: [], lineas_nivel: { niveles: [], series: [serie("1", "Hombre")] } };
+    const v = seriesDelInspector(ofrecidas, [], resultado);
+    expect(v.encendidas).toEqual(["1"]);
+    expect(v.porDefecto).toBe(true);
+    // El mismo rótulo que el gráfico: el del motor.
+    expect(v.ofrecidas.map((s) => s.rotulo)).toEqual(["Hombre", "Mujer", "Otros"]);
+    // Elegidas, mandan las elegidas; sin resultado, los rótulos de la pregunta.
+    expect(seriesDelInspector(ofrecidas, ["2", "3"], resultado)).toMatchObject({ encendidas: ["2", "3"], porDefecto: false });
+    expect(seriesDelInspector(ofrecidas, [], null)).toMatchObject({ encendidas: [], porDefecto: true });
+    expect(seriesDelInspector(ofrecidas, [], null).ofrecidas.map((s) => s.rotulo)).toEqual(["Hombre", "Mujer", "Otro"]);
   });
 
   it("cambia los niveles o las series sin tocar lo demás", () => {

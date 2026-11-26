@@ -11,7 +11,7 @@
 
 import { CAPACIDAD_DE_RESUMENES } from "../../modelo/capacidadDeTipos";
 import { preguntasQueSeSuman } from "../../modelo/compatibles";
-import { LINEAS_NIVEL_SERIES, type Agrupacion, type BaseComparada, type Consulta, type VariableDeFuente } from "../../modelo/tipos";
+import { LINEAS_NIVEL_SERIES, type Agrupacion, type BaseComparada, type Consulta, type Resultado, type VariableDeFuente } from "../../modelo/tipos";
 
 export type SerieOfrecida = { valor: string; rotulo: string; tipo: "agrupacion" | "opcion" };
 
@@ -21,6 +21,35 @@ export function seriesOfrecidas(variable: Pick<VariableDeFuente, "opciones"> | u
     ...agrupaciones.map((g): SerieOfrecida => ({ valor: g.id, rotulo: g.etiqueta, tipo: "agrupacion" })),
     ...(variable?.opciones ?? []).map((o): SerieOfrecida => ({ valor: o.codigo, rotulo: o.etiqueta || o.codigo, tipo: "opcion" })),
   ];
+}
+
+/** Lo que el inspector muestra de las series: las ofrecidas con su rótulo y las que se ven encendidas. */
+export type SeriesDelInspector = {
+  ofrecidas: SerieOfrecida[];
+  encendidas: string[];
+  /** Sin series elegidas: las encendidas son las que el motor dibuja por defecto. */
+  porDefecto: boolean;
+};
+
+/**
+ * Las series como las dibuja el gráfico. Sin series elegidas, el motor dibuja las suyas (`lineas_nivel.series` del
+ * resultado): esas se ven encendidas, no apagadas. Cada rótulo es el del resultado del motor (sus celdas y sus grupos),
+ * el mismo que dice el gráfico; sin resultado, el de la pregunta.
+ */
+export function seriesDelInspector(
+  ofrecidas: readonly SerieOfrecida[],
+  elegidas: readonly string[],
+  resultado: Pick<Resultado, "celdas" | "grupos" | "lineas_nivel"> | null,
+): SeriesDelInspector {
+  const rotulos = new Map<string, string>();
+  for (const c of [...(resultado?.celdas ?? []), ...(resultado?.grupos ?? [])]) if (c.codigo !== null && c.etiqueta && !rotulos.has(c.codigo)) rotulos.set(c.codigo, c.etiqueta);
+  for (const s of resultado?.lineas_nivel?.series ?? []) if (s.etiqueta) rotulos.set(s.codigo, s.etiqueta);
+  const porDefecto = elegidas.length === 0;
+  return {
+    ofrecidas: ofrecidas.map((s) => ({ ...s, rotulo: rotulos.get(s.valor) ?? s.rotulo })),
+    encendidas: porDefecto ? (resultado?.lineas_nivel?.series ?? []).map((s) => s.codigo) : [...elegidas],
+    porDefecto,
+  };
 }
 
 /** Las series con `valor` encendido o apagado; con el tope lleno, una más no entra. */

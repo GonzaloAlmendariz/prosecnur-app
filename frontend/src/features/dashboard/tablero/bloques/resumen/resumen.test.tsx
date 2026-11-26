@@ -32,7 +32,7 @@ import {
   saltoCrudo,
 } from "./ejemplosDeResumen";
 import { armarCobertura, armarLineasNivel, causaSinTasa, textoDeCasos } from "./lineasYCobertura";
-import { armarFortalezas, armarPanorama, notaDeIntermedias, textoDeBajo, textoDeIndicador } from "./indicadores";
+import { armarFortalezas, armarPanorama, notaDeIntermedias, rotuloDelPunto, textoDeBajo, textoDeIndicador } from "./indicadores";
 import { armarSalto, notaFueraDelSalto, pieDelSalto } from "./salto";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -174,6 +174,41 @@ describe("Brecha entre grupos", () => {
     expect(host.querySelector(".tb-solo-lector table")?.textContent).toContain("Sin diferencia: un grupo tiene menos de 5 casos.");
   });
 
+  it("el pie dice qué grupo deja la brecha sin diferencia, también en una escena con base común (QA final, defecto 2)", () => {
+    const crudo = brechaCruda(DOS_GRUPOS);
+    for (const p of crudo.partes) for (const f of p.resultado.brecha.filas) Object.assign(f, { puntos: null, estado: "base_pequena_grupo" });
+    const aviso = { codigo: "brecha_base_pequena_grupo", opciones: 20, mensaje: "En 20 filas un grupo tiene menos de 5 casos: van sin diferencia.", etiquetas: ["Otros"], umbral: 5 };
+    const pie = (avisos: unknown[]) => {
+      const host = dibujar(bloqueBrecha(), norm({ ...crudo, avisos }));
+      const f = host.querySelector<HTMLElement>(".tb-bloque-pie");
+      return { texto: f?.textContent ?? "", resto: f?.dataset.resto ?? "" };
+    };
+    const uno = pie([aviso]);
+    expect(uno.texto).toContain("Otros tiene menos de 5 casos: la diferencia no se calcula.");
+    // En la escena con base común el pie solo muestra lo que no es la base: el aviso va ahí.
+    expect(uno.resto).toContain("Otros tiene menos de 5 casos: la diferencia no se calcula.");
+    expect(pie([{ ...aviso, etiquetas: ["Otros", "Sin dato"] }]).texto).toContain("Otros y Sin dato tienen menos de 5 casos: la diferencia no se calcula.");
+    // Un paquete anterior, sin los grupos: el umbral basta para decir la causa.
+    expect(pie([{ ...aviso, etiquetas: [] }]).texto).toContain("Un grupo tiene menos de 5 casos: la diferencia no se calcula.");
+  });
+
+  it("varias preguntas sin agrupación ni opción elegida: no dibuja filas vacías, dice que falta el indicador (QA final)", () => {
+    const crudo = brechaCruda(DOS_GRUPOS);
+    for (const p of crudo.partes) p.resultado.brecha.filas = p.resultado.brecha.filas.filter((f) => f.tipo !== "agrupacion");
+    crudo.brecha.orden = [];
+    const r = norm(crudo);
+    expect(armarBrecha(bloqueBrecha(), r, { insuficiente: 30 }, (k) => k).tipo).toBe("sin_indicador");
+    const editor = dibujar(bloqueBrecha(), r, { ...contextoDePrueba(), modo: "editor" });
+    expect(editor.querySelector(".tb-brecha")).toBeNull();
+    expect(editor.textContent).toContain("Sin indicador");
+    expect(editor.textContent).toContain("Elige en el panel el indicador que se compara.");
+    // Quien lee no recibe instrucciones del editor.
+    expect(dibujar(bloqueBrecha(), r).textContent).not.toContain("Elige en el panel");
+    // Con la opción elegida, la fila de esa opción en cada pregunta.
+    const d = armarBrecha({ ...bloqueBrecha(), aspecto: { codigo: "5" } }, r, { insuficiente: 30 }, (k) => k);
+    expect(d.tipo).toBe("dibujo");
+  });
+
   it("el sentido corto de la columna: el del motor con dos grupos y mayor menos menor con más", () => {
     expect(sentidoCorto("primero_menos_segundo", "Mujer menos Hombre")).toBe("Mujer menos Hombre");
     expect(sentidoCorto("mayor_menos_menor", "El grupo mayor menos el menor")).toBe("Mayor menos menor");
@@ -262,9 +297,34 @@ describe("Panorama de públicos", () => {
       expect(puntos).toHaveLength(12);
       const d = armarPanorama(r, { insuficiente: 30 });
       expect(puntos.map((p) => p.querySelector(".tb-panorama-punto-rot")?.textContent)).toEqual(
-        (d?.puntos ?? []).map((p) => `${p.etiqueta}: ${textoDeIndicador(p.valor)}`),
+        (d?.puntos ?? []).map((p) => `${p.etiqueta.replace(/\.$/, "")}: ${textoDeIndicador(p.valor)}`),
       );
+      // La cifra va en su propia pieza, que no se recorta: lo que se acorta es la pregunta.
+      expect(puntos.every((p) => p.querySelector(".tb-panorama-punto-rot > .tb-panorama-punto-cifra")?.textContent?.endsWith("%"))).toBe(true);
     }
+  });
+
+  it("el rótulo del punto: la pregunta sin su punto final, la cifra entera y el lado libre, sin cruzar la mediana (QA final, defecto 3)", () => {
+    const largo = "Las personas refugiadas suelen huir de su país debido a violencia, conflictos o persecución.";
+    expect(rotuloDelPunto(largo, 50.7, 40)).toEqual({ pregunta: largo.slice(0, -1), cifra: `50.7${ESPACIO_PORCENTAJE}%`, lado: "derecha", espacio: 49.3 });
+    // A la izquierda de la mediana con más espacio de ese lado: hacia la izquierda.
+    expect(rotuloDelPunto("P", 45, 70)).toMatchObject({ lado: "izquierda", espacio: 45 });
+    // Pegado al borde: va hacia la mediana, con el espacio que le queda hasta ella.
+    expect(rotuloDelPunto("P", 10, 40)).toMatchObject({ lado: "derecha", espacio: 30 });
+    expect(rotuloDelPunto("P", 92, 60)).toMatchObject({ lado: "izquierda", espacio: 32 });
+    // Mismo espacio a los dos lados: el que no tiene la mediana.
+    expect(rotuloDelPunto("P", 30, 60)).toMatchObject({ lado: "izquierda", espacio: 30 });
+    expect(rotuloDelPunto("P", 70, 40)).toMatchObject({ lado: "derecha", espacio: 30 });
+    // Sin mediana, el lado con más espacio.
+    expect(rotuloDelPunto("P", 20, null)).toMatchObject({ lado: "derecha", espacio: 80 });
+    // En el dibujo, el lado y el espacio van al rótulo.
+    const crudo = panoramaCrudo();
+    crudo.panorama.puntos[0] = { ...crudo.panorama.puntos[0], etiqueta: largo };
+    const host = dibujar(bloquePanorama(), norm(crudo));
+    const rot = host.querySelector<HTMLElement>(".tb-panorama-punto-rot");
+    expect(rot?.querySelector(".tb-panorama-punto-preg")?.textContent).toBe(largo.slice(0, -1));
+    expect(rot?.dataset.lado).toMatch(/^(izquierda|derecha)$/);
+    expect(rot?.style.getPropertyValue("--tb-rot-espacio")).not.toBe("");
   });
 
   it("con una sola pregunta dice la causa en su marco", () => {

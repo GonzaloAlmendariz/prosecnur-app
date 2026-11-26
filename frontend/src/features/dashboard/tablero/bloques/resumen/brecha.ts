@@ -59,7 +59,12 @@ export type BrechaParaDibujar =
   /** El motor no calculó la diferencia: el bloque pasa a `alternativa` y dice `causa`. */
   | { tipo: "no_calculada"; causa: string; grupos: number; alternativa: TipoBloque; codigo: string | null }
   /** El resultado no trae brecha (un paquete anterior al motor): se dice, no se inventa. */
-  | { tipo: "sin_brecha" };
+  | { tipo: "sin_brecha" }
+  /**
+   * Varias preguntas sin agrupación ni opción elegida (`aspecto.codigo`): no hay fila que comparar en cada pregunta. Se
+   * dice en el bloque, no se dibujan filas vacías ni se elige una opción por quien arma el tablero.
+   */
+  | { tipo: "sin_indicador" };
 
 const mismaFila = (a: { tipo: string; codigo: string | null; etiqueta: string }, b: { tipo: string; codigo: string | null; etiqueta: string }): boolean =>
   a.tipo === b.tipo && (a.codigo !== null ? a.codigo === b.codigo : b.codigo === null && a.etiqueta === b.etiqueta);
@@ -139,6 +144,7 @@ export function armarBrecha(bloque: Bloque, r: Resultado, minimo: Pick<MinimoCas
     return { tipo: "dibujo", grupos: conBase, filas, calculo: primera?.calculo ?? null, sentido: primera?.sentido ?? "", indicador: null, bases };
   }
   const indicador = filaDelIndicador(bloque, r);
+  if (!indicador) return { tipo: "sin_indicador" };
   const orden = indicador ? r.brecha?.orden.find((o) => mismaFila(o, indicador)) : undefined;
   // Sin orden del motor (una parte sin la fila), el de la consulta.
   const claves = orden ? [...orden.claves, ...r.partes.map((p) => p.clave).filter((k) => !orden.claves.includes(k))] : r.partes.map((p) => p.clave);

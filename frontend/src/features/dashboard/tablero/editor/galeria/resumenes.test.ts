@@ -134,4 +134,19 @@ describe("total y línea por nivel y cobertura", () => {
     expect(luego.consulta?.cobertura).toBeUndefined();
     expect(resumenDe(luego)).toBe("brecha");
   });
+
+  it("cobertura: el título de partida (el enunciado de la pregunta que deja) se limpia; uno propio se respeta (QA final, defecto 5)", () => {
+    const enunciado = "La mayoría de las personas que llegan al país buscan trabajo.";
+    const deLaPregunta = bloqueDePrueba("barras", { variables: ["ayuda"] }, { titulo: enunciado, enunciados: { ayuda: enunciado } });
+    expect(bloqueConResumen(deLaPregunta, { clave: "cobertura" }).aspecto.titulo).toBeUndefined();
+    // Con otro espaciado sigue siendo el de partida.
+    const espaciado = bloqueDePrueba("barras", { variables: ["ayuda"] }, { titulo: `  ${enunciado.replace(" ", "  ")}`, enunciados: { ayuda: enunciado } });
+    expect(bloqueConResumen(espaciado, { clave: "cobertura" }).aspecto.titulo).toBeUndefined();
+    // El analista lo cambió: se respeta, aunque sea largo.
+    const propio = bloqueDePrueba("barras", { variables: ["ayuda"] }, { titulo: "Personas que buscan trabajo al llegar al país, según la encuesta", enunciados: { ayuda: enunciado } });
+    expect(bloqueConResumen(propio, { clave: "cobertura" }).aspecto.titulo).toBe("Personas que buscan trabajo al llegar al país, según la encuesta");
+    expect(bloqueConResumen(bloqueDePrueba("barras", { variables: ["ayuda"] }, { titulo: "Participación" }), { clave: "cobertura" }).aspecto.titulo).toBe("Participación");
+    // Un bloque anterior que no guardó el enunciado: la regla de `BloqueMarco`, un texto con forma de enunciado es el de la pregunta.
+    expect(bloqueConResumen(bloqueDePrueba("barras", { variables: ["ayuda"] }, { titulo: enunciado }), { clave: "cobertura" }).aspecto.titulo).toBeUndefined();
+  });
 });

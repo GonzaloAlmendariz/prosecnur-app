@@ -18,7 +18,7 @@ import { useMedidaDeLaCaja } from "../comparado/reparto/medida";
 import { EstadoVacio } from "../estados";
 import { baseDePartes } from "../partes";
 import { TablaEquivalente } from "../Tabla";
-import { armarPanorama, textoDeBajo, textoDeIndicador, textoDeReferencia, type FilaDelPanorama, type PanoramaParaDibujar } from "./indicadores";
+import { armarPanorama, rotuloDelPunto, textoDeBajo, textoDeIndicador, textoDeReferencia, type FilaDelPanorama, type PanoramaParaDibujar } from "./indicadores";
 import "./resumen.css";
 
 /** Ancho desde el que el nombre del público va a la izquierda de su franja. */
@@ -72,19 +72,24 @@ function FilaDibujada({ f, angosto, conPublico, referencia }: { f: FilaDelPanora
         ))}
         <i className="tb-panorama-ref" style={{ left: pct(referencia) }} />
         {f.mediana !== null ? <i className="tb-panorama-mediana" style={{ left: pct(f.mediana) }} title={`Mediana: ${mediana ?? ""}`} /> : null}
-        {f.puntos.map((p) =>
-          p.valor === null ? null : (
+        {f.puntos.map((p) => {
+          if (p.valor === null) return null;
+          const rot = rotuloDelPunto(p.etiqueta, p.valor, f.mediana);
+          return (
             <span
               key={p.clave}
               className={`tb-panorama-punto${p.chica ? " is-chica" : ""}`}
               style={{ left: pct(p.valor), "--tb-dy": p.dy } as CSSProperties}
             >
               {/* Al señalar el punto aparece su pregunta y su cifra, en el lector, en el foco y en la lámina del guion: un
-                  `title` no se ve en una escena. */}
-              <span className="tb-panorama-punto-rot">{`${p.etiqueta}: ${textoDeIndicador(p.valor) ?? ""}`}</span>
+                  `title` no se ve en una escena. Se abre hacia el lado libre; si no cabe, se acorta la pregunta. */}
+              <span className="tb-panorama-punto-rot" data-lado={rot.lado} style={{ "--tb-rot-espacio": rot.espacio } as CSSProperties}>
+                <span className="tb-panorama-punto-preg">{rot.pregunta}</span>
+                <b className="tb-panorama-punto-cifra">{`: ${rot.cifra}`}</b>
+              </span>
             </span>
-          ),
-        )}
+          );
+        })}
       </span>
       {angosto ? null : (
         <>

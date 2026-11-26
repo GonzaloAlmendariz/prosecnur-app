@@ -202,6 +202,13 @@ export function notaDeAviso(a: Aviso, nombres: NombresParaNotas = {}): string | 
       return typeof a.umbral === "number" ? `Base pequeña (menos de ${a.umbral}).` : "Base pequeña.";
     case "sin_casos":
       return "Sin casos con este filtro.";
+    // Brecha entre grupos (dashboard_tablero_brecha.R): un grupo con menos de `umbral` casos deja su fila sin
+    // diferencia. El motor nombra los grupos en `etiquetas`; la trama de los grupos chicos la dice el propio bloque.
+    case "brecha_base_pequena_grupo": {
+      if (typeof a.umbral !== "number") return a.mensaje.trim() || null;
+      const sujeto = a.etiquetas.length ? `${enLista(a.etiquetas)} ${a.etiquetas.length === 1 ? "tiene" : "tienen"}` : "Un grupo tiene";
+      return `${sujeto} menos de ${a.umbral} casos: la diferencia no se calcula.`;
+    }
     // Comparar por grupos (contrato E3, 22.1): el Total y los grupos son de dos bases. Se escriben las dos tal como
     // las publica el motor; no se resta nada.
     case "grupos_sobre_otra_base":

@@ -8,6 +8,10 @@
 #   2. "filas" solo viaja como las filas de la brecha; en cualquier otro lugar sigue prohibida (discriminante).
 #   3. Cuando una clave no cabe, el error nombra el bloque y su página, no la clave ni la ruta del archivo (que van en
 #      los detalles).
+#   4. Cada resumen en su forma con varias preguntas, grupos y públicos también se publica: la brecha de cuatro
+#      preguntas (con `brecha.orden[].claves`), el panorama de varios públicos (`panorama.publicos`), la línea con tres
+#      series. Cada clave de esos resultados se recorre contra la lista cerrada; la próxima clave nueva sale roja aquí.
+#   5. `claves` viaja solo dentro del orden de la brecha; en cualquier otro lugar falla (discriminante).
 
 source("setup-load-all.R")
 
@@ -99,4 +103,91 @@ test_that("'filas' viaja solo como las filas de la brecha; en otro lugar falla y
   e2 <- .tpr_error(.tablero_paquete_verificar_lista(p$destino))
   expect_identical(e2$details$bloque, "salto")
   expect_identical(e2$message, "El bloque 2 de la página \"Resumen\" trae un dato que la publicación no admite.")
+})
+
+# --- Varias preguntas, grupos y públicos ------------------------------------------------------------------
+
+# Todas las claves con nombre de un resultado, con su ruta, para que el fallo diga cuál no cabe.
+.tpr_claves <- function(x, ruta = character(0)) {
+  if (!is.list(x)) return(character(0))
+  nms <- names(x)
+  if (is.null(nms)) return(unlist(lapply(x, .tpr_claves, ruta = ruta), use.names = FALSE))
+  c(vapply(nms, function(k) paste(c(ruta, k), collapse = "."), ""),
+    unlist(lapply(nms, function(k) .tpr_claves(x[[k]], c(ruta, k))), use.names = FALSE))
+}
+
+# Cada clave del resultado cabe en la lista cerrada o es una de las que viajan solo bajo su padre, y en ese caso está
+# bajo él.
+.tpr_esperar_claves_en_lista <- function(resultado, bloque) {
+  for (r in unique(.tpr_claves(resultado))) {
+    partes <- strsplit(r, ".", fixed = TRUE)[[1]]
+    k <- partes[[length(partes)]]
+    bajo <- .TABLERO_PAQUETE_PERMITIDAS_BAJO[[k]]
+    if (!is.null(bajo)) {
+      arriba <- utils::head(partes, -1L)
+      expect_identical(utils::tail(arriba, length(bajo)), bajo, info = paste(bloque, r))
+    } else {
+      expect_true(k %in% TABLERO_PAQUETE_CLAVES, info = paste(bloque, r))
+    }
+  }
+}
+
+.tpr_doc_varias <- function() {
+  doc <- .tpr_doc()
+  bloques <- doc$paginas[[1]]$bloques
+  # La brecha de las cuatro preguntas de la batería, con su agrupación: una fila por opción y otra por grupo.
+  bloques[[1]] <- .tpr_bloque("brecha", 0L, 0L, list(medida = "frecuencia", variables = .TPR_BATERIA, cruce = "E5_unhcr",
+                                                     brecha = TRUE), titulo = "Diferencia por apoyo")
+  bloques[[5]] <- .tpr_bloque("lineas", 0L, 4L, list(medida = "cruce", variables = list("A7_trust"), cruce = "M3_edu",
+                                                     lineas_nivel = list(series = list("favorable", "1", "2"))), tipo = "lineas")
+  doc$paginas[[1]]$bloques <- bloques
+  doc
+}
+
+test_that("la brecha de cuatro preguntas y cada resumen con varias preguntas y grupos se publican, clave por clave (acnur_acg)", {
+  sid <- .tpr_abrir()
+  p <- .tpr_armar(sid, .tpr_doc_varias())
+  todos <- .tablero_paquete_leer(file.path(p$destino, "datos", "resumen", "todos.json"))
+  por_bloque <- stats::setNames(lapply(todos$resultados, `[[`, "resultado"), vapply(todos$resultados, `[[`, "", "bloque"))
+  b <- por_bloque$brecha
+  expect_length(b$partes, 4L)
+  expect_gt(length(b$brecha$orden), 0L)
+  for (o in b$brecha$orden) expect_length(o$claves, 4L)
+  expect_true("agrupacion" %in% vapply(b$brecha$orden, function(o) as.character(o$tipo), ""))
+  expect_length(por_bloque$lineas$lineas_nivel$series, 3L)
+  for (id in names(por_bloque)) .tpr_esperar_claves_en_lista(por_bloque[[id]], id)
+})
+
+test_that("el panorama de varios públicos se publica, clave por clave (acrconta_mazo)", {
+  sid <- .tpr_abrir("acrconta_mazo")
+  doc <- list(
+    identidad = list(titulo = "Públicos"),
+    bases = list(predeterminada = "docentes"),
+    cortes = list(variables = list(), cruzar_dos = FALSE),
+    paginas = list(list(id = "resumen", nombre = "Resumen", bloques = list(
+      .tpr_bloque("panorama", 0L, 0L, list(medida = "frecuencia", panorama = list(referencia = 60, indicador = "4"),
+        comparar_bases = list(
+          list(base_datos = "docentes", variable = "p15_1", variables = list("p15_1", "p15_2", "p15_3")),
+          list(base_datos = "estudiantes", variable = "p13_1", variables = list("p13_1", "p13_2", "p13_3", "p13_4")))))))))
+  p <- .tpr_armar(sid, doc)
+  todos <- .tablero_paquete_leer(file.path(p$destino, "datos", "resumen", "todos.json"))
+  r <- todos$resultados[[1]]$resultado
+  expect_length(r$panorama$publicos, 2L)
+  for (pub in r$panorama$publicos) expect_gt(length(pub$puntos), 0L)
+  .tpr_esperar_claves_en_lista(r, "panorama")
+})
+
+test_that("'claves' viaja solo dentro del orden de la brecha; en otro lugar falla (discriminante)", {
+  sid <- .tpr_abrir()
+  p <- .tpr_armar(sid, .tpr_doc_varias())
+  ruta <- file.path(p$destino, "datos", "resumen", "todos.json")
+  x <- .tablero_paquete_leer(ruta)
+  j <- which(vapply(x$resultados, `[[`, "", "bloque") == "panorama")
+  x$resultados[[j]]$resultado$panorama$claves <- list("A1_leg")
+  .tablero_paquete_json(x, ruta)
+  .tablero_paquete_escribir_js(p$destino, "datos/resumen/todos.json")
+  e <- .tpr_error(.tablero_paquete_verificar_lista(p$destino))
+  expect_identical(e$code, "E_TABLERO_PAQUETE_LISTA")
+  expect_identical(e$details$clave, "claves")
+  expect_identical(e$details$bloque, "panorama")
 })

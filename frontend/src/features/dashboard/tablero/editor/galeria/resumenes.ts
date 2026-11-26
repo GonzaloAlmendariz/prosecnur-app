@@ -23,7 +23,9 @@
  * Archivo puro: sin React.
  */
 
+import { enunciadoGuardado } from "../../bloques/partes";
 import { CAPACIDAD_DE_RESUMENES } from "../../modelo/capacidadDeTipos";
+import { esEnunciado } from "../../modelo/rotulos";
 import { CATALOGO_DE_RESUMENES, resumenDe } from "../../modelo/catalogo";
 import { BRECHA_GRUPOS, EXTREMOS_N, PANORAMA_REFERENCIA, type Bloque, type Filtro, type ObjetoLibre, type TipoBloque, type VariableDeFuente } from "../../modelo/tipos";
 import { bloqueQueComparaPor, preguntasConCategorias, segmentoPosible, TIPO_ANTES_DEL_CRUCE, TIPOS_QUE_PASAN_A_CRUCE } from "../inspector/modeloInspector";
@@ -220,9 +222,26 @@ function conEnunciados(aspecto: ObjetoLibre, nuevos: Readonly<Record<string, str
   return Object.keys(limpios).length ? { ...aspecto, enunciados: { ...base, ...limpios } } : aspecto;
 }
 
+const normal = (t: string) => t.replace(/\s+/g, " ").trim();
+
+/**
+ * ¿El título del bloque es el de partida, el enunciado de una de sus preguntas que puso el editor? El que coincide con el
+ * enunciado que el bloque guardó (`aspecto.enunciados`) o, en un bloque que no lo guardó, uno con forma de enunciado: la
+ * regla de `BloqueMarco` (`tituloCompletoDelBloque`). Un título escrito por el analista no lo es.
+ */
+function tituloDePartida(b: Pick<Bloque, "consulta" | "aspecto">): boolean {
+  const titulo = typeof b.aspecto.titulo === "string" ? normal(b.aspecto.titulo) : "";
+  if (!titulo) return false;
+  return (b.consulta?.variables ?? []).some((v) => {
+    const guardado = enunciadoGuardado(b as Bloque, v);
+    return guardado == null ? esEnunciado(titulo) : normal(guardado) === titulo;
+  });
+}
+
 /**
  * El bloque con el gráfico de resumen elegido: su tipo, su consulta y su aspecto. Conserva la pregunta, el título y
- * los textos. Quien lo aplica acomoda la rejilla (`reemplazarBloque`).
+ * los textos; la cobertura deja las preguntas y, con ellas, el título de partida (el que el analista escribió queda).
+ * Quien lo aplica acomoda la rejilla (`reemplazarBloque`).
  */
 export function bloqueConResumen(b: Pick<Bloque, "tipo" | "consulta" | "aspecto">, e: EleccionDeResumen): Pick<Bloque, "tipo" | "consulta" | "aspecto"> {
   const c = b.consulta;
@@ -264,10 +283,11 @@ export function bloqueConResumen(b: Pick<Bloque, "tipo" | "consulta" | "aspecto"
   if (e.clave === "cobertura") {
     const entrada = CATALOGO_DE_RESUMENES.cobertura;
     const { comparar_bases: _cb, ...sinBases } = limpia;
+    const { titulo: _t, ...sinTitulo } = aspectoLimpio;
     return {
       tipo: entrada.tipo,
       consulta: { ...sinBases, medida: entrada.medida, variables: [], cruce: null, filtro: null, items: [], comparar_total: false, cobertura: true },
-      aspecto: aspectoLimpio,
+      aspecto: tituloDePartida(b) ? sinTitulo : aspectoLimpio,
     };
   }
   if (e.clave === "panorama" || e.clave === "fortalezas") {

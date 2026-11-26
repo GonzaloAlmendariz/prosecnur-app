@@ -30,7 +30,7 @@ import { useMedidaDeLaCaja } from "../comparado/reparto/medida";
 import { repartoVisto, type Reparto } from "../comparado/reparto/reparto";
 import { resultadoSinCifra } from "../comparado/sinCifra";
 import { tonoSegmento } from "../Cruce";
-import { EstadoSinCifra, EstadoVacio, GuionSinCifra } from "../estados";
+import { EstadoPorCompletar, EstadoSinCifra, EstadoVacio, GuionSinCifra } from "../estados";
 import { baseDePartes, conEtiquetaDe, nombreDePregunta } from "../partes";
 import { TablaEquivalente } from "../Tabla";
 import { armarBrecha, causaDeFila, conTotal, sentidoCorto, textoDePorcentaje, textoDePuntos, type BrechaParaDibujar } from "./brecha";
@@ -123,6 +123,7 @@ export function BrechaEntreGrupos({ bloque, carga, contexto, reparto }: BrechaEn
               <EstadoVacio titulo="Sin diferencia entre grupos" detalle="Estas cifras no traen la diferencia entre grupos: vuelve a publicar el tablero." />
             );
           if (d.tipo === "no_calculada") return <EstadoVacio titulo={d.causa} />;
+          if (d.tipo === "sin_indicador") return <EstadoPorCompletar titulo="Sin indicador" instruccion="Elige en el panel el indicador que se compara." modo={contexto.modo} />;
           if (!d.filas.length) return <EstadoVacio titulo="Sin filas para comparar" />;
           return <DibujoDeLaBrecha d={d} contexto={contexto} segmento={bloque.consulta?.cruce ?? null} reparto={reparto ?? null} />;
         },

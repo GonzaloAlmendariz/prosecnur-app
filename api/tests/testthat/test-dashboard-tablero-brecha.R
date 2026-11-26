@@ -206,6 +206,18 @@ test_that("con un grupo de menos de 5 casos la fila va sin diferencia, también 
   expect_true(is.na(fila$puntos))
   aviso <- Find(function(a) identical(a$codigo, "brecha_base_pequena_grupo"), res$avisos)
   expect_match(aviso$mensaje, "un grupo tiene menos de 5 casos")
+  # El aviso nombra el grupo chico y el umbral, para que el pie diga por qué la columna va sin diferencia. Por otro
+  # camino: el rótulo del grupo cuya celda tiene menos de 5 casos.
+  chicas <- Filter(function(c) identical(c$codigo, "favorable") && as.numeric(c$denominador) < 5, res$grupos)
+  expect_identical(unlist(aviso$etiquetas), unique(vapply(chicas, `[[`, "", "segmento_etiqueta")))
+  expect_equal(aviso$umbral, 5)
+  # Con varias preguntas, una vez por bloque y con el mismo grupo.
+  vars <- list("A1_leg", "A3_int", "A4_eco", "A7_trust")
+  varias <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = vars, cruce = "E2_sex", brecha = TRUE),
+                                       agrupaciones = do.call(.tb_favorable, vars))
+  av <- Filter(function(a) identical(a$codigo, "brecha_base_pequena_grupo"), varias$avisos)
+  expect_length(av, 1L)
+  expect_identical(unlist(av[[1]]$etiquetas), unlist(aviso$etiquetas))
 })
 
 test_that("con el grupo más chico de 5 a 29 casos la diferencia se publica como grupo chico, con su aviso", {
@@ -220,6 +232,11 @@ test_that("con el grupo más chico de 5 a 29 casos la diferencia se publica como
   expect_identical(x$estado, "publicable")
   av <- .tablero_brecha_avisos_grupo(list(list(estado = "grupo_chico"), list(estado = "grupo_chico")), TABLERO_MINIMO_DEFECTO)
   expect_identical(av[[1]]$mensaje, "En 2 filas un grupo tiene menos de 30 casos: su diferencia va con trama.")
+  expect_equal(av[[1]]$umbral, 30)
+  # Los grupos chicos de las celdas: los de menos de 5 para la fila sin diferencia, los de 5 a 29 para la trama.
+  celdas <- list(celda("a", 0.5, 400), celda("b", 0.3, 4), celda("c", 0.2, 12))
+  expect_identical(.tablero_brecha_grupos_bajo(celdas, 5), "b")
+  expect_identical(.tablero_brecha_grupos_bajo(celdas, 30), c("b", "c"))
 })
 
 # --- Varias preguntas --------------------------------------------------------------------------------------

@@ -385,7 +385,7 @@ export function GrupoDatos(props: GrupoDatosProps) {
         )}
         <Estantes bloque={bloque} tablero={tablero} fuente={fuente} contexto={contexto} />
         <DatosDelResumen bloque={bloque} tablero={tablero} fuente={fuente} />
-        <LineaPorNivel bloque={bloque} tablero={tablero} fuente={fuente} filtroDePagina={contexto.filtroDePagina ?? null} />
+        <LineaPorNivel bloque={bloque} tablero={tablero} fuente={fuente} filtroDePagina={contexto.filtroDePagina ?? null} resultado={props.carga.estado === "listo" ? props.carga.resultado : null} />
         {pagina ? <CasillaDeBase bloque={bloque} tablero={tablero} pagina={pagina} /> : null}
       </div>
       <TipoDeGrafico

@@ -329,18 +329,34 @@ TABLERO_BRECHA_DECIMALES <- 1L
 
 # Avisos de las filas con un grupo chico, una vez por resultado (cabecera, "estado"). Cuántas filas va en `opciones`:
 # "filas" solo viaja al paquete como `brecha.filas` (dashboard_tablero_paquete.R).
-.tablero_brecha_avisos_grupo <- function(filas, minimo) {
+# `chicos`: los rótulos de los grupos con menos de `suprimir` casos (`suprimir`) y con menos de `insuficiente`
+# (`insuficiente`) en alguna celda del bloque (`.tablero_brecha_grupos_bajo`). Cada aviso lleva los suyos en
+# `etiquetas` y su umbral en `umbral`, para que el pie diga qué grupo deja la fila sin diferencia.
+.tablero_brecha_avisos_grupo <- function(filas, minimo, chicos = list()) {
   estados <- vapply(filas, function(f) as.character(f$estado), character(1))
   avisos <- list()
   k <- sum(estados == "base_pequena_grupo")
   if (k) avisos[[length(avisos) + 1L]] <- list(codigo = "brecha_base_pequena_grupo", opciones = k,
     mensaje = sprintf("En %d %s un grupo tiene menos de %d casos: %s sin diferencia.", k, if (k == 1L) "fila" else "filas",
-                      minimo$suprimir, if (k == 1L) "va" else "van"))
+                      minimo$suprimir, if (k == 1L) "va" else "van"),
+    etiquetas = as.list(unique(as.character(chicos$suprimir))), umbral = minimo$suprimir)
   k <- sum(estados == "grupo_chico")
   if (k) avisos[[length(avisos) + 1L]] <- list(codigo = "brecha_grupo_chico", opciones = k,
     mensaje = sprintf("En %d %s un grupo tiene menos de %d casos: su diferencia va con trama.", k,
-                      if (k == 1L) "fila" else "filas", minimo$insuficiente))
+                      if (k == 1L) "fila" else "filas", minimo$insuficiente),
+    etiquetas = as.list(unique(setdiff(as.character(chicos$insuficiente), as.character(chicos$suprimir)))),
+    umbral = minimo$insuficiente)
   avisos
+}
+
+# Rótulos de los grupos (columnas del cruce) con alguna celda de menos de `umbral` casos (su `denominador`), en el orden
+# de las celdas. Sin denominador no se cuenta.
+.tablero_brecha_grupos_bajo <- function(celdas, umbral) {
+  chicas <- Filter(function(c) {
+    b <- suppressWarnings(as.numeric(c$denominador %||% NA_real_))
+    length(b) == 1L && !is.na(b) && b < umbral && !is.null(c$segmento_etiqueta)
+  }, celdas)
+  unique(vapply(chicas, function(c) as.character(c$segmento_etiqueta), character(1)))
 }
 
 #' Agrega la brecha a un resultado resuelto, si la consulta la pide
@@ -353,8 +369,12 @@ TABLERO_BRECHA_DECIMALES <- 1L
   if (!isTRUE(consulta$brecha)) return(res)
   minimo <- .tablero_minimo_normalizar(minimo)
   fuera_total <- 0L
+  chicos <- list(suprimir = character(0), insuficiente = character(0))
   una <- function(r) {
     if (!identical(r$medida, "cruce")) return(r)
+    celdas <- c(r$celdas %||% list(), r$grupos %||% list())
+    chicos$suprimir <<- unique(c(chicos$suprimir, .tablero_brecha_grupos_bajo(celdas, minimo$suprimir)))
+    chicos$insuficiente <<- unique(c(chicos$insuficiente, .tablero_brecha_grupos_bajo(celdas, minimo$insuficiente)))
     b <- .tablero_brecha_de_cruce(fuente, r, consulta$cruce, minimo)
     filas <- .tablero_brecha_totales(fuente, r, b$brecha$filas, consulta$cruce, minimo)
     fuera <- attr(filas, "fuera_de_lista") %||% 0L
@@ -368,7 +388,7 @@ TABLERO_BRECHA_DECIMALES <- 1L
   }
   if (is.null(res$partes)) {
     res <- una(res)
-    res$avisos <- c(res$avisos, .tablero_brecha_avisos_grupo(res$brecha$filas %||% list(), minimo),
+    res$avisos <- c(res$avisos, .tablero_brecha_avisos_grupo(res$brecha$filas %||% list(), minimo, chicos),
                     if (fuera_total > 0L) list(.tablero_aviso_codigos_fuera(fuera_total)))
     return(res)
   }
@@ -376,7 +396,7 @@ TABLERO_BRECHA_DECIMALES <- 1L
   res$brecha <- list(orden = .tablero_brecha_orden(res$partes))
   filas <- unlist(lapply(res$partes, function(p) p$resultado$brecha$filas %||% list()), recursive = FALSE)
   # Una vez por bloque, con las de todas sus preguntas.
-  res$avisos <- c(res$avisos, .tablero_brecha_avisos_grupo(filas, minimo),
+  res$avisos <- c(res$avisos, .tablero_brecha_avisos_grupo(filas, minimo, chicos),
                   if (fuera_total > 0L) list(.tablero_aviso_codigos_fuera(fuera_total)))
   res
 }

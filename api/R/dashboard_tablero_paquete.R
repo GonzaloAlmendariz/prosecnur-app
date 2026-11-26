@@ -180,9 +180,11 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   "username", "start", "end", "today", "datos_base", "filas", "data", "respuestas"
 )
 
-# Claves prohibidas que viajan solo debajo de un padre del resultado: "filas" son las de la brecha
-# (dashboard_tablero_brecha.R, `brecha.filas`). En cualquier otro lugar siguen prohibidas.
-.TABLERO_PAQUETE_PERMITIDAS_BAJO <- c(filas = "brecha")
+# Claves que viajan solo debajo de su ruta de padres en el resultado (los últimos nombres que la contienen, sin contar
+# los arreglos). "filas" son las de la brecha (dashboard_tablero_brecha.R, `brecha.filas`) y "claves", el orden de las
+# preguntas de cada fila en una brecha de varias preguntas (`brecha.orden[].claves`, `.tablero_brecha_orden`). En
+# cualquier otro lugar "filas" sigue prohibida y "claves" no está en la lista.
+.TABLERO_PAQUETE_PERMITIDAS_BAJO <- list(filas = "brecha", claves = c("brecha", "orden"))
 
 # --- Datos personales ------------------------------------------------------------------
 
@@ -673,9 +675,10 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 
 # `libre`: dentro de un contenedor libre (todo nivel). `niveles`: cuántos
 # niveles de claves del estudio quedan abiertos debajo de un contenedor de claves.
-# `padre`: la clave que contiene a `x` (`.TABLERO_PAQUETE_PERMITIDAS_BAJO`). `bloque`: el id del bloque cuyo resultado
-# se recorre (un elemento `{bloque, resultado}` de un archivo de datos), para que el error lo nombre (`nombrar`).
-.tablero_paquete_claves_json <- function(x, ruta, libre = FALSE, niveles = 0L, padre = NA_character_,
+# `padres`: los nombres que contienen a `x`, del más externo al más cercano (`.TABLERO_PAQUETE_PERMITIDAS_BAJO`).
+# `bloque`: el id del bloque cuyo resultado se recorre (un elemento `{bloque, resultado}` de un archivo de datos), para
+# que el error lo nombre (`nombrar`).
+.tablero_paquete_claves_json <- function(x, ruta, libre = FALSE, niveles = 0L, padres = character(0),
                                          bloque = NA_character_, nombrar = NULL) {
   if (!is.list(x)) return(invisible(TRUE))
   nms <- names(x)
@@ -683,10 +686,11 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     if (is.na(bloque) && "resultado" %in% nms && is.character(x$bloque) && length(x$bloque) == 1L) bloque <- x$bloque
     for (k in nms) {
       abierta <- libre || niveles > 0L
-      bajo_su_padre <- k %in% names(.TABLERO_PAQUETE_PERMITIDAS_BAJO) &&
-        identical(padre, unname(.TABLERO_PAQUETE_PERMITIDAS_BAJO[[k]]))
+      bajo <- .TABLERO_PAQUETE_PERMITIDAS_BAJO[[k]]
+      bajo_su_padre <- !is.null(bajo) && length(padres) >= length(bajo) &&
+        identical(utils::tail(padres, length(bajo)), bajo)
       prohibida <- k %in% TABLERO_PAQUETE_CLAVES_PROHIBIDAS && !bajo_su_padre
-      if (prohibida || (!abierta && !k %in% TABLERO_PAQUETE_CLAVES)) {
+      if (prohibida || (!abierta && !bajo_su_padre && !k %in% TABLERO_PAQUETE_CLAVES)) {
         .tablero_paquete_error_clave(k, ruta, bloque, nombrar)
       }
       hijo_niveles <- if (niveles > 0L) niveles - 1L
@@ -694,10 +698,11 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
                         .TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES[[k]]
                       else 0L
       hijo_libre <- libre || (niveles == 0L && k %in% .TABLERO_PAQUETE_CONTENEDORES_LIBRES)
-      .tablero_paquete_claves_json(x[[k]], ruta, hijo_libre, hijo_niveles, padre = k, bloque = bloque, nombrar = nombrar)
+      .tablero_paquete_claves_json(x[[k]], ruta, hijo_libre, hijo_niveles, padres = c(padres, k), bloque = bloque,
+                                   nombrar = nombrar)
     }
   } else {
-    for (el in x) .tablero_paquete_claves_json(el, ruta, libre, niveles, padre = padre, bloque = bloque, nombrar = nombrar)
+    for (el in x) .tablero_paquete_claves_json(el, ruta, libre, niveles, padres = padres, bloque = bloque, nombrar = nombrar)
   }
   invisible(TRUE)
 }

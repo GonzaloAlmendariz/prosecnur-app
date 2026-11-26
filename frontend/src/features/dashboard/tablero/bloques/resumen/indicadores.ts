@@ -111,6 +111,38 @@ export const textoDeIndicador = (v: number | null): string | null => (v === null
 /** La referencia escrita sin decimales de más: 60 da "60 %". */
 export const textoDeReferencia = (v: number): string => `${Number.isInteger(v) ? String(v) : formatoDecimal(v, 1)}${ESPACIO_PORCENTAJE}%`;
 
+/** El rótulo de un punto del panorama al señalarlo, y hacia dónde se abre. */
+export type RotuloDelPunto = {
+  /** La pregunta sin su punto final: la cifra va después de los dos puntos. Es lo que se acorta si no cabe. */
+  pregunta: string;
+  /** La cifra escrita, que se ve siempre. */
+  cifra: string;
+  lado: "izquierda" | "derecha";
+  /** Espacio libre de ese lado, en porcentaje del ancho de la franja: hasta el borde o, si la mediana está de ese lado, hasta ella. */
+  espacio: number;
+};
+
+const unDecimal = (x: number): number => Math.round(x * 10) / 10;
+
+/**
+ * El rótulo de un punto (`.tb-panorama-punto-rot`): se abre hacia el lado libre, el de más espacio sin cruzar la mediana
+ * de su fila. Con el mismo espacio a los dos lados, el que no tiene la mediana. Geometría del dibujo, no una cifra.
+ */
+export function rotuloDelPunto(etiqueta: string, valor: number, mediana: number | null): RotuloDelPunto {
+  const v = Math.max(0, Math.min(100, valor));
+  const medianaIzq = mediana !== null && mediana < v;
+  const medianaDer = mediana !== null && mediana > v;
+  const izquierda = medianaIzq && mediana !== null ? v - mediana : v;
+  const derecha = medianaDer && mediana !== null ? mediana - v : 100 - v;
+  const lado = izquierda === derecha ? (medianaIzq ? "derecha" : "izquierda") : izquierda > derecha ? "izquierda" : "derecha";
+  return {
+    pregunta: etiqueta.trim().replace(/[\s.:;,]+$/, ""),
+    cifra: textoDeIndicador(valor) ?? "",
+    lado,
+    espacio: unDecimal(lado === "izquierda" ? izquierda : derecha),
+  };
+}
+
 /** "3 de 12": las preguntas bajo la referencia sobre las que tienen valor. */
 export const textoDeBajo = (bajo: number | null, preguntas: number): string | null => (bajo === null || preguntas === 0 ? null : `${bajo} de ${preguntas}`);
 

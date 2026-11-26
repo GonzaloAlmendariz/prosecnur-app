@@ -257,18 +257,22 @@
   opacity: 0.92;
 }
 .tb-panorama-punto:hover { z-index: 3; }
-/* El nombre de la pregunta al señalar el punto: arriba de él, en una sola línea, sin cortar el dibujo. */
+/* El nombre de la pregunta al señalar el punto: a su altura, hacia el lado libre (`rotuloDelPunto`, sin cruzar la
+   mediana) y en una sola línea. Su ancho no pasa del espacio de ese lado (`--tb-rot-espacio`, en % de la franja, que es
+   el contenedor): si no cabe se acorta la pregunta y la cifra se ve siempre. */
+.tb-panorama-franja { container-type: inline-size; }
 .tb-panorama-punto-rot {
   position: absolute;
-  bottom: calc(100% + 6px);
-  left: 50%;
+  top: 50%;
   display: none;
-  max-width: 22em;
+  grid-template-columns: minmax(0, max-content) max-content;
+  /* El punto mide 0.72 em: sin un ancho propio el rótulo se encogería a su cifra. */
+  width: max-content;
+  min-width: min-content;
+  max-width: calc(var(--tb-rot-espacio, 50) * 1cqw - 0.36em - 6px);
   padding: 3px 8px;
   border-radius: 6px;
-  transform: translateX(-50%);
-  overflow: hidden;
-  text-overflow: ellipsis;
+  transform: translateY(-50%);
   white-space: nowrap;
   font-size: var(--pulso-type-caption-size);
   font-style: normal;
@@ -279,7 +283,11 @@
   box-shadow: 0 0 0 1px var(--tb-borde), var(--pulso-shadow-low);
   pointer-events: none;
 }
-.tb-panorama-punto:hover > .tb-panorama-punto-rot { display: block; }
+.tb-panorama-punto-rot[data-lado="derecha"] { left: calc(100% + 6px); }
+.tb-panorama-punto-rot[data-lado="izquierda"] { right: calc(100% + 6px); }
+.tb-panorama-punto-preg { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.tb-panorama-punto-cifra { font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; }
+.tb-panorama-punto:hover > .tb-panorama-punto-rot { display: grid; }
 .tb-panorama-punto.is-chica {
   background-color: var(--tb-superficie);
   border: 1.5px dashed var(--tb-barra);
@@ -332,7 +340,11 @@
 .tb-lnivel.is-angosto .tb-lnivel-total { grid-template-columns: minmax(0, 1fr) minmax(4.2em, max-content); row-gap: 2px; }
 .tb-lnivel.is-angosto .tb-lnivel-total-rot { grid-column: 1 / -1; }
 .tb-lnivel.is-angosto .tb-lnivel-total-fila { row-gap: 2px; margin-bottom: 4px; }
-.tb-lnivel-lineas { flex: 1 1 220px; justify-content: flex-start; }
+/* Las líneas toman el alto que deja el total y ceden lo que falta: el dibujo se encoge (hasta 80 px) y el eje con sus
+   nombres y sus bases queda entero dentro del bloque. `.tb-lineas` de `bloques.css` no se encoge y va después en la
+   cascada: por eso el selector lleva el padre. */
+.tb-lnivel > .tb-lnivel-lineas { flex: 1 1 0; min-height: auto; justify-content: flex-start; }
+.tb-lnivel-lineas > .tb-lineas-plot { flex: 1 1 0; min-height: 80px; }
 /* Un punto de un nivel con pocos casos: anillo punteado, como el punto chico del panorama. */
 .tb-lineas-punto.is-chica { border-style: dashed; }
 
