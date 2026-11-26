@@ -934,6 +934,12 @@ TABLERO_TOPE_VARIABLES <- 2L
       codigo = "sin_configuracion_de_cruces",
       mensaje = "Cruces no tiene variables de cruce configuradas para esta base: el cruce se calcula sin exclusiones de categorías.")
   }
+  # Cruces deja fuera las respuestas con un código que no está en la lista y Frecuencias las cuenta: se avisa
+  # cuántas son, sin cambiar la cifra (decisión del 2026-11-25; dashboard_tablero_brecha.R).
+  if (!isTRUE(tb$sin_datos)) {
+    fuera <- .tablero_codigos_fuera_de_lista(tdata, var, as.character(tb$codes_row), multiple)
+    if (fuera > 0L) avisos[[length(avisos) + 1L]] <- .tablero_aviso_codigos_fuera(fuera)
+  }
   out <- list(base = base, avisos = avisos, celdas = list(), multiple = multiple, orden = fc$orden,
               cuenta = .tablero_cruce_cuenta(tb, segmento, fc, g, tdata))   # dashboard_tablero_cruce_otra_base.R
   if (isTRUE(tb$sin_datos)) return(out)

@@ -150,3 +150,12 @@ test_that("la consulta se valida y sin series toma la primera agrupación declar
     expect_identical(e$code, "E_TABLERO_CONSULTA")
   }
 })
+
+test_that("la línea por nivel avisa una sola vez las respuestas con un código fuera de la lista (acnur_acg, 98 sin rótulo)", {
+  sid <- .tl_abrir()
+  fuente <- .tl_con_98(.tl_fuente(sid, "aviso"))
+  res <- .tablero_resolver_consulta(fuente, .tl_consulta(), agrupaciones = .tl_favorable())
+  avisos <- Filter(function(a) identical(a$codigo, "codigos_fuera_de_lista"), res$avisos)
+  expect_length(avisos, 1L)
+  expect_gt(avisos[[1]]$casos, 0L)
+})

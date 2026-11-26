@@ -232,7 +232,9 @@ TABLERO_LINEAS_NIVEL_DECIMALES <- 1L
                         if (length(sin) == 1L) "se dibuja" else "se dibujan"))
   }
   # En modo estricto `res$celdas` ya llega sin cifras chicas; en modo aviso, los niveles chicos se avisan aquí.
-  res$avisos <- c(res$avisos, .tablero_lineas_nivel_avisos(niveles, minimo, estricta))
+  # El cruce ya trae su aviso de códigos fuera de la lista: se deja uno solo, el de esta función.
+  res$avisos <- c(Filter(function(a) !identical(a$codigo, "codigos_fuera_de_lista"), res$avisos),
+                  .tablero_lineas_nivel_avisos(niveles, minimo, estricta))
   fuera <- tot$fuera_de_lista %||% 0L
   if (fuera > 0L) res$avisos[[length(res$avisos) + 1L]] <- .tablero_aviso_codigos_fuera(fuera)   # dashboard_tablero_brecha.R
   res

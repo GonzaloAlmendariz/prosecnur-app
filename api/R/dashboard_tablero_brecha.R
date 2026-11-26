@@ -349,7 +349,8 @@ TABLERO_BRECHA_DECIMALES <- 1L
     b$brecha$filas <- filas
     r$brecha <- b$brecha
     fuera_total <<- fuera_total + as.integer(fuera)
-    r$avisos <- c(r$avisos, b$avisos)
+    # El cruce ya avisa sus códigos fuera de la lista; la brecha publica uno solo por bloque, con todas sus preguntas.
+    r$avisos <- c(Filter(function(a) !identical(a$codigo, "codigos_fuera_de_lista"), r$avisos), b$avisos)
     r
   }
   if (is.null(res$partes)) {

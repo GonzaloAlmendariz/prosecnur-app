@@ -320,3 +320,18 @@ test_that("las respuestas con un código fuera de la lista se avisan: no entran 
   expect_null(Find(function(a) identical(a$codigo, "codigos_fuera_de_lista"), limpio$avisos))
   expect_identical(.tablero_aviso_codigos_fuera(1L)$mensaje, "1 respuesta con un código fuera de la lista no entra en estas cifras.")
 })
+
+test_that("el cruce comparado avisa una vez las respuestas con un código fuera de la lista, y la brecha no lo repite", {
+  sid <- .tb_abrir()
+  fuente <- .tb_con_98(.tb_fuente(sid))
+  res <- .tablero_resolver_consulta(fuente, list(medida = "cruce", variables = list("A7_trust"), cruce = "E5_unhcr"))
+  avisos <- Filter(function(a) identical(a$codigo, "codigos_fuera_de_lista"), c(res$avisos, unlist(lapply(res$partes, `[[`, "avisos"), recursive = FALSE)))
+  expect_length(avisos, 1L)
+  expect_gt(avisos[[1]]$casos, 0L)
+  limpio <- .tablero_resolver_consulta(.tb_fuente(sid), list(medida = "cruce", variables = list("A7_trust"), cruce = "E5_unhcr"))
+  expect_length(Filter(function(a) identical(a$codigo, "codigos_fuera_de_lista"), c(limpio$avisos, unlist(lapply(limpio$partes, `[[`, "avisos"), recursive = FALSE))), 0L)
+  br <- .tablero_resolver_consulta(fuente, list(medida = "frecuencia", variables = list("A7_trust"), cruce = "E5_unhcr", brecha = TRUE),
+                                   agrupaciones = .tb_favorable("A7_trust"))
+  todos <- c(br$avisos, unlist(lapply(br$partes, function(p) p$resultado$avisos), recursive = FALSE))
+  expect_length(Filter(function(a) identical(a$codigo, "codigos_fuera_de_lista"), todos), 1L)
+})
