@@ -7,7 +7,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { Escena } from "../modelo/tipos";
-import { DURACION_DE_SALIDA_DEL_TEXTO_MS, entradaDentroDeLaZona, adelantoDelDisparo, cajaDeLayout, CURVA_DE_VUELO, DURACION_DE_FUNDIDO_MS, DURACION_DE_SALIDA_MS, DURACION_DE_VUELO_MS, ESCALON_POR_PARTES_MS, ladoDeEntrada, llegadaEntre, RETRASO_DE_ENTRADA_MS, retrasoPorCruce, TOPE_DEL_ADELANTO_MS, volar } from "./vuelo";
+import { DURACION_DE_SALIDA_DEL_TEXTO_MS, entradaDentroDeLaZona, adelantoDelDisparo, cajaDeLayout, CURVA_DE_VUELO, DURACION_DE_FUNDIDO_MS, DURACION_DE_SALIDA_MS, DURACION_DE_VUELO_MS, ESCALON_POR_PARTES_MS, ladoDeEntrada, llegadaEntre, pasanSobreLoQueSale, RETRASO_DE_ENTRADA_MS, retrasoPorCruce, textosDe, TOPE_DEL_ADELANTO_MS, volar } from "./vuelo";
 
 const escena = (id: string, cambios: Partial<Escena> = {}): Escena => ({
   id,
@@ -247,5 +247,38 @@ describe("la entrada no pasa por el pie", () => {
     expect(entradaDentroDeLaZona([0, 56], { x: 0, y: 200, w: 500, h: 220 }, 640)).toEqual([0, 56]);
     expect(entradaDentroDeLaZona([0, 56], { x: 0, y: 420, w: 500, h: 220 }, 640)).toEqual([0, 0]);
     expect(entradaDentroDeLaZona([72, 0], { x: 0, y: 420, w: 500, h: 220 }, 640)).toEqual([72, 0]);
+  });
+});
+
+describe("los textos del que vuela no se montan sobre lo que sale", () => {
+  // De dos gráficos a uno solo: la dona crece de la mitad izquierda a la zona entera y las barras de la derecha salen.
+  const dona = { desde: { x: 72, y: 196, w: 520, h: 400 }, hasta: { x: 72, y: 196, w: 1136, h: 400 } };
+  const barras = { x: 640, y: 196, w: 520, h: 400 };
+
+  it("pasa sobre el lugar de las barras que salen; una ficha de la repisa o un lugar lejano, no", () => {
+    expect(pasanSobreLoQueSale(new Map([["u~dona", dona]]), [barras])).toEqual(new Set(["u~dona"]));
+    expect(pasanSobreLoQueSale(new Map([["u~dona", dona]]), [])).toEqual(new Set());
+    expect(pasanSobreLoQueSale(new Map([["u~dona", { desde: dona.desde, hasta: dona.desde }]]), [barras])).toEqual(new Set());
+  });
+
+  it("los textos son los que escriben su texto, sin repetir uno dentro de otro; las marcas no", () => {
+    const raiz = document.createElement("div");
+    raiz.innerHTML = '<ul><li><i></i><span class="rot">Hombre</span><b>49.9 %</b></li></ul><svg><circle></circle></svg><p>Base: <b>1,283</b></p>';
+    const t = textosDe(raiz).map((e) => e.className || e.tagName);
+    expect(t).toEqual(["rot", "B", "P"]);
+  });
+
+  it("al volar, los textos de la dona se funden y las barras que salen no tienen texto encima", () => {
+    const raiz = escenario([{ clave: "u~dona", l: 72, t: 196, w: 1136, h: 400 }]);
+    const ley = document.createElement("span");
+    ley.textContent = "Hombre";
+    raiz.firstElementChild?.appendChild(ley);
+    volar({ raiz, antes: new Map([["u~dona", dona.desde], ["u~barras", barras]]), llegada: "viaje", porPartes: false, entradaDe: () => [0, 28] });
+    // El vuelo de la caja y el fundido de su texto.
+    expect(animate).toHaveBeenCalledTimes(2);
+    const [cuadros] = animate.mock.calls[1] as [Keyframe[]];
+    expect(cuadros.map((c) => c.opacity)).toEqual([1, 0, 0, 1]);
+    // Se va enseguida: desde el primer cuadro el texto que llega quedaba sobre lo que sale.
+    expect(cuadros[1].offset).toBeLessThanOrEqual(0.1);
   });
 });

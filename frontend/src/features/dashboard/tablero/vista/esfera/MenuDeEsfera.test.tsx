@@ -141,12 +141,39 @@ describe("menú de esfera", () => {
     const p = puntos.find((q) => (colocarOAgrupar({ centro: q, items: muchas, caja, obstaculos: obst, ancho, ...medidas(caja.w) })?.visibles ?? 12) < 12);
     expect(p).toBeDefined();
     if (!p) return;
+    // Donde no entran alrededor, van todas en una lista junto a la esfera, en un lugar limpio.
     act(() => root.render(<MenuDeEsfera apertura={{ ...APERTURA, ...p, caja, obstaculos: obst }} acciones={muchas} movimientoReducido alCerrar={vi.fn()} />));
+    expect(host.querySelector(".tb-esf")?.classList.contains("is-lista")).toBe(true);
+    expect(items().map((b) => b.dataset.esf)).toEqual(muchas.map((a) => a.id));
+    // En una sala baja no caben ni en lista: las últimas pasan a "Más", que abre el resto en el mismo sitio.
+    const baja = { x: 0, y: 0, w: 1000, h: 260 };
+    const tapan: Obstaculo[] = [{ x: 0, y: 0, w: 1000, h: 30, tipo: "control" }];
+    act(() => root.render(<MenuDeEsfera key="baja" apertura={{ ...APERTURA, x: 500, y: 150, caja: baja, obstaculos: tapan }} acciones={muchas} movimientoReducido alCerrar={vi.fn()} />));
     const vistas = items().map((b) => b.dataset.esf);
     expect(vistas.length).toBeLessThan(12);
     expect(vistas[vistas.length - 1]).toBe("mas");
     act(() => items()[items().length - 1].click());
-    expect(items().map((b) => b.dataset.esf)).toEqual(muchas.slice(vistas.length - 1).map((a) => a.id));
+    // "Más" sigue desde la primera que no se veía, en el mismo sitio.
+    const resto = items().map((b) => b.dataset.esf);
+    expect(resto[0]).toBe(muchas[vistas.length - 1].id);
+    expect(resto.filter((x) => x !== "mas")).toEqual(muchas.slice(vistas.length - 1, vistas.length - 1 + resto.filter((x) => x !== "mas").length).map((a) => a.id));
+  });
+
+  it("al abrir, el foco va a la primera que se puede: una apagada no dice su causa encima de las demás", () => {
+    pintar([
+      { id: "a", rotulo: "Distrito", icono: "grafico", causa: "Para comparar quita un filtro" },
+      { id: "b", rotulo: "Nivel educativo", icono: "grafico", hacer: () => undefined },
+    ]);
+    expect(document.activeElement?.getAttribute("data-esf")).toBe("b");
+    expect(host.querySelector(".tb-esf-causa")).toBeNull();
+  });
+
+  it("el nombre de cada herramienta va en una línea y el botón lo dice entero", () => {
+    const larga = "¿Cuál describe mejor su situación laboral actual y la de su hogar en este momento?";
+    pintar([{ id: "a", rotulo: larga, icono: "grafico", hacer: () => undefined }, { id: "b", rotulo: "Distrito", icono: "grafico", hacer: () => undefined }]);
+    const b = items()[0];
+    expect(b.getAttribute("aria-label")).toBe(larga);
+    expect(b.querySelectorAll(".tb-esf-nom > span")).toHaveLength(1);
   });
 
   it("una casilla se marca sin cerrar la esfera; al cambiar la versión, el nivel abierto se vuelve a leer en su sitio", () => {

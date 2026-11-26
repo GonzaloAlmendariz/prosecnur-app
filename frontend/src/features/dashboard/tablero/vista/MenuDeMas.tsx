@@ -9,7 +9,7 @@
  */
 
 import { useLayoutEffect, useRef, type KeyboardEvent } from "react";
-import type { Undo2 } from "../../../../vendor/lucide-react";
+import { Check, type Undo2 } from "../../../../vendor/lucide-react";
 import "./opcion/menu.css";
 
 export type AccionDeMas = {
@@ -97,6 +97,8 @@ export function MenuDeMas({ acciones = [], grupos, etiqueta = "Más", lugar = "t
                   {a.causa ? <span className="tb-sala-causa">{a.causa}</span> : null}
                 </span>
                 {a.tecla ? <kbd className="tb-sala-tecla">{a.tecla}</kbd> : null}
+                {/* Lo elegido se marca con un visto; su nombre queda en la tinta de siempre (no se lee como apagado). */}
+                {a.pulsada ? <Check size={15} aria-hidden="true" className="tb-sala-elegida" /> : null}
               </button>
             ))}
           </div>

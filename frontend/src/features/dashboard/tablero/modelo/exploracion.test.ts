@@ -338,3 +338,37 @@ describe("el reparto entre gráfico y tabla en el hilo", () => {
     expect(mismoPaso(comparando("tabla"), comparando())).toBe(false);
   });
 });
+
+describe("un solo gráfico es el paso inverso de dos gráficos", () => {
+  const A = con({ filtro: [MUJER] }, foco("u~a"));
+  it("con un gráfico traído al lado, vuelve al foco de antes sin sumar un paso", () => {
+    const traido = conTraido({ ...SIN_VIVO, filtro: [MUJER] }, "lab");
+    const dos: Paso = { disposicion: { tipo: "dos", a: "u~a", b: `u~${traido.traidos[0].id}` }, condiciones: traido, comparacion: null };
+    const h = varios(A, dos);
+    const uno = poner(h, { ...dos, disposicion: foco("u~a") });
+    expect(uno.cursor).toBe(1);
+    expect(mismoPaso(pasoActual(uno), A)).toBe(true);
+    // El hilo no repite el gráfico: "Sexo > Con situación laboral > Sexo" era el defecto.
+    expect(pasosDelHilo(uno, { grafico: (k) => k, pregunta: (v) => v, opcion: (_v, c) => c, grupo: () => null }).map((p) => p.texto)).toEqual(["sexo: 2"]);
+  });
+
+  it("con el mismo gráfico comparado, vuelve al foco sin la comparación del gemelo", () => {
+    const gemelo: Paso = { disposicion: { tipo: "gemelo", clave: "u~a" }, condiciones: { ...SIN_VIVO, filtro: [MUJER], comparar: "nivel" }, comparacion: null };
+    const uno = poner(varios(A, gemelo), { ...gemelo, disposicion: foco("u~a") });
+    expect(uno.cursor).toBe(1);
+    expect(mismoPaso(pasoActual(uno), A)).toBe(true);
+  });
+
+  it("si con los dos a la vista se cambió otra cosa, volver a uno es un paso nuevo", () => {
+    const dos: Paso = con({ filtro: [MUJER, { variable: "dis", codigo: "a" }] }, { tipo: "dos", a: "u~a", b: "u~b" });
+    const h = varios(A, con({ filtro: [MUJER] }, { tipo: "dos", a: "u~a", b: "u~b" }), dos);
+    const uno = poner(h, { ...dos, disposicion: foco("u~a") });
+    expect(uno.pasos).toHaveLength(h.pasos.length + 1);
+  });
+
+  it("en foco sobre el otro gráfico de los dos no es el inverso", () => {
+    const dos: Paso = con({ filtro: [MUJER] }, { tipo: "dos", a: "u~a", b: "u~b" });
+    const uno = poner(varios(A, dos), con({ filtro: [MUJER] }, foco("u~b")));
+    expect(uno.cursor).toBe(3);
+  });
+});

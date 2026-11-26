@@ -14,7 +14,6 @@ import type { Celda, Escena, Resultado, Tablero } from "../../modelo/tipos";
 import { CAUSA_NO_SE_COMPARA, CAUSA_SIN_PREGUNTA, condicionesDeLasFichas, modeloDeFichas, type FichaDeFoco } from "../fichas/modeloDeFichas";
 import { CAUSA_AL_MENOS_DOS, CAUSA_HASTA_DOCE, type EleccionDeForma, type OfertaDeForma } from "../fichas/modeloDeForma";
 import type { HechoDelMenu } from "../opcion/modeloDelMenu";
-import { CAUSA_GEMELO_SIN_PREGUNTA } from "../../modelo/exploracion";
 import {
   accionesDeLaEsfera,
   CAUSA_LADO_CON_TARJETA,
@@ -36,8 +35,13 @@ const escena = (id: string): Escena => ESCENAS_VIVAS.find((e) => e.id === id) as
 const FOCO_LAB: Disposicion = { tipo: "foco", clave: "u~b_lab" };
 const fichas = (condiciones: Condiciones = SIN_VIVO, disposicion: Disposicion = FOCO_LAB): FichaDeFoco[] =>
   modeloDeFichas({ ctx, escena: escena("s-vivienda"), vista: escenaDelPaso(ctx, escena("s-vivienda"), { ...PASO_DEL_GUION, condiciones, disposicion }, 1) });
+/** Las fichas en una escena de un solo gráfico ("s-laboral"). */
+const fichasSolo = (condiciones: Condiciones = SIN_VIVO): FichaDeFoco[] =>
+  modeloDeFichas({ ctx, escena: escena("s-laboral"), vista: escenaDelPaso(ctx, escena("s-laboral"), { ...PASO_DEL_GUION, condiciones, disposicion: FOCO_LAB }, 1) });
 const MUJER = { variable: "E_sex", codigo: "2" };
 const MAYOR = { resaltada: { bloque: "b_lab", variable: "L_sit", codigo: "1" }, etiqueta: "Empleo formal" };
+
+const entradaBase = (f: FichaDeFoco[]): EntradaDeAcciones => ({ nivel: "foco", fichas: f, hacer: () => undefined, forma: null, mayor: MAYOR, unSolo: null, escenaCompleta: () => undefined, guardar: null, clave: "u~b_lab", causaSinOrdenar: null });
 
 function armar(cambios: Partial<EntradaDeAcciones> = {}, condiciones: Condiciones = SIN_VIVO) {
   const hechos: HechoDelMenu[] = [];
@@ -82,7 +86,8 @@ describe("qué herramientas hay", () => {
   });
   it("lo demás va dentro de su grupo, en un orden que tampoco cambia", () => {
     const { l } = armar();
-    expect(idsDe(l, "comparar").slice(-2)).toEqual(["grupos", "gemelo"]);
+    expect(idsDe(l, "comparar").slice(-1)).toEqual(["grupos"]);
+    expect(idsDe(l, "dos")[0]).toBe("gemelo");
     expect(idsDe(l, "forma")).toEqual(["forma:otra", "reparto", "ordenar"]);
     expect(idsDe(l, "otras")).toEqual(["resaltar", "total", "diferencias", "guardar", "alTotal", "escena"]);
     expect((de(l, "otras").sub?.() ?? []).map((a) => a.rotulo)).toEqual(["Resaltar el mayor", "Frente al total", "Diferencias", "Guardar como escena", "Volver al total", "Escena completa"]);
@@ -94,7 +99,6 @@ describe("qué herramientas hay", () => {
     expect(dentro(l, "forma", "forma:otra").causa).toBe(CAUSA_SIN_COMPARACION_FORMA);
     expect(dentro(l, "forma", "reparto").causa).toBe(CAUSA_SIN_REPARTO);
     expect(dentro(l, "comparar", "grupos").causa).toBe(CAUSA_SIN_GRUPOS_QUE_ELEGIR);
-    expect(dentro(l, "comparar", "gemelo").causa).toBe(CAUSA_GEMELO_SIN_PREGUNTA);
     expect(dentro(l, "otras", "alTotal").causa).toBe(CAUSA_NADA_QUE_QUITAR);
     expect(dentro(l, "otras", "alTotal").hacer).toBeUndefined();
   });
@@ -220,18 +224,52 @@ describe("las herramientas nuevas del prototipo", () => {
     expect(dentro(apagado.l, "forma", "ordenar").causa).toBe("El orden es el de la escala.");
     expect(dentro(apagado.l, "forma", "ordenar").hacer).toBeUndefined();
   });
-  it("Comparar ofrece el mismo gráfico comparado; sin comparación, apagado con su causa; Dos gráficos trae los demás", () => {
+  it("Dos gráficos ofrece el mismo gráfico comparado, el otro de la escena y Traer un gráfico; Comparar ya no lo repite", () => {
     const sin = armar();
-    const gemelo = dentro(sin.l, "comparar", "gemelo");
-    expect([gemelo.rotulo, gemelo.causa]).toEqual(["Mismo gráfico comparado", CAUSA_GEMELO_SIN_PREGUNTA]);
-    // Dos gráficos: el otro de la escena y, aparte, Traer un gráfico.
-    expect((de(sin.l, "dos").sub?.() ?? []).map((a) => a.rotulo)).toEqual(["Vivienda", "Traer un gráfico"]);
+    expect(idsDe(sin.l, "comparar")).not.toContain("gemelo");
+    // Sin comparación en ningún lado, el gemelo compara por la primera pregunta que ofrece Comparar.
+    expect((de(sin.l, "dos").sub?.() ?? []).map((a) => a.rotulo)).toEqual(["Mismo gráfico comparado", "Vivienda", "Traer un gráfico"]);
+    dentro(sin.l, "dos", "gemelo").hacer?.();
+    const h0 = sin.hechos[0];
+    expect(h0?.tipo === "estado" ? [h0.disposicion, h0.estado.comparar !== null] : null).toEqual([{ tipo: "gemelo", clave: "u~b_lab" }, true]);
+    // Comparando, con la pregunta que se compara.
     const con = armar({}, conComparar(SIN_VIVO, "E_niv"));
-    const g = dentro(con.l, "comparar", "gemelo");
-    expect(g.causa).toBeNull();
-    g.hacer?.();
+    dentro(con.l, "dos", "gemelo").hacer?.();
     const h = con.hechos[0];
-    expect(h?.tipo === "estado" ? h.disposicion : null).toEqual({ tipo: "gemelo", clave: "u~b_lab" });
+    expect(h?.tipo === "estado" ? [h.disposicion, h.estado.comparar] : null).toEqual([{ tipo: "gemelo", clave: "u~b_lab" }, "E_niv"]);
+    // Sin comparar ahora, con la de la escena.
+    const deLaEscena = armar({ comparaLaEscena: "E_dist" });
+    dentro(deLaEscena.l, "dos", "gemelo").hacer?.();
+    expect(estadoDe(deLaEscena.hechos[0]).comparar).toBe("E_dist");
+  });
+  it("sin otro gráfico en la escena, el otro es el primero que se trae y Traer lleva los demás", () => {
+    const l = armar({ fichas: fichasSolo() }).l;
+    const sub = de(l, "dos").sub?.() ?? [];
+    const traidos = de(sub, "traer").sub?.() ?? [];
+    expect(sub[0].id).toBe("gemelo");
+    // El otro es un gráfico (no un grupo) y no se repite dentro de Traer.
+    const otro = sub.find((a) => a.id !== "gemelo" && a.id !== "traer");
+    expect(otro?.sub).toBeUndefined();
+    // Es el vecino del gráfico en su página (la vivienda, justo después del empleo), no la primera pregunta del estudio.
+    expect(otro?.id.endsWith("traer:V_viv")).toBe(true);
+    expect(traidos.map((a) => a.id)).not.toContain(otro?.id);
+  });
+  it("si solo queda Traer un gráfico, Dos gráficos abre directo su lista", () => {
+    // Un gráfico que no se compara: no hay gemelo. Y si tampoco hay otro en la escena, solo se trae.
+    const f = fichasSolo().map((x) => (x.clave === "comparar" ? { ...x, causa: CAUSA_NO_SE_COMPARA, llena: false, lista: null } : x));
+    const sub = de(armar({ fichas: f }).l, "dos").sub?.() ?? [];
+    // Sin gemelo, el otro y Traer: dos entradas, ninguna de ellas un grupo de una sola.
+    expect(sub.map((a) => a.id)).not.toContain("gemelo");
+    expect(sub.length).toBe(2);
+    // Si todos los que se traen están apagados (el tope de preguntas), no hay otro: solo Traer, y va directo su lista.
+    const topados = f.map((x): FichaDeFoco => {
+      const lista = x.lista;
+      if (x.clave !== "lado" || !lista) return x;
+      return { ...x, lista: () => { const m = lista(); return { ...m, grupos: m.grupos.map((g) => (g.clave === "otros" ? { ...g, acciones: g.acciones.map((y) => ({ ...y, causa: "Para traer un gráfico quita un filtro" })) } : g)) }; } };
+    });
+    const directo = de(accionesDeLaEsfera({ ...entradaBase(topados) }), "dos").sub?.() ?? [];
+    expect(directo.length).toBeGreaterThan(1);
+    expect(directo.every((y) => y.id.startsWith("traer:"))).toBe(true);
   });
   it("Volver al total quita también el orden y el reparto; en dos gráficos vuelve a uno", () => {
     const c: Condiciones = { ...conComparar(SIN_VIVO, "E_niv"), orden: true, reparto: "tabla" };

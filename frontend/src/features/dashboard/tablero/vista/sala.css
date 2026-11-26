@@ -94,6 +94,22 @@
   color: var(--tb-menu-tenue);
 }
 
+/* Lo elegido en "Más" y en "Ajustes": el visto al final, con el acento; el nombre y su icono, en la tinta de siempre. */
+:is(.tb-sala-mas, .tb-sala-ajustes) .tb-menu-item[aria-checked="true"]:not([aria-disabled="true"]),
+:is(.tb-sala-mas, .tb-sala-ajustes) .tb-menu-item[aria-checked="true"]:not([aria-disabled="true"]) .tb-menu-ico {
+  color: var(--tb-menu-tinta);
+}
+
+.tb-sala-elegida {
+  flex: none;
+  margin-left: auto;
+  color: var(--tb-menu-sel);
+}
+
+.tb-sala-tecla + .tb-sala-elegida {
+  margin-left: 8px;
+}
+
 .tb-sala-tecla {
   margin-left: auto;
   padding-left: 12px;

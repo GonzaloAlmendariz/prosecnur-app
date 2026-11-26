@@ -36,7 +36,7 @@ import { variablesPropias } from "../../modelo/corteDeBloque";
 import { disposicionAlLado, type Condiciones, type Disposicion } from "../../modelo/exploracion";
 import { causaSinTotal } from "../../modelo/frenteAlTotal";
 import type { Bloque, Escena, Filtro } from "../../modelo/tipos";
-import { accionesDeTraer, CAUSA_BASE, nombreEnElBuscador, preguntasParaCortar, textosDistintos } from "../preguntasParaCortar";
+import { accionesDeTraer, CAUSA_BASE, nombreEnElBuscador, preguntasParaCortar, textosDistintos, vecinosPrimero } from "../preguntasParaCortar";
 import { nombresDistintos } from "./nombresDistintos";
 import { CAUSA_COMPARACION, CAUSA_CUATRO_GRAFICOS, CAUSA_DEL_TOPE, CAUSA_PAGINA, type AccionDelMenu, type GrupoDelMenu, type HechoDelMenu, type ModeloDelMenu } from "../opcion/modeloDelMenu";
 
@@ -256,7 +256,9 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
       causa: enEscena.length ? null : causaTraer,
       hecho: null,
       lista: () => {
-        const traibles = causaTraer ? [] : accionesDeTraer(ctx, escena, c, disposicion);
+        // Los vecinos del gráfico en su página, primero: el primero es "el otro gráfico" de la esfera.
+        const enPagina = bloques[0]?.id ?? "";
+        const traibles = causaTraer ? [] : vecinosPrimero(accionesDeTraer(ctx, escena, c, disposicion), ctx.tablero.paginas, enPagina);
         return {
           cabecera: { titulo: "Al lado", valor: "", detalle, extra: null },
           grupos: [

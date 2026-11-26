@@ -16,7 +16,7 @@
  * letra por rol de la superficie. No calcula nada.
  */
 
-import { useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
+import { useCallback, useId, useLayoutEffect, useRef, useState, type CSSProperties, type RefObject } from "react";
 import type { BloqueProps, Resaltado } from "../modelo/contratoVista";
 import { formatoCasos, formatoPorcentaje } from "../modelo/formato";
 import type { Celda, Resultado } from "../modelo/tipos";
@@ -82,20 +82,37 @@ export function caben(ancho: number, alto: number, tope = 440): boolean {
   return con >= 0.55 * sin && lado >= 150;
 }
 
-/** Mide el marco de la dona. */
-function useCaja(): [RefObject<HTMLDivElement>, { w: number; h: number }] {
-  const ref = useRef<HTMLDivElement>(null);
+/**
+ * Las cifras van todas en un solo lugar: alrededor del anillo solo si cada fila de la leyenda que dice una cifra lleva su
+ * llamada. Si alguna se queda sin ella (una porción chica, las opciones reunidas en "Otras opciones", las respuestas fuera
+ * del anillo), todas van en la leyenda: una cifra suelta lejos de su fila no se lee como de ella.
+ */
+export function cifrasAlrededor(filasConCifra: readonly string[], conLlamada: ReadonlySet<string>): boolean {
+  return filasConCifra.length > 1 && filasConCifra.every((k) => conLlamada.has(k));
+}
+
+/**
+ * Mide el marco de la dona. El marco aparece cuando llegan las cifras (mientras carga no se dibuja): se mide desde que
+ * existe, no solo al montar el bloque. Medido solo al montar, una dona que se montó cargando nunca se medía y se dibujaba
+ * distinta según cómo se llegó a ella.
+ */
+function useCaja(): [RefObject<HTMLDivElement>, (el: HTMLDivElement | null) => void, { w: number; h: number }] {
+  const ref = useRef<HTMLDivElement | null>(null);
+  const [el, setEl] = useState<HTMLDivElement | null>(null);
+  const poner = useCallback((n: HTMLDivElement | null) => {
+    ref.current = n;
+    setEl(n);
+  }, []);
   const [caja, setCaja] = useState({ w: 0, h: 0 });
   useLayoutEffect(() => {
-    const el = ref.current;
     if (!el || typeof ResizeObserver === "undefined") return undefined;
     const medir = () => setCaja((c) => (c.w === el.clientWidth && c.h === el.clientHeight ? c : { w: el.clientWidth, h: el.clientHeight }));
     medir();
     const ro = new ResizeObserver(medir);
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
-  return [ref, caja];
+  }, [el]);
+  return [ref, poner, caja];
 }
 
 /** Clave con que una porción viaja de un reparto al siguiente: el código de su opción, nunca su posición. */
@@ -144,7 +161,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar, decimales);
   // Trama del arco "Otras opciones": un tono neutro con rayas, distinto de todos los de la paleta.
   const trama = `tb-dona-trama-${useId().replace(/:/g, "")}`;
-  const [marco, caja] = useCaja();
+  const [marco, ponerMarco, caja] = useCaja();
   const categoriaDe = (c: Celda): Resaltado => (alResaltar && variable && c.codigo !== null ? { variable, codigo: c.codigo } : null);
   // El reparto que se dibuja y, con otro filtro, el viaje de cada porción desde su largo anterior (por su código).
   const publicado = r && situacion === "publicable" ? r : null;
@@ -182,11 +199,13 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         const dibujados = arcosDelCuadro(viaje.orden, viaje.valores, conocidos.current);
         // Llamadas con la cifra de cada porción alrededor del anillo, cuando el marco deja sitio (prototipo). Cuáles
         // llevan llamada se decide sobre el reparto final; su lugar y su cifra, sobre el cuadro.
-        const conLlamadas = caben(caja.w, caja.h) && g.arcos.length > 1;
+        // El arco reunido no lleva llamada: su cifra sería la suma de las reunidas, que el navegador no escribe.
+        const llevaLlamada = (clave: string) => clave !== "otras" && (finales.get(clave) ?? 0) >= MINIMO_CON_LLAMADA;
+        const filasConCifra = [...conservadas, ...reunidas].map(({ c }) => claveDeViaje({ clave: "", celda: c })).concat(resumen.map((c) => claveDeViaje({ clave: "", celda: c })));
+        const conLlamadas = caben(caja.w, caja.h) && g.arcos.length > 1 && cifrasAlrededor(filasConCifra, new Set(g.arcos.map(claveDeViaje).filter(llevaLlamada)));
         const radio = conLlamadas ? RADIO_CON_LLAMADAS : RADIO;
         const grosor = conLlamadas ? GROSOR_CON_LLAMADAS : GROSOR;
-        // El arco reunido no lleva llamada: su cifra sería la suma de las reunidas, que el navegador no escribe.
-        const llamadas = conLlamadas ? llamadasDeLaDona(dibujados, (a) => a.clave !== "otras" && (finales.get(a.clave) ?? 0) >= MINIMO_CON_LLAMADA) : [];
+        const llamadas = conLlamadas ? llamadasDeLaDona(dibujados, (a) => llevaLlamada(a.clave)) : [];
         // Se comparan por la clave de su opción: las celdas del cuadro pueden venir de otro objeto del mismo resultado.
         const conCifraAlrededor = new Set(llamadas.map((l) => l.clave));
         const claveEnFoco = enFoco ? claveDeViaje({ clave: "", celda: enFoco.celda }) : null;
@@ -222,7 +241,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
           <div className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}${llamadas.length ? " con-llamadas" : ""}`}>
             {situacion === "publicable" ? (
               // El marco cede ancho y alto; el dibujo conserva su proporción dentro (bloques.css).
-              <div className="tb-dona-marco" ref={marco}>
+              <div className="tb-dona-marco" ref={ponerMarco}>
               <div className={`tb-dona-dibujo${conLlamadas ? " con-llamadas" : ""}`}>
                 <svg viewBox={conLlamadas ? `${CAJA_CON_LLAMADAS.x} 0 ${CAJA_CON_LLAMADAS.ancho} ${CAJA_CON_LLAMADAS.alto}` : "0 0 100 100"} aria-hidden="true" focusable="false">
                   {g.reunidas.size || dibujados.some((a) => !a.celda) ? (

@@ -6,10 +6,12 @@
  * En el primer nivel hay cinco, siempre las mismas y en el mismo orden; lo demás va en el segundo nivel de la que
  * corresponde:
  *
- * - Comparar: las preguntas con que se compara, Quitar la comparación, Grupos (cuáles se ven) y Mismo gráfico comparado.
+ * - Comparar: las preguntas con que se compara, Quitar la comparación y Grupos (cuáles se ven).
  * - Filtro: los puestos (cambiar o quitar) y el lugar del siguiente.
  * - Forma: las formas del gráfico comparado, Reparto (Gráfico, Ambos, Tabla) y Ordenar.
- * - Dos gráficos: los demás de la escena y Traer un gráfico. Con dos a la vista, Un solo gráfico.
+ * - Dos gráficos (prototipo, `segundo()`): Mismo gráfico comparado, otro gráfico (los demás de la escena o, sin ellos, el
+ *   vecino en la página) y Traer un gráfico con los demás. Si solo queda traer, abre directo la lista de los que se traen.
+ *   Con dos a la vista, Un solo gráfico.
  * - Más: Resaltar el mayor, Frente al total, Diferencias, Guardar como escena (solo la app), Volver al total y Escena
  *   completa.
  *
@@ -37,7 +39,7 @@ import { filasConGrupos, ID_OTROS } from "../../bloques/grupos";
 import { CAUSA_SIN_RESPUESTAS, masFrecuenteDelTotal } from "../../bloques/opcionDeLaCifra";
 import type { ContextoDeBloque } from "../../modelo/contratoVista";
 import { conOrden, conResaltada, sinResaltada, type ResaltadaEnVivo } from "../../modelo/consultasEnVivo";
-import { CAUSA_GEMELO_SIN_PREGUNTA, condicionesAlTotal, hayAlgoQueQuitar, type NivelDePresentar } from "../../modelo/exploracion";
+import { condicionesAlTotal, hayAlgoQueQuitar, type NivelDePresentar } from "../../modelo/exploracion";
 import type { Bloque, Celda, Resultado } from "../../modelo/tipos";
 import { CAUSA_NO_SE_COMPARA, CAUSA_SIN_PREGUNTA, condicionesDeLasFichas, type FichaDeFoco } from "../fichas/modeloDeFichas";
 import {
@@ -129,6 +131,9 @@ export const ROTULO_ORDEN_ORIGINAL = "Orden original";
 export const ROTULO_MAYOR = "Resaltar el mayor";
 export const ROTULO_MAYOR_DEL_TOTAL = "Resaltar el mayor del total";
 export const ROTULO_GEMELO = "Mismo gráfico comparado";
+export const ROTULO_DOS = "Dos gráficos";
+export const ROTULO_UN_SOLO = "Un solo gráfico";
+export const ROTULO_TRAER = "Traer un gráfico";
 export const ROTULO_COMPARAR = "Comparar";
 export const ROTULO_QUITAR_LA_COMPARACION = "Quitar la comparación";
 export const ROTULO_GRUPOS = "Grupos";
@@ -206,6 +211,13 @@ const mismosGrupos = (a: EleccionDeForma | null, b: EleccionDeForma | null): boo
   return x === y || (x !== null && y !== null && x.length === y.length && x.every((c, i) => c === y[i]));
 };
 
+/** La primera pregunta que "Comparar" ofrece y se puede elegir (la del gemelo cuando nunca se comparó), o `null`. */
+export function primeraParaComparar(comparar: FichaDeFoco | null): string | null {
+  if (!comparar?.lista || (comparar.causa !== null && !comparar.llena)) return null;
+  for (const g of comparar.lista().grupos) for (const a of [...(g.fichas ?? []), ...g.acciones]) if (a.clave.startsWith("por:") && !a.causa && !a.pulsada) return a.clave.slice(4);
+  return null;
+}
+
 /** Las cinco herramientas de primer nivel, siempre en el mismo orden (`PRIMER_NIVEL`). */
 export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
   const ficha = (clave: string) => e.fichas.find((f) => f.clave === clave) ?? null;
@@ -251,17 +263,6 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
       causa: !f ? CAUSA_SIN_GRUPOS_QUE_ELEGIR : variosGrupos ? null : CAUSA_UN_GRUPO,
       ...(f && variosGrupos ? { nombre: `${ROTULO_GRUPOS}, ${textoDeLosGrupos(f.oferta)}`, puesta: gruposLlenos(f.oferta), sub: () => deGrupos(f) } : {}),
     };
-    // El mismo gráfico al lado, comparado: con la pregunta que se compara en vivo o, si no, con la de la escena (la condición
-    // la lleva para que el paso la tenga). Con dos a la vista no se ofrece.
-    const porGemelo = c?.comparar ?? e.comparaLaEscena ?? null;
-    const conGemelo = !!c && !!porGemelo && !!clave && !!lado;
-    const gemelo: AccionDeEsfera = {
-      id: "gemelo",
-      rotulo: ROTULO_GEMELO,
-      icono: "lado",
-      causa: conGemelo ? null : lado ? CAUSA_GEMELO_SIN_PREGUNTA : CAUSA_LADO_CON_TARJETA,
-      ...(c && porGemelo && clave && lado ? { hacer: () => e.hacer({ tipo: "estado", estado: { ...c, comparar: porGemelo, tarjeta: null }, disposicion: { tipo: "gemelo", clave } }), ...conDestino("grafico") } : {}),
-    };
     const preguntas = (): AccionDeEsfera[] =>
       abre ? desdeElMenu(abre(), "comparar", e.hacer, hacia("comparar")).map((a) => (a.id === "comparar:quitar:quitar" ? { ...a, rotulo: ROTULO_QUITAR_LA_COMPARACION, icono: "quitar" as const } : a)) : [];
     lista.push({
@@ -270,7 +271,7 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
       icono: "comparar",
       ...(comparar.valor ? { nombre: `${ROTULO_COMPARAR}, ahora ${comparar.valor.charAt(0).toLocaleLowerCase("es")}${comparar.valor.slice(1)}`, puesta: true } : {}),
       causa: sePuede ? null : comparar.causa,
-      ...(sePuede ? { sub: () => [...preguntas(), grupos, ...(e.nivel === "dos" ? [] : [gemelo])] } : {}),
+      ...(sePuede ? { sub: () => [...preguntas(), grupos] } : {}),
     });
   } else lista.push({ id: "comparar", rotulo: ROTULO_COMPARAR, icono: "comparar", causa: CAUSA_NO_SE_COMPARA });
 
@@ -366,36 +367,39 @@ export function accionesDeLaEsfera(e: EntradaDeAcciones): AccionDeEsfera[] {
   // --- Dos gráficos o uno solo ----------------------------------------------------------------------------------------
   if (e.nivel === "dos" && e.unSolo) {
     const uno = e.unSolo;
-    lista.push({ id: "dos", rotulo: "Un solo gráfico", icono: "uno", hacer: uno, ...conDestino("grafico") });
+    lista.push({ id: "dos", rotulo: ROTULO_UN_SOLO, icono: "uno", hacer: uno, ...conDestino("grafico") });
   } else {
     const abre = lado && !lado.causa ? lado.lista : null;
-    lista.push({
-      id: "dos",
-      rotulo: "Dos gráficos",
-      icono: "lado",
-      causa: !lado ? CAUSA_LADO_CON_TARJETA : abre ? null : lado.causa,
-      ...(lado && abre
-        ? {
-            sub: () => {
-              const m = abre();
-              const escena = m.grupos.find((g) => g.clave === "escena");
-              const otros = m.grupos.find((g) => g.clave === "otros");
-              const enEscena = escena ? desdeElMenu({ ...m, grupos: [escena] }, "lado", e.hacer, hacia("grafico")).map((a) => ({ ...a, icono: "grafico" as const })) : [];
-              const traibles = otros ? desdeElMenu({ ...m, grupos: [otros] }, "traer", e.hacer, hacia("grafico")).map((a) => ({ ...a, icono: "grafico" as const })) : [];
-              return [
-                ...enEscena,
-                {
-                  id: "traer",
-                  rotulo: "Traer un gráfico",
-                  icono: "traer" as const,
-                  causa: traibles.length ? null : (otros?.aviso ?? CAUSA_SIN_TRAER),
-                  ...(traibles.length ? { sub: () => traibles } : {}),
-                },
-              ];
-            },
-          }
-        : {}),
-    });
+    // El mismo gráfico al lado, comparado (prototipo, `segundo()`): con la pregunta que se compara en vivo, la de la escena
+    // o, si no, la primera que se ofrece para comparar (la condición la lleva para que el paso la tenga). Sin pregunta con
+    // que comparar, no hay gemelo.
+    const porGemelo = (): string | null => c?.comparar ?? e.comparaLaEscena ?? primeraParaComparar(comparar);
+    const gemelo = (): AccionDeEsfera | null => {
+      const v = c && clave && lado ? porGemelo() : null;
+      return c && clave && v
+        ? { id: "gemelo", rotulo: ROTULO_GEMELO, icono: "comparar", hacer: () => e.hacer({ tipo: "estado", estado: { ...c, comparar: v, tarjeta: null }, disposicion: { tipo: "gemelo", clave } }), ...conDestino("grafico") }
+        : null;
+    };
+    const segundo = (): AccionDeEsfera[] => {
+      const m = abre ? abre() : null;
+      const escena = m?.grupos.find((g) => g.clave === "escena");
+      const otros = m?.grupos.find((g) => g.clave === "otros");
+      const enEscena = m && escena ? desdeElMenu({ ...m, grupos: [escena] }, "lado", e.hacer, hacia("grafico")).map((a) => ({ ...a, icono: "grafico" as const })) : [];
+      const traibles = m && otros ? desdeElMenu({ ...m, grupos: [otros] }, "traer", e.hacer, hacia("grafico")).map((a) => ({ ...a, icono: "grafico" as const })) : [];
+      // Otro gráfico: los demás de la escena o, sin ellos, el primero que se trae (el vecino en la página); traer, los demás.
+      const otro = enEscena.length ? enEscena : traibles.filter((a) => !a.causa).slice(0, 1);
+      const resto = enEscena.length ? traibles : traibles.filter((a) => !otro.includes(a));
+      const g = gemelo();
+      const traer: AccionDeEsfera[] =
+        resto.length || !otro.length
+          ? [{ id: "traer", rotulo: ROTULO_TRAER, icono: "traer", causa: resto.length ? null : (otros?.aviso ?? CAUSA_SIN_TRAER), ...(resto.length ? { sub: () => resto } : {}) }]
+          : [];
+      const l = [...(g ? [g] : []), ...otro, ...traer];
+      // Solo "Traer un gráfico": se abre directo su lista.
+      return l.length === 1 && l[0].id === "traer" && l[0].sub ? [...l[0].sub()] : l;
+    };
+    const sinNada = !lado ? CAUSA_LADO_CON_TARJETA : !abre && !gemelo() ? (lado.causa ?? CAUSA_SIN_TRAER) : null;
+    lista.push({ id: "dos", rotulo: ROTULO_DOS, icono: "lado", causa: sinNada, ...(sinNada ? {} : { sub: segundo }) });
   }
 
   // --- Más: lo que se usa menos al presentar ------------------------------------------------------------------------

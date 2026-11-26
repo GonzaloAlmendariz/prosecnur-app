@@ -62,8 +62,9 @@ import {
   X,
 } from "../../../../../vendor/lucide-react";
 import { lugarDeLaPista } from "./pistaDeLaEsfera";
-import { colocarSinTapar } from "./colocarSinTapar";
-import { medidas, ROTULO_MAS, type Caja, type Colocacion, type MedidasDeLaEsfera, type MedirTexto, type Puesto } from "./posicionDeLaEsfera";
+import { RELLENO_DEL_PANEL, TOPE_DEL_NOMBRE_EN_LISTA } from "./colocarEnLista";
+import { colocarSinTapar, esLista, TOPE_DEL_NOMBRE, type ColocacionDeLaEsfera } from "./colocarSinTapar";
+import { medidas, ROTULO_MAS, type Caja, type MedidasDeLaEsfera, type MedirTexto, type Puesto } from "./posicionDeLaEsfera";
 import type { AccionDeEsfera, AperturaDeEsfera, IconoDeEsfera, MotivoDeCierre } from "./tiposDeLaEsfera";
 import "./esfera.css";
 
@@ -238,7 +239,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
   const [conTeclado, setConTeclado] = useState(apertura.teclado === true);
 
   // El lugar de cada herramienta; con "Más" si no caben.
-  const { colocacion, lista } = useMemo((): { colocacion: Colocacion | null; lista: readonly AccionDeEsfera[] } => {
+  const { colocacion, lista } = useMemo((): { colocacion: ColocacionDeLaEsfera | null; lista: readonly AccionDeEsfera[] } => {
     if (!lista0.length) return { colocacion: null, lista: lista0 };
     const q = colocarSinTapar({ centro: { x: apertura.x, y: apertura.y }, items: lista0.map((a) => ({ rotulo: a.rotulo })), caja: apertura.caja, obstaculos: apertura.obstaculos, ancho: medirCon(familia), esquina: apertura.esquina, unAnillo: true, ...M });
     if (!q) return { colocacion: null, lista: lista0 };
@@ -314,7 +315,8 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
     }
     const quien = enfocarAl.current;
     enfocarAl.current = null;
-    const i = quien ? dibujadas.findIndex((d) => d.a.id === quien) : 0;
+    // Sin una de la que se volvió, la primera que se puede: una apagada en foco dice su causa encima de las demás.
+    const i = quien ? dibujadas.findIndex((d) => d.a.id === quien) : dibujadas.findIndex((d) => !d.a.causa);
     l[Math.max(0, i)]?.focus({ preventScroll: true });
     // Cada nivel nuevo (gen) y al medir el origen.
   }, [gen, origen !== null]);
@@ -492,7 +494,10 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
 
   // --- Dibujo -------------------------------------------------------------------------------------------------------
 
+  const enLista = esLista(colocacion);
   const guia = useMemo(() => {
+    // En lista no hay arco que trazar.
+    if (enLista) return [];
     const anillos = new Map<number, Puesto[]>();
     for (const d of dibujadas) anillos.set(d.p.anillo, [...(anillos.get(d.p.anillo) ?? []), d.p]);
     return [...anillos.values()].map((l0) => {
@@ -504,13 +509,22 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
       const P = (a: number) => `${(centro.x - ox + r * Math.cos((a * Math.PI) / 180)).toFixed(1)} ${(centro.y - oy + r * Math.sin((a * Math.PI) / 180)).toFixed(1)}`;
       return lleno ? { lleno: true as const, r } : { lleno: false as const, d: `M${P(a0)}A${r} ${r} 0 ${a1 - a0 > 180 ? 1 : 0} 1 ${P(a1)}` };
     });
-  }, [dibujadas, centro.x, centro.y, ox, oy]);
+  }, [dibujadas, centro.x, centro.y, ox, oy, enLista]);
 
   const sub = pila.length > 1;
   const titulo = sub ? (nivel.de?.rotulo ?? apertura.titulo) : apertura.titulo;
   const lado = colocacion?.lado ?? 36;
   const letra = colocacion?.letra ?? 11.5;
-  const estilo = { "--tb-esf-lado": `${lado}px`, "--tb-esf-esfera": `${colocacion?.esfera ?? 32}px`, "--tb-esf-letra": `${letra}px`, "--tb-esf-linea": `${Math.round(letra * 1.22)}px` } as CSSProperties;
+  const estilo = {
+    "--tb-esf-lado": `${lado}px`,
+    "--tb-esf-esfera": `${colocacion?.esfera ?? 32}px`,
+    "--tb-esf-letra": `${letra}px`,
+    "--tb-esf-linea": `${Math.round(letra * 1.22)}px`,
+    // El nombre va en una línea hasta este ancho; más largo, se corta con puntos al final (el botón lo dice entero).
+    "--tb-esf-tope": `${enLista ? TOPE_DEL_NOMBRE_EN_LISTA : TOPE_DEL_NOMBRE}px`,
+    // En lista, cada fila ocupa el ancho del panel: la fila entera es el botón.
+    ...(enLista ? { "--tb-esf-fila": `${colocacion.panel.w - 2 * RELLENO_DEL_PANEL}px` } : {}),
+  } as CSSProperties;
 
   const circulo = (a: AccionDeEsfera, numero: number | null) => {
     const I = a.icono ? ICONOS[a.icono] : null;
@@ -570,7 +584,7 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
   };
 
   return (
-    <div ref={raizRef} className={`tb-esf${cerrando ? " is-cerrando" : " is-abierta"}${apertura.esquina ? " is-esquina" : ""}`} data-teclado={conTeclado ? "" : undefined} style={estilo} onKeyDown={tecla} data-qa-geometry-group="esfera" data-qa-geometry-contract="intrinsic">
+    <div ref={raizRef} className={`tb-esf${cerrando ? " is-cerrando" : " is-abierta"}${apertura.esquina ? " is-esquina" : ""}${enLista ? " is-lista" : ""}`} data-teclado={conTeclado ? "" : undefined} style={estilo} onKeyDown={tecla} data-qa-geometry-group="esfera" data-qa-geometry-contract="intrinsic">
       {origen ? (
         <>
           <svg ref={guiaRef} className="tb-esf-guia" aria-hidden="true" focusable="false">
@@ -587,7 +601,15 @@ export function MenuDeEsfera({ apertura, acciones, movimientoReducido, alCerrar,
             <span ref={pulsoRef} className="tb-esf-pulso" aria-hidden="true" />
             {sub ? <ChevronLeft size={17} aria-hidden="true" className="tb-esf-centro-ico" /> : <Plus size={17} aria-hidden="true" className="tb-esf-centro-ico" />}
           </button>
-          <div className="tb-esf-menu" role="menu" aria-label={titulo} aria-orientation="horizontal">
+          {enLista && !cerrando ? (
+            <div
+              key={`panel-${gen}`}
+              className="tb-esf-panel"
+              aria-hidden="true"
+              style={{ left: `${colocacion.panel.x - ox}px`, top: `${colocacion.panel.y - oy}px`, width: `${colocacion.panel.w}px`, height: `${colocacion.panel.h}px` }}
+            />
+          ) : null}
+          <div className="tb-esf-menu" role="menu" aria-label={titulo} aria-orientation={enLista ? "vertical" : "horizontal"}>
             {cerrando ? null : dibujadas.map((d, i) => boton(d, i, null))}
           </div>
           {salientes.map((s) => s.items.map((d, i) => boton(d, i, s)))}

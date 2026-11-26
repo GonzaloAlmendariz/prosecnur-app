@@ -84,3 +84,22 @@ export function accionesDeTraer(ctx: ContextoEnVivo, escena: Escena, vivo: Estad
     return { clave: `traer:${p.variable}`, texto: textos[i], ...(detalle ? { detalle } : {}), causa, estado: v, ...(suya ? { disposicion: suya } : {}) };
   });
 }
+
+/**
+ * Lo que se trae al lado de un gráfico, con los vecinos de su página primero (del más cercano al más lejano en el orden de
+ * la página) y después las demás preguntas en su orden. El primero es "el otro gráfico" de "Dos gráficos" (prototipo,
+ * `segundo()`, la pareja del gráfico): el que está a su lado en el tablero, no la primera pregunta del cuestionario.
+ */
+export function vecinosPrimero<T extends { clave: string }>(acciones: readonly T[], paginas: readonly { bloques: readonly { id: string; consulta: { variables: readonly string[] } | null }[] }[], bloque: string): T[] {
+  const pagina = paginas.find((p) => p.bloques.some((b) => b.id === bloque));
+  if (!pagina) return [...acciones];
+  const i = pagina.bloques.findIndex((b) => b.id === bloque);
+  const distancia = new Map<string, number>();
+  pagina.bloques.forEach((b, j) => {
+    const v = b.consulta?.variables.length === 1 ? b.consulta.variables[0] : null;
+    const clave = v ? `traer:${v}` : null;
+    if (clave && j !== i && !distancia.has(clave)) distancia.set(clave, Math.abs(j - i) * 2 + (j < i ? 1 : 0));
+  });
+  const lejos = Number.POSITIVE_INFINITY;
+  return acciones.map((a, k) => ({ a, k })).sort((x, y) => (distancia.get(x.a.clave) ?? lejos) - (distancia.get(y.a.clave) ?? lejos) || x.k - y.k).map((x) => x.a);
+}

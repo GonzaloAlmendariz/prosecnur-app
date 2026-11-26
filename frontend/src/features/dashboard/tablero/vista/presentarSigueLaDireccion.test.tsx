@@ -67,6 +67,24 @@ describe("Presentar sigue la escena de la dirección", () => {
     expect(alCambiar).toHaveBeenLastCalledWith(1);
   });
 
+  it("cada cambio de escena se avisa a quien monta, con la escena que se ve (la app escribe `foco` con él)", () => {
+    const alCambiar = vi.fn();
+    act(() => {
+      root.render(<Presentacion recorrido={recorrido} desde={1} movimientoReducido dibujar={dibujar} alSalir={() => undefined} alCambiar={alCambiar} />);
+    });
+    const tecla = (key: string) =>
+      act(() => {
+        document.querySelector<HTMLElement>(".tb-pres")?.dispatchEvent(new KeyboardEvent("keydown", { key, bubbles: true }));
+      });
+    tecla("ArrowRight");
+    act(() => vi.advanceTimersByTime(800));
+    tecla("ArrowLeft");
+    act(() => vi.advanceTimersByTime(800));
+    tecla("ArrowLeft");
+    act(() => vi.advanceTimersByTime(800));
+    expect(alCambiar.mock.calls.map((c) => c[0])).toEqual([1, 2, 1, 0]);
+  });
+
   it("el mismo `desde` de siempre no la mueve aunque se haya avanzado con el teclado", () => {
     const montar = () =>
       act(() => {

@@ -4,7 +4,7 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { A_LA_VISTA_SIN_TAPAR, colocarSinTapar, limpia } from "./colocarSinTapar";
+import { colocarSinTapar, enUnaLinea, esLista, limpia } from "./colocarSinTapar";
 import { colocarOAgrupar, type Caja, type EntradaDeLaEsfera, type MedirTexto, type Obstaculo } from "./posicionDeLaEsfera";
 
 const ancho: MedirTexto = (s, t) => s.length * t * 0.56;
@@ -24,42 +24,41 @@ function tabla(filas: number, paso: number, x0 = 60, y0 = 80): Obstaculo[] {
   return o;
 }
 const entrada = (obstaculos: Obstaculo[], centro: { x: number; y: number }): EntradaDeLaEsfera => ({ centro, items, caja, obstaculos, ancho, unAnillo: true, ...M });
+const dentro = (a: Caja, b: Caja) => a.x >= b.x - 0.5 && a.y >= b.y - 0.5 && a.x + a.w <= b.x + b.w + 0.5 && a.y + a.h <= b.y + b.h + 0.5;
 const seTocan = (a: Caja, b: Caja) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 
 describe("colocar sin tapar", () => {
   it("si la colocación del prototipo ya es limpia, es esa", () => {
-    const e = entrada(tabla(6, 46), { x: 200, y: 200 });
-    const q = colocarOAgrupar(e);
-    expect(q && limpia(q)).toBe(true);
+    // Las cinco del primer nivel, con cada nombre en una línea.
+    const e = { ...entrada(tabla(6, 46), { x: 200, y: 200 }), items: items.slice(0, 5) };
+    const q = colocarOAgrupar(enUnaLinea(e));
+    expect(q && limpia(q) && q.visibles === 5).toBe(true);
     expect(colocarSinTapar(e)).toEqual(q);
   });
 
-  it("sobre una tabla densa quedan pocas a la vista y ninguna pisa un rótulo ni una cifra", () => {
+  it("sobre una tabla densa, en lugar de abrirse encima de los rótulos, van en un panel opaco pegado a la esfera", () => {
     const densa = [...tabla(12, 22), ...tabla(12, 22).map((c) => ({ ...c, x: c.x + 170 }))];
     const e = entrada(densa, { x: 320, y: 200 });
     const delPrototipo = colocarOAgrupar(e);
     // La del prototipo las pone todas y tapa texto: el defecto.
     expect(delPrototipo && !limpia(delPrototipo) && delPrototipo.visibles === items.length).toBe(true);
     const q = colocarSinTapar(e);
-    if (!q) throw new Error("sin colocación");
-    expect(limpia(q)).toBe(true);
-    expect(A_LA_VISTA_SIN_TAPAR).toContain(q.visibles);
-    expect(q.anillos).toBe(1);
-    // Las que se ven y "Más".
-    expect(q.puestos).toHaveLength(q.visibles + 1);
-    // Comprobado por geometría, sin fiarse del puntaje: ni el círculo ni el nombre de ninguna toca la tinta de la tabla.
-    for (const p of q.puestos) for (const c of densa) expect(seTocan(p.c, c) || seTocan(p.n, c)).toBe(false);
+    if (!q || !esLista(q)) throw new Error("sin lista");
+    // Ningún nombre queda encima de la tinta de la tabla: todos van dentro del panel, que es opaco.
+    for (const p of q.puestos) expect(dentro(p.u, q.panel)).toBe(true);
+    // A lo alto caben nueve filas: ocho y "Más".
+    expect(q.its[q.its.length - 1].lineas).toEqual(["Más"]);
   });
 
-  it("si nada entra limpio, la que menos tapa (nunca más que la del prototipo)", () => {
-    const todo: Obstaculo[] = [{ ...caja, tipo: "control" }];
-    const e = entrada(todo, { x: 400, y: 210 });
+  it("si el panel no cabe, alrededor de la esfera: nunca tapa más mandos que la del prototipo", () => {
+    const angosta: Caja = { x: 0, y: 0, w: 280, h: 420 };
+    const tapan: Obstaculo[] = [{ x: 0, y: 0, w: 280, h: 40, tipo: "control" }, { x: 0, y: 380, w: 280, h: 40, tipo: "control" }];
+    const e = { ...entrada(tapan, { x: 140, y: 210 }), caja: angosta };
     const delPrototipo = colocarOAgrupar(e);
     const q = colocarSinTapar(e);
     if (!q || !delPrototipo) throw new Error("sin colocación");
-    expect(limpia(q)).toBe(false);
-    expect(q.puntaje.control).toBeLessThan(delPrototipo.puntaje.control);
-    expect(q.visibles).toBe(A_LA_VISTA_SIN_TAPAR[A_LA_VISTA_SIN_TAPAR.length - 1]);
+    expect(esLista(q)).toBe(false);
+    expect(q.puntaje.control).toBeLessThanOrEqual(delPrototipo.puntaje.control);
   });
 
   it("la esfera de esquina no esquiva el gráfico: abre sus controles como el prototipo", () => {

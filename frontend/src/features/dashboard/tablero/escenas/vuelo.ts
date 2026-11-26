@@ -138,6 +138,46 @@ export function seCruzan(vuelos: ReadonlyMap<string, { desde: Caja; hasta: Caja 
 }
 
 /**
+ * Claves de los bloques que, al volar, pasan sobre el lugar de un bloque que sale (`salen`: sus cajas en la escena
+ * anterior). Lo que sale se desvanece o se recoge mientras el otro llega: sin fundir los textos del que vuela, la leyenda de
+ * la dona que crece se leía sobre las barras que se iban (de dos gráficos a uno solo, QA del 2026-11-25).
+ */
+export function pasanSobreLoQueSale(vuelos: ReadonlyMap<string, { desde: Caja; hasta: Caja }>, salen: readonly Caja[]): Set<string> {
+  const out = new Set<string>();
+  if (!salen.length) return out;
+  for (const [k, v] of vuelos) if ([0.25, 0.5, 0.75].some((t) => salen.some((s) => sePisan(entre(v.desde, v.hasta, avanceDeLaCurva(t)), s)))) out.add(k);
+  return out;
+}
+
+/**
+ * Los textos de un bloque: los elementos que escriben su propio texto (rótulos, cifras, leyendas), no las marcas. Uno
+ * dentro de otro ya elegido no se repite (su opacidad se multiplicaría).
+ */
+export function textosDe(el: HTMLElement): HTMLElement[] {
+  const conTexto = (n: Element): n is HTMLElement => n instanceof HTMLElement && [...n.childNodes].some((c) => c.nodeType === 3 && (c.nodeValue ?? "").trim() !== "");
+  const elegidos = new Set<Element>();
+  for (const n of el.querySelectorAll("*")) {
+    if (!conTexto(n)) continue;
+    let p = n.parentElement;
+    while (p && p !== el && !elegidos.has(p)) p = p.parentElement;
+    if (!p || p === el) elegidos.add(n);
+  }
+  return [...elegidos] as HTMLElement[];
+}
+
+/** Lo menos que mide de alto un gráfico de la escena (en unidades de la lámina): menos es una ficha de la repisa. */
+const ALTO_DE_UN_GRAFICO = 80;
+
+/** Fundido de mitad de vuelo: se va en el primer 30 %, no se ve hasta el 55 % y vuelve al llegar. */
+const FUNDIDO_DE_CRUCE: Keyframe[] = [{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }];
+/**
+ * Los textos que pasan sobre lo que sale se van enseguida (en unos 40 ms): la caja del que vuela ya tiene su ancho final y
+ * sus cifras quedaban sobre los rótulos del gráfico que se iba desde el primer cuadro (QA del 2026-11-25, cuadro de 124 ms).
+ * Vuelven cuando lo que sale ya no está.
+ */
+const FUNDIDO_SOBRE_LO_QUE_SALE: Keyframe[] = [{ opacity: 1 }, { opacity: 0, offset: 0.08 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }];
+
+/**
  * Cuánto espera un bloque que entra a que su lugar quede libre (en ms desde que empieza el vuelo): mientras la caja de
  * algún bloque que vuela pisa la suya, entrar montaría un gráfico sobre otro (tira 01 del inventario del 2026-11-25, en
  * el publicado). Se recorre el vuelo con la curva del recorrido en pasos de un veinteavo; 0 si nada la pisa. Si lo que
@@ -254,6 +294,10 @@ export function volar({ raiz, antes, llegada, porPartes, entradaDe, antesDeAnima
     }
   }
   const cruzados = seCruzan(vuelos);
+  // Los gráficos que estaban en la escena anterior y no siguen: salen mientras los demás vuelan. Una ficha de la repisa
+  // (la silueta de un gráfico que no se ve) no tiene texto que montar sobre el que vuela.
+  const salen = [...antes].flatMap(([k, c]) => (despues.has(k) || c.h < ALTO_DE_UN_GRAFICO ? [] : [c]));
+  const sobreLoQueSale = pasanSobreLoQueSale(vuelos, salen);
   let orden = 0;
   for (const el of nodos) {
     const clave = el.dataset.escClave ?? "";
@@ -267,9 +311,12 @@ export function volar({ raiz, antes, llegada, porPartes, entradaDe, antesDeAnima
         const contenido = [...el.children].filter((c): c is HTMLElement => c instanceof HTMLElement);
         for (const c of contenido) {
           if (typeof c.animate === "function") {
-            alcanzar(c.animate([{ opacity: 1 }, { opacity: 0, offset: 0.3 }, { opacity: 0, offset: 0.55 }, { opacity: 1 }], { duration: DURACION_DE_VUELO_MS, easing: "linear" }), disparo);
+            alcanzar(c.animate(FUNDIDO_DE_CRUCE, { duration: DURACION_DE_VUELO_MS, easing: "linear" }), disparo);
           }
         }
+      } else if (sobreLoQueSale.has(clave)) {
+        // Sus textos se funden mientras pasan sobre lo que sale; las marcas siguen a la vista.
+        for (const t of textosDe(el)) if (typeof t.animate === "function") alcanzar(t.animate(FUNDIDO_SOBRE_LO_QUE_SALE, { duration: DURACION_DE_VUELO_MS, easing: "linear" }), disparo);
       }
     } else if (llegada === "viaje" && !inicio) {
       const [dx, dy] = entradaDentroDeLaZona(entradaDe(clave), fin, ZONA.y + ZONA.h);

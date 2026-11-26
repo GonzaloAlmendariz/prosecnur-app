@@ -124,7 +124,7 @@ export const retomar = (h: Hilo): Hilo => (puedeRetomar(h) ? { ...h, cursor: Mat
 export function poner(h: Hilo, nuevo: Paso): Hilo {
   const actual = pasoActual(h);
   if (mismoPaso(nuevo, actual)) return h;
-  if (h.cursor > 0 && mismoPaso(nuevo, h.pasos[h.cursor - 1])) return pasoAtras(h);
+  if (h.cursor > 0 && (mismoPaso(nuevo, h.pasos[h.cursor - 1]) || deshaceLosDos(h, nuevo))) return pasoAtras(h);
   if (h.cursor > 0 && esElGuion(nuevo)) return alGuion(h);
   if (h.cursor > 0 && reemplaza(actual, nuevo)) return { ...h, pasos: [...h.pasos.slice(0, h.cursor), nuevo], retomar: h.cursor };
   const pasos = [...h.pasos.slice(0, h.cursor + 1), nuevo];
@@ -134,6 +134,22 @@ export function poner(h: Hilo, nuevo: Paso): Hilo {
 }
 
 const igualesSin = (a: Paso, b: Paso, quitar: (p: Paso) => Paso): boolean => mismoPaso(quitar(a), quitar(b));
+
+/**
+ * ¿El paso nuevo es "Un solo gráfico" justo después de haber puesto el segundo? Volver a uno solo es el paso inverso: el
+ * hilo vuelve al gráfico en foco de antes, sin sumar otro paso con su mismo nombre. Lo que el segundo gráfico sumó (el
+ * gráfico traído, la pregunta del mismo gráfico comparado) se va con él; si después se cambió otra cosa, es un paso nuevo.
+ */
+export function deshaceLosDos(h: Hilo, nuevo: Paso): boolean {
+  if (h.cursor < 1 || nuevo.disposicion.tipo !== "foco") return false;
+  const clave = nuevo.disposicion.clave;
+  const d = pasoActual(h).disposicion;
+  const antes = h.pasos[h.cursor - 1];
+  const deDos = (d.tipo === "dos" && (d.a === clave || d.b === clave)) || (d.tipo === "gemelo" && d.clave === clave);
+  if (!deDos || antes.disposicion.tipo !== "foco" || antes.disposicion.clave !== clave) return false;
+  const sinLoQueSumo: Paso = { ...nuevo, condiciones: { ...nuevo.condiciones, traidos: antes.condiciones.traidos, ...(d.tipo === "gemelo" ? { comparar: antes.condiciones.comparar } : {}) } };
+  return mismoPaso(sinLoQueSumo, antes);
+}
 
 /** ¿El paso nuevo reemplaza al que se ve en vez de sumarse? (sección 2, "Qué suma un paso", con las correcciones de la guía) */
 export function reemplaza(actual: Paso, nuevo: Paso): boolean {
