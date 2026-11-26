@@ -3,7 +3,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Marca } from "../../escenas/partir";
-import { cambiarConContinuidad, conMovimiento, formaDeLaContinuidad, marcasDeLaCelda, transformarAlLlegar } from "./continuidadDeTipo";
+import { DURACION_DEL_RECORRIDO_MS } from "../../escenas/movimientoDelRecorrido";
+import { cambiarConContinuidad, conMovimiento, DURACION_EN_DISENO_MS, ESPERA_DE_LAS_MARCAS_MS, formaDeLaContinuidad, FUNDIDO_MS, marcasDeLaCelda, OPACIDAD_AL_ENTRAR, transformarAlLlegar } from "./continuidadDeTipo";
 
 const BASE = { r: 0, cx: 0, cy: 0, r0: 0, r1: 0, a0: 0, a1: 0, op: 1 } as const;
 const gris = [120, 120, 120, 1] as const;
@@ -103,5 +104,47 @@ describe("al llegar las cifras de otra pregunta (D2)", () => {
     transformarAlLlegar(celda, []);
     expect(celda.querySelector<HTMLElement>(".tablero-celda-contenido")?.style.opacity).toBe("");
     expect(marcasDeLaCelda(null)).toBeNull();
+  });
+});
+
+describe("el tiempo de Diseño (decisión del 2026-11-26)", () => {
+  const dona = [arco("1", 0, 2), arco("2", 2, 4), arco("3", 4, 6)];
+  const barras = [barra("1", 0, 120), barra("2", 1, 90), barra("3", 2, 60)];
+
+  it("el cambio de tipo dura 200 ms en el editor y el recorrido sigue en 520 ms", () => {
+    expect(DURACION_EN_DISENO_MS).toBe(200);
+    expect(FUNDIDO_MS).toBe(200);
+    expect(DURACION_DEL_RECORRIDO_MS).toBe(520);
+    const f = formaDeLaContinuidad({ antes: "P1", despues: "P1" }, dona, barras);
+    expect(f.forma).toBe("metamorfosis");
+    if (f.forma !== "metamorfosis") return;
+    expect(f.T.dur).toBe(200);
+    // Ninguna marca sigue en camino después de los 200 ms.
+    expect(Math.max(...f.T.pistas.flatMap((p) => p.kf.map((k) => k.t)))).toBeLessThanOrEqual(200);
+  });
+
+  it("al llegar otra pregunta, el dibujo nuevo solo se oculta hasta el cuadro siguiente: después espera a la vista y poco", () => {
+    conReducido(false);
+    const celda = ponerCelda("b1");
+    const contenido = celda.querySelector<HTMLElement>(".tablero-celda-contenido")!;
+    const animar = vi.fn();
+    contenido.animate = animar as unknown as HTMLElement["animate"];
+    const pendientes: FrameRequestCallback[] = [];
+    vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((f) => pendientes.push(f));
+    let ahora = 1000;
+    vi.spyOn(performance, "now").mockImplementation(() => ahora);
+    transformarAlLlegar(celda, [arco("1", 0, 3)]);
+    expect(contenido.style.opacity).toBe("0");
+    // Un cuadro después el dibujo aún no tiene marcas (la celda de prueba no las tiene nunca): se ve, tenue.
+    ahora += 16;
+    pendientes.shift()?.(ahora);
+    expect(contenido.style.opacity).toBe(String(OPACIDAD_AL_ENTRAR));
+    expect(ESPERA_DE_LAS_MARCAS_MS).toBeLessThanOrEqual(100);
+    // Pasada la espera corta, entra con el fundido de 200 ms y queda sin opacidad puesta a mano.
+    ahora += ESPERA_DE_LAS_MARCAS_MS;
+    pendientes.shift()?.(ahora);
+    expect(contenido.style.opacity).toBe("");
+    expect(animar).toHaveBeenCalledWith([{ opacity: OPACIDAD_AL_ENTRAR }, { opacity: 1 }], { duration: 200, easing: "ease-out" });
+    expect(pendientes).toHaveLength(0);
   });
 });

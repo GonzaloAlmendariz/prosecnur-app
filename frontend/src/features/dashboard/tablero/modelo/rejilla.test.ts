@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { acomodar, altoEnPixeles, cerrarHuecos, choca, columnasPorAncho, empacar, filasOcupadas, igualarFilas, ordenDeLectura, reflujo, type ConPosicion } from "./rejilla";
+import { apartar, altoEnPixeles, cerrarHuecos, choca, columnasPorAncho, empacar, filasOcupadas, igualarFilas, ordenDeLectura, reflujo, type ConPosicion } from "./rejilla";
 
 const b = (id: string, col: number, fila: number, ancho: number, alto: number): ConPosicion => ({ id, posicion: { col, fila, ancho, alto } });
 const pos = (xs: ConPosicion[]) => Object.fromEntries(xs.map((x) => [x.id, [x.posicion.col, x.posicion.fila, x.posicion.ancho, x.posicion.alto]]));
@@ -13,27 +13,52 @@ describe("rejilla de 12 columnas", () => {
     expect(choca({ col: 0, fila: 0, ancho: 4, alto: 2 }, { col: 0, fila: 2, ancho: 4, alto: 2 })).toBe(false);
   });
 
-  it("acomodar compacta hacia arriba y no deja solapes", () => {
-    const r = acomodar([b("a", 0, 3, 6, 2), b("b", 6, 5, 6, 2), b("c", 0, 9, 12, 1)]);
-    expect(pos(r)).toEqual({ a: [0, 0, 6, 2], b: [6, 0, 6, 2], c: [0, 2, 12, 1] });
-    expect(sinSolapes(r)).toBe(true);
+  it("apartar no sube a nadie: una página con huecos y sin solapes sale igual, con los mismos objetos", () => {
+    const entrada = [b("a", 0, 3, 6, 2), b("b", 6, 5, 6, 2), b("c", 0, 9, 12, 1)];
+    const r = apartar(entrada);
+    expect(pos(r)).toEqual(pos(entrada));
+    expect(r.every((x, i) => x === entrada[i])).toBe(true);
   });
 
-  it("el bloque movido gana el empate y el vecino cede su lugar", () => {
-    const r = acomodar([b("a", 0, 0, 6, 2), b("m", 0, 0, 6, 2)], "m");
+  it("el bloque fijo se queda y el vecino con el que comparte celdas baja lo justo", () => {
+    const r = apartar([b("a", 0, 0, 6, 2), b("m", 0, 0, 6, 2)], ["m"]);
     expect(pos(r)).toEqual({ m: [0, 0, 6, 2], a: [0, 2, 6, 2] });
   });
 
-  it("acomodar recorta un ancho mayor que la rejilla y conserva el orden de entrada", () => {
-    const r = acomodar([b("z", 10, 0, 20, 1), b("y", 0, 4, 3, 1)]);
+  it("el que baja empuja al que tiene debajo, y el que no comparte celdas no se mueve", () => {
+    const r = apartar([b("m", 0, 1, 6, 3), b("a", 0, 2, 6, 2), b("d", 0, 4, 6, 2), b("lejos", 6, 0, 6, 2), b("fin", 0, 20, 12, 1)], ["m"]);
+    expect(pos(r)).toEqual({ m: [0, 1, 6, 3], a: [0, 4, 6, 2], d: [0, 6, 6, 2], lejos: [6, 0, 6, 2], fin: [0, 20, 12, 1] });
+    expect(sinSolapes(r)).toBe(true);
+  });
+
+  it("dos fijos que comparten celdas: baja el segundo", () => {
+    const r = apartar([b("x", 0, 0, 6, 2), b("y", 0, 0, 6, 3), b("z", 0, 2, 6, 1)], ["x", "y"]);
+    expect(pos(r)).toEqual({ x: [0, 0, 6, 2], y: [0, 2, 6, 3], z: [0, 5, 6, 1] });
+  });
+
+  it("con el lugar cedido, el vecino lo toma si cabe sin tocar a nadie; si no, baja", () => {
+    // m estaba en la fila 0 y se soltó en la 4, sobre a: a cabe en la fila 0.
+    const cabe = apartar([b("m", 0, 4, 6, 4), b("a", 0, 4, 6, 4)], ["m"], 12, { col: 0, fila: 0, ancho: 6, alto: 4 });
+    expect(pos(cabe)).toEqual({ m: [0, 4, 6, 4], a: [0, 0, 6, 4] });
+    // Soltado en la fila 2, a no cabe arriba (tocaría a m) y baja.
+    const noCabe = apartar([b("m", 0, 2, 6, 4), b("a", 0, 4, 6, 4)], ["m"], 12, { col: 0, fila: 0, ancho: 6, alto: 4 });
+    expect(pos(noCabe)).toEqual({ m: [0, 2, 6, 4], a: [0, 6, 6, 4] });
+    // Con otro bloque en el lugar cedido tampoco: baja.
+    const ocupado = apartar([b("m", 0, 4, 6, 4), b("a", 0, 4, 8, 4), b("o", 6, 0, 6, 4)], ["m"], 12, { col: 0, fila: 0, ancho: 6, alto: 4 });
+    expect(pos(ocupado).a).toEqual([0, 8, 8, 4]);
+  });
+
+  it("apartar recorta un ancho mayor que la rejilla y conserva el orden de entrada", () => {
+    const r = apartar([b("z", 10, 0, 20, 1), b("y", 0, 4, 3, 1)]);
     expect(r.map((x) => x.id)).toEqual(["z", "y"]);
     expect(pos(r).z).toEqual([0, 0, 12, 1]);
+    expect(pos(r).y).toEqual([0, 4, 3, 1]);
   });
 
   it("no muta lo que recibe", () => {
-    const entrada = [b("a", 0, 5, 4, 2)];
-    acomodar(entrada);
-    expect(entrada[0].posicion.fila).toBe(5);
+    const entrada = [b("a", 0, 0, 4, 2), b("m", 0, 0, 4, 2)];
+    apartar(entrada, ["m"]);
+    expect(entrada[0].posicion.fila).toBe(0);
   });
 
   it("filas ocupadas y alto en píxeles", () => {

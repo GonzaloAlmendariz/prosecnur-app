@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { agregarBloque, bloqueNuevo } from "./operaciones";
-import { compactarPaginas, lugarAlSoltar, lugarLibre } from "./lugarDeBloque";
+import { lugarAlSoltar, lugarLibre } from "./lugarDeBloque";
 import type { ConPosicion } from "./rejilla";
 import type { Tablero } from "./tipos";
 
@@ -37,7 +37,9 @@ describe("lugar de un bloque soltado con el puntero", () => {
 
   it("cae en la columna y la fila del puntero, no al final de la página", () => {
     // El puntero sobre el hueco de la derecha de la segunda fila.
-    expect(lugarAlSoltar(pagina, { ancho: 6, alto: 6 }, { col: 9, fila: 7 })).toEqual({ col: 6, fila: 6, ancho: 6, alto: 6 });
+    expect(lugarAlSoltar(pagina, { ancho: 6, alto: 6 }, { col: 9, fila: 6 })).toEqual({ col: 6, fila: 6, ancho: 6, alto: 6 });
+    // Una fila más abajo queda ahí, con una fila libre encima: no sube.
+    expect(lugarAlSoltar(pagina, { ancho: 6, alto: 6 }, { col: 9, fila: 7.4 })).toEqual({ col: 6, fila: 7, ancho: 6, alto: 6 });
   });
 
   it("soltado sobre la mitad de arriba de un bloque, entra en su lugar y el bloque cede", () => {
@@ -50,8 +52,8 @@ describe("lugar de un bloque soltado con el puntero", () => {
     expect(lugarAlSoltar(pagina, { ancho: 6, alto: 4 }, { col: 9, fila: 4.2 })).toEqual({ col: 6, fila: 6, ancho: 6, alto: 4 });
   });
 
-  it("no sale de las doce columnas ni deja un hueco bajo el final de la página", () => {
-    expect(lugarAlSoltar(pagina, { ancho: 4, alto: 3 }, { col: 11.8, fila: 40 })).toEqual({ col: 8, fila: 6, ancho: 4, alto: 3 });
+  it("no sale de las doce columnas ni pasa del final de la página", () => {
+    expect(lugarAlSoltar(pagina, { ancho: 4, alto: 3 }, { col: 11.8, fila: 40 })).toEqual({ col: 8, fila: 12, ancho: 4, alto: 3 });
     expect(lugarAlSoltar([], { ancho: 4, alto: 3 }, { col: -3, fila: 5 })).toEqual({ col: 0, fila: 0, ancho: 4, alto: 3 });
   });
 
@@ -70,27 +72,5 @@ describe("lugar de un bloque soltado con el puntero", () => {
     const soltado = bloqueNuevo(t, "barras");
     const despues = agregarBloque(t, "p", soltado, { col: guia.col, fila: guia.fila });
     expect(despues.paginas[0].bloques.find((x) => x.id === soltado.id)?.posicion).toEqual(guia);
-  });
-});
-
-describe("compactar al abrir", () => {
-  const pagina = (bloques: ConPosicion[]) => ({ id: "p", nombre: "P", bloques });
-
-  it("un documento con huecos queda como lo dejaría el primer cambio en el lienzo", () => {
-    // La cifra ocupa tres columnas de la primera fila; el bloque de la derecha estaba guardado debajo, con un hueco encima.
-    const t = { paginas: [pagina([b("cifra", 0, 0, 3, 3), b("izq", 0, 3, 6, 6), b("der", 6, 3, 6, 6)])] } as unknown as Tablero;
-    const c = compactarPaginas(t);
-    expect(c.paginas[0].bloques.map((x) => [x.id, x.posicion.col, x.posicion.fila])).toEqual([
-      ["cifra", 0, 0],
-      ["izq", 0, 3],
-      ["der", 6, 0],
-    ]);
-    // Compactar otra vez no cambia nada: es la regla del lienzo, ya aplicada.
-    expect(compactarPaginas(c)).toBe(c);
-  });
-
-  it("un documento ya compacto vuelve tal cual, el mismo objeto", () => {
-    const t = { paginas: [pagina([b("a", 0, 0, 6, 6), b("c", 6, 0, 6, 6)])] } as unknown as Tablero;
-    expect(compactarPaginas(t)).toBe(t);
   });
 });

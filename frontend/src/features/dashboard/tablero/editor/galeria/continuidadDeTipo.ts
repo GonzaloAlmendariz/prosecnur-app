@@ -4,8 +4,12 @@
  * respuesta se curva hasta ser su arco de la dona). Es el mismo gesto que ya hacen las escenas al comparar, con las
  * mismas piezas: se leen las marcas con `escenas/lecturaDelDibujo`, se emparejan por el código de su respuesta
  * (`emparejoPorCodigo`) y se transforman con la metamorfosis de `escenas/transformacion` (`metamorfosis`: un arco se
- * recoge y pasa a ser su barra; la respuesta que solo está en un dibujo sale o entra en su sitio) en el tiempo del
- * recorrido. Es la misma metamorfosis con que un límite cambia el tipo al achicar (`useRedimensionar`).
+ * recoge y pasa a ser su barra; la respuesta que solo está en un dibujo sale o entra en su sitio). Es la misma
+ * metamorfosis con que un límite cambia el tipo al achicar (`useRedimensionar`).
+ *
+ * El tiempo es el de Diseño, `DURACION_EN_DISENO_MS` (decisión del 2026-11-26): quien arma cambia de tipo, de pregunta y
+ * de "Comparar por" muchas veces seguidas y no espera a ver el viaje. Presentar, el recorrido y el lector publicado
+ * siguen con el ritmo del recorrido (`escenas/movimientoDelRecorrido.ts`, 520 ms); aquí no se lee.
  *
  * - Solo se transforma cuando la pregunta es la misma antes y después: si el cambio trae otra pregunta (completar un
  *   tipo con otras variables), el dibujo nuevo entra con un fundido corto.
@@ -21,15 +25,20 @@
 
 import { useTableroStore } from "../../estado/useTableroStore";
 import { marcasDe } from "../../escenas/lecturaDelDibujo";
-import { DURACION_DEL_RECORRIDO_MS } from "../../escenas/movimientoDelRecorrido";
 import { estadoEn, type Marca, type Transicion } from "../../escenas/partir";
 import { desplazada, emparejoPorCodigo, metamorfosis, TEXTOS_EN_LA_METAMORFOSIS } from "../../escenas/transformacion";
 import { pintar } from "../../escenas/usePartida";
 
-/** Lo más que se espera al dibujo nuevo antes de dejarlo entrar con el fundido. */
+/** Cuánto dura en Diseño el paso de un dibujo al siguiente: al cambiar de tipo, de pregunta o de "Comparar por". */
+export const DURACION_EN_DISENO_MS = 200;
+/** Lo más que se espera a que React pinte el tipo nuevo antes de dejarlo entrar con el fundido. */
 export const ESPERA_DEL_DIBUJO_MS = 360;
+/** Lo más que un dibujo ya pintado espera a tener sus marcas medidas: unos cuadros, con el dibujo a la vista. */
+export const ESPERA_DE_LAS_MARCAS_MS = 80;
 /** El fundido corto con que entra un dibujo que no se puede transformar. */
-export const FUNDIDO_MS = 240;
+export const FUNDIDO_MS = DURACION_EN_DISENO_MS;
+/** Opacidad de la que parte el fundido: el dibujo nuevo nunca deja de verse. */
+export const OPACIDAD_AL_ENTRAR = 0.2;
 
 const SVG = "http://www.w3.org/2000/svg";
 
@@ -59,7 +68,7 @@ export function formaDeLaContinuidad(
   preguntas: { antes: string | null; despues: string | null },
   A: readonly Marca[],
   B: readonly Marca[],
-  dur = DURACION_DEL_RECORRIDO_MS,
+  dur = DURACION_EN_DISENO_MS,
 ): { forma: "metamorfosis"; T: Transicion } | { forma: "fundido" } {
   if (preguntas.antes !== preguntas.despues || !emparejoPorCodigo(A, B)) return { forma: "fundido" };
   const T = metamorfosis(A, B, dur);
@@ -68,7 +77,7 @@ export function formaDeLaContinuidad(
 
 function fundir(contenido: HTMLElement): void {
   if (typeof contenido.animate !== "function") return;
-  contenido.animate([{ opacity: 0.2 }, { opacity: 1 }], { duration: FUNDIDO_MS, easing: "ease-out" });
+  contenido.animate([{ opacity: OPACIDAD_AL_ENTRAR }, { opacity: 1 }], { duration: FUNDIDO_MS, easing: "ease-out" });
 }
 
 /**
@@ -90,6 +99,8 @@ export function cambiarConContinuidad(bloqueId: string, cambiar: () => void): vo
   const preguntaDespues = preguntaDe(bloqueId);
 
   const desde = performance.now();
+  /** Cuándo se vio por primera vez el tipo nuevo pintado. */
+  let pintado = 0;
   const esperar = () => {
     const nueva = celdaDe(bloqueId);
     const dibujo = nueva ? contenidoDe(nueva) : null;
@@ -100,11 +111,12 @@ export function cambiarConContinuidad(bloqueId: string, cambiar: () => void): vo
       requestAnimationFrame(esperar);
       return;
     }
+    if (!pintado) pintado = performance.now();
     // Las primeras pinturas del dibujo nuevo (barras que crecen desde el eje) terminan antes de leerlo.
     if (typeof dibujo.getAnimations === "function") for (const a of dibujo.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
     const nuevas = marcasDe(nueva, dibujo);
     const B = nuevas.map((x) => x.m);
-    if (!B.length && A.length && paso < ESPERA_DEL_DIBUJO_MS) {
+    if (!B.length && A.length && performance.now() - pintado < ESPERA_DE_LAS_MARCAS_MS) {
       requestAnimationFrame(esperar);
       return;
     }
@@ -129,7 +141,9 @@ export function marcasDeLaCelda(celda: HTMLElement | null): Marca[] | null {
  * con el dibujo anterior (`BloqueEditable`); al llegar, el dibujo anterior (`A`, leído mientras esperaba) se transforma en
  * el nuevo, también si un límite lo dibuja con otro tipo (una dona de 6 opciones pasa a barras). Se empareja por el código
  * de cada respuesta; sin ninguna en común, el dibujo nuevo entra con el fundido corto. Lo llama la celda antes de pintar,
- * con el dibujo nuevo ya puesto: lo oculta en ese mismo instante, así nunca se ve un cuadro del dibujo nuevo entero.
+ * con el dibujo nuevo ya puesto: lo oculta solo hasta el cuadro siguiente, así nunca se ve un cuadro del dibujo nuevo
+ * entero antes de la capa. Si a ese cuadro aún no tiene marcas medidas (una tabla, una cifra), espera a la vista, tenue,
+ * y no más de `ESPERA_DE_LAS_MARCAS_MS`.
  */
 export function transformarAlLlegar(celda: HTMLElement, A: readonly Marca[]): void {
   const contenido = contenidoDe(celda);
@@ -147,7 +161,8 @@ export function transformarAlLlegar(celda: HTMLElement, A: readonly Marca[]): vo
     if (!celda.isConnected) return;
     if (typeof contenido.getAnimations === "function") for (const a of contenido.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
     const nuevas = marcasDe(celda, contenido);
-    if (!nuevas.length && performance.now() - desde < ESPERA_DEL_DIBUJO_MS) {
+    if (!nuevas.length && performance.now() - desde < ESPERA_DE_LAS_MARCAS_MS) {
+      contenido.style.opacity = String(OPACIDAD_AL_ENTRAR);
       requestAnimationFrame(esperar);
       return;
     }
@@ -191,12 +206,12 @@ function transformar(
 
   const ocultas = nuevas.map((x) => x.el).filter((el): el is HTMLElement | SVGElement => el instanceof HTMLElement || el instanceof SVGElement);
   for (const el of ocultas) el.style.visibility = "hidden";
-  // Lo demás del dibujo nuevo (rótulos, cifras, leyenda) entra cuando las marcas ya llegaron a su largo y bajan a su
-  // fila (`TEXTOS_EN_LA_METAMORFOSIS`): antes, el gráfico pasaría casi entero sin nombres.
-  const { desde: tDesde, hasta: tHasta } = TEXTOS_EN_LA_METAMORFOSIS;
+  // Lo demás del dibujo nuevo (rótulos, cifras, leyenda) entra mientras las marcas viajan y llega entero cuando ellas
+  // bajan a su fila (`TEXTOS_EN_LA_METAMORFOSIS.hasta`). En 200 ms no espera apagado como en un recorrido: sube desde
+  // el primer cuadro, así el bloque nunca queda sin nombres a mitad del gesto.
   const entrada = typeof dibujo.animate === "function"
     ? dibujo.animate(
-      [{ opacity: 0, offset: 0 }, { opacity: 0, offset: tDesde }, { opacity: 1, offset: tHasta }, { opacity: 1, offset: 1 }],
+      [{ opacity: OPACIDAD_AL_ENTRAR, offset: 0 }, { opacity: 1, offset: TEXTOS_EN_LA_METAMORFOSIS.hasta }, { opacity: 1, offset: 1 }],
       { duration: T.dur, easing: "linear" },
     )
     : null;

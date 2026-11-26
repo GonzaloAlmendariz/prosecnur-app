@@ -3,8 +3,10 @@
  *
  * Cada función recibe el tablero y devuelve uno nuevo: no muta lo que recibe y no
  * toca la revisión (la pone el guardado). Después de mover, redimensionar, agregar o
- * cambiar de tipo, la página se acomoda sin solapes (`rejilla.acomodar`), porque R
- * rechaza dos bloques en la misma celda (`E_TABLERO_SOLAPE`).
+ * cambiar de tipo, la página queda sin solapes (`rejilla.apartar`), porque R rechaza
+ * dos bloques en la misma celda (`E_TABLERO_SOLAPE`). El bloque queda donde se puso y
+ * solo baja el vecino que comparte celdas con él: nadie sube a un hueco, y la página se
+ * compacta solo con "Acomodar" (`rejilla.empacar`).
  *
  * Las previas (`previaDeMovimiento`, `previaDeTamano`) son lo mismo sin el documento:
  * el lienzo las usa en cada cuadro de un arrastre y escribe el resultado solo al soltar.
@@ -18,7 +20,7 @@
 import { capasDe, conCapa } from "./bases";
 import { tamanoMinimo } from "./capacidadDeTipos";
 import { CATALOGO, tamanoPermitido } from "./catalogo";
-import { acomodar, filasOcupadas, ordenDeLectura } from "./rejilla";
+import { apartar, filasOcupadas, ordenDeLectura } from "./rejilla";
 import { recorridosSinBloques } from "./escenasSinBloques";
 import {
   TABLERO_COLUMNAS,
@@ -106,7 +108,7 @@ function conBloques(t: Tablero, paginaId: string, cambiar: (bloques: Bloque[]) =
 
 /**
  * Como `conBloques`, pero si ninguna posición cambió devuelve el mismo tablero: un
- * movimiento que la rejilla deshace (el bloque vuelve a subir al hueco) no ocupa un
+ * movimiento que no llega a mover nada (el borde de la página lo detiene) no ocupa un
  * paso de deshacer ni una escritura.
  */
 function conPosicionesDe(t: Tablero, paginaId: string, cambiar: (bloques: Bloque[]) => Bloque[]): Tablero {
@@ -148,8 +150,9 @@ function deltaDelGrupo(grupo: readonly Bloque[], dc: number, df: number): { dc: 
 
 /**
  * Cómo queda la página si el bloque `principal` (y con él el resto de `ids`) se lleva
- * a `destino`. El principal gana los empates: el vecino al que se le pasa por encima
- * baja lo justo.
+ * a `destino`. Los que se mueven quedan ahí, también con un hueco encima. El vecino
+ * sobre el que cae un bloque solo toma el lugar que ese bloque dejó, si cabe; si no,
+ * baja lo justo. Los demás no se mueven.
  */
 export function previaDeMovimiento(
   bloques: readonly Bloque[],
@@ -165,7 +168,8 @@ export function previaDeMovimiento(
   const lista = bloques.map((b) =>
     seleccion.has(b.id) ? conPosicion(b, { ...b.posicion, col: b.posicion.col + dc, fila: b.posicion.fila + df }) : b,
   );
-  return acomodar(lista, principal, COLS);
+  const fijos = [principal, ...ordenDeLectura(lista.filter((b) => seleccion.has(b.id) && b.id !== principal)).map((b) => b.id)];
+  return apartar(lista, fijos, COLS, grupo.length === 1 && (dc !== 0 || df !== 0) ? p.posicion : null);
 }
 
 export function moverBloques(
@@ -179,9 +183,9 @@ export function moverBloques(
 }
 
 /**
- * Flechas del teclado (prototipo, `moverTeclado`). En horizontal, una columna. En
- * vertical, un bloque solo salta por encima o por debajo del vecino que comparte
- * columnas; un grupo baja su alto mayor o sube una fila.
+ * Flechas del teclado. En horizontal, una columna. En vertical, una fila; un bloque solo que tiene un vecino pegado
+ * en esa dirección (comparte columnas con él) salta al otro lado, y el vecino toma su lugar. Sin vecino pegado, el
+ * bloque se separa una fila y deja el hueco: es lo mismo que soltarlo ahí con el puntero.
  */
 export function moverConTeclado(t: Tablero, paginaId: string, ids: readonly string[], dx: number, dy: number): Tablero {
   const pagina = paginaPorId(t, paginaId);
@@ -193,23 +197,21 @@ export function moverConTeclado(t: Tablero, paginaId: string, ids: readonly stri
     if (!dc) return t;
     return moverBloques(t, paginaId, ids, primero.id, { col: primero.posicion.col + dc, fila: primero.posicion.fila });
   }
-  if (sel.length > 1) {
-    const paso = dy > 0 ? Math.max(...sel.map((b) => b.posicion.alto)) : -1;
-    const { df } = deltaDelGrupo(sel, 0, paso);
-    if (!df) return t;
-    return moverBloques(t, paginaId, ids, primero.id, { col: primero.posicion.col, fila: primero.posicion.fila + df });
-  }
   const b = primero.posicion;
-  const comparteColumnas = (o: Bloque) => o.id !== primero.id && o.posicion.col < b.col + b.ancho && b.col < o.posicion.col + o.posicion.ancho;
-  const vecinos = pagina.bloques.filter(comparteColumnas);
-  if (dy > 0) {
-    const abajo = vecinos.filter((o) => o.posicion.fila >= b.fila + b.alto).sort((x, y) => x.posicion.fila - y.posicion.fila)[0];
-    if (!abajo) return t;
-    return moverBloques(t, paginaId, ids, primero.id, { col: b.col, fila: abajo.posicion.fila + 1 });
+  let paso = dy > 0 ? 1 : -1;
+  if (sel.length === 1) {
+    const pegado = pagina.bloques.find(
+      (o) =>
+        o.id !== primero.id &&
+        o.posicion.col < b.col + b.ancho &&
+        b.col < o.posicion.col + o.posicion.ancho &&
+        (dy > 0 ? o.posicion.fila === b.fila + b.alto : o.posicion.fila + o.posicion.alto === b.fila),
+    );
+    if (pegado) paso = dy > 0 ? pegado.posicion.alto : -pegado.posicion.alto;
   }
-  const arriba = vecinos.filter((o) => o.posicion.fila + o.posicion.alto <= b.fila).sort((x, y) => y.posicion.fila - x.posicion.fila)[0];
-  if (!arriba) return t;
-  return moverBloques(t, paginaId, ids, primero.id, { col: b.col, fila: arriba.posicion.fila });
+  const { df } = deltaDelGrupo(sel, 0, paso);
+  if (!df) return t;
+  return moverBloques(t, paginaId, ids, primero.id, { col: b.col, fila: b.fila + df });
 }
 
 // --- Redimensionar ------------------------------------------------------------------
@@ -247,7 +249,7 @@ export function previaDeTamano(bloques: readonly Bloque[], id: string, asa: Asa,
   const b = bloques.find((x) => x.id === id);
   if (!b) return bloques.slice();
   const posicion = tamanoConAsa(b, asa, dc, df);
-  return acomodar(bloques.map((x) => (x.id === id ? conPosicion(x, posicion) : x)), id, COLS);
+  return apartar(bloques.map((x) => (x.id === id ? conPosicion(x, posicion) : x)), [id], COLS);
 }
 
 export function redimensionarBloque(t: Tablero, paginaId: string, id: string, asa: Asa, dc: number, df: number): Tablero {
@@ -262,14 +264,14 @@ export function redimensionarConTeclado(t: Tablero, paginaId: string, id: string
   const antes = b.posicion;
   const siguiente = tamanoConAsa(b, dw ? "e" : "s", dw, dh);
   if (mismaPosicion(antes, siguiente)) return t;
-  return conPosicionesDe(t, paginaId, (bloques) => acomodar(bloques.map((x) => (x.id === id ? conPosicion(x, siguiente) : x)), id, COLS));
+  return conPosicionesDe(t, paginaId, (bloques) => apartar(bloques.map((x) => (x.id === id ? conPosicion(x, siguiente) : x)), [id], COLS));
 }
 
-/** Las posiciones que dejó un arrastre, tal cual (ya vienen acomodadas). */
+/** Las posiciones que dejó un arrastre, tal cual (ya vienen sin solapes; si no, cede el vecino de `movido`). */
 export function fijarPosiciones(t: Tablero, paginaId: string, bloques: readonly Bloque[], movido: string | null = null): Tablero {
   const porId = new Map(bloques.map((b) => [b.id, b.posicion]));
   return conPosicionesDe(t, paginaId, (actuales) =>
-    acomodar(actuales.map((b) => { const p = porId.get(b.id); return p ? conPosicion(b, p) : b; }), movido, COLS),
+    apartar(actuales.map((b) => { const p = porId.get(b.id); return p ? conPosicion(b, p) : b; }), movido ? [movido] : [], COLS),
   );
 }
 
@@ -312,7 +314,7 @@ export function alinearBloques(t: Tablero, paginaId: string, ids: readonly strin
     }
   }
   const lista = pagina.bloques.map((b) => { const p = nuevas.get(b.id); return p ? conPosicion(b, p) : b; });
-  const acomodados = acomodar(lista, sel[0].id, COLS);
+  const acomodados = apartar(lista, sel.map((b) => b.id), COLS);
   if (posicionesIguales(acomodados, pagina.bloques)) return t;
   return conBloques(t, paginaId, () => acomodados);
 }
@@ -350,7 +352,7 @@ export function agregarBloque(t: Tablero, paginaId: string, bloque: Bloque, posi
     fila: Math.max(0, Math.round(posicion?.fila ?? filasOcupadas(pagina.bloques))),
     ...tam,
   };
-  return conBloques(t, paginaId, (bloques) => acomodar([...bloques, conPosicion(bloque, lugar)], bloque.id, COLS));
+  return conBloques(t, paginaId, (bloques) => apartar([...bloques, conPosicion(bloque, lugar)], [bloque.id], COLS));
 }
 
 /** Copia de los bloques, debajo de cada original. Devuelve los ids nuevos en el mismo orden. */
@@ -369,7 +371,7 @@ export function duplicarBloques(
     usados.add(id);
     return { ...structuredCloneBloque(b), id, posicion: { ...b.posicion, fila: b.posicion.fila + b.posicion.alto } };
   });
-  const documento = conBloques(t, paginaId, (bloques) => acomodar([...bloques, ...copias], copias[0].id, COLS));
+  const documento = conBloques(t, paginaId, (bloques) => apartar([...bloques, ...copias], copias.map((c) => c.id), COLS));
   return { documento, ids: copias.map((c) => c.id) };
 }
 
@@ -379,7 +381,7 @@ function structuredCloneBloque(b: Bloque): Bloque {
 }
 
 /**
- * Quita bloques de una página. En los recorridos, cada escena que los mostraba los saca
+ * Quita bloques de una página; los demás quedan donde estaban. En los recorridos, cada escena que los mostraba los saca
  * de su encuadre y se recompone con los que le quedan; solo se borra la escena que queda
  * sin bloques (`escenasSinBloques.ts`, que también dice cuántas eran para el aviso).
  */
@@ -387,7 +389,7 @@ export function borrarBloques(t: Tablero, paginaId: string, ids: readonly string
   const quitar = new Set(ids);
   const pagina = paginaPorId(t, paginaId);
   if (!pagina.bloques.some((b) => quitar.has(b.id))) return t;
-  const sinBloques = conBloques(t, paginaId, (bloques) => acomodar(bloques.filter((b) => !quitar.has(b.id)), null, COLS));
+  const sinBloques = conBloques(t, paginaId, (bloques) => bloques.filter((b) => !quitar.has(b.id)));
   return { ...sinBloques, recorridos: recorridosSinBloques(t, sinBloques, ids) };
 }
 
@@ -414,7 +416,7 @@ export function actualizarBloque(t: Tablero, bloqueId: string, parche: ParcheDeB
         ...tam,
       });
     });
-    return cambiaGeometria ? acomodar(lista, bloqueId, COLS) : lista;
+    return cambiaGeometria ? apartar(lista, [bloqueId], COLS) : lista;
   });
 }
 

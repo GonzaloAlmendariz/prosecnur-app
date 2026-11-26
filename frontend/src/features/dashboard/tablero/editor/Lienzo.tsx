@@ -39,7 +39,7 @@ import { elDeAntes } from "../modelo/estables";
 import type { GeoDelTablero } from "../modelo/geo";
 import { CATALOGO } from "../modelo/catalogo";
 import { fijarPosiciones, type Asa } from "../modelo/operaciones";
-import { acomodar, filasOcupadas, ordenDeLectura } from "../modelo/rejilla";
+import { apartar, filasOcupadas, ordenDeLectura } from "../modelo/rejilla";
 import type { Bloque, Pagina, Tablero } from "../modelo/tipos";
 import {
   alinearSeleccion,
@@ -240,11 +240,11 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
     alSoltarSeleccion: () => useSeleccionStore.getState().seleccionar(null),
   });
 
-  // La página con la pregunta en vuelo en su lugar: los vecinos ceden como al soltarla (`agregarBloque` acomoda igual).
+  // La página con la pregunta en vuelo en su lugar: los vecinos ceden como al soltarla (`agregarBloque` los aparta igual).
   const conGuia = useMemo(() => {
     if (!guiaDePregunta) return null;
     const lugares = new Map(
-      acomodar([...pagina.bloques.map((b) => ({ id: b.id, posicion: b.posicion })), { id: ID_GUIA, posicion: guiaDePregunta }], ID_GUIA).map((x) => [x.id, x.posicion]),
+      apartar([...pagina.bloques.map((b) => ({ id: b.id, posicion: b.posicion })), { id: ID_GUIA, posicion: guiaDePregunta }], [ID_GUIA]).map((x) => [x.id, x.posicion]),
     );
     return {
       guia: lugares.get(ID_GUIA) ?? guiaDePregunta,

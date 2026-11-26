@@ -46,35 +46,68 @@ function conPosicion<T extends ConPosicion>(b: T, posicion: Posicion): T {
 }
 
 /**
- * Compacta hacia arriba sin solapes. El bloque movido entra en el orden por su
- * posición de destino y gana los empates: el vecino al que se le pasa por
- * encima cede su lugar.
+ * La página sin solapes y sin mover a nadie de más: cada bloque queda en su fila y solo baja, lo justo, el que
+ * comparte celdas con otro (checklist del tablero armado a mano, ítem 8; auditoría del editor, E3). Ningún bloque sube
+ * a un hueco: la página se compacta solo con "Acomodar" (`empacar`).
+ *
+ * - `fijos` son los que no ceden, en orden de prioridad (el que se soltó, el que cambió de tamaño, el nuevo). Si dos
+ *   fijos comparten celdas, baja el segundo.
+ * - Los demás se recorren en orden de lectura. El que queda bajo un fijo, o bajo un vecino que ya bajó, baja hasta la
+ *   primera fila donde cabe.
+ * - `cedido` es el lugar que dejó el primer fijo al moverse. El vecino sobre el que cae toma ese lugar si cabe ahí
+ *   sin tocar a nadie: los dos intercambian sitio. Si no cabe, baja.
  */
-export function acomodar<T extends ConPosicion>(bloques: readonly T[], movidoId: string | null = null, cols: number = 12): T[] {
+export function apartar<T extends ConPosicion>(
+  bloques: readonly T[],
+  fijos: readonly string[] = [],
+  cols: number = 12,
+  cedido: Posicion | null = null,
+): T[] {
+  const enRejilla = (p: Posicion): Posicion => {
+    const ancho = Math.max(1, Math.min(cols, Math.round(p.ancho)));
+    return {
+      col: Math.max(0, Math.min(cols - ancho, Math.round(p.col))),
+      fila: Math.max(0, Math.round(p.fila)),
+      ancho,
+      alto: Math.max(1, Math.round(p.alto)),
+    };
+  };
+  const prioridad = new Map(fijos.map((id, i) => [id, i]));
   const orden = bloques
-    .map((b, i) => ({ b, i }))
+    .map((b, i) => ({ id: b.id, p: enRejilla(b.posicion), i }))
     .sort(
       (x, y) =>
-        x.b.posicion.fila - y.b.posicion.fila ||
-        (x.b.id === movidoId ? -1 : y.b.id === movidoId ? 1 : 0) ||
-        x.b.posicion.col - y.b.posicion.col ||
+        (prioridad.get(x.id) ?? fijos.length) - (prioridad.get(y.id) ?? fijos.length) ||
+        x.p.fila - y.p.fila ||
+        x.p.col - y.p.col ||
         x.i - y.i,
     );
   const puestos: Posicion[] = [];
   const porId = new Map<string, Posicion>();
-  for (const { b } of orden) {
-    const ancho = Math.max(1, Math.min(cols, Math.round(b.posicion.ancho)));
-    const p: Posicion = {
-      col: Math.max(0, Math.min(cols - ancho, Math.round(b.posicion.col))),
-      fila: 0,
-      ancho,
-      alto: Math.max(1, Math.round(b.posicion.alto)),
-    };
-    while (puestos.some((q) => choca(p, q))) p.fila += 1;
+  const sitio = cedido ? enRejilla(cedido) : null;
+  const principal = fijos.length && orden.length && orden[0].id === fijos[0] ? orden[0].p : null;
+  orden.forEach((o, n) => {
+    let p = o.p;
+    const tocaAlguno = (q: Posicion) => puestos.some((x) => choca(q, x));
+    if (tocaAlguno(p)) {
+      const alCedido: Posicion | null =
+        sitio && principal && !prioridad.has(o.id) && choca(p, principal) && sitio.fila !== p.fila ? { ...p, fila: sitio.fila } : null;
+      const libre = (q: Posicion) => !tocaAlguno(q) && orden.every((x, m) => m <= n || !choca(q, x.p));
+      if (alCedido && sitio && choca(alCedido, sitio) && libre(alCedido)) {
+        p = alCedido;
+      } else {
+        p = { ...p };
+        while (tocaAlguno(p)) p.fila += 1;
+      }
+    }
     puestos.push(p);
-    porId.set(b.id, p);
-  }
-  return bloques.map((b) => conPosicion(b, porId.get(b.id) ?? b.posicion));
+    porId.set(o.id, p);
+  });
+  return bloques.map((b) => {
+    const p = porId.get(b.id);
+    const igual = p && p.col === b.posicion.col && p.fila === b.posicion.fila && p.ancho === b.posicion.ancho && p.alto === b.posicion.alto;
+    return !p || igual ? b : conPosicion(b, p);
+  });
 }
 
 /**
@@ -194,7 +227,7 @@ export function cerrarHuecos<T extends ConPosicion>(bloques: readonly T[], cols:
 }
 
 /**
- * Acomodar (prototipo, `empacar`; auditoría del editor, E3): la página sin huecos y en su mismo orden de lectura.
+ * Acomodar (prototipo, `empacar`; auditoría del editor, E3): la única compactación del editor. La página sin huecos y en su mismo orden de lectura.
  * Los bloques, en orden de lectura, llenan filas de 12 columnas: cada uno entra en la fila en curso si cabe y, si no,
  * abre la siguiente. El ancho que sobra en una fila se reparte entre sus bloques, de izquierda a derecha, y todos los
  * de una fila toman el alto del más alto. Solo crece: ningún bloque queda más chico de lo que era ni por debajo de

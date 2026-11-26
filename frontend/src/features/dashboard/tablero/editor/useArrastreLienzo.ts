@@ -5,7 +5,7 @@
  * - Sensor de puntero con 4 px de umbral (un clic sigue siendo un clic) y sensor de
  *   teclado: barra espaciadora para tomar, flechas para mover una celda, barra
  *   espaciadora o Enter para soltar, Esc para cancelar.
- * - En cada cuadro, el desplazamiento se convierte en celdas y la página se acomoda
+ * - En cada cuadro, el desplazamiento se convierte en celdas y la página se arma
  *   con `previaDeMovimiento`: el lienzo pinta esa previa y los vecinos ceden. Nada se
  *   escribe en el documento hasta soltar, y el guardado queda en pausa mientras dura.
  * - Con varios bloques seleccionados, el que se toma arrastra a los demás.

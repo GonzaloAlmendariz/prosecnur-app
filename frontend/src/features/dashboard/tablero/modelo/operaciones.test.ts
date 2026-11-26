@@ -163,10 +163,49 @@ describe("mover", () => {
     expect(sinSolapes(t)).toBe(true);
   });
 
-  it("un movimiento que la rejilla deshace devuelve el mismo documento", () => {
-    // a bajaría, pero d no puede subir (b ocupa sus columnas 4 y 5) y a vuelve a su hueco.
-    const t0 = tablero();
-    expect(moverConTeclado(t0, "p1", ["a"], 0, 1)).toBe(t0);
+  it("flecha abajo con un vecino pegado que no cabe arriba: el bloque salta y el vecino baja lo justo", () => {
+    // d (columnas 0 a 5) no cabe en el lugar de a: b ocupa sus columnas 4 y 5. a queda donde saltó y d baja bajo él.
+    const t = moverConTeclado(tablero(), "p1", ["a"], 0, 1);
+    expect(pos(t, "a").fila).toBe(6);
+    expect(pos(t, "d").fila).toBe(12);
+    expect(pos(t, "b").fila).toBe(0);
+    expect(sinSolapes(t)).toBe(true);
+    valeParaR(t);
+  });
+
+  it("flecha abajo sin vecino pegado baja una fila y deja el hueco encima", () => {
+    const t = moverConTeclado(tablero(), "p1", ["c"], 0, 1);
+    expect(pos(t, "c").fila).toBe(1);
+    expect(pos(t, "a").fila).toBe(0);
+    expect(pos(t, "d").fila).toBe(6);
+    // Y vuelve a subir con la flecha contraria: el hueco no es una trampa.
+    expect(pos(moverConTeclado(t, "p1", ["c"], 0, -1), "c").fila).toBe(0);
+  });
+
+  it("flecha arriba con un vecino pegado encima: intercambian sitio", () => {
+    const t = moverConTeclado(tablero(), "p1", ["d"], 0, -1);
+    expect(pos(t, "d").fila).toBe(0);
+    // a y b compartían celdas con d: a cabe en el lugar que dejó d; b baja lo justo.
+    expect(pos(t, "a").fila).toBe(6);
+    expect(pos(t, "b").fila).toBe(6);
+    expect(pos(t, "c").fila).toBe(0);
+    expect(sinSolapes(t)).toBe(true);
+  });
+
+  it("soltar un bloque más abajo lo deja ahí: no sube al hueco, y nadie más se mueve", () => {
+    const t = moverBloques(tablero(), "p1", ["b"], "b", { col: 6, fila: 9 });
+    expect(pos(t, "b")).toEqual({ col: 6, fila: 9, ancho: 4, alto: 6 });
+    expect(["a", "c", "d"].map((id) => pos(t, id).fila)).toEqual([0, 0, 6]);
+    valeParaR(t);
+  });
+
+  it("soltar un bloque en el sitio de otro: el vecino toma el lugar que quedó libre", () => {
+    const t0: Tablero = { ...tablero(), paginas: [pagina("p1", [bloque("a", { col: 0, fila: 0, ancho: 6, alto: 6 }), bloque("d", { col: 0, fila: 6, ancho: 6, alto: 4 }), bloque("z", { col: 0, fila: 10, ancho: 6, alto: 3 })])] };
+    const t = moverBloques(t0, "p1", ["a"], "a", { col: 0, fila: 4 });
+    expect([pos(t, "d").fila, pos(t, "a").fila]).toEqual([0, 4]);
+    // z quedaba bajo a: baja lo justo, sin reordenar la página.
+    expect(pos(t, "z").fila).toBe(10);
+    expect(sinSolapes(t)).toBe(true);
   });
 
   it("flecha arriba sobre el primero de la columna no hace nada", () => {
@@ -286,8 +325,9 @@ describe("crear, duplicar y borrar bloques", () => {
     const t = borrarBloques(t0, "p1", ["a"]);
     expect(t.paginas[0].bloques.map((b) => b.id)).toEqual(["b", "c", "d"]);
     expect(t.recorridos[0].pasos.map((p) => p.id)).toEqual(["s2"]);
-    // d sube al hueco que dejó a.
+    // Nadie sube al hueco que dejó a: la página se compacta solo con "Acomodar".
     expect(pos(t, "d").fila).toBe(6);
+    expect(pos(borrarBloques(t0, "p1", ["a", "b", "c"]), "d").fila).toBe(6);
   });
 });
 

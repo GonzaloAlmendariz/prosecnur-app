@@ -12,7 +12,6 @@
  * lotes: lo que se ve es lo que se escribe.
  */
 
-import { compactarPaginas } from "../modelo/lugarDeBloque";
 import { create, type StoreApi, type UseBoundStore } from "zustand";
 
 import {
@@ -169,25 +168,20 @@ export function crearTableroStore(deps: DependenciasDelTablero): UseBoundStore<S
       set({ carga: "cargando", errorDeCarga: null });
       try {
         const leido = await deps.leer();
-        const leidoDeR = esLeido(leido) ? leido.documento : leido;
-        // El lienzo compacta las posiciones en cada cambio. Un tablero armado fuera del editor puede traer huecos: se
-        // compacta al abrir, con la misma regla, para que el primer cambio no mueva bloques que nadie tocó. Si algo
-        // cambió, se guarda enseguida: la Vista previa y lo que se publica salen del mismo documento.
-        const documento = compactarPaginas(leidoDeR);
-        const compactado = documento !== leidoDeR;
-        const lotes = armarGuardado(documento.revision);
+        // Las posiciones se abren como se guardaron, con sus huecos: la página se compacta solo con "Acomodar".
+        const documento = esLeido(leido) ? leido.documento : leido;
+        armarGuardado(documento.revision);
         set({
           carga: "listo",
           documento,
-          guardado: leidoDeR,
-          estadoDeGuardado: compactado ? "pendiente" : "guardado",
+          guardado: documento,
+          estadoDeGuardado: "guardado",
           errorDeGuardado: null,
           historial: historialVacio(),
           baseActiva: esLeido(leido) ? leido.base_predeterminada : null,
           baseSinFijar: esLeido(leido) && leido.base_sin_fijar,
           basesFaltantes: esLeido(leido) ? leido.bases_faltantes : [],
         });
-        if (compactado) lotes.programar(documento);
       } catch (error) {
         set({ carga: "error", errorDeCarga: causa(error, "No se pudo leer el tablero.") });
       }

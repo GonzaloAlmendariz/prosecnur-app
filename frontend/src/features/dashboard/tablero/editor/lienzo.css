@@ -102,6 +102,10 @@
 }
 
 .tablero-lienzo-rejilla {
+  /* En Diseño, lo que pasa del valor anterior al nuevo dentro de un bloque (barra, tramo, arco, área) va rápido, como
+     el cambio de tipo (`galeria/continuidadDeTipo.ts`): quien arma no espera el viaje. La Vista previa, Presentar y el
+     lector publicado conservan su ritmo (`bloques/animacion/animacion.css`). */
+  --tb-mov-dur: var(--motion-dur-base, 220ms);
   position: relative;
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));

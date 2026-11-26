@@ -35,7 +35,7 @@ import { tiradorConLimites } from "./limites/limitesDelTirador";
 import { pasarALaAlternativa } from "./limites/pasarALaAlternativa";
 import { mostrarPistaDelTeclado } from "./limites/pistaDelTirador";
 import { avisoDeBorrarBloques, avisoDeBorrarPagina, efectoDeBorrarBloques, escenasDeLaPagina } from "../modelo/escenasSinBloques";
-import { acomodar } from "../modelo/rejilla";
+import { apartar } from "../modelo/rejilla";
 import { rotuloCorto } from "../modelo/rotulos";
 import type { Filtro, Tablero, TipoBloque } from "../modelo/tipos";
 
@@ -123,7 +123,7 @@ export function pasarBloqueA(bloqueId: string, tipo: TipoBloque): boolean {
   const b = pagina?.bloques.find((x) => x.id === bloqueId);
   if (!pagina || !b) return false;
   const posicion = tamanoAlCambiarDeTipo(b.posicion, tipo);
-  const previa = acomodar(pagina.bloques.map((x) => (x.id === bloqueId ? { ...x, posicion } : x)), bloqueId);
+  const previa = apartar(pagina.bloques.map((x) => (x.id === bloqueId ? { ...x, posicion } : x)), [bloqueId]);
   let paso = false;
   cambiarConContinuidad(bloqueId, () => {
     paso = pasarALaAlternativa(previa, bloqueId, tipo);
