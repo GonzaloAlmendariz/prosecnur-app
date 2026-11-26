@@ -36,6 +36,8 @@
 
 .tablero-gal-sub {
   margin: var(--pulso-space-4) 0 var(--pulso-space-2);
+  /* Al saltar a una sección, su subtítulo no queda a ras de la cabecera fija. */
+  scroll-margin-top: var(--pulso-space-4);
   font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
   line-height: 1.3;
