@@ -7,7 +7,7 @@
  * Archivo puro: lo prueban `accionesDelBuscador.test.ts` y `modeloDeFichas.test.ts`.
  */
 
-import { conTraido, escenaEnVivo, excedeElTope, puedeTraer, sinTarjeta, type ContextoEnVivo, type EstadoEnVivo, type PreguntaEnVivo } from "../modelo/consultasEnVivo";
+import { conTraido, daGrupos, escenaEnVivo, excedeElTope, puedeTraer, sinTarjeta, type ContextoEnVivo, type EstadoEnVivo, type PreguntaEnVivo } from "../modelo/consultasEnVivo";
 import { escenaDelPaso } from "../escenas/escenaDelPaso";
 import { claveDeEntrada } from "../escenas/entradas";
 import { disposicionAlLado, ESCENA_COMPLETA, type Disposicion } from "../modelo/exploracion";
@@ -75,7 +75,8 @@ export function accionesDeTraer(ctx: ContextoEnVivo, escena: Escena, vivo: Estad
     }),
   );
   // La recodificada delante de la que se llama igual, y cada una con lo que la distingue (D2).
-  const paraTraer = recodificadasPrimero([...ctx.preguntas.values()].filter((p) => !enEscena.has(p.variable)), nombreEnElBuscador);
+  // Sin las preguntas que no reparten casos (el consentimiento, todos en "Sí"; o ninguno): no dan un gráfico que mirar.
+  const paraTraer = recodificadasPrimero([...ctx.preguntas.values()].filter((p) => !enEscena.has(p.variable) && daGrupos(p)), nombreEnElBuscador);
   const textos = textosDistintos(nombresDistintos(paraTraer, nombreEnElBuscador));
   return paraTraer.map((p, i) => {
     const v = conTraido(enFoco && vivo.tarjeta ? sinTarjeta(vivo, escena) : vivo, p.variable);

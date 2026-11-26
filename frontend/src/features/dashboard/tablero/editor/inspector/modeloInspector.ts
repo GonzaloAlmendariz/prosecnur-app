@@ -8,6 +8,7 @@
 import { DE_VARIAS_PREGUNTAS, medidaPara, perfilDe, preguntasQueSeSuman, type PerfilDePregunta } from "../../modelo/compatibles";
 import type { Bloque, Consulta, ItemDeCifra, ObjetoLibre, VariableDeFuente, Escalas, Territorio } from "../../modelo/tipos";
 import { tituloDeVariasPreguntas } from "../../modelo/rotulos";
+import { variableDaGrupos } from "../../modelo/consultasEnVivo";
 
 export function porNombre(variables: readonly VariableDeFuente[]): Map<string, VariableDeFuente> {
   return new Map(variables.map((v) => [v.variable, v]));
@@ -218,9 +219,10 @@ export function segmentoPosible(b: Bloque, filtroDePagina: { variable: string } 
   return ocupadas.size > TOPE_DE_FILTROS_Y_SEGMENTO ? { ok: false, causa: CAUSA_TOPE_FILTROS } : { ok: true, causa: null };
 }
 
-/** Preguntas que sirven para filtrar o segmentar: las que la fuente trae con sus categorías. */
+/** Preguntas que sirven para filtrar o segmentar: las que la fuente trae con sus categorías y reparten sus casos en
+ *  dos o más (sin el consentimiento, con todos en "Sí"; la misma regla que Comparar por en vivo). */
 export function preguntasConCategorias(variables: readonly VariableDeFuente[]): VariableDeFuente[] {
-  return variables.filter((v) => v.categorias.length > 0 && (v.tipo === "unica" || v.tipo === "escala"));
+  return variables.filter((v) => v.categorias.length > 0 && (v.tipo === "unica" || v.tipo === "escala") && variableDaGrupos(v));
 }
 
 /**
