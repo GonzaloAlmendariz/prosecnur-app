@@ -107,7 +107,7 @@ export function conApariencia(base: string, appearance: string, valor: string): 
 
 /**
  * Si pasar a `nuevoBase` deja de usar la lista de la pregunta: la lista y si queda sin ninguna pregunta que la use.
- * null cuando no se pierde nada (no tenía lista o sigue siendo una selección).
+ * null cuando no se pierde nada (no tenía lista o sigue respondiendo con opciones).
  */
 export function listaQueSePierde(
   node: Pick<BuilderNode, "typeInfo">,
@@ -115,7 +115,8 @@ export function listaQueSePierde(
   usosDeLaLista: number,
 ): { lista: string; quedaSinUso: boolean } | null {
   const lista = node.typeInfo.listName;
-  if (!lista || !esSeleccion(node.typeInfo.base) || esSeleccion(nuevoBase)) return null;
+  // "Ordenar opciones" conserva la lista: pasar a ella o salir de ella hacia una selección no la pierde.
+  if (!lista || !tieneOpciones(node.typeInfo.base) || tieneOpciones(nuevoBase)) return null;
   return { lista, quedaSinUso: usosDeLaLista <= 1 };
 }
 

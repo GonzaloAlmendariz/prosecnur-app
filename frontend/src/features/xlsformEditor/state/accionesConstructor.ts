@@ -9,6 +9,7 @@
 import { buildType } from "../parsing/parseType";
 import { SURVEY_COLUMNS_WITH_VAR_REFS, findVarReferences, insertRecord, rowToRecord } from "../parsing/sheetUtils";
 import type { BuilderStructure, XlsformEditorSheet, XlsformEditorWorkbook } from "../types";
+import { BASE_ORDENAR, CELDAS_ALTA_ORDEN } from "../ordenTabla/modeloOrdenTabla";
 
 /**
  * Dónde cae una pieza nueva agregada con el «+» de la Estructura.
@@ -78,6 +79,7 @@ function libre(base: string, usados: Set<string>, desde: number): string {
 const ETIQUETA_NUEVA: Readonly<Record<string, string>> = {
   select_one: "Nueva pregunta de selección",
   select_multiple: "Nueva pregunta de selección",
+  rank: "Nueva pregunta de orden",
   calculate: "Nuevo cálculo",
   note: "Nueva nota informativa",
 };
@@ -107,7 +109,10 @@ export function insertarEn(
   }
 
   const name = libre(prefijoCodigo(baseType), usados, siguiente);
-  const esSeleccion = baseType === "select_one" || baseType === "select_multiple";
+  // "Ordenar opciones" nace como tabla de lugares: selección múltiple con `pulso_orden = tabla` (ordenTabla/).
+  const orden = baseType === BASE_ORDENAR;
+  const tipoFila = orden ? "select_multiple" : baseType;
+  const esSeleccion = tipoFila === "select_one" || tipoFila === "select_multiple";
   let listName = "";
   if (esSeleccion) {
     const existentes = listasUsadas(draft);
@@ -115,7 +120,7 @@ export function insertarEn(
     listName = existentes.has(`lista_${name}`) ? libre(`lista_${name}`, existentes, 2) : `lista_${name}`;
   }
   insertRecord(draft.survey, indice, {
-    type: buildType(baseType, listName),
+    type: buildType(tipoFila, listName),
     name,
     label: ETIQUETA_NUEVA[baseType] ?? "Nueva pregunta",
     hint: "",
@@ -125,6 +130,7 @@ export function insertarEn(
     calculation: "",
     choice_filter: "",
     appearance: "",
+    ...(orden ? CELDAS_ALTA_ORDEN : {}),
   });
   return { rowIndex: indice, name, listName };
 }

@@ -16,6 +16,10 @@ import { VersionesFicha } from "./VersionesFicha";
 import { leerVersiones } from "../../conjoint/leerVersiones";
 import { focoVersiones } from "../../pestanas/PestanaExperimentos";
 import { useMemo } from "react";
+import { AvisoOrdenArrastre } from "../../ordenTabla/AvisoOrdenArrastre";
+import { BloqueOrdenTabla } from "../../ordenTabla/BloqueOrdenTabla";
+import { VariablesOrden } from "../../ordenTabla/VariablesOrden";
+import { COLUMNAS_ORDEN } from "../../ordenTabla/modeloOrdenTabla";
 
 export function FichaPregunta({ datos }: { datos: DatosFicha }) {
   const { node, structure, survey, scope, requiredRaw, choices, catalogs, usosPorLista, avisos, acciones } = datos;
@@ -29,6 +33,9 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
       <section className="xfh-caja" data-qa-geometry-group="xlsform/ficha-bloques" data-qa-geometry-contract="intrinsic">
         <CabeceraDesdeDatos datos={datos} posicion={posicion} conTipo />
         <AvisosFicha avisos={avisosDeFicha(avisos, node.typeInfo.base)} />
+        {node.typeInfo.base === "rank" ? (
+          <AvisoOrdenArrastre fila={node.rowIndex} structure={structure} survey={survey} catalogs={catalogs} onEditar={acciones.editarFormulario} onSeleccionar={acciones.seleccionarFila} />
+        ) : null}
         {versiones ? (
           <VersionesFicha diseno={versiones.diseno} onEditarDiseno={() => acciones.irPestana("experimentos", focoVersiones(versiones.diseno.pregunta))} />
         ) : null}
@@ -52,6 +59,12 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             onIrListas={(lista) => acciones.irPestana("opciones", lista)}
           />
         </BloqueFicha>
+        {node.ordenTabla ? (
+          <>
+            <BloqueOrdenTabla config={node.ordenTabla} choices={choices} onCampo={(c, v) => acciones.campo(COLUMNAS_ORDEN[c], v)} />
+            <VariablesOrden nombre={node.name} config={node.ordenTabla} choices={choices} />
+          </>
+        ) : null}
         <BloqueFicha titulo="Reglas">
           <ReglasFicha
             node={node}

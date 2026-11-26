@@ -7,6 +7,7 @@ import { TituloLegible } from "../../kit/CuerpoPanelMarca";
 import { lecturaRequired } from "../../parsing/parseType";
 import type { BuilderNode, ChoiceItem } from "../../types";
 import { aparienciaActiva, tieneOpciones } from "./modeloFicha";
+import { TablaDeLaPregunta } from "../../ordenTabla/TablaDeLaPregunta";
 
 /** Sólo una lista muy larga (un país, un distrito) se corta; el resto se ve entero. */
 const TOPE = 40;
@@ -64,6 +65,7 @@ export function VistaPregunta({ node, choices, numero, requiredRaw }: { node: Bu
         {node.hint ? <p className="xfh-hoja__ayuda"><TituloLegible texto={node.hint} /></p> : null}
         {cuerpo}
         {resto > 0 ? <p className="xfh-vista__resto">y {resto} opciones más de la lista</p> : null}
+        {node.ordenTabla ? <TablaDeLaPregunta config={node.ordenTabla} choices={choices} impreso={imp} /> : null}
       </div>
     </section>
   );

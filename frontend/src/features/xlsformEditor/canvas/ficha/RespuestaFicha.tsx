@@ -9,6 +9,7 @@ import type { BuilderNode, CatalogSummary, ChoiceItem } from "../../types";
 import { plural, tieneOpciones } from "./modeloFicha";
 import { BotonIr, EnlaceIr } from "./piezasFicha";
 import { textoPreguntaPlano } from "../../helpers/markdownPregunta";
+import { baseVisible } from "../../ordenTabla/modeloOrdenTabla";
 
 const SIN_REFERENCIAS = { etiquetaDe: () => undefined };
 
@@ -26,7 +27,7 @@ export type RespuestaFichaProps = {
 };
 
 export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsignarLista, onCrearLista, onIrListas }: RespuestaFichaProps) {
-  const base = node.typeInfo.base;
+  const base = baseVisible(node);
   const [eligiendo, setEligiendo] = useState(false);
   const [todas, setTodas] = useState(false);
   if (!tieneOpciones(base)) return <RespuestaCampo base={base} />;

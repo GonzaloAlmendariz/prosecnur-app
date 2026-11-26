@@ -191,6 +191,7 @@ import {
 } from "./catalogs/catalogUtils";
 import { SurveyOutline, type AvisoFila } from "./outline/SurveyOutline";
 import { TIPOS_INSERTABLES } from "./outline/tiposInsertables";
+import { BASE_ORDENAR, CELDAS_ALTA_ORDEN, conVariablesDeOrden } from "./ordenTabla/modeloOrdenTabla";
 import { subtituloEstructura } from "./outline/modeloEstructura";
 import { insertarEn, prefijoCodigo, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
 import type { RowMovePlan } from "./outline/outlineUtils";
@@ -2086,6 +2087,9 @@ export default function XlsformEditorPage() {
     reuseListName?: string,
   ): string | null {
     if (!workbook) return null;
+    // "Ordenar opciones" nace como tabla de lugares: selección múltiple con `pulso_orden = tabla` (ordenTabla/).
+    const orden = nextBaseType === BASE_ORDENAR;
+    if (orden) nextBaseType = "select_multiple";
     // Si nos pasan un override (ej. desde el AddBetween del lienzo único),
     // calculamos el índice como si la selección fuera ese row — eso lleva
     // la inserción justo después, respetando límites de sección.
@@ -2115,7 +2119,9 @@ export default function XlsformEditorPage() {
         listName = candidate;
       }
     }
-    const defaultLabel = isSelect
+    const defaultLabel = orden
+      ? "Nueva pregunta de orden"
+      : isSelect
       ? "Nueva pregunta de selección"
       : nextBaseType === "calculate"
         ? "Nuevo cálculo"
@@ -2134,6 +2140,7 @@ export default function XlsformEditorPage() {
         calculation: "",
         choice_filter: "",
         appearance: "",
+        ...(orden ? CELDAS_ALTA_ORDEN : {}),
       });
     });
     if (isSelect) setCatalogFocus(listName);
@@ -2457,7 +2464,7 @@ export default function XlsformEditorPage() {
         items: catalog.items,
       });
     }
-    return { variables, catalogsByListName, allowCurrent: false };
+    return { variables: conVariablesDeOrden(variables, structure, catalogsByListName), catalogsByListName, allowCurrent: false };
   }, [selectedNode?.rowIndex, structure, catalogs]);
   const alcanceLectura = useMemo(() => alcanceDeLectura(structure, catalogs), [structure, catalogs]);
   // Helper local — construye el icono del menú "+" reusando el mismo

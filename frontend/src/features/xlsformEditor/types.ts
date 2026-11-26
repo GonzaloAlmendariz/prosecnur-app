@@ -11,6 +11,7 @@
 
 import type { ReactNode } from "react";
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../../api/client";
+import type { ConfigOrdenTabla } from "./ordenTabla/modeloOrdenTabla";
 
 // Re-exportamos los tipos del client para que los consumidores del editor
 // no tengan que conocer su origen.
@@ -92,6 +93,8 @@ export type BuilderNode = {
   read_only?: string;
   required_message?: string;
   parameters?: string;
+  /** Selección múltiple con `pulso_orden = tabla`: se pinta como "Ordenar opciones" (ordenTabla/). */
+  ordenTabla?: ConfigOrdenTabla;
 };
 
 /** Metadatos de una sección (group o repeat). */

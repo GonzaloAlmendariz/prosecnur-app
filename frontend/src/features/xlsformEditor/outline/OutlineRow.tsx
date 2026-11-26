@@ -24,6 +24,7 @@ import { useContextoReglas } from "../kit/ContextoReglas";
 import { tituloPlano } from "../kit/CuerpoPanelMarca";
 import { typeLabel } from "../parsing/parseType";
 import { previewKindLabel } from "../parsing/buildIndex";
+import { baseVisible } from "../ordenTabla/modeloOrdenTabla";
 import { BotonInsertar, type AbrirInsertar } from "./BotonInsertar";
 import { PuntoAviso, type AvisoFila } from "./PuntoAviso";
 
@@ -96,7 +97,7 @@ export const OutlineRow = memo(function OutlineRow({
           className="pulso-outline-body"
         >
           <span className="pulso-outline-typeicon xfe-sello">
-            <TypeIcon baseType={node.typeInfo.base} size={14} />
+            <TypeIcon baseType={baseVisible(node)} size={14} />
             {avisos?.length ? <PuntoAviso avisos={avisos} /> : null}
           </span>
           <span className="pulso-outline-text">
@@ -105,7 +106,7 @@ export const OutlineRow = memo(function OutlineRow({
                 subtítulo recorta. Se lee entero o no se ve, nunca un fragmento con «…». */}
             <span className="pulso-outline-subtitle pulso-outline-subtitle--codigo">
               <span className="pulso-outline-kind">
-                {node.kind === "question" ? typeLabel(node.typeInfo.base) : previewKindLabel(node)}
+                {node.kind === "question" ? typeLabel(baseVisible(node)) : previewKindLabel(node)}
               </span>
               {node.name && node.name !== stripMarkdown(node.label) ? (
                 <span className="pulso-outline-codewrap">

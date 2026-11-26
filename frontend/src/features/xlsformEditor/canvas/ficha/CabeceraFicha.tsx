@@ -11,6 +11,7 @@ import type { DatosFicha } from "./tiposFicha";
 import { MenuFlotante } from "./MenuFlotante";
 import { BotonEliminarFicha } from "./BotonEliminarFicha";
 import { listaQueSePierde } from "./modeloFicha";
+import { baseVisible, cambiarTipoConOrden, cambioTocaOrden } from "../../ordenTabla/modeloOrdenTabla";
 import type { BuilderNode, BuilderStructure } from "../../types";
 
 /** Tipos a los que puede pasar una pregunta, nota o cálculo (las secciones cambian en «Se repite»). */
@@ -31,7 +32,7 @@ export type CabeceraFichaProps = {
 };
 
 export function CabeceraFicha({ node, posicion, usosDeLaLista, destinos, onTipo, onDuplicar, onMoverASeccion, onEliminar, referencias = 0 }: CabeceraFichaProps) {
-  const base = node.kind === "repeat" ? "begin_repeat" : node.kind === "section" ? "begin_group" : node.typeInfo.base;
+  const base = node.kind === "repeat" ? "begin_repeat" : node.kind === "section" ? "begin_group" : baseVisible(node);
   const tipo = tipoPregunta(base);
   const [menu, setMenu] = useState<"tipo" | "mover" | null>(null);
   const [pendiente, setPendiente] = useState<string | null>(null);
@@ -150,7 +151,11 @@ export function CabeceraDesdeDatos({ datos, posicion, conTipo }: { datos: DatosF
       posicion={posicion}
       usosDeLaLista={usosPorLista.get(node.typeInfo.listName) ?? 0}
       destinos={destinos}
-      onTipo={conTipo ? acciones.tipo : undefined}
+      onTipo={conTipo ? (nuevo) => {
+        // Entrar o salir de "Ordenar opciones" (tabla de lugares) conserva la lista y escribe o borra `pulso_orden*`.
+        if (cambioTocaOrden(node, nuevo)) acciones.editarFormulario((d) => { cambiarTipoConOrden(d.survey, node.rowIndex, nuevo); });
+        else acciones.tipo(nuevo);
+      } : undefined}
       onDuplicar={acciones.duplicar}
       onMoverASeccion={acciones.moverASeccion}
       onEliminar={acciones.eliminar}

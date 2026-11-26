@@ -40,6 +40,7 @@ import {
   typeLabel,
 } from "./parseType";
 import { rowToRecord } from "./sheetUtils";
+import { leerConfigOrden, nombresCitables } from "../ordenTabla/modeloOrdenTabla";
 
 // -----------------------------------------------------------------------------
 // Choices: lista de opciones por listName
@@ -293,6 +294,8 @@ export function parseBuilderStructure(survey: XlsformEditorSheet): BuilderStruct
       required_message: (record.required_message ?? "").trim(),
       parameters: (record.parameters ?? "").trim(),
     };
+    const ordenTabla = leerConfigOrden(record);
+    if (ordenTabla) node.ordenTabla = ordenTabla;
     outline.push(node);
     byRow.set(rowIndex, node);
     rowToSectionId.set(rowIndex, sectionId);
@@ -377,8 +380,10 @@ export function buildXlsformIndex(workbook: XlsformEditorWorkbook): XlsformIndex
     });
   });
 
+  // `${pX_otro}` y `${pX_1ra}` de una tabla de lugares existen en la base aunque no tengan fila en el editor.
+  const citables = nombresCitables(structure, catalogsByName);
   const missingReferences = dependencies.filter(
-    (dependency) => !variablesByName.has(dependency.toName),
+    (dependency) => !variablesByName.has(dependency.toName) && !citables.has(dependency.toName),
   );
   catalogs.sort((a, b) => a.listName.localeCompare(b.listName));
 

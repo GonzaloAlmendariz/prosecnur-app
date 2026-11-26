@@ -38,6 +38,7 @@ import { paletteForType } from "../helpers/paletteForType";
 import { TechTerm } from "../helpers/TechTerm";
 import { evaluateRelevance } from "../logic";
 import { appearanceTokens, rangeParamsForNode } from "../canvas/previewInputs";
+import { TablaDeLoMarcado } from "../ordenTabla/TablaDeLoMarcado";
 import "../styles/xf-simulator.css";
 import { RecorridoPrueba, RespuestasPrueba } from "./simulador/PanelesPrueba";
 import { respuestasDadas, seccionesDelRecorrido } from "./simulador/modeloRecorrido";
@@ -664,7 +665,7 @@ function QuestionControl({
       : typeof value === "string" && value
         ? [value]
         : [];
-    return (
+    const opciones = (
       <div
         className={`pulso-xfsim-options${CLASE_DISPOSICION[disposicionOpciones(node)]}`}
         role={multi ? "group" : "radiogroup"}
@@ -703,6 +704,8 @@ function QuestionControl({
         })}
       </div>
     );
+    // Tabla de lugares: debajo de la selección, una fila por opción marcada (sólo se dibuja).
+    return node.ordenTabla ? <>{opciones}<TablaDeLoMarcado config={node.ordenTabla} choices={todas} marcadas={selectedValues} /></> : opciones;
   }
 
   if (base === "rank") {

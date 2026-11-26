@@ -1,0 +1,50 @@
+/* Pregunta de orden con tabla de lugares (ordenTabla/). Geometría de la ficha del Constructor (canvas/ficha/ficha.css):
+   campos en dos columnas como .xfh-dos-campos, lista como .xfh-opciones y marco como .xfh-lista. Sólo tokens --pulso-*. */
+
+.xfot-campos { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; align-items: start; }
+.xfot-ancho { grid-column: 1 / -1; min-width: 0; }
+@container ficha (max-width: 620px) {
+  .xfot-campos { grid-template-columns: minmax(0, 1fr); }
+  .xfot-campos > span[aria-hidden="true"] { display: none; }
+}
+.xfot-aviso { display: block; margin: 0; }
+
+/* Variables en la base: código y qué guarda, como las opciones de la lista. */
+.xfot-vars {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 6px 16px;
+  margin: 0; padding: 10px 12px; list-style: none;
+  border: 1px solid var(--pulso-border); border-radius: 11px; background: var(--pulso-surface);
+}
+.xfot-vars li { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); gap: 10px; align-items: baseline; min-width: 0; font-size: var(--pulso-type-body-size); }
+.xfot-vars code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-caption-size); color: var(--pulso-text); }
+.xfot-vars span { color: var(--pulso-text-soft); overflow-wrap: anywhere; }
+
+/* Aviso del orden por arrastre: el botón debajo del texto. */
+.xfot-arrastre p + p { margin-top: 6px; }
+.xfot-arrastre code { color: var(--pulso-text); overflow-wrap: anywhere; }
+.xfot-arrastre__acc { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+
+/* Dibujo de la tabla de lugares (Así se ve y Probar). El marco lleva el scroll horizontal si hay muchos lugares. */
+.xfot-tabla { display: grid; gap: 8px; min-width: 0; margin: 4px 0 0; }
+.xfot-tabla.is-sangria { margin-left: 32px; }
+.xfot-tabla__ins { margin: 0; font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); overflow-wrap: anywhere; }
+.xfot-tabla__marco { max-width: 100%; overflow-x: auto; border: 1px solid var(--pulso-border); border-radius: 11px; background: var(--pulso-surface); }
+.xfot-tabla__rejilla { display: grid; min-width: max-content; }
+.xfot-tabla__fila {
+  display: grid; grid-template-columns: minmax(160px, 1fr) repeat(var(--xfot-lugares), 48px); align-items: center;
+  min-height: 36px; border-bottom: 1px solid var(--pulso-border); font-size: var(--pulso-type-body-size);
+}
+.xfot-tabla__fila:last-child { border-bottom: 0; }
+.xfot-tabla__fila.is-cab { min-height: 30px; background: var(--pulso-surface-2); }
+.xfot-tabla__lugar { font-size: var(--pulso-type-caption-size); font-weight: 600; color: var(--pulso-text-soft); text-align: center; white-space: nowrap; }
+.xfot-tabla__op { padding: 6px 12px; color: var(--pulso-text); overflow-wrap: anywhere; }
+.xfot-tabla__celda { display: grid; place-items: center; }
+.xfot-tabla__celda > span { width: 16px; height: 16px; border: 1.5px solid var(--pulso-border-strong); border-radius: 50%; }
+.xfot-tabla.is-imp { font-family: "Times New Roman", Georgia, serif; }
+.xfot-tabla.is-imp .xfot-tabla__marco { border-color: var(--pulso-text); border-radius: 0; }
+.xfot-tabla.is-imp .xfot-tabla__fila { border-color: var(--pulso-text); }
+.xfot-tabla.is-imp .xfot-tabla__fila.is-cab { background: none; }
+.xfot-tabla.is-imp .xfot-tabla__lugar { color: var(--pulso-text); }
+.xfot-tabla.is-imp .xfot-tabla__celda { align-self: stretch; border-left: 1px solid var(--pulso-text); }
+.xfot-tabla.is-imp .xfot-tabla__celda > span { display: none; }
+.xfot-tabla.is-imp .xfot-tabla__fila.is-cab > .xfot-tabla__lugar { align-self: stretch; display: grid; place-items: center; border-left: 1px solid var(--pulso-text); }
