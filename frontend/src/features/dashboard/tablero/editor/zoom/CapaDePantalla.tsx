@@ -6,7 +6,13 @@
  * La página se ve a escala; esta capa no. Recibe los rectángulos en píxeles de la página (con las filas fijas salen de
  * las posiciones, sin medir el DOM) y los lleva a la pantalla con la escala, así la letra y los trazos miden lo mismo
  * a 56 que a 100 %. Solo los avisos reciben el puntero.
+ *
+ * El aviso no tapa el dibujo: el bloque que lo lleva reserva su alto al pie (`capa.css`). Mientras una celda espera las
+ * cifras de otra pregunta muestra el dibujo anterior (`BloqueEditable`); su aviso, que ya habla del bloque nuevo, se
+ * guarda hasta que llegan.
  */
+
+import { useLayoutEffect, useRef } from "react";
 
 import { PulsoButton } from "../../../../../components/PulsoButton";
 import { TABLERO_COLUMNAS, type TipoBloque } from "../../modelo/tipos";
@@ -49,17 +55,34 @@ export type CapaDePantallaProps = {
 
 const px = (v: number) => `${Math.round(v * 10) / 10}px`;
 
+/** Guarda el aviso de cada celda que espera las cifras de otra pregunta (`data-esperando`, `BloqueEditable`). */
+function useAvisosEnEspera(capa: { current: HTMLDivElement | null }): void {
+  useLayoutEffect(() => {
+    const raiz = capa.current;
+    // El lienzo: el primer contenedor de la capa que tiene las celdas de la página.
+    let lienzo = raiz?.parentElement ?? null;
+    while (lienzo && !lienzo.querySelector(".tablero-celda")) lienzo = lienzo.parentElement;
+    if (!raiz || !lienzo) return;
+    raiz.querySelectorAll<HTMLElement>(".tablero-aviso-limite[data-bloque]").forEach((el) => {
+      const celda = lienzo.querySelector(`.tablero-celda[data-bloque="${CSS.escape(el.dataset.bloque ?? "")}"]`);
+      el.hidden = celda?.hasAttribute("data-esperando") ?? false;
+    });
+  });
+}
+
 export function CapaDePantalla({ escala, pasos, gesto, avisos, alPasar }: CapaDePantallaProps) {
+  const capa = useRef<HTMLDivElement | null>(null);
+  useAvisosEnEspera(capa);
   if (!gesto && !avisos.length) return null;
   const s = escala;
   return (
-    <div className="tablero-capa-pantalla">
+    <div className="tablero-capa-pantalla" ref={capa}>
       {gesto?.conGuias ? <ReglaYGuias gesto={gesto} pasos={pasos} escala={s} /> : null}
       {gesto ? <MedidaDelGesto gesto={gesto} escala={s} /> : null}
       {avisos.map((a) => {
         const r = escalarRect(a.rect, s);
         return (
-          <div key={a.id} className="tablero-aviso-limite" style={{ left: px(r.left), top: px(r.top + r.height), maxWidth: px(r.width) }}>
+          <div key={a.id} className="tablero-aviso-limite" data-bloque={a.id} style={{ left: px(r.left), top: px(r.top + r.height), maxWidth: px(r.width) }}>
             {a.texto ? <span id={a.avisoId} title={a.texto}>{a.texto}</span> : null}
             {a.alternativa ? (
               <PulsoButton variant="secondary" size="sm" onClick={() => a.alternativa && alPasar(a.id, a.alternativa.tipo)}>

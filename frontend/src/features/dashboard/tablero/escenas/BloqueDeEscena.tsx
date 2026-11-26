@@ -38,6 +38,7 @@ import { tipoDibujado } from "../bloques/capacidadDelBloque";
 import { comparaBases } from "../bloques/CompararBases";
 import { EstadoVacio } from "../bloques/estados";
 import { componenteDe } from "../bloques/registro";
+import { CATALOGO } from "../modelo/catalogo";
 import { conRespaldo, FAMILIA, formaEnLaApp, type FormaComparada, type FormaDeComparar, type FormaDibujada, type FormasDeLaEscena, type TipoDeComparar } from "./formaComparada";
 import { ContextoDelSenalar } from "./datoAlSenalar";
 import { usePartida } from "./usePartida";
@@ -108,6 +109,18 @@ type EntradaComparada = Pick<EntradaResuelta, "comparado" | "vista" | "original"
 export function nombreDelGrafico(pregunta: string): string {
   const p = pregunta.trim() || "Gráfico";
   return `${p}${/[.?!:]$/.test(p) ? "" : "."} Intro abre sus herramientas.`;
+}
+
+/**
+ * El nombre de un gráfico de la escena (su rótulo y el de su botón "Foco"). Un gráfico propio del recorrido no está en una
+ * página y, si la base no trae el rótulo de su pregunta, su título cae en el nombre del tipo ("Barras"): entonces se nombra
+ * por su pregunta, con el nombre corto de los filtros y de "Comparar por" (`pregunta`; QA desde el disco, defecto 9).
+ * Cualquier otro título queda como viene.
+ */
+export function tituloConSuPregunta(titulo: string, original: Pick<Bloque, "tipo" | "consulta">, pregunta: (variable: string) => string | null): string {
+  const variables = original.consulta?.variables ?? [];
+  if (variables.length !== 1 || titulo !== CATALOGO[original.tipo].nombre) return titulo;
+  return pregunta(variables[0]) ?? titulo;
 }
 
 /** Tipos de varias preguntas: una fila por pregunta con la cifra de lo que se compara (`bateria.ts`). */

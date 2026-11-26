@@ -1,7 +1,7 @@
 /** La pista del tirador y la frase de un bloque guardado fuera de su límite. */
 import { afterEach, describe, expect, it, vi } from "vitest";
 
-import { bloqueDePrueba } from "../../bloques/pruebaDeBloques";
+import { bloqueDePrueba, resultadoDePrueba } from "../../bloques/pruebaDeBloques";
 import { CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo } from "../../modelo/capacidadDeTipos";
 import type { CargaDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, Posicion, TipoBloque } from "../../modelo/tipos";
@@ -49,6 +49,16 @@ describe("bloque guardado fuera de su límite", () => {
     expect(limiteGuardado(bloque("mapa_cobertura", { col: 0, fila: 0, ancho: 2, alto: 2 }), cargando)).toEqual({ texto: CAPACIDAD.mapa_cobertura.causaDeTamano, alternativa: null });
     // Una tabla angosta no tiene a qué pasar.
     expect(limiteGuardado(bloque("tabla", { col: 0, fila: 0, ancho: 2, alto: 6 }), cargando)).toEqual({ texto: CAPACIDAD.tabla.causaDeTamano, alternativa: null });
+  });
+
+  it("ya dibujado como su alternativa por cantidad: no pide más espacio para su tipo ni ofrece pasar a lo que ya se ve (D2b)", () => {
+    // Una dona de 6 por 5 (pide 6 filas) con una pregunta de 6 opciones: se dibuja en barras, que sí caben en 6 por 5.
+    const seis = resultadoDePrueba("frecuencia", 1000, [0.3, 0.22, 0.18, 0.14, 0.1, 0.06].map((v, i) => [String(i + 1), `Opción ${i + 1}`, v, Math.round(v * 1000), "publicable"] as [string, string, number, number, "publicable"]));
+    const tres = resultadoDePrueba("frecuencia", 1000, [0.5, 0.3, 0.2].map((v, i) => [String(i + 1), `Opción ${i + 1}`, v, Math.round(v * 1000), "publicable"] as [string, string, number, number, "publicable"]));
+    const dona = { ...bloqueDePrueba("dona", { variables: ["P1"] }), posicion: { col: 0, fila: 0, ancho: 6, alto: 5 } };
+    expect(limiteGuardado(dona, { estado: "listo", resultado: seis })).toBeNull();
+    // Con 3 opciones se dibuja como dona, y a la dona sí le falta alto.
+    expect(limiteGuardado(dona, { estado: "listo", resultado: tres })).toEqual({ texto: CAPACIDAD.dona.causaDeTamano, alternativa: "barras" });
   });
 
   it("un gráfico de resumen se mide con sus propios límites", () => {

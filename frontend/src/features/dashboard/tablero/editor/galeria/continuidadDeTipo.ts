@@ -113,6 +113,52 @@ export function cambiarConContinuidad(bloqueId: string, cambiar: () => void): vo
   requestAnimationFrame(esperar);
 }
 
+// --- Al llegar las cifras de otra pregunta ------------------------------------------------------------------------
+
+/**
+ * Las marcas del dibujo que se ve en la celda del bloque, en píxeles de la celda: de ellas parte la metamorfosis cuando
+ * llegan las cifras de otra pregunta. `null` si no hay celda o no se puede animar.
+ */
+export function marcasDeLaCelda(celda: HTMLElement | null): Marca[] | null {
+  const contenido = celda && conMovimiento() ? contenidoDe(celda) : null;
+  return celda && contenido ? marcasDe(celda, contenido).map((x) => x.m) : null;
+}
+
+/**
+ * Cambio de pregunta en Diseño (QA de la metamorfosis, D2): mientras llegan las cifras de la pregunta nueva la celda sigue
+ * con el dibujo anterior (`BloqueEditable`); al llegar, el dibujo anterior (`A`, leído mientras esperaba) se transforma en
+ * el nuevo, también si un límite lo dibuja con otro tipo (una dona de 6 opciones pasa a barras). Se empareja por el código
+ * de cada respuesta; sin ninguna en común, el dibujo nuevo entra con el fundido corto. Lo llama la celda antes de pintar,
+ * con el dibujo nuevo ya puesto: lo oculta en ese mismo instante, así nunca se ve un cuadro del dibujo nuevo entero.
+ */
+export function transformarAlLlegar(celda: HTMLElement, A: readonly Marca[]): void {
+  const contenido = contenidoDe(celda);
+  if (!contenido) return;
+  const mostrar = (): void => {
+    contenido.style.removeProperty("opacity");
+  };
+  if (!conMovimiento() || !A.length) {
+    mostrar();
+    return;
+  }
+  contenido.style.opacity = "0";
+  const desde = performance.now();
+  const esperar = () => {
+    if (!celda.isConnected) return;
+    if (typeof contenido.getAnimations === "function") for (const a of contenido.getAnimations({ subtree: true })) if (a.effect?.getComputedTiming().endTime !== Infinity) a.finish();
+    const nuevas = marcasDe(celda, contenido);
+    if (!nuevas.length && performance.now() - desde < ESPERA_DEL_DIBUJO_MS) {
+      requestAnimationFrame(esperar);
+      return;
+    }
+    // La celda no se movió en la página mientras esperaba: el dibujo anterior parte de la caja de ahora.
+    transformar(celda, contenido, celda.getBoundingClientRect(), A, nuevas, { antes: null, despues: null });
+    mostrar();
+  };
+  // En el cuadro siguiente el dibujo nuevo ya midió sus rótulos y está en su caja.
+  requestAnimationFrame(esperar);
+}
+
 function transformar(
   celda: HTMLElement,
   dibujo: HTMLElement,

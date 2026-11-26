@@ -68,16 +68,16 @@ export function pistaEscrita(id: string): string | null {
 // --- Un bloque guardado fuera de su límite (E31) ------------------------------------------------------------------
 
 export type LimiteGuardado = {
-  /** La frase de la tabla; `null` si el bloque ya la dice en su subtítulo (por cantidad, `bloques/capacidadDelBloque`). */
+  /** La frase de la tabla. */
   texto: string | null;
   /** El tipo al que puede pasar, si en ese tamaño y con esas cifras sí cabe. */
   alternativa: TipoBloque | null;
 };
 
 /**
- * Lo que dice el editor de un bloque guardado fuera de su límite, que no se cambia solo: por tamaño (más chico que el
- * mínimo de su tipo; el bloque se sigue dibujando) o por cantidad (más opciones de las que su tipo dibuja; el bloque
- * ya se dibuja como su alternativa y lo dice). `null` si el bloque está dentro de sus límites.
+ * Lo que dice el editor de un bloque guardado fuera de su límite, que no se cambia solo: más chico que el mínimo del tipo
+ * que se dibuja (el suyo o, si trae más opciones de las que su tipo dibuja, su alternativa, que el bloque ya dice en su
+ * subtítulo). `null` si el tipo que se ve cabe.
  */
 export function limiteGuardado(bloque: Bloque, carga: CargaDeBloque): LimiteGuardado | null {
   const celda = { ancho: bloque.posicion.ancho, alto: bloque.posicion.alto };
@@ -87,11 +87,12 @@ export function limiteGuardado(bloque: Bloque, carga: CargaDeBloque): LimiteGuar
     const v = veredictoDeResumen(resumen, celda);
     return v.cabe ? null : { texto: v.causa, alternativa: v.alternativa && veredicto(v.alternativa, celda).cabe ? v.alternativa : null };
   }
-  const porTamano = veredictoDeTamano(bloque.tipo, celda);
-  if (!porTamano.cabe) {
-    const otra = porTamano.alternativa;
-    return { texto: porTamano.causa, alternativa: otra && veredicto(otra, celda).cabe ? otra : null };
-  }
-  const dibujo = dibujoPorCapacidad({ bloque, carga });
-  return dibujo?.tipo ? { texto: null, alternativa: dibujo.tipo } : null;
+  // Un bloque que ya se dibuja como su alternativa por cantidad (una dona de 6 opciones, en barras) lo dice en su
+  // subtítulo: no se le pide más espacio a la dona ni se ofrece pasar a lo que ya se ve. El tamaño se mide con el tipo
+  // que se dibuja (QA de la metamorfosis, D2b).
+  const tipo = dibujoPorCapacidad({ bloque, carga })?.tipo ?? bloque.tipo;
+  const porTamano = veredictoDeTamano(tipo, celda);
+  if (porTamano.cabe) return null;
+  const otra = porTamano.alternativa;
+  return { texto: porTamano.causa, alternativa: otra && otra !== tipo && veredicto(otra, celda).cabe ? otra : null };
 }

@@ -33,7 +33,7 @@ import { anchoDeLaBase, cajaDeLaTarjetaEnFoco, composicionDibujada, repartirEnFo
 import { useCifrasQueEsperan } from "./cifrasQueEsperan";
 import { marcarResaltada } from "./enfasisGuiado";
 import { anotarLetras } from "./letraAnotada";
-import { BloqueDeEscena, formaQueCabe } from "./BloqueDeEscena";
+import { BloqueDeEscena, formaQueCabe, tituloConSuPregunta } from "./BloqueDeEscena";
 import { formaDeLaEscena, type FormaComparada } from "./formaComparada";
 import { CapaLibre, citaConTexto, PiezasDeTexto, type CifraConCarga, type PiezaDeTexto } from "./CapaDePresentacion";
 import { quedaSinComparar, type EntradaResuelta, type EscenaResuelta, type LugarDeCarga } from "./entradas";
@@ -316,7 +316,9 @@ export const EscenaDibujada = forwardRef<HTMLDivElement, EscenaDibujadaProps>(fu
     };
   }, [acercar, totalEnElPie]);
 
-  const nombreDe = (x: EntradaResuelta): string => (x.original ? tituloDelBloque(x.original, rotulosDelBloque(tablero, x.pagina, x.original)) : "");
+  // Un gráfico propio del recorrido sin el rótulo de su pregunta en la base se nombra por ella, no por su tipo.
+  const nombreDe = (x: EntradaResuelta): string =>
+    x.original ? tituloConSuPregunta(tituloDelBloque(x.original, rotulosDelBloque(tablero, x.pagina, x.original)), x.original, (v) => (enunciados?.[v] ? rotuloDeVariable(v) : null)) : "";
   const comparacion = e.composicion === "comparacion";
   const varios = resuelta.entradas.length > 1;
   // En foco el título ya nombra el gráfico: sobre el dibujo va el enunciado de su pregunta.

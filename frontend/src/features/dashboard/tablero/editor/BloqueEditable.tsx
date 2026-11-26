@@ -16,17 +16,22 @@
  * - Si alguna escena lo muestra, lleva su marca de escenas (`EscenasDelBloque`), vecina de la celda en la rejilla. Al
  *   cambiar su tipo o su pregunta, Diseño avisa en cuántas escenas se ve el cambio (`guion/useAvisoDeBloqueCitado`).
  * - Al llegar desde "Ver en la página" (Armar) se lleva a la vista dentro del lienzo y late una vez.
+ * - Mientras llegan las cifras de otra pregunta, la celda sigue con el dibujo anterior, atenuado y sin esqueleto; al
+ *   llegar, ese dibujo se transforma en el nuevo (`galeria/continuidadDeTipo.ts`, `transformarAlLlegar`), también si un
+ *   límite lo dibuja con otro tipo (una dona de 6 opciones pasa a barras).
  */
 
 import { useDraggable } from "@dnd-kit/core";
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTeclado, type MouseEvent as EventoDeRaton } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEvent as EventoDeTeclado, type MouseEvent as EventoDeRaton } from "react";
 
 import { conModificador } from "../../../../lib/teclado";
 import { componenteDe } from "../bloques/registro";
 import type { CargaDeBloque, ContextoDeBloque } from "../modelo/contratoVista";
 import { ASAS, type Asa } from "../modelo/operaciones";
 import type { Bloque } from "../modelo/tipos";
+import type { Marca } from "../escenas/partir";
 import { EscenasDelBloque } from "./EscenasDelBloque";
+import { marcasDeLaCelda, transformarAlLlegar } from "./galeria/continuidadDeTipo";
 import { desplazamientoParaCentrar, tomarLlegada, useLlegadaAlBloque } from "./guion/llegadaAlBloque";
 import { useAvisoDeBloqueCitado } from "./guion/useAvisoDeBloqueCitado";
 import type { PropsDeAsa } from "./useRedimensionar";
@@ -105,12 +110,43 @@ function useLlegada(id: string, nodo: { current: HTMLDivElement | null }, movimi
   return latiendo;
 }
 
+/** Lo último que la celda dibujó con sus cifras: se queda a la vista mientras llegan las de otra pregunta. */
+type Dibujado = { bloque: Bloque; carga: CargaDeBloque };
+
+/**
+ * El dibujo de la celda: el del bloque o, mientras llegan las cifras de otra pregunta, el anterior. Al llegar, el anterior
+ * se transforma en el nuevo; las marcas de partida se leen mientras espera, cuando la celda todavía lo muestra.
+ */
+export function useDibujoQueEspera(bloque: Bloque, carga: CargaDeBloque, nodo: { current: HTMLDivElement | null }): Dibujado & { esperando: boolean } {
+  const retenido = useRef<Dibujado | null>(null);
+  const esperando = carga.estado === "cargando" && retenido.current !== null;
+  const dibujo = esperando && retenido.current ? retenido.current : { bloque, carga };
+  if (carga.estado === "listo") retenido.current = { bloque, carga };
+  else if (carga.estado !== "cargando") retenido.current = null;
+  const partida = useRef<Marca[] | null>(null);
+  const estaba = useRef(false);
+  useLayoutEffect(() => {
+    if (esperando) {
+      if (!estaba.current) partida.current = marcasDeLaCelda(nodo.current);
+      estaba.current = true;
+      return;
+    }
+    if (!estaba.current) return;
+    estaba.current = false;
+    const A = partida.current;
+    partida.current = null;
+    if (A && nodo.current && carga.estado === "listo") transformarAlLlegar(nodo.current, A);
+  }, [esperando, carga.estado, nodo]);
+  return { ...dibujo, esperando };
+}
+
 export function BloqueEditable(props: BloqueEditableProps) {
-  const { bloque, carga, contexto, titulo, seleccionado, conAsas, origen, enGrupo, redimensionando, registrar } = props;
+  const { bloque, carga: cargaDelBloque, contexto, titulo, seleccionado, conAsas, origen, enGrupo, redimensionando, registrar } = props;
   const { setNodeRef, listeners, attributes } = useDraggable({ id: bloque.id, attributes: { roleDescription: "bloque" } });
-  const Componente = componenteDe(bloque.tipo);
-  const p = bloque.posicion;
   const nodo = useRef<HTMLDivElement | null>(null);
+  const { bloque: dibujado, carga, esperando } = useDibujoQueEspera(bloque, cargaDelBloque, nodo);
+  const Componente = componenteDe(dibujado.tipo);
+  const p = bloque.posicion;
   const latiendo = useLlegada(bloque.id, nodo, contexto.movimientoReducido);
   useAvisoDeBloqueCitado(bloque);
 
@@ -173,6 +209,8 @@ export function BloqueEditable(props: BloqueEditableProps) {
       className={clases}
       data-bloque={bloque.id}
       data-fuera-de-limite={props.fueraDeLimite ? "" : undefined}
+      data-esperando={esperando ? "" : undefined}
+      aria-busy={esperando || undefined}
       style={{ gridColumn: `${p.col + 1} / span ${p.ancho}`, gridRow: `${p.fila + 1} / span ${p.alto}` } as CSSProperties}
       onClick={alClic}
       onDoubleClick={(e) => {
@@ -186,7 +224,7 @@ export function BloqueEditable(props: BloqueEditableProps) {
       }}
     >
       <div ref={inerte} className="tablero-celda-contenido">
-        <Componente bloque={bloque} carga={carga} contexto={contexto} resaltado={null} />
+        <Componente bloque={dibujado} carga={carga} contexto={contexto} resaltado={null} />
       </div>
       {conAsas && !origen ? (
         // Las ocho asas comparten caja de agarre (C2); el dibujo, más chico, va centrado sobre el trazo del marco.

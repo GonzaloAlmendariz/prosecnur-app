@@ -13,8 +13,7 @@
  */
 
 import type { EntradaResuelta } from "./entradas";
-import { con, curva, estadoEn, mezclar, type Cuadro, type Marca, type Pista, type Transicion } from "./partir";
-import { bloque as arcoRecogido, centro } from "./partirEntre";
+import { curva, deArcoABarra, estadoEn, filasJuntoAlAnillo, mezclar, type Cuadro, type Marca, type Pista, type Transicion } from "./partir";
 import { duracionAlComparar } from "./movimientoDelRecorrido";
 
 /** Lo que dura la transformación: el de dos tiempos al comparar (640 ms con el ritmo de 520). */
@@ -153,48 +152,17 @@ export const ENTRADA_DE_UNA_RESPUESTA_MS = { desde: 220, hasta: 60 } as const;
  */
 export const TEXTOS_EN_LA_METAMORFOSIS = { desde: 0.62, hasta: 0.9 } as const;
 
-const VUELTA = Math.PI * 2;
-
 /**
- * De arco a barra (prototipo de comparar, `directa.js`, `aBarraKf`; la que el dueño del producto eligió): el arco se recoge
- * sobre su propia curva hasta un bloque corto (16 %), pasa a ser una barra en su fila junto al anillo con el largo de su
- * arco (36 %), se estira hasta su largo (55 %) y baja a su fila (70 %). Nada gira: la marca cambia de forma en su sitio y
- * después solo se desplaza. `y` es el centro de su fila junto al anillo.
+ * De arco a barra: los cuadros del prototipo (`directa.js`, `aBarraKf`), los mismos que usa la partida de una dona
+ * (`partir.ts`, `abrir`). Viven allí para que la partida no dependa de este archivo.
  */
-export function deArcoABarra(arco: Marca, barra: Marca, y: number, D: number): Cuadro[] {
-  const id: Partial<Marca> = { k: barra.k, rol: barra.rol, oc: barra.oc };
-  const alto = barra.h;
-  const largo = Math.max(16, (arco.r1 * 2 * (arco.a1 - arco.a0)) / VUELTA);
-  const junto = con(barra, { x: arco.cx - arco.r1 * 0.9, y: y - alto / 2, w: largo, r: Math.min(4, alto / 2) });
-  const estirada = con(barra, { y: y - alto / 2 });
-  return [
-    { t: 0, m: con(arco, id) },
-    { t: D * 0.16, m: con(arcoRecogido(arco) ?? arco, id) },
-    { t: D * 0.36, m: junto },
-    { t: D * 0.55, m: estirada },
-    { t: D * 0.7, m: barra },
-    { t: D, m: barra },
-  ];
-}
+export { deArcoABarra };
 
 /** El camino inverso, de barra a arco: los mismos cuadros al revés. */
 const deBarraAArco = (barra: Marca, arco: Marca, y: number, D: number): Cuadro[] =>
   deArcoABarra(arco, { ...barra, k: arco.k, oc: arco.oc }, y, D)
     .map(({ t, m }) => ({ t: D - t, m: { ...m, k: arco.k } }))
     .reverse();
-
-/**
- * El centro de la fila de cada arco junto al anillo, centradas en el anillo y en el orden de las barras de llegada: así,
- * al bajar a su fila, ninguna barra cruza a otra. (En el prototipo las barras llegaban a una sola fila apilada y el orden
- * era el del anillo de arriba abajo; con una fila por respuesta, ese orden las hacía cruzarse.)
- */
-function filasJuntoAlAnillo(pares: readonly (readonly [Marca, Marca])[]): Map<string, number> {
-  const L = [...pares].sort(([, a], [, b]) => a.y - b.y || centro(a)[1] - centro(b)[1]);
-  const alto = L[0]?.[1].h ?? 0;
-  const paso = alto + Math.max(8, alto * 0.35);
-  const cy = L[0]?.[0].cy ?? 0;
-  return new Map(L.map(([arco], q) => [arco.k, cy + (q - (L.length - 1) / 2) * paso]));
-}
 
 /**
  * La metamorfosis de las marcas de `A` (el dibujo de antes, en el marco del lugar) a las de `B`: cada una a la de su mismo

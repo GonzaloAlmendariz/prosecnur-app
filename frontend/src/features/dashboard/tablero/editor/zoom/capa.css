@@ -80,6 +80,10 @@
   translate: 0 calc(-100% - var(--pulso-space-3));
 }
 
+.tablero-aviso-limite[hidden] {
+  display: none;
+}
+
 .tablero-aviso-limite > span {
   min-width: 0;
   overflow: hidden;
@@ -94,4 +98,36 @@
 
 .tablero-aviso-limite > .pulso-button {
   flex: none;
+}
+
+/* El aviso no tapa el dibujo (QA de la metamorfosis, D7): el bloque que lo lleva reserva al pie, dentro de su tarjeta,
+   el alto del aviso con su aire. El aviso mide lo mismo a cualquier escala; la reserva se pasa a píxeles de la página.
+   El bloque está guardado más chico que su mínimo: su cuerpo cede alto y la dona se dibuja más chica, entera, sobre el
+   aviso (sin la reserva cedida, el aviso pisaba el pie del anillo). */
+.tablero-celda[data-fuera-de-limite] > .tablero-celda-contenido > .tb-bloque {
+  padding-bottom: calc((var(--pulso-control-height-sm) + var(--pulso-space-3) + var(--pulso-space-2)) / var(--tablero-escala, 1));
+}
+
+.tablero-celda[data-fuera-de-limite] .tb-bloque-cuerpo {
+  flex-shrink: 1;
+  min-height: 0;
+}
+
+.tablero-celda[data-fuera-de-limite] .tb-dona-marco {
+  min-height: 0;
+}
+
+/* Por debajo del anillo mínimo de la dona (120 px de alto), la cifra del centro no cabe en el hueco y pisaba el anillo:
+   se guarda (la leyenda lleva las mismas cifras). */
+@container tbdona (max-height: 119px) {
+  .tablero-celda[data-fuera-de-limite] .tb-dona-centro {
+    visibility: hidden;
+  }
+}
+
+/* Mientras llegan las cifras de otra pregunta, el dibujo anterior se queda atenuado (sin esqueleto) y, al llegar, se
+   transforma en el nuevo (`BloqueEditable`, `galeria/continuidadDeTipo.ts`). */
+.tablero-celda[data-esperando] > .tablero-celda-contenido {
+  opacity: 0.62;
+  transition: opacity var(--motion-dur-base) var(--motion-ease-out);
 }

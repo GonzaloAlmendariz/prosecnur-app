@@ -271,30 +271,106 @@ function anillo(s: Marca, m: Marca, i: number, t: number, D: number): Cuadro[] {
 const origenDe = (a: ReadonlyMap<string, Marca>, m: Marca): Marca | undefined => a.get(m.k) ?? (m.nace ? a.get(m.nace) : undefined);
 
 /**
+ * Las marcas del total de un dibujo por el código de su respuesta. Los tramos de unas apiladas se nombran por su orden
+ * (`o:#0|t`) y llevan el código aparte (`oc`); el arco de una dona, por su código (`o:1|t`): se emparejan por él.
+ */
+const porCodigoDe = (L: readonly Marca[]): Map<string, Marca> => new Map(L.filter((m) => m.rol === "total" && m.oc !== undefined).map((m) => [m.oc as string, m]));
+
+// --- De arco a barra ------------------------------------------------------------------------------------------
+
+const VUELTA = Math.PI * 2;
+
+/** El arco recogido sobre su propia curva hasta un bloque corto, en su sitio (prototipo, `directa.js`, `bloque`). */
+function recogido(m: Marca): Marca {
+  const a = (m.a0 + m.a1) / 2;
+  const r = (m.r0 + m.r1) / 2 || 1;
+  const d = Math.min(0.5 * (m.a1 - m.a0), Math.max(14 / r, 0.16 * (m.a1 - m.a0)));
+  return con(m, { a0: a - d, a1: a + d });
+}
+
+/**
+ * De arco a barra (prototipo de comparar, `directa.js`, `aBarraKf`; la que el dueño del producto eligió): el arco se recoge
+ * sobre su propia curva hasta un bloque corto (16 %), pasa a ser una barra en su fila junto al anillo con el largo de su
+ * arco (36 %), se estira hasta su largo (55 %) y baja a su fila (70 %). Nada gira: la marca cambia de forma en su sitio y
+ * después solo se desplaza. `y` es el centro de su fila junto al anillo. Lo usan la partida de una dona (`abrir`) y la
+ * metamorfosis por capacidad (`transformacion.ts`).
+ */
+export function deArcoABarra(arco: Marca, barra: Marca, y: number, D: number): Cuadro[] {
+  const id: Partial<Marca> = { k: barra.k, rol: barra.rol, oc: barra.oc, nace: barra.nace, g: barra.g, gc: barra.gc };
+  const alto = barra.h;
+  const largo = Math.max(16, (arco.r1 * 2 * (arco.a1 - arco.a0)) / VUELTA);
+  const junto = con(barra, { x: arco.cx - arco.r1 * 0.9, y: y - alto / 2, w: largo, r: Math.min(4, alto / 2) });
+  const estirada = con(barra, { y: y - alto / 2 });
+  return [
+    { t: 0, m: con(arco, id) },
+    { t: D * 0.16, m: con(recogido(arco), id) },
+    { t: D * 0.36, m: junto },
+    { t: D * 0.55, m: estirada },
+    { t: D * 0.7, m: barra },
+    { t: D, m: barra },
+  ];
+}
+
+const centroY = (m: Marca): number => {
+  if (m.f !== "arc") return m.y + m.h / 2;
+  const a = (m.a0 + m.a1) / 2;
+  return m.cy - ((m.r0 + m.r1) / 2) * Math.cos(a);
+};
+
+/**
+ * El centro de la fila de cada arco junto al anillo, centradas en el anillo y en el orden de las barras de llegada: así,
+ * al bajar a su fila, ninguna barra cruza a otra. Las que llegan a una misma fila (los tramos de una apilada) van en el
+ * orden del anillo, de arriba abajo, como en el prototipo. Clave: la del arco.
+ */
+export function filasJuntoAlAnillo(pares: readonly (readonly [Marca, Marca])[]): Map<string, number> {
+  const L = [...pares].sort(([aa, a], [ab, b]) => a.y - b.y || centroY(a) - centroY(b) || centroY(aa) - centroY(ab));
+  const alto = L[0]?.[1].h ?? 0;
+  const paso = alto + Math.max(8, alto * 0.35);
+  const cy = L[0]?.[0].cy ?? 0;
+  return new Map(L.map(([arco], q) => [arco.k, cy + (q - (L.length - 1) / 2) * paso]));
+}
+
+/**
  * Vuelo: de sin comparar (`S`) a comparado (`C`) en la forma `f`. Duración de las marcas, sin la espera del final.
  */
 export function abrir(S: readonly Marca[], C: readonly Marca[], f: FormaDeLaPartida): { D: number; P: Pista[] } {
   const P: Pista[] = [];
   const a = indice(S);
+  const c = indice(C);
+  const codigos = porCodigoDe(S);
+  // La marca del total de la que sale `m`: por su clave, la de la que nace o, si no, la de su mismo código de respuesta.
+  const desde = (m: Marca): Marca | undefined => origenDe(a, m) ?? (m.oc !== undefined ? codigos.get(m.oc) : undefined);
+  const deHijo = (m: Marca): Marca | undefined => a.get(m.nace ?? "") ?? (m.oc !== undefined ? codigos.get(m.oc) : undefined);
   const kids = C.filter(esDato);
   const gr = gruposDe(C);
   const n = Math.max(1, gr.length);
   const j = (m: Marca) => Math.max(0, gr.indexOf(m.g ?? -1));
-  const padre = kids.length ? a.get(kids[0].nace ?? "") : undefined;
+  const padre = kids.length ? deHijo(kids[0]) : undefined;
   const arco = padre?.f === "arc";
   const girado = f === "calorGirado";
   const G = (arco || girado ? DUR.dosTiempos : DUR.simple) - ESPERA;
   const hijos = new Set(kids.map((m) => m.nace));
+  const usadas = new Set<string>();
+  // De anillo a barras: la fila junto al anillo de cada arco que pasa a la barra del total (la del Total de unas apiladas).
+  const aBarra = C.filter((m) => (m.rol === "total" || m.rol === "raya") && m.f === "rect" && !esRaya(m)).flatMap((m) => {
+    const s = desde(m);
+    return s?.f === "arc" ? [[s, m] as const] : [];
+  });
+  const filas = filasJuntoAlAnillo(aBarra);
+  const filaDe = (s: Marca): number => filas.get(s.k) ?? s.cy;
 
   for (const m of C.filter((x) => x.rol === "total" || x.rol === "raya")) {
-    const s = origenDe(a, m);
+    const s = desde(m);
     if (!s) {
       entra(P, m, G - 220, G - 60, G);
       continue;
     }
+    usadas.add(s.k);
     if (esRaya(m) && s.f === "rect" && !esRaya(s)) {
       P.push({ k: m.k, z: 4, kf: m.w < m.h ? [{ t: 0, m: con(borde(s), { ...identidad(m) }) }, { t: G, m }] : [{ t: 0, m: con(s, { ...identidad(m), y: s.y + s.h - 1.5, h: 1.5 }) }, { t: G, m }] });
     } else if (s.f === "arc" && m.f === "arc") P.push({ k: m.k, z: 2, kf: anillo(s, m, 0, n + 1, G) });
+    // El arco se recoge, pasa a ser su barra junto al anillo, se estira y baja a la fila del Total.
+    else if (s.f === "arc" && m.f === "rect" && !esRaya(m)) P.push({ k: m.k, z: 2, kf: deArcoABarra(s, m, filaDe(s), G) });
     else if (s.f !== m.f) entra(P, m, G - 220, G - 60, G);
     else if (girado) P.push({ k: m.k, z: 2, kf: [{ t: 0, m: con(s, identidad(m)) }, { t: G * 0.42, m: con(m, { x: m.x + m.w * 0.2, w: m.w * 0.6, y: s.y, h: s.h / (n + 1), fill: s.fill }) }, { t: G, m }] });
     else if (f === "calor") P.push({ k: m.k, z: 2, kf: [{ t: 0, m: con(s, identidad(m)) }, { t: G * 0.12, m: con(s, { ...identidad(m), w: s.w / (n + 1) }) }, { t: G, m }] });
@@ -303,15 +379,27 @@ export function abrir(S: readonly Marca[], C: readonly Marca[], f: FormaDeLaPart
   }
 
   for (const m of kids) {
-    const s = a.get(m.nace ?? "");
+    const s = deHijo(m);
     const i = j(m);
     if (!s) {
       entra(P, m, G - 220, G - 60, G);
       continue;
     }
+    usadas.add(s.k);
     const ini = (q: Marca) => con(q, identidad(m));
     let K: Cuadro[];
     if (s.f === "arc" && m.f === "arc") K = anillo(s, m, m.rol === "totalg" ? n : i, n + 1, G);
+    else if (s.f === "arc" && m.f === "rect") {
+      // Hacia una barra (prototipo, `aBarraKf` de los grupos): viaja con el arco hasta la barra del Total y, recién ahí,
+      // esa barra se parte en filas: cada grupo sale del pie de su tramo del Total y baja a la suya.
+      const T = c.get(m.nace ?? "");
+      if (!T) K = deArcoABarra(s, m, filaDe(s), G);
+      else {
+        const viaje = deArcoABarra(s, T, filaDe(s), G).slice(0, -2).map((q) => ({ t: q.t, m: con(q.m, identidad(m)) }));
+        const llega = G * 0.7;
+        K = [...viaje, { t: llega - 1, m: con(T, identidad(m)) }, { t: llega, m: con(m, { x: T.x, w: T.w, y: T.y + T.h - 0.5, h: 0.5, fill: T.fill }) }, { t: G, m }];
+      }
+    }
     // Un contorno (radar): el del total se abre en el de cada grupo, vértice por vértice, y toma su color.
     else if (s.f === "poly" && m.f === "poly") K = [{ t: 0, m: ini(s) }, { t: G, m }];
     else if (s.f !== m.f) {
@@ -333,7 +421,7 @@ export function abrir(S: readonly Marca[], C: readonly Marca[], f: FormaDeLaPart
     if (T && a.get(m.nace ?? "")) P.push({ k: m.k, z: 1, kf: [{ t: G * 0.3, m: con(m, { x: T.x + 1.2, w: 0.1 }) }, { t: G, m }] });
     else entra(P, m, G - 220, G - 60, G);
   }
-  for (const m of S) if (!C.some((x) => x.k === m.k) && !hijos.has(m.k)) sale(P, m, 140);
+  for (const m of S) if (!C.some((x) => x.k === m.k) && !hijos.has(m.k) && !usadas.has(m.k)) sale(P, m, 140);
   // El anillo entero cubre las piezas en el primer instante: el corte aparece sin que cambie la forma.
   if (arco) for (const m of S.filter((x) => x.f === "arc")) P.push({ k: `${m.k}^`, z: 5, lineal: true, kf: [{ t: 0, m }, { t: 70, m: con(m, { op: 0 }) }] });
   for (const p of P) if (p.kf.length > 3) p.suave = true;

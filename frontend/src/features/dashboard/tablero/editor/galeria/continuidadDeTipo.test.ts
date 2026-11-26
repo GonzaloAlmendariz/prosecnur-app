@@ -3,7 +3,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import type { Marca } from "../../escenas/partir";
-import { cambiarConContinuidad, conMovimiento, formaDeLaContinuidad } from "./continuidadDeTipo";
+import { cambiarConContinuidad, conMovimiento, formaDeLaContinuidad, marcasDeLaCelda, transformarAlLlegar } from "./continuidadDeTipo";
 
 const BASE = { r: 0, cx: 0, cy: 0, r0: 0, r1: 0, a0: 0, a1: 0, op: 1 } as const;
 const gris = [120, 120, 120, 1] as const;
@@ -83,5 +83,25 @@ describe("cómo entra el dibujo nuevo", () => {
   it("sin ninguna respuesta en común, el fundido; con alguna, la metamorfosis (la que sobra sale en su sitio)", () => {
     expect(formaDeLaContinuidad(misma, dona, [barra("9", 0, 80)]).forma).toBe("fundido");
     expect(formaDeLaContinuidad(misma, dona, barras.slice(0, 2)).forma).toBe("metamorfosis");
+  });
+});
+
+describe("al llegar las cifras de otra pregunta (D2)", () => {
+  it("oculta el dibujo nuevo antes de pintar y lo transforma desde el anterior", () => {
+    conReducido(false);
+    const celda = ponerCelda("b1");
+    const contenido = celda.querySelector<HTMLElement>(".tablero-celda-contenido");
+    transformarAlLlegar(celda, [arco("1", 0, 3)]);
+    expect(contenido?.style.opacity).toBe("0");
+  });
+  it("con movimiento reducido, o sin dibujo anterior, el nuevo se ve de inmediato", () => {
+    conReducido(true);
+    const celda = ponerCelda("b1");
+    transformarAlLlegar(celda, [arco("1", 0, 3)]);
+    expect(celda.querySelector<HTMLElement>(".tablero-celda-contenido")?.style.opacity).toBe("");
+    conReducido(false);
+    transformarAlLlegar(celda, []);
+    expect(celda.querySelector<HTMLElement>(".tablero-celda-contenido")?.style.opacity).toBe("");
+    expect(marcasDeLaCelda(null)).toBeNull();
   });
 });

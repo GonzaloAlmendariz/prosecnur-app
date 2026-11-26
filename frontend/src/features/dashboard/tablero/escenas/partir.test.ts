@@ -138,6 +138,47 @@ describe("donas: anillo a anillos", () => {
     // El anillo entero cubre las piezas en el primer instante.
     expect(P.some((p) => p.k === "o:a|t^")).toBe(true);
   });
+  it("de dona a apiladas (D1): cada arco se recoge, pasa a ser su tramo del Total y esa barra se parte en filas; ninguna marca entra con fundido", () => {
+    // La dona sin comparar: un arco por respuesta, nombrado por su código. Las apiladas: los tramos del Total por su orden
+    // (`o:#0|t`) con el código aparte (`oc`), y los de cada grupo, que nacen de ellos.
+    const dona = [arco("o:1|t", "total", 200, 0, 3, { oc: "1" }), arco("o:2|t", "total", 200, 3, 6.2, { oc: "2" })];
+    const apiladas = [
+      rect("o:#0|t", "total", 100, 20, 240, 14, AZUL, { oc: "1" }),
+      rect("o:#1|t", "total", 340, 20, 260, 14, ROJO, { oc: "2" }),
+      rect("d:#0|g1", "dato", 100, 50, 230, 14, AZUL, { nace: "o:#0|t", g: 0, gc: "g1", oc: "1" }),
+      rect("d:#1|g1", "dato", 330, 50, 270, 14, ROJO, { nace: "o:#1|t", g: 0, gc: "g1", oc: "2" }),
+      rect("d:#0|g2", "dato", 100, 80, 250, 14, AZUL, { nace: "o:#0|t", g: 1, gc: "g2", oc: "1" }),
+      rect("d:#1|g2", "dato", 350, 80, 250, 14, ROJO, { nace: "o:#1|t", g: 1, gc: "g2", oc: "2" }),
+    ];
+    const { D, P } = abrir(dona, apiladas, "apiladas");
+    expect(D).toBe(DUR.dosTiempos - ESPERA);
+    // Ninguna marca nueva entra con fundido ni el anillo se apaga aparte: todo viaja desde su arco.
+    expect(P.filter((p) => p.fundida).map((p) => p.k)).toEqual([]);
+    const total = P.find((p) => p.k === "o:#1|t");
+    expect(total?.kf[0].m.f).toBe("arc");
+    expect(total?.kf[0].m.a0).toBe(3);
+    // A los 36 % es una barra junto al anillo; a los 70 %, su tramo del Total.
+    const junto = total?.kf.find((q) => Math.abs(q.t - D * 0.36) < 0.01)?.m;
+    expect(junto?.f).toBe("rect");
+    expect(junto?.x).toBeCloseTo(200 - 100 * 0.9);
+    const llega = total?.kf.find((q) => Math.abs(q.t - D * 0.7) < 0.01)?.m;
+    expect([llega?.x, llega?.w, llega?.y]).toEqual([340, 260, 20]);
+    // Un grupo viaja con su arco hasta el tramo del Total y sale del pie de ese tramo hacia su fila.
+    const grupo = P.find((p) => p.k === "d:#0|g2");
+    expect(grupo?.kf[0].m.f).toBe("arc");
+    const pie = grupo?.kf.find((q) => Math.abs(q.t - D * 0.7) < 0.01)?.m;
+    expect(pie).toMatchObject({ f: "rect", x: 100, w: 240, h: 0.5 });
+    expect(pie?.y).toBeCloseTo(33.5);
+    expect(grupo?.kf.at(-1)?.m).toMatchObject({ x: 100, y: 80, w: 250 });
+    // La vuelta es el inverso exacto: empieza en las apiladas y termina en el arco.
+    const ida = transicion(dona, apiladas, "vuelo", "apiladas", true);
+    const vuelta = transicion(apiladas, dona, "vuelo", "apiladas", false);
+    expect(vuelta.dur).toBe(ida.dur);
+    expect(vuelta.cuadro(0).find((m) => m.k === "d:#1|g2")).toMatchObject({ f: "rect", x: 350, y: 80 });
+    const alFinal = vuelta.cuadro(vuelta.dur).filter((m) => m.k === "o:#1|t" || m.k === "d:#1|g1");
+    expect(alFinal.length).toBe(2);
+    expect(alFinal.every((m) => m.f === "arc" && m.a0 === 3)).toBe(true);
+  });
   it("el trazo de un arco empieza arriba y gira en el sentido del reloj", () => {
     expect(trazoDelArco({ cx: 50, cy: 50, r0: 30, r1: 50, a0: 0, a1: Math.PI / 2 })).toBe("M50 0A50 50 0 0 1 100 50L80 50A30 30 0 0 0 50 20Z");
   });
