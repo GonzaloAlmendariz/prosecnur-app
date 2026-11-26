@@ -35,3 +35,13 @@ test_that("los grupos del cruce llevan el rótulo de las frecuencias de su pregu
   expect_true("Otros" %in% vapply(cf$celdas, `[[`, "", "segmento_etiqueta"))
   expect_false("Otro" %in% vapply(cf$celdas, `[[`, "", "segmento_etiqueta"))
 })
+
+test_that("las filas del cruce también llevan el rótulo de las frecuencias (acnur_acg, E2_sex por M3_edu)", {
+  sid <- .trg_abrir()
+  fuente <- .tablero_fuente(sid)
+  fuente$proteccion <- "aviso"
+  cr <- .tablero_resolver_consulta(fuente, list(medida = "cruce", variables = list("E2_sex"), cruce = "M3_edu"))
+  filas <- unique(vapply(cr$celdas, function(c) paste(c$codigo, c$etiqueta, sep = "\001"), ""))
+  rotulo <- stats::setNames(sub(".*\001", "", filas), sub("\001.*", "", filas))
+  expect_identical(rotulo[["3"]], "Otros")
+})

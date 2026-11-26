@@ -85,7 +85,15 @@ p_cobertura <- function(bases = NULL,
   data_sources <- dynGet("data_sources", ifnotfound = NULL)
   if (!length(data_sources)) stop("cobertura: el render no expone las bases del estudio.", call. = FALSE)
   if (identical(el$modo, "categorias")) return(.render_cobertura_categorias(el, data_sources, preset_args))   # ADR 0140
-  bases <- el$bases %||% .cobertura_bases_publico(names(data_sources))   # sin las ediciones de una serie (graficos_cobertura_publicos.R)
+  inst_sources <- dynGet("instrument_sources", ifnotfound = NULL)
+  if (is.null(el$bases)) {
+    # Sin las ediciones de una serie ni las hijas de un grupo repetido (graficos_cobertura_publicos.R); las hijas se avisan.
+    hijas <- .cobertura_bases_hijas_repeat(names(data_sources), inst_sources)
+    if (length(hijas)) warning(sprintf("%s no %s como público: cada fila es un registro de un grupo repetido.",
+                                       paste(.radar_mb_capitalizar(hijas), collapse = ", "),
+                                       if (length(hijas) == 1L) "cuenta" else "cuentan"), call. = FALSE)
+  }
+  bases <- el$bases %||% .cobertura_bases_publico(names(data_sources), inst_sources)
   faltan <- setdiff(bases, names(data_sources))
   if (length(faltan)) stop("cobertura: la base `", faltan[1], "` no está en el estudio.", call. = FALSE)
   datos <- data.frame(publico = .radar_mb_capitalizar(bases), casos = .cobertura_casos(bases, data_sources, el$filtros),

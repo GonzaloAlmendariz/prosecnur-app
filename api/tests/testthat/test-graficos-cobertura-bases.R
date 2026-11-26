@@ -39,3 +39,9 @@ test_that("sin bases no hay nada pendiente", {
   expect_equal(graficos_bases_sin_mazo(NULL), character(0))
   expect_equal(graficos_bases_sin_mazo(c("", "  ")), character(0))
 })
+
+test_that("la lista de públicos de cobertura no depende de cómo se llame el instrumento en la pila", {
+  inst <- list(madre = list(repeat_grain = list(kind = "persona")), hija = list(repeat_grain = list(kind = "instancia", parent_base = "madre")))
+  expect_identical(.cobertura_bases_publico(c("madre", "hija"), inst), "madre")
+  expect_identical(.cobcat_bases(NULL, c("madre", "hija"), inst), "madre")
+})

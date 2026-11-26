@@ -91,7 +91,8 @@ test_that("el padrón declarado viene de Cálculo de muestra por base; sin él, 
   inv <- .graficos_inventario(.inv_estado(), .inv_fuentes())
   expect_identical(inv$bases[[1]]$padron$declarado, TRUE)
   expect_identical(inv$bases[[1]]$padron$valor, 120)
-  expect_match(inv$bases[[1]]$padron$origen, "Cálculo de muestra: marco validado (Docentes)", fixed = TRUE)
+  # El origen dice la fuente; el actor se llama como la base y no se repite (revisión metodológica del 2026-11-25).
+  expect_identical(inv$bases[[1]]$padron$origen, "Cálculo de muestra: marco validado")
   expect_false(inv$bases[[2]]$padron$declarado)
   expect_true(is.na(inv$bases[[2]]$padron$valor))
   expect_match(inv$bases[[2]]$padron$motivo, "Sin padrón declarado.", fixed = TRUE)

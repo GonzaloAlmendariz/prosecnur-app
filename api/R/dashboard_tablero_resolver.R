@@ -962,6 +962,7 @@ TABLERO_TOPE_VARIABLES <- 2L
   # El rótulo de un grupo es el de su opción en las frecuencias, con la regla de Frecuencias ("Otro" es "Otros",
   # etiqueta_otros.R): la misma categoría no sale con dos nombres (QA desde el disco del 2026-11-25).
   col_eti <- .freq_clean_other_label_es(col_eti)
+  fila_eti <- .freq_clean_other_label_es(fila_eti)
   i_fila <- match(fila_cod, as.character(tb$codes_row))
   filas <- seq_along(fila_cod)
   cols <- seq_along(col_cod)

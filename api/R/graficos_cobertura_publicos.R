@@ -34,9 +34,10 @@
 
 #' Bases que son públicos: sin las ediciones anteriores de otra base (`<base>_<año>` cuando `<base>` existe) ni las hijas
 #' de un grupo repetido
-#' @param inst_sources Instrumentos por base; por defecto, los del render que llama (`instrument_sources`).
+#' @param inst_sources Instrumentos por base. Se pasa siempre explícito: un valor por defecto leído de la pila daba una
+#'   lista distinta en el endpoint (que lo llama `inst_sources`) y en el render (`instrument_sources`).
 #' @keywords internal
-.cobertura_bases_publico <- function(bases, inst_sources = dynGet("instrument_sources", ifnotfound = NULL)) {
+.cobertura_bases_publico <- function(bases, inst_sources = list()) {
   bases <- as.character(bases)
   m <- regmatches(bases, regexec("^(.+)_((19|20)[0-9]{2})$", bases))
   de_serie <- vapply(m, function(x) length(x) >= 2L && x[2] %in% bases, TRUE)

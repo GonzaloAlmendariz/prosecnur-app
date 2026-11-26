@@ -40,7 +40,7 @@ test_that("sin padrón declarado no hay tasa y el bloque lo dice; los casos son 
   fuente <- .tablero_fuente(sid, "estudiantes")
   res <- .tablero_resolver_consulta(fuente, .TC_CONSULTA)
   src <- .graficos_processing_sources(sid)
-  bases <- .cobertura_bases_publico(names(src$data_sources))
+  bases <- .cobertura_bases_publico(names(src$data_sources), src$inst_sources)
   expect_identical(vapply(res$cobertura$publicos, `[[`, 0L, "casos"),
                    as.integer(.cobertura_casos(bases, src$data_sources, list())))
   expect_true(all(vapply(res$cobertura$publicos, function(p) is.na(p$tasa), logical(1))))
@@ -168,7 +168,7 @@ test_that("con dos bases del mismo rótulo los avisos nombran su posición y nin
     list(actor = "Egresados", meta = list(valor = 20, tipo = "casos")))))
   fuente <- .tablero_fuente(sid, "estudiantes")
   res <- .tablero_resolver_consulta(fuente, .TC_CONSULTA)
-  bases <- .cobertura_bases_publico(names(.graficos_processing_sources(sid)$data_sources))
+  bases <- .cobertura_bases_publico(names(.graficos_processing_sources(sid)$data_sources), .graficos_processing_sources(sid)$inst_sources)
   i_doc <- match("docentes", bases); i_egr <- match("egresados", bases)
   mensajes <- vapply(res$avisos, `[[`, "", "mensaje")
   expect_true(any(startsWith(mensajes, sprintf("Público %d tiene más casos que su padrón", i_doc))))

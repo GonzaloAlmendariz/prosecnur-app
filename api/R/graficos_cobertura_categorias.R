@@ -272,7 +272,7 @@
 .cobcat_categorias_por_base <- function(data_sources, inst_sources, variable, bases = NULL, filtros = list()) {
   variable <- .cobcat_variable(variable)
   if (is.null(variable)) stop_api(400, "E_COBERTURA_CAT_VARIABLE", "Falta la `variable`.")
-  bases <- .cobcat_bases(bases, names(data_sources))
+  bases <- .cobcat_bases(bases, names(data_sources), inst_sources)
   lapply(bases, function(b) {
     r <- .cobcat_base(data_sources[[b]], inst_sources[[b]], b, variable, universo = NULL, filtros = filtros,
                       todas_las_del_instrumento = TRUE)
@@ -287,10 +287,10 @@
 
 #' Bases pedidas (vacío = todas las del estudio, sin las ediciones de una serie); una que no está es un 400
 #' @keywords internal
-.cobcat_bases <- function(bases, disponibles) {
+.cobcat_bases <- function(bases, disponibles, inst_sources) {
   bs <- trimws(as.character(unlist(bases %||% character(0))))
   bs <- unique(bs[!is.na(bs) & nzchar(bs)])
-  if (!length(bs)) bs <- .cobertura_bases_publico(disponibles)
+  if (!length(bs)) bs <- .cobertura_bases_publico(disponibles, inst_sources)
   faltan <- setdiff(bs, disponibles)
   if (length(faltan)) stop_api(400, "E_COBERTURA_CAT_BASE", sprintf("La base \"%s\" no está en el estudio.", faltan[1]))
   bs
@@ -428,7 +428,7 @@
                                   tolerancia = NULL, decimales = 1L) {
   variable <- .cobcat_variable(variable)
   if (is.null(variable)) stop_api(400, "E_COBERTURA_CAT_VARIABLE", "La cobertura por categorías necesita la `variable`.")
-  bases <- .cobcat_bases(bases, names(data_sources))
+  bases <- .cobcat_bases(bases, names(data_sources), inst_sources)
   ctx <- tryCatch(.sig_contexto_render(data_sources[[bases[1]]], bases[1]), error = function(e) NULL)
   nmin <- suppressWarnings(as.numeric((ctx$regla %||% list())$base_minima %||% 30)[1]); if (!is.finite(nmin)) nmin <- 30
   universo <- .cobcat_universo_normalizar(universo)
