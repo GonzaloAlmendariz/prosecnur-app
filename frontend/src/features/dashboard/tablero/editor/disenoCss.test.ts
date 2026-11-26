@@ -66,6 +66,18 @@ describe("las tres columnas de Diseño", () => {
   });
 });
 
+describe("la biblioteca no se desplaza a lo ancho", () => {
+  // Prueba con un estudio real (2026-11-26): "MÓDULO C. GOBIERNO Y GESTIÓN DE LA UNIVERSIDAD" no se partía (el botón
+  // que pliega la sección hereda `white-space: nowrap`), la lista medía 75 px más que su columna y, desplazada a lo
+  // ancho, se leía recortada por la izquierda ("ntimiento informado", "LO A. INFORMACIÓN GENERAL").
+  it("el cuerpo no desplaza a lo ancho y el nombre de una sección se parte en líneas", () => {
+    expect(regla(biblioteca, ".tablero-bib-cuerpo {")).toMatch(/overflow-x: hidden/);
+    const plegar = regla(biblioteca, ".tablero-bib-grupo-plegar {");
+    expect(plegar).toMatch(/white-space: normal/);
+    expect(regla(biblioteca, ".tablero-bib-grupo-nombre {")).toMatch(/overflow-wrap: anywhere/);
+  });
+});
+
 describe("controles de Diseño", () => {
   it("una fila de menú no es una píldora y la apagada no usa el disabled nativo", () => {
     expect(regla(tablero, ".tablero-menu-opcion {")).not.toMatch(/radius-chip/);

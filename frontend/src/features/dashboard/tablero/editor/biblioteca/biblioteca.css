@@ -52,6 +52,8 @@
 .tablero-bib-cuerpo {
   flex: 1 1 auto;
   min-height: 0;
+  /* Solo a lo alto: un nombre largo se parte, nunca empuja la lista a lo ancho ni la deja corrida a la izquierda. */
+  overflow-x: hidden;
   overflow-y: auto;
   overscroll-behavior: contain;
   padding: 0 var(--pulso-space-4) var(--pulso-space-3);
@@ -107,6 +109,8 @@
   color: inherit;
   font: inherit;
   text-align: left;
+  /* El botón hereda `nowrap`: el nombre de la sección se parte en líneas dentro de su columna. */
+  white-space: normal;
   cursor: pointer;
 }
 
@@ -137,7 +141,7 @@
 
 .tablero-bib-grupo-nombre {
   min-width: 0;
-  overflow-wrap: break-word;
+  overflow-wrap: anywhere;
 }
 
 @media (hover: hover) {
