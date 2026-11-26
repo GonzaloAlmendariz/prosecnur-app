@@ -99,6 +99,8 @@ reporte_instrumento <- function(path,
 
   # ---- Leer hojas base ----------------------------------------------------
   survey_raw  <- readxl::read_excel(path, sheet = sheet_survey)
+  # Tabla de lugares: puestos analizables y filas auxiliares como notas (carga_orden_tabla.R).
+  survey_raw  <- carga_orden_tabla_survey(survey_raw)
   choices_raw <- readxl::read_excel(path, sheet = sheet_choices)
 
   # ---- Helper: detectar columna de label ----------------------------------

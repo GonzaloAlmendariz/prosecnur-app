@@ -358,8 +358,9 @@
   tenors <- list()
   specials <- list()
   headers <- list()
+  vacias <- list()
   warnings <- character(0)
-  if (is.null(groups) || !length(groups)) return(list(keys = keys, tenors = tenors, specials = specials, headers = headers, warnings = warnings))
+  if (is.null(groups) || !length(groups)) return(list(keys = keys, tenors = tenors, specials = specials, headers = headers, vacias = vacias, warnings = warnings))
   name_to_row <- stats::setNames(seq_len(n), survey$name)
   gi <- 0L
   for (g in groups) {
@@ -368,11 +369,14 @@
       tenor <- .form_pdf_clean_text(g[["tenor"]] %||% "")
       special <- .form_pdf_clean_text(g[["special"]] %||% "")
       header <- .form_pdf_clean_text(g[["header"]] %||% "")
+      # `vacias`: celdas sin código, para escribir a mano (tabla de lugares).
+      vacia <- isTRUE(as.logical(g[["vacias"]] %||% FALSE))
     } else {
       members <- as.character(unlist(g))
       tenor <- ""
       special <- ""
       header <- ""
+      vacia <- FALSE
     }
     # `special` normalizado: vacio -> "auto"; se conserva el codigo literal.
     if (!nzchar(special)) special <- "auto"
@@ -425,8 +429,9 @@
     tenors[[gkey]] <- tenor
     specials[[gkey]] <- special
     headers[[gkey]] <- header
+    vacias[[gkey]] <- vacia
   }
-  list(keys = keys, tenors = tenors, specials = specials, headers = headers, warnings = warnings)
+  list(keys = keys, tenors = tenors, specials = specials, headers = headers, vacias = vacias, warnings = warnings)
 }
 
 # Reescribe el verbo de salto legacy ("IR A LA PREGUNTA"/"IR AL FINAL") a la
@@ -620,12 +625,14 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
   group_tenors <- list()
   group_specials <- list()
   group_headers <- list()
+  group_vacias <- list()
   if (!is.null(options$matrix_groups)) {
     mg <- .form_pdf_matrix_keys_from_groups(survey, options$matrix_groups)
     matrix_keys <- mg$keys
     group_tenors <- mg$tenors
     group_specials <- mg$specials
     group_headers <- mg$headers
+    group_vacias <- mg$vacias
     group_warnings <- mg$warnings
   } else {
     matrix_keys <- .form_pdf_matrix_keys(survey)
@@ -858,6 +865,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
         options = mat_opts,
         special_override = special_override,
         header_mode = header_mode,
+        vacias = isTRUE(group_vacias[[mat_key]]),
         skip = if (condiciones) "" else .form_pdf_first_nonempty(
           .form_pdf_clean_text(survey$paper_skip[idx[length(idx)]]),
           logica$salidas[[.form_pdf_chr(survey$name[i])]] %||% ""),
@@ -2366,7 +2374,7 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
                       gp = grid::gpar(fontsize = 6.6, fontface = "italic", col = tk$navy, lineheight = 0.95))
     }
     # La madre (enunciado) no lleva codigos; solo las filas respondibles.
-    if (total_cols > 0L && !is_parent) {
+    if (total_cols > 0L && !is_parent && !isTRUE(block$vacias)) {
       # Codigos CENTRADOS verticalmente sobre el bloque de etiqueta (no el salto).
       cy <- y - 0.004 - n_lineas * 0.012 / 2
       xx <- scale_x0

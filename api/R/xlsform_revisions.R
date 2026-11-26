@@ -487,7 +487,8 @@
   if (!requireNamespace("openxlsx", quietly = TRUE)) {
     stop_api(500, "E_XLSFORM_MATERIALIZE_FAILED", "No está disponible el motor XLSX local.")
   }
-  canonical <- .xlsform_revision_canonical(workbook)
+  # El hash es el de la forma compacta; el archivo sale expandido (xlsform_orden_tabla.R).
+  canonical <- xlsform_orden_tabla_expandir_hojas(.xlsform_revision_canonical(workbook))
   tmp <- tempfile("xlsform_revision_", fileext = ".xlsx")
   on.exit(unlink(tmp, force = TRUE), add = TRUE)
 

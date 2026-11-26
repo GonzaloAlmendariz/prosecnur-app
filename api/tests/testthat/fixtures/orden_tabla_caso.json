@@ -1,0 +1,50 @@
+{
+  "_comentario": "Caso sintético compartido por testthat (motor R) y vitest (editor) para la pregunta de orden con tabla de lugares. Contrato en docs/qa/checklist-orden-tabla-lugares-2026-11-24.md. Los nombres esperados están en el orden en que el motor escribe las filas.",
+  "survey": {
+    "columns": ["type", "name", "label", "hint", "required", "relevant", "constraint", "constraint_message", "pulso_orden", "pulso_orden_max", "pulso_orden_otro", "pulso_orden_otro_texto", "pulso_orden_sola", "pulso_orden_texto", "pulso_orden_trato"],
+    "rows": [
+      ["select_one si_no", "acepta", "¿Deseas continuar?", "", "yes", "", "", "", "", "", "", "", "", "", ""],
+      ["select_multiple canales", "p2", "¿Por qué canales te informas? Marca hasta 3.", "", "yes", "${acepta} = '1'", "", "", "tabla", "3", "5", "¿Qué otro canal?", "6", "Por favor, ordena los canales que marcaste, del que más usas al que menos:", "tu"],
+      ["select_multiple rasgos", "p9", "¿Qué rasgos valora más?", "", "yes", "", "", "", "tabla", "", "", "", "", "", "usted"],
+      ["text", "p10", "Comentarios sobre ${p2_otro} y ${p2_1ra}", "", "", "", "", "", "", "", "", "", "", "", ""]
+    ]
+  },
+  "choices": {
+    "columns": ["list_name", "name", "label"],
+    "rows": [
+      ["si_no", "1", "Sí"],
+      ["si_no", "2", "No"],
+      ["canales", "1", "Correo electrónico"],
+      ["canales", "2", "Página web"],
+      ["canales", "3", "Redes sociales"],
+      ["canales", "4", "Mensajería"],
+      ["canales", "5", "Otro (especificar)"],
+      ["canales", "6", "No uso ninguno"],
+      ["rasgos", "1", "Claridad"],
+      ["rasgos", "2", "Cercanía"],
+      ["rasgos", "3", "Oportunidad"],
+      ["rasgos", "4", "Transparencia"]
+    ]
+  },
+  "settings": { "columns": ["form_title", "form_id"], "rows": [["Caso sintético de orden", "caso_orden"]] },
+  "esperado": {
+    "p2": {
+      "maximo": 3,
+      "ordenables": ["1", "2", "3", "4", "5"],
+      "lista_lugares": "lugares3",
+      "constraint": "count-selected(.) <= 3 and not(selected(., '6') and count-selected(.) > 1)",
+      "nombres": ["p2", "p2_otro", "p2_m1", "p2_m2", "p2_m3", "p2_nota", "p2_v1", "p2_v2", "p2_v3", "p2_orden", "p2_cab", "p2_l1", "p2_l2", "p2_l3", "p2_l4", "p2_l5", "p2_orden", "p2_pie", "p2_1ra", "p2_2da", "p2_3ra"],
+      "analizables": ["p2", "p2_otro", "p2_1ra", "p2_2da", "p2_3ra"],
+      "auxiliares": ["p2_m1", "p2_m2", "p2_m3", "p2_nota", "p2_v1", "p2_v2", "p2_v3", "p2_orden", "p2_cab", "p2_l1", "p2_l2", "p2_l3", "p2_l4", "p2_l5", "p2_pie"]
+    },
+    "p9": {
+      "maximo": 4,
+      "ordenables": ["1", "2", "3", "4"],
+      "lista_lugares": "lugares4",
+      "constraint": "",
+      "nombres": ["p9", "p9_m1", "p9_m2", "p9_m3", "p9_m4", "p9_nota", "p9_v1", "p9_v2", "p9_v3", "p9_v4", "p9_orden", "p9_cab", "p9_l1", "p9_l2", "p9_l3", "p9_l4", "p9_orden", "p9_pie", "p9_1ra", "p9_2da", "p9_3ra", "p9_4ta"],
+      "analizables": ["p9", "p9_1ra", "p9_2da", "p9_3ra", "p9_4ta"],
+      "auxiliares": ["p9_m1", "p9_m2", "p9_m3", "p9_m4", "p9_nota", "p9_v1", "p9_v2", "p9_v3", "p9_v4", "p9_orden", "p9_cab", "p9_l1", "p9_l2", "p9_l3", "p9_l4", "p9_pie"]
+    }
+  }
+}

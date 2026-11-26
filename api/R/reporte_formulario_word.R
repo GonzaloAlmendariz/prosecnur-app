@@ -235,8 +235,10 @@
     stringsAsFactors = FALSE
   )
   # La madre no lleva codigos (celdas de escala vacias -> fila fusionada abajo).
-  for (k in seq_len(n_scale)) df[[paste0("s", k)]] <- ifelse(roles == "parent", "", scale_codes[k])
-  if (has_special) df[["sp"]] <- ifelse(roles == "parent", "", sp_code)
+  # Con `vacias` (tabla de lugares) ninguna celda lleva codigo: se escribe a mano.
+  sin_codigo <- roles == "parent" | isTRUE(block$vacias)
+  for (k in seq_len(n_scale)) df[[paste0("s", k)]] <- ifelse(sin_codigo, "", scale_codes[k])
+  if (has_special) df[["sp"]] <- ifelse(sin_codigo, "", sp_code)
   col_ids <- names(df)
   scale_ids <- setdiff(col_ids, c("num", "lbl"))
 

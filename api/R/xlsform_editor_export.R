@@ -212,7 +212,11 @@ xlsform_editor_export_job_runner <- function(input_path, formato, fail_code, fai
   } else {
     .xlsform_editor_empty_df(.xlsform_editor_default_columns("paper"))
   }
+  # Tabla de lugares: la selección y, debajo, la matriz de lugares (xlsform_orden_tabla_papel.R).
+  papel <- xlsform_orden_tabla_papel(survey, choices)
+  survey <- papel$survey; choices <- papel$choices
   options <- .xlsform_editor_export_titulo(parsed$options %||% list(), settings, filename, sid = sid)
+  options$matrix_groups <- xlsform_orden_tabla_papel_grupos(survey, options$matrix_groups, papel$matrix_groups)
   # ADR 0133 (fase 5): una vista previa (`previa: true` en el cuerpo, o el visor de
   # Word) se registra con su propio kind, sin copia junto al proyecto.
   if (is.null(spec$registro_kind) && .xlsform_editor_es_previa(parsed)) {

@@ -31,7 +31,8 @@
 # desplegar en Kobo/ODK se omiten salvo que el usuario pida incluirlas.
 .xlsform_editor_app_only_cols <- function(cols) {
   cols <- as.character(cols %||% character(0))
-  grepl("^paper_", cols, ignore.case = TRUE)
+  # `pulso_*`: método de la pregunta de orden (xlsform_orden_tabla.R).
+  grepl("^(paper|pulso)_", cols, ignore.case = TRUE)
 }
 
 .xlsform_editor_strip_app_columns <- function(df) {
@@ -753,7 +754,8 @@ xlsform_editor_validate <- function(survey, choices, settings) {
   survey <- .xlsform_editor_payload_to_df(workbook$survey, "survey")
   choices <- .xlsform_editor_payload_to_df(workbook$choices, "choices")
   settings <- .xlsform_editor_payload_to_df(workbook$settings, "settings")
-  xlsform_editor_validate(survey, choices, settings)
+  # Sobre el survey expandido, con rowIndex de la fila del editor (xlsform_orden_tabla.R).
+  xlsform_orden_tabla_validar(survey, choices, settings)
 }
 
 .xlsform_editor_sm_pages_from_survey <- function(survey) {
@@ -832,6 +834,9 @@ mount_xlsform_editor <- function(pr) {
       choices <- .xlsform_editor_read_sheet(meta$path, "choices", .xlsform_editor_default_columns("choices"))
       settings <- .xlsform_editor_read_sheet(meta$path, "settings", .xlsform_editor_default_columns("settings"))
       paper <- .xlsform_editor_read_sheet(meta$path, "paper", .xlsform_editor_default_columns("paper"))
+      # Una tabla de lugares ya expandida vuelve a ser una pregunta (xlsform_orden_tabla.R).
+      contraido <- xlsform_orden_tabla_contraer(survey, choices)
+      survey <- contraido$survey; choices <- contraido$choices
 
       source <- .xlsform_editor_reimport_source(meta)
       .xlsform_editor_workbook_payload(
@@ -1557,6 +1562,9 @@ mount_xlsform_editor <- function(pr) {
         .xlsform_editor_payload_to_df(workbook$diagnostico, "diagnostico")
       } else NULL
 
+      # Las preguntas de orden con tabla de lugares salen expandidas (xlsform_orden_tabla.R).
+      expandido <- xlsform_orden_tabla_expandir(survey, choices)
+      survey <- expandido$survey; choices <- expandido$choices
       if (!include_app_columns) {
         survey <- .xlsform_editor_strip_app_columns(survey)
         choices <- .xlsform_editor_strip_app_columns(choices)

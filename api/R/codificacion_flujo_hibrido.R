@@ -536,6 +536,8 @@ leer_instrumento_xlsform <- function(path){
   }
   survey_raw  <- suppressWarnings(readxl::read_excel(path, sheet = "survey"))
   choices_raw <- suppressWarnings(readxl::read_excel(path, sheet = "choices"))
+  # Tabla de lugares: puestos analizables y filas auxiliares como notas (carga_orden_tabla.R).
+  survey_raw  <- carga_orden_tabla_survey(survey_raw)
 
   # trabajamos sobre copias (no clean_names para no romper nada)
   survey  <- survey_raw
