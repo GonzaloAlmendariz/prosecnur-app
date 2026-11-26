@@ -133,3 +133,17 @@ describe("frente al total", () => {
     expect(ficha(fichas("s-vivienda", c, { tipo: "relacion", origen: "u~b_lab", variable: "L_sit", codigo: "1", destino: "u~b_viv" }), "total").causa).toBe(CAUSA_TOTAL_DONA);
   });
 });
+
+describe("el nombre de la comparación", () => {
+  it("la línea de estado dice la pregunta con su nombre corto, el mismo de la miga del hilo, no su enunciado", () => {
+    // Una pregunta sin rótulo propio (como las del estudio de la QA): en las listas se nombra por su enunciado; puesta, por
+    // su nombre corto ("Por sexo", no "Por ¿Cuál es su sexo?").
+    const v = "V_viv";
+    const p = preguntas.get(v);
+    if (!p) throw new Error("sin pregunta");
+    const sinRotulo: ContextoEnVivo = { ...ctx, preguntas: new Map([...preguntas].map(([k, q]) => [k, k === v ? { ...q, propio: false } : q])) };
+    const e = escena("s-laboral");
+    const fs = modeloDeFichas({ ctx: sinRotulo, escena: e, vista: escenaDelPaso(sinRotulo, e, { ...PASO_DEL_GUION, condiciones: conComparar(SIN_VIVO, v), disposicion: FOCO_LAB }, 1) });
+    expect(ficha(fs, "comparar").valor).toBe("Por vivienda");
+  });
+});

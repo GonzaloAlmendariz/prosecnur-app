@@ -14,6 +14,7 @@ import {
   ESTADO_DE_FOCO,
   pasoDeFila,
   HILO,
+  LINEA_DEL_PIE,
   lugarEnRepisa,
   repartirEnFoco,
   TITULO_DE_FOCO,
@@ -35,8 +36,8 @@ function cajas(n: number, visibles: string[], conTarjeta: boolean, relacion = fa
     ...bloques.map((b): [string, Caja] => [b.clave, b]),
     ...(conTarjeta ? [["tarjeta", cajaDeLaTarjetaEnFoco()] as [string, Caja]] : []),
     ...repisa.map((k, i): [string, Caja] => [`repisa ${k}`, lugarEnRepisa(i, repisa.length)]),
-    ["base", { x: 72, y: 652, w: base ?? 1016, h: 68 }],
-    ["número", { x: 1112, y: 652, w: 96, h: 68 }],
+    // El pie entero (la base, el nombre del estudio y el número): la repisa va encima de su línea, no dentro.
+    ["pie", { x: 72, y: 652, w: base ?? 1136, h: 68 }],
   ];
 }
 
@@ -58,11 +59,11 @@ describe("geometría del foco", () => {
   });
 
   it("las medidas de la guía, con la zona que ganó el alto de la fila de fichas (2026-11-25)", () => {
-    expect(repartirEnFoco(["a"], false)[0]).toMatchObject({ x: 72, y: 136, w: 1136, h: 496, zoom: 2 });
-    expect(repartirEnFoco(["a"], true)[0]).toMatchObject({ x: 72, w: 664, h: 496, zoom: 1.62 });
-    expect(cajaDeLaTarjetaEnFoco()).toEqual({ x: 776, y: 136, w: 432, h: 496 });
-    // La zona termina donde terminaba (632): el pie no se movió.
-    expect(ZONA_DE_FOCO.y + ZONA_DE_FOCO.h).toBe(632);
+    expect(repartirEnFoco(["a"], false)[0]).toMatchObject({ x: 72, y: 136, w: 1136, h: 448, zoom: 2 });
+    expect(repartirEnFoco(["a"], true)[0]).toMatchObject({ x: 72, w: 664, h: 448, zoom: 1.62 });
+    expect(cajaDeLaTarjetaEnFoco()).toEqual({ x: 776, y: 136, w: 432, h: 448 });
+    // La zona termina antes del pie: entre los dos va la franja de la repisa.
+    expect(ZONA_DE_FOCO.y + ZONA_DE_FOCO.h).toBe(584);
     expect(repartirEnFoco(["a", "b"], false).map((b) => [b.x, b.w])).toEqual([[72, 548], [660, 548]]);
     expect(repartirEnFoco(["a", "b"], false, true).map((b) => [b.x, b.w])).toEqual([[72, 484], [644, 564]]);
     // Con la tarjeta queda a la vista un solo gráfico.
@@ -74,7 +75,10 @@ describe("geometría del foco", () => {
     expect(clavesDeLaRepisa(orden(1), ["u~1"])).toEqual([]);
     for (const n of [1, 2, 3]) {
       const l = lugarEnRepisa(n - 1, n);
-      expect(l.x + l.w).toBe(1088);
+      expect(l.x + l.w).toBe(1208);
+      // En su franja: debajo de la zona y encima de la línea del pie, con aire a los dos lados.
+      expect(l.y).toBeGreaterThan(ZONA_DE_FOCO.y + ZONA_DE_FOCO.h);
+      expect(l.y + l.h).toBeLessThan(LINEA_DEL_PIE);
       expect(dentroDe(l.silueta, l)).toBe(true);
     }
     expect([1, 2, 3].map((n) => lugarEnRepisa(0, n).w)).toEqual([304, 258, 202]);

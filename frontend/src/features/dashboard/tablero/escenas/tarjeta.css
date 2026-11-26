@@ -25,6 +25,9 @@
 
 .tb-tarj {
   --tarj-letra: 16;
+  /* Ningún texto de la tarjeta baja de 10 px de pantalla, con la escala del escenario (`--k`): los que van en una fracción
+     de su letra (la nota, las columnas, los grupos) tienen este piso. La letra entera tiene el suyo (`letraEnFoco.ts`). */
+  --tarj-piso: calc(10px / var(--k, 1));
   --tarj-otra: color-mix(in oklab, var(--tb-barra) 42%, var(--tb-superficie));
   position: relative;
   box-sizing: border-box;
@@ -71,7 +74,7 @@
 }
 
 .tb-tarj-ceja {
-  font-size: 0.8em;
+  font-size: max(0.8em, var(--tarj-piso));
   font-weight: var(--pulso-weight-bold);
   color: var(--tb-acento);
 }
@@ -124,7 +127,7 @@
 
 .tb-tarj-pregunta {
   margin: 0.2em 0 0;
-  font-size: 0.8em;
+  font-size: max(0.8em, var(--tarj-piso));
   color: var(--tb-texto-suave);
 }
 
@@ -152,7 +155,7 @@
   background: transparent;
   color: var(--tb-texto-suave);
   font: inherit;
-  font-size: 0.76em;
+  font-size: max(0.76em, var(--tarj-piso));
   font-weight: var(--pulso-weight-semibold);
   white-space: nowrap;
   transition:
@@ -191,7 +194,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
   align-items: center;
   gap: 0.6em;
   margin: 0;
-  font-size: 0.76em;
+  font-size: max(0.76em, var(--tarj-piso));
   color: var(--tb-texto-suave);
 }
 
@@ -263,7 +266,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
 .tb-tarj-cols > span {
   grid-column: 4 / 6;
   text-align: right;
-  font-size: 0.66em;
+  font-size: max(0.66em, var(--tarj-piso));
   font-weight: var(--pulso-weight-semibold);
   color: var(--tb-texto-tenue);
 }
@@ -296,7 +299,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
 /* El nombre se parte en líneas parejas, sin cortar palabras ni recortar: el texto entero siempre se ve. */
 .tb-tarj-rot {
   min-width: 0;
-  font-size: 0.86em;
+  font-size: max(0.86em, var(--tarj-piso));
   line-height: 1.2;
   text-wrap: balance;
   overflow-wrap: normal;
@@ -308,7 +311,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
 }
 
 .tb-tarj-rot small {
-  font-size: 0.86em;
+  font-size: max(0.86em, var(--tarj-piso));
   color: var(--tb-texto-tenue);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -316,7 +319,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
 
 .tb-tarj-valor {
   text-align: right;
-  font-size: 0.9em;
+  font-size: max(0.9em, var(--tarj-piso));
   font-weight: var(--pulso-weight-bold);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -324,7 +327,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
 
 .tb-tarj-dif {
   text-align: right;
-  font-size: 0.72em;
+  font-size: max(0.72em, var(--tarj-piso));
   color: var(--tb-texto-suave);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -392,7 +395,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
 .tb-tarj-motivo {
   grid-column: 2 / -1;
   margin-top: -0.1em;
-  font-size: 0.7em;
+  font-size: max(0.7em, var(--tarj-piso));
   color: var(--tb-texto-tenue);
 }
 
@@ -400,7 +403,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
   margin: 0.3em 0 0;
   padding-top: 0.55em;
   border-top: 1px solid var(--tb-borde);
-  font-size: 0.72em;
+  font-size: max(0.72em, var(--tarj-piso));
   font-weight: var(--pulso-weight-bold);
   color: var(--tb-texto-suave);
 }
@@ -408,7 +411,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
 .tb-tarj-vacio {
   margin: 0;
   padding: 0.5em 0 0.1em;
-  font-size: 0.86em;
+  font-size: max(0.86em, var(--tarj-piso));
   line-height: 1.4;
   color: var(--tb-texto-suave);
 }
@@ -421,7 +424,7 @@ button.tb-tarj-ficha:hover:not(:disabled) {
   display: flex;
   flex-wrap: wrap;
   gap: 0.3em 1.1em;
-  font-size: 0.74em;
+  font-size: max(0.74em, var(--tarj-piso));
   color: var(--tb-texto-suave);
 }
 
@@ -492,8 +495,18 @@ button.tb-tarj-ficha:hover:not(:disabled) {
 
 .tb-tarj-nota p {
   margin: 0;
-  font-size: 0.7em;
+  font-size: max(0.7em, var(--tarj-piso));
   line-height: 1.45;
   color: var(--tb-texto-suave);
   text-wrap: pretty;
+}
+
+/* Con el piso de letra la tarjeta no entraba: soltó su nota. Fuera de la vista, sigue para el lector de pantalla. */
+.tb-tarj[data-sin-nota] .tb-tarj-nota {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }

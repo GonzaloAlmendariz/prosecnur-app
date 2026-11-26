@@ -167,7 +167,8 @@ export function modeloDeFichas({ ctx, escena, vista }: EntradaDeFichas): FichaDe
     clave: "comparar",
     icono: "comparar",
     rotulo: "Comparar por",
-    valor: compara ? `Por ${minuscula(nombreDistinto(compara))}` : null,
+    // El mismo nombre corto que la miga del hilo ("Por sexo"), no el enunciado de la pregunta.
+    valor: compara ? `Por ${minuscula(nombre(compara))}` : null,
     llena: compara !== null,
     causa: causaComparar,
     hecho: null,

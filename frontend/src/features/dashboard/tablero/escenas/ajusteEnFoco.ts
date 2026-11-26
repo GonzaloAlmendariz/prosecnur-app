@@ -109,6 +109,47 @@ export function ajustarEnFoco(slot: HTMLElement, conTarjeta: boolean, cabeza = 0
 export function ajustarEscenaEnFoco(raiz: HTMLElement): void {
   const conTarjeta = raiz.querySelector(".tb-esc-lateral") !== null;
   const slots = [...raiz.querySelectorAll<HTMLElement>(".tb-esc-bloque[data-zoom-max]")];
+  // Lo mismo que ya se ajustó en este mismo cuadro no se vuelve a ajustar: al comparar, el cambio de escena y el dibujo que
+  // le sigue en la misma tarea (la capa que sale) pedían dos ajustes enteros seguidos, con decenas de layouts, antes del
+  // primer cuadro del movimiento (QA del 2026-11-25). En el cuadro siguiente se vuelve a ajustar como siempre: el gráfico
+  // comparado termina de acomodarse después y el ajuste tiene que seguirlo.
+  const cuadro = cuadroActual();
+  const firma = firmaDelFoco(slots, conTarjeta);
+  const visto = yaAjustadas.get(raiz);
+  if (cuadro !== null && visto?.cuadro === cuadro && visto.firma === firma) return;
+  ajustarLasDelFoco(slots, conTarjeta);
+  yaAjustadas.set(raiz, { firma: firmaDelFoco(slots, conTarjeta), cuadro });
+}
+
+/** La última firma ajustada de cada escena y el cuadro en que se ajustó. */
+const yaAjustadas = new WeakMap<HTMLElement, { firma: string; cuadro: number | null }>();
+
+/** La hora del cuadro en curso: la misma para todo lo que corre antes de pintarlo. Sin línea de tiempo (pruebas), `null`. */
+const cuadroActual = (): number | null => {
+  const t = typeof document !== "undefined" ? document.timeline?.currentTime : null;
+  return typeof t === "number" ? t : null;
+};
+
+/**
+ * Lo que decide el ajuste de los gráficos en foco: cada lugar (sus atributos y su estilo, con lo que el ajuste les dejó, y
+ * su ancho) y lo que su dibujo tiene (su escala, su tipo, cuántas piezas y qué texto). No cuenta el estilo en línea de las
+ * piezas de adentro: lo cambian los movimientos en curso (las marcas que viajan al comparar) y con él cada cuadro pedía el
+ * ajuste entero otra vez.
+ */
+export function firmaDelFoco(slots: readonly HTMLElement[], conTarjeta: boolean): string {
+  return JSON.stringify([
+    conTarjeta,
+    slots.map((s) => {
+      const d = s.querySelector<HTMLElement>(".tb-lam-bloque");
+      // Los atributos y el estilo del lugar y de su dibujo llevan lo que el ajuste dejó: un lugar recién montado (la escena
+      // comparada que vuelve) no los tiene y se ajusta aunque su texto sea el de antes.
+      const attrs = [...s.attributes].map((x) => `${x.name}=${x.value}`).join("|");
+      return [attrs, d?.getAttribute("style") ?? "", s.offsetWidth, d?.dataset.tipo ?? "", d?.getElementsByTagName("*").length ?? 0, d?.textContent ?? ""];
+    }),
+  ]);
+}
+
+function ajustarLasDelFoco(slots: HTMLElement[], conTarjeta: boolean): void {
   const ajustados = slots.map((s) => ajustarEnFoco(s, conTarjeta));
   const puestos = ajustados.filter((a): a is Ajustado => a !== null);
   if (puestos.length < 2) return;

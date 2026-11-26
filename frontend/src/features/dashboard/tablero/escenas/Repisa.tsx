@@ -1,6 +1,7 @@
 /**
- * Repisa del gráfico en foco (diseño, sección 3; prototipo, `repisa.js`): los demás gráficos de la escena dentro del pie, con
- * su silueta y su nombre. Pulsar uno lo pone en foco y el que estaba baja a su lugar; "Al lado" lo pone junto al que está a la
+ * Repisa del gráfico en foco (diseño, sección 3; prototipo, `repisa.js`): los demás gráficos de la escena en su franja, encima
+ * de la línea del pie (`disposicion.ts`, `REPISA`), con su silueta y su nombre. En una sala chica, una pieza sola conserva
+ * su silueta; con dos o tres, cada una deja solo el nombre (con la silueta no le quedaría lugar para leerlo). Pulsar uno lo pone en foco y el que estaba baja a su lugar; "Al lado" lo pone junto al que está a la
  * vista. La fuente de una relación, mientras la tarjeta del otro gráfico toma su sitio, dice la opción que lo filtra. No pide
  * cifras.
  *
@@ -18,7 +19,7 @@ export type PiezaDeRepisa = { clave: string; nombre: string; tipo: TipoBloque; o
 export function Repisa({ piezas, alFoco, alLado }: { piezas: readonly PiezaDeRepisa[]; alFoco?: (clave: string) => void; alLado?: (clave: string) => void }) {
   if (!piezas.length) return null;
   return (
-    <div className="tb-esc-repisa" role="group" aria-label="Gráficos de la escena" data-qa-geometry-group="repisa-de-foco" data-qa-geometry-contract="equal">
+    <div className="tb-esc-repisa" role="group" aria-label="Gráficos de la escena" data-piezas={piezas.length} data-qa-geometry-group="repisa-de-foco" data-qa-geometry-contract="equal">
       {piezas.map((p, i) => {
         const l = lugarEnRepisa(i, piezas.length);
         return (

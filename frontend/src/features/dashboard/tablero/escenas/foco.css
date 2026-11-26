@@ -569,8 +569,9 @@
   height: calc(18 * var(--lam-u));
 }
 
-/* Con la lámina chica la silueta no se ve, pero sigue siendo el lugar al que vuela su gráfico. */
-.tb-esc-marco[data-chico] .tb-esc-rep-lugar {
+/* Con la lámina chica y dos o tres piezas, la silueta no se ve (el nombre no cabría a su lado), pero sigue siendo el lugar al
+   que vuela su gráfico. Una pieza sola es ancha: conserva su silueta. */
+.tb-esc-marco[data-chico] .tb-esc-repisa:not([data-piezas="1"]) .tb-esc-rep-lugar {
   visibility: hidden;
   width: calc(12 * var(--lam-u));
   margin: 0;

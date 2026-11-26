@@ -3,8 +3,14 @@
  * guía del prototipo, `foco.js` y `repisa.js`). Todo en unidades de lámina (1280 x 720).
  *
  * El marco del foco sustituye a la ceja y el titular: hilo (y 20), título (y 52) y una línea fina de estado (y 110), solo
- * texto. La zona empieza en 136 y mide 496. El pie no cambia de lugar: la repisa, con los demás gráficos, va dentro de él,
- * alineada a la derecha, y no quita alto. Las cajas salen de la disposición, nunca del contenido.
+ * texto. La zona empieza en 136 y mide 448. El pie no cambia de lugar: la repisa, con los demás gráficos, va encima de su
+ * línea, alineada a la derecha, en una franja propia entre la zona y el pie. Las cajas salen de la disposición, nunca del
+ * contenido.
+ *
+ * Hasta el 2026-11-25 la repisa iba dentro del pie y la zona medía 496: la repisa pisaba el nombre del estudio y el número
+ * de la escena (verificación desde el disco, 1366 y 1024). La franja de la repisa está siempre en el foco, haya piezas o
+ * no: el marco del foco no cambia con cuántos gráficos tiene la escena (C2), y el gráfico tampoco salta de alto al pasar de
+ * una escena con repisa a otra sin ella.
  *
  * Hasta el 2026-11-25 bajo el título iba una fila de fichas con mandos (y 112, alto 36) y la zona empezaba en 168 con 464 de
  * alto, como en el prototipo. El dueño del producto la retiró: esos mandos ya están en la esfera del gráfico
@@ -13,10 +19,12 @@
  * Archivo puro, sin store: lo comparten la app y el visor publicado. Lo prueba `disposicion.test.ts`.
  */
 
-import { LETRA_MINIMA, ZONA, type Caja, type LugarDeBloque } from "./reparto";
+import { LETRA_MINIMA, type Caja, type LugarDeBloque } from "./reparto";
 
 /** Zona del foco, de dos a la vista y de una relación. */
-export const ZONA_DE_FOCO: Caja = { x: 72, y: 136, w: 1136, h: 496 };
+export const ZONA_DE_FOCO: Caja = { x: 72, y: 136, w: 1136, h: 448 };
+/** La línea del pie de la escena (su borde de arriba). */
+export const LINEA_DEL_PIE = 652;
 /** Ancho de la tarjeta de diferencias en foco y hueco entre columnas. */
 export const TARJETA_EN_FOCO = 432;
 export const HUECO_EN_FOCO = 40;
@@ -31,8 +39,8 @@ export const TITULO_DE_FOCO: Caja = { x: 72, y: 52, w: 936, h: 56 };
 export const ESTADO_DE_FOCO: Caja = { x: 72, y: 110, w: 1136, h: 20 };
 export const LOGO_EN_FOCO = 23;
 
-/** La repisa dentro del pie: termina en `x2`, con un ancho de pieza según cuántas sean. */
-export const REPISA = { x2: 1088, y: 660, h: 52, hueco: 12, anchos: [304, 258, 202] as const, silueta: { x: 8, y: 6, w: 64, h: 40 } };
+/** La repisa encima de la línea del pie, en su franja (de 584 a 652): termina en `x2`, con un ancho de pieza según cuántas sean. */
+export const REPISA = { x2: 1208, y: 594, h: 52, hueco: 12, anchos: [304, 258, 202] as const, silueta: { x: 8, y: 6, w: 64, h: 40 } };
 export const TOPE_DE_REPISA = 3;
 /** Escala desde la que la repisa deja de mostrar la silueta: el nombre no cabría. */
 export const ESCALA_CHICA = 0.8;
@@ -103,8 +111,8 @@ export function lugarEnRepisa(i: number, n: number): LugarEnRepisa {
   return { x, y: REPISA.y, w, h: REPISA.h, silueta: { x: x + s.x, y: REPISA.y + s.y, w: s.w, h: s.h } };
 }
 
-/** Ancho que la base del pie puede usar con `n` piezas en la repisa; sin repisa, sin límite. */
-export const anchoDeLaBase = (n: number): number | null => (n > 0 ? lugarEnRepisa(0, n).x - ZONA.x - 24 : null);
+/** Ancho que la base del pie puede usar con `n` piezas en la repisa: la repisa ya no va en el pie, así que sin límite. */
+export const anchoDeLaBase = (_n: number): number | null => null;
 
 /** Letra y alto de un gráfico en foco, medidos en el DOM por quien lo dibuja. */
 export type MedidaDeFoco = {

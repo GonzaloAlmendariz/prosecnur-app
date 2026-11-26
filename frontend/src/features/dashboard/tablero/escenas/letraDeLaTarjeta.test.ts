@@ -19,7 +19,7 @@ function tarjeta(porLetra: number, altoDelCuerpo: number): HTMLElement {
   el.append(cuerpo);
   const letra = () => Number(el.style.getPropertyValue("--tarj-letra") || LETRA_MAYOR);
   Object.defineProperty(el, "offsetHeight", { get: () => 463 });
-  Object.defineProperty(cuerpo, "clientHeight", { get: () => altoDelCuerpo });
+  Object.defineProperty(cuerpo, "clientHeight", { configurable: true, get: () => altoDelCuerpo });
   Object.defineProperty(cuerpo, "scrollHeight", { get: () => Math.round(porLetra * letra()) });
   return el;
 }
@@ -36,6 +36,48 @@ describe("la letra de la tarjeta de diferencias", () => {
 
   it("si ni con la menor entra, se queda en la menor y el cuerpo se desplaza", () => {
     expect(letraQueCabe(tarjeta(40, 200), 463)).toBe(LETRA_MENOR);
+  });
+});
+
+describe("el piso de la letra en pantalla", () => {
+  /** La tarjeta dentro de un escenario con escala `k`, con una nota que pide `nota` px de cuerpo mientras se ve. */
+  function enSala(k: number, porLetra: number, altoDelCuerpo: number, nota: number): HTMLElement {
+    const marco = document.createElement("div");
+    marco.className = "tb-esc-marco";
+    marco.style.setProperty("--k", String(k));
+    const el = tarjeta(porLetra, 0);
+    const cuerpo = el.querySelector(".tb-tarj-cuerpo") as HTMLElement;
+    Object.defineProperty(cuerpo, "clientHeight", { get: () => altoDelCuerpo - (el.hasAttribute("data-sin-nota") ? 0 : nota) });
+    marco.append(el);
+    return el;
+  }
+
+  it("a 1024 (escala 0.62): con la nota no entra sin bajar de 10 px de pantalla; la suelta y vuelve a la letra mayor", () => {
+    // Con la menor de lámina (11) entraría con la nota, pero se leería a 6.8 px.
+    const el = enSala(0.62, 10.5, 200, 40);
+    expect(letraQueCabe(el, 463)).toBe(LETRA_MAYOR);
+    expect(el.hasAttribute("data-sin-nota")).toBe(true);
+    expect(el.hasAttribute("data-no-cabe")).toBe(false);
+  });
+
+  it("si con la nota entra sobre el piso, la conserva", () => {
+    const el = enSala(0.62, 9, 200, 40);
+    expect(letraQueCabe(el, 463)).toBe(17.5);
+    expect(el.hasAttribute("data-sin-nota")).toBe(false);
+  });
+
+  it("si ni sin la nota entra, lo dice y no recorta: el cuerpo se desplaza", () => {
+    const el = enSala(0.62, 30, 200, 40);
+    // Nunca bajo el piso: 16.2 de lámina son 10 px de pantalla.
+    expect(letraQueCabe(el, 463)).toBe(16.2);
+    expect(16.2 * 0.62).toBeGreaterThanOrEqual(10);
+    expect(el.hasAttribute("data-no-cabe")).toBe(true);
+  });
+
+  it("ningún texto chico de la tarjeta baja de 10 px de pantalla", () => {
+    const hoja = readFileSync(path.join(path.dirname(fileURLToPath(import.meta.url)), "tarjeta.css"), "utf8");
+    expect(hoja).toContain("--tarj-piso: calc(10px / var(--k, 1));");
+    expect(hoja.match(/font-size: 0\.\d+em;/g) ?? []).toEqual([]);
   });
 });
 

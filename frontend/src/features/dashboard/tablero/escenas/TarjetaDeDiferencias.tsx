@@ -4,8 +4,9 @@
  * grupo, su base, la diferencia con el resto y la marca de las significativas.
  *
  * Vive en la lámina, en la columna lateral de la escena, y todas sus medidas van en `em`: busca la letra más grande con
- * la que entra en el alto de la zona (de 18 a 11 px de lámina) sin que ninguna fila pida más ancho del que tiene. Si
- * ni con la menor entra, su cuerpo se desplaza dentro de la tarjeta.
+ * la que entra en el alto de la zona (de 18 px de lámina al piso de 10 px de pantalla, `letraEnFoco.ts`) sin que ninguna
+ * fila pida más ancho del que tiene. Si con el piso no entra, suelta su nota; si ni así, su cuerpo se desplaza dentro de la
+ * tarjeta.
  *
  * Recibe todo por props. Sin `alFicha`, las fichas son texto marcado (sin botón ni foco) y no hay "Con otra
  * respuesta" que elegir; sin `alCerrar`, no hay botón de cerrar. Su marco se mantiene con cualquier estado (C2) y dice
@@ -30,7 +31,7 @@ import {
   type TarjetaDibujable,
 } from "../modelo/tarjetaDeDiferencias";
 import { AVISO_SIN_ESTE_FILTRO } from "./fuente";
-import { letraEnFoco } from "./letraEnFoco";
+import { letraEnEscena, letraEnFoco } from "./letraEnFoco";
 import "./tarjeta.css";
 
 export type TarjetaDeDiferenciasProps = {
@@ -44,6 +45,11 @@ export type TarjetaDeDiferenciasProps = {
   enFoco?: boolean;
   alFicha?: (por: string, otra: string | null) => void;
   alCerrar?: () => void;
+  /**
+   * Avisa si la tarjeta no entra en su columna ni con el piso de letra ni sin su nota: quien la monta suelta el lateral
+   * (la escena se dibuja sin la columna). Mientras tanto el cuerpo se desplaza dentro de la tarjeta.
+   */
+  alNoCabe?: (noCabe: boolean) => void;
 };
 
 export const FRENTE_AL_RESTO = "Frente al resto";
@@ -96,15 +102,23 @@ function useCompacta(caja: RefObject<HTMLElement | null>, posible: boolean): boo
   return compacta;
 }
 
-/** La letra más grande con que la tarjeta entra en `alto` (mide por layout, en píxeles de lámina). */
+/** Quita la nota de la vista (sigue para el lector de pantalla) o la devuelve. */
+const conNota = (el: HTMLElement, si: boolean) => (si ? el.removeAttribute("data-sin-nota") : el.setAttribute("data-sin-nota", ""));
+
+/**
+ * La letra más grande con que la tarjeta entra en `alto` (mide por layout, en píxeles de lámina), sin bajar del piso de
+ * pantalla (`pisoDeLetra`, con la escala del escenario). Si con el piso no entra, suelta la nota y vuelve a buscar. Si ni así
+ * entra, lo marca (`data-no-cabe`): el cuerpo se desplaza dentro de la tarjeta y ninguna fila queda recortada.
+ */
 export function letraQueCabe(el: HTMLElement, alto: number): number {
-  let u = LETRA_MAYOR;
-  for (; u > LETRA_MENOR; u -= PASO) {
-    el.style.setProperty("--tarj-letra", String(u));
-    if (el.offsetHeight <= alto && !sePasaDeAlto(el) && !sePasaDeAncho(el)) return u;
-  }
-  el.style.setProperty("--tarj-letra", String(LETRA_MENOR));
-  return LETRA_MENOR;
+  conNota(el, true);
+  const r = letraEnEscena(escalaDe(el), LETRA_MAYOR, PASO, {
+    poner: (u) => el.style.setProperty("--tarj-letra", String(u)),
+    cabe: () => el.offsetHeight <= alto && !sePasaDeAlto(el) && !sePasaDeAncho(el),
+    soltarNota: () => conNota(el, false),
+  });
+  el.toggleAttribute("data-no-cabe", !r.cabe);
+  return r.letra;
 }
 
 function Marca({ m, decorativa = false }: { m: MarcaDeFila; decorativa?: boolean }) {
@@ -181,7 +195,7 @@ function LineaDeNota({ piezas }: { piezas: PiezaDeNota[] }) {
   );
 }
 
-export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, enFoco = false, alFicha, alCerrar }: TarjetaDeDiferenciasProps) {
+export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, enFoco = false, alFicha, alCerrar, alNoCabe }: TarjetaDeDiferenciasProps) {
   const id = useId();
   const caja = useRef<HTMLElement | null>(null);
   // El grupo se nombra como lo nombra su ficha, antes y después de que lleguen las cifras.
@@ -196,6 +210,8 @@ export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, enF
   const titulo = lista ? vista.titulo : tituloConOtra(opcion.etiqueta, otraEtiqueta);
   const firma = JSON.stringify([carga.estado, vista, fichas, alto]);
 
+  const avisoNoCabe = useRef(alNoCabe);
+  avisoNoCabe.current = alNoCabe;
   // La letra más grande con que entra en el alto de la zona: se vuelve a buscar con cada contenido.
   const compacta = useCompacta(caja, enFoco && alFicha !== undefined);
   useLayoutEffect(() => {
@@ -204,15 +220,20 @@ export function TarjetaDeDiferencias({ tarjeta, carga, fichas, opcion, alto, enF
     if (!enFoco) {
       el.style.removeProperty("--tarj-cuerpo");
       letraQueCabe(el, alto);
+      avisoNoCabe.current?.(el.hasAttribute("data-no-cabe"));
       return;
     }
-    letraEnFoco(escalaDe(el), {
+    conNota(el, true);
+    const r = letraEnFoco(escalaDe(el), {
       cabe: () => el.scrollHeight <= el.clientHeight + 1 && !sePasaDeAlto(el) && !sePasaDeAncho(el),
       poner: (letra, cuerpo) => {
         el.style.setProperty("--tarj-letra", String(letra));
         el.style.setProperty("--tarj-cuerpo", String(cuerpo));
       },
+      soltarNota: () => conNota(el, false),
     });
+    el.toggleAttribute("data-no-cabe", !r.cabe);
+    avisoNoCabe.current?.(!r.cabe);
   }, [firma, alto, enFoco, compacta]);
 
   const fichaDe = (por: string, texto: string, causa: string | null) => {
