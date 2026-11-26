@@ -306,3 +306,54 @@ test_that("una base sin códigos fuera de la lista no produce avisos", {
   expect_identical(attr(out, "sav_avisos"), .bases_sav_avisos(out))
   expect_true(is.numeric(haven::read_sav(p)$p3))
 })
+
+# "Es ordinal" de Analítica, Categorías: lo que el analista enciende o apaga a
+# mano decide entre ordinal y nominal en el SAV. Sin tocar, decide la lista.
+test_that("(d) 'Es ordinal' apagado o encendido a mano en Categorías manda sobre la detección de la lista", {
+  skip_if_not_installed("haven")
+  inst <- .fl_inst()
+  # Sin declarar nada: p5 (desacuerdo a acuerdo) es ordinal y sexo nominal.
+  base <- .fl_exportar(.fl_datos(), inst)
+  on.exit(unlink(base$path), add = TRUE)
+  expect_identical(attr(base$out$p5, "measure"), "ordinal")
+  expect_identical(attr(base$out$sexo, "measure"), "nominal")
+
+  inst$listas_nominales <- c("acuerdo", "esc10")
+  inst$listas_ordinales_declaradas <- "sexo"
+  r <- .fl_exportar(.fl_datos(), inst, sps = TRUE)
+  on.exit(unlink(c(r$path, r$sps)), add = TRUE)
+  expect_identical(attr(r$out$p5, "measure"), "nominal")
+  expect_identical(attr(r$out$sexo, "measure"), "ordinal")
+  # El flag decide entre ordinal y nominal: una escala numérica sigue siendo escala.
+  expect_identical(attr(r$out$p3, "measure"), "scale")
+  sps <- readLines(r$sps, encoding = "UTF-8")
+  expect_match(paste(grep("\\(NOMINAL\\)", sps, value = TRUE), collapse = " "), "\\bp5\\b")
+  expect_match(paste(grep("\\(ORDINAL\\)", sps, value = TRUE), collapse = " "), "\\bsexo\\b")
+
+  # La vista previa de Bases dice lo mismo que se escribe.
+  previa <- .bases_metadata_preview(.fl_datos(), inst)
+  inferida <- stats::setNames(vapply(previa, function(p) p$inferred_measure, character(1)),
+                              vapply(previa, function(p) p$name, character(1)))
+  expect_identical(inferida[["p5"]], "nominal")
+  expect_identical(inferida[["sexo"]], "ordinal")
+
+  # El override por variable de la pestaña Bases sigue teniendo la última palabra.
+  p <- tempfile(fileext = ".sav"); on.exit(unlink(p), add = TRUE)
+  withr::local_envvar(PROSECNUR_SAV_WRITER = "haven")
+  out <- suppressMessages(.bases_export_sav(.fl_datos(), inst, p, NULL,
+                                            overrides = list(p5 = list(measure = "ordinal"))))
+  expect_identical(attr(out$p5, "measure"), "ordinal")
+})
+
+test_that("(d) la revisión de Analítica lleva al formulario lo declarado en 'Es ordinal'", {
+  cfg <- list(listas_ordinales = list(acuerdo = FALSE, sexo = TRUE))
+  rev <- suppressWarnings(suppressMessages(.analitica_apply_data_review(.fl_datos_con_attrs(), .fl_inst(), cfg)))
+  expect_identical(as.character(rev$inst$listas_nominales), "acuerdo")
+  expect_identical(as.character(rev$inst$listas_ordinales_declaradas), "sexo")
+  # Sin nada declarado no se estampa ninguna lista: decide la detección.
+  rev0 <- suppressWarnings(suppressMessages(.analitica_apply_data_review(.fl_datos_con_attrs(), .fl_inst(), list())))
+  expect_length(rev0$inst$listas_nominales, 0L)
+  expect_length(rev0$inst$listas_ordinales_declaradas, 0L)
+  expect_identical(.bases_sav_medida_prevista(rev$data, rev$inst, "p5"), "nominal")
+  expect_identical(.bases_sav_medida_prevista(rev0$data, rev0$inst, "p5"), "ordinal")
+})

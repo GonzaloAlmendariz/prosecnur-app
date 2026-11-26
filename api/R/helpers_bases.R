@@ -260,7 +260,7 @@
     # Los overrides del usuario se aplican después y siguen teniendo la
     # última palabra.
     if (nrow(row) > 0L || is.null(attr(col, "measure", exact = TRUE))) {
-      attr(df[[v]], "measure") <- .bases_sav_medida(v, col, survey)
+      attr(df[[v]], "measure") <- .bases_sav_medida(v, col, survey, rp_inst)
     }
     if (is.null(attr(col, "format.spss", exact = TRUE))) {
       fmt <- .infer_spss_format(col)

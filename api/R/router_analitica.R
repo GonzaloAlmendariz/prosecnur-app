@@ -2771,6 +2771,13 @@
   # final. NO desordena: impone el orden del instrumento sobre la base adaptada.
   data <- .analitica_order_by_instrument(data, inst)
 
+  # "Es ordinal" que el analista encendió o apagó a mano en Categorías viaja con
+  # el formulario: lo lee la medida del SAV (`.bases_sav_medida`). Lo que nadie
+  # tocó no se estampa y lo decide la lista.
+  declarado <- .orden_categorias_ordinales_from_cfg(cfg)
+  inst$listas_ordinales_declaradas <- names(declarado)[declarado]
+  inst$listas_nominales <- names(declarado)[!declarado]
+
   list(data = data, inst = inst)
 }
 

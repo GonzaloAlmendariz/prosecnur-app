@@ -323,11 +323,18 @@
   .is_ordinal_choice_list(tmp)
 }
 
-.bases_sav_medida <- function(name, col, survey) {
+# `rp_inst` trae lo que el analista declaró a mano en "Es ordinal" de Analítica,
+# Categorías (`listas_ordinales_declaradas` y `listas_nominales`, que estampa
+# `.analitica_apply_data_review`). Eso decide entre ordinal y nominal; sin
+# declarar, decide la lista. Una escala numérica es escala en los dos casos.
+.bases_sav_medida <- function(name, col, survey, rp_inst = NULL) {
   row <- .bases_survey_row(survey, name)
   base <- if (nrow(row)) .bases_xlsform_base_type(row$type[1L]) else ""
   if (identical(base, "select_one")) {
     if (.sav_es_escala_numerica(col)) return("scale")
+    lista <- .bases_survey_list_name(row)
+    if (lista %in% as.character(unlist((rp_inst %||% list())$listas_nominales))) return("nominal")
+    if (lista %in% as.character(unlist((rp_inst %||% list())$listas_ordinales_declaradas))) return("ordinal")
     return(if (.sav_es_lista_ordenada(col)) "ordinal" else "nominal")
   }
   # Un identificador numérico (número de encuesta, folio) nombra casos: nominal.
@@ -343,7 +350,7 @@
   col <- df[[var]]
   pares <- .bases_pares_de_valor(df, rp_inst, var)$pares
   if (nrow(pares)) attr(col, "labels") <- stats::setNames(as.character(pares$label), as.character(pares$code))
-  .bases_sav_medida(var, col, (rp_inst %||% list())$survey)
+  .bases_sav_medida(var, col, (rp_inst %||% list())$survey, rp_inst)
 }
 
 # ---- Valores perdidos -------------------------------------------------------
