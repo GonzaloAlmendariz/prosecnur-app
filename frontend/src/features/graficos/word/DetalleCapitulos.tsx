@@ -4,6 +4,7 @@
 
 import { useId } from "react";
 import type { Slide } from "../../../api/graficos";
+import { DOCUMENTO_WORD_FORMATO_DEFAULT } from "../../../api/graficosConfigNormalizer";
 import { usePlanStore } from "../store";
 import { CampoTexto } from "./DetalleDocumento";
 
@@ -33,10 +34,12 @@ export function DetalleCapitulos() {
   const slides = usePlanStore((s) => s.plan.slides);
   const actualizar = usePlanStore((s) => s.updateSlidePayload);
   const variante = dw.apertura ?? "B";
+  // La apertura con sus dos variantes es del formato Moderno; en el Original el capítulo abre con "N. Título".
+  const moderno = (dw.formato ?? DOCUMENTO_WORD_FORMATO_DEFAULT) === "moderno";
   const capitulos = capitulosDelPlan(slides);
   return (
     <>
-      <section className="pulso-f6-informe-seccion" aria-label="Apertura de capítulo" data-qa-geometry-member data-seccion="word-capitulos">
+      {moderno && <section className="pulso-f6-informe-seccion" aria-label="Apertura de capítulo" data-qa-geometry-member data-seccion="word-capitulos">
         <h3 className="pulso-f6-w-titulo">Apertura de capítulo</h3>
         <div className="pulso-f6-w-variantes is-dos" role="radiogroup" aria-label="Apertura de capítulo">
           {VARIANTES.map((v) => (
@@ -48,7 +51,7 @@ export function DetalleCapitulos() {
             </label>
           ))}
         </div>
-      </section>
+      </section>}
       <section className="pulso-f6-informe-seccion" aria-label="Entrada de cada capítulo" data-qa-geometry-member data-seccion="word-entradas">
         <h3 className="pulso-f6-w-titulo">Entrada de cada capítulo</h3>
         <p className="pulso-f6-informe-ayuda">Va debajo del título del capítulo. Vacía, el Word usa el subtítulo de su separador.</p>

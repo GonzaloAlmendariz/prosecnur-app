@@ -1366,6 +1366,11 @@
   font-weight: 700;
 }
 
+/* Formato Original del Word: los logos encabezan también las páginas interiores. */
+.pulso-f6-vg-pagina:not(.is-portada) > .pulso-f6-vg-pag-logos {
+  margin-bottom: 3cqw;
+}
+
 .pulso-f6-vg-pag-portada {
   display: flex;
   flex-direction: column;

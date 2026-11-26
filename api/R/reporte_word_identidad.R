@@ -87,9 +87,12 @@
 #'
 #' La sección por defecto es la última del documento (la contraportada en el informe): va sin encabezado ni pie. Las
 #' secciones de capítulo las cierra `reporte_word_documento.R` con `.word_props_pagina` y su encabezado.
+#' @param formato `"moderno"` (los estilos del recetario; es el de los helpers que arman piezas sueltas) u `"original"`,
+#'   que pone encima los títulos e índices de los informes de Pulso PUCP. El documento completo lo pide `.word_documento()`.
 #' @keywords internal
-.word_documento_nuevo <- function() {
+.word_documento_nuevo <- function(formato = "moderno") {
   doc <- .word_estilos(officer::read_docx())
+  if (identical(formato, "original")) doc <- .word_estilos_original(doc)   # reporte_word_formato.R
   officer::body_set_default_section(doc, .word_props_pagina(type = "nextPage"))
 }
 

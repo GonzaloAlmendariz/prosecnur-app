@@ -7,12 +7,12 @@
 
 #' Opciones válidas del documento y sus valores admitidos
 #' @keywords internal
-.DOCUMENTO_WORD_ENUMS <- list(portada = c("A", "B", "C"), apertura = c("B", "A"),
+.DOCUMENTO_WORD_ENUMS <- list(formato = c("original", "moderno"), portada = c("A", "B", "C"), apertura = c("B", "A"),
                               redondeo = c("estandar", "resto_mayor", "ambos"))
 
 #' Normaliza las opciones del documento que manda el editor
 #'
-#' @param x Lista (del JSON del editor) con `portada`, `apertura`, `como_leer` (`"auto"`, `TRUE`, `FALSE` o un vector de secciones: top_two_box, bottom_two_box, redondeo, misma_escala, cifras_pequenas, bases_chicas), `indices` (`contenido` lógico; `graficos` y `tablas`: `"inicio"`, `"anexo"` o `FALSE`), `redondeo`,
+#' @param x Lista (del JSON del editor) con `formato` ("original" o "moderno", reporte_word_formato.R), `portada`, `apertura`, `como_leer` (`"auto"`, `TRUE`, `FALSE` o un vector de secciones: top_two_box, bottom_two_box, redondeo, misma_escala, cifras_pequenas, bases_chicas), `indices` (`contenido` lógico; `graficos` y `tablas`: `"inicio"`, `"anexo"` o `FALSE`), `redondeo`,
 #'   `resumen_ejecutivo` (lógico; por defecto el Word no lo lleva), `titulo_corto`, `fuente`, `contacto` (`correo`, `direccion`, `web`) y `meta_portada` (`ante`, `sub`, `para`, `por`,
 #'   `fecha`, `version`).
 #' @return Lista para `opciones_documento` de `reporte_word_plan` (más `fuente`), sin las claves que no vinieron: lo que
@@ -104,11 +104,11 @@
 
 #' Claves de `documento_word` con default fijo en el proyecto
 #'
-#' Sólo `portada` y `apertura`: `como_leer` ausente es «auto» (lo decide el informe) y `redondeo` lo deduce siempre
+#' Sólo `formato`, `portada` y `apertura`: `como_leer` ausente es "auto" (lo decide el informe) y `redondeo` lo deduce siempre
 #' `reporte_word_plan` del informe, así que un «estandar» elegido no es el default sino una decisión. `contacto` y
 #' `meta_portada` no tienen valores de fábrica en el proyecto: lo que traigan es del analista.
 #' @keywords internal
-.graficos_documento_word_default_fijo <- function() .DOCUMENTO_WORD_DEFAULTS[c("portada", "apertura")]
+.graficos_documento_word_default_fijo <- function() .DOCUMENTO_WORD_DEFAULTS[c("formato", "portada", "apertura")]
 
 #' Defaults de `documento_word` que el GET de la config publica para «Modificado» (decisión 5a)
 #'

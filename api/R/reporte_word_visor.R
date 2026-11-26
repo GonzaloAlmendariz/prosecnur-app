@@ -33,6 +33,11 @@
       cand <- which(grepl("^[0-9]{1,2}$", l) & nchar(sig) >= 3L & startsWith(enc, sig))
       if (length(cand)) { k <- cand[1]; l[k] <- paste("CAPÍTULO", l[k]) }
     }
+    if (!length(k)) {
+      # Formato original (reporte_word_formato.R): el capítulo abre la página con "N. Título" y el encabezado son logos.
+      o <- .word_visor_capitulo_original(l, if (length(capitulos)) capitulos[[length(capitulos)]]$numero)
+      if (!is.null(o)) { l <- c(paste("CAPÍTULO", o$numero), o$titulo, l[-1L]); k <- 1L }
+    }
     if (length(k) && k[1] < length(l)) {
       # Un título largo ocupa dos líneas: la segunda se une si la primera queda colgando («…administrativa y») o si la
       # siguiente empieza en minúscula.

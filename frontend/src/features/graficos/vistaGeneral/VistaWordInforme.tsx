@@ -9,9 +9,10 @@ import { GlifoGrafico } from "../iconos/GlifoGrafico";
 import { baseAutomatica, ranurasDeMaqueta } from "../laminas/modeloMaqueta";
 import { usePlanStore } from "../store";
 import { useVariables } from "../useVariables";
-import { AperturaMaqueta, ContraportadaMaqueta, PortadaMaqueta } from "./PortadaMaqueta";
+import { AperturaMaqueta, ContraportadaMaqueta, LogosMaqueta, PortadaMaqueta, useFormatoOriginal } from "./PortadaMaqueta";
 import { comoLeerAuto } from "./comoLeerAuto";
-import { paginasWord, tituloCortoWord, type ElementoWord, type PaginaWord } from "./paginasWord";
+import { DOCUMENTO_WORD_FORMATO_DEFAULT } from "../../../api/graficosConfigNormalizer";
+import { TITULO_PAUTAS, paginasWord, tituloCortoWord, type ElementoWord, type PaginaWord } from "./paginasWord";
 
 const FUENTE = "Fuente: PULSO PUCP.";
 
@@ -29,6 +30,7 @@ export function useArmadoWord(slides: readonly Slide[]) {
   const vinculos = usePlanStore((s) => s.paletasVinculos);
   // W2: «Cómo leer» decidido en Word › Documento (ausente = automático: `comoLeerAuto`, como el motor).
   const comoLeer = usePlanStore((s) => s.documentoWord.como_leer);
+  const formato = usePlanStore((s) => s.documentoWord.formato) ?? DOCUMENTO_WORD_FORMATO_DEFAULT;
   return useMemo(() => {
     const elementos: ElementoWord[] = [];
     let tituloInforme = "";
@@ -67,8 +69,8 @@ export function useArmadoWord(slides: readonly Slide[]) {
         elementos.push({ clase: "grafico", graficador: r.graficador as string, pregunta: r.pregunta ?? "Sin pregunta", base });
       }
     }
-    return paginasWord(elementos, { tituloInforme: tituloInforme || "Informe", hayEscalas, hayBottom, conTablas, comoLeer, comoLeerAuto: comoLeerAuto(conteo), portadaSub, portadaFecha });
-  }, [slides, variables, presets, paletas, vinculos, comoLeer]);
+    return paginasWord(elementos, { tituloInforme: tituloInforme || "Informe", hayEscalas, hayBottom, conTablas, comoLeer, comoLeerAuto: comoLeerAuto(conteo), portadaSub, portadaFecha, formato });
+  }, [slides, variables, presets, paletas, vinculos, comoLeer, formato]);
 }
 
 export function VistaWordInforme({ paginas }: Props) {
@@ -87,9 +89,11 @@ export function VistaWordInforme({ paginas }: Props) {
 }
 
 export function PaginaMaqueta({ pagina, tituloCorto }: { pagina: PaginaWord; tituloCorto: string }) {
-  const cabeza = (seccion: string) => (
-    <span className="pulso-f6-vg-pag-enc"><span>{tituloCorto}</span><b>{seccion}</b></span>
-  );
+  // Formato Original: los dos logos en todas las páginas, sin texto. Moderno: el título corto y el capítulo.
+  const original = useFormatoOriginal();
+  const cabeza = (seccion: string) => original
+    ? <LogosMaqueta />
+    : <span className="pulso-f6-vg-pag-enc"><span>{tituloCorto}</span><b>{seccion}</b></span>;
   return (
     <span className={`pulso-f6-vg-pagina-caja`} data-qa-geometry-member>
       <span className={`pulso-f6-vg-pagina is-${pagina.clase}`}>
@@ -107,10 +111,13 @@ export function PaginaMaqueta({ pagina, tituloCorto }: { pagina: PaginaWord; tit
         </>)}
         {pagina.clase === "como-leer" && (<>
           {cabeza("Cómo leer este informe")}
-          <span className="pulso-f6-vg-pag-h1">{pagina.numero}. Cómo leer este informe</span>
+          {pagina.apartado ? (<>
+            {pagina.capitulo && <span className="pulso-f6-vg-pag-h1">{pagina.capitulo}</span>}
+            <span className="pulso-f6-vg-pag-h2">{pagina.apartado}. {TITULO_PAUTAS}</span>
+          </>) : <span className="pulso-f6-vg-pag-h1">{pagina.numero}. Cómo leer este informe</span>}
           {pagina.secciones.map((t, i) => (
             <span key={t} className="pulso-f6-vg-pag-sub">
-              <span className="pulso-f6-vg-pag-h3">{pagina.numero}.{i + 1}. {t}</span>
+              <span className="pulso-f6-vg-pag-h3">{pagina.apartado ?? pagina.numero}.{i + 1}. {t}</span>
               <span className="pulso-f6-vg-pag-ln" style={{ width: `${[94, 86, 90, 80, 92, 84][i % 6]}%` }} />
             </span>
           ))}

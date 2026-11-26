@@ -25,7 +25,17 @@ export type OpcionesWord = {
   comoLeerAuto?: readonly ClaveComoLeer[];
   /** Subtítulo y fecha de la lámina de portada: la portada del Word los usa si Word › Portada no los cambia (W3). */
   portadaSub?: string; portadaFecha?: string;
+  /** Formato del documento (`documento_word.formato`). En el Original las pautas de lectura no son un capítulo: van como
+   *  último apartado del capítulo de metodología del plan o, si el plan no lo trae, de uno que abre el Word
+   *  (api/R/reporte_word_formato.R). Ausente, el Moderno. */
+  formato?: "original" | "moderno";
 };
+
+/** Título del apartado de pautas en el formato Original (`.WORD_PAUTAS_TITULO`). */
+export const TITULO_PAUTAS = "Pautas para la lectura del informe";
+
+/** `.word_es_metodologia`: "Metodología", "Diseño metodológico", "Aspectos metodológicos". */
+export const esMetodologia = (titulo: string) => titulo.normalize("NFD").replace(/\p{M}/gu, "").toLocaleLowerCase("es").includes("metodolog");
 
 export type FiguraWord = { numero: number; graficador: string; pregunta: string; base: string | null };
 export type EntradaIndice = { numero: string; titulo: string; nivel: 1 | 2 };
@@ -35,7 +45,9 @@ type PaginaCapitulo = { clase: "capitulo"; encabezado: string; titulos: string[]
 export type PaginaWord =
   | { clase: "portada"; titulo: string; sub: string; fecha: string }
   | { clase: "indice"; entradas: EntradaIndice[]; indices: string[]; folio: number }
-  | { clase: "como-leer"; numero: number; secciones: string[]; figuras: number[]; folio: number }
+  /** `apartado` ("2.8"): formato Original, las pautas dentro de un capítulo; `capitulo` es el título del capítulo de
+   *  metodología cuando lo abre el Word para ellas ("2. Metodología"). */
+  | { clase: "como-leer"; numero: number; secciones: string[]; figuras: number[]; folio: number; apartado?: string; capitulo?: string }
   | PaginaCapitulo
   | { clase: "contraportada" };
 
@@ -96,16 +108,35 @@ export function paginasWord(elementos: readonly ElementoWord[], op: OpcionesWord
     nueva([`${cap}. ${titulo}`]).apertura = { numero: cap, titulo, entrada };
   };
   const abrirIntro = () => { if (capTitulo === null) abrirCapitulo("Introducción"); };
+  const original = op.formato === "original";
+  const iMetodologia = original ? elementos.findIndex((e) => e.clase === "seccion" && e.nivel === 1 && esMetodologia(e.titulo)) : -1;
+  let enMetodologia = false;
+  /** El capítulo en curso es la "Metodología" que el Word abre para las pautas: un gráfico después abre "Resultados". */
+  let metodologiaDelWord = false;
   const ponerComoLeer = () => {
     if (!faltaComoLeer) return;
+    if (original && iMetodologia >= 0 && !enMetodologia) return;   // espera a que cierre el capítulo de metodología
     faltaComoLeer = false;
-    cap += 1; sec = 0; capTitulo = "Cómo leer este informe";
-    entradas.push({ numero: `${cap}.`, titulo: capTitulo, nivel: 1 });
+    let apartado: string | undefined;
+    let capitulo: string | undefined;
+    if (original) {
+      if (iMetodologia < 0) {
+        cap += 1; sec = 0; capTitulo = "Metodología"; metodologiaDelWord = true;
+        entradas.push({ numero: `${cap}.`, titulo: capTitulo, nivel: 1 });
+        capitulo = `${cap}. ${capTitulo}`;
+      }
+      sec += 1; enMetodologia = false;
+      apartado = `${cap}.${sec}`;
+      entradas.push({ numero: `${apartado}.`, titulo: TITULO_PAUTAS, nivel: 2 });
+    } else {
+      cap += 1; sec = 0; capTitulo = "Cómo leer este informe";
+      entradas.push({ numero: `${cap}.`, titulo: capTitulo, nivel: 1 });
+    }
     const claves: readonly ClaveComoLeer[] = auto ?? ["top_two_box", ...(op.hayBottom ? ["bottom_two_box" as const] : []), "redondeo",
       "misma_escala", "cifras_pequenas", "bases_chicas"];
     const secciones = claves.map((k) => ROTULO_COMO_LEER[k]);
     const figuras = claves.filter((k) => k === "top_two_box" || k === "bottom_two_box" || k === "cifras_pequenas").map(() => figura++);   // TTB, BTB, cifras pequeñas
-    paginas.push({ clase: "como-leer", numero: cap, secciones, figuras, folio: folio++ });
+    paginas.push({ clase: "como-leer", numero: cap, secciones, figuras, folio: folio++, ...(apartado ? { apartado } : {}), ...(capitulo ? { capitulo } : {}) });
     pagina = null;
   };
   const subtitulo = (t: string) => {
@@ -119,23 +150,25 @@ export function paginasWord(elementos: readonly ElementoWord[], op: OpcionesWord
     if (actual && !actual.figuras.length && !actual.texto) { actual.titulos.push(t); actual.texto = texto; } else nueva([t], texto);
   };
 
-  for (const e of elementos) {
+  for (const [i, e] of elementos.entries()) {
     if (e.clase === "seccion") {
       const titulo = sinNumero(e.titulo);
-      if (e.nivel === 1) { ponerComoLeer(); abrirCapitulo(titulo, e.entrada ?? ""); } else titular(subtitulo(titulo), false);
+      if (e.nivel === 1) { ponerComoLeer(); metodologiaDelWord = false; abrirCapitulo(titulo, e.entrada ?? ""); enMetodologia = i === iMetodologia; } else titular(subtitulo(titulo), false);
       continue;
     }
     if (e.clase === "texto") { abrirIntro(); titular(subtitulo(oracion(e.titulo)), true); continue; }
     if (e.clase === "tabla") { abrirIntro(); continue; }
     if (e.clase === "cifras") continue;   // franja de cifras destacadas: no es una figura
-    if (capTitulo === null || capTitulo === "Introducción" || capTitulo === "Cómo leer este informe") {
+    if (capTitulo === null || capTitulo === "Introducción" || capTitulo === "Cómo leer este informe" || metodologiaDelWord) {
       ponerComoLeer();
+      metodologiaDelWord = false;
       abrirCapitulo("Resultados");
     }
     let actual = pagina as PaginaCapitulo | null;
     if (!actual || actual.figuras.length >= (actual.apertura ? FIGURAS_CON_APERTURA : FIGURAS_POR_PAGINA) || (actual.texto && actual.figuras.length >= 1)) actual = nueva();
     actual.figuras.push({ numero: figura++, graficador: e.graficador, pregunta: e.pregunta, base: e.base });
   }
+  if (original) ponerComoLeer();   // la metodología es el último capítulo: sus pautas cierran el documento, como en el motor
   paginas.push({ clase: "contraportada" });
   // El «Contenido» ocupa las páginas que necesite; las siguientes corren su folio.
   const partes = Math.max(1, Math.ceil(entradas.length / ENTRADAS_POR_PAGINA));

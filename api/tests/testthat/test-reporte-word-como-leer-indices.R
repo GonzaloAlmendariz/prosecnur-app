@@ -28,8 +28,15 @@ test_that("como_leer = vector de secciones lleva sólo esas y recorre la numerac
   expect_match(x, "Top Two Box", fixed = TRUE)
   expect_match(x, "Cifras muy pequeñas", fixed = TRUE)
   for (t in c("Redondeo", "Bases chicas", "Una misma escala", "Bottom Two Box")) expect_false(grepl(t, x, fixed = TRUE), info = t)
-  expect_match(x, "1.1. Top Two Box", fixed = TRUE)            # sin Introducción, «Cómo leer» es el capítulo 1
-  expect_match(x, "1.2. Cifras muy pequeñas", fixed = TRUE)
+  # Formato original (el de fábrica): sin Introducción ni capítulo de metodología en el plan, las pautas son el apartado
+  # 1.1 de "Metodología" y sus partes van en el tercer nivel.
+  expect_match(x, "1.1. Pautas para la lectura del informe", fixed = TRUE)
+  expect_match(x, "1.1.1. Top Two Box", fixed = TRUE)
+  expect_match(x, "1.1.2. Cifras muy pequeñas", fixed = TRUE)
+  # Formato moderno: "Cómo leer" es el capítulo 1.
+  y <- .cli_doc(list(como_leer = c("top_two_box", "cifras_pequenas"), formato = "moderno"))$xml
+  expect_match(y, "1.1. Top Two Box", fixed = TRUE)
+  expect_match(y, "1.2. Cifras muy pequeñas", fixed = TRUE)
 })
 
 test_that("Renzo: sin Redondeo ni Bases chicas, con el resto de «Cómo leer»", {
@@ -48,7 +55,9 @@ test_that("como_leer TRUE equivale a todas las secciones y no cambia el capítul
   a <- .cli_doc(list(como_leer = TRUE)); b <- .cli_doc(list(como_leer = names(.WORD_COMO_LEER_SECCIONES)))
   for (t in c("Redondeo de las cifras", "Bases chicas e información faltante", "Cifras muy pequeñas", "Una misma escala")) expect_match(a$xml, t, fixed = TRUE)
   expect_equal(a$res$figuras, b$res$figuras); expect_equal(a$res$tablas, b$res$tablas)
-  expect_false(grepl("Cómo leer este informe", .cli_doc(list(como_leer = FALSE))$xml, fixed = TRUE))
+  for (f in c("original", "moderno")) {
+    expect_false(grepl("Cómo leer este informe|Pautas para la lectura del informe", .cli_doc(list(como_leer = FALSE, formato = f))$xml), info = f)
+  }
 })
 
 test_that("la validación de como_leer: vector de claves válido, clave desconocida 400, auto y lógicos como antes", {
@@ -67,7 +76,8 @@ test_that("indices por defecto: Contenido, índice de gráficos e índice de tab
   skip_if_not_installed("officer")
   o <- .cli_doc(list())
   x <- o$xml
-  expect_match(x, 'TOC \\o "1-2"', fixed = TRUE)
+  expect_match(x, 'TOC \\o "1-3"', fixed = TRUE)                            # formato original: tres niveles
+  expect_match(.cli_doc(list(formato = "moderno"))$xml, 'TOC \\o "1-2"', fixed = TRUE)
   for (t in c("Contenido", "Índice de gráficos", "Índice de tablas")) expect_match(x, t, fixed = TRUE)
   expect_lt(regexpr("Índice de gráficos", x, fixed = TRUE)[1], regexpr("Perfil del encuestado", x, fixed = TRUE)[1])
   expect_identical(.graficos_documento_word_defaults_publicos()$indices, list(contenido = TRUE, graficos = "inicio", tablas = "inicio"))
@@ -88,7 +98,7 @@ test_that("indices$graficos = \"anexo\" lleva el índice al final, antes de la c
   expect_true(pos("Índice de gráficos") > pos("Perfil del encuestado"))
   expect_lt(pos("Índice de gráficos"), pos("pulsopucp@pucp.edu.pe"))        # antes de la contraportada
   expect_false(grepl("Índice de tablas", x, fixed = TRUE))
-  expect_match(x, 'TOC \\o "1-2"', fixed = TRUE)                             # el Contenido sigue al inicio
+  expect_match(x, 'TOC \\o "1-3"', fixed = TRUE)                             # el Contenido sigue al inicio
   expect_false(grepl(">2\\. ", x))                                           # ningún capítulo 2: no suma numeración
   expect_equal(o$res$figuras, 1L)
 })

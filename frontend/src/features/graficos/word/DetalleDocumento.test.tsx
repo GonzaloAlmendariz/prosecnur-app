@@ -30,9 +30,31 @@ describe("Word › Documento", () => {
     expect(tituloCortoWord("Lo que sea", "Satisfacción 2026")).toBe("Satisfacción 2026");
   });
 
-  it("sin decisiones: placeholders del recetario y «Cómo leer» automático", () => {
+  // Mata: un selector que no arranque en el formato de fábrica o que muestre controles que el Original no usa.
+  it("sin decisiones el formato es Original: sin título corto y con las pautas al final de la metodología", () => {
+    const html = pintar();
+    expect(html).toMatch(/aria-checked="true"[^>]*>(?:<span[^>]*>)?Original/);
+    expect(html).toMatch(/aria-checked="false"[^>]*>(?:<span[^>]*>)?Moderno/);
+    expect(html).not.toContain("Título corto");
+    expect(html).toContain("Pautas para la lectura del informe");
+    expect(html).toContain("como último apartado de la metodología");
+    expect(html).toMatch(/aria-checked="true"[^>]*>(?:<span[^>]*>)?Automático/);
+  });
+
+  // Mata: un normalizador que descarte el formato elegido (el autosave lo borraría) o que guarde el de fábrica.
+  it("el formato Moderno se guarda y el de fábrica no", () => {
+    usePlanStore.getState().setDocumentoWord({ formato: "moderno" });
+    expect(usePlanStore.getState().documentoWord.formato).toBe("moderno");
+    expect(pintar()).toMatch(/aria-checked="true"[^>]*>(?:<span[^>]*>)?Moderno/);
+    usePlanStore.getState().setDocumentoWord({ formato: "original" });
+    expect(usePlanStore.getState().documentoWord).toEqual({});
+  });
+
+  it("en Moderno, sin más decisiones: placeholders del recetario y «Cómo leer» automático", () => {
+    usePlanStore.getState().setDocumentoWord({ formato: "moderno" });
     const html = pintar();
     expect(html).toContain('placeholder="Encuesta de satisfacción estudiantil con los servicios de…"');
+    expect(html).toContain("Cómo leer este informe");
     expect(html).toMatch(/aria-checked="true"[^>]*>(?:<span[^>]*>)?Automático/);
     expect(html).toContain("Va solo con las explicaciones que el informe usa en 2 o más láminas.");
     expect(html).toContain("el contenido, el índice de gráficos");
@@ -40,7 +62,7 @@ describe("Word › Documento", () => {
 
   // Mata: un segmentado que no lea `como_leer` del store.
   it("lee lo decidido en `documento_word`", () => {
-    usePlanStore.getState().setDocumentoWord({ titulo_corto: "Satisfacción 2026", como_leer: false, fuente: "Fuente: PULSO PUCP 2026." });
+    usePlanStore.getState().setDocumentoWord({ formato: "moderno", titulo_corto: "Satisfacción 2026", como_leer: false, fuente: "Fuente: PULSO PUCP 2026." });
     const html = pintar();
     expect(html).toContain('value="Satisfacción 2026"');
     expect(html).toContain('value="Fuente: PULSO PUCP 2026."');

@@ -123,8 +123,10 @@
 #' @param con_tablas Si el informe tiene tablas numeradas.
 #' @param indices Ver `.word_indices_opciones()`.
 #' @param donde `"inicio"` o `"anexo"`.
+#' @param original Formato original (reporte_word_formato.R): los títulos de los índices en el cuerpo del título de capítulo
+#'   y el contenido con tres niveles ("2.1.1."); el cuerpo de las entradas lo dan sus estilos (`.word_estilos_original`).
 #' @keywords internal
-.word_indices <- function(doc, con_tablas = TRUE, indices = NULL, donde = c("inicio", "anexo")) {
+.word_indices <- function(doc, con_tablas = TRUE, indices = NULL, donde = c("inicio", "anexo"), original = FALSE) {
   donde <- match.arg(donde); ind <- .word_indices_opciones(indices)
   navy <- .std_word("colores", "titulos")
   quiere <- c(contenido = identical(donde, "inicio") && isTRUE(ind$contenido), graficos = identical(ind$graficos, donde),
@@ -132,16 +134,17 @@
   if (!any(quiere)) return(doc)
   primero <- TRUE
   titulo <- function(doc, t, tam, antes, despues) { a <- if (primero) 0 else antes; primero <<- FALSE; .word_parr(doc, list(t, tam, navy, TRUE), antes = a, despues = despues) }
+  tam <- if (isTRUE(original)) rep(.WORD_ORIGINAL_PT$titulo_indice, 2L) else c(18, 13)
   if (quiere[["contenido"]]) {
-    doc <- titulo(doc, "Contenido", 18, 0, 10)
-    doc <- officer::body_add(doc, officer::block_toc(level = 2))
+    doc <- titulo(doc, "Contenido", tam[1], 0, 10)
+    doc <- officer::body_add(doc, officer::block_toc(level = if (isTRUE(original)) 3 else 2))
   }
   if (quiere[["graficos"]]) {
-    doc <- titulo(doc, "Índice de gráficos", 13, 16, 6)
+    doc <- titulo(doc, "Índice de gráficos", tam[2], 16, 6)
     doc <- officer::body_add(doc, officer::block_toc(seq_id = "Gráfico"))
   }
   if (quiere[["tablas"]]) {
-    doc <- titulo(doc, "Índice de tablas", 13, 16, 6)
+    doc <- titulo(doc, "Índice de tablas", tam[2], 16, 6)
     doc <- officer::body_add(doc, officer::block_toc(seq_id = "Tabla"))
   }
   .word_parr(doc, list("Los índices son campos de Word: se actualizan con clic derecho > Actualizar campos, o seleccionando todo y presionando F9.",
@@ -175,8 +178,10 @@
 #' encabezado de la portada (`.word_cerrar_capitulo(primera = .word_logos())`)
 #' @param logos Rutas de los logos propios del cliente (`portada_izquierda`, `portada_derecha`), ya resueltas por el
 #'   router (`.graficos_estilo_cliente_resolver`); el lugar que no venga lleva el del recetario.
+#' @param aire Puntos de espacio bajo los logos. El formato original los lleva en todas las páginas y los separa del texto
+#'   (`.WORD_ORIGINAL_AIRE_LOGOS`, reporte_word_formato.R); 0 es el encabezado de la portada de siempre.
 #' @keywords internal
-.word_logos <- function(h = 0.5, logos = list()) {
+.word_logos <- function(h = 0.5, logos = list(), aire = 0) {
   # Rutas con nombres que no sean columnas: compose() evalúa `value` dentro de los datos de la tabla (columnas a y b).
   logo_izq <- .word_logo_o_recetario(logos$portada_izquierda, "pucp")
   # El de PULSO PUCP va relleno, como en los informes de referencia (CCSS v7.39); el de contorno queda para la contraportada.
@@ -186,6 +191,7 @@
     flextable::compose(j = 1, value = flextable::as_paragraph(flextable::as_image(src = logo_izq, width = h * .word_png_aspecto(logo_izq), height = h))) |>
     flextable::compose(j = 2, value = flextable::as_paragraph(flextable::as_image(src = logo_der, width = h * .word_png_aspecto(logo_der), height = h))) |>
     flextable::align(j = 1, align = "left") |> flextable::align(j = 2, align = "right") |> flextable::valign(valign = "center") |> flextable::padding(padding = 0)
+  if (aire > 0) ft <- flextable::padding(ft, padding.bottom = aire)
   officer::block_list(ft)
 }
 

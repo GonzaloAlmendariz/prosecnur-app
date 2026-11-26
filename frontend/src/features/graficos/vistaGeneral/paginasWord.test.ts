@@ -70,4 +70,34 @@ describe("páginas de la vista Word, con la numeración del motor", () => {
     // el valor explícito manda sobre el automático
     expect(paginasWord(plan, { ...base, comoLeer: true, comoLeerAuto: [] }).some((p) => p.clase === "como-leer")).toBe(true);
   });
+  // Formato Original (reporte_word_formato.R). Mata: unas pautas que sigan saliendo como capítulo, que no esperen al
+  // cierre de la metodología o que corran la numeración de los capítulos de resultados.
+  it("formato Original: las pautas son el último apartado de la metodología del plan y no suman capítulo", () => {
+    const conMetodologia: ElementoWord[] = [
+      { clase: "texto", titulo: "Objetivo" },
+      { clase: "seccion", nivel: 1, titulo: "DISEÑO METODOLÓGICO" },
+      { clase: "seccion", nivel: 2, titulo: "Tipo y técnica" },
+      { clase: "seccion", nivel: 1, titulo: "PERFIL" },
+      g("p_barras_multiapiladas", "Tutoría"),
+    ];
+    const ps = paginasWord(conMetodologia, { tituloInforme: "Acreditación", hayEscalas: true, hayBottom: false, formato: "original" });
+    const indice = ps.flatMap((p) => (p.clase === "indice" ? p.entradas.map((e) => `${e.numero} ${e.titulo}`) : []));
+    expect(indice).toEqual(["1. Introducción", "1.1. Objetivo", "2. Diseño metodológico", "2.1. Tipo y técnica",
+      "2.2. Pautas para la lectura del informe", "3. Perfil"]);
+    const pautas = ps.find((p) => p.clase === "como-leer");
+    expect(pautas).toMatchObject({ numero: 2, apartado: "2.2" });
+    expect(pautas && "capitulo" in pautas).toBe(false);
+    expect(ps.findIndex((p) => p.clase === "como-leer")).toBeLessThan(ps.findIndex((p) => p.clase === "capitulo" && p.titulos[0] === "3. Perfil"));
+  });
+
+  it("formato Original sin capítulo de metodología en el plan: el Word lo abre para las pautas, antes de los resultados", () => {
+    const ps = paginasWord(plan, { tituloInforme: "Acreditación", hayEscalas: true, hayBottom: false, formato: "original" });
+    const indice = ps.flatMap((p) => (p.clase === "indice" ? p.entradas.filter((e) => e.nivel === 1).map((e) => `${e.numero} ${e.titulo}`) : []));
+    expect(indice).toEqual(["1. Introducción", "2. Metodología", "3. Perfil de los públicos"]);
+    expect(ps.find((p) => p.clase === "como-leer")).toMatchObject({ numero: 2, apartado: "2.1", capitulo: "2. Metodología" });
+    // Sin pautas no se abre una metodología vacía.
+    const sin = paginasWord(plan, { tituloInforme: "Acreditación", hayEscalas: true, hayBottom: false, comoLeer: false, formato: "original" });
+    expect(sin.some((p) => p.clase === "como-leer")).toBe(false);
+    expect(sin.flatMap((p) => (p.clase === "indice" ? p.entradas : [])).some((e) => e.titulo === "Metodología")).toBe(false);
+  });
 });

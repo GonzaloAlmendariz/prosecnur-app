@@ -196,7 +196,11 @@ export function normalizeWordPresets(input: unknown): Record<string, Record<stri
 // de viajar y provocar el 400 del backend; lo ausente usa el default del recetario.
 export type DocumentoWordContacto = Partial<Record<"correo" | "direccion" | "web", string>>;
 export type DocumentoWordMetaPortada = Partial<Record<"ante" | "sub" | "para" | "por" | "fecha" | "version", string>>;
+export type DocumentoWordFormato = "original" | "moderno";
+/** Formato del Word cuando el proyecto no elige (`.DOCUMENTO_WORD_DEFAULTS$formato`, api/R/reporte_word_documento.R). */
+export const DOCUMENTO_WORD_FORMATO_DEFAULT: DocumentoWordFormato = "original";
 export type DocumentoWordOpciones = {
+  formato?: DocumentoWordFormato;
   portada?: "A" | "B" | "C";
   apertura?: "A" | "B";
   redondeo?: "estandar" | "resto_mayor" | "ambos";
@@ -208,6 +212,7 @@ export type DocumentoWordOpciones = {
 };
 
 const DOCUMENTO_WORD_ENUMS = {
+  formato: ["original", "moderno"],
   portada: ["A", "B", "C"],
   apertura: ["B", "A"],
   redondeo: ["estandar", "resto_mayor", "ambos"],
@@ -237,6 +242,9 @@ function enumValido<T extends string>(value: unknown, admitidos: readonly T[]): 
 export function normalizeDocumentoWord(input: unknown): DocumentoWordOpciones {
   if (!isObj(input)) return {};
   const out: DocumentoWordOpciones = {};
+  // El de fábrica no se guarda (ADR 0094): sólo viaja el formato elegido.
+  const formato = enumValido(input.formato, DOCUMENTO_WORD_ENUMS.formato);
+  if (formato && formato !== DOCUMENTO_WORD_FORMATO_DEFAULT) out.formato = formato;
   const portada = enumValido(input.portada, DOCUMENTO_WORD_ENUMS.portada);
   if (portada) out.portada = portada;
   const apertura = enumValido(input.apertura, DOCUMENTO_WORD_ENUMS.apertura);

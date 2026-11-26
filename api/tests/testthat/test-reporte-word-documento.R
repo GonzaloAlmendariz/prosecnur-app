@@ -23,9 +23,23 @@ source("setup-load-all.R")
        cab = vapply(list.files(file.path(d, "word"), pattern = "^header.*\\.xml$", full.names = TRUE), function(x) paste(readLines(x, warn = FALSE, encoding = "UTF-8"), collapse = ""), ""))
 }
 
-test_that("por defecto el Word es el del recetario: portada en tipo oración, índices, capítulo con apertura, figura SEQ, tabla técnica y contraportada", {
+test_that("por defecto el Word del plan sale en el formato original: capítulo numerado, logos en el encabezado y sin número grande", {
   skip_if_not_installed("officer"); skip_if_not_installed("flextable")
   o <- .wd_docx()
+  x <- o$xml
+  expect_match(x, "Estudio de opinión sobre el servicio educativo ofrecido por la carrera, PUCP", fixed = TRUE)
+  expect_match(x, "1. Perfil del encuestado", fixed = TRUE); expect_false(grepl('w:sz w:val="120"', x, fixed = TRUE))
+  expect_match(x, 'TOC \\o "1-3"', fixed = TRUE); expect_match(x, "SEQ Gráfico", fixed = TRUE); expect_match(x, "SEQ Tabla", fixed = TRUE)
+  expect_match(x, "Quiénes respondieron.", fixed = TRUE)                                                            # la entrada del capítulo
+  expect_match(x, "pulsopucp@pucp.edu.pe", fixed = TRUE)
+  expect_false(any(grepl("Estudio de opinión sobre el servicio educativo ofrecido por…", o$cab, fixed = TRUE)))      # sin encabezado escrito
+  expect_gte(sum(grepl("<pic:pic", o$cab, fixed = TRUE)), 3L)                                                       # logos en portada, índices y capítulo
+  expect_equal(o$res$figuras, 1L); expect_equal(o$res$tablas, 1L)
+})
+
+test_that("con formato moderno el Word es el del recetario: portada en tipo oración, índices, capítulo con apertura, figura SEQ, tabla técnica y contraportada", {
+  skip_if_not_installed("officer"); skip_if_not_installed("flextable")
+  o <- .wd_docx(opciones_documento = list(formato = "moderno"))
   x <- o$xml
   expect_match(x, "Estudio de opinión sobre el servicio educativo ofrecido por la carrera, PUCP", fixed = TRUE)   # tipo oración, sigla intacta
   expect_match(x, 'TOC \\o "1-2"', fixed = TRUE)
@@ -61,7 +75,7 @@ test_that("lo previo a la primera sección va en «Introducción» y «Cómo lee
              list(kind = "section", title = "PERFIL DEL ENCUESTADO", meta = list(word_heading_level = 1L)),
              list(kind = "chart", title = "Sexo", plot_word = p))
   f <- tempfile(fileext = ".docx")
-  res <- .word_documento(rm, f, opciones = list(como_leer = TRUE))
+  res <- .word_documento(rm, f, opciones = list(como_leer = TRUE, formato = "moderno"))   # el orden del original: test-reporte-word-formato.R
   x <- paste(officer::docx_summary(officer::read_docx(f))$text, collapse = "\n")
   pos <- function(t) regexpr(t, x, fixed = TRUE)[1]
   expect_true(all(c(pos("Introducción"), pos("Conocer la opinión"), pos("Cómo leer este informe"), pos("Perfil del encuestado")) > 0))
@@ -87,7 +101,7 @@ test_that("un plan sin secciones lleva sus gráficos a «Resultados», después 
   p <- suppressWarnings(graficar_barras_agrupadas(data = d, var_categoria = "categoria", var_n = "N", cols_porcentaje = "pct", etiquetas_series = c(pct = "Total")))
   rm <- list(list(kind = "title_doc", title = "Estudio"), list(kind = "chart", title = "Sexo", plot_word = p))
   f <- tempfile(fileext = ".docx")
-  expect_no_warning(.word_documento(rm, f, opciones = list(como_leer = TRUE)))
+  expect_no_warning(.word_documento(rm, f, opciones = list(como_leer = TRUE, formato = "moderno")))
   x <- paste(officer::docx_summary(officer::read_docx(f))$text, collapse = "\n")
   pos <- function(t) regexpr(t, x, fixed = TRUE)[1]
   expect_false(grepl("Introducción", x, fixed = TRUE))

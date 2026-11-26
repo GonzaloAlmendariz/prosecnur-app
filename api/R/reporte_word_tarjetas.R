@@ -208,9 +208,10 @@
 #' Apartado «Pautas para la lectura del informe»: prosa justificada con la tarjeta de ejemplo (formato de los informes
 #' de Pulso; maqueta `a4-0-como-leer`)
 #' @keywords internal
-.word_tarjetas_pautas <- function(doc, lectura, numero = NULL) {
+.word_tarjetas_pautas <- function(doc, lectura, numero = NULL, titulo = "Pautas para la lectura del informe", nivel = 2L) {
   tx <- .tarjetas_textos_lectura(lectura)
-  doc <- .word_seccion(doc, "Pautas para la lectura del informe", numero)
+  # Formato original: el apartado ya se titula así, y esta parte va como subtítulo de tercer nivel (reporte_word_formato.R).
+  doc <- if (identical(as.integer(nivel), 3L)) .word_subseccion(doc, titulo, numero) else .word_seccion(doc, titulo, numero)
   for (p in tx$parrafos_word) {
     if (is.na(p)) {
       png <- tryCatch(.word_tarjetas_lectura_png(lectura), error = function(e) {   # la misma figura de la lámina (graficos_tarjetas_lectura_figura.R)

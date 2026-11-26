@@ -19,6 +19,9 @@ source("setup-load-all.R")
 .cc_chart <- function(titulo, ...) list(kind = "chart", title = titulo, plot_word = .cc_plot(...))
 .cc_meta <- function(charts) c(list(list(kind = "title_doc", title = "Estudio de prueba"),
                                     list(kind = "section", title = "RESULTADOS", meta = list(word_heading_level = 1L))), charts)
+# Título de las pautas en cualquiera de los dos formatos (capítulo del moderno, apartado del original): sirve para
+# comprobar que NO van. Con un solo título, la ausencia pasaría sola en el otro formato.
+.CC_PAUTAS <- "Cómo leer este informe|Pautas para la lectura del informe"
 .cc_xml <- function(meta, opciones = list()) {
   f <- tempfile(fileext = ".docx"); .word_documento(meta, f, opciones = opciones)
   d <- tempfile(); utils::unzip(f, exdir = d)
@@ -46,7 +49,7 @@ test_that("ningún recurso en 2 láminas: character(0); 2 de Top Two Box: top2 +
   s <- .word_como_leer_auto(.cc_meta(list(.cc_chart("a", top2 = TRUE), .cc_chart("b", top2 = TRUE))))
   expect_true(all(c("top_two_box", "redondeo", "bases_chicas") %in% s))
   xml <- .cc_xml(.cc_meta(list(.cc_chart("a", top2 = TRUE))))
-  expect_false(grepl("Cómo leer este informe", xml, fixed = TRUE))   # ni capítulo ni recuadro
+  expect_false(grepl(.CC_PAUTAS, xml))                               # ni capítulo o apartado ni recuadro
 })
 
 test_that("el recuadro final no menciona Top Two Box si la sección no entra", {
@@ -64,7 +67,9 @@ test_that("documento: 1 Top Two Box no lleva la sección; 2 sí; ausente y «aut
   skip_if_not_installed("officer")
   uno <- .cc_xml(.cc_meta(list(.cc_chart("a", top2 = TRUE), .cc_chart("b", top2 = FALSE))))
   expect_false(grepl("Cómo se calcula el Top Two Box", uno, fixed = TRUE))
-  expect_match(uno, "Cómo leer este informe", fixed = TRUE)          # redondeo y bases chicas siguen (hay escalas)
+  expect_match(uno, "Pautas para la lectura del informe", fixed = TRUE)   # redondeo y bases chicas siguen (hay escalas)
+  expect_match(.cc_xml(.cc_meta(list(.cc_chart("a", top2 = TRUE), .cc_chart("b", top2 = FALSE))), list(formato = "moderno")),
+               "Cómo leer este informe", fixed = TRUE)
   dos <- .cc_xml(.cc_meta(list(.cc_chart("a", top2 = TRUE), .cc_chart("b", top2 = TRUE))))
   expect_match(dos, "Cómo se calcula el Top Two Box", fixed = TRUE)
   auto <- .cc_xml(.cc_meta(list(.cc_chart("a", top2 = TRUE), .cc_chart("b", top2 = TRUE))), list(como_leer = "auto"))
@@ -76,5 +81,6 @@ test_that("como_leer explícito manda sobre el conteo", {
   m <- .cc_meta(list(.cc_chart("a", top2 = TRUE)))
   expect_match(.cc_xml(m, list(como_leer = TRUE)), "Cómo se calcula el Top Two Box", fixed = TRUE)
   expect_match(.cc_xml(m, list(como_leer = "top_two_box")), "Cómo se calcula el Top Two Box", fixed = TRUE)
-  expect_false(grepl("Cómo leer este informe", .cc_xml(m, list(como_leer = FALSE)), fixed = TRUE))
+  expect_false(grepl(.CC_PAUTAS, .cc_xml(m, list(como_leer = FALSE))))
+  expect_false(grepl(.CC_PAUTAS, .cc_xml(m, list(como_leer = FALSE, formato = "moderno"))))
 })

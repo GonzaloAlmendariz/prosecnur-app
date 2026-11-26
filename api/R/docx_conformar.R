@@ -78,6 +78,11 @@
       for (k in c("w:firstLine", "w:start", "w:end")) xml2::xml_set_attr(ind, k, NULL, ns)
       xml2::xml_set_attr(ind, "w:left", "567", ns); xml2::xml_set_attr(ind, "w:hanging", "567", ns)
     }
+    # Índice de gráficos y de tablas del formato original (reporte_word_formato.R): su sangría izquierda es francesa.
+    for (st in xml2::xml_find_all(doc, "//w:style[w:name[@w:val='table of figures']]/w:pPr/w:ind[@w:left]", ns)) {
+      for (k in c("w:firstLine", "w:start", "w:end")) xml2::xml_set_attr(st, k, NULL, ns)
+      xml2::xml_set_attr(st, "w:hanging", xml2::xml_attr(st, "w:left", ns = ns), ns)
+    }
   }
   if (identical(parte, "settings.xml")) {
     raiz <- xml2::xml_find_first(doc, "/w:settings", ns)

@@ -93,22 +93,28 @@
 #'   se escriben y la numeración 2.1, 2.2... se recorre. El recuadro final no cambia.
 #' @param ponderada Si la corrida está ponderada: el recuadro lo dice (contrato base-sin-ponderar F6, §3; D-b: el
 #'   capítulo no se enciende solo por estar ponderada, pero si está, lo declara).
+#' @param apartado `NULL` (capítulo propio, formato moderno) o el número del apartado del formato original ("2.8"): el
+#'   contenido va como "2.8. Pautas para la lectura del informe" dentro del capítulo en curso, con sus partes en el
+#'   tercer nivel ("2.8.1.") y sin apertura de capítulo (reporte_word_formato.R).
 #' @keywords internal
 .word_como_leer <- function(doc, numero = 2, redondeo = c("estandar", "resto_mayor", "ambos"), con_bottom = TRUE, figura = 1L, tabla = 1L, variante_apertura = "B",
-                            ponderada = FALSE, secciones = NULL) {
+                            ponderada = FALSE, secciones = NULL, apartado = NULL) {
   redondeo <- match.arg(redondeo); coral <- .std_word("colores", "acento")
   if (!is.null(secciones)) secciones <- intersect(names(.WORD_COMO_LEER_SECCIONES), as.character(secciones))
   lleva <- function(k) is.null(secciones) || k %in% secciones
-  doc <- .word_apertura(doc, numero, "Cómo leer este informe",
-    if (is.null(secciones)) paste(
+  entrada <- if (is.null(secciones)) paste(
       "Las páginas que explican al lector cómo leer las cifras del informe: el Top Two Box", if (con_bottom) "y el Bottom Two Box," else ",",
       "el redondeo, las escalas, las cifras pequeñas, las bases chicas y la información faltante.")
-    else .word_como_leer_apertura(secciones, con_bottom), variante = variante_apertura)
+    else .word_como_leer_apertura(secciones, con_bottom)
+  en_apartado <- !is.null(apartado) && nzchar(apartado)
+  if (en_apartado) {
+    doc <- .word_cuerpo(.word_seccion(doc, .WORD_PAUTAS_TITULO, apartado), .word_pautas_entrada(entrada), mantener = TRUE)
+  } else doc <- .word_apertura(doc, numero, "Cómo leer este informe", entrada, variante = variante_apertura)
   fig <- function(doc, titulo, g, base = "Ejemplo ilustrativo. Fuente: PULSO PUCP 2026.") {
     # Los ejemplos del capítulo no se numeran (`NA`, .word_rotulo): el primer gráfico y la primera tabla del estudio son los 1.
     png <- .word_png(g, attr(g, "alto")); .word_figura(doc, NA_integer_, titulo, png, alto = attr(g, "alto"), base = base) }
   tab <- function(doc, titulo, ft, base) .word_tabla(doc, NA_integer_, titulo, ft, base = base)
-  s <- 0L; sec <- function(doc, t) { s <<- s + 1L; .word_seccion(doc, t, paste0(numero, ".", s)) }
+  s <- 0L; sec <- function(doc, t) { s <<- s + 1L; if (en_apartado) .word_subseccion(doc, t, paste0(apartado, ".", s)) else .word_seccion(doc, t, paste0(numero, ".", s)) }
 
   if (lleva("top_two_box")) {
   doc <- sec(doc, "Top Two Box")
@@ -176,8 +182,12 @@
                             "Cada gráfico dice su base debajo. Si una pregunta sólo se hizo a una parte, la base lo indica, por ejemplo «Base: 20 estudiantes que respondieron Sí en la pregunta anterior»."))
   }
   # ADR 0129: con tarjetas de diferencias en el informe, sus pautas de lectura van aquí, una sola vez (reporte_word_tarjetas.R).
-  if (!is.null(.tarjetas_lectura_vigente())) { s <- s + 1L; doc <- .word_tarjetas_pautas(doc, .tarjetas_lectura_vigente(), paste0(numero, ".", s)) }
-  doc <- .word_recuadro(doc, "Cómo leer este informe", c(
+  if (!is.null(.tarjetas_lectura_vigente())) {
+    s <- s + 1L
+    doc <- if (en_apartado) .word_tarjetas_pautas(doc, .tarjetas_lectura_vigente(), paste0(apartado, ".", s), titulo = "Diferencias entre grupos", nivel = 3L)
+           else .word_tarjetas_pautas(doc, .tarjetas_lectura_vigente(), paste0(numero, ".", s))
+  }
+  doc <- .word_recuadro(doc, if (en_apartado) "Resumen de las pautas" else "Cómo leer este informe", c(
     "Los porcentajes se calculan sobre quienes respondieron cada pregunta. La base va debajo de cada gráfico.",
     if (isTRUE(ponderada)) .WORD_COMO_LEER_PONDERADA,
     if (lleva("top_two_box")) "Top Two Box es la suma de las dos respuestas de acuerdo de la escala.",

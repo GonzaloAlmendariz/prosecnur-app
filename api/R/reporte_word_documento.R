@@ -67,7 +67,7 @@
 #' deduce siempre del informe antes de llamarla (`.word_redondeo_documento`), así que en el proyecto no tiene default
 #' fijo: un «estandar» elegido es una decisión.
 #' @keywords internal
-.DOCUMENTO_WORD_DEFAULTS <- list(portada = "A", apertura = "B", como_leer = NULL, redondeo = "estandar",
+.DOCUMENTO_WORD_DEFAULTS <- list(formato = "original", portada = "A", apertura = "B", como_leer = NULL, redondeo = "estandar",
                                  contacto = list(), meta_portada = list(), resumen_ejecutivo = FALSE)
 
 #' ¿La entrada es el resumen ejecutivo de `p_slide_hallazgos` (modos «resumen» y «titulares»)?
@@ -82,7 +82,9 @@
 #' @param render_meta Lista de entradas de `reporte_ppt_plan(solo_lista = TRUE, build_render_meta = TRUE)`.
 #' @param path_docx Archivo de salida.
 #' @param fuente Fuente que cierra cada base («Fuente: PULSO PUCP 2026.»).
-#' @param opciones Lista: `portada` («A», «B», «C»), `apertura` («B», «A»), `como_leer` (`NULL`/«auto» = por conteo: cada recurso en >= 2 láminas del plan, `.word_como_leer_auto`; `TRUE`/`FALSE`; o un vector de claves de `.WORD_COMO_LEER_SECCIONES` para llevar sólo esas secciones),
+#' @param opciones Lista: `formato` ("original", el de fábrica: logos en todas las páginas, capítulos "1. Título" sin número
+#'   grande y las pautas de lectura como último apartado de la metodología; o "moderno", el documento del recetario;
+#'   reporte_word_formato.R), `portada` ("A", "B", "C"), `apertura` ("B", "A"), `como_leer` (`NULL`/"auto" = por conteo: cada recurso en >= 2 láminas del plan, `.word_como_leer_auto`; `TRUE`/`FALSE`; o un vector de claves de `.WORD_COMO_LEER_SECCIONES` para llevar sólo esas secciones),
 #'   `indices` (`list(contenido = TRUE, graficos = "inicio"|"anexo"|FALSE, tablas = igual)`; default los tres al inicio),
 #'   `redondeo` («estandar», «resto_mayor»), `contacto` (para la contraportada), `meta_portada` (ante, para, version...),
 #'   `logos` (rutas de los logos propios del cliente por lugar: `portada_izquierda`, `portada_derecha`, `contraportada`;
@@ -114,20 +116,30 @@
   pngs_antes <- list.files(tempdir(), pattern = "\\.png$", full.names = TRUE)
   on.exit(options(prosecnur.word_figura_en_curso = NULL), add = TRUE)
   on.exit(unlink(setdiff(list.files(tempdir(), pattern = "\\.png$", full.names = TRUE), pngs_antes)), add = TRUE)
-  doc <- .word_documento_nuevo()
+  original <- identical(.word_formato(op$formato), "original")   # reporte_word_formato.R
+  doc <- .word_documento_nuevo(if (original) "original" else "moderno")
+  logos_cab <- .word_logos(logos = op$logos %||% list(), aire = if (original) .WORD_ORIGINAL_AIRE_LOGOS else 0)
+  # Cierre de sección: en el formato original todas llevan los logos y ningún texto; en el moderno, el título y el capítulo.
+  cerrar_seccion <- function(doc, capitulo, portada = FALSE) {
+    if (original) .word_cerrar_seccion_original(doc, logos_cab, portada = portada)
+    else .word_cerrar_capitulo(doc, capitulo, titulo_corto, primera = if (portada) logos_cab)
+  }
+  abrir_capitulo <- function(doc, n, titulo, intro = "") {
+    if (original) .word_apertura_original(doc, n, titulo, intro) else .word_apertura(doc, n, titulo, intro = intro, variante = op$apertura)
+  }
   # Portada sola en su página, con los logos en el encabezado de la primera página.
   t1 <- if (length(tit)) tit[[1]] else list()
   meta <- utils::modifyList(list(titulo = titulo_informe, sub = .word_txt1(t1$subtitle), fecha = .word_txt1(t1$date)), op$meta_portada)
   doc <- .word_portada(doc, meta, op$portada)
-  doc <- .word_cerrar_capitulo(doc, "", titulo_corto, primera = .word_logos(logos = op$logos %||% list()))
+  doc <- cerrar_seccion(doc, "", portada = TRUE)
   ind <- .word_indices_opciones(op$indices)
   if (isTRUE(ind$contenido) || identical(ind$graficos, "inicio") || (con_tablas && identical(ind$tablas, "inicio"))) {
-    doc <- .word_indices(doc, con_tablas = con_tablas, indices = ind, donde = "inicio")
-    doc <- .word_cerrar_capitulo(doc, "Contenido", titulo_corto)
+    doc <- .word_indices(doc, con_tablas = con_tablas, indices = ind, donde = "inicio", original = original)
+    doc <- cerrar_seccion(doc, "Contenido")
   }
 
   figura <- 1L; tabla <- 1L; cap <- 0L; sec <- 0L; cap_titulo <- NULL
-  cerrar <- function(doc) if (is.null(cap_titulo)) doc else .word_cerrar_capitulo(doc, cap_titulo, titulo_corto)
+  cerrar <- function(doc) if (is.null(cap_titulo)) doc else cerrar_seccion(doc, cap_titulo)
   # Lo que el plan pone antes de su primera sección (objetivo, presentación) va en un capítulo «Introducción»; «Cómo leer
   # este informe» va justo antes de la primera sección de resultados, como en el recetario (diseño metodológico).
   # `como_leer`: NULL (si hay escalas), TRUE/FALSE, o un vector de secciones (`.WORD_COMO_LEER_SECCIONES`) que lo enciende
@@ -141,13 +153,31 @@
   falta_como_leer <- usa_como_leer
   abrir_intro <- function(doc) {
     if (!is.null(cap_titulo)) return(doc)
-    cap <<- cap + 1L; sec <<- 0L; cap_titulo <<- "Introducción"
-    .word_apertura(doc, cap, "Introducción", variante = op$apertura)
+    cap <<- cap + 1L; sec <<- 0L; cap_titulo <<- "Introducción"; cap_previo <<- TRUE
+    abrir_capitulo(doc, cap, "Introducción")
   }
+  # Formato original: las pautas son el último apartado del capítulo de metodología del plan, así que esperan a que ese
+  # capítulo cierre; si el plan no lo trae, se abre un capítulo "Metodología" donde iría "Cómo leer" y las pautas son su
+  # apartado. `cap_previo`: el capítulo en curso lo abrió el motor antes de los resultados (Introducción, Metodología).
+  i_metodologia <- if (original) .word_capitulo_metodologia(render_meta) else NA_integer_
+  en_metodologia <- FALSE; cap_previo <- FALSE
   poner_como_leer <- function(doc) {
     if (!falta_como_leer) return(doc)
+    if (original) {
+      if (!is.na(i_metodologia) && !en_metodologia) return(doc)
+      falta_como_leer <<- FALSE
+      if (is.na(i_metodologia)) {
+        doc <- cerrar(doc); cap <<- cap + 1L; sec <<- 0L; cap_titulo <<- "Metodología"; cap_previo <<- TRUE
+        doc <- abrir_capitulo(doc, cap, "Metodología")
+      }
+      sec <<- sec + 1L; en_metodologia <<- FALSE
+      doc <- .word_como_leer(doc, numero = cap, redondeo = op$redondeo, con_bottom = hay_bottom, figura = figura, tabla = tabla,
+                             ponderada = isTRUE(op$ponderacion$ponderada), secciones = secciones_como_leer, apartado = paste0(cap, ".", sec))
+      sig <- attr(doc, "siguientes"); figura <<- sig[["figura"]]; tabla <<- sig[["tabla"]]
+      return(doc)
+    }
     falta_como_leer <<- FALSE
-    doc <- cerrar(doc); cap <<- cap + 1L
+    doc <- cerrar(doc); cap <<- cap + 1L; cap_previo <<- TRUE
     doc <- .word_como_leer(doc, numero = cap, redondeo = op$redondeo, con_bottom = hay_bottom, figura = figura, tabla = tabla, variante_apertura = op$apertura, ponderada = isTRUE(op$ponderacion$ponderada), secciones = secciones_como_leer)
     sig <- attr(doc, "siguientes"); figura <<- sig[["figura"]]; tabla <<- sig[["tabla"]]
     cap_titulo <<- "Cómo leer este informe"
@@ -174,7 +204,9 @@
       if (nivel <= 1L) {
         doc <- poner_como_leer(doc)
         doc <- cerrar(doc); cap <- cap + 1L; sec <- 0L; cap_titulo <- titulo
-        doc <- .word_apertura(doc, cap, titulo, intro = .word_txt1(e$word_intro %||% e$subtitle), variante = op$apertura)
+        cap_previo <- titulo %in% c("Introducción", "Cómo leer este informe")   # como siempre: sus gráficos abren "Resultados"
+        en_metodologia <- identical(i, i_metodologia)
+        doc <- abrir_capitulo(doc, cap, titulo, intro = .word_txt1(e$word_intro %||% e$subtitle))
       } else {
         sec <- sec + 1L
         doc <- .word_seccion(doc, titulo, if (cap > 0L) paste0(cap, ".", sec) else NULL)
@@ -198,10 +230,10 @@
     if (!identical(kind, "chart")) next
     # Un gráfico es un resultado: si todavía no hay capítulo de resultados (plan sin secciones, o gráficos antes de la
     # primera), primero va «Cómo leer» y después un capítulo «Resultados» (verificador de N8.15).
-    if (is.null(cap_titulo) || cap_titulo %in% c("Introducción", "Cómo leer este informe")) {
+    if (is.null(cap_titulo) || cap_previo) {
       doc <- poner_como_leer(doc); doc <- cerrar(doc)
-      cap <- cap + 1L; sec <- 0L; cap_titulo <- "Resultados"
-      doc <- .word_apertura(doc, cap, "Resultados", variante = op$apertura)
+      cap <- cap + 1L; sec <- 0L; cap_titulo <- "Resultados"; cap_previo <- FALSE
+      doc <- abrir_capitulo(doc, cap, "Resultados")
     }
     p <- e$plot_word
     # Cifras destacadas (F6.0b.6): las seguidas van juntas en una franja (`.word_franja`, RW:321), no como figuras.
@@ -232,8 +264,8 @@
   for (m in .word_avisos_ponderacion(op$ponderacion, render_meta, como_leer = usa_como_leer)) avisar(m)   # D-b/D-c
   doc <- cerrar(doc)
   if (identical(ind$graficos, "anexo") || (con_tablas && identical(ind$tablas, "anexo"))) {   # índices en anexo: no suman capítulo
-    doc <- .word_indices(doc, con_tablas = con_tablas, indices = ind, donde = "anexo")
-    doc <- .word_cerrar_capitulo(doc, "Índices", titulo_corto)
+    doc <- .word_indices(doc, con_tablas = con_tablas, indices = ind, donde = "anexo", original = original)
+    doc <- cerrar_seccion(doc, "Índices")
   }
   doc <- .word_contraportada(doc, op$contacto, logo = (op$logos %||% list())$contraportada)
   print(doc, target = path_docx)
