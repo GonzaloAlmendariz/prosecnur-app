@@ -49,7 +49,9 @@ export function quedanFueraDelMapa(c: CuentasDelTerritorio, nivel: string, conBa
   // Sin el total de la base (protección estricta) el motor marca cada causa como suprimida aunque no tenga ningún caso:
   // nombrarlas diría que quedan casos fuera sin saberlo.
   if (c.casos_total == null) return null;
-  const causas = (c.casos_fuera_por_motivo ?? []).filter((m: CasosFueraDelMapa) => m.estado === "suprimida" || (m.casos ?? 0) > 0);
+  // Las opciones sin área ya se nombran en la leyenda ("Fuera del mapa: Lima provincias y En el extranjero"): esa causa no
+  // se repite aquí con su número, que sonaba a configuración (decisión de Gonzalo, 2026-11-27).
+  const causas = (c.casos_fuera_por_motivo ?? []).filter((m: CasosFueraDelMapa) => m.motivo !== "sin_ubigeo" && (m.estado === "suprimida" || (m.casos ?? 0) > 0));
   if (!causas.length) return null;
   const base = conBase && c.casos_total != null ? ` de ${formatoCasos(c.casos_total)}` : "";
   if (causas.length === 1) {

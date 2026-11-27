@@ -37,8 +37,8 @@ describe("las frases", () => {
   });
   it("cada causa lleva su frase, y con varias el total es el que publica el motor", () => {
     const c = { ...BASE, casos_total: 500, casos_en_mapa: 460, casos_fuera: 40, casos_fuera_por_motivo: motivos(21, 15, 4) };
-    expect(quedanFueraDelMapa(c, "distrito", false)).toBe("Quedan fuera del mapa 40: 21 sin respuesta en la pregunta de distrito, 15 en una opción sin área en el mapa y 4 en un área sin contorno");
-    expect(quedanFueraDelMapa({ ...c, casos_fuera_por_motivo: motivos(0, 15, 0) }, "distrito", false)).toBe("Quedan fuera del mapa 15, en una opción sin área en el mapa");
+    expect(quedanFueraDelMapa(c, "distrito", false)).toBe("Quedan fuera del mapa 40: 21 sin respuesta en la pregunta de distrito y 4 en un área sin contorno");
+    expect(quedanFueraDelMapa({ ...c, casos_fuera_por_motivo: motivos(0, 15, 0) }, "distrito", false)).toBeNull();
     expect(quedanFueraDelMapa({ ...c, casos_fuera_por_motivo: motivos(0, 0, 4) }, "distrito", false)).toBe("Quedan fuera del mapa 4, en un área sin contorno");
   });
   it("sin el número de los casos del mapa no escribe \"Suman N de M\"", () => {
@@ -49,7 +49,7 @@ describe("las frases", () => {
   });
   it("con una causa suprimida entre varias, las demás conservan su número y el total no se arma en el navegador", () => {
     const c = { ...BASE, casos_total: 500, casos_en_mapa: null, casos_fuera: null, casos_fuera_por_motivo: motivos(null, 15, 0, ["suprimida", "publicable", "publicable"]) };
-    expect(quedanFueraDelMapa(c, "distrito", false)).toBe("Quedan fuera del mapa casos sin respuesta en la pregunta de distrito y 15 en una opción sin área en el mapa");
+    expect(quedanFueraDelMapa(c, "distrito", false)).toBe("Quedan fuera del mapa casos sin respuesta en la pregunta de distrito");
   });
   it("sin el total de la base no nombra causas: el motor las marca suprimidas aunque no haya ningún caso fuera", () => {
     const c = { ...BASE, casos_total: null, casos_en_mapa: null, casos_fuera: null, casos_fuera_por_motivo: motivos(null, null, null, ["suprimida", "suprimida", "suprimida"]) };
