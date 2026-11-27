@@ -495,7 +495,7 @@ export default function TableroModulo() {
             filtro={filtro}
             onFiltro={alcance.ponerFiltro}
             comparar={<CompararPor preguntas={comparacion.preguntas} elegida={comparacion.elegida} filtro={filtro} alElegir={alcance.ponerComparar} />}
-            resaltado={interacciones.ficha ? (
+            resaltado={interacciones.ficha && interacciones.ficha.accion === "filtra" ? (
               <FichaDelResaltado
                 texto={interacciones.ficha.texto}
                 accion={interacciones.ficha.accion}

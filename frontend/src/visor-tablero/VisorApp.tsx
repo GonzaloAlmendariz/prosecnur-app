@@ -374,7 +374,8 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const paginaBajoLaSala = useMemo(() => (sala ? bajoLaSala({ bloque: sala.bloque, foco: sala.foco }) : null), [sala, bajoLaSala]);
 
   if (!pagina) return <p className="visor-aviso">El tablero no tiene páginas.</p>;
-  const ficha = fijado ? (
+  // Un resaltado no lleva ficha: se ve en los gráficos y se quita con otro clic. Solo un clic que filtra la muestra.
+  const ficha = fijado && fijado.accion === "filtra" ? (
     <FichaDelResaltado
       texto={textoDelResaltado(rotulo(fijado.categoria.variable), categoria(fijado.categoria.variable, fijado.categoria.codigo), fijado.accion)}
       accion={fijado.accion}
