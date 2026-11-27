@@ -200,13 +200,14 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
                                     if (length(ajenos) == 1L) "un código" else "códigos", var, paste(ajenos, collapse = ", ")),
                        motivo = "codigo", variable = var, codigos = as.list(ajenos))
   }
-  fuera <- setdiff(amb_ubi, .tablero_geo_ubigeos_inei(nivel))
+  # En departamento, una opción puede ir a una provincia (dashboard_tablero_geo_recorte.R).
+  fuera <- setdiff(amb_ubi, .tablero_geo_ubigeos_admitidos(nivel))
   if (length(fuera)) {
     .tablero_geo_error(400, sprintf("El territorio declara ubigeos que no están en el catálogo del INEI para el nivel %s: %s.",
                                     nivel, paste(fuera, collapse = ", ")),
                        motivo = "ubigeo", nivel = nivel, ubigeos = as.list(fuera))
   }
-  catalogo <- .tablero_geo_catalogo(nivel)
+  catalogo <- .tablero_geo_catalogo_territorio(nivel, amb_ubi)
   sugeridas <- if (sugerir) .tablero_geo_sugeridas(fuente, var, nivel, amb_cod) else list()
   emparejadas <- list(); sin_area <- list()
   for (cod in codigos) {
@@ -292,14 +293,15 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
     .tablero_geo_error(400, sprintf("El territorio está declarado por %s: el mapa no se puede dibujar por %s.", emp$nivel, nivel),
                        motivo = "nivel", nivel = nivel, declarado = emp$nivel)
   }
-  catalogo <- .tablero_geo_catalogo(nivel)
   ubi_est <- vapply(emp$emparejadas, `[[`, "", "ubigeo")
   propio <- emp$nivel == nivel
+  catalogo <- .tablero_geo_catalogo_territorio(nivel, if (propio) ubi_est else character())
   # Varias opciones pueden ir a la misma área (dashboard_tablero_geo_areas.R): el área lleva
   # el código de la primera y, en `codigos`, el de todas.
   cod_est <- vapply(emp$emparejadas, `[[`, "", "codigo")
   codigo_de <- stats::setNames(cod_est, ubi_est)
-  del_estudio <- unique(substr(ubi_est, 1L, dig))
+  # Una provincia declarada en un mapa por departamento es un área propia: no se corta a 2 dígitos.
+  del_estudio <- unique(if (propio) ubi_est else substr(ubi_est, 1L, dig))
   faltan <- setdiff(del_estudio, names(catalogo))
   cajas <- do.call(rbind, lapply(catalogo[intersect(del_estudio, names(catalogo))], `[[`, "caja"))
   if (is.null(cajas)) {
@@ -317,6 +319,8 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
          codigo = if (propio && a$ubigeo %in% ubi_est) unname(codigo_de[[a$ubigeo]]) else NA_character_,
          codigos = if (propio && a$ubigeo %in% ubi_est) as.list(unname(cod_est[ubi_est == a$ubigeo])) else list(),
          contorno = a$contorno, centro = round(a$centro, decimales),
+         # Provincia recortada de su departamento: el departamento al que pertenece (el recuadro las amplía juntas).
+         parte_de = a$parte_de %||% (if (isTRUE(a$partido)) a$ubigeo else NA_character_),
          anillos = .tablero_geo_simplificar(a$anillos, tol, decimales))
   })
   # Las del estudio primero, en el orden de las categorías; después el contexto, por ubigeo.
@@ -436,7 +440,8 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
   cifra <- .tablero_geo_cifra(bloque, consulta, res)
   excl <- .tablero_geo_excluidas(con_casos, consulta, var, gc$corte, minimo, documento,
                                  .tablero_geo_filtro_fusionado(filtro_pagina, var, fus$mapa))   # dashboard_tablero_geo_areas.R
-  ag <- .tablero_geo_areas_de_grupos(res, grupos, emp, cifra, modo, .tablero_geo_catalogo(emp$nivel), excl)
+  ag <- .tablero_geo_areas_de_grupos(res, grupos, emp, cifra, modo,
+                                    .tablero_geo_catalogo_territorio(emp$nivel, vapply(emp$emparejadas, `[[`, "", "ubigeo")), excl)
   areas <- ag$areas
   if (!modo$mostrar_casos) {
     res$celdas <- .tablero_modo_sin_casos(res$celdas)

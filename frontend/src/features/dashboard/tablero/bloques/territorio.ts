@@ -157,13 +157,16 @@ export function codigosMarcados(r: Resultado, propios: readonly { variable: stri
  * Caja de un rótulo del mapa en unidades del lienzo (`anchoDelLienzo` de ancho). El rótulo es HTML
  * de tamaño fijo en píxeles sobre un dibujo que se escala: en un bloque angosto ocupa más lienzo.
  * Medidas de la hoja (`.tb-mapa-rot`): nombre en letra de pie (11.5 px, unos 6.3 px por carácter),
- * cifra en letra mínima (10 px, unos 5.5 px), alto de línea 1.2 y ancho máximo del 30 % del mapa,
- * con el nombre en varias líneas si no cabe, sin partir una palabra. `anchoEnPantalla` es el ancho del mapa dibujado, en px.
+ * cifra en letra mínima (10 px, unos 5.5 px), alto de línea 1.2 y ancho máximo del 30 % del mapa sin pasar de
+ * `ROTULO_TOPE_PX`, con el nombre en varias líneas si no cabe, sin partir una palabra ("Lima Metropolitana" en dos). `anchoEnPantalla` es el ancho del mapa dibujado, en px.
  */
+/** Ancho máximo de un rótulo del mapa, en px (`.tb-mapa-rot`): un nombre largo va en dos líneas y deja ver el mapa. */
+export const ROTULO_TOPE_PX = 96;
+
 export function cajaDeRotulo(nombre: string, texto: string, anchoEnPantalla: number, anchoDelLienzo: number): { ancho: number; alto: number } {
   const px = anchoEnPantalla > 0 ? anchoEnPantalla : anchoDelLienzo;
   const escala = anchoDelLienzo / px;
-  const tope = 0.3 * px;
+  const tope = Math.min(0.3 * px, ROTULO_TOPE_PX);
   const palabras = nombre.split(/\s+/).filter(Boolean).map((w) => w.length * 6.3);
   const anchoNombre = nombre.length * 6.3;
   const anchoTexto = texto.length * 5.5;
@@ -188,13 +191,12 @@ export type CajaDelLienzo = { x0: number; y0: number; x1: number; y1: number };
 /**
  * Un área por rotular: su centro y su caja en el lienzo (con el zoom), su puesto en el orden y sus dos líneas. Con
  * `marco`, el rótulo va dentro de ese marco (el del recuadro de ampliación) y no en el resto del lienzo; con `obligado`
- * (la primera de la lista), si no cabe sin pisar otra área, va igual en el lugar más cercano que no pise otro rótulo ni
- * un control, con su guía.
+ * (la primera de la lista), busca lugar más lejos de su área, con su guía; nunca encima de otra área.
  */
 export type AnclaDeRotulo = { clave: string; numero: number; centro: { x: number; y: number }; caja: CajaDelLienzo; nombre: string; texto: string; marco?: CajaDelLienzo; obligado?: boolean };
 
 /** Dónde va cada área: su rótulo escrito (`numero: null`) o su número, con el centro de lo que se dibuja. */
-export type RotuloUbicado = { numero: number | null; x: number; y: number; forzado?: boolean };
+export type RotuloUbicado = { numero: number | null; x: number; y: number };
 
 /**
  * Formas de las áreas del estudio en el lienzo (anillos `[x, y, x, y, ...]` con el zoom ya aplicado), por clave. Con
@@ -375,7 +377,20 @@ export function ubicarRotulos(
           ];
         })
       : [];
-    const fuera = burbujas ? [arriba, abajo, derecha, izquierda] : [derecha, izquierda, arriba, abajo, ...alrededor];
+    // Dentro del recuadro de ampliación, además, cualquier lugar del marco, del más cercano al más lejano: el mar que el
+    // recuadro deja ver suele quedar lejos de la vuelta del área.
+    const m = a.marco;
+    const lejania = (c: CajaDelLienzo) => Math.hypot((c.x0 + c.x1) / 2 - centro.x, (c.y0 + c.y1) / 2 - centro.y);
+    const enElMarco =
+      m && formas
+        ? Array.from({ length: 13 * 13 }, (_, i) =>
+            en(
+              m.x0 + w / 2 + 2 * hueco + ((i % 13) / 12) * Math.max(0, m.x1 - m.x0 - w - 4 * hueco),
+              m.y0 + h / 2 + 2 * hueco + (Math.floor(i / 13) / 12) * Math.max(0, m.y1 - m.y0 - h - 4 * hueco),
+            ),
+          ).sort((p, q) => lejania(p) - lejania(q))
+        : [];
+    const fuera = burbujas ? [arriba, abajo, derecha, izquierda] : [derecha, izquierda, arriba, abajo, ...alrededor, ...enElMarco];
     // La guía va del centro del área al borde más cercano del rótulo; se prueba en puntos a lo largo de ella.
     const guiaCruza = (c: CajaDelLienzo, f: readonly (readonly number[])[]) => {
       const fin = bordeMasCercano(c, centro);
@@ -397,20 +412,22 @@ export function ubicarRotulos(
       (formas
         ? // Contra los contornos: no pisa otra área del estudio (la suya, solo si cabe dentro) ni el número de otra, y
           // la guía que lo une a su área tampoco cruza otra área: un rótulo de la sierra no se lee en el mar.
-          [...formas].every(([clave, f]) => (clave === a.clave ? enSuArea || !cajaPisaForma(c, f) : !cajaPisaForma(c, f) && (enSuArea || !guiaCruza(c, f)))) &&
+          // En el recuadro de ampliación (`a.marco`) la guía sí puede cruzar una vecina: Lima Metropolitana tiene el Callao
+          // entre ella y el mar, y sin eso quedaba sin rótulo.
+          [...formas].every(([clave, f]) => (clave === a.clave ? enSuArea || !cajaPisaForma(c, f) : !cajaPisaForma(c, f) && (enSuArea || !!a.marco || !guiaCruza(c, f)))) &&
           anclas.every((o) => o === a || conRotulo.has(o.clave) || !cruzan(c, numeroDe(o)))
         : // Dentro de su área el rótulo tapa su propio número, que ya no se dibuja.
           anclas.every((o) => (o === a ? enSuArea || !cruzan(c, o.caja) : !cruzan(c, o.caja) && (conRotulo.has(o.clave) || !cruzan(c, numeroDe(o))))));
-    // La primera de la lista siempre lleva rótulo: si no hay lugar sin pisar otra área, el más cercano que no pise otro
-    // rótulo ni un control (con su guía hasta el área).
-    const forzado = (c: CajaDelLienzo) => contiene(marco, c) && !escritos.some((e) => cruzan(c, e)) && sinControl(c);
-    const libreEnLugar = dentro.find((c) => libre(c, true)) ?? fuera.find((c) => libre(c, false));
-    const elegido = libreEnLugar ?? (a.obligado ? [...dentro, ...fuera].find(forzado) : undefined);
+    // La primera de la lista busca lugar más lejos de su área. Si aun así no hay uno que no pise otra área, queda con su
+    // número como las demás: un rótulo con fondo encima del mapa tapaba el color de las vecinas (ítem 23 del tablero).
+    // En el recuadro, un lugar del marco dentro de su propia área también vale (el resto de Lima, ancho y cóncavo).
+    const dentroDelMarco = propia ? enElMarco.filter((c) => cajaDentroDeForma(c, propia) && (c.x1 - c.x0) * (c.y1 - c.y0) <= 0.5 * (caja.x1 - caja.x0) * (caja.y1 - caja.y0)) : [];
+    const elegido = [...dentro, ...dentroDelMarco].find((c) => libre(c, true)) ?? fuera.find((c) => libre(c, false));
     if (elegido) {
-      if (!dentro.includes(elegido)) conGuia.push({ clave: a.clave, centro, caja: elegido });
+      if (!dentro.includes(elegido) && !dentroDelMarco.includes(elegido)) conGuia.push({ clave: a.clave, centro, caja: elegido });
       escritos.push(elegido);
       conRotulo.add(a.clave);
-      out.set(a.clave, { numero: null, x: (elegido.x0 + elegido.x1) / 2, y: (elegido.y0 + elegido.y1) / 2, ...(libreEnLugar ? {} : { forzado: true }) });
+      out.set(a.clave, { numero: null, x: (elegido.x0 + elegido.x1) / 2, y: (elegido.y0 + elegido.y1) / 2 });
     }
   }
   // Las guías de un mismo costado no se cruzan: los rótulos de cada costado quedan en el orden de sus áreas de norte a sur.

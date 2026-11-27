@@ -403,7 +403,10 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
     .tablero_exigir_claves(a, c("codigo", "ubigeo"), "Un área del territorio")
     par <- .tablero_norm_par(list(variable = var, codigo = a$codigo), "territorio.ambitos")
     ubigeo <- if (.tablero_es_texto1(a$ubigeo)) a$ubigeo else ""
-    if (!grepl(sprintf("^[0-9]{%d}$", digitos), ubigeo)) {
+    # Por departamento, una opción también puede ir a una provincia (4 dígitos): el mapa la recorta de su
+    # departamento (dashboard_tablero_geo_recorte.R).
+    patron <- if (identical(nivel, "departamento")) "^[0-9]{2}([0-9]{2})?$" else sprintf("^[0-9]{%d}$", digitos)
+    if (!grepl(patron, ubigeo)) {
       .tablero_falla("E_TABLERO_INVALIDO",
         sprintf("El ubigeo del área '%s' debe tener %d dígitos para el nivel %s.", par$codigo, digitos, nivel),
         codigo = par$codigo, ubigeo = ubigeo, nivel = nivel)

@@ -116,6 +116,22 @@ export function zonaDensa(diminutas: readonly Caja[], unidad: number): Caja[] {
 }
 
 /**
+ * Lado mayor en pantalla por debajo del cual una pieza de un departamento partido pide el recuadro. Más alto que
+ * `LEGIBLE_PX`: Lima Metropolitana en el mapa del Perú mide unos 18 px y se señala, pero no se ve su forma junto al resto
+ * de Lima y el Callao.
+ */
+export const PIEZA_LEGIBLE_PX = 48;
+
+/**
+ * Piezas de un departamento partido (Lima Metropolitana y el resto de Lima) que van siempre al recuadro cuando alguna se
+ * ve chica en el mapa: `piezas` son las áreas con `parteDe`, con su caja. Vacío si todas se ven grandes (un mapa de Lima
+ * sola).
+ */
+export function piezasAlRecuadro<T extends { caja: Caja }>(piezas: readonly T[], unidad: number, legible = PIEZA_LEGIBLE_PX): T[] {
+  return areasDiminutas(piezas, unidad, legible).length ? [...piezas] : [];
+}
+
+/**
  * El recuadro de ampliación: la zona que reúne las áreas diminutas, agrandada hasta que la más chica llegue al blanco
  * (sin pasar del 46 % del ancho ni de la mitad del alto del lienzo), en la esquina que menos áreas del estudio tapa.
  * Hace falta una zona densa: al menos dos áreas diminutas cerca una de otra.
@@ -134,13 +150,30 @@ export function recuadroDeAmpliacion(
   reservado: "izquierda" | "derecha" | null = null,
   reservadoPx: number | null = null,
   enEsquina = false,
+  piezas: readonly Caja[] = [],
 ): (Recuadro & { lateral: { lado: "izquierda" | "derecha"; px: number } | null; tapa?: number }) | null {
-  if (!diminutas.length) return null;
+  if (!diminutas.length && !piezas.length) return null;
   const u = Math.max(1e-9, unidad);
-  const densa = zonaDensa(diminutas, u);
-  // Una sola área diminuta (el Callao en un mapa del país) no hace una zona densa: lleva su blanco de 24 px y su rótulo,
-  // y un recuadro que solo la agranda a ella no aclara nada.
-  if (densa.length < 2) return null;
+  let densa: Caja[];
+  let chicas: Caja[];
+  if (piezas.length) {
+    // Un departamento partido va entero al recuadro, con las diminutas pegadas a él (el Callao junto a Lima); las demás
+    // quedan en el mapa con su blanco.
+    const radio = 12 * u;
+    const x0 = Math.min(...piezas.map((c) => c.x0)) - radio;
+    const y0 = Math.min(...piezas.map((c) => c.y0)) - radio;
+    const x1 = Math.max(...piezas.map((c) => c.x1)) + radio;
+    const y1 = Math.max(...piezas.map((c) => c.y1)) + radio;
+    const cerca = diminutas.filter((c) => (c.x0 + c.x1) / 2 >= x0 && (c.x0 + c.x1) / 2 <= x1 && (c.y0 + c.y1) / 2 >= y0 && (c.y0 + c.y1) / 2 <= y1);
+    densa = [...piezas, ...cerca];
+    chicas = cerca.length ? cerca : [...piezas];
+  } else {
+    densa = zonaDensa(diminutas, u);
+    chicas = densa;
+    // Una sola área diminuta (el Callao en un mapa del país) no hace una zona densa: lleva su blanco de 24 px y su
+    // rótulo, y un recuadro que solo la agranda a ella no aclara nada.
+    if (densa.length < 2) return null;
+  }
   const z0: Caja = {
     x0: Math.min(...densa.map((c) => c.x0)),
     y0: Math.min(...densa.map((c) => c.y0)),
@@ -155,7 +188,7 @@ export function recuadroDeAmpliacion(
   const h0 = Math.max(alto(z0) + 16 * u, minimo * 0.8);
   const zona: Caja = { x0: cx - w0 / 2, y0: cy - h0 / 2, x1: cx + w0 / 2, y1: cy + h0 / 2 };
   // La ampliación que lleva la más chica al blanco, acotada por el lugar que hay.
-  const menor = Math.min(...densa.map((c) => Math.max(ancho(c), alto(c))));
+  const menor = Math.min(...chicas.map((c) => Math.max(ancho(c), alto(c))));
   const pedido = (BLANCO_PX * u) / Math.max(1e-9, menor);
   const m = 8 * u;
   const altoUtil = lienzo.h - franja - 2 * m;

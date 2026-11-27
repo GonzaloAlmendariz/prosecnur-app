@@ -147,7 +147,7 @@ describe("áreas fuera del mapa", () => {
 });
 
 describe("rótulos sobre el mapa", () => {
-  it("la primera de la lista siempre lleva rótulo, aunque no quepa sin pisar otra área", () => {
+  it("la primera de la lista no deja una placa fija encima de otras áreas: sin lugar libre, queda con su número", () => {
     // La primera, chica y rodeada de otras áreas del estudio que llenan el lienzo.
     const formas = new Map<string, number[][]>([
       ["a", [[290, 220, 310, 220, 310, 240, 290, 240]]],
@@ -157,11 +157,15 @@ describe("rótulos sobre el mapa", () => {
       ["e", [[311, 220, 600, 220, 600, 240, 311, 240]]],
     ]);
     const ancla = (clave: string, obligado: boolean): AnclaDeRotulo => ({ clave, numero: 1, centro: { x: 300, y: 230 }, caja: { x0: 290, y0: 220, x1: 310, y1: 240 }, nombre: "Pueblo Libre", texto: `12.7${E}%`, obligado });
-    // Sin la marca de la primera, queda sin rótulo (con su número, que el mapa no dibuja: la lista lo trae).
+    // Con la marca de la primera o sin ella, queda con su número (que el mapa no dibuja: la lista lo trae). Antes iba
+    // forzado encima de las vecinas, con fondo, y tapaba el mapa (Lima Metropolitana, ítem 23 del tablero).
     expect(ubicarRotulos([ancla("a", false)], 600, 600, 450, [], false, formas).get("a")?.numero).toBe(1);
-    const ubicado = ubicarRotulos([ancla("a", true)], 600, 600, 450, [], false, formas).get("a");
-    expect(ubicado?.numero).toBeNull();
-    expect(ubicado?.forzado).toBe(true);
+    expect(ubicarRotulos([ancla("a", true)], 600, 600, 450, [], false, formas).get("a")?.numero).toBe(1);
+    // Con mar alrededor, la primera sí lleva rótulo, fuera de las demás áreas.
+    const conMar = new Map<string, number[][]>([["a", [[290, 220, 310, 220, 310, 240, 290, 240]]], ["b", [[0, 0, 600, 0, 600, 150, 0, 150]]]]);
+    const libre = ubicarRotulos([ancla("a", true)], 600, 600, 450, [], false, conMar).get("a");
+    expect(libre?.numero).toBeNull();
+    expect((libre?.y ?? 0) > 150).toBe(true);
   });
 });
 

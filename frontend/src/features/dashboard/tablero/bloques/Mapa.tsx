@@ -53,7 +53,7 @@ import { EstadoError, EstadoPorCompletar, EstadoVacio } from "./estados";
 import { TablaEquivalente } from "./Tabla";
 import { useReordenFilas } from "./animacion/useReordenFilas";
 import { claseDe, colorDeTono, esBasePequena, ordenDeLaLista, PRIMERAS_DEL_MAPA, umbralDeBasePequena, type ClaseDelMapa } from "./mapaClases";
-import { areasDiminutas, anchoDelDibujo, BLANCO_PX, dentroDeLaZona, enElRecuadro, FILA_COMPACTA_PX, FILA_MINIMA_PX, filasQueCaben, LISTA_COMPACTA_PX, LISTA_MINIMA_PX, listaAlLado, OTRAS_PX, razonDeLaVista, recuadroDeAmpliacion, SEPARACION_PX, TAPA_MAXIMA, type Caja, type Recuadro } from "./mapaEncuadre";
+import { areasDiminutas, anchoDelDibujo, piezasAlRecuadro, BLANCO_PX, dentroDeLaZona, enElRecuadro, FILA_COMPACTA_PX, FILA_MINIMA_PX, filasQueCaben, LISTA_COMPACTA_PX, LISTA_MINIMA_PX, listaAlLado, OTRAS_PX, razonDeLaVista, recuadroDeAmpliacion, SEPARACION_PX, TAPA_MAXIMA, type Caja, type Recuadro } from "./mapaEncuadre";
 import { clasesDelTerritorio, hayContexto, Leyenda, notaSinArea, rotuloDeLaMedida, sinEscalaDeColor, textoDelArea } from "./MapaLeyenda";
 import { RecuadroDelMapa } from "./MapaRecuadro";
 import { MapaZonas } from "./MapaZonas";
@@ -223,7 +223,15 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
       return x && c && x.estado !== "sin_casos" && valorDelArea(x, medida, t) !== null ? [{ ubigeo: a.ubigeo, caja: c }] : [];
     });
     const diminutas = areasDiminutas(conCasos, unidad);
-    if (!diminutas.length) return null;
+    // Un departamento partido (Lima Metropolitana y el resto de Lima) va entero al recuadro si alguna pieza no se lee.
+    const piezas = piezasAlRecuadro(
+      estudio.flatMap((a) => {
+        const c = cajasDelEstudio.get(a.ubigeo);
+        return a.parteDe && c ? [{ ubigeo: a.ubigeo, caja: c }] : [];
+      }),
+      unidad,
+    );
+    if (!diminutas.length && !piezas.length) return null;
     // Qué parte de una caja tapan las áreas del estudio, con sus contornos (sin zoom): el mar y el contexto quedan libres.
     const contornos = estudio.map((a) => ({ c: cajasDelEstudio.get(a.ubigeo), anillos: a.anillos.map((r) => r.flatMap((v, i) => (i % 2 ? [p.y(v)] : [p.x(v)]))) }));
     const tapa = (c: Caja) => {
@@ -238,7 +246,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
       }
       return dentro / (n * n);
     };
-    return recuadroDeAmpliacion(diminutas.map((d) => d.caja), tapa, { w: W, h: H }, franja, unidad, abierto?.lado ?? null, abierto?.px ?? null, enEsquina);
+    return recuadroDeAmpliacion(diminutas.map((d) => d.caja), tapa, { w: W, h: H }, franja, unidad, abierto?.lado ?? null, abierto?.px ?? null, enEsquina, piezas.map((d) => d.caja));
   }, [burbujas, caja.w, estudio, cajasDelEstudio, porUbigeo, medida, t, unidad, H, franja, abierto?.lado, abierto?.px, enEsquina]);
   const pideLado = recuadroCalculado?.lateral ?? null;
   // Sin lugar libre, un recuadro que taparía más de lo que aclara no se dibuja: quedan los blancos y la lista.
@@ -429,7 +437,9 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   // área si caben o a un lado; la primera siempre. En una lámina, ninguno: la lista basta y los rótulos se montaban.
   const rotulables = quieto
     ? []
-    : lista.slice(0, PRIMERAS_DEL_MAPA).filter((x) => {
+    : // Las piezas de un departamento partido que el recuadro amplía (Lima Metropolitana, Lima provincias) llevan rótulo
+      // aunque no estén entre las primeras: el recuadro existe para verlas con su cifra.
+      lista.filter((x, i) => i < PRIMERAS_DEL_MAPA || (!!recuadro && !!geo.areas.find((a) => a.ubigeo === x.ubigeo)?.parteDe && enRecuadro(x.ubigeo))).filter((x) => {
         const v = valorDelArea(x, medida, t);
         return v !== null && v > 0 && !esBasePequena(x, medida, t, insuficiente) && !sinCifra;
       });
@@ -462,7 +472,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   );
   const rotulos = rotulables.flatMap((x) => {
     const o = ubicados.get(x.ubigeo);
-    return o && o.numero === null ? [{ x, q: { x: o.x, y: o.y }, forzado: o.forzado === true }] : [];
+    return o && o.numero === null ? [{ x, q: { x: o.x, y: o.y } }] : [];
   });
   const cajaDelRotuloEn = (o: (typeof rotulos)[number]): CajaDelLienzo => {
     const { ancho, alto } = cajaDeRotulo(nombreDelArea(o.x), cifraDe(o.x), caja.w, W);
@@ -526,7 +536,10 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   // El alto que la lista cerrada pide debajo del dibujo; desplegada, se desplaza en ese mismo alto.
   const altoDeLaListaDebajo = alLado ? 0 : Math.ceil(cerrada / columnasDebajo) * FILA_MINIMA_PX + (lista.length > cerrada ? OTRAS_PX : 0) + 12;
   // El dibujo toma el ancho que el territorio ocupa con el alto de su fila, más lo que pida el recuadro.
-  const listaMinima = modoLado === "compacta" ? LISTA_COMPACTA_PX : LISTA_MINIMA_PX;
+  // Con un departamento partido (Lima Metropolitana y el resto de Lima) el recuadro hace falta para verlas: la lista
+  // cede ancho hasta su forma compacta para dejarle el lado.
+  const conPiezas = !!recuadroCalculado && estudio.some((a) => a.parteDe);
+  const listaMinima = modoLado === "compacta" || conPiezas ? LISTA_COMPACTA_PX : LISTA_MINIMA_PX;
   const anchoDibujo = alLado ? anchoDelDibujo(medidas.alto, FRANJA_PX, medidas.ancho, razon, abierto?.px ?? 0, listaMinima) : 0;
   // El recuadro pide un lado: se lo abre si sobra ancho junto al dibujo (al menos 140 px, sin pasar de un tercio del
   // mapa); si no, va en la esquina que menos tapa. Sin recuadro, todo vuelve a su lugar.
@@ -744,7 +757,7 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
           </svg>
           <div className="tb-mapa-rotulos" aria-hidden="true" data-qa-geometry-group="mapa-rotulos" data-qa-geometry-contract="intrinsic">
             {rotulos.map((o) => (
-              <span key={o.x.ubigeo} className={`tb-mapa-rot${dentroDeSuArea(o) || o.forzado ? " is-sobre-area" : ""}`} data-ancla={o.x.codigo} style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
+              <span key={o.x.ubigeo} className={`tb-mapa-rot${dentroDeSuArea(o) ? " is-sobre-area" : ""}`} data-ancla={o.x.codigo} style={{ left: pct(o.q.x), top: pctY(o.q.y) }}>
                 <b>{nombreDelArea(o.x)}</b>
                 {sinCifra ? null : <small>{cifraDe(o.x)}</small>}
               </span>

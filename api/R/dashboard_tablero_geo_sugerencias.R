@@ -14,8 +14,9 @@
 # Reglas:
 #   - Se compara sin tildes, sin mayúsculas, sin signos y con los espacios juntos.
 #   - Departamento: el nombre del INEI y "Provincia Constitucional del Callao" (07).
-#     "Lima Metropolitana" y "Lima provincias" no se proponen: la cartografía de
-#     departamentos tiene una sola Lima (15) y no las distingue.
+#     "Lima Metropolitana" (o "Provincia de Lima") va a la provincia de Lima (1501) y
+#     "Lima provincias" al departamento (15): el mapa por departamento parte Lima en
+#     esas dos áreas (dashboard_tablero_geo_recorte.R).
 #   - Un nombre que el catálogo repite (Miraflores está en Lima, Arequipa, Huánuco y
 #     Yauyos) se propone solo si las demás opciones de la lista lo ubican: entre los
 #     candidatos queda uno solo en la provincia, o si no en el departamento, de las
@@ -23,8 +24,12 @@
 #   - Lo que no es un área ("En el extranjero", "Otro") no se parece a ningún nombre y
 #     queda sin propuesta.
 
-# Sinónimos de un departamento que la cartografía sí distingue (nombre normalizado -> ubigeo).
-.TABLERO_GEO_SINONIMOS_DEPARTAMENTO <- c("provincia constitucional del callao" = "07")
+# Sinónimos de un departamento que la cartografía sí distingue (nombre normalizado -> ubigeo). Un ubigeo de 4
+# dígitos es una provincia que el mapa por departamento recorta de su departamento.
+.TABLERO_GEO_SINONIMOS_DEPARTAMENTO <- c("provincia constitucional del callao" = "07",
+                                         "lima metropolitana" = "1501", "provincia de lima" = "1501",
+                                         "lima provincias" = "15", "lima provincia" = "15", "provincias de lima" = "15")
+.TABLERO_GEO_NOMBRES_PROVINCIA_EN_DEPARTAMENTO <- c("1501" = "LIMA METROPOLITANA")
 
 #' Nombre de lugar comparable: sin tildes, en minúsculas, sin signos y con un espacio entre palabras
 #' @keywords internal
@@ -61,7 +66,11 @@
   }
   if (identical(nivel, "departamento")) {
     sin <- .TABLERO_GEO_SINONIMOS_DEPARTAMENTO
-    extra <- t[match(unname(sin), t$ubigeo), c("ubigeo", "nombre", "provincia", "departamento")]
+    extra <- t[match(substr(unname(sin), 1L, 2L), t$ubigeo), c("ubigeo", "nombre", "provincia", "departamento")]
+    extra$ubigeo <- unname(sin)
+    prov <- nchar(extra$ubigeo) == 4L
+    extra$nombre[prov] <- unname(.TABLERO_GEO_NOMBRES_PROVINCIA_EN_DEPARTAMENTO[extra$ubigeo[prov]])
+    extra$provincia[prov] <- extra$ubigeo[prov]
     extra$clave <- names(sin)
     t <- rbind(t, extra)
   }

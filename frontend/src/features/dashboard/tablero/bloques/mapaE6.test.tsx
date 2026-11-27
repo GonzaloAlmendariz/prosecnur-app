@@ -199,10 +199,10 @@ describe("mapa de resultado en el modo de partida", () => {
 });
 
 describe("rótulos que chocan", () => {
-  it("la primera de la lista lleva rótulo aunque no quepa sin pisar a otra; las demás, si caben; ninguna lleva número", () => {
-    // San Martín de Porres encima de Ate: ningún rótulo cabe dentro sin tapar el área vecina; el de Ate, más corto,
-    // cabe a un lado y el de San Martín de Porres no cabe en ningún lado. Como es la primera de la lista, va igual, con
-    // fondo, en el lugar más cercano que no pisa otro rótulo (tercera pasada, 2026-11-25).
+  it("la primera de la lista busca lugar más lejos, fuera de las áreas y sin placa encima del mapa; ninguna lleva número", () => {
+    // San Martín de Porres encima de Ate: ningún rótulo cabe dentro sin tapar el área vecina. La primera busca lugar más
+    // lejos, con su guía, fuera de las áreas; ya no va forzada con fondo encima de las vecinas, que tapaba el mapa (ítem
+    // 23 del tablero, 2026-11-27).
     const ate = geo.areas.find((a) => a.codigo === "ate");
     const juntos: GeoDelTablero = { ...geo, areas: geo.areas.map((a) => (a.codigo === "smp" && ate ? { ...a, centro: ate.centro, anillos: ate.anillos } : a)) };
     const r = mapa([
@@ -211,7 +211,7 @@ describe("rótulos que chocan", () => {
     ]);
     pintar(Mapa, bMapa, r, ctx({ geo: juntos }));
     expect([...host.querySelectorAll(".tb-mapa-rot")].map((x) => x.textContent)).toEqual([`San Martín de Porres61.7${E}%`, `Ate (Vitarte)52.4${E}%`]);
-    expect(host.querySelector('.tb-mapa-rot[data-ancla="smp"]')?.classList.contains("is-sobre-area")).toBe(true);
+    expect(host.querySelector('.tb-mapa-rot[data-ancla="smp"]')?.classList.contains("is-sobre-area")).toBe(false);
     expect(host.querySelector(".tb-mapa-numero")).toBeNull();
     expect(host.querySelector(".tb-mapa-numeros")?.textContent).toBe(`1San Martín de Porres61.7${E}%2Ate (Vitarte)52.4${E}%`);
   });

@@ -3,8 +3,8 @@
 # Lo que fija este archivo:
 #   1. Una opción cuyo rótulo es el nombre de un área del catálogo del INEI en el nivel
 #      del mapa recibe la propuesta de su ubigeo, sin tildes ni mayúsculas.
-#   2. Lo que la cartografía no distingue ("Lima Metropolitana", "Lima provincias") y lo
-#      que no es un área ("En el extranjero") queda sin propuesta.
+#   2. Por departamento, "Lima Metropolitana" propone la provincia de Lima (1501) y "Lima
+#      provincias" el departamento (15); lo que no es un área ("En el extranjero") queda sin propuesta.
 #   3. Un nombre repetido en el catálogo solo se propone si el resto de la lista lo ubica.
 #   4. `GET /geo` trae las propuestas en `territorio.sugeridas` y, cuando ninguna opción
 #      tiene código todavía, en el detalle del 409.
@@ -27,12 +27,13 @@ test_that("por departamento: el nombre de cada departamento propone su ubigeo de
                    c("17", "22", "25", "13", "21"))
 })
 
-test_that("lo que la cartografía no distingue y lo que no es un área quedan sin propuesta", {
+test_that("Lima Metropolitana y Lima provincias se proponen aparte; lo que no es un área queda sin propuesta", {
   s <- .tsug(list("Lima", "Lima Metropolitana", "Lima provincias", "Provincia Constitucional del Callao",
                   "En el extranjero", "Otro"), "departamento")
-  # La cartografía de departamentos tiene una sola Lima (15): partirla no se propone.
-  expect_identical(names(s), c("Lima", "Provincia Constitucional del Callao"))
-  expect_identical(unname(s), c("15", "07"))
+  # Lima Metropolitana es la provincia de Lima (1501), que el mapa por departamento recorta del 15; Lima provincias es
+  # el resto del departamento (15).
+  expect_identical(names(s), c("Lima", "Lima Metropolitana", "Lima provincias", "Provincia Constitucional del Callao"))
+  expect_identical(unname(s), c("15", "1501", "15", "07"))
 })
 
 test_that("por provincia y por distrito: un nombre único se propone; uno repetido, solo si la lista lo ubica", {

@@ -108,6 +108,8 @@ TABLERO_PAQUETE_CLAVES <- c(
   # territorio de los mapas (dashboard_tablero_geo.R): resultado de un mapa y recursos/geo.json
   "cifra", "areas", "ubigeo", "base_pequena", "centro", "sin_area", "motivo", "procedencia", "fuente", "licencia",
   "vista", "estudio", "contorno", "anillos", "emparejadas", "geo",
+  # provincia recortada de su departamento en un mapa por departamento (dashboard_tablero_geo_recorte.R)
+  "parte_de",
   # orden de la lista y cuentas del territorio de un mapa; las opciones de cada área van en
   # `opciones` y, en recursos/geo.json, en `codigos` (dashboard_tablero_geo_areas.R)
   "orden", "cuentas", "opciones_en_mapa", "opciones_fuera", "areas_territorio", "areas_dibujadas",
