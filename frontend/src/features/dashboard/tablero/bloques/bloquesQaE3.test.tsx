@@ -100,10 +100,11 @@ describe("G1b: sin filtro, una opción oculta tiene menos casos que cualquier vi
 });
 
 describe("G3: notas al pie con rótulo corto y categoría, sin signos encadenados", () => {
-  it("el filtro fijo del bloque se nombra 'Sexo, Hombre'", () => {
+  it("el filtro fijo del bloque se nombra 'Sexo: Hombre'", () => {
     const b = bloqueDePrueba("barras", { variables: ["A7"], filtro: { variable: "E2_sex", codigo: "1" } }, { enunciados: { E2_sex: "¿Cuál es su sexo?" } });
     pintar(Barras, b, res({ variables: ["A7"], corte: [{ variable: "E2_sex", codigo: "1" }], base: 642, celdas: [celda("1", "Sí", 0.5, 321, "publicable", 642), celda("2", "No", 0.5, 321, "publicable", 642)] }));
-    expect(pie()).toContain("Filtro fijo: Sexo, Hombre.");
+    expect(pie()).toContain("Sexo: Hombre.");
+    expect(pie()).not.toContain("Filtro fijo");
     expect(pie()).not.toMatch(/\?[.:]/);
   });
 

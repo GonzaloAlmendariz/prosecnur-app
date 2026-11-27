@@ -8,6 +8,7 @@ import {
   coloresDeLista,
   conPaletaDelCatalogo,
   esListaDeFrecuencia,
+  esListaDeNivelEducativo,
   listasDeLaFuente,
   muestrasDePaleta,
   paletaVigente,
@@ -62,5 +63,24 @@ describe("paleta de partida de una frecuencia", () => {
     expect(Object.values(p.escala_frecuencia)).toEqual(muestrasDePaleta("azules", 6).map((c) => c.hex));
     expect(p.otra).toEqual({ "1": "#000000" });
     expect(paletaVigente(p, lista)).toBe("azules");
+  });
+});
+
+describe("paleta de partida de un nivel educativo (ítem 20 del checklist del tablero, 2026-11-27)", () => {
+  const EDUCACION = ["Sin estudios", "Primaria incompleta", "Primaria completa", "Secundaria incompleta", "Secundaria completa", "Superior técnica incompleta", "Superior técnica completa", "Superior universitaria incompleta", "Superior universitaria completa", "Posgrado"];
+  it("un nivel educativo parte de la secuencial, lo marque o no el motor como escala, y un color guardado se respeta", () => {
+    expect(esListaDeNivelEducativo(opciones(EDUCACION))).toBe(true);
+    expect(esListaDeNivelEducativo(opciones(["Mi madre", "Mi padre", "Otra persona"]))).toBe(false);
+    expect(esListaDeNivelEducativo(opciones(ACUERDO))).toBe(false);
+    const fuente = { variables: [variable("F3", "nivel_edu", EDUCACION, false), variable("F4", "nivel_edu_esc", EDUCACION, true)] };
+    const [sinMarca, conMarca] = listasDeLaFuente(fuente, { confirmadas: [], descartadas: [] });
+    for (const l of [sinMarca, conMarca]) {
+      expect(l.ordinal).toBe(true);
+      const hex = Object.values(coloresDeLista({}, l.lista, l.opciones, l.escala, l.ordinal)).map((c) => c.hex);
+      expect(hex).toEqual(muestrasDePaleta("secuencial", EDUCACION.length).map((c) => c.hex));
+    }
+    // Con seis niveles y la marca de escala del motor, tampoco la divergente: no tiene polos.
+    expect(tipoDePartida(true, 6, true)).toBe("secuencial");
+    expect(coloresDeLista({ nivel_edu: { "1": "#000000" } }, "nivel_edu", sinMarca.opciones, false, true)["1"].hex.toLowerCase()).toBe("#000000");
   });
 });

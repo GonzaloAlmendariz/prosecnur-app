@@ -942,7 +942,8 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-cabeza { flex: none; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-bottom: 8px; min-width: 0; }
 .tb-mapa-cabeza > .tb-mapa-medida { margin-bottom: 0; }
 /* La leyenda pasa a otra línea entera antes que salir del bloque. */
-.tb-mapa-cabeza > .tb-mapa-leyenda { flex: 1 1 auto; min-width: 0; }
+/* Centrada, como las leyendas de los demás bloques (`leyendaPareja.ts`): en su propia línea, bajo el selector de medida. */
+.tb-mapa-cabeza > .tb-mapa-leyenda { flex: 1 1 100%; min-width: 0; justify-content: center; }
 .tb-mapa {
   /* Toma el alto que le sobre al cuerpo antes que los separadores que centran: el mapa llena su caja. */
   flex: 100 1 auto;
@@ -1060,9 +1061,9 @@ polyline.tb-radar-serie { fill: none; }
    ordenamiento y llena el ancho que el dibujo no usa. */
 @container tbmapalado (min-width: 420px) {
   .tb-mapa[data-lado="si"] .tb-mapa-numeros > li { grid-template-columns: 22px 10px minmax(7em, 15em) minmax(40px, 1fr) minmax(6.5em, auto); }
-  .tb-mapa[data-lado="si"] .tb-mapa-numeros > li > .tb-mapa-barra { display: block; height: 8px; border-radius: 4px; background: var(--tb-pista); overflow: hidden; }
+  .tb-mapa[data-lado="si"] .tb-mapa-numeros > li > .tb-mapa-barra { display: block; height: 8px; border-left: 1px solid var(--tb-borde-fuerte); overflow: hidden; }
   .tb-mapa[data-lado="si"] .tb-mapa-numeros > li > .tb-mapa-barra.is-trama { visibility: hidden; }
-  .tb-mapa[data-lado="si"] .tb-mapa-numeros > li > .tb-mapa-barra > s { display: block; height: 100%; border-radius: 4px; background: var(--tb-mapa-tono, var(--tb-seq-4, var(--pulso-data-seq-4))); }
+  .tb-mapa[data-lado="si"] .tb-mapa-numeros > li > .tb-mapa-barra > s { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--tb-mapa-tono, var(--tb-seq-4, var(--pulso-tablero-seq-4))); }
 }
 .tb-mapa-numeros > li[tabindex]:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
 .tb-mapa-numeros > li.is-resaltado { background: var(--tb-acento-suave); }
@@ -1161,15 +1162,19 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
   --tb-paso-min: calc((var(--tb-alto-min, 276px) - 112px) / var(--tb-filas, 6));
   --tb-barra-rot-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso-min) * 0.3), 16px);
   --tb-barra-cifra-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso) * 0.36), 18px);
-  --tb-ritmo-tope: 88px;
+  /* Paso de una fila de barras, el mismo en todos los bloques: con pocas filas en una caja alta, las filas no se
+     separan hasta el tope de antes (88 px), van arriba con su paso y el sobrante queda abajo (ítem 20 del checklist). */
+  --tb-ritmo-tope: 52px;
   grid-auto-rows: minmax(min-content, 1fr);
   align-content: stretch;
 }
+/* Las barras se leen desde arriba: sin el separador de arriba, el de abajo toma el sobrante. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo:has(.tb-barras)::before { content: none; }
 @container tbcuerpo (max-width: 380px) {
   /* Bloque angosto: rótulo y cifra comparten la línea de arriba; la letra crece menos para que entren las palabras. */
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras {
     --tb-barra-grosor-max: 16px;
-    --tb-ritmo-tope: 96px;
+    --tb-ritmo-tope: 72px;
     --tb-barra-rot-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso-min) * 0.24), 14px);
     --tb-barra-cifra-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso) * 0.3), 16px);
   }

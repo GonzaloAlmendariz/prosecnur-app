@@ -38,6 +38,7 @@ import { desenvolver, esNulo, normalizarEstadoDelPaquete, normalizarIndiceDelPaq
 import type { CategoriasDeComparar, ComparacionPublicada, OrigenDeEscenas, PropiosLeidos, ViaPublicada } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
 import type { TarjetaDibujable } from "../features/dashboard/tablero/modelo/tarjetaDeDiferencias";
 import { normalizarTarjetaPublicada } from "../features/dashboard/tablero/modelo/tarjetaGuardada";
+import { esListaOrdinalSinPolos } from "../features/dashboard/tablero/modelo/paletas";
 import type { Filtro, IndiceDelPaquete, Pagina, RecursoDelPaquete, Resultado, ResultadosPorBloque, Tablero } from "../features/dashboard/tablero/modelo/tipos";
 import { estudioDelIndice, type EstudioDelPaquete } from "./estudioDelPaquete";
 import { esPaqueteAnteriorALaTanda8, soltarReferenciasAusentes } from "./recorridosDelVisor";
@@ -309,6 +310,8 @@ export function listasDelPaquete(paquete: PaqueteAbierto): Record<string, Listas
     (out[base] ??= {})[l.variable] = {
       lista: l.lista,
       escala: l.escala,
+      // Una frecuencia o un nivel educativo parte de la secuencial también en el visor (ítem 20 del checklist).
+      ...(esListaOrdinalSinPolos(l.opciones, l.escala) ? { ordinal: true } : {}),
       opciones: l.opciones.map((o) => o.codigo),
       ...(fuera.length ? { noSustantivas: fuera } : {}),
     };

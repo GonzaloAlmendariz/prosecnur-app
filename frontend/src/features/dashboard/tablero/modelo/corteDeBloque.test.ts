@@ -61,7 +61,7 @@ describe("qué filtro pide cada bloque", () => {
     // El del lector sobre la misma variable que el fijo de la página no cuenta dos veces; Sexo queda fuera por el tope.
     expect(c.ignorados).toEqual([{ ...sexo, causa: "tope" }]);
     expect(notaDeFiltros(c, rotulo)).toBe(
-      "Filtro fijo: Ciclo. Filtro fijo: Nivel educativo. No responde al filtro Sexo: admite hasta dos preguntas",
+      "Filtrado por Ciclo. Filtrado por Nivel educativo. No responde al filtro Sexo: admite hasta dos preguntas",
     );
   });
 
@@ -109,8 +109,9 @@ describe("la nota de filtros nunca muestra el nombre interno (QA E3)", () => {
   it("sin rótulo del documento no nombra la pregunta", () => {
     const b = { id: "b", tipo: "barras" as const, posicion: { col: 0, fila: 0, ancho: 4, alto: 4 }, consulta: { medida: "frecuencia" as const, variables: ["A7"], cruce: null, cortes: true, filtro: { variable: "E2_sex", codigo: "2" }, items: [], comparar_total: false, base_datos: null }, aspecto: {}, interaccion: {}, animacion: {} };
     const nota = notaDeFiltros(corteDelBloque(b, null, []), () => null);
-    expect(nota).toBe("Filtro fijo del bloque");
-    expect(nota).not.toContain("E2_sex");
+    // Sin rótulo de la categoría no hay nota: "Filtro fijo del bloque" era jerga.
+    expect(nota).toBeNull();
+    expect(notaDeFiltros(corteDelBloque(b, null, []), () => null, () => "Mujer")).toBe("Mujer");
   });
 });
 
@@ -118,7 +119,7 @@ describe("la nota del filtro fijo nombra pregunta y categoría (QA E3, G3)", () 
   it("rótulo corto y categoría, sin signos encadenados", () => {
     const b = { id: "b", tipo: "barras" as const, posicion: { col: 0, fila: 0, ancho: 4, alto: 4 }, consulta: { medida: "frecuencia" as const, variables: ["A7"], cruce: null, cortes: true, filtro: { variable: "E2_sex", codigo: "1" }, items: [], comparar_total: false, base_datos: null }, aspecto: {}, interaccion: {}, animacion: {} };
     const nota = notaDeFiltros(corteDelBloque(b, null, []), () => "Sexo", (_v, c) => (c === "1" ? "Hombre" : null));
-    expect(nota).toBe("Filtro fijo: Sexo, Hombre");
+    expect(nota).toBe("Sexo: Hombre");
     expect(nota).not.toMatch(/[?¿]/);
   });
 });

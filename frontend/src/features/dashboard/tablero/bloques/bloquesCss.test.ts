@@ -42,6 +42,20 @@ describe("hoja de los bloques", () => {
     );
   });
 
+  it("pocas barras en una caja alta van arriba con su paso y el sobrante queda abajo (ítem 20, 2026-11-27)", () => {
+    expect(hoja).toMatch(/\.tb-barras \{[^}]*--tb-ritmo-tope:\s*52px;/);
+    expect(hoja).not.toMatch(/--tb-ritmo-tope:\s*88px/);
+    expect(hoja).toMatch(/\.tb-bloque-cuerpo:has\(\.tb-barras\)::before \{ content: none; \}/);
+  });
+
+  it("el mapa: leyenda centrada y ranking sin pista, en la rampa del tablero (ítem 20, 2026-11-27)", () => {
+    expect(regla(".tb-mapa-cabeza > .tb-mapa-leyenda")).toMatch(/justify-content:\s*center/);
+    const barra = hoja.match(/\.tb-mapa\[data-lado="si"\] \.tb-mapa-numeros > li > \.tb-mapa-barra \{([^}]*)\}/)?.[1] ?? "";
+    expect(barra).not.toMatch(/background/);
+    expect(barra).toMatch(/border-left:\s*1px solid var\(--tb-borde-fuerte\)/);
+    expect(hoja).not.toMatch(/tb-mapa-tono, var\(--tb-seq-4, var\(--pulso-data-seq/);
+  });
+
   it("no parte palabras con guion en bloques estrechos (QA E2, m7)", () => {
     expect(hoja).not.toMatch(/hyphens:\s*auto/);
     expect(regla(".tb-barra-rot")).toMatch(/hyphens:\s*manual/);

@@ -35,14 +35,18 @@ import type { Escalas, FuenteDelTablero, OpcionDeVariable, PaletasDeBase } from 
 
 export type ColorDeDatos = { token: string; hex: string; nombre: string };
 
-/** Secuencia de datos, de claro a oscuro (`--pulso-data-seq-*`). */
+/**
+ * Secuencia de claro a oscuro: la del tablero (`--pulso-tablero-seq-*`, manual de estética, 3), que termina en el azul
+ * de la marca. El primer escalón no se usa como color de partida (se salta, ver `muestrasDePaleta`); la celeste de
+ * datos quedó fuera porque su paso claro se perdía sobre el blanco (ítem 20 del checklist del tablero).
+ */
 export const SECUENCIA: readonly ColorDeDatos[] = [
   { token: "--pulso-data-seq-0", hex: "#dbe8ff", nombre: "Azul 1" },
-  { token: "--pulso-data-seq-1", hex: "#aac4fb", nombre: "Azul 2" },
-  { token: "--pulso-data-seq-2", hex: "#7aa2f8", nombre: "Azul 3" },
-  { token: "--pulso-data-seq-3", hex: "#4f7ce7", nombre: "Azul 4" },
-  { token: "--pulso-data-seq-4", hex: "#2457d6", nombre: "Azul 5" },
-  { token: "--pulso-data-seq-5", hex: "#002457", nombre: "Azul 6" },
+  { token: "--pulso-tablero-seq-1", hex: "#a3b3d3", nombre: "Azul 2" },
+  { token: "--pulso-tablero-seq-2", hex: "#7d95c4", nombre: "Azul 3" },
+  { token: "--pulso-tablero-seq-3", hex: "#5273ad", nombre: "Azul 4" },
+  { token: "--pulso-tablero-seq-4", hex: "#2d4f8e", nombre: "Azul 5" },
+  { token: "--pulso-tablero-seq-5", hex: "#081f5c", nombre: "Azul 6" },
 ];
 
 /** Divergente con centro tintado: ocres hacia el extremo bajo, azules hacia el alto (`--pulso-nse-*`). */
@@ -242,7 +246,8 @@ const PUNTOS_DE_ESCALA = { minimo: 3, maximo: 7 } as const;
  */
 export function tipoDePartida(esEscala: boolean, puntos?: number, ordinal = false): TipoDePaleta {
   const cabe = puntos === undefined || (puntos >= PUNTOS_DE_ESCALA.minimo && puntos <= PUNTOS_DE_ESCALA.maximo);
-  if (esEscala && cabe) return "escala";
+  // Un nivel educativo no tiene polos aunque el motor lo marque ordinal: va de menos a más, en la secuencial.
+  if (esEscala && cabe && !ordinal) return "escala";
   return ordinal && (puntos === undefined || puntos >= 2) ? "secuencial" : "tablero";
 }
 
@@ -260,6 +265,30 @@ export function esListaDeFrecuencia(opciones: readonly Pick<OpcionDeVariable, "e
   if (enRampa.length < 3) return false;
   const conFrecuencia = enRampa.filter((o) => DE_FRECUENCIA.test(o.etiqueta ?? "")).length;
   return conFrecuencia * 2 >= enRampa.length;
+}
+
+/** Rótulos de un nivel educativo: de "Sin estudios" a "Posgrado", pasando por primaria, secundaria y superior. */
+const DE_NIVEL_EDUCATIVO =
+  /\b(sin (estudios|nivel|instrucci[oó]n|escolaridad)|ninguno|inicial|primaria|secundaria|superior|t[eé]cnic[ao]s?|universitari[ao]s?|bachiller(ato)?|posgrado|postgrado|maestr[ií]a|doctorado|educaci[oó]n b[aá]sica)\b/i;
+const NIVEL_ESCOLAR = /\b(primaria|secundaria|superior)\b/i;
+
+/**
+ * ¿La lista es un nivel educativo? Va de menos a más estudios, sin polos. Lo dice el vocabulario: al menos la mitad
+ * de las opciones que ocupan un punto nombra un nivel y alguna nombra primaria, secundaria o superior.
+ */
+export function esListaDeNivelEducativo(opciones: readonly Pick<OpcionDeVariable, "etiqueta" | "no_sustantiva">[]): boolean {
+  const enRampa = opciones.filter((o) => o.no_sustantiva !== true);
+  if (enRampa.length < 3) return false;
+  const conNivel = enRampa.filter((o) => DE_NIVEL_EDUCATIVO.test(o.etiqueta ?? "")).length;
+  return conNivel * 2 >= enRampa.length && enRampa.some((o) => NIVEL_ESCOLAR.test(o.etiqueta ?? ""));
+}
+
+/**
+ * ¿La lista parte de la secuencial? Un nivel educativo siempre (no tiene polos aunque se marque escala); una frecuencia
+ * si no se pinta como escala. La usan el editor (`listasDeLaFuente`) y el visor publicado (`listasDelPaquete`).
+ */
+export function esListaOrdinalSinPolos(opciones: readonly Pick<OpcionDeVariable, "etiqueta" | "no_sustantiva">[], escala: boolean): boolean {
+  return esListaDeNivelEducativo(opciones) || (!escala && esListaDeFrecuencia(opciones));
 }
 
 /** Una opción de la lista para pintarla: su código y, si el motor lo dice, si queda fuera de la escala. */
@@ -342,7 +371,7 @@ export type ListaDeOpciones = {
    * y los extremos siguen pidiendo la confirmación.
    */
   escala: boolean;
-  /** Lista ordenada sin polos (una frecuencia, `esListaDeFrecuencia`) que no se pinta como escala: parte de la secuencial. */
+  /** Lista ordenada sin polos (una frecuencia o un nivel educativo) que no se pinta como escala: parte de la secuencial. */
   ordinal: boolean;
 };
 
@@ -358,7 +387,7 @@ export function listasDeLaFuente(fuente: Pick<FuenteDelTablero, "variables">, es
     if (ya) ya.preguntas.push(v.etiqueta);
     else {
       const escala = escalas.confirmadas.includes(v.lista) || (v.escala_detectada === true && !escalas.descartadas.includes(v.lista));
-      porLista.set(v.lista, { lista: v.lista, opciones: v.opciones, preguntas: [v.etiqueta], escala, ordinal: !escala && esListaDeFrecuencia(v.opciones) });
+      porLista.set(v.lista, { lista: v.lista, opciones: v.opciones, preguntas: [v.etiqueta], escala, ordinal: esListaOrdinalSinPolos(v.opciones, escala) });
     }
   }
   return [...porLista.values()];

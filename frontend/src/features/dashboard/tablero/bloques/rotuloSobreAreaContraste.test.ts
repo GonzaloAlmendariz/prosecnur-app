@@ -1,6 +1,6 @@
 /**
- * Contraste del rótulo escrito sobre un área del mapa. El área toma el tono de su clase, de `--pulso-data-seq-1`
- * a `--pulso-data-seq-5` (`mapaClases.ts`, desde el 2026-11-24); el rótulo lleva fondo de superficie al 90 %
+ * Contraste del rótulo escrito sobre un área del mapa. El área toma el tono de su clase, de `--pulso-tablero-seq-1`
+ * a `--pulso-tablero-seq-5` (`mapaClases.ts`, desde el 2026-11-24); el rótulo lleva fondo de superficie al 90 %
  * (`.tb-mapa-rot.is-sobre-area`). Su texto debe leerse con 4.5 a 1 sobre el tono más claro y el más saturado, en
  * el tema claro y en el oscuro (WCAG 1.4.3, texto normal).
  */
@@ -38,8 +38,8 @@ function contraste(a: Rgb, b: Rgb): number {
   return (x + 0.05) / (y + 0.05);
 }
 
-const CLASES = [1, 2, 3, 4, 5].map((i) => `--pulso-data-seq-${i}`);
-// Secuencia del tablero en el tema oscuro (`--tb-seq-N` de `tema.css`); en el claro no se define y queda la de datos.
+const CLASES = [1, 2, 3, 4, 5].map((i) => `--pulso-tablero-seq-${i}`);
+// Secuencia del tablero en el tema oscuro (`--tb-seq-N` de `tema.css`); en el claro no se define y queda la rampa del tablero.
 const SECUENCIA_OSCURA = new Map<string, string>();
 for (const m of tema.matchAll(/(--tb-seq-[0-9]):\s*var\((--pulso-[a-z0-9-]+)\)\s*;/g)) SECUENCIA_OSCURA.set(m[1], m[2]);
 const claseOscura = (i: number): Rgb => {
@@ -81,7 +81,7 @@ describe("mapa: el rótulo sobre un área se lee en todo tono", () => {
 
   it("el mapa pide el tono de cada clase a la secuencia del tablero, con la de datos de respaldo", () => {
     const clases = leer("mapaClases.ts");
-    for (const i of [1, 2, 3, 4, 5]) expect(clases).toContain(`var(--tb-seq-${i}, var(--pulso-data-seq-${i}))`);
+    for (const i of [1, 2, 3, 4, 5]) expect(clases).toContain(`var(--tb-seq-${i}, var(--pulso-tablero-seq-${i}))`);
   });
 
   it.each(TEMAS)("tema $nombre: cada clase se distingue del fondo (3 a 1) y más que la anterior: la más alta es la que más resalta", ({ superficie, tonos }) => {

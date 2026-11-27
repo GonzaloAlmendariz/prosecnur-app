@@ -67,15 +67,16 @@ function conDecimales(clases: ClaseDelMapa[]): ClaseDelMapa[] {
 /**
  * Color de cada tono de clase, escrito entero para que el token se reconozca donde se usa. Va por la secuencia del
  * tablero (`--tb-seq-N`), que el tema oscuro invierte para que la clase más alta sea la más luminosa sobre su fondo
- * (`lector/publicado/tema.css`); en el tema claro no se define y queda la secuencia de datos.
+ * (`lector/publicado/tema.css`); en el tema claro no se define y queda la secuencia del tablero (`--pulso-tablero-seq-*`,
+ * manual de estética, 3): la celeste de datos dejaba la clase baja casi blanca.
  */
 const TONOS_CSS: Readonly<Record<number, string>> = {
   0: "var(--tb-superficie)",
-  1: "var(--tb-seq-1, var(--pulso-data-seq-1))",
-  2: "var(--tb-seq-2, var(--pulso-data-seq-2))",
-  3: "var(--tb-seq-3, var(--pulso-data-seq-3))",
-  4: "var(--tb-seq-4, var(--pulso-data-seq-4))",
-  5: "var(--tb-seq-5, var(--pulso-data-seq-5))",
+  1: "var(--tb-seq-1, var(--pulso-tablero-seq-1))",
+  2: "var(--tb-seq-2, var(--pulso-tablero-seq-2))",
+  3: "var(--tb-seq-3, var(--pulso-tablero-seq-3))",
+  4: "var(--tb-seq-4, var(--pulso-tablero-seq-4))",
+  5: "var(--tb-seq-5, var(--pulso-tablero-seq-5))",
 };
 export const colorDeTono = (tono: number): string => TONOS_CSS[tono] ?? TONOS_CSS[4];
 

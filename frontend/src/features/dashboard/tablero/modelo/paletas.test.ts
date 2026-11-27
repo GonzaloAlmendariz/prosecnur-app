@@ -141,7 +141,7 @@ describe("colores por lista", () => {
   it("una paleta se aplica en el orden de las opciones, se invierte y se restablece", () => {
     const p = conPaletaDeLista({}, "cantidad", opciones, "secuencial");
     expect(Object.values(p.cantidad)).toEqual(muestrasDePaleta("secuencial", 5).map((c) => c.hex));
-    expect(muestrasDePaleta("secuencial", 5)[0].token, "sin el escalón más claro").toBe("--pulso-data-seq-1");
+    expect(muestrasDePaleta("secuencial", 5)[0].token, "sin el escalón más claro").toBe("--pulso-tablero-seq-1");
     const inv = conListaInvertida(p, "cantidad", opciones, false);
     expect(Object.values(inv.cantidad)).toEqual([...Object.values(p.cantidad)].reverse());
     expect(sinColoresDeLista(inv, "cantidad")).toEqual({});

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { ESPACIO_PORCENTAJE as E } from "../modelo/formato";
 import type { AreaDelResultado, TerritorioDelResultado } from "../modelo/tipos";
-import { claseDe, clasesDelMapa, cortesNaturales, esBasePequena, ordenDeLaLista, textoDeClase, tonosDeClases, umbralDeBasePequena } from "./mapaClases";
+import { claseDe, clasesDelMapa, colorDeTono, cortesNaturales, esBasePequena, ordenDeLaLista, textoDeClase, tonosDeClases, umbralDeBasePequena } from "./mapaClases";
 
 /** Las clases sin los decimales del rótulo (M11, `clasesVecinas.test.ts`): aquí se mira el corte. */
 const clasesDe = (...a: Parameters<typeof clasesDelMapa>) => clasesDelMapa(...a).map((c) => ({ desde: c.desde, hasta: c.hasta, tono: c.tono }));
@@ -142,5 +142,14 @@ describe("orden de la lista del mapa", () => {
   it("en la cobertura ninguna área es de base pequeña", () => {
     const areas = [area("a", 0.02, 3), area("b", 0.6, 400)];
     expect(ordenDeLaLista(areas, "cifra", t(areas, true), 30).map((a) => a.codigo)).toEqual(["b", "a"]);
+  });
+});
+
+describe("tonos del mapa en la rampa del tablero (ítem 20, 2026-11-27)", () => {
+  it("las clases parten de --pulso-tablero-seq, no de la celeste de datos", () => {
+    for (const n of [1, 2, 3, 4, 5]) {
+      expect(colorDeTono(n)).toContain(`--pulso-tablero-seq-${n}`);
+      expect(colorDeTono(n)).not.toContain("--pulso-data-seq");
+    }
   });
 });

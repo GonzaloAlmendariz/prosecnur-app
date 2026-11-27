@@ -164,9 +164,11 @@ export function notaDeFiltros(
   for (const f of corte.fijos) {
     const nombre = rotulo(f.variable);
     const cat = categoria(f.variable, f.codigo);
-    // "Filtro fijo: Sexo, Hombre". Sin nombre, la categoría sola; sin ninguno, de dónde viene.
-    const que = nombre && cat ? `${nombre}, ${cat}` : (nombre ?? cat);
-    partes.push(que ? `Filtro fijo: ${que}` : `Filtro fijo ${f.nivel === "pagina" ? "de la página" : "del bloque"}`);
+    // Como en un informe: "Sexo: Hombre"; sin nombre de la pregunta, la categoría sola; sin categoría, "Filtrado por
+    // Ciclo". Sin ninguno no hay nada que decirle al lector ("Filtro fijo del bloque" era jerga): la nota no va.
+    if (nombre && cat) partes.push(`${nombre}: ${cat}`);
+    else if (cat) partes.push(cat);
+    else if (nombre) partes.push(`Filtrado por ${nombre}`);
   }
   const noResponde = corte.ignorados.filter((f) => f.causa === "no_responde");
   const tope = corte.ignorados.filter((f) => f.causa === "tope");
