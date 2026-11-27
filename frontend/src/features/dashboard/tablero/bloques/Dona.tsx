@@ -97,6 +97,18 @@ export function cifrasAlrededor(filasConCifra: readonly string[], conLlamada: Re
 }
 
 /**
+ * Ancho del cuerpo desde el que la leyenda va a la derecha del dibujo, con su cifra (ítem 16 del checklist del
+ * 2026-11-26). El mismo corte que la hoja (`bloques.css`, `@container tbcuerpo (max-width: 460px)`): más angosta, la
+ * leyenda va en fila debajo y la cifra, si cabe, junto a cada porción.
+ */
+export const ANCHO_LEYENDA_AL_LADO = 460;
+
+/** ¿La leyenda va a la derecha del dibujo? Sin medida (DOM de pruebas), no. */
+export function leyendaAlLado(ancho: number): boolean {
+  return ancho > ANCHO_LEYENDA_AL_LADO;
+}
+
+/**
  * Mide el marco de la dona. El marco aparece cuando llegan las cifras (mientras carga no se dibuja): se mide desde que
  * existe, no solo al montar el bloque. Medido solo al montar, una dona que se montó cargando nunca se medía y se dibujaba
  * distinta según cómo se llegó a ella.
@@ -167,6 +179,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   // Trama del arco "Otras opciones": un tono neutro con rayas, distinto de todos los de la paleta.
   const trama = `tb-dona-trama-${useId().replace(/:/g, "")}`;
   const [marco, ponerMarco, caja] = useCaja();
+  const [, ponerRaiz, raiz] = useCaja();
   const categoriaDe = (c: Celda): Resaltado => (alResaltar && variable && c.codigo !== null ? { variable, codigo: c.codigo } : null);
   // El reparto que se dibuja y, con otro filtro, el viaje de cada porción desde su largo anterior (por su código).
   const publicado = r && situacion === "publicable" ? r : null;
@@ -208,7 +221,8 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         // El arco reunido no lleva llamada: su cifra sería la suma de las reunidas, que el navegador no escribe.
         const llevaLlamada = (clave: string) => clave !== "otras" && (finales.get(clave) ?? 0) >= MINIMO_CON_LLAMADA;
         const filasConCifra = [...conservadas, ...reunidas].map(({ c }) => claveDeViaje({ clave: "", celda: c })).concat(resumen.map((c) => claveDeViaje({ clave: "", celda: c })));
-        const conLlamadas = caben(caja.w, caja.h) && g.arcos.length > 1 && cifrasAlrededor(filasConCifra, new Set(g.arcos.map(claveDeViaje).filter(llevaLlamada)));
+        // Con la leyenda a la derecha la cifra va en ella: alrededor del anillo se repetiría al lado.
+        const conLlamadas = !leyendaAlLado(raiz.w) && caben(caja.w, caja.h) && g.arcos.length > 1 && cifrasAlrededor(filasConCifra, new Set(g.arcos.map(claveDeViaje).filter(llevaLlamada)));
         // La torta (`aspecto.variante`, `modelo/varianteDeBloque.ts`) es la dona sin hueco: el mismo borde exterior, con el
         // trazo que llega al centro. Sin hueco no hay cifra al centro: cada porción la dice en su llamada o en la leyenda.
         const torta = varianteDelBloque(bloque) === "torta";
@@ -250,7 +264,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         };
         const enCentro = centro ? viaje.valores.get(claveDeViaje({ clave: "", celda: centro.celda })) : undefined;
         return (
-          <div className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}${llamadas.length ? " con-llamadas" : ""}${torta ? " is-torta" : ""}`}>
+          <div ref={ponerRaiz} className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}${llamadas.length ? " con-llamadas" : ""}${torta ? " is-torta" : ""}`}>
             {situacion === "publicable" ? (
               // El marco cede ancho y alto; el dibujo conserva su proporción dentro (bloques.css).
               <div className="tb-dona-marco" ref={ponerMarco}>

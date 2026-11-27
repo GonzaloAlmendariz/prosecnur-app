@@ -84,7 +84,7 @@ describe("G1b: la opción con más casos no se elige si alguna está sin cifra",
       celdas: [celda("1", "Hombre", null, null, "suprimida", 6), celda("2", "Mujer", null, null, "suprimida", 6), celda("3", "Otros", null, 0, "base_insuficiente", 6)],
     });
     pintar(Cifra, bloqueDePrueba("cifra", { variables: ["E2_sex"] }, { titulo: "Sexo" }), r);
-    expect(texto()).toContain("Hay opciones sin cifra: no se puede saber cuál tiene más casos.");
+    expect(texto()).toContain("Opción mayor no disponible: hay opciones sin cifra.");
     expect(host.querySelector("b.tb-cifra-num")).toBeNull();
     expect(texto()).not.toContain("0 de 6");
   });
@@ -189,7 +189,7 @@ describe("barra de filtros: una categoría con menos de 5 casos no se puede eleg
     );
     const otros = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.startsWith("Otros"));
     expect(otros?.disabled).toBe(true);
-    expect(otros?.getAttribute("title")).toBe("Menos de 5 casos: no se puede filtrar por esta categoría");
+    expect(otros?.getAttribute("title")).toBe("Menos de 5 casos: categoría no disponible como filtro");
     expect(otros?.querySelector(".tb-solo-lector")?.textContent).toContain("Menos de 5 casos");
   });
 });

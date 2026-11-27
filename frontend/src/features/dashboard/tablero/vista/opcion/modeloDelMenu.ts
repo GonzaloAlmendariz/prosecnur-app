@@ -134,7 +134,7 @@ export type ModeloDelMenu = { cabecera: CabeceraDelMenu; grupos: GrupoDelMenu[] 
 
 // --- Causas --------------------------------------------------------------------------------------
 
-export const CAUSA_DEL_TOPE = "Con dos filtros no cabe otra pregunta.";
+export const CAUSA_DEL_TOPE = "Comparación no disponible con dos filtros activos.";
 export const CAUSA_FILTRO_DEL_GUION = "La escena ya tiene ese filtro.";
 export const CAUSA_CUATRO_GRAFICOS = "La escena ya tiene cuatro gráficos.";
 export const CAUSA_SIN_FILTRO = "Solo una pregunta de respuesta única sirve como filtro.";

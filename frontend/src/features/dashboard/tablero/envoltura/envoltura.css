@@ -100,6 +100,37 @@
   padding-top: 3px;
 }
 
+/* Las acciones de la cabecera van juntas y discretas (ítem 15 del checklist del 2026-11-26): un solo grupo con filete
+   fino, cada botón sin caja propia y en gris; el título es lo que manda. */
+.tb-env-acciones .tb-lector-acciones {
+  flex-wrap: nowrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--pulso-border);
+  border-radius: calc(var(--pulso-control-radius, 8px) + 2px);
+  background: var(--pulso-surface);
+}
+
+.tb-env-acciones .tb-lector-boton:not(.tb-vistas *) {
+  min-height: 30px;
+  padding: 0 var(--pulso-space-3);
+  border-color: transparent;
+  background: transparent;
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.tb-env-acciones .tb-lector-boton:not(.tb-vistas *) > svg {
+  color: var(--pulso-text-muted);
+}
+
+.tb-env-acciones .tb-lector-boton:not(.tb-vistas *):hover:not(:disabled),
+.tb-env-acciones .tb-lector-boton:not(.tb-vistas *)[aria-expanded="true"],
+.tb-env-acciones .tb-lector-boton:not(.tb-vistas *)[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--pulso-text) 6%, transparent);
+  color: var(--pulso-text);
+}
+
 /* --- Pestañas de página --------------------------------------------------------- */
 
 .tb-env-pestanas {

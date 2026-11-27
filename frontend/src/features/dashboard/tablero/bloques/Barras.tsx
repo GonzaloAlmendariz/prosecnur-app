@@ -218,7 +218,7 @@ export function notasDeBarras(r: Resultado, formato: FormatoDeBloque, comparar: 
     if (filas.some((c) => c.estado === "publicable" && c.valor_total === null)) notas.push("Sin marca donde el total del estudio no se publica");
   }
   const ocultas = filasConGrupos(r).opciones.length - filas.length;
-  if (formato.primeras !== null && ocultas > 0) notas.push(`Se muestran las primeras ${filas.length}; quedan ${ocultas} fuera`);
+  if (formato.primeras !== null && ocultas > 0) notas.push(`Mostrando ${filas.length} de ${filas.length + ocultas} opciones`);
   return notas;
 }
 

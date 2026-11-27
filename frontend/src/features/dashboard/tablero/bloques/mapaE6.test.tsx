@@ -88,7 +88,7 @@ describe("mapa de resultado en el modo de partida", () => {
     expect(area("San Juan")?.classList.contains("is-sin-casos")).toBe(true);
     expect(area("San Juan")?.getAttribute("aria-label")).toBe("San Juan de Lurigancho: Sin casos");
     expect(area("San Martín")?.classList.contains("is-base-pequena")).toBe(true);
-    expect(pie()).toContain("Base pequeña en San Martín de Porres (menos de 30)");
+    expect(pie()).toContain("Base reducida en San Martín de Porres (menos de 30 casos)");
     expect(pie()).toContain("Mensajes negativos, sobre la base de cada distrito");
     expect(texto()).not.toContain("Sin cifra");
     // Sin clases: la leyenda dice por qué, con el umbral, y conserva los estados del mapa.

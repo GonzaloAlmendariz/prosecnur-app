@@ -4,7 +4,7 @@
  * con conteos o sin cifra cae a la escala apilada de siempre, que sabe decirlo. No calcula ninguna cifra.
  */
 
-import type { CSSProperties } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import type { BloqueProps } from "../../modelo/contratoVista";
 import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "../../modelo/formato";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
@@ -14,11 +14,26 @@ import { Escala } from "../Escala";
 import { EstadoSinCifra, EstadoVacio } from "../estados";
 import { esResidual, noSustantivasDe } from "../opcionesResiduales";
 import { baseDePartes, nombreDePregunta, partesDe } from "../partes";
-import { filaDivergente, mediaPista } from "./divergente";
+import { useBarrasEnLaCelda } from "../BarrasEnLaCelda";
+import { enLaPista, extremos, filaDivergente } from "./divergente";
 import "../variantes.css";
 
-/** Ancho mínimo, en proporción de media pista, para escribir la cifra dentro del tramo. */
-const CON_CIFRA = 0.12;
+/** Ancho mínimo, en proporción de la pista, para escribir la cifra dentro del tramo. */
+const CON_CIFRA = 0.06;
+
+/**
+ * La lista de enunciados. Se monta con las cifras: en su celda, los que no caben salen enteros desde abajo y el cuerpo
+ * dice "y N más" (`BarrasEnLaCelda.ts`), como las barras.
+ */
+function ListaEnLaCelda({ activo, className, style, grupo, children }: { activo: boolean; className: string; style: CSSProperties; grupo: string; children: ReactNode }) {
+  const lista = useRef<HTMLOListElement>(null);
+  useBarrasEnLaCelda(lista, activo);
+  return (
+    <ol ref={lista} className={className} style={style} data-qa-geometry-group={grupo} data-qa-geometry-contract="intrinsic">
+      {children}
+    </ol>
+  );
+}
 
 export function EscalaDivergente(props: BloqueProps) {
   const { bloque, carga, contexto, resaltado, alResaltar } = props;
@@ -42,7 +57,7 @@ export function EscalaDivergente(props: BloqueProps) {
             const noSustantivas = noSustantivasDe(contexto, p.clave);
             return { parte: p, fila: filaDivergente(p.resultado.celdas, (c) => esResidual(c, noSustantivas)) };
           });
-          const media = mediaPista(filas.map((f) => f.fila));
+          const e = extremos(filas.map((f) => f.fila));
           const primera = filas.find((f) => f.fila.tramos.length) ?? filas[0];
           const leyenda = primera ? [...primera.fila.tramos].sort((a, b) => a.desde - b.desde) : [];
           const sola = partes.length === 1;
@@ -64,7 +79,7 @@ export function EscalaDivergente(props: BloqueProps) {
                   </li>
                 ))}
               </ul>
-              <ol className={`tb-div${conResto ? " con-resto" : ""}`} data-qa-geometry-group={`divergente-${bloque.id}`} data-qa-geometry-contract="intrinsic">
+              <ListaEnLaCelda activo={contexto.modo !== "lamina"} className={`tb-div${conResto ? " con-resto" : ""}`} style={{ "--tb-div-centro": `${((e.izquierda / e.total) * 100).toFixed(3)}%` } as CSSProperties} grupo={`divergente-${bloque.id}`}>
                 {filas.map(({ parte, fila }) => {
                   const nombre = sola ? null : nombreDePregunta(bloque, parte, contexto.rotulos);
                   const r2 = parte.resultado;
@@ -78,17 +93,20 @@ export function EscalaDivergente(props: BloqueProps) {
                         <span className="tb-div-pista" role="img" aria-label={`${nombre ? `${nombre}: ` : ""}${fila.tramos.map((t) => `${t.celda.etiqueta} ${formatoPorcentaje(t.celda.valor)}`).join(", ")}`}>
                           <i className="tb-div-eje" aria-hidden="true" />
                           {fila.tramos.map((t, i) =>
-                            t.ancho > 0 ? (
+                            t.ancho > 0 ? (() => {
+                              const pos = enLaPista(t, e);
+                              return (
                               <span
                                 key={`${t.celda.codigo ?? "x"}-${i}`}
                                 className={`tb-div-tramo${atenuada(resaltado, parte.clave, t.celda.codigo) ? " is-atenuado" : ""}`}
-                                style={{ "--tb-tono": t.tono, left: `${(50 + (t.desde / media) * 50).toFixed(3)}%`, width: `${((t.ancho / media) * 50).toFixed(3)}%` } as CSSProperties}
+                                style={{ "--tb-tono": t.tono, left: `${pos.left.toFixed(3)}%`, width: `${pos.width.toFixed(3)}%` } as CSSProperties}
                                 title={`${t.celda.etiqueta}: ${formatoPorcentaje(t.celda.valor)}`}
                                 {...marca({ celda: t.celda, resultado: r2, categoria: alResaltar && t.celda.codigo !== null ? { variable: parte.clave, codigo: t.celda.codigo } : null }, false)}
                               >
-                                {t.ancho / media >= CON_CIFRA ? formatoDecimal(t.ancho * 100, 0) : null}
+                                {t.ancho / e.total >= CON_CIFRA ? formatoDecimal(t.ancho * 100, 0) : null}
                               </span>
-                            ) : null,
+                              );
+                            })() : null,
                           )}
                         </span>
                       )}
@@ -105,7 +123,7 @@ export function EscalaDivergente(props: BloqueProps) {
                     </li>
                   );
                 })}
-              </ol>
+              </ListaEnLaCelda>
             </>
           );
         },

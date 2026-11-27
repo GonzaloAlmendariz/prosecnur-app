@@ -66,7 +66,7 @@ function equivalente(d: Dibujo, minimo: BloqueProps["contexto"]["minimo"]): { co
 }
 
 /** Lo que dice el bloque cuando en su tamaño solo cabe el total. */
-export const AVISO_SOLO_TOTAL = "Los grupos no caben en este tamaño: se muestra el total.";
+export const AVISO_SOLO_TOTAL = "Mostrando el total: los grupos piden una tarjeta más ancha.";
 
 /**
  * ¿Hay que pasar al total? En una celda angosta, si el cuerpo del bloque tiene más contenido que alto. Vuelve a los

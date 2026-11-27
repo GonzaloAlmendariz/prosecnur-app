@@ -12,6 +12,7 @@
  * vuelve a medir desde ese. Mide por layout; en el DOM de pruebas no hay geometría y nada cambia.
  */
 
+import { repartirLeyendas } from "./leyendaPareja";
 import { useLayoutEffect, type RefObject } from "react";
 import { recortesDistintos } from "./recorteDistintivo";
 
@@ -149,6 +150,7 @@ export function useCortePorPalabra(bloque: RefObject<HTMLElement | null>): void 
     const pasar = () => {
       propio = true;
       marcarLeyendas(raiz);
+      repartirLeyendas(raiz);
       raiz.querySelectorAll<HTMLElement>(ROTULOS_CON_LIMITE).forEach((el) => ajustar(el));
       distinguirFilas(raiz);
       // Los cambios de esta pasada llegan al observador como microtarea: se descartan ahí.

@@ -196,7 +196,7 @@ export type CausaSinComparar =
 export function textoDeLaCausa(c: CausaSinComparar, rotulo: (variable: string) => string): string {
   switch (c.tipo) {
     case "filtro":
-      return "Sin comparar: con el filtro puesto no cabe otra pregunta.";
+      return "Comparación no disponible con el filtro activo.";
     case "estricta":
       return "Sin comparar: la protección estricta de las cifras no pide este gráfico grupo por grupo.";
     case "sin_grupos":

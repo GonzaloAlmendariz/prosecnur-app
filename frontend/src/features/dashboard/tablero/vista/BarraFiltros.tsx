@@ -2,25 +2,30 @@
  * Barra de filtros del lector (prototipo aprobado, `filtros.js`, `control` y
  * `barraFiltros`; ADR 0151 §7).
  *
- * Un control por filtro declarado, con su forma: fichas, segmentado o
- * desplegable. Hasta dos filtros a la vez si el tablero lo permite; si no, uno
+ * Un control por filtro declarado. Hasta dos filtros a la vez si el tablero lo permite; si no, uno
  * (elegir otro reemplaza al anterior). La barra no muestra el número de casos
  * de cada categoría: el ADR lo prohíbe en el visor publicado mientras el
  * armado del paquete no audite las categorías chicas.
  *
- * Una sola fila: el rótulo de cada filtro es corto (`rotulos` del documento o
- * el recorte de `modelo/rotulos.ts`, con el enunciado completo al pasar el
- * puntero) y los controles que no caben pasan a "Más filtros", medidos por
- * layout (prototipo, `F.ajustar`).
+ * Reducida, la barra es una línea: cada filtro con su rótulo corto (`rotulos`
+ * del documento o el recorte de `modelo/rotulos.ts`, con el enunciado completo
+ * al pasar el puntero) y su opción elegida; los que no caben, medidos por
+ * layout, quedan detrás de "N filtros más". El botón "Filtros" la amplía: una
+ * fila por filtro con todas sus opciones a la vista, abiertas como el selector
+ * de capas de Hojas de ruta (`OpcionesPlegables`, `useAmpliarBarra`). "Comparar
+ * por" va en la misma barra, con la misma forma (`CompararPor`).
  *
  * El filtro activo lo guarda quien monta la barra (la app o el visor). Sin store.
  */
 
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactElement, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { ChevronDown, Filter, X } from "../../../../vendor/lucide-react";
 import { esEnunciado, rotuloCorto, rotulosSinRepetir } from "../modelo/rotulos";
 import type { FiltroActivo } from "../modelo/contratoVista";
 import type { Filtro, FormaDeCorte } from "../modelo/tipos";
+import { BarraAmpliada, OpcionesPlegables, type OpcionPlegable } from "./OpcionesPlegables";
+import { useAmpliarBarra } from "./useAmpliarBarra";
+import "./barraFiltros.css";
 
 /**
  * Una categoría de un filtro. `elegible: false` cuando tiene menos casos que el
@@ -126,142 +131,52 @@ const CAUSA_TOPE = "Hasta dos filtros a la vez";
 
 /** Causa de una categoría que no se puede elegir. */
 export function causaNoElegible(minimo: number): string {
-  return `Menos de ${minimo} casos: no se puede filtrar por esta categoría`;
+  return `Menos de ${minimo} casos: categoría no disponible como filtro`;
 }
 
 const elegible = (c: CategoriaDeFiltro) => c.elegible !== false;
 
-function RotuloDelFiltro({ rotulo, id, para }: { rotulo: { corto: string; completo: string | null }; id: string; para?: string }) {
+function RotuloDelFiltro({ rotulo, id }: { rotulo: { corto: string; completo: string | null }; id: string }) {
   const { corto, completo } = rotulo;
-  const props = { className: "tb-filtro-rot", id, title: completo ?? undefined };
-  return para ? (
-    <label {...props} htmlFor={para}>
-      {corto}
-      {completo ? <span className="tb-solo-lector">{`: ${completo}`}</span> : null}
-    </label>
-  ) : (
-    <span {...props}>
+  return (
+    <span className="tb-filtro-rot" id={id} title={completo ?? undefined}>
       {corto}
       {completo ? <span className="tb-solo-lector">{`: ${completo}`}</span> : null}
     </span>
   );
 }
 
-function Segmentado({ filtro, rotulo, minimo, elegido, bloqueado, elegir }: ControlProps) {
+/**
+ * Un filtro: su rótulo y sus opciones ("Todos" y las categorías) en un grupo plegable. La forma declarada
+ * (`segmentado`, `fichas` o `desplegable`) queda en `data-forma`: reducida, todas se ven igual, con la opción elegida;
+ * ampliada, todas muestran sus opciones a la vista.
+ */
+function ControlDelFiltro({ filtro, rotulo, minimo, elegido, bloqueado, elegir }: ControlProps) {
   const idRotulo = useId();
-  const grupo = useRef<HTMLDivElement>(null);
-  const opciones: CategoriaDeFiltro[] = [{ codigo: "", etiqueta: "Todos" }, ...filtro.categorias];
-  const actual = Math.max(0, opciones.findIndex((o) => o.codigo === (elegido ?? "")));
-  const mover = (e: KeyboardEvent<HTMLButtonElement>) => {
-    const paso = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0;
-    if (!paso || bloqueado) return;
-    e.preventDefault();
-    const i = (actual + paso + opciones.length) % opciones.length;
-    elegir(opciones[i].codigo || null);
-    grupo.current?.querySelectorAll<HTMLButtonElement>("button")[i]?.focus();
-  };
+  const opciones: OpcionPlegable[] = [
+    { valor: "", etiqueta: "Todos" },
+    ...filtro.categorias.map((c) => {
+      const marcada = elegido === c.codigo;
+      const noElegible = !elegible(c) && !marcada;
+      const apagada = (bloqueado && !marcada) || noElegible;
+      return { valor: c.codigo, etiqueta: c.etiqueta, apagada, tachada: noElegible, causa: noElegible ? causaNoElegible(minimo) : apagada ? CAUSA_TOPE : null };
+    }),
+  ];
   return (
-    <div className={`tb-filtro${elegido ? " is-activo" : ""}`} data-forma="segmentado">
+    <div className={`tb-filtro${elegido ? " is-activo" : ""}`} data-forma={formaDe(filtro)} data-pieza="">
       <RotuloDelFiltro rotulo={rotulo} id={idRotulo} />
-      <div className="tb-segmentado" role="radiogroup" aria-labelledby={idRotulo} ref={grupo}>
-        {opciones.map((o, i) => {
-          const marcado = i === actual;
-          const noElegible = o.codigo !== "" && !elegible(o);
-          const apagado = (bloqueado && o.codigo !== "") || noElegible;
-          return (
-            <button
-              key={o.codigo || "todos"}
-              type="button"
-              role="radio"
-              aria-checked={marcado}
-              tabIndex={marcado ? 0 : -1}
-              className={[marcado ? "is-activo" : "", noElegible ? "no-elegible" : ""].filter(Boolean).join(" ") || undefined}
-              disabled={apagado}
-              title={noElegible ? causaNoElegible(minimo) : apagado ? CAUSA_TOPE : undefined}
-              onClick={() => elegir(o.codigo || null)}
-              onKeyDown={mover}
-            >
-              {o.etiqueta}
-              {noElegible ? <span className="tb-solo-lector">{`, ${causaNoElegible(minimo)}`}</span> : null}
-            </button>
-          );
-        })}
-      </div>
+      <OpcionesPlegables idRotulo={idRotulo} opciones={opciones} elegida={elegido ?? ""} alElegir={(v) => elegir(v || null)} />
     </div>
   );
 }
 
-function Fichas({ filtro, rotulo, minimo, elegido, bloqueado, elegir }: ControlProps) {
-  const idRotulo = useId();
-  return (
-    <div className={`tb-filtro${elegido ? " is-activo" : ""}`} data-forma="fichas">
-      <RotuloDelFiltro rotulo={rotulo} id={idRotulo} />
-      <div className="tb-fichas" role="group" aria-labelledby={idRotulo}>
-        {filtro.categorias.map((c) => {
-          const marcado = elegido === c.codigo;
-          const noElegible = !elegible(c) && !marcado;
-          const apagado = (bloqueado && !marcado) || noElegible;
-          return (
-            <button
-              key={c.codigo}
-              type="button"
-              className={`tb-ficha${marcado ? " is-activo" : ""}${noElegible ? " no-elegible" : ""}`}
-              aria-pressed={marcado}
-              disabled={apagado}
-              title={noElegible ? causaNoElegible(minimo) : apagado ? CAUSA_TOPE : undefined}
-              onClick={() => elegir(marcado ? null : c.codigo)}
-            >
-              {c.etiqueta}
-              {noElegible ? <span className="tb-solo-lector">{`, ${causaNoElegible(minimo)}`}</span> : null}
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}
-
-function Desplegable({ filtro, rotulo, minimo, elegido, bloqueado, elegir }: ControlProps) {
-  const id = useId();
-  return (
-    <div className={`tb-filtro${elegido ? " is-activo" : ""}`} data-forma="desplegable">
-      <RotuloDelFiltro rotulo={rotulo} id={`${id}-rot`} para={id} />
-      <span className="tb-desplegable">
-        <select
-          id={id}
-          value={elegido ?? ""}
-          disabled={bloqueado && !elegido}
-          title={bloqueado && !elegido ? CAUSA_TOPE : undefined}
-          onChange={(e) => elegir(e.target.value || null)}
-        >
-          <option value="">Todos</option>
-          {filtro.categorias.map((c) => {
-            const noElegible = !elegible(c) && c.codigo !== elegido;
-            return (
-              <option key={c.codigo} value={c.codigo} disabled={noElegible} title={noElegible ? causaNoElegible(minimo) : undefined}>
-                {noElegible ? `${c.etiqueta} (menos de ${minimo} casos)` : c.etiqueta}
-              </option>
-            );
-          })}
-        </select>
-      </span>
-    </div>
-  );
-}
-
-const CONTROLES: Record<FormaDeCorte, (p: ControlProps) => ReactElement> = {
-  segmentado: Segmentado,
-  fichas: Fichas,
-  desplegable: Desplegable,
-};
-
-/** Separación entre controles de la fila y lugar que se guarda para "Más filtros", en píxeles. */
-const SEPARACION = 22;
+/** Separación entre controles de la fila y lugar que se guarda para "N filtros más", en píxeles. */
+const SEPARACION = 20;
 const RESERVA_MAS = 132;
 
 /**
- * Qué filtros pasan a "Más filtros": se recorre la fila en orden y, desde el
- * primero que no cabe, el resto. Puro, para poder probarlo sin layout.
+ * Qué filtros quedan fuera de la barra reducida: se recorre la fila en orden y, desde el primero que no cabe, el
+ * resto. Ampliada, se ven todos. Puro, para poder probarlo sin layout.
  */
 export function filtrosFuera(anchos: readonly { variable: string; ancho: number }[], disponible: number): string[] {
   const total = anchos.reduce((s, a, i) => s + a.ancho + (i ? SEPARACION : 0), 0);
@@ -276,44 +191,57 @@ export function filtrosFuera(anchos: readonly { variable: string; ancho: number 
   return [];
 }
 
+/** Texto del botón que amplía la barra cuando hay filtros fuera: "1 filtro más", "2 filtros más". */
+export function textoFiltrosMas(n: number): string {
+  return n === 1 ? "1 filtro más" : `${n} filtros más`;
+}
+
 export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar, minimo = 5, proteccion = "aviso", resaltado, comparar }: BarraFiltrosProps) {
   const filtros = useMemo(() => filtrosElegibles(declarados, proteccion), [declarados, proteccion]);
   const lleno = cruzarDos && activo.length >= 2;
   const barra = useRef<HTMLDivElement>(null);
   const fila = useRef<HTMLDivElement>(null);
-  const marcoMas = useRef<HTMLDivElement>(null);
   const anchos = useRef(new Map<string, number>());
   const [fuera, setFuera] = useState<string[]>([]);
-  const [abierto, setAbierto] = useState(false);
-  const [alinear, setAlinear] = useState<"izquierda" | "derecha">("izquierda");
-  const idPanel = useId();
+  const [ampliada, setAmpliada] = useState(false);
+  const fotografiar = useAmpliarBarra(barra, ampliada);
+  const idFila = useId();
   const filtrosVigentes = useRef(filtros);
   filtrosVigentes.current = filtros;
-  // `clave` resume los filtros: otro arreglo con los mismos filtros no vuelve a medir.
-  const clave = filtros.map((f) => `${f.variable}:${f.categorias.length}:${f.forma ?? ""}`).join("|");
+  const ampliadaVigente = useRef(ampliada);
+  ampliadaVigente.current = ampliada;
+  const cambiar = useCallback(
+    (x: boolean) => {
+      if (x === ampliadaVigente.current) return;
+      fotografiar();
+      setAmpliada(x);
+    },
+    [fotografiar],
+  );
+  const contexto = useMemo(() => ({ ampliada, ampliar: () => cambiar(true) }), [ampliada, cambiar]);
+  // `clave` resume los filtros y lo elegido (reducida, cada filtro mide lo que mide su opción elegida).
+  const clave = `${filtros.map((f) => `${f.variable}:${f.categorias.length}:${f.forma ?? ""}`).join("|")}#${activo.map((a) => `${a.variable}=${a.codigo}`).join("|")}`;
 
   useLayoutEffect(() => {
     const el = fila.current;
     if (!el) return undefined;
     const medir = () => {
+      // Ampliada, cada filtro ocupa su fila: no se mide. Se vuelve a medir al reducirla.
+      if (ampliadaVigente.current) return;
       for (const slot of el.querySelectorAll<HTMLElement>("[data-slot]")) {
-        if (!slot.hidden && slot.dataset.slot) anchos.current.set(slot.dataset.slot, slot.offsetWidth);
+        if (slot.dataset.fuera === undefined && slot.dataset.slot) anchos.current.set(slot.dataset.slot, slot.offsetWidth);
       }
-      // Lo que le queda a la fila junto al rótulo "Filtros" y a "Quitar filtros". La ficha de lo resaltado no cuenta:
-      // así ningún filtro cambia de sitio ni pasa a "Más filtros" cuando aparece.
-      const caja = barra.current;
-      const vecinos = caja ? [...caja.children].filter((h): h is HTMLElement => h instanceof HTMLElement && h !== el && !h.classList.contains("tb-resaltado")) : [];
-      const libre = caja ? caja.clientWidth - vecinos.reduce((suma, h) => suma + h.offsetWidth + 16, 0) : 0;
-      // Sin ficha, la fila ya mide ese ancho: se usa el suyo, que es el que se ve.
-      const conFicha = !!caja?.querySelector(":scope > .tb-resaltado");
-      const tope = conFicha && libre > 0 ? libre : el.clientWidth;
+      // Lo que le queda a la fila junto a "Comparar por". La ficha de lo resaltado no cuenta: así ningún filtro
+      // cambia de sitio ni sale de la barra cuando aparece.
+      const comparar = el.querySelector<HTMLElement>(":scope > .tb-filtros-comparar");
+      const tope = el.clientWidth - (comparar && comparar.offsetWidth ? comparar.offsetWidth + SEPARACION : 0);
       const medidos = filtrosVigentes.current.map((f) => ({ variable: f.variable, ancho: anchos.current.get(f.variable) ?? 0 }));
       const nuevos = filtrosFuera(medidos, tope);
       // Ancho de lo que queda a la vista: con él la hoja pone la ficha de lo resaltado al final de la línea si cabe
       // y, si no, en su propia línea (`--tb-filtros-ancho`, `bloques.css`).
       const visibles = medidos.filter((m) => !nuevos.includes(m.variable));
-      const ocupado = visibles.reduce((suma, m, k) => suma + m.ancho + (k ? SEPARACION : 0), 0) + (nuevos.length ? RESERVA_MAS : 0);
-      caja?.style.setProperty("--tb-filtros-ancho", `${Math.max(0, Math.floor(Math.min(ocupado, tope)))}px`);
+      const ocupado = visibles.reduce((suma, m, k) => suma + m.ancho + (k ? SEPARACION : 0), 0) + (nuevos.length ? RESERVA_MAS : 0) + (el.clientWidth - tope);
+      barra.current?.style.setProperty("--tb-filtros-ancho", `${Math.max(0, Math.floor(Math.min(ocupado, el.clientWidth)))}px`);
       setFuera((previo) => (previo.join("|") === nuevos.join("|") ? previo : nuevos));
     };
     medir();
@@ -321,98 +249,71 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
     const obs = new ResizeObserver(medir);
     obs.observe(el);
     return () => obs.disconnect();
-  }, [clave]);
+  }, [clave, ampliada]);
 
-  // El panel abre hacia la derecha del botón y, si no cabe en la ventana, hacia la izquierda.
-  useLayoutEffect(() => {
-    if (!abierto || !marcoMas.current) return;
-    const panel = marcoMas.current.querySelector<HTMLElement>(".tb-filtros-mas-panel");
-    const izquierda = marcoMas.current.getBoundingClientRect().left;
-    const ancho = panel?.offsetWidth ?? 0;
-    setAlinear(izquierda + ancho > window.innerWidth - 16 ? "derecha" : "izquierda");
-  }, [abierto]);
-
+  // Escape reduce la barra y deja el foco en su botón.
   useEffect(() => {
-    if (!abierto) return undefined;
-    const cerrar = (e: PointerEvent) => {
-      if (marcoMas.current && e.target instanceof Node && !marcoMas.current.contains(e.target)) setAbierto(false);
-    };
+    if (!ampliada) return undefined;
     const tecla = (e: globalThis.KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      setAbierto(false);
-      marcoMas.current?.querySelector<HTMLButtonElement>("button")?.focus();
+      if (e.key !== "Escape" || !barra.current?.contains(document.activeElement)) return;
+      cambiar(false);
+      barra.current.querySelector<HTMLButtonElement>(".tb-filtros-ampliar")?.focus();
     };
-    document.addEventListener("pointerdown", cerrar);
     document.addEventListener("keydown", tecla);
-    return () => {
-      document.removeEventListener("pointerdown", cerrar);
-      document.removeEventListener("keydown", tecla);
-    };
-  }, [abierto]);
+    return () => document.removeEventListener("keydown", tecla);
+  }, [ampliada, cambiar]);
 
   const rotulos = rotulosDeLaBarra(filtros);
-  const control = (f: FiltroDeLaBarra) => {
-    const elegido = activo.find((a) => a.variable === f.variable)?.codigo ?? null;
-    const Control = CONTROLES[formaDe(f)];
-    return (
-      <Control
-        filtro={f}
-        minimo={minimo}
-        rotulo={rotulos.get(f.variable) ?? rotuloDelFiltro(f)}
-        elegido={elegido}
-        bloqueado={lleno && elegido === null}
-        elegir={(codigo) => alCambiar(siguienteFiltro(activo, f.variable, codigo, cruzarDos))}
-      />
-    );
-  };
   const activosFuera = activo.filter((a) => fuera.includes(a.variable)).length;
 
   return (
-    <div ref={barra} className={`tb-filtros${resaltado ? " con-resaltado" : ""}`} role="group" aria-label="Filtros">
-      <span className="tb-filtros-rot">
-        <Filter size={14} aria-hidden="true" />
-        Filtros
-      </span>
-      {filtros.length ? (
-        <div className="tb-filtros-fila" ref={fila} data-qa-geometry-group="filtros-lector" data-qa-geometry-contract="intrinsic">
-          {filtros.map((f) => (
-            <div key={f.variable} className="tb-filtros-slot" data-slot={f.variable} hidden={fuera.includes(f.variable)}>
-              {control(f)}
-            </div>
-          ))}
-          {fuera.length ? (
-            <div className="tb-filtros-mas" ref={marcoMas}>
-              <button type="button" className="tb-filtros-mas-boton" aria-expanded={abierto} aria-controls={idPanel} onClick={() => setAbierto((x) => !x)}>
-                Más filtros
-                {activosFuera ? <b className="tb-filtros-mas-n">{activosFuera}</b> : null}
-                <ChevronDown size={14} aria-hidden="true" />
-              </button>
-              {abierto ? (
-                <div className="tb-filtros-mas-panel" id={idPanel} data-alinear={alinear}>
-                  {filtros
-                    .filter((f) => fuera.includes(f.variable))
-                    .map((f) => (
-                      <div key={f.variable} className="tb-filtros-mas-fila">
-                        {control(f)}
-                      </div>
-                    ))}
-                </div>
-              ) : null}
-            </div>
-          ) : null}
-        </div>
-      ) : (
-        <span className="tb-filtros-nada">Sin filtros declarados</span>
-      )}
-      {comparar}
-      {activo.length ? (
-        <button type="button" className="tb-filtros-quitar" onClick={() => alCambiar([])}>
-          <X size={13} aria-hidden="true" />
-          Quitar filtros
+    <BarraAmpliada.Provider value={contexto}>
+      <div ref={barra} className={`tb-filtros${resaltado ? " con-resaltado" : ""}`} data-ampliada={ampliada || undefined} role="group" aria-label="Filtros">
+        <button type="button" className="tb-filtros-ampliar" aria-expanded={ampliada} aria-controls={idFila} onClick={() => cambiar(!ampliada)}>
+          <Filter size={14} aria-hidden="true" />
+          Filtros
+          <ChevronDown className="tb-filtros-ampliar-flecha" size={14} aria-hidden="true" />
         </button>
-      ) : null}
-      {/* La ficha de lo resaltado va al final: aparece y se va sin mover los filtros. */}
-      {resaltado}
-    </div>
+        {filtros.length ? (
+          <div className="tb-filtros-fila" id={idFila} ref={fila} data-qa-geometry-group="filtros-lector" data-qa-geometry-contract="intrinsic">
+            {filtros.map((f) => {
+              const elegido = activo.find((a) => a.variable === f.variable)?.codigo ?? null;
+              return (
+                <div key={f.variable} className="tb-filtros-slot" data-slot={f.variable} data-fuera={fuera.includes(f.variable) || undefined}>
+                  <ControlDelFiltro
+                    filtro={f}
+                    minimo={minimo}
+                    rotulo={rotulos.get(f.variable) ?? rotuloDelFiltro(f)}
+                    elegido={elegido}
+                    bloqueado={lleno && elegido === null}
+                    elegir={(codigo) => alCambiar(siguienteFiltro(activo, f.variable, codigo, cruzarDos))}
+                  />
+                </div>
+              );
+            })}
+            {fuera.length && !ampliada ? (
+              <button type="button" className={`tb-filtros-mas-boton${activosFuera ? " is-activo" : ""}`} aria-expanded={false} aria-controls={idFila} onClick={() => cambiar(true)}>
+                {textoFiltrosMas(fuera.length)}
+              </button>
+            ) : null}
+            {comparar ? (
+              <div className="tb-filtros-comparar" data-pieza="">
+                {comparar}
+              </div>
+            ) : null}
+          </div>
+        ) : (
+          <span className="tb-filtros-nada">Sin filtros declarados</span>
+        )}
+        {activo.length ? (
+          <button type="button" className="tb-filtros-quitar" onClick={() => alCambiar([])}>
+            <X size={13} aria-hidden="true" />
+            Quitar filtros
+          </button>
+        ) : null}
+        {/* La ficha de lo resaltado va al final: aparece y se va sin mover los filtros. */}
+        {resaltado}
+      </div>
+    </BarraAmpliada.Provider>
   );
 }

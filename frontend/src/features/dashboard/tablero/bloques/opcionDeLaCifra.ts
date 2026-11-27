@@ -34,7 +34,7 @@ export type OpcionDeLaCifra =
   | { tipo: "sin_opcion"; causa: string };
 
 export const CAUSA_SIN_TOTAL = "Sin opción fijada: con este filtro no se sabe cuál es la más frecuente.";
-export const CAUSA_TOTAL_PROTEGIDO = "Hay opciones sin cifra: no se puede saber cuál tiene más casos.";
+export const CAUSA_TOTAL_PROTEGIDO = "Opción mayor no disponible: hay opciones sin cifra.";
 export const CAUSA_SIN_RESPUESTAS = "Sin opción fijada: el total no tiene respuestas.";
 export const CAUSA_YA_NO_EXISTE = "La opción elegida ya no está entre las respuestas de la pregunta: elige otra en el panel.";
 

@@ -64,3 +64,19 @@ export function filaDivergente(celdas: readonly Celda[], esResidual: (c: Celda) 
 export function mediaPista(filas: readonly FilaDivergente[]): number {
   return Math.max(0.0001, ...filas.flatMap((f) => [f.izquierda, f.derecha]));
 }
+
+/**
+ * Lo más lejos que llega cada lado en cualquiera de las filas (ítem 16 del checklist del 2026-11-26). La pista se reparte
+ * en esa proporción: el centro queda donde lo pide la escala y no a la mitad, y las barras usan todo el ancho en lugar de
+ * dejar vacío el lado que llega menos. Todas las filas comparten el centro y la escala.
+ */
+export function extremos(filas: readonly FilaDivergente[]): { izquierda: number; derecha: number; total: number } {
+  const izquierda = Math.max(0, ...filas.map((f) => f.izquierda));
+  const derecha = Math.max(0, ...filas.map((f) => f.derecha));
+  return { izquierda, derecha, total: Math.max(0.0001, izquierda + derecha) };
+}
+
+/** Posición de un tramo en la pista, en porcentaje de su ancho: dónde empieza y cuánto mide. */
+export function enLaPista(t: Pick<TramoDivergente, "desde" | "ancho">, e: { izquierda: number; total: number }): { left: number; width: number } {
+  return { left: ((e.izquierda + t.desde) / e.total) * 100, width: (t.ancho / e.total) * 100 };
+}

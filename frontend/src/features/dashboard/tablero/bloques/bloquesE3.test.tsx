@@ -115,7 +115,7 @@ describe("Barras con agrupaciones, total y formato", () => {
     expect(filas[1].querySelector(".tb-barra-relleno")?.getAttribute("data-tono")).toBe("medio");
     expect(host.querySelectorAll(".tb-referencia")).toHaveLength(2);
     expect(texto()).toContain(`La línea marca la meta: 30${E}%`);
-    expect(texto()).toContain("Se muestran las primeras 2; quedan 3 fuera");
+    expect(texto()).toContain("Mostrando 2 de 5 opciones");
   });
 });
 

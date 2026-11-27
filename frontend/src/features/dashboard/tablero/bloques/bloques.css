@@ -63,7 +63,7 @@
 .tb-celda { display: flex; min-width: 0; min-height: 0; }
 /* Barras que la celda de la página recorta: lo mismo que en el lienzo (`editor/lienzo.css`). Las filas fuera salen
    enteras y el cuerpo dice cuántas y cuáles. En pantalla completa la celda muestra todo y no se marca nada. */
-.tb-celda:not(:fullscreen) .tb-barras > [data-fuera="si"] { display: none; }
+.tb-celda:not(:fullscreen) :is(.tb-barras, .tb-div) > [data-fuera="si"] { display: none; }
 .tb-celda:not(:fullscreen) .tb-bloque-cuerpo[data-quedan]::before { flex: none; }
 .tb-celda:not(:fullscreen) .tb-bloque-cuerpo[data-quedan]::after,
 .tb-celda .tb-quedan-medida {
@@ -77,7 +77,7 @@
 .tb-celda .tb-quedan-medida { position: absolute; left: 0; top: 0; visibility: hidden; pointer-events: none; }
 /* Como en el lienzo, el cuerpo de unas barras no se desplaza ni se encoge: el marco del bloque recorta y la medida deja
    fuera las filas enteras que no entran, con la nota a la vista. Si la medida no corre, se ve hasta donde cabe. */
-.tb-celda:not(:fullscreen) .tb-bloque-cuerpo:has(> .tb-barras) { overflow: visible; min-height: auto; flex-shrink: 0; }
+.tb-celda:not(:fullscreen) .tb-bloque-cuerpo:has(> :is(.tb-barras, .tb-div)) { overflow: visible; min-height: auto; flex-shrink: 0; }
 .tb-celda > .tb-bloque { flex: 1 1 auto; }
 .tb-celda.is-foco > .tb-bloque { border-color: var(--tb-acento); }
 
@@ -405,15 +405,15 @@
 .tb-seg.is-claro { color: var(--tb-texto); }
 .tb-seg + .tb-seg { box-shadow: inset 1px 0 0 var(--tb-superficie); }
 .tb-escala-conteo { display: inline-flex; align-items: center; gap: 5px; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); font-variant-numeric: tabular-nums; color: var(--tb-texto-suave); }
-/* Leyenda de nombres largos (`cortePorPalabra.ts` la marca): pasa bajo el gráfico como lista, con cada nombre en
-   una o dos líneas cortadas por palabra, en las columnas de 260 px que quepan. Con el cuerpo desplazándose se queda
-   arriba, fija, para que los colores sigan a la vista. */
-.tb-escala-ley[data-larga="si"] { order: 1; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(260px, 100%), 1fr)); gap: 5px 20px; margin: 12px 0 0; }
-.tb-escala-ley[data-larga="si"] > li { position: relative; max-width: 100%; padding-left: 16px; white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
+/* Leyenda de nombres largos (`cortePorPalabra.ts` la marca): sigue arriba y en fila, como todas las leyendas, y salta
+   de línea solo si no cabe (ítem 16 del checklist del 2026-11-26; antes pasaba bajo el gráfico en columnas). Cada
+   nombre va en una o dos líneas cortadas por palabra. Con el cuerpo desplazándose se queda fija arriba. */
+.tb-escala-ley[data-larga="si"] { display: flex; flex-wrap: wrap; gap: 4px 18px; margin: 0 0 10px; }
+.tb-escala-ley[data-larga="si"] > li { position: relative; max-width: min(100%, 44ch); padding-left: 16px; white-space: normal; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; }
 .tb-escala-ley[data-larga="si"] > li > i { position: absolute; left: 0; top: 0.2em; margin: 0; }
 /* La línea de los grupos sin casos no lleva cuadro de color: arranca donde arrancan los rótulos de las opciones. */
 .tb-escala-ley[data-larga="si"] > li.tb-escala-ley-sin { padding-left: 0; grid-column: 1 / -1; }
-.tb-bloque-cuerpo[data-desplaza="si"] > .tb-escala-ley[data-larga="si"] { order: 0; margin: 0 0 6px; }
+.tb-bloque-cuerpo[data-desplaza="si"] > .tb-escala-ley[data-larga="si"] { margin: 0 0 6px; }
 @container tbcuerpo (max-width: 420px) {
   /* Bloque angosto: dos entradas de leyenda por línea, para que una leyenda de nombres largos no se coma el cuerpo. */
   .tb-escala-ley:not([data-larga="si"]) > li { max-width: calc(50% - 7px); }
@@ -476,6 +476,10 @@
    unos 50 px para el rótulo y "En Lima Metropolitana y Callao" se leía "En Lima…" (prueba con un estudio real, D12). */
 @container tbcuerpo (max-width: 460px) {
   .tb-dona { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+  /* Debajo, la leyenda va en fila y salta de línea solo si no cabe (ítem 16 del checklist del 2026-11-26). */
+  .tb-bloque .tb-dona-ley { flex-direction: row; flex-wrap: wrap; justify-content: center; align-content: flex-start; gap: 6px 20px; }
+  .tb-dona-ley > li { grid-template-columns: 10px auto auto; max-width: 100%; }
+  .tb-dona-ley > li.is-reunida { flex-basis: auto; }
 }
 
 /* ------------------------------------------------------------------ tabla */
@@ -801,15 +805,7 @@ polyline.tb-radar-serie { fill: none; }
   background: var(--tb-fondo);
   color: var(--tb-texto);
 }
-.tb-filtros-rot { flex: none; display: inline-flex; align-items: center; gap: 6px; min-height: 32px; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
-.tb-filtros-rot > svg { flex: none; color: var(--tb-texto-tenue); }
-.tb-filtros-fila { flex: 1 1 0; display: flex; flex-wrap: nowrap; align-items: center; gap: 8px 22px; min-width: 0; }
-.tb-filtros-slot { flex: none; min-width: 0; }
-.tb-filtros-slot[hidden] { display: none; }
 .tb-filtros-nada { font-size: var(--pulso-type-body-size); color: var(--tb-texto-tenue); }
-.tb-filtro { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 6px 8px; min-width: 0; }
-.tb-filtro-rot { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); white-space: nowrap; }
-.tb-filtro.is-activo .tb-filtro-rot { color: var(--tb-texto); }
 /* Un solo segmentado, con la forma del segmentado del editor (`.tablero-seg`): pista suave con filete interior y la
    opción elegida en una ficha clara con filete suave. También el control de medida del mapa. */
 .tb-segmentado,
@@ -868,90 +864,6 @@ polyline.tb-radar-serie { fill: none; }
 }
 .tb-ficha:hover:not(:disabled) { border-color: var(--tb-acento); }
 .tb-ficha.is-activo { background: var(--tb-acento); border-color: var(--tb-acento); color: var(--tb-superficie); }
-.tb-desplegable { position: relative; display: inline-block; }
-.tb-desplegable::after {
-  content: "";
-  position: absolute;
-  right: 12px;
-  top: 50%;
-  width: 6px;
-  height: 6px;
-  border-right: 1.5px solid var(--tb-texto-tenue);
-  border-bottom: 1.5px solid var(--tb-texto-tenue);
-  transform: translateY(-70%) rotate(45deg);
-  pointer-events: none;
-}
-.tb-desplegable > select {
-  height: 32px;
-  min-width: 170px;
-  max-width: 100%;
-  padding: 0 30px 0 10px;
-  border: 1px solid var(--tb-borde-fuerte);
-  border-radius: 8px;
-  background: var(--tb-superficie);
-  font: inherit;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--tb-texto);
-  appearance: none;
-  cursor: pointer;
-}
-.tb-filtro.is-activo .tb-desplegable > select { border-color: var(--tb-acento); box-shadow: inset 0 0 0 1px var(--tb-acento); }
-.tb-filtros-mas { position: relative; flex: none; }
-.tb-filtros-mas-boton {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--tb-borde-fuerte);
-  border-radius: 8px;
-  background: var(--tb-superficie);
-  box-shadow: none;
-  font: inherit;
-  font-size: var(--pulso-type-body-size);
-  font-weight: var(--pulso-weight-semibold);
-  color: var(--tb-texto);
-  white-space: nowrap;
-  cursor: pointer;
-  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
-}
-.tb-filtros-mas-boton:hover { background: var(--tb-hover); }
-.tb-filtros-mas-boton[aria-expanded="true"] { border-color: var(--tb-acento); }
-.tb-filtros-mas-n {
-  display: inline-grid;
-  place-items: center;
-  min-width: 18px;
-  height: 18px;
-  padding: 0 5px;
-  box-sizing: border-box;
-  border-radius: var(--pulso-radius-chip);
-  background: var(--tb-acento);
-  color: var(--tb-superficie);
-  font-size: var(--pulso-type-micro-size);
-  font-weight: var(--pulso-weight-bold);
-}
-.tb-filtros-mas-panel {
-  position: absolute;
-  top: calc(100% + 8px);
-  left: 0;
-  z-index: 6;
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-  width: max-content;
-  max-width: min(560px, calc(100vw - 32px));
-  padding: 12px 16px;
-  box-sizing: border-box;
-  border: 1px solid var(--tb-borde-fuerte);
-  border-radius: var(--tb-radio);
-  background: var(--tb-superficie);
-  box-shadow: var(--pulso-shadow-popover);
-  animation: pulso-mov-emerge var(--motion-dur-fast) var(--motion-ease-out);
-}
-.tb-filtros-mas-panel[data-alinear="derecha"] { left: auto; right: 0; }
-.tb-filtros-mas-panel .tb-filtro,
-.tb-filtros-mas-panel .tb-segmentado { flex-wrap: wrap; }
 .tb-filtros-quitar {
   flex: none;
   margin-left: auto;
@@ -1368,3 +1280,10 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
   .tb-filtros * { animation: none !important; transition: none !important; }
 }
 :is(.tb-pagina, .tb-esc-marco)[data-movimiento="reducido"] * { animation: none !important; transition: none !important; }
+
+/* ------------------------------------------------------------------ leyendas parejas (leyendaPareja.ts) */
+/* En fila y centradas; el ancho tope que pone el reparto hace que las filas salgan parejas. Oculta, sale del flujo. */
+.tb-escala-ley, .tb-dona-ley { justify-content: center; margin-inline: auto; }
+:is(.tb-escala-ley, .tb-dona-ley)[data-oculta="si"] { display: none; }
+:is(.tb-escala-ley, .tb-dona-ley)[data-midiendo] { display: flex !important; flex-direction: row !important; flex-wrap: nowrap !important; max-width: none !important; width: max-content !important; }
+:is(.tb-escala-ley, .tb-dona-ley)[data-midiendo] > li { flex: none !important; max-width: none !important; white-space: nowrap !important; }

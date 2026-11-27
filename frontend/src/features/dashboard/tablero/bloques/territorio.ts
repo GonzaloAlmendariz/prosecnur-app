@@ -138,9 +138,9 @@ export function notaDeBasePequena(areas: readonly AreaDelResultado[], umbral: nu
   const chicas = areas.filter((a) => a.base_pequena).map(nombreDelArea);
   if (!chicas.length) return null;
   // Con muchas áreas, cuántas: la lista entera no cabe en el pie y cada área lo dice en su detalle.
-  if (chicas.length > 3) return `Base pequeña en ${chicas.length} áreas (menos de ${umbral})`;
+  if (chicas.length > 3) return `Base reducida en ${chicas.length} áreas (menos de ${umbral} casos)`;
   const lista = chicas.length === 1 ? chicas[0] : `${chicas.slice(0, -1).join(", ")} y ${chicas[chicas.length - 1]}`;
-  return `Base pequeña en ${lista} (menos de ${umbral})`;
+  return `Base reducida en ${lista} (menos de ${umbral} casos)`;
 }
 
 /** Áreas del filtro sobre la propia pregunta territorial (aviso `filtro_territorial_marcado`). */

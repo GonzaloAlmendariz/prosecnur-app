@@ -22,11 +22,15 @@ const DOS = resultadoDePrueba("frecuencia", 1000, [
   ["2", "No", 0.38, 380, "publicable"],
 ]);
 
-/** Un marco de dona de 600 x 400: con llamadas caben (`caben`). */
+/**
+ * Un marco de dona de 600 x 400: con llamadas caben (`caben`). El cuerpo entero mide `anchoDelCuerpo`: de partida 440,
+ * angosto, con la leyenda debajo y las cifras en las llamadas; pasado 460 la leyenda va a la derecha con su cifra.
+ */
+let anchoDelCuerpo = 440;
 class Observador {
   constructor(private readonly f: ResizeObserverCallback) {}
   observe(el: Element) {
-    Object.defineProperty(el, "clientWidth", { configurable: true, value: 600 });
+    Object.defineProperty(el, "clientWidth", { configurable: true, value: el.classList.contains("tb-dona") ? anchoDelCuerpo : 600 });
     Object.defineProperty(el, "clientHeight", { configurable: true, value: 400 });
     this.f([], this as unknown as ResizeObserver);
   }
@@ -55,6 +59,24 @@ const dibujar = (carga: CargaDeBloque) => act(() => raiz.render(<Dona bloque={bl
 const llamadas = () => [...host.querySelectorAll(".tb-dona-llamada")].map((e) => e.textContent);
 /** Las cifras de la leyenda que se ven (las que repiten una llamada solo las oye el lector). */
 const enLaLeyenda = () => [...host.querySelectorAll(".tb-dona-ley b:not(.tb-solo-lector)")].map((e) => e.textContent);
+
+describe("leyenda de la dona según el ancho (ítem 16 del checklist del 2026-11-26)", () => {
+  it("ancha, la leyenda va a la derecha con su cifra y no hay llamadas; angosta, las cifras van en las llamadas", () => {
+    anchoDelCuerpo = 720;
+    try {
+      dibujar({ estado: "listo", resultado: DOS });
+      expect(llamadas()).toEqual([]);
+      expect(enLaLeyenda()).toHaveLength(2);
+    } finally {
+      anchoDelCuerpo = 440;
+    }
+    act(() => raiz.unmount());
+    raiz = createRoot(host);
+    dibujar({ estado: "listo", resultado: DOS });
+    expect(llamadas()).toHaveLength(2);
+    expect(enLaLeyenda()).toEqual([]);
+  });
+});
 
 describe("la dona en foco se dibuja igual llegue como llegue", () => {
   it("montada mientras carga, mide su marco cuando llegan las cifras: igual que la que llegó con ellas", () => {

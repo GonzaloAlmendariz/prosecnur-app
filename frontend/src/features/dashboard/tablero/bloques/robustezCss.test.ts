@@ -32,10 +32,10 @@ describe("el alto declarado es el que se ve", () => {
     expect(regla(".tablero-lienzo-rejilla", lienzo)).toMatch(/grid-auto-rows:\s*var\(--tb-fila\);/);
     // Lo que no cabe se resuelve como en Diseño: filas enteras fuera y "y N más" (`BarrasEnLaCelda.ts`), salvo en
     // pantalla completa, que muestra todo.
-    expect(regla('.tb-celda:not(:fullscreen) .tb-barras > [data-fuera="si"]')).toMatch(/display:\s*none/);
+    expect(regla('.tb-celda:not(:fullscreen) :is(.tb-barras, .tb-div) > [data-fuera="si"]')).toMatch(/display:\s*none/);
     expect(regla(".tb-celda:not(:fullscreen) .tb-bloque-cuerpo[data-quedan]::after")).toMatch(/content:\s*"y " attr\(data-quedan\) " más" attr\(data-cuales\)/);
     // El cuerpo de las barras no se desplaza: si se desplazara, la nota quedaría debajo, fuera de la vista.
-    expect(regla(".tb-celda:not(:fullscreen) .tb-bloque-cuerpo:has(> .tb-barras)")).toMatch(/overflow:\s*visible;\s*min-height:\s*auto;\s*flex-shrink:\s*0/);
+    expect(regla(".tb-celda:not(:fullscreen) .tb-bloque-cuerpo:has(> :is(.tb-barras, .tb-div))")).toMatch(/overflow:\s*visible;\s*min-height:\s*auto;\s*flex-shrink:\s*0/);
     // Ninguna celda fija su alto con un contenedor de medida: eso impediría crecer.
     expect(hoja).not.toMatch(/container:\s*tbcelda|@container tbcelda/);
     expect(lienzo).not.toMatch(/tbcelda/);

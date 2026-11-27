@@ -72,7 +72,7 @@ describe("las cifras de cada grupo, juntas como cruce", () => {
 describe("textos de la comparación por partes", () => {
   const rot = (v: string) => ({ SEXO: "Sexo", EDU: "Nivel educativo" })[v] ?? "esa pregunta";
   it("cada causa dice por qué, con el nombre de la pregunta; la sustitución nunca es silenciosa", () => {
-    expect(textoDeLaCausa({ tipo: "filtro" }, rot)).toBe("Sin comparar: con el filtro puesto no cabe otra pregunta.");
+    expect(textoDeLaCausa({ tipo: "filtro" }, rot)).toBe("Comparación no disponible con el filtro activo.");
     expect(textoDeLaCausa({ tipo: "un_grupo", grupo: "Sí" }, rot)).toBe("Sin comparar: solo hay casos en Sí.");
     expect(textoDeLaCausa({ tipo: "mapa_sin_declarar", variable: "SEXO" }, rot)).toBe("Sin comparar: declara Sexo como filtro en Datos para comparar el mapa.");
     expect(textoDeLaCausa({ tipo: "mapa_tope", maximo: 3 }, rot)).toBe("Sin comparar: un mapa se compara con hasta 3 grupos.");

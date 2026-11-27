@@ -15,12 +15,15 @@
 
 import { useLayoutEffect, type RefObject } from "react";
 
-/** Filas de la lista que pueden quedar fuera: las opciones y las de resumen (su separador sale con las de resumen). */
-const FILAS = ":scope > .tb-barra";
+/**
+ * Filas de la lista que pueden quedar fuera: las opciones y las de resumen (su separador sale con las de resumen) y, en
+ * las barras divergentes, cada enunciado (ítem 16 del checklist del 2026-11-26).
+ */
+const FILAS = ":scope > .tb-barra, :scope > .tb-div-fila";
 
 /** El nombre de una fila: el texto de su rótulo, sin la base que pueda llevar al lado. */
 function nombreDeFila(f: HTMLElement): string {
-  const rotulo = f.querySelector<HTMLElement>(".tb-barra-rot");
+  const rotulo = f.querySelector<HTMLElement>(".tb-barra-rot, .tb-escala-rot");
   if (!rotulo) return "";
   return [...rotulo.childNodes]
     .filter((n) => n.nodeType === 3)

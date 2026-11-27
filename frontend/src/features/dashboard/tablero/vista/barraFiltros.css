@@ -1,0 +1,193 @@
+/*
+ * Barra de filtros del lector, reducida y ampliada (BarraFiltros.tsx, OpcionesPlegables.tsx; checklist del 2026-11-26,
+ * ítem 15). La base de la barra (fija arriba, fondo y filete) está en `bloques/bloques.css`.
+ *
+ * Las opciones se abren como el selector de capas de Hojas de ruta (`hojasRuta/mapa/lienzo/selectorPlegable.css`):
+ * cada opción vive en una celda cuya columna pasa de 0fr a 1fr, el relleno vive en el rótulo (el botón plegado mide 0
+ * sin animar padding) y el grupo da un rebote corto de escala al abrirse. Las mismas curvas y duraciones.
+ *
+ * Solo tokens de app/tokens.css, tokens-datos.css y movimiento.css: el tablero publicado no carga theme.css.
+ */
+
+/* --- Botón que amplía y reduce ------------------------------------------------------ */
+
+.tb-filtros-ampliar {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px 0 6px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--tb-texto-suave);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
+}
+.tb-filtros-ampliar > svg { flex: none; color: var(--tb-texto-tenue); }
+.tb-filtros-ampliar:hover { background: var(--tb-hover); color: var(--tb-texto); }
+.tb-filtros-ampliar[aria-expanded="true"] { color: var(--tb-texto); }
+.tb-filtros-ampliar-flecha { transition: transform var(--motion-dur-base) var(--motion-ease-out); }
+.tb-filtros-ampliar[aria-expanded="true"] .tb-filtros-ampliar-flecha { transform: rotate(180deg); }
+
+/* --- Fila de los filtros ------------------------------------------------------------ */
+
+/* Reducida: una línea. Lo que no cabe queda detrás de "N filtros más" (lo mide BarraFiltros). */
+.tb-filtros-fila {
+  position: relative;
+  flex: 1 1 0;
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 8px 20px;
+  min-width: 0;
+  overflow: clip;
+  overflow-clip-margin: 4px;
+}
+.tb-filtros:not([data-ampliada]) .tb-filtros-slot[data-fuera] { display: none; }
+.tb-filtros-slot { flex: none; min-width: 0; }
+.tb-filtro { display: inline-flex; flex-wrap: nowrap; align-items: center; gap: 8px; min-width: 0; }
+.tb-filtro-rot { font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-medium); color: var(--tb-texto-suave); white-space: nowrap; }
+.tb-filtro.is-activo .tb-filtro-rot { color: var(--tb-texto); }
+
+/* "Comparar por" cierra la línea, separado por un filete. */
+.tb-filtros-comparar { flex: none; display: flex; align-items: center; padding-left: 20px; border-left: 1px solid var(--tb-borde); }
+
+/* Ampliada: una fila por filtro, el rótulo en su columna y las opciones a la vista; "Comparar por" debajo de un filete. */
+.tb-filtros[data-ampliada] .tb-filtros-fila {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr);
+  align-items: start;
+  gap: 10px 16px;
+  overflow: visible;
+}
+.tb-filtros[data-ampliada] :is(.tb-filtros-slot, .tb-filtros-comparar) { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; }
+.tb-filtros[data-ampliada] .tb-filtros-comparar { padding: 10px 0 0; border-left: 0; border-top: 1px solid var(--tb-borde); }
+.tb-filtros[data-ampliada] .tb-filtro { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: start; }
+.tb-filtros[data-ampliada] .tb-filtro-rot { display: flex; align-items: center; min-height: 32px; }
+
+/* "N filtros más": amplía la barra. */
+.tb-filtros-mas-boton {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--tb-texto-suave);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
+}
+.tb-filtros-mas-boton:hover { background: var(--tb-hover); color: var(--tb-texto); }
+.tb-filtros-mas-boton.is-activo { color: var(--tb-acento); }
+
+/* --- Opciones plegables ------------------------------------------------------------- */
+
+/* Una pista suave con filete interior, como el segmentado del tablero; la elegida en una ficha clara. */
+.tb-opciones {
+  display: inline-flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  justify-self: start;
+  min-width: 0;
+  max-width: 100%;
+  min-height: 32px;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--tb-texto) 4%, transparent);
+  box-shadow: inset 0 0 0 1px var(--tb-borde);
+  transform-origin: left center;
+}
+.tb-filtros[data-ampliada] .tb-opciones { flex-wrap: wrap; animation: tb-opciones-rebote var(--motion-dur-slow) var(--motion-ease-out); }
+
+.tb-op-celda {
+  display: grid;
+  grid-template-columns: 0fr;
+  min-width: 0;
+  opacity: 0;
+  transition: grid-template-columns var(--motion-dur-base) cubic-bezier(0.4, 0, 0.2, 1), opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+.tb-op-celda[data-activa],
+.tb-filtros[data-ampliada] .tb-op-celda {
+  grid-template-columns: 1fr;
+  opacity: 1;
+}
+.tb-filtros[data-ampliada] .tb-op-celda {
+  transition: grid-template-columns var(--motion-dur-slow) var(--motion-ease-out), opacity var(--motion-dur-base) var(--motion-ease-out) 60ms;
+}
+
+.tb-opcion {
+  display: block;
+  min-width: 0;
+  min-height: 28px;
+  overflow: hidden;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 28px;
+  color: var(--tb-texto-suave);
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: visibility 0s linear var(--motion-dur-base), background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
+}
+.tb-filtros[data-ampliada] .tb-opcion { transition-delay: 0s; }
+/* El relleno vive en el rótulo: el botón plegado mide 0. */
+.tb-opcion > span { display: inline-block; padding: 0 10px; transform: translateX(6px); transition: transform var(--motion-dur-base) var(--motion-ease-out); }
+.tb-op-celda[data-activa] > .tb-opcion > span,
+.tb-filtros[data-ampliada] .tb-opcion > span { transform: none; }
+.tb-opcion:hover:not(:disabled) { color: var(--tb-texto); }
+.tb-opcion.is-activo { background: var(--tb-superficie); color: var(--tb-texto); box-shadow: inset 0 0 0 1px var(--tb-borde), var(--pulso-shadow-low); }
+.tb-filtro.is-activo .tb-opcion.is-activo { color: var(--tb-acento); }
+.tb-opcion:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
+/* Plegadas no se alcanzan con Tab ni las lee el lector de pantalla hasta ampliar la barra. */
+.tb-filtros:not([data-ampliada]) .tb-op-celda:not([data-activa]) > .tb-opcion { visibility: hidden; }
+/* Reducida, la opción elegida amplía la barra al pulsarla. */
+.tb-filtros:not([data-ampliada]) .tb-opcion.is-activo { cursor: pointer; }
+
+/* "Comparar por" apagado en el tablero publicado con un filtro puesto: se ve y dice por qué en el puntero. */
+.tb-comparar-por.is-apagado .tb-opcion:disabled { opacity: 1; color: var(--tb-texto-tenue); background: transparent; box-shadow: none; }
+
+@keyframes tb-opciones-rebote {
+  0% { transform: scale(1); }
+  40% { transform: scale(1.03); }
+  70% { transform: scale(0.995); }
+  100% { transform: scale(1); }
+}
+
+/* --- Medida y arranque del movimiento (useAmpliarBarra) ----------------------------- */
+
+.tb-filtros[data-midiendo],
+.tb-filtros[data-midiendo] *,
+.tb-filtros[data-arranque] .tb-op-celda,
+.tb-filtros[data-arranque] .tb-opcion,
+.tb-filtros[data-arranque] .tb-opcion > span { transition: none !important; animation: none !important; }
+.tb-filtros[data-arranque="reducida"] .tb-op-celda:not([data-activa]) { grid-template-columns: 0fr; opacity: 0; }
+.tb-filtros[data-arranque="ampliada"] .tb-op-celda { grid-template-columns: 1fr; opacity: 1; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-filtros-ampliar-flecha,
+  .tb-op-celda,
+  .tb-opcion,
+  .tb-opcion > span { transition: none; }
+  .tb-filtros[data-ampliada] .tb-opciones { animation: none; }
+}

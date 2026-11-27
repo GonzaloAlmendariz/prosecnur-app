@@ -198,8 +198,8 @@ export function notaDeAviso(a: Aviso, nombres: NombresParaNotas = {}): string | 
     case "base_pequena":
       // La base ya va en "Base: N casos": aquí no se repite (contrato E3, 14.5). En un bloque que compara
       // bases, `etiquetas` nombra las bases con pocos casos.
-      if (a.etiquetas.length) return `Base pequeña en ${enLista(a.etiquetas)}.`;
-      return typeof a.umbral === "number" ? `Base pequeña (menos de ${a.umbral}).` : "Base pequeña.";
+      if (a.etiquetas.length) return `Base reducida en ${enLista(a.etiquetas)}: leer con cautela.`;
+      return typeof a.umbral === "number" ? `Base reducida (menos de ${a.umbral} casos): leer con cautela.` : "Base reducida: leer con cautela.";
     case "sin_casos":
       return "Sin casos con este filtro.";
     // Brecha entre grupos (dashboard_tablero_brecha.R): un grupo con menos de `umbral` casos deja su fila sin
@@ -268,7 +268,7 @@ export function baseYAvisos(pie: string | null | undefined, avisos: readonly Avi
   const pequena = avisos.some((a) => a.codigo === "base_pequena" && !a.etiquetas.length);
   const unaSola = /^Base: [\d.,\u00a0\u202f ]+casos?\b/.test(base);
   if (!(pequena && unaSola)) return [base, ...notasDeAvisos(avisos, nombres)].filter(Boolean);
-  return [base.replace(/^Base: /, "Base pequeña: "), ...notasDeAvisos(avisos.filter((a) => a.codigo !== "base_pequena"), nombres)];
+  return [base.replace(/^Base: /, "Base reducida: "), ...notasDeAvisos(avisos.filter((a) => a.codigo !== "base_pequena"), nombres)];
 }
 
 /** Causa de un promedio que no se publica para no despejar una opción oculta. */

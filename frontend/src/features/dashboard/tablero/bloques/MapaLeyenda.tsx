@@ -84,7 +84,7 @@ export function cifraEnLaLista(chica: boolean, base: number | null, cifra: strin
  * de `territorio.cuentas` (`areas_base_pequena` sobre `areas_con_casos`) y, en un motor anterior, de las áreas que llegan.
  */
 export function textoDeBasesPequenas(chicas: number, total: number, umbral: number): string {
-  return total > 0 && chicas * 2 > total ? `${formatoEntero(chicas)} de ${formatoEntero(total)} áreas con menos de ${formatoEntero(umbral)} casos` : `Base de menos de ${formatoEntero(umbral)} casos`;
+  return total > 0 && chicas * 2 > total ? `${formatoEntero(chicas)} de ${formatoEntero(total)} áreas con menos de ${formatoEntero(umbral)} casos` : `Base reducida (menos de ${formatoEntero(umbral)} casos)`;
 }
 
 /** Nombre del botón de la cifra en el conmutador del mapa: la medida, igual en cualquier ancho. */

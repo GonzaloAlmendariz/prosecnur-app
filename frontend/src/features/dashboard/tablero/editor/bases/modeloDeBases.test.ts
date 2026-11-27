@@ -152,19 +152,19 @@ describe("el bloque que compara bases dibuja una serie por base", () => {
 
   it("un aviso del mismo tipo se dice una sola vez, aunque llegue una vez por parte", () => {
     const pequena = (base: number) => ({ codigo: "base_pequena", mensaje: "x", etiquetas: [], codigos: [], casos: null, base, umbral: 30 });
-    expect(notasDeAvisos([pequena(12), pequena(20), pequena(25)])).toEqual(["Base pequeña (menos de 30)."]);
+    expect(notasDeAvisos([pequena(12), pequena(20), pequena(25)])).toEqual(["Base reducida (menos de 30 casos): leer con cautela."]);
     const noAplica = { codigo: "filtro_no_aplica", mensaje: "x", etiquetas: [], codigos: [], casos: null, filtro: { variable: "sexo", codigo: "2" }, rotulo_base: "Estudiantes" };
     expect(notasDeAvisos([noAplica, noAplica], { variable: () => "Sexo", base: "Docentes" })).toEqual(["El filtro de Sexo no aplica a Docentes."]);
   });
 
   it("con una sola base, la base y su aviso de base pequeña son una mención", () => {
     const pequena = { codigo: "base_pequena", mensaje: "x", etiquetas: [], codigos: [], casos: null, base: 22, umbral: 30 };
-    expect(baseYAvisos("Base: 22 casos", [pequena])).toEqual(["Base pequeña: 22 casos"]);
-    expect(baseYAvisos("Base: 22 casos que marcaron alguna opción", [pequena])).toEqual(["Base pequeña: 22 casos que marcaron alguna opción"]);
+    expect(baseYAvisos("Base: 22 casos", [pequena])).toEqual(["Base reducida: 22 casos"]);
+    expect(baseYAvisos("Base: 22 casos que marcaron alguna opción", [pequena])).toEqual(["Base reducida: 22 casos que marcaron alguna opción"]);
     // Un rango de bases no es pequeño entero: el aviso queda como nota corta.
-    expect(baseYAvisos("Base: de 14 a 300 casos", [pequena])).toEqual(["Base: de 14 a 300 casos", "Base pequeña (menos de 30)."]);
+    expect(baseYAvisos("Base: de 14 a 300 casos", [pequena])).toEqual(["Base: de 14 a 300 casos", "Base reducida (menos de 30 casos): leer con cautela."]);
     expect(baseYAvisos("Base: 1,283 casos", [])).toEqual(["Base: 1,283 casos"]);
-    expect(baseYAvisos(null, [pequena])).toEqual(["Base pequeña (menos de 30)."]);
+    expect(baseYAvisos(null, [pequena])).toEqual(["Base reducida (menos de 30 casos): leer con cautela."]);
   });
 
   it("ninguna nota al pie pasa de 70 caracteres ni explica la mecánica", () => {

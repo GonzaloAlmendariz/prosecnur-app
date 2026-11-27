@@ -60,18 +60,37 @@ describe("BarraFiltros", () => {
     expect(formaDe(distrito)).toBe("desplegable");
   });
 
-  it("dibuja las tres formas con su semántica: radios, botones con estado y un desplegable con rótulo", () => {
+  it("cada filtro es un grupo de radios con Todos y sus categorías, con su rótulo", () => {
     pintar([]);
-    const radios = [...host.querySelectorAll('[role="radiogroup"] [role="radio"]')];
+    const grupos = [...host.querySelectorAll('.tb-filtros-fila [role="radiogroup"]')];
+    expect(grupos).toHaveLength(3);
+    const radios = [...grupos[0].querySelectorAll('[role="radio"]')];
     expect(radios.map((r) => r.textContent)).toEqual(["Todos", "Hombre", "Mujer"]);
     expect(radios[0].getAttribute("aria-checked")).toBe("true");
-    expect(host.querySelector('[role="radiogroup"]')?.getAttribute("aria-labelledby")).toBe(
-      [...host.querySelectorAll(".tb-filtro-rot")].find((x) => x.textContent === "Sexo")?.id,
-    );
-    expect(boton("Secundaria")?.getAttribute("aria-pressed")).toBe("false");
-    const select = host.querySelector("select");
-    expect(host.querySelector(`label[for="${select?.id}"]`)?.textContent).toBe("Distrito");
+    expect(grupos[0].getAttribute("aria-labelledby")).toBe([...host.querySelectorAll(".tb-filtro-rot")].find((x) => x.textContent === "Sexo")?.id);
+    expect([...host.querySelectorAll(".tb-filtro")].map((f) => f.getAttribute("data-forma"))).toEqual(["segmentado", "fichas", "desplegable"]);
     expect(boton("Quitar filtros")).toBeUndefined();
+  });
+
+  it("se amplía y se reduce con el botón Filtros, que dice su estado en aria-expanded; Escape la reduce", () => {
+    pintar([]);
+    const filtros = host.querySelector<HTMLButtonElement>(".tb-filtros-ampliar");
+    const barra = host.querySelector(".tb-filtros");
+    expect(filtros?.getAttribute("aria-expanded")).toBe("false");
+    expect(filtros?.getAttribute("aria-controls")).toBe(host.querySelector(".tb-filtros-fila")?.id);
+    expect(barra?.hasAttribute("data-ampliada")).toBe(false);
+    act(() => filtros?.click());
+    expect(filtros?.getAttribute("aria-expanded")).toBe("true");
+    expect(barra?.hasAttribute("data-ampliada")).toBe(true);
+    act(() => filtros?.click());
+    expect(filtros?.getAttribute("aria-expanded")).toBe("false");
+    // Reducida, un clic en la opción elegida amplía la barra en lugar de elegir.
+    act(() => boton("Todos")?.click());
+    expect(filtros?.getAttribute("aria-expanded")).toBe("true");
+    filtros?.focus();
+    act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
+    expect(filtros?.getAttribute("aria-expanded")).toBe("false");
+    expect(document.activeElement).toBe(filtros);
   });
 
   it("no muestra el número de casos de ninguna categoría", () => {
@@ -93,14 +112,15 @@ describe("BarraFiltros", () => {
       { variable: "M3_edu", codigo: "2" },
     ]);
     pintar(ultimo, true);
-    const select = host.querySelector("select");
-    expect(select?.disabled).toBe(true);
-    expect(select?.title).toBe("Hasta dos filtros a la vez");
+    const ate = [...host.querySelectorAll<HTMLButtonElement>("button")].find((b) => b.textContent?.startsWith("ATE"));
+    expect(ate?.disabled).toBe(true);
+    expect(ate?.title).toBe("Hasta dos filtros a la vez");
   });
 
-  it("una ficha elegida se quita al pulsarla otra vez, y Quitar filtros vacía todo", () => {
+  it("una categoría elegida se quita al pulsarla otra vez con la barra ampliada, y Quitar filtros vacía todo", () => {
     pintar([{ variable: "M3_edu", codigo: "2" }]);
-    expect(boton("Secundaria")?.getAttribute("aria-pressed")).toBe("true");
+    expect(boton("Secundaria")?.getAttribute("aria-checked")).toBe("true");
+    act(() => host.querySelector<HTMLButtonElement>(".tb-filtros-ampliar")?.click());
     act(() => boton("Secundaria")?.click());
     expect(ultimo).toEqual([]);
     pintar([{ variable: "M3_edu", codigo: "2" }]);
@@ -153,7 +173,7 @@ describe("BarraFiltros", () => {
     expect(rotulos[2]).toBe("Sexo");
   });
 
-  it("una sola fila: desde el primer control que no cabe, el resto pasa a Más filtros", () => {
+  it("reducida, una sola fila: desde el primer control que no cabe, el resto queda fuera", () => {
     const anchos = [
       { variable: "a", ancho: 300 },
       { variable: "b", ancho: 400 },
@@ -165,7 +185,7 @@ describe("BarraFiltros", () => {
     expect(filtrosFuera(anchos, 300)).toEqual(["a", "b", "c"]);
   });
 
-  it("los controles que no caben se abren desde Más filtros, que cuenta los activos y se cierra con Escape", () => {
+  it("reducida, los filtros que no caben quedan detrás de N filtros más, que amplía la barra; ampliada se ven todos", () => {
     const ancho = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "offsetWidth");
     const cliente = Object.getOwnPropertyDescriptor(HTMLElement.prototype, "clientWidth");
     Object.defineProperty(HTMLElement.prototype, "offsetWidth", { configurable: true, get: () => 300 });
@@ -173,15 +193,12 @@ describe("BarraFiltros", () => {
     try {
       pintar([{ variable: "M5_district", codigo: "ate" }]);
       const slots = [...host.querySelectorAll<HTMLElement>("[data-slot]")];
-      expect(slots.map((x) => x.hidden)).toEqual([false, true, true]);
-      const mas = boton("Más filtros1");
-      expect(mas?.getAttribute("aria-expanded")).toBe("false");
+      expect(slots.map((x) => x.hasAttribute("data-fuera"))).toEqual([false, true, true]);
+      const mas = boton("2 filtros más");
+      expect(mas?.classList.contains("is-activo")).toBe(true);
       act(() => mas?.click());
-      const panel = host.querySelector(".tb-filtros-mas-panel");
-      expect(panel?.querySelector("select")).not.toBeNull();
-      expect(panel?.getAttribute("role")).toBeNull();
-      act(() => document.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" })));
-      expect(host.querySelector(".tb-filtros-mas-panel")).toBeNull();
+      expect(host.querySelector(".tb-filtros-ampliar")?.getAttribute("aria-expanded")).toBe("true");
+      expect(boton("2 filtros más")).toBeUndefined();
     } finally {
       if (ancho) Object.defineProperty(HTMLElement.prototype, "offsetWidth", ancho);
       else delete (HTMLElement.prototype as { offsetWidth?: number }).offsetWidth;

@@ -28,7 +28,6 @@ const DEL_KIT = new Set(["pulso-select-trigger"]);
 const SIN_CLASE_LITERAL: Record<string, number> = {
   "bloques/Mapa.tsx": 1, // .tb-mapa-medida > button
   "lector/publicado/PantallaCompleta.tsx": 1, // className ?? "tb-lector-boton"
-  "vista/BarraFiltros.tsx": 1, // .tb-segmentado > button
   "vista/opcion/MenuDeOpcion.tsx": 1, // tb-menu-item o tb-menu-ficha
 };
 
@@ -108,9 +107,9 @@ describe("base de los botones propios del tablero", () => {
   });
 
   it("en el tablero publicado, sin regla global, cada botón del lector y de la sala dice su fondo, su borde y su letra", () => {
-    const css = sinComentarios(["bloques/bloques.css", "lector/publicado/lector.css", "vista/lectura.css", "vista/presentacion.css"].map(leer).join("\n"));
+    const css = sinComentarios(["bloques/bloques.css", "vista/barraFiltros.css", "lector/publicado/lector.css", "vista/lectura.css", "vista/presentacion.css"].map(leer).join("\n"));
     const reglas = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({ sel: m[1].split(",").map((x) => x.trim()), cuerpo: m[2] }));
-    for (const c of ["tb-lector-boton", "tb-ficha", "tb-filtros-mas-boton", "tb-filtros-quitar", "tb-segmentado > button", "tb-mapa-medida > button", "tb-lectura-rec-explorar", "tb-vista-abrir", "tb-pres-b", "tb-pres-rejilla-escena"]) {
+    for (const c of ["tb-lector-boton", "tb-ficha", "tb-filtros-mas-boton", "tb-filtros-ampliar", "tb-opcion", "tb-filtros-quitar", "tb-segmentado > button", "tb-mapa-medida > button", "tb-lectura-rec-explorar", "tb-vista-abrir", "tb-pres-b", "tb-pres-rejilla-escena"]) {
       const cuerpo = reglas.filter((r) => r.sel.includes(`.${c}`)).map((r) => r.cuerpo).join(";");
       // La base deja partir el texto: el rótulo de un botón va en una línea y lo dice su clase (el de la rejilla, en dos).
       if (!["tb-vista-abrir", "tb-pres-rejilla-escena"].includes(c)) expect(cuerpo, `${c}: una línea`).toMatch(/white-space:\s*nowrap/);

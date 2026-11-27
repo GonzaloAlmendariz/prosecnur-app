@@ -31,5 +31,5 @@ it("un área de base pequeña dice sus casos en la lista, no un porcentaje que s
   expect(cifraEnLaLista(true, null, "41.7 %")).toBe("41.7 %");
   // Casi todas las áreas de base pequeña: la leyenda lo dice con la cuenta.
   expect(textoDeBasesPequenas(22, 23, 30)).toBe("22 de 23 áreas con menos de 30 casos");
-  expect(textoDeBasesPequenas(2, 23, 30)).toBe("Base de menos de 30 casos");
+  expect(textoDeBasesPequenas(2, 23, 30)).toBe("Base reducida (menos de 30 casos)");
 });
