@@ -26,6 +26,8 @@ import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { ID_OTROS } from "./grupos";
 import { cifraConPorcentaje, TramosApilados } from "./TramosApilados";
 import { opcionConColor } from "./colorDeOpcion";
+import { noSustantivasDe } from "./opcionesResiduales";
+import { conTopTwoBox, opcionesDeCeldas, topTwoBox } from "./topTwoBox";
 import { notaSinSuFiltro, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
 
 /** Ancho mínimo, en porcentaje, para escribir la cifra dentro del tramo. */
@@ -55,6 +57,8 @@ type FilaProps = {
   contexto: ContextoDeBloque;
   opciones: number;
   columna: string | null;
+  /** Con la columna Top Two Box (sin columna de resumen de R). */
+  conTtb: boolean;
   bloque: Bloque;
   clave: string;
   resaltado: Resaltado;
@@ -75,7 +79,13 @@ function ValorDeResumen({ r, codigo, contexto }: { r: Resultado; codigo: string;
   );
 }
 
-function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, bloque, clave, resaltado, puedeResaltar, marca }: FilaProps) {
+/** Top Two Box de la fila, en negrita; vacío si una de las dos opciones no tiene cifra. Se redondea como los tramos. */
+function ValorTopTwoBox({ r, contexto, clave }: { r: Resultado; contexto: ContextoDeBloque; clave: string }) {
+  const v = topTwoBox(r.celdas, noSustantivasDe(contexto, clave));
+  return <b className="tb-escala-total is-ttb">{v === null ? "" : formatoPorcentaje(v, 0)}</b>;
+}
+
+function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, conTtb, bloque, clave, resaltado, puedeResaltar, marca }: FilaProps) {
   // Cada fila reparte los tonos entre sus propias opciones: con la misma lista coincide con la leyenda.
   const opciones = r.celdas.length || deLaLeyenda;
   const situacion = situacionDelResultado(r);
@@ -134,7 +144,7 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, blo
         </span>
       ) : null}
       {pista()}
-      {columna ? <ValorDeResumen r={r} codigo={columna} contexto={contexto} /> : null}
+      {columna ? <ValorDeResumen r={r} codigo={columna} contexto={contexto} /> : conTtb ? <ValorTopTwoBox r={r} contexto={contexto} clave={clave} /> : null}
     </li>
   );
 }
@@ -194,6 +204,9 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
     .join(" ");
   // Columna de resumen: el primer extremo que R calculó para estas preguntas (por ejemplo, "De acuerdo"), por su id.
   const extremo = partes.flatMap((p) => p.resultado.grupos.filter((g) => g.codigo !== ID_OTROS))[0] ?? null;
+  // Sin columna de resumen de R, el Top Two Box (`topTwoBox.ts`); se apaga en un bloque angosto (CSS, `con-ttb`).
+  const celdasDeLaPrimera = partes.find((p) => p.resultado.celdas.length)?.resultado.celdas ?? [];
+  const ttb = !extremo && conTopTwoBox(bloque, opcionesDeCeldas(celdasDeLaPrimera, noSustantivasDe(contexto, primeraConCeldas)));
   return (
     <>
       <ul className="tb-escala-ley" aria-label="Opciones" hidden={otraLista}>
@@ -208,8 +221,12 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
         <p className="tb-escala-cab-total">
           <span>{extremo.etiqueta}</span>
         </p>
+      ) : ttb ? (
+        <p className="tb-escala-cab-total is-ttb">
+          <span>Top Two Box</span>
+        </p>
       ) : null}
-      <ol className={`tb-escala${extremo ? " con-total" : ""}`} style={{ "--tb-filas": partes.length } as CSSProperties} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="intrinsic">
+      <ol className={`tb-escala${extremo ? " con-total" : ttb ? " con-total con-ttb" : ""}`} style={{ "--tb-filas": partes.length } as CSSProperties} data-qa-geometry-group={`escala-${bloque.id}`} data-qa-geometry-contract="intrinsic">
         {partes.map((p) => (
           <FilaDeEscala
             key={p.clave}
@@ -218,6 +235,7 @@ function CuerpoDeEscala({ bloque, r, contexto, interaccion }: { bloque: Bloque; 
             contexto={contexto}
             opciones={opciones.length}
             columna={extremo?.codigo ?? null}
+            conTtb={ttb}
             bloque={bloque}
             clave={p.clave}
             {...interaccion}

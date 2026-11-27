@@ -114,6 +114,10 @@
 .tb-div-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 24px; }
 .tb-div-fila.sin-rot > .tb-div-pista, .tb-div-fila.sin-rot > .tb-escala-pista { grid-column: 1 / span 2; }
 .tb-div:not(.con-resto) .tb-div-fila.sin-rot > .tb-div-pista { grid-column: 1 / -1; }
+/* Top Two Box: una columna más a la derecha; una fila sin rótulo deja la pista en sus dos columnas. */
+.tb-div.con-ttb { grid-template-columns: fit-content(40%) minmax(0, 1fr) minmax(48px, auto); }
+.tb-div.con-ttb.con-resto { grid-template-columns: fit-content(40%) minmax(0, 1fr) auto minmax(48px, auto); }
+.tb-div.con-ttb .tb-div-fila.sin-rot > :is(.tb-div-pista, .tb-escala-pista) { grid-column: 1 / span 2; }
 .tb-div-pista { position: relative; display: block; min-width: 0; height: 22px; }
 .tb-div-eje { position: absolute; left: var(--tb-div-centro, 50%); top: -3px; bottom: -3px; width: 1px; background: var(--tb-borde-fuerte); }
 .tb-div-tramo {
@@ -158,6 +162,6 @@
 .tb-brecha-op-punto.is-atenuado { opacity: 0.35; }
 .tb-brecha-op-cifras { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); font-variant-numeric: tabular-nums; color: var(--tb-texto); white-space: nowrap; }
 @container tbcuerpo (max-width: 380px) {
-  .tb-brecha-op, .tb-div, .tb-div.con-resto { grid-template-columns: minmax(0, 1fr) auto; }
+  .tb-brecha-op, .tb-div, .tb-div.con-resto, .tb-div.con-ttb, .tb-div.con-ttb.con-resto { grid-template-columns: minmax(0, 1fr) auto; }
   .tb-brecha-op-fila > .tb-agrupada-rot, .tb-div-fila > .tb-escala-rot { grid-column: 1 / -1; }
 }

@@ -31,6 +31,7 @@ import { coincideAjuste, conTextosPropios, sinTextosPropios } from "./formato/mo
 import { AJUSTES_DE_PALETA, ofrecePaleta, PaletaDelBloque } from "./formato/PaletaDelBloque";
 import { AJUSTES_DE_POSICION, PosicionYTamano } from "./formato/PosicionYTamano";
 import { Restablecer } from "./formato/Restablecer";
+import { AJUSTES_DE_TOP_TWO_BOX, TopTwoBoxDelBloque } from "./formato/TopTwoBoxDelBloque";
 import { SeccionDelInspector } from "./SeccionDelInspector";
 import "./formato/formato.css";
 
@@ -55,6 +56,7 @@ export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tab
     textos: ve(AJUSTES_DE_TEXTOS),
     cifras: conCifras && ve(bloque.tipo === "cruce" ? AJUSTES_DE_BARRAS : AJUSTES_DE_CIFRAS),
     color: conColor && ve(AJUSTES_DE_COLOR),
+    topTwoBox: bloque.tipo === "escala" && ve(AJUSTES_DE_TOP_TWO_BOX),
     paleta: ofrecePaleta(bloque) && ve(AJUSTES_DE_PALETA),
     posicion: ve(AJUSTES_DE_POSICION),
   };
@@ -95,6 +97,7 @@ export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tab
           </SeccionDelInspector>
         ) : null}
         {partes.cifras ? <Formato bloque={bloque} orden={orden} /> : null}
+        {partes.topTwoBox ? <TopTwoBoxDelBloque bloque={bloque} tablero={tablero} /> : null}
         {partes.color ? <FormatoCondicional bloque={bloque} /> : null}
         {partes.paleta ? <PaletaDelBloque bloque={bloque} tablero={tablero} /> : null}
         {partes.posicion ? <PosicionYTamano bloque={bloque} /> : null}

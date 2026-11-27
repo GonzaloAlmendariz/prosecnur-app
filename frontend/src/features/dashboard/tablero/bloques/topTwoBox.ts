@@ -1,0 +1,65 @@
+/**
+ * Top Two Box de una escala: la suma de las proporciones de las dos opciones de código más alto, como la columna del
+ * PPT de Pulso ("De acuerdo" + "Totalmente de acuerdo"). No es una medida nueva: suma lo que R ya publicó por opción.
+ *
+ * - Quedan fuera las no sustantivas de la pregunta, "Otros" y las opciones de "No sabe" o "No responde".
+ * - Con códigos numéricos se toman los dos mayores; si alguno no es número, las dos últimas opciones de la lista.
+ * - Si alguna de las dos no tiene cifra publicable, la fila no tiene Top Two Box.
+ * - El PPT suma los porcentajes ya redondeados; aquí se suma el valor exacto y se redondea al escribirlo, así que en
+ *   algún caso la cifra difiere en un punto de la del PPT.
+ *
+ * Por defecto va encendido en las escalas de polos (acuerdo, satisfacción) y apagado en las de frecuencia y de nivel
+ * educativo (`modelo/paletas.ts`). `aspecto.top_two_box` lo fija por bloque.
+ *
+ * Puro: sin React.
+ */
+
+import { esListaDeFrecuencia, esListaDeNivelEducativo } from "../modelo/paletas";
+import type { Bloque, Celda, OpcionDeVariable } from "../modelo/tipos";
+import { esResidual } from "./opcionesResiduales";
+
+/** Rótulos que no son un punto de la escala aunque la lista no los marque: "No sabe", "No responde", "No precisa". */
+const SIN_OPINION = /^(no sabe|no responde|no precisa|no opina|no aplica|ns\b|nr\b|ns\/nr)/;
+
+const comparable = (t: string) => t.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().trim();
+
+/** Opciones que ocupan un punto de la escala, en el orden de la lista. */
+function puntosDeLaEscala(celdas: readonly Celda[], noSustantivas: ReadonlySet<string>): Celda[] {
+  return celdas.filter((c) => c.segmento_codigo === null && !esResidual(c, noSustantivas) && !SIN_OPINION.test(comparable(c.etiqueta ?? "")));
+}
+
+/** Las dos opciones más altas: por código numérico o, si no lo es, las dos últimas de la lista. */
+export function dosMasAltas(celdas: readonly Celda[], noSustantivas: ReadonlySet<string> = new Set()): Celda[] {
+  const puntos = puntosDeLaEscala(celdas, noSustantivas);
+  if (puntos.length < 3) return [];
+  const numericos = puntos.every((c) => c.codigo !== null && c.codigo.trim() !== "" && Number.isFinite(Number(c.codigo)));
+  const ordenados = numericos ? [...puntos].sort((a, b) => Number(a.codigo) - Number(b.codigo)) : puntos;
+  return ordenados.slice(-2);
+}
+
+/** Proporción exacta del Top Two Box (0 a 1) o `null` si alguna de las dos opciones no tiene cifra publicable. */
+export function topTwoBox(celdas: readonly Celda[], noSustantivas: ReadonlySet<string> = new Set()): number | null {
+  const dos = dosMasAltas(celdas, noSustantivas);
+  if (dos.length < 2) return null;
+  if (dos.some((c) => c.estado !== "publicable" || c.valor === null)) return null;
+  return dos.reduce((s, c) => s + (c.valor ?? 0), 0);
+}
+
+/** ¿La escala lleva Top Two Box por defecto? Sí, salvo una frecuencia o un nivel educativo. */
+export function topTwoBoxDePartida(opciones: readonly Pick<OpcionDeVariable, "etiqueta" | "no_sustantiva">[]): boolean {
+  return !esListaDeFrecuencia(opciones) && !esListaDeNivelEducativo(opciones);
+}
+
+/** Opciones de una fila de resultado como las lee la regla de partida. */
+export function opcionesDeCeldas(celdas: readonly Celda[], noSustantivas: ReadonlySet<string> = new Set()): Pick<OpcionDeVariable, "etiqueta" | "no_sustantiva">[] {
+  return celdas.filter((c) => c.segmento_codigo === null).map((c) => ({ etiqueta: c.etiqueta, no_sustantiva: c.codigo !== null && noSustantivas.has(c.codigo) }));
+}
+
+/** ¿El bloque muestra la columna? La clave guardada manda; sin ella, la regla de partida. Con un cruce, nunca. */
+export function conTopTwoBox(bloque: Pick<Bloque, "tipo" | "aspecto" | "consulta">, opciones: readonly Pick<OpcionDeVariable, "etiqueta" | "no_sustantiva">[]): boolean {
+  if (bloque.tipo !== "escala") return false;
+  if (bloque.consulta?.cruce) return false;
+  const guardado = bloque.aspecto.top_two_box;
+  if (typeof guardado === "boolean") return guardado;
+  return topTwoBoxDePartida(opciones);
+}

@@ -16,6 +16,7 @@ import { esResidual, noSustantivasDe } from "../opcionesResiduales";
 import { baseDePartes, nombreDePregunta, partesDe } from "../partes";
 import { useBarrasEnLaCelda } from "../BarrasEnLaCelda";
 import { cifraConPorcentaje, cifraPegada } from "../TramosApilados";
+import { conTopTwoBox, opcionesDeCeldas, topTwoBox } from "../topTwoBox";
 import { enLaPista, extremos, filaDivergente } from "./divergente";
 import "../variantes.css";
 
@@ -63,6 +64,9 @@ export function EscalaDivergente(props: BloqueProps) {
           const leyenda = primera ? [...primera.fila.tramos].sort((a, b) => a.desde - b.desde) : [];
           const sola = partes.length === 1;
           const conResto = filas.some((f) => f.fila.residuales.length > 0);
+          // Top Two Box a la derecha (`topTwoBox.ts`); se apaga en un bloque angosto (CSS, `con-ttb`).
+          const primeraParte = partes.find((p) => p.resultado.celdas.length) ?? partes[0];
+          const ttb = !!primeraParte && conTopTwoBox(bloque, opcionesDeCeldas(primeraParte.resultado.celdas, noSustantivasDe(contexto, primeraParte.clave)));
           return (
             <>
               <ul className="tb-escala-ley" aria-label="Opciones">
@@ -80,7 +84,12 @@ export function EscalaDivergente(props: BloqueProps) {
                   </li>
                 ))}
               </ul>
-              <ListaEnLaCelda activo={contexto.modo !== "lamina"} className={`tb-div${conResto ? " con-resto" : ""}`} style={{ "--tb-div-centro": `${((e.izquierda / e.total) * 100).toFixed(3)}%` } as CSSProperties} grupo={`divergente-${bloque.id}`}>
+              {ttb ? (
+                <p className="tb-escala-cab-total is-ttb">
+                  <span>Top Two Box</span>
+                </p>
+              ) : null}
+              <ListaEnLaCelda activo={contexto.modo !== "lamina"} className={`tb-div${conResto ? " con-resto" : ""}${ttb ? " con-ttb" : ""}`} style={{ "--tb-div-centro": `${((e.izquierda / e.total) * 100).toFixed(3)}%` } as CSSProperties} grupo={`divergente-${bloque.id}`}>
                 {filas.map(({ parte, fila }) => {
                   const nombre = sola ? null : nombreDePregunta(bloque, parte, contexto.rotulos);
                   const r2 = parte.resultado;
@@ -126,6 +135,10 @@ export function EscalaDivergente(props: BloqueProps) {
                           ))}
                         </span>
                       ) : null}
+                      {ttb ? (() => {
+                        const v = sinCifra ? null : topTwoBox(r2.celdas, noSustantivasDe(contexto, parte.clave));
+                        return <b className="tb-escala-total is-ttb">{v === null ? "" : formatoPorcentaje(v, 0)}</b>;
+                      })() : null}
                     </li>
                   );
                 })}

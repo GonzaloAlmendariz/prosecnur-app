@@ -784,6 +784,13 @@ polyline.tb-radar-serie { fill: none; }
 .tb-escala.con-total .tb-escala-fila.sin-rot > .tb-escala-pista { grid-column: 1 / 3; }
 .tb-escala-total { text-align: right; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); white-space: nowrap; }
 .tb-escala-total.is-conteo, .tb-escala-total.is-sin { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); font-size: var(--pulso-type-caption-size); }
+/* Top Two Box: la columna de resumen con su cabecera sobria. En un bloque angosto no cabe y se omite. */
+.tb-escala-cab-total.is-ttb { font-weight: var(--pulso-weight-semibold); }
+@container tbcuerpo (max-width: 380px) {
+  .tb-escala-cab-total.is-ttb, :is(.tb-escala, .tb-div).con-ttb .tb-escala-total.is-ttb { display: none; }
+  .tb-escala.con-ttb { grid-template-columns: fit-content(38%) minmax(0, 1fr); }
+  .tb-escala.con-ttb .tb-escala-fila.sin-rot > .tb-escala-pista { grid-column: 1 / -1; }
+}
 .tb-dona-ley > li.is-grupo { padding-top: 6px; border-top: 1px solid var(--tb-borde); }
 .tb-dona-ley > li.is-grupo > i { background: var(--tb-texto-suave); }
 .tb-dona-ley > li.is-grupo .tb-dona-ley-rot { font-weight: var(--pulso-weight-bold); }
