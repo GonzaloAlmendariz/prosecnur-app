@@ -1,13 +1,12 @@
 /**
- * Contraste de la cifra sobre una celda del mapa de calor sin trama (defecto 5 del barrido del 2026-11-25): la tinta
- * blanca empezaba al 56 % de intensidad y ahí daba de 2.5 a 4.1 a 1. Ahora la tinta sale de la luminancia de la celda
- * (`tintaDelCalor.ts`) y la hoja escribe la misma cuenta: 4.5 a 1 o más en toda intensidad, tono y tema.
+ * Tinta de la cifra sobre su celda, por APCA (decisión de Gonzalo del 2026-11-27, reemplaza el corte WCAG 2 de 4.5 a 1):
+ * gana la tinta de mayor |Lc| en toda intensidad, tono y tema, y la hoja escribe la misma cuenta.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
-import { CONTRASTE_BUSCADO, contrasteDeLaCelda, CORTE_DE_LUMINANCIA, LUMINANCIA_DEL_TEXTO } from "./tintaDelCalor";
+import { CANAL_TINTA_OSCURA, CORTE_APCA, lcApca, lcDeLaTinta, luminanciaApca, LUMINANCIA_TINTA_OSCURA, PISO_LC, tintaSobre } from "./tintaDelCalor";
 
 const aqui = path.dirname(fileURLToPath(import.meta.url));
 const leer = (ruta: string) => readFileSync(path.join(aqui, ruta), "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
@@ -48,53 +47,48 @@ describe("mapa de calor: tinta de la cifra sobre su celda", () => {
     expect(TONOS.length).toBeGreaterThanOrEqual(6);
   });
 
-  it.each(SUPERFICIES)("tema $tema: 4.5 a 1 o más en toda intensidad y todo tono", ({ superficie }) => {
-    let menor = Infinity;
+  it.each(SUPERFICIES)("tema $tema: gana la tinta de mayor |Lc| en toda intensidad y todo tono", ({ superficie }) => {
     for (const t of TONOS) {
       for (const p of INTENSIDADES) {
-        const c = contrasteDeLaCelda(luminancia(mezcla(token(t), superficie, p)));
-        menor = Math.min(menor, c);
-        expect(c, `${t} al ${Math.round(p * 100)} %`).toBeGreaterThanOrEqual(4.5);
+        const y = luminanciaApca(mezcla(token(t), superficie, p));
+        const clara = lcApca(1, y);
+        const oscura = lcApca(LUMINANCIA_TINTA_OSCURA, y);
+        expect(tintaSobre(mezcla(token(t), superficie, p)), `${t} al ${Math.round(p * 100)} %`).toBe(clara > oscura ? "clara" : "oscura");
       }
     }
-    expect(menor).toBeGreaterThanOrEqual(4.5);
   });
 
-  it("cualquier luminancia de celda, de 0 a 1, queda en 4.5 a 1 o más", () => {
-    for (let y = 0; y <= 1.0001; y += 0.001) expect(contrasteDeLaCelda(y), `luminancia ${y.toFixed(3)}`).toBeGreaterThanOrEqual(4.5);
+  it("el corte es el empate de las dos tintas", () => {
+    expect(Math.abs(lcApca(1, CORTE_APCA) - lcApca(LUMINANCIA_TINTA_OSCURA, CORTE_APCA))).toBeLessThan(0.1);
+    expect(CANAL_TINTA_OSCURA ** 2.4).toBeCloseTo(LUMINANCIA_TINTA_OSCURA, 3);
   });
 
-  it.each(SUPERFICIES)("la regla anterior (tinta de la superficie desde el 56 %) no llegaba en el tema $tema", ({ tema, superficie, texto }) => {
-    // El tono de partida: la secuencia 4 en el claro y la 2 en el oscuro (`tema.css`).
-    const tono = token(tema === "claro" ? "--pulso-data-seq-4" : "--pulso-data-seq-2");
-    const anterior = INTENSIDADES.map((p) => contraste(p > 0.55 ? superficie : texto, mezcla(tono, superficie, p)));
-    expect(Math.min(...anterior)).toBeLessThan(4.5);
+  it("fuera de la franja de empate la tinta elegida llega al piso de Lc 60", () => {
+    for (let y = 0; y <= 1.0001; y += 0.001) {
+      const lc = lcDeLaTinta(y);
+      if (y < 0.24 || y > 0.55) expect(lc, `luminancia ${y.toFixed(3)}`).toBeGreaterThanOrEqual(PISO_LC);
+      expect(lc, `luminancia ${y.toFixed(3)}`).toBeGreaterThan(51);
+    }
   });
 
   it("la hoja escribe la misma cuenta, con las mismas constantes", () => {
-    const tinta = hoja.match(/--tb-calor-tinta-y:\s*([^;]+);/)?.[1] ?? "";
-    expect(tinta).toContain(`(${CORTE_DE_LUMINANCIA} - y) * 100000`);
-    expect(tinta).toContain(`(y + 0.05) / ${CONTRASTE_BUSCADO} - 0.05, ${LUMINANCIA_DEL_TEXTO})`);
-    // La tinta se calcula sobre el color de la propia celda, y solo donde el navegador sabe hacerlo.
-    expect(hoja).toMatch(/@supports \(color: color\(from white xyz-d65 x y z\)\)/);
-    expect(hoja).toMatch(/color:\s*color\(from var\(--tb-calor-fondo\) xyz-d65 calc\(0\.9505 \* var\(--tb-calor-tinta-y\)\) var\(--tb-calor-tinta-y\) calc\(1\.089 \* var\(--tb-calor-tinta-y\)\)\)/);
+    const tinta = hoja.match(/--tb-calor-tinta-c:\s*([^;]+);/)?.[1] ?? "";
+    expect(tinta).toContain(`${CANAL_TINTA_OSCURA} + ${(1 - CANAL_TINTA_OSCURA).toFixed(3)} * clamp(0, (${CORTE_APCA} - (0.2126729 * pow(r, 2.4) + 0.7151522 * pow(g, 2.4) + 0.072175 * pow(b, 2.4))) * 100000, 1)`);
+    expect(hoja).toMatch(/@supports \(color: color\(from white srgb pow\(r, 2\.4\) g b\)\)/);
+    expect(hoja).toMatch(/color:\s*color\(from var\(--tb-calor-fondo\) srgb var\(--tb-calor-tinta-c\) var\(--tb-calor-tinta-c\) var\(--tb-calor-tinta-c\)\)/);
     expect(hoja).toMatch(/\.tb-calor-celda\s*\{[^}]*--tb-calor-fondo:\s*color-mix\(in srgb, var\(--tb-calor-tono, var\(--pulso-data-seq-4\)\) var\(--tb-calor, 0%\), var\(--tb-superficie\)\);[^}]*background:\s*var\(--tb-calor-fondo\)/);
   });
 });
 
 describe("la cifra de un tramo apilado usa la misma cuenta", () => {
-  it("la hoja deriva la tinta de la luminancia del tono del tramo, con las mismas constantes", () => {
+  it("la hoja deriva la tinta del tono del tramo, con las mismas constantes", () => {
     const m = /\.tb-escala-pista\.is-apilada\.tb-tramos > \.tb-tramo-cifra \{([^}]*)\}/.exec(hoja);
     expect(m).not.toBeNull();
     const regla = m![1];
-    expect(regla).toContain(`(${CORTE_DE_LUMINANCIA} - y)`);
-    expect(regla).toContain(`(y + 0.05) / ${CONTRASTE_BUSCADO} - 0.05, ${LUMINANCIA_DEL_TEXTO})`);
-    expect(regla).toMatch(/color:\s*color\(from var\(--tb-tono\) xyz-d65/);
+    expect(regla).toContain(`(${CORTE_APCA} - (0.2126729 * pow(r, 2.4)`);
+    expect(regla).toMatch(/color:\s*color\(from var\(--tb-tono\) srgb var\(--tb-tramo-tinta-c\)/);
     // Gana a la regla del tema oscuro (`lector/publicado/tema.css`), que tiene tres clases como mucho.
     expect((m![0].split("{")[0].match(/\./g) ?? []).length).toBeGreaterThanOrEqual(4);
-  });
-  it("con esa cuenta, la cifra llega a 4.5 a 1 sobre cada tono de la secuencia y de las categorías", () => {
-    for (const t of TONOS) expect(contrasteDeLaCelda(luminancia(token(t))), t).toBeGreaterThanOrEqual(4.5);
   });
   it.each(SUPERFICIES)("la cifra final de las líneas mezcla su tono con la tinta del texto y llega a 4.5 a 1 en el tema $tema", ({ superficie, texto }) => {
     expect(hoja).toMatch(/\.tb-lineas-punto > b \{[^}]*color:\s*color-mix\(in srgb, var\(--tb-tono\) 40%, var\(--tb-texto\)\)/);

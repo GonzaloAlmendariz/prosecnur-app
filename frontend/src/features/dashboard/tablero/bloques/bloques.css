@@ -556,13 +556,13 @@
 .tb-calor-rot { min-width: 72px; padding-right: 8px; overflow-wrap: break-word; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; align-self: center; font-size: var(--pulso-type-body-size); line-height: 1.25; color: var(--tb-texto); }
 .tb-calor-celda { display: grid; place-items: center; min-height: 34px; border-radius: 6px; --tb-calor-fondo: color-mix(in srgb, var(--tb-calor-tono, var(--pulso-data-seq-4)) var(--tb-calor, 0%), var(--tb-superficie)); background: var(--tb-calor-fondo); font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; color: var(--tb-texto); }
 .tb-calor-celda.is-oscura { color: var(--tb-superficie); }
-/* La tinta de la cifra sale de la luminancia de su propia celda (`y`), no de su intensidad: blanca bajo el corte y
-   oscura sobre él, tan oscura como haga falta para 4.5 a 1 en cualquier tono y tema (`tintaDelCalor.ts`, que lleva las
-   mismas constantes). Un navegador sin color relativo se queda con la clase `is-oscura` de arriba. */
-@supports (color: color(from white xyz-d65 x y z)) {
+/* La tinta de la cifra sale de su propia celda por APCA (`tintaDelCalor.ts`, mismas constantes; decisión de Gonzalo
+   del 2026-11-27, reemplaza el corte WCAG 2): clara bajo la luminancia de empate y oscura sobre ella, la de mayor |Lc|
+   en cualquier tono y tema. Un navegador sin color relativo se queda con la clase `is-oscura` de arriba. */
+@supports (color: color(from white srgb pow(r, 2.4) g b)) {
   .tb-calor-celda:not(.is-vacia) {
-    --tb-calor-tinta-y: calc(clamp(0, (0.179 - y) * 100000, 1) + (1 - clamp(0, (0.179 - y) * 100000, 1)) * clamp(0, (y + 0.05) / 4.7 - 0.05, 0.0145));
-    color: color(from var(--tb-calor-fondo) xyz-d65 calc(0.9505 * var(--tb-calor-tinta-y)) var(--tb-calor-tinta-y) calc(1.089 * var(--tb-calor-tinta-y)));
+    --tb-calor-tinta-c: calc(0.172 + 0.828 * clamp(0, (0.3677 - (0.2126729 * pow(r, 2.4) + 0.7151522 * pow(g, 2.4) + 0.072175 * pow(b, 2.4))) * 100000, 1));
+    color: color(from var(--tb-calor-fondo) srgb var(--tb-calor-tinta-c) var(--tb-calor-tinta-c) var(--tb-calor-tinta-c));
   }
 }
 .tb-calor-celda.is-vacia { background: var(--tb-sin-cifra); color: var(--tb-texto-tenue); font-weight: var(--pulso-weight-medium); }
@@ -912,15 +912,14 @@ polyline.tb-radar-serie { fill: none; }
  * texto se invierten y la cifra desaparecía sobre su tramo). Tinta clara sobre los tonos oscuros, oscura sobre los claros. */
 .tb-tramo-cifra { display: grid; place-items: center; color: var(--pulso-data-seq-0); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-tramo-cifra.is-claro { color: var(--pulso-data-seq-5); }
-/* La tinta de la cifra sale de la luminancia de su propio tramo, como en el mapa de calor (`tintaDelCalor.ts`, mismas
-   constantes): blanca bajo el corte y oscura sobre él, 4.5 a 1 en cualquier tono y tema. Con la clase `is-claro` sola,
-   los tonos intermedios de la secuencia quedaban en 3.2 a 1 (barrido del 2026-11-25). El selector lleva la pista entera
-   para ganarle a la regla del tema oscuro, que ponía tinta oscura a todos los tramos. Un navegador sin color relativo
-   se queda con las dos clases de arriba. */
-@supports (color: color(from white xyz-d65 x y z)) {
+/* La tinta de la cifra sale de su propio tramo por APCA, como en el mapa de calor (`tintaDelCalor.ts`, mismas
+   constantes): la de mayor |Lc| en cualquier tono y tema. El selector lleva la pista entera para ganarle a la regla
+   del tema oscuro, que ponía tinta oscura a todos los tramos. Un navegador sin color relativo se queda con las dos
+   clases de arriba. */
+@supports (color: color(from white srgb pow(r, 2.4) g b)) {
   .tb-escala-pista.is-apilada.tb-tramos > .tb-tramo-cifra {
-    --tb-tramo-tinta-y: calc(clamp(0, (0.179 - y) * 100000, 1) + (1 - clamp(0, (0.179 - y) * 100000, 1)) * clamp(0, (y + 0.05) / 4.7 - 0.05, 0.0145));
-    color: color(from var(--tb-tono) xyz-d65 calc(0.9505 * var(--tb-tramo-tinta-y)) var(--tb-tramo-tinta-y) calc(1.089 * var(--tb-tramo-tinta-y)));
+    --tb-tramo-tinta-c: calc(0.172 + 0.828 * clamp(0, (0.3677 - (0.2126729 * pow(r, 2.4) + 0.7151522 * pow(g, 2.4) + 0.072175 * pow(b, 2.4))) * 100000, 1));
+    color: color(from var(--tb-tono) srgb var(--tb-tramo-tinta-c) var(--tb-tramo-tinta-c) var(--tb-tramo-tinta-c));
   }
 }
 .tb-tramo-filo[data-visible="no"], .tb-tramo-cifra[data-visible="no"] { opacity: 0; }
