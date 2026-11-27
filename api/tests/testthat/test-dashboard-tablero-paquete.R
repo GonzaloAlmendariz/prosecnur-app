@@ -71,7 +71,8 @@ source("setup-load-all.R")
 }
 
 # Archivos de datos (.json) del índice; cada uno tiene además su copia .js.
-.tp_datos <- function(indice) grep("^datos/.*\\.json$", vapply(indice$archivos, `[[`, "", "ruta"), value = TRUE)
+# Los estados de página; "Comparar por" del lector va aparte (test-dashboard-tablero-paquete-comparar-pagina.R).
+.tp_datos <- function(indice) grep("^datos/(?!_comparar/).*\\.json$", vapply(indice$archivos, `[[`, "", "ruta"), value = TRUE, perl = TRUE)
 
 # Paridad con el resolver en vivo: cada bloque de cada archivo de datos trae lo que
 # da el resolver con la parte del lector del corte del archivo (el corte efectivo
@@ -138,6 +139,10 @@ test_that("con un filtro: tablero, índice, un archivo por página y estado, rec
   sid <- .tp_abrir()
   p <- .tp_armar(sid, .tp_doc_acg())
   presentes <- sort(list.files(p$destino, recursive = TRUE))
+  # "Comparar por" del lector: una página por pregunta, en su carpeta (test-dashboard-tablero-paquete-comparar-pagina.R).
+  comparar <- c("datos/_comparar/p1+M5_district.json", "datos/_comparar/p1+M5_district.js")
+  expect_true(all(comparar %in% presentes))
+  presentes <- setdiff(presentes, comparar)
   distritos <- c("ate", "chorrillos", "olivos", "sjl", "sjm", "smp")
   json <- c("tablero.json",
     file.path("datos", "p1", c("todos.json", paste0("M5_district=", distritos, ".json"))),
@@ -158,7 +163,7 @@ test_that("con un filtro: tablero, índice, un archivo por página y estado, rec
   tam <- vapply(ix$archivos, function(a) a$bytes, integer(1))
   rutas <- vapply(ix$archivos, function(a) a$ruta, character(1))
   expect_identical(unname(tam), as.integer(file.size(file.path(p$destino, rutas))))
-  expect_identical(sort(rutas[vapply(ix$archivos, `[[`, "", "clase") == "js"]), sort(sub("\\.json$", ".js", json)))
+  expect_identical(sort(setdiff(rutas[vapply(ix$archivos, `[[`, "", "clase") == "js"], comparar)), sort(sub("\\.json$", ".js", json)))
   expect_identical(ix$peso_total_bytes, sum(tam))
 
   # tablero.json es el documento normalizado y nada más, con la base como código (contrato E3 §15).

@@ -14,6 +14,8 @@
 #                                  un archivo por corte EFECTIVO que el visor pide
 #                                  (`.tablero_paquete_plan`): los filtros fijos del bloque
 #                                  y de la página más los del lector que el bloque acepta
+#   datos/_comparar/<pagina>+<var>.json
+#                                  "comparar por" del lector sin filtro (dashboard_tablero_paquete_comparar_pagina.R)
 #   datos/_recorridos/<recorrido>/ gráficos propios de cada recorrido por estado, "comparar por"
 #                                  y tarjeta de diferencias de cada escena (dashboard_tablero_paquete_escenas.R)
 #   recursos/<id>.<png|jpg>        cada imagen que cita el documento (logos; la imagen de un
@@ -985,6 +987,9 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   # Lo mismo con "comparar por": cada parte de cada gráfico comparado, con `comparar_no_calcula`
   # si el motor no la calcula (dashboard_tablero_paquete_comparar.R).
   comparaciones <- .tablero_paquete_comparar_calcular(ctx, .tablero_paquete_comparar_plan(ctx, documento), codigos)
+  # "Comparar por" del lector: cada página por cada pregunta que se ofrece, sin filtro
+  # (dashboard_tablero_paquete_comparar_pagina.R).
+  comparadas <- .tablero_paquete_comparar_pagina_calcular(ctx, documento, codigos)
 
   dir.create(destino, recursive = TRUE, showWarnings = FALSE)
   terminado <- FALSE
@@ -1035,6 +1040,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
   }
   # Gráficos propios, "comparar por" y tarjetas de las escenas (dashboard_tablero_paquete_escenas.R).
   .tablero_paquete_escenas_escribir(ctx, documento, categorias, codigos, escribir, tarjetas, comparaciones)
+  .tablero_paquete_comparar_pagina_escribir(comparadas, escribir)
   # Clase de cada estado del lector: los resultados que lee en cada página.
   clases <- vapply(seq_along(estados), function(i) {
     res <- list()

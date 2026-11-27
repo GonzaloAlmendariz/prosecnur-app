@@ -545,6 +545,14 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
 - "Comparar por" del lector (2026-11-27): junto a los filtros, el lector elige una de las preguntas declaradas como filtro
   y cada bloque que se compara por cruce se parte con la metamorfosis de la sala; el estado vive en `comparar=<variable>`.
 
+## Enmienda del 2026-11-27 (segunda): "Comparar por" en el tablero publicado
+
+- El paquete gana `datos/_comparar/<pagina>+<variable>.json` (clase "comparar"), con las cifras de cada bloque que se
+  compara por el cruce, sin filtro, calculadas con la regla de responder en vivo y la protección de los estados de
+  página. Con un filtro puesto el control queda apagado y lo dice, porque precalcular filtros por preguntas multiplicaría
+  los archivos por el número de estados. Tope del visor: de 380 a 385 kB comprimido (381.2 kB con este cambio),
+  autorizado por Gonzalo ("Sí, llévalo", con el aviso de que pesaría más).
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

@@ -33,3 +33,7 @@
   padding-left: var(--pulso-space-3);
   border-left: 1px solid var(--tb-borde);
 }
+
+/* Apagado en el tablero publicado con un filtro puesto: se ve, no se elige, y dice por qué en el puntero. */
+.tb-comparar-por.is-apagado .tb-desplegable > select { cursor: not-allowed; color: var(--tb-texto-tenue); background: var(--tb-fondo); }
+.tb-comparar-por.is-apagado .tb-desplegable::after { opacity: 0.45; }

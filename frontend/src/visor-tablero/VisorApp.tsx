@@ -71,6 +71,8 @@ import { atributosDeTema } from "../features/dashboard/tablero/lector/publicado/
 import { casosDeLaBase, casosDelEstado } from "./estudioDelPaquete";
 import { RecorridoDelVisor } from "./RecorridoDelVisor";
 import { SalaDesdeLaPagina } from "./SalaDesdeLaPagina";
+import { leerCompararDeDireccion, useCompararDelPaquete } from "./compararDelPaquete";
+import { CompararPor } from "../features/dashboard/tablero/vista/CompararPor";
 import { crearRecuerdoDeLaSala } from "./vivoDelPaquete";
 import { bloqueParaLaSala, escenaDelBloque, type EscenaDeLaSala, type SalidaALaSala } from "../features/dashboard/tablero/vista/salaDesdeLaPagina";
 import { useSalaSobreLaPagina } from "../features/dashboard/tablero/vista/useSalaSobreLaPagina";
@@ -107,11 +109,12 @@ export function reescribirDireccion(direccion: string, historial: Pick<History, 
   }
 }
 
-/** Dirección con la página, el filtro y, si hay uno abierto, el recorrido; sin otros parámetros. */
-export function escribirDireccion(pagina: string, filtro: FiltroActivo, recorrido: DireccionDelRecorrido | null = null): string {
+/** Dirección con la página, el filtro, la pregunta de "Comparar por" y, si hay uno abierto, el recorrido; sin otros parámetros. */
+export function escribirDireccion(pagina: string, filtro: FiltroActivo, recorrido: DireccionDelRecorrido | null = null, comparar: string | null = null): string {
   const q = new URLSearchParams();
   q.set("pagina", pagina);
   if (filtro.length) q.set("filtro", filtro.map((f) => `${f.variable}:${f.codigo}`).join(","));
+  if (comparar) q.set("comparar", comparar);
   escribirRecorridoEnDireccion(q, recorrido);
   return `?${q.toString()}`;
 }
@@ -211,6 +214,8 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const [fijado, setFijado] = useState<Fijado>(null);
   const [vistasAbiertas, setVistasAbiertas] = useState(false);
   const [barra, setBarra] = useState<FiltroDeLaBarra[]>([]);
+  // "Comparar por" (compararDelPaquete.ts): la pregunta de la dirección; se aplica solo sin filtro.
+  const [comparar, setComparar] = useState<string | null>(() => leerCompararDeDireccion(window.location.search));
   // Recorrido abierto: el de la dirección, resuelto contra el documento (uno que no está abre el primero).
   const [dirRecorrido, setDirRecorrido] = useState<DireccionDelRecorrido | null>(() =>
     inicial.recorrido ? (resolverRecorrido(tablero, inicial.recorrido)?.direccion ?? null) : null,
@@ -255,8 +260,8 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const { recorrido: rEscrito = null, escena: lEscrita = null, presentar: pEscrito = false } = abierto?.direccion ?? {};
   useEffect(() => {
     const dir = rEscrito ? { recorrido: rEscrito, escena: lEscrita, presentar: pEscrito } : null;
-    if (pagina) reescribirDireccion(escribirDireccion(pagina.id, filtro, dir));
-  }, [pagina, filtro, rEscrito, lEscrita, pEscrito]);
+    if (pagina) reescribirDireccion(escribirDireccion(pagina.id, filtro, dir, comparar));
+  }, [pagina, filtro, rEscrito, lEscrita, pEscrito, comparar]);
   const abrirRecorrido = useCallback((id: string) => {
     setRecorridoListo(false);
     setDirRecorrido({ recorrido: id, escena: null, presentar: false });
@@ -291,6 +296,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   const paginaVacia: Pagina = useMemo(() => ({ id: "", nombre: "", icono: "", base_datos: null, filtro: null, bloques: [] }), []);
   const categorias = useMemo(() => etiquetasDeCategorias(barra), [barra]);
   const rotulo = useCallback((variable: string) => rotuloEnElVisor(capas.rotulos, barra, pagina, variable), [capas.rotulos, barra, pagina]);
+  const cmp = useCompararDelPaquete({ tablero, indice: paquete.indice, pagina, leer, filtro, comparar, rotulo });
   const categoria = useCallback((variable: string, codigo: string) => categorias[variable]?.[codigo] ?? null, [categorias]);
   const enPalabras = useCallback((f: Filtro) => [rotulo(f.variable), categoria(f.variable, f.codigo)].filter(Boolean).join(", "), [rotulo, categoria]);
 
@@ -479,6 +485,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
               proteccion={tablero.proteccion}
               minimo={tablero.minimo_casos.suprimir}
               resaltado={ficha}
+              comparar={<CompararPor preguntas={cmp.preguntas} elegida={cmp.elegida} filtro={filtro} alElegir={setComparar} apagado={cmp.apagado} />}
             />
           </div>
           <main
@@ -506,6 +513,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
               listas={bases.listas?.[basePagina]}
               bases={bases}
               aLaSala={aLaSala}
+              comparacion={cmp.pagina}
             />
           </main>
           {sala && recorridoDeLaSala && paginaBajoLaSala ? (

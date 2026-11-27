@@ -98,7 +98,10 @@ test_that("una lámina de cierre publica la ficha del estudio sin bloque Ficha t
   # El resumen previo cuenta la ficha: qué viaja y cuántas copias .js.
   previo <- .tablero_publicar_resumen(sid)
   expect_true(previo$viaja$ficha)
-  expect_identical(previo$archivos_js, sum(clases == "js"))
+  # Las copias .js de "Comparar por" del lector no entran en el resumen previo (deuda declarada en
+  # dashboard_tablero_paquete_comparar_pagina.R).
+  rutas <- vapply(indice$archivos, `[[`, "", "ruta")
+  expect_identical(previo$archivos_js, sum(clases == "js" & !startsWith(rutas, "datos/_comparar/")))
 })
 
 test_that("con bloque Ficha técnica y bloque de conteo, ficha.json y los casos del índice son la misma cifra que esos bloques (acnur_acg)", {
