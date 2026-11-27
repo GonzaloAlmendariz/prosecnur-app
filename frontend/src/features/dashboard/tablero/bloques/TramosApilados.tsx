@@ -20,7 +20,10 @@ export type Tramo = {
   clave: string;
   /** Fracción de la pista, de 0 a 1; 0 si la opción no tiene cifra publicable. */
   proporcion: number;
-  /** Cifra escrita dentro del tramo, o null si el tramo es angosto. */
+  /**
+   * Cifra escrita dentro del tramo, con su unidad ("39 %", con espacio fino: `cifraConPorcentaje`), o null si el tramo es
+   * angosto. Si no cabe con el espacio va pegada ("39%"); si tampoco cabe, no se escribe: nunca sin su "%".
+   */
   cifra: string | null;
   claro: boolean;
   estilo: CSSProperties;
@@ -41,6 +44,29 @@ export function acumulados(tramos: readonly Pick<Tramo, "proporcion">[]): { desd
   });
 }
 
+/** Espacio fino entre la cifra y su "%" (U+202F, no separable). */
+export const ESPACIO_FINO = "\u202F";
+
+/** La cifra de un tramo con su símbolo: "39 %" con espacio fino. */
+export function cifraConPorcentaje(numero: string): string {
+  return `${numero}${ESPACIO_FINO}%`;
+}
+
+/** La misma cifra pegada a su unidad, para un tramo donde no cabe con el espacio: "39%". */
+export function cifraPegada(cifra: string): string {
+  return cifra.replace(/\s+%$/u, "%");
+}
+
+/** Cómo se escribe la cifra de un tramo: con el espacio, pegada, o no se escribe. */
+export type FormaDeCifra = "larga" | "corta" | "fuera";
+
+/** La forma que cabe en el tramo: la larga si cabe, la pegada si cabe ella, y si no ninguna. */
+export function formaQueCabe(anchoTramo: number, anchoLarga: number, anchoCorta: number, margen = MARGEN_DE_CIFRA): FormaDeCifra {
+  if (cifraCabeEnTramo(anchoTramo, anchoLarga, margen)) return "larga";
+  if (anchoCorta > 0 && anchoCorta < anchoLarga && cifraCabeEnTramo(anchoTramo, anchoCorta, margen)) return "corta";
+  return "fuera";
+}
+
 /** Aire mínimo, en píxeles, a cada lado de la cifra dentro de su tramo. */
 export const MARGEN_DE_CIFRA = 6;
 
@@ -59,8 +85,8 @@ export function cifraCabeEnTramo(anchoTramo: number, anchoTexto: number, margen 
  * que cambia cuando entran o salen grupos sin volver a montar el gráfico). La cifra oculta sigue en el título del
  * tramo y en la tabla equivalente.
  */
-function useCifrasQueNoCaben(pista: RefObject<HTMLSpanElement | null>, textoDeCifras: string, lim: readonly { desde: number; hasta: number }[]): ReadonlySet<number> {
-  const [fuera, setFuera] = useState<ReadonlySet<number>>(() => new Set());
+function useFormasDeCifras(pista: RefObject<HTMLSpanElement | null>, textoDeCifras: string, lim: readonly { desde: number; hasta: number }[]): ReadonlyMap<number, FormaDeCifra> {
+  const [formas, setFormas] = useState<ReadonlyMap<number, FormaDeCifra>>(() => new Map());
   // Los tramos del último pintado: el observador mide siempre contra ellos.
   const ultimos = useRef(lim);
   ultimos.current = lim;
@@ -70,15 +96,18 @@ function useCifrasQueNoCaben(pista: RefObject<HTMLSpanElement | null>, textoDeCi
     if (!el) return undefined;
     const medir = () => {
       const w = el.offsetWidth;
-      const textos = [...el.querySelectorAll<HTMLElement>(":scope > .tb-tramo-cifra")].map((c) => c.querySelector<HTMLElement>(".tb-tramo-cifra-txt")?.offsetWidth ?? 0);
-      const nuevo = new Set<number>();
+      const cifras = [...el.querySelectorAll<HTMLElement>(":scope > .tb-tramo-cifra")];
+      const ancho = (c: HTMLElement, sel: string) => c.querySelector<HTMLElement>(sel)?.offsetWidth ?? 0;
+      const nuevo = new Map<number, FormaDeCifra>();
       ultimos.current.forEach((l, k) => {
         // Con la pista medida, un tramo sin ancho (su opción quedó fuera de la pista) no lleva cifra: se apilaría con
         // las de sus vecinos en el borde.
         const tramo = w * (l.hasta - l.desde);
-        if ((w > 0 && tramo <= 0) || !cifraCabeEnTramo(tramo, textos[k] ?? 0)) nuevo.add(k);
+        const c = cifras[k];
+        const forma = w > 0 && tramo <= 0 ? "fuera" : c ? formaQueCabe(tramo, ancho(c, ".tb-tramo-cifra-txt.is-larga"), ancho(c, ".tb-tramo-cifra-txt.is-corta")) : "larga";
+        if (forma !== "larga") nuevo.set(k, forma);
       });
-      setFuera((antes) => (antes.size === nuevo.size && [...nuevo].every((k) => antes.has(k)) ? antes : nuevo));
+      setFormas((antes) => (antes.size === nuevo.size && [...nuevo].every(([k, f]) => antes.get(k) === f) ? antes : nuevo));
     };
     medir();
     if (typeof ResizeObserver === "undefined") return undefined;
@@ -87,7 +116,7 @@ function useCifrasQueNoCaben(pista: RefObject<HTMLSpanElement | null>, textoDeCi
     el.querySelectorAll(":scope > .tb-tramo-cifra > .tb-tramo-cifra-txt").forEach((t) => ro.observe(t));
     return () => ro.disconnect();
   }, [pista, firma, textoDeCifras]);
-  return fuera;
+  return formas;
 }
 
 const desplazar = (x: number) => ({ transform: `translateX(${((x - 0.5) * 100).toFixed(3)}%)` });
@@ -97,7 +126,7 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
   const lim = acumulados(tramos);
   const n = tramos.length;
   const pista = useRef<HTMLSpanElement | null>(null);
-  const fuera = useCifrasQueNoCaben(pista, tramos.map((t) => t.cifra ?? "").join("|"), lim);
+  const formas = useFormasDeCifras(pista, tramos.map((t) => t.cifra ?? "").join("|"), lim);
   // Claves únicas aunque dos tramos repitan su opción (un resultado de cruce leído como reparto, en la galería):
   // la segunda aparición lleva su posición.
   const vistas = new Set<string>();
@@ -132,17 +161,24 @@ export function TramosApilados({ tramos, etiqueta, grupoQa }: { tramos: readonly
           />
         ) : null,
       )}
-      {tramos.map((t, k) => (
-        <span
-          key={`cifra-${claves[k]}`}
-          className={`tb-tramo-cifra${t.claro ? " is-claro" : ""}`}
-          data-visible={t.cifra && !fuera.has(k) ? "si" : "no"}
-          style={{ ...t.estilo, ...desplazar((lim[k].desde + lim[k].hasta) / 2) }}
-          aria-hidden="true"
-        >
-          {t.cifra ? <span className="tb-tramo-cifra-txt">{t.cifra}</span> : null}
-        </span>
-      ))}
+      {tramos.map((t, k) => {
+        const forma = formas.get(k) ?? "larga";
+        const corta = t.cifra ? cifraPegada(t.cifra) : null;
+        return (
+          <span
+            key={`cifra-${claves[k]}`}
+            className={`tb-tramo-cifra${t.claro ? " is-claro" : ""}`}
+            data-visible={t.cifra && forma !== "fuera" ? "si" : "no"}
+            data-forma={forma === "corta" ? "corta" : "larga"}
+            style={{ ...t.estilo, ...desplazar((lim[k].desde + lim[k].hasta) / 2) }}
+            aria-hidden="true"
+          >
+            {t.cifra ? <span className="tb-tramo-cifra-txt is-larga">{t.cifra}</span> : null}
+            {/* La forma pegada, medida para el tramo que no la admite con el espacio; solo se ve cuando la elige. */}
+            {corta && corta !== t.cifra ? <span className="tb-tramo-cifra-txt is-corta">{corta}</span> : null}
+          </span>
+        );
+      })}
       <span className="tb-tramos-tacto" aria-hidden="true">
         {tramos.map((t, k) =>
           lim[k].hasta > lim[k].desde ? (

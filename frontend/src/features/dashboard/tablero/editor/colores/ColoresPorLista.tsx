@@ -21,7 +21,6 @@ import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
 import { ArrowLeftRight, Palette, RotateCcw } from "../../../../../vendor/lucide-react";
 import { PANEL_PALETAS } from "../../../panelesDashboard";
-import { editarDocumento } from "../../datos/editarDocumento";
 import {
   coloresDeLista,
   conColorDeOpcion,
@@ -34,11 +33,11 @@ import {
   type AlcanceDeColor,
   type ListaDeOpciones,
 } from "../../modelo/paletas";
-import { capasDe, conCapa } from "../../modelo/bases";
 import type { FuenteDelTablero, PaletasDeBase, Tablero } from "../../modelo/tipos";
 import { useCapasVigentes } from "../../estado/baseVigente";
 import { Segmentado } from "../controles/Segmentado";
 import { VISTAS_DE_COLOR, type VistaDeColor } from "./colorimetria";
+import { editarPaletas } from "./aplicarPaleta";
 import { HerramientasDeColor } from "./HerramientasDeColor";
 import { MaquetaDeColores } from "./MaquetaDeColores";
 import { OpcionDeColor } from "./OpcionDeColor";
@@ -76,11 +75,10 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
   const { elegida, elegir, alcance, ponerAlcance, vista, ponerVista } = useColoresStore();
   const listas = fuente ? listasDeLaFuente(fuente, capas.escalas) : [];
   const lista = listas.find((l) => l.lista === elegida) ?? listas[0] ?? null;
-  const colores = lista ? coloresDeLista(capas.paletas, lista.lista, lista.opciones, lista.escala) : {};
+  const colores = lista ? coloresDeLista(capas.paletas, lista.lista, lista.opciones, lista.escala, lista.ordinal) : {};
   const destino = lista ? listasDelAlcance(listas, lista, alcance) : [];
   const conPropios = destino.some((l) => tieneColoresPropios(capas.paletas, l.lista));
-  const editar = (cambiar: (p: PaletasDeBase) => PaletasDeBase) =>
-    editarDocumento((d) => conCapa(d, capas.base_datos, "paletas", cambiar(capasDe(d, capas.base_datos).paletas)));
+  const editar = (cambiar: (p: PaletasDeBase) => PaletasDeBase) => editarPaletas(capas.base_datos, cambiar);
   const alcanceTexto = lista ? textoDelAlcance(listas, lista, alcance) : null;
 
   return (
@@ -94,7 +92,7 @@ export function ColoresPorLista({ tablero, fuente }: ColoresPorListaProps) {
             <h3 className="tablero-colores-rotulo">{`${listas.length} ${listas.length === 1 ? "lista" : "listas"}`}</h3>
             <ul className="tablero-colores-listas" data-qa-geometry-group="tablero/colores/listas" data-qa-geometry-contract="intrinsic">
               {listas.map((l) => {
-                const c = coloresDeLista(capas.paletas, l.lista, l.opciones, l.escala);
+                const c = coloresDeLista(capas.paletas, l.lista, l.opciones, l.escala, l.ordinal);
                 const activa = l.lista === lista.lista;
                 return (
                   <TarjetaAccionable key={l.lista} as="li" variante="fila" seleccionada={activa} className="tablero-colores-lista">

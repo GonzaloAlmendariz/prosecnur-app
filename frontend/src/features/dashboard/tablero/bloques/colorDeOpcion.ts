@@ -31,7 +31,7 @@ export function opcionConColor(
   const l = contexto.listas?.[variable];
   if (!l || !l.opciones.includes(codigo)) return null;
   const fuera = l.noSustantivas ?? [];
-  const color = coloresDeLista(contexto.paletas, l.lista, l.opciones.map((c) => ({ codigo: c, no_sustantiva: fuera.includes(c) })), l.escala)[codigo];
+  const color = coloresDeLista(contexto.paletas, l.lista, l.opciones.map((c) => ({ codigo: c, no_sustantiva: fuera.includes(c) })), l.escala, l.ordinal === true)[codigo];
   return color ? { tono: `var(${color.token})`, claro: pideTintaOscura(color.hex) } : null;
 }
 

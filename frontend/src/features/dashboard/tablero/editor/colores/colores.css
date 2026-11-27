@@ -523,3 +523,11 @@
     max-height: 92px;
   }
 }
+
+/* La paleta en el inspector de un bloque (`inspector/formato/PaletaDelBloque`): dos columnas de muestras del mismo alto. */
+.tablero-colores-tarjetas.tablero-insp-paletas {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--pulso-space-2);
+}

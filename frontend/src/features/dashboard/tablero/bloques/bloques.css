@@ -912,6 +912,11 @@ polyline.tb-radar-serie { fill: none; }
  * texto se invierten y la cifra desaparecía sobre su tramo). Tinta clara sobre los tonos oscuros, oscura sobre los claros. */
 .tb-tramo-cifra { display: grid; place-items: center; color: var(--pulso-data-seq-0); font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-bold); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-tramo-cifra.is-claro { color: var(--pulso-data-seq-5); }
+/* La cifra lleva su "%" con espacio fino; si no cabe así va pegada ("39%", `TramosApilados`). La forma que no se usa se
+   mide pero no se ve ni ocupa la celda. */
+.tb-tramo-cifra > .tb-tramo-cifra-txt { grid-area: 1 / 1; }
+.tb-tramo-cifra[data-forma="larga"] > .tb-tramo-cifra-txt.is-corta,
+.tb-tramo-cifra[data-forma="corta"] > .tb-tramo-cifra-txt.is-larga { visibility: hidden; }
 /* La tinta de la cifra sale de su propio tramo por APCA, como en el mapa de calor (`tintaDelCalor.ts`, mismas
    constantes): la de mayor |Lc| en cualquier tono y tema. El selector lleva la pista entera para ganarle a la regla
    del tema oscuro, que ponía tinta oscura a todos los tramos. Un navegador sin color relativo se queda con las dos

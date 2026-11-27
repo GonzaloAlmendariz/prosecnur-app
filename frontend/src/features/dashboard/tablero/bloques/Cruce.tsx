@@ -30,7 +30,7 @@ import { EJE_DE_BASES, TONOS_CATEGORICOS, TONOS_DE_BASES, TONOS_SECUENCIA, tonoC
 import { encabezadoDeGrupo, tituloDeGrupo } from "./baseDeGrupo";
 import { colorDeOpcion, opcionConColor } from "./colorDeOpcion";
 import { RellenoAnimado } from "./animacion/RellenoAnimado";
-import { TramosApilados } from "./TramosApilados";
+import { cifraConPorcentaje, TramosApilados } from "./TramosApilados";
 import { TablaEquivalente } from "./Tabla";
 import { gruposConCasos, textoDeGruposSinCasos } from "./gruposSinCasos";
 import { varianteDelBloque } from "../modelo/varianteDeBloque";
@@ -120,7 +120,7 @@ function Apiladas({ r, contexto, i: ia }: { r: Resultado; contexto: ContextoDeBl
                   return {
                     clave: c.codigo ?? `x${i}`,
                     proporcion: v,
-                    cifra: v * 100 >= ANCHO_CON_CIFRA ? formatoDecimal(v * 100, 0) : null,
+                    cifra: v * 100 >= ANCHO_CON_CIFRA ? cifraConPorcentaje(formatoDecimal(v * 100, 0)) : null,
                     claro: tonoOpcion(contexto, ia.variable, c.codigo, i, k).claro,
                     estilo: tonoOpcion(contexto, ia.variable, c.codigo, i, k).estilo,
                     titulo: v > 0 && c.valor !== null ? `${s.etiqueta}, ${c.etiqueta}: ${formatoPorcentaje(c.valor)}` : null,

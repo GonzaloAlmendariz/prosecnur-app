@@ -25,6 +25,9 @@
    el fondo y la tinta del rótulo sobre un área del mapa: se lee con 4.5 a 1 en cualquier tono y en los dos temas. */
 .tb-calor-celda.is-chica { font-weight: var(--pulso-weight-regular); }
 .tb-calor-celda.is-chica > .tb-calor-cifra { padding: 1px 6px; border-radius: 4px; background: color-mix(in srgb, var(--tb-superficie) 90%, transparent); color: var(--tb-texto); }
+/* En la celda del mapa de calor la trama va fina y tenue: una raya de 1 px cada 6 px al 35 %. La de 2 px al 55 % sobre un tono
+   oscuro tapaba la celda y la cifra se perdía entre las rayas (pedido de Gonzalo del 2026-11-27). */
+.tb-calor-celda.is-chica { background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 35%, transparent) 0 1px, transparent 1px 6px); }
 
 /* --- Barras pegadas: "Total 34.2 %" bajo cada respuesta y la raya del Total sobre sus barras --- */
 .tb-agrupada-cab { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
@@ -61,8 +64,14 @@
 .tb-comparado-girado > .tb-calor-fila.is-total .tb-comparado-girado-nombre { font-weight: var(--pulso-weight-bold); }
 
 /* --- Notas bajo el dibujo: "Porcentaje de cada grupo." y la muestra de la trama --- */
-.tb-comparado-notas { flex: none; display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 10px 0 0; font-size: var(--pulso-type-caption-size); line-height: 1.3; color: var(--tb-texto-tenue); }
-.tb-comparado-nota-chica { display: inline-flex; align-items: center; gap: 6px; }
+/* Centradas bajo el dibujo, como las leyendas (`leyendaPareja.ts`): cada nota entera en su línea, sin partirse. */
+.tb-comparado-notas { flex: none; display: flex; flex-wrap: wrap; justify-content: center; gap: 4px 16px; margin: 10px 0 0; font-size: var(--pulso-type-caption-size); line-height: 1.3; text-align: center; color: var(--tb-texto-tenue); }
+.tb-comparado-nota-chica { display: inline-flex; align-items: center; gap: 6px; white-space: nowrap; }
+/* En un bloque angosto la muestra de la trama no cabe entera junto a las demás notas: no se muestra. La base pequeña
+   sigue dicha en los casos de la columna, en aviso, y en el detalle del puntero. */
+@container tbcuerpo (max-width: 240px) {
+  .tb-comparado-nota-chica { display: none; }
+}
 .tb-comparado-nota-chica > i { display: inline-block; width: 14px; height: 10px; border-radius: 2px; background-color: var(--tb-texto-tenue); }
 
 /* --- Cuerpo de las barras pegadas, como el prototipo (`dibujo-barras.js`, `D.pegadas`): la leyenda de grupos arriba,

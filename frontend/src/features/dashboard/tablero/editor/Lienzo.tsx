@@ -179,7 +179,10 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
     const crear = contextosDePagina({ tablero, filtro: SIN_FILTRO, modo: "editor", movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas, bases });
     return (b: Bloque) => elDeAntes(contextosPrevios.current, crear(b), 2);
   }, [tablero, movimientoReducido, pagina, categorias, imagenes, geo, errorDeGeo, listas, bases]);
-  const tituloDe = useCallback((b: Bloque) => tituloDelBloque(b, contextoDe(b).rotulos), [contextoDe]);
+  const tituloDe = useCallback((b: Bloque) => {
+    const c = contextoDe(b);
+    return tituloDelBloque(b, c.rotulos, c.listas);
+  }, [contextoDe]);
 
   // Lo seleccionado que ya no está en la página (borrado, deshecho, otra página) sale de la selección.
   useEffect(() => {

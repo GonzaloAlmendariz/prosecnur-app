@@ -57,7 +57,7 @@ function FilaDeColores({ tablero, fuente }: { tablero: Tablero; fuente: FuenteDe
   const panel = usePanelDireccionable(PANEL_PALETAS);
   const listas = fuente ? listasDeLaFuente(fuente, capas.escalas) : [];
   const primera = listas[0];
-  const colores = primera ? coloresDeLista(capas.paletas, primera.lista, primera.opciones, primera.escala) : null;
+  const colores = primera ? coloresDeLista(capas.paletas, primera.lista, primera.opciones, primera.escala, primera.ordinal) : null;
   return (
     <TarjetaAccionable as="div" variante="fila" className="tablero-insp-enlace">
       <Palette size={14} aria-hidden="true" />

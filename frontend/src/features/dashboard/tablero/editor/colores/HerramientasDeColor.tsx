@@ -40,7 +40,7 @@ export type HerramientasDeColorProps = {
 function BibliotecaDePaletas({ lista, aplicar }: Pick<HerramientasDeColorProps, "lista" | "aplicar">) {
   const vista = useColoresStore((s) => s.vista);
   const k = opcionesEnRampa(lista).length;
-  const partida = tipoDePartida(lista.escala, k);
+  const partida = tipoDePartida(lista.escala, k, lista.ordinal);
   return (
     <ul className="tablero-colores-tarjetas" data-qa-geometry-group="tablero/colores/biblioteca" data-qa-geometry-contract="equal">
       {TIPOS_DE_PALETA.map((t) => {

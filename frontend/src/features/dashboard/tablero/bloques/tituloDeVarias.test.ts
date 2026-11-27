@@ -42,4 +42,21 @@ describe("título de un bloque de varias preguntas", () => {
     expect(tituloDeLaBrecha(null, "Área")).toBeNull();
     expect(tituloDeLaBrecha("Sí", null)).toBeNull();
   });
+
+  it("una batería sin título se llama por la nota que la abre, luego por su grupo; nunca por el tipo si hay de qué", () => {
+    const seccion = { id: "modulo_b", etiqueta: "Experiencia universitaria" };
+    const nota = "¿Con qué frecuencia utilizas las siguientes redes sociales y plataformas digitales?";
+    const b = bloqueDePrueba("escala", { variables: ["w", "i"] }, { enunciados: { w: "WhatsApp", i: "Instagram" } });
+    const lista = { lista: "frecuencia", escala: false, opciones: ["1", "2", "3"] };
+    expect(tituloDelBloque(b, {})).toBe("Escala");
+    expect(tituloDelBloque(b, {}, { w: { ...lista, contexto: nota, seccion }, i: { ...lista, contexto: nota, seccion } })).toBe(nota);
+    expect(tituloDelBloque(b, {}, { w: { ...lista, seccion }, i: { ...lista, seccion } })).toBe("Experiencia universitaria");
+  });
+
+  it("un título largo sin signos de pregunta lo escribió el analista y se respeta aunque el bloque no guarde enunciados", () => {
+    const t = "Frecuencia de uso de redes sociales y plataformas digitales";
+    const b = bloqueDePrueba("escala", { variables: ["w", "i"] }, { titulo: t });
+    expect(tituloPropioDelBloque(b)).toBe(t);
+    expect(tituloDelBloque(b, {})).toBe(t);
+  });
 });

@@ -15,6 +15,7 @@ import { EstadoSinCifra, EstadoVacio } from "../estados";
 import { esResidual, noSustantivasDe } from "../opcionesResiduales";
 import { baseDePartes, nombreDePregunta, partesDe } from "../partes";
 import { useBarrasEnLaCelda } from "../BarrasEnLaCelda";
+import { cifraConPorcentaje, cifraPegada } from "../TramosApilados";
 import { enLaPista, extremos, filaDivergente } from "./divergente";
 import "../variantes.css";
 
@@ -103,7 +104,12 @@ export function EscalaDivergente(props: BloqueProps) {
                                 title={`${t.celda.etiqueta}: ${formatoPorcentaje(t.celda.valor)}`}
                                 {...marca({ celda: t.celda, resultado: r2, categoria: alResaltar && t.celda.codigo !== null ? { variable: parte.clave, codigo: t.celda.codigo } : null }, false)}
                               >
-                                {t.ancho / e.total >= CON_CIFRA ? formatoDecimal(t.ancho * 100, 0) : null}
+                                {t.ancho / e.total >= CON_CIFRA ? (
+                                  <>
+                                    <span className="tb-div-cifra is-larga">{cifraConPorcentaje(formatoDecimal(t.ancho * 100, 0))}</span>
+                                    <span className="tb-div-cifra is-corta">{cifraPegada(cifraConPorcentaje(formatoDecimal(t.ancho * 100, 0)))}</span>
+                                  </>
+                                ) : null}
                               </span>
                               );
                             })() : null,

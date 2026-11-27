@@ -22,6 +22,7 @@ import { Interaccion } from "./Interaccion";
 import { PestanaFiltros } from "./filtros/PestanaFiltros";
 import { usePestanaDelInspector, type PestanaDelInspector } from "./usePestanaDelInspector";
 import { useCapasVigentes } from "../../estado/baseVigente";
+import { useBasesDeLaVista } from "../../estado/useBases";
 
 type Grupo = PestanaDelInspector;
 const GRUPOS: { clave: Grupo; nombre: string }[] = [
@@ -46,7 +47,8 @@ export function InspectorBloque(props: InspectorBloqueProps) {
   const setGrupo = usePestanaDelInspector((s) => s.abrir);
   const id = useId();
   const nombreDelTipo = nombreDelTipoDeBloque(bloque);
-  const titulo = tituloDelBloque(bloque, capas.rotulos);
+  const listas = useBasesDeLaVista(tablero).listas?.[capas.base_datos];
+  const titulo = tituloDelBloque(bloque, capas.rotulos, listas);
   return (
     <>
       <header className="tablero-insp-cab">

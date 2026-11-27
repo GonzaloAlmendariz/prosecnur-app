@@ -125,6 +125,12 @@ export type ListaDePregunta = {
   opciones: readonly string[];
   /** Opciones que quedan fuera de la escala ("No sabe", "No responde"; contrato E3, 14.1): van en un color neutro. */
   noSustantivas?: readonly string[];
+  /** Lista ordenada sin polos (una frecuencia): su paleta de partida es la secuencial (`modelo/paletas.ts`). */
+  ordinal?: boolean;
+  /** La nota que abre la batería de la pregunta: nombra un bloque de varias preguntas sin título propio. */
+  contexto?: string;
+  /** El grupo del cuestionario que contiene la pregunta, con el mismo uso. */
+  seccion?: { id: string; etiqueta: string };
 };
 
 /** Lista de opciones por pregunta (`variable`). */

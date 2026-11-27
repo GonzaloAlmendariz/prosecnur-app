@@ -13,6 +13,9 @@
   max-height: calc(100% - 4px);
   margin-bottom: 4px;
   padding-block: 0 8px;
+  /* La sangría del título de una tarjeta (`.tb-bloque-cab`, 16 px): sin ella la primera letra quedaba bajo el contorno de
+     selección del lienzo y se cortaba ("erfil" por "Perfil"). El filete sigue a todo el ancho. */
+  padding-inline: 16px;
 }
 
 /* ------------------------------------------------------------------ barras: cifra al extremo y residuales */

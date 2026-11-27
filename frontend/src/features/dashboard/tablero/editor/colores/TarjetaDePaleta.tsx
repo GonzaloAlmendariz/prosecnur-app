@@ -17,14 +17,16 @@ export type TarjetaDePaletaProps = {
   pinturas: readonly string[];
   ordenada: boolean;
   alAplicar: () => void;
+  /** La paleta que la lista ya tiene. */
+  seleccionada?: boolean;
 };
 
-export function TarjetaDePaleta({ nombre, uso, colores, pinturas, ordenada, alAplicar }: TarjetaDePaletaProps) {
+export function TarjetaDePaleta({ nombre, uso, colores, pinturas, ordenada, alAplicar, seleccionada }: TarjetaDePaletaProps) {
   const apta = colores.length > 1 && propiedadesDePaleta(colores, ordenada).aptaParaDaltonismo;
   return (
-    <TarjetaAccionable as="li" className="tablero-colores-paleta">
+    <TarjetaAccionable as="li" className="tablero-colores-paleta" seleccionada={seleccionada}>
       <span className="tablero-colores-paleta-nombre">
-        <AccionPrincipal className="tablero-accion" onClick={alAplicar} aria-label={`Aplicar la paleta ${nombre}`}>
+        <AccionPrincipal className="tablero-accion" onClick={alAplicar} aria-label={`Aplicar la paleta ${nombre}`} aria-pressed={seleccionada === undefined ? undefined : seleccionada}>
           <strong>{nombre}</strong>
         </AccionPrincipal>
         {apta ? (

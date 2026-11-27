@@ -24,7 +24,7 @@ import { BloqueMarco, etiquetaDeCategoria, rotuloCortoDe, segunCarga } from "./B
 import { causaCortaDeFila, causaDelResultado, situacionDelResultado, tituloSinCifra } from "./causas";
 import { EstadoSinCifra, EstadoVacio, LeyendaDeEstados } from "./estados";
 import { ID_OTROS } from "./grupos";
-import { TramosApilados } from "./TramosApilados";
+import { cifraConPorcentaje, TramosApilados } from "./TramosApilados";
 import { opcionConColor } from "./colorDeOpcion";
 import { notaSinSuFiltro, TONOS_SECUENCIA, baseDePartes, conOtraLista, nombreDePregunta, partesDe, sinSuFiltro, tonoOrdinal } from "./partes";
 
@@ -106,7 +106,7 @@ function FilaDeEscala({ nombre, r, contexto, opciones: deLaLeyenda, columna, blo
             return {
               clave: c.codigo ?? `x${i}`,
               proporcion: v,
-              cifra: v * 100 >= ANCHO_CON_CIFRA ? formatoDecimal(v * 100, 0) : null,
+              cifra: v * 100 >= ANCHO_CON_CIFRA ? cifraConPorcentaje(formatoDecimal(v * 100, 0)) : null,
               claro: tonoDe(contexto, clave, c.codigo, i, opciones).claro,
               estilo: tonoDe(contexto, clave, c.codigo, i, opciones).estilo,
               titulo: v > 0 && c.valor !== null ? `${c.etiqueta}: ${formatoPorcentaje(c.valor)}` : null,

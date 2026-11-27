@@ -96,7 +96,7 @@ describe("Escala", () => {
     const tramos = filas[0].querySelectorAll<HTMLElement>(".tb-tramos-tacto > span");
     expect(tramos).toHaveLength(5);
     expect(tramos[3].style.flexBasis).toBe("51.440%");
-    expect(filas[0].querySelectorAll(".tb-tramo-cifra")[3].textContent).toBe("51");
+    expect(filas[0].querySelectorAll(".tb-tramo-cifra")[3].querySelector(".tb-tramo-cifra-txt.is-larga")?.textContent).toBe("51\u202F%");
     // Base de 5 a 29: conteos, ningún tramo proporcional.
     expect(filas[1].querySelector(".tb-tramos")).toBeNull();
     expect(filas[1].querySelector(".tb-escala-conteo")?.textContent).toContain("5");

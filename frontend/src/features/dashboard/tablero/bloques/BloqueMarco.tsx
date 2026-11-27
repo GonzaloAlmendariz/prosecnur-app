@@ -11,11 +11,11 @@
 
 import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { CATALOGO, nombreDelTipoDeBloque } from "../modelo/catalogo";
-import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";
+import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ListasDePreguntas, ModoDeVista } from "../modelo/contratoVista";
 import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
 import { colorDelBloque, estiloDelBloque } from "../modelo/estiloDeBloque";
 import { leerFormato, ordenDePartida, type FormatoDeBloque } from "../modelo/formatoBloque";
-import { enunciadoComun, esEnunciado, rotuloCorto, tituloDePregunta } from "../modelo/rotulos";
+import { esEnunciado, rotuloCorto, tituloDeBateria, tituloDePregunta } from "../modelo/rotulos";
 import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero, RotulosDeBase } from "../modelo/tipos";
 import { avisosParaElModo, baseYAvisos } from "./causas";
 import { enunciadoGuardado } from "./partes";
@@ -50,8 +50,12 @@ export function enteroDelAspecto(aspecto: ObjetoLibre, clave: string, partida: n
  * No se recorta por palabras: dos preguntas distintas daban el mismo título.
  * El nombre del tipo de bloque solo cuando la pregunta no tiene rótulo ni enunciado guardado; nunca el nombre interno.
  * `completo` es el enunciado cuando el título es otro texto (el rótulo).
+ *
+ * Un bloque de varias preguntas sin título propio se llama por su batería (`tituloDeBateria`: la nota que la abre, el
+ * enunciado que comparten o su grupo del cuestionario), que sale de `listas`; sin ellas (el visor publicado), por el
+ * enunciado común que el bloque guardó. El nombre del tipo de gráfico queda como último recurso.
  */
-export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase): { titulo: string; completo: string | null } {
+export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase, listas?: ListasDePreguntas): { titulo: string; completo: string | null } {
   const propio = tituloPropioDelBloque(bloque);
   const variables = bloque.consulta?.variables ?? [];
   const variable = variables.length === 1 ? variables[0] : null;
@@ -74,8 +78,9 @@ export function tituloCompletoDelBloque(bloque: Bloque, rotulos: RotulosDeBase):
   // Varias preguntas (D5): el enunciado que comparten las que el bloque guardó; sin él, el nombre de lo que el bloque
   // es ("Brecha entre grupos", no "Mapa de calor").
   if (variables.length > 1) {
-    const comun = enunciadoComun(variables.map((v) => enunciadoGuardado(bloque, v) ?? ""));
-    return { titulo: comun ?? nombreDelTipoDeBloque(bloque), completo: null };
+    const enunciados = variables.map((v) => enunciadoGuardado(bloque, v) ?? "");
+    const deLaBateria = tituloDeBateria(variables.map((v) => listas?.[v] ?? {}), enunciados);
+    return { titulo: deLaBateria ?? nombreDelTipoDeBloque(bloque), completo: null };
   }
   // Una fila reúne varias cifras: su título de partida no es el de la primera ("Casos").
   if (bloque.tipo === "fila_cifras") return { titulo: "Cifras clave", completo: null };
@@ -100,13 +105,15 @@ export function tituloPropioDelBloque(bloque: Pick<Bloque, "aspecto" | "consulta
   const normal = (t: string) => t.replace(/\s+/g, " ").trim();
   const dePartida = variables.some((v) => {
     const guardado = enunciadoGuardado(bloque as Bloque, v);
-    return guardado == null ? esEnunciado(propio) : normal(guardado) === normal(propio);
+    // Sin el enunciado guardado, solo una pregunta ("¿...?") delata el de partida: un título largo sin signos de
+    // pregunta lo escribió el analista ("Frecuencia de uso de redes sociales y plataformas digitales").
+    return guardado == null ? /[¿?]/.test(propio) : normal(guardado) === normal(propio);
   });
   return dePartida ? null : propio;
 }
 
-export function tituloDelBloque(bloque: Bloque, rotulos: RotulosDeBase): string {
-  return tituloCompletoDelBloque(bloque, rotulos).titulo;
+export function tituloDelBloque(bloque: Bloque, rotulos: RotulosDeBase, listas?: ListasDePreguntas): string {
+  return tituloCompletoDelBloque(bloque, rotulos, listas).titulo;
 }
 
 /**
@@ -266,7 +273,7 @@ function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: B
 
 export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, tituloDePartida = null, flotante, principal, children }: BloqueMarcoProps) {
   const idTitulo = useId();
-  const delDocumento = tituloCompletoDelBloque(bloque, contexto.rotulos);
+  const delDocumento = tituloCompletoDelBloque(bloque, contexto.rotulos, contexto.listas);
   const sinNombrePropio = !tituloPropioDelBloque(bloque) && (bloque.consulta?.variables ?? []).length !== 1;
   const { titulo, completo } = tituloDePartida && sinNombrePropio ? { titulo: tituloDePartida, completo: null } : delDocumento;
   const subtitulo = textoDelAspecto(bloque.aspecto, "subtitulo");

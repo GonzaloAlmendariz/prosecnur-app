@@ -155,6 +155,26 @@ export function tituloDeVariasPreguntas(preguntas: readonly PreguntaDeVarias[]):
   return enunciadoComun(preguntas.map((p) => p.etiqueta));
 }
 
+/** Lo que se sabe de la batería de una pregunta: la nota que la abre y el grupo del cuestionario que la contiene. */
+export type BateriaDePregunta = { contexto?: string | null; seccion?: { id: string; etiqueta: string } | null } | undefined;
+
+/**
+ * Título de partida de un bloque de varias preguntas que se dibuja sin título propio: la nota que abre su batería si
+ * todas la comparten; si no, el enunciado que comparten; si no, el grupo del cuestionario que las contiene a todas.
+ * `null` si nada las nombra. Nunca el nombre del tipo de gráfico: eso lo decide quien llama, como último recurso.
+ */
+export function tituloDeBateria(baterias: readonly BateriaDePregunta[], enunciados: readonly string[]): string | null {
+  if (baterias.length < 2) return null;
+  const notas = new Set(baterias.map((b) => b?.contexto?.trim() ?? ""));
+  const nota = notas.size === 1 ? [...notas][0] : "";
+  if (nota) return nota;
+  const comun = enunciadoComun(enunciados);
+  if (comun) return comun;
+  const grupos = new Set(baterias.map((b) => b?.seccion?.id ?? ""));
+  const grupo = grupos.size === 1 ? baterias[0]?.seccion?.etiqueta?.trim() : "";
+  return grupo || null;
+}
+
 /** Enunciado sin signos ni fórmula de entrada, en palabras. Base del recorte largo. */
 function palabrasDelEnunciado(enunciado: string): string[] {
   let t = enunciado.replace(/\s+/g, " ").replace(SIGNOS, "").trim();

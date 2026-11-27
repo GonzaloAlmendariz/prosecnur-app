@@ -16,6 +16,9 @@
  *
  * - escala: de lo negativo a lo positivo, lo negativo en naranja (nunca rojo), lo
  *   positivo en verde y, con un número impar de puntos, el del centro en gris;
+ * - lista ordenada sin polos (una frecuencia de uso: "No la uso" a "Todos los días"): la secuencial, un solo tono de
+ *   claro a oscuro con el azul de la marca en el extremo de "más" (decisión de Gonzalo del 2026-11-27: la categórica
+ *   pintaba cada punto de otro color y la lista perdía su orden);
  * - lista sin orden: la categórica del tablero (manual de estética del tablero, 2026-11-26;
  *   `--pulso-tablero-cat-1` a `-6`) y, pasadas seis opciones, su gris residual. Decisión de
  *   Gonzalo del 2026-11-27: la rampa de azules traía celestes que no se distinguían; sigue en
@@ -186,6 +189,7 @@ export function muestrasDePaleta(tipo: TipoDePaleta, k: number, invertida = fals
   else if (tipo === "azules") salida = k <= 2 ? DICOTOMICA.slice(0, k) : Array.from({ length: k }, (_, i) => AZULES[i % AZULES.length]);
   else if (tipo === "categorica") salida = Array.from({ length: k }, (_, i) => base[i % base.length]);
   else if (k === 1) salida = [base[base.length - 2]];
+  else if (tipo === "secuencial" && k > base.length - 1) salida = rampaInterpolada(base.slice(1), k);
   else {
     // En la secuencial se salta el escalón más claro: sobre el fondo no se distingue.
     const desde = tipo === "secuencial" ? 1 : 0;
@@ -193,6 +197,25 @@ export function muestrasDePaleta(tipo: TipoDePaleta, k: number, invertida = fals
     salida = Array.from({ length: k }, (_, i) => base[desde + Math.round((i * tramo) / (k - 1))]);
   }
   return invertida ? salida.reverse() : salida;
+}
+
+/** `#rrggbb` de un canal por componente. */
+const hexDe = (rgb: readonly number[]) => `#${rgb.map((c) => Math.round(c).toString(16).padStart(2, "0")).join("")}`;
+const rgbDe = (hex: string) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
+
+/**
+ * `k` colores repartidos sobre los tonos de la rampa, interpolando entre los vecinos: una lista de más puntos que tonos
+ * no repite ninguno. Los extremos son los de la rampa, así que siguen siendo colores del catálogo.
+ */
+function rampaInterpolada(tonos: readonly ColorDeDatos[], k: number): ColorDeDatos[] {
+  return Array.from({ length: k }, (_, i) => {
+    const x = (i * (tonos.length - 1)) / (k - 1);
+    const a = Math.floor(x);
+    const t = x - a;
+    if (t < 1e-9 || a >= tonos.length - 1) return tonos[Math.min(a, tonos.length - 1)];
+    const [ra, rb] = [rgbDe(tonos[a].hex), rgbDe(tonos[a + 1].hex)];
+    return colorGuardado(hexDe(ra.map((c, j) => c + (rb[j] - c) * t))) as ColorDeDatos;
+  });
 }
 
 /**
@@ -213,12 +236,30 @@ function rampaDeEscala(k: number): ColorDeDatos[] {
 const PUNTOS_DE_ESCALA = { minimo: 3, maximo: 7 } as const;
 
 /**
- * Paleta de partida de una lista: la escala si es una escala de 3 a 7 puntos, la categórica del tablero si no. `puntos` son las
- * opciones que ocupan un punto de la rampa (sin las no sustantivas); sin el dato decide solo `esEscala`.
+ * Paleta de partida de una lista: la escala si es una escala de 3 a 7 puntos; la secuencial si es una lista ordenada sin
+ * polos (`ordinal`, ver `esListaDeFrecuencia`); la categórica del tablero si no. `puntos` son las opciones que ocupan un
+ * punto de la rampa (sin las no sustantivas); sin el dato decide solo `esEscala`.
  */
-export function tipoDePartida(esEscala: boolean, puntos?: number): TipoDePaleta {
+export function tipoDePartida(esEscala: boolean, puntos?: number, ordinal = false): TipoDePaleta {
   const cabe = puntos === undefined || (puntos >= PUNTOS_DE_ESCALA.minimo && puntos <= PUNTOS_DE_ESCALA.maximo);
-  return esEscala && cabe ? "escala" : "tablero";
+  if (esEscala && cabe) return "escala";
+  return ordinal && (puntos === undefined || puntos >= 2) ? "secuencial" : "tablero";
+}
+
+/** Rótulos de una frecuencia: cada cuánto se hace algo ("Nunca", "Algunas veces al mes", "Todos los días", "No la uso"). */
+const DE_FRECUENCIA =
+  /\b(nunca|siempre|casi nunca|casi siempre|a veces|algunas veces|rara vez|raras veces|pocas veces|muchas veces|ocasionalmente|frecuentemente|diariamente|semanalmente|mensualmente|todos los d[ií]as|d[ií]as? (a|por) (la )?semana|veces (a|al|por) (la |el )?(d[ií]a|semana|mes|a[nñ]o)|al (d[ií]a|mes|a[nñ]o)|por (semana|mes)|no (lo|la|los|las) uso|no (lo|la) hago|no uso)\b/i;
+
+/**
+ * ¿La lista es una frecuencia? Una lista ordenada sin polos: va de "no lo hace" a "lo hace siempre" y no tiene un lado
+ * negativo y otro positivo como el acuerdo o la satisfacción. Lo dice el vocabulario de sus opciones: al menos la mitad
+ * de las que ocupan un punto (sin "No sabe" ni "No responde") nombra una frecuencia.
+ */
+export function esListaDeFrecuencia(opciones: readonly Pick<OpcionDeVariable, "etiqueta" | "no_sustantiva">[]): boolean {
+  const enRampa = opciones.filter((o) => o.no_sustantiva !== true);
+  if (enRampa.length < 3) return false;
+  const conFrecuencia = enRampa.filter((o) => DE_FRECUENCIA.test(o.etiqueta ?? "")).length;
+  return conFrecuencia * 2 >= enRampa.length;
 }
 
 /** Una opción de la lista para pintarla: su código y, si el motor lo dice, si queda fuera de la escala. */
@@ -235,9 +276,10 @@ export function coloresDeLista(
   lista: string,
   opciones: readonly OpcionParaColor[],
   esEscala: boolean,
+  ordinal = false,
 ): Record<string, ColorDeDatos> {
-  const enRampa = opciones.filter((o) => !(esEscala && o.no_sustantiva === true));
-  const partida = muestrasDePaleta(tipoDePartida(esEscala, enRampa.length), enRampa.length);
+  const enRampa = opciones.filter((o) => !((esEscala || ordinal) && o.no_sustantiva === true));
+  const partida = muestrasDePaleta(tipoDePartida(esEscala, enRampa.length, ordinal), enRampa.length);
   const deRampa = new Map(enRampa.map((o, i) => [o.codigo, partida[i]]));
   const guardados = paletas[lista] ?? {};
   return Object.fromEntries(opciones.map((o) => [o.codigo, colorGuardado(guardados[o.codigo]) ?? deRampa.get(o.codigo) ?? RESIDUAL]));
@@ -273,8 +315,9 @@ export function conListaInvertida(
   lista: string,
   opciones: readonly OpcionParaColor[],
   esEscala: boolean,
+  ordinal = false,
 ): PaletasDeBase {
-  const actuales = coloresDeLista(paletas, lista, opciones, esEscala);
+  const actuales = coloresDeLista(paletas, lista, opciones, esEscala, ordinal);
   const k = opciones.length;
   return { ...paletas, [lista]: Object.fromEntries(opciones.map((o, i) => [o.codigo, actuales[opciones[k - 1 - i].codigo].hex])) };
 }
@@ -299,6 +342,8 @@ export type ListaDeOpciones = {
    * y los extremos siguen pidiendo la confirmación.
    */
   escala: boolean;
+  /** Lista ordenada sin polos (una frecuencia, `esListaDeFrecuencia`) que no se pinta como escala: parte de la secuencial. */
+  ordinal: boolean;
 };
 
 /**
@@ -313,7 +358,7 @@ export function listasDeLaFuente(fuente: Pick<FuenteDelTablero, "variables">, es
     if (ya) ya.preguntas.push(v.etiqueta);
     else {
       const escala = escalas.confirmadas.includes(v.lista) || (v.escala_detectada === true && !escalas.descartadas.includes(v.lista));
-      porLista.set(v.lista, { lista: v.lista, opciones: v.opciones, preguntas: [v.etiqueta], escala });
+      porLista.set(v.lista, { lista: v.lista, opciones: v.opciones, preguntas: [v.etiqueta], escala, ordinal: !escala && esListaDeFrecuencia(v.opciones) });
     }
   }
   return [...porLista.values()];
@@ -324,18 +369,40 @@ export function listasDeLaFuente(fuente: Pick<FuenteDelTablero, "variables">, es
  * lista. Las opciones son las de la lista (las de su primera pregunta, como en `listasDeLaFuente`): así la
  * misma opción toma el mismo color en todas las preguntas que comparten la lista.
  */
+/** Lo que un bloque lee de la lista de su pregunta: colores (lista, escala, opciones) y cómo se nombra su batería. */
+export type ListaDePreguntaDeLaFuente = {
+  lista: string;
+  escala: boolean;
+  ordinal?: boolean;
+  opciones: string[];
+  noSustantivas?: string[];
+  /** La nota que abre la batería de la pregunta. */
+  contexto?: string;
+  /** El grupo del cuestionario que contiene la pregunta. */
+  seccion?: { id: string; etiqueta: string };
+};
+
 export function listasDePreguntas(
   fuente: Pick<FuenteDelTablero, "variables"> | null,
   escalas: Escalas,
-): Record<string, { lista: string; escala: boolean; opciones: string[]; noSustantivas?: string[] }> {
+): Record<string, ListaDePreguntaDeLaFuente> {
   if (!fuente) return {};
   const porLista = new Map(listasDeLaFuente(fuente, escalas).map((l) => [l.lista, l]));
-  const out: Record<string, { lista: string; escala: boolean; opciones: string[]; noSustantivas?: string[] }> = {};
+  const out: Record<string, ListaDePreguntaDeLaFuente> = {};
   for (const v of fuente.variables) {
     const l = v.lista ? porLista.get(v.lista) : undefined;
     if (!l) continue;
     const fuera = l.opciones.filter((o) => o.no_sustantiva === true).map((o) => o.codigo);
-    out[v.variable] = { lista: l.lista, escala: l.escala, opciones: l.opciones.map((o) => o.codigo), ...(fuera.length ? { noSustantivas: fuera } : {}) };
+    const contexto = v.contexto?.trim() ?? "";
+    out[v.variable] = {
+      lista: l.lista,
+      escala: l.escala,
+      ...(l.ordinal ? { ordinal: true } : {}),
+      opciones: l.opciones.map((o) => o.codigo),
+      ...(fuera.length ? { noSustantivas: fuera } : {}),
+      ...(contexto ? { contexto } : {}),
+      ...(v.seccion ? { seccion: v.seccion } : {}),
+    };
   }
   return out;
 }
@@ -343,11 +410,11 @@ export function listasDePreguntas(
 // --- Aplicar una paleta a varias listas (alcance) ------------------------------------------------------------
 
 /** Una lista con lo que hace falta para pintarla: su nombre, sus opciones y si es escala. */
-export type ListaParaColor = Pick<ListaDeOpciones, "lista" | "opciones" | "escala">;
+export type ListaParaColor = Pick<ListaDeOpciones, "lista" | "opciones" | "escala"> & { ordinal?: boolean };
 
 /** Las opciones que ocupan un punto de la rampa: en una escala, sin las no sustantivas ("No sabe"), que van en gris. */
 export function opcionesEnRampa(l: ListaParaColor): OpcionDeVariable[] {
-  return l.opciones.filter((o) => !(l.escala && o.no_sustantiva === true));
+  return l.opciones.filter((o) => !((l.escala || l.ordinal === true) && o.no_sustantiva === true));
 }
 
 /** Alcance de Colores por lista: la lista elegida, las de su mismo tipo o todas las de su clase. */
@@ -391,7 +458,20 @@ export function conMuestrasEnListas(
 
 /** `paletas` con cada lista invertida (ver `conListaInvertida`). */
 export function conListasInvertidas(paletas: PaletasDeBase, listas: readonly ListaParaColor[]): PaletasDeBase {
-  return listas.reduce((p, l) => conListaInvertida(p, l.lista, l.opciones, l.escala), paletas);
+  return listas.reduce((p, l) => conListaInvertida(p, l.lista, l.opciones, l.escala, l.ordinal === true), paletas);
+}
+
+/** `paletas` con una paleta del catálogo aplicada a la lista, como la aplica Datos > Paletas (`conMuestrasEnListas`). */
+export function conPaletaDelCatalogo(paletas: PaletasDeBase, lista: ListaParaColor, tipo: TipoDePaleta): PaletasDeBase {
+  return conMuestrasEnListas(paletas, [lista], (n) => muestrasDePaleta(tipo, n).map((c) => c.hex));
+}
+
+/** La paleta del catálogo que la lista muestra ahora (guardada o de partida), o `null` si sus colores no son los de una. */
+export function paletaVigente(paletas: PaletasDeBase, lista: ListaParaColor): TipoDePaleta | null {
+  const enRampa = opcionesEnRampa(lista);
+  const actuales = coloresDeLista(paletas, lista.lista, lista.opciones, lista.escala, lista.ordinal === true);
+  const hex = enRampa.map((o) => actuales[o.codigo]?.hex);
+  return TIPOS_DE_PALETA.find((t) => muestrasDePaleta(t, enRampa.length).every((c, i) => c.hex === hex[i])) ?? null;
 }
 
 /** `paletas` sin colores propios en esas listas. */

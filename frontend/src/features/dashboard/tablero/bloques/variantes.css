@@ -131,6 +131,19 @@
   transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
 }
 .tb-div-tramo.is-atenuado { opacity: 0.4; }
+/* La cifra lleva su "%" con espacio fino ("39 %"); en un tramo donde no cabe así va pegada ("39%") y, si tampoco cabe,
+   no se escribe: nunca recortada ni sin su símbolo. El tramo es su propio contenedor; sus anchos son los de una cifra de
+   dos dígitos en la letra de las notas con 6 px de aire a cada lado. */
+.tb-div-tramo { container-type: inline-size; }
+.tb-div-cifra { grid-area: 1 / 1; white-space: nowrap; }
+.tb-div-cifra.is-corta { visibility: hidden; }
+@container (max-width: 43px) {
+  .tb-div-cifra.is-larga { visibility: hidden; }
+  .tb-div-cifra.is-corta { visibility: visible; }
+}
+@container (max-width: 35px) {
+  .tb-div-cifra.is-corta { visibility: hidden; }
+}
 .tb-div-resto { display: flex; gap: 8px; justify-content: flex-end; font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--tb-texto-suave); white-space: nowrap; }
 .tb-escala-ley > li.is-resto { color: var(--tb-texto-suave); }
 

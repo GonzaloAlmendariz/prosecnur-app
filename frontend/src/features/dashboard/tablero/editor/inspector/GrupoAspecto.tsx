@@ -28,6 +28,7 @@ import { BusquedaDeAjuste } from "./formato/busquedaDeAjuste";
 import { CopiarFormato } from "./formato/CopiarFormato";
 import { AJUSTES_DE_ESTILO, EstiloDelBloque } from "./formato/EstiloDelBloque";
 import { coincideAjuste, conTextosPropios, sinTextosPropios } from "./formato/modeloFormato";
+import { AJUSTES_DE_PALETA, ofrecePaleta, PaletaDelBloque } from "./formato/PaletaDelBloque";
 import { AJUSTES_DE_POSICION, PosicionYTamano } from "./formato/PosicionYTamano";
 import { Restablecer } from "./formato/Restablecer";
 import { SeccionDelInspector } from "./SeccionDelInspector";
@@ -44,7 +45,8 @@ export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tab
   const orden = ordenDePartida(variables.length === 1 ? listas?.[capas.base_datos]?.[variables[0]] : undefined);
   const [consulta, setConsulta] = useState("");
   const sinTitulo = { ...bloque, aspecto: { ...bloque.aspecto, titulo: null } };
-  const titulo = tituloDelBloque(bloque, capas.rotulos);
+  const listasDeLaBase = listas?.[capas.base_datos];
+  const titulo = tituloDelBloque(bloque, capas.rotulos, listasDeLaBase);
   const conCifras = bloque.tipo === "cruce" || CON_DECIMALES.has(bloque.tipo) || CON_BARRAS.has(bloque.tipo);
   const conColor = CON_BARRAS.has(bloque.tipo) || bloque.tipo === "cifra";
   const ve = (nombres: readonly string[]) => coincideAjuste(consulta, nombres);
@@ -53,6 +55,7 @@ export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tab
     textos: ve(AJUSTES_DE_TEXTOS),
     cifras: conCifras && ve(bloque.tipo === "cruce" ? AJUSTES_DE_BARRAS : AJUSTES_DE_CIFRAS),
     color: conColor && ve(AJUSTES_DE_COLOR),
+    paleta: ofrecePaleta(bloque) && ve(AJUSTES_DE_PALETA),
     posicion: ve(AJUSTES_DE_POSICION),
   };
   const ninguna = !Object.values(partes).some(Boolean);
@@ -87,12 +90,13 @@ export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tab
             titulo="Textos"
             acciones={<Restablecer parte="Textos" activo={conTextosPropios(bloque.aspecto)} alRestablecer={() => parcharBloque(bloque.id, { aspecto: sinTextosPropios(bloque.aspecto) })} />}
           >
-            <CampoDeTexto rotulo="Título" valor={textoDelAspecto(bloque.aspecto, "titulo") ?? ""} partida={tituloDelBloque(sinTitulo, capas.rotulos)} alCambiar={(t) => ponerAspecto(bloque, "titulo", t)} />
+            <CampoDeTexto rotulo="Título" valor={textoDelAspecto(bloque.aspecto, "titulo") ?? ""} partida={tituloDelBloque(sinTitulo, capas.rotulos, listasDeLaBase)} alCambiar={(t) => ponerAspecto(bloque, "titulo", t)} />
             <CampoDeTexto rotulo="Subtítulo" valor={textoDelAspecto(bloque.aspecto, "subtitulo") ?? ""} alCambiar={(t) => ponerAspecto(bloque, "subtitulo", t)} />
           </SeccionDelInspector>
         ) : null}
         {partes.cifras ? <Formato bloque={bloque} orden={orden} /> : null}
         {partes.color ? <FormatoCondicional bloque={bloque} /> : null}
+        {partes.paleta ? <PaletaDelBloque bloque={bloque} tablero={tablero} /> : null}
         {partes.posicion ? <PosicionYTamano bloque={bloque} /> : null}
         {ninguna ? <p className="tablero-insp-nota tablero-insp-sin-ajustes">Ningún ajuste coincide con la búsqueda.</p> : null}
       </BusquedaDeAjuste.Provider>

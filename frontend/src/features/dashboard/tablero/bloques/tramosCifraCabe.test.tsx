@@ -44,8 +44,10 @@ afterEach(() => {
 
 const tramo = (clave: string, proporcion: number): Tramo => ({ clave, proporcion, cifra: `${(proporcion * 100).toFixed(1)} %`, claro: false, estilo: {}, titulo: null });
 
-it("en la batería, los tramos de 12.5 % y 11.8 % (55 y 52 px en una pista de 440) no escriben su cifra; los anchos sí", () => {
+it("en la batería, el tramo de 12.5 % (55 px en una pista de 440) escribe su cifra pegada al %; el de 11.8 % (52 px) no la escribe", () => {
   act(() => root.render(<TramosApilados grupoQa="t" tramos={[tramo("a", 0.375), tramo("b", 0.125), tramo("c", 0.118), tramo("d", 0.382)]} />));
-  const visibles = [...host.querySelectorAll<HTMLElement>(".tb-tramo-cifra")].map((c) => c.dataset.visible);
-  expect(visibles).toEqual(["si", "no", "no", "si"]);
+  const cifras = [...host.querySelectorAll<HTMLElement>(".tb-tramo-cifra")];
+  // "12.5 %" mide 48 px y con 6 de aire a cada lado no entra en 55; "12.5%" mide 40 y sí. "11.8%" con su aire pide 52 y el tramo mide 51.9.
+  expect(cifras.map((c) => c.dataset.visible)).toEqual(["si", "si", "no", "si"]);
+  expect(cifras.map((c) => c.dataset.forma)).toEqual(["larga", "corta", "larga", "larga"]);
 });
