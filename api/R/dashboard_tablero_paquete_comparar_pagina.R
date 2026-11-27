@@ -7,7 +7,8 @@
 # el paquete trae ya calculadas las cifras de cada bloque que se compara por el cruce, sin filtro del
 # lector. Es lo que la Vista previa pide al motor (`vista/compararEnLaPagina.ts`, `planDeComparar`):
 #
-#   - Qué preguntas: las declaradas como filtro del lector (`cortes.variables`) que sirven como corte y
+#   - Qué preguntas: las declaradas como filtro del lector que el analista ofrece para comparar
+#     (`cortes.comparar`; sin la clave, todas las de `cortes.variables`) que sirven como corte y
 #     tienen al menos dos grupos con casos en la base del bloque (`.tablero_paquete_comparar_enumerador`,
 #     la misma cuenta que `GET /fuente`).
 #   - Qué bloques: los de vía "cruce" (`.tablero_via_de_comparar`) en la base activa. La consulta partida sale de la regla
@@ -43,7 +44,7 @@ TABLERO_PAQUETE_COMPARAR_CARPETA <- "_comparar"
 #'   que tienen al menos un bloque comparado, en el orden de las páginas y de `cortes.variables`.
 #' @keywords internal
 .tablero_paquete_comparar_pagina_plan <- function(ctx, documento) {
-  declaradas <- as.character(unlist(documento$cortes$variables))
+  declaradas <- .tablero_cortes_para_comparar(documento$cortes)
   if (!length(declaradas)) return(list())
   activa <- .tablero_ctx_activa(ctx)
   enumeradores <- list()

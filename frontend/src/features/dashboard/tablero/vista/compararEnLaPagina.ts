@@ -4,12 +4,13 @@
  * la partida de la sala (`escenas/usePartida.ts`), la regla de qué se compara es la de responder en vivo
  * (`escenas/pedidoComparado.ts`) y las cifras salen del motor como consulta con cruce (`modelo/consultaComparada.ts`).
  *
- * - Qué preguntas se ofrecen: los filtros que el documento declara para el lector (`cortes.variables`), con la misma regla
+ * - Qué preguntas se ofrecen: los filtros que el analista ofrece para comparar (`cortes.comparar`, sin la clave todos los de
+ *   `cortes.variables`), con la misma regla
  *   de la sala (`preguntasParaCortar` y `daGrupos`): respuesta única y al menos dos opciones con casos. Es una lista corta y
  *   ya revisada por el analista al declararla.
  * - Qué bloques se comparan: los que se comparan por el cruce (barras, dona, escala, múltiple y promedio de una pregunta).
  *   Lo que en la sala se pide por partes (grupo por grupo, por ítem o por mapa) y lo que no se compara (cifra suelta,
- *   texto, imagen) se queda como está y la celda lo señala.
+ *   texto, imagen) se queda simple, sin nota.
  * - El tamaño de la celda no cambia: lo comparado se dibuja en la caja que el analista declaró.
  *
  * Archivo puro: lo prueba `compararEnLaPagina.test.ts`.
@@ -18,6 +19,7 @@
 import { viaDeComparar } from "../modelo/consultaComparada";
 import { pedidoComparado } from "../escenas/pedidoComparado";
 import type { CausaSinComparar } from "../bloques/comparado/porPartes";
+import { filtrosParaComparar } from "../modelo/filtrosParaComparar";
 import type { Bloque, Filtro, Pagina, Tablero } from "../modelo/tipos";
 
 /** Una pregunta que el lector puede elegir en "Comparar por". */
@@ -32,7 +34,7 @@ export type PreguntaDeLaFuente = { variable: string; rotulo: string; unica: bool
  */
 export function preguntasDeComparar(tablero: Pick<Tablero, "cortes">, fuente: readonly PreguntaDeLaFuente[]): PreguntaDeComparar[] {
   const porVariable = new Map(fuente.map((p) => [p.variable, p]));
-  return tablero.cortes.variables.flatMap((v) => {
+  return filtrosParaComparar(tablero.cortes).flatMap((v) => {
     const p = porVariable.get(v);
     if (!p || !p.unica || (p.conCasos !== undefined && p.conCasos < 2)) return [];
     return [{ variable: v, rotulo: p.rotulo }];
@@ -82,10 +84,4 @@ export function paginaComparada(pagina: Pagina, plan: PlanDeComparar | null): Pa
     return d?.estado === "compara" ? [d.pedido] : [];
   });
   return bloques.length ? { ...pagina, bloques } : null;
-}
-
-/** La señal de un bloque que se queda sin comparar: el rótulo y, si la hay, la causa para el puntero y el lector de pantalla. */
-export function senalSinComparar(d: DecisionDeBloque | undefined, rotulo: (variable: string) => string, textoDeLaCausa: (c: CausaSinComparar, r: (v: string) => string) => string): { texto: string; causa: string | null } | null {
-  if (!d || d.estado !== "queda") return null;
-  return { texto: "Sin comparar", causa: d.causa ? textoDeLaCausa(d.causa, rotulo) : null };
 }

@@ -15,7 +15,9 @@
 #   cortes        variables (por nombre) que el lector puede usar como filtro,
 #                 `cruzar_dos` (si permite dos cortes cruzados),
 #                 formas {variable: fichas | segmentado | desplegable} y
-#                 origen {variable: base_datos} (de qué base es cada filtro)
+#                 origen {variable: base_datos} (de qué base es cada filtro) y
+#                 comparar [variable] (las que el lector puede elegir en "Comparar
+#                 por"; sin la clave, todas las declaradas)
 #   proteccion    "aviso" (por defecto) o "estricta"; mostrar_casos, booleano
 #                 (dashboard_tablero_modo.R)
 #   minimo_casos  suprimir (5) e insuficiente (30), umbrales del mínimo de casos
@@ -175,7 +177,7 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .tablero_norm_cortes <- function(x) {
   x <- .tablero_objeto_libre(x, "cortes")
-  ajenas <- setdiff(names(x), c("variables", "cruzar_dos", "formas", "origen"))
+  ajenas <- setdiff(names(x), c("variables", "cruzar_dos", "formas", "origen", "comparar"))
   if (length(ajenas)) {
     .tablero_invalido("E_TABLERO_INVALIDO",
       sprintf("Los cortes del tablero traen un campo que no se conoce: '%s'.", ajenas[[1]]), campo = ajenas[[1]])
@@ -190,6 +192,8 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   # De qué base es cada filtro (dashboard_tablero_bases.R). Sin entradas no se escribe.
   origen <- .tablero_norm_origen(x$origen, variables)
   if (length(origen)) out$origen <- origen
+  # Qué filtros se ofrecen en "Comparar por" (dashboard_tablero_modelo_capas.R). Sin la clave, todos.
+  if (!is.null(x$comparar)) out$comparar <- .tablero_norm_comparar(x$comparar, variables)
   out
 }
 

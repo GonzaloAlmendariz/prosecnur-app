@@ -1,7 +1,7 @@
 /**
  * Datos > Filtros (prototipo, captura `22-v17-maq-datos-cortes`): la barra de filtros
  * tal como la verá el lector, las preguntas que pueden ser filtro y, de las
- * declaradas, su orden, su forma y los casos de cada categoría. Con la regla de
+ * declaradas, su orden, su forma, si se ofrece en "Comparar por" (`cortes.comparar`) y los casos de cada categoría. Con la regla de
  * partida (sección 11 del contrato E3) una categoría con pocos casos se puede elegir y
  * se avisa que sus cifras llevan la nota de base pequeña; en modo estricto no se puede
  * elegir.
@@ -18,7 +18,8 @@ import { ColumnasDeHoja, Hoja, SeccionDeHoja } from "../editor/controles/Hoja";
 import { Segmentado } from "../editor/controles/Segmentado";
 import { filtrosDeLaBarra } from "../lector/VistaPrevia";
 import type { FiltroActivo } from "../modelo/contratoVista";
-import { combinarDosFiltros, declararFiltro, formaDeFiltro, moverFiltro } from "../modelo/operaciones";
+import { filtrosParaComparar } from "../modelo/filtrosParaComparar";
+import { combinarDosFiltros, declararFiltro, formaDeFiltro, moverFiltro, ofrecerParaComparar } from "../modelo/operaciones";
 import { FORMAS_DE_CORTE, type FormaDeCorte, type FuenteDelTablero, type Tablero, type VariableDeFuente } from "../modelo/tipos";
 import { BarraFiltros, formaDe } from "../vista/BarraFiltros";
 import { editarDocumento } from "./editarDocumento";
@@ -45,6 +46,12 @@ function FiltroDeclarado({ v, tablero, fuente, posicion, total }: { v: VariableD
           {nombre !== v.etiqueta ? <small>{v.etiqueta}</small> : null}
         </span>
         <span className="tablero-datos-filtro-acciones">
+          <PulsoSwitch
+            size="sm"
+            label="Ofrecer para comparar"
+            checked={filtrosParaComparar(tablero.cortes).includes(v.variable)}
+            onCheckedChange={(si) => editarDocumento((d) => ofrecerParaComparar(d, v.variable, si))}
+          />
           <Segmentado
             compacto
             etiqueta={`Forma de ${nombre} en la barra`}

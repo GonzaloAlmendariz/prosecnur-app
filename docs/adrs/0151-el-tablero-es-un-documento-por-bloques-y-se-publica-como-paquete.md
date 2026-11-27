@@ -562,6 +562,14 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
 - Cada recorrido lleva `publicar` (verdadero por defecto). Los que no se publican no viajan en el paquete ni aparecen en
   la cabecera del lector, y siguen disponibles en Recorridos para presentar.
 
+## Enmienda del 2026-11-27 (cuarta): quien arma decide qué se compara
+
+- `cortes.comparar` lista los filtros declarados que el lector puede elegir en "Comparar por" (interruptor "Ofrecer para
+  comparar" en Datos > Filtros). Sin la clave se ofrecen todos, como en los tableros ya armados; con una lista vacía el
+  control no aparece. No decide cifras (fuera de la clave de caché) ni viaja al paquete: el armado precalcula solo esas
+  preguntas y el visor las descubre por el índice. No hay interruptor por bloque, y el bloque que no se compara queda
+  simple, sin nota. Decisión de Gonzalo ("solo por variable").
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

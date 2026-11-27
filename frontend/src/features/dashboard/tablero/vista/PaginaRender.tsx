@@ -41,8 +41,7 @@ import { rotulosDelBloque } from "../modelo/bases";
 import { AccionesDeSalaEnLaPagina } from "./AccionesDeSalaEnLaPagina";
 import type { SalidaALaSala } from "./salaDesdeLaPagina";
 import type { CeldaQueComparaProps } from "./CeldaQueCompara";
-import { comparaEnLaPagina, senalSinComparar, type PlanDeComparar } from "./compararEnLaPagina";
-import { textoDeLaCausa } from "../bloques/comparado/porPartes";
+import { comparaEnLaPagina, type PlanDeComparar } from "./compararEnLaPagina";
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
 
@@ -159,7 +158,6 @@ export function PaginaRender(props: PropsDeLaPagina) {
               alCambiarFiltro: props.alCambiarFiltro,
             };
             const decision = cmp?.plan?.bloques[b.id];
-            const senal = cmp?.plan && esDeDatos(b) ? senalSinComparar(decision, cmp.rotulo, textoDeLaCausa) : null;
             return (
               <Celda
                 key={b.id}
@@ -179,7 +177,6 @@ export function PaginaRender(props: PropsDeLaPagina) {
                     "--tb-alto-celda": medido !== undefined && medido > altoEnPixeles(p.alto) ? `${medido}px` : undefined,
                   } as CSSProperties
                 }
-                data-sin-comparar={senal ? "" : undefined}
               >
                 {cmp && comparaEnLaPagina(b) ? (
                   <cmp.Celda
@@ -192,12 +189,6 @@ export function PaginaRender(props: PropsDeLaPagina) {
                 ) : (
                   <Componente {...delBloque} />
                 )}
-                {senal ? (
-                  <span className="tb-cmp-senal" title={senal.causa ?? undefined}>
-                    {senal.texto}
-                    {senal.causa ? <span className="tb-solo-lector">{`: ${senal.causa.replace(/^Sin comparar: /, "")}`}</span> : null}
-                  </span>
-                ) : null}
               </Celda>
             );
           })}
@@ -210,9 +201,6 @@ export function PaginaRender(props: PropsDeLaPagina) {
     </div>
   );
 }
-
-/** ¿El bloque muestra datos? Un texto, una imagen o un título de sección no llevan la señal de "Sin comparar". */
-const esDeDatos = (b: Bloque): boolean => b.consulta !== null && !esTituloDeSeccion(b);
 
 /** Tope de medidas por estado de la página (`useAltosDeCeldas`). */
 const PASADAS = 3;

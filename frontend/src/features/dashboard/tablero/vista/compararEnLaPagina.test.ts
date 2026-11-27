@@ -54,6 +54,16 @@ describe("qué preguntas se ofrecen", () => {
     ];
     expect(preguntasDeComparar(tablero, fuente).map((p) => p.variable)).toEqual(["sexo", "facultad"]);
   });
+
+  it("solo los que el analista ofrece para comparar; sin ninguno, ninguna pregunta", () => {
+    const fuente = [
+      { variable: "facultad", rotulo: "Facultad", unica: true, conCasos: 8 },
+      { variable: "sexo", rotulo: "Sexo", unica: true, conCasos: 2 },
+    ];
+    const soloSexo = { cortes: { ...tablero.cortes, comparar: ["sexo"] } };
+    expect(preguntasDeComparar(soloSexo, fuente).map((p) => p.variable)).toEqual(["sexo"]);
+    expect(preguntasDeComparar({ cortes: { ...tablero.cortes, comparar: [] } }, fuente)).toEqual([]);
+  });
 });
 
 describe("los bloques que admiten se transforman y los demás se quedan", () => {

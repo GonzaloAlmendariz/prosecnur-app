@@ -144,6 +144,11 @@ export type Cortes = {
    * entradas; un filtro sin entrada es de la base predeterminada.
    */
   origen?: Record<string, string>;
+  /**
+   * Filtros declarados que el lector puede elegir en "Comparar por" (ADR 0151, enmienda del 2026-11-27, cuarta).
+   * Sin la clave se ofrecen todos; una lista vacía no ofrece ninguno. No decide cifras y no viaja al paquete.
+   */
+  comparar?: string[];
 };
 
 /**

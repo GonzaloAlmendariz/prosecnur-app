@@ -247,6 +247,33 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
   x
 }
 
+#' `cortes.comparar`: los filtros declarados que el lector puede elegir en "Comparar por"
+#'
+#' Sin la clave se ofrecen todos (los tableros armados antes de la enmienda del ADR 0151 del
+#' 2026-11-27, cuarta); una lista vacía no ofrece ninguno. No decide cifras: queda fuera de la
+#' clave de caché (`.tablero_cache_parte_documento`) y del documento publicado.
+#' @keywords internal
+.tablero_norm_comparar <- function(x, variables) {
+  comparar <- .tablero_nombres_variable(x, "cortes.comparar")
+  declaradas <- as.character(unlist(variables))
+  for (v in as.character(unlist(comparar))) {
+    if (!v %in% declaradas) {
+      .tablero_falla("E_TABLERO_INVALIDO",
+        sprintf("'cortes.comparar' ofrece '%s', que no es un filtro declarado.", v),
+        variable = v, declarados = as.list(declaradas))
+    }
+  }
+  comparar
+}
+
+#' Filtros que el lector puede elegir en "Comparar por", en el orden de `cortes.variables`
+#' @keywords internal
+.tablero_cortes_para_comparar <- function(cortes) {
+  declaradas <- as.character(unlist(cortes$variables))
+  if (is.null(cortes$comparar)) return(declaradas)
+  intersect(declaradas, as.character(unlist(cortes$comparar)))
+}
+
 # --- Agrupaciones ------------------------------------------------------------------
 
 #' Agrupaciones por variable: `{variable: [{id, etiqueta, codigos[]}]}`

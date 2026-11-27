@@ -18,6 +18,7 @@
  */
 
 import { capasDe, conCapa } from "./bases";
+import { filtrosParaComparar } from "./filtrosParaComparar";
 import { tamanoMinimo, tamanoMinimoDelBloque } from "./capacidadDeTipos";
 import { CATALOGO, tamanoPermitido } from "./catalogo";
 import { aspectoDePartida } from "./estiloDeBloque";
@@ -584,10 +585,34 @@ export function declararFiltro(t: Tablero, variable: string, declarado: boolean,
     const { origen: _previo, ...sinOrigen } = cortes;
     return Object.keys(resto).length ? { ...sinOrigen, origen: resto } : sinOrigen;
   };
-  if (declarado) return { ...t, cortes: conOrigen({ ...t.cortes, variables: [...t.cortes.variables, variable] }, origen) };
+  // Un filtro nuevo se ofrece para comparar, como los de un documento sin `comparar`; uno que se quita sale de la lista.
+  if (declarado) {
+    const variables = [...t.cortes.variables, variable];
+    return { ...t, cortes: conComparar(conOrigen({ ...t.cortes, variables }, origen), t.cortes.comparar ? [...t.cortes.comparar, variable] : undefined) };
+  }
   const formas = { ...t.cortes.formas };
   delete formas[variable];
-  return { ...t, cortes: conOrigen({ ...t.cortes, variables: t.cortes.variables.filter((v) => v !== variable), formas }, null) };
+  const cortes = conOrigen({ ...t.cortes, variables: t.cortes.variables.filter((v) => v !== variable), formas }, null);
+  return { ...t, cortes: conComparar(cortes, t.cortes.comparar?.filter((v) => v !== variable)) };
+}
+
+/**
+ * `cortes` con la lista de comparar: se escribe solo si deja fuera algún filtro, así un documento que los ofrece todos
+ * queda sin la clave, como los armados antes de la enmienda.
+ */
+function conComparar(cortes: Tablero["cortes"], comparar: readonly string[] | undefined): Tablero["cortes"] {
+  const { comparar: _previa, ...sin } = cortes;
+  if (!comparar) return sin;
+  const ofrecidas = cortes.variables.filter((v) => comparar.includes(v));
+  return ofrecidas.length === cortes.variables.length ? sin : { ...sin, comparar: ofrecidas };
+}
+
+/** Ofrece o no un filtro declarado en "Comparar por" del lector. */
+export function ofrecerParaComparar(t: Tablero, variable: string, ofrecer: boolean): Tablero {
+  if (!t.cortes.variables.includes(variable)) return t;
+  const actuales = filtrosParaComparar(t.cortes);
+  if (actuales.includes(variable) === ofrecer) return t;
+  return { ...t, cortes: conComparar(t.cortes, ofrecer ? [...actuales, variable] : actuales.filter((v) => v !== variable)) };
 }
 
 /**

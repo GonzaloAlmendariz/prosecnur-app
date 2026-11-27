@@ -115,6 +115,20 @@ test_that("cada página trae un archivo por pregunta con las cifras de la consul
   expect_true(dir.exists(p$destino))
 })
 
+test_that("solo se precalculan las preguntas que el analista ofrece para comparar (cortes.comparar)", {
+  local_mocked_bindings(.tablero_paquete_visor_origen = function() NULL)
+  sid <- .tpp_abrir()
+  doc <- .tpp_doc()
+  doc$cortes$comparar <- list("E2_sex")
+  p <- .tpp_armar(sid, doc)
+  expect_identical(.tpp_comparar(p$indice), c("datos/_comparar/p1+E2_sex.json", "datos/_comparar/p2+E2_sex.json"))
+  # El documento publicado no trae la lista: el visor la descubre por el índice.
+  expect_null(.tpp_leer(p, "tablero.json")$cortes$comparar)
+  doc$cortes$comparar <- list()
+  ninguno <- .tpp_armar(sid, doc)
+  expect_length(.tpp_comparar(ninguno$indice), 0L)
+})
+
 # En modo aviso (P20) ninguna cifra se oculta y la base chica lleva su aviso, como en la Vista previa;
 # la supresión de celdas es la del modo estricto.
 test_that("protección estricta: los grupos pequeños van protegidos con el mínimo del tablero", {

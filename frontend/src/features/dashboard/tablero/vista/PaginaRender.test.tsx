@@ -171,3 +171,31 @@ describe("useCargasDeOrigen", () => {
     expect(host.querySelector("[role='alert']")?.textContent).toContain("datos/p1/E2_sex=2.json");
   });
 });
+
+describe("PaginaRender al comparar", () => {
+  it("un bloque que no se compara se queda simple, sin nota de sin comparar", async () => {
+    const { CeldaQueCompara } = await import("./CeldaQueCompara");
+    const { planDeComparar } = await import("./compararEnLaPagina");
+    const plan = planDeComparar(tablero, pagina, "E2_sex", []);
+    act(() =>
+      root.render(
+        <PaginaRender
+          tablero={tablero}
+          pagina={pagina}
+          cargas={{ casos: { estado: "listo", resultado: rCasos }, sexo: { estado: "listo", resultado: rSexo }, nota: { estado: "listo", resultado: null } }}
+          filtro={[]}
+          columnas={12}
+          modo="lector"
+          movimientoReducido
+          resaltado={null}
+          comparacion={{ plan, cargas: {}, rotulo: (v) => v, Celda: CeldaQueCompara }}
+        />,
+      ),
+    );
+    expect(plan.bloques.casos?.estado).toBe("queda");
+    const celdaCasos = host.querySelector<HTMLElement>('[data-bloque="casos"]');
+    expect(celdaCasos).not.toBeNull();
+    expect(celdaCasos?.textContent ?? "").not.toContain("Sin comparar");
+    expect(host.querySelector(".tb-cmp-senal, [data-sin-comparar]")).toBeNull();
+  });
+});

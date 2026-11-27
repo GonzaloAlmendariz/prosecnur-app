@@ -448,7 +448,7 @@ const CLAVES_BASE_COMPARADA = ["base_datos", "variable", "variables"] as const;
 const CLAVES_ESCALAS = ["confirmadas", "descartadas"] as const;
 const CLAVES_IDENTIDAD = ["titulo", "subtitulo", "logos"] as const;
 const CLAVES_LOGO = ["id", "alt"] as const;
-const CLAVES_CORTES = ["variables", "cruzar_dos", "formas", "origen"] as const;
+const CLAVES_CORTES = ["variables", "cruzar_dos", "formas", "origen", "comparar"] as const;
 const CLAVES_MINIMO = ["suprimir", "insuficiente"] as const;
 const CLAVES_PAGINA = ["id", "nombre", "icono", "filtro", "bloques", "base_datos"] as const;
 const CLAVES_BLOQUE = ["id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion"] as const;
@@ -698,7 +698,14 @@ function normCortes(x: unknown): Cortes {
     }
     origen[variable] = nombreDeBase(base, "cortes.origen", false) as string;
   }
-  return { variables, cruzar_dos: cruzar === true, formas, ...(Object.keys(origen).length ? { origen } : {}) };
+  // `.tablero_norm_comparar`: qué filtros se ofrecen en "Comparar por". Sin la clave, todos.
+  let comparar: string[] | undefined;
+  if (o.comparar !== undefined && o.comparar !== null) {
+    comparar = nombresDeVariable(o.comparar, "cortes.comparar");
+    const ajena = comparar.find((v) => !variables.includes(v));
+    if (ajena !== undefined) return invalido(`'cortes.comparar' ofrece '${ajena}', que no es un filtro declarado.`, "cortes.comparar");
+  }
+  return { variables, cruzar_dos: cruzar === true, formas, ...(Object.keys(origen).length ? { origen } : {}), ...(comparar ? { comparar } : {}) };
 }
 
 // --- Documento: bases y capas por base (`api/R/dashboard_tablero_bases.R`) ------------

@@ -631,3 +631,24 @@ test_that("las escalas confirmadas se validan, se normalizan igual en dos pasada
     expect_identical(.tm_error(.tablero_normalizar(doc))$code, "E_TABLERO_INVALIDO")
   }
 })
+
+test_that("cortes.comparar: se conserva, vacía no ofrece ninguno y no entra en la clave de cifras (ADR 0151, 2026-11-27)", {
+  sin <- .tablero_normalizar(.tm_documento())
+  expect_null(sin$cortes$comparar)
+  expect_identical(.tablero_cortes_para_comparar(sin$cortes), c("M5_district", "E2_sex"))
+  doc <- .tm_documento()
+  doc$cortes$comparar <- list("E2_sex")
+  con <- .tablero_normalizar(doc)
+  expect_identical(con$cortes$comparar, list("E2_sex"))
+  expect_identical(.tablero_cortes_para_comparar(con$cortes), "E2_sex")
+  doc$cortes$comparar <- list()
+  ninguno <- .tablero_normalizar(doc)
+  expect_identical(ninguno$cortes$comparar, list())
+  expect_identical(.tablero_cortes_para_comparar(ninguno$cortes), character(0))
+  # No decide cifras: el documento con o sin la lista da la misma parte de la clave.
+  expect_identical(.tablero_cache_parte_documento(con), .tablero_cache_parte_documento(sin))
+  # Tampoco viaja al documento publicado.
+  expect_null(.tablero_paquete_documento_publico(con)$cortes$comparar)
+  doc$cortes$comparar <- list("M3_edu")   # no es un filtro declarado
+  expect_identical(.tm_codigo(.tablero_normalizar(doc)), "E_TABLERO_INVALIDO")
+})

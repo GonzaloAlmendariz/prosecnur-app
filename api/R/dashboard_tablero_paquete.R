@@ -181,9 +181,11 @@ TABLERO_PAQUETE_CLAVES <- c(
 # Lo que el documento guarda y no viaja al paquete publicado: la nota del
 # expositor de cada escena (material interno del analista; el texto de una
 # anotación sí se ve), la lista de preguntas excluidas y la marca `publicar`
-# de cada recorrido (todos los que viajan la tienen).
+# de cada recorrido (todos los que viajan la tienen). Tampoco `cortes.comparar`: el visor
+# descubre las preguntas de "Comparar por" por los archivos del índice.
 .tablero_paquete_documento_publico <- function(documento) {
   documento["excluidas"] <- NULL
+  if (is.list(documento$cortes)) documento$cortes["comparar"] <- NULL
   documento$recorridos <- lapply(documento$recorridos, function(r) {
     r["publicar"] <- NULL
     r$pasos <- lapply(r$pasos, function(p) { p["nota"] <- NULL; p })
@@ -1090,7 +1092,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
     resumen = list(
       paginas = length(documento$paginas),
       bloques = sum(vapply(documento$paginas, function(p) length(p$bloques), integer(1))),
-      filtros = .tablero_paquete_documento_codificado(list(cortes = documento$cortes), codigos, rotulos_base)$cortes,
+      filtros = .tablero_paquete_documento_codificado(list(cortes = .tablero_paquete_documento_publico(documento)$cortes), codigos, rotulos_base)$cortes,
       categorias = .tablero_paquete_rotulos_filtros_bases(ctx, categorias, codigos),
       estados = length(estados),
       casos = casos$casos,

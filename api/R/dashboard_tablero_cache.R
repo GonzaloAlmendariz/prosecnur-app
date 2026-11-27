@@ -106,6 +106,8 @@
 
 # Lo del documento que decide cifras, sin páginas ni bloques.
 .tablero_cache_parte_documento <- function(documento) {
+  # `cortes.comparar` solo dice qué ofrece "Comparar por"; no cambia ninguna cifra.
+  if (is.list(documento$cortes)) documento$cortes["comparar"] <- NULL
   documento[sort(setdiff(names(documento), .TABLERO_CLAVE_DOCUMENTO_FUERA))]
 }
 
