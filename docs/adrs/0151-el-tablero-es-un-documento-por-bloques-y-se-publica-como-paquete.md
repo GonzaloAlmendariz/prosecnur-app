@@ -530,6 +530,21 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
   cada zona con un tono de la categórica, las áreas fuera de zona en gris sin leyenda y las barras por zona al lado.
   `territorio` entra en la clave de cifras; `aspecto.modo_mapa` no.
 
+## Enmienda del 2026-11-27: histograma y variantes de bloque
+
+- El tablero suma el tipo `histograma` con la medida `tramos` (`dashboard_tablero_histograma.R`). La consulta lleva
+  `tramos = {criterio, ancho}`: `sturges` es el de partida y no se escribe, `freedman` sigue al rango intercuartil y
+  `amplitud` exige `ancho > 0`. Los cortes salen de toda la base de la fuente, de modo que los tramos son filas estables;
+  sobre un dato entero se cierran por los dos lados ("18 a 20"). El resultado tiene la forma de una frecuencia y `tramos`
+  y `criterio` entran en la lista cerrada del paquete. Como `consulta` entra entera en la clave de cifras, el criterio la
+  cambia.
+- Cada bloque puede llevar `aspecto.variante`: `torta` (dona), `columnas` y `lollipop` (barras), `brecha` (cruce, de 2 a 4
+  grupos), `cuadrantes` (dispersión, corte en el total del estudio o, sin él, en la mediana de los puntos) y `divergente`
+  (escala, centrada en el punto neutro con la paleta de escala de los informes). La variante es presentación: el motor no
+  la lee, no entra en la clave de cifras y el bloque conserva su tipo. No se ofrece donde no cabe.
+- "Comparar por" del lector (2026-11-27): junto a los filtros, el lector elige una de las preguntas declaradas como filtro
+  y cada bloque que se compara por cruce se parte con la metamorfosis de la sala; el estado vive en `comparar=<variable>`.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

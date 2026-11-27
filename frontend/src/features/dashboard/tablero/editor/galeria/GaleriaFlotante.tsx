@@ -30,7 +30,8 @@ import { claveDeDistribucion, pedirDistribuciones, useDistribucionesStore } from
 import { MiniDistribucion } from "../biblioteca/MiniDistribucion";
 import { cambiarConContinuidad } from "./continuidadDeTipo";
 import { CAJA_DE_LA_MINIATURA, MiniaturaDeTipo } from "./MiniaturaDeTipo";
-import { opcionDeResumen, type Galeria, type OpcionDeTipo } from "./modeloGaleria";
+import { claveDeOpcion, opcionDeResumen, type Galeria, type OpcionDeTipo } from "./modeloGaleria";
+import { conVariante, type Variante } from "../../modelo/varianteDeBloque";
 import { ATAJO_DE_TIPOS, PANEL_TIPOS_DE_GRAFICO, useGaleriaStore } from "./panelDeTipos";
 import { TarjetaDeTipo } from "./TarjetaDeTipo";
 import { useCargasDeLaGaleria } from "./useCargasDeLaGaleria";
@@ -60,7 +61,7 @@ export type GaleriaFlotanteProps = {
   titulo: string;
   /** Base en la que se leen las distribuciones de las preguntas que completan un tipo. */
   base?: string | null;
-  alElegir: (tipo: TipoBloque) => void;
+  alElegir: (tipo: TipoBloque, variante?: Variante | null) => void;
   completar?: CompletarDesdeLaGaleria;
   resumenes?: ResumenesDeLaGaleria;
 };
@@ -193,7 +194,7 @@ function CuerpoDelPanel({ bloque, perfil, galeria, base = null, alElegir, comple
     if (o.resumen) return setPasoDeResumen(o.resumen);
     if (o.estado === "incompleta") return setPaso(o.tipo);
     alCerrar();
-    cambiarConContinuidad(bloque.id, () => alElegir(o.tipo));
+    cambiarConContinuidad(bloque.id, () => alElegir(o.tipo, o.variante ?? null));
   };
 
   const alTeclear = (e: EventoDeTeclado<HTMLDivElement>) => {
@@ -220,10 +221,16 @@ function CuerpoDelPanel({ bloque, perfil, galeria, base = null, alElegir, comple
     siguiente.focus();
   };
 
-  const conFoco = galeria.disponibles.find((o) => o.estado === "elegida")?.tipo ?? galeria.disponibles[0]?.tipo ?? null;
+  const conFoco = (() => {
+    const o = galeria.disponibles.find((x) => x.estado === "elegida") ?? galeria.disponibles[0];
+    return o ? claveDeOpcion(o) : null;
+  })();
   const miniatura = (o: OpcionDeTipo) => {
     const m = porTipo.get(o.tipo);
-    return <MiniaturaDeTipo tipo={o.tipo} bloque={m?.candidato.bloque ?? bloque} carga={m?.carga ?? null} contexto={contexto} apagada={o.estado === "apagada"} />;
+    const b = m?.candidato.bloque ?? bloque;
+    // Cada tarjeta se dibuja con su forma: la variante o, en la del tipo, la de partida.
+    const conSuForma = { ...b, aspecto: conVariante(b.aspecto, o.tipo, o.variante ?? null) };
+    return <MiniaturaDeTipo tipo={o.tipo} bloque={conSuForma} carga={m?.carga ?? null} contexto={contexto} apagada={o.estado === "apagada"} />;
   };
 
   return (
@@ -263,7 +270,7 @@ function CuerpoDelPanel({ bloque, perfil, galeria, base = null, alElegir, comple
         <>
           <div className="tablero-gal-rejilla" role="radiogroup" aria-label="Tipo de gráfico" data-qa-geometry-group={`tablero/galeria/tipos/${bloque.id}`} data-qa-geometry-contract="equal">
             {galeria.disponibles.map((o) => (
-              <TarjetaDeTipo key={o.tipo} opcion={o} miniatura={miniatura(o)} conFoco={o.tipo === conFoco} alElegir={elegir} />
+              <TarjetaDeTipo key={claveDeOpcion(o)} opcion={o} miniatura={miniatura(o)} conFoco={claveDeOpcion(o) === conFoco} alElegir={elegir} />
             ))}
           </div>
           {deResumen.length ? (
@@ -285,7 +292,7 @@ function CuerpoDelPanel({ bloque, perfil, galeria, base = null, alElegir, comple
               </h3>
               <div className="tablero-gal-rejilla is-apagada" role="list" aria-labelledby={idNoDisponibles} data-qa-geometry-group={`tablero/galeria/no-disponibles/${bloque.id}`} data-qa-geometry-contract="equal">
                 {galeria.noDisponibles.map((o) => (
-                  <TarjetaDeTipo key={o.tipo} opcion={o} miniatura={miniatura(o)} conFoco={false} alElegir={elegir} />
+                  <TarjetaDeTipo key={claveDeOpcion(o)} opcion={o} miniatura={miniatura(o)} conFoco={false} alElegir={elegir} />
                 ))}
               </div>
             </>

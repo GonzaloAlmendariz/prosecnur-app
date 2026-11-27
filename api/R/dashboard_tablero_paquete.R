@@ -149,7 +149,9 @@ TABLERO_PAQUETE_CLAVES <- c(
   # total y línea por nivel (dashboard_tablero_lineas_nivel.R): consulta y resultado
   "lineas_nivel", "series", "niveles",
   # cobertura y participación (dashboard_tablero_cobertura.R): consulta y resultado
-  "cobertura", "con_tasa", "con_meta", "padron", "padron_origen", "tasa", "meta", "meta_origen"
+  "cobertura", "con_tasa", "con_meta", "padron", "padron_origen", "tasa", "meta", "meta_origen",
+  # cortes del histograma en la consulta (dashboard_tablero_histograma.R)
+  "tramos", "criterio"
 )
 
 # Contenedores libres del documento: sus claves las pone el analista (tema,

@@ -34,6 +34,7 @@ import { bloqueConPreguntaQuitada, bloqueConPreguntaSumada, conEnunciado, consul
 import { Casilla } from "./Casilla";
 import { Estantes } from "./Estantes";
 import { TipoDeGrafico } from "./TipoDeGrafico";
+import { TramosDelHistograma } from "./TramosDelHistograma";
 import { ES_MAPA, MedidaDelMapa } from "./MedidaDelMapa";
 import { opcionParaFijar } from "../../bloques/opcionDeLaCifra";
 import { useCapasVigentes } from "../../estado/baseVigente";
@@ -385,13 +386,14 @@ export function GrupoDatos(props: GrupoDatosProps) {
         )}
         <Estantes bloque={bloque} tablero={tablero} fuente={fuente} contexto={contexto} />
         <DatosDelResumen bloque={bloque} tablero={tablero} fuente={fuente} />
+        <TramosDelHistograma bloque={bloque} />
         <LineaPorNivel bloque={bloque} tablero={tablero} fuente={fuente} filtroDePagina={contexto.filtroDePagina ?? null} resultado={props.carga.estado === "listo" ? props.carga.resultado : null} />
         {pagina ? <CasillaDeBase bloque={bloque} tablero={tablero} pagina={pagina} /> : null}
       </div>
       <TipoDeGrafico
         bloque={bloque}
         perfil={perfil}
-        alElegir={(t) => cambiarTipoDelBloque(bloque, t, perfil?.tipo ?? null, enunciadosDe(fuente, vars))}
+        alElegir={(t, v) => cambiarTipoDelBloque(bloque, t, perfil?.tipo ?? null, enunciadosDe(fuente, vars), v ?? null)}
         completar={{
           candidatas,
           rotulo: (v) => rotuloEnBiblioteca(v, capas.rotulos),

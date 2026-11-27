@@ -24,6 +24,9 @@ import { comparaConTotal } from "./marcas/MarcaTotal";
 import { casosDelGrupo, encabezadoDeGrupo } from "./baseDeGrupo";
 import { baseDePartes, nombreDePregunta, partesDe } from "./partes";
 import { TablaEquivalente } from "./Tabla";
+import { varianteDelBloque } from "../modelo/varianteDeBloque";
+import { corteDeCuadrantes, notaDeCuadrantes, ROTULOS_DE_CUADRANTE } from "./variantes/cuadrantes";
+import "./variantes.css";
 
 /** Hasta cuántos puntos llevan su nombre al lado; con más, los nombres se pisan y quedan en el detalle de cada punto. */
 const PUNTOS_CON_NOMBRE = 12;
@@ -67,6 +70,9 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
   const nx = nombreDePregunta(bloque, px, contexto.rotulos);
   const ny = nombreDePregunta(bloque, py, contexto.rotulos);
   const unidad = escala.tipo === "promedio" ? "" : ", %";
+  // Matriz de cuadrantes (`modelo/varianteDeBloque.ts`): el corte de cada eje en el total del estudio si R lo publicó; si
+  // no, en la mediana de los puntos (`variantes/cuadrantes.ts`).
+  const corte = varianteDelBloque(bloque) === "cuadrantes" ? corteDeCuadrantes(dentro, dibujable(tx) ? tx.valor : null, dibujable(ty) ? ty.valor : null) : null;
   return (
     <>
       <p className="tb-dispersion-eje-y" title={ny}>{`${ny}${unidad}`}</p>
@@ -79,7 +85,18 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
           dentro.map((d) => [encabezadoDeGrupo(d), `${texto(d.x, escala)} y ${texto(d.y, escala)}`] as const),
         )}
       >
-        <div className="tb-dispersion-plot" data-denso={dentro.length > PUNTOS_CON_NOMBRE ? "si" : undefined}>
+        <div className="tb-dispersion-plot" data-denso={dentro.length > PUNTOS_CON_NOMBRE ? "si" : undefined} data-variante={corte ? "cuadrantes" : undefined}>
+          {corte ? (
+            <>
+              <span className="tb-cuadrante-corte is-x" style={{ left: `${X(corte.x).toFixed(2)}%` }} aria-hidden="true" />
+              <span className="tb-cuadrante-corte is-y" style={{ top: `${Y(corte.y).toFixed(2)}%` }} aria-hidden="true" />
+              {ROTULOS_DE_CUADRANTE.map((q) => (
+                <span key={q.lugar} className="tb-cuadrante-rot" data-lugar={q.lugar} aria-hidden="true">
+                  {q.rotulo}
+                </span>
+              ))}
+            </>
+          ) : null}
           {ejeY.marcas.map((m) => (
             <span key={`y${m}`} className="tb-lineas-guia" style={{ top: `${Y(m).toFixed(2)}%` }}>
               <small>{corto(m, escala)}</small>
@@ -117,6 +134,7 @@ function Grafico({ bloque, partes, que, contexto, conTotal }: Cuerpo) {
         columnas={["Categoría", nx, ny]}
         filas={dentro.map((d) => [d.etiqueta, texto(d.x, escala), texto(d.y, escala)])}
       />
+      {corte ? <p className="tb-leyenda-estados">{`${notaDeCuadrantes(corte)}.`}</p> : null}
       {fuera.length ? (
         <p className="tb-leyenda-estados">
           <b>Fuera del gráfico: </b>

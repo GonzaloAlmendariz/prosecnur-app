@@ -4,6 +4,7 @@
  * deja su paso de deshacer y programa el guardado por lotes.
  */
 
+import { conVariante, varianteDelBloque, type Variante } from "../../modelo/varianteDeBloque";
 import { useTableroStore } from "../../estado/useTableroStore";
 import { adaptarAlTipo } from "../../modelo/compatibles";
 import { actualizarBloque, cambiarTipo, fijarPosiciones, formaDeFiltro, renombrarPagina, renombrarTablero, type ParcheDeBloque } from "../../modelo/operaciones";
@@ -61,9 +62,17 @@ export function documentoConTipo(
   return cambiarTipo(actualizarBloque(doc, b.id, { consulta: adaptado.consulta, aspecto }), b.id, tipo);
 }
 
-export function cambiarTipoDelBloque(b: Bloque, tipo: TipoBloque, pregunta: TipoPregunta | null, enunciados: Readonly<Record<string, string>> = {}) {
+export function cambiarTipoDelBloque(b: Bloque, tipo: TipoBloque, pregunta: TipoPregunta | null, enunciados: Readonly<Record<string, string>> = {}, variante: Variante | null = null) {
   const doc = documento();
-  if (doc && b.tipo !== tipo) editar(documentoConTipo(doc, b, tipo, pregunta, enunciados));
+  if (!doc) return;
+  if (b.tipo === tipo) {
+    // El mismo tipo con otra forma: solo cambia la presentación (`modelo/varianteDeBloque.ts`).
+    if (varianteDelBloque(b) !== variante) editar(actualizarBloque(doc, b.id, { aspecto: conVariante(b.aspecto, tipo, variante) }));
+    return;
+  }
+  const conTipo = documentoConTipo(doc, b, tipo, pregunta, enunciados);
+  const nuevo = conTipo.paginas.flatMap((p) => p.bloques).find((x) => x.id === b.id);
+  editar(nuevo ? actualizarBloque(conTipo, b.id, { aspecto: conVariante(nuevo.aspecto, tipo, variante) }) : conTipo);
 }
 
 /** Cambia tipo, consulta y aspecto de un bloque en un solo paso de deshacer, y acomoda la página al tipo nuevo. */

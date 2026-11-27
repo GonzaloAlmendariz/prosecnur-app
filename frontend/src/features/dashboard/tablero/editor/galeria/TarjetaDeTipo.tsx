@@ -12,7 +12,7 @@ import { useId, type ReactNode } from "react";
 import { AccionPrincipal, TarjetaAccionable } from "../../../../../components/TarjetaAccionable";
 import { Plus } from "../../../../../vendor/lucide-react";
 import { textoDeCrecimiento } from "./limitesDelTipo";
-import { descripcionDeOpcion, textoDeLoQueFalta, type OpcionDeTipo } from "./modeloGaleria";
+import { claveDeOpcion, descripcionDeOpcion, textoDeLoQueFalta, type OpcionDeTipo } from "./modeloGaleria";
 
 export type TarjetaDeTipoProps = {
   opcion: OpcionDeTipo;
@@ -28,7 +28,7 @@ export function TarjetaDeTipo({ opcion: o, miniatura, conFoco, alElegir }: Tarje
   // No disponible: no es un control. Su nombre y su causa son texto que se lee.
   if (o.estado === "apagada") {
     return (
-      <div className="tablero-gal-tipo is-apagada" role="listitem" data-tipo={o.resumen ?? o.tipo} data-estado="apagada" data-qa-geometry-member>
+      <div className="tablero-gal-tipo is-apagada" role="listitem" data-tipo={claveDeOpcion(o)} data-estado="apagada" data-qa-geometry-member>
         {miniatura}
         <span className="tablero-gal-tipo-pie">
           <span className="tablero-gal-tipo-nombre">{o.nombre}</span>
@@ -39,7 +39,7 @@ export function TarjetaDeTipo({ opcion: o, miniatura, conFoco, alElegir }: Tarje
   }
   const crece = o.crece ? textoDeCrecimiento(o.crece) : null;
   return (
-    <TarjetaAccionable as="div" seleccionada={o.estado === "elegida"} className="tablero-gal-tipo" data-tipo={o.resumen ?? o.tipo} data-estado={o.estado} data-qa-geometry-member>
+    <TarjetaAccionable as="div" seleccionada={o.estado === "elegida"} className="tablero-gal-tipo" data-tipo={claveDeOpcion(o)} data-estado={o.estado} data-qa-geometry-member>
       {miniatura}
       <span className="tablero-gal-tipo-pie">
         <AccionPrincipal
@@ -48,7 +48,7 @@ export function TarjetaDeTipo({ opcion: o, miniatura, conFoco, alElegir }: Tarje
           aria-checked={o.estado === "elegida"}
           aria-describedby={detalle ? idDetalle : undefined}
           tabIndex={conFoco ? 0 : -1}
-          data-gal-tipo={o.resumen ?? o.tipo}
+          data-gal-tipo={claveDeOpcion(o)}
           onClick={() => alElegir(o)}
         >
           {o.nombre}

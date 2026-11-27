@@ -53,6 +53,8 @@ import type { CSSProperties } from "react";
 import { conCifraPrincipalActiva } from "../modelo/estiloDeBloque";
 import { cifraPrincipalDe } from "./cifraPrincipal";
 import { CifraPrincipal } from "./CifraPrincipalDelBloque";
+import { varianteDelBloque } from "../modelo/varianteDeBloque";
+import "./variantes.css";
 
 const sinCifra = (c: Celda) => c.estado === "suprimida" || c.estado === "error";
 
@@ -118,6 +120,8 @@ type FilaProps = {
   antes?: { largo: number; vez: number } | null;
   /** Códigos no sustantivos de la pregunta: sus filas van en el gris residual. */
   noSustantivas?: ReadonlySet<string>;
+  /** Lollipop (`modelo/varianteDeBloque.ts`): la barra es una línea fina con un punto en su extremo. */
+  lollipop?: boolean;
 };
 
 /**
@@ -140,7 +144,7 @@ export function caracteresDeLaCifra(filas: readonly Celda[], situacion: Situacio
   return Math.max(4, ...largos);
 }
 
-function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar, elegido, variable, resaltado, alResaltar, marca, registrar, antes, noSustantivas }: FilaProps) {
+function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar, elegido, variable, resaltado, alResaltar, marca, registrar, antes, noSustantivas, lollipop = false }: FilaProps) {
   const vacia = sinCifra(celda);
   const conteo = situacion === "conteos" && !vacia;
   const clases = ["tb-barra"];
@@ -188,7 +192,8 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
           <HileraDePuntos n={celda.n ?? 0} />
         ) : (
           <>
-            <RellenoAnimado proporcion={anchoDeDibujo(celda.valor, maximo) / 100} tono={tono} />
+            <RellenoAnimado proporcion={anchoDeDibujo(celda.valor, maximo) / 100} tono={tono} className={lollipop ? "is-lollipop" : undefined} />
+            {lollipop ? <span className="tb-barra-punta" data-tono={tono ?? undefined} style={{ left: `${anchoDeDibujo(celda.valor, maximo).toFixed(2)}%` }} aria-hidden="true" /> : null}
             {antes ? <span key={antes.vez} className="tb-barra-antes" style={{ left: `${(antes.largo * 100).toFixed(2)}%` }} aria-hidden="true" /> : null}
             {conMarca ? <MarcaTotal izquierda={anchoDeDibujo(celda.valor_total, maximo)} /> : null}
             {formato.referencia && situacion === "publicable" ? <LineaReferencia izquierda={anchoDeDibujo(formato.referencia.valor, maximo)} /> : null}
@@ -297,7 +302,7 @@ function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Blo
     <>
     <ol
       ref={lista}
-      className={`tb-barras${ranking ? " is-ranking" : ""}${comun.situacion === "conteos" ? " is-conteo" : ""}`}
+      className={`tb-barras${ranking ? " is-ranking" : ""}${comun.situacion === "conteos" ? " is-conteo" : ""}${comun.lollipop ? " is-lollipop" : ""}`}
       data-filas={filas.length}
       // Rótulos que caben en una línea: su letra puede crecer con el alto real de la celda sin partirse (`bloques.css`).
       data-rotulos={rotulosCortos([...filas, ...resumen]) ? "cortos" : undefined}
@@ -369,7 +374,7 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
                 filas={filas}
                 resumen={resumen}
                 ranking={ranking}
-                comun={{ situacion, maximo, r: res, contexto, formato, comparar: comparar && situacion === "publicable", elegido, variable, resaltado, alResaltar, marca, noSustantivas }}
+                comun={{ situacion, maximo, r: res, contexto, formato, comparar: comparar && situacion === "publicable", elegido, variable, resaltado, alResaltar, marca, noSustantivas, lollipop: varianteDelBloque(bloque) === "lollipop" }}
               />
               <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
             </>

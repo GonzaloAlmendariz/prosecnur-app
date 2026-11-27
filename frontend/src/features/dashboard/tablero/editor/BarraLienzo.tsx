@@ -34,6 +34,7 @@ import {
   GitMerge,
   Globe2,
   Grid3x3,
+  ChartColumn,
   Hash,
   Image,
   Layers,
@@ -92,6 +93,7 @@ export const ICONO_DE_TIPO: Record<TipoBloque, LucideIcon> = {
   mapa_cobertura: MapPin,
   mapa_resultado: Globe2,
   areas: ListOrdered,
+  histograma: ChartColumn,
 };
 
 export type BarraLienzoProps = {

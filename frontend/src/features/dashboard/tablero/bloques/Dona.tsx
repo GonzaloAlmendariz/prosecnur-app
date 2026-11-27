@@ -44,6 +44,7 @@ import { conCifraPrincipalActiva } from "../modelo/estiloDeBloque";
 import { cifraPrincipalDe } from "./cifraPrincipal";
 import { CifraPrincipal } from "./CifraPrincipalDelBloque";
 import { noSustantivasDe } from "./opcionesResiduales";
+import { varianteDelBloque } from "../modelo/varianteDeBloque";
 
 const RADIO = 40;
 const GROSOR = 16;
@@ -208,8 +209,12 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         const llevaLlamada = (clave: string) => clave !== "otras" && (finales.get(clave) ?? 0) >= MINIMO_CON_LLAMADA;
         const filasConCifra = [...conservadas, ...reunidas].map(({ c }) => claveDeViaje({ clave: "", celda: c })).concat(resumen.map((c) => claveDeViaje({ clave: "", celda: c })));
         const conLlamadas = caben(caja.w, caja.h) && g.arcos.length > 1 && cifrasAlrededor(filasConCifra, new Set(g.arcos.map(claveDeViaje).filter(llevaLlamada)));
-        const radio = conLlamadas ? RADIO_CON_LLAMADAS : RADIO;
-        const grosor = conLlamadas ? GROSOR_CON_LLAMADAS : GROSOR;
+        // La torta (`aspecto.variante`, `modelo/varianteDeBloque.ts`) es la dona sin hueco: el mismo borde exterior, con el
+        // trazo que llega al centro. Sin hueco no hay cifra al centro: cada porción la dice en su llamada o en la leyenda.
+        const torta = varianteDelBloque(bloque) === "torta";
+        const exterior = (conLlamadas ? RADIO_CON_LLAMADAS : RADIO) + (conLlamadas ? GROSOR_CON_LLAMADAS : GROSOR) / 2;
+        const radio = torta ? exterior / 2 : conLlamadas ? RADIO_CON_LLAMADAS : RADIO;
+        const grosor = torta ? exterior : conLlamadas ? GROSOR_CON_LLAMADAS : GROSOR;
         const llamadas = conLlamadas ? llamadasDeLaDona(dibujados, (a) => llevaLlamada(a.clave)) : [];
         // Se comparan por la clave de su opción: las celdas del cuadro pueden venir de otro objeto del mismo resultado.
         const conCifraAlrededor = new Set(llamadas.map((l) => l.clave));
@@ -245,7 +250,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
         };
         const enCentro = centro ? viaje.valores.get(claveDeViaje({ clave: "", celda: centro.celda })) : undefined;
         return (
-          <div className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}${llamadas.length ? " con-llamadas" : ""}`}>
+          <div className={`tb-dona${situacion === "conteos" ? " is-conteo" : ""}${llamadas.length ? " con-llamadas" : ""}${torta ? " is-torta" : ""}`}>
             {situacion === "publicable" ? (
               // El marco cede ancho y alto; el dibujo conserva su proporción dentro (bloques.css).
               <div className="tb-dona-marco" ref={ponerMarco}>
@@ -313,7 +318,7 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
                     </span>
                   ) : null;
                 })}
-                {centro ? (
+                {centro && !torta ? (
                   <span className="tb-dona-centro">
                     <b>{formatoPorcentaje(viaje.enCurso && enCentro !== undefined ? enCentro / 100 : centro.celda.valor, decimales)}</b>
                     {centroCabe && centro.celda.etiqueta ? (

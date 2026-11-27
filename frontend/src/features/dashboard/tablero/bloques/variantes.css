@@ -1,0 +1,150 @@
+/* Variantes de los bloques y el histograma (`modelo/varianteDeBloque.ts`, enmienda del ADR 0151). Tarjeta blanca, tonos de
+ * la categórica del tablero y, en las barras divergentes, la escala del estándar de informes. Sin degradados ni celeste.
+ * Ninguna cambia el tamaño de la celda: el dibujo usa el alto que la celda le da. La carga cada pieza que la usa, también
+ * en el visor publicado. */
+
+/* ------------------------------------------------------------------ columnas e histograma */
+/* Una columna por opción o por tramo, del mismo ancho (C2): la altura es la cifra y el vacío de arriba es de su columna. */
+.tb-columnas {
+  flex: 1 1 160px;
+  min-height: 140px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(var(--tb-columnas, 1), minmax(0, 1fr));
+  /* Dos filas compartidas: todas las pistas miden lo mismo aunque un rótulo ocupe dos líneas y otro una. */
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: 10px;
+  row-gap: 6px;
+  align-items: stretch;
+}
+.tb-columnas.is-histograma { column-gap: 2px; }
+.tb-columna { grid-row: span 2; display: grid; grid-template-rows: subgrid; min-width: 0; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-columna.is-atenuado { opacity: 0.45; }
+.tb-columna.is-residual { --tb-barra: var(--pulso-tablero-cat-residual); }
+/* La pista es la altura disponible: la cifra va sobre la columna y la columna parte de la línea de base. */
+.tb-columna-pista { position: relative; min-height: 0; border-bottom: 1px solid var(--tb-borde-fuerte); --tb-cifra-alto: 1.4em; }
+.tb-columna-relleno {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: calc(var(--tb-alto, 0) * (100% - var(--tb-cifra-alto)));
+  border-radius: var(--tb-barra-radio, 4px) var(--tb-barra-radio, 4px) 0 0;
+  background: var(--tb-barra);
+}
+.tb-columnas.is-histograma .tb-columna-relleno { border-radius: 2px 2px 0 0; }
+.tb-columna-valor {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: calc(var(--tb-alto, 0) * (100% - var(--tb-cifra-alto)) + 2px);
+  text-align: center;
+  white-space: nowrap;
+  font-size: var(--tb-barra-cifra-tamano, var(--pulso-type-body-size));
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  line-height: 1.2;
+  color: var(--tb-texto);
+}
+.tb-columna-valor.is-conteo { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto-suave); }
+.tb-columna.is-sin-cifra .tb-columna-valor { bottom: 2px; white-space: normal; font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-medium); color: var(--tb-texto-suave); }
+/* El rótulo bajo su columna: dos líneas como mucho, entero en `title`. */
+.tb-columna-rot {
+  min-width: 0;
+  text-align: center;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.25;
+  color: var(--tb-texto-suave);
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+.tb-columnas.is-histograma .tb-columna-rot { font-variant-numeric: tabular-nums; }
+/* Con muchas columnas angostas la cifra baja un paso de letra para no pisar a la vecina. */
+@container tbcuerpo (max-width: 520px) {
+  .tb-columnas { column-gap: 6px; }
+  .tb-columnas .tb-columna-valor { font-size: var(--pulso-type-caption-size); }
+}
+
+/* ------------------------------------------------------------------ lollipop */
+/* La barra se vuelve una línea fina centrada en la pista y el extremo lleva un punto del tono de la barra. */
+.tb-barra-relleno.is-lollipop { top: calc(50% - 1px); bottom: auto; height: 2px; border-radius: 0; }
+/* La cifra deja el aire del punto, que sobresale 6 px del extremo. */
+.tb-barras.is-lollipop .tb-barra-valor { padding-left: 8px; }
+.tb-barra-punta {
+  position: absolute;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border-radius: 50%;
+  background: var(--tb-barra);
+  box-shadow: 0 0 0 2px var(--pulso-tablero-superficie, var(--tb-superficie));
+}
+.tb-barra-punta[data-tono="bajo"] { background: var(--tb-tono-bajo); }
+.tb-barra-punta[data-tono="medio"] { background: var(--tb-tono-medio); }
+.tb-barra-punta[data-tono="alto"] { background: var(--tb-tono-alto); }
+
+/* ------------------------------------------------------------------ matriz de cuadrantes */
+.tb-cuadrante-corte { position: absolute; pointer-events: none; border: 0 dashed var(--tb-borde-fuerte); }
+.tb-cuadrante-corte.is-x { top: 0; bottom: 0; width: 0; border-left-width: 1px; }
+.tb-cuadrante-corte.is-y { left: 0; right: 0; height: 0; border-top-width: 1px; }
+.tb-cuadrante-rot {
+  position: absolute;
+  max-width: 45%;
+  pointer-events: none;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.2;
+  color: var(--tb-texto-tenue);
+}
+.tb-cuadrante-rot[data-lugar="arriba-derecha"] { top: 4px; right: 6px; text-align: right; }
+.tb-cuadrante-rot[data-lugar="arriba-izquierda"] { top: 4px; left: 6px; }
+.tb-cuadrante-rot[data-lugar="abajo-izquierda"] { bottom: 4px; left: 6px; }
+.tb-cuadrante-rot[data-lugar="abajo-derecha"] { bottom: 4px; right: 6px; text-align: right; }
+
+/* ------------------------------------------------------------------ barras divergentes */
+.tb-div { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(34%) minmax(0, 1fr); grid-auto-rows: min-content; column-gap: 14px; row-gap: 10px; }
+.tb-div.con-resto { grid-template-columns: fit-content(34%) minmax(0, 1fr) auto; }
+.tb-div-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 24px; }
+.tb-div-fila.sin-rot > .tb-div-pista, .tb-div-fila.sin-rot > .tb-escala-pista { grid-column: 1 / span 2; }
+.tb-div:not(.con-resto) .tb-div-fila.sin-rot > .tb-div-pista { grid-column: 1 / -1; }
+.tb-div-pista { position: relative; display: block; min-width: 0; height: 22px; }
+.tb-div-eje { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--tb-borde-fuerte); }
+.tb-div-tramo {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: var(--tb-tono);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-tablero-texto, var(--tb-texto));
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+.tb-div-tramo.is-atenuado { opacity: 0.4; }
+.tb-div-resto { display: flex; gap: 8px; justify-content: flex-end; font-size: var(--pulso-type-caption-size); font-variant-numeric: tabular-nums; color: var(--tb-texto-suave); white-space: nowrap; }
+.tb-escala-ley > li.is-resto { color: var(--tb-texto-suave); }
+
+/* ------------------------------------------------------------------ brecha por opción */
+.tb-brecha-op { flex: none; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr) auto; grid-auto-rows: min-content; gap: 12px 14px; }
+.tb-brecha-op-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-height: 24px; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-brecha-op-fila.is-atenuado { opacity: 0.4; }
+.tb-brecha-op-pista { position: relative; display: block; height: 16px; margin: 0 7px; }
+.tb-brecha-op-pista::before { content: ""; position: absolute; left: 0; right: 0; top: calc(50% - 0.5px); height: 1px; background: var(--tb-borde); }
+.tb-brecha-op-linea { position: absolute; top: calc(50% - 1.5px); height: 3px; border-radius: 2px; background: var(--tb-borde-fuerte); }
+.tb-brecha-op-punto { position: absolute; top: 50%; width: 12px; height: 12px; margin: -6px 0 0 -6px; border-radius: 50%; background: var(--tb-tono); box-shadow: 0 0 0 2px var(--pulso-tablero-superficie, var(--tb-superficie)); transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-brecha-op-punto.is-atenuado { opacity: 0.35; }
+.tb-brecha-op-cifras { font-size: var(--pulso-type-caption-size); font-weight: var(--pulso-weight-semibold); font-variant-numeric: tabular-nums; color: var(--tb-texto); white-space: nowrap; }
+@container tbcuerpo (max-width: 380px) {
+  .tb-brecha-op, .tb-div, .tb-div.con-resto { grid-template-columns: minmax(0, 1fr) auto; }
+  .tb-brecha-op-fila > .tb-agrupada-rot, .tb-div-fila > .tb-escala-rot { grid-column: 1 / -1; }
+}

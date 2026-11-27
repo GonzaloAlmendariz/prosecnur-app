@@ -90,6 +90,7 @@ const DATOS: Record<TipoBloque, Datos> = {
   radar: dibujo("El radar necesita más espacio.", { topes: { preguntas: { minimo: 3, maximo: 8, causa: "De 3 a 8 preguntas en un radar." } }, siExcede: "escala", siNoCabe: "escala" }),
   lineas: dibujo("Las líneas necesitan más ancho.", { minAncho: 5, orientacion: "horizontal", topes: { series: { maximo: 6, causa: "Hasta 6 series en un gráfico de líneas." }, grupos: { maximo: 12, causa: "Hasta 12 puntos por serie." } }, siExcede: "mapa_calor" }),
   dispersion: dibujo("La dispersión necesita más espacio."),
+  histograma: lista("El histograma necesita más espacio.", { orientacion: "libre" }),
   mapa_cobertura: dibujo("El mapa necesita más espacio.", { minAncho: 5, minAlto: 9, orientacion: "libre", siNoCabe: "areas" }),
   mapa_resultado: dibujo("El mapa necesita más espacio.", { minAncho: 5, minAlto: 10, orientacion: "libre", siNoCabe: "areas" }),
   areas: lista("La lista de áreas necesita más espacio."),

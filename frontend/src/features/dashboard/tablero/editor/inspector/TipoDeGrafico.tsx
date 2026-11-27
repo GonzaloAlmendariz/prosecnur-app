@@ -5,6 +5,7 @@
  */
 
 import { CATALOGO } from "../../modelo/catalogo";
+import { nombreDeVariante } from "../../modelo/varianteDeBloque";
 import type { PerfilDePregunta } from "../../modelo/compatibles";
 import type { Bloque, TipoBloque } from "../../modelo/tipos";
 import GaleriaTipos, { type GaleriaTiposProps } from "../GaleriaTipos";
@@ -14,7 +15,7 @@ import { ChartColumn } from "../../../../../vendor/lucide-react";
 export type TipoDeGraficoProps = {
   bloque: Bloque;
   perfil: PerfilDePregunta | null;
-  alElegir: (tipo: TipoBloque) => void;
+  alElegir: GaleriaTiposProps["alElegir"];
   completar?: GaleriaTiposProps["completar"];
   resumenes?: GaleriaTiposProps["resumenes"];
 };
@@ -22,7 +23,7 @@ export type TipoDeGraficoProps = {
 export function TipoDeGrafico({ bloque, perfil, alElegir, completar, resumenes }: TipoDeGraficoProps) {
   if (!perfil) return null;
   return (
-    <SeccionDelInspector icono={ChartColumn} titulo="Tipo de gráfico" resumen={CATALOGO[bloque.tipo].nombre}>
+    <SeccionDelInspector icono={ChartColumn} titulo="Tipo de gráfico" resumen={nombreDeVariante(bloque) ?? CATALOGO[bloque.tipo].nombre}>
       <GaleriaTipos bloque={bloque} perfil={perfil} alElegir={alElegir} completar={completar} resumenes={resumenes} />
     </SeccionDelInspector>
   );

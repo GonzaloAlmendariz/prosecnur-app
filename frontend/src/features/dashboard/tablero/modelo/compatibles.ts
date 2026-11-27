@@ -47,7 +47,7 @@ const SIN_TERRITORIO = "El estudio no declara su pregunta territorial";
 const RESULTADO_POR_AREA = "Es la pregunta territorial: su mapa es el de cobertura";
 const VARIAS_ESCALA = "Compara varias preguntas de la misma escala";
 const UNA_PREGUNTA = "Muestra una sola pregunta";
-const NUMERICA = "La pregunta es numérica: se resume con su promedio";
+const NUMERICA = "La pregunta es numérica: se resume con su promedio o su histograma";
 const RADAR_TRES = "Compara al menos tres preguntas de la misma escala";
 const CALOR_DOS = "Compara varias preguntas de la misma escala";
 const DISPERSION_DOS = "Compara dos preguntas, una por eje";
@@ -124,7 +124,7 @@ export function tiposParaPregunta(p: PerfilDePregunta): TipoCompatible[] {
         territorio.causa ? territorio : apagado("mapa_cobertura", SUMAN_MAS),
       ];
     case "numerica":
-      return [disponible("cifra"), apagado("barras", NUMERICA), apagado("tabla", NUMERICA)];
+      return [disponible("cifra"), disponible("histograma"), apagado("barras", NUMERICA), apagado("tabla", NUMERICA)];
   }
 }
 
@@ -140,7 +140,7 @@ export function admite(p: PerfilDePregunta, tipo: TipoBloque): boolean {
 
 /** Medida que pide un tipo de bloque para un tipo de pregunta. */
 export function medidaPara(tipo: TipoBloque, pregunta: TipoPregunta): Medida {
-  if (pregunta === "numerica") return "media";
+  if (pregunta === "numerica") return tipo === "histograma" ? "tramos" : "media";
   if (pregunta === "multiple") return "multiple";
   if (tipo === "cruce" || tipo === "mapa_calor" || tipo === "lineas" || tipo === "dispersion") return "cruce";
   return "frecuencia";
@@ -179,7 +179,7 @@ export function bloqueDePregunta(
 }
 
 /** Tipos que llevan una sola pregunta: al cambiar a uno de ellos se conserva la primera. */
-const DE_UNA_PREGUNTA: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["barras", "multiple", "ranking", "dona", "cifra", "hallazgo", "cruce", "mapa_cobertura", "mapa_resultado", "areas"]);
+const DE_UNA_PREGUNTA: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["histograma", "barras", "multiple", "ranking", "dona", "cifra", "hallazgo", "cruce", "mapa_cobertura", "mapa_resultado", "areas"]);
 
 /**
  * El bloque con otro tipo, sin perder lo elegido: pregunta, segmento, filtro

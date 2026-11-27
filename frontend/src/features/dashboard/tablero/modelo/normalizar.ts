@@ -49,6 +49,9 @@
 
 import { normZonasDelResultado, normZonasDelTerritorio, type ZonasDelResultado } from "./zonas";
 import {
+  CRITERIOS_DE_TRAMOS,
+  type CriterioDeTramos,
+  type TramosDeConsulta,
   ANIMACION_COMPARAR_DE_PARTIDA,
   ANIMACIONES_COMPARAR,
   ESCALAS,
@@ -450,7 +453,7 @@ const CLAVES_MINIMO = ["suprimir", "insuficiente"] as const;
 const CLAVES_PAGINA = ["id", "nombre", "icono", "filtro", "bloques", "base_datos"] as const;
 const CLAVES_BLOQUE = ["id", "tipo", "posicion", "consulta", "aspecto", "interaccion", "animacion"] as const;
 const CLAVES_POSICION = ["col", "fila", "ancho", "alto"] as const;
-const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total", "base_datos", "comparar_bases", "brecha", "salto", "panorama", "extremos", "lineas_nivel", "cobertura"] as const;
+const CLAVES_CONSULTA = ["medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total", "base_datos", "comparar_bases", "brecha", "salto", "panorama", "extremos", "lineas_nivel", "cobertura", "tramos"] as const;
 /** `TABLERO_SALTO_CAMPOS` (`dashboard_tablero_salto.R`). */
 const CLAVES_SALTO = ["subpregunta", "habilita"] as const;
 /** `TABLERO_PANORAMA_CAMPOS` (`dashboard_tablero_panorama.R`) y `TABLERO_EXTREMOS_CAMPOS` (`dashboard_tablero_fortalezas.R`). */
@@ -1003,7 +1006,29 @@ export function normalizarConsulta(x: unknown, bloque = ""): Consulta | null {
   const conLineas: Consulta = lineas ? { ...conExtremos, lineas_nivel: lineas } : conExtremos;
   const conCobertura: Consulta = normCobertura(x.cobertura, conLineas) ? { ...conLineas, cobertura: true } : conLineas;
   exigirBaterias(conCobertura);
-  return conCobertura;
+  // Cortes del histograma (`.tablero_norm_tramos`).
+  const tramos = normTramos(x.tramos, conCobertura);
+  return tramos ? { ...conCobertura, tramos } : conCobertura;
+}
+
+/** `.tablero_norm_tramos`: Sturges, el de partida, no se escribe. */
+function normTramos(x: unknown, consulta: Consulta): TramosDeConsulta | null {
+  if (esNulo(x)) return null;
+  const mal = (mensaje: string): never => {
+    throw new ErrorDeTablero("E_TABLERO_CONSULTA", mensaje, "tramos");
+  };
+  if (consulta.medida !== "tramos") return mal("Los tramos solo van con la medida 'tramos'.");
+  if (!esObjeto(x)) return mal("'tramos' debe ser un objeto con su criterio.");
+  rechazarAjenas(x, ["criterio", "ancho"], "Los tramos de la consulta", "E_TABLERO_CONSULTA");
+  const criterio = esNulo(x.criterio) ? "sturges" : desenvolver(x.criterio);
+  if (typeof criterio !== "string" || !(CRITERIOS_DE_TRAMOS as readonly string[]).includes(criterio)) return mal("El criterio de los tramos es 'sturges', 'freedman' o 'amplitud'.");
+  const ancho = esNulo(x.ancho) ? null : desenvolver(x.ancho);
+  if (criterio === "amplitud") {
+    if (typeof ancho !== "number" || !Number.isFinite(ancho) || ancho <= 0) return mal("Con tramos de amplitud fija, 'ancho' debe ser un número mayor que 0.");
+    return { criterio, ancho };
+  }
+  if (ancho !== null) return mal("'ancho' solo va con el criterio 'amplitud'.");
+  return criterio === "sturges" ? null : { criterio: criterio as CriterioDeTramos };
 }
 
 /** `.tablero_comparar_exigir_baterias`: una batería por base solo va en un panorama, y el panorama la exige en todas. */

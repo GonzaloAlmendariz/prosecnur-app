@@ -20,6 +20,7 @@ import { convenienciaDeTipo } from "../../modelo/convenienciaDeTipo";
 import type { Bloque, Resultado, Tablero, TipoBloque } from "../../modelo/tipos";
 import { TEXTO_DE_LO_QUE_PIDE, type ClaveDeResumen, type OpcionDeResumen } from "./resumenes";
 import { cabidaDelTipo, causaPorCantidad, notaDeEspacio, type Cantidades, type Tamano } from "./limitesDelTipo";
+import { aplicaVariante, causaDeVariante, NOMBRE_DE_VARIANTE, varianteDelBloque, variantesDelTipo, type Variante } from "../../modelo/varianteDeBloque";
 
 export type EstadoDeOpcion = "elegida" | "disponible" | "incompleta" | "apagada";
 
@@ -40,7 +41,44 @@ export type OpcionDeTipo = {
   porQue?: string | null;
   /** Un gráfico de resumen (`resumenes.ts`): `tipo` es el que dibuja su tarjeta. */
   resumen?: ClaveDeResumen;
+  /** Otra forma del mismo tipo (`modelo/varianteDeBloque.ts`): se guarda con `tipo` y `aspecto.variante`. */
+  variante?: Variante;
 };
+
+/** Lo que distingue una tarjeta de otra: el tipo y, si la tiene, su variante. */
+export function claveDeOpcion(o: Pick<OpcionDeTipo, "tipo" | "variante" | "resumen">): string {
+  return o.resumen ?? (o.variante ? `${o.tipo}-${o.variante}` : o.tipo);
+}
+
+/**
+ * Las variantes de cada tipo que se puede elegir, justo después de él (`modelo/varianteDeBloque.ts`). Una variante hereda
+ * lo que el tipo no deja (su tope, su tamaño) y suma el suyo; la elegida es la que el bloque guarda, y entonces el tipo
+ * sin variante deja de serlo.
+ */
+function conVariantes(opciones: readonly OpcionDeTipo[], e: EntradaDeGaleria): OpcionDeTipo[] {
+  const guardada = varianteDelBloque(e.bloque);
+  const salida: OpcionDeTipo[] = [];
+  for (const o of opciones) {
+    const propia = o.tipo === e.bloque.tipo;
+    salida.push(propia && o.estado === "elegida" && guardada ? { ...o, estado: "disponible", nota: null } : o);
+    if (o.estado !== "elegida" && o.estado !== "disponible") continue;
+    for (const v of variantesDelTipo(o.tipo).filter((x) => aplicaVariante(x, e.perfil.tipo))) {
+      const causa = causaDeVariante(v, e.perfil.tipo, cantidadesDe(e, o.tipo));
+      const elegida = propia && guardada === v;
+      salida.push({
+        ...o,
+        variante: v,
+        nombre: NOMBRE_DE_VARIANTE[v],
+        recomendado: false,
+        porQue: null,
+        estado: elegida ? "elegida" : causa ? "apagada" : "disponible",
+        causa: elegida ? null : causa,
+        nota: elegida ? null : o.nota,
+      });
+    }
+  }
+  return salida;
+}
 
 export type Galeria = {
   /** Las que se pueden elegir, en su orden; las que hay que completar van al final. */
@@ -121,18 +159,18 @@ function opcion(t: TipoCompatible, e: EntradaDeGaleria): OpcionDeTipo {
 
 export function galeriaDeTipos(e: EntradaDeGaleria): Galeria {
   const compatibles = tiposParaPregunta(e.perfil).filter((t) => e.conVista(t.tipo));
-  const todas = compatibles.map((t) => opcion(t, e));
+  const todas = conVariantes(compatibles.map((t) => opcion(t, e)), e);
   // Un bloque cuyo tipo no está entre los de su pregunta (lo eligió antes de cambiarla) lo conserva a la vista.
   if (!todas.some((o) => o.estado === "elegida") && e.conVista(e.bloque.tipo)) {
     todas.unshift({ tipo: e.bloque.tipo, nombre: CATALOGO[e.bloque.tipo].nombre, estado: "elegida", causa: null, nota: null, faltan: null, crece: null, recomendado: false });
   }
-  const elegibles = todas.filter((o) => o.estado === "elegida" || o.estado === "disponible");
+  const elegibles = todas.filter((o) => (o.estado === "elegida" || o.estado === "disponible") && !o.variante);
   // Lo que conviene por el número de opciones manda sobre el orden de siempre, si se puede elegir.
   const conveniencia = convenienciaDeTipo(e.perfil, e.opciones);
   const queConviene = conveniencia?.tipos.map((t) => elegibles.find((o) => o.tipo === t)).find((o) => o !== undefined) ?? null;
   const recomendada = queConviene?.tipo ?? elegibles[0]?.tipo ?? null;
   const porQue = queConviene && conveniencia ? conveniencia.razon : null;
-  const conMarca = todas.map((o) => (o.tipo === recomendada ? { ...o, recomendado: true, porQue } : o));
+  const conMarca = todas.map((o) => (o.tipo === recomendada && !o.variante ? { ...o, recomendado: true, porQue } : o));
   const yaLoTiene = !!conveniencia && conveniencia.tipos.includes(e.bloque.tipo);
   return {
     conviene: queConviene && porQue && !yaLoTiene ? { tipo: queConviene.tipo, nombre: queConviene.nombre, razon: porQue } : null,
@@ -146,7 +184,8 @@ export function galeriaDeTipos(e: EntradaDeGaleria): Galeria {
  * Los demás están en el panel de todos los tipos.
  */
 export function sugeridos(galeria: Galeria, cuantos = 4): OpcionDeTipo[] {
-  const elegibles = galeria.disponibles.filter((o) => o.estado !== "incompleta");
+  // Las variantes viven en el panel de todos los tipos; a la vista solo la que el bloque tiene.
+  const elegibles = galeria.disponibles.filter((o) => o.estado !== "incompleta" && (!o.variante || o.estado === "elegida"));
   const primeros = elegibles.slice(0, cuantos);
   // Siempre a la vista: el tipo del bloque y, si no es el mismo, el que conviene a la pregunta. Entran por el final.
   const fijos = [elegibles.find((o) => o.recomendado && o.porQue), elegibles.find((o) => o.estado === "elegida")].filter((o): o is OpcionDeTipo => !!o && !primeros.includes(o));

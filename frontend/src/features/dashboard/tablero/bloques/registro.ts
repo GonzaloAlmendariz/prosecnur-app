@@ -15,6 +15,8 @@ import { createElement, memo, type ComponentType } from "react";
 import type { BloqueProps } from "../modelo/contratoVista";
 import type { TipoBloque } from "../modelo/tipos";
 import { Barras } from "./Barras";
+import { BarrasConVariante } from "./BarrasConVariante";
+import { Columnas } from "./Columnas";
 import { BloqueSinVista } from "./BloqueMarco";
 import { BloqueSinCapacidad, comoAlternativa, dibujoPorCapacidad } from "./capacidadDelBloque";
 import { dibujoDelResumen } from "./resumen/dibujoDelResumen";
@@ -33,16 +35,16 @@ import { MapaCalor } from "./MapaCalor";
 import { Radar } from "./Radar";
 import { Texto } from "./Texto";
 import { Dona } from "./Dona";
-import { Escala } from "./Escala";
+import { EscalaConVariante } from "./variantes/EscalaConVariante";
 import { FilaCifras } from "./FilaCifras";
 import { Tabla } from "./Tabla";
 
 export const COMPONENTES: Partial<Record<TipoBloque, ComponentType<BloqueProps>>> = {
   cifra: Cifra,
-  barras: Barras,
+  barras: BarrasConVariante,
   multiple: Barras,
   ranking: Barras,
-  escala: Escala,
+  escala: EscalaConVariante,
   fila_cifras: FilaCifras,
   dona: Dona,
   tabla: Tabla,
@@ -59,6 +61,7 @@ export const COMPONENTES: Partial<Record<TipoBloque, ComponentType<BloqueProps>>
   mapa_cobertura: Mapa,
   mapa_resultado: Mapa,
   areas: AreasOrdenadas,
+  histograma: Columnas,
 };
 
 /**

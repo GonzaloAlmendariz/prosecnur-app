@@ -137,10 +137,10 @@ describe("tipos a la vista en el inspector", () => {
     expect(sugeridos(g).every((o) => o.estado === "elegida" || o.estado === "disponible")).toBe(true);
   });
 
-  it("con una pregunta numérica hay un solo tipo y el total cuenta también los apagados", () => {
+  it("con una pregunta numérica hay dos tipos, la cifra y el histograma, y el total cuenta también los apagados", () => {
     const g = galeria({ bloque: bloque("cifra"), perfil: perfil("numerica") });
-    expect(tipos(sugeridos(g))).toEqual(["cifra"]);
-    expect(totalDeTipos(g)).toBe(3);
+    expect(tipos(sugeridos(g))).toEqual(["cifra", "histograma"]);
+    expect(totalDeTipos(g)).toBe(4);
   });
 });
 

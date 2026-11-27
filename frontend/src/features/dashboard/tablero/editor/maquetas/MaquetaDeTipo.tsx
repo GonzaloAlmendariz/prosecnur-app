@@ -62,6 +62,8 @@ const AREAS = [
 
 function dibujo(tipo: TipoBloque): ReactNode {
   switch (tipo) {
+    case "histograma":
+      return [10, 22, 34, 26, 16, 8].map((h, i) => caja({ x: 14 + i * 12, y: 52 - h * 1.2, w: 11, h: h * 1.2, tono: A, r: 1 }, `h${i}`));
     case "barras":
       return [54, 40, 26, 14].map((w, i) => [renglon(8, 11.5 + i * 12, 16, `r${i}`), caja({ x: 30, y: 9 + i * 12, w, h: 8, tono: A }, `b${i}`)]);
     case "multiple":

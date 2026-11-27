@@ -1142,7 +1142,8 @@ TABLERO_TOPE_VARIABLES <- 2L
         universo = universo),
       multiple = .tablero_medida_frecuencia(fuente, data, var, TRUE, minimo, universo = universo),
       media = .tablero_medida_media(fuente, data, var, minimo),
-      conteo = .tablero_medida_conteo(fuente, data, consulta, minimo)
+      conteo = .tablero_medida_conteo(fuente, data, consulta, minimo),
+      tramos = .tablero_medida_tramos(fuente, data, var, minimo, consulta$tramos)   # dashboard_tablero_histograma.R
     )
   }
   # Protección entre estados (dashboard_tablero_entre_estados.R): con un filtro
@@ -1166,7 +1167,7 @@ TABLERO_TOPE_VARIABLES <- 2L
   }
   escala <- switch(medida, media = "media", promedio = "media", conteo = "conteo", "proporcion")
   suman_uno <- switch(medida,
-    frecuencia = TRUE, multiple = FALSE, cruce = !isTRUE(res$multiple), NA)
+    frecuencia = TRUE, tramos = TRUE, multiple = FALSE, cruce = !isTRUE(res$multiple), NA)
   orden <- if (!is.null(consulta$cruce) && medida %in% c("cruce", "promedio")) paste0("cruces_", res$orden) else "cuestionario"
   base <- as.integer(res$base)
   avisos <- res$avisos

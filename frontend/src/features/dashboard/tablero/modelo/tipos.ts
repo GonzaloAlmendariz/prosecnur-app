@@ -66,11 +66,13 @@ export const TIPOS_BLOQUE = [
   "mapa_cobertura",
   "mapa_resultado",
   "areas",
+  // histograma de una numérica (`dashboard_tablero_histograma.R`)
+  "histograma",
 ] as const;
 export type TipoBloque = (typeof TIPOS_BLOQUE)[number];
 
 /** `TABLERO_MEDIDAS` de R más `promedio` (fila 16 del plan). */
-export const MEDIDAS = ["frecuencia", "multiple", "media", "conteo", "cruce", "promedio"] as const;
+export const MEDIDAS = ["frecuencia", "multiple", "media", "conteo", "cruce", "promedio", "tramos"] as const;
 export type Medida = (typeof MEDIDAS)[number];
 
 /** Forma con que el lector ve un filtro (fila 5 del plan). */
@@ -250,7 +252,15 @@ export type Consulta = {
   lineas_nivel?: LineasNivelDeConsulta;
   /** Cobertura y participación (`dashboard_tablero_cobertura.R`): las bases del estudio con su padrón. */
   cobertura?: true;
+  /** Cortes del histograma (`dashboard_tablero_histograma.R`): solo con la medida `tramos`. Ausente es Sturges. */
+  tramos?: TramosDeConsulta;
 };
+
+/** `TABLERO_TRAMOS_CRITERIOS` de R: cómo se arman los tramos de un histograma. */
+export const CRITERIOS_DE_TRAMOS = ["sturges", "freedman", "amplitud"] as const;
+export type CriterioDeTramos = (typeof CRITERIOS_DE_TRAMOS)[number];
+/** `ancho` solo con el criterio `amplitud`. */
+export type TramosDeConsulta = { criterio: CriterioDeTramos; ancho?: number };
 
 /** `series`: ids de agrupación o códigos de opción, de 0 a 3; sin ninguna, el motor toma la primera agrupación. */
 export type LineasNivelDeConsulta = { series: string[] };

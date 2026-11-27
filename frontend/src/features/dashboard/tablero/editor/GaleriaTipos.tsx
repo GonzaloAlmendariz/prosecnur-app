@@ -23,7 +23,8 @@ import { cambiarConContinuidad } from "./galeria/continuidadDeTipo";
 import { GaleriaFlotante, type ResumenesDeLaGaleria } from "./galeria/GaleriaFlotante";
 import { ofertaDeResumenes, type EleccionDeResumen } from "./galeria/resumenes";
 import { rotuloEnBiblioteca } from "./biblioteca/modeloBiblioteca";
-import { galeriaDeTipos, sugeridos, type OpcionDeTipo } from "./galeria/modeloGaleria";
+import { claveDeOpcion, galeriaDeTipos, sugeridos, type OpcionDeTipo } from "./galeria/modeloGaleria";
+import type { Variante } from "../modelo/varianteDeBloque";
 import { alternarGaleriaDeTipos, ATAJO_DE_TIPOS } from "./galeria/panelDeTipos";
 import { useCargasDeLaGaleria } from "./galeria/useCargasDeLaGaleria";
 import { MaquetaDeTipo } from "./maquetas/MaquetaDeTipo";
@@ -46,7 +47,8 @@ export type GaleriaTiposProps = {
   };
   bloque: Bloque;
   perfil: PerfilDePregunta;
-  alElegir: (tipo: TipoBloque) => void;
+  /** El tipo elegido y, si la tiene, su variante (`modelo/varianteDeBloque.ts`). */
+  alElegir: (tipo: TipoBloque, variante?: Variante | null) => void;
 };
 
 /** Opciones de la galería: las de la pregunta que ya tienen vista, en su orden. */
@@ -96,7 +98,7 @@ function TiposDelBloque({ bloque, perfil, alElegir, completar, resumenes, tabler
     return { entrada, opciones: ofertaDeResumenes(entrada), rotulo: (v) => rotuloEnBiblioteca(v, capas.rotulos), alAplicar: resumenes.alAplicar };
   }, [resumenes, bloque, capas.rotulos, completar, bases.lista.length]);
   const elegir = (o: OpcionDeTipo) => {
-    if (o.estado === "disponible") cambiarConContinuidad(bloque.id, () => alElegir(o.tipo));
+    if (o.estado === "disponible") cambiarConContinuidad(bloque.id, () => alElegir(o.tipo, o.variante ?? null));
   };
   return (
     <div className="tablero-galeria-marco">
@@ -104,7 +106,7 @@ function TiposDelBloque({ bloque, perfil, alElegir, completar, resumenes, tabler
         {aLaVista.map((o) => {
           const elegido = o.estado === "elegida";
           return (
-            <TarjetaAccionable key={o.tipo} as="li" seleccionada={elegido} className="tablero-galeria-tipo" data-estado={o.estado} data-qa-geometry-member>
+            <TarjetaAccionable key={claveDeOpcion(o)} as="li" seleccionada={elegido} className="tablero-galeria-tipo" data-estado={o.estado} data-qa-geometry-member>
               <span className="tablero-galeria-vista">
                 <MaquetaDeTipo tipo={o.tipo} estado={elegido ? "elegida" : "disponible"} />
               </span>

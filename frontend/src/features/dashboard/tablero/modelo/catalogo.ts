@@ -10,6 +10,7 @@
  * no el modelo.
  */
 
+import { NOMBRE_DE_VARIANTE, variantesDelTipo, type Variante } from "./varianteDeBloque";
 import { TABLERO_COLUMNAS, TIPOS_BLOQUE, type Medida, type TipoBloque, type TipoPregunta } from "./tipos";
 
 export const FAMILIAS = ["Cifras", "Distribuciones", "Comparaciones", "Territorio", "Texto", "Datos", "Controles"] as const;
@@ -37,13 +38,15 @@ export type EntradaDeCatalogo = {
 type Datos = Omit<EntradaDeCatalogo, "tipo">;
 
 const CATALOGO_DATOS: Record<TipoBloque, Datos> = {
-  cifra: { familia: "Cifras", nombre: "Cifra destacada", ancho: 3, alto: 3, minAncho: 2, minAlto: 2, acepta: ["unica", "escala", "numerica"], cambiaA: ["hallazgo"], territorio: false, conConsulta: true },
+  cifra: { familia: "Cifras", nombre: "Cifra destacada", ancho: 3, alto: 3, minAncho: 2, minAlto: 2, acepta: ["unica", "escala", "numerica"], cambiaA: ["hallazgo", "histograma"], territorio: false, conConsulta: true },
   fila_cifras: { familia: "Cifras", nombre: "Fila de cifras", ancho: 12, alto: 3, minAncho: 6, minAlto: 3, acepta: [], cambiaA: [], territorio: false, conConsulta: true },
   barras: { familia: "Distribuciones", nombre: "Barras", ancho: 4, alto: 6, minAncho: 3, minAlto: 3, acepta: ["unica", "escala"], cambiaA: ["ranking", "cruce", "escala", "cifra", "dona", "tabla"], territorio: false, conConsulta: true },
   ranking: { familia: "Distribuciones", nombre: "Ranking", ancho: 4, alto: 5, minAncho: 3, minAlto: 3, acepta: ["unica", "multiple"], cambiaA: ["barras", "tabla"], territorio: false, conConsulta: true },
   multiple: { familia: "Distribuciones", nombre: "Múltiple", ancho: 4, alto: 8, minAncho: 3, minAlto: 4, acepta: ["multiple"], cambiaA: ["ranking", "tabla"], territorio: false, conConsulta: true },
   escala: { familia: "Distribuciones", nombre: "Escala", ancho: 8, alto: 6, minAncho: 4, minAlto: 3, acepta: ["escala", "unica"], cambiaA: ["mapa_calor", "radar", "barras", "tabla"], territorio: false, conConsulta: true },
   dona: { familia: "Distribuciones", nombre: "Dona", ancho: 4, alto: 6, minAncho: 3, minAlto: 4, acepta: ["unica"], cambiaA: ["barras", "tabla"], territorio: false, conConsulta: true },
+  // El histograma de una numérica: sus tramos como columnas (`dashboard_tablero_histograma.R`).
+  histograma: { familia: "Distribuciones", nombre: "Histograma", ancho: 6, alto: 6, minAncho: 4, minAlto: 4, acepta: ["numerica"], cambiaA: ["cifra"], territorio: false, conConsulta: true },
   cruce: { familia: "Comparaciones", nombre: "Cruce", ancho: 6, alto: 6, minAncho: 4, minAlto: 4, acepta: ["unica", "escala"], cambiaA: ["barras", "mapa_calor", "tabla"], territorio: false, conConsulta: true },
   mapa_calor: { familia: "Comparaciones", nombre: "Mapa de calor", ancho: 8, alto: 6, minAncho: 5, minAlto: 4, acepta: ["escala"], cambiaA: ["escala", "radar", "tabla"], territorio: false, conConsulta: true },
   radar: { familia: "Comparaciones", nombre: "Radar", ancho: 4, alto: 7, minAncho: 4, minAlto: 6, acepta: ["escala"], cambiaA: ["escala", "mapa_calor"], territorio: false, conConsulta: true },
@@ -149,9 +152,12 @@ export function resumenDe(bloque: { consulta: { brecha?: true; salto?: unknown; 
  * Nombre de lo que el bloque es: el del gráfico de resumen si lo es ("Brecha entre grupos" y no "Mapa de calor", que es
  * el tipo con que se guarda) o el de su tipo.
  */
-export function nombreDelTipoDeBloque(bloque: { tipo: TipoBloque; consulta: Parameters<typeof resumenDe>[0]["consulta"]; aspecto?: { estilo?: unknown } }): string {
+export function nombreDelTipoDeBloque(bloque: { tipo: TipoBloque; consulta: Parameters<typeof resumenDe>[0]["consulta"]; aspecto?: { estilo?: unknown; variante?: unknown } }): string {
   // Un texto con estilo de sección (`estiloDeBloque.ts`) es otra cosa para quien arma: se nombra como tal.
   if (bloque.tipo === "texto" && bloque.aspecto?.estilo === "seccion") return "Título de sección";
+  // Una variante (`varianteDeBloque.ts`) se nombra como tal: "Torta" y no "Dona".
+  const v = bloque.aspecto?.variante;
+  if (typeof v === "string" && (variantesDelTipo(bloque.tipo) as readonly string[]).includes(v)) return NOMBRE_DE_VARIANTE[v as Variante];
   const r = resumenDe(bloque);
   return r ? CATALOGO_DE_RESUMENES[r].nombre : CATALOGO[bloque.tipo].nombre;
 }

@@ -58,22 +58,24 @@ TABLERO_SCHEMA <- "tablero/v1"
 TABLERO_COLUMNAS <- 12L
 
 # Tipos de bloque de esta etapa. Dimensiones, FODA, matriz y medidor quedan
-# fuera hasta el rediseño de dimensiones (ADR 0151 §4).
+# fuera hasta el rediseño de dimensiones (ADR 0151 §4). El histograma de una
+# numérica se calcula en dashboard_tablero_histograma.R.
 TABLERO_TIPOS_BLOQUE <- c("cifra", "fila_cifras", "barras", "multiple", "escala", "ranking",
                           "cruce", "mapa_calor", "radar", "texto", "hallazgo", "imagen",
                           "tabla", "ficha_tecnica", "corte", "comparar",
-                          "dona", "lineas", "dispersion", "mapa_cobertura", "mapa_resultado", "areas")
+                          "dona", "lineas", "dispersion", "mapa_cobertura", "mapa_resultado", "areas",
+                          "histograma")
 
 # Medidas que admite el documento. `promedio` se calcula desde la etapa E3 del
 # plan; hasta entonces el documento la guarda pero el resolver
 # (dashboard_tablero_resolver.R) no la calcula.
-TABLERO_MEDIDAS <- c("frecuencia", "multiple", "media", "conteo", "cruce", "promedio")
+TABLERO_MEDIDAS <- c("frecuencia", "multiple", "media", "conteo", "cruce", "promedio", "tramos")
 
 TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
 
 .TABLERO_CLAVES_CONSULTA <- c("medida", "variables", "cruce", "cortes", "filtro", "items", "comparar_total",
                               "base_datos", "comparar_bases", "brecha", "salto", "panorama", "extremos",
-                              "lineas_nivel", "cobertura")
+                              "lineas_nivel", "cobertura", "tramos")
 .TABLERO_CLAVES_DOCUMENTO <- c("schema", "revision", "identidad", "tema", "paletas", "rotulos", "excluidas",
                                "cortes", "minimo_casos", "agrupaciones", "territorio", "paginas", "vistas",
                                "recorridos", "escalas", "proteccion", "mostrar_casos", "bases")
@@ -275,6 +277,9 @@ TABLERO_MINIMO_DEFECTO <- list(suprimir = 5L, insuficiente = 30L)
   lineas <- .tablero_norm_lineas_nivel(x$lineas_nivel, out, bloque)
   if (!is.null(lineas)) out$lineas_nivel <- lineas
   if (isTRUE(.tablero_norm_cobertura(x$cobertura, out, bloque))) out$cobertura <- TRUE
+  # Cortes del histograma (dashboard_tablero_histograma.R). Sturges, el de partida, no se escribe.
+  tramos <- .tablero_norm_tramos(x$tramos, out, bloque)
+  if (!is.null(tramos)) out$tramos <- tramos
   # Una batería por base solo con el panorama (dashboard_tablero_comparar_bases.R).
   .tablero_comparar_exigir_baterias(out, bloque)
   out

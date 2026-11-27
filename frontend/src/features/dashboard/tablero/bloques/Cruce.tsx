@@ -33,6 +33,8 @@ import { RellenoAnimado } from "./animacion/RellenoAnimado";
 import { TramosApilados } from "./TramosApilados";
 import { TablaEquivalente } from "./Tabla";
 import { gruposConCasos, textoDeGruposSinCasos } from "./gruposSinCasos";
+import { varianteDelBloque } from "../modelo/varianteDeBloque";
+import { BrechaPorOpcion } from "./variantes/BrechaPorOpcion";
 
 /** Desde qué porcentaje un tramo apilado escribe su cifra dentro. */
 export const ANCHO_CON_CIFRA = 8;
@@ -244,7 +246,9 @@ function equivalente(r: Resultado, contexto: ContextoDeBloque) {
 /** `pie`: la base al pie cuando no es una sola (un bloque que compara bases dice los casos de cada una). */
 export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: piePropio }: BloqueProps & { pie?: string | null }) {
   const r = carga.estado === "listo" ? carga.resultado : null;
-  const modo = modoDeCruce(bloque);
+  // La brecha por opción (`modelo/varianteDeBloque.ts`) lleva la leyenda y los grupos de las barras agrupadas.
+  const brecha = varianteDelBloque(bloque) === "brecha";
+  const modo = brecha ? "agrupadas" : modoDeCruce(bloque);
   const pie = piePropio !== undefined ? piePropio : r ? textoDeBase(r) : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia: Interaccion = { variable: bloque.consulta?.variables[0] ?? null, segmento: bloque.consulta?.cruce ?? null, resaltado, puedeResaltar: !!alResaltar, marca };
@@ -289,7 +293,9 @@ export function Cruce({ bloque, carga, contexto, resaltado, alResaltar, pie: pie
                   {sinCasos ? <li className="tb-escala-ley-sin">{sinCasos}</li> : null}
                 </ul>
               )}
-              {modo === "apiladas" ? <Apiladas r={res} contexto={contexto} i={ia} /> : modo === "calor" ? <CalorDeOpciones r={res} contexto={contexto} i={ia} segmentos={grupos.con} /> : <Agrupadas r={res} contexto={contexto} i={ia} segmentos={grupos.con} />}
+              {brecha ? (
+                <BrechaPorOpcion r={res} contexto={contexto} i={ia} segmentos={grupos.con} tono={(codigo, j) => tonoSegmento(contexto, ia.segmento, codigo, j)} categoria={(codigo) => categoriaDe(ia, codigo)} />
+              ) : modo === "apiladas" ? <Apiladas r={res} contexto={contexto} i={ia} /> : modo === "calor" ? <CalorDeOpciones r={res} contexto={contexto} i={ia} segmentos={grupos.con} /> : <Agrupadas r={res} contexto={contexto} i={ia} segmentos={grupos.con} />}
               <TablaEquivalente titulo="Cifras del cruce" columnas={eq.columnas} filas={eq.filas} />
               <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
             </>
