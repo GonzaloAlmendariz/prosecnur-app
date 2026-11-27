@@ -2,7 +2,7 @@
  * Título de sección: un texto con `aspecto.estilo = "seccion"` (`modelo/estiloDeBloque.ts`). Un encabezado a todo el
  * ancho, sin caja, que divide la página en partes, con una línea de apoyo opcional (`aspecto.subtitulo`) y una línea
  * fina debajo. No lleva cabecera de tarjeta, cuerpo ni pie; conserva el tamaño de su celda (C2) y el título se apoya
- * abajo, junto a los bloques que encabeza.
+ * abajo, junto a los bloques que encabeza, en una celda de una fila (`TAMANO_DE_SECCION`).
  *
  * Es un `h2`: los títulos de los bloques de la sección son `h3`.
  */

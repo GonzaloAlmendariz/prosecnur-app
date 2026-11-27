@@ -10,6 +10,7 @@
 
 import { CATALOGO } from "../../../modelo/catalogo";
 import { tamanoMinimo } from "../../../modelo/capacidadDeTipos";
+import { esTituloDeSeccion, TAMANO_DE_SECCION } from "../../../modelo/estiloDeBloque";
 import { conFormato, FORMATO_DE_PARTIDA, type OrdenDeFilas } from "../../../modelo/formatoBloque";
 import { TABLERO_COLUMNAS, type ObjetoLibre, type Posicion, type TipoBloque, type ValorJson } from "../../../modelo/tipos";
 
@@ -91,13 +92,19 @@ export function coincideAjuste(consulta: string, nombres: readonly string[]): bo
 
 /**
  * La posición que se puede dar al bloque a partir de lo escrito: dentro de las 12 columnas y nunca menor que el
- * tamaño mínimo de su tipo (el de la tabla de capacidad o, si es mayor, el del catálogo). Columna y fila llegan
- * contadas desde 1, como las lee quien arma.
+ * tamaño mínimo de su tipo (el de la tabla de capacidad o, si es mayor, el del catálogo; un título de sección, que se
+ * reconoce por su `aspecto`, cabe en una fila). Columna y fila llegan contadas desde 1, como las lee quien arma.
  */
-export function posicionPedida(tipo: TipoBloque, actual: Posicion, pedido: Partial<{ columna: number; fila: number; ancho: number; alto: number }>): Posicion {
+export function posicionPedida(
+  tipo: TipoBloque,
+  actual: Posicion,
+  pedido: Partial<{ columna: number; fila: number; ancho: number; alto: number }>,
+  aspecto?: ObjetoLibre,
+): Posicion {
   const minimo = tamanoMinimo(tipo);
   const minAncho = Math.max(minimo.ancho, CATALOGO[tipo].minAncho);
-  const minAlto = Math.max(minimo.alto, CATALOGO[tipo].minAlto);
+  const seccion = aspecto !== undefined && esTituloDeSeccion({ tipo, aspecto });
+  const minAlto = seccion ? TAMANO_DE_SECCION.alto : Math.max(minimo.alto, CATALOGO[tipo].minAlto);
   const entero = (v: number | undefined, otro: number) => (v === undefined || !Number.isFinite(v) ? otro : Math.round(v));
   const ancho = Math.max(minAncho, Math.min(TABLERO_COLUMNAS, entero(pedido.ancho, actual.ancho)));
   const alto = Math.max(minAlto, entero(pedido.alto, actual.alto));

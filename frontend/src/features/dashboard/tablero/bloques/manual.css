@@ -1,17 +1,18 @@
 /* Detalles del manual de estética del tablero (`docs/qa/manual-estetica-tablero-2026-11-26.md`) que mueven piezas
- * dentro de la celda: la cifra al extremo de su barra, el gris de las opciones residuales y el aire sobre un título de
- * sección. Ninguno cambia el tamaño de la celda. Vale en la celda de la página y en la del lienzo; una lámina y una
+ * dentro de la celda: la cifra al extremo de su barra, el gris de las opciones residuales y el título de sección al pie
+ * de su celda. Ninguno cambia el tamaño de la celda. Vale en la celda de la página y en la del lienzo; una lámina y una
  * escena tienen su propio ajuste. La carga también el visor publicado (`visor-tablero/main.tsx`). */
 
 /* ------------------------------------------------------------------ título de sección */
-/* 36 px de aire encima (secciones 7 y 11): 24 px dentro de la celda más los 12 px entre filas de la página. La celda
-   conserva su tamaño declarado; el encabezado mide lo suyo, con la línea justo debajo del título, y el resto de la celda
-   queda bajo la línea, del lado de los bloques que encabeza. Apoyado abajo dejaba unos 60 px sobre el título. */
+/* El título y su filete se apoyan al pie de la celda, junto a los bloques que encabeza, y el aire libre de la celda queda
+   encima. Bajo el filete quedan 16 px hasta la tarjeta (manual, sección 11): 4 px dentro de la celda más los 12 px entre
+   filas de la página. Nace con una fila de alto (`TAMANO_DE_SECCION`), donde caben título, 8 px y filete; con dos filas
+   y el título arriba quedaban unos 40 px bajo el filete (decisión del 2026-11-27). La celda conserva su tamaño. */
 :where(.tb-celda, .tablero-celda-contenido) > .tb-bloque.tb-seccion {
-  --tb-aire-sobre-seccion: 24px;
-  align-self: flex-start;
-  max-height: 100%;
-  padding-block: var(--tb-aire-sobre-seccion) 10px;
+  align-self: flex-end;
+  max-height: calc(100% - 4px);
+  margin-bottom: 4px;
+  padding-block: 0 8px;
 }
 
 /* ------------------------------------------------------------------ barras: cifra al extremo y residuales */

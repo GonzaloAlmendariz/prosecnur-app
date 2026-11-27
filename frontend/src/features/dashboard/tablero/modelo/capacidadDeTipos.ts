@@ -39,7 +39,8 @@
  */
 
 import { CATALOGO, CATALOGO_DE_RESUMENES, type Resumen } from "./catalogo";
-import { BRECHA_GRUPOS, LINEAS_NIVEL_SERIES, TIPOS_BLOQUE, type TipoBloque } from "./tipos";
+import { esTituloDeSeccion, TAMANO_DE_SECCION } from "./estiloDeBloque";
+import { BRECHA_GRUPOS, LINEAS_NIVEL_SERIES, TIPOS_BLOQUE, type Bloque, type TipoBloque } from "./tipos";
 
 /**
  * Lo que un bloque dibuja en cantidad, contado en lo que publica el motor: `opciones` de respuesta de la pregunta (o de
@@ -127,6 +128,12 @@ const SI: Veredicto = { cabe: true };
 /** El tamaño mínimo del tipo en la rejilla. */
 export function tamanoMinimo(tipo: TipoBloque): Celda {
   return { ancho: CAPACIDAD[tipo].minAncho, alto: CAPACIDAD[tipo].minAlto };
+}
+
+/** El mínimo de un bloque: el de su tipo, salvo un título de sección, que cabe en una fila (`TAMANO_DE_SECCION`). */
+export function tamanoMinimoDelBloque(bloque: Pick<Bloque, "tipo" | "aspecto">): Celda {
+  const m = tamanoMinimo(bloque.tipo);
+  return esTituloDeSeccion(bloque) ? { ...m, alto: TAMANO_DE_SECCION.alto } : m;
 }
 
 /** ¿Las cantidades entran en los topes del tipo? El primero que falla, en el orden de `DIMENSIONES`. */

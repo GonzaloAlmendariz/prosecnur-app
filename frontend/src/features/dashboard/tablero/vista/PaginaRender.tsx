@@ -24,6 +24,7 @@ import "../bloques/animacion/animacion.css";
 import { componenteDe } from "../bloques/registro";
 import { EstadoVacio } from "../bloques/estados";
 import { CATALOGO } from "../modelo/catalogo";
+import { esTituloDeSeccion, TAMANO_DE_SECCION } from "../modelo/estiloDeBloque";
 import {
   contextosDePagina,
   type CargaDeBloque,
@@ -42,8 +43,8 @@ import type { SalidaALaSala } from "./salaDesdeLaPagina";
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
 
-/** Alto mínimo de cada tipo en una columna (teléfono). */
-const altoMinimo = (b: Bloque) => CATALOGO[b.tipo].minAlto;
+/** Alto mínimo de cada tipo en una columna (teléfono); un título de sección, una fila. */
+const altoMinimo = (b: Bloque) => (esTituloDeSeccion(b) ? TAMANO_DE_SECCION.alto : CATALOGO[b.tipo].minAlto);
 
 export type PropsDeLaPagina = PaginaRenderProps & {
   /** Del tablero a la sala: "Foco" y "Presentar desde aquí" en cada bloque que una escena encuadra. */

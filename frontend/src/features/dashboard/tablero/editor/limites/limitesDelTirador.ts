@@ -17,7 +17,8 @@
  * Archivo puro: sin React ni stores.
  */
 
-import { alAchicar, altoMinimoDeResumen, altoMinimoDeTipo, CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo, veredictoDeResumen, type Cantidades, type Celda } from "../../modelo/capacidadDeTipos";
+import { alAchicar, altoMinimoDeResumen, altoMinimoDeTipo, CAPACIDAD, CAPACIDAD_DE_RESUMENES, tamanoMinimo, tamanoMinimoDelBloque, veredictoDeResumen, type Cantidades, type Celda } from "../../modelo/capacidadDeTipos";
+import { esTituloDeSeccion } from "../../modelo/estiloDeBloque";
 import { CATALOGO, resumenDe, type Resumen } from "../../modelo/catalogo";
 import type { Asa } from "../../modelo/operaciones";
 import { TABLERO_COLUMNAS, type Bloque, type TipoBloque } from "../../modelo/tipos";
@@ -106,7 +107,7 @@ function tiradorDeResumen(resumen: Resumen, p: Bloque["posicion"], asa: Asa, dc:
 }
 
 export function tiradorConLimites(
-  bloque: Pick<Bloque, "tipo" | "posicion"> & { consulta?: Bloque["consulta"] },
+  bloque: Pick<Bloque, "tipo" | "posicion"> & { consulta?: Bloque["consulta"]; aspecto?: Bloque["aspecto"] },
   asa: Asa,
   dc: number,
   df: number,
@@ -115,6 +116,7 @@ export function tiradorConLimites(
   const p = bloque.posicion;
   const resumen = bloque.consulta ? resumenDe({ consulta: bloque.consulta }) : null;
   if (resumen) return tiradorDeResumen(resumen, p, asa, dc, df, cantidadesDelResumen(bloque.consulta ?? null, cantidades));
+  if (bloque.aspecto && esTituloDeSeccion({ tipo: bloque.tipo, aspecto: bloque.aspecto })) return tiradorDeSeccion(tamanoMinimoDelBloque({ tipo: bloque.tipo, aspecto: bloque.aspecto }), p, asa, dc, df);
   const ejes = ejesDe(asa);
   // El ancho del mínimo de alto es el que pedirá el gesto en el eje horizontal, o el que ya tiene.
   const anchoPedido = tamanoPedido(p, asa, dc, df).ancho;
@@ -146,6 +148,14 @@ export function tiradorConLimites(
 
   const celda = { ancho: Math.max(pedido.ancho, piso.ancho), alto: Math.max(pedido.alto, piso.alto) };
   return { ...gestoHasta(p, asa, celda, dc, df), alternativa: null, pista: porPreguntas ? CAUSA_ALTO_DE_PREGUNTAS : respuesta.causa };
+}
+
+/** Un título de sección no dibuja datos: se detiene en su mínimo (una fila) sin frase ni alternativa. */
+function tiradorDeSeccion(minimo: Celda, p: Bloque["posicion"], asa: Asa, dc: number, df: number): TiradorConLimites {
+  const pedido = tamanoPedido(p, asa, dc, df);
+  const celda = { ancho: Math.max(pedido.ancho, Math.min(minimo.ancho, p.ancho)), alto: Math.max(pedido.alto, Math.min(minimo.alto, p.alto)) };
+  if (celda.ancho === pedido.ancho && celda.alto === pedido.alto) return { dc, df, alternativa: null, pista: null };
+  return { ...gestoHasta(p, asa, celda, dc, df), alternativa: null, pista: null };
 }
 
 /**

@@ -52,8 +52,12 @@ export function conEstilo(aspecto: ObjetoLibre, estilo: EstiloDeBloque): ObjetoL
   return siguiente;
 }
 
-/** Tamaño con que nace un título de sección: todo el ancho de la página y dos filas. */
-export const TAMANO_DE_SECCION = { ancho: 12, alto: 2 } as const;
+/**
+ * Tamaño con que nace un título de sección: todo el ancho de la página y una fila, que es también su mínimo. El título y
+ * su filete se apoyan al pie de la celda (`bloques/manual.css`): con dos filas quedaban unos 40 px bajo el filete y el
+ * manual pide 16 (decisión de Gonzalo, 2026-11-27). Quien quiera más aire encima le da otra fila.
+ */
+export const TAMANO_DE_SECCION = { ancho: 12, alto: 1 } as const;
 
 // --- Color del bloque ---------------------------------------------------------------
 

@@ -28,7 +28,7 @@ const HERRAMIENTAS: readonly (readonly [HerramientaDeColor, string])[] = [
   ["degradado", "Degradado"],
 ];
 
-/** Las paletas de la casa que van de un extremo a otro; azules y categórica no tienen orden. */
+/** Las paletas de la casa que van de un extremo a otro; la del tablero, azules y categórica no tienen orden. */
 const ORDENADAS: ReadonlySet<TipoDePaleta> = new Set(["escala", "secuencial", "divergente"]);
 
 export type HerramientasDeColorProps = {

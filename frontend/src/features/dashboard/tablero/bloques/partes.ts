@@ -192,19 +192,18 @@ export const TONOS_SECUENCIA = [
 ] as const;
 
 /**
- * Tonos de las opciones y las series sin lista de opciones (dona, segmentos de un cruce, líneas): la rampa de azules
- * de la marca, la misma de partida de una lista sin orden (`modelo/paletas.ts`, `AZULES`), con los valores de la
- * paleta categórica de Gráficos (`--pulso-std-*` en `tokens-datos.css`).
+ * Tonos de las opciones y las series sin colores guardados (dona, segmentos de un cruce, líneas): la categórica del
+ * tablero en su orden (`--pulso-tablero-cat-1` a `-6`, `app/tokens-datos.css`), la misma de partida de una lista sin
+ * orden (`modelo/paletas.ts`, `TABLERO`), y el gris residual para lo que pasa de seis (`tonoCategorico`).
  */
 export const TONOS_CATEGORICOS = [
-  "var(--pulso-sig-capsula-texto)",
-  "var(--pulso-std-azul-2)",
-  "var(--pulso-sig-trama)",
-  "var(--pulso-std-azul-4)",
-  "var(--pulso-std-residual)",
-  "var(--pulso-mapa-viv-6)",
-  "var(--pulso-std-celeste)",
-  "var(--pulso-mapa-viv-1)",
+  "var(--pulso-tablero-cat-1)",
+  "var(--pulso-tablero-cat-2)",
+  "var(--pulso-tablero-cat-3)",
+  "var(--pulso-tablero-cat-4)",
+  "var(--pulso-tablero-cat-5)",
+  "var(--pulso-tablero-cat-6)",
+  "var(--pulso-tablero-cat-residual)",
 ] as const;
 
 /**
@@ -230,7 +229,7 @@ export function tonoOrdinal(i: number, k: number): number {
   return Math.round(1 + (i * 4) / (k - 1));
 }
 
-/** Tono categórico de una opción (dona): ocho tonos que se repiten. */
+/** Tono categórico de una opción o una serie: los seis de la categórica en orden y, desde la séptima, el residual. */
 export function tonoCategorico(i: number): number {
-  return ((i % 8) + 8) % 8;
+  return Math.min(Math.max(0, Math.trunc(i)), TONOS_CATEGORICOS.length - 1);
 }

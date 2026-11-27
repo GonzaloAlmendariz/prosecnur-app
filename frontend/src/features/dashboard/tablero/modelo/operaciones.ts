@@ -18,7 +18,7 @@
  */
 
 import { capasDe, conCapa } from "./bases";
-import { tamanoMinimo } from "./capacidadDeTipos";
+import { tamanoMinimo, tamanoMinimoDelBloque } from "./capacidadDeTipos";
 import { CATALOGO, tamanoPermitido } from "./catalogo";
 import { apartar, filasOcupadas, ordenDeLectura } from "./rejilla";
 import { recorridosSinBloques } from "./escenasSinBloques";
@@ -226,7 +226,7 @@ export type Asa = (typeof ASAS)[number];
  */
 export function tamanoConAsa(bloque: Bloque, asa: Asa, dc: number, df: number): Posicion {
   const s = bloque.posicion;
-  const c = CATALOGO[bloque.tipo];
+  const c = { minAncho: CATALOGO[bloque.tipo].minAncho, minAlto: Math.min(CATALOGO[bloque.tipo].minAlto, tamanoMinimoDelBloque(bloque).alto) };
   let { col, fila, ancho, alto } = s;
   const dcol = Math.round(dc);
   const dfil = Math.round(df);

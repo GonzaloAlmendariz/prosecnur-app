@@ -8,7 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import { normalizarResultado } from "../modelo/normalizar";
 import type { Bloque } from "../modelo/tipos";
-import { nombreDePregunta, rotuloDeCifraDelMotor } from "./partes";
+import { TONOS_CATEGORICOS, nombreDePregunta, rotuloDeCifraDelMotor, tonoCategorico } from "./partes";
 
 const bloque = (aspecto: Bloque["aspecto"] = {}): Bloque => ({ id: "b1", tipo: "escala", posicion: { col: 0, fila: 0, ancho: 6, alto: 4 }, consulta: null, aspecto, interaccion: {} }) as Bloque;
 
@@ -76,5 +76,19 @@ describe("etiqueta del motor en las partes", () => {
     // Sin etiqueta, quien llama rotula como siempre.
     expect(rotuloDeCifraDelMotor({}, "frecuencia")).toBeNull();
     expect(rotuloDeCifraDelMotor(undefined, "frecuencia")).toBeNull();
+  });
+});
+
+describe("tonos de las opciones sin colores guardados", () => {
+  // Manual de estética del tablero: dona, segmentos y líneas sin lista toman la categórica del tablero en su orden y,
+  // pasadas seis, el gris residual; ningún celeste claro de la rampa de azules.
+  it("van de --pulso-tablero-cat-1 a -6 y después el residual", () => {
+    expect([0, 1, 2, 3, 4, 5, 6, 7, 11].map((i) => TONOS_CATEGORICOS[tonoCategorico(i)])).toEqual([
+      ...[1, 2, 3, 4, 5, 6].map((n) => `var(--pulso-tablero-cat-${n})`),
+      "var(--pulso-tablero-cat-residual)",
+      "var(--pulso-tablero-cat-residual)",
+      "var(--pulso-tablero-cat-residual)",
+    ]);
+    expect(TONOS_CATEGORICOS.join(" ")).not.toMatch(/celeste|mapa-viv-1/);
   });
 });

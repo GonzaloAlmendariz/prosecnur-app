@@ -16,11 +16,13 @@
  *
  * - escala: de lo negativo a lo positivo, lo negativo en naranja (nunca rojo), lo
  *   positivo en verde y, con un número impar de puntos, el del centro en gris;
- * - lista sin orden: dos opciones, azul oscuro y celeste; más de dos, la rampa de
- *   azules de la marca;
+ * - lista sin orden: la categórica del tablero (manual de estética del tablero, 2026-11-26;
+ *   `--pulso-tablero-cat-1` a `-6`) y, pasadas seis opciones, su gris residual. Decisión de
+ *   Gonzalo del 2026-11-27: la rampa de azules traía celestes que no se distinguían; sigue en
+ *   el catálogo como "Azules", y un color ya guardado se respeta;
  * - opción no sustantiva ("No sabe", "Sin información"): gris, fuera de la rampa.
  *
- * Los valores son los del estándar, que `tokens-datos.css` publica como `--pulso-std-*`.
+ * Los valores de la escala son los del estándar, que `tokens-datos.css` publica como `--pulso-std-*`.
  * Una escala de siete puntos suma en cada extremo un tono más oscuro de la misma hoja.
  *
  * Puro: sin React ni la app; el visor lo usa igual.
@@ -108,9 +110,26 @@ export const AZULES: readonly ColorDeDatos[] = [
   { token: "--pulso-mapa-viv-1", hex: "#b7c9ec", nombre: "Celeste claro" },
 ];
 
-export type TipoDePaleta = "azules" | "escala" | "secuencial" | "divergente" | "categorica";
+/**
+ * Categórica del tablero (`--pulso-tablero-cat-*`, manual de estética del tablero): azul de marca, ocre, verde azulado,
+ * violeta, mostaza y coral, en ese orden fijo, con su valor oscuro en el tema del tablero. Lo que pasa de seis va en el
+ * gris residual. Es la de partida de una lista sin orden.
+ */
+export const TABLERO: readonly ColorDeDatos[] = [
+  { token: "--pulso-tablero-cat-1", hex: "#081f5c", nombre: "Azul" },
+  { token: "--pulso-tablero-cat-2", hex: "#c8742b", nombre: "Ocre" },
+  { token: "--pulso-tablero-cat-3", hex: "#2a9d8f", nombre: "Verde azulado" },
+  { token: "--pulso-tablero-cat-4", hex: "#7b5ba6", nombre: "Violeta" },
+  { token: "--pulso-tablero-cat-5", hex: "#b0921a", nombre: "Mostaza" },
+  { token: "--pulso-tablero-cat-6", hex: "#be4b4b", nombre: "Coral" },
+];
+/** Gris de lo que pasa de seis en la categórica del tablero. */
+export const RESIDUAL_DEL_TABLERO: ColorDeDatos = { token: "--pulso-tablero-cat-residual", hex: "#a3a9b3", nombre: "Gris" };
+
+export type TipoDePaleta = "tablero" | "azules" | "escala" | "secuencial" | "divergente" | "categorica";
 
 export const PALETAS: Readonly<Record<TipoDePaleta, { nombre: string; uso: string; colores: readonly ColorDeDatos[] }>> = {
+  tablero: { nombre: "Tablero", uso: "Opciones sin orden", colores: TABLERO },
   azules: { nombre: "Azules", uso: "Opciones sin orden", colores: AZULES },
   escala: { nombre: "Escala", uso: "De lo negativo a lo positivo", colores: ESCALA },
   secuencial: { nombre: "Secuencial", uso: "Cantidades, de menos a más", colores: SECUENCIA },
@@ -119,10 +138,11 @@ export const PALETAS: Readonly<Record<TipoDePaleta, { nombre: string; uso: strin
 };
 
 /** En el orden en que se ofrecen: primero las dos de partida. */
-export const TIPOS_DE_PALETA: readonly TipoDePaleta[] = ["azules", "escala", "secuencial", "divergente", "categorica"];
+export const TIPOS_DE_PALETA: readonly TipoDePaleta[] = ["tablero", "escala", "azules", "secuencial", "divergente", "categorica"];
 
+// La del tablero va primero: un hex guardado que ya era de otra paleta (el azul marino) conserva el token que tenía.
 const CATALOGO = new Map<string, ColorDeDatos>(
-  [...SECUENCIA, ...DIVERGENTE, ...CATEGORICA, ...ESCALA, ...AZULES, RESIDUAL].map((c) => [c.hex, c]),
+  [...TABLERO, RESIDUAL_DEL_TABLERO, ...SECUENCIA, ...DIVERGENTE, ...CATEGORICA, ...ESCALA, ...AZULES, RESIDUAL].map((c) => [c.hex, c]),
 );
 
 /** El color del catálogo para un hex guardado (sin distinguir mayúsculas), o `null`. */
@@ -156,12 +176,13 @@ export function colorGuardado(hex: string | undefined): ColorDeDatos | null {
   return colorDelCatalogo(hex) ?? colorLibre(hex);
 }
 
-/** `k` colores de una paleta, repartidos de punta a punta (la categórica se repite en orden). */
+/** `k` colores de una paleta, repartidos de punta a punta (la categórica se repite en orden; la del tablero pasa al gris). */
 export function muestrasDePaleta(tipo: TipoDePaleta, k: number, invertida = false): ColorDeDatos[] {
   const base = PALETAS[tipo].colores;
   if (k <= 0) return [];
   let salida: ColorDeDatos[];
   if (tipo === "escala") salida = rampaDeEscala(k);
+  else if (tipo === "tablero") salida = Array.from({ length: k }, (_, i) => TABLERO[i] ?? RESIDUAL_DEL_TABLERO);
   else if (tipo === "azules") salida = k <= 2 ? DICOTOMICA.slice(0, k) : Array.from({ length: k }, (_, i) => AZULES[i % AZULES.length]);
   else if (tipo === "categorica") salida = Array.from({ length: k }, (_, i) => base[i % base.length]);
   else if (k === 1) salida = [base[base.length - 2]];
@@ -192,12 +213,12 @@ function rampaDeEscala(k: number): ColorDeDatos[] {
 const PUNTOS_DE_ESCALA = { minimo: 3, maximo: 7 } as const;
 
 /**
- * Paleta de partida de una lista: la escala si es una escala de 3 a 7 puntos, los azules si no. `puntos` son las
+ * Paleta de partida de una lista: la escala si es una escala de 3 a 7 puntos, la categórica del tablero si no. `puntos` son las
  * opciones que ocupan un punto de la rampa (sin las no sustantivas); sin el dato decide solo `esEscala`.
  */
 export function tipoDePartida(esEscala: boolean, puntos?: number): TipoDePaleta {
   const cabe = puntos === undefined || (puntos >= PUNTOS_DE_ESCALA.minimo && puntos <= PUNTOS_DE_ESCALA.maximo);
-  return esEscala && cabe ? "escala" : "azules";
+  return esEscala && cabe ? "escala" : "tablero";
 }
 
 /** Una opción de la lista para pintarla: su código y, si el motor lo dice, si queda fuera de la escala. */

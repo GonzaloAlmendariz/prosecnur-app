@@ -11,6 +11,9 @@ import {
   ESCALA,
   RESIDUAL,
   SECUENCIA,
+  RESIDUAL_DEL_TABLERO,
+  TABLERO,
+  TIPOS_DE_PALETA,
   coloresDeLista,
   listasDeLaFuente,
   listasDePreguntas,
@@ -24,6 +27,7 @@ import {
   sinColoresDeListas,
   sinColoresDeLista,
   tieneColoresPropios,
+  tipoDePartida,
 } from "./paletas";
 
 const HOJA = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../../../app/tokens-datos.css");
@@ -32,7 +36,7 @@ const opciones = ["1", "2", "3", "4", "5"].map((codigo) => ({ codigo }));
 describe("colores por lista", () => {
   it("el catálogo copia los valores de tokens-datos.css", () => {
     const css = readFileSync(HOJA, "utf8");
-    for (const c of [...SECUENCIA, ...DIVERGENTE, ...CATEGORICA, ...ESCALA, ...AZULES, ...DICOTOMICA, CENTRO, RESIDUAL]) {
+    for (const c of [...SECUENCIA, ...DIVERGENTE, ...CATEGORICA, ...ESCALA, ...AZULES, ...DICOTOMICA, ...TABLERO, RESIDUAL_DEL_TABLERO, CENTRO, RESIDUAL]) {
       const m = css.match(new RegExp(`${c.token}:\\s*(#[0-9a-fA-F]{6})`));
       expect(m?.[1]?.toLowerCase(), c.token).toBe(c.hex);
     }
@@ -62,17 +66,27 @@ describe("colores por lista", () => {
     ]);
   });
 
-  it("la paleta de partida de una lista sin orden es azul marino y celeste con dos opciones y la rampa de azules con más", () => {
+  // Manual de estética del tablero (2026-11-26) y decisión de Gonzalo del 27: una lista sin orden sin colores guardados
+  // parte de la categórica del tablero, sin celestes. Azules sigue en el catálogo y un color guardado se respeta.
+  it("la paleta de partida de una lista sin orden es la categórica del tablero, y pasadas seis opciones el residual", () => {
     const tokens = (k: number) => Object.values(coloresDeLista({}, "sexo", opciones.slice(0, k), false)).map((c) => c.token);
-    expect(tokens(2)).toEqual(["--pulso-sig-capsula-texto", "--pulso-std-celeste"]);
-    expect(tokens(5)).toEqual(["--pulso-sig-capsula-texto", "--pulso-std-azul-2", "--pulso-sig-trama", "--pulso-std-azul-4", "--pulso-std-residual"]);
-    expect(new Set(muestrasDePaleta("azules", 8).map((c) => c.hex)).size, "ocho opciones, ocho tonos").toBe(8);
+    expect(tokens(2)).toEqual(["--pulso-tablero-cat-1", "--pulso-tablero-cat-2"]);
+    expect(tokens(5)).toEqual([1, 2, 3, 4, 5].map((n) => `--pulso-tablero-cat-${n}`));
+    const ocho = Array.from({ length: 8 }, (_, i) => ({ codigo: String(i + 1) }));
+    expect(Object.values(coloresDeLista({}, "razon", ocho, false)).map((c) => c.token)).toEqual([
+      ...[1, 2, 3, 4, 5, 6].map((n) => `--pulso-tablero-cat-${n}`), "--pulso-tablero-cat-residual", "--pulso-tablero-cat-residual",
+    ]);
+    expect(tipoDePartida(false)).toBe("tablero");
+    expect(TIPOS_DE_PALETA, "Azules sigue elegible").toContain("azules");
+    expect(TABLERO.map((c) => c.token)).not.toContain("--pulso-std-celeste");
+    // Un color guardado se respeta: el celeste guardado sigue siendo celeste.
+    expect(coloresDeLista({ sexo: { "2": "#9dc3e6" } }, "sexo", opciones.slice(0, 2), false)["2"].token).toBe("--pulso-std-celeste");
   });
 
   it("una escala de más de siete puntos o de dos se pinta como una lista sin orden", () => {
     const k = (n: number) => Array.from({ length: n }, (_, i) => ({ codigo: String(i + 1) }));
-    expect(Object.values(coloresDeLista({}, "larga", k(9), true))[0]).toEqual(AZULES[0]);
-    expect(Object.values(coloresDeLista({}, "corta", k(2), true)).map((c) => c.token)).toEqual(DICOTOMICA.map((c) => c.token));
+    expect(Object.values(coloresDeLista({}, "larga", k(9), true))[0]).toEqual(TABLERO[0]);
+    expect(Object.values(coloresDeLista({}, "corta", k(2), true)).map((c) => c.token)).toEqual(TABLERO.slice(0, 2).map((c) => c.token));
     expect(Object.values(coloresDeLista({}, "siete", k(7), true))[3]).toEqual(CENTRO);
   });
 
@@ -98,7 +112,7 @@ describe("colores por lista", () => {
     expect(conColorDeOpcion(libre, "sexo", "1", "rojo")).toBe(libre);
     const roto = { sexo: { "1": "rojo" } };
     expect(tieneColoresPropios(roto, "sexo")).toBe(false);
-    expect(coloresDeLista(roto, "sexo", opciones.slice(0, 2), false)["1"]).toEqual(DICOTOMICA[0]);
+    expect(coloresDeLista(roto, "sexo", opciones.slice(0, 2), false)["1"]).toEqual(TABLERO[0]);
     expect(tieneColoresPropios({ sexo: { "1": "#123456" } }, "sexo")).toBe(true);
   });
 

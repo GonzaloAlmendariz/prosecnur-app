@@ -97,6 +97,6 @@ describe("el estilo fuera del inspector", () => {
     expect(texto.tipos.map((e) => e.nombre).slice(0, 2)).toEqual(["Texto", "Título de sección"]);
     expect(gruposDeBloques(false, () => true, "seccion").flatMap((g) => g.tipos)).toEqual([ENTRADA_DE_SECCION]);
     const b = bloqueDeSeccion(tableroVacio());
-    expect(b).toMatchObject({ tipo: "texto", consulta: null, posicion: { ancho: 12, alto: 2 }, aspecto: { estilo: "seccion" } });
+    expect(b).toMatchObject({ tipo: "texto", consulta: null, posicion: { ancho: 12, alto: 1 }, aspecto: { estilo: "seccion" } });
   });
 });

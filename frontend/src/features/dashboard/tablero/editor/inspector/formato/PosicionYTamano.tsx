@@ -6,7 +6,7 @@
 
 import { PulsoFieldRow } from "../../../../../../components/PulsoField";
 import { Ruler } from "../../../../../../vendor/lucide-react";
-import { CAPACIDAD, tamanoMinimo } from "../../../modelo/capacidadDeTipos";
+import { CAPACIDAD, tamanoMinimoDelBloque } from "../../../modelo/capacidadDeTipos";
 import type { Bloque } from "../../../modelo/tipos";
 import { ponerPosicion } from "../accionesInspector";
 import { CampoDeNumero } from "../CampoDeNumero";
@@ -17,11 +17,11 @@ export const AJUSTES_DE_POSICION = ["Posición y tamaño", "Columna", "Fila", "A
 
 export function PosicionYTamano({ bloque }: { bloque: Bloque }) {
   const p = bloque.posicion;
-  const minimo = tamanoMinimo(bloque.tipo);
+  const minimo = tamanoMinimoDelBloque(bloque);
   // Un bloque guardado bajo el mínimo de su tipo lo dice con la frase de la tabla.
   const bajoElMinimo = p.ancho < minimo.ancho || p.alto < minimo.alto;
   const pedir = (pedido: Parameters<typeof posicionPedida>[2]) => {
-    const siguiente = posicionPedida(bloque.tipo, p, pedido);
+    const siguiente = posicionPedida(bloque.tipo, p, pedido, bloque.aspecto);
     if (siguiente.col !== p.col || siguiente.fila !== p.fila || siguiente.ancho !== p.ancho || siguiente.alto !== p.alto) ponerPosicion(bloque, siguiente);
   };
   return (

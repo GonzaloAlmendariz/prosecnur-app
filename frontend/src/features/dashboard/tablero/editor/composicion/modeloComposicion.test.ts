@@ -99,8 +99,8 @@ describe("acciones de la señal", () => {
     const accion = composicionDePagina(p, ctx(p)).acciones.find((a) => a.clase === "seccion")!;
     const q = aplicarAccion(tablero(p), "p1", accion).paginas[0];
     const nuevo = q.bloques.find((b) => !["a", "b", "c"].includes(b.id))!;
-    expect(nuevo).toMatchObject({ tipo: "texto", posicion: { col: 0, fila: 0, ancho: 12, alto: 2 }, aspecto: { estilo: "seccion", titulo: "Perfil" } });
-    for (const b of TRES) expect(q.bloques.find((x) => x.id === b.id)!.posicion).toEqual({ ...b.posicion, fila: b.posicion.fila + 2 });
+    expect(nuevo).toMatchObject({ tipo: "texto", posicion: { col: 0, fila: 0, ancho: 12, alto: 1 }, aspecto: { estilo: "seccion", titulo: "Perfil" } });
+    for (const b of TRES) expect(q.bloques.find((x) => x.id === b.id)!.posicion).toEqual({ ...b.posicion, fila: b.posicion.fila + 1 });
     expect(composicionDePagina(q, ctx(q)).plana).toBe(false);
   });
 

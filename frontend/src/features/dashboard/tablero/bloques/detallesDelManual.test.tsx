@@ -4,7 +4,7 @@
  * 1. la cifra de una barra va pegada a su extremo, no en una columna a la derecha (sección 9);
  * 2. "Otros", "No sabe" y "No responde" van al final y en el gris residual (sección 3, regla 6);
  * 3. la cifra destacada lleva la unidad más chica al lado ("54.0 %", "21.7 años"; ajuste 8);
- * 4. el título de sección lleva 36 px de aire encima, no los 60 que dejaba apoyado abajo en su celda (secciones 7 y 11).
+ * 4. el título de sección se apoya al pie de su celda de una fila, con el filete a 16 px de los bloques que encabeza.
  * La alineación a la izquierda de la cifra la vigila `cifraCentrada.test.ts`.
  */
 import { readFileSync } from "node:fs";
@@ -118,13 +118,16 @@ describe("3. unidad más chica al lado de la cifra", () => {
   });
 });
 
-describe("4. aire sobre el título de sección", () => {
-  it("el encabezado lleva 24 px dentro de su celda (36 con el espacio entre filas) y mide lo suyo, sin apoyarse abajo", () => {
+describe("4. aire bajo el título de sección", () => {
+  // Decisión del 2026-11-27: el título y su filete van al pie de la celda, que mide una fila; el aire libre queda arriba
+  // y bajo el filete quedan 16 px (4 dentro de la celda y 12 entre filas), no los 40 que dejaba el título arriba en dos filas.
+  it("el encabezado se apoya al pie de su celda, sin aire propio encima", () => {
     const seccion = reglasCon(":where(.tb-celda, .tablero-celda-contenido) > .tb-bloque.tb-seccion");
-    expect(seccion).toMatch(/--tb-aire-sobre-seccion:\s*24px/);
-    expect(seccion).toMatch(/padding-block:\s*var\(--tb-aire-sobre-seccion\) 10px/);
-    expect(seccion).toMatch(/align-self:\s*flex-start/);
-    expect(readFileSync(path.join(aqui, "estilos.css"), "utf8")).not.toMatch(/align-content:\s*flex-end/);
+    expect(seccion).toMatch(/align-self:\s*flex-end/);
+    // 16 px del filete a la tarjeta: 4 px dentro de la celda y 12 entre filas.
+    expect(seccion).toMatch(/margin-bottom:\s*4px/);
+    expect(seccion).toMatch(/padding-block:\s*0 8px/);
+    expect(seccion).not.toMatch(/--tb-aire-sobre-seccion/);
     // La hoja se carga en el editor y en el visor publicado.
     expect(readFileSync(path.join(aqui, "../TableroModulo.tsx"), "utf8")).toContain('import "./bloques/manual.css";');
     expect(readFileSync(path.join(aqui, "../../../../visor-tablero/main.tsx"), "utf8")).toContain('import "../features/dashboard/tablero/bloques/manual.css";');

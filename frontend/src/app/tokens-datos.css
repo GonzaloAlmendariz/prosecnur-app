@@ -165,7 +165,7 @@
   --pulso-tablero-cat-4: #8f7ad6;
   --pulso-tablero-cat-5: #a69433;
   --pulso-tablero-cat-6: #d8627c;
-  --pulso-tablero-cat-residual: #5e6672;
+  --pulso-tablero-cat-residual: #646c78; /* 3 a 1 sobre la tarjeta oscura: el #5e6672 del manual daba 2.8 y un tramo de dona es un dato */
   --pulso-tablero-seq-1: #4a6396;
   --pulso-tablero-seq-2: #6584bc;
   --pulso-tablero-seq-3: #86a4da;

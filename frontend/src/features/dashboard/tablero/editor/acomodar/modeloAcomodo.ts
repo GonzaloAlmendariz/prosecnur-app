@@ -9,7 +9,7 @@
  */
 
 import { formatoConteoDe } from "../../../../../lib/formatoNumero";
-import { CAPACIDAD_DE_RESUMENES, tamanoMinimo, type Celda } from "../../modelo/capacidadDeTipos";
+import { CAPACIDAD_DE_RESUMENES, tamanoMinimoDelBloque, type Celda } from "../../modelo/capacidadDeTipos";
 import { resumenDe } from "../../modelo/catalogo";
 import { posicionesIguales } from "../../modelo/operaciones";
 import { empacar, filasOcupadas } from "../../modelo/rejilla";
@@ -17,10 +17,10 @@ import type { Bloque } from "../../modelo/tipos";
 
 export type Acomodo = { bloques: Bloque[]; filasAntes: number; filasDespues: number };
 
-/** El tamaño mínimo del bloque en la rejilla: el de su gráfico de resumen si lo es, si no el de su tipo. */
+/** El tamaño mínimo del bloque en la rejilla: el de su gráfico de resumen si lo es, si no el de su tipo (un título de sección, una fila). */
 export function minimoDelBloque(b: Bloque): Celda {
   const resumen = resumenDe(b);
-  if (!resumen) return tamanoMinimo(b.tipo);
+  if (!resumen) return tamanoMinimoDelBloque(b);
   const c = CAPACIDAD_DE_RESUMENES[resumen];
   return { ancho: c.minAncho, alto: c.minAlto };
 }

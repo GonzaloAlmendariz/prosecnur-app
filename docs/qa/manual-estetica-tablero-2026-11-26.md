@@ -106,7 +106,7 @@ Seis tonos en orden fijo. Salen de colores que el recetario ya usa (públicos y 
 | 4 | Violeta | #7B5BA6 | #8F7AD6 | #CDC1DD | #504875 |
 | 5 | Mostaza | #B0921A | #A69433 | #E1D6A8 | #5A542C |
 | 6 | Coral | #BE4B4B | #D8627C | #E6BBBB | #713E4D |
-| Residual | Gris | #A3A9B3 | #5E6672 | | |
+| Residual | Gris | #A3A9B3 | #646C78 (era #5E6672, 2.8 a 1 sobre la tarjeta oscura; el 2026-11-27 pasó a 3.1 porque un tramo de dona lo usa) | | |
 
 Resultado del validador del skill `dataviz` (`validate_palette.js`):
 
