@@ -161,7 +161,15 @@
   white-space: nowrap;
 }
 
+/* El nombre se parte en hasta dos líneas en lugar de recortarse; todas las pestañas toman el alto de la más alta. */
 .tb-env-pestana {
+  height: auto;
+  min-height: 40px;
+  max-width: 18ch;
+  padding: 4px 2px;
+  line-height: 1.25;
+  text-align: left;
+  white-space: normal;
   border: 0;
   border-radius: 0;
   background: none;
@@ -221,9 +229,11 @@
 }
 
 .tb-env-pestana-nombre {
+  display: -webkit-box;
   min-width: 0;
   overflow: hidden;
-  text-overflow: ellipsis;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
 }
 
 .tb-env-pestana-nombre.es-recortado::after {
@@ -524,6 +534,11 @@
   .tb-env-pestana,
   .tb-env-pagina-sola {
     height: 36px;
+  }
+
+  .tb-env-pestana {
+    height: auto;
+    min-height: 36px;
   }
 }
 

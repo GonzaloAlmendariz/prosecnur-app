@@ -8,6 +8,9 @@
 
 export const LARGO_PESTANA = 26;
 
+/** Lo que cabe en una pestaña del lector, que parte su nombre en dos líneas (`PestanasDelTablero`). */
+export const LARGO_PESTANA_DOS_LINEAS = 48;
+
 export function recortarPorPalabra(nombre: string, max: number = LARGO_PESTANA): { texto: string; recortado: boolean } {
   const limpio = nombre.trim().replace(/\s+/g, " ");
   if (limpio.length <= max) return { texto: limpio, recortado: false };

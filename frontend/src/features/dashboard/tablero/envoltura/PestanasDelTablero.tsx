@@ -14,7 +14,7 @@ import { useLayoutEffect, useRef, useState, type CSSProperties, type KeyboardEve
 import type { Pagina } from "../modelo/tipos";
 import { useExtremoDePestanas } from "./ExtremoDePestanas";
 import { destinoDeTecla } from "./recorridos";
-import { recortarPorPalabra } from "./recortarNombre";
+import { LARGO_PESTANA_DOS_LINEAS, recortarPorPalabra } from "./recortarNombre";
 import { TodasLasPestanas } from "./TodasLasPestanas";
 import { useActivaALaVista, useDesborde } from "./useFilaDePestanas";
 import "./envoltura.css";
@@ -106,7 +106,6 @@ function Pestanas({ paginas, activa, alElegir, idDePestana, idDelPanel, nombreSo
             tabIndex={esActiva ? 0 : -1}
             className={`tb-env-pestana${esActiva ? " is-activa" : ""}`}
             onClick={() => alElegir(p.id)}
-            title={nombre(p)}
             aria-label={nombre(p)}
             data-gliding-opt-out="Pestaña de página del lector; ver su lista."
           >
@@ -127,8 +126,11 @@ function Pestanas({ paginas, activa, alElegir, idDePestana, idDelPanel, nombreSo
   );
 }
 
-/** Nombre recortado por palabra; el marcador de recorte lo pone el CSS y el nombre entero va en el botón. */
+/**
+ * Nombre en hasta dos líneas, recortado por palabra solo si no cabe en ellas; el marcador de recorte lo pone el CSS y el
+ * nombre entero va en el nombre accesible del botón. Sin `title`: el globo del sistema tapaba la pestaña de al lado.
+ */
 function PestanaRecortada({ nombre }: { nombre: string }) {
-  const { texto, recortado } = recortarPorPalabra(nombre);
+  const { texto, recortado } = recortarPorPalabra(nombre, LARGO_PESTANA_DOS_LINEAS);
   return <span className={`tb-env-pestana-nombre${recortado ? " es-recortado" : ""}`}>{texto}</span>;
 }

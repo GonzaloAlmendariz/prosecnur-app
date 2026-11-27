@@ -2,7 +2,8 @@ import type { ReactNode } from "react";
 import { formatoConteoDe } from "../../../../lib/formatoNumero";
 import type { FiltroActivo } from "../modelo/contratoVista";
 import type { FuenteDelTablero, Tablero } from "../modelo/tipos";
-import { BarraFiltros, type FiltroDeLaBarra } from "../vista/BarraFiltros";
+import type { FiltroDeLaBarra } from "../vista/BarraFiltros";
+import { PanelFiltros } from "../vista/PanelFiltros";
 import { baseDeLaFuente, baseDelFiltro, fuenteDeBase, rotuloPropioDelFiltro } from "../modelo/bases";
 import { enLaBase } from "./publicado/nombreDeLaBase";
 
@@ -68,17 +69,15 @@ export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado, comp
   // Sin filtros declarados no hay barra: el lector no lee una nota de autor.
   if (!tablero.cortes.variables.length) return resaltado ? <div className="tb-env-filtros">{resaltado}</div> : null;
   return (
-    <div className="tb-env-filtros">
-      <BarraFiltros
-        filtros={filtrosDeLaBarra(tablero, fuente)}
-        activo={filtro}
-        cruzarDos={tablero.cortes.cruzar_dos}
-        alCambiar={onFiltro}
-        minimo={tablero.minimo_casos.suprimir}
-        proteccion={tablero.proteccion}
-        resaltado={resaltado}
-        comparar={comparar}
-      />
-    </div>
+    <PanelFiltros
+      filtros={filtrosDeLaBarra(tablero, fuente)}
+      activo={filtro}
+      cruzarDos={tablero.cortes.cruzar_dos}
+      alCambiar={onFiltro}
+      minimo={tablero.minimo_casos.suprimir}
+      proteccion={tablero.proteccion}
+      resaltado={resaltado}
+      comparar={comparar}
+    />
   );
 }

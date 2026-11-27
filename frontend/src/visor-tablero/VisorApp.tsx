@@ -21,7 +21,8 @@ import type { OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useC
 import { baseDePagina, basePredeterminada, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
-import { BarraFiltros, type FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
+import type { FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
+import { PanelFiltros } from "../features/dashboard/tablero/vista/PanelFiltros";
 import { PaginaRender, paginaLista, useCargasDeOrigen } from "../features/dashboard/tablero/vista/PaginaRender";
 import { etiquetasDeCategorias } from "../features/dashboard/tablero/modelo/contratoVista";
 import {
@@ -476,18 +477,16 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
             nombreSolo={titulo !== ""}
             extremo={<EntradaDeRecorridos recorridos={tablero.recorridos} alAbrir={abrirRecorrido} />}
           />
-          <div className="tb-env-filtros">
-            <BarraFiltros
-              filtros={barra}
-              activo={filtro}
-              cruzarDos={tablero.cortes.cruzar_dos}
-              alCambiar={setFiltro}
-              proteccion={tablero.proteccion}
-              minimo={tablero.minimo_casos.suprimir}
-              resaltado={ficha}
-              comparar={<CompararPor preguntas={cmp.preguntas} elegida={cmp.elegida} filtro={filtro} alElegir={setComparar} apagado={cmp.apagado} />}
-            />
-          </div>
+          <PanelFiltros
+            filtros={barra}
+            activo={filtro}
+            cruzarDos={tablero.cortes.cruzar_dos}
+            alCambiar={setFiltro}
+            proteccion={tablero.proteccion}
+            minimo={tablero.minimo_casos.suprimir}
+            resaltado={ficha}
+            comparar={<CompararPor preguntas={cmp.preguntas} elegida={cmp.elegida} filtro={filtro} alElegir={setComparar} apagado={cmp.apagado} />}
+          />
           <main
             id={ID_PANEL_DEL_VISOR}
             className="visor-pagina"

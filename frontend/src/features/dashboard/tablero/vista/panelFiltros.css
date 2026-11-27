@@ -1,0 +1,235 @@
+/*
+ * Panel lateral de filtros del lector (PanelFiltros.tsx): Vista previa de la app y tablero publicado.
+ *
+ * El contenedor ocupa el lugar de la antigua barra (bajo las pestañas), mide 0 de alto y es sticky dentro del tablero:
+ * la franja y el panel quedan quietos mientras la página se desplaza, sin crear otro dueño del scroll. La página que le
+ * sigue se aparta el ancho de la franja; el panel abierto va encima de los gráficos y no la empuja.
+ *
+ * Solo tokens de app/tokens.css: el tablero publicado no carga theme.css. Los `--tb-*` llegan del tablero (visor) o
+ * caen al token de la casa (Vista previa).
+ */
+
+.tb-panel-filtros {
+  --tb-panel-borde: 16px;
+  --tb-panel-riel: 72px;
+  --tb-panel-hueco: 16px;
+  position: sticky;
+  top: 16px;
+  z-index: 20;
+  height: 0;
+  margin: 0;
+  color: var(--tb-texto, var(--pulso-text));
+}
+
+/* La rejilla de tarjetas cede a la izquierda el borde, la franja y el hueco (16 + 72 + 16 px): la franja nunca se encima
+   sobre una tarjeta. Las variables no llegan a un hermano, por eso va en cifras; `panelFiltrosMargen.contract.test.ts`
+   comprueba que la suma cuadre y que borde y hueco no bajen de 16 px. */
+.tb-panel-filtros:not([data-sin-riel]) ~ :is(.tablero-diseno-lienzo, .visor-pagina) {
+  margin-left: 104px;
+}
+
+/* --- Franja cerrada ----------------------------------------------------------------- */
+
+/* Una pieza del sistema de las tarjetas: superficie, radio de tarjeta y sombra baja; su tope es el de la primera fila. */
+.tb-panel-filtros-riel {
+  position: absolute;
+  top: 0;
+  left: var(--tb-panel-borde);
+  width: var(--tb-panel-riel);
+}
+
+.tb-panel-filtros-disparador {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  width: 100%;
+  padding: 14px 8px 16px;
+  box-sizing: border-box;
+  border: 1px solid transparent;
+  border-radius: var(--tb-radio, 18px);
+  background: var(--tb-superficie, var(--pulso-surface));
+  box-shadow: var(--pulso-shadow-low);
+  font: inherit;
+  color: var(--tb-texto-tenue, var(--pulso-text-faint));
+  cursor: pointer;
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+.tb-panel-filtros-disparador:hover { border-color: var(--tb-borde, var(--pulso-border)); }
+.tb-panel-filtros-disparador:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
+.tb-panel-filtros-disparador > svg { flex: none; color: var(--tb-texto-suave, var(--pulso-text-soft)); }
+
+/* Embudo, "Filtros" y los filtros activos en la misma tipografía, en gris escalonado: el rótulo tenue y lo elegido fuerte. */
+.tb-panel-filtros-nombre,
+.tb-panel-filtros-activo {
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.3;
+  text-align: center;
+}
+.tb-panel-filtros-nombre { font-weight: var(--pulso-weight-medium); color: var(--tb-texto-suave, var(--pulso-text-soft)); }
+
+.tb-panel-filtros-activos {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 6px;
+  width: 100%;
+  padding-top: 6px;
+}
+
+/* Cada filtro activo: su opción elegida, en hasta tres líneas. */
+.tb-panel-filtros-activo {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+  overflow: hidden;
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--tb-texto, var(--pulso-text));
+  overflow-wrap: anywhere;
+}
+
+/* --- Panel abierto ------------------------------------------------------------------ */
+
+/* Mismo borde y mismo tope que la franja; la cubre y se despliega encima de los gráficos. */
+.tb-panel-filtros-hoja {
+  position: absolute;
+  top: 0;
+  left: var(--tb-panel-borde);
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  width: min(340px, calc(100vw - 40px));
+  max-height: var(--tb-panel-alto, 70vh);
+  padding: 16px 16px 18px;
+  box-sizing: border-box;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  border: 1px solid var(--tb-borde, var(--pulso-border));
+  border-radius: var(--tb-radio, 18px);
+  background: var(--tb-superficie, var(--pulso-surface));
+  box-shadow: var(--pulso-shadow-popover);
+  opacity: 0;
+  transform: translateX(-12px) scale(0.98);
+  transform-origin: top left;
+  visibility: hidden;
+  transition:
+    opacity var(--motion-dur-fast) var(--motion-ease-out),
+    transform var(--motion-dur-fast) var(--motion-ease-out),
+    visibility 0s linear var(--motion-dur-fast);
+}
+.tb-panel-filtros[data-abierto] .tb-panel-filtros-hoja {
+  opacity: 1;
+  transform: none;
+  visibility: visible;
+  transition:
+    opacity var(--motion-dur-panel) var(--motion-ease-out),
+    transform var(--motion-dur-panel) var(--motion-ease-out),
+    visibility 0s linear 0s;
+}
+
+.tb-panel-filtros-cab {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-left: 4px;
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+.tb-panel-filtros-cab > svg { color: var(--tb-texto-suave, var(--pulso-text-soft)); }
+.tb-panel-filtros-cab > span { flex: 1 1 auto; }
+.tb-panel-filtros-cerrar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  box-shadow: none;
+  color: var(--tb-texto-suave, var(--pulso-text-soft));
+  cursor: pointer;
+}
+.tb-panel-filtros-cerrar:hover { background: var(--tb-hover, var(--pulso-surface-2)); color: var(--tb-texto, var(--pulso-text)); }
+.tb-panel-filtros-cerrar:focus-visible { outline: var(--mov-foco); outline-offset: -2px; }
+
+/* Los filtros, uno debajo de otro: el rótulo y debajo sus opciones en lista. Sin la base de la barra de arriba. */
+.tb-panel-filtros .tb-panel-filtros-cuerpo {
+  position: static;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+.tb-panel-filtros .tb-panel-filtros-cuerpo .tb-filtro { gap: 4px; }
+.tb-panel-filtros .tb-panel-filtros-cuerpo .tb-filtro-rot {
+  min-height: 0;
+  padding: 0 4px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  color: var(--tb-texto-tenue, var(--pulso-text-faint));
+  white-space: normal;
+}
+.tb-panel-filtros .tb-panel-filtros-cuerpo .tb-filtros-comparar { padding-top: 16px; }
+
+/* Opciones en lista: una fila por opción, la elegida en el tono suave del acento. Sin pista ni filete alrededor. */
+.tb-panel-filtros .tb-panel-filtros-cuerpo .tb-opciones {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 2px;
+  width: 100%;
+  max-width: none;
+  padding: 0;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+}
+.tb-panel-filtros .tb-panel-filtros-cuerpo .tb-op-celda { grid-template-columns: 1fr; opacity: 1; }
+.tb-panel-filtros .tb-panel-filtros-cuerpo .tb-opcion {
+  width: 100%;
+  min-height: 34px;
+  line-height: 34px;
+  border-radius: 8px;
+  font-weight: var(--pulso-weight-medium);
+  white-space: normal;
+}
+.tb-panel-filtros .tb-panel-filtros-cuerpo .tb-opcion > span { display: block; padding: 0 10px; line-height: 1.3; padding-block: 8px; transform: none; }
+.tb-panel-filtros .tb-panel-filtros-cuerpo .tb-opcion:hover:not(:disabled) { background: var(--tb-hover, var(--pulso-surface-2)); }
+.tb-panel-filtros .tb-panel-filtros-cuerpo .tb-opcion.is-activo {
+  background: var(--tb-acento-suave, var(--pulso-surface-2));
+  box-shadow: none;
+  color: var(--tb-acento, var(--pulso-text));
+  font-weight: var(--pulso-weight-semibold);
+}
+/* "Comparar por" apagado del publicado ("Solo sin filtros"): se lee como aviso, no como opción elegida. */
+.tb-panel-filtros .tb-panel-filtros-cuerpo .tb-comparar-por.is-apagado .tb-opcion {
+  background: transparent;
+  color: var(--tb-texto-tenue, var(--pulso-text-faint));
+  font-weight: var(--pulso-weight-medium);
+  cursor: not-allowed;
+}
+.tb-panel-filtros-quitar { align-self: flex-start; margin-left: 0; padding-left: 8px; }
+
+/* La ficha de lo fijado con un clic flota a la derecha de la franja. */
+.tb-panel-filtros-resaltado {
+  position: absolute;
+  top: 0;
+  left: calc(var(--tb-panel-borde) + var(--tb-panel-riel) + var(--tb-panel-hueco));
+  max-width: min(560px, calc(100% - 104px));
+  padding: 6px 10px;
+  border: 1px solid var(--tb-borde, var(--pulso-border));
+  border-radius: 12px;
+  background: var(--tb-superficie, var(--pulso-surface));
+  box-shadow: var(--pulso-shadow-low);
+}
+.tb-panel-filtros[data-sin-riel] .tb-panel-filtros-resaltado { left: auto; right: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tb-panel-filtros-hoja,
+  .tb-panel-filtros[data-abierto] .tb-panel-filtros-hoja,
+  .tb-panel-filtros-disparador { transition: none; }
+}

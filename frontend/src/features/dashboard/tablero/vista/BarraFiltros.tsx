@@ -118,7 +118,7 @@ export function rotulosDeLaBarra(filtros: readonly FiltroDeLaBarra[]): Map<strin
   return out;
 }
 
-type ControlProps = {
+export type ControlProps = {
   filtro: FiltroDeLaBarra;
   minimo: number;
   rotulo: { corto: string; completo: string | null };
@@ -127,7 +127,7 @@ type ControlProps = {
   elegir: (codigo: string | null) => void;
 };
 
-const CAUSA_TOPE = "Hasta dos filtros a la vez";
+export const CAUSA_TOPE = "Hasta dos filtros a la vez";
 
 /** Causa de una categoría que no se puede elegir. */
 export function causaNoElegible(minimo: number): string {
@@ -151,7 +151,7 @@ function RotuloDelFiltro({ rotulo, id }: { rotulo: { corto: string; completo: st
  * (`segmentado`, `fichas` o `desplegable`) queda en `data-forma`: reducida, todas se ven igual, con la opción elegida;
  * ampliada, todas muestran sus opciones a la vista.
  */
-function ControlDelFiltro({ filtro, rotulo, minimo, elegido, bloqueado, elegir }: ControlProps) {
+export function ControlDelFiltro({ filtro, rotulo, minimo, elegido, bloqueado, elegir }: ControlProps) {
   const idRotulo = useId();
   const opciones: OpcionPlegable[] = [
     { valor: "", etiqueta: "Todos" },
