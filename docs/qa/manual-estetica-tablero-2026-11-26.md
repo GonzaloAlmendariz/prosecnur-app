@@ -44,7 +44,7 @@ Gonzalo los pidió al ver la primera aplicación, con una referencia de tablero 
 | Escala de las barras al valor mayor del bloque | Ya era la regla de la casa | `bloques/Barras.tsx` |
 | Color por bloque, seis muestras en Formato | Aplicado en barras, múltiple, ranking, áreas ordenadas y cifra | `modelo/estiloDeBloque.ts`, `bloques/estilos.css` |
 | Separador de sección de 18 px con su línea de apoyo al lado | Aplicado | `bloques/TituloDeSeccion.tsx`, `bloques/estilos.css` |
-| Jerarquía 26, 18 y 14 px | Aplicado | `envoltura/envoltura.css`, `bloques/bloques.css` |
+| Jerarquía 26, 18 y 16 px (el título de bloque subió de 14 a 16 el 2026-11-27) | Aplicado | `envoltura/envoltura.css`, `bloques/bloques.css` |
 | Fondo liso en Vista previa y publicado | Aplicado dentro del contenedor del tablero y en los márgenes de la app mientras el tablero está abierto | `lector/publicado/tema.css` |
 | Cifra destacada: tope de 56 px y peso 700 | Aplicado | `bloques/estilos.css` |
 | Cifra al extremo de la barra | Pendiente: la cifra sigue en su columna a la derecha. Pide cambiar la fila de `Barras.tsx` y la medida de `BarrasEnLaCelda.ts` | |
@@ -154,7 +154,7 @@ Escala de acuerdo (#F4B183, #FFD965, #D9D9D9, #ADD493, #70AD47 y "Sin informaci�
 No va. La barra sale de una línea de base a la izquierda (1 px, `--tb-borde-fuerte`) y termina donde termina el dato. La pista es tinta que no es dato (TUF), pinta toda la tarjeta de azul claro y hace que barras cortas y largas pesen lo mismo. Las tres referencias de Gonzalo usan barras sin pista.
 
 - Grosor: 16 px, tope 20 px. Separación entre barras menor que el grosor (GAF-G).
-- Extremo del dato redondeado 3 px; extremo de la base, recto (DV).
+- Extremo del dato redondeado 4 px; extremo de la base, recto (DV). El radio horizontal se divide por la escala del relleno para que el `scaleX` no lo aplaste.
 - Escala: desde cero siempre (GAF-G; URB). El largo máximo corresponde al valor mayor del bloque.
 - Rótulo de categoría a la izquierda, alineado a la izquierda, en horizontal (GAF-G). En una tarjeta de menos de 340 px el rótulo pasa encima de su barra para que la barra conserve el ancho.
 - Excepción: un medidor de avance contra una meta sí lleva pista, porque la pista es la meta. Va en gris neutro (`--tb-borde`), no en azul.
@@ -180,7 +180,7 @@ La misma sans del sistema que usa la app; el recetario usa Arial en PPT y Word y
 | Título del tablero | 26 px, 700 | texto | 21 px |
 | Subtítulo del tablero | 14 px, 400 | texto suave | 13 px |
 | Sección | 18 px, 600, con su línea de apoyo en la misma línea a 13 px tenue | texto | 21 px, 700 |
-| Título de bloque | 14 px, 600 | texto | 13 px, 700 |
+| Título de bloque | 16 px, 600 | texto | 13 px, 700 |
 | Cifra clave | 34 px, 700, con su unidad a 15 px, 500 | texto | 28 px, 800 |
 | Cifra destacada | 56 px, 700 | texto | variable |
 | Rótulo de cifra | 12.5 px, 400, encima de la cifra | texto suave | debajo, centrado |

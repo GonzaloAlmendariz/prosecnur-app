@@ -87,3 +87,31 @@ export function conColor(aspecto: ObjetoLibre, color: ColorDeBloque): ObjetoLibr
   else siguiente.color = color;
   return siguiente;
 }
+
+// --- Cifra principal --------------------------------------------------------------
+
+/**
+ * Cifra principal (`aspecto.cifra_principal`, pedido de Gonzalo del 2026-11-27 sobre sus referencias de tableros): bajo
+ * el título de un gráfico de una pregunta va en grande la opción más frecuente, con su rótulo en gris, y el gráfico queda
+ * debajo. Se enciende por bloque en Formato. Los bloques nuevos de estos tipos nacen con ella; los guardados sin la clave
+ * no la muestran, así que un tablero ya armado no cambia al abrirse.
+ */
+export const TIPOS_CON_CIFRA_PRINCIPAL: ReadonlySet<TipoBloque> = new Set<TipoBloque>(["barras", "multiple", "ranking", "dona"]);
+
+/** ¿El bloque muestra la cifra principal? Solo en los tipos que la admiten y con la clave encendida. */
+export function conCifraPrincipalActiva(bloque: Pick<Bloque, "tipo" | "aspecto">): boolean {
+  return TIPOS_CON_CIFRA_PRINCIPAL.has(bloque.tipo) && bloque.aspecto.cifra_principal === true;
+}
+
+/** El aspecto con la cifra principal encendida o apagada; apagada quita la clave. */
+export function conCifraPrincipal(aspecto: ObjetoLibre, si: boolean): ObjetoLibre {
+  const siguiente = { ...aspecto };
+  if (si) siguiente.cifra_principal = true;
+  else delete siguiente.cifra_principal;
+  return siguiente;
+}
+
+/** Aspecto con que nace un bloque del tipo: con la cifra principal si la admite. */
+export function aspectoDePartida(tipo: TipoBloque): ObjetoLibre {
+  return TIPOS_CON_CIFRA_PRINCIPAL.has(tipo) ? { cifra_principal: true } : {};
+}

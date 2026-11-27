@@ -20,6 +20,7 @@
 import { capasDe, conCapa } from "./bases";
 import { tamanoMinimo, tamanoMinimoDelBloque } from "./capacidadDeTipos";
 import { CATALOGO, tamanoPermitido } from "./catalogo";
+import { aspectoDePartida } from "./estiloDeBloque";
 import { apartar, filasOcupadas, ordenDeLectura } from "./rejilla";
 import { recorridosSinBloques } from "./escenasSinBloques";
 import {
@@ -332,7 +333,7 @@ export function bloqueNuevo(t: Pick<Tablero, "paginas">, tipo: TipoBloque, consu
     tipo,
     posicion: { col: 0, fila: 0, ancho: c.ancho, alto: c.alto },
     consulta: c.conConsulta ? consulta : null,
-    aspecto: {},
+    aspecto: aspectoDePartida(tipo),
     interaccion: {},
     animacion: {},
   };

@@ -24,6 +24,9 @@
   width: auto;
   transform: scaleX(var(--tb-relleno, 0));
   transform-origin: left center;
+  /* La punta del dato redondeada sin aplastarse: el radio horizontal se divide por la escala, así que tras el scaleX
+     mide lo mismo que el vertical. Sin esto una barra al 30 % dejaba la punta en 1 px y se veía recta. */
+  border-radius: 0 calc(var(--tb-barra-radio, 4px) / max(var(--tb-relleno, 1), 0.001)) calc(var(--tb-barra-radio, 4px) / max(var(--tb-relleno, 1), 0.001)) 0 / 0 var(--tb-barra-radio, 4px) var(--tb-barra-radio, 4px) 0;
   /* Del valor anterior al nuevo en un recorrido que se alcanza a ver. */
   transition: transform var(--tb-mov-dur) var(--tb-mov-curva);
 }

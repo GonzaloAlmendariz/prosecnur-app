@@ -190,6 +190,8 @@ export type BloqueMarcoProps = {
   tituloDePartida?: string | null;
   /** Lo que flota sobre el bloque sin ocupar lugar: el detalle del puntero (E5). */
   flotante?: ReactNode;
+  /** La cifra principal del gráfico (`CifraPrincipalDelBloque.tsx`): bajo el título, en la cabecera. */
+  principal?: ReactNode;
   children: ReactNode;
 };
 
@@ -262,7 +264,7 @@ function AccionesDelBloque({ bloque, contexto, corte, titulo, pie }: { bloque: B
   );
 }
 
-export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, tituloDePartida = null, flotante, children }: BloqueMarcoProps) {
+export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcional = false, tituloDePartida = null, flotante, principal, children }: BloqueMarcoProps) {
   const idTitulo = useId();
   const delDocumento = tituloCompletoDelBloque(bloque, contexto.rotulos);
   const sinNombrePropio = !tituloPropioDelBloque(bloque) && (bloque.consulta?.variables ?? []).length !== 1;
@@ -317,6 +319,7 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
             {aviso ? <AvisoDeConteos>{aviso}</AvisoDeConteos> : null}
           </div>
         ) : null}
+        {principal}
       </header>
       )}
       <CuerpoDelBloque tipo={bloque.tipo} modo={contexto.modo} caja={caja}>{children}</CuerpoDelBloque>

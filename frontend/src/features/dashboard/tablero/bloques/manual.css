@@ -53,3 +53,38 @@
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras.is-ranking[data-cifra="extremo"] { grid-template-columns: 20px minmax(0, 1fr); }
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] > .tb-barra > :is(.tb-barra-pista, .tb-barra-valor) { grid-row: 2; }
 }
+
+/* ------------------------------------------------------------------ cifra principal */
+/* Bajo el título de un gráfico de una pregunta, la opción más frecuente en grande (`CifraPrincipalDelBloque.tsx`): cifra en peso
+   600 con la unidad más chica al lado y el rótulo en gris (manual, ajuste 8). Va en la cabecera: el gráfico queda debajo y,
+   si la celda no alcanza, salen primero sus filas (`BarrasEnLaCelda.ts`). */
+.tb-cifra-principal {
+  flex: 1 1 100%;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0 10px;
+  min-width: 0;
+  margin: 2px 0 0;
+}
+.tb-cifra-principal-valor {
+  flex: none;
+  font-size: var(--pulso-type-display-size);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  color: var(--tb-texto);
+}
+.tb-cifra-principal-valor > small { font-size: 0.54em; font-weight: var(--pulso-weight-medium); letter-spacing: 0; color: var(--tb-texto-suave); }
+.tb-cifra-principal-rot {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.3;
+  color: var(--tb-texto-suave);
+}

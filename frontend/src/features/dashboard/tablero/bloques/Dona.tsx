@@ -40,6 +40,10 @@ import { colorDeOpcion } from "./colorDeOpcion";
 import { agruparDona, ROTULO_OTRAS, type ArcoDibujado } from "./donaConOtras";
 import { CAJA_CON_LLAMADAS, GROSOR_CON_LLAMADAS, llamadasDeLaDona, MINIMO_CON_LLAMADA, RADIO_CON_LLAMADAS } from "./llamadasDeLaDona";
 import { useValoresQueViajan } from "./animacion/useValoresQueViajan";
+import { conCifraPrincipalActiva } from "../modelo/estiloDeBloque";
+import { cifraPrincipalDe } from "./cifraPrincipal";
+import { CifraPrincipal } from "./CifraPrincipalDelBloque";
+import { noSustantivasDe } from "./opcionesResiduales";
 
 const RADIO = 40;
 const GROSOR = 16;
@@ -181,8 +185,9 @@ export function Dona({ bloque, carga, contexto, resaltado, alResaltar }: BloqueP
   };
   const rotuloDelCentro = publicado ? (centroDe(publicado).centro?.celda.etiqueta ?? null) : null;
   const [centroRef, centroCabe] = useCentroCabe(rotuloDelCentro, caja.w, caja.h);
+  const principal = conCifraPrincipalActiva(bloque) && publicado && contexto.modo !== "lamina" ? cifraPrincipalDe(publicado, noSustantivasDe(contexto, variable), decimales) : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
+    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={carga.estado === "listo" ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle} principal={principal ? <CifraPrincipal datos={principal} /> : null}>
       {segunCarga(carga, (res) => {
         if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
         if (situacion === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;

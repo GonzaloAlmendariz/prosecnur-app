@@ -17,7 +17,7 @@
 
 /* ------------------------------------------------------------------ destacado */
 /* La misma tarjeta de los demás bloques: el énfasis lo da la letra, no el fondo. El título y la cifra suben un paso. */
-:where(.tb-celda, .tablero-celda-contenido) > .tb-bloque[data-estilo="destacado"] .tb-bloque-titulo { font-size: var(--pulso-type-title-size); }
+:where(.tb-celda, .tablero-celda-contenido) > .tb-bloque[data-estilo="destacado"] .tb-bloque-titulo { font-size: var(--pulso-tablero-letra-seccion); }
 /* La cifra crece más rápido con el alto de la celda hasta su tope; el ancho la sigue acotando (`bloques.css`). En la
    celda mínima mide lo mismo que en la tarjeta: ahí no hay alto que repartir. */
 :where(.tb-celda, .tablero-celda-contenido) > .tb-bloque[data-estilo="destacado"][data-tipo="cifra"] .tb-cifra-num {

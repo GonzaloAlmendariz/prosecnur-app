@@ -50,6 +50,9 @@ import { colorDeOpcion, conColoresElegidos } from "./colorDeOpcion";
 import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
 import { esResidual, noSustantivasDe, residualesAlFinal } from "./opcionesResiduales";
 import type { CSSProperties } from "react";
+import { conCifraPrincipalActiva } from "../modelo/estiloDeBloque";
+import { cifraPrincipalDe } from "./cifraPrincipal";
+import { CifraPrincipal } from "./CifraPrincipalDelBloque";
 
 const sinCifra = (c: Celda) => c.estado === "suprimida" || c.estado === "error";
 
@@ -333,9 +336,10 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
   const variable = bloque.consulta?.variables[0] ?? null;
   const noSustantivas = noSustantivasDe(contexto, variable);
   const filasPie = r && situacion !== "sin_cifra" ? filasDeBarras(bloque, r, situacion, formato, noSustantivas) : [];
+  const principal = conCifraPrincipalActiva(bloque) && situacion === "publicable" && contexto.modo !== "lamina" ? cifraPrincipalDe(r, noSustantivas, formato.decimales) : null;
   const pie = carga.estado === "listo" && r ? [textoDeBase(r), ...notasDeBarras(r, formato, comparar && situacion === "publicable", filasPie, contexto.totalEnElPie)].filter(Boolean).join(". ") : null;
   return (
-    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={pie} avisos={r?.avisos} flotante={detalle}>
+    <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={pie} avisos={r?.avisos} flotante={detalle} principal={principal ? <CifraPrincipal datos={principal} /> : null}>
       {segunCarga(
         carga,
         (res) => {

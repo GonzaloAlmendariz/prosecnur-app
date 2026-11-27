@@ -16,6 +16,7 @@ import { PulsoSelect } from "../../../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../../../components/PulsoSwitch";
 import { conFormato, leerFormato, type EtiquetaDeValor, type FormatoDeBloque, type OrdenDeFilas } from "../../modelo/formatoBloque";
 import type { Bloque } from "../../modelo/tipos";
+import { conCifraPrincipal, conCifraPrincipalActiva, TIPOS_CON_CIFRA_PRINCIPAL } from "../../modelo/estiloDeBloque";
 import { useTableroStore } from "../../estado/useTableroStore";
 import { Segmentado } from "../controles/Segmentado";
 import { parcharBloque, ponerAspecto } from "./accionesInspector";
@@ -51,7 +52,7 @@ const PRIMERAS = [3, 5, 8, 10, 15];
 const TODAS = "todas";
 
 /** Nombres de los ajustes de cada sección, para "Buscar ajuste". */
-export const AJUSTES_DE_CIFRAS = ["Cifras", "Decimales", "Orden", "Cuestionario", "Mayor a menor", "Menor a mayor", "Alfabético", "Opciones que se muestran", "Etiquetas de valor", "Línea de referencia", "Meta"] as const;
+export const AJUSTES_DE_CIFRAS = ["Cifras", "Decimales", "Orden", "Cuestionario", "Mayor a menor", "Menor a mayor", "Alfabético", "Opciones que se muestran", "Etiquetas de valor", "Línea de referencia", "Meta", "Cifra principal"] as const;
 export const AJUSTES_DE_BARRAS = ["Barras", "Forma", "Apiladas al 100 %", "Agrupadas"] as const;
 
 /** Tipos con barras: orden, primeras, etiquetas y referencia tienen efecto. */
@@ -97,6 +98,14 @@ export function Formato({ bloque, orden = "cuestionario" }: { bloque: Bloque; or
   const resumen = `${f.decimales} ${f.decimales === 1 ? "decimal" : "decimales"}`;
   return (
     <SeccionDelInspector icono={Hash} titulo="Cifras" resumen={resumen} acciones={<Restablecer parte="Cifras" activo={conFormatoDeCifras(bloque.aspecto, orden)} alRestablecer={() => parcharBloque(bloque.id, { aspecto: sinFormatoDeCifras(bloque.aspecto, orden) })} />}>
+      {TIPOS_CON_CIFRA_PRINCIPAL.has(bloque.tipo) ? (
+        <PulsoSwitch
+          size="sm"
+          label="Cifra principal"
+          checked={conCifraPrincipalActiva(bloque)}
+          onCheckedChange={(si) => parcharBloque(bloque.id, { aspecto: conCifraPrincipal(bloque.aspecto, si) })}
+        />
+      ) : null}
       <PulsoField label="Decimales" group>
         <Segmentado valor={f.decimales} opciones={DECIMALES} alCambiar={(d) => ponerFormato(bloque, { decimales: d }, orden)} etiqueta="Decimales" />
       </PulsoField>

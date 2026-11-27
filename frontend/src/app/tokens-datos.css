@@ -154,7 +154,7 @@
   /* Jerarquía de letra del tablero: título, sección, título de bloque y cifra destacada. */
   --pulso-tablero-letra-titulo: 26px;
   --pulso-tablero-letra-seccion: 18px;
-  --pulso-tablero-letra-bloque: 14px;
+  --pulso-tablero-letra-bloque: 16px;
   --pulso-tablero-letra-destacada: 56px;
 }
 
