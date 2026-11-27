@@ -202,12 +202,12 @@ export function marcasDe(slot: HTMLElement, lam: HTMLElement): { m: Marca; el: E
     const j = total ? -1 : lam.querySelector(".tb-comparado-apiladas > .tb-cruce-fila.is-total") ? f - 1 : f;
     for (const x of tramos(L, pista, (i) => (total ? `o:#${i}|t` : `d:#${i}|${gc(j)}`), total ? "total" : "dato", (i) => (total ? oc(i) : { nace: `o:#${i}|t`, g: j, gc: gc(j), ...oc(i) }))) out.push(x);
   });
-  // Comparado: batería apilada (por pregunta, la barra fina del Total y una por grupo).
+  // Comparado: batería apilada (por pregunta, la fila del Total y una por grupo).
   lam.querySelectorAll<HTMLElement>(".tb-bat > .tb-bat-fila[data-ancla]").forEach((fila) => {
     const p = fila.dataset.ancla ?? "";
-    const fina = fila.querySelector(".tb-bat-fina .tb-tramos");
-    if (fina) for (const x of tramos(L, fina, (i) => `o:${p}#${i}|t`, "total", () => ({}))) out.push(x);
-    fila.querySelectorAll(".tb-bat-grupo").forEach((g, j) => {
+    const delTotal = fila.querySelector(".tb-bat-grupo.is-total .tb-tramos");
+    if (delTotal) for (const x of tramos(L, delTotal, (i) => `o:${p}#${i}|t`, "total", () => ({}))) out.push(x);
+    fila.querySelectorAll(".tb-bat-grupo:not(.is-total)").forEach((g, j) => {
       const pista = g.querySelector(".tb-tramos");
       if (pista) for (const x of tramos(L, pista, (i) => `d:${p}#${i}|${gc(j)}`, "dato", (i) => ({ nace: `o:${p}#${i}|t`, g: j, gc: gc(j) }))) out.push(x);
     });

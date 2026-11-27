@@ -171,6 +171,12 @@ const columnaDeCalor = (c: ContextoDeForma): number => (c.w - Math.min(260, c.w 
 type MinimoDePanel = readonly [number, number, boolean?];
 const MIN_PANEL: Readonly<Record<"mapa" | "cobertura" | "radar" | "otro", MinimoDePanel>> = { mapa: [320, 180], cobertura: [320, 180], radar: [250, 220, true], otro: [340, 170] };
 
+/**
+ * Alto mínimo del lugar para las cifras por grupo: el título y el pie del bloque más el Total y una fila de cifras en
+ * su piso (`cifras.css`). Por debajo, las cifras pasan a la lista, una barra corta por grupo: nunca se cortan.
+ */
+export const ALTO_MINIMO_DE_CIFRAS = 200;
+
 /** Geometría mínima de cada forma, en unidades de lámina. */
 export const cabe = {
   pegadas: (c: ContextoDeForma): boolean => c.g <= 4 && c.k * (20 * c.g + 8) + 72 <= c.h,
@@ -223,9 +229,10 @@ function deOpciones(c: ContextoDeForma, sinPegadas = false): FormaDeComparar {
 /** Forma de la matriz (sección 2.3), antes de mirar si el mapa de calor o la tabla caben en el ancho. */
 function matriz(c: ContextoDeForma): FormaElegida {
   const t = c.tipo;
-  if (t === "cifra" || t === "media") return { forma: c.g <= 4 ? "cifras" : "lista" };
-  if (t === "promedio") return { forma: c.g <= 3 ? "cifras" : "lista" };
-  if (t === "hallazgo") return { forma: c.g <= 4 ? "cifras" : "lista" };
+  const enAlto = c.h >= ALTO_MINIMO_DE_CIFRAS;
+  if (t === "cifra" || t === "media") return { forma: c.g <= 4 && enAlto ? "cifras" : "lista" };
+  if (t === "promedio") return { forma: c.g <= 3 && enAlto ? "cifras" : "lista" };
+  if (t === "hallazgo") return { forma: c.g <= 4 && enAlto ? "cifras" : "lista" };
   if (t === "fila") return { forma: "tabla" };
   if (t === "dona") return { forma: cabe.donas(c) ? "donas" : c.k <= 7 ? "apiladas" : deOpciones(c) };
   if (t === "escala") return { forma: c.k <= 7 ? "apiladas" : deOpciones(c) };
@@ -299,7 +306,7 @@ export function causaDe(forma: Ofrecida, c: ContextoDeForma): string | null {
   }
   if (forma === "pegadas") return cabe.pegadas(e) && !bat ? null : c.g > 4 ? "Hasta 4 grupos." : `No caben las ${num(e.k, ...quien)} con ${num(c.g, "grupo", "grupos")}.`;
   if (forma === "puntos") return cabe.puntos(e) ? null : c.g > 5 ? "Hasta 5 grupos." : c.w < 436 + 56 * c.g ? "No caben en este ancho." : `No caben las ${num(e.k, ...quien)}.`;
-  if (forma === "cifras") return c.g > 4 ? "Hasta 4 grupos." : null;
+  if (forma === "cifras") return c.g > 4 ? "Hasta 4 grupos." : c.h < ALTO_MINIMO_DE_CIFRAS ? "No caben en este alto." : null;
   if (forma === "superpuestas") return c.tipo === "radar" ? (c.g > 3 ? "Hasta 3 grupos." : c.w < 900 || diametroDeRadar(c) < DIAMETRO_MINIMO_DE_RADAR ? "No caben en este ancho." : null) : c.g > 5 ? "Hasta 5 grupos." : c.w < ANCHO_MINIMO_DE_LINEAS ? "No caben en este ancho." : null;
   if (forma === "paneles") return automatica(c).forma === "paneles" ? null : c.tipo === "mapa" ? (c.g > 4 ? "Hasta 4 grupos." : "No caben en este ancho.") : "Hasta 4 grupos.";
   if (forma === "calor") return calorCabe(e) ? null : `No caben los ${c.g} grupos.`;

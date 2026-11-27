@@ -41,6 +41,7 @@ import { rotulosDelBloque } from "../modelo/bases";
 import { AccionesDeSalaEnLaPagina } from "./AccionesDeSalaEnLaPagina";
 import type { SalidaALaSala } from "./salaDesdeLaPagina";
 import type { CeldaQueComparaProps } from "./CeldaQueCompara";
+import { filasConComparados } from "./filasComparadas";
 import { comparaEnLaPagina, type PlanDeComparar } from "./compararEnLaPagina";
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
@@ -126,6 +127,20 @@ export function PaginaRender(props: PropsDeLaPagina) {
   }, [pagina.id]);
   const sentido = cambio.current.sentido;
   const cmp = props.comparacion ?? null;
+  // Al comparar, el bloque crece lo que pide su gráfico comparado: sus filas dejan de ser fijas (`filasComparadas.ts`).
+  const [comparados, setComparados] = useState<ReadonlySet<string>>(() => new Set());
+  const alComparado = useMemo(
+    () => (id: string, si: boolean) =>
+      setComparados((prev) => {
+        if (prev.has(id) === si) return prev;
+        const sig = new Set(prev);
+        if (si) sig.add(id);
+        else sig.delete(id);
+        return sig;
+      }),
+    [],
+  );
+  const filas = cmp ? filasConComparados(bloques.map((b) => ({ id: b.id, fila: b.posicion.fila, alto: b.posicion.alto })), comparados) : null;
   return (
     <div
       className="tb-pagina"
@@ -139,7 +154,7 @@ export function PaginaRender(props: PropsDeLaPagina) {
           ref={rejilla}
           className="tb-rejilla"
           data-cambio={sentido !== 0 ? "si" : undefined}
-          style={{ "--tb-columnas": columnas, "--tb-dx": `${sentido * 12}px` } as CSSProperties}
+          style={{ "--tb-columnas": columnas, "--tb-dx": `${sentido * 12}px`, ...(filas ? { gridTemplateRows: filas } : {}) } as CSSProperties}
           data-qa-geometry-group={`pagina-${pagina.id}`}
           data-qa-geometry-contract="intrinsic"
           data-qa-geometry-capacity="owned"
@@ -185,6 +200,8 @@ export function PaginaRender(props: PropsDeLaPagina) {
                     pedido={decision?.estado === "compara" ? decision.pedido : null}
                     cargaComparada={cmp.cargas[b.id] ?? null}
                     pregunta={cmp.plan ? cmp.rotulo(cmp.plan.variable) : ""}
+                    alComparado={alComparado}
+                    altoDeclarado={altoEnPixeles(p.alto)}
                   />
                 ) : (
                   <Componente {...delBloque} />

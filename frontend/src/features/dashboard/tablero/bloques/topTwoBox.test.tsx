@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { CargaDeBloque } from "../modelo/contratoVista";
 import { Escala } from "./Escala";
 import { bloqueDePrueba, contextoDePrueba, resultadoDePrueba } from "./pruebaDeBloques";
-import { conTopTwoBox, topTwoBox, topTwoBoxDePartida } from "./topTwoBox";
+import { conTopTwoBox, conTopTwoBoxComparado, topTwoBox, topTwoBoxDelGrupo, topTwoBoxDePartida } from "./topTwoBox";
 
 const ACUERDO: [string, string, number][] = [
   ["1", "Totalmente en desacuerdo", 0.05],
@@ -20,6 +20,18 @@ const FRECUENCIA = ["Nunca", "Casi nunca", "A veces", "Casi siempre", "Siempre"]
 const acuerdo = () => resultadoDePrueba("frecuencia", 400, ACUERDO.map(([c, e, v]) => [c, e, v, Math.round(v * 400), "publicable"]));
 
 describe("Top Two Box", () => {
+  it("al comparar, cada grupo suma sus dos opciones más altas y el Total las suyas, con la decisión del gráfico sin comparar", () => {
+    const total = acuerdo().celdas;
+    const mujer = total.map((c, i) => ({ ...c, segmento_codigo: "1", valor: [0.1, 0.1, 0.2, 0.3, 0.3, 0][i] ?? 0 }));
+    const celdas = [...total, ...mujer];
+    expect(topTwoBoxDelGrupo(celdas, "1")).toBeCloseTo(0.6, 6);
+    expect(topTwoBoxDelGrupo(celdas, null)).toBeCloseTo(0.655, 6);
+    const original = bloqueDePrueba("escala", { variables: ["P1"] });
+    expect(conTopTwoBoxComparado(original, total, new Set(), false)).toBe(true);
+    expect(conTopTwoBoxComparado(original, total, new Set(), true)).toBe(false);
+    expect(conTopTwoBoxComparado(bloqueDePrueba("escala", { variables: ["P1"] }, { top_two_box: false }), total, new Set(), false)).toBe(false);
+  });
+
   it("suma las dos opciones de código más alto, sin contar No sabe", () => {
     expect(topTwoBox(acuerdo().celdas)).toBeCloseTo(0.655, 6);
   });

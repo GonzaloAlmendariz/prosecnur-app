@@ -14,4 +14,15 @@
 .tb-celda[data-espera="si"] .tb-cmp-dibujo > .tb-bloque > .tb-bloque-cuerpo,
 .tb-cmp-lugar[aria-busy="true"] .tb-bloque-cuerpo { opacity: 0.55; }
 
+/* Comparado, el bloque crece lo que pide su gráfico (ítem 18 del checklist): su fila deja de ser fija
+   (`filasComparadas.ts`) y el cuerpo no recorta, no se desplaza ni se desvanece. Al quitar la comparación vuelve al
+   tamaño declarado. */
+.tb-celda:has(> .tb-cmp-lugar[data-comparado="si"]) .tb-cmp-dibujo > .tb-bloque > .tb-bloque-cuerpo {
+  overflow: visible;
+  max-height: none;
+  min-height: auto;
+  flex-shrink: 0;
+  mask-image: none;
+}
+
 /* "Comparar por" vive en la barra de filtros: su forma está en `barraFiltros.css`. */

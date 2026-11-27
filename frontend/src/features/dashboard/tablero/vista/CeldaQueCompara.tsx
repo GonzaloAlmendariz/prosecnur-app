@@ -9,7 +9,7 @@
  * Superficie publicada: sin store, sin `src/lib`, `src/api` ni `src/components`.
  */
 
-import { useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import "./compararEnLaPagina.css";
 import { ComparadoDibujado, datosDelComparado, decisionConCifras, formaDeLosDatos, marcaDe } from "../escenas/BloqueDeEscena";
 import { componenteDe } from "../bloques/registro";
@@ -26,11 +26,15 @@ export type CeldaQueComparaProps = BloqueProps & {
   cargaComparada: CargaDeBloque | null;
   /** El nombre corto de la pregunta de comparar (la nota de casos sin respuesta la nombra). */
   pregunta: string;
+  /** Avisa a la página si el bloque se dibuja comparado: entonces su fila crece con el gráfico (`filasComparadas.ts`). */
+  alComparado?: (bloque: string, comparado: boolean) => void;
+  /** Alto declarado de la celda: la forma se elige para él, aunque el bloque comparado crezca después. */
+  altoDeclarado?: number;
 };
 
 const DIBUJO = ".tb-cmp-dibujo";
 
-export function CeldaQueCompara({ comparar, pedido, cargaComparada, pregunta, ...props }: CeldaQueComparaProps) {
+export function CeldaQueCompara({ comparar, pedido, cargaComparada, pregunta, alComparado, altoDeclarado, ...props }: CeldaQueComparaProps) {
   const { bloque, carga, contexto } = props;
   const lugar = useRef<HTMLDivElement | null>(null);
   const caja = useCaja(lugar);
@@ -38,7 +42,9 @@ export function CeldaQueCompara({ comparar, pedido, cargaComparada, pregunta, ..
   const cargaDeGrupos = cargaComparada ?? { estado: "cargando" as const };
   const entrada = { comparado: enCurso, vista: pedido, original: bloque };
   const listo = enCurso && caja ? datosDelComparado(entrada, cargaDeGrupos, carga, contexto.minimo, contexto.rotulos) : null;
-  const propia = listo && caja ? formaDeLosDatos(bloque, listo, caja) : null;
+  // La forma se elige para el alto declarado: al crecer la fila comparada no cambia de forma (y no oscila).
+  const lugarDeForma = caja && altoDeclarado ? { w: caja.w, h: Math.min(caja.h, altoDeclarado) } : caja;
+  const propia = listo && lugarDeForma ? formaDeLosDatos(bloque, listo, lugarDeForma) : null;
   const { decision, cifras } = propia && listo ? decisionConCifras(propia, bloque, listo.datos, listo.r, contexto.minimo, contexto) : { decision: propia, cifras: null };
   const forma = decision && decision.enLaApp ? decision.dibujo : null;
   const comparado = forma !== null && listo !== null && pedido !== null;
@@ -53,6 +59,10 @@ export function CeldaQueCompara({ comparar, pedido, cargaComparada, pregunta, ..
     conCifras: comparado || carga.estado === "listo",
     dibujo: DIBUJO,
   });
+  useEffect(() => {
+    alComparado?.(bloque.id, comparado);
+  }, [alComparado, bloque.id, comparado]);
+  useEffect(() => () => alComparado?.(bloque.id, false), [alComparado, bloque.id]);
   const Componente = componenteDe(bloque.tipo);
   const dibujo =
     comparado && forma && listo && pedido && cargaComparada ? (

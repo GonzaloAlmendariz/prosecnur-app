@@ -23,6 +23,7 @@ import { useTableroStore } from "../estado/useTableroStore";
 import {
   causaSinArea,
   DIGITOS_DEL_NIVEL,
+  DIGITOS_MAXIMOS_DEL_NIVEL,
   NOMBRE_DEL_NIVEL,
   nivelPorOpciones,
   nombreDeLugar,
@@ -74,7 +75,8 @@ function textoDeEstado(
   sugerido: CodigoSugerido | undefined,
 ): { texto: string; tono: "bien" | "falta" | "neutro" } {
   if (borrador !== undefined && borrador !== "" && !ubigeoValido(borrador, nivel)) {
-    return { texto: `El código tiene ${DIGITOS_DEL_NIVEL[nivel]} dígitos en ${NOMBRE_DEL_NIVEL[nivel].toLowerCase()}`, tono: "falta" };
+    const digitos = nivel === "departamento" ? "2 dígitos en departamento, o 4 si es una provincia" : `${DIGITOS_DEL_NIVEL[nivel]} dígitos en ${NOMBRE_DEL_NIVEL[nivel].toLowerCase()}`;
+    return { texto: `El código tiene ${digitos}`, tono: "falta" };
   }
   // Sin código la fila dice el que se propone por su nombre, si hay uno; si no, lo que le falta.
   if (!guardado && (borrador === undefined || borrador === "") && sugerido) return { texto: `Código sugerido: ${sugerido.ubigeo}`, tono: "neutro" };
@@ -223,7 +225,7 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
                   <PulsoInput
                     size="sm"
                     inputMode="numeric"
-                    maxLength={DIGITOS_DEL_NIVEL[nivel]}
+                    maxLength={DIGITOS_MAXIMOS_DEL_NIVEL[nivel]}
                     aria-label={`Código del área de ${o.etiqueta || o.codigo}`}
                     placeholder={"0".repeat(DIGITOS_DEL_NIVEL[nivel])}
                     list={sugerencias.length ? "tablero-territorio-sugerencias" : undefined}

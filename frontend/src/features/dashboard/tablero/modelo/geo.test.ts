@@ -71,8 +71,9 @@ describe("opciones sin área y códigos sugeridos", () => {
     expect(g.territorio?.sugeridas).toEqual([{ codigo: "1", ubigeo: "01", nombre: "AMAZONAS" }]);
   });
   it("solo se proponen las opciones que no tienen código, y con el nivel que pide el código", () => {
-    const s = [{ codigo: "1", ubigeo: "01", nombre: "AMAZONAS" }, { codigo: "15", ubigeo: "15", nombre: "LIMA" }, { codigo: "9", ubigeo: "1501", nombre: "LIMA" }];
+    const s = [{ codigo: "1", ubigeo: "01", nombre: "AMAZONAS" }, { codigo: "15", ubigeo: "15", nombre: "LIMA" }, { codigo: "9", ubigeo: "150101", nombre: "LIMA" }, { codigo: "16", ubigeo: "1501", nombre: "LIMA METROPOLITANA" }];
     const ambitos = [{ codigo: "1", ubigeo: "01" }];
-    expect(sugeridasPorUsar(s, ambitos, "departamento")).toEqual([{ codigo: "15", ubigeo: "15", nombre: "LIMA" }]);
+    // Por departamento vale también la provincia (Lima Metropolitana, 1501), que el mapa recorta; un distrito, no.
+    expect(sugeridasPorUsar(s, ambitos, "departamento")).toEqual([{ codigo: "15", ubigeo: "15", nombre: "LIMA" }, { codigo: "16", ubigeo: "1501", nombre: "LIMA METROPOLITANA" }]);
   });
 });

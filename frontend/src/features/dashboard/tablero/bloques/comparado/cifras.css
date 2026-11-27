@@ -1,7 +1,10 @@
 /* Cifras por grupo de un gráfico comparado (`CifrasPorGrupo.tsx`), con la geometría del prototipo (`dibujo-cifras.js`,
    `D.cifras`): el Total arriba en un cuerpo medio y tenue, un filete, y una cifra grande por grupo, todas del mismo
    cuerpo, en columnas de hasta 330 u, con el filete de 72 x 6 u del color del grupo, su nombre y sus casos. El conjunto
-   queda centrado en el alto de la caja. Solo variables del tablero (`--tb-*`) y tokens de la casa (`--pulso-*`). */
+   queda centrado en el alto de la caja. La caja es contenedor de tamaño: las cifras se ajustan a su alto y a su ancho
+   (`cqh`, `cqw`) con el tope de la cifra destacada, y nunca se salen de ella. Si ni con el piso caben, la regla de formas
+   pasa a la lista (`formaComparada.ts`, `ALTO_MINIMO_DE_CIFRAS`). Solo variables del tablero (`--tb-*`) y tokens de
+   la casa (`--pulso-*`). */
 
 .tb-cifras-grupo {
   flex: 100 1 auto;
@@ -10,7 +13,8 @@
   flex-direction: column;
   justify-content: center;
   align-items: center;
-  gap: 1.2em;
+  gap: 0;
+  container-type: size;
   font-size: var(--pulso-type-body-size);
   color: var(--tb-texto);
   text-align: center;
@@ -21,14 +25,14 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 4px;
+  gap: clamp(0px, 1cqh, 4px);
   width: min(100%, calc(var(--tb-g, 2) * 25em));
-  padding-bottom: 1em;
+  padding-bottom: clamp(4px, 4cqh, 1em);
   box-shadow: inset 0 -1px 0 var(--tb-borde);
 }
 .tb-cifras-grupo-rot { font-size: calc(1.05 * var(--pulso-type-body-size)); line-height: 1.25; color: var(--tb-texto-suave); }
 .tb-cifras-grupo-total-num {
-  font-size: calc(1.25 * var(--pulso-type-display-size));
+  font-size: clamp(var(--pulso-type-body-size), 11cqh, calc(1.25 * var(--pulso-type-display-size)));
   font-weight: var(--pulso-weight-bold);
   line-height: 1.05;
   letter-spacing: -0.015em;
@@ -46,13 +50,14 @@
   grid-template-columns: repeat(var(--tb-g, 2), minmax(0, 25em));
   justify-content: center;
   width: 100%;
+  margin-top: clamp(4px, 5cqh, 1.2em);
 }
 .tb-cifras-grupo-celda {
   min-width: 0;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 6px;
+  gap: clamp(2px, 1.5cqh, 6px);
   padding: 0 0.8em;
 }
 .tb-cifras-grupo-celda.is-atenuado { opacity: 0.4; }
@@ -60,11 +65,11 @@
 .tb-cifras-grupo-celda.is-chica > .tb-cifras-grupo-filete {
   background-image: repeating-linear-gradient(135deg, color-mix(in srgb, var(--tb-superficie) 55%, transparent) 0 2px, transparent 2px 6px);
 }
-/* La cifra crece con el ancho de su columna (100 % del cuerpo entre los grupos, con aire), hasta 2.6 veces la cifra
-   de portada. */
+/* La cifra crece con el alto y el ancho de su columna (100 % del cuerpo entre los grupos, con aire), con piso en la
+   cifra de portada y tope en 2.6 veces ella, como la cifra destacada. */
 .tb-cifras-grupo-num {
   margin-top: 0.15em;
-  font-size: min(calc(2.6 * var(--pulso-type-display-size)), calc(100cqw / var(--tb-g, 2) / 4));
+  font-size: clamp(var(--pulso-type-kpi-size), min(24cqh, calc(100cqw / var(--tb-g, 2) / 4)), calc(2.6 * var(--pulso-type-display-size)));
   font-weight: var(--pulso-weight-heavy);
   line-height: 1;
   letter-spacing: -0.02em;
@@ -75,7 +80,7 @@
 .tb-cifras-grupo-num.is-sin { font-size: var(--pulso-type-kpi-size); font-weight: var(--pulso-weight-semibold); white-space: normal; color: var(--tb-texto-suave); }
 .tb-cifras-grupo-celda.is-chica .tb-cifras-grupo-num { font-weight: var(--pulso-weight-regular); }
 .tb-cifras-grupo-nombre {
-  margin-top: 0.3em;
+  margin-top: clamp(0px, 1cqh, 0.3em);
   font-size: calc(1.1 * var(--pulso-type-body-size));
   font-weight: var(--pulso-weight-semibold);
   line-height: 1.2;

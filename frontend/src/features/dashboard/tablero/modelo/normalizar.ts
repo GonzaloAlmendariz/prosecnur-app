@@ -921,7 +921,9 @@ function normTerritorio(x: unknown): Territorio | null {
     const par = filtro({ variable, codigo: a.codigo }, "territorio.ambitos");
     const u = desenvolver(a.ubigeo);
     const ubigeo = typeof u === "string" ? u : "";
-    if (!new RegExp(`^[0-9]{${digitos}}$`).test(ubigeo)) {
+    // Por departamento, también el de una provincia: el mapa la recorta de su departamento (`dashboard_tablero_geo_recorte.R`).
+    const patron = nivel === "departamento" ? /^[0-9]{2}([0-9]{2})?$/ : new RegExp(`^[0-9]{${digitos}}$`);
+    if (!patron.test(ubigeo)) {
       return invalido(`El ubigeo del área '${par.codigo}' debe tener ${digitos} dígitos para el nivel ${nivel}.`, "territorio.ambitos");
     }
     return { codigo: par.codigo, ubigeo };

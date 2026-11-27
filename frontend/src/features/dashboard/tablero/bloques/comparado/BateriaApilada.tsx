@@ -2,7 +2,10 @@
  * Batería comparada con pocas filas (tanda 4 del diseño de comparar gráficos; prototipo `dibujo-partes.js`,
  * `D.apiladasItems`, captura `01-hoja-bateria-2`): bajo cada pregunta, una barra fina con el reparto del Total y una
  * barra al 100 % por grupo, con su nombre y sus casos a la izquierda y la cifra de cada tramo dentro. Arriba, la leyenda
- * de las respuestas y qué es la barra fina. Se dibuja cuando preguntas por grupos son 12 filas o menos.
+ * de las respuestas. Se dibuja cuando preguntas por grupos son 12 filas o menos.
+ *
+ * El Total del estudio es la primera fila de cada pregunta, del mismo alto que las de los grupos y en tono atenuado. Si la
+ * escala sin comparar lleva Top Two Box (`topTwoBox.ts`, `aspecto.top_two_box`), cada fila lleva el suyo a la derecha.
  *
  * Los colores son los de las respuestas (el grupo no lleva color). Un grupo con base pequeña lleva trama y sus casos en
  * aviso. No calcula ninguna cifra: cada tramo mide el porcentaje que publica el motor.
@@ -11,7 +14,7 @@
 import type { CSSProperties } from "react";
 import type { BloqueProps, ContextoDeBloque } from "../../modelo/contratoVista";
 import { formatoCasos, formatoPorcentaje } from "../../modelo/formato";
-import type { Celda, ParteDeResultado } from "../../modelo/tipos";
+import type { Bloque, Celda, ParteDeResultado } from "../../modelo/tipos";
 import { BloqueMarco, segunCarga } from "../BloqueMarco";
 import { baseDeCelda, encabezadoDeGrupo } from "../baseDeGrupo";
 import { causaDelResultado, textoDeBase, tituloSinCifra } from "../causas";
@@ -21,6 +24,9 @@ import { atenuada, useDetalleDelBloque } from "../detalleDelBloque";
 import { EstadoSinCifra, EstadoVacio } from "../estados";
 import { TablaEquivalente } from "../Tabla";
 import { TramosApilados } from "../TramosApilados";
+import { ID_OTROS } from "../grupos";
+import { noSustantivasDe } from "../opcionesResiduales";
+import { conTopTwoBoxComparado, topTwoBoxDelGrupo } from "../topTwoBox";
 import type { BateriaComparada } from "./bateria";
 import { opcionesDeLaBateria } from "./bateria";
 import type { GrupoComparado } from "./comparado";
@@ -61,23 +67,42 @@ function Tramos({ parte, opciones, segmento, nombre, contexto, ia, cifras }: { p
   );
 }
 
-function FilaDeGrupo({ s, parte, opciones, contexto, ia, pregunta }: { s: GrupoComparado; parte: ParteDeResultado | undefined; opciones: readonly Opcion[]; contexto: ContextoDeBloque; ia: Interaccion; pregunta: string }) {
-  // La base de este grupo en esta pregunta (puede diferir entre preguntas).
-  const base = parte?.resultado.celdas.find((c) => c.segmento_codigo === s.codigo)?.denominador ?? s.base;
+type FilaDeGrupoProps = {
+  /** El grupo; `null` en la fila del Total. */
+  s: GrupoComparado | null;
+  etiqueta: string;
+  base: number | null;
+  parte: ParteDeResultado | undefined;
+  opciones: readonly Opcion[];
+  contexto: ContextoDeBloque;
+  ia: Interaccion;
+  pregunta: string;
+  /** Con la columna Top Two Box: la cifra de la fila (`null`, celda vacía); sin ella, `undefined`. */
+  ttb: number | null | undefined;
+};
+
+function FilaDeGrupo({ s, etiqueta, base, parte, opciones, contexto, ia, pregunta, ttb }: FilaDeGrupoProps) {
+  const chica = s?.chica ?? false;
+  const clase = `tb-bat-grupo${s === null ? " is-total" : ""}${chica ? " is-chica" : ""}${s && atenuada(ia.resaltado, ia.segmento, s.codigo) ? " is-atenuado" : ""}`;
   return (
-    <div className={`tb-bat-grupo${s.chica ? " is-chica" : ""}${atenuada(ia.resaltado, ia.segmento, s.codigo) ? " is-atenuado" : ""}`}>
-      <span className="tb-bat-grupo-rot" title={`${s.etiqueta}${base !== null ? `: ${formatoCasos(base)}` : ""}`}>
-        <b>{s.etiqueta}</b>
-        {base !== null ? <span className={s.chica ? "tb-comparado-chica-casos" : undefined}>{`, ${formatoCasos(base)}`}</span> : null}
+    <div className={clase}>
+      <span className="tb-bat-grupo-rot" title={`${etiqueta}${base !== null ? `: ${formatoCasos(base)}` : ""}`}>
+        <b>{etiqueta}</b>
+        {base !== null ? <span className={chica ? "tb-comparado-chica-casos" : undefined}>{`, ${formatoCasos(base)}`}</span> : null}
       </span>
-      <Tramos parte={parte} opciones={opciones} segmento={s.codigo} nombre={`${pregunta}, ${s.etiqueta}`} contexto={contexto} ia={ia} cifras />
+      <Tramos parte={parte} opciones={opciones} segmento={s?.codigo ?? null} nombre={`${pregunta}, ${etiqueta}`} contexto={contexto} ia={ia} cifras />
+      {ttb !== undefined ? <b className="tb-bat-ttb">{ttb === null ? "" : formatoPorcentaje(ttb, 0)}</b> : null}
     </div>
   );
 }
 
-export type BateriaApiladaProps = BloqueProps & { bateria: BateriaComparada };
+export type BateriaApiladaProps = BloqueProps & {
+  bateria: BateriaComparada;
+  /** La escala sin comparar: decide si lleva Top Two Box. */
+  original?: Bloque;
+};
 
-export function BateriaApilada({ bloque, carga, contexto, resaltado, alResaltar, bateria }: BateriaApiladaProps) {
+export function BateriaApilada({ bloque, carga, contexto, resaltado, alResaltar, bateria, original }: BateriaApiladaProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar);
   const ia = interaccionDelComparado(bloque, resaltado, alResaltar, marca);
@@ -85,6 +110,9 @@ export function BateriaApilada({ bloque, carga, contexto, resaltado, alResaltar,
   const opciones = opcionesDeLaBateria(partes);
   const k = opciones.length;
   const primera = partes[0]?.clave ?? null;
+  const conExtremo = partesTotal.some((p) => p.resultado.grupos.some((g) => g.codigo !== ID_OTROS));
+  const celdasDelTotal = partesTotal.find((p) => p.resultado.celdas.length)?.resultado.celdas ?? [];
+  const ttb = original ? conTopTwoBoxComparado(original, celdasDelTotal, noSustantivasDe(contexto, primera), conExtremo) : false;
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} pie={r ? textoDeBase(r) : null} avisos={r?.avisos} flotante={detalle}>
       {segunCarga(
@@ -106,7 +134,7 @@ export function BateriaApilada({ bloque, carga, contexto, resaltado, alResaltar,
           );
           return (
             <>
-              <div className="tb-bat-cab">
+              <div className={`tb-bat-cab${ttb ? " con-ttb" : ""}`}>
                 <ul className="tb-escala-ley tb-comparado-ley" aria-hidden="true">
                   {opciones.map((o, i) => (
                     <li key={`${o.codigo ?? "x"}-${i}`} style={tonoOpcion(contexto, primera, o.codigo, i, k).estilo} title={o.etiqueta || undefined}>
@@ -115,9 +143,9 @@ export function BateriaApilada({ bloque, carga, contexto, resaltado, alResaltar,
                     </li>
                   ))}
                 </ul>
-                {datos.total ? <p className="tb-bat-fina-rot">{`Barra fina: ${datos.total.rotulo.toLocaleLowerCase("es")}${datos.total.base !== null ? `, ${formatoCasos(datos.total.base)}` : ""}`}</p> : null}
+                {ttb ? <p className="tb-bat-cab-ttb">Top Two Box</p> : null}
               </div>
-              <ol className="tb-bat" style={{ "--tb-filas": partes.length, "--tb-g": datos.grupos.length } as CSSProperties} data-qa-geometry-group="comparado-bateria" data-qa-geometry-contract="intrinsic">
+              <ol className={`tb-bat${ttb ? " con-ttb" : ""}`} style={{ "--tb-filas": partes.length, "--tb-g": datos.grupos.length } as CSSProperties} data-qa-geometry-group="comparado-bateria" data-qa-geometry-contract="intrinsic">
                 {partes.map((p, i) => {
                   const nombre = datos.filas[i]?.etiqueta ?? p.clave;
                   const total = partesTotal.find((x) => x.clave === p.clave);
@@ -128,12 +156,21 @@ export function BateriaApilada({ bloque, carga, contexto, resaltado, alResaltar,
                       </span>
                       <span className="tb-bat-barras">
                         {total ? (
-                          <span className="tb-bat-fina">
-                            <Tramos parte={total} opciones={opciones} segmento={null} nombre={`${nombre}, Total`} contexto={contexto} ia={ia} cifras={false} />
-                          </span>
+                          <FilaDeGrupo s={null} etiqueta={datos.total && datos.total.rotulo !== "Total del estudio" ? datos.total.rotulo : "Total"} base={total.resultado.celdas.find((c) => c.segmento_codigo === null)?.denominador ?? total.resultado.base ?? datos.total?.base ?? null} parte={total} opciones={opciones} contexto={contexto} ia={ia} pregunta={nombre} ttb={ttb ? topTwoBoxDelGrupo(total.resultado.celdas, null, noSustantivasDe(contexto, p.clave)) : undefined} />
                         ) : null}
                         {datos.grupos.map((s) => (
-                          <FilaDeGrupo key={s.codigo} s={s} parte={p} opciones={opciones} contexto={contexto} ia={ia} pregunta={nombre} />
+                          <FilaDeGrupo
+                            key={s.codigo}
+                            s={s}
+                            etiqueta={s.etiqueta}
+                            base={p.resultado.celdas.find((c) => c.segmento_codigo === s.codigo)?.denominador ?? s.base}
+                            parte={p}
+                            opciones={opciones}
+                            contexto={contexto}
+                            ia={ia}
+                            pregunta={nombre}
+                            ttb={ttb ? topTwoBoxDelGrupo(p.resultado.celdas, s.codigo, noSustantivasDe(contexto, p.clave)) : undefined}
+                          />
                         ))}
                       </span>
                     </li>

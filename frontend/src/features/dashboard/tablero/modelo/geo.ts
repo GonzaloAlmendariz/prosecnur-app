@@ -18,6 +18,11 @@ export type AreaDelMapa = {
   estudio: boolean;
   codigo: string | null;
   contorno: "limite" | "huella_urbana";
+  /**
+   * En un mapa por departamento con una provincia recortada (`dashboard_tablero_geo_recorte.R`): el departamento del
+   * que salen la provincia y el resto (las dos áreas lo traen). Null en las demás.
+   */
+  parteDe?: string | null;
   centro: [number, number] | null;
   /** Cada anillo como `[lon, lat, lon, lat, ...]`. */
   anillos: number[][];
@@ -91,8 +96,15 @@ export function nombreDeLugar(nombre: string): string {
     .join(" ");
 }
 
+/**
+ * Dígitos más largos que admite un código de área en el nivel: por departamento, también el de una provincia (4), que
+ * el mapa recorta de su departamento (Lima Metropolitana, 1501, aparte del resto de Lima, 15).
+ */
+export const DIGITOS_MAXIMOS_DEL_NIVEL: Readonly<Record<NivelTerritorio, number>> = { departamento: 4, provincia: 4, distrito: 6 };
+
 /** ¿El texto es un código de área completo para el nivel? */
 export function ubigeoValido(ubigeo: string, nivel: NivelTerritorio): boolean {
+  if (nivel === "departamento") return /^[0-9]{2}([0-9]{2})?$/.test(ubigeo);
   return new RegExp(`^[0-9]{${DIGITOS_DEL_NIVEL[nivel]}}$`).test(ubigeo);
 }
 
@@ -134,6 +146,7 @@ export function normalizarGeo(body: unknown): GeoDelTablero {
       estudio: uno(a.estudio) === true,
       codigo: texto(a.codigo),
       contorno: texto(a.contorno) === "huella_urbana" ? "huella_urbana" : "limite",
+      parteDe: texto(a.parte_de),
       centro: c.length === 2 ? [c[0], c[1]] : null,
       anillos: lista(a.anillos).map(numeros).filter((r) => r.length >= 6),
     }];

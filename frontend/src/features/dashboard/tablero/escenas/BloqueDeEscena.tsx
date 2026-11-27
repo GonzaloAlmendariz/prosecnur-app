@@ -303,7 +303,7 @@ export function ComparadoDibujado({
   if (forma === "tabla") return <TablaComparada {...props} datos={datos} r={r} />;
   if (forma === "superpuestas") return bateria ? <RadarSuperpuesto {...props} bateria={bateria} /> : null;
   if (forma === "paneles") return bateria ? <RadarPaneles {...props} bateria={bateria} ancho={ancho} /> : null;
-  if (forma === "apiladas" && bateria) return <BateriaApilada {...props} bateria={bateria} />;
+  if (forma === "apiladas" && bateria) return <BateriaApilada {...props} bateria={bateria} original={original} />;
   // Puntos unidos y sustitución no salen de un cruce de una sola pregunta: no llegan aquí.
   if (forma === "emparejados" || forma === "sustitucion") return null;
   return <CruceComparado {...props} datos={datos} forma={forma} r={r} />;

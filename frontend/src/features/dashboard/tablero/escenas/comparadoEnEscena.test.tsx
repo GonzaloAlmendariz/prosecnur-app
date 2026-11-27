@@ -299,13 +299,17 @@ describe("gráfico comparado en la escena", () => {
       const o = bloqueDePrueba(tipo, { medida, variables: CLAVES }, aspecto);
       return { ...entradaDe(tipo), original: o, vista: bloqueComparado(o, "g"), vistaSinComparar: o };
     };
-    it("batería por dos grupos con pocas preguntas: barras apiladas por pregunta con la barra fina del Total", () => {
+    it("batería por dos grupos con pocas preguntas: barras apiladas por pregunta con la fila del Total primero", () => {
       pintar(entradaVarias("escala", { codigo: "1" }), listo(conPartes(cruceDe(SEXO, OPCIONES.slice(0, 3)), () => cruceDe(SEXO, OPCIONES.slice(0, 3)))), listo(conPartes(totalDe(OPCIONES.slice(0, 3)), () => totalDe(OPCIONES.slice(0, 3)))));
       expect(slot()?.dataset.formaComparada).toBe("apiladas");
       expect(host.querySelectorAll(".tb-bat-fila")).toHaveLength(3);
-      expect(host.querySelectorAll(".tb-bat-fila:first-child .tb-bat-grupo")).toHaveLength(2);
-      expect(host.querySelector(".tb-bat-fina")).not.toBeNull();
-      expect(texto(host.querySelector(".tb-bat-fina-rot"))).toBe("Barra fina: total del estudio, 1,283 casos");
+      // El Total es una fila más, del mismo alto que las de los grupos, con su rótulo y sus casos; no hay barra fina.
+      expect(host.querySelectorAll(".tb-bat-fila:first-child .tb-bat-grupo")).toHaveLength(3);
+      expect(texto(host.querySelector(".tb-bat-fila:first-child .tb-bat-grupo.is-total .tb-bat-grupo-rot"))).toBe("Total, 1,283 casos");
+      expect(host.querySelector(".tb-bat-fina, .tb-bat-fina-rot")).toBeNull();
+      // La leyenda va sola arriba; la escala lleva Top Two Box, así que cada fila (Total y grupos) tiene el suyo.
+      expect([...(host.querySelector(".tb-bat-cab")?.children ?? [])].map((e) => e.className)).toEqual(["tb-escala-ley tb-comparado-ley", "tb-bat-cab-ttb"]);
+      expect(host.querySelectorAll(".tb-bat-fila:first-child .tb-bat-ttb")).toHaveLength(3);
     });
     const CINCO: Grupo[] = ZONA.concat([["5", "Lima", 200]]);
     it("batería por cinco grupos (15 filas): puntos de la respuesta que se compara, una fila por pregunta", () => {

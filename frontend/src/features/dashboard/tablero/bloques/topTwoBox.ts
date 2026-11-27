@@ -63,3 +63,23 @@ export function conTopTwoBox(bloque: Pick<Bloque, "tipo" | "aspecto" | "consulta
   if (typeof guardado === "boolean") return guardado;
   return topTwoBoxDePartida(opciones);
 }
+
+/**
+ * Top Two Box de un grupo de un gráfico comparado: la misma regla sobre las celdas de ese grupo (`segmento`); con
+ * `null`, las del Total. `null` si una de las dos opciones no tiene cifra publicable.
+ */
+export function topTwoBoxDelGrupo(celdas: readonly Celda[], segmento: string | null, noSustantivas: ReadonlySet<string> = new Set()): number | null {
+  return topTwoBox(
+    celdas.filter((c) => c.segmento_codigo === segmento).map((c) => ({ ...c, segmento_codigo: null })),
+    noSustantivas,
+  );
+}
+
+/**
+ * ¿La escala comparada lleva la columna? La misma decisión que el gráfico sin comparar (`original`, que no tiene cruce):
+ * la clave guardada o la regla de partida, y nunca si R publicó su propia columna de resumen (`conExtremo`).
+ */
+export function conTopTwoBoxComparado(original: Pick<Bloque, "tipo" | "aspecto" | "consulta">, celdasDelTotal: readonly Celda[], noSustantivas: ReadonlySet<string>, conExtremo: boolean): boolean {
+  if (conExtremo) return false;
+  return conTopTwoBox(original, opcionesDeCeldas(celdasDelTotal, noSustantivas));
+}
