@@ -68,6 +68,8 @@ import { HerramientasDeRecorridos } from "./recorridos/HerramientasDeRecorridos"
 import { SeccionRecorridos } from "./recorridos/SeccionRecorridos";
 import { recorridoElegido, useRecorridosStore } from "./estado/useRecorridosStore";
 import { PaginaRender } from "./vista/PaginaRender";
+import { CompararPor } from "./vista/CompararPor";
+import { useCompararDelLector } from "./estado/useCompararDelLector";
 import { BotonPublicar } from "./publicacion/BotonPublicar";
 import { pestanaPublicacion, SeccionPublicacion } from "./publicacion/SeccionPublicacion";
 import { usePublicacionStore } from "./publicacion/usePublicacionStore";
@@ -216,6 +218,19 @@ export default function TableroModulo() {
     interacciones.filtros.porBloque,
     basesDelPedido,
   );
+  // "Comparar por" del lector, junto a los filtros: la pregunta vive en la dirección (`comparar=`).
+  const comparacion = useCompararDelLector({
+    activo: vistaPrevia,
+    tablero: documento,
+    guardado,
+    pagina,
+    fuente: fuenteDePagina ?? fuente,
+    filtro,
+    comparar: alcance.comparar,
+    territorio: capasDePagina?.territorio ?? null,
+    rotulo,
+    bases: basesDelPedido,
+  });
   const { columnas: columnasDeLaVentana, movimientoReducido } = useAnchoDelTablero();
   // Vista previa a otro ancho (E16): la rejilla se reacomoda como en una tableta o un teléfono.
   const anchoDeLaVistaPrevia = useAnchoDeLaVistaPrevia((s) => s.ancho);
@@ -479,6 +494,7 @@ export default function TableroModulo() {
             fuente={fuente}
             filtro={filtro}
             onFiltro={alcance.ponerFiltro}
+            comparar={<CompararPor preguntas={comparacion.preguntas} elegida={comparacion.elegida} filtro={filtro} alElegir={alcance.ponerComparar} />}
             resaltado={interacciones.ficha ? (
               <FichaDelResaltado
                 texto={interacciones.ficha.texto}
@@ -512,6 +528,7 @@ export default function TableroModulo() {
               listas={listas}
               bases={basesDeLaVista}
               aLaSala={salaDeLaPagina.aLaSala}
+              comparacion={comparacion.pagina}
             />
           </div>
         ) : null}

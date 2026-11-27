@@ -95,6 +95,8 @@ export const PARAM_DISTRITO = "distrito";
 export const PARAM_VISTA_TABLERO = "vista";
 export const VISTA_PREVIA_TABLERO = "previa";
 export const PARAM_FILTRO_TABLERO = "filtro";
+/** `comparar=<variable>`: la pregunta con que el lector compara los gráficos de la página (Vista previa). */
+export const PARAM_COMPARAR_TABLERO = "comparar";
 
 export type FiltroDeDireccion = { variable: string; codigo: string };
 
@@ -523,6 +525,20 @@ export function conFiltroTablero(search: string, filtro: readonly FiltroDeDirecc
     .join(",");
   if (valor) params.set(PARAM_FILTRO_TABLERO, valor);
   else params.delete(PARAM_FILTRO_TABLERO);
+  return conParams(params);
+}
+
+/** La pregunta de "Comparar por" que pide el `search`, o `null`. Lo que no se puede leer no se adivina. */
+export function leerCompararTablero(search: string): string | null {
+  const crudo = paramsDe(search).get(PARAM_COMPARAR_TABLERO);
+  return crudo && crudo.trim() ? crudo.trim() : null;
+}
+
+/** El `search` con la pregunta de "Comparar por" reescrita (`null` la quita). Es el único escritor de `comparar`. */
+export function conCompararTablero(search: string, variable: string | null): string {
+  const params = paramsDe(search);
+  if (variable && variable.trim()) params.set(PARAM_COMPARAR_TABLERO, variable.trim());
+  else params.delete(PARAM_COMPARAR_TABLERO);
   return conParams(params);
 }
 

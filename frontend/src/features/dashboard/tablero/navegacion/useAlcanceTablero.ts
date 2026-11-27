@@ -2,9 +2,11 @@ import { useCallback, useMemo } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import {
+  conCompararTablero,
   conFiltroTablero,
   conNivel,
   conVistaPreviaTablero,
+  leerCompararTablero,
   leerFiltroTablero,
   leerVistaPreviaTablero,
 } from "../../../../lib/navegacion/direccion";
@@ -17,6 +19,9 @@ export type AlcanceTablero = {
   /** `filtro=variable:codigo[,variable:codigo]`: hasta dos pares. */
   filtro: readonly Filtro[];
   ponerFiltro: (filtro: readonly Filtro[]) => void;
+  /** `comparar=<variable>`: la pregunta de "Comparar por" del lector, o `null`. */
+  comparar: string | null;
+  ponerComparar: (variable: string | null) => void;
   /** `foco=<bloque>`: el bloque seleccionado en Diseño, para que el enlace lo abra seleccionado. */
   ponerFoco: (bloque: string | null) => void;
 };
@@ -41,6 +46,11 @@ export function useAlcanceTablero(): AlcanceTablero {
     (siguiente: readonly Filtro[]) => navigate(`${pathname}${conFiltroTablero(search, siguiente)}`, { replace: true }),
     [navigate, pathname, search],
   );
+  const comparar = useMemo(() => leerCompararTablero(search), [search]);
+  const ponerComparar = useCallback(
+    (variable: string | null) => navigate(`${pathname}${conCompararTablero(search, variable)}`, { replace: true }),
+    [navigate, pathname, search],
+  );
   const ponerFoco = useCallback(
     (bloque: string | null) => {
       const siguiente = conNivel(search, "foco", bloque);
@@ -48,5 +58,5 @@ export function useAlcanceTablero(): AlcanceTablero {
     },
     [navigate, pathname, search],
   );
-  return { vistaPrevia, ponerVistaPrevia, filtro, ponerFiltro, ponerFoco };
+  return { vistaPrevia, ponerVistaPrevia, filtro, ponerFiltro, comparar, ponerComparar, ponerFoco };
 }

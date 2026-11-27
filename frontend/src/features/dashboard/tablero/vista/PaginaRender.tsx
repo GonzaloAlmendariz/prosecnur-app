@@ -19,7 +19,7 @@
  * Sin store.
  */
 
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type ComponentType, type CSSProperties, type HTMLAttributes, type ReactNode, type RefObject } from "react";
 import "../bloques/animacion/animacion.css";
 import { componenteDe } from "../bloques/registro";
 import { EstadoVacio } from "../bloques/estados";
@@ -40,15 +40,37 @@ import { tituloDelBloque } from "../bloques/BloqueMarco";
 import { rotulosDelBloque } from "../modelo/bases";
 import { AccionesDeSalaEnLaPagina } from "./AccionesDeSalaEnLaPagina";
 import type { SalidaALaSala } from "./salaDesdeLaPagina";
+import type { CeldaQueComparaProps } from "./CeldaQueCompara";
+import { comparaEnLaPagina, senalSinComparar, type PlanDeComparar } from "./compararEnLaPagina";
+import { textoDeLaCausa } from "../bloques/comparado/porPartes";
 
 const CARGANDO: CargaDeBloque = { estado: "cargando" };
 
 /** Alto mínimo de cada tipo en una columna (teléfono); un título de sección, una fila. */
 const altoMinimo = (b: Bloque) => (esTituloDeSeccion(b) ? TAMANO_DE_SECCION.alto : CATALOGO[b.tipo].minAlto);
 
+/**
+ * "Comparar por" del lector (`compararEnLaPagina.ts`). Con él, cada bloque que se compara por el cruce se dibuja en un
+ * lugar que sabe partirse (`CeldaQueCompara`), también sin comparar: así la partida sale del gráfico que se veía.
+ */
+export type ComparacionDeLaPagina = {
+  /** El plan de la pregunta elegida; `null` sin comparar. */
+  plan: PlanDeComparar | null;
+  /** Las cifras de cada bloque partido, por su id. */
+  cargas: Readonly<Record<string, CargaDeBloque>>;
+  /** El nombre corto de una pregunta. */
+  rotulo: (variable: string) => string;
+  /**
+   * El lugar que sabe partirse (`CeldaQueCompara`). Lo pasa quien monta: importarlo aquí cerraría un ciclo con la sala
+   * (`escenas/BloqueDeEscena` lee `useCargasDeOrigen` de este archivo).
+   */
+  Celda: ComponentType<CeldaQueComparaProps>;
+};
+
 export type PropsDeLaPagina = PaginaRenderProps & {
   /** Del tablero a la sala: "Foco" y "Presentar desde aquí" en cada bloque que una escena encuadra. */
   aLaSala?: SalidaALaSala | null;
+  comparacion?: ComparacionDeLaPagina | null;
 };
 
 /** Una celda de la página, con su ref (la cabecera del bloque recibe las acciones de la sala). */
@@ -104,6 +126,7 @@ export function PaginaRender(props: PropsDeLaPagina) {
     paginaAnterior.current = pagina.id;
   }, [pagina.id]);
   const sentido = cambio.current.sentido;
+  const cmp = props.comparacion ?? null;
   return (
     <div
       className="tb-pagina"
@@ -127,6 +150,16 @@ export function PaginaRender(props: PropsDeLaPagina) {
             const p = b.posicion;
             const carga = cargas[b.id] ?? CARGANDO;
             const medido = altos?.[b.id];
+            const delBloque = {
+              bloque: b,
+              carga,
+              contexto: contextoDe(b),
+              resaltado: props.resaltados ? props.resaltados[b.id] ?? null : resaltado,
+              alResaltar,
+              alCambiarFiltro: props.alCambiarFiltro,
+            };
+            const decision = cmp?.plan?.bloques[b.id];
+            const senal = cmp?.plan && esDeDatos(b) ? senalSinComparar(decision, cmp.rotulo, textoDeLaCausa) : null;
             return (
               <Celda
                 key={b.id}
@@ -146,15 +179,25 @@ export function PaginaRender(props: PropsDeLaPagina) {
                     "--tb-alto-celda": medido !== undefined && medido > altoEnPixeles(p.alto) ? `${medido}px` : undefined,
                   } as CSSProperties
                 }
+                data-sin-comparar={senal ? "" : undefined}
               >
-                <Componente
-                  bloque={b}
-                  carga={carga}
-                  contexto={contextoDe(b)}
-                  resaltado={props.resaltados ? props.resaltados[b.id] ?? null : resaltado}
-                  alResaltar={alResaltar}
-                  alCambiarFiltro={props.alCambiarFiltro}
-                />
+                {cmp && comparaEnLaPagina(b) ? (
+                  <cmp.Celda
+                    {...delBloque}
+                    comparar={decision?.estado === "compara" ? cmp.plan?.variable ?? null : null}
+                    pedido={decision?.estado === "compara" ? decision.pedido : null}
+                    cargaComparada={cmp.cargas[b.id] ?? null}
+                    pregunta={cmp.plan ? cmp.rotulo(cmp.plan.variable) : ""}
+                  />
+                ) : (
+                  <Componente {...delBloque} />
+                )}
+                {senal ? (
+                  <span className="tb-cmp-senal" title={senal.causa ?? undefined}>
+                    {senal.texto}
+                    {senal.causa ? <span className="tb-solo-lector">{`: ${senal.causa.replace(/^Sin comparar: /, "")}`}</span> : null}
+                  </span>
+                ) : null}
               </Celda>
             );
           })}
@@ -167,6 +210,9 @@ export function PaginaRender(props: PropsDeLaPagina) {
     </div>
   );
 }
+
+/** ¿El bloque muestra datos? Un texto, una imagen o un título de sección no llevan la señal de "Sin comparar". */
+const esDeDatos = (b: Bloque): boolean => b.consulta !== null && !esTituloDeSeccion(b);
 
 /** Tope de medidas por estado de la página (`useAltosDeCeldas`). */
 const PASADAS = 3;

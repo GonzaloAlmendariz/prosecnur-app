@@ -1,0 +1,35 @@
+/* "Comparar por" en la página del lector (`CeldaQueCompara.tsx`, `CompararPor.tsx`). */
+
+/* El lugar y el dibujo ocupan la celda entera: la tarjeta del bloque mide lo mismo con o sin comparar. */
+.tb-cmp-lugar,
+.tb-cmp-dibujo {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+  min-height: 0;
+}
+.tb-cmp-lugar { position: relative; }
+.tb-cmp-dibujo > .tb-bloque { flex: 1 1 auto; min-width: 0; }
+.tb-celda > .tb-cmp-lugar > .tb-cmp-dibujo > .tb-bloque > .tb-bloque-cuerpo { transition: opacity var(--motion-dur-base) var(--motion-ease-out); }
+.tb-celda[data-espera="si"] .tb-cmp-dibujo > .tb-bloque > .tb-bloque-cuerpo,
+.tb-cmp-lugar[aria-busy="true"] .tb-bloque-cuerpo { opacity: 0.55; }
+
+/* Un bloque que no se compara se queda como está, con su señal en el pie de la tarjeta. */
+.tb-celda[data-sin-comparar] { position: relative; }
+.tb-cmp-senal {
+  position: absolute;
+  right: 14px;
+  bottom: 10px;
+  z-index: 1;
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.3;
+  color: var(--tb-texto-suave);
+  pointer-events: auto;
+}
+
+/* El control va al final de la fila de filtros, separado por un filete. */
+.tb-filtros .tb-comparar-por {
+  margin-left: var(--pulso-space-2);
+  padding-left: var(--pulso-space-3);
+  border-left: 1px solid var(--tb-borde);
+}

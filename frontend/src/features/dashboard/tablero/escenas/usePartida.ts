@@ -64,10 +64,12 @@ const enCurso = (el: Element): Animation[] => finitas(el, true);
 /** El lugar entero vuela (entre escenas): su caja está cambiando y no se parte. */
 const volando = (el: Element): boolean => finitas(el, false).length > 0;
 
-const lamDe = (slot: HTMLElement): HTMLElement | null => slot.querySelector<HTMLElement>(":scope > .tb-lam-bloque");
+/** El dibujo del lugar: en la escena, `.tb-lam-bloque`; en la página del lector, `.tb-cmp-dibujo` (`OpcionesDePartida.dibujo`). */
+const DIBUJO_DE_LA_ESCENA = ".tb-lam-bloque";
+const lamDe = (slot: HTMLElement, dibujo = DIBUJO_DE_LA_ESCENA): HTMLElement | null => slot.querySelector<HTMLElement>(`:scope > ${dibujo}`);
 
-function instantanea(slot: HTMLElement, estado: string): Instantanea | null {
-  const lam = lamDe(slot);
+function instantanea(slot: HTMLElement, estado: string, dibujo?: string): Instantanea | null {
+  const lam = lamDe(slot, dibujo);
   if (!lam) return null;
   const marcas = marcasDe(slot, lam);
   const textos = textosDe(slot, lam);
@@ -154,9 +156,9 @@ type Modo =
  * Corre el cambio de `a` (el dibujo anterior; en una retoma, lo que se veía) al dibujo nuevo que ya está en el lugar.
  * Devuelve cómo terminarlo antes de tiempo y qué se ve en cada cuadro.
  */
-function correr(slot: HTMLElement, previa: Instantanea | null, modo: Modo, pedida: AnimacionComparar, movimientoReducido: boolean, alTerminar: () => void): EnCurso {
+function correr(slot: HTMLElement, previa: Instantanea | null, modo: Modo, pedida: AnimacionComparar, movimientoReducido: boolean, alTerminar: () => void, dibujo?: string): EnCurso {
   const a = previa ? enElLugar(previa, slot) : null;
-  const lam = lamDe(slot);
+  const lam = lamDe(slot, dibujo);
   const copia = a ? ponerJuntoAlLugar(slot, a.copia, a.caja) : null;
   if (lam) lam.style.visibility = "hidden";
   // Si el lugar se corrió al comparar (un gráfico solo pasa a todo el ancho), su cabeza (fichas de forma y grupos) no se ve
@@ -346,9 +348,11 @@ export type OpcionesDePartida = {
    * que se veía. Sin el dato, siempre.
    */
   conCifras?: boolean;
+  /** Selector del dibujo, hijo directo del lugar. Sin él, el de la escena (`.tb-lam-bloque`). */
+  dibujo?: string;
 };
 
-export function usePartida(ref: RefObject<HTMLElement | null>, { estado, comparado, tema, movimientoReducido, activa, conCifras = true }: OpcionesDePartida): void {
+export function usePartida(ref: RefObject<HTMLElement | null>, { estado, comparado, tema, movimientoReducido, activa, conCifras = true, dibujo }: OpcionesDePartida): void {
   const ultima = useRef<Instantanea | null>(null);
   const previo = useRef<{ estado: string; comparado: boolean } | null>(null);
   const curso = useRef<EnCurso | null>(null);
@@ -371,14 +375,14 @@ export function usePartida(ref: RefObject<HTMLElement | null>, { estado, compara
       curso.current = null;
     };
     if (desde?.length) {
-      curso.current = correr(slot, null, { tipo: "retoma", desde }, pedida, movimientoReducido, alTerminar);
+      curso.current = correr(slot, null, { tipo: "retoma", desde }, pedida, movimientoReducido, alTerminar, dibujo);
       return;
     }
     if (!a || a.estado !== antes.estado) return;
-    if (antes.comparado !== comparado) curso.current = correr(slot, a, { tipo: "partida", ida: comparado }, pedida, movimientoReducido, alTerminar);
-    else if (comparado) curso.current = correr(slot, a, { tipo: "entre", variableA: a.variable, formaA: a.forma }, pedida, movimientoReducido, alTerminar);
+    if (antes.comparado !== comparado) curso.current = correr(slot, a, { tipo: "partida", ida: comparado }, pedida, movimientoReducido, alTerminar, dibujo);
+    else if (comparado) curso.current = correr(slot, a, { tipo: "entre", variableA: a.variable, formaA: a.forma }, pedida, movimientoReducido, alTerminar, dibujo);
     // Sin comparar, el estado solo cambia si cambió el tipo que se dibuja (`BloqueDeEscena`): la metamorfosis.
-    else curso.current = correr(slot, a, { tipo: "metamorfosis" }, pedida, movimientoReducido, alTerminar);
+    else curso.current = correr(slot, a, { tipo: "metamorfosis" }, pedida, movimientoReducido, alTerminar, dibujo);
   });
 
   // Después de cada pintura quieta, la instantánea del dibujo (cuando terminan sus animaciones).
@@ -393,7 +397,7 @@ export function usePartida(ref: RefObject<HTMLElement | null>, { estado, compara
         cuadro = window.setTimeout(tomar, 120);
         return;
       }
-      ultima.current = instantanea(slot, estado);
+      ultima.current = instantanea(slot, estado, dibujo);
     };
     cuadro = window.setTimeout(tomar, 0);
     return () => {

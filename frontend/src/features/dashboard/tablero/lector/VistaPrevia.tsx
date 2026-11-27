@@ -13,6 +13,8 @@ export type VistaPreviaProps = {
   onFiltro: (filtro: FiltroActivo) => void;
   /** La ficha de lo fijado con un clic (`FichaDelResaltado`), junto a la barra. La franja es la de la envoltura. */
   resaltado?: ReactNode;
+  /** "Comparar por" del lector, al final de la fila de filtros. */
+  comparar?: ReactNode;
 };
 
 /**
@@ -59,7 +61,7 @@ export function textoCasosDelFiltro(n: number): string {
   return `${formatoConteoDe(n, "caso")} con el filtro`;
 }
 
-export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado }: VistaPreviaProps) {
+export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado, comparar }: VistaPreviaProps) {
   // Sin la fuente todavía, la barra no tiene los rótulos ni las categorías: mostraría el nombre interno de cada
   // filtro con solo "Todos". Espera a la fuente (la vista no se declara lista mientras tanto).
   if (!fuente && tablero.cortes.variables.length) return <div className="tb-env-filtros" aria-busy="true">{resaltado}</div>;
@@ -75,6 +77,7 @@ export function VistaPrevia({ tablero, fuente, filtro, onFiltro, resaltado }: Vi
         minimo={tablero.minimo_casos.suprimir}
         proteccion={tablero.proteccion}
         resaltado={resaltado}
+        comparar={comparar}
       />
     </div>
   );

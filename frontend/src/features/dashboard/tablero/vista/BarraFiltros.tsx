@@ -60,6 +60,8 @@ export type BarraFiltrosProps = {
    * lugar de mandar todos los filtros a "Más filtros".
    */
   resaltado?: ReactNode;
+  /** "Comparar por" del lector (`CompararPor.tsx`), después de los filtros y antes de "Quitar filtros". */
+  comparar?: ReactNode;
 };
 
 /** Filtros tal como se pueden elegir: fuera del modo estricto ninguna categoría queda apagada. */
@@ -274,7 +276,7 @@ export function filtrosFuera(anchos: readonly { variable: string; ancho: number 
   return [];
 }
 
-export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar, minimo = 5, proteccion = "aviso", resaltado }: BarraFiltrosProps) {
+export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar, minimo = 5, proteccion = "aviso", resaltado, comparar }: BarraFiltrosProps) {
   const filtros = useMemo(() => filtrosElegibles(declarados, proteccion), [declarados, proteccion]);
   const lleno = cruzarDos && activo.length >= 2;
   const barra = useRef<HTMLDivElement>(null);
@@ -402,6 +404,7 @@ export function BarraFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
       ) : (
         <span className="tb-filtros-nada">Sin filtros declarados</span>
       )}
+      {comparar}
       {activo.length ? (
         <button type="button" className="tb-filtros-quitar" onClick={() => alCambiar([])}>
           <X size={13} aria-hidden="true" />

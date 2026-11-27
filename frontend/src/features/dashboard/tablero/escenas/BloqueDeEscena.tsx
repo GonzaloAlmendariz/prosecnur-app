@@ -164,7 +164,7 @@ const CON_INDICADOR: ReadonlySet<FormaDibujada> = new Set<FormaDibujada>(["punto
 export const SIN_INDICADOR = "Falta elegir la respuesta que se compara.";
 
 /** `pedida`: la forma que eligió el lector en "Ver como"; la regla la acepta si se puede (si no, la automática). */
-function formaDeLosDatos(original: Bloque | null, listo: Pick<ComparadoListo, "datos" | "bateria">, lugar: Pick<LugarDeBloque, "w" | "h">, pedida: FormaDeComparar | null = null): FormaComparada | null {
+export function formaDeLosDatos(original: Bloque | null, listo: Pick<ComparadoListo, "datos" | "bateria">, lugar: Pick<LugarDeBloque, "w" | "h">, pedida: FormaDeComparar | null = null): FormaComparada | null {
   const tipo = original ? tipoDeComparar(original) : null;
   if (!tipo || !original) return null;
   const multiple = original.tipo === "multiple" || original.consulta?.medida === "multiple";
@@ -207,7 +207,7 @@ type ComparadoRetenido = { bloque: string; estado: string; nodo: ReactNode; form
 const MARCA_DE_FORMA: Readonly<Record<FormaDibujada, string>> = { pegadas: "agrupadas", apiladas: "apiladas", calor: "calor", calorGirado: "calor-girado", puntos: "puntos", lista: "lista", cifras: "cifras", donas: "donas", tabla: "tabla", superpuestas: "superpuestas", paneles: "paneles", emparejados: "emparejados", sustitucion: "sustitucion" };
 
 /** Lo pedido por partes no tiene marcas que la partida sepa emparejar (`usePartida.ts`): entra con el fundido. */
-const marcaDe = (f: FormaDibujada, porPartes: boolean): string => (porPartes ? `por-partes-${MARCA_DE_FORMA[f]}` : MARCA_DE_FORMA[f]);
+export const marcaDe = (f: FormaDibujada, porPartes: boolean): string => (porPartes ? `por-partes-${MARCA_DE_FORMA[f]}` : MARCA_DE_FORMA[f]);
 
 /**
  * Una cifra, un hallazgo o un promedio en cifras o en lista: la cifra que se compara y la de cada grupo. Si no se puede
@@ -264,8 +264,11 @@ export function notasDelComparado(
   return [...indicador, ...(n !== null ? [notaDeSinRespuesta(n, pregunta)] : [])];
 }
 
-/** El gráfico comparado en la forma que le toca. Cifras y lista sin su cifra no llegan aquí: pasan a su respaldo. */
-function ComparadoDibujado({
+/**
+ * El gráfico comparado en la forma que le toca. Cifras y lista sin su cifra no llegan aquí: pasan a su respaldo. Lo usa
+ * también la página del lector al comparar (`vista/CeldaQueCompara.tsx`).
+ */
+export function ComparadoDibujado({
   forma,
   props,
   listo: crudo,
