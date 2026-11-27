@@ -1,30 +1,34 @@
-/* Tema oscuro del tablero (etapa E5). Se activa con `data-tb-tema="oscuro"` en el
- * contenedor que monta la superficie: la Vista previa, el lienzo y el visor. Cambia los
- * colores de la casa dentro de él y los bloques los heredan por sus variables `--tb-*`,
- * que se calculan a partir de estos. Sin colores propios: el fondo sale del azul de datos
- * más oscuro y el texto del más claro (`tokens-datos.css`). */
+/* Tema del tablero (etapa E5; manual de estética del tablero, 26 nov 2026). `data-tb-tema` va en el contenedor que
+ * monta la superficie: la Vista previa, el lienzo y el visor. Dentro de él los neutros de la casa pasan a los del
+ * tablero (`--pulso-tablero-*`, `app/tokens-datos.css`): grises sin tinte en el tema claro y grises oscuros, no azul
+ * marino, en el oscuro. Los bloques los heredan por sus variables `--tb-*`. Los `--pulso-*` de la app no cambian fuera
+ * de este contenedor. Sin colores propios: cada valor es un token. */
+
+[data-tb-tema] {
+  --pulso-bg: var(--pulso-tablero-fondo);
+  --pulso-surface: var(--pulso-tablero-superficie);
+  --pulso-surface-2: color-mix(in srgb, var(--pulso-tablero-texto) 3%, var(--pulso-tablero-superficie));
+  --pulso-surface-3: color-mix(in srgb, var(--pulso-tablero-texto) 7%, var(--pulso-tablero-superficie));
+  --pulso-surface-raised: var(--pulso-tablero-superficie);
+  --pulso-border: var(--pulso-tablero-borde);
+  --pulso-border-strong: var(--pulso-tablero-borde-fuerte);
+  --pulso-text: var(--pulso-tablero-texto);
+  --pulso-text-soft: var(--pulso-tablero-texto-suave);
+  --pulso-text-muted: var(--pulso-tablero-texto-suave);
+  --pulso-text-faint: var(--pulso-tablero-texto-tenue);
+  /* Fondo liso: la cuadrícula de la app no se ve detrás de un tablero que se lee. */
+  color: var(--pulso-text);
+  background: var(--pulso-bg);
+}
 
 [data-tb-tema="oscuro"] {
-  --pulso-bg: color-mix(in srgb, var(--pulso-data-seq-5), black 45%);
-  --pulso-surface: color-mix(in srgb, var(--pulso-data-seq-5), black 25%);
-  --pulso-surface-2: color-mix(in srgb, var(--pulso-data-seq-5), black 12%);
-  --pulso-surface-3: var(--pulso-data-seq-5);
   --pulso-surface-raised: var(--pulso-surface-2);
-  --pulso-border: color-mix(in srgb, var(--pulso-data-seq-0) 16%, transparent);
-  --pulso-border-strong: color-mix(in srgb, var(--pulso-data-seq-0) 30%, transparent);
-  --pulso-text: var(--pulso-data-seq-0);
-  --pulso-text-soft: color-mix(in srgb, var(--pulso-data-seq-0) 78%, transparent);
-  --pulso-text-muted: color-mix(in srgb, var(--pulso-data-seq-0) 64%, transparent);
-  /* 56 %: con 46 % el texto tenue quedaba en 3.9 a 1 sobre la superficie (barrido 8); así llega a 4.75 a 1 o más. */
-  --pulso-text-faint: color-mix(in srgb, var(--pulso-data-seq-0) 56%, transparent);
   --pulso-warn-fg: var(--pulso-warn-accent);
   --pulso-primary: var(--pulso-data-seq-2);
   --pulso-primary-soft: color-mix(in srgb, var(--pulso-data-seq-2) 18%, transparent);
   --pulso-primary-border: color-mix(in srgb, var(--pulso-data-seq-2) 45%, transparent);
   --pulso-primary-focus: var(--pulso-data-seq-1);
   --pulso-data-seq-4: var(--pulso-data-seq-2);
-  /* El azul marino de las barras no se vería sobre este fondo. */
-  --tb-barra-de-partida: var(--pulso-data-seq-2);
   /* Equivalente oscuro de los tonos de datos que no llegan a un contraste de 3 a 1 con la superficie de este tema:
      cada uno pasa a un tono más claro de su misma familia, con colores que ya están en la casa. Los bloques
      piden el color por su nombre (`var(--pulso-…)`), así que cambia en todos a la vez: dona, barras, cruce, escala,
@@ -33,6 +37,8 @@
   --pulso-mapa-viv-6: var(--pulso-mapa-viv-3);
   --pulso-mapa-viv-5: var(--pulso-mapa-viv-2);
   --pulso-mapa-tono-2: var(--pulso-data-seq-2);
+  /* El verde oscuro de la escala queda en 2.9 a 1 sobre la tarjeta gris: pasa al verde azulado del tablero. */
+  --pulso-mapa-tono-3: var(--pulso-tablero-cat-3);
   --pulso-mapa-tono-5: var(--pulso-std-escala-1);
   --pulso-nse-1: var(--pulso-data-seq-3);
   --pulso-std-publico-1: var(--pulso-data-seq-2);
@@ -44,8 +50,6 @@
   --tb-seq-3: var(--pulso-mapa-viv-2);
   --tb-seq-4: var(--pulso-data-seq-1);
   --tb-seq-5: var(--pulso-data-seq-0);
-  color: var(--pulso-text);
-  background: var(--pulso-bg);
   color-scheme: dark;
 }
 
@@ -66,4 +70,10 @@
 [data-tb-tema="oscuro"] .tb-lam-logo img {
   padding: calc(4 * var(--lam-u)) calc(8 * var(--lam-u));
   border-radius: calc(8 * var(--lam-u));
+}
+
+/* Fondo liso detrás del tablero: la cuadrícula de la app (`.pulso-shell`, `app/theme.css`) no se ve en los márgenes
+   del Diseño ni de la Vista previa. Solo mientras el módulo del tablero está montado. */
+.pulso-shell:has(.tablero-modulo [data-tb-tema]) {
+  background: var(--pulso-tablero-fondo);
 }

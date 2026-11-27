@@ -14,6 +14,7 @@ import { baseActivaDe, useTableroStore } from "../../estado/useTableroStore";
 import { bloqueDePregunta } from "../../modelo/compatibles";
 import { agregarBloque, bloqueNuevo, declararTerritorio } from "../../modelo/operaciones";
 import { CATALOGO, CATALOGO_DE_RESUMENES, tamanoPermitido } from "../../modelo/catalogo";
+import { conEstilo, TAMANO_DE_SECCION } from "../../modelo/estiloDeBloque";
 import { lugarLibre } from "../../modelo/lugarDeBloque";
 import { NOMBRE_DEL_NIVEL } from "../../modelo/geo";
 import { baseDePagina, territorioDePagina } from "../../modelo/bases";
@@ -131,8 +132,17 @@ export function anadirResumen(paginaId: string, clave: ResumenDeLaBiblioteca, pa
   return agregar(paginaId, (doc) => bloqueDeResumen(doc, clave, partida, eleccion));
 }
 
-/** Añade un bloque vacío del tipo; la pregunta se elige después en el inspector. */
-export function anadirBloque(paginaId: string, tipo: TipoBloque): string | null {
+/** El título de sección que añade la biblioteca (puro): un texto con ese estilo, a todo el ancho de la página. */
+export function bloqueDeSeccion(doc: Tablero): Bloque {
+  const b = bloqueNuevo(doc, "texto", null);
+  return { ...b, posicion: { ...b.posicion, ...TAMANO_DE_SECCION }, aspecto: conEstilo({}, "seccion") };
+}
+
+/**
+ * Añade un bloque vacío del tipo; la pregunta se elige después en el inspector. Con `estilo`, el título de sección.
+ */
+export function anadirBloque(paginaId: string, tipo: TipoBloque, estilo?: "seccion"): string | null {
+  if (tipo === "texto" && estilo === "seccion") return agregar(paginaId, (doc) => bloqueDeSeccion(doc));
   return agregar(paginaId, (doc, territorio) => bloqueDeTipo(doc, tipo, territorio));
 }
 

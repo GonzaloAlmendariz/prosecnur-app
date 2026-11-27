@@ -11,10 +11,12 @@ import { PulsoTextarea } from "../../../../../components/PulsoTextarea";
 import { useEffect, useState } from "react";
 import { textoDelAspecto } from "../../bloques/BloqueMarco";
 import { MARCA_DE_CIFRA } from "../../bloques/Hallazgo";
+import { esTituloDeSeccion } from "../../modelo/estiloDeBloque";
 import { nombreDeLogo } from "../../modelo/logos";
 import type { Bloque, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { rotuloEnBiblioteca } from "../biblioteca/modeloBiblioteca";
 import { conAspecto, parcharBloque, ponerAspecto } from "./accionesInspector";
+import { CampoDeTexto } from "./CampoDeTexto";
 import { SeccionDelInspector } from "./SeccionDelInspector";
 import { useCapasVigentes } from "../../estado/baseVigente";
 import { useSeleccionStore } from "../../estado/useSeleccionStore";
@@ -43,6 +45,16 @@ export function FraseDelHallazgo({ bloque }: { bloque: Bloque }) {
 
 export function DatosSinCifras({ bloque, tablero, fuente }: { bloque: Bloque; tablero: Tablero; fuente: ReadonlyMap<string, VariableDeFuente> }) {
   const capas = useCapasVigentes(tablero);
+  if (bloque.tipo === "texto" && esTituloDeSeccion(bloque)) {
+    return (
+      <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/datos" data-qa-geometry-contract="intrinsic">
+        <SeccionDelInspector titulo="Título de sección">
+          <CampoDeTexto rotulo="Título" valor={textoDelAspecto(bloque.aspecto, "titulo") ?? ""} alCambiar={(t) => ponerAspecto(bloque, "titulo", t)} />
+          <CampoDeTexto rotulo="Subtítulo" valor={textoDelAspecto(bloque.aspecto, "subtitulo") ?? ""} alCambiar={(t) => ponerAspecto(bloque, "subtitulo", t)} />
+        </SeccionDelInspector>
+      </div>
+    );
+  }
   if (bloque.tipo === "texto") {
     return (
       <div className="tablero-insp-grupo" data-qa-geometry-group="tablero/inspector/datos" data-qa-geometry-contract="intrinsic">

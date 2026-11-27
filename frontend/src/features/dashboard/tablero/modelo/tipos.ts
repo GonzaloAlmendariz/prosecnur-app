@@ -17,6 +17,8 @@ import type { ClaseDeEscena, ColorDeForma, Composicion, Figura, FormaDeEntrada, 
 // --- Valores libres ------------------------------------------------------------
 
 /** Un valor JSON cualquiera. Lo usan los contenedores libres (aspecto, interacción, animación). */
+import type { ZonasDelResultado, ZonasDelTerritorio } from "./zonas";
+
 export type ValorJson = string | number | boolean | null | ValorJson[] | { [clave: string]: ValorJson };
 
 /** Objeto cuyas claves pone el analista (aspecto, interacción, animación). */
@@ -203,6 +205,8 @@ export type Territorio = {
   variable: string;
   nivel: NivelTerritorio;
   ambitos: Ambito[];
+  /** Zonas que el mapa pinta por color (`zonas.ts`). Ausente si el territorio no las declara. */
+  zonas?: ZonasDelTerritorio;
 };
 
 /** Una cifra de una fila de cifras (ampliación, fila 11). */
@@ -935,6 +939,8 @@ export type TerritorioDelResultado = {
   umbral?: number | null;
   /** Ausente en un resultado anterior: entonces se cuentan las áreas que llegan. */
   cuentas?: CuentasDelTerritorio;
+  /** Solo en un mapa de cobertura de un territorio con zonas: la cifra de cada zona (`zonas.ts`). */
+  zonas?: ZonasDelResultado;
 };
 
 /** Estado de la ponderación de Analítica, como datos (contrato E4, 10.1). Cada campo `null` si no aplica. */

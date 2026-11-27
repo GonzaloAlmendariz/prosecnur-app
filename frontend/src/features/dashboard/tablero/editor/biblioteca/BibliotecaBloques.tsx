@@ -21,7 +21,8 @@ import { VacioDeBusqueda } from "./VacioDeBusqueda";
 export type BibliotecaBloquesProps = {
   conTerritorio: boolean;
   busqueda: string;
-  alAnadir: (tipo: TipoBloque) => void;
+  /** Con `estilo`, el bloque nace con él (el título de sección es un texto con ese estilo). */
+  alAnadir: (tipo: TipoBloque, estilo?: "seccion") => void;
   /** Abre el paso de un gráfico de resumen: pide su pregunta de partida y lo que el resumen necesita. */
   alResumen: (clave: ResumenDeLaBiblioteca) => void;
   alBorrarBusqueda: () => void;
@@ -47,12 +48,12 @@ export function BibliotecaBloques({ conTerritorio, busqueda, alAnadir, alResumen
           <h4 className="tablero-bib-grupo-tit">{g.familia}</h4>
           <ul className="tablero-bib-tipos" data-qa-geometry-group={`tablero/biblioteca/bloques/${g.familia}`} data-qa-geometry-contract="equal">
             {g.tipos.map((e) => (
-              <TarjetaAccionable key={e.tipo} as="li" variante="fila" className="tablero-bib-tipo-tarjeta" data-qa-geometry-member>
+              <TarjetaAccionable key={e.estilo ? `${e.tipo}-${e.estilo}` : e.tipo} as="li" variante="fila" className="tablero-bib-tipo-tarjeta" data-qa-geometry-member>
                 <span className="tablero-bib-tipo-vista">
-                  <MaquetaDeTipo tipo={e.tipo} />
+                  <MaquetaDeTipo tipo={e.tipo} variante={e.estilo} />
                 </span>
                 <span className="tablero-bib-tipo-pie">
-                  <AccionPrincipal className="tablero-accion" onClick={() => alAnadir(e.tipo)} aria-label={`Añadir ${e.nombre}`}>
+                  <AccionPrincipal className="tablero-accion" onClick={() => alAnadir(e.tipo, e.estilo)} aria-label={`Añadir ${e.nombre}`}>
                     {e.nombre}
                   </AccionPrincipal>
                   <small className="tablero-bib-tipo-tamano">

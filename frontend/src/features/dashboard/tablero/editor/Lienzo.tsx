@@ -54,6 +54,7 @@ import {
 import { BotonAcomodar } from "./acomodar/BotonAcomodar";
 import { cancelarAcomodo, useAcomodo } from "./acomodar/useAcomodo";
 import { VistaPreviaAcomodo } from "./acomodar/VistaPreviaAcomodo";
+import { SenalDeComposicion } from "./composicion/SenalDeComposicion";
 import { CeldaFantasma } from "./arrastre/CeldaFantasma";
 import { useGuiaDelLienzo } from "./arrastre/useGuiaDelLienzo";
 import { limiteGuardado, usePistaDelTirador } from "./limites/pistaDelTirador";
@@ -594,6 +595,7 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
         ) : null}
       </div>
       <VistaPreviaAcomodo paginaId={pagina.id} />
+      <SenalDeComposicion tablero={tablero} pagina={pagina} titulo={tituloDe} baseActiva={bases?.activa} />
       {menu && seleccionados.length ? (
         <MenuBloque
           lugar={menu.lugar}

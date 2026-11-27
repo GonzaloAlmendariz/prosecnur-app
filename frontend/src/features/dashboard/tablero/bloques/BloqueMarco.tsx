@@ -13,6 +13,7 @@ import { useId, useRef, type CSSProperties, type ReactNode } from "react";
 import { CATALOGO, nombreDelTipoDeBloque } from "../modelo/catalogo";
 import type { BloqueProps, CargaDeBloque, ContextoDeBloque, ModoDeVista } from "../modelo/contratoVista";
 import { corteDelBloque, notaDeFiltros, type CorteDelBloque } from "../modelo/corteDeBloque";
+import { colorDelBloque, estiloDelBloque } from "../modelo/estiloDeBloque";
 import { leerFormato, ordenDePartida, type FormatoDeBloque } from "../modelo/formatoBloque";
 import { enunciadoComun, esEnunciado, rotuloCorto, tituloDePregunta } from "../modelo/rotulos";
 import type { Aviso, Bloque, ObjetoLibre, Resultado, Tablero, RotulosDeBase } from "../modelo/tipos";
@@ -192,6 +193,18 @@ export type BloqueMarcoProps = {
   children: ReactNode;
 };
 
+/** `data-estilo` del marco: el estilo del bloque (`modelo/estiloDeBloque.ts`); la tarjeta de siempre no lleva marca. */
+export function estiloDeMarco(bloque: Pick<Bloque, "tipo" | "aspecto">): string | undefined {
+  const estilo = estiloDelBloque(bloque);
+  return estilo === "tarjeta" ? undefined : estilo;
+}
+
+/** `data-color` del marco: el tono que eligió el analista (`modelo/estiloDeBloque.ts`); el de partida no lleva marca. */
+export function colorDeMarco(bloque: Pick<Bloque, "tipo" | "aspecto">): number | undefined {
+  const color = colorDelBloque(bloque);
+  return color === 1 ? undefined : color;
+}
+
 /** Alto en píxeles de las filas que el bloque declara (`--tb-fila` de 36 px y separación de 12). */
 export function altoDeclarado(bloque: Pick<Bloque, "posicion">): number {
   const filas = Math.max(1, Math.round(bloque.posicion.alto));
@@ -279,6 +292,8 @@ export function BloqueMarco({ bloque, contexto, aviso, pie, avisos, tituloOpcion
       ref={marco}
       className={`tb-bloque${sinCabecera ? " sin-cabecera" : ""}`}
       data-tipo={bloque.tipo}
+      data-estilo={estiloDeMarco(bloque)}
+      data-color={colorDeMarco(bloque)}
       // El alto con que la hoja reparte el contenido: el real de la celda si la página lo midió y pasa del declarado
       // (`--tb-alto-celda`, `PaginaRender`); si no, el que el analista declaró, en píxeles de la rejilla.
       // `--tb-alto-min`, el declarado, da los mínimos que aportan alto propio (el marco de un dibujo, un rótulo que se

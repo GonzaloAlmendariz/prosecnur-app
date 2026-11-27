@@ -59,8 +59,8 @@
 .tb-env-titulo {
   margin: 0;
   color: var(--pulso-text);
-  font-size: var(--pulso-type-display-size);
-  font-weight: var(--pulso-weight-heavy);
+  font-size: var(--pulso-tablero-letra-titulo);
+  font-weight: var(--pulso-weight-bold);
   line-height: 1.15;
   letter-spacing: -0.02em;
   text-wrap: balance;

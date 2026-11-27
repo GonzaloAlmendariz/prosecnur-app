@@ -158,3 +158,37 @@ describe("textos", () => {
     expect(descripcionDeOpcion(g.disponibles.find((o) => o.tipo === "radar")!)).toBe("Faltan 2 preguntas.");
   });
 });
+
+describe("lo que conviene por el número de opciones", () => {
+  it("con 2 opciones, la recomendada pasa de las barras a la dona y la galería dice por qué", () => {
+    const g = galeria({ bloque: bloque("barras"), perfil: perfil("unica"), opciones: 2 });
+    const marcadas = [...g.disponibles, ...g.noDisponibles].filter((o) => o.recomendado);
+    expect(tipos(marcadas)).toEqual(["dona"]);
+    expect(g.conviene).toEqual({ tipo: "dona", nombre: "Dona", razon: "Con 2 opciones se lee mejor en dona o en cifra." });
+    expect(descripcionDeOpcion(marcadas[0])).toContain("Con 2 opciones se lee mejor en dona o en cifra.");
+  });
+
+  it("la señal desaparece cuando el bloque ya es uno de los tipos que convienen", () => {
+    expect(galeria({ bloque: bloque("dona"), perfil: perfil("unica"), opciones: 2 }).conviene).toBeNull();
+    expect(galeria({ bloque: bloque("cifra", 3, 3), perfil: perfil("unica"), opciones: 2 }).conviene).toBeNull();
+  });
+
+  it("sin nada que decir, la recomendada es la de siempre y no hay señal", () => {
+    const g = galeria({ bloque: bloque("tabla"), perfil: perfil("unica"), opciones: 5 });
+    expect(g.conviene).toBeNull();
+    expect(g.disponibles.find((o) => o.recomendado)?.tipo).toBe("barras");
+  });
+
+  it("el tipo que conviene queda entre los que el inspector deja a la vista", () => {
+    const g = galeria({ bloque: bloque("barras", 7, 10), perfil: perfil("unica", { esTerritorial: true }), opciones: 25 });
+    expect(g.conviene?.tipo).toBe("mapa_cobertura");
+    expect(tipos(sugeridos(g))).toContain("mapa_cobertura");
+    expect(tipos(sugeridos(g))).toContain("barras");
+  });
+
+  it("si el tipo que conviene no se puede elegir, no se recomienda ni se anuncia", () => {
+    const g = galeria({ bloque: bloque("barras"), perfil: perfil("unica"), opciones: 2, conVista: (t) => t !== "dona" && t !== "cifra" });
+    expect(g.conviene).toBeNull();
+    expect(g.disponibles.find((o) => o.recomendado)?.tipo).toBe("barras");
+  });
+});

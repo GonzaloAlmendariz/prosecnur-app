@@ -105,6 +105,21 @@ describe("tipo de gráfico en el inspector", () => {
     expect(tipoDe("b1")).toMatchObject({ tipo: "dona", consulta: { variables: ["sexo"] } });
   });
 
+  it("con 2 opciones dice qué conviene en una frase, y la frase entera es el botón que cambia el tipo", () => {
+    montar(bloque("barras", "sexo", "b1"));
+    const conviene = host.querySelector<HTMLButtonElement>("button.tablero-galeria-conviene");
+    expect(conviene?.textContent).toBe("Con 2 opciones se lee mejor en dona o en cifra.Cambiar a dona");
+    act(() => conviene?.click());
+    expect(tipoDe("b1")).toMatchObject({ tipo: "dona", consulta: { variables: ["sexo"] } });
+    // Ya con el tipo que conviene, la frase se va.
+    expect(host.querySelector(".tablero-galeria-conviene")).toBeNull();
+  });
+
+  it("con una pregunta que ya nace en el tipo que conviene no hay frase", () => {
+    montar(bloque("barras", "distrito", "b1"));
+    expect(host.querySelector(".tablero-galeria-conviene")).toBeNull();
+  });
+
   it("con más de cinco opciones la dona no está en la fila", () => {
     montar(bloque("barras", "distrito", "b1"));
     expect([...host.querySelectorAll(".tablero-galeria-tipo")].map((t) => t.textContent)).not.toContain("Dona");
@@ -122,7 +137,9 @@ describe("panel con todos los tipos", () => {
     expect(document.getElementById(p.getAttribute("aria-describedby") ?? "")?.textContent).toBe("¿Cuál es su sexo?");
     const elegibles = [...(p.querySelector('[role="radiogroup"]')?.querySelectorAll<HTMLElement>(".tablero-gal-tipo") ?? [])];
     expect(elegibles.map((t) => t.querySelector(".tablero-gal-tipo-nombre")?.textContent)).toEqual(["Barras", "Dona", "Ranking", "Escala", "Cruce", "Cifra destacada", "Hallazgo", "Tabla"]);
-    expect(tarjeta("Barras")?.querySelector(".tablero-gal-recomendado")?.textContent).toBe("Recomendado");
+    // "Sexo" tiene 2 opciones: conviene la dona, y su tarjeta dice por qué.
+    expect(tarjeta("Dona")?.querySelector(".tablero-gal-recomendado")?.textContent).toBe("Recomendado");
+    expect(tarjeta("Dona")?.querySelector(".tablero-gal-tipo-nota")?.textContent).toBe("Con 2 opciones se lee mejor en dona o en cifra.");
     expect(p.querySelectorAll(".tablero-gal-recomendado")).toHaveLength(1);
     expect(tarjeta("Barras")?.querySelector('[role="radio"]')?.getAttribute("aria-checked")).toBe("true");
     expect([...p.querySelectorAll(".tablero-gal-sub")].map((h) => h.textContent)).toEqual(["Gráficos de resumen", "No disponibles"]);

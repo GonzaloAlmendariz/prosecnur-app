@@ -1,0 +1,78 @@
+/* Estilos del bloque (`aspecto.estilo`, `modelo/estiloDeBloque.ts`; enmienda del ADR 0151).
+ *
+ * Valen en la celda de la página: el lienzo de Diseño, la Vista previa, el tablero publicado y al presentar la página.
+ * Una lámina y una miniatura ya dibujan el bloque sin su caja. Ninguna variante cambia el tamaño de la celda: solo el
+ * material del marco y la letra de dentro. Sin colores propios: los tonos son los tokens del tablero.
+ * La carga también el visor publicado (`visor-tablero/main.tsx`). */
+
+/* ------------------------------------------------------------------ color del bloque */
+/* El tono de un gráfico de una serie lo elige el analista entre los seis de la categórica del tablero
+   (`aspecto.color`); sin elección vale el 1, que ya es la partida de `--tb-barra`. En una cifra, el tono va a la cifra. */
+.tb-bloque[data-color="2"] { --tb-barra: var(--pulso-tablero-cat-2); }
+.tb-bloque[data-color="3"] { --tb-barra: var(--pulso-tablero-cat-3); }
+.tb-bloque[data-color="4"] { --tb-barra: var(--pulso-tablero-cat-4); }
+.tb-bloque[data-color="5"] { --tb-barra: var(--pulso-tablero-cat-5); }
+.tb-bloque[data-color="6"] { --tb-barra: var(--pulso-tablero-cat-6); }
+.tb-bloque[data-tipo="cifra"][data-color] .tb-cifra-num:not(.is-sin, [data-tono]) { color: var(--tb-barra); }
+
+/* ------------------------------------------------------------------ destacado */
+/* La misma tarjeta de los demás bloques: el énfasis lo da la letra, no el fondo. El título y la cifra suben un paso. */
+:where(.tb-celda, .tablero-celda-contenido) > .tb-bloque[data-estilo="destacado"] .tb-bloque-titulo { font-size: var(--pulso-type-title-size); }
+/* La cifra crece más rápido con el alto de la celda hasta su tope; el ancho la sigue acotando (`bloques.css`). En la
+   celda mínima mide lo mismo que en la tarjeta: ahí no hay alto que repartir. */
+:where(.tb-celda, .tablero-celda-contenido) > .tb-bloque[data-estilo="destacado"][data-tipo="cifra"] .tb-cifra-num {
+  font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 110px) * 0.36), 30cqw), var(--pulso-tablero-letra-destacada));
+  font-weight: var(--pulso-weight-semibold);
+}
+:where(.tb-celda, .tablero-celda-contenido) > .tb-bloque[data-estilo="destacado"] .tb-cifras .tb-cifra-num {
+  font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 120px) * 0.6), calc((100cqw + 16px) / var(--tb-cols, var(--tb-n, 1)) / 3.6 - 9px)), var(--pulso-tablero-letra-destacada));
+}
+:where(.tb-celda, .tablero-celda-contenido) > .tb-bloque[data-estilo="destacado"][data-tipo="hallazgo"] .tb-hallazgo:not(.is-en-linea) > .tb-hallazgo-cifra {
+  font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 110px) * 0.22), 16cqw), var(--pulso-tablero-letra-destacada));
+}
+
+/* ------------------------------------------------------------------ título de sección */
+/* Un encabezado a todo el ancho, sin caja: título, línea de apoyo opcional y una línea fina. Se apoya abajo en su celda,
+   junto a los bloques que encabeza; el aire queda arriba. */
+:where(.tb-celda, .tablero-celda-contenido) > .tb-bloque.tb-seccion {
+  --tb-superficie: var(--tb-fondo);
+  flex-flow: row wrap;
+  align-items: baseline;
+  align-content: flex-end;
+  gap: 2px 12px;
+  padding-block: 0 10px;
+  background: transparent;
+  border-width: 0 0 1px;
+  border-color: var(--tb-borde-fuerte);
+  border-radius: 0;
+  box-shadow: none;
+}
+.tb-seccion-titulo {
+  margin-block: 0;
+  font-size: var(--pulso-tablero-letra-seccion);
+  font-weight: var(--pulso-weight-semibold);
+  line-height: 1.25;
+  letter-spacing: -0.005em;
+  color: var(--tb-texto);
+  overflow-wrap: break-word;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+/* La línea de apoyo va al lado del título, en su misma línea de base; si no cabe, baja. */
+.tb-seccion-apoyo {
+  margin-block: 0;
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.4;
+  color: var(--tb-texto-tenue);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-clamp: 2;
+  overflow: hidden;
+}
+
+/* En pantalla completa el bloque ocupa la pantalla: vuelve a tener superficie. */
+.tb-celda:fullscreen > .tb-bloque[data-estilo="seccion"] { background: var(--pulso-surface); }

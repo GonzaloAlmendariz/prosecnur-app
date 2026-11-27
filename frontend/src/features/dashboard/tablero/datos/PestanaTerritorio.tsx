@@ -35,6 +35,8 @@ import {
 import { declararTerritorio, emparejarArea } from "../modelo/operaciones";
 import { NIVELES_TERRITORIO, type FuenteDelTablero, type NivelTerritorio, type Tablero, type VariableDeFuente } from "../modelo/tipos";
 import { editarDocumento } from "./editarDocumento";
+import { SeccionZonas } from "./SeccionZonas";
+import "../bloques/mapaZonas.css";
 import { useCapasVigentes } from "../estado/baseVigente";
 import { capasDe } from "../modelo/bases";
 
@@ -243,6 +245,17 @@ export function PestanaTerritorio({ tablero, fuente }: { tablero: Tablero; fuent
             <p className="tablero-datos-nota">{`Cartografía: ${carga.geo.procedencia.fuente}. ${carga.geo.procedencia.licencia}.`}</p>
           ) : null}
         </SeccionDeHoja>
+      ) : null}
+
+      {terr ? (
+        <SeccionZonas
+          base={base}
+          territorio={terr}
+          fuente={fuente}
+          candidatas={preguntas}
+          rotulos={capas.rotulos}
+          sugeridas={carga.estado === "listo" ? carga.geo.zonas_sugeridas ?? [] : []}
+        />
       ) : null}
     </Hoja>
   );

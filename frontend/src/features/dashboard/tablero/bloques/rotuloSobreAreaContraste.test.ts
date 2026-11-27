@@ -47,10 +47,18 @@ const claseOscura = (i: number): Rgb => {
   if (!token) throw new Error(`el tema oscuro no define --tb-seq-${i}`);
   return valor(token, true);
 };
+/** Neutros del tablero en el tema oscuro: su propio bloque de `tokens-datos.css` (manual de estética del tablero). */
+const OSCURO = new Map<string, string>();
+for (const m of (/\[data-tb-tema="oscuro"\]\s*\{([^}]*)\}/.exec(tokens)?.[1] ?? "").matchAll(/(--pulso-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)) OSCURO.set(m[1], m[2].toLowerCase());
+const neutro = (token: string, oscuro: boolean): Rgb => {
+  const hex = (oscuro ? OSCURO.get(token) : undefined) ?? HEX.get(token);
+  if (!hex) throw new Error(`sin valor para ${token}`);
+  return [0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)) as Rgb;
+};
 const TEMAS = [
-  { nombre: "claro", superficie: valor("--pulso-surface", false), texto: valor("--pulso-text", false), tonos: CLASES.map((c) => valor(c, false)) },
-  // El tema oscuro: la superficie es el azul más oscuro con un 25 % de negro (`tema.css`).
-  { nombre: "oscuro", superficie: mezcla(valor("--pulso-data-seq-5", false), [0, 0, 0], 0.75), texto: valor("--pulso-text", true), tonos: [1, 2, 3, 4, 5].map(claseOscura) },
+  { nombre: "claro", superficie: neutro("--pulso-tablero-superficie", false), texto: neutro("--pulso-tablero-texto", false), tonos: CLASES.map((c) => valor(c, false)) },
+  // El tema oscuro: la tarjeta es un gris oscuro sin tinte (`--pulso-tablero-superficie`).
+  { nombre: "oscuro", superficie: neutro("--pulso-tablero-superficie", true), texto: neutro("--pulso-tablero-texto", true), tonos: [1, 2, 3, 4, 5].map(claseOscura) },
 ];
 
 describe("mapa: el rótulo sobre un área se lee en todo tono", () => {

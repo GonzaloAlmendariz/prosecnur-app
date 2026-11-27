@@ -2,8 +2,8 @@
  * Reglas puras de la pestaña Formato del inspector (auditoría del editor, E9): copiar y pegar formato, restablecer
  * cada parte, buscar un ajuste y llevar el bloque a una posición y un tamaño escritos.
  *
- * Solo se tocan claves que los bloques ya dibujan (decisión del dueño, Q4 opción b): `formato`, `orden`, `primeras`,
- * `decimales`, `modo_cruce` y `modo_mapa`. Copiar el formato no copia textos, preguntas ni la cifra elegida.
+ * Solo se tocan claves que los bloques ya dibujan (decisión del dueño, Q4 opción b): `formato`, `estilo`, `orden`,
+ * `primeras`, `decimales`, `modo_cruce` y `modo_mapa`. Copiar el formato no copia textos, preguntas ni la cifra elegida.
  *
  * Archivo puro: sin React.
  */
@@ -16,6 +16,8 @@ import { TABLERO_COLUMNAS, type ObjetoLibre, type Posicion, type TipoBloque, typ
 /** Claves del aspecto que son formato, y los tipos donde cada una tiene efecto (`null`: en todos). */
 const CLAVES_DE_FORMATO: Readonly<Record<string, ReadonlySet<TipoBloque> | null>> = {
   formato: null,
+  estilo: null,
+  color: null,
   orden: null,
   primeras: null,
   decimales: null,

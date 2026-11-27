@@ -10,6 +10,7 @@ import "../app/tokens-datos.css";
 import "../app/movimiento.css";
 import "../app/tipografia.css";
 import "../features/dashboard/tablero/bloques/bloques.css";
+import "../features/dashboard/tablero/bloques/estilos.css";
 import "../features/dashboard/tablero/lector/publicado/lector.css";
 import "../features/dashboard/tablero/lector/publicado/tema.css";
 import "./visor.css";

@@ -81,3 +81,36 @@
 .pulso-button.tablero-galeria-todos {
   margin-inline-start: calc(-1 * var(--pulso-space-2));
 }
+
+/* Lo que conviene a la pregunta (`modelo/convenienciaDeTipo.ts`): una frase y, debajo, lo que hace el clic. El texto
+   entero es el botón, sin caja propia. Aparece solo cuando el bloque tiene otro tipo y se va al cambiarlo. */
+.tablero-galeria-conviene {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 2px;
+  width: 100%;
+  padding: var(--pulso-space-1) 0;
+  border: 0;
+  background: none;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+
+.tablero-galeria-conviene:hover .tablero-galeria-conviene-accion {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.tablero-galeria-conviene:focus-visible {
+  outline: var(--mov-foco);
+  outline-offset: 2px;
+}
+
+.tablero-galeria-conviene-accion {
+  color: var(--module-accent, var(--pulso-primary));
+  font-weight: var(--pulso-weight-semibold);
+}

@@ -330,7 +330,13 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
        territorio = c(list(variable = emp$variable, nivel = emp$nivel, emparejadas = emp$emparejadas, sin_area = emp$sin_area),
                       # Lo que el editor propone por nombre; el paquete no lo lleva.
                       if (sugerir) list(sugeridas = emp$sugeridas)),
-       avisos = emp$avisos)
+       avisos = emp$avisos) -> out
+  # Contornos de las zonas declaradas, con la zona de cada área (dashboard_tablero_zonas.R).
+  zonas <- .tablero_zonas_geo(territorio$zonas)
+  if (!is.null(zonas)) out$zonas <- zonas
+  # Códigos de área que el editor propone por nombre para las preguntas de las zonas; el paquete no los lleva.
+  if (sugerir && length(territorio$zonas$preguntas)) out$zonas_sugeridas <- .tablero_zonas_sugeridas(fuente, territorio$zonas)
+  out
 }
 
 # --- Bloques de mapa ---------------------------------------------------------------------------
@@ -450,6 +456,14 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
                          # Las cuentas de áreas y opciones, y los casos del territorio (dashboard_tablero_geo_casos.R).
                          cuentas = c(.tablero_geo_cuentas(fuente, territorio, emp, areas, ag$con_casos, modo),
                                      .tablero_geo_casos(con_casos, var, res$corte, grupos, emp, modo)))
+  # Zonas declaradas: sus cifras van con el mapa de cobertura, que las pinta si su forma es "zonas"
+  # (dashboard_tablero_zonas.R). No dependen del aspecto del bloque: la clave de caché no cambia.
+  if (identical(bloque$tipo, "mapa_cobertura")) {
+    con_casos_z <- fuente; con_casos_z$mostrar_casos <- TRUE
+    zonas <- .tablero_zonas_resultado(con_casos_z, territorio$zonas, if (isFALSE(bloque$consulta$cortes)) NULL else corte,
+                                      minimo, documento, filtro_pagina, modo, bloque$id)
+    if (!is.null(zonas)) res$territorio$zonas <- zonas
+  }
   res
 }
 

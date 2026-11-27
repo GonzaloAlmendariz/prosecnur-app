@@ -1,0 +1,72 @@
+/* Señal de página uniforme: una barra al pie del lienzo, con la geometría de la vista previa de Acomodar
+   (`acomodar/acomodar.css`). Con poco ancho las acciones bajan a una segunda línea; nunca se salen del lienzo. */
+
+.tablero-composicion {
+  position: absolute;
+  bottom: var(--pulso-space-4);
+  /* Centrada con márgenes automáticos: con `left: 50%` el ancho disponible sería la mitad del lienzo. */
+  right: var(--pulso-space-4);
+  left: var(--pulso-space-4);
+  z-index: 7;
+  width: fit-content;
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  box-sizing: border-box;
+  padding: var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-radius-panel);
+  background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 1px var(--pulso-border), var(--pulso-shadow-high);
+  animation: pulso-mov-aparece var(--motion-dur-fast) var(--motion-ease-out) both;
+}
+
+.tablero-composicion-texto {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  min-width: 0;
+  margin-right: var(--pulso-space-2);
+}
+
+.tablero-composicion-texto > strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+}
+
+.tablero-composicion-texto > small {
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.tablero-composicion-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.pulso-button.tablero-composicion-accion {
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* El título de un bloque puede ser largo: el rótulo cede con puntos y queda entero en `title`. */
+.tablero-composicion-rotulo {
+  display: block;
+  max-width: 28ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tablero-composicion {
+    animation: none;
+  }
+}

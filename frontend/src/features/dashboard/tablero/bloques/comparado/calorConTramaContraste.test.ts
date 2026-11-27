@@ -37,9 +37,17 @@ function contraste(a: Rgb, b: Rgb): number {
   return (x + 0.05) / (y + 0.05);
 }
 const TONOS = [0, 1, 2, 3, 4, 5].map((i) => `--pulso-data-seq-${i}`);
+/** Neutros del tablero en el tema oscuro: su propio bloque de `tokens-datos.css` (manual de estética del tablero). */
+const OSCURO = new Map<string, string>();
+for (const m of (/\[data-tb-tema="oscuro"\]\s*\{([^}]*)\}/.exec(tokens)?.[1] ?? "").matchAll(/(--pulso-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)) OSCURO.set(m[1], m[2].toLowerCase());
+const neutro = (token: string, oscuro: boolean): Rgb => {
+  const hex = (oscuro ? OSCURO.get(token) : undefined) ?? HEX.get(token);
+  if (!hex) throw new Error(`sin valor para ${token}`);
+  return [0, 1, 2].map((i) => parseInt(hex.slice(1 + i * 2, 3 + i * 2), 16)) as Rgb;
+};
 const TEMAS = [
-  { nombre: "claro", superficie: valor("--pulso-surface", false), texto: valor("--pulso-text", false) },
-  { nombre: "oscuro", superficie: mezcla(valor("--pulso-data-seq-5", false), [0, 0, 0], 0.75), texto: valor("--pulso-text", true) },
+  { nombre: "claro", superficie: neutro("--pulso-tablero-superficie", false), texto: neutro("--pulso-tablero-texto", false) },
+  { nombre: "oscuro", superficie: neutro("--pulso-tablero-superficie", true), texto: neutro("--pulso-tablero-texto", true) },
 ];
 
 describe("mapa de calor comparado: cifra sobre celda con trama", () => {

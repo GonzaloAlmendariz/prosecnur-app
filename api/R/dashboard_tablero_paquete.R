@@ -113,6 +113,11 @@ TABLERO_PAQUETE_CLAVES <- c(
   # casos del territorio de un mapa: los de la base, los que caen en un área y los que quedan fuera con su
   # causa, cada uno `{motivo, casos, estado}` (dashboard_tablero_geo_casos.R)
   "casos_total", "casos_en_mapa", "casos_fuera", "casos_fuera_por_motivo",
+  # zonas del territorio (dashboard_tablero_zonas.R): declaración, cifras de un mapa y contornos
+  "zonas", "zona", "sin_zona",
+  # áreas que nombra un aviso del mapa (`areas_sin_poligono`, `zonas_sin_poligono`): son códigos de área del INEI.
+  # Sin esta clave, un mapa con un área sin contorno no se podía publicar.
+  "ubigeos",
   # columna sin casos en modo aviso (dashboard_tablero_modo.R)
   "sin_casos",
   # lista de opciones de cada pregunta del tablero, en indice.json (`.tablero_paquete_listas`)

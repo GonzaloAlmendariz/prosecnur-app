@@ -72,6 +72,10 @@ export function TarjetaDeTipo({ opcion: o, miniatura, conFoco, alElegir }: Tarje
           <span className="tablero-gal-tipo-nota" aria-hidden="true">
             {o.nota}
           </span>
+        ) : o.recomendado && o.porQue ? (
+          <span className="tablero-gal-tipo-nota" aria-hidden="true">
+            {o.porQue}
+          </span>
         ) : null}
       </span>
       {detalle ? (

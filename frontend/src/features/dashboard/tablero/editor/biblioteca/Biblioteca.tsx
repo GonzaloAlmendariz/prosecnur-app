@@ -146,7 +146,7 @@ function Biblioteca({ tablero: documento, pagina: paginaAbierta, fuente }: Bibli
           <BibliotecaBloques
             conTerritorio={conTerritorio}
             busqueda={busqueda}
-            alAnadir={(tipo) => anadirBloque(pagina, tipo)}
+            alAnadir={(tipo, estilo) => anadirBloque(pagina, tipo, estilo)}
             alResumen={setResumen}
             alBorrarBusqueda={() => setBusqueda("")}
             alBuscarEnPreguntas={() => setPestana("preguntas")}

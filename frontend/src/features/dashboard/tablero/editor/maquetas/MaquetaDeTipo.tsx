@@ -198,18 +198,27 @@ function dibujo(tipo: TipoBloque): ReactNode {
   }
 }
 
+/** Título de sección: un título, su línea de apoyo y la línea fina que cruza la página. */
+const dibujoDeSeccion = (): ReactNode => [
+  renglon(8, 22, 44, "t", TINTA, 7),
+  renglon(8, 34, 62, "a"),
+  <line key="l" x1={8} y1={46} x2={88} y2={46} style={{ stroke: LINEA, strokeWidth: 1.5 }} />,
+];
+
 export type MaquetaDeTipoProps = {
   tipo: TipoBloque;
+  /** Un texto con estilo de sección se dibuja como tal (`modelo/estiloDeBloque.ts`). */
+  variante?: "seccion";
   /** `apagada`: el tipo no sirve para la pregunta; se dibuja sin color. */
   estado?: EstadoDeMaqueta;
   className?: string;
 };
 
-export function MaquetaDeTipo({ tipo, estado = "disponible", className }: MaquetaDeTipoProps) {
+export function MaquetaDeTipo({ tipo, variante, estado = "disponible", className }: MaquetaDeTipoProps) {
   return (
     <span className={["tablero-maqueta", className].filter(Boolean).join(" ")} data-tipo={tipo} data-estado={estado} aria-hidden="true">
       <svg viewBox="4 3 88 54" focusable="false" preserveAspectRatio="xMidYMid meet">
-        {dibujo(tipo)}
+        {variante === "seccion" ? dibujoDeSeccion() : dibujo(tipo)}
       </svg>
     </span>
   );

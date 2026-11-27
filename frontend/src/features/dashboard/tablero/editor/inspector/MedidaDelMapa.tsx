@@ -5,7 +5,8 @@
  * - Muestra: los casos de cada área (mapa de cobertura, sobre la pregunta
  *   territorial) o el resultado de una pregunta en cada área (mapa de
  *   resultado; la opción que colorea se elige en "Cifra").
- * - Forma: áreas rellenas o burbujas sobre el centro de cada área.
+ * - Forma: áreas rellenas, burbujas sobre el centro de cada área o, en el mapa de
+ *   cobertura, zonas.
  *
  * Sin la pregunta territorial declarada no se ofrece: lo dice y lleva a Datos.
  */
@@ -23,10 +24,17 @@ const MUESTRA = [
   ["mapa_resultado", "Resultado de una pregunta"],
 ] as const;
 
-const FORMA = [
+type FormaDelMapa = "relleno" | "burbujas" | "zonas";
+
+const FORMA: readonly (readonly [FormaDelMapa, string])[] = [
   ["relleno", "Áreas rellenas"],
   ["burbujas", "Burbujas"],
-] as const;
+];
+
+/** Las zonas (`modelo/zonas.ts`) solo dibujan los casos por área: el mapa de resultado no las ofrece. */
+const FORMA_CON_ZONAS: readonly (readonly [FormaDelMapa, string])[] = [...FORMA, ["zonas", "Zonas"]];
+
+const RESUMEN_DE_FORMA: Readonly<Record<FormaDelMapa, string>> = { relleno: "rellenas", burbujas: "burbujas", zonas: "zonas" };
 
 export const ES_MAPA = new Set(["mapa_cobertura", "mapa_resultado"]);
 
@@ -42,9 +50,10 @@ export function MedidaDelMapa({ bloque, tablero }: { bloque: Bloque; tablero: Ta
   const capas = useCapasVigentes(tablero);
   const territorial = capas.territorio?.variable ?? null;
   const tipo = bloque.tipo === "mapa_resultado" ? "mapa_resultado" : "mapa_cobertura";
-  const forma = bloque.aspecto.modo_mapa === "burbujas" ? "burbujas" : "relleno";
+  const forma: FormaDelMapa = bloque.aspecto.modo_mapa === "burbujas" ? "burbujas" : bloque.aspecto.modo_mapa === "zonas" ? "zonas" : "relleno";
+  const conZonas = bloque.tipo === "mapa_cobertura";
   return (
-    <SeccionDelInspector icono={IconoDeMapa} titulo="Mapa" resumen={`${tipo === "mapa_cobertura" ? "Casos" : "Resultado"}, ${forma === "burbujas" ? "burbujas" : "rellenas"}`}>
+    <SeccionDelInspector icono={IconoDeMapa} titulo="Mapa" resumen={`${tipo === "mapa_cobertura" ? "Casos" : "Resultado"}, ${RESUMEN_DE_FORMA[forma]}`}>
       {territorial ? (
         <PulsoField label="Muestra" group>
           <Segmentado valor={tipo} opciones={MUESTRA} alCambiar={(t) => parcharBloque(bloque.id, conMedidaDelMapa(bloque, t, territorial))} etiqueta="Medida del mapa" />
@@ -53,7 +62,7 @@ export function MedidaDelMapa({ bloque, tablero }: { bloque: Bloque; tablero: Ta
         <p className="tablero-insp-nota">El estudio no declara su pregunta territorial: se declara en Datos, Territorio.</p>
       )}
       <PulsoField label="Forma" group>
-        <Segmentado valor={forma} opciones={FORMA} alCambiar={(f) => ponerAspecto(bloque, "modo_mapa", f === "relleno" ? null : f)} etiqueta="Forma del mapa" />
+        <Segmentado valor={forma === "zonas" && !conZonas ? "relleno" : forma} opciones={conZonas ? FORMA_CON_ZONAS : FORMA} alCambiar={(f) => ponerAspecto(bloque, "modo_mapa", f === "relleno" ? null : f)} etiqueta="Forma del mapa" />
       </PulsoField>
     </SeccionDelInspector>
   );

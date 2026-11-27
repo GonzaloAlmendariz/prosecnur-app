@@ -348,7 +348,7 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
 
 # --- Territorio --------------------------------------------------------------------
 
-#' Variable territorial del estudio: `{variable, nivel, ambitos[{codigo, ubigeo}]}`
+#' Variable territorial del estudio: `{variable, nivel, ambitos[{codigo, ubigeo}], zonas?}`
 #'
 #' Cada área es una categoría de la variable (por su código) con su ubigeo del
 #' INEI, que tiene 2, 4 o 6 dígitos según el nivel. `NULL` es un estudio sin
@@ -361,7 +361,7 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
     .tablero_falla("E_TABLERO_INVALIDO", "'territorio' debe ser un objeto con variable, nivel y áreas.",
                    campo = "territorio")
   }
-  .tablero_exigir_claves(x, c("variable", "nivel", "ambitos"), "El territorio")
+  .tablero_exigir_claves(x, c("variable", "nivel", "ambitos", "zonas"), "El territorio")
   var <- if (.tablero_es_texto1(x$variable)) trimws(x$variable) else ""
   if (!nzchar(var)) {
     .tablero_falla("E_TABLERO_INVALIDO", "El territorio necesita su variable.", campo = "territorio.variable")
@@ -387,7 +387,9 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
   # opciones en una misma área (una capital y el resto de su departamento) se suman en
   # el mapa (dashboard_tablero_geo_areas.R).
   .tablero_exigir_unicos(vapply(ambitos, `[[`, "", "codigo"), "áreas del territorio")
-  list(variable = var, nivel = nivel, ambitos = ambitos)
+  # Zonas del territorio (dashboard_tablero_zonas.R). Sin declarar, el territorio no lleva la clave.
+  zonas <- .tablero_norm_zonas(x$zonas)
+  c(list(variable = var, nivel = nivel, ambitos = ambitos), if (!is.null(zonas)) list(zonas = zonas))
 }
 
 # --- Ítems de una consulta -----------------------------------------------------------

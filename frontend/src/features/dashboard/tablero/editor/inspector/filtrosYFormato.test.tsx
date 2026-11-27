@@ -129,7 +129,7 @@ describe("pestaña Formato", () => {
   it("Buscar ajuste deja solo las partes que lo nombran, abiertas; sin coincidencias lo dice", () => {
     montar("b1");
     act(() => abrirPestanaDelInspector("formato"));
-    expect(titulos()).toEqual(["Textos", "Cifras", "Color por valor", "Posición y tamaño"]);
+    expect(titulos()).toEqual(["Estilo", "Textos", "Cifras", "Color por valor", "Posición y tamaño"]);
     const campo = host.querySelector<HTMLInputElement>("input[aria-label='Buscar ajuste']")!;
     const escribir = (t: string) =>
       act(() => {

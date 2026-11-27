@@ -5,7 +5,9 @@
  */
 
 import type { BloqueProps } from "../modelo/contratoVista";
+import { esTituloDeSeccion } from "../modelo/estiloDeBloque";
 import { BloqueMarco, textoDelAspecto } from "./BloqueMarco";
+import { TituloDeSeccion } from "./TituloDeSeccion";
 import { EstadoPorCompletar } from "./estados";
 
 export function parrafos(texto: string | null): string[] {
@@ -20,6 +22,7 @@ export const TEXTO_CORTO = 240;
 
 export function Texto({ bloque, contexto }: BloqueProps) {
   const ps = parrafos(textoDelAspecto(bloque.aspecto, "texto"));
+  if (esTituloDeSeccion(bloque)) return <TituloDeSeccion bloque={bloque} contexto={contexto} />;
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} tituloOpcional>
       {ps.length ? (

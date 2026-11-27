@@ -56,6 +56,7 @@ import { claseDe, colorDeTono, esBasePequena, ordenDeLaLista, PRIMERAS_DEL_MAPA,
 import { areasDiminutas, anchoDelDibujo, BLANCO_PX, dentroDeLaZona, enElRecuadro, FILA_COMPACTA_PX, FILA_MINIMA_PX, filasQueCaben, LISTA_COMPACTA_PX, LISTA_MINIMA_PX, listaAlLado, OTRAS_PX, razonDeLaVista, recuadroDeAmpliacion, SEPARACION_PX, TAPA_MAXIMA, type Caja, type Recuadro } from "./mapaEncuadre";
 import { clasesDelTerritorio, hayContexto, Leyenda, notaSinArea, rotuloDeLaMedida, sinEscalaDeColor, textoDelArea } from "./MapaLeyenda";
 import { RecuadroDelMapa } from "./MapaRecuadro";
+import { MapaZonas } from "./MapaZonas";
 import { TEXTO_AREA_EXCLUIDA } from "./causas";
 import {
   celdaDelArea,
@@ -828,7 +829,14 @@ function Dibujo({ bloque, r, t, geo, contexto, medida, clases, resaltado, puedeR
   );
 }
 
-export function Mapa({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
+/** Forma por zonas del mapa de cobertura: las áreas pintadas con el color de su zona (`MapaZonas.tsx`). */
+export const esPorZonas = (b: Bloque) => b.tipo === "mapa_cobertura" && textoDelAspecto(b.aspecto, "modo_mapa") === "zonas";
+
+export function Mapa(props: BloqueProps) {
+  return esPorZonas(props.bloque) ? <MapaZonas {...props} /> : <MapaPorAreas {...props} />;
+}
+
+function MapaPorAreas({ bloque, carga, contexto, resaltado, alResaltar }: BloqueProps) {
   const r = carga.estado === "listo" ? carga.resultado : null;
   const t = r?.territorio ?? null;
   const deResultado = bloque.tipo === "mapa_resultado";

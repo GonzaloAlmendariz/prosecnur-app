@@ -24,7 +24,8 @@ const leidos = new Map<string, Promise<GeoDelTablero>>();
  */
 export function claveDelTerritorio(territorio: Territorio): string {
   const areas = territorio.ambitos.map((a) => `${a.codigo}=${a.ubigeo}`).sort();
-  return JSON.stringify([territorio.variable, territorio.nivel, areas]);
+  // Las zonas traen sus propios contornos: declararlas o cambiarlas vuelve a pedir el mapa.
+  return JSON.stringify([territorio.variable, territorio.nivel, areas, ...(territorio.zonas ? [territorio.zonas] : [])]);
 }
 
 /** Contornos del territorio guardado. Dos pedidos con el mismo territorio comparten la lectura. */

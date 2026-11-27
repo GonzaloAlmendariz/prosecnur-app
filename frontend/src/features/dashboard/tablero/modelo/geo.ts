@@ -8,6 +8,7 @@
  */
 
 import { NIVELES_TERRITORIO, type NivelTerritorio } from "./tipos";
+import { normGeoDeZonas, type GeoDeZonas } from "./zonas";
 
 export type AreaDelMapa = {
   ubigeo: string;
@@ -43,6 +44,10 @@ export type GeoDelTablero = {
     sugeridas: CodigoSugerido[];
   } | null;
   avisos: { codigo: string; mensaje: string }[];
+  /** Contornos de las zonas del territorio, con la zona de cada área. Ausente si no declara zonas. */
+  zonas?: GeoDeZonas;
+  /** Códigos de área propuestos por nombre para las opciones de las preguntas de las zonas que no tienen uno. */
+  zonas_sugeridas?: (CodigoSugerido & { variable: string })[];
 };
 
 /** Dígitos del código de área (ubigeo del INEI) en cada nivel. */
@@ -164,7 +169,16 @@ export function normalizarGeo(body: unknown): GeoDelTablero {
     const mensaje = texto(a.mensaje);
     return mensaje ? [{ codigo: texto(a.codigo) ?? "aviso", mensaje }] : [];
   });
-  return { nivel, procedencia, vista: v.length === 4 ? [v[0], v[1], v[2], v[3]] : null, areas, territorio, avisos };
+  const zonas = normGeoDeZonas(o.zonas);
+  const zonas_sugeridas = lista(o.zonas_sugeridas).flatMap((e) => {
+    const variable = esObjeto(e) ? texto(e.variable) : null;
+    return variable ? normalizarSugeridas([e]).map((s) => ({ ...s, variable })) : [];
+  });
+  return {
+    nivel, procedencia, vista: v.length === 4 ? [v[0], v[1], v[2], v[3]] : null, areas, territorio, avisos,
+    ...(zonas ? { zonas } : {}),
+    ...(zonas_sugeridas.length ? { zonas_sugeridas } : {}),
+  };
 }
 
 /**

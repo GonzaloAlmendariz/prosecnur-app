@@ -761,7 +761,8 @@ export function declararTerritorio(t: Tablero, base: string, variable: string | 
   const actual = capasDe(t, base).territorio;
   if (variable === null) return actual === null ? t : conCapa(t, base, "territorio", null);
   if (actual && actual.variable === variable && actual.nivel === nivel) return t;
-  return conCapa(t, base, "territorio", { variable, nivel, ambitos: [] });
+  // Las zonas declaran sus propias preguntas: siguen al cambiar la pregunta territorial o su nivel.
+  return conCapa(t, base, "territorio", { variable, nivel, ambitos: [], ...(actual?.zonas ? { zonas: actual.zonas } : {}) });
 }
 
 /**

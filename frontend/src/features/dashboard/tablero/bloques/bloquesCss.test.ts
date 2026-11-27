@@ -51,17 +51,22 @@ describe("hoja de los bloques", () => {
     expect(regla(".tb-bloque-titulo")).toMatch(/-webkit-line-clamp:\s*2/);
   });
 
-  it("las barras de un solo tono parten del azul marino de la paleta de partida, no del azul de acento", () => {
-    // El primero de AZULES (estándar de Gráficos, `categorias.mayor`): el mismo tono en editor, vista previa,
-    // láminas y tablero publicado, porque todos leen `--tb-barra` de esta hoja.
+  it("las barras de un solo tono parten del tono 1 de la categórica del tablero, no del azul de acento", () => {
+    // Manual de estética del tablero (26 nov 2026): el mismo tono en editor, vista previa, láminas y tablero publicado,
+    // porque todos leen `--tb-barra` de esta hoja. El token trae su valor para el tema oscuro (`tokens-datos.css`),
+    // así que el tema ya no pone una partida propia.
     const sinComentarios = hoja.replace(/\/\*[\s\S]*?\*\//g, "");
     const barra = /--tb-barra:\s*([^;]+);/.exec(sinComentarios)?.[1] ?? "";
-    expect(barra).toContain(`var(${AZULES[0].token})`);
+    expect(barra).toContain("var(--pulso-tablero-cat-1)");
     expect(barra).not.toContain("--pulso-data-seq-4");
-    expect(AZULES[0].hex).toBe("#081f5c");
-    // En el tema oscuro el azul marino no se vería sobre el fondo: ahí la partida es un azul claro de datos.
-    expect(tema).toMatch(/--tb-barra-de-partida:\s*var\(--pulso-data-seq-2\)/);
+    expect(tema).not.toMatch(/--tb-barra-de-partida/);
     expect(hoja).not.toMatch(/#[0-9a-fA-F]{6}\b/);
+  });
+
+  it("las barras no llevan pista y la tarjeta no lleva borde visible", () => {
+    const sinComentarios = hoja.replace(/\/\*[\s\S]*?\*\//g, "");
+    expect(/\.tb-barra-pista \{([^}]*)\}/.exec(sinComentarios)?.[1]).not.toMatch(/background/);
+    expect(/\n\.tb-bloque \{([^}]*)\}/.exec(sinComentarios)?.[1]).toMatch(/border:\s*1px solid transparent/);
   });
 
   it("con movimiento reducido nada se mueve tampoco dentro de una escena o una lámina (el tablero publicado no carga la regla de la app)", () => {

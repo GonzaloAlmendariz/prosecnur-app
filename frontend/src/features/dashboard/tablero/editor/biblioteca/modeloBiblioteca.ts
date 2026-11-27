@@ -18,6 +18,7 @@
 import { CATALOGO, FAMILIAS, NOMBRE_DE_PREGUNTA, tiposDisponibles, type EntradaDeCatalogo, type Familia } from "../../modelo/catalogo";
 import { baseDeBloque, baseDePagina, basesComparadas } from "../../modelo/bases";
 import { perfilDe, tipoDePartida } from "../../modelo/compatibles";
+import { NOMBRE_DE_ESTILO, TAMANO_DE_SECCION } from "../../modelo/estiloDeBloque";
 import type { NivelTerritorio, Pagina, Tablero, TipoBloque, VariableDeFuente, RotulosDeBase } from "../../modelo/tipos";
 import { nombresDistintos, recodificadasPrimero } from "../../vista/fichas/nombresDistintos";
 import { contextoDeClases, esDeLaClase, nombreDeSeccion, VARIABLES_CONSTRUIDAS, type ClaseDePregunta, type ContextoDeClases } from "./clasesDePregunta";
@@ -163,15 +164,21 @@ export function totalDePreguntas(variables: readonly VariableDeFuente[], excluid
   return variables.filter((v) => !excluidas.includes(v.variable)).length;
 }
 
-export type GrupoDeBloques = { familia: Familia; tipos: EntradaDeCatalogo[] };
+/** Una tarjeta de la pestaña Bloques: un tipo del catálogo o, con `estilo`, un bloque de ese tipo que nace con él. */
+export type EntradaDeBloque = EntradaDeCatalogo & { estilo?: "seccion" };
+export type GrupoDeBloques = { familia: Familia; tipos: EntradaDeBloque[] };
+
+/** El título de sección: un texto que nace con ese estilo, a todo el ancho (`modelo/estiloDeBloque.ts`). */
+export const ENTRADA_DE_SECCION: EntradaDeBloque = { ...CATALOGO.texto, nombre: NOMBRE_DE_ESTILO.seccion, ...TAMANO_DE_SECCION, estilo: "seccion" };
 
 export function gruposDeBloques(conTerritorio: boolean, conVista: (t: TipoBloque) => boolean, busqueda: string): GrupoDeBloques[] {
   const b = normalizarBusqueda(busqueda);
   const ofrecidos = tiposDisponibles(conTerritorio).filter(conVista);
+  // El título de sección va justo después del texto, del que es una forma.
+  const entradas = ofrecidos.flatMap((t): EntradaDeBloque[] => (t === "texto" ? [CATALOGO[t], ENTRADA_DE_SECCION] : [CATALOGO[t]]));
   return FAMILIAS.map((familia) => ({
     familia,
-    tipos: ofrecidos
-      .map((t) => CATALOGO[t])
+    tipos: entradas
       .filter((e) => e.familia === familia && (!b || normalizarBusqueda(`${e.nombre} ${familia}`).includes(b))),
   })).filter((g) => g.tipos.length > 0);
 }

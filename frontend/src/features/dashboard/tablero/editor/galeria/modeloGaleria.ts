@@ -16,6 +16,7 @@ import { cantidadesDe as cantidadesDelResultado } from "../../bloques/capacidadD
 import { veredictoDeResumen } from "../../modelo/capacidadDeTipos";
 import { CATALOGO, resumenDe } from "../../modelo/catalogo";
 import { tiposParaPregunta, type PerfilDePregunta, type TipoCompatible } from "../../modelo/compatibles";
+import { convenienciaDeTipo } from "../../modelo/convenienciaDeTipo";
 import type { Bloque, Resultado, Tablero, TipoBloque } from "../../modelo/tipos";
 import { TEXTO_DE_LO_QUE_PIDE, type ClaveDeResumen, type OpcionDeResumen } from "./resumenes";
 import { cabidaDelTipo, causaPorCantidad, notaDeEspacio, type Cantidades, type Tamano } from "./limitesDelTipo";
@@ -35,6 +36,8 @@ export type OpcionDeTipo = {
   /** El tamaño al que crece el bloque al elegirla. */
   crece: Tamano | null;
   recomendado: boolean;
+  /** En la recomendada: por qué conviene a esta pregunta (`modelo/convenienciaDeTipo.ts`). Una frase con su punto. */
+  porQue?: string | null;
   /** Un gráfico de resumen (`resumenes.ts`): `tipo` es el que dibuja su tarjeta. */
   resumen?: ClaveDeResumen;
 };
@@ -43,6 +46,11 @@ export type Galeria = {
   /** Las que se pueden elegir, en su orden; las que hay que completar van al final. */
   disponibles: OpcionDeTipo[];
   noDisponibles: OpcionDeTipo[];
+  /**
+   * El tipo que conviene a la pregunta cuando el bloque tiene otro, y la frase que dice por qué. `null` si el bloque
+   * ya lo tiene, si no hay nada que decir o si el tipo no se puede elegir.
+   */
+  conviene: { tipo: TipoBloque; nombre: string; razon: string } | null;
 };
 
 export type EntradaDeGaleria = {
@@ -119,9 +127,15 @@ export function galeriaDeTipos(e: EntradaDeGaleria): Galeria {
     todas.unshift({ tipo: e.bloque.tipo, nombre: CATALOGO[e.bloque.tipo].nombre, estado: "elegida", causa: null, nota: null, faltan: null, crece: null, recomendado: false });
   }
   const elegibles = todas.filter((o) => o.estado === "elegida" || o.estado === "disponible");
-  const recomendada = elegibles[0]?.tipo ?? null;
-  const conMarca = todas.map((o) => (o.tipo === recomendada ? { ...o, recomendado: true } : o));
+  // Lo que conviene por el número de opciones manda sobre el orden de siempre, si se puede elegir.
+  const conveniencia = convenienciaDeTipo(e.perfil, e.opciones);
+  const queConviene = conveniencia?.tipos.map((t) => elegibles.find((o) => o.tipo === t)).find((o) => o !== undefined) ?? null;
+  const recomendada = queConviene?.tipo ?? elegibles[0]?.tipo ?? null;
+  const porQue = queConviene && conveniencia ? conveniencia.razon : null;
+  const conMarca = todas.map((o) => (o.tipo === recomendada ? { ...o, recomendado: true, porQue } : o));
+  const yaLoTiene = !!conveniencia && conveniencia.tipos.includes(e.bloque.tipo);
   return {
+    conviene: queConviene && porQue && !yaLoTiene ? { tipo: queConviene.tipo, nombre: queConviene.nombre, razon: porQue } : null,
     disponibles: [...conMarca.filter((o) => o.estado === "elegida" || o.estado === "disponible"), ...conMarca.filter((o) => o.estado === "incompleta")],
     noDisponibles: conMarca.filter((o) => o.estado === "apagada"),
   };
@@ -134,8 +148,15 @@ export function galeriaDeTipos(e: EntradaDeGaleria): Galeria {
 export function sugeridos(galeria: Galeria, cuantos = 4): OpcionDeTipo[] {
   const elegibles = galeria.disponibles.filter((o) => o.estado !== "incompleta");
   const primeros = elegibles.slice(0, cuantos);
-  const elegida = elegibles.find((o) => o.estado === "elegida");
-  if (elegida && !primeros.includes(elegida)) primeros[primeros.length - 1] = elegida;
+  // Siempre a la vista: el tipo del bloque y, si no es el mismo, el que conviene a la pregunta. Entran por el final.
+  const fijos = [elegibles.find((o) => o.recomendado && o.porQue), elegibles.find((o) => o.estado === "elegida")].filter((o): o is OpcionDeTipo => !!o && !primeros.includes(o));
+  let hueco = primeros.length - 1;
+  for (const o of fijos) {
+    while (hueco >= 0 && (primeros[hueco].estado === "elegida" || (primeros[hueco].recomendado && primeros[hueco].porQue))) hueco -= 1;
+    if (hueco < 0) break;
+    primeros[hueco] = o;
+    hueco -= 1;
+  }
   return primeros;
 }
 
@@ -146,7 +167,7 @@ export function totalDeTipos(galeria: Galeria): number {
 
 /** Lo que oye quien usa lector de pantalla al llegar a una tarjeta, después del nombre. */
 export function descripcionDeOpcion(o: OpcionDeTipo): string {
-  return [o.recomendado ? "Recomendado." : null, o.estado === "incompleta" && o.faltan ? `${textoDeLoQueFalta(o.faltan)}.` : null, o.causa, o.nota].filter(Boolean).join(" ");
+  return [o.recomendado ? "Recomendado." : null, o.recomendado ? (o.porQue ?? null) : null, o.estado === "incompleta" && o.faltan ? `${textoDeLoQueFalta(o.faltan)}.` : null, o.causa, o.nota].filter(Boolean).join(" ");
 }
 
 /** Un gráfico de resumen como tarjeta de la galería: el que pide algo abre su paso, como un tipo por completar. */

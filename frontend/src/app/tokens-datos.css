@@ -116,3 +116,69 @@
   --pulso-std-publico-2: #2a9d8f;
   --pulso-std-publico-3: #e9c46a;
 }
+
+/* Tablero publicado (manual de estética del tablero, 26 nov 2026; decisiones de Gonzalo del mismo día).
+ * Solo los lee la superficie del tablero (`features/dashboard/tablero`, `--tb-*`) y el visor publicado; los
+ * `--pulso-*` globales de la app no cambian. Cada token tiene su valor para el tema oscuro del tablero,
+ * validado contra su fondo: no es una inversión automática.
+ *
+ * - `cat-1` a `cat-6`: categórica de identidad, en orden fijo (azul de marca, ocre, verde azulado, violeta, mostaza, coral).
+ *   El tono de un gráfico de una serie lo elige el analista por bloque; sin elección, el 1.
+ * - `cat-residual`: "Otros", "No sabe" y "No responde".
+ * - `seq-1` a `seq-5`: secuencial de un solo matiz para cantidades; en oscuro, más es más claro.
+ * - Neutros sin tinte: página, tarjeta, filetes, rejilla y tres tintas de texto. */
+:root {
+  /* El 1 es el azul de la línea gráfica de Pulso, el de los entregables (recetario, `categorias.mayor`). */
+  --pulso-tablero-cat-1: #081f5c;
+  --pulso-tablero-cat-2: #c8742b;
+  --pulso-tablero-cat-3: #2a9d8f;
+  --pulso-tablero-cat-4: #7b5ba6;
+  --pulso-tablero-cat-5: #b0921a;
+  --pulso-tablero-cat-6: #be4b4b;
+  --pulso-tablero-cat-residual: #a3a9b3;
+  --pulso-tablero-seq-1: #a3b3d3;
+  --pulso-tablero-seq-2: #7d95c4;
+  --pulso-tablero-seq-3: #5273ad;
+  --pulso-tablero-seq-4: #2d4f8e;
+  --pulso-tablero-seq-5: #081f5c;
+  --pulso-tablero-seq-sin-dato: #ecedef;
+  --pulso-tablero-fondo: #f4f5f6;
+  --pulso-tablero-superficie: #ffffff;
+  --pulso-tablero-borde: #e3e5e8;
+  --pulso-tablero-borde-fuerte: #c9cdd3;
+  --pulso-tablero-rejilla: #e6e8eb;
+  --pulso-tablero-texto: #17212f;
+  --pulso-tablero-texto-suave: #4a5361;
+  --pulso-tablero-texto-tenue: #646c79;
+  --pulso-tablero-sombra: 0 1px 2px rgba(16, 24, 40, 0.04), 0 8px 24px rgba(16, 24, 40, 0.06);
+  /* Jerarquía de letra del tablero: título, sección, título de bloque y cifra destacada. */
+  --pulso-tablero-letra-titulo: 26px;
+  --pulso-tablero-letra-seccion: 18px;
+  --pulso-tablero-letra-bloque: 14px;
+  --pulso-tablero-letra-destacada: 56px;
+}
+
+[data-tb-tema="oscuro"] {
+  --pulso-tablero-cat-1: #5489da;
+  --pulso-tablero-cat-2: #c67a36;
+  --pulso-tablero-cat-3: #2baa80;
+  --pulso-tablero-cat-4: #8f7ad6;
+  --pulso-tablero-cat-5: #a69433;
+  --pulso-tablero-cat-6: #d8627c;
+  --pulso-tablero-cat-residual: #5e6672;
+  --pulso-tablero-seq-1: #4a6396;
+  --pulso-tablero-seq-2: #6584bc;
+  --pulso-tablero-seq-3: #86a4da;
+  --pulso-tablero-seq-4: #abc3ec;
+  --pulso-tablero-seq-5: #d3e0f7;
+  --pulso-tablero-seq-sin-dato: #262b33;
+  --pulso-tablero-fondo: #14171c;
+  --pulso-tablero-superficie: #1c2026;
+  --pulso-tablero-borde: #2c313a;
+  --pulso-tablero-borde-fuerte: #414853;
+  --pulso-tablero-rejilla: #2a2f37;
+  --pulso-tablero-texto: #e6e8eb;
+  --pulso-tablero-texto-suave: #b4bac4;
+  --pulso-tablero-texto-tenue: #9aa3b2;
+  --pulso-tablero-sombra: none;
+}

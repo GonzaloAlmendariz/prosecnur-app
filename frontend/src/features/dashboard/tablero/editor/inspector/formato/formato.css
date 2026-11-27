@@ -70,3 +70,33 @@
 button[aria-checked="true"] .tablero-orden-dibujo {
   color: var(--module-accent, var(--pulso-primary));
 }
+
+/* Color del bloque: seis muestras parejas, sin color libre. La elegida lleva un anillo en la tinta del texto. */
+.tablero-muestras {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+}
+
+.tablero-muestra {
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--pulso-control-radius);
+  background: var(--tablero-muestra-tono);
+  cursor: pointer;
+  outline: 2px solid transparent;
+  outline-offset: 2px;
+  transition: outline-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.tablero-muestra[data-color="1"] { --tablero-muestra-tono: var(--pulso-tablero-cat-1); }
+.tablero-muestra[data-color="2"] { --tablero-muestra-tono: var(--pulso-tablero-cat-2); }
+.tablero-muestra[data-color="3"] { --tablero-muestra-tono: var(--pulso-tablero-cat-3); }
+.tablero-muestra[data-color="4"] { --tablero-muestra-tono: var(--pulso-tablero-cat-4); }
+.tablero-muestra[data-color="5"] { --tablero-muestra-tono: var(--pulso-tablero-cat-5); }
+.tablero-muestra[data-color="6"] { --tablero-muestra-tono: var(--pulso-tablero-cat-6); }
+
+.tablero-muestra:hover { outline-color: var(--pulso-border-strong); }
+.tablero-muestra[aria-checked="true"] { outline-color: var(--pulso-text); }
+.tablero-muestra:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }

@@ -510,6 +510,26 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
 - Un campo nuevo del documento entra en la clave mientras no se declare fuera. `test-dashboard-tablero-cache-clave.R`
   tiene un caso por cada campo que decide cifras y comprueba que lo que queda fuera no cambia el resultado del motor.
 
+## Enmienda del 2026-11-26 (tercera): estilo y color del bloque, y mapa por zonas
+
+- Decisión de Gonzalo: todo bloque de datos va en tarjeta blanca sin borde, con radio de 18 px y sombra difusa, sobre
+  una página gris neutra. No hay variante sin marco ni fondo de color. El aspecto del bloque admite dos claves de
+  presentación: `estilo` (`destacado`, la misma tarjeta con la cifra y el título un paso más grandes; o `seccion`, solo en
+  el texto: un título a todo el ancho, sin tarjeta, con línea de apoyo y un filete) y `color` (entero del 2 al 6: el tono
+  de un gráfico de una serie, elegido entre los seis de la categórica del tablero, `--pulso-tablero-cat-1` a `-6`). Sin
+  clave, la tarjeta y el tono 1, el azul de la línea gráfica de Pulso. No hay color libre; en una cifra el tono va a la
+  cifra, nunca al fondo. Un valor que ya no existe se lee como tarjeta.
+- Ninguna de las dos claves entra en la clave de cifras ni cambia el tamaño de la celda. Viajan al paquete dentro de
+  `aspecto` y el lector las pinta igual que Diseño. El tema oscuro del tablero es gris (#14171C y #1C2026) con sus tonos
+  validados contra ese fondo, y el fondo es liso en Diseño, Vista previa y publicado.
+- El editor no propone plantillas: al elegir el tipo dice en una frase cuál conviene según el número de opciones, y señala
+  la página uniforme (tres o más bloques del mismo tipo, tamaño y estilo) con acciones de un clic que se deshacen.
+- Mapa por zonas: `territorio.zonas` (por base) declara el nivel, las preguntas que nombran el área con el ubigeo de cada
+  opción y los grupos de áreas. Una zona puede reunir áreas de varias preguntas, por eso no es una agrupación. El cruce
+  es por ubigeo; un caso en un área sin zona sigue en la base y se avisa. El mapa de cobertura admite la forma "Zonas":
+  cada zona con un tono de la categórica, las áreas fuera de zona en gris sin leyenda y las barras por zona al lado.
+  `territorio` entra en la clave de cifras; `aspecto.modo_mapa` no.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

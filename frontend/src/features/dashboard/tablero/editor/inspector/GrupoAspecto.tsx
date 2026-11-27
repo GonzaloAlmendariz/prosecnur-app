@@ -5,8 +5,9 @@
  * cabecera. Todo va a `aspecto` o a la posición; un campo vacío vuelve al valor de partida (el título de partida es
  * el rótulo de la pregunta o su enunciado).
  *
- * Solo hay ajustes que los bloques ya dibujan (decisión del dueño, Q4 opción b): el estilo del bloque, mostrar el
- * título, la nota y la leyenda del prototipo piden claves nuevas de `aspecto` y quedan fuera de esta reforma.
+ * Arriba de todo, el estilo del bloque (`formato/EstiloDelBloque`, `aspecto.estilo`; enmienda del ADR 0151). Mostrar el
+ * título, la nota y la leyenda del prototipo piden claves nuevas de `aspecto` y siguen fuera (decisión del dueño, Q4
+ * opción b).
  *
  * Con una búsqueda, solo se dibujan las partes que nombran lo buscado, abiertas (`BusquedaDeAjuste`).
  */
@@ -25,6 +26,7 @@ import { AJUSTES_DE_BARRAS, AJUSTES_DE_CIFRAS, CON_BARRAS, CON_DECIMALES, Format
 import { FormatoCondicional } from "./FormatoCondicional";
 import { BusquedaDeAjuste } from "./formato/busquedaDeAjuste";
 import { CopiarFormato } from "./formato/CopiarFormato";
+import { AJUSTES_DE_ESTILO, EstiloDelBloque } from "./formato/EstiloDelBloque";
 import { coincideAjuste, conTextosPropios, sinTextosPropios } from "./formato/modeloFormato";
 import { AJUSTES_DE_POSICION, PosicionYTamano } from "./formato/PosicionYTamano";
 import { Restablecer } from "./formato/Restablecer";
@@ -47,6 +49,7 @@ export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tab
   const conColor = CON_BARRAS.has(bloque.tipo) || bloque.tipo === "cifra";
   const ve = (nombres: readonly string[]) => coincideAjuste(consulta, nombres);
   const partes = {
+    estilo: ve(AJUSTES_DE_ESTILO),
     textos: ve(AJUSTES_DE_TEXTOS),
     cifras: conCifras && ve(bloque.tipo === "cruce" ? AJUSTES_DE_BARRAS : AJUSTES_DE_CIFRAS),
     color: conColor && ve(AJUSTES_DE_COLOR),
@@ -77,6 +80,7 @@ export function GrupoAspecto({ bloque, tablero }: { bloque: Bloque; tablero: Tab
         <CopiarFormato bloque={bloque} titulo={titulo} />
       </div>
       <BusquedaDeAjuste.Provider value={consulta}>
+        {partes.estilo ? <EstiloDelBloque bloque={bloque} /> : null}
         {partes.textos ? (
           <SeccionDelInspector
             icono={Type}

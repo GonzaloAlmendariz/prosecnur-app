@@ -553,3 +553,96 @@ input.tablero-datos-rotulo.is-sugerido {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
+
+/* Datos > Territorio, zonas: las preguntas que nombran el área, las zonas con su color y la zona de cada área. */
+.tablero-tzonas-preguntas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+}
+
+.tablero-tzonas-preguntas > :last-child {
+  flex: 1 1 280px;
+  min-width: 0;
+}
+
+.tablero-tzonas-preguntas + .tablero-hoja-vacio {
+  margin-top: var(--pulso-space-3);
+}
+
+.tablero-tzonas-pregunta {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-1);
+  min-height: 28px;
+  padding-left: var(--pulso-space-3);
+  border-radius: 999px;
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.tablero-tzonas-lista {
+  display: flex;
+  flex-direction: column;
+  margin: var(--pulso-space-3) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.tablero-tzonas-zona {
+  display: grid;
+  grid-template-columns: 14px minmax(0, 1fr) 80px 32px;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-height: 44px;
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.tablero-tzonas-muestra {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  background: var(--tb-zona-color);
+}
+
+.tablero-tzonas-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2) var(--pulso-space-3);
+  margin-top: var(--pulso-space-3);
+}
+
+.tablero-tzonas-pegar {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--pulso-space-2);
+  margin-top: var(--pulso-space-3);
+}
+
+.tablero-tzonas-pegar > textarea {
+  width: 100%;
+}
+
+.tablero-tzonas-areas {
+  margin-top: var(--pulso-space-4);
+}
+
+.tablero-tzonas-areas > .tablero-territorio-area {
+  grid-template-columns: minmax(230px, 1fr) 80px minmax(200px, 1fr);
+}
+
+.tablero-tzonas-zona > *,
+.tablero-tzonas-areas > .tablero-territorio-area > * {
+  min-width: 0;
+}
+
+/* El desplegable de la zona toma el ancho de su columna. */
+.tablero-tzonas-areas .pulso-select-trigger {
+  width: 100%;
+  min-width: 0;
+}

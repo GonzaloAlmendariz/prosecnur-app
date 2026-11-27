@@ -1,0 +1,64 @@
+/* Mapa por zonas (`MapaZonas.tsx`): las áreas pintadas con el color de su zona y, al lado, una barra por zona.
+ *
+ * Paleta: la categórica del tablero en orden fijo, `--pulso-tablero-cat-1` a `-6`, y `--pulso-tablero-cat-residual` para
+ * lo que queda fuera de las zonas (`app/tokens-datos.css`, con su versión del tema oscuro). Esta hoja no declara
+ * colores: cada zona recibe el suyo en `--tb-zona-color` (`modelo/zonas.ts`, `colorDeZona`). */
+
+.tb-zonas {
+  /* Toma el alto que le sobra al cuerpo del bloque, como el mapa: el tamaño declarado en Diseño manda. */
+  flex: 100 1 auto;
+  min-width: 0;
+  min-height: 200px;
+  container: tbzonas / size;
+}
+.tb-zonas-cuerpo {
+  display: grid;
+  /* El dibujo toma el ancho que el territorio ocupa con el alto disponible, sin pasar de algo más de la mitad. */
+  grid-template-columns: min(54cqw, calc(100cqh * var(--tb-zonas-razon, 1))) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: center;
+  gap: 12px clamp(20px, 4cqw, 44px);
+  height: 100cqh;
+  min-width: 0;
+}
+.tb-zonas-dibujo { min-width: 0; min-height: 0; height: 100%; }
+.tb-zonas-dibujo > svg { display: block; width: 100%; height: 100%; overflow: visible; }
+
+.tb-zonas-area { fill: var(--tb-zona-color, var(--pulso-tablero-cat-residual)); stroke: var(--tb-superficie, var(--pulso-surface)); stroke-width: 1; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+/* Fuera de las zonas: el gris residual, rebajado sobre la superficie para que ubique sin competir. */
+.tb-zonas-area.is-fuera { fill: var(--pulso-tablero-cat-residual); fill-opacity: 0.34; stroke: var(--tb-superficie, var(--pulso-surface)); stroke-width: 0.8; }
+.tb-zonas-dibujo[data-activa] .tb-zonas-area:not(.is-activa) { opacity: 0.32; }
+.tb-zonas-area:focus { outline: none; }
+
+/* Una fila por zona, como las barras del tablero: el nombre, la barra en el tono de la zona, sin pista, y la cifra en
+   su extremo. */
+.tb-zonas-filas { display: grid; grid-template-columns: fit-content(44%) minmax(0, 1fr); align-content: center; gap: clamp(6px, 2.2cqh, 16px) 14px; margin: 0; padding: 0; min-width: 0; max-width: 640px; max-height: 100%; list-style: none; color: var(--tb-texto); }
+/* Las filas comparten las columnas de la lista: los nombres toman el ancho del más largo y las barras empiezan juntas. */
+.tb-zonas-fila { grid-column: 1 / -1; display: grid; grid-template-columns: subgrid; align-items: center; min-width: 0; min-height: 26px; border-radius: 6px; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
+.tb-zonas-filas[data-activa] > .tb-zonas-fila:not(.is-activa) { opacity: 0.45; }
+.tb-zonas-fila:focus-visible { outline: var(--mov-foco); outline-offset: 4px; }
+.tb-zonas-nombre { min-width: 0; font-size: var(--pulso-type-body-size); line-height: 1.25; overflow-wrap: anywhere; }
+.tb-zonas-barra { display: flex; align-items: center; gap: 8px; min-width: 0; }
+/* La barra más larga deja lugar a su cifra: el ancho se mide sobre lo que queda de la fila. */
+.tb-zonas-barra > s { flex: 0 0 auto; width: calc((100% - var(--tb-zonas-cifra, 7.5em)) * var(--tb-zona-ancho, 0)); min-width: 3px; height: 16px; border-radius: 3px; background: var(--tb-zona-color, var(--pulso-tablero-cat-residual)); }
+.tb-zonas-cifra { flex: none; font-size: var(--pulso-type-body-size); font-weight: var(--pulso-weight-semibold); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.tb-zonas-fila.is-sin-cifra .tb-zonas-cifra { font-weight: var(--pulso-weight-regular, 400); color: var(--tb-texto-suave); }
+
+/* Bloque angosto: el dibujo arriba y las barras debajo, en dos columnas si caben. */
+@container tbzonas (max-width: 520px) {
+  .tb-zonas-cuerpo { grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(120px, 1fr) auto; align-items: stretch; }
+  .tb-zonas-filas { gap: 4px; }
+  .tb-zonas-fila { min-height: 22px; }
+  .tb-zonas-nombre, .tb-zonas-cifra { font-size: var(--pulso-type-caption-size); }
+  .tb-zonas-barra > s { height: 12px; }
+}
+/* Bloque bajo y ancho: filas más juntas para que entren todas. */
+@container tbzonas (max-height: 260px) {
+  .tb-zonas-filas { gap: 4px; }
+  .tb-zonas-fila { min-height: 20px; }
+  .tb-zonas-barra > s { height: 10px; }
+  .tb-zonas-nombre, .tb-zonas-cifra { font-size: var(--pulso-type-caption-size); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .tb-zonas-area, .tb-zonas-fila { transition: none; }
+}

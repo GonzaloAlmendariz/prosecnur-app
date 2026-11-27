@@ -18,6 +18,10 @@ const tokens = `${leer("../../../../../app/tokens-datos.css")}\n${leer("../../..
 
 const HEX = new Map<string, string>();
 for (const m of tokens.matchAll(/(--pulso-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)) if (!HEX.has(m[1])) HEX.set(m[1], m[2].toLowerCase());
+/** Los tokens del tablero traen su valor para el tema oscuro en su propio bloque de `tokens-datos.css`. */
+const HEX_OSCURO = new Map<string, string>();
+const bloqueOscuro = /\[data-tb-tema="oscuro"\]\s*\{([^}]*)\}/.exec(tokens)?.[1] ?? "";
+for (const m of bloqueOscuro.matchAll(/(--pulso-[a-z0-9-]+):\s*(#[0-9a-fA-F]{6})\b/g)) HEX_OSCURO.set(m[1], m[2].toLowerCase());
 
 /** Tonos que el tema oscuro cambia por otro de la casa: `--a: var(--b);`. */
 const CAMBIOS = new Map<string, string>();
@@ -26,7 +30,7 @@ for (const m of tema.matchAll(/(--(?:pulso|tb)-[a-z0-9-]+):\s*var\((--pulso-[a-z
 function enOscuro(token: string, pasos = 0): string {
   const otro = CAMBIOS.get(token);
   if (otro && pasos < 4) return enOscuro(otro, pasos + 1);
-  const hex = HEX.get(token);
+  const hex = HEX_OSCURO.get(token) ?? HEX.get(token);
   if (!hex) throw new Error(`sin valor para ${token}`);
   return hex;
 }
@@ -46,11 +50,39 @@ function conNegro(hex: string, p: number): string {
 }
 
 describe("tema oscuro: contraste de los tonos de partida", () => {
-  // La superficie de los bloques en el tema oscuro: el azul de datos más oscuro con un 25 % de negro.
-  it("la superficie sale del azul más oscuro de los datos", () => {
-    expect(tema).toMatch(/--pulso-surface:\s*color-mix\(in srgb, var\(--pulso-data-seq-5\), black 25%\)/);
+  // La superficie de los bloques en el tema oscuro: un gris oscuro sin tinte, no azul marino (manual de estética).
+  it("la superficie y la página salen de los neutros del tablero", () => {
+    expect(tema).toMatch(/--pulso-surface:\s*var\(--pulso-tablero-superficie\)/);
+    expect(tema).toMatch(/--pulso-bg:\s*var\(--pulso-tablero-fondo\)/);
+    expect(tema).not.toMatch(/#[0-9a-fA-F]{6}\b/);
   });
-  const superficie = conNegro(HEX.get("--pulso-data-seq-5") ?? "", 0.25);
+  const superficie = HEX_OSCURO.get("--pulso-tablero-superficie") ?? "";
+  const superficieClara = HEX.get("--pulso-tablero-superficie") ?? "";
+
+  const CATEGORICA_DEL_TABLERO = [1, 2, 3, 4, 5, 6].map((n) => `--pulso-tablero-cat-${n}`);
+  it.each(CATEGORICA_DEL_TABLERO)("%s llega a 3 a 1 sobre la tarjeta en los dos temas", (token) => {
+    expect(contraste(HEX.get(token) ?? "", superficieClara)).toBeGreaterThanOrEqual(3);
+    expect(contraste(HEX_OSCURO.get(token) ?? "", superficie)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("los seis tonos son distintos entre sí en cada tema, y el texto llega a 4.5 a 1 sobre tarjeta y página", () => {
+    for (const mapa of [HEX, HEX_OSCURO]) {
+      expect(new Set(CATEGORICA_DEL_TABLERO.map((t) => mapa.get(t))).size).toBe(6);
+      for (const tinta of ["--pulso-tablero-texto", "--pulso-tablero-texto-suave", "--pulso-tablero-texto-tenue"]) {
+        for (const fondo of ["--pulso-tablero-superficie", "--pulso-tablero-fondo"]) expect(contraste(mapa.get(tinta) ?? "", mapa.get(fondo) ?? ""), `${tinta} sobre ${fondo}`).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it("la secuencial del tablero es monótona: en claro más es más oscuro y en oscuro, más claro", () => {
+    const pasos = [1, 2, 3, 4, 5].map((n) => `--pulso-tablero-seq-${n}`);
+    const claro = pasos.map((t) => luminancia(HEX.get(t) ?? ""));
+    const oscuro = pasos.map((t) => luminancia(HEX_OSCURO.get(t) ?? ""));
+    for (let i = 1; i < 5; i += 1) {
+      expect(claro[i]).toBeLessThan(claro[i - 1]);
+      expect(oscuro[i]).toBeGreaterThan(oscuro[i - 1]);
+    }
+  });
 
   const deVar = (v: string) => v.replace(/^var\((--[a-z0-9-]+)(?:,.*)?\)$/, "$1");
   const partida: [string, string][] = [
@@ -62,7 +94,7 @@ describe("tema oscuro: contraste de los tonos de partida", () => {
     ...TONOS_CATEGORICOS.map((v, i) => [`categórico ${i + 1}`, deVar(v)] as [string, string]),
     ...TONOS_DE_BASES.map((v, i) => [`base ${i + 1}`, deVar(v)] as [string, string]),
     ...TONOS_SECUENCIA.slice(1).map((v, i) => [`secuencia, escalón ${i + 1}`, deVar(v)] as [string, string]),
-    ["barra de un solo tono", "--tb-barra-de-partida"],
+    ["barra de un solo tono", "--pulso-tablero-cat-1"],
     ["mapas y mapa de calor", "--pulso-data-seq-4"],
     ["color por valor, tramo bajo", "--pulso-danger-solid"],
     ["color por valor, tramo medio", "--pulso-warn-accent"],

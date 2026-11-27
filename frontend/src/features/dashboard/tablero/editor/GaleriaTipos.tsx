@@ -117,6 +117,13 @@ function TiposDelBloque({ bloque, perfil, alElegir, completar, resumenes, tabler
           );
         })}
       </ul>
+      {galeria.conviene ? (
+        // La frase entera es el botón: dice qué conviene y lo aplica de un clic.
+        <button type="button" className="tablero-galeria-conviene" onClick={() => { const c = galeria.conviene; if (c) cambiarConContinuidad(bloque.id, () => alElegir(c.tipo)); }}>
+          <span className="tablero-galeria-conviene-razon">{galeria.conviene.razon}</span>
+          <span className="tablero-galeria-conviene-accion">{`Cambiar a ${galeria.conviene.nombre.toLowerCase()}`}</span>
+        </button>
+      ) : null}
       <PulsoButton variant="ghost" size="sm" className="tablero-galeria-todos" aria-haspopup="dialog" ayuda="Tipo de gráfico" atajo={ATAJO_DE_TIPOS} onClick={alternarGaleriaDeTipos}>
         <LayoutGrid size={14} aria-hidden="true" />
         Todos los tipos

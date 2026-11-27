@@ -10,6 +10,7 @@ import { useId } from "react";
 import { GlidingTabList } from "../../../../../components/GlidingTabList";
 import { tituloDelBloque } from "../../bloques/BloqueMarco";
 import { nombreDelTipoDeBloque } from "../../modelo/catalogo";
+import { esTituloDeSeccion } from "../../modelo/estiloDeBloque";
 import type { CargaDeBloque, ContextoDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, Tablero, VariableDeFuente } from "../../modelo/tipos";
 import { MaquetaDeTipo } from "../maquetas/MaquetaDeTipo";
@@ -50,7 +51,7 @@ export function InspectorBloque(props: InspectorBloqueProps) {
     <>
       <header className="tablero-insp-cab">
         <span className="tablero-insp-cab-maqueta">
-          <MaquetaDeTipo tipo={bloque.tipo} />
+          <MaquetaDeTipo tipo={bloque.tipo} variante={esTituloDeSeccion(bloque) ? "seccion" : undefined} />
         </span>
         <span className="tablero-insp-cab-textos">
           <span className="tablero-insp-cab-meta">

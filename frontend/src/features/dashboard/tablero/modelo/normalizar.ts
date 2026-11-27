@@ -47,6 +47,7 @@
  * Archivo puro: no importa React, `src/lib`, `src/api` ni `src/components`.
  */
 
+import { normZonasDelResultado, normZonasDelTerritorio, type ZonasDelResultado } from "./zonas";
 import {
   ANIMACION_COMPARAR_DE_PARTIDA,
   ANIMACIONES_COMPARAR,
@@ -459,7 +460,7 @@ const CLAVES_EXTREMOS = ["n", "indicador"] as const;
 const CLAVES_LINEAS_NIVEL = ["series"] as const;
 const CLAVES_ITEM = ["id", "medida", "variables", "codigo"] as const;
 const CLAVES_AGRUPACION = ["id", "etiqueta", "codigos"] as const;
-const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos"] as const;
+const CLAVES_TERRITORIO = ["variable", "nivel", "ambitos", "zonas"] as const;
 const CLAVES_AMBITO = ["codigo", "ubigeo"] as const;
 const CLAVES_VISTA = ["id", "nombre", "pagina", "filtro"] as const;
 const CLAVES_RECORRIDO = ["id", "nombre", "estilo", "patron", "graficos", "pasos"] as const;
@@ -921,7 +922,9 @@ function normTerritorio(x: unknown): Territorio | null {
     ambitos.map((a) => a.codigo),
     "áreas del territorio",
   );
-  return { variable, nivel, ambitos };
+  // Zonas del territorio (`zonas.ts`); sin declarar, el territorio no lleva la clave.
+  const zonas = normZonasDelTerritorio(x.zonas, invalido);
+  return { variable, nivel, ambitos, ...(zonas ? { zonas } : {}) };
 }
 
 function normItem(x: unknown, bloque: string): ItemDeCifra {
@@ -2052,7 +2055,14 @@ function normTerritorioDelResultado(x: unknown): TerritorioDelResultado {
     sin_area,
     ...(o.umbral === undefined ? {} : { umbral: numeroONulo(o.umbral) }),
     ...(esNulo(o.cuentas) ? {} : { cuentas: cuentasDelTerritorio(o.cuentas) }),
+    ...zonasDelResultado(o.zonas),
   };
+}
+
+/** Cifras de las zonas de un mapa (`zonas.ts`); sin ellas, nada. */
+function zonasDelResultado(x: unknown): { zonas?: ZonasDelResultado } {
+  const zonas = esNulo(x) ? null : normZonasDelResultado(x, normAviso);
+  return zonas ? { zonas } : {};
 }
 
 /** Opciones que reúne un área: una sin código no se lista. */

@@ -73,6 +73,7 @@ import { pestanaPublicacion, SeccionPublicacion } from "./publicacion/SeccionPub
 import { usePublicacionStore } from "./publicacion/usePublicacionStore";
 import "../../../app/tokens-datos.css";
 import "./bloques/bloques.css";
+import "./bloques/estilos.css";
 import "./lector/publicado/lector.css";
 import "./lector/publicado/tema.css";
 import "./estilos/botonBase.css";
