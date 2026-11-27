@@ -8,7 +8,7 @@
  */
 
 import type { ContextoDeBloque } from "../modelo/contratoVista";
-import { formatoCasos, formatoDecimal, formatoDiferencia, formatoEntero, formatoPorcentaje } from "../modelo/formato";
+import { ESPACIO_PORCENTAJE, formatoCasos, formatoDecimal, formatoDiferencia, formatoEntero, formatoPorcentaje } from "../modelo/formato";
 import { tonoCondicional, type FormatoDeBloque } from "../modelo/formatoBloque";
 import type { Celda, Resultado } from "../modelo/tipos";
 import { vistaDeCelda } from "./Cifra";
@@ -34,7 +34,14 @@ export type CifraSueltaProps = {
   buscabaLaMayor?: boolean;
   /** La cifra no tiene opción (ya no existe, o sin fijarla no se sabe cuál): la causa, en lugar de la cifra (M8). */
   causaSinOpcion?: string | null;
+  /** Unidad que escribió el analista para un conteo o un promedio ("años", "encuestas"). Un porcentaje lleva "%". */
+  unidad?: string | null;
 };
+
+/** La unidad que va al lado de la cifra: la de la medida ("%") o, si no tiene, la que escribió el analista. */
+export function unidadDeLaCifra(deLaMedida: string, delAnalista: string | null | undefined): string {
+  return deLaMedida || (delAnalista ?? "").trim();
+}
 
 /** " (1,283 casos)": la base del total del estudio que trajo R (`total.base`), para que el total declare su base. */
 export function baseDelTotal(r: Resultado): string {
@@ -42,8 +49,9 @@ export function baseDelTotal(r: Resultado): string {
   return b !== null && b !== undefined ? ` (${formatoCasos(b)})` : "";
 }
 
-export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, formato, nota, enFila = false, buscabaLaMayor = false, causaSinOpcion = null }: CifraSueltaProps) {
+export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, formato, nota, enFila = false, buscabaLaMayor = false, causaSinOpcion = null, unidad = null }: CifraSueltaProps) {
   const vista = vistaDeCelda(celda, r, decimales, contexto, buscabaLaMayor, causaSinOpcion);
+  const unidadVisible = vista.tipo === "cifra" ? unidadDeLaCifra(vista.unidad, unidad) : "";
   const escala = r.medida === "conteo" ? "conteo" : r.medida === "promedio" || r.medida === "media" ? "media" : "proporcion";
   const publicada = vista.tipo === "cifra" && celda !== undefined;
   const dif = comparar && publicada && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, escala, decimales) : "";
@@ -62,7 +70,18 @@ export function CifraSuelta({ celda, r, decimales, contexto, rotulo, comparar, f
       {vista.tipo === "cifra" ? (
         <span className="tb-cifra-linea">
           <b className="tb-cifra-num" data-tono={tono ?? undefined}>
-            <CifraQueCuenta valor={vista.valor} formato={vista.formatear} sinValor={vista.texto} reducido={contexto.movimientoReducido} />
+            <CifraQueCuenta
+              valor={vista.valor}
+              formato={vista.numero}
+              etiqueta={(n) => `${vista.numero(n)}${unidadVisible ? `${ESPACIO_PORCENTAJE}${unidadVisible}` : ""}`}
+              sinValor={vista.numero(vista.valor)}
+              reducido={contexto.movimientoReducido}
+            />
+            {unidadVisible ? (
+              <small className="tb-cifra-unidad" aria-hidden="true">
+                {`${ESPACIO_PORCENTAJE}${unidadVisible}`}
+              </small>
+            ) : null}
           </b>
           {dif ? <span className="tb-cifra-dif">{`${dif} frente al total`}</span> : null}
         </span>

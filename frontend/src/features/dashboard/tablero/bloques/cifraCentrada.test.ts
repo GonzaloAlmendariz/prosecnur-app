@@ -1,7 +1,8 @@
 /**
- * Una cifra sola en una celda alta o ancha dejaba aire (exhibición, 2026-11-24): a menos de 640 px de cuerpo iba
- * arrinconada a la izquierda. La cifra, su barra de avance y su rótulo componen centrados en la celda en cualquier
- * ancho, con la cifra a escala de la celda (fila de "Cifras clave" del prototipo).
+ * Una cifra sola en una celda alta o ancha dejaba aire (exhibición, 2026-11-24) y se resolvió centrándola. El manual de
+ * estética del tablero (2026-11-26, sección 6 y ajuste 8) la cambia a propósito: la cifra va alineada a la izquierda, en
+ * el eje del título del bloque, con el rótulo en gris encima y la unidad más chica al lado. El aire lo sigue ocupando la
+ * cifra, que crece con la celda.
  */
 import { readFileSync } from "node:fs";
 import path from "node:path";
@@ -30,10 +31,13 @@ function deRaiz(selector: string): string[] {
   return out;
 }
 
-it("la cifra destacada va centrada en su celda en cualquier ancho, con barra y rótulo", () => {
+it("la cifra destacada va alineada a la izquierda, con el rótulo encima (manual de estética, ajuste 8)", () => {
   const cifra = deRaiz(':where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra').join(" ");
-  expect(cifra).toMatch(/align-self:\s*center/);
-  expect(cifra).toMatch(/align-items:\s*center/);
-  expect(cifra).toMatch(/text-align:\s*center/);
-  expect(deRaiz(':where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-linea').join(" ")).toMatch(/justify-content:\s*center/);
+  expect(cifra).toMatch(/align-items:\s*flex-start/);
+  expect(cifra).toMatch(/text-align:\s*left/);
+  expect(cifra).not.toMatch(/center/);
+  expect(deRaiz(':where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-linea').join(" ")).toMatch(/justify-content:\s*flex-start/);
+  expect(deRaiz(':where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-rot').join(" ")).toMatch(/order:\s*-1/);
+  // La unidad va más chica que la cifra, al lado.
+  expect(deRaiz(".tb-cifra-unidad").join(" ")).toMatch(/font-size:\s*0\.4\d*em/);
 });

@@ -48,6 +48,7 @@ import { conRespuestas, porcentajeDeCelda } from "./valorDeCelda";
 import { comparaConTotal, MarcaTotal } from "./marcas/MarcaTotal";
 import { colorDeOpcion, conColoresElegidos } from "./colorDeOpcion";
 import { useBarrasEnLaCelda } from "./BarrasEnLaCelda";
+import { esResidual, noSustantivasDe, residualesAlFinal } from "./opcionesResiduales";
 import type { CSSProperties } from "react";
 
 const sinCifra = (c: Celda) => c.estado === "suprimida" || c.estado === "error";
@@ -55,20 +56,31 @@ const sinCifra = (c: Celda) => c.estado === "suprimida" || c.estado === "error";
 /**
  * Filas que se dibujan, en orden. Las opciones (con "Otros" en lugar de las que
  * reúne) se ordenan y recortan según el formato; el ranking ordena siempre de
- * mayor a menor lo publicado y deja fuera lo que no tiene cifra ni casos.
+ * mayor a menor lo publicado y deja fuera lo que no tiene cifra ni casos. Las
+ * residuales ("Otros", "No sabe", "No responde"; `opcionesResiduales.ts`) van al
+ * final en cualquier orden, antes de recortar.
  */
-export function filasDeBarras(bloque: Bloque, r: Resultado, situacion: Situacion, formato: FormatoDeBloque = leerFormato(bloque.aspecto)): Celda[] {
+export function filasDeBarras(
+  bloque: Bloque,
+  r: Resultado,
+  situacion: Situacion,
+  formato: FormatoDeBloque = leerFormato(bloque.aspecto),
+  noSustantivas: ReadonlySet<string> = new Set(),
+): Celda[] {
   const { opciones } = filasConGrupos(r);
   const conteos = situacion === "conteos";
   if (bloque.tipo === "ranking") {
     const primeras = formato.primeras ?? enteroDelAspecto(bloque.aspecto, "primeras", 5, 1, 50);
-    return ordenarCeldas(
-      opciones.filter((c) => !sinCifra(c) && (c.estado === "base_insuficiente" ? (c.n ?? 0) > 0 : conRespuestas(c))),
-      "mayor",
-      conteos,
+    return residualesAlFinal(
+      ordenarCeldas(
+        opciones.filter((c) => !sinCifra(c) && (c.estado === "base_insuficiente" ? (c.n ?? 0) > 0 : conRespuestas(c))),
+        "mayor",
+        conteos,
+      ),
+      noSustantivas,
     ).slice(0, primeras);
   }
-  const ordenadas = ordenarCeldas(opciones, formato.orden, conteos);
+  const ordenadas = residualesAlFinal(ordenarCeldas(opciones, formato.orden, conteos), noSustantivas);
   return formato.primeras === null ? ordenadas : ordenadas.slice(0, formato.primeras);
 }
 
@@ -101,14 +113,37 @@ type FilaProps = {
   registrar?: (el: HTMLLIElement | null) => void;
   /** En Presentar, tras un cambio de filtro: el largo anterior de la barra (fracción de la pista) y la vez del cambio. */
   antes?: { largo: number; vez: number } | null;
+  /** Códigos no sustantivos de la pregunta: sus filas van en el gris residual. */
+  noSustantivas?: ReadonlySet<string>;
 };
 
-function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar, elegido, variable, resaltado, alResaltar, marca, registrar, antes }: FilaProps) {
+/**
+ * Hasta dónde llega la marca más larga de la fila (barra, total del estudio o referencia), en fracción de la pista: la
+ * cifra se escribe ahí, al extremo (manual de estética, sección 9). `null` en una fila sin barra (conteo o sin cifra).
+ */
+export function extremoDeLaFila(celda: Celda, situacion: Situacion, maximo: number, formato: FormatoDeBloque, comparar: boolean): number | null {
+  if (sinCifra(celda) || situacion !== "publicable" || celda.valor === null) return null;
+  const marcas = [celda.valor, comparar ? (celda.valor_total ?? 0) : 0, formato.referencia?.valor ?? 0];
+  return Math.max(...marcas.map((v) => anchoDeDibujo(v, maximo) / 100));
+}
+
+/** Largo, en caracteres, de la cifra más larga de la lista (con su diferencia): la pista le reserva ese lugar al final. */
+export function caracteresDeLaCifra(filas: readonly Celda[], situacion: Situacion, formato: FormatoDeBloque, comparar: boolean): number {
+  const largos = filas.map((c) => {
+    const conteo = situacion === "conteos" && !sinCifra(c);
+    const dif = comparar && !conteo && c.diferencia !== null && c.valor_total !== null ? formatoDiferencia(c.diferencia, "proporcion", formato.decimales) : "";
+    return textoDelValor(c, conteo, formato).length + (dif ? dif.length + 1 : 0);
+  });
+  return Math.max(4, ...largos);
+}
+
+function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar, elegido, variable, resaltado, alResaltar, marca, registrar, antes, noSustantivas }: FilaProps) {
   const vacia = sinCifra(celda);
   const conteo = situacion === "conteos" && !vacia;
   const clases = ["tb-barra"];
   if (vacia) clases.push("is-sin-cifra");
   if (esGrupo(celda)) clases.push("is-grupo");
+  if (esResidual(celda, noSustantivas ?? new Set())) clases.push("is-residual");
   if (elegido !== null) clases.push(celda.codigo === elegido ? "is-fijado" : "is-atenuado");
   if (resaltada(resaltado, variable, celda.codigo)) clases.push("is-resaltado");
   // La categoría resaltada en esta pregunta (por puntero o fijada con un clic) atenúa las demás barras.
@@ -123,10 +158,14 @@ function Fila({ celda, puesto, situacion, maximo, r, contexto, formato, comparar
   const dif = conMarca && celda.diferencia !== null ? formatoDiferencia(celda.diferencia, "proporcion", formato.decimales) : "";
   // Con colores elegidos para la lista, cada barra lleva el de su opción; el color por valor sigue mandando.
   const deLista = !vacia && conColoresElegidos(contexto, variable) ? colorDeOpcion(contexto, variable, celda.codigo) : null;
+  const extremo = extremoDeLaFila(celda, situacion, maximo, formato, comparar);
+  const estilo: Record<string, string> = {};
+  if (deLista) estilo["--tb-barra"] = deLista;
+  if (extremo !== null) estilo["--tb-extremo"] = extremo.toFixed(4);
   return (
     <li
       ref={registrar}
-      style={deLista ? ({ "--tb-barra": deLista } as CSSProperties) : undefined}
+      style={Object.keys(estilo).length ? (estilo as CSSProperties) : undefined}
       className={clases.join(" ")}
       // Código de la opción: las anotaciones y el énfasis de una lámina la encuentran por él (vista/Anotaciones.tsx).
       data-ancla={celda.codigo ?? undefined}
@@ -259,7 +298,9 @@ function ListaDeBarras({ bloque, filas, resumen, ranking, comun }: { bloque: Blo
       data-filas={filas.length}
       // Rótulos que caben en una línea: su letra puede crecer con el alto real de la celda sin partirse (`bloques.css`).
       data-rotulos={rotulosCortos([...filas, ...resumen]) ? "cortos" : undefined}
-      style={{ "--tb-filas": filas.length + resumen.length } as CSSProperties}
+      // La cifra va al extremo de su barra (manual de estética, sección 9); la pista le reserva su largo al final.
+      data-cifra="extremo"
+      style={{ "--tb-filas": filas.length + resumen.length, "--tb-cifra-ch": caracteresDeLaCifra([...filas, ...resumen], comun.situacion, comun.formato, comun.comparar) } as CSSProperties}
       data-qa-geometry-group={`barras-${bloque.id}`}
       data-qa-geometry-contract="intrinsic"
     >
@@ -289,7 +330,9 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
   const formato = formatoDelBloque(bloque, contexto);
   const { props: marca, detalle } = useDetalleDelBloque(bloque, contexto, alResaltar, formato.decimales);
   const comparar = !!r && comparaConTotal(!!bloque.consulta?.comparar_total, r.corte);
-  const filasPie = r && situacion !== "sin_cifra" ? filasDeBarras(bloque, r, situacion, formato) : [];
+  const variable = bloque.consulta?.variables[0] ?? null;
+  const noSustantivas = noSustantivasDe(contexto, variable);
+  const filasPie = r && situacion !== "sin_cifra" ? filasDeBarras(bloque, r, situacion, formato, noSustantivas) : [];
   const pie = carga.estado === "listo" && r ? [textoDeBase(r), ...notasDeBarras(r, formato, comparar && situacion === "publicable", filasPie, contexto.totalEnElPie)].filter(Boolean).join(". ") : null;
   return (
     <BloqueMarco bloque={bloque} contexto={contexto} aviso={aviso} pie={pie} avisos={r?.avisos} flotante={detalle}>
@@ -298,7 +341,7 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
         (res) => {
           if (!res) return <EstadoVacio titulo="Sin datos" detalle="El bloque no tiene una pregunta elegida." />;
           if (situacion === "sin_cifra") return <EstadoSinCifra titulo={tituloSinCifra(res)} causa={causaDelResultado(res, contexto.minimo)} />;
-          const filas = filasDeBarras(bloque, res, situacion, formato);
+          const filas = filasDeBarras(bloque, res, situacion, formato, noSustantivas);
           if (!filas.length) return <EstadoVacio titulo="Sin opciones con casos" />;
           const resumen = bloque.tipo === "ranking" ? [] : filasConGrupos(res).resumen;
           const publicadas = [...res.celdas, ...res.grupos].filter((c) => c.estado === "publicable");
@@ -313,7 +356,6 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
                 ...(comparar ? publicadas.map((c) => c.valor_total ?? 0) : []),
                 formato.referencia?.valor ?? 0,
               );
-          const variable = bloque.consulta?.variables[0] ?? null;
           const elegido = variable ? codigoElegido(contexto.filtro, variable) : null;
           const ranking = bloque.tipo === "ranking";
           return (
@@ -323,7 +365,7 @@ export function Barras({ bloque, carga, contexto, resaltado, alResaltar }: Bloqu
                 filas={filas}
                 resumen={resumen}
                 ranking={ranking}
-                comun={{ situacion, maximo, r: res, contexto, formato, comparar: comparar && situacion === "publicable", elegido, variable, resaltado, alResaltar, marca }}
+                comun={{ situacion, maximo, r: res, contexto, formato, comparar: comparar && situacion === "publicable", elegido, variable, resaltado, alResaltar, marca, noSustantivas }}
               />
               <LeyendaDeEstados texto={leyendaDeFilasSinCifra(res, contexto.minimo)} />
             </>

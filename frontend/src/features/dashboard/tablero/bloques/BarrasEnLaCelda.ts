@@ -83,8 +83,15 @@ export function dejarFueraEnLaCelda(lista: HTMLElement): number {
   if (!cuerpo || !marco || !filas.length || marco.offsetHeight <= 0 || enPantallaCompleta(lista)) return 0;
   const fondo = fondoVisible(marco);
   const ultima = filas[filas.length - 1];
-  if (ultima.getBoundingClientRect().bottom <= fondo + 1) return 0;
   const pie = marco.querySelector<HTMLElement>(":scope > .tb-bloque-pie");
+  // Lo que cuenta del pie es su texto: su relleno de abajo puede quedar bajo el borde sin cortar la base.
+  // En el lienzo a escala el relleno se lee en píxeles de CSS y se pasa a los de pantalla, como el borde del marco.
+  const escala = pie ? marco.getBoundingClientRect().height / (marco.offsetHeight || 1) || 1 : 1;
+  const rellenoDelPie = pie ? (Number.parseFloat(getComputedStyle(pie).paddingBottom) || 0) * escala : 0;
+  const pieAbajo = () => (pie ?? cuerpo).getBoundingClientRect().bottom - rellenoDelPie;
+  // Caben todas solo si la última fila y el pie entran: con la última a la vista, el pie con la base quedaba cortado
+  // (propuesta de tablero del 2026-11-27, una lista de 10 opciones con un rótulo en dos líneas).
+  if (ultima.getBoundingClientRect().bottom <= fondo + 1 && pieAbajo() <= fondo + 1) return 0;
   // Cuántas filas se ven: la mayor cantidad que entra, por búsqueda binaria. Cada prueba escribe una vez las marcas y
   // lee dos bordes (la última fila a la vista y el pie), así que el navegador rehace el diseño unas pocas veces y no
   // una por fila: con 43 filas eran 937 lecturas, cada una tras una escritura (editor lento, 2026-11-26).
@@ -99,8 +106,7 @@ export function dejarFueraEnLaCelda(lista: HTMLElement): number {
   const entra = (vistas: number): boolean => {
     mostrar(vistas);
     const filaAbajo = filas[vistas - 1].getBoundingClientRect().bottom;
-    const pieAbajo = (pie ?? cuerpo).getBoundingClientRect().bottom;
-    return filaAbajo <= fondo + 1 && pieAbajo <= fondo + 1;
+    return filaAbajo <= fondo + 1 && pieAbajo() <= fondo + 1;
   };
   // Al menos una fila queda; con todas no entra (ya se vio arriba).
   let vistas = 1;

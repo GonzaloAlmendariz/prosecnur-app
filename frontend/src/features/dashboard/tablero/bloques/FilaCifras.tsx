@@ -21,7 +21,7 @@ import { celdaPorCodigo, decimalesDeLaCifra, rotuloDePromedio } from "./Cifra";
 import { CifraSuelta } from "./CifraSuelta";
 import { comparaConTotal } from "./marcas/MarcaTotal";
 import { EstadoPorCompletar, EstadoVacio, GuionSinCifra } from "./estados";
-import { conPromedio, conSuOpcion, nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem } from "./partes";
+import { conPromedio, conSuOpcion, nombreDePregunta, notaSinSuFiltro, partesDe, rotuloPropioDeItem, unidadDeItem } from "./partes";
 import { formatoCasos } from "../modelo/formato";
 import { cifrasQueCaben, columnasDeLaFila } from "./columnasDeLaFila";
 
@@ -83,6 +83,7 @@ function CifraDeFila({ bloque, item, parte, contexto, formato }: CifraDeFilaProp
         formatoCasos,
       )}
       enFila
+      unidad={unidadDeItem(bloque, item.id)}
     />
   );
 }

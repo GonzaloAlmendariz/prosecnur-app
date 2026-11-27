@@ -164,6 +164,11 @@ export function rotuloPropioDeItem(bloque: Bloque, id: string): string | null {
   return textoAnidado(bloque.aspecto, "rotulos_items", id);
 }
 
+/** Unidad de una cifra de la fila (`aspecto.unidades_items[id]`: "años", "encuestas"), si el analista la escribió. */
+export function unidadDeItem(bloque: Bloque, id: string): string | null {
+  return textoAnidado(bloque.aspecto, "unidades_items", id);
+}
+
 /** "Base: 1,283 casos" o "Base: de 560 a 1,283 casos" cuando las partes tienen bases distintas. */
 export function baseDePartes(bases: readonly number[], formatoCasos: (n: number) => string, formatoEntero: (n: number) => string): string {
   if (!bases.length) return "";

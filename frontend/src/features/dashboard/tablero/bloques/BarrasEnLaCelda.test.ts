@@ -62,6 +62,14 @@ describe("barras en una celda fija del lienzo", () => {
     expect(cuerpo.dataset.quedan).toBeUndefined();
   });
 
+  it("si la última fila entra pero el pie con la base no, salen filas hasta que el pie se vea (propuesta, 2026-11-27)", () => {
+    // Marco de 228: las seis filas terminan en 220, pero el pie va después del cuerpo y terminaría en 248.
+    const { cuerpo, lis } = bloque(SEIS, 40 + 6 * ALTO_DE_FILA + 8);
+    expect(dejarFueraEnLaCelda(document.querySelector<HTMLElement>(".tb-barras")!)).toBe(2);
+    expect(lis.filter((l) => l.dataset.fuera !== "si")).toHaveLength(4);
+    expect(cuerpo.dataset.quedan).toBe("2");
+  });
+
   it("las que la celda corta salen enteras desde abajo, y la nota dice cuántas y cuáles con el pie a la vista", () => {
     // Caben cuatro filas con su nota y el pie: 40 + 4 * 30 + 20 + 8 + 20 = 208.
     const { cuerpo, lista, lis } = bloque(SEIS, 210);

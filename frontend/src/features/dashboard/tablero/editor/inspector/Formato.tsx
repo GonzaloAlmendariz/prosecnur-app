@@ -100,6 +100,15 @@ export function Formato({ bloque, orden = "cuestionario" }: { bloque: Bloque; or
       <PulsoField label="Decimales" group>
         <Segmentado valor={f.decimales} opciones={DECIMALES} alCambiar={(d) => ponerFormato(bloque, { decimales: d }, orden)} etiqueta="Decimales" />
       </PulsoField>
+      {bloque.tipo === "cifra" && (esDePromedio(bloque) || bloque.consulta?.medida === "conteo") ? (
+        // Un porcentaje ya lleva "%"; un conteo o un promedio, la unidad que se escriba aquí, más chica al lado de la cifra.
+        <CampoDeTexto
+          rotulo="Unidad"
+          valor={typeof bloque.aspecto.unidad === "string" ? bloque.aspecto.unidad : ""}
+          partida={esDePromedio(bloque) ? "años" : "encuestas"}
+          alCambiar={(t) => ponerAspecto(bloque, "unidad", t)}
+        />
+      ) : null}
       {barras && bloque.tipo !== "ranking" ? <OrdenConDibujos valor={f.orden} alCambiar={(o) => ponerFormato(bloque, { orden: o }, orden)} /> : null}
       {barras ? (
         <PulsoField label="Opciones que se muestran">

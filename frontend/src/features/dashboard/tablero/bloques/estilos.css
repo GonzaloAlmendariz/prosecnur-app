@@ -32,13 +32,13 @@
 }
 
 /* ------------------------------------------------------------------ título de sección */
-/* Un encabezado a todo el ancho, sin caja: título, línea de apoyo opcional y una línea fina. Se apoya abajo en su celda,
-   junto a los bloques que encabeza; el aire queda arriba. */
+/* Un encabezado a todo el ancho, sin caja: título, línea de apoyo opcional y una línea fina debajo. El aire de encima y
+   lo que mide el encabezado dentro de su celda están en `manual.css`. */
 :where(.tb-celda, .tablero-celda-contenido) > .tb-bloque.tb-seccion {
   --tb-superficie: var(--tb-fondo);
   flex-flow: row wrap;
   align-items: baseline;
-  align-content: flex-end;
+  align-content: flex-start;
   gap: 2px 12px;
   padding-block: 0 10px;
   background: transparent;
@@ -76,3 +76,4 @@
 
 /* En pantalla completa el bloque ocupa la pantalla: vuelve a tener superficie. */
 .tb-celda:fullscreen > .tb-bloque[data-estilo="seccion"] { background: var(--pulso-surface); }
+

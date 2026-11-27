@@ -74,6 +74,7 @@ import { usePublicacionStore } from "./publicacion/usePublicacionStore";
 import "../../../app/tokens-datos.css";
 import "./bloques/bloques.css";
 import "./bloques/estilos.css";
+import "./bloques/manual.css";
 import "./lector/publicado/lector.css";
 import "./lector/publicado/tema.css";
 import "./estilos/botonBase.css";

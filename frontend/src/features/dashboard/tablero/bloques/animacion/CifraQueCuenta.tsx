@@ -12,17 +12,19 @@ import { useCifraQueCuenta } from "./useCifraQueCuenta";
 export type CifraQueCuentaProps = {
   valor: number | null;
   formato: (n: number) => string;
+  /** Texto accesible del valor final, si dice más que lo que se ve (la unidad escrita aparte). Sin él, `formato`. */
+  etiqueta?: (n: number) => string;
   /** Lo que se ve sin valor (cifra oculta, sin dato). */
   sinValor?: ReactNode;
   reducido: boolean;
   className?: string;
 };
 
-export function CifraQueCuenta({ valor, formato, sinValor = null, reducido, className }: CifraQueCuentaProps) {
+export function CifraQueCuenta({ valor, formato, etiqueta, sinValor = null, reducido, className }: CifraQueCuentaProps) {
   const mostrado = useCifraQueCuenta(valor, reducido);
   if (valor === null || mostrado === null) return <>{sinValor}</>;
   return (
-    <span className={`tb-cifra-cuenta${className ? ` ${className}` : ""}`} aria-label={formato(valor)}>
+    <span className={`tb-cifra-cuenta${className ? ` ${className}` : ""}`} aria-label={(etiqueta ?? formato)(valor)}>
       <span aria-hidden="true">{formato(mostrado)}</span>
     </span>
   );

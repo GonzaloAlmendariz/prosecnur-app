@@ -246,10 +246,14 @@
 .tb-cifra-mini { position: relative; display: block; width: min(160px, 100%); height: 4px; margin: 4px 0 2px; border-radius: 2px; background: var(--tb-pista); overflow: hidden; }
 .tb-cifra-mini > i { display: block; height: 100%; border-radius: 2px; background: var(--tb-barra); transform-origin: left center; }
 /* Con alto declarado de sobra, la cifra crece con su celda hasta el doble de su tamaño de partida. */
-/* Una cifra sola compone centrada en su celda en cualquier ancho: la cifra, su barra de avance y su rótulo, sin quedar
-   arrinconada a la izquierda de una caja casi vacía (exhibición, 2026-11-24). */
-:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra { align-self: center; align-items: center; text-align: center; max-width: 100%; }
-:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-linea { justify-content: center; }
+/* Una cifra sola va alineada a la izquierda, en el mismo eje que el título del bloque, con el rótulo en gris encima y la
+   unidad más chica al lado (manual de estética del tablero, sección 6 y ajuste 8; reemplaza la cifra centrada del
+   2026-11-24). La cifra crece con la celda, así que no queda arrinconada en una caja casi vacía. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra { align-self: stretch; align-items: flex-start; text-align: left; max-width: 100%; }
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-linea { justify-content: flex-start; }
+:where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-rot { order: -1; margin-bottom: 2px; }
+/* La unidad ("%", "años") va al lado de la cifra, a menos de la mitad de su tamaño y en peso medio. */
+.tb-cifra-unidad { font-size: 0.44em; font-weight: var(--pulso-weight-medium); letter-spacing: 0; }
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-num { font-size: clamp(var(--pulso-type-display-size), min(calc((var(--tb-alto-px, 0px) - 110px) * 0.24), 26cqw), calc(var(--pulso-type-display-size) * 3.2)); }
 /* La barra de avance y el rótulo crecen con la cifra: en una caja alta no queda un número grande sobre una raya fina. */
 :where(.tb-celda, .tablero-celda-contenido) .tb-bloque[data-tipo="cifra"] .tb-cifra-mini { width: min(100%, max(160px, 50%)); height: clamp(4px, calc((var(--tb-alto-px, 0px) - 110px) * 0.016), 8px); border-radius: 4px; }

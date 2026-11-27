@@ -1,0 +1,54 @@
+/* Detalles del manual de estética del tablero (`docs/qa/manual-estetica-tablero-2026-11-26.md`) que mueven piezas
+ * dentro de la celda: la cifra al extremo de su barra, el gris de las opciones residuales y el aire sobre un título de
+ * sección. Ninguno cambia el tamaño de la celda. Vale en la celda de la página y en la del lienzo; una lámina y una
+ * escena tienen su propio ajuste. La carga también el visor publicado (`visor-tablero/main.tsx`). */
+
+/* ------------------------------------------------------------------ título de sección */
+/* 36 px de aire encima (secciones 7 y 11): 24 px dentro de la celda más los 12 px entre filas de la página. La celda
+   conserva su tamaño declarado; el encabezado mide lo suyo, con la línea justo debajo del título, y el resto de la celda
+   queda bajo la línea, del lado de los bloques que encabeza. Apoyado abajo dejaba unos 60 px sobre el título. */
+:where(.tb-celda, .tablero-celda-contenido) > .tb-bloque.tb-seccion {
+  --tb-aire-sobre-seccion: 24px;
+  align-self: flex-start;
+  max-height: 100%;
+  padding-block: var(--tb-aire-sobre-seccion) 10px;
+}
+
+/* ------------------------------------------------------------------ barras: cifra al extremo y residuales */
+/* "Otros", "No sabe" y "No responde" van en el gris residual (manual, sección 3, regla 6); el orden lo pone `Barras.tsx`
+   (`opcionesResiduales.ts`). Un color elegido para la opción manda, porque va en el estilo de la fila. */
+.tb-barra.is-residual { --tb-barra: var(--pulso-tablero-cat-residual); }
+
+/* La cifra va pegada al extremo de su barra, no en una columna a la derecha (manual, sección 9). La pista y la cifra
+   comparten la columna del dibujo: la pista deja al final el largo de la cifra más larga de la lista (`--tb-cifra-ch`,
+   en caracteres) y la cifra empieza donde termina la marca más larga de su fila (`--tb-extremo`, fracción de la pista).
+   Así una barra al 100 % conserva su cifra dentro de la tarjeta y la escala es la misma para todas las filas. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] {
+  --tb-cifra-reserva: calc(var(--tb-cifra-ch, 6) * 0.64 * var(--tb-barra-cifra-tamano, var(--pulso-type-body-size)) + 8px);
+}
+:where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] > .tb-barra > .tb-barra-pista { grid-column: -2 / -1; grid-row: 1; margin-right: var(--tb-cifra-reserva); }
+:where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] > .tb-barra > .tb-barra-pista.con-causa { margin-right: 0; }
+:where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] > .tb-barra > .tb-barra-valor {
+  grid-column: -2 / -1;
+  grid-row: 1;
+  justify-self: start;
+  flex-direction: row;
+  align-items: baseline;
+  gap: 6px;
+  margin-left: calc(var(--tb-extremo, 0) * (100% - var(--tb-cifra-reserva)) + 6px);
+  text-align: left;
+  pointer-events: none;
+}
+/* Un conteo no tiene largo: la cifra va al final de la hilera de puntos, en el lugar reservado. */
+:where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] > .tb-barra > .tb-barra-valor.is-conteo { justify-self: end; margin-left: 0; }
+@container tbcuerpo (min-width: 381px) {
+  :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"]:not(.is-ranking) { grid-template-columns: fit-content(50%) minmax(40px, 1fr); }
+  :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"][data-rotulos="cortos"]:not(.is-ranking) { grid-template-columns: fit-content(42%) minmax(40px, 1fr); }
+  :where(.tb-celda, .tablero-celda-contenido) .tb-barras.is-ranking[data-cifra="extremo"] { grid-template-columns: clamp(20px, calc(var(--tb-paso) * 0.42), 26px) fit-content(42%) minmax(40px, 1fr); }
+}
+/* Bloque angosto: el rótulo arriba y, debajo, la barra con su cifra al extremo. */
+@container tbcuerpo (max-width: 380px) {
+  :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] { grid-template-columns: minmax(0, 1fr); }
+  :where(.tb-celda, .tablero-celda-contenido) .tb-barras.is-ranking[data-cifra="extremo"] { grid-template-columns: 20px minmax(0, 1fr); }
+  :where(.tb-celda, .tablero-celda-contenido) .tb-barras[data-cifra="extremo"] > .tb-barra > :is(.tb-barra-pista, .tb-barra-valor) { grid-row: 2; }
+}

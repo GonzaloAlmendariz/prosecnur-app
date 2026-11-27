@@ -100,7 +100,8 @@ describe("cifra que cuenta", () => {
     pintar(Cifra, cifra, r(0.6), ctx(true));
     const num = host.querySelector(".tb-cifra-num .tb-cifra-cuenta");
     expect(num?.getAttribute("aria-label")).toBe(`60.0${E}%`);
-    expect(num?.textContent).toBe(`60.0${E}%`);
+    // La unidad va aparte, más chica (manual de estética, ajuste 8): la cifra entera es la del número con su unidad.
+    expect(host.querySelector(".tb-cifra-num")?.textContent).toBe(`60.0${E}%`);
   });
 
   it("una cifra oculta no cuenta: muestra su ausencia", () => {

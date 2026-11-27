@@ -23,7 +23,7 @@ import { formatoCasos, formatoDecimal, formatoEntero, formatoPorcentaje } from "
 import { leerFormato } from "../modelo/formatoBloque";
 import { enLaBase } from "../lector/publicado/nombreDeLaBase";
 import type { Bloque, Celda, Resultado } from "../modelo/tipos";
-import { BloqueMarco, codigoDelAspecto, segunCarga, tituloDelBloque } from "./BloqueMarco";
+import { BloqueMarco, codigoDelAspecto, segunCarga, textoDelAspecto, tituloDelBloque } from "./BloqueMarco";
 import {
   CAUSA_PROMEDIO_PROTEGIDO,
   causaDeCelda,
@@ -126,7 +126,19 @@ export function rotuloDeLaCifra(celda: Celda | undefined, r: Resultado, titulo: 
 }
 
 export type VistaDeCifra =
-  | { tipo: "cifra"; texto: string; valor: number; formatear: (n: number) => string; proporcion: number | null; base: string }
+  | {
+      tipo: "cifra";
+      texto: string;
+      valor: number;
+      /** La cifra entera, con su unidad: lo que se lee en voz alta. */
+      formatear: (n: number) => string;
+      /** Solo el número, sin la unidad: la unidad se escribe al lado, más chica (manual de estética, ajuste 8). */
+      numero: (n: number) => string;
+      /** "%" en un porcentaje; vacío en un conteo o un promedio, que llevan la unidad que escriba el analista. */
+      unidad: string;
+      proporcion: number | null;
+      base: string;
+    }
   | { tipo: "conteo"; n: string; de: string; base: string }
   | { tipo: "sin"; titulo: string; causa: string };
 
@@ -138,7 +150,10 @@ export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: 
   if (causaSinOpcion !== null) return { tipo: "sin", titulo: tituloSinCifra(r), causa: causaSinOpcion };
   if (celda && celda.estado === "publicable" && celda.valor !== null) {
     const valor = celda.valor;
-    if (r.medida === "conteo") return { tipo: "cifra", texto: formatoEntero(valor), valor, formatear: (n) => formatoEntero(Math.round(n)), proporcion: null, base: "" };
+    if (r.medida === "conteo") {
+      const entero = (n: number) => formatoEntero(Math.round(n));
+      return { tipo: "cifra", texto: formatoEntero(valor), valor, formatear: entero, numero: entero, unidad: "", proporcion: null, base: "" };
+    }
     if (esPromedio(r)) {
       // La base de un promedio son los casos con respuesta que entran (`denominador` de la celda, contrato E3).
       const base = r.medida === "promedio" ? celda.denominador : r.base;
@@ -147,11 +162,22 @@ export function vistaDeCelda(celda: Celda | undefined, r: Resultado, decimales: 
         texto: formatoDecimal(valor, decimales),
         valor,
         formatear: (n) => formatoDecimal(n, decimales),
+        numero: (n) => formatoDecimal(n, decimales),
+        unidad: "",
         proporcion: null,
         base: `Base: ${formatoCasos(base)} con respuesta`,
       };
     }
-    return { tipo: "cifra", texto: formatoPorcentaje(valor, decimales), valor, formatear: (n) => formatoPorcentaje(n, decimales), proporcion: valor, base: textoDeBase(r) };
+    return {
+      tipo: "cifra",
+      texto: formatoPorcentaje(valor, decimales),
+      valor,
+      formatear: (n) => formatoPorcentaje(n, decimales),
+      numero: (n) => formatoDecimal(n * 100, decimales),
+      unidad: "%",
+      proporcion: valor,
+      base: textoDeBase(r),
+    };
   }
   if (r.medida === "promedio" && conAviso(r, "promedio_con_opcion_oculta")) {
     return { tipo: "sin", titulo: tituloSinCifra(r), causa: CAUSA_PROMEDIO_PROTEGIDO };
@@ -210,6 +236,7 @@ export function Cifra({ bloque, carga, contexto }: BloqueProps) {
               comparar={comparaConTotal(!!bloque.consulta?.comparar_total, res.corte)}
               formato={formato}
               causaSinOpcion={opcion.tipo === "sin_opcion" ? opcion.causa : null}
+              unidad={textoDelAspecto(bloque.aspecto, "unidad")}
             />
           );
         },
