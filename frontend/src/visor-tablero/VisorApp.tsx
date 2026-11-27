@@ -18,7 +18,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import type { ColumnasDeRejilla, FiltroActivo, Resaltado } from "../features/dashboard/tablero/modelo/contratoVista";
 import type { OrigenDeEscenas } from "../features/dashboard/tablero/escenas/useCargasDeOrigen";
-import { baseDePagina, basePredeterminada, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
+import { baseDePagina, basePredeterminada, basesDeLosMapas, capasDe, rotulosDelBloque } from "../features/dashboard/tablero/modelo/bases";
 import { columnasPorAncho } from "../features/dashboard/tablero/modelo/rejilla";
 import type { Filtro, Pagina } from "../features/dashboard/tablero/modelo/tipos";
 import type { FiltroDeLaBarra } from "../features/dashboard/tablero/vista/BarraFiltros";
@@ -237,6 +237,24 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
     });
     return () => control.abort();
   }, [leer, leerGeo, rutaGeo]);
+  // Un mapa de otra base se dibuja con los contornos de la suya (`geo_<código>`), no con los de la página.
+  const [geoDeOtras, setGeoDeOtras] = useState<{ clave: string; geo: Record<string, GeoDelTablero | null> } | null>(null);
+  const otras = basesDeLosMapas(tablero, pagina, bases.activa).filter((b) => capasDe(tablero, b).territorio !== null);
+  const claveDeOtras = otras.length ? JSON.stringify(otras.map((b) => [b, rutaDeGeo(paquete.indice, b)])) : "";
+  useEffect(() => {
+    if (!claveDeOtras) return undefined;
+    const control = new AbortController();
+    const pares = JSON.parse(claveDeOtras) as [string, string][];
+    void Promise.all(pares.map(([, ruta]) => geoDelPaquete(leer, control.signal, ruta))).then((geos) => {
+      if (!control.signal.aborted) setGeoDeOtras({ clave: claveDeOtras, geo: Object.fromEntries(pares.map(([b], i) => [b, geos[i] ?? null])) });
+    });
+    return () => control.abort();
+  }, [leer, claveDeOtras]);
+  const basesDeLaPagina = useMemo(() => {
+    if (!claveDeOtras) return bases;
+    const leidas = geoDeOtras?.clave === claveDeOtras ? geoDeOtras.geo : {};
+    return { ...bases, geo: Object.fromEntries((JSON.parse(claveDeOtras) as [string, string][]).map(([b]) => [b, leidas[b]])) };
+  }, [bases, claveDeOtras, geoDeOtras]);
 
   useEffect(() => {
     if (!pagina) return;
@@ -467,7 +485,7 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
               imagenes={imagenes}
               geo={leerGeo ? geo : null}
               listas={bases.listas?.[basePagina]}
-              bases={bases}
+              bases={basesDeLaPagina}
               aLaSala={aLaSala}
               comparacion={cmp.pagina}
             />

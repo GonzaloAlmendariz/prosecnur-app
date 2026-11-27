@@ -36,7 +36,7 @@ import { descargarLocal } from "../../../components/entregables/entregaArchivo";
 import { EditorDiseno } from "./editor/EditorDiseno";
 import { titularTablero } from "./editor/accionesDelEditor";
 import { categoriasDeLaFuente } from "./estado/categoriasDeLaFuente";
-import { olvidarGeo, useGeoDelTablero } from "./estado/geoDelTablero";
+import { geoDeLasBasesLista, olvidarGeo, useGeoDeLasBases, useGeoDelTablero } from "./estado/geoDelTablero";
 import { baseDePagina, capasDe, rotuloPropioDelFiltro } from "./modelo/bases";
 import { useBasesDeLaVista, useBasesDelEstudio, useFuenteDeBase } from "./estado/useBases";
 import { useLectorStore } from "./estado/useLectorStore";
@@ -241,6 +241,12 @@ export default function TableroModulo() {
   const { geo, errorDeGeo } = useGeoDelTablero(capasGuardadas?.territorio ?? null, seccion === "diseno" ? pagina : null, basePagina || null);
   // Lista de opciones de cada pregunta: con ella cada opción toma el color de su lista en todos los bloques.
   const listas = basesDeLaVista.listas?.[basePagina];
+  // Un mapa de otra base se dibuja con el territorio de la suya (contrato E3, 15.7), no con el de la página.
+  const geoDeOtrasBases = useGeoDeLasBases(seccion === "diseno" ? guardado : null, pagina, basesDeLaVista.activa);
+  const basesConGeo = useMemo(
+    () => (Object.keys(geoDeOtrasBases).length ? { ...basesDeLaVista, geo: geoDeOtrasBases } : basesDeLaVista),
+    [basesDeLaVista, geoDeOtrasBases],
+  );
 
   // La última página de Diseño: volver desde otra sección la abre (SeccionesDelTablero).
   useEffect(() => {
@@ -328,7 +334,7 @@ export default function TableroModulo() {
     (carga === "listo" &&
       (seccion === "datos" || seccion === "recorridos"
         ? cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial" && (seccion !== "recorridos" || !calculandoLaminas)
-        : seccion !== "diseno" || (pagina !== null && !calculando && geo !== undefined && cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial"))));
+        : seccion !== "diseno" || (pagina !== null && !calculando && geo !== undefined && geoDeLasBasesLista(geoDeOtrasBases) && cargaDeFuente !== "cargando" && cargaDeFuente !== "inicial"))));
 
   // Un solo estado de guardado (E17): el de la ficha del proyecto. Un cambio del tablero hecho después del último
   // guardado del proyecto cuenta como sin guardar aunque la ficha todavía no haya vuelto a preguntar.
@@ -457,7 +463,7 @@ export default function TableroModulo() {
         tablero={documento}
         pagina={pagina}
         fuente={fuenteDePagina}
-        bases={basesDeLaVista}
+        bases={basesConGeo}
         retirada={retirada}
         onPagina={(id) => irA("pestana", id)}
         cargas={cargas}
@@ -526,7 +532,7 @@ export default function TableroModulo() {
               geo={geo}
               errorDeGeo={errorDeGeo}
               listas={listas}
-              bases={basesDeLaVista}
+              bases={basesConGeo}
               aLaSala={salaDeLaPagina.aLaSala}
               comparacion={comparacion.pagina}
             />

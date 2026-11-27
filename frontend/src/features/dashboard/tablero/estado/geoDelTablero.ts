@@ -10,10 +10,11 @@
  * proyecto o de sesión, `olvidarGeo` vacía lo leído.
  */
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { apiTableroGeo, ErrorDeTerritorio } from "../../../../api/dashboardTablero";
 import { normalizarSugeridas, type CodigoSugerido, type GeoDelTablero } from "../modelo/geo";
 import { causaDeTerritorio } from "./causaDeError";
+import { basesDeLosMapas, capasDe } from "../modelo/bases";
 import type { Pagina, Tablero, Territorio } from "../modelo/tipos";
 
 const leidos = new Map<string, Promise<GeoDelTablero>>();
@@ -107,4 +108,42 @@ export function useGeoDelTablero(territorio: Territorio | null | undefined, pagi
   if (clave === null) return { geo: null };
   if (!estado || estado.clave !== clave) return { geo: undefined };
   return "geo" in estado ? { geo: estado.geo } : { geo: null, errorDeGeo: estado.error };
+}
+
+/** Contornos de cada base con mapas en la página, fuera de la de la página (contrato E3, 15.7). */
+export type GeoDeLasBases = Readonly<Record<string, GeoDelTablero | null | undefined>>;
+
+const SIN_OTRAS_BASES: GeoDeLasBases = {};
+
+/**
+ * Contornos de los mapas de otra base: un bloque de otra base se dibuja con el territorio de la suya, no con el de
+ * la página. `undefined` en una base mientras se lee; `null` si esa base no declara territorio o el motor no armó
+ * su mapa.
+ */
+export function useGeoDeLasBases(tablero: Tablero | null | undefined, pagina: Pagina | null | undefined, activa: string | null = null): GeoDeLasBases {
+  const pedidos = tablero ? basesDeLosMapas(tablero, pagina, activa).map((base) => ({ base, territorio: capasDe(tablero, base).territorio })) : [];
+  const clave = pedidos.length ? JSON.stringify(pedidos.map((p) => [p.base, p.territorio ? claveDelTerritorio(p.territorio) : null])) : null;
+  const [estado, setEstado] = useState<{ clave: string; geo: GeoDeLasBases } | null>(null);
+  const vigentes = useRef(pedidos);
+  vigentes.current = pedidos;
+  const leyendo = useMemo((): GeoDeLasBases => Object.fromEntries(vigentes.current.map((p) => [p.base, undefined])), [clave]);
+  useEffect(() => {
+    if (clave === null) return undefined;
+    let vigente = true;
+    const lista = vigentes.current;
+    void Promise.all(lista.map((p) => (p.territorio ? pedirGeo(p.territorio, p.base).catch(() => null) : Promise.resolve(null)))).then((geos) => {
+      if (vigente) setEstado({ clave, geo: Object.fromEntries(lista.map((p, i) => [p.base, geos[i] ?? null])) });
+    });
+    return () => {
+      vigente = false;
+    };
+  }, [clave]);
+  if (clave === null) return SIN_OTRAS_BASES;
+  if (!estado || estado.clave !== clave) return leyendo;
+  return estado.geo;
+}
+
+/** ¿Llegaron los contornos de todas las bases? */
+export function geoDeLasBasesLista(g: GeoDeLasBases): boolean {
+  return Object.values(g).every((x) => x !== undefined);
 }

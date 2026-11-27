@@ -90,6 +90,22 @@ export function baseDeLectura(
   return baseDeBloque(t, pagina, bloque, activa) ?? baseDePagina(t, pagina, activa);
 }
 
+/**
+ * Bases de los mapas de una página que no son la de la página. Cada mapa se dibuja con los contornos del
+ * territorio de su base: un departamento se parte solo si en esa base alguna opción apunta a una provincia.
+ */
+export function basesDeLosMapas(t: Tablero, pagina: Pick<Pagina, "base_datos" | "bloques"> | null | undefined, activa?: string | null): string[] {
+  if (!pagina) return [];
+  const dePagina = baseDePagina(t, pagina, activa);
+  const out = new Set<string>();
+  for (const b of pagina.bloques) {
+    if (b.tipo !== "mapa_cobertura" && b.tipo !== "mapa_resultado") continue;
+    const base = baseDeLectura(t, pagina, b, activa);
+    if (base !== dePagina) out.add(base);
+  }
+  return [...out].sort();
+}
+
 /** Base de la que es un filtro del lector: la de `cortes.origen` o la predeterminada. */
 export function baseDelFiltro(t: Tablero, variable: string, activa?: string | null): string {
   return t.cortes.origen?.[variable] ?? basePredeterminada(t, activa);
