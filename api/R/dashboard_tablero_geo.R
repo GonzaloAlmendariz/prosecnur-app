@@ -378,7 +378,7 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
       .tablero_consulta_error("El mapa de cobertura cuenta los casos por área y no se parte por otra pregunta.",
                               bloque = bloque$id, variable = var, cruce = q$cruce, motivo = "medida_sin_segmento")
     }
-    return(.tablero_norm_consulta(list(medida = "frecuencia", variables = list(var), comparar_total = isTRUE(q$comparar_total))))
+    return(.tablero_norm_consulta(Filter(Negate(is.null), list(medida = "frecuencia", variables = list(var), comparar_total = isTRUE(q$comparar_total), filtro = q$filtro))))
   }
   if (length(vars) != 1L || !q$medida %in% c("frecuencia", "promedio", "cruce")) {
     .tablero_consulta_error("El mapa de resultado muestra una pregunta de una opción (frecuencia o promedio) partida por la variable territorial.",
@@ -388,8 +388,9 @@ TABLERO_TIPOS_MAPA <- c("mapa_cobertura", "mapa_resultado", "areas")
     .tablero_consulta_error(sprintf("El mapa de resultado se parte por la variable territorial '%s', no por '%s'.", var, q$cruce),
                             bloque = bloque$id, variable = var, cruce = q$cruce)
   }
-  .tablero_norm_consulta(list(medida = if (identical(q$medida, "promedio")) "promedio" else "cruce",
-                              variables = list(vars), cruce = var, comparar_total = isTRUE(q$comparar_total)))
+  # El filtro fijo del bloque viaja: sin él, dos mapas filtrados (madre y padre) salían iguales.
+  .tablero_norm_consulta(Filter(Negate(is.null), list(medida = if (identical(q$medida, "promedio")) "promedio" else "cruce",
+                              variables = list(vars), cruce = var, comparar_total = isTRUE(q$comparar_total), filtro = q$filtro)))
 }
 
 # Qué cifra ubica el mapa en cada área.
