@@ -56,11 +56,12 @@ import { cancelarAcomodo, useAcomodo } from "./acomodar/useAcomodo";
 import { VistaPreviaAcomodo } from "./acomodar/VistaPreviaAcomodo";
 import { SenalDeComposicion } from "./composicion/SenalDeComposicion";
 import { CeldaFantasma } from "./arrastre/CeldaFantasma";
+import { AUTODESPLAZAMIENTO_DEL_LIENZO } from "./arrastre/desplazamientoAlBorde";
 import { useGuiaDelLienzo } from "./arrastre/useGuiaDelLienzo";
 import { limiteGuardado, usePistaDelTirador } from "./limites/pistaDelTirador";
 import { CapaDePantalla, type AvisoEnPantalla, type GestoEnPantalla } from "./zoom/CapaDePantalla";
 import { ControlDeZoom } from "./zoom/ControlDeZoom";
-import { ANCHO_DEL_LECTOR, escalaDelLienzo } from "./zoom/escala";
+import { aireBajoLaPagina, ANCHO_DEL_LECTOR, escalaDelLienzo } from "./zoom/escala";
 import { useZoomDelLienzo } from "./zoom/useZoomDelLienzo";
 import { useAtajosDelLienzo, type AccionDeTeclado } from "./atajos";
 import { buscarEnLaBiblioteca } from "./biblioteca/accionesBiblioteca";
@@ -469,6 +470,7 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
         ref={area}
         className="tablero-lienzo-area"
         data-zoom={zoom.modo}
+        data-desplaza-al-arrastrar=""
         {...atributosDeTema(tablero.tema)}
         {...marcoSel.propsDelArea}
       >
@@ -481,6 +483,7 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
           sensors={arrastre.sensores}
           accessibility={anuncios}
           measuring={MEDICION}
+          autoScroll={AUTODESPLAZAMIENTO_DEL_LIENZO}
           {...arrastre.manejadores}
         >
           <div
@@ -591,6 +594,8 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
           </div>
         ) : null}
         </div>
+        {/* Aire bajo la página: se puede bajar más allá del último bloque y soltar ahí. Es del área, no de la página. */}
+        {pagina.bloques.length ? <div className="tablero-lienzo-aire" aria-hidden="true" style={{ height: `${aireBajoLaPagina(util.alto)}px` }} /> : null}
         {pistaVigente?.origen === "teclado" && gesto ? (
           <span className="pulso-sr-only" role="status">{gesto.pista ? `${gesto.medida}. ${gesto.pista}` : gesto.medida}</span>
         ) : null}

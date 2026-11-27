@@ -18,7 +18,9 @@ import { categoriaDe, tonoSegmento, type Interaccion } from "../../Cruce";
 import { atenuada } from "../../detalleDelBloque";
 import { GuionSinCifra } from "../../estados";
 import { celdaDe, type DatosComparados, type GrupoComparado } from "../comparado";
+import { useBarrasEnLaCelda } from "../../BarrasEnLaCelda";
 import { MarcaDeGrupo, textoDeCifra } from "../piezas";
+import { dejarFueraLosPuntos } from "../puntosEnLaCelda";
 import { desviosDePuntos, formaDeGrupo, hiloDe, marcasDelRango, posicionEnRango, RADIO_DEL_PUNTO, rangoDeLista, techoDelEje } from "../puntos";
 import { Divisor } from "./Divisor";
 import { cifrasJuntoALosPuntos, geometriaDePuntos, radioEnElEje, unidadDeLetra, type CifraJuntoAlPunto } from "./geometriaDelReparto";
@@ -107,6 +109,8 @@ export function PuntosRepartidos({ r, datos, contexto, ia, trama, reparto, alRep
   const { ancho, letra, familia } = useMedidaDeLaCaja(caja);
   const medir = useMedidor(familia);
   const filasMedidas = useFilas(caja, ".tb-puntos-fila");
+  // En la celda de la página, las filas que no caben salen enteras con "y N más" (`puntosEnLaCelda.ts`).
+  useBarrasEnLaCelda(caja, contexto.modo !== "lamina", dejarFueraLosPuntos);
   const [puntero, setPuntero] = useState<number | null>(null);
 
   const valores = datos.filas.flatMap((f) => [f.total, ...datos.grupos.map((s) => celdaDe(r, f.codigo, s.codigo, f.etiqueta))].filter(publicable).map((c) => c.valor));

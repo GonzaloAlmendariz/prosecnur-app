@@ -14,7 +14,9 @@ import { useSeleccionStore } from "../estado/useSeleccionStore";
 import type { BloqueProps, CargaDeBloque } from "../modelo/contratoVista";
 import { tableroVacio } from "../modelo/normalizar";
 import type { Bloque, Consulta, Pagina, Resultado, Tablero } from "../modelo/tipos";
+import { altoDeRejilla, pasosDeRejilla } from "./geometriaLienzo";
 import { Lienzo } from "./Lienzo";
+import { ANCHO_DEL_LECTOR } from "./zoom/escala";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -110,5 +112,27 @@ describe("lo que se vuelve a dibujar en el lienzo", () => {
     expect(pintadas).toBe(0);
     act(() => void puntero("pointerup", 205, 155));
     expect(host.querySelector<HTMLElement>(".tablero-marco-seleccion")?.hidden ?? true).toBe(true);
+  });
+});
+
+describe("el aire bajo la página del editor", () => {
+  it("el área deja espacio libre después de la página, fuera de la hoja y de la rejilla, y lo marca como el área que desplaza", () => {
+    montar(tablero(pagina(BLOQUES)));
+    const area = host.querySelector<HTMLElement>(".tablero-lienzo-area");
+    const aire = host.querySelector<HTMLElement>(".tablero-lienzo-aire");
+    const hoja = host.querySelector<HTMLElement>(".tablero-lienzo-hoja");
+    expect(area?.hasAttribute("data-desplaza-al-arrastrar")).toBe(true);
+    expect(aire?.parentElement).toBe(area);
+    expect(hoja?.contains(aire ?? null)).toBe(false);
+    expect(aire?.getAttribute("aria-hidden")).toBe("true");
+    expect(Number.parseFloat(aire?.style.height ?? "0")).toBeGreaterThanOrEqual(280);
+    // La rejilla mide sus 8 filas y la fila libre de siempre: el espacio libre no la alarga.
+    const alto = `${altoDeRejilla(9, pasosDeRejilla(ANCHO_DEL_LECTOR))}px`;
+    expect(host.querySelector<HTMLElement>(".tablero-lienzo-rejilla")?.style.height).toBe(alto);
+  });
+
+  it("una página sin bloques no lleva aire: su vacío ocupa la hoja", () => {
+    montar(tablero(pagina([])));
+    expect(host.querySelector(".tablero-lienzo-aire")).toBeNull();
   });
 });

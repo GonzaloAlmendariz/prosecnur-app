@@ -36,7 +36,7 @@ function nombreDeFila(f: HTMLElement): string {
  * Los nombres de las filas fuera, tal como van tras "y N más": enteros si caben en una línea del ancho del cuerpo; si no,
  * nada (la nota dice solo cuántas). Se mide con un texto oculto de la misma letra que la nota (`.tb-quedan-medida`).
  */
-function cualesCaben(cuerpo: HTMLElement, quedan: number, nombres: readonly string[]): string {
+export function cualesCaben(cuerpo: HTMLElement, quedan: number, nombres: readonly string[]): string {
   if (!nombres.length || nombres.some((n) => !n)) return "";
   const cuales = `: ${nombres.join(", ")}`;
   const medida = document.createElement("span");
@@ -64,7 +64,7 @@ export function recortaEnSuCelda(lista: HTMLElement): boolean {
 }
 
 /** ¿La celda de la lista está en pantalla completa? Ahí se ve todo. */
-function enPantallaCompleta(lista: HTMLElement): boolean {
+export function enPantallaCompleta(lista: HTMLElement): boolean {
   const celda = lista.closest(".tb-celda");
   return celda !== null && typeof document !== "undefined" && document.fullscreenElement === celda;
 }
@@ -148,8 +148,9 @@ export function dejarFueraEnLaCelda(lista: HTMLElement): number {
 /**
  * Vigila la lista en su celda (lienzo o página): vuelve a decidir qué filas se ven cuando cambia el tamaño del marco o de
  * la lista, cuando cambian sus filas y al entrar o salir de pantalla completa. Con `activo` en falso no marca nada.
+ * `dejarFuera` decide qué filas salen; los puntos comparados traen la suya (`comparado/puntosEnLaCelda.ts`).
  */
-export function useBarrasEnLaCelda(lista: RefObject<HTMLElement | null>, activo: boolean): void {
+export function useBarrasEnLaCelda(lista: RefObject<HTMLElement | null>, activo: boolean, dejarFuera: (lista: HTMLElement) => number = dejarFueraEnLaCelda): void {
   useLayoutEffect(() => {
     const el = lista.current;
     if (!el) return undefined;
@@ -173,7 +174,7 @@ export function useBarrasEnLaCelda(lista: RefObject<HTMLElement | null>, activo:
         return 0;
       }
       pendiente = false;
-      return dejarFueraEnLaCelda(el);
+      return dejarFuera(el);
     };
     const pedir = () => {
       if (enGesto()) {
@@ -210,5 +211,5 @@ export function useBarrasEnLaCelda(lista: RefObject<HTMLElement | null>, activo:
       cuerpo?.removeAttribute("data-quedan");
       cuerpo?.removeAttribute("data-cuales");
     };
-  }, [lista, activo]);
+  }, [lista, activo, dejarFuera]);
 }

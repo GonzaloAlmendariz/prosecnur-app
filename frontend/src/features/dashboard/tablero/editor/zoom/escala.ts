@@ -51,6 +51,21 @@ export function escalaDelLienzo(zoom: Zoom, m: MedidasDelLienzo): number {
   return escalaAlAncho(m.anchoUtil);
 }
 
+/** Parte del alto visible del lienzo que queda libre bajo el último bloque. */
+const FRACCION_DE_AIRE = 0.6;
+/** Lo mínimo libre bajo el último bloque, en píxeles de pantalla, para un lienzo muy bajo o aún sin medir. */
+const AIRE_MINIMO = 280;
+
+/**
+ * Espacio libre bajo la página del editor, en píxeles de pantalla: algo más de media pantalla del lienzo, para bajar
+ * más allá del último bloque y tener dónde soltar. No depende de la escala (se mide en la pantalla, no en la página) ni
+ * entra en la página: no cambia la rejilla, no se guarda y no existe en Vista previa ni en el publicado.
+ */
+export function aireBajoLaPagina(altoUtil: number): number {
+  if (!(altoUtil > 0)) return AIRE_MINIMO;
+  return Math.max(AIRE_MINIMO, Math.round(altoUtil * FRACCION_DE_AIRE));
+}
+
 /** El nivel siguiente desde la escala vigente; `null` si ya está en el extremo. */
 export function nivelSiguiente(actual: number, hacia: "mas" | "menos"): number | null {
   const margen = 0.001;

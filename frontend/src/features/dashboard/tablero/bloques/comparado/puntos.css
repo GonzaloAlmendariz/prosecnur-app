@@ -17,7 +17,9 @@
   min-height: 0;
   display: grid;
   grid-template-columns: fit-content(26%) minmax(9em, 1fr) repeat(var(--tb-cols, 3), minmax(4.4em, max-content));
-  grid-template-rows: auto repeat(var(--tb-filas, 5), minmax(clamp(1.9em, calc(22em / var(--tb-filas, 5)), 2.3em), 4.2em)) auto;
+  /* Cada fila mide al menos lo que su rótulo (`auto`): un rótulo de dos líneas no se monta sobre la fila de abajo. En una
+     celda, las filas que no caben salen con "y N más" y `--tb-filas-vistas` dice cuántas quedan (`puntosEnLaCelda.ts`). */
+  grid-template-rows: auto repeat(var(--tb-filas-vistas, var(--tb-filas, 5)), minmax(auto, 4.2em)) auto;
   align-content: center;
   column-gap: 0;
   font-size: var(--pulso-type-body-size);
@@ -48,8 +50,12 @@
 .tb-puntos-col > small { font-size: var(--pulso-type-caption-size); line-height: 1.2; color: var(--tb-texto-tenue); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .tb-puntos-col > small.tb-comparado-chica-casos { color: var(--pulso-warn-fg); font-weight: var(--pulso-weight-semibold); }
 
-/* Fila de una respuesta: el rótulo a la izquierda, entero en dos líneas como mucho. */
-.tb-puntos-fila { align-self: stretch; }
+/* Fila de una respuesta: el rótulo a la izquierda, entero en dos líneas como mucho. Con rótulos de una línea, las filas se
+   reparten el alto desde un mínimo que baja con la cantidad de filas. */
+.tb-puntos-fila { align-self: stretch; min-height: clamp(1.9em, calc(22em / var(--tb-filas, 5)), 2.3em); }
+/* En la celda de la página, las filas que no caben salen enteras y el cuerpo dice "y N más" (`puntosEnLaCelda.ts`, con la
+   nota de `bloques.css`). En pantalla completa se ven todas. */
+.tb-celda:not(:fullscreen) .tb-puntos > [data-fuera="si"] { display: none; }
 .tb-puntos-fila.is-atenuado > :not(.tb-puntos-eje),
 .tb-puntos-fila.is-atenuado .tb-puntos-punto { opacity: 0.35; }
 /* Una palabra no se parte por dentro: si la columna queda un par de píxeles corta (la medida del rótulo es de lienzo y

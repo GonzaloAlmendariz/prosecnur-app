@@ -8,10 +8,12 @@
 .tb-puntos.is-medido .tb-puntos-esquina { position: relative; }
 /* Las filas ceden hasta su mínimo antes que sobrar del alto; con aire, crecen hasta su tope como siempre. */
 /* Y si ni así caben, la caja crece y desplaza su cuerpo: nada queda montado sobre las notas. */
-.tb-puntos.is-medido { grid-template-rows: auto repeat(var(--tb-filas, 5), minmax(1.9em, 4.2em)) auto;
+.tb-puntos.is-medido { grid-template-rows: auto repeat(var(--tb-filas-vistas, var(--tb-filas, 5)), minmax(auto, 4.2em)) auto;
   /* La cabecera, las filas en su mínimo y las marcas del eje. */
-  min-height: calc(max(var(--tb-alto-leyenda, 0px), 0.95em + 8px + var(--tb-lineas-cabeza, 1) * 1.15em + 1.2 * var(--pulso-type-caption-size)) + 10px + var(--tb-filas, 5) * 1.9em + 1.4em + 4px);
+  min-height: calc(max(var(--tb-alto-leyenda, 0px), 0.95em + 8px + var(--tb-lineas-cabeza, 1) * 1.15em + 1.2 * var(--pulso-type-caption-size)) + 10px + var(--tb-filas-vistas, var(--tb-filas, 5)) * 1.9em + 1.4em + 4px);
 }
+/* Cada fila, al menos 1.9 em o el alto de su rótulo (la pista `auto` de arriba). */
+.tb-puntos.is-medido .tb-puntos-fila { min-height: 1.9em; }
 /* La cabecera mide lo mismo en los tres repartos: lo que pide la más alta entre las columnas y la leyenda de Gráfico. */
 .tb-puntos.is-medido .tb-puntos-cab {
   --tb-alto-cabeza: calc(0.95em + 8px + var(--tb-lineas-cabeza, 1) * 1.15em + 1.2 * var(--pulso-type-caption-size));

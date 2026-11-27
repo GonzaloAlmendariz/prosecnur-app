@@ -7,18 +7,23 @@
  * - `useArrastreDePregunta` hace arrastrable la fila de una pregunta: el arrastre empieza al mover 8 px, así el
  *   clic de la fila sigue añadiendo.
  * - `ZonaDelLienzo` y `useCasillaQueRecibe` marcan los destinos; se resaltan mientras la pregunta está encima.
+ * - Cerca del borde de arriba o de abajo del lienzo, el lienzo se desplaza solo (`desplazamientoAlBorde.ts`).
  */
 
 import { DndContext, DragOverlay, PointerSensor, useDraggable, useDroppable, useSensor, useSensors, type DragEndEvent, type DragMoveEvent, type DragStartEvent } from "@dnd-kit/core";
-import { useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import { useRef, useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import type { TipoPregunta } from "../../modelo/tipos";
 import { IconoDeTipo } from "../controles/IconoDeTipo";
+import { useDesplazamientoAlBorde } from "./desplazamientoAlBorde";
 import { alSoltarPregunta, casillaAcepta, type DestinoDeArrastre, type SoltarEnCasilla } from "./modeloArrastre";
 import "./arrastre.css";
 
 type PreguntaArrastrada = { variable: string; rotulo: string; tipo: TipoPregunta };
 
 const ID_LIENZO = "tablero-arrastre-lienzo";
+/** El área del lienzo que desplaza: la marca `Lienzo.tsx`. */
+const AREA_QUE_DESPLAZA = "[data-desplaza-al-arrastrar]";
+const areaQueDesplaza = () => (typeof document === "undefined" ? null : document.querySelector<HTMLElement>(AREA_QUE_DESPLAZA));
 /**
  * El arrastre empieza al mover 8 px. Constante: con un objeto nuevo en cada render dnd-kit rehace sus sensores y
  * vuelve a pintar cada tarjeta de la biblioteca.
@@ -45,19 +50,34 @@ export function ArrastreDePreguntas({ alSoltarEnLienzo, alApuntar, alTerminarArr
   const [enVuelo, setEnVuelo] = useState<PreguntaArrastrada | null>(null);
   const sensores = useSensors(useSensor(PointerSensor, SENSOR_DE_PUNTERO));
   const alEmpezar = (e: DragStartEvent) => setEnVuelo((e.active.data.current as PreguntaArrastrada | undefined) ?? null);
+  // Lo último que se apuntó sobre el lienzo: al desplazarse, la guía se recalcula con el mismo puntero.
+  const ultimo = useRef<{ variable: string; punto: { x: number; y: number } } | null>(null);
+  const alApuntarRef = useRef(alApuntar);
+  alApuntarRef.current = alApuntar;
+  const desplazar = useDesplazamientoAlBorde(areaQueDesplaza, () => {
+    const u = ultimo.current;
+    if (u) alApuntarRef.current?.(u.variable, u.punto);
+  });
   const alMover = (e: DragMoveEvent) => {
     const pregunta = e.active.data.current as PreguntaArrastrada | undefined;
+    const punto = punteroDe(e);
+    desplazar.apuntar(pregunta ? punto : null);
     if (!pregunta || !alApuntar) return;
     const sobreElLienzo = (e.over?.data.current as DestinoDeArrastre | undefined)?.tipo === "lienzo";
-    alApuntar(pregunta.variable, sobreElLienzo ? punteroDe(e) : null);
+    ultimo.current = sobreElLienzo && punto ? { variable: pregunta.variable, punto } : null;
+    alApuntar(pregunta.variable, sobreElLienzo ? punto : null);
   };
   const alTerminar = (e: DragEndEvent) => {
     const pregunta = e.active.data.current as PreguntaArrastrada | undefined;
+    desplazar.parar();
+    ultimo.current = null;
     setEnVuelo(null);
     if (pregunta) alSoltarPregunta(e.over?.data.current as DestinoDeArrastre | undefined, pregunta.variable, alSoltarEnLienzo);
     alTerminarArrastre?.();
   };
   const alCancelar = () => {
+    desplazar.parar();
+    ultimo.current = null;
     setEnVuelo(null);
     alTerminarArrastre?.();
   };

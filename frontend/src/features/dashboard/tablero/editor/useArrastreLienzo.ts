@@ -9,6 +9,8 @@
  *   con `previaDeMovimiento`: el lienzo pinta esa previa y los vecinos ceden. Nada se
  *   escribe en el documento hasta soltar, y el guardado queda en pausa mientras dura.
  * - Con varios bloques seleccionados, el que se toma arrastra a los demás.
+ * - Cerca del borde de arriba o de abajo, el lienzo se desplaza solo (`arrastre/desplazamientoAlBorde.ts`); el bloque baja
+ *   como mucho hasta quedar bajo el último de los demás (`filasQuePuedeBajar`).
  *
  * `useVecinosQueCeden` anima a los vecinos de su sitio anterior al nuevo con
  * transform. Mide por layout (`offsetLeft` y `offsetTop`, como `useReordenAnimado`
@@ -30,6 +32,7 @@ import {
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, type MutableRefObject } from "react";
 
 import { posicionesIguales, previaDeMovimiento } from "../modelo/operaciones";
+import { filasOcupadas } from "../modelo/rejilla";
 import type { Bloque } from "../modelo/tipos";
 import { filasRecorridas, type Pasos } from "./geometriaLienzo";
 
@@ -59,6 +62,19 @@ type Opciones = {
 };
 
 const SENSOR_DE_PUNTERO = { activationConstraint: { distance: 4 } } as const;
+
+/**
+ * Cuántas filas puede bajar lo que se arrastra: hasta quedar justo bajo el último de los demás bloques. Sin este tope, el
+ * lienzo que se desplaza solo al llegar al borde alargaba la página con cada fila que bajaba el bloque, y el bloque
+ * terminaba muy lejos del resto, con la página llena de filas vacías.
+ */
+export function filasQuePuedeBajar(origen: readonly Bloque[], ids: readonly string[]): number {
+  const moviles = origen.filter((b) => ids.includes(b.id));
+  if (!moviles.length) return 0;
+  const resto = origen.filter((b) => !ids.includes(b.id));
+  const arriba = Math.min(...moviles.map((b) => b.posicion.fila));
+  return Math.max(0, filasOcupadas(resto) - arriba);
+}
 const TECLAS_DEL_ARRASTRE = { start: ["Space"], cancel: ["Escape"], end: ["Space", "Enter"] };
 
 export function useArrastreLienzo({ bloques, seleccion, pasos, filas, alEmpezar, alSoltar, alTerminar }: Opciones) {
@@ -108,9 +124,10 @@ export function useArrastreLienzo({ bloques, seleccion, pasos, filas, alEmpezar,
     const dc = Math.round(e.delta.x / paso.col) || 0;
     // Con el teclado cada flecha es una fila; con el puntero, el límite de fila más cercano (las filas crecen con
     // su contenido y no miden todas lo mismo).
-    const df = e.activatorEvent instanceof KeyboardEvent
+    const recorridas = e.activatorEvent instanceof KeyboardEvent
       ? Math.round(e.delta.y / paso.fila) || 0
       : filasRecorridas(e.delta.y, p.posicion.fila, filasAlEmpezar.current, paso);
+    const df = Math.min(recorridas, filasQuePuedeBajar(a.origen, a.ids));
     const clave = `${dc}:${df}`;
     if (clave === ultimaCelda.current) return;
     ultimaCelda.current = clave;

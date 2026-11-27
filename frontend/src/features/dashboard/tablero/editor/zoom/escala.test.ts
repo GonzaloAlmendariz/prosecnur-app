@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ANCHO_DEL_LECTOR, escalaAlAncho, escalaDelLienzo, escalaDePaginaEntera, nivelSiguiente, porcentaje } from "./escala";
+import { aireBajoLaPagina, ANCHO_DEL_LECTOR, escalaAlAncho, escalaDelLienzo, escalaDePaginaEntera, nivelSiguiente, porcentaje } from "./escala";
 
 describe("escala del lienzo", () => {
   it("ajustada al ancho, la página de 1,200 px llena el lienzo y no pasa de 100 %", () => {
@@ -40,5 +40,15 @@ describe("escala del lienzo", () => {
   it("el porcentaje se lee entero", () => {
     expect(porcentaje(0.556)).toBe("56 %");
     expect(porcentaje(1)).toBe("100 %");
+  });
+
+  it("bajo la página queda libre algo más de media pantalla del lienzo, a cualquier escala", () => {
+    // El lienzo a 1440x1000 mide unos 700 px de alto útil; a 1024x600, unos 330.
+    expect(aireBajoLaPagina(723)).toBe(434);
+    expect(aireBajoLaPagina(723)).toBeGreaterThanOrEqual(723 / 2);
+    expect(aireBajoLaPagina(723)).toBeLessThanOrEqual(723);
+    expect(aireBajoLaPagina(330)).toBe(280);
+    // Sin medir todavía: el mínimo, nunca cero.
+    expect(aireBajoLaPagina(0)).toBe(280);
   });
 });
