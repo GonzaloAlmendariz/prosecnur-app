@@ -394,12 +394,25 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 # abierto: sus "opciones" serían las respuestas escritas por las personas. Se
 # miran las variables de la consulta, su segmento, sus ítems, su filtro fijo y el
 # filtro fijo de la página.
+# Una columna que no está en el instrumento pero solo trae códigos numéricos (la clave
+# de un repeat, como el código de cada persona responsable de la crianza) no es texto
+# abierto: se puede usar en un filtro fijo y publicar.
+.tablero_paquete_es_codigo <- function(fuente, v) {
+  d <- fuente$data %||% fuente$datos
+  if (is.null(d) || !(v %in% names(d))) return(FALSE)
+  x <- as.character(d[[v]])
+  x <- x[!is.na(x) & nzchar(trimws(x))]
+  length(x) > 0L && all(grepl("^-?[0-9]+(\\.[0-9]+)?$", trimws(x)))
+}
+
 .tablero_paquete_exigir_variables <- function(fuente, documento) {
   sv <- fuente$survey
   tipos <- stats::setNames(as.character(sv$type), as.character(sv$name))
   exigir <- function(vars, donde, ...) {
     for (v in vars) {
       t <- if (v %in% names(tipos)) tipos[[v]] else NA_character_
+      # Un texto abierto nunca pasa, aunque sus respuestas sean solo números (un teléfono).
+      if ((is.na(t) || !grepl("^text", t)) && .tablero_paquete_es_codigo(fuente, v)) next
       if (is.na(t) || identical(.tablero_tipo_variable(fuente, v, t), "otra")) {
         .tablero_paquete_error(409, "E_TABLERO_PAQUETE_TEXTO",
           sprintf("%s usa '%s', que no es una pregunta de opciones ni numérica: no se publica.", donde, v),
