@@ -233,7 +233,7 @@ describe("documentoParaR", () => {
     const base = tableroVacio();
     const conPaso: Tablero = {
       ...base,
-      recorridos: [{ id: "r1", nombre: "R", estilo: "editorial", patron: { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" }, graficos: [], pasos: [pasoNuevo("s1", "portada", { titular: "Portada" })] }],
+      recorridos: [{ id: "r1", nombre: "R", estilo: "editorial", patron: { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" }, publicar: true, graficos: [], pasos: [pasoNuevo("s1", "portada", { titular: "Portada" })] }],
     };
     const viaja = documentoParaR(conPaso) as { recorridos: { graficos: unknown[]; pasos: Record<string, unknown>[] }[] };
     expect(viaja.recorridos[0].graficos).toEqual([]);

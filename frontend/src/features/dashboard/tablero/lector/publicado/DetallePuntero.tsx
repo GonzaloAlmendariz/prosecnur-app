@@ -15,7 +15,7 @@
  * dependencias de la app, para el visor publicado.
  */
 
-import type { CSSProperties } from "react";
+import { useLayoutEffect, useRef, type CSSProperties } from "react";
 import { formatoCasos, formatoDecimal, formatoDiferencia, formatoPorcentaje } from "../../modelo/formato";
 import { causaCortaDeFila, notaDeConteo } from "../../bloques/causas";
 import type { Celda, MinimoCasos, ObjetoLibre, Resultado } from "../../modelo/tipos";
@@ -125,8 +125,24 @@ export type DetallePunteroProps = {
 /** El detalle dibujado. Quien lo monta lo enlaza con `aria-describedby` desde la barra. */
 export function DetallePuntero({ contenido, x = 0, y = 0, id, enLinea = false }: DetallePunteroProps) {
   const estilo = enLinea ? undefined : ({ left: x, top: y } as CSSProperties);
+  const caja = useRef<HTMLDivElement>(null);
+  // Mientras el detalle está a la vista, los rótulos del mapa que tapa bajan de opacidad (`data-tapado`).
+  useLayoutEffect(() => {
+    const el = caja.current;
+    const bloque = el?.closest(".tb-bloque");
+    if (!el || !bloque || enLinea) return undefined;
+    const d = el.getBoundingClientRect();
+    const tapados = [...bloque.querySelectorAll<HTMLElement>(".tb-mapa-rot")].filter((r) => {
+      const c = r.getBoundingClientRect();
+      return c.left < d.right && c.right > d.left && c.top < d.bottom && c.bottom > d.top;
+    });
+    for (const r of tapados) r.setAttribute("data-tapado", "");
+    return () => {
+      for (const r of tapados) r.removeAttribute("data-tapado");
+    };
+  }, [x, y, enLinea]);
   return (
-    <div className={`tb-detalle${enLinea ? " is-en-linea" : ""}`} role="tooltip" id={id} style={estilo}>
+    <div ref={caja} className={`tb-detalle${enLinea ? " is-en-linea" : ""}`} role="tooltip" id={id} style={estilo}>
       <p className="tb-detalle-tit">{contenido.titulo}</p>
       {contenido.oculta ? (
         <p className="tb-detalle-oculta">{contenido.oculta}</p>

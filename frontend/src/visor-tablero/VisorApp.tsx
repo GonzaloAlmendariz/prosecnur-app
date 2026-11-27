@@ -42,15 +42,13 @@ import {
   type PaqueteAbierto,
 } from "./origenPaquete";
 import { AccionesDelTablero } from "../features/dashboard/tablero/envoltura/AccionesDelTablero";
-import { CabeceraDelTablero, logosEnPantalla } from "../features/dashboard/tablero/envoltura/CabeceraDelTablero";
+import { CabeceraDelTablero } from "../features/dashboard/tablero/envoltura/CabeceraDelTablero";
 import { EntradaDeRecorridos } from "../features/dashboard/tablero/envoltura/EntradaDeRecorridos";
 import { PestanasDelTablero } from "../features/dashboard/tablero/envoltura/PestanasDelTablero";
 import type { GeoDelTablero } from "../features/dashboard/tablero/modelo/geo";
 import { tituloDelBloque } from "../features/dashboard/tablero/bloques/BloqueMarco";
 import { enunciadoGuardado } from "../features/dashboard/tablero/bloques/partes";
 import { esEnunciado, rotuloCorto } from "../features/dashboard/tablero/modelo/rotulos";
-import { BotonImagen } from "../features/dashboard/tablero/lector/publicado/BotonImagen";
-import { pieDeLaImagen } from "../features/dashboard/tablero/lector/publicado/ExportarImagen";
 import { casosDelEstudioEnLaPagina } from "../features/dashboard/tablero/lector/publicado/casosDelLector";
 import { fuentesDelConteo, textoDeCasosDelVisor, useCasosConFiltro, type CasosConFiltro } from "./casosConFiltroDelPaquete";
 import { FichaDelResaltado } from "../features/dashboard/tablero/lector/publicado/FichaDelResaltado";
@@ -65,8 +63,6 @@ import {
   type Fijado,
 } from "../features/dashboard/tablero/lector/publicado/Resaltado";
 import { useClicDelLector } from "../features/dashboard/tablero/lector/publicado/useClicDelLector";
-import { nombreSugerido, VistasGuardadas } from "../features/dashboard/tablero/lector/publicado/VistasGuardadas";
-import { copiarEnElVisor, entregarPngDelVisor } from "./entregaDelVisor";
 import { leerPermisos } from "../features/dashboard/tablero/lector/publicado/permisosDelLector";
 import { atributosDeTema } from "../features/dashboard/tablero/lector/publicado/temaDelTablero";
 import { casosDeLaBase, casosDelEstado } from "./estudioDelPaquete";
@@ -213,7 +209,6 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
   );
   const [puntero, setPuntero] = useState<Resaltado>(null);
   const [fijado, setFijado] = useState<Fijado>(null);
-  const [vistasAbiertas, setVistasAbiertas] = useState(false);
   const [barra, setBarra] = useState<FiltroDeLaBarra[]>([]);
   // "Comparar por" (compararDelPaquete.ts): la pregunta de la dirección; se aplica solo sin filtro.
   const [comparar, setComparar] = useState<string | null>(() => leerCompararDeDireccion(window.location.search));
@@ -407,44 +402,6 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
         acciones={
           abierto ? null : (
             <AccionesDelTablero
-              vistas={
-                <VistasGuardadas
-                  vistas={tablero.vistas}
-                  paginas={tablero.paginas}
-                  abierto={vistasAbiertas}
-                  onAbierto={setVistasAbiertas}
-                  sugerido={nombreSugerido(pagina.nombre, filtro.map((f) => categoria(f.variable, f.codigo) ?? f.codigo))}
-                  puedeGuardar={false}
-                  onAbrir={(v) => {
-                    elegirPagina(v.pagina);
-                    setFiltro(v.filtro.filter((f) => declarados.includes(f.variable)).slice(0, tablero.cortes.cruzar_dos ? 2 : 1));
-                    setVistasAbiertas(false);
-                  }}
-                  enlaceDe={(v) => `${direccionSinConsulta(window.location.href)}${v ? escribirDireccion(v.pagina, v.filtro) : escribirDireccion(pagina.id, filtro)}`}
-                  filtroEnPalabras={enPalabras}
-                  copiar={copiarEnElVisor}
-                />
-              }
-              imagen={
-                <BotonImagen
-                  rotulo="Imagen de la página"
-                  conRotulo
-                  objetivo={() => paginaRef.current}
-                  entregar={entregarPngDelVisor}
-                  encabezado={() => ({
-                    titulo: pagina.nombre,
-                    antetitulo: titulo || null,
-                    // Los logos de la cabecera, tal como están en pantalla: la imagen solo dibuja la página.
-                    logos: logosEnPantalla(contenedor.current),
-                    pie: pieDeLaImagen({
-                      filtros: filtro.map(enPalabras),
-                      filtroFijo: pagina.filtro ? enPalabras(pagina.filtro) : null,
-                      // La misma base que la imagen de la Vista previa de la app: los casos de la cabecera.
-                      base: textoDeCasos ? `${textoDeCasos}. Cada bloque dice su base en su pie.` : "Cada bloque dice su base en su pie.",
-                    }),
-                  })}
-                />
-              }
               pantalla={<BotonPantallaCompleta objetivo={contenedor} conRotulo />}
             />
           )
@@ -506,7 +463,6 @@ function Lector({ paquete, origen, leer }: { paquete: PaqueteAbierto; origen: Or
               alResaltar={setPuntero}
               alCambiarFiltro={setFiltro}
               categorias={categorias}
-              entregarImagen={entregarPngDelVisor}
               imagenes={imagenes}
               geo={leerGeo ? geo : null}
               listas={bases.listas?.[basePagina]}

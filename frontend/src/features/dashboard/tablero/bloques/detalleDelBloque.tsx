@@ -44,7 +44,9 @@ const HOLGURA = 14;
 export function posicionDelDetalle(
   bloque: { left: number; top: number; width: number; height: number },
   punto: { x: number; y: number },
+  evitar?: { left: number; top: number; right: number; bottom: number } | null,
 ): { x: number; y: number } {
+  if (evitar) return posicionAlCostado(bloque, punto, evitar);
   let x = punto.x - bloque.left + HOLGURA;
   let y = punto.y - bloque.top + HOLGURA;
   if (x + ANCHO > bloque.width) x = Math.max(8, punto.x - bloque.left - ANCHO - HOLGURA);
@@ -52,11 +54,48 @@ export function posicionDelDetalle(
   return { x: Math.round(x), y: Math.round(y) };
 }
 
-function puntoDe(el: Element, cx?: number, cy?: number): { left: number; top: number; width: number; height: number; px: number; py: number } | null {
+type Rect = { left: number; top: number; right: number; bottom: number };
+
+/**
+ * Junto a una marca que no se debe tapar (un área del mapa y su rótulo): al costado derecho de lo que se evita, a la
+ * altura del puntero; si no cabe, al izquierdo; si tampoco, abajo y luego arriba. Siempre dentro del bloque.
+ */
+function posicionAlCostado(bloque: { left: number; top: number; width: number; height: number }, punto: { x: number; y: number }, evitar: Rect): { x: number; y: number } {
+  const dentroY = (y: number) => Math.max(8, Math.min(bloque.height - ALTO - 8, y));
+  const dentroX = (x: number) => Math.max(8, Math.min(bloque.width - ANCHO - 8, x));
+  const e = { left: evitar.left - bloque.left, right: evitar.right - bloque.left, top: evitar.top - bloque.top, bottom: evitar.bottom - bloque.top };
+  const yMedio = dentroY(punto.y - bloque.top - ALTO / 2);
+  const xMedio = dentroX(punto.x - bloque.left - ANCHO / 2);
+  const lugares = [
+    { x: e.right + HOLGURA, y: yMedio },
+    { x: e.left - HOLGURA - ANCHO, y: yMedio },
+    { x: xMedio, y: e.bottom + HOLGURA },
+    { x: xMedio, y: e.top - HOLGURA - ALTO },
+  ];
+  const cabe = (l: { x: number; y: number }) => l.x >= 8 && l.x + ANCHO <= bloque.width - 8 && l.y >= 8 && l.y + ALTO <= bloque.height - 8;
+  const l = lugares.find(cabe) ?? { x: dentroX(lugares[0].x), y: yMedio };
+  return { x: Math.round(l.x), y: Math.round(l.y) };
+}
+
+/** Lo que el detalle no tapa: en un mapa, el área señalada y su rótulo (los dos llevan `data-ancla`). */
+function aEvitar(el: Element): Rect | null {
+  const ancla = el.getAttribute("data-ancla");
+  const mapa = el.closest(".tb-mapa");
+  if (!ancla || !mapa) return null;
+  const cajas = [el, ...mapa.querySelectorAll(`.tb-mapa-rot[data-ancla="${CSS.escape(ancla)}"]`)].map((x) => x.getBoundingClientRect());
+  return {
+    left: Math.min(...cajas.map((c) => c.left)),
+    top: Math.min(...cajas.map((c) => c.top)),
+    right: Math.max(...cajas.map((c) => c.right)),
+    bottom: Math.max(...cajas.map((c) => c.bottom)),
+  };
+}
+
+function puntoDe(el: Element, cx?: number, cy?: number): { left: number; top: number; width: number; height: number; px: number; py: number; evitar: Rect | null } | null {
   const caja = el.closest(".tb-bloque")?.getBoundingClientRect();
   if (!caja) return null;
   const m = el.getBoundingClientRect();
-  return { left: caja.left, top: caja.top, width: caja.width, height: caja.height, px: cx ?? m.right, py: cy ?? m.top + m.height / 2 };
+  return { left: caja.left, top: caja.top, width: caja.width, height: caja.height, px: cx ?? m.right, py: cy ?? m.top + m.height / 2, evitar: aEvitar(el) };
 }
 
 export type PropsDeMarca = {
@@ -92,7 +131,7 @@ export function useDetalleDelBloque(bloque: Bloque, contexto: ContextoDeBloque, 
       const entrar = (el: Element, cx?: number, cy?: number) => {
         if (lector) {
           const p = puntoDe(el, cx, cy);
-          if (p) setActiva({ clave: claveDe(m.celda, m.resultado), celda: m.celda, resultado: m.resultado, ...posicionDelDetalle(p, { x: p.px, y: p.py }) });
+          if (p) setActiva({ clave: claveDe(m.celda, m.resultado), celda: m.celda, resultado: m.resultado, ...posicionDelDetalle(p, { x: p.px, y: p.py }, p.evitar) });
         }
         if (m.categoria && alResaltar) alResaltar(m.categoria, m.celda);
       };
@@ -112,7 +151,7 @@ export function useDetalleDelBloque(bloque: Bloque, contexto: ContextoDeBloque, 
         base.onPointerMove = (e) => {
           const p = puntoDe(e.currentTarget, e.clientX, e.clientY);
           if (!p) return;
-          const pos = posicionDelDetalle(p, { x: p.px, y: p.py });
+          const pos = posicionDelDetalle(p, { x: p.px, y: p.py }, p.evitar);
           setActiva((a) => (a && a.clave === claveDe(m.celda, m.resultado) ? { ...a, ...pos } : a));
         };
       }

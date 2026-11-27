@@ -102,13 +102,20 @@ describe("PanelFiltros", () => {
     expect(disparador().getAttribute("aria-expanded")).toBe("false");
   });
 
-  it("cerrado, la franja muestra cada filtro activo con su opción y su pregunta para el lector de pantalla", () => {
+  it("cerrado, la franja muestra cuántos filtros hay activos y el lector de pantalla oye cuáles (ítem 5, 2026-11-27)", () => {
     pintar([{ variable: "nivel", codigo: "9" }]);
     expect(panel().hasAttribute("data-abierto")).toBe(false);
-    const activos = [...host.querySelectorAll(".tb-panel-filtros-riel .tb-panel-filtros-activo")];
-    expect(activos).toHaveLength(1);
-    expect(activos[0].textContent).toBe("Nivel curricular: Nivel 9");
-    expect(disparador().contains(activos[0])).toBe(true);
+    // Sin el valor en la franja: en 72 px "Economía y Finanzas" se partía a mitad de palabra.
+    expect(host.querySelector(".tb-panel-filtros-activo")).toBeNull();
+    const cuenta = disparador().querySelector(".tb-panel-filtros-cuenta");
+    expect(cuenta?.textContent).toBe("1");
+    expect(cuenta?.getAttribute("aria-hidden")).toBe("true");
+    expect(disparador().textContent).toBe("Filtros1, Nivel curricular: Nivel 9");
+  });
+
+  it("sin filtros activos, la franja no lleva cifra", () => {
+    pintar([]);
+    expect(disparador().querySelector(".tb-panel-filtros-cuenta")).toBeNull();
   });
 
   it("Comparar por va dentro del panel, también apagado en el publicado", () => {

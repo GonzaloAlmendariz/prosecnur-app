@@ -2,8 +2,10 @@
  * Filtros del lector en un panel lateral (Vista previa y tablero publicado). Reemplaza a la barra de arriba de la página
  * (`BarraFiltros`) en esos dos sitios: para cambiar un filtro desde un gráfico de más abajo ya no hay que subir.
  *
- * Cerrado, es una franja angosta a la izquierda, quieta al desplazar la página (sticky dentro del tablero), con el embudo
- * y cada filtro activo a la vista ("Nivel 9"). La franja entera es el botón que abre el panel (`aria-expanded`).
+ * Cerrado, es una franja angosta a la izquierda, quieta al desplazar la página (sticky dentro del tablero), con el embudo,
+ * "Filtros" y, con filtros activos, una cifra con cuántos son. Los valores no van en la franja (en 72 px un nombre largo
+ * se partía a mitad de palabra): están en el nombre accesible, en el título y en el panel. La franja entera es el botón
+ * que abre el panel (`aria-expanded`).
  *
  * Abierto, el panel cubre la franja y se despliega encima de los gráficos, sin empujar la página: cada filtro con sus
  * opciones a la vista (`ControlDelFiltro`, la misma lógica de la barra) y "Comparar por" debajo de un filete. Se cierra al
@@ -47,6 +49,7 @@ export function PanelFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
   const filtros = useMemo(() => filtrosElegibles(declarados, proteccion), [declarados, proteccion]);
   const rotulos = useMemo(() => rotulosDeLaBarra(filtros), [filtros]);
   const aLaVista = filtrosALaVista(filtros, activo, rotulos);
+  const enUnaLinea = aLaVista.map((f) => `${f.rotulo}: ${f.valor}`).join("; ");
   const lleno = cruzarDos && activo.length >= 2;
   const [abierto, setAbierto] = useState(false);
   const [alto, setAlto] = useState<number | null>(null);
@@ -128,14 +131,12 @@ export function PanelFiltros({ filtros: declarados, activo, cruzarDos, alCambiar
           <Filter size={16} aria-hidden="true" />
           <span className="tb-panel-filtros-nombre">Filtros</span>
           {aLaVista.length ? (
-            <span className="tb-panel-filtros-activos">
-              {aLaVista.map((f) => (
-                <span key={f.variable} className="tb-panel-filtros-activo" title={`${f.rotulo}: ${f.valor}`}>
-                  <span className="tb-solo-lector">{`${f.rotulo}: `}</span>
-                  {f.valor}
-                </span>
-              ))}
-            </span>
+            <>
+              <span className="tb-panel-filtros-cuenta" aria-hidden="true" title={enUnaLinea}>
+                {aLaVista.length}
+              </span>
+              <span className="tb-solo-lector">{`, ${enUnaLinea}`}</span>
+            </>
           ) : null}
         </button>
       </div>

@@ -52,7 +52,7 @@
   /* El cuerpo del marco desplaza con `overflow: auto` y recorta en su borde: las tarjetas iban pegadas a él y su sombra
      se cortaba en línea recta a los lados. El aire es el de la sombra de la tarjeta; la página sigue a todo el ancho. */
   box-sizing: border-box;
-  padding: 0 var(--pulso-space-3) var(--pulso-space-4);
+  padding: 0 var(--pulso-space-6) var(--pulso-space-4);
 }
 
 .tablero-ancho-lector[data-ancho="tableta"] {

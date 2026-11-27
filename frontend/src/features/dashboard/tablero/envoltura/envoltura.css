@@ -139,7 +139,8 @@
   flex-wrap: nowrap;
   gap: var(--pulso-space-5);
   min-width: 0;
-  margin: var(--pulso-space-4) 0 0;
+  /* 24 px entre la línea de las pestañas y la primera fila de tarjetas (y la franja de filtros, que arranca con ella). */
+  margin: var(--pulso-space-4) 0 var(--pulso-space-6);
   overflow-x: auto;
   border-bottom: 1px solid var(--pulso-border);
   scrollbar-width: thin;
@@ -161,11 +162,14 @@
   white-space: nowrap;
 }
 
-/* El nombre se parte en hasta dos líneas en lugar de recortarse; todas las pestañas toman el alto de la más alta. */
+/* El nombre va en una línea mientras la fila quepa. Si no cabe, las pestañas ceden ancho en proporción a su largo (la
+   más larga cede más) y su nombre pasa a dos líneas, hasta 14ch; pasado ese piso, la fila desplaza y aparece "Todas las
+   páginas". Todas las pestañas toman el alto de la más alta. */
 .tb-env-pestana {
+  flex: 0 1 auto;
   height: auto;
   min-height: 40px;
-  max-width: 18ch;
+  min-width: min(14ch, max-content);
   padding: 4px 2px;
   line-height: 1.25;
   text-align: left;
@@ -218,7 +222,7 @@
   display: flex;
   align-items: stretch;
   min-width: 0;
-  margin: var(--pulso-space-4) 0 0;
+  margin: var(--pulso-space-4) 0 var(--pulso-space-6);
   border-bottom: 1px solid var(--pulso-border);
 }
 
@@ -329,7 +333,8 @@
   align-items: center;
   column-gap: var(--pulso-space-5);
   min-width: 0;
-  margin: var(--pulso-space-4) 0 0;
+  /* 24 px entre la línea de las pestañas y la primera fila de tarjetas, donde también arranca la franja de filtros. */
+  margin: var(--pulso-space-4) 0 var(--pulso-space-6);
   border-bottom: 1px solid var(--pulso-border);
 }
 

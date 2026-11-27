@@ -123,10 +123,12 @@ describe("mapa de resultado en el modo de partida", () => {
     expect(lienzo?.querySelector(".tb-mapa-escala")).not.toBeNull();
     expect(lienzo?.querySelector(".tb-mapa-norte")).not.toBeNull();
     expect(lienzo?.querySelector(".tb-mapa-controles button[aria-label='Acercar']")).not.toBeNull();
-    // El geo de prueba trae un área de contexto: la leyenda la nombra.
-    // Con su causa (tercera pasada, 2026-11-25): el área no es una opción de la pregunta, aunque sí del estudio.
+    // El geo de prueba trae un área de contexto. Al lector le basta el área gris, sin leyenda (2026-11-27); en el editor,
+    // la leyenda la nombra con su causa: el área no es una opción de la pregunta, aunque sí del estudio.
+    expect(host.querySelector(".tb-mapa-leyenda")?.textContent).not.toContain("No es opción de la pregunta");
+    pintar(Mapa, bMapa, resultado, ctx({ modo: "editor" }));
     expect(host.querySelector(".tb-mapa-leyenda")?.textContent).toContain("No es opción de la pregunta");
-    pintar(Mapa, bMapa, resultado, ctx({ geo: { ...geo, areas: geo.areas.filter((a) => a.estudio) } }));
+    pintar(Mapa, bMapa, resultado, ctx({ modo: "editor", geo: { ...geo, areas: geo.areas.filter((a) => a.estudio) } }));
     expect(host.querySelector(".tb-mapa-leyenda")?.textContent).not.toContain("No es opción de la pregunta");
   });
 

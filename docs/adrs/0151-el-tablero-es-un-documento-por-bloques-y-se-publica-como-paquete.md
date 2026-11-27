@@ -570,6 +570,13 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
   preguntas y el visor las descubre por el índice. No hay interruptor por bloque, y el bloque que no se compara queda
   simple, sin nota. Decisión de Gonzalo ("solo por variable").
 
+## Enmienda del 2026-11-27 (quinta): tope del visor y avisos del lector
+
+- Tope del visor: de 385 a 400 kB comprimido, autorizado por Gonzalo el 2026-11-27 para dejar margen.
+- El lector (Vista previa y publicado) solo muestra avisos de una lista de lectura permitida (base reducida, sin casos,
+  filtros que no aplican y similares); los diagnósticos del motor (`fila_sin_codigo`, `categorias_sin_area` y cualquier
+  aviso desconocido) quedan en el editor. Decisión de Gonzalo: un tablero para el cliente no lleva notas internas.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

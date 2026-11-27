@@ -245,6 +245,60 @@ export function cajaDentroDeForma(c: CajaDelLienzo, anillos: readonly (readonly 
 }
 
 /** Punto de la caja más cercano a `p`: donde termina la guía de un rótulo que va fuera de su área. */
+export type RotuloConGuia = { clave: string; centro: { x: number; y: number }; caja: CajaDelLienzo };
+
+/** ¿Se cruzan los segmentos p1-p2 y q1-q2? Sin contar los que solo se tocan en un extremo. */
+function segmentosSeCruzan(p1: { x: number; y: number }, p2: { x: number; y: number }, q1: { x: number; y: number }, q2: { x: number; y: number }): boolean {
+  const o = (a: { x: number; y: number }, b: { x: number; y: number }, c: { x: number; y: number }) => (b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x);
+  const d1 = o(q1, q2, p1);
+  const d2 = o(q1, q2, p2);
+  const d3 = o(p1, p2, q1);
+  const d4 = o(p1, p2, q2);
+  return d1 * d2 < 0 && d3 * d4 < 0;
+}
+
+/**
+ * Rótulos fuera de su área, unidos a ella por una guía: si dos del mismo costado (los dos a la derecha o los dos a la
+ * izquierda de su área) tienen guías que se cruzan, intercambian el alto. Así cada costado queda en el orden de sus
+ * áreas de norte a sur. Un intercambio que haría que un rótulo salga del lienzo o pise otro rótulo no se hace.
+ * Devuelve solo los rótulos que cambiaron de lugar.
+ */
+export function desenredarGuias(rotulos: readonly RotuloConGuia[], lienzo: CajaDelLienzo): RotuloConGuia[] {
+  const cruzan = (a: CajaDelLienzo, b: CajaDelLienzo) => a.x0 < b.x1 && a.x1 > b.x0 && a.y0 < b.y1 && a.y1 > b.y0;
+  const dentro = (c: CajaDelLienzo) => c.x0 >= lienzo.x0 && c.x1 <= lienzo.x1 && c.y0 >= lienzo.y0 && c.y1 <= lienzo.y1;
+  const lado = (r: RotuloConGuia) => ((r.caja.x0 + r.caja.x1) / 2 >= r.centro.x ? 1 : -1);
+  const guia = (r: RotuloConGuia) => [r.centro, bordeMasCercano(r.caja, r.centro)] as const;
+  const conAlto = (c: CajaDelLienzo, y: number): CajaDelLienzo => ({ x0: c.x0, x1: c.x1, y0: y - (c.y1 - c.y0) / 2, y1: y + (c.y1 - c.y0) / 2 });
+  const lista = rotulos.map((r) => ({ ...r }));
+  const movidos = new Set<string>();
+  for (let vuelta = 0; vuelta < lista.length * lista.length; vuelta += 1) {
+    let cambio = false;
+    for (let i = 0; i < lista.length; i += 1) {
+      for (let j = i + 1; j < lista.length; j += 1) {
+        const a = lista[i];
+        const b = lista[j];
+        if (lado(a) !== lado(b)) continue;
+        const [a1, a2] = guia(a);
+        const [b1, b2] = guia(b);
+        if (!segmentosSeCruzan(a1, a2, b1, b2)) continue;
+        const ya = (a.caja.y0 + a.caja.y1) / 2;
+        const yb = (b.caja.y0 + b.caja.y1) / 2;
+        const na = conAlto(a.caja, yb);
+        const nb = conAlto(b.caja, ya);
+        const otros = lista.filter((o) => o !== a && o !== b).map((o) => o.caja);
+        if (!dentro(na) || !dentro(nb) || cruzan(na, nb) || otros.some((o) => cruzan(o, na) || cruzan(o, nb))) continue;
+        a.caja = na;
+        b.caja = nb;
+        movidos.add(a.clave);
+        movidos.add(b.clave);
+        cambio = true;
+      }
+    }
+    if (!cambio) break;
+  }
+  return lista.filter((r) => movidos.has(r.clave));
+}
+
 export function bordeMasCercano(c: CajaDelLienzo, p: { x: number; y: number }): { x: number; y: number } {
   return { x: Math.min(c.x1, Math.max(c.x0, p.x)), y: Math.min(c.y1, Math.max(c.y0, p.y)) };
 }
@@ -286,6 +340,7 @@ export function ubicarRotulos(
   const escritos: CajaDelLienzo[] = [];
   const conRotulo = new Set<string>();
   const out = new Map<string, RotuloUbicado>();
+  const conGuia: RotuloConGuia[] = [];
   for (const a of anclas) {
     const { ancho: w, alto: h } = cajaDeRotulo(a.nombre, a.texto, anchoEnPantalla, ancho);
     const en = (x: number, y: number) => ({ x0: x - w / 2, y0: y - h / 2, x1: x + w / 2, y1: y + h / 2 });
@@ -352,10 +407,18 @@ export function ubicarRotulos(
     const libreEnLugar = dentro.find((c) => libre(c, true)) ?? fuera.find((c) => libre(c, false));
     const elegido = libreEnLugar ?? (a.obligado ? [...dentro, ...fuera].find(forzado) : undefined);
     if (elegido) {
+      if (!dentro.includes(elegido)) conGuia.push({ clave: a.clave, centro, caja: elegido });
       escritos.push(elegido);
       conRotulo.add(a.clave);
       out.set(a.clave, { numero: null, x: (elegido.x0 + elegido.x1) / 2, y: (elegido.y0 + elegido.y1) / 2, ...(libreEnLugar ? {} : { forzado: true }) });
     }
+  }
+  // Las guías de un mismo costado no se cruzan: los rótulos de cada costado quedan en el orden de sus áreas de norte a sur.
+  for (const g of desenredarGuias(conGuia, lienzo)) {
+    const previo = out.get(g.clave);
+    const i = escritos.findIndex((e) => e === conGuia.find((c) => c.clave === g.clave)?.caja);
+    if (i >= 0) escritos[i] = g.caja;
+    if (previo) out.set(g.clave, { ...previo, x: (g.caja.x0 + g.caja.x1) / 2, y: (g.caja.y0 + g.caja.y1) / 2 });
   }
   // Los números van en el centro de su área; si ahí tapan un rótulo, otro número o un control, al primer lugar libre de al
   // lado (abajo, arriba, derecha, izquierda y en diagonal), sin salir del lienzo.

@@ -165,8 +165,8 @@ export function Leyenda({ t, medida, contexto, burbujas, conContexto, clases, co
           {t.cifra === null && medida === "cifra" ? "Sin cifra elegida" : `Sin dato: menos de ${contexto.minimo.suprimir} casos o una cifra que permitiría deducir otra`}
         </li>
       ) : null}
-      {/* Solo si el mapa dibuja áreas que no son opciones de la pregunta: la leyenda nombra lo que se ve y por qué. */}
-      {conContexto ? (
+      {/* Solo en el editor y si el mapa dibuja áreas que no son opciones de la pregunta. Al lector le basta el área gris. */}
+      {conContexto && contexto.modo === "editor" ? (
         <li>
           <i className="is-contexto" aria-hidden="true" />
           {TEXTO_SIN_OPCION}

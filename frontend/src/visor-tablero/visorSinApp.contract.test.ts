@@ -11,7 +11,7 @@ import { describe, expect, it } from "vitest";
  * `src/visor-tablero/` importa `src/api`, `src/lib`, `src/components` ni un
  * store; de `features/` solo puede usar la superficie publicada del tablero
  * (`modelo/`, `bloques/`, `vista/`, `lector/publicado/`, `escenas/` y `envoltura/`), y de `app/` solo las cuatro hojas de
- * tokens, nunca `theme.css` (612 kB, fuera del tope de 385 kB).
+ * tokens, nunca `theme.css` (612 kB, fuera del tope de 400 kB).
  *
  * Cuenta también los `import type` y los de hojas de estilo.
  */

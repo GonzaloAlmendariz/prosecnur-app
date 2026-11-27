@@ -236,12 +236,31 @@ export function notaDeAviso(a: Aviso, nombres: NombresParaNotas = {}): string | 
   }
 }
 
-/** Avisos que piden completar el bloque: le hablan a quien arma el tablero, no a quien lo lee. */
-const AVISOS_DE_AUTOR: ReadonlySet<string> = new Set(["mapa_sin_cifra"]);
+/**
+ * Avisos que llegan al lector (Vista previa, tablero publicado, lámina): solo notas de lectura (base, filtro, cautela).
+ * Es una lista de permitidos: un aviso nuevo del motor, o uno de diagnóstico (`fila_sin_codigo`, `categorias_sin_area`,
+ * códigos fuera de lista, áreas sin contorno, un bloque por completar), se ve solo en el editor.
+ */
+export const AVISOS_DE_LECTOR: ReadonlySet<string> = new Set([
+  "base_pequena",
+  "sin_casos",
+  "filtro_no_aplica",
+  AVISO_FILTRO_SOLO_APLICA,
+  "filtro_fijo_prevalece",
+  "sin_segundo_filtro",
+  "agrupaciones_no_calculadas",
+  "grupo_protege_opcion",
+  "brecha_base_pequena_grupo",
+  "grupos_sobre_otra_base",
+  AVISO_BASE_DE_CRUCES,
+  "columnas_excluidas",
+  "mapa_un_filtro",
+  "filtro_territorial_marcado",
+]);
 
-/** Los avisos que se dicen en cada modo: fuera del editor, los que piden completar el bloque no llegan al pie. */
+/** Los avisos que se dicen en cada modo: en el editor, todos; fuera de él, solo los de lectura. */
 export function avisosParaElModo(avisos: readonly Aviso[], modo: ModoDeVista): readonly Aviso[] {
-  return modo === "editor" ? avisos : avisos.filter((a) => !AVISOS_DE_AUTOR.has(a.codigo));
+  return modo === "editor" ? avisos : avisos.filter((a) => AVISOS_DE_LECTOR.has(a.codigo));
 }
 
 /**

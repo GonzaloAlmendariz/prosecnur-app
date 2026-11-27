@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { cajaDeRotulo, ubicarRotulos, type AnclaDeRotulo, type CajaDelLienzo, type RotuloUbicado } from "./territorio";
+import { posicionDelDetalle } from "./detalleDelBloque";
+import { cajaDeRotulo, desenredarGuias, ubicarRotulos, type AnclaDeRotulo, type CajaDelLienzo, type RotuloUbicado } from "./territorio";
 
 const W = 600;
 const H = 450;
@@ -104,5 +105,40 @@ describe("rótulos del mapa: se escriben solo si caben sin montarse", () => {
       const dentro = o.x >= a.caja.x0 && o.x <= a.caja.x1 && o.y >= a.caja.y0 && o.y <= a.caja.y1;
       if (dentro) expect(ancho * alto, `${a.clave} tapa su área`).toBeLessThanOrEqual(0.5 * (a.caja.x1 - a.caja.x0) * (a.caja.y1 - a.caja.y0));
     }
+  });
+});
+
+describe("guías de los rótulos del mapa (2026-11-27)", () => {
+  const lienzo = { x0: 0, y0: 0, x1: W, y1: H };
+  it("dos rótulos del mismo costado cuyas guías se cruzan quedan en el orden de sus áreas de norte a sur", () => {
+    // Norte (y=100) con su rótulo abajo a la derecha y sur (y=200) con el suyo arriba: las guías se cruzan.
+    const norte = { clave: "norte", centro: { x: 300, y: 100 }, caja: { x0: 400, y0: 190, x1: 460, y1: 210 } };
+    const sur = { clave: "sur", centro: { x: 300, y: 200 }, caja: { x0: 400, y0: 90, x1: 460, y1: 110 } };
+    const movidos = new Map(desenredarGuias([norte, sur], lienzo).map((r) => [r.clave, r.caja]));
+    expect(movidos.get("norte")?.y0).toBe(90);
+    expect(movidos.get("sur")?.y0).toBe(190);
+  });
+
+  it("no toca rótulos de costados distintos ni guías que no se cruzan", () => {
+    const a = { clave: "a", centro: { x: 300, y: 100 }, caja: { x0: 400, y0: 90, x1: 460, y1: 110 } };
+    const b = { clave: "b", centro: { x: 300, y: 200 }, caja: { x0: 400, y0: 190, x1: 460, y1: 210 } };
+    const c = { clave: "c", centro: { x: 300, y: 150 }, caja: { x0: 100, y0: 290, x1: 160, y1: 310 } };
+    expect(desenredarGuias([a, b, c], lienzo)).toEqual([]);
+  });
+});
+
+describe("detalle al señalar un área del mapa (2026-11-27)", () => {
+  const bloque = { left: 0, top: 0, width: 700, height: 500 };
+  it("va al costado del área y su rótulo, no encima", () => {
+    const evitar = { left: 200, top: 150, right: 300, bottom: 230 };
+    const p = posicionDelDetalle(bloque, { x: 250, y: 190 }, evitar);
+    expect(p.x).toBeGreaterThanOrEqual(300);
+    expect(p.y).toBeGreaterThanOrEqual(8);
+  });
+
+  it("se voltea a la izquierda si a la derecha no cabe en la tarjeta", () => {
+    const evitar = { left: 500, top: 150, right: 620, bottom: 230 };
+    const p = posicionDelDetalle(bloque, { x: 560, y: 190 }, evitar);
+    expect(p.x + 252).toBeLessThanOrEqual(500);
   });
 });

@@ -59,33 +59,35 @@
 .tb-panel-filtros-disparador:focus-visible { outline: var(--mov-foco); outline-offset: 2px; }
 .tb-panel-filtros-disparador > svg { flex: none; color: var(--tb-texto-suave, var(--pulso-text-soft)); }
 
-/* Embudo, "Filtros" y los filtros activos en la misma tipografía, en gris escalonado: el rótulo tenue y lo elegido fuerte. */
-.tb-panel-filtros-nombre,
-.tb-panel-filtros-activo {
+/* Embudo y "Filtros"; con filtros activos, debajo, una cifra discreta en el tono suave del acento. Ninguna palabra se
+   parte: la franja no lleva los valores, que se leen en el panel y en el nombre accesible. */
+.tb-panel-filtros-nombre {
   font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
   line-height: 1.3;
   text-align: center;
-}
-.tb-panel-filtros-nombre { font-weight: var(--pulso-weight-medium); color: var(--tb-texto-suave, var(--pulso-text-soft)); }
-
-.tb-panel-filtros-activos {
-  display: flex;
-  flex-direction: column;
-  align-items: stretch;
-  gap: 6px;
-  width: 100%;
-  padding-top: 6px;
+  color: var(--tb-texto-suave, var(--pulso-text-soft));
+  overflow-wrap: normal;
+  word-break: keep-all;
+  hyphens: none;
 }
 
-/* Cada filtro activo: su opción elegida, en hasta tres líneas. */
-.tb-panel-filtros-activo {
-  display: -webkit-box;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-  overflow: hidden;
+.tb-panel-filtros-cuenta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 20px;
+  height: 20px;
+  margin-top: 2px;
+  padding: 0 6px;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--tb-acento-suave, var(--pulso-surface-2));
+  color: var(--tb-acento, var(--pulso-text));
+  font-size: var(--pulso-type-caption-size);
   font-weight: var(--pulso-weight-semibold);
-  color: var(--tb-texto, var(--pulso-text));
-  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
 }
 
 /* --- Panel abierto ------------------------------------------------------------------ */

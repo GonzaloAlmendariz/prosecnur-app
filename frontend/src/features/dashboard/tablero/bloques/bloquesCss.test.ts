@@ -42,10 +42,13 @@ describe("hoja de los bloques", () => {
     );
   });
 
-  it("pocas barras en una caja alta van arriba con su paso y el sobrante queda abajo (ítem 20, 2026-11-27)", () => {
-    expect(hoja).toMatch(/\.tb-barras \{[^}]*--tb-ritmo-tope:\s*52px;/);
+  it("pocas barras en una caja alta: paso máximo entre 56 y 64 px y el grupo centrado, sobrante arriba y abajo (2026-11-27)", () => {
+    const tope = Number(hoja.match(/contenido\) \.tb-barras \{[^}]*--tb-ritmo-tope:\s*(\d+)px;/)?.[1]);
+    expect(tope).toBeGreaterThanOrEqual(56);
+    expect(tope).toBeLessThanOrEqual(64);
     expect(hoja).not.toMatch(/--tb-ritmo-tope:\s*88px/);
-    expect(hoja).toMatch(/\.tb-bloque-cuerpo:has\(\.tb-barras\)::before \{ content: none; \}/);
+    // Sin quitar el separador de arriba: los dos reparten el sobrante y el grupo queda centrado, no pegado arriba.
+    expect(hoja).not.toMatch(/\.tb-bloque-cuerpo:has\(\.tb-barras\)::before \{ content: none; \}/);
   });
 
   it("el mapa: leyenda centrada y ranking sin pista, en la rampa del tablero (ítem 20, 2026-11-27)", () => {

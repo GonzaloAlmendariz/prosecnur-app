@@ -1005,6 +1005,8 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-rotulos { position: absolute; inset: 0; pointer-events: none; }
 /* `max-content`: cerca del borde derecho el ancho disponible se acorta y el rótulo partía su última palabra. */
 .tb-mapa-rot { position: absolute; display: flex; flex-direction: column; align-items: center; width: max-content; max-width: 30%; min-width: min-content; overflow-wrap: normal; word-break: normal; transform: translate(-50%, -50%); font-size: var(--pulso-type-caption-size); line-height: 1.2; text-align: center; color: var(--tb-texto-suave); text-shadow: 0 0 3px var(--tb-superficie), 0 0 3px var(--tb-superficie); }
+/* Bajo el detalle al señalar, los rótulos que tapa se apagan (`DetallePuntero`). */
+.tb-mapa-rot[data-tapado] { opacity: 0.25; transition: opacity var(--motion-dur-fast) var(--motion-ease-out); }
 .tb-mapa-rot > b { font-weight: var(--pulso-weight-semibold); color: var(--tb-texto); display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; }
 .tb-mapa-rot > small { font-size: var(--pulso-type-micro-size); font-variant-numeric: tabular-nums; }
 /* Sobre su área el rótulo lleva fondo de superficie: el texto se lee igual sobre el tono más claro y el más saturado,
@@ -1016,7 +1018,7 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-guias > line { stroke: var(--tb-texto-suave); stroke-width: 1; }
 /* Franja de abajo, la que la proyección deja libre: norte, escala y botones en un solo grupo a la izquierda, y la ficha
    del área elegida a su lado. */
-.tb-mapa-franja { position: absolute; left: 6px; right: 6px; bottom: 6px; display: flex; align-items: center; gap: 8px; min-width: 0; pointer-events: none; }
+.tb-mapa-franja { position: absolute; left: 6px; right: 6px; bottom: 6px; display: flex; flex-wrap: wrap-reverse; justify-content: space-between; align-items: center; gap: 8px; min-width: 0; pointer-events: none; }
 .tb-mapa-franja > * { pointer-events: auto; }
 .tb-mapa-herramientas { flex: none; display: flex; align-items: center; gap: 10px; min-height: 28px; padding: 0 2px 0 6px; pointer-events: none; }
 .tb-mapa-herramientas > .tb-mapa-controles { pointer-events: auto; }
@@ -1027,7 +1029,7 @@ polyline.tb-radar-serie { fill: none; }
 .tb-mapa-controles { flex: none; display: flex; align-items: center; gap: 4px; }
 /* Ficha del área elegida (prototipo, franja con el número, el nombre y la cifra): puesto, nombre, cifra y base. Vacía no
    se ve. Solo el nombre se recorta, con su texto entero en `title`; la cifra y la base, nunca. */
-.tb-mapa-ficha { flex: 0 1 auto; display: flex; align-items: center; gap: 8px; min-width: 0; min-height: 28px; margin: 0 0 0 auto; padding: 0 10px 0 4px; border-radius: 8px; background: var(--tb-superficie); box-shadow: 0 0 0 1px var(--tb-borde), var(--pulso-shadow-low); font-size: var(--pulso-type-caption-size); color: var(--tb-texto); font-variant-numeric: tabular-nums; pointer-events: none; }
+.tb-mapa-ficha { flex: 0 1 auto; display: flex; max-width: 100%; box-sizing: border-box; align-items: center; gap: 8px; min-width: 0; min-height: 28px; margin: 0 0 0 auto; padding: 0 10px 0 4px; border-radius: 8px; background: var(--tb-superficie); box-shadow: 0 0 0 1px var(--tb-borde), var(--pulso-shadow-low); font-size: var(--pulso-type-caption-size); color: var(--tb-texto); font-variant-numeric: tabular-nums; pointer-events: none; }
 .tb-mapa-ficha:empty { visibility: hidden; }
 .tb-mapa-ficha-puesto { flex: none; display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: var(--tb-texto); color: var(--tb-superficie); font-size: var(--pulso-type-micro-size); font-weight: var(--pulso-weight-bold); }
 .tb-mapa-ficha-nombre { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: var(--pulso-weight-semibold); }
@@ -1162,14 +1164,13 @@ table.tb-ficha-tecnica td { font-weight: var(--pulso-weight-semibold); color: va
   --tb-paso-min: calc((var(--tb-alto-min, 276px) - 112px) / var(--tb-filas, 6));
   --tb-barra-rot-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso-min) * 0.3), 16px);
   --tb-barra-cifra-tamano: clamp(var(--pulso-type-body-size), calc(var(--tb-paso) * 0.36), 18px);
-  /* Paso de una fila de barras, el mismo en todos los bloques: con pocas filas en una caja alta, las filas no se
-     separan hasta el tope de antes (88 px), van arriba con su paso y el sobrante queda abajo (ítem 20 del checklist). */
-  --tb-ritmo-tope: 52px;
+  /* Paso máximo de una fila de barras, el mismo en todos los bloques: las filas se reparten el alto hasta 60 px cada
+     una (no hasta los 88 px de antes, que las separaba demasiado) y, si aún sobra, los separadores del cuerpo reparten
+     el sobrante arriba y abajo: el grupo queda centrado. El grosor de la barra no depende del paso. */
+  --tb-ritmo-tope: 60px;
   grid-auto-rows: minmax(min-content, 1fr);
   align-content: stretch;
 }
-/* Las barras se leen desde arriba: sin el separador de arriba, el de abajo toma el sobrante. */
-:where(.tb-celda, .tablero-celda-contenido) .tb-bloque-cuerpo:has(.tb-barras)::before { content: none; }
 @container tbcuerpo (max-width: 380px) {
   /* Bloque angosto: rótulo y cifra comparten la línea de arriba; la letra crece menos para que entren las palabras. */
   :where(.tb-celda, .tablero-celda-contenido) .tb-barras {

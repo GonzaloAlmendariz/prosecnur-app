@@ -18,9 +18,9 @@ body {
 
 .visor {
   box-sizing: border-box;
-  max-width: 1440px;
-  margin: 0 auto;
-  padding: 28px 32px 40px;
+  /* Sin tope de ancho: la página usa la ventana entera con 24 px a cada lado y las tarjetas se estiran con la rejilla. */
+  margin: 0;
+  padding: 28px 24px 40px;
 }
 
 .visor-aviso {
