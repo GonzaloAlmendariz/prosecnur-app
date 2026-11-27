@@ -239,6 +239,7 @@ export { default as Rows3 } from "lucide-react/dist/esm/icons/rows-3.mjs";
 export { default as Ruler } from "lucide-react/dist/esm/icons/ruler.mjs";
 export { default as Save } from "lucide-react/dist/esm/icons/save.mjs";
 export { default as Scale } from "lucide-react/dist/esm/icons/scale.mjs";
+export { default as Scan } from "lucide-react/dist/esm/icons/scan.mjs";
 export { default as ScatterChart } from "lucide-react/dist/esm/icons/chart-scatter.mjs";
 export { default as School } from "lucide-react/dist/esm/icons/school.mjs";
 export { default as ScrollText } from "lucide-react/dist/esm/icons/scroll-text.mjs";

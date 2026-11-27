@@ -40,6 +40,11 @@ export function escalaDePaginaEntera(m: MedidasDelLienzo): number {
   return Math.max(MINIMO_PAGINA_ENTERA, Math.min(alAncho, piso(m.altoUtil / m.altoPagina)));
 }
 
+/** La página ya cabe entera al ancho: "Página entera" daría la misma escala que "Ajustar al ancho". */
+export function paginaEnteraIgualAlAncho(m: MedidasDelLienzo): boolean {
+  return Math.abs(escalaDePaginaEntera(m) - escalaAlAncho(m.anchoUtil)) < 0.001;
+}
+
 export function escalaDelLienzo(zoom: Zoom, m: MedidasDelLienzo): number {
   if (zoom.modo === "pagina") return escalaDePaginaEntera(m);
   if (zoom.modo === "nivel") return zoom.nivel;

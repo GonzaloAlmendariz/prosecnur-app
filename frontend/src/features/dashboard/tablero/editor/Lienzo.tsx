@@ -153,11 +153,12 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
   const nivelDeZoom = useZoomDelLienzo((s) => s.nivel);
   const zoom = { modo: modoDeZoom, nivel: nivelDeZoom };
   const filasDeLaPagina = filasOcupadas(pagina.bloques);
-  const escala = escalaDelLienzo(zoom, {
+  const medidas = {
     anchoUtil: util.ancho,
     altoUtil: util.alto,
     altoPagina: altoDeRejilla(Math.max(filasDeLaPagina, 1) + AIRE.reposo, PASOS_DE_PAGINA),
-  });
+  };
+  const escala = escalaDelLienzo(zoom, medidas);
   // Los gestos miden el puntero en la pantalla: reciben los pasos de la página a escala.
   const pasosRef = useRef<Pasos>(escalarPasos(PASOS_DE_PAGINA, escala));
   pasosRef.current = escalarPasos(PASOS_DE_PAGINA, escala);
@@ -460,7 +461,7 @@ function LienzoSinMemo({ tablero, pagina, cargas, categorias, imagenes, geo, err
           <>
             <BotonAcomodar pagina={pagina} />
             <span className="tablero-barra-lienzo-sep" aria-hidden="true" />
-            <ControlDeZoom escala={escala} />
+            <ControlDeZoom medidas={medidas} />
           </>
         )}
       />
