@@ -23,7 +23,7 @@ const recorrido = (id: string, pasos: string[], nombre = "Resumen"): Recorrido =
   nombre,
   estilo: "editorial",
   patron: { logo: "ninguno", estudio: false, fecha: false, numero: true, margen: "normal" },
-  graficos: [],
+  publicar: true, graficos: [],
   pasos: pasos.map((p) => pasoNuevo(p, "portada")),
 });
 const conRecorridos = (recorridos: Recorrido[]): Tablero => ({ ...tableroVacio(), recorridos });

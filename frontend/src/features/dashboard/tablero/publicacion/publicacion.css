@@ -558,3 +558,27 @@
   justify-content: space-between;
   gap: var(--pulso-space-4);
 }
+
+/* Recorridos que viajan con el tablero: el interruptor general arriba y, debajo, uno por recorrido con su
+   número de escenas a la derecha (el mismo renglón que los filtros candidatos de Datos). */
+.tablero-publicacion-recorridos-lista {
+  margin-top: var(--pulso-space-3);
+}
+
+.tablero-publicacion-recorridos-lista .pulso-switch-field {
+  display: flex;
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.tablero-publicacion-recorridos-lista .pulso-switch-field-label {
+  white-space: normal;
+}
+
+.tablero-publicacion-recorrido-cuenta {
+  flex: none;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}

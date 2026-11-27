@@ -59,7 +59,7 @@ import {
   CALC_MUESTRA_UNIVERSIDAD_PESTANAS,
 } from "./navegacion/catalogos/calcMuestra";
 import { PROCESAMIENTO_PESTANAS } from "./navegacion/catalogos/procesamiento";
-import { DASHBOARD_PESTANAS, SECCION_DASHBOARD_ANTERIOR, TABLERO_PESTANAS_DATOS, TABLERO_PESTANAS_PUBLICACION } from "./navegacion/catalogos/dashboard";
+import { TABLERO_PESTANAS_DATOS, TABLERO_PESTANAS_PUBLICACION } from "./navegacion/catalogos/dashboard";
 import { EDITOR_FORMULARIOS_PESTANAS } from "./navegacion/catalogos/editorFormularios";
 
 export type ProsecnurModuleSlug =
@@ -964,19 +964,12 @@ export const PROSECNUR_MODULES: ProsecnurModuleMeta[] = [
     icon: IconDashboard,
     tone: MODULE_TONES.dashboard,
     to: "/tablero",
-    landingKind: "section",
-    // La primera sección es el Dashboard actual y es donde aterriza el módulo
-    // (decisión C1: sigue abriendo ahí mientras se construye el tablero nuevo).
-    // Las cuatro siguientes son el tablero nuevo (ADR 0151, enmienda de secciones).
+    landingKind: "entrypoint",
+    // Las cuatro secciones son el tablero nuevo (ADR 0151, enmienda de secciones). El "Tablero
+    // anterior" se retiró de la navegación el 2026-11-27 (decisión de Gonzalo, ítem 13): una entrada
+    // limpia o una dirección vieja aterriza en Diseño, o en Datos si el tablero está vacío
+    // (`features/dashboard/tablero/navegacion/aterrizaje.ts`).
     sections: [
-      {
-        id: SECCION_DASHBOARD_ANTERIOR,
-        label: "Tablero anterior",
-        icon: IconDashboard,
-        to: "/tablero",
-        layoutPolicy: "viewport",
-        tabs: DASHBOARD_PESTANAS,
-      },
       {
         id: "datos",
         label: "Datos",

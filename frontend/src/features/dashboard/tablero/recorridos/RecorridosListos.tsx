@@ -22,7 +22,7 @@ const MINIS = 6;
 const laminas = (n: number) => `${formatoEntero(n)} ${n === 1 ? "escena" : "escenas"}`;
 
 function comoRecorrido(listo: RecorridoListo): Recorrido {
-  return { id: `listo-${listo.clave}`, nombre: listo.nombre, estilo: "editorial", patron: PATRON_DE_PARTIDA, graficos: [], pasos: listo.pasos };
+  return { id: `listo-${listo.clave}`, nombre: listo.nombre, estilo: "editorial", patron: PATRON_DE_PARTIDA, publicar: true, graficos: [], pasos: listo.pasos };
 }
 
 function TarjetaDeListo({ listo, alElegir }: { listo: RecorridoListo; alElegir: () => void }) {

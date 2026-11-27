@@ -160,7 +160,9 @@ mount_dashboard_tablero <- function(pr) {
     # Lectura pura: no escribe la clave ni marca el proyecto.
     plumber::pr_get("/api/dashboard/tablero", serializer = .tablero_serializer(),
                     wrap_endpoint(function(req, res, ...) {
-      .tablero_documento_respuesta(session_get(session_header(req)))
+      sid <- session_header(req)
+      .tablero_heredar_anterior(sid)   # título y logo del tablero anterior, una vez (dashboard_tablero_heredar_anterior.R)
+      .tablero_documento_respuesta(session_get(sid))
     })) |>
 
     plumber::pr_put("/api/dashboard/tablero", serializer = .tablero_serializer(),

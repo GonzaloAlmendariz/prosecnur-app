@@ -95,7 +95,8 @@ describe("Publicación > Paquete", () => {
     expect(texto).toContain("Leyendo la conexión con Cloudflare");
     // El enlace público no tiene botón: la única acción es Publicar, que abre la revisión.
     expect(boton("Enlace público")).toBeUndefined();
-    expect(nodo.querySelectorAll("button").length).toBe(1);
+    // Los interruptores de Recorridos son controles del documento, no acciones (`role="switch"`).
+    expect(nodo.querySelectorAll('button:not([role="switch"])').length).toBe(1);
     act(() => boton("Publicar")?.click());
     expect(usePublicacionStore.getState().dialogo).toBe("revision");
   });

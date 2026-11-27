@@ -1,47 +1,59 @@
-// Aterrizaje del módulo: dónde se abre `/tablero` cuando la dirección no nombra sección.
+// Aterrizaje del módulo: dónde se abre `/tablero` cuando la dirección no nombra una sección del tablero.
 //
-// Regla (ADR 0151): si el tablero nuevo ya tiene una página con bloques, se parte en Diseño;
-// si no, en el tablero anterior, como hasta ahora. Solo decide una entrada limpia: una dirección
-// con algún nivel en la query ya dice dónde ir (`/tablero?pestana=relaciones` es una pestaña del
-// tablero anterior) y se respeta.
+// Regla (ADR 0151, ítem 13 del checklist de 2026-11-26): si el tablero ya tiene una página con bloques,
+// se parte en Diseño; si no, en Datos, que es donde se empieza a armarlo. El "Tablero anterior" salió de la
+// navegación, así que sus direcciones guardadas (`?seccion=dashboard`, `?pestana=relaciones`,
+// `?panel=publicar`) también aterrizan: se leen, pero no se respetan ni se vuelven a escribir.
 
 import { useEffect, useState } from "react";
 
 import { apiTableroLeer } from "../../../../api/dashboardTablero";
-import { hrefSinParamDeProyecto } from "../../../../lib/navegacion/direccion";
+import { esSeccionTablero } from "../../../../lib/navegacion/catalogos/dashboard";
+import { parsearDireccion } from "../../../../lib/navegacion/direccion";
+import { searchConNivel } from "../../../../lib/navegacion/useDireccion";
 import type { Tablero } from "../modelo/tipos";
 
-export type Aterrizaje = "cargando" | "anterior" | "diseno";
+export type Destino = "diseno" | "datos";
+export type Aterrizaje = "cargando" | Destino | null;
 
 /**
- * Una entrada limpia: la ruta del módulo sin ningún nivel de la dirección (`/tablero`, que es a donde
- * llevan el Home y el chrome). No se mira la dirección ya resuelta porque `parsearDireccion` completa la
- * sección de la ruta (`/tablero` resuelve a la del tablero anterior) y así no se distingue de
- * `?seccion=dashboard`. El param de proyecto del deep-link no cuenta como nivel.
+ * La dirección pide aterrizar: no nombra una sección del tablero. Cubre la entrada limpia (`/tablero`, a
+ * donde llevan el Home y el chrome) y las direcciones del tablero anterior. El param de proyecto del
+ * deep-link no cuenta como nivel.
  */
-export function esEntradaLimpia(pathname: string, search: string): boolean {
-  return !new URL(hrefSinParamDeProyecto(`${pathname}${search}`), "http://local.prosecnur").search;
+export function necesitaAterrizaje(pathname: string, search: string): boolean {
+  // `/tablero` no nombra sección por sí sola (ninguna sección del manifiesto tiene esa ruta), así que la
+  // sección leída es la de la query o ninguna.
+  return !esSeccionTablero(parsearDireccion(pathname, search)?.seccion);
 }
 
-/** El tablero nuevo tiene contenido: al menos una página con un bloque. */
+/**
+ * La dirección de llegada: la sección elegida sin la pestaña ni el panel que solo valían en el tablero
+ * anterior. Conserva lo demás, como el param de proyecto.
+ */
+export function searchDeAterrizaje(search: string, destino: Destino): string {
+  return searchConNivel(search, "seccion", destino);
+}
+
+/** El tablero tiene contenido: al menos una página con un bloque. */
 export function tieneContenido(t: Pick<Tablero, "paginas"> | null | undefined): boolean {
   return (t?.paginas ?? []).some((p) => (p.bloques ?? []).length > 0);
 }
 
 /**
- * Lee el documento solo en una entrada limpia. Si la lectura falla, queda el tablero anterior:
- * es la entrada de siempre y no depende del documento nuevo.
+ * Lee el documento solo cuando hay que aterrizar. Si la lectura falla, parte en Datos: no depende de que
+ * el documento exista. Sin aterrizaje devuelve `null`.
  */
-export function useAterrizaje(entradaLimpia: boolean, leer: () => Promise<Tablero> = apiTableroLeer): Aterrizaje {
+export function useAterrizaje(aterrizar: boolean, leer: () => Promise<Tablero> = apiTableroLeer): Aterrizaje {
   const [resuelto, setResuelto] = useState<Aterrizaje>("cargando");
   useEffect(() => {
-    if (!entradaLimpia) return;
+    if (!aterrizar) return;
     let vigente = true;
     setResuelto("cargando");
     leer()
-      .then((t) => { if (vigente) setResuelto(tieneContenido(t) ? "diseno" : "anterior"); })
-      .catch(() => { if (vigente) setResuelto("anterior"); });
+      .then((t) => { if (vigente) setResuelto(tieneContenido(t) ? "diseno" : "datos"); })
+      .catch(() => { if (vigente) setResuelto("datos"); });
     return () => { vigente = false; };
-  }, [entradaLimpia, leer]);
-  return entradaLimpia ? resuelto : "anterior";
+  }, [aterrizar, leer]);
+  return aterrizar ? resuelto : null;
 }

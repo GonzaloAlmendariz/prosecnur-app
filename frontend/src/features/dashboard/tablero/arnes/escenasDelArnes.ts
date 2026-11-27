@@ -184,7 +184,7 @@ export const RECORRIDO_DEL_ARNES: Recorrido = {
   nombre: "Recorrido del arnés",
   estilo: "editorial",
   patron: { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" },
-  graficos: [GRAFICO_PROPIO],
+  publicar: true, graficos: [GRAFICO_PROPIO],
   pasos: ESCENAS_DEL_ARNES.map((e) => pasoDeEscena(e, indice)),
 };
 

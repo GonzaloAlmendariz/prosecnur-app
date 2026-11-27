@@ -268,7 +268,7 @@ export const RECORRIDO_VIVO: Recorrido = {
   nombre: "Resultados principales",
   estilo: "editorial",
   patron: { logo: "ninguno", estudio: false, fecha: false, numero: true, margen: "normal" },
-  graficos: [],
+  publicar: true, graficos: [],
   pasos: ESCENAS_VIVAS.map((e) => pasoDeEscena(e, indice)),
 };
 

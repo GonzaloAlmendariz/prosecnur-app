@@ -472,8 +472,10 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
        margen = .tablero_opcion(x$margen %||% d$margen, c("normal", "amplio"), "patron.margen", contexto))
 }
 
-#' Recorridos: `[{id, nombre, estilo, patron, graficos[], pasos[]}]`
+#' Recorridos: `[{id, nombre, estilo, patron, publicar, graficos[], pasos[]}]`
 #'
+#' `publicar` (verdadero por defecto) dice si el recorrido viaja con el tablero publicado; uno que no
+#' viaja sigue en la app para presentarlo (`.tablero_documento_a_publicar`, dashboard_tablero_paquete.R).
 #' Cada paso es una escena (dashboard_tablero_escenas.R); una lámina guardada antes se
 #' lee como escena (dashboard_tablero_escenas_migrar.R). Los gráficos propios de un
 #' recorrido tienen ids únicos en todo el documento, junto con los bloques de las páginas.
@@ -511,6 +513,7 @@ TABLERO_PATRON_DEFECTO <- list(logo = "arriba", estudio = TRUE, fecha = FALSE, n
     list(id = id, nombre = .tablero_texto(r$nombre, 120L),
          estilo = .tablero_opcion(r$estilo %||% "editorial", TABLERO_ESTILOS_RECORRIDO, "estilo", ctx),
          patron = .tablero_norm_patron(r$patron, ctx),
+         publicar = .tablero_logico(r$publicar, "publicar", TRUE, ctx),
          graficos = graficos[[i]],
          pasos = pasos)
   })

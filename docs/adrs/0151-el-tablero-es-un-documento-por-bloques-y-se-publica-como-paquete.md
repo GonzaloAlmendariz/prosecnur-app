@@ -553,6 +553,15 @@ producto; corregida el mismo día tras una revisión de contratos independiente.
   los archivos por el número de estados. Tope del visor: de 380 a 385 kB comprimido (381.2 kB con este cambio),
   autorizado por Gonzalo ("Sí, llévalo", con el aviso de que pesaría más).
 
+## Enmienda del 2026-11-27 (tercera): el tablero nuevo reemplaza al anterior y los recorridos se publican aparte
+
+- El módulo abre en el tablero nuevo (Diseño si tiene bloques, Datos si no) y la sección "Tablero anterior" sale de la
+  navegación; sus direcciones redirigen y no se escriben. Decisiones de Gonzalo: Base de datos se retira, Relaciones se
+  cubre con Cruce y "Comparar por". Un proyecto con `dashboard_config` y sin `dashboard_tablero` hereda una vez título y
+  logo sin marcarse modificado. El código del tablero anterior sigue en el repo hasta que se confirme su borrado.
+- Cada recorrido lleva `publicar` (verdadero por defecto). Los que no se publican no viajan en el paquete ni aparecen en
+  la cabecera del lector, y siguen disponibles en Recorridos para presentar.
+
 ## Notas
 
 - Diseño: `docs/qa/diseno-dashboard-2026-11-20.md`. Estado, hallazgos y decisiones: `docs/qa/checklist-dashboard-reforma-2026-11-20.md`.

@@ -25,6 +25,7 @@ import type { FuenteDelTablero, ResumenDelPaquete, Tablero } from "../modelo/tip
 import { AvisosDeRecorridos, type LaminaConAvisos } from "./AvisosDeRecorridos";
 import { falloPrevisto, causaDelFallo, cifrasSinBaseFijada, combinacionesDeFiltros, NOTA_SIN_BASE_FIJADA, plural, tableroSinContenido, textoDeLosRecorridos, textoDelPeso, textoDelTiempo, VALOR_SIN_BASE_FIJADA } from "./modeloPublicacion";
 import { PanelEfecto } from "./PanelEfecto";
+import { RecorridosAPublicar } from "./RecorridosAPublicar";
 import { conexionCompleta } from "../../../../api/publicacionCloudflare";
 import { KeyRound } from "../../../../vendor/lucide-react";
 import { TEXTO_SIN_CONEXION } from "./modeloEnlace";
@@ -164,6 +165,7 @@ export function PestanaPaquete({ tablero, fuente, resumen, rotulo, laminas, onIr
             ))}
           </ul>
         </SeccionDeHoja>
+        <RecorridosAPublicar tablero={tablero} />
         {resumen.efecto ? <PanelEfecto efecto={resumen.efecto} /> : null}
       </div>
 

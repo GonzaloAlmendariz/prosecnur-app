@@ -28,7 +28,7 @@ const recorrido: Recorrido = {
   nombre: "Resumen ejecutivo",
   estilo: "editorial",
   patron: { logo: "ninguno", estudio: false, fecha: false, numero: true, margen: "normal" },
-  graficos: [],
+  publicar: true, graficos: [],
   pasos: [
     pasoNuevo("s1", "portada", { titular: "Portada del estudio" }),
     pasoNuevo("s2", "grafico", { pagina: "p1", foco: "barras_1", titular: "Sexo de las personas", nota: NOTA }),

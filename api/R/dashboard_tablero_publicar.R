@@ -87,7 +87,7 @@ TABLERO_PUBLICAR_BYTES_POR_ARCHIVO <- 4.8 * 1024
 #' @keywords internal
 .tablero_publicar_resumen <- function(sid) {
   s <- session_get(sid)
-  documento <- .tablero_leer(s)
+  documento <- .tablero_documento_a_publicar(.tablero_leer(s))   # sin los recorridos que no se publican
   paginas <- length(documento$paginas)
   bloques <- sum(vapply(documento$paginas, function(p) length(p$bloques), integer(1)))
   imagenes <- length(.tablero_imagenes_del_documento(documento))

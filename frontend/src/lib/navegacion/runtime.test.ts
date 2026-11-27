@@ -32,13 +32,13 @@ describe("puente de navegación y direcciones no publicadas", () => {
     limpiar();
   });
 
-  it("entra a una pestaña del Dashboard, que antes no publicaba dirección", () => {
+  it("entra a una pestaña del Dashboard", () => {
     const { navegar, limpiar, puente } = instalar();
-    const nodo = nodoPorClave("dashboard/dashboard/relaciones");
+    const nodo = nodoPorClave("dashboard/datos/filtros");
 
     expect(nodo?.direccionPublicada).toBe(true);
     expect(puente.ir(nodo!.clave)).toBe(true);
-    expect(navegar).toHaveBeenCalledWith("/tablero?pestana=relaciones");
+    expect(navegar).toHaveBeenCalledWith("/tablero?seccion=datos&pestana=filtros");
     limpiar();
   });
 

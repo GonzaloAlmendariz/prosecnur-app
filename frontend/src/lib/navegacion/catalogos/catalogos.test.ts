@@ -322,7 +322,8 @@ describe("catálogos canónicos de pestañas", () => {
         pestanas,
       );
     }
-    expect(dashboard?.sections[0]?.tabs).toBe(DASHBOARD_PESTANAS);
+    // El catálogo del tablero anterior sigue para el artefacto ya publicado, pero ninguna sección lo lista (ítem 13).
+    expect(dashboard?.sections.some((item) => item.tabs === DASHBOARD_PESTANAS)).toBe(false);
     expect(dashboard?.sections.find((item) => item.id === "datos")?.tabs).toBe(TABLERO_PESTANAS_DATOS);
     expect(dashboard?.sections.find((item) => item.id === "publicacion")?.tabs).toBe(TABLERO_PESTANAS_PUBLICACION);
     expect(CARGA_WORKSPACE_TABS).toBe(PROCESAMIENTO_PESTANAS.carga);

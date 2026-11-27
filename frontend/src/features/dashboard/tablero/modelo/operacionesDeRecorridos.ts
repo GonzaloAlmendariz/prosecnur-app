@@ -141,6 +141,7 @@ export function crearRecorrido(
     nombre: (opciones.nombre ?? "").trim() || nombreDeRecorridoNuevo(t),
     estilo: opciones.estilo ?? "editorial",
     patron: { ...PATRON_DE_PARTIDA },
+    publicar: true,
     graficos: [],
     pasos: (opciones.pasos ?? []).map((p) => copiarPaso(p, usados, azar)),
   };

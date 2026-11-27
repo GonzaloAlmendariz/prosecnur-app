@@ -224,7 +224,7 @@ const COMPLETO: Tablero = {
       nombre: "Presentación al cliente",
       estilo: "editorial",
       patron: { logo: "arriba", estudio: true, fecha: false, numero: true, margen: "normal" },
-      graficos: [],
+      publicar: true, graficos: [],
       pasos: [
         paso({ id: "s1", maqueta: "portada", titular: "Encuesta de egresados" }),
         paso({

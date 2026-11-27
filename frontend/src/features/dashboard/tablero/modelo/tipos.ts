@@ -532,6 +532,11 @@ export type Recorrido = {
   nombre: string;
   estilo: EstiloRecorrido;
   patron: PatronDeLamina;
+  /**
+   * Si viaja con el tablero publicado (verdadero por defecto). Uno que no viaja sigue en la app para presentarlo;
+   * en R, `.tablero_documento_a_publicar` (dashboard_tablero_paquete.R).
+   */
+  publicar: boolean;
   /** Gráficos propios del recorrido; su id es único en todo el documento. */
   graficos: GraficoPropio[];
   pasos: Paso[];

@@ -187,7 +187,11 @@ describe("manifiesto de navegación", () => {
     // Etapa E3 del tablero nuevo (2026-11-21): Datos declara sus cuatro pestañas. 4 → 8.
     // Etapa E6 (2026-11-22): suma Territorio. 8 → 9.
     // Etapa E8 (2026-11-22): Publicación declara Paquete y Publicados. 9 → 11.
-    expect(dashboard).toHaveLength(11);
+    // Retiro del tablero anterior (2026-11-27, ítem 13): salen Resumen, Relaciones, Base de datos y Dimensiones. 11 → 7.
+    expect(dashboard).toHaveLength(7);
+    for (const vieja of ["resumen", "relaciones", "base_datos", "dimensiones"]) {
+      expect(nodoPorClave(`dashboard/dashboard/${vieja}`)).toBeNull();
+    }
     for (const p of ["preguntas", "filtros", "agrupaciones", "minimo", "territorio"]) {
       expect(nodoPorClave(`dashboard/datos/${p}`)?.direccion).toMatchObject({ seccion: "datos", pestana: p });
     }
@@ -209,7 +213,7 @@ describe("manifiesto de navegación", () => {
 
     // Y el recorrido del QA visual, que sólo pisa lo publicado, ahora las ve.
     const clavesQA = new Set(recorridoCompleto().map((nodo) => nodo.clave));
-    expect(clavesQA.has("dashboard/dashboard/relaciones")).toBe(true);
+    expect(clavesQA.has("dashboard/datos/filtros")).toBe(true);
     expect(clavesQA.has("procesamiento/validacion/cierre")).toBe(true);
     // ADR 0142, rebanada V2 de P6: las claves viejas de Validación solo se leen como alias.
     for (const vieja of ["instrumento", "reglas_custom", "limpieza"]) {
@@ -273,10 +277,10 @@ describe("manifiesto de navegación", () => {
     expect(nodoPorClaveOModoPorDefecto("hojas-ruta/inventada")).toBeNull();
   });
 
-  it("la clave que describe el puente en una vista lleva de vuelta a esa vista (dashboard/dashboard/base-datos)", () => {
+  it("la clave que describe el puente en una vista lleva de vuelta a esa vista", () => {
     // El parser normaliza `?pestana=base_datos` a `base-datos`: `describir()` devolvía esa clave e `ir()` no la
-    // encontraba porque el manifiesto la guarda con guion bajo. Se recorre todo el manifiesto publicado.
-    expect(nodoPorClaveOModoPorDefecto("dashboard/dashboard/base-datos")?.clave).toBe("dashboard/dashboard/base_datos");
+    // encontraba porque el manifiesto la guardaba con guion bajo (la pestaña Base de datos del tablero anterior,
+    // retirada el 2026-11-27). Se recorre todo el manifiesto publicado.
     const sinVuelta = MANIFIESTO_NAVEGACION
       .filter((nodo) => nodo.direccionPublicada)
       .filter((nodo) => {

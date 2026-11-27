@@ -282,6 +282,7 @@
         "numero": true,
         "margen": "normal"
       },
+      "publicar": true,
       "graficos": [
         {
           "id": "g_trabajo",

@@ -7,9 +7,13 @@
 
 import type { Recorrido, Tablero } from "../modelo/tipos";
 
-/** Los recorridos que se ofrecen al lector: los que tienen al menos una escena. */
+/**
+ * Los recorridos que se ofrecen al lector: los que viajan con el tablero publicado (`publicar`) y tienen al menos
+ * una escena. En el tablero publicado todos viajan (el paquete no lleva los demás); en la Vista previa de la app,
+ * los que no se publican no aparecen, igual que no aparecerán al publicar. En Recorridos siguen todos.
+ */
 export function recorridosConEscenas(tablero: Pick<Tablero, "recorridos">): Recorrido[] {
-  return tablero.recorridos.filter((r) => r.pasos.length > 0);
+  return tablero.recorridos.filter((r) => r.publicar && r.pasos.length > 0);
 }
 
 /** "1 escena", "26 escenas". */

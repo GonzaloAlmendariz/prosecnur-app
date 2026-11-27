@@ -169,12 +169,23 @@ TABLERO_PAQUETE_CLAVES <- c(
 .TABLERO_PAQUETE_CONTENEDORES_DE_CLAVES <- c(paletas = 3L, rotulos = 2L, formas = 1L, agrupaciones = 2L,
                                              escalas = 1L, territorio = 1L, origen = 1L)
 
+# Los recorridos que viajan con el tablero publicado: los que tienen `publicar` (ítem 14 del checklist de
+# 2026-11-26). Los demás, con sus escenas y sus gráficos propios, no entran al paquete ni a su resumen, y
+# siguen en la app para presentarlos. Se aplica antes de calcular nada, así que ni sus archivos de datos ni
+# la revisión de sus escenas cuentan para publicar.
+.tablero_documento_a_publicar <- function(documento) {
+  documento$recorridos <- Filter(function(r) !isFALSE(r$publicar), documento$recorridos %||% list())
+  documento
+}
+
 # Lo que el documento guarda y no viaja al paquete publicado: la nota del
 # expositor de cada escena (material interno del analista; el texto de una
-# anotación sí se ve) y la lista de preguntas excluidas.
+# anotación sí se ve), la lista de preguntas excluidas y la marca `publicar`
+# de cada recorrido (todos los que viajan la tienen).
 .tablero_paquete_documento_publico <- function(documento) {
   documento["excluidas"] <- NULL
   documento$recorridos <- lapply(documento$recorridos, function(r) {
+    r["publicar"] <- NULL
     r$pasos <- lapply(r$pasos, function(p) { p["nota"] <- NULL; p })
     r
   })
@@ -951,7 +962,7 @@ TABLERO_PAQUETE_CLAVES_PROHIBIDAS <- c(
 #' @keywords internal
 .tablero_paquete_armar <- function(sid, destino, progreso = NULL) {
   avanzar <- if (is.function(progreso)) progreso else function(...) invisible(NULL)
-  documento <- .tablero_leer(session_get(sid))
+  documento <- .tablero_documento_a_publicar(.tablero_leer(session_get(sid)))
   if (!length(documento$paginas)) {
     .tablero_paquete_error(409, "E_TABLERO_PAQUETE_VACIO", "El tablero no tiene páginas: no hay nada que publicar.")
   }

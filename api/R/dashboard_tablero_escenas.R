@@ -55,7 +55,7 @@ TABLERO_PAGINA_RESERVADA <- "_recorridos"
 # Clases de escena que muestran la ficha técnica del estudio.
 TABLERO_CLASES_CON_FICHA <- c("cierre", "metodologia")
 
-TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "graficos", "pasos")
+TABLERO_CLAVES_RECORRIDO <- c("id", "nombre", "estilo", "patron", "publicar", "graficos", "pasos")
 .TABLERO_CLAVES_ESCENA <- c("id", "clase", "encuadre", "composicion", "division", "titular", "apoyo", "puntos",
                             "alinear", "lectura", "elementos", "estado", "movimiento", "saltar_sin_cifra", "nota")
 .TABLERO_CLAVES_ENCUADRE <- c("pagina", "bloques", "principal")

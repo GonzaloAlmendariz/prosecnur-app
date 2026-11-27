@@ -89,13 +89,12 @@ const EXPECTED_PRIMARY_NAVIGATION: Record<
       { id: "graficos", label: "Gráficos", to: "/graficos", layoutPolicy: "viewport" },
     ],
   },
-  // ADR 0151, etapa E1 (2026-11-20): el módulo sigue aterrizando en el Dashboard actual, que se rotula
-  // "Tablero anterior" (decisión C1), y suma las cuatro secciones del tablero nuevo.
+  // ADR 0151: las cuatro secciones del tablero nuevo. El "Tablero anterior" salió de la navegación el
+  // 2026-11-27 (ítem 13); sus direcciones aterrizan en Diseño o Datos (`tablero/navegacion/aterrizaje.ts`).
   dashboard: {
-    landingKind: "section",
+    landingKind: "entrypoint",
     to: "/tablero",
     sections: [
-      { id: "dashboard", label: "Tablero anterior", to: "/tablero", layoutPolicy: "viewport" },
       { id: "datos", label: "Datos", to: "/tablero?seccion=datos", layoutPolicy: "viewport" },
       { id: "diseno", label: "Diseño", to: "/tablero?seccion=diseno", layoutPolicy: "viewport" },
       { id: "recorridos", label: "Recorridos", to: "/tablero?seccion=recorridos", layoutPolicy: "viewport" },
@@ -150,8 +149,9 @@ describe("manifiesto primario de navegación", () => {
         expect(module.to).toBe("/procesamiento");
         expect(module.sections.some((section) => section.to === module.to)).toBe(false);
       } else {
-        expect(module.slug).toBe("hojas-ruta");
-        expect(module.to).toBe("/hojas-ruta");
+        // Entrada que resuelve su sección al abrir: Hojas de ruta por el modo, Dashboard por el documento
+        // (Diseño si el tablero tiene bloques, Datos si no).
+        expect(["hojas-ruta", "dashboard"]).toContain(module.slug);
       }
 
       for (const section of module.sections) {
@@ -470,9 +470,7 @@ describe("manifiesto primario de navegación", () => {
         pestanas,
       );
     }
-    expect(dashboard?.sections.find((item) => item.id === "dashboard")?.tabs).toBe(
-      DASHBOARD_PESTANAS,
-    );
+    expect(dashboard?.sections.find((item) => item.id === "dashboard")).toBeUndefined();
     // Diseño y Recorridos resuelven sus pestañas contra el documento (ADR 0151 §9): ningún catálogo.
     for (const id of ["diseno", "recorridos"]) {
       const seccion = dashboard?.sections.find((item) => item.id === id);

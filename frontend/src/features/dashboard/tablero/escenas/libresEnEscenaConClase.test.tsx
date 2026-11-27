@@ -62,7 +62,7 @@ describe("elementos libres de una escena con clase", () => {
   for (const clase of ["portada", "separador", "cierre", "metodologia", "texto"] as const) {
     it(`la escena de ${clase} dibuja su imagen con caja y su forma`, () => {
       const escena = escenaDeClase(clase);
-      const recorrido: Recorrido = { id: "r1", nombre: "Recorrido", estilo: "editorial", patron: { logo: "ninguno", estudio: true, fecha: false, numero: true, margen: "normal" }, graficos: [], pasos: [] };
+      const recorrido: Recorrido = { id: "r1", nombre: "Recorrido", estilo: "editorial", patron: { logo: "ninguno", estudio: true, fecha: false, numero: true, margen: "normal" }, publicar: true, graficos: [], pasos: [] };
       const paso = pasoDeEscena(escena, indiceDeEscenas(t.paginas, [recorrido]));
       act(() =>
         root.render(
@@ -83,7 +83,7 @@ describe("elementos libres de una escena con clase", () => {
     const base = escenaDeClase("imagen");
     const otra = { id: "img-otra", tipo: "imagen" as const, imagen: IMAGEN, alt: "Otra", caja: { x: 0.1, y: 0.1, ancho: 0.2, alto: 0.2 } };
     const escena: Escena = { ...base, elementos: [...base.elementos, otra] };
-    const recorrido: Recorrido = { id: "r1", nombre: "Recorrido", estilo: "editorial", patron: { logo: "ninguno", estudio: true, fecha: false, numero: true, margen: "normal" }, graficos: [], pasos: [] };
+    const recorrido: Recorrido = { id: "r1", nombre: "Recorrido", estilo: "editorial", patron: { logo: "ninguno", estudio: true, fecha: false, numero: true, margen: "normal" }, publicar: true, graficos: [], pasos: [] };
     const paso = pasoDeEscena(escena, indiceDeEscenas(t.paginas, [recorrido]));
     act(() => root.render(<Lamina tablero={t} recorrido={recorrido} paso={paso} indice={0} cargas={CARGAS} estudio={{ casos: 1283, ambito: null, periodo: null }} modo="presentar" movimientoReducido imagenes={{ [IMAGEN]: SRC }} />));
     expect(host.querySelector('img[data-elemento="img-libre"]')).toBeNull();
@@ -92,7 +92,7 @@ describe("elementos libres de una escena con clase", () => {
 
   it("una imagen libre sin su archivo en el paquete no se dibuja rota", () => {
     const escena = escenaDeClase("cierre");
-    const recorrido: Recorrido = { id: "r1", nombre: "Recorrido", estilo: "editorial", patron: { logo: "ninguno", estudio: true, fecha: false, numero: true, margen: "normal" }, graficos: [], pasos: [] };
+    const recorrido: Recorrido = { id: "r1", nombre: "Recorrido", estilo: "editorial", patron: { logo: "ninguno", estudio: true, fecha: false, numero: true, margen: "normal" }, publicar: true, graficos: [], pasos: [] };
     const paso = pasoDeEscena(escena, indiceDeEscenas(t.paginas, [recorrido]));
     act(() => root.render(<Lamina tablero={t} recorrido={recorrido} paso={paso} indice={0} cargas={CARGAS} estudio={{ casos: 1283, ambito: null, periodo: null }} modo="presentar" movimientoReducido imagenes={{}} />));
     expect(host.querySelector('img[data-elemento="img-libre"]')).toBeNull();
