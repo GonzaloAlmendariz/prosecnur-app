@@ -11,7 +11,8 @@
 import { create } from "zustand";
 
 import { dibujoPorCapacidad } from "../../bloques/capacidadDelBloque";
-import { veredicto, veredictoDeResumen, veredictoDeTamano } from "../../modelo/capacidadDeTipos";
+import { tamanoMinimoDelBloque, veredicto, veredictoDeResumen, veredictoDeTamano } from "../../modelo/capacidadDeTipos";
+import { esTituloDeSeccion } from "../../modelo/estiloDeBloque";
 import { resumenDe } from "../../modelo/catalogo";
 import type { CargaDeBloque } from "../../modelo/contratoVista";
 import type { Bloque, TipoBloque } from "../../modelo/tipos";
@@ -91,6 +92,8 @@ export function limiteGuardado(bloque: Bloque, carga: CargaDeBloque): LimiteGuar
   // subtítulo: no se le pide más espacio a la dona ni se ofrece pasar a lo que ya se ve. El tamaño se mide con el tipo
   // que se dibuja (QA de la metamorfosis, D2b).
   const tipo = dibujoPorCapacidad({ bloque, carga })?.tipo ?? bloque.tipo;
+  // Un título de sección cabe en una fila (`tamanoMinimoDelBloque`); el mínimo del texto le pedía dos.
+  if (esTituloDeSeccion(bloque) && celda.alto >= tamanoMinimoDelBloque(bloque).alto && celda.ancho >= tamanoMinimoDelBloque(bloque).ancho) return null;
   const porTamano = veredictoDeTamano(tipo, celda);
   if (porTamano.cabe) return null;
   const otra = porTamano.alternativa;
