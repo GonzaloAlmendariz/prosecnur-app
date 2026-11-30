@@ -28,15 +28,16 @@ source("setup-load-all.R")
   parr <- officer::docx_summary(officer::read_docx(f))
   doc <- xml2::read_xml(unz(f, "word/document.xml")); est <- xml2::read_xml(unz(f, "word/styles.xml"))
   rels <- xml2::read_xml(unz(f, "word/_rels/document.xml.rels")); xml2::xml_ns_strip(rels)
-  cab <- lapply(xml2::xml_find_all(doc, "//w:sectPr", .wf_ns), function(sp) {
-    ref <- xml2::xml_find_first(sp, "w:headerReference[@w:type='default']", .wf_ns)
+  cab_de <- function(tipo) lapply(xml2::xml_find_all(doc, "//w:sectPr", .wf_ns), function(sp) {
+    ref <- xml2::xml_find_first(sp, sprintf("w:headerReference[@w:type='%s']", tipo), .wf_ns)
     if (inherits(ref, "xml_missing")) return(list(texto = "", imagenes = 0L))
     destino <- xml2::xml_attr(xml2::xml_find_first(rels, sprintf("//Relationship[@Id='%s']", xml2::xml_attr(ref, "r:id", ns = .wf_ns))), "Target")
     h <- xml2::read_xml(unz(f, file.path("word", destino)))
     list(texto = trimws(paste(xml2::xml_text(xml2::xml_find_all(h, "//w:t", .wf_ns)), collapse = " ")),
          imagenes = length(xml2::xml_find_all(h, "//*[local-name()='blip']")))
   })
-  list(res = res, parr = parr, doc = doc, est = est, cab = cab,
+  cab <- cab_de("default"); primera <- cab_de("first")
+  list(res = res, parr = parr, doc = doc, est = est, cab = cab, primera = primera,
        xml = paste(readLines(unz(f, "word/document.xml"), warn = FALSE, encoding = "UTF-8"), collapse = ""))
 }
 
@@ -70,12 +71,15 @@ test_that("por defecto el Word sale en el formato original: capítulos numerados
   expect_true(all(tipos == "nextPage"))
 })
 
-test_that("en el formato original el encabezado de todas las secciones son los dos logos, sin texto", {
+# Ronda 2 de revisión del informe CCSS 2026 (27-11): los dos logos solo van en la carátula; desde la página 2, solo el de
+# Pulso PUCP, a la derecha.
+test_that("en el formato original la carátula lleva los dos logos y las demás páginas solo el de Pulso PUCP, sin texto", {
   skip_if_not_installed("officer"); skip_if_not_installed("flextable")
   o <- .wf_doc()
   con_cab <- o$cab[-length(o$cab)]                                               # la última sección es la contraportada
   expect_gte(length(con_cab), 5L)                                                # portada, índices y tres capítulos
-  expect_identical(vapply(con_cab, `[[`, 1L, "imagenes"), rep(2L, length(con_cab)))
+  expect_identical(vapply(con_cab, `[[`, 1L, "imagenes"), rep(1L, length(con_cab)))
+  expect_identical(o$primera[[1]]$imagenes, 2L)                                  # la carátula: primera página de la portada
   expect_identical(vapply(con_cab, `[[`, "", "texto"), rep("", length(con_cab)))
   expect_identical(o$cab[[length(o$cab)]]$imagenes, 0L)
 })

@@ -195,6 +195,19 @@
   officer::block_list(ft)
 }
 
+#' Logo de PULSO PUCP solo, a la derecha, para el encabezado del formato original desde la página 2
+#'
+#' Los dos logos van solo en la carátula (`.word_logos()`); las demás páginas llevan el de PULSO PUCP, el mismo de la
+#' carátula (ronda 2 de revisión del informe CCSS 2026, 27-11).
+#' @param logos Rutas de los logos propios del cliente; se usa `portada_derecha` si viene.
+#' @param aire Puntos de espacio bajo el logo (`.WORD_ORIGINAL_AIRE_LOGOS`).
+#' @keywords internal
+.word_logo_cabecera <- function(h = 0.5, logos = list(), aire = 0) {
+  logo <- .word_logo_o_recetario(logos$portada_derecha, "pulso_relleno")
+  officer::block_list(officer::fpar(officer::external_img(logo, width = h * .word_png_aspecto(logo), height = h),
+                                    fp_p = officer::fp_par(text.align = "right", padding = 0, padding.bottom = aire)))
+}
+
 #' Contraportada del informe (`contraportada()`, página 81): el logo de PULSO PUCP de 1 in al centro y el contacto debajo
 #' en una línea de 8.5 pt. El contacto es el mismo de la lámina de cierre del PPT (`.lam_cierre_contacto`): el plan puede
 #' reemplazar cada dato y uno vacío se omite. La sección anterior cierra con su salto de página.

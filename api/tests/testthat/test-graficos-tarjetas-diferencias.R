@@ -270,11 +270,33 @@ test_that("el Word dibuja las tarjetas en una imagen bajo la figura, del ancho d
   dims <- dim(png::readPNG(as.character(png)))
   expect_equal(dims[2] / dims[1], 6.27 / attr(png, "alto"), tolerance = 0.02)
   expect_null(.word_tarjetas_png(list(tarjetas = list())))
-  # La escala no se compacta; las barras sí.
-  expect_equal(.word_tarjetas_alto_total(4, list(tarjetas = list(1), tipo = "bateria")), 4)
-  expect_lt(.word_tarjetas_alto_total(4, list(tarjetas = list(1), tipo = "multiple")), 4)
-  # Compacta, nunca agranda: una franja Sí/No de 0,6 in conserva su alto (antes subía al piso de 1,4 in).
-  expect_equal(.word_tarjetas_alto_total(0.6, list(tarjetas = list(1), tipo = "dicotomica")), 0.6)
+})
+
+# Ronda 2 de revisión del informe CCSS 2026 (27-11): el gráfico con recuadro salía al 62 % de su alto y sus barras más
+# delgadas que las del gráfico vecino sin recuadro (Gráficos 25 y 26). El recuadro va debajo y no achica el gráfico.
+test_that("en el Word, un gráfico con recuadro de diferencias tiene el mismo alto que el mismo gráfico sin recuadro", {
+  skip_if_not_installed("officer"); skip_if_not_installed("flextable")
+  d <- data.frame(categoria = c("A", "B", "C", "D"), N = c(45, 30, 15, 10), pct = c(.45, .30, .15, .10), stringsAsFactors = FALSE)
+  p <- suppressWarnings(graficar_barras_agrupadas(data = d, var_categoria = "categoria", var_n = "N", cols_porcentaje = "pct",
+                                                  etiquetas_series = c(pct = "Total")))
+  pt <- p
+  attr(pt, "pulso_tarjetas") <- list(tarjetas = list(.tj_tarjeta()), tipo = "multiple",
+                                     opcion = .tarjetas_opcion(list(tarjetas_diferencias = TRUE)), rotulos_cruce = c(area = "Área"))
+  meta <- list(list(kind = "title_doc", title = "Prueba"),
+               list(kind = "section", title = "RESULTADOS", meta = list(word_heading_level = 1L)),
+               list(kind = "chart", title = "Sin recuadro", plot_word = p),
+               list(kind = "chart", title = "Con recuadro", plot_word = pt))
+  f <- tempfile(fileext = ".docx"); on.exit(unlink(f), add = TRUE)
+  suppressMessages(.word_documento(meta, f, opciones = list()))
+  doc <- xml2::read_xml(unz(f, "word/document.xml"))
+  ns <- c(w = "http://schemas.openxmlformats.org/wordprocessingml/2006/main",
+          wp = "http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing")
+  alto <- function(titulo) {
+    cap <- xml2::xml_find_first(doc, sprintf("//w:p[contains(string(.), '%s')][not(.//wp:extent)]", titulo), ns)
+    expect_false(inherits(cap, "xml_missing"))
+    as.numeric(xml2::xml_attr(xml2::xml_find_first(cap, "following-sibling::w:p[.//wp:extent][1]//wp:extent", ns), "cy"))
+  }
+  expect_equal(alto("Con recuadro"), alto("Sin recuadro"))
 })
 
 test_that("la lectura (PPT y Word) sale de la regla del estudio, en prosa y sin «frágil»", {

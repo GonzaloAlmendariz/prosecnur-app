@@ -90,14 +90,17 @@
   officer::body_add_par(doc, if (is.null(numero) || !nzchar(numero)) titulo else paste0(numero, ". ", titulo), style = "heading 3")
 }
 
-#' Cierra la sección en curso con el encabezado del formato original: los dos logos, sin texto, y el folio al pie
+#' Cierra la sección en curso con el encabezado del formato original: un logo, sin texto, y el folio al pie
 #'
-#' @param logos Bloque de `.word_logos()`.
-#' @param portada Si la sección es la portada: lleva los logos y va sin folio.
+#' La carátula (primera página de la portada) lleva los dos logos; las demás páginas, solo el de PULSO PUCP (ronda 2 de
+#' revisión del informe CCSS 2026, 27-11).
+#' @param logos Bloque de `.word_logos()` (los dos logos de la carátula).
+#' @param portada Si la sección es la portada: su primera página lleva los dos logos y va sin folio.
+#' @param cabecera Bloque del encabezado de las demás páginas (`.word_logo_cabecera()`); sin él, `logos`.
 #' @keywords internal
-.word_cerrar_seccion_original <- function(doc, logos, portada = FALSE) {
+.word_cerrar_seccion_original <- function(doc, logos, portada = FALSE, cabecera = NULL) {
   officer::body_end_block_section(doc, officer::block_section(.word_props_pagina(
-    logos, .word_pie(), header_first = if (isTRUE(portada)) logos, footer_first = if (isTRUE(portada)) .word_vacio())))
+    cabecera %||% logos, .word_pie(), header_first = if (isTRUE(portada)) logos, footer_first = if (isTRUE(portada)) .word_vacio())))
 }
 
 #' ¿El título es el del capítulo de metodología? ("Metodología", "Diseño metodológico", "Aspectos metodológicos")

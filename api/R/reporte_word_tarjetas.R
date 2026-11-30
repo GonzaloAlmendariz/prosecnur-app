@@ -108,20 +108,6 @@
   structure(archivo, ancho = ancho, alto = alto_pag)
 }
 
-#' Alto del gráfico del total cuando lleva tarjetas: más compacto, para que total y tarjetas quepan en una página
-#'
-#' La maqueta A4 (versión 6) pone el total con filas de 0.15 in y las tarjetas debajo; el caso más cargado de CCSS
-#' (múltiple de diez opciones con seis tarjetas, más el párrafo) cabe en una página. Sin tarjetas el alto no cambia.
-#' @keywords internal
-.word_tarjetas_alto_total <- function(alto, tarjetas) {
-  if (is.null(alto) || !is.finite(alto) || !length(tarjetas$tarjetas)) return(alto)
-  # La escala no se compacta: sus cifras chicas van sobre la barra y se encimarían (CCSS, batería de pobreza).
-  if (isTRUE(tarjetas$tipo %in% c("bateria", "entre_publicos"))) return(alto)   # ni el contraste de públicos (ADR 0138)
-  # Compacta, nunca agranda: una franja Sí/No de 0,6 in subía al piso de 1,4 in y su barra salía al triple de su grosor
-  # (CCSS v7.20, experiencia laboral vinculada con la carrera).
-  min(alto, max(1.4, alto * 0.62))
-}
-
 #' Agrega las tarjetas bajo la imagen del total (dentro de la figura, antes de la base)
 #' @keywords internal
 .word_tarjetas_en_figura <- function(doc, tarjetas, ancho = .std_word("pagina", "ancho_util")) {

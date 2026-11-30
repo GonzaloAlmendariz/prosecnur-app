@@ -57,7 +57,7 @@ Cada diferencia de un grupo **frente al resto** se prueba con la misma evaluaci�
 - **Word.** Las tarjetas van bajo la imagen del total, dentro de la misma figura (`reporte_word_tarjetas.R`):
   - es la misma tarjeta, dibujada con `grid` a 0.8;
   - una tarjeta ocupa todo el ancho y dos van a la mitad; con número impar, la principal va sola;
-  - el total de barras se compacta para que total y tarjetas quepan en una página.
+  - el gráfico del total conserva su alto: las tarjetas van debajo y no lo achican (enmienda del 2026-11-30, abajo).
 - **Lectura.** Se explica una sola vez (`graficos_tarjetas_lectura.R`):
   - en el PPT, la lámina del plan titulada «Cómo leer las diferencias entre grupos» pasa a la composición nativa aprobada, con una tarjeta real del informe ampliada;
   - en el Word, el capítulo «Cómo leer este informe» suma «Pautas para la lectura del informe» en prosa.
@@ -134,6 +134,15 @@ media 1 sobre las respuestas válidas con peso positivo de toda la comparación,
 (`.sig_contrastes`, `unidad_pesos`). Es un cambio de comportamiento: en estudios ponderados cuyos pesos no promedian 1,
 una tarjeta puede aparecer o desaparecer. Sin pesos nada cambia, y Rao-Scott tampoco. Detalle y cifras en la sección
 «Cambio de comportamiento» del ADR 0138.
+
+## Enmienda del 2026-11-30: el gráfico con tarjetas no se achica en el Word
+
+En la ronda 2 de revisión del informe CCSS 2026 (27-11), la revisora observó que el Gráfico 26 (nivel educativo del padre, con
+tarjeta) tenía "otro formato" que el 25 (de la madre, sin tarjeta). El Word achicaba al 62 % el alto de todo gráfico de barras
+con tarjetas (`.word_tarjetas_alto_total`), para que total y tarjetas cupieran en una página, y sus barras salían más
+delgadas que las del gráfico vecino. Gonzalo pidió que el motor no lo repita: el gráfico conserva el grosor de barra común
+(`.word_fijar_alto_por_grosor`) y las tarjetas van debajo, aunque la figura pase a la página siguiente. Se retiró
+`.word_tarjetas_alto_total`. El PPT no cambia.
 
 ## Consecuencias
 

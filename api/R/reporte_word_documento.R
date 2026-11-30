@@ -119,9 +119,9 @@
   original <- identical(.word_formato(op$formato), "original")   # reporte_word_formato.R
   doc <- .word_documento_nuevo(if (original) "original" else "moderno")
   logos_cab <- .word_logos(logos = op$logos %||% list(), aire = if (original) .WORD_ORIGINAL_AIRE_LOGOS else 0)
-  # Cierre de sección: en el formato original todas llevan los logos y ningún texto; en el moderno, el título y el capítulo.
+  # Cierre de sección: en el original, los dos logos en la carátula y el de PULSO PUCP en las demás, sin texto; en el moderno, el título y el capítulo.
   cerrar_seccion <- function(doc, capitulo, portada = FALSE) {
-    if (original) .word_cerrar_seccion_original(doc, logos_cab, portada = portada)
+    if (original) .word_cerrar_seccion_original(doc, logos_cab, portada = portada, cabecera = .word_logo_cabecera(logos = op$logos %||% list(), aire = .WORD_ORIGINAL_AIRE_LOGOS))
     else .word_cerrar_capitulo(doc, capitulo, titulo_corto, primera = if (portada) logos_cab)
   }
   abrir_capitulo <- function(doc, n, titulo, intro = "") {
@@ -253,7 +253,6 @@
     options(prosecnur.word_rotulo_comun = comun_de[[i]], prosecnur.word_figura_en_curso = sprintf("Gráfico %d «%s»", figura, .word_txt1(e$title)))   # avisos del dibujo (R3)
     g <- tryCatch(.word_grafico(p), error = function(err) { avisar("El gráfico «", e$title %||% i, "» no se pudo dibujar: ", conditionMessage(err)); NULL })
     if (is.null(g)) next
-    if (!is.null(.tarjetas_de_figura(p))) attr(g, "alto") <- .word_tarjetas_alto_total(attr(g, "alto"), .tarjetas_de_figura(p))   # ADR 0129
     ancho <- attr(g, "ancho") %||% .std_word("pagina", "ancho_util")
     png <- .word_png(g, attr(g, "alto"), ancho = ancho)
     doc <- .word_figura(doc, figura, .word_oracion(e$title), png, alto = attr(g, "alto"), ancho = ancho, base = base_de(e),

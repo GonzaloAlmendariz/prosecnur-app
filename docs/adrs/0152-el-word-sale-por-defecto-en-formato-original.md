@@ -24,7 +24,7 @@ anterior quede como opción con el nombre "Moderno".
 
 1. `documento_word.formato` admite `"original"` (por defecto) y `"moderno"`. Un valor distinto responde 400
    `E_BAD_DOCUMENTO_WORD`. El formato es un default y no se guarda en el `.pulso` salvo que se cambie (ADR 0094).
-2. **Original**: encabezado con los dos logos y sin texto; capítulos "N. Título" en Arial 12 negrita 002060, cada
+2. **Original**: encabezado sin texto, con los dos logos en la carátula y solo el de Pulso PUCP, a la derecha, desde la página 2; capítulos "N. Título" en Arial 12 negrita 002060, cada
    uno en página nueva sin página de blanco; subtítulos "N.N." y "N.N.N." en 11 pt; índice en 11 pt con
    interlineado amplio; las pautas de lectura como último apartado de la Metodología, titulado "Pautas para la
    lectura del informe".
@@ -47,3 +47,10 @@ anterior quede como opción con el nombre "Moderno".
 - El índice de gráficos en Original usa sangría francesa estándar: una columna fija para "Gráfico N° 10:" desplaza
   el número de página cuando Word llena el campo.
 - LibreOffice no llena los campos de índice; la verificación del índice exige abrir el Word en Word.
+
+## Enmienda del 2026-11-30: un logo desde la página 2
+
+En la ronda 2 de revisión del informe CCSS 2026 (27-11), la revisora indicó que los dos logos solo van en la carátula y que
+las demás páginas llevan solo el de Pulso PUCP, a un lado, como en los informes de Pulso. El motor arma ese encabezado con
+`.word_logo_cabecera()` (`reporte_word_portada.R`), que usa el logo de la derecha de la carátula (el del cliente si lo
+declaró). Test: `test-reporte-word-formato.R`.
