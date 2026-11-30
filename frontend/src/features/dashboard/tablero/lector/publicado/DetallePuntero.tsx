@@ -89,7 +89,9 @@ export function contenidoDelDetalle(
   const r = opciones.resultado;
   const titulo = celda.etiqueta || "Sin rótulo";
   const filas: [string, string][] = [];
-  if (campos.base && r.base !== null) filas.push(["Base", formatoCasos(r.base)]);
+  // La base es la de la celda: en un cruce, la del grupo (Mujer, 216), no la del resultado entero (400).
+  const base = celda.denominador ?? r.base;
+  if (campos.base && base !== null) filas.push(["Base", formatoCasos(base)]);
   if (celda.estado === "base_insuficiente" && celda.n !== null) {
     return { titulo, cifra: null, casos: formatoCasos(celda.n), filas, oculta: null, nota: notaDeConteo(opciones.minimo) };
   }

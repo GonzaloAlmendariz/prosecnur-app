@@ -60,6 +60,10 @@ function Tramos({ parte, opciones, segmento, nombre, contexto, ia, cifras }: { p
           claro: tono.claro,
           estilo: tono.estilo,
           titulo: v > 0 ? `${nombre}, ${o.etiqueta}: ${formatoPorcentaje(v)}` : null,
+          // El detalle del puntero del tablero (no el recuadro del navegador) y el resaltado de la respuesta en su pregunta.
+          marca: c && parte
+            ? ia.marca({ celda: { ...c, etiqueta: `${nombre}, ${o.etiqueta}` }, resultado: parte.resultado, categoria: ia.puedeResaltar && o.codigo !== null ? { variable: parte.clave, codigo: o.codigo } : null }, false)
+            : undefined,
           atenuado: atenuada(ia.resaltado, parte?.clave ?? null, o.codigo),
         };
       })}

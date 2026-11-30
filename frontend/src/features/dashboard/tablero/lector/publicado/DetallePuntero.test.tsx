@@ -48,6 +48,12 @@ describe("detalle del puntero", () => {
     expect(contenidoDelDetalle(celda(), DETALLE_DE_PARTIDA, { resultado: resultado({ corte: [] }), conFiltro: false, minimo, mostrarCasos: true }).filas).toEqual([["Base", "301 casos"]]);
   });
 
+  it("en un cruce la base es la del grupo de la celda, no la del resultado entero", () => {
+    const mujer = celda({ segmento_codigo: "1", segmento_etiqueta: "Mujer", denominador: 216 });
+    const c = contenidoDelDetalle(mujer, DETALLE_DE_PARTIDA, { resultado: resultado({ corte: [], base: 400 }), conFiltro: false, minimo, mostrarCasos: true });
+    expect(c.filas).toEqual([["Base", "216 casos"]]);
+  });
+
   it("sin mostrar_casos el detalle no da casos por opción", () => {
     const c = contenidoDelDetalle(celda(), DETALLE_DE_PARTIDA, { resultado: resultado(), conFiltro: true, minimo, mostrarCasos: false });
     expect(c.cifra).toBe(formatoPorcentaje(0.239));
@@ -72,7 +78,7 @@ describe("detalle del puntero", () => {
 
   it("con base insuficiente muestra los casos, sin porcentaje", () => {
     const r = resultado({ base: 18 });
-    const c = contenidoDelDetalle(celda({ estado: "base_insuficiente", valor: null, n: 7 }), DETALLE_DE_PARTIDA, { resultado: r, conFiltro: true, minimo, mostrarCasos: true });
+    const c = contenidoDelDetalle(celda({ estado: "base_insuficiente", valor: null, n: 7, denominador: 18 }), DETALLE_DE_PARTIDA, { resultado: r, conFiltro: true, minimo, mostrarCasos: true });
     expect(c.cifra).toBeNull();
     expect(c.casos).toBe("7 casos");
     expect(c.nota).toBe(notaDeConteo(minimo));
