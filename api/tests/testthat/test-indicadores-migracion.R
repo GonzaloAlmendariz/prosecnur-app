@@ -186,3 +186,26 @@ test_that("lo migrado viaja en el .pulso y reabrir da las mismas cifras", {
   despues <- .mig_cifras(sid2, "estudiantes")
   for (id in names(antes)) expect_equal(despues[[id]]$nueva, antes[[id]]$nueva, tolerance = 1e-9, info = id)
 })
+
+test_that("si el guardado del documento falla, la migración no deja calculadas escritas", {
+  sid <- .mig_recetario()
+  antes <- session_get(sid)$estudio$bases$estudiantes$variables_calculadas
+  # Otra escritura se adelantó: la revisión que la migración leyó ya no es la vigente.
+  local_mocked_bindings(.indicadores_guardar = function(sid, documento, expected_revision) {
+    stop_api(409, "E_INDICADORES_REVISION", "Los indicadores cambiaron desde que los abriste.")
+  })
+  e <- tryCatch(indicadores_migrar(sid), api_error = function(e) e)
+  expect_identical(e$code, "E_INDICADORES_REVISION")
+  expect_identical(session_get(sid)$estudio$bases$estudiantes$variables_calculadas, antes)
+  expect_identical(.indicadores_leer(session_get(sid))$revision, 0L)
+})
+
+test_that("si escribir las calculadas falla, el documento ya guardado vuelve atrás", {
+  sid <- .mig_recetario()
+  antes <- session_get(sid)
+  local_mocked_bindings(.base_variables_tras_mutar = function(sid, nombre) stop("fallo al reconstruir"))
+  expect_error(indicadores_migrar(sid), "fallo al reconstruir")
+  expect_identical(.indicadores_leer(session_get(sid))$revision, 0L)
+  expect_identical(session_get(sid)$estudio$bases$estudiantes$variables_calculadas,
+                   antes$estudio$bases$estudiantes$variables_calculadas)
+})

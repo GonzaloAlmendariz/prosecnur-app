@@ -306,12 +306,7 @@ indicadores_migrar <- function(sid) {
   for (b in names(nuevas_calcs)) {
     nuevas_calcs[[b]] <- indicadores_caso_validar_conjunto(nuevas_calcs[[b]], names(fuentes$data_sources[[b]] %||% list()))
   }
-  for (b in names(nuevas_calcs)) {
-    s <- session_get(sid)
-    s[["estudio"]]$bases[[b]]$variables_calculadas <- nuevas_calcs[[b]]
-    .session_env[[sid]] <- s
-    .base_variables_tras_mutar(sid, b)
-  }
-  guardado <- .indicadores_guardar(sid, doc, actual$revision)
+  # Documento y calculadas juntos: si el guardado falla, la sesión queda como estaba (indicadores_escritura.R).
+  guardado <- .indicadores_escribir(sid, doc, nuevas_calcs, actual$revision)
   list(migrado = TRUE, motivo = "", avisos = avisos, bases = resumen, documento = guardado)
 }

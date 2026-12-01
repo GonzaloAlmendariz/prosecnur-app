@@ -92,6 +92,14 @@ test_that("con sin_respuesta declarado cuentan las opciones declaradas, también
   .ic_invalido(cv, "dos opciones sustantivas")
 })
 
+test_that("un código sin respuesta declarado fuera de 80 a 99 no cuenta como posición", {
+  # Lista 1 a 5 más 7 "No sabe": el 7 es sin respuesta y la escala tiene 5 posiciones.
+  df <- data.frame(a = c("1", "3", "5", "7"), stringsAsFactors = FALSE)
+  cv <- list(nombre = "p", regla = "puntaje", cobertura = 1, preguntas = list(list(
+    variable = "a", opciones = list("1", "2", "3", "4", "5", "7"), sin_respuesta = list("7"))))
+  expect_identical(.ic_val(df, cv), c(0, 50, 100, NA))
+})
+
 # --- suma -----------------------------------------------------------------------------
 
 test_that("suma con pesos y cobertura; especiales de una pregunta con lista sin respuesta", {
@@ -140,6 +148,14 @@ test_that("nivel clasifica por tramos, el último cerrado arriba, y entra con su
   n <- indicadores_caso_validar(cv)
   expect_identical(base_variables_escala(n), list(list(codigo = "1", etiqueta = "Bajo"),
                                                   list(codigo = "2", etiqueta = "Alto")))
+})
+
+test_that("un tramo sin etiqueta se rotula con su rango; una etiqueta igual a un código se rechaza", {
+  tramos <- list(list(codigo = "1", desde = 0, hasta = 50), list(codigo = "2", desde = 50, hasta = 100))
+  n <- indicadores_caso_validar(list(nombre = "niv", regla = "nivel", fuente = "x", tramos = tramos))
+  expect_identical(vapply(base_variables_escala(n), `[[`, character(1), "etiqueta"), c("0 a 50", "50 a 100"))
+  tramos[[1]]$etiqueta <- "2"
+  .ic_invalido(list(nombre = "niv", regla = "nivel", fuente = "a", tramos = tramos), "es un código de tramo")
 })
 
 # --- indice ---------------------------------------------------------------------------
@@ -356,6 +372,8 @@ test_that("Codificación, la reconstrucción al abrir, Analítica y /codificacio
     for (k in cols) expect_identical(.codif_agrupar_codigo_chr(as.vector(fuente[[k]])),
                                      .codif_agrupar_codigo_chr(as.vector(ref[[k]])), info = k)
   }
+  # Con sus tramos rotulados por rango, el nivel llega como número a las cuatro lecturas.
+  for (fuente in list(d_codif, d_reabrir, d_analitica, capturada)) expect_true(is.numeric(fuente$ind_niv))
   # Cifras a mano sobre el ciclo de 5 de la fixture: (1,2) (2,1) (2,2) (99,99) (NA,NA).
   expect_identical(as.vector(ref$ind_punt)[1:5], c(0, 100, 50, NA, NA))
   expect_identical(as.vector(ref$ind_suma)[1:5], c(1, 1, 0, NA, NA))

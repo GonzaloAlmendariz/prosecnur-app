@@ -124,11 +124,20 @@
     desde <- .indicadores_caso_num1(t$desde, nombre, "desde")
     hasta <- .indicadores_caso_num1(t$hasta, nombre, "hasta")
     if (desde >= hasta) .indicadores_caso_invalido(nombre, sprintf("el tramo \"%s\" empieza donde termina o después.", codigo))
-    list(codigo = codigo, etiqueta = if (nzchar(etiqueta)) etiqueta else codigo, desde = desde, hasta = hasta)
+    # Sin etiqueta, el tramo se rotula con su rango: un rótulo igual al código haría que la
+    # lectura de la base (reporte_data, paso 1) lo trate como rótulo y deje la columna como texto.
+    rango <- paste(format(desde, trim = TRUE), "a", format(hasta, trim = TRUE))
+    list(codigo = codigo, etiqueta = if (nzchar(etiqueta)) etiqueta else rango, desde = desde, hasta = hasta)
   })
   cods <- vapply(tramos, `[[`, character(1), "codigo")
   if (anyDuplicated(cods)) {
     .indicadores_caso_invalido(nombre, sprintf("el código de tramo \"%s\" se repite.", cods[duplicated(cods)][[1]]))
+  }
+  etqs <- vapply(tramos, `[[`, character(1), "etiqueta")
+  if (any(etqs %in% cods)) {
+    .indicadores_caso_invalido(nombre, sprintf(
+      "la etiqueta del tramo \"%s\" es un código de tramo: ponle un nombre (por ejemplo, su rango).",
+      etqs[etqs %in% cods][[1]]), campo = "tramos")
   }
   desde <- vapply(tramos, `[[`, numeric(1), "desde")
   hasta <- vapply(tramos, `[[`, numeric(1), "hasta")

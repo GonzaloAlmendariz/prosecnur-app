@@ -181,7 +181,7 @@ indicadores_cobertura_leer <- function(x) {
   if (is.list(ind$dimension) && !length(ind$dimension)) ind$dimension <- NULL
   if (!is.null(ind$dimension)) ind$dimension <- .indicadores_id(ind$dimension, "indicadores.dimension", ctx)
   ind$cobertura <- .indicadores_cobertura(ind$cobertura, ctx)
-  ind
+  .indicadores_norm_campos(ind, ctx)   # indicadores_modelo_campos.R
 }
 
 .indicadores_norm_base <- function(contenido, base) {

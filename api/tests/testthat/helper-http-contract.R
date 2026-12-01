@@ -223,7 +223,7 @@ http_contract_server <- function() {
   h <- curl::new_handle(timeout = timeout)
   headers <- c(Accept = "application/json")
   if (!is.null(sid)) headers <- c(headers, "X-Pulso-Session" = sid)
-  if (method %in% c("POST", "DELETE")) {
+  if (method %in% c("POST", "DELETE", "PUT")) {
     json <- if (is.null(body)) {
       "{}"
     } else {
@@ -256,6 +256,10 @@ http_get <- function(srv, path, sid = NULL, timeout = 120) {
 
 http_post_json <- function(srv, path, body = NULL, sid = NULL, timeout = 120) {
   .http_contract_request(srv, path, "POST", body = body, sid = sid, timeout = timeout)
+}
+
+http_put_json <- function(srv, path, body = NULL, sid = NULL, timeout = 120) {
+  .http_contract_request(srv, path, "PUT", body = body, sid = sid, timeout = timeout)
 }
 
 http_delete_json <- function(srv, path, body = NULL, sid = NULL, timeout = 120) {

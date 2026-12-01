@@ -18,6 +18,9 @@ mount_base_variables <- function(pr) {
       }
       c(list(ok = TRUE), base_variables_declarar(session_header(req), body$base, declarar, quitar))
     })) |>
+    # ADR 0153 §3: esta creación se cierra en F2, junto con el cambio del frontend, cuando el
+    # creador de Analítica, Indicadores (PUT /api/indicadores, router_indicadores.R) esté en la
+    # app. Hasta entonces Carga sigue creando: es el único lugar de la UI que lo hace.
     plumber::pr_post("/api/carga/base-variables/calculada", wrap_endpoint(function(req, res, ...) {
       body <- .analitica_json_body(req)
       if (!is.null(body$mapa) && (!is.list(body$mapa) || is.null(names(body$mapa)))) {

@@ -94,7 +94,7 @@ indicadores_resumen_estado <- function(n) {
 .indicadores_resumen_preparar <- function(indicador, data, caso) {
   if (!is.list(indicador) || !length(indicador)) .indicadores_resumen_falla("Falta el indicador.")
   id <- .origen_externo_chr(indicador$id)
-  if (identical(.origen_externo_chr(indicador$nivel), "unidad")) {
+  if (identical(.origen_externo_chr(indicador[["nivel"]]), "unidad")) {
     .indicadores_resumen_falla(sprintf(
       "\"%s\" es un indicador de unidades: su resumen llega con la base de unidades y todavía no se calcula.", id),
       indicador = id, nivel = "unidad")

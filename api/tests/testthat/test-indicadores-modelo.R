@@ -79,9 +79,36 @@ test_that("la normalización es idempotente, fija la cobertura por defecto y sob
 test_that("los nueve tipos del ADR se aceptan", {
   tipos <- c("porcentaje", "neto", "promedio", "puntaje", "suma", "razon", "clasificacion", "compuesto", "formula")
   expect_identical(INDICADORES_TIPOS, tipos)
-  inds <- lapply(seq_along(tipos), function(i) .im_ind(paste0("i", i), tipos[[i]]))
+  # El neto pide sus códigos y la razón sus dos columnas (indicadores_modelo_campos.R).
+  extra <- list(neto = list(positivos = list("5"), negativos = list("1")),
+                razon = list(numerador = "n", denominador = "d"))
+  inds <- lapply(seq_along(tipos), function(i) do.call(.im_ind, c(list(paste0("i", i), tipos[[i]]), extra[[tipos[[i]]]])))
   doc <- .indicadores_normalizar(.im_doc(list(b = .im_base(inds))))
   expect_identical(vapply(doc$bases$b$indicadores, `[[`, character(1), "tipo"), tipos)
+})
+
+test_that("los campos de resumen y presentación se validan, cada uno con su causa", {
+  mal <- function(campos, patron) {
+    ind <- do.call(.im_ind, c(list("i1", campos$tipo %||% "puntaje"), campos[setdiff(names(campos), "tipo")]))
+    .im_espera_invalido(.im_doc(list(b = .im_base(list(ind)))), patron)
+  }
+  mal(list(columna = "1 mala"), "columna")
+  mal(list(resumen = "total"), "resumen")
+  mal(list(tipo = "porcentaje", codigos = list("1", " ")), "codigos")
+  mal(list(tipo = "neto", positivos = list("5")), "negativos")
+  mal(list(tipo = "clasificacion", niveles = list(list(codigo = "1"), list(codigo = "1"))), "se repite")
+  mal(list(tipo = "razon", numerador = "n", denominador = "d", razon = "mediana"), "razon")
+  mal(list(tipo = "razon", numerador = "n"), "denominador")
+  mal(list(tipo = "porcentaje", especiales = "a_veces"), "especiales")
+  mal(list(unidad = paste(rep("x", 30), collapse = "")), "unidad")
+  mal(list(decimales = 2.5), "decimales")
+  mal(list(lectura = list(tipo = "semaforo", modo = "bandas", cortes = list(80, 60))), "cortes")
+  mal(list(nivel = "unidad"), "unidades")
+  mal(list(tipo = "compuesto", combinar = "componentes"), "entre bases")
+  ok <- .indicadores_normalizar(.im_doc(list(b = .im_base(list(.im_ind("i1", "suma", resumen = "total", decimales = 1,
+    unidad = "soles", columna = "ind_i1", lectura = list(tipo = "meta", meta = 80, linea_base = 50)))))))
+  expect_identical(ok$bases$b$indicadores[[1]][c("resumen", "decimales", "unidad")],
+                   list(resumen = "total", decimales = 1L, unidad = "soles"))
 })
 
 # --- Validación: cada regla con un caso que la viola -----------------------------------
