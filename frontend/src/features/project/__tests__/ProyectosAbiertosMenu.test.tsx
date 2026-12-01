@@ -33,9 +33,9 @@ function abierto(id: string, estado: ProyectoAbierto["estado"], percent = 0): Pr
   };
 }
 
-function proyecto(): UseProjectReturn {
+function proyecto(estado: Record<string, unknown> = {}): UseProjectReturn {
   return {
-    status: { has_project: true, path: "/datos/a.pulso", name: "Proyecto A", dirty: false, last_saved_at: null },
+    status: { has_project: true, path: "/datos/a.pulso", name: "Proyecto A", dirty: false, last_saved_at: null, ...estado },
     busy: false,
   } as unknown as UseProjectReturn;
 }
@@ -74,10 +74,10 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-async function pintar(lista: ProyectoAbierto[], onOpenProjectViewer = vi.fn()) {
+async function pintar(lista: ProyectoAbierto[], onOpenProjectViewer = vi.fn(), estado: Record<string, unknown> = {}) {
   const api = apiFalsa(lista);
   await act(async () => {
-    root.render(<ProyectosAbiertosMenu api={api} project={proyecto()} onOpenProjectViewer={onOpenProjectViewer} />);
+    root.render(<ProyectosAbiertosMenu api={api} project={proyecto(estado)} onOpenProjectViewer={onOpenProjectViewer} />);
   });
   await act(async () => {
     await Promise.resolve();
@@ -106,6 +106,24 @@ describe("chip de proyectos", () => {
   test("sin preparación en curso dice cuántos más hay abiertos", async () => {
     await pintar([abierto("a", "listo"), abierto("b", "listo"), abierto("c", "espera")]);
     expect(host.querySelector(".proy-chip-otros")?.textContent).toBe("+2");
+  });
+
+  test("con cambios: chip ámbar, \"sin guardar\" y el motivo en el nombre accesible, como el indicador anterior", async () => {
+    await pintar([abierto("a", "listo")], vi.fn(), {
+      dirty: true,
+      dirty_reasons: [{ motivo: "monitoreo_config", veces: 1, primera: "2026-12-01T10:00:00Z", ultima: "2026-12-01T10:00:00Z" }],
+    });
+    expect(chip()?.className).toContain("is-dirty");
+    const estado = host.querySelector(".proy-chip-estado.is-dirty");
+    expect(estado?.textContent).toContain("sin guardar");
+    expect(estado?.getAttribute("aria-label")).toMatch(/^Cambios sin guardar: /);
+  });
+
+  test("guardado: chip verde y cuánto hace del último guardado", async () => {
+    await pintar([abierto("a", "listo")], vi.fn(), { dirty: false, last_saved_at: new Date(Date.now() - 5 * 60_000).toISOString() });
+    expect(chip()?.className).toContain("is-saved");
+    expect(host.querySelector(".proy-chip-estado.is-saved")?.textContent).not.toBe("");
+    expect(host.querySelector(".proy-chip-estado.is-dirty")).toBeNull();
   });
 
   test("solo, no agrega nada al nombre", async () => {

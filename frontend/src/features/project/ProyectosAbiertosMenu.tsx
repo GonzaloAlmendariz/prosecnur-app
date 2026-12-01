@@ -7,7 +7,7 @@
 
 import * as Popover from "@radix-ui/react-popover";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, ChevronDown, Circle, Clock, FolderOpen, LayoutGrid } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ChevronDown, Circle, Clock, FolderOpen, LayoutGrid } from "lucide-react";
 import { motivoGuardadoBloqueado, nombreVisibleDelProyecto } from "../../api/client";
 import { toast } from "../../components/toasterStore";
 import { IsotipoCarga } from "../../app/marca/IsotipoCarga";
@@ -17,6 +17,8 @@ import { MiniAvance } from "../../app/lobby/TarjetaProyectoAbierto";
 import { useProyectosAbiertos } from "../../app/lobby/useProyectosAbiertos";
 import { useAhora } from "../../app/WarmupReloj";
 import { AvisoProyectoListo } from "./AvisoProyectoListo";
+import { normalizarMotivosSinGuardar, textoChipSinGuardar } from "./modeloMotivosSinGuardar";
+import { projectRelTime } from "./ProjectLifecycleDialog";
 import type { ProyectoAbierto, ProyectosAbiertosApi } from "./types";
 import type { UseProjectReturn } from "./useProject";
 import "./proyectos-abiertos.css";
@@ -39,7 +41,8 @@ function Anillo({ porcentaje }: { porcentaje: number }) {
   );
 }
 
-function EstadoEnMenu({ proyecto, esEste, ahora }: { proyecto: ProyectoAbierto; esEste: boolean; ahora: number }) {
+function EstadoEnMenu({ proyecto, esEste, ahora, sinGuardar }: { proyecto: ProyectoAbierto; esEste: boolean; ahora: number; sinGuardar?: string }) {
+  if (esEste && sinGuardar) return <span className="proy-sub is-ambar" title={sinGuardar}>Este proyecto, con cambios sin guardar</span>;
   if (esEste) return <span className="proy-sub">Este proyecto</span>;
   if (proyecto.estado === "listo") return <span className="proy-sub is-verde">Listo</span>;
   if (proyecto.estado === "espera") return <span className="proy-sub">En espera</span>;
@@ -72,6 +75,9 @@ export function ProyectosAbiertosMenu({
   const { status } = project;
   const nombre = nombreVisibleDelProyecto(status) ?? lista.find((p) => p.id === actualId)?.nombre ?? "Proyecto";
   const bloqueo = motivoGuardadoBloqueado(status);
+  const refsPerdidas = project.refsPerdidas ?? [];
+  // Como el indicador de un solo proyecto: el motivo de "sin guardar" va en el tooltip y en el nombre accesible.
+  const textoSinGuardar = status.dirty ? textoChipSinGuardar(normalizarMotivosSinGuardar(status.dirty_reasons)) : undefined;
   const otros = lista.filter((p) => p.id !== actualId);
   const prepara = otros.find((p) => p.estado === "preparando") ?? null;
   const ahora = useAhora(Boolean(prepara) || otros.some((p) => p.estado === "abriendo"));
@@ -90,16 +96,30 @@ export function ProyectosAbiertosMenu({
         <Popover.Trigger asChild>
           <button
             type="button"
-            className="proy-chip"
+            className={`proy-chip ${status.dirty ? "is-dirty" : "is-saved"}`}
             title={status.path ? `Proyectos abiertos. Este: ${status.path}` : "Proyectos abiertos"}
             aria-label={`Proyectos abiertos. Este: ${nombre}`}
           >
             <IsotipoCarga detenido fondo="var(--pulso-primary)" className="proy-chip-iso" />
             <span className="proy-chip-nombre">{nombre}</span>
             {status.dirty ? (
-              <span className="proy-chip-estado is-dirty" title="Cambios sin guardar">
+              <span className="proy-chip-estado is-dirty" title={textoSinGuardar} aria-label={textoSinGuardar}>
                 <Circle size={7} fill="currentColor" aria-hidden="true" />
                 sin guardar
+              </span>
+            ) : status.last_saved_at ? (
+              <span className="proy-chip-estado is-saved" title="Sin cambios desde el último guardado">
+                <CheckCircle2 size={10} aria-hidden="true" />
+                {projectRelTime(status.last_saved_at)}
+              </span>
+            ) : null}
+            {refsPerdidas.length > 0 ? (
+              <span
+                className="proy-chip-estado is-dirty"
+                title={`El .pulso se guardó sin ${refsPerdidas.join(", ")}. El archivo ya no estaba en la sesión, así que al abrirlo en otra máquina esa pieza faltará. Vuelve a subirla y guarda otra vez.`}
+              >
+                <AlertTriangle size={10} aria-hidden="true" />
+                {refsPerdidas.length === 1 ? "falta 1 recurso" : `faltan ${refsPerdidas.length} recursos`}
               </span>
             ) : null}
             {bloqueo ? (
@@ -145,7 +165,7 @@ export function ProyectosAbiertosMenu({
                     {icono}
                     <span className="proy-fila-txt">
                       <b title={p.nombre}>{p.nombre}</b>
-                      <EstadoEnMenu proyecto={p} esEste={esEste} ahora={ahora} />
+                      <EstadoEnMenu proyecto={p} esEste={esEste} ahora={ahora} sinGuardar={esEste ? textoSinGuardar : undefined} />
                     </span>
                     {esEste ? <Check size={16} aria-hidden="true" className="proy-fila-check" /> : listo ? <span className="proy-entrar-rotulo" aria-hidden="true">Entrar</span> : <span />}
                   </>

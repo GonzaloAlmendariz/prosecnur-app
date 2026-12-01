@@ -67,6 +67,33 @@
   white-space: nowrap;
 }
 
+/* El chip entero se tiñe según el guardado, como el indicador de un solo proyecto (theme.css, .pulso-project-chip). */
+.proy-chip.is-dirty {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-warn-accent) 30%, var(--pulso-border));
+  background: linear-gradient(180deg, var(--pulso-surface), color-mix(in srgb, var(--pulso-warn-bg) 22%, var(--pulso-surface)));
+}
+
+.proy-chip.is-saved {
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-success-border) 30%, var(--pulso-border));
+  background: linear-gradient(180deg, var(--pulso-surface), color-mix(in srgb, var(--pulso-success-bg) 16%, var(--pulso-surface)));
+}
+
+.proy-chip.is-dirty:hover,
+.proy-chip.is-saved:hover {
+  box-shadow: 0 0 0 1px var(--pulso-primary-border), 0 6px 18px rgba(0, 36, 87, 0.08);
+}
+
+.proy-chip.is-dirty[data-state="open"],
+.proy-chip.is-saved[data-state="open"] {
+  box-shadow: 0 0 0 1px var(--pulso-primary-border);
+}
+
+.proy-chip-estado.is-saved {
+  color: var(--pulso-success-fg);
+  background: color-mix(in srgb, var(--pulso-success-bg) 58%, var(--pulso-surface));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--pulso-success-fg) 24%, var(--pulso-success-border));
+}
+
 .proy-chip-estado.is-dirty {
   color: var(--pulso-warn-fg);
   background: color-mix(in srgb, var(--pulso-warn-bg) 62%, var(--pulso-surface));
@@ -358,4 +385,8 @@ button.proy-entrar:active { transform: scale(var(--mov-press)); }
     animation: none;
     transition: none;
   }
+}
+
+.proy-sub.is-ambar {
+  color: var(--pulso-warn-fg);
 }

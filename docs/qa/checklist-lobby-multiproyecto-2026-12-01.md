@@ -22,10 +22,11 @@ Prototipo aprobado: https://claude.ai/artifact/3xtLPjScDT1A8ZYqXpiZST (versión 
 | 10 | En desarrollo, el proxy de Vite enruta por la cookie `pulso_backend` | `frontend/vite.config.ts`, `main.cjs` | Hecho. En Electron real, `/api/project/status` vía proxy devolvió la ruta del segundo proyecto |
 | 11 | Entrada automática sólo al primero | `project-hosts.cjs` | Hecho. Prueba unitaria y prueba real (el primero entró solo, el segundo no) |
 | 12 | Fuera de Electron el flujo de un proyecto no cambia | `BootGate.tsx` | Hecho. Tests del BootGate de navegador siguen verdes |
+| 13 | Indicador de guardado en el chip como antes (tinte ámbar o verde, "sin guardar" con su motivo, fecha del último guardado, recursos faltantes) | `features/project/ProyectosAbiertosMenu.tsx`, `proyectos-abiertos.css` | Hecho. Visto en Electron real con acrconta guardado y con un cambio; prueba vista en rojo sin el tinte |
+| 14 | Un proyecto antiguo no queda "sin guardar" sólo por abrirlo | `api/R/project_pulso.R` | Hecho (decisión de Gonzalo, 2026-12-01): la migración del mapeo de códigos ya no marca cambios; prueba `test-carga-review.R` vista en rojo; acrconta abre y se prepara limpio |
 
 ## Pendiente y no verificado
 
 - **Empaquetado**: el cambio de origen al entrar a otro proyecto (`http://127.0.0.1:<port>/`) no se probó en un build de macOS ni de Windows; sólo en Electron de desarrollo con la cookie.
-- **acrconta queda "sin guardar" sólo por abrirlo y prepararlo**: por eso al cerrarlo pregunta si guardar. Es anterior a esta rama; conviene revisarlo aparte.
 - **Nombre en el chip**: el chip toma el nombre de la sesión ("acrconta") y el lobby el del manifest ("ACRCONTA").
 - **El aviso "está listo" tapa los botones del pie** del Home mientras está visible.
