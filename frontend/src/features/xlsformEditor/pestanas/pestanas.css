@@ -258,6 +258,11 @@
 .xfp-boton:focus-visible { outline: var(--mov-foco, 2px solid var(--pulso-primary)); outline-offset: 1px; }
 .xfp-boton.is-primario { border-color: var(--pulso-primary); background: var(--pulso-primary); color: var(--pulso-surface); }
 .xfp-boton.is-primario:hover:not(:disabled) { color: var(--pulso-surface); filter: brightness(1.05); }
+.xfp-boton.is-peligro { border-color: var(--pulso-danger-border); background: var(--pulso-danger-bg); color: var(--pulso-danger-fg); }
+.xfp-boton.is-peligro:hover:not(:disabled) { border-color: var(--pulso-danger-fg); color: var(--pulso-danger-fg); }
+.xfp-nota.is-aviso { padding: 8px 12px; border-radius: var(--pulso-radius); background: var(--pulso-danger-bg); color: var(--pulso-danger-fg); }
+/* Ícono propio de una fila (experimentos): mismo cuadro que el sello del tipo. */
+.xfp-item__icono { display: inline-grid; place-items: center; flex: none; width: 18px; height: 18px; color: var(--pulso-text-soft); }
 .xfp-formula { display: flex; flex-direction: column; gap: 6px; max-width: 880px; padding-top: 12px; border-top: 1px solid var(--pulso-border); }
 .xfp-formula__rot { font-size: var(--pulso-type-body-size); color: var(--pulso-text-muted); }
 .xfp-formula__campo { box-sizing: border-box; width: 100%; padding: 8px 10px; border: 1px solid var(--pulso-border-strong); border-radius: 6px; background: var(--pulso-surface); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-body-size); line-height: 1.5; color: var(--pulso-text); resize: vertical; }

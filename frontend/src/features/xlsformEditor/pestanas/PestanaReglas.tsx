@@ -12,6 +12,8 @@ import "./pestanas.css";
 export type ReglaListaItem = {
   key: string;
   baseType: string;
+  /** Ícono propio de la fila (un experimento no es un tipo de pregunta); sin él, el sello del tipo. */
+  icono?: ReactNode;
   /** Número de papel («10b»). Vacío: la fila no lo tiene y la columna no se reserva (antes eran 40 px en blanco). */
   numero: string;
   /** Etiqueta de la pregunta (puede traer `${x}` y markdown: se pintan legibles) o, sin ella, el código. */
@@ -82,7 +84,7 @@ export function PestanaReglas({ titulo, marca, total, grupos, seleccionada, onSe
       title={tituloDeFilaRegla(it)}
       onClick={() => onSeleccionar(it.key)}
     >
-      <TypeIcon baseType={it.baseType} size={13} />
+      {it.icono ? <span className="xfp-item__icono" aria-hidden="true">{it.icono}</span> : <TypeIcon baseType={it.baseType} size={13} />}
       {it.numero ? <span className="xfp-item__num">{it.numero}</span> : null}
       <span className="xfp-item__txt">
         <span className="xfp-item__titulo"><TituloLegible texto={it.titulo} /></span>

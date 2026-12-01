@@ -3,7 +3,9 @@
 // elección por pares (conjoint), viñetas (encuesta factorial), versiones al azar (split-sample, C12), lista (técnica
 // de conteo de ítems, C14), respaldo (endorsement, C15) y orden al azar de las opciones (C16).
 
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
+import { Columns2, ListChecks, ScrollText, Shuffle, Split, Trash2, Users } from "../../../vendor/lucide-react";
+import { quitarBloque, quitarOrden } from "../conjoint/quitarExperimento";
 import { leerConjoint } from "../conjoint/leerConjoint";
 import { insertarConjoint, insertarLista, insertarRespaldo, insertarVersiones, insertarVinetas, listasDe, prefijoLibre, reemplazarConjoint, reemplazarLista, reemplazarRespaldo, reemplazarVersiones, reemplazarVinetas } from "../conjoint/insertarConjoint";
 import { leerRespaldo } from "../conjoint/leerRespaldo";
@@ -90,6 +92,13 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
   const foco = seleccionada && validos.includes(seleccionada)
     ? seleccionada
     : lectura ? FOCO_PARES : lecturaV ? FOCO_VINETAS : lecturasVs[0] ? focoVersiones(lecturasVs[0].diseno.pregunta) : lecturasLs[0] ? focoLista(lecturasLs[0].diseno.prefijo) : lecturasRs[0] ? focoRespaldo(lecturasRs[0].diseno.prefijo) : lecturasOr[0] ? focoOrden(lecturasOr[0].diseno.prefijo) : FOCO_NUEVO_PARES;
+  // La confirmación y el motivo de no poder eliminar valen para el experimento elegido: cambiar de fila los descarta.
+  const [confirmarEn, setConfirmarEn] = useState<string | null>(null);
+  const [motivosEn, setMotivosEn] = useState<{ foco: string; motivos: string[] } | null>(null);
+  const confirmar = confirmarEn === foco;
+  const setConfirmar = (si: boolean) => setConfirmarEn(si ? foco : null);
+  const motivosQuitar = motivosEn?.foco === foco ? motivosEn.motivos : [];
+  const setMotivosQuitar = (motivos: string[]) => setMotivosEn(motivos.length ? { foco, motivos } : null);
   const cuantos = (lectura ? 1 : 0) + (lecturaV ? 1 : 0) + lecturasVs.length + lecturasLs.length + lecturasRs.length + lecturasOr.length;
 
   const grupos: ReglaListaGrupo[] = [
@@ -102,6 +111,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
               baseType: "note",
               numero: "",
               titulo: "Elección por pares",
+          icono: <Columns2 size={13} />,
               resumen: `${formatoConteo(lectura.pares.length)} ${lectura.pares.length === 1 ? "par" : "pares"}, ${lectura.diseno.atributos.length} atributos`,
               aviso: !lectura.fiel,
             }]
@@ -112,6 +122,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
               baseType: "note",
               numero: "",
               titulo: "Viñetas",
+          icono: <ScrollText size={13} />,
               resumen: `${formatoConteo(lecturaV.vinetas.length)} ${lecturaV.vinetas.length === 1 ? "viñeta" : "viñetas"}, ${lecturaV.diseno.atributos.length} atributos`,
               aviso: !lecturaV.fiel,
             }]
@@ -121,6 +132,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
           baseType: "note",
           numero: "",
           titulo: "Versiones al azar",
+          icono: <Split size={13} />,
           resumen: `${l.diseno.pregunta}: ${l.diseno.versiones.length} versiones`,
           aviso: !l.fiel,
         })),
@@ -129,6 +141,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
           baseType: "note",
           numero: "",
           titulo: "Lista",
+          icono: <ListChecks size={13} />,
           resumen: `${l.diseno.controles.length} afirmaciones y 1 sensible`,
           aviso: !l.fiel,
         })),
@@ -137,6 +150,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
           baseType: "note",
           numero: "",
           titulo: "Respaldo",
+          icono: <Users size={13} />,
           resumen: `${l.diseno.politicas.length} ${l.diseno.politicas.length === 1 ? "política" : "políticas"}, ${l.diseno.actores.length} ${l.diseno.actores.length === 1 ? "actor" : "actores"}`,
           aviso: !l.fiel,
         })),
@@ -145,6 +159,7 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
           baseType: "note",
           numero: "",
           titulo: "Orden al azar",
+          icono: <Shuffle size={13} />,
           resumen: `Opciones de ${l.diseno.preguntas.length} ${l.diseno.preguntas.length === 1 ? "pregunta" : "preguntas"}`,
         })),
       ],
@@ -156,36 +171,42 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
         baseType: "note",
         numero: "",
         titulo: "Elección por pares",
+          icono: <Columns2 size={13} />,
         resumen: "Dos perfiles sorteados por par; se elige uno",
       }, {
         key: FOCO_NUEVO_VINETAS,
         baseType: "note",
         numero: "",
         titulo: "Viñetas",
+          icono: <ScrollText size={13} />,
         resumen: "Un escenario con atributos sorteados; se califica",
       }, {
         key: FOCO_NUEVO_VERSIONES,
         baseType: "note",
         numero: "",
         titulo: "Versiones al azar",
+          icono: <Split size={13} />,
         resumen: "Una pregunta en varias redacciones; a cada uno le toca una",
       }, {
         key: FOCO_NUEVO_LISTA,
         baseType: "note",
         numero: "",
         titulo: "Lista",
+          icono: <ListChecks size={13} />,
         resumen: "Cuántas afirmaciones son ciertas, con y sin una sensible",
       }, {
         key: FOCO_NUEVO_RESPALDO,
         baseType: "note",
         numero: "",
         titulo: "Respaldo",
+          icono: <Users size={13} />,
         resumen: "Las mismas políticas, con o sin el apoyo de un actor",
       }, {
         key: FOCO_NUEVO_ORDEN,
         baseType: "note",
         numero: "",
         titulo: "Orden al azar",
+          icono: <Shuffle size={13} />,
         resumen: "Las opciones de cada pregunta en otro orden",
       }],
     },
@@ -252,6 +273,25 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
   const esVinetas = foco === FOCO_VINETAS || foco === FOCO_NUEVO_VINETAS;
   const existente = foco === FOCO_PARES ? lectura : null;
   const existenteV = foco === FOCO_VINETAS ? lecturaV : null;
+  // Eliminar el experimento elegido (mejora 2, 2026-12-01): sus filas y su lista propia, con confirmación.
+  const quitarElegido = (draft: XlsformEditorWorkbook) =>
+    lecturaOr ? quitarOrden(draft, lecturaOr)
+    : existente ? quitarBloque(draft, existente.filas, existente.nombres.lista)
+    : existenteV ? quitarBloque(draft, existenteV.filas, existenteV.nombres.lista)
+    : lecturaVs ? quitarBloque(draft, lecturaVs.filas, "")
+    : lecturaLs ? quitarBloque(draft, lecturaLs.filas, "")
+    : lecturaRs ? quitarBloque(draft, lecturaRs.filas, `${lecturaRs.diseno.prefijo}_apoyo`)
+    : null;
+  const eliminar = () => {
+    let motivos: string[] = [];
+    updateWorkbook((draft) => {
+      const r = quitarElegido(draft);
+      if (r && !r.ok) motivos = r.motivos;
+    });
+    setConfirmar(false);
+    setMotivosQuitar(motivos);
+    if (!motivos.length) onSeleccionar(FOCO_NUEVO_PARES);
+  };
   const primeraFila = existente ? existente.pares[0]!.grupo : existenteV ? existenteV.vinetas[0]!.grupo : lecturaVs ? lecturaVs.pregunta : lecturaLs ? lecturaLs.conteo : lecturaRs ? lecturaRs.sorteo[0]! : lecturaOr ? lecturaOr.semilla : null;
   return (
     <PestanaReglas
@@ -275,9 +315,20 @@ export function PestanaExperimentos({ workbook, structure, selection, updateWork
             <button type="button" className="xfp-boton" onClick={() => onEditar(primeraFila)}>
               Ver en el Constructor
             </button>
+            {confirmar ? (
+              <>
+                <button type="button" className="xfp-boton is-peligro" onClick={eliminar}>Eliminar sus filas</button>
+                <button type="button" className="xfp-boton" onClick={() => setConfirmar(false)}>Cancelar</button>
+              </>
+            ) : (
+              <button type="button" className="xfp-boton" onClick={() => { setMotivosQuitar([]); setConfirmar(true); }}>
+                <Trash2 size={13} aria-hidden="true" /> Eliminar
+              </button>
+            )}
           </span>
         ) : null}
       </div>
+      {motivosQuitar.length ? <p className="xfp-nota is-aviso" role="alert">No se eliminó: {motivosQuitar.join(" ")}</p> : null}
       {esOrden ? (
         <DisenoOrdenPanel
           key={lecturaOr ? `orden-${lecturaOr.diseno.prefijo}-${lecturaOr.diseno.preguntas.join("|")}` : "nuevo-orden"}
