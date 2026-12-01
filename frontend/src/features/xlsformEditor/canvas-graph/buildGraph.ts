@@ -162,6 +162,8 @@ export type GraphEdge = {
   /** Expresión cruda de la dependencia (relevant/constraint/etc).
    *  Usada para tooltip + bundling. */
   expression: string;
+  /** La arista resume tantas condiciones hacia preguntas de este grupo (`agruparHaciaGrupo`). */
+  agrupadas?: number;
 };
 
 export type LogicGraph = {
@@ -328,6 +330,9 @@ export function buildLogicGraph(
     }
   }
   void edgeSources; // reservado para futuras agregaciones
+  const agrupadas = agruparHaciaGrupo(edges, rootNodes);
+  edges.length = 0;
+  edges.push(...agrupadas);
 
   // -- 4. Subtítulo enriquecido para secciones colapsadas --
   // "<name técnico> · N preguntas dentro" (el campo `name` queda intacto).
@@ -382,6 +387,48 @@ export function buildLogicGraph(
   for (const root of rootNodes) inheritFrom([], root);
 
   return { rootNodes, edges, byId, calculosOmitidos };
+}
+
+/** Desde cuántas preguntas de un mismo grupo una pregunta las condiciona con una sola arista hacia el grupo. */
+export const MIN_ARISTAS_AGRUPADAS = 4;
+
+/**
+ * Una pregunta que condiciona muchas filas de un mismo grupo (una grilla de orden: `selected(${p2}, '1')` en la fila
+ * 1, `selected(${p2}, '2')` en la 2…) generaba una arista por fila, cada una con su riel y su color porque las
+ * expresiones difieren: decenas de líneas paralelas cruzando las tarjetas. Esas aristas se juntan en UNA hacia el
+ * grupo, que lleva la cuenta en `agrupadas`. Cada fila sigue mostrando su condición en su tarjeta. No se agrupa hacia
+ * un grupo que contiene a la pregunta de origen (sería una arista hacia su propio contenedor).
+ */
+export function agruparHaciaGrupo(edges: readonly GraphEdge[], rootNodes: readonly GraphNode[]): GraphEdge[] {
+  const padre = new Map<string, string>();
+  const indexar = (n: GraphNode) => n.children.forEach((c) => { padre.set(c.id, n.id); indexar(c); });
+  rootNodes.forEach(indexar);
+  const contiene = (grupo: string, id: string) => {
+    for (let p = padre.get(id); p; p = padre.get(p)) if (p === grupo) return true;
+    return false;
+  };
+  const porClave = new Map<string, GraphEdge[]>();
+  for (const e of edges) {
+    const grupo = padre.get(e.target);
+    if (!grupo || grupo === e.source || contiene(grupo, e.source)) continue;
+    const clave = `${e.source}->${grupo}`;
+    porClave.set(clave, [...(porClave.get(clave) ?? []), e]);
+  }
+  const out: GraphEdge[] = [];
+  const hechas = new Set<string>();
+  for (const e of edges) {
+    const grupo = padre.get(e.target);
+    const clave = grupo ? `${e.source}->${grupo}` : "";
+    const juntas = porClave.get(clave);
+    if (!grupo || !juntas || juntas.length < MIN_ARISTAS_AGRUPADAS) {
+      out.push(e);
+      continue;
+    }
+    if (hechas.has(clave)) continue;
+    hechas.add(clave);
+    out.push({ ...e, target: grupo, relation: e.relation === "section-to-variable" || e.relation === "section-to-section" ? "section-to-section" : "variable-to-section", agrupadas: juntas.length });
+  }
+  return out;
 }
 
 /** Pinta recursivamente el `sectionColor` de los hijos de una sección. */

@@ -128,6 +128,8 @@ const DEFAULT_OPTIONS: LayoutOptions = {
 const SUB_Y_STEP = 16;
 /** Separación entre carriles Mode B dentro del side-rail de una sección. */
 const SIDE_RAIL_STEP = 12;
+/** Desde cuántas aristas de una misma pregunta hacia preguntas se dibujan como un abanico de un solo riel. */
+const MIN_ABANICO = 4;
 /** Offset base del primer Mode B rail respecto al borde de la sección. */
 const SIDE_RAIL_BASE = 12;
 /** Padding lateral del primer/último rail Mode C dentro del column gap. */
@@ -321,6 +323,25 @@ export function layoutLogicGraph(
     resolved.push({ edge, src, tgt });
   }
 
+  // Abanico: una pregunta que abre muchas preguntas de su misma sección (`selected(${p2}, '1')` en p3_1,
+  // `selected(${p2}, '2')` en p3_2…). Cada expresión es distinta, así que cada arista recibía su riel y su color:
+  // decenas de líneas paralelas pegadas a la sección. Desde MIN_ABANICO aristas hacia preguntas, el abanico comparte
+  // una clave (riel, desvío y color de la primera condición), y la condición de cada una sigue en su tarjeta.
+  const haciaPreguntas = new Map<string, ResolvedEdge[]>();
+  for (const r of resolved) {
+    if (r.tgt.node.kind === "section" || !r.tgt.node.relevantExpression) continue;
+    const lista = haciaPreguntas.get(r.src.node.id) ?? [];
+    lista.push(r);
+    haciaPreguntas.set(r.src.node.id, lista);
+  }
+  const claveDeAbanico = new Map<ResolvedEdge, { clave: string; colorDe: string }>();
+  for (const [srcId, lista] of haciaPreguntas) {
+    if (lista.length < MIN_ABANICO) continue;
+    const colorDe = lista[0]!.tgt.node.relevantExpression ?? "";
+    for (const r of lista) claveDeAbanico.set(r, { clave: `abanico:${srcId}`, colorDe });
+  }
+  const claveDe = (r: ResolvedEdge): string => claveDeAbanico.get(r)?.clave ?? r.tgt.node.relevantExpression ?? "";
+
   const edgesByTarget = new Map<string, ResolvedEdge[]>();
   for (const r of resolved) {
     if (!edgesByTarget.has(r.tgt.node.id)) edgesByTarget.set(r.tgt.node.id, []);
@@ -387,7 +408,7 @@ export function layoutLogicGraph(
   // bundleables (≥2 edges) vs. genuinamente sueltas.
   const edgeCountByExpr = new Map<string, number>();
   for (const r of resolved) {
-    const expr = r.tgt.node.relevantExpression ?? "";
+    const expr = claveDe(r);
     if (!expr) continue;
     edgeCountByExpr.set(expr, (edgeCountByExpr.get(expr) ?? 0) + 1);
   }
@@ -428,7 +449,7 @@ export function layoutLogicGraph(
   };
 
   const edgeMeta: EdgeMeta[] = resolved.map((r, i) => {
-    const expr = r.tgt.node.relevantExpression ?? "";
+    const expr = claveDe(r);
     let mode: EdgeMode;
     if (r.tgt.node.kind === "section") {
       mode = "section";
@@ -658,7 +679,7 @@ export function layoutLogicGraph(
   // 1. Asignación GLOBAL de offsets por expresión (bundles).
   const globalBundleOffset = new Map<string, number>();
   resolved.forEach((r) => {
-    const expr = r.tgt.node.relevantExpression ?? "";
+    const expr = claveDe(r);
     if (expr && isBundledExpr(expr) && !globalBundleOffset.has(expr)) {
       globalBundleOffset.set(expr, globalBundleOffset.size);
     }
@@ -670,7 +691,7 @@ export function layoutLogicGraph(
   const edgesByGroup = new Map<string, ResolvedEdge[]>();
   resolved.forEach((r, i) => {
     const sId = r.src.node.id;
-    const expr = r.tgt.node.relevantExpression ?? "";
+    const expr = claveDe(r);
     const groupKey =
       expr && isBundledExpr(expr) ? `expr:${expr}` : `loose:${i}`;
     const composed = `${sId}::${groupKey}`;
@@ -904,8 +925,9 @@ export function layoutLogicGraph(
   // ── 6. Construir paths con dispatcher por modo ─────────────────────
   const laidOutEdges: LaidOutEdge[] = resolved.map((r, i) => {
     const meta = edgeMeta[i]!;
-    const expr = r.tgt.node.relevantExpression ?? "";
-    const colorIdx = expr ? (expressionColorIndex.get(expr) ?? null) : null;
+    const expr = claveDe(r);
+    const exprColor = claveDeAbanico.get(r)?.colorDe ?? expr;
+    const colorIdx = exprColor ? (expressionColorIndex.get(exprColor) ?? null) : null;
 
     const edgeKey = `${r.src.node.id}->${r.tgt.node.id}`;
     const sY =
