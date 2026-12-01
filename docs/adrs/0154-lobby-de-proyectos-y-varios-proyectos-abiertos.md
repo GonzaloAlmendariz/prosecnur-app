@@ -33,8 +33,9 @@ Restricciones medidas:
 ## Decisión
 
 1. **Un proceso R por proyecto abierto.** El proceso principal de Electron lleva un registro de proyectos abiertos
-   (`desktop/project-hosts.cjs`). Cada proyecto vive en su propio backend con su puerto. El primer backend que
-   arranca con la app sirve el lobby y recibe el primer proyecto que se abra; los siguientes se lanzan bajo demanda.
+   (`desktop/project-hosts.cjs`). Cada proyecto vive en su propio backend con su puerto, también el primero. El
+   backend que arranca con la app sólo sirve el lobby (enmienda del 2026-12-01: cuando además alojaba el primer
+   proyecto, un cálculo largo de ese proyecto dejaba "Ir al selector" sin respuesta hasta que R se liberaba).
 2. **Hasta tres abiertos.** Con tres, abrir o crear se desactiva y el lobby dice por qué.
 3. **Una preparación a la vez.** Abrir el archivo es inmediato; el warmup entra a una cola y corre de a uno. Un
    proyecto en cola se muestra "En espera" con el nombre del que está antes.
@@ -49,8 +50,8 @@ Restricciones medidas:
    al terminar aparece un aviso con "Entrar".
 8. **Entrada automática sólo al primero.** Si el proyecto que termina de prepararse se abrió desde el lobby sin otro
    proyecto abierto, la app entra sola, como hoy. En cualquier otro caso la tarjeta queda "Listo" con "Entrar".
-9. **Cerrar un proyecto** pregunta si guardar cuando tiene cambios sin guardar, y libera su proceso. El backend que
-   sirve el lobby nunca se apaga: al cerrar su proyecto queda sin proyecto.
+9. **Cerrar un proyecto** pregunta si guardar cuando tiene cambios sin guardar, y apaga su proceso. El backend que
+   sirve el lobby nunca se apaga.
 10. **Fuera de Electron** (navegador, modo público) el BootGate conserva el flujo de un solo proyecto.
 
 ## Contrato
@@ -108,7 +109,7 @@ projects: {
 
 ### Qué hace el proceso principal
 
-- `open(path)`: valida el tope, elige backend (el del lobby si no tiene proyecto; si no, uno nuevo), llama
+- `open(path)`: valida el tope, elige backend (siempre uno nuevo; el del lobby no aloja proyectos), llama
   `POST /api/project/open` con `path`, guarda el `sid` del header `X-Pulso-Session`, encola el warmup
   (`POST /api/project/warmup` con `mode: "full"`) y sondea `GET /api/jobs/<id>` cada segundo mientras corre.
   Cada cambio se emite por `projects:changed`.
@@ -120,7 +121,8 @@ projects: {
 ## Consecuencias
 
 - Abrir un segundo proyecto cuesta el arranque de un proceso R (unos 10 s) más su warmup, pero no bloquea al primero.
-- La memoria crece con cada proyecto abierto; el tope de tres la acota.
+- La memoria crece con cada proyecto abierto; el tope de tres la acota. El backend del lobby queda en reposo aparte:
+  un proceso R más a cambio de que el selector responda siempre.
 - En empaquetado, cada origen tiene su propia caché y su propio `localStorage`: lo que se recuerda por origen
   (preferencias de vista) no se comparte entre proyectos. Los recientes viven en el proceso principal y sí se
   comparten.

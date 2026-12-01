@@ -4,7 +4,7 @@
 // project-hosts.cjs: registro de proyectos abiertos (ADR 0154)
 // =============================================================================
 // Un proceso R por proyecto abierto. El backend que arranca con la app aloja el
-// lobby y recibe el primer proyecto; los siguientes se lanzan bajo demanda.
+// lobby y no aloja ningún proyecto; cada proyecto se lanza en su propio backend.
 // Reglas que este módulo hace cumplir:
 //
 //   - tope de proyectos abiertos (3): el cuarto devuelve E_TOPE;
@@ -288,13 +288,10 @@ function createProjectHosts({
     return entry;
   }
 
+  // Cada proyecto en su propio backend, también el primero. El backend del lobby no aloja ninguno: si lo hiciera, un
+  // cálculo largo de ese proyecto (R atiende una petición a la vez) dejaba sin respuesta "Ir al selector", que carga
+  // la página del lobby desde ese mismo proceso. Medido el 2026-12-01 con Monitoreo de acreditación (124 s).
   async function assignHost(entry) {
-    const lobby = lobbyPort();
-    if (!lobbyHolder() && lobby) {
-      entry.alojaLobby = true;
-      entry.port = lobby;
-      return;
-    }
     const backend = await spawnBackend({
       onExit: () => handleBackendExit(entry),
     });

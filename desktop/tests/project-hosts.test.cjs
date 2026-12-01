@@ -163,7 +163,9 @@ test("una preparación a la vez: el segundo queda en espera y empieza al termina
   assert.deepEqual(warmupCall.body, { mode: "full" });
 });
 
-test("el primero va al backend del lobby y los siguientes a un backend nuevo, con su sid", async () => {
+test("cada proyecto va a un backend propio y el del lobby queda libre, con su sid", async () => {
+  // Medido el 2026-12-01: con el primer proyecto alojado en el backend del lobby, un cálculo largo de ese proyecto
+  // (Monitoreo de acreditación, 124 s) dejaba "Ir al selector" sin respuesta hasta que R se liberaba.
   const world = createFakeWorld();
   const hosts = createProjectHosts(world.deps);
 
@@ -173,14 +175,16 @@ test("el primero va al backend del lobby y los siguientes a un backend nuevo, co
 
   const a = byPath(hosts, "/p/a.pulso");
   const b = byPath(hosts, "/p/b.pulso");
-  assert.equal(a.alojaLobby, true);
-  assert.equal(a.port, LOBBY_PORT);
-  assert.equal(a.nombre, "Estudio /p/a.pulso");
+  assert.equal(a.alojaLobby, false);
   assert.equal(b.alojaLobby, false);
-  assert.equal(b.port, 9000);
-  assert.equal(world.spawned.length, 1);
+  assert.notEqual(a.port, LOBBY_PORT);
+  assert.notEqual(b.port, LOBBY_PORT);
+  assert.notEqual(a.port, b.port);
+  assert.equal(world.spawned.length, 2);
+  assert.equal(a.nombre, "Estudio /p/a.pulso");
   assert.equal(a.sid, "sid-1");
-  const warmupA = world.calls.find((c) => c.path === "/api/project/warmup" && c.port === LOBBY_PORT);
+  assert.equal(world.calls.filter((c) => c.port === LOBBY_PORT).length, 0, "nadie le habla al backend del lobby");
+  const warmupA = world.calls.find((c) => c.path === "/api/project/warmup" && c.port === a.port);
   assert.equal(warmupA.sid, "sid-1");
 });
 
@@ -241,7 +245,8 @@ test("close con cambios pide diálogo; Cancelar no apaga ni guarda", async () =>
   const cancelled = await hosts.close(b.id);
   assert.deepEqual(cancelled, { ok: false, cancelado: true });
   assert.deepEqual(asked, [b.id]);
-  assert.equal(world.spawned[0].stopped, false);
+  const backendB = world.spawned.find((s) => s.port === b.port);
+  assert.equal(backendB.stopped, false);
   assert.ok(byPath(hosts, "/p/b.pulso"));
   assert.equal(world.calls.filter((c) => c.path === "/api/project/save").length, 0);
 
@@ -251,11 +256,11 @@ test("close con cambios pide diálogo; Cancelar no apaga ni guarda", async () =>
   const save = world.calls.find((c) => c.path === "/api/project/save");
   assert.equal(save.sid, b.sid);
   assert.equal(save.port, b.port);
-  assert.equal(world.spawned[0].stopped, true);
+  assert.equal(backendB.stopped, true);
   assert.equal(byPath(hosts, "/p/b.pulso"), undefined);
 });
 
-test("close sin cambios no pregunta; el proyecto del lobby se cierra sin apagar su backend", async () => {
+test("close sin cambios no pregunta, apaga el backend del proyecto y la ventana vuelve al lobby", async () => {
   const world = createFakeWorld();
   let asked = 0;
   const hosts = createProjectHosts({ ...world.deps, askSaveBeforeClose: async () => { asked += 1; return "guardar"; } });
@@ -268,16 +273,15 @@ test("close sin cambios no pregunta; el proyecto del lobby se cierra sin apagar 
 
   assert.deepEqual(await hosts.close("p1"), { ok: true });
   assert.equal(asked, 0);
-  const closeCall = world.calls.find((c) => c.path === "/api/project/close");
-  assert.equal(closeCall.port, LOBBY_PORT);
+  assert.equal(world.spawned[0].stopped, true, "el backend del proyecto se apaga");
   assert.equal(hosts.current(), null, "cerrar el proyecto que muestra la ventana vuelve al lobby");
   assert.equal(world.shown.at(-1), null);
 
-  // El backend del lobby vuelve a estar libre: el siguiente proyecto lo usa.
+  // El siguiente proyecto vuelve a entrar solo, en otro backend propio.
   await hosts.open("/p/b.pulso");
-  assert.equal(byPath(hosts, "/p/b.pulso").port, LOBBY_PORT);
+  assert.notEqual(byPath(hosts, "/p/b.pulso").port, LOBBY_PORT);
   assert.equal(byPath(hosts, "/p/b.pulso").autoEntrar, true);
-  assert.equal(world.spawned.length, 0);
+  assert.equal(world.spawned.length, 2);
 });
 
 test("cerrar el que se prepara libera la cola para el siguiente", async () => {
@@ -287,10 +291,11 @@ test("cerrar el que se prepara libera la cola para el siguiente", async () => {
   await hosts.open("/p/b.pulso");
   await settle();
 
+  const backendA = world.spawned.find((s) => s.port === byPath(hosts, "/p/a.pulso").port);
   await hosts.close("p1");
   await settle();
   assert.equal(byPath(hosts, "/p/b.pulso").estado, "preparando");
-  assert.ok(world.calls.some((c) => /\/api\/jobs\/job-1\/cancel$/.test(c.path)));
+  assert.equal(backendA.stopped, true, "el que se preparaba se apaga con su backend");
 });
 
 test("una apertura fallida devuelve E_APERTURA, no ocupa cupo y apaga el backend lanzado", async () => {
@@ -303,7 +308,9 @@ test("una apertura fallida devuelve E_APERTURA, no ocupa cupo y apaga el backend
   assert.equal(result.code, "E_APERTURA");
   assert.equal(result.message, "No existe el archivo.");
   assert.equal(hosts.list().length, 1);
-  assert.equal(world.spawned[0].stopped, true);
+  assert.equal(world.spawned.length, 2);
+  assert.equal(world.spawned[0].stopped, false, "el backend del proyecto bueno sigue vivo");
+  assert.equal(world.spawned[1].stopped, true, "el backend lanzado para el roto se apaga");
 
   const cancelled = await hosts.open();
   assert.equal(cancelled.code, "E_CANCELADO");
@@ -318,7 +325,7 @@ test("un backend que se cae marca su proyecto en error y suelta la cola", async 
   await settle();
   assert.equal(byPath(hosts, "/p/b.pulso").estado, "espera");
 
-  world.spawned[0].onExit();
+  world.spawned.find((s) => s.port === byPath(hosts, "/p/b.pulso").port).onExit();
   assert.equal(byPath(hosts, "/p/b.pulso").estado, "error");
   world.finishJob("/p/a.pulso");
   await world.tick();
