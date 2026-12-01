@@ -9,8 +9,8 @@
 // muestra (C3) y el scroll del panel de la sección (C4).
 
 import { useMemo } from "react";
-import { Users } from "../../../vendor/lucide-react";
-import { Link } from "react-router-dom";
+import { Activity, Users } from "../../../vendor/lucide-react";
+import { Link, useNavigate } from "react-router-dom";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
 
 import type { UnidadesTerritoriales } from "../../../api/materialTerritorial";
@@ -23,6 +23,9 @@ import { TableroDeEntrega, VOCABULARIO_FICHAS } from "./TableroDeEntrega";
 import { armarTableroCuotas } from "./modeloTableroCuotas";
 import { armarTablero } from "./modeloTablero";
 import { ZonasAsignadas } from "./ZonasAsignadas";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { TraspasoAMonitoreo } from "../campanas/TraspasoAMonitoreo";
+import { A_MONITOREO_TERRITORIAL, PROPIO_TERRITORIAL, coberturaDeAsignacion, filasDelTraspasoTerritorial } from "../campanas/filasDelTraspaso";
 import "./paquetes.css";
 import "./tableroEntrega.css";
 import "./unidades.css";
@@ -43,6 +46,7 @@ export function EntregaTerritorial({ unidades, hrefDeUmp }: Props) {
   const tablero = useMemo(() => armarTablero(unidades, asignacion.datos), [unidades, asignacion.datos]);
   // En cuotas con fichas, el mismo tablero con las fichas por sede o zona (sólo con la asignación ya leída).
   const deCuotas = useMemo(() => (asignacion.datos ? armarTableroCuotas(unidades, asignacion.datos) : null), [unidades, asignacion.datos]);
+  const navigate = useNavigate();
   if (!unidades) {
     return (
       <div className="rec-terr-seccion" data-qa-geometry-capacity="owned">
@@ -52,9 +56,18 @@ export function EntregaTerritorial({ unidades, hrefDeUmp }: Props) {
   }
   const conFoto = unidades.units.length > 0;
   const enCuotas = unidades.kind === "cuotas";
+  // ADR 0155 §3: lo que Monitoreo consulta de esta entrega, contado sobre la unidad que se asigna en el envío.
+  const cobertura = coberturaDeAsignacion(unidades, asignacion.datos);
+  const lectura = asignacion.datos ?? (asignacion.error ? "error" as const : null);
   return (
     <div className="rec-terr-seccion">
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
+      {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y telefónica, antes del tablero de la asignación. */}
+      <TraspasoAMonitoreo
+        filas={filasDelTraspasoTerritorial(unidades, lectura, cobertura)}
+        propio={PROPIO_TERRITORIAL}
+        accion={<PulsoButton variant="primary" size="sm" onClick={() => navigate(A_MONITOREO_TERRITORIAL)}><Activity size={15} aria-hidden />Abrir Monitoreo</PulsoButton>}
+      />
       {enCuotas && deCuotas ? (
         <TableroDeEntrega
           tablero={deCuotas.tablero}

@@ -1,0 +1,200 @@
+/* Traspaso a Monitoreo (TraspasoAMonitoreo.tsx), según el prototipo aprobado (ADR 0155 §3).
+   Una sola grilla de cuatro pistas en el contenedor; cada fila las hereda con `subgrid`, así Insumo toma el
+   resto y las otras tres empiezan en el mismo x en todas las filas. Sólo tokens; el acento del cómo es el del
+   módulo (musgo) y el punto de "Monitoreo" lleva el tono de Monitoreo. */
+
+/* Dentro de la grilla de tarjetas de una entrega (telefónica) el traspaso va a todo el ancho y las
+   tarjetas que siguen se reparten en dos columnas, como el recorrido al que reemplaza. */
+.rec-terr-tarjetas > .rec-traspaso { grid-column: 1 / -1; }
+.rec-terr-tarjetas:has(> .rec-traspaso) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+
+.rec-traspaso {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.rec-traspaso > .pulso-panel-header,
+.rec-traspaso > .pulso-panel-hint {
+  margin-bottom: 0;
+}
+
+.rec-traspaso-marco {
+  background: var(--pulso-surface);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  container-type: inline-size;
+  overflow: hidden;
+}
+
+/* Las cuatro pistas viven aquí y en ningún otro sitio. */
+.rec-traspaso-tabla {
+  --rec-traspaso-como: 210px;
+  --rec-traspaso-donde: 240px;
+  --rec-traspaso-estado: 170px;
+  column-gap: 20px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) var(--rec-traspaso-como) var(--rec-traspaso-donde) var(--rec-traspaso-estado);
+}
+
+/* 16 px contra el borde del marco; los 20 px entre columnas los hereda la fila de la grilla. */
+.rec-traspaso-fila {
+  align-items: center;
+  border-top: 1px solid var(--pulso-border);
+  box-sizing: border-box;
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  min-height: 58px;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+}
+
+.rec-traspaso-fila > * {
+  min-width: 0;
+}
+
+.rec-traspaso-cabeza {
+  background: var(--pulso-surface-2);
+  border-top: 0;
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  min-height: 0;
+  padding-bottom: var(--pulso-space-2);
+  padding-top: var(--pulso-space-2);
+}
+
+.rec-traspaso-que {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rec-traspaso-que > strong {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-traspaso-que > span {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-traspaso-que > .rec-traspaso-accion {
+  margin-top: 6px;
+}
+
+.rec-traspaso-como {
+  align-items: center;
+  color: var(--pulso-module-fieldkit);
+  display: flex;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+  gap: 6px;
+}
+
+.rec-traspaso-como > svg {
+  flex: none;
+}
+
+.rec-traspaso-donde {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.rec-traspaso-donde > span:last-child {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.rec-traspaso-modulo {
+  align-items: center;
+  color: var(--pulso-text-faint);
+  display: flex;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-semibold);
+  gap: 6px;
+}
+
+.rec-traspaso-modulo > span {
+  background: var(--pulso-module-monitoring);
+  border-radius: 50%;
+  display: block;
+  flex: none;
+  height: 6px;
+  width: 6px;
+}
+
+.rec-traspaso-estado {
+  align-items: flex-start;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.rec-traspaso-causa {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-micro-size);
+  line-height: 1.35;
+}
+
+/* El bloque de lo que Monitoreo conecta sin pasar por Material. */
+.rec-traspaso-propio {
+  background: var(--pulso-surface-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  display: flex;
+  flex-direction: column;
+  font-size: var(--pulso-type-caption-size);
+  gap: 4px;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+}
+
+.rec-traspaso-propio > strong {
+  color: var(--pulso-text);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.rec-traspaso-propio > span {
+  color: var(--pulso-text-soft);
+}
+
+/* Marco medio (1024 de ventana): Cómo y Estado ceden ancho a Insumo sin partir "Lo lee del módulo de
+   origen" ni el chip más largo; Dónde conserva el suyo por "Insumos › Fuentes, Entrega de Material". */
+@container (max-width: 960px) {
+  .rec-traspaso-tabla {
+    --rec-traspaso-como: 200px;
+    --rec-traspaso-estado: 140px;
+  }
+}
+
+@container (max-width: 760px) {
+  .rec-traspaso-tabla {
+    --rec-traspaso-donde: 200px;
+  }
+}
+
+/* Marco angosto (bajo 600 px): cada fila se apila. La cabecera sale de la vista pero no del lector de pantalla. */
+@container (max-width: 600px) {
+  .rec-traspaso-tabla {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .rec-traspaso-fila {
+    row-gap: 6px;
+  }
+
+  .rec-traspaso-cabeza {
+    border: 0;
+    clip-path: inset(50%);
+    height: 1px;
+    min-height: 0;
+    overflow: hidden;
+    padding: 0;
+    position: absolute;
+    width: 1px;
+  }
+}

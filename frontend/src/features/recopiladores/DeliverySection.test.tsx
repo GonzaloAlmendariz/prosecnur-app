@@ -28,7 +28,7 @@ const BASE_DEPLOYMENT: CollectionDeployment = {
   status: "prepared",
 };
 
-describe("proveedor del target, capitalizado igual que en Accesos", () => {
+describe("la plataforma de respuestas en el traspaso, con su nombre de marca", () => {
   it("traduce kobo/surveymonkey a su nombre de marca, no la clave cruda", () => {
     const markup = renderToStaticMarkup(
       <DeliverySection payload={payloadWithDeployment(BASE_DEPLOYMENT)} latestArtifact={null} onState={() => undefined} />,
@@ -37,20 +37,23 @@ describe("proveedor del target, capitalizado igual que en Accesos", () => {
     expect(markup).not.toContain(">kobo<");
   });
 
-  it("manual no es una marca, se muestra tal cual", () => {
+  // ADR 0155 §3: la cifra "Plataforma" salió con el traspaso; la marca va en "Monitoreo conecta por su cuenta".
+  it("manual no es una marca: dice la plataforma, sin la clave cruda", () => {
     const deployment = { ...BASE_DEPLOYMENT, target: { provider: "manual" } };
     const markup = renderToStaticMarkup(
       <DeliverySection payload={payloadWithDeployment(deployment)} latestArtifact={null} onState={() => undefined} />,
     );
-    expect(markup).toContain(">manual<");
+    expect(markup).toContain("Las respuestas de <span>la plataforma</span>");
+    expect(markup).not.toContain(">manual<");
   });
 
-  it("un proveedor no mapeado se muestra tal cual, no se inventa una etiqueta", () => {
+  it("un proveedor no mapeado no se muestra como clave cruda ni se le inventa una marca", () => {
     const deployment = { ...BASE_DEPLOYMENT, target: { provider: "un_proveedor_futuro" } };
     const markup = renderToStaticMarkup(
       <DeliverySection payload={payloadWithDeployment(deployment)} latestArtifact={null} onState={() => undefined} />,
     );
-    expect(markup).toContain(">un_proveedor_futuro<");
+    expect(markup).toContain("Las respuestas de <span>la plataforma</span>");
+    expect(markup).not.toContain("un_proveedor_futuro");
   });
 });
 

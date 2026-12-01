@@ -43,7 +43,19 @@ export type TablaDeMaterial = keyof typeof TABLAS;
  * del estudio las tablas que campo llena; Monitoreo las lee y supervisa. Escribir en un Sheets es
  * una acción con efecto fuera de la app, así que pide confirmarla (dos clics) y dice antes qué hace.
  */
-export function ConstruirTablasEnSheets({ entregado, tabla = "libro" }: { entregado: boolean; tabla?: TablaDeMaterial }) {
+type Props = {
+  entregado: boolean;
+  tabla?: TablaDeMaterial;
+  /**
+   * La comprobación que ya leyó quien monta la tarjeta (Entrega lee una vez para el traspaso y las dos
+   * tarjetas). Con `onComprobar`, la tarjeta no lee por su cuenta: usa esta lectura y, después de escribir,
+   * pide al padre que vuelva a comprobar, así el traspaso y la tarjeta dicen lo mismo.
+   */
+  enElSheetsLeido?: TablasConstruidas | null;
+  onComprobar?: () => void;
+};
+
+export function ConstruirTablasEnSheets({ entregado, tabla = "libro", enElSheetsLeido, onComprobar }: Props) {
   const t = TABLAS[tabla];
   const [enlace, setEnlace] = useState("");
   const [confirmando, setConfirmando] = useState(false);
@@ -52,10 +64,13 @@ export function ConstruirTablasEnSheets({ entregado, tabla = "libro" }: { entreg
   // Monitoreo comprueba que lo construido existe (ADR 0125): se lee al abrir y después de escribir.
   const [enElSheets, setEnElSheets] = useState<TablasConstruidas | null>(null);
   const comprobar = useCallback(() => {
+    if (onComprobar) { onComprobar(); return; }
     apiMonitoreoAulasTablasConstruidas().then(setEnElSheets).catch(() => setEnElSheets(null));
-  }, []);
-  useEffect(() => { comprobar(); }, [comprobar]);
-  const estado = enElSheets ? estadoEnElSheets(enElSheets, tabla) : null;
+  }, [onComprobar]);
+  const controlada = Boolean(onComprobar);
+  useEffect(() => { if (!controlada) comprobar(); }, [comprobar, controlada]);
+  const leido = controlada ? enElSheetsLeido ?? null : enElSheets;
+  const estado = leido ? estadoEnElSheets(leido, tabla) : null;
 
   const construir = async () => {
     setOcupado(true);

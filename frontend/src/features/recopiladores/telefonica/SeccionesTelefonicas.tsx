@@ -6,7 +6,7 @@
 // vacío y su error (C3); el scroll es del panel de la sección (C4).
 
 import { useEffect, useState } from "react";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 
 import { downloadUrl } from "../../../api/core";
 import { apiMaterialTelefonicaPlantilla, type ClaseDeStatus, type ConfigTelefonica, type StatusDelBarrido } from "../../../api/materialTelefonica";
@@ -19,9 +19,9 @@ import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoTextarea } from "../../../components/PulsoTextarea";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
-import { CheckCircle2, ClipboardList, ListChecks, Route, ShieldAlert, Table2 } from "../../../vendor/lucide-react";
-import { formatoConteo } from "../../../lib/formatoNumero";
-import { RecorridoDelTraspaso } from "../TraspasoTablero";
+import { Activity, CheckCircle2, ClipboardList, ListChecks, ShieldAlert, Table2 } from "../../../vendor/lucide-react";
+import { TraspasoAMonitoreo } from "../campanas/TraspasoAMonitoreo";
+import { PROPIO_TELEFONICO, filasDelTraspasoTelefonico } from "../campanas/filasDelTraspaso";
 import { DocumentoDelBarrido } from "./DocumentoDelBarrido";
 import { partirLista } from "./modeloTelefonico";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
@@ -226,29 +226,16 @@ export function BarridoTelefonico({ datos, pestana, campaignId, hrefCasos }: { d
 
 export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null }) {
   const lee = config?.lee_monitoreo ?? [];
-  const casos = config ? config.muestra + config.backup : 0;
+  const navigate = useNavigate();
   return (
     <>
-      {/* Pasada de diseño (2 nov 2026): la entrega se lee como un recorrido, con la pieza del Traspaso de aulas. */}
+      {/* ADR 0155 §3: el traspaso con la misma tabla que aulas y territorial. */}
       {config ? (
-        <Panel className="rec-tel-recorrido" data-qa-geometry-member title={<><Route size={16} aria-hidden /> Recorrido de la entrega</>}>
-          <RecorridoDelTraspaso
-            pasos={[
-              {
-                id: "casos", titulo: "Casos declarados", hecho: casos > 0,
-                detalle: casos > 0 ? `${formatoConteo(config.muestra)} de muestra y ${formatoConteo(config.backup)} de respaldo` : "Se declaran en Casos.",
-              },
-              {
-                id: "documento", titulo: "Documento construido", hecho: config.barrido.construido,
-                detalle: config.barrido.construido ? `Pestaña "${config.barrido.pestana ?? "Barrido"}" del Sheets del estudio` : "Se construye en Barrido.",
-              },
-              {
-                id: "monitoreo", titulo: "Conectado en Monitoreo", hecho: config.barrido.conectado_en_monitoreo,
-                detalle: config.barrido.conectado_en_monitoreo ? "Monitoreo ya lee el avance." : <>Se conecta en <Link to={A_MONITOREO_FUENTES_TELEFONICO}>Insumos › Fuentes</Link>.</>,
-              },
-            ]}
-          />
-        </Panel>
+        <TraspasoAMonitoreo
+          filas={filasDelTraspasoTelefonico(config)}
+          propio={PROPIO_TELEFONICO}
+          accion={<PulsoButton variant="primary" size="sm" onClick={() => navigate(A_MONITOREO_FUENTES_TELEFONICO)}><Activity size={15} aria-hidden />Abrir Monitoreo</PulsoButton>}
+        />
       ) : null}
       <Panel data-qa-geometry-member title={<><CheckCircle2 size={16} aria-hidden /> Lo que lee Monitoreo</>}>
         {/* R14 del mapa de responsabilidades (2 nov 2026): de dónde sale el Sheets y a dónde va. */}
@@ -259,12 +246,13 @@ export function EntregaTelefonica({ config }: { config: ConfigTelefonica | null 
           de esa lectura: no cambian de nombre.
         </p>
         {lee.length ? (
-          <div className="rec-tel-columnas">{lee.map((c) => <span key={c} className="rec-tel-col">{c}</span>)}</div>
+          <div className="rec-tel-columnas" data-qa-geometry-group="material-campo/telefonica/columnas-que-lee" data-qa-geometry-contract="intrinsic">{lee.map((c) => <span key={c} className="rec-tel-col">{c}</span>)}</div>
         ) : config ? (
           <p className="rec-terr-nota">Esta campaña no declara columnas de lectura para Monitoreo.</p>
         ) : <CargaDeBloque label="Leyendo la campaña…" />}
       </Panel>
-      <Panel data-qa-geometry-member title={<><ShieldAlert size={16} aria-hidden /> Antes de abrir el Sheets al equipo</>}>
+      {/* Par de "Lo que lee Monitoreo": comparten alto en la fila y el aire bajo la lista es suyo (C3). */}
+      <Panel data-qa-geometry-member data-qa-geometry-capacity="owned" title={<><ShieldAlert size={16} aria-hidden /> Antes de abrir el Sheets al equipo</>}>
         <ul className="rec-tel-lista">
           <li>No cambies los encabezados de la fila 1 ni la llave: Monitoreo deja de reconocer el barrido.</li>
           <li>Status es obligatorio en cuanto hay Intentos o Fecha: una fila sin Status sale del avance.</li>

@@ -109,6 +109,57 @@ const SNAPSHOT_TABLAS: Record<string, number> = {
   "features/xlsformEditor/shell/VistaCuestionario.tsx": 1,
 };
 
+/**
+ * La misma regla para las tablas hechas con roles ARIA (`role="table"` sobre un `div`): también son tablas a
+ * mano. Foto del 2026-12-01; mismo ratchet que `SNAPSHOT_TABLAS`. Un `<table role="table">` cuenta una sola
+ * vez, en la foto de arriba.
+ */
+const SNAPSHOT_TABLAS_ARIA: Record<string, number> = {
+  "features/analitica/comparativos/ResumenDelComparativo.tsx": 1,
+  "features/analitica/comparativos/TablaDelComparativo.tsx": 1,
+  "features/analitica/cruces/TablaCruzada.tsx": 1,
+  "features/analitica/datos/PanelDeVariables.tsx": 1,
+  "features/analitica/dimensiones/TablaDeBloques.tsx": 1,
+  // Sin commit al tomar la foto (otra sesión, indicadores de Analítica): si no se commitean, se quitan de aquí.
+  "features/analitica/indicadores/analisis/GraficoDeCuadrantes.tsx": 1,
+  // Sin commit al tomar la foto (otra sesión, indicadores de Analítica): si no se commitean, se quitan de aquí.
+  "features/analitica/indicadores/analisis/ResultadoDeAnalisis.tsx": 3,
+  "features/analitica/indicadores/CatalogoDeIndicadores.tsx": 1,
+  // Sin commit al tomar la foto (otra sesión, indicadores de Analítica): si no se commitean, se quitan de aquí.
+  "features/analitica/indicadores/VistaMatriz.tsx": 1,
+  "features/analitica/libro/PanelDelLibro.tsx": 1,
+  "features/analitica/ponderacion/TablaDeMetas.tsx": 1,
+  "features/analitica/tablas/HojaDeFrecuencias.tsx": 1,
+  "features/calcMuestra/universidad/criterios/TipoSesionPorFacultad.tsx": 1,
+  "features/calcMuestra/universidad/definicion/HistoricoEstudioPanel.tsx": 1,
+  "features/calcMuestra/universidad/definicion/RecorridoEstudioPanel.tsx": 1,
+  "features/calcMuestra/universidad/marco/MarcoConsistenciaTab.tsx": 1,
+  "features/carga/actualizar/QueCambia.tsx": 1,
+  "features/carga/ChoiceMappingReviewDialog.tsx": 1,
+  "features/carga/independiente/IndependentSiblingsWizard.tsx": 5,
+  "features/carga/independiente/SmDecisionSuite.tsx": 2,
+  "features/carga/pestanas/variables/TablaDeVariables.tsx": 1,
+  "features/carga/SavBundleImportPanel.tsx": 1,
+  "features/codificacion/aplicar/DetalleAplicar.tsx": 1,
+  "features/codificacion/aplicar/RespuestasDeAplicar.tsx": 1,
+  "features/codificacion/tabla/TablaCodificar.tsx": 1,
+  "features/graficos/estilo/PiezasIdentidad.tsx": 1,
+  "features/hojasRuta/mapa/cuotas/EditorDimension.tsx": 2,
+  "features/hojasRuta/mapa/cuotas/EditorSedes.tsx": 2,
+  "features/hojasRuta/mapa/poblacion/PoblacionPaneles.tsx": 1,
+  "features/hojasRuta/mapa/seleccion/PlanCampo.tsx": 1,
+  "features/procesamiento/estado/PanelArchivos.tsx": 1,
+  "features/procesamiento/estado/PanelBases.tsx": 1,
+  // 2026-12-01: Traspaso a Monitoreo (ADR 0155 §3). PulsoTable deja una línea por celda y el prototipo aprobado pide
+  // dos (el insumo y su dato, el módulo y su lugar) sin recortar el dato: grilla con subgrid y roles de tabla.
+  "features/recopiladores/campanas/TraspasoAMonitoreo.tsx": 1,
+  "features/validacion/cierre/DecisionesAplicadas.tsx": 1,
+  "features/validacion/hallazgos/EstadosDeHallazgos.tsx": 1,
+  "features/validacion/hallazgos/vistas/MatrizPorCaso.tsx": 1,
+  "features/validacion/hallazgos/vistas/TablaDeCasos.tsx": 1,
+  "features/validacion/tabs/explorar/TablaCalor.tsx": 1,
+};
+
 function sinComentarios(codigo: string): string {
   return codigo.replace(/\/\*[\s\S]*?\*\//g, "").replace(/(^|[^:])\/\/.*$/gm, "$1");
 }
@@ -122,13 +173,24 @@ function archivos(dir: string): string[] {
   });
 }
 
-function conteoActual(): Record<string, number> {
+/** Los `role="table"` que no van sobre un `<table>`. */
+function tablasAria(codigo: string): number {
+  let n = 0;
+  for (const m of codigo.matchAll(/role=(?:"table"|'table'|\{"table"\})/g)) {
+    const abre = codigo.lastIndexOf("<", m.index ?? 0);
+    const etiqueta = codigo.slice(abre + 1).match(/^[A-Za-z][\w.]*/)?.[0] ?? "";
+    if (etiqueta !== "table") n += 1;
+  }
+  return n;
+}
+
+function conteoActual(contar: (codigo: string) => number = (codigo) => (codigo.match(/<table[\s>]/g) ?? []).length): Record<string, number> {
   const conteo: Record<string, number> = {};
   for (const ruta of archivos(SRC)) {
     const archivo = path.relative(SRC, ruta).split(path.sep).join("/");
     if (archivo === PRIMITIVA || FUERA_DE_ALCANCE.some((prefijo) => archivo.startsWith(prefijo))) continue;
     if (esDeLaSuperficiePublicada(archivo) && puedeEscribirTabla(archivo)) continue;
-    const n = (sinComentarios(fs.readFileSync(ruta, "utf8")).match(/<table[\s>]/g) ?? []).length;
+    const n = contar(sinComentarios(fs.readFileSync(ruta, "utf8")));
     if (n > 0) conteo[archivo] = n;
   }
   return conteo;
@@ -159,6 +221,31 @@ describe("tablas del kit · L28", () => {
 
   test("el snapshot no guarda conteos que ya bajaron (se edita al migrar)", () => {
     const viejos = Object.entries(SNAPSHOT_TABLAS)
+      .filter(([archivo, n]) => (actual[archivo] ?? 0) < n)
+      .map(([archivo, n]) => `${archivo}: ${n} → ${actual[archivo] ?? 0}`);
+    expect(viejos).toEqual([]);
+  });
+});
+
+describe("tablas del kit · L28, también con roles ARIA", () => {
+  const actual = conteoActual(tablasAria);
+
+  test("el contador ve un role=\"table\" sobre un div y no cuenta dos veces un <table role=\"table\">", () => {
+    expect(tablasAria('<div className="x" role="table" aria-label="T">')).toBe(1);
+    expect(tablasAria('<table className="x" role="table">')).toBe(0);
+    expect(tablasAria("<div role={\"table\"}>")).toBe(1);
+    expect(Object.keys(actual).length).toBeGreaterThan(20);
+  });
+
+  test("ningún archivo suma tablas ARIA a mano ni aparece uno nuevo", () => {
+    const regresiones = Object.entries(actual)
+      .filter(([archivo, n]) => n > (SNAPSHOT_TABLAS_ARIA[archivo] ?? 0))
+      .map(([archivo, n]) => `${archivo}: ${SNAPSHOT_TABLAS_ARIA[archivo] ?? 0} → ${n}`);
+    expect(regresiones, "Usa components/PulsoTable.tsx para una tabla nueva.").toEqual([]);
+  });
+
+  test("la foto ARIA no guarda conteos que ya bajaron", () => {
+    const viejos = Object.entries(SNAPSHOT_TABLAS_ARIA)
       .filter(([archivo, n]) => (actual[archivo] ?? 0) < n)
       .map(([archivo, n]) => `${archivo}: ${n} → ${actual[archivo] ?? 0}`);
     expect(viejos).toEqual([]);

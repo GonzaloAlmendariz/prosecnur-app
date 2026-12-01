@@ -1,0 +1,216 @@
+// Traspaso a Monitoreo (ADR 0155 §3): qué recibe Monitoreo de una campaña, cómo le llega, dónde lo lee y en qué
+// estado está. La misma tabla en aulas, telefónica y territorial; aquí se arman sus filas a partir de lo que ya
+// llega del backend, sin red, para probarlas con Vitest.
+//
+// Regla del traspaso: cada fila sale de un dato real. Un estado que la app no puede saber se pinta como
+// "Sin dato" con su causa en el detalle del estado; nunca se supone "Al día".
+
+import type { CollectionDeployment, CollectionHandoffReceipt, CollectionPlan } from "../../../api/recopiladores";
+import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import type { AsignacionTerritorial, UnidadesTerritoriales } from "../../../api/materialTerritorial";
+import type { TablasConstruidas } from "../../../api/monitoreoAulasTablas";
+import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
+import { enumerar } from "../../../lib/enumerar";
+import { formatoConteo } from "../../../lib/formatoNumero";
+import { serializarDireccion } from "../../../lib/navegacion/direccion";
+import { formaDelOperativo } from "../formaDelOperativo";
+import { encuestadoresPorUnidad } from "../territorial/modeloCuotas";
+import { armarTablero } from "../territorial/modeloTablero";
+import { armarTableroCuotas } from "../territorial/modeloTableroCuotas";
+import { fechaDelEnvio } from "../territorial/modeloUnidades";
+
+/** Las cinco formas en que Monitoreo recibe algo de Material. */
+export type ComoLlega = "toma" | "recibo" | "consulta" | "vuelve" | "lee";
+
+export const COMO_LLEGA: Readonly<Record<ComoLlega, string>> = {
+  toma: "Lo toma de Material",
+  recibo: "Con recibo",
+  consulta: "Lo consulta sin copiarlo",
+  vuelve: "Vuelve a Material",
+  lee: "Lo lee del módulo de origen",
+};
+
+export type EstadoDelTraspaso = "al-dia" | "desactualizado" | "sin-entregar" | "sin-dato";
+
+export const ESTADOS_DEL_TRASPASO: Readonly<Record<EstadoDelTraspaso, { rotulo: string; tono: ChromeStatusTone }>> = {
+  "al-dia": { rotulo: "Al día", tono: "success" },
+  desactualizado: { rotulo: "Desactualizado", tono: "warn" },
+  "sin-entregar": { rotulo: "Sin entregar", tono: "neutral" },
+  "sin-dato": { rotulo: "Sin dato", tono: "neutral" },
+};
+
+export type FilaDelTraspaso = {
+  id: string;
+  /** El insumo que recibe Monitoreo. */
+  que: string;
+  /** El dato que lo describe en esta campaña. */
+  detalle: string;
+  como: ComoLlega;
+  /** Dónde lo lee Monitoreo: sección y pestaña, con el nombre que ve el usuario. */
+  donde: string;
+  estado: EstadoDelTraspaso;
+  /** Rótulo propio del estado cuando dice más que el genérico ("Completa", "Sin construir"). */
+  rotuloEstado?: string;
+  /** La causa del estado: se lee bajo el chip cuando el estado no es "Al día". */
+  causa?: string;
+  /** Una acción que resuelve lo que falta en la fila (la pone el componente que conoce la navegación). */
+  accion?: "ir-a-accesos";
+};
+
+export function rotuloDelEstado(fila: Pick<FilaDelTraspaso, "estado" | "rotuloEstado">): string {
+  return fila.rotuloEstado ?? ESTADOS_DEL_TRASPASO[fila.estado].rotulo;
+}
+
+const de = (n: number, singular: string, plural = `${singular}s`) => `${formatoConteo(n)} ${n === 1 ? singular : plural}`;
+
+// ---- Aulas ------------------------------------------------------------------------------------------------------
+
+/** Lo que dice Monitoreo del Sheets del estudio: `null` mientras se lee, `"error"` si la lectura falló. */
+export type LecturaDeTablas = TablasConstruidas | null | "error";
+
+export type DatosDelTraspasoAulas = {
+  plan: CollectionPlan | null;
+  deployment: CollectionDeployment | null;
+  receipt: CollectionHandoffReceipt | null;
+  tablas: LecturaDeTablas;
+};
+
+/** Las hojas del libro que Monitoreo comprueba (`.malp_hojas_equipo()` y `.malp_hojas_app()` en el motor). */
+export const HOJAS_DEL_LIBRO = ["Aulas Agendadas", "Aulas Aplicadas (Campo)", "Base de control", "Plan del día", "Avance de campo", "Avance de agendación"] as const;
+
+function filaDelPlan({ plan, receipt }: DatosDelTraspasoAulas): FilaDelTraspaso {
+  const base = { id: "plan", que: "Plan", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
+  if (!plan) return { ...base, detalle: "Falta sembrar el plan en Unidades.", estado: "sin-entregar", rotuloEstado: "Sin plan" };
+  const forma = formaDelOperativo(plan.units);
+  const detalle = `${enumerar([de(forma.titulares, "titular", "titulares"), de(forma.reservas, "reserva"), forma.banco ? `${formatoConteo(forma.banco)} en banco` : null])}${plan.input_fingerprint ? ", con su huella" : ""}`;
+  if (!receipt) return { ...base, detalle, estado: "sin-entregar" };
+  if (receipt.plan_fingerprint && plan.input_fingerprint && receipt.plan_fingerprint !== plan.input_fingerprint) {
+    return { ...base, detalle, estado: "desactualizado", causa: "El plan cambió después de entregar: hay que volver a entregar." };
+  }
+  return { ...base, detalle, estado: "al-dia" };
+}
+
+function filaDeAccesos({ deployment, receipt }: DatosDelTraspasoAulas): FilaDelTraspaso {
+  const base = { id: "accesos", que: "Accesos", como: "recibo" as const, donde: "Insumos › Fuentes, Entrega de Material" };
+  if (!deployment) {
+    return { ...base, detalle: "Falta preparar los accesos.", estado: "sin-entregar", rotuloEstado: "Sin preparar", accion: "ir-a-accesos" };
+  }
+  const total = deployment.coverage.units_total;
+  const detalle = `${formatoConteo(deployment.coverage.units_with_access)} de ${de(total, "aula")} con enlace`;
+  if (!receipt) {
+    return deployment.status === "stale"
+      ? { ...base, detalle, estado: "sin-entregar", causa: "Los accesos cambiaron: hay que volver a prepararlos." }
+      : { ...base, detalle, estado: "sin-entregar" };
+  }
+  const huella = deployment.deployment_fingerprint ?? "";
+  if (deployment.status === "stale" || (huella && receipt.deployment_fingerprint && huella !== receipt.deployment_fingerprint)) {
+    return { ...base, detalle, estado: "desactualizado", causa: "Los accesos cambiaron después de entregar: hay que volver a entregar." };
+  }
+  return { ...base, detalle, estado: "al-dia" };
+}
+
+function filaDeTablas({ tablas }: DatosDelTraspasoAulas): FilaDelTraspaso {
+  const base = { id: "tablas", que: "Tablas del Sheets", como: "toma" as const, donde: "Control", detalle: enumerar([...HOJAS_DEL_LIBRO]) };
+  if (tablas === null) return { ...base, estado: "sin-dato", rotuloEstado: "Leyendo" };
+  if (tablas === "error") return { ...base, estado: "sin-dato", causa: "No se pudo preguntar a Monitoreo por el Sheets del estudio." };
+  const libro = tablas.libro;
+  if (!libro.destino) return { ...base, estado: "sin-entregar", rotuloEstado: "Sin construir", causa: "Todavía no hay un Sheets del estudio recordado." };
+  if (libro.existe === null) return { ...base, estado: "sin-dato", causa: "No se pudo leer el Sheets ahora: no se sabe si las tablas están." };
+  if (libro.faltan.length) {
+    const ninguna = HOJAS_DEL_LIBRO.every((h) => libro.faltan.includes(h));
+    return {
+      ...base,
+      estado: ninguna ? "sin-entregar" : "desactualizado",
+      rotuloEstado: ninguna ? "Sin construir" : `${libro.faltan.length === 1 ? "Falta" : "Faltan"} ${de(libro.faltan.length, "hoja")}`,
+      causa: `En el Sheets faltan: ${enumerar(libro.faltan)}.`,
+    };
+  }
+  return { ...base, estado: "al-dia" };
+}
+
+export function filasDelTraspasoAulas(datos: DatosDelTraspasoAulas): FilaDelTraspaso[] {
+  return [filaDelPlan(datos), filaDeAccesos(datos), filaDeTablas(datos)];
+}
+
+// ---- Telefónica -------------------------------------------------------------------------------------------------
+
+/** La supervisión todavía no es una sección de la campaña telefónica: su estado no llega a esta vista. */
+const SUPERVISION_SIN_DATO = "La supervisión todavía no es parte de esta campaña.";
+
+export function filasDelTraspasoTelefonico(config: ConfigTelefonica): FilaDelTraspaso[] {
+  const { barrido } = config;
+  const detalle = barrido.construido
+    ? `Status, intentos y responsable de cada caso, en la pestaña "${barrido.pestana ?? "Barrido"}" del Sheets del estudio`
+    : "Status, intentos y responsable de cada caso";
+  const libro: FilaDelTraspaso = !barrido.construido
+    ? { id: "libro", que: "Libro de barrido", detalle, como: "toma", donde: "Insumos › Fuentes", estado: "sin-entregar", rotuloEstado: "Sin construir", causa: "El libro se construye en Barrido." }
+    : barrido.conectado_en_monitoreo
+      ? { id: "libro", que: "Libro de barrido", detalle, como: "toma", donde: "Insumos › Fuentes", estado: "al-dia" }
+      : { id: "libro", que: "Libro de barrido", detalle, como: "toma", donde: "Insumos › Fuentes", estado: "sin-entregar", rotuloEstado: "Sin conectar", causa: "Monitoreo todavía no lo tiene entre sus fuentes." };
+  return [
+    libro,
+    { id: "bases-supervision", que: "Bases de supervisión", detalle: "Una por corte de supervisión, con el Status final del supervisor", como: "toma", donde: "Control › Supervisión", estado: "sin-dato", causa: SUPERVISION_SIN_DATO },
+    { id: "cortes-supervision", que: "Cortes de supervisión", detalle: "Qué casos entran en cada corte lo decide Monitoreo y vuelve a Material", como: "vuelve", donde: "Control › Supervisión", estado: "sin-dato", causa: SUPERVISION_SIN_DATO },
+  ];
+}
+
+// ---- Territorial ------------------------------------------------------------------------------------------------
+
+/** La asignación guardada: `null` mientras se lee; `"error"` si la lectura falló. */
+export type LecturaDeAsignacion = AsignacionTerritorial | null | "error";
+
+/** Cuántas unidades del envío tienen encuestador, con la unidad que se asigna en este envío. */
+export type CoberturaDeAsignacion = { asignadas: number; total: number; singular: string; plural: string; que: string };
+
+/**
+ * La unidad que se asigna depende del envío: la UMP titular en UMP; en cuotas, la ficha si el envío trae fichas
+ * y si no la zona (ADR 0147). Se cuenta con los mismos modelos que pintan el tablero de la entrega.
+ */
+export function coberturaDeAsignacion(unidades: UnidadesTerritoriales, asignacion: AsignacionTerritorial | null): CoberturaDeAsignacion {
+  if (unidades.kind !== "cuotas") {
+    const t = armarTablero(unidades, asignacion);
+    return { asignadas: t.asignadas, total: t.total, singular: "UMP", plural: "UMP", que: "Asignación de UMP" };
+  }
+  if (unidades.fichas.length) {
+    const t = armarTableroCuotas(unidades, asignacion)?.tablero;
+    return { asignadas: t?.asignadas ?? 0, total: unidades.fichas.length, singular: "ficha", plural: "fichas", que: "Encuestador por ficha" };
+  }
+  const porZona = encuestadoresPorUnidad(asignacion);
+  const asignadas = unidades.zonas.filter((z) => (porZona.get(z.id_zona) ?? []).length > 0).length;
+  return { asignadas, total: unidades.zonas.length, singular: "zona", plural: "zonas", que: "Encuestador por zona" };
+}
+
+function filaDeAsignacion(lectura: LecturaDeAsignacion, cobertura: CoberturaDeAsignacion): FilaDelTraspaso {
+  const base = { id: "asignacion", que: cobertura.que, como: "consulta" as const, donde: "Control › Equipo" };
+  const detalle = `${formatoConteo(cobertura.asignadas)} de ${de(cobertura.total, cobertura.singular, cobertura.plural)} con encuestador`;
+  if (lectura === null) return { ...base, detalle: "Leyendo la asignación guardada", estado: "sin-dato", rotuloEstado: "Leyendo" };
+  if (lectura === "error") return { ...base, detalle: `${de(cobertura.total, cobertura.singular, cobertura.plural)} por asignar`, estado: "sin-dato", causa: "No se pudo leer la asignación guardada." };
+  if (lectura.desactualizada) return { ...base, detalle, estado: "desactualizado", causa: "La asignación guardada es de un envío anterior de Hojas de ruta." };
+  if (!cobertura.asignadas) return { ...base, detalle, estado: "sin-entregar", rotuloEstado: "Sin asignar" };
+  if (cobertura.asignadas < cobertura.total) return { ...base, detalle, estado: "desactualizado", rotuloEstado: "Incompleta" };
+  return { ...base, detalle, estado: "al-dia", rotuloEstado: "Completa" };
+}
+
+function filaDeMuestra(unidades: UnidadesTerritoriales): FilaDelTraspaso {
+  const cuotas = unidades.kind === "cuotas";
+  const cuando = fechaDelEnvio(unidades.enviado_at);
+  const detalle = `${cuando ? `Envío de Hojas de ruta del ${cuando}` : "Envío de Hojas de ruta"}${unidades.sample_fingerprint ? ", con huella" : ""}`;
+  const base = { id: "muestra", que: cuotas ? "Zonas y cuotas" : "Muestra", detalle, como: "lee" as const, donde: cuotas ? "Modelo › Cuotas" : "Modelo › Metas y muestra" };
+  if (unidades.stale) return { ...base, estado: "desactualizado", causa: "Hojas de ruta volvió a hacer la selección aleatoria después de este envío." };
+  return { ...base, estado: "al-dia" };
+}
+
+export function filasDelTraspasoTerritorial(
+  unidades: UnidadesTerritoriales,
+  lectura: LecturaDeAsignacion,
+  cobertura: CoberturaDeAsignacion,
+): FilaDelTraspaso[] {
+  return [filaDeAsignacion(lectura, cobertura), filaDeMuestra(unidades)];
+}
+
+// ---- Lo que Monitoreo conecta por su cuenta y a dónde lleva "Abrir Monitoreo" -----------------------------------
+
+export const PROPIO_TELEFONICO = "Las respuestas de la plataforma, en Insumos › Fuentes.";
+export const PROPIO_TERRITORIAL = "El padrón de encuestadores, en Insumos › Padrón, y las respuestas de la plataforma, en Insumos › Conexiones.";
+
+export const A_MONITOREO_TERRITORIAL = serializarDireccion({ modulo: "monitoreo", modo: "territorial", seccion: "insumos", pestana: "conexiones" });

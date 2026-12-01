@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import {
   apiRecopiladoresHandoff,
@@ -9,7 +9,7 @@ import {
 import { Panel } from "../../components/Panel";
 import { PulsoButton } from "../../components/PulsoButton";
 import { serializarDireccion } from "../../lib/navegacion/direccion";
-import { Archive, CheckCircle2, Download, FileCheck2, FileWarning, Loader2, Send, ShieldCheck } from "../../vendor/lucide-react";
+import { Archive, Download, FileCheck2, FileWarning, Loader2, Send } from "../../vendor/lucide-react";
 import { handoffReadiness, type HandoffReadiness } from "./handoffModel";
 import { juzgarMaterialesDelPlan } from "./materialesDelPlanVigente";
 import { providerLabel } from "./providerRules";
@@ -17,9 +17,11 @@ import { VacioSinPlanCard } from "./VacioSinPlanCard";
 import { vacioSinPlan } from "./vacioSinPlan";
 import { ConstruirTablasEnSheets } from "./ConstruirTablasEnSheets";
 import "./styles/delivery.css";
-import { CifrasEnTarjeta } from "../../components/CifrasEnTarjeta";
 import { EstadoVacio } from "../../components/EstadoVacio";
-import { RecorridoDelTraspaso, ReciboPendiente } from "./TraspasoTablero";
+import { ReciboPendiente } from "./TraspasoTablero";
+import { TraspasoAMonitoreo } from "./campanas/TraspasoAMonitoreo";
+import { filasDelTraspasoAulas, type LecturaDeTablas } from "./campanas/filasDelTraspaso";
+import { apiMonitoreoAulasTablasConstruidas } from "../../api/monitoreoAulasTablas";
 import { enumerar } from "../../lib/enumerar";
 import { GenerarEnFila } from "./entregas/GenerarEnFila";
 import { formatoDelNombre } from "../../components/entregables/archivoDesdeRespuesta";
@@ -39,6 +41,11 @@ const A_PAQUETES = serializarDireccion({ modulo: "material-campo", seccion: "paq
 
 /** Donde sigue el trabajo: Monitoreo trae la entrega desde Insumos › Fuentes y desde ahí hace el seguimiento. */
 const A_MONITOREO_FUENTES = serializarDireccion({ modulo: "monitoreo", seccion: "insumos", pestana: "fuentes" });
+
+/** La marca de la plataforma donde se responde; "manual" o un proveedor sin nombre de marca no lo son. */
+function plataformaDeRespuestas(provider: string | null | undefined): string {
+  return provider === "kobo" || provider === "surveymonkey" ? providerLabel(provider) : "la plataforma";
+}
 
 function paginas(n: number): string {
   return n === 1 ? "1 página" : `${n.toLocaleString("es-PE")} páginas`;
@@ -83,12 +90,23 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
     [artifacts, payload?.state.plan?.input_fingerprint],
   );
   const desfasados = juzgados.filter((x) => x.desfasado).length;
-  // Pasada de diseño (2 nov 2026): lo que antes eran cuatro filas de «—» se lee como cifras y recorrido.
   const plan = payload?.state.plan ?? null;
-  const conAcceso = deployment?.coverage.units_with_access ?? 0;
-  const totalAcceso = deployment?.coverage.units_total ?? 0;
-  const accesosListos = deployment?.status === "prepared" || deployment?.status === "handed_off";
-  const sinAccesos = !deployment;
+  // La fila "Tablas del Sheets" dice lo que Monitoreo comprueba en el Sheets del estudio (ADR 0125). Se lee
+  // una sola vez aquí y la misma lectura llega a las dos tarjetas de construir; cuando una escribe, pide
+  // volver a comprobar y el traspaso cambia con ella. Mientras llega es "Leyendo"; si falla, "Sin dato".
+  const [tablas, setTablas] = useState<LecturaDeTablas>(null);
+  const vivo = useRef(true);
+  const comprobarTablas = useCallback(() => {
+    apiMonitoreoAulasTablasConstruidas()
+      .then((t) => { if (vivo.current) setTablas(t); })
+      .catch(() => { if (vivo.current) setTablas("error"); });
+  }, []);
+  useEffect(() => {
+    vivo.current = true;
+    comprobarTablas();
+    return () => { vivo.current = false; };
+  }, [comprobarTablas]);
+  const tablasLeidas = tablas === "error" ? null : tablas;
 
   const handoff = async () => {
     if (!payload || !readiness.ready || !readiness.fingerprint) return;
@@ -97,7 +115,8 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
     try {
       onState(await apiRecopiladoresHandoff(payload.state_revision, readiness.fingerprint));
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "No se pudo completar la entrega.");
+      // El sufijo con el código del error es del motor: al pie del traspaso va sólo el mensaje.
+      setError(cause instanceof Error ? cause.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudo completar la entrega.");
     } finally {
       setBusy(false);
     }
@@ -122,78 +141,26 @@ export function DeliverySection({ payload, latestArtifact, onState, onIr, onIrAA
         {onIr ? <PulsoButton variant="secondary" size="sm" onClick={() => onIr(A_PAQUETES)}>Regenerar en Paquetes</PulsoButton> : null}
       </div>
     ) : null}
-    <CifrasEnTarjeta
-      cifras={[
-        {
-          id: "entrega", rotulo: "Entrega",
-          valor: readiness.delivered ? "Registrada" : readiness.ready ? "Lista" : "Bloqueada",
-          nota: readiness.delivered ? "Monitoreo ya puede traerla" : readiness.ready ? 'falta pulsar "Entregar"' : "falta un paso del recorrido",
-          tono: readiness.delivered || readiness.ready ? "listo" : "aviso",
-        },
-        deployment
-          ? {
-            id: "cobertura", rotulo: "Cobertura", valor: conAcceso.toLocaleString("es-PE"), de: totalAcceso,
-            avance: { valor: conAcceso, total: totalAcceso, etiqueta: "Aulas con enlace" },
-          }
-          : { id: "cobertura", rotulo: "Cobertura", valor: "—", nota: "sin accesos preparados" },
-        { id: "plataforma", rotulo: "Plataforma", valor: deployment ? providerLabel(deployment.target.provider) : "—", nota: "donde se responde" },
-        {
-          id: "material", rotulo: "Material generado", valor: artifacts.length.toLocaleString("es-PE"),
-          nota: desfasados ? "de un plan anterior: regenerar" : artifacts.length ? "al día con el plan" : "todavía ninguno",
-          tono: desfasados ? "aviso" : undefined,
-        },
-      ]}
-    />
-    <div className="rec-delivery-layout">
-      {/* La columna de lo que hace Material: entregar y, con lo entregado, armar las tablas (R13). */}
-      <div className="rec-delivery-columna">
-      <Panel
-        className="rec-handoff-card"
-        eyebrow="Entrega"
-        title={<><Send size={18} aria-hidden /> Lo que se entrega a Monitoreo</>}
-        hint="El registro que campo llena al inicio. Las metas salen de Cálculo de muestra y el seguimiento lo hace Monitoreo."
-      >
-        <RecorridoDelTraspaso
-          pasos={[
-            {
-              id: "plan", titulo: "Plan congelado", hecho: Boolean(plan),
-              detalle: plan ? `${plan.units.length.toLocaleString("es-PE")} unidades, con sus reservas y el banco` : "Falta sembrar el plan en Unidades.",
-            },
-            {
-              id: "accesos", titulo: "Accesos preparados", hecho: accesosListos,
-              detalle: deployment
-                ? <span title={deployment.deployment_id}>{`${conAcceso.toLocaleString("es-PE")} de ${totalAcceso.toLocaleString("es-PE")} aulas con enlace`}</span>
-                : "Falta preparar los accesos.",
-              // Revisión con ojo de usuario (2 nov 2026): «Falta preparar los accesos» no llevaba a ningún lado.
-              accion: sinAccesos && onIrAAccesos
-                ? <PulsoButton variant="secondary" size="sm" onClick={onIrAAccesos}>Ir a Accesos</PulsoButton>
-                : undefined,
-            },
-            {
-              id: "material", titulo: "Material generado", hecho: artifacts.length > 0 && !desfasados,
-              detalle: !artifacts.length
-                ? "Opcional. Todavía no se genera ninguna ficha."
-                : desfasados
-                  ? `${desfasados.toLocaleString("es-PE")} de ${artifacts.length.toLocaleString("es-PE")} salieron de un plan anterior.`
-                  : `${artifacts.length.toLocaleString("es-PE")} ${artifacts.length === 1 ? "archivo" : "archivos"} al día con el plan.`,
-            },
-            {
-              id: "entrega", titulo: "Entregado a Monitoreo", hecho: readiness.delivered,
-              // Regla P9: el motivo del bloqueo ya lo dicen el paso de accesos y el recibo.
-              detalle: <span title={readiness.fingerprint}>{readiness.delivered
-                ? "Monitoreo ya puede traerla desde Insumos › Fuentes."
-                : readiness.ready ? 'Lista: falta pulsar "Entregar a Monitoreo".' : "Se habilita cuando los pasos anteriores están hechos."}</span>,
-            },
-          ]}
-        />
-        <PulsoButton variant="primary" onClick={() => { void handoff(); }} disabled={!readiness.ready || readiness.delivered || busy}>
+    <TraspasoAMonitoreo
+      filas={filasDelTraspasoAulas({ plan, deployment, receipt, tablas })}
+      propio={<>Las respuestas de <span>{plataformaDeRespuestas(deployment?.target.provider)}</span>, que traen el código del aula.</>}
+      accion={(
+        <PulsoButton variant="primary" size="sm" onClick={() => { void handoff(); }} disabled={!readiness.ready || readiness.delivered || busy}>
           {busy ? <Loader2 size={15} className="pulso-spin" /> : <Send size={15} />}
           {readiness.delivered ? "Entregado" : "Entregar a Monitoreo"}
         </PulsoButton>
-        {error ? <p className="rec-inline-error" role="alert">{error}</p> : null}
-      </Panel>
-      <ConstruirTablasEnSheets entregado={Boolean(receipt)} />
-      <ConstruirTablasEnSheets entregado={Boolean(receipt)} tabla="distribucion" />
+      )}
+      // Revisión con ojo de usuario (2 nov 2026): "Falta preparar los accesos" no llevaba a ningún lado.
+      accionDeFila={(fila) => (fila.accion === "ir-a-accesos" && onIrAAccesos
+        ? <PulsoButton variant="secondary" size="sm" onClick={onIrAAccesos}>Ir a Accesos</PulsoButton>
+        : null)}
+      pie={error ? <p className="rec-inline-error" role="alert">{error}</p> : null}
+    />
+    <div className="rec-delivery-layout">
+      {/* La columna de lo que hace Material con lo entregado: armar las tablas del Sheets (R13). */}
+      <div className="rec-delivery-columna" data-qa-geometry-group="material-campo/aulas/entrega/sheets" data-qa-geometry-contract="intrinsic">
+      <ConstruirTablasEnSheets entregado={Boolean(receipt)} enElSheetsLeido={tablasLeidas} onComprobar={comprobarTablas} />
+      <ConstruirTablasEnSheets entregado={Boolean(receipt)} tabla="distribucion" enElSheetsLeido={tablasLeidas} onComprobar={comprobarTablas} />
       </div>
 
       <Panel
