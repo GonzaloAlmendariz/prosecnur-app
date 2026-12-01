@@ -141,6 +141,13 @@ describe("lobby de proyectos", () => {
     expect(texto()).toContain("Abierto");
   });
 
+  test("un proyecto abierto se llama igual en su tarjeta y en recientes", async () => {
+    await pintar([abierto("c", "listo", { nombre: "Encuesta de medios institucionales" })]);
+    const fila = [...host.querySelectorAll(".lobby-reciente")].find((f) => f.textContent?.includes("c.pulso"));
+    expect(fila?.textContent).toContain("Encuesta de medios institucionales");
+    expect(host.querySelector(".lobby-tarjeta")?.textContent).toContain("Encuesta de medios institucionales");
+  });
+
   test("uno listo y otro preparando: Entrar sólo en el listo y lleva al IPC", async () => {
     const api = await pintar([abierto("a", "listo"), abierto("b", "preparando")]);
     expect(texto()).toContain("Listo para trabajar");

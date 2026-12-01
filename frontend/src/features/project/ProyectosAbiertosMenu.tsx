@@ -7,7 +7,7 @@
 
 import * as Popover from "@radix-ui/react-popover";
 import { useEffect, useMemo, useState } from "react";
-import { AlertTriangle, Check, CheckCircle2, ChevronDown, Circle, Clock, FolderOpen, LayoutGrid } from "lucide-react";
+import { AlertTriangle, Check, CheckCircle2, ChevronDown, Circle, Clock, FolderOpen, LayoutGrid, Loader2 } from "lucide-react";
 import { motivoGuardadoBloqueado, nombreVisibleDelProyecto } from "../../api/client";
 import { toast } from "../../components/toasterStore";
 import { IsotipoCarga } from "../../app/marca/IsotipoCarga";
@@ -103,7 +103,17 @@ export function ProyectosAbiertosMenu({
           >
             <IsotipoCarga detenido fondo={fondoDeProyecto(status.color_proyecto ?? lista.find((p) => p.id === actualId)?.color)} className="proy-chip-iso" />
             <span className="proy-chip-nombre">{nombre}</span>
-            {status.dirty ? (
+            {project.guardando ? (
+              <span className="proy-chip-estado is-guardando" role="status" title="Guardando el proyecto. Si el motor está terminando otro cálculo, espera a que acabe.">
+                <Loader2 size={10} aria-hidden="true" className="pulso-spin" />
+                guardando
+              </span>
+            ) : status.dirty && project.error ? (
+              <span className="proy-chip-estado is-error" title={project.error} aria-label={`No se guardó: ${project.error}`}>
+                <AlertTriangle size={10} aria-hidden="true" />
+                no se guardó
+              </span>
+            ) : status.dirty ? (
               <span className="proy-chip-estado is-dirty" title={textoSinGuardar} aria-label={textoSinGuardar}>
                 <Circle size={7} fill="currentColor" aria-hidden="true" />
                 sin guardar

@@ -15,6 +15,7 @@ import { nombreDeArchivo } from "./lecturaProyecto";
 export function FilaReciente({
   path,
   nombreGuardado,
+  nombreVigente,
   openedAt,
   peek,
   color,
@@ -26,6 +27,8 @@ export function FilaReciente({
 }: {
   path: string;
   nombreGuardado: string;
+  /** El nombre del proyecto si está abierto (el declarado en la Ficha); manda sobre el del manifest. */
+  nombreVigente?: string | null;
   openedAt?: string | null;
   peek?: BootManifestPeekItem;
   /** Clave del color del proyecto; sin ella (archivo ilegible) va el ícono de archivo. */
@@ -36,7 +39,7 @@ export function FilaReciente({
   onAbrir: () => void;
   onQuitar: () => void;
 }) {
-  const titulo = peek?.project_name?.trim() || nombreGuardado || nombreDeArchivo(path).replace(/\.pulso$/i, "");
+  const titulo = nombreVigente?.trim() || peek?.project_name?.trim() || nombreGuardado || nombreDeArchivo(path).replace(/\.pulso$/i, "");
   const archivo = nombreDeArchivo(path);
   const fecha = useMemo(() => formatRelativeDate(openedAt), [openedAt]);
   const luces = useMemo(() => projectModuleLights(peek), [peek]);

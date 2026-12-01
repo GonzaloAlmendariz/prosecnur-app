@@ -36,3 +36,25 @@ test_that("el color viaja en manifest.json y el selector lo lee sin abrir el pro
 test_that("un .pulso sin color declarado se ve con el de la marca", {
   expect_equal(.pulso_manifest_peek(tempfile(fileext = ".pulso"))$project_color, "marino")
 })
+
+test_that("el manifest guarda el nombre declarado en la Ficha, el mismo del chip y de la tarjeta abierta", {
+  skip_if_not_installed("zip")
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  .planner_declarar(sid, "estudio", list(nombre = "Encuesta de medios institucionales"), 0L)
+  destino <- tempfile("proyecto-nombre-", fileext = ".pulso")
+  on.exit(unlink(destino, force = TRUE), add = TRUE)
+  # Guardar con el nombre del archivo como `project_name` (lo que hace el guardado normal) no lo pisa.
+  build_pulso(sid, destino, project_name = "DCI 2026", allow_empty_overwrite = TRUE)
+  expect_equal(.pulso_manifest_peek(destino)$project_name, "Encuesta de medios institucionales")
+})
+
+test_that("sin nombre declarado el manifest conserva el que pide quien guarda", {
+  skip_if_not_installed("zip")
+  sid <- session_create()
+  on.exit(session_delete(sid), add = TRUE)
+  destino <- tempfile("proyecto-nombre-", fileext = ".pulso")
+  on.exit(unlink(destino, force = TRUE), add = TRUE)
+  build_pulso(sid, destino, project_name = "Proyecto sin ficha", allow_empty_overwrite = TRUE)
+  expect_equal(.pulso_manifest_peek(destino)$project_name, "Proyecto sin ficha")
+})

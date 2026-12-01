@@ -1,5 +1,7 @@
-// Aviso de dentro de un proyecto cuando otro termina de prepararse (ADR 0154, regla 7): abajo a la derecha, con
-// "Entrar" y cerrar. Sale al pasar a listo, no por estar listo: abrir la app con dos listos no lo dispara.
+// Aviso de dentro de un proyecto cuando otro termina de prepararse (ADR 0154, regla 7): bajo el chip de proyectos,
+// con "Entrar" y cerrar. Sale al pasar a listo, no por estar listo: abrir la app con dos listos no lo dispara.
+// Se va solo a los 10 s (pausa mientras el cursor o el foco están encima): en cualquier rincón fijo tapa algún
+// control, y el proyecto sigue "Listo" en el menú del chip (2026-12-01: abajo tapaba "Cerrar aplicación").
 
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
@@ -8,6 +10,8 @@ import { IsotipoCarga } from "../../app/marca/IsotipoCarga";
 import { fondoDeProyecto } from "../../lib/coloresDeProyecto";
 import { recienListos } from "../../app/lobby/lecturaProyecto";
 import type { ProyectoAbierto } from "./types";
+
+export const AVISO_LISTO_MS = 10_000;
 
 export function AvisoProyectoListo({
   lista,
@@ -20,6 +24,13 @@ export function AvisoProyectoListo({
 }) {
   const previa = useRef<ProyectoAbierto[] | null>(null);
   const [aviso, setAviso] = useState<ProyectoAbierto | null>(null);
+  const [enPausa, setEnPausa] = useState(false);
+
+  useEffect(() => {
+    if (!aviso || enPausa) return undefined;
+    const timer = window.setTimeout(() => setAviso(null), AVISO_LISTO_MS);
+    return () => window.clearTimeout(timer);
+  }, [aviso, enPausa]);
 
   useEffect(() => {
     // La primera lista es la línea base: lo que ya estaba listo no se anuncia.
@@ -34,7 +45,15 @@ export function AvisoProyectoListo({
 
   if (!aviso || typeof document === "undefined") return null;
   return createPortal(
-    <div className="proy-aviso" role="status" data-proyecto-id={aviso.id}>
+    <div
+      className="proy-aviso"
+      role="status"
+      data-proyecto-id={aviso.id}
+      onMouseEnter={() => setEnPausa(true)}
+      onMouseLeave={() => setEnPausa(false)}
+      onFocus={() => setEnPausa(true)}
+      onBlur={() => setEnPausa(false)}
+    >
       <IsotipoCarga detenido fondo={fondoDeProyecto(aviso.color)} className="proy-aviso-iso" />
       <span className="proy-aviso-txt"><b>{aviso.nombre}</b> está listo.</span>
       <button

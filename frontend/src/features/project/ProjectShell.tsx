@@ -304,6 +304,7 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
       {dialogIntent && typeof document !== "undefined" && createPortal(
         <ProjectLifecycleDialog
           intent={dialogIntent}
+          cierraProyecto={Boolean(window.prosecnurApi?.projects)}
           projectName={project.status.name ?? "Proyecto"}
           projectPath={project.status.path ?? ""}
           dirty={project.status.dirty}

@@ -7,6 +7,7 @@ import {
   Clipboard,
   FilePlus2,
   FolderOpen,
+  FolderX,
   LayoutGrid,
   Power,
   Save,
@@ -54,6 +55,7 @@ export default function ProjectLifecycleDialog({
   notice,
   contactosCampanas,
   motivos = [],
+  cierraProyecto = false,
   onCancel,
   onSave,
   onSaveAs,
@@ -69,6 +71,8 @@ export default function ProjectLifecycleDialog({
   contactosCampanas?: number;
   /** Qué dejó el proyecto «sin guardar» (L22). */
   motivos?: readonly MotivoSinGuardar[];
+  /** Con varios proyectos abiertos (ADR 0154) dejar el proyecto lo cierra y libera su cupo: se dice así. */
+  cierraProyecto?: boolean;
   busy: boolean;
   action: ProjectLifecycleAction;
   error: string;
@@ -116,23 +120,27 @@ export default function ProjectLifecycleDialog({
   const title = isAppExit
     ? "Cerrar Prosecnur"
     : intent === "selector"
-      ? "Volver al selector"
+      ? cierraProyecto ? "Cerrar proyecto" : "Volver al selector"
       : "Proyecto actual";
   const lead = isAppExit
     ? dirty
       ? "Hay cambios pendientes en el archivo del proyecto. Guarda antes de cerrar o continúa sin guardar."
       : "El proyecto está guardado. Puedes cerrar Prosecnur cuando quieras."
-    : dirty
-      ? "Hay cambios pendientes. Guarda el archivo antes de cambiar de proyecto o vuelve sin guardar."
-      : "El archivo del proyecto está guardado y listo para abrir otro proyecto.";
+    : cierraProyecto
+      ? dirty
+        ? "Hay cambios pendientes. Guarda el archivo antes de cerrar el proyecto o ciérralo sin guardar."
+        : "El proyecto está guardado. Al cerrarlo se libera su lugar para abrir otro."
+      : dirty
+        ? "Hay cambios pendientes. Guarda el archivo antes de cambiar de proyecto o vuelve sin guardar."
+        : "El archivo del proyecto está guardado y listo para abrir otro proyecto.";
   const primaryLabel = isAppExit
     ? dirty
       ? "Guardar y cerrar"
       : "Cerrar Prosecnur"
-    : dirty
-      ? "Guardar y volver"
-      : "Volver al selector";
-  const secondaryDangerLabel = isAppExit ? "Cerrar sin guardar" : "Volver sin guardar";
+    : cierraProyecto
+      ? dirty ? "Guardar y cerrar" : "Cerrar proyecto"
+      : dirty ? "Guardar y volver" : "Volver al selector";
+  const secondaryDangerLabel = isAppExit || cierraProyecto ? "Cerrar sin guardar" : "Volver sin guardar";
   const primaryAction = isAppExit
     ? dirty
       ? "saveThenExit"
@@ -269,7 +277,7 @@ export default function ProjectLifecycleDialog({
                 onClick={dirty ? onSaveAndContinue : onContinueWithoutSave}
                 disabled={busy}
               >
-                {isAppExit ? <Power size={14} /> : <LayoutGrid size={14} />}
+                {isAppExit ? <Power size={14} /> : cierraProyecto ? <FolderX size={14} /> : <LayoutGrid size={14} />}
                 {action === primaryAction ? "Procesando…" : primaryLabel}
               </button>
             </div>

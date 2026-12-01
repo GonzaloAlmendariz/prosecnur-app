@@ -2662,7 +2662,7 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
   manifest <- list(
     format_version    = 1L,
     app_version       = app_version,
-    project_name      = project_name %||% (s$estudio$nombre %||% NA_character_),
+    project_name      = .pulso_nombre_para_manifest(s, project_name),
     project_color     = .proyecto_color(s),
     processing_mode   = (s$estudio %||% list())$processing_mode %||% "multibase",
     active_base       = (s$estudio %||% list())$active_base %||% NA_character_,
@@ -2916,6 +2916,18 @@ load_pulso <- function(src_path) {
   declarado <- tryCatch(trimws(.planner_identidad(s)$nombre %||% ""), error = function(e) "")
   if (length(declarado) == 1L && nzchar(declarado)) return(declarado)
   tools::file_path_sans_ext(basename(s$project_path))
+}
+
+# El nombre que el selector de proyectos lee sin abrir el .pulso (manifest.json). Es el mismo que muestran el chip y
+# la tarjeta del proyecto abierto: el declarado en la Ficha del estudio. Sin declarar, el que pide quien guarda y, si
+# tampoco, el del estudio en sesión (2026-12-01: "DCI 2026" en recientes y "Encuesta de medios ..." en abiertos
+# eran el mismo proyecto).
+.pulso_nombre_para_manifest <- function(s, project_name = NULL) {
+  declarado <- tryCatch(trimws(.planner_identidad(s)$nombre %||% ""), error = function(e) "")
+  if (length(declarado) == 1L && !is.na(declarado) && nzchar(declarado)) return(declarado)
+  pedido <- as.character(project_name %||% NA_character_)[1]
+  if (!is.na(pedido) && nzchar(trimws(pedido))) return(pedido)
+  s$estudio$nombre %||% NA_character_
 }
 
 project_status <- function(sid) {

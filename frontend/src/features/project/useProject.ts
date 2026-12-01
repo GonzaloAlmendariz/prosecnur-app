@@ -100,6 +100,9 @@ export function useProject(sessionId?: string) {
   const [status, setStatus] = useState<ProjectStatus>(() => readBootProjectStatus());
   const [recents, setRecents] = useState<RecentProject[]>([]);
   const [busy, setBusy] = useState(false);
+  // Guardar puede esperar varios minutos si R está ocupado con otro cálculo (R atiende una petición a la vez): el
+  // chip lo dice desde que se pide hasta que termina, para que ⌘S no parezca ignorado (2026-12-01).
+  const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string>("");
   // Referencias que el último guardado no pudo empaquetar. El `.pulso` salía
   // completo a la vista y roto al reabrirlo en otra máquina; ahora se dice.
@@ -222,6 +225,7 @@ export function useProject(sessionId?: string) {
       return null;
     }
     setBusy(true);
+    setGuardando(true);
     try {
       await flushPendingSyncs();
       await flushGraficosConfigIfHydrated();
@@ -235,6 +239,7 @@ export function useProject(sessionId?: string) {
       return null;
     } finally {
       setBusy(false);
+      setGuardando(false);
     }
   }, [status.has_project, bloqueo, refresh]);
 
@@ -351,6 +356,7 @@ export function useProject(sessionId?: string) {
       status,
       recents,
       busy,
+      guardando,
       error,
       refsPerdidas,
       open,
@@ -363,7 +369,7 @@ export function useProject(sessionId?: string) {
       refresh,
       refreshRecents,
     }),
-    [status, recents, busy, error, refsPerdidas, open, newProject, save, saveAs, duplicate, close, removeRecent, refresh, refreshRecents],
+    [status, recents, busy, guardando, error, refsPerdidas, open, newProject, save, saveAs, duplicate, close, removeRecent, refresh, refreshRecents],
   );
 }
 

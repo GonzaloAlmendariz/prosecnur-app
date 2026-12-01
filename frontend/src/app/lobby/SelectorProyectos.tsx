@@ -60,6 +60,8 @@ export function SelectorProyectos({
   const rutasAbiertas = new Set(abiertos.map((p) => normalizarRuta(p.path)));
   // El color de un proyecto abierto es el vigente (la Ficha pudo cambiarlo); el del manifest, el del último guardado.
   const colorAbierto = new Map(abiertos.map((p) => [normalizarRuta(p.path), p.color]));
+  // Igual con el nombre: el abierto ya trae el declarado en la Ficha, y la fila no debe llamarlo distinto.
+  const nombreAbierto = new Map(abiertos.map((p) => [normalizarRuta(p.path), p.nombre]));
 
   useEffect(() => {
     if (!recientes.length && editando) setEditando(false);
@@ -160,6 +162,7 @@ export function SelectorProyectos({
                     key={r.path}
                     path={r.path}
                     nombreGuardado={r.name}
+                    nombreVigente={nombreAbierto.get(normalizarRuta(r.path)) ?? null}
                     openedAt={r.opened_at}
                     peek={peeks[r.path]}
                     color={colorAbierto.get(normalizarRuta(r.path)) ?? peeks[r.path]?.project_color ?? null}

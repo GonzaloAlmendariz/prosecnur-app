@@ -34,10 +34,13 @@ function abierto(id: string, estado: ProyectoAbierto["estado"], percent = 0): Pr
   };
 }
 
-function proyecto(estado: Record<string, unknown> = {}): UseProjectReturn {
+function proyecto(estado: Record<string, unknown> = {}, extra: Record<string, unknown> = {}): UseProjectReturn {
   return {
     status: { has_project: true, path: "/datos/a.pulso", name: "Proyecto A", dirty: false, last_saved_at: null, ...estado },
     busy: false,
+    guardando: false,
+    error: "",
+    ...extra,
   } as unknown as UseProjectReturn;
 }
 
@@ -75,10 +78,10 @@ afterEach(() => {
   document.body.innerHTML = "";
 });
 
-async function pintar(lista: ProyectoAbierto[], onOpenProjectViewer = vi.fn(), estado: Record<string, unknown> = {}) {
+async function pintar(lista: ProyectoAbierto[], onOpenProjectViewer = vi.fn(), estado: Record<string, unknown> = {}, extra: Record<string, unknown> = {}) {
   const api = apiFalsa(lista);
   await act(async () => {
-    root.render(<ProyectosAbiertosMenu api={api} project={proyecto(estado)} onOpenProjectViewer={onOpenProjectViewer} />);
+    root.render(<ProyectosAbiertosMenu api={api} project={proyecto(estado, extra)} onOpenProjectViewer={onOpenProjectViewer} />);
   });
   await act(async () => {
     await Promise.resolve();
@@ -125,6 +128,19 @@ describe("chip de proyectos", () => {
     expect(chip()?.className).toContain("is-saved");
     expect(host.querySelector(".proy-chip-estado.is-saved")?.textContent).not.toBe("");
     expect(host.querySelector(".proy-chip-estado.is-dirty")).toBeNull();
+  });
+
+  test("mientras guarda dice \"guardando\" aunque siga con cambios (⌘S no parece ignorado)", async () => {
+    await pintar([abierto("a", "listo")], vi.fn(), { dirty: true }, { guardando: true });
+    expect(host.querySelector(".proy-chip-estado.is-guardando")?.textContent).toContain("guardando");
+    expect(host.querySelector(".proy-chip-estado.is-dirty")).toBeNull();
+  });
+
+  test("si guardar falló lo dice, con el motivo", async () => {
+    await pintar([abierto("a", "listo")], vi.fn(), { dirty: true }, { error: "No se pudo escribir el archivo." });
+    const estado = host.querySelector(".proy-chip-estado.is-error");
+    expect(estado?.textContent).toContain("no se guardó");
+    expect(estado?.getAttribute("title")).toBe("No se pudo escribir el archivo.");
   });
 
   test("solo, no agrega nada al nombre", async () => {
@@ -175,5 +191,34 @@ describe("chip de proyectos", () => {
     });
     expect(api.enter).toHaveBeenCalledWith("b");
     expect(document.querySelector(".proy-aviso")).toBeNull();
+  });
+
+  test("el aviso se va solo a los 10 s, salvo mientras se usa (foco encima)", async () => {
+    vi.useFakeTimers();
+    try {
+      await pintar([abierto("a", "listo"), abierto("b", "preparando", 90)]);
+      await act(async () => {
+        emitir([abierto("a", "listo"), abierto("b", "listo")]);
+      });
+      const entrar = document.querySelector<HTMLButtonElement>(".proy-aviso .proy-entrar");
+      expect(entrar).not.toBeNull();
+      await act(async () => {
+        // happy-dom no emite focusin con focus(); React escucha focusin para onFocus.
+        entrar?.dispatchEvent(new FocusEvent("focusin", { bubbles: true }));
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(15_000);
+      });
+      expect(document.querySelector(".proy-aviso"), "con el foco encima no se va").not.toBeNull();
+      await act(async () => {
+        entrar?.dispatchEvent(new FocusEvent("focusout", { bubbles: true }));
+      });
+      await act(async () => {
+        vi.advanceTimersByTime(10_000);
+      });
+      expect(document.querySelector(".proy-aviso")).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,5 +1,5 @@
-import { type CSSProperties, type ReactNode, useMemo, useRef } from "react";
-import { FileText, Power, Settings2 } from "lucide-react";
+import { type CSSProperties, type ReactNode, useMemo, useRef, useState } from "react";
+import { FileText, FolderX, Power, Settings2 } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useLayoutPreset } from "../../lib/layoutPreference";
 import { useSession } from "../../lib/SessionContext";
@@ -75,7 +75,10 @@ function useProcesamientoState(): ProcState {
 // =====================================================================
 export default function HomePage() {
   const { version } = useSession();
-  const { requestAppExit } = useProjectShell();
+  const { requestAppExit, requestProjectSelector } = useProjectShell();
+  // Con varios proyectos abiertos (ADR 0154) el pie cierra este proyecto, que libera su cupo y su proceso, y vuelve
+  // al selector; salir de la aplicación queda en el menú y en ⌘Q (Gonzalo, 2026-12-01).
+  const [multiproyecto] = useState(() => typeof window !== "undefined" && Boolean(window.prosecnurApi?.projects));
   const location = useLocation();
   const navigate = useNavigate();
   const proc = useProcesamientoState();
@@ -151,7 +154,8 @@ export default function HomePage() {
 
       <HomeFooter
         version={version}
-        onClose={requestAppExit}
+        onClose={multiproyecto ? requestProjectSelector : requestAppExit}
+        cierraProyecto={multiproyecto}
         onOpenSettings={panelConfiguracion.abrir}
         onOpenEstudio={panelEstudio.abrir}
         faltaNombreOficial={nombreOficial === ""}
@@ -199,8 +203,11 @@ function HomeFooter({
   onOpenSettings,
   onOpenEstudio,
   faltaNombreOficial = false,
+  cierraProyecto = false,
 }: {
   version: string;
+  /** Con varios proyectos abiertos el botón cierra el proyecto, no la aplicación. */
+  cierraProyecto?: boolean;
   faltaNombreOficial?: boolean;
   onClose: () => void;
   onOpenSettings: () => void;
@@ -235,7 +242,11 @@ function HomeFooter({
           <Settings2 size={14} aria-hidden="true" /> Configuración
         </button>
         <button type="button" className="home-footer-quit" onClick={onClose}>
-          <Power size={14} aria-hidden="true" /> Cerrar aplicación
+          {cierraProyecto ? (
+            <><FolderX size={14} aria-hidden="true" /> Cerrar proyecto</>
+          ) : (
+            <><Power size={14} aria-hidden="true" /> Cerrar aplicación</>
+          )}
         </button>
       </div>
     </footer>
