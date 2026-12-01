@@ -19,6 +19,7 @@ import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { PESTANAS_TELEFONICAS, SECCIONES_TELEFONICAS, resolverSeccionTelefonica, type SeccionTelefonica } from "./navegacionTelefonica";
+import { OperadoresTelefonicos } from "./OperadoresTelefonicos";
 import { BarridoTelefonico, CasosTelefonicos, EntregaTelefonica } from "./SeccionesTelefonicas";
 import { useConfigTelefonica } from "./useConfigTelefonica";
 import "../styles/recopiladores-shell.css";
@@ -69,6 +70,7 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
         {/* Pasada de diseño (2 nov 2026): las cifras del barrido arriba, comunes a sus tres secciones. */}
         {config ? (
           <CifrasEnTarjeta
+            grupo="material-campo/telefonica/cifras"
             cifras={[
               { id: "muestra", rotulo: "Casos de muestra", valor: formatoConteo(config.muestra), nota: "los que entrega el cliente" },
               { id: "backup", rotulo: "Respaldo", valor: formatoConteo(config.backup), nota: "para reponer los que no contestan" },
@@ -92,6 +94,12 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
           {seccion === "barrido" ? <BarridoTelefonico datos={datos} pestana={pestana} campaignId={campana.id} hrefCasos={hrefDe("casos", PESTANAS_TELEFONICAS.casos[0])} /> : null}
           {seccion === "entrega" ? <EntregaTelefonica config={config} /> : null}
         </div>
+        {/* ADR 0155 §4: los operadores como tarjetas, fuera del par de Casos (su alto depende de la lista). */}
+        {seccion === "casos" && config ? (
+          <div className="rec-terr-tarjetas" data-qa-geometry-group="material-campo/telefonica/casos-operadores" data-qa-geometry-contract="intrinsic">
+            <OperadoresTelefonicos config={config} guardando={datos.guardando} guardar={datos.guardar} />
+          </div>
+        ) : null}
       </div>
     </section>
   );

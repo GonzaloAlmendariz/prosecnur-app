@@ -9,20 +9,18 @@ import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 
 import { downloadUrl } from "../../../api/core";
-import { apiMaterialTelefonicaPlantilla, type ClaseDeStatus, type ConfigTelefonica, type StatusDelBarrido } from "../../../api/materialTelefonica";
+import type { ConfigTelefonica } from "../../../api/materialTelefonica";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
-import { EstadoChip } from "../../../components/EstadoChip";
-import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
 import { Panel } from "../../../components/Panel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { PulsoTextarea } from "../../../components/PulsoTextarea";
-import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
-import { Activity, CheckCircle2, ClipboardList, ListChecks, ShieldAlert, Table2 } from "../../../vendor/lucide-react";
+import { Activity, CheckCircle2, ClipboardList, ShieldAlert, Table2 } from "../../../vendor/lucide-react";
 import { TraspasoAMonitoreo } from "../campanas/TraspasoAMonitoreo";
 import { PROPIO_TELEFONICO, filasDelTraspasoTelefonico } from "../campanas/filasDelTraspaso";
 import { DocumentoDelBarrido } from "./DocumentoDelBarrido";
+import { TableroDeStatus } from "./TableroDeStatus";
 import { partirLista } from "./modeloTelefonico";
 import { serializarDireccion } from "../../../lib/navegacion/direccion";
 import type { useConfigTelefonica } from "./useConfigTelefonica";
@@ -36,23 +34,6 @@ type Datos = ReturnType<typeof useConfigTelefonica>;
 const TELEFONOS = [[1, "Uno"], [2, "Dos"], [3, "Tres"], [4, "Cuatro"]] as const;
 // T13: RMS dice «Observaciones»; PDM, MDV y CBI, «Observación». Monitoreo no lee esa columna.
 const OBSERVACIONES = ["Observación", "Observaciones"] as const;
-const REEMPLAZO = ["Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?"];
-const TONO_CLASE: Readonly<Record<ClaseDeStatus, ChromeStatusTone>> = {
-  efectiva: "success",
-  pendiente: "neutral",
-  no_contacto: "info",
-  rechazo: "danger",
-  invalido: "warn",
-};
-
-const ROTULO_CLASE: Readonly<Record<ClaseDeStatus, string>> = {
-  efectiva: "Efectiva",
-  pendiente: "Pendiente",
-  no_contacto: "No contacto",
-  rechazo: "Rechazo",
-  invalido: "Inválido",
-};
-const fmt = (n: number) => n.toLocaleString("es-PE");
 
 function Cargando({ datos, titulo }: { datos: Datos; titulo: string }) {
   return (
@@ -68,14 +49,12 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
   const [estratos, setEstratos] = useState("");
   const [muestra, setMuestra] = useState("0");
   const [backup, setBackup] = useState("0");
-  const [responsables, setResponsables] = useState("");
   useEffect(() => {
     if (!config) return;
     setLlave(config.llave);
     setEstratos(config.estratos.join(", "));
     setMuestra(String(config.muestra));
     setBackup(String(config.backup));
-    setResponsables(config.responsables.join(", "));
   }, [config]);
   if (!config) return <Cargando datos={datos} titulo="Casos del barrido" />;
 
@@ -86,10 +65,9 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
     estratos: partirLista(estratos),
     muestra: nMuestra,
     backup: nBackup,
-    responsables: partirLista(responsables),
   };
   const sucio = cambio.llave !== config.llave || cambio.muestra !== config.muestra || cambio.backup !== config.backup
-    || cambio.estratos.join("|") !== config.estratos.join("|") || cambio.responsables.join("|") !== config.responsables.join("|");
+    || cambio.estratos.join("|") !== config.estratos.join("|");
 
   return (
     <>
@@ -98,7 +76,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
           Cuántos casos entrega el cliente y cómo se identifican. Los nombres y teléfonos no pasan por la app: viven sólo en el archivo
           del operativo.
         </p>
-        <div className="rec-tel-campos">
+        <div className="rec-tel-campos" data-qa-geometry-group="material-campo/telefonica/casos-campos" data-qa-geometry-contract="equal">
           <div className="rec-terr-campo">
             <span aria-hidden>Casos de muestra</span>
             <PulsoInput size="sm" type="number" min={0} aria-label="Casos de muestra" value={muestra} disabled={guardando} onChange={(e) => setMuestra(e.target.value)} />
@@ -116,11 +94,6 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
           <span aria-hidden>Estratos (separados por coma)</span>
           <PulsoTextarea size="sm" lineas={1} lineasMaximas={4} aria-label="Estratos" placeholder="Por ejemplo: Periodo de Llegada, Sede" value={estratos} disabled={guardando} onChange={(e) => setEstratos(e.target.value)} />
         </div>
-        <div className="rec-terr-campo">
-          <span aria-hidden>Operadores (separados por coma)</span>
-          <PulsoTextarea size="sm" lineas={2} lineasMaximas={5} aria-label="Operadores" placeholder="Sin lista: la columna queda libre" value={responsables} disabled={guardando} onChange={(e) => setResponsables(e.target.value)} />
-          {config.responsables_del_padron ? <small className="rec-terr-nota">Del equipo de Monitoreo. Si escribes otra lista y la guardas, manda la tuya.</small> : null}
-        </div>
         <div className="rec-tel-pie">
           {error ? <span className="rec-terr-error" role="alert">{error}</span>
             : !casosValidos ? <span className="rec-terr-nota">Los casos son enteros desde cero.</span>
@@ -133,6 +106,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
 
       <Panel className="rec-tel-tarjeta" data-entra="sube" data-qa-geometry-member title={<><Table2 size={16} aria-hidden /> Contacto</>}>
         <p className="rec-terr-nota">Cómo se llama a cada caso. Se guarda al elegir.</p>
+        <div className="rec-tel-ajustes" data-qa-geometry-group="material-campo/telefonica/contacto" data-qa-geometry-contract="intrinsic">
         <div className="rec-tel-ajuste">
         <span>Teléfonos por caso</span>
         <GlidingRadioGroup
@@ -165,6 +139,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
           {(o) => <span>{o}</span>}
         </GlidingRadioGroup>
         </div>
+        </div>
       </Panel>
 
       {config.estratos.length ? (
@@ -173,6 +148,7 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
             Una columna sensible, como el estatus legal, el documento o el correo, va marcada en rojo y no va al Sheets de los
             operadores, donde de los datos personales sólo van nombre y teléfono; tampoco sale en ningún artefacto. Se guarda al elegir.
           </p>
+          <div className="rec-tel-ajustes" data-qa-geometry-group="material-campo/telefonica/sensibles" data-qa-geometry-contract="intrinsic">
           {config.estratos.map((e) => (
             <PulsoSwitch
               key={e}
@@ -183,33 +159,18 @@ export function CasosTelefonicos({ datos }: { datos: Datos }) {
               onCheckedChange={(v) => void guardar({ sensibles: v ? [...config.sensibles, e] : config.sensibles.filter((x) => x !== e) })}
             />
           ))}
+          </div>
         </Panel>
       ) : null}
     </>
   );
 }
 
-const COLUMNAS_STATUS: PulsoTableColumna<StatusDelBarrido>[] = [
-  { id: "status", encabezado: "Status", ancho: 280, celda: (s) => s.status, valor: (s) => s.status },
-  { id: "codigo", encabezado: "Código", ancho: 200, celda: (s) => <code>{s.codigo}</code>, valor: (s) => s.codigo },
-  // Pasada de diseño: la clase como estado con tono, para escanear la tabla de un vistazo.
-  { id: "clase", encabezado: "Clase", ancho: 140, celda: (s) => <EstadoChip label={ROTULO_CLASE[s.clase]} tone={TONO_CLASE[s.clase]} />, valor: (s) => s.clase },
-];
-
 export function BarridoTelefonico({ datos, pestana, campaignId, hrefCasos }: { datos: Datos; pestana: string; campaignId: string; hrefCasos: string }) {
   const { config } = datos;
   if (!config) return <Cargando datos={datos} titulo="Plantilla del barrido" />;
   if (pestana === "status") {
-    return (
-      <Panel data-qa-geometry-member title={<><ListChecks size={16} aria-hidden /> Status del barrido</>}>
-        <p className="rec-terr-nota">
-          {config.status_propio
-            ? "El catálogo propio del estudio."
-            : "El catálogo de estados por defecto. La clase de cada estado es una propuesta: se confirma con el cliente antes del campo."}
-        </p>
-        <PulsoTable columnas={COLUMNAS_STATUS} filas={config.status} idDeFila={(s) => s.codigo || s.status} ariaLabel="Status del barrido" densidad="compacta" altoMaximo={100000} />
-      </Panel>
-    );
+    return <TableroDeStatus config={config} guardando={datos.guardando} error={datos.error} guardar={datos.guardar} />;
   }
   // Igual que la plantilla (collection_barrido_plantilla.R): «Cod pulso» primero; Origen y Tanda sólo con backup;
   // la cola de campo contigua y el reemplazo al final (T12). Las columnas se arman en DocumentoDelBarrido.

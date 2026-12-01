@@ -74,6 +74,8 @@ export type CambioTelefonico = Partial<{
   muestra: number;
   backup: number;
   responsables: string[];
+  /** El catálogo completo, en su orden; R lo valida con las reglas de la plantilla. */
+  status: StatusDelBarrido[];
 }>;
 
 export type PlantillaDelBarrido = { file_id: string; filename: string; filas: number; status: number } & CamposDeEntregable;

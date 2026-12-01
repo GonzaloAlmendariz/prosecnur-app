@@ -1,0 +1,289 @@
+/* Origen de la campaña telefónica (ADR 0155 §4): status por clase y operadores como
+   tarjetas. Geometría del prototipo aprobado con tokens de la casa. */
+
+.rec-terr .rec-terr-tarjetas > .rec-tel-status-panel,
+.rec-terr .rec-terr-tarjetas > .rec-tel-operadores-panel {
+  grid-column: 1 / -1;
+}
+
+/* ---- Status del barrido: cinco columnas pares ------------------------------------------- */
+
+.rec-tel-status-panel { container-type: inline-size; }
+
+.rec-tel-status {
+  --rec-tel-st-columnas: 5;
+  display: grid;
+  grid-template-columns: repeat(var(--rec-tel-st-columnas), minmax(0, 1fr));
+  /* C2: todas las columnas comparten alto, también si pasan a dos filas. */
+  grid-auto-rows: 1fr;
+  gap: var(--pulso-space-3);
+}
+
+/* Cinco columnas hasta unos 150 px por columna; un nombre largo pasa a dos líneas dentro de su tarjeta. */
+@container (max-width: 760px) { .rec-tel-status { --rec-tel-st-columnas: 3; } }
+@container (max-width: 520px) { .rec-tel-status { --rec-tel-st-columnas: 2; } }
+@container (max-width: 380px) { .rec-tel-status { --rec-tel-st-columnas: 1; grid-auto-rows: auto; } }
+
+.rec-tel-st-columna {
+  --rec-tel-st-tono: var(--pulso-text-soft);
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding: var(--pulso-space-3);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface-2);
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), border-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.rec-tel-st-columna[data-clase="efectiva"] { --rec-tel-st-tono: var(--pulso-success-fg); }
+.rec-tel-st-columna[data-clase="pendiente"] { --rec-tel-st-tono: var(--pulso-info-fg); }
+.rec-tel-st-columna[data-clase="no_contacto"] { --rec-tel-st-tono: var(--pulso-text-faint); }
+.rec-tel-st-columna[data-clase="rechazo"] { --rec-tel-st-tono: var(--pulso-danger-fg); }
+.rec-tel-st-columna[data-clase="invalido"] { --rec-tel-st-tono: var(--pulso-warn-fg); }
+
+.rec-tel-st-columna.is-destino {
+  border-color: var(--pulso-module-fieldkit-border);
+  background: var(--pulso-module-fieldkit-soft);
+}
+
+.rec-tel-st-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-2);
+}
+
+.rec-tel-st-cabeza h4 {
+  margin: 0;
+  color: var(--rec-tel-st-tono);
+  font-size: var(--pulso-type-body-size);
+  font-weight: 700;
+}
+
+.rec-tel-st-cuenta {
+  min-width: 22px;
+  padding: 0 8px;
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-chip);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  text-align: center;
+}
+
+.rec-tel-st-descripcion {
+  margin: -4px 0 2px;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.4;
+}
+
+/* Con columnas angostas la descripción puede ocupar dos líneas: todas reservan dos, para que las
+   primeras tarjetas de las cinco columnas empiecen a la misma altura. */
+@container (max-width: 1200px) { .rec-tel-st-descripcion { min-height: 2.8em; } }
+
+.rec-tel-st-lista {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-tel-st-vacio {
+  margin: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-2);
+  border: 1px dashed var(--pulso-border);
+  border-radius: 9px;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  text-align: center;
+}
+
+.rec-tel-st-tarjeta {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: start;
+  gap: 4px;
+  padding: 4px 6px 4px 4px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 9px;
+  background: var(--pulso-surface);
+  transition: border-color var(--motion-dur-fast) var(--motion-ease-out), opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.rec-tel-st-tarjeta.is-arrastrando { opacity: 0.4; }
+.rec-tel-st-tarjeta.is-abierta {
+  border-color: var(--pulso-module-fieldkit);
+  box-shadow: 0 0 0 3px var(--pulso-module-fieldkit-soft);
+}
+
+.rec-tel-st-tarjeta.is-fantasma {
+  grid-template-columns: 14px minmax(0, 1fr);
+  align-items: center;
+  padding: 8px 10px 8px 6px;
+  border-color: var(--pulso-module-fieldkit);
+  box-shadow: var(--pulso-shadow-popover);
+  cursor: grabbing;
+}
+
+.rec-tel-st-asa-icono { color: var(--pulso-text-faint); }
+
+.rec-tel-st-asa {
+  display: grid;
+  place-items: center;
+  width: 18px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--pulso-text-faint);
+  cursor: grab;
+  touch-action: none;
+}
+
+.rec-tel-st-asa:hover { color: var(--pulso-text); background: var(--pulso-surface-2); }
+/* La acción de la tarjeta es su cuerpo (abre la clase): el hover es del botón, no de la caja. */
+.rec-tel-st-cuerpo:hover { background: var(--pulso-surface-2); }
+.rec-tel-st-asa:focus-visible,
+.rec-tel-st-cuerpo:focus-visible {
+  outline: 2px solid var(--pulso-module-fieldkit);
+  outline-offset: 1px;
+}
+.rec-tel-st-asa:disabled { cursor: default; }
+
+.rec-tel-st-cuerpo {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  white-space: normal;
+  padding: 5px 2px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.rec-tel-st-nombre {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-start;
+  gap: 6px;
+  min-width: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: 600;
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rec-tel-st-num {
+  flex: none;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-tel-st-edicion {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  min-width: 0;
+  padding: 5px 0 2px;
+}
+
+.rec-tel-st-edicion .pulso-button { align-self: flex-end; }
+
+/* ---- Operadores: tarjetas pares ---------------------------------------------------------- */
+
+.rec-tel-op-total {
+  margin-left: 2px;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rec-tel-op-tarjetas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--pulso-space-2);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rec-tel-op-tarjeta {
+  display: grid;
+  grid-template-columns: 34px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 52px;
+  padding: 8px 8px 8px 10px;
+  border: 1px solid var(--pulso-border);
+  border-radius: 12px;
+  background: var(--pulso-surface);
+}
+
+.rec-tel-op-icono {
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 10px;
+  background: var(--pulso-module-fieldkit-soft);
+  color: var(--pulso-module-fieldkit);
+}
+
+.rec-tel-op-nombre {
+  min-width: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  line-height: 1.3;
+  overflow-wrap: anywhere;
+}
+
+.rec-tel-op-renombrar {
+  grid-column: 2 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+.rec-tel-op-renombrar .pulso-input { flex: 1 1 140px; min-width: 0; }
+.rec-tel-op-renombrar-acciones { display: flex; gap: 4px; margin-left: auto; }
+
+.rec-tel-op-vacio {
+  margin: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-3);
+  border: 1px dashed var(--pulso-border);
+  border-radius: 12px;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-body-size);
+  text-align: center;
+}
+
+.rec-tel-op-agregar {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  max-width: 420px;
+}
+.rec-tel-op-agregar .pulso-input { flex: 1 1 auto; min-width: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  .rec-tel-st-columna,
+  .rec-tel-st-tarjeta { transition: none; }
+}

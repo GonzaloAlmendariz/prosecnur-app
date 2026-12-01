@@ -1,0 +1,139 @@
+// Telefónica › Operadores (ADR 0155 §4, vista `telefonica.origen.operadores` del
+// prototipo): quiénes llaman, como tarjetas. Cada tarjeta tiene su menú de tres puntos con
+// Renombrar y "Quitar de la lista"; quitar nunca ocurre con el primer clic: el menú se
+// abre y quitar es una opción aparte.
+//
+// La lista es `responsables` de la configuración. Si viene sembrada del equipo de
+// Monitoreo, el primer cambio guardado la convierte en la lista propia de la campaña
+// (collection_campaigns_telefonica.R). La configuración no guarda el reparto por cuota,
+// así que la tarjeta no inventa casos ni cuotas.
+//
+// Contrato de Superficie: C1 `material-campo/telefonica/operadores` (equal): tarjetas
+// pares de un mismo alto (C2); sin operadores, el vacío va dentro del panel (C3).
+
+import * as Popover from "@radix-ui/react-popover";
+import { useState, type FormEvent } from "react";
+
+import type { ConfigTelefonica } from "../../../api/materialTelefonica";
+import { Panel } from "../../../components/Panel";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { PulsoInput } from "../../../components/PulsoInput";
+import { MoreHorizontal, Plus, Users } from "../../../vendor/lucide-react";
+import { agregarOperador, quitarOperador, renombrarOperador, type ResultadoDeLista } from "./modeloOrigen";
+import "../campanas/campanas.css";
+import "../campanas/movimiento.css";
+import "./origen.css";
+
+type Props = {
+  config: ConfigTelefonica;
+  guardando: boolean;
+  guardar: (cambio: { responsables: string[] }) => Promise<boolean>;
+};
+
+const fmt = (n: number) => n.toLocaleString("es-PE");
+
+export function OperadoresTelefonicos({ config, guardando, guardar }: Props) {
+  const lista = config.responsables;
+  const [nuevo, setNuevo] = useState("");
+  const [renombrando, setRenombrando] = useState<string | null>(null);
+  const [aviso, setAviso] = useState("");
+
+  const aplicar = async (r: ResultadoDeLista): Promise<boolean> => {
+    if ("error" in r) { setAviso(r.error); return false; }
+    setAviso("");
+    return guardar({ responsables: r.lista });
+  };
+
+  const alAgregar = (e: FormEvent) => {
+    e.preventDefault();
+    void aplicar(agregarOperador(lista, nuevo)).then((ok) => { if (ok) setNuevo(""); });
+  };
+
+  return (
+    <Panel
+      className="rec-tel-tarjeta rec-tel-operadores-panel"
+      data-entra="sube"
+      data-qa-geometry-member
+      title={<><Users size={16} aria-hidden /> Operadores <small className="rec-tel-op-total">{lista.length ? fmt(lista.length) : null}</small></>}
+    >
+      <p className="rec-terr-nota">
+        {config.responsables_del_padron
+          ? "Lista del equipo de Monitoreo. Un cambio aquí la reemplaza por una lista propia de la campaña."
+          : "Quiénes llaman. Sus nombres son las opciones de la columna Responsable del libro de barrido."}
+      </p>
+      {lista.length ? (
+        <ul className="rec-tel-op-tarjetas" data-qa-geometry-group="material-campo/telefonica/operadores" data-qa-geometry-contract="equal">
+          {lista.map((nombre) => (
+            <li key={nombre} className="rec-tel-op-tarjeta" data-qa-geometry-member>
+              <span className="rec-tel-op-icono" aria-hidden><Users size={16} /></span>
+              {renombrando === nombre ? (
+                <RenombrarOperador
+                  nombre={nombre}
+                  guardando={guardando}
+                  onCancelar={() => { setRenombrando(null); setAviso(""); }}
+                  onGuardar={(n) => { void aplicar(renombrarOperador(lista, nombre, n)).then((ok) => { if (ok) setRenombrando(null); }); }}
+                />
+              ) : (
+                <>
+                  <strong className="rec-tel-op-nombre">{nombre}</strong>
+                  <MenuDeOperador
+                    nombre={nombre}
+                    deshabilitado={guardando}
+                    onRenombrar={() => { setAviso(""); setRenombrando(nombre); }}
+                    onQuitar={() => { void aplicar({ lista: quitarOperador(lista, nombre) }); }}
+                  />
+                </>
+              )}
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="rec-tel-op-vacio">Sin operadores: la columna Responsable del libro queda libre.</p>
+      )}
+      <form className="rec-tel-op-agregar" onSubmit={alAgregar}>
+        <PulsoInput size="sm" aria-label="Nombre del operador" placeholder="Nombre del operador" maxLength={80} value={nuevo} disabled={guardando} onChange={(e) => setNuevo(e.target.value)} />
+        <PulsoButton type="submit" variant="secondary" size="sm" disabled={guardando || !nuevo.trim()}>
+          <Plus size={14} aria-hidden /> Agregar
+        </PulsoButton>
+      </form>
+      {aviso ? <p className="rec-terr-error" role="alert">{aviso}</p> : null}
+    </Panel>
+  );
+}
+
+function RenombrarOperador({ nombre, guardando, onCancelar, onGuardar }: { nombre: string; guardando: boolean; onCancelar: () => void; onGuardar: (n: string) => void }) {
+  const [valor, setValor] = useState(nombre);
+  return (
+    <form
+      className="rec-tel-op-renombrar"
+      onSubmit={(e) => { e.preventDefault(); if (valor.trim() === nombre) onCancelar(); else onGuardar(valor); }}
+      onKeyDown={(e) => { if (e.key === "Escape") { e.preventDefault(); onCancelar(); } }}
+    >
+      <PulsoInput size="sm" aria-label={`Nuevo nombre de ${nombre}`} maxLength={80} value={valor} disabled={guardando} autoFocus onChange={(e) => setValor(e.target.value)} />
+      <span className="rec-tel-op-renombrar-acciones">
+        <PulsoButton type="button" variant="ghost" size="sm" onClick={onCancelar}>Cancelar</PulsoButton>
+        <PulsoButton type="submit" variant="primary" size="sm" disabled={guardando || !valor.trim()}>Guardar</PulsoButton>
+      </span>
+    </form>
+  );
+}
+
+function MenuDeOperador({ nombre, deshabilitado, onRenombrar, onQuitar }: { nombre: string; deshabilitado: boolean; onRenombrar: () => void; onQuitar: () => void }) {
+  const [abierto, setAbierto] = useState(false);
+  const rotulo = `Más acciones de ${nombre}`;
+  return (
+    <Popover.Root open={abierto} onOpenChange={setAbierto}>
+      <Popover.Trigger asChild>
+        <PulsoButton variant="icon" size="sm" className="rec-tel-op-menu" aria-label={rotulo} title="Acciones del operador" disabled={deshabilitado}>
+          <MoreHorizontal size={16} aria-hidden />
+        </PulsoButton>
+      </Popover.Trigger>
+      <Popover.Portal>
+        <Popover.Content className="rec-campana-menu" align="end" sideOffset={6} collisionPadding={12} aria-label={rotulo}>
+          <button type="button" className="rec-campana-menu-item" onClick={() => { setAbierto(false); onRenombrar(); }}>Renombrar</button>
+          <button type="button" className="rec-campana-menu-item is-peligrosa" onClick={() => { setAbierto(false); onQuitar(); }}>Quitar de la lista</button>
+        </Popover.Content>
+      </Popover.Portal>
+    </Popover.Root>
+  );
+}
