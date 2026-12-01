@@ -798,9 +798,9 @@
     n_questions = as.integer(legacy$n_questions %||% length(legacy$maps)),
     maps = legacy$maps
   )
-  # Deliberado (test-carga-review.R): migrar el mapa legacy al abrir es un cambio
-  # que hay que guardar. El motivo lo dice para que «sin guardar» no parezca falso.
-  s <- .mark_project_dirty(s, "choice_code_mapping (migrado al abrir un .pulso antiguo)")
+  # Abrir un .pulso antiguo no es una edición del usuario (Gonzalo, 2026-12-01): no se marca "sin guardar".
+  # La migración es determinista y se repite en cada apertura hasta que el proyecto se guarde por otro
+  # motivo, y ahí queda grabada en el formato nuevo (test-carga-review.R).
   .session_env[[sid]] <- s
   legacy$maps
 }
