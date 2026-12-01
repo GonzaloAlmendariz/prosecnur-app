@@ -366,6 +366,7 @@ session_schema <- function() {
     "dashboard_config",            "literal", "persistible",    "router_dashboard.R", "session_set", "",
     "dashboard_curacion",          "literal", "persistible",    "dashboard_curacion.R", "session_set", "",
     "dashboard_tablero",           "literal", "persistible",    "dashboard_tablero_modelo.R", "session_set", "ADR 0151 §2: documento del tablero (schema tablero/v1, revision); lo escribe .tablero_guardar con expected_revision",
+    "indicadores",                 "literal", "persistible",    "indicadores_modelo.R", "session_set", "ADR 0153 §1: documento de indicadores (schema indicadores/v1, revision, bases por nombre con dimensiones e indicadores); lo escribe solo .indicadores_guardar con expected_revision",
     "tablero_enlaces",             "literal", "persistible",    "dashboard_tablero_enlace.R", "session_set", "enlaces publicados en Cloudflare: nombre, url, subdominio, fecha, revisión publicada, archivos y peso; sin token ni cuenta (ADR 0005)",
     "dashboard_rp_inst",           "literal", "cache_stripped", "dashboard_source.R", "session_set", "re-derivada en el warmup (o lazy en su primer uso); al load solo en modo público",
     "dashboard_rp_data",           "literal", "cache_stripped", "dashboard_source.R", "session_set", "re-derivada en el warmup (o lazy en su primer uso); al load solo en modo público",
