@@ -324,7 +324,10 @@ function serializeNode(node: Node): string {
     case "span": {
       if (el.classList.contains("pulso-md-h4")) return inner ? `#### ${inner}` : "";
       const color = colorFromStyle(el.style.color);
-      return color && inner ? `<span style="color:${color}">${inner}</span>` : inner;
+      const coloreado = color && inner ? `<span style="color:${color}">${inner}</span>` : inner;
+      // `bold` con styleWithCSS (o un instrumento importado) llega como `font-weight`, no como <strong>.
+      const negrita = /^(bold|[6-9]00)$/.test(el.style.fontWeight);
+      return negrita && inner ? `**${coloreado}**` : coloreado;
     }
     // `foreColor` sin styleWithCSS produce <font color="…">; lo tratamos
     // como color span para que el label exportado lo lleve como HTML.

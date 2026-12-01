@@ -15,7 +15,9 @@ describe("texto de pregunta", () => {
   test("markdown se pinta y <br> es salto, nunca crudo", () => {
     const html = textoPreguntaHtml("**Lea** en *voz alta*<br>Luego<BR/>pregunte", lector);
     expect(html).toBe("<strong>Lea</strong> en <em>voz alta</em><br>Luego<br>pregunte");
-    expect(textoPreguntaHtml("<b>x</b>", lector)).toContain("&lt;b&gt;");
+    // Negrita y cursiva escritas como HTML se pintan como formato (instrumentos importados); el resto del HTML sigue escapado.
+    expect(textoPreguntaHtml("<b>x</b>", lector)).toBe("<strong>x</strong>");
+    expect(textoPreguntaHtml('<div onclick="x">y</div>', lector)).toContain("&lt;div");
   });
   test("versión plana sin marcas", () => {
     expect(textoPreguntaPlano("**Sí**<br>de ${HH01}", lector)).toBe("Sí de [Nombre del miembro del hogar]");

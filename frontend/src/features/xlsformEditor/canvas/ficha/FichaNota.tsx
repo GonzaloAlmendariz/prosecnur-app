@@ -9,7 +9,8 @@ import { NotaExperimentoFicha } from "./NotaExperimentoFicha";
 import { AvisosFicha } from "./AvisosFicha";
 import { CabeceraDesdeDatos, dondeEsta } from "./CabeceraFicha";
 import { CampoCodigo } from "./CampoCodigo";
-import { BloqueFicha, CampoTexto } from "./piezasFicha";
+import { BloqueFicha } from "./piezasFicha";
+import { CampoTextoFormato } from "./CampoTextoFormato";
 import { ReglasFicha } from "./ReglasFicha";
 import type { DatosFicha } from "./tiposFicha";
 import { VistaPregunta } from "./VistaPregunta";
@@ -35,10 +36,10 @@ export function FichaNota({ datos }: { datos: DatosFicha }) {
         ) : null}
         <BloqueFicha titulo={delExperimento ? "Ayuda y código" : "Texto"}>
           {delExperimento ? null : (
-            <CampoTexto etiqueta="Texto de la nota" valor={etiquetaEscrita(survey, node)} onCambio={(v) => acciones.campo("label", v)} multilinea grande placeholder="Lo que se lee en pantalla" />
+            <CampoTextoFormato etiqueta="Texto de la nota" valor={etiquetaEscrita(survey, node)} onCambio={(v) => acciones.campo("label", v)} placeholder="Lo que se lee en pantalla" />
           )}
           <div className="xfh-dos-campos">
-            <CampoTexto etiqueta="Texto secundario" valor={node.hint} onCambio={(v) => acciones.campo("hint", v)} multilinea placeholder="Opcional" />
+            <CampoTextoFormato etiqueta="Texto secundario" valor={node.hint} onCambio={(v) => acciones.campo("hint", v)} placeholder="Opcional" compacto />
             <CampoCodigo valor={node.name} survey={survey} onCambio={(v) => acciones.campo("name", v)} />
           </div>
         </BloqueFicha>

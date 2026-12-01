@@ -7,7 +7,8 @@ import { AvisosFicha } from "./AvisosFicha";
 import { CabeceraDesdeDatos, dondeEsta } from "./CabeceraFicha";
 import { CampoCodigo } from "./CampoCodigo";
 import { avisosDeFicha, etiquetaEscrita, numeroDePregunta } from "./modeloFicha";
-import { BloqueFicha, CampoTexto } from "./piezasFicha";
+import { BloqueFicha } from "./piezasFicha";
+import { CampoTextoFormato } from "./CampoTextoFormato";
 import { ReglasFicha } from "./ReglasFicha";
 import { RespuestaFicha } from "./RespuestaFicha";
 import type { DatosFicha } from "./tiposFicha";
@@ -41,10 +42,10 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
         ) : null}
         <BloqueFicha titulo={versiones ? "Ayuda y código" : "Texto"}>
           {versiones ? null : (
-            <CampoTexto etiqueta="Pregunta" valor={etiquetaEscrita(survey, node)} onCambio={(v) => acciones.campo("label", v)} multilinea grande placeholder="¿Qué se le pregunta al encuestado?" />
+            <CampoTextoFormato etiqueta="Pregunta" valor={etiquetaEscrita(survey, node)} onCambio={(v) => acciones.campo("label", v)} placeholder="¿Qué se le pregunta al encuestado?" />
           )}
           <div className="xfh-dos-campos">
-            <CampoTexto etiqueta="Ayuda para quien responde" valor={node.hint} onCambio={(v) => acciones.campo("hint", v)} multilinea placeholder="Opcional" />
+            <CampoTextoFormato etiqueta="Ayuda para quien responde" valor={node.hint} onCambio={(v) => acciones.campo("hint", v)} placeholder="Opcional" compacto />
             <CampoCodigo valor={node.name} survey={survey} onCambio={(v) => acciones.campo("name", v)} />
           </div>
         </BloqueFicha>

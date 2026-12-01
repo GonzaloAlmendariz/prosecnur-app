@@ -74,6 +74,16 @@ function applyMarkdownTokens(escaped: string): string {
     (_m, color: string, inner: string) => `<span style="color:${sanitizeColor(color)}">${inner}</span>`,
   );
 
+  // Negrita y cursiva escritas como HTML (instrumentos que vienen de otra herramienta: `<span style="font-weight:bold">`,
+  // `<b>`, `<strong>`, `<i>`, `<em>`): se pintan como formato, no como código. Solo esos patrones exactos; el resto
+  // del HTML sigue escapado.
+  out = out.replace(
+    /&lt;span style=&quot;font-weight:\s*(?:bold|700)\s*;?&quot;&gt;([\s\S]*?)&lt;\/span&gt;/gi,
+    "<strong>$1</strong>",
+  );
+  out = out.replace(/&lt;(b|strong)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, "<strong>$2</strong>");
+  out = out.replace(/&lt;(i|em)&gt;([\s\S]*?)&lt;\/\1&gt;/gi, "<em>$2</em>");
+
   // Links: [text](url). Hacemos esto ANTES de otros para no comer
   // los corchetes con énfasis.
   out = out.replace(
@@ -148,7 +158,8 @@ export function stripMarkdown(input: string): string {
   // Encabezado: quitar el prefijo "#### ".
   out = out.replace(/^####[ \t]+/gm, "");
   // Color: dejar solo el texto interno del <span style="color:…">.
-  out = out.replace(/<span style="color:[^"]*">([\s\S]*?)<\/span>/gi, "$1");
+  out = out.replace(/<span style="(?:color|font-weight):[^"]*">([\s\S]*?)<\/span>/gi, "$1");
+  out = out.replace(/<\/?(?:b|strong|i|em)>/gi, "");
   // Links: dejar solo el texto.
   out = out.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1");
   // Bold y strike: quitar marcadores.

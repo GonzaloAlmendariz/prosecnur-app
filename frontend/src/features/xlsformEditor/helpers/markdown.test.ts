@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { renderMarkdownInline, sanitizeColor, stripMarkdown } from "./markdown";
+import { renderMarkdown, renderMarkdownInline, sanitizeColor, stripMarkdown } from "./markdown";
 
 describe("sanitizeColor", () => {
   test("acepta hex de 3/6/8 dígitos", () => {
@@ -83,5 +83,23 @@ describe("stripMarkdown con una tabla", () => {
     const nota = "Compare a estas dos personas.\n| | Persona A | Persona B |\n|---|---|---|\n| Edad | 42 | 62 |";
     expect(stripMarkdown(nota)).toBe("Compare a estas dos personas. Tabla: Persona A, Persona B");
     expect(stripMarkdown("Una nota con | barras sueltas | sin separadora.")).toBe("Una nota con | barras sueltas | sin separadora.");
+  });
+});
+
+describe("negrita escrita como HTML (instrumento importado)", () => {
+  // Caso real (Encuesta de medios DCI): la ficha y "Así se ve" mostraban el código en vez de la negrita.
+  const nota = 'Por favor, ordene los medios que marcó, <span style="font-weight:bold">del que más busca al que menos</span>:';
+  test("se pinta como negrita, nunca como código escapado", () => {
+    for (const html of [renderMarkdownInline(nota), renderMarkdown(nota)]) {
+      expect(html).toContain("<strong>del que más busca al que menos</strong>");
+      expect(html).not.toContain("&lt;span");
+    }
+    expect(renderMarkdownInline("Elija <b>uno</b> o <em>dos</em>")).toBe("Elija <strong>uno</strong> o <em>dos</em>");
+  });
+  test("el texto plano sale sin marcas", () => {
+    expect(stripMarkdown(nota)).toBe("Por favor, ordene los medios que marcó, del que más busca al que menos:");
+  });
+  test("el resto del HTML sigue escapado", () => {
+    expect(renderMarkdownInline('<span style="font-size:20px">x</span>')).toContain("&lt;span");
   });
 });
