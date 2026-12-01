@@ -8,14 +8,11 @@ import { useCallback, type ReactNode } from "react";
 import { useLocation } from "react-router-dom";
 
 import type { CampanaMaterial } from "../../../api/materialCampanas";
-import { ChipDeEntrada } from "../campanas/ChipDeEntrada";
-import { ModuleCommandBar } from "../../../components/ModuleCommandBar";
+import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { PageFrame } from "../../../components/PageFrame";
 import { SectionPillbar } from "../../../components/SectionPillbar";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
-import { RefreshCw } from "../../../vendor/lucide-react";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
-import { useDensidadDelChrome } from "../useDensidadDelChrome";
 import { PESTANAS_SUPERVISION, SECCIONES_SUPERVISION, resolverSeccionSupervision, type SeccionSupervision } from "./navegacionSupervision";
 import { ColumnasSupervision, EntregaSupervision } from "./SeccionesSupervision";
 import { useColumnasSupervision } from "./useColumnasSupervision";
@@ -32,7 +29,6 @@ const COPIA: Record<SeccionSupervision, { title: string; lead: string }> = {
 type Props = { campana: CampanaMaterial; cabecera?: ReactNode };
 
 export function CampanaSupervisionShell({ campana, cabecera = null }: Props) {
-  const densidadChrome = useDensidadDelChrome();
   const location = useLocation();
   const direccion = useDireccion();
   const { seccion, pestana } = resolverSeccionSupervision(direccion?.seccion);
@@ -59,23 +55,15 @@ export function CampanaSupervisionShell({ campana, cabecera = null }: Props) {
       auditReady={listo ? `material-campo/supervision/${seccion}/${pestana}` : false}
       className="rec-page"
       chrome={(
-        <ModuleCommandBar
-          densidad={densidadChrome}
-          modulo="material-campo"
-          contexto={(
-            <>
-              {cabecera}
-              {estado ? (
-                <ChipDeEntrada
-                  origen="monitoreo"
-                  rotulo={estado.lote_id.replace(/^ronda-/, "Lote ")}
-                  dato={`${casos.toLocaleString("es-PE")} ${casos === 1 ? "caso" : "casos"}`}
-                  aviso={Boolean(estado.sin_lote)}
-                  detalle={estado.sin_lote ? "Monitoreo ya no tiene este lote" : "Lote que calculó Monitoreo con el avance de la campaña telefónica"}
-                />
-              ) : null}
-            </>
-          )}
+        <BarraDeCampana
+          cabecera={cabecera}
+          origen={estado ? {
+            origen: "monitoreo",
+            rotulo: estado.lote_id.replace(/^ronda-/, "Lote "),
+            dato: `${casos.toLocaleString("es-PE")} ${casos === 1 ? "caso" : "casos"}`,
+            aviso: Boolean(estado.sin_lote),
+            detalle: estado.sin_lote ? "Monitoreo ya no tiene este lote" : "Lote que calculó Monitoreo con el avance de la campaña telefónica",
+          } : null}
           secciones={(
             <SectionPillbar
               modulo="material-campo"
@@ -85,8 +73,8 @@ export function CampanaSupervisionShell({ campana, cabecera = null }: Props) {
               items={SECCIONES_SUPERVISION.map((s) => ({ id: s.id, label: s.label, href: hrefDe(s.id as SeccionSupervision) }))}
             />
           )}
-          acciones={[{ id: "refresh", label: "Actualizar", icon: RefreshCw, onSelect: () => { void recargar(); }, kind: "ghost", rank: 2, busy: cargando }]}
-          slotDeEstado
+          onActualizar={() => { void recargar(); }}
+          actualizando={cargando}
           estado={estado?.sin_lote ? [{ id: "supervision-lote", label: "Sin lote", tone: "warn" }] : []}
           ariaLabel="Controles de la supervisión"
         />

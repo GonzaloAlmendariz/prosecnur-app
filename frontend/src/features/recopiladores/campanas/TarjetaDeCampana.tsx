@@ -1,26 +1,35 @@
-// Una campaña en la lista (ADR 0111 §2): tipo, nombre, estado y avance.
+// Una campaña en la lista (ADR 0155 §1, vista Campañas del prototipo aprobado).
 //
-// Arriba, la miniatura: en un correo, su banner real (o la primera imagen del
-// cuerpo, ver miniaturaDeCorreo.ts). Sin ella —y en aulas, cuya ficha del
-// catálogo no está en el cliente de la lista— va el emblema del tipo en la
-// misma franja, así todas las tarjetas conservan el mismo marco (C2).
+// De arriba abajo: el ícono del tipo con el tipo y el nombre entero; de dónde
+// entran los casos con su cifra; la barra de etapas, y al pie el estado con lo
+// que sigue. Todo sale del registro (`resumenDeTarjeta` y el estado de cada
+// tipo); lo que el registro no publica no se pinta.
 //
-// El nombre es el enlace y su área cubre la tarjeta; el menú queda por encima.
-// Una archivada no se abre: se reabre desde su menú.
+// Las etapas son las secciones de la campaña según el manifiesto. El registro
+// todavía no dice qué sección está cerrada, así que ninguna lleva check
+// (`cerrada: null`, sin dato). El correo, que en la app tiene una sola sección
+// propia, muestra sus envíos: cada envío exportado sí es un cierre real.
+//
+// La tarjeta entera abre la campaña (`TarjetaAccionable`); el menú queda por
+// encima. Una archivada no se abre: se reabre desde su menú.
 
-import { Link } from "react-router-dom";
+import type { ElementType } from "react";
 
-import { BarraDeAvance } from "../../../components/BarraDeAvance";
-import { formatoConteo } from "../../../lib/formatoNumero";
+import { EstadoChip } from "../../../components/EstadoChip";
+import type { ChromeStatusTone } from "../../../components/ModuleCommandBar";
+import { AccionPrincipal, TARJETA_SECUNDARIA, TarjetaAccionable } from "../../../components/TarjetaAccionable";
+import { formatoConteo, formatoConteoDe } from "../../../lib/formatoNumero";
+import { PROSECNUR_MODULES } from "../../../lib/modules";
 
-import type { CampanaMaterial } from "../../../api/materialCampanas";
+import type { CampanaMaterial, TipoDeCampana } from "../../../api/materialCampanas";
 import type { LucideIcon } from "../../../vendor/lucide-react";
-import { Backpack, Mail, MapPinned, PhoneCall, ShieldCheck } from "../../../vendor/lucide-react";
+import { Backpack, Check, Inbox, Mail, MapPinned, PhoneCall, ShieldCheck } from "../../../vendor/lucide-react";
+import { SECCION_SEGUIMIENTO } from "../seguimiento/navegacionSeguimiento";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
-import type { MiniaturaDeCorreo } from "./miniaturaDeCorreo";
 import { MenuDeCampana } from "./MenuDeCampana";
-import { ROTULO_DEL_TIPO, resumenDeTarjeta } from "./modeloRegistro";
+import { ROTULO_DEL_TIPO, fechaCorta, resumenDeTarjeta, type ResumenDeTarjeta, type TonoDeCampana } from "./modeloRegistro";
 import { subtituloDeCampana } from "./nombreUnico";
+import "./listaDeCampanas.css";
 
 export const ICONO_DEL_TIPO: Readonly<Record<CampanaMaterial["tipo"], LucideIcon>> = {
   aulas: Backpack,
@@ -30,86 +39,183 @@ export const ICONO_DEL_TIPO: Readonly<Record<CampanaMaterial["tipo"], LucideIcon
   supervision: ShieldCheck,
 };
 
+const TONO_DEL_ESTADO: Readonly<Record<TonoDeCampana, ChromeStatusTone>> = {
+  neutral: "neutral",
+  activo: "info",
+  listo: "success",
+  aviso: "warn",
+};
+
+// ---------------------------------------------------------------------------
+// Lo que la tarjeta lee del registro
+// ---------------------------------------------------------------------------
+
+/** De dónde entran los casos de la campaña y cuántos son; `dato` dice "sin…" cuando todavía no hay. */
+export type OrigenDeTarjeta = { rotulo: string; dato: string };
+
+export function origenDeTarjeta(campana: CampanaMaterial): OrigenDeTarjeta {
+  const e = campana.estado;
+  switch (campana.tipo) {
+    case "aulas":
+      return {
+        rotulo: "Cálculo de muestra",
+        dato: e?.tipo === "aulas" && e.unidades > 0 ? formatoConteoDe(e.unidades, "unidad", "unidades") : "sin unidades",
+      };
+    case "territorial": {
+      if (e?.tipo !== "territorial") return { rotulo: "Hojas de ruta", dato: "sin envío" };
+      const cuando = e.enviado_at ? fechaCorta(e.enviado_at) : null;
+      return {
+        rotulo: cuando ? `Hojas de ruta, envío del ${cuando}` : "Hojas de ruta",
+        dato: cuando
+          ? `${formatoConteoDe(e.titulares, "titular", "titulares")} y ${formatoConteoDe(e.reemplazos, "reemplazo")}`
+          : "sin envío",
+      };
+    }
+    case "telefonica":
+      return {
+        rotulo: "Base del cliente",
+        dato: e?.tipo === "telefonica" && e.configurada ? formatoConteoDe(e.casos, "caso") : "sin configurar",
+      };
+    case "correo":
+      // El registro dice si hay lista, no cuántas personas trae: no se pinta una cifra que no publica.
+      return { rotulo: "Lista de contactos", dato: e?.tipo === "correo" && e.recipients_loaded ? "cargada" : "sin cargar" };
+    case "supervision":
+      return {
+        rotulo: "Lote de Monitoreo",
+        dato: e?.tipo === "supervision" && !e.sin_lote ? formatoConteoDe(e.casos, "caso") : "sin lote",
+      };
+    default:
+      return { rotulo: "Origen", dato: "sin dato" };
+  }
+}
+
+/**
+ * Una etapa de la barra. `cerrada: null` es "sin dato": el registro no dice si
+ * esa sección está cerrada, y la etapa no lleva check ni se da por pendiente.
+ */
+export type EtapaDeTarjeta = { id: string; rotulo: string; cerrada: boolean | null; detalle: string };
+export type EtapasDeTarjeta = { de: "secciones" | "envios"; etapas: EtapaDeTarjeta[] };
+
+const MODOS_DE_MATERIAL = PROSECNUR_MODULES.find((m) => m.slug === "material-campo")?.modos ?? [];
+
+/** Las secciones propias de una campaña de ese tipo, en el orden del manifiesto (Seguimiento es del estudio). */
+export function seccionesDelTipo(tipo: TipoDeCampana): { id: string; label: string }[] {
+  const modo = MODOS_DE_MATERIAL.find((m) => m.id === tipo);
+  return (modo?.sections ?? []).filter((s) => s.id !== SECCION_SEGUIMIENTO).map((s) => ({ id: s.id, label: s.label }));
+}
+
+export function etapasDeTarjeta(campana: CampanaMaterial): EtapasDeTarjeta {
+  const secciones = seccionesDelTipo(campana.tipo);
+  const e = campana.estado;
+  if (secciones.length < 2 && e?.tipo === "correo" && e.envios_detalle.length) {
+    return {
+      de: "envios",
+      etapas: e.envios_detalle.map((envio) => {
+        const cuando = envio.last_export_at ? fechaCorta(envio.last_export_at) : null;
+        return { id: envio.send_id, rotulo: envio.label, cerrada: Boolean(cuando), detalle: cuando ? `exportado ${cuando}` : "pendiente" };
+      }),
+    };
+  }
+  return { de: "secciones", etapas: secciones.map((s) => ({ id: s.id, rotulo: s.label, cerrada: null, detalle: "" })) };
+}
+
+/** Lo que sigue, en líneas cortas: el avance con denominador y los hechos del resumen. */
+export function notasDeTarjeta(resumen: ResumenDeTarjeta): string[] {
+  const avance = resumen.avance
+    ? `${formatoConteo(resumen.avance.actual)} de ${formatoConteo(resumen.avance.total)} ${resumen.avance.rotulo}`
+    : null;
+  return [...(avance ? [avance] : []), ...resumen.hechos];
+}
+
+// ---------------------------------------------------------------------------
+// La tarjeta
+// ---------------------------------------------------------------------------
+
 type Props = {
   campana: CampanaMaterial;
   href: string;
   acciones: readonly AccionDeCampana[];
   onAccion: (accion: IdDeAccion, campana: CampanaMaterial) => void;
-  miniatura?: MiniaturaDeCorreo | null;
   /** El asunto del correo: distingue a dos campañas del mismo nombre cuando no hay actor (F1). */
   asunto?: string | null;
   /** Ronda y de qué campaña viene (acreditación, supervisión), ya redactado. */
   procedencia?: string | null;
   /** Sólo territorial: titulares con encuestador en la asignación guardada. */
   asignadas?: number | null;
+  /** Nivel del nombre: 4 cuando la tarjeta vive bajo el título de un público. */
+  nivel?: 3 | 4;
 };
 
-export function TarjetaDeCampana({ campana, href, acciones, onAccion, miniatura = null, asunto = null, procedencia = null, asignadas = null }: Props) {
+export function TarjetaDeCampana({ campana, href, acciones, onAccion, asunto = null, procedencia = null, asignadas = null, nivel = 3 }: Props) {
   const resumen = resumenDeTarjeta(campana, campana.tipo === "territorial" ? asignadas : null);
   const subtitulo = subtituloDeCampana(campana, asunto);
   const Icono = ICONO_DEL_TIPO[campana.tipo];
+  const Nombre: ElementType = nivel === 4 ? "h4" : "h3";
+  const origen = origenDeTarjeta(campana);
+  const { de, etapas } = etapasDeTarjeta(campana);
+  const notas = notasDeTarjeta(resumen);
+  const estado = campana.archived ? "Archivada" : campana.fuera_del_estudio ? "Fuera del estudio" : resumen.estado;
+  const tono: ChromeStatusTone = campana.archived || campana.fuera_del_estudio ? "neutral" : TONO_DEL_ESTADO[resumen.tono];
+
   return (
-    <article
-      className={`rec-campana-tarjeta is-${campana.tipo}${campana.archived ? " is-archivada" : ""}`}
+    <TarjetaAccionable
+      className={`rec-tarjeta-campana is-${campana.tipo}`}
+      deshabilitada={campana.archived}
       data-campana={campana.id}
       data-qa-geometry-member
     >
-      <div className={`rec-campana-franja${miniatura ? " con-miniatura" : ""}`} aria-hidden>
-        {miniatura ? <img src={miniatura.url} alt="" loading="lazy" /> : <span className="rec-campana-emblema"><Icono size={28} /></span>}
-      </div>
-      <header className="rec-campana-tarjeta-cabeza">
-        <span className="rec-campana-titulos">
-          <span className="rec-campana-tipo"><Icono size={13} aria-hidden /> {ROTULO_DEL_TIPO[campana.tipo]}</span>
-          <h3 className="rec-campana-nombre" title={campana.name}>
-            {campana.archived ? campana.name : <Link className="rec-campana-abrir" to={href}>{campana.name}</Link>}
-          </h3>
-          {subtitulo ? <span className="rec-campana-actor" title={subtitulo}>{subtitulo}</span> : null}
-          {procedencia ? <span className="rec-campana-procedencia" title={procedencia}>{procedencia}</span> : null}
+      <div className="rec-tarjeta-campana-cabeza">
+        <span className="rec-tarjeta-campana-icono" aria-hidden><Icono size={20} /></span>
+        <span className="rec-tarjeta-campana-titulos">
+          <span className="rec-tarjeta-campana-tipo">{ROTULO_DEL_TIPO[campana.tipo]}</span>
+          <Nombre className="rec-tarjeta-campana-nombre">
+            {campana.archived ? campana.name : <AccionPrincipal to={href}>{campana.name}</AccionPrincipal>}
+          </Nombre>
+          {subtitulo ? <span className="rec-tarjeta-campana-sub" title={subtitulo}>{subtitulo}</span> : null}
+          {procedencia ? <span className="rec-tarjeta-campana-sub" title={procedencia}>{procedencia}</span> : null}
         </span>
-        <MenuDeCampana campana={campana} acciones={acciones} onAccion={onAccion} subtitulo={subtitulo} />
-      </header>
+        <MenuDeCampana campana={campana} acciones={acciones} onAccion={onAccion} subtitulo={subtitulo} className={TARJETA_SECUNDARIA} />
+      </div>
 
-      <span className={`rec-campana-estado is-${campana.archived || campana.fuera_del_estudio ? "neutral" : resumen.tono}`}>
-        {campana.archived ? "Archivada" : campana.fuera_del_estudio ? "Fuera del estudio" : resumen.estado}
-      </span>
+      <p className="rec-tarjeta-campana-origen">
+        <Inbox size={14} aria-hidden />
+        <span>{origen.rotulo}</span>
+        <b>{origen.dato}</b>
+      </p>
 
-      {resumen.cifras.length ? (
-        <dl className="rec-campana-cifras" data-qa-geometry-group={`material-campo/campanas/cifras/${campana.id}`} data-qa-geometry-contract="equal">
-          {resumen.cifras.map((c) => (
-            <div key={c.rotulo} className="rec-campana-cifra" data-qa-geometry-member>
-              <dt>{c.rotulo}</dt>
-              <dd>{formatoConteo(c.valor)}</dd>
-            </div>
-          ))}
-        </dl>
-      ) : null}
-
-      {resumen.avance ? (
-        <div className="rec-campana-avance">
-          <BarraDeAvance valor={resumen.avance.actual} total={resumen.avance.total} etiqueta={resumen.avance.rotulo} />
-          <span className="rec-campana-avance-texto">
-            {formatoConteo(resumen.avance.actual)} de {formatoConteo(resumen.avance.total)} {resumen.avance.rotulo}
-          </span>
-        </div>
-      ) : null}
-
-      {resumen.envios.length ? (
-        <ul className="rec-campana-envios" aria-label="Envíos">
-          {resumen.envios.map((e) => (
-            <li key={e.label} className={e.exportado ? "is-exportado" : undefined}>
-              <span className="rec-campana-punto" aria-hidden />
-              <span><b>{e.label}</b> {e.texto}</span>
+      {etapas.length ? (
+        <ol
+          className={`rec-etapas is-${de}`}
+          aria-label={de === "envios" ? "Envíos" : "Secciones"}
+          data-qa-geometry-group={`material-campo/campanas/etapas/${campana.id}`}
+          data-qa-geometry-contract="equal"
+        >
+          {etapas.map((etapa) => (
+            <li
+              key={etapa.id}
+              className={`rec-etapa${etapa.cerrada ? " is-cerrada" : ""}`}
+              data-cierre={etapa.cerrada === null ? "sin-dato" : etapa.cerrada ? "cerrada" : "abierta"}
+              data-qa-geometry-member
+              title={etapa.detalle ? `${etapa.rotulo}, ${etapa.detalle}` : etapa.rotulo}
+            >
+              <span className="rec-etapa-rotulo">
+                {etapa.cerrada ? <Check size={11} strokeWidth={3} aria-hidden /> : null}
+                {etapa.rotulo}
+              </span>
+              {etapa.detalle ? <span className="pulso-sr-only">, {etapa.detalle}</span> : null}
             </li>
           ))}
-        </ul>
+        </ol>
       ) : null}
 
-      {/* Lo que no es cifra ni envío: plataforma, bloques, avisos. */}
-      {resumen.hechos.length ? (
-        <ul className="rec-campana-hechos">
-          {resumen.hechos.map((h) => <li key={h}>{h}</li>)}
-        </ul>
-      ) : null}
-    </article>
+      <div className="rec-tarjeta-campana-pie">
+        <EstadoChip label={estado} tone={tono} />
+        {notas.length ? (
+          <ul className="rec-tarjeta-campana-notas">
+            {notas.map((nota) => <li key={nota}>{nota}</li>)}
+          </ul>
+        ) : null}
+      </div>
+    </TarjetaAccionable>
   );
 }

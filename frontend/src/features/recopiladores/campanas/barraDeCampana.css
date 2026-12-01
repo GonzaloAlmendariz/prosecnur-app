@@ -1,0 +1,37 @@
+/* Barra de la campaña abierta (BarraDeCampana, ADR 0155 §1).
+ *
+ * La geometría de la banda es la de `.pulso-command-bar` (theme.css) y aquí no se redeclara. Lo único
+ * propio es el caso en que la fila no alcanza: las migas y el lado derecho se quedan arriba y las
+ * secciones bajan a una segunda fila a todo el ancho, centradas. Lo decide BarraDeCampana midiendo la
+ * barra en una fila (`data-filas`). */
+
+.rec-barra-campana {
+  min-width: 0;
+}
+
+.rec-barra-campana[data-filas="2"] > .pulso-module-command-bar {
+  grid-template-columns: minmax(0, 1fr) auto;
+  grid-template-areas:
+    "contexto acciones"
+    "secciones secciones";
+  row-gap: var(--pulso-chrome-commandbar-pad);
+}
+
+.rec-barra-campana[data-filas="2"] > .pulso-module-command-bar > [data-zone="contexto"] {
+  grid-area: contexto;
+}
+
+.rec-barra-campana[data-filas="2"] > .pulso-module-command-bar > [data-zone="acciones"] {
+  grid-area: acciones;
+}
+
+.rec-barra-campana[data-filas="2"] > .pulso-module-command-bar > [data-zone="secciones"] {
+  grid-area: secciones;
+  justify-content: center;
+}
+
+/* En dos filas el nombre cede antes que el chip de origen: se recorta con elipsis y el nombre entero
+   queda en el `title` de la cabecera. */
+.rec-barra-campana[data-filas="2"] .rec-campana-cabecera-nombre {
+  flex-shrink: 1;
+}

@@ -1,0 +1,233 @@
+/* Material de campo > Campañas, según la vista del prototipo aprobado (ADR 0155 §1).
+   El estudio encabeza su grilla; cada tarjeta lleva el ícono del tipo, el nombre
+   entero, el origen con su cifra, la barra de etapas y al pie el estado con lo
+   que sigue. Sólo tokens; el acento es el del módulo (musgo). La tarjeta entera
+   es la acción (TarjetaAccionable): hover, presión y foco los pinta el kit. */
+
+/* La lista usa el ancho completo, como el prototipo: cuatro columnas a 1440 y
+   dos a 1024. Pisa el ancho máximo y el margen de `.rec-campanas` (campanas.css). */
+.rec-campanas.rec-lista {
+  padding: var(--pulso-space-4) var(--pulso-space-4) var(--pulso-space-7);
+  width: 100%;
+}
+
+/* — El estudio: título con su cuenta y, debajo, sus públicos y su grilla — */
+.rec-lista-estudio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.rec-lista-estudio-titulo {
+  align-items: center;
+  color: var(--pulso-text-soft);
+  display: flex;
+  flex-wrap: wrap;
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-semibold);
+  gap: var(--pulso-space-2);
+  margin: 0;
+}
+
+.rec-lista-estudio-titulo > svg {
+  color: var(--pulso-module-fieldkit);
+  flex: none;
+}
+
+.rec-lista-estudio-titulo small {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+/* — Grilla: mismo marco para 1, 2 o 20 (C2). Columnas de 330 px como mínimo:
+   cuatro a 1440 y dos a 1024 — */
+.rec-lista-grilla {
+  display: grid;
+  gap: 14px;
+  grid-auto-rows: 1fr;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rec-lista-grilla > li {
+  display: flex;
+  min-width: 0;
+}
+
+/* — La tarjeta — */
+.rec-tarjeta-campana {
+  box-shadow: var(--pulso-shadow-soft);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px;
+}
+
+.rec-tarjeta-campana.is-deshabilitada {
+  box-shadow: none;
+}
+
+.rec-tarjeta-campana-cabeza {
+  align-items: center;
+  display: grid;
+  gap: 10px;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  min-width: 0;
+}
+
+.rec-tarjeta-campana-icono {
+  background: var(--pulso-module-fieldkit-soft);
+  border-radius: 10px;
+  color: var(--pulso-module-fieldkit);
+  display: grid;
+  height: 40px;
+  place-items: center;
+  width: 40px;
+}
+
+.rec-tarjeta-campana.is-deshabilitada .rec-tarjeta-campana-icono {
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text-soft);
+}
+
+.rec-tarjeta-campana-titulos {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.rec-tarjeta-campana-tipo {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+/* El nombre se lee entero: envuelve, no se corta. */
+.rec-tarjeta-campana-nombre {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-subtitle-size);
+  font-weight: var(--pulso-weight-heavy);
+  line-height: 1.25;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.rec-tarjeta-campana-sub {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* — De dónde entran los casos, con su cifra a la derecha — */
+.rec-tarjeta-campana-origen {
+  align-items: center;
+  color: var(--pulso-text-soft);
+  display: grid;
+  font-size: var(--pulso-type-caption-size);
+  gap: 6px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  margin: 0;
+}
+
+.rec-tarjeta-campana-origen > svg {
+  color: var(--pulso-module-fieldkit);
+}
+
+.rec-tarjeta-campana-origen b {
+  color: var(--pulso-text);
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+  text-align: right;
+}
+
+/* — Barra de etapas: un tramo por sección (o por envío, en correo). El tramo
+   cerrado va en el acento con su check; sin dato de cierre, gris y sin check — */
+.rec-etapas {
+  --rec-etapa-min: 58px;
+  display: grid;
+  gap: 4px;
+  grid-template-columns: repeat(auto-fit, minmax(var(--rec-etapa-min), 1fr));
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* Los envíos se llaman "Recordatorio 2": con menos de 92 px se cortarían. Si no
+   caben en una fila, bajan a la siguiente con el mismo ancho. */
+.rec-etapas.is-envios {
+  --rec-etapa-min: 92px;
+  row-gap: 8px;
+}
+
+.rec-etapa {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.rec-etapa::before {
+  background: var(--pulso-border);
+  border-radius: 999px;
+  content: "";
+  height: 5px;
+}
+
+.rec-etapa.is-cerrada::before {
+  background: var(--pulso-module-fieldkit);
+}
+
+.rec-etapa-rotulo {
+  align-items: center;
+  color: var(--pulso-text-faint);
+  display: flex;
+  font-size: var(--pulso-type-caption-size);
+  gap: 3px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.rec-etapa-rotulo > svg {
+  flex: none;
+}
+
+.rec-etapa.is-cerrada .rec-etapa-rotulo {
+  color: var(--pulso-module-fieldkit);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+/* — Al pie: el estado y lo que sigue, anclados abajo en todas las tarjetas — */
+.rec-tarjeta-campana-pie {
+  align-items: flex-start;
+  border-top: 1px solid var(--pulso-surface-3);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin-top: auto;
+  padding-top: 8px;
+}
+
+.rec-tarjeta-campana-notas {
+  color: var(--pulso-text-soft);
+  display: grid;
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  gap: 2px;
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.rec-tarjeta-campana-notas li {
+  overflow-wrap: anywhere;
+}

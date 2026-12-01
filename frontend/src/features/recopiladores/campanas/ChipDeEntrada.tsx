@@ -1,6 +1,7 @@
-// De dónde entra la campaña (revamp v5, ADR 0125): un chip en la zona de contexto de
-// la barra, con el color del módulo de origen. Junto con las secciones y el chip de
-// estado (lo que se entrega a Monitoreo) arma el recorrido sin una banda aparte.
+// De dónde entra la campaña (revamp v5, ADR 0125): un chip junto a las migas de la
+// barra de la campaña (BarraDeCampana), con el color del módulo de origen. Junto con
+// las secciones y el chip de estado (lo que se entrega a Monitoreo) arma el recorrido
+// sin una banda aparte.
 
 import "./recorrido.css";
 
@@ -12,11 +13,11 @@ const ROTULO: Record<OrigenDeCampana, string> = {
   monitoreo: "Monitoreo",
 };
 
-type Props = {
+export type ChipDeEntradaProps = {
   origen: OrigenDeCampana;
-  /** Lo que entró, corto: «02/11», «ronda 2», «lote 3». */
+  /** Lo que entró, corto: "02/11", "ronda 2", "lote 3". */
   dato?: string;
-  /** Rótulo propio cuando el del módulo no basta («Sorteo del», «Ronda»). */
+  /** Rótulo propio cuando el del módulo no basta ("Sorteo del", "Ronda"). */
   rotulo?: string;
   /** La entrada cambió o ya no está: el chip pasa a aviso. */
   aviso?: boolean;
@@ -24,7 +25,7 @@ type Props = {
   detalle: string;
 };
 
-export function ChipDeEntrada({ origen, dato, rotulo, aviso = false, detalle }: Props) {
+export function ChipDeEntrada({ origen, dato, rotulo, aviso = false, detalle }: ChipDeEntradaProps) {
   return (
     <span
       className="rec-entrada"

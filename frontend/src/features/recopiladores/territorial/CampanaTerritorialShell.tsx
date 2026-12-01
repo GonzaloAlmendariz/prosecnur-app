@@ -15,14 +15,11 @@ import { useLocation, useNavigate } from "react-router-dom";
 import type { CampanaMaterial } from "../../../api/materialCampanas";
 import { apiMaterialTerritorialAsignacion, apiMaterialTerritorialEstadoDeclarado, type AsignacionTerritorial } from "../../../api/materialTerritorial";
 import { AdaptiveSplitView } from "../../../components/AdaptiveSplitView";
-import { ChipDeEntrada } from "../campanas/ChipDeEntrada";
+import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { ContextTabRail, type ContextTabRailItem } from "../../../components/ContextTabRail";
-import { ModuleCommandBar } from "../../../components/ModuleCommandBar";
-import { useDensidadDelChrome } from "../useDensidadDelChrome";
 import { PageFrame } from "../../../components/PageFrame";
 import { SectionPillbar } from "../../../components/SectionPillbar";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
-import { RefreshCw } from "../../../vendor/lucide-react";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { CatalogoTerritorial, esPestanaDeCatalogo } from "./CatalogoTerritorial";
 import { EntregaTerritorial } from "./EntregaTerritorial";
@@ -49,7 +46,7 @@ const COPIA: Record<SeccionTerritorial, { title: string; lead: string }> = {
 
 type Props = {
   campana: CampanaMaterial;
-  /** Volver a la lista, nombre y menú de la campaña (zona de contexto de la barra). */
+  /** Volver a la lista, nombre y menú de la campaña (migas de BarraDeCampana). */
   cabecera?: ReactNode;
 };
 
@@ -57,7 +54,6 @@ type Props = {
 const REINTENTOS_ASIGNACION = [1500, 3000, 6000] as const;
 
 export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
-  const densidadChrome = useDensidadDelChrome();
   const location = useLocation();
   const navigate = useNavigate();
   const direccion = useDireccion();
@@ -193,33 +189,23 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
       auditReady={cargando ? false : `material-campo/territorial/${seccion}/${pestana}`}
       className="rec-page"
       chrome={(
-        <ModuleCommandBar
-          densidad={densidadChrome}
-          modulo="material-campo"
-          contexto={(
-            <>
-              {cabecera}
-              {unidades ? (
-                <ChipDeEntrada
-                  origen="hojas"
-                  dato={enviadaEl ?? undefined}
-                  aviso={unidades.stale}
-                  detalle={unidades.stale
-                    ? "Hojas de ruta volvió a sortear: reenvía la muestra antes de imprimir o asignar"
-                    : unidades.kind === "cuotas" && unidades.declarado
-                      ? resumenDelEnvio(unidades)
-                    : unidades.kind === "cuotas"
-                      ? `${unidades.n_zonas.toLocaleString("es-PE")} zonas y ${unidades.n_entrevistas.toLocaleString("es-PE")} entrevistas`
-                      : `${unidades.n_titulares.toLocaleString("es-PE")} titulares y ${unidades.n_reemplazos.toLocaleString("es-PE")} reemplazos`}
-                />
-              ) : cargando ? (
-                // Mientras se lee la muestra no se sabe si hay envío: un "sin envío" de aviso sería falso.
-                <ChipDeEntrada origen="hojas" detalle="Leyendo la muestra enviada" dato="leyendo" />
-              ) : (
-                <ChipDeEntrada origen="hojas" aviso detalle="Hojas de ruta todavía no envía la muestra" dato="sin envío" />
-              )}
-            </>
-          )}
+        <BarraDeCampana
+          cabecera={cabecera}
+          origen={unidades ? {
+            origen: "hojas",
+            dato: enviadaEl ?? undefined,
+            aviso: unidades.stale,
+            detalle: unidades.stale
+              ? "Hojas de ruta volvió a sortear: reenvía la muestra antes de imprimir o asignar"
+              : unidades.kind === "cuotas" && unidades.declarado
+                ? resumenDelEnvio(unidades)
+              : unidades.kind === "cuotas"
+                ? `${unidades.n_zonas.toLocaleString("es-PE")} zonas y ${unidades.n_entrevistas.toLocaleString("es-PE")} entrevistas`
+                : `${unidades.n_titulares.toLocaleString("es-PE")} titulares y ${unidades.n_reemplazos.toLocaleString("es-PE")} reemplazos`,
+          } : cargando
+            // Mientras se lee la muestra no se sabe si hay envío: un "sin envío" de aviso sería falso.
+            ? { origen: "hojas", detalle: "Leyendo la muestra enviada", dato: "leyendo" }
+            : { origen: "hojas", aviso: true, detalle: "Hojas de ruta todavía no envía la muestra", dato: "sin envío" }}
           secciones={(
             <SectionPillbar
               modulo="material-campo"
@@ -236,16 +222,8 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
               })}
             />
           )}
-          acciones={[{
-            id: "refresh",
-            label: "Actualizar",
-            icon: RefreshCw,
-            onSelect: () => { void recargar(); },
-            kind: "ghost",
-            rank: 2,
-            busy: cargando,
-          }]}
-          slotDeEstado
+          onActualizar={() => { void recargar(); }}
+          actualizando={cargando}
           estado={unidades && recorrido.total && lecturaAsignacion === "fallo" ? [{
             id: "territorial-entrega",
             label: "Asignación sin leer",

@@ -42,7 +42,7 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
   it('sin campañas: el vacío vive en su caja y ofrece "Nueva campaña" (C3)', () => {
     const html = lista(VACIO);
     expect(html).toContain("Todavía no hay campañas");
-    // 5 nov 2026: el vacío ya muestra los tipos para elegir (abre «Nueva campaña» con ese tipo marcado).
+    // 5 nov 2026: el vacío ya muestra los tipos para elegir (abre "Nueva campaña" con ese tipo marcado).
     expect(html).toContain('data-qa-geometry-group="material-campo/campanas/nueva-tipos"');
     expect(html).toContain('data-audit-ready="vacio:sin-campanas"');
     expect(html).toContain('class="rec-campanas-vacio is-con-tipos" data-qa-geometry-capacity="owned"');
@@ -52,22 +52,48 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
   it("una campaña: una tarjeta, miembro del grupo equal, que enlaza a su dirección canónica", () => {
     const html = lista(conCorreos(1));
     expect(html).toContain('data-qa-geometry-group="material-campo/campanas" data-qa-geometry-contract="equal"');
-    expect(html.match(/data-qa-geometry-member/g)).toHaveLength(1);
+    // La tarjeta y sus dos etapas (los envíos del correo).
+    expect(html.match(/data-qa-geometry-member/g)).toHaveLength(3);
     expect(html).toContain('href="/material-campo?modo=correo&amp;campana=correo.c0&amp;seccion=correo&amp;pestana=editor"');
     expect(html).toContain('data-audit-ready="material-campo/campanas"');
   });
 
-  it("varias: el mismo marco para cada una (C2), con tipo, estado y avance", () => {
+  it("varias: el mismo marco para cada una (C2), con tipo, origen, etapas, estado y avance", () => {
     const html = lista(LLENO);
-    expect(html.match(/class="rec-campana-tarjeta is-/g)?.length).toBe(2);
+    expect(html.match(/rec-tarjeta-campana is-/g)?.length).toBe(2);
     expect(html).toContain("Campo en aulas");
     expect(html).toContain("120 de 175 titulares con enlace");
-    // Cifras grandes de aulas y cada envío en su línea con su punto de estado.
-    expect(html).toContain('<dt>titulares</dt><dd>175</dd>');
-    expect(html).toContain("<b>Invitación</b> exportado 02/09");
-    expect(html).toContain("<b>Recordatorio 1</b> pendiente");
+    // El origen con su cifra (ADR 0155 §1): aulas entra de Cálculo de muestra; el correo, de sus contactos.
+    expect(html).toContain("<span>Cálculo de muestra</span><b>2,468 unidades</b>");
+    expect(html).toContain("<span>Lista de contactos</span><b>cargada</b>");
     expect(html).toContain('href="/material-campo?modo=aulas&amp;campana=aulas.principal&amp;seccion=unidades&amp;pestana=lista"');
-    expect(lista(conCorreos(12)).match(/data-qa-geometry-member/g)).toHaveLength(12);
+    expect(lista(conCorreos(12)).match(/data-qa-geometry-member/g)).toHaveLength(12 * 3); // la tarjeta y sus dos envíos
+  });
+
+  it("agrupa por estudio: el título lleva la cuenta de campañas (ADR 0155 §1)", () => {
+    const html = lista(LLENO);
+    expect(html).toContain('data-qa-geometry-group="material-campo/estudio" data-qa-geometry-contract="intrinsic"');
+    expect(html).toContain("<small>2 campañas</small>");
+    // Sin la Ficha leída (aquí no corre el efecto) no se afirma un nombre: sólo la cuenta.
+    expect(html).not.toContain("Sin nombre en la Ficha del estudio");
+  });
+
+  it("las etapas de aulas son sus secciones, sin check: el registro no dice cuál está cerrada", () => {
+    const html = lista(LLENO);
+    const aulas = html.slice(html.indexOf('data-campana="aulas.principal"'), html.indexOf('data-campana="correo.egresados"'));
+    expect(aulas).toContain('aria-label="Secciones"');
+    for (const seccion of ["Unidades", "Accesos", "Catálogo", "Paquetes", "Entrega"]) expect(aulas).toContain(seccion);
+    expect(aulas.match(/data-cierre="sin-dato"/g)).toHaveLength(5);
+    expect(aulas).not.toContain("is-cerrada");
+  });
+
+  it("en correo cada envío es una etapa; la exportada se cierra con check", () => {
+    const html = lista(LLENO);
+    const correo = html.slice(html.indexOf('data-campana="correo.egresados"'));
+    expect(correo).toContain('aria-label="Envíos"');
+    expect(correo).toContain('class="rec-etapa is-cerrada" data-cierre="cerrada" data-qa-geometry-member="true" title="Invitación, exportado 02/09"');
+    expect(correo).toContain('class="rec-etapa" data-cierre="abierta" data-qa-geometry-member="true" title="Recordatorio 1, pendiente"');
+    expect(correo.match(/lucide-check/g)).toHaveLength(1);
   });
 
   it('una archivada sale de la grilla y queda en "Archivadas", sin enlace', () => {
@@ -93,7 +119,7 @@ describe("la lista de campañas (ADR 0111 §2)", () => {
     expect(accionesDeCampana(aulas, { fuente: "registro", correos: 1 }).map((a) => a.id)).toEqual(["renombrar", "archivar"]);
     expect(accionesDeCampana({ ...aulas, archived: true }, { fuente: "registro", correos: 1 }).map((a) => a.id)).toEqual(["reabrir"]);
     expect(accionesDeCampana(correo, { fuente: "registro", correos: 1 }).map((a) => a.id)).toEqual(["renombrar", "duplicar", "hermanas", "borrar"]);
-    // «Aplicar a las hermanas» (L16) pide otra campaña de correo: con una sola, deshabilitada con su motivo.
+    // "Aplicar a las hermanas" (L16) pide otra campaña de correo: con una sola, deshabilitada con su motivo.
     expect(accionesDeCampana(correo, { fuente: "registro", correos: 1 }).find((a) => a.id === "hermanas")?.motivo).toBeTruthy();
     expect(accionesDeCampana(correo, { fuente: "registro", correos: 2 }).find((a) => a.id === "hermanas")?.motivo).toBeNull();
     // Sin registro en el backend, archivar se ve deshabilitado con su motivo.

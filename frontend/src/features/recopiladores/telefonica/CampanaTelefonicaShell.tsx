@@ -13,13 +13,10 @@ import { AdaptiveSplitView } from "../../../components/AdaptiveSplitView";
 import { CifrasEnTarjeta } from "../../../components/CifrasEnTarjeta";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { ContextTabRail, type ContextTabRailItem } from "../../../components/ContextTabRail";
-import { ModuleCommandBar } from "../../../components/ModuleCommandBar";
-import { useDensidadDelChrome } from "../useDensidadDelChrome";
 import { PageFrame } from "../../../components/PageFrame";
 import { SectionPillbar } from "../../../components/SectionPillbar";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
-import { RefreshCw } from "../../../vendor/lucide-react";
-import { ChipDeEntrada } from "../campanas/ChipDeEntrada";
+import { BarraDeCampana } from "../campanas/BarraDeCampana";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { PESTANAS_TELEFONICAS, SECCIONES_TELEFONICAS, resolverSeccionTelefonica, type SeccionTelefonica } from "./navegacionTelefonica";
 import { BarridoTelefonico, CasosTelefonicos, EntregaTelefonica } from "./SeccionesTelefonicas";
@@ -36,12 +33,11 @@ const COPIA: Record<SeccionTelefonica, { title: string; lead: string }> = {
 
 type Props = {
   campana: CampanaMaterial;
-  /** Volver a la lista, nombre y menú de la campaña (zona de contexto de la barra). */
+  /** Volver a la lista, nombre y menú de la campaña (migas de BarraDeCampana). */
   cabecera?: ReactNode;
 };
 
 export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
-  const densidadChrome = useDensidadDelChrome();
   const location = useLocation();
   const navigate = useNavigate();
   const direccion = useDireccion();
@@ -112,24 +108,14 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
       auditReady={listo ? `material-campo/telefonica/${seccion}/${pestana}` : false}
       className="rec-page"
       chrome={(
-        <ModuleCommandBar
-          densidad={densidadChrome}
-          modulo="material-campo"
-          contexto={(
-            <>
-              {cabecera}
-              {campana.relacion?.ronda ? (
-                <ChipDeEntrada
-                  origen="monitoreo"
-                  rotulo="Ronda"
-                  dato={String(campana.relacion.ronda)}
-                  detalle={`Ronda ${campana.relacion.ronda}${campana.relacion.publico ? ` de ${campana.relacion.publico}` : ""} del Modelo de Monitoreo${campana.relacion.viene_de ? ", viene de la ronda anterior" : ", primera ronda"}`}
-                />
-              ) : (
-                <ChipDeEntrada origen="monitoreo" rotulo="Modelo de Monitoreo" detalle="Las rondas y las cuotas las define el Modelo de Monitoreo" />
-              )}
-            </>
-          )}
+        <BarraDeCampana
+          cabecera={cabecera}
+          origen={campana.relacion?.ronda ? {
+            origen: "monitoreo",
+            rotulo: "Ronda",
+            dato: String(campana.relacion.ronda),
+            detalle: `Ronda ${campana.relacion.ronda}${campana.relacion.publico ? ` de ${campana.relacion.publico}` : ""} del Modelo de Monitoreo${campana.relacion.viene_de ? ", viene de la ronda anterior" : ", primera ronda"}`,
+          } : { origen: "monitoreo", rotulo: "Modelo de Monitoreo", detalle: "Las rondas y las cuotas las define el Modelo de Monitoreo" }}
           secciones={(
             <SectionPillbar
               modulo="material-campo"
@@ -147,16 +133,8 @@ export function CampanaTelefonicaShell({ campana, cabecera = null }: Props) {
               })}
             />
           )}
-          acciones={[{
-            id: "refresh",
-            label: "Actualizar",
-            icon: RefreshCw,
-            onSelect: () => { void recargar(); },
-            kind: "ghost",
-            rank: 2,
-            busy: cargando,
-          }]}
-          slotDeEstado
+          onActualizar={() => { void recargar(); }}
+          actualizando={cargando}
           estado={config ? [{
             id: "telefonica-entrega",
             label: config.barrido.conectado_en_monitoreo ? "Conectado en Monitoreo" : config.barrido.construido ? "Sin conectar en Monitoreo" : "Sin Sheets del barrido",

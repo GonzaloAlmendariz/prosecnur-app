@@ -4,12 +4,9 @@ import { useLocation, useNavigate } from "react-router-dom";
 import { apiRecopiladoresState, type CollectionArtifactReceipt, type CollectionStatePayload } from "../../api/recopiladores";
 import { AdaptiveSplitView } from "../../components/AdaptiveSplitView";
 import { ContextTabRail, type ContextTabRailItem } from "../../components/ContextTabRail";
-import { ModuleCommandBar } from "../../components/ModuleCommandBar";
-import { useDensidadDelChrome } from "./useDensidadDelChrome";
 import { PageFrame } from "../../components/PageFrame";
 import { SectionPillbar } from "../../components/SectionPillbar";
 import { PROSECNUR_MODULES } from "../../lib/modules";
-import { RefreshCw } from "../../vendor/lucide-react";
 import { AccessSection } from "./AccessSection";
 import { CatalogoTipos } from "./catalogo/CatalogoTipos";
 import { DeliverySection } from "./DeliverySection";
@@ -26,7 +23,7 @@ import {
   type RecopiladoresSeccion,
 } from "./navegacion";
 import { deploymentStatusLabel } from "./providerRules";
-import { ChipDeEntrada } from "./campanas/ChipDeEntrada";
+import { BarraDeCampana } from "./campanas/BarraDeCampana";
 import { origenDelPlan } from "./vacioSinPlan";
 import { TIPO_DE_UNIDAD } from "./tipoDeUnidad";
 import { useProjectModules } from "../project/ProjectModulesContext";
@@ -101,7 +98,6 @@ type Props = {
 
 /** La campaña de aulas abierta: sus cinco secciones (ADR 0108 §5, ADR 0111 §3). */
 export function RecopiladoresShell({ cabecera = null }: Props = {}) {
-  const densidadChrome = useDensidadDelChrome();
   const location = useLocation();
   const navigate = useNavigate();
   const { overview, addedSlugs } = useProjectModules();
@@ -331,38 +327,22 @@ export function RecopiladoresShell({ cabecera = null }: Props = {}) {
       auditReady={loading || seccionCargando ? false : `material-campo/${direction.seccion}/${direction.pestana}`}
       className="rec-page"
       chrome={(
-        <ModuleCommandBar
-          densidad={densidadChrome}
-          modulo="material-campo"
-          contexto={cabecera || state?.plan ? (
-            <>
-            {cabecera}
-            {state?.plan ? (
-            // Revamp v5: la zona de contexto dice de dónde entra el plan (el sorteo de Cálculo de muestra
-            // o el plan de Monitoreo) y cuántos cursos-horario hay que visitar: titulares, no filas del plan
-            // con reservas y banco, que no son visitas.
-            <ChipDeEntrada
-              origen={state.plan.source_ref?.module === "monitoreo" ? "monitoreo" : "calculo"}
-              dato={`${(state.plan.units.filter((u) => (u.role ?? "") === "titular").length || state.plan.units.length).toLocaleString("es-PE")} ${state.plan.unit_type ? (TIPO_DE_UNIDAD[state.plan.unit_type] ?? state.plan.unit_type).toLocaleLowerCase("es-PE") : "unidades"}`}
-              aviso={payload?.source_vigente?.desfasado === true}
-              detalle={payload?.source_vigente?.desfasado
-                ? "La selección cambió desde que se sembró el plan: revisa Unidades › Origen"
-                : "Cursos-horario titulares del plan, sembrados desde la selección"}
-            />
-            ) : null}
-            </>
-          ) : null}
+        <BarraDeCampana
+          cabecera={cabecera}
+          // Revamp v5: el chip dice de dónde entra el plan (el sorteo de Cálculo de muestra o el plan de
+          // Monitoreo) y cuántos cursos-horario hay que visitar: titulares, no filas del plan con reservas
+          // y banco, que no son visitas.
+          origen={state?.plan ? {
+            origen: state.plan.source_ref?.module === "monitoreo" ? "monitoreo" : "calculo",
+            dato: `${(state.plan.units.filter((u) => (u.role ?? "") === "titular").length || state.plan.units.length).toLocaleString("es-PE")} ${state.plan.unit_type ? (TIPO_DE_UNIDAD[state.plan.unit_type] ?? state.plan.unit_type).toLocaleLowerCase("es-PE") : "unidades"}`,
+            aviso: payload?.source_vigente?.desfasado === true,
+            detalle: payload?.source_vigente?.desfasado
+              ? "La selección cambió desde que se sembró el plan: revisa Unidades › Origen"
+              : "Cursos-horario titulares del plan, sembrados desde la selección",
+          } : null}
           secciones={sectionSelector}
-          acciones={[{
-            id: "refresh",
-            label: "Actualizar",
-            icon: RefreshCw,
-            onSelect: () => { void refresh(); },
-            kind: "ghost",
-            rank: 2,
-            busy: loading,
-          }]}
-          slotDeEstado
+          onActualizar={() => { void refresh(); }}
+          actualizando={loading}
           estado={[{
             id: "deployment-status",
             label: status === "handed_off" ? "Entregada a Monitoreo" : deploymentStatusLabel(status),

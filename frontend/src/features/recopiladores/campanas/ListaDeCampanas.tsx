@@ -1,15 +1,16 @@
-// La lista de campañas: el aterrizaje de Material de campo (ADR 0111 §2).
+// La lista de campañas: el aterrizaje de Material de campo (ADR 0111 §2 y
+// ADR 0155 §1, vista Campañas del prototipo aprobado).
 //
 // Contrato de Superficie:
-// - C1: `material-campo/lista` (intrinsic) es la página; `material-campo/campanas`
-//   (equal), una tarjeta por campaña como
-//   miembro; `material-campo/campanas-archivadas` igual, dentro de su
-//   `details` cerrado.
+// - C1: `material-campo/lista` (intrinsic) es la página; `material-campo/estudio`
+//   (intrinsic), el bloque del estudio con sus públicos y su grilla;
+//   `material-campo/campanas` (equal), una tarjeta por campaña como miembro;
+//   `material-campo/campanas-archivadas` igual, dentro de su `details` cerrado.
 // - C2: la grilla iguala el marco de las tarjetas con 1, 2 o 20 campañas; el
-//   avance y los hechos viven dentro.
-// - C3: sin campañas, el vacío está en su propia caja con «Nueva campaña».
+//   estado y lo que sigue van al pie de cada una.
+// - C3: sin campañas, el vacío está en su propia caja con los tipos.
 // - C4: la página es el único dueño del scroll (`layout="document"`).
-// - C5: vacío legítimo —el proyecto todavía no prepara material—.
+// - C5: vacío legítimo, el proyecto todavía no prepara material.
 
 import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -20,6 +21,7 @@ import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PageFrame } from "../../../components/PageFrame";
 import { PulsoButton, PulsoButtonEnlace } from "../../../components/PulsoButton";
 import { Activity, AlertTriangle, Layers, Plus, RefreshCw } from "../../../vendor/lucide-react";
+import { useNombreOficial } from "../../home/useNombreOficial";
 import type { AccionDeCampana, IdDeAccion } from "./accionesDeCampana";
 import type { MiniaturaDeCorreo } from "./miniaturaDeCorreo";
 import { campanaPorId, campanasArchivadas, campanasVisibles, cuentaDeCampanas } from "./modeloRegistro";
@@ -27,6 +29,7 @@ import { agruparPorPublico, procedenciaDe } from "./rondasDelRegistro";
 import { TarjetaDeCampana } from "./TarjetaDeCampana";
 import type { FuenteDelRegistro } from "./useRegistroDeCampanas";
 import "./campanas.css";
+import "./listaDeCampanas.css";
 import "../correos/correosIconos.css";
 import { LoadingBlock } from "../../../components/States";
 
@@ -43,10 +46,13 @@ type Props = {
   hrefDe: (campana: CampanaMaterial) => string;
   accionesDe: (campana: CampanaMaterial) => readonly AccionDeCampana[];
   onAccion: (accion: IdDeAccion, campana: CampanaMaterial) => void;
-  /** Abre «Nueva campaña»; con un tipo, el diálogo llega con ese tipo elegido (vacío de la lista). */
+  /** Abre "Nueva campaña"; con un tipo, el diálogo llega con ese tipo elegido (vacío de la lista). */
   onNueva: (tipo?: TipoDeCampana) => void;
   onReintentar: () => void;
-  /** Miniatura real de cada correo, por id de campaña. */
+  /**
+   * Miniatura real de cada correo, por id de campaña. La tarjeta del prototipo aprobado (ADR 0155 §1) no lleva
+   * miniatura: la lista ya no la pinta y el shell puede dejar de pasarla.
+   */
   miniaturas?: Record<string, MiniaturaDeCorreo | null>;
   /** El asunto de cada correo, por id de campaña: subtítulo cuando no hay actor (F1). */
   asuntos?: Record<string, string>;
@@ -63,36 +69,36 @@ export function listoDeLaLista(registro: RegistroDeCampanas | null, carga: Props
   return campanasVisibles(registro).length ? "material-campo/campanas" : "vacio:sin-campanas";
 }
 
-function Grilla({ campanas, grupo, children, extra = null }: { campanas: readonly CampanaMaterial[]; grupo: string; children: (c: CampanaMaterial) => ReactNode; extra?: ReactNode }) {
+function Grilla({ campanas, grupo, children }: { campanas: readonly CampanaMaterial[]; grupo: string; children: (c: CampanaMaterial) => ReactNode }) {
   return (
-    <ul className="rec-campanas-grilla" data-qa-geometry-group={grupo} data-qa-geometry-contract="equal" aria-label="Campañas">
+    <ul className="rec-lista-grilla" data-qa-geometry-group={grupo} data-qa-geometry-contract="equal" aria-label="Campañas">
       {campanas.map((c) => <li key={c.id}>{children(c)}</li>)}
-      {extra ? <li>{extra}</li> : null}
     </ul>
   );
 }
 
-/** Al final de la grilla: empezar otra campaña sin subir al botón de la cabecera. */
-function TarjetaNueva({ onNueva }: { onNueva: () => void }) {
+/** El encabezado del estudio: su nombre de la Ficha y cuántas campañas tiene. Sin la Ficha leída, sólo la cuenta. */
+function TituloDelEstudio({ nombre, campanas }: { nombre: string | undefined; campanas: readonly CampanaMaterial[] }) {
   return (
-    <button type="button" className="rec-campana-nueva" onClick={onNueva}>
-      <span className="rec-campana-nueva-icono" aria-hidden><Plus size={18} /></span>
-      <strong>Nueva campaña</strong>
-      <small>Aulas, territorial, telefónica, correo o supervisión</small>
-    </button>
+    <h2 className="rec-lista-estudio-titulo">
+      <Layers size={15} aria-hidden />
+      {nombre === undefined ? null : <span>{nombre || "Sin nombre en la Ficha del estudio"}</span>}
+      <small>{cuentaDeCampanas(campanas.length)}</small>
+    </h2>
   );
 }
 
 export function ListaDeCampanas({
-  registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onReintentar, miniaturas = {}, asuntos = {},
+  registro, carga, error, fuente, aviso, onCerrarAviso, hrefDe, accionesDe, onAccion, onNueva, onReintentar, asuntos = {},
   hrefSeguimiento = null, asignadasTerritorial = null,
 }: Props) {
   const navegar = useNavigate();
+  const nombreDelEstudio = useNombreOficial();
   const visibles = registro ? campanasVisibles(registro) : [];
   const archivadas = registro ? campanasArchivadas(registro) : [];
   const nombreDe = (id: string) => (registro ? campanaPorId(registro, id)?.name ?? null : null);
-  const tarjeta = (c: CampanaMaterial) => (
-    <TarjetaDeCampana campana={c} href={hrefDe(c)} acciones={accionesDe(c)} onAccion={onAccion} miniatura={miniaturas[c.id] ?? null} asunto={asuntos[c.id] ?? null} procedencia={procedenciaDe(c, nombreDe)} asignadas={asignadasTerritorial} />
+  const tarjeta = (c: CampanaMaterial, nivel: 3 | 4 = 3) => (
+    <TarjetaDeCampana campana={c} href={hrefDe(c)} acciones={accionesDe(c)} onAccion={onAccion} asunto={asuntos[c.id] ?? null} procedencia={procedenciaDe(c, nombreDe)} asignadas={asignadasTerritorial} nivel={nivel} />
   );
   // Revamp v5 (ADR 0125 §5): en acreditación, un bloque por público con sus rondas en orden.
   const porPublico = agruparPorPublico(visibles);
@@ -100,7 +106,7 @@ export function ListaDeCampanas({
   return (
     <PageFrame
       title="Campañas"
-      lead="Cada campaña es un operativo con sus propios materiales."
+      lead="Cada campaña arma el material de un operativo y se lo entrega a Monitoreo. El avance del campo se ve en Monitoreo."
       layout="document"
       scrollOwner="page"
       headerMode="sr-only"
@@ -108,7 +114,7 @@ export function ListaDeCampanas({
       className="rec-page rec-campanas-pagina"
     >
       {/* Cabecera, grilla (o vacío) y archivadas: secciones independientes apiladas. */}
-      <div className="rec-campanas" data-qa-geometry-group="material-campo/lista" data-qa-geometry-contract="intrinsic">
+      <div className="rec-campanas rec-lista" data-qa-geometry-group="material-campo/lista" data-qa-geometry-contract="intrinsic">
         {/* Un solo encabezado de página: qué es y la acción que la llena. */}
         <header className="rec-campanas-cabeza">
           {/* Título y acción en la misma fila, alineados; la línea de qué es va debajo. */}
@@ -132,7 +138,7 @@ export function ListaDeCampanas({
               </PulsoButton>
             </span>
           </div>
-          <p className="rec-campanas-lead">Cada campaña es un operativo con sus propios materiales.</p>
+          <p className="rec-campanas-lead">Cada campaña arma el material de un operativo y se lo entrega a Monitoreo. El avance del campo se ve en Monitoreo.</p>
           {registro && fuente === "derivada" ? (
             <p className="rec-campanas-nota" role="status">
               {cuentaDeCampanas(visibles.length)} leídas de lo que el proyecto ya tiene: esta versión del backend no registra campañas.
@@ -159,23 +165,25 @@ export function ListaDeCampanas({
             />
           </div>
         ) : !registro ? (
-          <LoadingBlock label="Leyendo las campañas…" />
-        ) : visibles.length && porPublico.grupos.length ? (
-          <>
+          <LoadingBlock label="Leyendo las campañas" />
+        ) : visibles.length ? (
+          // ADR 0155 §1: la lista agrupa por estudio; en acreditación, dentro, un bloque por público (ADR 0125 §5).
+          <section className="rec-lista-estudio" aria-label="Campañas del estudio" data-qa-geometry-group="material-campo/estudio" data-qa-geometry-contract="intrinsic">
+            <TituloDelEstudio nombre={nombreDelEstudio} campanas={visibles} />
             {porPublico.grupos.map((g) => (
               <section key={g.publico} className="rec-campanas-publico" aria-label={`Campañas de ${g.publico}`}>
-                <h2 className="rec-campanas-publico-titulo">{g.publico}<small>{g.campanas.length.toLocaleString("es-PE")} {g.campanas.length === 1 ? "campaña" : "campañas"}</small></h2>
-                <Grilla campanas={g.campanas} grupo={`material-campo/campanas/${g.publico}`}>{tarjeta}</Grilla>
+                <h3 className="rec-campanas-publico-titulo">{g.publico}<small>{cuentaDeCampanas(g.campanas.length)}</small></h3>
+                <Grilla campanas={g.campanas} grupo={`material-campo/campanas/${g.publico}`}>{(c) => tarjeta(c, 4)}</Grilla>
               </section>
             ))}
-            <Grilla campanas={porPublico.sueltas} grupo="material-campo/campanas" extra={<TarjetaNueva onNueva={() => onNueva()} />}>{tarjeta}</Grilla>
-          </>
-        ) : visibles.length ? (
-          <Grilla campanas={visibles} grupo="material-campo/campanas" extra={<TarjetaNueva onNueva={() => onNueva()} />}>{tarjeta}</Grilla>
+            {porPublico.sueltas.length ? (
+              <Grilla campanas={porPublico.sueltas} grupo="material-campo/campanas">{(c) => tarjeta(c)}</Grilla>
+            ) : null}
+          </section>
         ) : (
           <div className="rec-campanas-vacio is-con-tipos" data-qa-geometry-capacity="owned">
             {/* 5 nov 2026 (pulido de UI): el vacío ya muestra los tipos que el estudio admite, con su qué-es, y
-                elegir uno abre «Nueva campaña» con ese tipo marcado. Antes era una caja chica con una frase de
+                elegir uno abre "Nueva campaña" con ese tipo marcado. Antes era una caja chica con una frase de
                 cuatro tipos seguidos y un botón que llevaba a ver esos mismos tipos en el diálogo. */}
             <EstadoVacio
               tamano="normal"
@@ -190,7 +198,7 @@ export function ListaDeCampanas({
         {archivadas.length ? (
           <details className="rec-campanas-archivadas">
             <summary>Archivadas ({archivadas.length})</summary>
-            <Grilla campanas={archivadas} grupo="material-campo/campanas-archivadas">{tarjeta}</Grilla>
+            <Grilla campanas={archivadas} grupo="material-campo/campanas-archivadas">{(c) => tarjeta(c)}</Grilla>
           </details>
         ) : null}
       </div>
