@@ -29,6 +29,7 @@ Vara de cada etapa, textual: "La misma cifra de un indicador sale igual en la fi
 | 15 | El analista arma la estructura: sin bloques sugeridos ni recodificación automática de todas las listas | Gonzalo, 2026-12-01 |
 | 16 | Una suma con preguntas sin responder, por encima de la cobertura mínima, se prorratea: lo respondido llevado al total de preguntas (por sus pesos). El conteo de condiciones no se prorratea | Gonzalo, 2026-12-01: "Prorratear" |
 | 17 | Las letras de significancia de los indicadores usan la misma regla que Cruces; el ajuste por tamaño efectivo, si se hace, va para toda la app con su propio ADR | Gonzalo, 2026-12-01: "Una regla para todo" |
+| 18 | Una sola dimensión vacía a la vez: "Agregar dimensión" lleva a la que no tiene nombre ni indicadores en vez de crear otra; una dimensión sin indicadores se puede quitar; dos dimensiones no pueden llamarse igual. Aplica al creador de F2 | Gonzalo, 2026-12-01, al ver infinitas "Dimensión nueva" en el prototipo: "¿se pueden crear infinitas dimensiones sin límite o advertencia?" |
 
 ## Ítems
 
