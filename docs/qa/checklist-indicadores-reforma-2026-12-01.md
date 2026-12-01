@@ -15,7 +15,7 @@ Vara de cada etapa, textual: "La misma cifra de un indicador sale igual en la fi
 | 1 | La pestaña se llama Indicadores; las dimensiones son grupos y sus niveles se renombran por estudio | Propuesta, decisión 1 |
 | 2 | Los nueve tipos salen juntos | Propuesta, decisión 2 |
 | 3 | Las variables calculadas se crean en Indicadores; enmienda el ADR 0106 | Propuesta, decisión 3 |
-| 4 | Basta una pregunta respondida para tener valor | Propuesta, decisión 4 |
+| 4 | Basta una pregunta respondida para tener valor (reemplazada por la 13) | Propuesta, decisión 4 |
 | 5 | Índice compuesto por caso, con pesos | Propuesta, decisión 5 |
 | 6 | Peso muestral siempre; la diferencia se mide antes de construir | Propuesta, decisión 6 |
 | 7 | Metas y línea de base incluidas | Propuesta, decisión 7 |
@@ -24,6 +24,9 @@ Vara de cada etapa, textual: "La misma cifra de un indicador sale igual en la fi
 | 10 | Precisión y consistencia interna en la última fase | Propuesta, decisión 10 |
 | 11 | Indicadores de unidades dentro del modelo (base de unidades, promedio entre unidades, "Unidades y personas", "Matriz por unidad") | Gonzalo, 2026-12-01: "Sí, dibújalos" |
 | 12 | Puntaje con la escala de cada pregunta, índices de índices con peso efectivo, porcentaje sobre un indicador, semáforo en degradado, letras de significancia, desviación estándar, regla de brechas relevantes | Prototipo versión 7, aprobado el 2026-12-01 |
+| 13 | Cobertura mínima por caso: la mitad de las preguntas o componentes, explícita y configurable por indicador; reemplaza la decisión 4 | Gonzalo, 2026-12-01: "La mitad, pero debe ser explícito y configurable" |
+| 14 | La base de unidades (rol, clave unidad-persona, avisos de claves que no calzan) se construye al final con su propio ADR | Gonzalo, 2026-12-01: "Al final, con ADR propio" |
+| 15 | El analista arma la estructura: sin bloques sugeridos ni recodificación automática de todas las listas | Gonzalo, 2026-12-01 |
 
 ## Ítems
 
@@ -35,7 +38,7 @@ Vara de cada etapa, textual: "La misma cifra de un indicador sale igual en la fi
 | F0.3 Cuánto cambian las cifras al usar siempre el peso | Panel de Analítica (sin peso), matriz por unidad (promedio de promedios), Dashboard anterior | Hecho | Ningún proyecto de referencia tiene ponderación. Se usó el del recetario (172 casos) con un peso de prueba calibrado por ciclo a 30, 25, 15, 12, 10 y 8 %. Totales sin peso, con peso y promedio de promedios por ciclo: Competencias 68.85, 69.21 y 68.81; Gestión 62.86, 62.86 y 62.85; Servicios 61.21, 62.50 y 61.73; índice general 64.31, 64.86 y 64.46. La mayor diferencia es 1.29 puntos (Servicios con peso). Dentro de cada ciclo no cambia, porque el peso es constante en el grupo. Script `f03.R` del scratchpad del loop |
 | F0.3b El Dashboard anterior no pondera las dimensiones | `.dim_safe_weights` (`indicador_dimensiones_shared.R` ~409) solo usa el atributo `var_peso`, que la ponderación de Analítica no fija; solo Fortalezas (`.foda_compute_stats`, ~1015) cae a la columna `peso` | Hallado | Con la columna `peso` en la base, `.dim_safe_weights` devuelve todos los pesos en 1. Corrige el diagnóstico de la propuesta, que decía "con peso en el Dashboard" |
 | F0.4 Lectura de `s$dimensiones_config` que nadie escribe | `dashboard_dimensiones.R` ~37 y ~45, `dashboard_publish_permitido.R` ~120 | Hecho, se resuelve al retirar el Dashboard anterior (F4) | Ninguna línea de `api/R` ni del frontend lo escribe; el cálculo guarda `rp_dim_config`. Consecuencias, leídas en el código y sin reproducir: la clave de la caché del Dashboard anterior no cambia cuando cambia la configuración (solo con filas, columnas y color), ese Dashboard arma su estructura con `reporte_dimensiones_config(s$rp_dim)` y no con la del asistente, y la publicación no suma columnas de dimensiones por esa vía |
-| F0.5 ADR del modelo de indicadores | `docs/adrs/` | Pendiente | Requiere aprobación de Gonzalo |
+| F0.5 ADR del modelo de indicadores | `docs/adrs/0153-los-indicadores-se-definen-una-vez-y-se-usan-por-referencia.md` | Escrito y revisado, espera la aprobación de Gonzalo | Dos revisiones independientes el 2026-12-01: contratos (cuatro bloqueos: clave propia de primer nivel, capacidad del `.pulso`, materialización del valor por caso, listas cerradas del tablero y el paquete) y metodología (aprobado con supuestos: cobertura por caso, letras con tamaño efectivo, filtro de unidades, mínimos por tipo). Todo incorporado al ADR; las dos decisiones que abrieron las tomó Gonzalo (13 y 14) |
 | F1 Motor: modelo, valor por caso, función única, unidades, migración, router y tests | `api/R/indicadores_*.R` | Pendiente | |
 | F2 Creador en Analítica | `frontend/src/features/analitica/indicadores/` | Pendiente | |
 | F3 Editor de láminas | Gráficos | Pendiente | |
