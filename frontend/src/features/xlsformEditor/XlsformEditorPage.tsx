@@ -182,6 +182,7 @@ import { buildSuiteMetrics } from "./shell/editorMetrics";
 import { RestoreOfferBanner } from "./shell/RestoreOfferBanner";
 import { OfertaInstrumentoDelEstudio } from "./shell/OfertaInstrumentoDelEstudio";
 import { ofrecerInstrumentoDelEstudio } from "./shell/instrumentoDelEstudio";
+import { workbookDuplicado } from "./shell/duplicarFormulario";
 import { LogicaExternaDialogo, LogicaExternaDisparador } from "./shell/LogicaExterna";
 import { useLogicaExterna } from "./shell/useLogicaExterna";
 import { CollapsibleSection } from "./shell/CollapsibleSection";
@@ -198,7 +199,6 @@ import type { RowMovePlan } from "./outline/outlineUtils";
 import { applyRowMove } from "./outline/outlineUtils";
 import { FichaConstructor } from "./canvas/ficha/FichaConstructor";
 import { accionesNuevasFicha } from "./canvas/ficha/accionesNuevasFicha";
-import { Coachmarks } from "./shell/Coachmarks";
 import { iconForType } from "./helpers/icons";
 import { paletteForType } from "./helpers/paletteForType";
 import type {
@@ -1415,6 +1415,35 @@ export default function XlsformEditorPage() {
     switchToFormRef.current = switchToForm;
   }, [switchToForm]);
 
+  // Duplicar desde la tarjeta (E7, 2026-12-01): la copia es un formulario nuevo de la biblioteca y queda abierta.
+  const onDuplicateForm = useCallback(
+    async (id: string) => {
+      if (blockUntilRestoreDecision("duplicar un formulario") || blockIfAtFormLimit()) return;
+      persistence.flush();
+      let snap = loadForm(projectScope, id);
+      if (!snap) {
+        try {
+          const r = await apiXlsformFormGet(id);
+          if (r.form) snap = { workbook: r.form.workbook, savedAt: r.form.saved_at, sourceName: r.form.source?.original_name ?? null, sourceKind: r.form.source?.kind ?? null, source: r.form.source };
+        } catch {
+          // sin copia remota: se avisa abajo.
+        }
+      }
+      if (!snap) {
+        toasts.push({ kind: "danger", title: "No se pudo duplicar el formulario", detail: "No encontramos su contenido ni localmente ni en el proyecto." });
+        return;
+      }
+      const nombre = listForms(projectScope).find((f) => f.id === id)?.name ?? "";
+      openWorkbookAsForm(
+        workbookDuplicado(snap.workbook, nombre),
+        snap.source ?? { kind: snap.sourceKind, original_name: snap.sourceName },
+        "Formulario duplicado.",
+      );
+      refreshForms();
+    },
+    [blockUntilRestoreDecision, blockIfAtFormLimit, persistence, projectScope, openWorkbookAsForm, refreshForms, toasts],
+  );
+
   const updateWorkbook = useCallback(
     (mutator: (draft: XlsformEditorWorkbook) => void) => {
       if (!workbook) return;
@@ -2595,6 +2624,7 @@ export default function XlsformEditorPage() {
           onOpen={(id) => { void switchToForm(id); }}
           onDelete={onDeleteForm}
           onRename={onRenameForm}
+          onDuplicate={(id) => { void onDuplicateForm(id); }}
           publications={publicationUi.byFormId}
           publishingFormId={publicationUi.publishingFormId}
           confirmingLogicFormId={publicationUi.confirmingLogicFormId}
@@ -2957,9 +2987,6 @@ export default function XlsformEditorPage() {
       )}
 
 
-      {/* Coachmarks de primer uso — solo aparecen cuando hay workbook con
-          contenido editable y el flag `firstUseDone` no está seteado. */}
-      {workbook && hasEditableContent && <Coachmarks />}
 
       <LogicaExternaDialogo control={logicaExterna} formName={forms.find((f) => f.id === logicaExterna.formId)?.name ?? null} />
 	      {smLogicDialogOpen && workbook ? createPortal((

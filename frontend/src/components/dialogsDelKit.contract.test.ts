@@ -81,7 +81,6 @@ const SNAPSHOT_DIALOGOS: Record<string, number> = {
   "features/xlsformEditor/canvas-graph/ConnectionConditionPicker.tsx": 1,
   "features/xlsformEditor/kit/PanelMarca.tsx": 1,
   "features/xlsformEditor/shell/AddElementMenu.tsx": 1,
-  "features/xlsformEditor/shell/Coachmarks.tsx": 1,
   "features/xlsformEditor/shell/MatrizPulsoDialog.tsx": 1,
   "features/xlsformEditor/shell/SurveyMonkeyLogicPopup.tsx": 1,
 };
