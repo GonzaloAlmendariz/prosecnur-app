@@ -1,10 +1,11 @@
 # Uso del área de datos: barras horizontales con pocas categorías (CCSS, 2026-10-24)
 espec_n <- function(n) list(largos = seq(0.5, 0.1, length.out = n), rotulos = paste("Opción", seq_len(n)))
 
-test_that("con pocas categorías la fila crece hasta el tope y la barra no pasa de 0.55 in", {
+test_that("con pocas categorías la fila crece hasta el tope y la barra no pasa de 0.62 in", {
   g4 <- .lam_barras_geo(espec_n(4)); g6 <- .lam_barras_geo(espec_n(6))
-  expect_gt(g4$fila, 0.62); expect_lte(g4$fila, 0.88 + 1e-9)
-  expect_lte(g4$g, 0.55 + 1e-9); expect_gt(g4$g, 0.42)
+  # Ronda 2 de CCSS 2026: el tope subió de 0.88 a 1.0 in (fila) y de 0.55 a 0.62 in (barra).
+  expect_gt(g4$fila, 0.88); expect_lte(g4$fila, 1.0 + 1e-9)
+  expect_lte(g4$g, 0.62 + 1e-9); expect_gt(g4$g, 0.55)
   expect_gt(g6$fila, 0.62)
 })
 

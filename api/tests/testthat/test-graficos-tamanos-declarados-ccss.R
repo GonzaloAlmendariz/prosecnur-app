@@ -83,8 +83,10 @@ test_that("3: la agrupada de rótulos largos obedece `size_ejes` y `size_texto_b
   x0 <- .tdc_render(p_barras_agrupadas("largo"))
   x1 <- .tdc_render(p_barras_agrupadas("largo", overrides = list(size_ejes = 16, size_texto_barras = 6)))
   r0 <- .tdc_piezas(x0, "rotulo"); r1 <- .tdc_piezas(x1, "rotulo")
-  expect_true(all(r0$sz <= 11))
-  expect_true(all(r1$sz > 12))
+  # Sin declaración, el cuerpo de la lámina (14 pt desde la ronda 2 de CCSS 2026, antes 11 con rótulos largos) o menos si
+  # no caben; el declarado (16) manda sobre él.
+  expect_true(all(r0$sz <= .std_pt("rotulo_barra")))
+  expect_true(all(r1$sz > max(r0$sz)))
   expect_true(all(abs(.tdc_piezas(x1, "cifra")$sz - 6 * 72 / 25.4) < 0.1))
   expect_identical(.lam_tamanos_declarados(list(size_ejes = "16", canvas_w_etiquetas = 2))$rotulo_pt, 16)
   expect_null(.lam_tamanos_declarados(list(canvas_w_etiquetas = 2))$w_etiquetas)

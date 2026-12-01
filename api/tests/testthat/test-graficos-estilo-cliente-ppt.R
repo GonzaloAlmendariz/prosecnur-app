@@ -161,9 +161,11 @@ test_that("sin estilo la portada nativa queda idéntica: los tokens dan los mism
   skip_if_not_installed("officer")
   pp <- function(v) p_slide_portada("Estudio de opinión", "Informe consolidado", fecha = "Octubre de 2026", subtexto = "Por encargo", meta = list(variante = v))
   sl <- .ecp_slides(.ecp_mazo(list(a = pp("centrada"), b = pp("izquierda"), c = pp("banda"))))
-  esperado <- list(c(13, 30, 18, 18), c(13, 30, 16, 14), c(13, 30, 15, 13))
+  # Ronda 2 de CCSS 2026: el encargo a 20 pt y la fecha al pie, en el marcador del layout, a 16 pt (la banda conserva la suya).
+  esperado <- list(c(13, 30, 20, 16), c(13, 30, 20, 16), c(13, 30, 15, 13))
+  fecha <- c("prosecnur:title_slide:date", "prosecnur:title_slide:date", "portada:fecha")
   for (k in 1:3) {
-    got <- vapply(c("portada:rotulo", "portada:titulo", "portada:encargo", "portada:fecha"), function(n) .ecp_sz(sl$xml[[k]], n), 0)
+    got <- vapply(c("portada:rotulo", "portada:titulo", "portada:encargo", fecha[k]), function(n) .ecp_sz(sl$xml[[k]], n), 0)
     expect_equal(unname(got), esperado[[k]], info = k)
     expect_false(any(grepl("^logo_cliente", .ecp_nombres(sl$xml[[k]]))), info = k)
   }

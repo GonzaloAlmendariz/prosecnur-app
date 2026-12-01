@@ -125,10 +125,23 @@ test_that("la portada sale como la 23 con la plantilla de PULSO; las de cliente 
   expect_identical(.id_txt(x, "portada:rotulo"), "INFORME CONSOLIDADO")
   expect_identical(.id_txt(x, "portada:titulo"), tit)
   expect_identical(.id_txt(x, "portada:encargo"), "Por encargo de la Facultad")
-  expect_identical(.id_txt(x, "portada:fecha"), "Setiembre de 2026")
+  expect_identical(.id_txt(x, "prosecnur:title_slide:date"), "Setiembre, 2026")   # al pie, en el marcador de fecha (CCSS 2026, ronda 2)
+  expect_false("portada:fecha" %in% xml2::xml_attr(xml2::xml_find_all(x, "//p:cNvPr"), "name"))
   expect_false("prosecnur:portada" %in% xml2::xml_attr(xml2::xml_find_all(lam[[2]], "//p:cNvPr"), "name"))   # no cabe: ruta anterior
   expect_true(.lam_plantilla_estandar("/x/plantilla_16_9.pptx"))
   expect_false(.lam_plantilla_estandar("/x/plantilla_acnur_16_9.pptx"))
+})
+
+test_that("el encargo de la portada va en una línea por salto y la fecha al pie como Noviembre, 2026 (CCSS 2026, ronda 2)", {
+  lam <- .id_mazo(list(a = p_slide_portada("Estudiantes de Ciencias Sociales hoy", fecha = "Semestre 2026-II, 30 de noviembre de 2026",
+                                           subtexto = "Presentación de resultados\nPor encargo de la Facultad de Ciencias Sociales PUCP")))
+  x <- lam[[1]]
+  expect_identical(.id_txt(x, "portada:encargo"), c("Presentación de resultados", "Por encargo de la Facultad de Ciencias Sociales PUCP"))
+  expect_identical(.id_txt(x, "prosecnur:title_slide:date"), "Noviembre, 2026")
+  ph <- xml2::xml_find_all(x, "//p:sp[p:nvSpPr/p:cNvPr[@name='prosecnur:title_slide:date']]/p:nvSpPr/p:nvPr/p:ph")
+  expect_identical(xml2::xml_attr(ph, "type"), "dt")
+  expect_identical(.lam_portada_fecha_corta("Abril 2026"), "Abril 2026")                     # sin "de", se respeta
+  expect_null(.lam_portada_fecha_corta("  "))
 })
 
 test_that("la lámina de redondeo sólo atiende a las familias que cierran en 100 y declaran método; la nota concuerda (verificador de N7)", {

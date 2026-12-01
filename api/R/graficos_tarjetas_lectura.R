@@ -198,11 +198,11 @@
   doc <- .lam_titulo(doc, titulo, ante = "Cómo leer este informe")
   lz <- .lam_lienzo()
   W <- .std_geom("ancho"); ML <- .std_geom("margen_izq")
-  .lam_txt(lz, tx$frase_ppt, ML - 0.02, 1.4, W - 2 * ML, 0.6, 16, azul, nombre = "lectura:definicion")
+  .lam_txt(lz, tx$frase_ppt, ML - 0.02, 1.4, W - 2 * ML, 0.7, .std_pt("lectura"), azul, nombre = "lectura:definicion")   # 18 pt: ronda 2 de CCSS 2026
   # La figura de lectura (graficos_tarjetas_lectura_figura.R): un ejemplo ficticio con su gráfico general pequeño y, como
   # pieza principal, los recuadros de 99% y de 95% de confianza, todo sobre el eje central de la lámina.
   M <- .tarjetas_lectura_figura_medidas(lectura)
-  y_top <- 1.95; y_fin <- 6.6
+  y_top <- 2.1; y_fin <- 6.6   # bajo la definición de dos líneas a 18 pt
   Z <- min(1.15, (W - 2 * ML) / M$w, (y_fin - y_top) / M$h)
   .tarjetas_lectura_figura(.tarjetas_lectura_mk_ppt(lz), lectura, Z = Z, X0 = (W - M$w * Z) / 2,
                            Y0 = y_top + max(0, (y_fin - y_top - M$h * Z) / 2))

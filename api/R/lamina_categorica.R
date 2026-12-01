@@ -95,7 +95,9 @@
   g_ <- .std_geom; yt <- g_("zona_datos_y0"); yf <- g_("contenido_y1")
   n <- max(1L, length(espec$largos))
   # El cuerpo que declare el gráfico (`size_ejes`, lamina_tamanos_declarados.R) manda sobre el del recetario.
-  size <- (espec$tamanos %||% list())$rotulo_pt %||% (if (any(nchar(espec$rotulos) > 45)) 11 else 12)
+  # Sin declaración, 14 pt (`rotulo_barra`; ronda 2 de CCSS 2026, donde el mazo los subió a mano): si no caben en su
+  # columna, `.lam_barras_ancho_rotulos` los baja hasta que quepan. Antes eran 12, y 11 con algún rótulo de más de 45 letras.
+  size <- (espec$tamanos %||% list())$rotulo_pt %||% .std_pt("rotulo_barra")
   uf <- .lam_uso_area_fila(n, yf - yt - .LAM_USO_AREA$reserva); fila <- uf$fila; g <- uf$g   # lamina_uso_area.R: crece hasta el tope
   nb <- .std_negrita_forzada("categorias") || .lam_jer_activa(espec)   # TXT-26: con jerarquía, la columna se mide en negrita
   wlab <- min(6.3, max(1.4, max(.lam_ancho_tinta(espec$rotulos, size, nb)) + 0.3))

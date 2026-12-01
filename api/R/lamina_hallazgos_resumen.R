@@ -127,7 +127,8 @@
   pt_cifra <- round((24 + 4 * t) * 2) / 2; pt_frase <- round((12.5 + 1.5 * t) * 2) / 2
   for (c in capitulos) {
     # El capítulo deja aire sobre su rótulo: no se pega a la última fila del anterior.
-    .lam_tyc_txt(lz, toupper(c$titulo), x0, y + 0.16, x1 - x0, 9, coral, bold = TRUE, nombre = "resumen_ejecutivo:capitulo")
+    .lam_tyc_txt(lz, toupper(c$titulo), x0, y + 0.16, x1 - x0, .std_pt("resumen_ejecutivo_capitulo"), coral, bold = TRUE,
+                 nombre = "resumen_ejecutivo:capitulo")   # 11 pt (antes 9): ronda 2 de CCSS 2026
     .lam_caja(lz, x0, y + 0.29, x1 - x0, 0.012, coral, nombre = "resumen_ejecutivo:capitulo:filete")
     y <- y + h_cap
     for (j in seq_along(c$kpis)) {
@@ -156,8 +157,10 @@
   y <- y0
   for (i in seq_along(capitulos)) {
     c <- capitulos[[i]]; k <- c$kpis[[1]]; yc <- y + h / 2
-    lin <- utils::head(.lam_tyc_envolver(toupper(c$titulo), w_cap, 9, TRUE), 2L)
-    for (j in seq_along(lin)) .lam_tyc_txt(lz, lin[j], x0, y + 0.2 + (j - 1) * 0.15, w_cap, 9, coral, bold = TRUE, nombre = "resumen_ejecutivo:capitulo")
+    # El capítulo va al cuerpo del estándar (11 pt) y baja hasta 9 sólo si en la columna no cabe en dos líneas.
+    pt_cap <- .lam_halla_res_pt_capitulo(c$titulo, w_cap)
+    lin <- utils::head(.lam_tyc_envolver(toupper(c$titulo), w_cap, pt_cap, TRUE), 2L)
+    for (j in seq_along(lin)) .lam_tyc_txt(lz, lin[j], x0, y + 0.2 + (j - 1) * pt_cap * 1.2 / 72, w_cap, pt_cap, coral, bold = TRUE, nombre = "resumen_ejecutivo:capitulo")
     .lam_tyc_txt(lz, k$cifra, x_cifra, yc - 0.06, 1.15, 28, azul, bold = TRUE, nombre = "resumen_ejecutivo:cifra")
     ctx <- .lam_halla_res_contexto(k)   # sin intervalo (v7.23, ítem 14); sólo la base si difiere
     if (nzchar(ctx)) .lam_tyc_txt(lz, ctx, x_cifra + 0.02, yc + 0.27, 1.15, 9, suave, nombre = "resumen_ejecutivo:base")
@@ -207,4 +210,13 @@
     doc <- por_lamina(doc)
   }
   list(doc = doc, partes = length(paginas))
+}
+
+#' Cuerpo del rótulo de capítulo en la columna angosta de titulares: el del estándar, o el mayor hasta 9 pt que quepa en dos líneas
+#' @keywords internal
+.lam_halla_res_pt_capitulo <- function(titulo, w_cap) {
+  for (pt in unique(c(.std_pt("resumen_ejecutivo_capitulo"), seq(10.5, 9, by = -0.5)))) {
+    if (length(.lam_tyc_envolver(toupper(titulo), w_cap, pt, TRUE)) <= 2L) return(pt)
+  }
+  9
 }

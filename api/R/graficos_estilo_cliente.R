@@ -47,11 +47,11 @@
 #' @keywords internal
 .ESTILO_CLIENTE_ROLES <- list(
   titulos   = list(ppt = c("titulo", "antetitulo", "portada_rotulo", "portada_titulo", "portada_encargo", "portada_fecha",
-                           "portada_encargo_izquierda", "portada_fecha_izquierda", "portada_encargo_banda", "portada_fecha_banda"),
+                           "portada_encargo_izquierda", "portada_fecha_izquierda", "portada_encargo_banda", "portada_fecha_banda", "portada_fecha_pie"),
                    word = c("titulo_1", "titulo_2", "numero_capitulo")),
-  preguntas = list(ppt = c("pregunta", "cuerpo", "narrativa"), word = c("lectura", "cuerpo", "toc_1", "toc_2")),
+  preguntas = list(ppt = c("pregunta", "cuerpo", "narrativa", "lectura"), word = c("lectura", "cuerpo", "toc_1", "toc_2")),
   cifras    = list(ppt = c("cifra", "cifra_fuera", "cifra_destacada"), word = "grafico_cifra"),
-  rotulos   = list(ppt = c("leyenda", "actor", "rotulo_top_two_box"), word = c("rotulo", "grafico_rotulo", "grafico_leyenda")),
+  rotulos   = list(ppt = c("leyenda", "actor", "rotulo_top_two_box", "rotulo_barra", "resumen_capitulo", "resumen_ejecutivo_capitulo"), word = c("rotulo", "grafico_rotulo", "grafico_leyenda")),
   base      = list(ppt = c("base", "n"), word = "base")
 )
 

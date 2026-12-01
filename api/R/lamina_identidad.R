@@ -138,7 +138,7 @@
   doc <- officer::add_slide(doc, layout = layout, master = master)
   doc <- .lam_titulo(doc, titulo, ante = ante)
   lz <- .lam_lienzo()
-  .lam_txt_tramos(lz, .lam_narrativa_tramos(texto), ml, yt + 0.05, W - ml - mr - 0.5, 0.9, 17, azul, nombre = "ttb:texto")
+  .lam_txt_tramos(lz, .lam_narrativa_tramos(texto), ml, yt + 0.05, W - ml - mr - 0.5, 0.9, .std_pt("lectura"), azul, nombre = "ttb:texto")
   # La cifra del Top Two Box va como en la columna de cualquier gráfico de escala del informe (`.lam_etiqueta_box`): el
   # rótulo sobre la fila, la cifra al cuerpo de las cifras de la barra y, debajo, la suma en el cuerpo de los casos. Iba
   # a 44 pt, como una cifra de portada (coordinación de CCSS, 2026-11-26).
@@ -230,7 +230,7 @@
     doc <- officer::add_slide(doc, layout = layout, master = master)
     doc <- .lam_titulo(doc, titulo, ante = ante)
     lz <- .lam_lienzo()
-    .lam_txt(lz, texto, ml, yt, ac, 0.75, .std_pt("cuerpo"), azul, nombre = "redondeo:texto")
+    .lam_txt(lz, texto, ml, yt, ac, 0.75, .std_pt("lectura"), azul, nombre = "redondeo:texto")   # 18 pt: ronda 2 de CCSS 2026
     yf <- .lam_redondeo_matriz(lz, et, cols, filas, y0)
     if (!is.null(nota)) .lam_txt(lz, nota, ml, yf + 0.12, ac, 0.32, 13, coral, bold = TRUE, nombre = "redondeo:nota")
     doc <- .lam_agrupar(doc, lz, nombre = "prosecnur:redondeo")
@@ -343,8 +343,8 @@
     sube <- max(0L, .lam_lineas_tinta(tit, 9.6, pt_tit, TRUE) - 2L) * pt_tit * 1.2 / 72
     if (!is.null(rot)) .lam_txt(lz, toupper(rot), 1.08, 2.25 - sube, 8, 0.32, pt_rot, coral, bold = TRUE, nombre = "portada:rotulo")
     .lam_txt(lz, tit, 1.08, 2.62 - sube, 9.6, 1.3 + sube, pt_tit, azul, bold = TRUE, nombre = "portada:titulo")
-    if (!is.null(enc)) .lam_txt(lz, enc, 1.08, 4.45, 9.6, 0.36, .std_pt("portada_encargo_izquierda"), azul, nombre = "portada:encargo")
-    if (!is.null(fec)) .lam_txt(lz, fec, 1.08, 4.85, 9.6, 0.34, .std_pt("portada_fecha_izquierda"), suave, nombre = "portada:fecha")
+    # El encargo va en una línea por salto (tipo de entregable y "Por encargo de…") y la fecha al pie (lamina_portada_pie.R).
+    .lam_portada_encargo(lz, .lam_portada_lineas(enc), 1.08, 4.45, 9.6, 0.45, .std_pt("portada_encargo_izquierda"), azul)
   } else if (identical(variante, "banda")) {
     # 25: centrada, con el encargo y la fecha en una banda azul al pie.
     H <- 7.5; W <- .std_geom("ancho")
@@ -357,11 +357,11 @@
   } else {
     if (!is.null(rot)) .lam_txt(lz, toupper(rot), 1.6, 2.12, 10.1, 0.32, pt_rot, coral, bold = TRUE, align = "center", nombre = "portada:rotulo")
     .lam_txt(lz, tit, 1.3, 2.48, 10.7, 1.5, pt_tit, azul, bold = TRUE, align = "center", nombre = "portada:titulo")
-    if (!is.null(enc)) .lam_txt(lz, enc, 1.6, 4.65, 10.1, 0.4, .std_pt("portada_encargo"), azul, align = "center", nombre = "portada:encargo")
-    if (!is.null(fec)) .lam_txt(lz, fec, 1.6, 5.12, 10.1, 0.4, .std_pt("portada_fecha"), suave, align = "center", nombre = "portada:fecha")
+    .lam_portada_encargo(lz, .lam_portada_lineas(enc), 1.6, 4.5, 10.1, 0.7, .std_pt("portada_encargo"), azul, align = "center")
   }
   logos <- .lam_logos_cliente_tapar(lz, c("portada_izquierda", "portada_derecha"))
   doc <- .lam_logos_cliente_poner(.lam_agrupar(doc, lz, nombre = "prosecnur:portada"), logos)
+  if (!identical(variante, "banda")) doc <- .lam_portada_fecha_al_pie(doc, fec)
   list(doc = por_lamina(doc), partes = 1L)
 }
 

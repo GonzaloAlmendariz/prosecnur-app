@@ -202,8 +202,8 @@
   azul <- .std_color("azul"); cols <- espec$columnas; recortes <- 0L
   cu <- .lam_resumen_cuerpos(h_letra)   # con alto de sobra, letra y pastilla mayores (v7.25, ítem 9)
   for (cp in caps) {
-    .lam_tyc_txt(lz, toupper(cp$titulo), x0, y + .LAM_RESUMEN_CAPITULO * h / 2, C$w_rot + C$w_tot, 8.5, .std_color("coral"), bold = TRUE,
-                 nombre = "resumen:capitulo")
+    .lam_tyc_txt(lz, toupper(cp$titulo), x0, y + .LAM_RESUMEN_CAPITULO * h / 2, C$w_rot + C$w_tot, .std_pt("resumen_capitulo"), .std_color("coral"),
+                 bold = TRUE, nombre = "resumen:capitulo")   # 10 pt (antes 8.5): ronda 2 de CCSS 2026
     y <- y + .LAM_RESUMEN_CAPITULO * h
     for (f in cp$filas) {
       lin <- .lam_resumen_fila_lineas(f$rotulo, C$w_rot - 0.2)
