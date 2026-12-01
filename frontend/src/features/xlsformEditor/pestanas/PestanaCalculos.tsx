@@ -72,7 +72,7 @@ export function PestanaCalculos({ structure, scope: scopeBase, seleccionada, onS
       agruparEnFamilias(lista, (i) => i.node.name).map((g) => {
         if (g.tipo === "suelto") return item(g.item);
         const miembros = g.items.map(item);
-        return { ...miembros[0]!, titulo: tituloFamilia(g.clave), resumen: miembros[0]!.resumen, miembros };
+        return { ...miembros[0]!, titulo: tituloFamilia(g.clave, g.items.map((x) => x.node.name)), resumen: miembros[0]!.resumen, miembros };
       });
     const sorteado = (i: (typeof items)[number]) => ejemplo.sorteados.has(i.node.name);
     return [

@@ -39,5 +39,7 @@ describe("título de una familia", () => {
   it("sin el patrón t#P ni los #", () => {
     expect(tituloFamilia("cj_t#P_edad_r")).toBe("edad_r, en cada tarea y perfil");
     expect(tituloFamilia("p#_monto")).toBe("p…_monto");
+    // Caso real (DCI): sin el primero y el último, "p#_#ra" se leía "p……ra".
+    expect(tituloFamilia("p#_#ra", ["p2_1ra", "p2_3ra", "p10_3ra"])).toBe("p2_1ra a p10_3ra");
   });
 });

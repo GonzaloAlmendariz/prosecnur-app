@@ -10,6 +10,7 @@
 // Las partes que no tocan la respuesta («.») se leen como condición: «…, solo si ‹X› es 6 o más».
 
 import type { CompareOp, Expr } from "../../logic";
+import type { Pieza } from "../piezas";
 import { type Clase, type Contexto, tocaActual } from "./contexto";
 import { cantidad, capitalizar, enumerar, oraciones, t, unir, v, type Frase } from "./frase";
 import { claseComparacion, leerCondicion, valorComparado } from "./condicion";
@@ -295,6 +296,9 @@ function alternativas(operands: Expr[], ctx: Contexto): Frase | null {
   return todasSolo ? [t("solo acepta"), ...lista] : lista;
 }
 
+/** Desde cuántas preguntas distintas una cadena de `. != ${x}` se resume en vez de enumerarse. */
+const MIN_CADENA_DISTINTA = 4;
+
 const textoPlano = (f: Frase) => f.map((p) => (p.tipo === "texto" || p.tipo === "valor" ? p.texto : p.etiqueta)).join(" ");
 
 /** Varias exclusiones a la vez: «No acepta ‹A›, ‹B› ni ‹C›», «‹A›, ‹B› y ‹C› no pueden ser ‹Sí›». */
@@ -313,7 +317,13 @@ function agruparExclusiones(operands: Expr[], ctx: Contexto, raiz: boolean, usad
     const vals = cs.map((c) => valorComparado(c.right, c.left, ctx));
     if (vals.some((x) => !x)) continue;
     let f: Frase;
-    if (clave.startsWith("actual:")) {
+    if (clave === "actual:ref" && idx.length >= MIN_CADENA_DISTINTA) {
+      // `. != ${a} and . != ${b} and …` contra muchas preguntas (una grilla de orden: cada fila no repite el lugar de
+      // las otras). Enumerarlas todas por su etiqueta es ilegible: se dice cuántas y de cuál a cuál, por su código.
+      const nombres = cs.map((c) => (c.right as Extract<Expr, { kind: "ref" }>).name);
+      const codigo = (name: string): Pieza => ({ tipo: "pregunta", name, etiqueta: name });
+      f = [t("no puede repetir la respuesta de otras"), v(`${nombres.length} preguntas`), t("(de"), codigo(nombres[0]!), t("a"), codigo(nombres[nombres.length - 1]!), t(")")];
+    } else if (clave.startsWith("actual:")) {
       f = [t(clave === "actual:ref" ? "no puede ser igual a" : "no acepta"), ...enumerar(vals as Frase[], "ni")];
     } else {
       // El mismo código puede ser otra opción en cada lista: sólo se agrupa si se lee igual en todas.

@@ -11,9 +11,11 @@ export function claveFamilia(nombre: string): string {
  * Título legible de una familia: sin el patrón `t#P` ni los `#` («cj_t#P_edad_r» → «edad_r, en cada tarea y perfil»).
  * Pedido de Gonzalo, 2026-11-06: rótulos sin códigos de patrón ni «×».
  */
-export function tituloFamilia(clave: string): string {
+export function tituloFamilia(clave: string, nombres: readonly string[] = []): string {
   const m = /(?:^|_)t#P_(.+)$/.exec(clave);
   if (m) return `${m[1]!.replace(/#/g, "…")}, en cada tarea y perfil`;
+  // Fuera de un conjoint, el patrón con puntos ("p……ra") no dice nada: se nombran el primero y el último.
+  if (nombres.length >= 2) return `${nombres[0]} a ${nombres[nombres.length - 1]}`;
   return clave.replace(/_?#/g, "…");
 }
 

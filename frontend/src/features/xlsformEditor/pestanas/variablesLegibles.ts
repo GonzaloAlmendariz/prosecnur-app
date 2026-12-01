@@ -25,11 +25,20 @@ export function espacioAntes(previa: Pieza | undefined, pieza: Pieza): boolean {
   return true;
 }
 
+/** Una etiqueta más larga que esto (un enunciado entero) no se cita dentro de la frase: va el código, y el texto en el tooltip. */
+export const MAX_ETIQUETA_CITADA = 60;
+
+/** Cómo se nombra una pregunta u opción dentro de la frase: su etiqueta plana, o su código si no tiene o es un enunciado largo. */
+export function nombreCitado(etiqueta: string, codigo: string, etiquetaDe?: EtiquetaDe): string {
+  const plana = etiquetaPlana(etiqueta, etiquetaDe);
+  return plana && plana.length <= MAX_ETIQUETA_CITADA ? plana : codigo;
+}
+
 /** La frase en texto plano con las variables nombradas por su etiqueta. */
 export function textoLegible(piezas: readonly Pieza[], etiquetaDe?: EtiquetaDe): string {
   return piezas
     .map((p, i) => {
-      const t = p.tipo === "pregunta" ? etiquetaPlana(p.etiqueta, etiquetaDe) || p.name : p.tipo === "opcion" ? etiquetaPlana(p.etiqueta, etiquetaDe) || p.valor : p.texto;
+      const t = p.tipo === "pregunta" ? nombreCitado(p.etiqueta, p.name, etiquetaDe) : p.tipo === "opcion" ? nombreCitado(p.etiqueta, p.valor, etiquetaDe) : p.texto;
       return (espacioAntes(piezas[i - 1], p) ? " " : "") + t;
     })
     .join("")

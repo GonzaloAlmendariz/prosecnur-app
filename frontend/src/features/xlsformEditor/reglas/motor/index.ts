@@ -28,6 +28,9 @@ export function separarAviso(piezas: readonly Pieza[]): { piezas: Pieza[]; aviso
 }
 
 
+/** Más preguntas citadas que esto en una sola frase ya no se lee: la regla pasa a técnica. */
+export const MAX_PREGUNTAS_EN_FRASE = 16;
+
 const CUANTAS: Record<number, string> = { 2: "dos", 3: "tres", 4: "cuatro" };
 
 /** Un ${x} que nombra a varias preguntas es ambiguo: se avisa en vez de elegir la primera en silencio. */
@@ -74,7 +77,11 @@ export function leerConContexto(columna: ColumnaRegla, raw: string, ctx: Context
       frase = esBooleana(norm) ? leerCondicion(norm, ctx) : leerSorteo(norm, ctx) ?? leerValor(norm, ctx);
       break;
   }
-  if (!frase || !frase.length) return { ...base, piezas: [], tecnica: true, depende, ...conAvisos([]) };
+  // Una frase de decenas de preguntas citadas (el lugar 1.º de una grilla de orden armado con sumas de if) es exacta
+  // pero nadie la lee: se trata como fórmula que no se traduce, con su código y sus dependencias a la vista.
+  if (!frase || !frase.length || frase.filter((p) => p.tipo === "pregunta").length > MAX_PREGUNTAS_EN_FRASE) {
+    return { ...base, piezas: [], tecnica: true, depende, ...conAvisos([]) };
+  }
   const piezas = capitalizar(frase);
   // El aviso va en `avisos`; por compatibilidad sigue también como última pieza, corta y entre paréntesis (AVISO_COMILLAS).
   if (comillas) {
