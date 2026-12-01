@@ -50,6 +50,7 @@
   "indicadores_caso_valor",
   ".indicadores_caso_puntaje",
   ".indicadores_caso_puntaje_pregunta",
+  ".indicadores_caso_sustantivas",
   ".indicadores_caso_promedio",
   ".indicadores_caso_suma",
   ".indicadores_caso_nivel",

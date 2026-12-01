@@ -51,15 +51,31 @@ INDICADORES_CASO_MODOS_CONDICIONES <- c("alguna", "todas", "ninguna")
 
 # Puntaje de una pregunta: posición de la respuesta entre las opciones
 # sustantivas, llevada al rango. Devuelve list(valor, fuera = n fuera de lista).
-.indicadores_caso_puntaje_pregunta <- function(x, pregunta, rango) {
+# Opciones sustantivas de una pregunta, en orden, y si un código es "sin
+# respuesta". Sin `sin_respuesta` declarado, las 80-99 no cuentan como posición
+# y son sin respuesta; con él (también vacío), cuentan todas las opciones menos
+# las declaradas. La migración de Dimensiones lo declara para reproducir el
+# mapeo anterior (indicadores_migracion.R).
+.indicadores_caso_sustantivas <- function(pregunta) {
   ops <- .codif_agrupar_codigo_chr(unlist(pregunta$opciones))
-  sust <- ops[!.equiv_bloques_es_especial(ops)]
+  if (is.null(pregunta$sin_respuesta)) {
+    return(list(sust = ops[!.equiv_bloques_es_especial(ops)], es_sin = .equiv_bloques_es_especial))
+  }
+  sin <- .codif_agrupar_codigo_chr(unlist(pregunta$sin_respuesta))
+  list(sust = ops[!ops %in% sin], es_sin = function(cod) cod %in% sin)
+}
+
+.indicadores_caso_puntaje_pregunta <- function(x, pregunta, rango) {
+  op <- .indicadores_caso_sustantivas(pregunta)
+  sust <- op$sust
   k <- length(sust)
   cod <- .codif_agrupar_codigo_chr(x)
   pos <- match(cod, sust)
   if (isTRUE(pregunta$invertir)) pos <- k + 1L - pos
-  valor <- rango[[1]] + (pos - 1) / (k - 1) * (rango[[2]] - rango[[1]])
-  fuera <- !is.na(cod) & is.na(pos) & !.equiv_bloques_es_especial(cod)
+  # Con una sola opción sustantiva vale el máximo del rango, como en el cálculo anterior.
+  valor <- if (k == 1L) ifelse(is.na(pos), NA_real_, rango[[2]]) else
+    rango[[1]] + (pos - 1) / (k - 1) * (rango[[2]] - rango[[1]])
+  fuera <- !is.na(cod) & is.na(pos) & !op$es_sin(cod)
   list(valor = as.numeric(valor), fuera = sum(fuera))
 }
 

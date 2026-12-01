@@ -52,12 +52,12 @@ test_that("sin documento guardado la lectura da el documento vacío en la revisi
                              bases = stats::setNames(list(), character(0))))
   expect_identical(.indicadores_normalizar(NULL), doc)
   expect_identical(.indicadores_de_base(session_get(sid), "base_1"),
-                   list(dimensiones = list(), indicadores = list()))
+                   list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0))))
   expect_null(session_get(sid)$indicadores)
   expect_false(isTRUE(session_get(sid)$project_dirty))
   # Una base sin listas declaradas se lee con las dos listas vacías.
   expect_identical(.indicadores_normalizar(.im_doc(list(b = list())))$bases$b,
-                   list(dimensiones = list(), indicadores = list()))
+                   list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0))))
 })
 
 test_that("la normalización es idempotente, fija la cobertura por defecto y sobrevive la ida y vuelta por JSON", {
@@ -93,7 +93,20 @@ test_that("un schema distinto de indicadores/v1 falla; sin schema se lee como v1
 
 test_that("un campo desconocido en el documento o en una base falla", {
   .im_espera_invalido(list(bases = list(), extra = 1), "extra")
-  .im_espera_invalido(.im_doc(list(b = list(indicadores = list(), alias = list()))), "alias")
+  .im_espera_invalido(.im_doc(list(b = list(indicadores = list(), sinonimos = list()))), "sinonimos")
+})
+
+test_that("la tabla de alias apunta columnas anteriores a indicadores de la misma base", {
+  base <- list(indicadores = list(.im_ind("tec", "puntaje")), alias = list(sub_tec = "tec", r100_comp_1 = "tec"))
+  ok <- .indicadores_normalizar(.im_doc(list(b = base)))
+  expect_identical(ok$bases$b$alias, list(sub_tec = "tec", r100_comp_1 = "tec"))
+  base$alias <- list(idx_comp = "comp")
+  .im_espera_invalido(.im_doc(list(b = base)), "idx_comp")
+  base$alias <- list("tec")
+  .im_espera_invalido(.im_doc(list(b = base)), "alias")
+  # Un alias no cruza de base.
+  doc <- .im_doc(list(a = list(indicadores = list(.im_ind("tec"))), b = list(alias = list(sub_tec = "tec"))))
+  .im_espera_invalido(doc, "sub_tec")
 })
 
 test_that("la revisión debe ser un entero de 0 en adelante", {
@@ -211,7 +224,7 @@ test_that("escribir los indicadores de una base conserva a sus hermanas y no cae
   s <- session_get(sid)
   expect_identical(.indicadores_de_base(s, "primera"), g1$bases$primera)
   expect_identical(vapply(.indicadores_de_base(s, "segunda")$indicadores, `[[`, character(1), "id"), "s1")
-  expect_identical(.indicadores_de_base(s, "no_existe"), list(dimensiones = list(), indicadores = list()))
+  expect_identical(.indicadores_de_base(s, "no_existe"), list(dimensiones = list(), indicadores = list(), alias = stats::setNames(list(), character(0))))
 })
 
 # --- .pulso y candado de versión ----------------------------------------------------

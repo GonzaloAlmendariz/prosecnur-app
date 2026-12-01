@@ -40,7 +40,8 @@ INDICADORES_TIPOS <- c("porcentaje", "neto", "promedio", "puntaje", "suma",
 INDICADORES_COBERTURA_DEFECTO <- 0.5
 
 .INDICADORES_CLAVES_DOCUMENTO <- c("schema", "revision", "bases")
-.INDICADORES_CLAVES_BASE <- c("dimensiones", "indicadores")
+.INDICADORES_CLAVES_BASE <- c("dimensiones", "indicadores", "alias")
+.INDICADORES_LISTAS_BASE <- c("dimensiones", "indicadores")
 .INDICADORES_ID_REGEX <- "^[A-Za-z0-9_-]{1,64}$"
 
 .indicadores_invalido <- function(mensaje, ...) {
@@ -193,7 +194,7 @@ indicadores_cobertura_leer <- function(x) {
     .indicadores_invalido(sprintf("La base '%s' trae un campo que no se conoce: '%s'.", base, ajenas[[1]]),
                           base = base, campo = ajenas[[1]])
   }
-  for (k in .INDICADORES_CLAVES_BASE) {
+  for (k in .INDICADORES_LISTAS_BASE) {
     if (!.indicadores_es_arreglo(contenido[[k]])) {
       .indicadores_invalido(sprintf("'%s' de la base '%s' debe ser una lista.", k, base), base = base, campo = k)
     }
@@ -206,7 +207,32 @@ indicadores_cobertura_leer <- function(x) {
   .indicadores_ids_unicos(ids_ind, "indicador", base)
   .indicadores_validar_citas_dimensiones(dims, ids_dim, ids_ind, base)
   .indicadores_validar_citas_indicadores(inds, ids_dim, ids_ind, base)
-  list(dimensiones = dims, indicadores = inds)
+  list(dimensiones = dims, indicadores = inds, alias = .indicadores_norm_alias(contenido$alias, ids_ind, base))
+}
+
+# Tabla de alias de la base (ADR 0153 §5): columna anterior (idx_*, sub_*,
+# r100_* o la de un subcriterio) -> id del indicador migrado. Una columna que
+# apunta a un indicador que la base no tiene falla.
+.indicadores_norm_alias <- function(x, ids_ind, base) {
+  if (is.null(x) || (is.list(x) && !length(x))) return(.indicadores_objeto_vacio())
+  if (!.indicadores_es_objeto(x)) {
+    .indicadores_invalido(sprintf("'alias' de la base '%s' debe ser un objeto columna: indicador.", base),
+                          base = base, campo = "alias")
+  }
+  for (col in names(x)) {
+    if (!nzchar(trimws(col))) .indicadores_invalido(sprintf("Un alias de la base '%s' no tiene columna.", base), base = base)
+    id <- x[[col]]
+    if (!.indicadores_es_texto1(id) || !id %in% ids_ind) {
+      .indicadores_invalido(
+        sprintf("El alias \"%s\" de la base '%s' apunta a un indicador que no existe.", col, base),
+        base = base, alias = col)
+    }
+  }
+  if (anyDuplicated(names(x))) {
+    .indicadores_invalido(sprintf("La columna \"%s\" tiene dos alias en la base '%s'.",
+                                  names(x)[duplicated(names(x))][[1]], base), base = base)
+  }
+  x
 }
 
 .indicadores_validar_citas_dimensiones <- function(dims, ids_dim, ids_ind, base) {
@@ -315,7 +341,7 @@ indicadores_cobertura_leer <- function(x) {
 #' @keywords internal
 .indicadores_de_base <- function(s, base) {
   doc <- .indicadores_leer(s)
-  doc$bases[[base]] %||% list(dimensiones = list(), indicadores = list())
+  doc$bases[[base]] %||% list(dimensiones = list(), indicadores = list(), alias = .indicadores_objeto_vacio())
 }
 
 #' ¿El proyecto trae al menos un indicador en alguna base? Lo usa el candado de

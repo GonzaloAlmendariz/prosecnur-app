@@ -77,6 +77,21 @@ test_that("cobertura: 2 de 4 con 0.5 tiene valor, 1 de 4 no; configurable por in
   expect_identical(.ic_val(df, cv), c(NA_real_, NA, NA))
 })
 
+test_that("con sin_respuesta declarado cuentan las opciones declaradas, también un 98, y basta una", {
+  df <- data.frame(a = c("1", "98", "99", "5"), stringsAsFactors = FALSE)
+  cv <- list(nombre = "p", regla = "puntaje", cobertura = 1,
+             preguntas = list(list(variable = "a", opciones = list("1", "98"), sin_respuesta = list("99"))))
+  # 98 es sustantivo porque se declaró así (100); 99, sin respuesta sin aviso; 5, fuera de la lista.
+  expect_message(v <- .ic_val(df, cv), "fuera de la lista")
+  expect_identical(v, c(0, 100, NA, NA))
+  # Una sola opción sustantiva vale el máximo del rango, como el cálculo anterior de Dimensiones.
+  cv$preguntas <- list(list(variable = "a", opciones = list("1"), sin_respuesta = list()))
+  expect_identical(suppressMessages(.ic_val(df, cv)), c(100, NA, NA, NA))
+  # Sin declararlo, una sola opción no alcanza.
+  cv$preguntas <- list(list(variable = "a", opciones = list("1", "99")))
+  .ic_invalido(cv, "dos opciones sustantivas")
+})
+
 # --- suma -----------------------------------------------------------------------------
 
 test_that("suma con pesos y cobertura; especiales de una pregunta con lista sin respuesta", {

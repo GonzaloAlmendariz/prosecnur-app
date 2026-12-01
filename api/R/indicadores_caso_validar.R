@@ -75,13 +75,16 @@
     variable <- .indicadores_caso_var(p$variable, nombre, "una pregunta")
     ops <- .base_variables_lista(p$opciones)
     if (!length(ops)) ops <- comun
-    sust <- ops[!.equiv_bloques_es_especial(ops)]
-    if (length(sust) < 2L) {
+    out <- list(variable = variable, opciones = as.list(ops), invertir = isTRUE(p$invertir))
+    # Con "sin respuesta" declarado basta una opción sustantiva (la migración de Dimensiones).
+    if (!is.null(p$sin_respuesta)) out$sin_respuesta <- as.list(.base_variables_lista(p$sin_respuesta))
+    minimo <- if (is.null(out$sin_respuesta)) 2L else 1L
+    if (length(.indicadores_caso_sustantivas(out)$sust) < minimo) {
       .indicadores_caso_invalido(nombre, sprintf(
-        "\"%s\" necesita al menos dos opciones sustantivas en orden para llevarse a un puntaje.", variable),
-        variable = variable)
+        "\"%s\" necesita al menos %s en orden para llevarse a un puntaje.", variable,
+        if (minimo == 2L) "dos opciones sustantivas" else "una opción sustantiva"), variable = variable)
     }
-    list(variable = variable, opciones = as.list(ops), invertir = isTRUE(p$invertir))
+    out
   })
   rango <- cv$rango %||% list(0, 100)
   lo <- .indicadores_caso_num1(rango[[1]], nombre, "rango")
@@ -212,6 +215,8 @@ indicadores_caso_validar <- function(cv, con_lista = character(0), multiples = c
   }
   if (!identical(regla, "puntaje")) out$especiales_na <- as.list(intersect(fuentes, con_lista))
   out$escala <- partes$escala %||% list()
+  # El indicador dueño de la columna (indicadores_migracion.R): se conserva.
+  if (nzchar(.origen_externo_chr(cv[["indicador"]]))) out$indicador <- .origen_externo_chr(cv[["indicador"]])
   out
 }
 
