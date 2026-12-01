@@ -27,6 +27,8 @@ Vara de cada etapa, textual: "La misma cifra de un indicador sale igual en la fi
 | 13 | Cobertura mínima por caso: la mitad de las preguntas o componentes, explícita y configurable por indicador; reemplaza la decisión 4 | Gonzalo, 2026-12-01: "La mitad, pero debe ser explícito y configurable" |
 | 14 | La base de unidades (rol, clave unidad-persona, avisos de claves que no calzan) se construye al final con su propio ADR | Gonzalo, 2026-12-01: "Al final, con ADR propio" |
 | 15 | El analista arma la estructura: sin bloques sugeridos ni recodificación automática de todas las listas | Gonzalo, 2026-12-01 |
+| 16 | Una suma con preguntas sin responder, por encima de la cobertura mínima, se prorratea: lo respondido llevado al total de preguntas (por sus pesos). El conteo de condiciones no se prorratea | Gonzalo, 2026-12-01: "Prorratear" |
+| 17 | Las letras de significancia de los indicadores usan la misma regla que Cruces; el ajuste por tamaño efectivo, si se hace, va para toda la app con su propio ADR | Gonzalo, 2026-12-01: "Una regla para todo" |
 
 ## Ítems
 

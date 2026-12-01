@@ -117,9 +117,10 @@ casos (y, en un porcentaje, el numerador), nunca el porcentaje, el promedio ni l
 tablero y el paquete publicado piden la cifra a esa función; ninguna superficie promedia por su cuenta.
 
 La desviación estándar publicada es la del valor por caso, ponderada, y su pie lo dice. Las letras de diferencias
-significativas comparan columnas que no se solapan (nunca el total contra sus grupos), solo en porcentajes, netos y
-promedios, con una prueba z al 95 % que usa el tamaño efectivo de muestra de Kish (`ponderacion_engine.R`) en vez del
-número de casos; el pie dice "sin ajuste por diseño ni por comparaciones múltiples".
+significativas usan la misma regla de significancia que el estudio ya aplica en Cruces (ADR 0127 y 0128), para que un
+indicador lleve las mismas letras en su ficha y en un cruce; solo se ponen en porcentajes, netos y promedios, entre
+columnas que no se solapan (nunca el total contra sus grupos). Gonzalo, 2026-12-01: "Una regla para todo". Si conviene
+ajustar esa regla por el tamaño efectivo de muestra, se decide para toda la app con su propio ADR.
 
 ### 5. Referencia estable
 
