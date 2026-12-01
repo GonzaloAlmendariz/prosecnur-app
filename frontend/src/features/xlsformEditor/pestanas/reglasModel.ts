@@ -46,6 +46,21 @@ export function restriccionesDelFormulario(
   return items;
 }
 
+/**
+ * La pregunta que llega elegida desde la ficha ("Crear en Restricciones") entra en la lista aunque no sea candidata:
+ * un texto (formato de DNI o celular) o una selección múltiple sin "Ninguno" (tope de opciones). Antes la pestaña no
+ * la listaba y mostraba otra (E5, 2026-12-01). Va primera entre las sugeridas.
+ */
+export function conPreguntaElegida(items: readonly RestriccionItem[], structure: BuilderStructure | null, elegida: string | null): RestriccionItem[] {
+  if (!elegida || !structure || items.some((i) => i.node.name === elegida)) return [...items];
+  const node = structure.outline.find((n) => n.kind === "question" && n.name === elegida);
+  if (!node) return [...items];
+  const primeraSugerida = items.findIndex((i) => i.estado === "sugerida");
+  const extra: RestriccionItem = { node, estado: "sugerida", usa: [], sinMensaje: false };
+  const corte = primeraSugerida < 0 ? items.length : primeraSugerida;
+  return [...items.slice(0, corte), extra, ...items.slice(corte)];
+}
+
 export type CalculoItem = {
   node: BuilderNode;
   usa: string[];

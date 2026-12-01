@@ -238,6 +238,22 @@ function prefijoDigitos(sec: Nodo[]): Frase | null {
   return [v(`${total} dígitos`), t("que empiezan con"), ...pref.flatMap((x, i) => [...(i ? [t(i === pref.length - 1 ? "o" : ",")] : []), v(x)])];
 }
 
+/**
+ * "+" y luego de 8 a 15 dígitos: un texto fijo que no es dígito (+, letras) y una sola clase repetida. Teléfono
+ * internacional del armador de formatos (mejora 7 del contraste con el manual, 2026-12-01).
+ */
+function prefijoYClase(sec: Nodo[]): Frase | null {
+  if (sec.length < 2) return null;
+  const ult = sec[sec.length - 1]!;
+  if (ult.atomo.tipo !== "clase" || !ult.atomo.nombre || ult.atomo.negada) return null;
+  const previos = sec.slice(0, -1);
+  if (!previos.every((n) => n.atomo.tipo === "car" && n.min === 1 && n.max === 1)) return null;
+  const prefijo = previos.map((n) => (n.atomo as Extract<Atomo, { tipo: "car" }>).c).join("");
+  if (/^\d+$/.test(prefijo)) return null;
+  const [singular, plural, femenino] = nombres(ult.atomo);
+  return [v(`"${prefijo}"`), t("y luego"), ...veces(ult, singular, plural, femenino)];
+}
+
 /** «2 letras mayúsculas y 4 dígitos»: partes de largo fijo, todas clases con nombre. */
 function porPartes(sec: Nodo[]): Frase | null {
   const partes: { a: Extract<Atomo, { tipo: "clase" }>; n: number }[] = [];
@@ -325,7 +341,7 @@ export function leerPatron(patron: string): Frase | null {
     if (todas.length <= 5) return todas.length === 1 ? [t("solo"), v(todas[0]!)] : [t("solo"), ...todas.flatMap((x, i) => [...(i ? [t(i === todas.length - 1 ? "o" : ",")] : []), v(x)])];
   }
   if (alts.length === 1) {
-    const partes = prefijoDigitos(alts[0]!) ?? porPartes(alts[0]!);
+    const partes = prefijoDigitos(alts[0]!) ?? prefijoYClase(alts[0]!) ?? porPartes(alts[0]!);
     if (partes) return partes;
     const ej = ejemplo(alts[0]!);
     if (ej) return [t("el formato"), ...ej.flatMap((x, i) => [...(i ? [t("o")] : []), v(x)])];

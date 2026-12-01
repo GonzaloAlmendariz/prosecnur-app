@@ -55,6 +55,20 @@ describe("armador · regex", () => {
     expect(cuerpoDeConstraint("regex(., '^[0-9]{8}$') and . != ''")).toBeNull();
   });
 
+  test("teléfono fijo e internacional (mejora 7, 2026-12-01)", () => {
+    for (const id of ["fijo", "intl"]) {
+      const f = FORMATOS.find((x) => x.id === id)!;
+      const re = new RegExp(cuerpoRegex(f.bloques()));
+      expect(re.test(f.ej)).toBe(true);
+      for (const malo of f.malos) expect(re.test(malo)).toBe(false);
+    }
+  });
+
+  test("los dos se leen en llano", () => {
+    expect(lectura(formato("fijo"))).toBe("de 7 a 8 dígitos");
+    expect(lectura(formato("intl"))).toBe('"+" y luego de 8 a 15 dígitos');
+  });
+
   test("cada formato vuelve a sus bloques", () => {
     for (const f of FORMATOS) {
       const r = bloquesDesdePatron(cuerpoRegex(f.bloques()));

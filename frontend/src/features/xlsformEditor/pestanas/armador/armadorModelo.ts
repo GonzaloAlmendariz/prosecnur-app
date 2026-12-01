@@ -67,6 +67,16 @@ const FRAGMENTO_CORREO = "[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\\.[A-Za-z]{2,}";
 export const FORMATOS: Formato[] = [
   { id: "dni", nombre: "DNI", ej: "45871236", malos: ["4587123"], bloques: () => [nuevoBloque("digitos", { n: 8 })] },
   { id: "cel", nombre: "Celular", ej: "987654321", malos: ["887654321"], bloques: () => [nuevoBloque("fijo", { texto: "9" }), nuevoBloque("digitos", { n: 8 })] },
+  // Mejora 7 del contraste con el manual (2026-12-01): fijo (7 u 8 dígitos, Lima o con código de provincia) e
+  // internacional (+, código de país y número, de 8 a 15 dígitos en total como fija la norma E.164).
+  { id: "fijo", nombre: "Teléfono fijo", ej: "4567890", malos: ["45678"], bloques: () => [nuevoBloque("digitos", { modo: "entre", min: 7, max: 8 })] },
+  {
+    id: "intl",
+    nombre: "Teléfono internacional",
+    ej: "+51987654321",
+    malos: ["987654321"],
+    bloques: () => [nuevoBloque("fijo", { texto: "+" }), nuevoBloque("digitos", { modo: "entre", min: 8, max: 15 })],
+  },
   { id: "ruc", nombre: "RUC", ej: "20123456789", malos: ["30123456789"], bloques: () => [nuevoBloque("lista", { opciones: "10, 20" }), nuevoBloque("digitos", { n: 9 })] },
   {
     id: "hora",

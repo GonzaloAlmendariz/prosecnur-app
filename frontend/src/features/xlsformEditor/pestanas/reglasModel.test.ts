@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { BuilderNode, BuilderStructure } from "../types";
-import { calculosDelFormulario, referenciasDe, restriccionesDelFormulario } from "./reglasModel";
+import { calculosDelFormulario, conPreguntaElegida, referenciasDe, restriccionesDelFormulario } from "./reglasModel";
 
 const D = "$";
 function nodo(rowIndex: number, name: string, base: string, extra: Partial<BuilderNode> = {}): BuilderNode {
@@ -86,5 +86,16 @@ describe("sugeridas de opciones que van solas (E18)", () => {
     };
     const r = restriccionesDelFormulario(s, (l) => opciones[l] ?? []);
     expect(r.map((x) => [x.node.name, x.estado])).toEqual([["medios", "sugerida"]]);
+  });
+});
+
+describe("conPreguntaElegida (E5, 2026-12-01)", () => {
+  test("la pregunta que llega desde la ficha entra en la lista aunque no sea candidata", () => {
+    const s = estructura([nodo(1, "edad", "integer"), nodo(2, "dni", "text")]);
+    const base = restriccionesDelFormulario(s);
+    expect(base.map((x) => x.node.name)).toEqual(["edad"]);
+    expect(conPreguntaElegida(base, s, "dni").map((x) => [x.node.name, x.estado])).toEqual([["dni", "sugerida"], ["edad", "sugerida"]]);
+    expect(conPreguntaElegida(base, s, "edad")).toEqual(base);
+    expect(conPreguntaElegida(base, s, "no_existe")).toEqual(base);
   });
 });

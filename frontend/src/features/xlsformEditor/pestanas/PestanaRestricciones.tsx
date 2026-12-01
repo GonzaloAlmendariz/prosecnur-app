@@ -12,7 +12,8 @@ import { Markdown } from "./Markdown";
 import { EditarEnConstructor } from "../shell/EditarEnConstructor";
 import { EditorValidacion } from "../canvas/constructor/EditorValidacion";
 import { PestanaReglas, type ReglaListaGrupo } from "./PestanaReglas";
-import { restriccionesDelFormulario } from "./reglasModel";
+import { conPreguntaElegida, restriccionesDelFormulario } from "./reglasModel";
+import { sugeridasSolas } from "./armador/opcionesSolasModelo";
 import { ProbarRestriccion } from "./ProbarRestriccion";
 
 import { EstadoChip } from "../../../components/EstadoChip";
@@ -37,12 +38,12 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
   const scope = useMemo(() => enriquecerAlcance(scopeBase, structure), [scopeBase, structure]);
   // Un «mensaje» que repite el nombre de la pregunta (fila rota) no es un mensaje: cuenta como que falta (S5).
   const items = useMemo(
-    () => restriccionesDelFormulario(structure, (lista) => catalogs.find((c) => c.listName === lista)?.items ?? []).map((i) => {
+    () => conPreguntaElegida(restriccionesDelFormulario(structure, (lista) => catalogs.find((c) => c.listName === lista)?.items ?? []), structure, seleccionada).map((i) => {
       const mensaje = (i.node.constraint_message ?? "").trim();
       const rota = esFilaRota(i.node);
       return { ...i, rota, usa: rota ? [] : i.usa, sinMensaje: i.sinMensaje || (i.estado === "con" && mensaje === i.node.name) };
     }),
-    [structure, catalogs],
+    [structure, catalogs, seleccionada],
   );
   const con = useMemo(() => items.filter((i) => i.estado === "con"), [items]);
   const sugeridas = useMemo(() => items.filter((i) => i.estado === "sugerida"), [items]);
@@ -68,11 +69,13 @@ export function PestanaRestricciones({ structure, scope: scopeBase, seleccionada
         titulo: "Sugeridas",
         items: sugeridas.map((i) => ({
           key: i.node.name, baseType: i.node.typeInfo.base, numero: i.node.paperNumber ?? "", titulo: tituloDe(i.node),
-          resumen: i.node.typeInfo.base === "select_multiple" ? "Tiene opciones que suelen ir solas" : "Acepta cualquier valor",
+          resumen: i.node.typeInfo.base === "select_multiple" && sugeridasSolas(catalogs.find((c) => c.listName === i.node.typeInfo.listName)?.items ?? []).length
+            ? "Tiene opciones que suelen ir solas"
+            : "Acepta cualquier valor",
         })),
       },
     ];
-  }, [con, sugeridas, scope, etq]);
+  }, [con, sugeridas, scope, etq, catalogs]);
   const lectura = useMemo(() => (actual ? leerRegla("constraint", actual.node.constraint, actual.node, scope) : null), [actual, scope]);
   const mensajeActual = (actual?.node.constraint_message ?? "").trim();
   const porNombre = (name: string) => structure?.outline.find((n) => n.name === name) ?? null;

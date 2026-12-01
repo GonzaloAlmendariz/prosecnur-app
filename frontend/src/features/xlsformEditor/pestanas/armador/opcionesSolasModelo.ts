@@ -69,11 +69,13 @@ export function escribirSolas(constraint: string, codigos: readonly string[]): s
   return unirConY([...resto, reglaSolas(codigos)]);
 }
 
-const SUELE_IR_SOLA = /\b(ningun[oa]?|nada|no sab[ea]|no s[eé]|no respond[ea]|no responde|no precisa|no aplica|prefiere no|ninguna de las anteriores|no recuerda)\b/i;
+// Se compara sin tildes: con "ningún" el \b tras la "ú" no casaba y "Ningún medio" no se proponía (E6, 2026-12-01).
+const SUELE_IR_SOLA = /\b(ningun[oa]?|nada|no sab[ea]|no se|no respond[ea]|no responde|no precisa|no aplica|prefiere no|ninguna de las anteriores|no recuerda)\b/i;
+const sinTildes = (s: string) => s.normalize("NFD").replace(/\p{M}/gu, "");
 
 /** Opciones cuya etiqueta suele ir sola («Ninguno», «No sabe», «No responde», «No aplica»…). */
 export function sugeridasSolas(opciones: readonly { name: string; label: string }[]): string[] {
-  return opciones.filter((o) => SUELE_IR_SOLA.test(o.label.normalize("NFC"))).map((o) => o.name);
+  return opciones.filter((o) => SUELE_IR_SOLA.test(sinTildes(o.label))).map((o) => o.name);
 }
 
 /** Mensaje para quien marca una opción sola junto con otras. */

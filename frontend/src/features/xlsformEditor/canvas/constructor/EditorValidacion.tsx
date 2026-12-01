@@ -62,7 +62,9 @@ export function EditorValidacion({ node: nodoCompleto, scope, onFieldChange: esc
       {/* Armador de patrones (G2): sólo en preguntas de texto, escribe regex(., '^…$') al aplicar. */}
       {node.typeInfo.base === "text" && (
         <ArmadorFormatoEntrada
-          key={node.rowIndex}
+          // Clave propia: con la misma `node.rowIndex` que ConstraintBuilder, React duplicaba este bloque en cada
+          // render (cuatro "Formato" seguidos en una pregunta de texto, 2026-12-01).
+          key={`formato-${node.rowIndex}`}
           constraint={node.constraint}
           onAplicar={(next) => {
             const r = alAplicarFormato(next, constraintMessage, mensajeSugeridoDe(next));

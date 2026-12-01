@@ -38,3 +38,14 @@ describe("opciones que van solas", () => {
     expect(mensajeSolas(["No sabe", "Ninguno"])).toBe('"No sabe" y "Ninguno" no se pueden marcar junto con otras opciones.');
   });
 });
+
+describe("sugeridasSolas con tildes (E6, 2026-12-01)", () => {
+  it("reconoce Ningún, No sé y Ninguno", () => {
+    expect(sugeridasSolas([
+      { name: "1", label: "Web" },
+      { name: "98", label: "Ningún medio" },
+      { name: "99", label: "No sé" },
+      { name: "97", label: "Ninguno" },
+    ])).toEqual(["98", "99", "97"]);
+  });
+});
