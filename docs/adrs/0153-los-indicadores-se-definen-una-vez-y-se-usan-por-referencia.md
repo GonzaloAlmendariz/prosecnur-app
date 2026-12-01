@@ -1,12 +1,12 @@
 # ADR 0153: Los indicadores se definen una vez y se usan por referencia
 
-Estado: Propuesto
+Estado: Aceptado
 
 Implementacion: Pendiente (etapas F1 a F5 de `docs/qa/checklist-indicadores-reforma-2026-12-01.md`)
 
 Fecha: 2026-12-01
 
-Fecha de decision: pendiente de la aprobación de Gonzalo. La propuesta "Indicadores y dimensiones del estudio" (versión 3)
+Fecha de decision: 2026-12-01 (Gonzalo: "Aprobado, sigue al motor"). La propuesta "Indicadores y dimensiones del estudio" (versión 3)
 la aprobó el 2026-11-22 con sus diez decisiones. El prototipo versión 7, con indicadores de unidades, lo aprobó el
 2026-12-01 y autorizó construir: "listo, creo que ya estamos listos".
 
