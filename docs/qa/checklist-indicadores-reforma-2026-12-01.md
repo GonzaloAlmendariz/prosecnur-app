@@ -47,7 +47,10 @@ Vara de cada etapa, textual: "La misma cifra de un indicador sale igual en la fi
 | F1.3 Función única de resumen con peso, mínimos y letras de Cruces | `indicadores_resumen*.R` | Hecho, `a599ae8fd` | Verificador recalculó a mano porcentaje, mediana, promedio y desviación ponderados: iguales; 4455 con Cruces |
 | F1.4 Migración de Dimensiones y variables calculadas | `indicadores_migracion.R` | Hecho, `4cd73e495` | Sin peso, las cifras migradas igualan las anteriores en el recetario y la auditoría; el bloque de "Sugerir bloques" pasa de 4.75 a 69.44 |
 | F1.5 Router, escritura conjunta y contrato HTTP | `router_indicadores.R`, `indicadores_servicio.R`, `indicadores_escritura.R` | Hecho, `70dea250b` | Verificador: 1609 del área, contrato HTTP 28. La creación en Carga sigue abierta hasta F2 |
-| F2 Creador en Analítica | `frontend/src/features/analitica/indicadores/` | Pendiente | |
+| F2.1 Catálogo y ficha de lectura | `frontend/src/features/analitica/indicadores/`, `frontend/src/api/indicadores.ts` | Hecho, `67377ee7d` | Verificador: tsc 0, gate analitica 134 archivos y 1824 tests, redacción sin hallazgos. Fiel al prototipo con diferencias menores (sin botones de edición por ser lectura; puntajes sin "puntos" porque la migración no declara unidad). Sin ver en pantalla: aviso "Ahora usa el peso del estudio" (el recetario no pondera; cubierto por test) |
+| F2.2 Galería y constructor (escritura) | mismo feature; cierre de la creación en Carga | Pendiente | Capturas 04 a 13 del prototipo; decisión 18 (una dimensión vacía); cobertura explícita; prorrateo |
+| F2.3 Matriz y Análisis | mismo feature | Pendiente | Capturas 14 a 17 |
+| F2.4 Retiro del asistente de Dimensiones | `dimensiones/`, `panes/DimensionesPane.tsx` | Bloqueado | Borrado: exige confirmación de Gonzalo (gate 3) |
 | F3 Editor de láminas | Gráficos | Pendiente | |
 | F4 Tablero con indicadores y gráficos de resumen | Dashboard | Pendiente | |
 | F5 Extensiones | Entre bases, precisión, consistencia | Pendiente | |
