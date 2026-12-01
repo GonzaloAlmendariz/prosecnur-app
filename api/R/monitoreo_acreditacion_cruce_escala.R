@@ -542,7 +542,31 @@
 # reparación de caché y el transporte compacto de las consultas internas. Sólo
 # para la respuesta; la caché de sesión y los motores siguen con registros.
 # Telefónico conserva el pool en la respuesta: su panel de casos lo lee ahí.
+#
+# Se memoriza por identidad del tablero de entrada: servido desde el caché, es
+# el MISMO objeto en cada pedido, y rehacer el transporte costaba 3 s por GET de
+# `queries_summary` (56.297 filas, 2026-12-01). Se compara la dirección del
+# objeto y no su contenido: un tablero nuevo nunca se recorre. La entrada queda
+# retenida en la memoria, así que su dirección no puede reutilizarse mientras
+# esté guardada. Una entrada por scope.
+.MONITOREO_PARA_CLIENTE_MEMO_MAX <- 4L
+.monitoreo_para_cliente_memo <- new.env(parent = emptyenv())
+
 .monitoreo_acreditacion_dashboard_para_cliente <- function(dashboard, family) {
+  entradas <- .monitoreo_para_cliente_memo$entradas %||% list()
+  direccion <- rlang::obj_address(dashboard)
+  for (entrada in entradas) {
+    if (identical(entrada$family, family) && identical(entrada$direccion, direccion)) return(entrada$salida)
+  }
+  salida <- .monitoreo_acreditacion_dashboard_para_cliente_calcular(dashboard, family)
+  if (is.list(dashboard)) {
+    entradas <- c(list(list(dashboard = dashboard, direccion = direccion, family = family, salida = salida)), entradas)
+    .monitoreo_para_cliente_memo$entradas <- utils::head(entradas, .MONITOREO_PARA_CLIENTE_MEMO_MAX)
+  }
+  salida
+}
+
+.monitoreo_acreditacion_dashboard_para_cliente_calcular <- function(dashboard, family) {
   dashboard <- .monitoreo_acreditacion_repair_cached_dashboard(dashboard)
   if (!is.list(dashboard) || !is.list(dashboard$acreditacion_reports)) return(dashboard)
   dashboard$acreditacion_reports <- .monitoreo_sin_estado_marco(dashboard$acreditacion_reports)

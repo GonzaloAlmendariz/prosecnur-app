@@ -72,6 +72,36 @@ describe("Actualizar con un job simulado", () => {
     expect(recibo).toMatchObject({ tono: "exito", mensaje: "Actualizado", detalle: "Universo: 12 leídas, Kobo: 4 nuevas. Recalculado" });
   });
 
+  it("espera el job del tablero antes de releer el estado", async () => {
+    const orden: string[] = [];
+    jobs.apiJobStatus.mockImplementation(async (id: string) => {
+      orden.push(id);
+      if (id === "j1") return snapshot("done", { phase: "done", percent: 100 }, { sync_summary: {}, errors: [], tablero_job_id: "t1" });
+      return { ...snapshot("done", { phase: "tablero", percent: 99 }), id: "t1", kind: "monitoreo.tablero" };
+    });
+    const store = storeSimulado();
+    const recargar = vi.fn(async () => { orden.push("recargar"); });
+    const corrida = ejecutarActualizacion({ tipo: "sync", modo: "full", fuentes: ["a"] }, { acciones: store.acciones, recargar });
+    await vi.advanceTimersByTimeAsync(5000);
+    await corrida;
+    expect(orden).toEqual(["j1", "t1", "recargar"]);
+    expect(useToasterStore.getState().toasts[0]).toMatchObject({ tono: "exito" });
+  });
+
+  it("si el job del tablero falla, relee igual y no deja recibo de error", async () => {
+    jobs.apiJobStatus.mockImplementation(async (id: string) => {
+      if (id === "j1") return snapshot("done", { phase: "done", percent: 100 }, { sync_summary: {}, errors: [], tablero_job_id: "t1" });
+      return { ...snapshot("error", { phase: "tablero" }), id: "t1", error: "worker caído" };
+    });
+    const store = storeSimulado();
+    const recargar = vi.fn().mockResolvedValue(undefined);
+    const corrida = ejecutarActualizacion({ tipo: "sync", modo: "full", fuentes: ["a"] }, { acciones: store.acciones, recargar });
+    await vi.advanceTimersByTimeAsync(5000);
+    await corrida;
+    expect(recargar).toHaveBeenCalledTimes(1);
+    expect(useToasterStore.getState().toasts[0]).toMatchObject({ tono: "exito" });
+  });
+
   it("un job que falla deja un recibo de error y avisa a la vista", async () => {
     jobs.apiJobStatus.mockResolvedValueOnce({ ...snapshot("error", { phase: "kobo_fetch" }), error: "Token vencido" });
     const store = storeSimulado();

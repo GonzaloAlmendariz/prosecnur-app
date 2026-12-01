@@ -66,8 +66,30 @@ export const lanzarPorDefecto: LanzadorDeActualizacion = async (peticion, { conf
   const inicio = await apiMonitoreoSync(config, peticion.fuentes, { syncMode: peticion.modo });
   reportar({ percent: 8, phase: "En cola", message: "Esperando al motor local..." });
   const snapshot = await esperarJobDeSync(inicio.job_id, reportar, cancelado);
+  await esperarTablero(snapshot.result_data, reportar, cancelado);
   return { tipo: "sync", resultado: snapshot.result_data };
 };
+
+/**
+ * Acreditación y telefónico: el sync deja lanzado el job que arma el tablero
+ * (`tablero_job_id`) y la relectura del estado lo espera para encontrarlo hecho
+ * en lugar de reconstruirlo en cada pestaña. Si ese job falla, el estado se
+ * relee igual y el backend arma el tablero al pedirlo.
+ */
+async function esperarTablero(
+  resultado: unknown,
+  reportar: (progreso: ProgresoDelSync) => void,
+  cancelado: () => boolean,
+) {
+  const jobId = resultado && typeof resultado === "object" ? (resultado as { tablero_job_id?: unknown }).tablero_job_id : null;
+  if (typeof jobId !== "string" || !jobId) return;
+  reportar({ percent: 97, phase: "Tablero", message: "Preparando el tablero..." });
+  try {
+    await esperarJobDeSync(jobId, reportar, cancelado);
+  } catch (e) {
+    if (cancelado()) throw e;
+  }
+}
 
 export function emitirRecibo(recibo: ReciboDelSync) {
   const extra = recibo.detalle ? { detalle: recibo.detalle } : undefined;

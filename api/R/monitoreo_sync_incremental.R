@@ -1109,6 +1109,13 @@ monitoreo_sync_apply_deferred <- function(sid, result, sync_mode = "full", repor
   session_set(sid, "monitoreo_snapshot", snapshot)
   tryCatch(.monitoreo_mark_project_dirty_if_open(sid), error = function(e) NULL)
   .monitoreo_sync_oncomplete_log("save", t_fase)
+  # Acreditación y telefónico: el tablero se arma una vez, en un worker, y no
+  # en el primer GET de cada scope (monitoreo_tablero_post_sync.R). Si no se
+  # puede lanzar, el GET lo arma como antes.
+  tablero_job_id <- tryCatch(monitoreo_tablero_lanzar(sid), error = function(e) {
+    message(sprintf("[monitoreo] tablero post-sync no lanzado: %s", conditionMessage(e)))
+    NULL
+  })
 
   if (identical(family, "territorial")) {
     synced_kobo <- Filter(function(src) {
@@ -1150,6 +1157,8 @@ monitoreo_sync_apply_deferred <- function(sid, result, sync_mode = "full", repor
     # distinguir el contrato nuevo en logs/QA.
     dashboard = NULL,
     dashboard_deferred = TRUE,
+    # El front lo espera antes de releer el estado; NULL si no hay tablero que armar.
+    tablero_job_id = if (is.null(tablero_job_id)) NULL else as.character(tablero_job_id)[1],
     sync_mode = sync_mode,
     report_scope = report_scope,
     errors = result$errors,
