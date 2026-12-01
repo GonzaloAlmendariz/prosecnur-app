@@ -8,13 +8,10 @@ import {
 import { useEffect, useMemo, useState } from "react";
 
 import { apiAnaliticaVariables, type VariableInstrumento } from "../../../../api/analitica";
-import { apiAnaliticaDimensionesSugerir } from "../../../../api/dashboard";
-import { Alert } from "../../../../components/Alert";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import { ErrorBlock, LoadingBlock } from "../../../../components/States";
-import { IconAI } from "../../../../lib/icons";
 import { Layers, ListChecks, Plus } from "../../../../vendor/lucide-react";
 import { ordenDeEntrada } from "../entradaEscalonada";
 import { BloqueCard } from "../shared/BloqueCard";
@@ -26,8 +23,9 @@ import { useDimensionesWizardStore, type WizardStep } from "../store";
 // Paso 3, bloques. A la izquierda, las preguntas de las listas activas que aún no
 // están en un bloque (y los indicadores combinados); a la derecha, los bloques. Se
 // arrastra una pregunta a un bloque; cada bloque da un puntaje de 0 a 100 que
-// promedia sus preguntas. "Sugerir bloques" propone bloques desde los grupos del
-// instrumento sin pisar los que ya existen.
+// promedia sus preguntas. Los bloques los arma el analista: la app no los sugiere
+// (decisión de Gonzalo, 2026-12-01; la sugerencia guardaba las preguntas sin el
+// prefijo de la recodificación y el índice promediaba los códigos originales).
 
 export function Step3_Bloques({ onIrA }: { onIrA: (paso: WizardStep) => void }) {
   const draft = useDimensionesWizardStore((s) => s.draft);
@@ -41,9 +39,7 @@ export function Step3_Bloques({ onIrA }: { onIrA: (paso: WizardStep) => void }) 
 
   const [variables, setVariables] = useState<VariableInstrumento[] | null>(null);
   const [error, setError] = useState("");
-  const [busySugerir, setBusySugerir] = useState(false);
   // Cuántos bloques nuevos trajo la última sugerencia; con 0 se dice por qué no cambió nada.
-  const [sugeridos, setSugeridos] = useState<number | null>(null);
   // Bloque recién creado al que hay que auto-enfocar el input "etiqueta".
   // Lo limpiamos tras un tick para que no se re-enfoque en re-renders.
   const [bloqueAFocus, setBloqueAFocus] = useState<string | null>(null);
@@ -180,25 +176,6 @@ export function Step3_Bloques({ onIrA }: { onIrA: (paso: WizardStep) => void }) 
     window.setTimeout(() => setBloqueAFocus(null), 100);
   }
 
-  async function sugerirDesdeInstrumento() {
-    setBusySugerir(true);
-    setSugeridos(null);
-    try {
-      const r = await apiAnaliticaDimensionesSugerir();
-      // Mergear con bloques actuales: si un bloque sugerido tiene el
-      // mismo nombre que uno existente, NO sobrescribimos (preservamos
-      // ediciones del usuario). Solo agregamos los nuevos.
-      const existentes = new Set(draft.subindices.map((b) => b.nombre));
-      const nuevos = r.bloques.filter((b) => !existentes.has(b.nombre));
-      setBloques([...draft.subindices, ...nuevos]);
-      setSugeridos(nuevos.length);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : String(e));
-    } finally {
-      setBusySugerir(false);
-    }
-  }
-
   function eliminarBloque(nombre: string) {
     setBloques(draft.subindices.filter((b) => b.nombre !== nombre));
   }
@@ -284,9 +261,6 @@ export function Step3_Bloques({ onIrA }: { onIrA: (paso: WizardStep) => void }) 
           conteo={draft.subindices.length}
           acciones={(
             <>
-              <PulsoButton variant="secondary" size="sm" onClick={() => void sugerirDesdeInstrumento()} disabled={busySugerir}>
-                <IconAI size={14} aria-hidden="true" /> {busySugerir ? "Sugiriendo" : "Sugerir bloques"}
-              </PulsoButton>
               <PulsoButton variant="secondary" size="sm" onClick={agregarBloque}>
                 <Plus size={14} aria-hidden="true" /> Agregar bloque
               </PulsoButton>
@@ -294,10 +268,6 @@ export function Step3_Bloques({ onIrA }: { onIrA: (paso: WizardStep) => void }) 
           )}
         >
           <div className="dimensiones-asistente-cuerpo">
-            {error && variables ? <ErrorBlock label="No se pudieron sugerir bloques" detail={error} /> : null}
-            {sugeridos === 0 ? (
-              <Alert kind="info">Los grupos del instrumento no dan bloques nuevos.</Alert>
-            ) : null}
             {draft.subindices.length === 0 ? (
               <EstadoVacio
                 tamano="normal"
