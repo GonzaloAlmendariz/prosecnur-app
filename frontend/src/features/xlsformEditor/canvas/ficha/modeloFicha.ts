@@ -37,7 +37,9 @@ export function focoParaPestana(pestana: EditorFormulariosPestanaId, node: Pick<
 // Apariencia en la plataforma (C13): la impresa vive en Impreso
 // ---------------------------------------------------------------------------------------------------------------
 
-export type DibujoApariencia = "lista" | "desplegable" | "fila" | "buscador" | "linea" | "lineas" | "fecha" | "mes" | "anio" | "pantalla" | "junta";
+export type DibujoApariencia =
+  | "lista" | "desplegable" | "fila" | "buscador" | "linea" | "lineas" | "fecha" | "mes" | "anio" | "pantalla" | "junta"
+  | "likert" | "cabecera" | "filaSinRotulo" | "numero" | "miles" | "coordenadas" | "mapa";
 
 export type OpcionApariencia = {
   /** Token que se escribe en `appearance` ("" = el comportamiento estándar). */
@@ -56,12 +58,36 @@ const SELECCION: readonly OpcionApariencia[] = [
   { valor: "autocomplete", nombre: "Con buscador", detalle: "Para listas de muchas opciones", dibujo: "buscador", reconoce: ["autocomplete", "search"] },
 ];
 
+// Contraste del manual (mejora 5, 2026-12-01): escala tipo Likert en selección única, y la cabecera y las filas de una
+// grilla armada a mano (`label` y `list-nolabel`, como la grilla de orden de DCI). `quick` (avance automático) no entra:
+// se combina con las demás ("minimal quick") y aquí se elige una sola; la ficha lo conserva si ya viene escrito.
+const GRILLA: readonly OpcionApariencia[] = [
+  { valor: "label", nombre: "Cabecera de grilla", detalle: "Muestra solo los rótulos de las opciones", dibujo: "cabecera", reconoce: ["label"] },
+  { valor: "list-nolabel", nombre: "Fila de grilla", detalle: "Las opciones sin rótulo, bajo una cabecera", dibujo: "filaSinRotulo", reconoce: ["list-nolabel"] },
+];
+
 const APARIENCIAS: Readonly<Record<string, readonly OpcionApariencia[]>> = {
-  select_one: SELECCION,
-  select_multiple: SELECCION,
+  select_one: [
+    ...SELECCION,
+    { valor: "likert", nombre: "Escala", detalle: "Opciones en línea, como una escala de acuerdo", dibujo: "likert", reconoce: ["likert"] },
+    ...GRILLA,
+  ],
+  select_multiple: [...SELECCION, ...GRILLA],
+  integer: [
+    { valor: "", nombre: "Número", detalle: "Sin separador", dibujo: "numero", reconoce: [] },
+    { valor: "thousands-sep", nombre: "Con separador de miles", detalle: "Para montos y cantidades grandes", dibujo: "miles", reconoce: ["thousands-sep"] },
+  ],
+  geopoint: [
+    { valor: "", nombre: "Coordenadas del equipo", detalle: "Toma la ubicación del GPS", dibujo: "coordenadas", reconoce: [] },
+    { valor: "placement-map", nombre: "Elegir en el mapa", detalle: "Se marca el punto a mano", dibujo: "mapa", reconoce: ["placement-map", "maps"] },
+  ],
   text: [
     { valor: "", nombre: "Una línea", detalle: "Respuestas breves", dibujo: "linea", reconoce: [] },
     { valor: "multiline", nombre: "Varias líneas", detalle: "Para respuestas largas", dibujo: "lineas", reconoce: ["multiline"] },
+  ],
+  decimal: [
+    { valor: "", nombre: "Número", detalle: "Sin separador", dibujo: "numero", reconoce: [] },
+    { valor: "thousands-sep", nombre: "Con separador de miles", detalle: "Para montos y cantidades grandes", dibujo: "miles", reconoce: ["thousands-sep"] },
   ],
   date: [
     { valor: "", nombre: "Fecha completa", detalle: "Día, mes y año", dibujo: "fecha", reconoce: [] },

@@ -6,9 +6,12 @@ import { aparienciaActiva, aparienciaAjena, aparienciasDe, avisosDeFicha, conApa
 
 describe("apariencia en la plataforma", () => {
   test("cada tipo ofrece sus opciones; uno sin variantes, ninguna", () => {
-    expect(aparienciasDe("select_one")?.map((o) => o.nombre)).toEqual(["Lista", "Desplegable", "En una fila", "Con buscador"]);
+    expect(aparienciasDe("select_one")?.map((o) => o.valor)).toEqual(["", "minimal", "columns-pack", "autocomplete", "likert", "label", "list-nolabel"]);
+    expect(aparienciasDe("select_multiple")?.map((o) => o.valor)).toEqual(["", "minimal", "columns-pack", "autocomplete", "label", "list-nolabel"]);
+    expect(aparienciasDe("integer")?.map((o) => o.valor)).toEqual(["", "thousands-sep"]);
+    expect(aparienciasDe("geopoint")?.map((o) => o.valor)).toEqual(["", "placement-map"]);
     expect(aparienciasDe("begin_repeat")?.length).toBe(2);
-    expect(aparienciasDe("integer")).toBeNull();
+    expect(aparienciasDe("note")).toBeNull();
   });
   test("reconoce variantes importadas", () => {
     expect(aparienciaActiva("select_one", "horizontal-compact")).toBe("columns-pack");
@@ -17,8 +20,9 @@ describe("apariencia en la plataforma", () => {
   });
   test("elegir otra conserva lo que la ficha no maneja", () => {
     expect(conApariencia("select_one", "minimal quick", "autocomplete")).toBe("quick autocomplete");
-    expect(conApariencia("select_one", "minimal likert", "")).toBe("likert");
-    expect(aparienciaAjena("select_one", "minimal likert")).toEqual(["likert"]);
+    expect(conApariencia("select_one", "minimal quick", "")).toBe("quick");
+    expect(aparienciaAjena("select_one", "minimal quick")).toEqual(["quick"]);
+    expect(conApariencia("select_one", "minimal quick", "likert")).toBe("quick likert");
   });
 });
 

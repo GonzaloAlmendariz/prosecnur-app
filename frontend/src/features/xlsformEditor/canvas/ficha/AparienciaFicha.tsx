@@ -48,6 +48,35 @@ const DIBUJOS: Readonly<Record<DibujoApariencia, ReactNode>> = {
       <rect x="42" y="26" width="48" height="10" rx="3" fill="none" stroke="currentColor" strokeWidth="1.1" />
     </>
   ),
+  likert: (
+    <>
+      <line x1="14" y1="22" x2="118" y2="22" stroke="currentColor" strokeWidth="1" opacity="0.35" />
+      {[14, 40, 66, 92, 118].map((x, i) => <circle key={x} cx={x} cy="22" r="5" {...(i === 3 ? { fill: "currentColor" } : contorno)} />)}
+      {barra(4, 34, 20)}{barra(108, 34, 20)}
+    </>
+  ),
+  cabecera: <>{barra(40, 22, 18, 0.5)}{barra(66, 22, 18, 0.5)}{barra(92, 22, 18, 0.5)}{barra(6, 22, 26, 0.2)}</>,
+  filaSinRotulo: (
+    <>
+      {barra(6, 20, 26)}
+      {[49, 75, 101].map((x, i) => <circle key={x} cx={x} cy="22" r="5" {...(i === 1 ? { fill: "currentColor" } : contorno)} />)}
+    </>
+  ),
+  numero: <><rect x="30" y="16" width="72" height="22" rx="6" {...contorno} />{barra(38, 25, 30)}</>,
+  miles: (
+    <>
+      <rect x="22" y="16" width="88" height="22" rx="6" {...contorno} />
+      {barra(30, 25, 12)}<circle cx="46" cy="29" r="1.4" fill="currentColor" />{barra(50, 25, 18)}<circle cx="72" cy="29" r="1.4" fill="currentColor" />{barra(76, 25, 18)}
+    </>
+  ),
+  coordenadas: <><rect x="6" y="18" width="56" height="20" rx="5" {...contorno} /><rect x="70" y="18" width="56" height="20" rx="5" {...contorno} /></>,
+  mapa: (
+    <>
+      <rect x="26" y="6" width="80" height="42" rx="6" {...contorno} />
+      <path d="M26 30l22-10 20 12 18-8 20 6" fill="none" stroke="currentColor" strokeWidth="1" opacity="0.4" />
+      <path d="M66 12c-5 0-8 4-8 8 0 6 8 14 8 14s8-8 8-14c0-4-3-8-8-8z" fill="currentColor" opacity="0.9" />
+    </>
+  ),
   junta: (
     <>
       <rect x="34" y="4" width="64" height="46" rx="6" {...contorno} />
