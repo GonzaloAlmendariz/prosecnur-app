@@ -193,7 +193,7 @@ base_variables_guardar_calculada <- function(sid, base, cuerpo, marca = list()) 
   nombre <- as.character(sv$name)
   propias_one <- vapply(Filter(function(p) identical(.origen_externo_chr(p[["tipo"]]), "select_one"), propias %||% list()),
                         function(p) .origen_externo_chr(p[["name"]]), character(1))
-  calc_lista <- vapply(Filter(function(cv) !identical(.origen_externo_chr(cv[["regla"]]), "formula"), calculadas %||% list()),
+  calc_lista <- vapply(Filter(function(cv) !base_variables_regla_numerica(cv[["regla"]]), calculadas %||% list()),
                        function(cv) .origen_externo_chr(cv[["nombre"]]), character(1))
   list(
     con_lista = unique(c(nombre[grepl("^select_one\\b", tipo)], propias_one, calc_lista)),

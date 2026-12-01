@@ -746,6 +746,8 @@ errores_registrados <- function() {
     "E_ICC_NOT_APPLICABLE",                                  "router_hojas_ruta_icc.R",           "409",
     "E_COVERAGE_DECISION_REQUIRED",                          "hojas_ruta_decision_cobertura.R",   "409",
     "E_INCOMPLETE_SOURCE",                                   "dashboard_source.R",                "400",
+    "E_INDICADOR_CASO_CICLO",                                "indicadores_caso_validar.R",        "422",
+    "E_INDICADOR_CASO_INVALIDO",                             "indicadores_caso_validar.R",        "422",
     "E_INDICADORES_INVALIDO",                                "indicadores_modelo.R",              "422",
     "E_INDICADORES_REVISION",                                "indicadores_modelo.R",              "409",
     "E_INSTRUMENT_REVISION_COMMIT_FAILED",                   "xlsform_revisions.R",               "500",

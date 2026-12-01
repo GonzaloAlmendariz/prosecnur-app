@@ -44,7 +44,23 @@
   "base_variables_materializar",
   ".base_variables_retiradas",
   ".base_variables_rellenar_retiradas",
-  "base_variables_calcular"
+  "base_variables_calcular",
+  # ADR 0153 §3: valor por caso de los indicadores, en orden de dependencias.
+  "indicadores_caso_orden",
+  "indicadores_caso_valor",
+  ".indicadores_caso_puntaje",
+  ".indicadores_caso_puntaje_pregunta",
+  ".indicadores_caso_promedio",
+  ".indicadores_caso_suma",
+  ".indicadores_caso_nivel",
+  ".indicadores_caso_indice",
+  ".indicadores_caso_condicion",
+  ".indicadores_caso_condiciones",
+  ".indicadores_caso_razon",
+  ".indicadores_caso_cubre",
+  ".indicadores_caso_numero",
+  ".indicadores_caso_matriz_condiciones",
+  ".bv_formula_numero"
 )
 
 # Sello del código que produce una lectura: versión del paquete + texto de las

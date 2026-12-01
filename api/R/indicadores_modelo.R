@@ -133,14 +133,22 @@ INDICADORES_COBERTURA_DEFECTO <- 0.5
   unique(refs)
 }
 
-.indicadores_cobertura <- function(x, contexto) {
+INDICADORES_COBERTURA_MENSAJE <-
+  "La cobertura mínima debe ser una fracción mayor que 0 y hasta 1 (0.5 es la mitad de las preguntas)."
+
+#' Cobertura mínima declarada: el defecto si no viene, NA si no es una fracción
+#' en (0, 1]. Una sola regla para el documento de indicadores y para la
+#' calculada que materializa su valor por caso (indicadores_caso_validar.R).
+#' @keywords internal
+indicadores_cobertura_leer <- function(x) {
   if (is.null(x) || (is.list(x) && !length(x))) return(INDICADORES_COBERTURA_DEFECTO)
   v <- if (is.numeric(x) && length(x) == 1L) as.numeric(x) else NA_real_
-  if (is.na(v) || v <= 0 || v > 1) {
-    do.call(.indicadores_invalido, c(list(
-      "La cobertura mínima debe ser una fracción mayor que 0 y hasta 1 (0.5 es la mitad de las preguntas).",
-      campo = "cobertura"), contexto))
-  }
+  if (is.na(v) || v <= 0 || v > 1) NA_real_ else v
+}
+
+.indicadores_cobertura <- function(x, contexto) {
+  v <- indicadores_cobertura_leer(x)
+  if (is.na(v)) do.call(.indicadores_invalido, c(list(INDICADORES_COBERTURA_MENSAJE, campo = "cobertura"), contexto))
   v
 }
 

@@ -14,14 +14,29 @@
 #     (base_variables_formula.R). Da un número, no una escala: entra al
 #     instrumento como `decimal`.
 #
-# Una calculada puede partir de otra declarada antes (una fórmula y luego su
-# recodificación en tramos): se calculan en el orden en que se declararon.
+# Las reglas de indicadores (puntaje, suma, nivel, indice, condiciones, razon;
+# ADR 0153 §3) viven en indicadores_caso.R y se calculan por aquí.
+#
+# Una calculada puede partir de otra (una fórmula y luego su recodificación en
+# tramos, un índice de índices): se calculan en orden de dependencias
+# (`indicadores_caso_orden`); entre independientes, en el que se declararon.
 #
 # La declaración vive en `estudio$bases[[b]]$variables_calculadas`; el valor se
 # calcula al leer la base (la data original no se reescribe) y la variable entra
 # al instrumento adaptado como select_one con su escala.
 
 .BASE_VARIABLES_REGLAS <- c("alguna", "recodificar", "formula")
+
+# Reglas que dan un número y entran al instrumento como `decimal`; las demás dan
+# un código de su escala y entran como `select_one`. Única lista: la leen el
+# instrumento adaptado, el resumen y las variables con lista de la fórmula.
+.BASE_VARIABLES_REGLAS_NUMERICAS <- c("formula", "puntaje", "suma", "indice", "razon")
+
+#' ¿La regla da un número (decimal) y no un código de escala?
+#' @keywords internal
+base_variables_regla_numerica <- function(regla) {
+  .origen_externo_chr(regla) %in% .BASE_VARIABLES_REGLAS_NUMERICAS
+}
 
 # Nombre de variable XLSForm: letra o guion bajo, luego letras, dígitos, `_`, `.`, `-`.
 .BASE_VARIABLES_NOMBRE_RE <- "^[A-Za-z_][A-Za-z0-9_.-]*$"
@@ -82,6 +97,8 @@ base_variables_calcular <- function(df, cv) {
   } else if (identical(regla, "formula")) {
     arbol <- base_variables_formula_parsear(cv[["expresion"]])
     base_variables_formula_evaluar(arbol, df, .base_variables_lista(cv[["especiales_na"]]))
+  } else if (regla %in% INDICADORES_CASO_REGLAS) {
+    indicadores_caso_valor(df, cv)
   } else if (identical(regla, "recodificar")) {
     mapa <- cv[["mapa"]] %||% list()
     destino <- stats::setNames(
@@ -115,9 +132,16 @@ base_variables_materializar <- function(data, base_meta) {
   data <- .base_columnas_anexadas_unir(data, base_meta)
   calcs <- (base_meta %||% list())[["variables_calculadas"]] %||% list()
   if (!length(calcs)) return(data)
-  for (cv in calcs) {
+  orden <- indicadores_caso_orden(calcs)
+  for (cv in calcs[orden$orden]) {
     nombre <- .origen_externo_chr(cv[["nombre"]])
     if (nzchar(nombre)) data[[nombre]] <- base_variables_calcular(data, cv)
+  }
+  # Un círculo no se puede guardar (indicadores_caso_validar_conjunto); si llega
+  # uno, sus variables quedan sin dato y se dice, en vez de faltar la columna.
+  for (nombre in orden$bloqueadas) {
+    message(sprintf("[base_variables] \"%s\" sin calcular: depende de sí misma a través de otras calculadas.", nombre))
+    if (nzchar(nombre)) data[[nombre]] <- rep(NA_character_, nrow(data))
   }
   data
 }
@@ -259,7 +283,7 @@ base_variables_validar_calculada <- function(cv, columnas, ocupados,
 #' Cuántos casos caen en cada código de la escala y cuántos sin dato.
 #' @keywords internal
 base_variables_resumen_calculada <- function(valores, cv) {
-  if (identical(.origen_externo_chr(cv[["regla"]]), "formula")) return(base_variables_resumen_numerico(valores))
+  if (base_variables_regla_numerica(cv[["regla"]])) return(base_variables_resumen_numerico(valores))
   chr <- .codif_agrupar_codigo_chr(valores)
   esc <- base_variables_escala(cv)
   list(

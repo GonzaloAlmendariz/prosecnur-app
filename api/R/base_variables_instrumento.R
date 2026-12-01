@@ -206,8 +206,9 @@ base_variables_xls_path <- function(path, base_meta) {
     nombre <- .origen_externo_chr(cv[["nombre"]])
     if (!nzchar(nombre)) next
     etiqueta <- .origen_externo_chr(cv[["etiqueta"]])
-    # Una fórmula da un número; las demás reglas, una escala.
-    es_formula <- identical(.origen_externo_chr(cv[["regla"]]), "formula")
+    # Una fórmula, un puntaje, una suma, un índice o una razón dan un número;
+    # las demás reglas (también el nivel), una escala.
+    es_formula <- base_variables_regla_numerica(cv[["regla"]])
     # Junto a su origen: después de la última de sus variables en el
     # formulario (Gonzalo, 2026-10-16: los cruces «al lado de sus variables
     # originales»). El orden del instrumento es el de la base, el libro y las
