@@ -23,9 +23,10 @@ import {
   posicionInicialCondicion,
   type Caja,
 } from "./posicionCondicion";
+import { claseDeOrigen, expresionDeCondicion, operadoresDe, pideSegundoValor, pideValor, type OperadorConexion } from "./condicionConexion";
 import "./condicionPanel.css";
 
-type Operator = "exists" | "missing" | "equals" | "not_equals";
+type Operator = OperadorConexion;
 type Combiner = "and" | "or";
 
 export type ConnectionConditionPickerProps = {
@@ -38,6 +39,8 @@ export type ConnectionConditionPickerProps = {
   sourceCatalog?: CatalogContext;
   /** `relevant` que el destino ya tenía: activa el paso de combinar (Y / O). */
   existingExpression?: string;
+  /** Editar la rama de este origen: la condición nueva la reemplaza y no hay paso de combinar (E2). */
+  editar?: boolean;
   /** Lectura en español del motor (la misma del detalle): ACTUAL y NUEVA nunca se muestran crudas. */
   leer: (expresion: string) => string;
   /** Área del mapa en la ventana: el panel no sale de ella al abrir ni al arrastrarlo. */
@@ -45,13 +48,6 @@ export type ConnectionConditionPickerProps = {
   onConfirm: (expression: string, combiner?: Combiner) => void;
   onCancel: () => void;
 };
-
-const OPERADORES: readonly { op: Operator; texto: string }[] = [
-  { op: "exists", texto: "tiene un valor" },
-  { op: "missing", texto: "está vacío" },
-  { op: "equals", texto: "es igual a…" },
-  { op: "not_equals", texto: "es distinto de…" },
-];
 
 /** Origen del bloque contenedor de `fixed` para los hijos de `padre` (la ventana, salvo un ancestro con transform). */
 function origenFijo(padre: HTMLElement): { x: number; y: number } {
@@ -71,6 +67,7 @@ export function ConnectionConditionPicker({
   screenY,
   sourceCatalog,
   existingExpression,
+  editar,
   leer,
   area,
   onConfirm,
@@ -83,6 +80,9 @@ export function ConnectionConditionPicker({
   const listaId = useId();
   const [op, setOp] = useState<Operator>("exists");
   const [value, setValue] = useState("");
+  const [value2, setValue2] = useState("");
+  const clase = claseDeOrigen(source.baseType);
+  const operadores = operadoresDe(clase);
   const [query, setQuery] = useState("");
   const [activo, setActivo] = useState(0);
   const [step, setStep] = useState<1 | 2>(1);
@@ -94,9 +94,9 @@ export function ConnectionConditionPicker({
   cajaRef.current = caja;
   const cancelar = useRef(onCancel);
   cancelar.current = onCancel;
-  const hasExisting = !!existingExpression && existingExpression.trim() !== "";
-  const needsValue = op === "equals" || op === "not_equals";
-  const canConfirm = !needsValue || value.trim() !== "";
+  const hasExisting = !editar && !!existingExpression && existingExpression.trim() !== "";
+  const needsValue = pideValor(op);
+  const canConfirm = (!needsValue || value.trim() !== "") && (!pideSegundoValor(op) || value2.trim() !== "");
 
   const filteredItems = useMemo(() => {
     if (!sourceCatalog) return [];
@@ -190,19 +190,7 @@ export function ConnectionConditionPicker({
     if (e.currentTarget.hasPointerCapture(e.pointerId)) e.currentTarget.releasePointerCapture(e.pointerId);
   };
 
-  const buildExpression = (): string => {
-    const safeValue = value.replace(/'/g, "\\'");
-    switch (op) {
-      case "exists":
-        return `\${${source.name}} != ''`;
-      case "missing":
-        return `\${${source.name}} = ''`;
-      case "equals":
-        return `\${${source.name}} = '${safeValue}'`;
-      case "not_equals":
-        return `\${${source.name}} != '${safeValue}'`;
-    }
-  };
+  const buildExpression = (): string => expresionDeCondicion(source.name, clase, op, value, value2);
 
   const handleConfirm = () => {
     if (!canConfirm) return;
@@ -275,7 +263,7 @@ export function ConnectionConditionPicker({
               <legend className="xfc-pregunta">
                 ¿Cuándo aparece "{corto(target)}"?
               </legend>
-              {OPERADORES.map(({ op: valor, texto }) => (
+              {operadores.map(({ op: valor, texto }) => (
                 <label key={valor} className={op === valor ? "xfc-op is-on" : "xfc-op"}>
                   <input type="radio" name={`${tituloId}-op`} checked={op === valor} onChange={() => setOp(valor)} />
                   <span>
@@ -362,8 +350,8 @@ export function ConnectionConditionPicker({
                   autoFocus
                   type="text"
                   className="xfc-texto"
-                  aria-label="Valor"
-                  placeholder="ej. 70"
+                  aria-label={pideSegundoValor(op) ? "Desde" : "Valor"}
+                  placeholder={pideSegundoValor(op) ? "Desde" : "ej. 70"}
                   value={value}
                   onChange={(e) => setValue(e.target.value)}
                   onKeyDown={(e) => {
@@ -371,6 +359,20 @@ export function ConnectionConditionPicker({
                   }}
                   spellCheck={false}
                 />
+                {pideSegundoValor(op) ? (
+                  <input
+                    type="text"
+                    className="xfc-texto"
+                    aria-label="Hasta"
+                    placeholder="Hasta"
+                    value={value2}
+                    onChange={(e) => setValue2(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && canConfirm) handleConfirm();
+                    }}
+                    spellCheck={false}
+                  />
+                ) : null}
               </div>
             ) : null}
           </>
@@ -410,7 +412,7 @@ export function ConnectionConditionPicker({
         )}
         <button type="button" className="pulso-primary" onClick={handleConfirm} disabled={!canConfirm}>
           <Check size={13} aria-hidden="true" />
-          {step === 2 ? "Combinar" : hasExisting ? "Siguiente" : "Crear conexión"}
+          {step === 2 ? "Combinar" : hasExisting ? "Siguiente" : editar ? "Guardar condición" : "Crear conexión"}
         </button>
       </footer>
     </div>,

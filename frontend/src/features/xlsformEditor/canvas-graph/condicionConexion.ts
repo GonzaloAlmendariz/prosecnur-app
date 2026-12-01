@@ -1,0 +1,154 @@
+// Condición de una conexión del Mapa de lógica: qué operadores ofrece según el tipo de la pregunta de origen, qué
+// expresión escribe, y cómo se combina, reemplaza o quita una rama de un `relevant` que ya existía.
+//
+// Contraste del manual con el código (2026-12-01):
+//   E1: desde una selección múltiple, "es igual a" escribía `${x} = 'v'`, que XLSForm no evalúa como "incluye";
+//       ahora es `selected(${x}, 'v')`.
+//   E2: "Editar condición" combinaba la nueva con la anterior; ahora reemplaza la rama de ese origen.
+//   E3: "Eliminar" borraba la condición entera del destino; ahora quita solo las partes que citan al origen.
+//   Mejora 1: en preguntas numéricas, mayor, menor, al menos, como máximo y entre.
+
+import { collectRefs, parseExpression, serializeExpression, type Expr } from "../logic";
+
+export type OperadorConexion =
+  | "exists"
+  | "missing"
+  | "equals"
+  | "not_equals"
+  | "includes"
+  | "not_includes"
+  | "gt"
+  | "lt"
+  | "gte"
+  | "lte"
+  | "between";
+
+export type ClaseOrigen = "varias" | "una" | "numero" | "otra";
+
+export function claseDeOrigen(baseType: string | undefined): ClaseOrigen {
+  const b = (baseType ?? "").toLowerCase();
+  if (b.startsWith("select_multiple")) return "varias";
+  if (b.startsWith("select_one") || b === "rank") return "una";
+  if (b === "integer" || b === "decimal" || b === "range") return "numero";
+  return "otra";
+}
+
+/** Operadores que se ofrecen para un origen, con su texto ("Cuando X …"). */
+export function operadoresDe(clase: ClaseOrigen): readonly { op: OperadorConexion; texto: string }[] {
+  const base = [
+    { op: "exists" as const, texto: "tiene un valor" },
+    { op: "missing" as const, texto: "está vacío" },
+  ];
+  if (clase === "varias") {
+    return [...base, { op: "includes", texto: "incluye…" }, { op: "not_includes", texto: "no incluye…" }];
+  }
+  if (clase === "numero") {
+    return [
+      ...base,
+      { op: "equals", texto: "es igual a…" },
+      { op: "not_equals", texto: "es distinto de…" },
+      { op: "gt", texto: "es mayor que…" },
+      { op: "lt", texto: "es menor que…" },
+      { op: "gte", texto: "es al menos…" },
+      { op: "lte", texto: "es como máximo…" },
+      { op: "between", texto: "está entre…" },
+    ];
+  }
+  return [...base, { op: "equals", texto: "es igual a…" }, { op: "not_equals", texto: "es distinto de…" }];
+}
+
+export const pideValor = (op: OperadorConexion) => op !== "exists" && op !== "missing";
+export const pideSegundoValor = (op: OperadorConexion) => op === "between";
+
+const comillas = (v: string) => `'${v.replace(/'/g, "\\'")}'`;
+/** Un número va sin comillas; cualquier otro valor, entre comillas simples. */
+const valorNumerico = (v: string) => (/^-?\d+(\.\d+)?$/.test(v.trim()) ? v.trim() : comillas(v));
+
+/** Expresión `relevant` de una condición. `valor2` solo para "entre". */
+export function expresionDeCondicion(nombre: string, clase: ClaseOrigen, op: OperadorConexion, valor = "", valor2 = ""): string {
+  const x = `\${${nombre}}`;
+  const v = clase === "numero" ? valorNumerico(valor) : comillas(valor);
+  switch (op) {
+    case "exists":
+      return `${x} != ''`;
+    case "missing":
+      return `${x} = ''`;
+    case "includes":
+      return `selected(${x}, ${comillas(valor)})`;
+    case "not_includes":
+      return `not(selected(${x}, ${comillas(valor)}))`;
+    case "equals":
+      return clase === "varias" ? `selected(${x}, ${comillas(valor)})` : `${x} = ${v}`;
+    case "not_equals":
+      return clase === "varias" ? `not(selected(${x}, ${comillas(valor)}))` : `${x} != ${v}`;
+    case "gt":
+      return `${x} > ${v}`;
+    case "lt":
+      return `${x} < ${v}`;
+    case "gte":
+      return `${x} >= ${v}`;
+    case "lte":
+      return `${x} <= ${v}`;
+    case "between":
+      return `${x} >= ${v} and ${x} <= ${valorNumerico(valor2)}`;
+  }
+}
+
+const normal = (s: string) => s.replace(/\s+/g, " ").trim();
+
+/** Suma una condición nueva a la existente con Y u O; si ya estaba como rama, no la repite. */
+export function combinarCondicion(existente: string, nueva: string, combinador: "and" | "or"): string {
+  const ex = existente.trim();
+  const nu = nueva.trim();
+  if (!ex) return nu;
+  const ast = parseExpression(ex);
+  const ramas = ast && ast.kind === "logical" && ast.op === combinador ? ast.operands.map(serializeExpression) : [ex];
+  if (ramas.some((r) => normal(r) === normal(nu)) || normal(ex) === normal(nu)) return ex;
+  return `${ex} ${combinador} ${nu}`;
+}
+
+/** Ramas de primer nivel (las de un `and`/`or` raíz, o la expresión entera) y el operador que las une. */
+function ramas(expr: string): { op: "and" | "or" | null; partes: Expr[] } | null {
+  const ast = parseExpression(expr);
+  if (!ast || ast.kind === "raw") return null;
+  if (ast.kind === "logical") return { op: ast.op, partes: ast.operands };
+  return { op: null, partes: [ast] };
+}
+
+const citaA = (e: Expr, nombre: string) => collectRefs(e).has(nombre);
+
+function unir(op: "and" | "or" | null, partes: Expr[]): string {
+  if (!partes.length) return "";
+  if (partes.length === 1 || !op) return serializeExpression(partes[0]!);
+  return serializeExpression({ kind: "logical", op, operands: partes });
+}
+
+/**
+ * Quita del `relevant` las ramas de primer nivel que citan al origen. Si la expresión no se deja descomponer, o todas
+ * sus ramas lo citan, queda vacía (la pregunta se muestra siempre), como antes.
+ */
+export function quitarRama(existente: string, origen: string): string {
+  const r = ramas(existente.trim());
+  if (!r) return "";
+  return unir(r.op, r.partes.filter((p) => !citaA(p, origen)));
+}
+
+/**
+ * Reemplaza por `nueva` las ramas de primer nivel que citan al origen (la primera toma su lugar; las demás se
+ * quitan). Si ninguna lo cita o la expresión no se deja descomponer, la nueva reemplaza todo.
+ */
+export function reemplazarRama(existente: string, origen: string, nueva: string): string {
+  const r = ramas(existente.trim());
+  const nuevaAst = parseExpression(nueva);
+  if (!r || !nuevaAst || !r.partes.some((p) => citaA(p, origen))) return nueva.trim();
+  const out: Expr[] = [];
+  let puesta = false;
+  for (const p of r.partes) {
+    if (!citaA(p, origen)) out.push(p);
+    else if (!puesta) {
+      out.push(nuevaAst);
+      puesta = true;
+    }
+  }
+  return unir(r.op, out);
+}

@@ -47,6 +47,7 @@ import { reglasInternas } from "./reglasInternas";
 import { GraphNodeCard } from "./GraphNodeCard";
 import { CanvasToolbar } from "./CanvasToolbar";
 import { ConnectionConditionPicker } from "./ConnectionConditionPicker";
+import { combinarCondicion, quitarRama, reemplazarRama } from "./condicionConexion";
 import { GraphEdgeArrow, GraphEdgeMarkers } from "./GraphEdgeArrow";
 import { DetalleNodo, compactTitle, nodeDisplayName } from "./DetalleNodo";
 import { desplazamientoParaMostrar, seccionesQueContienen } from "./encuadreNodo";
@@ -190,6 +191,8 @@ export function LogicCanvas({
     targetId: string;
     screenX: number;
     screenY: number;
+    /** Abierto desde "Editar condición": reemplaza la rama de ese origen (E2). */
+    editar?: boolean;
   } | null>(null);
   /** Id del edge que acaba de aparecer — para reproducir la animación
    *  de pulse una sola vez. Limpiamos a los 600ms. */
@@ -1133,7 +1136,8 @@ export function LogicCanvas({
                         : undefined
                     }
                     onAnchorMouseDown={
-                      !readOnly && onSetRelevant ? onAnchorMouseDown(id) : undefined
+                      // Una sección no tiene respuesta: arrastrar desde ella escribía `${grupo} != ''` (E4).
+                      !readOnly && onSetRelevant && laid.node.kind !== "section" ? onAnchorMouseDown(id) : undefined
                     }
                     onCardMouseDown={
                       // Solo las cards top-level (depth === 0) son
@@ -1506,41 +1510,19 @@ export function LogicCanvas({
               screenY={connectPicker.screenY}
               sourceCatalog={source.catalogContext}
               existingExpression={target.relevantExpression ?? undefined}
+              editar={connectPicker.editar}
               leer={humanize}
               area={() => svgRef.current?.getBoundingClientRect() ?? null}
               onCancel={() => setConnectPicker(null)}
               onConfirm={(expression, combiner) => {
-                // Si el target ya tiene `relevant`, el picker hizo
-                // step 2 y devolvió `combiner` ("and" o "or"). Si no,
-                // la nueva expresión se escribe directa.
-                //
-                // Detección de duplicado (idempotente): si la nueva
-                // ya está como rama exacta de la existente, no
-                // duplicar.
+                // Nueva conexión: si el destino ya tenía `relevant`, el picker preguntó cómo combinar (Y/O) y la rama
+                // no se repite si ya estaba. Editar: la condición reemplaza la rama de este origen (E2).
                 const existing = target.relevantExpression?.trim() ?? "";
-                const newExpr = expression.trim();
-                const norm = (s: string) => s.replace(/\s+/g, " ").trim();
-                let combined: string;
-                if (!existing || !combiner) {
-                  combined = newExpr;
-                } else {
-                  const existingNorm = norm(existing);
-                  const newNorm = norm(newExpr);
-                  const splitter =
-                    combiner === "and"
-                      ? /\s+\band\b\s+/
-                      : /\s+\bor\b\s+/;
-                  if (
-                    existingNorm === newNorm ||
-                    existingNorm
-                      .split(splitter)
-                      .some((part) => norm(part) === newNorm)
-                  ) {
-                    combined = existing;
-                  } else {
-                    combined = `${existing} ${combiner} ${newExpr}`;
-                  }
-                }
+                const combined = connectPicker.editar
+                  ? reemplazarRama(existing, source.name, expression)
+                  : combiner
+                    ? combinarCondicion(existing, expression, combiner)
+                    : expression.trim();
                 onSetRelevant(target.rowIndex, combined);
                 setFreshEdgeKey(`${source.id}->${target.id}`);
                 setConnectPicker(null);
@@ -2088,13 +2070,17 @@ export function LogicCanvas({
                 // Filas de destino REALES cuya visibilidad se borra (las
                 // preguntas que llevan el `relevant`), no las resueltas a
                 // la sección colapsada.
-                const deleteRows = Array.from(
-                  new Set(
-                    bundleEdges
-                      .map((e) => graph.byId.get(e.edge.target)?.rowIndex)
-                      .filter((r): r is number => typeof r === "number"),
-                  ),
-                );
+                // Eliminar quita SOLO las partes de la condición que citan al origen de esta flecha (E3): en una
+                // condición compuesta las demás ramas quedan.
+                const nuevaPorFila = new Map<number, string>();
+                for (const e of bundleEdges) {
+                  const tgt = graph.byId.get(e.edge.target);
+                  const src = graph.byId.get(e.edge.source);
+                  if (!tgt || typeof tgt.rowIndex !== "number" || !src) continue;
+                  const actual = nuevaPorFila.get(tgt.rowIndex) ?? tgt.relevantExpression ?? "";
+                  nuevaPorFila.set(tgt.rowIndex, quitarRama(actual, src.name));
+                }
+                const deleteRows = [...nuevaPorFila.keys()];
                 const doDelete = () => {
                   // Cierra el panel y desvanece el bundle; el borrado real
                   // ocurre tras la animación para que no desaparezca en seco.
@@ -2102,7 +2088,7 @@ export function LogicCanvas({
                   setSelectedEdgeIdx(null);
                   setDeletingUnitKey(clickedEdge.unitKey);
                   window.setTimeout(() => {
-                    deleteRows.forEach((row) => onSetRelevant(row, ""));
+                    nuevaPorFila.forEach((expr, row) => onSetRelevant(row, expr));
                     setDeletingUnitKey(null);
                   }, 220);
                 };
@@ -2115,7 +2101,10 @@ export function LogicCanvas({
                           {deleteRows.length}{" "}
                           {deleteRows.length === 1 ? "destino" : "destinos"}
                         </strong>
-                        . El elemento pasará a mostrarse siempre.
+                        .{" "}
+                        {[...nuevaPorFila.values()].every((e) => !e)
+                          ? "El elemento pasará a mostrarse siempre."
+                          : "Las demás condiciones del destino se mantienen."}
                       </span>
                       <div className="pulso-graph-edge-panel-confirm-actions">
                         <button
@@ -2160,6 +2149,7 @@ export function LogicCanvas({
                           targetId: clickedTgt.id,
                           screenX: (rect?.left ?? 0) + (rect?.width ?? 600) / 2,
                           screenY: (rect?.top ?? 0) + 100,
+                          editar: true,
                         });
                         setSelectedEdgeIdx(null);
                       }}
