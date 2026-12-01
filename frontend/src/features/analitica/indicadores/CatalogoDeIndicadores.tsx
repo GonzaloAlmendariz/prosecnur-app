@@ -3,14 +3,17 @@
 // y una fila por indicador con su tipo, su valor, su lectura y cuántos lo usan.
 // Los componentes de un índice van sangrados bajo él. La fila elegida es la de
 // la ficha; las flechas recorren las filas (patrón de Carga › Variables).
+// El nombre de cada dimensión se edita en su fila; una dimensión sin
+// indicadores se puede quitar (decisión 18).
 
-import { useEffect, useRef, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 
 import { EstadoVacio } from "../../../components/EstadoVacio";
+import { PulsoButton } from "../../../components/PulsoButton";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { Skeleton } from "../../../components/Skeleton";
-import type { Indicador } from "../../../api/indicadores";
+import type { DimensionDeIndicadores, Indicador } from "../../../api/indicadores";
 import { Search } from "../../../vendor/lucide-react";
 import { LecturaDeCifra, ValorDeCifra } from "./CifraDelIndicador";
 import {
@@ -22,6 +25,40 @@ import {
 } from "./modeloDeIndicadores";
 import { SegmentadoDeIndicadores, type OpcionSegmentada } from "./SegmentadoDeIndicadores";
 import type { CifraLeida } from "./store";
+
+/** El nombre de una dimensión, editable en su fila: se guarda al salir o con Enter; Escape lo deja como estaba. */
+function NombreDeDimension({ dim, nivel, onRenombrar }: {
+  dim: DimensionDeIndicadores;
+  nivel: string;
+  onRenombrar: (id: string, nombre: string) => Promise<boolean>;
+}) {
+  const [texto, setTexto] = useState(dim.nombre);
+  useEffect(() => setTexto(dim.nombre), [dim.nombre]);
+  const confirmar = async () => {
+    if (texto.trim() === dim.nombre.trim()) return;
+    const ok = await onRenombrar(dim.id, texto);
+    if (!ok) setTexto(dim.nombre);
+  };
+  return (
+    <input
+      id={`ind-dimension-${dim.id}`}
+      className="ind-nombre-editable ind-nombre-editable--dimension"
+      aria-label={`Nombre de ${dim.nombre ? `la ${nivel.toLocaleLowerCase("es-PE")} ${dim.nombre}` : `la ${nivel.toLocaleLowerCase("es-PE")} sin nombre`}`}
+      placeholder="Sin nombre"
+      value={texto}
+      maxLength={120}
+      onChange={(e) => setTexto(e.target.value)}
+      onBlur={() => void confirmar()}
+      onKeyDown={(e) => {
+        if (e.key === "Enter") e.currentTarget.blur();
+        if (e.key === "Escape") {
+          setTexto(dim.nombre);
+          e.currentTarget.blur();
+        }
+      }}
+    />
+  );
+}
 
 const FILTROS: readonly OpcionSegmentada<FiltroDeCatalogo>[] = [
   { valor: "todos", rotulo: "Todos" },
@@ -40,6 +77,7 @@ export function CatalogoDeIndicadores({
   onBuscar,
   filtro,
   onFiltrar,
+  dimensiones,
 }: {
   grupos: readonly GrupoDelCatalogo[];
   /** Indicadores de la base, antes de buscar y filtrar. */
@@ -54,6 +92,14 @@ export function CatalogoDeIndicadores({
   onBuscar: (texto: string) => void;
   filtro: FiltroDeCatalogo;
   onFiltrar: (filtro: FiltroDeCatalogo) => void;
+  /** Edición de las dimensiones; sin ella los nombres son de lectura. */
+  dimensiones?: {
+    nivel: string;
+    onAgregar: () => void;
+    onRenombrar: (id: string, nombre: string) => Promise<boolean>;
+    sePuedeQuitar: (id: string) => boolean;
+    onQuitar: (id: string) => void;
+  };
 }) {
   const raiz = useRef<HTMLDivElement>(null);
   const visibles = grupos.reduce((n, g) => n + g.filas.length, 0);
@@ -139,7 +185,7 @@ export function CatalogoDeIndicadores({
       titulo="Catálogo"
       conteo={visibles === total ? total : `${formatoNumero(visibles, 0)} de ${formatoNumero(total, 0)}`}
       etiquetaCuerpo="Catálogo de indicadores"
-      acciones={total > 0 ? (
+      acciones={total > 0 || dimensiones ? (
         <div className="ind-catalogo-herramientas">
           <label className="ind-buscar">
             <Search size={14} aria-hidden="true" />
@@ -147,13 +193,18 @@ export function CatalogoDeIndicadores({
             <PulsoInput size="sm" type="search" value={busqueda} onChange={(e) => onBuscar(e.target.value)} placeholder="Buscar indicador" />
           </label>
           <SegmentadoDeIndicadores etiqueta="Filtro del catálogo" valor={filtro} opciones={FILTROS} onCambio={onFiltrar} />
+          {dimensiones ? (
+            <PulsoButton variant="secondary" size="sm" onClick={dimensiones.onAgregar}>
+              Agregar {dimensiones.nivel.toLocaleLowerCase("es-PE")}
+            </PulsoButton>
+          ) : null}
         </div>
       ) : undefined}
     >
-      {total === 0 ? (
+      {total === 0 && !grupos.length ? (
         // C5 categoría 1: la base no tiene indicadores ni dimensiones que migrar.
         <EstadoVacio tamano="normal" icono={<Search size={18} />} titulo="La base no tiene indicadores" />
-      ) : visibles === 0 ? (
+      ) : visibles === 0 && total > 0 ? (
         <EstadoVacio tamano="normal" icono={<Search size={18} />} titulo="Ningún indicador coincide con la búsqueda o el filtro" />
       ) : (
         <div ref={raiz} className="ind-tabla" role="table" aria-label="Indicadores de la base">
@@ -171,7 +222,7 @@ export function CatalogoDeIndicadores({
               key={g.clave}
               className="ind-grupo"
               role="rowgroup"
-              aria-label={g.dimension ? g.dimension.nombre : "Sin dimensión"}
+              aria-label={g.dimension ? g.dimension.nombre || "Sin nombre" : "Sin dimensión"}
               // C1: las filas de una dimensión son una colección; su alto lo da el texto, no se iguala.
               data-qa-geometry-group={`analitica/indicadores-filas-${g.clave}`}
               data-qa-geometry-contract="intrinsic"
@@ -179,9 +230,24 @@ export function CatalogoDeIndicadores({
               <div className="ind-grupo-titulo" role="row">
                 <span role="rowheader" className="ind-grupo-rotulo">
                   {g.dimension ? <span className="ind-chip-nivel">{nivelDe(g.dimension)}</span> : null}
-                  <span className="ind-grupo-nombre">{g.dimension ? g.dimension.nombre : "Sin dimensión"}</span>
+                  {g.dimension && dimensiones ? (
+                    <NombreDeDimension dim={g.dimension} nivel={nivelDe(g.dimension)} onRenombrar={dimensiones.onRenombrar} />
+                  ) : (
+                    <span className="ind-grupo-nombre">{g.dimension ? g.dimension.nombre || "Sin nombre" : "Sin dimensión"}</span>
+                  )}
                 </span>
-                <span role="cell" className="ind-fila-usos">{formatoNumero(g.filas.length, 0)}</span>
+                <span role="cell" className="ind-fila-usos">
+                  {g.dimension && dimensiones && dimensiones.sePuedeQuitar(g.dimension.id) ? (
+                    <PulsoButton
+                      variant="secondary"
+                      size="sm"
+                      aria-label={`Quitar ${g.dimension.nombre ? `la ${nivelDe(g.dimension).toLocaleLowerCase("es-PE")} ${g.dimension.nombre}` : `la ${nivelDe(g.dimension).toLocaleLowerCase("es-PE")} sin nombre`}`}
+                      onClick={() => g.dimension && dimensiones.onQuitar(g.dimension.id)}
+                    >
+                      Quitar
+                    </PulsoButton>
+                  ) : formatoNumero(g.filas.length, 0)}
+                </span>
               </div>
               {g.filas.length ? g.filas.map((f) => fila(f.indicador, f.profundidad)) : (
                 <div className="ind-fila ind-fila--nota" role="row">

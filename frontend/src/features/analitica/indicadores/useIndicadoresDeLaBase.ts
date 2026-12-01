@@ -32,6 +32,27 @@ async function enTandas<T>(items: readonly T[], tarea: (item: T) => Promise<void
 }
 
 /**
+ * Vuelve a pedir la cifra y los usos de los indicadores, sin descartar el
+ * documento: tras guardar, un índice cambia si cambia un componente.
+ */
+export async function refrescarCifras(base: string, ids: readonly string[], signal?: AbortSignal): Promise<void> {
+  const control = signal ?? new AbortController().signal;
+  for (const id of ids) useIndicadoresStore.getState().cifraLeida(base, id, { fase: "cargando" });
+  await enTandas(ids, async (id) => {
+    const [cifra, usos] = await Promise.allSettled([
+      apiIndicadoresResumen({ base, indicador: id }, { signal: control }),
+      apiIndicadoresUsos(base, id, { signal: control }),
+    ]);
+    if (control.aborted) return;
+    const s = useIndicadoresStore.getState();
+    s.cifraLeida(base, id, cifra.status === "fulfilled"
+      ? { fase: "lista", resumen: cifra.value }
+      : { fase: "error", mensaje: mensajeDe(cifra.reason) });
+    s.usosLeidos(base, id, usos.status === "fulfilled" ? usos.value : null);
+  }, control);
+}
+
+/**
  * Lee el documento de indicadores de la base y, después, la cifra y los usos de
  * cada indicador. El primer GET de un proyecto sin indicadores migra
  * Dimensiones en el backend. Devuelve `releer` para un reintento.
@@ -56,20 +77,7 @@ export function useIndicadoresDeLaBase(base: string | null): { releer: () => voi
       }
       if (signal.aborted) return;
       useIndicadoresStore.getState().leido(base, doc);
-      const ids = doc.indicadores.map((i) => i.id);
-      for (const id of ids) useIndicadoresStore.getState().cifraLeida(base, id, { fase: "cargando" });
-      await enTandas(ids, async (id) => {
-        const [cifra, usos] = await Promise.allSettled([
-          apiIndicadoresResumen({ base, indicador: id }, { signal }),
-          apiIndicadoresUsos(base, id, { signal }),
-        ]);
-        if (signal.aborted) return;
-        const s = useIndicadoresStore.getState();
-        s.cifraLeida(base, id, cifra.status === "fulfilled"
-          ? { fase: "lista", resumen: cifra.value }
-          : { fase: "error", mensaje: mensajeDe(cifra.reason) });
-        s.usosLeidos(base, id, usos.status === "fulfilled" ? usos.value : null);
-      }, signal);
+      await refrescarCifras(base, doc.indicadores.map((i) => i.id), signal);
     })();
     return () => control.abort();
   }, [base, vuelta]);

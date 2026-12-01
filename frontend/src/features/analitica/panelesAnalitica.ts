@@ -72,11 +72,34 @@ export const PANEL_FICHA_INDICADOR: PanelDeclarado = {
   clase: "inspector",
 };
 
+/**
+ * Analítica › Indicadores: la galería de los nueve tipos con que empieza un
+ * indicador nuevo (ADR 0153 §2). `?panel=nuevo-indicador`.
+ */
+export const PANEL_NUEVO_INDICADOR: PanelDeclarado = {
+  id: "nuevo-indicador",
+  label: "Nuevo indicador",
+  clase: "dialogo",
+};
+
+/**
+ * Analítica › Indicadores: el constructor de un indicador, en tres partes
+ * (valor por caso, resumen del grupo, presentación y lectura) con su resultado.
+ * `?panel=constructor-indicador&foco=<id del indicador>`.
+ */
+export const PANEL_CONSTRUCTOR_INDICADOR: PanelDeclarado = {
+  id: "constructor-indicador",
+  label: "Constructor del indicador",
+  clase: "inspector",
+};
+
 export const PANELES_ANALITICA = [
   PANEL_VARIABLES_EXCLUIDAS,
   PANEL_UNIVERSO,
   PANEL_IMPORTAR_DIMENSIONES,
   PANEL_FICHA_INDICADOR,
+  PANEL_NUEVO_INDICADOR,
+  PANEL_CONSTRUCTOR_INDICADOR,
   PANEL_COMPARATIVO_CRUCES,
   PANEL_COMPARATIVO_NOTAS,
   PANEL_COMPARATIVO_RESUMEN,

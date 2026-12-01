@@ -239,6 +239,38 @@ function etiquetaDe(etiquetas: EtiquetasDeBase, variable: string): string {
   return (etiquetas[variable]?.etiqueta || variable).replace(/[\s.]+$/, "");
 }
 
+/** El nombre de una columna: el del indicador que la tiene de valor por caso o la etiqueta de la pregunta. */
+function nombreDeColumna(columna: string, porId: ReadonlyMap<string, Indicador>, etiquetas: EtiquetasDeBase): string {
+  for (const i of porId.values()) if (i.caso && i.columna === columna) return i.nombre;
+  return etiquetaDe(etiquetas, columna);
+}
+
+/** Lo que cumple una condición: sus respuestas o su rango. */
+function condicionEnTexto(
+  c: { variable: string; codigos: readonly string[]; min: number | null; max: number | null },
+  porId: ReadonlyMap<string, Indicador>,
+  etiquetas: EtiquetasDeBase,
+): string {
+  const nombre = nombreDeColumna(c.variable, porId, etiquetas);
+  if (c.codigos.length) return `${nombre}: ${codigosConEtiqueta(etiquetas, c.variable, c.codigos)}`;
+  const lo = c.min === null ? null : formatoNumero(c.min, Number.isInteger(c.min) ? 0 : 1);
+  const hi = c.max === null ? null : formatoNumero(c.max, Number.isInteger(c.max) ? 0 : 1);
+  if (lo !== null && hi !== null) return `${nombre}: de ${lo} a ${hi}`;
+  if (lo !== null) return `${nombre}: ${lo} o más`;
+  return `${nombre}: hasta ${hi ?? ""}`;
+}
+
+/** Los tramos de una clasificación con sus límites: "Bajo (menos de 10), Medio (de 10 a menos de 20) y Alto (20 o más)". */
+function tramosEnTexto(tramos: readonly { etiqueta: string; desde: number; hasta: number }[]): string {
+  const n = (v: number) => formatoNumero(v, Number.isInteger(v) ? 0 : 1);
+  return lista(tramos.map((t, k) => {
+    const nombre = t.etiqueta || `Tramo ${k + 1}`;
+    if (k === 0) return `${nombre} (menos de ${n(t.hasta)})`;
+    if (k === tramos.length - 1) return `${nombre} (${n(t.desde)} o más)`;
+    return `${nombre} (de ${n(t.desde)} a menos de ${n(t.hasta)})`;
+  }));
+}
+
 function codigosConEtiqueta(etiquetas: EtiquetasDeBase, variable: string, codigos: readonly string[]): string {
   const ops = etiquetas[variable]?.opciones ?? {};
   return lista(codigos.map((c) => ops[c] || c));
@@ -296,7 +328,7 @@ export function definicionDe(ind: Indicador, porId: ReadonlyMap<string, Indicado
       const conds = caso?.condiciones ?? [];
       if (conds.length) {
         const cuales = conds.length === 1 ? "la condición" : caso?.modo === "todas" ? "todas las condiciones" : caso?.modo === "ninguna" ? "ninguna de las condiciones" : "al menos una de las condiciones";
-        const textos = conds.map((c) => `${etiquetaDe(etiquetas, c.variable)}: ${codigosConEtiqueta(etiquetas, c.variable, c.codigos)}`).join("; ");
+        const textos = conds.map((c) => condicionEnTexto(c, porId, etiquetas)).join("; ");
         return `Porcentaje de casos que cumple ${cuales} (${textos}). Base: todos los casos, ${base}.`;
       }
       const codigos = ind.codigos.length ? ind.codigos : ["1"];
@@ -320,6 +352,9 @@ export function definicionDe(ind: Indicador, porId: ReadonlyMap<string, Indicado
         ? `Promedio, por caso, de ${etiquetaDe(etiquetas, ind.numerador)} sobre ${etiquetaDe(etiquetas, ind.denominador)}.`
         : `Total de ${etiquetaDe(etiquetas, ind.numerador)} sobre total de ${etiquetaDe(etiquetas, ind.denominador)}.`;
     case "clasificacion": {
+      if (caso?.tramos.length) {
+        return `Nivel de cada caso según "${nombreDeColumna(caso.fuente, porId, etiquetas)}": ${tramosEnTexto(caso.tramos)}. Se reporta el porcentaje en cada nivel.`;
+      }
       const niveles = ind.niveles.map((n) => n.etiqueta || n.codigo);
       return `Nivel de cada caso según "${etiquetaDe(etiquetas, ind.columna)}"${niveles.length ? `: ${lista(niveles)}` : ""}. Se reporta el porcentaje en cada nivel.`;
     }

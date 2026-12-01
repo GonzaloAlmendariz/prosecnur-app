@@ -1,16 +1,17 @@
-// Analítica › Indicadores (ADR 0153 §8, etapa F2.1): ocupa el lugar de
-// Dimensiones en el riel. La cabecera lleva las vistas Catálogo, Matriz y
-// Análisis; en esta etapa solo el Catálogo está construido y las otras dos
-// dicen que aún no están (C3: su vacío vive en su propio contenedor). El
-// asistente de Dimensiones sigue a mano con "Asistente anterior" hasta que el
-// creador lo reemplace (F2.2).
+// Analítica › Indicadores (ADR 0153 §8, etapas F2.1 y F2.2): ocupa el lugar
+// de Dimensiones en el riel. La cabecera lleva las vistas Catálogo, Matriz y
+// Análisis; solo el Catálogo está construido y las otras dos dicen que aún no
+// están (C3: su vacío vive en su propio contenedor). El asistente de
+// Dimensiones sigue a mano con "Asistente anterior" hasta su retiro (F2.4).
 //
-// El indicador elegido vive en la dirección: `?panel=ficha-indicador&foco=<id>`.
+// Todo lo abierto vive en la dirección: la ficha (`?panel=ficha-indicador`),
+// la galería de tipos (`?panel=nuevo-indicador`) y el constructor
+// (`?panel=constructor-indicador`), con el indicador en `foco`.
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
-import type { Indicador } from "../../../api/indicadores";
+import type { Indicador, TipoIndicador } from "../../../api/indicadores";
 import { Alert } from "../../../components/Alert";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { EstadoVacio } from "../../../components/EstadoVacio";
@@ -19,30 +20,52 @@ import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import type { EstadoDePestana } from "../../../components/procesamiento/CabeceraDePestana";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { ErrorBlock } from "../../../components/States";
+import { toast } from "../../../components/toasterStore";
 import { conNivel } from "../../../lib/navegacion/direccion";
 import { searchConPanel, searchSinPanel, usePanelDireccionable } from "../../../lib/navegacion/paneles";
 import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { useSession } from "../../../lib/SessionContext";
 import { ArrowLeft, Gauge, ScatterChart, Table } from "../../../vendor/lucide-react";
 import { DimensionesPane } from "../panes/DimensionesPane";
-import { PANEL_FICHA_INDICADOR } from "../panelesAnalitica";
+import { PANEL_CONSTRUCTOR_INDICADOR, PANEL_FICHA_INDICADOR, PANEL_NUEVO_INDICADOR } from "../panelesAnalitica";
 import { useAnaliticaStore } from "../store";
+import {
+  borradorDesdeIndicador,
+  borradorDuplicado,
+  borradorNuevo,
+  faltaEnBorrador,
+  type AtajoDelBorrador,
+} from "./borrador";
+import {
+  agregarDimension,
+  bloqueosParaBorrar,
+  contenidoSinDimension,
+  contenidoSinIndicador,
+  renombrarDimension,
+  sePuedeQuitar,
+} from "./borradorAlDocumento";
 import { CabeceraDeIndicadores, cifrasDeIndicadores } from "./CabeceraDeIndicadores";
 import { CatalogoDeIndicadores } from "./CatalogoDeIndicadores";
+import { ConstructorDeIndicador } from "./ConstructorDeIndicador";
 import { FichaDeIndicador } from "./FichaDeIndicador";
+import { GaleriaDeIndicadores } from "./GaleriaDeIndicadores";
 import {
   avisosDe,
   columnasDelIndicador,
   corteInicial,
   filtrarGrupos,
   gruposDelCatalogo,
+  nivelDelEstudio,
   usosQueCuentan,
   type VistaDeIndicadores,
 } from "./modeloDeIndicadores";
 import { useIndicadoresStore, type CifraLeida } from "./store";
+import { dependientesDe } from "./preguntasDeLaBase";
+import { escribirDesdeElCatalogo, useGuardadoDelBorrador } from "./useEscrituraDeIndicadores";
 import { useEtiquetasDeLaBase } from "./useEtiquetasDeLaBase";
-import { useIndicadoresDeLaBase } from "./useIndicadoresDeLaBase";
+import { refrescarCifras, useIndicadoresDeLaBase } from "./useIndicadoresDeLaBase";
 import "./indicadores.css";
+import "./constructor.css";
 
 const VISTAS_PENDIENTES: Readonly<Record<Exclude<VistaDeIndicadores, "catalogo">, { panel: string; titulo: string; descripcion: string; icono: typeof Table }>> = {
   matriz: {
@@ -67,7 +90,8 @@ export function PestanaIndicadores() {
   const { state } = useSession();
   const base = typeof state?.active_base === "string" && state.active_base.trim() ? state.active_base : null;
   const { releer } = useIndicadoresDeLaBase(base);
-  const { etiquetas, cortes } = useEtiquetasDeLaBase(base);
+  const { etiquetas, cortes, preguntas } = useEtiquetasDeLaBase(base);
+  const { guardarYa } = useGuardadoDelBorrador(base, preguntas);
   const crucesDelEstudio = useAnaliticaStore((s) => s.config.cruces.cruces_vars);
 
   const lectura = useIndicadoresStore((s) => s.lectura);
@@ -83,10 +107,21 @@ export function PestanaIndicadores() {
   const setFiltro = useIndicadoresStore((s) => s.setFiltro);
   const cortesElegidos = useIndicadoresStore((s) => s.corte);
   const setCorte = useIndicadoresStore((s) => s.setCorte);
+  const borrador = useIndicadoresStore((s) => s.borrador);
+  const guardado = useIndicadoresStore((s) => s.guardado);
+  const abrirBorrador = useIndicadoresStore((s) => s.abrirBorrador);
+  const reintentarGuardado = useIndicadoresStore((s) => s.reintentarGuardado);
+  const dimensionNueva = useIndicadoresStore((s) => s.dimensionNueva);
+  const setDimensionNueva = useIndicadoresStore((s) => s.setDimensionNueva);
+  const borrando = useIndicadoresStore((s) => s.borrando);
+  const setBorrando = useIndicadoresStore((s) => s.setBorrando);
+  const [escribiendo, setEscribiendo] = useState(false);
+  const [enfocar, setEnfocar] = useState<string | null>(null);
 
   const location = useLocation();
   const navigate = useNavigate();
   const panel = usePanelDireccionable(PANEL_FICHA_INDICADOR);
+  const constructor = usePanelDireccionable(PANEL_CONSTRUCTOR_INDICADOR);
   const foco = useDireccion()?.foco ?? null;
 
   const doc = lectura.fase === "lista" ? lectura.doc : null;
@@ -134,6 +169,104 @@ export function PestanaIndicadores() {
     navigate({ pathname: location.pathname, search: conNivel(searchSinPanel(location.search, PANEL_FICHA_INDICADOR), "foco", null) }, { replace: true });
   };
 
+  const irAlConstructor = (id: string) => {
+    navigate({ pathname: location.pathname, search: searchConPanel(conNivel(location.search, "foco", id), PANEL_CONSTRUCTOR_INDICADOR) }, { replace: true });
+  };
+  const abrirGaleria = () => {
+    if (!dims.some((d) => d.id === dimensionNueva)) setDimensionNueva(elegido?.dimension ?? dims[0]?.id ?? null);
+    navigate({ pathname: location.pathname, search: searchConPanel(location.search, PANEL_NUEVO_INDICADOR) }, { replace: true });
+  };
+  const crear = (tipo: TipoIndicador, atajo: AtajoDelBorrador | null) => {
+    const b = borradorNuevo(tipo, dimensionNueva, inds, atajo);
+    abrirBorrador(b);
+    irAlConstructor(b.id);
+  };
+  const duplicar = (ind: Indicador) => {
+    const b = borradorDuplicado(ind, inds);
+    abrirBorrador(b);
+    irAlConstructor(b.id);
+    toast.info("Indicador duplicado.");
+  };
+
+  // El constructor abre el borrador del indicador que dice la dirección.
+  const enConstructor = constructor.abierto && foco !== null;
+  useEffect(() => {
+    if (!enConstructor || !doc || !foco) return;
+    if (useIndicadoresStore.getState().borrador?.id === foco) return;
+    const ind = doc.indicadores.find((i) => i.id === foco);
+    if (ind) abrirBorrador(borradorDesdeIndicador(ind));
+  }, [enConstructor, foco, doc, abrirBorrador]);
+
+  const volverDelConstructor = async () => {
+    const b = useIndicadoresStore.getState().borrador;
+    const guardo = await guardarYa();
+    const st = useIndicadoresStore.getState();
+    if (b && !guardo) {
+      const falta = st.guardado.fase === "incompleto" ? st.guardado.falta : null;
+      if (!b.nuevo && falta) toast.aviso(`El indicador quedó como estaba. ${falta}`);
+      else if (!b.nuevo && st.guardado.fase !== "guardado") toast.aviso("El borrador no se guardó.");
+    }
+    const guardadoDeVerdad = b && !st.borrador?.nuevo && st.lectura.fase === "lista" && st.lectura.doc.indicadores.some((i) => i.id === b.id);
+    abrirBorrador(null);
+    const sinConstructor = searchSinPanel(location.search, PANEL_CONSTRUCTOR_INDICADOR);
+    navigate({
+      pathname: location.pathname,
+      search: guardadoDeVerdad && b ? searchConPanel(conNivel(sinConstructor, "foco", b.id), PANEL_FICHA_INDICADOR) : conNivel(sinConstructor, "foco", null),
+    }, { replace: true });
+    if (base && st.lectura.fase === "lista") void refrescarCifras(base, st.lectura.doc.indicadores.map((i) => i.id));
+  };
+
+  const borrar = async (id: string) => {
+    if (!base) return;
+    setEscribiendo(true);
+    const r = await escribirDesdeElCatalogo(base, (d) => contenidoSinIndicador(d, id));
+    setEscribiendo(false);
+    if (!r) return;
+    setBorrando(null);
+    cerrar();
+    toast.info("Indicador borrado.");
+  };
+
+  const nivel = nivelDelEstudio(dims);
+  const edicionDeDimensiones = base && doc ? {
+    nivel,
+    onAgregar: () => {
+      const r = agregarDimension(doc);
+      if (r.ya) {
+        toast.aviso(`Ya hay una ${nivel.toLocaleLowerCase("es-PE")} sin nombre en la tabla: falta su nombre antes de agregar otra.`);
+        setEnfocar(r.id);
+        return;
+      }
+      void escribirDesdeElCatalogo(base, () => r.contenido).then((d) => {
+        if (d) setEnfocar(r.id);
+      });
+    },
+    onRenombrar: async (id: string, nombre: string) => {
+      const vigente = useIndicadoresStore.getState().lectura;
+      if (vigente.fase !== "lista") return false;
+      const r = renombrarDimension(vigente.doc, id, nombre);
+      if (!r.ok) {
+        if (r.motivo === "repetido") toast.aviso(`Ya existe "${r.nombre}"; el nombre no se cambió.`);
+        return r.motivo === "igual";
+      }
+      return (await escribirDesdeElCatalogo(base, () => r.contenido)) !== null;
+    },
+    sePuedeQuitar: (id: string) => sePuedeQuitar(doc, id),
+    onQuitar: (id: string) => {
+      void escribirDesdeElCatalogo(base, (d) => contenidoSinDimension(d, id));
+    },
+  } : undefined;
+
+  useEffect(() => {
+    if (!enfocar) return;
+    const campo = document.getElementById(`ind-dimension-${enfocar}`);
+    if (!(campo instanceof HTMLInputElement)) return;
+    campo.scrollIntoView?.({ block: "center" });
+    campo.focus();
+    campo.select();
+    setEnfocar(null);
+  }, [enfocar, doc]);
+
   const cifrasPendientes = inds.some((i) => !cifras[i.id] || cifras[i.id].fase === "cargando" || usosLeidos[i.id] === undefined);
   const estado: EstadoDePestana | null = lectura.fase === "error"
     ? { tono: "bloqueado", texto: "Sin leer" }
@@ -150,8 +283,13 @@ export function PestanaIndicadores() {
       vista={vista}
       onVista={setVista}
       onAsistente={() => setAsistente(true)}
+      onNuevo={doc ? abrirGaleria : undefined}
     />
   );
+
+  const galeria = doc ? (
+    <GaleriaDeIndicadores dims={dims} dimension={dimensionNueva} nivel={nivel} onDimension={setDimensionNueva} onCrear={crear} />
+  ) : null;
 
   if (asistente) {
     return (
@@ -196,6 +334,38 @@ export function PestanaIndicadores() {
     </Alert>
   ) : undefined;
 
+  if (enConstructor && borrador && borrador.id === foco && doc) {
+    const guardadoInd = porId.get(borrador.id) ?? null;
+    const corteDelConstructor = cortesElegidos[base] && cortes.some((c) => c.variable === cortesElegidos[base])
+      ? cortesElegidos[base]
+      : guardadoInd ? corteInicial(cortes, crucesDelEstudio.map((c) => c.name), columnasDelIndicador(guardadoInd)) : null;
+    return (
+      <ConstructorDeIndicador
+        base={base}
+        borrador={borrador}
+        guardado={guardado}
+        doc={inds}
+        dims={dims}
+        preguntas={preguntas}
+        etiquetas={etiquetas}
+        cortes={cortes}
+        corte={corteDelConstructor}
+        onCorte={(v) => setCorte(base, v)}
+        leida={cifras[borrador.id]}
+        revision={doc.revision}
+        onVolver={() => void volverDelConstructor()}
+        onDuplicar={() => {
+          void guardarYa().then(() => {
+            const actual = useIndicadoresStore.getState().lectura;
+            const ind = actual.fase === "lista" ? actual.doc.indicadores.find((i) => i.id === borrador.id) : null;
+            if (ind) duplicar(ind);
+          });
+        }}
+        onGuardarBorrador={reintentarGuardado}
+      />
+    );
+  }
+
   if (vista !== "catalogo") {
     const p = VISTAS_PENDIENTES[vista];
     const Icono = p.icono;
@@ -212,13 +382,14 @@ export function PestanaIndicadores() {
             </div>
           </div>
         </div>
+        {galeria}
       </div>
     );
   }
 
-  const guardado = cortesElegidos[base];
-  const corte = guardado && cortes.some((c) => c.variable === guardado)
-    ? guardado
+  const corteGuardado = cortesElegidos[base];
+  const corte = corteGuardado && cortes.some((c) => c.variable === corteGuardado)
+    ? corteGuardado
     : elegido
       ? corteInicial(cortes, crucesDelEstudio.map((c) => c.name), columnasDelIndicador(elegido))
       : null;
@@ -237,6 +408,7 @@ export function PestanaIndicadores() {
           onBuscar={setBusqueda}
           filtro={filtro}
           onFiltrar={setFiltro}
+          dimensiones={edicionDeDimensiones}
         />
         <div
           className="pulso-mesa-pestana-pila ind-ficha-columna"
@@ -249,7 +421,7 @@ export function PestanaIndicadores() {
               key={elegido.id}
               base={base}
               ind={elegido}
-              dimension={dims.find((d) => d.id === elegido.dimension)?.nombre ?? null}
+              dimension={dims.find((d) => d.id === elegido.dimension)?.nombre || null}
               porId={porId}
               leida={cifras[elegido.id]}
               usos={usos.get(elegido.id) ?? null}
@@ -259,6 +431,16 @@ export function PestanaIndicadores() {
               corte={corte}
               onCorte={(v) => setCorte(base, v)}
               onCerrar={cerrar}
+              acciones={{
+                onEditar: () => irAlConstructor(elegido.id),
+                onDuplicar: () => duplicar(elegido),
+                bloqueos: doc ? bloqueosParaBorrar(elegido, doc, usosLeidos[elegido.id] ?? null, dependientesDe(elegido.id, inds)) : [],
+                confirmando: borrando === elegido.id,
+                ocupado: escribiendo,
+                onPedirBorrar: () => setBorrando(elegido.id),
+                onBorrar: () => void borrar(elegido.id),
+                onCancelarBorrar: () => setBorrando(null),
+              }}
             />
           ) : (
             <PanelDeMesa zona="indicadores-ficha" titulo="Ficha">
@@ -267,6 +449,7 @@ export function PestanaIndicadores() {
           )}
         </div>
       </MesaDePestana>
+      {galeria}
     </div>
   );
 }

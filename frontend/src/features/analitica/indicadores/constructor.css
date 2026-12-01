@@ -1,0 +1,468 @@
+/* Analítica › Indicadores, F2.2: la galería de tipos, el constructor y la
+   edición de dimensiones en el catálogo, con la forma del prototipo versión 7
+   (capturas 04 a 13). La mesa, los paneles y los controles son del kit; aquí
+   van la cabecera del constructor, las tres partes de la definición y las
+   filas de condiciones, tramos y componentes. Solo tokens --pulso-* y el
+   acento del módulo. */
+
+/* ---------- Cabecera del constructor (prototipo `.cab`) ---------- */
+
+.ind-constructor-barra {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-block-size: 68px;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+}
+
+.ind-glifo {
+  display: grid;
+  flex: none;
+  place-items: center;
+  min-inline-size: 40px;
+  block-size: 40px;
+  padding: 0 var(--pulso-space-2);
+  border-radius: var(--pulso-radius-card);
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  color: var(--module-accent, var(--pulso-primary));
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-heavy);
+  white-space: nowrap;
+}
+
+.ind-constructor-nombre {
+  display: flex;
+  flex: 1 1 260px;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+}
+
+.ind-constructor-nombre > small {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+}
+
+/* El nombre se edita en su sitio: sin caja hasta que se apunta o se enfoca. */
+.ind-nombre-editable {
+  inline-size: 100%;
+  max-inline-size: 560px;
+  min-width: 0;
+  margin-inline-start: -7px;
+  padding: 2px 6px;
+  border: 0;
+  border-radius: var(--pulso-radius);
+  box-shadow: inset 0 0 0 1px transparent;
+  background: transparent;
+  color: var(--pulso-text);
+  font: inherit;
+  font-size: var(--pulso-type-title-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.ind-nombre-editable:hover,
+.ind-nombre-editable:focus {
+  box-shadow: inset 0 0 0 1px var(--pulso-border-strong);
+  background: var(--pulso-surface);
+}
+
+.ind-nombre-editable:focus-visible {
+  outline: 2px solid var(--module-accent, var(--pulso-primary));
+  outline-offset: 0;
+}
+
+.ind-nombre-editable::placeholder {
+  color: var(--pulso-text-faint);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.ind-nombre-editable--dimension {
+  flex: 1 1 auto;
+  max-inline-size: none;
+  margin-inline-start: 0;
+  font-size: var(--pulso-type-body-size);
+}
+
+/* ---------- Las tres partes de la definición ---------- */
+
+/* La columna izquierda es el único dueño del desplazamiento: sus contenedores
+   miden lo que llevan y el último se queda con el alto libre (C3). */
+.ind-constructor-pila {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-5);
+  min-width: 0;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.ind-constructor-pila > .pulso-panel-de-mesa {
+  flex: none;
+  min-height: auto;
+}
+
+.ind-constructor-pila > .pulso-panel-de-mesa:last-child {
+  flex: 1 0 auto;
+}
+
+.ind-constructor-pila .pulso-panel-de-mesa-cuerpo {
+  overflow: visible;
+}
+
+.ind-parte-detalle {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+
+.ind-parte-cuerpo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+  padding: var(--pulso-space-4) var(--pulso-space-5) var(--pulso-space-5);
+}
+
+/* ---------- Campos y frases ---------- */
+
+.ind-campo {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+}
+
+/* Un segmentado mide sus opciones; no se estira al ancho del campo. */
+.ind-campo > .ind-segmentado {
+  align-self: flex-start;
+}
+
+.ind-campo-rotulo {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.ind-dos {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--pulso-space-3) var(--pulso-space-4);
+}
+
+.ind-columna {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.ind-campos.pulso-field-row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--pulso-space-3) var(--pulso-space-4);
+}
+
+.ind-frase {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.ind-cobertura {
+  font-weight: var(--pulso-weight-medium);
+}
+
+.ind-cobertura-selector {
+  inline-size: 72px;
+}
+
+.ind-regla {
+  margin: 0;
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+}
+
+.ind-fijo {
+  margin: 0;
+  font-size: var(--pulso-type-body-size);
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+}
+
+.ind-error {
+  margin: 0;
+  padding: var(--pulso-space-2) var(--pulso-space-3);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-warn-bg);
+  color: var(--pulso-warn-fg);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.ind-tenue-en-linea {
+  color: var(--pulso-text-faint);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.ind-formula .pulso-input,
+.ind-formula input,
+input.ind-formula {
+  font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+/* ---------- Filas: condiciones, sumandos, tramos ---------- */
+
+.ind-condiciones {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.ind-condicion {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+}
+
+.ind-condicion--sumando {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+
+.ind-condicion--tramo {
+  grid-template-columns: minmax(0, 1fr) 180px auto;
+}
+
+.ind-rango {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-caption-size);
+  white-space: nowrap;
+}
+
+.ind-rango .pulso-input {
+  inline-size: 76px;
+  text-align: end;
+}
+
+.ind-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1);
+  min-width: 0;
+}
+
+.ind-fila-acciones {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+/* ---------- Listas con switch: preguntas de un puntaje, componentes de un índice ---------- */
+
+.ind-lista-elegible {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ind-elegible {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+  padding: var(--pulso-space-1) 0;
+}
+
+.ind-elegible > :first-child {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.ind-elegible > :not(:first-child) {
+  flex: none;
+}
+
+.ind-elegible .pulso-switch-field,
+.ind-elegible .pulso-switch-field-copy {
+  min-width: 0;
+}
+
+.ind-elegible .pulso-switch-field-label {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.ind-valores-escala {
+  display: flex;
+  flex-direction: column;
+}
+
+.ind-valor-opcion {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: var(--pulso-space-3);
+  padding: 3px 0;
+  border-top: 1px solid var(--pulso-border);
+  font-size: var(--pulso-type-body-size);
+}
+
+.ind-valor-opcion:first-child {
+  border-top: 0;
+}
+
+.ind-valor-opcion > b {
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.ind-escala-usada {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+}
+
+.ind-escala-nombre {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+/* ---------- Galería de tipos (prototipo `.gal` y `.tarjeta`) ---------- */
+
+.ind-galeria {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+}
+
+.ind-galeria-dimension {
+  max-inline-size: 420px;
+}
+
+.ind-tipos {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-auto-rows: 1fr;
+  gap: var(--pulso-space-3);
+}
+
+/* La tarjeta es la del kit (TarjetaAccionable): borde, hover y foco son suyos; aquí, su disposición. */
+.ind-tipo {
+  display: grid;
+  grid-template-columns: 62px minmax(0, 1fr);
+  align-items: center;
+  gap: var(--pulso-space-3);
+  min-block-size: 76px;
+  padding: var(--pulso-space-3);
+  text-align: start;
+  white-space: normal;
+}
+
+.ind-tipo .ind-glifo {
+  block-size: 46px;
+}
+
+.ind-tipo-texto {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+/* El nombre es la acción de la tarjeta: texto llano, sin la caja de un botón. */
+.ind-tipo-texto > .ind-tipo-nombre,
+.ind-tipo-texto > .ind-tipo-nombre:hover {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 0;
+  box-shadow: none;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.35;
+  text-align: start;
+  white-space: normal;
+}
+
+.ind-tipo-texto > span {
+  white-space: normal;
+}
+
+.ind-tipo-texto > span {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.35;
+}
+
+.ind-atajos {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ind-tipo {
+    transition: none;
+  }
+}
+
+/* ---------- Angosto: la mesa ya apila; las filas también ---------- */
+
+@container mesa-pestana (max-width: 1100px) {
+  .ind-campos.pulso-field-row {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container mesa-pestana (max-width: 820px) {
+  .ind-dos,
+  .ind-campos.pulso-field-row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ind-condicion,
+  .ind-condicion--tramo {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+
+  .ind-condicion > :nth-child(2) {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+}
+
+@media (max-width: 1100px) {
+  .ind-boton-asistente .ind-rotulo-colapsable {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  .ind-tipos {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}

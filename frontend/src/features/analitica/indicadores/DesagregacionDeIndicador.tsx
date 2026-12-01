@@ -16,7 +16,7 @@ type Lectura =
   | { clave: string; fase: "error"; mensaje: string }
   | { clave: string; fase: "lista"; resumen: ResumenDeIndicador };
 
-export function DesagregacionDeIndicador({ base, ind, cortes, corte, onCorte, etiquetas }: {
+export function DesagregacionDeIndicador({ base, ind, cortes, corte, onCorte, etiquetas, vuelta = 0 }: {
   base: string;
   ind: Indicador;
   cortes: readonly CorteDisponible[];
@@ -24,9 +24,11 @@ export function DesagregacionDeIndicador({ base, ind, cortes, corte, onCorte, et
   corte: string | null;
   onCorte: (variable: string) => void;
   etiquetas: EtiquetasDeBase;
+  /** Cambia cuando el indicador se vuelve a guardar: la cifra por grupo se pide de nuevo. */
+  vuelta?: number;
 }) {
   const id = useId();
-  const clave = `${base}|${ind.id}|${corte ?? ""}`;
+  const clave = `${base}|${ind.id}|${corte ?? ""}|${vuelta}`;
   const [lectura, setLectura] = useState<Lectura | null>(null);
 
   useEffect(() => {

@@ -5,13 +5,18 @@
 //   POST /api/indicadores/resumen         {base, indicador, grupo?, cruce?}: la cifra por celda
 //   GET  /api/indicadores/usos?base=&id=  quién usa un indicador
 //
-// La etapa F2.1 solo lee: el PUT llega con el creador (F2.2).
+//   PUT  /api/indicadores                 {base, documento, expected_revision}: reemplaza el contenido
+//                                         de la base; 409 E_INDICADORES_REVISION con una revisión vieja
+//
+// Cada indicador y cada dimensión conserva lo que llegó (`crudo`): el PUT
+// reemplaza la base entera y un campo que el normalizador no lee (la cifra
+// anterior de la migración, su origen) tiene que volver tal cual.
 //
 // R serializa una lista de un elemento como escalar y un vector de largo uno sin
 // desempacar; los normalizadores aceptan las dos formas y nunca inventan una cifra:
 // lo que no llega como número queda en `null`. No se reexporta desde `client.ts`.
 
-import { apiFetch, handle, headers } from "./core";
+import { ApiError, apiFetch, handle, headers } from "./core";
 import { escalar, lista, numeroONulo, registro, texto } from "./normalizarR";
 
 export const TIPOS_INDICADOR = [
@@ -39,7 +44,10 @@ export type LecturaDeclarada =
 export type PreguntaDelCaso = { variable: string; invertir: boolean };
 /** Una parte del valor por caso que cita una columna, con su peso. */
 export type ParteDelCaso = { variable: string; peso: number };
-export type CondicionDelCaso = { variable: string; codigos: string[] };
+/** Una condición: por códigos o por un rango (`min`, `max`) sobre un número. */
+export type CondicionDelCaso = { variable: string; codigos: string[]; min: number | null; max: number | null };
+/** Un tramo de una clasificación por tramos: `desde` incluido, `hasta` excluido salvo en el último. */
+export type TramoDelCaso = { codigo: string; etiqueta: string; desde: number; hasta: number };
 
 /** El valor por caso: la calculada que lo materializa, si es del indicador. */
 export type CasoDelIndicador = {
@@ -51,6 +59,13 @@ export type CasoDelIndicador = {
   modo: string;
   rango: [number, number] | null;
   expresion: string;
+  /** Fuente de una clasificación por tramos. */
+  fuente: string;
+  tramos: TramoDelCaso[];
+  numerador: string;
+  denominador: string;
+  /** La calculada tal como llegó, para no perder lo que el normalizador no lee. */
+  crudo: Record<string, unknown>;
 };
 
 export type ComponenteDelIndicador = { indicador: string; peso: number };
@@ -84,6 +99,10 @@ export type Indicador = {
   cifraAnterior: CifraAnterior | null;
   /** La cobertura venía del cálculo anterior (una respuesta basta) y no del defecto nuevo. */
   coberturaHeredada: boolean;
+  /** Nombre corto para gráficos; vacío si no lo declara. */
+  nombreCorto: string;
+  /** El indicador tal como llegó, sin `caso`: el PUT lo devuelve con lo editado encima. */
+  crudo: Record<string, unknown>;
 };
 
 export type DimensionDeIndicadores = {
@@ -93,6 +112,7 @@ export type DimensionDeIndicadores = {
   sintesis: string | null;
   /** El nombre del nivel en este estudio ("Dimensión", "Conductor"); vacío si no lo declara. */
   nivel: string;
+  crudo: Record<string, unknown>;
 };
 
 export type MigracionDeIndicadores = {
@@ -106,6 +126,8 @@ export type DocumentoDeIndicadores = {
   revision: number;
   dimensiones: DimensionDeIndicadores[];
   indicadores: Indicador[];
+  /** Columnas anteriores que se leen como alias de un indicador (`idx_*`, `sub_*`); vuelven tal cual. */
+  alias: Record<string, unknown>;
   migracion: MigracionDeIndicadores | null;
 };
 
@@ -233,11 +255,26 @@ function normalizarCaso(value: unknown): CasoDelIndicador | null {
     componentes: partes(r.componentes),
     fuentes: partes(r.fuentes),
     condiciones: lista(r.condiciones)
-      .map((c) => ({ variable: texto(c.variable), codigos: textos(c.codigos) }))
+      .map((c) => ({
+        variable: texto(c.variable ?? c.indicador),
+        codigos: textos(c.codigos),
+        min: numeroONulo(c.min),
+        max: numeroONulo(c.max),
+      }))
       .filter((c) => c.variable !== ""),
     modo: texto(r.modo),
     rango: rango.length === 2 && lo != null && hi != null ? [lo, hi] : null,
     expresion: texto(r.expresion ?? r.formula),
+    fuente: texto(r.fuente ?? r.indicador),
+    tramos: lista(r.tramos).flatMap((t) => {
+      const desde = numeroONulo(t.desde);
+      const hasta = numeroONulo(t.hasta);
+      const codigo = texto(t.codigo);
+      return codigo && desde !== null && hasta !== null ? [{ codigo, etiqueta: texto(t.etiqueta), desde, hasta }] : [];
+    }),
+    numerador: texto(r.numerador),
+    denominador: texto(r.denominador),
+    crudo: r,
   };
 }
 
@@ -256,6 +293,7 @@ export function normalizarIndicador(value: unknown): Indicador | null {
   const razon = texto(r.razon);
   const especiales = texto(r.especiales);
   const migracion = registro(escalar(r.migracion));
+  const sinCaso = Object.fromEntries(Object.entries(r).filter(([k]) => k !== "caso"));
   return {
     id,
     nombre: texto(r.nombre) || id,
@@ -283,6 +321,8 @@ export function normalizarIndicador(value: unknown): Indicador | null {
     caso: normalizarCaso(r.caso),
     cifraAnterior: normalizarCifraAnterior(r.cifra_anterior),
     coberturaHeredada: texto(migracion.cobertura) === "una_respuesta",
+    nombreCorto: texto(r.nombre_corto),
+    crudo: sinCaso,
   };
 }
 
@@ -292,10 +332,12 @@ function normalizarDimension(value: unknown): DimensionDeIndicadores | null {
   if (!id) return null;
   return {
     id,
-    nombre: texto(r.nombre) || id,
+    // Una dimensión recién agregada no tiene nombre hasta que se lo ponen (decisión 18).
+    nombre: texto(r.nombre),
     padre: texto(r.padre) || null,
     sintesis: texto(r.sintesis) || null,
     nivel: texto(r.nivel),
+    crudo: r,
   };
 }
 
@@ -315,6 +357,7 @@ export function normalizarDocumentoDeIndicadores(raw: unknown): DocumentoDeIndic
     revision: numeroO(r.revision, 0),
     dimensiones: lista(doc.dimensiones).map(normalizarDimension).filter((d): d is DimensionDeIndicadores => d !== null),
     indicadores: lista(doc.indicadores).map(normalizarIndicador).filter((i): i is Indicador => i !== null),
+    alias: registro(escalar(doc.alias)),
     migracion: normalizarMigracion(r.migracion),
   };
 }
@@ -452,4 +495,39 @@ export async function apiIndicadoresUsos(base: string, id: string, opciones: { s
     { headers: headers(), signal: opciones.signal },
   );
   return normalizarUsosDeIndicador(await handle<unknown>(res));
+}
+
+/** El contenido de una base tal como lo pide el PUT: dimensiones, indicadores y alias. */
+export type ContenidoDeIndicadores = {
+  dimensiones: Record<string, unknown>[];
+  indicadores: Record<string, unknown>[];
+  alias: Record<string, unknown>;
+};
+
+export type PedidoDeGuardado = { base: string; contenido: ContenidoDeIndicadores; revision: number };
+
+/**
+ * `PUT /api/indicadores`: reemplaza el contenido de la base con la revisión
+ * que se tenía abierta. Devuelve el documento ya guardado, con la revisión
+ * nueva y la columna que el motor le dio a cada indicador.
+ */
+export async function apiIndicadoresGuardar(pedido: PedidoDeGuardado): Promise<DocumentoDeIndicadores> {
+  const res = await apiFetch("/api/indicadores", {
+    method: "PUT",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify({ base: pedido.base, documento: pedido.contenido, expected_revision: pedido.revision }),
+  });
+  return normalizarDocumentoDeIndicadores(await handle<unknown>(res));
+}
+
+/** ¿El PUT se rechazó porque otra escritura subió la revisión? */
+export function esRevisionVieja(e: unknown): boolean {
+  return e instanceof ApiError && e.code === "E_INDICADORES_REVISION";
+}
+
+/** El mensaje de un error de la API sin el código que `handle` le agrega al final. */
+export function mensajeDeError(e: unknown): string {
+  // `handle` separa el código con un punto medio (U+00B7); aquí se quita.
+  if (e instanceof ApiError) return e.message.replace(new RegExp(` \u00b7 ${e.code}$`), "");
+  return e instanceof Error ? e.message : String(e);
 }

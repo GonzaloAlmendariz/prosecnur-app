@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { apiAnaliticaDataReview, type DataReviewVariable } from "../../../api/analitica";
 import type { EtiquetasDeBase } from "./modeloDeIndicadores";
+import { preguntasDeVariables, type PreguntaDeLaBase } from "./preguntasDeLaBase";
 
 export type CorteDisponible = { variable: string; etiqueta: string };
 
@@ -9,10 +10,12 @@ export type EtiquetasLeidas = {
   etiquetas: EtiquetasDeBase;
   /** Preguntas de opción única con dos o más opciones: por ellas se abre la cifra. */
   cortes: CorteDisponible[];
+  /** Las preguntas que el constructor ofrece, con sus opciones en orden. */
+  preguntas: PreguntaDeLaBase[];
   leidas: boolean;
 };
 
-const VACIAS: EtiquetasLeidas = { etiquetas: {}, cortes: [], leidas: false };
+const VACIAS: EtiquetasLeidas = { etiquetas: {}, cortes: [], preguntas: [], leidas: false };
 
 export function etiquetasDeVariables(variables: readonly DataReviewVariable[]): Omit<EtiquetasLeidas, "leidas"> {
   const etiquetas: Record<string, { etiqueta: string; opciones: Record<string, string> }> = {};
@@ -24,7 +27,7 @@ export function etiquetasDeVariables(variables: readonly DataReviewVariable[]): 
     etiquetas[v.name] = { etiqueta, opciones };
     if (v.included && v.tipo_xlsform === "select_one" && (v.opciones ?? []).length >= 2) cortes.push({ variable: v.name, etiqueta });
   }
-  return { etiquetas, cortes };
+  return { etiquetas, cortes, preguntas: preguntasDeVariables(variables) };
 }
 
 /**

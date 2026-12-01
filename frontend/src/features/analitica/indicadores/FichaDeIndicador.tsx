@@ -1,7 +1,7 @@
 // La ficha de un indicador (prototipo, `ficha`, `datosBase` y `pesosHtml`): el
 // valor grande con su lectura, la definición redactada, los datos de la base,
 // el peso de cada pregunta en un índice, la desagregación por una pregunta y
-// quién lo usa. Es de lectura: el creador llega en F2.2.
+// quién lo usa. "Editar" abre el constructor (F2.2); al pie, Duplicar y Borrar.
 
 import { useId, type CSSProperties, type ReactNode } from "react";
 
@@ -10,6 +10,8 @@ import { BotonCerrar } from "../../../components/BotonCerrar";
 import { PanelDeMesa } from "../../../components/procesamiento/PanelDeMesa";
 import { Skeleton } from "../../../components/Skeleton";
 import { Alert } from "../../../components/Alert";
+import { PulsoButton } from "../../../components/PulsoButton";
+import { AccionesDeLaFicha } from "./BorrarIndicador";
 import { DistribucionDeNiveles, LecturaDeCifra, ValorDeCifra } from "./CifraDelIndicador";
 import { DesagregacionDeIndicador } from "./DesagregacionDeIndicador";
 import {
@@ -49,7 +51,7 @@ function casosDeLaBase(celda: CeldaDeIndicador): number | null {
   return celda.n + e.sinDato + e.cobertura + e.denominadorCero + e.pesoCero;
 }
 
-function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: ResumenDeIndicador }) {
+export function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: ResumenDeIndicador }) {
   const t = resumen.total;
   const total = casosDeLaBase(t);
   const lectura = ind.lectura;
@@ -103,7 +105,7 @@ function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: ResumenDeInd
   );
 }
 
-function PesosDeLasPreguntas({ ind, porId, etiquetas }: { ind: Indicador; porId: ReadonlyMap<string, Indicador>; etiquetas: EtiquetasDeBase }) {
+export function PesosDeLasPreguntas({ ind, porId, etiquetas }: { ind: Indicador; porId: ReadonlyMap<string, Indicador>; etiquetas: EtiquetasDeBase }) {
   const id = useId();
   const pesos = pesosDePreguntas(ind, porId, etiquetas);
   if (!pesos.length) return null;
@@ -146,6 +148,7 @@ export function FichaDeIndicador({
   corte,
   onCorte,
   onCerrar,
+  acciones,
 }: {
   base: string;
   ind: Indicador;
@@ -161,6 +164,17 @@ export function FichaDeIndicador({
   corte: string | null;
   onCorte: (variable: string) => void;
   onCerrar: () => void;
+  /** Editar, Duplicar y Borrar; sin ellas la ficha es solo de lectura. */
+  acciones?: {
+    onEditar: () => void;
+    onDuplicar: () => void;
+    bloqueos: readonly string[];
+    confirmando: boolean;
+    ocupado: boolean;
+    onPedirBorrar: () => void;
+    onBorrar: () => void;
+    onCancelarBorrar: () => void;
+  };
 }) {
   const id = useId();
   const resumen = leida?.fase === "lista" ? leida.resumen : null;
@@ -176,7 +190,12 @@ export function FichaDeIndicador({
           <span>{ind.nombre}</span>
         </span>
       )}
-      acciones={<BotonCerrar aria-label="Cerrar ficha del indicador" onClick={onCerrar} />}
+      acciones={(
+        <>
+          {acciones ? <PulsoButton variant="primary" size="sm" onClick={acciones.onEditar}>Editar</PulsoButton> : null}
+          <BotonCerrar aria-label="Cerrar ficha del indicador" onClick={onCerrar} />
+        </>
+      )}
     >
       {/* C1: las secciones de la ficha son independientes y miden lo suyo. */}
       <div className="ind-ficha" data-qa-geometry-group="analitica/indicadores-ficha" data-qa-geometry-contract="intrinsic">
@@ -242,6 +261,19 @@ export function FichaDeIndicador({
             <p className="ind-tenue">Todavía no se usa en láminas ni en el tablero.</p>
           )}
         </section>
+
+        {acciones ? (
+          <AccionesDeLaFicha
+            usos={usos}
+            bloqueos={acciones.bloqueos}
+            confirmando={acciones.confirmando}
+            ocupado={acciones.ocupado}
+            onDuplicar={acciones.onDuplicar}
+            onPedirBorrar={acciones.onPedirBorrar}
+            onBorrar={acciones.onBorrar}
+            onCancelar={acciones.onCancelarBorrar}
+          />
+        ) : null}
       </div>
     </PanelDeMesa>
   );
