@@ -101,6 +101,19 @@ const VIEJAS: readonly Vieja[] = [
     patron: /seccion=analitica&(?:.*&)?pestana=(?:base_final|base-final|bases|codebook|ficha)(?:&|$)/,
     lectores: [],
   },
+  // ADR 0153 (2026-12-01): Dimensiones de Analítica pasó a Indicadores. La lee
+  // como alias `features/analitica/pestanaAnalitica.ts`. Acotado a Analítica
+  // porque el tablero anterior conserva su pestaña `dimensiones`.
+  {
+    marcador: "/analitica?",
+    patron: /^\/analitica\?(?:.*&)?pestana=dimensiones(?:&|$)/,
+    lectores: [],
+  },
+  {
+    marcador: "seccion=analitica",
+    patron: /seccion=analitica&(?:.*&)?pestana=dimensiones(?:&|$)/,
+    lectores: [],
+  },
   // ADR 0142 y 0144: Matrices de Codificación se retiró; la lee como alias de
   // Codificar `features/codificacion/CodificacionPage.tsx`.
   {

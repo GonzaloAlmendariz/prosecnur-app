@@ -1,0 +1,455 @@
+// indicadores.ts — cliente de los indicadores por base (ADR 0153; `api/R/router_indicadores.R`).
+//
+//   GET  /api/indicadores?base=           documento de la base con su revisión; la primera vez migra
+//                                         Dimensiones y las calculadas, y lo informa en `migracion`
+//   POST /api/indicadores/resumen         {base, indicador, grupo?, cruce?}: la cifra por celda
+//   GET  /api/indicadores/usos?base=&id=  quién usa un indicador
+//
+// La etapa F2.1 solo lee: el PUT llega con el creador (F2.2).
+//
+// R serializa una lista de un elemento como escalar y un vector de largo uno sin
+// desempacar; los normalizadores aceptan las dos formas y nunca inventan una cifra:
+// lo que no llega como número queda en `null`. No se reexporta desde `client.ts`.
+
+import { apiFetch, handle, headers } from "./core";
+import { escalar, lista, numeroONulo, registro, texto } from "./normalizarR";
+
+export const TIPOS_INDICADOR = [
+  "porcentaje",
+  "neto",
+  "promedio",
+  "puntaje",
+  "suma",
+  "razon",
+  "clasificacion",
+  "compuesto",
+  "formula",
+] as const;
+export type TipoIndicador = (typeof TIPOS_INDICADOR)[number];
+
+export type SentidoLectura = "mayor_mejor" | "menor_mejor" | "neutro";
+
+/** La lectura que declara el indicador (`indicadores_resumen_lectura.R`). */
+export type LecturaDeclarada =
+  | { tipo: "semaforo"; modo: "bandas"; cortes: [number, number]; sentido: SentidoLectura }
+  | { tipo: "semaforo"; modo: "degradado"; min: number; max: number; sentido: SentidoLectura }
+  | { tipo: "meta"; meta: number; linea_base: number; sentido: SentidoLectura };
+
+/** Una pregunta de un puntaje de escala. */
+export type PreguntaDelCaso = { variable: string; invertir: boolean };
+/** Una parte del valor por caso que cita una columna, con su peso. */
+export type ParteDelCaso = { variable: string; peso: number };
+export type CondicionDelCaso = { variable: string; codigos: string[] };
+
+/** El valor por caso: la calculada que lo materializa, si es del indicador. */
+export type CasoDelIndicador = {
+  regla: string;
+  preguntas: PreguntaDelCaso[];
+  componentes: ParteDelCaso[];
+  fuentes: ParteDelCaso[];
+  condiciones: CondicionDelCaso[];
+  modo: string;
+  rango: [number, number] | null;
+  expresion: string;
+};
+
+export type ComponenteDelIndicador = { indicador: string; peso: number };
+export type NivelDelIndicador = { codigo: string; etiqueta: string };
+
+export type CifraAnterior = { valor: number | null; n: number | null; ponderado: boolean };
+
+export type Indicador = {
+  id: string;
+  nombre: string;
+  tipo: TipoIndicador;
+  columna: string;
+  dimension: string | null;
+  /** Fracción de preguntas o componentes que debe responder un caso para tener valor. */
+  cobertura: number | null;
+  resumen: string;
+  unidad: string;
+  decimales: number | null;
+  lectura: LecturaDeclarada | null;
+  componentes: ComponenteDelIndicador[];
+  codigos: string[];
+  positivos: string[];
+  negativos: string[];
+  niveles: NivelDelIndicador[];
+  razon: "total" | "por_caso" | null;
+  numerador: string;
+  denominador: string;
+  especiales: "fuera" | "en_base" | null;
+  caso: CasoDelIndicador | null;
+  /** El total que daba el cálculo anterior, cuando el indicador viene de la migración. */
+  cifraAnterior: CifraAnterior | null;
+  /** La cobertura venía del cálculo anterior (una respuesta basta) y no del defecto nuevo. */
+  coberturaHeredada: boolean;
+};
+
+export type DimensionDeIndicadores = {
+  id: string;
+  nombre: string;
+  padre: string | null;
+  sintesis: string | null;
+  /** El nombre del nivel en este estudio ("Dimensión", "Conductor"); vacío si no lo declara. */
+  nivel: string;
+};
+
+export type MigracionDeIndicadores = {
+  migrado: boolean;
+  avisos: string[];
+  error: string;
+};
+
+export type DocumentoDeIndicadores = {
+  base: string;
+  revision: number;
+  dimensiones: DimensionDeIndicadores[];
+  indicadores: Indicador[];
+  migracion: MigracionDeIndicadores | null;
+};
+
+export type EstadoDeCelda = "ok" | "insuf" | "sin";
+
+export type LecturaDeCifra =
+  | { tipo: "semaforo"; modo: "bandas"; nivel: "bajo" | "medio" | "alto"; tono: "malo" | "regular" | "bueno" | "neutro" }
+  | { tipo: "semaforo"; modo: "degradado"; posicion: number; tono: "neutro" | null }
+  | { tipo: "meta"; meta: number; lineaBase: number; avance: number; alcanzada: boolean };
+
+export type ExcluidosDeCelda = {
+  sinDato: number;
+  cobertura: number;
+  denominadorCero: number;
+  pesoCero: number;
+};
+
+/** Parte de una clasificación: el porcentaje en un nivel. */
+export type ValorDeNivel = { codigo: string; valor: number | null };
+
+export type CeldaDeIndicador = {
+  columna: string;
+  etiqueta: string;
+  estado: EstadoDeCelda;
+  /** Casos con valor; `null` cuando la celda no se publica (menos de 5). */
+  n: number | null;
+  /** En un porcentaje, los casos que cumplen. */
+  numerador: number | null;
+  /** En un neto, los que suman y los que restan. */
+  numeradorNeto: { positivo: number; negativo: number } | null;
+  denominador: number | null;
+  valor: number | null;
+  /** En una clasificación, el porcentaje de cada nivel. */
+  distribucion: ValorDeNivel[] | null;
+  desviacion: number | null;
+  lectura: LecturaDeCifra | null;
+  excluidos: ExcluidosDeCelda;
+  letras: string;
+};
+
+export type ResumenDeIndicador = {
+  indicador: string;
+  tipo: string;
+  resumen: string;
+  resumenRotulo: string;
+  unidad: string;
+  decimales: number | null;
+  ponderado: boolean;
+  total: CeldaDeIndicador;
+  grupos: CeldaDeIndicador[];
+  cruce: string | null;
+  pie: string[];
+};
+
+export type UsosDeIndicador = {
+  indicadores: string[];
+  dimensiones: string[];
+  calculadas: string[];
+  /** Citas `ind:<id>` en láminas, tablero y análisis; `admite` es falso mientras la superficie no las tiene. */
+  graficos: number;
+  tablero: number;
+  analisis: number;
+};
+
+// ---------------------------------------------------------------------------
+// Normalizadores
+// ---------------------------------------------------------------------------
+
+function textos(value: unknown): string[] {
+  if (Array.isArray(value)) return value.map(texto).filter((t) => t !== "");
+  const t = texto(value);
+  return t ? [t] : [];
+}
+
+function numeroO(value: unknown, defecto: number): number {
+  return numeroONulo(value) ?? defecto;
+}
+
+function esTipo(value: string): value is TipoIndicador {
+  return (TIPOS_INDICADOR as readonly string[]).includes(value);
+}
+
+function sentido(value: unknown): SentidoLectura {
+  const s = texto(value);
+  return s === "menor_mejor" || s === "neutro" ? s : "mayor_mejor";
+}
+
+function normalizarLecturaDeclarada(value: unknown): LecturaDeclarada | null {
+  const r = registro(escalar(value));
+  const tipo = texto(r.tipo);
+  if (tipo === "meta") {
+    const meta = numeroONulo(r.meta);
+    const lineaBase = numeroONulo(r.linea_base);
+    return meta === null || lineaBase === null ? null : { tipo: "meta", meta, linea_base: lineaBase, sentido: sentido(r.sentido) };
+  }
+  if (tipo !== "semaforo") return null;
+  if (texto(r.modo) === "degradado") {
+    const min = numeroONulo(r.min);
+    const max = numeroONulo(r.max);
+    return min === null || max === null ? null : { tipo: "semaforo", modo: "degradado", min, max, sentido: sentido(r.sentido) };
+  }
+  const cortes = (Array.isArray(r.cortes) ? r.cortes : []).map(numeroONulo);
+  const [a, b] = cortes;
+  if (cortes.length !== 2 || a == null || b == null) return null;
+  return { tipo: "semaforo", modo: "bandas", cortes: [a, b], sentido: sentido(r.sentido) };
+}
+
+function partes(value: unknown): ParteDelCaso[] {
+  return lista(value)
+    .map((p) => ({ variable: texto(p.variable), peso: numeroO(p.peso, 1) }))
+    .filter((p) => p.variable !== "");
+}
+
+function normalizarCaso(value: unknown): CasoDelIndicador | null {
+  const r = registro(escalar(value));
+  const regla = texto(r.regla);
+  if (!regla) return null;
+  const rango = (Array.isArray(r.rango) ? r.rango : []).map(numeroONulo);
+  const [lo, hi] = rango;
+  return {
+    regla,
+    preguntas: lista(r.preguntas)
+      .map((p) => ({ variable: texto(p.variable), invertir: escalar(p.invertir) === true }))
+      .filter((p) => p.variable !== ""),
+    componentes: partes(r.componentes),
+    fuentes: partes(r.fuentes),
+    condiciones: lista(r.condiciones)
+      .map((c) => ({ variable: texto(c.variable), codigos: textos(c.codigos) }))
+      .filter((c) => c.variable !== ""),
+    modo: texto(r.modo),
+    rango: rango.length === 2 && lo != null && hi != null ? [lo, hi] : null,
+    expresion: texto(r.expresion ?? r.formula),
+  };
+}
+
+function normalizarCifraAnterior(value: unknown): CifraAnterior | null {
+  const r = registro(escalar(value));
+  if (!Object.keys(r).length) return null;
+  return { valor: numeroONulo(r.valor), n: numeroONulo(r.n), ponderado: escalar(r.ponderado) === true };
+}
+
+/** Un indicador del documento; `null` si no trae id o su tipo no es uno de los nueve. */
+export function normalizarIndicador(value: unknown): Indicador | null {
+  const r = registro(value);
+  const id = texto(r.id);
+  const tipo = texto(r.tipo);
+  if (!id || !esTipo(tipo)) return null;
+  const razon = texto(r.razon);
+  const especiales = texto(r.especiales);
+  const migracion = registro(escalar(r.migracion));
+  return {
+    id,
+    nombre: texto(r.nombre) || id,
+    tipo,
+    columna: texto(r.columna) || id,
+    dimension: texto(r.dimension) || null,
+    cobertura: numeroONulo(r.cobertura),
+    resumen: texto(r.resumen),
+    unidad: texto(r.unidad),
+    decimales: numeroONulo(r.decimales),
+    lectura: normalizarLecturaDeclarada(r.lectura),
+    componentes: lista(r.componentes)
+      .map((c) => ({ indicador: texto(c.indicador), peso: numeroO(c.peso, 1) }))
+      .filter((c) => c.indicador !== ""),
+    codigos: textos(r.codigos),
+    positivos: textos(r.positivos),
+    negativos: textos(r.negativos),
+    niveles: lista(r.niveles)
+      .map((n) => ({ codigo: texto(n.codigo), etiqueta: texto(n.etiqueta) }))
+      .filter((n) => n.codigo !== ""),
+    razon: razon === "total" || razon === "por_caso" ? razon : null,
+    numerador: texto(r.numerador),
+    denominador: texto(r.denominador),
+    especiales: especiales === "fuera" || especiales === "en_base" ? especiales : null,
+    caso: normalizarCaso(r.caso),
+    cifraAnterior: normalizarCifraAnterior(r.cifra_anterior),
+    coberturaHeredada: texto(migracion.cobertura) === "una_respuesta",
+  };
+}
+
+function normalizarDimension(value: unknown): DimensionDeIndicadores | null {
+  const r = registro(value);
+  const id = texto(r.id);
+  if (!id) return null;
+  return {
+    id,
+    nombre: texto(r.nombre) || id,
+    padre: texto(r.padre) || null,
+    sintesis: texto(r.sintesis) || null,
+    nivel: texto(r.nivel),
+  };
+}
+
+function normalizarMigracion(value: unknown): MigracionDeIndicadores | null {
+  const r = registro(escalar(value));
+  if (!Object.keys(r).length) return null;
+  const error = registro(escalar(r.error));
+  return { migrado: escalar(r.migrado) === true, avisos: textos(r.avisos), error: texto(error.message) };
+}
+
+/** `GET /api/indicadores`: lo que no es indicador ni dimensión se descarta aquí, nunca en la vista. */
+export function normalizarDocumentoDeIndicadores(raw: unknown): DocumentoDeIndicadores {
+  const r = registro(raw);
+  const doc = registro(escalar(r.documento));
+  return {
+    base: texto(r.base),
+    revision: numeroO(r.revision, 0),
+    dimensiones: lista(doc.dimensiones).map(normalizarDimension).filter((d): d is DimensionDeIndicadores => d !== null),
+    indicadores: lista(doc.indicadores).map(normalizarIndicador).filter((i): i is Indicador => i !== null),
+    migracion: normalizarMigracion(r.migracion),
+  };
+}
+
+function estadoDeCelda(value: unknown): EstadoDeCelda {
+  const e = texto(value);
+  return e === "ok" || e === "insuf" ? e : "sin";
+}
+
+function normalizarLecturaDeCifra(value: unknown): LecturaDeCifra | null {
+  const r = registro(escalar(value));
+  const tipo = texto(r.tipo);
+  if (tipo === "meta") {
+    const meta = numeroONulo(r.meta);
+    const lineaBase = numeroONulo(r.linea_base);
+    const avance = numeroONulo(r.avance);
+    if (meta === null || lineaBase === null || avance === null) return null;
+    return { tipo: "meta", meta, lineaBase, avance, alcanzada: escalar(r.alcanzada) === true };
+  }
+  if (tipo !== "semaforo") return null;
+  if (texto(r.modo) === "degradado") {
+    const posicion = numeroONulo(r.posicion);
+    return posicion === null ? null : { tipo: "semaforo", modo: "degradado", posicion, tono: texto(r.tono) === "neutro" ? "neutro" : null };
+  }
+  const nivel = texto(r.nivel);
+  const tono = texto(r.tono);
+  if (nivel !== "bajo" && nivel !== "medio" && nivel !== "alto") return null;
+  return {
+    tipo: "semaforo",
+    modo: "bandas",
+    nivel,
+    tono: tono === "malo" || tono === "regular" || tono === "bueno" ? tono : "neutro",
+  };
+}
+
+function normalizarCelda(value: unknown): CeldaDeIndicador {
+  const r = registro(value);
+  const ex = registro(escalar(r.excluidos));
+  const crudoValor = r.valor;
+  const distribucion = Array.isArray(crudoValor) && crudoValor.some((v) => typeof v === "object" && v !== null)
+    ? lista(crudoValor).map((v) => ({ codigo: texto(v.codigo), valor: numeroONulo(v.valor) })).filter((v) => v.codigo !== "")
+    : null;
+  const num = escalar(r.numerador);
+  const numRegistro = registro(num);
+  const numeradorNeto = "positivo" in numRegistro || "negativo" in numRegistro
+    ? { positivo: numeroO(numRegistro.positivo, 0), negativo: numeroO(numRegistro.negativo, 0) }
+    : null;
+  return {
+    columna: texto(r.columna),
+    etiqueta: texto(r.etiqueta) || texto(r.columna),
+    estado: estadoDeCelda(r.estado),
+    n: numeroONulo(r.n),
+    numerador: numeradorNeto || Array.isArray(num) ? null : numeroONulo(num),
+    numeradorNeto,
+    denominador: numeroONulo(r.denominador),
+    valor: distribucion ? null : numeroONulo(crudoValor),
+    distribucion,
+    desviacion: numeroONulo(r.desviacion),
+    lectura: normalizarLecturaDeCifra(r.lectura),
+    excluidos: {
+      sinDato: numeroO(ex.sin_dato, 0),
+      cobertura: numeroO(ex.cobertura, 0),
+      denominadorCero: numeroO(ex.denominador_cero, 0),
+      pesoCero: numeroO(ex.peso_cero, 0),
+    },
+    letras: texto(r.letras),
+  };
+}
+
+/** `POST /api/indicadores/resumen`: una celda vacía o rota se lee como "sin", nunca como cero. */
+export function normalizarResumenDeIndicador(raw: unknown): ResumenDeIndicador {
+  const r = registro(raw);
+  const cruce = registro(escalar(r.cruce));
+  return {
+    indicador: texto(r.indicador),
+    tipo: texto(r.tipo),
+    resumen: texto(r.resumen),
+    resumenRotulo: texto(r.resumen_rotulo),
+    unidad: texto(r.unidad),
+    decimales: numeroONulo(r.decimales),
+    ponderado: escalar(r.ponderado) === true,
+    total: normalizarCelda(r.total),
+    grupos: lista(r.grupos).map(normalizarCelda),
+    cruce: texto(cruce.variable) || null,
+    pie: textos(r.pie),
+  };
+}
+
+function citas(value: unknown): number {
+  return numeroO(registro(escalar(value)).citas, 0);
+}
+
+/** `GET /api/indicadores/usos`. */
+export function normalizarUsosDeIndicador(raw: unknown): UsosDeIndicador {
+  const r = registro(raw);
+  return {
+    indicadores: textos(r.indicadores),
+    dimensiones: textos(r.dimensiones),
+    calculadas: textos(r.calculadas),
+    graficos: citas(r.graficos),
+    tablero: citas(r.tablero),
+    analisis: citas(r.analisis),
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Rutas
+// ---------------------------------------------------------------------------
+
+export async function apiIndicadoresLeer(base: string, opciones: { signal?: AbortSignal } = {}): Promise<DocumentoDeIndicadores> {
+  const res = await apiFetch(`/api/indicadores?base=${encodeURIComponent(base)}`, { headers: headers(), signal: opciones.signal });
+  return normalizarDocumentoDeIndicadores(await handle<unknown>(res));
+}
+
+export type PedidoDeResumen = { base: string; indicador: string; cruce?: string | null };
+
+export async function apiIndicadoresResumen(
+  pedido: PedidoDeResumen,
+  opciones: { signal?: AbortSignal } = {},
+): Promise<ResumenDeIndicador> {
+  const cuerpo: Record<string, string> = { base: pedido.base, indicador: pedido.indicador };
+  if (pedido.cruce) cuerpo.cruce = pedido.cruce;
+  const res = await apiFetch("/api/indicadores/resumen", {
+    method: "POST",
+    headers: headers({ "Content-Type": "application/json" }),
+    body: JSON.stringify(cuerpo),
+    signal: opciones.signal,
+  });
+  return normalizarResumenDeIndicador(await handle<unknown>(res));
+}
+
+export async function apiIndicadoresUsos(base: string, id: string, opciones: { signal?: AbortSignal } = {}): Promise<UsosDeIndicador> {
+  const res = await apiFetch(
+    `/api/indicadores/usos?base=${encodeURIComponent(base)}&id=${encodeURIComponent(id)}`,
+    { headers: headers(), signal: opciones.signal },
+  );
+  return normalizarUsosDeIndicador(await handle<unknown>(res));
+}

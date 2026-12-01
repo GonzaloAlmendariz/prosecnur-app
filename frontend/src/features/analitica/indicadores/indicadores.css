@@ -1,0 +1,707 @@
+/* Analítica › Indicadores (ADR 0153, F2.1) con la forma del prototipo
+   ("Indicadores, Catálogo" y su ficha). La cabecera, la mesa y los paneles son
+   del kit (components/procesamiento); aquí van la rejilla del catálogo, la
+   ficha y las piezas que dibujan una cifra. Los colores de la lectura son
+   alias de los tokens de estado: bueno es success, regular es warn y malo es
+   danger (ADR 0153 §10: sin crecer theme.css ni tokens.css). */
+
+.ind-superficie {
+  --ind-bueno-fondo: var(--pulso-success-bg);
+  --ind-bueno-texto: var(--pulso-success-fg);
+  --ind-regular-fondo: var(--pulso-warn-bg);
+  --ind-regular-texto: var(--pulso-warn-fg);
+  --ind-malo-fondo: var(--pulso-danger-bg);
+  --ind-malo-texto: var(--pulso-danger-fg);
+  --ind-barra: var(--pulso-data-seq-4);
+  --ind-pista: var(--pulso-surface-3);
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+  min-height: 0;
+}
+
+.ind-tenue {
+  margin: 0;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-body-size);
+}
+
+/* ---------- Segmentado (prototipo `seg` y `pp-seg--vista`) ---------- */
+
+.ind-segmentado {
+  display: inline-flex;
+  flex: none;
+  gap: 2px;
+  padding: 3px;
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-3);
+}
+
+.ind-segmentado.pulso-gliding-tab-list > .pulso-gliding-tab-indicator {
+  display: none;
+}
+
+.ind-segmentado button {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+  min-block-size: 28px;
+  padding: 0 var(--pulso-space-4);
+  border: 0;
+  border-radius: calc(var(--pulso-radius) - 3px);
+  background: none;
+  color: var(--pulso-text-muted);
+  font: inherit;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-bold);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-standard), color var(--motion-dur-fast) var(--motion-ease-standard);
+}
+
+.ind-segmentado button:hover:not(.is-on) {
+  color: var(--pulso-text);
+}
+
+.ind-segmentado button.is-on {
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  box-shadow: var(--pulso-shadow-low);
+}
+
+.ind-segmentado button:focus-visible {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: -2px;
+}
+
+.ind-segmentado--vista button {
+  min-block-size: 32px;
+}
+
+/* ---------- Catálogo ---------- */
+
+.ind-catalogo-herramientas {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.ind-buscar {
+  position: relative;
+  display: flex;
+  align-items: center;
+  inline-size: 220px;
+  max-inline-size: 100%;
+}
+
+.ind-buscar > svg {
+  position: absolute;
+  inset-inline-start: 10px;
+  color: var(--pulso-text-faint);
+  pointer-events: none;
+}
+
+.ind-buscar .pulso-input {
+  inline-size: 100%;
+  padding-inline-start: 32px;
+}
+
+.ind-tabla {
+  --ind-columnas: minmax(0, 1fr) 150px 112px 150px 44px;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+}
+
+.ind-fila {
+  display: grid;
+  grid-template-columns: var(--ind-columnas);
+  align-items: center;
+  column-gap: var(--pulso-space-4);
+  padding: var(--pulso-space-3) var(--pulso-space-5);
+  border-bottom: 1px solid var(--pulso-border);
+}
+
+.ind-fila > span {
+  min-width: 0;
+}
+
+.ind-cabecera {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--pulso-surface-2);
+}
+
+.ind-cabecera .ind-fila {
+  padding-block: var(--pulso-space-3);
+  color: var(--pulso-text-muted);
+  font-size: var(--pulso-type-eyebrow-size);
+  font-weight: var(--pulso-type-eyebrow-weight);
+  letter-spacing: 0.02em;
+}
+
+.ind-grupo-titulo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 44px;
+  align-items: center;
+  column-gap: var(--pulso-space-4);
+  padding: var(--pulso-space-2) var(--pulso-space-5);
+  border-bottom: 1px solid var(--pulso-border);
+  background: var(--pulso-surface-3);
+}
+
+.ind-grupo-rotulo {
+  display: flex;
+  align-items: center;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+.ind-grupo-nombre {
+  min-width: 0;
+  overflow: hidden;
+  font-weight: var(--pulso-weight-bold);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* Los chips llevan su contorno como sombra interior: son rótulos de una fila, no bloques con marco. */
+.ind-chip-nivel,
+.ind-chip-tipo {
+  display: inline-flex;
+  align-items: center;
+  max-inline-size: 100%;
+  padding: 1px var(--pulso-space-3);
+  border-radius: 999px;
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-bold);
+  line-height: 1.5;
+  white-space: nowrap;
+}
+
+.ind-chip-nivel {
+  flex: none;
+  box-shadow: inset 0 0 0 1px var(--module-accent-border, var(--pulso-module-processing-border));
+  background: var(--module-accent-soft, var(--pulso-module-processing-soft));
+  color: var(--module-accent, var(--pulso-module-processing));
+}
+
+.ind-chip-tipo {
+  overflow: hidden;
+  box-shadow: inset 0 0 0 1px var(--pulso-border-strong);
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text-soft);
+  text-overflow: ellipsis;
+}
+
+.ind-fila--indicador {
+  cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-standard);
+}
+
+.ind-fila--indicador:hover {
+  background: var(--pulso-surface-2);
+}
+
+.ind-fila--indicador[aria-selected="true"] {
+  background: var(--module-accent-soft, var(--pulso-primary-soft));
+  box-shadow: inset 0 0 0 1px var(--module-accent-border, var(--pulso-primary-border));
+}
+
+/* El botón del nombre es el control de la fila: sin caja propia, y su foco se dibuja en la fila entera. */
+.ind-fila-boton,
+.ind-fila-boton:hover,
+.ind-fila-boton:active {
+  display: block;
+  inline-size: 100%;
+  min-block-size: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: none;
+  box-shadow: none;
+  color: inherit;
+  font: inherit;
+  white-space: normal;
+  text-align: start;
+  transform: none;
+  transition: none;
+  cursor: pointer;
+}
+
+.ind-fila-boton:focus-visible {
+  outline: none;
+}
+
+.ind-fila--indicador:has(.ind-fila-boton:focus-visible) {
+  outline: var(--mov-foco, 2px solid var(--pulso-primary));
+  outline-offset: -2px;
+}
+
+.ind-fila--nota {
+  display: block;
+  color: var(--pulso-text-faint);
+  cursor: default;
+}
+
+.ind-fila-nombre {
+  overflow-wrap: anywhere;
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.ind-fila[data-profundidad] .ind-fila-nombre {
+  padding-inline-start: calc(var(--pulso-space-5) * var(--ind-sangria, 1));
+  color: var(--pulso-text-soft);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.ind-fila[data-profundidad="2"] {
+  --ind-sangria: 2;
+}
+
+.ind-fila[data-profundidad="3"] {
+  --ind-sangria: 3;
+}
+
+.ind-fila-valor {
+  justify-self: end;
+  text-align: end;
+}
+
+.ind-fila-usos {
+  justify-self: end;
+  color: var(--pulso-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* ---------- Cifra ---------- */
+
+.ind-valor {
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.ind-valor small {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-medium);
+}
+
+.ind-valor--insuf {
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  font-weight: var(--pulso-weight-semibold);
+}
+
+.ind-valor--sin {
+  color: var(--pulso-text-faint);
+  font-weight: var(--pulso-weight-regular);
+}
+
+.ind-valor--grande {
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-display-size);
+  font-weight: var(--pulso-weight-heavy);
+  letter-spacing: -0.02em;
+  line-height: 1.05;
+}
+
+.ind-valor--grande small {
+  font-size: var(--pulso-type-body-size);
+  letter-spacing: 0;
+}
+
+.ind-nivel {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px var(--pulso-space-3);
+  border-radius: 999px;
+  background: var(--pulso-surface-3);
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-bold);
+  white-space: nowrap;
+}
+
+.ind-nivel[data-tono="bueno"] {
+  background: var(--ind-bueno-fondo);
+  color: var(--ind-bueno-texto);
+}
+
+.ind-nivel[data-tono="regular"] {
+  background: var(--ind-regular-fondo);
+  color: var(--ind-regular-texto);
+}
+
+.ind-nivel[data-tono="malo"] {
+  background: var(--ind-malo-fondo);
+  color: var(--ind-malo-texto);
+}
+
+.ind-referencia {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.ind-referencia small {
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-micro-size);
+  white-space: nowrap;
+}
+
+/* El avance a la meta: la pista entera es la meta, con su marca al final. */
+.ind-avance {
+  position: relative;
+  display: block;
+  block-size: 6px;
+  border-radius: 999px;
+  background: var(--ind-pista);
+}
+
+.ind-avance::after {
+  position: absolute;
+  inset-block: -3px;
+  inset-inline-end: 0;
+  inline-size: 2px;
+  border-radius: 1px;
+  background: var(--pulso-text);
+  content: "";
+}
+
+.ind-avance > i {
+  display: block;
+  inline-size: var(--ind-ancho, 0%);
+  block-size: 100%;
+  border-radius: inherit;
+  background: var(--ind-barra);
+}
+
+.ind-avance[data-alcanzada] > i {
+  background: var(--pulso-success-fg);
+}
+
+.ind-avance[data-tono="degradado"]::after {
+  content: none;
+}
+
+/* La distribución de una clasificación: tramos de la secuencia de datos, del más claro al más oscuro. */
+.ind-apilada {
+  display: flex;
+  inline-size: 100%;
+  block-size: 10px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: var(--ind-pista);
+}
+
+.ind-apilada > i {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--ind-ancho, 0%);
+  color: var(--pulso-surface);
+  font-size: var(--pulso-type-micro-size);
+  font-style: normal;
+  font-weight: var(--pulso-weight-bold);
+  font-variant-numeric: tabular-nums;
+}
+
+.ind-apilada--grande {
+  block-size: 22px;
+  border-radius: var(--pulso-radius-chip);
+}
+
+.ind-apilada > i[data-tramo="0"],
+.ind-leyenda i[data-tramo="0"] { background: var(--pulso-data-seq-1); color: var(--pulso-text); }
+.ind-apilada > i[data-tramo="1"],
+.ind-leyenda i[data-tramo="1"] { background: var(--pulso-data-seq-2); color: var(--pulso-text); }
+.ind-apilada > i[data-tramo="2"],
+.ind-leyenda i[data-tramo="2"] { background: var(--pulso-data-seq-3); }
+.ind-apilada > i[data-tramo="3"],
+.ind-leyenda i[data-tramo="3"] { background: var(--pulso-data-seq-4); }
+.ind-apilada > i[data-tramo="4"],
+.ind-leyenda i[data-tramo="4"] { background: var(--pulso-data-seq-5); }
+
+/* ---------- Ficha ---------- */
+
+.ind-ficha-columna > .pulso-panel-de-mesa {
+  flex: 1 1 auto;
+}
+
+.ind-ficha-titulo {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.ind-ficha-titulo > small {
+  overflow: hidden;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-micro-size);
+  font-weight: var(--pulso-weight-medium);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.ind-ficha-titulo > span {
+  overflow-wrap: anywhere;
+}
+
+.ind-ficha {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-5);
+  padding: var(--pulso-space-5);
+}
+
+.ind-ficha-valor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-4);
+  min-width: 0;
+}
+
+.ind-ficha-valor > .ind-referencia {
+  flex: 0 1 140px;
+}
+
+.ind-ficha-valor--niveles {
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--pulso-space-3);
+}
+
+.ind-leyenda {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--pulso-space-1) var(--pulso-space-5);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+}
+
+.ind-leyenda > span {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--pulso-space-2);
+}
+
+.ind-leyenda i {
+  display: inline-block;
+  inline-size: 9px;
+  block-size: 9px;
+  border-radius: 50%;
+}
+
+.ind-definicion {
+  margin: 0;
+  padding: var(--pulso-space-3) var(--pulso-space-4);
+  border-radius: var(--pulso-radius);
+  background: var(--pulso-surface-2);
+  color: var(--pulso-text-soft);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+}
+
+.ind-datos {
+  display: flex;
+  flex-direction: column;
+}
+
+.ind-dato {
+  display: grid;
+  grid-template-columns: 124px minmax(0, 1fr);
+  gap: var(--pulso-space-3);
+  padding: var(--pulso-space-2) 0;
+  border-top: 1px solid var(--pulso-border);
+  font-size: var(--pulso-type-body-size);
+}
+
+.ind-dato:first-child {
+  border-top: 0;
+}
+
+.ind-dato > span {
+  color: var(--pulso-text-faint);
+}
+
+.ind-dato > b {
+  min-width: 0;
+  font-weight: var(--pulso-weight-semibold);
+  overflow-wrap: anywhere;
+}
+
+.ind-ficha-seccion {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-3);
+  min-width: 0;
+}
+
+.ind-ficha-seccion-cabeza {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--pulso-space-3);
+}
+
+.ind-ficha-rotulo {
+  flex: none;
+  margin: 0;
+  color: var(--pulso-text);
+  font-size: var(--pulso-type-body-size);
+  font-weight: var(--pulso-weight-bold);
+}
+
+.ind-desagregacion-selector {
+  flex: 0 1 220px;
+  min-width: 0;
+}
+
+.ind-barras,
+.ind-pesos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+}
+
+.ind-barra,
+.ind-peso {
+  display: grid;
+  grid-template-columns: minmax(0, 1.1fr) minmax(48px, 1fr) minmax(72px, auto);
+  align-items: center;
+  gap: var(--pulso-space-3);
+  font-size: var(--pulso-type-body-size);
+}
+
+/* Prototipo `peso`: el nombre se lleva la mayor parte; la cifra, lo justo. */
+.ind-peso {
+  grid-template-columns: minmax(0, 1.6fr) minmax(40px, 1fr) 58px;
+}
+
+.ind-barra--apilada {
+  grid-template-columns: minmax(0, 1.1fr) minmax(0, 2fr);
+}
+
+.ind-barra > b,
+.ind-peso > b {
+  justify-self: end;
+  font-variant-numeric: tabular-nums;
+  font-weight: var(--pulso-weight-semibold);
+  white-space: nowrap;
+}
+
+.ind-barra-nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+/* El nombre de la pregunta se lee entero: las de una misma batería comparten el comienzo y se distinguen al final. */
+.ind-peso-nombre {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.ind-pista {
+  position: relative;
+  display: block;
+  block-size: 8px;
+  border-radius: 999px;
+  background: var(--ind-pista);
+}
+
+.ind-pista > i {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: var(--ind-izquierda, 0%);
+  inline-size: var(--ind-ancho, 0%);
+  border-radius: inherit;
+  background: var(--ind-barra);
+}
+
+.ind-nota {
+  margin: 0;
+  color: var(--pulso-text-faint);
+  font-size: var(--pulso-type-caption-size);
+  line-height: 1.45;
+}
+
+.ind-usos {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-1);
+  margin: 0;
+  padding-inline-start: var(--pulso-space-5);
+  font-size: var(--pulso-type-body-size);
+}
+
+/* Sin indicador elegido, el vacío ocupa el cuerpo de la ficha (C3). */
+.pulso-panel-de-mesa--indicadores-ficha .pulso-panel-de-mesa-cuerpo > .pulso-estado-vacio,
+.ind-vista-unica .pulso-panel-de-mesa-cuerpo > .pulso-estado-vacio {
+  flex: 1 1 auto;
+  margin: var(--pulso-space-4);
+}
+
+/* ---------- Vistas sin construir ---------- */
+
+.ind-vista-unica {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.ind-vista-unica > .pulso-panel-de-mesa {
+  flex: 1 1 auto;
+}
+
+/* ---------- Angosto ---------- */
+
+/* En una mesa angosta el catálogo achica sus columnas fijas y el relleno. */
+@container mesa-pestana (max-width: 1099px) {
+  .ind-tabla {
+    --ind-columnas: minmax(0, 1fr) 128px 96px 128px 36px;
+  }
+
+  .ind-fila,
+  .ind-grupo-titulo {
+    padding-inline: var(--pulso-space-4);
+  }
+}
+
+/* Con la cabecera angosta las vistas quedan en su ícono; el nombre sigue para el lector de pantalla. */
+@container cabecera-pestana (max-width: 1099px) {
+  .ind-segmentado--vista .ind-segmentado-rotulo {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .ind-segmentado--vista button {
+    padding-inline: var(--pulso-space-3);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ind-segmentado button,
+  .ind-fila--indicador {
+    transition: none;
+  }
+}

@@ -7,6 +7,7 @@ import {
   Database,
   FileCheck2,
   FileText,
+  Gauge,
   GitBranch,
   GitCompare,
   GitMerge,
@@ -146,7 +147,10 @@ export const PROCESAMIENTO_PESTANAS = {
   analitica: [
     pestana("analitica", "datos", "Variables", "Etiquetas, secciones y qué entra", ClipboardList),
     pestana("analitica", "orden", "Categorías", "Orden de las respuestas y códigos especiales", ListOrdered, { readinessPropia: true }),
-    pestana("analitica", "dimensiones", "Dimensiones", "Índices y puntajes", Layers),
+    // ADR 0153 (2026-12-01): Dimensiones pasa a Indicadores, con las vistas Catálogo, Matriz y Análisis. La clave
+    // vieja se lee como alias en `features/analitica/pestanaAnalitica.ts` y no se escribe. La pestaña lee su
+    // documento y sus cifras aparte del `preparar`, así que publica su propia readiness.
+    pestana("analitica", "indicadores", "Indicadores", "Indicadores y dimensiones del estudio", Gauge, { readinessPropia: true }),
     pestana("analitica", "ponderacion", "Ponderación", "Representar a la población", Scale),
     pestana("analitica", "frecuencias", "Frecuencias", "Distribución de respuestas", BarChart2, { grupo: "tablas" }),
     pestana("analitica", "cruces", "Cruces", "Comparaciones 2D", Grid3X3, { grupo: "tablas" }),

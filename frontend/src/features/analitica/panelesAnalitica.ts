@@ -62,10 +62,21 @@ export const PANEL_COMPARATIVO_RESUMEN: PanelDeclarado = {
   clase: "sideover",
 };
 
+/**
+ * Analítica › Indicadores: la ficha del indicador elegido, a la derecha del
+ * catálogo (ADR 0153). `?panel=ficha-indicador&foco=<id del indicador>`.
+ */
+export const PANEL_FICHA_INDICADOR: PanelDeclarado = {
+  id: "ficha-indicador",
+  label: "Ficha del indicador",
+  clase: "inspector",
+};
+
 export const PANELES_ANALITICA = [
   PANEL_VARIABLES_EXCLUIDAS,
   PANEL_UNIVERSO,
   PANEL_IMPORTAR_DIMENSIONES,
+  PANEL_FICHA_INDICADOR,
   PANEL_COMPARATIVO_CRUCES,
   PANEL_COMPARATIVO_NOTAS,
   PANEL_COMPARATIVO_RESUMEN,

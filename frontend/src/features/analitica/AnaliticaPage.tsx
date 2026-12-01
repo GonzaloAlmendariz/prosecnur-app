@@ -26,7 +26,6 @@ import { useAnaliticaAutosave } from "./useAnaliticaAutosave";
 import { AnaliticaHeader } from "./AnaliticaHeader";
 import { FrecuenciasPane } from "./panes/FrecuenciasPane";
 import { CrucesPane } from "./panes/CrucesPane";
-import { DimensionesPane } from "./panes/DimensionesPane";
 import { OrdenCategoriasPane } from "./panes/OrdenCategoriasPane";
 import { DataReviewPane } from "./panes/DataReviewPane";
 import { MultibaseTablasPane } from "./panes/MultibaseTablasPane";
@@ -35,6 +34,7 @@ import { PonderacionPane } from "./panes/PonderacionPane";
 import { ComparativosPane } from "./panes/ComparativosPane";
 import { comparativosDisponibles } from "./panes/comparativosModel";
 import { PestanaEntrega } from "./entrega/PestanaEntrega";
+import { PestanaIndicadores } from "./indicadores/PestanaIndicadores";
 import { pestanaPedidaAnalitica, PESTANA_ANALITICA_POR_DEFECTO } from "./pestanaAnalitica";
 import { ProcessingPrereqGate } from "../procesamiento/ProcessingPrereqGate";
 import { ProcessingReleasePanel } from "./ProcessingReleasePanel";
@@ -120,20 +120,24 @@ export default function AnaliticaPage() {
   const raw = pedido.pestana;
   const active: Reporte = (reportes.find((r) => r.key === raw)?.key) ?? PESTANA_ANALITICA_POR_DEFECTO;
   useEffect(() => {
-    if (!pedido.foco) return;
+    if (!pedido.foco && !pedido.renombrada) return;
     const sp = new URLSearchParams(location.search);
     sp.delete("reporte");
-    sp.set(PARAMS_DIRECCION.pestana, "entrega");
-    sp.set(PARAMS_DIRECCION.foco, pedido.foco);
+    if (pedido.foco) {
+      sp.set(PARAMS_DIRECCION.pestana, "entrega");
+      sp.set(PARAMS_DIRECCION.foco, pedido.foco);
+    } else if (pedido.pestana) {
+      sp.set(PARAMS_DIRECCION.pestana, pedido.pestana);
+    }
     navigate({ pathname: location.pathname, search: `?${sp}` }, { replace: true });
-  }, [pedido.foco, location.pathname, location.search, navigate]);
+  }, [pedido.foco, pedido.renombrada, pedido.pestana, location.pathname, location.search, navigate]);
   const activeMeta = reportes.find((r) => r.key === active) ?? reportes[0] ?? REPORTES[0];
   // Frecuencias, Cruces y Ponderación dibujan su propia cabecera, con sus cifras
   // y su acción (prototipo del rediseño): la página no pinta la suya y les pasa
   // la pestaña y la barra de fuente, que va a sus ajustes.
-  // Variables, Categorías, Entrega, Dimensiones y Comparativos también dibujan la suya
+  // Variables, Categorías, Entrega, Indicadores y Comparativos también dibujan la suya
   // (prototipo "Analítica, Variables", "Categorías" y "Entrega").
-  const propia = cabeceraPropia(activeMeta.key) || activeMeta.key === "datos" || activeMeta.key === "entrega" || activeMeta.key === "orden" || activeMeta.key === "dimensiones" || activeMeta.key === "comparativos";
+  const propia = cabeceraPropia(activeMeta.key) || activeMeta.key === "datos" || activeMeta.key === "entrega" || activeMeta.key === "orden" || activeMeta.key === "indicadores" || activeMeta.key === "comparativos";
   const fuente = <AnaliticaHeader prepBusy={prepBusy} prepError={prepError} variant="panel" />;
   const encabezado = {
     titulo: activeMeta.label,
@@ -303,7 +307,7 @@ export default function AnaliticaPage() {
                     {active === "entrega"      && <PestanaEntrega fuente={fuente} />}
                     {active === "cruces"       && <CrucesPane encabezado={encabezado} datos={fuente} />}
                     {active === "orden"        && <OrdenCategoriasPane />}
-                    {active === "dimensiones"  && <DimensionesPane />}
+                    {active === "indicadores"  && <PestanaIndicadores />}
                   </>
                 ) : (
                   /* **«Aún no terminó» y «falló» no son el mismo estado, y el

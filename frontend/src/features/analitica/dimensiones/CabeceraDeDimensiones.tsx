@@ -8,7 +8,7 @@ import type { ReactNode } from "react";
 import { CabeceraDePestana, type EstadoDePestana } from "../../../components/procesamiento/CabeceraDePestana";
 import type { CifraDePestana } from "../../../components/procesamiento/CifrasDePestana";
 import { formatoConteo } from "../../../lib/formatoNumero";
-import { PROCESAMIENTO_PESTANAS } from "../../../lib/navegacion/catalogos/procesamiento";
+import { Layers } from "../../../vendor/lucide-react";
 import type { CifrasDeDimensiones } from "./modeloDeDimensiones";
 
 export function cifrasDeLaCabecera(c: CifrasDeDimensiones): CifraDePestana[] {
@@ -31,12 +31,12 @@ export function CabeceraDeDimensiones({ cifras, estado, acciones }: {
   estado: EstadoDePestana | null;
   acciones?: ReactNode;
 }) {
-  const meta = PROCESAMIENTO_PESTANAS.analitica.find((p) => p.key === "dimensiones") ?? PROCESAMIENTO_PESTANAS.analitica[0];
+  // Desde el ADR 0153 la pestaña es Indicadores y este asistente se abre con "Asistente anterior".
   return (
     <CabeceraDePestana
       seccion="Analítica"
-      titulo={meta.label}
-      icono={meta.icon}
+      titulo="Dimensiones"
+      icono={Layers}
       estado={estado}
       cifras={cifras}
       ariaCifras="Cifras de los índices"

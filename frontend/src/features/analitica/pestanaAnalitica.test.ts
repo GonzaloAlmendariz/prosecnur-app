@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { PROCESAMIENTO_PESTANAS } from "../../lib/navegacion/catalogos/procesamiento";
-import { ALIAS_PESTANAS_ANALITICA, pestanaPedidaAnalitica } from "./pestanaAnalitica";
+import { ALIAS_PESTANAS_ANALITICA, PESTANAS_ANALITICA_RENOMBRADAS, pestanaPedidaAnalitica } from "./pestanaAnalitica";
 
 describe("pestanaPedidaAnalitica (ADR 0144)", () => {
   it("abre Entrega con su entregable cuando la dirección trae una clave retirada", () => {
@@ -25,5 +25,15 @@ describe("pestanaPedidaAnalitica (ADR 0144)", () => {
   it("ningún alias nombra una pestaña que siga en el catálogo", () => {
     const vigentes = new Set<string>(PROCESAMIENTO_PESTANAS.analitica.map((tab) => tab.key));
     for (const vieja of Object.keys(ALIAS_PESTANAS_ANALITICA)) expect(vigentes.has(vieja), vieja).toBe(false);
+  });
+
+  it("abre Indicadores cuando la dirección pide la pestaña Dimensiones (ADR 0153) y pide corregirla", () => {
+    expect(pestanaPedidaAnalitica("?pestana=dimensiones")).toEqual({ pestana: "indicadores", foco: null, renombrada: true });
+    expect(pestanaPedidaAnalitica("?pestana=indicadores")).toEqual({ pestana: "indicadores", foco: null });
+    const vigentes = new Set<string>(PROCESAMIENTO_PESTANAS.analitica.map((tab) => tab.key));
+    for (const [vieja, nueva] of Object.entries(PESTANAS_ANALITICA_RENOMBRADAS)) {
+      expect(vigentes.has(vieja), vieja).toBe(false);
+      expect(vigentes.has(nueva), nueva).toBe(true);
+    }
   });
 });

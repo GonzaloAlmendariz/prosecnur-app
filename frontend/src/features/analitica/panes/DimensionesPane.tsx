@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
@@ -39,7 +39,10 @@ import "../dimensiones/dimensiones.css";
 // asistente de cinco pasos (`DimensionesWizard`), que guarda la estructura y la
 // calcula. Las cifras salen de la cobertura del motor (`/dimensiones/preview`).
 
-export function DimensionesPane() {
+export function DimensionesPane({ volver }: {
+  /** Desde Indicadores, el botón que vuelve al catálogo; va con las acciones de la cabecera. */
+  volver?: ReactNode;
+} = {}) {
   const { state } = useSession();
   const dim = useAnaliticaStore((s) => s.config.dimensiones);
   const setWizardDraft = useDimensionesWizardStore((s) => s.setDraft);
@@ -79,13 +82,19 @@ export function DimensionesPane() {
       cifras={cifrasDeLaCabecera(cifrasDeDimensiones(dim, escalas))}
       estado={lista ? (calculadas ? { tono: "listo", texto: "Calculadas" } : { tono: "neutro", texto: "Sin calcular" }) : null}
       acciones={conAsistente ? (
-        calculadas ? (
-          <PulsoButton variant="secondary" onClick={() => setModo("indices")}>
-            <ArrowLeft size={14} aria-hidden="true" /> Volver a los índices
-          </PulsoButton>
+        calculadas || volver ? (
+          <>
+            {volver}
+            {calculadas ? (
+              <PulsoButton variant="secondary" onClick={() => setModo("indices")}>
+                <ArrowLeft size={14} aria-hidden="true" /> Volver a los índices
+              </PulsoButton>
+            ) : null}
+          </>
         ) : null
       ) : (
         <>
+          {volver}
           <PulsoButton variant="secondary" onClick={() => abrirAsistente(1)}>
             <Pencil size={14} aria-hidden="true" /> Editar la estructura
           </PulsoButton>
@@ -116,7 +125,7 @@ export function DimensionesPane() {
           detail={lectura.mensaje}
           queda="La estructura guardada sigue en el proyecto."
           variante="enmarcado"
-          acciones={<PulsoButton variant="secondary" onClick={releer}>Volver a leer</PulsoButton>}
+          acciones={<>{volver}<PulsoButton variant="secondary" onClick={releer}>Volver a leer</PulsoButton></>}
         />
       </div>
     );

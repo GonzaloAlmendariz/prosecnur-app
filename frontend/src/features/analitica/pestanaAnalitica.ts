@@ -22,11 +22,21 @@ export const ALIAS_PESTANAS_ANALITICA = {
   ficha: "ficha",
 } as const satisfies Readonly<Record<string, EntregableId>>;
 
+/**
+ * Pestaña renombrada → la que la reemplaza. Solo se lee. ADR 0153: Dimensiones
+ * pasó a Indicadores; su asistente sigue a mano desde ahí ("Asistente anterior").
+ */
+export const PESTANAS_ANALITICA_RENOMBRADAS = {
+  dimensiones: "indicadores",
+} as const satisfies Readonly<Record<string, AnaliticaTabId>>;
+
 export type PedidoDeAnalitica = {
   /** La clave pedida, ya traducida si era un alias; `null` si la dirección no pide pestaña. */
   pestana: string | null;
   /** El entregable que pedía la clave vieja, para abrirlo en Entrega. */
   foco: EntregableId | null;
+  /** La dirección pedía la pestaña con su nombre viejo: se corrige a la canónica. */
+  renombrada?: true;
 };
 
 /** Lee la pestaña que pide la dirección, con los alias resueltos. */
@@ -36,6 +46,9 @@ export function pestanaPedidaAnalitica(search: string): PedidoDeAnalitica {
   if (!cruda) return { pestana: null, foco: null };
   if (Object.hasOwn(ALIAS_PESTANAS_ANALITICA, cruda)) {
     return { pestana: "entrega", foco: ALIAS_PESTANAS_ANALITICA[cruda as keyof typeof ALIAS_PESTANAS_ANALITICA] };
+  }
+  if (Object.hasOwn(PESTANAS_ANALITICA_RENOMBRADAS, cruda)) {
+    return { pestana: PESTANAS_ANALITICA_RENOMBRADAS[cruda as keyof typeof PESTANAS_ANALITICA_RENOMBRADAS], foco: null, renombrada: true };
   }
   return { pestana: cruda, foco: null };
 }

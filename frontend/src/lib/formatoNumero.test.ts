@@ -5,6 +5,7 @@ import {
   formatoConteo,
   formatoConteoDe,
   formatoDecimal,
+  formatoDecimalFijo,
   numeroFinito,
 } from "./formatoNumero";
 
@@ -40,6 +41,14 @@ describe("formatoNumero", () => {
     expect(formatoDecimal(50)).toBe("50");
     expect(sinSeparador(formatoDecimal(0.25, 2))).toBe("0|25");
     expect(formatoDecimal(null)).toBe(SIN_CIFRA);
+  });
+
+  it("formatea con decimales fijos cuando la columna compara una misma medida", () => {
+    expect(formatoDecimalFijo(69)).toBe("69.0");
+    expect(sinSeparador(formatoDecimalFijo(1234.56, 1))).toBe("1|234|6");
+    expect(formatoDecimalFijo(0.84, 2)).toBe("0.84");
+    expect(formatoDecimalFijo(21, 0)).toBe("21");
+    expect(formatoDecimalFijo(undefined, 1, "-")).toBe("-");
   });
 
   it("concuerda el sustantivo con la cifra", () => {

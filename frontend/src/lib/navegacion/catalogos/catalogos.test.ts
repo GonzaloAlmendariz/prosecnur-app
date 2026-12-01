@@ -127,7 +127,8 @@ describe("catálogos canónicos de pestañas", () => {
     expect(firma(PROCESAMIENTO_PESTANAS.analitica)).toEqual([
       "datos:Variables",
       "orden:Categorías",
-      "dimensiones:Dimensiones",
+      // ADR 0153 (2026-12-01): Dimensiones pasa a Indicadores; `dimensiones` se lee como alias.
+      "indicadores:Indicadores",
       "ponderacion:Ponderación",
       "frecuencias:Frecuencias",
       "cruces:Cruces",
@@ -252,7 +253,7 @@ describe("catálogos canónicos de pestañas", () => {
         basesHermanasIndependientes: false,
         comparativosDisponibles: false,
       }).map((tab) => tab.id),
-    ).toEqual(["datos", "orden", "dimensiones", "ponderacion", "frecuencias", "cruces", "entrega"]);
+    ).toEqual(["datos", "orden", "indicadores", "ponderacion", "frecuencias", "cruces", "entrega"]);
     expect(
       pestanasAnaliticaDisponibles({
         multibaseDisponible: false,

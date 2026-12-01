@@ -30,6 +30,18 @@ function decimales(digitos: number): Intl.NumberFormat {
   return fmt;
 }
 
+const fijosCache = new Map<number, Intl.NumberFormat>();
+
+function fijos(digitos: number): Intl.NumberFormat {
+  const clave = Math.max(0, Math.min(6, Math.trunc(digitos)));
+  let fmt = fijosCache.get(clave);
+  if (!fmt) {
+    fmt = new Intl.NumberFormat(LOCALE, { minimumFractionDigits: clave, maximumFractionDigits: clave });
+    fijosCache.set(clave, fmt);
+  }
+  return fmt;
+}
+
 /** Texto que se muestra cuando no hay cifra (no es un cero). */
 export const SIN_CIFRA = "—";
 
@@ -81,4 +93,18 @@ export function formatoConteoDe(
   if (n == null) return sinDato;
   const redondeado = Math.round(n);
   return `${enteros.format(redondeado)} ${Math.abs(redondeado) === 1 ? singular : plural}`;
+}
+
+/**
+ * Cifra con exactamente `digitos` decimales, para columnas de una misma
+ * medida que se comparan entre sí: `69` da "69.0" y `1234.56` da "1,234.6".
+ */
+export function formatoDecimalFijo(
+  valor: unknown,
+  digitos = 1,
+  sinDato: string = SIN_CIFRA,
+): string {
+  const n = numeroFinito(valor);
+  if (n == null) return sinDato;
+  return fijos(digitos).format(n);
 }

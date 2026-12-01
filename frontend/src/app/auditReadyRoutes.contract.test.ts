@@ -478,6 +478,20 @@ describe("audit-ready route root contract", () => {
       terminalReadinessCount("features/analitica/panes/ComparativosPane.tsx", "analitica-comparativos"),
       "Comparativos marks loaded, empty and error",
     ).toBe(3);
+    // ADR 0153, F2.1: Indicadores lee su documento y sus cifras aparte del `preparar`. Publica su marca sin base
+    // activa y al fallar la lectura (literales); con el documento leído, solo cuando llegaron las cifras y los usos.
+    expect(
+      terminalReadinessKeys(["features/analitica/indicadores/PestanaIndicadores.tsx"], "analitica-"),
+      "Indicadores publishes an exact semantic key",
+    ).toEqual(["analitica-indicadores"]);
+    expect(
+      terminalReadinessCount("features/analitica/indicadores/PestanaIndicadores.tsx", "analitica-indicadores"),
+      "Indicadores marks no base and error as literal settled states",
+    ).toBe(2);
+    expect(
+      fs.readFileSync(path.join(srcDir, "features/analitica/indicadores/PestanaIndicadores.tsx"), "utf8"),
+      "Indicadores waits for every figure before declaring the catalog ready",
+    ).toContain('data-audit-ready={cifrasPendientes ? false : "analitica-indicadores"}');
   });
 
   test("Material de campo delegates its exact directional readiness to the shell", () => {

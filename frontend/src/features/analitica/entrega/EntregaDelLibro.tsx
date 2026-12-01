@@ -114,7 +114,7 @@ export function EntregaDelLibro({ fuente }: { fuente: ReactNode }) {
               clave: "dimensiones",
               titulo: "Dimensiones",
               detalle: indices === 0 ? "Sin índices declarados" : `${formatoConteo(indices)} ${indices === 1 ? "índice" : "índices"}`,
-              pestana: "dimensiones",
+              pestana: "indicadores",
             },
           ]}
         />
