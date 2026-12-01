@@ -80,7 +80,8 @@ export type PlannerEstado = {
   revision: number;
   planner: {
     /** `objetivo`: en una línea; no se publica (ADR 0123 §7). */
-    estudio: { nombre: string; codigo: string; cliente: string; objetivo: string };
+    /** `color`: clave del color del isotipo del proyecto (lib/coloresDeProyecto.ts). */
+    estudio: { nombre: string; codigo: string; cliente: string; objetivo: string; color: string };
     perfiles: PlannerPerfil[];
     equipo: PlannerEquipo;
     codigos: PlannerCodigos;
@@ -193,7 +194,7 @@ export function normalizarPlannerEstado(raw: unknown): PlannerEstado {
   return {
     revision: num(r.revision) ?? 0,
     planner: {
-      estudio: { nombre: txt(est.nombre), codigo: txt(est.codigo), cliente: txt(est.cliente), objetivo: txt(est.objetivo) },
+      estudio: { nombre: txt(est.nombre), codigo: txt(est.codigo), cliente: txt(est.cliente), objetivo: txt(est.objetivo), color: txt(est.color) || "marino" },
       perfiles: arr(pl.perfiles).map(normalizarPerfil).filter((p): p is PlannerPerfil => p !== null),
       equipo: {
         code_format: txt(eq.code_format),

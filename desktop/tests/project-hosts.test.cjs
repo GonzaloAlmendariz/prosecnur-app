@@ -1,0 +1,366 @@
+"use strict";
+
+const assert = require("node:assert/strict");
+const test = require("node:test");
+
+const { createProjectHosts } = require("../project-hosts.cjs");
+
+const LOBBY_PORT = 8800;
+
+const flush = () => new Promise((resolve) => setImmediate(resolve));
+
+async function settle(times = 6) {
+  for (let i = 0; i < times; i += 1) await flush();
+}
+
+// Backend R falso: responde open, warmup, jobs, status, save y close. El estado
+// de cada job lo decide la prueba con `finishJob`.
+function createFakeWorld({ dirty = {}, failOpen = new Set(), colores = {} } = {}) {
+  const calls = [];
+  const jobs = new Map();
+  const spawned = [];
+  const timers = [];
+  const shown = [];
+  let nextPort = 9000;
+  let nextSid = 1;
+  let nextJob = 1;
+  let nextId = 1;
+  const sidPath = new Map();
+
+  const request = async (port, { method, path: urlPath, sid, body }) => {
+    calls.push({ port, method, path: urlPath, sid, body });
+    if (method === "POST" && urlPath === "/api/project/open") {
+      if (failOpen.has(body.path)) {
+        return { status: 404, headers: {}, body: { error: { code: "E_PULSO_NOT_FOUND", message: "No existe el archivo." } } };
+      }
+      const newSid = `sid-${nextSid++}`;
+      sidPath.set(newSid, body.path);
+      return {
+        status: 200,
+        headers: { "x-pulso-session": newSid },
+        body: { ok: true, session_id: newSid, project_path: body.path, manifest: { project_name: `Estudio ${body.path}` } },
+      };
+    }
+    if (method === "POST" && urlPath === "/api/session?fresh=1") {
+      const newSid = `sid-${nextSid++}`;
+      return { status: 200, headers: { "x-pulso-session": newSid }, body: { session_id: newSid, reused: false } };
+    }
+    if (method === "POST" && urlPath === "/api/project/warmup") {
+      const jobId = `job-${nextJob++}`;
+      jobs.set(jobId, { status: "running", sid, progress: { phase: "datos", percent: 10 } });
+      return { status: 200, headers: {}, body: { ok: true, job_id: jobId, kind: "project.warmup" } };
+    }
+    const jobMatch = /^\/api\/jobs\/([^/]+)$/.exec(urlPath);
+    if (method === "GET" && jobMatch) {
+      const job = jobs.get(decodeURIComponent(jobMatch[1]));
+      return {
+        status: 200,
+        headers: {},
+        body: { id: jobMatch[1], status: job.status, progress: job.progress, result_data: job.result || null, error: null },
+      };
+    }
+    if (method === "GET" && urlPath === "/api/project/status") {
+      const ruta = sidPath.get(sid);
+      return {
+        status: 200,
+        headers: {},
+        body: { has_project: true, dirty: Boolean(dirty[ruta]), color_proyecto: colores[ruta] || "marino", nombre_estudio: colores[ruta] ? `Estudio ${colores[ruta]}` : "" },
+      };
+    }
+    if (method === "POST" && urlPath === "/api/project/save") {
+      return { status: 200, headers: {}, body: { ok: true } };
+    }
+    if (method === "POST" && urlPath === "/api/project/close") {
+      return { status: 200, headers: {}, body: { ok: true } };
+    }
+    return { status: 404, headers: {}, body: { error: { message: "ruta falsa" } } };
+  };
+
+  const spawnBackend = async ({ onExit }) => {
+    const backend = { port: nextPort++, stopped: false, onExit };
+    backend.stop = async () => { backend.stopped = true; };
+    spawned.push(backend);
+    return backend;
+  };
+
+  const schedule = (fn) => {
+    const timer = { fn, cancelled: false };
+    timers.push(timer);
+    return timer;
+  };
+  const cancelSchedule = (timer) => { if (timer) timer.cancelled = true; };
+
+  async function tick() {
+    const due = timers.splice(0, timers.length).filter((timer) => !timer.cancelled);
+    for (const timer of due) timer.fn();
+    await settle();
+  }
+
+  function jobFor(path) {
+    for (const [jobId, job] of jobs) {
+      if (sidPath.get(job.sid) === path) return jobId;
+    }
+    return null;
+  }
+
+  function finishJob(path, status = "done") {
+    const job = jobs.get(jobFor(path));
+    job.status = status;
+    job.progress = { phase: "done", percent: 100 };
+    job.result = { listo: true };
+  }
+
+  return {
+    calls,
+    jobs,
+    spawned,
+    shown,
+    tick,
+    jobFor,
+    finishJob,
+    deps: {
+      lobbyPort: () => LOBBY_PORT,
+      spawnBackend,
+      request,
+      schedule,
+      cancelSchedule,
+      now: () => 1000,
+      newId: () => `p${nextId++}`,
+      showWindow: async (project) => { shown.push(project ? project.id : null); },
+    },
+  };
+}
+
+function byPath(hosts, path) {
+  return hosts.list().find((entry) => entry.path === path);
+}
+
+test("una preparación a la vez: el segundo queda en espera y empieza al terminar el primero", async () => {
+  const world = createFakeWorld();
+  const hosts = createProjectHosts(world.deps);
+
+  assert.deepEqual(await hosts.open("/p/a.pulso"), { ok: true, id: "p1" });
+  await settle();
+  assert.deepEqual(await hosts.open("/p/b.pulso"), { ok: true, id: "p2" });
+  await settle();
+
+  assert.equal(byPath(hosts, "/p/a.pulso").estado, "preparando");
+  assert.equal(byPath(hosts, "/p/b.pulso").estado, "espera");
+  assert.equal(world.jobFor("/p/b.pulso"), null, "el segundo no pide su warmup mientras corre el primero");
+
+  await world.tick();
+  assert.deepEqual(byPath(hosts, "/p/a.pulso").warmup.progress, { phase: "datos", percent: 10 });
+  assert.equal(byPath(hosts, "/p/b.pulso").estado, "espera");
+
+  world.finishJob("/p/a.pulso");
+  await world.tick();
+
+  assert.equal(byPath(hosts, "/p/a.pulso").estado, "listo");
+  assert.deepEqual(byPath(hosts, "/p/a.pulso").warmup.result, { listo: true });
+  assert.equal(byPath(hosts, "/p/b.pulso").estado, "preparando");
+  assert.ok(world.jobFor("/p/b.pulso"), "el segundo pide su warmup al terminar el primero");
+  const warmupCall = world.calls.find((c) => c.path === "/api/project/warmup" && c.port === byPath(hosts, "/p/b.pulso").port);
+  assert.deepEqual(warmupCall.body, { mode: "full" });
+});
+
+test("el primero va al backend del lobby y los siguientes a un backend nuevo, con su sid", async () => {
+  const world = createFakeWorld();
+  const hosts = createProjectHosts(world.deps);
+
+  await hosts.open("/p/a.pulso");
+  await hosts.open("/p/b.pulso");
+  await settle();
+
+  const a = byPath(hosts, "/p/a.pulso");
+  const b = byPath(hosts, "/p/b.pulso");
+  assert.equal(a.alojaLobby, true);
+  assert.equal(a.port, LOBBY_PORT);
+  assert.equal(a.nombre, "Estudio /p/a.pulso");
+  assert.equal(b.alojaLobby, false);
+  assert.equal(b.port, 9000);
+  assert.equal(world.spawned.length, 1);
+  assert.equal(a.sid, "sid-1");
+  const warmupA = world.calls.find((c) => c.path === "/api/project/warmup" && c.port === LOBBY_PORT);
+  assert.equal(warmupA.sid, "sid-1");
+});
+
+test("tope 3: el cuarto proyecto devuelve E_TOPE sin pedir diálogo ni lanzar backend", async () => {
+  const world = createFakeWorld();
+  let dialogs = 0;
+  const hosts = createProjectHosts({ ...world.deps, pickOpenPath: async () => { dialogs += 1; return "/p/d.pulso"; } });
+
+  for (const name of ["a", "b", "c"]) {
+    const result = await hosts.open(`/p/${name}.pulso`);
+    assert.equal(result.ok, true);
+  }
+  const spawnedBefore = world.spawned.length;
+  const fourth = await hosts.open();
+  assert.equal(fourth.ok, false);
+  assert.equal(fourth.code, "E_TOPE");
+  assert.equal(dialogs, 0);
+  assert.equal(world.spawned.length, spawnedBefore);
+  assert.equal(hosts.list().length, 3);
+  assert.equal((await hosts.create()).code, "E_TOPE");
+  assert.equal(hosts.tope, 3);
+});
+
+test("autoEntrar sólo para el proyecto abierto sin otros; main entra solo cuando termina", async () => {
+  const world = createFakeWorld();
+  const hosts = createProjectHosts(world.deps);
+
+  await hosts.open("/p/a.pulso");
+  await hosts.open("/p/b.pulso");
+  await settle();
+  assert.equal(byPath(hosts, "/p/a.pulso").autoEntrar, true);
+  assert.equal(byPath(hosts, "/p/b.pulso").autoEntrar, false);
+
+  world.finishJob("/p/a.pulso");
+  await world.tick();
+  assert.deepEqual(world.shown, ["p1"]);
+  assert.equal(hosts.current().id, "p1");
+
+  await hosts.showLobby();
+  world.finishJob("/p/b.pulso");
+  await world.tick();
+  assert.deepEqual(world.shown, ["p1", null], "el segundo queda listo sin entrar solo");
+  assert.equal(hosts.current(), null);
+  assert.equal(byPath(hosts, "/p/b.pulso").estado, "listo");
+});
+
+test("close con cambios pide diálogo; Cancelar no apaga ni guarda", async () => {
+  const world = createFakeWorld({ dirty: { "/p/b.pulso": true } });
+  const asked = [];
+  let answer = "cancelar";
+  const hosts = createProjectHosts({ ...world.deps, askSaveBeforeClose: async (p) => { asked.push(p.id); return answer; } });
+
+  await hosts.open("/p/a.pulso");
+  await hosts.open("/p/b.pulso");
+  await settle();
+  const b = byPath(hosts, "/p/b.pulso");
+
+  const cancelled = await hosts.close(b.id);
+  assert.deepEqual(cancelled, { ok: false, cancelado: true });
+  assert.deepEqual(asked, [b.id]);
+  assert.equal(world.spawned[0].stopped, false);
+  assert.ok(byPath(hosts, "/p/b.pulso"));
+  assert.equal(world.calls.filter((c) => c.path === "/api/project/save").length, 0);
+
+  answer = "guardar";
+  const closed = await hosts.close(b.id);
+  assert.deepEqual(closed, { ok: true });
+  const save = world.calls.find((c) => c.path === "/api/project/save");
+  assert.equal(save.sid, b.sid);
+  assert.equal(save.port, b.port);
+  assert.equal(world.spawned[0].stopped, true);
+  assert.equal(byPath(hosts, "/p/b.pulso"), undefined);
+});
+
+test("close sin cambios no pregunta; el proyecto del lobby se cierra sin apagar su backend", async () => {
+  const world = createFakeWorld();
+  let asked = 0;
+  const hosts = createProjectHosts({ ...world.deps, askSaveBeforeClose: async () => { asked += 1; return "guardar"; } });
+
+  await hosts.open("/p/a.pulso");
+  await settle();
+  world.finishJob("/p/a.pulso");
+  await world.tick();
+  assert.equal(hosts.current().id, "p1");
+
+  assert.deepEqual(await hosts.close("p1"), { ok: true });
+  assert.equal(asked, 0);
+  const closeCall = world.calls.find((c) => c.path === "/api/project/close");
+  assert.equal(closeCall.port, LOBBY_PORT);
+  assert.equal(hosts.current(), null, "cerrar el proyecto que muestra la ventana vuelve al lobby");
+  assert.equal(world.shown.at(-1), null);
+
+  // El backend del lobby vuelve a estar libre: el siguiente proyecto lo usa.
+  await hosts.open("/p/b.pulso");
+  assert.equal(byPath(hosts, "/p/b.pulso").port, LOBBY_PORT);
+  assert.equal(byPath(hosts, "/p/b.pulso").autoEntrar, true);
+  assert.equal(world.spawned.length, 0);
+});
+
+test("cerrar el que se prepara libera la cola para el siguiente", async () => {
+  const world = createFakeWorld();
+  const hosts = createProjectHosts(world.deps);
+  await hosts.open("/p/a.pulso");
+  await hosts.open("/p/b.pulso");
+  await settle();
+
+  await hosts.close("p1");
+  await settle();
+  assert.equal(byPath(hosts, "/p/b.pulso").estado, "preparando");
+  assert.ok(world.calls.some((c) => /\/api\/jobs\/job-1\/cancel$/.test(c.path)));
+});
+
+test("una apertura fallida devuelve E_APERTURA, no ocupa cupo y apaga el backend lanzado", async () => {
+  const world = createFakeWorld({ failOpen: new Set(["/p/roto.pulso"]) });
+  const hosts = createProjectHosts(world.deps);
+  await hosts.open("/p/a.pulso");
+
+  const result = await hosts.open("/p/roto.pulso");
+  assert.equal(result.ok, false);
+  assert.equal(result.code, "E_APERTURA");
+  assert.equal(result.message, "No existe el archivo.");
+  assert.equal(hosts.list().length, 1);
+  assert.equal(world.spawned[0].stopped, true);
+
+  const cancelled = await hosts.open();
+  assert.equal(cancelled.code, "E_CANCELADO");
+});
+
+test("un backend que se cae marca su proyecto en error y suelta la cola", async () => {
+  const world = createFakeWorld();
+  const hosts = createProjectHosts(world.deps);
+  await hosts.open("/p/a.pulso");
+  await hosts.open("/p/b.pulso");
+  await hosts.open("/p/c.pulso");
+  await settle();
+  assert.equal(byPath(hosts, "/p/b.pulso").estado, "espera");
+
+  world.spawned[0].onExit();
+  assert.equal(byPath(hosts, "/p/b.pulso").estado, "error");
+  world.finishJob("/p/a.pulso");
+  await world.tick();
+  assert.equal(byPath(hosts, "/p/c.pulso").estado, "preparando");
+});
+
+test("confirmQuit pregunta por los otros proyectos con cambios y respeta Cancelar", async () => {
+  const world = createFakeWorld({ dirty: { "/p/a.pulso": true, "/p/b.pulso": true } });
+  const asked = [];
+  const hosts = createProjectHosts({ ...world.deps, askSaveBeforeClose: async (p) => { asked.push(p.id); return "cancelar"; } });
+  await hosts.open("/p/a.pulso");
+  await hosts.open("/p/b.pulso");
+  await settle();
+
+  assert.deepEqual(await hosts.confirmQuit({ skipId: "p1" }), { ok: false, cancelado: true });
+  assert.deepEqual(asked, ["p2"]);
+
+  await hosts.shutdownAll();
+  assert.equal(world.spawned[0].stopped, true);
+  assert.equal(hosts.list().length, 0);
+});
+
+test("el color y el nombre declarados se leen al abrir y se releen con refresh", async () => {
+  const colores = { "/p/a.pulso": "petroleo" };
+  const world = createFakeWorld({ colores });
+  const hosts = createProjectHosts(world.deps);
+  const abierto = await hosts.open("/p/a.pulso");
+  assert.equal(abierto.ok, true);
+  await settle();
+  assert.equal(byPath(hosts, "/p/a.pulso").color, "petroleo");
+  assert.equal(byPath(hosts, "/p/a.pulso").nombre, "Estudio petroleo");
+
+  colores["/p/a.pulso"] = "burdeos";
+  const r = await hosts.refresh(abierto.id);
+  assert.equal(r.ok, true);
+  assert.equal(byPath(hosts, "/p/a.pulso").color, "burdeos");
+});
+
+test("sin color declarado el proyecto queda con el de la marca", async () => {
+  const world = createFakeWorld();
+  const hosts = createProjectHosts(world.deps);
+  await hosts.open("/p/b.pulso");
+  await settle();
+  assert.equal(byPath(hosts, "/p/b.pulso").color, "marino");
+});

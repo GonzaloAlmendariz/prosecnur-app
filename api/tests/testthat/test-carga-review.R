@@ -455,7 +455,9 @@ test_that("reabrir un proyecto legacy de una primaria conserva el fallback mater
   on.exit(session_delete(loaded$session_id), add = TRUE)
   restored <- session_get(loaded$session_id)
 
-  expect_true(isTRUE(restored$project_dirty))
+  # Abrir un .pulso antiguo no es una edición del usuario (Gonzalo, 2026-12-01): la migración se repite en cada
+  # apertura y queda grabada la próxima vez que se guarde por otro motivo.
+  expect_false(isTRUE(restored$project_dirty))
   expect_true(isTRUE(restored$estudio$bases$A$choice_code_mapping$confirmed))
   expect_identical(restored$estudio$bases$A$choice_code_mapping$maps, legacy_maps)
   expect_identical(as.character(restored$rp_data_sources$A$p1), c("1", "2"))

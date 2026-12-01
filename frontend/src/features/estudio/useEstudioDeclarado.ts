@@ -77,6 +77,11 @@ export function useEstudioDeclarado(): ControlEstudio {
       // esperar al sondeo de 30 s.
       window.dispatchEvent(new Event("pulso:project-status-changed"));
       avisarCambioDelEstudio("ficha-del-estudio");
+      // Con varios proyectos abiertos (ADR 0154) el lobby y el menú leen nombre y color del proceso principal.
+      const proyectos = window.prosecnurApi?.projects;
+      if (proyectos?.refresh) {
+        void proyectos.current().then((p) => (p ? proyectos.refresh?.(p.id) : undefined)).catch(() => undefined);
+      }
       return true;
     } catch (err) {
       if (esDesactualizado(err)) {

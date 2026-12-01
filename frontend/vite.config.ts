@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import fs from "node:fs";
+import type { IncomingMessage } from "node:http";
 import path from "node:path";
 import * as ts from "typescript";
 
@@ -23,6 +24,37 @@ const devPort = Number(process.env.VITE_DEV_PORT || process.env.PORT || "5173");
 const apiProxyTarget =
   process.env.VITE_API_PROXY_TARGET ||
   `http://127.0.0.1:${process.env.PULSO_PORT || "8787"}`;
+
+// Varios proyectos abiertos en Electron (ADR 0154): en desarrollo la ventana
+// siempre está en el origen de Vite, y el proceso principal elige el backend
+// del proyecto con la cookie `pulso_backend=<puerto>`. Sólo se acepta un puerto
+// entero entre 1024 y 65535 y el destino es siempre 127.0.0.1; sin cookie (o
+// con un valor inválido) `/api` va al destino de siempre.
+const BACKEND_COOKIE = "pulso_backend";
+
+export function pulsoBackendTarget(cookieHeader: string | string[] | undefined, fallback: string): string {
+  const raw = Array.isArray(cookieHeader) ? cookieHeader.join("; ") : cookieHeader || "";
+  for (const part of raw.split(";")) {
+    const eq = part.indexOf("=");
+    if (eq < 0 || part.slice(0, eq).trim() !== BACKEND_COOKIE) continue;
+    const value = part.slice(eq + 1).trim();
+    if (!/^\d{4,5}$/.test(value)) return fallback;
+    const port = Number(value);
+    if (port < 1024 || port > 65535) return fallback;
+    return `http://127.0.0.1:${port}`;
+  }
+  return fallback;
+}
+
+type ProxyWeb = (req: IncomingMessage, res: unknown, options?: Record<string, unknown>, ...rest: unknown[]) => void;
+
+function routeApiByBackendCookie(proxy: { web: ProxyWeb }) {
+  // Vite llama `proxy.web(req, res, {})` en esta misma instancia; el destino de
+  // cada petición se fija aquí, sin mutar la configuración compartida.
+  const web = proxy.web.bind(proxy);
+  proxy.web = (req, res, options = {}, ...rest) =>
+    web(req, res, { ...options, target: pulsoBackendTarget(req.headers.cookie, apiProxyTarget) }, ...rest);
+}
 
 // Módulos de src/components y src/lib acoplados POR VALOR a src/api o a stores
 // de features. NO pueden viajar en app-core: app-core es dependencia estática
@@ -205,7 +237,11 @@ export default defineConfig({
     port: devPort,
     strictPort: true,
     proxy: {
-      "/api": apiProxyTarget,
+      "/api": {
+        target: apiProxyTarget,
+        changeOrigin: true,
+        configure: (proxy) => routeApiByBackendCookie(proxy as unknown as { web: ProxyWeb }),
+      },
     },
   },
 });

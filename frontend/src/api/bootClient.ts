@@ -103,6 +103,15 @@ function setSession(id: string) {
   }
 }
 
+/**
+ * Varios proyectos abiertos (ADR 0154): la ventana que entra a un proyecto toma la sesión que el proceso principal
+ * abrió en su backend (`projects.current().sid`), sin pedir otra.
+ */
+export function bootAdoptarSesion(sid: string) {
+  const limpio = sid.trim();
+  if (limpio) setSession(limpio);
+}
+
 function headers(extra: Record<string, string> = {}): Record<string, string> {
   const h: Record<string, string> = { ...extra };
   const sid = getSession();
@@ -199,6 +208,8 @@ export type BootManifestPeekItem = {
   exists: boolean;
   readable: boolean;
   project_name: string | null;
+  /** Color del isotipo declarado en la Ficha; ausente en .pulso guardados antes. */
+  project_color?: string | null;
   processing_mode: string | null;
   n_bases: number | null;
   n_files: number | null;

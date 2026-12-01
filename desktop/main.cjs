@@ -11,6 +11,7 @@ const { createCloseGuard, createStdioMirror } = require("./lifecycle.cjs");
 const { resolvePreviewRendererDir } = require("./preview-renderer.cjs");
 const { createHfPublishBroker } = require("./hf-publish-broker.cjs");
 const { crearHandlersEntregable, esMotivoPropio, instalarDescargas } = require("./descargas.cjs");
+const { createProjectHosts } = require("./project-hosts.cjs");
 const {
   buildContentSecurityPolicy,
   canPersistSecret,
@@ -155,6 +156,12 @@ let logStream = null;
 let logsDir = null;
 let pendingLaunchProject = null;
 let loadAuthorizedInternalDataUrl = null;
+// Registro de proyectos abiertos (ADR 0154). Se crea en whenReady, antes de
+// registrar los IPC; el backend del lobby es `backend`/`backendPort`.
+let projectHosts = null;
+// Cookie con la que el proxy de Vite enruta `/api` al backend del proyecto que
+// muestra la ventana (sólo en desarrollo; ver frontend/vite.config.ts).
+const DEV_BACKEND_COOKIE = "pulso_backend";
 
 function pulsoArgFromArgv(argv = []) {
   const hit = argv.find((arg) => (
@@ -163,12 +170,35 @@ function pulsoArgFromArgv(argv = []) {
   return hit ? path.resolve(hit) : null;
 }
 
+// Un .pulso que llega por asociación de archivo, segunda instancia o el menú
+// "Abrir reciente" pasa por projects.open (ADR 0154). Si el backend del lobby
+// aún no está arriba, queda pendiente y se abre al terminar el arranque.
 function queueProjectOpen(filePath) {
   if (!filePath || !filePath.toLowerCase().endsWith(".pulso")) return;
   pendingLaunchProject = path.resolve(filePath);
-  if (mainWindow && !mainWindow.isDestroyed()) {
-    mainWindow.webContents.send("menu:command", `project:openRecent:${pendingLaunchProject}`);
-    pendingLaunchProject = null;
+  flushPendingLaunchProject();
+}
+
+function flushPendingLaunchProject() {
+  if (!pendingLaunchProject || !projectHosts || !backendPort) return;
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const filePath = pendingLaunchProject;
+  pendingLaunchProject = null;
+  void openProjectFromShell(filePath);
+}
+
+async function openProjectFromShell(filePath) {
+  if (!projectHosts) return;
+  const result = await projectHosts.open(filePath);
+  if (!result.ok && result.code !== "E_CANCELADO" && mainWindow && !mainWindow.isDestroyed()) {
+    await dialog.showMessageBox(mainWindow, {
+      type: result.code === "E_TOPE" ? "info" : "error",
+      title: APP_NAME,
+      message: result.code === "E_TOPE" ? "No se puede abrir otro proyecto" : "No se pudo abrir el proyecto",
+      detail: result.message,
+      buttons: ["Aceptar"],
+      noLink: true,
+    });
   }
 }
 
@@ -911,10 +941,52 @@ function registerIpcHandlers() {
 
   trustedHandle("project:getRecent", () => readRecentProjects());
 
+  // ADR 0154: el .pulso de lanzamiento lo abre el proceso principal con
+  // projects.open y aparece en projects.list(); el renderer ya no lo abre por
+  // su cuenta, así que aquí siempre se devuelve null.
   trustedHandle("project:getLaunchProject", () => {
-    const p = pendingLaunchProject;
-    pendingLaunchProject = null;
-    return p;
+    flushPendingLaunchProject();
+    return null;
+  });
+
+  // ----- Proyectos abiertos (ADR 0154) --------------------------------------
+  const projectIdFrom = (args) => (
+    args && typeof args === "object" && typeof args.id === "string" && args.id.length <= 200
+      ? args.id
+      : ""
+  );
+
+  trustedHandle("projects:list", () => projectHosts.list());
+
+  trustedHandle("projects:open", (_event, args = {}) => {
+    const raw = args && typeof args === "object" ? args.path : undefined;
+    if (raw === undefined || raw === null || raw === "") return projectHosts.open();
+    if (
+      typeof raw !== "string" ||
+      raw.length > 4096 ||
+      raw.includes("\0") ||
+      !path.isAbsolute(raw) ||
+      !raw.toLowerCase().endsWith(".pulso")
+    ) {
+      return { ok: false, code: "E_APERTURA", message: "La ruta no es un proyecto .pulso válido." };
+    }
+    return projectHosts.open(raw);
+  });
+
+  trustedHandle("projects:create", () => projectHosts.create());
+
+  trustedHandle("projects:enter", async (_event, args) => {
+    await projectHosts.enter(projectIdFrom(args));
+  });
+
+  trustedHandle("projects:close", (_event, args) => projectHosts.close(projectIdFrom(args)));
+
+  trustedHandle("projects:current", () => projectHosts.current());
+
+  trustedHandle("projects:refresh", (_event, args) => projectHosts.refresh(projectIdFrom(args)));
+
+  trustedHandle("projects:showLobby", async () => {
+    await projectHosts.showLobby();
   });
 
   trustedHandle("project:pushRecent", (_event, args = {}) => {
@@ -957,7 +1029,8 @@ function registerIpcHandlers() {
       throw new Error("Publicación cancelada.");
     }
     const broker = createHfPublishBroker({
-      getBackendPort: () => backendPort,
+      // El dashboard vive en el backend del proyecto que muestra la ventana.
+      getBackendPort: () => currentBackendPort(),
       resolveSavedToken: async (id) => resolveSavedHfToken(id),
       fetch: globalThis.fetch,
       logger: {
@@ -1038,10 +1111,7 @@ function buildRecentSubmenu() {
   return list.map((entry) => ({
     label: `${entry.name}  —  ${entry.path}`,
     click: () => {
-      // Mandamos comando + path para que el renderer abra ese específico.
-      if (mainWindow && !mainWindow.isDestroyed()) {
-        mainWindow.webContents.send("menu:command", `project:openRecent:${entry.path}`);
-      }
+      void openProjectFromShell(entry.path);
     }
   }));
 }
@@ -1264,6 +1334,7 @@ async function showBackendError(message) {
         try {
           const port = await startBackend();
           await loadRenderer(port);
+          flushPendingLaunchProject();
           return;
         } catch (error) {
           currentMessage = error.message || String(error);
@@ -1354,11 +1425,27 @@ function rendererUrl(port) {
   return url.toString();
 }
 
+// Orígenes permitidos para IPC, navegación y CSP: el backend del lobby, el de
+// cada proyecto abierto y, en desarrollo, Vite. Nada más.
 function rendererOrigins() {
   const origins = new Set();
   if (backendPort) origins.add(`http://${HOST}:${backendPort}`);
+  if (projectHosts) {
+    for (const port of projectHosts.ports()) {
+      if (Number.isInteger(port) && port >= MIN_R_PORT && port <= 65535) {
+        origins.add(`http://${HOST}:${port}`);
+      }
+    }
+  }
   if (ELECTRON_DEV) origins.add(devRendererUrlObject().origin);
   return Array.from(origins);
+}
+
+// Puerto del backend que atiende a la ventana: el del proyecto que muestra o,
+// en el lobby, el que arrancó con la app.
+function currentBackendPort() {
+  const current = projectHosts ? projectHosts.current() : null;
+  return current ? current.port : backendPort;
 }
 
 async function clearRendererCaches() {
@@ -1395,6 +1482,41 @@ function requestJson(url, options = {}) {
     req.setTimeout(timeout, () => {
       req.destroy(new Error(`Timeout llamando ${url}`));
     });
+    req.end();
+  });
+}
+
+// Llamada JSON a un backend local para el registro de proyectos. Resuelve con
+// { status, headers, body } para cualquier código HTTP y rechaza sólo si no hay
+// conexión. El sid viaja en X-Pulso-Session; nunca se escribe en el log.
+function requestBackend(port, { method = "GET", path: urlPath, sid = null, body, timeout = 10000 } = {}) {
+  return new Promise((resolve, reject) => {
+    if (!Number.isInteger(port) || port < MIN_R_PORT || port > 65535) {
+      reject(new Error("Puerto de backend inválido."));
+      return;
+    }
+    const payload = body === undefined ? null : JSON.stringify(body);
+    const headers = { Accept: "application/json" };
+    if (payload !== null) {
+      headers["Content-Type"] = "application/json";
+      headers["Content-Length"] = Buffer.byteLength(payload);
+    }
+    if (sid) headers["X-Pulso-Session"] = sid;
+    const req = http.request({ host: HOST, port, path: urlPath, method, headers }, (res) => {
+      let data = "";
+      res.setEncoding("utf8");
+      res.on("data", (chunk) => { data += chunk; });
+      res.on("end", () => {
+        let parsed = null;
+        try { parsed = data ? JSON.parse(data) : null; } catch (_error) { parsed = null; }
+        resolve({ status: res.statusCode || 0, headers: res.headers, body: parsed });
+      });
+    });
+    req.on("error", reject);
+    req.setTimeout(timeout, () => {
+      req.destroy(new Error(`El motor local no respondió a tiempo (${urlPath}).`));
+    });
+    if (payload !== null) req.write(payload);
     req.end();
   });
 }
@@ -1442,9 +1564,51 @@ async function waitForDevRenderer(timeoutMs = 30000) {
   );
 }
 
+// En desarrollo la ventana siempre está en el origen de Vite; el proyecto que
+// muestra se elige con la cookie que lee el proxy de `/api`. Sin cookie, el
+// proxy va al backend del lobby.
+async function setDevBackendCookie(port) {
+  if (!ELECTRON_DEV || !mainWindow || mainWindow.isDestroyed()) return;
+  const origin = devRendererUrlObject().origin;
+  const { cookies } = mainWindow.webContents.session;
+  if (port) {
+    await cookies.set({
+      url: origin,
+      name: DEV_BACKEND_COOKIE,
+      value: String(port),
+      path: "/",
+      httpOnly: true,
+      sameSite: "strict",
+    });
+  } else {
+    await cookies.remove(origin, DEV_BACKEND_COOKIE);
+  }
+}
+
 async function loadRenderer(port) {
   await waitForDevRenderer();
   await clearRendererCaches();
+  // Arranque o reintento: la ventana queda en el lobby.
+  if (projectHosts) projectHosts.windowAtLobby();
+  await setDevBackendCookie(null);
+  closeGuard.allowRenderer();
+  try {
+    await mainWindow.loadURL(rendererUrl(port));
+  } catch (error) {
+    closeGuard.invalidateRenderer();
+    throw error;
+  }
+}
+
+// projects.enter / projects.showLobby (ADR 0154). Empaquetado: la ventana carga
+// el origen del backend del proyecto (o el del lobby). Desarrollo: fija o borra
+// la cookie del proxy y recarga el origen de Vite.
+async function showProjectWindow(project) {
+  if (!mainWindow || mainWindow.isDestroyed()) return;
+  const port = project ? project.port : backendPort;
+  if (!port) throw new Error("El motor del lobby no está disponible.");
+  await waitForDevRenderer();
+  await setDevBackendCookie(project ? project.port : null);
   closeGuard.allowRenderer();
   try {
     await mainWindow.loadURL(rendererUrl(port));
@@ -1473,9 +1637,13 @@ function lookedLikePortBindError(stderrSoFar) {
 // del healthcheck, mata el proceso y devuelve { bound: false } para que
 // startBackend reintente con otro puerto. Si todo va bien, devuelve
 // { bound: true, port }.
-async function spawnBackendOnce(rscript, launchScript, root, port) {
+// Lanza un proceso R con launch.R en `port` y espeja su salida al log. Lo usan
+// el backend del lobby y los backends de cada proyecto (ADR 0154).
+function launchRProcess(rscript, launchScript, root, port, logPrefix = "[prosecnur-r]", { projectBackend = false } = {}) {
   const backendEnv = { ...process.env };
   delete backendEnv.ELECTRON_RUN_AS_NODE;
+  // Un backend de proyecto no precarga el proyecto de arranque del lobby.
+  if (projectBackend) delete backendEnv.PULSO_BOOTSTRAP_PROJECT;
   const proc = spawn(rscript, [launchScript], {
     cwd: root,
     env: {
@@ -1483,23 +1651,32 @@ async function spawnBackendOnce(rscript, launchScript, root, port) {
       PULSO_HOST: HOST,
       PULSO_PORT: String(port),
       PULSO_OPEN_BROWSER: "false",
-      PULSO_SHUTDOWN_TOKEN: SHUTDOWN_TOKEN
+      PULSO_SHUTDOWN_TOKEN: SHUTDOWN_TOKEN,
+      // El backend se apaga solo si este proceso desaparece (ADR 0154: con varios R, un cierre por señal o una
+      // caída de Electron dejaba backends huérfanos). No en Windows: allí tools::pskill siempre termina el proceso
+      // (TerminateProcess), así que consultar con la señal 0 mataría a Electron.
+      ...(process.platform === "win32" ? {} : { PULSO_PARENT_PID: String(process.pid) })
     },
     stdio: ["ignore", "pipe", "pipe"]
   });
 
-  let stderrBuf = "";
+  const output = { stderr: "" };
   proc.stdout.on("data", (chunk) => {
-    const s = `[prosecnur-r] ${chunk}`;
+    const s = `${logPrefix} ${chunk}`;
     stdoutMirror.write(s);
     writeLog(s);
   });
   proc.stderr.on("data", (chunk) => {
-    const s = `[prosecnur-r] ${chunk}`;
+    const s = `${logPrefix} ${chunk}`;
     stderrMirror.write(s);
     writeLog(s);
-    stderrBuf += chunk.toString("utf8");
+    output.stderr += chunk.toString("utf8");
   });
+  return { proc, output };
+}
+
+async function spawnBackendOnce(rscript, launchScript, root, port) {
+  const { proc, output } = launchRProcess(rscript, launchScript, root, port);
 
   backend = proc;
   backendPort = port;
@@ -1510,6 +1687,8 @@ async function spawnBackendOnce(rscript, launchScript, root, port) {
     if (backend !== proc) return;
     backend = null;
     backendPort = null;
+    // El proyecto que alojaba el lobby murió con su proceso.
+    if (projectHosts) projectHosts.lobbyLost();
     // Ignoramos exits esperados: shutdown del usuario (backendStopping) y
     // reintentos por bind error (expectingBackendRestart). Solo disparamos
     // la UI de error si fue un crash real post-startup.
@@ -1527,7 +1706,7 @@ async function spawnBackendOnce(rscript, launchScript, root, port) {
   } catch (error) {
     // Si el stderr acumulado menciona EADDRINUSE u otro patrón de bind,
     // el puerto fue robado (TOCTOU) o está ocupado. Señalamos retry.
-    if (lookedLikePortBindError(stderrBuf)) {
+    if (lookedLikePortBindError(output.stderr)) {
       try { proc.kill(); } catch (_e) { /* noop */ }
       backend = null;
       backendPort = null;
@@ -1632,7 +1811,12 @@ async function stopBackend() {
   const port = backendPort;
   backend = null;
   backendPort = null;
+  await stopRProcess(proc, port);
+}
 
+// Apagado autenticado (token por arranque) y, si no responde, SIGTERM.
+async function stopRProcess(proc, port) {
+  if (proc.exitCode !== null || proc.signalCode !== null) return;
   if (port) {
     try {
       await requestJson(`http://${HOST}:${port}/api/system/shutdown`, {
@@ -1645,16 +1829,127 @@ async function stopBackend() {
     }
   }
 
-  await new Promise((resolve) => {
-    const timeout = setTimeout(() => {
-      if (!proc.killed) proc.kill("SIGTERM");
-      resolve();
-    }, 3500);
+  // Medido el 2026-12-01 en la prueba real de varios proyectos: un backend de proyecto registró "Shutdown: quit()"
+  // y siguió vivo, huérfano y sin puerto, después de SIGTERM. Se espera la salida y, si no llega, SIGKILL.
+  const salio = () => proc.exitCode !== null || proc.signalCode !== null;
+  const esperarSalida = (ms) => new Promise((resolve) => {
+    if (salio()) { resolve(true); return; }
+    const timeout = setTimeout(() => { proc.removeListener("exit", alSalir); resolve(salio()); }, ms);
+    function alSalir() { clearTimeout(timeout); resolve(true); }
+    proc.once("exit", alSalir);
+  });
+  if (await esperarSalida(3500)) return;
+  try { proc.kill("SIGTERM"); } catch (_error) { /* ya no existe */ }
+  if (await esperarSalida(2500)) return;
+  try { proc.kill("SIGKILL"); } catch (_error) { /* ya no existe */ }
+  await esperarSalida(1500);
+}
 
-    proc.once("exit", () => {
-      clearTimeout(timeout);
-      resolve();
+// Backend de un proyecto que no aloja el lobby (ADR 0154): puerto libre, hasta
+// tres intentos si otro proceso lo toma entre la comprobación y el listen.
+async function spawnProjectBackend({ onExit } = {}) {
+  const root = appRoot();
+  const launchScript = path.join(root, "launcher", "launch.R");
+  const rscript = process.env.PULSO_RSCRIPT || "Rscript";
+  const triedPorts = new Set();
+  const MAX_ATTEMPTS = 3;
+  for (let attempt = 1; attempt <= MAX_ATTEMPTS; attempt += 1) {
+    let port = await findFreePort();
+    while (triedPorts.has(port) || port === backendPort) port = await findFreePort();
+    triedPorts.add(port);
+    const { proc, output } = launchRProcess(
+      rscript, launchScript, root, port, `[prosecnur-r:${port}]`, { projectBackend: true }
+    );
+    let stopping = false;
+    proc.on("exit", (code, signal) => {
+      writeLog(`[proyectos] motor ${port} terminó (código ${code ?? "n/a"}, señal ${signal ?? "n/a"})\n`);
+      if (!stopping && typeof onExit === "function") onExit({ code, signal });
     });
+    try {
+      await waitForBackend(port);
+      return {
+        port,
+        stop: async () => {
+          stopping = true;
+          await stopRProcess(proc, port);
+        },
+      };
+    } catch (error) {
+      stopping = true;
+      try { proc.kill(); } catch (_e) { /* noop */ }
+      if (!lookedLikePortBindError(output.stderr) || attempt === MAX_ATTEMPTS) {
+        throw new Error(`No arrancó el motor de R para el proyecto: ${error.message}`);
+      }
+    }
+  }
+  throw new Error("No arrancó el motor de R para el proyecto.");
+}
+
+async function askSaveBeforeClose(project) {
+  const options = {
+    type: "question",
+    title: APP_NAME,
+    message: `"${project.nombre}" tiene cambios sin guardar`,
+    detail: "Si cierras sin guardar, se pierden los cambios hechos desde el último guardado.",
+    buttons: ["Guardar", "No guardar", "Cancelar"],
+    defaultId: 0,
+    cancelId: 2,
+    noLink: true,
+  };
+  const { response } = mainWindow && !mainWindow.isDestroyed()
+    ? await dialog.showMessageBox(mainWindow, options)
+    : await dialog.showMessageBox(options);
+  if (response === 0) return "guardar";
+  if (response === 1) return "no-guardar";
+  return "cancelar";
+}
+
+function createProjectRegistry() {
+  return createProjectHosts({
+    lobbyPort: () => backendPort,
+    spawnBackend: spawnProjectBackend,
+    request: requestBackend,
+    pickOpenPath: async () => {
+      const result = await dialog.showOpenDialog(mainWindow || undefined, {
+        title: "Abrir proyecto Prosecnur",
+        defaultPath: app.getPath("documents"),
+        filters: [{ name: "Proyecto Prosecnur", extensions: ["pulso"] }],
+        properties: ["openFile"],
+      });
+      return result.canceled || !result.filePaths.length ? null : result.filePaths[0];
+    },
+    pickCreatePath: async () => {
+      const result = await dialog.showSaveDialog(mainWindow || undefined, {
+        title: "Crear proyecto Prosecnur",
+        defaultPath: path.join(app.getPath("documents"), "MiProyecto.pulso"),
+        filters: [{ name: "Proyecto Prosecnur", extensions: ["pulso"] }],
+      });
+      return result.canceled || !result.filePath ? null : result.filePath;
+    },
+    askSaveBeforeClose,
+    showWindow: showProjectWindow,
+    onChange: (lista) => {
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        mainWindow.webContents.send("projects:changed", lista);
+      }
+    },
+    recordRecent: (filePath) => {
+      pushRecentProject(filePath);
+      createMenu();
+    },
+    notifyError: (message) => {
+      writeLog("[proyectos] error informado al usuario\n");
+      if (mainWindow && !mainWindow.isDestroyed()) {
+        void dialog.showMessageBox(mainWindow, {
+          type: "error",
+          title: APP_NAME,
+          message: "No se pudo completar la operación",
+          detail: message,
+          buttons: ["Aceptar"],
+          noLink: true,
+        });
+      }
+    },
   });
 }
 
@@ -1707,7 +2002,8 @@ function createMenu() {
         {
           label: "Abrir en navegador",
           click: () => {
-            if (backendPort) shell.openExternal(rendererUrl(backendPort));
+            const port = currentBackendPort();
+            if (port) shell.openExternal(rendererUrl(port));
           }
         },
         { type: "separator" },
@@ -1768,6 +2064,9 @@ function createMenu() {
               detail: [
                 `Puerto: ${backendPort ?? "no asignado"}`,
                 `Proceso R: ${backend && !backend.killed ? "corriendo" : "detenido"}`,
+                ...(projectHosts
+                  ? projectHosts.list().map((p) => `Proyecto ${p.nombre}: puerto ${p.port || "pendiente"}, ${p.estado}`)
+                  : []),
                 `Logs: ${logsDir ?? "(no inicializados)"}`
               ].join("\n"),
               buttons: ["OK"]
@@ -1893,6 +2192,35 @@ function installCsp() {
   });
 }
 
+// Salir con varios proyectos abiertos (ADR 0154): el renderer resuelve el
+// proyecto que muestra; por los demás con cambios se pregunta aquí, con la
+// ventana todavía abierta; después se apagan los backends de proyecto y, al
+// final (before-quit), el del lobby. Devuelve true mientras haya que esperar.
+let projectsQuitState = "pendiente"; // pendiente | preguntando | listo
+function holdQuitForProjects() {
+  if (!projectHosts || projectsQuitState === "listo") return false;
+  if (projectsQuitState === "preguntando") return true;
+  projectsQuitState = "preguntando";
+  const current = projectHosts.current();
+  projectHosts.confirmQuit({ skipId: current ? current.id : null })
+    .then(async (result) => {
+      if (!result.ok) {
+        projectsQuitState = "pendiente";
+        return;
+      }
+      await projectHosts.shutdownAll();
+      projectsQuitState = "listo";
+      app.quit();
+    })
+    .catch(async (error) => {
+      writeLog(`[proyectos] cierre con error: ${error.message}\n`);
+      await projectHosts.shutdownAll().catch(() => {});
+      projectsQuitState = "listo";
+      app.quit();
+    });
+  return true;
+}
+
 async function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1320,
@@ -1917,9 +2245,13 @@ async function createWindow() {
 
   mainWindow.once("ready-to-show", () => mainWindow.show());
   mainWindow.on("close", (event) => {
-    if (!closeGuard.shouldBlockClose()) return;
-    event.preventDefault();
-    requestAppCloseFromRenderer();
+    if (closeGuard.shouldBlockClose()) {
+      event.preventDefault();
+      requestAppCloseFromRenderer();
+      return;
+    }
+    // Con la ventana todavía abierta se pregunta por los demás proyectos.
+    if (holdQuitForProjects()) event.preventDefault();
   });
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -1937,6 +2269,7 @@ async function createWindow() {
     // pantalla de loading 5s después.
     stopLoadingUpdates();
     await loadRenderer(port);
+    flushPendingLaunchProject();
   } catch (error) {
     stopLoadingUpdates();
     // Dialog con botones Reintentar / Ver logs / Salir en vez del
@@ -1993,6 +2326,7 @@ if (!gotLock) {
     // registrarse antes de que el renderer cargue el preload, sino los
     // primeros invokes fallan con "No handler registered". whenReady es
     // el primer hook seguro.
+    projectHosts = createProjectRegistry();
     registerIpcHandlers();
     // CSP instalada antes del loadURL del renderer.
     installCsp();
@@ -2011,6 +2345,10 @@ if (!gotLock) {
       requestAppCloseFromRenderer();
       return;
     }
+    if (holdQuitForProjects()) {
+      event.preventDefault();
+      return;
+    }
     if (backend && !backendStopping) {
       event.preventDefault();
       stopBackend().finally(() => app.quit());
@@ -2019,7 +2357,8 @@ if (!gotLock) {
 
   for (const signal of ["SIGINT", "SIGTERM"]) {
     process.on(signal, () => {
-      stopBackend().finally(() => {
+      const projects = projectHosts ? projectHosts.shutdownAll() : Promise.resolve();
+      Promise.allSettled([projects, stopBackend()]).finally(() => {
         process.exit(0);
       });
     });

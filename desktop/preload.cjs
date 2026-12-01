@@ -14,6 +14,7 @@
 //   window.prosecnurApi.onAppCloseRequest(callback)
 //   window.prosecnurApi.mostrarEnCarpeta(ruta) / abrirArchivo(ruta)
 //   window.prosecnurApi.onDescargaTerminada(callback)
+//   window.prosecnurApi.projects.{list,onChange,open,create,enter,close,current,showLobby,refresh,tope}
 //
 // Cada función es un wrapper de `ipcRenderer.invoke('handler', args)` que
 // el main resuelve con `ipcMain.handle('handler', ...)`. Patrón
@@ -54,6 +55,28 @@ contextBridge.exposeInMainWorld("prosecnurApi", {
   // Quita un path de la lista de recientes. NO toca el archivo en disco.
   removeRecentProject: (path) =>
     ipcRenderer.invoke("project:removeRecent", { path }),
+
+  // ----- Proyectos abiertos (ADR 0154) --------------------------------------
+  // Contrato congelado en docs/adrs/0154: hasta tres proyectos, cada uno en su
+  // backend. El proceso principal abre, prepara (de a uno), entra y cierra; el
+  // renderer sólo pide y escucha. Los ids y rutas se validan en main.
+  projects: {
+    list: () => ipcRenderer.invoke("projects:list"),
+    onChange: (callback) => {
+      const handler = (_event, lista) => callback(lista);
+      ipcRenderer.on("projects:changed", handler);
+      return () => ipcRenderer.removeListener("projects:changed", handler);
+    },
+    open: (path) =>
+      ipcRenderer.invoke("projects:open", { path: typeof path === "string" ? path : undefined }),
+    create: () => ipcRenderer.invoke("projects:create"),
+    enter: (id) => ipcRenderer.invoke("projects:enter", { id: String(id || "") }),
+    close: (id) => ipcRenderer.invoke("projects:close", { id: String(id || "") }),
+    current: () => ipcRenderer.invoke("projects:current"),
+    showLobby: () => ipcRenderer.invoke("projects:showLobby"),
+    refresh: (id) => ipcRenderer.invoke("projects:refresh", { id: String(id || "") }),
+    tope: 3,
+  },
 
   // ----- Entregables (ADR 0133, fase 3) -------------------------------------
 

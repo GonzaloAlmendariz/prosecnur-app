@@ -58,3 +58,68 @@
 .estudio-ficha__aviso-nombre {
   margin: 0;
 }
+
+/* Color del proyecto (2026-12-01): doce isotipos repartidos a todo el ancho, el nombre bajo el elegido. */
+.estudio-color {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--pulso-space-2);
+  padding: var(--pulso-space-3) 0 0;
+}
+
+.estudio-color__celda {
+  display: grid;
+  justify-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.estudio-color__opcion {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  cursor: pointer;
+  transition: box-shadow var(--motion-dur-fast) var(--motion-ease-out), opacity var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.estudio-color__opcion .pulso-isotipo {
+  border-radius: 10px;
+  box-shadow: 0 2px 6px rgba(0, 36, 87, 0.12);
+}
+
+/* Todos con su tono real; el elegido lleva el anillo de su color y el de hover uno neutro. */
+.estudio-color__opcion:hover:not(:disabled):not(.is-elegido) {
+  box-shadow: 0 0 0 2px var(--pulso-surface), 0 0 0 3px var(--pulso-border-strong);
+}
+
+.estudio-color__opcion:active:not(:disabled) {
+  transform: scale(var(--mov-press, 0.97));
+}
+
+.estudio-color__opcion.is-elegido {
+  box-shadow: 0 0 0 2px var(--pulso-surface), 0 0 0 4px var(--muestra);
+}
+
+.estudio-color__opcion:focus-visible {
+  outline: 2px solid var(--pulso-primary);
+  outline-offset: 4px;
+}
+
+.estudio-color__opcion:disabled {
+  cursor: not-allowed;
+  opacity: 0.5;
+}
+
+.estudio-color__nombre {
+  min-height: 16px;
+  font-size: var(--pulso-type-caption-size);
+  font-weight: 600;
+  line-height: 16px;
+  color: var(--pulso-text-soft);
+  white-space: nowrap;
+}

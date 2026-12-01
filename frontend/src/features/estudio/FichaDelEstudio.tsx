@@ -25,11 +25,12 @@ import {
   type OpcionTipo,
 } from "./copiaDelEstudio";
 import { PANEL_ESTUDIO } from "./panelEstudio";
+import { SelectorColorProyecto } from "./SelectorColorProyecto";
 import { useEstudioDeclarado } from "./useEstudioDeclarado";
 import type { PlannerSeccion } from "../../api/planner";
 import "./estudio.css";
 
-const VACIO = { nombre: "", codigo: "", cliente: "", objetivo: "" };
+const VACIO = { nombre: "", codigo: "", cliente: "", objetivo: "", color: "marino" };
 
 export default function FichaDelEstudio() {
   const { estado, cargando, guardando, error, declarar } = useEstudioDeclarado();
@@ -50,8 +51,9 @@ export default function FichaDelEstudio() {
     setEnCalculo(disenoEnCalculoInicial(opcionDelPerfil(estado.planner.perfiles[0]), estado.planner.perfiles[0]));
   }, [estado]);
 
-  const cambioEstudio = form.nombre !== base.nombre || form.codigo !== base.codigo
+  const cambioTexto = form.nombre !== base.nombre || form.codigo !== base.codigo
     || form.cliente !== base.cliente || form.objetivo !== base.objetivo;
+  const cambioEstudio = cambioTexto || form.color !== base.color;
   const opcionPrevia = opcionDelPerfil(perfilPrevio);
   const cambioTipo = opcion !== "" && (opcion !== opcionPrevia
     || (opcion === "aulas" && conMarco !== (perfilPrevio?.seleccion === "marco"))
@@ -65,7 +67,8 @@ export default function FichaDelEstudio() {
     return lista;
   }, [cambioEstudio, cambioTipo, form, opcion, conMarco, enCalculo, perfilPrevio]);
 
-  const nombreFalta = cambioEstudio && !form.nombre.trim();
+  // Elegir sólo el color no obliga a escribir el nombre: el aviso de arriba ya dice que falta.
+  const nombreFalta = cambioTexto && !form.nombre.trim();
   const origen = estado
     ? estado.origen.perfiles === "declarado"
       ? textoOrigen("declarado", estado.declaradoEn.perfiles)
@@ -125,6 +128,15 @@ export default function FichaDelEstudio() {
               <PulsoInput value={form.objetivo} maxLength={240} onChange={(e) => setForm({ ...form, objetivo: e.target.value })} />
             </PulsoField>
           </PulsoFieldRow>
+        </fieldset>
+
+        <fieldset className="estudio-ficha__grupo" disabled={!estado || guardando}>
+          <legend className="estudio-ficha__titulo">Color del proyecto</legend>
+          <SelectorColorProyecto
+            valor={form.color}
+            deshabilitado={!estado || guardando}
+            onCambiar={(color) => setForm({ ...form, color })}
+          />
         </fieldset>
 
         <fieldset className="estudio-ficha__grupo" disabled={!estado || guardando}>

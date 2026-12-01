@@ -16,17 +16,16 @@ import { PROSECNUR_PRIMARY_ACTIVE_MODULES, moduleChromeVars } from "../lib/modul
 import { RecorridoCarga, SegmentosRecorrido } from "./carga/RecorridoCarga";
 import { PantallaDeCarga } from "./PantallaDeCarga";
 import "./selector-proyecto.css";
-import { fasesVisibles } from "./warmupFasesVisibles";
 import { useAhora } from "./WarmupReloj";
 import {
   TIEMPO_WARMUP_INICIAL,
-  duracionFase,
   formatReloj,
   normalizarEstimacionWarmup,
   tiempoWarmupReducer,
   type WarmupEstimacion,
 } from "./warmupTiempo";
 import {
+  bootAdoptarSesion,
   bootApiCreateSession,
   bootApiHealth,
   bootApiJobStatus,
@@ -46,6 +45,9 @@ import {
 } from "../api/bootClient";
 import { isPublicMode } from "../lib/runtime";
 import { ChooserChrome } from "./BootChrome";
+import { Lobby } from "./lobby/Lobby";
+import { apiDeProyectos } from "./lobby/useProyectosAbiertos";
+import { instalarLobbyDeQa } from "./lobby/mockProyectosDev";
 import type { RecentProject } from "../features/project/types";
 import {
   warmupFrontendModules,
@@ -56,7 +58,22 @@ import {
   type WarmupModuleProgress,
 } from "./warmupRegistry";
 import { destinoWarmup } from "./destinoWarmup";
+import { BOOT_MODULE_STATE_LABEL, projectModuleLights } from "./lobby/lucesDeModulos";
 import { IsotipoCarga } from "./marca/IsotipoCarga";
+import {
+  BACKEND_FASE_RELOJ,
+  friendlyWarmupHeadline,
+  isWarmupResult,
+  projectName,
+  titularDeCierre,
+  warmupDisplaySteps,
+  warmupPercent,
+  type GatePhase,
+  type WarmupDisplayStep,
+} from "./lobby/interpretarWarmup";
+
+// Sólo desarrollo: `?qaLobby=<escenario>` simula `prosecnurApi.projects` para mirar el lobby sin Electron.
+if (import.meta.env.DEV && typeof window !== "undefined") instalarLobbyDeQa();
 
 type AppSuiteModule = {
   default: ComponentType;
@@ -66,26 +83,14 @@ type BootGateProps = {
   loadSuite: () => Promise<AppSuiteModule>;
 };
 
-type GatePhase = "initializing" | "choose" | "opening" | "warming" | "loading" | "suite";
-type WarmupDisplayStepStatus = "pending" | "running" | "ready" | "skipped" | "timeout" | "error";
-type WarmupDisplayStep = {
-  id: string;
-  label: string;
-  status: WarmupDisplayStepStatus;
-  detail?: string;
-};
-
 const BOOT_BUDGET_MS = 320000;
 const BOOT_FRONTEND_TASK_TIMEOUT_MS = 300000;
 const BACKEND_POLL_MS = 1000;
-const BACKEND_WARMUP_TASK_TOTAL = 14;
 const BOOT_PROJECT_STATUS_KEY = "pulso.bootProject";
 const VISUAL_QA_WARMUP_FLAG_KEY = "pulso.visualQaWarmup";
 const VISUAL_QA_WARMUP_MODULES_KEY = "pulso.visualQaWarmupModuleIds";
 const VISUAL_QA_SKIP_BACKEND_KEY = "pulso.visualQaSkipBackendWarmup";
 const VISUAL_QA_RECENTS_KEY = "pulso.visualQaRecents";
-const COMPLETE_FRONTEND_STATUSES = new Set(["ready", "error"]);
-const COMPLETE_BACKEND_STATUSES = new Set(["ready", "skipped", "timeout", "error"]);
 const FALLBACK_FRONTEND_WARMUP_MODULES = ["home", "procesamiento", "carga", "monitoreo", "monitoreo_datos"];
 const FALLBACK_BACKEND_WARMUP_MODULES = ["project", "carga", "monitoreo"];
 const BACKEND_MONITOREO_WARMUP_MODULES = new Set(["monitoreo", "monitoreo_territorial"]);
@@ -103,12 +108,6 @@ function dirname(path: string | null | undefined): string | undefined {
   return path.slice(0, idx);
 }
 
-function projectName(path: string | null | undefined) {
-  if (!path) return "Proyecto";
-  const normalized = path.replace(/\\/g, "/");
-  const base = normalized.split("/").filter(Boolean).pop() ?? path;
-  return base.replace(/\.pulso$/i, "");
-}
 
 function readDevProjectPath() {
   if (!import.meta.env.DEV || typeof window === "undefined") return null;
@@ -228,9 +227,6 @@ function shouldSkipVisualQaBackendWarmup() {
   }
 }
 
-function isWarmupResult(value: unknown): value is BootWarmupResult {
-  return Boolean(value && typeof value === "object" && Array.isArray((value as BootWarmupResult).tasks));
-}
 
 function backendWarmupCoversMonitoreo(moduleIds: string[], backendEnabled: boolean) {
   return backendEnabled && moduleIds.some((id) => BACKEND_MONITOREO_WARMUP_MODULES.has(id));
@@ -265,328 +261,6 @@ function backendSnapshotCoversFrontendModules(
   });
 }
 
-function friendlyWarmupMessage(raw: string | null | undefined, phase: GatePhase) {
-  if (phase === "loading") return "Abriendo Prosecnur";
-  const text = (raw ?? "").trim();
-  if (!text || /trabajando/i.test(text) || /preparando proyecto local/i.test(text)) {
-    return "Preparando proyecto";
-  }
-  if (/bad request|http_|warmup backend|no termino|no terminó/i.test(text)) {
-    return "Terminando algunos detalles";
-  }
-  if (/revisando cach[eé] territorial/i.test(text)) {
-    return "Revisando territorio";
-  }
-  if (/leyendo fuentes de monitoreo/i.test(text)) {
-    return "Leyendo fuentes de Monitoreo";
-  }
-  if (/avance y cuotas/i.test(text)) {
-    return "Preparando avance y cuotas";
-  }
-  if (/consultas de revisi[oó]n/i.test(text)) {
-    return "Preparando consultas de revisión";
-  }
-  if (/acreditaci[oó]n/i.test(text)) {
-    if (/listo|preparad|complet/i.test(text)) return "Acreditación lista";
-    return "Preparando acreditación";
-  }
-  if (/tablero telef[oó]nico/i.test(text)) {
-    return "Preparando tablero telefónico";
-  }
-  if (/seguimiento de campo/i.test(text)) {
-    return "Preparando seguimiento de campo";
-  }
-  if (/seguimiento piloto/i.test(text)) {
-    return "Preparando seguimiento piloto";
-  }
-  if (/cache de mapa|cach[eé] de mapa/i.test(text)) {
-    return "Preparando mapas";
-  }
-  if (/preparando fuente/i.test(text)) {
-    return "Leyendo fuentes de campo";
-  }
-  if (/hojas de ruta/i.test(text)) {
-    return "Ordenando hojas de ruta";
-  }
-  if (/preparando validaci[oó]n|revisando validaciones/i.test(text)) {
-    return "Revisando validaciones";
-  }
-  if (/consultas internas/i.test(text)) {
-    return "Preparando consultas internas";
-  }
-  if (/avance territorial/i.test(text)) {
-    return "Calculando avance territorial";
-  }
-  if (/monitoreo territorial local preparado/i.test(text)) {
-    return "Monitoreo territorial listo";
-  }
-  if (/monitoreo listo para entrar/i.test(text)) {
-    return "Monitoreo listo";
-  }
-  if (/cartograf/i.test(text)) {
-    return "Rutas y mapas";
-  }
-  if (/configuraci[oó]n local de monitoreo/i.test(text)) {
-    return "Monitoreo local";
-  }
-  if (/estado del editor xlsform/i.test(text)) {
-    return "Editor de formularios";
-  }
-  /* Los scopes del backend llegan como frases crudas y sin tildes ("Estado de
-   * codificacion disponible.") y caían al fallback, que las mostraba tal cual
-   * junto a etiquetas ya traducidas. Cada scope tiene su nombre de módulo. */
-  if (/estado de carga disponible/i.test(text)) {
-    return "Carga local";
-  }
-  if (/estado de codificacion disponible/i.test(text)) {
-    return "Codificación local";
-  }
-  if (/estado analitico disponible/i.test(text)) {
-    return "Analítica local";
-  }
-  if (/configuracion local de graficos disponible/i.test(text)) {
-    return "Gráficos locales";
-  }
-  if (/configuracion o curacion de dashboard disponible/i.test(text)) {
-    return "Dashboard local";
-  }
-  if (/agenda de aulas disponible/i.test(text)) {
-    return "Agenda de aulas";
-  }
-  if (/avance factual por canal|cobertura publicada por canal/i.test(text)) {
-    return "Avance por canal";
-  }
-  if (/proyecto activo verificado/i.test(text)) {
-    return "Proyecto local";
-  }
-  if (/warmup inicial completado|completado|listo/i.test(text)) {
-    return "Listo";
-  }
-  const moduleMatch = text.match(/Preparando\s+(.+?)\.\.\./i);
-  const moduleName = moduleMatch?.[1]?.toLowerCase() ?? "";
-  if (moduleName.includes("proyecto")) return "Preparando proyecto";
-  if (moduleName.includes("carga")) return "Cargando datos";
-  if (moduleName.includes("validacion") || moduleName.includes("validación")) return "Preparando validación";
-  if (moduleName.includes("codificacion") || moduleName.includes("codificación")) return "Preparando codificación";
-  if (moduleName.includes("analitica") || moduleName.includes("analítica")) return "Preparando análisis";
-  if (moduleName.includes("graficos") || moduleName.includes("gráficos")) return "Cargando gráficos";
-  if (moduleName.includes("hojas de ruta") || moduleName.includes("mapas")) return "Preparando rutas y mapas";
-  if (moduleName.includes("calculo") || moduleName.includes("cálculo")) return "Preparando cálculo de muestra";
-  if (moduleName.includes("plan de trabajo") || moduleName.includes("cronograma")) return "Preparando plan de trabajo";
-  if (moduleName.includes("monitoreo territorial")) return "Preparando monitoreo territorial";
-  if (moduleName.includes("monitoreo")) return "Preparando monitoreo";
-  if (moduleName.includes("dashboard")) return "Preparando dashboard";
-  if (moduleName.includes("xlsform")) return "Cargando editor de formularios";
-  if (moduleName.includes("diseno") || moduleName.includes("diseño")) return "Cargando diseño del estudio";
-  /* Último recurso para un scope que todavía no tiene nombre propio: se acentúa
-   * lo que el backend manda sin tildes y se le quita el punto final, para que no
-   * desentone al lado de las etiquetas ya traducidas. */
-  return text
-    .replace(/cache/gi, "caché")
-    .replace(/\bcodificacion\b/gi, "codificación")
-    .replace(/\bvalidacion\b/gi, "validación")
-    .replace(/\banalitic([oa])\b/gi, "analític$1")
-    .replace(/\bgraficos\b/gi, "gráficos")
-    .replace(/\bconfiguracion\b/gi, "configuración")
-    .replace(/\bcuracion\b/gi, "curación")
-    .replace(/\.$/, "")
-    .replace(/\.\.\.$/, "...");
-}
-
-function friendlyWarmupHeadline(raw: string | null | undefined, phase: GatePhase, progressPercent: number) {
-  if (phase === "loading") return "Abriendo";
-  const headline = friendlyWarmupMessage(raw, phase);
-  return phase === "warming" && headline === "Listo" && progressPercent < 98
-    ? "Terminando preparación"
-    : headline;
-}
-
-function titularDeCierre(titular: string, pasos: WarmupDisplayStep[]) {
-  if (titular !== "Terminando preparación") return titular;
-  const enCurso = pasos.filter((paso) => paso.status === "running");
-  const propio = enCurso.find((paso) => paso.id !== "backend-progress");
-  if (propio) return propio.label;
-  return enCurso.length ? "Terminando los datos del proyecto" : titular;
-}
-
-function friendlyTaskLabel(raw: string | null | undefined, fallback: string) {
-  const text = (raw ?? "").trim();
-  if (!text) return fallback;
-  return friendlyWarmupMessage(text.replace(/\.\.\.$/, ""), "warming");
-}
-
-/** Tiempo de cada fase (L23): el que tomó, o el que lleva si está en curso. */
-type RelojFases = { ahoraMs: number; inicios: Record<string, number> };
-
-function warmupStepDetail(
-  status: WarmupDisplayStepStatus,
-  elapsedMs?: number,
-  error?: string,
-  tiempo?: { reloj: RelojFases; faseId: string },
-) {
-  if (status === "pending") return "En espera";
-  if (status === "skipped") return "No aplica a este proyecto";
-  if (status === "timeout") return "Continuará al entrar";
-  if (status === "error") return error ? "Requiere revisión" : "No se pudo preparar";
-  const duracion = duracionFase({
-    status,
-    elapsedMs,
-    inicioMs: tiempo ? tiempo.reloj.inicios[tiempo.faseId] : undefined,
-    ahoraMs: tiempo?.reloj.ahoraMs ?? 0,
-  });
-  if (status === "running") return duracion || "En curso";
-  return duracion || "Listo";
-}
-
-function warmupScopeLabel(scope: string, family = "") {
-  if (family === "acreditacion") {
-    if (scope === "source") return "Fuentes de acreditación";
-    if (scope === "advance_summary") return "Avance de acreditación";
-    if (scope === "queries_summary") return "Consultas de revisión";
-    if (scope === "phone_summary") return "Seguimiento telefónico";
-  }
-  if (family === "telefonico") {
-    if (scope === "phone_summary") return "Tablero telefónico";
-    if (scope === "queries_summary") return "Casos telefónicos";
-  }
-  if (scope === "source") return "Fuentes de Monitoreo";
-  if (scope === "advance_summary") return "Avance y cuotas";
-  if (scope === "queries_summary") return "Consultas de revisión";
-  if (scope === "phone_summary") return "Tablero telefónico";
-  if (scope === "route_summary") return "Rutas y cobertura";
-  if (scope === "validation_summary") return "Validaciones";
-  return friendlyTaskLabel(scope.replace(/_/g, " "), "Preparando datos");
-}
-
-function warmupScopeStatus(value: unknown): WarmupDisplayStepStatus {
-  if (value === "ready" || value === "skipped" || value === "timeout" || value === "error") return value;
-  return "pending";
-}
-
-function warmupScopeSteps(task: BootWarmupTask): WarmupDisplayStep[] {
-  const details = task.details ?? {};
-  const scopes = Array.isArray(details.scopes) ? details.scopes : [];
-  if (!scopes.length) return [];
-  const family = typeof details.family === "string" ? details.family : "";
-  return scopes.map((raw, index) => {
-    const item = raw && typeof raw === "object" ? raw as Record<string, unknown> : {};
-    const scope = String(item.scope ?? `scope-${index + 1}`);
-    const status = warmupScopeStatus(item.status);
-    const elapsedMs = typeof item.elapsed_ms === "number" ? item.elapsed_ms : undefined;
-    const error = typeof item.error === "string" ? item.error : typeof item.message === "string" ? item.message : undefined;
-    return {
-      id: `backend:${task.id || task.module}:scope:${scope}`,
-      label: warmupScopeLabel(scope, family),
-      status,
-      // Un alcance aplazado (Consultas sin corte guardado, project_warmup_acr_consultas.R)
-      // trae su motivo: "No aplica a este proyecto" diría lo contrario.
-      detail: status === "skipped" && typeof item.message === "string" && item.message
-        ? item.message
-        : warmupStepDetail(status, elapsedMs, error),
-    };
-  });
-}
-
-/** Clave del reloj de la fase de datos: una sola para todo el job (ver `warmupDisplaySteps`). */
-const BACKEND_FASE_RELOJ = "backend-progress";
-
-/* Frontend, backend y scopes de backend son tres fuentes independientes, pero
- * sus etiquetas pasan por el mismo mapeo amigable, que a propósito colapsa
- * trabajos distintos en un mismo nombre ("Monitoreo local"). Como los `id`
- * difieren, el mismo paso llegaba a mostrarse dos veces —una en ✓ y otra
- * girando—. Se colapsa por etiqueta conservando el estado menos avanzado, que
- * es el que describe con verdad si esa parte del arranque ya terminó. */
-const WARMUP_STATUS_PRIORITY: WarmupDisplayStepStatus[] = [
-  "running",
-  "pending",
-  "error",
-  "timeout",
-  "ready",
-  "skipped",
-];
-
-function leastAdvancedStatus(a: WarmupDisplayStepStatus, b: WarmupDisplayStepStatus) {
-  return WARMUP_STATUS_PRIORITY.indexOf(a) <= WARMUP_STATUS_PRIORITY.indexOf(b) ? a : b;
-}
-
-function collapseStepsByLabel(steps: WarmupDisplayStep[]) {
-  const seen = new Map<string, WarmupDisplayStep>();
-  for (const step of steps.splice(0)) {
-    const previous = seen.get(step.label);
-    if (!previous) {
-      seen.set(step.label, step);
-      continue;
-    }
-    const merged = leastAdvancedStatus(previous.status, step.status);
-    if (merged !== previous.status) {
-      previous.status = merged;
-      previous.detail = step.detail;
-    }
-  }
-  steps.push(...seen.values());
-}
-
-function warmupDisplaySteps({
-  projectPath,
-  frontendModules,
-  backendTasks,
-  backendProgress,
-  backendEnabled,
-  reloj,
-}: {
-  projectPath: string | null;
-  frontendModules: Record<string, WarmupModuleProgress>;
-  backendTasks: BootWarmupTask[];
-  backendProgress: BootJobProgress | null;
-  backendEnabled: boolean;
-  reloj: RelojFases;
-}): WarmupDisplayStep[] {
-  const steps: WarmupDisplayStep[] = [
-    {
-      id: "workspace",
-      label: projectPath ? "Proyecto abierto" : "Abriendo el proyecto",
-      status: projectPath ? "ready" : "running",
-      detail: projectName(projectPath),
-    },
-  ];
-  const frontend = Object.values(frontendModules).map((item) => ({
-    id: `frontend:${item.id}`,
-    label: friendlyTaskLabel(item.label, "Preparando interfaz"),
-    status: item.status as WarmupDisplayStepStatus,
-    detail: warmupStepDetail(item.status as WarmupDisplayStepStatus, item.elapsed_ms, item.error, {
-      reloj,
-      faseId: `frontend:${item.id}`,
-    }),
-  }));
-  const backend = backendTasks.map((item) => ({
-    id: `backend:${item.id || item.module}`,
-    label: friendlyTaskLabel(item.message || item.module, "Preparando datos locales"),
-    status: item.status as WarmupDisplayStepStatus,
-    detail: warmupStepDetail(item.status as WarmupDisplayStepStatus, item.elapsed_ms, item.error),
-  }));
-  const backendScopeSteps = backendTasks.flatMap(warmupScopeSteps);
-  if (frontend.length) steps.push(...frontend);
-  if (backend.length) steps.push(...backend);
-  if (backendScopeSteps.length) steps.push(...backendScopeSteps);
-  collapseStepsByLabel(steps);
-  if (backendEnabled && !backend.length) {
-    // 5 nov 2026: la fila se rotula por lo que hace, no con el mensaje crudo del backend (que al final vale
-    // «Listo» mientras sigue girando), y su reloj cuenta desde que empezó la preparación de datos, no desde la
-    // tarea actual del job (por eso retrocedía de 4:00 a 0:25 al cambiar de tarea).
-    steps.push({
-      id: "backend-progress",
-      label: "Datos del proyecto",
-      status: "running",
-      detail: warmupStepDetail("running", undefined, undefined, { reloj, faseId: BACKEND_FASE_RELOJ }),
-    });
-  }
-  steps.push({
-    id: "suite",
-    label: "Listo para trabajar",
-    status: steps.some((item) => item.status === "running" || item.status === "pending") ? "pending" : "ready",
-  });
-  return fasesVisibles(steps);
-}
 
 function rememberBootProject(path: string) {
   try {
@@ -600,41 +274,6 @@ function rememberBootProject(path: string) {
   }
 }
 
-function warmupPercent({
-  frontendModules,
-  backendProgress,
-  backendTasks,
-  backendEnabled,
-  frontendTotal,
-}: {
-  frontendModules: Record<string, WarmupModuleProgress>;
-  backendProgress: BootJobProgress | null;
-  backendTasks: BootWarmupTask[];
-  backendEnabled: boolean;
-  frontendTotal: number;
-}) {
-  const normalizedFrontendTotal = Math.max(frontendTotal, Object.keys(frontendModules).length);
-  const frontendDone = Object.values(frontendModules).filter((item) => (
-    COMPLETE_FRONTEND_STATUSES.has(item.status)
-  )).length;
-  const backendTotal = backendEnabled
-    ? Math.max(
-      1,
-      Number(backendProgress?.total ?? 0) || backendTasks.length || BACKEND_WARMUP_TASK_TOTAL,
-    )
-    : 0;
-  const backendTaskDone = backendTasks.length
-    ? backendTasks.filter((item) => COMPLETE_BACKEND_STATUSES.has(item.status)).length
-    : 0;
-  const backendProgressDone = Math.max(
-    0,
-    Math.min(backendTotal, (Number(backendProgress?.percent ?? 0) / 100) * backendTotal),
-  );
-  const backendDone = Math.max(backendTaskDone, backendProgressDone);
-  const total = normalizedFrontendTotal + backendTotal;
-  if (total <= 0) return 0;
-  return Math.max(0, Math.min(100, Math.round(100 * (frontendDone + backendDone) / total)));
-}
 
 export default function BootGate({ loadSuite }: BootGateProps) {
   const [phase, setPhase] = useState<GatePhase>("initializing");
@@ -678,6 +317,10 @@ export default function BootGate({ loadSuite }: BootGateProps) {
   }, [loadSuite]);
 
   const hasElectron = typeof window !== "undefined" && Boolean(window.prosecnurApi);
+  // ADR 0154: con varios proyectos (Electron con `prosecnurApi.projects`) el BootGate es el lobby. Fuera de Electron
+  // y en el modo público sigue el flujo de un solo proyecto.
+  const [proyectosApi] = useState(() => (isPublicMode() ? null : apiDeProyectos()));
+  const [comandoLobby, setComandoLobby] = useState<{ id: number; nombre: string } | null>(null);
   const busy = phase === "initializing" || phase === "opening" || phase === "warming" || phase === "loading";
 
   const refreshRecents = useCallback(async () => {
@@ -980,6 +623,33 @@ export default function BootGate({ loadSuite }: BootGateProps) {
         return;
       }
       setPhase("initializing");
+      if (proyectosApi) {
+        try {
+          const recentsPromise = refreshRecents();
+          const healthPromise = bootApiHealth().catch(() => null);
+          // La ventana ya aloja un proyecto (main la cargó con `enter`): se toma su sesión y se entra directo, sin
+          // pantalla de carga. La preparación ya corrió en el proceso principal.
+          const actual = await proyectosApi.current().catch(() => null);
+          if (cancelled || !mountedRef.current) return;
+          if (actual?.sid) {
+            bootAdoptarSesion(actual.sid);
+            rememberBootProject(actual.path);
+            markBackendMonitoreoWarmupReady(actual.estado === "listo");
+            void healthPromise;
+            await enterSuite();
+            return;
+          }
+          const health = await healthPromise;
+          const v = (health?.prosecnur_version || health?.version || "").trim();
+          if (v && !cancelled && mountedRef.current) setAppVersion(v);
+          await recentsPromise;
+        } catch (err) {
+          if (cancelled || !mountedRef.current) return;
+          setError(err instanceof Error ? err.message : String(err));
+        }
+        if (!cancelled && mountedRef.current) setPhase("choose");
+        return;
+      }
       try {
         // health y bootstrap viajan juntos: health no decide nada que
         // bootstrap necesite, y ninguno de los dos emite X-Pulso-Session,
@@ -1043,6 +713,16 @@ export default function BootGate({ loadSuite }: BootGateProps) {
 
   useEffect(() => {
     const handleClosed = () => {
+      if (proyectosApi) {
+        // Con varios proyectos, cerrar desde dentro libera el proyecto en el proceso principal (que pregunta si
+        // guardar y apaga su backend) y la ventana vuelve al lobby.
+        void (async () => {
+          const actual = await proyectosApi.current().catch(() => null);
+          if (actual) await proyectosApi.close(actual.id).catch(() => undefined);
+          await proyectosApi.showLobby().catch(() => undefined);
+        })();
+        return;
+      }
       try {
         window.sessionStorage.removeItem(BOOT_PROJECT_STATUS_KEY);
       } catch {
@@ -1067,12 +747,19 @@ export default function BootGate({ loadSuite }: BootGateProps) {
     };
     window.addEventListener("pulso:project-closed", handleClosed);
     return () => window.removeEventListener("pulso:project-closed", handleClosed);
-  }, [refreshRecents]);
+  }, [proyectosApi, refreshRecents]);
 
   useEffect(() => {
     if (!window.prosecnurApi) return undefined;
     const cleanup = window.prosecnurApi.onMenuCommand((command) => {
       if (phase === "suite") return;
+      if (proyectosApi) {
+        // "Abrir reciente" del menú lo abre main directamente; abrir y crear pasan por el IPC de proyectos.
+        if (command === "project:new" || command === "project:open") {
+          setComandoLobby((previo) => ({ id: (previo?.id ?? 0) + 1, nombre: command }));
+        }
+        return;
+      }
       if (command === "project:new") {
         void createProject();
       } else if (command === "project:open") {
@@ -1082,7 +769,12 @@ export default function BootGate({ loadSuite }: BootGateProps) {
       }
     });
     return cleanup;
-  }, [createProject, openProject, phase]);
+  }, [createProject, openProject, phase, proyectosApi]);
+
+  const quitarReciente = useCallback(async (path: string) => {
+    const list = await window.prosecnurApi?.removeRecentProject(path).catch(() => null);
+    if (list) setRecents(list);
+  }, []);
 
   const rawWarmupPercent = warmupPercent({
     frontendModules,
@@ -1134,6 +826,26 @@ export default function BootGate({ loadSuite }: BootGateProps) {
     );
   }
 
+  if (proyectosApi) {
+    // Mientras se pregunta si la ventana aloja un proyecto no se pinta el lobby: si lo aloja, se entra directo.
+    return (
+      <main className="boot-shell is-lobby" data-boot-phase={phase}>
+        {phase === "choose" ? (
+          <Lobby
+            api={proyectosApi}
+            version={appVersion}
+            recientes={recents}
+            peeks={peeks}
+            onRecientesCambian={refreshRecents}
+            onQuitarReciente={(path) => void quitarReciente(path)}
+            comando={comandoLobby}
+            errorArranque={error}
+          />
+        ) : null}
+      </main>
+    );
+  }
+
   const isWarmupPhase =
     phase === "warming" || phase === "loading" || ((phase === "initializing" || phase === "opening") && arranqueDirecto);
 
@@ -1168,10 +880,7 @@ export default function BootGate({ loadSuite }: BootGateProps) {
               onOpen={() => void openProject()}
               onCreate={() => void createProject()}
               onOpenRecent={(path) => void openProject(path)}
-              onRemoveRecent={async (path) => {
-                const list = await window.prosecnurApi?.removeRecentProject(path).catch(() => null);
-                if (list) setRecents(list);
-              }}
+              onRemoveRecent={(path) => void quitarReciente(path)}
             />
             <ChooserChrome version={appVersion} hasElectron={hasElectron} disabled={busy} />
           </>
@@ -1385,52 +1094,6 @@ function ChooserView({
  * porque theme.css aún no cargó en el chunk de entrada). El resumen viaja en
  * manifest.json (modules_summary) y se lee sin abrir el proyecto.
  */
-const BOOT_ALIVE_STATES = new Set(["ready", "active", "warning"]);
-
-const BOOT_MODULE_STATE_LABEL: Record<string, string> = {
-  ready: "listo",
-  active: "en curso",
-  warning: "por revisar",
-  pending: "sin empezar",
-};
-
-type BootModuleLight = {
-  slug: string;
-  label: string;
-  Icon: ComponentType<{ size?: number | string; strokeWidth?: number | string; "aria-hidden"?: boolean | "true" | "false" }>;
-  accent: string;
-  soft: string;
-  border: string;
-  state: string;
-};
-
-function normalizeAddedSlugs(added?: string[] | string | null): string[] | null {
-  if (Array.isArray(added)) return added;
-  if (typeof added === "string" && added) return [added];
-  return null;
-}
-
-function projectModuleLights(peek?: BootManifestPeekItem): BootModuleLight[] {
-  const summary = peek?.modules_summary;
-  if (!summary || typeof summary !== "object") return [];
-  const states = summary.states && typeof summary.states === "object" ? summary.states : {};
-  const added = normalizeAddedSlugs(summary.added);
-  return PROSECNUR_PRIMARY_ACTIVE_MODULES
-    .map((module) => ({ module, state: String(states[module.slug] ?? "pending") }))
-    .filter(({ module, state }) =>
-      added ? added.includes(module.slug) : BOOT_ALIVE_STATES.has(state),
-    )
-    .map(({ module, state }) => ({
-      slug: module.slug,
-      label: module.shortLabel,
-      Icon: module.icon,
-      accent: module.tone.accent,
-      soft: module.tone.accentSoft,
-      border: module.tone.accentBorder,
-      state,
-    }));
-}
-
 function BootRecentRow({
   name,
   path,

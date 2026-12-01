@@ -246,6 +246,14 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
     });
 
     const cleanup = window.prosecnurApi.onMenuCommand(async (command) => {
+      // Con varios proyectos (ADR 0154), abrir y crear van al registro del proceso principal: abrir en este
+      // backend reemplazaría el proyecto que la ventana muestra.
+      const proyectos = window.prosecnurApi?.projects;
+      if (proyectos && (command === "project:new" || command === "project:open")) {
+        // Se prepara de fondo; el chip de proyectos muestra su avance (regla 7).
+        await (command === "project:new" ? proyectos.create() : proyectos.open()).catch(() => undefined);
+        return;
+      }
       if (command === "project:new") {
         await project.newProject();
       } else if (command === "project:open") {

@@ -798,9 +798,9 @@
     n_questions = as.integer(legacy$n_questions %||% length(legacy$maps)),
     maps = legacy$maps
   )
-  # Deliberado (test-carga-review.R): migrar el mapa legacy al abrir es un cambio
-  # que hay que guardar. El motivo lo dice para que «sin guardar» no parezca falso.
-  s <- .mark_project_dirty(s, "choice_code_mapping (migrado al abrir un .pulso antiguo)")
+  # Abrir un .pulso antiguo no es una edición del usuario (Gonzalo, 2026-12-01): no se marca "sin guardar".
+  # La migración es determinista y se repite en cada apertura hasta que el proyecto se guarde por otro
+  # motivo, y ahí queda grabada en el formato nuevo (test-carga-review.R).
   .session_env[[sid]] <- s
   legacy$maps
 }
@@ -2342,6 +2342,7 @@
     exists = nzchar(path) && isTRUE(file.exists(path)),
     readable = FALSE,
     project_name = NA_character_,
+    project_color = PROYECTO_COLOR_POR_DEFECTO,
     processing_mode = NA_character_,
     n_bases = NA_integer_,
     n_files = NA_integer_,
@@ -2365,6 +2366,7 @@
   manifest <- tryCatch(jsonlite::fromJSON(manifest_path, simplifyVector = TRUE),
                        error = function(e) list())
   out$project_name <- .peek_chr(manifest$project_name)
+  out$project_color <- .proyecto_color_norm(manifest$project_color)
   out$processing_mode <- .peek_chr(manifest$processing_mode)
   out$saved_at <- .peek_chr(manifest$saved_at)
   out$n_bases <- suppressWarnings(as.integer(manifest$n_bases %||% NA_integer_))
@@ -2661,6 +2663,7 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
     format_version    = 1L,
     app_version       = app_version,
     project_name      = project_name %||% (s$estudio$nombre %||% NA_character_),
+    project_color     = .proyecto_color(s),
     processing_mode   = (s$estudio %||% list())$processing_mode %||% "multibase",
     active_base       = (s$estudio %||% list())$active_base %||% NA_character_,
     n_bases           = n_bases,
@@ -2935,6 +2938,7 @@ project_status <- function(sid) {
     # estudio; sin declarar, el del archivo. `name` sigue siendo el del archivo:
     # es el nombre por defecto al guardar como y en los recientes.
     nombre_estudio = if (has) .project_status_nombre_estudio(s) else NA_character_,
+    color_proyecto = .proyecto_color(s),
     dirty         = isTRUE(s$project_dirty),
     dirty_reasons = if (isTRUE(s$project_dirty)) .project_dirty_reasons_payload(s) else list(),
     last_saved_at = s$project_last_saved_at %||% NA_character_,
