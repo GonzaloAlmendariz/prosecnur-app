@@ -252,6 +252,14 @@ run_app <- function(host = "127.0.0.1", port = 8787L,
   tick <- function() {
     job_poll_all()
 
+    if (!.proceso_padre_vivo()) {
+      # Sin padre no hay quien lea stderr: un message() a la tubería cerrada falla y cortaría este tick antes
+      # de apagar (medido en la prueba real del 2026-12-01). Por eso el aviso va en try() y se sale directo.
+      try(message("[prosecnur-app] El proceso que lanzó este backend ya no existe: apagando."), silent = TRUE)
+      try(jobs_kill_all(), silent = TRUE)
+      quit(save = "no", status = 0)
+    }
+
     if (shutdown_requested()) {
       if (is.null(shutdown_deadline)) {
         shutdown_deadline <<- Sys.time() + shutdown_grace_secs
@@ -277,4 +285,24 @@ run_app <- function(host = "127.0.0.1", port = 8787L,
   message(sprintf("[prosecnur-app] Listening on %s", url))
   plumber::pr_set_docs(pr, FALSE)
   plumber::pr_run(pr, host = host, port = port, quiet = FALSE)
+}
+
+# Vigilante del proceso padre (ADR 0153), sólo fuera de Windows. Electron pasa su pid en PULSO_PARENT_PID; si ese proceso ya no existe,
+# el backend se apaga solo. Sin la variable (Plumber suelto, tests, modo público) siempre se considera vivo.
+# Se consulta cada 5 s para no pagar un kill(0) en cada tick.
+.proceso_padre_estado <- new.env(parent = emptyenv())
+.proceso_padre_vivo <- function(pid_texto = Sys.getenv("PULSO_PARENT_PID", ""), ahora = Sys.time(),
+                                existe = function(pid) isTRUE(tools::pskill(pid, signal = 0L)),
+                                windows = .Platform$OS.type == "windows") {
+  # En Windows pskill siempre llama a TerminateProcess: la señal 0 no consulta, mata. Ahí no hay vigilante.
+  if (isTRUE(windows)) return(TRUE)
+  pid <- suppressWarnings(as.integer(pid_texto))
+  if (is.na(pid) || pid <= 1L) return(TRUE)
+  ultima <- .proceso_padre_estado$ultima
+  if (!is.null(ultima) && as.numeric(difftime(ahora, ultima, units = "secs")) < 5) {
+    return(isTRUE(.proceso_padre_estado$vivo %||% TRUE))
+  }
+  .proceso_padre_estado$ultima <- ahora
+  .proceso_padre_estado$vivo <- existe(pid)
+  .proceso_padre_estado$vivo
 }
