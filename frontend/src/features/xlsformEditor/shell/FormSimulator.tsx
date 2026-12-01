@@ -45,6 +45,7 @@ import { respuestasDadas, seccionesDelRecorrido } from "./simulador/modeloRecorr
 import { esObligatoria, pendientesParaFinalizar, restriccionIncumplida, type Pendiente } from "./simulador/modeloFinalizar";
 import { FaltantesPrueba, PruebaFinalizada } from "./simulador/FinalizarPrueba";
 import { calcularValores, semillaNueva } from "./simulador/calculosPrueba";
+import { opcionesEnOrden } from "./simulador/ordenAlAzar";
 import { grillasDelFormulario, notasQueIntroducenGrilla, tituloSinRotulo } from "./simulador/modeloGrilla";
 import { GrillaPrueba } from "./simulador/GrillaPrueba";
 import { CLASE_DISPOSICION, disposicionOpciones } from "./simulador/disposicionOpciones";
@@ -417,6 +418,7 @@ export function FormSimulator({
                   value={answers[node.name]}
                   choicesByList={choicesByList}
                   opcionesFiltradas={opcionesFiltradas.get(node.rowIndex)}
+                  ordenar={(items) => opcionesEnOrden(items, node.parameters, contexto, semilla, node.rowIndex)}
                   onAnswer={setAnswer}
                   onEdit={handleEdit}
                   lector={lector}
@@ -482,6 +484,7 @@ function QuestionSlot({
   value,
   choicesByList,
   opcionesFiltradas,
+  ordenar,
   onAnswer,
   onEdit,
   lector,
@@ -495,6 +498,8 @@ function QuestionSlot({
   choicesByList: Map<string, ChoiceItem[]>;
   /** Códigos que deja ver el filtro de opciones de la pregunta; sin valor, se muestra toda la lista. */
   opcionesFiltradas?: ReadonlySet<string>;
+  /** Orden en que se muestran las opciones (orden al azar de la pregunta, si lo pide). */
+  ordenar?: (items: ChoiceItem[]) => ChoiceItem[];
   onAnswer: (name: string, value: SimValue) => void;
   onEdit?: (rowIndex: number) => void;
   lector: LectorReferencias;
@@ -565,6 +570,7 @@ function QuestionSlot({
             disabled={!visible}
             choicesByList={choicesByList}
             opcionesFiltradas={opcionesFiltradas}
+            ordenar={ordenar}
             onAnswer={onAnswer}
             lector={lector}
             invalido={Boolean(error) || marcarPendiente}
@@ -590,6 +596,7 @@ function QuestionControl({
   disabled,
   choicesByList,
   opcionesFiltradas,
+  ordenar,
   onAnswer,
   lector,
   invalido,
@@ -599,6 +606,7 @@ function QuestionControl({
   disabled: boolean;
   choicesByList: Map<string, ChoiceItem[]>;
   opcionesFiltradas?: ReadonlySet<string>;
+  ordenar?: (items: ChoiceItem[]) => ChoiceItem[];
   onAnswer: (name: string, value: SimValue) => void;
   lector: LectorReferencias;
   invalido: boolean;
@@ -618,7 +626,8 @@ function QuestionControl({
         </div>
       );
     }
-    const items = opcionesFiltradas ? todas.filter((item) => opcionesFiltradas.has(item.name)) : todas;
+    const filtradas = opcionesFiltradas ? todas.filter((item) => opcionesFiltradas.has(item.name)) : todas;
+    const items = ordenar ? ordenar(filtradas) : filtradas;
     if (!items.length) {
       return (
         <div className="pulso-xfsim-options-empty">
