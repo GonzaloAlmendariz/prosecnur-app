@@ -30,6 +30,9 @@ Vara de cada etapa, textual: "La misma cifra de un indicador sale igual en la fi
 | 16 | Una suma con preguntas sin responder, por encima de la cobertura mínima, se prorratea: lo respondido llevado al total de preguntas (por sus pesos). El conteo de condiciones no se prorratea | Gonzalo, 2026-12-01: "Prorratear" |
 | 17 | Las letras de significancia de los indicadores usan la misma regla que Cruces; el ajuste por tamaño efectivo, si se hace, va para toda la app con su propio ADR | Gonzalo, 2026-12-01: "Una regla para todo" |
 | 18 | Una sola dimensión vacía a la vez: "Agregar dimensión" lleva a la que no tiene nombre ni indicadores en vez de crear otra; una dimensión sin indicadores se puede quitar; dos dimensiones no pueden llamarse igual. Aplica al creador de F2 | Gonzalo, 2026-12-01, al ver infinitas "Dimensión nueva" en el prototipo: "¿se pueden crear infinitas dimensiones sin límite o advertencia?" |
+| 19 | El constructor calcula el borrador sin guardarlo; guarda solo con "Listo" y "Cancelar" deja todo como estaba | Gonzalo, 2026-12-01: "Vista previa sin guardar" |
+| 20 | Al cambiar la definición de un indicador migrado se quita "antes daba X"; editar nombre o presentación lo conserva | Gonzalo, 2026-12-01: "Quitarla al editar" |
+| 21 | Tope de consumo del loop sube a 18 % semanal | Gonzalo, 2026-12-01 |
 
 ## Ítems
 
@@ -48,7 +51,9 @@ Vara de cada etapa, textual: "La misma cifra de un indicador sale igual en la fi
 | F1.4 Migración de Dimensiones y variables calculadas | `indicadores_migracion.R` | Hecho, `4cd73e495` | Sin peso, las cifras migradas igualan las anteriores en el recetario y la auditoría; el bloque de "Sugerir bloques" pasa de 4.75 a 69.44 |
 | F1.5 Router, escritura conjunta y contrato HTTP | `router_indicadores.R`, `indicadores_servicio.R`, `indicadores_escritura.R` | Hecho, `70dea250b` | Verificador: 1609 del área, contrato HTTP 28. La creación en Carga sigue abierta hasta F2 |
 | F2.1 Catálogo y ficha de lectura | `frontend/src/features/analitica/indicadores/`, `frontend/src/api/indicadores.ts` | Hecho, `67377ee7d` | Verificador: tsc 0, gate analitica 134 archivos y 1824 tests, redacción sin hallazgos. Fiel al prototipo con diferencias menores (sin botones de edición por ser lectura; puntajes sin "puntos" porque la migración no declara unidad). Sin ver en pantalla: aviso "Ahora usa el peso del estudio" (el recetario no pondera; cubierto por test) |
-| F2.2 Galería y constructor (escritura) | mismo feature; cierre de la creación en Carga | Pendiente | Capturas 04 a 13 del prototipo; decisión 18 (una dimensión vacía); cobertura explícita; prorrateo |
+| F2.2a Galería, constructor y edición | `frontend/src/features/analitica/indicadores/` | Hecho, `d792af982` | Verificador: tsc 0, gate analitica 135 archivos y 1849 tests, ui-quick-check 30 capturas sin hallazgos. Fiel con diferencias menores salvo 07 (condición de base, falta en el motor). Pendientes para F2.2c: autoguardado se reemplaza por vista previa; `especiales` de neto y clasificación se pierde al editar; guardar al salir de la pestaña; recapturar 06 y 09 |
+| F2.2b Motor: vista previa, distribución, condición de base, cierre de Carga | `api/R/indicadores_*.R`, Carga | En curso | Decisiones 19 y 20. Contrato de /resumen se congela antes de F2.2c |
+| F2.2c Constructor sobre la vista previa | `frontend/src/features/analitica/indicadores/` | Pendiente | Guardar solo con "Listo", "Cancelar" deja todo como estaba; histograma y terciles; condición de base |
 | F2.3 Matriz y Análisis | mismo feature | Pendiente | Capturas 14 a 17 |
 | F2.4 Retiro del asistente de Dimensiones | `dimensiones/`, `panes/DimensionesPane.tsx` | Bloqueado | Borrado: exige confirmación de Gonzalo (gate 3) |
 | F3 Editor de láminas | Gráficos | Pendiente | |
