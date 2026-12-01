@@ -15,7 +15,7 @@ async function settle(times = 6) {
 
 // Backend R falso: responde open, warmup, jobs, status, save y close. El estado
 // de cada job lo decide la prueba con `finishJob`.
-function createFakeWorld({ dirty = {}, failOpen = new Set() } = {}) {
+function createFakeWorld({ dirty = {}, failOpen = new Set(), colores = {} } = {}) {
   const calls = [];
   const jobs = new Map();
   const spawned = [];
@@ -60,7 +60,12 @@ function createFakeWorld({ dirty = {}, failOpen = new Set() } = {}) {
       };
     }
     if (method === "GET" && urlPath === "/api/project/status") {
-      return { status: 200, headers: {}, body: { has_project: true, dirty: Boolean(dirty[sidPath.get(sid)]) } };
+      const ruta = sidPath.get(sid);
+      return {
+        status: 200,
+        headers: {},
+        body: { has_project: true, dirty: Boolean(dirty[ruta]), color_proyecto: colores[ruta] || "marino", nombre_estudio: colores[ruta] ? `Estudio ${colores[ruta]}` : "" },
+      };
     }
     if (method === "POST" && urlPath === "/api/project/save") {
       return { status: 200, headers: {}, body: { ok: true } };
@@ -334,4 +339,28 @@ test("confirmQuit pregunta por los otros proyectos con cambios y respeta Cancela
   await hosts.shutdownAll();
   assert.equal(world.spawned[0].stopped, true);
   assert.equal(hosts.list().length, 0);
+});
+
+test("el color y el nombre declarados se leen al abrir y se releen con refresh", async () => {
+  const colores = { "/p/a.pulso": "petroleo" };
+  const world = createFakeWorld({ colores });
+  const hosts = createProjectHosts(world.deps);
+  const abierto = await hosts.open("/p/a.pulso");
+  assert.equal(abierto.ok, true);
+  await settle();
+  assert.equal(byPath(hosts, "/p/a.pulso").color, "petroleo");
+  assert.equal(byPath(hosts, "/p/a.pulso").nombre, "Estudio petroleo");
+
+  colores["/p/a.pulso"] = "burdeos";
+  const r = await hosts.refresh(abierto.id);
+  assert.equal(r.ok, true);
+  assert.equal(byPath(hosts, "/p/a.pulso").color, "burdeos");
+});
+
+test("sin color declarado el proyecto queda con el de la marca", async () => {
+  const world = createFakeWorld();
+  const hosts = createProjectHosts(world.deps);
+  await hosts.open("/p/b.pulso");
+  await settle();
+  assert.equal(byPath(hosts, "/p/b.pulso").color, "marino");
 });

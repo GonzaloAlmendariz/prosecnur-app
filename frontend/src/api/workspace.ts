@@ -20,6 +20,8 @@ export type ProjectStatus = {
   name: string | null;
   /** Lo que el chip enseña (ADR 0124): el nombre declarado en la Ficha del estudio o, sin declarar, el del archivo. Ausente en backends viejos. */
   nombre_estudio?: string | null;
+  /** Color del isotipo declarado en la Ficha del estudio (lib/coloresDeProyecto.ts). Ausente en backends viejos. */
+  color_proyecto?: string | null;
   dirty: boolean;
   last_saved_at: string | null;
   /** Campañas de correo cuyos contactos viajan en el `.pulso` (ADR 0112 §5). Ausente en backends viejos. */

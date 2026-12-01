@@ -11,7 +11,7 @@ Prototipo aprobado: https://claude.ai/artifact/3xtLPjScDT1A8ZYqXpiZST (versión 
 | # | Indicación | Dónde vive | Estado |
 |---|---|---|---|
 | 1 | Lobby: recorrido de módulos a la izquierda, selector a la derecha | `frontend/src/app/lobby/`, `BootGate.tsx` | Hecho. Visto en Electron real (captura 1 y 7) y con el simulador `?qaLobby=` a 1440x900 y 1280x720 |
-| 2 | Recientes como la versión 2 del prototipo | `app/lobby/FilaReciente.tsx` | Hecho, salvo el ícono del tipo de estudio: el tipo no viaja en el manifest ni en el IPC (se buscó en `BootManifestPeekItem` y en el contrato); va un ícono de archivo genérico |
+| 2 | Recientes como la versión 2 del prototipo | `app/lobby/FilaReciente.tsx` | Hecho. El recuadro es el isotipo en el color del proyecto (ítem 15); el tipo de estudio no viaja en el manifest y no se escribe |
 | 3 | Abiertos: tarjeta desplegada al preparar; plegadas listo, preparando y en espera | `app/lobby/TarjetaProyectoAbierto.tsx` | Hecho. "Apertura anterior" sale de `warmup.estimacion` (enmienda del ADR); en una primera apertura no hay dato y no se muestra |
 | 4 | Un proceso R por proyecto | `desktop/project-hosts.cjs`, `main.cjs` | Hecho. Prueba real: el segundo proyecto corrió en su propio backend con su sid |
 | 5 | Una preparación a la vez, con cola | `desktop/project-hosts.cjs` | Hecho. Prueba unitaria vista en rojo al desactivar la cola |
@@ -24,6 +24,8 @@ Prototipo aprobado: https://claude.ai/artifact/3xtLPjScDT1A8ZYqXpiZST (versión 
 | 12 | Fuera de Electron el flujo de un proyecto no cambia | `BootGate.tsx` | Hecho. Tests del BootGate de navegador siguen verdes |
 | 13 | Indicador de guardado en el chip como antes (tinte ámbar o verde, "sin guardar" con su motivo, fecha del último guardado, recursos faltantes) | `features/project/ProyectosAbiertosMenu.tsx`, `proyectos-abiertos.css` | Hecho. Visto en Electron real con acrconta guardado y con un cambio; prueba vista en rojo sin el tinte |
 | 14 | Un proyecto antiguo no queda "sin guardar" sólo por abrirlo | `api/R/project_pulso.R` | Hecho (decisión de Gonzalo, 2026-12-01): la migración del mapeo de códigos ya no marca cambios; prueba `test-carga-review.R` vista en rojo; acrconta abre y se prepara limpio |
+| 15 | Color del proyecto en la Ficha del estudio, doce tonos sobrios | `features/estudio/SelectorColorProyecto.tsx`, `api/R/proyecto_color.R`, `app/tokens-proyecto.css` | Hecho. Doce isotipos a todo el ancho con el nombre bajo el elegido (segunda versión, pedida por Gonzalo); visto en la app a 1440 y 1024; elegir sólo el color no exige el nombre |
+| 16 | El color distingue al proyecto en el selector, el chip, el menú y el aviso | `app/lobby/FilaReciente.tsx`, `TarjetaProyectoAbierto.tsx`, `ProyectosAbiertosMenu.tsx`, `AvisoProyectoListo.tsx` | Hecho. Viaja en `manifest.json` (`project_color`) para los recientes y en `/api/project/status` para los abiertos; Electron lo relee al guardar la Ficha (`projects.refresh`). Visto en el simulador del lobby |
 
 ## Pendiente y no verificado
 

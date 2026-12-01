@@ -16,6 +16,7 @@ function p(id: string, estado: ProyectoAbierto["estado"], extra: Partial<Proyect
     id,
     path: `/datos/${id}.pulso`,
     nombre: `Proyecto ${id}`,
+    color: "marino",
     estado,
     port: estado === "abriendo" ? 0 : 8800,
     sid: estado === "abriendo" ? null : `sid-${id}`,

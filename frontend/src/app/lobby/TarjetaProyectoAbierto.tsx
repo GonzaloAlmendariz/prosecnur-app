@@ -2,6 +2,7 @@ import { useRef, type CSSProperties } from "react";
 import { AlertTriangle, ArrowRight, Check, Clock, Loader2, Minus, X } from "lucide-react";
 import type { ProyectoAbierto } from "../../features/project/types";
 import { IsotipoCarga } from "../marca/IsotipoCarga";
+import { fondoDeProyecto } from "../../lib/coloresDeProyecto";
 import { formatReloj, normalizarEstimacionWarmup } from "../warmupTiempo";
 import type { WarmupDisplayStep } from "./interpretarWarmup";
 import type { LecturaProyecto } from "./lecturaProyecto";
@@ -125,7 +126,7 @@ export function TarjetaProyectoAbierto({
     ) : (
       <span className="lobby-t-iso" aria-hidden="true">
         {/* Gira mientras abre o prepara; quieto cuando está listo. */}
-        <IsotipoCarga fondo="var(--pulso-primary)" detenido={estado === "listo"} />
+        <IsotipoCarga fondo={fondoDeProyecto(proyecto.color)} detenido={estado === "listo"} />
       </span>
     );
 

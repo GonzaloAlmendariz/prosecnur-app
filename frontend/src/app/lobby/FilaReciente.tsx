@@ -1,5 +1,7 @@
 import { useMemo, type CSSProperties } from "react";
 import { ChevronRight, FileText, X } from "lucide-react";
+import { fondoDeProyecto } from "../../lib/coloresDeProyecto";
+import { IsotipoTrenza } from "../marca/IsotipoTrenza";
 import type { BootManifestPeekItem } from "../../api/bootClient";
 import { formatRelativeDate } from "../../components/RecentProjectCard";
 import { projectModuleLights } from "./lucesDeModulos";
@@ -15,6 +17,7 @@ export function FilaReciente({
   nombreGuardado,
   openedAt,
   peek,
+  color,
   abierto,
   desactivada,
   editando,
@@ -25,6 +28,8 @@ export function FilaReciente({
   nombreGuardado: string;
   openedAt?: string | null;
   peek?: BootManifestPeekItem;
+  /** Clave del color del proyecto; sin ella (archivo ilegible) va el ícono de archivo. */
+  color?: string | null;
   abierto: boolean;
   desactivada: boolean;
   editando: boolean;
@@ -38,7 +43,11 @@ export function FilaReciente({
 
   const cuerpo = (
     <>
-      <span className="lobby-r-tile" aria-hidden="true"><FileText size={18} strokeWidth={1.8} /></span>
+      {color || peek?.readable ? (
+        <span className="lobby-r-tile is-iso" aria-hidden="true"><IsotipoTrenza fondo={fondoDeProyecto(color)} size={40} /></span>
+      ) : (
+        <span className="lobby-r-tile" aria-hidden="true"><FileText size={18} strokeWidth={1.8} /></span>
+      )}
       <span className="lobby-r-txt">
         <b>
           <span>{titulo}</span>

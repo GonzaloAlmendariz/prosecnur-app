@@ -11,6 +11,7 @@ import { AlertTriangle, Check, CheckCircle2, ChevronDown, Circle, Clock, FolderO
 import { motivoGuardadoBloqueado, nombreVisibleDelProyecto } from "../../api/client";
 import { toast } from "../../components/toasterStore";
 import { IsotipoCarga } from "../../app/marca/IsotipoCarga";
+import { fondoDeProyecto } from "../../lib/coloresDeProyecto";
 import { lecturaDeProyecto } from "../../app/lobby/lecturaProyecto";
 import { nombreDeAtajo } from "../../lib/teclado";
 import { MiniAvance } from "../../app/lobby/TarjetaProyectoAbierto";
@@ -100,7 +101,7 @@ export function ProyectosAbiertosMenu({
             title={status.path ? `Proyectos abiertos. Este: ${status.path}` : "Proyectos abiertos"}
             aria-label={`Proyectos abiertos. Este: ${nombre}`}
           >
-            <IsotipoCarga detenido fondo="var(--pulso-primary)" className="proy-chip-iso" />
+            <IsotipoCarga detenido fondo={fondoDeProyecto(status.color_proyecto ?? lista.find((p) => p.id === actualId)?.color)} className="proy-chip-iso" />
             <span className="proy-chip-nombre">{nombre}</span>
             {status.dirty ? (
               <span className="proy-chip-estado is-dirty" title={textoSinGuardar} aria-label={textoSinGuardar}>
@@ -157,7 +158,7 @@ export function ProyectosAbiertosMenu({
                     <span className="proy-fila-iso is-error" aria-hidden="true"><AlertTriangle size={16} /></span>
                   ) : (
                     <span className="proy-fila-iso" aria-hidden="true">
-                      <IsotipoCarga detenido={p.estado === "listo"} fondo="var(--pulso-primary)" />
+                      <IsotipoCarga detenido={p.estado === "listo"} fondo={fondoDeProyecto(p.color)} />
                     </span>
                   );
                 const contenido = (

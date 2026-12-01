@@ -6,6 +6,8 @@
 - **Fecha**: 2026-12-01
 - **Enmienda 2026-12-01**: `warmup.estimacion` se agregó al contrato al integrar, para mostrar la apertura anterior
   en la tarjeta (el renderer del lobby no puede pedirla al backend de otro puerto).
+- **Enmienda 2026-12-01 (color)**: cada proyecto declara en la Ficha del estudio uno de doce colores para su isotipo;
+  viaja en `manifest.json` y `/api/project/status`, y `ProyectoAbierto` lo lleva en `color`.
 - **Prototipo aprobado**: https://claude.ai/artifact/3xtLPjScDT1A8ZYqXpiZST (versión 2, recientes refinados)
 - **Relación**: extiende [ADR 0021](0021-arranque-con-proyecto-y-warm-start.md) (arranque con proyecto y warm start);
   conserva el recorrido de carga aprobado el 6 de noviembre (`app/carga/`)
@@ -62,6 +64,7 @@ type ProyectoAbierto = {
   id: string;                 // estable mientras esté abierto
   path: string;               // ruta absoluta del .pulso
   nombre: string;             // project_name del manifest o, si falta, el nombre del archivo
+  color: string;              // clave del color del proyecto declarado en la Ficha (enmienda 2026-12-01)
   estado: EstadoProyectoAbierto;
   port: number;               // puerto de su backend
   sid: string | null;         // sesión del proyecto en su backend
@@ -87,6 +90,7 @@ projects: {
   close(id: string): Promise<{ ok: boolean; cancelado?: boolean }>;
   current(): Promise<ProyectoAbierto | null>; // el proyecto que aloja esta ventana, o null si está en el lobby
   showLobby(): Promise<void>;            // la ventana vuelve al lobby sin cerrar nada
+  refresh(id: string): Promise<{ ok: boolean }>; // relee nombre y color tras guardar la Ficha (enmienda)
   tope: 3;
 }
 ```

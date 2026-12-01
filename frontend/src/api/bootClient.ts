@@ -208,6 +208,8 @@ export type BootManifestPeekItem = {
   exists: boolean;
   readable: boolean;
   project_name: string | null;
+  /** Color del isotipo declarado en la Ficha; ausente en .pulso guardados antes. */
+  project_color?: string | null;
   processing_mode: string | null;
   n_bases: number | null;
   n_files: number | null;

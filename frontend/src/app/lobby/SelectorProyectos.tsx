@@ -58,6 +58,8 @@ export function SelectorProyectos({
   const ahora = useAhora(corriendo);
   const espera = textoEspera(abiertos);
   const rutasAbiertas = new Set(abiertos.map((p) => normalizarRuta(p.path)));
+  // El color de un proyecto abierto es el vigente (la Ficha pudo cambiarlo); el del manifest, el del último guardado.
+  const colorAbierto = new Map(abiertos.map((p) => [normalizarRuta(p.path), p.color]));
 
   useEffect(() => {
     if (!recientes.length && editando) setEditando(false);
@@ -160,6 +162,7 @@ export function SelectorProyectos({
                     nombreGuardado={r.name}
                     openedAt={r.opened_at}
                     peek={peeks[r.path]}
+                    color={colorAbierto.get(normalizarRuta(r.path)) ?? peeks[r.path]?.project_color ?? null}
                     abierto={abierto}
                     desactivada={lleno && !abierto}
                     editando={editando}

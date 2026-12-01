@@ -88,6 +88,7 @@ function createProjectHosts({
       id: entry.id,
       path: entry.path,
       nombre: entry.nombre,
+      color: entry.color,
       estado: entry.estado,
       port: entry.port,
       sid: entry.sid,
@@ -268,6 +269,8 @@ function createProjectHosts({
       id: newId(),
       path: filePath,
       nombre: path.basename(filePath, path.extname(filePath)),
+      // Color del isotipo declarado en la Ficha del estudio; se lee de /api/project/status.
+      color: "marino",
       estado: "abriendo",
       port: 0,
       sid: null,
@@ -385,7 +388,34 @@ function createProjectHosts({
       if (!sid) throw new Error("El motor abrió el proyecto pero no devolvió la sesión.");
       entry.sid = sid;
       entry.nombre = nombreDesdeApertura(filePath, response.body);
+      await leerIdentidad(entry);
     });
+  }
+
+  // Nombre declarado y color del proyecto, tal como los publica su backend. Si la lectura falla se conserva lo
+  // que había: la identidad no bloquea abrir ni refrescar.
+  async function leerIdentidad(entry) {
+    let response;
+    try {
+      response = await call(entry, "GET", "/api/project/status", { timeout: 10000 });
+    } catch (_error) {
+      return false;
+    }
+    if (!isOk(response) || !response.body || typeof response.body !== "object") return false;
+    const nombre = typeof response.body.nombre_estudio === "string" ? response.body.nombre_estudio.trim() : "";
+    const color = typeof response.body.color_proyecto === "string" ? response.body.color_proyecto.trim() : "";
+    if (nombre) entry.nombre = nombre;
+    if (color) entry.color = color;
+    return true;
+  }
+
+  // La Ficha del estudio cambió el nombre o el color: se relee para que el lobby y el chip lo muestren ya.
+  async function refresh(id) {
+    const entry = registry.get(String(id || ""));
+    if (!entry || !entry.sid || !entry.port) return { ok: false };
+    const ok = await leerIdentidad(entry);
+    emit();
+    return { ok };
   }
 
   async function create() {
@@ -577,6 +607,7 @@ function createProjectHosts({
     close,
     current,
     showLobby,
+    refresh,
     windowAtLobby,
     confirmQuit,
     shutdownAll,

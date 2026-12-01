@@ -20,11 +20,11 @@ const AHORA = Date.now();
 const HORA = 3600_000;
 
 const RECIENTES: RecentProject[] = [
-  { path: "/Users/.../Pulso/Muestra A/estudio_a.pulso", name: "estudio_a", opened_at: new Date(AHORA - 2 * HORA).toISOString() },
-  { path: "/Users/.../Pulso/Muestra B/estudio_b.pulso", name: "estudio_b", opened_at: new Date(AHORA - 26 * HORA).toISOString() },
-  { path: "/Users/.../Pulso/Muestra C/estudio_c.pulso", name: "estudio_c", opened_at: new Date(AHORA - 4 * 24 * HORA).toISOString() },
-  { path: "/Users/.../Pulso/Muestra D/estudio_d.pulso", name: "estudio_d", opened_at: new Date(AHORA - 9 * 24 * HORA).toISOString() },
-  { path: "/Users/.../Pulso/Muestra E/estudio_e.pulso", name: "estudio_e", opened_at: new Date(AHORA - 20 * 24 * HORA).toISOString() },
+  { path: "/Volumes/Pulso/Muestra A/estudio_a.pulso", name: "estudio_a", opened_at: new Date(AHORA - 2 * HORA).toISOString() },
+  { path: "/Volumes/Pulso/Muestra B/estudio_b.pulso", name: "estudio_b", opened_at: new Date(AHORA - 26 * HORA).toISOString() },
+  { path: "/Volumes/Pulso/Muestra C/estudio_c.pulso", name: "estudio_c", opened_at: new Date(AHORA - 4 * 24 * HORA).toISOString() },
+  { path: "/Volumes/Pulso/Muestra D/estudio_d.pulso", name: "estudio_d", opened_at: new Date(AHORA - 9 * 24 * HORA).toISOString() },
+  { path: "/Volumes/Pulso/Muestra E/estudio_e.pulso", name: "estudio_e", opened_at: new Date(AHORA - 20 * 24 * HORA).toISOString() },
 ];
 
 const NOMBRES: Record<string, string> = {
@@ -47,11 +47,15 @@ function clave(path: string) {
   return (path.split("/").pop() ?? path).replace(/\.pulso$/, "");
 }
 
+// Colores distintos para ver en el simulador cómo se distinguen los proyectos.
+const COLORES_QA: Record<string, string> = { estudio_a: "petroleo", estudio_b: "burdeos", estudio_c: "ocre", estudio_d: "indigo", estudio_e: "bosque" };
+
 function proyecto(path: string, estado: ProyectoAbierto["estado"], inicioHaceMs: number, puerto: number): ProyectoAbierto {
   return {
     id: `qa-${clave(path)}`,
     path,
     nombre: NOMBRES[clave(path)] ?? clave(path),
+    color: COLORES_QA[clave(path)] ?? "marino",
     estado,
     port: estado === "abriendo" ? 0 : puerto,
     sid: estado === "abriendo" ? null : `qa-sid-${clave(path)}`,
@@ -184,6 +188,7 @@ export function peekSimulado(path: string) {
     exists: true,
     readable: true,
     project_name: NOMBRES[k] ?? null,
+    project_color: COLORES_QA[k] ?? null,
     processing_mode: null,
     n_bases: null,
     n_files: null,

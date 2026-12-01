@@ -101,7 +101,9 @@ PLANNER_MAX_INSUMOS <- 60L
     codigo = .bit_texto(x$codigo, 40L),
     cliente = .bit_texto(x$cliente, 160L),
     # ADR 0123 §1: el objetivo en una línea. No se publica (§7, planner_publico.R).
-    objetivo = .bit_texto(x$objetivo, 240L)
+    objetivo = .bit_texto(x$objetivo, 240L),
+    # Color del isotipo del proyecto (proyecto_color.R). Una clave fuera de la lista vuelve al de la marca.
+    color = .proyecto_color_norm(x$color)
   )
 }
 

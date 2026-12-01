@@ -77,6 +77,20 @@
   --pulso-module-monitoring: #a0464e;
   --pulso-module-monitoring-soft: rgba(160, 70, 78, 0.12);
   --pulso-module-monitoring-border: rgba(160, 70, 78, 0.3);
+  /* Color del proyecto (Ficha del estudio): el fondo del isotipo para distinguir proyectos en el selector.
+     Doce tonos profundos y sobrios, legibles con la trenza blanca encima. La clave vive en proyecto_color.R. */
+  --pulso-proyecto-marino: #002457;
+  --pulso-proyecto-acero: #2f5d8a;
+  --pulso-proyecto-indigo: #3f3d8f;
+  --pulso-proyecto-ciruela: #5e3a6e;
+  --pulso-proyecto-burdeos: #7a2638;
+  --pulso-proyecto-terracota: #a24a2e;
+  --pulso-proyecto-ocre: #946812;
+  --pulso-proyecto-oliva: #5c6a28;
+  --pulso-proyecto-bosque: #2e5e43;
+  --pulso-proyecto-petroleo: #0e5e63;
+  --pulso-proyecto-pizarra: #48586b;
+  --pulso-proyecto-grafito: #2b2f36;
   /* Alineados a theme.css: eran #92400e y rgba(217,119,6,.4), que daban un
      ámbar distinto al de la app (ΔE76 14,0 en el texto, perceptible). El
      BootGate mostraba sus avisos en otro color que el resto del producto. */

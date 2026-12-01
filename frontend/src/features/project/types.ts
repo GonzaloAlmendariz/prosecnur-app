@@ -64,6 +64,8 @@ export type ProyectoAbierto = {
   path: string;
   /** project_name del manifest o, si falta, el nombre del archivo. */
   nombre: string;
+  /** Color del isotipo declarado en la Ficha (lib/coloresDeProyecto.ts). */
+  color: string;
   estado: EstadoProyectoAbierto;
   /** Puerto de su backend. */
   port: number;
@@ -102,6 +104,8 @@ export type ProyectosAbiertosApi = {
   /** El proyecto que aloja esta ventana, o null si está en el lobby. */
   current: () => Promise<ProyectoAbierto | null>;
   showLobby: () => Promise<void>;
+  /** Relee nombre y color del proyecto tras cambiar la Ficha del estudio. */
+  refresh?: (id: string) => Promise<{ ok: boolean }>;
   tope: number;
 };
 

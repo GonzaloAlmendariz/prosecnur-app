@@ -5,6 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { X } from "lucide-react";
 import { IsotipoCarga } from "../../app/marca/IsotipoCarga";
+import { fondoDeProyecto } from "../../lib/coloresDeProyecto";
 import { recienListos } from "../../app/lobby/lecturaProyecto";
 import type { ProyectoAbierto } from "./types";
 
@@ -34,7 +35,7 @@ export function AvisoProyectoListo({
   if (!aviso || typeof document === "undefined") return null;
   return createPortal(
     <div className="proy-aviso" role="status" data-proyecto-id={aviso.id}>
-      <IsotipoCarga detenido fondo="var(--pulso-primary)" className="proy-aviso-iso" />
+      <IsotipoCarga detenido fondo={fondoDeProyecto(aviso.color)} className="proy-aviso-iso" />
       <span className="proy-aviso-txt"><b>{aviso.nombre}</b> está listo.</span>
       <button
         type="button"

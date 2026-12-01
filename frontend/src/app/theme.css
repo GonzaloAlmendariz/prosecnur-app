@@ -4,6 +4,7 @@
 @import "./tokens.css";
 @import "./tokens-formularios.css";
 @import "./tokens-publicos.css";
+@import "./tokens-proyecto.css";
 
 @keyframes pulso-route-enter-kf {
   from {

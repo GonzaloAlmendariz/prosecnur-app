@@ -14,7 +14,7 @@
 //   window.prosecnurApi.onAppCloseRequest(callback)
 //   window.prosecnurApi.mostrarEnCarpeta(ruta) / abrirArchivo(ruta)
 //   window.prosecnurApi.onDescargaTerminada(callback)
-//   window.prosecnurApi.projects.{list,onChange,open,create,enter,close,current,showLobby,tope}
+//   window.prosecnurApi.projects.{list,onChange,open,create,enter,close,current,showLobby,refresh,tope}
 //
 // Cada función es un wrapper de `ipcRenderer.invoke('handler', args)` que
 // el main resuelve con `ipcMain.handle('handler', ...)`. Patrón
@@ -74,6 +74,7 @@ contextBridge.exposeInMainWorld("prosecnurApi", {
     close: (id) => ipcRenderer.invoke("projects:close", { id: String(id || "") }),
     current: () => ipcRenderer.invoke("projects:current"),
     showLobby: () => ipcRenderer.invoke("projects:showLobby"),
+    refresh: (id) => ipcRenderer.invoke("projects:refresh", { id: String(id || "") }),
     tope: 3,
   },
 

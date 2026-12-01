@@ -16,6 +16,7 @@ function abierto(id: string, estado: ProyectoAbierto["estado"], percent = 0): Pr
     id,
     path: `/datos/${id}.pulso`,
     nombre: `Proyecto ${id.toUpperCase()}`,
+    color: "marino",
     estado,
     port: 8800,
     sid: `sid-${id}`,

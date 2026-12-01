@@ -983,6 +983,8 @@ function registerIpcHandlers() {
 
   trustedHandle("projects:current", () => projectHosts.current());
 
+  trustedHandle("projects:refresh", (_event, args) => projectHosts.refresh(projectIdFrom(args)));
+
   trustedHandle("projects:showLobby", async () => {
     await projectHosts.showLobby();
   });

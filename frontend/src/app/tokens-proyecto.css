@@ -1,0 +1,18 @@
+/* tokens-proyecto.css — color del proyecto (Ficha del estudio, 2026-12-01): el fondo del isotipo que distingue a
+ * cada proyecto en el selector, el chip y el menú de proyectos. Doce tonos profundos y sobrios, legibles con la
+ * trenza blanca encima; las claves viven en api/R/proyecto_color.R y lib/coloresDeProyecto.ts. boot.css replica
+ * los mismos valores para el lobby. Archivo propio porque tokens.css está congelado a crecimiento. */
+:root {
+  --pulso-proyecto-marino: #002457;
+  --pulso-proyecto-acero: #2f5d8a;
+  --pulso-proyecto-indigo: #3f3d8f;
+  --pulso-proyecto-ciruela: #5e3a6e;
+  --pulso-proyecto-burdeos: #7a2638;
+  --pulso-proyecto-terracota: #a24a2e;
+  --pulso-proyecto-ocre: #946812;
+  --pulso-proyecto-oliva: #5c6a28;
+  --pulso-proyecto-bosque: #2e5e43;
+  --pulso-proyecto-petroleo: #0e5e63;
+  --pulso-proyecto-pizarra: #48586b;
+  --pulso-proyecto-grafito: #2b2f36;
+}
