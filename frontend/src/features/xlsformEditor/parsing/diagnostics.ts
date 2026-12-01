@@ -26,6 +26,7 @@ import type {
 } from "../types";
 import { rowToRecord } from "./sheetUtils";
 import { LECTURA_FILA_ROTA, esFilaRota } from "../reglas/motor/filaRota";
+import { parseExpressionLectura } from "../logic/parse";
 
 /** Mismo patrón que el validador del servidor (`.xlsform_editor_name_is_valid`): el aviso sale igual con o sin él. */
 const NOMBRE_VALIDO = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
@@ -355,7 +356,10 @@ export function buildDiagnostics(
     const visited = new Set<string>();
     while (stack.length > 0) {
       const { node, path } = stack.pop()!;
-      const deps = index.dependenciesByName.get(node) ?? [];
+      // Una restricción (constraint) no es una dependencia de cálculo: ODK la evalúa al responder y no la ordena en
+      // el grafo, así que dos filas que se citan en sus restricciones (cada fila de una grilla de orden no repite el
+      // lugar de las otras) no forman un ciclo. Contarlas así daba cientos de avisos falsos en un formulario publicado.
+      const deps = (index.dependenciesByName.get(node) ?? []).filter((d) => d.kind !== "constraint");
       for (const dep of deps) {
         const next = dep.toName;
         if (next === start) {
@@ -421,6 +425,8 @@ export function buildDiagnostics(
 export function fusionarDiagnosticos(
   locales: readonly BuilderDiagnostic[],
   remotos: readonly BuilderDiagnostic[],
+  /** `columna:fila` de las expresiones que el editor sí lee (`expresionesLeidas`). */
+  leidasPorElEditor: ReadonlySet<string> = new Set(),
 ): BuilderDiagnostic[] {
   const ids = new Set(locales.map((d) => d.id));
   const filasCon = (prefijo: string) =>
@@ -469,7 +475,29 @@ export function fusionarDiagnosticos(
     if (id.startsWith("ast-missing-ref-choice_filter-")) continue;
     const ref = id.match(/^ast-missing-ref-[a-z_]+-(\d+)-(.+)$/);
     if (ref && refs.has(`${ref[1]}:${ref[2]}`)) continue;
+    // El parser del servidor no modela todo lo que ODK acepta (`name <= count-selected(${p})` en un filtro, una cadena
+    // de `. != ${x}`): si el editor lee esa misma expresión, el aviso no dice nada del formulario.
+    const ilegible = id.match(/^ast-unparseable-([a-z_]+)-(\d+)$/);
+    if (ilegible && leidasPorElEditor.has(`${ilegible[1]}:${ilegible[2]}`)) continue;
     out.push(id.startsWith("ast-unparseable-") ? { ...d, level: "info" } : d);
+  }
+  return out;
+}
+
+const COLUMNAS_LEIDAS = [
+  ["relevant", (n: BuilderNode) => n.relevant],
+  ["constraint", (n: BuilderNode) => n.constraint],
+  ["choice_filter", (n: BuilderNode) => n.choiceFilter],
+] as const;
+
+/** `columna:fila` de cada expresión del survey que el parser del editor estructura (no queda como texto crudo). */
+export function expresionesLeidas(index: XlsformIndex | null): Set<string> {
+  const out = new Set<string>();
+  for (const node of index?.structure.outline ?? []) {
+    for (const [columna, de] of COLUMNAS_LEIDAS) {
+      const ast = parseExpressionLectura(de(node));
+      if (ast && ast.kind !== "raw") out.add(`${columna}:${node.rowIndex}`);
+    }
   }
   return out;
 }

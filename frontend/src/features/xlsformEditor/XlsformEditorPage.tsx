@@ -116,7 +116,7 @@ import {
   previewKindLabel,
   resolveInsertionIndex,
 } from "./parsing/buildIndex";
-import { buildDiagnostics, fusionarDiagnosticos } from "./parsing/diagnostics";
+import { buildDiagnostics, expresionesLeidas, fusionarDiagnosticos } from "./parsing/diagnostics";
 import { detectMatrixCandidates } from "./parsing/detectMatrixCandidates";
 import { detectConsentQuestions } from "./parsing/detectConsentQuestions";
 import {
@@ -1189,8 +1189,8 @@ export default function XlsformEditorPage() {
   // Una sola lista para el punto de la Estructura, el filtro «Con aviso» y la cabecera (I1): lo que el servidor
   // repite de lo local (con otra lectura de las listas o con otro id) no entra dos veces.
   const diagnostics = useMemo<BuilderDiagnostic[]>(
-    () => fusionarDiagnosticos(localDiagnostics, remoteDiagnostics),
-    [localDiagnostics, remoteDiagnostics],
+    () => fusionarDiagnosticos(localDiagnostics, remoteDiagnostics, expresionesLeidas(xlsformIndex)),
+    [localDiagnostics, remoteDiagnostics, xlsformIndex],
   );
   // Marca de aviso en cada fila de la Estructura (C22). Contrato con la ficha: no cambiar la forma.
   const avisosPorFila = useMemo(() => {
