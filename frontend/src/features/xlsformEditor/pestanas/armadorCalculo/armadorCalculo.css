@@ -35,7 +35,11 @@
 }
 .xfc-caso__vale { grid-row: 2; grid-column: 1; justify-self: end; }
 .xfc-caso__resultado { grid-row: 2; grid-column: 2 / 5; }
-.xfc-caso > :last-child { grid-row: 1; grid-column: 5; }
+.xfc-caso > .xfc-caso__resultado + * { grid-row: 1; grid-column: 5; }
+/* Condiciones adicionales del caso (Y/O) y su botón: líneas enteras debajo de "vale". */
+.xfc-caso > .xfc-caso__mas, .xfc-caso > .xfc-agregar { grid-column: 1 / -1; }
+.xfc-caso__mas { display: grid; grid-template-columns: 64px minmax(0, 1.4fr) minmax(0, 1fr) minmax(0, 1fr) 28px; flex-wrap: nowrap; }
+.xfc-caso__union { min-width: 64px; text-align: center; color: var(--pulso-text-soft); font-weight: var(--pulso-weight-medium); }
 .xfc-caso__si, .xfc-caso__vale { white-space: nowrap; color: var(--pulso-text-soft); font-weight: var(--pulso-weight-medium); }
 .xfc-quitar {
   all: unset; display: grid; place-items: center; width: 28px; height: 28px; border-radius: 8px; cursor: pointer; color: var(--pulso-text-muted);

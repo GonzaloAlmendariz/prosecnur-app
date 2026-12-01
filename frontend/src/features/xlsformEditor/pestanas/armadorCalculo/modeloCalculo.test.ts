@@ -97,7 +97,8 @@ describe("de la fórmula a la intención", () => {
   it("lo que no sabe reescribir idéntico queda para la edición a mano", () => {
     expect(deFormula("once(random())")).toBeNull();
     expect(deFormula("int((today() - ${nac}) div 365)")).toBeNull();
-    expect(deFormula("if(${a} = 1 and ${b} = 2, 'x', 'y')")).toBeNull();
+    // Y y O mezclados en un caso no se arman con una sola unión: se editan a mano.
+    expect(deFormula("if(${a} = 1 and (${b} = 2 or ${c} = 3), 'x', 'y')")).toBeNull();
     expect(deFormula("${a} + ${b} * 2")).toBeNull();
   });
 });
@@ -107,5 +108,31 @@ describe("tiempo desde una fecha", () => {
     expect(aFormula({ tipo: "tiempo", fecha: "nac", unidad: "años" })).toBe("int((today() - ${nac}) div 365.25)");
     expect(aFormula({ tipo: "tiempo", fecha: "visita", unidad: "días" })).toBe("today() - ${visita}");
     expect(faltantes({ tipo: "tiempo", fecha: "", unidad: "años" })).toEqual(["Falta la pregunta de fecha."]);
+  });
+});
+
+describe("dividir y redondear (mejora 6 del contraste con el manual, 2026-12-01)", () => {
+  it("escribe div y round, y vuelve a la misma intención", async () => {
+    const { aFormula, deFormula } = await import("./modeloCalculo");
+    const dividir = { tipo: "operar" as const, operacion: "dividir" as const, preguntas: ["gasto", "personas"], constante: "" };
+    expect(aFormula(dividir)).toBe("${gasto} div ${personas}");
+    const redondeado = { ...dividir, decimales: "2" };
+    expect(aFormula(redondeado)).toBe("round(${gasto} div ${personas}, 2)");
+    expect(deFormula("round(${gasto} div ${personas}, 2)")).toEqual(redondeado);
+    expect(deFormula("${gasto} div ${personas}")).toEqual(dividir);
+    expect(deFormula("round((${a} + ${b}) div 2, 1)")).toEqual({ tipo: "operar", operacion: "promedio", preguntas: ["a", "b"], constante: "", decimales: "1" });
+  });
+});
+
+describe("Y/O dentro de un caso (mejora 6, 2026-12-01)", () => {
+  it("escribe las condiciones unidas y vuelve a leerlas", async () => {
+    const { aFormula, deFormula } = await import("./modeloCalculo");
+    const i = {
+      tipo: "segun" as const,
+      casos: [{ pregunta: "edad", operador: ">=" as const, valor: "18", resultado: "adulto", mas: [{ pregunta: "sexo", operador: "=" as const, valor: "2", codigo: true }], union: "and" as const }],
+      siNo: "otro",
+    };
+    expect(aFormula(i)).toBe("if(${edad} >= 18 and ${sexo} = '2', 'adulto', 'otro')");
+    expect(deFormula("if(${edad} >= 18 and ${sexo} = '2', 'adulto', 'otro')")).toEqual(i);
   });
 });

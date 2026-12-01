@@ -17,6 +17,7 @@ import {
   INTENCIONES,
   intencionVacia,
   type Caso,
+  type Condicion,
   type Intencion,
   type Operador,
   type TipoIntencion,
@@ -43,10 +44,16 @@ const OPERADORES: { value: Operador; label: string }[] = [
   { value: "marcó", label: "marcó" },
 ];
 
+const UNIONES = [
+  { value: "and", label: "Y" },
+  { value: "or", label: "O" },
+];
+
 const OPERACIONES = [
   { value: "sumar", label: "Sumar" },
   { value: "restar", label: "Restar" },
   { value: "multiplicar", label: "Multiplicar" },
+  { value: "dividir", label: "Dividir" },
   { value: "promedio", label: "Promedio" },
 ] as const;
 
@@ -238,6 +245,29 @@ function FraseSegun({ i, preguntas, variable, scope, onCambio }: {
           <span className="xfc-caso__vale">vale</span>
           <PulsoInput size="sm" className="xfc-caso__resultado" aria-label={`Resultado del caso ${k + 1}`} value={c.resultado} onChange={(e) => caso(k, { resultado: e.target.value })} placeholder="resultado" />
           {i.casos.length > 1 ? <Quitar que={`el caso ${k + 1}`} onQuitar={() => onCambio({ ...i, casos: i.casos.filter((_, j) => j !== k) })} /> : <span />}
+          {(c.mas ?? []).map((m, j) => {
+            const mas = (cambio: Partial<Condicion>) => caso(k, { mas: (c.mas ?? []).map((x, h) => (h === j ? { ...x, ...cambio } : x)) });
+            return (
+              <div key={j} className="xfc-linea xfc-caso__mas">
+                {j === 0 ? (
+                  <PulsoSelect size="sm" ariaLabel={`Unión de las condiciones del caso ${k + 1}`} value={c.union ?? "and"} onValueChange={(v) => caso(k, { union: v as "and" | "or" })} options={UNIONES} />
+                ) : (
+                  <span className="xfc-caso__union">{(c.union ?? "and") === "and" ? "y" : "o"}</span>
+                )}
+                <SelectorPregunta opciones={preguntas} valor={m.pregunta} onCambio={(v) => mas({ pregunta: v, valor: "" })} placeholder="Elige una pregunta" etiqueta={`Pregunta de la condición ${j + 2} del caso ${k + 1}`} />
+                <PulsoSelect
+                  size="sm"
+                  ariaLabel={`Comparación de la condición ${j + 2} del caso ${k + 1}`}
+                  value={m.operador}
+                  onValueChange={(v) => mas({ operador: v as Operador })}
+                  options={OPERADORES.filter((o) => o.value !== "marcó" || variable(m.pregunta)?.baseType === "select_multiple")}
+                />
+                <ValorDe pregunta={m.pregunta} valor={m.valor} scope={scope} variable={variable} onCambio={(v) => mas({ valor: v, codigo: Boolean(variable(m.pregunta)?.listName) })} etiqueta={`Valor de la condición ${j + 2} del caso ${k + 1}`} />
+                <Quitar que={`la condición ${j + 2} del caso ${k + 1}`} onQuitar={() => caso(k, { mas: (c.mas ?? []).filter((_, h) => h !== j) })} />
+              </div>
+            );
+          })}
+          <Agregar onAgregar={() => caso(k, { mas: [...(c.mas ?? []), { pregunta: "", operador: "=", valor: "" }], union: c.union ?? "and" })}>Agregar otra condición al caso</Agregar>
         </div>
       ))}
       <Agregar onAgregar={() => onCambio({ ...i, casos: [...i.casos, { pregunta: "", operador: "=", valor: "", resultado: "" }] })}>Agregar otro caso</Agregar>
@@ -270,6 +300,10 @@ function FraseOperar({ i, preguntas, onCambio }: { i: Extract<Intencion, { tipo:
       <div className="xfc-linea">
         <span>Número fijo (opcional)</span>
         <PulsoInput size="sm" className="xfa-cuantas__numero" aria-label="Número fijo" value={i.constante} onChange={(e) => onCambio({ ...i, constante: e.target.value })} placeholder="—" />
+      </div>
+      <div className="xfc-linea">
+        <span>Redondear a decimales (opcional)</span>
+        <PulsoInput size="sm" className="xfa-cuantas__numero" aria-label="Decimales del redondeo" value={i.decimales ?? ""} onChange={(e) => onCambio({ ...i, decimales: e.target.value })} placeholder="sin redondeo" />
       </div>
     </>
   );

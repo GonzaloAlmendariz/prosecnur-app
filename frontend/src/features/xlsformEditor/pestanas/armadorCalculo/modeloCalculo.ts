@@ -7,11 +7,25 @@ import { parseExpressionLectura } from "../../logic";
 export type Operador = "=" | "!=" | "<" | "<=" | ">" | ">=" | "marcó";
 
 /** `codigo`: el valor es el código de una opción de la lista; va siempre entre comillas aunque sea «1». */
-export type Caso = { pregunta: string; operador: Operador; valor: string; resultado: string; codigo?: boolean; resultadoTexto?: boolean };
+export type Caso = {
+  pregunta: string;
+  operador: Operador;
+  valor: string;
+  resultado: string;
+  codigo?: boolean;
+  resultadoTexto?: boolean;
+  /** Más condiciones del mismo caso, unidas todas con `union` (mejora 6 del contraste con el manual, 2026-12-01). */
+  mas?: Condicion[];
+  union?: "and" | "or";
+};
+
+/** Una comparación suelta: la de un caso o una de sus condiciones adicionales. */
+export type Condicion = { pregunta: string; operador: Operador; valor: string; codigo?: boolean };
 
 export type Intencion =
   | { tipo: "segun"; casos: Caso[]; siNo: string; siNoTexto?: boolean }
-  | { tipo: "operar"; operacion: "sumar" | "restar" | "multiplicar" | "promedio"; preguntas: string[]; constante: string }
+  // Mejora 6 del contraste con el manual (2026-12-01): dividir, y redondear el resultado a `decimales` ("" = sin redondeo).
+  | { tipo: "operar"; operacion: Operacion; preguntas: string[]; constante: string; decimales?: string }
   | { tipo: "contar"; pregunta: string }
   // `azar`: el cálculo que guarda el número al azar con once(random()). Va aparte porque cada once(random()) dentro de
   // una misma fórmula sortea un número distinto; el armador lo crea junto al cálculo (`filasAuxiliares`).
@@ -21,6 +35,7 @@ export type Intencion =
   | { tipo: "tiempo"; fecha: string; unidad: "años" | "días" };
 
 export type TipoIntencion = Intencion["tipo"];
+export type Operacion = "sumar" | "restar" | "multiplicar" | "dividir" | "promedio";
 
 /** Las cinco intenciones, con el nombre directo que ve quien arma. */
 export const INTENCIONES: { tipo: TipoIntencion; nombre: string; ejemplo: string }[] = [
@@ -65,9 +80,13 @@ const textoDe = (v: string) => (v.includes("'") ? `"${v}"` : `'${v}'`);
 /** Un resultado: número tal cual, salvo que se haya escrito como texto ('1'), que conserva sus comillas. */
 const salida = (v: string, texto?: boolean) => (texto ? textoDe(v) : literalDe(v));
 
-function condicion(c: Caso): string {
+function comparacion(c: Condicion): string {
   if (c.operador === "marcó") return `selected(${ref(c.pregunta)}, ${textoDe(c.valor)})`;
   return `${ref(c.pregunta)} ${c.operador} ${c.codigo ? textoDe(c.valor) : literalDe(c.valor)}`;
+}
+
+function condicion(c: Caso): string {
+  return [c, ...(c.mas ?? [])].map(comparacion).join(` ${c.union ?? "and"} `);
 }
 
 /** Lo que falta para que la intención dé una fórmula, en castellano. Vacío si está completa. */
@@ -79,12 +98,16 @@ export function faltantes(i: Intencion): string[] {
         if (!c.pregunta) out.push(`Caso ${k + 1}: falta la pregunta.`);
         if (!c.valor.trim()) out.push(`Caso ${k + 1}: falta el valor con que se compara.`);
         if (!c.resultado.trim()) out.push(`Caso ${k + 1}: falta el resultado.`);
+        (c.mas ?? []).forEach((m, j) => {
+          if (!m.pregunta || !m.valor.trim()) out.push(`Caso ${k + 1}: a la condición ${j + 2} le falta la pregunta o el valor.`);
+        });
       });
       if (!i.siNo.trim()) out.push("Falta el valor por defecto.");
       break;
     case "operar":
       if (i.preguntas.filter(Boolean).length + (i.constante.trim() ? 1 : 0) < 2) out.push("Hacen falta al menos dos términos.");
       if (i.constante.trim() && !NUMERO.test(i.constante.trim())) out.push("El número fijo no es un número.");
+      if ((i.decimales ?? "").trim() && !/^\d+$/.test((i.decimales ?? "").trim())) out.push("Los decimales del redondeo son un número entero.");
       break;
     case "contar":
       if (!i.pregunta) out.push("Falta la pregunta de opción múltiple.");
@@ -119,9 +142,10 @@ export function aFormula(i: Intencion): string | null {
       return i.casos.reduceRight((resto, c) => `if(${condicion(c)}, ${salida(c.resultado, c.resultadoTexto)}, ${resto})`, salida(i.siNo, i.siNoTexto));
     case "operar": {
       const terminos = [...i.preguntas.filter(Boolean).map(ref), ...(i.constante.trim() ? [i.constante.trim()] : [])];
-      if (i.operacion === "promedio") return `(${terminos.join(" + ")}) div ${terminos.length}`;
-      const op = { sumar: " + ", restar: " - ", multiplicar: " * " }[i.operacion];
-      return terminos.join(op);
+      const op = { sumar: " + ", restar: " - ", multiplicar: " * ", dividir: " div " } as const;
+      const cuenta = i.operacion === "promedio" ? `(${terminos.join(" + ")}) div ${terminos.length}` : terminos.join(op[i.operacion]);
+      const dec = (i.decimales ?? "").trim();
+      return dec ? `round(${cuenta}, ${dec})` : cuenta;
     }
     case "contar":
       return `count-selected(${ref(i.pregunta)})`;
@@ -172,14 +196,19 @@ function terminos(e: Nodo, op: string): Nodo[] {
 }
 
 function operarDe(e: Nodo): Intencion | null {
-  let operacion: "sumar" | "restar" | "multiplicar" | "promedio" | null = null;
+  // round(cuenta, n): la misma operación con su redondeo.
+  if (esLlamada(e, "round") && e.args.length === 2 && esLit(e.args[1]) && /^\d+$/.test(String(e.args[1].value))) {
+    const base = operarDe(e.args[0]!);
+    return base && base.tipo === "operar" && !base.decimales ? { ...base, decimales: String(e.args[1].value) } : null;
+  }
+  let operacion: Operacion | null = null;
   let lista: Nodo[] = [];
   if (esLlamada(e, "div") && e.args.length === 2 && esLit(e.args[1]) && esLlamada(e.args[0], "+")) {
     operacion = "promedio";
     lista = terminos(e.args[0]!, "+");
     if (Number(e.args[1].value) !== lista.length) return null;
   } else {
-    for (const [op, nombre] of [["+", "sumar"], ["-", "restar"], ["*", "multiplicar"]] as const) {
+    for (const [op, nombre] of [["+", "sumar"], ["-", "restar"], ["*", "multiplicar"], ["div", "dividir"]] as const) {
       if (esLlamada(e, op)) { operacion = nombre; lista = terminos(e, op); break; }
     }
   }
@@ -194,20 +223,32 @@ function operarDe(e: Nodo): Intencion | null {
 /** ¿Literal numérico escrito como texto ('1')? Se marca para que el armador lo vuelva a escribir con comillas. */
 const textoNumerico = (e: Extract<Nodo, { kind: "literal" }>) => typeof e.value === "string" && NUMERO.test(e.value);
 
-function casoDe(cond: Nodo, resultado: Nodo): Caso | null {
-  if (!esLit(resultado)) return null;
-  const r = String(resultado.value);
-  const extra = textoNumerico(resultado) ? { resultadoTexto: true } : {};
+function condicionDe(cond: Nodo): Condicion | null {
   if (esLlamada(cond, "selected") && esRef(cond.args[0]) && esLit(cond.args[1])) {
-    return { pregunta: cond.args[0].name, operador: "marcó", valor: String(cond.args[1].value), resultado: r, ...extra };
+    return { pregunta: cond.args[0].name, operador: "marcó", valor: String(cond.args[1].value) };
   }
   if (cond.kind === "compare" && esRef(cond.left) && esLit(cond.right)) {
     const v = cond.right.value;
     // Un código numérico entre comillas ('2') es un código de opción: se conserva como texto.
     const codigo = typeof v === "string" && NUMERO.test(v);
-    return { pregunta: cond.left.name, operador: cond.op as Operador, valor: String(v), resultado: r, ...(codigo ? { codigo } : {}), ...extra };
+    return { pregunta: cond.left.name, operador: cond.op as Operador, valor: String(v), ...(codigo ? { codigo } : {}) };
   }
   return null;
+}
+
+function casoDe(cond: Nodo, resultado: Nodo): Caso | null {
+  if (!esLit(resultado)) return null;
+  const r = String(resultado.value);
+  const extra = textoNumerico(resultado) ? { resultadoTexto: true } : {};
+  // Varias comparaciones unidas con un solo Y u O.
+  if (cond.kind === "logical") {
+    const partes = cond.operands.map(condicionDe);
+    if (partes.length < 2 || !partes.every(Boolean)) return null;
+    const [primera, ...mas] = partes as Condicion[];
+    return { ...primera!, resultado: r, ...extra, mas, union: cond.op };
+  }
+  const c = condicionDe(cond);
+  return c ? { ...c, resultado: r, ...extra } : null;
 }
 
 function segunOSorteoDe(e: Nodo): Intencion | null {
