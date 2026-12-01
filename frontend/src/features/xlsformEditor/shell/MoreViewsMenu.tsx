@@ -128,7 +128,7 @@ export function MoreViewsMenu({
     {
       key: "choice-filters",
       label: "Filtros de opciones",
-      description: "Qué respuesta previa habilita qué opción, explicado sin fórmulas.",
+      description: "Opciones según respuestas previas, explicadas sin fórmulas.",
       icon: SlidersHorizontal,
       onClick: () => {
         onOpenChoiceFilters();

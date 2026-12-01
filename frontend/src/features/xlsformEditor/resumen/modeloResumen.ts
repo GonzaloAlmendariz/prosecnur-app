@@ -66,6 +66,10 @@ export type ResumenFormulario = {
   filasSecciones: FilaSeccion[];
   /** Preguntas de selección sin lista o con una lista que no existe en `choices`. */
   sinLista: { rowIndex: number; name: string }[];
+  /** Listas por cantidad de preguntas que las usan, de mayor a menor (mejora 4 del contraste con el manual). */
+  listasPorUso: { lista: string; preguntas: number }[];
+  /** Preguntas que usan una lista existente: la base de `listasPorUso`. */
+  conLista: number;
 };
 
 function contarTipos(nodos: readonly BuilderNode[]): FilaTipo[] {
@@ -77,6 +81,17 @@ function contarTipos(nodos: readonly BuilderNode[]): FilaTipo[] {
   return [...cuenta.entries()]
     .map(([base, preguntas]) => ({ base, rotulo: typeLabel(base), preguntas }))
     .sort((a, b) => b.preguntas - a.preguntas || a.rotulo.localeCompare(b.rotulo, "es"));
+}
+
+function usoDeListas(preguntas: readonly BuilderNode[], conocidas: ReadonlySet<string>): { lista: string; preguntas: number }[] {
+  const cuenta = new Map<string, number>();
+  for (const n of preguntas) {
+    const l = n.typeInfo.listName;
+    if (l && conocidas.has(l)) cuenta.set(l, (cuenta.get(l) ?? 0) + 1);
+  }
+  return [...cuenta.entries()]
+    .map(([lista, preguntas]) => ({ lista, preguntas }))
+    .sort((a, b) => b.preguntas - a.preguntas || a.lista.localeCompare(b.lista, "es"));
 }
 
 export function resumirFormulario(
@@ -154,6 +169,8 @@ export function resumirFormulario(
       .filter((n) => TIPOS_CON_LISTA.has(n.typeInfo.base))
       .filter((n) => !n.typeInfo.listName || !listasConocidas.has(n.typeInfo.listName))
       .map((n) => ({ rowIndex: n.rowIndex, name: n.name })),
+    listasPorUso: usoDeListas(preguntas, listasConocidas),
+    conLista: preguntas.filter((n) => n.typeInfo.listName && listasConocidas.has(n.typeInfo.listName)).length,
   };
 }
 
@@ -219,7 +236,7 @@ export function siguienteOrden(actual: Orden, columna: ColumnaOrden): Orden {
   return { columna, descendente: !actual.descendente };
 }
 
-// ── Qué falta para publicar e imprimir ──────────────────────────────────────
+// ── Pendientes para publicar e imprimir ──────────────────────────────────────
 
 export type EstadoPendiente = "listo" | "aviso" | "error" | "neutro";
 

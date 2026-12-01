@@ -47,7 +47,7 @@ describe("todo filtro se puede editar", () => {
   it('REF16 (condición + opciones nombradas) ofrece "Editar filtro" y una vista previa', () => {
     const html = pintar("REF16", true);
     expect(html).toContain("Editar filtro");
-    expect(html).toContain("Qué ve el encuestado");
+    expect(html).toContain("Opciones que se muestran");
     expect(html).not.toContain("No hay un filtro en");
   });
 });

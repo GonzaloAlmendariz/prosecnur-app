@@ -3,7 +3,7 @@
 // =============================================================================
 // Variante A «Lista y detalle» (E5, 2026-10-20), rediseñada el 2026-11-19 sobre una maqueta aprobada por Gonzalo. A la
 // izquierda la lista de filtros en dos grupos; a la derecha el detalle del elegido: de qué depende, sus avisos y la
-// zona «Qué ve el encuestado», donde se eligen las respuestas y se editan las opciones que quedan. El
+// zona «Opciones que se muestran», donde se eligen las respuestas y se editan las opciones que quedan. El
 // filtro elegido es el `foco` de la dirección y «Nuevo filtro» es el panel `nuevo-filtro`. Toda la lógica vive en
 // modelos puros: modeloFiltros (diagnóstico y vista previa), escrituraFiltros y porOpcion (escritura), fraseFiltro
 // (la frase del motor). Un clic nunca saca de la pestaña: la única salida es «Editar en Constructor».

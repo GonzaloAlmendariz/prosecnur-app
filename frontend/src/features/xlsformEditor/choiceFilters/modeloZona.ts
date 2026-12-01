@@ -1,4 +1,4 @@
-// Zona "Qué ve el encuestado" del rediseño de Filtros de opciones (maqueta aprobada por Gonzalo el 2026-11-19).
+// Zona "Opciones que se muestran" del rediseño de Filtros de opciones (maqueta aprobada por Gonzalo el 2026-11-19).
 // Lógica pura: qué control lleva cada forma de filtro, la línea "según" de la lista, a qué respuestas está asignada
 // cada opción de una cascada, cuántas opciones deja ver cada respuesta y los atajos de una pregunta numérica.
 

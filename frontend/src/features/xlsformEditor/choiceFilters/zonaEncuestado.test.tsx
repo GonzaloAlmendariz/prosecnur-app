@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Zona "Qué ve el encuestado" del rediseño de Filtros de opciones. Mata, por forma:
+// Zona "Opciones que se muestran" del rediseño de Filtros de opciones. Mata, por forma:
 //   cascada: el interruptor que asigna a una respuesta distinta de la elegida, y la respuesta que deja la lista vacía
 //            sin decirlo ("sin opciones");
 //   marcadas: cualquier control que escriba en choices (sólo "Siempre", que va a la expresión);

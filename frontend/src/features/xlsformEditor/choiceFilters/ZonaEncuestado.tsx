@@ -1,4 +1,4 @@
-// Zona "Qué ve el encuestado" del filtro elegido (rediseño 2026-11-19, maqueta aprobada por Gonzalo). A la izquierda
+// Zona "Opciones que se muestran" del filtro elegido (rediseño 2026-11-19, maqueta aprobada por Gonzalo). A la izquierda
 // se eligen las respuestas de las que depende; a la derecha se ven y se editan las opciones que quedan. La cascada y
 // el filtro por opción conservan su matriz completa como segunda vista ("Todas a la vez"): ahí se cambia de pregunta
 // o se reparten muchas opciones de una vez.
@@ -86,7 +86,7 @@ export function ZonaEncuestado({ a, choices, workbook, porNombre, candidatas, re
   return (
     <section className="xfz-zona" aria-labelledby="xfz-zona-titulo">
       <div className="xfz-zona__cab">
-        <h3 id="xfz-zona-titulo">Qué ve el encuestado</h3>
+        <h3 id="xfz-zona-titulo">Opciones que se muestran</h3>
         <span className="xcf-esp" />
         {conMatriz ? (
           <Segmented<Vista> size="sm" aria-label="Vista de las opciones" value={vista} onChange={setVista}

@@ -94,7 +94,7 @@ test("la vista previa de una pregunta de orden lista sus opciones con el glifo d
         seleccionada="acude_orden" onSeleccionar={() => {}} workbook={conFiltro} onWorkbookChange={() => {}} />
     </MemoryRouter>,
   );
-  expect(html).toContain("Qué ve el encuestado");
+  expect(html).toContain("Opciones que se muestran");
   expect(html).toContain("xfz-glifo is-orden");
   expect(html).not.toMatch(/class="xfz-glifo"/);
 });

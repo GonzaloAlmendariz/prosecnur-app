@@ -71,10 +71,10 @@ export const EDITOR_FORMULARIOS_PESTANAS: readonly PestanaEditorFormularios[] = 
   // 2026-10-16: el catálogo de opciones deja de ser panel lateral («debería tener su subtab propio»).
   pestana("opciones", "Listas de opciones", "Las listas de respuestas, dónde se usan y cuáles se repiten", ListChecks),
   pestana("cuestionario", "Vista del cuestionario", "El formulario completo, sección por sección", Layers3),
-  pestana("logica", "Mapa de lógica", "Qué pregunta depende de cuál", Workflow),
-  pestana("restricciones", "Restricciones", "Qué respuesta acepta cada pregunta", ShieldCheck),
+  pestana("logica", "Mapa de lógica", "Condiciones de apertura entre preguntas", Workflow),
+  pestana("restricciones", "Restricciones", "Reglas de validación de cada pregunta", ShieldCheck),
   pestana("calculos", "Cálculos", "Variables que se obtienen de otras respuestas", Calculator),
-  pestana("filtros", "Filtros de opciones", "Qué respuesta habilita qué opción", SlidersHorizontal),
+  pestana("filtros", "Filtros de opciones", "Opciones según respuestas previas", SlidersHorizontal),
   // 2026-11-07 (elección por pares C8): los experimentos de encuesta tienen su pestaña; el de elección por pares deja
   // de ser panel lateral.
   pestana("experimentos", "Experimentos", "Experimentos de encuesta: diseño, sorteo y un ejemplo", FlaskConical),

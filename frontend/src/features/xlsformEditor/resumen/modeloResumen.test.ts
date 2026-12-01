@@ -62,6 +62,12 @@ describe("resumen del formulario", () => {
     expect(r.tipos.map((t) => t.base)).toEqual(["integer", "select_multiple", "select_one", "text"]);
   });
 
+  test("listas por uso: solo las que existen, de mayor a menor (mejora 4, 2026-12-01)", () => {
+    // La select_one usa "escala" (existe); la select_multiple usa "nada", que no existe y no se cuenta.
+    expect(r.listasPorUso).toEqual([{ lista: "escala", preguntas: 1 }]);
+    expect(r.conLista).toBe(1);
+  });
+
   test("una fila por sección, con su peso y lo que la distingue", () => {
     expect(r.filasSecciones.map((f) => [f.name, f.preguntas, f.obligatorias, f.conCondiciones, f.segundos])).toEqual([
       ["Pag1", 2, 1, 1, 60],

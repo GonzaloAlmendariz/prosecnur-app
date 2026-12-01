@@ -1,4 +1,4 @@
-// Modelo de la zona "Qué ve el encuestado". Mata: una forma con el control de otra (la matriz de cascada en un filtro
+// Modelo de la zona "Opciones que se muestran". Mata: una forma con el control de otra (la matriz de cascada en un filtro
 // de marcadas, que escribía en `name`), la línea "según" con el código interno en vez de la pregunta, una opción
 // asignada a un código que la pregunta no tiene leída como "con piur", y un umbral vacío leído como 0.
 import { describe, expect, it } from "vitest";

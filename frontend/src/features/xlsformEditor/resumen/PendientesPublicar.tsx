@@ -1,4 +1,4 @@
-// «Qué falta para publicar e imprimir»: lo que el editor ya sabe del formulario (lógica por revisar, escalas
+// «Pendientes para publicar e imprimir»: lo que el editor ya sabe del formulario (lógica por revisar, escalas
 // repetidas, avisos, preguntas sin lista, previa del impreso), con su estado y un enlace al lugar donde se resuelve.
 
 import { AlertCircle, AlertTriangle, ArrowRight, CheckCircle2, Info } from "../../../vendor/lucide-react";
@@ -25,7 +25,7 @@ export function PendientesPublicar({ items, onAccion }: {
       aria-labelledby="xf-res-pendientes-titulo"
       data-qa-geometry-member=""
       data-qa-geometry-capacity="owned"
-      title={<span id="xf-res-pendientes-titulo">Qué falta para publicar e imprimir</span>}
+      title={<span id="xf-res-pendientes-titulo">Pendientes para publicar e imprimir</span>}
       actions={
         <EstadoChip
           label={abiertos ? `${abiertos} ${abiertos === 1 ? "tarea pendiente" : "tareas pendientes"}` : "Todo en orden"}

@@ -1,6 +1,6 @@
 // Detalle del filtro elegido. Rediseño del 2026-11-19 (maqueta aprobada por Gonzalo): la cabecera dice de qué
 // preguntas depende y qué pregunta filtra, los avisos llevan "Ver el caso" y su arreglo de un clic cuando es seguro, y
-// debajo va una sola zona de trabajo, "Qué ve el encuestado", donde se eligen las respuestas y se editan las opciones.
+// debajo va una sola zona de trabajo, "Opciones que se muestran", donde se eligen las respuestas y se editan las opciones.
 // Un filtro en conflicto (su columna no existe en la lista) muestra en su lugar qué columnas pide y cuáles hay.
 
 import { useEffect, useRef, useState, type ReactNode } from "react";

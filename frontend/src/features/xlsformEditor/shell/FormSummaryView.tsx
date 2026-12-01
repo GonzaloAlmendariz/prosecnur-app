@@ -4,7 +4,7 @@
 // Rediseño 2026-10-15 («esto puede verse muchísimo mejor»). Usa todo el ancho
 // de la pestaña:
 //   - una banda de cifras en lenguaje llano (sin jerga XLSForm);
-//   - «Qué falta para publicar e imprimir», conectado a lo que el editor ya
+//   - «Pendientes para publicar e imprimir», conectado a lo que el editor ya
 //     sabe (lógica por revisar, escalas repetidas, avisos, preguntas sin lista,
 //     previa del impreso), con su enlace;
 //   - la composición en barras apiladas de UN sistema de color;
@@ -237,6 +237,18 @@ export function FormSummaryView({
                       { clave: "opcionales", rotulo: "Opcionales", valor: resumen.preguntas - resumen.obligatorias },
                     ]}
                   />
+                  {resumen.listasPorUso.length > 1 ? (
+                    <BarraComposicion
+                      titulo="Listas más usadas"
+                      total={resumen.conLista}
+                      segmentos={[
+                        ...resumen.listasPorUso.slice(0, 5).map((l) => ({ clave: l.lista, rotulo: l.lista, valor: l.preguntas })),
+                        ...(resumen.listasPorUso.length > 5
+                          ? [{ clave: "_otras", rotulo: "Otras listas", valor: resumen.listasPorUso.slice(5).reduce((a, l) => a + l.preguntas, 0) }]
+                          : []),
+                      ]}
+                    />
+                  ) : null}
                   <BarraComposicion
                     titulo="Forma de responder"
                     total={resumen.preguntas}
