@@ -1,14 +1,11 @@
-import { ListPlus, Sigma, Variable, X } from "../../../../vendor/lucide-react";
+import { ListPlus, Variable, X } from "../../../../vendor/lucide-react";
 import type { ColumnaPropia, VariableCalculada } from "../../../../api/baseVariables";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 import { PanelDeMesa } from "../../../../components/procesamiento/PanelDeMesa";
 import { PulsoButton } from "../../../../components/PulsoButton";
 import type { ControlVariablesBase } from "../../variablesBase/useVariablesBase";
-import { CalculadaEditor } from "../../variablesBase/CalculadaEditor";
 import {
   columnasADeclarar,
-  nombresOcupados,
-  preguntasUsables,
   type AccionColumnas,
   type BorradorColumnas,
 } from "../../variablesBase/variablesBaseModel";
@@ -18,9 +15,8 @@ import { tituloDeVariable, type AccionDeVista, type FilaDeVariable, type VistaDe
 
 /**
  * La columna derecha de Variables (prototipo "carga-variables"): la variable
- * elegida con sus acciones al pie o, cuando se pide, el editor de una
- * calculada nueva o existente. El editor reemplaza la ficha en el mismo
- * contenedor: la tabla sigue a la vista.
+ * elegida con sus acciones al pie. Las calculadas se crean y se editan en
+ * Analítica, Indicadores (ADR 0153 §3).
  */
 export function InspectorDeVariable({
   control,
@@ -37,52 +33,16 @@ export function InspectorDeVariable({
   borrador: BorradorColumnas;
   despacharBorrador: (a: AccionColumnas) => void;
 }) {
-  const { estado, declarar, guardarCalculada, quitarCalculada } = control;
+  const { estado, declarar, quitarCalculada } = control;
   if (estado.carga.tipo !== "listo") return null;
   const datos = estado.carga.datos;
-  const { catalogo, ocupado, mensaje } = estado;
-  const preguntas = catalogo.tipo === "listo" ? catalogo.variables : catalogo.tipo === "cargando" ? null : [];
-  const ocupados = nombresOcupados(datos, catalogo.tipo === "listo" ? catalogo.variables : []);
+  const { ocupado, mensaje } = estado;
   const aviso = mensaje && mensaje.seccion !== "codificada" ? mensaje : null;
   const lineaDeAviso = aviso ? (
     <p className={aviso.tono === "error" ? "pulso-variables-aviso is-error" : "pulso-variables-aviso"} role={aviso.tono === "error" ? "alert" : "status"}>
       {aviso.texto}
     </p>
   ) : null;
-
-  const { modo } = vista;
-  if (modo.tipo === "nueva" || modo.tipo === "editar") {
-    const inicial = modo.tipo === "editar" ? datos.calculadas.find((c) => c.nombre === modo.nombre) ?? null : null;
-    const cerrar = () => despacharVista({ tipo: "modo", modo: { tipo: "ver" } });
-    return (
-      <PanelDeMesa
-        zona="inspector"
-        titulo={inicial ? `Editar ${inicial.nombre}` : "Nueva variable calculada"}
-        icono={<Sigma size={16} />}
-        acciones={<PulsoButton variant="icon" size="sm" aria-label="Cerrar el editor" onClick={cerrar}><X size={15} aria-hidden="true" /></PulsoButton>}
-      >
-        <div className="pulso-variables-editor">
-          <CalculadaEditor
-            key={inicial?.nombre ?? "nueva"}
-            base={datos.base}
-            inicial={inicial}
-            preguntas={preguntas && inicial ? preguntasUsables(preguntas, datos.calculadas, inicial.nombre) : preguntas}
-            catalogoError={catalogo.tipo === "error"}
-            catalogoNoAplica={catalogo.tipo === "no-aplica"}
-            ocupados={ocupados}
-            guardando={ocupado === "calculada"}
-            error={aviso?.seccion === "calculadas" && aviso.tono === "error" ? aviso.texto : ""}
-            onGuardar={async (c) => {
-              const ok = await guardarCalculada(c);
-              if (ok) despacharVista({ tipo: "guardada", nombre: c.nombre });
-              return ok;
-            }}
-            onCancelar={cerrar}
-          />
-        </div>
-      </PanelDeMesa>
-    );
-  }
 
   if (!fila) {
     return (
@@ -106,7 +66,6 @@ export function InspectorDeVariable({
             calculada={c}
             confirmando={vista.confirmandoQuitar === fila.clave}
             quitando={ocupado === "quitar"}
-            onEditar={() => despacharVista({ tipo: "modo", modo: { tipo: "editar", nombre: c.nombre } })}
             onPedirQuitar={() => despacharVista({ tipo: "confirmar-quitar", clave: fila.clave })}
             onQuitar={() => { despacharVista({ tipo: "confirmar-quitar", clave: null }); void quitarCalculada(c.nombre); }}
             onCancelar={() => despacharVista({ tipo: "confirmar-quitar", clave: null })}

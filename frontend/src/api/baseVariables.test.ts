@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import {
   normalizarCalculada,
   normalizarOpciones,
@@ -86,6 +86,20 @@ describe("opciones y calculadas", () => {
       especiales_na: [],
       segmento: undefined,
     });
+  });
+
+  it("la calculada de un indicador se lee como indicador, con su dueño; una regla desconocida avisa", () => {
+    const c = normalizarCalculada({ nombre: "ind_atencion", regla: "puntaje", variables: ["q1", "q2"], indicador: "atencion" });
+    expect(c?.regla).toBe("indicador");
+    expect(c?.indicador).toBe("atencion");
+    expect(c?.escala).toEqual([]);
+    const nivel = normalizarCalculada({ nombre: "ind_nivel", regla: "nivel", escala: [{ codigo: 1, etiqueta: "Bajo" }] });
+    expect(nivel?.regla).toBe("indicador");
+    expect(nivel?.escala).toEqual([{ codigo: "1", etiqueta: "Bajo" }]);
+    const aviso = vi.spyOn(console, "warn").mockImplementation(() => undefined);
+    expect(normalizarCalculada({ nombre: "x", regla: "otra" })?.regla).toBe("alguna");
+    expect(aviso).toHaveBeenCalledWith(expect.stringContaining('"otra"'));
+    aviso.mockRestore();
   });
 
   it('"recodificar" lee el mapa con destinos escalares y descarta los vacíos', () => {

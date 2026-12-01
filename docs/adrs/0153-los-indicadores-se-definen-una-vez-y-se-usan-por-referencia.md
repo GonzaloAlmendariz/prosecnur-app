@@ -59,6 +59,9 @@ Un indicador tiene tres partes, iguales para todos los tipos:
 - **Resumen del grupo**: cómo se vuelve una cifra (porcentaje, promedio, mediana, suma, razón, neto o distribución por
   nivel), con su base y el tratamiento de "No sabe" y "No responde" (por defecto, la regla de códigos especiales del
   estudio).
+  Enmienda F2.2 (2026-12-01): un porcentaje puede limitar su base con una condición (`base_condicion`, con las mismas
+  formas de condición del valor por caso); quien no la cumple, o no la respondió, queda fuera del denominador y se
+  cuenta como "fuera de la base".
 - **Presentación y lectura**: unidad, decimales, sentido (más alto es mejor, peor o neutro), nombre corto para gráficos y
   la lectura: semáforo por cortes (en tres bandas o en degradado continuo), meta con línea de base, o ninguna.
 

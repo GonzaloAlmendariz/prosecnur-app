@@ -120,6 +120,7 @@ export function textoIncorporadas(n: number): string {
 
 /** "Alguna de 9 preguntas · sí = 1" / "Recodifica P8 en 4 categorías" / "= 2026 - P8". */
 export function reglaLegible(c: Pick<VariableCalculada, "regla" | "variables" | "codigos" | "escala" | "expresion">): string {
+  if (c.regla === "indicador") return "Indicador";
   if (c.regla === "formula") return `= ${c.expresion ?? ""}`;
   if (c.regla === "recodificar") {
     const origen = c.variables[0] ?? "una pregunta";
@@ -281,7 +282,8 @@ export function borradorCalculadaDesde(c: VariableCalculada | null): BorradorCal
     editando: Boolean(c),
     nombre: c?.nombre ?? "",
     etiqueta: c?.etiqueta ?? "",
-    regla: c?.regla ?? "alguna",
+    // La calculada de un indicador no se edita aquí (ADR 0153 §3).
+    regla: c && c.regla !== "indicador" ? c.regla : "alguna",
     alguna: {
       variables: c && !recod && !formula ? [...c.variables] : [],
       codigosTexto: c && !recod && !formula && c.codigos.length ? textoDeCodigos(c.codigos) : "1",

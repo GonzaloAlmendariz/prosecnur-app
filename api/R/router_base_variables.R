@@ -18,15 +18,11 @@ mount_base_variables <- function(pr) {
       }
       c(list(ok = TRUE), base_variables_declarar(session_header(req), body$base, declarar, quitar))
     })) |>
-    # ADR 0153 §3: esta creación se cierra en F2, junto con el cambio del frontend, cuando el
-    # creador de Analítica, Indicadores (PUT /api/indicadores, router_indicadores.R) esté en la
-    # app. Hasta entonces Carga sigue creando: es el único lugar de la UI que lo hace.
+    # ADR 0153 §3: las calculadas se crean y se editan en Analítica, Indicadores; esta ruta
+    # responde 410 con el destino (base_variables_cierre.R).
     plumber::pr_post("/api/carga/base-variables/calculada", wrap_endpoint(function(req, res, ...) {
       body <- .analitica_json_body(req)
-      if (!is.null(body$mapa) && (!is.list(body$mapa) || is.null(names(body$mapa)))) {
-        stop_api(400, "E_BAD_REQUEST", "'mapa' debe ser un objeto { código de origen: código de la escala }.")
-      }
-      c(list(ok = TRUE), base_variables_guardar_calculada(session_header(req), body$base, body))
+      base_variables_calculada_cerrada(session_header(req), body$base, body)
     })) |>
     plumber::pr_delete("/api/carga/base-variables/calculada",
                        wrap_endpoint(function(req, res, base = "", nombre = "") {

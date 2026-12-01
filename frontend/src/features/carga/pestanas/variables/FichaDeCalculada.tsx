@@ -10,11 +10,20 @@ const ROTULO_REGLA: Record<VariableCalculada["regla"], string> = {
   alguna: "Alguna marcada",
   recodificar: "Recodificación",
   formula: "Fórmula",
+  indicador: "Indicador",
 };
+
+/** Dónde se edita una calculada (ADR 0153 §3): el constructor de su indicador o, sin dueño todavía, la pestaña Indicadores. */
+export function destinoEnIndicadores(c: Pick<VariableCalculada, "indicador">): string {
+  const pestana = "/analitica?pestana=indicadores";
+  return c.indicador ? `/analitica${conNivel(conNivel("?pestana=indicadores", "panel", "constructor-indicador"), "foco", c.indicador)}` : pestana;
+}
 
 /** La calculada elegida: de qué sale, su escala con la cuenta por categoría y qué casos quedan sin dato. */
 export function FichaDeCalculada({ calculada: c, resumen }: { calculada: VariableCalculada; resumen: ResumenCalculada | undefined }) {
-  const escala = c.regla === "formula" ? [] : escalaConCuentas(c, resumen);
+  // El valor por caso de un puntaje, una suma, un índice o una razón es un número, sin escala.
+  const numerica = c.regla === "formula" || (c.regla === "indicador" && c.escala.length === 0);
+  const escala = numerica ? [] : escalaConCuentas(c, resumen);
   const mayor = Math.max(1, ...escala.map((e) => e.n ?? 0));
   const numerico = resumen?.numerico ?? null;
   return (
@@ -26,16 +35,16 @@ export function FichaDeCalculada({ calculada: c, resumen }: { calculada: Variabl
           <ArrowRight size={14} aria-hidden="true" />
           <span>{ROTULO_REGLA[c.regla]}</span>
           <ArrowRight size={14} aria-hidden="true" />
-          <span className="pulso-variables-tipo" data-tono={c.regla === "formula" ? "int" : "so"}>
-            {c.regla === "formula" ? "Numérica" : "Opción única"}
+          <span className="pulso-variables-tipo" data-tono={numerica ? "int" : "so"}>
+            {numerica ? "Numérica" : "Opción única"}
           </span>
         </p>
       </section>
 
-      {c.regla === "formula" ? (
+      {numerica ? (
         <section aria-labelledby={`pulso-variables-formula-${c.nombre}`}>
-          <h4 id={`pulso-variables-formula-${c.nombre}`} className="pulso-variables-h">Fórmula</h4>
-          <p className="pulso-variables-formula"><code>{c.expresion}</code></p>
+          <h4 id={`pulso-variables-formula-${c.nombre}`} className="pulso-variables-h">{c.regla === "formula" ? "Fórmula" : "Valores"}</h4>
+          {c.regla === "formula" ? <p className="pulso-variables-formula"><code>{c.expresion}</code></p> : null}
           {numerico && numerico.minimo !== null && numerico.maximo !== null ? (
             <p className="pulso-variables-nota">{`Con valor ${textoCasos(numerico.n_validos)}, de ${numeroCorto(numerico.minimo)} a ${numeroCorto(numerico.maximo)}`}</p>
           ) : null}
@@ -70,12 +79,14 @@ export function FichaDeCalculada({ calculada: c, resumen }: { calculada: Variabl
   );
 }
 
-/** El pie de la calculada: Editar y Quitar, con la confirmación en el mismo lugar; la de un segmento se edita en Segmentos. */
+/**
+ * El pie de la calculada: el enlace para editarla en Indicadores y Quitar, con la confirmación en el mismo lugar; la de
+ * un segmento se edita en Segmentos y la de un indicador se edita y se quita en Indicadores (ADR 0153 §3).
+ */
 export function PieDeCalculada({
   calculada: c,
   confirmando,
   quitando,
-  onEditar,
   onPedirQuitar,
   onQuitar,
   onCancelar,
@@ -83,7 +94,6 @@ export function PieDeCalculada({
   calculada: VariableCalculada;
   confirmando: boolean;
   quitando: boolean;
-  onEditar: () => void;
   onPedirQuitar: () => void;
   onQuitar: () => void;
   onCancelar: () => void;
@@ -99,6 +109,15 @@ export function PieDeCalculada({
       </>
     );
   }
+  if (c.indicador) {
+    // El valor por caso de un indicador: se edita y se quita en Analítica, Indicadores (ADR 0153 §3).
+    return (
+      <>
+        <span className="pulso-variables-nota">Valor por caso de un indicador</span>
+        {enRouter ? <Link className="pulso-button pulso-button--secondary pulso-button--md" to={destinoEnIndicadores(c)}>Editar en Indicadores</Link> : null}
+      </>
+    );
+  }
   if (confirmando) {
     return (
       <>
@@ -110,10 +129,12 @@ export function PieDeCalculada({
   }
   return (
     <>
-      <PulsoButton variant="secondary" size="md" onClick={onEditar}>
-        <Pencil size={14} aria-hidden="true" />
-        Editar
-      </PulsoButton>
+      {enRouter ? (
+        <Link className="pulso-button pulso-button--secondary pulso-button--md" to={destinoEnIndicadores(c)}>
+          <Pencil size={14} aria-hidden="true" />
+          Editar en Indicadores
+        </Link>
+      ) : null}
       <PulsoButton variant="secondary" size="md" disabled={quitando} onClick={onPedirQuitar}>
         <Trash2 size={14} aria-hidden="true" />
         Quitar

@@ -8,8 +8,10 @@
 #   GET  /api/indicadores?base=           contenido de la base con su revisión; la primera vez
 #                                         migra Dimensiones y calculadas y lo dice en `migracion`
 #   PUT  /api/indicadores                 {base, documento, expected_revision}: 409 con revisión vieja
-#   POST /api/indicadores/resumen         {base, indicador, grupo?, cruce?}: cifra con el peso y la
-#                                         regla de significancia del estudio
+#   POST /api/indicadores/resumen         {base, indicador, grupo?, cruce?, distribucion?}: cifra con el
+#                                         peso y la regla de significancia del estudio. `indicador` es
+#                                         un id o un borrador (objeto): el borrador se valida como en
+#                                         el PUT y se calcula sin escribir (vista previa)
 #   GET  /api/indicadores/usos?base=&id=  quién usa un indicador
 #
 # Un NULL de R sale como `null` (no `{}`): la cifra de una celda que no se
@@ -47,13 +49,23 @@ mount_indicadores <- function(pr) {
     })) |>
     plumber::pr_post("/api/indicadores/resumen", serializer = .indicadores_serializer(),
                      wrap_endpoint(function(req, res) {
-      body <- .indicadores_body(req, c("base", "indicador", "grupo", "cruce"))
-      if (!nzchar(.origen_externo_chr(body$indicador))) {
-        stop_api(400, "E_BAD_REQUEST", "Falta 'indicador': su id o \"ind:<id>\".")
-      }
+      body <- .indicadores_body(req, c("base", "indicador", "grupo", "cruce", "distribucion"))
       cruce <- if (is.null(body$cruce)) NULL else .origen_externo_chr(body$cruce)
-      c(list(ok = TRUE), indicadores_resumen_servicio(session_header(req), body$base, body$indicador,
-                                                      grupo = body$grupo, cruce = cruce))
+      distribucion <- body$distribucion %||% FALSE
+      if (!is.logical(distribucion) || length(distribucion) != 1L || is.na(distribucion)) {
+        stop_api(400, "E_BAD_REQUEST", "'distribucion' es true o false.")
+      }
+      sid <- session_header(req)
+      if (is.list(body$indicador)) {
+        # Borrador: vista previa sin escribir (indicadores_vista_previa.R).
+        return(c(list(ok = TRUE), indicadores_resumen_borrador(sid, body$base, body$indicador, grupo = body$grupo,
+                                                                cruce = cruce, distribucion = distribucion)))
+      }
+      if (!nzchar(.origen_externo_chr(body$indicador))) {
+        stop_api(400, "E_BAD_REQUEST", "Falta 'indicador': su id, \"ind:<id>\" o el borrador del indicador.")
+      }
+      c(list(ok = TRUE), indicadores_resumen_servicio(sid, body$base, body$indicador, grupo = body$grupo,
+                                                      cruce = cruce, distribucion = distribucion))
     })) |>
     plumber::pr_get("/api/indicadores/usos", serializer = .indicadores_serializer(),
                     wrap_endpoint(function(req, res, base = "", id = "") {

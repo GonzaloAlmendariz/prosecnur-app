@@ -24,10 +24,14 @@
 # Casos fuera, por causa: "sin_dato" (no respondió ninguna de sus preguntas o
 # la celda está vacía), "cobertura" (respondió algo pero no alcanzó la
 # cobertura mínima; exige la definición del valor por caso, `caso`),
-# "denominador_cero" (razón por caso) y "peso_cero".
+# "denominador_cero" (razón por caso), "peso_cero" y "fuera_de_base" (no
+# cumple la condición de base de un porcentaje, indicadores_base_condicion.R).
 
 INDICADORES_MINIMO_PUBLICAR <- 5L
 INDICADORES_MINIMO_CIFRA <- 30L
+
+# Causas por las que un caso no entra a la cifra (`excluidos` de cada celda).
+INDICADORES_CAUSAS_FUERA <- c("sin_dato", "cobertura", "denominador_cero", "peso_cero", "fuera_de_base")
 
 INDICADORES_RESUMENES <- c("porcentaje", "neto", "promedio", "mediana", "total", "razon", "distribucion")
 
@@ -155,6 +159,11 @@ indicadores_resumen_estado <- function(n) {
   } else {
     y <- .bv_formula_numero(data[[col]], FALSE)
   }
+  # Condición de base de un porcentaje (indicadores_base_condicion.R): quien no
+  # la cumple sale del denominador antes de cualquier otra causa.
+  fuera_base <- !.indicadores_base_condicion_casos(data, indicador$base_condicion, id)
+  y[fuera_base] <- NA_real_
+  causa[fuera_base] <- "fuera_de_base"
   regla_cob <- unname(.INDICADORES_REGLA_COBERTURA[tipo])
   if (!is.na(regla_cob) && is.list(caso) && identical(.origen_externo_chr(caso$regla), regla_cob)) {
     resp <- .indicadores_resumen_respondidas(data, caso)
@@ -178,7 +187,7 @@ indicadores_resumen_estado <- function(n) {
   varianza <- if (n) sum(ws * (ys - media)^2) / W else NA_real_
   causas <- ctx$causa[idx & !ctx$con_valor]
   out <- list(n = n, denominador = W, media = media, varianza = varianza,
-              excluidos = lapply(stats::setNames(nm = c("sin_dato", "cobertura", "denominador_cero", "peso_cero")),
+              excluidos = lapply(stats::setNames(nm = INDICADORES_CAUSAS_FUERA),
                                  function(k) sum(causas == k)))
   r <- ctx$resumen
   out$valor <- if (!n) NA_real_ else switch(r,

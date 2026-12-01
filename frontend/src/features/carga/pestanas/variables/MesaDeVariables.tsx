@@ -10,16 +10,13 @@ import { PulsoButton } from "../../../../components/PulsoButton";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { formatoConteo, formatoConteoDe } from "../../../../lib/formatoNumero";
 import { usePanelDireccionable } from "../../../../lib/navegacion/paneles";
-import { PANEL_ANEXAR_COLUMNAS, PANEL_CALCULADA } from "../../panelesCarga";
+import { PANEL_ANEXAR_COLUMNAS } from "../../panelesCarga";
 import { AnexarColumnas } from "../../variablesBase/AnexarColumnas";
-import { CalculadaEditor } from "../../variablesBase/CalculadaEditor";
 import type { ControlVariablesBase } from "../../variablesBase/useVariablesBase";
 import {
   BORRADOR_COLUMNAS_VACIO,
   columnasADeclarar,
   hrefDeclararRetiradas,
-  nombresOcupados,
-  preguntasUsables,
   reducirColumnas,
 } from "../../variablesBase/variablesBaseModel";
 import { CabeceraDeMesaDeCarga } from "../revision/CabeceraDeMesaDeCarga";
@@ -43,6 +40,9 @@ import "../../ArmonizacionFilaEditor.css";
 import "../../variablesBase/variablesBase.css";
 import "../revision/marcoDeMesa.css";
 import "./variables.css";
+
+/** Carga ya no crea variables calculadas: se crean como indicadores (ADR 0153 §3). */
+const DESTINO_NUEVO_INDICADOR = "/analitica?pestana=indicadores&panel=nuevo-indicador";
 
 /**
  * Cuántas veces se abrió un panel: cambia al abrirse, no al cerrarse. Es estado
@@ -85,34 +85,20 @@ export function MesaDeVariables({
   const raiz = useRef<HTMLDivElement>(null);
   // Cada pedido de llevar la columna derecha a la vista (elegir una fila con el ratón).
   const [pedidoDeVista, setPedidoDeVista] = useState(0);
-  // C-02: los editores son paneles laterales direccionables (`?panel=calculada`, `?panel=anexar-columnas`).
-  const panelCalculada = usePanelDireccionable(PANEL_CALCULADA);
+  // C-02: anexar columnas es un panel lateral direccionable (`?panel=anexar-columnas`). Las variables calculadas se
+  // crean y se editan en Analítica, Indicadores (ADR 0153 §3): Carga ya no monta su editor.
   const panelAnexar = usePanelDireccionable(PANEL_ANEXAR_COLUMNAS);
-  const { abrir: abrirCalculada, cerrar: cerrarCalculada } = panelCalculada;
   const { abrir: abrirAnexar, cerrar: cerrarAnexar } = panelAnexar;
-  // La calculada que se edita; `null` es una nueva. El `foco` de Variables es la base, así que no va en la dirección.
-  const [editando, setEditando] = useState<string | null>(null);
-  // Al cerrarse el panel (X, Escape, Cancelar o la dirección), la próxima apertura sin "Editar" es una nueva.
-  const calculadaAbierta = panelCalculada.abierto;
-  useEffect(() => {
-    if (!calculadaAbierta) setEditando(null);
-  }, [calculadaAbierta]);
   // Cada apertura monta un borrador nuevo; cerrar no desmonta, para que el foco vuelva al botón que abrió.
-  const aperturaCalculada = useAperturas(panelCalculada.abierto);
   const aperturaAnexar = useAperturas(panelAnexar.abierto);
-  // Los editores ya no viven en el inspector: abrir uno abre su panel y el inspector sigue en la elegida.
+  // El editor no vive en el inspector: abrirlo abre su panel y el inspector sigue en la elegida.
   const despacharVista = useCallback((a: AccionDeVista) => {
-    if (a.tipo === "modo" && (a.modo.tipo === "nueva" || a.modo.tipo === "editar")) {
-      setEditando(a.modo.tipo === "editar" ? a.modo.nombre : null);
-      abrirCalculada();
-      return;
-    }
     if (a.tipo === "modo" && a.modo.tipo === "anexar") {
       abrirAnexar();
       return;
     }
     despacharVistaBase(a);
-  }, [abrirCalculada, abrirAnexar]);
+  }, [abrirAnexar]);
 
   // A lo angosto la mesa apila la tabla y la columna derecha: lo que se acaba de abrir queda bajo la
   // tabla, fuera de la vista. Solo entonces se lleva a la vista; lado a lado ya se ve.
@@ -158,10 +144,12 @@ export function MesaDeVariables({
           <SelectorDeBaseCarga bases={bases} etiquetas={etiquetas} elegida={base ?? ""} onCambiar={onCambiarBase} deshabilitado={cambiandoBase} />
           {datos ? (
             <>
-              <PulsoButton variant="primary" size="md" aria-haspopup="dialog" onClick={() => despacharVista({ tipo: "modo", modo: { tipo: "nueva" } })}>
-                <Plus size={14} aria-hidden="true" />
-                Nueva variable calculada
-              </PulsoButton>
+              {enRouter ? (
+                <Link className="pulso-button pulso-button--primary pulso-button--md" to={DESTINO_NUEVO_INDICADOR}>
+                  <Plus size={14} aria-hidden="true" />
+                  Nuevo indicador
+                </Link>
+              ) : null}
               <PulsoButton variant="secondary" size="md" aria-haspopup="dialog" onClick={() => despacharVista({ tipo: "modo", modo: { tipo: "anexar" } })}>
                 <FileUp size={14} aria-hidden="true" />
                 Anexar columnas
@@ -211,7 +199,7 @@ export function MesaDeVariables({
       tamano="normal"
       icono={<Inbox size={18} />}
       titulo="La base no trae variables fuera del formulario"
-      descripcion="Crea una calculada o anexa columnas desde otro archivo."
+      descripcion="Se anexan columnas desde otro archivo; los indicadores se crean en Analítica, Indicadores."
     />
   ) : (
     <TablaDeVariables
@@ -253,34 +241,8 @@ export function MesaDeVariables({
     />
   );
 
-  const { catalogo } = estado;
-  const preguntas = catalogo.tipo === "listo" ? catalogo.variables : catalogo.tipo === "cargando" ? null : [];
-  const calculadaEditada = datos && editando ? datos.calculadas.find((c) => c.nombre === editando) ?? null : null;
-  const avisoCalculadas = estado.mensaje?.seccion === "calculadas" && estado.mensaje.tono === "error" ? estado.mensaje.texto : "";
   const paneles = datos ? (
-    <>
-      <CalculadaEditor
-        key={`${aperturaCalculada}:${calculadaEditada?.nombre ?? ""}`}
-        base={datos.base}
-        inicial={calculadaEditada}
-        preguntas={preguntas && calculadaEditada ? preguntasUsables(preguntas, datos.calculadas, calculadaEditada.nombre) : preguntas}
-        catalogoError={catalogo.tipo === "error"}
-        catalogoNoAplica={catalogo.tipo === "no-aplica"}
-        ocupados={nombresOcupados(datos, catalogo.tipo === "listo" ? catalogo.variables : [])}
-        guardando={estado.ocupado === "calculada"}
-        error={avisoCalculadas}
-        onGuardar={async (c) => {
-          const ok = await control.guardarCalculada(c);
-          if (ok) {
-            despacharVistaBase({ tipo: "guardada", nombre: c.nombre });
-            cerrarCalculada();
-          }
-          return ok;
-        }}
-        onCancelar={cerrarCalculada}
-      />
-      <AnexarColumnas key={aperturaAnexar} base={datos.base} onAnexadas={recargar} onCerrar={cerrarAnexar} />
-    </>
+    <AnexarColumnas key={aperturaAnexar} base={datos.base} onAnexadas={recargar} onCerrar={cerrarAnexar} />
   ) : null;
 
   return (

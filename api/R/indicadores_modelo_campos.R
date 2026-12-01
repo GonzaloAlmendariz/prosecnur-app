@@ -90,6 +90,9 @@ INDICADORES_DECIMALES_MAX <- 6L
     ind$numerador <- .indicadores_campo_columna(ind$numerador, ctx, "numerador")
     ind$denominador <- .indicadores_campo_columna(ind$denominador, ctx, "denominador")
   }
+  if (!is.null(ind$base_condicion)) {
+    ind$base_condicion <- .indicadores_norm_base_condicion(ind$base_condicion, tipo, ctx)   # indicadores_base_condicion.R
+  }
   if (!is.null(ind$especiales)) ind$especiales <- .indicadores_campo_enum(ind$especiales, INDICADORES_ESPECIALES, ctx, "especiales")
   if (!is.null(ind$unidad)) ind$unidad <- .indicadores_campo_texto(ind$unidad, ctx, "unidad", max = 20L)
   if (!is.null(ind$decimales)) {

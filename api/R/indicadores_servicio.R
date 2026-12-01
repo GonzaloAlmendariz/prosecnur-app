@@ -14,8 +14,9 @@
 #     use su columna (409). Documento y calculadas se escriben juntos
 #     (indicadores_escritura.R). Es el único camino para crear calculadas: Carga
 #     quedó en solo lectura.
-#   - `indicadores_resumen_servicio`: la cifra de un indicador con el peso y la
-#     regla de significancia del estudio (indicadores_resumen.R).
+#   - `indicadores_resumen_servicio`: la cifra de un indicador guardado con el
+#     peso y la regla de significancia del estudio (indicadores_resumen.R); la
+#     de un borrador, sin escribir, va por indicadores_vista_previa.R.
 #   - `indicadores_usos`: quién usa un indicador.
 #
 # La base siempre es explícita (`.base_variables_base`: 400 sin base, 404 si no
@@ -100,58 +101,15 @@ indicadores_consultar <- function(sid, base) {
 }
 
 #' Reemplaza el contenido de una base del documento, con sus calculadas propias
+#'
+#' Prepara sin escribir (indicadores_preparar.R, la misma preparación que la
+#' vista previa) y escribe documento y calculadas juntos.
 #' @keywords internal
 indicadores_guardar_base <- function(sid, base, contenido, expected_revision) {
   s <- session_get(sid)
   base <- .base_variables_base(s, base)
-  if (!.indicadores_es_objeto(contenido)) {
-    .indicadores_invalido("'documento' debe ser el contenido de la base: dimensiones, indicadores y alias.", campo = "documento")
-  }
-  meta <- s$estudio$bases[[base]]
-  par <- .base_variables_par_original(s, base)
-  propias <- vapply(meta$variables_propias %||% list(), function(p) .origen_externo_chr(p[["name"]]), character(1))
-  ocupadas <- unique(c(.base_variables_nombres_instrumento(par$inst), names(par$data), propias))
-  calcs <- meta$variables_calculadas %||% list()
-  inds <- contenido$indicadores %||% list()
-  if (!is.list(inds) || !is.null(names(inds))) .indicadores_invalido("'indicadores' debe ser una lista.", campo = "indicadores")
-  for (j in seq_along(inds)) {
-    ind <- inds[[j]]
-    if (!.indicadores_es_objeto(ind)) next   # el normalizador dice la causa
-    if (!is.null(ind$caso)) {
-      r <- .indicadores_caso_de(ind, calcs, ocupadas, unique(c(names(par$data), propias)))
-      if (is.na(r$k)) calcs[[length(calcs) + 1L]] <- r$cv else calcs[[r$k]] <- r$cv
-      ind$columna <- r$cv$nombre
-    } else {
-      k <- .indicadores_calculada_de(calcs, .origen_externo_chr(ind$id))
-      if (!is.na(k) && is.null(ind$columna)) ind$columna <- calcs[[k]]$nombre
-    }
-    ind$caso <- NULL
-    inds[[j]] <- ind
-  }
-  ids <- vapply(Filter(.indicadores_es_objeto, inds), function(i) .origen_externo_chr(i$id), character(1))
-  sueltas <- vapply(calcs, function(cv) {
-    dueno <- .origen_externo_chr(cv[["indicador"]])
-    nzchar(dueno) && !dueno %in% ids
-  }, logical(1))
-  if (any(sueltas)) {
-    quitadas <- vapply(calcs[sueltas], function(cv) .origen_externo_chr(cv$nombre), character(1))
-    usan <- Filter(function(cv) any(quitadas %in% .base_variables_lista(cv[["variables"]])), calcs[!sueltas])
-    if (length(usan)) {
-      stop_api(409, "E_INDICADORES_EN_USO", sprintf(
-        "\"%s\" se usa para calcular \"%s\": quita primero esa variable o ese indicador.",
-        quitadas[[1]], .origen_externo_chr(usan[[1]]$nombre)),
-        details = list(quitadas = as.list(quitadas), usan = as.list(vapply(usan, function(cv) cv$nombre, character(1)))))
-    }
-    calcs <- calcs[!sueltas]
-  }
-  contenido$indicadores <- inds
-  doc <- .indicadores_leer(s)
-  doc$bases[[base]] <- contenido
-  doc <- .indicadores_normalizar(doc)
-  listas <- .base_variables_con_lista(par$inst, meta$variables_propias, calcs)
-  calcs <- indicadores_caso_validar_conjunto(calcs, unique(c(names(par$data), propias)),
-                                             con_lista = listas$con_lista, multiples = listas$multiples)
-  .indicadores_escribir(sid, doc, stats::setNames(list(calcs), base), expected_revision)
+  prep <- .indicadores_preparar_base(s, base, contenido)
+  .indicadores_escribir(sid, prep$documento, stats::setNames(list(prep$calculadas), base), expected_revision)
   indicadores_consultar(sid, base)
 }
 
@@ -170,10 +128,12 @@ indicadores_guardar_base <- function(sid, base, contenido, expected_revision) {
   !is.na(cod) & cod %in% .codif_agrupar_codigo_chr(codigos)
 }
 
-#' Cifra de un indicador con el peso y la regla de significancia del estudio
-#' @param ref id del indicador o "ind:<id>".
+#' Cifra de un indicador guardado con el peso y la regla de significancia del estudio
+#' @param ref id del indicador o "ind:<id>". Un borrador va por
+#'   `indicadores_resumen_borrador` (indicadores_vista_previa.R).
+#' @param distribucion TRUE suma la distribución del valor por caso.
 #' @keywords internal
-indicadores_resumen_servicio <- function(sid, base, ref, grupo = NULL, cruce = NULL) {
+indicadores_resumen_servicio <- function(sid, base, ref, grupo = NULL, cruce = NULL, distribucion = FALSE) {
   s <- session_get(sid)
   base <- .base_variables_base(s, base)
   id <- sub("^ind:", "", .origen_externo_chr(ref))
@@ -183,18 +143,10 @@ indicadores_resumen_servicio <- function(sid, base, ref, grupo = NULL, cruce = N
     stop_api(404, "E_INDICADORES_NO_ENCONTRADO", sprintf("La base \"%s\" no tiene el indicador \"%s\".", base, id),
              details = list(base = base, indicador = id))
   }
-  fuentes <- .load_rp_sources(sid)
-  cfg <- .analitica_get_config(sid)
-  pond <- .analitica_ponderacion_apply_sources(sid, fuentes$data_sources, fuentes$inst_sources, cfg)
-  data <- pond$data_sources[[base]]
-  if (!is.data.frame(data)) {
-    stop_api(409, "E_NO_RP_DATA", sprintf("La base \"%s\" no tiene base analítica preparada.", base))
-  }
   calcs <- s$estudio$bases[[base]]$variables_calculadas %||% list()
   k <- .indicadores_calculada_de(calcs, id)
-  significancia <- ((.analitica_cfg_para_base(sid, base, s) %||% cfg)$cruces %||% list())$significancia
-  out <- indicadores_resumen(ind, data, grupo = .indicadores_grupo_de(data, grupo), cruce = cruce,
-                             caso = if (!is.na(k)) calcs[[k]] else NULL, significancia = significancia)
+  out <- .indicadores_cifra_en_base(sid, s, base, ind, inds, if (!is.na(k)) calcs[[k]] else NULL,
+                                    grupo = grupo, cruce = cruce, distribucion = distribucion)
   c(list(base = base), out)
 }
 

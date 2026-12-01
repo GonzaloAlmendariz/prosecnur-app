@@ -264,7 +264,8 @@ test_that("casos fuera por causa: sin dato, cobertura, denominador cero y peso c
   df <- base_variables_materializar(df, list(variables_calculadas = list(cv)))
   r <- indicadores_resumen(.ir_ind("puntaje"), df, caso = cv)
   # 33: especiales (sin dato). 34: vacío (sin dato). 35: solo a (1 de 4, fuera por cobertura). 32: peso 0.
-  expect_identical(r$total$excluidos, list(sin_dato = 2L, cobertura = 1L, denominador_cero = 0L, peso_cero = 1L))
+  expect_identical(r$total$excluidos, list(sin_dato = 2L, cobertura = 1L, denominador_cero = 0L, peso_cero = 1L,
+                                              fuera_de_base = 0L))
   expect_identical(r$total$n, 31L)
   # Sin la definición del valor por caso no se puede separar la cobertura: todo es sin dato.
   expect_identical(indicadores_resumen(.ir_ind("puntaje"), df)$total$excluidos$sin_dato, 3L)

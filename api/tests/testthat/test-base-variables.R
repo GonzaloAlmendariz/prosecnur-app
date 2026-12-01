@@ -356,9 +356,8 @@ test_that("contrato HTTP de /api/carga/base-variables: montado, base explícita 
                 body = list(base = "2026", declarar = list(list(name = "facultad", label = "Facultad",
                                                                   tipo = "text"))))
   expect_true(isTRUE(d$ok))
-  c1 <- .bv_call(mount_base_variables, "POST", "/api/carga/base-variables/calculada", sid,
-                 body = c(list(base = "2026"), .bv_recurrio))
-  expect_true(isTRUE(c1$ok))
+  # ADR 0153 §3: Carga ya no crea calculadas (test-base-variables-cierre.R); se crea por el servicio.
+  c1 <- base_variables_guardar_calculada(sid, "2026", .bv_recurrio)
   expect_identical(c1$calculada$nombre, "recurrio")
   # La calculada cayó en la base pedida, no en la primera ni en la activa.
   expect_length(session_get(sid)$estudio$bases[["2024"]]$variables_calculadas %||% list(), 0L)

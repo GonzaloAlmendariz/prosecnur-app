@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-// Segunda pasada de Procesamiento, C-02 y C-13: los editores de Variables son
-// paneles laterales direccionables, "Guardar y calcular" no se pulsa sin nada
-// elegido y dice por qué, las columnas vacías llevan "Sin datos" y quedan fuera
+// Segunda pasada de Procesamiento, C-02 y C-13: Anexar columnas es un panel
+// lateral direccionable, las calculadas se crean y se editan en Analítica,
+// Indicadores (ADR 0153 §3), las columnas vacías llevan "Sin datos" y quedan fuera
 // por defecto, el origen va en una columna y sin variables hay un solo vacío.
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
@@ -67,18 +67,33 @@ async function pintar(d: BaseVariables, entrada = "/carga?pestana=variables") {
 const CON_VACIAS = datos([columna("A1_rec", 0), columna("A2_rec", 0), columna("edad", 120)]);
 
 describe("Variables, segunda pasada", () => {
-  test("C-02: ?panel=calculada abre el editor en un panel lateral, con pasos y Guardar deshabilitado con su motivo", async () => {
+  test("ADR 0153: Carga no crea calculadas; Nuevo indicador enlaza a Analítica, Indicadores", async () => {
     await pintar(CON_VACIAS, "/carga?pestana=variables&panel=calculada");
-    const panel = document.querySelector<HTMLElement>('[data-pulso-panel="calculada"]');
-    expect(panel).not.toBeNull();
-    expect(panel?.classList.contains("pulso-sideover")).toBe(true);
-    expect(panel?.textContent).toContain("Nueva variable calculada");
-    expect(panel?.querySelector('[aria-label="Pasos de la variable calculada"]')?.querySelectorAll("li")).toHaveLength(3);
-    const guardar = [...(panel?.querySelectorAll("button") ?? [])].find((b) => b.textContent?.includes("Guardar y calcular"));
-    expect(guardar?.disabled).toBe(true);
-    expect(panel?.querySelector("[data-motivo-guardar]")?.textContent).toBe("Elige al menos una pregunta.");
-    // El editor ya no ocupa el inspector.
-    expect(host.querySelector(".pulso-variables-editor")).toBeNull();
+    expect(document.querySelector('[data-pulso-panel="calculada"]')).toBeNull();
+    expect([...host.querySelectorAll("button")].some((b) => b.textContent?.includes("Nueva variable calculada"))).toBe(false);
+    const nuevo = [...host.querySelectorAll("a")].find((a) => a.textContent?.includes("Nuevo indicador"));
+    expect(nuevo?.getAttribute("href")).toBe("/analitica?pestana=indicadores&panel=nuevo-indicador");
+  });
+
+  test("ADR 0153: la calculada de un indicador se edita en su constructor y no se quita desde Carga", async () => {
+    const calculada = (nombre: string, indicador?: string) => ({
+      nombre, etiqueta: nombre, regla: indicador ? "indicador" as const : "alguna" as const, indicador,
+      variables: ["P1"], codigos: ["1"], mapa: {}, escala: [],
+    });
+    await pintar({ ...datos([]), calculadas: [calculada("ind_satisfaccion", "satisfaccion")] });
+    const pie = host.querySelector(".pulso-panel-de-mesa--inspector");
+    const editar = [...(pie?.querySelectorAll("a") ?? [])].find((a) => a.textContent?.includes("Editar en Indicadores"));
+    expect(editar?.getAttribute("href")).toBe("/analitica?pestana=indicadores&panel=constructor-indicador&foco=satisfaccion");
+    expect([...(pie?.querySelectorAll("button") ?? [])].some((b) => b.textContent?.includes("Quitar"))).toBe(false);
+    expect(pie?.textContent).toContain("Numérica");
+    act(() => root.unmount());
+    root = createRoot(host);
+    // Sin indicador dueño todavía (proyecto sin migrar): la pestaña Indicadores, y Quitar sigue.
+    await pintar({ ...datos([]), calculadas: [calculada("recurrio")] });
+    const pie2 = host.querySelector(".pulso-panel-de-mesa--inspector");
+    const editar2 = [...(pie2?.querySelectorAll("a") ?? [])].find((a) => a.textContent?.includes("Editar en Indicadores"));
+    expect(editar2?.getAttribute("href")).toBe("/analitica?pestana=indicadores");
+    expect([...(pie2?.querySelectorAll("button") ?? [])].some((b) => b.textContent?.includes("Quitar"))).toBe(true);
   });
 
   test("C-02: ?panel=anexar-columnas abre Anexar columnas con zona de arrastre y Anexar deshabilitado con su motivo", async () => {
@@ -93,12 +108,12 @@ describe("Variables, segunda pasada", () => {
     expect(panel?.querySelector("[data-motivo-anexar]")?.textContent).toBe("Elige el archivo con las columnas.");
   });
 
-  test("C-02: los botones de la cabecera abren los paneles por dirección", async () => {
+  test("C-02: Anexar columnas abre su panel por dirección", async () => {
     await pintar(CON_VACIAS);
-    expect(document.querySelector('[data-pulso-panel="calculada"]')).toBeNull();
-    const nueva = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Nueva variable calculada"));
-    await act(async () => { nueva?.click(); });
-    expect(document.querySelector('[data-pulso-panel="calculada"]')).not.toBeNull();
+    expect(document.querySelector('[data-pulso-panel="anexar-columnas"]')).toBeNull();
+    const anexar = [...host.querySelectorAll("button")].find((b) => b.textContent?.includes("Anexar columnas"));
+    await act(async () => { anexar?.click(); });
+    expect(document.querySelector('[data-pulso-panel="anexar-columnas"]')).not.toBeNull();
   });
 
   test("C-13: las vacías quedan fuera por defecto; al mostrarlas llevan Sin datos y no se incorporan con un cero", async () => {

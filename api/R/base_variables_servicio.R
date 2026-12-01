@@ -216,6 +216,7 @@ base_variables_quitar_calculada <- function(sid, base, nombre, desde_segmento = 
       list(base = nombre_base, nombre = nombre))
   }
   if (!isTRUE(desde_segmento)) .base_variables_no_es_de_segmento(calcs, nombre)
+  .base_variables_no_es_de_indicador(calcs, nombre)   # base_variables_cierre.R
   dependen <- previas[vapply(calcs, function(cv) nombre %in% .base_variables_lista(cv[["variables"]]), logical(1))]
   if (length(dependen)) {
     stop_api(409, "E_BASE_VARIABLE_EN_USO", sprintf(

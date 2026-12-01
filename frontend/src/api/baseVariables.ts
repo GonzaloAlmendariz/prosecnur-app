@@ -16,6 +16,16 @@ export type TipoColumna = (typeof TIPOS_COLUMNA)[number];
 
 export type ReglaCalculada = "alguna" | "recodificar" | "formula";
 
+/**
+ * Reglas del valor por caso de un indicador (ADR 0153 §3): esas calculadas se
+ * crean y se editan en Analítica, Indicadores; Carga solo las lee. Espejo de
+ * `INDICADORES_CASO_REGLAS` (api/R/indicadores_caso.R).
+ */
+export const REGLAS_DE_INDICADOR = ["puntaje", "suma", "nivel", "indice", "condiciones", "razon"] as const;
+
+/** La regla como la lee Carga: las de indicador se agrupan en `indicador`. */
+export type ReglaLeida = ReglaCalculada | "indicador";
+
 export type OpcionBase = { codigo: string; etiqueta: string };
 
 /** Columna de la data que el instrumento no declara. */
@@ -31,7 +41,9 @@ export type ColumnaPropia = {
 export type VariableCalculada = {
   nombre: string;
   etiqueta: string;
-  regla: ReglaCalculada;
+  regla: ReglaLeida;
+  /** Id del indicador cuyo valor por caso materializa (ADR 0153): se edita en Analítica, Indicadores. */
+  indicador?: string;
   variables: string[];
   codigos: string[];
   /** `código de origen -> código de la escala`; sólo en `recodificar`. */
@@ -110,9 +122,13 @@ function tipoColumna(value: unknown): TipoColumna {
   return (TIPOS_COLUMNA as readonly string[]).includes(t) ? (t as TipoColumna) : "text";
 }
 
-function regla(value: unknown): ReglaCalculada {
+function regla(value: unknown): ReglaLeida {
   const t = texto(value);
-  return t === "recodificar" || t === "formula" ? t : "alguna";
+  if (t === "recodificar" || t === "formula") return t;
+  if ((REGLAS_DE_INDICADOR as readonly string[]).includes(t)) return "indicador";
+  // Sin regla, el backend calcula `alguna`; una regla que Carga no conoce se dice, no se esconde.
+  if (t && t !== "alguna") console.warn(`[baseVariables] Regla de variable calculada desconocida: "${t}"; se muestra como "alguna".`);
+  return "alguna";
 }
 
 function numeroONulo(value: unknown): number | null {
@@ -164,6 +180,7 @@ export function normalizarCalculada(raw: unknown): VariableCalculada | null {
     expresion: reglaLeida === "formula" ? texto(r.expresion) : "",
     especiales_na: reglaLeida === "formula" ? textos(r.especiales_na) : [],
     segmento: texto(r.segmento) || undefined,
+    indicador: texto(r.indicador) || undefined,
   };
 }
 
