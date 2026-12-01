@@ -111,14 +111,18 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
       ),
       rango = c(start, end)
     ),
+    # Sección A con los campos de la ficha de ACNUR Acogida (ADR 0155 §6). Encuestador y supervisores se
+    # imprimen si vienen en el bloque; hoy nadie los escribe (el Plan de campo todavía no guarda supervisores,
+    # pendiente de la etapa 9 del checklist de construcción), así que salen en blanco para llenarlos a mano.
     datos = list(
-      codigo_estudio = .hojas_ruta_ficha_txt(config$project_code %||% "001"),
       tipo_ruta = if (es_reemplazo) "Reemplazo" else "Titular",
       fechas = sprintf("__/__/%s  al  __/__/%s", year, year),
-      nse = "-",
       zona = .hojas_ruta_ficha_txt(block$zona),
       manzana = .hojas_ruta_ficha_txt(block$manzana),
-      viviendas = max(0L, .hojas_ruta_ficha_int(block$viviendas, 0L))
+      viviendas = max(0L, .hojas_ruta_ficha_int(block$viviendas, 0L)),
+      encuestador = .hojas_ruta_ficha_txt(block$encuestador),
+      supervisor_mesa = .hojas_ruta_ficha_txt(block$supervisor_mesa),
+      supervisor_campo = .hojas_ruta_ficha_txt(block$supervisor_campo)
     ),
     cuota = list(
       sexo = c(Hombres = as.integer(m$hombre_total), Mujeres = as.integer(m$mujer_total)),
@@ -217,16 +221,6 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
                   gp = grid::gpar(fill = tk$navy, col = NA))
   .hfp_text(sprintf("%s.  %s", letra, titulo), x + 0.016, y, 11, tk$navy, "bold")
   if (nzchar(nota)) .hfp_text(nota, x + w, y, 7.6, tk$soft, just = c("right", "center"))
-}
-
-# Celda de formulario: rótulo en castellano normal arriba (Z22), valor o renglón para llenar.
-.hfp_campo <- function(x, y, w, h, rotulo, valor = "", tk, llenar = FALSE, valor_size = 10.5) {
-  .hfp_text(rotulo, x + 0.012, y - 0.011, 6.4, tk$soft, "bold")
-  if (nzchar(valor)) {
-    .hfp_text(valor, x + 0.012, y - h + 0.014, valor_size, tk$ink, "bold")
-  } else if (llenar) {
-    .hfp_line(x + 0.012, x + w - 0.012, y - h + 0.009, col = tk$tbl_frame, lwd = 0.5)
-  }
 }
 
 # ---------- Esquema de recorrido ----------
@@ -381,6 +375,50 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   invisible(TRUE)
 }
 
+# ---------- Datos generales ----------
+
+# Pares de la sección A, fila por fila: izquierda (fechas y personas) y derecha (la ruta).
+.hfp_datos_pares <- function(d) {
+  list(
+    list(c("Tipo de ruta", d$tipo_ruta), c("Código de zona", d$zona)),
+    list(c("Fecha inicio / fin", d$fechas), c("Código de manzana", d$manzana)),
+    list(c("Encuestador", d$encuestador), c("Total de viviendas", as.character(d$viviendas))),
+    list(c("Supervisor de mesa", d$supervisor_mesa), c("Supervisor de campo", d$supervisor_campo))
+  )
+}
+
+# Tabla de la sección A: rótulo en celda sombreada, valor en blanco; un valor vacío deja la celda para
+# escribir a mano. Cierra con la línea del transporte a lo ancho. Devuelve la y inferior.
+.hfp_datos_generales <- function(d, x, y, w, tk, pesos) {
+  fila_h <- 0.030
+  transporte_h <- 0.046
+  rot_w <- 0.20 * w
+  val_w <- w / 2 - rot_w
+  pares <- .hfp_datos_pares(d)
+  for (i in seq_along(pares)) {
+    yy <- y - (i - 1) * fila_h
+    for (j in 1:2) {
+      xx <- x + (j - 1) * w / 2
+      cel <- pares[[i]][[j]]
+      .hfp_rect(xx, yy, rot_w, fila_h, fill = tk$tbl_header, col = tk$tbl_frame, lwd = pesos$fila)
+      .hfp_rect(xx + rot_w, yy, val_w, fila_h, fill = "#ffffff", col = tk$tbl_frame, lwd = pesos$fila)
+      .hfp_text(cel[[1]], xx + 0.010, yy - fila_h / 2, 7.6, tk$navy, "bold")
+      if (nzchar(cel[[2]])) {
+        tam <- 9.5
+        mide <- function(t) grid::convertWidth(grid::grobWidth(grid::textGrob(cel[[2]], gp = grid::gpar(fontsize = t, fontface = "bold"))),
+                                               "npc", valueOnly = TRUE)
+        while (tam > 7 && mide(tam) > val_w - 0.02) tam <- tam - 0.5
+        .hfp_text(cel[[2]], xx + rot_w + val_w / 2, yy - fila_h / 2, tam, tk$ink, "bold", just = c("center", "center"))
+      }
+    }
+  }
+  yt <- y - length(pares) * fila_h
+  .hfp_rect(x, yt, w, transporte_h, fill = "#ffffff", col = tk$tbl_frame, lwd = pesos$fila)
+  .hfp_text("Indique líneas de transporte, rutas y paraderos de referencia para llegar a la zona:", x + 0.010, yt - 0.011, 7.6, tk$navy, "bold")
+  .hfp_rect(x, y, w, length(pares) * fila_h + transporte_h, fill = NA, col = tk$tbl_frame, lwd = pesos$columna)
+  yt - transporte_h
+}
+
 # ---------- Página ----------
 
 .hojas_ruta_ficha_dibujar <- function(modelo, out_pdf) {
@@ -430,54 +468,13 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
   .hfp_line(L, R, y, col = tk$navy, lwd = pesos$bloque)
 
   # --- A. Datos generales ---------------------------------------------------
+  # Como la ficha de ACNUR Acogida: pares rótulo y valor en dos columnas (las personas y las fechas a la
+  # izquierda, la ruta a la derecha) y debajo, a lo ancho, la línea del transporte.
   y <- y - 0.024
   .hfp_seccion("A", "Datos generales", L, y, W, tk)
   d <- modelo$datos
   y <- y - 0.016
-  fila_h <- 0.037
-  cols <- c(0.25, 0.25, 0.25, 0.25) * W
-  xs <- L + c(0, cumsum(cols)[-4])
-  filas <- list(
-    list(c("Código de estudio", d$codigo_estudio), c("Tipo de ruta", d$tipo_ruta),
-         c("Código de zona", d$zona), c("Código de manzana", d$manzana)),
-    list(c("Total de viviendas", as.character(d$viviendas)), c("Nivel socioeconómico", d$nse),
-         c("Fecha de inicio / fin", ""), c("", ""))
-  )
-  .hfp_rect(L, y, W, fila_h * 2 + fila_h * 2, fill = NA, col = tk$tbl_frame, lwd = pesos$fila)
-  for (i in seq_along(filas)) {
-    yy <- y - (i - 1) * fila_h
-    .hfp_rect(L, yy, W, fila_h, fill = tk$tbl_zebra, col = NA)
-    for (j in 1:4) {
-      cel <- filas[[i]][[j]]
-      if (!nzchar(cel[[1]])) next
-      if (identical(cel[[1]], "Fecha de inicio / fin")) {
-        .hfp_campo(xs[j], yy, cols[j] * 2, fila_h, cel[[1]], d$fechas, tk, valor_size = 9.5)
-      } else {
-        .hfp_campo(xs[j], yy, cols[j], fila_h, cel[[1]], cel[[2]], tk)
-      }
-    }
-    .hfp_line(L, R, yy - fila_h, col = tk$tbl_frame, lwd = pesos$fila)
-  }
-  # Renglones para llenar a mano.
-  yy <- y - 2 * fila_h
-  manos <- list(c("Nombre del encuestador", 0.5), c("Supervisor de mesa", 0.25),
-                c("Supervisor de campo", 0.25))
-  xx <- L
-  for (m in manos) {
-    ww <- as.numeric(m[[2]]) * W
-    .hfp_campo(xx, yy, ww, fila_h, m[[1]], "", tk, llenar = TRUE)
-    xx <- xx + ww
-  }
-  .hfp_line(L, R, yy - fila_h, col = tk$tbl_frame, lwd = pesos$fila)
-  yy <- yy - fila_h
-  .hfp_campo(L, yy, W, fila_h, "Líneas de transporte, rutas y paraderos para llegar a la zona",
-             "", tk, llenar = TRUE)
-  for (k in seq_along(xs)[-1]) {
-    .hfp_line(xs[k], xs[k], y, y - if (k == 4L) fila_h else 2 * fila_h, col = tk$tbl_div, lwd = pesos$fila)
-  }
-  .hfp_line(L + 0.5 * W, L + 0.5 * W, y - 2 * fila_h, y - 3 * fila_h, col = tk$tbl_div, lwd = pesos$fila)
-  .hfp_line(L + 0.75 * W, L + 0.75 * W, y - 2 * fila_h, y - 3 * fila_h, col = tk$tbl_div, lwd = pesos$fila)
-  y <- y - 4 * fila_h
+  y <- .hfp_datos_generales(d, L, y, W, tk, pesos)
 
   # --- B. Cuota de esta hoja --------------------------------------------------
   y <- y - 0.026

@@ -13,25 +13,24 @@
 
 .mtp_txt <- function(x) if (is.null(x) || !length(x) || is.na(x[[1]])) "" else as.character(x[[1]])
 
-# El código operativo ya suele empezar por "UMP": no se repite en el título. Una zona o
-# una ficha de un envío por cuotas no es una UMP y se nombra como en la hoja de conteo.
-.mtp_titulo <- function(pieza, label, role = NULL) {
-  if (identical(role, "zona")) return(sprintf("%s de %s", pieza, .hojas_ruta_title_case(label)))
-  if (identical(role, "ficha")) return(sprintf("%s de %s", pieza, label))
-  sprintf("%s de la %s", pieza, if (grepl("^UMP\\b", label)) label else paste("UMP", label))
-}
-
 # Textos de cabecera y pie sin punto medio entre datos (Z17, CLAUDE.md "Redacción").
 .mtp_encuestador_rotulo <- function(codigo, nombre) if (nzchar(nombre)) sprintf("%s (%s)", nombre, codigo) else codigo
 
-.mtp_subtitulo_ump <- function(distrito, zona, manzana, rango, reemplaza_a) {
-  lugar <- paste(c(.hojas_ruta_title_case(.mtp_txt(distrito)),
-                   if (nzchar(.mtp_txt(zona))) paste("zona", zona),
+# La banda de la hoja lleva zona, manzana, encuestas y a quién reemplaza; el distrito va en su campo.
+.mtp_subtitulo_ump <- function(zona, manzana, rango, reemplaza_a) {
+  lugar <- paste(c(if (nzchar(.mtp_txt(zona))) paste("Zona", zona),
                    if (nzchar(.mtp_txt(manzana))) paste("manzana", manzana)), collapse = ", ")
-  paste(Filter(nzchar, c(lugar,
-                         if (length(rango)) sprintf("encuestas %d a %d", rango[1], rango[2]) else "",
-                         if (!is.na(reemplaza_a %||% NA) && nzchar(reemplaza_a)) paste("reemplaza a", reemplaza_a) else "")),
-        collapse = "; ")
+  partes <- Filter(nzchar, c(lugar,
+                             if (length(rango)) sprintf("encuestas %d a %d", rango[1], rango[2]) else "",
+                             if (!is.na(reemplaza_a %||% NA) && nzchar(reemplaza_a)) paste("reemplaza a", reemplaza_a) else ""))
+  out <- paste(partes, collapse = "; ")
+  if (nzchar(out)) paste0(toupper(substr(out, 1, 1)), substr(out, 2, nchar(out))) else out
+}
+
+# "Distrito / departamento" de la hoja: el distrito y el departamento de la unidad, si los trae.
+.mtp_lugar <- function(distrito, departamento) {
+  partes <- Filter(nzchar, c(.mtp_txt(distrito), .mtp_txt(departamento)))
+  paste(vapply(partes, .hojas_ruta_ficha_nombre, ""), collapse = ", ")
 }
 
 .mtp_pie_rotulo <- function(estudio, pieza) paste(Filter(nzchar, c(estudio, pieza)), collapse = ": ")
@@ -65,6 +64,10 @@
   nombre_de <- stats::setNames(vapply(asig$equipo, `[[`, "", "nombre"), vapply(asig$equipo, `[[`, "", "codigo"))
   codigo_de <- stats::setNames(vapply(asig$asignacion, `[[`, "", "codigo"), vapply(asig$asignacion, `[[`, "", "id_manzana"))
   label_de <- stats::setNames(vapply(.mta_unidades(envio), `[[`, "", "label"), vapply(.mta_unidades(envio), `[[`, "", "unit_id"))
+  # El departamento no viaja en la unidad: se lee del bloque del envío por su identificador.
+  bloques <- c(.hojas_ruta_envio_rows(envio[["sample"]]$blocks), .hojas_ruta_envio_rows(envio[["sample"]]$replacement_blocks))
+  depto_de <- stats::setNames(vapply(bloques, function(b) .hojas_ruta_envio_chr(b[["departamento"]]), ""),
+                              vapply(bloques, function(b) .hojas_ruta_envio_chr(b[["id_manzana"]]), ""))
   cabeceras <- lapply(unidades, function(u) {
     cod <- unname(codigo_de[u$unit_id])
     # Sólo se imprime quien está en la lista de Monitoreo: un código huérfano queda en blanco.
@@ -75,14 +78,16 @@
     if (u$role %in% c("zona", "ficha")) {
       # ADR 0147: la hoja de conteo se dibuja desde el catálogo de la unidad (collection_territorial_papel_conteo.R).
       return(list(unit_id = u$unit_id, role = u$role, label = u$label, encuestador = enc, rango = rango, n = u$n, cuotas = u$cuotas,
+                  lugar = .mtp_lugar(if (identical(u$role, "ficha")) u$zona_o_area_nombre else u$distrito, ""),
                   dimensiones = u$dimensiones, caracter = u$caracter %||% list(), estrato = u$estrato %||% list(),
                   area_asignada = u$area_asignada %||% list(), tope_por_punto = u$tope_por_punto %||% NA_integer_,
                   zona_o_area = u$zona_o_area %||% "", zona_o_area_nombre = u$zona_o_area_nombre %||% "",
                   subtitulo = .mtp_conteo_subtitulo(u$n, u$caracter %||% list(), u$dimensiones, u$estrato_rotulo %||% "")))
     }
     reemplaza_a <- if (identical(u$role, "reemplazo") && !is.na(u$titular_id)) unname(label_de[u$titular_id]) else NA_character_
-    list(unit_id = u$unit_id, label = u$label, encuestador = enc, rango = rango,
-         subtitulo = .mtp_subtitulo_ump(u$distrito, u$zona, u$manzana, rango, reemplaza_a))
+    list(unit_id = u$unit_id, role = u$role, label = u$label, encuestador = enc, rango = rango,
+         lugar = .mtp_lugar(u$distrito, unname(depto_de[u$unit_id]) %||% ""),
+         subtitulo = .mtp_subtitulo_ump(u$zona, u$manzana, rango, reemplaza_a))
   })
   # El nombre del estudio va en el título y el pie, como en las hojas reales (sale del Planner).
   estudio <- tryCatch(.mtp_txt(.planner_leer(s)$estudio$nombre), error = function(e) "")
@@ -221,115 +226,282 @@
   y2
 }
 
-# Leyenda de códigos en `n_col` columnas, sobre lienzo con el acento navy. Un rótulo largo
-# («Vivienda abandonada / sin vivencia / inaccesible») se parte en líneas dentro de su
-# columna en vez de montarse sobre la vecina; la fila crece con el rótulo más largo.
-.mtp_leyenda <- function(codigos, x0, y, w, tk, n_col = 3L, titulo = "Códigos de resultado", chars_npc = 175) {
-  filas <- ceiling(length(codigos) / n_col)
-  cw <- (w - 0.014) / n_col
-  lineas <- lapply(codigos, function(k) .mtp_partir(k$rotulo, cw - 0.040, 7.6))
-  linea_h <- 0.0108
-  alto_fila <- vapply(seq_len(filas), function(f) {
-    en_fila <- which(((seq_along(codigos) - 1L) %% filas) + 1L == f)
-    max(1L, vapply(lineas[en_fila], length, 1L)) * linea_h + 0.0028
+# --- Hojas con la forma de las reales (ADR 0155 §6) ---
+# La hoja de ruteo y la de consolidados reproducen las de Ser Adolescente (03_Hoja_de_ruteo y
+# 04_Hoja_de_consolidados): logo, estudio y título con las casillas de la unidad y la hoja arriba a la
+# derecha; banda con lo que registra la hoja; fila de campos en celdas; recuadro Resultado con los códigos
+# del estudio, y tablas con encabezado navy. Las medidas van en puntos y se pasan a npc con la página.
+
+.mtp_py <- function(pt, geo) pt / (geo$page_h * 72)
+.mtp_px <- function(pt, geo) pt / (geo$page_w * 72)
+
+# Ancho de un texto en npc con la fuente del dispositivo abierto.
+.mtp_ancho_txt <- function(txt, pt, face = "plain") {
+  grid::convertWidth(grid::grobWidth(grid::textGrob(txt, gp = grid::gpar(fontsize = pt, fontface = face))), "npc", valueOnly = TRUE)
+}
+
+.mtp_caja <- function(x, y, w, h, fill = NA, col = NA, lwd = 0.6) {
+  grid::grid.rect(x = x, y = y, width = w, height = h, just = c("left", "top"), gp = grid::gpar(fill = fill, col = col, lwd = lwd))
+}
+
+# Rótulo y valor de la casilla de la unidad: "UMP" con el número, "Reemplazo", "Zona" o "Ficha".
+.mtp_casilla_unidad <- function(cab) {
+  rol <- cab$role %||% "titular"
+  rotulo <- switch(rol, reemplazo = "Reemplazo", zona = "Zona", ficha = "Ficha", "UMP")
+  valor <- sub("^(UMP|Ficha)\\s+", "", .mtp_txt(cab$label))
+  list(rotulo = rotulo, valor = if (identical(rol, "zona")) .hojas_ruta_title_case(valor) else valor)
+}
+
+# Cabecera de las dos hojas: logo a la izquierda; estudio y título a la derecha, antes de las casillas de la
+# unidad (ya llena) y de la hoja (en blanco); regla navy y banda con lo que registra la hoja y los datos de la
+# unidad. Devuelve la y bajo la banda.
+.mtp_cabecera <- function(ctx, cab, titulo, bajada, geo, tk) {
+  m <- geo$margin; R <- 1 - m
+  top <- 1 - .mtp_py(24, geo)
+  .pulso_pdf_draw_logo(m, top - .mtp_py(20, geo), width_npc = .mtp_px(64, geo), geo = geo, tokens = tk)
+  unidad <- .mtp_casilla_unidad(cab)
+  caja_h <- .mtp_py(22, geo)
+  caja_y <- top - .mtp_py(16, geo)
+  hoja_w <- .mtp_px(52, geo)
+  uni_w <- max(.mtp_px(52, geo), .mtp_ancho_txt(unidad$valor, 10, "bold") + .mtp_px(14, geo))
+  x_hoja <- R - hoja_w
+  x_uni <- x_hoja - .mtp_px(8, geo) - uni_w
+  for (cj in list(list(x_uni, uni_w, unidad$rotulo, unidad$valor), list(x_hoja, hoja_w, "Hoja n.º", ""))) {
+    .hojas_ruta_hd_txt_at(cj[[3]], cj[[1]] + cj[[2]] / 2, caja_y + .mtp_py(6, geo), 6.8, tk$soft, just = c("center", "center"))
+    .mtp_caja(cj[[1]], caja_y, cj[[2]], caja_h, fill = "white", col = tk$navy, lwd = 0.8)
+    if (nzchar(cj[[4]])) .hojas_ruta_hd_txt_at(cj[[4]], cj[[1]] + cj[[2]] / 2, caja_y - caja_h / 2, 10, tk$navy, "bold", just = c("center", "center"))
+  }
+  x_der <- x_uni - .mtp_px(12, geo)
+  if (nzchar(ctx$estudio)) .hojas_ruta_hd_txt_at(ctx$estudio, x_der, top - .mtp_py(2, geo), 8, tk$soft, just = c("right", "center"))
+  .hojas_ruta_hd_txt_at(titulo, x_der, top - .mtp_py(19, geo), 14, tk$navy, "bold", just = c("right", "center"))
+  regla <- top - .mtp_py(44, geo)
+  grid::grid.lines(x = c(m, R), y = rep(regla, 2), gp = grid::gpar(col = tk$navy, lwd = 1.8))
+  # Banda: lo que registra la hoja a la izquierda; zona, manzana y encuestas de la unidad a la derecha.
+  banda_y <- regla - .mtp_py(6, geo); banda_h <- .mtp_py(17, geo)
+  .mtp_caja(m, banda_y, R - m, banda_h, fill = tk$tbl_header)
+  grid::grid.rect(x = m, y = banda_y, width = .mtp_px(3, geo), height = banda_h, just = c("left", "top"), gp = grid::gpar(fill = tk$navy, col = NA))
+  .hojas_ruta_hd_txt_at(bajada, m + .mtp_px(10, geo), banda_y - banda_h / 2, 8.6, tk$navy, "bold")
+  sub <- .mtp_txt(cab$subtitulo)
+  if (nzchar(sub)) {
+    libre <- (R - m) - .mtp_ancho_txt(bajada, 8.6, "bold") - .mtp_px(36, geo)
+    pt <- 7.6
+    while (pt > 6.4 && .mtp_ancho_txt(sub, pt) > libre) pt <- pt - 0.2
+    lineas <- .mtp_partir(sub, libre, pt)
+    lh <- .mtp_py(pt * 1.05, geo)
+    y0 <- banda_y - banda_h / 2 + (length(lineas) - 1) * lh / 2
+    for (j in seq_along(lineas)) .hojas_ruta_hd_txt_at(lineas[[j]], R - .mtp_px(8, geo), y0 - (j - 1) * lh, pt, tk$soft, just = c("right", "center"))
+  }
+  banda_y - banda_h
+}
+
+# Fila de campos en celdas, como la de las hojas reales: rótulo en celda sombreada y valor en blanco.
+# Cada campo es list(rotulo, valor, peso) o, para el ámbito, list(rotulo, opciones = , marcada = , peso).
+# El valor que la app sabe sale impreso; el resto queda para llenar a mano. Devuelve la y inferior.
+.mtp_fila_campos <- function(campos, x0, y, w, tk, geo, alto_pt = 17) {
+  h <- .mtp_py(alto_pt, geo); pad <- .mtp_px(5, geo); pt_rot <- 7.2
+  rot_w <- vapply(campos, function(cp) .mtp_ancho_txt(cp[[1]], pt_rot, "bold") + 2 * pad, numeric(1))
+  casillas_w <- function(cp) sum(vapply(cp$opciones, function(o) .mtp_px(9, geo) + .mtp_ancho_txt(o, 7.6) + .mtp_px(8, geo), numeric(1))) + pad
+  # Cada valor parte del ancho que necesita (el texto impreso o las casillas) y lo que sobra se reparte por peso
+  # entre los campos de texto: el nombre del encuestador no se encoge porque el distrito es corto.
+  es_casilla <- vapply(campos, function(cp) !is.null(cp$opciones), logical(1))
+  necesita <- vapply(campos, function(cp) {
+    if (!is.null(cp$opciones)) casillas_w(cp)
+    else if (nzchar(.mtp_txt(cp[[2]]))) .mtp_ancho_txt(cp[[2]], 8.4, "bold") + 2 * pad
+    else 0
   }, numeric(1))
-  h <- 0.024 + sum(alto_fila) + 0.004
-  grid::grid.rect(x = x0, y = y, width = w, height = h, just = c("left", "top"), gp = grid::gpar(col = NA, fill = tk$canvas))
-  grid::grid.lines(x = rep(x0, 2), y = c(y, y - h), gp = grid::gpar(col = tk$navy, lwd = pulso_pdf_pesos()$acento))
-  .hojas_ruta_hd_txt_at(titulo, x0 + 0.014, y - 0.012, 9, tk$navy, "bold")
-  y_fila <- y - 0.026 - c(0, cumsum(alto_fila))[seq_len(filas)]
-  for (i in seq_along(codigos)) {
-    col <- (i - 1L) %/% filas; fila <- (i - 1L) %% filas
-    xc <- x0 + 0.014 + col * cw; yc <- y_fila[[fila + 1L]]
-    .hojas_ruta_hd_txt_at(codigos[[i]]$codigo, xc, yc, 8, tk$navy, "bold")
-    for (j in seq_along(lineas[[i]])) .hojas_ruta_hd_txt_at(lineas[[i]][[j]], xc + 0.030, yc - (j - 1L) * linea_h, 7.6, tk$ink)
+  # Un campo para llenar a mano (la fecha) conserva sitio para escribir aunque el encuestador sea largo.
+  necesita <- pmax(necesita, vapply(campos, function(cp) .mtp_px(as.numeric(cp$minimo_pt %||% 0), geo), numeric(1)))
+  pesos <- vapply(campos, function(cp) as.numeric(cp$peso %||% 1), numeric(1)) * !es_casilla
+  libre <- w - sum(rot_w) - sum(necesita)
+  val_w <- if (libre >= 0) necesita + libre * pesos / max(sum(pesos), 1e-9) else {
+    # No cabe todo: las casillas y los campos a mano conservan su ancho; los valores impresos se reparten el
+    # resto por lo que necesitan y bajan de cuerpo al dibujarse.
+    fijo <- es_casilla | !vapply(campos, function(cp) is.null(cp$opciones) && nzchar(.mtp_txt(cp[[2]])), logical(1))
+    resto <- w - sum(rot_w) - sum(necesita[fijo])
+    ifelse(fijo, necesita, resto * necesita / max(sum(necesita[!fijo]), 1e-9))
   }
-  h
-}
-
-# Casillas para marcar a mano (☐ no está en la fuente del PDF: se dibujan).
-.mtp_casillas_y_rotulo <- function(y, lado, geo) y + 0.006 + lado * geo$page_w / geo$page_h / 2 + 0.008
-
-.mtp_casillas <- function(etiqueta, opciones, x0, y, tk, ty, geo, marcada = NA_character_) {
   x <- x0
-  lado <- 0.011
-  # El rótulo va sobre la casilla según su alto real: en horizontal la casilla es más alta en npc.
-  .hojas_ruta_hd_txt_at(etiqueta, x0, .mtp_casillas_y_rotulo(y, lado, geo), .MTP_ROTULO_CAMPO_PT, tk$soft, "bold")
-  for (o in opciones) {
-    grid::grid.rect(x = grid::unit(x, "npc"), y = grid::unit(y + 0.006, "npc"), width = grid::unit(lado, "npc"),
-                    height = grid::unit(lado * geo$page_w / geo$page_h, "npc"), just = c("left", "center"),
-                    gp = grid::gpar(col = tk$ink, fill = "white", lwd = 0.6))
-    # El nivel que ya trae la unidad (su estrato) sale marcado.
-    if (!is.na(marcada) && identical(o, marcada)) {
-      grid::grid.text("X", x = grid::unit(x + lado / 2, "npc"), y = grid::unit(y + 0.006, "npc"),
-                      gp = grid::gpar(fontsize = 7.6, fontface = "bold", col = tk$navy))
+  for (i in seq_along(campos)) {
+    cp <- campos[[i]]
+    .mtp_caja(x, y, rot_w[[i]], h, fill = tk$tbl_header, col = tk$tbl_frame)
+    .hojas_ruta_hd_txt_at(cp[[1]], x + pad, y - h / 2, pt_rot, tk$navy, "bold")
+    x <- x + rot_w[[i]]
+    .mtp_caja(x, y, val_w[[i]], h, fill = "white", col = tk$tbl_frame)
+    if (!is.null(cp$opciones)) {
+      xo <- x + pad; lado <- .mtp_px(6, geo)
+      for (o in cp$opciones) {
+        grid::grid.rect(x = xo, y = y - h / 2, width = lado, height = .mtp_py(6, geo), just = c("left", "center"),
+                        gp = grid::gpar(col = tk$ink, fill = "white", lwd = 0.6))
+        # El nivel que ya trae la unidad (su estrato) sale marcado.
+        if (!is.na(cp$marcada %||% NA) && identical(o, cp$marcada)) {
+          grid::grid.text("X", x = xo + lado / 2, y = y - h / 2, gp = grid::gpar(fontsize = 6.4, fontface = "bold", col = tk$navy))
+        }
+        .hojas_ruta_hd_txt_at(o, xo + lado + .mtp_px(3, geo), y - h / 2, 7.6, tk$ink)
+        xo <- xo + .mtp_px(9, geo) + .mtp_ancho_txt(o, 7.6) + .mtp_px(8, geo)
+      }
+    } else if (nzchar(.mtp_txt(cp[[2]]))) {
+      # Un valor que no cabe baja de cuerpo hasta 6.4 pt antes que salirse de su celda (Z20).
+      pt <- 8.4
+      while (pt > 6.4 && .mtp_ancho_txt(cp[[2]], pt, "bold") > val_w[[i]] - 2 * pad) pt <- pt - 0.2
+      .hojas_ruta_hd_txt_at(cp[[2]], x + pad, y - h / 2, pt, tk$ink, "bold")
     }
-    .hojas_ruta_hd_txt_at(o, x + lado + 0.006, y + 0.006, 8.4, tk$ink)
-    x <- x + lado + 0.012 + nchar(o) * 0.0075
+    x <- x + val_w[[i]]
   }
+  y - h
 }
 
-# Pie de las hojas impresas: el estudio y la pieza, como en las reales («… Hoja de ruteo, cara 1 de 2»).
+# Recuadro "Resultado" de la hoja de ruteo: el rótulo a la izquierda y los códigos del estudio en `n_col`
+# columnas de código y rótulo, en el orden del catálogo y por filas (1 2 3 4 / 5 6 7 8), como en la hoja real.
+# Un rótulo largo se parte en su celda y la fila crece. Devuelve la y inferior.
+.mtp_resultado <- function(codigos, x0, y, w, tk, geo, n_col = 4L) {
+  pad <- .mtp_px(5, geo); pt <- 7.4; lh <- .mtp_py(9, geo)
+  rot_w <- .mtp_ancho_txt("Resultado", 7.6, "bold") + 2 * pad + .mtp_px(6, geo)
+  cod_w <- .mtp_px(18, geo)
+  celda_w <- (w - rot_w) / n_col
+  filas <- ceiling(length(codigos) / n_col)
+  lineas <- lapply(codigos, function(k) .mtp_partir(k$rotulo, celda_w - cod_w - 2 * pad, pt))
+  alto <- vapply(seq_len(filas), function(f) {
+    en <- ((f - 1L) * n_col + 1L):min(length(codigos), f * n_col)
+    max(vapply(lineas[en], length, 1L)) * lh + .mtp_py(5, geo)
+  }, numeric(1))
+  h <- sum(alto)
+  .mtp_caja(x0, y, rot_w, h, fill = tk$tbl_header, col = tk$tbl_frame)
+  .hojas_ruta_hd_txt_at("Resultado", x0 + rot_w / 2, y - h / 2, 7.6, tk$navy, "bold", just = c("center", "center"))
+  yf <- y
+  for (f in seq_len(filas)) {
+    for (c in seq_len(n_col)) {
+      i <- (f - 1L) * n_col + c
+      xc <- x0 + rot_w + (c - 1L) * celda_w
+      .mtp_caja(xc, yf, cod_w, alto[[f]], fill = "white", col = tk$tbl_frame)
+      .mtp_caja(xc + cod_w, yf, celda_w - cod_w, alto[[f]], fill = "white", col = tk$tbl_frame)
+      if (i > length(codigos)) next
+      .hojas_ruta_hd_txt_at(codigos[[i]]$codigo, xc + cod_w / 2, yf - alto[[f]] / 2, 7.6, tk$navy, "bold", just = c("center", "center"))
+      y0 <- yf - alto[[f]] / 2 + (length(lineas[[i]]) - 1) * lh / 2
+      for (j in seq_along(lineas[[i]])) .hojas_ruta_hd_txt_at(lineas[[i]][[j]], xc + cod_w + pad, y0 - (j - 1) * lh, pt, tk$ink)
+    }
+    yf <- yf - alto[[f]]
+  }
+  y - h
+}
+
+# Tabla con la forma de las hojas reales: encabezado navy con el rótulo en blanco (o en la banda clara para
+# las columnas que no son totales), columna del número sombreada y numerada, y reglas finas. `notas` agrega
+# una segunda línea bajo el rótulo, como el "(1)" de cada código del consolidado. Devuelve la y inferior.
+.mtp_grilla <- function(cols, anchos, x0, y, cab_h, fila_h, n_filas, tk, geo, primera = NULL,
+                        oscuras = rep(TRUE, length(cols)), notas = NULL, pt = 6.8) {
+  w <- sum(anchos); xs <- x0 + c(0, cumsum(anchos)); pesos <- pulso_pdf_pesos()
+  lh <- .mtp_py(pt * 1.12, geo)
+  for (c in seq_along(cols)) {
+    oscura <- isTRUE(oscuras[[c]])
+    .mtp_caja(xs[[c]], y, anchos[[c]], cab_h, fill = if (oscura) tk$navy else tk$tbl_header, col = NA)
+    lineas <- .mtp_partir(cols[[c]], anchos[[c]] - .mtp_px(6, geo), pt, "bold")
+    nota <- if (is.null(notas)) "" else .mtp_txt(notas[[c]])
+    n_l <- length(lineas) + nzchar(nota)
+    y0 <- y - cab_h / 2 + (n_l - 1) * lh / 2
+    col_txt <- if (oscura) tk$sobre_navy else tk$navy
+    for (j in seq_along(lineas)) {
+      .hojas_ruta_hd_txt_at(lineas[[j]], xs[[c]] + anchos[[c]] / 2, y0 - (j - 1) * lh, pt, col_txt, "bold", just = c("center", "center"))
+    }
+    if (nzchar(nota)) {
+      .hojas_ruta_hd_txt_at(nota, xs[[c]] + anchos[[c]] / 2, y0 - length(lineas) * lh, pt - 0.4,
+                            if (oscura) tk$sobre_navy else tk$soft, just = c("center", "center"))
+    }
+  }
+  y1 <- y - cab_h
+  if (!is.null(primera)) .mtp_caja(x0, y1, anchos[[1]], n_filas * fila_h, fill = tk$tbl_header)
+  for (i in seq_len(n_filas)) {
+    yi <- y1 - (i - 1) * fila_h
+    if (!is.null(primera) && i <= length(primera)) {
+      .hojas_ruta_hd_txt_at(as.character(primera[[i]]), x0 + anchos[[1]] / 2, yi - fila_h / 2, pt, tk$navy, "bold", just = c("center", "center"))
+    }
+    if (i < n_filas) grid::grid.lines(x = c(x0, x0 + w), y = rep(yi - fila_h, 2), gp = grid::gpar(col = tk$tbl_div, lwd = pesos$fila))
+  }
+  y2 <- y1 - n_filas * fila_h
+  for (c in seq_along(xs)[-c(1L, length(xs))]) {
+    grid::grid.lines(x = rep(xs[[c]], 2), y = c(y, y1), gp = grid::gpar(col = "white", lwd = pesos$columna))
+    grid::grid.lines(x = rep(xs[[c]], 2), y = c(y1, y2), gp = grid::gpar(col = tk$tbl_div, lwd = pesos$fila))
+  }
+  .mtp_caja(x0, y1, w, n_filas * fila_h, col = tk$tbl_frame, lwd = pesos$columna)
+  y2
+}
+
+# Título de un bloque de la hoja ("Ocurrencias del recorrido", "Registro de encuestados").
+.mtp_titulo_bloque <- function(txt, x, y, tk) .hojas_ruta_hd_txt_at(txt, x, y, 8.6, tk$navy, "bold")
+
+# La columna del criterio del estudio se marca Sí o No, como "Cursa estudios sup. (Sí / No)" en la hoja real.
+.mtp_columna_criterio <- function(crit) {
+  crit <- .mtp_txt(crit)
+  if (!nzchar(crit) || grepl("s[ií]\\s*/\\s*no", crit, ignore.case = TRUE)) crit else paste(crit, "(Sí / No)")
+}
+
+# Campos de la cabecera de las dos hojas: distrito y departamento de la unidad, el ámbito (si la unidad lo
+# tiene), el encuestador asignado y la fecha.
+.mtp_campos_cabecera <- function(ctx, cab) {
+  ambito <- .mtp_ambito(ctx, cab)
+  Filter(Negate(is.null), list(
+    list("Distrito / departamento", .mtp_txt(cab$lugar), peso = 1.1, minimo_pt = 60),
+    if (!is.null(ambito)) list(ambito$etiqueta, opciones = ambito$opciones, marcada = ambito$marcada),
+    list("Encuestador", cab$encuestador, peso = 1.5),
+    list("Fecha", "", peso = 0.55, minimo_pt = 62)
+  ))
+}
+
+# Pie de las hojas impresas: el estudio y la pieza, como en las reales ("Hoja de ruteo, cara 1 de 2").
 .mtp_pie <- function(ctx, pieza, paginas, tk, ty, geo) {
   rot <- .mtp_pie_rotulo(ctx$estudio, pieza)
   pulso_pdf_footer(paginas, rot, tokens = tk, ty = ty, geo = geo, pagina = FALSE)
 }
 
+# Bajo la tabla hasta aquí: la regla del pie va en 0.066.
+.MTP_PISO <- 0.078
+
 .mtp_ruteo_pdf <- function(ctx, out_pdf) {
   tk <- pulso_pdf_tokens(); ty <- pulso_pdf_type(); geo <- pulso_pdf_geo("portrait")
   margen <- geo$margin; ancho <- 1 - 2 * margen
   f <- ctx$formatos
-  crit <- f$columna_criterio
+  crit <- .mtp_columna_criterio(f$columna_criterio)
   # Columnas de la hoja real de Ser Adolescente (03_Hoja_de_ruteo): N°, dirección, N.º de la vivienda,
   # resultado, participante, edad, sexo y el criterio del estudio. Opcionales (formatos, extras_ruteo):
-  # «Mz.» y el número de encuesta de la hoja de seguimiento de ACNUR, y SUP. (Sí / No) de supervisión.
+  # "Mz." y el número de encuesta de la hoja de seguimiento de ACNUR, y SUP. (Sí / No).
   ex <- unlist(f$extras_ruteo %||% list("supervision"))
-  fila_h <- 0.0140  # ~49 filas en la cara 1 y ~58 en la 2, como la hoja real (49 + 56)
+  # El 99 se anota por manzana en la hoja de consolidados, no por visita: el recuadro no lo lleva.
+  codigos <- Filter(function(k) !identical(k$grupo, "manzana"), f$codigos)
+  fila_h <- .mtp_py(12.4, geo)  # unas 47 a 49 filas en la cara 1 y 57 a 58 en la 2, según la cabecera; la hoja real llega a 105
   pulso_pdf_abrir(out_pdf, geo)
   on.exit(grDevices::dev.off(), add = TRUE)
   paginas <- 0L
   for (cab in ctx$cabeceras) {
     # Con dimensiones declaradas, las columnas del encuestado salen de la unidad (ADR 0147).
-    persona <- lapply(.mtp_columnas_persona(ctx, cab), function(r) list(r, .mtp_ancho_persona(r, 0.040)))
-    fijas <- c(list(list("N°", 0.035), if ("manzana" %in% ex) list("Mz.", 0.045), list("Dirección: calle, avenida o pasaje", NA),
-                    list("N.º", 0.050), list("Resultado", 0.065), list("Nombre del participante", NA)),
+    persona <- lapply(.mtp_columnas_persona(ctx, cab), function(r) list(r, .mtp_ancho_persona(r, 0.050)))
+    fijas <- c(list(list("N°", 0.050), if ("manzana" %in% ex) list("Mz.", 0.050), list("Dirección: calle, avenida o pasaje", NA),
+                    list("N.º", 0.060), list("Resultado", 0.080), list("Nombre del participante", NA)),
                persona,
-               list(if (nzchar(crit)) list(crit, 0.090),
-                    if ("cuestionario" %in% ex) list("N.º de encuesta", 0.060), if ("supervision" %in% ex) list("SUP. (Sí / No)", 0.100)))
+               list(if (nzchar(crit)) list(crit, 0.110),
+                    if ("cuestionario" %in% ex) list("N.º de encuesta", 0.095), if ("supervision" %in% ex) list("SUP. (Sí / No)", 0.090)))
     fijas <- Filter(Negate(is.null), fijas)
     cols <- vapply(fijas, `[[`, "", 1L)
     anchos <- vapply(fijas, function(x) x[[2]], numeric(1))
-    # Dirección y participante se reparten lo que queda (55 / 45).
     libre <- ancho - sum(anchos, na.rm = TRUE)
-    anchos[is.na(anchos)] <- libre * c(0.55, 0.45)
-    ambito <- .mtp_ambito(ctx, cab)
+    anchos[is.na(anchos)] <- libre * c(0.55, 0.45)  # la dirección es más larga que el nombre
     n0 <- 0L
     for (cara in seq_len(f$caras_ruteo)) {
       grid::grid.newpage(); paginas <- paginas + 1L
-      pie <- sprintf("Hoja de ruteo, cara %d de %d", cara, f$caras_ruteo)
       if (cara == 1L) {
-        pulso_pdf_header(.mtp_titulo("Hoja de ruteo", cab$label, cab$role), cab$subtitulo, tokens = tk, ty = ty, geo = geo,
-                         y_subtitulo = 0.944, y_regla = 0.922)
-        .mtp_campos(list(list("Encuestador", cab$encuestador), list("Fecha", ""), list("Hoja n.º", "")), margen, 0.876,
-                    if (is.null(ambito)) ancho else ancho * 0.66, tk, ty)
-        if (!is.null(ambito)) .mtp_casillas(ambito$etiqueta, ambito$opciones, margen + ancho * 0.70, 0.876, tk, ty, geo, ambito$marcada)
-        y <- 0.852
-        y <- y - .mtp_centros_linea(cab, margen, y, ancho, tk)
-        y <- y - .mtp_leyenda(f$codigos, margen, y, ancho, tk) - 0.012
+        y <- .mtp_cabecera(ctx, cab, "Hoja de ruteo", "Seguimiento de los domicilios visitados", geo, tk)
+        y <- .mtp_fila_campos(.mtp_campos_cabecera(ctx, cab), margen, y - .mtp_py(4, geo), ancho, tk, geo)
+        y <- y - .mtp_py(4, geo)
+        alto_cp <- .mtp_centros_linea(cab, margen, y - .mtp_py(6, geo), ancho, tk)
+        if (alto_cp > 0) y <- y - alto_cp - .mtp_py(2, geo)
+        y <- .mtp_resultado(codigos, margen, y, ancho, tk, geo) - .mtp_py(10, geo)
       } else {
-        # La cara 2 sólo sigue la tabla; arriba, lo justo para no confundir la hoja.
-        .hojas_ruta_hd_txt_at(sprintf("%s, cara %d de %d", .mtp_titulo("Hoja de ruteo", cab$label, cab$role), cara, f$caras_ruteo), margen, 0.962, 9, tk$navy, "bold")
-        y <- 0.945
+        # La cara 2 sigue la tabla, como la hoja real.
+        y <- 1 - .mtp_py(28, geo)
       }
-      n <- max(1L, floor((y - 0.100) / fila_h) - 1L)
-      yb <- .mtp_tabla(cols, anchos, margen, y, fila_h, n, tk, primera = n0 + seq_len(n), sombra = match("Resultado", cols),
-                       cuerpo = 6.8, cab_h = 0.022)
+      cab_h <- .mtp_py(26, geo)
+      n <- max(1L, floor((y - cab_h - .MTP_PISO) / fila_h))
+      .mtp_grilla(cols, anchos, margen, y, cab_h, fila_h, n, tk, geo, primera = n0 + seq_len(n))
       n0 <- n0 + n
-      if (cara == 1L) {
-        .hojas_ruta_hd_txt_at("Un código por visita, en la columna sombreada. Con 8 (efectiva), registre a la persona en la hoja de consolidados.",
-                              margen, yb - 0.010, 6.6, tk$soft)
-      }
-      .mtp_pie(ctx, pie, paginas, tk, ty, geo)
+      .mtp_pie(ctx, sprintf("Hoja de ruteo, cara %d de %d", cara, f$caras_ruteo), paginas, tk, ty, geo)
     }
   }
   attr(out_pdf, "paginas") <- paginas
@@ -340,7 +512,7 @@
   tk <- pulso_pdf_tokens(); ty <- pulso_pdf_type(); geo <- pulso_pdf_geo("landscape")
   margen <- geo$margin; derecha <- 1 - margen; ancho <- derecha - margen
   f <- ctx$formatos
-  crit <- f$columna_criterio
+  crit <- .mtp_columna_criterio(f$columna_criterio)
   extras <- unlist(f$extras_consolidado %||% list())
   grupo <- vapply(f$codigos, `[[`, "", "grupo")
   no_apl <- f$codigos[grupo == "no_aplicada"]
@@ -351,60 +523,60 @@
   paginas <- 0L
   for (cab in ctx$cabeceras) {
     grid::grid.newpage(); paginas <- paginas + 1L
-    pulso_pdf_header(.mtp_titulo("Hoja de consolidados", cab$label, cab$role), cab$subtitulo, tokens = tk, ty = ty, geo = geo,
-                     y_subtitulo = 0.940, y_regla = 0.912)
-    ambito <- .mtp_ambito(ctx, cab)
-    .mtp_campos(list(list("Encuestador", cab$encuestador), list("Fecha", ""), list("Hoja n.º", "")), margen, 0.858,
-                if (is.null(ambito)) ancho else ancho * 0.62, tk, ty)
-    if (!is.null(ambito)) .mtp_casillas(ambito$etiqueta, ambito$opciones, margen + ancho * 0.66, 0.858, tk, ty, geo, ambito$marcada)
+    y <- .mtp_cabecera(ctx, cab, "Hoja de consolidados", "Resumen y registro de ocurrencias del trabajo de campo", geo, tk)
+    y <- .mtp_fila_campos(.mtp_campos_cabecera(ctx, cab), margen, y - .mtp_py(4, geo), ancho, tk, geo)
+    alto_cp <- .mtp_centros_linea(cab, margen, y - .mtp_py(10, geo), ancho, tk)
+    if (alto_cp > 0) y <- y - alto_cp
 
-    # --- Ocurrencias del recorrido: una fila, el código arriba y la casilla abajo (como la hoja real) ---
-    y <- 0.826
-    y <- y - .mtp_centros_linea(cab, margen, y, ancho, tk)
-    y <- y - 0.008
-    .hojas_ruta_hd_txt_at("Ocurrencias del recorrido", margen, y, 10.5, tk$navy, "bold")
-    y <- y - 0.016
-    cols_oc <- c(vapply(no_apl, function(k) sprintf("%s (%s)", k$rotulo, k$codigo), ""),
-                 sprintf("Total no aplicadas (%s)", paste(vapply(no_apl, `[[`, "", "codigo"), collapse = ", ")),
-                 vapply(efectiva, function(k) sprintf("%s (%s)", k$rotulo, k$codigo), ""),
-                 "Total de intentos",
-                 vapply(manzana, function(k) sprintf("%s (%s)", k$rotulo, k$codigo), ""))
-    anchos_oc <- rep(ancho / length(cols_oc), length(cols_oc))
-    yb <- .mtp_tabla(cols_oc, anchos_oc, margen, y, 0.040, 1L, tk, cab_h = 0.062, chars_npc = 230,
-                     sombra = match(c(sprintf("Total no aplicadas (%s)", paste(vapply(no_apl, `[[`, "", "codigo"), collapse = ", ")), "Total de intentos"), cols_oc))
-    if (length(manzana)) {
-      .hojas_ruta_hd_txt_at("El código de la manzana no entra en los intentos.", margen, yb - 0.012, 6.6, tk$soft)
+    # --- Ocurrencias del recorrido: una casilla por código, los totales en navy (como la hoja real) ---
+    y <- y - .mtp_py(16, geo)
+    .mtp_titulo_bloque("Ocurrencias del recorrido", margen, y, tk)
+    y <- y - .mtp_py(7, geo)
+    cols_oc <- c(vapply(no_apl, `[[`, "", "rotulo"), "Total no aplicadas",
+                 if (length(efectiva)) "Efectivas", "Total", vapply(manzana, `[[`, "", "rotulo"))
+    notas_oc <- c(sprintf("(%s)", vapply(no_apl, `[[`, "", "codigo")), "",
+                  if (length(efectiva)) sprintf("(%s)", efectiva[[1]]$codigo), "", sprintf("(%s)", vapply(manzana, `[[`, "", "codigo")))
+    oscuras_oc <- c(rep(FALSE, length(no_apl)), TRUE, if (length(efectiva)) TRUE, TRUE, rep(FALSE, length(manzana)))
+    yb <- .mtp_grilla(cols_oc, rep(ancho / length(cols_oc), length(cols_oc)), margen, y, .mtp_py(32, geo), .mtp_py(28, geo), 1L, tk, geo,
+                      oscuras = oscuras_oc, notas = notas_oc)
+
+    # --- Registro de encuestados: una fila por cuestionario del rango de la unidad (prenumerado, decisión d) ---
+    y <- yb - .mtp_py(16, geo)
+    .mtp_titulo_bloque("Registro de encuestados", margen, y, tk)
+    if ("manzana" %in% extras) {
+      .mtp_fila_campos(list(list("Total de manzanas recorridas", "", peso = 1)), margen + ancho * 0.70, y + .mtp_py(7, geo), ancho * 0.30, tk, geo,
+                       alto_pt = 14)
     }
-
-    # --- Registro de encuestados: una fila por cuestionario del rango de la UMP (pre-numerado, decisión d) ---
-    y <- yb - 0.040
-    .hojas_ruta_hd_txt_at("Registro de encuestados", margen, y, 10.5, tk$navy, "bold")
-    if ("manzana" %in% extras) .mtp_campos(list(list("Total de manzanas recorridas", "")), margen + ancho * 0.62, y - 0.010, ancho * 0.38, tk, ty)
-    y <- y - 0.018
+    y <- y - .mtp_py(7, geo)
     persona <- .mtp_columnas_persona(ctx, cab)
     cols <- c("N.º de cuestionario", if ("manzana" %in% extras) "Mz.", "Nombre del participante", persona,
               if (nzchar(crit)) crit, if ("nse" %in% extras) "NSE",
               "Dirección completa: avenida, calle, jirón, n.º, lote, interior, piso, urbanización o asentamiento humano",
               "Teléfono", "Hora de inicio", if ("hora_final" %in% extras) "Hora final")
-    base <- c(0.070, if ("manzana" %in% extras) 0.040, 0.150, vapply(persona, .mtp_ancho_persona, 0, corto = 0.035),
-              if (nzchar(crit)) 0.075, if ("nse" %in% extras) 0.040,
-              0, 0.080, 0.060, if ("hora_final" %in% extras) 0.060)
+    base <- c(0.078, if ("manzana" %in% extras) 0.040, 0.200, vapply(persona, .mtp_ancho_persona, 0, corto = 0.052),
+              if (nzchar(crit)) 0.090, if ("nse" %in% extras) 0.045,
+              0, 0.095, 0.095, if ("hora_final" %in% extras) 0.075)
     base[base == 0] <- ancho - sum(base)
-    numeros <- if (length(cab$rango)) seq.int(cab$rango[1], cab$rango[2]) else rep("", 12L)
-    piso <- 0.20
-    fila_h <- max(0.026, min(0.034, (y - piso) / (length(numeros) + 1L)))
-    n_cabe <- floor((y - 0.032 - piso) / fila_h)
+    numeros <- if (length(cab$rango)) seq.int(cab$rango[1], cab$rango[2]) else rep("", 10L)
+    # La firma del supervisor cierra la hoja sobre el pie.
+    piso <- .MTP_PISO + .mtp_py(40, geo)
+    cab_h <- .mtp_py(26, geo)
+    fila_h <- max(.mtp_py(17, geo), min(.mtp_py(34, geo), (y - cab_h - piso) / length(numeros)))
+    n_cabe <- max(1L, floor((y - cab_h - piso) / fila_h + 1e-9))
     mostrados <- utils::head(numeros, n_cabe)
-    yb <- .mtp_tabla(cols, base, margen, y, fila_h, length(mostrados), tk, primera = mostrados, cuerpo = 8, chars_npc = 230, cab_h = 0.032)
+    yb <- .mtp_grilla(cols, base, margen, y, cab_h, fila_h, length(mostrados), tk, geo, primera = mostrados)
     if (length(numeros) > n_cabe) {
       .hojas_ruta_hd_txt_at(sprintf("Faltan %d cuestionarios en esta hoja: anótelos al reverso.", length(numeros) - n_cabe),
-                            margen, yb - 0.012, 6.6, tk$danger)
+                            margen, yb - .mtp_py(9, geo), 6.6, tk$danger)
     }
-    # --- Observaciones: líneas para escribir hasta el pie ---
-    yo <- yb - 0.040
-    .hojas_ruta_hd_txt_at("Observaciones", margen, yo, 10.5, tk$navy, "bold")
-    for (yl in utils::head(seq(yo - 0.030, 0.100, by = -0.028), 4L)) {
-      grid::grid.lines(x = c(margen, derecha), y = rep(yl, 2), gp = grid::gpar(col = tk$tbl_frame, lwd = 0.6))
+    # --- Revisión y firma del supervisor ---
+    yf <- .MTP_PISO + .mtp_py(12, geo)
+    mitad <- ancho / 2
+    for (fm in list(list("Revisó", margen), list("Firma del supervisor", margen + mitad + .mtp_px(18, geo)))) {
+      .hojas_ruta_hd_txt_at(fm[[1]], fm[[2]], yf, 7.6, tk$soft, "bold")
+      x1 <- fm[[2]] + .mtp_ancho_txt(fm[[1]], 7.6, "bold") + .mtp_px(8, geo)
+      grid::grid.lines(x = c(x1, fm[[2]] + mitad - .mtp_px(18, geo)), y = rep(yf - .mtp_py(4, geo), 2),
+                       gp = grid::gpar(col = tk$ink, lwd = 0.6))
     }
     .mtp_pie(ctx, "Hoja de consolidados", paginas, tk, ty, geo)
   }

@@ -40,9 +40,15 @@ test_that("ruteo: una hoja por UMP titular y cara, con el encuestador asignado y
   expect_match(txt, "No hay persona de 18 a 25", fixed = TRUE)
   expect_match(txt, "Cursa", fixed = TRUE)  # el rótulo parte en dos líneas en la cabecera
   expect_false(grepl("40000001", txt, fixed = TRUE))
-  # Como la hoja real: supervisión, hoja n.º y ámbito; cara 2 hasta la fila 105.
+  # Como 03_Hoja_de_ruteo: cabecera, campos, recuadro Resultado, columnas y cara 2 hasta la fila 105.
+  for (rot in c("Hoja de ruteo", "Seguimiento de los domicilios visitados", "Hoja n.º", "Distrito / departamento", "Ámbito",
+                "Encuestador", "Fecha", "Resultado", "Dirección: calle, avenida o pasaje", "Nombre del participante")) {
+    expect_match(txt, rot, fixed = TRUE)
+  }
   expect_match(txt, "SUP. (Sí / No)", fixed = TRUE)
   expect_match(txt, "Periurbano", fixed = TRUE)
+  expect_match(txt, "(Sí / No)", fixed = TRUE)  # el criterio del estudio se marca Sí o No
+  expect_false(grepl("Manzana no elegible", txt, fixed = TRUE))  # el 99 se anota en el consolidado
   expect_match(txt, "Hoja de ruteo, cara 2 de 2", fixed = TRUE)
   expect_match(txt, "\\b105\\b", perl = TRUE)
 })
@@ -67,8 +73,18 @@ test_that("ruteo a una cara y consolidados con el rango de cuestionarios ya nume
   expect_identical(r$paginas, 1L)
   u <- Filter(function(x) identical(x$unit_id, T1), .mta_unidades(.mcamp_territorial_envio(session_get(sid), "field")))[[1]]
   txt <- .mtp_texto(sid, r$file_id)
+  # Como 04_Hoja_de_consolidados: una casilla por código con su número, los totales y la firma del supervisor.
+  expect_match(txt, "Hoja de consolidados", fixed = TRUE)
+  expect_match(txt, "Resumen y registro de ocurrencias del trabajo de campo", fixed = TRUE)
   expect_match(txt, "Ocurrencias del recorrido", fixed = TRUE)
-  expect_match(txt, "Total de intentos", fixed = TRUE)
+  expect_match(txt, "Registro de encuestados", fixed = TRUE)
+  expect_match(txt, "Total no aplicadas", fixed = TRUE)
+  expect_match(txt, "Efectivas", fixed = TRUE)
+  expect_match(txt, "(8)", fixed = TRUE)
+  expect_match(txt, "(99)", fixed = TRUE)
+  expect_match(txt, "Revisó", fixed = TRUE)
+  expect_match(txt, "Firma del supervisor", fixed = TRUE)
+  expect_false(grepl("Total de intentos", txt, fixed = TRUE))
   expect_false(grepl("NSE", txt, fixed = TRUE))
   # Columnas opcionales del consolidado (acogida): Mz., NSE y Hora final.
   collection_territorial_formatos_put(sid, extras_consolidado = list("manzana", "nse", "hora_final"))

@@ -195,3 +195,29 @@ test_that("Z22: el reemplazo de una manzana sin viviendas deja aire entre el pro
   expect_match(txt, "El censo no registra viviendas en esta manzana", fixed = TRUE)
   expect_match(txt, "mismo salto", fixed = TRUE)
 })
+
+test_that("ADR 0155: la sección A lleva los campos de la ficha de ACNUR Acogida y no inventa responsables", {
+  skip_if_not_installed("pdftools")
+  sm <- hfp_muestra()
+  b <- hfp_bloque(sm)
+  m <- hojas_ruta_ficha_modelo(b, NULL, sm$config)
+  # Sin Plan de campo, encuestador y supervisores quedan en blanco para llenar a mano.
+  expect_identical(c(m$datos$encuestador, m$datos$supervisor_mesa, m$datos$supervisor_campo), c("", "", ""))
+  expect_null(m$datos$codigo_estudio)  # ya no se imprime un "001" inventado
+  rotulos <- unlist(lapply(.hfp_datos_pares(m$datos), function(f) vapply(f, `[[`, "", 1L)))
+  expect_setequal(rotulos, c("Tipo de ruta", "Fecha inicio / fin", "Encuestador", "Supervisor de mesa", "Supervisor de campo",
+                             "Código de zona", "Código de manzana", "Total de viviendas"))
+  out <- tempfile(fileext = ".pdf")
+  .hojas_ruta_ficha_dibujar(m, out)
+  txt <- gsub("\\s+", " ", paste(pdftools::pdf_text(out), collapse = " "))
+  for (r in c(rotulos, "Indique líneas de transporte, rutas y paraderos de referencia para llegar a la zona:")) {
+    expect_match(txt, r, fixed = TRUE)
+  }
+  # Con los responsables en el bloque, salen impresos.
+  b$encuestador <- "Encuestador Ejemplo Uno (P844)"; b$supervisor_campo <- "Supervisora Ejemplo Dos"
+  out2 <- tempfile(fileext = ".pdf")
+  .hojas_ruta_ficha_dibujar(hojas_ruta_ficha_modelo(b, NULL, sm$config), out2)
+  txt2 <- gsub("\\s+", " ", paste(pdftools::pdf_text(out2), collapse = " "))
+  expect_match(txt2, "Encuestador Ejemplo Uno (P844)", fixed = TRUE)
+  expect_match(txt2, "Supervisora Ejemplo Dos", fixed = TRUE)
+})
