@@ -749,6 +749,7 @@ errores_registrados <- function() {
     "E_INDICADOR_CASO_CICLO",                                "indicadores_caso_validar.R",        "422",
     "E_INDICADOR_CASO_INVALIDO",                             "indicadores_caso_validar.R",        "422",
     "E_INDICADORES_INVALIDO",                                "indicadores_modelo.R",              "422",
+    "E_INDICADORES_RESUMEN",                                 "indicadores_resumen.R",             "422",
     "E_INDICADORES_REVISION",                                "indicadores_modelo.R",              "409",
     "E_INSTRUMENT_REVISION_COMMIT_FAILED",                   "xlsform_revisions.R",               "500",
     "E_INTERNAL",                                            "errors.R",                          "500",
