@@ -1,0 +1,25 @@
+# Checklist: Formularios, errores y mejoras del contraste con el manual (2026-12-01)
+
+Origen: contraste del manual de usuario con el código (`docs/capacitacion/manual-pulso/01-formularios-estado.md`,
+sin versionar). Código en `frontend/src/features/xlsformEditor/`.
+
+| # | Indicación | Dónde vive | Estado |
+|---|---|---|---|
+| E1 | Condición del mapa desde `select_multiple` escribe `${x} = 'v'` | `canvas-graph/condicionConexion.ts` | hecho (`cc0b2220d`): escribe `selected()`; test de modelo. El panel no se probó arrastrando en pantalla |
+| E2 | "Editar condición" combina en vez de reemplazar | `canvas-graph/condicionConexion.ts`, `LogicCanvas.tsx` | hecho (`cc0b2220d`): reemplaza la rama del origen; test de modelo |
+| E3 | "Eliminar" una rama borra la condición entera | `canvas-graph/condicionConexion.ts`, `LogicCanvas.tsx` | hecho (`cc0b2220d`): quita solo las ramas que citan al origen; test de modelo |
+| E4 | Se puede arrastrar desde una sección (`${grupo} != ''`) | `canvas-graph/LogicCanvas.tsx` | hecho (`cc0b2220d`): la sección no ofrece el ancla de conexión |
+| E5 | "Crear en Restricciones" lleva a una pestaña que no lista la pregunta | `pestanas/reglasModel.ts` | hecho (`a0503af50`): visto en pantalla con `p1` (texto). De paso se corrigió el bloque "Formato" que salía cuatro veces |
+| E6 | "Ningún" con tilde no se reconoce como excluyente | `pestanas/armador/opcionesSolasModelo.ts` | hecho (`a0503af50`): test rojo antes, verde después |
+| E7 | "Duplicar" formulario oculto | `shell/duplicarFormulario.ts`, `XlsformEditorPage.tsx` | hecho (`7624fd718`): probado en pantalla, crea "(copia)" |
+| E8 | Coachmarks de primer uso rotos | `shell/Coachmarks.tsx` | hecho (`7624fd718`): retirados. Queda su CSS sin uso en `app/theme.css` y `styles/xlsform-v2/08-…css` |
+| M1 | Condiciones del mapa: mayor, menor, al menos, entre, `selected()` | `canvas-graph/condicionConexion.ts` | hecho (`cc0b2220d`) |
+| M2 | Ícono por tipo de experimento y botón para eliminar | `pestanas/PestanaExperimentos.tsx`, `conjoint/quitarExperimento.ts` | hecho (`2ef318691`): probado en pantalla insertando y eliminando una lista |
+| M3 | Probar: aplicar randomize; selector de idioma | `shell/simulador/ordenAlAzar.ts` | hecho el orden al azar (`c69136d85`); idioma descartado (ver M9) |
+| M4 | Resumen: listas más usadas | `resumen/modeloResumen.ts`, `shell/FormSummaryView.tsx` | hecho (`0ebb4efcf`): visto en pantalla |
+| M5 | Apariencias: likert, quick, label, list-nolabel, thousands-sep, placement-map | `canvas/ficha/modeloFicha.ts` | hecho salvo `quick` (`4e53d6a91`): `quick` se combina con otras y la ficha elige una sola; se conserva si viene escrito |
+| M6 | Armador de cálculos: división, redondeo, Y/O en un caso | `pestanas/armadorCalculo/` | hecho (`164258915`): visto en pantalla. Y y O mezclados en un caso siguen editándose a mano |
+| M7 | Teléfono fijo e internacional | `pestanas/armador/armadorModelo.ts` | hecho (`a0503af50`) |
+| M8 | Rótulos que empiezan con "Qué" | Filtros, Resumen, `lib/navegacion/catalogos/editorFormularios.ts` | hecho (`0ebb4efcf`) |
+| M9 | Idiomas en el Constructor | | descartado: solo se usa sin idioma o `:es` (Gonzalo, 2026-12-01) |
+| D1 | Campo propio de instrucción para papel en el Impreso | Impreso | descartado: basta el hint (Gonzalo, 2026-12-01) |
