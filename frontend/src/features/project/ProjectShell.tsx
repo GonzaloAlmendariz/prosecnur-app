@@ -246,7 +246,7 @@ export default function ProjectShell({ children }: { children: React.ReactNode }
     });
 
     const cleanup = window.prosecnurApi.onMenuCommand(async (command) => {
-      // Con varios proyectos (ADR 0153), abrir y crear van al registro del proceso principal: abrir en este
+      // Con varios proyectos (ADR 0154), abrir y crear van al registro del proceso principal: abrir en este
       // backend reemplazaría el proyecto que la ventana muestra.
       const proyectos = window.prosecnurApi?.projects;
       if (proyectos && (command === "project:new" || command === "project:open")) {

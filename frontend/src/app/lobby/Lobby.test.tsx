@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// El lobby (ADR 0153) pintado en cada estado del prototipo con un `prosecnurApi.projects` falso: primer uso,
+// El lobby (ADR 0154) pintado en cada estado del prototipo con un `prosecnurApi.projects` falso: primer uso,
 // recientes, uno preparándose, uno listo y otro preparando, tres abiertos con el tope, un error y la edición de
 // recientes. Abrir, entrar y cerrar pasan sólo por el IPC.
 import { act } from "react";

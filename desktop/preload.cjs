@@ -56,8 +56,8 @@ contextBridge.exposeInMainWorld("prosecnurApi", {
   removeRecentProject: (path) =>
     ipcRenderer.invoke("project:removeRecent", { path }),
 
-  // ----- Proyectos abiertos (ADR 0153) --------------------------------------
-  // Contrato congelado en docs/adrs/0153: hasta tres proyectos, cada uno en su
+  // ----- Proyectos abiertos (ADR 0154) --------------------------------------
+  // Contrato congelado en docs/adrs/0154: hasta tres proyectos, cada uno en su
   // backend. El proceso principal abre, prepara (de a uno), entra y cierra; el
   // renderer sólo pide y escucha. Los ids y rutas se validan en main.
   projects: {

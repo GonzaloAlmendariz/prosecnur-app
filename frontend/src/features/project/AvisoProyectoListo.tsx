@@ -1,4 +1,4 @@
-// Aviso de dentro de un proyecto cuando otro termina de prepararse (ADR 0153, regla 7): abajo a la derecha, con
+// Aviso de dentro de un proyecto cuando otro termina de prepararse (ADR 0154, regla 7): abajo a la derecha, con
 // "Entrar" y cerrar. Sale al pasar a listo, no por estar listo: abrir la app con dos listos no lo dispara.
 
 import { useEffect, useRef, useState } from "react";

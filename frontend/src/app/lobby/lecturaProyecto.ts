@@ -11,7 +11,7 @@ import {
 } from "./interpretarWarmup";
 
 /**
- * La lectura de un proyecto abierto (ADR 0153): titular, porcentaje, fases y reloj, a partir del progreso crudo
+ * La lectura de un proyecto abierto (ADR 0154): titular, porcentaje, fases y reloj, a partir del progreso crudo
  * que el proceso principal sondea en su backend. Usa las mismas funciones que la pantalla de carga de un solo
  * proyecto; lo único propio es de dónde salen los datos. El proceso principal sólo corre el warmup del backend, así
  * que no hay módulos de interfaz que precargar.

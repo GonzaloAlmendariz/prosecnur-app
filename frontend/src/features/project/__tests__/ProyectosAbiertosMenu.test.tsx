@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-// Chip de proyectos dentro de un proyecto (ADR 0153): el nombre de esta ventana, el avance del que se prepara o
+// Chip de proyectos dentro de un proyecto (ADR 0154): el nombre de esta ventana, el avance del que se prepara o
 // cuántos más hay; el menú con su estado, Entrar en los listos, abrir otro e ir al selector; y el aviso cuando otro
 // pasa a listo.
 import { act } from "react";

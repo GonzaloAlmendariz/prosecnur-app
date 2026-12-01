@@ -8,7 +8,7 @@ import "../pantalla-de-carga.css";
 import "./lobby.css";
 
 /**
- * El lobby de proyectos (ADR 0153): el BootGate en Electron cuando existe `prosecnurApi.projects`. A la izquierda el
+ * El lobby de proyectos (ADR 0154): el BootGate en Electron cuando existe `prosecnurApi.projects`. A la izquierda el
  * recorrido de los módulos; a la derecha el selector. Abrir, crear, entrar y cerrar pasan sólo por el IPC; el
  * proceso principal decide la cola de preparación, el tope y la entrada automática.
  */

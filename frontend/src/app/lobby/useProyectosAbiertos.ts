@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import type { ProyectoAbierto, ProyectosAbiertosApi } from "../../features/project/types";
 import { ordenarAbiertos } from "./lecturaProyecto";
 
-/** La API de varios proyectos (ADR 0153), o null fuera de Electron o con un shell anterior. */
+/** La API de varios proyectos (ADR 0154), o null fuera de Electron o con un shell anterior. */
 export function apiDeProyectos(): ProyectosAbiertosApi | null {
   if (typeof window === "undefined") return null;
   return window.prosecnurApi?.projects ?? null;

@@ -156,7 +156,7 @@ let logStream = null;
 let logsDir = null;
 let pendingLaunchProject = null;
 let loadAuthorizedInternalDataUrl = null;
-// Registro de proyectos abiertos (ADR 0153). Se crea en whenReady, antes de
+// Registro de proyectos abiertos (ADR 0154). Se crea en whenReady, antes de
 // registrar los IPC; el backend del lobby es `backend`/`backendPort`.
 let projectHosts = null;
 // Cookie con la que el proxy de Vite enruta `/api` al backend del proyecto que
@@ -171,7 +171,7 @@ function pulsoArgFromArgv(argv = []) {
 }
 
 // Un .pulso que llega por asociación de archivo, segunda instancia o el menú
-// "Abrir reciente" pasa por projects.open (ADR 0153). Si el backend del lobby
+// "Abrir reciente" pasa por projects.open (ADR 0154). Si el backend del lobby
 // aún no está arriba, queda pendiente y se abre al terminar el arranque.
 function queueProjectOpen(filePath) {
   if (!filePath || !filePath.toLowerCase().endsWith(".pulso")) return;
@@ -941,7 +941,7 @@ function registerIpcHandlers() {
 
   trustedHandle("project:getRecent", () => readRecentProjects());
 
-  // ADR 0153: el .pulso de lanzamiento lo abre el proceso principal con
+  // ADR 0154: el .pulso de lanzamiento lo abre el proceso principal con
   // projects.open y aparece en projects.list(); el renderer ya no lo abre por
   // su cuenta, así que aquí siempre se devuelve null.
   trustedHandle("project:getLaunchProject", () => {
@@ -949,7 +949,7 @@ function registerIpcHandlers() {
     return null;
   });
 
-  // ----- Proyectos abiertos (ADR 0153) --------------------------------------
+  // ----- Proyectos abiertos (ADR 0154) --------------------------------------
   const projectIdFrom = (args) => (
     args && typeof args === "object" && typeof args.id === "string" && args.id.length <= 200
       ? args.id
@@ -1600,7 +1600,7 @@ async function loadRenderer(port) {
   }
 }
 
-// projects.enter / projects.showLobby (ADR 0153). Empaquetado: la ventana carga
+// projects.enter / projects.showLobby (ADR 0154). Empaquetado: la ventana carga
 // el origen del backend del proyecto (o el del lobby). Desarrollo: fija o borra
 // la cookie del proxy y recarga el origen de Vite.
 async function showProjectWindow(project) {
@@ -1638,7 +1638,7 @@ function lookedLikePortBindError(stderrSoFar) {
 // startBackend reintente con otro puerto. Si todo va bien, devuelve
 // { bound: true, port }.
 // Lanza un proceso R con launch.R en `port` y espeja su salida al log. Lo usan
-// el backend del lobby y los backends de cada proyecto (ADR 0153).
+// el backend del lobby y los backends de cada proyecto (ADR 0154).
 function launchRProcess(rscript, launchScript, root, port, logPrefix = "[prosecnur-r]", { projectBackend = false } = {}) {
   const backendEnv = { ...process.env };
   delete backendEnv.ELECTRON_RUN_AS_NODE;
@@ -1652,7 +1652,7 @@ function launchRProcess(rscript, launchScript, root, port, logPrefix = "[prosecn
       PULSO_PORT: String(port),
       PULSO_OPEN_BROWSER: "false",
       PULSO_SHUTDOWN_TOKEN: SHUTDOWN_TOKEN,
-      // El backend se apaga solo si este proceso desaparece (ADR 0153: con varios R, un cierre por señal o una
+      // El backend se apaga solo si este proceso desaparece (ADR 0154: con varios R, un cierre por señal o una
       // caída de Electron dejaba backends huérfanos). No en Windows: allí tools::pskill siempre termina el proceso
       // (TerminateProcess), así que consultar con la señal 0 mataría a Electron.
       ...(process.platform === "win32" ? {} : { PULSO_PARENT_PID: String(process.pid) })
@@ -1845,7 +1845,7 @@ async function stopRProcess(proc, port) {
   await esperarSalida(1500);
 }
 
-// Backend de un proyecto que no aloja el lobby (ADR 0153): puerto libre, hasta
+// Backend de un proyecto que no aloja el lobby (ADR 0154): puerto libre, hasta
 // tres intentos si otro proceso lo toma entre la comprobación y el listen.
 async function spawnProjectBackend({ onExit } = {}) {
   const root = appRoot();
@@ -2192,7 +2192,7 @@ function installCsp() {
   });
 }
 
-// Salir con varios proyectos abiertos (ADR 0153): el renderer resuelve el
+// Salir con varios proyectos abiertos (ADR 0154): el renderer resuelve el
 // proyecto que muestra; por los demás con cambios se pregunta aquí, con la
 // ventana todavía abierta; después se apagan los backends de proyecto y, al
 // final (before-quit), el del lobby. Devuelve true mientras haya que esperar.

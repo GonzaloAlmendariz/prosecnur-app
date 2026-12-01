@@ -17,7 +17,7 @@ function normalizarRuta(ruta: string) {
 }
 
 /**
- * La columna derecha del lobby (ADR 0153): cabecera con la marca y Configuración, "Proyectos" con abrir y crear,
+ * La columna derecha del lobby (ADR 0154): cabecera con la marca y Configuración, "Proyectos" con abrir y crear,
  * los proyectos abiertos con su estado y los recientes. Un solo dueño de scroll: el cuerpo.
  */
 export function SelectorProyectos({

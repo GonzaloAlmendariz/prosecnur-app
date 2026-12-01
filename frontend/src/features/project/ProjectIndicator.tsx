@@ -9,7 +9,7 @@
 // Click abre una hoja neutral de proyecto: guardar, guardar como, copiar ruta
 // o volver al selector inicial.
 //
-// Con varios proyectos abiertos (Electron con `prosecnurApi.projects`, ADR 0153)
+// Con varios proyectos abiertos (Electron con `prosecnurApi.projects`, ADR 0154)
 // el indicador es el chip de proyectos: ProyectosAbiertosMenu.
 
 import { useState } from "react";

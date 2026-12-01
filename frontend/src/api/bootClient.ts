@@ -104,7 +104,7 @@ function setSession(id: string) {
 }
 
 /**
- * Varios proyectos abiertos (ADR 0153): la ventana que entra a un proyecto toma la sesión que el proceso principal
+ * Varios proyectos abiertos (ADR 0154): la ventana que entra a un proyecto toma la sesión que el proceso principal
  * abrió en su backend (`projects.current().sid`), sin pedir otra.
  */
 export function bootAdoptarSesion(sid: string) {

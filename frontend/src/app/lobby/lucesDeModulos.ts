@@ -5,7 +5,7 @@ import { PROSECNUR_PRIMARY_ACTIVE_MODULES } from "../../lib/modules";
 /**
  * Las luces de módulos de un proyecto reciente: los módulos con datos según el resumen que viaja en manifest.json
  * (modules_summary), leído sin abrir el proyecto. Vivía en BootGate; lo comparten el selector de un proyecto y el
- * lobby (ADR 0153).
+ * lobby (ADR 0154).
  */
 const BOOT_ALIVE_STATES = new Set(["ready", "active", "warning"]);
 

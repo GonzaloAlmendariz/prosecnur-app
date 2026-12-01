@@ -1,4 +1,4 @@
-// Chip de proyectos de la barra superior con varios proyectos abiertos (ADR 0153, regla 4). Muestra el proyecto de
+// Chip de proyectos de la barra superior con varios proyectos abiertos (ADR 0154, regla 4). Muestra el proyecto de
 // esta ventana y, si otro se prepara, un anillo con su avance; si no, cuántos más hay abiertos. Abre la lista de
 // abiertos con su estado, "Entrar" en los listos, abrir otro e ir al selector.
 //

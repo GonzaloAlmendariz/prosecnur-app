@@ -1,7 +1,7 @@
 "use strict";
 
 // =============================================================================
-// project-hosts.cjs: registro de proyectos abiertos (ADR 0153)
+// project-hosts.cjs: registro de proyectos abiertos (ADR 0154)
 // =============================================================================
 // Un proceso R por proyecto abierto. El backend que arranca con la app aloja el
 // lobby y recibe el primer proyecto; los siguientes se lanzan bajo demanda.

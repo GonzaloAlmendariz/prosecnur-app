@@ -317,7 +317,7 @@ export default function BootGate({ loadSuite }: BootGateProps) {
   }, [loadSuite]);
 
   const hasElectron = typeof window !== "undefined" && Boolean(window.prosecnurApi);
-  // ADR 0153: con varios proyectos (Electron con `prosecnurApi.projects`) el BootGate es el lobby. Fuera de Electron
+  // ADR 0154: con varios proyectos (Electron con `prosecnurApi.projects`) el BootGate es el lobby. Fuera de Electron
   // y en el modo público sigue el flujo de un solo proyecto.
   const [proyectosApi] = useState(() => (isPublicMode() ? null : apiDeProyectos()));
   const [comandoLobby, setComandoLobby] = useState<{ id: number; nombre: string } | null>(null);

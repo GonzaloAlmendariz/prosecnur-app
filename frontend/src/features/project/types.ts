@@ -53,7 +53,7 @@ export type HfSavedDestination = {
   last_used_at: string | null;
 };
 
-// Varios proyectos abiertos a la vez (ADR 0153). Contrato congelado del IPC
+// Varios proyectos abiertos a la vez (ADR 0154). Contrato congelado del IPC
 // `window.prosecnurApi.projects`; lo implementa desktop/project-hosts.cjs.
 export type EstadoProyectoAbierto = "abriendo" | "espera" | "preparando" | "listo" | "error";
 
@@ -231,7 +231,7 @@ export type ProsecnurApi = {
   onDescargaTerminada?: (
     callback: (descarga: { estado: string; nombre: string; ruta: string }) => void,
   ) => () => void;
-  // Varios proyectos abiertos (ADR 0153). Opcional: un shell anterior no lo expone y el
+  // Varios proyectos abiertos (ADR 0154). Opcional: un shell anterior no lo expone y el
   // BootGate conserva el flujo de un solo proyecto.
   projects?: ProyectosAbiertosApi;
 };

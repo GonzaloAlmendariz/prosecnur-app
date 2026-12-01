@@ -1,4 +1,4 @@
-# ADR 0153: Lobby de proyectos y varios proyectos abiertos a la vez
+# ADR 0154: Lobby de proyectos y varios proyectos abiertos a la vez
 
 - **Estado**: Aceptado
 - **Ratificado**: 2026-12-01 (Gonzalo aprobó el prototipo: "Así está bien, hagámoslo en una rama aparte")

@@ -1,4 +1,4 @@
-# ADR 0153: el backend se apaga solo cuando desaparece el proceso de Electron que lo lanzó.
+# ADR 0154: el backend se apaga solo cuando desaparece el proceso de Electron que lo lanzó.
 
 limpiar_estado_padre <- function() rm(list = ls(.proceso_padre_estado), envir = .proceso_padre_estado)
 

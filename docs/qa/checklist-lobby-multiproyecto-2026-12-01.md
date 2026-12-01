@@ -5,7 +5,7 @@ Estado: Vigente
 Fecha: 2026-12-01
 Autoridad: Evidencia de la ejecución que documenta; no reemplaza contratos ejecutables ni ADR aceptados
 
-Rama `feat/lobby-multiproyecto`. Decisión en [ADR 0153](../adrs/0153-lobby-de-proyectos-y-varios-proyectos-abiertos.md).
+Rama `feat/lobby-multiproyecto`. Decisión en [ADR 0154](../adrs/0154-lobby-de-proyectos-y-varios-proyectos-abiertos.md).
 Prototipo aprobado: https://claude.ai/artifact/3xtLPjScDT1A8ZYqXpiZST (versión 2).
 
 | # | Indicación | Dónde vive | Estado |

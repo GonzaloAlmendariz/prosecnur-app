@@ -5,7 +5,7 @@ import type { WarmupModuleProgress } from "../warmupRegistry";
 
 /**
  * Cómo se lee el warm start de un proyecto: titular, fases y porcentaje. Vivía dentro de BootGate; se extrajo sin
- * cambiar su lógica (ADR 0153) para que la tarjeta del lobby y el chip de proyectos lean el progreso crudo que el
+ * cambiar su lógica (ADR 0154) para que la tarjeta del lobby y el chip de proyectos lean el progreso crudo que el
  * proceso principal sondea igual que la pantalla de carga de un solo proyecto.
  */
 

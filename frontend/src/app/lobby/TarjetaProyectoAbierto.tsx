@@ -43,7 +43,7 @@ export function MiniAvance({ lectura }: { lectura: LecturaProyecto }) {
 }
 
 /**
- * Tarjeta de un proyecto abierto en el lobby (ADR 0153, regla 6). Listo: "Entrar" y cerrar. En espera: el nombre del
+ * Tarjeta de un proyecto abierto en el lobby (ADR 0154, regla 6). Listo: "Entrar" y cerrar. En espera: el nombre del
  * que va antes. El que se prepara se despliega con la fase en curso, la barra, el reloj y la lista de fases; los
  * demás que se abren o preparan se ven plegados con su barra pequeña.
  */

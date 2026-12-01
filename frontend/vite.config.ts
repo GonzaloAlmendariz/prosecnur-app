@@ -25,7 +25,7 @@ const apiProxyTarget =
   process.env.VITE_API_PROXY_TARGET ||
   `http://127.0.0.1:${process.env.PULSO_PORT || "8787"}`;
 
-// Varios proyectos abiertos en Electron (ADR 0153): en desarrollo la ventana
+// Varios proyectos abiertos en Electron (ADR 0154): en desarrollo la ventana
 // siempre está en el origen de Vite, y el proceso principal elige el backend
 // del proyecto con la cookie `pulso_backend=<puerto>`. Sólo se acepta un puerto
 // entero entre 1024 y 65535 y el destino es siempre 127.0.0.1; sin cookie (o

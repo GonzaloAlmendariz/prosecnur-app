@@ -2,7 +2,7 @@ import type { ProsecnurApi, ProyectoAbierto, ProyectosAbiertosApi, RecentProject
 
 /**
  * Sólo desarrollo: un `window.prosecnurApi.projects` simulado para mirar el lobby y el chip de proyectos en el
- * navegador, sin Electron (ADR 0153). Se activa con `?qaLobby=<escenario>`:
+ * navegador, sin Electron (ADR 0154). Se activa con `?qaLobby=<escenario>`:
  *  - `vacio`: primer uso, sin recientes;
  *  - `recientes`: recientes y ningún abierto;
  *  - `preparando`: uno preparándose, desplegado;

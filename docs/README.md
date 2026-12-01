@@ -187,7 +187,7 @@ arquitectura canónica.
   por qué mapear la facultad a mano dejaba el marco en 0 de 5.269, y la decisión
   sobre qué significa una facultad sin tramo declarado.
 - [Checklist del lobby de proyectos y varios abiertos](qa/checklist-lobby-multiproyecto-2026-12-01.md):
-  las doce indicaciones del ADR 0153, cómo se comprobó cada una y lo que falta probar en un build empaquetado.
+  las doce indicaciones del ADR 0154, cómo se comprobó cada una y lo que falta probar en un build empaquetado.
 - [El XLSForm final ignora los overrides en `label::es`](qa/bug-xlsform-final-label-es-sin-overrides.md):
   defecto abierto; el instrumento exportado se contradice con la base de datos.
 - [Prompt del loop de la superficie](qa/prompt-goal-loop-calc-muestra-frontend.md).

@@ -287,7 +287,7 @@ run_app <- function(host = "127.0.0.1", port = 8787L,
   plumber::pr_run(pr, host = host, port = port, quiet = FALSE)
 }
 
-# Vigilante del proceso padre (ADR 0153), sólo fuera de Windows. Electron pasa su pid en PULSO_PARENT_PID; si ese proceso ya no existe,
+# Vigilante del proceso padre (ADR 0154), sólo fuera de Windows. Electron pasa su pid en PULSO_PARENT_PID; si ese proceso ya no existe,
 # el backend se apaga solo. Sin la variable (Plumber suelto, tests, modo público) siempre se considera vivo.
 # Se consulta cada 5 s para no pagar un kill(0) en cada tick.
 .proceso_padre_estado <- new.env(parent = emptyenv())
