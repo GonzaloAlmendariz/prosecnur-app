@@ -2,7 +2,8 @@
 //
 //   GET  /api/indicadores?base=           documento de la base con su revisión; la primera vez migra
 //                                         Dimensiones y las calculadas, y lo informa en `migracion`
-//   POST /api/indicadores/resumen         {base, indicador, grupo?, cruce?}: la cifra por celda
+//   POST /api/indicadores/resumen         {base, indicador, grupo?, cruce?, distribucion?}: la cifra por
+//                                         celda; `indicador` es un id o un borrador (vista previa: no escribe)
 //   GET  /api/indicadores/usos?base=&id=  quién usa un indicador
 //
 //   PUT  /api/indicadores                 {base, documento, expected_revision}: reemplaza el contenido
@@ -42,6 +43,9 @@ export type LecturaDeclarada =
 
 /** Una pregunta de un puntaje de escala. */
 export type PreguntaDelCaso = { variable: string; invertir: boolean };
+/** Condición de base de un porcentaje: solo entran los casos que la cumplen. */
+export type CondicionDeBase = { modo: "alguna" | "todas" | "ninguna"; condiciones: CondicionDelCaso[] };
+
 /** Una parte del valor por caso que cita una columna, con su peso. */
 export type ParteDelCaso = { variable: string; peso: number };
 /** Una condición: por códigos o por un rango (`min`, `max`) sobre un número. */
@@ -101,6 +105,10 @@ export type Indicador = {
   coberturaHeredada: boolean;
   /** Nombre corto para gráficos; vacío si no lo declara. */
   nombreCorto: string;
+  /** Solo en un porcentaje; las condiciones que citan un indicador traen su id en `variable`. */
+  baseCondicion: CondicionDeBase | null;
+  /** Las condiciones de la base que citan un indicador (por su id), en el orden de `baseCondicion`. */
+  baseCondicionCitaIndicador: boolean[];
   /** El indicador tal como llegó, sin `caso`: el PUT lo devuelve con lo editado encima. */
   crudo: Record<string, unknown>;
 };
@@ -143,6 +151,8 @@ export type ExcluidosDeCelda = {
   cobertura: number;
   denominadorCero: number;
   pesoCero: number;
+  /** Casos que no cumplen la condición de base de un porcentaje. */
+  fueraDeBase: number;
 };
 
 /** Parte de una clasificación: el porcentaje en un nivel. */
@@ -168,7 +178,28 @@ export type CeldaDeIndicador = {
   letras: string;
 };
 
+export type BarraDeDistribucion = { desde: number; hasta: number; n: number; porcentaje: number };
+
+/** La distribución del valor por caso, en toda la base; `sin` con menos de 5 casos, `no_aplica` con su causa. */
+export type DistribucionDeIndicador =
+  | {
+      estado: "ok";
+      de: "indicador" | "fuente";
+      n: number;
+      minimo: number;
+      maximo: number;
+      ponderado: boolean;
+      barras: BarraDeDistribucion[];
+      terciles: [number, number] | null;
+      aviso: string;
+    }
+  | { estado: "sin" }
+  | { estado: "no_aplica"; motivo: string };
+
 export type ResumenDeIndicador = {
+  /** La cifra es de un borrador que no se guardó. */
+  vistaPrevia: boolean;
+  distribucion: DistribucionDeIndicador | null;
   indicador: string;
   tipo: string;
   resumen: string;
@@ -284,6 +315,23 @@ function normalizarCifraAnterior(value: unknown): CifraAnterior | null {
   return { valor: numeroONulo(r.valor), n: numeroONulo(r.n), ponderado: escalar(r.ponderado) === true };
 }
 
+function normalizarCondicionDeBase(value: unknown): Pick<Indicador, "baseCondicion" | "baseCondicionCitaIndicador"> {
+  const r = registro(escalar(value));
+  const conds = lista(r.condiciones);
+  if (!conds.length) return { baseCondicion: null, baseCondicionCitaIndicador: [] };
+  const modo = texto(r.modo);
+  const leidas = conds
+    .map((c) => ({
+      cita: texto(c.indicador) !== "",
+      cond: { variable: texto(c.variable ?? c.indicador), codigos: textos(c.codigos), min: numeroONulo(c.min), max: numeroONulo(c.max) },
+    }))
+    .filter((c) => c.cond.variable !== "");
+  return {
+    baseCondicion: { modo: modo === "alguna" || modo === "ninguna" ? modo : "todas", condiciones: leidas.map((c) => c.cond) },
+    baseCondicionCitaIndicador: leidas.map((c) => c.cita),
+  };
+}
+
 /** Un indicador del documento; `null` si no trae id o su tipo no es uno de los nueve. */
 export function normalizarIndicador(value: unknown): Indicador | null {
   const r = registro(value);
@@ -320,8 +368,11 @@ export function normalizarIndicador(value: unknown): Indicador | null {
     especiales: especiales === "fuera" || especiales === "en_base" ? especiales : null,
     caso: normalizarCaso(r.caso),
     cifraAnterior: normalizarCifraAnterior(r.cifra_anterior),
-    coberturaHeredada: texto(migracion.cobertura) === "una_respuesta",
+    // El motor quita la cifra anterior al cambiar la definición (también la cobertura): sin ella, la
+    // cobertura ya no es la heredada del cálculo anterior.
+    coberturaHeredada: texto(migracion.cobertura) === "una_respuesta" && Object.keys(registro(escalar(r.cifra_anterior))).length > 0,
     nombreCorto: texto(r.nombre_corto),
+    ...normalizarCondicionDeBase(r.base_condicion),
     crudo: sinCaso,
   };
 }
@@ -422,8 +473,39 @@ function normalizarCelda(value: unknown): CeldaDeIndicador {
       cobertura: numeroO(ex.cobertura, 0),
       denominadorCero: numeroO(ex.denominador_cero, 0),
       pesoCero: numeroO(ex.peso_cero, 0),
+      fueraDeBase: numeroO(ex.fuera_de_base, 0),
     },
     letras: texto(r.letras),
+  };
+}
+
+/** La distribución del valor por caso; lo que no llega completo se lee como `sin`, nunca como barras en cero. */
+export function normalizarDistribucion(value: unknown): DistribucionDeIndicador | null {
+  const r = registro(escalar(value));
+  const estado = texto(r.estado);
+  if (!estado) return null;
+  if (estado === "no_aplica") return { estado, motivo: texto(r.motivo) };
+  if (estado !== "ok") return { estado: "sin" };
+  const minimo = numeroONulo(r.minimo);
+  const maximo = numeroONulo(r.maximo);
+  const barras = lista(r.barras).flatMap((b) => {
+    const desde = numeroONulo(b.desde);
+    const hasta = numeroONulo(b.hasta);
+    return desde === null || hasta === null ? [] : [{ desde, hasta, n: numeroO(b.n, 0), porcentaje: numeroO(b.porcentaje, 0) }];
+  });
+  if (minimo === null || maximo === null || !barras.length) return { estado: "sin" };
+  const t = (Array.isArray(r.terciles) ? r.terciles : []).map(numeroONulo);
+  const [t1, t2] = t;
+  return {
+    estado: "ok",
+    de: texto(r.de) === "fuente" ? "fuente" : "indicador",
+    n: numeroO(r.n, 0),
+    minimo,
+    maximo,
+    ponderado: escalar(r.ponderado) === true,
+    barras,
+    terciles: t.length === 2 && t1 != null && t2 != null ? [t1, t2] : null,
+    aviso: texto(r.aviso),
   };
 }
 
@@ -432,6 +514,8 @@ export function normalizarResumenDeIndicador(raw: unknown): ResumenDeIndicador {
   const r = registro(raw);
   const cruce = registro(escalar(r.cruce));
   return {
+    vistaPrevia: escalar(r.vista_previa) === true,
+    distribucion: normalizarDistribucion(r.distribucion),
     indicador: texto(r.indicador),
     tipo: texto(r.tipo),
     resumen: texto(r.resumen),
@@ -472,14 +556,21 @@ export async function apiIndicadoresLeer(base: string, opciones: { signal?: Abor
   return normalizarDocumentoDeIndicadores(await handle<unknown>(res));
 }
 
-export type PedidoDeResumen = { base: string; indicador: string; cruce?: string | null };
+export type PedidoDeResumen = {
+  base: string;
+  /** El id de un indicador guardado o el borrador como objeto (vista previa, no escribe). */
+  indicador: string | Record<string, unknown>;
+  cruce?: string | null;
+  distribucion?: boolean;
+};
 
 export async function apiIndicadoresResumen(
   pedido: PedidoDeResumen,
   opciones: { signal?: AbortSignal } = {},
 ): Promise<ResumenDeIndicador> {
-  const cuerpo: Record<string, string> = { base: pedido.base, indicador: pedido.indicador };
+  const cuerpo: Record<string, unknown> = { base: pedido.base, indicador: pedido.indicador };
   if (pedido.cruce) cuerpo.cruce = pedido.cruce;
+  if (pedido.distribucion) cuerpo.distribucion = true;
   const res = await apiFetch("/api/indicadores/resumen", {
     method: "POST",
     headers: headers({ "Content-Type": "application/json" }),

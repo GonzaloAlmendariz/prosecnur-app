@@ -1,7 +1,15 @@
 import { describe, expect, it } from "vitest";
 
 import { ApiError } from "../../../api/core";
-import { esRevisionVieja, mensajeDeError, normalizarDocumentoDeIndicadores, type Indicador } from "../../../api/indicadores";
+import {
+  esRevisionVieja,
+  mensajeDeError,
+  normalizarDistribucion,
+  normalizarDocumentoDeIndicadores,
+  normalizarResumenDeIndicador,
+  type Indicador,
+} from "../../../api/indicadores";
+import { hayCambios } from "./store";
 import {
   borradorDesdeIndicador,
   borradorDuplicado,
@@ -212,11 +220,15 @@ describe("borrador", () => {
 
 describe("del borrador al documento", () => {
   it("conserva lo que no edita (migración, cifra anterior, alias) y no reenvía el caso de los demás", () => {
-    const b = con(borradorDesdeIndicador(ind("tec")), { nombre: "Técnicas", cobertura: 0.5 });
+    const b = con(borradorDesdeIndicador(ind("tec")), { nombre: "Técnicas" });
     const c = contenidoConBorrador(doc, b, preguntas);
     const tec = c.indicadores.find((i) => i.id === "tec");
-    expect(tec).toMatchObject({ nombre: "Técnicas", columna: "ind_tec", cobertura: 0.5, migracion: { origen: "dimensiones" } });
+    expect(tec).toMatchObject({ nombre: "Técnicas", columna: "ind_tec", migracion: { origen: "dimensiones" } });
     expect(tec?.cifra_anterior).toMatchObject({ valor: 69.44 });
+    // Cambiar la cobertura cambia la definición: la cifra anterior se va, como hace el motor al guardar.
+    const otraCobertura = indicadorAlDocumento(con(b, { cobertura: 0.5 }), ind("tec"), doc.indicadores, preguntas);
+    expect(otraCobertura).toMatchObject({ cobertura: 0.5 });
+    expect(otraCobertura).not.toHaveProperty("cifra_anterior");
     // Las preguntas migradas conservan su "sin respuesta".
     expect((tec?.caso as { preguntas: { sin_respuesta?: string[] }[] }).preguntas[0].sin_respuesta).toEqual(["99"]);
     expect(c.indicadores.find((i) => i.id === "comp")).not.toHaveProperty("caso");
@@ -372,5 +384,77 @@ describe("la definición de lo que arma el constructor", () => {
     expect(definicionDe(porId.get("o") as Indicador, porId, etiquetas)).toBe(
       'Porcentaje de casos que cumple al menos una de las condiciones (Horas de estudio: 15 o más; Competencias técnicas: de 60 a 80). Base: todos los casos, sin "No sabe".',
     );
+  });
+});
+
+describe("vista previa sin guardar (F2.2c)", () => {
+  it("la condición de base de un porcentaje se guarda con su modo y cita a un indicador por su id", () => {
+    const b = con(borradorNuevo("porcentaje", null, doc.indicadores), {
+      condiciones: [{ variable: "sexo", codigos: ["1"], min: "", max: "" }],
+      baseCondicion: { activa: true, modo: "alguna", condiciones: [
+        { variable: "comp_1", codigos: ["3", "4"], min: "", max: "" },
+        { variable: "ind_tec", codigos: [], min: "60", max: "" },
+      ] },
+    });
+    expect(faltaEnBorrador(b, preguntas)).toBeNull();
+    expect(indicadorAlDocumento(b, null, doc.indicadores, preguntas).base_condicion).toEqual({
+      modo: "alguna",
+      condiciones: [{ variable: "comp_1", codigos: ["3", "4"] }, { indicador: "tec", min: 60 }],
+    });
+    const sinBase = con(b, { baseCondicion: { ...b.baseCondicion, activa: false } });
+    expect(indicadorAlDocumento(sinBase, null, doc.indicadores, preguntas)).not.toHaveProperty("base_condicion");
+    const incompleta = con(b, { baseCondicion: { activa: true, modo: "todas", condiciones: [{ variable: "", codigos: [], min: "", max: "" }] } });
+    expect(faltaEnBorrador(incompleta, preguntas)).toBe("Falta la pregunta de una condición de la base.");
+  });
+
+  it("al releerla, la condición que cita un indicador vuelve a su columna", () => {
+    const d = normalizarDocumentoDeIndicadores({
+      revision: 1,
+      documento: { indicadores: [
+        ...crudo.documento.indicadores,
+        { id: "p", nombre: "P", tipo: "porcentaje", columna: "sexo", codigos: ["1"],
+          base_condicion: { modo: "todas", condiciones: [{ indicador: "tec", min: 60 }] } },
+      ] },
+    });
+    const p = d.indicadores.find((i) => i.id === "p") as Indicador;
+    expect(borradorDesdeIndicador(p, d.indicadores).baseCondicion).toEqual({
+      activa: true, modo: "todas", condiciones: [{ variable: "ind_tec", codigos: [], min: "60", max: "" }],
+    });
+  });
+
+  it("el neto escribe su \"No sabe\"; la clasificación conserva el que traía", () => {
+    const neto = con(borradorDesdeIndicador(ind("neta")), { especiales: "en_base" });
+    expect(indicadorAlDocumento(neto, ind("neta"), doc.indicadores, preguntas).especiales).toBe("en_base");
+    const conEspeciales = normalizarDocumentoDeIndicadores({
+      revision: 1,
+      documento: { indicadores: [{ id: "c", nombre: "C", tipo: "clasificacion", columna: "satisf", especiales: "en_base", niveles: [{ codigo: "1" }] }] },
+    }).indicadores[0];
+    const b = con(borradorDesdeIndicador(conEspeciales), { nombre: "C2" });
+    expect(indicadorAlDocumento(b, conEspeciales, [conEspeciales], preguntas).especiales).toBe("en_base");
+  });
+
+  it("sabe si hay cambios: uno nuevo siempre, uno abierto solo si difiere de como se abrió", () => {
+    const b = borradorDesdeIndicador(ind("tec"));
+    const foto = JSON.stringify(b);
+    expect(hayCambios(b, foto)).toBe(false);
+    expect(hayCambios(con(b, { nombre: "Otro" }), foto)).toBe(true);
+    expect(hayCambios(borradorNuevo("suma", null, doc.indicadores), null)).toBe(true);
+    expect(hayCambios(null, null)).toBe(false);
+  });
+
+  it("lee la distribución, fuera de la base y la marca de vista previa; nunca dibuja barras de lo que no llegó", () => {
+    const r = normalizarResumenDeIndicador({
+      vista_previa: true,
+      total: { estado: "ok", n: 40, valor: 50, excluidos: { fuera_de_base: 12 } },
+      distribucion: { estado: "ok", de: "fuente", n: 40, minimo: 0, maximo: 30, ponderado: false,
+        barras: [{ desde: 0, hasta: 15, n: 30, porcentaje: 75 }, { desde: 15, hasta: 30, n: 10, porcentaje: 25 }],
+        terciles: [8, 14], aviso: null },
+    });
+    expect(r.vistaPrevia).toBe(true);
+    expect(r.total.excluidos.fueraDeBase).toBe(12);
+    expect(r.distribucion).toMatchObject({ estado: "ok", de: "fuente", terciles: [8, 14] });
+    expect(normalizarDistribucion({ estado: "ok", barras: [] })).toEqual({ estado: "sin" });
+    expect(normalizarDistribucion({ estado: "no_aplica", motivo: "No tiene distribución." })).toEqual({ estado: "no_aplica", motivo: "No tiene distribución." });
+    expect(normalizarDistribucion(null)).toBeNull();
   });
 });

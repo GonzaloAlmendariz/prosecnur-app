@@ -14,12 +14,13 @@ import {
   minimoDeCobertura,
   partesDeCobertura,
   type Borrador,
+  type ModoDeCondiciones,
   type ReferenciaDelBorrador,
 } from "./borrador";
 import { esPorcentajeDirecto, nombreDeDimension } from "./borradorAlDocumento";
 import { formatoNumero } from "./modeloDeIndicadores";
-import { Campo } from "./piezasDelConstructor";
-import type { PreguntaDeLaBase } from "./preguntasDeLaBase";
+import { Campo, EditorDeCondiciones } from "./piezasDelConstructor";
+import type { FuenteNumerica, PreguntaDeLaBase } from "./preguntasDeLaBase";
 import { SegmentadoDeIndicadores } from "./SegmentadoDeIndicadores";
 
 const ROTULO_DE_RESUMEN: Readonly<Record<string, string>> = {
@@ -65,7 +66,82 @@ function CoberturaMinima({ borrador, editar }: { borrador: Borrador; editar: Edi
   );
 }
 
-export function ResumenDelGrupo({ borrador, editar, preguntas }: { borrador: Borrador; editar: Editar; preguntas: readonly PreguntaDeLaBase[] }) {
+const MODOS_DE_BASE: readonly { valor: ModoDeCondiciones; rotulo: string }[] = [
+  { valor: "todas", rotulo: "todas" },
+  { valor: "alguna", rotulo: "alguna" },
+  { valor: "ninguna", rotulo: "ninguna" },
+];
+
+function NoSabe({ borrador, editar }: { borrador: Borrador; editar: Editar }) {
+  return (
+    <Campo rotulo={'"No sabe"'}>
+      <SegmentadoDeIndicadores
+        etiqueta='"No sabe" en la base'
+        valor={borrador.especiales}
+        opciones={[{ valor: "fuera", rotulo: "Fuera de la base" }, { valor: "en_base", rotulo: "Dentro de la base" }]}
+        onCambio={(especiales) => editar((b) => ({ ...b, especiales }))}
+      />
+    </Campo>
+  );
+}
+
+/** "Entran al cálculo" de un porcentaje: todos los casos o solo quienes cumplen sus condiciones (captura 07). */
+function EntranAlCalculo({ borrador, editar, preguntas, fuentes }: { borrador: Borrador; editar: Editar; preguntas: readonly PreguntaDeLaBase[]; fuentes: readonly FuenteNumerica[] }) {
+  const bc = borrador.baseCondicion;
+  return (
+    <>
+      <Campo rotulo="Entran al cálculo">
+        <SegmentadoDeIndicadores
+          etiqueta="Entran al cálculo"
+          valor={bc.activa ? "condicion" : "todos"}
+          opciones={[{ valor: "todos", rotulo: "Todos los casos" }, { valor: "condicion", rotulo: "Solo quienes cumplen una condición" }]}
+          onCambio={(v) => editar((b) => ({
+            ...b,
+            baseCondicion: {
+              ...b.baseCondicion,
+              activa: v === "condicion",
+              condiciones: v === "condicion" && !b.baseCondicion.condiciones.length
+                ? [{ variable: "", codigos: [], min: "", max: "" }]
+                : b.baseCondicion.condiciones,
+            },
+          }))}
+        />
+      </Campo>
+      {bc.activa ? (
+        <div className="ind-campo" role="group" aria-label="Condición de la base">
+          <span className="ind-campo-rotulo" aria-hidden="true">Condición de la base</span>
+          {bc.condiciones.length > 1 ? (
+            <div className="ind-frase ind-frase--suave">
+              <span>Entra quien cumple</span>
+              <SegmentadoDeIndicadores
+                etiqueta="Cuántas condiciones de la base deben cumplirse"
+                valor={bc.modo}
+                opciones={MODOS_DE_BASE}
+                onCambio={(modo) => editar((b) => ({ ...b, baseCondicion: { ...b.baseCondicion, modo } }))}
+              />
+              <span>de estas condiciones</span>
+            </div>
+          ) : null}
+          <EditorDeCondiciones
+            condiciones={bc.condiciones}
+            preguntas={preguntas}
+            fuentes={fuentes}
+            minimo={1}
+            de=" de la base"
+            alCambiar={(cambio) => editar((b) => ({ ...b, baseCondicion: { ...b.baseCondicion, condiciones: cambio(b.baseCondicion.condiciones) } }))}
+          />
+        </div>
+      ) : null}
+    </>
+  );
+}
+
+export function ResumenDelGrupo({ borrador, editar, preguntas, fuentes }: {
+  borrador: Borrador;
+  editar: Editar;
+  preguntas: readonly PreguntaDeLaBase[];
+  fuentes: readonly FuenteNumerica[];
+}) {
   const resumenes = RESUMENES_DEL_TIPO[borrador.tipo];
   return (
     <>
@@ -73,20 +149,17 @@ export function ResumenDelGrupo({ borrador, editar, preguntas }: { borrador: Bor
         <>
           <p className="ind-fijo">Porcentaje de la base que cumple</p>
           {esPorcentajeDirecto(borrador, preguntas) ? (
-            <Campo rotulo={'"No sabe"'}>
-              <SegmentadoDeIndicadores
-                etiqueta='"No sabe" en la base'
-                valor={borrador.especiales}
-                opciones={[{ valor: "fuera", rotulo: "Fuera de la base" }, { valor: "en_base", rotulo: "Dentro de la base" }]}
-                onCambio={(especiales) => editar((b) => ({ ...b, especiales }))}
-              />
-            </Campo>
+            <NoSabe borrador={borrador} editar={editar} />
           ) : (
             <p className="ind-regla">Con varias condiciones, un caso con "No sabe" en la que decide queda sin dato.</p>
           )}
+          {!borrador.fijo ? <EntranAlCalculo borrador={borrador} editar={editar} preguntas={preguntas} fuentes={fuentes} /> : null}
         </>
       ) : borrador.tipo === "neto" ? (
-        <p className="ind-fijo">Porcentaje del grupo que suma menos porcentaje del grupo que resta, sobre los casos con respuesta.</p>
+        <>
+          <p className="ind-fijo">Porcentaje del grupo que suma menos porcentaje del grupo que resta, sobre los casos con respuesta.</p>
+          {!borrador.fijo ? <NoSabe borrador={borrador} editar={editar} /> : null}
+        </>
       ) : borrador.tipo === "clasificacion" ? (
         <p className="ind-fijo">Porcentaje de casos en cada nivel.</p>
       ) : borrador.tipo === "razon" ? (

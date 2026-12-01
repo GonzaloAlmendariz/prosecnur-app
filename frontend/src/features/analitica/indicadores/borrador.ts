@@ -35,6 +35,9 @@ export type ReferenciaDelBorrador =
 
 export type AtajoDelBorrador = "favorable" | "neta";
 
+/** "Entran al cálculo" de un porcentaje: todos los casos o solo los que cumplen sus condiciones. */
+export type BaseDelBorrador = { activa: boolean; modo: ModoDeCondiciones; condiciones: CondicionDelBorrador[] };
+
 export type Borrador = {
   id: string;
   /** Todavía no se guardó. */
@@ -53,6 +56,7 @@ export type Borrador = {
   atajo: AtajoDelBorrador | null;
   modo: ModoDeCondiciones;
   condiciones: CondicionDelBorrador[];
+  baseCondicion: BaseDelBorrador;
   especiales: "fuera" | "en_base";
   pregunta: string;
   positivos: string[];
@@ -157,6 +161,7 @@ function vacio(id: string, tipo: TipoIndicador, nombre: string, dimension: strin
     atajo: null,
     modo: "alguna",
     condiciones: tipo === "porcentaje" ? [{ variable: "", codigos: [], min: "", max: "" }] : [],
+    baseCondicion: { activa: false, modo: "todas", condiciones: [] },
     especiales: "fuera",
     pregunta: "",
     positivos: [],
@@ -218,8 +223,11 @@ function casoEditable(ind: Indicador): boolean {
   return regla !== undefined && ind.caso.regla === regla;
 }
 
-/** El borrador de un indicador del documento. */
-export function borradorDesdeIndicador(ind: Indicador): Borrador {
+/**
+ * El borrador de un indicador del documento. `inds` resuelve las condiciones de
+ * base que citan otro indicador a su columna, que es lo que muestran los selectores.
+ */
+export function borradorDesdeIndicador(ind: Indicador, inds: readonly Indicador[] = []): Borrador {
   const b = vacio(ind.id, ind.tipo, ind.nombre, ind.dimension);
   const caso = ind.caso;
   const l = ind.lectura;
@@ -249,6 +257,19 @@ export function borradorDesdeIndicador(ind: Indicador): Borrador {
   };
   switch (ind.tipo) {
     case "porcentaje":
+      if (ind.baseCondicion) {
+        const columnaDe = new Map(inds.map((i) => [i.id, i.columna]));
+        out.baseCondicion = {
+          activa: true,
+          modo: ind.baseCondicion.modo,
+          condiciones: ind.baseCondicion.condiciones.map((c, k) => ({
+            variable: ind.baseCondicionCitaIndicador[k] ? columnaDe.get(c.variable) ?? c.variable : c.variable,
+            codigos: c.codigos,
+            min: textoDe(c.min),
+            max: textoDe(c.max),
+          })),
+        };
+      }
       if (caso) {
         out.modo = caso.modo === "todas" || caso.modo === "ninguna" ? caso.modo : "alguna";
         out.condiciones = caso.condiciones.map((c) => ({ variable: c.variable, codigos: c.codigos, min: textoDe(c.min), max: textoDe(c.max) }));
@@ -330,20 +351,20 @@ export function numeroEscrito(texto: string): number | null {
 // Qué le falta para guardarse
 // ---------------------------------------------------------------------------
 
-function faltaEnCondiciones(conds: readonly CondicionDelBorrador[], preguntas: readonly PreguntaDeLaBase[]): string | null {
-  if (!conds.length) return "Falta al menos una condición.";
+function faltaEnCondiciones(conds: readonly CondicionDelBorrador[], preguntas: readonly PreguntaDeLaBase[], de = ""): string | null {
+  if (!conds.length) return `Falta al menos una condición${de}.`;
   for (const c of conds) {
-    if (!c.variable) return "Falta la pregunta de una condición.";
+    if (!c.variable) return `Falta la pregunta de una condición${de}.`;
     const p = preguntas.find((x) => x.variable === c.variable);
     const porRango = !p || p.clase === "numero";
     if (porRango) {
       const lo = numeroEscrito(c.min);
       const hi = numeroEscrito(c.max);
-      if ((c.min.trim() && lo === null) || (c.max.trim() && hi === null)) return "El rango de una condición lleva números.";
-      if (lo === null && hi === null) return "Falta el rango de una condición.";
-      if (lo !== null && hi !== null && lo > hi) return "En una condición, el inicio del rango pasa al final.";
+      if ((c.min.trim() && lo === null) || (c.max.trim() && hi === null)) return `El rango de una condición${de} lleva números.`;
+      if (lo === null && hi === null) return `Falta el rango de una condición${de}.`;
+      if (lo !== null && hi !== null && lo > hi) return `En una condición${de}, el inicio del rango pasa al final.`;
     } else if (!c.codigos.length) {
-      return "Falta marcar qué respuestas cumplen una condición.";
+      return `Falta marcar qué respuestas cumplen una condición${de}.`;
     }
   }
   return null;
@@ -376,7 +397,8 @@ export function faltaEnBorrador(b: Borrador, preguntas: readonly PreguntaDeLaBas
   if (!b.fijo) {
     switch (b.tipo) {
       case "porcentaje": {
-        const f = faltaEnCondiciones(b.condiciones, preguntas);
+        const f = faltaEnCondiciones(b.condiciones, preguntas)
+          ?? (b.baseCondicion.activa ? faltaEnCondiciones(b.baseCondicion.condiciones, preguntas, " de la base") : null);
         if (f) return f;
         break;
       }

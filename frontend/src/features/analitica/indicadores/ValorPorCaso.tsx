@@ -8,8 +8,11 @@ import type { Indicador } from "../../../api/indicadores";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoInput } from "../../../components/PulsoInput";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
+import { toast } from "../../../components/toasterStore";
 import { codigosFavorables, gruposDeRecomendacion, numeroEscrito, type ModoDeCondiciones } from "./borrador";
-import { definicionDe } from "./modeloDeIndicadores";
+import { DistribucionDelValor } from "./DistribucionDelValor";
+import { definicionDe, formatoNumero } from "./modeloDeIndicadores";
+import { useDistribucionDeFuente } from "./useVistaPrevia";
 import { dependientesDe, indicadoresConNumeroPorCaso } from "./preguntasDeLaBase";
 import {
   Campo,
@@ -42,8 +45,8 @@ function Porcentaje(props: PropsDeParte) {
         />
         <span>de estas condiciones</span>
       </div>
-      <EditorDeCondiciones {...props} minimo={1} editar={(cambio) => editar((b) => {
-        const siguiente = cambio(b);
+      <EditorDeCondiciones {...props} condiciones={borrador.condiciones} minimo={1} alCambiar={(cambio) => editar((b) => {
+        const siguiente = { ...b, condiciones: cambio(b.condiciones) };
         // Atajo "Favorable de una escala": al elegir la pregunta se marcan sus dos opciones más altas.
         if (b.atajo !== "favorable") return siguiente;
         const c = siguiente.condiciones[0];
@@ -127,7 +130,12 @@ function Suma(props: PropsDeParte) {
       </Campo>
       {borrador.sumaModo === "conteo" ? (
         <>
-          <EditorDeCondiciones {...props} minimo={1} />
+          <EditorDeCondiciones
+            {...props}
+            condiciones={borrador.condiciones}
+            minimo={1}
+            alCambiar={(cambio) => editar((b) => ({ ...b, condiciones: cambio(b.condiciones) }))}
+          />
           <p className="ind-regla">El conteo no se prorratea: cuenta las condiciones cumplidas entre las respondidas.</p>
         </>
       ) : (
@@ -196,8 +204,28 @@ function Razon({ borrador, editar, fuentes }: PropsDeParte) {
   );
 }
 
-function Clasificacion({ borrador, editar, fuentes }: PropsDeParte) {
+function Clasificacion({ base, borrador, editar, fuentes }: PropsDeParte) {
   const tramos = borrador.tramos;
+  const leida = useDistribucionDeFuente(base, borrador.fuente);
+  const d = leida?.fase === "lista" ? leida.distribucion : null;
+  const terciles = d?.estado === "ok" ? d.terciles : null;
+  const nombreFuente = fuentes.find((f) => f.columna === borrador.fuente)?.etiqueta ?? "la fuente";
+  const fijarTerciles = () => {
+    if (!terciles) {
+      if (d?.estado === "ok" && d.aviso) toast.aviso(d.aviso);
+      return;
+    }
+    const [t1, t2] = terciles;
+    editar((b) => ({
+      ...b,
+      tramos: [
+        { codigo: "1", etiqueta: "Tercil inferior", hasta: String(t1) },
+        { codigo: "2", etiqueta: "Tercil medio", hasta: String(t2) },
+        { codigo: "3", etiqueta: "Tercil superior", hasta: "" },
+      ],
+    }));
+    toast.info("Tramos fijados en los terciles de la distribución.");
+  };
   const cambiar = (k: number, campo: "etiqueta" | "hasta", valor: string) =>
     editar((b) => ({ ...b, tramos: b.tramos.map((t, i) => (i === k ? { ...t, [campo]: valor } : t)) }));
   const agregar = () => editar((b) => {
@@ -209,7 +237,8 @@ function Clasificacion({ borrador, editar, fuentes }: PropsDeParte) {
     return { ...b, tramos: [...b.tramos.slice(0, -1), nuevo, ...b.tramos.slice(-1)] };
   });
   return (
-    <>
+    <div className="ind-dos" data-qa-geometry-group="analitica/indicadores-clasificacion" data-qa-geometry-contract="intrinsic">
+    <div className="ind-columna" data-qa-geometry-group="analitica/indicadores-tramos-campos" data-qa-geometry-contract="intrinsic">
       <Campo rotulo="Parte de">
         <SelectorDeFuente ariaLabel="Pregunta o indicador del que parte" valor={borrador.fuente} fuentes={fuentes} onCambio={(fuente) => editar((b) => ({ ...b, fuente }))} />
       </Campo>
@@ -234,11 +263,28 @@ function Clasificacion({ borrador, editar, fuentes }: PropsDeParte) {
             </div>
           ))}
           <div className="ind-fila-acciones">
+            <PulsoButton
+              variant="secondary"
+              size="sm"
+              onClick={fijarTerciles}
+              disabled={d?.estado !== "ok"}
+              title={terciles ? `Cortes en ${terciles.map((t) => formatoNumero(t, Number.isInteger(t) ? 0 : 1)).join(" y ")}` : d?.estado === "ok" ? d.aviso : undefined}
+            >
+              Terciles
+            </PulsoButton>
             <PulsoButton variant="secondary" size="sm" onClick={agregar}>Agregar tramo</PulsoButton>
           </div>
         </div>
       </Campo>
-    </>
+    </div>
+    {borrador.fuente ? (
+      <DistribucionDelValor
+        titulo={`Distribución de ${nombreFuente}`}
+        leida={leida}
+        cortes={tramos.slice(0, -1).map((t) => numeroEscrito(t.hasta)).filter((n): n is number => n !== null)}
+      />
+    ) : <span />}
+    </div>
   );
 }
 

@@ -16,7 +16,7 @@ type Lectura =
   | { clave: string; fase: "error"; mensaje: string }
   | { clave: string; fase: "lista"; resumen: ResumenDeIndicador };
 
-export function DesagregacionDeIndicador({ base, ind, cortes, corte, onCorte, etiquetas, vuelta = 0 }: {
+export function DesagregacionDeIndicador({ base, ind, cortes, corte, onCorte, etiquetas, vuelta = 0, borrador }: {
   base: string;
   ind: Indicador;
   cortes: readonly CorteDisponible[];
@@ -24,8 +24,10 @@ export function DesagregacionDeIndicador({ base, ind, cortes, corte, onCorte, et
   corte: string | null;
   onCorte: (variable: string) => void;
   etiquetas: EtiquetasDeBase;
-  /** Cambia cuando el indicador se vuelve a guardar: la cifra por grupo se pide de nuevo. */
+  /** Cambia cuando el borrador cambia: la cifra por grupo se pide de nuevo. */
   vuelta?: number;
+  /** En el constructor, el borrador como objeto: la cifra por grupo es su vista previa, sin escribir. */
+  borrador?: Record<string, unknown>;
 }) {
   const id = useId();
   const clave = `${base}|${ind.id}|${corte ?? ""}|${vuelta}`;
@@ -35,14 +37,14 @@ export function DesagregacionDeIndicador({ base, ind, cortes, corte, onCorte, et
     if (!corte) return undefined;
     const control = new AbortController();
     setLectura({ clave, fase: "cargando" });
-    apiIndicadoresResumen({ base, indicador: ind.id, cruce: corte }, { signal: control.signal })
+    apiIndicadoresResumen({ base, indicador: borrador ?? ind.id, cruce: corte }, { signal: control.signal })
       .then((resumen) => setLectura({ clave, fase: "lista", resumen }))
       .catch((e: unknown) => {
         if (e instanceof DOMException && e.name === "AbortError") return;
         setLectura({ clave, fase: "error", mensaje: e instanceof Error ? e.message : String(e) });
       });
     return () => control.abort();
-  }, [base, ind.id, corte, clave]);
+  }, [base, ind.id, corte, clave, borrador]);
 
   const vigente = lectura?.clave === clave ? lectura : null;
   const opciones = etiquetas[corte ?? ""]?.opciones ?? {};
@@ -67,7 +69,7 @@ export function DesagregacionDeIndicador({ base, ind, cortes, corte, onCorte, et
       {!corte ? (
         <p className="ind-tenue">La base no tiene preguntas de opción única por las que abrir la cifra.</p>
       ) : !vigente || vigente.fase === "cargando" ? (
-        <div className="ind-barras" aria-busy="true">
+        <div className="ind-barras" aria-busy="true" data-qa-geometry-group="analitica/indicadores-desagregacion-carga" data-qa-geometry-contract="equal">
           <Skeleton forma="fila" />
           <Skeleton forma="fila" />
         </div>

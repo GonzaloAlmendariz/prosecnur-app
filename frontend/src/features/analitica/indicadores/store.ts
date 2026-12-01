@@ -11,10 +11,11 @@ import type { FiltroDeCatalogo, VistaDeIndicadores } from "./modeloDeIndicadores
 // desagregación. El indicador elegido no vive aquí: lo dice la dirección
 // (`?panel=ficha-indicador&foco=<id>`).
 //
-// El constructor (F2.2) guarda aquí el borrador del indicador abierto y en qué
-// va su guardado. El borrador es lo que el analista escribe; lo guardado es lo
-// que devolvió el PUT. Un conflicto de revisión relee el documento y deja el
-// borrador como estaba.
+// El constructor (F2.2) guarda aquí el borrador del indicador abierto, la foto
+// con que se abrió (para saber si hay cambios), su vista previa y en qué va su
+// guardado. Nada se escribe hasta "Listo" (Gonzalo, 2026-12-01: vista previa
+// sin guardar); la vista previa la calcula el motor sin escribir. Un conflicto
+// de revisión relee el documento y deja el borrador como estaba.
 
 export type LecturaDeIndicadores =
   | { fase: "cargando" }
@@ -27,14 +28,27 @@ export type CifraLeida =
   | { fase: "lista"; resumen: ResumenDeIndicador };
 
 export type EstadoDeGuardado =
-  | { fase: "guardado" }
-  | { fase: "pendiente" }
+  | { fase: "editando" }
   | { fase: "guardando" }
-  /** Le falta algo para poder guardarse; lo guardado antes sigue igual. */
+  /** Se pidió guardar y le falta algo; lo guardado antes sigue igual. */
   | { fase: "incompleto"; falta: string }
   | { fase: "error"; mensaje: string }
   /** Otra escritura subió la revisión: se releyó y el borrador espera a que se pida guardarlo. */
   | { fase: "conflicto" };
+
+/** La cifra del borrador que da el motor sin escribir (`POST /resumen` con el borrador). */
+export type VistaPrevia =
+  | { fase: "falta"; falta: string }
+  | { fase: "calculando"; anterior: ResumenDeIndicador | null }
+  | { fase: "lista"; resumen: ResumenDeIndicador; indicador: Record<string, unknown>; version: number; ms: number }
+  /** El motor rechazó el borrador (422 con su causa) o la petición falló. */
+  | { fase: "error"; mensaje: string; anterior: ResumenDeIndicador | null };
+
+/** ¿El borrador difiere de como se abrió? Uno nuevo siempre tiene algo que guardar. */
+export function hayCambios(borrador: Borrador | null, original: string | null): boolean {
+  if (!borrador) return false;
+  return borrador.nuevo || original === null || JSON.stringify(borrador) !== original;
+}
 
 type IndicadoresState = {
   /** La base cuya lectura está en el store. */
@@ -52,8 +66,11 @@ type IndicadoresState = {
   corte: Record<string, string>;
   /** El indicador abierto en el constructor. */
   borrador: Borrador | null;
+  /** El borrador tal como se abrió, en JSON; `null` si es nuevo. */
+  borradorOriginal: string | null;
   guardado: EstadoDeGuardado;
-  /** Cuenta los cambios del borrador: el guardado sabe si lo que envió sigue siendo lo último. */
+  vistaPrevia: VistaPrevia;
+  /** Cuenta los cambios del borrador: la vista previa sabe si lo que pidió sigue siendo lo último. */
   cambios: number;
   /** La dimensión en que la galería crea el indicador nuevo. */
   dimensionNueva: string | null;
@@ -73,11 +90,8 @@ type IndicadoresState = {
   /** Abre un borrador; uno nuevo queda pendiente de guardarse. */
   abrirBorrador: (borrador: Borrador | null) => void;
   editarBorrador: (cambio: (b: Borrador) => Borrador) => void;
-  /** El PUT guardó el borrador: deja de ser nuevo y, si el motor le armó su valor por caso, lo dice. */
-  borradorGuardado: (id: string, conCaso: boolean) => void;
   setGuardado: (guardado: EstadoDeGuardado) => void;
-  /** Vuelve a pedir el guardado del borrador (tras un conflicto o un error). */
-  reintentarGuardado: () => void;
+  setVistaPrevia: (vista: VistaPrevia) => void;
   setDimensionNueva: (id: string | null) => void;
   setBorrando: (id: string | null) => void;
 };
@@ -93,7 +107,9 @@ export const useIndicadoresStore = create<IndicadoresState>((set) => ({
   filtro: "todos",
   corte: {},
   borrador: null,
-  guardado: { fase: "guardado" },
+  borradorOriginal: null,
+  guardado: { fase: "editando" },
+  vistaPrevia: { fase: "calculando", anterior: null },
   cambios: 0,
   dimensionNueva: null,
   borrando: null,
@@ -111,8 +127,10 @@ export const useIndicadoresStore = create<IndicadoresState>((set) => ({
   setCorte: (base, variable) => set((s) => ({ corte: { ...s.corte, [base]: variable } })),
   abrirBorrador: (borrador) => set((s) => ({
     borrador,
-    guardado: borrador?.nuevo ? { fase: "pendiente" } : { fase: "guardado" },
-    cambios: borrador?.nuevo ? s.cambios + 1 : s.cambios,
+    borradorOriginal: borrador && !borrador.nuevo ? JSON.stringify(borrador) : null,
+    guardado: { fase: "editando" },
+    vistaPrevia: { fase: "calculando", anterior: null },
+    cambios: s.cambios + 1,
     borrando: null,
   })),
   editarBorrador: (cambio) => set((s) => (s.borrador
@@ -120,14 +138,11 @@ export const useIndicadoresStore = create<IndicadoresState>((set) => ({
         borrador: cambio(s.borrador),
         cambios: s.cambios + 1,
         // Un conflicto se resuelve a pedido: editar no lo borra.
-        guardado: s.guardado.fase === "conflicto" ? s.guardado : { fase: "pendiente" },
+        guardado: s.guardado.fase === "conflicto" ? s.guardado : { fase: "editando" },
       }
     : s)),
-  borradorGuardado: (id, conCaso) => set((s) => (s.borrador?.id === id
-    ? { borrador: { ...s.borrador, nuevo: false, conCaso: s.borrador.conCaso || conCaso } }
-    : s)),
   setGuardado: (guardado) => set({ guardado }),
-  reintentarGuardado: () => set((s) => ({ guardado: { fase: "pendiente" }, cambios: s.cambios + 1 })),
+  setVistaPrevia: (vistaPrevia) => set({ vistaPrevia }),
   setDimensionNueva: (dimensionNueva) => set({ dimensionNueva }),
   setBorrando: (borrando) => set({ borrando }),
 }));

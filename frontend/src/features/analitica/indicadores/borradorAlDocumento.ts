@@ -32,7 +32,7 @@ export const TRAMO_SIN_TECHO = 1e12;
 /** Campos de presentación y resumen: los reescribe todo guardado. */
 const CAMPOS_DE_PRESENTACION = ["nombre", "dimension", "resumen", "unidad", "decimales", "nombre_corto", "lectura", "cobertura"] as const;
 /** Campos de la definición: los reescribe el guardado de un valor por caso que arma el constructor. */
-const CAMPOS_DE_DEFINICION = ["columna", "codigos", "positivos", "negativos", "niveles", "razon", "numerador", "denominador", "especiales", "componentes"] as const;
+const CAMPOS_DE_DEFINICION = ["columna", "codigos", "positivos", "negativos", "niveles", "razon", "numerador", "denominador", "componentes", "base_condicion"] as const;
 
 /**
  * ¿El porcentaje se guarda sobre la pregunta, sin calculada propia? Solo con
@@ -134,6 +134,9 @@ export function indicadorAlDocumento(
   if (b.decimales !== null) out.decimales = b.decimales;
   if (b.nombreCorto.trim()) out.nombre_corto = b.nombreCorto.trim();
   if (conCobertura(b)) out.cobertura = b.cobertura;
+  // Cambiar la cobertura cambia la definición: el motor quita la cifra anterior al guardar y la vista
+  // previa no la muestra.
+  if (conCobertura(b) && original && original.cobertura !== b.cobertura) delete out.cifra_anterior;
   else if (original?.cobertura != null) out.cobertura = original.cobertura;
   const lectura = lecturaAlDocumento(b);
   if (lectura) out.lectura = lectura;
@@ -147,18 +150,36 @@ export function indicadorAlDocumento(
     if (b.conCaso && original) out.columna = original.columna;
     else delete out.columna;
   }
+  // `especiales` lo lee el motor en porcentajes, netos y clasificaciones (indicadores_resumen.R): se
+  // escribe donde el constructor lo muestra y, en lo demás, se conserva lo que traía.
   switch (b.tipo) {
     case "porcentaje":
       if (!caso) {
         out.columna = b.condiciones[0].variable;
         out.codigos = b.condiciones[0].codigos;
         out.especiales = b.especiales;
+      } else {
+        delete out.especiales;
+      }
+      if (b.baseCondicion.activa) {
+        const idDeColumna = new Map(inds.filter((i) => i.caso).map((i) => [i.columna, i.id]));
+        out.base_condicion = {
+          modo: b.baseCondicion.modo,
+          condiciones: b.baseCondicion.condiciones.map((c) => {
+            const d = condicionAlDocumento(c);
+            const id = idDeColumna.get(c.variable);
+            if (!id || id === b.id) return d;
+            const { variable: _v, ...resto } = d;
+            return { indicador: id, ...resto };
+          }),
+        };
       }
       break;
     case "neto":
       out.columna = b.pregunta;
       out.positivos = b.positivos;
       out.negativos = b.negativos;
+      out.especiales = b.especiales;
       break;
     case "promedio":
       out.columna = b.fuente;

@@ -48,7 +48,7 @@ function Dato({ rotulo, children }: { rotulo: string; children: ReactNode }) {
 function casosDeLaBase(celda: CeldaDeIndicador): number | null {
   if (celda.n === null) return null;
   const e = celda.excluidos;
-  return celda.n + e.sinDato + e.cobertura + e.denominadorCero + e.pesoCero;
+  return celda.n + e.sinDato + e.cobertura + e.denominadorCero + e.pesoCero + e.fueraDeBase;
 }
 
 export function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: ResumenDeIndicador }) {
@@ -73,6 +73,9 @@ export function DatosDeLaBase({ ind, resumen }: { ind: Indicador; resumen: Resum
         {t.n === null ? "Menos de 5" : total !== null ? `${formatoNumero(t.n, 0)} de ${formatoNumero(total, 0)}` : formatoNumero(t.n, 0)}
       </Dato>
       <Dato rotulo="Sin dato">{conteo(t.excluidos.sinDato, "caso", "casos")}</Dato>
+      {t.excluidos.fueraDeBase > 0 ? (
+        <Dato rotulo="Fuera de la base">{conteo(t.excluidos.fueraDeBase, "caso", "casos")}</Dato>
+      ) : null}
       {conCobertura ? (
         <Dato rotulo="Cobertura mínima">
           {conMayuscula(coberturaEnBreve(ind.cobertura, partes, ind.tipo === "compuesto" ? "componentes" : "preguntas"))}

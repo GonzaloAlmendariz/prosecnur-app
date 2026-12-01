@@ -15,6 +15,7 @@ import { esCodigoEspecial, type FuenteNumerica, type PreguntaDeLaBase } from "./
 
 /** Lo que recibe cada parte del constructor. */
 export type PropsDeParte = {
+  base: string;
   borrador: Borrador;
   editar: (cambio: (b: Borrador) => Borrador) => void;
   /** Preguntas de la base, sin las columnas de los indicadores. */
@@ -116,9 +117,10 @@ export function ChipsDeOpciones({ pregunta, elegidos, onAlternar, rotulo }: {
   );
 }
 
-function FilaDeCondicion({ condicion, indice, preguntas, fuentes, onCambio, onQuitar }: {
+function FilaDeCondicion({ condicion, indice, de, preguntas, fuentes, onCambio, onQuitar }: {
   condicion: CondicionDelBorrador;
   indice: number;
+  de: string;
   preguntas: readonly PreguntaDeLaBase[];
   fuentes: readonly FuenteNumerica[];
   onCambio: (c: CondicionDelBorrador) => void;
@@ -130,7 +132,7 @@ function FilaDeCondicion({ condicion, indice, preguntas, fuentes, onCambio, onQu
   return (
     <div className="ind-condicion" data-qa-geometry-member>
       <SelectorDePregunta
-        ariaLabel={`Pregunta de la condición ${indice + 1}`}
+        ariaLabel={`Pregunta de la condición ${indice + 1}${de}`}
         valor={condicion.variable}
         preguntas={preguntas}
         extra={indicadores}
@@ -141,7 +143,7 @@ function FilaDeCondicion({ condicion, indice, preguntas, fuentes, onCambio, onQu
       ) : conOpciones && p ? (
         <ChipsDeOpciones
           pregunta={p}
-          rotulo={`Respuestas que cumplen la condición ${indice + 1}`}
+          rotulo={`Respuestas que cumplen la condición ${indice + 1}${de}`}
           elegidos={condicion.codigos}
           onAlternar={(codigo, si) => onCambio({
             ...condicion,
@@ -151,45 +153,43 @@ function FilaDeCondicion({ condicion, indice, preguntas, fuentes, onCambio, onQu
       ) : (
         <span className="ind-rango">
           desde
-          <PulsoInput size="sm" inputMode="decimal" aria-label={`Desde, condición ${indice + 1}`} value={condicion.min} onChange={(e) => onCambio({ ...condicion, min: e.target.value })} />
+          <PulsoInput size="sm" inputMode="decimal" aria-label={`Desde, condición ${indice + 1}${de}`} value={condicion.min} onChange={(e) => onCambio({ ...condicion, min: e.target.value })} />
           hasta
-          <PulsoInput size="sm" inputMode="decimal" aria-label={`Hasta, condición ${indice + 1}`} value={condicion.max} onChange={(e) => onCambio({ ...condicion, max: e.target.value })} />
+          <PulsoInput size="sm" inputMode="decimal" aria-label={`Hasta, condición ${indice + 1}${de}`} value={condicion.max} onChange={(e) => onCambio({ ...condicion, max: e.target.value })} />
         </span>
       )}
       {onQuitar ? (
-        <PulsoButton variant="secondary" size="sm" onClick={onQuitar} aria-label={`Quitar la condición ${indice + 1}`}>Quitar</PulsoButton>
+        <PulsoButton variant="secondary" size="sm" onClick={onQuitar} aria-label={`Quitar la condición ${indice + 1}${de}`}>Quitar</PulsoButton>
       ) : <span />}
     </div>
   );
 }
 
-/** La lista de condiciones de un porcentaje o de un conteo, con "Agregar condición". */
-export function EditorDeCondiciones({ borrador, editar, preguntas, fuentes, minimo }: Pick<PropsDeParte, "borrador" | "editar" | "preguntas" | "fuentes"> & {
-  /** Cuántas condiciones deben quedar como mínimo (una en un porcentaje). */
+/** Una lista de condiciones (las de un porcentaje o un conteo, o las de la base de un porcentaje), con "Agregar condición". */
+export function EditorDeCondiciones({ condiciones, alCambiar, preguntas, fuentes, minimo, de = "" }: Pick<PropsDeParte, "preguntas" | "fuentes"> & {
+  condiciones: readonly CondicionDelBorrador[];
+  alCambiar: (cambio: (c: CondicionDelBorrador[]) => CondicionDelBorrador[]) => void;
+  /** Cuántas condiciones deben quedar como mínimo. */
   minimo: number;
+  /** Completa los nombres accesibles: " de la base". */
+  de?: string;
 }) {
-  const conds = borrador.condiciones;
-  const cambiar = (k: number, c: CondicionDelBorrador) =>
-    editar((b) => ({ ...b, condiciones: b.condiciones.map((x, i) => (i === k ? c : x)) }));
   return (
-    <div className="ind-condiciones" data-qa-geometry-group="analitica/indicadores-condiciones" data-qa-geometry-contract="intrinsic">
-      {conds.map((c, k) => (
+    <div className="ind-condiciones" data-qa-geometry-group={`analitica/indicadores-condiciones${de ? "-base" : ""}`} data-qa-geometry-contract="intrinsic">
+      {condiciones.map((c, k) => (
         <FilaDeCondicion
           key={k}
           condicion={c}
           indice={k}
+          de={de}
           preguntas={preguntas}
           fuentes={fuentes}
-          onCambio={(x) => cambiar(k, x)}
-          onQuitar={conds.length > minimo ? () => editar((b) => ({ ...b, condiciones: b.condiciones.filter((_, i) => i !== k) })) : null}
+          onCambio={(x) => alCambiar((cs) => cs.map((y, i) => (i === k ? x : y)))}
+          onQuitar={condiciones.length > minimo ? () => alCambiar((cs) => cs.filter((_, i) => i !== k)) : null}
         />
       ))}
       <div className="ind-fila-acciones">
-        <PulsoButton
-          variant="secondary"
-          size="sm"
-          onClick={() => editar((b) => ({ ...b, condiciones: [...b.condiciones, { variable: "", codigos: [], min: "", max: "" }] }))}
-        >
+        <PulsoButton variant="secondary" size="sm" onClick={() => alCambiar((cs) => [...cs, { variable: "", codigos: [], min: "", max: "" }])}>
           Agregar condición
         </PulsoButton>
       </div>

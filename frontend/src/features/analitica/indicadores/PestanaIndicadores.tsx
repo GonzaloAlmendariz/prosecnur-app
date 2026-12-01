@@ -59,9 +59,11 @@ import {
   usosQueCuentan,
   type VistaDeIndicadores,
 } from "./modeloDeIndicadores";
-import { useIndicadoresStore, type CifraLeida } from "./store";
+import { hayCambios, useIndicadoresStore, type CifraLeida } from "./store";
 import { dependientesDe } from "./preguntasDeLaBase";
-import { escribirDesdeElCatalogo, useGuardadoDelBorrador } from "./useEscrituraDeIndicadores";
+import { ConfirmarDescarte } from "./ConfirmarDescarte";
+import { escribirDesdeElCatalogo, guardarBorrador } from "./useEscrituraDeIndicadores";
+import { useVistaPrevia } from "./useVistaPrevia";
 import { useEtiquetasDeLaBase } from "./useEtiquetasDeLaBase";
 import { refrescarCifras, useIndicadoresDeLaBase } from "./useIndicadoresDeLaBase";
 import "./indicadores.css";
@@ -91,7 +93,7 @@ export function PestanaIndicadores() {
   const base = typeof state?.active_base === "string" && state.active_base.trim() ? state.active_base : null;
   const { releer } = useIndicadoresDeLaBase(base);
   const { etiquetas, cortes, preguntas } = useEtiquetasDeLaBase(base);
-  const { guardarYa } = useGuardadoDelBorrador(base, preguntas);
+  useVistaPrevia(base, preguntas);
   const crucesDelEstudio = useAnaliticaStore((s) => s.config.cruces.cruces_vars);
 
   const lectura = useIndicadoresStore((s) => s.lectura);
@@ -110,7 +112,10 @@ export function PestanaIndicadores() {
   const borrador = useIndicadoresStore((s) => s.borrador);
   const guardado = useIndicadoresStore((s) => s.guardado);
   const abrirBorrador = useIndicadoresStore((s) => s.abrirBorrador);
-  const reintentarGuardado = useIndicadoresStore((s) => s.reintentarGuardado);
+  const vistaPrevia = useIndicadoresStore((s) => s.vistaPrevia);
+  const borradorOriginal = useIndicadoresStore((s) => s.borradorOriginal);
+  const conCambios = hayCambios(borrador, borradorOriginal);
+  const [confirmando, setConfirmando] = useState(false);
   const dimensionNueva = useIndicadoresStore((s) => s.dimensionNueva);
   const setDimensionNueva = useIndicadoresStore((s) => s.setDimensionNueva);
   const borrando = useIndicadoresStore((s) => s.borrando);
@@ -181,39 +186,75 @@ export function PestanaIndicadores() {
     abrirBorrador(b);
     irAlConstructor(b.id);
   };
+  // Duplicar abre la copia en el constructor; no se escribe nada hasta "Listo".
   const duplicar = (ind: Indicador) => {
     const b = borradorDuplicado(ind, inds);
     abrirBorrador(b);
     irAlConstructor(b.id);
-    toast.info("Indicador duplicado.");
   };
 
-  // El constructor abre el borrador del indicador que dice la dirección.
+  // El constructor abre el borrador del indicador que dice la dirección. Si había otro con cambios, se dice
+  // que se descartan: nunca en silencio.
   const enConstructor = constructor.abierto && foco !== null;
   useEffect(() => {
     if (!enConstructor || !doc || !foco) return;
-    if (useIndicadoresStore.getState().borrador?.id === foco) return;
+    const st = useIndicadoresStore.getState();
+    if (st.borrador?.id === foco) return;
     const ind = doc.indicadores.find((i) => i.id === foco);
-    if (ind) abrirBorrador(borradorDesdeIndicador(ind));
+    if (!ind) return;
+    if (st.borrador && hayCambios(st.borrador, st.borradorOriginal)) {
+      toast.aviso(`Se descartaron los cambios sin guardar de "${st.borrador.nombre}".`);
+    }
+    abrirBorrador(borradorDesdeIndicador(ind, doc.indicadores));
   }, [enConstructor, foco, doc, abrirBorrador]);
 
-  const volverDelConstructor = async () => {
-    const b = useIndicadoresStore.getState().borrador;
-    const guardo = await guardarYa();
+  // Cerrar la ventana con cambios sin guardar pide confirmación al navegador.
+  useEffect(() => {
+    if (!conCambios) return undefined;
+    const avisar = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+    };
+    window.addEventListener("beforeunload", avisar);
+    return () => window.removeEventListener("beforeunload", avisar);
+  }, [conCambios]);
+
+  /** Sale del constructor: a la ficha del indicador si existe en el documento; si no, al catálogo. */
+  const salirDelConstructor = (id: string | null) => {
     const st = useIndicadoresStore.getState();
-    if (b && !guardo) {
-      const falta = st.guardado.fase === "incompleto" ? st.guardado.falta : null;
-      if (!b.nuevo && falta) toast.aviso(`El indicador quedó como estaba. ${falta}`);
-      else if (!b.nuevo && st.guardado.fase !== "guardado") toast.aviso("El borrador no se guardó.");
-    }
-    const guardadoDeVerdad = b && !st.borrador?.nuevo && st.lectura.fase === "lista" && st.lectura.doc.indicadores.some((i) => i.id === b.id);
+    const existe = id !== null && st.lectura.fase === "lista" && st.lectura.doc.indicadores.some((i) => i.id === id);
     abrirBorrador(null);
+    setConfirmando(false);
     const sinConstructor = searchSinPanel(location.search, PANEL_CONSTRUCTOR_INDICADOR);
     navigate({
       pathname: location.pathname,
-      search: guardadoDeVerdad && b ? searchConPanel(conNivel(sinConstructor, "foco", b.id), PANEL_FICHA_INDICADOR) : conNivel(sinConstructor, "foco", null),
+      search: existe && id ? searchConPanel(conNivel(sinConstructor, "foco", id), PANEL_FICHA_INDICADOR) : conNivel(sinConstructor, "foco", null),
     }, { replace: true });
-    if (base && st.lectura.fase === "lista") void refrescarCifras(base, st.lectura.doc.indicadores.map((i) => i.id));
+  };
+
+  const cancelar = () => {
+    const st = useIndicadoresStore.getState();
+    if (hayCambios(st.borrador, st.borradorOriginal)) {
+      setConfirmando(true);
+      return;
+    }
+    salirDelConstructor(st.borrador?.nuevo ? null : st.borrador?.id ?? null);
+  };
+
+  const listo = async () => {
+    if (!base) return;
+    const st = useIndicadoresStore.getState();
+    const b = st.borrador;
+    if (!b) return;
+    if (!hayCambios(b, st.borradorOriginal)) {
+      salirDelConstructor(b.id);
+      return;
+    }
+    const guardado = await guardarBorrador(base, preguntas);
+    if (!guardado) return;
+    salirDelConstructor(b.id);
+    toast.info(b.nuevo ? "Indicador creado." : "Cambios guardados.");
+    // Un índice cambia si cambia un componente: se vuelven a pedir todas las cifras.
+    void refrescarCifras(base, guardado.indicadores.map((i) => i.id));
   };
 
   const borrar = async (id: string) => {
@@ -325,6 +366,20 @@ export function PestanaIndicadores() {
     );
   }
 
+  // Un borrador con cambios que quedó abierto al salir de la pestaña se ofrece aquí: nada se pierde en silencio.
+  const pendiente = !enConstructor && borrador && conCambios ? (
+    <Alert
+      kind="warn"
+      acciones={(
+        <>
+          <PulsoButton variant="secondary" size="sm" onClick={() => irAlConstructor(borrador.id)}>Volver al indicador</PulsoButton>
+          <PulsoButton variant="secondary" size="sm" onClick={() => abrirBorrador(null)}>Descartar</PulsoButton>
+        </>
+      )}
+    >
+      Cambios sin guardar en "{borrador.nombre.trim() || "el indicador nuevo"}".
+    </Alert>
+  ) : null;
   const migracion = doc?.migracion;
   const avisosDeMigracion = migracion && (migracion.error || migracion.avisos.length) ? (
     <Alert kind={migracion.error ? "error" : "warn"}>
@@ -338,12 +393,15 @@ export function PestanaIndicadores() {
     const guardadoInd = porId.get(borrador.id) ?? null;
     const corteDelConstructor = cortesElegidos[base] && cortes.some((c) => c.variable === cortesElegidos[base])
       ? cortesElegidos[base]
-      : guardadoInd ? corteInicial(cortes, crucesDelEstudio.map((c) => c.name), columnasDelIndicador(guardadoInd)) : null;
+      : corteInicial(cortes, crucesDelEstudio.map((c) => c.name), guardadoInd ? columnasDelIndicador(guardadoInd) : []);
     return (
+      <>
       <ConstructorDeIndicador
         base={base}
         borrador={borrador}
         guardado={guardado}
+        vista={vistaPrevia}
+        conCambios={conCambios}
         doc={inds}
         dims={dims}
         preguntas={preguntas}
@@ -351,18 +409,21 @@ export function PestanaIndicadores() {
         cortes={cortes}
         corte={corteDelConstructor}
         onCorte={(v) => setCorte(base, v)}
-        leida={cifras[borrador.id]}
-        revision={doc.revision}
-        onVolver={() => void volverDelConstructor()}
+        onCancelar={cancelar}
+        onListo={() => void listo()}
         onDuplicar={() => {
-          void guardarYa().then(() => {
-            const actual = useIndicadoresStore.getState().lectura;
-            const ind = actual.fase === "lista" ? actual.doc.indicadores.find((i) => i.id === borrador.id) : null;
-            if (ind) duplicar(ind);
-          });
+          const ind = porId.get(borrador.id);
+          if (ind) duplicar(ind);
         }}
-        onGuardarBorrador={reintentarGuardado}
       />
+      <ConfirmarDescarte
+        abierto={confirmando}
+        nuevo={borrador.nuevo}
+        nombre={borrador.nombre.trim()}
+        onSeguir={() => setConfirmando(false)}
+        onDescartar={() => salirDelConstructor(borrador.nuevo ? null : borrador.id)}
+      />
+      </>
     );
   }
 
@@ -396,7 +457,7 @@ export function PestanaIndicadores() {
 
   return (
     <div ref={mesa} className="ind-superficie" data-audit-ready={cifrasPendientes ? false : "analitica-indicadores"}>
-      <MesaDePestana grupo="analitica/indicadores" columnas={2} cabecera={cabecera} avisos={avisosDeMigracion}>
+      <MesaDePestana grupo="analitica/indicadores" columnas={2} cabecera={cabecera} avisos={pendiente || avisosDeMigracion ? <>{pendiente}{avisosDeMigracion}</> : undefined}>
         <CatalogoDeIndicadores
           grupos={visibles}
           total={inds.length}
