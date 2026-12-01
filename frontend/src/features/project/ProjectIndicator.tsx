@@ -8,6 +8,9 @@
 //
 // Click abre una hoja neutral de proyecto: guardar, guardar como, copiar ruta
 // o volver al selector inicial.
+//
+// Con varios proyectos abiertos (Electron con `prosecnurApi.projects`, ADR 0153)
+// el indicador es el chip de proyectos: ProyectosAbiertosMenu.
 
 import { useState } from "react";
 import {
@@ -22,6 +25,8 @@ import { motivoGuardadoBloqueado, nombreVisibleDelProyecto } from "../../api/cli
 import { projectRelTime } from "./ProjectLifecycleDialog";
 import { normalizarMotivosSinGuardar, textoChipSinGuardar } from "./modeloMotivosSinGuardar";
 import type { UseProjectReturn } from "./useProject";
+import { ProyectosAbiertosMenu } from "./ProyectosAbiertosMenu";
+import { apiDeProyectos } from "../../app/lobby/useProyectosAbiertos";
 
 type Props = {
   project: UseProjectReturn;
@@ -31,11 +36,16 @@ type Props = {
 
 export default function ProjectIndicator({ project, onOpenProjectViewer, onRequestSelector }: Props) {
   const [viewerOpen, setViewerOpen] = useState(false);
+  const [proyectosApi] = useState(() => apiDeProyectos());
   const { status } = project;
   const refsPerdidas = project.refsPerdidas ?? [];
   const bloqueo = motivoGuardadoBloqueado(status);
   const projectPath = status.path ?? "";
   const textoSinGuardar = status.dirty ? textoChipSinGuardar(normalizarMotivosSinGuardar(status.dirty_reasons)) : undefined;
+
+  if (proyectosApi && status.has_project) {
+    return <ProyectosAbiertosMenu api={proyectosApi} project={project} onOpenProjectViewer={onOpenProjectViewer} />;
+  }
 
   if (!status.has_project) {
     return (

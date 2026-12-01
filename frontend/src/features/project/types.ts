@@ -53,6 +53,58 @@ export type HfSavedDestination = {
   last_used_at: string | null;
 };
 
+// Varios proyectos abiertos a la vez (ADR 0153). Contrato congelado del IPC
+// `window.prosecnurApi.projects`; lo implementa desktop/project-hosts.cjs.
+export type EstadoProyectoAbierto = "abriendo" | "espera" | "preparando" | "listo" | "error";
+
+export type ProyectoAbierto = {
+  /** Estable mientras el proyecto esté abierto. */
+  id: string;
+  /** Ruta absoluta del .pulso. */
+  path: string;
+  /** project_name del manifest o, si falta, el nombre del archivo. */
+  nombre: string;
+  estado: EstadoProyectoAbierto;
+  /** Puerto de su backend. */
+  port: number;
+  /** Sesión del proyecto en su backend. */
+  sid: string | null;
+  /** Es el backend que arrancó con la app. */
+  alojaLobby: boolean;
+  /** Epoch ms. */
+  abiertoEn: number;
+  warmup: {
+    jobId: string | null;
+    inicioMs: number | null;
+    /** Progreso crudo de GET /api/jobs/<id>; lo interpreta el renderer. */
+    progress: unknown | null;
+    /** Resultado crudo cuando termina. */
+    result: unknown | null;
+    /** Apertura anterior tal como la devuelve POST /api/project/warmup; se lee con normalizarEstimacionWarmup. */
+    estimacion: unknown | null;
+  };
+  error: string | null;
+  /** Regla 8 del ADR: la app entra sola al terminar de prepararse. */
+  autoEntrar: boolean;
+};
+
+export type ResultadoAperturaProyecto =
+  | { ok: true; id: string }
+  | { ok: false; code: "E_TOPE" | "E_CANCELADO" | "E_APERTURA"; message: string };
+
+export type ProyectosAbiertosApi = {
+  list: () => Promise<ProyectoAbierto[]>;
+  onChange: (cb: (lista: ProyectoAbierto[]) => void) => () => void;
+  open: (path?: string) => Promise<ResultadoAperturaProyecto>;
+  create: () => Promise<ResultadoAperturaProyecto>;
+  enter: (id: string) => Promise<void>;
+  close: (id: string) => Promise<{ ok: boolean; cancelado?: boolean }>;
+  /** El proyecto que aloja esta ventana, o null si está en el lobby. */
+  current: () => Promise<ProyectoAbierto | null>;
+  showLobby: () => Promise<void>;
+  tope: number;
+};
+
 // API de window.prosecnurApi (expuesta vía desktop/preload.cjs). Si la app
 // corre en navegador puro (sin Electron), `window.prosecnurApi` es
 // `undefined` y la UI debe ofrecer fallbacks (input de texto para path).
@@ -175,6 +227,9 @@ export type ProsecnurApi = {
   onDescargaTerminada?: (
     callback: (descarga: { estado: string; nombre: string; ruta: string }) => void,
   ) => () => void;
+  // Varios proyectos abiertos (ADR 0153). Opcional: un shell anterior no lo expone y el
+  // BootGate conserva el flujo de un solo proyecto.
+  projects?: ProyectosAbiertosApi;
 };
 
 declare global {

@@ -1,0 +1,766 @@
+/* =============================================================================
+   Lobby de proyectos (ADR 0153, prototipo aprobado el 2026-12-01, versión 2)
+   =============================================================================
+   Geometría del prototipo a 1440×900: el recorrido a la izquierda (margen 64, barra de módulos arriba a 64, identidad
+   a 136, lienzo a 312) y el selector a la derecha, de 600 px a todo el alto y por encima del lienzo, que se mete
+   debajo. Bajo 1440 el selector se angosta con la ventana y la escena se achica con el alto. Un solo dueño de
+   scroll: el cuerpo del selector.
+
+   Vive en el chunk de arranque: sólo tokens que boot.css replica. */
+
+.boot-shell.is-lobby {
+  padding: 0;
+  display: block;
+}
+
+.lobby {
+  --lobby-selector: clamp(440px, 41.7vw, 600px);
+  --lobby-pad: clamp(32px, 3.4vw, 48px);
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  isolation: isolate;
+  background: var(--pulso-bg);
+  color: var(--pulso-text);
+  line-height: 1.45;
+}
+
+/* --- Escaparate (izquierda): el recorrido de los siete módulos ------------- */
+.lobby-escaparate {
+  --rc-margen: 120px;
+  --rc-x: 64px;
+  --rc-top: clamp(104px, 15vh, 136px);
+  --rc-escena-ancho: clamp(400px, (100vh - var(--rc-top) - 176px - 128px) * 1.6, 640px);
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  right: calc(var(--lobby-selector) - 20px);
+}
+
+.lobby-escaparate .rc-ambiente {
+  background:
+    radial-gradient(ellipse 70% 72% at 40% 70%, color-mix(in srgb, var(--rc-tono) 12%, transparent), transparent 72%),
+    radial-gradient(ellipse 40% 36% at 20% 10%, color-mix(in srgb, var(--rc-tono) 6%, transparent), transparent 70%);
+}
+
+.lobby-escaparate .rc-lienzo {
+  right: auto;
+  width: 860px;
+  height: 700px;
+  bottom: auto;
+}
+
+.lobby-segmentos {
+  position: absolute;
+  left: var(--rc-x);
+  top: clamp(40px, 7vh, 64px);
+  width: 368px;
+}
+
+/* --- Selector (derecha) ----------------------------------------------------- */
+.lobby-selector {
+  position: absolute;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  width: var(--lobby-selector);
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  background: var(--pulso-surface);
+  box-shadow: -1px 0 0 var(--pulso-border), -24px 0 60px rgba(0, 36, 87, 0.08);
+}
+
+.lobby-sel-cab {
+  flex: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 88px;
+  padding: 0 var(--lobby-pad);
+}
+
+.lobby-marca {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lobby-marca .pulso-isotipo-carga {
+  --isotipo-carga-lado: 32px;
+  filter: none;
+}
+
+.lobby-marca b {
+  font-size: 15px;
+  font-weight: 800;
+  color: var(--pulso-primary);
+}
+
+.lobby-marca small {
+  font-size: 12px;
+  color: var(--pulso-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.lobby-boton-texto {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--pulso-text-soft);
+  cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.lobby-boton-texto:hover { background: var(--pulso-bg); }
+
+.lobby-boton-texto.is-suave {
+  padding: 4px 8px;
+  margin-right: -8px;
+  color: var(--pulso-text-faint);
+}
+
+.lobby-sel-cuerpo {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 24px var(--lobby-pad) 40px;
+  display: grid;
+  align-content: start;
+  gap: 32px;
+  scrollbar-width: thin;
+  scrollbar-gutter: stable;
+}
+
+.lobby-sel-titulo {
+  display: grid;
+  gap: 20px;
+}
+
+.lobby-sel-titulo h1 {
+  margin: 0;
+  font-size: 32px;
+  line-height: 40px;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  color: var(--pulso-text);
+}
+
+.lobby-acciones {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+
+.lobby-accion {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 56px;
+  min-width: 0;
+  padding: 0 16px;
+  border-radius: 14px;
+  border: 1px solid var(--pulso-border);
+  background: var(--pulso-surface);
+  color: var(--pulso-text);
+  font-size: 15px;
+  font-weight: 700;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition:
+    transform var(--motion-dur-press, 120ms) var(--motion-ease-out),
+    box-shadow var(--motion-dur-fast) var(--motion-ease-out),
+    background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.lobby-accion:active:not(:disabled) { transform: scale(var(--mov-press-tarjeta, 0.985)); }
+
+.lobby-accion.is-primaria {
+  background: var(--pulso-primary);
+  border-color: var(--pulso-primary);
+  color: var(--pulso-surface);
+  box-shadow: 0 8px 20px rgba(0, 36, 87, 0.22);
+}
+
+.lobby-accion:not(.is-primaria):hover:not(:disabled) {
+  background: var(--pulso-surface-2);
+  box-shadow: 0 0 0 1px var(--pulso-border-strong);
+}
+
+.lobby-accion kbd {
+  margin-left: auto;
+  font-family: inherit;
+  font-size: 12px;
+  font-weight: 600;
+  opacity: 0.6;
+}
+
+.lobby-accion:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+  box-shadow: none;
+}
+
+.lobby-aviso-tope {
+  margin: -8px 0 0;
+  font-size: 13px;
+  color: var(--pulso-text-soft);
+}
+
+.lobby-error {
+  margin: -8px 0 0;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid var(--pulso-danger-border);
+  background: var(--pulso-danger-bg);
+  color: var(--pulso-danger-fg);
+  font-size: 13px;
+}
+
+.lobby-bloque {
+  display: grid;
+  gap: 12px;
+}
+
+.lobby-bloque-cab {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  height: 28px;
+}
+
+.lobby-bloque-cab h2 {
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--pulso-text-soft);
+}
+
+.lobby-bloque-cab h2 span {
+  font-weight: 600;
+  letter-spacing: 0;
+  color: var(--pulso-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- Tarjeta de proyecto abierto -------------------------------------------- */
+.lobby-abiertos {
+  display: grid;
+  gap: 10px;
+}
+
+.lobby-tarjeta {
+  border-radius: 16px;
+  border: 1px solid var(--pulso-border);
+  background: var(--pulso-surface);
+  transition: box-shadow var(--motion-dur-base) var(--motion-ease-out), border-color var(--motion-dur-base) var(--motion-ease-out);
+  animation: lobby-tarjeta-entra calc(var(--motion-dur-slow) * 1.4) var(--motion-ease-productive) both;
+}
+
+@keyframes lobby-tarjeta-entra {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+.lobby-tarjeta.is-foco {
+  border-color: var(--pulso-primary-border);
+  box-shadow: 0 18px 44px rgba(0, 36, 87, 0.12);
+}
+
+.lobby-t-fila {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 16px;
+}
+
+.lobby-t-iso {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+
+.lobby-t-iso .pulso-isotipo-carga {
+  --isotipo-carga-lado: 40px;
+  filter: none;
+}
+
+.lobby-t-iso.is-espera,
+.lobby-t-iso.is-error {
+  border-radius: 11px;
+  box-shadow: inset 0 0 0 1.5px var(--pulso-border-strong);
+  color: var(--pulso-text-faint);
+}
+
+.lobby-t-iso.is-error {
+  box-shadow: inset 0 0 0 1.5px var(--pulso-danger-border);
+  color: var(--pulso-danger-fg);
+}
+
+.lobby-t-txt {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.lobby-t-nombre {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.lobby-t-nombre b {
+  font-size: 15px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lobby-t-sub {
+  min-width: 0;
+  font-size: 13px;
+  color: var(--pulso-text-faint);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
+}
+
+.lobby-t-sub.is-verde {
+  color: var(--pulso-success-fg);
+  font-weight: 600;
+}
+
+.lobby-t-sub.is-error { color: var(--pulso-danger-fg); }
+
+/* La ruta del que se prepara se recorta por el inicio: lo que distingue un .pulso es el final. */
+.lobby-t-ruta {
+  direction: rtl;
+  text-align: left;
+}
+
+.lobby-mini {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+
+.lobby-mini-pista {
+  flex: none;
+  width: 120px;
+  height: 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--pulso-border) 70%, var(--pulso-surface));
+  overflow: hidden;
+}
+
+.lobby-mini-pista i,
+.lobby-barra i {
+  display: block;
+  height: 100%;
+  background: var(--pulso-primary);
+  transform-origin: 0 50%;
+  transform: scaleX(0);
+  transition: transform 250ms linear;
+}
+
+.lobby-t-der {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.lobby-entrar {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 14px;
+  border-radius: 10px;
+  border: 0;
+  background: var(--pulso-primary);
+  color: var(--pulso-surface);
+  font-size: 13.5px;
+  font-weight: 700;
+  box-shadow: 0 6px 16px rgba(0, 36, 87, 0.2);
+  cursor: pointer;
+  transition: transform var(--motion-dur-press, 120ms) var(--motion-ease-out);
+}
+
+.lobby-entrar:active:not(:disabled) { transform: scale(var(--mov-press, 0.97)); }
+
+.lobby-icono-btn {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--pulso-text-faint);
+  cursor: pointer;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out), color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.lobby-icono-btn:hover:not(:disabled) {
+  background: var(--pulso-bg);
+  color: var(--pulso-text);
+}
+
+.lobby-icono-btn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.lobby-t-detalle {
+  display: grid;
+  gap: 14px;
+  padding: 0 20px 18px 70px;
+}
+
+.lobby-t-detalle h3 {
+  margin: 0;
+  font-size: 22px;
+  line-height: 28px;
+  font-weight: 800;
+  letter-spacing: -0.01em;
+  color: var(--pulso-text);
+}
+
+.lobby-barra {
+  height: 6px;
+  border-radius: 99px;
+  background: color-mix(in srgb, var(--pulso-border) 70%, var(--pulso-surface));
+  overflow: hidden;
+}
+
+.lobby-barra i { border-radius: 99px; }
+
+.lobby-lectura {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+  font-variant-numeric: tabular-nums;
+}
+
+.lobby-lectura dl {
+  display: flex;
+  gap: 24px;
+  margin: 0;
+}
+
+.lobby-lectura dt {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--pulso-text-faint);
+}
+
+.lobby-lectura dd {
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.lobby-cifra {
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.lobby-fases {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  border-top: 1px solid var(--pulso-border);
+}
+
+.lobby-fase {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 34px;
+  border-bottom: 1px solid color-mix(in srgb, var(--pulso-border) 60%, transparent);
+  font-size: 13px;
+}
+
+.lobby-fase:last-child { border-bottom: 0; }
+
+.lobby-fase strong {
+  min-width: 0;
+  font-weight: 650;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.lobby-fase small {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--pulso-text-faint);
+  font-variant-numeric: tabular-nums;
+}
+
+.lobby-fase-ic {
+  width: 20px;
+  height: 20px;
+  border-radius: 99px;
+  display: grid;
+  place-items: center;
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+  color: var(--pulso-text-faint);
+}
+
+.lobby-fase.is-pending strong {
+  color: var(--pulso-text-faint);
+  font-weight: 600;
+}
+
+.lobby-fase.is-running .lobby-fase-ic {
+  background: var(--pulso-primary-soft);
+  box-shadow: none;
+  color: var(--pulso-primary);
+}
+
+.lobby-fase.is-ready .lobby-fase-ic {
+  background: var(--pulso-success-bg);
+  box-shadow: none;
+  color: var(--pulso-success-fg);
+}
+
+.lobby-fase.is-error .lobby-fase-ic,
+.lobby-fase.is-timeout .lobby-fase-ic {
+  background: var(--pulso-danger-bg);
+  box-shadow: none;
+  color: var(--pulso-danger-fg);
+}
+
+/* --- Recientes ------------------------------------------------------------- */
+.lobby-recientes { display: grid; }
+
+.lobby-reciente-item { position: relative; display: grid; }
+
+.lobby-reciente,
+.lobby-reciente-fila {
+  position: relative;
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto 16px;
+  align-items: center;
+  gap: 14px;
+  min-height: 68px;
+  width: calc(100% + 24px);
+  margin: 0 -12px;
+  padding: 12px;
+  border: 0;
+  border-radius: 14px;
+  background: transparent;
+  color: inherit;
+  text-align: left;
+  transition: background-color var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.lobby-reciente { cursor: pointer; }
+
+.lobby-reciente-fila.is-editando {
+  grid-template-columns: 40px minmax(0, 1fr) auto 32px;
+}
+
+.lobby-reciente:active:not(:disabled) { transform: scale(var(--mov-press-tarjeta, 0.985)); }
+
+.lobby-reciente-item + .lobby-reciente-item::before,
+.lobby-reciente-fila + .lobby-reciente-fila::before {
+  content: "";
+  position: absolute;
+  left: 54px;
+  right: 0;
+  top: 0;
+  height: 1px;
+  background: var(--pulso-border);
+}
+
+.lobby-reciente:not(:disabled):hover,
+.lobby-reciente:focus-visible {
+  background: var(--pulso-surface-2);
+}
+
+.lobby-reciente:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.lobby-r-tile {
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: linear-gradient(180deg, var(--pulso-surface), var(--pulso-surface-2));
+  color: var(--pulso-primary);
+  box-shadow: inset 0 0 0 1px var(--pulso-border), 0 1px 2px rgba(0, 36, 87, 0.06);
+}
+
+.lobby-r-txt {
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.lobby-r-txt b {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 650;
+  letter-spacing: -0.005em;
+  color: var(--pulso-text);
+}
+
+.lobby-r-txt b > span:first-child {
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.lobby-r-sub {
+  display: flex;
+  gap: 12px;
+  min-width: 0;
+}
+
+.lobby-r-archivo {
+  min-width: 0;
+  padding-top: 1px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--pulso-text-faint);
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11.5px;
+}
+
+.lobby-r-der {
+  display: grid;
+  justify-items: end;
+  gap: 5px;
+}
+
+.lobby-r-der time {
+  font-size: 12px;
+  color: var(--pulso-text-faint);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.lobby-luces {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 7px;
+  background: var(--pulso-surface-2);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+
+.lobby-luces span {
+  width: 16px;
+  height: 16px;
+  display: grid;
+  place-items: center;
+  color: var(--t);
+}
+
+.lobby-reciente:hover .lobby-luces { background: var(--pulso-surface); }
+
+.lobby-r-ir {
+  width: 16px;
+  color: var(--pulso-text-faint);
+  opacity: 0;
+  transform: translateX(-4px);
+  transition: opacity var(--motion-dur-fast) var(--motion-ease-out), transform var(--motion-dur-fast) var(--motion-ease-out);
+}
+
+.lobby-reciente:not(:disabled):hover .lobby-r-ir,
+.lobby-reciente:focus-visible .lobby-r-ir {
+  opacity: 1;
+  transform: none;
+}
+
+.lobby-abierto-chip {
+  flex: none;
+  padding: 1px 8px;
+  border-radius: 99px;
+  background: var(--pulso-primary-soft);
+  color: var(--pulso-primary);
+  font-size: 11.5px;
+  font-weight: 650;
+}
+
+.lobby-vacio {
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  padding: 28px 0;
+  border-top: 1px solid var(--pulso-border);
+  color: var(--pulso-text-soft);
+  font-size: 14px;
+}
+
+.lobby-vacio b {
+  color: var(--pulso-text);
+  font-size: 15px;
+}
+
+/* --- Ventanas angostas ------------------------------------------------------ */
+@media (max-width: 1199px) {
+  .lobby-escaparate .rc-identidad h2 {
+    font-size: 40px;
+    line-height: 44px;
+  }
+}
+
+@media (max-width: 899px) {
+  .lobby-escaparate { display: none; }
+  .lobby { --lobby-selector: 100%; }
+  .lobby-selector { box-shadow: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .lobby-tarjeta,
+  .lobby-mini-pista i,
+  .lobby-barra i,
+  .lobby-r-ir,
+  .lobby-accion,
+  .lobby-entrar,
+  .lobby-reciente {
+    animation: none;
+    transition: none;
+  }
+}

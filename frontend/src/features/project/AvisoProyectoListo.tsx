@@ -1,0 +1,57 @@
+// Aviso de dentro de un proyecto cuando otro termina de prepararse (ADR 0153, regla 7): abajo a la derecha, con
+// "Entrar" y cerrar. Sale al pasar a listo, no por estar listo: abrir la app con dos listos no lo dispara.
+
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { X } from "lucide-react";
+import { IsotipoCarga } from "../../app/marca/IsotipoCarga";
+import { recienListos } from "../../app/lobby/lecturaProyecto";
+import type { ProyectoAbierto } from "./types";
+
+export function AvisoProyectoListo({
+  lista,
+  actualId,
+  onEntrar,
+}: {
+  lista: ProyectoAbierto[];
+  actualId: string | null;
+  onEntrar: (id: string) => void;
+}) {
+  const previa = useRef<ProyectoAbierto[] | null>(null);
+  const [aviso, setAviso] = useState<ProyectoAbierto | null>(null);
+
+  useEffect(() => {
+    // La primera lista es la línea base: lo que ya estaba listo no se anuncia.
+    if (previa.current) {
+      const nuevos = recienListos(previa.current, lista, actualId);
+      if (nuevos.length) setAviso(nuevos[nuevos.length - 1]);
+    }
+    previa.current = lista;
+    // Si el proyecto anunciado se cerró, el aviso se va con él.
+    setAviso((actual) => (actual && !lista.some((p) => p.id === actual.id) ? null : actual));
+  }, [lista, actualId]);
+
+  if (!aviso || typeof document === "undefined") return null;
+  return createPortal(
+    <div className="proy-aviso" role="status" data-proyecto-id={aviso.id}>
+      <IsotipoCarga detenido fondo="var(--pulso-primary)" className="proy-aviso-iso" />
+      <span className="proy-aviso-txt"><b>{aviso.nombre}</b> está listo.</span>
+      <button
+        type="button"
+        className="proy-entrar"
+        onClick={() => {
+          setAviso(null);
+          onEntrar(aviso.id);
+        }}
+      >
+        Entrar
+      </button>
+      <button type="button" className="proy-icono-btn" onClick={() => setAviso(null)} aria-label="Cerrar aviso">
+        <X size={16} aria-hidden="true" />
+      </button>
+    </div>,
+    document.body,
+  );
+}
+
+export default AvisoProyectoListo;
