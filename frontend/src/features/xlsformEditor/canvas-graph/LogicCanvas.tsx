@@ -21,6 +21,7 @@
 //                            tipo de relación posible en este diseño).
 // =============================================================================
 
+import { zoomAnclado, type Camara } from "./camara";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -106,6 +107,17 @@ export function LogicCanvas({
   const forma = embebido ? formaPedida : "mapa";
   const [zoom, setZoom] = useState(1);
   const [pan, setPan] = useState({ x: 0, y: 0 });
+  // Zoom anclado a un punto (camara.ts): el cursor con la rueda, el centro del lienzo con botones y teclado.
+  const camaraRef = useRef<Camara>({ zoom: 1, pan: { x: 0, y: 0 } });
+  camaraRef.current = { zoom, pan };
+  const zoomEn = (nuevo: (z: number) => number, punto?: { x: number; y: number }) => {
+    const r = svgRef.current?.getBoundingClientRect();
+    const centro = punto ?? { x: (r?.width ?? 0) / 2, y: (r?.height ?? 0) / 2 };
+    const cam = zoomAnclado(camaraRef.current, nuevo(camaraRef.current.zoom), centro);
+    camaraRef.current = cam;
+    setZoom(cam.zoom);
+    setPan(cam.pan);
+  };
   const [selectedId, setSelectedId] = useState<string | null>(null);
   useEffect(() => {
     if (seleccionFila != null) setSelectedId(`q:${seleccionFila}`);
@@ -290,13 +302,13 @@ export function LogicCanvas({
         case "+":
         case "=":
           triggerSmooth();
-          setZoom((z) => Math.min(2.5, z + 0.15));
+          zoomEn((z) => z + 0.15);
           event.preventDefault();
           break;
         case "-":
         case "_":
           triggerSmooth();
-          setZoom((z) => Math.max(ZOOM_MIN, z - 0.15));
+          zoomEn((z) => z - 0.15);
           event.preventDefault();
           break;
         case "0":
@@ -613,9 +625,11 @@ export function LogicCanvas({
     const isPinch = event.ctrlKey;
     const isTrackpadPan =
       !event.ctrlKey && event.deltaMode === 0 && Math.abs(event.deltaX) > 0;
+    const rect = svgRef.current?.getBoundingClientRect();
+    const cursor = rect ? { x: event.clientX - rect.left, y: event.clientY - rect.top } : undefined;
     if (isPinch) {
       const delta = -event.deltaY * 0.005;
-      setZoom((z) => Math.max(ZOOM_MIN, Math.min(2.5, z * (1 + delta))));
+      zoomEn((z) => z * (1 + delta), cursor);
       return;
     }
     if (isTrackpadPan || (event.deltaMode === 0 && !event.ctrlKey)) {
@@ -626,7 +640,7 @@ export function LogicCanvas({
     // Mouse wheel discreto (deltaMode 1 = lines, 2 = pages) → zoom
     // tradicional. Cmd/Ctrl + wheel también cae acá.
     const delta = -event.deltaY * 0.0015;
-    setZoom((z) => Math.max(ZOOM_MIN, Math.min(2.5, z * (1 + delta))));
+    zoomEn((z) => z * (1 + delta), cursor);
   };
   // La rueda se atiende con un listener nativo (ver el efecto de arriba).
   onWheelRef.current = onWheel;
@@ -901,7 +915,7 @@ export function LogicCanvas({
               className="pulso-icon"
               onClick={() => {
                 triggerSmooth();
-                setZoom((z) => Math.max(ZOOM_MIN, z - 0.15));
+                zoomEn((z) => z - 0.15);
               }}
               title="Alejar (-)"
               aria-label="Alejar"
@@ -913,7 +927,7 @@ export function LogicCanvas({
               className="pulso-icon"
               onClick={() => {
                 triggerSmooth();
-                setZoom((z) => Math.min(2.5, z + 0.15));
+                zoomEn((z) => z + 0.15);
               }}
               title="Acercar (+)"
               aria-label="Acercar"
@@ -1059,14 +1073,12 @@ export function LogicCanvas({
                   leaving={deletingUnitKey !== null && edge.unitKey === deletingUnitKey}
                   onHover={(h) => setHoveredEdgeIdx(h ? idx : null)}
                   onClick={() => {
+                    // Un clic siempre abre (o deja abierto) el panel de la condición. Antes un segundo clic sobre el
+                    // mismo riel lo cerraba, y con varias ramas en un riel el panel "se ocultaba apenas hacía clic"
+                    // (Gonzalo, 2026-12-02). Se cierra con la X del panel, Esc o un clic en el fondo.
                     setSelectedEdgeIdx((cur) => {
-                      if (cur === null) return idx;
-                      // Si ya hay una rama del mismo bundle
-                      // seleccionada, des-seleccionar; si es de otro
-                      // bundle, cambiar a éste.
-                      const curUnit = layout?.edges[cur]?.unitKey;
-                      if (curUnit && curUnit === edge.unitKey) return null;
-                      return idx;
+                      const curUnit = cur === null ? null : layout?.edges[cur]?.unitKey;
+                      return curUnit && curUnit === edge.unitKey ? cur : idx;
                     });
                   }}
                 />
