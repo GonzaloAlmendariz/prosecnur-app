@@ -156,6 +156,7 @@ canónica. Vuelva al [índice general](../README.md) para consultar la precedenc
 
 - [Checklist: análisis del informe de pruebas de envío (2026-11-20)](checklist-analisis-pruebas-envio-2026-11-20.md): checklist QA fechado, 2026-11-20.
 - [Checklist: avance por segmento en Monitoreo de acreditación (2026-11-24)](checklist-avance-por-segmento-2026-11-24.md): checklist de pedido con varias indicaciones, 2026-11-24.
+- [Checklist: el repeat como tabla dependiente de su encuesta (2026-12-02)](checklist-repeat-tabla-dependiente-2026-12-02.md): checklist de pedido con varias indicaciones, 2026-12-02.
 - [Checklist: botones que no engloban su contenedor](checklist-botones-contenedor-2026-11-15.md): checklist de pedido con varias indicaciones, 2026-11-15.
 - [Checklist: duración de las entrevistas en Control › Calidad (2026-11-19)](checklist-calidad-duracion-2026-11-19.md): checklist de pedido con varias indicaciones, 2026-11-19.
 - [Checklist: subida de archivos en Carga](checklist-carga-subida-2026-11-23.md): checklist de pedido con varias indicaciones, 2026-11-23.

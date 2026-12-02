@@ -1,6 +1,6 @@
 # ADR 0030: Soporte de grupos repeat (begin_repeat) end-to-end
 
-Estado: Aceptado
+Estado: Aceptado (modificado por ADR 0157: la base hija pasa a ser tabla dependiente de su encuesta)
 
 Fecha: 2026-07-10
 

@@ -101,7 +101,7 @@ identidad; no debe usarse como precedente para IDs nuevos.
 | [0027](0027-diseno-estudio-bitacora-viva.md) | Reemplazado por 0029 | 2026-06-28 | Diseno del estudio reemplaza Enciclopedia como expediente y bitacora viva |
 | [0028](0028-plan-trabajo-cronograma-sincronico.md) | Reemplazado por 0029 | 2026-06-29 | Plan de trabajo modela cronogramas sincronicos con evidencia operativa |
 | [0029](0029-reorientacion-por-proyecto-bitacora-y-overview.md) | Aceptado | 2026-07-09 | Reorientacion por proyecto: modulo Bitacora unico, Home adaptativo y overview de proyecto |
-| [0030](0030-grupos-repeat-end-to-end.md) | Aceptado | 2026-07-10 | Soporte de grupos repeat (begin_repeat) end-to-end: base hija long canonica y reconexion de la validacion multi-tabla |
+| [0030](0030-grupos-repeat-end-to-end.md) | Aceptado, modificado por 0157 | 2026-07-10 | Soporte de grupos repeat (begin_repeat) end-to-end: base hija long canonica y reconexion de la validacion multi-tabla |
 | [0031](0031-script-replicacion-base-analitica.md) | Aceptado | 2026-07-10 | Analitica puede entregar un script R reproducible de la base final |
 | [0032](0032-handoff-instrumento-siempre-local.md) | Aceptado | 2026-07-11 | El handoff Monitoreo a Procesamiento usa siempre un XLSForm local |
 | [0033](0033-reconciliacion-variables-data-xlsform.md) | Aceptado | 2026-07-11 | Las variables extra de data se reconcilian explicitamente contra el XLSForm |
@@ -235,5 +235,6 @@ identidad; no debe usarse como precedente para IDs nuevos.
 | [0154](0154-lobby-de-proyectos-y-varios-proyectos-abiertos.md) | Aceptado | 2026-12-01 | Lobby de proyectos y hasta tres proyectos abiertos: un proceso R por proyecto que lleva el proceso principal de Electron, una preparación a la vez, una ventana con chip de proyectos, la carga dentro de la tarjeta del proyecto; extiende 0021 |
 | [0155](0155-material-de-campo-segun-el-prototipo-aprobado.md) | Aceptado | 2026-12-01 | Material de campo según el prototipo aprobado: secciones por tipo, supervisión dentro de la campaña telefónica con cortes fechados, Material genera y sube a Drive las bases que Monitoreo toma, libro de barrido real, rondas, cronograma de envíos del estudio; extiende 0125 y 0111 |
 | [0156](0156-la-base-del-cliente-de-una-campana-telefonica-viaja-en-el-pulso.md) | Aceptado | 2026-12-01 | La base del cliente de una campaña telefónica viaja en el `.pulso` como insumo con datos personales, por ronda, en `files/base_cliente/`; al libro de los operadores solo van nombre y teléfonos; anonimizador, aviso al guardar y acción de quitar como en 0112; modifica 0125 §A2 |
+| [0157](0157-un-grupo-que-se-repite-es-una-tabla-de-su-encuesta.md) | Aceptado | 2026-12-02 | Un grupo que se repite es una tabla dependiente de su encuesta, no una base: no figura en selectores ni cuenta como multibase, sus preguntas se trabajan desde la encuesta con el grano declarado y el `.pulso` no se migra; modifica 0030 |
 
 Ver tambien la [guia arquitectonica canonica](../arquitectura-prosecnur.md).
