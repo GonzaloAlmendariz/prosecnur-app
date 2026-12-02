@@ -1,6 +1,6 @@
 # collection_mail_logo_blanco.R — los logos de la franja oscura en blanco
-# (loop editor de correos, L1; Acreditación Institucional 2026: el logo de la
-# PUCP azul se recoloreó a blanco fuera de la app para ponerlo sobre el azul).
+# (loop editor de correos, L1: un logo azul se recoloreaba a blanco fuera de la
+# app para ponerlo sobre una franja azul).
 #
 # Cabecera `logos` con `background = "dark"` y `logo_tone = "blanco"`: cada logo
 # se deriva a un PNG blanco con alfa. Lo oscuro del archivo pasa a blanco opaco

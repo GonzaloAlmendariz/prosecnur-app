@@ -1,6 +1,6 @@
 # collection_mail_revision.R — «Vista para revisión»: un HTML para mandar a
-# quien aprueba los correos (loop editor de correos, L9; Acreditación
-# Institucional 2026: se armó seis veces fuera de la app con capturas).
+# quien aprueba los correos (loop editor de correos, L9: se armaba fuera
+# de la app, con capturas, una vez por campaña).
 #
 # Cada campaña elegida es una columna (para comparar dos propuestas, se duplica
 # la campaña y se cambia); la página tiene una fila «Computadora» con cada
@@ -49,7 +49,7 @@
 #' Saca las imágenes en base64 de los correos y las deja una sola vez (L18).
 #'
 #' Cada correo trae sus imágenes como `data:` y se repiten en computadora y
-#' celular y entre campañas: las 6 campañas de Acreditación pesaban 6,4 MB por
+#' celular y entre campañas: seis campañas de un mismo estudio pesaban 6,4 MB por
 #' 5 imágenes distintas (670 KB). Cada `<img src="data:…">` pasa a
 #' `<img data-cmail-img="i3">` y la página lleva el mapa una vez; el `onload`
 #' de cada iframe las pone (un srcdoc es del mismo origen que su página).

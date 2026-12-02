@@ -312,7 +312,8 @@ mount_recopiladores <- function(pr) {
     plumber::pr_post("/api/recopiladores/mail-campaigns/duplicate", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
       collection_mail_campaign_duplicate(session_header(req), expected_revision = body$expected_revision,
-                                         campaign_id = body$campaign_id, name = body$name, actor = body$actor)
+                                         campaign_id = body$campaign_id, name = body$name, actor = body$actor,
+                                         registro = body$registro)
     })) |>
     plumber::pr_handle("PUT", "/api/recopiladores/mail-campaigns/meta", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)

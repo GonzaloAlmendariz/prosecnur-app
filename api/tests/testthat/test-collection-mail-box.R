@@ -146,7 +146,7 @@ test_that("un botón sobre una caja de su mismo color invierte sus colores", {
   expect_match(cell, 'bgcolor="#ffffff"', fixed = TRUE)
 })
 
-test_that("dentro de la caja una imagen con margen conserva su ancho; la de sangre llena la caja", {
+test_that("dentro de la caja una imagen con margen conserva su ancho; la de todo el ancho sale sin caja, a 600", {
   t <- .cmbx_tpl()
   t$images$foto <- list(alt = "Foto")
   img <- list(foto = list(size = list(width = 1600L, height = 900L), url = "https://pulso.pucp.edu.pe/foto.png"))
@@ -163,7 +163,8 @@ test_that("dentro de la caja una imagen con margen conserva su ancho; la de sang
   expect_identical(con(NULL, FALSE), 600L)
   expect_identical(con(list(bg = "tinte"), FALSE), con(NULL, FALSE))
   expect_identical(con(NULL, TRUE), 600L)
-  expect_identical(con(list(bg = "tinte"), TRUE), 552L)
+  # `bleed` gana al estilo propio (recorrido 2026-11-26, ítem 10): antes salía a 552 dentro de la caja.
+  expect_identical(con(list(bg = "tinte"), TRUE), 600L)
 })
 
 test_that("en la vista previa, un campo dentro de una caja oscura se marca con subrayado, no con el tinte claro", {

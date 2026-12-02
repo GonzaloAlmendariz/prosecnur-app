@@ -60,7 +60,7 @@
       sprintf("*|IF:%s|*%s*|ELSE:|*%s*|END:IF|*", cond, then_html, else_html)
     },
     # Con dirección propia en el pie (`footer_legal.address`) no va la de la lista:
-    # Mailchimp la arma con «·» y «Peru» y saldría dos veces (Acreditación 2026).
+    # Mailchimp la arma con "·" y "Peru" y saldría dos veces.
     footer = function(direccion_propia = FALSE) c(
       if (!isTRUE(direccion_propia)) "*|LIST:ADDRESSLINE|*",
       '<a href="*|UNSUB|*" target="_blank" style="color:#555555;text-decoration:underline;">Dejar de recibir estos correos</a>'

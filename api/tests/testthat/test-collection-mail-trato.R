@@ -2,6 +2,10 @@
 # estimado o estimada?»; decisión: «columna de sexo, la app traduce»).
 # collection_mail_trato.R. Fixtures sintéticos: nombres y correos inventados.
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .cmt_err <- function(expr) tryCatch({ force(expr); NULL }, api_error = function(e) e)
 .cmt_code <- function(expr) { e <- .cmt_err(expr); if (is.null(e)) NA_character_ else e$code }
 .cmt_by <- function(r) setNames(r$checks, vapply(r$checks, `[[`, "", "code"))
@@ -79,14 +83,14 @@ test_that("contrato: trato válido en el preset, problemas cerrados y etiqueta S
 test_that("paridad: sin columna (o en fijo) el HTML de Mailchimp es el de siempre, byte a byte", {
   fx <- jsonlite::fromJSON(.cmail_fx_mail_import_path("paridad-mailchimp-sha256.json"), simplifyVector = FALSE)
   for (id in c("recuperacion", "invitacion")) {
-    t <- .cmail_template_normalize(if (id == "recuperacion") .cmail_preset_recuperacion() else .cmail_preset_invitacion())
+    t <- .cmail_template_normalize(if (id == "recuperacion") .cmail_fx_recuperacion() else .cmail_fx_invitacion())
     expect_identical(t$blocks[[1]]$trato$modo, "por_sexo")
-    expect_identical(.cmail_fx_sha(.cmail_fx_pie_l17(collection_mail_render(t, "export")$html)), fx$sha256[[id]], label = id)
+    expect_identical(.cmail_fx_sha(.cmail_fx_firma_dos_filas(.cmail_fx_pie_l17(collection_mail_render(t, "export")$html))),fx$sha256[[id]], label = id)
     sin <- t; sin$blocks[[1]]$trato <- NULL
     expect_identical(collection_mail_render(sin, "export")$html, collection_mail_render(t, "export")$html)
     fijo <- .cmt_with_column(t); fijo$blocks[[1]]$trato$modo <- "fijo"
-    expect_identical(.cmail_fx_sha(.cmail_fx_pie_l17(collection_mail_render(fijo, "export")$html)), fx$sha256[[id]], label = paste(id, "fijo"))
-    expect_identical(.cmail_fx_sha(.cmail_fx_pie_l17(collection_mail_render(t, "preview", values = fx$preview_values)$html)), fx$preview_sha256[[id]])
+    expect_identical(.cmail_fx_sha(.cmail_fx_firma_dos_filas(.cmail_fx_pie_l17(collection_mail_render(fijo, "export")$html))),fx$sha256[[id]], label = paste(id, "fijo"))
+    expect_identical(.cmail_fx_sha(.cmail_fx_firma_dos_filas(.cmail_fx_pie_l17(collection_mail_render(t, "preview", values = fx$preview_values)$html))),fx$preview_sha256[[id]])
   }
 })
 

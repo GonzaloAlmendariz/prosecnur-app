@@ -1,6 +1,10 @@
 # Plantilla de correo (ADR 0110 §2, E1f): registro cerrado, campos de
 # combinación, render preview/mailchimp, peso y round-trip HTTP.
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .cmail_t_base <- function() .cmail_template_normalize(.cmail_preset_recuperacion())
 
 .cmail_t_codes <- function(template) {
@@ -59,10 +63,12 @@ test_that("el registro cerrado rechaza HTML libre, etiquetas crudas, tipos y cla
   t$images$pulso$url <- "data:image/png;base64,AAAA"
   expect_true("bad_image_url" %in% .cmail_t_codes(t))
 
-  # Un saludo con campo sin respaldo deja sin saludo a quien no tiene el dato.
+  # Un saludo con campo y sin respaldo es válido: sale el saludo sin el nombre
+  # (test-collection-mail-recorrido.R).
   t <- .cmail_t_base()
   t$blocks[[1]]$fallback <- NULL
-  expect_true("missing_fallback" %in% .cmail_t_codes(t))
+  expect_false("missing_fallback" %in% .cmail_t_codes(t))
+  expect_identical(.cmail_greeting_fallback(t$blocks[[1]]), "Estimado(a):")
 })
 
 test_that("las etiquetas del estudio siguen la regla de Mailchimp y no pisan las reservadas", {

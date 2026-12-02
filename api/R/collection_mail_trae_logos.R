@@ -13,15 +13,14 @@
 # "banner"` y un banner que trae los logos no hay aviso: es el caso correcto.
 # El render no cambia; esto es solo dato y chequeo.
 #
-# Con los banners reales de Acreditación PUCP 2026 («Ejemplos banner/»):
-#   - Contabilidad MAILLING (1200 × 810) trae la fila de logos de los
-#     organizadores incrustada abajo: `trae_logos: true`. Como cabecera banner,
-#     sin aviso; a sangre bajo la franja de logos, aviso.
-#   - Derecho Encabezado (3201 × 1801) trae los logos arriba: `trae_logos:
-#     true`, mismos dos casos que Contabilidad.
-#   - FG FAD (1200 × 600 y 960 × 400) no trae logos: queda sin ese dato (o
-#     `false`) y nunca avisa. Es el correo de Acreditación que se envió: franja
-#     de logos oscura con Pulso y debajo el banner FG a sangre.
+# Tres casos de banner:
+#   - Uno de 1200 × 810 con la fila de logos de los organizadores incrustada
+#     abajo: `trae_logos: true`. Como cabecera banner, sin aviso; a sangre bajo
+#     la franja de logos, aviso.
+#   - Uno de 3201 × 1801 con los logos arriba: `trae_logos: true`, mismos dos
+#     casos que el anterior.
+#   - Uno de 1200 × 600 o de 960 × 400 sin logos: queda sin ese dato (o `false`)
+#     y nunca avisa. Es la franja de logos oscura con el banner debajo, a sangre.
 
 .CMAIL_TRAE_LOGOS_DETAIL <- "Los logos podrían salir dos veces: el banner ya los trae y además está la franja de logos."
 

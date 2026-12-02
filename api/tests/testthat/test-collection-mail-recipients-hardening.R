@@ -1,6 +1,10 @@
 # Endurecimiento de destinatarios, revisión y exportación del correo (ADR 0110
 # §2, revisiones metodológica y de contratos de E1f). Fixtures sintéticos.
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .cmh_code <- function(expr) {
   e <- tryCatch({ force(expr); NULL }, api_error = function(e) e)
   if (is.null(e)) NA_character_ else e$code

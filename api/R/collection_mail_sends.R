@@ -255,8 +255,8 @@
   if (!is.null(opening)) {
     blocks <- t$blocks %||% list()
     types <- vapply(blocks, function(b) as.character(b$type %||% ""), "")
-    # Un párrafo que solo trae un campo (el nombre bajo el saludo, Acreditación
-    # 2026) es parte del vocativo: la apertura va después y no copia su alineación.
+    # Un párrafo que solo trae un campo (el nombre bajo el saludo)
+    # es parte del vocativo: la apertura va después y no copia su alineación.
     solo_campo <- vapply(blocks, function(b) {
       identical(b$type, "paragraph") && !nzchar(trimws(gsub("[*_]", "", gsub(.CMAIL_TOKEN_RE, "", .cmail_one(b$text) %||% "", perl = TRUE)))) &&
         grepl(.CMAIL_TOKEN_RE, .cmail_one(b$text) %||% "", perl = TRUE)
@@ -330,8 +330,8 @@
 
 #' Cómo se llama el envío en el nombre de un archivo exportado: `invitacion`,
 #' `recordatorio-N` por su ORDEN entre los recordatorios y `ultimo` para el
-#' último. El `send_id` no sirve: no se renumera al quitar un envío, y el último
-#' de Acreditación 2026 salía `recordatorio-6` siendo el quinto. `ultimo` y no
+#' último. El `send_id` no sirve: no se renumera al quitar un envío, y un último
+#' recordatorio salía `recordatorio-6` siendo el quinto. `ultimo` y no
 #' `ultimo-recordatorio`: el nombre tiene tope de 80 y el largo cortaba el de la
 #' campaña («estudiantes-de-pregr»); además ordena detrás de los recordatorios.
 #' @keywords internal

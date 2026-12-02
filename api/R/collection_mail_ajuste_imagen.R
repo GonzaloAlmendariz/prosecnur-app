@@ -1,7 +1,6 @@
 # collection_mail_ajuste_imagen.R — la imagen de producto, sin pasos fuera de la
-# app (loop editor de correos, L5 y L11; Acreditación Institucional 2026: la
-# tablet del sorteo se achicó agregándole aire transparente y se le quitaron
-# los márgenes a mano).
+# app (loop editor de correos, L5 y L11: una foto de producto se achicaba
+# agregándole aire transparente y se le quitaban los márgenes a mano).
 #
 # `image_trim = true` (Destacado e Imagen): el render deriva un archivo ajustado
 # a la caja del contenido. Con alfa, el contenido es lo que tiene alfa > 0,02;

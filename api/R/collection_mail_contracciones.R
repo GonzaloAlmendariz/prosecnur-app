@@ -1,9 +1,9 @@
 # collection_mail_contracciones.R — aviso «de el» / «a el» en el texto que se
 # envía (loop editor de correos, L16).
 #
-# Con los datos de la campaña (L6) una frase como «la experiencia de {{grupo}}»
-# con grupo = «el personal administrativo» sale «de el personal»: en
-# Acreditación 2026 llegó así a la vista previa de un recordatorio. Se revisa el
+# Con los datos de la campaña (L6) una frase como "la experiencia de {{grupo}}"
+# con grupo = "el personal administrativo" sale "de el personal", y
+# así llegaría a la vista previa de un recordatorio. Se revisa el
 # texto ya escrito (datos reemplazados, apertura del envío incluida) en el
 # asunto, la vista previa y cada campo de texto de los bloques. Sólo «el» en
 # minúscula: «de El Comercio» es un nombre propio y «de él» lleva tilde.

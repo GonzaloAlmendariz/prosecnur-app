@@ -276,7 +276,7 @@
   tr <- g$trato
   bid <- as.character(g$block$block_id)
   target <- list(.cmail_target(bid, "trato"))
-  texts <- c(.cmail_one(g$block$text) %||% "", .cmail_one(g$block$fallback) %||% "")
+  texts <- c(.cmail_one(g$block$text) %||% "", .cmail_greeting_fallback(g$block) %||% "")
   if (!any(grepl(tr$respaldo, texts, fixed = TRUE))) {
     push(.cmail_check("greeting_trato_word", "warning", 0L,
                       sprintf("El saludo no contiene «%s»: el trato no cambia nada. Escribe esa palabra en el saludo o cámbiala en el trato.", tr$respaldo),

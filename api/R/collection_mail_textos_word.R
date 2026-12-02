@@ -1,7 +1,6 @@
 # collection_mail_textos_word.R — «Textos en Word»: los asuntos, las vistas previas
 # y los cuerpos de los correos en un .docx para que el cliente los valide
-# (loop editor de correos, L13; Acreditación Institucional 2028: el Word para la
-# DAA se armó fuera de la app).
+# (loop editor de correos, L13: ese Word se armaba fuera de la app).
 #
 # Por cada campaña elegida, un título «N. Nombre» y tres partes, con los nombres
 # de Gonzalo y sin numerar los recordatorios:

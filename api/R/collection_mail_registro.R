@@ -1,6 +1,6 @@
 # collection_mail_registro.R — tú o usted en el mismo correo (GOAL editor de
-# correos profesional, L16; Acreditación Institucional 2026: seis públicos cuyo
-# cuerpo sólo cambia en el vocativo, el premio y el trato, mantenidos uno por uno).
+# correos profesional, L16: varios públicos cuyo cuerpo sólo cambia en el
+# vocativo, el incentivo y el trato se mantenían uno por uno).
 #
 # Contrato (`template.registro`, opcional, dentro de collection_mail_template/v2):
 #
@@ -26,6 +26,20 @@
 .cmail_registro_of <- function(t) {
   r <- .cmail_one(t$registro)
   if (!is.null(r) && r %in% .CMAIL_REGISTROS) r else .CMAIL_REGISTRO_DEFAULT
+}
+
+#' `registro` que llega por la API (duplicar una campaña): NULL si no se pide;
+#' si se pide, tiene que ser uno de `.CMAIL_REGISTROS`.
+#' @keywords internal
+.cmail_registro_arg <- function(registro) {
+  if (is.null(registro)) return(NULL)
+  value <- .cmail_one(as.list(registro))
+  if (is.null(value) || !(value %in% .CMAIL_REGISTROS)) {
+    stop_api(422, "E_COLLECTION_MAIL_TEMPLATE_INVALID", 'El trato de la copia es "tu" o "usted".',
+             details = list(problems = list(.cmail_problem("registro", "bad_registro", 'El trato es "tu" o "usted".')),
+                            registros = as.list(.CMAIL_REGISTROS)))
+  }
+  value
 }
 
 .cmail_variantes_sub <- function(x, cual) {

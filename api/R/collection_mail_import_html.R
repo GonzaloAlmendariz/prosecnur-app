@@ -795,14 +795,6 @@
   tr
 }
 
-.cmail_ih_greeting_fallback <- function(text) {
-  fb <- gsub("\\s*\\{\\{nombre\\}\\}\\s*", " ", text)
-  fb <- gsub("\\s+([,:.;])", "\\1", fb)
-  fb <- gsub("\\*\\*\\s+", "**", fb)
-  fb <- gsub("\\s+\\*\\*", "**", fb)
-  trimws(gsub("\\s+", " ", fb))
-}
-
 # Corta un texto largo en el borde de una oración.
 .cmail_ih_split_long <- function(text, max = .CMAIL_MAX_TEXT) {
   out <- character(0)
@@ -976,10 +968,12 @@
           identical(kind, "text") && .cmail_ih_greeting(text)) {
         greeted <- TRUE
         t <- .cmail_ih_strip_links(text, ctx, "El saludo")
-        fb <- if (grepl("{{nombre}}", t, fixed = TRUE)) .cmail_ih_greeting_fallback(t) else NULL
-        # El respaldo de Mailchimp (*|IF:FNAME|*…*|ELSE:|*Y*|END:IF|*) manda sobre el derivado.
+        # El respaldo solo se guarda si el HTML traía uno propio (*|IF:FNAME|*…*|ELSE:|*Y*|END:IF|*)
+        # y dice otra cosa que el saludo sin el nombre: ese lo pone el render
+        # (collection_mail_saludo.R) y así sigue al saludo cuando se edita.
         mc_fb <- s$mc_fallback
-        add(.cmc_drop_nulls_deep(list(block_id = "saludo", type = "greeting", text = t, fallback = mc_fb %||% fb,
+        if (identical(mc_fb, .cmail_greeting_sin_nombre(t))) mc_fb <- NULL
+        add(.cmc_drop_nulls_deep(list(block_id = "saludo", type = "greeting", text = t, fallback = mc_fb,
                                       trato = .cmail_ih_trato(ctx, t))))
       } else if (identical(kind, "text") && .cmail_ih_all_bold(text) && nchar(.cmail_ih_unbold(text)) <= 60L &&
                  grepl(":$", .cmail_ih_unbold(text)) && !is.null(nxt) && identical(nxt$kind, "list")) {

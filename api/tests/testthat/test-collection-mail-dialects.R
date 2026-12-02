@@ -4,6 +4,10 @@
 # `theme.band`, `raw_platform_tag` y destinatarios fuera con SurveyMonkey.
 # Fixtures sintéticos.
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .cmd_err <- function(expr) tryCatch({ force(expr); NULL }, api_error = function(e) e)
 .cmd_code <- function(expr) { e <- .cmd_err(expr); if (is.null(e)) NA_character_ else e$code }
 .cmd_by <- function(r) setNames(r$checks, vapply(r$checks, `[[`, "", "code"))
@@ -34,14 +38,14 @@ test_that("paridad: export/mailchimp da el MISMO SHA256 que el render anterior (
     c <- cases[[n]]
     new <- collection_mail_render(c$t, "export", "mailchimp", images = c$images)$html
     alias <- collection_mail_render(c$t, "mailchimp", images = c$images)$html
-    expect_identical(.cmail_fx_sha(.cmail_fx_pie_l17(new)), fx$sha256[[n]], label = paste("export/mailchimp", n))
+    expect_identical(.cmail_fx_sha(.cmail_fx_firma_dos_filas(.cmail_fx_pie_l17(new))), fx$sha256[[n]], label = paste("export/mailchimp", n))
     expect_identical(alias, new, label = paste("alias mode = mailchimp", n))
     pv <- collection_mail_render(c$t, "preview", values = fx$preview_values, images = c$images)$html
-    expect_identical(.cmail_fx_sha(.cmail_fx_pie_l17(pv)), fx$preview_sha256[[n]], label = paste("preview mailchimp", n))
+    expect_identical(.cmail_fx_sha(.cmail_fx_firma_dos_filas(.cmail_fx_pie_l17(pv))), fx$preview_sha256[[n]], label = paste("preview mailchimp", n))
   }
   # Los dos presets reales, como los sirve la app hoy (con `sm` en el enlace).
   for (id in c("recuperacion", "invitacion")) {
-    expect_identical(.cmail_fx_sha(.cmail_fx_pie_l17(collection_mail_render(cases[[id]]$t, "export")$html)), fx$sha256[[id]])
+    expect_identical(.cmail_fx_sha(.cmail_fx_firma_dos_filas(.cmail_fx_pie_l17(collection_mail_render(cases[[id]]$t, "export")$html))), fx$sha256[[id]])
   }
 })
 

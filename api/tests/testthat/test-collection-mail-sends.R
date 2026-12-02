@@ -3,6 +3,10 @@
 # PUT atómico con `noop`, plantilla efectiva con la apertura `__apertura` tras
 # el saludo, uso de campos y export por envío. Fixtures sintéticos.
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .cms_err <- function(expr) tryCatch({ force(expr); NULL }, api_error = function(e) e)
 .cms_code <- function(expr) { e <- .cms_err(expr); if (is.null(e)) NA_character_ else e$code }
 .cms_rev <- function(sid) collection_mail_campaigns_get(sid)$state_revision

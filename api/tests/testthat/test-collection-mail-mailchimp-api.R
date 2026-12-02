@@ -3,6 +3,10 @@
 # campaña. Sin red: Mailchimp (.mc_http), las pausas (.mc_sleep), las claves y
 # SurveyMonkey se reemplazan. Fixtures sintéticos (helper-collection-mail.R).
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .mca_key <- paste0(strrep("b", 32), "-us21")
 .mca_tokens <- function(provider, sid = NULL, ...) if (identical(provider, "mailchimp")) .mca_key else "sm-token"
 .mca_ok <- function(body = list()) list(status = 200L, body = body, headers = list())

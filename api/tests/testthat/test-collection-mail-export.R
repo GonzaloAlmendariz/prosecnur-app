@@ -1,6 +1,10 @@
 # Destinatarios, revisión y exportación del correo para Mailchimp (ADR 0110 §2
 # y Consecuencias). Fixtures sintéticos (helper-collection-mail.R).
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .cmail_e_code <- function(expr) {
   e <- tryCatch({ force(expr); NULL }, api_error = function(e) e)
   if (is.null(e)) NA_character_ else e$code

@@ -39,7 +39,6 @@
         "block_id": "saludo",
         "type": "greeting",
         "text": "**Estimado(a) {{nombre}},**",
-        "fallback": "**Estimado(a),**",
         "trato": {
           "modo": "por_sexo",
           "masculino": "Estimado",
@@ -95,7 +94,7 @@
         "type": "footer_legal"
       }
     ],
-    "template_sha256": "sha256:e6e95ff97e7fb4e70e6bbf0e52c917c02f83b1c7c3b3460f752b7ab411a461cb"
+    "template_sha256": "sha256:fc73df72b956fcc4d53d56857a3c1647420d6cb3222cb9436415a938bb4b513d"
   },
   "report_codes": [
     "style_discarded",

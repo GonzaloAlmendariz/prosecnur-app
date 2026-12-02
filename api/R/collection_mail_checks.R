@@ -8,11 +8,11 @@
 .CMAIL_BANNER_W <- 1200L
 .CMAIL_BANNER_H <- 600L
 # Lo pedido al cliente es 1200 × 600, pero los banners reales varían
-# (Contabilidad 2026: 1201 × 810; Derecho: 3201 × 1801). Mailchimp los escala a
+# (se han recibido de 1201 × 810 y de 3201 × 1801). Mailchimp los escala a
 # 600 px: basta con que no sean más angostos que 1200 (nitidez en pantallas 2x)
 # y tengan forma de banner. El peso sigue avisando aparte.
-# El tope alto es 3,4:1 (loop editor de correos, L4): la cabecera de mailing de
-# Acreditación Institucional 2026 mide 1200 × 450 (2,67:1) y un banner bajo
+# El tope alto es 3,4:1 (loop editor de correos, L4): una cabecera de mailing
+# de 1200 × 450 (2,67:1) es habitual y un banner bajo
 # recortado a 3:1 es una cabecera legítima; el render la escala sin deformarla.
 .CMAIL_BANNER_W_TOL <- 4L
 .CMAIL_BANNER_RATIO <- c(4 / 3, 3.4)
@@ -314,7 +314,7 @@
     text <- .cmail_one(b$text) %||% ""
     if (!length(intersect(.cmail_tokens(text), keys))) next
     line <- sprintf("El saludo saldrá «%s»", blank(text))
-    fb <- .cmail_one(b$fallback)
+    fb <- .cmail_greeting_fallback_escrito(b)
     out <- c(out, paste0(line, if (!is.null(fb)) sprintf("; el respaldo «%s» no se usa.", .cmail_marks_strip(fb)) else "."))
   }
   for (k in setdiff(keys, "nombre")) {

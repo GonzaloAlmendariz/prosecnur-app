@@ -4,6 +4,10 @@
 # acento, imágenes mail_image (PNG/JPEG) y el ZIP importable de Mailchimp.
 # Fixtures sintéticos.
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .cme_err <- function(expr) tryCatch({ force(expr); NULL }, api_error = function(e) e)
 .cme_code <- function(expr) { e <- .cme_err(expr); if (is.null(e)) NA_character_ else e$code }
 .cme_base <- function() .cmail_template_normalize(.cmail_preset_recuperacion())

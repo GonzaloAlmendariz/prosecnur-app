@@ -277,7 +277,7 @@ collection_mail_campaigns_get <- function(sid) {
   )
 }
 
-#' Crea una campaña desde un preset (por defecto, el de recuperación) o desde
+#' Crea una campaña desde un preset (por defecto, el recordatorio) o desde
 #' una plantilla del cuerpo (p. ej. un HTML importado, con su `import_id`).
 #' @keywords internal
 collection_mail_campaign_create <- function(sid, expected_revision, name, actor = NULL, preset_id = NULL,
@@ -331,11 +331,17 @@ collection_mail_campaign_create <- function(sid, expected_revision, name, actor 
 }
 
 #' Duplica una campaña: la plantilla sí, los destinatarios no.
+#'
+#' `registro` ("tu" o "usted", opcional) fija el trato de la copia
+#' (`template$registro`, collection_mail_registro.R): el mismo correo para otro
+#' público al que se le habla distinto. Sin él, la copia hereda el de la original.
 #' @keywords internal
-collection_mail_campaign_duplicate <- function(sid, expected_revision, campaign_id, name = NULL, actor = NULL) {
+collection_mail_campaign_duplicate <- function(sid, expected_revision, campaign_id, name = NULL, actor = NULL,
+                                               registro = NULL) {
   session <- session_get(sid)
   current <- .collection_current(session)
   .collection_assert_revision(current, expected_revision)
+  registro <- .cmail_registro_arg(registro)
   if (is.null(.cmail_campaign_arg(campaign_id))) {
     stop_api(422, "E_COLLECTION_MAIL_CAMPAIGN_REQUIRED", "Indica la campaña a duplicar (campaign_id).")
   }
@@ -352,10 +358,12 @@ collection_mail_campaign_duplicate <- function(sid, expected_revision, campaign_
   ids <- vapply(campaigns, function(c) as.character(c$campaign_id), "")
   id <- .cmail_campaign_unique_id(.cmail_campaign_slug(name), ids)
   # Copia plataforma y envíos; no copia imported_from ni destinatarios.
+  plantilla <- source$template
+  if (!is.null(registro) && is.list(plantilla)) plantilla$registro <- registro
   campaign <- list(campaign_id = id, name = name, actor = actor, duplicated_from = source$campaign_id,
                    platform = .cmail_platform_of(source),
                    sends = .cmail_sends_without_exports(.cmail_sends_of(source)),
-                   template = .cmail_campaign_template(source$template, id, revision = 1L))
+                   template = .cmail_campaign_template(plantilla, id, revision = 1L))
   if (.cmail_send_seq(source) > 0L) campaign$send_seq <- .cmail_send_seq(source)
   .cmail_recipients_forget(session, id)
   campaigns <- .cmail_campaigns_upsert(campaigns, campaign)

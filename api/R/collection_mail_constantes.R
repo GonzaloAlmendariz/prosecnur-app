@@ -1,7 +1,6 @@
 # collection_mail_constantes.R — datos fijos de la campaña (loop editor de
-# correos, L6; Acreditación Institucional 2026: seis campañas con el mismo
-# cuerpo que sólo cambian los premios, la duración y la promoción de egreso, y
-# que se armaron con un script).
+# correos, L6: varias campañas con el mismo cuerpo que sólo cambian en unos
+# pocos datos, como el incentivo o la duración, se armaban con un script).
 #
 # Contrato (`template.constants`, opcional, dentro de collection_mail_template/v2):
 #

@@ -175,9 +175,12 @@ COLLECTION_MAIL_TEMPLATE_SCHEMA_V1 <- "collection_mail_template/v1"
 }
 
 # Enlace: http(s)/mailto literal, con campos opcionales, o un campo solo.
+# Los blancos del inicio y del final (también los invisibles que trae un enlace
+# copiado) no cuentan: la plantilla se guarda sin ellos (`.cmail_template_normalize`).
 .cmail_url_problems <- function(url, path, keys, required = TRUE) {
   value <- .cmail_one(url)
-  if (is.null(value) || !nzchar(trimws(value))) {
+  if (!is.null(value)) value <- .cmail_trim_blancos(value)
+  if (is.null(value) || !nzchar(value)) {
     if (!required && is.null(url)) return(list())
     return(list(.cmail_problem(path, "missing_url", "Falta el enlace.")))
   }
@@ -185,7 +188,15 @@ COLLECTION_MAIL_TEMPLATE_SCHEMA_V1 <- "collection_mail_template/v1"
   only_token <- grepl(sprintf("^\\s*%s\\s*$", .CMAIL_TOKEN_RE), value, perl = TRUE)
   literal <- gsub(.CMAIL_TOKEN_RE, "x", value, perl = TRUE)
   if (!only_token) {
-    if (!grepl("^(https?://|mailto:)[^\\s\"'<>]+$", literal, perl = TRUE)) {
+    empieza_bien <- grepl("^(https?://|mailto:)", literal, perl = TRUE)
+    if (empieza_bien && stringi::stri_detect_regex(literal, .CMAIL_BLANCO_RE)) {
+      # Empieza como un enlace pero trae un blanco dentro: el aviso general no
+      # diría qué corregir, y un carácter invisible no se ve en el campo.
+      out[[length(out) + 1L]] <- .cmail_problem(
+        path, "url_hidden_char",
+        "El enlace tiene un espacio o un carácter invisible en medio, que suele venir al copiarlo de otro documento. Bórralo y escríbelo de nuevo."
+      )
+    } else if (!empieza_bien || !grepl("^(https?://|mailto:)[^\\s\"'<>]+$", literal, perl = TRUE)) {
       out[[length(out) + 1L]] <- .cmail_problem(
         path, "bad_url", "El enlace debe empezar con https://, http:// o mailto:, o ser un campo como {{enlace}}."
       )
@@ -218,6 +229,11 @@ COLLECTION_MAIL_TEMPLATE_SCHEMA_V1 <- "collection_mail_template/v1"
     if (!is.null(b$ordered)) b$ordered <- isTRUE(unlist(b$ordered))
     # Saludo por sexo (collection_mail_trato.R): las palabras que falten, las de siempre.
     if (identical(b$type, "greeting") && !is.null(b$trato)) b$trato <- .cmail_trato_normalize(b$trato)
+    # Un respaldo vacío o solo de blancos es "sin respaldo" (collection_mail_saludo.R).
+    if (identical(b$type, "greeting") && !is.null(.cmail_one(b$fallback)) &&
+        is.null(.cmail_greeting_fallback_escrito(b))) b$fallback <- NULL
+    # El enlace del bloque se guarda sin los blancos de los extremos.
+    if (!is.null(.cmail_one(b$url))) b$url <- .cmail_trim_blancos(.cmail_one(b$url))
     for (k in c("bleed", "decorative")) {
       if (!is.null(b[[k]]) && length(unlist(b[[k]])) == 1L && is.logical(unlist(b[[k]]))) b[[k]] <- isTRUE(unlist(b[[k]]))
     }
@@ -231,6 +247,11 @@ COLLECTION_MAIL_TEMPLATE_SCHEMA_V1 <- "collection_mail_template/v1"
     t$images <- structure(list(), names = character(0))
   }
   t$images <- .cmail_trae_logos_normalize(t$images)
+  for (id in names(t$images)) {
+    if (is.list(t$images[[id]]) && !is.null(.cmail_one(t$images[[id]]$url))) {
+      t$images[[id]]$url <- .cmail_trim_blancos(.cmail_one(t$images[[id]]$url))
+    }
+  }
   t <- .cmc_drop_nulls_deep(t)
   t$template_sha256 <- NULL
   t$template_sha256 <- collection_fingerprint(t)
@@ -479,11 +500,8 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
     switch(type,
       greeting = {
         add(.cmail_text_problems(b$text, paste0(path, ".text"), keys, required = TRUE))
+        # El respaldo es opcional: sin él sale el saludo sin el nombre (collection_mail_saludo.R).
         add(.cmail_text_problems(b$fallback, paste0(path, ".fallback"), character(0)))
-        if (length(.cmail_tokens(.cmail_one(b$text) %||% "")) && is.null(.cmail_one(b$fallback))) {
-          add(list(.cmail_problem(paste0(path, ".fallback"), "missing_fallback",
-            "Un saludo con campo necesita su texto de respaldo para quien no tiene el dato.")))
-        }
         if (!is.null(b$trato)) add(.cmail_trato_problems(b$trato, paste0(path, ".trato"), fields))
       },
       paragraph = add(.cmail_text_problems(b$text, paste0(path, ".text"), keys, required = TRUE)),
@@ -595,18 +613,25 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
   list(block_id = "pie", type = "footer_legal")
 }
 
-# Desde el correo de recuperación de CCSS Perfil 2026 (vista_previa_correo.png):
-# cabecera oscura con logos, saludo, tres párrafos, botón, recuadro «Importante»
-# y firma institucional. Los textos entre corchetes son para completar.
+# Las tres plantillas de partida son genéricas: no nombran un estudio, un
+# cliente ni un público. Lo que cada estudio pone va entre corchetes
+# ("[nombre del estudio]") y la revisión lo pide antes de exportar
+# (collection_mail_pendientes.R). El único dato de la persona es su enlace.
+# El saludo no trae respaldo: sin nombre sale "Estimado(a):" (collection_mail_saludo.R).
+
+# Recordatorio para quien todavía no respondió: cabecera oscura con logos,
+# saludo, tres párrafos, botón, recuadro "Importante" y firma.
+# El `preset_id` es el de antes (campañas guardadas lo citan), aunque el correo
+# ya no sea el de entonces.
 .cmail_preset_recuperacion <- function() {
   list(
     schema = COLLECTION_MAIL_TEMPLATE_SCHEMA,
-    template_id = "correo-recuperacion",
+    template_id = "correo-recordatorio",
     preset_id = "recuperacion_estudiantes_v1",
-    title = "Recuperación de estudiantes",
+    title = "Recordatorio",
     revision = 1L,
-    subject = "[Nombre del estudio]: invitación a participar",
-    preheader = "Su respuesta no quedó registrada en clase. Puede completarla en línea en unos diez minutos.",
+    subject = "Recordatorio: [nombre del estudio]",
+    preheader = "Todavía puede responder la encuesta. Toma unos [15] minutos.",
     theme = list(accent = .CMAIL_DEFAULT_ACCENT),
     header = list(kind = "logos", logo_ids = list("logo-cliente", "pulso"), background = "dark"),
     images = list(
@@ -614,37 +639,34 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
       pulso = list(alt = "Pulso PUCP")
     ),
     fields = list(
-      list(key = "carrera", tag = "CARRERA", label = "Carrera", fallback = "su carrera"),
-      list(key = "codigo", tag = "CODIGO", label = "Código"),
       list(key = "enlace", tag = "ENLACE", label = "Enlace a la encuesta", sm = "SurveyLink", destino = "encuesta")
     ),
     blocks = list(
-      list(block_id = "saludo", type = "greeting", text = "Estimado(a) {{nombre}}:", fallback = "Estimado(a) estudiante:",
-           trato = .cmail_trato_preset()),
+      list(block_id = "saludo", type = "greeting", text = "Estimado(a) {{nombre}}:", trato = .cmail_trato_preset()),
       list(block_id = "contexto", type = "paragraph",
-           text = "Pulso PUCP, por encargo de **[unidad solicitante]**, viene desarrollando el estudio **[nombre del estudio]**, cuyo objetivo es [objetivo del estudio]."),
+           text = "Hace unos días le invitamos a participar en el estudio **[nombre del estudio]**, que realizamos por encargo de **[unidad solicitante]**. Hasta hoy no hemos registrado su respuesta."),
       list(block_id = "motivo", type = "paragraph",
-           text = "La encuesta se aplicó en **aulas seleccionadas aleatoriamente**, entre ellas una en la que usted se encuentra matriculado(a) como estudiante de {{carrera}}. Al no haber sido posible registrar su respuesta en esa oportunidad, le invitamos a **completarla en línea**. Su participación es muy importante para que los resultados reflejen adecuadamente la opinión de los estudiantes."),
+           text = "Su opinión es importante para que los resultados representen bien a [población del estudio]. Si todavía no ha podido responder, le invitamos a hacerlo ahora."),
       list(block_id = "tiempo", type = "paragraph",
-           text = "Le pedimos responder **con calma y sinceridad**. El cuestionario toma **aproximadamente diez minutos**."),
-      list(block_id = "accion", type = "button", text = "Acceder a la encuesta", url = "{{enlace}}"),
+           text = "La encuesta toma **aproximadamente [15] minutos** y estará disponible hasta el **[fecha límite]**."),
+      list(block_id = "accion", type = "button", text = "Responder la encuesta", url = "{{enlace}}"),
       list(block_id = "importante", type = "callout", variant = "box", title = "Importante:",
            items = list(
-             "La encuesta es **confidencial**. Se solicitará su código **únicamente para verificar su participación** y evitar respuestas duplicadas; la información se analizará solo de forma agregada.",
-             "[Incentivo, si lo hay: por ejemplo, un sorteo entre quienes completen la encuesta.]",
-             "Si ya respondió la encuesta en clase, **no es necesario volver a hacerlo**."
+             "El enlace es **personal**; por favor, no lo reenvíe ni lo comparta.",
+             "Sus respuestas son **confidenciales** y se analizarán solo de forma agregada.",
+             "Si ya respondió la encuesta, **no es necesario volver a hacerlo**. Le agradecemos su participación."
            )),
       list(block_id = "consultas", type = "paragraph",
-           text = "Para cualquier consulta sobre el estudio, puede responder directamente a este correo."),
+           text = "Para cualquier consulta sobre el estudio, puede responder a este correo."),
       .cmail_signature_pulso(),
       .cmail_footer_default()
     )
   )
 }
 
-# Desde la invitación a la capacitación de coordinadores (vista_previa_invitacion.png):
-# cabecera clara con franja de logos, saludo, párrafos, dos franjas de sesión,
-# botón a la sala virtual con sus datos de acceso y firma.
+# Invitación a una capacitación virtual: cabecera clara con franja de logos,
+# saludo, párrafos, dos franjas de sesión, botón a la sala virtual con sus datos
+# de acceso y firma.
 .cmail_preset_invitacion <- function() {
   list(
     schema = COLLECTION_MAIL_TEMPLATE_SCHEMA,
@@ -653,7 +675,7 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
     title = "Invitación a capacitación",
     revision = 1L,
     subject = "Invitación a la capacitación del equipo de campo. [Nombre del estudio]",
-    preheader = "Dos sesiones virtuales para preparar el trabajo de campo. Confirme su asistencia respondiendo este correo.",
+    preheader = "Sesiones virtuales para preparar el trabajo de campo. Confirme su asistencia respondiendo este correo.",
     theme = list(accent = .CMAIL_DEFAULT_ACCENT),
     header = list(kind = "logos", logo_ids = list("logo-cliente", "pulso"), background = "light"),
     images = list(
@@ -666,16 +688,15 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
       list(key = "enlace", tag = "ENLACE", label = "Enlace a la sesión", destino = "otro")
     ),
     blocks = list(
-      list(block_id = "saludo", type = "greeting", text = "Estimado(a) {{nombre}}:", fallback = "Estimado(a):",
-           trato = .cmail_trato_preset()),
+      list(block_id = "saludo", type = "greeting", text = "Estimado(a) {{nombre}}:", trato = .cmail_trato_preset()),
       list(block_id = "invitacion", type = "paragraph",
-           text = "Reciba un cordial saludo. Desde el Instituto de Analítica Social e Inteligencia Estratégica (Pulso PUCP) tenemos el agrado de invitarlo(a) a la **capacitación del equipo de campo** del **[nombre del estudio]**, que desarrollamos conjuntamente con **[institución socia]**."),
+           text = "Reciba un cordial saludo. Tenemos el agrado de invitarlo(a) a la **capacitación del equipo de campo** del estudio **[nombre del estudio]**, que realizamos junto con **[institución socia]**."),
       list(block_id = "relevancia", type = "paragraph",
-           text = "[Por qué importa el estudio y qué evidencia busca generar.]"),
+           text = "[Por qué importa el estudio y qué información busca reunir.]"),
       list(block_id = "rol", type = "paragraph",
-           text = "La manera en que se realice el trabajo de campo es **tan importante como sus resultados**. Por ello, **el rol del equipo es fundamental**: de su labor depende que el estudio llegue a las unidades seleccionadas y que sus resultados sean confiables."),
+           text = "El trabajo de campo es **tan importante como los resultados**: de la labor del equipo depende que el estudio llegue a las personas seleccionadas y que sus datos sean confiables."),
       list(block_id = "formato", type = "paragraph",
-           text = "La capacitación se desarrollará **de manera virtual**, en **[número] sesiones de [duración]** cada una:"),
+           text = "La capacitación será **virtual**, en **[número] sesiones de [duración]** cada una:"),
       list(block_id = "sesion-1", type = "callout", variant = "bar",
            title = "Primera sesión: [día], de [hora de inicio] a [hora de término]",
            items = list("[Temas de la primera sesión.]")),
@@ -685,19 +706,18 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
       list(block_id = "accion", type = "button", text = "Ingresar a la sesión", url = "{{enlace}}",
            note = list("ID de reunión: [ID]", "Código de acceso: [código]")),
       list(block_id = "confirmacion", type = "paragraph",
-           text = "Su **participación y compromiso** son fundamentales para el éxito de este estudio. Agradeceremos **confirmar su asistencia** respondiendo a este correo."),
+           text = "Le agradeceremos **confirmar su asistencia** respondiendo a este correo."),
       .cmail_signature_pulso(),
       .cmail_footer_default()
     )
   )
 }
 
-# Desde las invitaciones reales de Acreditación (Arte y Diseño, Formación General
-# 2026; Contabilidad, reacreditación): la invitación más común. Cabecera clara
-# de logos (sin banner: el preset no trae imagen), saludo, tres párrafos (quién
-# y para qué, por qué y cuánto toma, hasta cuándo), botón, «Importante» y firma.
-# Registro de «usted», como los originales. Sin `align`: los párrafos siguen al
-# estilo (justificado en sobrio); sin colores propios: el acento por defecto.
+# Invitación a responder una encuesta, la más común. Cabecera clara de logos
+# (sin banner: el preset no trae imagen), saludo, tres párrafos (quién y para
+# qué, cuánto toma, hasta cuándo), botón, "Importante" y firma. Trato de usted.
+# Sin `align`: los párrafos siguen al estilo (justificado en sobrio); sin
+# colores propios: el acento por defecto.
 .cmail_preset_invitacion_encuesta <- function() {
   list(
     schema = COLLECTION_MAIL_TEMPLATE_SCHEMA,
@@ -717,12 +737,11 @@ collection_mail_template_validate <- function(template, allow_reserved_ids = FAL
       list(key = "enlace", tag = "ENLACE", label = "Enlace a la encuesta", sm = "SurveyLink", destino = "encuesta")
     ),
     blocks = list(
-      list(block_id = "saludo", type = "greeting", text = "Estimado(a) {{nombre}}:", fallback = "Estimado(a):",
-           trato = .cmail_trato_preset()),
+      list(block_id = "saludo", type = "greeting", text = "Estimado(a) {{nombre}}:", trato = .cmail_trato_preset()),
       list(block_id = "contexto", type = "paragraph",
-           text = "La **[unidad solicitante] de la Pontificia Universidad Católica del Perú** y el **Instituto de Analítica Social e Inteligencia Estratégica - PULSO PUCP** vienen realizando un *estudio de opinión* en el marco de [proceso del estudio, por ejemplo: la acreditación de la carrera], con la finalidad de [objetivo del estudio]."),
+           text = "**[Unidad solicitante]** viene realizando un *estudio de opinión*, **[nombre del estudio]**, con la finalidad de [objetivo del estudio]."),
       list(block_id = "motivo", type = "paragraph",
-           text = "Por ello, le invitamos a responder la siguiente encuesta, que tomará **aproximadamente [15] minutos**, para conocer su percepción acerca de [temas de la encuesta]. Agradecemos mucho su valioso aporte dentro de este proceso."),
+           text = "Por ello, le invitamos a responder la siguiente encuesta, que tomará **aproximadamente [15] minutos**, para conocer su opinión sobre [temas de la encuesta]. Le agradecemos de antemano su participación."),
       list(block_id = "plazo", type = "paragraph",
            text = "Puede participar hasta el **[fecha límite]**."),
       list(block_id = "accion", type = "button", text = "Empezar aquí", url = "{{enlace}}"),

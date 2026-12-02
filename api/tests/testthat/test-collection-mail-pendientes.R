@@ -20,7 +20,7 @@ test_that("invitacion_encuesta_v1: 8 textos de relleno (7 del cuerpo y la cabece
   expect_identical(ch$value, 8L)
   expect_identical(unlist(ch$items), c(
     "[Nombre del estudio]", "[unidad solicitante]", "[15]", "[Unidad solicitante]",
-    "[proceso del estudio, por ejemplo: la acreditación de la carrera]", "[objetivo del estudio]",
+    "[nombre del estudio]", "[objetivo del estudio]",
     "[temas de la encuesta]", "[fecha límite]"
   ))
   expect_identical(ch$detail, "Quedan 8 textos entre corchetes por completar, como [Nombre del estudio].")
@@ -33,8 +33,8 @@ test_that("las plantillas de casa también se marcan; items se corta en 10 pero 
   rec <- .cmpp_check(.cmpp_t(.cmail_preset_recuperacion))
   expect_identical(rec$status, "error")
   expect_identical(rec$value, 6L)
-  expect_true("importante|items.1" %in% .cmpp_targets(rec))
-  expect_true("[Incentivo, si lo hay: por ejemplo, un sorteo entre quienes completen la encuesta.]" %in% unlist(rec$items))
+  expect_true("tiempo|text" %in% .cmpp_targets(rec))
+  expect_true("[población del estudio]" %in% unlist(rec$items))
 
   cap <- .cmpp_check(.cmpp_t(.cmail_preset_invitacion))
   expect_identical(cap$status, "error")

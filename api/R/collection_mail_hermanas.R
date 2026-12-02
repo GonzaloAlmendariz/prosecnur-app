@@ -1,7 +1,6 @@
 # collection_mail_hermanas.R — «Aplicar a las campañas hermanas» (GOAL editor de
-# correos profesional, L16; Acreditación Institucional 2026: seis públicos con
-# el mismo correo, cuyos cambios —asuntos, saludo, pie, alineación— se llevaron
-# de uno a otro por script).
+# correos profesional, L16: varios públicos con el mismo correo, cuyos cambios
+# —asuntos, saludo, pie, alineación— se llevaban de uno a otro por script).
 #
 # Es una acción explícita, no una sincronización: copia lo que la campaña de
 # origen tiene hoy a las campañas elegidas, que después siguen siendo suyas
@@ -181,7 +180,7 @@ collection_mail_campaigns_apply_siblings <- function(sid, expected_revision, cam
 
   publico <- lapply(resultados, function(r) { r$campaign <- NULL; .cmc_drop_nulls_deep(r) })
   # Sin variantes `[[tú|usted]]` en el origen, una hermana que tutea recibe el texto
-  # tal cual: la UI lo avisa antes de aplicar (Acreditación 2026 tenía el tú escrito a mano).
+  # tal cual: la UI lo avisa antes de aplicar (el tú puede estar escrito a mano).
   envios_txt <- lapply(.cmail_sends_of(origen), function(s) s[intersect(c("subject", "preheader", "opening"), names(s))])
   variantes <- .cmail_registro_variantes(origen$template) +
     .cmail_registro_variantes(list(blocks = envios_txt))

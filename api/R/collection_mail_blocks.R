@@ -5,8 +5,8 @@
 # 600 px por defecto; collection_mail_ajustes.R). Las celdas con margen lateral
 # de 48 px llevan la clase `cmail-pad`, que en teléfono lo baja a 20 px.
 # Los estilos salen SOLO de las enumeraciones de collection_mail_styles.R:
-# nunca se copia CSS del autor. En preview, la primera fila del bloque lleva
-# `data-pulso-block`/`data-pulso-type` y cada texto su `data-pulso-prop`
+# nunca se copia CSS del autor. En preview, la primera fila del bloque (la única
+# en la firma) lleva `data-pulso-block`/`data-pulso-type` y cada texto su `data-pulso-prop`
 # (`.cmail_mark_row`, `.cmail_prop`); en export no sale ninguna marca.
 
 .cmail_text_td <- function(inner, padding = "0 48px 18px 48px", align = "left", size = 16L, line = 26L,
@@ -213,7 +213,8 @@
 .cmail_block_greeting <- function(b, ctx) {
   text <- as.character(b$text)
   uses_name <- "nombre" %in% .cmail_tokens(text)
-  fallback <- .cmail_one(b$fallback)
+  # El respaldo escrito o, sin él, el saludo sin el nombre (collection_mail_saludo.R).
+  fallback <- .cmail_greeting_fallback(b)
   tr <- .cmail_trato_of(b)
   inline <- function(x) .cmail_trato_inline(x, tr, ctx)
   # Con un nombre garantizado para toda la audiencia no hace falta el respaldo.
@@ -246,26 +247,27 @@
     if (!is.null(url)) sprintf('<a href="%s" target="_blank"%s style="color:%s;text-decoration:none;">%s</a>',
                                .cmail_url(url, ctx), .cmail_prop(ctx, "url"), ctx$link, .cmail_esc(shown))
   ), collapse = "<br>")
-  paste0(
-    if (!is.null(closing)) .cmail_text_td(sprintf('<p style="margin:0;"%s>%s</p>', .cmail_prop(ctx, "closing"), .cmail_inline(closing, ctx)),
-                                          padding = "8px 48px 22px 48px", align = pal$signature_align, color = pal$text) else "",
-    sprintf('<tr><td class="%s" style="padding:0 48px 40px 48px;"><table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0"><tr><td%s style="border-top:1px solid %s;padding-top:20px;font-family:%s;font-size:14px;line-height:22px;color:%s;%s"><p style="margin:0;">%s</p></td></tr></table></td></tr>',
-            .CMAIL_PAD_CLASS, if (centered) ' align="center"' else "", pal$border, .CMAIL_FONT, pal$text, if (centered) "text-align:center;" else "", body)
-  )
+  cuerpo <- sprintf('<tr><td class="%s" style="padding:0 48px 40px 48px;"><table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0"><tr><td%s style="border-top:1px solid %s;padding-top:20px;font-family:%s;font-size:14px;line-height:22px;color:%s;%s"><p style="margin:0;">%s</p></td></tr></table></td></tr>',
+                    .CMAIL_PAD_CLASS, if (centered) ' align="center"' else "", pal$border, .CMAIL_FONT, pal$text, if (centered) "text-align:center;" else "", body)
+  if (is.null(closing)) return(cuerpo)
+  despedida <- .cmail_text_td(sprintf('<p style="margin:0;"%s>%s</p>', .cmail_prop(ctx, "closing"), .cmail_inline(closing, ctx)),
+                              padding = "8px 48px 22px 48px", align = pal$signature_align, color = pal$text)
+  # Despedida y firma son UN bloque: sus dos filas de siempre van dentro de una
+  # sola, que es la que lleva `data-pulso-block` (`.cmail_mark_row` marca la
+  # primera fila). La fila de fuera no tiene relleno ni estilo: no cambia cómo
+  # se ve el correo.
+  sprintf('<tr><td style="padding:0;"><table role="presentation" width="100%%" cellpadding="0" cellspacing="0" border="0">%s%s</table></td></tr>',
+          despedida, cuerpo)
 }
 
 .cmail_block_html <- function(b, ctx) {
   type <- as.character(b$type)
   # Estilo propio (collection_mail_box.R): las filas se leen sobre la caja. El
   # texto y las imágenes con margen tienen el mismo ancho útil que fuera (caja a
-  # 24 + celda a 24 = 48); sólo lo que va a sangre llena la caja, 48 px menos.
+  # 24 + celda a 24 = 48). Una imagen a todo el ancho no lleva caja
+  # (`.cmail_box_of` devuelve NULL): sale igual que sin estilo propio.
   box <- .cmail_box_of(b)
-  if (!is.null(box)) {
-    ctx <- .cmail_box_ctx(box, ctx)
-    if (identical(type, "image") && isTRUE(unlist(b$bleed))) {
-      ctx$width <- as.integer(ctx$width %||% .CMAIL_WIDTH) - 2L * .CMAIL_BOX_INSET
-    }
-  }
+  if (!is.null(box)) ctx <- .cmail_box_ctx(box, ctx)
   html <- switch(type,
     greeting = .cmail_block_greeting(b, ctx),
     paragraph = .cmail_block_paragraph(b, ctx),

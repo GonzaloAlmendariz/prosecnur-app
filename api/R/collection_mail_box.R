@@ -84,6 +84,13 @@
 .cmail_box_of <- function(b) {
   box <- b$box
   if (!is.list(box) || as.character(b$type %||% "") %in% .CMAIL_BOX_EXCLUDED) return(NULL)
+  # Una imagen a todo el ancho (`bleed`) gana al estilo propio: sale a los 600 px
+  # de la columna, sin el margen de 24 px ni el relleno de la caja. El fondo se
+  # ignora en vez de conservarse bajo la imagen: sin márgenes ni relleno no queda
+  # superficie donde verlo, y una caja de 0 px sólo añadiría esquinas redondas que
+  # recortan la foto en unos clientes y en otros no. El `box` sigue guardado en el
+  # bloque: al apagar `bleed` vuelve a aplicarse.
+  if (identical(as.character(b$type %||% ""), "image") && isTRUE(unlist(b$bleed))) return(NULL)
   pick <- function(k, default) .cmail_one(box[[k]]) %||% default
   list(bg = pick("bg", "papel"), border = pick("border", "ninguno"), corners = pick("corners", "suaves"),
        spacing = pick("spacing", "normal"), text = pick("text", "auto"), join = pick("join", "no"))

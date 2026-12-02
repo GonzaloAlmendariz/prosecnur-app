@@ -18,8 +18,8 @@
 #   bordes de un logo recortado).
 # - Lo que ya cumple (≤ 1.200 px y ≤ 1 MB) se guarda byte a byte, salvo que pase
 #   de 200 KB (`image_weight`) sin transparencia: entonces se prueba JPEG de
-#   calidad 85 y queda la versión más liviana (loop editor de correos, L14; la
-#   cabecera de Acreditación 2026, 1200×500 opaca, pesaba 245 KB en PNG y el
+#   calidad 85 y queda la versión más liviana (loop editor de correos, L14; una
+#   cabecera de 1200×500 opaca pesaba 245 KB en PNG y el
 #   aviso no tenía arreglo en la app). Con transparencia nunca: el JPEG la pinta
 #   de blanco y reducir colores a un PNG con degradés da bandas.
 

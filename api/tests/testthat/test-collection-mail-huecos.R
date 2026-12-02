@@ -6,6 +6,10 @@
 # proporción (una imagen SVG vacía de ancho × alto da el alto). El export no
 # cambia: los huecos solo existen en preview. Fixtures sintéticos.
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .cmh_ph <- function(id, alt, w, h) {
   list(id = id, path = NULL, type = "png", size = list(width = w, height = h), url = NULL, alt = alt,
        export_name = paste0(id, ".png"))

@@ -36,6 +36,18 @@
   trimws(x)
 }
 
+# Blancos que no se ven al pegar un texto: espacios (también el no separable),
+# saltos, tabuladores y los invisibles de formato (U+200B-U+200D, U+2060,
+# U+FEFF, guion opcional U+00AD, U+034F).
+.CMAIL_BLANCO_RE <- "[\\s\\p{Z}\\p{Cf}\\u034F]"
+
+#' Quita los blancos, visibles o no, del inicio y del final; lo de en medio no se toca.
+#' @keywords internal
+.cmail_trim_blancos <- function(x) {
+  x <- enc2utf8(as.character(x))
+  stringi::stri_replace_all_regex(x, sprintf("^%s+|%s+$", .CMAIL_BLANCO_RE, .CMAIL_BLANCO_RE), "")
+}
+
 #' TRUE si la celda cuenta como «sin dato».
 #' @keywords internal
 .cmail_is_empty <- function(x) {

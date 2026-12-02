@@ -6,8 +6,9 @@
 #     dentro del texto): sin respaldo; un vacío rompe el enlace, así que bloquea
 #     la exportación;
 #   - asunto y preheader: la etiqueta va sola (*|TAG|*), sin respaldo;
-#   - {{nombre}} solo tiene respaldo dentro de un saludo con `fallback`
-#     (*|IF:FNAME|*); en cualquier otro texto va solo;
+#   - {{nombre}} solo tiene respaldo dentro del saludo (*|IF:FNAME|*): su
+#     `fallback` o, sin él, el saludo sin el nombre (collection_mail_saludo.R);
+#     en cualquier otro texto va solo;
 #   - un campo del estudio en el cuerpo (o en el saludo) usa su `fallback`
 #     (*|IF:TAG|*) si lo declara.
 
@@ -33,7 +34,7 @@
     texts <- gsub(.CMAIL_LINK_RE, "\\1", texts, perl = TRUE)
     keys <- unique(unlist(lapply(texts, .cmail_tokens), use.names = FALSE))
     if (identical(type, "greeting")) {
-      has_fb <- !is.null(.cmail_one(b$fallback))
+      has_fb <- !is.null(.cmail_greeting_fallback(b))
       acc <- .cmail_usage_add(acc, keys, if (has_fb) "saludo" else "saludo_sin_respaldo")
     } else {
       acc <- .cmail_usage_add(acc, keys, "cuerpo")

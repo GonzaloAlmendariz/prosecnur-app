@@ -352,7 +352,7 @@ collection_mail_preview <- function(sid, mode = "preview", recipient_index = NUL
   # bloquea; en asunto/preheader y {{nombre}} fuera del saludo, tampoco.
   usage <- .cmail_key_usage(tpl)
   greeting_fb <- NULL
-  for (b in tpl$blocks %||% list()) if (identical(b$type, "greeting")) { greeting_fb <- .cmail_one(b$fallback); break }
+  for (b in tpl$blocks %||% list()) if (identical(b$type, "greeting")) { greeting_fb <- .cmail_greeting_fallback(b); break }
   empty_rows <- list()
   url_blocking <- character(0)
   uncovered <- FALSE

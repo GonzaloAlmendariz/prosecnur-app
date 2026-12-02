@@ -4,6 +4,10 @@
 # presets en los dos dialectos, seguridad, límites, «no se pierde texto» y
 # que importar no escribe nada.
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .cmi_err <- function(expr) tryCatch({ force(expr); NULL }, api_error = function(e) e)
 .cmi_code <- function(expr) { e <- .cmi_err(expr); if (is.null(e)) NA_character_ else e$code }
 .cmi_golden_html <- function() .cmail_fx_read_text(.cmail_fx_mail_import_path("arte-diseno-invitacion.html"))
@@ -41,7 +45,9 @@ test_that("golden: el ejemplo de PULSO en SurveyMonkey da la plantilla esperada"
                                        destino = "encuesta")))
   expect_identical(.cmi_types(t), c("greeting", "paragraph", "paragraph", "paragraph", "button", "callout", "signature", "footer_legal"))
   expect_identical(t$blocks[[1]]$text, "**Estimado(a) {{nombre}},**")
-  expect_identical(t$blocks[[1]]$fallback, "**Estimado(a),**")
+  # El respaldo no se guarda: es el saludo sin el nombre, que pone el render.
+  expect_null(t$blocks[[1]]$fallback)
+  expect_identical(.cmail_greeting_fallback(t$blocks[[1]]), "**Estimado(a),**")
   expect_true(all(vapply(t$blocks[2:4], function(b) identical(b$align, "justify"), NA)))
   expect_match(t$blocks[[4]]$text, "**viernes 18 de setiembre**", fixed = TRUE)
   expect_identical(t$blocks[[5]][c("block_id", "text", "url")], list(block_id = "boton", text = "Empezar aquí", url = "{{enlace}}"))

@@ -4,6 +4,10 @@
 # (2026-10-21): «justificado por defecto, sin fondo suave y 600 px, pero puedes
 # jugar con ello». Fixtures sintéticos (helper-collection-mail.R).
 
+# Estas pruebas necesitan un correo con datos de lista ({{carrera}}, {{codigo}}) y los
+# presets del producto solo piden el enlace: usan la plantilla sintética del helper.
+.cmail_fx_usar_plantilla_de_lista()
+
 .cma_codes <- function(t) vapply(collection_mail_template_validate(.cmail_template_normalize(t))$problems, `[[`, "", "code")
 .cma_paths <- function(t) vapply(collection_mail_template_validate(.cmail_template_normalize(t))$problems, `[[`, "", "path")
 .cma_with <- function(t, ...) { t$theme <- utils::modifyList(t$theme %||% list(), list(...)); t }
@@ -27,7 +31,7 @@
 # Quita SOLO lo que E1p agrega a todo correo: la clase cmail-pad y su regla, y la
 # clase cmail-logo de los logos de la cabecera con su regla (test-collection-mail-logos.R).
 .cma_strip_pad <- function(html) {
-  html <- .cmail_fx_pie_l17(sub(.cmail_pad_style(), "", html, fixed = TRUE))
+  html <- .cmail_fx_firma_dos_filas(.cmail_fx_pie_l17(sub(.cmail_pad_style(), "", html, fixed = TRUE)))
   logo_rule <- .cmail_logo_style(html)
   if (nzchar(logo_rule)) html <- sub(logo_rule, "", html, fixed = TRUE)
   html <- gsub('<img class="cmail-logo" ', "<img ", html, fixed = TRUE)

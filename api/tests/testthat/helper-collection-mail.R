@@ -144,8 +144,9 @@
   )
 }
 .cmail_fx_parity_cases <- function() {
-  rec <- .cmail_template_normalize(.cmail_preset_recuperacion())
-  inv <- .cmail_template_normalize(.cmail_preset_invitacion())
+  # Las plantillas sintéticas de abajo, no los presets: las huellas son de sus textos.
+  rec <- .cmail_template_normalize(.cmail_fx_recuperacion())
+  inv <- .cmail_template_normalize(.cmail_fx_invitacion())
   full <- rec
   full$theme$link <- "#1a56b8"
   full$blocks <- append(full$blocks, list(
@@ -181,10 +182,132 @@
 # probando que nada más cambió.
 .cmail_fx_pie_l17 <- function(html) gsub(sprintf("color:%s;", .CMAIL_FOOTER_TEXT), "color:#8a909c;", html, fixed = TRUE)
 
+# Las huellas también son de antes de que la firma fuera una sola fila (recorrido
+# del editor, 2026-11-26): despedida y firma eran dos filas hermanas. Se quita la
+# fila que hoy las envuelve para que la huella siga probando que nada más cambió.
+.cmail_fx_firma_dos_filas <- function(html) {
+  gsub(paste0(
+    '<td style="padding:0;"><table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>',
+    '(<td[^>]*padding:8px (?:48|24)px 22px (?:48|24)px(?:(?!</table>).)*?padding-top:20px;(?:(?!</table>).)*?</p></td></tr></table></td></tr>)',
+    '</table></td></tr>'
+  ), "\\1", html, perl = TRUE)
+}
+
 .cmail_fx_mail_import_path <- function(name) test_path("fixtures", "mail-import", name)
 
 .cmail_fx_read_text <- function(path) {
   txt <- rawToChar(readBin(path, "raw", file.info(path)$size))
   Encoding(txt) <- "UTF-8"
   txt
+}
+
+# ---- Plantilla sintética con datos de lista --------------------------------------
+# Un correo con tres campos de la lista ({{carrera}} con respaldo, {{codigo}} y
+# {{enlace}}) y un saludo con respaldo escrito: lo que necesitan las pruebas de
+# importación, mapeo, revisión "sin dato", audiencia y exportación. Los presets
+# del producto son genéricos y solo piden el enlace, así que esas pruebas no
+# pueden apoyarse en ellos. Es la forma que tenía el preset
+# `recuperacion_estudiantes_v1` cuando se capturaron las huellas de paridad.
+#
+# Las suites que dependen de esos campos por la ruta del producto (la campaña
+# por defecto de una sesión nueva) la ponen en su lugar con
+# `.cmail_fx_usar_plantilla_de_lista()` al inicio del archivo.
+.cmail_fx_recuperacion <- function() {
+  list(
+    schema = COLLECTION_MAIL_TEMPLATE_SCHEMA,
+    template_id = "correo-recuperacion",
+    preset_id = "recuperacion_estudiantes_v1",
+    title = "Recuperación de estudiantes",
+    revision = 1L,
+    subject = "[Nombre del estudio]: invitación a participar",
+    preheader = "Su respuesta no quedó registrada en clase. Puede completarla en línea en unos diez minutos.",
+    theme = list(accent = .CMAIL_DEFAULT_ACCENT),
+    header = list(kind = "logos", logo_ids = list("logo-cliente", "pulso"), background = "dark"),
+    images = list(
+      `logo-cliente` = list(alt = "[Unidad solicitante]"),
+      pulso = list(alt = "Pulso PUCP")
+    ),
+    fields = list(
+      list(key = "carrera", tag = "CARRERA", label = "Carrera", fallback = "su carrera"),
+      list(key = "codigo", tag = "CODIGO", label = "Código"),
+      list(key = "enlace", tag = "ENLACE", label = "Enlace a la encuesta", sm = "SurveyLink", destino = "encuesta")
+    ),
+    blocks = list(
+      list(block_id = "saludo", type = "greeting", text = "Estimado(a) {{nombre}}:", fallback = "Estimado(a) estudiante:",
+           trato = .cmail_trato_preset()),
+      list(block_id = "contexto", type = "paragraph",
+           text = "Pulso PUCP, por encargo de **[unidad solicitante]**, viene desarrollando el estudio **[nombre del estudio]**, cuyo objetivo es [objetivo del estudio]."),
+      list(block_id = "motivo", type = "paragraph",
+           text = "La encuesta se aplicó en **aulas seleccionadas aleatoriamente**, entre ellas una en la que usted se encuentra matriculado(a) como estudiante de {{carrera}}. Al no haber sido posible registrar su respuesta en esa oportunidad, le invitamos a **completarla en línea**. Su participación es muy importante para que los resultados reflejen adecuadamente la opinión de los estudiantes."),
+      list(block_id = "tiempo", type = "paragraph",
+           text = "Le pedimos responder **con calma y sinceridad**. El cuestionario toma **aproximadamente diez minutos**."),
+      list(block_id = "accion", type = "button", text = "Acceder a la encuesta", url = "{{enlace}}"),
+      list(block_id = "importante", type = "callout", variant = "box", title = "Importante:",
+           items = list(
+             "La encuesta es **confidencial**. Se solicitará su código **únicamente para verificar su participación** y evitar respuestas duplicadas; la información se analizará solo de forma agregada.",
+             "[Incentivo, si lo hay: por ejemplo, un sorteo entre quienes completen la encuesta.]",
+             "Si ya respondió la encuesta en clase, **no es necesario volver a hacerlo**."
+           )),
+      list(block_id = "consultas", type = "paragraph",
+           text = "Para cualquier consulta sobre el estudio, puede responder directamente a este correo."),
+      .cmail_signature_pulso(),
+      .cmail_footer_default()
+    )
+  )
+}
+
+# Pone la plantilla sintética en el lugar del preset por defecto mientras dura el
+# archivo de pruebas (o el `test_that`) que la llama.
+.cmail_fx_usar_plantilla_de_lista <- function(env = parent.frame()) {
+  testthat::local_mocked_bindings(.cmail_preset_recuperacion = .cmail_fx_recuperacion,
+                                  .package = "prosecnurapp", .env = env)
+}
+
+# La invitación a capacitación con los textos de cuando se capturaron las huellas
+# de paridad (los casos "invitacion" y "banner" de `.cmail_fx_parity_cases`).
+.cmail_fx_invitacion <- function() {
+  list(
+    schema = COLLECTION_MAIL_TEMPLATE_SCHEMA,
+    template_id = "correo-invitacion",
+    preset_id = "invitacion_capacitacion_v1",
+    title = "Invitación a capacitación",
+    revision = 1L,
+    subject = "Invitación a la capacitación del equipo de campo. [Nombre del estudio]",
+    preheader = "Dos sesiones virtuales para preparar el trabajo de campo. Confirme su asistencia respondiendo este correo.",
+    theme = list(accent = .CMAIL_DEFAULT_ACCENT),
+    header = list(kind = "logos", logo_ids = list("logo-cliente", "pulso"), background = "light"),
+    images = list(
+      `logo-cliente` = list(alt = "[Institución socia]"),
+      pulso = list(alt = "Pulso PUCP")
+    ),
+    fields = list(
+      # Sin `sm`: el enlace es a la sala virtual, no a una encuesta; mandarlo
+      # como [SurveyLink] llevaría a la persona a otro sitio (E1j).
+      list(key = "enlace", tag = "ENLACE", label = "Enlace a la sesión", destino = "otro")
+    ),
+    blocks = list(
+      list(block_id = "saludo", type = "greeting", text = "Estimado(a) {{nombre}}:", fallback = "Estimado(a):",
+           trato = .cmail_trato_preset()),
+      list(block_id = "invitacion", type = "paragraph",
+           text = "Reciba un cordial saludo. Desde el Instituto de Analítica Social e Inteligencia Estratégica (Pulso PUCP) tenemos el agrado de invitarlo(a) a la **capacitación del equipo de campo** del **[nombre del estudio]**, que desarrollamos conjuntamente con **[institución socia]**."),
+      list(block_id = "relevancia", type = "paragraph",
+           text = "[Por qué importa el estudio y qué evidencia busca generar.]"),
+      list(block_id = "rol", type = "paragraph",
+           text = "La manera en que se realice el trabajo de campo es **tan importante como sus resultados**. Por ello, **el rol del equipo es fundamental**: de su labor depende que el estudio llegue a las unidades seleccionadas y que sus resultados sean confiables."),
+      list(block_id = "formato", type = "paragraph",
+           text = "La capacitación se desarrollará **de manera virtual**, en **[número] sesiones de [duración]** cada una:"),
+      list(block_id = "sesion-1", type = "callout", variant = "bar",
+           title = "Primera sesión: [día], de [hora de inicio] a [hora de término]",
+           items = list("[Temas de la primera sesión.]")),
+      list(block_id = "sesion-2", type = "callout", variant = "bar",
+           title = "Segunda sesión: [día], de [hora de inicio] a [hora de término]",
+           items = list("[Temas de la segunda sesión.]")),
+      list(block_id = "accion", type = "button", text = "Ingresar a la sesión", url = "{{enlace}}",
+           note = list("ID de reunión: [ID]", "Código de acceso: [código]")),
+      list(block_id = "confirmacion", type = "paragraph",
+           text = "Su **participación y compromiso** son fundamentales para el éxito de este estudio. Agradeceremos **confirmar su asistencia** respondiendo a este correo."),
+      .cmail_signature_pulso(),
+      .cmail_footer_default()
+    )
+  )
 }
