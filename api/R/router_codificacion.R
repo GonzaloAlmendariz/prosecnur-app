@@ -523,19 +523,12 @@
   lbls <- .codif_choice_labels(ch)
   codes <- as.character(ch$name)
   cols_data <- names(data_df)
-  # Candidate dummy column patterns (SurveyCTO and ODK variants).
-  build_cols <- function(code) {
-    c(
-      sprintf("%s/%s", parent, code),
-      sprintf("%s_%s", parent, code),
-      sprintf("%s.%s", parent, code)
-    )
-  }
   lapply(seq_len(nrow(ch)), function(i) {
     code <- codes[i]
     label <- lbls[i]
-    candidates <- build_cols(code)
-    col_dummy_real <- candidates[candidates %in% cols_data][1] %||% ""
+    # Solo cuenta como dummy una columna con 0/1: con el código `other`, la
+    # candidata `<padre>_other` es la columna de texto de Kobo.
+    col_dummy_real <- .codif_sm_dummy_col(parent, code, data_df)
     if (is.na(col_dummy_real)) col_dummy_real <- ""
     # En bases normalizadas ODK no siempre existe una dummy física pN/code:
     # la selección vive como token dentro de la columna madre pN. Igual
@@ -1430,7 +1423,7 @@ isTRUE_vec <- function(x) {
       }
     }
   }
-  other_dummy_code <- sub("^.*[/._]", "", as.character(other_dummy_col %||% ""))
+  other_dummy_code <- .codif_sm_codigo_de_dummy(other_dummy_col, parent_col)
   if (nzchar(other_dummy_code) && !is.null(existing_code_to_col[[other_dummy_code]])) {
     other_code_to_col[[other_dummy_code]] <- existing_code_to_col[[other_dummy_code]]
   }
@@ -2451,7 +2444,9 @@ mount_codificacion <- function(pr) {
           list(
             child_col = text_col_current,
             modo_so = modo_so,
-            dummy_col = as.character(r$other_dummy_col %||% "")
+            dummy_col = if (tipo == "select_multiple") {
+              .codif_sm_dummy_efectiva(r$other_dummy_col, parent, data_df)
+            } else as.character(r$other_dummy_col %||% "")
           )
         } else NULL
 
@@ -2573,6 +2568,12 @@ mount_codificacion <- function(pr) {
             rows[[i]]$modo_so <- modo_so
             rows[[i]]$modo_so_explicit <- TRUE
           }
+          # Una columna de Otro igual a la de texto es el `<padre>_other` de
+          # Kobo tomado por dummy: se guarda como `<padre>/<codigo>`.
+          if (nzchar(dummy_col) && identical(dummy_col, child_col)) {
+            cod <- .codif_sm_codigo_de_dummy(dummy_col, parent)
+            if (nzchar(cod) && !identical(cod, dummy_col)) dummy_col <- paste0(parent, "/", cod)
+          }
           if (clear_dummy) {
             rows[[i]]$other_dummy_col <- ""
           } else if (nzchar(dummy_col)) {
@@ -2645,8 +2646,9 @@ mount_codificacion <- function(pr) {
         # El propio código de "Otros" lo tiene marcado, por construcción, toda
         # fila que escribió texto: avisarlo sería ruido en el 100% de los casos
         # y taparía la señal, que son las opciones reales que esa persona ya
-        # eligió. Sale de `other_dummy_col`, que es `<padre>/<codigo>`.
-        otro_cod <- sub("^.+/", "", as.character(row$other_dummy_col %||% ""))
+        # eligió. Sale de `other_dummy_col` (`<padre>/<codigo>`, o el texto
+        # `<padre>_other` en configuraciones guardadas antes del arreglo).
+        otro_cod <- .codif_sm_codigo_de_dummy(row$other_dummy_col, parent)
         if (!is.null(m) && nzchar(otro_cod)) {
           m <- lapply(m, function(codes) codes[codes != otro_cod])
         }
@@ -2676,29 +2678,9 @@ mount_codificacion <- function(pr) {
       # necesita para saber cuánto queda sin codificar.
       otros_stats <- NULL
       if (tipo == "select_multiple") {
-        dummy_col <- as.character(row$other_dummy_col %||% "")
         parent_col_stats <- as.character(row$parent_col %||% "")
-        if (nzchar(dummy_col) && dummy_col %in% names(data_df)) {
-          dv <- data_df[[dummy_col]]
-          v01 <- suppressWarnings(as.integer(as.character(dv)))
-          if (all(is.na(v01))) {
-            v01 <- ifelse(tolower(as.character(dv)) %in% c("true","t","1"), 1L,
-                  ifelse(tolower(as.character(dv)) %in% c("false","f","0"), 0L, NA_integer_))
-          }
-          n_otros <- as.integer(sum(!is.na(v01) & v01 == 1L))
-          otros_stats <- list(
-            dummy_col = dummy_col,
-            n_otros_marcados = n_otros
-          )
-        } else if (nzchar(dummy_col) && nzchar(parent_col_stats) && parent_col_stats %in% names(data_df)) {
-          other_code <- sub("^.+/", "", dummy_col)
-          toks <- strsplit(ifelse(is.na(data_df[[parent_col_stats]]), "", as.character(data_df[[parent_col_stats]])), "\\s+")
-          n_otros <- as.integer(sum(vapply(toks, function(tt) other_code %in% tt, logical(1))))
-          otros_stats <- list(
-            dummy_col = dummy_col,
-            n_otros_marcados = n_otros
-          )
-        }
+        if (!nzchar(parent_col_stats)) parent_col_stats <- parent
+        otros_stats <- .codif_sm_otros_stats(row$other_dummy_col, parent_col_stats, data_df)
       }
 
       list(

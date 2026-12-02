@@ -560,8 +560,9 @@ ppra_sm_parent_recod <- function(df, parent, path_instrumento, path_plantilla,
     )
   }
   for (code in classic) {
-    raw_cols <- c(paste0(parent, "/", code), paste0(parent, ".", code), paste0(parent, "_", code))
-    raw_col <- raw_cols[raw_cols %in% nms][1]
+    # Solo una columna con 0/1 es dummy: con el código `other`, `<padre>_other`
+    # es el texto de Kobo y leerlo como dummy borraba el Otro sin texto.
+    raw_col <- .codif_sm_dummy_col(parent, code, df_work)
     if (!is.na(raw_col)) {
       v <- .norm01(df_work[[raw_col]])
       mat[, code] <- v

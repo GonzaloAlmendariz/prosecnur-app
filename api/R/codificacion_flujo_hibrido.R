@@ -1600,8 +1600,11 @@ find_other_dummy_for_parent <- function(parent_original, name_map){
   }
 
   other_label <- NA_character_
+  # Una columna de Otro guardada como el texto (`<padre>_other`) se lee como
+  # `<padre>/<codigo>`, que sale de los tokens de la madre.
+  other_dummy_col <- .codif_sm_dummy_efectiva(other_dummy_col, parent_col, dat_raw)
   if (nzchar(other_dummy_col) && nrow(opts)) {
-    other_code <- sub("^.+/", "", other_dummy_col)
+    other_code <- .codif_sm_codigo_de_dummy(other_dummy_col, parent_col)
     other_label <- opts$label[match(other_code, opts$code)]
     if (is.na(other_label) || !nzchar(other_label)) other_label <- other_dummy_col
     if (other_dummy_col %in% names(dat_raw)) {
