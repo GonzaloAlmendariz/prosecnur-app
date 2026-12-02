@@ -156,6 +156,20 @@ export type PreguntaAbierta = {
   decision?: CodifDecision;
   /** Presente sólo si se registró la decisión de no categorizar. */
   no_categorizar?: { motivo: string; decidido_en: string };
+  /**
+   * ADR 0157: presente cuando la pregunta es de un grupo que se repite. Sus respuestas viven en la tabla
+   * dependiente de la encuesta; el backend dirige cada acción a esa tabla por la pregunta.
+   */
+  tabla?: PreguntaTabla | null;
+};
+
+export type PreguntaTabla = {
+  /** Clave interna de la tabla dependiente. No se muestra. */
+  clave: string;
+  grupo: string;
+  rotulo: string;
+  n_registros: number | null;
+  n_encuestados: number | null;
 };
 
 // ADR 0078: una codificación está completa cuando no le quedan variables

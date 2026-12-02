@@ -279,7 +279,8 @@ session_header <- function(req) {
 }
 
 .estudio_active_base_name <- function(s, fallback_first = TRUE) {
-  bases <- names(s$estudio$bases %||% list())
+  bases_meta <- s$estudio$bases %||% list()
+  bases <- names(bases_meta)
   if (length(bases) == 0L) return(NULL)
   active <- s$estudio$active_base %||% NULL
   if (!is.null(active) && nzchar(as.character(active)) && active %in% bases) return(active)
@@ -287,7 +288,13 @@ session_header <- function(req) {
   if (!is.null(legacy_active) && nzchar(as.character(legacy_active)) && legacy_active %in% bases) {
     return(legacy_active)
   }
-  if (fallback_first) bases[1] else NULL
+  if (!fallback_first) return(NULL)
+  # ADR 0157: sin base elegida, la primera encuesta (nunca una tabla dependiente).
+  # Que una tabla elegida a mano se lea como su encuesta entra cuando Analítica,
+  # Gráficos y el Tablero resuelvan sus preguntas por variable (fase 4): hoy
+  # eligen la tabla para analizarlas.
+  principales <- names(estudio_bases_principales(bases_meta))
+  if (length(principales)) principales[1] else bases[1]
 }
 
 .estudio_capture_stage_flags <- function(s, base_nombre) {
@@ -1395,6 +1402,10 @@ estudio_processing_inst_sources <- function(sid) {
 codif_source_active <- function(sid) {
   s <- session_get(sid, required = FALSE)
   if (is.null(s)) return("default")
+  # ADR 0157: durante un pedido sobre una pregunta de un repeat, la fuente es la
+  # tabla dependiente que guarda sus respuestas (codificacion_tablas_dependientes.R).
+  tabla <- codif_tabla_de_pedido()
+  if (!is.null(tabla) && tabla %in% names(s[["estudio", exact = TRUE]]$bases %||% list())) return(tabla)
   active <- .estudio_active_base_name(s, fallback_first = TRUE)
   if (!is.null(active) && nzchar(active)) return(active)
   "default"

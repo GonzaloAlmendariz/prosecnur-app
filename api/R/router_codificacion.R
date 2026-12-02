@@ -102,12 +102,14 @@
   .codif_asegurar_llave_de_fila(out)
 }
 
-.codif_switch_analitica_to_adapted <- function(sid) {
+.codif_switch_analitica_to_adapted <- function(sid, base = NULL) {
   s <- session_get(sid)
+  # `base`: la base recién adaptada (puede ser una tabla dependiente, que nunca
+  # es base activa, ADR 0157). Sin ella, la base activa.
   active_analitica <- if (exists("estudio_is_independent_siblings", mode = "function") &&
                           estudio_is_independent_siblings(sid) &&
                           exists("estudio_active_base", mode = "function")) {
-    as.character(estudio_active_base(sid) %||% "")
+    as.character(base %||% estudio_active_base(sid) %||% "")
   } else {
     ""
   }
@@ -861,7 +863,13 @@ isTRUE_vec <- function(x) {
 # helpers that build the tibble are not exported from prosecnur.
 .familias_suggest_tibble <- function(sid, source = NULL) {
   s <- session_get(sid)
-  inst <- codif_inst_cached(sid, source)
+  # ADR 0157: las preguntas de una tabla dependiente se leen del formulario de
+  # su encuesta. El formulario derivado de la tabla declara como preguntas de
+  # texto sus columnas de opción (`srv_temas/legal`) y sus notas.
+  src <- as.character(source %||% codif_source_active(sid))[1]
+  encuesta <- estudio_encuesta_de(sid, src)
+  es_tabla <- !is.null(encuesta) && !identical(encuesta, src)
+  inst <- if (es_tabla) codif_inst_cached(sid, encuesta) else codif_inst_cached(sid, source)
   data_df <- codif_data_cached(sid, source)
   tmp <- tempfile(fileext = ".xlsx")
   on.exit(unlink(tmp), add = TRUE)
@@ -869,6 +877,10 @@ isTRUE_vec <- function(x) {
     inst = inst, dat = list(raw = data_df), path = tmp
   )
   df <- readxl::read_excel(tmp, sheet = "familias")
+  if (es_tabla && "parent" %in% names(df)) {
+    vars <- codif_variables_de_tablas(sid, encuesta)
+    df <- df[as.character(df$parent) %in% names(vars)[vars == src], , drop = FALSE]
+  }
   df
 }
 
@@ -1905,6 +1917,11 @@ isTRUE_vec <- function(x) {
 
 .codif_with_base_active <- function(sid, base_name = NULL, expr) {
   base_name <- as.character(base_name %||% "")[1]
+  # ADR 0157: una tabla dependiente no se vuelve base activa; se trabaja como
+  # tabla de trabajo y la base activa del estudio no cambia.
+  if (nzchar(base_name) && estudio_es_tabla_dependiente(estudio_list_bases(sid)[[base_name]])) {
+    return(codif_con_tabla(base_name, expr))
+  }
   old_active <- tryCatch(as.character(estudio_active_base(sid) %||% ""), error = function(e) "")
   changed <- FALSE
   if (nzchar(base_name)) {
@@ -2020,7 +2037,8 @@ isTRUE_vec <- function(x) {
     "codif_aplicado",
     if (nzchar(target_base)) .codif_all_required_bases_applied(session_get(sid)) else TRUE
   )
-  .codif_with_base_active(sid, target_base, .codif_switch_analitica_to_adapted(sid))
+  .codif_with_base_active(sid, target_base,
+                          .codif_switch_analitica_to_adapted(sid, base = if (nzchar(target_base)) target_base else NULL))
   list(
     ok = TRUE,
     # ADR 0133 (fase 5): nombre público y los cuatro campos del registro.
@@ -2357,161 +2375,7 @@ mount_codificacion <- function(pr) {
       s <- session_get(sid)
       source <- .codif_config_scalar(base, "")
       source <- if (nzchar(source)) .codif_matrix_selected_bases(sid, source)[[1]] else NULL
-      # Ensure we have the draft (will auto-generate suggestion if absent)
-      draft <- codif_get(sid, "familias_draft", source = source)
-      if (is.null(draft)) {
-        # Generate suggestion just like GET /familias/draft does
-        df <- .familias_suggest_tibble(sid, source)
-        rows <- .familias_rows_from_df(df)
-        draft <- list(
-          rows = rows,
-          source = "suggestion",
-          updated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
-        )
-        codif_set(sid, "familias_draft", draft, source = source, marcar = FALSE)
-        codif_set(sid, "familias_generated", TRUE, source = source, marcar = FALSE)
-      }
-      data_df <- codif_data_cached(sid, source)
-      inst <- codif_inst_cached(sid, source)
-
-      section_info <- .section_map(inst)
-      # Survey rows of type text, needed to filter candidatos_texto to actual
-      # open-text vars that exist in the instrument.
-      text_rows <- if (!is.null(inst$survey)) {
-        is_text <- as.character(inst$survey$type) == "text"
-        if (any(is_text)) data.frame(name = as.character(inst$survey$name[is_text]), stringsAsFactors = FALSE)
-        else data.frame(name = character(0), stringsAsFactors = FALSE)
-      } else data.frame(name = character(0), stringsAsFactors = FALSE)
-
-      marcadas_set <- codif_get(sid, "marcadas", source = source) %||% list()
-      # ADR 0078: las decisiones explícitas de no categorizar, para que la
-      # pregunta salga cerrada y con su motivo en vez de parecer un olvido.
-      no_cat_todas <- .codif_no_categorizar_todas(sid, source = source)
-
-      rows <- draft$rows %||% list()
-      draft <- .codif_normalize_legacy_select_one_modes(sid, draft, data_df, source = source)
-      rows <- draft$rows %||% list()
-      labels_changed <- FALSE
-      preguntas <- lapply(seq_along(rows), function(.row_idx) {
-        r <- rows[[.row_idx]]
-        tipo <- as.character(r$tipo %||% "")
-        modo_so <- as.character(r$modo_so %||% "")
-        parent <- as.character(r$parent %||% "")
-        parent_label <- .codif_var_label(inst, parent, as.character(r$parent_label %||% ""))
-        if (nzchar(parent_label) && !identical(parent_label, as.character(r$parent_label %||% ""))) {
-          rows[[.row_idx]][["parent_label"]] <<- parent_label
-          labels_changed <<- TRUE
-        }
-        use_flag <- isTRUE(r$use)
-        stats <- .pregunta_stats(r, data_df)
-        subtipo <- if (tipo == "select_one") {
-          if (modo_so == "padre") "select_one_padre"
-          else if (modo_so == "hijo") "select_one_hijo"
-          else "select_one_sin_modo"
-        } else tipo
-        recoded <- codif_get(sid, "respuestas_recod", source = source)[[parent]] %||% list()
-        # La regla vive en codificacion_decisiones.R: `/aplicar` la necesita
-        # igual y recalcularla allá crearía una segunda taxonomía (ADR 0078).
-        mat <- .codif_material_de_pregunta(r, data_df, stats, length(recoded),
-                                           en_otro = .codif_textos_en_otro_todos(sid, source = source)[[parent]])
-        n_cod <- mat$n_codificadas
-        status <- .codif_status_de_pregunta(
-          tipo = tipo, modo_so = modo_so, use_flag = use_flag,
-          n_respuestas = mat$n_respuestas, n_unicas = mat$n_unicas,
-          n_codificadas = n_cod
-        )
-
-        # XLSForm metadata (section + q_order)
-        sec_row <- section_info[!is.na(section_info$name) & section_info$name == parent, , drop = FALSE]
-        section <- if (nrow(sec_row) > 0L) as.character(sec_row$section[1]) else ""
-        section_label <- if (nrow(sec_row) > 0L) as.character(sec_row$section_label[1]) else ""
-        q_order_raw <- if (nrow(sec_row) > 0L) sec_row$q_order[1] else NA_integer_
-        if (length(q_order_raw) == 0L || is.na(q_order_raw)) {
-          q_order_raw <- tryCatch(as.integer(r$q_order %||% NA), error = function(e) NA_integer_)
-        }
-        if (length(q_order_raw) == 0L || is.na(q_order_raw)) q_order_raw <- NA_integer_
-        if (is.na(section)) section <- ""
-        if (is.na(section_label)) section_label <- ""
-
-        # Candidatos de texto solo para SO/SM que no tienen text_col aún asignado
-        text_col_current <- as.character(r$text_col %||% "")
-        candidatos <- if (tipo %in% c("select_one", "select_multiple") && !nzchar(text_col_current)) {
-          .candidatos_texto_for(parent, data_df, section_info, text_rows)
-        } else list()
-
-        # Pareja committeada: si text_col no está vacío, hay emparejamiento
-        pareja <- if (nzchar(text_col_current)) {
-          list(
-            child_col = text_col_current,
-            modo_so = modo_so,
-            dummy_col = if (tipo == "select_multiple") {
-              .codif_sm_dummy_efectiva(r$other_dummy_col, parent, data_df)
-            } else as.character(r$other_dummy_col %||% "")
-          )
-        } else NULL
-
-        # Opciones enriquecidas para SM: permiten a la UI mostrar un selector
-        # con codigo + label de cada opcion del instrumento, asi el analista
-        # elige "Otros" por semantica y no por nombre de columna cryptico.
-        opciones_sm <- if (tipo == "select_multiple") {
-          list_norm_r <- as.character(r$list_norm %||% "")
-          .opciones_sm(parent, list_norm_r, inst, data_df)
-        } else list()
-
-        salida <- list(
-          parent = parent,
-          parent_label = parent_label,
-          tipo = tipo,
-          subtipo = subtipo,
-          modo_so = modo_so,
-          text_col = text_col_current,
-          parent_col = as.character(r$parent_col %||% ""),
-          list_norm = as.character(r$list_norm %||% ""),
-          col_efectiva = stats$col,
-          n_respuestas = stats$n_respuestas,
-          n_unicas = stats$n_unicas,
-          n_codificadas = as.integer(n_cod),
-          status = status,
-          habilitada = use_flag,
-          # I() preserva el vector aunque tenga longitud 1 — sin esto,
-          # jsonlite serializa un solo elemento como string en vez de
-          # array y el frontend crashea con `preview.slice(...).map`.
-          preview = I(as.character(stats$preview %||% character(0))),
-          section = section,
-          section_label = section_label,
-          q_order = if (is.na(q_order_raw)) NA_integer_ else as.integer(q_order_raw),
-          candidatos_texto = candidatos,
-          pareja = pareja,
-          opciones_sm = opciones_sm,
-          # 'marcada': ¿la pregunta entra en el flujo de codificación?
-          # - Auto TRUE e inmutable si tiene pareja committeada.
-          # - Auto FALSE para adoptadas (su padre las codifica) y para SO
-          #   aún sin modo.
-          # - Toggle explícito (codif_marcadas) para integer, SO-padre sin
-          #   hija, SM sin hija, y text-solitaria/huerfana.
-          marcada = !is.null(pareja) || isTRUE(marcadas_set[[parent]]),
-          marcada_auto = !is.null(pareja)
-        )
-        # ADR 0078: el vocabulario de decisiones se deriva del `status` que ya
-        # se calculó arriba, no en paralelo.
-        salida$no_categorizar <- no_cat_todas[[parent]]
-        salida$decision <- .codif_decision_de_pregunta(
-          status = status, marcada = salida$marcada,
-          no_categorizar = salida$no_categorizar
-        )
-        salida
-      })
-      if (isTRUE(labels_changed)) {
-        draft$rows <- rows
-        draft$updated_at <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
-        codif_set(sid, "familias_draft", draft, source = source)
-      }
-      list(
-        ok = TRUE,
-        preguntas = preguntas,
-        # ADR 0078, punto 4: el estado se comunica como número accionable.
-        resumen_decisiones = .codif_resumen_decisiones(preguntas)
-      )
+      codificacion_preguntas_de_la_encuesta(sid, source)
     })) |>
 
     # ADR 0078, punto 2: «no categorizar» es una decisión de primera clase, y
@@ -2528,6 +2392,8 @@ mount_codificacion <- function(pr) {
       source <- .codif_config_scalar(parsed$base %||% "", "")
       source <- if (nzchar(source)) .codif_matrix_selected_bases(sid, source)[[1]] else NULL
       parent <- as.character(parsed$parent %||% "")
+      # ADR 0157: una pregunta del repeat se decide en su tabla.
+      if (!is.null(source)) source <- codif_fuente_de_variable(sid, source, parent)
       if (isTRUE(parsed$revertir)) {
         codif_no_categorizar_unset(sid, parent, source = source)
         return(list(ok = TRUE, parent = parent, no_categorizar = NULL))
@@ -2990,7 +2856,7 @@ mount_codificacion <- function(pr) {
       # Agrupar categorías de una variable codificada (ítem 1f): spec guardada,
       # códigos con su n y textos de «Otro». Lógica en codificacion_agrupar.R.
       sid <- session_header(req)
-      codif_agrupacion_get(sid, parent, base = base)
+      codif_agrupacion_get(sid, parent, base = .codif_base_de_variable(sid, base, parent))
     })) |>
     plumber::pr_post("/api/codificacion/agrupacion", wrap_endpoint(function(req, res, ...) {
       sid <- session_header(req)
@@ -3002,7 +2868,7 @@ mount_codificacion <- function(pr) {
         error = function(e) stop_api(400, "E_BAD_JSON", conditionMessage(e))
       )
       parsed <- .mark_utf8(parsed)
-      codif_agrupacion_set(sid, parsed$parent, parsed$spec, base = parsed$base)
+      codif_agrupacion_set(sid, parsed$parent, parsed$spec, base = .codif_base_de_variable(sid, parsed$base, parsed$parent))
     })) |>
     plumber::pr_get("/api/codificacion/plan-adaptacion", wrap_endpoint(function(req, res) {
       # Resumen pre-adaptación: qué preguntas van a entrar, cuántas
@@ -3030,205 +2896,7 @@ mount_codificacion <- function(pr) {
     })) |>
     plumber::pr_post("/api/codificacion/aplicar", wrap_endpoint(function(req, res) {
       sid <- session_header(req)
-      s <- session_get(sid)
-      # ADR 0106: una base marcada «ya viene codificada» no se recodifica (409),
-      # y la que declara columnas propias o calculadas se codifica con ellas.
-      base_codif <- codif_source_active(sid)
-      base_variables_assert_codificable(sid, base_codif)
-      base_codif_meta <- ((s$estudio %||% list())$bases %||% list())[[base_codif]]
-      source_pair <- .codif_source_pair_for_adapt(sid)
-      xls <- source_pair$xls
-      xls$path <- base_variables_xls_path(xls$path, base_codif_meta)
-      dat <- source_pair$data
-
-      # The app is the source of truth. On every /aplicar we rebuild the
-      # plantilla xlsx from the current in-app state (familias draft +
-      # grupos + rules) — no reliance on stale user-edited xlsx files.
-
-      inst <- leer_instrumento_xlsform(xls$path)
-      data_df <- .read_data_any(dat)
-      data_df <- normalize_data_for_xlsform(data_df, inst)
-      data_df <- base_variables_materializar(data_df, base_codif_meta)
-      aviso_fuente <- codificacion_fuente_aviso_n(sid, base_codif, nrow(data_df))
-      data_adapt_df <- .codif_prepare_data_for_adapt(data_df)
-
-      # 1) Ensure we have a familias draft (auto-generate from suggestion
-      # if the analyst never touched Fase 3).
-      draft <- codif_get(sid, "familias_draft")
-      if (is.null(draft)) {
-        df <- .familias_suggest_tibble(sid)
-        rows <- .familias_rows_from_df(df)
-        draft <- list(
-          rows = rows,
-          source = "suggestion",
-          updated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
-        )
-        codif_set(sid, "familias_draft", draft)
-      }
-
-      # Promote the user's manual "marcada" toggles into draft$rows$use so
-      # leer_familias_clasificar picks them up. Auto-marcadas
-      # (preguntas con pareja comitteada) ya tienen use=TRUE porque lo seteó
-      # /pareja, pero las text-huerfanas/solitarias/integer marcadas a mano
-      # por la UI solo viven en codif_marcadas hasta este momento.
-      marcadas_set <- codif_get(sid, "marcadas") %||% list()
-      if (length(marcadas_set) > 0L) {
-        for (i in seq_along(draft$rows)) {
-          p <- as.character(draft$rows[[i]]$parent %||% "")
-          if (nzchar(p) && isTRUE(marcadas_set[[p]])) {
-            draft$rows[[i]]$use <- TRUE
-          }
-        }
-      }
-      draft <- .codif_normalize_legacy_select_one_modes(sid, draft, data_adapt_df)
-
-      # Normalize draft for prosecnur: our UI only tracks pairing at the
-      # parent level, but construir_plantilla_desde_familias requires
-      # parent_col to point to an actual data column (rows with empty
-      # parent_col are silently skipped). For SO/SM/integer this is
-      # always the parent name when present in data; we fill it here.
-      data_cols <- names(data_adapt_df)
-      for (i in seq_along(draft$rows)) {
-        r <- draft$rows[[i]]
-        tipo <- as.character(r$tipo %||% "")
-        parent <- as.character(r$parent %||% "")
-        pcol <- as.character(r$parent_col %||% "")
-        if (!nzchar(pcol) &&
-            tipo %in% c("select_one","select_multiple","integer","text") &&
-            nzchar(parent) && parent %in% data_cols) {
-          draft$rows[[i]]$parent_col <- parent
-        }
-      }
-
-      # 2) Write the draft to a fresh xlsx and classify it via prosecnur.
-      fam_path <- file.path(s$dir, "downloads",
-        sprintf("familias_draft_%s.xlsx", uuid::UUIDgenerate()))
-      dir.create(dirname(fam_path), showWarnings = FALSE, recursive = TRUE)
-      .familias_draft_to_xlsx(draft, fam_path)
-      split <- leer_familias_clasificar(
-        path = fam_path, inst = inst, dat = list(raw = data_adapt_df), verbose = FALSE
-      )
-      codif_set(sid, "familias_split", split)
-      codif_set(sid, "familias_xlsx_path", fam_path)
-
-      # 3) Build & export the plantilla xlsx (empty recod columns).
-      plantilla <- construir_plantilla_desde_familias(
-        inst = inst, dat = list(raw = data_adapt_df), split = split
-      )
-      codes_path <- file.path(s$dir, "downloads",
-        sprintf("plantilla_codificacion_%s.xlsx", uuid::UUIDgenerate()))
-      exportar_plantilla_codificacion_xlsx(
-        plantilla, path_xlsx = codes_path, inst = inst
-      )
-      # Transporte hacia ppra_adaptar_*: sin copia a Entregables/ (ADR 0133). La
-      # respuesta anuncia sólo la data y el instrumento adaptados.
-      codes_meta <- .register_output_file(sid, "plantilla_codif_template", codes_path, copiar = FALSE)
-      codif_set(sid, "plantilla_codigos_file_id", codes_meta$file_id)
-
-      # 4) Bridge — write every in-app codification decision into the xlsx.
-      # Su `$skipped` es lo que NO se aplicará: se devuelve abajo (ADR 0100).
-      bridge <- .bridge_grupos_to_plantilla(sid, data_adapt_df)
-
-      # 5) Extract the list of vars ppra_adaptar_data needs to know explicitly
-      # (it's a bare-bones function: no args → no work done). Pull them from
-      # the split we just produced, PERO filtrando por los parents que el
-      # analista realmente codificó (tienen entries en grupos_map). Sin este
-      # filtro, el motor itera sobre TODAS las parents elegibles del split
-      # y crea columnas `_recod` vacías para preguntas que el analista ni
-      # tocó — ensuciando el dataset de salida. En SO/SM adoptadas, la UI
-      # puede guardar los grupos bajo `text_col`; esa clave debe activar la
-      # variable padre para respetar la ruta "integrar a variable original".
-      grupos_map <- codif_get(sid, "grupos_recod") %||% list()
-      parents_con_grupos <- names(grupos_map)[vapply(
-        grupos_map,
-        function(g) is.list(g) && length(g) > 0L,
-        logical(1)
-      )]
-
-      so_parent_vars <- .codif_vars_from_split(split$select_one, parents_con_grupos, modo = "padre")
-      so_child_vars  <- .codif_vars_from_split(split$select_one, parents_con_grupos, modo = "hijo")
-      sm_vars        <- .codif_vars_from_split(split$select_multiple, parents_con_grupos)
-      int_vars       <- .codif_vars_from_split(split$integer, parents_con_grupos)
-      text_vars      <- .codif_vars_from_split(split$text, parents_con_grupos)
-
-      data_out <- file.path(s$dir, "downloads",
-        sprintf("data_adaptada_%s.xlsx", uuid::UUIDgenerate()))
-      inst_out <- file.path(s$dir, "downloads",
-        sprintf("instrumento_adaptado_%s.xlsx", uuid::UUIDgenerate()))
-      data_adapt_path <- file.path(s$dir, "downloads",
-        sprintf("data_codificacion_%s.xlsx", uuid::UUIDgenerate()))
-      openxlsx::write.xlsx(data_adapt_df, file = data_adapt_path, overwrite = TRUE)
-      # Capturar ahora: el analista puede cambiar la base activa mientras el
-      # job trabaja. La finalización debe reemplazar la base que lanzó el job.
-      target_base <- codif_source_active(sid)
-      # Y las respuestas de las que parte: si se reemplazan mientras corre, el
-      # resultado ya no corresponde y no debe pisar la base nueva.
-      data_fid_partida <- as.character((((s$estudio %||% list())$bases %||% list())[[target_base]] %||% list())$data_file_id %||% "")
-
-      job_id <- job_submit(
-        sid = sid,
-        kind = "codificacion.aplicar",
-        func = .codif_apply_job_runner,
-        args = list(
-          xls_path = xls$path,
-          data_path = data_adapt_path,
-          codes_path = codes_meta$path,
-          fam_path = fam_path,
-          data_out = data_out,
-          inst_out = inst_out,
-          sm_vars = sm_vars,
-          so_parent_vars = so_parent_vars,
-          so_child_vars = so_child_vars,
-          text_vars = text_vars,
-          int_vars = int_vars,
-          agrupaciones = codif_agrupaciones_para_aplicar(sid, target_base)
-        ),
-        on_complete = function(j) {
-          .codif_apply_complete(j$sid, target_base, j$result_data, data_fid_partida = data_fid_partida)
-        }
-      )
-      # ADR 0078, invariante 5: aplicar deja constancia de qué variables se
-      # entregan sin recodificar, distinguiendo la decisión deliberada del
-      # olvido. No bloquea — un gate acá se satisfaría desmarcando todo.
-      sin_recod <- tryCatch(
-        .codif_sin_recodificar(.codif_decisiones_del_draft(sid, draft, data_df)),
-        error = function(e) list()
-      )
-      codif_set(sid, "ultimo_aplicar_sin_recodificar", sin_recod)
-      # ADR 0100, P1: lo que el puente omitió (con su motivo) y los textos que
-      # quedaron sin código. Igual que `sin_recodificar`, informa y no bloquea:
-      # si el diagnóstico falla, el aplicar sigue. Pero NO en silencio —una lista
-      # vacía por error se leería como «no se omitió nada»—: el fallo va a stderr
-      # y la respuesta lo declara en `avisos_incompletos`.
-      diag_fallos <- character(0)
-      diag_fallo <- function(que) function(e) {
-        diag_fallos <<- c(diag_fallos, que)
-        message(sprintf("[prosecnur-app] /aplicar: no se pudo diagnosticar %s: %s", que, conditionMessage(e)))
-        list()
-      }
-      omitidas <- tryCatch(
-        c(
-          .codif_omitidas(bridge$skipped, grupos_map, draft$rows, names(data_adapt_df),
-                          sin_llave = bridge$sin_llave),
-          .codif_agrupaciones_omitidas(
-            codif_agrupaciones_para_aplicar(sid, target_base), names(data_adapt_df))
-        ),
-        error = diag_fallo("las preguntas omitidas")
-      )
-      textos_sin_codigo <- tryCatch(
-        .codif_textos_sin_codigo(bridge$patched, grupos_map, draft$rows, data_adapt_df,
-                                 en_otro = .codif_textos_en_otro_todos(sid, source = target_base)),
-        error = diag_fallo("los textos sin código")
-      )
-
-      list(
-        ok = TRUE, job_id = job_id, kind = "codificacion.aplicar",
-        sin_recodificar = sin_recod,
-        omitidas = omitidas,
-        textos_sin_codigo = textos_sin_codigo,
-        avisos_incompletos = as.list(diag_fallos),
-        aviso_fuente = aviso_fuente
-      )
+      codificacion_aplicar_encuesta(sid)
     })) |>
     # TXT-3: propuesta de módulo del instrumento para un comentario abierto.
     # Solo lectura: no escribe grupos; el analista confirma en Codificación.
@@ -3240,8 +2908,12 @@ mount_codificacion <- function(pr) {
       if (!nzchar(variable)) stop_api(400, "E_CODIF_SUGERIR_SIN_VARIABLE", "Falta 'variable' como query param.")
       base <- .codif_config_scalar(base, "")
       source <- if (nzchar(base)) .codif_matrix_selected_bases(sid, base)[[1]] else codif_source_active(sid)
+      # ADR 0157: una pregunta del repeat se lee de su tabla, y los módulos que
+      # se proponen son las secciones del formulario de su encuesta.
+      source <- codif_fuente_de_variable(sid, source, variable)
+      encuesta <- estudio_encuesta_de(sid, source) %||% source
       secciones <- unlist(strsplit(.codif_config_scalar(secciones, ""), ",", fixed = TRUE), use.names = FALSE)
-      out <- codif_sugerir_seccion(codif_inst_cached(sid, source), codif_data_cached(sid, source), variable,
+      out <- codif_sugerir_seccion(codif_inst_cached(sid, encuesta), codif_data_cached(sid, source), variable,
                                    secciones = secciones, diccionario = .txt_dic_de(sid, source, variable))   # TXT-6/7
       c(list(ok = TRUE, base_name = source), out)
     }))

@@ -1,0 +1,165 @@
+# Preguntas abiertas de una fuente (base o tabla dependiente), con su estado de
+# codificación. Es el cuerpo de GET /api/codificacion/preguntas-abiertas; la
+# encuesta completa la arma `codificacion_preguntas_de_la_encuesta()`
+# (codificacion_tablas_dependientes.R, ADR 0157). `inst_secciones` es el
+# instrumento del que se leen sección y orden (por defecto, el de la fuente).
+.codif_preguntas_abiertas_de <- function(sid, source = NULL, inst_secciones = NULL) {
+  s <- session_get(sid)
+  # Ensure we have the draft (will auto-generate suggestion if absent)
+  draft <- codif_get(sid, "familias_draft", source = source)
+  if (is.null(draft)) {
+    # Generate suggestion just like GET /familias/draft does
+    df <- .familias_suggest_tibble(sid, source)
+    rows <- .familias_rows_from_df(df)
+    draft <- list(
+      rows = rows,
+      source = "suggestion",
+      updated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+    )
+    codif_set(sid, "familias_draft", draft, source = source, marcar = FALSE)
+    codif_set(sid, "familias_generated", TRUE, source = source, marcar = FALSE)
+  }
+  data_df <- codif_data_cached(sid, source)
+  inst <- codif_inst_cached(sid, source)
+
+  # ADR 0157: una tabla dependiente no tiene secciones propias; sus preguntas
+  # se ubican en la sección del formulario de su encuesta.
+  section_info <- .section_map(inst_secciones %||% inst)
+  # Survey rows of type text, needed to filter candidatos_texto to actual
+  # open-text vars that exist in the instrument.
+  text_rows <- if (!is.null(inst$survey)) {
+    is_text <- as.character(inst$survey$type) == "text"
+    if (any(is_text)) data.frame(name = as.character(inst$survey$name[is_text]), stringsAsFactors = FALSE)
+    else data.frame(name = character(0), stringsAsFactors = FALSE)
+  } else data.frame(name = character(0), stringsAsFactors = FALSE)
+
+  marcadas_set <- codif_get(sid, "marcadas", source = source) %||% list()
+  # ADR 0078: las decisiones explícitas de no categorizar, para que la
+  # pregunta salga cerrada y con su motivo en vez de parecer un olvido.
+  no_cat_todas <- .codif_no_categorizar_todas(sid, source = source)
+
+  rows <- draft$rows %||% list()
+  draft <- .codif_normalize_legacy_select_one_modes(sid, draft, data_df, source = source)
+  rows <- draft$rows %||% list()
+  labels_changed <- FALSE
+  preguntas <- lapply(seq_along(rows), function(.row_idx) {
+    r <- rows[[.row_idx]]
+    tipo <- as.character(r$tipo %||% "")
+    modo_so <- as.character(r$modo_so %||% "")
+    parent <- as.character(r$parent %||% "")
+    parent_label <- .codif_var_label(inst, parent, as.character(r$parent_label %||% ""))
+    if (nzchar(parent_label) && !identical(parent_label, as.character(r$parent_label %||% ""))) {
+      rows[[.row_idx]][["parent_label"]] <<- parent_label
+      labels_changed <<- TRUE
+    }
+    use_flag <- isTRUE(r$use)
+    stats <- .pregunta_stats(r, data_df)
+    subtipo <- if (tipo == "select_one") {
+      if (modo_so == "padre") "select_one_padre"
+      else if (modo_so == "hijo") "select_one_hijo"
+      else "select_one_sin_modo"
+    } else tipo
+    recoded <- codif_get(sid, "respuestas_recod", source = source)[[parent]] %||% list()
+    # La regla vive en codificacion_decisiones.R: `/aplicar` la necesita
+    # igual y recalcularla allá crearía una segunda taxonomía (ADR 0078).
+    mat <- .codif_material_de_pregunta(r, data_df, stats, length(recoded),
+                                       en_otro = .codif_textos_en_otro_todos(sid, source = source)[[parent]])
+    n_cod <- mat$n_codificadas
+    status <- .codif_status_de_pregunta(
+      tipo = tipo, modo_so = modo_so, use_flag = use_flag,
+      n_respuestas = mat$n_respuestas, n_unicas = mat$n_unicas,
+      n_codificadas = n_cod
+    )
+
+    # XLSForm metadata (section + q_order)
+    sec_row <- section_info[!is.na(section_info$name) & section_info$name == parent, , drop = FALSE]
+    section <- if (nrow(sec_row) > 0L) as.character(sec_row$section[1]) else ""
+    section_label <- if (nrow(sec_row) > 0L) as.character(sec_row$section_label[1]) else ""
+    q_order_raw <- if (nrow(sec_row) > 0L) sec_row$q_order[1] else NA_integer_
+    if (length(q_order_raw) == 0L || is.na(q_order_raw)) {
+      q_order_raw <- tryCatch(as.integer(r$q_order %||% NA), error = function(e) NA_integer_)
+    }
+    if (length(q_order_raw) == 0L || is.na(q_order_raw)) q_order_raw <- NA_integer_
+    if (is.na(section)) section <- ""
+    if (is.na(section_label)) section_label <- ""
+
+    # Candidatos de texto solo para SO/SM que no tienen text_col aún asignado
+    text_col_current <- as.character(r$text_col %||% "")
+    candidatos <- if (tipo %in% c("select_one", "select_multiple") && !nzchar(text_col_current)) {
+      .candidatos_texto_for(parent, data_df, section_info, text_rows)
+    } else list()
+
+    # Pareja committeada: si text_col no está vacío, hay emparejamiento
+    pareja <- if (nzchar(text_col_current)) {
+      list(
+        child_col = text_col_current,
+        modo_so = modo_so,
+        dummy_col = if (tipo == "select_multiple") {
+          .codif_sm_dummy_efectiva(r$other_dummy_col, parent, data_df)
+        } else as.character(r$other_dummy_col %||% "")
+      )
+    } else NULL
+
+    # Opciones enriquecidas para SM: permiten a la UI mostrar un selector
+    # con codigo + label de cada opcion del instrumento, asi el analista
+    # elige "Otros" por semantica y no por nombre de columna cryptico.
+    opciones_sm <- if (tipo == "select_multiple") {
+      list_norm_r <- as.character(r$list_norm %||% "")
+      .opciones_sm(parent, list_norm_r, inst, data_df)
+    } else list()
+
+    salida <- list(
+      parent = parent,
+      parent_label = parent_label,
+      tipo = tipo,
+      subtipo = subtipo,
+      modo_so = modo_so,
+      text_col = text_col_current,
+      parent_col = as.character(r$parent_col %||% ""),
+      list_norm = as.character(r$list_norm %||% ""),
+      col_efectiva = stats$col,
+      n_respuestas = stats$n_respuestas,
+      n_unicas = stats$n_unicas,
+      n_codificadas = as.integer(n_cod),
+      status = status,
+      habilitada = use_flag,
+      # I() preserva el vector aunque tenga longitud 1 — sin esto,
+      # jsonlite serializa un solo elemento como string en vez de
+      # array y el frontend crashea con `preview.slice(...).map`.
+      preview = I(as.character(stats$preview %||% character(0))),
+      section = section,
+      section_label = section_label,
+      q_order = if (is.na(q_order_raw)) NA_integer_ else as.integer(q_order_raw),
+      candidatos_texto = candidatos,
+      pareja = pareja,
+      opciones_sm = opciones_sm,
+      # 'marcada': ¿la pregunta entra en el flujo de codificación?
+      # - Auto TRUE e inmutable si tiene pareja committeada.
+      # - Auto FALSE para adoptadas (su padre las codifica) y para SO
+      #   aún sin modo.
+      # - Toggle explícito (codif_marcadas) para integer, SO-padre sin
+      #   hija, SM sin hija, y text-solitaria/huerfana.
+      marcada = !is.null(pareja) || isTRUE(marcadas_set[[parent]]),
+      marcada_auto = !is.null(pareja)
+    )
+    # ADR 0078: el vocabulario de decisiones se deriva del `status` que ya
+    # se calculó arriba, no en paralelo.
+    salida$no_categorizar <- no_cat_todas[[parent]]
+    salida$decision <- .codif_decision_de_pregunta(
+      status = status, marcada = salida$marcada,
+      no_categorizar = salida$no_categorizar
+    )
+    salida
+  })
+  if (isTRUE(labels_changed)) {
+    draft$rows <- rows
+    draft$updated_at <- format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
+    codif_set(sid, "familias_draft", draft, source = source)
+  }
+  list(
+    ok = TRUE,
+    preguntas = preguntas,
+    # ADR 0078, punto 4: el estado se comunica como número accionable.
+    resumen_decisiones = .codif_resumen_decisiones(preguntas)
+  )
+}

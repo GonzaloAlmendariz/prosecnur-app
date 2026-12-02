@@ -66,7 +66,9 @@ build_plumber_app <- function(static_dir = system.file("www", package = "prosecn
   pr <- plumber::pr() |>
     plumber::pr_set_serializer(.api_serializer()) |>
     plumber::pr_set_error(function(req, res, err) handle_api_error(req, res, err)) |>
-    .api_label_overrides_hooks()
+    .api_label_overrides_hooks() |>
+    # ADR 0157: tabla de trabajo de Codificación con alcance de pedido.
+    .api_codif_tabla_hooks()
 
   pr <- mount_sistema(pr)
   if (is_public_mode()) {

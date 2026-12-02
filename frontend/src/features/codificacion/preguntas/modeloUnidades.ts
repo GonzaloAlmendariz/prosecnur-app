@@ -420,6 +420,18 @@ export function cifrasDeUnidad(u: Unidad): string | null {
   return `${formatoConteoDe(fuente.n_respuestas, "respuesta")}, ${formatoConteoDe(fuente.n_unicas, "distinta")}`;
 }
 
+/**
+ * ADR 0157: la unidad de una pregunta de un grupo que se repite, "Grupo que se repite: 868 registros de 617
+ * encuestados". Sus cifras cuentan registros, no encuestados. Nada si la pregunta no es de un grupo así.
+ */
+export function unidadDeTabla(u: Unidad): string | null {
+  const tabla = (fuenteDeRespuestas(u) ?? u.principal).tabla;
+  if (!tabla) return null;
+  const registros = formatoConteoDe(tabla.n_registros, "registro");
+  const encuestados = tabla.n_encuestados != null ? ` de ${formatoConteoDe(tabla.n_encuestados, "encuestado")}` : "";
+  return `Grupo que se repite: ${registros}${encuestados}`;
+}
+
 // ---------- Tipo de pregunta ----------
 
 export function tipoDeFicha(tipo: string): TipoDePregunta {

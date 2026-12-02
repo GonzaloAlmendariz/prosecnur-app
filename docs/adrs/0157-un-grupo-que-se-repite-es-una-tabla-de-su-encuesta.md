@@ -62,8 +62,10 @@ independientes); un repeat no lo es.
    lee como su `parent_base` en memoria, sin marcar el proyecto como modificado. `POST /api/estudio/active-base` y
    `/codif-source` con una tabla responden 200 con `active = <madre>`. Un `?base=<tabla>` explícito se acepta como
    clave interna, emitida solo por el resolvedor. Antes de esto, `.codif_with_base_active` pasa a `source=`
-   explícito. Esta regla entra junto con el ruteo por variable (fase 3): mientras las preguntas del repeat no se
-   puedan trabajar desde la encuesta, elegir la tabla es el único camino para codificarlas.
+   explícito. Sin base elegida, la activa es la primera encuesta. La lectura de una tabla elegida como su encuesta
+   entra en la fase 4: hasta que Analítica, Gráficos y el Tablero resuelvan sus preguntas por variable, elegir la
+   tabla es el camino para analizarlas. Codificación ya no lo necesita: sus pedidos usan una tabla de trabajo con
+   alcance de pedido y la base activa no cambia.
 7. **Las preguntas del repeat se trabajan desde su encuesta.** En Validación, Codificación, Analítica, Gráficos y
    Tablero aparecen dentro de la base principal, en su lugar del formulario, marcadas como de la tabla. Cada lectura
    y cada edición se dirige a la clave de la tabla con `tabla_de_variable()`. Los jobs `callr` reciben la clave ya

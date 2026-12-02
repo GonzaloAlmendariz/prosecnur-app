@@ -28,6 +28,7 @@ import {
   type Unidad,
   resultanteDeUnidad,
   cifrasDeUnidad,
+  unidadDeTabla,
 } from "./modeloUnidades";
 import { SmDummyPicker } from "./SmDummyPicker";
 
@@ -184,6 +185,9 @@ export function InspectorUnidad({
             {cifrasDeUnidad(unidad) ? <p className="pulso-preg-insp-ayuda">{cifrasDeUnidad(unidad)}</p> : null}
           </section>
         ) : null}
+
+        {/* ADR 0157: una pregunta de un grupo que se repite declara su unidad; sus cifras cuentan registros. */}
+        {unidadDeTabla(unidad) ? <p className="pulso-preg-insp-ayuda">{unidadDeTabla(unidad)}</p> : null}
 
         {pendiente ? null : decision}
 
