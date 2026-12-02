@@ -333,3 +333,13 @@
   outline: var(--mov-foco, 2px solid var(--pulso-primary));
   outline-offset: -1px;
 }
+
+/* Título de la fila (pedido de Gonzalo, 2026-12-01): hasta dos líneas, y nunca bajo la columna de casillas de la
+   derecha. El marco del editor lo dejaba en una sola línea a todo el ancho (theme.css), y en angosto, con el riel
+   sobre la línea del subtítulo, el texto pasaba por encima de las casillas. */
+.pulso-xlsform-frame .xfe-arbol .pulso-outline-row:not(.xfe-sec-cab) .pulso-outline-title {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; white-space: normal; overflow-wrap: anywhere;
+}
+@media (max-width: 1180px) {
+  .pulso-xlsform-frame .xfe-arbol .pulso-outline-row:has(> .pulso-outline-riel) .pulso-outline-title { margin-right: 140px; }
+}
