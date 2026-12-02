@@ -61,9 +61,13 @@ export function ListaFiltros({ filtros, actual, idDetalle, onElegir }: Props) {
           <span className="xcf-item__titulo" title={f.etiqueta}>{f.etiqueta}</span>
           <span className="xcf-item__segun">{segunDe(f)}</span>
           <span className="xcf-item__r3">
-            <span className="xcf-chip">{nombreDeTipo(f)}</span>
+            <span className="xcf-chip">{f.ranking ? "Ranking" : nombreDeTipo(f)}</span>
             <ChipAvisos f={f} />
-            <code className="xcf-item__codigo" title={f.pregunta}>{f.pregunta}</code>
+            {f.ranking ? (
+              <code className="xcf-item__codigo" title={`Ranking ${f.ranking.nombre}: ${f.ranking.filas} filas de la grilla`}>{f.ranking.nombre}</code>
+            ) : (
+              <code className="xcf-item__codigo" title={f.pregunta}>{f.pregunta}</code>
+            )}
           </span>
         </button>
       </li>

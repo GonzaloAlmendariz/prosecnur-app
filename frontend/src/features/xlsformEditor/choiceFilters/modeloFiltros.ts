@@ -76,6 +76,8 @@ export type AnalisisFiltro = {
   evaluable: boolean;
   diagnosticos: Diagnostico[];
   estado: Estado;
+  /** Primera fila con filtro de un ranking escrito fila por fila: la entrada lo representa entero. */
+  ranking?: { nombre: string; filas: number };
 };
 
 export type EntradaModelo = { structure: BuilderStructure | null; choices: XlsformEditorSheet };
@@ -558,10 +560,23 @@ export function analizarFiltro({ structure, choices }: EntradaModelo, fila: numb
 /** Todas las preguntas con filtro, en el orden del formulario. */
 export function analizarTodos(m: EntradaModelo): AnalisisFiltro[] {
   const out: AnalisisFiltro[] = [];
-  for (const n of m.structure?.outline ?? []) {
+  // Un ranking escrito fila por fila filtra igual cada fila de su grilla: se lista una vez, con el nombre de su
+  // pregunta, y la entrada abre la primera fila con filtro (ordenTabla/rankingExpandido).
+  const outline = m.structure?.outline ?? [];
+  const rankingDe = new Map<number, BuilderNode>();
+  for (const n of outline) for (const i of n.rankingExpandido?.filasTecnicas ?? []) rankingDe.set(i, n);
+  const listados = new Set<number>();
+  for (const n of outline) {
     if (!n.choiceFilter?.trim()) continue;
+    const r = rankingDe.get(n.rowIndex);
+    if (r && listados.has(r.rowIndex)) continue;
     const a = analizarFiltro(m, n.rowIndex);
-    if (a) out.push(a);
+    if (!a) continue;
+    if (r) {
+      listados.add(r.rowIndex);
+      const filas = r.rankingExpandido!.filasTecnicas.filter((i) => m.structure?.byRow.get(i)?.choiceFilter?.trim()).length;
+      out.push({ ...a, etiqueta: tituloDePregunta(r, mapaPorNombre(m.structure ?? null)), ranking: { nombre: r.name, filas } });
+    } else out.push(a);
   }
   return out;
 }
