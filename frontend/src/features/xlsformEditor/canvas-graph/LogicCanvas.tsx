@@ -22,6 +22,7 @@
 // =============================================================================
 
 import { zoomAnclado, type Camara } from "./camara";
+import { conteoEnPalabras } from "./conteoEnPalabras";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import {
@@ -510,7 +511,7 @@ export function LogicCanvas({
   /** Versión compacta para el chip sobre el edge: referencias cortas
    *  (P1) + labels de opción, en una línea y truncada. */
   const compactCondition = (expr: string): string => {
-    const s = humanizeRelevantWithLabels(expr, labelLookup, refLookup, true)
+    const s = conteoEnPalabras(humanizeRelevantWithLabels(expr, labelLookup, refLookup, true))
       // Quita las comillas simples alrededor de los valores: en un chip
       // compacto "P1 = Sí" se lee mejor que "P1 = 'Sí'".
       .replace(/'([^']*)'/g, "$1")
