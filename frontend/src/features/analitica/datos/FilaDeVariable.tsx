@@ -9,7 +9,7 @@ import { formatoConteo } from "../../../lib/formatoNumero";
 import { describirCobertura } from "../coberturaVariable";
 import { CodigoConCortes } from "./CodigoConCortes";
 import { FichaDeTipo } from "../libro/FichaDeTipo";
-import { casosDeLaVariable, proporcionConDato, tipoDeVariable } from "./modeloDeVariables";
+import { casosDeLaVariable, proporcionConDato, tipoDeVariable, unidadDeLaVariable } from "./modeloDeVariables";
 
 export type FilaDeVariableProps = {
   variable: DataReviewVariable;
@@ -36,7 +36,7 @@ function ConDato({ variable, repartida, baseComun }: Pick<FilaDeVariableProps, "
   const casos = casosDeLaVariable(variable);
   const conDato = Math.max(0, variable.n_non_missing ?? 0);
   return (
-    <span className="datos-con-dato" data-tono={cobertura.estado === "vacia" ? "aviso" : undefined} title={`${formatoConteo(conDato)} de ${formatoConteo(casos)} casos con dato`}>
+    <span className="datos-con-dato" data-tono={cobertura.estado === "vacia" ? "aviso" : undefined} title={`${formatoConteo(conDato)} de ${formatoConteo(casos)} ${unidadDeLaVariable(variable)} con dato`}>
       <span className="datos-barra" aria-hidden="true"><i style={{ inlineSize: `${proporcionConDato(variable)}%` }} /></span>
       <em>{formatoConteo(conDato)}{baseComun === null ? <small> de {formatoConteo(casos)}</small> : null}</em>
     </span>
@@ -49,6 +49,8 @@ export function FilaDeVariable(props: FilaDeVariableProps) {
   const cobertura = describirCobertura(variable, props.repartida);
   const notas = [
     porConfirmar ? { clave: "confirmar", texto: "Etiqueta por confirmar", tono: "aviso" } : null,
+    // ADR 0157: sus cifras son registros del grupo, no encuestados.
+    variable.tabla ? { clave: "tabla", texto: "Grupo que se repite", tono: "neutro" } : null,
     !etiqueta.trim() ? { clave: "vacia", texto: "Sin etiqueta", tono: "aviso" } : null,
     cobertura.estado === "vacia" ? { clave: "cobertura", texto: "Llegó sin ningún dato", tono: "aviso" } : null,
     detalles > 0 ? { clave: "detalles", texto: `${formatoConteo(detalles)} ${detalles === 1 ? "opción" : "opciones"} con detalles de redacción`, tono: "neutro" } : null,

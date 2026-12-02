@@ -9,6 +9,7 @@ import {
   moverVariableDeSeccion,
   proporcionConDato,
   tipoDeVariable,
+  unidadDeLaVariable,
 } from "./modeloDeVariables";
 
 describe("tipo de la variable en castellano", () => {
@@ -92,5 +93,13 @@ describe("cambio de sección", () => {
     const movidas = moverVariableDeSeccion(secciones, "p9", "a");
     expect(movidas[0].variables).toEqual(["p1", "p2", "p9"]);
     expect(movidas[1]).toBe(secciones[1]);
+  });
+});
+
+describe("unidadDeLaVariable (ADR 0157)", () => {
+  it("una variable de un grupo que se repite cuenta registros", () => {
+    expect(unidadDeLaVariable({ tabla: { clave: "rep_servicios", grupo: "rep_servicios", n_registros: 868, n_encuestados: 617 } })).toBe("registros");
+    expect(unidadDeLaVariable({ tabla: null })).toBe("casos");
+    expect(unidadDeLaVariable({})).toBe("casos");
   });
 });

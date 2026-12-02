@@ -1,0 +1,176 @@
+source("setup-load-all.R")
+
+# ADR 0157, fase 4a: Analítica muestra y configura las preguntas de un repeat desde su encuesta.
+# Antes, la encuesta las ocultaba ("fantasma") y para verlas había que elegir la tabla como base activa.
+
+.ctd_fixture <- function() {
+  survey <- data.frame(
+    type = c("begin_group", "text", "end_group", "begin_group", "begin_repeat", "text", "text", "end_repeat", "end_group"),
+    name = c("g_datos", "nombre", "g_datos", "g_servicios", "rep_items", "item", "motivo", "rep_items", "g_servicios"),
+    label = c("Datos", "Nombre", "", "Servicios", "Servicio recibido", "Servicio", "Motivo", "", ""),
+    stringsAsFactors = FALSE, check.names = FALSE
+  )
+  choices <- data.frame(list_name = "yesno", name = c("1", "0"), label = c("Sí", "No"),
+                        stringsAsFactors = FALSE, check.names = FALSE)
+  parent <- data.frame(`_index` = 1:2, `_id` = c("a", "b"), nombre = c("Ana", "Beto"),
+                       stringsAsFactors = FALSE, check.names = FALSE)
+  child <- data.frame(item = c("legal", "salud", "legal"),
+                      motivo = c("me atendieron bien", "demoraron mucho", "me atendieron bien"),
+                      `_parent_index` = c(1L, 2L, 2L), `_index` = 1:3,
+                      stringsAsFactors = FALSE, check.names = FALSE)
+  inst_path <- tempfile(fileext = ".xlsx")
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "survey"); openxlsx::writeData(wb, "survey", survey)
+  openxlsx::addWorksheet(wb, "choices"); openxlsx::writeData(wb, "choices", choices)
+  openxlsx::saveWorkbook(wb, inst_path, overwrite = TRUE)
+  data_path <- tempfile(fileext = ".xlsx")
+  wb <- openxlsx::createWorkbook()
+  openxlsx::addWorksheet(wb, "datos"); openxlsx::writeData(wb, "datos", parent)
+  openxlsx::addWorksheet(wb, "rep_items"); openxlsx::writeData(wb, "rep_items", child)
+  openxlsx::saveWorkbook(wb, data_path, overwrite = TRUE)
+  sid <- session_create()
+  save_upload(sid, "xlsform", "form.xlsx", readBin(inst_path, "raw", file.info(inst_path)$size))
+  save_upload(sid, "data", "respuestas.xlsx", readBin(data_path, "raw", file.info(data_path)$size))
+  estudio_init_default_base(sid)
+  unlink(c(inst_path, data_path), force = TRUE)
+  sid
+}
+
+.ctd_app <- function() {
+  pr <- plumber::pr() |> plumber::pr_set_serializer(.api_serializer()) |> .api_codif_tabla_hooks()
+  mount_codificacion(pr)
+}
+
+.ctd_call <- function(pr, sid, verb, path, query = "", body = "") {
+  raw_body <- charToRaw(enc2utf8(body))
+  input <- list(read = function(...) raw_body, rewind = function() invisible(0), read_lines = function(...) body)
+  req <- as.environment(list(
+    REQUEST_METHOD = verb, PATH_INFO = path, QUERY_STRING = query, CONTENT_TYPE = "application/json",
+    HTTP_X_PULSO_SESSION = sid, HEADERS = c(`x-pulso-session` = sid), rook.input = input,
+    bodyRaw = raw_body, postBody = body
+  ))
+  res <- pr$call(req)
+  list(status = res$status, body = jsonlite::fromJSON(as.character(res$body), simplifyVector = FALSE))
+}
+
+.ata_app <- function() {
+  pr <- plumber::pr() |> plumber::pr_set_serializer(.api_serializer())
+  mount_analitica(pr)
+}
+
+.ata_call <- function(pr, sid, verb, path, body = "") {
+  raw_body <- charToRaw(enc2utf8(body))
+  input <- list(read = function(...) raw_body, rewind = function() invisible(0), read_lines = function(...) body)
+  req <- as.environment(list(
+    REQUEST_METHOD = verb, PATH_INFO = path, QUERY_STRING = "", CONTENT_TYPE = "application/json",
+    HTTP_X_PULSO_SESSION = sid, HEADERS = c(`x-pulso-session` = sid), rook.input = input,
+    bodyRaw = raw_body, postBody = body
+  ))
+  res <- pr$call(req)
+  list(status = res$status, body = jsonlite::fromJSON(as.character(res$body), simplifyVector = FALSE))
+}
+
+test_that("Variables de la base de la encuesta trae las preguntas del repeat con sus datos y su unidad", {
+  sid <- .ctd_fixture()
+  on.exit(session_delete(sid), add = TRUE)
+  pr <- .ata_app()
+  r <- .ata_call(pr, sid, "GET", "/api/analitica/data-review")
+  expect_identical(r$status, 200L)
+  por_nombre <- stats::setNames(r$body$variables, vapply(r$body$variables, function(f) f$name, ""))
+  expect_identical(sum(names(por_nombre) == "motivo"), 1L)
+  motivo <- por_nombre$motivo
+  expect_identical(motivo$n_non_missing, 3L)
+  expect_identical(motivo$tabla$clave, "rep_items")
+  expect_identical(motivo$tabla$n_registros, 3L)
+  expect_identical(motivo$tabla$n_encuestados, 2L)
+  expect_identical(motivo$seccion, "Servicio recibido")
+  expect_null(por_nombre$nombre$tabla)
+  expect_identical(estudio_active_base(sid), "default")
+})
+
+test_that("la etiqueta y la exclusión de una pregunta del repeat se guardan en la configuración de su tabla", {
+  sid <- .ctd_fixture()
+  on.exit(session_delete(sid), add = TRUE)
+  # La configuración se guarda por base (ADR 0061) cuando las bases van separadas.
+  estudio_set_topology(sid, "separate")
+  skip_if_not(.analitica_config_es_por_base(sid), "este estudio no guarda la configuración por base")
+  pr <- .ata_app()
+  invisible(.ata_call(pr, sid, "GET", "/api/analitica/data-review"))
+  cfg <- .analitica_get_config(sid)
+  cfg$grupos_recod <- NULL
+  cfg$datos$variable_labels <- list(motivo = "Motivo de la calificación")
+  cfg$variables_excluidas <- list("item")
+  r <- .ata_call(pr, sid, "POST", "/api/analitica/config",
+                 body = jsonlite::toJSON(list(config = cfg), auto_unbox = TRUE, null = "null"))
+  expect_identical(r$status, 200L)
+  tabla <- .analitica_cfg_para_base(sid, "rep_items")
+  expect_identical(tabla$datos$variable_labels$motivo, "Motivo de la calificación")
+  expect_true("item" %in% .as_chr_vec(tabla$variables_excluidas))
+  r <- .ata_call(pr, sid, "GET", "/api/analitica/data-review")
+  por_nombre <- stats::setNames(r$body$variables, vapply(r$body$variables, function(f) f$name, ""))
+  expect_identical(por_nombre$motivo$label_actual, "Motivo de la calificación")
+  expect_false(isTRUE(por_nombre$item$included))
+})
+
+test_that("el rótulo de la sección quita el marcador de la etiqueta dinámica", {
+  expect_identical(.analitica_td_rotulo("Evaluación de la atención: ${current_label}", "rep"), "Evaluación de la atención")
+  expect_identical(.analitica_td_rotulo("", "rep_servicios"), "rep_servicios")
+})
+
+test_that("guardar la encuesta no borra lo que la tabla ya tenía y solo lleva lo que cambió", {
+  sid <- .ctd_fixture()
+  on.exit(session_delete(sid), add = TRUE)
+  estudio_set_topology(sid, "separate")
+  skip_if_not(.analitica_config_es_por_base(sid), "este estudio no guarda la configuración por base")
+  pr <- .ata_app()
+  invisible(.ata_call(pr, sid, "GET", "/api/analitica/data-review"))
+  # Lo que la tabla ya tenía, editado antes con la tabla activa.
+  s <- session_get(sid)
+  configs <- s$analitica_config_por_base %||% list()
+  configs$rep_items <- list(
+    datos = list(variable_labels = list(motivo = "Motivo (puesto en la tabla)"),
+                 value_labels = list(item = list(legal = "Legal (tabla)"))),
+    variables_excluidas = list("item")
+  )
+  session_set(sid, "analitica_config_por_base", configs)
+
+  guardar <- function(cfg) {
+    cfg$grupos_recod <- NULL
+    .ata_call(pr, sid, "POST", "/api/analitica/config",
+              body = jsonlite::toJSON(list(config = cfg), auto_unbox = TRUE, null = "null"))
+  }
+  # 1) Un guardado que no toca el repeat no cambia la tabla.
+  cfg <- .analitica_get_config(sid)
+  cfg$datos$variable_labels <- list(nombre = "Nombre del encuestado")
+  cfg$datos$value_labels <- list(nombre = list(a = "b"))
+  expect_identical(guardar(cfg)$status, 200L)
+  tabla <- .analitica_cfg_para_base(sid, "rep_items")
+  expect_identical(tabla$datos$variable_labels$motivo, "Motivo (puesto en la tabla)")
+  expect_true("item" %in% .as_chr_vec(tabla$variables_excluidas))
+  expect_null(tabla$datos$value_labels$nombre)
+  expect_identical(tabla$datos$value_labels$item$legal, "Legal (tabla)")
+
+  # 2) Lo que cambia sobre una pregunta del repeat sí llega, y quitarlo la restaura en la tabla.
+  cfg <- .analitica_get_config(sid)
+  cfg$datos$variable_labels$motivo <- "Motivo nuevo"
+  cfg$variables_excluidas <- list()
+  guardar(cfg)
+  cfg <- .analitica_get_config(sid)
+  cfg$variables_excluidas <- list("item")
+  guardar(cfg)
+  cfg <- .analitica_get_config(sid)
+  cfg$variables_excluidas <- list()
+  guardar(cfg)
+  tabla <- .analitica_cfg_para_base(sid, "rep_items")
+  expect_identical(tabla$datos$variable_labels$motivo, "Motivo nuevo")
+  expect_false("item" %in% .as_chr_vec(tabla$variables_excluidas))
+  cfg <- .analitica_get_config(sid)
+  cfg$datos$variable_labels$motivo <- NULL
+  guardar(cfg)
+  expect_null(.analitica_cfg_para_base(sid, "rep_items")$datos$variable_labels$motivo)
+})
+
+test_that("una columna de opción pertenece a su pregunta", {
+  expect_identical(.analitica_td_es_de(c("srv_temas/legal", "srv_temas.legal", "srv_temas", "nombre"), "srv_temas"),
+                   c(TRUE, TRUE, TRUE, FALSE))
+})

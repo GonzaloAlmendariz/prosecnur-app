@@ -1,0 +1,162 @@
+# analitica_tablas_dependientes.R — ADR 0157, fase 4a
+#
+# Analítica trabaja las preguntas de un `begin_repeat` desde su encuesta. La
+# lectura no cambia la base activa: `.load_rp_sources()` ya prepara todas las
+# fuentes del estudio, la tabla incluida, y cada pregunta del repeat se lee de
+# la tabla con la configuración de la tabla (ADR 0157, punto 8). La escritura
+# reparte: lo que el analista edita en la encuesta sobre una pregunta del
+# repeat (etiqueta, inclusión, etiquetas de sus opciones) se guarda también en
+# la configuración de la tabla, que es la que usan sus entregables.
+
+#' Unidad de una tabla dependiente a partir de su data preparada.
+#' @noRd
+.analitica_td_unidad <- function(data, meta) {
+  llave <- as.character(meta$link_key %||% "_parent_index")[1]
+  n_enc <- if (is.data.frame(data) && llave %in% names(data)) {
+    v <- data[[llave]]
+    length(unique(v[!is.na(v) & nzchar(as.character(v))]))
+  } else NA_integer_
+  list(
+    n_registros = if (is.data.frame(data)) nrow(data) else as.integer(meta$n_filas %||% NA_integer_),
+    n_encuestados = as.integer(n_enc)
+  )
+}
+
+#' Rótulo de un grupo que se repite, sin el marcador de la etiqueta dinámica
+#' ("Evaluación de la atención: ${current_label}" -> "Evaluación de la atención").
+#' @noRd
+.analitica_td_rotulo <- function(rotulo, grupo) {
+  r <- as.character(rotulo %||% "")[1]
+  if (is.na(r)) r <- ""
+  r <- trimws(gsub("\\s*[:,-]?\\s*\\$\\{[^}]*\\}\\s*", " ", r))
+  if (nzchar(r)) r else as.character(grupo %||% "")[1]
+}
+
+#' Filas de "Variables de la base" para las preguntas de las tablas de `madre`.
+#'
+#' Cada fila es la de `.analitica_data_review_payload()` sobre la tabla, con su
+#' configuración, más `tabla` (clave, grupo y unidad). Vacío si `madre` no tiene
+#' tablas o si sus fuentes no están preparadas.
+#' @noRd
+analitica_variables_de_tablas <- function(sid, madre) {
+  vars <- codif_variables_de_tablas(sid, madre)
+  if (!length(vars)) return(list())
+  fuentes <- tryCatch(.load_rp_sources(sid), error = function(e) NULL)
+  if (is.null(fuentes)) return(list())
+  bases <- estudio_list_bases(sid)
+  grupos <- codif_grupos_repeat_del_instrumento(tryCatch(codif_inst_cached(sid, madre), error = function(e) NULL))
+  out <- list()
+  for (clave in unique(unname(vars))) {
+    data <- fuentes$data_sources[[clave]]
+    inst <- fuentes$inst_sources[[clave]]
+    if (!is.data.frame(data) || is.null(inst)) next
+    cfg <- .analitica_cfg_para_base(sid, clave) %||% list()
+    filas <- tryCatch(.analitica_data_review_payload(data, inst, cfg), error = function(e) list())
+    suyas <- names(vars)[vars == clave]
+    meta <- bases[[clave]] %||% list()
+    grupo <- as.character(meta$repeat_group %||% "")[1]
+    seccion <- .analitica_td_rotulo((grupos[[grupo]] %||% list())$rotulo, grupo)
+    tabla <- c(list(clave = clave, grupo = grupo), .analitica_td_unidad(data, meta))
+    for (f in filas) {
+      nm <- as.character(f$name %||% "")
+      padre <- as.character(f$dummy_parent %||% "")
+      if (!(nm %in% suyas || (nzchar(padre) && padre %in% suyas))) next
+      f$tabla <- tabla
+      # Su sección es el grupo que se repite, con el nombre que le da el formulario.
+      f$seccion <- seccion
+      out[[length(out) + 1L]] <- f
+    }
+  }
+  out
+}
+
+#' "Variables de la base" de la encuesta activa: sus filas sin las preguntas del
+#' repeat (en la encuesta no tienen datos) y, después, las de sus tablas.
+#' @noRd
+analitica_variables_de_la_encuesta <- function(sid, filas_propias) {
+  madre <- as.character(estudio_active_base(sid) %||% "")[1]
+  bases <- estudio_list_bases(sid)
+  if (!nzchar(madre) || is.null(bases[[madre]]) || estudio_es_tabla_dependiente(bases[[madre]])) return(filas_propias)
+  vars <- codif_variables_de_tablas(sid, madre)
+  if (!length(vars)) return(filas_propias)
+  propias <- Filter(function(f) {
+    nm <- as.character(f$name %||% "")
+    padre <- as.character(f$dummy_parent %||% "")
+    !(nm %in% names(vars) || (nzchar(padre) && padre %in% names(vars)))
+  }, filas_propias)
+  c(propias, analitica_variables_de_tablas(sid, madre))
+}
+
+#' ¿`clave` es una de las variables `suyas` o una columna de sus opciones
+#' (`srv_temas/legal`, `srv_temas.legal`)?
+#' @noRd
+.analitica_td_es_de <- function(clave, suyas) {
+  if (!length(clave)) return(logical(0))
+  base <- sub("[/.].*$", "", clave)
+  clave %in% suyas | base %in% suyas
+}
+
+#' Lleva a la configuración de cada tabla lo que CAMBIÓ en este guardado de la
+#' encuesta sobre las preguntas del repeat: etiqueta de la variable, etiquetas
+#' de sus opciones (van por variable) e inclusión. Compara `cfg_previa` con
+#' `cfg`; lo que no cambió no toca la tabla, así se conserva lo que la tabla ya
+#' tenía (ediciones hechas con la tabla activa, antes de la fase 4a). Solo actúa
+#' cuando la configuración se guarda por base (ADR 0061): con configuración
+#' global, la tabla ya lee la misma.
+#' @noRd
+analitica_config_repartir_tablas <- function(sid, cfg, cfg_previa = NULL) {
+  if (!.analitica_config_es_por_base(sid)) return(invisible(FALSE))
+  madre <- as.character(estudio_active_base(sid) %||% "")[1]
+  bases <- estudio_list_bases(sid)
+  if (!nzchar(madre) || is.null(bases[[madre]]) || estudio_es_tabla_dependiente(bases[[madre]])) {
+    return(invisible(FALSE))
+  }
+  vars <- codif_variables_de_tablas(sid, madre)
+  if (!length(vars)) return(invisible(FALSE))
+  antes <- .analitica_datos_config(cfg_previa %||% list())
+  ahora <- .analitica_datos_config(cfg)
+  excl_antes <- .as_chr_vec((cfg_previa %||% list())$variables_excluidas)
+  excl_ahora <- .as_chr_vec(cfg$variables_excluidas)
+  s <- session_get(sid)
+  configs <- s$analitica_config_por_base
+  if (!is.list(configs)) configs <- list()
+  cambio <- FALSE
+  for (clave in unique(unname(vars))) {
+    suyas <- names(vars)[vars == clave]
+    previa <- .analitica_cfg_para_base(sid, clave, s) %||% list()
+    nueva <- previa
+
+    etiquetas <- .analitica_named_chr_map(nueva$datos$variable_labels)
+    claves_vl <- unique(c(names(antes$variable_labels), names(ahora$variable_labels)))
+    for (k in claves_vl[.analitica_td_es_de(claves_vl, suyas)]) {
+      a <- antes$variable_labels[[k]]
+      b <- ahora$variable_labels[[k]]
+      if (identical(a, b)) next
+      etiquetas[[k]] <- b
+    }
+    nueva$datos$variable_labels <- etiquetas
+
+    opciones <- if (is.list(nueva$datos$value_labels)) nueva$datos$value_labels else list()
+    claves_op <- unique(c(names(antes$value_labels), names(ahora$value_labels)))
+    for (k in claves_op[.analitica_td_es_de(claves_op, suyas)]) {
+      if (identical(antes$value_labels[[k]], ahora$value_labels[[k]])) next
+      opciones[[k]] <- ahora$value_labels[[k]]
+    }
+    nueva$datos$value_labels <- opciones
+
+    excl <- .as_chr_vec(nueva$variables_excluidas)
+    tocadas <- unique(c(excl_antes, excl_ahora))
+    for (k in tocadas[.analitica_td_es_de(tocadas, suyas)]) {
+      if ((k %in% excl_antes) == (k %in% excl_ahora)) next
+      excl <- if (k %in% excl_ahora) unique(c(excl, k)) else setdiff(excl, k)
+    }
+    nueva$variables_excluidas <- as.list(excl)
+
+    if (!identical(nueva, previa)) {
+      configs[[clave]] <- nueva
+      cambio <- TRUE
+    }
+  }
+  if (cambio) session_set(sid, "analitica_config_por_base", configs)
+  invisible(cambio)
+}

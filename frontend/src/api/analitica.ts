@@ -144,6 +144,8 @@ export type DataReviewVariable = {
   dummy_parent_label?: string | null;
   dummy_option_code?: string | null;
   dummy_option_label?: string | null;
+  /** ADR 0157: presente si la variable es de un grupo que se repite; cuenta registros de su tabla, no encuestados. */
+  tabla?: { clave: string; grupo: string; n_registros: number | null; n_encuestados: number | null } | null;
 };
 
 export async function apiAnaliticaDataReview() {

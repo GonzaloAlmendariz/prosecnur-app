@@ -110,6 +110,11 @@ export function baseComunDeCasos(variables: readonly Pick<DataReviewVariable, "n
   return base;
 }
 
+/** ADR 0157: una variable de un grupo que se repite cuenta registros; las de la encuesta, casos. */
+export function unidadDeLaVariable(variable: Pick<DataReviewVariable, "tabla">): "registros" | "casos" {
+  return variable.tabla ? "registros" : "casos";
+}
+
 /** Ancho de la barra de dato, de 0 a 100. */
 export function proporcionConDato(variable: Pick<DataReviewVariable, "n_non_missing" | "n_missing">): number {
   const casos = casosDeLaVariable(variable);

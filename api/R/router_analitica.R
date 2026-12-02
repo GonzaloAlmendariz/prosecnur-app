@@ -3655,6 +3655,8 @@ mount_analitica <- function(pr) {
       prev_cruces_orden <- as.character(((.analitica_config_get(sid, s_prev) %||% list())$cruces %||% list())$orden %||% "original")
       next_cruces_orden <- as.character(((cfg %||% list())$cruces %||% list())$orden %||% "original")
       .analitica_config_set(sid, cfg)
+      # ADR 0157: lo que cambió sobre preguntas del repeat también va a la configuración de su tabla.
+      analitica_config_repartir_tablas(sid, cfg, .analitica_config_get(sid, s_prev))
       if (!identical(prev_fuente, next_fuente)) {
         .analitica_status_set(sid, "analitica_prep_ok", FALSE)
         .analitica_status_set(sid, "analitica_codebook_ok", FALSE)
@@ -3778,7 +3780,9 @@ mount_analitica <- function(pr) {
 	      sid <- session_header(req)
 	      ctx <- .load_rp_data(sid)
 	      cfg <- .analitica_get_config(sid)
-	      list(ok = TRUE, variables = .analitica_data_review_payload(ctx$rp_data, ctx$rp_inst, cfg))
+	      # ADR 0157: la encuesta muestra también las preguntas de sus tablas (analitica_tablas_dependientes.R).
+	      propias <- .analitica_data_review_payload(ctx$rp_data, ctx$rp_inst, cfg)
+	      list(ok = TRUE, variables = analitica_variables_de_la_encuesta(sid, propias))
 	    })) |>
 	    plumber::pr_get("/api/analitica/reconciliacion", wrap_endpoint(function(req, res) {
 	      # Reconciliación data↔XLSForm de la base activa. Lista las variables extra
