@@ -10,6 +10,7 @@ import { buildType } from "../parsing/parseType";
 import { SURVEY_COLUMNS_WITH_VAR_REFS, findVarReferences, insertRecord, rowToRecord } from "../parsing/sheetUtils";
 import type { BuilderStructure, XlsformEditorSheet, XlsformEditorWorkbook } from "../types";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN } from "../ordenTabla/modeloOrdenTabla";
+import { insertarMetadatos, metadatosDeClave } from "./metadatos";
 
 /**
  * Dónde cae una pieza nueva agregada con el «+» de la Estructura.
@@ -76,6 +77,9 @@ function libre(base: string, usados: Set<string>, desde: number): string {
   return candidato;
 }
 
+/** Escala numérica recién creada: de 1 a 10, de uno en uno. */
+export const PARAMETROS_ESCALA = "start=1 end=10 step=1";
+
 const ETIQUETA_NUEVA: Readonly<Record<string, string>> = {
   select_one: "Nueva pregunta de selección",
   select_multiple: "Nueva pregunta de selección",
@@ -108,6 +112,13 @@ export function insertarEn(
     return { rowIndex: indice, name, listName: "" };
   }
 
+  // Datos automáticos: van al comienzo del formulario, no en el lugar del «+» (state/metadatos.ts).
+  const metadatos = metadatosDeClave(baseType);
+  if (metadatos.length) {
+    const r = insertarMetadatos(draft, metadatos);
+    return { rowIndex: r.rowIndex, name: metadatos[0]!, listName: "" };
+  }
+
   const name = libre(prefijoCodigo(baseType), usados, siguiente);
   // "Ordenar opciones" nace como tabla de lugares: selección múltiple con `pulso_orden = tabla` (ordenTabla/).
   const orden = baseType === BASE_ORDENAR;
@@ -131,6 +142,8 @@ export function insertarEn(
     choice_filter: "",
     appearance: "",
     ...(orden ? CELDAS_ALTA_ORDEN : {}),
+    // Una escala nace de 1 a 10; sin `parameters` la plataforma no la muestra.
+    ...(baseType === "range" ? { parameters: PARAMETROS_ESCALA } : {}),
   });
   return { rowIndex: indice, name, listName };
 }

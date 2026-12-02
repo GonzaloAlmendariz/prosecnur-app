@@ -5,7 +5,7 @@
 import { tipoPregunta, type FamiliaTipo } from "../kit";
 import type { AddMenuItem } from "../types";
 
-export type FamiliaAlta = "texto" | "opciones" | "fecha" | "multimedia" | "estructura" | "calculo";
+export type FamiliaAlta = "texto" | "opciones" | "fecha" | "multimedia" | "estructura" | "calculo" | "automatico";
 
 export const FAMILIAS_ALTA: readonly { id: FamiliaAlta; nombre: string }[] = [
   { id: "texto", nombre: "Texto y números" },
@@ -14,6 +14,7 @@ export const FAMILIAS_ALTA: readonly { id: FamiliaAlta; nombre: string }[] = [
   { id: "multimedia", nombre: "Multimedia" },
   { id: "estructura", nombre: "Estructura" },
   { id: "calculo", nombre: "Cálculo y nota" },
+  { id: "automatico", nombre: "Datos automáticos" },
 ];
 
 /** Clave del menú → tipo XLSForm cuyo sello se pinta. */
@@ -21,6 +22,7 @@ export const BASE_DE_CLAVE: Readonly<Record<string, string>> = {
   section: "begin_group",
   section_end: "end_group",
   repeat: "begin_repeat",
+  "start+end": "start",
 };
 
 export function baseDeClave(key: string): string {
@@ -38,7 +40,7 @@ const FAMILIA_DE_TIPO: Record<FamiliaTipo, FamiliaAlta> = {
   repeticion: "estructura",
   calculo: "calculo",
   nota: "calculo",
-  metadato: "calculo",
+  metadato: "automatico",
   otro: "estructura",
 };
 

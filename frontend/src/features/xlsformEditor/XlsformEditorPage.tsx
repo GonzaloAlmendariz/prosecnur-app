@@ -192,9 +192,10 @@ import {
 } from "./catalogs/catalogUtils";
 import { SurveyOutline, type AvisoFila } from "./outline/SurveyOutline";
 import { TIPOS_INSERTABLES } from "./outline/tiposInsertables";
+import { insertarMetadatos, metadatosDeClave } from "./state/metadatos";
 import { BASE_ORDENAR, CELDAS_ALTA_ORDEN, conVariablesDeOrden } from "./ordenTabla/modeloOrdenTabla";
 import { subtituloEstructura } from "./outline/modeloEstructura";
-import { insertarEn, prefijoCodigo, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
+import { PARAMETROS_ESCALA, insertarEn, prefijoCodigo, referenciasRotasAlEliminar, type DestinoInsercion } from "./state/accionesConstructor";
 import type { RowMovePlan } from "./outline/outlineUtils";
 import { applyRowMove } from "./outline/outlineUtils";
 import { FichaConstructor } from "./canvas/ficha/FichaConstructor";
@@ -2170,6 +2171,7 @@ export default function XlsformEditorPage() {
         choice_filter: "",
         appearance: "",
         ...(orden ? CELDAS_ALTA_ORDEN : {}),
+        ...(nextBaseType === "range" ? { parameters: PARAMETROS_ESCALA } : {}),
       });
     });
     if (isSelect) setCatalogFocus(listName);
@@ -2178,6 +2180,19 @@ export default function XlsformEditorPage() {
   }
 
   /** «+» de la Estructura (C18): inserta la pieza en el lugar exacto y la deja elegida. */
+  // Datos automáticos desde "Añadir pieza": al comienzo del formulario, sin repetir los que ya están (state/metadatos.ts).
+  function agregarMetadatos(base: string) {
+    if (!workbook) return;
+    let r: ReturnType<typeof insertarMetadatos> | null = null;
+    updateWorkbook((draft) => {
+      r = insertarMetadatos(draft, metadatosDeClave(base));
+    });
+    const hecho = r as ReturnType<typeof insertarMetadatos> | null;
+    if (!hecho) return;
+    if (!hecho.agregados.length) toasts.push({ kind: "info", title: "Ya estaba en el formulario" });
+    selectBuilderFocus({ kind: "survey", rowIndex: hecho.rowIndex });
+  }
+
   function insertarDesdeEstructura(destino: DestinoInsercion, baseType: string) {
     if (!workbook || !structure) return;
     let resultado: ReturnType<typeof insertarEn> | null = null;
@@ -2513,7 +2528,11 @@ export default function XlsformEditorPage() {
       label: t.label,
       hint: t.hint,
       icon: addMenuIcon(t.base),
-      action: t.key === "section" || t.key === "repeat" ? () => addSection(undefined, t.base) : () => addQuestion(t.base),
+      action: t.key === "section" || t.key === "repeat"
+        ? () => addSection(undefined, t.base)
+        : metadatosDeClave(t.base).length
+          ? () => agregarMetadatos(t.base)
+          : () => addQuestion(t.base),
       group: t.group,
     })),
     itemAltaConjoint(() => pestanaEditor.irConFoco("experimentos", FOCO_NUEVO_PARES)),

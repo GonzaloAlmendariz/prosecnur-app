@@ -1,4 +1,5 @@
 import type { AddMenuItem } from "../types";
+import { ALTA_INICIO_FIN } from "../state/metadatos";
 
 // Tipos que se pueden agregar (2026-10-17): FUENTE ÚNICA del «+» de la Estructura y del menú «Añadir pieza» de la
 // página (que los mapea y suma el cierre suelto de sección). La clave es la del menú (su maqueta) y `base` el tipo que
@@ -10,7 +11,10 @@ export const TIPOS_INSERTABLES: readonly TipoInsertable[] = [
   { key: "text", base: "text", label: "Texto corto", hint: "Respuesta escrita libre.", group: "capture" },
   { key: "integer", base: "integer", label: "Número entero", hint: "Edad, cantidad o puntaje.", group: "capture" },
   { key: "decimal", base: "decimal", label: "Número decimal", hint: "Monto, proporción o medida.", group: "capture" },
+  { key: "range", base: "range", label: "Escala numérica", hint: "Un valor de una escala, por ejemplo de 1 a 10.", group: "capture" },
   { key: "date", base: "date", label: "Fecha", hint: "Día, mes y año.", group: "capture" },
+  { key: "time", base: "time", label: "Hora", hint: "Hora y minutos.", group: "capture" },
+  { key: "datetime", base: "datetime", label: "Fecha y hora", hint: "Día y hora juntos.", group: "capture" },
   { key: "select_one", base: "select_one", label: "Selección única", hint: "Una respuesta de una lista.", group: "choices" },
   { key: "select_multiple", base: "select_multiple", label: "Selección múltiple", hint: "Varias respuestas de una lista.", group: "choices" },
   // Nace como tabla de lugares (selección múltiple con `pulso_orden = tabla`), nunca como `rank`: ordenTabla/.
@@ -21,10 +25,22 @@ export const TIPOS_INSERTABLES: readonly TipoInsertable[] = [
   { key: "file", base: "file", label: "Archivo", hint: "Documento adjunto.", group: "evidence" },
   { key: "barcode", base: "barcode", label: "Código de barras", hint: "Escaneo de código o QR.", group: "evidence" },
   { key: "geopoint", base: "geopoint", label: "Punto GPS", hint: "Coordenadas GPS.", group: "evidence" },
+  { key: "geotrace", base: "geotrace", label: "Recorrido GPS", hint: "Una línea de varios puntos.", group: "evidence" },
+  { key: "geoshape", base: "geoshape", label: "Área GPS", hint: "Un polígono cerrado.", group: "evidence" },
   { key: "note", base: "note", label: "Nota informativa", hint: "Texto visible sin respuesta.", group: "logic" },
+  { key: "acknowledge", base: "acknowledge", label: "Confirmación", hint: "Una casilla para dar conformidad.", group: "logic" },
   { key: "calculate", base: "calculate", label: "Cálculo", hint: "Valor calculado con una fórmula.", group: "logic" },
+  { key: "hidden", base: "hidden", label: "Campo oculto", hint: "Valor que no ve quien responde.", group: "logic" },
   { key: "section", base: "begin_group", label: "Sección", hint: "Grupo de preguntas con inicio y cierre.", group: "logic" },
   { key: "repeat", base: "begin_repeat", label: "Repetición", hint: "Preguntas que se repiten por cada registro.", group: "logic" },
+  // Datos automáticos (2026-12-01): los llena el teléfono, van al comienzo y no se imprimen (state/metadatos.ts).
+  // Inicio y fin van juntos en casi todos los formularios de Pulso: un atajo los agrega de una vez.
+  { key: ALTA_INICIO_FIN, base: ALTA_INICIO_FIN, label: "Inicio y fin de la entrevista", hint: "Hora en que se abre y se cierra el formulario.", group: "logic" },
+  { key: "start", base: "start", label: "Inicio", hint: "Hora en que se abre el formulario.", group: "logic" },
+  { key: "end", base: "end", label: "Fin", hint: "Hora en que se cierra el formulario.", group: "logic" },
+  { key: "today", base: "today", label: "Fecha del día", hint: "Día en que se hace la entrevista.", group: "logic" },
+  { key: "deviceid", base: "deviceid", label: "Dispositivo", hint: "Identificador del teléfono.", group: "logic" },
+  { key: "username", base: "username", label: "Usuario", hint: "Usuario con que se ingresó a la plataforma.", group: "logic" },
 ];
 
 /** Ítems del menú de tipos; elegir uno llama `alElegir` con el tipo base. */
