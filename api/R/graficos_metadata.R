@@ -4955,6 +4955,10 @@ stopifnot(setequal(names(.GRAFICOS_SALIDA_EDITOR), names(.GRAFICADORES_META)))
         font_family_subtitulo_portada = "Arial",
         formato = "Base: %s",
         sufijo_auto = "encuestas",
+        # El texto y el lugar de la base de la lámina son del formato (graficos_formato_base.R): la base de la muestra,
+        # dentro del gráfico y a la derecha sobre el pie.
+        base_texto = "muestra",
+        base_lugar = "pie_derecha",
         size_titulo = 13.5,
         size_titulo_slide = 24,
         size_subtitulo = 12,

@@ -34,6 +34,7 @@ graficar_nube_palabras <- function(
     titulo = NULL,
     subtitulo = NULL,
     nota_pie = NULL,
+    pos_nota_pie = c("izquierda", "derecha", "centro"),   # lugar de la base del formato (graficos_formato_base.R)
     max_palabras = 40,
     min_chars = 3,
     seed = 123,
@@ -183,7 +184,7 @@ graficar_nube_palabras <- function(
     ggplot2::theme(
       plot.title = ggplot2::element_text(color = color_titulo, size = size_titulo, face = "bold", hjust = 0),
       plot.subtitle = ggplot2::element_text(color = color_subtitulo, size = size_subtitulo, hjust = 0),
-      plot.caption = ggplot2::element_text(color = color_nota_pie, size = size_nota_pie, hjust = 0),
+      plot.caption = ggplot2::element_text(color = color_nota_pie, size = size_nota_pie, hjust = .graficos_hjust_nota(pos_nota_pie)),
       plot.margin = ggplot2::margin(4, 4, 4, 4)
     )
   # ADR 0093 (N6): la nube va en la lámina del recetario (antetítulo, título y pie nativos), a todo el ancho.

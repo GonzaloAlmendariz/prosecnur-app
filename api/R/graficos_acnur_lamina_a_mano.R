@@ -11,6 +11,9 @@
 # funciones que usa el informe de la plantilla (`.graficos_acnur_estilo_ficha`, `.graficos_acnur_estilo_indice`). La
 # portada ya salía azul y en mayúsculas: la pone el perfil.
 #
+# Desde E4a (formato del informe) el texto y el lugar de la base los decide el formato y no el perfil: la lógica vive en
+# graficos_formato_base.R y aquí queda el estilo ACNUR de la ficha y el índice.
+#
 # Sólo se toca un gráfico de una pregunta sin cruce ni filtro, en una lámina sin base escrita por el analista: con cruce
 # o filtro la nota del informe no describe lo dibujado (el informe tampoco la pone en sus pares), y una base escrita a
 # mano manda.
@@ -34,63 +37,39 @@
 #' @param cache Environment por pedido: contexto y variables de cada fuente se arman una vez.
 #' @keywords internal
 .graficos_acnur_nota_de_ref <- function(sid, ref, base_activa = "default", cache = new.env(parent = emptyenv())) {
-  partes <- .graficos_ref_parts(ref)
-  fuente <- if (nzchar(partes$source)) partes$source else .graficos_scalar_chr(base_activa, "default")
-  if (!nzchar(partes$name)) return("")
-  clave <- paste0("ctx:", fuente)
-  if (is.null(cache[[clave]])) {
-    ctx <- .graficos_acnur_source_context(sid, fuente)
-    vars <- .graficos_extract_vars_from_inst(ctx$inst, ctx$data, fuente)
-    cache[[clave]] <- list(ctx = ctx, vars = stats::setNames(vars, vapply(vars, function(v) .graficos_scalar_chr(v$name, ""), "")))
-  }
-  v <- cache[[clave]]$vars[[partes$name]]
-  if (is.null(v)) return("")
-  sem <- .graficos_acnur_question_semantics(sid, fuente, v, ctx = cache[[clave]]$ctx)
+  sem <- .graficos_formato_base_semantica(sid, ref, base_activa, cache)   # graficos_formato_base.R
+  if (is.null(sem)) return("")
   .graficos_scalar_chr(sem$note, "")
 }
 
-#' La lámina a mano con la base del informe ACNUR dentro del gráfico
+#' La lámina a mano con la base que pide el formato y, con el perfil ACNUR, la ficha y el índice del informe
 #'
+#' El texto y el lugar de la base los decide el formato (`presets$base$base_texto`, `base_lugar`; graficos_formato_base.R);
+#' sin esas claves, el perfil: con ACNUR la base de la muestra dentro del gráfico, con cualquier otro la lámina vuelve
+#' igual.
 #' @param slide Lámina del plan (`list(id, tipo, payload)`).
-#' @param profile_id Perfil de estilo vigente; con otro perfil la lámina vuelve igual.
+#' @param profile_id Perfil de estilo vigente.
+#' @param formato_base Resultado de `.graficos_formato_base()`; NULL lo resuelve sólo con el perfil.
 #' @keywords internal
 .graficos_acnur_base_lamina <- function(sid, slide, profile_id = "", base_activa = "default", cache = new.env(parent = emptyenv()),
-                                        plan_slides = list()) {
-  if (!identical(.graficos_scalar_chr(profile_id, ""), .GRAFICOS_ACNUR_PERFIL) || !is.list(slide)) return(slide)
-  slide <- .graficos_acnur_estructura_lamina(slide, plan_slides)
-  payload <- slide$payload
-  if (!is.list(payload) || .graficos_acnur_base_escrita(payload)) return(slide)
-  slots <- .graficos_acnur_graficos_de(payload)
-  if (length(slots) != 1L) return(slide)
-  g <- payload[[slots]]
-  args <- g$args %||% list()
-  refs <- unique(c(.graficos_collect_strings(args$var), .graficos_collect_strings(args$vars)))
-  if (length(refs) != 1L || length(args$cruces %||% NULL) || length(args$filtros %||% NULL)) return(slide)
-  ov <- args$overrides %||% list()
-  if (nzchar(.graficos_scalar_chr(ov$nota_pie, ""))) return(slide)
-  # La lámina se dibuja igual sin la nota: si la base no se puede derivar, queda la del motor.
-  nota <- tryCatch(.graficos_acnur_nota_de_ref(sid, refs[[1]], base_activa, cache), error = function(e) "")
-  if (!nzchar(nota)) return(slide)
-  ov$nota_pie <- nota
-  args$overrides <- ov
-  g$args <- args
-  payload[[slots]] <- g
-  meta <- payload$meta %||% list()
-  # Como `.graficos_pack_acnur_graphs`: sin ranura de base y, si el analista no escribió una nota al pie, sin ranura de
-  # pie (el motor copiaba ahí la nota del gráfico y salía dos veces, la segunda abajo a la izquierda).
-  meta$suppress_base_placeholder <- TRUE
-  if (!nzchar(trimws(paste(as.character(unlist(payload$pie %||% "")), collapse = "")))) meta$suppress_footer_placeholder <- TRUE
-  payload$meta <- meta
-  slide$payload <- payload
-  slide
+                                        plan_slides = list(), formato_base = NULL) {
+  if (!is.list(slide)) return(slide)
+  if (identical(.graficos_scalar_chr(profile_id, ""), .GRAFICOS_ACNUR_PERFIL)) slide <- .graficos_acnur_estructura_lamina(slide, plan_slides)
+  fb <- formato_base %||% .graficos_formato_base(list(), profile_id)
+  .graficos_formato_base_lamina(sid, slide, fb, base_activa, cache)
 }
 
 #' Aplica `.graficos_acnur_base_lamina` a todas las láminas de un plan
+#' @param formato_base Resultado de `.graficos_formato_base()`; NULL lo resuelve sólo con el perfil.
 #' @keywords internal
-.graficos_acnur_base_plan <- function(sid, plan, profile_id = "", base_activa = "default") {
-  if (!identical(.graficos_scalar_chr(profile_id, ""), .GRAFICOS_ACNUR_PERFIL) || !is.list(plan$slides)) return(plan)
+.graficos_acnur_base_plan <- function(sid, plan, profile_id = "", base_activa = "default", formato_base = NULL) {
+  if (!is.list(plan$slides)) return(plan)
+  fb <- formato_base %||% .graficos_formato_base(list(), profile_id)
+  # Sin perfil ACNUR ni claves del formato, nada que hacer: la base la compone el motor como siempre.
+  if (!identical(.graficos_scalar_chr(profile_id, ""), .GRAFICOS_ACNUR_PERFIL) && !.graficos_formato_base_propia(fb) &&
+      !isTRUE(fb$texto_declarado) && !isTRUE(fb$lugar_declarado)) return(plan)
   cache <- new.env(parent = emptyenv())
-  plan$slides <- lapply(plan$slides, function(s) .graficos_acnur_base_lamina(sid, s, profile_id, base_activa, cache, plan$slides))
+  plan$slides <- lapply(plan$slides, function(s) .graficos_acnur_base_lamina(sid, s, profile_id, base_activa, cache, plan$slides, fb))
   plan
 }
 

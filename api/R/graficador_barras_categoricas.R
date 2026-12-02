@@ -206,6 +206,7 @@ graficar_barras_categoricas <- function(
     subtitulo                 = NULL,
     nota_pie                  = NULL,
     nota_redondeo_pie         = NULL,   # nota de redondeo: ver `.calculos_nota_resolver()`
+    pos_nota_pie              = c("derecha", "izquierda", "centro"),   # lugar de la base del formato (graficos_formato_base.R)
     mostrar_promedio          = FALSE,
     promedio                  = NULL,
     promedio_label            = "Promedio",
@@ -268,6 +269,7 @@ graficar_barras_categoricas <- function(
   formato_valor <- match.arg(formato_valor)
   exportar <- match.arg(exportar)
   orientacion <- match.arg(orientacion)
+  pos_nota_pie <- match.arg(pos_nota_pie)
 
   max_categorias <- suppressWarnings(as.integer(max_categorias)[1])
   if (!is.finite(max_categorias) || max_categorias <= 0) max_categorias <- 10L
@@ -465,7 +467,7 @@ graficar_barras_categoricas <- function(
                                           titulo = titulo, subtitulo = subtitulo, textos_negrita = textos_negrita,
                                           color_titulo = color_titulo, color_subtitulo = color_subtitulo,
                                           size_titulo = size_titulo, size_subtitulo = size_subtitulo,
-                                          size_pt = size_rotulos_h %||% .BARRAS_H_PT)
+                                          size_pt = size_rotulos_h %||% .BARRAS_H_PT, pos_nota = pos_nota_pie)
     attr(p, "pulso_barras_categoricas_data") <- df
     attr(p, "pulso_barras_categoricas_promedio") <- promedio
     attr(p, "pulso_barras_categoricas_max_categorias") <- max_categorias
@@ -501,7 +503,7 @@ graficar_barras_categoricas <- function(
       ),
       plot.caption = ggplot2::element_text(
         color = color_nota_pie, size = size_nota_pie, face = face_nota,
-        hjust = 1, margin = ggplot2::margin(t = 8)
+        hjust = .graficos_hjust_nota(pos_nota_pie), margin = ggplot2::margin(t = 8)
       ),
       axis.text.x = ggplot2::element_text(color = color_ejes, size = size_ejes, face = face_ejes),
       axis.text.y = ggplot2::element_text(color = color_ejes, size = size_ejes),

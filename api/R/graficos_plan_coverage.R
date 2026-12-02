@@ -1418,7 +1418,7 @@
                                     base_label = "", exclude_options = NULL,
                                     filtros = list(), subtitulo = "",
                                     comparison_colors = NULL,
-                                    base_unit = "") {
+                                    base_unit = "", base_pos = "") {
   n_choices <- .graficos_var_choice_n(v)
   label <- .graficos_scalar_chr(v$label, ref)
   tipo <- .graficos_base_type(v$tipo)
@@ -1447,6 +1447,7 @@
     base_label <- .graficos_scalar_chr(base_label, "")
     subtitulo <- .graficos_scalar_chr(subtitulo, "")
     if (nzchar(base_label)) chart_overrides$nota_pie <- base_label
+    if (nzchar(base_label) && nzchar(.graficos_scalar_chr(base_pos, ""))) chart_overrides$pos_nota_pie <- base_pos
     if (nzchar(subtitulo)) chart_overrides$subtitulo <- subtitulo
     base_unit <- .graficos_scalar_chr(base_unit, "")
     if (nzchar(base_unit)) chart_overrides$unidad_base <- base_unit
@@ -1918,6 +1919,8 @@
     ""
   )
   acnur_mode <- .graficos_acnur_mode(raw_cfg, cfg, include_value = include_value, comparison_value = comparison_value)
+  # El plan ACNUR se dibuja sobre la plantilla de cliente: la base va dentro del gráfico (graficos_formato_base.R).
+  formato_base <- .graficos_formato_base(cfg$presets %||% list(), profile_id, plantilla_cliente = TRUE)
   acnur_index_int <- function(value, fallback) {
     out <- suppressWarnings(as.integer(value)[1])
     if (!is.finite(out) || is.na(out) || out < 1L) fallback else out
@@ -2182,7 +2185,9 @@
                 comparison_ref = if (is.null(pair_spec)) {
                   if (identical(comparison_mode, "paired_district")) "" else comparison_ref
                 } else pair_spec$comparison_ref,
-                base_label = if (is.null(pair_spec)) .graficos_scalar_chr(semantics$note, "") else "",
+                # El texto y el lugar de la base, del formato (graficos_formato_base.R), como en la lámina a mano.
+                base_label = if (is.null(pair_spec)) .graficos_plan_base_label(semantics, formato_base, profile_id) else "",
+                base_pos = if (identical(formato_base$lugar, "abajo_izquierda")) "izquierda" else "",
                 exclude_options = unique(c(semantics$exclude_options, page_exclusions)),
                 filtros = if (is.null(pair_spec)) list() else pair_spec$filters,
                 subtitulo = .graficos_acnur_page_subtitle(pair_subtitle, page_spec),

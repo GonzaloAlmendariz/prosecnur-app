@@ -24,8 +24,11 @@
     profile_id = delivery$profile_id,
     template_id = delivery$template_id
   )
-  # Con el perfil ACNUR, la lámina armada a mano lleva la base del informe de la plantilla (graficos_acnur_lamina_a_mano.R).
-  plan <- .graficos_acnur_base_plan(sid, plan, delivery$profile_id, .graficos_active_base_name(sid))
+  # El texto y el lugar de la base los decide el formato y, sin claves, el perfil (graficos_formato_base.R); con el perfil
+  # ACNUR la ficha y el índice a mano toman además su estilo (graficos_acnur_lamina_a_mano.R).
+  formato_base <- .graficos_formato_base(presets, delivery$profile_id, .lam_plantilla_de_cliente(template_pptx, delivery$template_id))
+  plan <- .graficos_acnur_base_plan(sid, plan, delivery$profile_id, .graficos_active_base_name(sid), formato_base)
+  presets <- .graficos_formato_base_presets(presets, formato_base)
   # Las listas nombradas (multibase) viajan por RDS: no sobreviven la serialización de args.
   list(
     rp_data_path = job_save_rds(sid, "rp_data_sources", scoped_sources$data_sources),

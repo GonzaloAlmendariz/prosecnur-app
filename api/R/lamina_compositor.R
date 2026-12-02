@@ -40,7 +40,10 @@
   # La vista previa arma un mini-plan de una lámina y la corre a su lugar en el plan (K2, graficos_preview_lamina.R).
   desplazo <- getOption("prosecnur.lam_folio_desplazo", 0L)
   if (!is.null(folio) && desplazo != 0L) folio <- folio + desplazo
-  if (!is.null(base) && nzchar(base)) {
+  der <- getOption("prosecnur.lam_base_derecha")
+  if (!is.null(base) && nzchar(base) && is.numeric(der) && der > 0) {
+    .lam_base_derecha_dibujar(lz, base, der)
+  } else if (!is.null(base) && nzchar(base)) {
     cj <- .lam_pie_caja(base, bold = isTRUE(.std_comp("pie", "base_negrita")))   # más de dos líneas: sube sin salirse (lamina_pie_largo.R)
     .lam_txt(lz, base, .std_comp("pie", "base_x"), cj$y, 10.5, cj$h, cj$size, .std_color("azul"), bold = isTRUE(.std_comp("pie", "base_negrita")), nombre = "Base lamina")   # ítem 24: como Conta (composicion.pie del estándar)
   }
@@ -258,6 +261,7 @@
   if (!isTRUE(sin_base) && is.null(como_texto(slots$base)) && any(grepl("$", el_plot$var %||% "", fixed = TRUE)) && nzchar(base_var) && !is.null(texto(base))) {
     base <- .lam_base_con_publico(texto(base), base_var)   # CCSS-15: también el pie sin sufijo (graficos_base_pie_forma.R)
   }
+  op_der <- .lam_base_derecha_fijar(slide, .lam_unir_base(texto(base), texto(pie)), p); on.exit(options(op_der), add = TRUE)   # base a la derecha (formato)
   if (identical(espec$tipo, "heatmap_dim")) {   # el mapa de calor por cruce (lamina_heatmap_cruce.R)
     comunes <- list(doc = doc, espec = espec, titulo = texto(titulo) %||% "", ante = texto(antetitulo),
                     base = paste(c(texto(base), texto(pie)), collapse = ". "), folio = length(doc) + 1L, sub = texto(subtitulo),
@@ -660,4 +664,42 @@
   .lam_laminas_mapa(doc, espec, titulo = texto1(titulo) %||% "", ante = texto1(antetitulo),
                     base = .lam_unir_base(texto1(base), texto1(pie)), folio = length(doc) + 1L, texto = texto,
                     layout = layout, master = master, por_lamina = por_lamina)$doc
+}
+
+# ---- La base a la derecha, sobre la línea del pie (formato del informe, E4a) -----------------------------------------
+#
+# El formato puede pedir la base "a la derecha, sobre el pie" (`presets$base$base_lugar = "pie_derecha"`,
+# graficos_formato_base.R), que llega a la lámina como `meta$base_lugar`. La lámina nativa la escribe alineada a la
+# derecha justo encima de la línea del pie, donde sigue el folio, y reserva su alto como la nota de significancia
+# (`prosecnur.lam_reserva_pie`): la zona de datos y la leyenda suben lo que mide la base. Con nota de significancia la
+# base queda en su lugar de siempre: las dos cajas ocuparían la misma franja.
+
+#' Tamaño y negrita de la base de lámina
+#' @keywords internal
+.lam_base_derecha_estilo <- function() list(pt = .std_pt("base"), bold = isTRUE(.std_comp("pie", "base_negrita")))
+
+#' Alto (pulgadas) de la caja de la base a la derecha: sus líneas a ancho de contenido más los márgenes de la caja
+#' @keywords internal
+.lam_base_derecha_alto <- function(texto) {
+  e <- .lam_base_derecha_estilo()
+  n <- max(1L, as.integer(.lam_lineas_tinta(texto, .std_valor("ppt", "geometria", "ancho_contenido"), e$pt, e$bold)[1]))
+  n * e$pt * 1.2 / 72 + 0.1
+}
+
+#' Fija, para la lámina en curso, la base a la derecha y la reserva de su alto; devuelve las opciones previas
+#' @keywords internal
+.lam_base_derecha_fijar <- function(slide, texto, p = NULL) {
+  pide <- identical(as.character((slide$meta %||% list())$base_lugar %||% "")[1], "pie_derecha")
+  if (!pide || is.null(texto) || !nzchar(trimws(texto)) || !is.null(.lam_nota_sig_de(p))) return(list())
+  alto <- .lam_base_derecha_alto(texto)
+  options(prosecnur.lam_base_derecha = alto,
+          prosecnur.lam_reserva_pie = getOption("prosecnur.lam_reserva_pie", 0) + alto)
+}
+
+#' Escribe la base alineada a la derecha, sobre la línea del pie (el folio queda debajo, en su línea)
+#' @keywords internal
+.lam_base_derecha_dibujar <- function(lz, base, alto) {
+  e <- .lam_base_derecha_estilo()
+  .lam_txt(lz, base, .std_geom("margen_izq"), .std_comp("pie", "base_y") - alto, .std_valor("ppt", "geometria", "ancho_contenido"),
+           alto, e$pt, .std_color("azul"), bold = e$bold, align = "right", nombre = "Base lamina")
 }

@@ -423,7 +423,9 @@
   list(
     note = note,
     exclude_options = character(0),
-    source_note = ""
+    source_note = "",
+    n_base = n_valid,   # la cifra de la nota: el formato "corto" la reusa (graficos_formato_base.R)
+    n_menciones = if (multiple) sum(lengths(tokens[substantive])) else NA_integer_
   )
 }
 

@@ -109,6 +109,8 @@
   inc <- .inclusivo_preparar_preview(fuentes$data_sources, fuentes$inst_sources, cfg$paletas %||% list(),
                                      cfg$plan$rotulos_cortos, activo = !isTRUE(fuentes$consolidado))
   fuentes$data_sources <- inc$data_sources; fuentes$inst_sources <- inc$inst_sources
+  formato_base <- .graficos_formato_base(cfg$presets %||% list(), delivery$profile_id,
+                                         .lam_plantilla_de_cliente(template_pptx, delivery$template_id))
   list(
     sid = sid,
     acnur_cache = new.env(parent = emptyenv()),   # contexto de cada fuente para la base ACNUR, una vez por pedido
@@ -126,7 +128,9 @@
     opciones_motor = .graficos_preview_opciones_motor(sid, cfg$plan$preguntas_clave, if (isTRUE(fuentes$consolidado)) "" else .graficos_active_base_name(sid),
                                                       plan = cfg$plan),
     # Presets con canvas y SIN las guías heredadas: las del visor son una capa aparte (ver cabecera).
-    presets_json = .enriquecer_presets(cfg$presets %||% list(), NULL),
+    # El texto y el lugar de la base, del formato (graficos_formato_base.R): las dos claves no llegan al motor.
+    formato_base = formato_base,
+    presets_json = .enriquecer_presets(.graficos_formato_base_presets(cfg$presets %||% list(), formato_base), NULL),
     paletas = inc$paletas %||% list(),
     icon_registry = .graficos_icon_registry(sid, cfg),
     template_pptx = template_pptx,
@@ -182,7 +186,7 @@
   }
   slide <- .graficos_calificar_refs_plan(list(slides = list(slide)), comun$base)$slides[[1]]
   # Con el perfil ACNUR, la base del informe de la plantilla, como en el export (graficos_acnur_lamina_a_mano.R).
-  if (!is.null(comun$sid)) slide <- .graficos_acnur_base_lamina(comun$sid, slide, comun$profile_id, comun$base, comun$acnur_cache %||% new.env(), comun$plan_slides)
+  if (!is.null(comun$sid)) slide <- .graficos_acnur_base_lamina(comun$sid, slide, comun$profile_id, comun$base, comun$acnur_cache %||% new.env(), comun$plan_slides, comun$formato_base)
   if (isTRUE(comun$inclusivo)) slide <- .inclusivo_preparar_lamina(slide, comun$rotulos_cortos_mapa %||% character(0))   # H1
   ctx <- .mini_contexto(
     slide = slide, folio = folio, scope = comun$scope, base = comun$base,

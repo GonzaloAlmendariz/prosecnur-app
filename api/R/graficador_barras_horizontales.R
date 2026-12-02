@@ -60,7 +60,7 @@
                                              color_titulo = .std_color("coral"),
                                              color_subtitulo = .std_color("azul"),
                                              size_titulo = 16, size_subtitulo = 12,
-                                             size_pt = .BARRAS_H_PT) {
+                                             size_pt = .BARRAS_H_PT, pos_nota = "derecha") {
   size_pt <- suppressWarnings(as.numeric(size_pt)[1]); if (!is.finite(size_pt) || size_pt <= 0) size_pt <- .BARRAS_H_PT
   ancho <- suppressWarnings(as.numeric(ancho)[1]); if (!is.finite(ancho) || ancho <= 0) ancho <- 10
   alto <- suppressWarnings(as.numeric(alto)[1]); if (!is.finite(alto) || alto <= 0) alto <- 6
@@ -79,7 +79,7 @@
                                        nota = nota, color_fondo = color_fondo, titulo = titulo,
                                        subtitulo = subtitulo, textos_negrita = textos_negrita,
                                        color_titulo = color_titulo, color_subtitulo = color_subtitulo,
-                                       size_titulo = size_titulo, size_subtitulo = size_subtitulo,
+                                       size_titulo = size_titulo, size_subtitulo = size_subtitulo, pos_nota = pos_nota,
                                        escala_texto = size_pt / .BARRAS_H_PT))
   }
 
@@ -135,7 +135,7 @@
       plot.background = ggplot2::element_rect(fill = color_fondo, color = NA),
       plot.title = ggplot2::element_text(colour = color_titulo, size = size_titulo, face = cara("titulo"), hjust = 0.5),
       plot.subtitle = ggplot2::element_text(colour = color_subtitulo, size = size_subtitulo, face = cara("subtitulo"), hjust = 0.5),
-      plot.caption = ggplot2::element_text(colour = .std_color("azul"), size = .std_pt("base"), face = cara("nota_pie"), hjust = 1),
+      plot.caption = ggplot2::element_text(colour = .std_color("azul"), size = .std_pt("base"), face = cara("nota_pie"), hjust = .graficos_hjust_nota(pos_nota)),
       plot.margin = ggplot2::margin(0, 0, 0, 0)
     )
 
@@ -158,7 +158,7 @@
                                         nota = NULL, color_fondo = NA, titulo = NULL, subtitulo = NULL,
                                         textos_negrita = c("titulo", "valores"),
                                         color_titulo = .std_color("coral"), color_subtitulo = .std_color("azul"),
-                                        size_titulo = 16, size_subtitulo = 12, escala_texto = 1) {
+                                        size_titulo = 16, size_subtitulo = 12, escala_texto = 1, pos_nota = "derecha") {
   hay <- function(x) !is.null(x) && length(x) && !is.na(x[1]) && nzchar(paste(x, collapse = ""))
   cara <- function(parte) if (parte %in% textos_negrita) "bold" else "plain"
   pt <- function(x) x / ggplot2::.pt
@@ -197,7 +197,7 @@
     ggplot2::theme(plot.background = ggplot2::element_rect(fill = color_fondo, color = NA),
                    plot.title = ggplot2::element_text(colour = color_titulo, size = size_titulo, face = cara("titulo"), hjust = 0.5),
                    plot.subtitle = ggplot2::element_text(colour = color_subtitulo, size = size_subtitulo, face = cara("subtitulo"), hjust = 0.5),
-                   plot.caption = ggplot2::element_text(colour = .std_color("azul"), size = .std_pt("base"), face = cara("nota_pie"), hjust = 1),
+                   plot.caption = ggplot2::element_text(colour = .std_color("azul"), size = .std_pt("base"), face = cara("nota_pie"), hjust = .graficos_hjust_nota(pos_nota)),
                    plot.margin = ggplot2::margin(0, 0, 0, 0))
   attr(p, "pulso_barras_horizontales_layout") <- list(
     n_categorias = 2L, dicotomia = TRUE, grosor_in = g, size_cifra = size_cifra, orden = df$categoria,
@@ -206,3 +206,10 @@
   p
 }
 
+#' Alineación horizontal de la nota al pie (`pos_nota_pie`): "derecha" (por defecto), "izquierda" o "centro"
+#'
+#' La base del formato puede pedir su lugar (graficos_formato_base.R); un valor desconocido queda a la derecha.
+#' @keywords internal
+.graficos_hjust_nota <- function(pos) {
+  switch(as.character(pos %||% "derecha")[1], izquierda = 0, centro = 0.5, 1)
+}
