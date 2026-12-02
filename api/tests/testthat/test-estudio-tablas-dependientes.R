@@ -88,3 +88,17 @@ test_that("un estudio sin repeats no cambia: todas sus bases son principales", {
   expect_identical(p$n_bases_principales, 2L)
   expect_length(p$tablas_dependientes, 0L)
 })
+
+test_that("una base llamada estudio no se confunde con una sesión", {
+  # `$` completa nombres parciales: con una base `estudio_2026` la lista de
+  # bases parecía una sesión y `n_bases_principales` salía 0.
+  for (nombre in c("estudio", "estudio_2026")) {
+    bases <- list(list(nombre = nombre, n_filas = 10L), list(nombre = "docentes", n_filas = 40L))
+    names(bases) <- c(nombre, "docentes")
+    expect_identical(names(estudio_bases_principales(bases)), c(nombre, "docentes"))
+    sid <- .etd_sesion(bases)
+    p <- .estudio_payload(sid)
+    session_delete(sid)
+    expect_identical(p$n_bases_principales, 2L)
+  }
+})

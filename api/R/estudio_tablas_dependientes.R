@@ -20,8 +20,8 @@
 # llaves rotas sigue sin ser una encuesta.
 estudio_es_tabla_dependiente <- function(meta) {
   if (!is.list(meta)) return(FALSE)
-  parent <- as.character(meta$parent_base %||% "")[1]
-  grupo <- as.character(meta$repeat_group %||% "")[1]
+  parent <- as.character(meta[["parent_base", exact = TRUE]] %||% "")[1]
+  grupo <- as.character(meta[["repeat_group", exact = TRUE]] %||% "")[1]
   !is.na(parent) && nzchar(parent) && !is.na(grupo) && nzchar(grupo)
 }
 
@@ -30,14 +30,15 @@ estudio_rol_de_base <- function(meta) {
   if (estudio_es_tabla_dependiente(meta)) "tabla_dependiente" else "principal"
 }
 
-# Acepta un sid, una sesión o la lista `estudio$bases` y devuelve esa lista.
+# Acepta un sid o la lista `estudio$bases` y devuelve esa lista. No acepta una
+# sesión entera: distinguirla de la lista de bases por un campo `estudio` falla
+# cuando una base se llama así (`$` completa nombres parciales: `estudio_2026`).
 .etd_bases <- function(x) {
   if (is.null(x)) return(list())
   if (is.character(x) && length(x) == 1L) {
     s <- session_get(x, required = FALSE)
-    return(((s %||% list())$estudio %||% list())$bases %||% list())
+    return(((s %||% list())[["estudio", exact = TRUE]] %||% list())[["bases", exact = TRUE]] %||% list())
   }
-  if (is.list(x) && !is.null(x$estudio)) return(x$estudio$bases %||% list())
   if (is.list(x)) return(x)
   list()
 }

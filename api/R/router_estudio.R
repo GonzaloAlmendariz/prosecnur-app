@@ -1875,7 +1875,7 @@ mount_estudio <- function(pr) {
     plumber::pr_get("/api/estudio/active-base", wrap_endpoint(function(req, res) {
       sid <- session_header(req)
       if (is.null(session_get(sid, required = FALSE))) {
-        return(list(active = NULL, options = list(), processing_mode = "multibase"))
+        return(list(active = NULL, options = list(), opciones_principales = list(), processing_mode = "multibase"))
       }
       bases <- names(estudio_list_bases(sid))
       active <- estudio_active_base(sid)
@@ -1948,7 +1948,7 @@ mount_estudio <- function(pr) {
       # opciones disponibles (todas las bases del estudio).
       sid <- session_header(req)
       if (is.null(session_get(sid, required = FALSE))) {
-        return(list(active = NULL, options = list(), processing_mode = "multibase"))
+        return(list(active = NULL, options = list(), opciones_principales = list(), processing_mode = "multibase"))
       }
       bases <- names(estudio_list_bases(sid))
       list(
