@@ -33,6 +33,8 @@ COLLECTION_BARRIDO_PLANTILLA_VERSION <- "barrido_telefonico/v1"
 # Al final, después de la observación, con la instrucción en el rótulo como en RMS (T12).
 .MBP_REEMPLAZO <- c("Reemplaza a", "Reemplazado por", "¿Se reemplaza con el Backup?")
 .MBP_ASIGNACIONES_FILAS <- 40L
+.MBP_DEFINICION_MAX <- 300L
+.MBP_HOJA_INFORMACION <- "Información"
 
 # La cola de campo con el rótulo de la observación del estudio.
 .mbp_cola <- function(observacion = .MBP_OBSERVACION) c(.MBP_COLA[-length(.MBP_COLA)], observacion)
@@ -42,22 +44,38 @@ COLLECTION_BARRIDO_PLANTILLA_VERSION <- "barrido_telefonico/v1"
 # Incorrecto» con una r). El Sheets no trae códigos ni clases: el código es el slug de
 # los outcome_values del perfil telefónico de Monitoreo y la clase es la propuesta de la
 # sesión RMS (sin confirmar con ACNUR). «Efectivo» y «Rechazo» son los dos que Monitoreo
-# reconoce sin reglas. El estudio puede mandar el suyo.
+# reconoce sin reglas. El estudio puede mandar el suyo. La definición de cada Status es la de la
+# hoja Información del barrido de ACNUR PDM, con las tildes corregidas; es opcional en un catálogo
+# propio y el GET de la campaña la ofrece por código (`definiciones_estandar`).
 .MBP_STATUS <- list(
-  list(codigo = "no_barrido", status = "No barrido", clase = "pendiente"),
-  list(codigo = "efectivo", status = "Efectivo", clase = "efectiva"),
-  list(codigo = "encuesta_parcial", status = "Encuesta parcial", clase = "pendiente"),
-  list(codigo = "contactar_despues", status = "Contactar después", clase = "pendiente"),
-  list(codigo = "rechazo", status = "Rechazo", clase = "rechazo"),
-  list(codigo = "colgo_corto", status = "Colgó / Cortó la llamada", clase = "pendiente"),
-  list(codigo = "apagado", status = "Apagado", clase = "no_contacto"),
-  list(codigo = "numero_incorrecto", status = "Número Incorrecto", clase = "invalido"),
-  list(codigo = "no_contesta", status = "No contesta", clase = "no_contacto"),
-  list(codigo = "no_existe_numero", status = "No existe el número", clase = "invalido"),
-  list(codigo = "numero_suspendido", status = "Número suspendido", clase = "invalido"),
-  list(codigo = "no_efectivo", status = "No efectivo / No beneficiario", clase = "invalido"),
-  list(codigo = "contactado_whatsapp", status = "Contactado por WhatsApp", clase = "pendiente"),
-  list(codigo = "contactado_sms", status = "Contactado por mensaje de texto", clase = "pendiente")
+  list(codigo = "no_barrido", status = "No barrido", clase = "pendiente",
+       definicion = "Casos sin contactar, sin intentos de llamada."),
+  list(codigo = "efectivo", status = "Efectivo", clase = "efectiva",
+       definicion = "Encuestas realizadas."),
+  list(codigo = "encuesta_parcial", status = "Encuesta parcial", clase = "pendiente",
+       definicion = "Encuestas que fueron guardadas para retomar luego."),
+  list(codigo = "contactar_despues", status = "Contactar después", clase = "pendiente",
+       definicion = "Números que piden que se les contacte después."),
+  list(codigo = "rechazo", status = "Rechazo", clase = "rechazo",
+       definicion = "Personas que reportan no querer participar de la encuesta."),
+  list(codigo = "colgo_corto", status = "Colgó / Cortó la llamada", clase = "pendiente",
+       definicion = "El encuestado colgó o cortó la llamada mientras hablaba o realizaba la encuesta."),
+  list(codigo = "apagado", status = "Apagado", clase = "no_contacto",
+       definicion = "Números con el celular apagado."),
+  list(codigo = "numero_incorrecto", status = "Número Incorrecto", clase = "invalido",
+       definicion = "Personas que reportan que el número no les corresponde."),
+  list(codigo = "no_contesta", status = "No contesta", clase = "no_contacto",
+       definicion = "El número manda a buzón luego de timbrar."),
+  list(codigo = "no_existe_numero", status = "No existe el número", clase = "invalido",
+       definicion = "El número no es válido o no existe."),
+  list(codigo = "numero_suspendido", status = "Número suspendido", clase = "invalido",
+       definicion = "La operadora indica que el número está suspendido."),
+  list(codigo = "no_efectivo", status = "No efectivo / No beneficiario", clase = "invalido",
+       definicion = "La persona no pertenece a la población del estudio."),
+  list(codigo = "contactado_whatsapp", status = "Contactado por WhatsApp", clase = "pendiente",
+       definicion = "Contactado por WhatsApp."),
+  list(codigo = "contactado_sms", status = "Contactado por mensaje de texto", clase = "pendiente",
+       definicion = "Contactado por mensaje de texto.")
 )
 
 
@@ -88,12 +106,17 @@ COLLECTION_BARRIDO_PLANTILLA_VERSION <- "barrido_telefonico/v1"
   ajenas <- setdiff(sensibles, estratos)
   if (length(ajenas)) problemas <- c(problemas, sprintf("«%s» no es una columna del estudio: sólo un estrato se marca sensible", ajenas[[1]]))
   catalogo <- if (is.null(status) || !length(status)) .MBP_STATUS else lapply(Filter(is.list, status), function(s) {
-    list(codigo = .mtf_txt(s$codigo), status = .mtf_txt(s$status %||% s$etiqueta), clase = .mtf_txt(s$clase))
+    list(codigo = .mtf_txt(s$codigo), status = .mtf_txt(s$status %||% s$etiqueta), clase = .mtf_txt(s$clase),
+         definicion = .mtf_txt(s$definicion))
   })
   if (!length(catalogo)) problemas <- c(problemas, "El catálogo de Status está vacío")
   for (s in catalogo) {
     if (!nzchar(s$codigo) || !nzchar(s$status)) { problemas <- c(problemas, "Cada Status necesita código y etiqueta"); break }
     if (!s$clase %in% .MBP_CLASES) { problemas <- c(problemas, sprintf("La clase de «%s» no es efectiva, pendiente, no_contacto, rechazo ni invalido", s$status)); break }
+  }
+  largas <- Filter(function(s) nchar(s$definicion) > .MBP_DEFINICION_MAX, catalogo)
+  if (length(largas)) {
+    problemas <- c(problemas, sprintf("La definición de \"%s\" tiene más de %d caracteres", largas[[1]]$status, .MBP_DEFINICION_MAX))
   }
   etiquetas <- vapply(catalogo, `[[`, "", "status"); codigos <- vapply(catalogo, `[[`, "", "codigo")
   if (anyDuplicated(etiquetas) || anyDuplicated(codigos)) problemas <- c(problemas, "Hay un Status o un código repetido")
@@ -124,6 +147,7 @@ collection_barrido_plantilla <- function(sid, estudio = "", llave = NULL, estrat
   p <- .mbp_parametros(estudio, llave, estratos, telefonos, reemplazo, responsables, status, filas, observacion, sensibles)
   col <- .mbp_columnas(p)
   n <- length(col$todas); ultima <- p$filas + 1L
+  info <- .mbp_informacion(p)
   idx <- function(nombre) match(nombre, col$todas)
   letra <- function(nombre) openxlsx::int2col(idx(nombre))
   wb <- openxlsx::createWorkbook()
@@ -142,6 +166,7 @@ collection_barrido_plantilla <- function(sid, estudio = "", llave = NULL, estrat
     if (length(p$responsables)) "Cuántos casos lleva cada responsable está en \"Asignaciones\".",
     "Status es obligatorio en cuanto hay Intentos o Fecha: la fila se marca si falta.",
     "Los valores permitidos están en \"Listas\"; las metas por estrato, en \"Parámetros\"; el avance se calcula solo en \"Indicadores\".",
+    .mbp_leeme_informacion(info),
     "Lo que pase en el barrido y no quepa en una fila va en \"Incidencias\".",
     "Para filtrar usa vistas de filtro, no un filtro con orden en el libro compartido."
   )
@@ -242,6 +267,9 @@ collection_barrido_plantilla <- function(sid, estudio = "", llave = NULL, estrat
   openxlsx::dataValidation(wb, "Incidencias", cols = 1, rows = 2:500, type = "date", operator = "greaterThanOrEqual", value = as.Date("2020-01-01"))
   openxlsx::freezePane(wb, "Incidencias", firstRow = TRUE)
 
+  # --- Información: cada Status con su definición, como en el barrido de ACNUR PDM ---
+  .mbp_hoja_informacion(wb, info)
+
   # --- Control (oculta): sello de la plantilla ---
   openxlsx::addWorksheet(wb, "Control", visible = FALSE)
   openxlsx::writeData(wb, "Control", data.frame(
@@ -259,7 +287,7 @@ collection_barrido_plantilla <- function(sid, estudio = "", llave = NULL, estrat
   openxlsx::protectWorksheet(wb, "Léeme", protect = TRUE)
   openxlsx::protectWorksheet(wb, "Indicadores", protect = TRUE)
   openxlsx::protectWorksheet(wb, "Asignaciones", protect = TRUE)
-  openxlsx::worksheetOrder(wb) <- match(c("Léeme", .MBP_HOJA, "Asignaciones", "Indicadores", "Incidencias", "Listas", "Parámetros", "Control"), names(wb))
+  openxlsx::worksheetOrder(wb) <- match(.mbp_orden_hojas(info), names(wb))
   openxlsx::activeSheet(wb) <- 2L
 
   path <- tempfile(fileext = ".xlsx")
@@ -366,4 +394,43 @@ collection_barrido_plantilla <- function(sid, estudio = "", llave = NULL, estrat
     }
   }
   openxlsx::setColWidths(wb, h, cols = 1:5, widths = c(30, 28, 12, 12, 12))
+}
+
+# Las definiciones estándar, por código: el frontend las ofrece para completar un catálogo propio.
+.mbp_definiciones_estandar <- function() {
+  lapply(.MBP_STATUS, function(s) list(codigo = s$codigo, status = s$status, definicion = s$definicion))
+}
+
+# La tabla de la hoja Información (Status y su definición) o NULL si ningún Status trae definición:
+# una hoja con la columna de definiciones vacía no informa nada.
+.mbp_informacion <- function(p) {
+  definiciones <- vapply(p$status, function(s) .mtf_txt(s$definicion), "")
+  if (!any(nzchar(definiciones))) return(NULL)
+  data.frame(Status = vapply(p$status, `[[`, "", "status"), `Definición` = definiciones,
+             check.names = FALSE, stringsAsFactors = FALSE)
+}
+
+.mbp_leeme_informacion <- function(info) {
+  if (is.null(info)) NULL else sprintf("La definición de cada Status está en \"%s\".", .MBP_HOJA_INFORMACION)
+}
+
+# El orden de las hojas del libro (plantilla y base de barrido); Información sólo si existe.
+.mbp_orden_hojas <- function(info) {
+  c("Léeme", .MBP_HOJA, "Asignaciones", "Indicadores", "Incidencias", if (!is.null(info)) .MBP_HOJA_INFORMACION,
+    "Listas", "Parámetros", "Control")
+}
+
+.mbp_hoja_informacion <- function(wb, info) {
+  if (is.null(info)) return(invisible(FALSE))
+  h <- .MBP_HOJA_INFORMACION
+  openxlsx::addWorksheet(wb, h, gridLines = FALSE)
+  # Sin definición la celda queda vacía, no con un texto de relleno.
+  info$`Definición`[!nzchar(info$`Definición`)] <- NA_character_
+  openxlsx::writeData(wb, h, info, keepNA = FALSE, headerStyle = openxlsx::createStyle(textDecoration = "bold", border = "Bottom"))
+  openxlsx::addStyle(wb, h, openxlsx::createStyle(wrapText = TRUE, valign = "top"), rows = seq_len(nrow(info)) + 1L, cols = 1:2,
+                     gridExpand = TRUE)
+  openxlsx::setColWidths(wb, h, cols = 1:2, widths = c(32, 80))
+  openxlsx::freezePane(wb, h, firstRow = TRUE)
+  openxlsx::protectWorksheet(wb, h, protect = TRUE)
+  invisible(TRUE)
 }

@@ -130,3 +130,74 @@ test_that("los responsables se siembran del padrón de Monitoreo y no se guardan
   expect_identical(r$responsables, list("Otra Persona"))
   expect_false(r$responsables_del_padron)
 })
+
+test_that("quitar al último responsable de una lista propia la deja vacía: el padrón no vuelve a sembrarse", {
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  collection_campaign_create(sid, "telefonica", "Barrido")
+  local_mocked_bindings(monitoreo_equipo_padron = function(s) list(familia = "telefonico", code_format = "nombre", origen = "equivalencias",
+    personas = list(list(codigo = "", nombre = "Agente Uno", rol = "encuestador", activo = TRUE))))
+  propia <- collection_telefonica_config_put(sid, responsables = list("Otra Persona"), expected_revision = 0L)
+  expect_true(propia$responsables_propios)
+  vacia <- collection_telefonica_config_put(sid, responsables = list(), expected_revision = 1L)
+  expect_length(vacia$responsables, 0L)
+  expect_false(vacia$responsables_del_padron)
+  expect_true(vacia$responsables_propios)
+  # Guardar otro campo reenviando la lista vacía que muestra la pantalla la conserva vacía.
+  otra <- collection_telefonica_config_put(sid, muestra = 8, responsables = list(), expected_revision = 2L)
+  expect_length(otra$responsables, 0L)
+  expect_true(otra$responsables_propios)
+  # La plantilla sale sin lista de responsables: la columna queda libre.
+  r <- collection_telefonica_plantilla(sid)
+  listas <- openxlsx::read.xlsx(session_get(sid)$files[[r$file_id]]$path, sheet = "Listas", check.names = FALSE, sep.names = " ")
+  expect_false(any(nzchar(stats::na.omit(listas$Responsable))))
+})
+
+test_that("una lista vacía reenviada sin padrón no cierra la siembra: al llegar el padrón, se siembra", {
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  collection_campaign_create(sid, "telefonica", "Barrido")
+  # Sin padrón la pantalla muestra y reenvía []: eso no es una lista propia.
+  sin <- collection_telefonica_config_put(sid, muestra = 5, responsables = list(), expected_revision = 0L)
+  expect_false(sin$responsables_propios)
+  local_mocked_bindings(monitoreo_equipo_padron = function(s) list(familia = "telefonico", code_format = "nombre", origen = "equivalencias",
+    personas = list(list(codigo = "", nombre = "Agente Uno", rol = "encuestador", activo = TRUE))))
+  g <- collection_telefonica_config_get(sid)
+  expect_identical(g$responsables, list("Agente Uno"))
+  expect_true(g$responsables_del_padron)
+  expect_false(g$responsables_propios)
+})
+
+test_that("una configuración guardada antes del indicador de lista propia se sigue leyendo como antes", {
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  collection_campaign_create(sid, "telefonica", "Barrido")
+  vieja <- list(schema = MATERIAL_TELEFONICA_CONFIG_SCHEMA, campaign_id = "telefonica.principal", llave = "Código",
+                responsables = list("Agente Dos"), revision = 3L,
+                status = list(list(codigo = "ef", status = "Efectivo", clase = "efectiva")))
+  session_set(sid, "material_telefonica_config", vieja)
+  local_mocked_bindings(monitoreo_equipo_padron = function(s) list(familia = "telefonico", code_format = "nombre", origen = "equivalencias",
+    personas = list(list(codigo = "", nombre = "Agente Uno", rol = "encuestador", activo = TRUE))))
+  g <- collection_telefonica_config_get(sid)
+  expect_identical(g$responsables, list("Agente Dos"))
+  expect_true(g$responsables_propios)
+  # El Status guardado sin definición abre con la definición vacía.
+  expect_identical(g$status[[1]]$definicion, "")
+  # Vacía y sin indicador, como antes: sigue al padrón.
+  vieja$responsables <- list()
+  session_set(sid, "material_telefonica_config", vieja)
+  g2 <- collection_telefonica_config_get(sid)
+  expect_identical(g2$responsables, list("Agente Uno"))
+  expect_false(g2$responsables_propios)
+})
+
+test_that("HTTP: responsables [] en el PUT llega como lista propia vacía", {
+  sid <- session_create(); on.exit(session_delete(sid), add = TRUE)
+  collection_campaign_create(sid, "telefonica", "Barrido")
+  local_mocked_bindings(monitoreo_equipo_padron = function(s) list(familia = "telefonico", code_format = "nombre", origen = "equivalencias",
+    personas = list(list(codigo = "", nombre = "Agente Uno", rol = "encuestador", activo = TRUE))))
+  collection_telefonica_config_put(sid, responsables = list("Otra Persona"), expected_revision = 0L)
+  pr <- mount_recopiladores(plumber::pr() |> plumber::pr_set_serializer(.api_serializer()))
+  p <- .hre_call(pr, sid, "PUT", "/api/recopiladores/campaigns/telefonica/config",
+                 body = .hre_json(list(id = "telefonica.principal", responsables = list(), expected_revision = 1L)))
+  expect_identical(p$status, 200L)
+  expect_length(p$body$responsables, 0L)
+  expect_true(p$body$responsables_propios)
+})

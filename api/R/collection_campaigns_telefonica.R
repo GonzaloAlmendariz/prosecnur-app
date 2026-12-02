@@ -6,7 +6,8 @@
 # archivo del operativo (el Sheets o Excel del barrido). Aquí se guarda la configuración
 # con que se arma la plantilla (collection_barrido_plantilla.R):
 #   llave del caso, estratos declarados, teléfonos por caso, reemplazo, casos de muestra y
-#   de backup (números), responsables y el catálogo de Status.
+#   de backup (números), responsables y el catálogo de Status (código, etiqueta, clase y
+#   definición opcional).
 # Monitoreo telefónico sigue leyendo el Sheets como hoy: la plantilla conserva los
 # nombres de columna que lee (llave, estrato, Status, Responsable, Intentos, Fecha).
 
@@ -36,24 +37,28 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
 .mtel_config <- function(s, campaign_id) {
   x <- .mtel_config_cruda(s$material_telefonica_config, campaign_id)
   base <- list(llave = "Código", estratos = list(), telefonos = 2L, reemplazo = FALSE, muestra = 0L, backup = 0L,
-               responsables = list(), status = NULL, observacion = .MBP_OBSERVACION, sensibles = list(), revision = 0L)
+               responsables = list(), responsables_propios = FALSE, status = NULL, observacion = .MBP_OBSERVACION,
+               sensibles = list(), revision = 0L)
   if (is.null(x)) return(.mtel_responsables_del_padron(s, base))
   entero <- function(v, defecto) { n <- suppressWarnings(as.integer(.mtf_txt(v))); if (is.na(n) || n < 0L) defecto else n }
   list(llave = if (nzchar(.mtf_txt(x$llave))) .mtf_txt(x$llave) else "Código",
        estratos = as.list(.mbp_textos(x$estratos)), telefonos = entero(x$telefonos, 2L),
        reemplazo = isTRUE(x$reemplazo), muestra = entero(x$muestra, 0L), backup = entero(x$backup, 0L),
        responsables = as.list(.mbp_textos(x$responsables)),
+       # Una configuración anterior al indicador: lista propia si la guardó con nombres, como se leía antes.
+       responsables_propios = if (is.null(x$responsables_propios)) length(.mbp_textos(x$responsables)) > 0L
+                              else isTRUE(x$responsables_propios),
        status = if (is.list(x$status) && length(x$status)) x$status else NULL,
        observacion = if (nzchar(.mtf_txt(x$observacion))) .mtf_txt(x$observacion) else .MBP_OBSERVACION,
        sensibles = as.list(intersect(.mbp_textos(x$sensibles), .mbp_textos(x$estratos))),
        revision = entero(x$revision, 0L)) |> (\(cfg) .mtel_responsables_del_padron(s, cfg))()
 }
 
-# Sin responsables tecleados, los del padrón de Monitoreo (cola de coordinación, punto 4): se siembran,
-# no se guardan; en cuanto el analista guarda su lista, manda la suya.
+# Sin lista propia, los responsables del padrón de Monitoreo (cola de coordinación, punto 4): se siembran,
+# no se guardan; en cuanto el analista guarda su lista, manda la suya, aunque la deje vacía.
 .mtel_responsables_del_padron <- function(s, cfg) {
   cfg$responsables_del_padron <- FALSE
-  if (length(cfg$responsables)) return(cfg)
+  if (isTRUE(cfg$responsables_propios) || length(cfg$responsables)) return(cfg)
   p <- tryCatch(monitoreo_equipo_padron(s), error = function(e) NULL)
   if (!is.list(p) || !p$familia %in% c("telefonico", "acreditacion")) return(cfg)
   nombres <- .mbp_textos(lapply(Filter(function(x) isTRUE(x$activo), p$personas %||% list()), function(x) x$nombre))
@@ -154,11 +159,15 @@ MATERIAL_TELEFONICA_CONFIG_SCHEMA <- "material_telefonica_config/v1"
 
 .mtel_publica <- function(cfg, campaign_id) {
   catalogo <- if (is.null(cfg$status)) .MBP_STATUS else cfg$status
+  # Un catálogo guardado antes de la definición abre con ella vacía: el contrato trae siempre los cuatro campos.
+  catalogo <- lapply(catalogo, function(st) { st$definicion <- .mtf_txt(st$definicion); st })
   list(ok = TRUE, campaign_id = campaign_id, schema = MATERIAL_TELEFONICA_CONFIG_SCHEMA,
        llave = cfg$llave, estratos = cfg$estratos, telefonos = cfg$telefonos, reemplazo = cfg$reemplazo,
        muestra = cfg$muestra, backup = cfg$backup, responsables = cfg$responsables,
        responsables_del_padron = isTRUE(cfg$responsables_del_padron),
-       status = catalogo, status_propio = !is.null(cfg$status), revision = cfg$revision,
+       responsables_propios = isTRUE(cfg$responsables_propios),
+       status = catalogo, status_propio = !is.null(cfg$status), definiciones_estandar = .mbp_definiciones_estandar(),
+       revision = cfg$revision,
        observacion = cfg$observacion, sensibles = cfg$sensibles, telefonos_max = .MBP_TELEFONOS_MAX,
        # Lo que Monitoreo telefónico lee del Sheets: no se cambia de nombre. Con reemplazo, la cola y los
        # no barridos separan muestra de backup por «Origen» (monitoreo_telefonico_cola.R).
@@ -203,14 +212,13 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
   pedida <- cfg
   # Lo sembrado del padrón no se guarda como si el analista lo hubiera tecleado: sigue al padrón.
   if (isTRUE(cfg$responsables_del_padron)) pedida$responsables <- list()
+  resp <- .mtel_responsables_pedidos(cfg, responsables, pedida$responsables)
+  pedida$responsables <- resp$lista; pedida$responsables_propios <- resp$propios
   if (!is.null(llave)) pedida$llave <- .mtf_txt(llave)
   if (!is.null(estratos)) pedida$estratos <- as.list(.mbp_textos(estratos))
   if (!is.null(telefonos)) pedida$telefonos <- suppressWarnings(as.integer(.mtf_txt(telefonos)))
   if (!is.null(reemplazo)) pedida$reemplazo <- isTRUE(as.logical(.mtf_txt(reemplazo)))
   pedida$muestra <- casos(muestra, cfg$muestra, "muestra"); pedida$backup <- casos(backup, cfg$backup, "backup")
-  # La pantalla reenvía la lista que muestra: si es la misma sembrada del padrón, no es una lista propia.
-  sembrada <- isTRUE(cfg$responsables_del_padron) && identical(.mbp_textos(responsables), .mbp_textos(cfg$responsables))
-  if (!is.null(responsables) && !sembrada) pedida$responsables <- as.list(.mbp_textos(responsables))
   if (!is.null(status)) pedida$status <- if (length(status)) status else NULL
   if (!is.null(observacion)) pedida$observacion <- .mtf_txt(observacion)
   if (!is.null(sensibles)) pedida$sensibles <- as.list(.mbp_textos(sensibles))
@@ -222,6 +230,7 @@ collection_telefonica_config_put <- function(sid, campaign_id = NULL, llave = NU
   guardado <- list(campaign_id = hit$entry$id, llave = p$llave,
                    estratos = as.list(p$estratos), telefonos = p$telefonos, reemplazo = p$reemplazo,
                    muestra = pedida$muestra, backup = pedida$backup, responsables = as.list(p$responsables),
+                   responsables_propios = isTRUE(pedida$responsables_propios),
                    status = if (is.null(pedida$status)) NULL else p$status,
                    observacion = p$observacion, sensibles = as.list(p$sensibles),
                    revision = cfg$revision + 1L, updated_at = .collection_now_iso())
@@ -255,4 +264,16 @@ collection_telefonica_plantilla <- function(sid, campaign_id = NULL) {
   x$por_campana <- por_campana
   x$por_campana[[campaign_id]] <- c(list(schema = MATERIAL_TELEFONICA_CONFIG_SCHEMA), guardado)
   x
+}
+
+# La lista de responsables que pide el PUT y si es propia. La pantalla reenvía la
+# lista que muestra: si es la misma que ya tenía (sembrada del padrón, propia o vacía sin padrón), no
+# cambia de origen. Si es otra, es la lista propia del analista, también cuando la deja vacía.
+.mtel_responsables_pedidos <- function(cfg, responsables, actual) {
+  propios <- isTRUE(cfg$responsables_propios)
+  if (!is.null(responsables) && !identical(.mbp_textos(responsables), .mbp_textos(cfg$responsables))) {
+    actual <- as.list(.mbp_textos(responsables))
+    propios <- TRUE
+  }
+  list(lista = as.list(actual), propios = propios)
 }

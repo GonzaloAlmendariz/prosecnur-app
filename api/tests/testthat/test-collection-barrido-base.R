@@ -109,7 +109,9 @@ test_that("las columnas son las de la plantilla, en el mismo orden", {
   expect_identical(names(.mbb_leer(sid, base)), names(.mbb_leer(sid, plantilla)))
   expect_identical(unlist(base$columnas), unlist(plantilla$columnas))
   wb <- openxlsx::loadWorkbook(session_get(sid)$files[[base$file_id]]$path)
-  expect_identical(names(wb), c("Léeme", "Barrido", "Asignaciones", "Indicadores", "Incidencias", "Listas", "Parámetros", "Control"))
+  expect_identical(names(wb), c("Léeme", "Barrido", "Asignaciones", "Indicadores", "Incidencias", "Información", "Listas", "Parámetros", "Control"))
+  # La hoja Información de la base es la misma de la plantilla.
+  expect_identical(.mbb_leer(sid, base, "Información"), .mbb_leer(sid, plantilla, "Información"))
   control <- .mbb_leer(sid, base, "Control", colNames = FALSE)
   control <- stats::setNames(control[[2]], control[[1]])
   expect_identical(unname(control[["plantilla"]]), COLLECTION_BARRIDO_PLANTILLA_VERSION)

@@ -177,6 +177,7 @@ collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componen
   letra <- function(nombre) openxlsx::int2col(idx(nombre))
   cr <- sel$corrida$corrida
   fecha_sel <- .mbb_fecha(sel$corrida$sorteado_at)
+  info <- .mbp_informacion(p)
   wb <- openxlsx::createWorkbook()
 
   # --- Léeme ---
@@ -196,6 +197,7 @@ collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componen
     if (length(p$responsables)) "Cuántos casos lleva cada responsable, en total y por estrato, está en \"Asignaciones\".",
     "Status es obligatorio en cuanto hay Intentos o Fecha: la fila se marca si falta.",
     "Los valores permitidos están en \"Listas\"; las metas por estrato, en \"Parámetros\"; el avance se calcula solo en \"Indicadores\".",
+    .mbp_leeme_informacion(info),
     "Lo que pase en el barrido y no quepa en una fila va en \"Incidencias\".",
     "Para filtrar usa vistas de filtro, no un filtro con orden en el libro compartido."
   )
@@ -293,6 +295,9 @@ collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componen
   openxlsx::dataValidation(wb, "Incidencias", cols = 1, rows = 2:500, type = "date", operator = "greaterThanOrEqual", value = as.Date("2020-01-01"))
   openxlsx::freezePane(wb, "Incidencias", firstRow = TRUE)
 
+  # --- Información: la misma hoja de la plantilla ---
+  .mbp_hoja_informacion(wb, info)
+
   # --- Control (oculta): el sello de la plantilla y de qué selección viene ---
   openxlsx::addWorksheet(wb, "Control", visible = FALSE)
   openxlsx::writeData(wb, "Control", data.frame(
@@ -308,7 +313,7 @@ collection_telefonica_base_barrido <- function(sid, campaign_id = NULL, componen
   openxlsx::protectWorksheet(wb, .MBP_HOJA, protect = TRUE, lockFormattingCells = FALSE, lockFormattingRows = FALSE,
                              lockAutoFilter = FALSE, lockSorting = TRUE, lockInsertingRows = FALSE)
   for (h in c("Listas", "Léeme", "Indicadores", "Asignaciones")) openxlsx::protectWorksheet(wb, h, protect = TRUE)
-  openxlsx::worksheetOrder(wb) <- match(c("Léeme", .MBP_HOJA, "Asignaciones", "Indicadores", "Incidencias", "Listas", "Parámetros", "Control"), names(wb))
+  openxlsx::worksheetOrder(wb) <- match(.mbp_orden_hojas(info), names(wb))
   openxlsx::activeSheet(wb) <- 2L
 
   path <- tempfile(fileext = ".xlsx")

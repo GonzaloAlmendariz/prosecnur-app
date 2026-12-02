@@ -7,7 +7,8 @@
 #
 # Lo que este archivo NO hace, a propósito:
 #   - No escribe datos personales: sólo encabezados, el correlativo «Cod pulso», el Origen cuando el
-#     estudio declara muestra y backup, y los vocabularios de «Listas». Material sigue sin guardarlos.
+#     estudio declara muestra y backup, los vocabularios de "Listas" y la definición de cada Status en
+#     "Información". Material sigue sin guardarlos.
 #   - No copia las columnas sensibles (en rojo en la plantilla): no van al Sheets compartido.
 #   - No toca una pestaña que ya existe. Sembrar es sólo crear lo que falta: si «Barrido» ya está, es
 #     del equipo (alguien puede estar llenándola en vivo) y queda `respetada`, sin un solo request.
@@ -43,13 +44,15 @@
 # Un solo documento de barrido por estudio, con una pestaña por campaña telefónica (decisión de coordinación,
 # 2 nov 2026): así no se multiplican los documentos que hay que compartir con los enumeradores. La principal
 # conserva los nombres de siempre («Barrido», «Listas»), que es lo que Monitoreo ya lee; una de acreditación
-# por ronda lleva su sufijo («Barrido egresados-r2»). «Léeme» es una sola para el documento.
+# por ronda lleva su sufijo ("Barrido egresados-r2"). "Léeme" es una sola para el documento. "Información"
+# (cada Status con su definición) va por campaña, porque el catálogo de Status es de cada campaña.
 .mbs_nombres <- function(campaign_id) {
   if (identical(campaign_id, .MCAMP_TELEFONICA_ID)) {
-    return(c(barrido = .MBP_HOJA, listas = .MBS_HOJA_LISTAS, leeme = .MBS_HOJA_LEEME))
+    return(c(barrido = .MBP_HOJA, listas = .MBS_HOJA_LISTAS, informacion = .MBP_HOJA_INFORMACION, leeme = .MBS_HOJA_LEEME))
   }
   suf <- sub("^telefonica\\.", "", campaign_id)
-  c(barrido = paste(.MBP_HOJA, suf), listas = paste(.MBS_HOJA_LISTAS, suf), leeme = .MBS_HOJA_LEEME)
+  c(barrido = paste(.MBP_HOJA, suf), listas = paste(.MBS_HOJA_LISTAS, suf), informacion = paste(.MBP_HOJA_INFORMACION, suf),
+    leeme = .MBS_HOJA_LEEME)
 }
 
 # La pestaña del barrido de una campaña en el documento del estudio (la que lee la supervisión).
@@ -73,6 +76,7 @@
   dimnames(barrido) <- NULL
 
   status <- vapply(p$status, `[[`, "", "status")
+  info <- .mbp_informacion(p)
   listas <- list(Status = status, Clase = vapply(p$status, `[[`, "", "clase"),
                  Responsable = p$responsables, Origen = if (p$reemplazo) .MBP_ORIGEN else character(0))
   listas <- Filter(length, listas)
@@ -89,13 +93,19 @@
     sprintf("Lo demás que la plantilla marca sensible (documento, correo y otros datos personales) no va en este documento%s.",
             if (length(p$sensibles)) paste0(": no están ", paste(p$sensibles, collapse = ", ")) else ""),
     sprintf("Status es obligatorio en cuanto hay Intentos o Fecha. Los valores permitidos están en «%s».", nombres[["listas"]]),
+    if (!is.null(info)) sprintf("La definición de cada Status está en \"%s\".", nombres[["informacion"]]),
     "Para filtrar usa vistas de filtro, no un filtro con orden en el documento compartido."
   )
-  stats::setNames(list(
+  # Información sólo si algún Status trae definición, como en el libro (.mbp_informacion).
+  tabla_info <- if (!is.null(info)) rbind(names(info), as.matrix(info)) else NULL
+  if (!is.null(tabla_info)) dimnames(tabla_info) <- NULL
+  hojas <- c("barrido", "listas", if (!is.null(info)) "informacion", "leeme")
+  stats::setNames(Filter(Negate(is.null), list(
     list(valores = barrido, columnas = cabecera, campo = intersect(col$campo, cabecera)),
     list(valores = tabla_listas, listas = listas),
+    if (!is.null(info)) list(valores = tabla_info),
     list(valores = matrix(leeme, ncol = 1L))
-  ), unname(nombres[c("barrido", "listas", "leeme")]))
+  )), unname(nombres[hojas]))
 }
 
 # Encabezado congelado y en navy, la cola de campo en ámbar y los desplegables contra «Listas».
@@ -129,7 +139,7 @@
 
 #' Siembra la base de barrido en el Sheets del estudio con la configuración de la campaña telefónica.
 #'
-#' Crea sólo las pestañas que faltan («Barrido», «Listas», «Léeme»); una que existe queda
+#' Crea sólo las pestañas que faltan ("Barrido", "Listas", "Información", "Léeme"); una que existe queda
 #' `respetada`. Devuelve la URL y qué le pasó a cada pestaña.
 #' @keywords internal
 collection_telefonica_sheets_sembrar <- function(sid, campaign_id = NULL, enlace = NULL) {
