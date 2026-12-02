@@ -3,6 +3,7 @@
 // que la pregunta hereda de lo que decide ella (pedido de Gonzalo: «lógica aplicada a toda una sección /
 // lógica aplicada a una pregunta en particular»). Modelo puro: no muta ni conoce React.
 
+import { filasTecnicasDeRanking } from "../shell/editorMetrics";
 import type { BuilderNode, BuilderStructure } from "../types";
 
 export type TipoRegla = "aparece" | "opciones";
@@ -65,7 +66,10 @@ export function listaLogica(structure: BuilderStructure | null): ListaLogica {
     orden.push(id);
     return sec;
   };
+  // Un ranking escrito fila por fila es una pregunta: su grilla y sus puestos no son reglas aparte.
+  const tecnicas = filasTecnicasDeRanking(structure.outline);
   for (const node of structure.outline) {
+    if (tecnicas.has(node.rowIndex)) continue;
     if (node.kind === "section" || node.kind === "repeat") {
       // La sección aparece en su lugar aunque todavía no tenga preguntas con lógica.
       const id = [...structure.sections.values()].find((m) => m.rowIndex === node.rowIndex)?.id;

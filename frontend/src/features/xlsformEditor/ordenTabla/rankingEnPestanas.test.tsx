@@ -8,6 +8,7 @@ import { buildChoiceFilterModel } from "../choiceFilters/buildChoiceFilterModel"
 import { buildLogicGraph } from "../canvas-graph/buildGraph";
 import { construirArbol } from "../outline/modeloEstructura";
 import { buildXlsformIndex } from "../parsing/buildIndex";
+import { listaLogica } from "../canvas-graph/listaLogicaModel";
 import { contarPreguntas } from "../shell/editorMetrics";
 import { baseVisible } from "./modeloOrdenTabla";
 import { filasDci, wbDci } from "./rankingExpandido.fixture";
@@ -67,5 +68,11 @@ describe("el ranking en las pestañas", () => {
     // Plegada de entrada: la grilla no se pinta.
     const l1 = idx.structure.outline.find((n) => n.name === "p2_l1")!;
     expect(html).not.toContain(`data-outline-row="${l1.rowIndex}"`);
+  });
+  it("Mapa: la lista de lógica no muestra la grilla ni los puestos como reglas aparte", () => {
+    const l = listaLogica(idx.structure);
+    const nombres = l.secciones.flatMap((s) => s.items.map((it) => it.node.name));
+    expect(nombres.filter((n) => /^p2_/.test(n))).toEqual([]);
+    expect(l.secciones.some((s) => s.nombre === "p2_orden")).toBe(false);
   });
 });
