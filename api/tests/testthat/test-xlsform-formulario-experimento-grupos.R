@@ -26,3 +26,24 @@ test_that("un calculate _grupo sin su lista de grupos no cambia nada", {
   expect_identical(.form_experimento_grupo_lista("tc_grupo", "calculate", list(tc_grupos = list(1, 2))), "tc_grupos")
   expect_identical(.form_experimento_grupo_lista("tc_grupo", "text", list(tc_grupos = list(1, 2))), "")
 })
+
+test_that("cada pantalla de un MaxDiff se imprime como tabla Más / Menos con los ítems de la versión 1", {
+  sv <- data.frame(
+    type = c("calculate", "calculate", "calculate", "begin_group", "select_one md_items", "select_one md_items", "end_group"),
+    name = c("md_r", "md_version", "md_t1_set", "md_t1", "md_t1_mas", "md_t1_menos", ""),
+    label = c("", "", "", "Pantalla 1 de 1", "¿Cuál es el más importante?", "¿Cuál es el menos importante?", ""),
+    calculation = c("once(random())", "if(int(${md_r} * 2) = 0, '1', '2')", "if(${md_version} = '1', '2 4 1', '3 1 4')", "", "", "", ""),
+    appearance = c("", "", "", "field-list", "", "", ""),
+    choice_filter = c("", "", "", "", "selected(${md_t1_set}, name)", "selected(${md_t1_set}, name)", ""),
+    constraint = c("", "", "", "", "", ". != ${md_t1_mas}", ""),
+    stringsAsFactors = FALSE)
+  ch <- data.frame(list_name = "md_items", name = c("1", "2", "3", "4"), label = c("Precio", "Calidad", "Rapidez", "Atención"),
+                   stringsAsFactors = FALSE)
+  m <- formulario_pdf_build_model(sv, ch, list(form_title = "C"))
+  mat <- Filter(function(b) identical(b$kind, "matrix"), m$blocks)
+  expect_length(mat, 1L)
+  expect_identical(vapply(mat[[1]]$items, function(it) it$label, ""), c("Calidad", "Atención", "Precio"))
+  expect_identical(vapply(mat[[1]]$options, function(o) o$label, ""), c("Más importante", "Menos importante"))
+  # Las preguntas originales no salen con las 4 opciones.
+  expect_length(Filter(function(b) identical(b$name, "md_t1_mas"), m$blocks), 0L)
+})

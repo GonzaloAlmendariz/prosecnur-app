@@ -216,6 +216,8 @@
       if (is.null(d) || !identical(d$etiqueta, X)) tags[f1] <- nombres[f1]
     }
   }
+  # Filas armadas solo para el papel (las de un MaxDiff, reporte_formulario_experimento.R): no son variables de la base.
+  if ("paper_sin_variable" %in% names(survey)) tags[as.character(survey$paper_sin_variable) %in% "1"] <- ""
   list(numeros = numeros, items = items, tags = tags, modo = modo, avisos = avisos)
 }
 

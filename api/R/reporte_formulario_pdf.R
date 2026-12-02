@@ -515,8 +515,11 @@ formulario_pdf_build_model <- function(survey, choices, settings = NULL, paper =
       "paper_number", "paper_label", "paper_layout", "paper_group",
       "paper_subgroup", "paper_only", "paper_skip", "repeat_count")
   )
-  survey <- .form_pdf_tipo_con_lista(survey)   # item 38: lista en `list_name`
   choices <- .form_pdf_ensure_cols(choices, c("list_name", "name", "label", "paper_skip"))
+  # MaxDiff: cada pantalla como tabla "Más / Menos" con los ítems de la versión 1 (reporte_formulario_experimento.R).
+  mdp <- .form_experimento_maxdiff_papel(survey, choices)
+  survey <- mdp$survey; choices <- mdp$choices
+  survey <- .form_pdf_tipo_con_lista(survey)   # item 38: lista en `list_name`
   paper <- .form_pdf_ensure_cols(paper, c("id", "kind", "position", "title", "body", "layout"))
   # Item 19: el formato del instrumento (HTML, entidades, `#`, `**`) se
   # INTERPRETA antes de leer ningun texto: las columnas quedan planas y el crudo
