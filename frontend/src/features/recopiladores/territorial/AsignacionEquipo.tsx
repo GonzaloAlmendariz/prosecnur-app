@@ -8,14 +8,16 @@ import { useCallback, useEffect, useState } from "react";
 import {
   apiMaterialTerritorialAsignacion,
   apiMaterialTerritorialGuardarAsignacion,
+  apiMaterialTerritorialGuardarSupervisores,
   type AsignacionTerritorial,
   type EstadoDeclarado,
+  type SupervisoresTerritoriales,
 } from "../../../api/materialTerritorial";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
 import { AlertTriangle } from "../../../vendor/lucide-react";
 import { ExcelDeAsignacion } from "./ExcelDeAsignacion";
-import { asignarColumna, borradorDe, codigoDeColumna, cuerpoDelBorrador, hayCambios, motivoDeBloqueo, type Borrador } from "./modeloAsignacion";
+import { asignarColumna, borradorDe, codigoDeColumna, cuerpoDelBorrador, hayCambios, motivoDeBloqueo, type Borrador, type FilaDeAsignacion } from "./modeloAsignacion";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { formatoConteo } from "../../../lib/formatoNumero";
 import { AvisoReemplazoOtroEncuestador } from "./AvisoReemplazoOtroEncuestador";
@@ -50,7 +52,7 @@ export function useAsignacionEquipo(campaignId: string | null) {
 
   /** Guarda una asignación entera (la del calendario o la leída del Excel de campo). */
   const guardarCuerpo = useCallback(
-    (cuerpo: { id_manzana: string; codigo: string }[], estados?: EstadoDeclarado[]): Promise<boolean> => {
+    (cuerpo: FilaDeAsignacion[], estados?: EstadoDeclarado[]): Promise<boolean> => {
       if (!campaignId || !datos) return Promise.resolve(false);
       setEstado("guardando");
       setError("");
@@ -74,6 +76,30 @@ export function useAsignacionEquipo(campaignId: string | null) {
     [campaignId, datos],
   );
   const guardar = useCallback(() => void guardarCuerpo(cuerpoDelBorrador(borrador)), [guardarCuerpo, borrador]);
+
+  /** Etapa 9: sólo los supervisores; la asignación guardada no cambia, pero la revisión sube y se relee. */
+  const [guardandoSupervisores, setGuardandoSupervisores] = useState(false);
+  const [errorSupervisores, setErrorSupervisores] = useState("");
+  const guardarSupervisores = useCallback(
+    (supervisores: SupervisoresTerritoriales): Promise<boolean> => {
+      if (!campaignId || !datos) return Promise.resolve(false);
+      setGuardandoSupervisores(true);
+      setErrorSupervisores("");
+      return apiMaterialTerritorialGuardarSupervisores(campaignId, supervisores, datos.revision)
+        .then((a) => {
+          setDatos(a);
+          window.dispatchEvent(new CustomEvent("pulso:material-asignacion-guardada"));
+          return true;
+        })
+        .catch((e: unknown) => {
+          setErrorSupervisores(e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : "No se pudieron guardar los supervisores");
+          apiMaterialTerritorialAsignacion(campaignId).then(setDatos).catch(() => undefined);
+          return false;
+        })
+        .finally(() => setGuardandoSupervisores(false));
+    },
+    [campaignId, datos],
+  );
 
   const bloqueo = motivoDeBloqueo(datos);
   const cabeza = (k: number, umps: string[]) => {
@@ -99,10 +125,13 @@ export function useAsignacionEquipo(campaignId: string | null) {
     );
   };
 
-  return { campaignId, datos, borrador, bloqueo, cabeza, estado, error, guardar, aplicar: guardarCuerpo, cambiado: hayCambios(borrador, datos) };
+  return {
+    campaignId, datos, borrador, bloqueo, cabeza, estado, error, guardar, aplicar: guardarCuerpo, cambiado: hayCambios(borrador, datos),
+    guardarSupervisores, guardandoSupervisores, errorSupervisores,
+  };
 }
 
-type Props = Omit<ReturnType<typeof useAsignacionEquipo>, "cabeza" | "borrador"> & {
+type Props = Omit<ReturnType<typeof useAsignacionEquipo>, "cabeza" | "borrador" | "guardarSupervisores" | "guardandoSupervisores" | "errorSupervisores"> & {
   /** Qué se asigna: UMP (envío aleatorio), zona (envío por cuotas, ADR 0125 A1) o ficha (ADR 0147 §6). */
   unidad?: "ump" | "zona" | "ficha";
 };

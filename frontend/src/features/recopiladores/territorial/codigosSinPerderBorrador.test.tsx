@@ -1,15 +1,16 @@
 // @vitest-environment happy-dom
 /**
- * Los códigos viven bajo la hoja de ruteo y comparten la lectura de formatos con las columnas del panel de la hoja.
- * Guardar una columna trae un `formatos` nuevo: eso no debe borrar un rótulo que se está escribiendo. Sí se resiembra
- * cuando cambian los rótulos guardados.
+ * Bajo la hoja de ruteo queda sólo el criterio de elegibilidad (etapa 10): los códigos se editan en Material › Códigos
+ * de resultado, adonde lleva un enlace. Guardar una columna trae un `formatos` nuevo: eso no borra el criterio a medio
+ * escribir; sí se resiembra cuando cambia el guardado.
  */
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
+import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CambioDeFormatos, FormatosTerritoriales } from "../../../api/materialTerritorial";
-import { CodigosDeResultado, type useFormatos } from "./HojasDeCampo";
+import { CriterioDeElegibilidad, type useFormatos } from "./HojasDeCampo";
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
@@ -29,6 +30,12 @@ const BASE: FormatosTerritoriales = {
   extras_disponibles: [{ id: "nse", rotulo: "NSE" }],
   extras_ruteo: [],
   extras_ruteo_disponibles: [{ id: "mz", rotulo: "Mz." }],
+  tabla: [],
+  en_uso: { "2": true, "3": true, "5": true, "99": true },
+  propios: [],
+  propio_min: 10,
+  propio_max: 98,
+  rotulo_max: 60,
   revision: 1,
 };
 
@@ -47,34 +54,36 @@ function escribir(input: HTMLInputElement, valor: string) {
   });
 }
 
-const rotulo2 = () => host.querySelector<HTMLInputElement>('input[aria-label="Rótulo del código 2"]');
+const criterio = () => host.querySelector<HTMLInputElement>('input[aria-label="Columna del criterio de elegibilidad"]');
 
-describe("códigos de resultado bajo la hoja de ruteo", () => {
-  it("guardar una columna no borra el rótulo a medio escribir", () => {
-    act(() => root.render(<CodigosDeResultado f={f(BASE)} />));
-    const input = rotulo2();
-    expect(input).toBeTruthy();
-    if (input) escribir(input, "Casa vacía");
-    expect(rotulo2()?.value).toBe("Casa vacía");
-    act(() => root.render(<CodigosDeResultado f={f({ ...BASE, extras_ruteo: ["mz"], revision: 2 })} />));
-    expect(rotulo2()?.value).toBe("Casa vacía");
+const HREF = "/material-campo?modo=territorial&seccion=material&pestana=codigos";
+const pintar = (fx: ReturnType<typeof useFormatos>) => act(() => root.render(<MemoryRouter><CriterioDeElegibilidad f={fx} hrefCodigos={HREF} /></MemoryRouter>));
+
+describe("criterio de elegibilidad bajo la hoja de ruteo", () => {
+  it("no edita rótulos de códigos y enlaza a Códigos de resultado", () => {
+    pintar(f(BASE));
+    expect(host.querySelector('input[aria-label^="Rótulo del código"]')).toBeNull();
+    const enlace = [...host.querySelectorAll("a")].find((a) => a.textContent === "Editar en Códigos de resultado");
+    expect(enlace?.getAttribute("href")).toBe(HREF);
   });
 
-  it("si cambian los rótulos guardados, se muestran los nuevos", () => {
-    act(() => root.render(<CodigosDeResultado f={f(BASE)} />));
-    act(() => root.render(<CodigosDeResultado f={f({ ...BASE, rotulos: { ...BASE.rotulos, "2": "Desocupada" }, revision: 2 })} />));
-    expect(rotulo2()?.value).toBe("Desocupada");
+  it("guardar una columna no borra el criterio a medio escribir; un criterio guardado nuevo sí se muestra", () => {
+    pintar(f(BASE));
+    const input = criterio();
+    if (input) escribir(input, "Cursa estudios sup.");
+    pintar(f({ ...BASE, extras_ruteo: ["mz"], revision: 2 }));
+    expect(criterio()?.value).toBe("Cursa estudios sup.");
+    pintar(f({ ...BASE, columna_criterio: "Vive en el distrito", revision: 3 }));
+    expect(criterio()?.value).toBe("Vive en el distrito");
   });
 
-  it("en cuotas, guardar no manda el criterio de elegibilidad (no se ofrece y no se toca el guardado)", () => {
+  it("guardar manda sólo la columna del criterio", () => {
     const guardar = vi.fn(async (_cambio: CambioDeFormatos) => true);
-    act(() => root.render(<CodigosDeResultado f={{ ...f({ ...BASE, columna_criterio: "Cursa estudios sup." }), guardar }} enCuotas />));
-    expect(host.querySelector('input[aria-label="Columna del criterio de elegibilidad"]')).toBeNull();
-    const input = rotulo2();
-    if (input) escribir(input, "Casa vacía");
-    const boton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Guardar códigos");
+    pintar({ ...f(BASE), guardar });
+    const input = criterio();
+    if (input) escribir(input, "  Cursa estudios sup. ");
+    const boton = [...host.querySelectorAll("button")].find((b) => b.textContent === "Guardar criterio");
     act(() => { boton?.dispatchEvent(new MouseEvent("click", { bubbles: true })); });
-    expect(guardar).toHaveBeenCalledTimes(1);
-    expect(guardar.mock.calls[0][0]).not.toHaveProperty("columna_criterio");
+    expect(guardar).toHaveBeenCalledWith({ columna_criterio: "Cursa estudios sup." });
   });
 });

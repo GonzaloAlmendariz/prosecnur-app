@@ -13,7 +13,7 @@ import { useMemo, useState } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 import type { HojasRutaState } from "../../../api/hojasRuta";
-import type { UnidadesTerritoriales, UnidadTerritorial } from "../../../api/materialTerritorial";
+import type { AsignacionTerritorial, UnidadesTerritoriales, UnidadTerritorial } from "../../../api/materialTerritorial";
 import { EstadoVacio } from "../../../components/EstadoVacio";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { PulsoSelect } from "../../../components/PulsoSelect";
@@ -24,8 +24,7 @@ import { PastillaDePaso } from "./PastillaDePaso";
 import { FichaPorUmp } from "./FichaPorUmp";
 import { MaquetaDeZona } from "./MaquetaDeHoja";
 import "./ficha.css";
-import { CodigosDeResultadoSolos, HojaDePapel } from "./HojasDeCampo";
-import { CatalogoEnCuotas } from "./CatalogoEnCuotas";
+import { HojaDePapel } from "./HojasDeCampo";
 import { nombreDistrito } from "../../hojasRuta/mapa/nombres";
 import { AvisoDesactualizada, VacioSinFuente } from "./UnidadesTerritoriales";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
@@ -44,6 +43,8 @@ type Props = {
   campaignId: string;
   unidades: UnidadesTerritoriales | null;
   hojas: HojasRutaState | null;
+  /** La asignación leída por la campaña: encuestador y supervisores en la maqueta de la ficha. */
+  asignacion?: AsignacionTerritorial | null;
 };
 
 function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
@@ -131,9 +132,7 @@ function HojaDeZona({ unidades }: { unidades: UnidadesTerritoriales }) {
   );
 }
 
-export function CatalogoTerritorial({ pestana, campaignId, unidades, hojas }: Props) {
-  const location = useLocation();
-  const a = (seccion: string, pestanaDestino: string) => `${location.pathname}${conNivel(conNivel(location.search, "seccion", seccion), "pestana", pestanaDestino)}`;
+export function CatalogoTerritorial({ pestana, campaignId, unidades, hojas, asignacion = null }: Props) {
   if (!unidades) {
     return (
       <div className="rec-terr-seccion" data-qa-geometry-capacity="owned">
@@ -145,21 +144,12 @@ export function CatalogoTerritorial({ pestana, campaignId, unidades, hojas }: Pr
     <div className="rec-terr-seccion">
       {unidades.stale ? <AvisoDesactualizada enviadoAt={unidades.enviado_at} /> : null}
       <div className="rec-terr-tarjetas" data-qa-geometry-group={`material-campo/territorial/catalogo-${pestana}`} data-qa-geometry-contract="intrinsic">
-        {unidades.kind === "cuotas" ? (
-          <CatalogoEnCuotas
-            pestana={pestana}
-            unidades={unidades}
-            hrefZonas={a("origen", "zonas")}
-            hrefPaquetes={a("revision", "hojas")}
-          />
-        ) : null}
-        {/* Por cuotas no hay hoja de ruteo, pero campo anota cada visita con los mismos códigos: van bajo el aviso. */}
-        {unidades.kind === "cuotas" && pestana === "ruteo" ? <CodigosDeResultadoSolos campaignId={campaignId} /> : null}
+        {/* En cuotas estas pestañas no existen: el shell las lleva a la Hoja de conteo por zona (ajustarAlEnvio). */}
         {pestana === "zonas" && unidades.kind !== "cuotas" ? <HojaDeZona unidades={unidades} /> : null}
         {(pestana === "fichas" || pestana === "ruteo" || pestana === "consolidados") && unidades.kind !== "cuotas" && !unidades.units.length ? (
           <EstadoVacio icono={<FileText size={18} />} titulo="La muestra enviada no trae UMP" descripcion="Vuelve a enviarla desde Hojas de ruta." />
         ) : null}
-        {pestana === "fichas" && unidades.kind !== "cuotas" && unidades.units.length ? <FichaPorUmp unidades={unidades} hojas={hojas} /> : null}
+        {pestana === "fichas" && unidades.kind !== "cuotas" && unidades.units.length ? <FichaPorUmp unidades={unidades} hojas={hojas} asignacion={asignacion} /> : null}
         {(pestana === "ruteo" || pestana === "consolidados") && unidades.kind !== "cuotas" && unidades.units.length ? (
           <HojaDePapel key={pestana} pieza={pestana} campaignId={campaignId} unidades={unidades} />
         ) : null}

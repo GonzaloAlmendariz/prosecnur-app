@@ -25,7 +25,9 @@ import { useDireccion } from "../../../lib/navegacion/useDireccion";
 import { searchDeCampanas } from "../campanas/direccionDeCampanas";
 import { CatalogoTerritorial, type PestanaDeCatalogo } from "./CatalogoTerritorial";
 import { EntregaTerritorial } from "./EntregaTerritorial";
-import { CodigosDeResultadoSolos } from "./HojasDeCampo";
+import { CodigosDeLaCampana } from "./TablaDeCodigos";
+import { HojaDeConteoPorZona } from "./HojaDeConteoPorZona";
+import { MaterialDeUnaUmp } from "./MaterialDeUnaUmp";
 import { PESTANAS_TERRITORIALES, SECCIONES_TERRITORIALES, ajustarAlEnvio, pestanasDeLaSeccion, resolverSeccionTerritorial, type SeccionTerritorial } from "./navegacionTerritorial";
 import { fechaDelEnvio } from "./modeloUnidades";
 import { resumenDelEnvio } from "./modeloCuotas";
@@ -39,8 +41,8 @@ import { useCampanaTerritorial } from "./useCampanaTerritorial";
 import "../styles/recopiladores-shell.css";
 import "./territorial.css";
 import { LoadingBlock } from "../../../components/States";
-import { Eye, Table2 } from "../../../vendor/lucide-react";
-import { VacioDePestana } from "../VacioDePestana";
+import { EstadoVacio } from "../../../components/EstadoVacio";
+import { Eye } from "../../../vendor/lucide-react";
 
 const COPIA: Record<SeccionTerritorial, { title: string; lead: string }> = {
   origen: { title: "Origen", lead: "Las UMP titulares y sus reemplazos, tal como las envió Hojas de ruta." },
@@ -126,6 +128,8 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
     }));
   }, [asignacion]);
   const enviadaEl = fechaDelEnvio(unidades?.enviado_at);
+  // La asignación sólo se pasa ya leída: mientras se lee o si falla, las maquetas dejan encuestador y supervisores en blanco.
+  const asignacionLeida = lecturaAsignacion === "lista" ? asignacion : null;
 
   const hrefDe = useCallback((s: SeccionTerritorial, p: string, extra: { panel?: string; foco?: string } = {}) => (
     `${location.pathname}${searchDeCampanas(location.search, { modo: "territorial", campana: campana.id, seccion: s, pestana: p, ...extra })}`
@@ -187,41 +191,38 @@ export function CampanaTerritorialShell({ campana, cabecera = null }: Props) {
         />
       ) : null}
       {!cargando && seccion === "material" && PIEZA_DE_CATALOGO[pestana] ? (
-        <CatalogoTerritorial pestana={PIEZA_DE_CATALOGO[pestana]} campaignId={campana.id} unidades={unidades} hojas={hojas} />
+        <CatalogoTerritorial pestana={PIEZA_DE_CATALOGO[pestana]} campaignId={campana.id} unidades={unidades} hojas={hojas} asignacion={asignacionLeida} />
       ) : null}
-      {/* ADR 0155 §1: el diseño de la hoja de conteo es del prototipo y todavía no tiene vista; hoy se genera en Origen y en Revisión. */}
-      {!cargando && seccion === "material" && pestana === "conteo" ? (
-        <VacioDePestana
-          icono={<Table2 size={18} />}
-          titulo="Hoja de conteo por zona"
-          causa="La hoja de conteo todavía no tiene vista previa; se genera por zona en Zonas y cuotas y, todas juntas, en Hojas de conteo."
-          destinos={[
-            { label: "Abrir Zonas y cuotas", href: hrefDe("origen", "zonas") },
-            { label: "Abrir Hojas de conteo", href: hrefDe("revision", "hojas") },
-          ]}
-        />
+      {/* Etapa 10: la hoja de conteo de la zona elegida, con la dimensión que va en columnas y sus PDF. */}
+      {!cargando && seccion === "material" && pestana === "conteo" && !unidades ? (
+        <div className="rec-terr-seccion" data-qa-geometry-capacity="owned"><VacioSinFuente mensaje={null} /></div>
       ) : null}
+      {!cargando && seccion === "material" && pestana === "conteo" && unidades?.kind === "cuotas" ? (
+        <div className="rec-terr-seccion">
+          <HojaDeConteoPorZona campaignId={campana.id} unidades={unidades} asignacion={asignacionLeida} />
+        </div>
+      ) : null}
+      {/* Etapa 10: todos los códigos con Tipo y "Se usa", y los resultados propios. */}
       {!cargando && seccion === "material" && pestana === "codigos" ? (
         <div className="rec-terr-seccion">
-          <div className="rec-terr-tarjetas">
-            <CodigosDeResultadoSolos campaignId={campana.id} enCuotas={envio === "cuotas"} />
-          </div>
+          <CodigosDeLaCampana campaignId={campana.id} />
         </div>
       ) : null}
       {!cargando && seccion === "revision" && !unidades ? (
         <div className="rec-terr-seccion" data-qa-geometry-capacity="owned"><VacioSinFuente mensaje={null} /></div>
       ) : null}
       {!cargando && seccion === "revision" && unidades?.kind === "cuotas" ? (
-        <PaquetesDeCuotas campaignId={campana.id} unidades={unidades} hrefZonas={hrefDe("origen", "zonas")} />
+        <PaquetesDeCuotas campaignId={campana.id} unidades={unidades} hrefZonas={hrefDe("origen", "zonas")} hrefHoja={hrefDe("material", "conteo")} asignacion={asignacionLeida} />
       ) : null}
-      {/* ADR 0155 §1: el juego completo de una UMP es del prototipo y todavía no tiene vista; cada pieza se ve en Material. */}
+      {/* Etapa 9: el juego de una UMP en miniatura (ficha, ruteo y consolidados), con sus PDF. */}
       {!cargando && seccion === "revision" && unidades && unidades.kind !== "cuotas" ? (
-        <VacioDePestana
-          icono={<Eye size={18} />}
-          titulo="Material de una UMP"
-          causa="El juego de una UMP todavía no se ve junto; la ficha y las hojas de ruteo y de consolidados se revisan una por una en Material."
-          destinos={[{ label: "Abrir Ficha por UMP", href: hrefDe("material", "ficha") }]}
-        />
+        <div className="rec-terr-seccion">
+          {unidades.units.length ? (
+            <MaterialDeUnaUmp campaignId={campana.id} unidades={unidades} asignacion={asignacionLeida} hrefPaquetes={hrefDe("entrega", "paquetes")} />
+          ) : (
+            <EstadoVacio icono={<Eye size={18} />} titulo="La muestra enviada no trae UMP" descripcion="Vuelve a enviarla desde Hojas de ruta." />
+          )}
+        </div>
       ) : null}
       {!cargando && seccion === "entrega" && pestana === "paquetes" ? (
         <PaquetesTerritoriales campaignId={campana.id} unidades={unidades} hojas={hojas} onRecargar={recargar} focoInicial={direccion?.foco ?? null} />

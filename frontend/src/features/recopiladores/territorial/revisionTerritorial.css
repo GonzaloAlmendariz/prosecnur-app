@@ -1,0 +1,91 @@
+/* Etapas 9 y 10 del territorial: miniaturas de Revisión (Material de una UMP, Hojas de conteo), la hoja de conteo
+   en maqueta y la tabla de Códigos de resultado. Sólo tokens --pulso-*. */
+
+/* Barra de Material de una UMP: la UMP elegida y la pastilla para pasar de una a otra. */
+.rec-terr-revision-barra { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--pulso-space-3); }
+.rec-terr-revision-barra .rec-terr-campo { flex-direction: row; align-items: center; flex: 0 1 auto; gap: var(--pulso-space-2); }
+.rec-terr-revision-barra .rec-terr-campo > span { flex: none; white-space: nowrap; }
+.rec-terr-revision-barra .rec-terr-ficha-paso { flex: none; }
+.rec-terr-revision-barra .rec-terr-campo .pulso-select-trigger { min-width: 320px; }
+.rec-terr-revision-entregables { display: flex; flex-direction: column; gap: var(--pulso-space-2); }
+.rec-terr-revision-entregables:empty { display: none; }
+
+/* Rejilla de miniaturas: el marco sale del ancho de la columna y de la proporción del papel (C2), nunca del dato. */
+.rec-terr-miniaturas {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+  gap: var(--pulso-space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.rec-terr-material-ump .rec-terr-miniaturas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.rec-terr-material-ump { container-type: inline-size; }
+@container (max-width: 760px) {
+  .rec-terr-material-ump .rec-terr-miniaturas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.rec-terr-miniatura-tarjeta {
+  display: flex;
+  flex-direction: column;
+  gap: var(--pulso-space-2);
+  min-width: 0;
+  padding: var(--pulso-space-2);
+  border: 1px solid var(--pulso-border);
+  border-radius: var(--pulso-radius-card);
+  background: var(--pulso-surface);
+}
+.rec-terr-miniatura {
+  display: block;
+  position: relative;
+  aspect-ratio: 210 / 297;
+  overflow: hidden;
+  border-radius: 6px;
+  background: var(--pulso-surface);
+  box-shadow: inset 0 0 0 1px var(--pulso-border);
+}
+.rec-terr-miniatura[data-apaisada] { aspect-ratio: 297 / 210; }
+/* El lienzo mide una hoja entera (alto = ancho por la proporción del papel) y la maqueta la llena, como el papel. */
+.rec-terr-miniatura-lienzo { display: flex; flex-direction: column; pointer-events: none; user-select: none; }
+.rec-terr-miniatura-lienzo > .rec-maqueta { flex: 1 1 auto; }
+.rec-terr-miniatura-lienzo .rec-maqueta--hoja,
+.rec-terr-miniatura-lienzo .rec-maqueta--hoja.rec-maqueta--registro { width: 100%; }
+.rec-terr-miniatura-pie { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px var(--pulso-space-2); min-width: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+.rec-terr-miniatura-pie strong { color: var(--pulso-text); font-variant-numeric: tabular-nums; }
+
+/* La hoja de conteo en maqueta: cabecera, encuestador y fecha, y la tabla Cuota / Marcas / Logradas. */
+.rec-terr-conteo { width: 100%; }
+.rec-terr-conteo-campos { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); gap: var(--pulso-space-3); margin: 0; }
+.rec-terr-conteo-campos dt { font-size: var(--pulso-type-micro-size); font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--pulso-text-soft); }
+.rec-terr-conteo-campos dd { margin: 2px 0 0; font-size: var(--pulso-type-body-size); font-weight: 600; color: var(--pulso-text); }
+.rec-terr-conteo-marco { overflow-x: auto; }
+.rec-terr-conteo-rejilla {
+  display: grid;
+  border-top: 1px solid var(--pulso-border-strong);
+  border-left: 1px solid var(--pulso-border-strong);
+  font-size: var(--pulso-type-caption-size);
+  font-variant-numeric: tabular-nums;
+  color: var(--pulso-text);
+}
+.rec-terr-conteo-rejilla > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 30px;
+  padding: 4px 6px;
+  border-right: 1px solid var(--pulso-border-strong);
+  border-bottom: 1px solid var(--pulso-border-strong);
+  text-align: center;
+}
+.rec-terr-conteo-cab { background: var(--pulso-surface-2); font-weight: 700; }
+.rec-terr-conteo-cab.es-filas { grid-row: span 2; justify-content: flex-start; text-align: left; }
+.rec-terr-conteo-cab.es-grupo { grid-column: span 3; }
+.rec-terr-conteo-cab.es-parte { background: var(--pulso-surface); font-weight: 600; color: var(--pulso-text-soft); }
+.rec-terr-conteo-rejilla > .rec-terr-conteo-fila { justify-content: flex-start; text-align: left; font-weight: 600; }
+.rec-terr-conteo-celda.es-cuota { font-weight: 700; }
+
+/* Códigos de resultado: tabla de ancho completo; el pie agrega un resultado propio. */
+.rec-terr-codigo-tipo { display: inline-flex; align-items: center; gap: 4px; }
+.rec-terr-codigo-tipo svg { color: var(--pulso-text-soft); }
+.rec-terr-codigos-pie { display: flex; flex-wrap: wrap; align-items: center; gap: var(--pulso-space-2); }
+.rec-terr-codigos-pie .rec-terr-codigos-nuevo { flex: 0 1 380px; min-width: 220px; }
+.rec-terr-miniatura-lienzo .rec-terr-conteo-marco { overflow: hidden; }

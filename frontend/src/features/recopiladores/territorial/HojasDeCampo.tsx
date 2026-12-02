@@ -4,10 +4,9 @@
 // códigos de resultado del estudio (`collection_territorial_formatos.R`,
 // `collection_territorial_papel.R`).
 //
-// Los códigos de resultado viven en la pestaña de la hoja de ruteo, donde campo los anota, y no en una
-// pestaña propia (Gonzalo, 2026-11-16: "los codigos de resula necesitan su propia pestaña? No deberian estanr
-// jnot con la hoja de recorrido y luego ser usada e consolidado?"). La hoja de consolidados cuenta las visitas
-// con esos mismos códigos y elige ahí las columnas de su registro. Las dos hojas comparten un solo
+// Los códigos de resultado se editan en Material › Códigos de resultado (TablaDeCodigos.tsx, etapa 10); bajo la hoja
+// de ruteo queda sólo la columna del criterio de elegibilidad, con un enlace a esa pestaña. La hoja de consolidados
+// cuenta las visitas con esos mismos códigos y elige ahí las columnas de su registro. Las dos hojas comparten un solo
 // `useFormatos` por pestaña: dos lecturas separadas guardarían con revisiones distintas.
 //
 // Contrato de Superficie: cada pieza es una tarjeta con título (C1) que contiene su
@@ -17,6 +16,7 @@
 // deshabilita y el contenedor (bloque) queda bajo las acciones de la tarjeta.
 
 import { useCallback, useEffect, useState } from "react";
+import { Link, useLocation } from "react-router-dom";
 
 import {
   apiMaterialTerritorialAsignacion,
@@ -38,6 +38,7 @@ import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoSwitch } from "../../../components/PulsoSwitch";
 import { FileText, Hash, ListOrdered, Printer, Table2 } from "../../../vendor/lucide-react";
 import { CargaDeBloque } from "../../../components/CargaDeBloque";
+import { conNivel } from "../../../lib/navegacion/direccion";
 import { MaquetaDeConsolidados, MaquetaDeRuteo } from "./MaquetaDeHoja";
 import { encuestadoresPorUnidad } from "./modeloCuotas";
 import { PastillaDePaso } from "./PastillaDePaso";
@@ -47,7 +48,6 @@ import "./ficha.css";
 import { Panel } from "../../../components/Panel";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 
-const ROTULO_MAX = 60;
 const CRITERIO_MAX = 40;
 const CARAS = [[1, "Una cara"], [2, "Doble cara"]] as const;
 
@@ -104,83 +104,26 @@ function useEncuestadorDe(campaignId: string, unitId: string | null): string | n
   return encuestadoresPorUnidad(asignacion).get(unitId)?.join(", ") ?? null;
 }
 
-/** Los códigos con su propia lectura: el catálogo por cuotas, que no tiene hoja de ruteo. */
-export function CodigosDeResultadoSolos({ campaignId, enCuotas = true }: { campaignId: string; enCuotas?: boolean }) {
-  return <CodigosDeResultado f={useFormatos(campaignId)} enCuotas={enCuotas} />;
-}
-
-/** `enCuotas`: sin hoja de ruteo ni de consolidados, el texto no las nombra. */
-export function CodigosDeResultado({ f, enCuotas = false }: { f: Formatos; enCuotas?: boolean }) {
+/**
+ * Bajo la hoja de ruteo, sólo la columna del criterio de elegibilidad. Los códigos se editan en Material › Códigos de
+ * resultado (decisión del lead, etapa 10): un solo lugar, con "Se usa" y los propios, y sin el 422 de editar aquí el
+ * rótulo de un propio. Lleva un enlace a esa pestaña por dirección.
+ */
+export function CriterioDeElegibilidad({ f, hrefCodigos }: { f: Formatos; hrefCodigos: string }) {
   const { formatos, error, guardando, guardar } = f;
-  const [rotulos, setRotulos] = useState<Record<string, string>>({});
-  const [con99, setCon99] = useState(true);
   const [criterio, setCriterio] = useState("");
-  // Se resiembra sólo si cambia lo que esta tarjeta edita: guardar una columna en el panel de la hoja trae un
-  // `formatos` nuevo y, con la dependencia en el objeto, borraba los rótulos y el criterio a medio escribir.
-  const sembrado = formatos ? JSON.stringify([formatos.rotulos, formatos.con_99, formatos.columna_criterio]) : "";
-  useEffect(() => {
-    if (!formatos) return;
-    setRotulos({ ...formatos.rotulos });
-    setCon99(formatos.con_99);
-    setCriterio(formatos.columna_criterio);
-    // `sembrado` resume las tres ramas que se leen.
-  }, [sembrado]);
-
-  if (!formatos) {
-    return (
-      <article className="rec-terr-tarjeta rec-terr-codigos-tarjeta" data-qa-geometry-member>
-        <h3><Hash size={15} aria-hidden /> Códigos de resultado</h3>
-        {error ? <p className="rec-terr-error" role="alert">{error}</p> : <CargaDeBloque label="Leyendo los códigos…" />}
-      </article>
-    );
-  }
-  const original = formatos.rotulos;
-  const cambiados = Object.fromEntries(Object.entries(rotulos).filter(([k, v]) => v.trim() !== (original[k] ?? "")));
-  // El 99 apagado no se imprime: su rótulo vacío no bloquea el guardado.
-  const vacio = Object.entries(rotulos).some(([k, v]) => !v.trim() && !(k === "99" && !con99));
-  const sucio = Object.keys(cambiados).length > 0 || con99 !== formatos.con_99 || criterio.trim() !== formatos.columna_criterio;
-  // El 99 apagado no sale en el catálogo leído: se pinta con su rótulo guardado para poder volver a prenderlo.
-  const delPlanner = formatos.origen_codigos === "planner";
-  const filas = delPlanner || formatos.codigos.some((c) => c.codigo === "99") ? formatos.codigos : [...formatos.codigos, { codigo: "99", rotulo: rotulos["99"] ?? "", grupo: "manzana" as const, editable: true }];
+  // Se resiembra sólo si cambia el criterio guardado: guardar una columna de la hoja trae un `formatos` nuevo y no
+  // debe borrar lo que se está escribiendo.
+  const sembrado = formatos?.columna_criterio ?? null;
+  useEffect(() => { if (sembrado !== null) setCriterio(sembrado); }, [sembrado]);
 
   return (
     <article className="rec-terr-tarjeta rec-terr-codigos-tarjeta" data-qa-geometry-member>
-      <h3><Hash size={15} aria-hidden /> Códigos de resultado</h3>
-      <p className="rec-terr-nota">
-        {enCuotas
-          ? "El código con el que el estudio registra el resultado de cada visita."
-          : "El código con el que campo anota cada visita en la hoja de ruteo; la hoja de consolidados cuenta las visitas por estos mismos códigos."}{" "}
-        Qué significa cada número es igual en todos los estudios (el 8 es la efectiva); los rótulos se ajustan al papel del
-        estudio.{delPlanner ? " Vienen de lo que el estudio ya tenía declarado; al guardar quedan en Material, que es su dueño." : ""}
-      </p>
-      <div className={`rec-terr-codigos-cuerpo${enCuotas ? " es-una-columna" : ""}`} data-qa-geometry-group="material-campo/territorial/codigos" data-qa-geometry-contract="intrinsic">
-      <div className="rec-terr-codigos-col">
-      <ul className="rec-terr-codigos" aria-label="Códigos de resultado del estudio">
-        {filas.map((c) => (
-          <li key={c.codigo} className={c.grupo === "efectiva" ? "es-efectiva" : undefined}>
-            <span className="rec-terr-codigo" aria-hidden>{c.codigo}</span>
-            {c.editable ? (
-              <PulsoInput
-                size="sm"
-                aria-label={`Rótulo del código ${c.codigo}`}
-                maxLength={ROTULO_MAX}
-                value={rotulos[c.codigo] ?? ""}
-                disabled={guardando || (c.codigo === "99" && !con99)}
-                onChange={(ev) => setRotulos((r) => ({ ...r, [c.codigo]: ev.target.value }))}
-              />
-            ) : <span className="rec-terr-codigo-rotulo">{c.rotulo}</span>}
-            {c.codigo === "99" && !delPlanner ? (
-              <PulsoSwitch size="sm" ariaLabel="Usar el código 99" checked={con99} disabled={guardando} onCheckedChange={setCon99} />
-            ) : null}
-          </li>
-        ))}
-      </ul>
-      </div>
-      <div className="rec-terr-codigos-col">
-      {/* El criterio sólo sale como columna en la hoja de ruteo y la de consolidados: en cuotas no hay dónde. */}
-      {enCuotas ? null : (
+      <h3><Hash size={15} aria-hidden /> Criterio de elegibilidad</h3>
+      {!formatos ? (
+        error ? <p className="rec-terr-error" role="alert">{error}</p> : <CargaDeBloque label="Leyendo el criterio" />
+      ) : (
         <div className="rec-terr-campo rec-terr-criterio rec-terr-bloque-columnas">
-          <span aria-hidden>Criterio de elegibilidad</span>
           <PulsoInput
             size="sm"
             aria-label="Columna del criterio de elegibilidad"
@@ -194,26 +137,20 @@ export function CodigosDeResultado({ f, enCuotas = false }: { f: Formatos; enCuo
             Si el estudio filtra a quién se entrevista (por ejemplo, "Cursa estudios sup."), va como columna en la hoja de ruteo y en la de
             consolidados. Vacío, no sale.
           </small>
+          <div className="rec-terr-fila rec-terr-guardar">
+            <PulsoButton
+              variant="primary"
+              size="sm"
+              disabled={criterio.trim() === formatos.columna_criterio || guardando}
+              onClick={() => void guardar({ columna_criterio: criterio.trim() })}
+            >
+              {guardando ? "Guardando" : "Guardar criterio"}
+            </PulsoButton>
+            <Link to={hrefCodigos}>Editar en Códigos de resultado</Link>
+            {error ? <span className="rec-terr-error" role="alert">{error}</span> : null}
+          </div>
         </div>
       )}
-      <div className="rec-terr-fila rec-terr-guardar">
-        <PulsoButton
-          variant="primary"
-          size="sm"
-          disabled={!sucio || vacio || guardando}
-          onClick={() => void guardar({
-            rotulos: Object.fromEntries(Object.entries(cambiados).filter(([, v]) => v.trim())), con_99: con99,
-            // En cuotas el criterio no se ofrece: no se manda, así no se toca el que ya estuviera guardado.
-            ...(enCuotas ? {} : { columna_criterio: criterio.trim() }),
-          })}
-        >
-          {guardando ? "Guardando…" : "Guardar códigos"}
-        </PulsoButton>
-        {vacio ? <span className="rec-terr-nota">Cada código editable necesita un rótulo.</span> : null}
-        {error ? <span className="rec-terr-error" role="alert">{error}</span> : null}
-      </div>
-      </div>
-      </div>
     </article>
   );
 }
@@ -262,6 +199,7 @@ const PIEZAS: Record<PiezaPorUmp, { titulo: string; icono: typeof ListOrdered; t
 };
 
 export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { pieza: PiezaPorUmp }) {
+  const location = useLocation();
   const f = useFormatos(campaignId);
   const { formatos, error: errorFormatos, guardando, guardar } = f;
   const [elegida, setElegida] = useState(unidades.units[0]?.unit_id ?? "");
@@ -334,7 +272,7 @@ export function HojaDePapel({ pieza, campaignId, unidades }: ConCampana & { piez
         {errorFormatos ? <p className="rec-terr-error" role="alert">{errorFormatos}</p> : null}
       </aside>
     </div>
-    {pieza === "ruteo" ? <CodigosDeResultado f={f} /> : null}
+    {pieza === "ruteo" ? <CriterioDeElegibilidad f={f} hrefCodigos={`${location.pathname}${conNivel(conNivel(location.search, "seccion", "material"), "pestana", "codigos")}`} /> : null}
     </>
   );
 }

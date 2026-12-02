@@ -12,6 +12,7 @@ import { useGeometriaDistrito } from "../../hojasRuta/mapa/territorio/useGeometr
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import "../../hojasRuta/mapa/manzanas/fichaManzana.css";
 import "../../hojasRuta/mapa/territorio/viasPrincipales.css";
+import type { PersonalDeFicha } from "./modeloSupervisores";
 import { useCuotaDeHoja } from "./useCuotaDeHoja";
 import "./maquetaFicha.css";
 
@@ -43,14 +44,35 @@ export function parejaDeUnidad(units: readonly UnidadTerritorial[], unidad: Unid
   return unidad.titular_id ? units.find((u) => u.unit_id === unidad.titular_id) ?? null : null;
 }
 
-export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TERRITORIAL }: { unidad: UnidadTerritorial; pareja?: UnidadTerritorial | null; campaignId?: string }) {
+type Props = {
+  unidad: UnidadTerritorial;
+  pareja?: UnidadTerritorial | null;
+  campaignId?: string;
+  /** Encuestador y supervisores del Plan de campo; sin él (o sin la asignación de esta muestra), se llenan a mano. */
+  personal?: PersonalDeFicha | null;
+  /** Una sola cara, para las miniaturas de Revisión; sin ella, las dos. */
+  cara?: 1 | 2;
+};
+
+/** Una fila de la sección A con el dato del Plan de campo, o la línea en blanco que se llena a mano. */
+function DatoDelPlan({ rotulo, valor }: { rotulo: string; valor: string }) {
+  return (
+    <div>
+      <dt>{rotulo}</dt>
+      {valor ? <dd>{valor}</dd> : <dd className="rec-maqueta-en-blanco"><span className="pulso-sr-only">en blanco</span></dd>}
+    </div>
+  );
+}
+
+export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TERRITORIAL, personal = null, cara }: Props) {
   const cuota = useCuotaDeHoja(campaignId, unidad.unit_id);
   const { piezas, cargando } = useGeometriaDistrito(unidad.ubigeo || null);
   // La UMP se cruza con la cartografía por su código de manzana (unit_id), no por zona y manzana sueltas.
   const manzana = piezas?.manzanas.find((m) => m.id === unidad.unit_id) ?? null;
   const encuestas = unidad.rango_inicio !== null && unidad.rango_fin !== null ? `${unidad.rango_inicio} a ${unidad.rango_fin}` : "—";
   return (
-    <div className="rec-maqueta" aria-label={`Estructura de la ficha de ${unidad.label}`} data-qa-geometry-group="material-campo/territorial/ficha-caras" data-qa-geometry-contract="intrinsic">
+    <div className={`rec-maqueta${cara ? " rec-maqueta--una-cara" : ""}`} aria-label={`Estructura de la ficha de ${unidad.label}`} data-qa-geometry-group="material-campo/territorial/ficha-caras" data-qa-geometry-contract="intrinsic">
+      {cara === 2 ? null : (
       <div className="rec-maqueta-cara" data-qa-geometry-group="material-campo/territorial/ficha-cara-1" data-qa-geometry-contract="intrinsic">
         <span className="rec-maqueta-cara-rotulo">Cara 1</span>
         <header className="rec-maqueta-cab">
@@ -73,8 +95,18 @@ export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TE
               <dt>{unidad.role === "titular" ? "Reemplazo" : "Reemplaza a"}</dt>
               <dd>{pareja ? `${pareja.label}${unidad.role === "titular" && pareja.manzana ? `, manzana ${pareja.manzana}` : ""}` : "sin reemplazo"}</dd>
             </div>
+            {personal ? (
+              <>
+                <DatoDelPlan rotulo="Encuestador" valor={personal.encuestador} />
+                <DatoDelPlan rotulo="Supervisor de mesa" valor={personal.supervisorMesa} />
+                <DatoDelPlan rotulo="Supervisor de campo" valor={personal.supervisorCampo} />
+              </>
+            ) : null}
           </dl>
-          <p className="rec-maqueta-mano"><span>Encuestador, supervisores y fechas</span><i>se llenan a mano</i></p>
+          {/* Con la asignación de esta muestra leída, encuestador y supervisores salen del Plan de campo; las fechas siempre se escriben a mano. */}
+          <p className="rec-maqueta-mano">
+            <span>{personal ? "Fechas" : "Encuestador, supervisores y fechas"}</span><i>se llenan a mano</i>
+          </p>
         </section>
         <section className={`rec-maqueta-bloque rec-maqueta-cuota${cuota ? " con-cifras" : ""}`}>
           <h4>B. Cuota de la hoja</h4>
@@ -99,6 +131,8 @@ export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TE
           <p>Tres pasos: la siguiente vivienda, una segunda vuelta y las manzanas aledañas.</p>
         </section>
       </div>
+      )}
+      {cara === 1 ? null : (
       <div className="rec-maqueta-cara" data-qa-geometry-group="material-campo/territorial/ficha-cara-2" data-qa-geometry-contract="intrinsic">
         <span className="rec-maqueta-cara-rotulo">Cara 2</span>
         <section className="rec-maqueta-bloque rec-maqueta-mapa">
@@ -111,6 +145,7 @@ export function MaquetaFicha({ unidad, pareja = null, campaignId = ID_CAMPANA_TE
           )}
         </section>
       </div>
+      )}
     </div>
   );
 }

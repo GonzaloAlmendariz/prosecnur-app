@@ -1,6 +1,7 @@
 // Territorial › Entrega (ADR 0155 §1): en Plan de campo, el tablero de la asignación (quién lleva cada UMP o
 // ficha) y el panel para asignarla desde el Excel que llena la coordinadora de campo; en Traspaso a Monitoreo,
-// qué recibe Monitoreo de esta campaña.
+// qué recibe Monitoreo de esta campaña. Etapas 9 y 10: los supervisores de mesa y de campo (SupervisoresDelPlan) y, en
+// cuotas sin fichas, el encuestador de cada zona con su selector.
 //
 // Sin Plan de campo (Gonzalo, 16/11/2026: los encuestadores hacen lo que pueden cada día y no hay una cuota diaria;
 // la meta se cumple al cierre del campo, y eso lo sigue Monitoreo). El componente y sus motores quedan
@@ -23,7 +24,9 @@ import { CargaDeBloque } from "../../../components/CargaDeBloque";
 import { TableroDeEntrega, VOCABULARIO_FICHAS } from "./TableroDeEntrega";
 import { armarTableroCuotas } from "./modeloTableroCuotas";
 import { armarTablero } from "./modeloTablero";
-import { ZonasAsignadas } from "./ZonasAsignadas";
+import { ZonasAsignadas, type AsignarZona } from "./ZonasAsignadas";
+import { SupervisoresDelPlan } from "./SupervisoresDelPlan";
+import { cuerpoConZona, motivoDeBloqueo } from "./modeloAsignacion";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { TraspasoAMonitoreo } from "../campanas/TraspasoAMonitoreo";
 import { A_MONITOREO_TERRITORIAL, PROPIO_TERRITORIAL, coberturaDeAsignacion, filasDelTraspasoTerritorial } from "../campanas/filasDelTraspaso";
@@ -90,6 +93,11 @@ type PartesDelPlan = {
 
 /** El tablero de la asignación y el panel para asignarla: Entrega › Plan de campo (o Encuestador por zona). */
 function PlanDeLaEntrega({ unidades, asignacion, tablero, deCuotas, conFoto, enCuotas, hrefDeUmp }: PartesDelPlan) {
+  const datos = asignacion.datos;
+  // Etapa 10: en cuotas sin fichas, cada zona se asigna con su selector y se guarda al elegir (rol zona).
+  const asignar: AsignarZona | null = enCuotas && !unidades.fichas.length && datos && !motivoDeBloqueo(datos)
+    ? { equipo: datos.equipo, guardando: asignacion.estado === "guardando", onAsignar: (idZona, codigo) => { void asignacion.aplicar(cuerpoConZona(datos, idZona, codigo)); } }
+    : null;
   return (
     <>
       {enCuotas && deCuotas ? (
@@ -99,7 +107,7 @@ function PlanDeLaEntrega({ unidades, asignacion, tablero, deCuotas, conFoto, enC
           hrefDeUmp={hrefDeUmp ? (ficha) => hrefDeUmp(deCuotas.unidadDeFicha.get(ficha) ?? "") : undefined}
         />
       ) : null}
-      {enCuotas ? <ZonasAsignadas zonas={unidades.zonas} fichas={unidades.fichas} asignacion={asignacion.datos} leyendo={!asignacion.datos && !asignacion.error} sinLectura={!asignacion.datos && Boolean(asignacion.error)} /> : null}
+      {enCuotas ? <ZonasAsignadas zonas={unidades.zonas} fichas={unidades.fichas} asignacion={asignacion.datos} leyendo={!asignacion.datos && !asignacion.error} sinLectura={!asignacion.datos && Boolean(asignacion.error)} asignar={asignar} /> : null}
       {/* Vista faro (2 nov 2026): la entrega se lee como un tablero —cifras, reparto por distrito y equipo—
           y cada parte vive en su tarjeta con cabecera. */}
       {/* Sin la asignación leída el tablero diría "0 de 25" y "Sin encuestador 150": mientras lee, lo dice; si la
@@ -117,6 +125,17 @@ function PlanDeLaEntrega({ unidades, asignacion, tablero, deCuotas, conFoto, enC
           {/* Material no lleva costos ni precios: de eso se encarga otra persona (Gonzalo, 2026-10-30). */}
           <BarraAsignacion {...asignacion} unidad={enCuotas ? (unidades.fichas.length ? "ficha" : "zona") : "ump"} />
         </Panel>
+      </div>
+      {/* Etapa 9: en su propia fila y a todo el ancho; al lado de la asignación, el panel más bajo quedaba con un
+          hueco sin dueño (capacity-drift en `entrega`). */}
+      <div className="rec-terr-tarjetas" data-qa-geometry-group="material-campo/territorial/entrega/supervisores" data-qa-geometry-contract="intrinsic">
+        <SupervisoresDelPlan
+          datos={asignacion.datos}
+          error={asignacion.error}
+          guardando={asignacion.guardandoSupervisores}
+          errorAlGuardar={asignacion.errorSupervisores}
+          guardar={asignacion.guardarSupervisores}
+        />
       </div>
     </>
   );

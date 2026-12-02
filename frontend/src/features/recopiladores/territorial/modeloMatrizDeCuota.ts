@@ -87,3 +87,75 @@ export function fichasDeUnidad(
 ): FichaDeCuotas[] {
   return fichas.filter((f) => (unidad.tipo_unidad === "sede" ? f.sede === unidad.id_zona : !f.sede && f.zona_o_area === unidad.id_zona));
 }
+
+// ---- la hoja de conteo por zona (etapa 10, prototipo "En columnas: Sexo / Edad") ---------------------------
+//
+// El papel (`collection_territorial_papel_conteo.R`) pone una dimensión en columnas y las demás, combinadas, en
+// filas; cada columna se parte en Cuota, Marcas y Logradas. Por defecto va en columnas la primera declarada y
+// `dim_columnas` elige otra. Con una sola dimensión, sus niveles van en filas y una sola columna "Total".
+
+export type DimensionDeConteo = { clave: string; etiqueta: string };
+export type ColumnaDeConteo = { clave: string; rotulo: string };
+export type FilaDeConteo = { clave: string; rotulo: string; cuotas: (number | null)[] };
+export type HojaDeConteo = {
+  /** La dimensión que va en columnas; `null` con una sola dimensión o sin celdas declaradas. */
+  enColumnas: DimensionDeConteo | null;
+  columnas: ColumnaDeConteo[];
+  filas: FilaDeConteo[];
+  total: number;
+};
+
+/** Las dimensiones de la cuota de la unidad, en el orden del catálogo: las que se pueden poner en columnas. */
+export function dimensionesDeConteo(unidad: Pick<ZonaDeCuotas, "cuotas" | "dimensiones">): DimensionDeConteo[] {
+  return clavesDe(unidad.cuotas, unidad.dimensiones).map((clave) => ({
+    clave,
+    etiqueta: unidad.dimensiones.find((d) => d.clave === clave)?.etiqueta || clave,
+  }));
+}
+
+/** Las claves que tienen todas las unidades: las únicas que el PDF de todas acepta en `dim_columnas` (si no, 422). */
+export function dimensionesComunes(unidades: readonly Pick<ZonaDeCuotas, "cuotas" | "dimensiones">[]): string[] {
+  const [primera, ...resto] = unidades.map((u) => dimensionesDeConteo(u).map((d) => d.clave));
+  return (primera ?? []).filter((c) => resto.every((r) => r.includes(c)));
+}
+
+export function hojaDeConteo(unidad: Pick<ZonaDeCuotas, "cuotas" | "dimensiones">, dimColumnas?: string | null): HojaDeConteo {
+  const { cuotas, dimensiones } = unidad;
+  const dims = dimensionesDeConteo(unidad);
+  const total = cuotas.reduce((s, q) => s + q.n, 0);
+  if (dims.length < 2) {
+    // Una sola dimensión (o ninguna): sus niveles en filas, una columna "Total".
+    const clave = dims[0]?.clave ?? null;
+    const filas: FilaDeConteo[] = [];
+    for (const q of cuotas) {
+      const codigo = clave ? q.celda[clave] ?? "" : `q${filas.length}`;
+      const rotulo = clave ? (codigo ? etiquetaDe(dimensiones, clave, codigo) : "Sin dato") : q.rotulo || "Cuota";
+      const fila = filas.find((f) => f.clave === codigo);
+      if (fila) fila.cuotas[0] = (fila.cuotas[0] ?? 0) + q.n;
+      else filas.push({ clave: codigo, rotulo, cuotas: [q.n] });
+    }
+    return { enColumnas: null, columnas: [{ clave: "total", rotulo: "Total" }], filas, total };
+  }
+  const enColumnas = dims.find((d) => d.clave === dimColumnas) ?? dims[0];
+  const clavesFila = dims.filter((d) => d.clave !== enColumnas.clave).map((d) => d.clave);
+  const columnas: ColumnaDeConteo[] = [];
+  const filas: FilaDeConteo[] = [];
+  const ids: { fila: string; col: string; n: number }[] = [];
+  for (const q of cuotas) {
+    const col = q.celda[enColumnas.clave] ?? "";
+    if (!columnas.some((c) => c.clave === col)) columnas.push({ clave: col, rotulo: col ? etiquetaDe(dimensiones, enColumnas.clave, col) : "Sin dato" });
+    const fila = clavesFila.map((c) => q.celda[c] ?? "").join("|");
+    if (!filas.some((f) => f.clave === fila)) {
+      const rotulo = clavesFila.map((c) => (q.celda[c] ? etiquetaDe(dimensiones, c, q.celda[c]) : "Sin dato")).join(", ");
+      filas.push({ clave: fila, rotulo, cuotas: [] });
+    }
+    ids.push({ fila, col, n: q.n });
+  }
+  for (const f of filas) f.cuotas = columnas.map(() => null);
+  for (const { fila, col, n } of ids) {
+    const f = filas.find((x) => x.clave === fila);
+    const i = columnas.findIndex((c) => c.clave === col);
+    if (f && i >= 0) f.cuotas[i] = (f.cuotas[i] ?? 0) + n;
+  }
+  return { enColumnas, columnas, filas, total };
+}

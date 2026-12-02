@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { normalizarAsignacionTerritorial, type AsignacionTerritorial } from "../../../api/materialTerritorial";
-import { asignarColumna, borradorDe, codigoDeColumna, cuerpoDelBorrador, hayCambios, motivoDeBloqueo } from "./modeloAsignacion";
+import { asignarColumna, borradorDe, codigoDeColumna, codigoDeZona, cuerpoConZona, cuerpoDelBorrador, hayCambios, motivoDeBloqueo } from "./modeloAsignacion";
 
 const leida = (extra: Record<string, unknown> = {}): AsignacionTerritorial =>
   normalizarAsignacionTerritorial({
@@ -51,5 +51,39 @@ describe("asignación por columna del calendario", () => {
     expect(a.asignacion.map((u) => u.id_manzana)).toEqual(["x"]);
     expect(a.revision).toBe(2);
     expect(a.codigos_fuera_del_equipo).toEqual([]);
+  });
+});
+
+describe("encuestador por zona (cuotas, etapa 10)", () => {
+  const cuotas = (): AsignacionTerritorial =>
+    normalizarAsignacionTerritorial({
+      equipo: [{ codigo: "P1", nombre: "Uno" }, { codigo: "P2", nombre: "Dos" }],
+      asignacion: [
+        { id_manzana: "Z01", role: "zona", codigo: "P1" },
+        { id_manzana: "Z02", role: "zona", codigo: "P1", parte: 10 },
+        { id_manzana: "Z02", role: "zona", codigo: "P2", parte: 22 },
+      ],
+      asignacion_revision: 5,
+    });
+
+  it("el PUT lleva la asignación entera: las demás zonas con su parte y la elegida con un solo encuestador", () => {
+    expect(cuerpoConZona(cuotas(), "Z01", "P2")).toEqual([
+      { id_manzana: "Z02", codigo: "P1", parte: 10 },
+      { id_manzana: "Z02", codigo: "P2", parte: 22 },
+      { id_manzana: "Z01", codigo: "P2" },
+    ]);
+  });
+
+  it("sin encuestador, la zona sale del cuerpo", () => {
+    expect(cuerpoConZona(cuotas(), "Z01", "")).toEqual([
+      { id_manzana: "Z02", codigo: "P1", parte: 10 },
+      { id_manzana: "Z02", codigo: "P2", parte: 22 },
+    ]);
+  });
+
+  it("una zona repartida entre dos no tiene selector (null); una sin nadie, vacío", () => {
+    expect(codigoDeZona(cuotas(), "Z01")).toBe("P1");
+    expect(codigoDeZona(cuotas(), "Z02")).toBeNull();
+    expect(codigoDeZona(cuotas(), "Z03")).toBe("");
   });
 });

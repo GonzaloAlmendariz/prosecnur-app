@@ -50,3 +50,24 @@ export function motivoDeBloqueo(a: AsignacionTerritorial | null): string | null 
   if (!a.equipo.length) return "Aún no hay encuestadores. La lista se carga en Monitoreo › Territorial, y de ahí se asignan aquí.";
   return null;
 }
+
+/** Una fila del PUT de la asignación; en cuotas, con la parte de la cuota si se declaró. */
+export type FilaDeAsignacion = { id_manzana: string; codigo: string; parte?: number };
+
+/**
+ * Cuotas (Entrega › Encuestador por zona): el cuerpo entero del PUT con la zona elegida a un solo encuestador, o sin
+ * nadie con "". Las demás zonas van como estaban, con su parte: el PUT reemplaza la asignación completa.
+ */
+export function cuerpoConZona(a: AsignacionTerritorial | null, idZona: string, codigo: string): FilaDeAsignacion[] {
+  const otras: FilaDeAsignacion[] = (a?.asignacion ?? [])
+    .filter((f) => f.origen === "explicita" && f.id_manzana !== idZona && f.codigo)
+    .map((f) => (f.parte === null ? { id_manzana: f.id_manzana, codigo: f.codigo } : { id_manzana: f.id_manzana, codigo: f.codigo, parte: f.parte }));
+  return codigo ? [...otras, { id_manzana: idZona, codigo }] : otras;
+}
+
+/** El código de la zona si la lleva una sola persona; `null` si la reparten dos o más (se cambia en el Excel). */
+export function codigoDeZona(a: AsignacionTerritorial | null, idZona: string): string | null {
+  const codigos = new Set((a?.asignacion ?? []).filter((f) => f.id_manzana === idZona && f.codigo).map((f) => f.codigo));
+  if (codigos.size > 1) return null;
+  return [...codigos][0] ?? "";
+}

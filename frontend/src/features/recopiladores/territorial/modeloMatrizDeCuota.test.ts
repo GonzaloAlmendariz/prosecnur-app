@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 
 import type { DimensionCuota } from "../../../api/cuotasDimensiones";
 import type { CuotaDeCelda, FichaDeCuotas } from "../../../api/materialTerritorial";
-import { fichasDeUnidad, matrizDeCuota } from "./modeloMatrizDeCuota";
+import { dimensionesComunes, dimensionesDeConteo, fichasDeUnidad, hojaDeConteo, matrizDeCuota } from "./modeloMatrizDeCuota";
 
 const dim = (clave: string, etiqueta: string, niveles: [string, string][]): DimensionCuota => ({
   clave, etiqueta, tipo: "categorica", reparto: "igual", niveles: niveles.map(([codigo, e]) => ({ codigo, etiqueta: e })),
@@ -68,5 +68,44 @@ describe("fichasDeUnidad", () => {
 
   test("una zona con el mismo código que la zona de una sede no se lleva sus fichas", () => {
     expect(fichasDeUnidad({ id_zona: "080101", tipo_unidad: "zona" }, fichas)).toEqual([]);
+  });
+});
+
+describe("hoja de conteo por zona (etapa 10)", () => {
+  const EDAD = dim("edad", "Edad", [["18a29", "18 a 29"], ["30a44", "30 a 44"]]);
+  const zona = {
+    dimensiones: [SEXO, EDAD],
+    cuotas: [q({ sexo: "hombre", edad: "18a29" }, 5), q({ sexo: "hombre", edad: "30a44" }, 6), q({ sexo: "mujer", edad: "18a29" }, 4), q({ sexo: "mujer", edad: "30a44" }, 3)],
+  };
+
+  test("por defecto va en columnas la primera declarada, como el PDF sin dim_columnas", () => {
+    const h = hojaDeConteo(zona);
+    expect(h.enColumnas?.etiqueta).toBe("Sexo");
+    expect(h.columnas.map((c) => c.rotulo)).toEqual(["Hombre", "Mujer"]);
+    expect(h.filas.map((f) => [f.rotulo, f.cuotas])).toEqual([["18 a 29", [5, 4]], ["30 a 44", [6, 3]]]);
+    expect(h.total).toBe(18);
+  });
+
+  test("con Edad en columnas, el sexo pasa a filas y cada celda conserva su cuota", () => {
+    const h = hojaDeConteo(zona, "edad");
+    expect(h.columnas.map((c) => c.rotulo)).toEqual(["18 a 29", "30 a 44"]);
+    expect(h.filas.map((f) => [f.rotulo, f.cuotas])).toEqual([["Hombre", [5, 6]], ["Mujer", [4, 3]]]);
+  });
+
+  test("las opciones de En columnas son las dimensiones reales de la cuota, nunca fijas", () => {
+    expect(dimensionesDeConteo({ dimensiones: [SEXO, COND], cuotas: [q({ sexo: "hombre", condicion: "cursa" }, 1)] }).map((d) => d.etiqueta)).toEqual(["Sexo", "Condición de estudio"]);
+  });
+
+  test("con una sola dimensión, sus niveles van en filas y una columna Total", () => {
+    const h = hojaDeConteo({ dimensiones: [SEXO], cuotas: [q({ sexo: "hombre" }, 7), q({ sexo: "mujer" }, 8)] }, "sexo");
+    expect(h.enColumnas).toBeNull();
+    expect(h.columnas).toEqual([{ clave: "total", rotulo: "Total" }]);
+    expect(h.filas.map((f) => [f.rotulo, f.cuotas])).toEqual([["Hombre", [7]], ["Mujer", [8]]]);
+  });
+
+  test("una celda que no rige queda en null y el PDF de todas sólo acepta dimensiones comunes", () => {
+    const h = hojaDeConteo({ dimensiones: [SEXO, EDAD], cuotas: [q({ sexo: "hombre", edad: "18a29" }, 2), q({ sexo: "mujer", edad: "30a44" }, 1)] });
+    expect(h.filas.map((f) => f.cuotas)).toEqual([[2, null], [null, 1]]);
+    expect(dimensionesComunes([zona, { dimensiones: [SEXO, COND], cuotas: [q({ sexo: "hombre", condicion: "cursa" }, 1)] }])).toEqual(["sexo"]);
   });
 });

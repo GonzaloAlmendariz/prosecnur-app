@@ -31,4 +31,23 @@ describe("MaquetaFicha", () => {
     expect(renderToStaticMarkup(<MaquetaFicha unidad={ree} pareja={tit} />)).toContain("Reemplaza a");
     expect(renderToStaticMarkup(<MaquetaFicha unidad={otra} />)).toContain("sin reemplazo");
   });
+
+  it("con el Plan de campo, la sección A trae encuestador y supervisores; lo que falta queda en blanco", () => {
+    const html = renderToStaticMarkup(<MaquetaFicha unidad={unidad("titular")} personal={{ encuestador: "Ana (P1)", supervisorMesa: "Rosa", supervisorCampo: "" }} />);
+    expect(html).toContain("Ana (P1)");
+    expect(html).toContain("Supervisor de mesa");
+    expect(html).toContain("Rosa");
+    expect(html).toContain("rec-maqueta-en-blanco");
+    expect(html).not.toContain("Encuestador, supervisores y fechas");
+    expect(html).toContain("Fechas");
+  });
+  it("sin el Plan de campo leído, encuestador y supervisores se llenan a mano", () => {
+    expect(renderToStaticMarkup(<MaquetaFicha unidad={unidad("titular")} />)).toContain("Encuestador, supervisores y fechas");
+  });
+  it("una sola cara para la miniatura", () => {
+    const una = renderToStaticMarkup(<MaquetaFicha unidad={unidad("titular")} cara={1} />);
+    expect(una).toContain("A. Datos generales");
+    expect(una).not.toContain("Mapa de la manzana");
+    expect(renderToStaticMarkup(<MaquetaFicha unidad={unidad("titular")} cara={2} />)).not.toContain("A. Datos generales");
+  });
 });

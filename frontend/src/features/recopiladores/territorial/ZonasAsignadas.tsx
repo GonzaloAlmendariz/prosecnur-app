@@ -9,12 +9,23 @@
 // Contrato de Superficie: C1 `material-campo/territorial/zonas-asignadas` (intrinsic); la
 // tabla del kit no fija alto, el scroll es del panel de la sección.
 
-import type { AsignacionTerritorial, FichaDeCuotas, ZonaDeCuotas } from "../../../api/materialTerritorial";
+import type { AsignacionTerritorial, FichaDeCuotas, IntegranteEquipo, ZonaDeCuotas } from "../../../api/materialTerritorial";
+import { PulsoSelect } from "../../../components/PulsoSelect";
 import { PulsoTable, type PulsoTableColumna } from "../../../components/PulsoTable";
 import { SIN_CIFRA } from "../../../lib/formatoNumero";
 import { ClipboardList, MapPinned } from "../../../vendor/lucide-react";
 import { Panel } from "../../../components/Panel";
+import { codigoDeZona } from "./modeloAsignacion";
 import { destinoDeFicha, encuestadoresPorUnidad, nombreDeUnidad, rangoDeFicha } from "./modeloCuotas";
+
+/** Entrega › Encuestador por zona (etapa 10): el selector de cada zona, que guarda al elegir. */
+export type AsignarZona = {
+  equipo: readonly IntegranteEquipo[];
+  guardando: boolean;
+  onAsignar: (idZona: string, codigo: string) => void;
+};
+
+const SIN_ENCUESTADOR = "__sin_encuestador";
 
 type Fila = { zona: ZonaDeCuotas; encuestadores: string[] };
 type FilaDeFicha = { ficha: FichaDeCuotas; encuestadores: string[] };
@@ -26,11 +37,35 @@ const quien = (encuestadores: string[], leyendo = false) => (encuestadores.lengt
   ? encuestadores.join(", ")
   : leyendo ? null : <span className="rec-terr-sin-asignar" data-pendiente="">Sin encuestador</span>);
 
-const columnasDeZonas = (conSedes: boolean, leyendo: boolean): PulsoTableColumna<Fila>[] => [
+/** El selector de la zona; con dos o más personas que la reparten, los nombres: la parte se cambia en el Excel. */
+function SelectorDeZona({ zona, encuestadores, asignacion, asignar }: Fila & { asignacion: AsignacionTerritorial | null; asignar: AsignarZona }) {
+  const actual = codigoDeZona(asignacion, zona.id_zona);
+  if (actual === null) return <span title="La reparten dos o más personas; su parte se cambia en el Excel para campo">{encuestadores.join(", ")}</span>;
+  return (
+    <PulsoSelect
+      size="sm"
+      ariaLabel={`Encuestador de ${nombreDeUnidad(zona)}`}
+      value={actual || SIN_ENCUESTADOR}
+      disabled={asignar.guardando}
+      options={[
+        { value: SIN_ENCUESTADOR, label: "Sin encuestador" },
+        ...asignar.equipo.map((e) => ({ value: e.codigo, label: e.nombre ? `${e.nombre} (${e.codigo})` : e.codigo, textValue: `${e.codigo} ${e.nombre}` })),
+      ]}
+      onValueChange={(v) => asignar.onAsignar(zona.id_zona, v === SIN_ENCUESTADOR ? "" : v)}
+    />
+  );
+}
+
+const columnasDeZonas = (conSedes: boolean, leyendo: boolean, asignacion: AsignacionTerritorial | null, asignar: AsignarZona | null): PulsoTableColumna<Fila>[] => [
   { id: "zona", encabezado: conSedes ? "Sede o zona" : "Zona", ancho: 240, celda: ({ zona }) => <strong>{nombreDeUnidad(zona)}</strong> },
   { id: "codigo", encabezado: "Código", ancho: 110, celda: ({ zona }) => zona.id_zona },
   { id: "n", encabezado: "Entrevistas", ancho: 110, tipo: "cifra", celda: ({ zona }) => zona.n.toLocaleString("es-PE") },
-  { id: "quien", encabezado: "Encuestador", ancho: 260, celda: ({ encuestadores }) => quien(encuestadores, leyendo) },
+  {
+    id: "quien",
+    encabezado: "Encuestador",
+    ancho: 280,
+    celda: (f) => (asignar && !leyendo ? <SelectorDeZona {...f} asignacion={asignacion} asignar={asignar} /> : quien(f.encuestadores, leyendo)),
+  },
 ];
 
 const columnasDeFichas = (conEstrato: boolean, leyendo: boolean): PulsoTableColumna<FilaDeFicha>[] => [
@@ -66,9 +101,11 @@ type Props = {
   leyendo?: boolean;
   /** La lectura falló: tampoco se sabe quién lleva cada unidad; se dice y la celda queda vacía. */
   sinLectura?: boolean;
+  /** Con él, cada zona se asigna con su selector (sin fichas); las filas no se reordenan al elegir. */
+  asignar?: AsignarZona | null;
 };
 
-export function ZonasAsignadas({ zonas, fichas = [], asignacion, leyendo: cargando = false, sinLectura = false }: Props) {
+export function ZonasAsignadas({ zonas, fichas = [], asignacion, leyendo: cargando = false, sinLectura = false, asignar = null }: Props) {
   // Sin asignación leída (cargando o con error) no se afirma que falte encuestador.
   const leyendo = cargando || sinLectura;
   const pistaSinDatos = sinLectura ? "No se pudo leer la asignación guardada" : "Leyendo la asignación guardada";
@@ -94,7 +131,9 @@ export function ZonasAsignadas({ zonas, fichas = [], asignacion, leyendo: cargan
       </Panel>
     );
   }
-  const filas = filasDeZonas(zonas, asignacion);
+  // Con selector, la fila no salta de lugar al elegir: van en el orden del envío.
+  const porZona = encuestadoresPorUnidad(asignacion);
+  const filas = asignar ? zonas.map((zona) => ({ zona, encuestadores: porZona.get(zona.id_zona) ?? [] })) : filasDeZonas(zonas, asignacion);
   const sinEncuestador = filas.filter((f) => !f.encuestadores.length).length;
   const conSedes = zonas.some((z) => z.tipo_unidad === "sede");
   const unidad = conSedes ? (zonas.every((z) => z.tipo_unidad === "sede") ? "sedes" : "unidades") : "zonas";
@@ -107,7 +146,7 @@ export function ZonasAsignadas({ zonas, fichas = [], asignacion, leyendo: cargan
       title={<><MapPinned size={16} aria-hidden /> {conSedes ? (unidad === "sedes" ? "Quién cubre cada sede" : "Quién cubre cada sede o zona") : "Quién cubre cada zona"}</>}
       hint={leyendo ? pistaSinDatos : sinEncuestador ? `${sinEncuestador.toLocaleString("es-PE")} de ${filas.length.toLocaleString("es-PE")} ${unidad} sin encuestador` : `Las ${filas.length.toLocaleString("es-PE")} ${unidad} tienen encuestador`}
     >
-      <PulsoTable columnas={columnasDeZonas(conSedes, leyendo)} filas={filas} idDeFila={(f) => f.zona.id_zona} ariaLabel={`Encuestadores por ${conSedes ? "sede o zona" : "zona"}`} densidad="compacta" altoMaximo={100000} />
+      <PulsoTable columnas={columnasDeZonas(conSedes, leyendo, asignacion, asignar)} filas={filas} idDeFila={(f) => f.zona.id_zona} ariaLabel={`Encuestadores por ${conSedes ? "sede o zona" : "zona"}`} densidad="compacta" altoMaximo={100000} />
     </Panel>
   );
 }

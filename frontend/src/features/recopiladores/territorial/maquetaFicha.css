@@ -143,3 +143,8 @@
 @media (max-width: 900px) {
   .rec-maqueta { grid-template-columns: minmax(0, 1fr); }
 }
+
+/* Etapa 9: encuestador y supervisores del Plan de campo; el que falta queda como la línea que se llena a mano. */
+.rec-maqueta-en-blanco { min-height: 1.1em; border-bottom: 1px solid var(--pulso-border-strong); }
+/* Una sola cara (miniaturas de Revisión): ocupa todo el ancho. */
+.rec-maqueta.rec-maqueta--una-cara { grid-template-columns: minmax(0, 1fr); }

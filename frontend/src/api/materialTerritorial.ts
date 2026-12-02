@@ -410,7 +410,16 @@ export type UmpAsignada = {
   origen: "explicita" | "heredada";
   /** En cuotas, la parte de la cuota de esa persona cuando la unidad la trabajan dos o más; `null` si no se declaró. */
   parte: number | null;
+  /** Clave del distrito o la zona que supervisa el de campo ("" si la unidad no trae con qué deducirlo). */
+  ambito_supervision: string;
+  supervisor_campo: string;
 };
+
+/** Supervisor de mesa (uno por campaña) y de campo por distrito o zona, con la clave del ámbito. */
+export type SupervisoresTerritoriales = { mesa: string; campo: Record<string, string> };
+
+/** Un distrito (UMP) o una zona, sede o área (cuotas) que tiene su supervisor de campo. */
+export type AmbitoDeSupervision = { clave: string; rotulo: string; tipo: "distrito" | "zona" | "sede"; unidades: number; supervisor: string };
 
 const ROLES_ASIGNADOS: readonly RolAsignado[] = ["titular", "reemplazo", "zona", "ficha"];
 
@@ -429,7 +438,44 @@ export type AsignacionTerritorial = {
   huerfanas: number;
   codigos_fuera_del_equipo: string[];
   descartadas: number;
+  supervisores: SupervisoresTerritoriales;
+  ambitos_supervision: AmbitoDeSupervision[];
+  /** Claves guardadas con supervisor que ya no son de la muestra enviada. */
+  supervisores_fuera_de_la_muestra: string[];
 };
+
+const TIPOS_DE_AMBITO: readonly AmbitoDeSupervision["tipo"][] = ["distrito", "zona", "sede"];
+
+/** R manda `campo` como `{}` o `[]` cuando está vacío: las dos formas son un objeto vacío. */
+export function normalizarSupervisores(valor: unknown): SupervisoresTerritoriales {
+  const o = esRegistro(valor) ? valor : {};
+  const campo: Record<string, string> = {};
+  if (esRegistro(o.campo)) {
+    for (const [clave, nombre] of Object.entries(o.campo)) {
+      const v = texto(nombre);
+      if (clave && v) campo[clave] = v;
+    }
+  }
+  return { mesa: texto(o.mesa), campo };
+}
+
+export function normalizarAmbitosDeSupervision(valor: unknown): AmbitoDeSupervision[] {
+  const out: AmbitoDeSupervision[] = [];
+  for (const crudo of lista(valor)) {
+    if (!esRegistro(crudo)) continue;
+    const clave = texto(crudo.clave);
+    if (!clave || out.some((a) => a.clave === clave)) continue;
+    const tipo = texto(crudo.tipo) as AmbitoDeSupervision["tipo"];
+    out.push({
+      clave,
+      rotulo: texto(crudo.rotulo) || clave,
+      tipo: TIPOS_DE_AMBITO.includes(tipo) ? tipo : "distrito",
+      unidades: entero(crudo.unidades),
+      supervisor: texto(crudo.supervisor),
+    });
+  }
+  return out;
+}
 
 export function normalizarAsignacionTerritorial(valor: unknown): AsignacionTerritorial {
   if (!esRegistro(valor)) throw new Error("El backend devolvió una asignación territorial inválida.");
@@ -453,6 +499,8 @@ export function normalizarAsignacionTerritorial(valor: unknown): AsignacionTerri
       codigo,
       origen: texto(crudo.origen) === "heredada" ? "heredada" : "explicita",
       parte: enteroONulo(crudo.parte),
+      ambito_supervision: texto(crudo.ambito_supervision),
+      supervisor_campo: texto(crudo.supervisor_campo),
     });
   }
   return {
@@ -467,6 +515,9 @@ export function normalizarAsignacionTerritorial(valor: unknown): AsignacionTerri
     huerfanas: entero(valor.huerfanas),
     codigos_fuera_del_equipo: lista(valor.codigos_fuera_del_equipo).map(texto).filter(Boolean),
     descartadas: entero(valor.descartadas),
+    supervisores: normalizarSupervisores(valor.supervisores),
+    ambitos_supervision: normalizarAmbitosDeSupervision(valor.ambitos_supervision),
+    supervisores_fuera_de_la_muestra: lista(valor.supervisores_fuera_de_la_muestra).map(texto).filter(Boolean),
   };
 }
 
@@ -509,7 +560,8 @@ export async function apiMaterialTerritorialEstadoDeclarado(campaignId: string):
 
 export async function apiMaterialTerritorialGuardarAsignacion(
   campaignId: string,
-  asignacion: { id_manzana: string; codigo: string }[],
+  /** En cuotas, cada fila puede llevar la parte de la cuota de esa persona. */
+  asignacion: { id_manzana: string; codigo: string; parte?: number }[],
   expectedRevision: number,
   /** C7: lo declarado en el Excel leído; sin él, el backend conserva lo que había. */
   estados?: EstadoDeclarado[],
@@ -520,6 +572,27 @@ export async function apiMaterialTerritorialGuardarAsignacion(
         method: "PUT",
         headers: headers({ "Content-Type": "application/json" }),
         body: JSON.stringify({ id: campaignId, asignacion, expected_revision: expectedRevision, ...(estados ? { estados } : {}) }),
+      }),
+    ),
+  );
+}
+
+/**
+ * Guarda sólo los supervisores (etapa 9): sin `asignacion` en el cuerpo, la asignación guardada no cambia. Reemplaza
+ * los guardados: `campo` lleva todas las claves con nombre, y la que no va queda sin supervisor. 422
+ * `E_COLLECTION_TERRITORIAL_SUPERVISORES_INVALIDOS` si una clave no es de la muestra o un nombre pasa de 80.
+ */
+export async function apiMaterialTerritorialGuardarSupervisores(
+  campaignId: string,
+  supervisores: SupervisoresTerritoriales,
+  expectedRevision: number,
+): Promise<AsignacionTerritorial> {
+  return normalizarAsignacionTerritorial(
+    await handle<unknown>(
+      await apiFetch("/api/recopiladores/campaigns/territorial/asignacion", {
+        method: "PUT",
+        headers: headers({ "Content-Type": "application/json" }),
+        body: JSON.stringify({ id: campaignId, supervisores, expected_revision: expectedRevision }),
       }),
     ),
   );
@@ -642,6 +715,14 @@ export type GrupoDeCodigo = "no_aplicada" | "efectiva" | "manzana";
 
 export type CodigoDeResultado = { codigo: string; rotulo: string; grupo: GrupoDeCodigo; editable: boolean };
 
+/** Fijo: núcleo (1, 4, 6, 7, 8), siempre en uso. Editable: 2, 3, 5 y 99, con "Se usa". Propio: del estudio, desde el 10. */
+export type TipoDeCodigo = "fijo" | "editable" | "propio";
+
+/** Una fila de la tabla de códigos de la pantalla: todos, también los que no se usan. */
+export type FilaDeCodigo = CodigoDeResultado & { tipo: TipoDeCodigo; se_usa: boolean };
+
+export type ResultadoPropio = { codigo: string; rotulo: string };
+
 export type FormatosTerritoriales = {
   codigos: CodigoDeResultado[];
   /** «planner» cuando Material aún no guardó su catálogo y muestra el que el estudio tenía en el Planner (respaldo, ADR 0123); al guardar pasa a «material». */
@@ -658,6 +739,14 @@ export type FormatosTerritoriales = {
   /** Columnas opcionales de la hoja de ruteo (ACNUR: Mz. y N.º de encuesta; Ser Adolescente: SUP.). */
   extras_ruteo: string[];
   extras_ruteo_disponibles: { id: string; rotulo: string }[];
+  /** Todos los códigos con Tipo y "Se usa" (la tabla de Códigos de resultado); `codigos` son sólo los que se usan. */
+  tabla: FilaDeCodigo[];
+  /** "Se usa" de los editables (2, 3, 5 y 99). */
+  en_uso: Record<string, boolean>;
+  propios: ResultadoPropio[];
+  propio_min: number;
+  propio_max: number;
+  rotulo_max: number;
   revision: number;
 };
 
@@ -668,7 +757,12 @@ export type CambioDeFormatos = Partial<{
   caras_ruteo: 1 | 2;
   extras_consolidado: string[];
   extras_ruteo: string[];
+  en_uso: Record<string, boolean>;
+  /** La lista entera de resultados propios: la que no va se quita. */
+  propios: ResultadoPropio[];
 }>;
+
+const TIPOS_DE_CODIGO: readonly TipoDeCodigo[] = ["fijo", "editable", "propio"];
 
 const GRUPOS: readonly GrupoDeCodigo[] = ["no_aplicada", "efectiva", "manzana"];
 
@@ -692,6 +786,28 @@ export function normalizarFormatosTerritoriales(valor: unknown): FormatosTerrito
     extras_disponibles: lista(o.extras_disponibles).flatMap((x) => (esRegistro(x) && texto(x.id) ? [{ id: texto(x.id), rotulo: texto(x.rotulo) || texto(x.id) }] : [])),
     extras_ruteo: lista(o.extras_ruteo).map(texto).filter(Boolean),
     extras_ruteo_disponibles: lista(o.extras_ruteo_disponibles).flatMap((x) => (esRegistro(x) && texto(x.id) ? [{ id: texto(x.id), rotulo: texto(x.rotulo) || texto(x.id) }] : [])),
+    tabla: lista(o.tabla).flatMap((c): FilaDeCodigo[] => {
+      if (!esRegistro(c)) return [];
+      const codigo = texto(c.codigo);
+      const grupo = texto(c.grupo) as GrupoDeCodigo;
+      const tipo = texto(c.tipo) as TipoDeCodigo;
+      if (!codigo) return [];
+      const tipoLeido = TIPOS_DE_CODIGO.includes(tipo) ? tipo : "editable";
+      return [{
+        codigo,
+        rotulo: texto(c.rotulo),
+        grupo: GRUPOS.includes(grupo) ? grupo : "no_aplicada",
+        editable: logico(c.editable),
+        tipo: tipoLeido,
+        // Un fijo siempre se usa, aunque el valor no llegue.
+        se_usa: tipoLeido === "fijo" || logico(c.se_usa),
+      }];
+    }),
+    en_uso: esRegistro(o.en_uso) ? Object.fromEntries(Object.entries(o.en_uso).map(([k, v]) => [k, logico(v)])) : {},
+    propios: lista(o.propios).flatMap((p) => (esRegistro(p) && texto(p.codigo) ? [{ codigo: texto(p.codigo), rotulo: texto(p.rotulo) }] : [])),
+    propio_min: enteroONulo(o.propio_min) ?? 10,
+    propio_max: enteroONulo(o.propio_max) ?? 98,
+    rotulo_max: enteroONulo(o.rotulo_max) ?? 60,
     revision: entero(o.revision),
   };
 }
@@ -731,7 +847,8 @@ export type HojaDePapel = { file_id: string; filename: string; umps: number | nu
 export async function apiMaterialTerritorialPapel(
   campaignId: string,
   pieza: PiezaDePapel,
-  opciones: { unidad?: string; alcance?: "titulares" | "todas" } = {},
+  /** `dim_columnas` (sólo conteo): la clave de la dimensión de la cuota que va en columnas; sin ella, la primera. */
+  opciones: { unidad?: string; alcance?: "titulares" | "todas"; dim_columnas?: string } = {},
 ): Promise<HojaDePapel> {
   const r = await handle<unknown>(
     await apiFetch("/api/recopiladores/campaigns/territorial/papel", {

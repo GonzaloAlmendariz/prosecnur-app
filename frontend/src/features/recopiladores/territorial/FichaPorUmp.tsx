@@ -12,7 +12,7 @@ import { useState } from "react";
 
 import { urlDelArchivo } from "../../../api/core";
 import { apiHojasRutaFichaUmp, apiHojasRutaRandomPdf, type HojasRutaRandomPreference, type HojasRutaState } from "../../../api/hojasRuta";
-import type { UnidadesTerritoriales } from "../../../api/materialTerritorial";
+import type { AsignacionTerritorial, UnidadesTerritoriales } from "../../../api/materialTerritorial";
 import { ContenedorEntregable } from "../../../components/entregables/ContenedorEntregable";
 import { useGeneracion } from "../../../components/entregables/useGeneracion";
 import { GlidingRadioGroup } from "../../../components/GlidingRadioGroup";
@@ -25,6 +25,7 @@ import { CifrasDeAlcance } from "./InspectorUmp";
 import { alcanceDeUmp } from "./modeloAlcanceUmp";
 import { MODULO_MATERIAL } from "../entregas/modeloEntrega";
 import { MaquetaFicha, parejaDeUnidad } from "./MaquetaFicha";
+import { personalDeFicha } from "./modeloSupervisores";
 import { rotuloZona } from "../../hojasRuta/mapa/territorio/resumenDistrito";
 import "./ficha.css";
 
@@ -35,7 +36,7 @@ function mensaje(e: unknown, porDefecto: string): string {
   return e instanceof Error ? e.message.replace(/ · E_[A-Z_]+$/, "") : porDefecto;
 }
 
-export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritoriales; hojas: HojasRutaState | null }) {
+export function FichaPorUmp({ unidades, hojas, asignacion = null }: { unidades: UnidadesTerritoriales; hojas: HojasRutaState | null; asignacion?: AsignacionTerritorial | null }) {
   const [elegida, setElegida] = useState(unidades.units[0]?.unit_id ?? "");
   const [png, setPng] = useState<string | null>(null);
   // La vista real (PNG) se ve en el escenario: no es un entregable.
@@ -88,7 +89,7 @@ export function FichaPorUmp({ unidades, hojas }: { unidades: UnidadesTerritorial
           {png ? (
             <img src={png} alt={`Ficha de ${unidad?.label ?? "la UMP"}`} />
           ) : unidad ? (
-            <MaquetaFicha unidad={unidad} pareja={parejaDeUnidad(unidades.units, unidad)} />
+            <MaquetaFicha unidad={unidad} pareja={parejaDeUnidad(unidades.units, unidad)} personal={personalDeFicha(asignacion, unidad)} />
           ) : null}
         </div>
         <figcaption>{unidad ? `${unidad.label}, ${png ? "ficha generada" : "estructura de la ficha"}` : ""}</figcaption>

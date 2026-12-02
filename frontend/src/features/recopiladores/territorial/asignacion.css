@@ -71,3 +71,7 @@
 .rec-asig-lectura-equipo b { color: var(--pulso-text); font-variant-numeric: tabular-nums; }
 .rec-asig-aviso ul { margin: 2px 0 0; padding-left: 16px; font-weight: 400; }
 .rec-asig-aviso p { margin: 0; }
+
+/* Supervisores del Plan de campo (etapa 9): el de mesa arriba y la tabla del de campo por distrito o zona. */
+.rec-terr-supervisores-cuerpo { display: flex; flex-direction: column; gap: var(--pulso-space-3); }
+.rec-terr-supervisor-mesa { flex: none; max-width: 420px; }

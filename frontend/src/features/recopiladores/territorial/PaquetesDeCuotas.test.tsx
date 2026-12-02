@@ -32,4 +32,14 @@ describe("PaquetesDeCuotas", () => {
     expect(html).toContain("La muestra cambió en Hojas de ruta");
     expect(html).toMatch(/disabled=""[^>]*>Generar todas/);
   });
+
+  it("lleva el LEEME de impresión y una miniatura de la hoja de conteo por zona", () => {
+    const html = renderToStaticMarkup(
+      <MemoryRouter><PaquetesDeCuotas campaignId="territorial.principal" unidades={unidades} hrefZonas="/z" hrefHoja="/material-campo?seccion=material&amp;pestana=conteo" /></MemoryRouter>,
+    );
+    expect(html).toContain("LEEME de impresión");
+    expect(html).toContain('aria-label="Hojas de conteo por zona"');
+    expect(html.match(/rec-terr-miniatura-tarjeta/g)?.length).toBe(unidades.unidades_cuota.length);
+    expect(html).toContain("Hoja de conteo por zona");
+  });
 });
