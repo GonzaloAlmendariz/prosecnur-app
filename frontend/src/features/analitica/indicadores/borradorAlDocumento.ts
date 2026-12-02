@@ -206,6 +206,7 @@ function base(doc: DocumentoDeIndicadores): ContenidoDeIndicadores {
     dimensiones: doc.dimensiones.map((d) => ({ ...d.crudo })),
     indicadores: doc.indicadores.map((i) => ({ ...i.crudo })),
     alias: { ...doc.alias },
+    analisis: doc.analisis.map((a) => ({ ...a })),
   };
 }
 
@@ -316,4 +317,9 @@ export function bloqueosParaBorrar(
     ...sintesis.map((d) => `es la síntesis de "${nombreDeDimension(d)}"`),
     ...(usos?.calculadas ?? []).filter((c) => !columnas.has(c)).map((c) => `lo usa la variable calculada "${c}"`),
   ];
+}
+
+/** El contenido de la base con otra lista de análisis; el resto viaja tal como se leyó. */
+export function contenidoConAnalisis(doc: DocumentoDeIndicadores, analisis: readonly Record<string, unknown>[]): ContenidoDeIndicadores {
+  return { ...base(doc), analisis: analisis.map((a) => ({ ...a })) };
 }

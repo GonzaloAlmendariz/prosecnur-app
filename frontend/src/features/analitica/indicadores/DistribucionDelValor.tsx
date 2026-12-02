@@ -15,12 +15,16 @@ function numero(v: number): string {
   return formatoNumero(v, Number.isInteger(v) ? 0 : Math.abs(v) < 10 ? 2 : 1);
 }
 
-export function DistribucionDelValor({ titulo, leida, cortes = [] }: {
+/** Un valor marcado sobre las barras con su nombre (en Distribución: P25, mediana y P75). */
+export type ReferenciaEnHistograma = { valor: number; nombre: string };
+
+export function DistribucionDelValor({ titulo, leida, cortes = [], referencias = [] }: {
   titulo: string;
   /** `null` mientras no hay vista previa que leer. */
   leida: DistribucionLeida | null;
   /** Dónde terminan los tramos de una clasificación, para marcarlos sobre las barras. */
   cortes?: readonly number[];
+  referencias?: readonly ReferenciaEnHistograma[];
 }) {
   const id = useId();
   const d: DistribucionDeIndicador | null = leida?.fase === "lista" ? leida.distribucion : null;
@@ -38,7 +42,10 @@ export function DistribucionDelValor({ titulo, leida, cortes = [] }: {
     const lo = d.barras[0].desde;
     const hi = d.barras[d.barras.length - 1].hasta;
     const span = hi - lo || 1;
-    const marcas = cortes.filter((c) => c > lo && c < hi);
+    const marcas: ReferenciaEnHistograma[] = [
+      ...cortes.map((c) => ({ valor: c, nombre: "" })),
+      ...referencias,
+    ].filter((m) => m.valor > lo && m.valor < hi);
     cuerpo = (
       <>
         <div
@@ -53,9 +60,14 @@ export function DistribucionDelValor({ titulo, leida, cortes = [] }: {
               style={{ "--ind-alto": `${Math.max(2, (b.porcentaje / mayor) * 100)}%` } as CSSProperties}
             />
           ))}
-          {marcas.map((c) => (
-            <span key={c} className="ind-histograma-corte" style={{ "--ind-izquierda": `${((c - lo) / span) * 100}%` } as CSSProperties}>
-              <b>{numero(c)}</b>
+          {marcas.map((m, k) => (
+            <span
+              key={`${m.nombre}-${m.valor}`}
+              className="ind-histograma-corte"
+              data-escalon={m.nombre ? k % 3 : undefined}
+              style={{ "--ind-izquierda": `${((m.valor - lo) / span) * 100}%` } as CSSProperties}
+            >
+              <b>{m.nombre ? `${m.nombre} ${numero(m.valor)}` : numero(m.valor)}</b>
             </span>
           ))}
         </div>

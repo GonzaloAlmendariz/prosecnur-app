@@ -17,6 +17,9 @@ import {
   pedidosDe,
   resumenDeBrechas,
   resumenDeCuadrantes,
+  resumenDeDistribucion,
+  normalizarAnalisis,
+  analisisDelDocumento,
   valorPublicado,
   type AnalisisBrechas,
   type AnalisisCuadrantes,
@@ -161,5 +164,42 @@ describe("valorPublicado", () => {
     expect(valorPublicado({ estado: "insuf", valor: 61.2, n: 12 } as never)).toBeNull();
     expect(valorPublicado({ estado: "sin", valor: 0, n: null } as never)).toBeNull();
     expect(valorPublicado({ estado: "ok", valor: 61.2, n: 40 } as never)).toBe(61.2);
+  });
+});
+
+describe("cuartiles en Distribución", () => {
+  it("toma P25, P75, mínimo y máximo de la celda publicada; con base insuficiente no muestra ninguno aunque vengan", () => {
+    const a: AnalisisDistribucion = { ...(analisisNuevo("distribucion", [], "sexo") as AnalisisDistribucion), indicador: "tec" };
+    const { filas } = distribucionPorGrupo(a, porId, grupos, motor({
+      "tec:promedio|sexo": resumen(
+        { valor: 68, desviacion: 12, p25: 55, p75: 80, minimo: 10, maximo: 100 },
+        { 1: { valor: 70, p25: 60, p75: 82, minimo: 20, maximo: 100 }, 2: { estado: "insuf", n: 9, valor: null, p25: 40, p75: 70, minimo: 0, maximo: 90 } },
+      ),
+      "tec:mediana|sexo": resumen({ valor: 69 }, { 1: { valor: 71 }, 2: { estado: "insuf", n: 9, valor: null } }),
+    }));
+    expect(filas.map((f) => [f.nombre, f.p25, f.p75, f.minimo, f.maximo])).toEqual([
+      ["Total", 55, 80, 10, 100],
+      ["Mujer", 60, 82, 20, 100],
+      ["Hombre", null, null, null, null],
+    ]);
+    expect(resumenDeDistribucion(porId.get("tec")!, filas)[0]).toBe("La mitad central de los casos está entre 55.0 y 80.0.");
+  });
+});
+
+describe("análisis guardados en el documento", () => {
+  it("vuelven con su configuración; un campo con otra forma toma el valor de un análisis nuevo", () => {
+    const a = normalizarAnalisis({
+      id: "analisis_3", nombre: " Brechas por sexo ", tipo: "brechas", contra: "meta", corte: "sexo",
+      grupoA: "1", grupoB: null, indicadores: ["tec", 7, "fin"], umbral: "5", extra: true,
+    });
+    expect(a).toEqual({ id: "analisis_3", nombre: "Brechas por sexo", tipo: "brechas", contra: "meta", corte: "sexo", grupoA: "1", grupoB: null, indicadores: ["tec", "fin"], umbral: "5" });
+    expect(normalizarAnalisis({ id: "x", nombre: "X", tipo: "brechas", contra: "otro" })).toMatchObject({ contra: "grupos" });
+  });
+
+  it("sin id, sin nombre o de un tipo que la pantalla no calcula no se muestra", () => {
+    expect(normalizarAnalisis({ nombre: "X", tipo: "brechas" })).toBeNull();
+    expect(normalizarAnalisis({ id: "x", nombre: " ", tipo: "brechas" })).toBeNull();
+    expect(analisisDelDocumento([{ id: "r", nombre: "Relación", tipo: "relaciones" }, { id: "d", nombre: "Dist", tipo: "distribucion", indicador: "tec" }]))
+      .toEqual([{ id: "d", nombre: "Dist", tipo: "distribucion", indicador: "tec", corte: null }]);
   });
 });

@@ -3,10 +3,10 @@
 // elegido y a la derecha su configuración. El elegido vive en la dirección
 // (`?panel=analisis-indicadores&foco=<id>`).
 //
-// Los análisis se guardan en la sesión del navegador: el motor todavía no tiene
-// una clave del proyecto para ellos (pendiente anotado en el checklist).
+// Los análisis se guardan en el documento de indicadores, y con él en el
+// `.pulso`, poco después de cada cambio (`guardarAnalisis`).
 
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 
 import type { Indicador } from "../../../../api/indicadores";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
@@ -20,6 +20,7 @@ import type { EtiquetasDeBase } from "../modeloDeIndicadores";
 import { useIndicadoresStore } from "../store";
 import type { CorteDisponible } from "../useEtiquetasDeLaBase";
 import { ConfigDeAnalisis } from "./ConfigDeAnalisis";
+import { guardarAnalisis } from "./guardarAnalisis";
 import { GaleriaDeAnalisis } from "./GaleriaDeAnalisis";
 import { analisisDuplicado, analisisNuevo, gruposDeCorte, pedidosDe, tipoDisponible, type Analisis, type TipoCreable } from "./modeloDeAnalisis";
 import { ResultadoDeAnalisis } from "./ResultadoDeAnalisis";
@@ -27,6 +28,9 @@ import { useCifrasDeAnalisis } from "./useCifrasDeAnalisis";
 import "./analisis.css";
 
 const SIN_ANALISIS: Analisis[] = [];
+const SIN_GUARDADOS: Record<string, unknown>[] = [];
+/** Espera tras el último cambio antes de guardar: un nombre que se escribe no se guarda letra por letra. */
+const ESPERA_GUARDADO_MS = 700;
 
 export function VistaAnalisis({ base, cabecera, inds, etiquetas, cortes, corteInicial, elegido, onElegir }: {
   base: string;
@@ -40,6 +44,9 @@ export function VistaAnalisis({ base, cabecera, inds, etiquetas, cortes, corteIn
   onElegir: (id: string | null) => void;
 }) {
   const lista = useIndicadoresStore((s) => s.analisis[base] ?? SIN_ANALISIS);
+  // Los ids de todo lo guardado: un análisis nuevo no repite el de uno que la pantalla no muestra.
+  const guardados = useIndicadoresStore((s) => (s.lectura.fase === "lista" ? s.lectura.doc.analisis : SIN_GUARDADOS));
+  const ocupados = useMemo(() => guardados.map((a) => String(a.id)), [guardados]);
   const agregar = useIndicadoresStore((s) => s.agregarAnalisis);
   const cambiarAnalisis = useIndicadoresStore((s) => s.cambiarAnalisis);
   const quitar = useIndicadoresStore((s) => s.quitarAnalisis);
@@ -52,8 +59,17 @@ export function VistaAnalisis({ base, cabecera, inds, etiquetas, cortes, corteIn
   const pedidos = useMemo(() => (actual ? pedidosDe(actual, porId) : []), [actual, porId]);
   const { buscar, cargando, errores } = useCifrasDeAnalisis(base, pedidos);
 
+  useEffect(() => {
+    const t = window.setTimeout(() => { void guardarAnalisis(base, lista); }, ESPERA_GUARDADO_MS);
+    return () => window.clearTimeout(t);
+  }, [base, lista]);
+  // Al salir de la vista (o cambiar de base) se guarda lo pendiente; si ya está guardado no se escribe.
+  const ultimo = useRef({ base, lista });
+  ultimo.current = { base, lista };
+  useEffect(() => () => { void guardarAnalisis(ultimo.current.base, ultimo.current.lista); }, [base]);
+
   const crear = (tipo: TipoCreable) => {
-    const a = analisisNuevo(tipo, lista, corteInicial);
+    const a = analisisNuevo(tipo, lista, corteInicial, ocupados);
     agregar(base, a);
     setGaleria(false);
     onElegir(a.id);
@@ -125,7 +141,7 @@ export function VistaAnalisis({ base, cabecera, inds, etiquetas, cortes, corteIn
               grupos={grupos}
               cambiar={cambiar}
               onDuplicar={() => {
-                const copia = analisisDuplicado(actual, lista);
+                const copia = analisisDuplicado(actual, lista, ocupados);
                 agregar(base, copia);
                 onElegir(copia.id);
               }}

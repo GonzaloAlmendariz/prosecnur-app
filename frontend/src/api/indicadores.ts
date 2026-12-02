@@ -136,6 +136,8 @@ export type DocumentoDeIndicadores = {
   indicadores: Indicador[];
   /** Columnas anteriores que se leen como alias de un indicador (`idx_*`, `sub_*`); vuelven tal cual. */
   alias: Record<string, unknown>;
+  /** Los análisis guardados de la base (Cuadrantes, Brechas…), con su configuración tal como se guardó. */
+  analisis: Record<string, unknown>[];
   migracion: MigracionDeIndicadores | null;
 };
 
@@ -173,6 +175,12 @@ export type CeldaDeIndicador = {
   /** En una clasificación, el porcentaje de cada nivel. */
   distribucion: ValorDeNivel[] | null;
   desviacion: number | null;
+  /** Cuartiles ponderados, mínimo y máximo del valor por caso; solo en una celda publicada de valor numérico. */
+  p25: number | null;
+  p50: number | null;
+  p75: number | null;
+  minimo: number | null;
+  maximo: number | null;
   lectura: LecturaDeCifra | null;
   excluidos: ExcluidosDeCelda;
   letras: string;
@@ -409,6 +417,7 @@ export function normalizarDocumentoDeIndicadores(raw: unknown): DocumentoDeIndic
     dimensiones: lista(doc.dimensiones).map(normalizarDimension).filter((d): d is DimensionDeIndicadores => d !== null),
     indicadores: lista(doc.indicadores).map(normalizarIndicador).filter((i): i is Indicador => i !== null),
     alias: registro(escalar(doc.alias)),
+    analisis: lista(doc.analisis).map(registro).filter((a) => texto(a.id) !== "" && texto(a.tipo) !== ""),
     migracion: normalizarMigracion(r.migracion),
   };
 }
@@ -467,6 +476,11 @@ function normalizarCelda(value: unknown): CeldaDeIndicador {
     valor: distribucion ? null : numeroONulo(crudoValor),
     distribucion,
     desviacion: numeroONulo(r.desviacion),
+    p25: numeroONulo(r.p25),
+    p50: numeroONulo(r.p50),
+    p75: numeroONulo(r.p75),
+    minimo: numeroONulo(r.minimo),
+    maximo: numeroONulo(r.maximo),
     lectura: normalizarLecturaDeCifra(r.lectura),
     excluidos: {
       sinDato: numeroO(ex.sin_dato, 0),
@@ -588,11 +602,15 @@ export async function apiIndicadoresUsos(base: string, id: string, opciones: { s
   return normalizarUsosDeIndicador(await handle<unknown>(res));
 }
 
-/** El contenido de una base tal como lo pide el PUT: dimensiones, indicadores y alias. */
+/**
+ * El contenido de una base tal como lo pide el PUT: dimensiones, indicadores,
+ * alias y análisis. El PUT reemplaza la base entera: lo que no viaja se borra.
+ */
 export type ContenidoDeIndicadores = {
   dimensiones: Record<string, unknown>[];
   indicadores: Record<string, unknown>[];
   alias: Record<string, unknown>;
+  analisis: Record<string, unknown>[];
 };
 
 export type PedidoDeGuardado = { base: string; contenido: ContenidoDeIndicadores; revision: number };

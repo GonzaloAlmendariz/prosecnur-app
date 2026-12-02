@@ -11,6 +11,7 @@ import { Alert } from "../../../../components/Alert";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { Skeleton } from "../../../../components/Skeleton";
 import { DistribucionDelValor } from "../DistribucionDelValor";
+import { CajasDeDistribucion } from "./CajasDeDistribucion";
 import { escalaDeBarras, formatoNumero, lista, referenciaConUnidad } from "../modeloDeIndicadores";
 import { GraficoDeCuadrantes } from "./GraficoDeCuadrantes";
 import {
@@ -235,10 +236,22 @@ export function ResultadoDeAnalisis({ analisis, porId, grupos, buscar, cargando,
       const { filas, resumen } = distribucionPorGrupo(a, porId, grupos, buscar);
       const d = ind.decimales ?? 1;
       const num = (v: number | null) => (v === null ? "-" : formatoNumero(v, d));
+      const total = filas[0];
+      const referencias = total && total.estado === "ok"
+        ? [
+            total.p25 !== null ? { valor: total.p25, nombre: "P25" } : null,
+            total.mediana !== null ? { valor: total.mediana, nombre: "Mediana" } : null,
+            total.p75 !== null ? { valor: total.p75, nombre: "P75" } : null,
+          ].filter((r): r is { valor: number; nombre: string } => r !== null)
+        : [];
       return (
         <>
           {aviso}
-          <DistribucionDelValor titulo={`Distribución de ${ind.nombre}`} leida={{ fase: "lista", distribucion: resumen?.distribucion ?? null }} />
+          <DistribucionDelValor titulo={`Distribución de ${ind.nombre}`} leida={{ fase: "lista", distribucion: resumen?.distribucion ?? null }} referencias={referencias} />
+          <CajasDeDistribucion filas={filas} decimales={d} />
+          <p className="ind-nota">{ind.nombre}{ind.unidad ? `, en ${ind.unidad}` : ""}. {resumen?.ponderado ? "Con el peso del estudio." : "Sin peso: el estudio no tiene ponderación."}</p>
+          <Resumen frases={resumenDeDistribucion(ind, filas)} />
+          <h3 className="ind-ficha-rotulo">Datos del análisis</h3>
           <div className="ind-tabla-analisis" role="table" aria-label="Datos de la distribución">
             <div className="ind-dist-fila ind-dist-fila--cabecera" role="row">
               <span role="columnheader">Grupo</span>
@@ -246,6 +259,10 @@ export function ResultadoDeAnalisis({ analisis, porId, grupos, buscar, cargando,
               <span role="columnheader">Media</span>
               <span role="columnheader">Mediana</span>
               <span role="columnheader">Desviación</span>
+              <span role="columnheader">P25</span>
+              <span role="columnheader">P75</span>
+              <span role="columnheader">Mínimo</span>
+              <span role="columnheader">Máximo</span>
             </div>
             <div role="rowgroup" data-qa-geometry-group="analitica/analisis-distribucion" data-qa-geometry-contract="equal">
               {filas.map((f) => (
@@ -257,6 +274,10 @@ export function ResultadoDeAnalisis({ analisis, porId, grupos, buscar, cargando,
                       <span role="cell">{num(f.media)}</span>
                       <span role="cell">{num(f.mediana)}</span>
                       <span role="cell">{num(f.desviacion)}</span>
+                      <span role="cell">{num(f.p25)}</span>
+                      <span role="cell">{num(f.p75)}</span>
+                      <span role="cell">{num(f.minimo)}</span>
+                      <span role="cell">{num(f.maximo)}</span>
                     </>
                   ) : (
                     <span role="cell" className="ind-dist-sin">{f.estado === "insuf" ? "Base insuficiente" : "-"}</span>
@@ -265,8 +286,6 @@ export function ResultadoDeAnalisis({ analisis, porId, grupos, buscar, cargando,
               ))}
             </div>
           </div>
-          <p className="ind-nota">{ind.nombre}{ind.unidad ? `, en ${ind.unidad}` : ""}. {resumen?.ponderado ? "Con el peso del estudio." : "Sin peso: el estudio no tiene ponderación."}</p>
-          <Resumen frases={resumenDeDistribucion(ind, filas)} />
         </>
       );
     }

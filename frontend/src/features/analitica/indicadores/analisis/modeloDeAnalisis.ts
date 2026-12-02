@@ -104,9 +104,13 @@ function idLibre(usados: readonly string[]): string {
   return `analisis_${n}`;
 }
 
-/** Un análisis nuevo del tipo, vacío: el analista elige los indicadores, los grupos y los cortes. */
-export function analisisNuevo(tipo: TipoCreable, existentes: readonly Analisis[], corteInicial: string | null): Analisis {
-  const id = idLibre(existentes.map((a) => a.id));
+/**
+ * Un análisis nuevo del tipo, vacío: el analista elige los indicadores, los
+ * grupos y los cortes. `ocupados` son los ids guardados que la pantalla no
+ * muestra: el nuevo no puede repetirlos.
+ */
+export function analisisNuevo(tipo: TipoCreable, existentes: readonly Analisis[], corteInicial: string | null, ocupados: readonly string[] = []): Analisis {
+  const id = idLibre([...existentes.map((a) => a.id), ...ocupados]);
   const usados = new Set(existentes.map((a) => a.nombre.toLocaleLowerCase("es-PE")));
   let nombre = NOMBRE_NUEVO[tipo];
   for (let k = 2; usados.has(nombre.toLocaleLowerCase("es-PE")); k += 1) nombre = `${NOMBRE_NUEVO[tipo]} ${k}`;
@@ -126,9 +130,59 @@ export function analisisNuevo(tipo: TipoCreable, existentes: readonly Analisis[]
   }
 }
 
+const TIPOS_CREABLES: readonly TipoCreable[] = ["cuadrantes", "brechas", "diferencias", "distribucion"];
+
+function corteDeEje(v: unknown, defecto: CorteDeEje): CorteDeEje {
+  if (!v || typeof v !== "object") return defecto;
+  const r = v as Record<string, unknown>;
+  return { modo: r.modo === "fijo" ? "fijo" : "mediana", valor: typeof r.valor === "string" ? r.valor : "" };
+}
+
+/**
+ * Un análisis guardado en el documento, de vuelta como análisis. Cada campo se
+ * toma si tiene la forma esperada; si no, queda el valor de un análisis nuevo
+ * del mismo tipo. Un tipo que la pantalla no calcula todavía se descarta aquí.
+ */
+export function normalizarAnalisis(raw: Readonly<Record<string, unknown>>): Analisis | null {
+  const tipo = TIPOS_CREABLES.find((t) => t === raw.tipo);
+  const id = typeof raw.id === "string" ? raw.id.trim() : "";
+  const nombre = typeof raw.nombre === "string" ? raw.nombre.trim() : "";
+  if (!tipo || !id || !nombre) return null;
+  const plantilla: Record<string, unknown> = { ...analisisNuevo(tipo, [], null), id, nombre };
+  for (const [clave, defecto] of Object.entries(plantilla)) {
+    if (clave === "id" || clave === "nombre" || clave === "tipo" || !(clave in raw)) continue;
+    const v = raw[clave];
+    if (clave === "corteX" || clave === "corteY") plantilla[clave] = corteDeEje(v, defecto as CorteDeEje);
+    else if (clave === "nombres") {
+      const n = Array.isArray(v) ? v : [];
+      plantilla[clave] = [0, 1, 2, 3].map((k) => (typeof n[k] === "string" ? n[k] : ""));
+    } else if (Array.isArray(defecto)) plantilla[clave] = Array.isArray(v) ? v.filter((x): x is string => typeof x === "string") : defecto;
+    else if (defecto === null) plantilla[clave] = typeof v === "string" && v !== "" ? v : null;
+    else if (typeof defecto === "string") {
+      const ok = typeof v === "string";
+      // Los campos de opciones cerradas solo aceptan sus valores.
+      const opciones: Readonly<Record<string, readonly string[]>> = {
+        puntos: ["indicadores", "grupos"],
+        ejeX: MEDIDAS_DE_CUADRANTE.map((m) => m.valor),
+        ejeY: MEDIDAS_DE_CUADRANTE.map((m) => m.valor),
+        contra: ["grupos", "meta", "linea_base"],
+        mostrar: ["valor", "diferencia"],
+      };
+      const permitidos = opciones[clave];
+      plantilla[clave] = ok && (!permitidos || permitidos.includes(v)) ? v : defecto;
+    }
+  }
+  return plantilla as Analisis;
+}
+
+/** Los análisis del documento, en su orden; los que no se pueden leer no se muestran. */
+export function analisisDelDocumento(crudos: readonly Readonly<Record<string, unknown>>[]): Analisis[] {
+  return crudos.map(normalizarAnalisis).filter((a): a is Analisis => a !== null);
+}
+
 /** Duplicar: la misma configuración con otro id y ", copia" en el nombre. */
-export function analisisDuplicado(a: Analisis, existentes: readonly Analisis[]): Analisis {
-  return { ...a, id: idLibre(existentes.map((x) => x.id)), nombre: `${a.nombre}, copia` } as Analisis;
+export function analisisDuplicado(a: Analisis, existentes: readonly Analisis[], ocupados: readonly string[] = []): Analisis {
+  return { ...a, id: idLibre([...existentes.map((x) => x.id), ...ocupados]), nombre: `${a.nombre}, copia` } as Analisis;
 }
 
 // ---------------------------------------------------------------------------
@@ -411,8 +465,18 @@ export type FilaDeDistribucion = {
   media: number | null;
   mediana: number | null;
   desviacion: number | null;
+  /** Cuartiles ponderados, mínimo y máximo del valor por caso; solo en una celda publicada. */
+  p25: number | null;
+  p75: number | null;
+  minimo: number | null;
+  maximo: number | null;
   estado: CeldaDeIndicador["estado"];
 };
+
+/** Un dato de la celda solo si la celda se publica: con base insuficiente no se muestra ninguno. */
+function datoPublicado(c: CeldaDeIndicador | null, v: number | null | undefined): number | null {
+  return valorPublicado(c) === null || v === null || v === undefined || !Number.isFinite(v) ? null : v;
+}
 
 export function distribucionPorGrupo(
   a: AnalisisDistribucion,
@@ -425,7 +489,9 @@ export function distribucionPorGrupo(
   const rp = cifra({ indicador: conResumen(ind, "promedio"), cruce: a.corte, distribucion: true });
   const rm = cifra({ indicador: conResumen(ind, "mediana"), cruce: a.corte, distribucion: false });
   const fila = (clave: string, nombre: string, p: CeldaDeIndicador | null, m: CeldaDeIndicador | null): FilaDeDistribucion => ({
-    clave, nombre, n: p?.n ?? null, media: valorPublicado(p), mediana: valorPublicado(m), desviacion: valorPublicado(p) === null ? null : p?.desviacion ?? null, estado: p?.estado ?? "sin",
+    clave, nombre, n: p?.n ?? null, media: valorPublicado(p), mediana: valorPublicado(m),
+    desviacion: datoPublicado(p, p?.desviacion), p25: datoPublicado(p, p?.p25), p75: datoPublicado(p, p?.p75),
+    minimo: datoPublicado(p, p?.minimo), maximo: datoPublicado(p, p?.maximo), estado: p?.estado ?? "sin",
   });
   const filas = [fila("__total__", "Total", rp?.total ?? null, rm?.total ?? null)];
   if (a.corte) for (const g of grupos) filas.push(fila(g.codigo, g.etiqueta, celdaDeGrupo(rp, g.codigo), celdaDeGrupo(rm, g.codigo)));
@@ -476,10 +542,16 @@ export function resumenDeDistribucion(ind: Indicador, filas: readonly FilaDeDist
   const t = filas[0];
   if (!t || t.estado !== "ok" || t.media === null || t.n === null) return [];
   const d = decimales(ind);
+  const frases: string[] = [];
+  if (t.p25 !== null && t.p75 !== null) {
+    const u = ind.unidad && ind.unidad !== "%" ? ` ${ind.unidad}` : "";
+    frases.push(`La mitad central de los casos está entre ${formatoNumero(t.p25, d)} y ${formatoNumero(t.p75, d)}${u}.`);
+  }
   const partes = [`Media ${formatoNumero(t.media, d)}`];
   if (t.mediana !== null) partes.push(`mediana ${formatoNumero(t.mediana, d)}`);
   if (t.desviacion !== null) partes.push(`desviación ${formatoNumero(t.desviacion, d)}`);
-  return [`${lista(partes)}, con ${formatoNumero(t.n, 0)} casos.`];
+  frases.push(`${lista(partes)}, con ${formatoNumero(t.n, 0)} casos.`);
+  return frases;
 }
 
 /** Los grupos de una variable de corte, con la etiqueta de cada opción, en el orden del instrumento. */

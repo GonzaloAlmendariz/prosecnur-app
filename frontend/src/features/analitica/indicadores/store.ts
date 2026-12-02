@@ -1,7 +1,7 @@
 import { create } from "zustand";
 
 import type { DocumentoDeIndicadores, ResumenDeIndicador, UsosDeIndicador } from "../../../api/indicadores";
-import type { Analisis } from "./analisis/modeloDeAnalisis";
+import { analisisDelDocumento, type Analisis } from "./analisis/modeloDeAnalisis";
 import type { Borrador } from "./borrador";
 import type { FiltroDeCatalogo } from "./modeloDeIndicadores";
 
@@ -59,8 +59,9 @@ type IndicadoresState = {
   /** `null` mientras se piden o si fallaron: un uso no leído no cuenta como cero. */
   usos: Record<string, UsosDeIndicador | null>;
   /**
-   * Los análisis de cada base (F2.3). Viven en la sesión del navegador: el
-   * motor todavía no tiene dónde guardarlos con el proyecto.
+   * Los análisis de cada base, como se editan. Se guardan en el documento de
+   * indicadores (y con él en el `.pulso`) poco después de cada cambio; cada
+   * lectura del documento los repone desde lo guardado.
    */
   analisis: Record<string, Analisis[]>;
   /** Cifras de los análisis por pedido (`claveDePedido`); se descartan con cada lectura del documento. */
@@ -93,6 +94,8 @@ type IndicadoresState = {
   cambiarAnalisis: (base: string, id: string, cambio: (a: Analisis) => Analisis) => void;
   quitarAnalisis: (base: string, id: string) => void;
   cifraDeAnalisisLeida: (base: string, clave: string, cifra: CifraLeida) => void;
+  /** Se guardaron los análisis: el documento sube de revisión sin descartar las cifras de los análisis. */
+  analisisGuardados: (base: string, doc: DocumentoDeIndicadores) => void;
   setAsistente: (abierto: boolean) => void;
   setBusqueda: (busqueda: string) => void;
   setFiltro: (filtro: FiltroDeCatalogo) => void;
@@ -128,7 +131,10 @@ export const useIndicadoresStore = create<IndicadoresState>((set) => ({
   // Una lectura nueva descarta las cifras y los usos de la anterior: pueden ser de otra base o de otra revisión.
   empezarLectura: (base) => set({ base, lectura: { fase: "cargando" }, cifras: {}, usos: {}, cifrasDeAnalisis: {} }),
   // Una escritura cambia definiciones: las cifras de los análisis se vuelven a pedir.
-  leido: (base, doc) => set((s) => (s.base === base ? { lectura: { fase: "lista", doc }, cifrasDeAnalisis: {} } : s)),
+  leido: (base, doc) => set((s) => (s.base === base
+    ? { lectura: { fase: "lista", doc }, cifrasDeAnalisis: {}, analisis: { ...s.analisis, [base]: analisisDelDocumento(doc.analisis) } }
+    : s)),
+  analisisGuardados: (base, doc) => set((s) => (s.base === base ? { lectura: { fase: "lista", doc } } : s)),
   fallo: (base, mensaje) => set((s) => (s.base === base ? { lectura: { fase: "error", mensaje } } : s)),
   cifraLeida: (base, id, cifra) => set((s) => (s.base === base ? { cifras: { ...s.cifras, [id]: cifra } } : s)),
   usosLeidos: (base, id, usos) => set((s) => (s.base === base ? { usos: { ...s.usos, [id]: usos } } : s)),
