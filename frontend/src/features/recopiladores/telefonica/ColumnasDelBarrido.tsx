@@ -71,12 +71,13 @@ export function ColumnasDelBarrido({ config, guardar }: Props) {
     if (desde >= 0 && hasta >= 0) mover(desde, hasta);
   };
 
+  const totalDeColumnas = columnas.length;
   const tabla: PulsoTableColumna<Fila>[] = [
     {
       id: "orden",
       encabezado: "Orden",
       ancho: 104,
-      celda: (f) => <OrdenDeColumna fila={f} total={columnas.length} onMover={moverConTeclado} />,
+      celda: (f) => <OrdenDeColumna fila={f} total={totalDeColumnas} onMover={moverConTeclado} />,
     },
     {
       id: "columna",

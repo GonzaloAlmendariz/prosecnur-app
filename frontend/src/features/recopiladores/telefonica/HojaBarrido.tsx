@@ -68,7 +68,7 @@ export function HojaBarrido({ config, guardar }: Props) {
         <div
           className="rec-tel-libro-hoja-vista"
           role="img"
-          aria-label={`Vista previa de la hoja Barrido: ${visibles.length} columnas, de ${COD_PULSO} a ${ultima}`}
+          aria-label={`Vista previa de la hoja Barrido: ${visibles.length.toLocaleString("es-PE")} columnas, de ${COD_PULSO} a ${ultima}`}
           style={{ "--rec-tel-libro-cols": visibles.length } as CSSProperties}
           data-qa-geometry-exento="dibujo de la hoja Barrido"
           tabIndex={0}
