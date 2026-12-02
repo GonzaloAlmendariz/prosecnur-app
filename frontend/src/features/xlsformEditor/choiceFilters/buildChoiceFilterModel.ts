@@ -357,6 +357,14 @@ export function buildChoiceFilterModel(input: BuildChoiceFilterInput): ChoiceFil
 
   const cards: ChoiceFilterCard[] = [];
   let alcance: LogicScope | null = null;
+  // Un ranking escrito fila por fila filtra igual cada fila de su grilla: se lista una vez, en su pregunta.
+  const rankingDe = new Map<number, BuilderNode>();
+  for (const node of structure.outline) {
+    const r = node.rankingExpandido;
+    if (!r) continue;
+    for (const i of r.filasTecnicas) rankingDe.set(i, node);
+  }
+  const rankingsListados = new Set<number>();
 
   for (const node of structure.outline) {
     const expression = node.choiceFilter?.trim();
@@ -468,11 +476,20 @@ export function buildChoiceFilterModel(input: BuildChoiceFilterInput): ChoiceFil
         : "sin respuestas previas";
     }
 
+    const ranking = rankingDe.get(node.rowIndex);
+    if (ranking) {
+      if (rankingsListados.has(ranking.rowIndex)) continue;
+      rankingsListados.add(ranking.rowIndex);
+      const filas = ranking.rankingExpandido!.filasLugar.length;
+      meta = `ranking, ${plural(filas, "fila", "filas")} de la grilla`;
+    }
+    const pregunta = ranking ?? node;
     cards.push({
+      // La fila del filtro (la primera de la grilla): el detalle lee su regla. Se nombra por la pregunta del ranking.
       rowIndex: node.rowIndex,
-      sectionLabel,
-      questionLabel: humanizeLabel(node.label) || node.name,
-      questionCode: node.name,
+      sectionLabel: ranking ? humanizeLabel(structure.sections.get(ranking.sectionId)?.label) : sectionLabel,
+      questionLabel: humanizeLabel(pregunta.label) || pregunta.name,
+      questionCode: pregunta.name,
       listName,
       explanation,
       antecedents: clase === "rota" ? [] : antecedents,

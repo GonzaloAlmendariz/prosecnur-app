@@ -48,3 +48,6 @@
 .xfot-tabla.is-imp .xfot-tabla__celda { align-self: stretch; border-left: 1px solid var(--pulso-text); }
 .xfot-tabla.is-imp .xfot-tabla__celda > span { display: none; }
 .xfot-tabla.is-imp .xfot-tabla__fila.is-cab > .xfot-tabla__lugar { align-self: stretch; display: grid; place-items: center; border-left: 1px solid var(--pulso-text); }
+
+/* Ranking escrito fila por fila (2026-12-02): cuántos lugares y opciones tiene. */
+.xfot-resumen { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }

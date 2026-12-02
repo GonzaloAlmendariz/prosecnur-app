@@ -975,7 +975,7 @@ export default function XlsformEditorPage() {
   }, [lecturaPares, lecturaVinetas, lecturasVersiones, lecturasLista, lecturasRespaldo, lecturasOrden]);
   // Cada experimento lleva su cabecera en Estructura (C7 pares, C11 viñetas).
   const experimentosEstructura = useMemo(() => {
-    const out: { filas: Set<number>; titulo: string; resumen: string }[] = [];
+    const out: { filas: Set<number>; titulo: string; resumen: string; ranking?: boolean }[] = [];
     if (lecturaPares) {
       const filas = new Set(lecturaPares.pares.map((p) => p.grupo));
       if (lecturaPares.intro != null) filas.add(lecturaPares.intro);
@@ -999,8 +999,15 @@ export default function XlsformEditorPage() {
       const a = l.diseno.actores.length;
       out.push({ filas: new Set(l.primerNivel), titulo: "Experimento de respaldo", resumen: `${p} ${p === 1 ? "política" : "políticas"}, ${a} ${a === 1 ? "actor" : "actores"}` });
     }
+    // Un ranking escrito fila por fila: sus filas técnicas van plegadas bajo su pregunta (ordenTabla/rankingExpandido).
+    for (const nodo of structure?.outline ?? []) {
+      const r = nodo.rankingExpandido;
+      if (!r) continue;
+      const filas = new Set(r.filasTecnicas.filter((i) => structure?.byRow.get(i)?.sectionId === nodo.sectionId));
+      out.push({ filas, titulo: "Filas del ranking", resumen: `${r.filasTecnicas.length} filas`, ranking: true });
+    }
     return out;
-  }, [lecturaPares, lecturaVinetas, lecturasVersiones, lecturasLista, lecturasRespaldo]);
+  }, [lecturaPares, lecturaVinetas, lecturasVersiones, lecturasLista, lecturasRespaldo, structure]);
 
   // Candidatos de matriz para el selector de exportación a PDF: runs contiguos
   // de select_one/select_multiple con misma lista dentro de la misma sección.

@@ -41,6 +41,7 @@ import {
 } from "./parseType";
 import { rowToRecord } from "./sheetUtils";
 import { leerConfigOrden, nombresCitables } from "../ordenTabla/modeloOrdenTabla";
+import { leerRankingsExpandidos } from "../ordenTabla/rankingExpandido";
 
 // -----------------------------------------------------------------------------
 // Choices: lista de opciones por listName
@@ -333,6 +334,11 @@ export function parseBuilderStructure(survey: XlsformEditorSheet): BuilderStruct
 
 export function buildXlsformIndex(workbook: XlsformEditorWorkbook): XlsformIndex {
   const structure = parseBuilderStructure(workbook.survey);
+  // Un ranking escrito fila por fila se lee como una sola pregunta (ordenTabla/rankingExpandido.ts).
+  for (const r of leerRankingsExpandidos(workbook)) {
+    const nodo = structure.byRow.get(r.fila);
+    if (nodo) nodo.rankingExpandido = r;
+  }
   const catalogs = buildCatalogs(workbook.choices);
   const variablesByName = new Map<string, BuilderNode[]>();
   const catalogsByName = new Map<string, CatalogSummary>();

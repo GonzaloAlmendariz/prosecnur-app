@@ -18,7 +18,7 @@ export const TIPOS_INSERTABLES: readonly TipoInsertable[] = [
   { key: "select_one", base: "select_one", label: "Selección única", hint: "Una respuesta de una lista.", group: "choices" },
   { key: "select_multiple", base: "select_multiple", label: "Selección múltiple", hint: "Varias respuestas de una lista.", group: "choices" },
   // Nace como tabla de lugares (selección múltiple con `pulso_orden = tabla`), nunca como `rank`: ordenTabla/.
-  { key: "rank", base: "rank", label: "Ordenar opciones", hint: "Varias respuestas ordenadas por lugar.", group: "choices" },
+  { key: "rank", base: "rank", label: "Ranking", hint: "Se marcan opciones y se les da un lugar.", group: "choices" },
   { key: "image", base: "image", label: "Foto o imagen", hint: "Foto desde la cámara o la galería.", group: "evidence" },
   { key: "audio", base: "audio", label: "Audio", hint: "Grabación de voz.", group: "evidence" },
   { key: "video", base: "video", label: "Video", hint: "Clip de video.", group: "evidence" },

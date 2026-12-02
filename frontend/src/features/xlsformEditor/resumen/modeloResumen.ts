@@ -10,7 +10,7 @@
 import type { BuilderDiagnostic, BuilderNode, BuilderStructure, CatalogSummary } from "../types";
 import { typeLabel } from "../parsing/parseType";
 import { stripMarkdown } from "../helpers/markdown";
-import { esPreguntaDelFormulario } from "../shell/editorMetrics";
+import { preguntasDelFormulario } from "../shell/editorMetrics";
 
 /** Tipos que se responden eligiendo entre opciones; el resto se escribe o anota. */
 const TIPOS_CERRADOS = new Set(["select_one", "select_multiple", "rank", "acknowledge"]);
@@ -101,7 +101,7 @@ export function resumirFormulario(
   const outline = structure?.outline ?? [];
   // Inicio, fin, dispositivo… los registra el teléfono: no son preguntas ni suman tiempo (S14/S16).
   // Misma noción que la cabecera del editor (`editorMetrics.esPreguntaDelFormulario`).
-  const preguntas = outline.filter(esPreguntaDelFormulario);
+  const preguntas = preguntasDelFormulario(outline);
   const tamanoLista = new Map(catalogos.map((c) => [c.listName, c.items.length]));
   const listasConocidas = new Set(catalogos.map((c) => c.listName));
   const total = preguntas.length;

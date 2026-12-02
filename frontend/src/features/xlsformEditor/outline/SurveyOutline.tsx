@@ -55,6 +55,7 @@ import {
   type HechosFila,
   type Hueco,
   type Linea,
+  type NodoArbol,
 } from "./modeloEstructura";
 import { tituloDe } from "./OutlineRow";
 import type { AvisoFila } from "./PuntoAviso";
@@ -197,16 +198,27 @@ export function SurveyOutline({
   );
   const filtrando = resultado.activo;
 
+  // Las filas técnicas de un ranking van plegadas de entrada, como un sorteo (en el store se anota lo contrario).
+  const rankings = useMemo(() => {
+    const ids = new Set<number>();
+    const recorrer = (hs: readonly NodoArbol[]) => hs.forEach((h) => {
+      if (h.tipo === "experimento" && h.ranking) ids.add(h.id);
+      if (h.tipo !== "fila") recorrer(h.hijos);
+    });
+    recorrer(arbol.hijos);
+    return ids;
+  }, [arbol]);
   const plegada = useCallback(
     (fila: number) => {
       if (filtrando) return false;
+      if (rankings.has(fila)) return !plegadas.has(claveSorteo(structure, fila));
       // Un experimento va abierto salvo que se pliegue; un sorteo va plegado salvo que se abra (en el store se anota
       // lo contrario de su estado de entrada).
       if (fila < 0) return esIdExperimento(fila) ? plegadas.has(claveSorteo(structure, fila)) : !plegadas.has(claveSorteo(structure, fila));
       const n = structure?.byRow.get(fila);
       return n ? plegadas.has(clavePlegado(n.name, fila)) : false;
     },
-    [filtrando, plegadas, structure],
+    [filtrando, plegadas, structure, rankings],
   );
 
   const lineas = useMemo(() => lineasVisibles(resultado.arbol, plegada), [resultado.arbol, plegada]);
@@ -249,9 +261,9 @@ export function SurveyOutline({
     // Lo mismo con el experimento y el sorteo de un par: se abre la cabecera que esconde la pieza elegida.
     for (const l of lineas) {
       if ((l.tipo !== "sorteo" && l.tipo !== "experimento") || l.abierta || selectedRow < l.inicio! || selectedRow >= l.fin!) continue;
-      fijarPlegada(claveSorteo(structure, l.fila), l.tipo === "sorteo");
+      fijarPlegada(claveSorteo(structure, l.fila), l.tipo === "sorteo" || rankings.has(l.fila));
     }
-  }, [selectedRow, lineas, structure, fijarPlegada]);
+  }, [selectedRow, lineas, structure, fijarPlegada, rankings]);
 
   // La fila elegida se trae a la vista sólo cuando cambia QUÉ pieza está elegida (o la movió el teclado). Un cambio
   // del workbook que sólo la renumera (arrastrar otra fila por encima, insertar, guardar) no debe mover la lista:

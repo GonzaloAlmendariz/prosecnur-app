@@ -90,14 +90,14 @@ export function RamaEstructura({
               {abierto ? null : huecoEn(fila)}
               <FilaAgrupada
                 id={h.id}
-                variante="experimento"
+                variante={h.ranking ? "ranking" : "experimento"}
                 titulo={h.titulo}
                 conteo={h.resumen}
                 conteoLargo={h.resumen}
                 abierta={abierto}
                 enRecorrido={c.enRecorrido === h.id}
                 onPlegar={c.onPlegar}
-                onAbrirDiseno={c.onAbrirPares ? () => c.onAbrirPares?.(fila) : undefined}
+                onAbrirDiseno={c.onAbrirPares && !h.ranking ? () => c.onAbrirPares?.(fila) : undefined}
               >
                 {abierto ? <RamaEstructura hijos={h.hijos} contenedor={contenedor} finSlot={-1} /> : null}
               </FilaAgrupada>

@@ -210,8 +210,18 @@ export function buildLogicGraph(
     if (ast) for (const r of collectRefs(ast)) citadosEnCondiciones.add(r);
   }
   let calculosOmitidos = 0;
+  // Un ranking escrito fila por fila es una sola tarjeta: su grilla y sus puestos no se dibujan, y lo que los cita
+  // apunta a la tarjeta del ranking (ordenTabla/rankingExpandido).
+  const rankingDeFila = new Map<number, number>();
+  for (const node of structure.outline) for (const i of node.rankingExpandido?.filasTecnicas ?? []) rankingDeFila.set(i, node.rowIndex);
   for (const node of structure.outline) {
     if (!node.name) continue;
+    const ranking = rankingDeFila.get(node.rowIndex);
+    if (ranking != null) {
+      const tarjeta = byId.get(`q:${ranking}`);
+      if (tarjeta) nodeByVarName.set(node.name, tarjeta);
+      continue;
+    }
     if (node.kind === "calculate" && !node.relevant.trim() && !citadosEnCondiciones.has(node.name)) {
       calculosOmitidos += 1;
       continue;
@@ -224,7 +234,7 @@ export function buildLogicGraph(
       name: node.name,
       title: textoPreguntaPlano(node.label || node.name, lector) || node.name,
       subtitle: node.name,
-      baseType: node.typeInfo.base,
+      baseType: node.rankingExpandido ? "rank" : node.typeInfo.base,
       rowIndex: node.rowIndex,
       children: [],
       sectionColor: null, // se asigna en paso 5

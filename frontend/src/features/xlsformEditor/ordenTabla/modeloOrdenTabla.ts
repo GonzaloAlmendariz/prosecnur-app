@@ -82,8 +82,8 @@ export function configDeFila(survey: XlsformEditorSheet, fila: number): ConfigOr
 }
 
 /** El tipo que se pinta: una selección múltiple con tabla de lugares se ve como "Ordenar opciones". */
-export function baseVisible(node: Pick<BuilderNode, "typeInfo" | "ordenTabla">): string {
-  return node.ordenTabla ? BASE_ORDENAR : node.typeInfo.base;
+export function baseVisible(node: Pick<BuilderNode, "typeInfo" | "ordenTabla" | "rankingExpandido">): string {
+  return node.ordenTabla || node.rankingExpandido ? BASE_ORDENAR : node.typeInfo.base;
 }
 
 // ---------------------------------------------------------------------------------------------------------------

@@ -47,6 +47,8 @@ export type NodoExperimento = {
   titulo: string;
   /** «8 pares, 5 atributos». */
   resumen: string;
+  /** Las filas técnicas de un ranking: van plegadas de entrada y con su propio sello. */
+  ranking?: boolean;
   /** Primera pieza del experimento (su introducción o el primer par). */
   nodo: BuilderNode;
   hijos: NodoArbol[];
@@ -54,7 +56,7 @@ export type NodoExperimento = {
 };
 export type ArbolEstructura = { hijos: NodoArbol[]; finSlot: number };
 /** Piezas de primer nivel de un experimento (introducción y grupos) y lo que dice su cabecera. */
-export type ExperimentoEnEstructura = { filas: ReadonlySet<number>; titulo: string; resumen: string };
+export type ExperimentoEnEstructura = { filas: ReadonlySet<number>; titulo: string; resumen: string; ranking?: boolean };
 
 const BASE_EXPERIMENTO = 1_000_000;
 export const idExperimento = (primeraFila: number) => -(BASE_EXPERIMENTO + primeraFila);
@@ -85,6 +87,7 @@ function agruparExperimento(structure: BuilderStructure, hijos: NodoArbol[], exp
         id: idExperimento(tramo[0]!.nodo.rowIndex),
         titulo: exp.titulo,
         resumen: exp.resumen,
+        ...(exp.ranking ? { ranking: true } : {}),
         nodo: tramo[0]!.nodo,
         hijos: tramo,
         finSlot: finDeBloque(structure, fin.nodo.rowIndex) + 1,

@@ -74,7 +74,7 @@ function escrito(wb: XlsformEditorWorkbook, editar: ReturnType<typeof vi.fn>): X
 
 describe("alta y cambio de tipo", () => {
   test('el menú de alta ofrece "Ordenar opciones" en el grupo de opciones y nunca "Arrastrar"', () => {
-    expect(TIPOS_INSERTABLES.find((t) => t.label === "Ordenar opciones")).toMatchObject({ group: "choices" });
+    expect(TIPOS_INSERTABLES.find((t) => t.label === "Ranking")).toMatchObject({ group: "choices" });
     expect(TIPOS_INSERTABLES.some((t) => /arrastr/i.test(`${t.label} ${t.hint}`))).toBe(false);
   });
 
@@ -93,9 +93,9 @@ describe("alta y cambio de tipo", () => {
     montar(wb, "una", { editarFormulario, tipo });
     pulsar(document.querySelector("button.xfh-cab__tipo"));
     const items = [...document.querySelectorAll("[role='menuitemradio']")].map((b) => b.textContent?.trim());
-    expect(items).toContain("Ordenar opciones");
+    expect(items).toContain("Ranking");
     expect(items.some((t) => /arrastr/i.test(t ?? ""))).toBe(false);
-    pulsar([...document.querySelectorAll("[role='menuitemradio']")].find((b) => b.textContent?.trim() === "Ordenar opciones"));
+    pulsar([...document.querySelectorAll("[role='menuitemradio']")].find((b) => b.textContent?.trim() === "Ranking"));
     expect(tipo).not.toHaveBeenCalled();
     const d = escrito(wb, editarFormulario);
     expect(rowToRecord(d.survey, 3)).toMatchObject({ type: "select_multiple vias", name: "una", pulso_orden: "tabla" });

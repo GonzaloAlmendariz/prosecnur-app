@@ -15,7 +15,7 @@ export type TipoPregunta = { base: string; nombre: string; familia: FamiliaTipo;
 export const TIPOS_PREGUNTA: readonly TipoPregunta[] = [
   { base: "select_one", nombre: "Selección única", familia: "opciones", grupo: "opciones" },
   { base: "select_multiple", nombre: "Selección múltiple", familia: "opciones", grupo: "opciones" },
-  { base: "rank", nombre: "Ordenar opciones", familia: "opciones", grupo: "opciones" },
+  { base: "rank", nombre: "Ranking", familia: "opciones", grupo: "opciones" },
   { base: "text", nombre: "Texto corto", familia: "texto", grupo: "captura" },
   { base: "integer", nombre: "Número entero", familia: "numero", grupo: "captura" },
   { base: "decimal", nombre: "Número decimal", familia: "numero", grupo: "captura" },

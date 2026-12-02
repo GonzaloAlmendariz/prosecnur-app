@@ -26,8 +26,19 @@ export function esPreguntaDelFormulario(node: Pick<BuilderNode, "kind" | "typeIn
   return node.kind === "question" && !esMetadato(node.typeInfo?.base ?? "");
 }
 
+/** Filas técnicas de los rankings escritos fila por fila: la pregunta del ranking cuenta una vez, su grilla no. */
+export function filasTecnicasDeRanking(nodes: readonly Pick<BuilderNode, "rankingExpandido">[]): Set<number> {
+  return new Set(nodes.flatMap((n) => n.rankingExpandido?.filasTecnicas ?? []));
+}
+
+/** Preguntas que se le hacen a quien responde; un ranking cuenta como una. */
+export function preguntasDelFormulario(nodes: readonly BuilderNode[]): BuilderNode[] {
+  const tecnicas = filasTecnicasDeRanking(nodes);
+  return nodes.filter((n) => esPreguntaDelFormulario(n) && !tecnicas.has(n.rowIndex));
+}
+
 export function contarPreguntas(nodes: readonly BuilderNode[]): number {
-  return nodes.filter(esPreguntaDelFormulario).length;
+  return preguntasDelFormulario(nodes).length;
 }
 
 export type SuiteMetrics = {

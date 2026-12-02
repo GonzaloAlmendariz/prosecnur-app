@@ -5,7 +5,7 @@
 // Clic pliega o despliega; «Diseño» abre el panel del experimento con el diseño leído del formulario.
 
 import { useId, type ReactNode } from "react";
-import { FlaskConical, Shuffle } from "../../../vendor/lucide-react";
+import { FlaskConical, ListOrdered, Shuffle } from "../../../vendor/lucide-react";
 
 export function FilaAgrupada({
   id,
@@ -20,7 +20,8 @@ export function FilaAgrupada({
   children,
 }: {
   id: number;
-  variante: "experimento" | "sorteo";
+  /** `ranking`: las filas técnicas de un ranking escrito fila por fila; se ve como un sorteo (plegado de entrada). */
+  variante: "experimento" | "sorteo" | "ranking";
   titulo: string;
   /** Lo que va en la pastilla de la derecha («30», «8 pares»). */
   conteo: string;
@@ -33,9 +34,9 @@ export function FilaAgrupada({
   children: ReactNode;
 }) {
   const idHijos = useId();
-  const Icono = variante === "experimento" ? FlaskConical : Shuffle;
+  const Icono = variante === "experimento" ? FlaskConical : variante === "ranking" ? ListOrdered : Shuffle;
   return (
-    <div className={`xfe-seccion is-${variante}${abierta ? "" : " is-plegada"}`} data-agrupada={variante} data-linea-agrupada={id}>
+    <div className={`xfe-seccion is-${variante === "ranking" ? "sorteo is-ranking" : variante}${abierta ? "" : " is-plegada"}`} data-agrupada={variante} data-linea-agrupada={id}>
       <div className="xfe-ranura" data-linea={id}>
         <div className="pulso-outline-row xfe-sec-cab xfe-agrupada-cab">
           <div

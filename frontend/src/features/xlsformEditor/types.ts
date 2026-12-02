@@ -12,6 +12,7 @@
 import type { ReactNode } from "react";
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../../api/client";
 import type { ConfigOrdenTabla } from "./ordenTabla/modeloOrdenTabla";
+import type { RankingExpandido } from "./ordenTabla/rankingExpandido";
 
 // Re-exportamos los tipos del client para que los consumidores del editor
 // no tengan que conocer su origen.
@@ -95,6 +96,8 @@ export type BuilderNode = {
   parameters?: string;
   /** Selección múltiple con `pulso_orden = tabla`: se pinta como "Ordenar opciones" (ordenTabla/). */
   ordenTabla?: ConfigOrdenTabla;
+  /** La selección de un ranking escrito fila por fila (la Encuesta de medios): se lee como una sola pregunta. */
+  rankingExpandido?: RankingExpandido;
 };
 
 /** Metadatos de una sección (group o repeat). */

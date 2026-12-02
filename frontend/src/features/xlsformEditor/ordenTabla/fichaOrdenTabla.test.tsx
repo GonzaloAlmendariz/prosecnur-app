@@ -38,7 +38,7 @@ describe("ficha de Ordenar opciones", () => {
   const p9 = ficha("p9");
 
   test("se nombra como orden, sin método que elegir", () => {
-    expect(p2).toMatch(/class="xfh-cab__tipo"[^>]*>Ordenar opciones/);
+    expect(p2).toMatch(/class="xfh-cab__tipo"[^>]*>Ranking/);
     expect(p2).not.toContain("Arrastrar");
     expect(p2).not.toContain("Cómo se ordena");
   });
@@ -78,7 +78,7 @@ describe("Estructura", () => {
     );
     expect(html.match(/data-outline-row="/g)?.length).toBe(4);
     const fila = html.slice(html.indexOf('data-outline-row="1"'), html.indexOf('data-outline-row="2"'));
-    expect(fila).toContain("Ordenar opciones");
+    expect(fila).toContain("Ranking");
     expect(fila).not.toContain("Selección múltiple");
     expect(html).not.toMatch(/p2_(l1|m1|cab|nota|pie)/);
   });

@@ -21,6 +21,7 @@ import { AvisoOrdenArrastre } from "../../ordenTabla/AvisoOrdenArrastre";
 import { BloqueOrdenTabla } from "../../ordenTabla/BloqueOrdenTabla";
 import { VariablesOrden } from "../../ordenTabla/VariablesOrden";
 import { COLUMNAS_ORDEN } from "../../ordenTabla/modeloOrdenTabla";
+import { VariablesRanking } from "../../ordenTabla/VariablesRanking";
 
 export function FichaPregunta({ datos }: { datos: DatosFicha }) {
   const { node, structure, survey, scope, requiredRaw, choices, catalogs, usosPorLista, avisos, acciones } = datos;
@@ -65,7 +66,7 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             <BloqueOrdenTabla config={node.ordenTabla} choices={choices} onCampo={(c, v) => acciones.campo(COLUMNAS_ORDEN[c], v)} />
             <VariablesOrden nombre={node.name} config={node.ordenTabla} choices={choices} />
           </>
-        ) : null}
+        ) : node.rankingExpandido ? <VariablesRanking ranking={node.rankingExpandido} /> : null}
         <BloqueFicha titulo="Reglas">
           <ReglasFicha
             node={node}
