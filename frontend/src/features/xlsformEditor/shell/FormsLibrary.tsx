@@ -38,6 +38,7 @@ import { admiteCampana, encuestaPrincipalDe } from "./campanaComplementariaModel
 import { useCampanaComplementariaPanel } from "./useCampanaComplementariaPanel";
 import type { AccionesLogicaExterna } from "./useLogicaExterna";
 import { FormCard, type ActorCatalogStatus } from "./FormCard";
+import { avisosDelFormulario } from "./avisosDelFormulario";
 import { computeFormMetrics, type FormCardMetrics } from "./formCardMetrics";
 import { computeHomeSlots } from "./homeSlots";
 import type { InstrumentActorOption } from "./actorAssignmentModel";
@@ -141,6 +142,15 @@ export function FormsLibrary({
     return map;
   }, [forms, scope]);
 
+  // Avisos de cada tarjeta, contados como en la cabecera del editor (misma fusión, misma cifra).
+  const avisosById = useMemo(() => {
+    const map = new Map<string, ReturnType<typeof avisosDelFormulario>>();
+    for (const entry of forms) {
+      map.set(entry.id, avisosDelFormulario(loadForm(scope, entry.id)?.workbook, publications[entry.id]?.warnings ?? []));
+    }
+    return map;
+  }, [forms, scope, publications]);
+
   const slots = computeHomeSlots(forms.length);
   // `empty` ya no gobierna la composición: no hay hero ni diagrama que
   // encender. Sobrevive solo para el subtítulo, y sigue sin afirmarse mientras
@@ -237,6 +247,7 @@ export function FormsLibrary({
             onDelete={onDelete}
             onDuplicate={onDuplicate}
             publication={publications[entry.id] ?? null}
+            avisos={avisosById.get(entry.id)}
             isPublishing={publishingFormId === entry.id}
             isConfirmingLogic={confirmingLogicFormId === entry.id}
             publicationError={publicationErrors[entry.id]}

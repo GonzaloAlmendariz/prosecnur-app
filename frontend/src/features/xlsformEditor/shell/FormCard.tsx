@@ -26,7 +26,7 @@ import {
   Info,
   Lightbulb,
 } from "../../../vendor/lucide-react";
-import type { XlsformFormPublication } from "../../../api/client";
+import type { XlsformFormPublication, XlsformPublicationDiagnostic } from "../../../api/client";
 import { campanasDeFuente } from "../../../api/xlsformCampanas";
 import { leerLogicaExterna } from "../../../api/xlsformLogicaExterna";
 import type { LibraryEntry } from "../state/persistence";
@@ -51,6 +51,8 @@ export type ActorCatalogStatus = "loading" | "ready" | "empty" | "error";
 export type FormCardProps = {
   entry: LibraryEntry;
   metrics: FormCardMetrics;
+  /** Avisos que no impiden publicar, contados como en la cabecera del editor (`avisosDelFormulario`). */
+  avisos?: readonly XlsformPublicationDiagnostic[];
   isActive: boolean;
   onOpen: (id: string) => void;
   onRename: (id: string, name: string) => void;
@@ -89,6 +91,7 @@ function OriginIcon({ origin }: { origin: FormOrigin }) {
 export function FormCard({
   entry,
   metrics,
+  avisos,
   isActive,
   onOpen,
   onRename,
@@ -159,7 +162,7 @@ export function FormCard({
   const suggestedActor = audienceApplies && !selectedActor && actorCatalogStatus === "ready"
     ? suggestAudienceFromTitle(`${entry.name} ${entry.source?.survey_title ?? ""}`, actorOptions)
     : null;
-  const warnings = publication?.warnings ?? [];
+  const warnings = avisos ?? publication?.warnings ?? [];
   const actorDisabled = isPublishing
     || isConfirmingLogic
     || isAssigningActor
