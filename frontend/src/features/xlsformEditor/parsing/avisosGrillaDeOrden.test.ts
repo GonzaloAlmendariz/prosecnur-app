@@ -54,4 +54,12 @@ describe("avisos de una grilla de orden", () => {
     // La fila 999 no existe: el editor no la leyó y el aviso queda (como informativo).
     expect(fusion.map((d) => [d.id, d.level])).toEqual([["ast-unparseable-relevant-999", "info"]]);
   });
+  test("con un ranking compacto antes, la fila del id es la del survey expandido: se compara por rowIndex", () => {
+    const wb = grilla();
+    const index = buildXlsformIndex(wb);
+    const fila = index.structure.outline.find((n) => n.name === "p2_l3")!.rowIndex;
+    // El servidor ubica el aviso en la fila del editor, pero el id conserva la fila expandida (34 más abajo).
+    const remoto: BuilderDiagnostic = { id: `ast-unparseable-constraint-${fila + 34}`, level: "warn", rowIndex: fila, title: "x", detail: "" };
+    expect(fusionarDiagnosticos([], [remoto], expresionesLeidas(index))).toEqual([]);
+  });
 });

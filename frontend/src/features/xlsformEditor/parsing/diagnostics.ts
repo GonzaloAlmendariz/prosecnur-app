@@ -478,8 +478,10 @@ export function fusionarDiagnosticos(
     if (ref && refs.has(`${ref[1]}:${ref[2]}`)) continue;
     // El parser del servidor no modela todo lo que ODK acepta (`name <= count-selected(${p})` en un filtro, una cadena
     // de `. != ${x}`): si el editor lee esa misma expresión, el aviso no dice nada del formulario.
+    // La fila es `rowIndex`, que el servidor ya ubica en el editor; la del id es la del survey expandido y se corre
+    // cuando antes hay un ranking compacto (xlsform_orden_tabla_validar).
     const ilegible = id.match(/^ast-unparseable-([a-z_]+)-(\d+)$/);
-    if (ilegible && leidasPorElEditor.has(`${ilegible[1]}:${ilegible[2]}`)) continue;
+    if (ilegible && leidasPorElEditor.has(`${ilegible[1]}:${d.rowIndex ?? ilegible[2]}`)) continue;
     out.push(id.startsWith("ast-unparseable-") ? { ...d, level: "info" } : d);
   }
   return out;
