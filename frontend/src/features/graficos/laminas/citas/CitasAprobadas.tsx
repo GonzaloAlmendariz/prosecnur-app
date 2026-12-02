@@ -52,7 +52,7 @@ export function CitasAprobadas({ args, variable, onCambio }: Props) {
         <h5 id={idTitulo} className="pulso-f6-dato-rotulo">Citas aprobadas</h5>
         <span className="pulso-f6-citas-n">{formatoConteo(aprobadas.length)} de {TOPE_CITAS}</span>
       </header>
-      {estado.fase === "sin_pregunta" && <p className="pulso-f6-dato-ayuda" role="note">Elige primero la pregunta abierta.</p>}
+      {estado.fase === "sin_pregunta" && <p className="pulso-f6-dato-ayuda" role="note">Falta la pregunta abierta.</p>}
       {estado.fase === "cargando" && <p className="pulso-f6-dato-ayuda" role="status">Leyendo los comentarios</p>}
       {estado.fase === "error" && <p className="pulso-f6-citas-aviso" role="alert">{estado.mensaje}</p>}
       {estado.fase === "lista" && (
@@ -209,7 +209,7 @@ function Recortar({ base, onGuardar, onOriginal, onCancelar }: {
             onClick={() => setElegidos((e) => e.map((x, j) => (j === i ? !x : x)))}>{s}</button>
         ))}
       </div>
-      <p className="pulso-f6-cita-vista" aria-live="polite">{texto ? `"${texto}"` : "Elige al menos un fragmento."}</p>
+      <p className="pulso-f6-cita-vista" aria-live="polite">{texto ? `"${texto}"` : "Sin fragmentos elegidos."}</p>
       <div className="pulso-f6-cita-acciones">
         <PulsoButton variant="primary" size="sm" disabled={!texto} onClick={() => onGuardar(texto)}>Guardar recorte</PulsoButton>
         <PulsoButton variant="secondary" size="sm" onClick={onOriginal}>Volver al original</PulsoButton>

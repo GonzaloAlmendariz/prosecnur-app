@@ -23,19 +23,19 @@ export function SeccionLineaVisual({ aplicada }: { aplicada: string | null }) {
   // L4: la línea aplicada se reconoce por el `profile_id` que su perfil escribe en `scope_rules.global`.
   // Si la línea aplicada ya no existe (una propia borrada), quitar sólo suelta su marca: sus valores se quedan (D7).
   const perfilAplicado = aplicada ? [...profiles, ...propias].find((p) => lineaVisualAplicada(p.scope_rules ?? {}) === aplicada)
-    ?? ({ name: aplicada, titulo_humano: "la línea", descripcion: "", icono_ui: "", preview_colors: [], presets: {}, scope_rules: { global: { profile_id: aplicada } } } satisfies PptStyleProfileMeta) : null;
+    ?? ({ name: aplicada, titulo_humano: "el estilo", descripcion: "", icono_ui: "", preview_colors: [], presets: {}, scope_rules: { global: { profile_id: aplicada } } } satisfies PptStyleProfileMeta) : null;
   return (
     <section className="pulso-f6-informe-seccion" aria-labelledby={tituloId} data-qa-geometry-member data-seccion="linea-visual">
       <CabeceraSeccion
         id={tituloId}
-        titulo="Línea visual"
+        titulo="Estilo"
         modificado={false}
         extra={<>
           <SelloProcedencia procedencia={aplicada ? "propio" : "recetario"} />
           {perfilAplicado ? (
-            <PulsoButton variant="ghost" size="sm" onClick={() => quitar(perfilAplicado)} aria-label={`Quitar la línea ${perfilAplicado.titulo_humano}`} title="Retira los colores y las bases que trajo la línea; lo que cambiaste después se queda">
+            <PulsoButton variant="ghost" size="sm" onClick={() => quitar(perfilAplicado)} aria-label={`Quitar el estilo ${perfilAplicado.titulo_humano}`} title="Retira los colores y las bases que trajo el estilo; los cambios posteriores se conservan">
               <X size={14} aria-hidden="true" />
-              Quitar línea
+              Quitar estilo
             </PulsoButton>
           ) : null}
         </>}

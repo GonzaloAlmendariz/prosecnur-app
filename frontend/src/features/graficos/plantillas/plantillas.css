@@ -8,14 +8,7 @@
 }
 
 .pulso-plantillas {
-  /* Colores de marca de las plantillas, sólo para sus miniaturas mientras no llega el perfil de estilo: los mismos del
-     motor (graficos_metadata.R, .ACNUR_PPT_COLORS, y el coral de la plantilla Pulso). */
-  --plantilla-marca-acnur: #0072bc;
-  --plantilla-marca-acnur-marino: #18375f;
-  --plantilla-marca-acnur-verde: #00b398;
-  --plantilla-marca-acnur-amarillo: #faeb00;
-  --plantilla-marca-acnur-texto: #1a1a1a;
-  --plantilla-marca-coral: #ca5651;
+  /* Los colores de marca (--plantilla-marca-*) viven en marcasPlantilla.css: también los usan Láminas e Identidad. */
   display: flex;
   flex-direction: column;
   min-width: 0;

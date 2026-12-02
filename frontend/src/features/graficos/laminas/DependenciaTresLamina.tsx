@@ -85,7 +85,7 @@ export function DependenciaTresLamina({ slide }: { slide: Slide }) {
               </div>
             )}
             {depende && elegidas.size === 0 && (
-              <span className="pulso-f6-dato-ayuda" role="note">Elige al menos una respuesta: sin ella este gráfico no tiene base.</span>
+              <span className="pulso-f6-dato-ayuda" role="note">Falta al menos una respuesta: sin ella este gráfico no tiene base.</span>
             )}
           </div>
         );

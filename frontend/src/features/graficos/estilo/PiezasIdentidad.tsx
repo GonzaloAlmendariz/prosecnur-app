@@ -13,7 +13,7 @@ export const PREFIJO_PIEZA = "f6-id-pieza";
 /** Qué pieza llega a qué salida. ID9 (d589311b3): logos y letra llegan también al PPT (decisión D5). Los íconos sólo al
  *  PPT: ningún reporte_word_*.R los dibuja y la lámina de íconos no entra al Word (reporte_word_documento.R). */
 export const SALIDAS: readonly { clave: ClavePieza; titulo: string; ppt: boolean; word: boolean }[] = [
-  { clave: "linea", titulo: "Línea visual", ppt: true, word: true },
+  { clave: "linea", titulo: "Estilo", ppt: true, word: true },
   { clave: "colores", titulo: "Colores", ppt: true, word: true },
   // U3: el job de PPT y el de Word aplican los dos `plan.rotulos_cortos` (graficos_jobs.R, `.inclusivo_preparar_job`).
   { clave: "rotulos", titulo: "Rótulos cortos", ppt: true, word: true },

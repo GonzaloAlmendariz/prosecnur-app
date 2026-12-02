@@ -32,7 +32,7 @@ export function UniversoCategorias({ rotulo, ayuda, args, valor, scope, onCambio
 
   let cuerpo: ReactNode;
   if (!variable) {
-    cuerpo = <p className="pulso-f6-dato-ayuda" role="note">Elige primero la variable: de ella salen las categorías.</p>;
+    cuerpo = <p className="pulso-f6-dato-ayuda" role="note">Falta la pregunta: de ella salen las categorías.</p>;
   } else if (estado.fase === "cargando" || estado.fase === "inactivo") {
     cuerpo = <CargaDeBloque label="Leyendo las categorías" />;
   } else if (estado.fase === "error") {

@@ -15,7 +15,7 @@ describe("piezasIdentidad", () => {
       { tono: "neutro", texto: "Por defecto" },
       { tono: "conteo", texto: "0" },
     ]);
-    expect(piezas[0].detalle).toBe("Sin línea aplicada");
+    expect(piezas[0].detalle).toBe("Sin estilo aplicado");
   });
 
   test("decisiones propias: check; rótulos y logos con su estado", () => {

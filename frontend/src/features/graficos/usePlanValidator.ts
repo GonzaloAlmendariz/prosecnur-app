@@ -482,7 +482,7 @@ export function avisoDeVariableNoResuelta(
     return {
       severity: "error",
       code: "var-sin-base",
-      detalle: `la pregunta "${varName}" existe en ${listarBases(basesDondeExiste)}. Elige de cuál es: el gráfico no puede resolverla solo.`,
+      detalle: `la pregunta "${varName}" existe en ${listarBases(basesDondeExiste)}. Falta decir de cuál es: el gráfico no puede resolverla solo.`,
     };
   }
   return {

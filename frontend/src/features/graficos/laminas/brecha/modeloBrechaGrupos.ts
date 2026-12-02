@@ -210,9 +210,9 @@ export function conCorte(args: Args, codigo: string, marcado: boolean): Record<s
   return { corte: [...c].join(",") };
 }
 
-export const FALTAN_GRUPOS = "Elige los grupos que se comparan.";
+export const FALTAN_GRUPOS = "Faltan los grupos que se comparan.";
 /** R8-7: sin «Dividir por» en «Dos grupos de una base»; no el texto del contraste entre públicos que da el motor. */
-export const FALTA_CRUCE = "Elige la variable que divide a los grupos.";
+export const FALTA_CRUCE = "Falta la pregunta que divide a los grupos.";
 
 /**
  * ¿La brecha está en «Dos grupos de una base» (elegido: `cruce` es texto, aEntreGrupos) sin la variable que divide? Sin
@@ -230,7 +230,7 @@ export function faltaEnBrecha(args: Args): string | null {
   if (gruposElegidos(args).length > tope) {
     return 'Recetario compara dos grupos: quita los demás o elige "Contraste de públicos" en Estilo.';
   }
-  if (!a || !b) return tope > MAX_GRUPOS_RECETARIO ? FALTAN_GRUPOS : "Elige los dos grupos que se comparan.";
+  if (!a || !b) return tope > MAX_GRUPOS_RECETARIO ? FALTAN_GRUPOS : "Faltan los dos grupos que se comparan.";
   if (!preguntasDeclaradas(args).length && !usaPublicos(args.vars)) return "Agrega al menos una pregunta.";
   if (!corteDe(args).length) return "Marca qué respuestas suman el indicador.";
   return null;

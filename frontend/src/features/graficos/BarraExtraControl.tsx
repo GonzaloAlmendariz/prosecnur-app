@@ -116,7 +116,7 @@ export function BarraExtraControl({
               );
             })}
           </div>
-          {valor === false && <p className="pulso-barra-extra-nota" role="status" data-qa={`${qa}-sin-opcion`}>Elige qué muestra la columna; mientras no elijas nada, no sale.</p>}
+          {valor === false && <p className="pulso-barra-extra-nota" role="status" data-qa={`${qa}-sin-opcion`}>Sin contenido elegido: la columna no sale.</p>}
           {hayConflicto && <p className="pulso-barra-extra-nota" data-qa={`${qa}-exclusion`}>Conteos va solo: no se combina con el Top ni el Bottom Two Box.</p>}
           {bottomBloqueado && !activas.includes("bottom2box") && <p className="pulso-barra-extra-nota">{bottomBloqueado}</p>}
           {activas.length > 0 && !activas.some((o) => o !== "conteos") && <p className="pulso-barra-extra-nota">{AYUDA_OPCION.conteos}</p>}

@@ -40,12 +40,12 @@ function coloresPieza(e: EntradaPiezas): ParteDeLista<ClavePieza> {
 
 export function piezasIdentidad(e: EntradaPiezas): ParteDeLista<ClavePieza>[] {
   return [
-    { clave: "linea", rotulo: "Línea visual", detalle: e.lineaNombre ?? "Sin línea aplicada",
+    { clave: "linea", rotulo: "Estilo", detalle: e.lineaNombre ?? "Sin estilo aplicado",
       estado: e.lineaNombre ? { tono: "listo", texto: "Aplicada" } : POR_DEFECTO },
     coloresPieza(e),
     { clave: "rotulos", rotulo: "Rótulos cortos", detalle: "Preguntas y categorías",
       estado: e.nRotulos ? { tono: "conteo", texto: String(e.nRotulos) } : POR_DEFECTO },
-    { clave: "logos", rotulo: "Logos", detalle: e.conLogos ? "Logos propios" : "Los del recetario",
+    { clave: "logos", rotulo: "Logos", detalle: e.conLogos ? "Logos propios" : "Los del estilo",
       estado: e.conLogos ? { tono: "listo", texto: "Propios" } : POR_DEFECTO },
     { clave: "letra", rotulo: "Letra", detalle: e.conLetra ? "Tamaño ajustado" : "Tamaño estándar",
       estado: e.conLetra ? { tono: "listo", texto: "Ajustada" } : POR_DEFECTO },

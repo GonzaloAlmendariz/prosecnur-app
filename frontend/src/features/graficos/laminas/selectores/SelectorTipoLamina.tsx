@@ -308,7 +308,7 @@ export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: 
         : `Lámina ${posicion}`}
       titulo="Tipo de lámina"
       descripcion={modo === "insertar"
-        ? "Elige una composición o una recomendación de gráficos."
+        ? "Composiciones y recomendaciones de gráficos."
         : "Los gráficos que ya configuraste pasan a la lámina nueva."}
       focoInicialRef={focoInicialRef}
       destinoAlCerrar={() => destinoAlCerrarEnDocumento(null)}
@@ -477,7 +477,7 @@ export function SelectorTipoLamina({ slide, posicion, cerrar, onArmarResumen }: 
           onVolver={() => ui.setConfirmando(false)}
         />
       ) : (
-        <EstadoVacio icono={<MousePointer2 size={16} aria-hidden="true" />} titulo="Elige una lámina para ver su detalle" />
+        <EstadoVacio icono={<MousePointer2 size={16} aria-hidden="true" />} titulo="Sin lámina seleccionada" />
       )}
     />
   );

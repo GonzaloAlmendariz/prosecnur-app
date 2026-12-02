@@ -53,6 +53,26 @@ type Presets = Readonly<Record<string, Readonly<Record<string, unknown>>>>;
 /** Los gráficos que pintan cada categoría con su color (los demás son de un solo color, como el recetario). */
 export const GRAFICOS_POR_CATEGORIA: ReadonlySet<string> = new Set(["p_barras_apiladas", "p_barras_multiapiladas", "p_pie", "p_donut", "p_barras_divergentes"]);
 
+const verdadero = (v: unknown) => v === true || v === "true";
+
+/**
+ * Cómo pinta el gráfico: cada categoría con su color (apiladas, tortas, o una lista con paleta propia) o en un solo
+ * color. Barras agrupadas con una sola serie (sin "Dividir por") salen de un color y sin leyenda aunque la lista tenga
+ * paleta, salvo con "Un color por opción" (`colorear_por_opcion`, también en `overrides`): así lo dibuja el motor.
+ */
+export function pintaDeRanura(
+  graficador: string,
+  preguntas: ReadonlyArray<{ cruce: string | null; opciones: ReadonlyArray<{ color?: string | null }> }>,
+  args: Readonly<Record<string, unknown>>,
+): "categorias" | "uno" {
+  if (GRAFICOS_POR_CATEGORIA.has(graficador)) return "categorias";
+  if (graficador === "p_barras_agrupadas" && !preguntas.some((q) => q.cruce)) {
+    const ov = args.overrides && typeof args.overrides === "object" ? (args.overrides as Record<string, unknown>) : {};
+    if (!verdadero(args.colorear_por_opcion) && !verdadero(ov.colorear_por_opcion)) return "uno";
+  }
+  return preguntas.some((q) => q.opciones.some((o) => o.color)) ? "categorias" : "uno";
+}
+
 /** Colores del recetario: barras de un solo color en azul institucional; con «resaltar la mayor», las demás en gris
  *  azulado; dos opciones (dicotomía) en azul y celeste (`.std_paleta("dicotomica")`). */
 export const COLOR_MAYOR = "#081F5C";
@@ -320,7 +340,7 @@ export function ranurasDeMaqueta(slide: Pick<Slide, "tipo" | "payload">, variabl
         masPreguntas: Math.max(0, grupos.length - 1),
         preguntas,
         mismaEscala: firmas.size <= 1,
-        pinta: GRAFICOS_POR_CATEGORIA.has(ref?.graficador ?? "") || preguntas.some((q) => q.opciones.some((o) => o.color)) ? "categorias" : "uno",
+        pinta: pintaDeRanura(ref?.graficador ?? "", preguntas, args as Record<string, unknown>),
         resaltaMayor: ((args as Record<string, unknown>).overrides as Record<string, unknown> | undefined)?.resaltar_mayor === true
           || (args as Record<string, unknown>).resaltar_mayor === true,
         bases: bases.length > 1 ? bases.map(nombreBase) : [],

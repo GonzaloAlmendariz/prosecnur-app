@@ -8,11 +8,13 @@ import type { PlantillaInforme } from "./catalogoPlantillas";
 import { conteo } from "./modeloPlantillas";
 import { laminasDeEjemplo, rasgosDePlantilla, type TipoLaminaEjemplo } from "./modeloAdelanto";
 import { BARRAS_EJEMPLO, aparienciaDePlantilla, type AparienciaPlantilla, type TextosAdelanto } from "./modeloAdelantoVisual";
+import "./marcasPlantilla.css";
 
 const LOGO_PULSO = "/logos-estandar/pulso.png";
 const LOGO_PUCP = "/logos-estandar/pucp.png";
 
-function Portada({ a, textos }: { a: AparienciaPlantilla; textos: TextosAdelanto }) {
+/** La portada como sale en el PowerPoint. También la dibuja la muestra de Identidad (MuestraIdentidad.tsx). */
+export function Portada({ a, textos }: { a: AparienciaPlantilla; textos: Pick<TextosAdelanto, "titulo"> }) {
   if (a.portada === "acnur") {
     return (
       <>
@@ -91,6 +93,17 @@ function Dibujo({ tipo, a, textos }: { tipo: TipoLaminaEjemplo; a: AparienciaPla
   );
 }
 
+/** Los colores de la apariencia como variables `--adl-*` de plantillas.css. */
+export function varsAdelanto(a: AparienciaPlantilla): CSSProperties {
+  return {
+    "--adl-titulo-portada": a.tituloPortada,
+    "--adl-acento-portada": a.acentoPortada,
+    "--adl-titulo-lamina": a.tituloLamina,
+    "--adl-titulo-seccion": a.tituloSeccion,
+    "--adl-barras": a.barras,
+  } as CSSProperties;
+}
+
 export function AdelantoPlantilla({ plantilla, perfil, textos }: {
   plantilla: PlantillaInforme;
   /** El perfil de estilo de la plantilla, cuando el backend ya lo mandó. */
@@ -99,13 +112,7 @@ export function AdelantoPlantilla({ plantilla, perfil, textos }: {
 }) {
   const laminas = laminasDeEjemplo(plantilla);
   const a = aparienciaDePlantilla(plantilla, perfil);
-  const estilo = {
-    "--adl-titulo-portada": a.tituloPortada,
-    "--adl-acento-portada": a.acentoPortada,
-    "--adl-titulo-lamina": a.tituloLamina,
-    "--adl-titulo-seccion": a.tituloSeccion,
-    "--adl-barras": a.barras,
-  } as CSSProperties;
+  const estilo = varsAdelanto(a);
   return (
     <div className="pulso-plantillas-adelanto">
       <ol

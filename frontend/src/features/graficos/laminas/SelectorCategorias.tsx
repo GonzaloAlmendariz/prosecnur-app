@@ -69,7 +69,7 @@ export function SelectorCategorias({
     return (
       <div className="pulso-f6-dato is-apilado">
         {etiqueta}
-        <span className="pulso-f6-dato-ayuda">Elige primero la pregunta para ver sus categorías.</span>
+        <span className="pulso-f6-dato-ayuda">{modo === "excluir" ? "Sin pregunta: no hay categorías que excluir." : "Sin pregunta: no hay categorías que elegir."}</span>
       </div>
     );
   }

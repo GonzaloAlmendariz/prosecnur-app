@@ -62,7 +62,7 @@ type Props = {
 };
 
 const ROTULO_MODO: Readonly<Record<ModoOrden, string>> = {
-  recetario: "Recetario", frecuencia: "Frecuencia", instrumento: "Instrumento", personalizado: "A mano",
+  recetario: "Por defecto", frecuencia: "Frecuencia", instrumento: "Instrumento", personalizado: "A mano",
 };
 
 /** Qué orden dibuja cada modo, con palabras: el estado bajo el segmentado (y lo que dice la vista previa). */

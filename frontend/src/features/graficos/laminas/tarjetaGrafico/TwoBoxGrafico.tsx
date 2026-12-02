@@ -103,7 +103,7 @@ function BarraExtraDeEscala({ slideId, slot, valor, composicion }: PropsCuerpo) 
   const mostrado: BarraExtra = noOrdenada && estado.origen !== "lamina" ? sinBoxes : estado.valor;
 
   let escala: EscalaBarraExtra;
-  if (!pregunta) escala = { fase: "sin_escala", mensaje: "Elige la pregunta para declarar su Top Two Box." };
+  if (!pregunta) escala = { fase: "sin_escala", mensaje: "Falta la pregunta: de ella sale el Top Two Box." };
   else if (cats.fase === "cargando") escala = { fase: "cargando" };
   else if (cats.fase === "error") escala = { fase: "error", mensaje: cats.mensaje, reintentar: cats.reintentar };
   else if (noOrdenada) escala = { fase: "sin_escala", mensaje: "Sus respuestas no van de menos a más: no hay Top ni Bottom Two Box que sumar. Usa Conteos o apaga la barra." };

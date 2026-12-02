@@ -54,7 +54,7 @@ export function salidaDe(nombre: string): SalidaGrafico {
 
 export const ETIQUETA_SALIDA: Record<SalidaGrafico, { corto: string; largo: string }> = {
   nativa: { corto: "Editable", largo: "Sale como gráfico editable de PowerPoint." },
-  marco: { corto: "Imagen", largo: "El gráfico va como imagen dentro de la lámina." },
+  marco: { corto: "Formas", largo: "El gráfico va dibujado con formas que se editan en PowerPoint." },
   ruta_anterior: { corto: "Imagen", largo: "Este gráfico sale como imagen y no se puede editar en PowerPoint." },
 };
 

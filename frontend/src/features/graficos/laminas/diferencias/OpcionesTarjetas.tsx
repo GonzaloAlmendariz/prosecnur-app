@@ -164,7 +164,7 @@ export function CrucesTarjetas({ valor, cruces, onCambio, ayudaVacia = "Sin eleg
           return (
             <div key={`${ref}-${i}`} className="pulso-f6-criterio" role="group" aria-label={`Comparación ${i + 1}: ${etiqueta}`}>
               <div className="pulso-f6-criterio-cabecera">
-                <VariablePicker value={ref} onChange={(v) => reemplazar(i, v)} placeholder="Elige la pregunta…" sinAvisoDeBase />
+                <VariablePicker value={ref} onChange={(v) => reemplazar(i, v)} placeholder="Falta la pregunta" sinAvisoDeBase />
                 <PulsoButton variant="icon" tone="quiet" size="sm" intent="remove" className="pulso-f6-preguntas-quitar" aria-label={`Dejar de comparar por ${etiqueta}`}
                   onClick={() => reemplazar(i, null)}>
                   <X aria-hidden="true" />

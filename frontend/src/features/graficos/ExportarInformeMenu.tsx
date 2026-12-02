@@ -102,7 +102,7 @@ export function ExportarInformeMenu({
                     </span>
                     <div>
                       <strong>{isSharedReport ? "Exportar informe compartido" : "Exportar reporte"}</strong>
-                      <span>{isSharedReport ? "Genera el PPTX conjunto de todas las fuentes." : "Elige el archivo final que necesitas generar."}</span>
+                      <span>{isSharedReport ? "Genera el PPTX conjunto de todas las fuentes." : "Archivo final del informe."}</span>
                     </div>
                   </div>
 

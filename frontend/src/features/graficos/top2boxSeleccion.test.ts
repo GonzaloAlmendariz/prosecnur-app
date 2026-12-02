@@ -30,7 +30,7 @@ describe("Top Two Box de exactamente dos categorías (R14)", () => {
   it("dice qué falta y avisa si una etiqueta guardada no es de esta escala", () => {
     const orden = categoriasDeEscala(["p1"], () => escala);
     expect(estadoTop2Box([], orden).tono).toBe("falta");
-    expect(estadoTop2Box(["De acuerdo"], orden).mensaje).toBe("Elige una categoría más.");
+    expect(estadoTop2Box(["De acuerdo"], orden).mensaje).toBe("Falta una categoría más.");
     expect(estadoTop2Box(["De acuerdo", "Totalmente de acuerdo"], orden)).toEqual({ tono: "ok", mensaje: "Top Two Box = De acuerdo + Totalmente de acuerdo." });
     expect(estadoTop2Box(["Muy de acuerdo", "De acuerdo"], orden).tono).toBe("ajena");
   });

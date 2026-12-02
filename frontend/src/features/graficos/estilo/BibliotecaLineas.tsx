@@ -54,14 +54,14 @@ function TarjetaLinea({ perfil, aplicada, onAplicar, acciones }: { perfil: PptSt
       {perfil.descripcion ? <span className="pulso-f6-lv-desc">{perfil.descripcion}</span> : null}
       <span className="pulso-f6-lv-trae">{queTrae(perfil)}</span>
       <button type="button" className={`pulso-f6-lv-aplicar${aplicada ? " is-aplicada" : ""}`} aria-pressed={aplicada}
-        onClick={onAplicar} disabled={aplicada} aria-label={aplicada ? `${perfil.titulo_humano}: línea activa` : `Aplicar la línea ${perfil.titulo_humano}`}>
+        onClick={onAplicar} disabled={aplicada} aria-label={aplicada ? `${perfil.titulo_humano}: estilo activo` : `Aplicar el estilo ${perfil.titulo_humano}`}>
         {aplicada ? <Check size={13} aria-hidden="true" /> : <Sparkles size={13} aria-hidden="true" />}
-        {aplicada ? "Línea activa" : "Aplicar"}
+        {aplicada ? "Estilo activo" : "Aplicar"}
       </button>
       {/* ID3c: lo que se hace con la línea. Las del recetario sólo se duplican como propias. */}
       <span className="pulso-f6-lv-acciones">
         {acciones.onEditar && <PulsoButton variant="icon" size="sm" onClick={acciones.onEditar} aria-label={`Editar ${perfil.titulo_humano}`} title="Editar"><Pencil size={14} aria-hidden="true" /></PulsoButton>}
-        <PulsoButton variant="icon" size="sm" onClick={acciones.onDuplicar} aria-label={`Duplicar ${perfil.titulo_humano} como línea propia`} title="Duplicar como propia"><Copy size={14} aria-hidden="true" /></PulsoButton>
+        <PulsoButton variant="icon" size="sm" onClick={acciones.onDuplicar} aria-label={`Duplicar ${perfil.titulo_humano} como estilo propio`} title="Duplicar como propio"><Copy size={14} aria-hidden="true" /></PulsoButton>
         {acciones.onEliminar && <PulsoButton variant="icon" size="sm" intent="remove" className="pulso-f6-lv-eliminar" onClick={acciones.onEliminar} aria-label={`Eliminar ${perfil.titulo_humano}`} title="Eliminar"><Trash2 size={14} aria-hidden="true" /></PulsoButton>}
       </span>
     </article>
@@ -99,12 +99,12 @@ export function BibliotecaLineas() {
     <div className="pulso-f6-lv" data-qa-geometry-group="graficos/f6-lv-grupos" data-qa-geometry-contract="intrinsic">
       {propiaAplicada && cambios > 0 && (
         <div className="pulso-f6-lv-banda" role="status" data-entra="sube">
-          <span>Cambiaste {cambios === 1 ? "un valor" : `${cambios} valores`} de "{propiaAplicada.titulo_humano}".</span>
+          <span>{cambios === 1 ? "Un valor cambiado" : `${cambios} valores cambiados`} en "{propiaAplicada.titulo_humano}".</span>
           <span className="pulso-f6-lv-banda-acciones">
             <PulsoButton variant="primary" size="sm" onClick={() => void guardar(propiaAplicada.id, lineaDesdePlan(plan, {
               titulo: propiaAplicada.titulo_humano, descripcion: propiaAplicada.descripcion,
               colores: propiaAplicada.incluye.colores, graficos: propiaAplicada.incluye.portada,
-            })).then((l) => useLineasPropias.getState().setHuella({ id: l.id, valor: huellaPlan(planActual(), l.incluye) }))}>Guardar en la línea</PulsoButton>
+            })).then((l) => useLineasPropias.getState().setHuella({ id: l.id, valor: huellaPlan(planActual(), l.incluye) }))}>Guardar en el estilo</PulsoButton>
             <PulsoButton variant="secondary" size="sm" onClick={() => editar({ modo: "nueva" })}>Guardar como nueva</PulsoButton>
             <PulsoButton variant="ghost" size="sm" onClick={() => {
               // Con huella, el plan vuelve a como quedó al aplicar (también se van los ajustes nuevos); sin ella, se
@@ -118,12 +118,12 @@ export function BibliotecaLineas() {
       <div className="pulso-f6-lv-barra">
         <PulsoButton variant="secondary" size="sm" onClick={() => editar({ modo: "nueva" })}>
           <Plus size={14} aria-hidden="true" />
-          Guardar como línea nueva
+          Guardar como estilo
         </PulsoButton>
       </div>
       <section className="pulso-f6-lv-grupo" aria-labelledby="f6-lv-recetario" data-qa-geometry-member>
-        <h4 id="f6-lv-recetario" className="pulso-f6-lv-grupo-titulo">Del recetario</h4>
-        {loading ? <CargaDeBloque label="Cargando las líneas del recetario" />
+        <h4 id="f6-lv-recetario" className="pulso-f6-lv-grupo-titulo">Predefinidos</h4>
+        {loading ? <CargaDeBloque label="Cargando los estilos" />
           : error ? <p className="pulso-f6-lv-estado is-error" role="alert">No se pudieron cargar: {error}</p>
           : (
             <div className="pulso-f6-lv-lista" data-qa-geometry-group="graficos/f6-lv-recetario" data-qa-geometry-contract="equal">
@@ -132,11 +132,11 @@ export function BibliotecaLineas() {
           )}
       </section>
       <section className="pulso-f6-lv-grupo" aria-labelledby="f6-lv-propias" data-qa-geometry-member>
-        <h4 id="f6-lv-propias" className="pulso-f6-lv-grupo-titulo">Tus líneas <small>guardadas en la app, para todos los estudios</small></h4>
-        {!cargadas ? <CargaDeBloque label="Cargando tus líneas" />
+        <h4 id="f6-lv-propias" className="pulso-f6-lv-grupo-titulo">Estilos guardados <small>en la app, para todos los estudios</small></h4>
+        {!cargadas ? <CargaDeBloque label="Cargando los estilos guardados" />
           : errorPropias ? <p className="pulso-f6-lv-estado is-error" role="alert">{errorPropias}</p>
           : propias.length === 0 ? (
-            <p className="pulso-f6-lv-estado">Todavía no guardaste líneas. Guardar como línea nueva parte de lo que tienes ahora.</p>
+            <p className="pulso-f6-lv-estado">Sin estilos guardados. "Guardar como estilo" parte de los ajustes actuales del informe.</p>
           ) : (
             <div className="pulso-f6-lv-lista" data-qa-geometry-group="graficos/f6-lv-propias" data-qa-geometry-contract="equal">
               {propias.map((l: LineaVisualPropia) => (

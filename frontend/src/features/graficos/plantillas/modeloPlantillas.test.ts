@@ -15,7 +15,7 @@ import {
   resumenInforme,
   sinPlantillaGuardada,
 } from "./modeloPlantillas";
-import { PLANTILLAS_INFORME, plantillaInicial } from "./catalogoPlantillas";
+import { PLANTILLAS_INFORME, esProyectoAcnur, plantillaInicial } from "./catalogoPlantillas";
 
 const estructura: EstructuraDelInforme = normalizarEstructuraDelInforme({
   perfil: "acnur_kobo_cruncher_plus",
@@ -118,6 +118,15 @@ describe("catálogo de plantillas", () => {
     expect(plantillaInicial("blanco", "").id).toBe("blanco");
     expect(plantillaInicial(undefined, "RMS ACNUR 2026").id).toBe("acnur");
     expect(plantillaInicial("no-existe", "Acreditación").id).toBe("pulso");
+  });
+  it("reconoce ACNUR con guion bajo o guion como separador y no dentro de otra palabra", () => {
+    expect(plantillaInicial(undefined, "acnur_pdm_edp /Users/x/acnur_pdm_edp.pulso").id).toBe("acnur");
+    expect(esProyectoAcnur("ACNUR PDM EDP corregido")).toBe(true);
+    expect(esProyectoAcnur("pdm-unhcr-2026")).toBe(true);
+    expect(esProyectoAcnur("/datos/estudio_ACNUR/base.pulso")).toBe(true);
+    expect(esProyectoAcnur("acnurio_2026")).toBe(false);
+    expect(esProyectoAcnur("Acreditación UNSA")).toBe(false);
+    expect(esProyectoAcnur("")).toBe(false);
   });
   it("las de ACNUR piden el perfil ACNUR y la territorial pide territorio", () => {
     const acnur = PLANTILLAS_INFORME.filter((p) => p.id.startsWith("acnur"));

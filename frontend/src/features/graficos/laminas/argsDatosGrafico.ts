@@ -740,7 +740,7 @@ export function avisoParte(f: Pick<FilaParte, "rotulo" | "codigos">, indice: num
   const sinCodigos = f.codigos.length === 0;
   if (sinRotulo && sinCodigos) return "Falta el rótulo y las respuestas: no sale.";
   if (sinRotulo) return "Falta el rótulo: no sale.";
-  if (sinCodigos) return "Elige al menos una respuesta: no sale.";
+  if (sinCodigos) return "Sin respuestas elegidas: no sale.";
   return null;
 }
 

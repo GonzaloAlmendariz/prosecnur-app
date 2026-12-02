@@ -34,8 +34,9 @@ describe("selector de categorías", () => {
     expect(html).toMatch(/title="No sabe\. Código 99, 5 casos"[^>]*><span class="pulso-chip-seleccion__texto">NS</);
     expect(html).toContain(">Sí<");
   });
-  it("sin pregunta pide elegirla; sin lista cae al texto de respaldo", () => {
-    expect(pintar("", [])).toContain("Elige primero la pregunta");
+  it("sin pregunta lo dice según el modo; sin lista cae al texto de respaldo", () => {
+    expect(pintar("", [])).toContain("Sin pregunta: no hay categorías que excluir.");
+    expect(pintar("", [], "elegir")).toContain("Sin pregunta: no hay categorías que elegir.");
     estado.valor = { fase: "sin_lista" };
     expect(pintar("b$p1", [])).toContain("data-respaldo");
   });

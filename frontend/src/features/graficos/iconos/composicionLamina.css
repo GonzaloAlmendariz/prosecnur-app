@@ -6,9 +6,10 @@
   --composicion-papel: var(--pulso-surface);
   --composicion-borde: var(--pulso-border-strong);
   --composicion-tinta: var(--pulso-text-soft);
-  --composicion-titulo: var(--pulso-accent-rose);
+  /* El estilo aplicado al informe (ACNUR) las fija en un ancestro: `--composicion-*-estilo` (plantillas/estiloVigente.ts). */
+  --composicion-titulo: var(--composicion-titulo-estilo, var(--pulso-accent-rose));
   --composicion-suave: var(--pulso-border-strong);
-  --composicion-acento: var(--module-accent, var(--pulso-module-processing));
+  --composicion-acento: var(--composicion-acento-estilo, var(--module-accent, var(--pulso-module-processing)));
   --composicion-ranura: var(--pulso-surface-3);
   display: block;
   width: 100%;

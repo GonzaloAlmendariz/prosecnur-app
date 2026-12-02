@@ -44,7 +44,7 @@ export function EntradaEmparejado({ args, scope, onCambio }: Props) {
 
   const texto = basesEstudio.length < 2 ? "El estudio tiene un solo público"
     : bases.length > 2 ? "El emparejado se revisa entre dos públicos"
-      : bases.length !== 2 ? "Elige los públicos que se comparan"
+      : bases.length !== 2 ? "Faltan los públicos que se comparan"
       : remoto.fase === "error" ? "No se pudo leer el emparejado"
         : remoto.fase === "lista" ? resumenEmparejado(conteo)
           : "Leyendo el emparejado";

@@ -139,7 +139,7 @@ describe("resolveArgumentDescription", () => {
       { forText: true },
     );
 
-    expect(text).toContain("resalten en negrita");
+    expect(text).toContain("se resaltan en negrita");
     expect(text).toContain("guiar la atención");
   });
 

@@ -1487,7 +1487,7 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   canvas_w_extra: "Ancho reservado para una columna derecha de apoyo.",
   bar_ra_extra: "Ajuste para el bloque de barras extra.",
   bar_rrra_extra: "Ajusta separación extra del bloque de barras.",
-  barra_extra_preset: "Elige si la columna adicional muestra Base/N, Top 2 Box u otro indicador.",
+  barra_extra_preset: "Si la columna adicional muestra Base/N, Top 2 Box u otro indicador.",
   donat_hole: "Ajusta la proporción del vacío en gráficos de dona.",
   angle_x: "Ángulo de inclinación para barras/elementos del eje X.",
   invertir_barras: "Invierte el orden visual cuando el motor dibuja la primera categoría abajo.",
@@ -1580,7 +1580,7 @@ export const ARGUMENT_HINT_BY_NAME: Record<string, string> = {
   tabla_height_frac: "Altura relativa de filas de tabla.",
   tabla_body_fill: "Color de fondo del cuerpo de tabla.",
   tabla_padding_mm: "Padding interno de celdas de tabla.",
-  textos_negrita: "Elige qué textos se resalten en negrita para guiar la atención.",
+  textos_negrita: "Textos que se resaltan en negrita para guiar la atención.",
   subtexto: "Texto secundario para aclarar o ampliar el significado principal.",
   sufijo_auto: "Texto fijo al final de cada valor o etiqueta.",
   titulo_barra_extra: "Texto del título para la barra extra.",
@@ -2299,8 +2299,8 @@ function OrdenCategoriasField({
       <div style={{ display: "flex", flexDirection: "column", gap: 6 }}>
         <p style={{ margin: 0, fontSize: "var(--pulso-type-caption-size)", color: "var(--pulso-text-soft)" }}>
           {alternativas.length
-            ? "No reconozco la escala de esta variable. Elige cuál es."
-            : "Elige la variable del gráfico para poder ordenar sus categorías."}
+            ? "La escala de esta pregunta no se reconoce: falta declararla."
+            : "Falta la pregunta del gráfico: sin ella no hay categorías que ordenar."}
         </p>
         <div style={{ maxHeight: 220, overflowY: "auto", display: "flex", flexDirection: "column", gap: 4 }}>
           {alternativas.map((l) => (

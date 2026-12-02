@@ -161,8 +161,8 @@ describe("OrdenCategoriasGrafico · segmentado y lista siempre visible (ítem 3)
   it("tres modos en segmentado, sin desplegable; «A mano» sólo aparece mientras rige", () => {
     const html = pintar({ modo: "recetario" });
     expect(html).not.toContain("<select");
-    expect(radios(html)).toEqual(["Recetario:true", "Frecuencia:false", "Instrumento:false"]);
-    expect(radios(pintar({ modo: "personalizado", lista: ["1"] }))).toEqual(["Recetario:false", "Frecuencia:false", "Instrumento:false", "A mano:true"]);
+    expect(radios(html)).toEqual(["Por defecto:true", "Frecuencia:false", "Instrumento:false"]);
+    expect(radios(pintar({ modo: "personalizado", lista: ["1"] }))).toEqual(["Por defecto:false", "Frecuencia:false", "Instrumento:false", "A mano:true"]);
   });
 
   it("la lista se ve en cualquier modo, en el orden en que se dibuja", () => {

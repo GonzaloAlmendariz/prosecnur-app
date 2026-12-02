@@ -43,7 +43,7 @@ export function fichaRetirado(name: string, registry?: ConRetirados): Graficador
 /** Lo que dice el detalle (tooltip) del aviso: la única parte que cita el ADR. */
 export function detalleRetiro(ficha: Pick<GraficadorRetirado, "adr">): string {
   const adr = ficha.adr || ADR_RETIRO;
-  return `Retirado por el ADR ${adr}. El plan conserva el tipo y sus datos; en el informe esta ranura sale en blanco hasta que lo cambies.`;
+  return `Retirado por el ADR ${adr}. El plan conserva el tipo y sus datos; en el informe este gráfico sale en blanco hasta cambiar su tipo.`;
 }
 
 /** «Reemplazo: Media y rango sobre la columna del índice.»; sin texto, null. */

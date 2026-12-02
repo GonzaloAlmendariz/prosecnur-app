@@ -1,0 +1,11 @@
+/* Colores de marca de los estilos de informe, para sus dibujos (miniaturas de Plantillas, composiciones de "Tipo de
+   lámina", muestra de Identidad y la marca del estilo en la barra) mientras no llega el perfil de estilo: los mismos del
+   motor (graficos_metadata.R, .ACNUR_PPT_COLORS, y el coral de la plantilla Pulso). */
+:root {
+  --plantilla-marca-acnur: #0072bc;
+  --plantilla-marca-acnur-marino: #18375f;
+  --plantilla-marca-acnur-verde: #00b398;
+  --plantilla-marca-acnur-amarillo: #faeb00;
+  --plantilla-marca-acnur-texto: #1a1a1a;
+  --plantilla-marca-coral: #ca5651;
+}

@@ -48,7 +48,7 @@ export function ListaPreguntas({ valor, onCambio, describe }: Props) {
     <div className="pulso-f6-preguntas" aria-describedby={describe} data-qa-geometry-group="graficos/f6-preguntas-lista" data-qa-geometry-contract="intrinsic">
       {lista.map((ref, i) => (
         <div key={`${ref}-${i}`} className="pulso-f6-preguntas-fila">
-          <VariablePicker value={ref} onChange={(v) => reemplazar(i, v)} placeholder="Elige una pregunta…" />
+          <VariablePicker value={ref} onChange={(v) => reemplazar(i, v)} placeholder="Falta la pregunta" />
           <PulsoButton variant="icon" tone="quiet" size="sm" intent="remove" className="pulso-f6-preguntas-quitar" aria-label={`Quitar ${nombre(ref)}`} onClick={() => reemplazar(i, null)}>
             <X aria-hidden="true" />
           </PulsoButton>

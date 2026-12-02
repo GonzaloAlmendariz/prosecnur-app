@@ -133,6 +133,6 @@ describe("E2 en Composición: se marca la que exporta el motor, con el sello «D
     expect(opcion(pintarComposicion({}), "Arcos")).toContain("Por defecto");
     const focos = pintarComposicion({ meta: { composicion: "focos" } });
     expect(focos).not.toContain('checked=""');
-    expect(focos).toContain("Usa un estilo antiguo");
+    expect(focos).toContain("Lleva un estilo antiguo");
   });
 });

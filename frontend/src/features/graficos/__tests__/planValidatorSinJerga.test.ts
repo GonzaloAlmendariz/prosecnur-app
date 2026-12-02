@@ -138,7 +138,7 @@ describe("textos reescritos del validador", () => {
     ]);
     expect(porCodigo("var-sin-base")).toEqual([
       'Lámina 5, "Turno" (Un gráfico), espacio "Gráfico": la pregunta "p7" no dice de qué base es. Está en la base "docentes"; vuelve a elegirla para dejarlo escrito.',
-      'Lámina 5, "Turno" (Un gráfico), espacio "Gráfico": la pregunta "sexo" existe en las bases "docentes" y "estudiantes". Elige de cuál es: el gráfico no puede resolverla solo.',
+      'Lámina 5, "Turno" (Un gráfico), espacio "Gráfico": la pregunta "sexo" existe en las bases "docentes" y "estudiantes". Falta decir de cuál es: el gráfico no puede resolverla solo.',
     ]);
   });
 

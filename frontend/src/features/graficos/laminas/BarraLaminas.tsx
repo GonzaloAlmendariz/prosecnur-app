@@ -37,6 +37,7 @@ import { agruparAvisos, rotuloLaminasYPartes, totalAvisos } from "./resumenInfor
 import { useColoresPendientes } from "../estilo/ColoresPendientesAviso";
 import { useDeclaracionAplicada } from "../useDeclaracionAplicada";
 import { formatoConteo } from "../../../lib/formatoNumero";
+import { EstiloEnBarra } from "./EstiloEnBarra";
 import "./movimiento.css";
 import "./laminasWorkbench.css";
 import "./barraLaminas.css";
@@ -50,7 +51,7 @@ type Props = Omit<ExportarInformeMenuProps, "canExportFinal"> & {
 const MOD = teclaMod();
 
 /** Qué dice «Aplicado» (H10): el informe está en el proyecto abierto; el archivo se guarda desde el proyecto. */
-const TITULO_APLICADO = "Tus cambios del informe ya están en el proyecto abierto. Para llevarlos al archivo, guarda el proyecto desde su nombre, arriba a la derecha.";
+const TITULO_APLICADO = "Los cambios del informe ya están en el proyecto abierto. Para llevarlos al archivo, el proyecto se guarda desde su nombre, arriba a la derecha.";
 
 export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...exportar }: Props) {
   const { state } = useSession();
@@ -103,6 +104,7 @@ export function BarraLaminas({ canExport, onIrEditorAnterior: _sinUso, ...export
             <span className="pulso-sr-only">: {modo.explicacion}</span>
           </span>
         )}
+        <EstiloEnBarra />
         <span className="pulso-f6-barra-meta pulso-f6-barra-ancho">{rotuloLaminasYPartes(ids, resumenes)}</span>
         {enConflicto ? (
           <span role="group" aria-label="Conflicto del informe compartido" className="pulso-f6-barra-grupo">

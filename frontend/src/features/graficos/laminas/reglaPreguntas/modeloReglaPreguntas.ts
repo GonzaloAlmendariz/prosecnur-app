@@ -103,7 +103,7 @@ export function aManoVacia(r: ReglaPreguntas | null): boolean {
 }
 
 /** Lo que se dice en lugar del error crudo del motor: la acción que falta (R8-3). */
-export const ELIGE_UNA = "Elige al menos una pregunta.";
+export const ELIGE_UNA = "Falta al menos una pregunta.";
 
 /**
  * R8-3: los args con que se pide el conteo. «Elegidas a mano» vacía se pide con el tipo que lista todas las candidatas

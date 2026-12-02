@@ -131,7 +131,7 @@ export function motivoDeEstado(estado: EstadoSalida | null, motorNativoApagado: 
     case "sin_grafico":
       return "La lámina no lleva gráfico.";
     case "marco":
-      return "El gráfico va como imagen dentro de la lámina; el título y el pie se pueden editar.";
+      return "El gráfico va dibujado con formas: se edita en PowerPoint forma por forma, igual que el título y el pie.";
     default:
       return "El motor no informó cómo salió esta lámina.";
   }

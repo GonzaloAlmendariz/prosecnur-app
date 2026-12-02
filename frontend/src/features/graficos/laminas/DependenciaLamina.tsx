@@ -114,7 +114,7 @@ export function DependenciaLamina({ slide }: { slide: Slide }) {
               <ChipSeleccion key={r} etiqueta={r} activo={elegidas.has(r)} onAlternar={() => alternar(r)} />
             ))}
           </div>
-          {elegidas.size === 0 && <span className="pulso-f6-dato-ayuda" role="note">Elige al menos una: sin ella el gráfico dependiente no tiene base.</span>}
+          {elegidas.size === 0 && <span className="pulso-f6-dato-ayuda" role="note">Falta al menos una respuesta: sin ella el gráfico dependiente no tiene base.</span>}
         </div>
       )}
       {dep && (

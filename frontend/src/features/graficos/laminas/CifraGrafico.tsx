@@ -48,7 +48,7 @@ export function CifraGrafico({ args, variable, scope, onCambio }: Props) {
             )}
           </span>
           {!variable ? (
-            <span className="pulso-f6-dato-ayuda" role="note">Elige primero la pregunta.</span>
+            <span className="pulso-f6-dato-ayuda" role="note">Falta la pregunta.</span>
           ) : estado.fase === "cargando" ? (
             <span className="pulso-f6-dato-ayuda" role="status">Leyendo las respuestas de la pregunta</span>
           ) : cats.length ? (

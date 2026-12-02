@@ -64,6 +64,7 @@ import { avisoDeReemplazoHecho, reemplazoEsElUltimoPaso } from "./deshacerReempl
 import { MenuPlantillas } from "./MenuPlantillas";
 import { SeccionPlantilla } from "./SeccionPlantilla";
 import { pedidoDeInformeAparte } from "./informeAparte";
+import "./marcasPlantilla.css";
 import "./plantillas.css";
 
 type Carga = { fase: "sin-leer" } | { fase: "cargando" } | { fase: "lista"; estructura: EstructuraDelInforme } | { fase: "error"; mensaje: string };

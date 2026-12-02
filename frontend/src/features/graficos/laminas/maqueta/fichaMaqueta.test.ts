@@ -212,3 +212,24 @@ describe("ronda 18: el nombre con su versión se lee entero en la cabecera", () 
     expect(primera && "y" in primera ? primera.y : 0).toBeGreaterThanOrEqual((cab?.y ?? 0) + (cab?.h ?? 0));
   });
 });
+
+// Checklist gráficos ACNUR lámina a lámina, ítem 7: una pregunta Sí/No en barras agrupadas sin "Dividir por" sale en el
+// PowerPoint de un solo color y sin leyenda, aunque la lista tenga paleta. La maqueta no dibuja una leyenda que no sale.
+describe("barras agrupadas de una serie", () => {
+  const agrupadas = (args: Record<string, unknown>) =>
+    fichaDeRanura(ranurasDeMaqueta(slide("p_slide_1_grafico", { grafico: { graficador: "p_barras_agrupadas", args } }), VARS, {}, { paletas: PALETAS as never })[0], "Barras agrupadas");
+
+  it("sin dividir por: un color y sin leyenda, aunque Sí y No tengan paleta", () => {
+    expect(agrupadas({ var: "docentes$mision" }).leyendas).toEqual([]);
+  });
+
+  it("con Un color por opción (en args o en overrides) vuelve la leyenda con los colores de la paleta", () => {
+    for (const args of [{ var: "docentes$mision", colorear_por_opcion: true }, { var: "docentes$mision", overrides: { colorear_por_opcion: true } }]) {
+      expect(agrupadas(args).leyendas[0]?.items.map((i) => i.rotulo)).toEqual(["Sí", "No"]);
+    }
+  });
+
+  it("con dividir por, la regla de siempre: la lista con paleta pinta cada categoría", () => {
+    expect(agrupadas({ var: "docentes$mision", cruces: "docentes$sexo" }).leyendas.length).toBe(1);
+  });
+});

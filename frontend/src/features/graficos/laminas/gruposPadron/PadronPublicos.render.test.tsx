@@ -90,8 +90,8 @@ describe("PadronPublicos", () => {
 
   it("sin públicos elegidos no hay padrón que listar; en el contraste se piden los públicos, no las preguntas", () => {
     estado.propuestas = [];
-    expect(pintar("p_dumbbell", { estilo: "resumen", cruce: null, vars: {} })).toContain("Elige primero los públicos que se comparan.");
-    expect(pintar("p_fortalezas", { vars: [] })).toContain("Elige primero las preguntas");
+    expect(pintar("p_dumbbell", { estilo: "resumen", cruce: null, vars: {} })).toContain("Faltan los públicos que se comparan.");
+    expect(pintar("p_fortalezas", { vars: [] })).toContain("Faltan las preguntas");
   });
   it("ronda 18: con tres públicos elegidos, una fila de padrón por cada uno", () => {
     estado.propuestas = [];

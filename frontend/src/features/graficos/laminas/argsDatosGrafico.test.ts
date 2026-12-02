@@ -128,7 +128,7 @@ describe("partes de la línea por nivel", () => {
   it("aviso de la fila incompleta y nota de lo que no se edita", () => {
     expect(avisoParte({ rotulo: "", codigos: [] }, 0, "series")).toBe("Falta el rótulo y las respuestas: no sale.");
     expect(avisoParte({ rotulo: " ", codigos: ["1"] }, 0, "series")).toBe("Falta el rótulo: no sale.");
-    expect(avisoParte({ rotulo: "Sí", codigos: [] }, 0, "series")).toBe("Elige al menos una respuesta: no sale.");
+    expect(avisoParte({ rotulo: "Sí", codigos: [] }, 0, "series")).toBe("Sin respuestas elegidas: no sale.");
     expect(avisoParte({ rotulo: "Sí", codigos: ["1"] }, 0, "series")).toBeNull();
     expect(notaParte({ resto: { y, color: "acento" } })).toBe("Suma una segunda pregunta: trabaja_horas. Color: acento.");
     expect(notaParte({ resto: {} })).toBeNull();

@@ -148,7 +148,7 @@ function NotaAlPie({ nota, metodo, decimales, acciones }: { nota: { modo: ModoNo
           opciones={[{ clave: "nunca", rotulo: "Nunca" }, { clave: "si_no_cierra", rotulo: "Sólo si una barra no suma 100 %" }, { clave: "siempre", rotulo: "Siempre" }]} />
         <p className="pulso-f6-informe-ayuda">
           {metodo === METODO_REPARTO && nota.modo === "si_no_cierra"
-            ? "Con el reparto toda barra suma 100 %: así ninguna lámina la lleva. Elige Siempre para explicar el reparto."
+            ? 'Con el reparto toda barra suma 100 %: así ninguna lámina la lleva. Con "Siempre" la nota explica el reparto.'
             : HINT_MODO[nota.modo]}
         </p>
       </div>

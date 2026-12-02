@@ -91,7 +91,7 @@ export const preguntaDeLaCifra = (slide: Pick<Slide, "payload">): string => graf
 export function faltaParaCifraLateral(slide: Pick<Slide, "tipo" | "payload">): string | null {
   if (slide.tipo !== LAMINA_CIFRA_LATERAL) return "Sólo en la lámina de dos gráficos.";
   const izq = graficoEn(slide, "izquierda");
-  if (!izq?.var) return "Elige la pregunta del gráfico de la izquierda: de ahí sale la cifra.";
+  if (!izq?.var) return "Falta la pregunta del gráfico de la izquierda: de ahí sale la cifra.";
   const der = graficoEn(slide, "derecha");
   if (!der || !GRAFICADORES_DERECHA.has(der.graficador)) return "El gráfico de la derecha tiene que ser de barras.";
   if (der.cruce) return "El gráfico de la derecha va sin dividir: sus grupos salen bajo cada barra.";

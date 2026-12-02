@@ -29,6 +29,7 @@ import { nombreConEstudio } from "../../components/entregables/nombreConEstudio"
 import { useGeneracion } from "../../components/entregables/useGeneracion";
 import { usePanelDireccionable } from "../../lib/navegacion/paneles";
 import { useIrAPlantillas } from "./plantillas/useIrAPlantillas";
+import { esProyectoAcnur } from "./plantillas/catalogoPlantillas";
 import { PANEL_ARMAR_DESDE } from "./panelesGraficos";
 import { useGraficosReportScope } from "./reportScope";
 import {
@@ -117,7 +118,7 @@ export function SuggestedPlanButton() {
 
   const { variables } = useVariables();
   useEffect(() => {
-    const isAcnur = /\b(?:ACNUR|UNHCR)\b/i.test(projectIdentity);
+    const isAcnur = esProyectoAcnur(projectIdentity);
     setProfileId(isAcnur ? "acnur_kobo_cruncher_plus" : "auto");
     setAcnurMode("general");
     setComparisonMode("none");
@@ -275,7 +276,7 @@ export function SuggestedPlanButton() {
           <CabeceraPanel
             className="pulso-gv2-suggest-cabecera"
             titulo="Armar desde un plan sugerido"
-            subtitulo="Elige un plan base y previsualízalo antes de aplicarlo al plan actual."
+            subtitulo="Plan base con vista previa antes de aplicarlo al plan actual."
             onCerrar={cerrarDevolviendoFoco}
             etiquetaCerrar="Cerrar plan sugerido"
           />

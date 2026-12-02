@@ -59,6 +59,15 @@ const color = (v: unknown): string | null => (typeof v === "string" && HEX.test(
 export function aparienciaDePlantilla(p: PlantillaInforme, perfil: PptStyleProfileMeta | null): AparienciaPlantilla {
   if (p.enBlanco) return BLANCO;
   const esAcnur = typeof p.config.profile_id === "string" && p.config.profile_id.startsWith("acnur");
+  return aparienciaDeEstilo(esAcnur, perfil);
+}
+
+/**
+ * La apariencia de un estilo aplicado al informe (no de una plantilla del menú): la portada y los colores de ACNUR o de
+ * Pulso, con los del perfil cuando ya llegó. La usan la barra del informe, las miniaturas de "Tipo de lámina" y la
+ * muestra de Identidad, para que dibujen el mismo estilo que el PowerPoint.
+ */
+export function aparienciaDeEstilo(esAcnur: boolean, perfil: PptStyleProfileMeta | null): AparienciaPlantilla {
   const base = esAcnur ? ACNUR : PULSO;
   if (!perfil) return base;
   const presets = perfil.presets?.base ?? {};

@@ -61,7 +61,7 @@ export function HallazgoFila({ hallazgo: h, numero, nombre, primero, ultimo, cal
 
       <div className="pulso-f6-campo" role="group" aria-labelledby={`${id}-preg`}>
         <span id={`${id}-preg`} className="pulso-f6-hallazgo-rotulo">Pregunta</span>
-        <VariablePicker value={h.var || null} placeholder="Elige una pregunta…"
+        <VariablePicker value={h.var || null} placeholder="Falta la pregunta"
           onChange={(v) => { const ref = v ?? ""; if (ref !== h.var) onCambio({ var: ref, fila: "" }); }} />
       </div>
 

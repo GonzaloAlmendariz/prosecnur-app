@@ -143,7 +143,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
         ? actualRetirado
           ? `Hoy: ${nombreActual}, un tipo retirado. Al cambiarlo se empieza sin sus datos.`
           : `Hoy: ${nombreActual}. Al cambiarlo se conservan los datos que el nuevo entienda.`
-        : "Elige cómo se dibuja la pregunta de esta ranura."}
+        : "Cómo se dibuja la pregunta."}
       focoInicialRef={focoInicialRef}
       destinoAlCerrar={() => destinoAlCerrarEnDocumento(k)}
       pregunta={(
@@ -228,7 +228,7 @@ export function SelectorTipoGrafico({ slide, posicion, ranura, cerrar }: Props) 
       ) : (
         <EstadoVacio
           icono={<MousePointer2 size={16} aria-hidden="true" />}
-          titulo={sinRanura ? "Sin ranura de gráfico" : "Elige un gráfico para ver qué pide y cómo sale"}
+          titulo={sinRanura ? "Sin espacio de gráfico" : "Sin gráfico seleccionado"}
         />
       )}
     />

@@ -57,7 +57,7 @@ export function FilaResumen({ fila: f, numero, nombre, primera, ultima, califica
 
       <div className="pulso-f6-campo" role="group" aria-labelledby={`${id}-preg`}>
         <span id={`${id}-preg`} className="pulso-f6-hallazgo-rotulo">Pregunta</span>
-        <VariablePicker value={f.var || null} placeholder="Elige una pregunta…"
+        <VariablePicker value={f.var || null} placeholder="Falta la pregunta"
           onChange={(v) => { const ref = v ?? ""; if (ref !== f.var) cambiar({ var: ref, fila: "" }); }} />
       </div>
 

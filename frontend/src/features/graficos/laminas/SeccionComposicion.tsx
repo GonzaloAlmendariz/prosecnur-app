@@ -96,8 +96,8 @@ export function SeccionComposicion({ slide, lamina, ranura }: Props) {
               <Lock size={14} aria-hidden="true" />
               <span>
                 {variante === "focos"
-                  ? "Usa un estilo antiguo. Elige una de estas composiciones."
-                  : "Usa una composición que ya no está disponible. Elige una de estas."}
+                  ? "Lleva un estilo antiguo que se reemplaza con una de estas composiciones."
+                  : "Lleva una composición que ya no está disponible y se reemplaza con una de estas."}
               </span>
             </p>
           )}

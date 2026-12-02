@@ -37,7 +37,7 @@ export function BarraExtraBloque({ block, laminaArgs, categorias, onChange }: Pr
       onChange={cambiar}
       escala={categorias.length > 0
         ? { fase: "lista", categorias }
-        : { fase: "sin_escala", mensaje: "Elige preguntas que compartan una escala con categorías para declarar un Top o Bottom Two Box. Conteos sí está disponible." }}
+        : { fase: "sin_escala", mensaje: "Top o Bottom Two Box piden preguntas que compartan una escala con categorías. Conteos sí está disponible." }}
       etiquetas={{ top2box: lista(block.top2box_labels), bottom2box: lista(block.bottom2box_labels) }}
       onEtiquetas={(caja, etiquetas) => onChange({ [caja === "top2box" ? "top2box_labels" : "bottom2box_labels"]: etiquetas })}
       bottomBloqueado={opcionesActivas(valor).includes("bottom2box") ? undefined : NOTA_BOTTOM_NO_NATIVO}

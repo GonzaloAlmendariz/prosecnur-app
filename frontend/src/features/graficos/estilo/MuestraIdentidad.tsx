@@ -4,6 +4,9 @@
 // tabla «A qué salida llega»: desde ID9 (D5) logos y letra llegan al PPT y al Word.
 
 import { GlifoGrafico } from "../iconos/GlifoGrafico";
+import { Portada, varsAdelanto } from "../plantillas/AdelantoPlantilla";
+import type { EstiloVigente } from "../plantillas/estiloVigente";
+import "../plantillas/plantillas.css";
 
 export type LogoMuestra = { src: string | null; nombre: string };
 export type DatosMuestra = {
@@ -14,6 +17,8 @@ export type DatosMuestra = {
   colores: string[];
   respuestas: string[];
   logos: { izquierda: LogoMuestra; derecha: LogoMuestra };
+  /** El estilo aplicado: con ACNUR la portada del PPT es la de ACNUR y el título de la lámina toma su color. */
+  estilo?: EstiloVigente | null;
 };
 
 /** Tamaño en la muestra: el del Word con el paso aplicado, nunca menos de 8 pt (como las cifras del motor). */
@@ -36,18 +41,27 @@ export function MuestraIdentidad({ datos }: { datos: DatosMuestra }) {
       <div className="pulso-f6-muestra-fila" data-qa-geometry-group="graficos/f6-muestra-fila" data-qa-geometry-contract="intrinsic">
         <figure className="pulso-f6-muestra-pieza" data-qa-geometry-member>
           <figcaption>Portada del PPT</figcaption>
-          <span className="pulso-f6-muestra-ppt-portada">
-            <span className="pulso-f6-muestra-logos is-ppt" data-qa-geometry-group="graficos/f6-muestra-logos" data-qa-geometry-contract="intrinsic"><Logo logo={datos.logos.izquierda} /><Logo logo={datos.logos.derecha} /></span>
-            <span className="pulso-f6-muestra-ppt-titulo">{datos.titulo}</span>
-            <span className="pulso-f6-muestra-ppt-regla" />
-          </span>
+          {datos.estilo?.esAcnur ? (
+            // La portada de ACNUR, la misma que dibuja el adelanto de Plantillas: azul, título en mayúsculas y logo al pie.
+            <span className="pulso-plantillas-lamina pulso-f6-muestra-adelanto" data-portada="acnur" style={varsAdelanto(datos.estilo.apariencia)}>
+              <span className="pulso-plantillas-lamina-dibujo" data-tipo="portada" data-muestra-portada="acnur">
+                <Portada a={datos.estilo.apariencia} textos={{ titulo: datos.titulo }} />
+              </span>
+            </span>
+          ) : (
+            <span className="pulso-f6-muestra-ppt-portada">
+              <span className="pulso-f6-muestra-logos is-ppt" data-qa-geometry-group="graficos/f6-muestra-logos" data-qa-geometry-contract="intrinsic"><Logo logo={datos.logos.izquierda} /><Logo logo={datos.logos.derecha} /></span>
+              <span className="pulso-f6-muestra-ppt-titulo">{datos.titulo}</span>
+              <span className="pulso-f6-muestra-ppt-regla" />
+            </span>
+          )}
         </figure>
         <figure className="pulso-f6-muestra-pieza" data-qa-geometry-member>
-          <figcaption>Lámina con tus colores</figcaption>
+          <figcaption>Lámina con los colores</figcaption>
           <span className="pulso-f6-muestra-lamina">
             <span className="pulso-f6-muestra-lamina-ante" />
             {/* El título es un esqueleto, como el antetítulo: las respuestas van en su leyenda, no se hacen pasar por título. */}
-            <span className="pulso-f6-muestra-lamina-titulo" aria-hidden="true" />
+            <span className="pulso-f6-muestra-lamina-titulo" aria-hidden="true" style={datos.estilo ? { background: datos.estilo.apariencia.tituloLamina } : undefined} />
             {BARRAS.map((fila, i) => (
               <span key={i} className="pulso-f6-muestra-barra" data-muestra-barra>
                 {fila.slice(0, n).map((v, k) => <i key={k} style={{ flexGrow: v, background: colores[k] }} className={colores[k] ? "" : `is-tono-${k}`} />)}

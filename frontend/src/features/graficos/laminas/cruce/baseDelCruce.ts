@@ -71,7 +71,7 @@ export function cruceEnOtraBase(args: Readonly<Record<string, unknown>>, variabl
 export function textoCruceEnOtraBase(c: CruceEnOtraBase): string {
   return c.existeEnBasePregunta
     ? `"Dividir por" está escrito con la base ${c.baseCruce}; la lámina lo lee en ${c.basePregunta}, la base de la pregunta.`
-    : `"Dividir por" es de la base ${c.baseCruce} y no existe en ${c.basePregunta}, la base de la pregunta. Elige una pregunta de ${c.basePregunta} para dividir.`;
+    : `"Dividir por" es de la base ${c.baseCruce} y no existe en ${c.basePregunta}, la base de la pregunta. Para dividir hace falta una pregunta de ${c.basePregunta}.`;
 }
 
 /** «Fijar base»: el patch que reescribe el prefijo del cruce a la base de la pregunta (lista si era lista). */

@@ -70,6 +70,7 @@ import { TabHeading } from "../../../components/TabHeading";
 import { PESTANAS_GRAFICOS } from "../pestanaGraficos";
 import { useColoresPendientes } from "./ColoresPendientesAviso";
 import { laminasConColoresPendientes } from "./coloresPendientes";
+import { estiloVigente } from "../plantillas/estiloVigente";
 import "./estilo.css";
 
 function mensajeDe(error: unknown, porDefecto: string): string {
@@ -78,7 +79,7 @@ function mensajeDe(error: unknown, porDefecto: string): string {
 
 // ID2 del rediseño (2026-10-14): las piezas, en el orden del prototipo; la elegida vive en el `foco` de la dirección.
 const SUB_IDENTIDAD: readonly Subpestana<ClavePieza>[] = [
-  { key: "linea", label: "Línea visual" },
+  { key: "linea", label: "Estilo" },
   { key: "colores", label: "Colores de las respuestas" },
   { key: "rotulos", label: "Rótulos cortos" },
   { key: "logos", label: "Logos" },
@@ -164,7 +165,7 @@ export default function PestanaEstilo() {
   // La aplicada puede ser del recetario o propia (ID3): se busca en las dos para mostrar su nombre y no su id.
   // Una propia que se borró de la biblioteca sigue aplicada en el estudio con sus valores copiados (D7): se dice así.
   const lineaNombre = lineaId ? [...profiles, ...propias].find((p) => lineaVisualAplicada(p.scope_rules ?? {}) === lineaId)?.titulo_humano
-    ?? (lineaId.startsWith("lv-") ? "Una línea que ya no está en la biblioteca" : lineaId) : null;
+    ?? (lineaId.startsWith("lv-") ? "Un estilo que ya no está en la biblioteca" : lineaId) : null;
   // Las mismas paletas que cuenta el filtro Sin colores de la lista (ID4): no sólo las que exigen los gráficos para exportar.
   const paletasSinColores = filasPaletas.filter((f) => f.faltan > 0).length;
   const conLogos = logosModificados(decisiones);
@@ -186,6 +187,7 @@ export default function PestanaEstilo() {
     colores: escala ? escala.opciones.map((o) => escala.colores[o]).filter((c): c is string => !!c) : [],
     respuestas: escala?.opciones ?? [],
     logos: { izquierda: logoMuestra("portada_izquierda"), derecha: logoMuestra("portada_derecha") },
+    estilo: estiloVigente(scopeRules, [...profiles, ...propias]),
   };
   const nBases = sources.length;
   const subtitulo = ambito === "base"

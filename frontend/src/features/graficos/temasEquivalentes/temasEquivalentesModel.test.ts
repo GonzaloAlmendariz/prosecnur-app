@@ -225,9 +225,9 @@ describe("el par del contraste entre públicos (`bases`, graficos_dumbbell_auto.
   });
   it("en el contraste entre públicos, sin temas y con el par elegido no falta nada de temas", () => {
     expect(faltaEnBrechaBases([], ["docentes", "estudiantes"], [], true)).not.toContain("Agrega al menos un tema.");
-    expect(faltaEnBrechaBases([], ["docentes"], [], true)).toEqual(["Elige de dos a cuatro públicos que se comparan.", "Agrega al menos un tema."]);
+    expect(faltaEnBrechaBases([], ["docentes"], [], true)).toEqual(["Faltan de dos a cuatro públicos que se comparan.", "Agrega al menos un tema."]);
     expect(faltaEnBrechaBases([], ["docentes", "estudiantes", "administrativos"], [], true)).toEqual([]);
-    expect(faltaEnBrechaBases([], ["a", "b", "c", "d", "e"], [], true)).toContain("Elige de dos a cuatro públicos que se comparan.");
+    expect(faltaEnBrechaBases([], ["a", "b", "c", "d", "e"], [], true)).toContain("Faltan de dos a cuatro públicos que se comparan.");
     expect(faltaEnBrechaBases([], ["docentes", "estudiantes"], [])).toContain("Agrega al menos un tema.");
   });
 });

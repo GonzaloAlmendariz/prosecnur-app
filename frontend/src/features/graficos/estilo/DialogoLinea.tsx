@@ -15,7 +15,7 @@ import { CabeceraPanel } from "../../../components/CabeceraPanel";
 import { PulsoButton } from "../../../components/PulsoButton";
 import { aplicarPropia } from "./BibliotecaLineas";
 
-const mensaje = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo guardar la línea visual.");
+const mensaje = (e: unknown) => (e instanceof Error && e.message ? e.message : "No se pudo guardar el estilo.");
 
 export function DialogoLinea() {
   const edicion = useLineasPropias((s) => s.edicion);
@@ -33,7 +33,7 @@ export function DialogoLinea() {
   useEffect(() => {
     if (!edicion || edicion.modo === "eliminar") return;
     const base = edicion.modo === "editar" ? edicion.linea : edicion.modo === "duplicar" ? edicion.base : null;
-    setTitulo(edicion.modo === "nueva" ? "" : edicion.modo === "duplicar" ? `${base?.titulo_humano ?? "Línea"} (copia)` : base?.titulo_humano ?? "");
+    setTitulo(edicion.modo === "nueva" ? "" : edicion.modo === "duplicar" ? `${base?.titulo_humano ?? "Estilo"} (copia)` : base?.titulo_humano ?? "");
     setDescripcion(base?.descripcion ?? "");
     setColores(edicion.modo === "editar" ? edicion.linea.incluye.colores : true);
     setGraficos(edicion.modo === "editar" ? edicion.linea.incluye.portada : true);
@@ -45,7 +45,7 @@ export function DialogoLinea() {
   const enviar = async (e: FormEvent) => {
     e.preventDefault();
     if (!edicion || edicion.modo === "eliminar") return;
-    if (!titulo.trim()) { setError("Ponle un nombre a la línea."); return; }
+    if (!titulo.trim()) { setError("Falta el nombre del estilo."); return; }
     setOcupado(true);
     try {
       let linea: LineaVisualNueva;
@@ -90,7 +90,7 @@ export function DialogoLinea() {
     }
   };
 
-  const titulos = { nueva: "Guardar como línea nueva", editar: "Editar la línea", duplicar: "Duplicar como línea propia", eliminar: "¿Eliminar la línea?" };
+  const titulos = { nueva: "Guardar como estilo", editar: "Editar el estilo", duplicar: "Duplicar como estilo propio", eliminar: "¿Eliminar el estilo?" };
   return (
     <Dialog.Root open={!!edicion} onOpenChange={(abierto) => { if (!abierto) cerrar(); }}>
       <Dialog.Portal>
@@ -99,13 +99,13 @@ export function DialogoLinea() {
           aria-describedby={undefined}>
           {/* R12-9: la cabecera y la X del kit (contrato B); Escape y la X cierran, salvo mientras se guarda. */}
           <CabeceraPanel enDialogo titulo={edicion ? titulos[edicion.modo] : ""} onCerrar={cerrar} cerrarDeshabilitado={ocupado}
-            etiquetaCerrar="Cerrar el diálogo de la línea visual" />
+            etiquetaCerrar="Cerrar el diálogo del estilo" />
           <div className="pulso-f6-lv-dialogo-cuerpo">
           {edicion?.modo === "eliminar" ? (
             <>
               <p className="pulso-f6-lv-dialogo-texto">
                 "{edicion.linea.titulo_humano}" se borra de la app y deja de estar en la biblioteca de todos los estudios. Los
-                estudios que ya la aplicaron conservan sus colores y estilos.
+                estudios que ya lo aplicaron conservan sus colores y estilos.
               </p>
               {error ? <p className="pulso-f6-lv-dialogo-error" role="alert">{error}</p> : null}
               <div className="pulso-f6-lv-dialogo-acciones">
@@ -115,7 +115,7 @@ export function DialogoLinea() {
             </>
           ) : (
             <form className="pulso-f6-lv-form" onSubmit={(e) => void enviar(e)}>
-              {edicion?.modo === "nueva" && <p className="pulso-f6-lv-dialogo-texto">Parte de lo que tiene el informe ahora. Se guarda en la app y sirve para todos tus estudios.</p>}
+              {edicion?.modo === "nueva" && <p className="pulso-f6-lv-dialogo-texto">Parte de los ajustes actuales del informe. Se guarda en la app y sirve para todos los estudios.</p>}
               <label className="pulso-f6-lv-campo">
                 <span>Nombre</span>
                 <input value={titulo} onChange={(e) => setTitulo(e.target.value)} maxLength={80} autoFocus required />
@@ -129,7 +129,7 @@ export function DialogoLinea() {
                   <legend>Qué incluye</legend>
                   <PulsoSwitch size="sm" label="Colores" description="las paletas de las respuestas" checked={colores} onCheckedChange={setColores} />
                   <PulsoSwitch size="sm" label="Gráficos y portada" description="estilo de los gráficos, estilos guardados y plantilla" checked={graficos} onCheckedChange={setGraficos} />
-                  <PulsoSwitch size="sm" label="Logos y letra" description="se ajustan en sus piezas de Identidad; la línea guarda colores y gráficos" checked={false} disabled onCheckedChange={() => undefined} />
+                  <PulsoSwitch size="sm" label="Logos y letra" description="se ajustan en sus piezas de Identidad; el estilo guarda colores y gráficos" checked={false} disabled onCheckedChange={() => undefined} />
                 </fieldset>
               )}
               {error ? <p className="pulso-f6-lv-dialogo-error" role="alert">{error}</p> : null}

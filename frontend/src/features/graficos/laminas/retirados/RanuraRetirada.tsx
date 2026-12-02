@@ -29,7 +29,7 @@ export function RanuraRetirada({ id, ficha, reemplazo, onCambiarPor }: Props) {
         {/* El «?» va fuera del título: su detalle (el único lugar con el ADR) no entra al nombre de la nota. */}
         <strong id={`${id}-titulo`}>Tipo de gráfico retirado</strong>
         {"\u00a0"}<AyudaGlobo id={`${id}-detalle`} rotulo="Tipo de gráfico retirado" detalle={detalleRetiro(ficha)} />
-        <p>&quot;{ficha.titulo_humano}&quot; ya no se ofrece; en el informe esta ranura sale en blanco.</p>
+        <p>&quot;{ficha.titulo_humano}&quot; ya no se ofrece; en el informe este gráfico sale en blanco.</p>
         {texto && <p>{texto}</p>}
         {reemplazo && (
           <div className="pulso-f6-ranura-retirada-acciones">

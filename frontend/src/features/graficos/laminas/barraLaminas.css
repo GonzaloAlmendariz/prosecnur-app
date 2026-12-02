@@ -372,3 +372,48 @@
 .pulso-f6-mas-menu button.pulso-f6-mas-peligro:not([aria-disabled="true"]) > svg {
   color: var(--pulso-danger-fg);
 }
+
+/* Marca del estilo aplicado (EstiloEnBarra.tsx): el chip neutro de la barra con una pastilla del color del estilo. Es un
+   enlace a Identidad: responde al puntero como los chips que abren algo. Se queda en compacto, donde el nombre cede. */
+.pulso-f6-barra .pulso-f6-barra-estilo {
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 260px;
+  border: 1px solid var(--pulso-border);
+  text-decoration: none;
+}
+
+.pulso-f6-barra-estilo-color {
+  flex: none;
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px color-mix(in srgb, var(--pulso-text) 12%, transparent);
+}
+
+.pulso-f6-barra-estilo-rotulo {
+  flex: none;
+  color: var(--pulso-text-faint);
+}
+
+.pulso-f6-barra-estilo-nombre {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  color: var(--pulso-text);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .pulso-f6-barra .pulso-f6-barra-estilo:hover {
+    border-color: var(--pulso-border-strong);
+    background: var(--pulso-surface);
+    transition:
+      border-color var(--motion-dur-hover) var(--motion-ease-out),
+      background-color var(--motion-dur-hover) var(--motion-ease-out);
+  }
+}
+
+.pulso-f6-barra .pulso-f6-barra-estilo:focus-visible {
+  outline: 2px solid var(--pulso-primary-ring);
+  outline-offset: 2px;
+}

@@ -7,6 +7,8 @@ import * as Dialog from "@radix-ui/react-dialog";
 import { useMemo, useRef, type ReactNode, type RefObject } from "react";
 import { CabeceraPanel } from "../../../../components/CabeceraPanel";
 import { useLibraryDialogA11y } from "../../useLibraryDialogA11y";
+import { varsComposicion } from "../../plantillas/estiloVigente";
+import { useEstiloVigente } from "../../plantillas/useEstiloVigente";
 import "./selectores.css";
 
 type Props = {
@@ -59,6 +61,8 @@ export function DialogoSelector({
   // Una ref que se lee al cerrar: el hook la consulta después de la navegación que cierra el panel.
   const retornoRef = useMemo<RefObject<HTMLElement>>(() => ({ get current() { return destinoRef.current?.() ?? null; } }), []);
   const a11y = useLibraryDialogA11y({ searchRef: focoInicialRef, returnFocusRef: retornoRef, fallbackFocusRef: anclaRef });
+  // Las composiciones dibujadas llevan el título y el acento del estilo aplicado (ACNUR, no el coral de Pulso).
+  const estilo = useEstiloVigente();
   return (
     <>
       <span ref={anclaRef} className="pulso-sr-only" tabIndex={-1}>Pestaña Láminas</span>
@@ -69,6 +73,8 @@ export function DialogoSelector({
             {...panelProps}
             {...a11y}
             className={["pulso-f6-selector", className].filter(Boolean).join(" ")}
+            style={varsComposicion(estilo)}
+            data-estilo-informe={estilo?.id}
             data-audit-ready={auditReady}
             data-qa-surface={`graficos/${auditReady}`}
             aria-modal="true"

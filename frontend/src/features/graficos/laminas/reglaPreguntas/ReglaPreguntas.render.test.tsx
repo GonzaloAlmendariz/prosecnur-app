@@ -173,7 +173,7 @@ describe("ReglaPreguntas", () => {
 
   it("R8-3: «Elegidas a mano» sin ninguna dice la acción y muestra las candidatas apagadas, no el error del motor", () => {
     const html = pintar({ tipo: "a_mano" });
-    expect(html).toContain("Elige al menos una pregunta.");
+    expect(html).toContain("Falta al menos una pregunta.");
     expect(html.match(/role="switch"/g)).toHaveLength(3);
     expect(html).not.toMatch(/role="switch"[^>]*aria-checked="true"/);
     expect(html).not.toContain("Se muestran las 2 de mayor diferencia");
@@ -197,7 +197,7 @@ describe("ReglaPreguntas", () => {
       <ReglaPreguntas rotulo="Regla de preguntas" ayuda="" graficador="p_dumbbell"
         args={{ estilo: "resumen", regla, cruce: "", grupos: [], vars: [] }} valor={regla} scope="active" onCambio={() => undefined} />,
     );
-    expect(html).toContain("Elige la variable que divide a los grupos.");
+    expect(html).toContain("Falta la pregunta que divide a los grupos.");
     expect(html).toContain("Ir a &quot;Dividir por&quot;");
     expect(html).not.toContain("compara dos públicos");
   });

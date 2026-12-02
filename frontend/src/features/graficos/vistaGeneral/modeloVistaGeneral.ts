@@ -369,7 +369,7 @@ export function moverAlCapitulo(
   destinoId: string,
 ): ResultadoMoverA {
   const destino = filas.find((f) => f.id === destinoId);
-  if (!destino || !elegidas.length) return { ok: false, anuncio: "Elige láminas y un capítulo de destino." };
+  if (!destino || !elegidas.length) return { ok: false, anuncio: "Faltan las láminas y el capítulo de destino." };
   const { ids: mover, capitulos, conSeparadores } = expandirSeleccion(filas, elegidas);
   if (conSeparadores && !destinosParaMover(filas, elegidas).has(destino.id)) {
     return {

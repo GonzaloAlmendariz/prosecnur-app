@@ -91,7 +91,7 @@ describe("Públicos que se comparan", () => {
   it("con tres públicos y nada elegido, ofrece tres casillas vacías y pide elegir (no decide por el analista)", () => {
     act(() => root.render(<Tarjeta inicial={{ estilo: "resumen" }} />));
     expect(selects().map((s) => s.value)).toEqual(["", "", ""]);
-    expect(host.textContent).toContain("Elige de dos a cuatro públicos que se comparan.");
+    expect(host.textContent).toContain("Faltan de dos a cuatro públicos que se comparan.");
     expect([...selects()[2]!.options].map((o) => o.text)[0]).toBe("Opcional");
     // Vacía no ofrece "Ninguno": ya está vacía.
     expect([...selects()[2]!.options].map((o) => o.text)).not.toContain("Ninguno");
@@ -102,11 +102,11 @@ describe("Públicos que se comparan", () => {
     elegir(selects()[0], "docentes");
     elegir(selects()[1], "estudiantes");
     expect(patches.at(-1)).toEqual({ bases: ["docentes", "estudiantes"] });
-    expect(host.textContent).not.toContain("Elige de dos a cuatro");
+    expect(host.textContent).not.toContain("Faltan de dos a cuatro");
     elegir(selects()[2], "administrativos");
     expect(patches.at(-1)).toEqual({ bases: ["docentes", "estudiantes", "administrativos"] });
     expect(selects().map((s) => s.value)).toEqual(["docentes", "estudiantes", "administrativos"]);
-    expect(host.textContent).not.toContain("Elige de dos a cuatro");
+    expect(host.textContent).not.toContain("Faltan de dos a cuatro");
     // Vaciar la tercera vuelve al par.
     expect([...selects()[0]!.options].map((o) => o.text)).not.toContain("Ninguno");
     expect(ninguno(selects()[2])).toBe("__ninguno");

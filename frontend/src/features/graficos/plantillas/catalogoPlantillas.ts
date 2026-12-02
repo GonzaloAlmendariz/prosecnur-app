@@ -66,9 +66,17 @@ export function plantillaPorId(id: string | undefined | null): PlantillaInforme 
   return PLANTILLAS_INFORME.find((p) => p.id === id);
 }
 
+/**
+ * El proyecto es de ACNUR cuando su nombre o su ruta llevan ACNUR o UNHCR como palabra. El guion bajo y el guion
+ * cuentan como separadores: `acnur_pdm_edp.pulso` es de ACNUR, `acnurio` no.
+ */
+export function esProyectoAcnur(identidadProyecto: string): boolean {
+  return /(?:^|[^\p{L}\p{N}])(?:ACNUR|UNHCR)(?=$|[^\p{L}\p{N}])/iu.test(identidadProyecto);
+}
+
 /** La de partida: la que el proyecto ya eligió o, si no, ACNUR cuando el proyecto es de ACNUR y Pulso en otro caso. */
 export function plantillaInicial(elegida: unknown, identidadProyecto: string): PlantillaInforme {
   const previa = plantillaPorId(typeof elegida === "string" ? elegida : null);
   if (previa) return previa;
-  return /\b(?:ACNUR|UNHCR)\b/i.test(identidadProyecto) ? PLANTILLAS_INFORME[0] : PLANTILLAS_INFORME[2];
+  return esProyectoAcnur(identidadProyecto) ? PLANTILLAS_INFORME[0] : PLANTILLAS_INFORME[2];
 }

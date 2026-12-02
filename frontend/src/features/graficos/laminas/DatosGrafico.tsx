@@ -533,7 +533,7 @@ function Fila({ campo, graficador, valor, onCambio, sello, categorias, args, sco
             value={typeof valor === "string" ? valor : null}
             onChange={(v) => onCambio(v ?? (control === "variable_opcional" ? null : ""))}
             allowEmpty={control === "variable_opcional"}
-            placeholder={control === "variable_opcional" ? "Sin dividir" : "Elige una pregunta…"}
+            placeholder={control === "variable_opcional" ? "Sin dividir" : "Falta la pregunta"}
             soloBase={esCruce ? basePregunta : null}
             // Ronda 18: la variable de la cobertura por categorías se elige entre las bases de la lámina y se guarda con
             // el prefijo de la base que cuenta (sin él, se resolvía contra la base activa).

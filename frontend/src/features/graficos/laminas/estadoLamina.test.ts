@@ -75,7 +75,7 @@ describe("estado y motivo", () => {
   it("«marco» es un estado propio: ni error ni ruta anterior", () => {
     const l = leerLaminaVisor({ ...base, partes: { n: 1, partes: [{ indice: 1, titulo: "", estado: "marco", continuacion: false }] } });
     expect(estadoDeLamina(l)).toBe("marco");
-    expect(motivoDeEstado("marco", false)).toMatch(/imagen dentro/);
+    expect(motivoDeEstado("marco", false)).toMatch(/dibujado con formas/);
   });
   it("distingue la ruta anterior elegida de la impuesta", () => {
     expect(motivoDeEstado("ruta_anterior", true)).toMatch(/Elegiste/);

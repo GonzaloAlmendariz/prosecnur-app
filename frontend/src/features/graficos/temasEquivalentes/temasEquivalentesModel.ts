@@ -136,7 +136,7 @@ export function faltaEnBrechaBases(
 ): string[] {
   const out: string[] = [];
   const validas = basesValidas(bases);
-  if (!validas) out.push(temasDelPar ? "Elige de dos a cuatro públicos que se comparan." : "Elige de dos a cuatro bases que se comparan.");
+  if (!validas) out.push(temasDelPar ? "Faltan de dos a cuatro públicos que se comparan." : "Faltan de dos a cuatro bases que se comparan.");
   // En el contraste entre públicos, sin temas el motor empareja las preguntas comunes de las bases (graficos_dumbbell_auto.R).
   if (!temas.length && !(temasDelPar && validas)) out.push("Agrega al menos un tema.");
   if (validas) {

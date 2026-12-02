@@ -111,7 +111,7 @@ export function EditorTemasEquivalentes({ tipo, args, onCambio }: Props) {
                 {ORDINAL_PUBLICO[k]}
                 {/* G4 (hallazgo 18): el select del kit; la tercera y la cuarta casilla se vacían con "Ninguno". */}
                 <PulsoSelect size="sm" className="pulso-f6-dato-select" value={basesBrecha[k] ?? ""}
-                  placeholder={k < 2 ? "Elige un público" : "Opcional"}
+                  placeholder={k < 2 ? "Sin público" : "Opcional"}
                   onValueChange={(v) => elegirBase(k, v === SIN_PUBLICO ? "" : v)}
                   options={[
                     ...(k >= 2 && basesBrecha[k] ? [{ value: SIN_PUBLICO, label: "Ninguno" }] : []),

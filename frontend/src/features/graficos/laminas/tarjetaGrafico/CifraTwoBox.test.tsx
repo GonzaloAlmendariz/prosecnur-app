@@ -57,7 +57,7 @@ describe("la cifra del Two Box", () => {
     // La de Bottom ya estaba en caché: sólo se pidió la nueva de Top.
     expect((lote.mock.calls[1][0] as PedidoCifrasDetalleLote).laminas).toHaveLength(1);
   });
-  it("R7-13: con una sola categoría marcada no hay cifra de la caja (queda «Elige una categoría más.»)", async () => {
+  it("R7-13: con una sola categoría marcada no hay cifra de la caja (queda «Falta una categoría más.»)", async () => {
     pintar({ top: ["Muy de acuerdo"] });
     await esperar();
     expect(cifra()).toBeNull();

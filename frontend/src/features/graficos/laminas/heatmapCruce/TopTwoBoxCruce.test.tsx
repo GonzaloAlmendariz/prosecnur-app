@@ -41,7 +41,7 @@ describe("TopTwoBoxCruce", () => {
     act(() => radios()[2].click());
     expect(parches).toEqual([{ overrides: { etiquetas_vars: { p1: "C" }, top2box: false } }]);
     // Sin pregunta, las categorías dicen su vacío dentro del control (C3).
-    expect(host.textContent).toContain("Elige primero la pregunta");
+    expect(host.textContent).toContain("Sin pregunta: no hay categorías que elegir");
   });
 
   it("las categorías se guardan por su rótulo exacto en overrides", () => {

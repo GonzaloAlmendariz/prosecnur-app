@@ -24,7 +24,7 @@ describe("la base del cruce", () => {
   test("un cruce de otra base se detecta; uno de la misma o sin prefijo, no", () => {
     const otra = cruceEnOtraBase({ var: "estudiantes$p5", cruces: "docentes$p4" }, VARS);
     expect(otra).toEqual({ arg: "cruces", cruce: "docentes$p4", baseCruce: "docentes", basePregunta: "estudiantes", existeEnBasePregunta: false });
-    expect(textoCruceEnOtraBase(otra!)).toBe('"Dividir por" es de la base docentes y no existe en estudiantes, la base de la pregunta. Elige una pregunta de estudiantes para dividir.');
+    expect(textoCruceEnOtraBase(otra!)).toBe('"Dividir por" es de la base docentes y no existe en estudiantes, la base de la pregunta. Para dividir hace falta una pregunta de estudiantes.');
     expect(cruceEnOtraBase({ var: "estudiantes$p5", cruces: ["estudiantes$p2"] })).toBeNull();
     expect(cruceEnOtraBase({ var: "estudiantes$p5", cruces: "p2" })).toBeNull();
     expect(cruceEnOtraBase({ var: "estudiantes$p5" })).toBeNull();

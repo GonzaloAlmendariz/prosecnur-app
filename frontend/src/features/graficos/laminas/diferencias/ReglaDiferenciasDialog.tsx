@@ -209,7 +209,7 @@ function FormularioRegla({ respuesta, borrador, previa, onCambiar, onRestablecer
             {borrador.prueba === "rao_scott" && (
               <div className="pulso-sig-columnas">
                 <Campo rotulo="Conglomerado" id={`${id}-cong`}>
-                  <PulsoSelect id={`${id}-cong`} size="sm" value={borrador.conglomerado ?? undefined} placeholder="Elige una columna"
+                  <PulsoSelect id={`${id}-cong`} size="sm" value={borrador.conglomerado ?? undefined} placeholder="Sin columna"
                     options={conglomerados.map((c) => ({ value: c.valor, label: c.etiqueta }))}
                     onValueChange={(v) => onCambiar({ conglomerado: v })} />
                 </Campo>
@@ -280,7 +280,7 @@ function AvisoCambios({ previa, conglomerado }: { previa: CargaDiferencias<Vista
       <CajaDiferencias tono="peligro" role="alert" data-qa-geometry-member="">
         <strong className="pulso-sig-titulo"><AlertCircle size={14} aria-hidden="true" /> {sinCong ? "Falta la columna de conglomerado" : "No se pudo calcular la vista previa"}</strong>
         <p className="pulso-sig-texto">
-          {sinCong ? `La base no tiene ${conglomerado ? `la columna "${conglomerado}"` : "una columna de conglomerado"}. Elige otra o usa la prueba z.` : previa.message}
+          {sinCong ? `La base no tiene ${conglomerado ? `la columna "${conglomerado}"` : "una columna de conglomerado"}. Falta otra columna o la prueba z.` : previa.message}
           <CodigoError code={previa.code} errorId={previa.error_id} />
         </p>
       </CajaDiferencias>

@@ -1195,3 +1195,15 @@
 .pulso-f6-leg-fila i.c3 { background: color-mix(in srgb, var(--module-accent) 45%, var(--pulso-surface)); }
 .pulso-f6-leg-fila i.c4 { background: var(--module-accent); }
 .pulso-f6-leg-nota { margin: 0; font-size: var(--pulso-type-caption-size); color: var(--pulso-text-soft); }
+
+/* Portada de ACNUR en la muestra (MuestraIdentidad.tsx): el dibujo del adelanto de Plantillas con la caja de las otras
+   miniaturas de la muestra. */
+.pulso-f6-muestra-adelanto {
+  gap: 0;
+  width: 100%;
+}
+
+.pulso-f6-muestra-adelanto > .pulso-plantillas-lamina-dibujo {
+  border-radius: 3px;
+  box-shadow: 0 0 0 1px var(--pulso-border);
+}

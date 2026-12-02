@@ -49,7 +49,7 @@ export const useLineasPropias = create<LineasPropiasStore>((set, get) => ({
     try {
       set({ lineas: await apiGraficosLineasVisuales(), cargadas: true, error: "" });
     } catch (e) {
-      set({ cargadas: true, error: mensaje(e, "No se pudieron leer tus líneas visuales.") });
+      set({ cargadas: true, error: mensaje(e, "No se pudieron leer los estilos guardados.") });
     }
   },
   guardar: async (id, linea) => {

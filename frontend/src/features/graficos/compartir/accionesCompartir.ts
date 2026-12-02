@@ -104,7 +104,7 @@ export async function prepararImportacionJson(
   modo: ModoImportacionJson,
 ): Promise<ImportacionJsonPreparada> {
   const elegidas = seccionesElegidas(secciones);
-  if (elegidas.length === 0) throw new ErrorCompartir("Elige al menos una sección para importar.");
+  if (elegidas.length === 0) throw new ErrorCompartir("Falta al menos una sección para importar.");
   let parsed: unknown;
   try {
     parsed = JSON.parse(await file.text());
