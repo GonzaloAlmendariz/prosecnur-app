@@ -23,3 +23,6 @@ sin versionar). Código en `frontend/src/features/xlsformEditor/`.
 | M8 | Rótulos que empiezan con "Qué" | Filtros, Resumen, `lib/navegacion/catalogos/editorFormularios.ts` | hecho (`0ebb4efcf`) |
 | M9 | Idiomas en el Constructor | | descartado: solo se usa sin idioma o `:es` (Gonzalo, 2026-12-01) |
 | D1 | Campo propio de instrucción para papel en el Impreso | Impreso | descartado: basta el hint (Gonzalo, 2026-12-01) |
+| M10 | Tipos que faltan en "Añadir pieza": metadatos (prioridad inicio y fin, con atajo), oculto, confirmación, hora, fecha y hora, escala, recorrido y área GPS | `outline/tiposInsertables.ts`, `state/metadatos.ts` | hecho (`845b4b94a`): visto en pantalla; los metadatos van al comienzo, la Estructura los muestra como "(automático)", Probar no los pregunta y el PDF del Impreso ya los omitía (`reporte_formulario_pdf.R`) |
+| M11 | Pulldata en el armador de cálculos | `pestanas/armadorCalculo/` | hecho (`684fc9de1`): "Dato de una tabla adjunta", con lectura de columnas de un CSV elegido en el equipo; Probar no lo evalúa (aceptado por Gonzalo) |
+| M12 | Título de la Estructura que pasa bajo las casillas de la derecha | `outline/estructura.css` | hecho (`bee894f6b`): hasta dos líneas, medido a 1100 y 1440 px |
