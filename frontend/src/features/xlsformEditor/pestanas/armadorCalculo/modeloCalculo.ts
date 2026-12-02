@@ -32,7 +32,10 @@ export type Intencion =
   | { tipo: "sortear"; azar: string; valores: { valor: string; peso: string; texto?: boolean }[] }
   | { tipo: "unir"; partes: { tipo: "texto" | "pregunta"; valor: string }[] }
   // Lo que el motor lee en reglas/motor/lapso.ts: años cumplidos o días desde una fecha hasta hoy.
-  | { tipo: "tiempo"; fecha: string; unidad: "años" | "días" };
+  | { tipo: "tiempo"; fecha: string; unidad: "años" | "días" }
+  // Dato de una tabla CSV adjunta (2026-12-01): pulldata('archivo', 'columna', 'clave', ${pregunta}). Se calcula en el
+  // teléfono; Probar formulario no lo evalúa.
+  | { tipo: "tabla"; archivo: string; columna: string; clave: string; pregunta: string };
 
 export type TipoIntencion = Intencion["tipo"];
 export type Operacion = "sumar" | "restar" | "multiplicar" | "dividir" | "promedio";
@@ -45,6 +48,7 @@ export const INTENCIONES: { tipo: TipoIntencion; nombre: string; ejemplo: string
   { tipo: "sortear", nombre: "Sorteo", ejemplo: '"A" o "B", equiprobable o con pesos' },
   { tipo: "tiempo", nombre: "Tiempo desde una fecha", ejemplo: "Años cumplidos desde la fecha de nacimiento" },
   { tipo: "unir", nombre: "Unión de textos", ejemplo: '"Hola " y el nombre del encuestado' },
+  { tipo: "tabla", nombre: "Dato de una tabla adjunta", ejemplo: "La sede del padrón, buscada por el DNI" },
 ];
 
 export function intencionVacia(tipo: TipoIntencion): Intencion {
@@ -61,6 +65,8 @@ export function intencionVacia(tipo: TipoIntencion): Intencion {
       return { tipo, partes: [{ tipo: "texto", valor: "" }, { tipo: "pregunta", valor: "" }] };
     case "tiempo":
       return { tipo, fecha: "", unidad: "años" };
+    case "tabla":
+      return { tipo, archivo: "", columna: "", clave: "", pregunta: "" };
   }
 }
 
@@ -73,6 +79,9 @@ export function literalDe(valor: string): string {
   if (NUMERO.test(valor.trim())) return valor.trim();
   return valor.includes("'") ? `"${valor.replace(/"/g, "”")}"` : `'${valor}'`;
 }
+
+/** El archivo se nombra sin ".csv": así lo pide pulldata. */
+export const sinCsv = (archivo: string) => archivo.trim().replace(/\.csv$/i, "");
 
 /** Código de opción como texto XPath: `'1'`, nunca el número 1 (selected() y las listas comparan texto). */
 const textoDe = (v: string) => (v.includes("'") ? `"${v}"` : `'${v}'`);
@@ -130,6 +139,12 @@ export function faltantes(i: Intencion): string[] {
     case "tiempo":
       if (!i.fecha) out.push("Falta la pregunta de fecha.");
       break;
+    case "tabla":
+      if (!i.archivo.trim()) out.push("Falta el nombre del archivo.");
+      if (!i.columna.trim()) out.push("Falta la columna que se trae.");
+      if (!i.clave.trim()) out.push("Falta la columna clave.");
+      if (!i.pregunta) out.push("Falta la pregunta cuyo valor se busca.");
+      break;
   }
   return out;
 }
@@ -169,6 +184,8 @@ export function aFormula(i: Intencion): string | null {
     }
     case "tiempo":
       return i.unidad === "años" ? `int((today() - ${ref(i.fecha)}) div 365.25)` : `today() - ${ref(i.fecha)}`;
+    case "tabla":
+      return `pulldata(${textoDe(sinCsv(i.archivo))}, ${textoDe(i.columna.trim())}, ${textoDe(i.clave.trim())}, ${ref(i.pregunta)})`;
     case "unir":
       return `concat(${i.partes.filter((p) => p.valor.trim()).map((p) => (p.tipo === "pregunta" ? ref(p.valor) : literalDe(p.valor))).join(", ")})`;
   }
@@ -308,6 +325,9 @@ export function deFormula(formula: string): Intencion | null {
   if (esLlamada(ast, "count-selected") && ast.args.length === 1 && esRef(ast.args[0])) i = { tipo: "contar", pregunta: ast.args[0].name };
   else if (esLlamada(ast, "concat") && ast.args.every((a) => esRef(a) || esLit(a))) {
     i = { tipo: "unir", partes: ast.args.map((a) => (esRef(a) ? { tipo: "pregunta" as const, valor: a.name } : { tipo: "texto" as const, valor: String((a as Extract<Nodo, { kind: "literal" }>).value) })) };
+  } else if (esLlamada(ast, "pulldata") && ast.args.length === 4 && ast.args.slice(0, 3).every(esLit) && esRef(ast.args[3])) {
+    const [a, c, k] = ast.args.slice(0, 3).map((x) => String((x as Extract<Nodo, { kind: "literal" }>).value));
+    i = { tipo: "tabla", archivo: a!, columna: c!, clave: k!, pregunta: (ast.args[3] as Extract<Nodo, { kind: "ref" }>).name };
   } else if (esLlamada(ast, "if")) i = segunOSorteoDe(ast);
   else i = tiempoDe(ast) ?? operarDe(ast);
   if (!i) return null;

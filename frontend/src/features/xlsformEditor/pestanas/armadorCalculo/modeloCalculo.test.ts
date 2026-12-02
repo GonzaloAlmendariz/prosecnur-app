@@ -136,3 +136,18 @@ describe("Y/O dentro de un caso (mejora 6, 2026-12-01)", () => {
     expect(deFormula("if(${edad} >= 18 and ${sexo} = '2', 'adulto', 'otro')")).toEqual(i);
   });
 });
+
+describe("dato de una tabla adjunta (pulldata, 2026-12-01)", () => {
+  it("escribe pulldata sin .csv y lo vuelve a leer", async () => {
+    const { aFormula, deFormula, faltantes } = await import("./modeloCalculo");
+    const i = { tipo: "tabla" as const, archivo: "padron.csv", columna: "sede", clave: "dni", pregunta: "dni" };
+    expect(aFormula(i)).toBe("pulldata('padron', 'sede', 'dni', ${dni})");
+    expect(deFormula("pulldata('padron', 'sede', 'dni', ${dni})")).toEqual({ ...i, archivo: "padron" });
+    expect(faltantes({ ...i, columna: "" })).toEqual(["Falta la columna que se trae."]);
+  });
+  it("lee las columnas de la cabecera de un CSV", async () => {
+    const { columnasDeCsv } = await import("./ArmadorCalculo");
+    expect(columnasDeCsv('﻿"dni";sede;nombre\n1;Lima;Ana')).toEqual(["dni", "sede", "nombre"]);
+    expect(columnasDeCsv("dni,sede\n1,Lima")).toEqual(["dni", "sede"]);
+  });
+});

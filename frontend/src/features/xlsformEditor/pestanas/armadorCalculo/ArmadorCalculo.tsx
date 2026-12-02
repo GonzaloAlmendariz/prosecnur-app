@@ -4,7 +4,7 @@
 // arma; «Probar con respuestas», debajo, la evalúa en vivo porque el borrador sube a la pestaña. Sin triángulos (E20).
 
 import { useEffect, useId, useState, type ReactNode } from "react";
-import { Calculator, CalendarClock, GitBranch, Link2, ListChecks, Plus, Shuffle, Sigma, X } from "../../../../vendor/lucide-react";
+import { Calculator, CalendarClock, GitBranch, Link2, ListChecks, Plus, Shuffle, Sigma, Table2, X } from "../../../../vendor/lucide-react";
 import { PulsoInput } from "../../../../components/PulsoInput";
 import { PulsoSelect } from "../../../../components/PulsoSelect";
 import { SelectorPregunta, type OpcionPregunta } from "../../kit/SelectorPregunta";
@@ -21,6 +21,7 @@ import {
   type Intencion,
   type Operador,
   type TipoIntencion,
+  sinCsv,
 } from "./modeloCalculo";
 import "../armador/armador.css";
 import "./armadorCalculo.css";
@@ -32,6 +33,7 @@ const ICONO: Record<TipoIntencion, ReactNode> = {
   sortear: <Shuffle />,
   unir: <Link2 />,
   tiempo: <CalendarClock />,
+  tabla: <Table2 />,
 };
 
 const OPERADORES: { value: Operador; label: string }[] = [
@@ -126,6 +128,7 @@ export function ArmadorCalculo({ scope, nombre, inicial, onBorrador, onAplicar }
           ) : null}
           {intencion.tipo === "sortear" ? <FraseSortear i={intencion} onCambio={cambiar} /> : null}
           {intencion.tipo === "unir" ? <FraseUnir i={intencion} preguntas={preguntas} onCambio={cambiar} /> : null}
+          {intencion.tipo === "tabla" ? <FraseTabla i={intencion} preguntas={preguntas} onCambio={cambiar} /> : null}
           {intencion.tipo === "tiempo" ? (
             <>
               <div className="xfa-cuantas__modos" role="radiogroup" aria-label="Unidad">
@@ -327,6 +330,49 @@ function FraseSortear({ i, onCambio }: { i: Extract<Intencion, { tipo: "sortear"
         <span>Número al azar</span>
         <PulsoInput size="sm" aria-label="Nombre del cálculo con el número al azar" value={i.azar} onChange={(e) => onCambio({ ...i, azar: e.target.value.replace(/\s+/g, "_") })} />
         <span className="xfa-bloque__sub">fila nueva antes de este cálculo</span>
+      </div>
+    </>
+  );
+}
+
+/** Columnas de la cabecera de un CSV (primera línea, separada por coma o punto y coma). */
+export function columnasDeCsv(texto: string): string[] {
+  const linea = texto.replace(/^\uFEFF/, "").split(/\r?\n/)[0] ?? "";
+  const sep = linea.split(";").length > linea.split(",").length ? ";" : ",";
+  return linea.split(sep).map((c) => c.trim().replace(/^"(.*)"$/, "$1")).filter(Boolean);
+}
+
+function FraseTabla({ i, preguntas, onCambio }: { i: Extract<Intencion, { tipo: "tabla" }>; preguntas: OpcionPregunta[]; onCambio: (i: Intencion) => void }) {
+  const [columnas, setColumnas] = useState<string[]>([]);
+  const listaId = useId();
+  const leerCsv = (archivo: File | undefined) => {
+    if (!archivo) return;
+    void archivo.slice(0, 64 * 1024).text().then((t) => {
+      setColumnas(columnasDeCsv(t));
+      if (!i.archivo.trim()) onCambio({ ...i, archivo: sinCsv(archivo.name) });
+    });
+  };
+  return (
+    <>
+      <p className="xfa-bloque__sub">Se calcula en el teléfono con el CSV adjunto al formulario; Probar formulario no lo evalúa.</p>
+      <div className="xfc-linea">
+        <span>Archivo</span>
+        <PulsoInput size="sm" aria-label="Nombre del archivo CSV" value={i.archivo} onChange={(e) => onCambio({ ...i, archivo: e.target.value })} placeholder="padron (sin .csv)" />
+        <label className="xfa-bloque__accion xfc-agregar">
+          Leer columnas de un CSV
+          <input type="file" accept=".csv,text/csv" hidden onChange={(e) => leerCsv(e.target.files?.[0])} />
+        </label>
+      </div>
+      <datalist id={listaId}>{columnas.map((c) => <option key={c} value={c} />)}</datalist>
+      <div className="xfc-linea">
+        <span>Trae la columna</span>
+        <PulsoInput size="sm" aria-label="Columna que se trae" list={listaId} value={i.columna} onChange={(e) => onCambio({ ...i, columna: e.target.value })} placeholder="columna" />
+      </div>
+      <div className="xfc-linea">
+        <span>de la fila cuya columna</span>
+        <PulsoInput size="sm" aria-label="Columna clave" list={listaId} value={i.clave} onChange={(e) => onCambio({ ...i, clave: e.target.value })} placeholder="clave" />
+        <span>es igual a</span>
+        <SelectorPregunta opciones={preguntas} valor={i.pregunta} onCambio={(v) => onCambio({ ...i, pregunta: v })} placeholder="Elige una pregunta" etiqueta="Pregunta cuyo valor se busca" />
       </div>
     </>
   );
