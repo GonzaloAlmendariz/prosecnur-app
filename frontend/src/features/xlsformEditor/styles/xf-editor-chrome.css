@@ -17,6 +17,8 @@
   gap: 12px;
   min-height: 0;
   padding-block: 6px;
+  /* El selector de formulario quedaba a 4 px del borde de la banda. */
+  padding-inline: 10px;
 }
 
 .pulso-xlsform-frame .pulso-xf-cmdbar .pulso-xlsform-commandbar-group {

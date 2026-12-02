@@ -1,6 +1,6 @@
 /* Vista del cuestionario (2026-10-15): el formulario como una página. Índice de secciones fijo a la izquierda y
-   página de hasta 900 px pegada a él: los dos se centran juntos como una pieza (M14, 2026-10-17; antes la página
-   se centraba sola en su columna y dejaba unos 100 px muertos a cada lado a 1440). Un solo dueño de scroll: el documento (`.pulso-xf-cue`). */
+   página que ocupa todo el ancho restante (2026-12-01: antes tenía un tope de 900 px y dejaba el resto de la
+   pantalla vacía a anchos grandes). Un solo dueño de scroll: el documento (`.pulso-xf-cue`). */
 
 /* `position: relative` para que nada posicionado dentro del documento (p. ej. el rótulo sólo para lector de
    pantalla de la matriz) tome como referencia la pestaña y la desborde. */
@@ -19,8 +19,7 @@
 
 .pulso-xf-cue-rejilla {
   display: grid;
-  grid-template-columns: 264px minmax(0, 900px);
-  justify-content: center;
+  grid-template-columns: 264px minmax(0, 1fr);
   align-items: start;
   gap: var(--pulso-space-6);
   padding: var(--pulso-space-5) var(--pulso-space-6) var(--pulso-space-8);
@@ -597,7 +596,7 @@
 
 @media (max-width: 1180px) {
   .pulso-xf-cue-rejilla {
-    grid-template-columns: 220px minmax(0, 900px);
+    grid-template-columns: 220px minmax(0, 1fr);
     gap: var(--pulso-space-4);
     padding: var(--pulso-space-4);
   }
