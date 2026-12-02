@@ -33,3 +33,28 @@ Riesgos abiertos, anotados con cómo se comprobaron:
 - Validación, Analítica y Gráficos siguen ofreciendo la tabla en el selector hasta la fase 4: hoy es su único camino a las preguntas del repeat.
 - La regla "una tabla elegida se lee como su encuesta" entra al final de la fase 4, cuando esas secciones resuelvan por variable.
 - `n_bases` de la API y del manifiesto sigue contando entradas guardadas, porque decide dónde se guarda la configuración y cómo se nombran los entregables; para contar encuestas está `n_bases_principales`.
+
+## Diseño de la fase 4 (escrito antes de tocar código)
+
+Cómo se comprobó el punto de partida: lectura de `router_analitica.R` (2026-12-02). Analítica resuelve su base con
+`estudio_active_base()` en `.analitica_single_base_meta` (~484), `.analitica_scoped_base` (~2376) y `.load_rp_data`
+(~2217, con caché por fuente). Las preguntas del repeat se ocultan en la encuesta con `.analitica_repeat_phantom_names`
+(`analitica_repeats.R:42`); la tabla "Variables de la base" sale de `GET /api/analitica/data-review`
+(`.analitica_data_review_payload`, ~2878).
+
+Mecanismo: el mismo de Codificación. Una tabla de trabajo con alcance de pedido decide la fuente cuando el pedido
+nombra una pregunta del repeat; la base activa del estudio no cambia. No se hace que `estudio_active_base()` lea la
+tabla de trabajo (16 archivos la usan, entre ellos el aplicar de Codificación, que guarda y restaura la activa: la
+tabla quedaría guardada como activa). Analítica usa una función propia, `estudio_base_de_trabajo(sid)`.
+
+| Paso | Qué | Dónde | Prueba que lo cierra |
+|---|---|---|---|
+| 4a.1 | La tabla de trabajo cubre `/api/analitica/` (pregunta en `variable`, `name`, `parent` o `var`) | `codificacion_tablas_dependientes.R` (hook), `router_analitica.R` (tres resolvedores) | test por `pr$call`: una pregunta del repeat se lee de la tabla y la activa no cambia |
+| 4a.2 | "Variables de la base" de la encuesta suma las del repeat con su unidad | `GET /api/analitica/data-review` | en ACNUR, `srv_satisfaccion` aparece con datos sobre 868 registros |
+| 4a.3 | Etiquetas e inclusión de una pregunta del repeat se guardan en la configuración de la tabla | `POST /api/analitica/config` | editar la etiqueta de `srv_trato` desde la encuesta la deja en la clave de la tabla |
+| 4a.4 | Vista previa de frecuencias y cruces de una pregunta del repeat, abierta por servicio (D1) y con "Base: N servicios (M encuestados)" | previews de Analítica | revisor-metodologico sobre denominadores |
+| 4b | Gráficos: variables y láminas de la encuesta incluyen las del repeat (generaliza `graficos_acnur_repeats_en_seccion.R`) | Gráficos | captura de una lámina de `srv_satisfaccion` desde la encuesta |
+| 4c | Tablero: catálogo de variables de la encuesta con las del repeat | `dashboard_tablero_bases*.R` | test del resolvedor |
+| 4d | Validación desde la encuesta; limpieza en cascada (D4) y base limpia promovible con tablas | `limpieza_decision_engine.R:100-109`, `carga_universe_filter.R:409` | excluir un encuestado excluye sus servicios; registros sin encuesta se avisan |
+| 4e | Comparaciones solo entre encuestas, con un test que recorre a los consumidores | lista del ADR, punto 5 | el test da rojo si una comparación recibe la tabla |
+| 4f | La tabla elegida se lee como su encuesta; se quita `conTablas` | `session_store.R`, selector | Validación, Analítica y Gráficos sin la tabla en el selector |
