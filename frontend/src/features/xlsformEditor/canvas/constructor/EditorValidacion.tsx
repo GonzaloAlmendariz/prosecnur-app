@@ -8,6 +8,7 @@ import { ConstraintMessageField, constraintMessagePresetsFor } from "./MensajeVa
 import { mensajeSugeridoDe } from "../../pestanas/armador/armadorModelo";
 import { alAplicarFormato, cambiosAlQuitarAtajo } from "./edicionValidacion";
 import { ArmadorFormatoEntrada } from "../../pestanas/armador/ArmadorFormatoEntrada";
+import { RangoEntrada } from "../../pestanas/armador/RangoEntrada";
 import { OpcionesSolasEntrada } from "../../pestanas/armador/OpcionesSolasEntrada";
 import { CuantasOpcionesEntrada } from "../../pestanas/armador/CuantasOpcionesEntrada";
 import { CondicionadaEntrada } from "../../pestanas/armador/CondicionadaEntrada";
@@ -71,6 +72,14 @@ export function EditorValidacion({ node: nodoCompleto, scope, onFieldChange: esc
             onFieldsChange(r.cambios);
             setOferta(r.ofrecer ? { fila: node.rowIndex, mensaje: r.ofrecer } : null);
           }}
+        />
+      )}
+      {/* Rango de valores en un paso (2026-12-02): la edad de 18 a 99 sin armar dos condiciones. */}
+      {(node.typeInfo.base === "integer" || node.typeInfo.base === "decimal") && (
+        <RangoEntrada
+          key={`rango-${node.rowIndex}`}
+          constraint={node.constraint}
+          onAplicar={(next, mensaje) => onFieldsChange(constraintMessage.trim() ? { constraint: next } : { constraint: next, constraint_message: mensaje })}
         />
       )}
       {/* E18: opciones que van solas (Ninguno, No sabe…) en selección múltiple, sin escribir la fórmula. */}
