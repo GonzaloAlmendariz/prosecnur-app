@@ -60,6 +60,10 @@ import { VistaListaLogica } from "./VistaListaLogica";
 import { listaLogica } from "./listaLogicaModel";
 import { lecturaPlana, type LectorReferencias } from "../helpers/markdownPregunta";
 
+/** Zoom mínimo. "Ajustar a la pantalla" debe poder mostrar el mapa entero aunque una sección desplegada lo alargue
+ *  (el formulario de medios llega a 47 bloques en una columna, que al 30 % se salía por abajo). */
+const ZOOM_MIN = 0.1;
+
 export type LogicCanvasProps = {
   open: boolean;
   /** Sólo el overlay (Carga) se cierra; embebido en una pestaña del editor no hay «Cerrar» (ítem 50). */
@@ -292,7 +296,7 @@ export function LogicCanvas({
         case "-":
         case "_":
           triggerSmooth();
-          setZoom((z) => Math.max(0.3, z - 0.15));
+          setZoom((z) => Math.max(ZOOM_MIN, z - 0.15));
           event.preventDefault();
           break;
         case "0":
@@ -611,7 +615,7 @@ export function LogicCanvas({
       !event.ctrlKey && event.deltaMode === 0 && Math.abs(event.deltaX) > 0;
     if (isPinch) {
       const delta = -event.deltaY * 0.005;
-      setZoom((z) => Math.max(0.3, Math.min(2.5, z * (1 + delta))));
+      setZoom((z) => Math.max(ZOOM_MIN, Math.min(2.5, z * (1 + delta))));
       return;
     }
     if (isTrackpadPan || (event.deltaMode === 0 && !event.ctrlKey)) {
@@ -622,7 +626,7 @@ export function LogicCanvas({
     // Mouse wheel discreto (deltaMode 1 = lines, 2 = pages) → zoom
     // tradicional. Cmd/Ctrl + wheel también cae acá.
     const delta = -event.deltaY * 0.0015;
-    setZoom((z) => Math.max(0.3, Math.min(2.5, z * (1 + delta))));
+    setZoom((z) => Math.max(ZOOM_MIN, Math.min(2.5, z * (1 + delta))));
   };
   // La rueda se atiende con un listener nativo (ver el efecto de arriba).
   onWheelRef.current = onWheel;
@@ -793,7 +797,7 @@ export function LogicCanvas({
       (rect.height * (1 - padding * 2)) / bbox.h,
       2.5,
     );
-    const z = Math.max(0.3, targetZoom);
+    const z = Math.max(ZOOM_MIN, targetZoom);
     // Centrar: el centro del bbox * zoom debe quedar en el centro del
     // viewport. pan = viewportCenter - bboxCenter * zoom.
     const bboxCenterX = bbox.x + bbox.w / 2;
@@ -897,7 +901,7 @@ export function LogicCanvas({
               className="pulso-icon"
               onClick={() => {
                 triggerSmooth();
-                setZoom((z) => Math.max(0.3, z - 0.15));
+                setZoom((z) => Math.max(ZOOM_MIN, z - 0.15));
               }}
               title="Alejar (-)"
               aria-label="Alejar"
