@@ -75,6 +75,7 @@ export function FichaPregunta({ datos }: { datos: DatosFicha }) {
             filas={["oblig", "cond", "regla", "calc", "filtro", "repite"]}
             onObligatoria={acciones.obligatoria}
             onRequired={(raw) => acciones.campo("required", raw)}
+            onMensajeObligatoria={(m) => acciones.campo("required_message", m)}
             onIr={acciones.irPestana}
             onSeleccionarFila={acciones.seleccionarFila}
           />
