@@ -34,15 +34,24 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
 
   const lista = node.typeInfo.listName;
   const conOpciones = catalogs.filter((c) => c.items.length > 0);
-  const elegir = eligiendo ? (
-    <ElegirLista catalogs={conOpciones} actual={lista} onElegir={(l) => { onAsignarLista(l); setEligiendo(false); }} onCerrar={() => setEligiendo(false)} />
-  ) : null;
   const vacia = !lista || choices.length === 0;
+  // Sin opciones, las listas del formulario se muestran de entrada: elegir una es el camino más corto y no debe
+  // esconderse detrás de un botón. Con opciones, "Cambiar de lista" la abre a pedido.
+  const elegirDeEntrada = vacia && conOpciones.length > 0;
+  const elegir = eligiendo || elegirDeEntrada ? (
+    <ElegirLista
+      catalogs={conOpciones}
+      actual={lista}
+      fija={elegirDeEntrada}
+      onElegir={(l) => { onAsignarLista(l); setEligiendo(false); }}
+      onCerrar={() => setEligiendo(false)}
+    />
+  ) : null;
   const acciones = (
     <div className={vacia ? "xfh-acciones" : "xfh-lista__acc xfh-acciones"}>
-      {conOpciones.length > 0 ? (
+      {conOpciones.length > 0 && !vacia ? (
         <button type="button" className="xfh-boton" aria-expanded={eligiendo} onClick={() => setEligiendo((v) => !v)}>
-          {lista ? "Cambiar de lista" : "Usar una lista existente"}
+          Cambiar de lista
         </button>
       ) : null}
       <button type="button" className="xfh-boton" onClick={onCrearLista}>Crear lista nueva</button>
@@ -56,14 +65,14 @@ export function RespuestaFicha({ node, choices, catalogs, usosDeLaLista, onAsign
       <div className="xfh-primera">
         <Sello baseType={base} size={22} />
         <div>
-          <b>{lista ? `La lista "${lista}" todavía no tiene opciones` : "Esta pregunta necesita su lista de opciones"}</b>
+          <b>Esta pregunta todavía no tiene opciones</b>
           <p>
             {primera
               ? 'Una lista guarda las respuestas posibles con un código para la base y un texto para el encuestado. Varias preguntas pueden usar la misma lista, como "Sí / No".'
               : 'Elige una de las listas del formulario o crea una nueva. Las opciones se escriben en "Listas de opciones".'}
           </p>
-          <div className="xfh-primera__acc">{acciones}</div>
           {elegir}
+          <div className="xfh-primera__acc">{acciones}</div>
         </div>
       </div>
     );
@@ -125,7 +134,7 @@ function RespuestaCampo({ base }: { base: string }) {
   );
 }
 
-function ElegirLista({ catalogs, actual, onElegir, onCerrar }: { catalogs: CatalogSummary[]; actual: string; onElegir: (l: string) => void; onCerrar: () => void }) {
+function ElegirLista({ catalogs, actual, fija, onElegir, onCerrar }: { catalogs: CatalogSummary[]; actual: string; fija: boolean; onElegir: (l: string) => void; onCerrar: () => void }) {
   const [q, setQ] = useState("");
   const candidatas = useMemo(() => {
     const t = q.trim().toLowerCase();
@@ -137,7 +146,7 @@ function ElegirLista({ catalogs, actual, onElegir, onCerrar }: { catalogs: Catal
     <div className="xfh-elegir" onKeyDown={(e) => { if (e.key === "Escape") { e.stopPropagation(); onCerrar(); } }}>
       <label className="xfh-elegir__buscar">
         <Search size={13} aria-hidden="true" />
-        <input autoFocus value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre u opción" aria-label="Buscar lista" />
+        <input autoFocus={!fija} value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar por nombre u opción" aria-label="Buscar lista" />
       </label>
       <ul className="xfh-elegir__lista" aria-label="Listas del formulario">
         {candidatas.slice(0, 40).map((c) => (
