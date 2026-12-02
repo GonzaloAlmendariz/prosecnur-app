@@ -41,8 +41,9 @@ independientes); un repeat no lo es.
 1. **Vocabulario.** Un estudio tiene una o más *bases*; cada base es una encuesta (un formulario y su tabla
    principal) con cero o más *tablas dependientes*, una por `begin_repeat`.
 2. **Una sola regla de pertenencia, calculada en R.** Una entrada de `estudio$bases` es tabla dependiente si cumple
-   el contrato relacional de ADR 0030 (`parent_base` + `repeat_group` + `link_key`), nunca por `source_kind` ni por
-   el nombre de la clave. Vive en un archivo nuevo, `api/R/estudio_tablas_dependientes.R`
+   la encuesta a la que pertenece y el grupo que repite (`parent_base` + `repeat_group`), nunca por `source_kind` ni
+   por el nombre de la clave. Que sus llaves enlacen (`link_key`, ADR 0030) es otro contrato: una tabla con llaves
+   rotas sigue sin ser una encuesta. Vive en un archivo nuevo, `api/R/estudio_tablas_dependientes.R`
    (`estudio_bases_principales()`, `estudio_tabla_dependiente()`, `tabla_de_variable()`). R expone
    `rol: "principal" | "tabla_dependiente"` en el payload de cada base; el frontend solo lee `rol` y se retiran los
    filtros sueltos (`esGrupoRepetido`, `procedenciaDeBase`, `padreDeFuente`, filtros de Carga).
@@ -61,7 +62,8 @@ independientes); un repeat no lo es.
    lee como su `parent_base` en memoria, sin marcar el proyecto como modificado. `POST /api/estudio/active-base` y
    `/codif-source` con una tabla responden 200 con `active = <madre>`. Un `?base=<tabla>` explícito se acepta como
    clave interna, emitida solo por el resolvedor. Antes de esto, `.codif_with_base_active` pasa a `source=`
-   explícito.
+   explícito. Esta regla entra junto con el ruteo por variable (fase 3): mientras las preguntas del repeat no se
+   puedan trabajar desde la encuesta, elegir la tabla es el único camino para codificarlas.
 7. **Las preguntas del repeat se trabajan desde su encuesta.** En Validación, Codificación, Analítica, Gráficos y
    Tablero aparecen dentro de la base principal, en su lugar del formulario, marcadas como de la tabla. Cada lectura
    y cada edición se dirige a la clave de la tabla con `tabla_de_variable()`. Los jobs `callr` reciben la clave ya

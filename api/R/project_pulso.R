@@ -2667,6 +2667,8 @@ build_pulso <- function(sid, dest_path, project_name = NULL, allow_empty_overwri
     processing_mode   = (s$estudio %||% list())$processing_mode %||% "multibase",
     active_base       = (s$estudio %||% list())$active_base %||% NA_character_,
     n_bases           = n_bases,
+    # ADR 0157: lo que el lobby muestra como "bases" son encuestas.
+    n_bases_principales = length(estudio_bases_principales(s$estudio$bases %||% list())),
     n_files           = length(persisted_files),
     created_at        = format(s$created_at %||% Sys.time(),
                                 "%Y-%m-%dT%H:%M:%SZ", tz = "UTC"),

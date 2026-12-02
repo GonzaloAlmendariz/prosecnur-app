@@ -688,6 +688,8 @@ mount_sistema <- function(pr) {
         estudio_topology_declared = if (is.null(s$estudio)) NA_character_ else as.character(estudio_topology(sid) %||% NA_character_),
         active_base = if (is.null(s$estudio)) NA_character_ else as.character(estudio_active_base(sid) %||% NA_character_),
         n_bases = length(bases),
+        # ADR 0157: encuestas del estudio, sin las tablas de sus repeats.
+        n_bases_principales = length(estudio_bases_principales(bases)),
         bases_nombres = as.list(names(bases)),
         # Enlace de la base activa con la revisión publicada del Editor. Va en
         # el estado de sesión —y no solo en `/api/estudio`— porque la página de

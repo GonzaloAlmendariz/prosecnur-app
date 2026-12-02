@@ -948,6 +948,10 @@
     added_at        = meta$added_at,
     processing_mode = as.character(meta$processing_mode %||% NA_character_),
     source_kind     = as.character(meta$source_kind %||% NA_character_),
+    # ADR 0157: una entrada con `parent_base` + `repeat_group` es una tabla
+    # dependiente de su encuesta, no una base. El frontend lee este campo; no
+    # vuelve a decidirlo por su cuenta.
+    rol             = estudio_rol_de_base(meta),
     # Metadata one-to-many de bases hija repeat (ADR 0030). Se persiste al
     # registrar la hija en carga_kobo_repeats.R; sin serializarla los
     # exploradores relacionales (Fase 5) y el badge de Carga degradan a
@@ -1027,6 +1031,10 @@
     active_base = if (is.null(s)) NA_character_ else as.character(estudio_active_base(sid) %||% NA_character_),
     independent_siblings = if (is.null(s) || is.null(s$estudio)) NA else (s$estudio$independent_siblings %||% NA),
     n_bases  = length(bases),
+    # ADR 0157: `n_bases` cuenta entradas guardadas (configuración, nombres de
+    # entregables, límites); lo que se muestra cuenta encuestas.
+    n_bases_principales = length(estudio_bases_principales(bases)),
+    tablas_dependientes = estudio_tablas_dependientes_payload(bases),
     bases    = lapply(bases, .estudio_base_payload, s = s),
     max_bases = max_bases,
     entregables = procesamiento_carpeta_entregables(s)
@@ -1874,6 +1882,7 @@ mount_estudio <- function(pr) {
       list(
         active = as.character(active %||% NA_character_),
         options = as.list(bases),
+        opciones_principales = as.list(names(estudio_bases_principales(sid))),
         processing_mode = estudio_processing_mode(sid)
       )
     })) |>
@@ -1893,6 +1902,7 @@ mount_estudio <- function(pr) {
         ok = TRUE,
         active = as.character(estudio_active_base(sid) %||% NA_character_),
         options = as.list(names(estudio_list_bases(sid))),
+        opciones_principales = as.list(names(estudio_bases_principales(sid))),
         processing_mode = estudio_processing_mode(sid)
       )
     })) |>
@@ -1944,6 +1954,7 @@ mount_estudio <- function(pr) {
       list(
         active = as.character(estudio_active_base(sid) %||% NA_character_),
         options = as.list(bases),
+        opciones_principales = as.list(names(estudio_bases_principales(sid))),
         processing_mode = estudio_processing_mode(sid)
       )
     })) |>
@@ -1963,6 +1974,7 @@ mount_estudio <- function(pr) {
         ok = TRUE,
         active = as.character(estudio_active_base(sid) %||% NA_character_),
         options = as.list(names(estudio_list_bases(sid))),
+        opciones_principales = as.list(names(estudio_bases_principales(sid))),
         processing_mode = estudio_processing_mode(sid)
       )
     })) |>
