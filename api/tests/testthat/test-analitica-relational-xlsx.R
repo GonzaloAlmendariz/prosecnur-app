@@ -176,3 +176,25 @@ test_that("la ficha repeat declara respuestas y encuestas sin llamarlas casos", 
   expect_match(value, "426 encuestas")
   expect_false(grepl("casos|personas", value, ignore.case = TRUE))
 })
+
+test_that("el libro de códigos documenta las llaves públicas de la base relacional", {
+  # ACNUR PDM EDP (2026-12-02): la hoja `servicios_codigos` empieza con
+  # `id_encuesta` e `id_respuesta`, y el libro no las documentaba.
+  fixture <- .arx_test_session()
+  on.exit(session_delete(fixture$sid), add = TRUE)
+  inst_hija <- .arx_test_inst(TRUE)
+  hija <- fixture$child
+  attr(hija, "instrumento_reporte") <- inst_hija
+
+  out <- .arx_llaves_para_libro(fixture$sid, "rep_servicios", hija)
+  expect_identical(names(out)[1:2], c("id_encuesta", "id_respuesta"))
+  expect_identical(as.character(out$id_encuesta), fixture$child$`_parent_index`)
+  sv <- attr(out, "instrumento_reporte")$survey
+  expect_identical(as.character(sv$name[1:2]), c("id_encuesta", "id_respuesta"))
+  expect_identical(as.character(sv$type[1:2]), c("text", "text"))
+  expect_identical(as.character(sv$label[1]), "Identificador de la encuesta")
+  expect_true("id_encuesta" %in% .codebook_vars_sin_lista(out))
+  # Sin libro relacional (o sin nombre de base) la data no cambia.
+  expect_identical(.arx_llaves_para_libro(NULL, "rep_servicios", hija), hija)
+  expect_identical(.arx_llaves_para_libro(fixture$sid, "otra", hija), hija)
+})

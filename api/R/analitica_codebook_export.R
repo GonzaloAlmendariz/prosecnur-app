@@ -35,20 +35,18 @@
   codigos <- if (length(codes) > 0L) codes else NULL
   color_recod <- .analitica_color_recod_enabled(cfg)
 
-  function(rp_data, rp_inst, out_path) {
+  function(rp_data, rp_inst, out_path, nombre = NULL) {
     reviewed <- .analitica_apply_data_review(rp_data, rp_inst, cfg)
 
-    # ADR 0030 Fase 4: ambos formatos comparten el mismo modelo por roster. El
-    # plan se construye ANTES de filtrar: `_index` es necesaria para re-anclar
-    # `current_label` desde la hija cruda, y el filtro analítico la elimina.
-    grain <- .repeat_grain_from_inst(reviewed$inst)
-    if (is.list(grain) && identical(as.character(grain$kind %||% ""), "instancia")) {
-      plan <- .repeat_codebook_plan_por_servicio(
-        sid, reviewed$data, reviewed$inst, grain
-      )
-      reviewed$data <- plan$data
-      reviewed$inst <- plan$inst
+    # El libro de un repeat describe la tabla que se entrega: un registro por
+    # fila, como la hoja de la base relacional. Las variables heredadas de la
+    # encuesta ya están en su libro y no se repiten. Las aperturas por servicio
+    # son de Frecuencias, no del libro (ACNUR PDM EDP, 2026-12-02).
+    if (!is.null(.repeat_child_instancia_grain(reviewed$inst))) {
+      reviewed[c("data", "inst")] <- .repeat_strip_inherited(reviewed$data, reviewed$inst)
     }
+    # Con libro relacional, el libro documenta también sus llaves públicas.
+    reviewed$data <- .arx_llaves_para_libro(sid, nombre, reviewed$data)
     excluidas_eff <- union(
       as.character(excluidas %||% character(0)),
       .analitica_operational_metadata_vars(reviewed$inst)

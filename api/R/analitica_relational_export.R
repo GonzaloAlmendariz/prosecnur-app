@@ -302,3 +302,34 @@
     roles = roles
   )
 }
+
+#' Agrega al libro de códigos las llaves públicas que lleva la hoja de la base
+#' relacional (`id_encuesta`, y `id_respuesta` en una tabla que se repite), con
+#' los mismos valores y rótulos. Sin libro relacional, devuelve `data` igual.
+#' @keywords internal
+.arx_llaves_para_libro <- function(sid, nombre, data) {
+  if (is.null(sid) || is.null(nombre)) return(data)
+  spec <- tryCatch(.analitica_relational_spec(sid), error = function(e) NULL)
+  if (is.null(spec) || !(nombre %in% spec$order)) return(data)
+  keys <- tryCatch(.arx_key_contract(spec, nombre, data), error = function(e) NULL)
+  if (is.null(keys)) return(data)
+  out <- .arx_add_public_keys(data, keys)
+  for (a in setdiff(names(attributes(data)), c("names", "row.names", "class"))) attr(out, a) <- attr(data, a)
+  # El libro documenta lo que el formulario declara: las llaves entran como
+  # preguntas de texto, con el rótulo que llevan en la hoja de etiquetas.
+  inst <- attr(out, "instrumento_reporte", exact = TRUE)
+  sv <- (inst %||% list())$survey
+  llaves <- intersect(c("id_encuesta", "id_respuesta"), names(out))
+  if (is.data.frame(sv) && all(c("type", "name") %in% names(sv))) {
+    filas <- sv[rep(NA_integer_, length(llaves)), , drop = FALSE]
+    rownames(filas) <- NULL
+    filas$type <- "text"
+    filas$name <- llaves
+    for (col in grep("^label", names(sv), value = TRUE)) {
+      filas[[col]] <- vapply(llaves, function(k) .arx_chr1(attr(out[[k]], "label", exact = TRUE)), character(1))
+    }
+    inst$survey <- rbind(filas, sv[!(as.character(sv$name) %in% llaves), , drop = FALSE])
+    attr(out, "instrumento_reporte") <- inst
+  }
+  out
+}

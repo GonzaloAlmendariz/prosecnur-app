@@ -587,42 +587,56 @@ test_that("(G/1) pesos de persona se calculan en madre y se propagan a la hija",
   expect_equal(out$repeat_design_by_base[[child_name]]$n_personas, 2L)
 })
 
-test_that("(G/2) codebook repeat excluye heredadas y se organiza por servicio", {
+test_that("(G/2) el libro de un repeat documenta la tabla como se entrega: un registro por fila", {
+  # ACNUR PDM EDP (2026-12-02): el libro abría cada pregunta del repeat en una
+  # columna por servicio (`srv_trato__svc01`, `__svc02`) y omitía la múltiple
+  # `srv_temas`, mientras la hoja `servicios_codigos` de la base relacional viene
+  # en formato largo. El libro describe las columnas de esa hoja.
+  xls <- tempfile(fileext = ".xlsx"); on.exit(unlink(xls), add = TRUE)
+  openxlsx::write.xlsx(list(
+    survey = data.frame(
+      type = c("calculate", "select_one lst_lik", "select_multiple lst_temas", "select_one lst_sexo"),
+      name = c("current_label", "srv_claridad", "srv_temas", "sexo"),
+      label = c("", "Claridad", "Temas", "Sexo"),
+      calculation = c("jr:choice-name(${srv_x}, 'srv_x')", "", "", ""),
+      stringsAsFactors = FALSE
+    ),
+    choices = data.frame(
+      list_name = c("lst_lik", "lst_lik", "lst_temas", "lst_temas", "lst_sexo", "lst_sexo"),
+      name = c("4", "5", "legal", "salud", "1", "2"),
+      label = c("Muy claro", "Totalmente claro", "Legal", "Salud", "Hombre", "Mujer"),
+      stringsAsFactors = FALSE
+    )
+  ), xls)
+  inst <- reporte_instrumento(path = xls)
+  raw <- data.frame(
+    `_index` = 1:5, `_parent_index` = c(10L, 11L, 12L, 12L, 13L),
+    current_label = c("Legal", "Legal", "Salud", "Salud", "Salud"),
+    srv_claridad = c("4", "5", "4", "5", "5"),
+    srv_temas = c("legal", "legal salud", "salud", "salud", "legal"),
+    sexo = c("1", "2", "1", "2", "1"),
+    stringsAsFactors = FALSE, check.names = FALSE
+  )
+  df <- reporte_data(raw, instrumento = inst)
+  attr(df$sexo, "repeat_inherited") <- TRUE
+  attr(inst, "repeat_grain") <- list(kind = "instancia", n_instancias = 5L, n_personas = 4L,
+                                     base_name = "rep_serv", repeat_group = "rep_serv",
+                                     parent_base = "madre")
+  # Con la data cruda en la sesión el servicio de cada registro se resuelve, como en la app.
   sid <- session_create()
   on.exit(session_delete(sid), add = TRUE)
-  data <- .re_child_svc_df()
-  raw <- data
-  raw$current_label <- c("Legal", "Legal", "Salud", "Salud", "Salud")
   session_set(sid, "rp_data_sources", list(rep_serv = raw))
-  grain <- list(kind = "instancia", n_instancias = 5L, n_personas = 4L,
-                repeat_group = "rep_serv", parent_base = "madre")
 
-  plan <- .repeat_codebook_plan_por_servicio(
-    sid, data, .re_child_svc_inst(), grain
-  )
-  expect_false("sexo" %in% names(plan$data))
-  expect_false("sexo" %in% as.character(plan$inst$survey$name))
-  expect_true("Servicios evaluados" %in% names(plan$secciones))
-  expect_true(all(c("Legal", "Salud") %in% names(plan$secciones)))
-  expect_true(all(vapply(plan$secciones[c("Legal", "Salud")], length, integer(1)) > 0L))
+  cb <- tempfile(fileext = ".xlsx"); on.exit(unlink(cb), add = TRUE)
+  render <- .analitica_codebook_render_fn(list(), "xlsx", character(0), NULL, character(0), sid = sid)
+  suppressWarnings(suppressMessages(render(df, inst, cb)))
+  celdas <- openxlsx::read.xlsx(cb, colNames = FALSE)
+  variables <- unique(trimws(as.character(celdas[[1]])))
+  expect_false(any(grepl("__svc", variables, fixed = TRUE)))
+  expect_true("srv_claridad" %in% variables)
+  expect_true(all(c("srv_temas.legal", "srv_temas.salud") %in% variables))
+  # La heredada de la madre no se documenta dos veces.
+  expect_false("sexo" %in% variables)
 })
 
-test_that("(G/3) codebook resuelve el roster por nombre real de base", {
-  sid <- session_create()
-  on.exit(session_delete(sid), add = TRUE)
-  data <- .re_child_svc_df()
-  raw <- data
-  raw$current_label <- c("Legal", "Legal", "Salud", "Salud", "Salud")
-  session_set(sid, "rp_data_sources", list(hija_unica = raw))
-  grain <- list(
-    kind = "instancia", n_instancias = 5L, n_personas = 4L,
-    base_name = "hija_unica", repeat_group = "rep_serv", parent_base = "madre"
-  )
 
-  plan <- .repeat_codebook_plan_por_servicio(
-    sid, data, .re_child_svc_inst(), grain
-  )
-
-  expect_true(all(c("Legal", "Salud") %in% names(plan$secciones)))
-  expect_false("Bloque repetible" %in% names(plan$secciones))
-})
