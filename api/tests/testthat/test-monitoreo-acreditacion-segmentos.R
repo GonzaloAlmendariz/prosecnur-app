@@ -211,3 +211,11 @@ test_that("con min_celda 0 cada categoría se publica tal cual", {
   expect_equal(.mpseg_min_celda(list(min_celda = 0L)), 0L)
   expect_equal(.mpseg_min_celda(list()), 5L)
 })
+
+test_that("un corte cuya columna no llegó al marco dice la causa y cómo se resuelve", {
+  marco <- data.frame(.mpseg_actor = "Administrativos", .mpseg_estado = "completa", Familia = "A", stringsAsFactors = FALSE)
+  corte <- monitoreo_segmentos_cortes(marco, list(list(id = "d", actor = "Administrativos", variable = "Dependencia")))[[1]]
+  expect_null(corte$filas)
+  expect_match(corte$aviso, "La columna Dependencia no está en el marco de Administrativos", fixed = TRUE)
+  expect_match(corte$aviso, "no se ha vuelto a leer", fixed = TRUE)
+})

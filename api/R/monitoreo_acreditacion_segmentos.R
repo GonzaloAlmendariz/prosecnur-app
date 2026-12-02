@@ -292,7 +292,7 @@ monitoreo_segmentos_cortes <- function(marco, cortes = list(), min_celda = .MPSE
     base <- list(id = .mcm_chr(q$id), actor = actor, variable = variable, rotulo = rotulo)
     fa <- if (is.data.frame(marco)) marco[marco$.mpseg_actor == actor, , drop = FALSE] else data.frame()
     if (!nrow(fa)) return(c(base, list(aviso = sprintf("%s no tiene marco en este corte.", actor))))
-    if (!variable %in% names(fa)) return(c(base, list(aviso = sprintf("La columna %s ya no está en el marco de %s.", variable, actor))))
+    if (!variable %in% names(fa)) return(c(base, list(aviso = sprintf("La columna %s no está en el marco de %s: falta en su hoja del universo o el Sheets no se ha vuelto a leer.", variable, actor))))
     c(base, monitoreo_segmentos_tabla(fa[[variable]], fa$.mpseg_estado, min_celda = min_celda,
                                       rotulo_otras = .mpseg_rotulo_otras(paste(variable, rotulo))))
   })

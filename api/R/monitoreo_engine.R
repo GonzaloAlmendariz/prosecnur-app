@@ -5992,7 +5992,7 @@ monitoreo_sync_sources <- function(sources, config = list(), since = NULL, progr
     # El mismo filtro vive en el endpoint; este es el que decide de verdad,
     # porque el job recibe las fuentes ya elegidas y vuelve a recortarlas.
     # Ver monitoreo_sync_fuentes.R.
-    sources <- monitoreo_fuentes_avance(sources, monitoreo_config_family(config))
+    sources <- monitoreo_fuentes_avance_del_job(sources, monitoreo_config_family(config))  # + hojas de marco que cambiaron
   }
   if (!length(sources)) stop("Configura al menos una fuente activa de monitoreo.", call. = FALSE)
   report <- if (!is.null(progress_path)) job_progress_writer(progress_path) else function(...) invisible(NULL)

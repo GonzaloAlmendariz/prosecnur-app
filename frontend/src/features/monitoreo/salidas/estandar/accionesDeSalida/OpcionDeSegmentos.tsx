@@ -27,6 +27,11 @@ export function publicosConCortes(estado: Pick<SegmentosEstado, "cortes"> | null
   return out;
 }
 
+/** Avisos de los cortes que no tienen tabla y por eso no entran al PDF ni al Excel. */
+export function cortesFueraDelInforme(estado: Pick<SegmentosEstado, "cortes"> | null): string[] {
+  return (estado?.cortes ?? []).flatMap((corte) => (corte.aviso ? [corte.aviso] : []));
+}
+
 /** Lee los cortes del estudio y guarda qué públicos van al PDF. */
 export function useSegmentosDelPdf(activo: boolean) {
   const [estado, setEstado] = useState<SegmentosEstado | null>(null);
@@ -38,9 +43,10 @@ export function useSegmentosDelPdf(activo: boolean) {
     return () => { vivo = false; };
   }, [activo]);
   const publicos = useMemo(() => publicosConCortes(estado), [estado]);
+  const fuera = useMemo(() => cortesFueraDelInforme(estado), [estado]);
   const vigentes = elegidos.filter((actor) => publicos.some((item) => item.actor === actor));
   const alternar = (actor: string) => setElegidos((actual) => (actual.includes(actor) ? actual.filter((item) => item !== actor) : [...actual, actor]));
-  return { publicos, elegidos: vigentes, alternar, leido: estado !== null };
+  return { publicos, fuera, elegidos: vigentes, alternar, leido: estado !== null };
 }
 
 export function OpcionDeSegmentos({ segmentos, deshabilitado }: {
@@ -49,7 +55,11 @@ export function OpcionDeSegmentos({ segmentos, deshabilitado }: {
 }) {
   const excel = useEntrega("Avance por segmento", { formato: "xlsx", articulo: "el" });
   if (!segmentos.leido) return null;
+  const fuera = segmentos.fuera.map((aviso) => (
+    <p key={aviso} className="mon-sal-acc-nota">Fuera del informe. {aviso}</p>
+  ));
   if (!segmentos.publicos.length) {
+    if (fuera.length) return <>{fuera}</>;
     return <p className="mon-sal-acc-nota">Sin cortes por segmento: se agregan en Avance › Por segmento.</p>;
   }
   return (
@@ -79,6 +89,7 @@ export function OpcionDeSegmentos({ segmentos, deshabilitado }: {
           </PulsoButton>
         </div>
       ) : null}
+      {fuera}
       <EntregaEnBloque entrega={excel} />
     </fieldset>
   );
