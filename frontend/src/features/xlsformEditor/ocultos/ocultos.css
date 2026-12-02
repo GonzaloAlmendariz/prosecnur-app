@@ -1,0 +1,25 @@
+/* Fichas de campos ocultos y de auditoría (ocultos/, 2026-12-02). Geometría de la ficha del Constructor
+   (canvas/ficha/ficha.css): campos como .xfh-campo, listas como .xfot-vars. Solo tokens --pulso-*. */
+
+.xfo-rol { display: grid; grid-template-columns: minmax(200px, 280px) minmax(0, 1fr); gap: 16px; align-items: end; }
+@container ficha (max-width: 620px) {
+  .xfo-rol { grid-template-columns: minmax(0, 1fr); }
+}
+.xfo-explicacion { margin: 0 0 6px; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); line-height: 1.45; }
+
+.xfo-aviso { margin-top: 12px; }
+.xfo-aviso__accion { margin-top: 8px; }
+
+/* Valores que el formulario compara con el oculto (público del enlace) y datos de un campo de auditoría. */
+.xfo-valores {
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 6px 16px;
+  margin: 12px 0 0; padding: 10px 12px; list-style: none;
+  border: 1px solid var(--pulso-border); border-radius: 11px; background: var(--pulso-surface);
+}
+.xfo-valores li { display: grid; grid-template-columns: minmax(84px, auto) minmax(0, 1fr); gap: 10px; align-items: baseline; min-width: 0; font-size: var(--pulso-type-body-size); }
+.xfo-valores code { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: var(--pulso-type-caption-size); color: var(--pulso-text); }
+.xfo-valores span { color: var(--pulso-text-soft); overflow-wrap: anywhere; }
+
+.xfo-duracion { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.xfo-duracion p { margin: 0; color: var(--pulso-text-soft); font-size: var(--pulso-type-body-size); }
+.xfo-duracion code { color: var(--pulso-text); }

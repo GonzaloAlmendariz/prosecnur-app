@@ -15,6 +15,9 @@ import { FichaCalculo } from "./FichaCalculo";
 import { FichaNota } from "./FichaNota";
 import { FichaPregunta } from "./FichaPregunta";
 import { FichaSeccion } from "./FichaSeccion";
+import { esMetadato } from "../../kit/tiposPregunta";
+import { FichaAuditoria } from "../../ocultos/FichaAuditoria";
+import { FichaOculto } from "../../ocultos/FichaOculto";
 import type { AccionesFicha, DatosFicha } from "./tiposFicha";
 import { EstadoVacio } from "../../../../components/EstadoVacio";
 
@@ -55,6 +58,8 @@ export function FichaConstructor({ workbook, structure, selection, node, setting
       node.kind === "section" || node.kind === "repeat" ? <FichaSeccion datos={datos} />
       : node.kind === "note" ? <FichaNota datos={datos} />
       : node.kind === "calculate" ? <FichaCalculo datos={datos} />
+      : node.typeInfo.base === "hidden" ? <FichaOculto datos={datos} />
+      : esMetadato(node.typeInfo.base) ? <FichaAuditoria datos={datos} />
       : <FichaPregunta datos={datos} />;
   } else if (selection?.kind === "survey") {
     contenido = (

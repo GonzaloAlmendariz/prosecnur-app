@@ -25,6 +25,7 @@ import { tituloPlano } from "../kit/CuerpoPanelMarca";
 import { typeLabel } from "../parsing/parseType";
 import { previewKindLabel } from "../parsing/buildIndex";
 import { baseVisible } from "../ordenTabla/modeloOrdenTabla";
+import { definicionRol } from "../ocultos/modeloOcultos";
 import { BotonInsertar, type AbrirInsertar } from "./BotonInsertar";
 import { PuntoAviso, type AvisoFila } from "./PuntoAviso";
 
@@ -106,7 +107,7 @@ export const OutlineRow = memo(function OutlineRow({
                 subtítulo recorta. Se lee entero o no se ve, nunca un fragmento con «…». */}
             <span className="pulso-outline-subtitle pulso-outline-subtitle--codigo">
               <span className="pulso-outline-kind">
-                {node.kind === "question" ? typeLabel(baseVisible(node)) : previewKindLabel(node)}
+                {node.rolOculto ? definicionRol(node.rolOculto).nombre : node.kind === "question" ? typeLabel(baseVisible(node)) : previewKindLabel(node)}
               </span>
               {node.name && node.name !== stripMarkdown(node.label) ? (
                 <span className="pulso-outline-codewrap">

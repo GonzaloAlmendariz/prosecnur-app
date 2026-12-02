@@ -13,6 +13,7 @@ import type { ReactNode } from "react";
 import type { XlsformEditorSheet, XlsformEditorWorkbook } from "../../api/client";
 import type { ConfigOrdenTabla } from "./ordenTabla/modeloOrdenTabla";
 import type { RankingExpandido } from "./ordenTabla/rankingExpandido";
+import type { RolOculto } from "./ocultos/modeloOcultos";
 
 // Re-exportamos los tipos del client para que los consumidores del editor
 // no tengan que conocer su origen.
@@ -98,6 +99,8 @@ export type BuilderNode = {
   ordenTabla?: ConfigOrdenTabla;
   /** La selección de un ranking escrito fila por fila (la Encuesta de medios): se lee como una sola pregunta. */
   rankingExpandido?: RankingExpandido;
+  /** Campo oculto con rol elegido por el analista (`pulso_oculto`, ocultos/modeloOcultos.ts). */
+  rolOculto?: RolOculto;
 };
 
 /** Metadatos de una sección (group o repeat). */

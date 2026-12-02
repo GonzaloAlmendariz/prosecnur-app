@@ -42,6 +42,7 @@ import {
 import { rowToRecord } from "./sheetUtils";
 import { leerConfigOrden, nombresCitables } from "../ordenTabla/modeloOrdenTabla";
 import { leerRankingsExpandidos } from "../ordenTabla/rankingExpandido";
+import { rolDeFila } from "../ocultos/modeloOcultos";
 
 // -----------------------------------------------------------------------------
 // Choices: lista de opciones por listName
@@ -297,6 +298,8 @@ export function parseBuilderStructure(survey: XlsformEditorSheet): BuilderStruct
     };
     const ordenTabla = leerConfigOrden(record);
     if (ordenTabla) node.ordenTabla = ordenTabla;
+    const rolOculto = rolDeFila(record);
+    if (rolOculto && node.typeInfo.base === "hidden") node.rolOculto = rolOculto;
     outline.push(node);
     byRow.set(rowIndex, node);
     rowToSectionId.set(rowIndex, sectionId);

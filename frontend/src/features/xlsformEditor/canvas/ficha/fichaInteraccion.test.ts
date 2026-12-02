@@ -79,11 +79,15 @@ describe("menú de alta por familias", () => {
     expect(familiaDeAlta("geopoint")).toBe("fecha");
     expect(familiaDeAlta("section")).toBe("estructura");
     expect(familiaDeAlta("note")).toBe("calculo");
-    // Datos automáticos (2026-12-01): su propio grupo, con el atajo de inicio y fin.
+    // Campos de auditoría (2026-12-01; nombre del 2026-12-02): su propio grupo, con el atajo de inicio y fin.
     expect(familiaDeAlta("start+end")).toBe("automatico");
     expect(familiaDeAlta("deviceid")).toBe("automatico");
+    expect(familiaDeAlta("start-geopoint")).toBe("automatico");
+    // Campos ocultos (2026-12-02): el oculto a secas y los cuatro con rol.
+    expect(familiaDeAlta("hidden")).toBe("oculto");
+    expect(familiaDeAlta("oculto:token")).toBe("oculto");
     const grupos = agruparAlta(itemsInsertar(() => undefined));
-    expect(grupos.map((g) => g.nombre)).toEqual(["Texto y números", "Opciones", "Fecha y lugar", "Multimedia", "Estructura", "Cálculo y nota", "Datos automáticos"]);
+    expect(grupos.map((g) => g.nombre)).toEqual(["Texto y números", "Opciones", "Fecha y lugar", "Multimedia", "Estructura", "Cálculo y nota", "Campos ocultos", "Campos de auditoría"]);
     expect(grupos.reduce((n, g) => n + g.items.length, 0)).toBe(itemsInsertar(() => undefined).length);
   });
 });

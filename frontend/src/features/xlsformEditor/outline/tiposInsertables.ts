@@ -1,5 +1,6 @@
 import type { AddMenuItem } from "../types";
 import { ALTA_INICIO_FIN } from "../state/metadatos";
+import { claveAltaOculto, ROLES_OCULTO } from "../ocultos/modeloOcultos";
 
 // Tipos que se pueden agregar (2026-10-17): FUENTE ÚNICA del «+» de la Estructura y del menú «Añadir pieza» de la
 // página (que los mapea y suma el cierre suelto de sección). La clave es la del menú (su maqueta) y `base` el tipo que
@@ -31,13 +32,16 @@ export const TIPOS_INSERTABLES: readonly TipoInsertable[] = [
   { key: "acknowledge", base: "acknowledge", label: "Confirmación", hint: "Una casilla para dar conformidad.", group: "logic" },
   { key: "calculate", base: "calculate", label: "Cálculo", hint: "Valor calculado con una fórmula.", group: "logic" },
   { key: "hidden", base: "hidden", label: "Campo oculto", hint: "Valor que no ve quien responde.", group: "logic" },
+  // Ocultos con rol (2026-12-02, ocultos/modeloOcultos.ts): van al comienzo y fuera de secciones, con su ficha.
+  ...ROLES_OCULTO.map((r): TipoInsertable => ({ key: claveAltaOculto(r.rol), base: claveAltaOculto(r.rol), label: r.nombre, hint: r.explicacion.split(". ")[0]!.replace(/\.$/, "") + ".", group: "logic" })),
   { key: "section", base: "begin_group", label: "Sección", hint: "Grupo de preguntas con inicio y cierre.", group: "logic" },
   { key: "repeat", base: "begin_repeat", label: "Repetición", hint: "Preguntas que se repiten por cada registro.", group: "logic" },
-  // Datos automáticos (2026-12-01): los llena el teléfono, van al comienzo y no se imprimen (state/metadatos.ts).
+  // Campos de auditoría (2026-12-01; nombre del 2026-12-02): los llena el teléfono, van al comienzo y no se imprimen (state/metadatos.ts).
   // Inicio y fin van juntos en casi todos los formularios de Pulso: un atajo los agrega de una vez.
   { key: ALTA_INICIO_FIN, base: ALTA_INICIO_FIN, label: "Inicio y fin de la entrevista", hint: "Hora en que se abre y se cierra el formulario.", group: "logic" },
   { key: "start", base: "start", label: "Inicio", hint: "Hora en que se abre el formulario.", group: "logic" },
   { key: "end", base: "end", label: "Fin", hint: "Hora en que se cierra el formulario.", group: "logic" },
+  { key: "start-geopoint", base: "start-geopoint", label: "Georreferencia al abrir", hint: "Punto GPS donde se abre el formulario.", group: "logic" },
   { key: "today", base: "today", label: "Fecha del día", hint: "Día en que se hace la entrevista.", group: "logic" },
   { key: "deviceid", base: "deviceid", label: "Dispositivo", hint: "Identificador del teléfono.", group: "logic" },
   { key: "username", base: "username", label: "Usuario", hint: "Usuario con que se ingresó a la plataforma.", group: "logic" },

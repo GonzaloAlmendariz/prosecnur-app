@@ -5,7 +5,7 @@
 import { tipoPregunta, type FamiliaTipo } from "../kit";
 import type { AddMenuItem } from "../types";
 
-export type FamiliaAlta = "texto" | "opciones" | "fecha" | "multimedia" | "estructura" | "calculo" | "automatico";
+export type FamiliaAlta = "texto" | "opciones" | "fecha" | "multimedia" | "estructura" | "calculo" | "oculto" | "automatico";
 
 export const FAMILIAS_ALTA: readonly { id: FamiliaAlta; nombre: string }[] = [
   { id: "texto", nombre: "Texto y números" },
@@ -14,7 +14,9 @@ export const FAMILIAS_ALTA: readonly { id: FamiliaAlta; nombre: string }[] = [
   { id: "multimedia", nombre: "Multimedia" },
   { id: "estructura", nombre: "Estructura" },
   { id: "calculo", nombre: "Cálculo y nota" },
-  { id: "automatico", nombre: "Datos automáticos" },
+  { id: "oculto", nombre: "Campos ocultos" },
+  // Los llena el dispositivo y sirven para auditar la entrevista: hora, lugar, equipo (decisión de Gonzalo, 2026-12-02).
+  { id: "automatico", nombre: "Campos de auditoría" },
 ];
 
 /** Clave del menú → tipo XLSForm cuyo sello se pinta. */
@@ -26,6 +28,7 @@ export const BASE_DE_CLAVE: Readonly<Record<string, string>> = {
 };
 
 export function baseDeClave(key: string): string {
+  if (key.startsWith("oculto:")) return "hidden";
   return BASE_DE_CLAVE[key] ?? key;
 }
 
@@ -45,6 +48,7 @@ const FAMILIA_DE_TIPO: Record<FamiliaTipo, FamiliaAlta> = {
 };
 
 export function familiaDeAlta(key: string): FamiliaAlta {
+  if (key === "hidden" || key.startsWith("oculto:")) return "oculto";
   return FAMILIA_DE_TIPO[tipoPregunta(baseDeClave(key)).familia];
 }
 
