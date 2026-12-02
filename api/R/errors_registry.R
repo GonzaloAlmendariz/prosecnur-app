@@ -218,6 +218,8 @@ errores_registrados <- function() {
     "E_COLLECTION_TERRITORIAL_DESACTUALIZADA",               "collection_territorial_asignacion.R", "409",
     "E_COLLECTION_TERRITORIAL_ASIGNACION_STALE",             "collection_territorial_asignacion.R", "409",
     "E_COLLECTION_TERRITORIAL_ASIGNACION_INVALIDA",          "collection_territorial_asignacion.R", "422",
+    # Supervisor de mesa y de campo por distrito o zona (etapa 9, collection_territorial_supervisores.R).
+    "E_COLLECTION_TERRITORIAL_SUPERVISORES_INVALIDOS",       "collection_territorial_asignacion.R", "422",
     # El Excel de asignación que llena campo (C1/C3).
     "E_COLLECTION_TERRITORIAL_SIN_EQUIPO",                   "collection_territorial_excel.R", "409",
     # Códigos de resultado y formato de las hojas (D1).
@@ -226,6 +228,8 @@ errores_registrados <- function() {
     # Pieza que no existe; también la lanza collection_territorial_leeme.R cuando el LEEME se pide por UMP (422).
     "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA",                  "collection_territorial_papel.R",    "422",
     "E_COLLECTION_TERRITORIAL_PAPEL_UNIDAD",                 "collection_territorial_papel.R",    "404",
+    # Dimensión de la cuota en columnas de la hoja de conteo (etapa 10).
+    "E_COLLECTION_TERRITORIAL_PAPEL_DIM_COLUMNAS",           "collection_territorial_papel.R",    "422",
     "E_COLLECTION_BARRIDO_PLANTILLA_INVALIDA",               "collection_barrido_plantilla.R",    "422",
     # La base de barrido llena con la selección de Cálculo de muestra.
     "E_COLLECTION_BARRIDO_SIN_SELECCION",                    "collection_barrido_base.R",         "409",

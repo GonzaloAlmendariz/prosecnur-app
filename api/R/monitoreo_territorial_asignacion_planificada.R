@@ -10,8 +10,8 @@
 #
 # Contrato (solo lectura):
 #   GET /api/monitoreo/territorial/asignacion-planificada
-#     { ok, estado, motivo, phase, code_format, resumen, por_ump: [ {
-#       id_manzana, label, role, origen, codigo_planificado, nombre_planificado,
+#     { ok, estado, motivo, phase, code_format, supervisores: { mesa, campo }, resumen, por_ump: [ {
+#       id_manzana, label, role, origen, codigo_planificado, nombre_planificado, supervisor_campo,
 #       observados: [ { codigo, nombre, respuestas } ], respuestas, lectura } ] }
 #   `estado` ∈ comparable · otra_muestra · sin_asignacion · sin_envio · sin_campana.
 #   `lectura` ∈ coincide · coincide_con_otros · otro_encuestador · sin_respuestas.
@@ -136,7 +136,9 @@ monitoreo_territorial_asignacion_planificada_desde <- function(auditoria, asig, 
                                                              estados = NULL, regiones = NULL, titular_de = NULL) {
   est <- .mtap_estado(asig)
   code_format <- .monitoreo_scalar((asig %||% list())$code_format, "PXXX")
-  base <- list(ok = TRUE, estado = est$estado, motivo = est$motivo, phase = phase, code_format = code_format)
+  base <- list(ok = TRUE, estado = est$estado, motivo = est$motivo, phase = phase, code_format = code_format,
+               # Etapa 9: supervisor de mesa y de campo que Material guarda con la asignación (lectura, no copia).
+               supervisores = (asig %||% list())$supervisores %||% .mts_limpiar(NULL))
   if (!identical(est$estado, "comparable")) {
     return(c(base, list(resumen = list(asignadas = length((asig %||% list())$asignacion)), por_ump = list())))
   }
@@ -227,6 +229,7 @@ monitoreo_territorial_asignacion_planificada_desde <- function(auditoria, asig, 
       origen = .monitoreo_scalar(a$origen, "explicita"),
       codigo_planificado = plan,
       nombre_planificado = if (length(nombre_plan) && !is.na(nombre_plan)) nombre_plan else "",
+      supervisor_campo = .monitoreo_scalar(a$supervisor_campo, ""),
       observados = observados,
       respuestas = length(suyos),
       lectura = lectura,

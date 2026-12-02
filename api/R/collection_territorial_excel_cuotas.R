@@ -163,7 +163,10 @@
                        cols = match(c("Tope por centro poblado", "Cuestionarios"), columnas), gridExpand = TRUE, stack = TRUE)
   }
   openxlsx::freezePane(wb, .MTX_HOJA, firstActiveRow = primera, firstActiveCol = 3L)
-  openxlsx::addFilter(wb, .MTX_HOJA, rows = .MTX_FILA_CABECERA, cols = seq_along(columnas))
+  # Etapa 9: supervisor de mesa sobre la cabecera y de campo por fila, al final (collection_territorial_supervisores.R).
+  ids_fila <- unlist(lapply(zonas, function(z) rep(z$unit_id, max(1L, sum(vapply(actual$asignacion, function(a) identical(a$id_zona, z$unit_id), TRUE))))))
+  col_sup <- .mts_excel_agregar(wb, .MTX_HOJA, ids_fila, zonas, actual$supervisores, .MTX_FILA_CABECERA, length(columnas) + 1L)
+  openxlsx::addFilter(wb, .MTX_HOJA, rows = .MTX_FILA_CABECERA, cols = seq_len(col_sup))
   openxlsx::pageSetup(wb, .MTX_HOJA, orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE,
                       printTitleRows = .MTX_FILA_CABECERA)
 

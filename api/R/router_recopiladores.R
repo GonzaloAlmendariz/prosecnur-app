@@ -148,7 +148,8 @@ mount_recopiladores <- function(pr) {
     plumber::pr_handle("PUT", "/api/recopiladores/campaigns/territorial/asignacion", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
       collection_territorial_asignacion_put(session_header(req), campaign_id = body$id, asignacion = body$asignacion,
-                                            expected_revision = body$expected_revision, estados = body[["estados"]])
+                                            expected_revision = body$expected_revision, estados = body[["estados"]],
+                                            supervisores = body[["supervisores"]])
     })) |>
     # El Excel con el que campo asigna y reasigna (C1/C3, collection_territorial_excel.R):
     # generarlo y leerlo de vuelta. Leer es puro; guarda el PUT de arriba.
@@ -268,7 +269,7 @@ mount_recopiladores <- function(pr) {
     plumber::pr_post("/api/recopiladores/campaigns/territorial/papel", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)
       collection_territorial_papel(session_header(req), campaign_id = body[["id"]], pieza = body[["pieza"]],
-                                   unidad = body[["unidad"]], alcance = body[["alcance"]])
+                                   unidad = body[["unidad"]], alcance = body[["alcance"]], dim_columnas = body[["dim_columnas"]])
     })) |>
     # Códigos de resultado del estudio y formato de las hojas de campo (D1,
     # collection_territorial_formatos.R). GET puro: lo leen las hojas y Monitoreo.
@@ -280,7 +281,8 @@ mount_recopiladores <- function(pr) {
       collection_territorial_formatos_put(session_header(req), campaign_id = body[["id"]], rotulos = body[["rotulos"]],
                                           con_99 = body[["con_99"]], columna_criterio = body[["columna_criterio"]],
                                           caras_ruteo = body[["caras_ruteo"]], expected_revision = body[["expected_revision"]],
-                                          extras_consolidado = body[["extras_consolidado"]], extras_ruteo = body[["extras_ruteo"]])
+                                          extras_consolidado = body[["extras_consolidado"]], extras_ruteo = body[["extras_ruteo"]],
+                                          en_uso = body[["en_uso"]], propios = body[["propios"]])
     })) |>
     plumber::pr_handle("PUT", "/api/recopiladores/campaigns/meta", wrap_endpoint(function(req, res, ...) {
       body <- .collection_parse_body(req)

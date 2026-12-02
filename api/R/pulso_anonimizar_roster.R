@@ -139,6 +139,15 @@
   Filter(is.list, if (is.list(personas)) personas else list())
 }
 
+# Supervisor de mesa y supervisores de campo que Material guarda con la asignación territorial (etapa 9,
+# collection_territorial_supervisores.R): nombres de personas, en `mesa` y en los valores de `campo`.
+.pulso_anon_roster_supervisores <- function(estado) {
+  sup <- ((if (is.list(estado)) estado$material_territorial_asignacion else NULL) %||% list())$supervisores
+  if (!is.list(sup)) return(character())
+  v <- trimws(as.character(c(unlist(sup$mesa), unlist(sup$campo))))
+  unique(v[!is.na(v) & nzchar(v)])
+}
+
 #' Mapa real -> seudónimo de todas las listas de encuestadores del estado.
 #'
 #' Se calcula UNA vez, sobre el estado original, antes de que ninguna pasada lo
@@ -186,6 +195,9 @@
     }
     codigos <- c(codigos, codigo)
   }
+  # Los supervisores de la asignación territorial: la misma derivación, así una persona que también está en la
+  # lista o en el Planner conserva un solo seudónimo y el barrido de textos la alcanza donde aparezca.
+  nombres_extra <- c(.pulso_anon_roster_supervisores(estado), nombres_extra)
   for (nombre in trimws(as.character(nombres_extra))) {
     if (is.na(nombre) || !nzchar(nombre) || nombre %in% names(claves_por_nombre)) next
     # La misma persona escrita con otra caja ya tiene su lugar: la columna de
@@ -441,6 +453,23 @@
       a
     })
     estado$material_territorial_asignacion <- mta
+  }
+  # Etapa 9: supervisor de mesa y de campo, con el seudónimo del mapa (las claves de `campo` son ubigeos o ids
+  # de zona, no personas, y no se tocan).
+  sup <- (estado$material_territorial_asignacion %||% list())$supervisores
+  if (is.list(sup)) {
+    seudonimo <- function(v) {
+      x <- trimws(as.character(unlist(v) %||% "")[1])
+      if (is.na(x) || !nzchar(x)) return(v)
+      f <- unname(mapa$nombres[x])
+      if (length(f) != 1L || is.na(f)) {
+        f <- .pulso_pii_fake_nombre(digest::digest(paste0(mapa$sal, "|supervisor|", x), algo = "sha256", serialize = FALSE), 3L)
+      }
+      f
+    }
+    if (!is.null(sup$mesa)) sup$mesa <- seudonimo(sup$mesa)
+    if (is.list(sup$campo) && length(sup$campo)) sup$campo <- lapply(sup$campo, seudonimo)
+    estado$material_territorial_asignacion$supervisores <- sup
   }
   personas <- .pulso_anon_roster_planner(estado)
   if (length(personas)) {

@@ -161,7 +161,14 @@ collection_territorial_asignacion_excel <- function(sid, campaign_id = NULL) {
   openxlsx::setColWidths(wb, .MTX_HOJA, cols = seq_along(columnas),
                          widths = c(18, 8, 9, 18, 10, 8, 11, 10, 9, 34, 13, 13, 12, 36))
   openxlsx::freezePane(wb, .MTX_HOJA, firstActiveRow = primera, firstActiveCol = col_enc)
-  openxlsx::addFilter(wb, .MTX_HOJA, rows = .MTX_FILA_CABECERA, cols = seq_along(columnas))
+  # Etapa 9: supervisor de mesa sobre la cabecera y de campo en la última columna (collection_territorial_supervisores.R).
+  col_sup <- .mts_excel_agregar(wb, .MTX_HOJA, tabla[["Código de manzana"]], ctx$unidades, actual$supervisores,
+                                .MTX_FILA_CABECERA, length(columnas) + 1L)
+  if (any(!es_reemplazo)) openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(fgFill = "#E8F0FB"), rows = which(!es_reemplazo) + .MTX_FILA_CABECERA,
+                                             cols = col_sup, gridExpand = TRUE, stack = TRUE)
+  if (any(es_reemplazo)) openxlsx::addStyle(wb, .MTX_HOJA, openxlsx::createStyle(fgFill = "#FFF6D6"), rows = which(es_reemplazo) + .MTX_FILA_CABECERA,
+                                            cols = col_sup, gridExpand = TRUE, stack = TRUE)
+  openxlsx::addFilter(wb, .MTX_HOJA, rows = .MTX_FILA_CABECERA, cols = seq_len(col_sup))
   openxlsx::pageSetup(wb, .MTX_HOJA, orientation = "landscape", fitToWidth = TRUE, fitToHeight = FALSE,
                       printTitleRows = .MTX_FILA_CABECERA)
 
@@ -436,7 +443,7 @@ collection_territorial_asignacion_importar <- function(sid, campaign_id = NULL, 
                    estados_declarados = length(Filter(function(e) nzchar(e$estado_declarado) && !identical(e$estado_declarado, "Pendiente"), estados))),
     por_encuestador = lapply(seq_along(codigos), function(i) list(codigo = codigos[[i]], nombre = equipo[[i]]$nombre, umps = as.integer(conteo[[i]]))),
     otra_muestra = nzchar(control$sample_fingerprint %||% "") && !identical(control$sample_fingerprint, ctx$envio$sample_fingerprint),
-    nota = "Se leen el encuestador, el Estado, las fechas y el Registro del coordinador (efectivas por celda, conteos por código, visita, reemplazo y supervisión); es lo que declara campo y no cambia el avance, que sale de Kobo validado. Las observaciones se quedan en el Excel."
+    nota = "Se leen el encuestador, el Estado, las fechas y el Registro del coordinador (efectivas por celda, conteos por código, visita, reemplazo y supervisión); es lo que declara campo y no cambia el avance, que sale de Kobo validado. Las observaciones y los supervisores no se leen: los supervisores se cambian en Material de campo."
   )
 }
 

@@ -24,6 +24,8 @@ mount_hojas_ruta_vista_previa <- function(pr) {
       if (is.null(found)) {
         stop_api(404, "E_NOT_FOUND", sprintf("La manzana %s no está entre las titulares ni los reemplazos de la muestra.", id))
       }
+      # Etapa 9: encuestador y supervisores de la campaña territorial de Material en la sección A.
+      found$block <- hojas_ruta_ficha_con_personal(found$block, collection_territorial_personal_de_ficha(sid, id))
       out <- hojas_ruta_ficha_ump(guardada$sample, found, tempfile(fileext = paste0(".", formato)), formato)
       meta <- .hojas_ruta_vp_registrar(sid, .hojas_ruta_vp_kind_ficha(found$tipo), out$path,
                                        detalle = .hojas_ruta_vp_detalle_ficha(found$block))

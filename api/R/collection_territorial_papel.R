@@ -76,6 +76,7 @@
       .mtp_encuestador_rotulo(cod, unname(nombre_de[cod]))
     } else ""
     rango <- if (!is.na(u$rango_inicio) && !is.na(u$rango_fin)) c(u$rango_inicio, u$rango_fin) else integer(0)
+    sup_campo <- .mts_de_unidad(asig$supervisores, u)$supervisor_campo  # etapa 9: firma del consolidado
     if (u$role %in% c("zona", "ficha")) {
       # ADR 0147: la hoja de conteo se dibuja desde el catálogo de la unidad (collection_territorial_papel_conteo.R).
       return(list(unit_id = u$unit_id, role = u$role, label = u$label, encuestador = enc, rango = rango, n = u$n, cuotas = u$cuotas,
@@ -83,12 +84,13 @@
                   dimensiones = u$dimensiones, caracter = u$caracter %||% list(), estrato = u$estrato %||% list(),
                   area_asignada = u$area_asignada %||% list(), tope_por_punto = u$tope_por_punto %||% NA_integer_,
                   zona_o_area = u$zona_o_area %||% "", zona_o_area_nombre = u$zona_o_area_nombre %||% "",
-                  subtitulo = .mtp_conteo_subtitulo(u$n, u$caracter %||% list(), u$dimensiones, u$estrato_rotulo %||% "")))
+                  subtitulo = .mtp_conteo_subtitulo(u$n, u$caracter %||% list(), u$dimensiones, u$estrato_rotulo %||% ""),
+                  supervisor_campo = sup_campo))
     }
     reemplaza_a <- if (identical(u$role, "reemplazo") && !is.na(u$titular_id)) unname(label_de[u$titular_id]) else NA_character_
     list(unit_id = u$unit_id, role = u$role, label = u$label, encuestador = enc, rango = rango,
          lugar = .mtp_lugar(u$distrito, unname(depto_de[u$unit_id]) %||% ""),
-         subtitulo = .mtp_subtitulo_ump(u$zona, u$manzana, rango, reemplaza_a))
+         subtitulo = .mtp_subtitulo_ump(u$zona, u$manzana, rango, reemplaza_a), supervisor_campo = sup_campo)
   })
   # El nombre del estudio va en el título y el pie, como en las hojas reales: el que declara la Ficha del estudio
   # (ADR 0124). Sin declarar, nada.
@@ -580,6 +582,11 @@
       grid::grid.lines(x = c(x1, fm[[2]] + mitad - .mtp_px(18, geo)), y = rep(yf - .mtp_py(4, geo), 2),
                        gp = grid::gpar(col = tk$ink, lwd = 0.6))
     }
+    # Etapa 9: el supervisor de campo del distrito o la zona, bajo la línea de su firma.
+    if (nzchar(.mtp_txt(cab$supervisor_campo))) {
+      .hojas_ruta_hd_txt_at(.mtp_txt(cab$supervisor_campo), margen + mitad + .mtp_px(18, geo) + .mtp_ancho_txt("Firma del supervisor", 7.6, "bold") + .mtp_px(8, geo),
+                            yf - .mtp_py(10, geo), 6.6, tk$soft)
+    }
     .mtp_pie(ctx, "Hoja de consolidados", paginas, tk, ty, geo)
   }
   attr(out_pdf, "paginas") <- paginas
@@ -589,8 +596,11 @@
 #' PDF de la hoja de ruteo o de consolidados de la campaña territorial (D1).
 #' Sin `unidad`, una por UMP titular (`alcance = "todas"` suma los reemplazos).
 #' `pieza = "leeme"` entrega el LEEME de impresión de toda la campaña (Markdown, sin `unidad`).
+#' `dim_columnas` (sólo `pieza = "conteo"`): la clave de la dimensión de la cuota que va en columnas; sin ella,
+#' la primera declarada. Una clave que alguna unidad no tiene es 422, con esas unidades y las claves posibles.
 #' @keywords internal
-collection_territorial_papel <- function(sid, campaign_id = NULL, pieza = "ruteo", unidad = NULL, alcance = "titulares") {
+collection_territorial_papel <- function(sid, campaign_id = NULL, pieza = "ruteo", unidad = NULL, alcance = "titulares",
+                                         dim_columnas = NULL) {
   pieza <- .mtp_txt(pieza); alcance <- .mtp_txt(alcance)
   if (!nzchar(alcance)) alcance <- "titulares"
   if (!pieza %in% .MTP_PIEZAS || !alcance %in% .MTP_ALCANCES) {
@@ -598,12 +608,28 @@ collection_territorial_papel <- function(sid, campaign_id = NULL, pieza = "ruteo
              "La hoja pedida no existe: es \"ruteo\", \"consolidados\", \"conteo\" o \"leeme\".",
              details = list(pieza = pieza, alcance = alcance))
   }
+  dc <- .mtp_txt(dim_columnas)
+  if (nzchar(dc) && !identical(pieza, "conteo")) {
+    stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_DIM_COLUMNAS", "Elegir la dimensión de las columnas es sólo para la hoja de conteo.",
+             details = list(pieza = pieza, dim_columnas = dc))
+  }
   # El LEEME describe el paquete entero y lee sus propias cabeceras: no pasa por el contexto de una UMP.
   if (identical(pieza, "leeme")) return(collection_territorial_leeme_archivo(sid, campaign_id, unidad))
   ctx <- .mtp_contexto(sid, campaign_id, unidad, alcance)
   if (identical(pieza, "conteo") && !all(vapply(ctx$cabeceras, function(c) is.list(c$cuotas), TRUE))) {
     stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_PIEZA", "La hoja de conteo es de un territorial por cuotas: esta muestra se envió por UMP.",
              details = list(pieza = pieza))
+  }
+  if (nzchar(dc)) {
+    claves <- lapply(ctx$cabeceras, .mtp_conteo_claves)
+    sin <- vapply(claves, function(k) !dc %in% k, logical(1))
+    if (any(sin)) {
+      stop_api(422, "E_COLLECTION_TERRITORIAL_PAPEL_DIM_COLUMNAS",
+               sprintf("La dimensión \"%s\" no está en la cuota de %s.", dc, if (sum(sin) == 1L) "1 unidad" else sprintf("%d unidades", sum(sin))),
+               details = list(dim_columnas = dc, unidades = as.list(vapply(ctx$cabeceras[sin], `[[`, "", "unit_id")),
+                              disponibles = as.list(unique(unlist(claves)))))
+    }
+    ctx$dim_columnas <- dc
   }
   path <- tempfile(fileext = ".pdf")
   out <- switch(pieza, ruteo = .mtp_ruteo_pdf(ctx, path), consolidados = .mtp_consolidados_pdf(ctx, path),

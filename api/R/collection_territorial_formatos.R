@@ -13,6 +13,12 @@
 # Además: si se usa el 99, la columna del criterio de elegibilidad del estudio (vacía = no
 # hay) y cuántas caras lleva la hoja de ruteo. Nacen aquí y se mudan al Planner cuando
 # exista (ADR del Planner, P9); por eso la lectura es pura y la expone un GET.
+#
+# Etapa 10 (prototipo de Material, columna Tipo): los cinco del núcleo son fijos y siempre se usan; los cuatro
+# propios (2, 3, 5 y 99) llevan "Se usa" (`en_uso`; el 99 era `con_99`, que se conserva como alias). El estudio
+# puede agregar resultados propios (`propios`) desde el 10, con rótulo de hasta 60 caracteres: se anotan en las
+# hojas y Monitoreo los cuenta como no aplicadas, nunca como efectiva (la efectiva es sólo el 8). Un formato
+# guardado antes se lee con los defectos: los cuatro en uso salvo el 99 apagado, y sin resultados propios.
 
 MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
 
@@ -30,6 +36,9 @@ MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
 .MTF_ROTULOS_DEFECTO <- c(stats::setNames(vapply(.MTF_NUCLEO, `[[`, "", "rotulo"), vapply(.MTF_NUCLEO, `[[`, "", "codigo")),
                           .MTF_EDITABLES)[.MTF_ORDEN]
 .MTF_ROTULO_MAX <- 60L
+.MTF_FIJOS <- vapply(.MTF_NUCLEO, `[[`, "", "codigo")
+.MTF_PROPIO_MIN <- 10L
+.MTF_PROPIO_MAX <- 98L  # el 99 es la manzana no elegible
 # Columnas opcionales del registro de la hoja de consolidados (acogida las usa; Ser Adolescente no).
 .MTF_EXTRAS_CONSOLIDADO <- c(manzana = "Mz.", nse = "NSE", hora_final = "Hora final")
 # Columnas opcionales de la hoja de ruteo: la de seguimiento de ACNUR lleva "MZ" y el número de
@@ -47,8 +56,8 @@ MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
 # Lo guardado, normalizado al leer: lo que no tiene forma vuelve al valor por defecto.
 .mtf_guardado <- function(s, campaign_id) {
   x <- s$material_territorial_formatos
-  base <- list(rotulos = as.list(.MTF_ROTULOS_DEFECTO), con_99 = TRUE, columna_criterio = "", caras_ruteo = 2L,
-               extras_consolidado = list(), extras_ruteo = list(), revision = 0L)
+  base <- list(rotulos = as.list(.MTF_ROTULOS_DEFECTO), con_99 = TRUE, en_uso = .mtf_en_uso_defecto(TRUE), propios = list(),
+               columna_criterio = "", caras_ruteo = 2L, extras_consolidado = list(), extras_ruteo = list(), revision = 0L)
   if (!is.list(x) || !identical(.mtf_txt(x$schema), MATERIAL_TERRITORIAL_FORMATOS_SCHEMA) ||
       !identical(.mtf_txt(x$campaign_id), campaign_id)) return(base)
   rot <- base$rotulos
@@ -58,7 +67,10 @@ MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
   }
   caras <- suppressWarnings(as.integer(.mtf_txt(x$caras_ruteo)))
   crit <- .mtf_txt(x$columna_criterio)
-  list(rotulos = rot, con_99 = !identical(x$con_99, FALSE),
+  con_99 <- !identical(x$con_99, FALSE)
+  en_uso <- .mtf_en_uso_defecto(con_99)
+  for (k in intersect(names(x$en_uso %||% list()), names(en_uso))) en_uso[[k]] <- !identical(x$en_uso[[k]], FALSE)
+  list(rotulos = rot, con_99 = en_uso[["99"]], en_uso = en_uso, propios = .mtf_propios_leer(x$propios),
        columna_criterio = if (nchar(crit) <= .MTF_CRITERIO_MAX) crit else "",
        caras_ruteo = if (!is.na(caras) && caras %in% c(1L, 2L)) caras else 2L,
        extras_consolidado = as.list(intersect(names(.MTF_EXTRAS_CONSOLIDADO), as.character(unlist(x$extras_consolidado)))),
@@ -67,17 +79,59 @@ MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
        revision = max(0L, suppressWarnings(as.integer(.mtf_txt(x$revision))), na.rm = TRUE))
 }
 
-# El catálogo efectivo, en orden: lo que leen las hojas y Monitoreo.
-.mtf_catalogo <- function(g) {
-  nucleo <- stats::setNames(.MTF_NUCLEO, vapply(.MTF_NUCLEO, `[[`, "", "codigo"))
-  codigos <- list()
-  for (k in .MTF_ORDEN) {
-    if (identical(k, "99") && !isTRUE(g$con_99)) next
-    grupo <- if (!is.null(nucleo[[k]])) nucleo[[k]]$grupo else if (identical(k, "99")) "manzana" else "no_aplicada"
-    codigos[[length(codigos) + 1L]] <- list(codigo = k, rotulo = g$rotulos[[k]], grupo = grupo, editable = TRUE)
-  }
-  codigos
+# "Se usa" de los cuatro propios del núcleo: todos en uso, el 99 según `con_99`.
+.mtf_en_uso_defecto <- function(con_99 = TRUE) {
+  out <- as.list(rep(TRUE, length(.MTF_EDITABLES)))
+  names(out) <- names(.MTF_EDITABLES)
+  out[["99"]] <- isTRUE(con_99)
+  out
 }
+
+# Los resultados propios guardados, normalizados al leer: lo que no tiene forma se ignora.
+.mtf_propios_leer <- function(x) {
+  out <- list()
+  for (p in Filter(is.list, x %||% list())) {
+    v <- .mtf_validar_propio(p, vapply(out, `[[`, "", "codigo"))
+    if (is.null(v$motivo)) out[[length(out) + 1L]] <- v$propio
+  }
+  out[order(as.integer(vapply(out, `[[`, "", "codigo")))]
+}
+
+# Un resultado propio pedido: código entero del 10 al 98 que no se repite, rótulo de 1 a 60 caracteres.
+.mtf_validar_propio <- function(p, ya = character(0)) {
+  crudo <- .mtf_txt(p$codigo)
+  n <- suppressWarnings(as.integer(crudo))
+  rot <- .mtf_txt(p$rotulo)
+  motivo <- if (is.na(n) || !grepl("^[0-9]+$", crudo) || n < .MTF_PROPIO_MIN || n > .MTF_PROPIO_MAX) {
+    sprintf("Un resultado propio lleva un código del %d al %d", .MTF_PROPIO_MIN, .MTF_PROPIO_MAX)
+  } else if (as.character(n) %in% ya) {
+    "Ese código ya está en la lista"
+  } else if (!nzchar(rot) || nchar(rot) > .MTF_ROTULO_MAX) {
+    sprintf("El rótulo debe tener entre 1 y %d caracteres", .MTF_ROTULO_MAX)
+  }
+  list(motivo = motivo, propio = list(codigo = if (is.na(n)) crudo else as.character(n), rotulo = rot))
+}
+
+# Tipo de un código en la tabla de la pantalla: fijo (núcleo), editable (2, 3, 5, 99) o propio (desde el 10).
+.mtf_tipo <- function(k) if (k %in% .MTF_FIJOS) "fijo" else if (k %in% names(.MTF_EDITABLES)) "editable" else "propio"
+
+# Todos los códigos con su "Se usa", en orden numérico: la tabla de la pantalla.
+.mtf_tabla <- function(g) {
+  nucleo <- stats::setNames(.MTF_NUCLEO, .MTF_FIJOS)
+  filas <- lapply(.MTF_ORDEN, function(k) {
+    grupo <- if (!is.null(nucleo[[k]])) nucleo[[k]]$grupo else if (identical(k, "99")) "manzana" else "no_aplicada"
+    list(codigo = k, rotulo = g$rotulos[[k]], grupo = grupo, editable = TRUE, tipo = .mtf_tipo(k),
+         se_usa = if (k %in% .MTF_FIJOS) TRUE else isTRUE(g$en_uso[[k]]))
+  })
+  # Un resultado propio nunca es efectiva: se cuenta con las no aplicadas.
+  propios <- lapply(g$propios %||% list(), function(p) list(codigo = p$codigo, rotulo = p$rotulo, grupo = "no_aplicada",
+                                                            editable = TRUE, tipo = "propio", se_usa = TRUE))
+  filas <- c(filas, propios)
+  filas[order(as.integer(vapply(filas, `[[`, "", "codigo")))]
+}
+
+# El catálogo efectivo, en orden: lo que leen las hojas y Monitoreo (sólo los que se usan).
+.mtf_catalogo <- function(g) Filter(function(k) isTRUE(k$se_usa), .mtf_tabla(g))
 
 # ¿Material ya guardó su catálogo para esta campaña? (ADR 0123 §2: «el dueño tiene el dato»
 # cuando el catálogo está guardado, no el de fábrica.)
@@ -97,18 +151,29 @@ MATERIAL_TERRITORIAL_FORMATOS_SCHEMA <- "material_territorial_formatos/v1"
   res <- if (is.list(decl) && is.list(decl$valor)) decl$valor$resultado else NULL
   vigentes <- Filter(function(k) is.list(k) && is.null(k$retirado_en_version) && nzchar(k$codigo %||% ""), res %||% list())
   if (!length(vigentes)) return(NULL)
-  lapply(vigentes, function(k) list(codigo = k$codigo, rotulo = k$rotulo %||% "",
-                                    grupo = if (k$grupo %in% c("efectiva", "no_aplicada", "manzana")) k$grupo else "no_aplicada",
-                                    editable = k$codigo %in% .MTF_ORDEN))
+  lapply(vigentes, function(k) {
+    grupo <- if (k$grupo %in% c("efectiva", "no_aplicada", "manzana")) k$grupo else "no_aplicada"
+    # La efectiva es sólo el 8 del núcleo: un código del Planner fuera del núcleo se cuenta como no aplicada.
+    if (!k$codigo %in% .MTF_ORDEN && identical(grupo, "efectiva")) grupo <- "no_aplicada"
+    list(codigo = k$codigo, rotulo = k$rotulo %||% "", grupo = grupo, editable = k$codigo %in% .MTF_ORDEN,
+         tipo = .mtf_tipo(k$codigo), se_usa = TRUE)
+  })
 }
 
-# Los rótulos y el 99 del respaldo del Planner sobre el formato de Material. Un código del Planner
-# que Material no tiene (fuera de 1–8 y 99) no se trae: el número y el grupo son fijos.
+# Los rótulos y el 99 del respaldo del Planner sobre el formato de Material. Un código del Planner del 10 al 98
+# entra como resultado propio (no efectivo); uno que no cabe en ninguna de las dos listas (el 9, uno con letras)
+# no se trae: el número y el grupo del núcleo son fijos.
 .mtf_sembrar_de_planner <- function(g, respaldo) {
   for (k in respaldo) {
-    if (k$codigo %in% .MTF_ORDEN && nzchar(k$rotulo) && nchar(k$rotulo) <= .MTF_ROTULO_MAX) g$rotulos[[k$codigo]] <- k$rotulo
+    if (k$codigo %in% .MTF_ORDEN && nzchar(k$rotulo) && nchar(k$rotulo) <= .MTF_ROTULO_MAX) {
+      g$rotulos[[k$codigo]] <- k$rotulo
+    } else if (!k$codigo %in% .MTF_ORDEN) {
+      v <- .mtf_validar_propio(k, vapply(g$propios, `[[`, "", "codigo"))
+      if (is.null(v$motivo)) g$propios[[length(g$propios) + 1L]] <- v$propio
+    }
   }
   g$con_99 <- any(vapply(respaldo, function(k) identical(k$codigo, "99"), TRUE))
+  g$en_uso[["99"]] <- g$con_99
   g
 }
 
@@ -153,6 +218,10 @@ collection_territorial_formatos_get <- function(sid, campaign_id = NULL) {
   if (!is.null(respaldo)) respaldo <- lapply(respaldo, function(k) if (identical(k$codigo, "6")) utils::modifyList(k, list(rotulo = g$rotulos[["6"]])) else k)
   list(ok = TRUE, campaign_id = hit$entry$id, schema = MATERIAL_TERRITORIAL_FORMATOS_SCHEMA,
        codigos = respaldo %||% .mtf_catalogo(g),
+       # Etapa 10: todos los códigos con Tipo y "Se usa" (la tabla de la pantalla), el "Se usa" de los editables
+       # y los resultados propios. `codigos` es el catálogo efectivo, sólo los que se usan.
+       tabla = .mtf_tabla(g), en_uso = g$en_uso, propios = g$propios,
+       propio_min = .MTF_PROPIO_MIN, propio_max = .MTF_PROPIO_MAX, rotulo_max = .MTF_ROTULO_MAX,
        # «planner»: Material todavía no guardó su catálogo y muestra el que el `.pulso` tenía
        # declarado en el Planner (respaldo, ADR 0123). Al guardar aquí pasa a ser de Material.
        origen_codigos = if (is.null(respaldo)) "material" else "planner",
@@ -167,12 +236,13 @@ collection_territorial_formatos_get <- function(sid, campaign_id = NULL) {
        revision = g$revision)
 }
 
-#' Guarda los rótulos, el 99, la columna del criterio y las caras del ruteo.
-#' Un código que no existe es 422; el número y el grupo no se cambian.
+#' Guarda los rótulos, el 99, la columna del criterio y las caras del ruteo; desde la etapa 10, el "Se usa"
+#' de los editables (`en_uso`, por código) y la lista entera de resultados propios (`propios`, cada uno con
+#' `codigo` y `rotulo`; `NULL` la conserva). Un código que no existe es 422; el número y el grupo no se cambian.
 #' @keywords internal
 collection_territorial_formatos_put <- function(sid, campaign_id = NULL, rotulos = list(), con_99 = NULL,
                                                 columna_criterio = NULL, caras_ruteo = NULL, expected_revision = NULL,
-                                                extras_consolidado = NULL, extras_ruteo = NULL) {
+                                                extras_consolidado = NULL, extras_ruteo = NULL, en_uso = NULL, propios = NULL) {
   s <- session_get(sid)
   hit <- .mta_campana(s, campaign_id)
   g <- .mtf_guardado(s, hit$entry$id)
@@ -213,7 +283,36 @@ collection_territorial_formatos_put <- function(sid, campaign_id = NULL, rotulos
       problemas[[length(problemas) + 1L]] <- list(campo = "caras_ruteo", motivo = "La hoja de ruteo lleva 1 o 2 caras")
     } else g$caras_ruteo <- caras
   }
-  if (!is.null(con_99)) g$con_99 <- isTRUE(as.logical(unlist(con_99)[1]))
+  if (!is.null(con_99)) g$en_uso[["99"]] <- isTRUE(as.logical(unlist(con_99)[1]))
+  # Etapa 10: "Se usa" sólo en los editables; un fijo siempre se usa y un propio se quita de la lista.
+  if (!is.null(en_uso)) {
+    en_uso <- if (is.data.frame(en_uso)) as.list(en_uso) else en_uso
+    if (!is.list(en_uso) || (length(en_uso) && is.null(names(en_uso)))) {
+      problemas[[length(problemas) + 1L]] <- list(campo = "en_uso", motivo = "\"Se usa\" llega por código")
+    } else for (k in names(en_uso)) {
+      v <- as.logical(unlist(en_uso[[k]])[1])
+      if (k %in% names(.MTF_EDITABLES) && length(v) == 1L && !is.na(v)) {
+        g$en_uso[[k]] <- v
+      } else if (k %in% names(.MTF_EDITABLES)) {
+        problemas[[length(problemas) + 1L]] <- list(campo = "en_uso", codigo = k, motivo = "\"Se usa\" es sí o no")
+      } else if (k %in% .MTF_FIJOS) {
+        problemas[[length(problemas) + 1L]] <- list(campo = "en_uso", codigo = k, motivo = "Es un código fijo: siempre se usa")
+      } else {
+        problemas[[length(problemas) + 1L]] <- list(campo = "en_uso", codigo = k, motivo = "Sólo los códigos 2, 3, 5 y 99 se dejan de usar")
+      }
+    }
+  }
+  g$con_99 <- isTRUE(g$en_uso[["99"]])
+  if (!is.null(propios)) {
+    filas <- if (is.data.frame(propios)) lapply(seq_len(nrow(propios)), function(i) as.list(propios[i, , drop = FALSE])) else propios
+    nuevos <- list()
+    for (p in if (is.list(filas)) filas else list(filas)) {
+      v <- .mtf_validar_propio(if (is.list(p)) p else list(), vapply(nuevos, `[[`, "", "codigo"))
+      if (is.null(v$motivo)) nuevos[[length(nuevos) + 1L]] <- v$propio
+      else problemas[[length(problemas) + 1L]] <- list(campo = "propios", codigo = v$propio$codigo, motivo = v$motivo)
+    }
+    g$propios <- nuevos[order(as.integer(vapply(nuevos, `[[`, "", "codigo")))]
+  }
   if (!is.null(extras_consolidado)) {
     pedidos <- as.character(unlist(extras_consolidado))
     raros <- setdiff(pedidos, names(.MTF_EXTRAS_CONSOLIDADO))
@@ -234,7 +333,7 @@ collection_territorial_formatos_put <- function(sid, campaign_id = NULL, rotulos
   }
   session_set(sid, "material_territorial_formatos", list(
     schema = MATERIAL_TERRITORIAL_FORMATOS_SCHEMA, campaign_id = hit$entry$id, rotulos = g$rotulos,
-    con_99 = g$con_99, columna_criterio = g$columna_criterio, caras_ruteo = g$caras_ruteo,
+    con_99 = g$con_99, en_uso = g$en_uso, propios = g$propios, columna_criterio = g$columna_criterio, caras_ruteo = g$caras_ruteo,
     extras_consolidado = g$extras_consolidado, extras_ruteo = g$extras_ruteo, revision = g$revision + 1L, updated_at = format(Sys.time(), "%Y-%m-%dT%H:%M:%SZ", tz = "UTC")
   ))
   collection_territorial_formatos_get(sid, hit$entry$id)

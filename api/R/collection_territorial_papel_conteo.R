@@ -8,15 +8,30 @@
 # validado de Kobo, y la app no guarda lo que se marca aquí.
 
 # Las dimensiones de la hoja: la primera va en columnas y las demás en filas (ADR 0147). Sin catálogo (una
-# unidad armada a mano), las claves de la primera celda.
-.mtp_conteo_dims <- function(cuotas, dimensiones = list()) {
+# unidad armada a mano), las claves de la primera celda. Etapa 10 (prototipo: "En columnas: Sexo / Edad"):
+# `dim_columnas` pone esa dimensión primero; las demás conservan su orden. Sin ella, la primera declarada.
+.mtp_conteo_dims <- function(cuotas, dimensiones = list(), dim_columnas = NULL) {
   dims <- Filter(is.list, dimensiones %||% list())
   if (!length(dims)) {
     claves <- names((cuotas[[1]] %||% list())$celda %||% list())
     dims <- lapply(claves, function(k) list(clave = k, etiqueta = k, niveles = list()))
   }
-  dims
+  .mtp_conteo_reordenar(dims, dim_columnas)
 }
+
+# La dimensión elegida para las columnas, primero. Una clave que la unidad no tiene la deja igual: la valida
+# `collection_territorial_papel()` antes de dibujar (422 con las unidades que no la tienen).
+.mtp_conteo_reordenar <- function(dims, dim_columnas = NULL) {
+  dc <- .mtf_txt(dim_columnas)
+  if (!nzchar(dc)) return(dims)
+  claves <- vapply(dims, function(d) as.character(d$clave), "")
+  i <- match(dc, claves)
+  if (is.na(i)) dims else c(dims[i], dims[-i])
+}
+
+#' Claves de las dimensiones de cada unidad de la hoja de conteo (para validar `dim_columnas`).
+#' @keywords internal
+.mtp_conteo_claves <- function(cab) vapply(.mtp_conteo_dims(cab$cuotas, cab$dimensiones), function(d) as.character(d$clave), "")
 
 # Rótulo de una combinación de niveles (las filas), con el mismo formato que la celda.
 .mtp_conteo_rotulo <- function(celda, dims) collection_territorial_cuotas_rotulo(celda, dims)
@@ -25,10 +40,11 @@
 #' filas por las combinaciones de las demás, en el orden en que llegan. Con una sola dimensión, sus niveles van
 #' en filas y una sola columna "Total". Una celda que no está en el envío queda NA.
 #' @keywords internal
-.mtp_conteo_matriz <- function(cuotas, dimensiones = list()) {
-  dims <- .mtp_conteo_dims(cuotas, dimensiones)
+.mtp_conteo_matriz <- function(cuotas, dimensiones = list(), dim_columnas = NULL) {
+  dims <- .mtp_conteo_dims(cuotas, dimensiones, dim_columnas)
   claves <- vapply(dims, function(d) d$clave, "")
-  una <- length(claves) <= 1L
+  # Con una sola dimensión, sus niveles van en filas salvo que se pida expresamente en columnas.
+  una <- length(claves) == 0L || (length(claves) == 1L && !identical(.mtf_txt(dim_columnas), claves[[1]]))
   col_clave <- if (una) NULL else claves[[1]]
   fila_claves <- if (una) claves else claves[-1]
   col_de <- function(q) if (una) "Total" else .mtp_conteo_rotulo(q$celda[col_clave], dims)
@@ -236,9 +252,10 @@
                      tokens = tk, ty = ty, geo = geo, y_subtitulo = 0.944, y_regla = 0.922)
     .mtp_campos(list(list("Encuestador", cab$encuestador), list("Fecha", ""), list("Hoja n.º", "")), margen, 0.876, ancho, tk, ty)
 
-    m <- .mtp_conteo_matriz(cab$cuotas, cab$dimensiones)
+    m <- .mtp_conteo_matriz(cab$cuotas, cab$dimensiones, ctx$dim_columnas)
     sexos <- colnames(m)
-    tx <- .mtp_conteo_textos(cab$caracter, cab$dimensiones)
+    # Con otra dimensión en columnas, los textos se arman con ese orden (la primera es la de columnas).
+    tx <- .mtp_conteo_textos(cab$caracter, if (length(cab$dimensiones)) .mtp_conteo_reordenar(cab$dimensiones, ctx$dim_columnas) else cab$dimensiones)
     cabeza_filas <- paste(attr(m, "filas"), collapse = " y ")
     if (!nzchar(cabeza_filas)) cabeza_filas <- "Perfil"
     cols <- c(cabeza_filas, unlist(lapply(sexos, function(s) c(sprintf("%s: %s", s, tx$celda), sprintf("%s: conteo (una raya por entrevista)", s), sprintf("%s: logradas", s)))),

@@ -112,8 +112,8 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
       rango = c(start, end)
     ),
     # Sección A con los campos de la ficha de ACNUR Acogida (ADR 0155 §6). Encuestador y supervisores se
-    # imprimen si vienen en el bloque; hoy nadie los escribe (el Plan de campo todavía no guarda supervisores,
-    # pendiente de la etapa 9 del checklist de construcción), así que salen en blanco para llenarlos a mano.
+    # imprimen si vienen en el bloque: los pone `hojas_ruta_ficha_con_personal()` con lo que Material guarda
+    # en la asignación de la campaña (etapa 9). Sin ellos, salen en blanco para llenarlos a mano.
     datos = list(
       tipo_ruta = if (es_reemplazo) "Reemplazo" else "Titular",
       fechas = sprintf("__/__/%s  al  __/__/%s", year, year),
@@ -153,6 +153,21 @@ hojas_ruta_ficha_modelo <- function(block, quota_table = NULL, config = list()) 
       })
     )
   )
+}
+
+#' El bloque de una UMP con su encuestador y sus supervisores para la sección A.
+#'
+#' Pura. `personal` es lo que devuelve `collection_territorial_personal_de_ficha()`; lo que el bloque ya trae no
+#' se pisa y un valor vacío no borra nada.
+#' @keywords internal
+hojas_ruta_ficha_con_personal <- function(block, personal) {
+  block <- block %||% list()
+  if (!is.list(personal)) return(block)
+  for (k in c("encuestador", "supervisor_mesa", "supervisor_campo")) {
+    v <- .hojas_ruta_ficha_txt(personal[[k]])
+    if (nzchar(v) && !nzchar(.hojas_ruta_ficha_txt(block[[k]]))) block[[k]] <- v
+  }
+  block
 }
 
 # Aviso del reemplazo: a qué UMP reemplaza, con su zona, su manzana y sus

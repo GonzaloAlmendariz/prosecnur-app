@@ -59,7 +59,7 @@ MATERIAL_TERRITORIAL_ASIGNACION_SCHEMA <- "material_territorial_asignacion/v1"
   x <- s$material_territorial_asignacion
   vacia <- list(schema = MATERIAL_TERRITORIAL_ASIGNACION_SCHEMA, campaign_id = NA_character_, fase = NA_character_,
                 revision = 0L, asignacion = list(), sample_fingerprint = NA_character_, updated_at = NA_character_,
-                estados = list(), estados_at = NA_character_)
+                estados = list(), estados_at = NA_character_, supervisores = .mts_limpiar(NULL))
   if (!is.list(x) || !identical(as.character(x$schema %||% ""), MATERIAL_TERRITORIAL_ASIGNACION_SCHEMA)) return(vacia)
   filas <- Filter(function(a) is.list(a) && nzchar(.hojas_ruta_envio_chr(a$id_manzana)) && nzchar(.hojas_ruta_envio_chr(a$codigo)),
                   x$asignacion %||% list())
@@ -75,7 +75,9 @@ MATERIAL_TERRITORIAL_ASIGNACION_SCHEMA <- "material_territorial_asignacion/v1"
        }),
        sample_fingerprint = .hojas_ruta_envio_chr(x$sample_fingerprint), updated_at = .hojas_ruta_envio_chr(x$updated_at),
        # C7: el Estado y las fechas que campo declara en el Excel (campo aditivo; sin él, vacío).
-       estados = .mte_limpiar(x$estados), estados_at = .hojas_ruta_envio_chr(x$estados_at))
+       estados = .mte_limpiar(x$estados), estados_at = .hojas_ruta_envio_chr(x$estados_at),
+       # Etapa 9: supervisor de mesa y de campo (collection_territorial_supervisores.R; aditivo, sin él vacío).
+       supervisores = .mts_limpiar(x$supervisores))
 }
 
 .mta_campana <- function(s, campaign_id) {
@@ -129,8 +131,10 @@ collection_territorial_asignacion_get <- function(sid, campaign_id = NULL) {
   # En cuotas una zona puede tener varias personas, cada una con su parte (excepción de Gonzalo).
   por_cuotas <- identical(envio$kind, "cuotas")
   if (por_cuotas) asignacion <- .mtaz_filas(unidades, if (propia) g$asignacion else list())
+  sup <- if (propia) g$supervisores else .mts_limpiar(NULL)
+  asignacion <- .mts_en_filas(asignacion, unidades, sup)
   codigos_equipo <- vapply(eq$equipo, `[[`, "", "codigo")
-  list(
+  c(list(
     ok = TRUE, campaign_id = hit$entry$id, fase = fase, kind = if (is.null(envio)) NA_character_ else envio$kind %||% "ump",
     equipo = eq$equipo, code_format = eq$code_format,
     asignacion = asignacion,
@@ -142,15 +146,17 @@ collection_territorial_asignacion_get <- function(sid, campaign_id = NULL) {
     huerfanas = as.integer(sum(!names(explicita) %in% ids)),
     codigos_fuera_del_equipo = if (identical(eq$code_format, "DNI")) list() else as.list(sort(unique(setdiff(unname(explicita), codigos_equipo)))),
     cuadre = if (por_cuotas) .mtaz_cuadre(unidades, asignacion) else list()
-  )
+  ), .mts_lectura(sup, unidades))
 }
 
 #' Guarda la asignación UMP → encuestador. Valida contra la foto de la fase de la
 #' campaña y contra el equipo de Monitoreo; con la foto desactualizada no se asigna
 #' (como F2b no genera). Devuelve cuántas asignaciones viejas se descartaron.
+#' `supervisores = list(mesa, campo)` reemplaza los guardados y `NULL` los conserva; con `asignacion = NULL` y
+#' supervisores, la asignación guardada no cambia (collection_territorial_supervisores.R).
 #' @keywords internal
 collection_territorial_asignacion_put <- function(sid, campaign_id = NULL, asignacion = list(), expected_revision = NULL,
-                                                  estados = NULL) {
+                                                  estados = NULL, supervisores = NULL) {
   s <- session_get(sid)
   hit <- .mta_campana(s, campaign_id)
   fase <- .mcamp_territorial_fase_of(hit$entry)
@@ -180,6 +186,9 @@ collection_territorial_asignacion_put <- function(sid, campaign_id = NULL, asign
   filas <- if (is.data.frame(asignacion)) lapply(seq_len(nrow(asignacion)), function(i) as.list(asignacion[i, , drop = FALSE])) else Filter(is.list, asignacion %||% list())
   limpias <- list(); malas <- list()
   por_cuotas <- identical(envio$kind, "cuotas")
+  # Etapa 9: un PUT que sólo trae supervisores conserva la asignación guardada tal cual.
+  solo_supervisores <- is.null(asignacion) && !is.null(supervisores)
+  if (solo_supervisores) filas <- list()
   for (a in filas) {
     id <- .hojas_ruta_envio_chr(a[["id_zona"]] %||% a[["id_manzana"]])
     crudo <- .hojas_ruta_envio_chr(a$codigo)
@@ -196,6 +205,18 @@ collection_territorial_asignacion_put <- function(sid, campaign_id = NULL, asign
     } else {
       limpias[[id]] <- list(id_manzana = id, codigo = codigo)
     }
+  }
+  if (solo_supervisores && propia) {
+    limpias <- stats::setNames(g$asignacion, vapply(g$asignacion, function(a) paste(a$id_manzana, a$codigo, sep = "\r"), ""))
+  }
+  sup <- if (propia) g$supervisores else .mts_limpiar(NULL)
+  if (!is.null(supervisores)) {
+    v <- .mts_validar(supervisores, .mts_ambitos(.mta_unidades(envio)))
+    if (length(v$problemas)) {
+      stop_api(422, "E_COLLECTION_TERRITORIAL_SUPERVISORES_INVALIDOS",
+               if (length(v$problemas) == 1L) "1 dato de supervisores no se puede guardar." else sprintf("%d datos de supervisores no se pueden guardar.", length(v$problemas)), details = list(problemas = v$problemas))
+    }
+    sup <- v$valor
   }
   if (length(malas)) {
     stop_api(422, "E_COLLECTION_TERRITORIAL_ASIGNACION_INVALIDA",
@@ -214,8 +235,10 @@ collection_territorial_asignacion_put <- function(sid, campaign_id = NULL, asign
     est <- Filter(function(e) e$id_manzana %in% ids, .mte_limpiar(filas_e)); est_at <- ahora
   }
   nuevo <- list(schema = MATERIAL_TERRITORIAL_ASIGNACION_SCHEMA, campaign_id = hit$entry$id, fase = fase,
-                revision = actual + 1L, asignacion = unname(limpias), sample_fingerprint = envio$sample_fingerprint,
-                updated_at = ahora, estados = unname(est), estados_at = est_at)
+                revision = actual + 1L, asignacion = unname(limpias),
+                # Guardar sólo supervisores no revalida una asignación hecha sobre otra foto: conserva su huella.
+                sample_fingerprint = if (solo_supervisores && propia) g$sample_fingerprint else envio$sample_fingerprint,
+                updated_at = ahora, estados = unname(est), estados_at = est_at, supervisores = sup)
   session_set(sid, "material_territorial_asignacion", nuevo)
   .monitoreo_invalidate_dashboard_caches(sid)  # el registro ("¿Se reemplaza?") y la asignación cambian la manzana en uso y el encuestador de Monitoreo (ADR 0149)
   r <- collection_territorial_asignacion_get(sid, hit$entry$id)
